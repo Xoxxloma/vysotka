@@ -191,10 +191,11 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 ## Сюжет (`game/story/`)
 
 - Контракты для слоёв ниже сюжета и экранов (`game/core/`, через `preload`): `story_live.gd` — что идёт сцена (от него наследуется `StoryDirector`), `input_device.gd` — каким устройством играют, `modal_hold.gd` — компонент окна, держащего ввод (лавка, разговор жильца).
-- `StoryDirector` — `setup(director)`, `count_pass`, `play_breakthrough(n)`, `play_wake`, `play_credits`; сигналы `scene_started`, `pass_counted`, `choice_due`.
+- **`StageCue`** (`core/stage_cue.gd`, через `preload`) — заявка забега на показ: выход Трёхликой, Бригады, крыши, разговор жильца. Директор шлёт `RunDirector.stage_due(cue)` и идёт дальше по её сигналам (`finished`, у разговора `lines_done`, `heard`); играет её `story/stage_shows.gd` (сцена показа), которую вместе со `StoryDirector` создаёт корень сцены (`main.gd`). Заявку никто не взял — она проходит сразу: бой начинается, сделки предлагаются (так в `playground`, `range` и тестах с голым директором — намеренно). Вступительный комикс `StoryDirector` решает сам по `RunDirector.basement_begun`. `ModalHold.shut_now_in(tree)` — окно закрылось в этом же кадре.
+- `StoryDirector` (создаёт `main.gd`) — `setup(director)`, `count_pass`, `play_breakthrough(n)`, `play_wake`, `play_credits`; сигналы `scene_started`, `pass_counted`, `choice_due`.
 - Сцены прорывов на движке (`Cutscene`; `BreakthroughScenes.BY_BREAKTHROUGH`): 1 `BeforeTheJob`, 2 `JobScene`, 3 `VanScene`, 4 `TimeScene`; пробуждение `WakeScene`, титры `CreditsRoll`. По плану автора 26 их заменяют комиксы (`docs/features/comics/storyboards.md`).
 - Конец забега: `DeathNoise` и `SummaryPlate` (старый `EndScreen` удалён, задание 111); арена Ведущего — помехи и арена заново.
-- Вступления боссов: `BossIntro`, `BrigadeIntro`, `RoofIntro`; выбор на крыше — `RoofChoice`, `Headlights`; `ResidentTalk`, `HallBoard`, `EndCard`.
+- Вступления боссов (дети `StageShows`): `BossIntro`, `BrigadeIntro`, `RoofIntro`; выбор на крыше — `RoofChoice`, `Headlights`; `ResidentTalk` (ребёнок `StageShows`, свой `ModalHold` с кадрами отрисовки), `HallBoard`, `EndCard`.
 - **Тексты** — `game/text/strings.csv` (`keys,ru,en`) → `strings.ru.translation`; `Strings.of(key)`, `Strings.hint(key, gamepad)`, узлы зовут `tr()`. Диалоги — `dialogues.json` + `Dialogues`.
 
 ## Интерфейс (`game/ui/`)
