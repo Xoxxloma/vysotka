@@ -18,10 +18,10 @@ func test_an_event_room_from_room_4_one_a_tier() -> bool:
 	knob(&"tier/event_rooms", 1.0)
 	var problems: Array[String] = []
 	var with_one := 0
-	for tier in [1, 2]:
-		for run_seed in SEEDS:
-			var plan: Variant = (TierPlan as Script).call(&"build", 9000 + run_seed, tier)
-			var rooms: Array = plan.get(&"rooms")
+	for tier: int in [1, 2]:
+		for run_seed: int in SEEDS:
+			var plan := TierPlan.build(9000 + run_seed, tier)
+			var rooms: Array = plan.rooms
 			var events: Array[int] = []
 			for index in rooms.size():
 				if StringName((rooms[index] as Dictionary).get("type", &"")) == &"event":
@@ -40,9 +40,9 @@ func test_an_event_room_from_room_4_one_a_tier() -> bool:
 
 ## 3: the stray thing in the pool only from breakthrough 2 on, on either tier.
 func test_the_stray_thing_only_after_breakthrough_2() -> bool:
-	for tier in [1, 2]:
-		for breakthroughs in 5:
-			var pool: Array = (ResidentEvents as Script).call(&"pool", tier, {}, breakthroughs)
+	for tier: int in [1, 2]:
+		for breakthroughs: int in 5:
+			var pool: Array = ResidentEvents.pool(tier, {}, breakthroughs)
 			if breakthroughs < 2:
 				check(not pool.has(&"stray_thing"), "§8ш.3 (M3) tier %d, breakthroughs %d: no stray thing: %s" % [tier, breakthroughs, pool])
 			else:
@@ -61,9 +61,9 @@ func _to_the_event(first_seed: int, id: StringName) -> bool:
 			await physics_frames(3)
 			if StringName(director.room_info().type) == &"event":
 				var until := clock.now + 2.0
-				while director.call(&"resident") == null and clock.now < until:
+				while director.resident() == null and clock.now < until:
 					await physics_frames(1)
-				return director.call(&"resident") != null
+				return director.resident() != null
 			await clear_room(60.0)
 			await physics_frames(5)
 			var kind := &""
@@ -80,7 +80,7 @@ func _to_the_event(first_seed: int, id: StringName) -> bool:
 ## 3 with 6: the granny's help costs 25 health - a hero with 10 is left with 1, not killed.
 func test_a_health_price_never_kills() -> bool:
 	check(await _to_the_event(21951, &"granny"), "control: the granny's event room")
-	if director.call(&"resident") == null:
+	if director.resident() == null:
 		await finish()
 		return true
 	player.set_casing(0)
@@ -88,7 +88,7 @@ func test_a_health_price_never_kills() -> bool:
 	await physics_frames(3)
 	check_near(player.health.hp, 10.0, "control: the hero down to 10", 0.5)
 	var dead_before := player.health.is_dead()
-	check(bool(director.call(&"choose_event", &"opt_1")), "control: the granny's help chosen")
+	check(director.choose_event(&"opt_1"), "control: the granny's help chosen")
 	await physics_frames(5)
 	check(not dead_before and not player.health.is_dead(), "§8ш.3 (M2) the price never kills")
 	check_near(player.health.hp, 1.0, "§8ш.3 (M2) 25 off 10 leaves 1, not less", 0.01)
@@ -99,20 +99,20 @@ func test_a_health_price_never_kills() -> bool:
 ## 6: the queue's fixed 40 - with 39 its row grey and not taken; with 40 it is on.
 func test_the_queue_s_row_grey_under_40() -> bool:
 	check(await _to_the_event(21952, &"queue"), "control: the queue's event room")
-	if director.call(&"resident") == null:
+	if director.resident() == null:
 		await finish()
 		return true
 	director.run.scrap = QUEUE_PRICE - 1
-	var rows: Array = director.call(&"event_rows")
+	var rows: Array = director.event_rows()
 	check(not rows.is_empty(), "control: the queue's rows")
 	if not rows.is_empty():
 		check(not bool((rows[0] as Dictionary).get("on", true)), "§8ш.6 (M4) 39 of the run's scrap: the queue's row grey")
 		var scrap := int(director.run.scrap)
-		director.call(&"choose_event", &"opt_1")
+		director.choose_event(&"opt_1")
 		await physics_frames(3)
 		check_eq(int(director.run.scrap), scrap, "§8ш.6 a grey row takes nothing")
 	director.run.scrap = QUEUE_PRICE
-	rows = director.call(&"event_rows")
+	rows = director.event_rows()
 	if not rows.is_empty():
 		check(bool((rows[0] as Dictionary).get("on", false)), "§8ш.6 with 40 the queue's row on")
 	await finish()

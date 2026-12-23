@@ -6,6 +6,7 @@ extends "res://tests/qa/qa_base.gd"
 ## The pause's inks and plates (§8н.3).
 const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const PAUSE47 := preload("res://tests/qa/test_qa_pause47.gd")
+const LevelPips := preload("res://ui/level_pips.gd")
 const Contracts := preload("res://tests/stubs/contracts.gd")
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const SHELTER := {&"story/intro": 1.0, &"run/basement": 1.0, &"wave/spawn_telegraph": 0.0}
@@ -239,9 +240,9 @@ func test_the_plate_after_a_death_in_the_pause_s_design() -> bool:
 	var cards: Dictionary = summary.cards if summary != null else {}
 	check_eq(cards, taken, "§8яж.7 summary()[\"cards\"]: {id: times}")
 	check_eq(cards.keys(), taken.keys(), "§8яж.7 the cards in the order taken")
-	var log_node := main.find_child("RunLog", true, false)
-	if log_node != null and log_node.has_method(&"snapshot"):
-		var result: Dictionary = (log_node.call(&"snapshot") as Dictionary).get("result", {})
+	var log_node := main.find_child("RunLog", true, false) as RunLog
+	if log_node != null:
+		var result: Dictionary = log_node.snapshot().get("result", {})
 		check(not result.is_empty() and not result.has("cards"), "§8яж.7 the cards not in the run's log: %s" % [result.keys()])
 	else:
 		check(false, "control: the run's log (RunLog.snapshot)")
@@ -300,8 +301,8 @@ func _check_two_cards(views: Array[Node], taken: Dictionary) -> void:
 			var whole := (art.texture as AtlasTexture).atlas
 			check(region.position.y == 0.0 and region.size.y < whole.get_height(), "§8яж.7 the poster's top, not all of it: %s of %d" % [region, whole.get_height()])
 		for index in 2:
-			var pips := views[index].find_child("Pips", true, false)
-			var marks := PAUSE47.LEVEL_PIPS.glyphs(pips.call(&"marks")) if pips != null else ""
+			var pips := views[index].find_child("Pips", true, false) as LevelPips
+			var marks := PAUSE47.LEVEL_PIPS.glyphs(pips.marks()) if pips != null else ""
 			# A card with no levels (the stand-in id with no poster) has no marks.
 			var leveled := Upgrades.LEVELS.has_levels(StringName(taken.keys()[index]))
 			check_eq(marks, ("●●○" if index == 1 else "●○○") if leveled else "", "§8яж.7, §8яь.1 the card's level: %s" % ("●●○ on the one taken twice" if index == 1 else "●○○ once, none for a card with no levels"))

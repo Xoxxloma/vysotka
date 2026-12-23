@@ -16,7 +16,7 @@ const DASH := 3.5
 
 ## Up the roof's stairs by E: true on the roof (its room 1).
 func _up_the_stairs() -> bool:
-	var exit: Node3D = director.call(&"basement_exit")
+	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false
 	var nearest: Door = null
@@ -49,12 +49,12 @@ func _on_the_roof(run_seed: int) -> Node:
 	var until := clock.now + 5.0
 	while core == null and clock.now < until:
 		await physics_frames(1)
-		core = director.call(&"house_core")
+		core = director.house_core()
 	return core
 
 
 func _standing(core: Node) -> Array:
-	return core.call(&"standing")
+	return (core as HouseCore).standing()
 
 
 ## 3: shielded while an antenna stands - a blow takes nothing; all down - the blow takes.

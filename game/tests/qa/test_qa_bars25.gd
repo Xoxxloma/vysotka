@@ -288,16 +288,16 @@ func test_the_armour_s_cells_and_the_shield_s_mark() -> bool:
 	await _charge()
 	elite.face(Vector3.LEFT)
 	await _press_on(elite, &"grab", 0.8)
-	var shield: Node = elite.guard_of(EliteShield)
-	check(shield == null or not bool(shield.call(&"is_intact")), "control: the shot broke the shield")
+	var shield := elite.guard_of(EliteShield) as EliteShield
+	check(shield == null or not shield.is_intact(), "control: the shot broke the shield")
 	check(elite_bar != null and not bool(elite_bar.shown()["shield"]), "§10 the shield broken: its mark gone")
 	await _teardown()
 	return true
 
 
 func _armor_intact(brute: Node) -> bool:
-	var armor: Node = brute.call(&"armor") if brute.has_method(&"armor") else null
-	return armor != null and bool(armor.call(&"is_intact"))
+	var armor: BruteArmor = (brute as Brute).armor() if brute is Brute else null
+	return armor != null and armor.is_intact()
 
 
 ## 4: the setting - always by default; after a hit: hidden till hit, shown 3 s then hidden; off:

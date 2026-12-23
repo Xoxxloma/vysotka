@@ -108,12 +108,12 @@ func test_the_table_of_the_board_s_lines() -> bool:
 
 ## A board on its own (the room's kind), its line run FAST signs a second; its shown lines
 ## kept with their time (game seconds).
-func _a_board(board_seed: int, breakthroughs: int) -> Node3D:
-	var board: Node3D = _board_script().new()
-	board.set(&"seed", board_seed)
-	board.set(&"breakthroughs", breakthroughs)
-	board.call(&"use_set", &"T1")
-	board.set(&"chars_per_sec", FAST)
+func _a_board(board_seed: int, breakthroughs: int) -> LedBoard:
+	var board := LedBoard.new()
+	board.seed = board_seed
+	board.breakthroughs = breakthroughs
+	board.use_set(&"T1")
+	board.chars_per_sec = FAST
 	add_node(board)
 	return board
 
@@ -121,7 +121,7 @@ func _a_board(board_seed: int, breakthroughs: int) -> Node3D:
 ## 3: leaks by the breakthroughs - none at 0; at 1-4 each from its own breakthrough only, about
 ## 0.06 a breakthrough of the lines, each with the board's ripple.
 func test_the_leaks_by_the_breakthroughs() -> bool:
-	var boards: Array[Node3D] = []
+	var boards: Array[LedBoard] = []
 	var passed: Array[Array] = [[], [], [], [], []]
 	for n in 5:
 		var board := _a_board(2100 + n, n)
@@ -142,7 +142,7 @@ func test_the_leaks_by_the_breakthroughs() -> bool:
 				continue
 			last[n] = shown
 			# A leak just come in: the board ripples with it.
-			if _leak_from(shown) > 0 and (not bool(boards[n].get(&"leaking")) or not bool(boards[n].call(&"is_glitching"))):
+			if _leak_from(shown) > 0 and (not bool(boards[n].get(&"leaking")) or not boards[n].is_glitching()):
 				if unrippled.size() < 5:
 					unrippled.append("%d «%s»" % [n, shown])
 	var seen: Array[Array] = [[], [], [], [], []]
@@ -172,7 +172,7 @@ func test_a_reaction_first_then_8_s_a_newer_in_its_place() -> bool:
 	var board := _a_board(2110, 0)
 	await frames(5)
 	(board.get(&"queue") as Array).append("ОЧЕРЕДЬ")
-	board.call(&"react", "РЕАКЦИЯ ОДИН")
+	board.react("РЕАКЦИЯ ОДИН")
 	var shown_at: Dictionary[String, float] = {}
 	var order: Array[String] = []
 	var last := String(board.get(&"shown"))
@@ -190,8 +190,8 @@ func test_a_reaction_first_then_8_s_a_newer_in_its_place() -> bool:
 		# Once the first is on: two more at once - the second takes the first's place.
 		if not second_sent and shown_at.has("РЕАКЦИЯ ОДИН"):
 			second_sent = true
-			board.call(&"react", "РЕАКЦИЯ ДВА")
-			board.call(&"react", "РЕАКЦИЯ ТРИ")
+			board.react("РЕАКЦИЯ ДВА")
+			board.react("РЕАКЦИЯ ТРИ")
 	check(not order.is_empty(), "control: the board's lines run: %s" % [order])
 	var first_at := order.find("РЕАКЦИЯ ОДИН")
 	var queued_at := order.find("ОЧЕРЕДЬ")
@@ -208,7 +208,7 @@ func test_a_reaction_first_then_8_s_a_newer_in_its_place() -> bool:
 ## The room's boards.
 func _boards() -> Array[Node3D]:
 	var out: Array[Node3D] = []
-	for node in tree.get_nodes_in_group(&"led_boards"):
+	for node in tree.get_nodes_in_group(LedBoard.GROUP):
 		if node is Node3D and arena.is_ancestor_of(node):
 			out.append(node)
 	return out
@@ -239,18 +239,18 @@ func test_each_event_its_reaction_on_every_board() -> bool:
 	await physics_frames(3)
 	_waiting("ELITE")
 	# UNSTABLE, CRITICAL: psychosis over 40, over 70.
-	drum.call(&"set_psychosis_total", 45.0)
+	drum.set_psychosis_total(45.0)
 	await physics_frames(3)
 	_waiting("UNSTABLE")
-	drum.call(&"set_psychosis_total", 75.0)
+	drum.set_psychosis_total(75.0)
 	await physics_frames(3)
 	_waiting("CRITICAL")
 	# Down and over 40 again: not again in the run.
-	drum.call(&"set_psychosis_total", 20.0)
+	drum.set_psychosis_total(20.0)
 	await physics_frames(3)
-	drum.call(&"set_psychosis_total", 45.0)
+	drum.set_psychosis_total(45.0)
 	await physics_frames(3)
-	var voice: Object = director.call(&"house_voice") if director.has_method(&"house_voice") else null
+	var voice: HouseVoice = director.house_voice()
 	if voice != null:
 		var said: Array = voice.get(&"said")
 		check_eq(said.count(&"UNSTABLE"), 1, "§8р.2 psychosis over 40 the first time in the run only: %s" % [said])
@@ -293,7 +293,7 @@ func _waiting(kind: String) -> void:
 	var texts := _numbered("LED_REACT_%s" % kind)
 	var off: Array[String] = []
 	for board in _boards():
-		var waiting := String(board.call(&"reaction_waiting"))
+		var waiting := (board as LedBoard).reaction_waiting()
 		var shown := String(board.get(&"shown"))
 		if not texts.has(waiting) and not texts.has(shown):
 			off.append("%s: waits «%s», shows «%s»" % [board.name, waiting, shown])
@@ -335,7 +335,7 @@ func _set_of_boards(set_name: String, may_be_none: bool) -> void:
 		if not may_be_none:
 			print("NOTE §8р.1 %s: no board in this room" % set_name)
 		return
-	var texts: Array = _board_script().call(&"set_text", StringName(set_name))
+	var texts: Array = LedBoard.set_text(StringName(set_name))
 	check(not texts.is_empty(), "control: the set %s has lines" % set_name)
 	for board in boards:
 		var notices: Array = board.get(&"notices")
@@ -344,7 +344,7 @@ func _set_of_boards(set_name: String, may_be_none: bool) -> void:
 
 ## E at the stairs' way up (BasementExit, as the shelter's door): true in tier 2's room 1.
 func _up_the_stairs() -> bool:
-	var exit: Node3D = director.call(&"basement_exit")
+	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false
 	var nearest: Door = null

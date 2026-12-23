@@ -231,10 +231,10 @@ func test_the_wet_floor_lengthens_a_push_half_as_far_again() -> bool:
 	# Rules §8яф.7: «Таран-привод» is a passive trophy - its sweep is the strong strike's (the rewards'
 	# drum of the loop: a trophy works from its slot there).
 	await _setup(23103, LOOP, 4.5)
-	check(int(drum.call(&"take_trophy", &"ram_drive")) == 0, "control: «Таран-привод» in its slot")
+	check(drum.take_trophy(&"ram_drive") == 0, "control: «Таран-привод» in its slot")
 	await tap(&"grab")
 	await game_seconds(0.5)
-	check_eq(tree.get_nodes_in_group(&"wet_floors").size(), 1, "§8яф.7 the strong strike went as its sweep: the floor wet")
+	check_eq(tree.get_nodes_in_group(WetFloor.GROUP).size(), 1, "§8яф.7 the strong strike went as its sweep: the floor wet")
 	var wet := await _spawn_path(CREEP, _centre + Vector3(0.8, 0.0, 0.0))
 	var dry := await _spawn_path(CREEP, _centre + Vector3(-1.0, 0.0, 2.5))
 	var on_wet := await _slide(wet, Vector3.RIGHT, 8.0)

@@ -195,8 +195,8 @@ func test_the_build_shows_every_taken_card() -> bool:
 		var words := Array(visible_texts(card))
 		check(words.has(_title(id)), "§8н.3 (47.3) the card «%s» names itself: %s" % [_title(id), words])
 		# §8яь.1: a card taken again is its level - its marks, ●●○ at 2, ●○○ at 1; no «×N».
-		var pips := card.find_child("Pips", true, false)
-		var marks := LEVEL_PIPS.glyphs(pips.call(&"marks")) if pips != null else ""
+		var pips := card.find_child("Pips", true, false) as LEVEL_PIPS
+		var marks := LEVEL_PIPS.glyphs(pips.marks()) if pips != null else ""
 		check_eq(marks, "●●○" if int(taken[id]) > 1 else "●○○", "§8н.3, §8яь.1 «%s» taken %d: its level's marks" % [_title(id), int(taken[id])])
 		check(not words.any(func(w: String) -> bool: return w.begins_with("×")), "§8яь.1 «%s»: no «×N»: %s" % [_title(id), words])
 	# The drum's chambers, each its module, in order.

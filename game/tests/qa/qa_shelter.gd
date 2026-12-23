@@ -22,7 +22,7 @@ const KITS := {
 # --- reading the room ---------------------------------------------------------------------
 
 func _in_basement() -> bool:
-	return bool(director.call(&"in_basement"))
+	return director.in_basement()
 
 
 ## The floor rect of the first kit of KITS[what] the room has; null when none.
@@ -71,9 +71,9 @@ func _door() -> Door:
 
 func _snap() -> void:
 	await physics_frames(2)
-	var rig: Variant = main.get(&"camera_rig")
-	if rig is Object and (rig as Object).has_method(&"snap_to_target"):
-		(rig as Object).call(&"snap_to_target")
+	var rig := main.get(&"camera_rig") as CameraRig
+	if rig != null:
+		rig.snap_to_target()
 	await physics_frames(2)
 
 

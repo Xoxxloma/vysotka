@@ -216,7 +216,7 @@ func _walk_along(line: Dictionary) -> Vector3:
 
 ## From the basement's stairs to tier 2's room 1 (as test_qa_enemies21).
 func _up_the_stairs() -> bool:
-	var exit: Node3D = director.call(&"basement_exit")
+	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false
 	var nearest: Door = null

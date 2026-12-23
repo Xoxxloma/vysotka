@@ -91,13 +91,13 @@ func test_the_armour_a_bare_number_clear_of_the_health() -> bool:
 
 # --- §8яу.40: the streaks ------------------------------------------------------------------------
 
-func _edges() -> Node:
+func _edges() -> EDGE_NOISE:
 	var arc := overlay.hud.psychosis_bar
 	if arc == null:
 		return null
 	for node in arc.find_children("*", "", true, false):
 		if node.get_script() == EDGE_NOISE:
-			return node
+			return node as EDGE_NOISE
 	return null
 
 
@@ -111,16 +111,16 @@ func _watch(total: float, seconds: float) -> Array:
 	while clock.now < until:
 		drum.set_psychosis_total(total)
 		await physics_frames(1)
-		var on := edges != null and bool(edges.call(&"is_streaking"))
+		var on := edges != null and edges.is_streaking()
 		if on and current.is_empty():
-			var band: Vector2 = edges.call(&"streak_band")
+			var band: Vector2 = edges.streak_band()
 			current = [clock.now, 0, band.y]
 		if on:
 			current[1] = int(current[1]) + 1
 		elif not current.is_empty():
 			streaks.append([current[0], int(current[1]) * TICK, current[2]])
 			current = []
-	return [streaks, edges != null and bool(edges.call(&"is_on"))]
+	return [streaks, edges != null and edges.is_on()]
 
 
 func _fight(run_seed: int, knobs: Dictionary = {}) -> void:

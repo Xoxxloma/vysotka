@@ -118,7 +118,7 @@ func _check_breaks(breaks: Array[Dictionary], brigade: Node) -> void:
 			continue
 		check_near(sec, short, "78.6 between formations in phase %d the gather's break %.2f s (break %d)" % [phase, short, i + 1], 0.1)
 	check(overheats >= 1, "control: an overheat in 40 s: %d of %d breaks" % [overheats, breaks.size()])
-	var record: Dictionary = (brigade.get(&"overheat") as Node).call(&"record") if is_instance_valid(brigade) else {}
+	var record: Dictionary = (brigade as Brigade).overheat.record() if is_instance_valid(brigade) else {}
 	for n: int in record.get("lengths", []):
 		check(n >= SERIES_LEAST and n <= SERIES_MOST, "78.6 a series of %d-%d formations (+1 «досрочно»): %d" % [SERIES_LEAST, SERIES_MOST, n])
 
@@ -260,7 +260,7 @@ func test_the_billets_fly_at_a_hero_kept_off() -> bool:
 		var thrower: Variant = billet.get(&"thrower")
 		var taut := false
 		for chain: Variant in brigade.get(&"chains"):
-			if is_instance_valid(chain) and ((chain as Object).get(&"a") == thrower or (chain as Object).get(&"b") == thrower) and bool((chain as Object).call(&"is_taut")):
+			if is_instance_valid(chain) and ((chain as Object).get(&"a") == thrower or (chain as Object).get(&"b") == thrower) and (chain as BrigadeChain).is_taut():
 				taut = true
 		var line_end := false
 		if form == int(Brigade.Form.LINE):
@@ -292,14 +292,14 @@ func test_the_billets_fly_at_a_hero_kept_off() -> bool:
 			var held: Variant = row["billet"]
 			if not is_instance_valid(held) or float(row["landed"]) >= 0.0:
 				continue
-			var billet := held as Node
+			var billet := held as BrigadeBillet
 			var circle := billet.get_node_or_null(^"Telegraph") as Node3D
 			row["shown"] = bool(row["shown"]) or (circle != null and circle.is_visible_in_tree())
-			if bool(billet.call(&"is_landed")):
+			if billet.is_landed():
 				row["landed"] = clock.now
 				row["hidden"] = circle == null or not circle.is_visible_in_tree()
 				if burnt.is_empty() and clock.now > started + 10.0:
-					burnt = [billet.call(&"fire"), clock.now, flat(billet.get(&"at"))]
+					burnt = [billet.fire(), clock.now, flat(billet.at)]
 		while seen < player_hits.size():
 			var hit: HitInfo = player_hits[seen]
 			seen += 1
@@ -408,7 +408,7 @@ func _farthest(points: Array[Vector3], brigade: Node) -> Vector3:
 
 
 func _brigade() -> Node:
-	for node in tree.get_nodes_in_group(&"brigades"):
+	for node in tree.get_nodes_in_group(Brigade.GROUP):
 		if main.is_ancestor_of(node):
 			return node
 	return null

@@ -127,8 +127,8 @@ func test_the_series_is_jab_cross_hook_their_blows_in_the_hit_frame() -> bool:
 	check_eq(_at_hits.size(), 3, "control: three blows landed")
 	for k in mini(_at_hits.size(), 3):
 		var move := moves[k]
-		var span: Array = _look.call(&"move_clip", StringName(move))
-		var impact := float(_look.call(&"move_impact", StringName(move)))
+		var span: Array = _look.move_clip(StringName(move))
+		var impact := _look.move_impact(StringName(move))
 		check(span.size() >= 3 and float(span[1]) < impact - 0.1 and float(span[2]) > impact + 0.1, "§8g.16 %s: a windup before the blow and a return after it: %s, blow %.2f" % [move, span, impact])
 		check_eq(_at_hits[k][0], "mixamo/" + move, "§8g.16 the hit lands on the clip of the %s" % move)
 		check_near(float(_at_hits[k][1]), impact, "§8g.16 the %s's blow in the frame of the hit (its hit-stop and sound)" % move, IMPACT_SLACK)
@@ -173,7 +173,7 @@ func test_the_strong_strike_and_the_dash_strike_on_their_clips() -> bool:
 		check(_started.has(clip), "§8g.16 the %s on its Mixamo clip %s: %s" % [move, clip, _started])
 		check(not _at_hits.is_empty(), "control: the %s landed" % move)
 		if not _at_hits.is_empty():
-			var impact := float(_look.call(&"move_impact", StringName(move)))
+			var impact := _look.move_impact(StringName(move))
 			check_eq(_at_hits[0][0], clip, "§8g.16 the %s's hit on its clip" % move)
 			check_near(float(_at_hits[0][1]), impact, "§8g.16 the %s's blow in the frame of the hit" % move, IMPACT_SLACK * 1.5)
 		await _teardown()
@@ -189,7 +189,7 @@ func test_the_reflex_plays_the_clips_faster() -> bool:
 		var anim := _player()
 		await tap(&"punch")
 		var from := clock.now
-		var span: Array = _look.call(&"move_clip", &"jab")
+		var span: Array = _look.move_clip(&"jab")
 		var until := clock.now + 1.0
 		while clock.now < until and anim != null and (anim.current_animation == "mixamo/jab" and anim.current_animation_position < float(span[2]) - 0.01):
 			await physics_frames(1)

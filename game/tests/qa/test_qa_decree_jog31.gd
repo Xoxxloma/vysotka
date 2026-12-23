@@ -5,6 +5,7 @@ extends "res://tests/qa/qa_base.gd"
 
 ## decree/jog_grace: 1 s (8yam.11), 0.5 s with the trail - the trail's knob in the game
 ## (decree/jog_trail_sec) says which rule it plays.
+const JogDecree := preload("res://run/decrees/jog.gd")
 const GRACE_FIRST := 1.0
 const GRACE_46 := 0.5
 const TRAIL_SEC := 2.0
@@ -177,9 +178,10 @@ func _step_off() -> void:
 ## A hot trail within half a metre of `at` - by the decree's trails() ([{at, left}]); true without it (the
 ## harm the checks).
 func _trail_near(jog: Object, at: Vector3) -> bool:
-	if not jog.has_method(&"trails"):
+	var decree := jog as JogDecree
+	if decree == null:
 		return true
-	for one: Dictionary in jog.call(&"trails"):
+	for one: Dictionary in decree.trails():
 		if flat_distance(one["at"], at) <= 0.5:
 			return true
 	return false
@@ -251,7 +253,7 @@ func _to_the_decree(id: StringName, run_seed: int) -> Object:
 		await _up_the_stairs()
 	for step in 5:
 		_note("step %d" % step)
-		if StringName(director.call(&"decree_id")) == id or tree.paused:
+		if director.decree_id() == id or tree.paused:
 			break
 		await clear_room()
 		await physics_frames(8)
@@ -263,8 +265,8 @@ func _to_the_decree(id: StringName, run_seed: int) -> Object:
 			break
 		await physics_frames(3)
 	_note("at the decree")
-	check_eq(StringName(director.call(&"decree_id")), id, "control: %s in a fighting room of tier 2 (room %d)" % [id, int(director.run.room)])
-	var decree: Object = director.call(&"decree")
+	check_eq(director.decree_id(), id, "control: %s in a fighting room of tier 2 (room %d)" % [id, int(director.run.room)])
+	var decree: Decree = director.decree()
 	if decree == null:
 		return null
 	var size: Vector2 = arena.layout.size
@@ -287,7 +289,7 @@ func _to_the_decree(id: StringName, run_seed: int) -> Object:
 
 ## From the basement's stairs to the tier's room 1 (as test_qa_enemies21).
 func _up_the_stairs() -> bool:
-	var exit: Node3D = director.call(&"basement_exit")
+	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false
 	var nearest: Door = null
@@ -309,7 +311,7 @@ func _up_the_stairs() -> bool:
 
 ## Where the way to the decree is (the check's log): the room, its type, decree, the director's state, a pause.
 func _note(what: String) -> void:
-	print("NOTE %s %s: room %s %s, decree %s, state %d, paused %s, t %.1f" % [get_script().resource_path.get_file(), what, room_label(), director.call(&"room_type") if director != null else "?", director.call(&"decree_id") if director != null else "?", int(director.state) if director != null else -1, tree.paused, clock.now if clock != null else -1.0])
+	print("NOTE %s %s: room %s %s, decree %s, state %d, paused %s, t %.1f" % [get_script().resource_path.get_file(), what, room_label(), String(director.room_type()) if director != null else "?", String(director.decree_id()) if director != null else "?", int(director.state) if director != null else -1, tree.paused, clock.now if clock != null else -1.0])
 
 
 ## F1's decree/force for `id`: its place in the game's own order (8yap.1 took «Очередь» out of it).

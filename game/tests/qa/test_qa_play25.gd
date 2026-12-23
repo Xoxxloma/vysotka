@@ -126,28 +126,28 @@ func test_the_ampoule_says_why_it_did_nothing() -> bool:
 	await _setup(25101, {&"psychosis/ampoules": 1.0})
 	var _bag := await _a_creep(_centre + Vector3(6.0, 0.0, 0.0))
 	await game_seconds(0.4)
-	drum.call(&"raise_floor_to", 10.0)
-	drum.call(&"set_psychosis_total", 10.0)
+	drum.raise_floor_to(10.0)
+	drum.set_psychosis_total(10.0)
 	await physics_frames(2)
-	check_eq(int(drum.call(&"ampoules_left")), 1, "control: one ampoule")
+	check_eq(drum.ampoules_left(), 1, "control: one ampoule")
 	var from := _said_count()
 	await _prick()
-	check_eq(int(drum.call(&"ampoules_left")), 1, "§8яд §4 at the floor not spent")
+	check_eq(drum.ampoules_left(), 1, "§8яд §4 at the floor not spent")
 	check(_said(from).has(AT_FLOOR), "§8яд §4 at the floor «%s» beside him: %s" % [AT_FLOOR, _said(from)])
 	_check_beside(AT_FLOOR)
 	await game_seconds(0.8)
-	drum.call(&"set_psychosis_total", 50.0)
+	drum.set_psychosis_total(50.0)
 	await physics_frames(2)
 	await _prick()
-	check_eq(int(drum.call(&"ampoules_left")), 0, "control: over the floor a press pricks")
+	check_eq(drum.ampoules_left(), 0, "control: over the floor a press pricks")
 	await game_seconds(0.8)
-	drum.call(&"set_psychosis_total", 40.0)
+	drum.set_psychosis_total(40.0)
 	await physics_frames(2)
 	from = _said_count()
 	await _prick()
 	check(_said(from).has(NO_AMPOULES), "§8яд §4 none left: «%s» beside him: %s" % [NO_AMPOULES, _said(from)])
 	_check_beside(NO_AMPOULES)
-	check_near(float(drum.call(&"psychosis_total")), 40.0, "§8яд §4 none left: psychosis as it was", 0.001)
+	check_near(drum.psychosis_total(), 40.0, "§8яд §4 none left: psychosis as it was", 0.001)
 	await finish()
 	return true
 
@@ -179,15 +179,15 @@ func test_a_rest_drains_psychosis_to_the_floor_seen() -> bool:
 		var kind := _a_door()
 		if kind == &"":
 			break
-		var floor_at := float(drum.call(&"psychosis_floor"))
-		drum.call(&"set_psychosis_total", floor_at + 30.0)
+		var floor_at := drum.psychosis_floor()
+		drum.set_psychosis_total(floor_at + 30.0)
 		await physics_frames(2)
 		drained.clear()
 		var from := _said_count()
 		if not await walk_through(kind):
 			break
 		await physics_frames(2)
-		var type: StringName = director.call(&"room_type")
+		var type: StringName = director.room_type()
 		if type != Tiers.REST and type != Tiers.REST_BOSS:
 			continue
 		rested = true
@@ -196,7 +196,7 @@ func test_a_rest_drains_psychosis_to_the_floor_seen() -> bool:
 		if not drained.is_empty():
 			check_near(float(drained[0][0]), floor_at + 30.0, "§8яд §6 from what he carried in", 0.01)
 			check_near(float(drained[0][1]), floor_at, "§8яд §6 to the floor", 0.01)
-		check_near(float(drum.call(&"psychosis_total")), floor_at, "§8яд §6 psychosis at the floor", 0.01)
+		check_near(drum.psychosis_total(), floor_at, "§8яд §6 psychosis at the floor", 0.01)
 		check(bar.is_draining() and bar.drawn_total() > floor_at + 5.0, "§8яд §6 the bar draws it going down, not at once: %.1f" % bar.drawn_total())
 		await game_seconds(DRAIN_SEC * 0.5)
 		check(bar.drawn_total() > floor_at + 1.0 and bar.drawn_total() < floor_at + 29.0, "§8яд §6 half way at %.1f s: %.1f" % [DRAIN_SEC * 0.5, bar.drawn_total()])

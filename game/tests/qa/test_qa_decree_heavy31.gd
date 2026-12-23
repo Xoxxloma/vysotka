@@ -185,7 +185,7 @@ func _walk_room(run_seed: int, tier: int, heavy: bool, extra: Dictionary) -> Dic
 	await physics_frames(5)
 	if int(director.run.room) == 0:
 		await _up_the_stairs()
-	var out := {"path": StringName(director.run.path) if director.run != null else &"", "decree": StringName(director.call(&"decree_id")),
+	var out := {"path": StringName(director.run.path) if director.run != null else &"", "decree": director.decree_id(),
 		"template": String(arena.layout.id), "seen": [], "weight": game_knob(&"decree/heavy_weight"),
 		"brute_share": game_knob(&"roles/brute_share")}
 	if StringName(out["path"]) == RoomTemplates.PATH_VENT:
@@ -213,7 +213,7 @@ func _walk_room(run_seed: int, tier: int, heavy: bool, extra: Dictionary) -> Dic
 
 
 func _up_the_stairs() -> bool:
-	var exit: Node3D = director.call(&"basement_exit")
+	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false
 	var nearest: Door = null

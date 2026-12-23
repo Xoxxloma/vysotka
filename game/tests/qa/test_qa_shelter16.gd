@@ -409,7 +409,7 @@ func test_the_heavy_door_lets_out_by_E_only() -> bool:
 	await physics_frames(5)
 	await tap(&"interact")
 	await game_seconds(1.0)
-	check(_in_basement() and director.call(&"talking_ally") == null, "§8к.5 E away from the door does nothing")
+	check(_in_basement() and director.talking_ally() == null, "§8к.5 E away from the door does nothing")
 	# E by it.
 	check(await _out_by_door(), "§8к.5 E by the door: the tier's room 1")
 	await finish()

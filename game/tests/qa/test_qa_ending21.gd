@@ -39,9 +39,9 @@ func _start_boot() -> Node:
 
 ## The menu's buttons shown (MainMenu.buttons() gives the visible ones, in order).
 func _menu_names(boot: Node) -> Array:
-	var menu: Node = boot.get(&"menu")
+	var menu: MainMenu = (boot as Boot).menu
 	var out: Array = []
-	for button: Node in menu.call(&"buttons"):
+	for button: Node in menu.buttons():
 		out.append(String(button.name))
 	return out
 
@@ -57,19 +57,19 @@ func _story() -> Node:
 	return StoryDirector.of(tree)
 
 
-func _choice() -> Node:
-	var story := _story()
-	return story.get(&"roof_choice") if story != null else null
+func _choice() -> RoofChoice:
+	var story := _story() as StoryDirector
+	return story.roof_choice if story != null else null
 
 
 ## The scene playing now (the story director's, or any of the group cutscenes): its name, &"".
 func _cutscene_running() -> StringName:
-	var story := _story()
-	var playing: Variant = story.get(&"cutscene") if story != null else null
-	if playing is Node and is_instance_valid(playing) and (not (playing as Node).has_method(&"is_running") or bool((playing as Node).call(&"is_running"))):
+	var story := _story() as StoryDirector
+	var playing: Variant = story.cutscene if story != null else null
+	if playing is Node and is_instance_valid(playing) and (playing as Cutscene).is_running():
 		return StringName(str((playing as Node).name))
-	for node in tree.get_nodes_in_group(&"cutscenes"):
-		if bool(node.call(&"is_running")):
+	for node in tree.get_nodes_in_group(Cutscene.GROUP):
+		if (node is Cutscene and (node as Cutscene).is_running()) or (node is ComicPlayer and (node as ComicPlayer).is_running()):
 			return StringName(str(node.name))
 	return &""
 
@@ -81,7 +81,7 @@ func _what_the_pass_brings(seconds: float) -> String:
 		if not _started.is_empty() or _cutscene_running() != &"":
 			return "scene"
 		var choice := _choice()
-		if choice != null and bool(choice.call(&"is_open")):
+		if choice != null and choice.is_open():
 			return "choice"
 		await physics_frames(1)
 	return ""
@@ -96,7 +96,7 @@ func _the_core_falls(run_seed: int, breakthroughs: int) -> bool:
 	no_hit_stop()
 	catch_restarts()
 	await physics_frames(5)
-	var exit: Node3D = director.call(&"basement_exit")
+	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false
 	var nearest: Door = null
@@ -109,7 +109,7 @@ func _the_core_falls(run_seed: int, breakthroughs: int) -> bool:
 	await tap(&"interact")
 	await game_seconds(1.0)
 	player.health.invulnerable = true
-	var core: Node = director.call(&"house_core")
+	var core: HouseCore = director.house_core()
 	if core == null:
 		return false
 	# The story's scenes as they start (cutscene19's way).
@@ -121,7 +121,7 @@ func _the_core_falls(run_seed: int, breakthroughs: int) -> bool:
 	var fell := [false]
 	var on_fell := func(_fall: RoofFall) -> void: fell[0] = true
 	Events.roof_core_fell.connect(on_fell)
-	for antenna: Node in core.call(&"standing"):
+	for antenna: Node in core.standing():
 		kill(antenna)
 		await physics_frames(2)
 	await physics_frames(3)
@@ -155,8 +155,8 @@ func test_the_choice_is_held_not_tapped() -> bool:
 	check(await _the_core_falls(22103, 4), "control: the core fell (breakthroughs 4)")
 	await game_seconds(1.0)
 	var choice := _choice()
-	check(choice != null and bool(choice.call(&"is_open")), "control: the choice open")
-	if choice == null or not bool(choice.call(&"is_open")):
+	check(choice != null and choice.is_open(), "control: the choice open")
+	if choice == null or not choice.is_open():
 		await finish()
 		await _done()
 		return true
@@ -171,7 +171,7 @@ func test_the_choice_is_held_not_tapped() -> bool:
 	await tap(&"interact")
 	await game_seconds(2.0)
 	check(lit[0] >= 1, "§8х.4 a tap of E lights the way's path")
-	check(bool(choice.call(&"is_open")) and decided[0] == 0 and MetaStore.ending().is_empty(), "§8х.10 (K5) a tap does not choose")
+	check(choice.is_open() and decided[0] == 0 and MetaStore.ending().is_empty(), "§8х.10 (K5) a tap does not choose")
 	hold(&"interact")
 	await game_seconds(1.7)
 	release(&"interact")
@@ -184,17 +184,15 @@ func test_the_choice_is_held_not_tapped() -> bool:
 
 ## The menu straight away: a settings file of this test's own, the flash warning seen (boot19's).
 func _settings_seen() -> void:
-	var settings := tree.root.get_node_or_null(^"Settings")
-	settings.set(&"path", "user://qa_settings_ending21_%d.cfg" % OS.get_process_id())
-	settings.call(&"reload")
-	settings.call(&"set_flash_seen", true)
+	Settings.path = "user://qa_settings_ending21_%d.cfg" % OS.get_process_id()
+	Settings.reload()
+	Settings.set_flash_seen(true)
 
 
 func _settings_back() -> void:
-	var settings := tree.root.get_node_or_null(^"Settings")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(String(settings.get(&"path"))))
-	settings.set(&"path", "")
-	settings.call(&"reload")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.path))
+	Settings.path = ""
+	Settings.reload()
 
 
 ## 5: «очнуться» - the menu without «Продолжить», «Пройдено» shown; «остаться» - «Продолжить» on (M6).
@@ -212,9 +210,9 @@ func test_after_waking_the_menu_has_no_continue() -> bool:
 	boot = await _start_boot()
 	var names := _menu_names(boot)
 	check(not names.has("Continue"), "§8х.5 (M6) after «очнуться» no «Продолжить»: %s" % [names])
-	check(not bool((boot.get(&"menu") as Node).call(&"can_continue")), "§8х.5 (M6) after «очнуться» nothing to continue")
+	check(not (boot as Boot).menu.can_continue(), "§8х.5 (M6) after «очнуться» nothing to continue")
 	check(names.has("NewGame"), "§8х.5 a new game there: %s" % [names])
-	check(bool((boot.get(&"menu") as Node).call(&"is_done_shown")), "§8х.5 «Пройдено» under the title")
+	check((boot as Boot).menu.is_done_shown(), "§8х.5 «Пройдено» under the title")
 	await _done()
 	_settings_back()
 	return true

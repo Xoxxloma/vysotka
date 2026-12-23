@@ -130,7 +130,7 @@ func _out_of_her_room() -> bool:
 
 ## E at the stairs' way up (BasementExit, as the shelter's door): true in tier 2's room 1.
 func _up_the_stairs() -> bool:
-	var exit: Node3D = director.call(&"basement_exit")
+	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false
 	var nearest: Door = null
@@ -203,7 +203,7 @@ func test_a_win_after_goes_up_the_stairs_to_tier_2() -> bool:
 	_fresh_meta(2)
 	await _start(21102, {&"run/start_at_boss": 1.0, &"player/max_hp": 400.0, &"tier/rest_heal": REST_PIN})
 	player.health.invulnerable = true
-	drum.call(&"set_psychosis_total", 60.0)
+	drum.set_psychosis_total(60.0)
 	var piled := float(drum.psychosis.accumulated)
 	check(piled > 1.0, "control: psychosis piled up: %.1f" % piled)
 	check(await _her_fall(), "control: she fell")
@@ -213,7 +213,7 @@ func test_a_win_after_goes_up_the_stairs_to_tier_2() -> bool:
 	# §8яа.5 (changes §8с.7): after every boss's win psychosis falls to its floor, the Trio's too with the run going on.
 	check_near(float(drum.psychosis.accumulated), float(drum.psychosis.floor_level), "§8яа.5 her fall: psychosis to its floor", 0.5)
 	# Piled up again before the stairs: their rest's share of it measured.
-	drum.call(&"set_psychosis_total", 60.0)
+	drum.set_psychosis_total(60.0)
 	piled = float(drum.psychosis.accumulated)
 	# Hurt before the stairs: their heal measured.
 	player.health.invulnerable = false
@@ -363,7 +363,7 @@ func test_a_room_s_scrap_on_tier_2() -> bool:
 		# §8б's rewards (its room scrap) with the presets that have them - the loop's, as the game comes.
 		check(await _to_tier_2_room_1(run_seed, {&"player/max_hp": 100000.0, &"run/rewards": 1.0}), "control: tier 2's room 1 (seed %d)" % run_seed)
 		var type := StringName(director.room_info().type)
-		if ROOM_SCRAP.has(type) and float(drum.call(&"psychosis_total")) < 40.0:
+		if ROOM_SCRAP.has(type) and drum.psychosis_total() < 40.0:
 			var scrap := int(director.run.scrap)
 			await clear_room(150.0)
 			await physics_frames(5)
@@ -468,7 +468,7 @@ func test_a_death_on_tier_2_its_summary_and_record() -> bool:
 	check(kind != &"" and await walk_through(kind), "control: on to tier 2's room 2")
 	await physics_frames(5)
 	player.health.invulnerable = false
-	drum.call(&"set_psychosis_total", 33.0)
+	drum.set_psychosis_total(33.0)
 	knob(&"player/hurt_invuln", 0.0)
 	var hit := HitInfo.new()
 	hit.amount = player.health.hp + 1000.0
@@ -504,18 +504,18 @@ func test_a_death_on_tier_2_its_summary_and_record() -> bool:
 	check(not restarts.is_empty(), "control: the shelter asked for after the death")
 	if not restarts.is_empty():
 		await reload(restarts[restarts.size() - 1], back)
-		var plate: Object = null
+		var plate: SummaryPlate = null
 		steps = 0
 		while steps < 60 * 5:
-			var story: Object = StoryDirector.of(tree)
-			plate = story.get(&"plate") if story != null else null
-			if plate != null and bool(plate.call(&"is_open")):
+			var story := StoryDirector.of(tree)
+			plate = story.plate if story != null else null
+			if plate != null and plate.is_open():
 				break
 			await physics_frames(1)
 			steps += 1
-		check(plate != null and bool(plate.call(&"is_open")), "§8н.8 the summary over the shelter")
+		check(plate != null and plate.is_open(), "§8н.8 the summary over the shelter")
 		if plate != null:
-			var text := String(plate.call(&"text"))
+			var text := plate.text()
 			var found := _match(SUMMARY_2, text)
 			check(found != null, "§8с.8 «Ярус 2 · Цеха · комнат N · лом +N · психоз N»: «%s»" % text)
 			if found != null:

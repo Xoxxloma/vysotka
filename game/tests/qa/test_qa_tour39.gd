@@ -548,8 +548,8 @@ static func _size_of(door: Node, otherwise: Vector2) -> Vector2:
 ## doorway from the floor to its top, from the wall's inner face 1.2 m back to 0.4 m into the room).
 func _dark_in(openings: Array) -> Array[String]:
 	var out: Array[String] = []
-	var reader: Object = COLORS.new()
-	reader.set(&"main", main)
+	var reader: COLORS = COLORS.new()
+	reader.main = main
 	for node in arena.get_parent().find_children("*", "GeometryInstance3D", true, false):
 		var geometry := node as GeometryInstance3D
 		if not geometry.is_visible_in_tree():
@@ -561,7 +561,7 @@ func _dark_in(openings: Array) -> Array[String]:
 			if absf(local.x) > size.x * 0.5 + 0.05 or local.y < 0.0 or local.y > size.y or local.z < -1.2 or local.z > 0.4:
 				continue
 			var found: Array[Array] = []
-			reader.call(&"_material_colours", geometry, found)
+			reader._material_colours(geometry, found)
 			for each: Array in found:
 				var colour: Color = each[1]
 				if colour.a >= 0.5 and colour.v < DARK_V:

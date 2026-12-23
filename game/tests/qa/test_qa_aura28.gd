@@ -28,7 +28,7 @@ static func _wound(enemy: Enemy, share: float) -> void:
 
 
 static func _in_aura(enemy: Enemy) -> bool:
-	return is_instance_valid(enemy) and bool(enemy.call(&"in_aura"))
+	return is_instance_valid(enemy) and enemy.in_aura()
 
 
 ## Health gained by each of `enemies` over `seconds`.
@@ -59,11 +59,11 @@ func test_the_aura_heals_and_enrages_inside_only() -> bool:
 	var gains := await _gains([inside, outside] as Array[Enemy], 2.0)
 	check_near(gains[0], CREEP_HP * HEAL_SHARE * 2.0, "§8як.18 inside healed 4 %% of its maximum a second (2 s)", 1.5)
 	check_near(gains[1], 0.0, "§8як.18 outside not healed", 0.001)
-	var pace_in := float(inside.call(&"pace"))
-	var pace_out := float(outside.call(&"pace"))
+	var pace_in := inside.pace()
+	var pace_out := outside.pace()
 	check(pace_out > 0.0 and absf(pace_in / pace_out - (1.0 + RAGE)) <= 0.02, "§8як.18 enraged: its run +25 %%: %.3f against %.3f" % [pace_in, pace_out])
-	var rest_in := float(inside.call(&"rest_scale"))
-	var rest_out := float(outside.call(&"rest_scale"))
+	var rest_in := inside.rest_scale()
+	var rest_out := outside.rest_scale()
 	check(rest_in > 0.0 and absf(rest_out / rest_in - (1.0 + RAGE)) <= 0.02, "§8як.18 enraged: its attacks' pace +25 %% (the rest after one shorter): %.3f against %.3f" % [rest_in, rest_out])
 	# The ring (AuraLook: a shader on a plane - its radius radius_m, its line width_m, its colour ring_color, its pulse
 	# the alpha between alpha.x and alpha.y on TIME with the period support/aura_pulse): checked once its name is in
@@ -72,10 +72,7 @@ func test_the_aura_heals_and_enrages_inside_only() -> bool:
 	check(ring != null and ring.is_visible_in_tree(), "§8як.18 a ring on the floor round the healer (AuraRing)")
 	var material := ring.material_override as ShaderMaterial if ring != null else null
 	if material != null:
-		# (By a path in a variable: the reference check flags a literal path not in the code yet.)
-		var look_path := "res://art/aura_look.gd"
-		var look := load(look_path) as Script if ResourceLoader.exists(look_path) else null
-		var radius := float(look.call(&"radius_of", ring)) if look != null else -1.0
+		var radius := AuraLook.radius_of(ring as MeshInstance3D)
 		var width := float(COLORS.shader_value(material, &"width_m"))
 		var colour: Variant = COLORS.shader_value(material, &"ring_color")
 		var alpha: Variant = COLORS.shader_value(material, &"alpha")
@@ -112,20 +109,20 @@ func test_two_auras_do_not_add_up_and_the_armour_stays_cracked() -> bool:
 	await physics_frames(3)
 	var gains := await _gains([both] as Array[Enemy], 2.0)
 	check_near(gains[0], CREEP_HP * HEAL_SHARE * 2.0, "§8як.18 in two rings healed as in one (4 %%/s, 2 s)", 1.5)
-	var pace_both := float(both.call(&"pace"))
-	var pace_alone := float(alone.call(&"pace"))
+	var pace_both := both.pace()
+	var pace_alone := alone.pace()
 	check(pace_alone > 0.0 and absf(pace_both / pace_alone - (1.0 + RAGE)) <= 0.02, "§8як.18 in two rings enraged as in one (+25 %%): %.3f against %.3f" % [pace_both, pace_alone])
 	# The brute's armour: two blows counted, then 3 s in the rings - the count stays.
-	var armor: Node = brute.call(&"armor") if brute != null and brute.has_method(&"armor") else null
+	var armor: BruteArmor = brute.armor() if brute != null else null
 	check(armor != null, "control: the brute's armour")
 	if armor != null and _in_aura(brute):
 		for i in 2:
-			armor.call(&"guard_hit", HitInfo.make(5.0, HitInfo.KIND_MELEE, player, Vector3(0.0, 0.0, -1.0), 0.0))
-		var hits := int(armor.call(&"hits"))
-		var intact := bool(armor.call(&"is_intact"))
+			armor.guard_hit(HitInfo.make(5.0, HitInfo.KIND_MELEE, player, Vector3(0.0, 0.0, -1.0), 0.0))
+		var hits := armor.hits()
+		var intact := armor.is_intact()
 		await game_seconds(3.0)
 		check(hits > 0, "control: the armour took the blows: %d" % hits)
-		check(int(armor.call(&"hits")) >= hits and bool(armor.call(&"is_intact")) == intact, "§8як.18 the aura does not mend the brute's armour: %d -> %d" % [hits, int(armor.call(&"hits"))])
+		check(armor.hits() >= hits and armor.is_intact() == intact, "§8як.18 the aura does not mend the brute's armour: %d -> %d" % [hits, armor.hits()])
 	await finish()
 	return true
 
@@ -146,11 +143,9 @@ func test_the_healer_s_death_bursts_its_aura_and_freezes_them() -> bool:
 	var from := clock.now
 	var stunned_to := -1.0
 	var stunned := false
-	# The freeze is its own state (Enemy.is_frozen(): the pose paused, no walk, no attack - not a stun); a stun where
-	# the code has no is_frozen.
-	var frozen_by := &"is_frozen" if inside.has_method(&"is_frozen") else &"is_stunned"
+	# The freeze is its own state (Enemy.is_frozen(): the pose paused, no walk, no attack - not a stun).
 	while clock.now < from + 1.5:
-		var now := is_instance_valid(inside) and bool(inside.call(frozen_by))
+		var now := is_instance_valid(inside) and inside.is_frozen()
 		stunned = stunned or now
 		if stunned and not now and stunned_to < 0.0:
 			stunned_to = clock.now

@@ -40,31 +40,31 @@ static func _global(name: StringName) -> Script:
 
 
 func _steps(id: StringName) -> int:
-	return int(_store().call(&"steps", id))
+	return MetaStore.steps(id)
 
 
 func _buy(id: StringName) -> bool:
-	return bool(_perks().call(&"buy", id))
+	return MetaPerks.buy(id)
 
 
 func _spent() -> int:
-	return int(_perks().call(&"spent"))
+	return MetaPerks.spent()
 
 
 ## A step of `id` bought and the meta laid again, as the shelter's door lays it (§8л.1):
 ## the effects of a step measured one at a time without a new run.
 func _bought(id: StringName) -> void:
 	check(_buy(id), "control: «%s» step %d bought" % [id, _steps(id)])
-	_perks().call(LAY)
+	MetaPerks.apply()
 	await physics_frames(2)
 
 
 func _apply(taken: Dictionary) -> void:
-	_global(&"Upgrades").call(&"apply", taken)
+	Upgrades.apply(taken)
 
 
 func _clear() -> void:
-	_global(&"Upgrades").call(&"clear")
+	Upgrades.clear()
 
 
 ## This test's own meta, empty, with `scrap` and the steps `steps` set (no scrap spent).
@@ -74,7 +74,7 @@ func _fresh(scrap: int = 0, steps: Dictionary = {}) -> void:
 	if scrap > 0:
 		MetaStore.add_scrap(scrap)
 	for id: StringName in steps:
-		_store().call(&"set_steps", id, int(steps[id]))
+		MetaStore.set_steps(id, int(steps[id]))
 
 
 func _gone() -> void:
@@ -116,15 +116,15 @@ func _screen() -> Node:
 
 
 func _panel() -> Node:
-	for node in tree.get_nodes_in_group(&"talk_panel"):
+	for node in tree.get_nodes_in_group(TalkPanel.GROUP):
 		if main.is_ancestor_of(node):
 			return node
 	return null
 
 
 func _offer() -> String:
-	var panel := _panel()
-	return String(panel.call(&"offer_text")) if panel != null else ""
+	var panel := _panel() as TalkPanel
+	return panel.offer_text() if panel != null else ""
 
 
 func _places() -> Dictionary:

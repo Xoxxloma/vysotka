@@ -29,7 +29,7 @@ func _walk(run_seed: int, knobs: Dictionary, rooms: int, look: Callable, enough:
 		await physics_frames(5)
 		seen += 1
 		await look.call(room, spawn)
-		if (director.call(&"room_info") as RoomInfo).type == &"rest_boss":
+		if director.room_info().type == &"rest_boss":
 			break
 		if enough.is_valid() and bool(enough.call()):
 			break
@@ -144,9 +144,9 @@ func test_the_stencil_the_doorway_and_its_light() -> bool:
 					var swung := _footprint(leaf)
 					if swung.has_area() and signs.has_area():
 						check(not swung.grow(-0.02).intersects(signs), "§8б.19 (47.4) %s: the sign not under the swung leaf %s (%s and %s)" % [label, leaf.name, swung, signs])
-				if door.through and doorlook.has_method(&"shows_beyond"):
+				if door.through and doorlook is DoorLook:
 					beyond[0] += 1
-					check(bool(doorlook.call(&"shows_beyond")) and not bool(doorlook.call(&"is_dark")), "§8б.19 (47.4) %s: the doorway shows its way beyond, not dark" % label)
+					check((doorlook as DoorLook).shows_beyond() and not (doorlook as DoorLook).is_dark(), "§8б.19 (47.4) %s: the doorway shows its way beyond, not dark" % label)
 					var lamps := doorlook.find_children("Lamp", "Light3D", true, false)
 					for lamp in lamps:
 						var mask := (lamp as Light3D).light_cull_mask

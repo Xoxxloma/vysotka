@@ -149,7 +149,7 @@ func test_every_way_of_a_vent_room_a_grate() -> bool:
 		var step := 0
 		for room in 16:
 			await physics_frames(3)
-			var info: RoomInfo = director.call(&"room_info")
+			var info: RoomInfo = director.room_info()
 			var template: StringName = info.template
 			var vent := VENT_ROOMS_8G.has(template)
 			var label := "%s (%s%s, seed %d)" % [room_label(), template, " mirrored" if bool(info.mirrored) else "", run_seed]
@@ -201,7 +201,7 @@ func test_the_vents_path_leads_into_narrow_rooms() -> bool:
 		var vents_in_run := 0
 		for room in 14:
 			await physics_frames(3)
-			var info: RoomInfo = director.call(&"room_info")
+			var info: RoomInfo = director.room_info()
 			var template: StringName = info.template
 			# The first room the vents' pool gives in a run (by the door or before the
 			# first fork, `place_path`): the ducts.

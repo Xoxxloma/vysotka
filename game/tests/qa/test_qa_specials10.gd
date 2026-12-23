@@ -40,11 +40,11 @@ func _ahead(distance: float, degrees: float = 0.0) -> Vector3:
 ## 7: their health and the kamikaze's walk.
 func test_their_numbers() -> bool:
 	await _setup(10701)
-	var jumper := await _special(JUMPER, _ahead(8.0), false)
+	var jumper: Jumper = await _special(JUMPER, _ahead(8.0), false)
 	# It walks behind the pack: a pack of creeps going at the hero ahead of it.
 	for i in 3:
 		await _special("res://enemies/creep.tscn", _ahead(9.0, 80.0 + i * 5.0), true)
-	var kamikaze := await _special(KAMIKAZE, _ahead(13.0, 85.0), true)
+	var kamikaze: Kamikaze = await _special(KAMIKAZE, _ahead(13.0, 85.0), true)
 	check_near(jumper.health.max_hp, 35.0, "§7 the jumper has 35", 0.001)
 	check_near(kamikaze.health.max_hp, 40.0, "§7 the kamikaze has 40", 0.001)
 	# Its top speed over the next five seconds (a step of a tick times 60): 3.5 m/s.
@@ -64,14 +64,14 @@ func test_their_numbers() -> bool:
 ## nothing.
 func test_the_jumper_leaps_aims_lands_and_sticks() -> bool:
 	await _setup(10702)
-	var jumper := await _special(JUMPER, _ahead(8.0), true)
+	var jumper: Jumper = await _special(JUMPER, _ahead(8.0), true)
 	var by := await _special("res://enemies/creep.tscn", HERO + Vector3.BACK * 0.9, false)
 	# Waits for the leap; the hero walks slowly sideways meanwhile (he is placed).
 	var began := -1.0
 	var until := clock.now + 8.0
 	while clock.now < until and began < 0.0:
 		await physics_frames(1)
-		if bool(jumper.call(&"is_leaping")):
+		if jumper.is_leaping():
 			began = clock.now
 	check(began > 0.0, "§7 the jumper leaps at the hero")
 	if began < 0.0:
@@ -90,13 +90,13 @@ func test_the_jumper_leaps_aims_lands_and_sticks() -> bool:
 		place_player(player.global_position + Vector3.BACK * 0.02)
 		by.global_position = player.global_position + Vector3.FORWARD * 0.9
 		await physics_frames(1)
-		if bool(jumper.call(&"is_leaping")):
-			aims.append([clock.now - began, jumper.call(&"aim_point"), bool(jumper.call(&"aim_follows"))])
+		if jumper.is_leaping():
+			aims.append([clock.now - began, jumper.aim_point(), jumper.aim_follows()])
 			if not stunned_once and clock.now - began > 0.2:
 				stunned_once = true
 				jumper.stun(2.0)
 				jumper.apply_knockback(Vector3.LEFT * 12.0)
-		elif bool(jumper.call(&"is_stuck")):
+		elif jumper.is_stuck():
 			if landed < 0.0:
 				landed = clock.now
 				landed_at = jumper.global_position
@@ -126,11 +126,11 @@ func test_the_jumper_leaps_aims_lands_and_sticks() -> bool:
 ## 7: stuck, a series of the fists (10 + 10 + 15 = 35) kills it.
 func test_a_series_kills_the_stuck_jumper() -> bool:
 	await _setup(10703, {&"jumper/stuck": 3.0})
-	var jumper := await _special(JUMPER, _ahead(8.0), true)
+	var jumper: Jumper = await _special(JUMPER, _ahead(8.0), true)
 	var until := clock.now + 10.0
-	while clock.now < until and not bool(jumper.call(&"is_stuck")):
+	while clock.now < until and not jumper.is_stuck():
 		await physics_frames(1)
-	check(bool(jumper.call(&"is_stuck")), "control: the jumper is stuck after a leap")
+	check(jumper.is_stuck(), "control: the jumper is stuck after a leap")
 	place_player(jumper.global_position + Vector3.LEFT * 1.5)
 	aim_at(jumper.global_position)
 	await physics_frames(1)
@@ -146,15 +146,15 @@ func test_a_series_kills_the_stuck_jumper() -> bool:
 ## creep 3 m off, nothing at 4 m, 14 m/s.
 func test_the_kamikaze_lights_stands_and_blows() -> bool:
 	await _setup(10704)
-	var kamikaze := await _special(KAMIKAZE, _ahead(6.0), true)
+	var kamikaze: Kamikaze = await _special(KAMIKAZE, _ahead(6.0), true)
 	var near := await _special("res://enemies/creep.tscn", _ahead(6.0) + Vector3.BACK * 3.0, false)
 	var far := await _special("res://enemies/creep.tscn", _ahead(6.0) + Vector3.FORWARD * 4.0, false)
-	check(not bool(kamikaze.call(&"is_lit")), "§7 unlit while the hero is far")
+	check(not kamikaze.is_lit(), "§7 unlit while the hero is far")
 	var lit_at := -1.0
 	var until := clock.now + 6.0
 	while clock.now < until and lit_at < 0.0:
 		await physics_frames(1)
-		if bool(kamikaze.call(&"is_lit")):
+		if kamikaze.is_lit():
 			lit_at = clock.now
 	check(lit_at > 0.0, "§7 the fuse lights as he comes near")
 	if lit_at < 0.0:
@@ -196,11 +196,11 @@ func test_the_kamikaze_lights_stands_and_blows() -> bool:
 ## knocked into the shaft - no blast.
 func test_the_kamikaze_damage_death_and_the_shaft() -> bool:
 	await _setup(10705, {&"creep/hp": 20.0})
-	var kamikaze := await _special(KAMIKAZE, _ahead(8.0), false)
+	var kamikaze: Kamikaze = await _special(KAMIKAZE, _ahead(8.0), false)
 	var victim := await _special("res://enemies/creep.tscn", _ahead(8.0) + Vector3.BACK * 2.0, false)
 	kamikaze.health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, player))
 	await physics_frames(2)
-	check(bool(kamikaze.call(&"is_lit")), "§7 any damage lights the fuse")
+	check(kamikaze.is_lit(), "§7 any damage lights the fuse")
 	await game_seconds(0.3)
 	place_player(kamikaze.global_position + Vector3.LEFT * 2.0)
 	await physics_frames(1)
@@ -279,7 +279,7 @@ func _walk_the_shares() -> bool:
 	var share_rooms := {"healer": 0, "jumper": 0, "kamikaze": 0}
 	for room in 14:
 		await physics_frames(3)
-		var info: RoomInfo = director.call(&"room_info")
+		var info: RoomInfo = director.room_info()
 		var type: StringName = info.type
 		var second: bool = info.second_half
 		var waves_n := int(info.waves)

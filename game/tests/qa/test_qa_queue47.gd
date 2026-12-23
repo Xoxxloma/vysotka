@@ -24,9 +24,9 @@ func _to_the_event(first_seed: int, id: StringName) -> bool:
 			await physics_frames(3)
 			if StringName(director.room_info().type) == &"event":
 				var until := clock.now + 2.0
-				while director.call(&"resident") == null and clock.now < until:
+				while director.resident() == null and clock.now < until:
 					await physics_frames(1)
-				return director.call(&"resident") != null
+				return director.resident() != null
 			await clear_room(60.0)
 			await physics_frames(5)
 			var kind := &""
@@ -42,8 +42,8 @@ func _to_the_event(first_seed: int, id: StringName) -> bool:
 
 ## Beside the resident and E through his lines till the deals are up (test_qa_event_swaps30's way).
 func _open_deals() -> bool:
-	var who: Node3D = director.call(&"resident")
-	var thing: Node3D = who.call(&"thing_node") if who.has_method(&"thing_node") else null
+	var who: Resident = director.resident()
+	var thing: Node3D = who.thing_node()
 	var spot := Vector3.INF
 	for ring: float in [1.3, 1.6, 1.0]:
 		for step in 12:
@@ -81,7 +81,7 @@ static func _card_title(card: Control) -> String:
 ## Then the screen's other closers on the same card: Esc, A, a click.
 func test_the_queue_shows_the_card_that_fell_after_paying() -> bool:
 	check(await _to_the_event(47201, &"queue"), "control: the queue's event room")
-	if director.call(&"resident") == null:
+	if director.resident() == null:
 		await finish()
 		return true
 	var screen := overlay.event_choice

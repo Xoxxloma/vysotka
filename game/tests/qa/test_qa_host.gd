@@ -3,9 +3,9 @@
 ## buttons went with the drum's presets (§8д.21: the loop is the only drum).
 extends "res://tests/qa/qa_base.gd"
 
-## The pause menu (PauseOverlay), read by name: rules 8н.3 take its session line, its restarts and the
-## game's quit to the panel F1 - its methods of §9 go.
-var pause: Node
+## The pause menu: rules 8н.3 take its session line, its restarts and the game's quit to the panel F1 - its
+## methods of §9 go.
+var pause: PauseOverlay
 var panel: DebugHud
 var _quits: int = 0
 
@@ -17,11 +17,11 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 
 ## Rules 8н.3: the pause Resume · Settings · ToMenu, the host's tools in F1 (pause.to_menu()).
 func _new_pause() -> bool:
-	return pause != null and pause.has_method(&"to_menu")
+	return pause != null
 
 
 func _bind() -> void:
-	pause = main.get_node(^"PauseOverlay")
+	pause = main.get_node(^"PauseOverlay") as PauseOverlay
 	panel = main.get(&"hud") as DebugHud
 	# Who leaves the game: the pause (§9) or the panel F1 (§8н.3).
 	var quitter: Object = panel if _new_pause() else pause
@@ -33,11 +33,11 @@ func _bind() -> void:
 
 
 func _paused() -> bool:
-	return bool(pause.call(&"is_paused"))
+	return pause.is_paused()
 
 
 func _asking() -> bool:
-	return bool(pause.call(&"is_asking")) if _new_pause() else bool(pause.call(&"is_asking_to_quit"))
+	return pause.is_asking()
 
 
 func _on_quit() -> void:
@@ -111,7 +111,7 @@ func test_leaving_the_game_asks_first_and_q_closes_nothing() -> bool:
 func _leaving_from_the_panel() -> void:
 	await press_key(KEY_ESCAPE)
 	check(_paused() and tree.paused, "§9 Esc pauses")
-	var names: Array = (pause.call(&"buttons") as Array).map(func(button: Node) -> String: return String(button.name))
+	var names: Array = pause.buttons().map(func(button: Node) -> String: return String(button.name))
 	# §8н.3: «Прокачка» and «Управление» between them; §8яч.6: «Как это работает» after «Управление».
 	check_eq(names, ["Resume", "Build", "Controls", "Help", "Settings", "ToMenu"], "§8н.3 (47.3), §8яч.6 the pause: Продолжить · Прокачка · Управление · Как это работает · Настройки · Выйти в меню")
 	await press_key(KEY_Q)

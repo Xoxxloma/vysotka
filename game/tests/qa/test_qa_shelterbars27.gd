@@ -14,7 +14,7 @@ const WATCH := 12
 func _bars_seen() -> Array[String]:
 	var out: Array[String] = []
 	for bar: Node in tree.get_nodes_in_group(EnemyHealthBar.GROUP):
-		var shown := bar.is_inside_tree() and (not bar.has_method(&"is_visible_in_tree") or bool(bar.call(&"is_visible_in_tree")))
+		var shown := bar.is_inside_tree() and (not (bar is Node3D) or (bar as Node3D).is_visible_in_tree())
 		if shown:
 			out.append(str(bar.get_path()))
 	for warm: Node in tree.root.find_children("Warmup_*", "", true, false):
@@ -36,7 +36,7 @@ func _kinds() -> Array[PackedScene]:
 ## In the shelter the warm-up builds its kinds: no bar on them, none seen, frame by frame.
 func test_no_health_bar_in_the_shelter_while_it_warms() -> bool:
 	await start_main(27801, IN)
-	check(bool(director.call(&"in_basement")), "control: the run opens in the shelter")
+	check(director.in_basement(), "control: the run opens in the shelter")
 	var kept := EnemyWarmup.forget()
 	var made := EnemyWarmup.warm(director, _kinds(), player.global_position)
 	check(made >= 3, "control: the warm-up built %d kinds in the shelter" % made)
@@ -72,7 +72,7 @@ func test_no_health_bar_in_the_shelter_after_a_death() -> bool:
 		await finish()
 		return true
 	await reload(restarts[0], IN)
-	check(bool(director.call(&"in_basement")), "control: after the death the shelter")
+	check(director.in_basement(), "control: after the death the shelter")
 	var kept := EnemyWarmup.forget()
 	EnemyWarmup.warm(director, _kinds(), player.global_position)
 	for f in WATCH:
