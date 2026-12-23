@@ -5,6 +5,7 @@ extends Node3D
 
 const ROOM := preload("res://rooms/night_room.gd")
 const LOOK := preload("res://run/easter/night_look.gd")
+const HUNDREDTHS := preload("res://core/hundredths.gd")
 ## The director's easter part that runs it (begin()).
 const EASTER := preload("res://run/director/easter.gd")
 const PLACE_KEY := &"NIGHT_NAME"
@@ -133,7 +134,7 @@ func caught(_hit: HitInfo) -> bool:
 		_restore_hero()
 		return true
 	deaths += 1
-	_log({"step": "try", "try": deaths, "sec": RunLog.to_hundredths(float(Time.get_ticks_msec() - _entered_ms) / 1000.0)})
+	_log({"step": "try", "try": deaths, "sec": HUNDREDTHS.of(float(Time.get_ticks_msec() - _entered_ms) / 1000.0)})
 	if deaths >= tries():
 		return false
 	_restore_hero()

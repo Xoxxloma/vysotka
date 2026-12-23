@@ -4,6 +4,7 @@
 extends RefCounted
 
 const DRUM := preload("res://run/run_log_drum.gd")
+const HUNDREDTHS := preload("res://core/hundredths.gd")
 ## The keys whose every press is counted, by the name of the input action.
 const PRESS_ACTIONS: Array[StringName] = [&"punch", &"grab", &"dash", &"drum_fire", &"drum_click", &"drum_spin"]
 
@@ -69,8 +70,8 @@ func _opened_where(info: Dictionary, choice: bool) -> Dictionary:
 		"tier_room": (info.get("tier_room", 0) as int),
 		# Only a room behind a door the player chose out of two (none without a drum).
 		"choice": choice,
-		"time_sec": RunLog.to_hundredths(l.clock_sec),
-		"wall_time": RunLog.to_hundredths(_wall_time),
+		"time_sec": HUNDREDTHS.of(l.clock_sec),
+		"wall_time": HUNDREDTHS.of(_wall_time),
 	}
 
 
@@ -123,8 +124,8 @@ func _opened_counts(info: Dictionary) -> Dictionary:
 		"breakdowns": 0,
 		# Rules §8ж.6: the hero's health as he came in and its most, and the psychosis; the kills by
 		# role, what «Нанорем» had given back in the run by then.
-		"hp_enter": l.hp_now(), "psychosis_enter": RunLog.to_hundredths(l.psychosis_now()),
-		"hp_max": RunLog.to_hundredths(health.max_hp) if is_instance_valid(health) else 0.0,
+		"hp_enter": l.hp_now(), "psychosis_enter": HUNDREDTHS.of(l.psychosis_now()),
+		"hp_max": HUNDREDTHS.of(health.max_hp) if is_instance_valid(health) else 0.0,
 		"kills_by_role": {},
 		"nanorem_from": l.run_healed(&"nanorem_healed"),
 		# Rules §8м.2, §8м.5: the damage the armour took here, what «Подпитка» had given back in the run by then.
@@ -155,8 +156,8 @@ func _where(finished: bool) -> Dictionary:
 		"finished": finished,
 		"time_sec": room["time_sec"],
 		"wall_time": room["wall_time"],
-		"duration_sec": RunLog.to_hundredths(l.room_clock),
-		"wall_duration_sec": RunLog.to_hundredths(l.wall_now() - _wall_start),
+		"duration_sec": HUNDREDTHS.of(l.room_clock),
+		"wall_duration_sec": HUNDREDTHS.of(l.wall_now() - _wall_start),
 	}
 
 
@@ -172,7 +173,7 @@ func _taken() -> Dictionary:
 		"presses": (room["presses"] as Dictionary).duplicate(),
 		"dash_strikes": room["dash_strikes"],
 		"dash_strike_hits": room["dash_strike_hits"],
-		"damage_taken": RunLog.to_hundredths(room["damage_taken"] as float),
+		"damage_taken": HUNDREDTHS.of(room["damage_taken"] as float),
 		"hits_taken": room["hits_taken"],
 		"damage_taken_by": _rounded(taken_by),
 		"hits_taken_by": (room["hits_taken_by"] as Dictionary).duplicate(),
@@ -184,15 +185,15 @@ func _drum_and_loop() -> Dictionary:
 	var clock := l.room_clock
 	var drum := l.drum_controller
 	return {
-		"psychosis_avg": RunLog.to_hundredths(_psychosis_sum / clock if clock > 0.0 else l.psychosis_now()),
-		"psychosis_peak": RunLog.to_hundredths(room["psychosis_peak"] as float),
+		"psychosis_avg": HUNDREDTHS.of(_psychosis_sum / clock if clock > 0.0 else l.psychosis_now()),
+		"psychosis_peak": HUNDREDTHS.of(room["psychosis_peak"] as float),
 		# Rules §8яа.8а: the floor, the peak since the last rest.
-		"psychosis_floor": RunLog.to_hundredths(drum.psychosis_floor() if is_instance_valid(drum) else 0.0),
-		"psychosis_peak_since_rest": RunLog.to_hundredths(maxf(_peak_since_rest, (room["psychosis_peak"] as float))),
+		"psychosis_floor": HUNDREDTHS.of(drum.psychosis_floor() if is_instance_valid(drum) else 0.0),
+		"psychosis_peak_since_rest": HUNDREDTHS.of(maxf(_peak_since_rest, (room["psychosis_peak"] as float))),
 		"shots": _drum.records(),
 		"misfires": room["misfires"],
 		"passive_misfires": (room.get("passive_misfires", 0) as int),
-		"psychosis_over_floor_avg": RunLog.to_hundredths(_over_floor_sum / clock if clock > 0.0 else 0.0),
+		"psychosis_over_floor_avg": HUNDREDTHS.of(_over_floor_sum / clock if clock > 0.0 else 0.0),
 		"fire_delays_sec": (room["fire_delays_sec"] as Array).duplicate(),
 		"drum_ready_unused_sec": _drum.ready_unused(),
 		"q_presses": (room["q_presses"] as Dictionary).duplicate(),
@@ -224,10 +225,10 @@ func _health_and_decree() -> Dictionary:
 		"hp_exit": l.hp_now(),
 		"hp_max": room.get("hp_max", 0.0),
 		"kills_by_role": (room.get("kills_by_role", {}) as Dictionary).duplicate(),
-		"nanorem_healed": RunLog.to_hundredths(l.run_healed(&"nanorem_healed") - (room.get("nanorem_from", 0.0) as float)),
+		"nanorem_healed": HUNDREDTHS.of(l.run_healed(&"nanorem_healed") - (room.get("nanorem_from", 0.0) as float)),
 		# Rules §8м.2: beside damage_taken (the health's) the armour's; §8м.5 «Подпитка».
-		"armor_damage": RunLog.to_hundredths(room.get("armor_damage", 0.0) as float),
-		"feed_healed": RunLog.to_hundredths(l.run_healed(&"feed_healed") - (room.get("feed_from", 0.0) as float)),
+		"armor_damage": HUNDREDTHS.of(room.get("armor_damage", 0.0) as float),
+		"feed_healed": HUNDREDTHS.of(l.run_healed(&"feed_healed") - (room.get("feed_from", 0.0) as float)),
 		# Rules §8ям.5: its decree and the decree's counters (tools/decree_report.py).
 		"decree": (room.get("decree", "") as String), "soft": (room.get("soft", 0) as int), "music": (room.get("music", "") as String), "music_at": (room.get("music_at", -1.0) as float),
 		"decree_stats": _rounded(decree_stats),
@@ -325,7 +326,7 @@ func on_guard_broken(enemy: Node3D, guard: StringName, cause: StringName) -> voi
 	var role: Variant = enemy.get(&"role") if is_instance_valid(enemy) else null
 	var elite: Variant = enemy.get(&"is_elite") if is_instance_valid(enemy) else null
 	(l.room_now["guards_broken"] as Array).append({
-		"t": RunLog.to_hundredths(l.room_clock), "guard": String(guard), "cause": String(cause),
+		"t": HUNDREDTHS.of(l.room_clock), "guard": String(guard), "cause": String(cause),
 		"role": (role as String) if role != null else "", "elite": elite == true,
 	})
 	if not l.tier_record.is_empty():
@@ -339,7 +340,7 @@ func on_thing_broken(_thing: Node3D, break_class: StringName, cause: StringName)
 	if l.room_now.is_empty() or l.is_finished():
 		return
 	(l.room_now["breaks"] as Array).append({
-		"t": RunLog.to_hundredths(l.room_clock), "class": String(break_class), "cause": String(cause),
+		"t": HUNDREDTHS.of(l.room_clock), "class": String(break_class), "cause": String(cause),
 		"wave": (l.room_now["waves"] as Array).size(),
 	})
 
@@ -350,8 +351,8 @@ func on_wave_started(index: int, _total: int) -> void:
 	var reason: Variant = l.waves_node.get(&"last_start_reason") if is_instance_valid(l.waves_node) else null
 	(l.room_now["waves"] as Array).append({
 		"index": index + 1,
-		"t": RunLog.to_hundredths(l.clock_sec),
-		"wall_time": RunLog.to_hundredths(l.wall_since_start()),
+		"t": HUNDREDTHS.of(l.clock_sec),
+		"wall_time": HUNDREDTHS.of(l.wall_since_start()),
 		"reason": str(reason) if reason is StringName or reason is String else "",
 	})
 
@@ -367,7 +368,7 @@ func _by_attack(zero: Variant) -> Dictionary:
 static func _rounded(values: Dictionary) -> Dictionary:
 	var out := {}
 	for key: String in values:
-		out[key] = RunLog.to_hundredths(values[key] as float)
+		out[key] = HUNDREDTHS.of(values[key] as float)
 	return out
 
 

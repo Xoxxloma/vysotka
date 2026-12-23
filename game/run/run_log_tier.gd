@@ -3,6 +3,8 @@
 ## record is RunLog.tier_record. No class_name: preload("res://run/run_log_tier.gd").
 extends RefCounted
 
+const HUNDREDTHS := preload("res://core/hundredths.gd")
+
 ## Rules §8в.17: psychosis into the tier's curve every this many seconds of the game.
 const PSYCHOSIS_EVERY := 5.0
 
@@ -65,7 +67,7 @@ func sample_psychosis(psychosis: float) -> void:
 	if l.clock_sec + 0.0001 < _next_psychosis_at:
 		return
 	var curve: Array = l.tier_record.get_or_add("psychosis_curve", [])
-	curve.append([RunLog.to_hundredths(l.clock_sec), RunLog.to_hundredths(psychosis), RunLog.to_hundredths(drum.psychosis_floor())])
+	curve.append([HUNDREDTHS.of(l.clock_sec), HUNDREDTHS.of(psychosis), HUNDREDTHS.of(drum.psychosis_floor())])
 	_next_psychosis_at = l.clock_sec + PSYCHOSIS_EVERY
 
 
@@ -95,4 +97,4 @@ func on_enemy_spawned(enemy: Node3D) -> void:
 	if (tier.get("first_brute_room", 0) as int) > 0 or Phantom.is_phantom(enemy) or enemy.get(&"role") != &"brute":
 		return
 	tier["first_brute_room"] = l.room_number
-	tier["first_brute_sec"] = RunLog.to_hundredths(l.clock_sec)
+	tier["first_brute_sec"] = HUNDREDTHS.of(l.clock_sec)

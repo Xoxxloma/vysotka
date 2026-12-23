@@ -4,6 +4,7 @@
 extends RefCounted
 
 const TIER := preload("res://run/run_log_tier.gd")
+const HUNDREDTHS := preload("res://core/hundredths.gd")
 ## Modules that act on enemies: a shot of one that touched nobody is wasted.
 ## The rage acts through the fists: wasted when the fists hit nobody under it.
 const TARGETED_MODULES: Array[StringName] = [&"wave", &"heartburst", &"ram", &"uppercut", &"chain", &"arson", &"rage"]
@@ -46,7 +47,7 @@ func tick(delta: float) -> void:
 
 ## The seconds it stood ready with enemies and no shot followed.
 func ready_unused() -> float:
-	return RunLog.to_hundredths(maxf(_ready_total - _ready_shot, 0.0))
+	return HUNDREDTHS.of(maxf(_ready_total - _ready_shot, 0.0))
 
 
 func on_drum_fired(result: Dictionary) -> void:
@@ -71,13 +72,13 @@ func on_drum_fired(result: Dictionary) -> void:
 	if l.is_inside_tree() and PsychosisLoop.breaking(l.get_tree()):
 		room["breakdown_shots"] = (room.get("breakdown_shots", 0) as int) + 1
 	# The time the drum stood ready with enemies before this shot.
-	(room["fire_delays_sec"] as Array).append(RunLog.to_hundredths(_ready_time))
+	(room["fire_delays_sec"] as Array).append(HUNDREDTHS.of(_ready_time))
 	_ready_shot += _ready_time
 	_ready_time = 0.0
 	var shots: Array = room["shots"]
 	shots.append({
-		"t": RunLog.to_hundredths(l.clock_sec),
-		"wall_time": RunLog.to_hundredths(l.wall_since_start()),
+		"t": HUNDREDTHS.of(l.clock_sec),
+		"wall_time": HUNDREDTHS.of(l.wall_since_start()),
 		"chamber": chamber + 1,
 		"module": module,
 		"outcome": outcome,
@@ -144,9 +145,9 @@ func _shot_record(shot: Dictionary) -> Dictionary:
 		"outcome": (shot["outcome"] as String),
 		"misfire_reason": shot["misfire_reason"],
 		# §8яу.33: overclocked, by which key (q or f, §8ящ), the farthest target struck (m).
-		"overclocked": shot.get("overclocked", false), "via": shot.get("via", ""), "reach": RunLog.to_hundredths(shot.get("reach", 0.0) as float),
+		"overclocked": shot.get("overclocked", false), "via": shot.get("via", ""), "reach": HUNDREDTHS.of(shot.get("reach", 0.0) as float),
 		"targets": targets,
-		"damage": RunLog.to_hundredths(shot["damage"] as float),
+		"damage": HUNDREDTHS.of(shot["damage"] as float),
 		"kills": shot["kills"],
 		"wasted": wasted,
 	}

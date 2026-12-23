@@ -3,6 +3,8 @@
 ## RunLog holds it (RunLog._bosses). No class_name: preload("res://run/run_log_bosses.gd").
 extends RefCounted
 
+const HUNDREDTHS := preload("res://core/hundredths.gd")
+
 var l: RunLog
 var _boss: Node
 ## When the Trio's fight began (the run's clock); -1 none in the tier yet.
@@ -91,12 +93,12 @@ func add_so_far(boss: Dictionary) -> void:
 	var fought: float = boss.get("fight_sec", -1.0)
 	if _boss_since < 0.0 or fought >= 0.0:
 		return
-	boss["fight_sec_so_far"] = RunLog.to_hundredths(l.clock_sec - _boss_since)
+	boss["fight_sec_so_far"] = HUNDREDTHS.of(l.clock_sec - _boss_since)
 	if _phase_since >= 0.0:
 		var phases: Dictionary = boss["phase_sec"]
 		var key := str(_phase)
 		var so_far: float = phases.get(key, 0.0)
-		phases[key] = RunLog.to_hundredths(so_far + l.clock_sec - _phase_since)
+		phases[key] = HUNDREDTHS.of(so_far + l.clock_sec - _phase_since)
 
 
 ## Their sections of the tier's empty record.
@@ -138,18 +140,18 @@ func on_player_hit(hit: HitInfo, amount: float) -> void:
 	if hit.tag == RoofBeam.TAG:
 		var roof: Dictionary = l.tier_record["roof"]
 		roof["beam_hits"] = (roof["beam_hits"] as int) + 1
-		roof["beam_damage"] = RunLog.to_hundredths((roof["beam_damage"] as float) + amount)
+		roof["beam_damage"] = HUNDREDTHS.of((roof["beam_damage"] as float) + amount)
 	if not is_instance_valid(hit.source) or not (&"persona" in hit.source):
 		return
 	var persona := str(hit.source.get(&"persona"))
 	var boss: Dictionary = l.tier_record["boss"]
 	var by_persona: Dictionary = boss["damage_by_persona"]
 	var hits_by_persona: Dictionary = boss["hits_by_persona"]
-	by_persona[persona] = RunLog.to_hundredths((by_persona.get(persona, 0.0) as float) + amount)
+	by_persona[persona] = HUNDREDTHS.of((by_persona.get(persona, 0.0) as float) + amount)
 	hits_by_persona[persona] = (hits_by_persona.get(persona, 0) as int) + 1
 	var attack := String(hit.tag) if hit.tag != &"" else "other"
 	var by_attack: Dictionary = boss["damage_by_attack"]
-	by_attack[attack] = RunLog.to_hundredths((by_attack.get(attack, 0.0) as float) + amount)
+	by_attack[attack] = HUNDREDTHS.of((by_attack.get(attack, 0.0) as float) + amount)
 
 
 ## An enemy killed in a tier: §8ф an antenna of the roof broken.
@@ -284,13 +286,13 @@ func _close_phase() -> void:
 	if _phase_since < 0.0:
 		return
 	var phases: Dictionary = l.tier_record["boss"]["phase_sec"]
-	phases[str(_phase)] = RunLog.to_hundredths(float(phases.get(str(_phase), 0.0)) + l.clock_sec - _phase_since)
+	phases[str(_phase)] = HUNDREDTHS.of(float(phases.get(str(_phase), 0.0)) + l.clock_sec - _phase_since)
 	_phase_since = l.clock_sec
 
 
 ## A turn of `who` over: what she took in it, and in which phase.
 func _on_boss_turn(who: StringName, damage: float) -> void:
-	(l.tier_record["boss"]["turns"] as Array).append({"who": String(who), "damage": RunLog.to_hundredths(damage), "phase": _turn_phase})
+	(l.tier_record["boss"]["turns"] as Array).append({"who": String(who), "damage": HUNDREDTHS.of(damage), "phase": _turn_phase})
 	_turn_tally = 0.0
 	_turn_closed = true
 
@@ -331,7 +333,7 @@ func _on_boss_hit(hit: HitInfo) -> void:
 		return
 	var windows: Dictionary = l.tier_record["boss"]["windows"]
 	windows["hits"] += 1
-	windows["damage"] = RunLog.to_hundredths(float(windows["damage"]) + hit.amount)
+	windows["damage"] = HUNDREDTHS.of(float(windows["damage"]) + hit.amount)
 	if not _window_used:
 		_window_used = true
 		windows["used"] += 1
@@ -343,13 +345,13 @@ func _on_boss_hit(hit: HitInfo) -> void:
 func _on_boss_fell(_boss_node: Node3D) -> void:
 	if not l.tier_record.is_empty() and _boss_since >= 0.0:
 		var boss: Dictionary = l.tier_record["boss"]
-		boss["fight_sec"] = RunLog.to_hundredths(l.clock_sec - _boss_since)
+		boss["fight_sec"] = HUNDREDTHS.of(l.clock_sec - _boss_since)
 		_close_phase()
 		_phase_since = -1.0
 		# Her last turn ended by her fall: the Boss reports it (turn_ended at the
 		# fall, the felling blow in it); only when it did not, what she took in it.
 		if not _turn_closed and _turn_tally > 0.0 and is_instance_valid(_boss):
-			(boss["turns"] as Array).append({"who": str(_boss.get(&"persona")), "damage": RunLog.to_hundredths(_turn_tally), "phase": _turn_phase, "last": true})
+			(boss["turns"] as Array).append({"who": str(_boss.get(&"persona")), "damage": HUNDREDTHS.of(_turn_tally), "phase": _turn_phase, "last": true})
 		_turn_tally = 0.0
 		_turn_closed = true
 		boss["won_on_attempt"] = int(boss.get("attempt", 0))

@@ -4,6 +4,7 @@
 extends RefCounted
 
 const MODULE_LEVELS := preload("res://drum/module_levels.gd")
+const HUNDREDTHS := preload("res://core/hundredths.gd")
 
 var l: RunLog
 ## Game seconds at which each module of the tier fell (to its pick-up).
@@ -123,7 +124,7 @@ func _on_rewards_offered(kinds: Array[StringName], amounts: Array[float]) -> voi
 		offered.append(String(kind))
 	var rounded: Array[float] = []
 	for amount in amounts:
-		rounded.append(RunLog.to_hundredths(amount))
+		rounded.append(HUNDREDTHS.of(amount))
 	(l.tier_record["rewards"] as Array).append({
 		"room": l.room_number, "type": str(l.room_now.get("tier_type", "")), "path": str(l.room_now.get("path", "")),
 		"offered": offered, "amounts": rounded, "taken": "", "amount": 0.0,
@@ -138,11 +139,11 @@ func _on_reward_taken(reward: StringName, amount: float) -> void:
 	if not rewards.is_empty() and int(rewards[-1]["room"]) == l.room_number and str(rewards[-1]["taken"]) == "" \
 			and (rewards[-1]["offered"] as Array).has(String(reward)):
 		rewards[-1]["taken"] = String(reward)
-		rewards[-1]["amount"] = RunLog.to_hundredths(amount)
+		rewards[-1]["amount"] = HUNDREDTHS.of(amount)
 		return
 	rewards.append({
 		"room": l.room_number, "type": str(l.room_now.get("tier_type", "")), "path": str(l.room_now.get("path", "")),
-		"offered": [], "amounts": [], "taken": String(reward), "amount": RunLog.to_hundredths(amount),
+		"offered": [], "amounts": [], "taken": String(reward), "amount": HUNDREDTHS.of(amount),
 	}.merged(_when()))
 
 
@@ -171,7 +172,7 @@ func _on_upgrade_taken(id: StringName, _offered: Array[StringName]) -> void:
 			var at := (item["offered"] as Array).find(String(id))
 			var held: Array = item.get("from", [])
 			item["rise"] = at >= 0 and at < held.size() and int(held[at]) > 0
-			item["screen_sec"] = RunLog.to_hundredths(l.wall_now() - _choice_since)
+			item["screen_sec"] = HUNDREDTHS.of(l.wall_now() - _choice_since)
 			return
 
 
@@ -209,7 +210,7 @@ func _on_augment_taken(id: StringName, _offered: Array[StringName], chamber: int
 			var level := l.drum_controller.drum.level_of(id) if is_instance_valid(l.drum_controller) and id != &"" and not ModuleDb.is_trophy(id) else 0
 			item["level"] = level
 			item["raise"] = chamber < 0 and level >= 2
-			item["screen_sec"] = RunLog.to_hundredths(l.wall_now() - _choice_since)
+			item["screen_sec"] = HUNDREDTHS.of(l.wall_now() - _choice_since)
 			return
 
 
@@ -220,7 +221,7 @@ func _on_augments_left(_offered: Array[StringName]) -> void:
 		var item: Dictionary = choices[index]
 		if item["kind"] == "augment" and str(item["taken"]) == "":
 			item["taken"] = "left"
-			item["screen_sec"] = RunLog.to_hundredths(l.wall_now() - _choice_since)
+			item["screen_sec"] = HUNDREDTHS.of(l.wall_now() - _choice_since)
 			return
 
 
@@ -237,7 +238,7 @@ func _choice_item(kind: String, ids: Array[StringName]) -> Dictionary:
 
 ## A record's level and game second: a room's number alone repeats in every tier.
 func _when() -> Dictionary:
-	return {"level": l.level_now, "t": RunLog.to_hundredths(l.clock_sec)}
+	return {"level": l.level_now, "t": HUNDREDTHS.of(l.clock_sec)}
 
 
 ## Rules §8б.18: what the path taken at the fork did to the run after it.
@@ -271,7 +272,7 @@ func _all_fists_factors() -> Dictionary:
 func _rounded_factors(factors: Dictionary) -> Dictionary:
 	var out := factors.duplicate()
 	for key: String in out:
-		out[key] = RunLog.to_hundredths(out[key])
+		out[key] = HUNDREDTHS.of(out[key])
 	return out
 
 
@@ -305,7 +306,7 @@ func _on_module_picked(module_id: StringName) -> void:
 		return
 	var item := _open_item(module_id)
 	if not item.is_empty() and _dropped_at.has(module_id):
-		item["pick_sec"] = RunLog.to_hundredths(l.clock_sec - _dropped_at[module_id])
+		item["pick_sec"] = HUNDREDTHS.of(l.clock_sec - _dropped_at[module_id])
 		_dropped_at.erase(module_id)
 
 
@@ -416,7 +417,7 @@ func _resolve_item(module_id: StringName, action: StringName, chamber: int) -> v
 	var item := _open_item(module_id)
 	if item.is_empty():
 		return
-	item["screen_sec"] = RunLog.to_hundredths(l.wall_now() - _choice_since)
+	item["screen_sec"] = HUNDREDTHS.of(l.wall_now() - _choice_since)
 	if action == &"install":
 		item["outcome"] = "installed"
 		item["chamber"] = chamber + 1

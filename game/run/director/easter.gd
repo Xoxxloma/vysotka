@@ -6,6 +6,7 @@ extends RefCounted
 const RULES := preload("res://run/easter/easter_rooms.gd")
 const ROOM := preload("res://rooms/zone_room.gd")
 const FIELD := preload("res://run/easter/zone_field.gd")
+const HUNDREDTHS := preload("res://core/hundredths.gd")
 ## The doors: into an easter, the Zone's way out to the rewards.
 const KIND_DOOR := &"easter"
 const KIND_OUT := &"easter_out"
@@ -185,7 +186,7 @@ func enter(easter: StringName) -> void:
 	_entered_ms = Time.get_ticks_msec()
 	_leaving = false
 	active = type_of(easter)
-	_log({"step": "enter", "easter": String(easter), "hp": RunLog.to_hundredths(_entry_hp)})
+	_log({"step": "enter", "easter": String(easter), "hp": HUNDREDTHS.of(_entry_hp)})
 	ctx.doors.through_dark(_start_room)
 
 
@@ -277,7 +278,7 @@ func _start_exit(won: bool) -> void:
 		door.open(Door.KIND_NEXT, Strings.of(RunDirector.LABEL_NEXT), ctx.doors.sign_of(Door.KIND_NEXT))
 	d.doors_opened.emit([Door.KIND_NEXT] as Array[StringName])
 	var seconds := float(Time.get_ticks_msec() - _entered_ms) / 1000.0
-	_log({"step": "end", "easter": String(id), "outcome": "win" if won else "death", "sec": RunLog.to_hundredths(seconds), "hp": RunLog.to_hundredths(health.hp if health != null else 0.0)})
+	_log({"step": "end", "easter": String(id), "outcome": "win" if won else "death", "sec": HUNDREDTHS.of(seconds), "hp": HUNDREDTHS.of(health.hp if health != null else 0.0)})
 	Events.caption_requested.emit(Strings.of(WON_KEY if won else (StringName(back) if back is StringName else BACK_KEY)), Events.CAPTION_INFO)
 	ctx.fight.update_drum()
 
@@ -366,7 +367,7 @@ func _on_reward(pickup: RewardPickup) -> void:
 		_grant_wish()
 	else:
 		ctx.rewards.give(kind, amount)
-	_log({"step": "reward", "easter": String(id), "reward": String(kind), "amount": RunLog.to_hundredths(amount)})
+	_log({"step": "reward", "easter": String(id), "reward": String(kind), "amount": HUNDREDTHS.of(amount)})
 
 
 ## «Настоящее желание» opened: one more life this run («Вторая попытка»'s, player_revive.gd).

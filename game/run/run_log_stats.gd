@@ -3,6 +3,8 @@
 ## (RunLog._stats). No class_name: preload("res://run/run_log_stats.gd").
 extends RefCounted
 
+const HUNDREDTHS := preload("res://core/hundredths.gd")
+
 ## §8яж.6: the hits of this many last seconds of game time are the recent ones.
 const RECENT_SEC := 10.0
 
@@ -76,12 +78,12 @@ func summary(rooms: Array[Dictionary]) -> Dictionary:
 		_add_who(by_recent, parts[0], "", (blow["amount"] as float), 1)
 		recent_total += (blow["amount"] as float)
 	return {
-		"last_blow": _last_blow_row(), "recent": _recent_rows(by_recent), "recent_total": RunLog.to_hundredths(recent_total), "recent_sec": RECENT_SEC,
-		"damage_total": RunLog.to_hundredths(total), "hits_total": hits_total, "who": _who_rows(by_who),
+		"last_blow": _last_blow_row(), "recent": _recent_rows(by_recent), "recent_total": HUNDREDTHS.of(recent_total), "recent_sec": RECENT_SEC,
+		"damage_total": HUNDREDTHS.of(total), "hits_total": hits_total, "who": _who_rows(by_who),
 		"shots": shots, "shots_total": _sum(shots),
 		"misfires": misfires, "misfires_total": _sum(misfires),
 		"broken": broken, "broken_total": _sum(broken),
-		"psychosis_peak": RunLog.to_hundredths(drum["peak"] as float), "psychosis_floor": RunLog.to_hundredths(drum["floor"] as float),
+		"psychosis_peak": HUNDREDTHS.of(drum["peak"] as float), "psychosis_floor": HUNDREDTHS.of(drum["floor"] as float),
 	}
 
 
@@ -120,9 +122,9 @@ func _who_rows(by_who: Dictionary) -> Array[Dictionary]:
 		var by_how: Dictionary = entry["attacks"]
 		for how: String in by_how:
 			var one: Dictionary = by_how[how]
-			attacks.append({"how": how, "damage": RunLog.to_hundredths(one["damage"] as float), "hits": one["hits"]})
+			attacks.append({"how": how, "damage": HUNDREDTHS.of(one["damage"] as float), "hits": one["hits"]})
 		attacks.sort_custom(_worse)
-		who.append({"who": key, "name": _role_names.get(key, ""), "damage": RunLog.to_hundredths(entry["damage"] as float), "hits": entry["hits"], "attacks": attacks})
+		who.append({"who": key, "name": _role_names.get(key, ""), "damage": HUNDREDTHS.of(entry["damage"] as float), "hits": entry["hits"], "attacks": attacks})
 	who.sort_custom(_worse)
 	return who
 
@@ -140,7 +142,7 @@ func _recent_rows(by_recent: Dictionary) -> Array[Dictionary]:
 	var recent: Array[Dictionary] = []
 	for key: String in by_recent:
 		var row: Dictionary = by_recent[key]
-		recent.append({"who": key, "name": _role_names.get(key, ""), "damage": RunLog.to_hundredths(row["damage"] as float), "hits": row["hits"]})
+		recent.append({"who": key, "name": _role_names.get(key, ""), "damage": HUNDREDTHS.of(row["damage"] as float), "hits": row["hits"]})
 	recent.sort_custom(_worse)
 	return recent
 
