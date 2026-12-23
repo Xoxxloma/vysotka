@@ -11,6 +11,8 @@ extends TestCase
 const MAIN_SCENE := preload("res://main.tscn")
 const PROBE := preload("res://tests/stubs/decree_probe.gd")
 const DECREE_HUD := preload("res://ui/decree_hud.gd")
+## A decree's name, sign and amber (§8ям.2-3).
+const DECREE_LOOK := preload("res://rooms/decree_look.gd")
 const SOURCE := &"test_decree_ui31"
 const SCREEN := Vector2i(1600, 900)
 
@@ -56,11 +58,11 @@ func _run(seed: int = 31800) -> void:
 
 
 func test_the_six_signs_amber_no_red() -> bool:
-	check_eq(Decree.AMBER, NeonLook.AMBER, "§8ям.2 the Housekeeper's amber")
-	check(Decree.AMBER.r > Decree.AMBER.g and Decree.AMBER.g > Decree.AMBER.b and Decree.AMBER.g >= 0.5, "amber, not red: %s" % Decree.AMBER)
+	check_eq(DECREE_LOOK.AMBER, NeonLook.AMBER, "§8ям.2 the Housekeeper's amber")
+	check(DECREE_LOOK.AMBER.r > DECREE_LOOK.AMBER.g and DECREE_LOOK.AMBER.g > DECREE_LOOK.AMBER.b and DECREE_LOOK.AMBER.g >= 0.5, "amber, not red: %s" % DECREE_LOOK.AMBER)
 	for id in Decree.ORDER:
-		var big := Decree.icon(id)
-		var small := Decree.icon(id, true)
+		var big := DECREE_LOOK.icon(id)
+		var small := DECREE_LOOK.icon(id, true)
 		check(big != null and big.get_width() == 128, "§8ям.2 %s's sign" % id)
 		check(small != null and small.get_width() == 48, "%s's small sign" % id)
 		if big == null:
@@ -80,7 +82,7 @@ func test_the_six_signs_amber_no_red() -> bool:
 						tinted += 1
 		check(lit > 120, "%s: its lines drawn (%d)" % [id, lit])
 		check_eq(tinted, 0, "%s: white lines, tinted by the game" % id)
-	check(Decree.icon(&"") == null and Decree.icon(&"bogus") == null, "none for no decree")
+	check(DECREE_LOOK.icon(&"") == null and DECREE_LOOK.icon(&"bogus") == null, "none for no decree")
 	return true
 
 
@@ -99,7 +101,7 @@ func test_the_door_sign() -> bool:
 		var plate := node as MeshInstance3D
 		var paint := plate.material_override as StandardMaterial3D
 		check(plate.is_visible_in_tree(), "%s shown" % plate.name)
-		check(paint.albedo_color.r == Decree.AMBER.r and paint.albedo_color.g == Decree.AMBER.g, "%s amber" % plate.name)
+		check(paint.albedo_color.r == DECREE_LOOK.AMBER.r and paint.albedo_color.g == DECREE_LOOK.AMBER.g, "%s amber" % plate.name)
 		check(paint.albedo_texture != null, "%s its sign" % plate.name)
 	door.open(Door.KIND_NEXT, "дальше")
 	await frames(1)
@@ -112,7 +114,7 @@ func test_the_door_sign() -> bool:
 	door.open(Door.KIND_STAIRS, "лестница")
 	door.set_scout([Tiers.SKIRMISH, Tiers.FIGHT, Tiers.ELITE], [&"", Decree.CROWDING, &""])
 	var words := door.get_scout()
-	check_eq(words, "%s · %s (%s) · %s" % [Tiers.title_of(Tiers.SKIRMISH), Tiers.title_of(Tiers.FIGHT), Decree.name_of(Decree.CROWDING), Tiers.title_of(Tiers.ELITE)], "§8ям.2 «стычка · бой (Уплотнение) · элитка»")
+	check_eq(words, "%s · %s (%s) · %s" % [Tiers.title_of(Tiers.SKIRMISH), Tiers.title_of(Tiers.FIGHT), DECREE_LOOK.name_of(Decree.CROWDING), Tiers.title_of(Tiers.ELITE)], "§8ям.2 «стычка · бой (Уплотнение) · элитка»")
 	door.set_scout([Tiers.SKIRMISH, Tiers.FIGHT])
 	check_eq(door.get_scout(), "%s · %s" % [Tiers.title_of(Tiers.SKIRMISH), Tiers.title_of(Tiers.FIGHT)], "no decrees: as before")
 	return true
@@ -137,7 +139,7 @@ func test_the_plate_and_the_mark() -> bool:
 		plate_hud.call(&"begin", id)
 		await frames(2)
 		var text: String = plate_hud.call(&"plate_text")
-		check(text.contains(Decree.name_of(id)) and text.contains(Decree.rule_of(id)), "§8ям.3 %s: its name and rule on the plate" % id)
+		check(text.contains(DECREE_LOOK.name_of(id)) and text.contains(Decree.rule_of(id)), "§8ям.3 %s: its name and rule on the plate" % id)
 		var rect := (plate_hud.call(&"plate") as Control).get_global_rect()
 		check(Rect2(Vector2.ZERO, Vector2(SCREEN)).encloses(rect), "%s: the plate inside 1600x900: %s" % [id, rect])
 		check(rect.position.y >= 50.0, "%s: under the room's line: %.0f" % [id, rect.position.y])
@@ -150,7 +152,7 @@ func test_the_plate_and_the_mark() -> bool:
 	check(plate_hud.call(&"plate_text") != "", "33.9 the plate still up at 3.5 s")
 	await seconds(DECREE_HUD.PLATE_SEC - 3.5 + 0.3)
 	check_eq(plate_hud.call(&"plate_text"), "", "§8ям.3 the plate gone after 5 s")
-	check_eq(plate_hud.call(&"mark_text"), Decree.name_of(Decree.CROWDING), "its sign and name by the wave counter")
+	check_eq(plate_hud.call(&"mark_text"), DECREE_LOOK.name_of(Decree.CROWDING), "its sign and name by the wave counter")
 	# 33.9: its sign pulses its first 2 s - larger than itself some of them - then still.
 	check(bool(plate_hud.call(&"mark_pulsing")), "33.9 the mark's sign pulsing as it first shows")
 	var mark_sign := (plate_hud.call(&"mark") as Control).get_child(0) as Control
@@ -199,7 +201,7 @@ func test_in_the_game() -> bool:
 		check_eq(said, boards, "§8ям.3 the room's boards say one of its lines (%d boards)" % boards)
 	var overlay: RunOverlay = _scene.get(&"overlay")
 	check(overlay.decree_hud != null, "the overlay's decree plate")
-	check(String(overlay.decree_hud.call(&"plate_text")).contains(Decree.name_of(Decree.CROWDING)), "§8ям.3 its plate as it begins")
+	check(String(overlay.decree_hud.call(&"plate_text")).contains(DECREE_LOOK.name_of(Decree.CROWDING)), "§8ям.3 its plate as it begins")
 	var run_log: RunLog = _scene.get(&"run_log")
 	var record: Dictionary = run_log.room_record(false)
 	check_eq(record.get("decree", "-"), "crowding", "§8ям.5 the record's decree")
@@ -328,7 +330,7 @@ func test_the_pause_shows_the_decree_rule() -> bool:
 	pause.set_paused(true)
 	await frames(2)
 	var text := pause.get_decree_text()
-	check(text.contains(Decree.name_of(Decree.CROWDING)), "31.10b the pause: the decree's name (%s)" % text)
+	check(text.contains(DECREE_LOOK.name_of(Decree.CROWDING)), "31.10b the pause: the decree's name (%s)" % text)
 	check(text.contains(Decree.rule_of(Decree.CROWDING)), "31.10b the pause: its rule DECREE_CROWDING_RULE (%s)" % text)
 	var panel := pause.find_child("Decree", true, false) as Control
 	check(panel != null and panel.is_visible_in_tree(), "31.10b its panel shown")
@@ -337,7 +339,7 @@ func test_the_pause_shows_the_decree_rule() -> bool:
 		check(icon != null and icon.texture != null, "31.10b its sign")
 		for node_name in ["Name", "Rule"]:
 			var label := panel.find_child(node_name, true, false) as Label
-			check(label != null and label.get_theme_color(&"font_color").is_equal_approx(Decree.AMBER), "31.10b its %s in amber" % node_name)
+			check(label != null and label.get_theme_color(&"font_color").is_equal_approx(DECREE_LOOK.AMBER), "31.10b its %s in amber" % node_name)
 		var screen := Rect2(Vector2.ZERO, Vector2(SCREEN))
 		check(screen.encloses(panel.get_global_rect()), "31.10b it fits 1600x900: %s" % panel.get_global_rect())
 	var menu := pause.find_child("Menu", true, false) as Control

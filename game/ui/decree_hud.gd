@@ -1,8 +1,10 @@
 ## The decree on the screen (§8ям.3, §8ян.5): a plate at the top for PLATE_SEC with its sign, name and rule,
 ## then its sign and name by the wave counter while the fight lasts, the sign pulsing at first. The
-## Housekeeper's amber (Decree.AMBER), no red. RunOverlay puts it on the HUD and drives it.
+## Housekeeper's amber (DECREE_LOOK.AMBER), no red. RunOverlay puts it on the HUD and drives it.
 extends Control
 
+## A decree's name, sign and amber (§8ям.2-3).
+const DECREE_LOOK := preload("res://rooms/decree_look.gd")
 const PLATE_SEC := 5.0
 const FADE_SEC := 0.4
 ## Under the room's line (GameHud: the line at 14 px, the house's plate at 58).
@@ -47,17 +49,17 @@ func _ready() -> void:
 ## §8яэ: a decree's live count by its mark («НАРУШЕНИЙ 2 ИЗ 3»), till the next.
 func set_count(text: String) -> void:
 	if id != &"":
-		_mark_name.text = Decree.name_of(id) + (" · " + text if text != "" else "")
+		_mark_name.text = DECREE_LOOK.name_of(id) + (" · " + text if text != "" else "")
 
 
 ## `decree` began in the room: its plate for PLATE_SEC, then its mark while the fight lasts.
 func begin(decree: StringName) -> void:
 	id = decree
-	_plate_icon.texture = Decree.icon(id)
-	_mark_icon.texture = Decree.icon(id, true)
-	_name.text = Decree.name_of(id)
+	_plate_icon.texture = DECREE_LOOK.icon(id)
+	_mark_icon.texture = DECREE_LOOK.icon(id, true)
+	_name.text = DECREE_LOOK.name_of(id)
 	_rule.text = Decree.rule_of(id)
-	_mark_name.text = Decree.name_of(id)
+	_mark_name.text = DECREE_LOOK.name_of(id)
 	_left = PLATE_SEC
 	_fighting = true
 	_pulsed = false
@@ -151,7 +153,7 @@ func _build() -> void:
 	_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var band := StyleBoxFlat.new()
 	band.bg_color = UiStyle.COLOR_DIM
-	band.border_color = Decree.AMBER
+	band.border_color = DECREE_LOOK.AMBER
 	band.set_border_width_all(BORDER)
 	band.content_margin_left = 24.0
 	band.content_margin_right = 30.0
@@ -169,10 +171,10 @@ func _build() -> void:
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(words)
-	_name = UiStyle.label("", NAME_FONT, Decree.AMBER)
+	_name = UiStyle.label("", NAME_FONT, DECREE_LOOK.AMBER)
 	_name.name = "Name"
 	words.add_child(_name)
-	_rule = UiStyle.label("", RULE_FONT, Decree.AMBER)
+	_rule = UiStyle.label("", RULE_FONT, DECREE_LOOK.AMBER)
 	_rule.name = "Rule"
 	words.add_child(_rule)
 	add_child(_plate)
@@ -183,7 +185,7 @@ func _build() -> void:
 	_mark.add_theme_constant_override(&"separation", 8)
 	_mark_icon = _icon(MARK_ICON)
 	_mark.add_child(_mark_icon)
-	_mark_name = UiStyle.label("", MARK_FONT, Decree.AMBER)
+	_mark_name = UiStyle.label("", MARK_FONT, DECREE_LOOK.AMBER)
 	_mark_name.name = "Name"
 	_mark_name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_mark.add_child(_mark_name)
@@ -195,6 +197,6 @@ func _icon(size: float) -> TextureRect:
 	rect.custom_minimum_size = Vector2(size, size)
 	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	rect.modulate = Decree.AMBER
+	rect.modulate = DECREE_LOOK.AMBER
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return rect

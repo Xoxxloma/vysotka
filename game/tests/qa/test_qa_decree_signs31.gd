@@ -5,6 +5,8 @@ extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const ALL: Array[StringName] = [&"capital", &"crowding", &"queue", &"flood", &"roulette", &"jog"]
+## A decree's name, sign and amber (§8ям.2-3).
+const DECREE_LOOK := preload("res://rooms/decree_look.gd")
 const PLATE_SEC := 3.0
 ## The bigger plate: 5 s, its sign 96 px, its name in the title's font, its rule in the heading's, centred at
 ## the top; the mark by the wave counter pulsing its first 2 s - the mark's own first 2 s, shown once the plate
@@ -228,8 +230,8 @@ func test_the_doors_show_the_decrees_behind_them() -> bool:
 				if not line.is_empty():
 					scouted += 1
 					for id: StringName in shown:
-						if not line.contains("(%s)" % Decree.name_of(id)):
-							problems.append("room %d %s door: the scouting «%s» without «(%s)»" % [int(director.run.room), door.kind, line, Decree.name_of(id)])
+						if not line.contains("(%s)" % DECREE_LOOK.name_of(id)):
+							problems.append("room %d %s door: the scouting «%s» without «(%s)»" % [int(director.run.room), door.kind, line, DECREE_LOOK.name_of(id)])
 		var take: Door = null
 		for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS, Door.KIND_REST, Door.KIND_VENT]:
 			for door in open:

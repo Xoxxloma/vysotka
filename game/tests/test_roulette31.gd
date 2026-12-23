@@ -5,6 +5,8 @@ extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
 const ROULETTE := preload("res://run/decrees/roulette.gd")
+## A decree's name, sign and amber (§8ям.2-3).
+const DECREE_LOOK := preload("res://rooms/decree_look.gd")
 const SOURCE := &"test_roulette31"
 const DRAWS := 4000
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
@@ -215,7 +217,7 @@ func test_in_its_room() -> bool:
 		check_eq(String(mark.shown.get("text", "")), ChamberMark.DRAWN_TEXT, "§8ям.10 over him «?» before the shot")
 		# On the roulette's own sign, amber, bright: the player must see it was the roulette.
 		check_eq(StringName(mark.shown.get("sign", &"")), Decree.ROULETTE, "33.9 over him the roulette's drum")
-		check(Color(mark.shown.get("color", Color.BLACK)).is_equal_approx(Decree.AMBER) and bool(mark.shown.get("bright", false)), "33.9 in the Housekeeper's amber, bright: %s" % [mark.shown])
+		check(Color(mark.shown.get("color", Color.BLACK)).is_equal_approx(DECREE_LOOK.AMBER) and bool(mark.shown.get("bright", false)), "33.9 in the Housekeeper's amber, bright: %s" % [mark.shown])
 	var chambers := {}
 	var counts := {"shots": 0, "misfires": 0, "overclocked": 0}
 	for i in 24:

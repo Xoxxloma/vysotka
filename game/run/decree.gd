@@ -51,9 +51,9 @@ const RULE_KEY := "DECREE_%s_RULE"
 const BOARD_KEY := "DECREE_%s_BOARD_%d"
 ## The most board lines looked for.
 const BOARD_MAX := 9
-## §8ям.2-3: its name, its sign and the Housekeeper's amber - the room's, below the run (the doors paint them).
+## §8ям.2-3: its name, its sign and the Housekeeper's amber live in rooms/decree_look.gd, below the run (the doors
+## paint them); the HUD reads them there. Here only the strings' key part of its rule and boards.
 const SIGNS := preload("res://rooms/decree_look.gd")
-const AMBER := SIGNS.AMBER
 const GROUP := &"decrees"
 ## The HUD's decree mark (ui/decree_hud.gd) - tell_count's.
 const HUD_GROUP := &"decree_hud"
@@ -204,22 +204,8 @@ static func make(decree: StringName) -> Decree:
 	return made
 
 
-## The part of the strings' keys: CAPITAL, CROWDING and so on (SIGNS').
-static func key_part(decree: StringName) -> String:
-	return SIGNS.key_part(decree)
-
-
-static func name_key(decree: StringName) -> StringName:
-	return SIGNS.name_key(decree)
-
-
 static func rule_key(decree: StringName) -> StringName:
-	return StringName(RULE_KEY % key_part(decree))
-
-
-## The plate's name of `decree` (§8ям.3; SIGNS').
-static func name_of(decree: StringName) -> String:
-	return SIGNS.name_of(decree)
+	return StringName(RULE_KEY % SIGNS.key_part(decree))
 
 
 ## The plate's one-line rule of `decree`.
@@ -230,13 +216,7 @@ static func rule_of(decree: StringName) -> String:
 ## The boards' lines of `decree` as the hero comes in: DECREE_<ID>_BOARD_<N>, N
 ## from 1 while the table has it.
 static func board_keys(decree: StringName) -> Array[StringName]:
-	return numbered_keys(StringName(BOARD_KEY.replace("%s", key_part(decree))))
-
-
-## §8ям.2: the sign of `decree` (white, to be tinted AMBER); `small` the HUD's (SIGNS').
-## Null with none.
-static func icon(decree: StringName, small: bool = false) -> Texture2D:
-	return SIGNS.icon(decree, small)
+	return numbered_keys(StringName(BOARD_KEY.replace("%s", SIGNS.key_part(decree))))
 
 
 ## §8ям.3: one of the boards' lines of `decree` by `rng`; "" with none.

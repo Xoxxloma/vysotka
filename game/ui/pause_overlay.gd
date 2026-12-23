@@ -10,6 +10,8 @@ signal menu_requested
 ## §8э.3: the device of an input event (the keys' line follows it).
 const INPUT_DEVICE := preload("res://core/input_device.gd")
 ## The pause menu is in this group: other screens ask it whether it is open.
+## A decree's name, sign and amber (§8ям.2-3).
+const DECREE_LOOK := preload("res://rooms/decree_look.gd")
 const GROUP := &"pause_menu"
 ## «Прокачка» and «Управление».
 const BuildScreen := preload("res://ui/pause_build_screen.gd")
@@ -463,8 +465,8 @@ func _refresh_decree() -> void:
 	_decree.visible = id != &""
 	if id == &"":
 		return
-	_decree_icon.texture = Decree.icon(id)
-	_decree_name.text = Decree.name_of(id)
+	_decree_icon.texture = DECREE_LOOK.icon(id)
+	_decree_name.text = DECREE_LOOK.name_of(id)
 	_decree_rule.text = Decree.rule_of(id)
 
 
@@ -476,7 +478,7 @@ func _decree_panel() -> PanelContainer:
 	_decree.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var band := StyleBoxFlat.new()
 	band.bg_color = UiStyle.COLOR_DIM
-	band.border_color = Decree.AMBER
+	band.border_color = DECREE_LOOK.AMBER
 	band.set_border_width_all(2)
 	band.content_margin_left = 18.0
 	band.content_margin_right = 22.0
@@ -491,16 +493,16 @@ func _decree_panel() -> PanelContainer:
 	_decree_icon.custom_minimum_size = Vector2(DECREE_ICON, DECREE_ICON)
 	_decree_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_decree_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_decree_icon.modulate = Decree.AMBER
+	_decree_icon.modulate = DECREE_LOOK.AMBER
 	row.add_child(_decree_icon)
 	var words := VBoxContainer.new()
 	words.add_theme_constant_override(&"separation", 2)
 	words.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(words)
-	_decree_name = UiStyle.label("", UiStyle.FONT_HEADING, Decree.AMBER)
+	_decree_name = UiStyle.label("", UiStyle.FONT_HEADING, DECREE_LOOK.AMBER)
 	_decree_name.name = "Name"
 	words.add_child(_decree_name)
-	_decree_rule = UiStyle.label("", UiStyle.FONT_BODY + 2, Decree.AMBER)
+	_decree_rule = UiStyle.label("", UiStyle.FONT_BODY + 2, DECREE_LOOK.AMBER)
 	_decree_rule.name = "Rule"
 	words.add_child(_decree_rule)
 	return _decree

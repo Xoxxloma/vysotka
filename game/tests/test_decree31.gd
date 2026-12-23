@@ -9,6 +9,8 @@ extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
 const PROBE := preload("res://tests/stubs/decree_probe.gd")
+## A decree's name, sign and amber (§8ям.2-3).
+const DECREE_LOOK := preload("res://rooms/decree_look.gd")
 const SOURCE := &"test_decree31"
 
 var _scene: Node
@@ -114,9 +116,9 @@ func test_the_six_their_order_and_tiers() -> bool:
 func test_the_strings_keys() -> bool:
 	for id: StringName in Decree.ORDER:
 		var part := String(id).to_upper()
-		check_eq(Decree.name_key(id), StringName("DECREE_%s_NAME" % part), "§8ям.3 %s's name" % id)
+		check_eq(DECREE_LOOK.name_key(id), StringName("DECREE_%s_NAME" % part), "§8ям.3 %s's name" % id)
 		check_eq(Decree.rule_key(id), StringName("DECREE_%s_RULE" % part), "%s's rule" % id)
-		check(Decree.name_of(id) != String(Decree.name_key(id)), "%s's name in the table" % id)
+		check(DECREE_LOOK.name_of(id) != String(DECREE_LOOK.name_key(id)), "%s's name in the table" % id)
 		check(Decree.rule_of(id) != String(Decree.rule_key(id)), "%s's rule in the table" % id)
 		var boards := Decree.board_keys(id)
 		check(boards.size() >= 2, "%s: 2-3 board lines (%d)" % [id, boards.size()])

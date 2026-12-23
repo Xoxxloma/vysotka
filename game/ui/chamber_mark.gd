@@ -5,6 +5,8 @@
 class_name ChamberMark
 extends Node3D
 
+## A decree's name, sign and amber (§8ям.2-3).
+const DECREE_LOOK := preload("res://rooms/decree_look.gd")
 const NODE_NAME := "ChamberMark"
 const BLINK_SEC := 0.3
 const NAME_SEC := 0.6
@@ -18,7 +20,7 @@ const NO_AMPOULES_TEXT := &"PSY_NO_AMPOULES"
 const BROKEN_TEXT := &"STRIKE_BROKEN"
 ## §8ям.10: the roulette's next chamber, not known before the shot.
 const DRAWN_TEXT := "?"
-## §8ян.5: under a roulette decree, the roulette's sign (Decree.icon) in the Housekeeper's amber with a large
+## §8ян.5: under a roulette decree, the roulette's sign (DECREE_LOOK.icon) in the Housekeeper's amber with a large
 ## «?», bright all the fight, never dimmed by the recharge; the drawn chamber shown NAME_SEC as it fires.
 const DRAWN_ICON_HEIGHT := 0.62
 const DRAWN_FONT := 64
@@ -245,19 +247,19 @@ func _show_edge(on: bool, alpha: float) -> void:
 
 ## The roulette's sign with a large «?» over him, bright all the fight (a refused press blinks it as any).
 func _show_drawn() -> void:
-	var texture := Decree.icon(Decree.ROULETTE)
+	var texture := DECREE_LOOK.icon(Decree.ROULETTE)
 	var alpha := 1.0 if _blink_left <= 0.0 else Drum.MARK_DIM
 	_icon.texture = texture
 	_icon.visible = texture != null
 	if texture != null:
 		_icon.pixel_size = DRAWN_ICON_HEIGHT / float(texture.get_height())
-		_icon.modulate = Color(Decree.AMBER, alpha)
+		_icon.modulate = Color(DECREE_LOOK.AMBER, alpha)
 	_label.text = DRAWN_TEXT
 	_label.font_size = DRAWN_FONT
 	_label.modulate = Color(DRAWN_MARK, alpha)
 	_stroke.visible = false
 	_show_edge(false, alpha)
-	shown = {"visible": true, "text": DRAWN_TEXT, "icon": &"", "sign": Decree.ROULETTE if texture != null else &"", "color": Decree.AMBER, "bright": alpha >= 1.0, "crossed": false, "edge": false}
+	shown = {"visible": true, "text": DRAWN_TEXT, "icon": &"", "sign": Decree.ROULETTE if texture != null else &"", "color": DECREE_LOOK.AMBER, "bright": alpha >= 1.0, "crossed": false, "edge": false}
 
 
 ## A press of the ampoule that pricked nothing: why, beside him (§8яд, section 4).
