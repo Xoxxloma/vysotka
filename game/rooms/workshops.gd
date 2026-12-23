@@ -131,11 +131,7 @@ static func sand_box(layout: RoomLayout, form: StringName, seed: int) -> bool:
 		if EntryPoints.walk_clear(layout, point, layout.inward_normal(point)):
 			clear_ways.append(index)
 	var spots := MeatProxies._wall_spots(layout)
-	for i in range(spots.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var swap := spots[i]
-		spots[i] = spots[j]
-		spots[j] = swap
+	SHUFFLE.in_place(spots, rng)
 	for spot: Dictionary in spots:
 		var out_way: Vector2 = spot["out"]
 		var at: Vector2 = spot["back"] + out_way * (SAND_BOX_GAP + block.y * 0.5)

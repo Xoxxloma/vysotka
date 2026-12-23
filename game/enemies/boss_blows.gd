@@ -2,6 +2,8 @@
 ## and knives, the cleaner's sweep with its wet zones and her collapse. Boss's chain.
 extends "res://enemies/boss_tenants.gd"
 
+const SHUFFLE := preload("res://core/shuffle.gd")
+
 ## Blows of the ladle's series still to come before the blow from above.
 var _combo_left: int = 0
 ## The length of the windup now (her telegraph grows over it).
@@ -386,11 +388,7 @@ func collapse() -> float:
 	var order: Array[int] = []
 	for i in count:
 		order.append(i)
-	for i in range(count - 1, 0, -1):
-		var j := _rng.randi_range(0, i)
-		var keep := order[i]
-		order[i] = order[j]
-		order[j] = keep
+	SHUFFLE.in_place(order, _rng)
 	var big := mini(_rng.randi_range(roundi(tune(&"boss/cleaner/collapse_big_min")), roundi(tune(&"boss/cleaner/collapse_big_max"))), count)
 	var radii: Array[float] = []
 	radii.resize(count)

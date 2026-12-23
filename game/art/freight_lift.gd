@@ -4,6 +4,7 @@
 class_name FreightLift
 extends Node3D
 
+const SHUFFLE := preload("res://core/shuffle.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"lift/on": 1.0,
 	&"lift/period_min": 20.0,
@@ -548,11 +549,7 @@ func load_cabin() -> void:
 		return
 	var kinds: Array = CARGO_WORKSHOPS if tier2 else CARGO_FLATS
 	var slots: Array[Vector2] = SLOTS.duplicate()
-	for i in range(slots.size() - 1, 0, -1):
-		var j := _rng.randi_range(0, i)
-		var keep := slots[i]
-		slots[i] = slots[j]
-		slots[j] = keep
+	SHUFFLE.in_place(slots, _rng)
 	var count := _rng.randi_range(1, clampi(int(tuned(&"lift/cargo_max")), 1, SLOTS.size()))
 	for i in count:
 		var kind: Array = kinds[_rng.randi_range(0, kinds.size() - 1)]

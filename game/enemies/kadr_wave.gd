@@ -3,6 +3,7 @@
 ## bags per kind, never repeating the last slot (paper doubles kadr/paper_weight, late stamps kadr/stamp_late_share).
 extends RefCounted
 
+const SHUFFLE := preload("res://core/shuffle.gd")
 const SINGLE := &"single"
 const DOUBLE := &"double"
 ## Each section's singles: «Анкета», «Характеристика», «Взыскания», «Приказ» (all of them, no calls).
@@ -75,11 +76,7 @@ func plan() -> Array[StringName]:
 	var gaps: Array[int] = []
 	for i in doubles + 1:
 		gaps.append(i)
-	for i in range(gaps.size() - 1, 0, -1):
-		var j := k.rng.randi_range(0, i)
-		var keep := gaps[i]
-		gaps[i] = gaps[j]
-		gaps[j] = keep
+	SHUFFLE.in_place(gaps, k.rng)
 	var taken := gaps.slice(0, singles)
 	var out: Array[StringName] = []
 	for i in doubles + 1:

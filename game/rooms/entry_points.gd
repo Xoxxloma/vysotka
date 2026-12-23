@@ -4,6 +4,7 @@
 class_name EntryPoints
 extends RefCounted
 
+const SHUFFLE := preload("res://core/shuffle.gd")
 const ENTRIES_MIN := 4
 const ENTRIES_MAX := 6
 const STEP := 0.5
@@ -55,21 +56,13 @@ static func place(layout: RoomLayout) -> void:
 		(by_wall[key] as Array).append(spot)
 	for key in by_wall:
 		var spots: Array = by_wall[key]
-		for i in range(spots.size() - 1, 0, -1):
-			var j := rng.randi_range(0, i)
-			var swap: Array = spots[i]
-			spots[i] = spots[j]
-			spots[j] = swap
+		SHUFFLE.in_place(spots, rng)
 	# One on each side wall and one in the far wall first; then any wall.
 	var order: Array[String] = [str(Vector2(1.0, 0.0)), str(Vector2(-1.0, 0.0)), str(Vector2(0.0, 1.0))]
 	var rest: Array = []
 	for key in by_wall:
 		rest.append_array(by_wall[key])
-	for i in range(rest.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var swap: Array = rest[i]
-		rest[i] = rest[j]
-		rest[j] = swap
+	SHUFFLE.in_place(rest, rng)
 	var taken: Array[Vector2] = []
 	for key in order:
 		for spot: Array in by_wall.get(key, []):

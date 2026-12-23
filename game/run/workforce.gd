@@ -4,6 +4,7 @@
 class_name Workforce
 extends RefCounted
 
+const SHUFFLE := preload("res://core/shuffle.gd")
 ## Rules §8яв.2б.1: one new role a room in this order -
 ## the welder in fighting room 1, the inspector in 2, the fixer in 3, the loader
 ## in 4; the fused in the first room from 3 with a spot by its machines that
@@ -274,11 +275,7 @@ static func floor_spots(layout: RoomLayout, count: int, rng: RandomNumberGenerat
 			candidates.append(Vector2(x, z))
 			z += Fused.WALL_STEP
 		x += Fused.WALL_STEP
-	for i in range(candidates.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var kept := candidates[i]
-		candidates[i] = candidates[j]
-		candidates[j] = kept
+	SHUFFLE.in_place(candidates, rng)
 	for at in candidates:
 		if out.size() >= count:
 			break
@@ -303,11 +300,7 @@ static func wall_spots(layout: RoomLayout, count: int, rng: RandomNumberGenerato
 	if count <= 0 or layout == null:
 		return out
 	var candidates := Fused.wall_line(layout)
-	for i in range(candidates.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var kept := candidates[i]
-		candidates[i] = candidates[j]
-		candidates[j] = kept
+	SHUFFLE.in_place(candidates, rng)
 	# §8як.9: the nearest the room's middle first (by whole metres; the draw within).
 	var middle := layout.bounds().get_center()
 	var order: Array[int] = []

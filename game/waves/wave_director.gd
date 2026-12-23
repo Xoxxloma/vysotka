@@ -13,6 +13,7 @@ signal enemy_spawned(enemy: Node3D)
 
 enum State { IDLE, FIGHTING, CLEAR_BEAT, CLEARED, TARGET_DEAD }
 
+const SHUFFLE := preload("res://core/shuffle.gd")
 ## The one place where the defaults of the wave Tuning keys live.
 const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"wave/spawn_telegraph": SPAWN_MARK_SEC,
@@ -491,11 +492,7 @@ func ways_in() -> Array[Dictionary]:
 		var way := all[farthest].duplicate()
 		way["index"] = farthest
 		out.append(way)
-	for i in range(out.size() - 1, 0, -1):
-		var j := _rng.randi_range(0, i)
-		var swap := out[i]
-		out[i] = out[j]
-		out[j] = swap
+	SHUFFLE.in_place(out, _rng)
 	if _ambush:
 		# Rules §8а.6: the vents' creeps come out of the ways nearest the hero.
 		out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -861,11 +858,7 @@ func _pick_spawn_points() -> Array[Vector3]:
 			farthest = point
 	if valid.is_empty():
 		return [farthest]
-	for i in range(valid.size() - 1, 0, -1):
-		var j := _rng.randi_range(0, i)
-		var swap := valid[i]
-		valid[i] = valid[j]
-		valid[j] = swap
+	SHUFFLE.in_place(valid, _rng)
 	return valid
 
 

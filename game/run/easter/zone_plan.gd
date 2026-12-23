@@ -3,6 +3,7 @@
 ## out always stays (reachable()): a shutting draw is drawn again, then the nearest anomaly to the line goes.
 extends RefCounted
 
+const SHUFFLE := preload("res://core/shuffle.gd")
 ## «мясорубка» - damage; «жарка» - damage and fire; «трамплин» - damage and a throw.
 const MEAT := &"meat"
 const FRY := &"fry"
@@ -107,11 +108,7 @@ static func _draw(layout: RoomLayout, seed: int) -> Array[Dictionary]:
 	var kinds: Array[StringName] = []
 	for index in count:
 		kinds.append(KINDS[index % KINDS.size()])
-	for index in range(kinds.size() - 1, 0, -1):
-		var other := rng.randi_range(0, index)
-		var kept := kinds[index]
-		kinds[index] = kinds[other]
-		kinds[other] = kept
+	SHUFFLE.in_place(kinds, rng)
 	var out: Array[Dictionary] = []
 	var half_x := layout.size.x * 0.5 - radius
 	for kind in kinds:

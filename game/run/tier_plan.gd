@@ -424,11 +424,7 @@ static func _order(counts: Dictionary[StringName, int], rng: RandomNumberGenerat
 			bag.append(type)
 	for attempt in TRIES:
 		var order := bag.duplicate()
-		for i in range(order.size() - 1, 0, -1):
-			var j := rng.randi_range(0, i)
-			var keep: StringName = order[i]
-			order[i] = order[j]
-			order[j] = keep
+		SHUFFLE.in_place(order, rng)
 		if allowed(order, soft):
 			return order
 	return _example(counts)

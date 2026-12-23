@@ -4,6 +4,7 @@
 class_name Overlays
 extends RefCounted
 
+const SHUFFLE := preload("res://core/shuffle.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"overlays/on": 1.0,
 	&"overlays/share": 0.6,
@@ -170,11 +171,7 @@ static func _dress_model(space: Node3D, model: Node3D, rows: Array, rng: RandomN
 	var box := _box(meshes)
 	var order: Array = rows.duplicate()
 	var first: Array = order.pop_front()
-	for i in range(order.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var keep: Variant = order[i]
-		order[i] = order[j]
-		order[j] = keep
+	SHUFFLE.in_place(order, rng)
 	order.push_front(first)
 	var count := rng.randi_range(1, clampi(most, 1, order.size()))
 	# Not on top of one already there (a port).
