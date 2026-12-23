@@ -174,8 +174,10 @@ func test_the_refusal_only_hurts() -> bool:
 	_knob(&"player/max_hp", 1000.0)
 	_begin(Vector3(6.0, 0.0, 5.0))
 	await physics_frames(2)
-	var knobs := [&"player/damage_scale", &"player/speed", &"player/max_hp", &"drum/cooldown"]
-	var before := knobs.map(func(key: StringName) -> float: return Tuning.f(key, -1.0))
+	# Read with the game's own defaults: Tuning keeps the default of the first read, for every test after.
+	var knobs: Dictionary[StringName, float] = {PlayerDamage.SCALE_KEY: PlayerDamage.SCALE_DEFAULT, &"player/speed": Player.TUNING_DEFAULTS[&"player/speed"],
+		&"player/max_hp": Player.TUNING_DEFAULTS[&"player/max_hp"], &"drum/cooldown": DrumController.TUNING[&"drum/cooldown"]}
+	var before := knobs.keys().map(func(key: StringName) -> float: return Tuning.f(key, knobs[key]))
 	var health := _player.health
 	var hp := health.hp
 	var stamp: Node3D = STAMP.new().setup(null, _player.global_position, Vector2(2.2, 2.2), 0.1, 10.0, 1.0, 5.0, 0.2)
@@ -189,7 +191,7 @@ func test_the_refusal_only_hurts() -> bool:
 	check(bool(stamp.get(&"struck_hero")) if is_instance_valid(stamp) else true, "the blow struck")
 	check(lowest <= hp - 10.0 - 5.0 + 0.01, "the blow and the print burnt: %s of %s" % [lowest, hp])
 	check(not rose, "never healed")
-	check_eq(knobs.map(func(key: StringName) -> float: return Tuning.f(key, -1.0)), before, "nothing of his touched")
+	check_eq(knobs.keys().map(func(key: StringName) -> float: return Tuning.f(key, knobs[key])), before, "nothing of his touched")
 	return true
 
 
