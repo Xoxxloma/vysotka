@@ -1125,6 +1125,11 @@ def check_warnings(lists, logs, do_lower):
     for line in notes + errors:
         print(line)
     top = sum(v for (rule, _p), v in ceilings.items() if rule == "gd-warning")
+    if not seen and top > 0:
+        # No warning read at all while the ceilings hold thousands: the compile did not run (a copy without
+        # .claude/skills fails it early) - «0 warnings» would be green about nothing (task 112, f90f7dbc).
+        errors.append("RULE ERROR gd-warning: no warning read from the compile log (did 3-compile run?)")
+        print(errors[-1])
     print("GD WARNINGS %d errors, %d warnings now, ceilings %d" % (len(errors), len(seen), top))
     return 1 if errors else 0
 

@@ -655,6 +655,24 @@ class InitSuperRule(unittest.TestCase):
         self.assertEqual(graph.init_supers(tree), {})
 
 
+class WarningsRead(unittest.TestCase):
+    """3w: an empty compile log is not «0 warnings» - the step is red when nothing was read (task 112, f90f7dbc)."""
+
+    def test_no_warning_read_under_ceilings_is_an_error(self):
+        with Scratch() as root:
+            lists = os.path.join(root, "tools")
+            os.makedirs(lists)
+            with open(os.path.join(lists, "code_rules_ceilings.txt"), "w", encoding="utf-8") as f:
+                f.write("gd-warning | game/a.gd | 5\n")
+            log = os.path.join(root, "compile.log")
+            open(log, "w", encoding="utf-8").close()
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = code_rules.check_warnings(lists, [log], False)
+            self.assertEqual(code, 1)
+            self.assertIn("no warning read", out.getvalue())
+
+
 class CycleRules(unittest.TestCase):
     """§1.1: no cycle between modules (load() is an edge); the files in cycles of three and more."""
 
