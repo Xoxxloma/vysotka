@@ -145,7 +145,7 @@ gd-warning | game/drum/augments.gd | 6
 gd-warning | game/drum/coupling_look.gd | 3
 gd-warning | game/drum/desync_look.gd | 4
 gd-warning | game/drum/drum.gd | 2
-gd-warning | game/drum/drum_controller.gd | 4
+gd-warning | game/drum/drum_controller.gd | 3
 gd-warning | game/drum/drum_loop.gd | 4
 gd-warning | game/drum/drum_turn.gd | 2
 gd-warning | game/drum/harpoon_look.gd | 2
@@ -583,7 +583,7 @@ gd-warning | game/tests/test_aim_marks64.gd | 10
 gd-warning | game/tests/test_ally_figure.gd | 23
 gd-warning | game/tests/test_ally_seams26.gd | 5
 gd-warning | game/tests/test_ampoule.gd | 3
-gd-warning | game/tests/test_anim25.gd | 8
+gd-warning | game/tests/test_anim25.gd | 3
 gd-warning | game/tests/test_appointment77.gd | 3
 gd-warning | game/tests/test_archive21.gd | 1
 gd-warning | game/tests/test_archive_notebook21.gd | 5
@@ -633,7 +633,7 @@ gd-warning | game/tests/test_capital31.gd | 72
 gd-warning | game/tests/test_capital_cracks33.gd | 4
 gd-warning | game/tests/test_capital_frames33.gd | 9
 gd-warning | game/tests/test_capital_pit35.gd | 17
-gd-warning | game/tests/test_capital_ways33.gd | 12
+gd-warning | game/tests/test_capital_ways33.gd | 10
 gd-warning | game/tests/test_card_cover65.gd | 6
 gd-warning | game/tests/test_card_levels67.gd | 7
 gd-warning | game/tests/test_card_portraits27.gd | 7
@@ -1246,18 +1246,15 @@ private | game/run/tier_plan.gd | 2
 private | game/run/workforce.gd | 1
 private | game/story/comic_book.gd | 1
 private | game/tests/qa/test_qa_anims12.gd | 1
-private | game/tests/qa/test_qa_bars25.gd | 1
 private | game/tests/qa/test_qa_brute14.gd | 1
 private | game/tests/qa/test_qa_decree_heavy31.gd | 1
 private | game/tests/qa/test_qa_doors49.gd | 1
-private | game/tests/qa/test_qa_floor22.gd | 2
-private | game/tests/qa/test_qa_guards10.gd | 2
+private | game/tests/qa/test_qa_guards10.gd | 1
 private | game/tests/qa/test_qa_jam48.gd | 3
 private | game/tests/qa/test_qa_keys47.gd | 1
 private | game/tests/qa/test_qa_lines48.gd | 2
 private | game/tests/qa/test_qa_log.gd | 3
 private | game/tests/qa/test_qa_meta18_armour.gd | 2
-private | game/tests/qa/test_qa_mixamo12.gd | 1
 private | game/tests/qa/test_qa_music47.gd | 1
 private | game/tests/qa/test_qa_pluses48.gd | 1
 private | game/tests/qa/test_qa_punch12.gd | 4
@@ -1270,9 +1267,7 @@ private | game/tests/qa/test_qa_tour39.gd | 1
 private | game/tests/qa/test_qa_trio15.gd | 2
 private | game/tests/qa/test_qa_waves10.gd | 1
 private | game/tests/soak/soak_bot_fight.gd | 1
-private | game/tests/test_agile_crits44.gd | 1
 private | game/tests/test_ally_figure.gd | 5
-private | game/tests/test_anim25.gd | 3
 private | game/tests/test_art_test.gd | 1
 private | game/tests/test_attack_tokens.gd | 2
 private | game/tests/test_augments.gd | 1
@@ -1288,7 +1283,7 @@ private | game/tests/test_brute_share31.gd | 1
 private | game/tests/test_brute_size.gd | 3
 private | game/tests/test_capital31.gd | 10
 private | game/tests/test_capital_frames33.gd | 8
-private | game/tests/test_capital_ways33.gd | 11
+private | game/tests/test_capital_ways33.gd | 7
 private | game/tests/test_case.gd | 1
 private | game/tests/test_chambers23.gd | 1
 private | game/tests/test_character_states.gd | 6
@@ -1389,7 +1384,6 @@ private | game/tests/test_t2_props28.gd | 9
 private | game/tests/test_thorns_sign38.gd | 1
 private | game/tests/test_tier1_dress.gd | 2
 private | game/tests/test_tier3_looks71.gd | 1
-private | game/tests/test_tier_run.gd | 1
 private | game/tests/test_tier_ui.gd | 1
 private | game/tests/test_tier_wave68.gd | 1
 private | game/tests/test_trophies55.gd | 1
