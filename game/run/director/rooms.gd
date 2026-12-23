@@ -271,7 +271,7 @@ func _start_tier_room() -> void:
 	_clear_room_before()
 	var slot: Dictionary = d.run.tier.rooms[d.run.room - 1]
 	var type: StringName = slot["type"]
-	var rng := d.run.rng(RunDirector.STREAM_TIER)
+	var rng := d.run.rng(RunState.STREAM_TIER)
 	var def := Tiers.def(d.run.level)
 	var decree_id := _start_decree(slot, type)
 	var pick := _pick_place(type, rng, def, _decree_places(slot))
@@ -381,7 +381,7 @@ func _room_roles(slot: Dictionary, type: StringName, layout: RoomLayout, def: Ti
 	# §8яв.2г: the vents' rooms tier 1's tables (no worker); §8яэ.1 tier 3's «Пневмопочта» tier 2's, tier 4's «Изнанка» tier 3's.
 	if d.run.path == Tiers.VENT and not def.vent_roles:
 		return {}
-	var roles := workshop_roles(type, layout, d.run.rng(RunDirector.STREAM_TIER + 9), bool(slot["second_half"]))
+	var roles := workshop_roles(type, layout, d.run.rng(RunState.STREAM_TIER + 9), bool(slot["second_half"]))
 	layout.fused_spots = roles["fused_spots"]
 	return roles
 
@@ -525,7 +525,7 @@ func _begin_fight(layout: RoomLayout, waves: Array[WaveDef], hall: Hall, met_bef
 		ctx.waves.bare_elites = d.run.bare_elites
 		# §8ц.3: the house's guard of the run.
 		ctx.waves.house_guard = d.house_guard()
-		ctx.waves.start(waves, ctx.arena, ctx.hero, d.run.rng(RunDirector.STREAM_SPAWNS))
+		ctx.waves.start(waves, ctx.arena, ctx.hero, d.run.rng(RunState.STREAM_SPAWNS))
 		# §8т.2: the fused there from the first wave, at their spots.
 		_place_fused(layout)
 		# §8ям: the decree, its room built and its first wave on the way.
@@ -569,7 +569,7 @@ func restart_waves() -> void:
 	for door in ctx.arena.get_doors():
 		door.close()
 	d.set_state(RunDirector.State.FIGHT)
-	ctx.waves.start(waves, ctx.arena, ctx.hero, d.run.rng(RunDirector.STREAM_SPAWNS))
+	ctx.waves.start(waves, ctx.arena, ctx.hero, d.run.rng(RunState.STREAM_SPAWNS))
 
 
 ## How a tier room's `wave` comes in (its first time and «Сверхурочные»'s again): by the
@@ -749,7 +749,7 @@ func off_machines(at: Vector3) -> Vector3:
 func workshop_roles(type: StringName, layout: RoomLayout, _rng: RandomNumberGenerator, second_half: bool = false) -> Dictionary:
 	var ordinal := fighting_ordinal()
 	var left := Workforce.rooms_left(d.run.tier, d.run.room, d.run.path, d.run.vent_offer)
-	var machine_spots := Workshops.fused_spots(layout, 1, d.run.rng(RunDirector.STREAM_TIER + 11))
+	var machine_spots := Workshops.fused_spots(layout, 1, d.run.rng(RunState.STREAM_TIER + 11))
 	var assigned := Workforce.assign(d.run.met_roles, ordinal, left, not machine_spots.is_empty())
 	return mix_roles(type, layout, ordinal, left, assigned, not machine_spots.is_empty(), second_half)
 
@@ -777,9 +777,9 @@ func mix_roles(type: StringName, layout: RoomLayout, ordinal: int, left: int, as
 	var more_fixers := mini(fixers - sure_fixers, red)
 	fused = sure_fused + more_fused
 	fixers = sure_fixers + more_fixers
-	var spots := Workshops.fused_spots(layout, fused, d.run.rng(RunDirector.STREAM_TIER + 10))
+	var spots := Workshops.fused_spots(layout, fused, d.run.rng(RunState.STREAM_TIER + 10))
 	if spots.size() < fused:
-		for at in Workforce.wall_spots(layout, (fused - spots.size()) * 4, d.run.rng(RunDirector.STREAM_TIER + 12)):
+		for at in Workforce.wall_spots(layout, (fused - spots.size()) * 4, d.run.rng(RunState.STREAM_TIER + 12)):
 			if spots.size() >= fused:
 				break
 			var apart := true
@@ -788,7 +788,7 @@ func mix_roles(type: StringName, layout: RoomLayout, ordinal: int, left: int, as
 			if apart:
 				spots.append(at)
 	if spots.size() < sure_fused and left <= 1:
-		spots.append_array(Workforce.floor_spots(layout, sure_fused - spots.size(), d.run.rng(RunDirector.STREAM_TIER + 13)))
+		spots.append_array(Workforce.floor_spots(layout, sure_fused - spots.size(), d.run.rng(RunState.STREAM_TIER + 13)))
 	return {"type": type, "ordinal": ordinal, "assigned": assigned, "fixers": fixers, "fused": spots.size(), "fused_spots": spots, "second_half": second_half}
 
 
@@ -817,7 +817,7 @@ func tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, role
 	# stream of their own: the room's other draws as they were); on tier 2's
 	# workshops none - §8яв.2б.1's mix (the inspector one a wave by its rule, Workforce.compose_mix).
 	if not workers:
-		rows = TierPlan.role_shares(rows, fighting_ordinal(), second, d.run.rng(RunDirector.STREAM_TIER + 14))
+		rows = TierPlan.role_shares(rows, fighting_ordinal(), second, d.run.rng(RunState.STREAM_TIER + 14))
 	# §8ят: tier 1's soft room - the brute's, the jumper's and the kamikaze's places creeps (the count the same).
 	if TierPlan.SOFT_START.covers(d.run.level, fighting_ordinal()):
 		rows = TierPlan.SOFT_START.creeps_only(rows)

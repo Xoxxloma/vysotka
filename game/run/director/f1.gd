@@ -48,7 +48,7 @@ func _start_host() -> void:
 	ctx.purchases.reseed_loot()
 	d.set_state(RunDirector.State.FIGHT)
 	d.room_started.emit(d.room_info())
-	ctx.waves.start([wave] as Array[WaveDef], ctx.arena, ctx.hero, d.run.rng(RunDirector.STREAM_SPAWNS))
+	ctx.waves.start([wave] as Array[WaveDef], ctx.arena, ctx.hero, d.run.rng(RunState.STREAM_SPAWNS))
 	ctx.fight.update_drum()
 
 

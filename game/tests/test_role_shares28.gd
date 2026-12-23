@@ -39,7 +39,7 @@ func _tier(seed: int, tier: int) -> Array:
 		if type == Tiers.BOSS:
 			break
 		if Tiers.FIGHTING.has(type):
-			var rng := director.run.rng(RunDirector.STREAM_TIER)
+			var rng := director.run.rng(RunState.STREAM_TIER)
 			var roles := {}
 			var ordinal: int = director.ctx.rooms.fighting_ordinal()
 			if tier >= 2 and director.run.path != Tiers.VENT:
@@ -50,12 +50,12 @@ func _tier(seed: int, tier: int) -> Array:
 				var laid := Workshops.lay(layout, ordinal, hash([seed, 2, room, &"machines"]), ordinal >= 3 and not director.run.pair_laid)
 				if laid.get("pair", false):
 					director.run.pair_laid = true
-				roles = director.ctx.rooms.workshop_roles(type, layout, director.run.rng(RunDirector.STREAM_TIER + 9), bool(slot["second_half"]))
+				roles = director.ctx.rooms.workshop_roles(type, layout, director.run.rng(RunState.STREAM_TIER + 9), bool(slot["second_half"]))
 			var rows: Array = director.ctx.rooms.tier_waves(type, bool(slot["second_half"]), rng, roles)
 			out.append({"ordinal": ordinal, "second": bool(slot["second_half"]), "type": type, "rows": rows, "roles": roles, "vents": director.run.path == Tiers.VENT})
 		if slot["fork_after"]:
 			var path: StringName = Tiers.STAIRS if seed % 2 == 0 else Tiers.FLATS
-			var edits := director.run.tier.plan_fork(room, [path] as Array[StringName], director.run.rng(RunDirector.STREAM_TIER + 6), tier)
+			var edits := director.run.tier.plan_fork(room, [path] as Array[StringName], director.run.rng(RunState.STREAM_TIER + 6), tier)
 			director.run.tier.apply_edit(edits[path])
 			director.run.path = path
 	director.free()

@@ -70,16 +70,16 @@ func _tier_rooms(seed: int, pick: int) -> Array:
 			break
 		if Tiers.FIGHTING.has(type):
 			var second := bool(slot["second_half"])
-			var rows: Array = director.ctx.rooms.tier_waves(type, second, director.run.rng(RunDirector.STREAM_TIER), {})
+			var rows: Array = director.ctx.rooms.tier_waves(type, second, director.run.rng(RunState.STREAM_TIER), {})
 			var knob := Tuning.f(&"tier/soft_rooms", 0.0)
 			Tuning.set_value(&"tier/soft_rooms", 0.0)
-			var before: Array = director.ctx.rooms.tier_waves(type, second, director.run.rng(RunDirector.STREAM_TIER), {})
+			var before: Array = director.ctx.rooms.tier_waves(type, second, director.run.rng(RunState.STREAM_TIER), {})
 			Tuning.set_value(&"tier/soft_rooms", knob)
 			out.append({"ordinal": director.ctx.rooms.fighting_ordinal(), "type": type, "rows": rows, "as_before": before})
 		if slot["fork_after"]:
 			forks += 1
 			var path: StringName = Tiers.PATHS[(pick + forks) % Tiers.PATHS.size()]
-			var edits := director.run.tier.plan_fork(room, Tiers.PATHS, director.run.rng(RunDirector.STREAM_TIER + 6), 2)
+			var edits := director.run.tier.plan_fork(room, Tiers.PATHS, director.run.rng(RunState.STREAM_TIER + 6), 2)
 			director.run.tier.apply_edit(edits[path])
 			director.run.path = path
 	director.free()

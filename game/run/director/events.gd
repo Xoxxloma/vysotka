@@ -34,14 +34,14 @@ func _init(director: RunDirector) -> void:
 ## every one is met); the neighbours' tour's room its own (NeighbourTour), its stray thing the lap's.
 func _pick_event() -> void:
 	drop_resident()
-	event_id = ResidentEvents.pick(d.run.level, d.run.events_met, MetaStore.breakthroughs(), d.run.rng(RunDirector.STREAM_TIER + 11))
+	event_id = ResidentEvents.pick(d.run.level, d.run.events_met, MetaStore.breakthroughs(), d.run.rng(RunState.STREAM_TIER + 11))
 	var lap := NeighbourTour.lap_of(d.run.tier, d.run.room)
 	if lap > 0:
 		event_id = NeighbourTour.event_of(d.run.tier, d.run.room)
 	if d.next_event != &"":
 		event_id = d.next_event
 		d.next_event = &""
-	event_stray = ResidentEvents.STRAYS[d.run.rng(RunDirector.STREAM_TIER + 12).randi_range(0, ResidentEvents.STRAYS.size() - 1)]
+	event_stray = ResidentEvents.STRAYS[d.run.rng(RunState.STREAM_TIER + 12).randi_range(0, ResidentEvents.STRAYS.size() - 1)]
 	if lap > 0:
 		event_stray = NeighbourTour.stray_of(lap)
 	if event_id != &"":
@@ -84,7 +84,7 @@ func start_event(layout: RoomLayout) -> void:
 ## §8ш.7: the stray thing's room - one of the Housekeeper's board lines
 ## (NeighbourTalks.stray_board_line) first on the room's boards as it is entered.
 func _stray_board() -> void:
-	var text := NeighbourTalks.stray_board_line(d.run.rng(RunDirector.STREAM_TIER + 16))
+	var text := NeighbourTalks.stray_board_line(d.run.rng(RunState.STREAM_TIER + 16))
 	if text.is_empty():
 		return
 	for board in d.get_tree().get_nodes_in_group(LedBoard.GROUP):
@@ -143,7 +143,7 @@ func on_resident_talk() -> void:
 	var title := Strings.of(ResidentEvents.key(id, "NAME", event_stray))
 	# The neighbours' portraits: his; the stray thing has none.
 	resident_talk.portrait = NeighbourTalks.portrait_of(id)
-	var rng := d.run.rng(RunDirector.STREAM_TIER + 17)
+	var rng := d.run.rng(RunState.STREAM_TIER + 17)
 	if who.deal != &"":
 		var again := NeighbourTalks.again(id, event_stray, rng)
 		if not again.is_empty():
@@ -315,7 +315,7 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 			_event_psychosis(-ResidentEvents.tuned(&"event/radio/tune_psychosis"), info)
 		[ResidentEvents.QUEUE, &"opt_1"]:
 			_event_pay_scrap(roundi(ResidentEvents.tuned(&"event/queue/price")), info)
-			var ids := Upgrades.draw(d.run.upgrades, d.run.rng(RunDirector.STREAM_UPGRADE + 50 + ctx.rewards.next_upgrade_draw()), ctx.purchases.run_perks, Styles.held_back(d.run, true))
+			var ids := Upgrades.draw(d.run.upgrades, d.run.rng(RunState.STREAM_UPGRADE + 50 + ctx.rewards.next_upgrade_draw()), ctx.purchases.run_perks, Styles.held_back(d.run, true))
 			if not ids.is_empty():
 				d.grant_upgrade(ids[0])
 				info["upgrade"] = String(ids[0])
@@ -332,7 +332,7 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 		[ResidentEvents.RADIO, &"opt_2"]:
 			_event_pay_hp(ResidentEvents.tuned(&"event/radio/wave_hp"), info)
 			var passives := _passives_free()
-			var rng := d.run.rng(RunDirector.STREAM_AUGMENT + 50 + ctx.rewards.next_augment_draw())
+			var rng := d.run.rng(RunState.STREAM_AUGMENT + 50 + ctx.rewards.next_augment_draw())
 			var ids: Array[StringName] = []
 			while ids.size() < roundi(ResidentEvents.tuned(&"event/radio/wave_choice")) and not passives.is_empty():
 				ids.append(passives.pop_at(rng.randi_range(0, passives.size() - 1)))
@@ -341,13 +341,13 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 			_offer_event_augments(ids, false, OVERCLOCK.roll(ids, chance, rng) if chance > 0.0 else ([] as Array[StringName]))
 		[ResidentEvents.GRANNY, &"opt_1"]:
 			_event_pay_hp(ResidentEvents.tuned(&"event/granny/hp"), info)
-			var ids := Styles.draw_upgrades(d.run, d.run.rng(RunDirector.STREAM_UPGRADE + 50 + ctx.rewards.next_upgrade_draw()), ctx.purchases.run_perks)
+			var ids := Styles.draw_upgrades(d.run, d.run.rng(RunState.STREAM_UPGRADE + 50 + ctx.rewards.next_upgrade_draw()), ctx.purchases.run_perks)
 			if not ids.is_empty():
 				ctx.rewards.roll_levels(ids)
 				ctx.rewards.open_upgrade_choice(ids)
 		[ResidentEvents.STOREKEEPER, &"opt_1"]:
 			var hot: Array[StringName] = []
-			var ids := Augments.draw_offer(ctx.drum.drum, d.run.rng(RunDirector.STREAM_AUGMENT + 50 + ctx.rewards.next_augment_draw()), roundi(ResidentEvents.tuned(&"event/storekeeper/choice")), ctx.purchases.run_pool, Styles.leading(d.run), 1, ctx.rewards.overclock_chance(), hot, Styles.modules_only(d.run))
+			var ids := Augments.draw_offer(ctx.drum.drum, d.run.rng(RunState.STREAM_AUGMENT + 50 + ctx.rewards.next_augment_draw()), roundi(ResidentEvents.tuned(&"event/storekeeper/choice")), ctx.purchases.run_pool, Styles.leading(d.run), 1, ctx.rewards.overclock_chance(), hot, Styles.modules_only(d.run))
 			_offer_event_augments(ids, true, hot)
 		[ResidentEvents.OFF_SHIFT, &"opt_1"]:
 			ctx.purchases.open_free_reorder()
@@ -385,7 +385,7 @@ func _stray_deal(info: Dictionary) -> void:
 ## health or armour on their most for the run (the run's lasting rewards), psychosis
 ## up, scrap - said by a caption as it is given (EVENT_STRAY_NOTEBOOK_GOT_<WHAT>).
 func _notebook_gift(info: Dictionary) -> void:
-	var gift := ResidentEvents.notebook_gift(d.run.rng(RunDirector.STREAM_TIER + 18))
+	var gift := ResidentEvents.notebook_gift(d.run.rng(RunState.STREAM_TIER + 18))
 	var amount := ResidentEvents.notebook_amount(gift)
 	info["gift"] = String(gift)
 	match gift:
@@ -415,7 +415,7 @@ func _stray_leak(info: Dictionary) -> void:
 	var leaks := LedBoard.leaks_at(MetaStore.breakthroughs())
 	if leaks.is_empty():
 		return
-	var text := Strings.of(leaks[d.run.rng(RunDirector.STREAM_TIER + 13).randi_range(0, leaks.size() - 1)])
+	var text := Strings.of(leaks[d.run.rng(RunState.STREAM_TIER + 13).randi_range(0, leaks.size() - 1)])
 	# §8ш.7: the board's line cut, the leak at once with its glitch.
 	for board in d.get_tree().get_nodes_in_group(LedBoard.GROUP):
 		if ctx.arena.is_ancestor_of(board) and board is LedBoard:
@@ -456,7 +456,7 @@ func start_foreman_fight() -> void:
 	_norm = FOREMAN_NORM.new()
 	ctx.waves.enemy_spawned.connect(func(enemy: Node3D) -> void: _norm.call(&"apply", enemy), CONNECT_ONE_SHOT)
 	d.set_state(RunDirector.State.FIGHT)
-	ctx.waves.start([wave] as Array[WaveDef], ctx.arena, ctx.hero, d.run.rng(RunDirector.STREAM_SPAWNS + 7))
+	ctx.waves.start([wave] as Array[WaveDef], ctx.arena, ctx.hero, d.run.rng(RunState.STREAM_SPAWNS + 7))
 	ctx.fight.update_drum()
 
 
@@ -475,7 +475,7 @@ func foreman_prize() -> void:
 		info.merge(_norm.call(&"record"))
 		_norm = null
 	d.event_done.emit(info)
-	var ids := Styles.draw_upgrades(d.run, d.run.rng(RunDirector.STREAM_UPGRADE + 50 + ctx.rewards.next_upgrade_draw()), ctx.purchases.run_perks)
+	var ids := Styles.draw_upgrades(d.run, d.run.rng(RunState.STREAM_UPGRADE + 50 + ctx.rewards.next_upgrade_draw()), ctx.purchases.run_perks)
 	if not ids.is_empty():
 		ctx.rewards.roll_levels(ids)
 		ctx.rewards.open_upgrade_choice(ids)

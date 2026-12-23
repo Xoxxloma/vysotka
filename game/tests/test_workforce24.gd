@@ -121,7 +121,7 @@ func _run_tier_2(seed: int) -> Dictionary:
 		if type == Tiers.BOSS:
 			break
 		if Tiers.FIGHTING.has(type):
-			var rng := director.run.rng(RunDirector.STREAM_TIER)
+			var rng := director.run.rng(RunState.STREAM_TIER)
 			var pick := TierPlan.pick_room(director.run.path, director.run.tier_used, rng, 2)
 			director.run.tier_used[TierPlan.room_key(pick["template"], pick["mirrored"])] = true
 			var layout := RoomTemplates.make(pick["template"], pick["mirrored"], director.run.assembly_picks, hash([seed, 2, room, &"assemblies"]))
@@ -132,7 +132,7 @@ func _run_tier_2(seed: int) -> Dictionary:
 				director.run.pair_laid = true
 			var roles := {}
 			if director.run.path != Tiers.VENT:
-				roles = director.ctx.rooms.workshop_roles(type, layout, director.run.rng(RunDirector.STREAM_TIER + 9))
+				roles = director.ctx.rooms.workshop_roles(type, layout, director.run.rng(RunState.STREAM_TIER + 9))
 			var before := met.duplicate()
 			var rows: Array = director.ctx.rooms.tier_waves(type, bool(slot["second_half"]), rng, roles)
 			if director.run.path != Tiers.VENT:
@@ -154,7 +154,7 @@ func _run_tier_2(seed: int) -> Dictionary:
 		if slot["fork_after"]:
 			var path: StringName = Tiers.VENT if director.run.vent_offer else (Tiers.STAIRS if seed % 2 == 0 else Tiers.FLATS)
 			out["vented"] = out["vented"] or path == Tiers.VENT
-			var edits := director.run.tier.plan_fork(room, [path] as Array[StringName], director.run.rng(RunDirector.STREAM_TIER + 6), 2)
+			var edits := director.run.tier.plan_fork(room, [path] as Array[StringName], director.run.rng(RunState.STREAM_TIER + 6), 2)
 			director.run.tier.apply_edit(edits[path])
 			director.run.path = path
 	director.free()

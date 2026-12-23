@@ -214,7 +214,7 @@ func _begin_roof_fight(ticket: int) -> void:
 	if ticket != _roof_ticket or d.state != RunDirector.State.FIGHT or not d.on_roof() or _roof_live:
 		return
 	_roof_live = true
-	ctx.waves.start(_roof_waves_due, ctx.arena, ctx.hero, d.run.rng(RunDirector.STREAM_SPAWNS))
+	ctx.waves.start(_roof_waves_due, ctx.arena, ctx.hero, d.run.rng(RunState.STREAM_SPAWNS))
 	_roof_waves_due = []
 	if house_core() != null:
 		ctx.waves.adopt(_core)

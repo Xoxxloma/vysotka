@@ -2,13 +2,8 @@
 ## no visuals: main.gd builds the arena, the player and the wave director and hands them over with setup(), the drum
 ## with bind_drum() (without one everything about the drum is left out).
 class_name RunDirector
-extends Node
+extends "res://run/run_live.gd"
 
-signal state_changed(state: State)
-## A room begins. Keys of `info`: level, room (both from 1), rooms (in a level),
-## levels, fight (false for a rest), kind (&"fight" / &"rest"), choice (the room
-## behind the two doors), layout (the id of its RoomLayout), waves (how many).
-signal room_started(info: Dictionary)
 ## The room is done and its doors are open: Door.KIND_* of each, in the order of the doors.
 signal doors_opened(kinds: Array[StringName])
 ## Rules §8ц.8: the house's summary on its plate (the HUD's) - its lines; none, the plate hidden.
@@ -39,10 +34,6 @@ signal upgrade_offered(ids: Array[StringName])
 signal upgrade_taken(id: StringName, offered: Array[StringName])
 ## Rules §8б.7-8: the container of an elite opened - three augmentations to choose from.
 signal augment_offered(ids: Array[StringName])
-## Rules §8б.9: the choice answered - `id` into `chamber` (0..6) in place of
-## `replaced` (ModuleDb.NONE for an empty one); `id` empty and `chamber` -1
-## for «В ЛОМ».
-signal augment_taken(id: StringName, offered: Array[StringName], chamber: int, replaced: StringName)
 ## §8ш.3: the storekeeper's exchange declined - nothing taken, nothing given.
 signal augments_left(offered: Array[StringName])
 ## Rules §8б.17: the module bought before the climb goes into a chamber the
@@ -101,14 +92,6 @@ signal decree_ended(id: StringName)
 ## Rules §8яс.11: `style`'s rung come by itself with its third card.
 signal style_rung(style: StringName, rung: StringName)
 
-## PREPARE (§8а.14а): the screen before the climb, before the first room.
-## CHOOSE (§8б.13): a screen of cards, the game standing still.
-## BASEMENT (rules §8з): the run's start in the basement, its door to the tier's first room, the purchases before
-## the climb in a talk to the engineer and the doctor (§8и.5).
-## HALL (rules §8н.7): the hall between the shelter and room 1, a new game's first run - no fight, the way on opens
-## when its board's line has passed.
-enum State { IDLE, FIGHT, CLEARED, INSTALL, DEAD, VICTORY, PREPARE, CHOOSE, BASEMENT, HALL }
-
 ## The pickup's scene by path, loaded at run time, as the roles' (Roles): they lead back here (creep.tscn ->
 ## enemy.gd -> strike.gd -> drum_controller.gd -> tier_plan.gd; module_pickup.gd -> module_db.gd -> styles.gd), and a
 ## preload on such a cycle is an empty scene if the enemy's loads first.
@@ -122,16 +105,6 @@ const OFFER_HP := &"RUN_OFFER_HP"
 ## Rules §8а.10, §8б.17: the modules an elite of the tier drops and «Перед подъёмом» sells - the active pool (§8яо: «Манекен» too).
 const TIER_MODULES: Array[StringName] = ModuleDb.AUGMENT_ACTIVES
 const CAPTION_CARRIED := &"RUN_CAPTION_CARRIED"
-## Streams of RunState.rng(): spawn points and loot are drawn per room, the drum
-## has one generator for the whole run.
-const STREAM_SPAWNS := 2
-const STREAM_LOOT := 3
-const STREAM_TIER := 4
-const STREAM_DRUM := 10
-## The choices of the upgrades of a room, one stream each (the first at this, the second at this + 1...).
-const STREAM_UPGRADE := 20
-## Rules §8б.8: the draws of the augmentations' choices.
-const STREAM_AUGMENT := 30
 const CAPTION_UPGRADE := &"RUN_CAPTION_UPGRADE"
 ## Where an upgrade is looked for (upgrade_spot): this far around the centre, on
 ## a grid of this step, with this much free floor south of it (the camera's side), m.
@@ -207,13 +180,9 @@ const TUNING: Dictionary[StringName, float] = {
 ## The label of a door on to the next room (a Strings key).
 const LABEL_NEXT := &"RUN_LABEL_NEXT"
 
-
-
-var state: State = State.IDLE
 ## What the parts share - the neighbours of setup() and bind_drum(), the parts themselves (made in
 ## _init, internal children: not in get_children(), freed with the director after its _exit_tree).
 var ctx: RunContext = RunContext.new()
-var run: RunState
 ## Seconds of fighting so far.
 var elapsed: float = 0.0
 
@@ -456,7 +425,7 @@ func begin(run_seed: int) -> void:
 	# Rules §8в.16г: the guards' whole words once a run.
 	Guards.new_run()
 	if ctx.drum != null:
-		ctx.drum.setup(run.rng(STREAM_DRUM))
+		ctx.drum.setup(run.rng(RunState.STREAM_DRUM))
 	if ctx.f1.author_start():
 		return
 	if run.tier != null and tuned(&"run/basement") >= 0.5:

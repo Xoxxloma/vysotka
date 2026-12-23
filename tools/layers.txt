@@ -20,6 +20,7 @@ rooms/room_layout.gd | shared
 rooms/room_nav.gd | shared
 rooms/assembly_picks.gd | shared
 run/run_state.gd | shared
+run/run_live.gd | shared
 run/tiers.gd | shared
 run/roles.gd | shared
 run/role_def.gd | shared

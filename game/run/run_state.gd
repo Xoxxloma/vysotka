@@ -3,6 +3,16 @@
 class_name RunState
 extends RefCounted
 
+## Streams of rng(): spawn points and loot are drawn per room, the drum has one generator for the whole run.
+const STREAM_SPAWNS := 2
+const STREAM_LOOT := 3
+const STREAM_TIER := 4
+const STREAM_DRUM := 10
+## The choices of the upgrades of a room, one stream each (the first at this, the second at this + 1...).
+const STREAM_UPGRADE := 20
+## Rules §8б.8: the draws of the augmentations' choices.
+const STREAM_AUGMENT := 30
+
 var run_seed: int = 0
 ## Both count from 1.
 var level: int = 1

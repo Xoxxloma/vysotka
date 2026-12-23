@@ -77,7 +77,7 @@ func new_run() -> void:
 
 ## A room starts: the modules elites drop drawn from the run's loot stream afresh.
 func reseed_loot() -> void:
-	_loot_rng = d.run.rng(RunDirector.STREAM_LOOT)
+	_loot_rng = d.run.rng(RunState.STREAM_LOOT)
 
 
 ## §8ш.3: the off-shift's deal - the reorder open in his room, free (reorder_open).
@@ -402,7 +402,7 @@ func buy_module() -> bool:
 	var exclude: Array[StringName] = []
 	if d.rewards_on():
 		exclude.append(&"wave")
-	var id := tier_module(d.run.rng(RunDirector.STREAM_TIER + 3), exclude)
+	var id := tier_module(d.run.rng(RunState.STREAM_TIER + 3), exclude)
 	if id == ModuleDb.NONE:
 		return false
 	MetaStore.add_scrap(-price)

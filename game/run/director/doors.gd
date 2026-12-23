@@ -89,7 +89,7 @@ func open_doors() -> void:
 		if d.rewards_on():
 			# Rules §8б.19: what each path does to the run after the fork first,
 			# then the hints - each promises only that.
-			fork_edits = d.run.tier.plan_fork(d.run.room, kinds, d.run.rng(RunDirector.STREAM_TIER + 6), roundi(Tuning.f(&"aug/per_tier", 2.0)))
+			fork_edits = d.run.tier.plan_fork(d.run.room, kinds, d.run.rng(RunState.STREAM_TIER + 6), roundi(Tuning.f(&"aug/per_tier", 2.0)))
 		for path in kinds:
 			labels.append(TierPlan.hint_8b(fork_edits[path], d.run.level) if fork_edits.has(path) else TierPlan.hint_of(path, d.run.level))
 	if doors.size() < kinds.size():
@@ -257,7 +257,7 @@ func fork_paths(places: int, avoid: StringName = &"") -> Array[StringName]:
 		paths.erase(avoid)
 	if places >= paths.size():
 		return paths
-	var rng := d.run.rng(RunDirector.STREAM_TIER + 1)
+	var rng := d.run.rng(RunState.STREAM_TIER + 1)
 	while paths.size() > maxi(places, 2):
 		paths.remove_at(rng.randi_range(0, paths.size() - 1))
 	return paths

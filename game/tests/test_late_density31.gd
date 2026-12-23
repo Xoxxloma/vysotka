@@ -99,8 +99,8 @@ func test_the_director_s_late_rooms_larger() -> bool:
 					director.run.room = room
 					var second: bool = director.run.tier.rooms[room - 1]["second_half"]
 					var layout := RoomTemplates.make(&"t2_lathe_hall", false, AssemblyPicks.new(), run_seed)
-					var roles: Dictionary = director.ctx.rooms.workshop_roles(type, layout, director.run.rng(RunDirector.STREAM_TIER + 9), second)
-					var rows: Array = director.ctx.rooms.tier_waves(type, second, director.run.rng(RunDirector.STREAM_TIER), roles)
+					var roles: Dictionary = director.ctx.rooms.workshop_roles(type, layout, director.run.rng(RunState.STREAM_TIER + 9), second)
+					var rows: Array = director.ctx.rooms.tier_waves(type, second, director.run.rng(RunState.STREAM_TIER), roles)
 					var size := 0
 					for wave: Array in rows:
 						size += wave.size()

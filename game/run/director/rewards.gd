@@ -107,7 +107,7 @@ func offer_rewards() -> void:
 	var type := d.room_type()
 	# §8а.8: the rewards go by the path chosen, whatever pool the place came from.
 	var path := d.run.path
-	var rng := d.run.rng(RunDirector.STREAM_TIER + 2)
+	var rng := d.run.rng(RunState.STREAM_TIER + 2)
 	var count := TierRewards.choice_size(type, path)
 	if count == 0:
 		if type == Tiers.SKIRMISH and TierRewards.skirmish_pays(rng):
@@ -416,7 +416,7 @@ func on_upgrade_pickup_taken(pickup: UpgradePickup) -> void:
 	if d.state != RunDirector.State.CLEARED or not _upgrade_pickups.has(pickup):
 		return
 	# Rules §8л.12: the teacher's perks of the run's pool join the draw.
-	var ids := Styles.draw_upgrades(d.run, d.run.rng(RunDirector.STREAM_UPGRADE + next_upgrade_draw()), ctx.purchases.run_perks)
+	var ids := Styles.draw_upgrades(d.run, d.run.rng(RunState.STREAM_UPGRADE + next_upgrade_draw()), ctx.purchases.run_perks)
 	if ids.is_empty():
 		_upgrade_pickups.erase(pickup)
 		pickup.queue_free()
@@ -507,7 +507,7 @@ func roll_levels(ids: Array[StringName]) -> void:
 	if d.run == null:
 		Upgrades.offer_levels(levels)
 		return
-	var rng := d.run.rng(RunDirector.STREAM_UPGRADE + 500 + _upgrades_drawn + ctx.purchases.rerolls_used * 7)
+	var rng := d.run.rng(RunState.STREAM_UPGRADE + 500 + _upgrades_drawn + ctx.purchases.rerolls_used * 7)
 	var risk := risky_room() or [Tiers.STAIRWAY, RunContext.DoorsPart.EasterPart.EXIT].has(d.room_type())
 	var step := roundi(Upgrades.LEVELS.tuned(&"level/risk_step")) if risk else 0
 	var blat := Upgrades.LEVELS.tuned(&"level/blat_step") * MetaPerks.steps_acting(&"blat")
@@ -651,7 +651,7 @@ func on_augment_pickup_taken(pickup: AugmentPickup) -> void:
 		return
 	# Rules §8л.10: the active ones of the run's pool (fixed at the shelter's door).
 	var hot: Array[StringName] = []
-	var ids := Augments.draw_offer(ctx.drum.drum, d.run.rng(RunDirector.STREAM_AUGMENT + next_augment_draw()), 3,
+	var ids := Augments.draw_offer(ctx.drum.drum, d.run.rng(RunState.STREAM_AUGMENT + next_augment_draw()), 3,
 		ctx.purchases.run_pool, Styles.leading(d.run), 1, overclock_chance(), hot, Styles.modules_only(d.run))
 	count_augment_taken()
 	if ids.is_empty():

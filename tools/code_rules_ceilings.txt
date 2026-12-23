@@ -1527,7 +1527,6 @@ sublayer-up | game/run/meta_perks.gd | 1
 sublayer-up | game/run/meta_unlock.gd | 1
 sublayer-up | game/run/prop_preload.gd | 1
 sublayer-up | game/run/teacher_tasks.gd | 1
-sublayer-up | game/run/tier_plan.gd | 1
 sublayer-up | game/run/upgrades.gd | 1
 test-reads | game/tests/qa/qa_base.gd | 10
 test-reads | game/tests/test_menu19.gd | 1

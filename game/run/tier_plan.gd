@@ -623,7 +623,7 @@ func decrees_after(after: int, path: StringName, edit: Dictionary, run_seed: int
 ## Rules §8ям.1 for the tests: every way through the tier of `run_seed`
 ## - its first stretch on the path the director draws (first_path), at each fork
 ## each of PATHS taken, its edit drawn as the director draws it at that fork
-## (plan_fork on its stream, RunDirector.STREAM_TIER + 6; all three paths
+## (plan_fork on its stream, RunState.STREAM_TIER + 6; all three paths
 ## offered) and applied, the decrees fixed (fix_decrees) - with `edits` false
 ## none (the rewards of §8б off). [{doors: [the first path, then the paths
 ## taken], rooms: [{type, decree, path}]}]. The director offers a fork 2-3 of
@@ -674,7 +674,7 @@ func _walk_paths(run_seed: int, from: int, doors: Array[StringName], on: Array[S
 		next.rooms = rooms.duplicate(true)
 		if edits:
 			var rng := RandomNumberGenerator.new()
-			rng.seed = hash([run_seed, number, fork, RunDirector.STREAM_TIER + 6])
+			rng.seed = hash([run_seed, number, fork, RunState.STREAM_TIER + 6])
 			next.apply_edit(next.plan_fork(fork, Tiers.PATHS, rng, augments)[path])
 		next.fix_decrees(fork, run_seed, path)
 		var taken := doors.duplicate()

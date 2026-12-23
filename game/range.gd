@@ -114,7 +114,7 @@ func _ready() -> void:
 	var rig := Stage.add_drum(self, player)
 	drum = rig.drum
 	effects = rig.effects
-	drum.setup(RunState.start(RunState.random_seed()).rng(RunDirector.STREAM_DRUM))
+	drum.setup(RunState.start(RunState.random_seed()).rng(RunState.STREAM_DRUM))
 	drum.combat_active = true
 	overlay.bind_player(player)
 	overlay.bind_drum(drum)
