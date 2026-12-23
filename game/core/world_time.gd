@@ -11,10 +11,6 @@ const TUNING: Dictionary[StringName, float] = {
 	## With a boss in the room the whole slow lasts this share of `slowtime/sec`.
 	&"slowtime/boss_share": 0.5,
 }
-## The roles slowed for `slowtime/boss_share` of it alone: the Trio, the Brigade (its
-## controller and its workers - the Brigade is them), the house's core; their
-## tenants, phantoms and the rest as any enemy.
-const BOSS_ROLES: Array[StringName] = [&"boss", &"brigade", &"brigade_worker", &"house_core"]
 const HERO_GROUP := &"player"
 ## The world's loose bodies falling of themselves (the kamikaze's wreck): their
 ## piles slowed by the shot's node (drum/slowtime.gd) - their speeds, gravity and
@@ -26,8 +22,6 @@ static var _left: float = 0.0
 static var _boss_left: float = 0.0
 static var _frame: int = -1
 static var _steps: Dictionary[int, float] = {}
-## A script's ROLE constant (a node with no `role` of its own: the Brigade's controller).
-static var _roles: Dictionary[Script, StringName] = {}
 ## slow_here's: a node's instance id -> its share and the physics frame it holds till.
 static var _here_share: Dictionary[int, float] = {}
 static var _here_until: Dictionary[int, int] = {}
@@ -53,16 +47,16 @@ static func begin(owner: Node) -> void:
 	_steps.clear()
 
 
-## A live boss (BOSS_ROLES: the Trio, the Brigade, the house's core) among
-## `tree`'s enemies now.
+## A live boss (Traits.SLOWTIME_BOSS: the Trio, the Brigade and its workers, the house's core; their tenants,
+## phantoms and the rest as any enemy) among `tree`'s enemies now.
 static func boss_in(tree: SceneTree) -> bool:
 	if tree == null:
 		return false
 	for node in tree.get_nodes_in_group(Groups.ENEMIES):
-		if not is_instance_valid(node) or node.is_queued_for_deletion() or not BOSS_ROLES.has(_role_of(node)):
+		if not is_instance_valid(node) or node.is_queued_for_deletion() or not _slowed_as_boss(node):
 			continue
-		var health: Variant = node.get(&"health")
-		if health is Health and (health as Health).is_dead():
+		var health := (node as Actor).health
+		if health != null and health.is_dead():
 			continue
 		return true
 	return false
@@ -109,7 +103,7 @@ static func of(node: Object) -> float:
 		return here
 	if node is Node and (node as Node).is_in_group(HERO_GROUP):
 		return 1.0
-	if _boss_left <= 0.0 and BOSS_ROLES.has(_role_of(node)):
+	if _boss_left <= 0.0 and _slowed_as_boss(node):
 		return here
 	return world_scale() * here
 
@@ -169,15 +163,9 @@ static func _here(node: Object) -> float:
 	return _here_share[id]
 
 
-static func _role_of(node: Object) -> StringName:
-	if &"role" in node:
-		return StringName(node.get(&"role"))
-	var script := node.get_script() as Script
-	if script == null:
-		return &""
-	if not _roles.has(script):
-		_roles[script] = StringName(script.get_script_constant_map().get("ROLE", &""))
-	return _roles[script]
+## A body the slow takes as a boss's (Traits.SLOWTIME_BOSS).
+static func _slowed_as_boss(node: Object) -> bool:
+	return node is Actor and (node as Actor).has_trait(Traits.SLOWTIME_BOSS)
 
 
 ## `node`'s step of this physics tick: `raw` x of(node), the same to every call
