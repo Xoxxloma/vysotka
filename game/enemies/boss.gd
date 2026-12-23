@@ -392,6 +392,9 @@ var _glitch_reason: StringName = REASON_TIMER
 
 func _init() -> void:
 	role = ROLE
+	# Her body's traits (core/traits.gd, engineering §14 П10): what the systems ask of a body instead of her name.
+	traits.assign([Traits.BOSS_BODY, Traits.SLOWTIME_BOSS, Traits.DAZE_PROOF, Traits.STANDS_FIRM, Traits.NO_PULL,
+		Traits.DECOY_PROOF, Traits.TROPHY_BOSS, Traits.MARK_PROOF, Traits.HITS_HEAVY, Traits.FIXED_BODY, Traits.NO_SQUEEZE])
 
 
 func _ready() -> void:
