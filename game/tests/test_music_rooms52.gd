@@ -163,8 +163,8 @@ func test_a_boss_the_stand_in_and_the_shelter_begin_at_the_start() -> bool:
 	_fight(music, &"tier1_fight", 30.0)
 	_fight(music, &"tier2_fight", 30.0, 2)
 	check(MusicEntry.place(&"tier2_fight") > 30.0, "control: tier2_fight's place kept (%.1f)" % MusicEntry.place(&"tier2_fight"))
-	# The Triple-Faced: her own, from the start.
-	Events.tier_room_started.emit(Contracts.room({"level": 1, "type": Tiers.BOSS, "layout": &"boss_hall", "music": &"tier1_fight", "music_at": -1.0}))
+	# The Triple-Faced: her own, from the start (her room tells it: RoomInfo.boss_track, BossRoom.track()).
+	Events.tier_room_started.emit(Contracts.room({"level": 1, "type": Tiers.BOSS, "layout": &"boss_hall", "music": &"tier1_fight", "music_at": -1.0, "boss_track": TierDef.boss_def(TierDef.TRIO).track}))
 	Events.wave_started.emit(0, 1)
 	_step(music, 0.1)
 	check_eq(music.playing(), &"trio_boss", "§13.11 (52) the boss's room: trio_boss")
