@@ -325,7 +325,7 @@ func swap_upgrade(id: StringName) -> bool:
 	for each in ids:
 		var held := int(d.run.upgrades.get(each, 0))
 		levels[each] = maxi(Upgrades.LEVELS.offer_level(each, held), mini(_swap_level, Upgrades.LEVELS.cap(each)))
-	Upgrades.offer_levels(levels)
+	Upgrades.offer_levels(d.run, levels)
 	ctx.rewards.open_upgrade_choice(ids)
 	return true
 

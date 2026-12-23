@@ -329,7 +329,7 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 				d.grant_upgrade(ids[0])
 				info["upgrade"] = String(ids[0])
 				# §8ш.3: the card drawn shown till closed, so the player sees what came.
-				Events.card_shown.emit(Strings.of(ResidentEvents.key(event_id, "NAME", event_stray)), Styles.marked(Upgrades.card(ids[0]), d.run))
+				Events.card_shown.emit(Strings.of(ResidentEvents.key(event_id, "NAME", event_stray)), Styles.marked(Upgrades.card(d.run, ids[0]), d.run))
 		[ResidentEvents.SNITCH, &"opt_1"]:
 			_event_pay_scrap(roundi(ResidentEvents.tuned(&"event/snitch/price")), info)
 			d.run.bare_elites += 1

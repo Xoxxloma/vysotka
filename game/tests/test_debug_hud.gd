@@ -1,5 +1,8 @@
 extends TestCase
 
+const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
+
 
 func _make_hud() -> DebugHud:
 	var hud := DebugHud.new()
@@ -384,6 +387,50 @@ func test_typing_a_preset_name_stops_the_game() -> bool:
 	DebugHud.presets_dir = "user://presets"
 	return true
 
+
+## F1's «выдать карту» (rules §8б.13): a card of the cards' registry given to the run now, a level up each press, laid
+## on its knobs as a choice's card is; no card's switch knob (*/on) is left to turn - the run holds its cards.
+func test_f1_gives_a_card_of_the_registry() -> bool:
+	Tuning.add_modifier(&"test_debug_hud", &"run/rewards", Tuning.Op.SET, 1.0)
+	var arena := Arena.new()
+	add_node(arena)
+	var player := HeroStub.new()
+	var health := Health.new()
+	health.name = "Health"
+	player.add_child(health)
+	add_node(player)
+	var waves := WaveDirector.new()
+	add_node(waves)
+	var director := RunDirector.new()
+	add_node(director)
+	var scenes: Dictionary[StringName, PackedScene] = {}
+	for role: StringName in [&"creep", &"brute", &"support", &"shooter", RunDirector.BOSS]:
+		scenes[role] = StubEnemy.make_scene(role, String(role))
+	director.setup(arena, player, waves, scenes)
+	director.begin(2712)
+	await physics_frames(2)
+	var hud := _make_hud()
+	hud.set_panel_open(true)
+	var list := hud.find_child("CardList", true, false) as OptionButton
+	var give := hud.find_child("GiveCard", true, false) as Button
+	check(list != null and give != null, "F1: the cards' list and «выдать карту»")
+	if list == null or give == null:
+		return true
+	check_eq(list.item_count, StyleCards.all_ids().size(), "every card of the registry, no list of its own")
+	var at := StyleCards.all_ids().find(&"serum")
+	list.select(at)
+	var before := Tuning.f(&"player/max_hp", 0.0)
+	give.pressed.emit()
+	check_eq(director.run.card_level(&"serum"), 1, "given: the run holds it at level 1")
+	check(Tuning.f(&"player/max_hp", 0.0) > before, "its modifier on its knob")
+	give.pressed.emit()
+	check_eq(director.run.card_level(&"serum"), 2, "again: a level up")
+	for key: StringName in [&"chronotrail/on", &"hard_landing/on", &"belt/on", &"bolt/on", &"recoil/on", &"cover/on"]:
+		check(not Tuning.has_key(key), "no switch knob %s" % key)
+	hud.set_panel_open(false)
+	Upgrades.clear()
+	Tuning.remove_modifiers(&"test_debug_hud")
+	return true
 
 func cleanup() -> void:
 	super.cleanup()

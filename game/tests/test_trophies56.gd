@@ -338,7 +338,7 @@ func test_hot_shop_a_phantom_the_hero_killed_throws_a_billet_at_the_nearest_real
 
 func test_hot_shop_the_billet_strikes_with_the_fists_damage() -> bool:
 	_stage([&"hot_shop"])
-	Upgrades.apply({Upgrades.KAREPIN: 1})
+	Upgrades.apply({&"karepin": 1})
 	var scale := Tuning.f(&"fists/damage_scale", 1.0)
 	check(scale > 1.05, "control: «Карепин» on the fists' damage (%.2f)" % scale)
 	var phantom := _phantom(Vector3(10.0, 0.0, 0.0))

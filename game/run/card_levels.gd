@@ -14,10 +14,6 @@ const TUNING: Dictionary[StringName, float] = {
 	## at most this share (the game's, the power in it). The psychosis' own is psy/fists_max.
 	&"upgrade/fists_max": 0.7,
 }
-## The verb of each style («глагол»): open to 2 from the first run.
-const VERBS: Array[StringName] = [
-	&"torsion", &"hammer", &"keen_eye", &"opening", &"clip", &"tsiatim", &"overload", &"nobrakes",
-]
 
 
 static func tuned(key: StringName) -> float:
@@ -35,23 +31,22 @@ static func fists_max() -> float:
 	return maxf(tuned(&"upgrade/fists_max"), 0.0)
 
 
-## True for a card with levels: an upgrade of the run (Upgrades.ALL, StyleCards'
-## offered ones); a rung, a crossing, a teacher's perk none.
+## True for a card with levels: an upgrade of the run (StyleCards'); a rung, a crossing, a teacher's perk none.
 static func has_levels(id: StringName) -> bool:
 	if TeacherTasks.is_perk(id) or StyleCards.is_rung(id) or StyleCards.crossings().has(id):
 		return false
-	return Upgrades.ALL.has(id) or StyleCards.has(id)
+	return StyleCards.has(id)
 
 
 ## How high card `id` may grow at `at` (the stage; -1 now): 1 for one with no levels
 ## (a rung, a crossing, a teacher's perk). §8яь.5 by stage: 0 every card to 1, a style's verb
-## (VERBS) to 2; 1-2 every card to 2, the rungs from 2; 3 the verbs and the neutral to 3;
+## (its row's "verb", StyleCards.is_verb) to 2; 1-2 every card to 2, the rungs from 2; 3 the verbs and the neutral to 3;
 ## 4 the crossings, every card to 3.
 static func cap(id: StringName, at: int = -1) -> int:
 	if not has_levels(id):
 		return 1
 	var now := stage() if at < 0 else at
-	var verb := VERBS.has(id)
+	var verb := StyleCards.is_verb(id)
 	match now:
 		0:
 			return 2 if verb else 1

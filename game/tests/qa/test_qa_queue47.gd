@@ -117,12 +117,12 @@ func test_the_queue_shows_the_card_that_fell_after_paying() -> bool:
 	check(card != null and card.is_visible_in_tree(), "§8ш.3 (47.2) paid: the card that fell shown")
 	check(screen.is_open() and tree.paused, "§8ш.3 (47.2) shown till closed, the game paused")
 	if card != null and got.size() == 1:
-		check_eq(_card_title(card), String(Upgrades.card(got[0]).get("title", "")), "§8ш.3 (47.2) the card is the upgrade the run got")
+		check_eq(_card_title(card), String(Upgrades.card(director.run if director != null else null, got[0]).get("title", "")), "§8ш.3 (47.2) the card is the upgrade the run got")
 	check_eq(Array(screen.row_ids()), [&"take"], "§8ш.3 (47.2) one row beside it")
 	var take := screen.row(&"take")
 	check(take != null and take.text == TAKE, "§8ш.3 (47.2) the row «Забрать»: %s" % [take.text if take != null else "none"])
 	var title := _card_title(card) if card != null else ""
-	var shown_card: Dictionary = Upgrades.card(got[0]) if got.size() == 1 else {}
+	var shown_card: Dictionary = Upgrades.card(director.run if director != null else null, got[0]) if got.size() == 1 else {}
 	await press_key(KEY_E)
 	await frames(3)
 	check(not screen.is_open() and screen.shown_card() == null, "§8ш.3 (47.2) E closes it")

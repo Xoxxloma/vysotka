@@ -394,10 +394,10 @@ func test_a_creep_struck_into_the_concierge_breaks_her_shield() -> bool:
 func test_windup_upgrade_leaves_the_strike() -> bool:
 	_begin()
 	await physics_frames(2)
-	check(Upgrades.candidates({}).has(Upgrades.WINDUP), "44.5 «Разгон» on offer")
-	check(Upgrades.candidates({Upgrades.WINDUP: 2}).has(Upgrades.WINDUP) and not Upgrades.candidates({Upgrades.WINDUP: 3}).has(Upgrades.WINDUP), "task 67: up to level 3")
-	check_eq(Upgrades.line(Upgrades.WINDUP), "Пауза после третьего удара серии короче на 37%.", "the catalog's line (at power 1, the file's pin)")
-	Upgrades.apply({Upgrades.WINDUP: 2})
+	check(Upgrades.candidates({}).has(&"windup"), "44.5 «Разгон» on offer")
+	check(Upgrades.candidates({&"windup": 2}).has(&"windup") and not Upgrades.candidates({&"windup": 3}).has(&"windup"), "task 67: up to level 3")
+	check_eq(Upgrades.line(&"windup"), "Пауза после третьего удара серии короче на 37%.", "the catalog's line (at power 1, the file's pin)")
+	Upgrades.apply({&"windup": 2})
 	check_near(_strike.windup(), 0.25, "44.5 the windup its own 0.25 s")
 	Upgrades.clear()
 	_end()
@@ -413,7 +413,7 @@ func test_the_words_follow_the_button() -> bool:
 	check(GameHud.controls_text(true, true).contains("RT — сильный удар"), "a gamepad's too")
 	check(PauseOverlay.controls_text(true).contains("ПКМ — сильный удар") and not PauseOverlay.controls_text(true).contains("ПКМ — сильный удар / выстрел"), "the pause")
 	check(TierPlan.boss_text(Strings.of(TierPlan.BOSS_SIGN)).contains("отбрось в неё крипа"), "R-46 the loop: the sign")
-	check_eq(Upgrades.line(Upgrades.RECUPERATOR), "Каждый попавший взмах кулака снимает с перезарядки барабана ещё 0,2 с.", "catalog: «Рекуператор» ур. 1 (task 67; power 1)")
+	check_eq(Upgrades.line(&"recuperator"), "Каждый попавший взмах кулака снимает с перезарядки барабана ещё 0,2 с.", "catalog: «Рекуператор» ур. 1 (task 67; power 1)")
 	# §8в.9: the loop has no R; §8ящ: F fires the chamber under the hammer, Q a random one.
 	var loop_hint := GameHud.controls_text(true)
 	check(loop_hint.contains("F — выстрел  ·  Q — случайный выстрел  ·  E — подобрать") and not loop_hint.contains("R —"), "the loop's line: %s" % loop_hint)

@@ -60,7 +60,7 @@ func cleanup() -> void:
 
 ## Every card a run's choice may show: the old upgrades, the styles' tables, the teacher's perks.
 static func _catalog() -> Array[StringName]:
-	var out: Array[StringName] = Upgrades.ALL.duplicate()
+	var out: Array[StringName] = StyleCards.offered_ids(1).duplicate()
 	out.append_array(StyleCards.all_ids())
 	for id: StringName in TeacherTasks.PERKS:
 		out.append(id)
@@ -70,7 +70,7 @@ static func _catalog() -> Array[StringName]:
 func _open(ids: Array[StringName]) -> CardChoiceScreen:
 	var cards: Array[Dictionary] = []
 	for id in ids:
-		cards.append(Upgrades.card(id))
+		cards.append(Upgrades.card(null, id))
 	var screen := CardChoiceScreen.new()
 	add_node(screen)
 	screen.open("УЛУЧШЕНИЕ", cards)
@@ -109,10 +109,10 @@ func test_the_tables_43_cards_are_the_games_under_its_names() -> bool:
 		# The table's name; a card renamed after the table was written - its later name.
 		var named: String = RENAMED.get(id, table[id])
 		check_eq(Upgrades.title_of(id), named, "task 53: %s's name in the game as the table's" % id)
-		check_eq(String(Upgrades.card(id)["title"]), named, "%s's name on its card" % id)
+		check_eq(String(Upgrades.card(null, id)["title"]), named, "%s's name on its card" % id)
 	for id: StringName in RENAMED:
 		check_eq(Upgrades.title_of(id), RENAMED[id], "task 53 (the author's word): %s renamed" % id)
-		check(not String(Upgrades.card(id)["line"]).is_empty(), "%s: its line of effect on its card" % id)
+		check(not String(Upgrades.card(null, id)["line"]).is_empty(), "%s: its line of effect on its card" % id)
 	check_eq(StyleCards.pair(&"double_count"), [&"shooter", &"psych"], "«Больше хрома» the crossing it was")
 	check(TeacherTasks.is_perk(&"dezhurny") and TeacherTasks.is_perk(&"shpargalka"), "«Разминка» and «Техника безопасности» the teacher's perks they were")
 	return true
@@ -181,14 +181,14 @@ func test_a_card_of_every_kind_shows_its_poster_with_its_marks() -> bool:
 	var view := Rect2(Vector2.ZERO, Vector2(SCREEN))
 	for kind: String in KINDS:
 		var id := KINDS[kind]
-		var card := Upgrades.card(id)
+		var card := Upgrades.card(null, id)
 		var styled := id == &"keen_eye"
 		if styled:
 			# As the director gives it (Styles.marked, a rise): its path and a level.
 			card["style"] = "Проныра 1/3"
 			card["level"] = 2
 			card["level_from"] = 1
-		var cards: Array[Dictionary] = [card, Upgrades.card(&"karepin"), Upgrades.card(&"dezhurny")]
+		var cards: Array[Dictionary] = [card, Upgrades.card(null, &"karepin"), Upgrades.card(null, &"dezhurny")]
 		var screen := CardChoiceScreen.new()
 		add_node(screen)
 		screen.open("УЛУЧШЕНИЕ", cards)
@@ -381,7 +381,7 @@ func test_the_long_name_in_the_notebook_and_the_swap_list() -> bool:
 	await frames(1)
 	var cards: Array[Dictionary] = []
 	for id: StringName in [LONG, &"dezhurny", &"karepin"]:
-		var card := Upgrades.card(id)
+		var card := Upgrades.card(null, id)
 		card["count"] = 1
 		cards.append(card)
 	swap.open(cards)

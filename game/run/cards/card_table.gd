@@ -1,0 +1,73 @@
+## One table of the run's cards (rules §8б.13-16, §8яс.10-15; engineering §14 П5): its rows, its knobs and their
+## traits, the cards' lines and modifiers. A table is one file under run/cards/ (a style's, the neutral ones, the
+## crossings) and one entry of StyleCards' registry; the heirs give their data to _init and answer the hooks, the
+## cards' readers (Upgrades, CardLevels, Styles) ask StyleCards, never a table by name.
+class_name CardTable
+extends RefCounted
+
+# A row: {id, title, style (Styles.HEAVY... or &"" neutral), text (the catalog's line till line() writes one)};
+#   "catalog": n - a card of the first step (offered from upgrade/styles_step 1 on), its place in the catalog's
+#   order; "verb": true - its style's verb (open to 2 from the first run, CardLevels.cap); "cap": &"punch" / &"drum" -
+#   no level more once it gives its cap's whole (§8б.15, Upgrades.candidates); a crossing's "pair" [style, style]; a
+#   rung's "rung" true.
+# Knobs: TUNING at upgrade/power 1, a level's `<knob>_l2`, `<knob>_l3` (Upgrades.leveled); KNOB_TRAITS: a knob the
+#   power grows (Knob.CARD_*: the card says the game's number, Upgrades.powered); whole things (charges, blows) none.
+
+var _rows: Array[Dictionary] = []
+var _tuning: Dictionary[StringName, float] = {}
+var _traits: Dictionary[StringName, StringName] = {}
+
+
+func _init(rows_of: Array[Dictionary] = [], tuning: Dictionary[StringName, float] = {},
+		traits: Dictionary[StringName, StringName] = {}) -> void:
+	_rows = rows_of
+	_tuning = tuning
+	_traits = traits
+
+
+## The table's rows, in its order.
+func rows() -> Array[Dictionary]:
+	return _rows
+
+
+func has_knob(key: StringName) -> bool:
+	return _tuning.has(key)
+
+
+## Knob `key`'s default (upgrade/power 1; has_knob first).
+func knob_default(key: StringName) -> float:
+	return _tuning.get(key, 0.0)
+
+
+## Its knobs, the levels' too.
+func knob_keys() -> Array[StringName]:
+	var out: Array[StringName] = []
+	out.assign(_tuning.keys())
+	return out
+
+
+## Knob `key`'s trait (Knob.CARD_*), Knob.NONE none.
+func trait_of(key: StringName) -> StringName:
+	return _traits.get(key, Knob.NONE)
+
+
+## True when `taken` (id -> level) holds card `id`.
+static func holds(taken: Dictionary, id: StringName) -> bool:
+	var level: int = taken.get(id, 0)
+	return level > 0
+
+
+## Card `id`'s line with its knobs read at the levels `at` (id -> level; Upgrades.leveled); "" - the row's text.
+func line(_id: StringName, _at: Dictionary) -> String:
+	return ""
+
+
+## The modifiers of its cards in `taken` (id -> level, the levels the knobs are read at), each through `add`
+## (key, op, value).
+func apply(_taken: Dictionary, _add: Callable) -> void:
+	pass
+
+
+## What card `id` does to `run` as it is taken (Styles.take, step 2).
+func on_take(_run: RunState, _id: StringName) -> void:
+	pass

@@ -1,12 +1,16 @@
-## The shooter's step-2 cards (rules §8яс.11, docs/catalog.md); the table contract is StyleCards'.
+## The shooter's cards (rules §8б.16, §8яс.11, docs/catalog.md): the first step's and step 2's; a CardTable.
 ## The rung ("rung": true) is never offered: it comes on the stairs after the run's first boss.
-## A system's knob at a level (clip/charges, bolt/stacks, recoil/radius ...) is laid on it (SET) by the card.
-extends RefCounted
+## A system's knob at a level (clip/charges, bolt/stacks, recoil/radius ...) is laid on it (SET) by the card; a card
+## whose effect is a behaviour (bolt, recoil, cover, belt) ShooterEffects asks the run about. «Рекуператор» lays no
+## knob: the director cuts the drum's recharge by its number.
+extends CardTable
 
 const ROWS: Array[Dictionary] = [
+	{"id": &"tsiatim", "title": "Циатим-46", "style": &"shooter", "catalog": 10, "verb": true, "cap": &"drum"},
+	{"id": &"recuperator", "title": "Рекуператор", "style": &"shooter", "catalog": 11},
 	{"id": &"caliber", "title": "Накал Корчатова", "style": &"shooter",
 		"text": "Урон выстрелов барабана +15%."},
-	{"id": &"clip", "title": "Конденсатор", "style": &"shooter",
+	{"id": &"clip", "title": "Конденсатор", "style": &"shooter", "verb": true,
 		"text": "+1 заряд барабана: два выстрела подряд. Запасной копится вдвое дольше."},
 	{"id": &"long_range", "title": "Дальнобой", "style": &"shooter",
 		"text": "Выстрелы барабана бьют на 15% дальше и шире. Задетые выстрелом замедлены на 30% на 2 с."},
@@ -20,11 +24,19 @@ const ROWS: Array[Dictionary] = [
 		"text": "Перезарядка барабана −10%. Каждый выстрел — случайной стреляющей каморой."},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column: the matrix's ÷ 1.5 by
-## the gain, POWERED); the whole ones (charges, stacks) and the rung's never grow.
-## The systems' knobs the cards lay (apply: the flags bolt/on, recoil/on, cover/on,
-## belt/on, clip/spare; the numbers at a level; module/damage_scale, module/reach_scale)
-## are ShooterEffects' (its TUNING: their level 1); here their `_l2`, `_l3`.
+## the gain, KNOB_TRAITS); the whole ones (charges, stacks) and the rung's never grow.
+## The systems' knobs the cards lay (apply: clip/spare; the numbers at a level; module/damage_scale,
+## module/reach_scale) are ShooterEffects' (its TUNING: their level 1); here their `_l2`, `_l3`.
 const TUNING: Dictionary[StringName, float] = {
+	## «Циатим-46»: the drum's recharge: −20 / −28 / −36 % in the game.
+	&"upgrade/tsiatim": 0.867,
+	&"upgrade/tsiatim_l2": 1.0 - 0.28 / 1.5,
+	&"upgrade/tsiatim_l3": 1.0 - 0.36 / 1.5,
+	## «Рекуператор»: seconds more off the drum's recharge for a swing that touched anyone
+	## (the fists' charge strengthened, rules §8в.5): 0.3 / 0.45 / 0.6 s.
+	&"upgrade/recuperator": 0.2,
+	&"upgrade/recuperator_l2": 0.3,
+	&"upgrade/recuperator_l3": 0.4,
 	## +15 / +30 / +45 % in the game.
 	&"upgrade/caliber": 0.1,
 	&"upgrade/caliber_l2": 0.2,
@@ -67,46 +79,54 @@ const TUNING: Dictionary[StringName, float] = {
 	## often (`drum/wheel_min`, `drum/wheel_max`).
 	&"belt/wheel_wait": 0.5,
 }
-const POWERED: Dictionary[StringName, int] = {
-	&"upgrade/caliber": Upgrades.Gain.ADD, &"upgrade/long_range": Upgrades.Gain.ADD, &"upgrade/long_range_slow": Upgrades.Gain.ADD,
-	&"upgrade/bolt": Upgrades.Gain.DOWN, &"upgrade/cover": Upgrades.Gain.DOWN,
+const KNOB_TRAITS: Dictionary[StringName, StringName] = {
+	&"upgrade/tsiatim": Knob.CARD_DOWN, &"upgrade/recuperator": Knob.CARD_ADD,
+	&"upgrade/caliber": Knob.CARD_ADD, &"upgrade/long_range": Knob.CARD_ADD, &"upgrade/long_range_slow": Knob.CARD_ADD,
+	&"upgrade/bolt": Knob.CARD_DOWN, &"upgrade/cover": Knob.CARD_DOWN,
 }
 ## The drum's wheel (its mode reads «Ленту» by its clicks).
 const WHEEL := preload("res://drum/drum_wheel.gd")
-## The cards whose effect is a flag ShooterEffects reads, and their numbers at a level.
-const FLAGS: Dictionary[StringName, StringName] = {&"bolt": &"bolt/on", &"recoil": &"recoil/on", &"cover": &"cover/on"}
 ## «Барабанная дробь», «Периметр»: their factor (upgrade/<id> at the card's level, by the
 ## power) laid on ShooterEffects' knob, which it reads in the fight.
 const FACTORS: Dictionary[StringName, StringName] = {&"bolt": ShooterEffects.BOLT_CUT, &"cover": ShooterEffects.COVER_TAKEN}
+## Its cards' systems' knobs at a level, laid on them (SET) by the card at its level.
 const LEVELED: Dictionary[StringName, Array] = {
 	&"bolt": [&"bolt/stacks", &"bolt/reset_sec"], &"recoil": [&"recoil/radius", &"recoil/speed"],
 	&"cover": [&"cover/distance"], &"clip": [&"clip/spare_rate"], &"long_range": [&"long_range/slow_sec"],
 }
 
 
-## The card's line by its knobs at its level (the catalog's word for word: at power
+func _init() -> void:
+	super(ROWS, TUNING, KNOB_TRAITS)
+
+
+## The card's line by its knobs at its level (`at`; the catalog's word for word: at power
 ## 1.5 its «в игре», at 1 its «сила 1»).
-static func line(id: StringName) -> String:
+func line(id: StringName, at: Dictionary) -> String:
 	match id:
+		&"tsiatim":
+			return "Перезарядка барабана −%d%%." % Strings.percent(1.0 - Upgrades.powered(&"upgrade/tsiatim", at))
+		&"recuperator":
+			return "Каждый попавший взмах кулака снимает с перезарядки барабана ещё %s с." % Strings.decimal(Upgrades.powered(&"upgrade/recuperator", at))
 		&"caliber":
-			return "Урон выстрелов барабана +%d%%." % Strings.percent(Upgrades.powered(&"upgrade/caliber"))
+			return "Урон выстрелов барабана +%d%%." % Strings.percent(Upgrades.powered(&"upgrade/caliber", at))
 		&"clip":
-			var charges := roundi(Upgrades.leveled(&"clip/charges", &"clip"))
-			var slow := Upgrades.leveled(&"clip/spare_rate", &"clip") < 1.0 - Upgrades.EPS
+			var charges := roundi(Upgrades.leveled(&"clip/charges", at, &"clip"))
+			var slow := Upgrades.leveled(&"clip/spare_rate", at, &"clip") < 1.0 - Upgrades.EPS
 			return "+%d %s барабана: %s выстрела подряд.%s" % [charges, "заряд" if charges == 1 else "заряда",
 				"два" if charges <= 1 else "три", " Запасной копится вдвое дольше." if slow else ""]
 		&"long_range":
-			return "Выстрелы барабана бьют на %d%% дальше и шире. Задетые выстрелом замедлены на %d%% на %s с." % [Strings.percent(Upgrades.powered(&"upgrade/long_range")),
-				Strings.percent(Upgrades.powered(&"upgrade/long_range_slow")), Strings.decimal(Upgrades.leveled(&"long_range/slow_sec", &"long_range"))]
+			return "Выстрелы барабана бьют на %d%% дальше и шире. Задетые выстрелом замедлены на %d%% на %s с." % [Strings.percent(Upgrades.powered(&"upgrade/long_range", at)),
+				Strings.percent(Upgrades.powered(&"upgrade/long_range_slow", at)), Strings.decimal(Upgrades.leveled(&"long_range/slow_sec", at, &"long_range"))]
 		&"bolt":
 			return "Каждый выстрел подряд — перезарядка −%d%%, до %d раз. %s с без выстрела — сброс." % [
-				Strings.percent(1.0 - Upgrades.powered(&"upgrade/bolt")), roundi(Upgrades.leveled(&"bolt/stacks", &"bolt")),
-				Strings.decimal(Upgrades.leveled(&"bolt/reset_sec", &"bolt"))]
+				Strings.percent(1.0 - Upgrades.powered(&"upgrade/bolt", at)), roundi(Upgrades.leveled(&"bolt/stacks", at, &"bolt")),
+				Strings.decimal(Upgrades.leveled(&"bolt/reset_sec", at, &"bolt"))]
 		&"recoil":
-			return "Выстрел отталкивает всех в %s м от героя." % Strings.decimal(Upgrades.leveled(&"recoil/radius", &"recoil"))
+			return "Выстрел отталкивает всех в %s м от героя." % Strings.decimal(Upgrades.leveled(&"recoil/radius", at, &"recoil"))
 		&"cover":
 			return "Пока в %s м нет врагов, входящий урон −%d%%. Оглушённые не в счёт." % [
-				Strings.decimal(Upgrades.leveled(&"cover/distance", &"cover")), Strings.percent(1.0 - Upgrades.powered(&"upgrade/cover"))]
+				Strings.decimal(Upgrades.leveled(&"cover/distance", at, &"cover")), Strings.percent(1.0 - Upgrades.powered(&"upgrade/cover", at))]
 		&"belt":
 			# Under the wheel the roulette on F stands - its clicks instead.
 			if WHEEL.is_on():
@@ -122,34 +142,29 @@ static func times_word(times: float) -> String:
 	return "вдвое" if is_equal_approx(times, 2.0) else "в %s раза" % Strings.decimal(snappedf(times, 0.1))
 
 
-## Its cards' modifiers (Upgrades.apply's `add`): «Накал Корчатова» and «Дальнобой» on the
-## modules' scales, the flags, «Конденсатор»'s charges; «Лента» (the rung) the drum's
-## recharge (§8яу.15; with «Рулетка» the recharges multiply).
-static func apply(taken: Dictionary, add: Callable) -> void:
-	if int(taken.get(&"caliber", 0)) > 0:
-		add.call(ShooterEffects.DAMAGE_KEY, Tuning.Op.ADD, Upgrades.powered(&"upgrade/caliber"))
-	if int(taken.get(&"long_range", 0)) > 0:
-		add.call(ShooterEffects.REACH_KEY, Tuning.Op.ADD, Upgrades.powered(&"upgrade/long_range"))
-		add.call(&"long_range/slow", Tuning.Op.SET, Upgrades.powered(&"upgrade/long_range_slow"))
-	for id: StringName in FLAGS:
-		if int(taken.get(id, 0)) > 0:
-			add.call(FLAGS[id], Tuning.Op.SET, 1.0)
-			if FACTORS.has(id):
-				add.call(FACTORS[id], Tuning.Op.SET, Upgrades.powered(StringName("upgrade/" + String(id))))
+## Its cards' modifiers (Upgrades.apply's `add`), read at the levels of `taken`: «Циатим-46» on the drum's recharge
+## (never under its floor, Upgrades.drum_factor), «Накал Корчатова» and «Дальнобой» on the modules' scales, the
+## factors, «Конденсатор»'s charges; «Лента» (the rung) the drum's recharge (§8яу.15; with «Рулетка» the
+## recharges multiply).
+func apply(taken: Dictionary, add: Callable) -> void:
+	if holds(taken, &"tsiatim"):
+		add.call(Upgrades.DRUM_KEY, Tuning.Op.MUL, Upgrades.drum_factor(Upgrades.level_in(taken, &"tsiatim")))
+	if holds(taken, &"caliber"):
+		add.call(ShooterEffects.DAMAGE_KEY, Tuning.Op.ADD, Upgrades.powered(&"upgrade/caliber", taken))
+	if holds(taken, &"long_range"):
+		add.call(ShooterEffects.REACH_KEY, Tuning.Op.ADD, Upgrades.powered(&"upgrade/long_range", taken))
+		add.call(&"long_range/slow", Tuning.Op.SET, Upgrades.powered(&"upgrade/long_range_slow", taken))
+	for id: StringName in FACTORS:
+		if holds(taken, id):
+			add.call(FACTORS[id], Tuning.Op.SET, Upgrades.powered(StringName("upgrade/" + String(id)), taken))
 	for id: StringName in LEVELED:
-		if int(taken.get(id, 0)) > 0:
+		if holds(taken, id):
 			for key: StringName in LEVELED[id]:
-				add.call(key, Tuning.Op.SET, Upgrades.leveled(key, id))
-	if int(taken.get(&"clip", 0)) > 0:
-		add.call(&"clip/spare", Tuning.Op.SET, float(roundi(Upgrades.leveled(&"clip/charges", &"clip"))))
-	if int(taken.get(&"belt", 0)) > 0:
-		add.call(&"belt/on", Tuning.Op.SET, 1.0)
+				add.call(key, Tuning.Op.SET, Upgrades.leveled(key, taken, id))
+	if holds(taken, &"clip"):
+		add.call(&"clip/spare", Tuning.Op.SET, float(roundi(Upgrades.leveled(&"clip/charges", taken, &"clip"))))
+	if holds(taken, &"belt"):
 		add.call(&"drum/cooldown", Tuning.Op.MUL, maxf(Upgrades.tuned(&"belt/reload"), 0.0))
 		# Under the wheel its clicks come belt/wheel_wait as long apart (none without it).
 		for key: StringName in [&"drum/wheel_min", &"drum/wheel_max"]:
 			add.call(key, Tuning.Op.MUL, maxf(Upgrades.tuned(&"belt/wheel_wait"), 0.01))
-
-
-## What a card does to the run as it is taken (Styles.take, step 2): nothing of these.
-static func on_take(_run: RunState, _id: StringName) -> void:
-	pass

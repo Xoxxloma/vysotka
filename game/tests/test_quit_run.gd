@@ -31,7 +31,7 @@ func test_quitting_mid_run_is_a_death_without_its_screens() -> bool:
 	# Scrap the run brought, an upgrade it took: the one stays, the other goes.
 	director.call(&"add_scrap", 7)
 	var punch := Tuning.f(&"fists/damage_scale", 1.0)
-	director.grant_upgrade(Upgrades.KAREPIN)
+	director.grant_upgrade(&"karepin")
 	check(Tuning.f(&"fists/damage_scale", 1.0) > punch, "control: «Карепин» taken in the run")
 	var ended: Array[Dictionary] = []
 	var quit: Array[Dictionary] = []

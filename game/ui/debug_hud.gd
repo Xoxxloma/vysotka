@@ -41,6 +41,10 @@ const NOTE_DASH_CHECK_BUSY := "автотест рывка уже идёт"
 const TALK_TITLE := "Разговоры"
 const TALK_ENTER_TEXT := "в убежище с условием"
 const TALK_RESET_TEXT := "сбросить услышанное (трое и соседи)"
+## Rules §8б.13: a card of the run's given at once (no card has a switch knob: the run holds its cards).
+const CARD_GIVE_TEXT := "выдать карту"
+const NOTE_CARD := "карта «%s»: ур. %d"
+const NOTE_CARD_NO_RUN := "карта: нет забега"
 const TALK_CONDITIONS: Array = [
 	[&"first", "первая встреча"], [&"after1", "после прорыва 1"], [&"after2", "после прорыва 2"],
 	[&"after3", "после прорыва 3"], [&"after4", "после прорыва 4"], [&"record", "рекорд"],
@@ -110,6 +114,7 @@ var _preset_field: LineEdit
 var _preset_list: OptionButton
 ## The condition F1's «в убежище с условием» poses; how it goes into the shelter (a new run; a test's own).
 var _talk_condition: OptionButton
+var _card_list: OptionButton
 var shelter_restart: Callable = Callable()
 var _rebuild_queued: bool = false
 ## Keys registered while the panel was closed: the rows are built when it opens.
@@ -519,6 +524,7 @@ func _build_ui() -> void:
 	_build_settings(column)
 	_build_meta(column)
 	_build_talks(column)
+	_build_cards(column)
 	_build_presets(column)
 	_note = Label.new()
 	_note.name = "Note"
@@ -664,6 +670,41 @@ func _build_talks(column: VBoxContainer) -> void:
 	enter.name = "EnterShelter"
 	enter.pressed.connect(func() -> void: enter_shelter_with(TALK_CONDITIONS[maxi(_talk_condition.selected, 0)][0]))
 	talks.add_child(enter)
+
+
+## «выдать карту»: one of the cards' registry (StyleCards) given to the run, a level up each time.
+func _build_cards(column: VBoxContainer) -> void:
+	var cards := HBoxContainer.new()
+	cards.name = "Cards"
+	column.add_child(cards)
+	_card_list = OptionButton.new()
+	_card_list.name = "CardList"
+	_card_list.focus_mode = Control.FOCUS_NONE
+	_card_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for id: StringName in StyleCards.all_ids():
+		_card_list.add_item(Upgrades.title_of(id))
+		_card_list.set_item_metadata(_card_list.item_count - 1, id)
+	cards.add_child(_card_list)
+	var give := _plain_button(CARD_GIVE_TEXT)
+	give.name = "GiveCard"
+	give.pressed.connect(func() -> void:
+		var id: StringName = _card_list.get_item_metadata(maxi(_card_list.selected, 0))
+		_give_card(id))
+	cards.add_child(give)
+
+
+## F1 «выдать карту»: card `id` held a level higher by the run now (new at 1, never past its top), laid on the knobs
+## as a choice's card is. False with no run (the range, the playground).
+func _give_card(id: StringName) -> bool:
+	var director := get_tree().get_first_node_in_group(Groups.RUN_DIRECTOR) as RunDirector
+	if director == null or director.run == null:
+		_note.text = NOTE_CARD_NO_RUN
+		return false
+	var top := Upgrades.TOP if Upgrades.LEVELS.has_levels(id) else 1
+	director.run.upgrades[id] = mini(director.run.card_level(id) + 1, top)
+	Upgrades.apply(director.run.upgrades)
+	_note.text = NOTE_CARD % [Upgrades.title_of(id), director.run.card_level(id)]
+	return true
 
 
 ## A preset saved under a typed name; one chosen from the list loaded.

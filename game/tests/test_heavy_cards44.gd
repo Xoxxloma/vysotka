@@ -121,7 +121,7 @@ func test_hammer_strikes_the_ring_round_him() -> bool:
 	await seconds(_strike.windup() + 0.1)
 	var blow := Strike.TUNING[&"strike/solo_damage"]
 	check_near(_lost(front), blow, "§8яс.11 the arc's: the blow alone (30, §8ящ.3)", 0.01)
-	check_near(_lost(behind), blow * Upgrades.powered(&"upgrade/hammer"), "«Молот»: 2 m behind him its share of it", 0.01)
+	check_near(_lost(behind), blow * Upgrades.powered_at(&"upgrade/hammer", 1), "«Молот»: 2 m behind him its share of it", 0.01)
 	check_eq(_lost(far), 0.0, "past 3 m: none")
 	check(Flat.of(behind.global_position).distance_to(Flat.of(spot)) < 0.05, "no push")
 	return true
@@ -133,7 +133,7 @@ func test_payback_the_next_four_swings() -> bool:
 	var creep := _enemy(Vector3(0.0, 0.0, -1.2))
 	await physics_frames(3)
 	Upgrades.apply({&"payback": 1})
-	var share := Upgrades.powered(&"upgrade/payback")
+	var share := Upgrades.powered_at(&"upgrade/payback", 1)
 	_player.health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, creep))
 	check_eq(_fists.payback_left, 4, "§8яс.11 a hit on him: 4 swings")
 	var dealt: Array[float] = []
@@ -167,7 +167,7 @@ func test_tumbler_stands_still() -> bool:
 	check(not tumbler.call(&"is_standing"), "not before 0.5 s")
 	await seconds(0.3)
 	check(tumbler.call(&"is_standing"), "§8яс.11 still 0.5 s: he stands")
-	check_near(Tuning.f(&"player/damage_taken_scale", 1.0), Upgrades.powered(&"upgrade/tumbler_taken"), "the damage he takes by the card")
+	check_near(Tuning.f(&"player/damage_taken_scale", 1.0), Upgrades.powered_at(&"upgrade/tumbler_taken", 1), "the damage he takes by the card")
 	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.0, "81.3: the fists' as ever (its share gone)")
 	_player.velocity = Vector3.ZERO
 	_player.apply_knockback(Vector3(8.0, 0.0, 0.0))
@@ -216,15 +216,15 @@ func test_heavy_hand_the_third_punch() -> bool:
 func test_razgon_the_third_punch_s_recovery() -> bool:
 	_begin()
 	Tuning.add_modifier(SOURCE, CardMarks.POWER, Tuning.Op.SET, 1.5)
-	Upgrades.apply({Upgrades.WINDUP: 1})
+	Upgrades.apply({&"windup": 1})
 	check_near(_fists.call(&"_recovery"), 0.45 * 0.45, "§8яс «Разгон»: 0.45 -> 0.20 s (−55 %)", 0.001)
-	Upgrades.apply({Upgrades.WINDUP: 2})
+	Upgrades.apply({&"windup": 2})
 	check_near(_fists.call(&"_recovery"), 0.45 * 0.3, "task 67 ур. 2: −70 % (0.135 s)", 0.001)
 	Tuning.add_modifier(SOURCE, &"fists/finisher_recovery", Tuning.Op.SET, 0.01)
 	check_near(_fists.call(&"_recovery"), Fists.MIN_RECOVERY, "never under 0.05 s (the lead: a floor of the code)")
 	Tuning.remove_modifiers(SOURCE)
 	Tuning.add_modifier(SOURCE, CardMarks.POWER, Tuning.Op.SET, 1.5)
-	Upgrades.apply({Upgrades.WINDUP: 2})
+	Upgrades.apply({&"windup": 2})
 	check_near(_strike.windup(), Strike.TUNING[&"strike/windup"], "the strike's windup untouched")
 	return true
 

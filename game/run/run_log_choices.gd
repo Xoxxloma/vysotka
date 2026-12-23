@@ -153,8 +153,9 @@ func _on_upgrade_offered(ids: Array[StringName]) -> void:
 		return
 	var item := _choice_item("upgrade", ids)
 	# Each card's level it brings and the level held before (0 - new, more - a rise).
-	item["levels"] = ids.map(func(id: StringName) -> int: return Upgrades.offered_level(id))
-	item["from"] = ids.map(func(id: StringName) -> int: return Upgrades.level_of(id))
+	var run := _run()
+	item["levels"] = ids.map(func(id: StringName) -> int: return Upgrades.offered_level(run, id))
+	item["from"] = ids.map(func(id: StringName) -> int: return run.card_level(id) if run != null else 0)
 	(l.tier_record["choices"] as Array).append(item)
 	_choice_since = l.wall_now()
 
@@ -168,7 +169,8 @@ func _on_upgrade_taken(id: StringName, _offered: Array[StringName]) -> void:
 			item["taken"] = String(id)
 			item["style"] = Styles.log_style(id)  # Rules §8яс.7: "" a neutral or a psychosis one, "crossing" one.
 			# The level taken and whether it was a rise («подъём») or a new card («новая»).
-			item["taken_level"] = Upgrades.level_of(id)
+			var run := _run()
+			item["taken_level"] = run.card_level(id) if run != null else 0
 			var at := (item["offered"] as Array).find(String(id))
 			var held: Array = item.get("from", [])
 			item["rise"] = at >= 0 and at < held.size() and int(held[at]) > 0
@@ -237,6 +239,11 @@ func _choice_item(kind: String, ids: Array[StringName]) -> Dictionary:
 
 
 ## A record's level and game second: a room's number alone repeats in every tier.
+## The run the log follows (its director's), null none.
+func _run() -> RunState:
+	return l.director_node.run if is_instance_valid(l.director_node) else null
+
+
 func _when() -> Dictionary:
 	return {"level": l.level_now, "t": HUNDREDTHS.of(l.clock_sec)}
 

@@ -206,7 +206,7 @@ func test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second() -> bool:
 	check(PauseOverlay.is_menu_open(tree), "control: the pause menu is open")
 	var text := String(pause.call(&"get_taken_text"))
 	for id: StringName in taken:
-		var title := ui_text(global_script(&"Upgrades").get_script_constant_map()["TITLES"][id])
+		var title := ui_text(Upgrades.title_of(id))
 		var named := "«%s»" % title + (" ×%d" % taken[id] if int(taken[id]) > 1 else "")
 		check(text.contains(named), "§8b.22 the pause lists %s: «%s»" % [named, text])
 	await finish()
@@ -288,13 +288,13 @@ func _enemy(role: StringName, at: Vector3) -> Enemy:
 
 
 ## Rules 8yao.4-5: «Хронослед» and «Жёсткая посадка», each taken once - counted once the game's upgrades
-## (Upgrades.ALL) hold them.
+## (StyleCards.offered_ids(1)) hold them.
 const TASK_34 := {&"chronotrail": 1, &"hard_landing": 1}
 
 
 static func _with_task_34(times: Dictionary) -> Dictionary:
 	var out := times.duplicate()
-	var known: Array = global_script(&"Upgrades").get_script_constant_map().get("ALL", [])
+	var known: Array = StyleCards.offered_ids(1)
 	for id: StringName in TASK_34:
 		if known.has(id):
 			out[id] = TASK_34[id]

@@ -1,11 +1,13 @@
-## The fourth style's step-2 cards (`psych`, «Любитель хрома») and its rung (rules §8яу.17-18), contract StyleCards.
-## Their strength is the psychosis over the floor; the cards (and Upgrades' «Без тормозов», «Препарат Н-7») lay
-## knobs PsychEffects reads. «Перепрошивка» and the style's first card with no source of psychosis act as taken.
-extends RefCounted
+## The fourth style's cards (`psych`, «Любитель хрома»: the first step's «Без тормозов», «Препарат Н-7», step 2's) and
+## its rung (rules §8яу.17-18); a CardTable. Their strength is the psychosis over the floor; the cards lay knobs
+## PsychEffects reads. «Перепрошивка» and the style's first card with no source of psychosis act as taken.
+extends CardTable
 
 const PSYCH := &"psych"
 const ROWS: Array[Dictionary] = [
-	{"id": &"overload", "title": "Перепрошивка", "style": PSYCH,
+	{"id": &"n7", "title": "Препарат Н-7", "style": PSYCH, "catalog": 14},
+	{"id": &"nobrakes", "title": "Без тормозов", "style": PSYCH, "catalog": 15, "verb": true},
+	{"id": &"overload", "title": "Перепрошивка", "style": PSYCH, "verb": true,
 		"text": "Перепрошивает модуль под курком. Каждый новый уровень — ещё один."},
 	{"id": &"sweep", "title": "Амплитуда", "style": PSYCH,
 		"text": "Чем выше психоз, тем дальше и шире бьёт кулак и дальше отбрасывает: +1% за единицу над кобальтом."},
@@ -21,8 +23,18 @@ const ROWS: Array[Dictionary] = [
 		"text": "«Без тормозов», «Препарат Н-7», «Амплитуда» и «Нейроблок» сильнее в 1,3 раза."},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1»: the rules' number ÷ 1.5 by
-## the gain, POWERED); the thresholds, the seconds and the rung's ×1.3 never grow.
+## the gain, KNOB_TRAITS); the thresholds, the seconds and the rung's ×1.3 never grow.
 const TUNING: Dictionary[StringName, float] = {
+	## «Без тормозов» (§8яу.18): the fists' damage a unit of psychosis over the floor (+3 / +6 / +8 % for 4 in the
+	## game; psy/fists_max the most) ...
+	&"upgrade/nobrakes_per": 0.005,
+	&"upgrade/nobrakes_per_l2": 0.01,
+	&"upgrade/nobrakes_per_l3": 0.02 / 1.5,
+	## «Препарат Н-7» (design «Общие механики»): a blow on a stunned or slowed one more a unit (+2 / +3 / +4 %; its
+	## own cap psy/held_max +60 %).
+	&"upgrade/n7_per": 0.02 / 1.5,
+	&"upgrade/n7_per_l2": 0.03 / 1.5,
+	&"upgrade/n7_per_l3": 0.04 / 1.5,
 	## «Амплитуда»: +1 / +1.5 / +2 % a unit (psy/reach_max the most), the push too.
 	&"upgrade/sweep_per": 0.00667,
 	&"upgrade/sweep_per_l2": 0.01,
@@ -59,10 +71,11 @@ const TUNING: Dictionary[StringName, float] = {
 	&"on_demand/every_l3": 25.0,
 	&"psy/rung": 1.3,
 }
-const POWERED: Dictionary[StringName, int] = {
-	&"upgrade/sweep_per": Upgrades.Gain.ADD, &"upgrade/comedown_fists": Upgrades.Gain.ADD,
-	&"upgrade/comedown_taken": Upgrades.Gain.DOWN, &"upgrade/haze_stun": Upgrades.Gain.ADD,
-	&"upgrade/numb_per": Upgrades.Gain.ADD, &"upgrade/on_demand": Upgrades.Gain.COUNT,
+const KNOB_TRAITS: Dictionary[StringName, StringName] = {
+	&"upgrade/nobrakes_per": Knob.CARD_ADD, &"upgrade/n7_per": Knob.CARD_ADD,
+	&"upgrade/sweep_per": Knob.CARD_ADD, &"upgrade/comedown_fists": Knob.CARD_ADD,
+	&"upgrade/comedown_taken": Knob.CARD_DOWN, &"upgrade/haze_stun": Knob.CARD_ADD,
+	&"upgrade/numb_per": Knob.CARD_ADD, &"upgrade/on_demand": Knob.CARD_COUNT,
 }
 ## Its systems' knobs at a level, laid on them (SET) by the card at its level.
 const LEVELED: Dictionary[StringName, Array] = {
@@ -74,23 +87,31 @@ const WHOLE := 0.02
 const PSYCH_EFFECTS := preload("res://run/psych_effects.gd")
 
 
-## The card's line by its knobs at its level (the catalog's word for word: at power
+func _init() -> void:
+	super(ROWS, TUNING, KNOB_TRAITS)
+
+
+## The card's line by its knobs at its level (`at`; the catalog's word for word: at power
 ## 1.5 its «в игре», at 1 its «сила 1»).
-static func line(id: StringName) -> String:
+func line(id: StringName, at: Dictionary) -> String:
 	match id:
+		&"n7":
+			return "Чем выше психоз, тем сильнее удар по оглушённому и замедленному: +%s, до +%d%%." % [per_units(Upgrades.powered(&"upgrade/n7_per", at) * ladder(), 1), Strings.percent(held_max())]
+		&"nobrakes":
+			return "Чем выше психоз, тем сильнее кулак: +%s." % per_units(Upgrades.powered(&"upgrade/nobrakes_per", at) * ladder(), 4)
 		&"sweep":
-			return "Чем выше психоз, тем дальше и шире бьёт кулак и дальше отбрасывает: +%s." % per_units(Upgrades.powered(&"upgrade/sweep_per") * ladder(), 1)
+			return "Чем выше психоз, тем дальше и шире бьёт кулак и дальше отбрасывает: +%s." % per_units(Upgrades.powered(&"upgrade/sweep_per", at) * ladder(), 1)
 		&"comedown":
 			return "Урон кулака +%d%%, входящий урон −%d%%. %s с после срыва или укола ампулы." % [
-				Strings.percent(Upgrades.powered(&"upgrade/comedown_fists") * ladder()), Strings.percent((1.0 - Upgrades.powered(&"upgrade/comedown_taken")) * ladder()),
-				Strings.decimal(Upgrades.leveled(&"comedown/sec", &"comedown"), 0.1)]
+				Strings.percent(Upgrades.powered(&"upgrade/comedown_fists", at) * ladder()), Strings.percent((1.0 - Upgrades.powered(&"upgrade/comedown_taken", at)) * ladder()),
+				Strings.decimal(Upgrades.leveled(&"comedown/sec", at, &"comedown"), 0.1)]
 		&"haze":
 			return "Враг, ударивший героя, оглушён на %s с. При психозе от %d, не чаще раза в %s с." % [
-				Strings.decimal(Upgrades.powered(&"upgrade/haze_stun") * ladder(), 0.1), roundi(Upgrades.leveled(&"haze/from", &"haze")), Strings.decimal(Upgrades.leveled(&"haze/every", &"haze"), 0.1)]
+				Strings.decimal(Upgrades.powered(&"upgrade/haze_stun", at) * ladder(), 0.1), roundi(Upgrades.leveled(&"haze/from", at, &"haze")), Strings.decimal(Upgrades.leveled(&"haze/every", at, &"haze"), 0.1)]
 		&"numb":
-			return "Чем выше психоз, тем меньше входящий урон: −%s, до −%d%%." % [per_units(Upgrades.powered(&"upgrade/numb_per") * ladder(), 4), Strings.percent(Upgrades.leveled(&"numb/max", &"numb"))]
+			return "Чем выше психоз, тем меньше входящий урон: −%s, до −%d%%." % [per_units(Upgrades.powered(&"upgrade/numb_per", at) * ladder(), 4), Strings.percent(Upgrades.leveled(&"numb/max", at, &"numb"))]
 		&"on_demand":
-			return "Срыв бьёт каждого врага на экране на %d, не чаще раза в %s с." % [roundi(Upgrades.powered(&"upgrade/on_demand") * ladder()), Strings.decimal(Upgrades.leveled(&"on_demand/every", &"on_demand"), 0.1)]
+			return "Срыв бьёт каждого врага на экране на %d, не чаще раза в %s с." % [roundi(Upgrades.powered(&"upgrade/on_demand", at) * ladder()), Strings.decimal(Upgrades.leveled(&"on_demand/every", at, &"on_demand"), 0.1)]
 		&"resonance":
 			return "«Без тормозов», «Препарат Н-7», «Амплитуда» и «Нейроблок» сильнее в %s раза." % Strings.decimal(Upgrades.tuned(&"psy/rung"), 0.1)
 	return ""
@@ -120,33 +141,30 @@ static func per_units(rate: float, base: int) -> String:
 	return "%d%% за %s над кобальтом" % [roundi(rate * units * 100.0), "единицу" if units == 1 else "каждые %d" % units]
 
 
-## Its cards' knobs for PsychEffects (Upgrades.apply's `add`): the rates a unit over
+## Its cards' knobs for PsychEffects (Upgrades.apply's `add`), read at the levels of `taken`: the rates a unit over
 ## the floor, the switches with their numbers; the rung's factor.
-static func apply(taken: Dictionary, add: Callable) -> void:
-	var has := func(id: StringName) -> bool: return int(taken.get(id, 0)) > 0
-	if has.call(&"sweep"):
-		add.call(&"psy/reach_per", Tuning.Op.ADD, Upgrades.powered(&"upgrade/sweep_per"))
-	if has.call(&"comedown"):
-		add.call(&"psy/comedown_fists", Tuning.Op.SET, Upgrades.powered(&"upgrade/comedown_fists"))
-		add.call(&"psy/comedown_taken", Tuning.Op.SET, Upgrades.powered(&"upgrade/comedown_taken"))
-	if has.call(&"haze"):
-		add.call(&"psy/haze_stun", Tuning.Op.SET, Upgrades.powered(&"upgrade/haze_stun"))
-	if has.call(&"numb"):
-		add.call(&"psy/taken_per", Tuning.Op.ADD, Upgrades.powered(&"upgrade/numb_per"))
-	if has.call(&"on_demand"):
-		add.call(&"psy/on_demand", Tuning.Op.SET, Upgrades.powered(&"upgrade/on_demand"))
-	if has.call(&"resonance"):
+func apply(taken: Dictionary, add: Callable) -> void:
+	if holds(taken, &"nobrakes"):
+		add.call(&"psy/fists_per", Tuning.Op.ADD, Upgrades.powered(&"upgrade/nobrakes_per", taken))
+	if holds(taken, &"n7"):
+		add.call(&"psy/held_per", Tuning.Op.ADD, Upgrades.powered(&"upgrade/n7_per", taken))
+	if holds(taken, &"sweep"):
+		add.call(&"psy/reach_per", Tuning.Op.ADD, Upgrades.powered(&"upgrade/sweep_per", taken))
+	if holds(taken, &"comedown"):
+		add.call(&"psy/comedown_fists", Tuning.Op.SET, Upgrades.powered(&"upgrade/comedown_fists", taken))
+		add.call(&"psy/comedown_taken", Tuning.Op.SET, Upgrades.powered(&"upgrade/comedown_taken", taken))
+	if holds(taken, &"haze"):
+		add.call(&"psy/haze_stun", Tuning.Op.SET, Upgrades.powered(&"upgrade/haze_stun", taken))
+	if holds(taken, &"numb"):
+		add.call(&"psy/taken_per", Tuning.Op.ADD, Upgrades.powered(&"upgrade/numb_per", taken))
+	if holds(taken, &"on_demand"):
+		add.call(&"psy/on_demand", Tuning.Op.SET, Upgrades.powered(&"upgrade/on_demand", taken))
+	if holds(taken, &"resonance"):
 		add.call(&"psy/rung_scale", Tuning.Op.SET, Upgrades.tuned(&"psy/rung"))
 	for id: StringName in LEVELED:
-		if has.call(id):
+		if holds(taken, id):
 			for key: StringName in LEVELED[id]:
-				add.call(key, Tuning.Op.SET, Upgrades.leveled(key, id))
-
-
-## What a card does to the run as it is taken (Styles.take): «Перепрошивка» needs
-## the drum - the director's take_upgrade calls overload().
-static func on_take(_run: RunState, _id: StringName) -> void:
-	pass
+				add.call(key, Tuning.Op.SET, Upgrades.leveled(key, taken, id))
 
 
 ## What card `id` taken in `run` does to the drum (the director's take_upgrade and

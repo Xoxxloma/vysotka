@@ -32,8 +32,9 @@ class DrumRig:
 ## and the psychosis scale are the interface's: RunOverlay.bind_drum(). The hero's
 ## strong strike reads the drum's psychosis through the Callable given here; its break and
 ## the drum's next shot are said over him by his mark (ChamberMark), wired here (the strike
-## and the loop name neither the drum's view nor the interface).
-static func add_drum(parent: Node, player: Hero) -> DrumRig:
+## and the loop name neither the drum's view nor the interface). `run_of` () -> RunState: the run whose cards act
+## here (its holder's; none - a scene with no run).
+static func add_drum(parent: Node, player: Hero, run_of: Callable = Callable()) -> DrumRig:
 	var rig := DrumRig.new()
 	rig.drum = DrumController.new()
 	rig.drum.name = "DrumController"
@@ -68,7 +69,7 @@ static func add_drum(parent: Node, player: Hero) -> DrumRig:
 	parent.add_child(rig.psychosis)
 	# Rules §8яо.4-5: «Хронослед» and «Жёсткая посадка» strike by the drum's effects.
 	var dash_ups := DASH_UPGRADES.new()
-	dash_ups.setup(player, rig.effects)
+	dash_ups.setup(player, rig.effects, run_of)
 	rig.dash_ups = dash_ups
 	parent.add_child(dash_ups)
 	# Rules §8яс.11: the agile's and the crossings' effects (style_effects.gd).
@@ -84,7 +85,7 @@ static func add_drum(parent: Node, player: Hero) -> DrumRig:
 	rig.shooter = ShooterEffects.new()
 	rig.shooter.name = "ShooterEffects"
 	parent.add_child(rig.shooter)
-	rig.shooter.setup(rig.drum, rig.effects, player)
+	rig.shooter.setup(rig.drum, rig.effects, player, run_of)
 	# Rules §3а: the drum on the hero's forearm turns with every shot.
 	if player != null:
 		DrumArm.attach(player, rig.drum)

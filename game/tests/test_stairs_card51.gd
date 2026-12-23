@@ -97,10 +97,10 @@ func test_after_the_boss_the_stairs_their_card_then_room_1() -> bool:
 	if offered.is_empty():
 		return true
 	for id in offered:
-		var card := Upgrades.card(id)
+		var card := Upgrades.card(_director.run, id)
 		# The rarity's guarantee a level: a level higher - a held one +2, a new one at 2.
 		check(int(card["level"]) == -1 or int(card["level"]) >= mini(int(card["level_from"]) + 2, 3), "task 67 «%s» on the stairs: a level higher (%d from %d)" % [card["title"], card["level"], card.get("level_from", 0)])
-	check(offered.any(func(id: StringName) -> bool: return int(Upgrades.card(id)["level"]) >= 2), "control: a card of a level on it")
+	check(offered.any(func(id: StringName) -> bool: return int(Upgrades.card(_director.run, id)["level"]) >= 2), "control: a card of a level on it")
 	check(_director.take_upgrade(offered[0]), "one taken")
 	await physics_frames(1)
 	check_eq(_director.state, RunDirector.State.CLEARED, "back on the stairs")

@@ -58,7 +58,7 @@ func test_the_knobs_and_the_fists() -> bool:
 		var over := drum.psychosis_over_floor()
 		check_near(await _first_blow(), 10.0 * (1.0 + 0.03 / 4.0 * over), "§8яу.18 «Без тормозов» at %.0f over the floor: +3 %% each 4" % over, 0.02)
 	_clear()
-	var card: Dictionary = _up().call(&"card", &"karepin")
+	var card: Dictionary = Upgrades.card(null, &"karepin")
 	check(String(card.get("line", "")).contains("23"), "§8ян.7 «Карепин»'s card by the knob (+22.5 %% as 23): «%s»" % card.get("line", ""))
 	await finish()
 	return true

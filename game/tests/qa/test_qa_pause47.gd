@@ -39,14 +39,14 @@ func _button(name: String) -> Button:
 ## The cards of the catalog the screen may show: the upgrades and the styles' cards.
 static func _cards() -> Array[StringName]:
 	var out: Array[StringName] = []
-	for id: StringName in Upgrades.ALL + StyleCards.all_ids():
+	for id: StringName in StyleCards.offered_ids(1) + StyleCards.all_ids():
 		if not out.has(id):
 			out.append(id)
 	return out
 
 
 static func _title(id: StringName) -> String:
-	return String(Upgrades.card(id).get("title", id))
+	return String(Upgrades.card(null, id).get("title", id))
 
 
 static func _has_poster(id: StringName) -> bool:

@@ -76,7 +76,7 @@ func _ready() -> void:
 	director.setup(arena, player, waves)
 	_add_story()
 
-	var rig := Stage.add_drum(self, player)
+	var rig := Stage.add_drum(self, player, func() -> RunState: return director.run)
 	drum = rig.drum
 	effects = rig.effects
 	director.bind_drum(drum)

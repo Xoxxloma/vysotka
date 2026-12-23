@@ -250,7 +250,7 @@ func test_a_task_done_its_perk_from_the_next_run() -> bool:
 	var pool := _strs(director.call(&"run_teacher_perks"))
 	check(pool.has("konspekt"), "§8л.12 the next run's pool has «Конспект»: %s" % [pool])
 	check_eq(pool.size(), 1, "§8л.12 and only it: the lesson of 40 gives a page, no perk")
-	var card: Dictionary = PERKS._global(&"Upgrades").call(&"card", &"konspekt")
+	var card: Dictionary = Upgrades.card(director.run, &"konspekt")
 	check(bool(card.get("teacher", false)), "§8л.12 its card «перк учителя»: %s" % [card])
 	var offer: Array = PERKS._global(&"Upgrades").call(&"candidates", {}, director.call(&"run_teacher_perks"))
 	check(offer.has(&"konspekt"), "§8л.12 the choice may offer it")

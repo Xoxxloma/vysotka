@@ -509,7 +509,8 @@ func test_the_belt_draws_the_firing_ones_and_reloads_x0_9() -> bool:
 	drum.dry_click()
 	var plain := float(drum.cooldown_total())
 	check(fired.size() > shots and plain > 0.0, "control: a Q before «Лента»: %.2f s" % plain)
-	up.call(&"apply", {&"belt": 1})
+	director.run.upgrades[&"belt"] = 1
+	up.call(&"apply", director.run.upgrades)
 	# The overclocked one's +10 a shot would bring a breakdown, and the drum silent in it (§8яу.9): not this test's.
 	knob(&"psychosis/overclock_shot", 0.0)
 	await game_seconds(1.0)

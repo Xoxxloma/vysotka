@@ -130,13 +130,13 @@ func test_stage_0_every_card_to_1_a_verb_to_2() -> bool:
 		choices += 1
 		var texts := " | ".join(visible_texts(overlay.cards))
 		for id: StringName in offered:
-			var card: Dictionary = Upgrades.card(id)
+			var card: Dictionary = Upgrades.card(director.run if director != null else null, id)
 			var level := int(card.get("level", -1))
 			if level < 0:
 				continue
 			var is_verb := VERB_TITLES.has(Upgrades.title_of(id))
 			var cap := 2 if is_verb else 1
-			check(id != Upgrades.KAREPIN, "§8яь.5 stage 0: «Карепин» held at 1 (its cap) never comes: %s" % [offered])
+			check(id != &"karepin", "§8яь.5 stage 0: «Карепин» held at 1 (its cap) never comes: %s" % [offered])
 			check_eq(int(card.get("level_cap", -1)), cap, "§8яь.5 stage 0: «%s»'s ceiling %d (%s)" % [card.get("title"), cap, "a verb" if is_verb else "not a verb"])
 			check(level <= cap, "§8яь.5 stage 0: «%s» comes at %d, its cap %d: %s" % [card.get("title"), level, cap, texts])
 			check(is_verb, "§8яь.5 stage 0, every card held at 1: only a verb comes (a level up): «%s»" % card.get("title"))
@@ -224,7 +224,7 @@ func test_stage_2_the_rung_on_the_stairs_after_the_trio() -> bool:
 		check_eq(StringName(rungs[0][0]), Styles.HEAVY, "§8яь.6 the leading style's - «Тяжеловес» (three cards)")
 		check_eq(int(director.run.upgrades.get(rung, 0)), 1, "§8яь.6 the rung held, no levels (1)")
 		check(_said(StyleCards.title(rung)), "§8яь.6 its caption on the stairs («%s»): %s" % [StyleCards.title(rung), captions])
-		check_eq(int(Upgrades.card(rung).get("level", 0)), -1, "§8яь.6 a rung has no level on its card")
+		check_eq(int(Upgrades.card(director.run if director != null else null, rung).get("level", 0)), -1, "§8яь.6 a rung has no level on its card")
 	await _done()
 	return true
 
@@ -258,29 +258,29 @@ func test_a_level_up_in_the_choice_raises_the_number() -> bool:
 	no_hit_stop()
 	# Every old card held at its ceiling but «Карепин»: it alone can come.
 	var all := {}
-	for id in Upgrades.ALL:
-		if id != Upgrades.KAREPIN:
+	for id in StyleCards.offered_ids(1):
+		if id != &"karepin":
 			all[id] = 3
 	_hold(all)
 	var spot := player.global_position
 	var target := spawn(&"creep", spot + Vector3.RIGHT * 1.2)
 	await physics_frames(10)
 	var bare := await _punch(target, spot)
-	_hold({Upgrades.KAREPIN: 1})
+	_hold({&"karepin": 1})
 	var one := await _punch(target, spot)
 	check(bare > 0.0 and one > 0.0, "control: the punches landed (%.2f, %.2f)" % [bare, one])
 	if bare > 0.0:
 		check_near(one - bare, FIRST_BLOW * KAREPIN_L1, "catalog «Карепин» ур. 1 in the game: +23 %% of the first blow 10 (%.2f -> %.2f)" % [bare, one], 0.05)
 	await clear_room()
 	var offered := await _open_card()
-	check(offered.has(Upgrades.KAREPIN), "control: «Карепин» in the choice: %s" % [offered])
-	if offered.has(Upgrades.KAREPIN):
-		var card: Dictionary = Upgrades.card(Upgrades.KAREPIN)
+	check(offered.has(&"karepin"), "control: «Карепин» in the choice: %s" % [offered])
+	if offered.has(&"karepin"):
+		var card: Dictionary = Upgrades.card(director.run if director != null else null, &"karepin")
 		check_eq([int(card.get("level_from", -1)), int(card.get("level", -1))], [1, 2], "§8яь.1 a held card comes «ур. N+1»: 1 -> 2")
 		var texts := " | ".join(visible_texts(overlay.cards))
 		check(texts.contains("+23 → +45%"), "§8яь.8 the card says «было → станет»: «+23 → +45%%»: %s" % texts)
-		check(await _take(Upgrades.KAREPIN), "control: taken by its key")
-		check_eq(int(director.run.upgrades.get(Upgrades.KAREPIN, 0)), 2, "§8яь.1 taken: its level 2, no second card")
+		check(await _take(&"karepin"), "control: taken by its key")
+		check_eq(int(director.run.upgrades.get(&"karepin", 0)), 2, "§8яь.1 taken: its level 2, no second card")
 		var fresh := spawn(&"creep", spot + Vector3.RIGHT * 1.2)
 		await physics_frames(10)
 		var two := await _punch(fresh, spot)
@@ -320,7 +320,7 @@ func _up_the_stairs() -> bool:
 func _check_choice(offered: Array, step: int, where: String) -> Array:
 	var seen: Array = []
 	for id: StringName in offered:
-		var card: Dictionary = Upgrades.card(id)
+		var card: Dictionary = Upgrades.card(director.run if director != null else null, id)
 		var level := int(card.get("level", -1))
 		if level < 0:
 			continue
@@ -340,7 +340,7 @@ func test_a_risky_room_brings_a_level_more() -> bool:
 	await physics_frames(5)
 	if int(director.run.room) == 0:
 		check(await _up_the_stairs(), "control: up the stairs to tier 2's room 1")
-	_hold({Upgrades.KAREPIN: 1})
+	_hold({&"karepin": 1})
 	var plain_seen := 0
 	var risky_seen := 0
 	for room in 6:

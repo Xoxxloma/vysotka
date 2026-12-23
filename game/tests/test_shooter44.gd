@@ -7,7 +7,6 @@ const SOURCE := &"test_shooter44"
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const DUMMY_SCENE := preload("res://enemies/dummy.tscn")
 const ROULETTE := preload("res://run/decrees/roulette.gd")
-const SHOOTER_CARDS := preload("res://run/cards/shooter.gd")
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 ## docs/catalog.md's «Улучшения» and «Ступени стилей».
 const CATALOG := preload("res://tests/qa/catalog_table.gd")
@@ -22,6 +21,8 @@ var _player: Player
 var _controller: DrumController
 var _effects: ModuleEffects
 var _shooter: ShooterEffects
+## The run whose cards the shooter's effects ask about (RunState.has_card).
+var _run := RunState.new()
 var _bases: Dictionary = {}
 
 
@@ -48,6 +49,7 @@ func _set_base(key: StringName, value: float) -> void:
 ## aiming -Z, the controller started in a fight, its effects, the shooter's; their clocks by
 ## hand; KNOBS over the loop's numbers.
 func _stage() -> void:
+	_run = RunState.new()
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	_player.set_aim_override(AHEAD)
@@ -59,7 +61,7 @@ func _stage() -> void:
 	_shooter = ShooterEffects.new()
 	add_node(_shooter)
 	_shooter.set_physics_process(false)
-	_shooter.setup(_controller, _effects, _player)
+	_shooter.setup(_controller, _effects, _player, func() -> RunState: return _run)
 	LoopDrum.start(_controller, 1)
 	for key: StringName in KNOBS:
 		_set_base(key, KNOBS[key])
@@ -67,6 +69,7 @@ func _stage() -> void:
 
 ## The rewards' drum of the loop (Stage.add_drum, as a run's): `chamber` holding `id`.
 func _loop_stage(id: StringName) -> void:
+	_run = RunState.new()
 	_set_base(&"drum/enabled", 1.0)
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, CardMarks.STEP_KEY, Tuning.Op.SET, 2.0)  # «Дублёр», «Рикошет»: step 2's chambers.
@@ -75,7 +78,7 @@ func _loop_stage(id: StringName) -> void:
 	_player.set_aim_override(AHEAD)
 	var holder := Node.new()
 	add_node(holder)
-	var rig := Stage.add_drum(holder, _player)
+	var rig := Stage.add_drum(holder, _player, func() -> RunState: return _run)
 	_controller = rig.drum
 	_effects = rig.effects
 	_shooter = rig.shooter
@@ -115,6 +118,7 @@ func _dead(enemy: Variant) -> bool:
 
 func _cards(taken: Dictionary) -> void:
 	Tuning.add_modifier(SOURCE, &"upgrade/power", Tuning.Op.SET, 1.5)
+	_run.upgrades.assign(taken)
 	Upgrades.apply(taken)
 
 
@@ -191,6 +195,7 @@ func test_bolt_speeds_the_recharge() -> bool:
 	_shooter.advance(0.2)
 	check_eq(_shooter.bolt_stacks(), 0, "8 s with none: reset")
 	check_near(Tuning.f(&"drum/cooldown", 10.0), base, "the recharge as before")
+	_run.upgrades.clear()
 	Upgrades.clear()
 	_shooter.advance(1.0)
 	_shot()
@@ -228,6 +233,7 @@ func test_cover_while_they_are_far() -> bool:
 	_shooter.advance(0.3)
 	check(not _shooter.is_covered(), "3.5 m: not")
 	check_near(Tuning.f(&"player/damage_taken_scale", 1.0), taken, "incoming as ever")
+	_run.upgrades.clear()
 	Upgrades.clear()
 	enemy.position = Vector3(0.0, 0.0, -6.0)
 	_shooter.advance(0.6)
@@ -293,7 +299,7 @@ func test_belt_the_roulette() -> bool:
 	_shooter.advance(0.3)
 	check(_controller.is_drawn(), "§8яу.15 the drum a roulette")
 	check_near(Tuning.f(&"drum/cooldown", 10.0), cooldown * 0.9, "§8яу.15 the recharge ×0.9")
-	check(not Upgrades.TUNING.has(&"belt/psychosis") and not SHOOTER_CARDS.TUNING.has(&"belt/psychosis"), "§8яу.15 its psychosis ×0.4 gone")
+	check(not StyleCards.has_knob(&"belt/psychosis"), "§8яу.15 its psychosis ×0.4 gone")
 	_controller.install(2, &"chain")
 	var seen := {}
 	for i in 60:
@@ -382,7 +388,7 @@ func test_the_most_of_the_style() -> bool:
 	_stage()
 	var base := Tuning.f(&"drum/cooldown", 10.0)
 	var plain := Tuning.f(&"player/damage_taken_scale", 1.0)
-	_cards({Upgrades.TSIATIM: 2, &"belt": 1, &"bolt": 1, &"cover": 1, Upgrades.DAMPER: 2})
+	_cards({&"tsiatim": 2, &"belt": 1, &"bolt": 1, &"cover": 1, &"damper": 2})
 	for index in 3:
 		_shot()
 	var loop := 3.6 * Tuning.f(&"drum/cooldown", 10.0) / base

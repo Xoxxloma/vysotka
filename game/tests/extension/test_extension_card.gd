@@ -10,9 +10,106 @@
 ## Owner: step 2 (cards as rows with modifiers; their holding in RunState with step 3).
 extends TestCase
 
-const CARD := &"probe_card"
+const TABLE := preload("res://tests/extension/probe_card_table.gd")
+const RULE := preload("res://tests/extension/probe_card_rule.gd")
+const CARD := TABLE.ID
+const SOURCE := &"test_extension_card"
+const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const HeroStub := preload("res://tests/stubs/hero_stub.gd")
+
+var _table: CardTable
+var _director: RunDirector
+
+
+func cleanup() -> void:
+	Upgrades.clear()
+	Tuning.remove_modifiers(SOURCE)
+	if _table != null:
+		StyleCards.register_table(_table, false)
+	super()
+
+
+## A run director with the rewards on, its run begun, the hero a stub (as the cards' tests build it).
+func _build() -> void:
+	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
+	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
+	var arena := Arena.new()
+	add_node(arena)
+	var player := HeroStub.new()
+	var health := Health.new()
+	health.name = "Health"
+	player.add_child(health)
+	add_node(player)
+	var waves := WaveDirector.new()
+	add_node(waves)
+	_director = RunDirector.new()
+	add_node(_director)
+	var scenes: Dictionary[StringName, PackedScene] = {}
+	for role: StringName in [&"creep", &"brute", &"support", &"shooter", RunDirector.BOSS]:
+		scenes[role] = StubEnemy.make_scene(role, String(role))
+	_director.setup(arena, player, waves, scenes)
+	_director.begin(1120)
+	await physics_frames(3)
+
+
+## A choice of `ids` open, their levels rolled as the director rolls them, `id` taken from it.
+func _take(id: StringName) -> bool:
+	var ids: Array[StringName] = [id]
+	_director.ctx.rewards.offer_upgrades(ids)
+	_director.ctx.rewards.roll_levels(ids)
+	_director.set_state(RunDirector.State.CHOOSE)
+	return _director.take_upgrade(id)
 
 
 func test_a_new_card_is_offered_taken_and_levelled_by_its_row() -> bool:
-	pending("task 112 step 2: a card row with modifiers by level taken at run time offers %s" % CARD)
+	_table = TABLE.new()
+	StyleCards.register_table(_table)
+	# 1. One row of its style, its knob's trait, its line by level - through the registry alone.
+	check(StyleCards.has(CARD), "the registry holds the stand-in card")
+	check_eq(Upgrades.title_of(CARD), "Пробная карта", "its title from its row")
+	check_eq(Styles.style_of(CARD), Styles.AGILE, "its style from its row")
+	check_eq(StyleCards.trait_of(TABLE.KEY), Knob.CARD_ADD, "its knob grows with the power by its trait")
+	check(Upgrades.LEVELS.has_levels(CARD), "a card with levels, no list names it")
+	var power := CardMarks.power()
+	for level in range(1, 4):
+		var share := TABLE.TUNING[Upgrades.level_key(TABLE.KEY, level)] * power
+		check_eq(Upgrades.line(CARD, level), "Шанс крита +%d%%." % Strings.percent(share), "its line at level %d" % level)
+	# 2. A room's choice may offer it, on the game's defaults.
+	await _build()
+	var run := _director.run
+	check(Upgrades.candidates(run.upgrades).has(CARD), "in the bag of a choice")
+	var offered := false
+	for seed_index in range(1, 400):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed_index
+		if Styles.draw_upgrades(run, rng).has(CARD):
+			offered = true
+			break
+	check(offered, "a choice's draw offers it")
+	run.crossings_shown.clear()
+	# 3. Its behaviour: its own file that listens and asks the run.
+	var rule := RULE.new()
+	rule.setup(func() -> RunState: return _director.run)
+	add_node(rule)
+	Events.player_swung.emit()
+	check_eq(rule.acted, 0, "not held: its rule does nothing")
+	var before := Tuning.f(&"crit/chance", 0.0)
+	check(_take(CARD), "taken from a choice")
+	check(run.has_card(CARD) and run.card_level(CARD) == 1, "the run holds it at level 1")
+	check_near(Tuning.f(&"crit/chance", 0.0) - before, TABLE.TUNING[TABLE.KEY] * power, "its modifier on its knob at level 1")
+	Events.player_swung.emit()
+	check_eq(rule.acted, 1, "held: its rule acts")
+	check(_take(CARD), "taken again")
+	check_eq(run.card_level(CARD), 2, "a level up")
+	check_near(Tuning.f(&"crit/chance", 0.0) - before, TABLE.TUNING[&"upgrade/probe_card_l2"] * power, "the level's number on its knob")
+	# The run ends: a new one holds nothing, the knob as before.
+	_director.begin(1121)
+	await physics_frames(2)
+	check(not _director.run.has_card(CARD), "a new run holds it not")
+	check_near(Tuning.f(&"crit/chance", 0.0), before, "its modifier off the knob")
+	Events.player_swung.emit()
+	check_eq(rule.acted, 1, "and its rule does nothing")
+	StyleCards.register_table(_table, false)
+	_table = null
+	check(not StyleCards.has(CARD), "out of the registry after")
 	return true

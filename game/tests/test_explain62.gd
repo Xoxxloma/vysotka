@@ -119,14 +119,14 @@ func test_the_card_says_it_overclocks_before_it_is_taken() -> bool:
 	check(_captions.find(Strings.of(RunDirector.CAPTION_UPGRADE) % Upgrades.title_of(&"n7")) < _captions.size() - 1, "after the card's own caption: %s" % [_captions])
 	# A source now: the style's next card says nothing; «Перепрошивка» names the next plain one.
 	var next := Upgrades.PSYCH_CARDS.overload_target(drum)
-	var card := Upgrades.PSYCH_CARDS.noted(Upgrades.card(&"nobrakes"), _director.run, drum)
+	var card := Upgrades.PSYCH_CARDS.noted(Upgrades.card(_director.run, &"nobrakes"), _director.run, drum)
 	check(not card.has("note"), "a source in the drum: the style's card says nothing")
-	card = Upgrades.PSYCH_CARDS.noted(Upgrades.card(&"overload"), _director.run, drum)
+	card = Upgrades.PSYCH_CARDS.noted(Upgrades.card(_director.run, &"overload"), _director.run, drum)
 	check_eq(str(card.get("note", "")), Strings.of(&"CARD_NOTE_OVERCLOCK") % _name(drum, next) if next >= 0 else Strings.of(&"CARD_NOTE_OVERCLOCK_NONE"), "«Перепрошивка»: the next plain one")
 	for chamber in drum.chamber_count():
 		if drum.module_at(chamber) != ModuleDb.NONE:
 			drum.overclock(drum.module_at(chamber))
-	card = Upgrades.PSYCH_CARDS.noted(Upgrades.card(&"overload"), _director.run, drum)
+	card = Upgrades.PSYCH_CARDS.noted(Upgrades.card(_director.run, &"overload"), _director.run, drum)
 	check_eq(str(card.get("note", "")), Strings.of(&"CARD_NOTE_OVERCLOCK_NONE"), "none plain: «перепрошивать нечего»")
 	return true
 

@@ -96,7 +96,7 @@ func _titles() -> Dictionary:
 ## the bag has one; with none (&"": the knob 0, or before the first) the draw is the
 ## old one, roll for roll.
 func test_a_choice_of_upgrades_holds_the_leading_style() -> bool:
-	var taken := {Upgrades.KAREPIN: 1}
+	var taken := {&"karepin": 1}
 	for style: StringName in Styles.ORDER:
 		var missing := 0
 		for seed_value in SEEDS:
@@ -116,7 +116,7 @@ func test_a_choice_of_upgrades_holds_the_leading_style() -> bool:
 	for seed_value in SEEDS:
 		check_eq(Upgrades.draw(taken, _rng(seed_value)), _old_draw(taken, _rng(seed_value)), "§8яс.6 no leading style: the choice before §8яс (seed %d)" % seed_value)
 	# None of the style left in the bag (the shooter's upgrades taken to their most): as ever.
-	var every_shooter := {Upgrades.TSIATIM: Upgrades.LEVELS.TOP, Upgrades.RECUPERATOR: Upgrades.LEVELS.TOP}
+	var every_shooter := {&"tsiatim": Upgrades.LEVELS.TOP, &"recuperator": Upgrades.LEVELS.TOP}
 	var ids := Upgrades.draw(every_shooter, _rng(7), [], [], Styles.SHOOTER)
 	check(not ids.any(func(id: StringName) -> bool: return Styles.style_of(id) == Styles.SHOOTER), "control: none of the shooter's left: %s" % [ids])
 	check_eq(ids, _old_draw(every_shooter, _rng(7)), "§8яс.4 none of it in the bag: the choice as ever")
@@ -153,23 +153,23 @@ func test_a_choice_of_augments_holds_the_leading_style() -> bool:
 ## §8яс.2: «Стрелок 2/3», «Стрелок 3» from the third; nothing off or for a neutral card.
 func test_the_card_says_its_style_and_the_path() -> bool:
 	var run := RunState.new()
-	check_eq(Styles.label(Upgrades.TSIATIM, run), "", "§8яс.6 the knob 0: no mark")
+	check_eq(Styles.label(&"tsiatim", run), "", "§8яс.6 the knob 0: no mark")
 	_styles(true)
-	check_eq(Styles.label(Upgrades.TSIATIM, run), "Стрелок 0/3", "§8яс.2 none taken yet")
-	check_eq(Styles.label(Upgrades.SERUM, run), "", "a neutral card: no mark")
-	check_eq(Styles.label(Upgrades.NOBRAKES, run), "Любитель хрома 0/3", "§8яу.17 a psychosis card: the fourth style's mark")
-	for id: StringName in [&"chain", Upgrades.RECUPERATOR]:
+	check_eq(Styles.label(&"tsiatim", run), "Стрелок 0/3", "§8яс.2 none taken yet")
+	check_eq(Styles.label(&"serum", run), "", "a neutral card: no mark")
+	check_eq(Styles.label(&"nobrakes", run), "Любитель хрома 0/3", "§8яу.17 a psychosis card: the fourth style's mark")
+	for id: StringName in [&"chain", &"recuperator"]:
 		Styles.take(run, id)
-	check_eq(Styles.label(Upgrades.TSIATIM, run), "Стрелок 2/3", "§8яс.2 two taken")
+	check_eq(Styles.label(&"tsiatim", run), "Стрелок 2/3", "§8яс.2 two taken")
 	check_eq(Styles.leading(run), Styles.SHOOTER, "§8яс.3 the shooter leads")
 	Styles.take(run, &"stun")
 	check_eq(Styles.label(&"five_year", run), "Стрелок 3", "§8яс.2 from the third: no fraction (no rung at step 1)")
-	var card := Styles.marked(Upgrades.card(Upgrades.TSIATIM), run)
+	var card := Styles.marked(Upgrades.card(null, &"tsiatim"), run)
 	check_eq(card.get("style", ""), "Стрелок 3", "the card carries it")
-	check(not Styles.marked(Upgrades.card(Upgrades.SERUM), run).has("style"), "a neutral card none")
+	check(not Styles.marked(Upgrades.card(null, &"serum"), run).has("style"), "a neutral card none")
 	# On the screen: under the emblem, pale.
 	var screen := add_node(CardChoiceScreen.new()) as CardChoiceScreen
-	screen.open("УЛУЧШЕНИЕ", [card, Styles.marked(Upgrades.card(Upgrades.SERUM), run)] as Array[Dictionary])
+	screen.open("УЛУЧШЕНИЕ", [card, Styles.marked(Upgrades.card(null, &"serum"), run)] as Array[Dictionary])
 	await frames(1)
 	var shown := screen.card_button(0).find_child("Style", true, false) as Label
 	check(shown != null and shown.text == "Стрелок 3", "§8яс.2 the card shows it: %s" % (shown.text if shown != null else "none"))
@@ -185,7 +185,7 @@ func test_the_card_says_its_style_and_the_path() -> bool:
 func test_the_run_s_record() -> bool:
 	_styles(true)
 	var run := RunState.new()
-	for id: StringName in [Upgrades.KAREPIN, &"chain", Upgrades.DAMPER]:
+	for id: StringName in [&"karepin", &"chain", &"damper"]:
 		Styles.take(run, id)
 	Styles.at_boss_room(run, {"type": Tiers.FIGHT})
 	check_eq(run.cards_at_boss, -1, "control: a fight's room is no boss's")

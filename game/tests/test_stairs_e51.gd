@@ -105,7 +105,7 @@ func test_two_runs_in_a_row_leave_the_stairs_by_e() -> bool:
 	await physics_frames(2)
 	var second := await _run(5182)
 	# «Перемена» a rest's action (rest/swap_per_run 1) - a card to give up is all it needs.
-	second.run.upgrades[Upgrades.KAREPIN] = 1
+	second.run.upgrades[&"karepin"] = 1
 	await physics_frames(3)
 	check(second.swap_open(), "control: «Перемена» open on the stairs (a rest room)")
 	# Elsewhere on the stairs E is the rest's still: its hint, its screen.

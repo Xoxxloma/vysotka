@@ -111,7 +111,7 @@ func test_each_card_is_the_catalog_s_name_and_line() -> bool:
 	check_eq(catalog.size(), times_now.size(), "control: the catalog lists %d upgrades" % times_now.size())
 	var titles: Array = []
 	for id: StringName in times_now:
-		var card: Dictionary = _up().call(&"card", id)
+		var card: Dictionary = Upgrades.card(null, id)
 		var title := String(card.get("title", ""))
 		titles.append(title)
 		check(catalog.has(title), "§8b.16 «%s» (%s) is a name of the catalog" % [title, id])
@@ -124,7 +124,7 @@ func test_each_card_is_the_catalog_s_name_and_line() -> bool:
 	var pool: Array = _up().call(&"pool")
 	check_eq(pool.size(), whole.size(), "§8яс.11 at step 2 the pool is the catalog's whole table (%d)" % whole.size())
 	for id: StringName in pool:
-		var card: Dictionary = _up().call(&"card", id)
+		var card: Dictionary = Upgrades.card(null, id)
 		var title := String(card.get("title", ""))
 		check(whole.has(title), "§8яс.11 «%s» (%s) of step 2's pool is a name of the catalog" % [title, id])
 		if whole.has(title):
@@ -445,13 +445,13 @@ func _finisher_push() -> float:
 
 
 ## Rules §8yao.4-5: «Хронослед» and «Жёсткая посадка», each taken once - counted once the game's upgrades
-## (Upgrades.ALL) hold them.
+## (StyleCards.offered_ids(1)) hold them.
 const TASK_34 := {&"chronotrail": 1, &"hard_landing": 1}
 
 
 static func _with_task_34(times: Dictionary) -> Dictionary:
 	var out := times.duplicate()
-	var known: Array = global_script(&"Upgrades").get_script_constant_map().get("ALL", [])
+	var known: Array = StyleCards.offered_ids(1)
 	for id: StringName in TASK_34:
 		if known.has(id):
 			out[id] = TASK_34[id]

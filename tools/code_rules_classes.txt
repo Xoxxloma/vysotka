@@ -57,6 +57,7 @@ CardChoiceScreen
 CardFrame
 CardKind
 CardMarks
+CardTable
 ChamberChoiceScreen
 ChamberFx
 ChamberIcon

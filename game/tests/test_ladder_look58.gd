@@ -421,7 +421,7 @@ func test_the_pause_shows_the_steps_table() -> bool:
 	# A run of sixteen cards: the grid's two rows full.
 	var director := TakenDirector.new()
 	director.run = null
-	for id in Upgrades.ALL.slice(0, 16):
+	for id in StyleCards.offered_ids(1).slice(0, 16):
 		director.taken[id] = 1
 	add_node(director)
 	await frames(1)

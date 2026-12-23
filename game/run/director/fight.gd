@@ -61,10 +61,10 @@ func add_psychosis_flat(amount: float) -> void:
 ## «Рекуператор» (§8б.15-16): a swing that touched anyone cuts the drum's
 ## recharge (§8в.5: the loop has no floor of §8б.15 on it).
 func on_swing_resolved(hits: int, _kills: int) -> void:
-	if hits <= 0 or d.run == null or int(d.run.upgrades.get(Upgrades.RECUPERATOR, 0)) <= 0:
+	if hits <= 0 or d.run == null or not d.run.has_card(&"recuperator"):
 		return
 	if ctx.drum != null and ctx.drum.has_method(&"cut_cooldown"):
-		ctx.drum.call(&"cut_cooldown", Upgrades.powered(&"upgrade/recuperator"))
+		ctx.drum.call(&"cut_cooldown", Upgrades.powered_at(&"upgrade/recuperator", d.run.card_level(&"recuperator")))
 
 
 ## «Нанорем» (rules §8ж.5): taken, it gives back upgrade/nanorem_rate health a second while the hero's is under

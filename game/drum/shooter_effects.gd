@@ -1,6 +1,6 @@
 ## The shooter's cards and chambers in the fight (rules §8яс.11-12; «Пулемётная лента» §8яу.15; «Дублёр» and
-## «Рикошет» passive, never overclocked, §8яу.4а): the cards set flags and scales on this one's knobs (TUNING;
-## run/cards/shooter.gd, Upgrades.apply), this reads them.
+## «Рикошет» passive, never overclocked, §8яу.4а): the cards set scales on this one's knobs (TUNING;
+## run/cards/shooter.gd, Upgrades.apply), this reads them and asks the run which cards it holds.
 class_name ShooterEffects
 extends Node
 
@@ -20,22 +20,17 @@ const TUNING: Dictionary[StringName, float] = {
 	## «Конденсатор»: its spare charges, how fast one fills (a half: twice as long).
 	&"clip/spare": 0.0,
 	&"clip/spare_rate": 0.5,
-	## «Барабанная дробь»: its flag, the recharge's factor a shot (1 none), up to this
-	## many in a row, back to none after this long, s.
-	&"bolt/on": 0.0,
+	## «Барабанная дробь»: the recharge's factor a shot (1 none), up to this many in a row, back to none after this
+	## long, s.
 	BOLT_CUT: 1.0,
 	&"bolt/stacks": 3.0,
 	&"bolt/reset_sec": 8.0,
-	## «Отдача»: its flag, its radius (m) and its push (m/s).
-	&"recoil/on": 0.0,
+	## «Отдача»: its radius (m) and its push (m/s).
 	&"recoil/radius": 2.0,
 	&"recoil/speed": 8.0,
-	## «Периметр»: its flag, the hero's damage taken factor (1 none), no enemy within this, m.
-	&"cover/on": 0.0,
+	## «Периметр»: the hero's damage taken factor (1 none), no enemy within this, m.
 	COVER_TAKEN: 1.0,
 	&"cover/distance": 4.0,
-	## «Пулемётная лента»: its flag.
-	&"belt/on": 0.0,
 	## draw_chamber (§8яу.1, the decree «Рулетка» and «Лента»): an overclocked chamber weighs this against
 	## each other's 1.
 	&"decree/roulette_overclock_weight": 1.0,
@@ -84,6 +79,8 @@ var _bolt_on := false
 var _recoil_on := false
 var _cover_on := false
 var _belt_on := false
+## () -> RunState: the run whose cards these are (setup).
+var _run_of: Callable
 var _spare_most := 0
 var _bolt_stacks := 0
 var _bolt_idle := 0.0
@@ -134,10 +131,13 @@ static func reach_scale() -> float:
 	return maxf(tuned(REACH_KEY), 0.0)
 
 
-func setup(controller: DrumController, effects: ModuleEffects, player: Node3D) -> void:
+## The drum and its effects; the hero; `run_of` () -> RunState, the run whose cards act here (none: a scene with no
+## run - no card held).
+func setup(controller: DrumController, effects: ModuleEffects, player: Node3D, run_of: Callable = Callable()) -> void:
 	_controller = controller
 	_effects = effects
 	_player = player
+	_run_of = run_of
 	add_to_group(GROUP)
 	if controller != null:
 		controller.started.connect(_on_started)
@@ -189,13 +189,15 @@ func is_covered() -> bool:
 	return _covered
 
 
-## The cards' flags and the belt's draw (the decree's end takes its draw: put back).
+## Which of its cards the run holds (their effects here) and the belt's draw (the decree's end takes its draw: put
+## back).
 func _read_flags() -> void:
 	_flags_left = FLAGS_SEC
-	_bolt_on = tuned(&"bolt/on") >= 0.5
-	_recoil_on = tuned(&"recoil/on") >= 0.5
-	_cover_on = tuned(&"cover/on") >= 0.5
-	_belt_on = tuned(&"belt/on") >= 0.5
+	var run: RunState = _run_of.call() if _run_of.is_valid() else null
+	_bolt_on = run != null and run.has_card(&"bolt")
+	_recoil_on = run != null and run.has_card(&"recoil")
+	_cover_on = run != null and run.has_card(&"cover")
+	_belt_on = run != null and run.has_card(&"belt")
 	var most := maxi(roundi(tuned(&"clip/spare")), 0)
 	if most > _spare_most:
 		_spare += most - _spare_most

@@ -176,7 +176,7 @@ func _to_the_rail(action: StringName) -> void:
 ## rail ends on the floor 0.1 m past its far edge - he is carried over, no fall, set on that floor; a
 ## longer dash («Туполинский разгон») the same, well past it.
 func test_a_dash_ending_past_the_shaft_carries_him_over() -> bool:
-	for longer: float in [1.0, Upgrades.TUNING[&"upgrade/tupolin"]]:
+	for longer: float in [1.0, Upgrades.default_of(&"upgrade/tupolin")]:
 		var shaft := Rect2(-1.5, -4.0, 3.0, 3.0)
 		_begin(Vector3(0.0, 0.0, 1.0), shaft)
 		if longer > 1.0:

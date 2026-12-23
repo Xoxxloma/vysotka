@@ -81,7 +81,7 @@ func _drum(rows: Array) -> DrumController:
 ## Upgrade `id`'s card in a choice at `level`, held at `from`, under ceiling `cap` (CardLevel);
 ## its rise's line «было → станет» on its first number (a level grows a number or two of a card).
 func _upgrade(id: StringName, level: int, from: int = 0, cap: int = 3) -> Dictionary:
-	var card := Upgrades.card(id)
+	var card := Upgrades.card(null, id)
 	card.erase("rarity")
 	card["level"] = level
 	card["level_from"] = from
@@ -145,7 +145,7 @@ func test_the_level_under_a_card_s_name() -> bool:
 	var rise := add_node(CardChoiceScreen.card_view(_upgrade(&"karepin", 2, 1), 0)) as Button
 	var line := (rise.find_child("Line", true, false) as Label).text
 	check(line.contains("88") and line.contains("→"), "a rise's line: «было → станет»: %s" % line)
-	var perk := add_node(CardChoiceScreen.card_view(Upgrades.card(TeacherTasks.PERKS.keys()[0]), 0)) as Button
+	var perk := add_node(CardChoiceScreen.card_view(Upgrades.card(null, TeacherTasks.PERKS.keys()[0]), 0)) as Button
 	check(perk.find_child("Level", true, false) == null, "a teacher's perk: no level")
 	var augment := _augment(&"chain", false)
 	augment["level"] = 2
@@ -162,9 +162,9 @@ func test_the_level_under_a_card_s_name() -> bool:
 func test_every_card_keeps_its_marks_within_itself() -> bool:
 	var screen := add_node(CardChoiceScreen.new()) as CardChoiceScreen
 	var cards: Array[Dictionary] = []
-	for id in Upgrades.ALL + StyleCards.all_ids():
+	for id in StyleCards.offered_ids(1) + StyleCards.all_ids():
 		var levels := not (StyleCards.is_rung(id) or StyleCards.crossings().has(id) or TeacherTasks.is_perk(id))
-		var card := _upgrade(id, 2, 1, 2) if levels else Upgrades.card(id)
+		var card := _upgrade(id, 2, 1, 2) if levels else Upgrades.card(null, id)
 		if Styles.style_of(id) != &"":
 			card["style"] = LONGEST_STYLE
 		cards.append(card)

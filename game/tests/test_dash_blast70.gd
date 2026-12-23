@@ -12,6 +12,8 @@ const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _player: Player
 var _rig: Stage.DrumRig
+## The run whose cards the dash's two ask about (RunState.has_card).
+var _run := RunState.new()
 
 
 func cleanup() -> void:
@@ -22,6 +24,7 @@ func cleanup() -> void:
 
 ## A floor, the hero at FROM, the rewards' drum with `ids` in chambers 2, 3 ...
 func _stage(ids: Array[StringName] = []) -> void:
+	_run = RunState.new()
 	var body := StaticBody3D.new()
 	body.collision_layer = Layers.WORLD
 	var shape := CollisionShape3D.new()
@@ -38,7 +41,7 @@ func _stage(ids: Array[StringName] = []) -> void:
 	_player.global_position = FROM
 	var holder := Node.new()
 	add_node(holder)
-	_rig = Stage.add_drum(holder, _player)
+	_rig = Stage.add_drum(holder, _player, func() -> RunState: return _run)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	_rig.drum.setup(rng)
@@ -171,7 +174,8 @@ func test_hard_landing_a_blow_born_where_the_dash_ends_as_wide_as_its_radius() -
 	var reaches: Array[float] = []
 	for level: int in [1, 3]:
 		_stage()
-		Upgrades.apply({Upgrades.HARD_LANDING: level})
+		_run.upgrades = {&"hard_landing": level}
+		Upgrades.apply(_run.upgrades)
 		var radius := Tuning.f(&"hard_landing/radius", 0.0)
 		check_near(radius, 2.5 if level == 1 else 3.0, "control: the landing's radius at level %d" % level)
 		await physics_frames(2)

@@ -1,17 +1,16 @@
 ## Rules §8яо.4-5, §8яс.11: the run's dash upgrades «Хронослед», «Жёсткая посадка» and «Туполинский
-## разгон», each taken once; Upgrades.apply lays their numbers by level, scaled by upgrade/power over
-## its default (§8ян.7). Stage.add_drum lays it beside the drum's effects; game time only.
+## разгон»; the run says whether it holds the first two (RunState.has_card), Upgrades.apply lays their numbers by
+## level, scaled by upgrade/power over its default (§8ян.7). Stage.add_drum lays it beside the drum's effects; game
+## time only.
 extends Node3D
 
 const TUNING: Dictionary[StringName, float] = {
-	&"chronotrail/on": 0.0,
 	&"chronotrail/sec": 3.0,
 	&"chronotrail/dps": 10.0,
 	&"chronotrail/width": 1.4,
 	&"chronotrail/slow": 0.0,
 	## 1 - the enemies' shots in a strip slowed by chronotrail/slow too (level 3).
 	&"chronotrail/shots": 0.0,
-	&"hard_landing/on": 0.0,
 	&"hard_landing/radius": 2.5,
 	&"hard_landing/share": 1.0 / 3.0,
 	&"hard_landing/stun": 0.0,
@@ -19,6 +18,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"tupolin/hit": 0.0,
 	&"tupolin/reach": 0.5,
 }
+## Their strikes' tags - each its card's id.
 const TUPOLIN_TAG := &"tupolin"
 const TRAIL_TAG := &"chronotrail"
 const LANDING_TAG := &"hard_landing"
@@ -99,6 +99,8 @@ class Strip:
 
 var _player: Hero
 var _effects: ModuleEffects
+## () -> RunState: the run now (its holder's; none - no card held).
+var _run_of: Callable
 var _strips: Array[Strip] = []
 var _growing: Strip
 var _hurt_in: float = 0.0
@@ -110,19 +112,26 @@ static func tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
 
 
-## Each taken this run (Upgrades.apply's switch).
-static func trail_on() -> bool:
-	return tuned(&"chronotrail/on") > 0.5
+## Each held by the run now.
+func trail_on() -> bool:
+	return _holds(TRAIL_TAG)
 
 
-static func landing_on() -> bool:
-	return tuned(&"hard_landing/on") > 0.5
+func landing_on() -> bool:
+	return _holds(LANDING_TAG)
 
 
-## The hero whose dashes these are; the drum's effects that strike for him.
-func setup(player: Hero, effects: ModuleEffects) -> void:
+func _holds(card: StringName) -> bool:
+	var run: RunState = _run_of.call() if _run_of.is_valid() else null
+	return run != null and run.has_card(card)
+
+
+## The hero whose dashes these are; the drum's effects that strike for him; `run_of` () -> RunState, the run whose
+## cards these are (none: a scene with no run - never taken).
+func setup(player: Hero, effects: ModuleEffects, run_of: Callable = Callable()) -> void:
 	_player = player
 	_effects = effects
+	_run_of = run_of
 
 
 func _ready() -> void:

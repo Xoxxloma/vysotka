@@ -242,7 +242,7 @@ func test_the_notebook() -> bool:
 	check(Upgrades.candidates({}, TeacherTasks.perks_open()).has(TeacherTasks.KONSPEKT), "in the choice when passed")
 	check(not Upgrades.candidates({TeacherTasks.KONSPEKT: 1}, TeacherTasks.perks_open()).has(TeacherTasks.KONSPEKT), "once a run")
 	check(not Upgrades.candidates({}).has(TeacherTasks.KONSPEKT), "not without the run's pool")
-	check(bool(Upgrades.card(TeacherTasks.KONSPEKT).get("teacher", false)), "its card «перк учителя»")
+	check(bool(Upgrades.card(null, TeacherTasks.KONSPEKT).get("teacher", false)), "its card «перк учителя»")
 	return true
 
 

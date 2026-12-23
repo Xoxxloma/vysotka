@@ -28,6 +28,8 @@ const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 
 var _player: Player
 var _rig: Stage.DrumRig
+## The run whose cards the shooter's effects ask about (RunState.has_card).
+var _run := RunState.new()
 
 
 ## No psychosis ladder (psychosis/ladder 0): this file's own numbers at a psychosis level; the ladder's steps are test_psychosis_ladder58's.
@@ -50,6 +52,7 @@ func _knob(key: StringName, value: float) -> void:
 ## The hero at the origin aiming AHEAD (step 2, power 1.5, no crit by chance); with
 ## `drum` the rewards' drum and its effects by him (Stage.add_drum), psychosis from 0.
 func _stage(drum: bool = false) -> void:
+	_run = RunState.new()
 	_knob(CardMarks.STEP_KEY, 2.0)
 	_knob(CardMarks.POWER, 1.5)
 	_knob(&"crit/chance", 0.0)
@@ -65,7 +68,7 @@ func _stage(drum: bool = false) -> void:
 		_knob(row[0], row[1])
 	var holder := Node.new()
 	add_node(holder)
-	_rig = Stage.add_drum(holder, _player)
+	_rig = Stage.add_drum(holder, _player, func() -> RunState: return _run)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 81
 	_rig.drum.setup(rng)
@@ -217,7 +220,8 @@ func test_tumbler_slows_those_near_while_he_stands() -> bool:
 
 func test_cover_a_stunned_one_counts_none_a_slowed_one_counts() -> bool:
 	_stage(true)
-	Upgrades.apply({&"cover": 1})
+	_run.upgrades[&"cover"] = 1
+	Upgrades.apply(_run.upgrades)
 	var creep := _creep(Vector3(0.0, 0.0, -2.0))
 	await seconds(0.5)
 	check(not _rig.shooter.is_covered(), "control: an enemy within 4 m - no cover")
@@ -261,7 +265,7 @@ func test_long_range_slows_those_a_shot_hit() -> bool:
 
 func test_n7_a_blow_on_a_dazed_one_and_the_break_s_caps() -> bool:
 	_stage(true)
-	Upgrades.apply({Upgrades.N7: 1})
+	Upgrades.apply({&"n7": 1})
 	_rig.drum.add_psychosis(10.0)
 	await physics_frames(3)
 	var rate := 0.02 * float(PSYCH_EFFECTS.card_scale())
@@ -272,7 +276,7 @@ func test_n7_a_blow_on_a_dazed_one_and_the_break_s_caps() -> bool:
 	creep.stun(1.0)
 	check_near(_fist(creep)[0], 10.0 * (1.0 + minf(10.0 * rate, 0.6)), "81.3 a stunned one: more by it", 0.001)
 	# The break: «Неваляшка» + «Н-7» + «Без тормозов» at level 3, a high psychosis.
-	Upgrades.apply({&"tumbler": 3, Upgrades.N7: 3, Upgrades.NOBRAKES: 3})
+	Upgrades.apply({&"tumbler": 3, &"n7": 3, &"nobrakes": 3})
 	_rig.drum.add_psychosis(80.0)
 	var near := _creep(Vector3(0.0, 0.0, -2.5))
 	await seconds(0.6)
@@ -305,7 +309,7 @@ func test_the_cards_lines_by_level() -> bool:
 		&"sweep": ["Чем выше психоз, тем дальше и шире бьёт кулак и дальше отбрасывает: +1% за единицу над кобальтом.",
 			"Чем выше психоз, тем дальше и шире бьёт кулак и дальше отбрасывает: +3% за каждые 2 над кобальтом.",
 			"Чем выше психоз, тем дальше и шире бьёт кулак и дальше отбрасывает: +2% за единицу над кобальтом."],
-		Upgrades.N7: ["Чем выше психоз, тем сильнее удар по оглушённому и замедленному: +2% за единицу над кобальтом, до +60%.",
+		&"n7": ["Чем выше психоз, тем сильнее удар по оглушённому и замедленному: +2% за единицу над кобальтом, до +60%.",
 			"Чем выше психоз, тем сильнее удар по оглушённому и замедленному: +3% за единицу над кобальтом, до +60%.",
 			"Чем выше психоз, тем сильнее удар по оглушённому и замедленному: +4% за единицу над кобальтом, до +60%."],
 	}

@@ -65,34 +65,34 @@ func _open(ids: Array[StringName]) -> void:
 
 func test_a_card_rises_a_level_when_taken_again() -> bool:
 	await _build()
-	_open([Upgrades.KAREPIN, Upgrades.SERUM, Upgrades.SERVO] as Array[StringName])
-	var card := Upgrades.card(Upgrades.KAREPIN)
+	_open([&"karepin", &"serum", &"servo"] as Array[StringName])
+	var card := Upgrades.card(_director.run, &"karepin")
 	check_eq([card["level"], card["level_from"], card["level_top"]], [1, 0, 3], "new: «ур. 1», held 0, its top 3")
-	check(_director.take_upgrade(Upgrades.KAREPIN), "taken")
-	check_eq(_director.run.upgrades[Upgrades.KAREPIN], 1, "at level 1")
+	check(_director.take_upgrade(&"karepin"), "taken")
+	check_eq(_director.run.upgrades[&"karepin"], 1, "at level 1")
 	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.15, "its level 1: +0.15 (power 1)")
-	_open([Upgrades.KAREPIN, Upgrades.SERUM, Upgrades.SERVO] as Array[StringName])
-	card = Upgrades.card(Upgrades.KAREPIN)
+	_open([&"karepin", &"serum", &"servo"] as Array[StringName])
+	card = Upgrades.card(_director.run, &"karepin")
 	check_eq([card["level"], card["level_from"]], [2, 1], "a held one comes «ур. 2» from 1")
 	check_eq([card.get("line_from", ""), card["line"]], ["Урон кулака и сильного удара +15%.", "Урон кулака и сильного удара +30%."], "its line at both levels (power 1)")
 	var held := _director.taken_upgrades().size()
-	check(_director.take_upgrade(Upgrades.KAREPIN), "taken again")
-	check_eq(_director.run.upgrades[Upgrades.KAREPIN], 2, "raised to level 2")
+	check(_director.take_upgrade(&"karepin"), "taken again")
+	check_eq(_director.run.upgrades[&"karepin"], 2, "raised to level 2")
 	check_eq(_director.taken_upgrades().size(), held, "no new place")
 	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.3, "its level 2 alone: +0.3, no copies added")
-	_director.run.upgrades[Upgrades.KAREPIN] = 3
-	check(not Upgrades.candidates(_director.run.upgrades).has(Upgrades.KAREPIN), "at its top: no more in a choice")
+	_director.run.upgrades[&"karepin"] = 3
+	check(not Upgrades.candidates(_director.run.upgrades).has(&"karepin"), "at its top: no more in a choice")
 	return true
 
 
 func test_the_levels_numbers_by_the_table() -> bool:
 	_knob(CardMarks.POWER, 1.5)
 	var lines := {
-		Upgrades.KAREPIN: ["Урон кулака и сильного удара +23%.", "Урон кулака и сильного удара +45%.", "Урон кулака и сильного удара +68%."],
-		Upgrades.SERVO: ["Кулак достаёт на 2,8 м вместо 2,2.", "Кулак достаёт на 3,1 м вместо 2,2.", "Кулак достаёт на 3,4 м вместо 2,2."],
-		Upgrades.SYNAPSE: ["+1 заряд рывка.", "+2 заряда рывка.", "+2 заряда рывка. Перезарядка рывка −25%."],
-		Upgrades.REFLEX: ["Кулак бьёт на 30% чаще.", "Кулак бьёт на 55% чаще.", "Кулак бьёт на 75% чаще."],
-		Upgrades.DAMPER: ["Входящий урон −23%.", "Входящий урон −35%.", "Входящий урон −42%."],
+		&"karepin": ["Урон кулака и сильного удара +23%.", "Урон кулака и сильного удара +45%.", "Урон кулака и сильного удара +68%."],
+		&"servo": ["Кулак достаёт на 2,8 м вместо 2,2.", "Кулак достаёт на 3,1 м вместо 2,2.", "Кулак достаёт на 3,4 м вместо 2,2."],
+		&"synapse": ["+1 заряд рывка.", "+2 заряда рывка.", "+2 заряда рывка. Перезарядка рывка −25%."],
+		&"reflex": ["Кулак бьёт на 30% чаще.", "Кулак бьёт на 55% чаще.", "Кулак бьёт на 75% чаще."],
+		&"damper": ["Входящий урон −23%.", "Входящий урон −35%.", "Входящий урон −42%."],
 		&"keen_eye": ["Шанс крита +20%. Крит — двойной урон.", "Шанс крита +30%. Крит — двойной урон.", "Шанс крита +40%. Крит — двойной урон."],
 		&"on_demand": ["Срыв бьёт каждого врага на экране на 100, не чаще раза в 30 с.", "Срыв бьёт каждого врага на экране на 125, не чаще раза в 30 с.", "Срыв бьёт каждого врага на экране на 150, не чаще раза в 25 с."],
 	}
@@ -100,7 +100,7 @@ func test_the_levels_numbers_by_the_table() -> bool:
 		for level in 3:
 			check_eq(Upgrades.line(id, level + 1), lines[id][level], "the table: «%s» ур. %d" % [Upgrades.title_of(id), level + 1])
 	# Laid at the level: «Гидравлика» ×1.6, «Торсион» +120 % over 3 s at 3 (their caps).
-	Upgrades.apply({Upgrades.HYDRAULICS: 3, &"torsion": 3, &"opening": 2, &"bolt": 3})
+	Upgrades.apply({&"hydraulics": 3, &"torsion": 3, &"opening": 2, &"bolt": 3})
 	check_near(Tuning.f(PlayerDamage.KNOCKBACK_KEY, 1.0), 1.6, "«Гидравлика» ур. 3: ×1.6, its cap")
 	check_near(Tuning.f(&"strike/torsion", 0.0), 1.2, "«Торсион» ур. 3: +120 %, its cap")
 	check_near(Tuning.f(&"strike/torsion_sec", 0.0), 3.0, "over 3 s")
@@ -113,7 +113,7 @@ func test_the_levels_numbers_by_the_table() -> bool:
 	Upgrades.apply({&"clip": 3})
 	check_near(Tuning.f(&"clip/spare_rate", 0.5), 1.0, "ур. 3: at the shot's own recharge")
 	check_near(Tuning.f(&"clip/spare", 0.0), 2.0, "two charges")
-	Upgrades.apply({Upgrades.HYDRAULICS: 1})
+	Upgrades.apply({&"hydraulics": 1})
 	check_near(Tuning.f(&"bolt/stacks", 3.0), 3.0, "control: the card gone, its knob as it was")
 	check_near(Tuning.f(PlayerDamage.KNOCKBACK_KEY, 1.0), 1.3, "«Гидравлика» ур. 1: ×1.3")
 	return true
@@ -142,7 +142,7 @@ func test_the_caps_hold() -> bool:
 	rng.seed = 67
 	rig.drum.setup(rng)
 	rig.drum.combat_active = true
-	Upgrades.apply({Upgrades.NOBRAKES: 3, Upgrades.N7: 3, &"sweep": 3})
+	Upgrades.apply({&"nobrakes": 3, &"n7": 3, &"sweep": 3})
 	rig.drum.add_psychosis(60.0)
 	await physics_frames(2)
 	var now: PackedFloat64Array = holder.get_node(^"PsychEffects").call(&"numbers")
@@ -163,7 +163,7 @@ func test_the_stages_cap_the_levels_and_the_rungs() -> bool:
 	]
 	for row: Array in rows:
 		var at: int = row[0]
-		check_eq([LEVELS.cap(Upgrades.KAREPIN, at), LEVELS.cap(&"keen_eye", at), LEVELS.cap(Upgrades.SERUM, at)], row[1], "stage %d: «Карепин», the verb «Глазомер», the neutral serum" % at)
+		check_eq([LEVELS.cap(&"karepin", at), LEVELS.cap(&"keen_eye", at), LEVELS.cap(&"serum", at)], row[1], "stage %d: «Карепин», the verb «Глазомер», the neutral serum" % at)
 		check_eq([LEVELS.rungs_open(at), LEVELS.crossings_open(at)], [row[2], row[3]], "stage %d: the rungs, the crossings" % at)
 	for id: StringName in [&"torsion", &"hammer", &"keen_eye", &"opening", &"clip", &"tsiatim", &"overload", &"nobrakes"]:
 		check_eq(LEVELS.cap(id, 0), 2, "the first run: the verb «%s» to 2" % Upgrades.title_of(id))
@@ -171,10 +171,10 @@ func test_the_stages_cap_the_levels_and_the_rungs() -> bool:
 	# The draw by the stage.
 	_knob(CardMarks.STEP_KEY, 2.0)
 	_knob(LEVELS.STAGE_KEY, 0.0)
-	check(not Upgrades.candidates({Upgrades.KAREPIN: 1}).has(Upgrades.KAREPIN), "stage 0: «Карепин» at 1 no more")
+	check(not Upgrades.candidates({&"karepin": 1}).has(&"karepin"), "stage 0: «Карепин» at 1 no more")
 	check(Upgrades.candidates({&"torsion": 1}).has(&"torsion"), "stage 0: the verb «Торсион» at 1 a level up")
 	check(not Upgrades.candidates({&"torsion": 2}).has(&"torsion"), "and not past 2")
-	check_eq(Upgrades.card(&"torsion").get("level_cap"), 2, "the card says its ceiling")
+	check_eq(Upgrades.card(null, &"torsion").get("level_cap"), 2, "the card says its ceiling")
 	var run := RunState.new()
 	for id: StringName in [&"karepin", &"reflex", &"damper", &"synapse"]:
 		run.upgrades[id] = 1
@@ -269,18 +269,18 @@ func test_a_risky_room_and_the_stairs_bring_a_level_more() -> bool:
 	var plan := _director.plan()
 	_director.run.room = 1
 	check(not _director.ctx.rewards.risky_room(), "control: a plain room")
-	_director.run.upgrades[Upgrades.KAREPIN] = 1
-	_open([Upgrades.KAREPIN, Upgrades.SERUM] as Array[StringName])
-	check_eq([Upgrades.offered_level(Upgrades.KAREPIN), Upgrades.offered_level(Upgrades.SERUM)], [2, 1], "a plain room: a level up, a new one at 1")
+	_director.run.upgrades[&"karepin"] = 1
+	_open([&"karepin", &"serum"] as Array[StringName])
+	check_eq([Upgrades.offered_level(_director.run, &"karepin"), Upgrades.offered_level(_director.run, &"serum")], [2, 1], "a plain room: a level up, a new one at 1")
 	plan.rooms[0]["decree"] = &"test"
 	check(_director.ctx.rewards.risky_room(), "a decree's room: a risk")
-	_open([Upgrades.KAREPIN, Upgrades.SERUM] as Array[StringName])
-	check_eq([Upgrades.offered_level(Upgrades.KAREPIN), Upgrades.offered_level(Upgrades.SERUM)], [3, 2], "a risky room: +2 a held one, a new one at 2")
-	check(_director.take_upgrade(Upgrades.SERUM), "taken")
-	check_eq(_director.run.upgrades[Upgrades.SERUM], 2, "new at level 2")
+	_open([&"karepin", &"serum"] as Array[StringName])
+	check_eq([Upgrades.offered_level(_director.run, &"karepin"), Upgrades.offered_level(_director.run, &"serum")], [3, 2], "a risky room: +2 a held one, a new one at 2")
+	check(_director.take_upgrade(&"serum"), "taken")
+	check_eq(_director.run.upgrades[&"serum"], 2, "new at level 2")
 	_knob(LEVELS.STAGE_KEY, 1.0)
-	_open([Upgrades.KAREPIN] as Array[StringName])
-	check_eq(Upgrades.offered_level(Upgrades.KAREPIN), 2, "never past the stage's cap (2 at stage 1)")
+	_open([&"karepin"] as Array[StringName])
+	check_eq(Upgrades.offered_level(_director.run, &"karepin"), 2, "never past the stage's cap (2 at stage 1)")
 	plan.rooms[0].erase("decree")
 	return true
 

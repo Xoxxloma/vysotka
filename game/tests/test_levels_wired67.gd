@@ -62,14 +62,14 @@ func test_a_swap_s_cards_come_a_level_under() -> bool:
 	MetaPerks.open_tier(2)
 	await _main(6741)
 	check(_director.on_stairs() and _director.is_rest_room(), "control: the stairs, a rest room")
-	_director.run.upgrades[Upgrades.KAREPIN] = 3
+	_director.run.upgrades[&"karepin"] = 3
 	Upgrades.apply(_director.run.upgrades)
 	var overlay := _overlay()
 	check(overlay.open_swap(), "the exchange's list open")
-	var row := overlay.swap_screen.row(Upgrades.KAREPIN)
+	var row := overlay.swap_screen.row(&"karepin")
 	var pips := row.find_child("Pips", true, false) if row != null else null
 	check(pips != null and PIPS.glyphs(pips.call(&"marks")) == "●●●", "the row: «Карепин» held at 3, ●●●")
-	overlay.swap_screen.choose(Upgrades.KAREPIN)
+	overlay.swap_screen.choose(&"karepin")
 	await physics_frames(2)
 	check(overlay.cards.is_open(), "the choice of three in its place")
 	var shown := overlay.cards.cards()
@@ -99,7 +99,7 @@ func test_the_moonshiner_s_cards_too() -> bool:
 	_director.start_room()
 	await physics_frames(3)
 	check(_director.resident() != null, "control: the moonshiner")
-	_director.run.upgrades[Upgrades.KAREPIN] = 2
+	_director.run.upgrades[&"karepin"] = 2
 	Upgrades.apply(_director.run.upgrades)
 	var health: Health = (_scene.get(&"player") as Node).get(&"health")
 	health.heal(health.max_hp)
@@ -107,7 +107,7 @@ func test_the_moonshiner_s_cards_too() -> bool:
 	await physics_frames(2)
 	var overlay := _overlay()
 	check(overlay.swap_screen.is_open(), "his list open")
-	overlay.swap_screen.choose(Upgrades.KAREPIN)
+	overlay.swap_screen.choose(&"karepin")
 	await physics_frames(2)
 	var shown := overlay.cards.cards()
 	check(overlay.cards.is_open() and not shown.is_empty(), "his choice of three")

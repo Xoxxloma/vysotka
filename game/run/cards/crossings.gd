@@ -1,7 +1,7 @@
-## The crossings' cards (rules §8яс.11, docs/catalog.md); the table contract is StyleCards'.
+## The crossings' cards (rules §8яс.11, docs/catalog.md); a CardTable.
 ## A crossing comes into a choice of upgrades when the hero holds two cards of each of its pair
 ## (Styles.open_crossings), once, on a place of its own; it counts to no style, the power never grows it.
-extends RefCounted
+extends CardTable
 
 const ROWS: Array[Dictionary] = [
 	{"id": &"dash_ram", "title": "Наскок", "style": &"", "pair": [&"heavy", &"agile"],
@@ -30,8 +30,7 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"double_count", "title": "Больше хрома", "style": &"", "pair": [&"shooter", &"psych"],
 		"text": "С «Пулемётной лентой» перепрошитые каморы выпадают вдвое чаще."},
 ]
-## Its knobs at upgrade/power 1 (the catalog's «сила 1» column); POWERED: their
-## Upgrades.Gain (a whole one - charges, blows - none, or WHOLE).
+## Its knobs (the power never grows a crossing's: no KNOB_TRAITS).
 ## «Вездеход»: its dash charge and health; «Искра»: the drum's seconds a crit cuts.
 const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/armored_dash": 1.0,
@@ -42,14 +41,17 @@ const TUNING: Dictionary[StringName, float] = {
 	## «Больше хрома»: the overclocked chambers' weight in the belt's draw × this.
 	&"upgrade/double_count": 2.0,
 }
-const POWERED: Dictionary[StringName, int] = {}
 const SHOOTER := preload("res://run/cards/shooter.gd")
 const WHEEL := preload("res://drum/drum_wheel.gd")
 const STYLE_EFFECTS := preload("res://run/style_effects.gd")
 
 
-## The card's line by its knobs ("": the row's text - StyleCards.line).
-static func line(id: StringName) -> String:
+func _init() -> void:
+	super(ROWS, TUNING)
+
+
+## The card's line by its knobs ("": the row's text - StyleCards.line); a crossing has no levels.
+func line(id: StringName, _at: Dictionary) -> String:
 	if id == &"dash_ram":
 		# The strong strike's push as it is (Strike.push).
 		return "Удар из рывка отбрасывает, как сильный удар: %d м/с — во врагов и в опасности." % roundi(Strike.push())
@@ -67,36 +69,30 @@ static func line(id: StringName) -> String:
 ## Its cards' modifiers on the knobs (Upgrades.apply's `add`: key, op, value): the
 ## switches of StyleEffects («Наскок», «Искра», «Картечь», «Пробой») and the
 ## crit's («Добивание»); «Вездеход»'s charge and health.
-static func apply(taken: Dictionary, add: Callable) -> void:
-	var has := func(id: StringName) -> bool: return int(taken.get(id, 0)) > 0
-	if has.call(&"dash_ram"):
+func apply(taken: Dictionary, add: Callable) -> void:
+	if holds(taken, &"dash_ram"):
 		add.call(&"style/dash_ram", Tuning.Op.SET, 1.0)
-	if has.call(&"armored"):
+	if holds(taken, &"armored"):
 		add.call(&"player/dash_charges", Tuning.Op.ADD, Upgrades.tuned(&"upgrade/armored_dash"))
 		add.call(&"player/max_hp", Tuning.Op.ADD, Upgrades.tuned(&"upgrade/armored_hp"))
-	if has.call(&"spark"):
+	if holds(taken, &"spark"):
 		add.call(&"style/spark", Tuning.Op.SET, Upgrades.tuned(&"upgrade/spark"))
-	if has.call(&"execute"):
+	if holds(taken, &"execute"):
 		add.call(&"crit/stunned", Tuning.Op.SET, 1.0)
-	if has.call(&"buckshot"):
+	if holds(taken, &"buckshot"):
 		add.call(&"style/buckshot", Tuning.Op.SET, 1.0)
-	if has.call(&"breach"):
+	if holds(taken, &"breach"):
 		add.call(&"style/breach", Tuning.Op.SET, 1.0)
 	# §8яу.20: the fourth style's - switches (PsychEffects', Strike's, the drum's); «Больше хрома» the draw's weight.
 	var switches := {&"berserk": &"strike/berserk", &"straitjacket": &"psy/straitjacket", &"mania": &"psy/mania", &"overheat": &"drum/overheat"}
 	for id: StringName in switches:
-		if has.call(id):
+		if holds(taken, id):
 			add.call(switches[id], Tuning.Op.SET, 1.0)
-	if has.call(&"tremor"):
+	if holds(taken, &"tremor"):
 		add.call(&"psy/crit_per", Tuning.Op.ADD, Upgrades.tuned(&"upgrade/tremor"))
-	if has.call(&"double_count"):
+	if holds(taken, &"double_count"):
 		add.call(&"decree/roulette_overclock_weight", Tuning.Op.MUL, Upgrades.tuned(&"upgrade/double_count"))
 		# Under the wheel (no roulette on F) the wheel stands on an overclocked chamber this many
 		# times as long with the belt.
-		if has.call(&"belt"):
+		if holds(taken, &"belt"):
 			add.call(&"drum/wheel_overclock_hold", Tuning.Op.MUL, Upgrades.tuned(&"upgrade/double_count"))
-
-
-## What a card does to the run as it is taken (Styles.take, step 2).
-static func on_take(_run: RunState, _id: StringName) -> void:
-	pass

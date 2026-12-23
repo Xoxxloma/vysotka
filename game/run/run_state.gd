@@ -67,6 +67,8 @@ var carried: Array[StringName] = []
 ## perk 1), the fighting rooms of the tier cleared (an upgrade after every second), the
 ## augmentations of the elites taken (their containers opened, «В ЛОМ» too: §8б.7).
 var upgrades: Dictionary[StringName, int] = {}
+## The open choice's cards and the level each brings (id -> level; Upgrades.offer_levels); {} none open.
+var offered: Dictionary[StringName, int] = {}
 ## The stage of the cards' levels opened for this run (run/card_levels.gd),
 ## fixed at the shelter's door (-1 not yet: the save's); the bosses won in it (the
 ## rung comes on the stairs after the first).
@@ -115,6 +117,17 @@ static func random_seed() -> int:
 	generator.randomize()
 	# Six digits: short enough to read off the end screen and type back in.
 	return generator.randi_range(100000, 999999)
+
+
+## True when the run holds card `id` (an upgrade, a rung, a crossing, a teacher's perk): its behaviour asks
+## this, no knob (engineering §14 П2).
+func has_card(id: StringName) -> bool:
+	return upgrades.get(id, 0) > 0
+
+
+## The level the run holds of card `id`, 0 none.
+func card_level(id: StringName) -> int:
+	return upgrades.get(id, 0)
 
 
 ## A generator of its own for one purpose in the current room: the same seed,

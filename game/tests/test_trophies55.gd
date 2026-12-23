@@ -202,7 +202,7 @@ func test_ram_drive_inherits_the_fists_damage_the_crit_and_torsion() -> bool:
 	_stage([&"ram_drive"])
 	_knob(&"strike/solo_knockback", 0.0)  # §8ящ.3: the loop's strike pushes by its own knob
 	_controller.combat_active = false
-	Upgrades.apply({Upgrades.KAREPIN: 1})
+	Upgrades.apply({&"karepin": 1})
 	var scale := Tuning.f(&"fists/damage_scale", 1.0)
 	check(scale > 1.05, "control: «Карепин» on the fists' damage (%.2f)" % scale)
 	var wide := _creep(_off_aim(3.4, 62.0))
@@ -389,7 +389,7 @@ func test_watch_code_s_residents_inherit_the_fists_the_modules_and_the_shot() ->
 	await physics_frames(3)
 	check_near(Tuning.default_of(&"trophy/watch_code/damage"), 5.0, "the rule (the lead, 14 Dec): a resident's blow 5")
 	check_near(await _first_blow(creep), 5.0, "§8яф.7 a resident's blow: 5", 0.01)
-	Upgrades.apply({Upgrades.KAREPIN: 1})
+	Upgrades.apply({&"karepin": 1})
 	var fist := Tuning.f(&"fists/damage_scale", 1.0)
 	check_near(await _first_blow(creep), 5.0 * fist, "§8яф.8 «Карепин» makes the residents strike harder", 0.01)
 	# The modules' damage («Накал Корчатова», «Калибровка»).

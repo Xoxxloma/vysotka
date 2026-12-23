@@ -142,7 +142,7 @@ func _check_the_three(offered: Array, note: String) -> void:
 	# After a boss each card a level higher - a held one +2, a new one at 2.
 	var higher := 0
 	for id: StringName in offered:
-		var card: Dictionary = Upgrades.card(id)
+		var card: Dictionary = Upgrades.card(director.run if director != null else null, id)
 		var level := int(card.get("level", -1))
 		check(level == -1 or level >= mini(int(card.get("level_from", 0)) + 2, 3), "task 67 %s: after a boss «%s» a level higher (its level %d): %s" % [note, card.get("title", id), level, texts])
 		if level >= 2:

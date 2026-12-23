@@ -15,6 +15,8 @@ var _controller: DrumController
 var _effects: ModuleEffects
 var _augments: Augments
 var _holder: Node
+## The run whose cards the dash's two ask about (RunState.has_card).
+var _run := RunState.new()
 
 
 func cleanup() -> void:
@@ -38,7 +40,8 @@ func _stage(ids: Array[StringName]) -> void:
 	_player.health.set_max_hp(100000.0)
 	_holder = Node.new()
 	add_node(_holder)
-	var rig := Stage.add_drum(_holder, _player)
+	_run = RunState.new()
+	var rig := Stage.add_drum(_holder, _player, func() -> RunState: return _run)
 	_controller = rig.drum
 	_effects = rig.effects
 	_augments = rig.augments
@@ -136,7 +139,8 @@ func test_the_chronotrail_at_3_slows_the_shots_in_it() -> bool:
 	if dashes == null:
 		return true
 	for level in [2, 3]:
-		Upgrades.apply({Upgrades.CHRONOTRAIL: level})
+		_run.upgrades[&"chronotrail"] = level
+		Upgrades.apply(_run.upgrades)
 		check_near(Tuning.f(&"chronotrail/slow", 0.0), 0.3 if level == 2 else 0.5, "control: level %d's slow" % level)
 		_player.global_position = Vector3(-8.0, 0.0, 3.0)
 		Events.player_dashed.emit()
@@ -175,15 +179,15 @@ func test_the_cards_fists_no_more_than_70() -> bool:
 	check_near(Upgrades.LEVELS.fists_max(), 0.7, "67 levels.csv: the cards' fists +70 % at most")
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
-	Upgrades.apply({Upgrades.KAREPIN: 3})
+	Upgrades.apply({&"karepin": 3})
 	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.675, "«Карепин» ур. 3 alone: +67.5 %, under the cap", 0.001)
-	Upgrades.apply({Upgrades.KAREPIN: 3, &"tumbler": 3})
+	Upgrades.apply({&"karepin": 3, &"tumbler": 3})
 	var tumbler := _player.get_node(^"Tumbler")
 	await seconds(0.6)
 	check(tumbler.call(&"is_standing"), "control: he stands")
 	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.675, "81.3: the stand adds no fists", 0.001)
 	_knob(&"upgrade/fists_max", 0.5)
-	Upgrades.apply({Upgrades.KAREPIN: 3})
+	Upgrades.apply({&"karepin": 3})
 	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.5, "the knob down: «Карепин» held at +50 %", 0.001)
 	return true
 
@@ -214,11 +218,10 @@ func test_an_augment_s_line_by_level() -> bool:
 ## «Картечь» strikes with the strong strike as it is: the loop's solo blow (30, 17 m/s,
 ## §8ящ.5); its line says the same numbers.
 func test_buckshot_is_the_strong_strike_s_blow() -> bool:
-	var cards := preload("res://run/cards/crossings.gd")
 	var effects := load("res://run/style_effects.gd") as GDScript
 	_knob(&"drum/enabled", 1.0)
 	check_near(effects.call(&"buckshot_damage"), 30.0, "in the loop: the solo blow's 30")
-	check_eq(cards.line(&"buckshot"), "Выстрел бьёт и всех в 3 м вокруг: 30 урона, отброс 17 м/с. Если враг ближе 2 м.", "its line in the loop")
+	check_eq(Upgrades.line(&"buckshot"), "Выстрел бьёт и всех в 3 м вокруг: 30 урона, отброс 17 м/с. Если враг ближе 2 м.", "its line in the loop")
 	return true
 
 
@@ -256,10 +259,10 @@ func test_the_ladder_s_share_in_the_psych_cards_lines() -> bool:
 	_knob(&"upgrade/styles_step", 2.0)
 	_knob(&"psychosis/ladder", 0.0)
 	Upgrades.apply({&"on_demand": 1})
-	var bare := roundi(Upgrades.powered(&"upgrade/on_demand"))
+	var bare := roundi(Upgrades.powered_at(&"upgrade/on_demand", 1))
 	check(Upgrades.line(&"on_demand").contains("на %d," % bare), "control: no ladder - %d: %s" % [bare, Upgrades.line(&"on_demand")])
 	_knob(&"psychosis/ladder", 1.0)
-	var scaled := roundi(Upgrades.powered(&"upgrade/on_demand") * preload("res://drum/psychosis_ladder.gd").tuned(&"ladder/psych_cards"))
+	var scaled := roundi(Upgrades.powered_at(&"upgrade/on_demand", 1) * preload("res://drum/psychosis_ladder.gd").tuned(&"ladder/psych_cards"))
 	check(scaled != bare, "control: the ladder moves it")
 	check(Upgrades.line(&"on_demand").contains("на %d," % scaled), "§8яу.45 the ladder's ×1.05 in the line: %d: %s" % [scaled, Upgrades.line(&"on_demand")])
 	return true

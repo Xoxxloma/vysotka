@@ -90,17 +90,17 @@ func test_what_the_cards_give() -> bool:
 	_step2(1.5)
 	var dash := &"player/dash_charges"
 	var health := &"player/max_hp"
-	check_near(_gain(Upgrades.SYNAPSE, dash), 1.0, "«Синапс»: +1 dash charge")
+	check_near(_gain(&"synapse", dash), 1.0, "«Синапс»: +1 dash charge")
 	check_near(_gain(ARMORED, dash), 1.0, "«Вездеход»: +1 dash charge")
 	check_near(_gain(ARMORED, health), 25.0, "«Вездеход»: +25 health")
-	check_near(_gain(Upgrades.SERUM, health), 38.0, "power 1.5: «Сыворотка» +38 health, more than «Вездеход»'s")
-	check(Upgrades.covers(ARMORED, Upgrades.SYNAPSE), "§8яс.25 «Вездеход» covers «Синапс»")
-	check(not Upgrades.covers(Upgrades.SYNAPSE, ARMORED), "«Синапс» covers no «Вездеход»")
-	check(not Upgrades.covers(ARMORED, Upgrades.SERUM), "power 1.5: «Вездеход» covers no «Сыворотка» (25 < 38)")
+	check_near(_gain(&"serum", health), 38.0, "power 1.5: «Сыворотка» +38 health, more than «Вездеход»'s")
+	check(Upgrades.covers(ARMORED, &"synapse"), "§8яс.25 «Вездеход» covers «Синапс»")
+	check(not Upgrades.covers(&"synapse", ARMORED), "«Синапс» covers no «Вездеход»")
+	check(not Upgrades.covers(ARMORED, &"serum"), "power 1.5: «Вездеход» covers no «Сыворотка» (25 < 38)")
 	Tuning.remove_modifiers(SOURCE)
 	_step2(1.0)
-	check_near(_gain(Upgrades.SERUM, health), 25.0, "power 1: «Сыворотка» +25 health")
-	check(Upgrades.covers(ARMORED, Upgrades.SERUM), "§8яс.25 power 1: «Вездеход» covers «Сыворотка» (+25 and a dash)")
+	check_near(_gain(&"serum", health), 25.0, "power 1: «Сыворотка» +25 health")
+	check(Upgrades.covers(ARMORED, &"serum"), "§8яс.25 power 1: «Вездеход» covers «Сыворотка» (+25 and a dash)")
 	return true
 
 
@@ -126,12 +126,12 @@ func test_the_due_crossing_keeps_what_it_covers_out() -> bool:
 		var ids := Styles.draw_upgrades(run, _rng(seed_value), PERKS)
 		check_eq(ids.size(), Upgrades.choice_size(), "seed %d: the choice as big as ever: %s" % [seed_value, ids])
 		check(ids.has(ARMORED), "seed %d: «Вездеход» on its place" % seed_value)
-		check(not ids.has(Upgrades.SYNAPSE), "§8яс.25 seed %d: no «Синапс» beside «Вездеход»: %s" % [seed_value, ids])
+		check(not ids.has(&"synapse"), "§8яс.25 seed %d: no «Синапс» beside «Вездеход»: %s" % [seed_value, ids])
 		check(ids.any(func(id: StringName) -> bool: return Styles.style_of(id) == Styles.AGILE), "seed %d: the leading style's place kept: %s" % [seed_value, ids])
 		# Control: the same cards, no crossing in the bag - «Синапс» leads now and then.
 		var plain := _open_run([])
 		var other := Upgrades.draw(plain.upgrades, _rng(seed_value), PERKS, Styles.held_back(plain), Styles.leading(plain))
-		synapse_led += 1 if other.has(Upgrades.SYNAPSE) else 0
+		synapse_led += 1 if other.has(&"synapse") else 0
 	check(synapse_led > 0, "control: with no «Вездеход» «Синапс» comes (%d of %d)" % [synapse_led, SEEDS])
 	return true
 
@@ -144,11 +144,11 @@ func test_another_card_comes_in_its_stead() -> bool:
 		var run := _open_run([&"dash_ram"])
 		# Every agile card but «Синапс» taken to its top level (its cap).
 		for id: StringName in Upgrades.pool():
-			if id != Upgrades.SYNAPSE and Styles.style_of(id) == Styles.AGILE:
+			if id != &"synapse" and Styles.style_of(id) == Styles.AGILE:
 				run.upgrades[id] = Upgrades.LEVELS.cap(id)
 		var ids := Styles.draw_upgrades(run, _rng(seed_value), PERKS)
 		check_eq(ids.size(), Upgrades.choice_size(), "seed %d: three cards: %s" % [seed_value, ids])
-		check(ids.has(ARMORED) and not ids.has(Upgrades.SYNAPSE), "§8яс.25 seed %d: «Вездеход», no «Синапс»: %s" % [seed_value, ids])
+		check(ids.has(ARMORED) and not ids.has(&"synapse"), "§8яс.25 seed %d: «Вездеход», no «Синапс»: %s" % [seed_value, ids])
 	return true
 
 
@@ -164,7 +164,7 @@ func test_from_the_bag_either_way() -> bool:
 			check_eq(ids.size(), Upgrades.choice_size(), "power %.1f seed %d: three cards" % [power, seed_value])
 			var clash := _clash(ids)
 			check(clash.is_empty(), "§8яс.25 power %.1f seed %d: %s" % [power, seed_value, clash])
-			both += 1 if ids.has(ARMORED) or ids.has(Upgrades.SYNAPSE) else 0
+			both += 1 if ids.has(ARMORED) or ids.has(&"synapse") else 0
 		check(both > 0, "control power %.1f: «Вездеход» or «Синапс» drawn (%d)" % [power, both])
 	return true
 

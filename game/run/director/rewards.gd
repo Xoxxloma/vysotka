@@ -327,8 +327,8 @@ func take_upgrade(id: StringName) -> bool:
 		return false
 	var offered := _upgrade_offer.duplicate()
 	# The card at the level the choice brought it (new at 1, a held one up).
-	d.run.upgrades[id] = maxi(int(d.run.upgrades.get(id, 0)), Upgrades.offered_level(id))
-	Upgrades.offer_levels({})
+	d.run.upgrades[id] = maxi(int(d.run.upgrades.get(id, 0)), Upgrades.offered_level(d.run, id))
+	Upgrades.offer_levels(d.run, {})
 	Styles.take(d.run, id)
 	# On player/max_hp: the hero follows it and heals by the gain (the serum's +25).
 	Upgrades.apply(d.run.upgrades)
@@ -506,7 +506,6 @@ func risky_room() -> bool:
 func roll_levels(ids: Array[StringName]) -> void:
 	var levels := {}
 	if d.run == null:
-		Upgrades.offer_levels(levels)
 		return
 	var rng := d.run.rng(RunState.STREAM_UPGRADE + 500 + _upgrades_drawn + ctx.purchases.rerolls_used * 7)
 	var risk := risky_room() or [Tiers.STAIRWAY, RunContext.DoorsPart.EasterPart.EXIT].has(d.room_type())
@@ -515,7 +514,7 @@ func roll_levels(ids: Array[StringName]) -> void:
 	for id in ids:
 		var more := 1 if blat > 0.0 and rng.randf() < blat else 0
 		levels[id] = Upgrades.LEVELS.offer_level(id, int(d.run.upgrades.get(id, 0)), step + more)
-	Upgrades.offer_levels(levels)
+	Upgrades.offer_levels(d.run, levels)
 
 
 ## The chambers `id` may go into now (§8б.9): an empty one while there is one,

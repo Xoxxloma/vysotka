@@ -1,7 +1,7 @@
-## The heavyweight's step-2 cards (rules §8яс.11, docs/catalog.md); the table contract is StyleCards'.
+## The heavyweight's cards (rules §8б.16, §8яс.11, docs/catalog.md): the first step's and step 2's; a CardTable.
 ## The rung ("rung": true) is never offered: it comes on the stairs after the run's first boss.
 ## The effects live in their systems, which read the knobs apply() lays (0 off).
-extends RefCounted
+extends CardTable
 
 # «Торсион» (§8яс.11а) - Strike's gain of the blow by the time since the last one (`strike/torsion`,
 #   `strike/torsion_sec`); on a stunned one the blow × `strike/torsion_stunned`;
@@ -13,9 +13,13 @@ extends RefCounted
 # «Тяжёлая рука» - the third punch's damage and push (`fists/heavy_hand`, `fists/heavy_hand_push`;
 #   the strike out of a dash keeps its own).
 const ROWS: Array[Dictionary] = [
-	{"id": &"torsion", "title": "Торсион", "style": &"heavy",
+	{"id": &"karepin", "title": "Карепин", "style": &"heavy", "catalog": 2, "cap": &"punch"},
+	{"id": &"windup", "title": "Разгон", "style": &"heavy", "catalog": 8},
+	{"id": &"hydraulics", "title": "Гидравлика", "style": &"heavy", "catalog": 9},
+	{"id": &"damper", "title": "Демпфер", "style": &"heavy", "catalog": 12},
+	{"id": &"torsion", "title": "Торсион", "style": &"heavy", "verb": true,
 		"text": "Сильный удар копит урон, пока им не бьют: за 4 с — до +60%. По оглушённому — ×1,5."},
-	{"id": &"hammer", "title": "Молот", "style": &"heavy",
+	{"id": &"hammer", "title": "Молот", "style": &"heavy", "verb": true,
 		"text": "Сильный удар задевает и всех в 3 м вокруг: 25% урона, без отброса."},
 	{"id": &"payback", "title": "Ответка", "style": &"heavy",
 		"text": "После удара по герою 4 следующих взмаха кулаком — урон +100%."},
@@ -24,9 +28,26 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"heavy_hand", "title": "Тяжёлая рука", "style": &"heavy", "rung": true,
 		"text": "Третий удар серии бьёт вдвое и отбрасывает, как сильный удар: 17 м/с."},
 ]
-## Its knobs at upgrade/power 1 (the catalog's «сила 1» column); POWERED: their
-## Upgrades.Gain (a whole one - charges, blows, seconds, metres - none, or WHOLE).
+## Its knobs at upgrade/power 1 (the catalog's «сила 1» column; the first step's: the game's number at 1.5 ÷ 1.5 by
+## the gain); KNOB_TRAITS: how the power grows each (a whole one - charges, blows, seconds, metres - none, or WHOLE).
 const TUNING: Dictionary[StringName, float] = {
+	## «Карепин»: added to fists/damage_scale: +23 / +45 / +68 %.
+	&"upgrade/karepin": 0.15,
+	&"upgrade/karepin_l2": 0.3,
+	&"upgrade/karepin_l3": 0.45,
+	## «Разгон» (§8яс): the recovery after the third blow of a series times this:
+	## −55 / −70 / −80 % in the game (not the strong strike's windup: offered with the grab too).
+	&"upgrade/windup_recovery": 1.0 - 0.55 / 1.5,
+	&"upgrade/windup_recovery_l2": 1.0 - 0.7 / 1.5,
+	&"upgrade/windup_recovery_l3": 1.0 - 0.8 / 1.5,
+	## «Гидравлика»: player/knockback_scale times this: ×1.3 / ×1.45 / ×1.6.
+	&"upgrade/hydraulics": 1.2,
+	&"upgrade/hydraulics_l2": 1.3,
+	&"upgrade/hydraulics_l3": 1.4,
+	## «Демпфер»: −23 / −35 / −42 %.
+	&"upgrade/damper": 0.85,
+	&"upgrade/damper_l2": 1.0 - 0.35 / 1.5,
+	&"upgrade/damper_l3": 1.0 - 0.42 / 1.5,
 	## «Торсион»: the strong strike's damage more at the most (+60 / +100 / +120 % in the game) ...
 	&"upgrade/torsion": 0.6 / 1.5,
 	&"upgrade/torsion_l2": 1.0 / 1.5,
@@ -68,57 +89,84 @@ const TUNING: Dictionary[StringName, float] = {
 	## «Тяжёлая рука» (the rung, not grown by the power): the third punch's damage times this.
 	&"upgrade/heavy_hand": 2.0,
 }
-const POWERED: Dictionary[StringName, int] = {
-	&"upgrade/torsion": Upgrades.Gain.ADD,
-	&"upgrade/torsion_stunned": Upgrades.Gain.UP,
-	&"upgrade/hammer": Upgrades.Gain.ADD,
-	&"upgrade/payback": Upgrades.Gain.ADD,
-	&"upgrade/tumbler_taken": Upgrades.Gain.DOWN,
-	&"upgrade/tumbler_slow": Upgrades.Gain.ADD,
+const KNOB_TRAITS: Dictionary[StringName, StringName] = {
+	&"upgrade/karepin": Knob.CARD_ADD,
+	&"upgrade/windup_recovery": Knob.CARD_DOWN,
+	&"upgrade/hydraulics": Knob.CARD_UP,
+	&"upgrade/damper": Knob.CARD_DOWN,
+	&"upgrade/torsion": Knob.CARD_ADD,
+	&"upgrade/torsion_stunned": Knob.CARD_UP,
+	&"upgrade/hammer": Knob.CARD_ADD,
+	&"upgrade/payback": Knob.CARD_ADD,
+	&"upgrade/tumbler_taken": Knob.CARD_DOWN,
+	&"upgrade/tumbler_slow": Knob.CARD_ADD,
 }
+## «Гидравлика»'s knob.
+const KNOCKBACK_KEY := &"player/knockback_scale"
 
 
-## The card's line by its knobs at its level (Upgrades.line's): the catalog's «в игре»
-## at power 1.5, «сила 1» at 1.
-static func line(id: StringName) -> String:
+func _init() -> void:
+	super(ROWS, TUNING, KNOB_TRAITS)
+
+
+## The card's line by its knobs at its level (`at`): the catalog's «в игре» at power 1.5, «сила 1» at 1.
+func line(id: StringName, at: Dictionary) -> String:
 	match id:
+		&"karepin":
+			return "Урон кулака и сильного удара +%d%%." % Strings.percent(Upgrades.powered(&"upgrade/karepin", at))
+		&"windup":
+			return "Пауза после третьего удара серии короче на %d%%." % Strings.percent(1.0 - Upgrades.powered(&"upgrade/windup_recovery", at))
+		&"hydraulics":
+			# The catalog's «вдвое» of ×1.4: under the enemy's friction the way goes as its square.
+			var farther := pow(Upgrades.powered(&"upgrade/hydraulics", at), 2.0)
+			return "Отброшенный враг летит вдвое дальше." if absf(farther - 2.0) < 0.05 else "Отброшенный враг летит в %s раза дальше." % Strings.decimal(snappedf(farther, 0.1))
+		&"damper":
+			return "Входящий урон −%d%%." % Strings.percent(1.0 - Upgrades.powered(&"upgrade/damper", at))
 		&"torsion":
-			return "Сильный удар копит урон, пока им не бьют: за %s с — до +%d%%. По оглушённому — ×%s." % [Strings.decimal(Upgrades.leveled(&"upgrade/torsion_sec")), Strings.percent(Upgrades.powered(&"upgrade/torsion")),
-				Strings.decimal(snappedf(Upgrades.powered(&"upgrade/torsion_stunned"), 0.01))]
+			return "Сильный удар копит урон, пока им не бьют: за %s с — до +%d%%. По оглушённому — ×%s." % [Strings.decimal(Upgrades.leveled(&"upgrade/torsion_sec", at)), Strings.percent(Upgrades.powered(&"upgrade/torsion", at)),
+				Strings.decimal(snappedf(Upgrades.powered(&"upgrade/torsion_stunned", at), 0.01))]
 		&"hammer":
-			return "Сильный удар задевает и всех в %s м вокруг: %d%% урона, без отброса." % [Strings.decimal(Upgrades.leveled(&"upgrade/hammer_radius")), Strings.percent(Upgrades.powered(&"upgrade/hammer"))]
+			return "Сильный удар задевает и всех в %s м вокруг: %d%% урона, без отброса." % [Strings.decimal(Upgrades.leveled(&"upgrade/hammer_radius", at)), Strings.percent(Upgrades.powered(&"upgrade/hammer", at))]
 		&"payback":
-			var blows := roundi(Upgrades.leveled(&"upgrade/payback_blows"))
-			return "После удара по герою %d следующих %s кулаком — урон +%d%%." % [blows, "взмаха" if blows % 10 >= 2 and blows % 10 <= 4 and (blows % 100 < 12 or blows % 100 > 14) else "взмахов", Strings.percent(Upgrades.powered(&"upgrade/payback"))]
+			var blows := roundi(Upgrades.leveled(&"upgrade/payback_blows", at))
+			return "После удара по герою %d следующих %s кулаком — урон +%d%%." % [blows, "взмаха" if blows % 10 >= 2 and blows % 10 <= 4 and (blows % 100 < 12 or blows % 100 > 14) else "взмахов", Strings.percent(Upgrades.powered(&"upgrade/payback", at))]
 		&"tumbler":
-			return "Герой простоял %s с: его не сдвинуть, входящий урон −%d%%, враги в %s м замедлены на %d%%." % [Strings.decimal(Upgrades.leveled(&"upgrade/tumbler_still")), Strings.percent(1.0 - Upgrades.powered(&"upgrade/tumbler_taken")),
-				Strings.decimal(Upgrades.leveled(&"upgrade/tumbler_radius")), Strings.percent(Upgrades.powered(&"upgrade/tumbler_slow"))]
+			return "Герой простоял %s с: его не сдвинуть, входящий урон −%d%%, враги в %s м замедлены на %d%%." % [Strings.decimal(Upgrades.leveled(&"upgrade/tumbler_still", at)), Strings.percent(1.0 - Upgrades.powered(&"upgrade/tumbler_taken", at)),
+				Strings.decimal(Upgrades.leveled(&"upgrade/tumbler_radius", at)), Strings.percent(Upgrades.powered(&"upgrade/tumbler_slow", at))]
 		&"heavy_hand":
 			var twice := is_equal_approx(Upgrades.tuned(&"upgrade/heavy_hand"), 2.0)
 			return "Третий удар серии бьёт %s и отбрасывает, как сильный удар: %d м/с." % ["вдвое" if twice else "×%s" % Strings.decimal(Upgrades.tuned(&"upgrade/heavy_hand")), roundi(_strike_push())]
 	return ""
 
 
-## Its cards' modifiers on the knobs (Upgrades.apply's `add`: key, op, value).
-static func apply(taken: Dictionary, add: Callable) -> void:
-	var times := func(id: StringName) -> int: return int(taken.get(id, 0))
-	if times.call(&"torsion") > 0:
-		add.call(&"strike/torsion", Tuning.Op.SET, Upgrades.powered(&"upgrade/torsion"))
-		add.call(&"strike/torsion_sec", Tuning.Op.SET, Upgrades.leveled(&"upgrade/torsion_sec"))
-		add.call(&"strike/torsion_stunned", Tuning.Op.SET, Upgrades.powered(&"upgrade/torsion_stunned"))
-	if times.call(&"hammer") > 0:
-		add.call(&"strike/hammer", Tuning.Op.SET, Upgrades.powered(&"upgrade/hammer"))
-		add.call(&"strike/hammer_radius", Tuning.Op.SET, Upgrades.leveled(&"upgrade/hammer_radius"))
-	if times.call(&"payback") > 0:
-		add.call(&"fists/payback", Tuning.Op.SET, Upgrades.powered(&"upgrade/payback"))
-		add.call(&"fists/payback_blows", Tuning.Op.SET, Upgrades.leveled(&"upgrade/payback_blows"))
-	if times.call(&"tumbler") > 0:
+## Its cards' modifiers on the knobs (Upgrades.apply's `add`: key, op, value), read at the levels of `taken`.
+func apply(taken: Dictionary, add: Callable) -> void:
+	if holds(taken, &"karepin"):
+		add.call(&"fists/damage_scale", Tuning.Op.ADD, Upgrades.punch(Upgrades.level_in(taken, &"karepin")))
+	if holds(taken, &"windup"):
+		# §8яс: the third punch's recovery (Fists.MIN_RECOVERY its floor).
+		add.call(&"fists/finisher_recovery", Tuning.Op.MUL, Upgrades.powered(&"upgrade/windup_recovery", taken))
+	if holds(taken, &"hydraulics"):
+		add.call(KNOCKBACK_KEY, Tuning.Op.MUL, Upgrades.powered(&"upgrade/hydraulics", taken))
+	if holds(taken, &"damper"):
+		add.call(&"player/damage_taken_scale", Tuning.Op.MUL, Upgrades.powered(&"upgrade/damper", taken))
+	if holds(taken, &"torsion"):
+		add.call(&"strike/torsion", Tuning.Op.SET, Upgrades.powered(&"upgrade/torsion", taken))
+		add.call(&"strike/torsion_sec", Tuning.Op.SET, Upgrades.leveled(&"upgrade/torsion_sec", taken))
+		add.call(&"strike/torsion_stunned", Tuning.Op.SET, Upgrades.powered(&"upgrade/torsion_stunned", taken))
+	if holds(taken, &"hammer"):
+		add.call(&"strike/hammer", Tuning.Op.SET, Upgrades.powered(&"upgrade/hammer", taken))
+		add.call(&"strike/hammer_radius", Tuning.Op.SET, Upgrades.leveled(&"upgrade/hammer_radius", taken))
+	if holds(taken, &"payback"):
+		add.call(&"fists/payback", Tuning.Op.SET, Upgrades.powered(&"upgrade/payback", taken))
+		add.call(&"fists/payback_blows", Tuning.Op.SET, Upgrades.leveled(&"upgrade/payback_blows", taken))
+	if holds(taken, &"tumbler"):
 		add.call(&"player/tumbler", Tuning.Op.SET, 1.0)
-		add.call(&"player/tumbler_still", Tuning.Op.SET, Upgrades.leveled(&"upgrade/tumbler_still"))
-		add.call(&"player/tumbler_taken", Tuning.Op.SET, Upgrades.powered(&"upgrade/tumbler_taken"))
-		add.call(&"player/tumbler_radius", Tuning.Op.SET, Upgrades.leveled(&"upgrade/tumbler_radius"))
-		add.call(&"player/tumbler_slow", Tuning.Op.SET, Upgrades.powered(&"upgrade/tumbler_slow"))
-	if times.call(&"heavy_hand") > 0:
+		add.call(&"player/tumbler_still", Tuning.Op.SET, Upgrades.leveled(&"upgrade/tumbler_still", taken))
+		add.call(&"player/tumbler_taken", Tuning.Op.SET, Upgrades.powered(&"upgrade/tumbler_taken", taken))
+		add.call(&"player/tumbler_radius", Tuning.Op.SET, Upgrades.leveled(&"upgrade/tumbler_radius", taken))
+		add.call(&"player/tumbler_slow", Tuning.Op.SET, Upgrades.powered(&"upgrade/tumbler_slow", taken))
+	if holds(taken, &"heavy_hand"):
 		# The third punch as the strong strike pushes; its tag stays the fists' (a brute's
 		# armour counts it one blow, a shield takes it as a fist - neither broken by it).
 		add.call(&"fists/heavy_hand", Tuning.Op.SET, Upgrades.tuned(&"upgrade/heavy_hand"))
@@ -128,8 +176,3 @@ static func apply(taken: Dictionary, add: Callable) -> void:
 ## The strong strike's push, m/s (the rung's «как у сильного удара», Strike.push).
 static func _strike_push() -> float:
 	return Strike.push()
-
-
-## What a card does to the run as it is taken (Styles.take, step 2).
-static func on_take(_run: RunState, _id: StringName) -> void:
-	pass

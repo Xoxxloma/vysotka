@@ -13,6 +13,8 @@ const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 var _player: Player
 var _controller: DrumController
 var _rig: Stage.DrumRig
+## The run whose cards the dash's two ask about (RunState.has_card).
+var _run := RunState.new()
 
 
 ## §8яо.4-5's numbers are at the game's power 1.5 (LEGACY_PINS' 1 is the catalog's); test_at_power_1 turns it.
@@ -28,6 +30,7 @@ func cleanup() -> void:
 
 ## A floor, the hero at the origin, the rewards' drum with `ids` in chambers 2, 3 ...
 func _stage(ids: Array[StringName] = []) -> void:
+	_run = RunState.new()
 	var body := StaticBody3D.new()
 	body.collision_layer = Layers.WORLD
 	var shape := CollisionShape3D.new()
@@ -43,7 +46,7 @@ func _stage(ids: Array[StringName] = []) -> void:
 	_player.global_position = Vector3.ZERO
 	var holder := Node.new()
 	add_node(holder)
-	_rig = Stage.add_drum(holder, _player)
+	_rig = Stage.add_drum(holder, _player, func() -> RunState: return _run)
 	_controller = _rig.drum
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
@@ -74,19 +77,25 @@ func _dash() -> Array[Vector3]:
 	return [from, _player.global_position]
 
 
-func _ups() -> Node3D:
+func _ups() -> DashUps:
 	return _rig.dash_ups
+
+
+## The run holds `taken` (id -> level), laid on the knobs as a choice's cards are.
+func _take(taken: Dictionary) -> void:
+	_run.upgrades.assign(taken)
+	Upgrades.apply(taken)
 
 
 func test_chronotrail_hurts_who_stands_in_its_strip_3_s() -> bool:
 	_stage()
-	Upgrades.apply({Upgrades.CHRONOTRAIL: 1})
-	check(DashUps.trail_on(), "§8яо.4 taken: on")
+	_take({&"chronotrail": 1})
+	check(_ups().trail_on(), "§8яо.4 taken: on")
 	var inside := _creep(Vector3(1.4, 0.0, 0.5))
 	var beside := _creep(Vector3(1.4, 0.0, 3.0))
 	await physics_frames(3)
 	var way := await _dash()
-	var strips: Array = _ups().call(&"strips")
+	var strips: Array = _ups().strips()
 	check_eq(strips.size(), 1, "§8яо.4 its strip along the dash")
 	if strips.is_empty():
 		return true
@@ -97,7 +106,7 @@ func test_chronotrail_hurts_who_stands_in_its_strip_3_s() -> bool:
 	check_near(dps, 10.0, "§8яо.4 at upgrade/power 1.5: 10 a second")
 	check_near(HP - inside.health.hp, dps * 3.0, "§8яо.4 one in it: chronotrail/dps %.0f a second for 3 s" % dps, dps * DashUps.TICK + 0.01)
 	check_near(beside.health.hp, HP, "§8яо.4 one beside it: nothing")
-	check(_ups().call(&"strips").is_empty(), "§8яо.4 gone after 3 s")
+	check(_ups().strips().is_empty(), "§8яо.4 gone after 3 s")
 	var after := inside.health.hp
 	await seconds(1.0)
 	check_near(inside.health.hp, after, "and it hurts no more")
@@ -110,7 +119,7 @@ func test_without_it_a_dash_leaves_no_strip_and_no_blow() -> bool:
 	await physics_frames(3)
 	await _dash()
 	await seconds(0.5)
-	check(_ups().call(&"strips").is_empty(), "not taken: no strip")
+	check(_ups().strips().is_empty(), "not taken: no strip")
 	check_near(near.health.hp, HP, "not taken: no blow at its end")
 	return true
 
@@ -123,7 +132,7 @@ func test_with_the_trail_its_strip_slows_and_hurts() -> bool:
 	_stage()
 	var trail := add_node(MetaTrail.new()) as MetaTrail
 	trail.setup(_player)
-	Upgrades.apply({Upgrades.CHRONOTRAIL: 1})
+	_take({&"chronotrail": 1})
 	var inside := _creep(Vector3(1.4, 0.0, 0.5))
 	await physics_frames(3)
 	await _dash()
@@ -135,8 +144,8 @@ func test_with_the_trail_its_strip_slows_and_hurts() -> bool:
 
 func test_hard_landing_strikes_where_the_dash_ends() -> bool:
 	_stage()
-	Upgrades.apply({Upgrades.HARD_LANDING: 1})
-	check(DashUps.landing_on(), "§8яо.5 taken: on")
+	_take({&"hard_landing": 1})
+	check(_ups().landing_on(), "§8яо.5 taken: on")
 	var near := _creep(Vector3(3.8, 0.0, 1.2))
 	var far := _creep(Vector3(3.8, 0.0, 4.5))
 	var at_start := _creep(Vector3(-0.6, 0.0, 1.2))
@@ -156,7 +165,7 @@ func test_hard_landing_strikes_where_the_dash_ends() -> bool:
 func test_with_kinetic_the_dash_strikes_at_both_ends() -> bool:
 	_stage([&"kinetic"])
 	check(_rig.augments.has(&"kinetic"), "control: «Кинетик» in the drum")
-	Upgrades.apply({Upgrades.HARD_LANDING: 1})
+	_take({&"hard_landing": 1})
 	var at_start := _creep(Vector3(-0.6, 0.0, 1.2))
 	var at_end := _creep(Vector3(3.8, 0.0, 1.2))
 	await physics_frames(3)
@@ -170,7 +179,7 @@ func test_with_kinetic_the_dash_strikes_at_both_ends() -> bool:
 func test_at_power_1_two_thirds_of_them() -> bool:
 	_stage()
 	Tuning.set_value(CardMarks.POWER, 1.0)
-	Upgrades.apply({Upgrades.CHRONOTRAIL: 1, Upgrades.HARD_LANDING: 1})
+	_take({&"chronotrail": 1, &"hard_landing": 1})
 	check_near(DashUps.trail_dps(), 10.0 * 2.0 / 3.0, "the lead: power 1 - its dps 10 / 1.5")
 	check_near(DashUps.landing_share(), 2.0 / 9.0, "and its share (ур. 1 a third) / 1.5")
 	var near := _creep(Vector3(3.8, 0.0, 1.2))
@@ -185,10 +194,11 @@ func test_at_power_1_two_thirds_of_them() -> bool:
 
 ## Each a card of three levels, offered till its top.
 func test_each_taken_to_its_top_level() -> bool:
-	for id: StringName in [Upgrades.CHRONOTRAIL, Upgrades.HARD_LANDING]:
+	for id: StringName in [&"chronotrail", &"hard_landing"]:
 		check(Upgrades.candidates({}).has(id), "§8яо %s offered" % id)
 		check(Upgrades.candidates({id: 1}).has(id) and Upgrades.candidates({id: 2}).has(id), "task 67 %s at 1 and 2: offered a level up" % id)
 		check(not Upgrades.candidates({id: 3}).has(id), "task 67 %s at its top: no more" % id)
-	Upgrades.apply({})
-	check(not DashUps.trail_on() and not DashUps.landing_on(), "not taken: both off")
+	_stage()
+	_take({})
+	check(not _ups().trail_on() and not _ups().landing_on(), "not taken: both off")
 	return true

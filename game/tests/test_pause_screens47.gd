@@ -201,7 +201,7 @@ func test_the_controls_name_the_device_s_keys() -> bool:
 ## longest line of effect large); every word inside its panel.
 func test_the_screens_fit_the_screen() -> bool:
 	var taken := {}
-	for id in Upgrades.ALL:
+	for id in StyleCards.offered_ids(1):
 		taken[id] = 1
 	taken[_perk()] = 1
 	_director(taken)

@@ -117,10 +117,10 @@ func _tagged(enemy: Node, tag: StringName, from: int) -> float:
 	return out
 
 
+## The run holds `taken` (id -> level), laid on the knobs as a choice's cards are.
 func _apply(taken: Dictionary) -> void:
-	for entry in ProjectSettings.get_global_class_list():
-		if entry["class"] == &"Upgrades":
-			load(entry["path"]).call(&"apply", taken)
+	director.run.upgrades.assign(taken)
+	Upgrades.apply(director.run.upgrades)
 
 
 func _gone() -> void:
@@ -135,11 +135,7 @@ func _setup(run_seed: int) -> bool:
 	no_hit_stop()
 	await stage()
 	# The upgrades in the game (their knobs are read once they act - default_of() is 0 before that).
-	var known: Array = []
-	for entry in ProjectSettings.get_global_class_list():
-		if entry["class"] == &"Upgrades":
-			known = (load(entry["path"]) as Script).get_script_constant_map().get("ALL", [])
-	if not known.has(&"chronotrail"):
+	if not StyleCards.has(&"chronotrail"):
 		pending("§8яо.4-5 the dash's upgrades - await chronotrail/sec in the game")
 		await finish()
 		return false

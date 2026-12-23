@@ -56,7 +56,7 @@ func test_one_swap_a_run_on_a_rest() -> bool:
 	MetaStore.path = META
 	var director := await _stairs(6721)
 	check(not director.swap_open(), "67.2 nothing taken - nothing to give up")
-	director.run.upgrades[Upgrades.KAREPIN] = 1
+	director.run.upgrades[&"karepin"] = 1
 	director.run.upgrades[&"keen_eye"] = 2
 	check_eq(director.ctx.purchases.swaps_left(), 1, "67.2 rest/swap_per_run 1 - no card, no perk needed")
 	check(director.swap_open(), "open on a rest")
@@ -82,8 +82,8 @@ func test_the_level_after_a_swap() -> bool:
 	check_eq([REST_SWAPS.level_after(3), REST_SWAPS.level_after(2), REST_SWAPS.level_after(1)], [2, 1, 1], "67.2 one under, never under 1")
 	MetaStore.path = META
 	var director := await _stairs(6722)
-	director.run.upgrades[Upgrades.KAREPIN] = 3
-	check(director.swap_upgrade(Upgrades.KAREPIN), "a card at 3 given up")
+	director.run.upgrades[&"karepin"] = 3
+	check(director.swap_upgrade(&"karepin"), "a card at 3 given up")
 	var offered := director.offered_upgrades()
 	if not offered.is_empty():
 		director.take_upgrade(offered[0])
@@ -141,7 +141,7 @@ func test_the_moonshiner_swaps_for_one_all_but_whole() -> bool:
 	check(who != null, "control: the moonshiner")
 	var health: Health = (_scene.get(&"player") as Node).get(&"health")
 	check_eq(_row_ids(), [&"opt_1"], "control: nothing taken - his drink")
-	_director.run.upgrades[Upgrades.KAREPIN] = 1
+	_director.run.upgrades[&"karepin"] = 1
 	health.heal(health.max_hp)
 	check_eq(_row_ids(), [&"opt_2"], "67.2 whole, a card taken: the swap, not the drink")
 	health.apply_hit(HitInfo.make(health.max_hp * 0.05, HitInfo.KIND_AREA))
@@ -156,7 +156,7 @@ func test_the_moonshiner_swaps_for_one_all_but_whole() -> bool:
 	_director.swap_offered.disconnect(on_offer)
 	check(offered[0], "67.2 his swap offered (the overlay's list)")
 	check(_director.swap_open(), "open in his room, no rest")
-	check(_director.swap_upgrade(Upgrades.KAREPIN), "a card given up")
+	check(_director.swap_upgrade(&"karepin"), "a card given up")
 	var cards := _director.offered_upgrades()
 	if not cards.is_empty():
 		_director.take_upgrade(cards[0])

@@ -335,7 +335,7 @@ func test_the_record_of_task_14() -> bool:
 	await _enter(Tiers.SKIRMISH, Tiers.FLATS)
 	var skirmish_room := _director.run.room
 	await _clear()
-	_director.run.upgrades[Upgrades.NANOREM] = 1
+	_director.run.upgrades[&"nanorem"] = 1
 	var low := health.max_hp * 0.3 - 1000.0
 	health.hp = low
 	await _enter(Tiers.FIGHT, Tiers.FLATS)
@@ -368,7 +368,7 @@ func test_the_record_of_task_14() -> bool:
 	check(last.has("hp_enter") and last.has("hp_exit") and last.has("kills_by_role") and last.has("nanorem_healed"), "the playtest record's rooms carry them")
 	check_eq((short["tier"] as Dictionary).get("first_brute_room"), fight_room, "and its tier")
 	check_eq((short["tier"] as Dictionary).get("kills_total"), 38, "its kills")
-	_director.run.upgrades.erase(Upgrades.NANOREM)
+	_director.run.upgrades.erase(&"nanorem")
 	return true
 
 
@@ -570,7 +570,7 @@ func test_the_record_of_the_choices_of_8b() -> bool:
 	if not forks.is_empty():
 		check_eq(forks[-1].get("change", "?"), expected, "§8б.18 what %s did" % taken)
 	# The boss's door: the fists' factors from the upgrades (§8б.15).
-	_director.run.upgrades = {Upgrades.KAREPIN: 2, Upgrades.REFLEX: 1, Upgrades.SYNAPSE: 1} as Dictionary[StringName, int]
+	_director.run.upgrades = {&"karepin": 2, &"reflex": 1, &"synapse": 1} as Dictionary[StringName, int]
 	await _enter(Tiers.BOSS)
 	var fists: Dictionary = _log.snapshot()["tier"].get("fists_at_boss", {})
 	check_eq(fists, {"damage": 1.3, "tempo": 1.2, "product": 1.56}, "§8б.24 at her door: «Карепин» ×2, «Рефлекс» ×1")

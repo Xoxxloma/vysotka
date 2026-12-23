@@ -11,7 +11,7 @@ const HINTS_FROM := 0.915
 
 
 func test_every_upgrade_has_its_poster_and_slogan() -> bool:
-	for id in Upgrades.ALL:
+	for id in StyleCards.offered_ids(1):
 		var poster := CardChoiceScreen.poster_of(id)
 		check(poster != null, "task 30: %s's poster" % id)
 		if poster != null:
@@ -25,7 +25,7 @@ func test_every_upgrade_has_its_poster_and_slogan() -> bool:
 
 ## The band at the bottom plain cream (no red): the name and the slogan read on it.
 func test_the_posters_band_is_plain_cream() -> bool:
-	for id in Upgrades.ALL:
+	for id in StyleCards.offered_ids(1):
 		var poster := CardChoiceScreen.poster_of(id)
 		if poster == null:
 			continue
@@ -60,7 +60,7 @@ func test_the_posters_band_is_plain_cream() -> bool:
 func _open(ids: Array[StringName]) -> CardChoiceScreen:
 	var cards: Array[Dictionary] = []
 	for id in ids:
-		cards.append(Upgrades.card(id))
+		cards.append(Upgrades.card(null, id))
 	var screen := CardChoiceScreen.new()
 	add_node(screen)
 	screen.open("УЛУЧШЕНИЕ", cards)
@@ -78,7 +78,7 @@ func test_the_card_is_the_poster_with_its_name_and_slogan() -> bool:
 			continue
 		var title := poster.find_child("Title", true, false) as Label
 		var slogan := poster.find_child("Slogan", true, false) as Label
-		check(title != null and title.text == "«%s»" % Upgrades.TITLES[id], "its name in its band: %s" % (title.text if title != null else "none"))
+		check(title != null and title.text == "«%s»" % Upgrades.title_of(id), "its name in its band: %s" % (title.text if title != null else "none"))
 		check(slogan != null and slogan.text == CardChoiceScreen.slogan_of(id), "its slogan in its band")
 		if title != null and slogan != null:
 			var band := Rect2(poster.global_position + Vector2(0.0, poster.size.y * (1.0 - CardChoiceScreen.POSTER_BAND)), Vector2(poster.size.x, poster.size.y * CardChoiceScreen.POSTER_BAND))
@@ -100,7 +100,7 @@ func test_it_all_fits_at_1600_by_900() -> bool:
 	var before := root.size
 	root.size = Vector2i(1600, 900)
 	var view := Rect2(Vector2.ZERO, Vector2(1600.0, 900.0))
-	var all: Array[StringName] = Upgrades.ALL.duplicate()
+	var all: Array[StringName] = StyleCards.offered_ids(1).duplicate()
 	for start in range(0, all.size(), 3):
 		var ids: Array[StringName] = all.slice(start, mini(start + 3, all.size()))
 		var screen := _open(ids)

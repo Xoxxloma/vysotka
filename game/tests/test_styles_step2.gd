@@ -73,7 +73,7 @@ func test_the_new_cards_in_the_pool_at_step_two() -> bool:
 		check(not pool.has(id), "§8яс.11 a rung never offered: %s" % id)
 	for id in StyleCards.crossings():
 		check(not pool.has(id), "§8яс.11 a crossing not before 2 + 2: %s" % id)
-	check_eq(Upgrades.card(&"caliber").get("title"), "Накал Корчатова", "its card's name (the scriptwriter, task 46)")
+	check_eq(Upgrades.card(null, &"caliber").get("title"), "Накал Корчатова", "its card's name (the scriptwriter, task 46)")
 	return true
 
 
@@ -147,7 +147,7 @@ func test_the_new_cards_as_the_catalog() -> bool:
 			check_eq(Upgrades.line(id), row[1], "§8яс.11 the crossing «%s» as the catalog" % title)
 		else:
 			_check_levels(id, upgrades)
-	for id in Upgrades.ALL:
+	for id in StyleCards.offered_ids(1):
 		_check_levels(id, upgrades)
 	return true
 
@@ -168,13 +168,13 @@ func test_the_new_cards_with_their_posters_fit() -> bool:
 	var before := root.size
 	root.size = Vector2i(1600, 900)
 	var view := Rect2(Vector2.ZERO, Vector2(1600.0, 900.0))
-	var ids := StyleCards.offered_ids()
+	var ids := StyleCards.offered_ids(2)
 	ids.append_array(StyleCards.crossings())
 	for start in range(0, ids.size(), 3):
 		var some: Array[StringName] = ids.slice(start, mini(start + 3, ids.size()))
 		var cards: Array[Dictionary] = []
 		for id in some:
-			cards.append(Upgrades.card(id))
+			cards.append(Upgrades.card(null, id))
 		var screen := CardChoiceScreen.new()
 		add_node(screen)
 		screen.open("УЛУЧШЕНИЕ", cards)

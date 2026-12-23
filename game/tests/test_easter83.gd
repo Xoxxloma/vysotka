@@ -317,7 +317,7 @@ func test_the_card_a_level_higher() -> bool:
 	check_eq(offered.size(), 3, "its choice of three")
 	check(_director.get_rewards().is_empty(), "the scrap and the wish gone")
 	for id in offered:
-		var card := Upgrades.card(id)
+		var card := Upgrades.card(_director.run, id)
 		check(int(card["level"]) == -1 or int(card["level"]) >= mini(int(card["level_from"]) + 2, 3), "§8яяа.2 «%s» a level higher (%d from %d)" % [card["title"], card["level"], card.get("level_from", 0)])
 	return true
 

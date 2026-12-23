@@ -300,7 +300,7 @@ static func chamber_kind(drum: Drum, chamber: int) -> StringName:
 ## (Upgrades.list_text's).
 static func _upgrade_order(taken: Dictionary) -> Array[StringName]:
 	var out: Array[StringName] = []
-	for id: StringName in Upgrades.ALL + StyleCards.all_ids() + TeacherTasks.PERKS.keys():
+	for id: StringName in StyleCards.all_ids() + TeacherTasks.PERKS.keys():
 		if int(taken.get(id, 0)) > 0 and not out.has(id):
 			out.append(id)
 	return out

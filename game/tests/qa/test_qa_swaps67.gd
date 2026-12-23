@@ -165,7 +165,7 @@ func test_a_rest_s_swap_brings_new_cards_a_level_under() -> bool:
 	var offered: Array = director.call(&"offered_upgrades")
 	check(offered.size() == 3 and not offered.has(given), "§8яу.62 three in its place, not it: %s" % [offered])
 	for id: StringName in offered:
-		var card: Dictionary = Upgrades.card(id)
+		var card: Dictionary = Upgrades.card(director.run if director != null else null, id)
 		if int(card.get("level", -1)) >= 0:
 			check_eq(int(card.get("level", -1)), 2, "§8яу.62 «%s» comes a level under the one given up (3 -> 2)" % card.get("title", id))
 	if not offered.is_empty():
@@ -223,7 +223,7 @@ func test_the_moonshiner_swaps_for_one_whole() -> bool:
 	if who == null:
 		await _done()
 		return true
-	_hold({Upgrades.KAREPIN: 2})
+	_hold({&"karepin": 2})
 	var health := player.health
 	health.apply_hit(HitInfo.make(health.max_hp * 0.5, HitInfo.KIND_AREA))
 	check_eq(director.event_rows().map(func(row: Dictionary) -> StringName: return StringName(row["id"])), [&"opt_1"], "§8яу.64 hurt (50 %%): his drink as before")
@@ -238,10 +238,10 @@ func test_the_moonshiner_swaps_for_one_whole() -> bool:
 	await press_key(KEY_ENTER)
 	await physics_frames(3)
 	var offered: Array = director.call(&"offered_upgrades")
-	check(offered.size() == 3 and not offered.has(Upgrades.KAREPIN), "§8яу.64 three in place of «Карепин»: %s" % [offered])
+	check(offered.size() == 3 and not offered.has(&"karepin"), "§8яу.64 three in place of «Карепин»: %s" % [offered])
 	for id: StringName in offered:
-		if int(Upgrades.card(id).get("level", -1)) >= 0:
-			check_eq(int(Upgrades.card(id).get("level", -1)), 1, "§8яу.64 «%s» a level under the one given up (2 -> 1)" % Upgrades.title_of(id))
+		if int(Upgrades.card(director.run if director != null else null, id).get("level", -1)) >= 0:
+			check_eq(int(Upgrades.card(director.run if director != null else null, id).get("level", -1)), 1, "§8яу.64 «%s» a level under the one given up (2 -> 1)" % Upgrades.title_of(id))
 	if not offered.is_empty():
 		await press_key(KEY_1)
 		await physics_frames(3)
@@ -320,9 +320,9 @@ func test_the_author_s_old_save() -> bool:
 		rewards.call(&"next_upgrade_draw")
 		for id in ids:
 			rolls += 1
-			if Upgrades.offered_level(id) > 1:
+			if Upgrades.offered_level(director.run, id) > 1:
 				higher += 1
-	Upgrades.offer_levels({})
+	Upgrades.offer_levels(director.run, {})
 	var share := float(higher) / float(rolls)
 	check(absf(share - 0.10) <= 3.0 * sqrt(0.09 / float(rolls)), "§8яь.3 «Допуск» 2 steps: a new card at 2 in %.3f of %d (10 %%)" % [share, rolls])
 	await _done_keeping_file()
