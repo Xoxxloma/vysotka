@@ -77,11 +77,6 @@ func stops_thrown() -> bool:
 	return true
 
 
-## Never put back out of walls (EnemyUnstuck): it stands where the roof set it.
-func is_fixed_body() -> bool:
-	return true
-
-
 func is_active() -> bool:
 	return not broken and super.is_active()
 
