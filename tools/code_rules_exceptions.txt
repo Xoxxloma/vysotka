@@ -111,7 +111,7 @@ func | game/tests/test_house_memory.gd::test_the_favourite_path_shut_at_the_firs
 func | game/tests/test_integ_look22.gd::test_a_resident_s_talk_through_the_real_scene | game-developer | 2027-01-31 | max 64; line 88, 64 lines of code
 func | game/tests/test_loader_rod30.gd::test_its_forks_on_rods_in_the_thrust | game-developer | 2027-01-31 | max 64; line 13, 64 lines of code
 func | game/tests/test_lone_healers42.gd::test_lone_healers_come_up_and_die_to_his_fists | game-developer | 2027-01-31 | max 64; line 14, 64 lines of code
-func | game/tests/test_perk_shop.gd::test_the_notebook_s_tabs | game-developer | 2027-01-31 | max 61; line 272, 61 lines of code
+func | game/tests/test_perk_shop.gd::test_the_notebook_s_tabs | game-developer | 2027-01-31 | max 61; line 274, 61 lines of code
 func | game/tests/test_revive80.gd::test_one_life_stands_up_at_25_then_dies | game-developer | 2027-01-31 | max 68; line 136, 68 lines of code
 func | game/tests/test_room_look.gd::test_the_obstacles_are_junk_on_a_plinth | game-developer | 2027-01-31 | max 97; line 180, 97 lines of code
 func | game/tests/test_roulette31.gd::test_in_its_room | game-developer | 2027-01-31 | max 64; line 184, 64 lines of code
