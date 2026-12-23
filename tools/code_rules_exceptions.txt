@@ -28,8 +28,8 @@ func | game/tests/qa/test_qa_decree_crowding31.gd::_walk_room | game-qa-setup | 
 func | game/tests/qa/test_qa_decree_flood31.gd::test_the_flood_slows_and_holds_the_dashes | game-qa-setup | 2027-01-31 | max 67; line 17, 67 lines of code
 func | game/tests/qa/test_qa_decree_jog31.gd::test_standing_idle_burns_and_moving_does_not | game-qa-setup | 2027-01-31 | max 63; line 23, 63 lines of code
 func | game/tests/qa/test_qa_decree_layout31.gd::test_the_decrees_lie_by_8yam_1_on_every_path | game-qa-setup | 2027-01-31 | max 80; line 38, 80 lines of code
-func | game/tests/qa/test_qa_decree_signs31.gd::test_a_decree_announces_itself_and_is_recorded | game-qa-setup | 2027-01-31 | max 74; line 33, 74 lines of code
-func | game/tests/qa/test_qa_decree_signs31.gd::test_the_doors_show_the_decrees_behind_them | game-qa-setup | 2027-01-31 | max 83; line 173, 83 lines of code
+func | game/tests/qa/test_qa_decree_signs31.gd::test_a_decree_announces_itself_and_is_recorded | game-qa-setup | 2027-01-31 | max 74; line 35, 74 lines of code
+func | game/tests/qa/test_qa_decree_signs31.gd::test_the_doors_show_the_decrees_behind_them | game-qa-setup | 2027-01-31 | max 83; line 175, 83 lines of code
 func | game/tests/qa/test_qa_doors47.gd::test_the_fork_doors_take_turns_on_the_walls | game-qa-setup | 2027-01-31 | max 63; line 180, 63 lines of code
 func | game/tests/qa/test_qa_doors47.gd::test_the_stencil_the_doorway_and_its_light | game-qa-setup | 2027-01-31 | max 71; line 99, 71 lines of code
 func | game/tests/qa/test_qa_enemies21.gd::_new_mix_problems | game-qa-setup | 2027-01-31 | max 99; line 607, 99 lines of code
@@ -114,7 +114,7 @@ func | game/tests/test_lone_healers42.gd::test_lone_healers_come_up_and_die_to_h
 func | game/tests/test_perk_shop.gd::test_the_notebook_s_tabs | game-developer | 2027-01-31 | max 61; line 274, 61 lines of code
 func | game/tests/test_revive80.gd::test_one_life_stands_up_at_25_then_dies | game-developer | 2027-01-31 | max 68; line 136, 68 lines of code
 func | game/tests/test_room_look.gd::test_the_obstacles_are_junk_on_a_plinth | game-developer | 2027-01-31 | max 97; line 180, 97 lines of code
-func | game/tests/test_roulette31.gd::test_in_its_room | game-developer | 2027-01-31 | max 64; line 184, 64 lines of code
+func | game/tests/test_roulette31.gd::test_in_its_room | game-developer | 2027-01-31 | max 64; line 186, 64 lines of code
 func | game/tests/test_sound.gd::test_the_events_of_13_8 | game-developer | 2027-01-31 | max 68; line 152, 68 lines of code
 func | game/tests/test_tier_log.gd::test_the_record_of_a_tier | game-developer | 2027-01-31 | max 130; line 182, 130 lines of code
 func | game/tests/test_tier_log.gd::test_the_record_of_the_boss_fight | game-developer | 2027-01-31 | max 63; line 418, 63 lines of code
