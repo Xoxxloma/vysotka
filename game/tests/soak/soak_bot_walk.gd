@@ -243,8 +243,8 @@ func _route(arena: Arena, from: Vector3, to: Vector3) -> PackedVector3Array:
 
 func _aim(player: Node3D, direction: Vector3) -> void:
 	var flat := _flat(direction)
-	if flat.length() > 0.01 and player.has_method(&"set_aim_override"):
-		player.call(&"set_aim_override", flat.normalized())
+	if flat.length() > 0.01 and player is Player:
+		(player as Player).set_aim_override(flat.normalized())
 
 
 func _set_move(direction: Vector3) -> void:

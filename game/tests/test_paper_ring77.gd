@@ -14,14 +14,14 @@ const MESH_SURFACES := 256
 const HALL := Rect2(-15.0, -15.0, 30.0, 30.0)
 
 
-func _ring(speed: float, gaps: Array[Vector2] = []) -> Node3D:
-	var ring: Node3D = CIRCULAR.new().setup(null, Vector3.ZERO, HALL, 2.0, speed, 0.6, 0.1, 16.0, 4.0, gaps)
+func _ring(speed: float, gaps: Array[Vector2] = []) -> CIRCULAR:
+	var ring := CIRCULAR.new().setup(null, Vector3.ZERO, HALL, 2.0, speed, 0.6, 0.1, 16.0, 4.0, gaps)
 	add_node(ring)
-	return ring
+	return ring as CIRCULAR
 
 
-func _spots(ring: Node3D) -> PackedVector3Array:
-	return ring.call(&"sheet_spots") as PackedVector3Array
+func _spots(ring: CIRCULAR) -> PackedVector3Array:
+	return ring.sheet_spots()
 
 
 func _nearest(spots: PackedVector3Array, index: int) -> float:
@@ -38,7 +38,7 @@ func test_sheets_apart_and_still_a_ring() -> bool:
 	var close := 0
 	var sparse := 0
 	var worst := Vector2(INF, 0.0)
-	while is_instance_valid(ring) and float(ring.call(&"reach")) < 14.0:
+	while is_instance_valid(ring) and ring.reach() < 14.0:
 		await physics_frames(1)
 		var spots := _spots(ring)
 		if spots.size() < 2:
@@ -60,7 +60,7 @@ func test_each_sheet_keeps_its_place() -> bool:
 	var before := PackedFloat32Array()
 	var jumped := 0
 	var ticks := 0
-	while is_instance_valid(ring) and float(ring.call(&"reach")) < 14.0:
+	while is_instance_valid(ring) and ring.reach() < 14.0:
 		await physics_frames(1)
 		var now := PackedFloat32Array()
 		for spot in _spots(ring):
@@ -94,7 +94,7 @@ func test_band_mesh_held_whole() -> bool:
 	# All inside the hall, no gaps: the most pieces its band ever has.
 	var ring := _ring(1.0)
 	var most := 0
-	while is_instance_valid(ring) and float(ring.call(&"reach")) < 2.6:
+	while is_instance_valid(ring) and ring.reach() < 2.6:
 		await physics_frames(1)
 		var band := ring.get_node_or_null(^"Ring") as MeshInstance3D
 		if band != null and band.mesh != null:

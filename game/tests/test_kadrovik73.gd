@@ -116,7 +116,7 @@ func test_a_volley_of_stamps_aimed_ahead() -> bool:
 	await physics_frames(2)
 	_free_group(STAMP.GROUP)
 	_player.velocity = Vector3(7.0, 0.0, 0.0)
-	var hold: float = kadr.moves.call(&"run", &"stamp")
+	var hold: float = kadr.moves.run(&"stamp")
 	var stamps := _in_group(STAMP.GROUP)
 	check(stamps.size() >= 2 and stamps.size() <= 4, "2-4 plates at once: %d" % stamps.size())
 	check(hold < 0.8, "faster than task 72's 0.8 s: %.2f" % hold)
@@ -125,7 +125,7 @@ func test_a_volley_of_stamps_aimed_ahead() -> bool:
 	check(ahead, "a plate ahead of his run")
 	_free_group(STAMP.GROUP)
 	kadr.section = 2
-	kadr.moves.call(&"run", &"stamp")
+	kadr.moves.run(&"stamp")
 	check_eq(_in_group(STAMP.GROUP).size(), 3, "late: three at once (task 78.5, was four)")
 	return true
 
@@ -135,7 +135,7 @@ func test_a_run_of_stamps() -> bool:
 	var kadr := _still()
 	await physics_frames(2)
 	_free_group(STAMP.GROUP)
-	var hold: float = kadr.moves.call(&"run", &"stamp_run")
+	var hold: float = kadr.moves.run(&"stamp_run")
 	check_eq(_in_group(STAMP.GROUP).size(), 1, "the first at once")
 	check(await _until(func() -> bool: return _in_group(STAMP.GROUP).size() >= roundi(Tuning.f(&"kadr/run_count", 0.0)), hold + 0.2), "then the rest")
 	return true
@@ -143,11 +143,11 @@ func test_a_run_of_stamps() -> bool:
 
 # --- «Циркуляр» --------------------------------------------------------------------------
 
-func _ring(kadr: Kadrovik) -> Node3D:
+func _ring(kadr: Kadrovik) -> CIRCULAR:
 	_free_group(CIRCULAR.GROUP)
-	kadr.moves.call(&"run", &"circular")
+	kadr.moves.run(&"circular")
 	var rings := _in_group(CIRCULAR.GROUP)
-	return rings[0] as Node3D if rings.size() == 1 else null
+	return rings[0] as CIRCULAR if rings.size() == 1 else null
 
 
 ## The ring goes out of his desk faster than the hero runs and strikes him standing - once.
@@ -183,7 +183,7 @@ func test_the_dash_goes_through_the_ring() -> bool:
 		return true
 	var hp := _player.health.hp
 	var at := Vector2(_player.global_position.x, _player.global_position.z).length()
-	check(await _until(func() -> bool: return float(ring.call(&"reach")) >= at - 2.4, 3.0), "the ring near him")
+	check(await _until(func() -> bool: return ring.reach() >= at - 2.4, 3.0), "the ring near him")
 	_player.control_enabled = true
 	check(_player.dash_toward(Vector3.FORWARD), "control: he dashed at the desk")
 	check(await _until(func() -> bool: return _in_group(CIRCULAR.GROUP).is_empty(), 4.0), "it went out")
@@ -203,7 +203,7 @@ func test_a_dash_away_is_caught() -> bool:
 		check(false, "one ring")
 		return true
 	var hp := _player.health.hp
-	check(await _until(func() -> bool: return float(ring.call(&"reach")) >= 2.6, 3.0), "the ring near him")
+	check(await _until(func() -> bool: return ring.reach() >= 2.6, 3.0), "the ring near him")
 	_player.control_enabled = true
 	_player.dash_toward(Vector3.BACK)
 	check(await _until(func() -> bool: return _in_group(CIRCULAR.GROUP).is_empty(), 4.0), "it went out")
@@ -246,7 +246,7 @@ func test_late_rings_have_gaps_and_come_doubled() -> bool:
 	check(await _until(func() -> bool: return _in_group(CIRCULAR.GROUP).is_empty(), 4.0), "it went out")
 	check_near(_player.health.hp, hp, "in its gap - no hurt")
 	_free_group(CIRCULAR.GROUP)
-	kadr.moves.call(&"run", &"circular_double")
+	kadr.moves.run(&"circular_double")
 	check_eq(_in_group(CIRCULAR.GROUP).size(), 1, "the first ring at once")
 	check(await _until(func() -> bool: return _in_group(CIRCULAR.GROUP).size() == 2, Tuning.f(&"kadr/ring_double", 0.0) + 0.2), "the second after it")
 	return true
@@ -256,7 +256,7 @@ func test_late_rings_have_gaps_and_come_doubled() -> bool:
 func test_the_resolution_crossed() -> bool:
 	var kadr := _still()
 	await physics_frames(2)
-	kadr.moves.call(&"run", &"resolution_cross")
+	kadr.moves.run(&"resolution_cross")
 	var lines := _in_group(RESOLUTION.GROUP)
 	check_eq(lines.size(), 2, "two lines")
 	var axes := lines.map(func(n: Node) -> bool: return bool(n.get(&"along_z")))

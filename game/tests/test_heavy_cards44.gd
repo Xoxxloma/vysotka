@@ -7,6 +7,7 @@ const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const MAIN_SCENE := preload("res://main.tscn")
 const SOURCE := &"test_heavy_cards44"
+const Tumbler := preload("res://player/tumbler.gd")
 const ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down", &"dash", &"punch", &"grab"]
 ## The catalog's lines: [at power 1.5 (the game), at power 1].
 const LINES: Dictionary[StringName, Array] = {
@@ -162,11 +163,11 @@ func test_payback_the_next_four_swings() -> bool:
 func test_tumbler_stands_still() -> bool:
 	_begin()
 	Upgrades.apply({&"tumbler": 1})
-	var tumbler := _player.get_node(^"Tumbler")
+	var tumbler := _player.get_node(^"Tumbler") as Tumbler
 	await seconds(0.3)
-	check(not tumbler.call(&"is_standing"), "not before 0.5 s")
+	check(not tumbler.is_standing(), "not before 0.5 s")
 	await seconds(0.3)
-	check(tumbler.call(&"is_standing"), "§8яс.11 still 0.5 s: he stands")
+	check(tumbler.is_standing(), "§8яс.11 still 0.5 s: he stands")
 	check_near(Tuning.f(&"player/damage_taken_scale", 1.0), Upgrades.powered_at(&"upgrade/tumbler_taken", 1), "the damage he takes by the card")
 	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.0, "81.3: the fists' as ever (its share gone)")
 	_player.velocity = Vector3.ZERO
@@ -179,7 +180,7 @@ func test_tumbler_stands_still() -> bool:
 	check(not _strike.is_winding_up(), "the mop still does (BREAK_TAGS)")
 	Input.action_press(&"move_right")
 	await physics_frames(2)
-	check(not tumbler.call(&"is_standing"), "moving: no stand")
+	check(not tumbler.is_standing(), "moving: no stand")
 	check_near(Tuning.f(&"player/damage_taken_scale", 1.0), 1.0, "its modifiers gone")
 	Input.action_release(&"move_right")
 	_player.velocity = Vector3.ZERO

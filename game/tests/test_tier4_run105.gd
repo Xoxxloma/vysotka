@@ -8,6 +8,7 @@ const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const HEAVY := preload("res://run/decrees/heavy.gd")
 const SUMMARY := preload("res://run/run_summary.gd")
+const DOORS := preload("res://run/director/doors.gd")
 ## Tier 4's multipliers.
 const HP := 1.8
 const CREEP_HP := 1.15
@@ -230,8 +231,7 @@ func test_tier_4_places_and_texts() -> bool:
 
 
 func _sign(tier: int) -> String:
-	var doors := load("res://run/director/doors.gd") as GDScript
-	return str(doors.call(&"boss_sign", tier))
+	return DOORS.boss_sign(tier)
 
 
 # --- the run ----------------------------------------------------------------------

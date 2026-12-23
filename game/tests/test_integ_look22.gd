@@ -118,8 +118,8 @@ func test_a_resident_s_talk_through_the_real_scene() -> bool:
 	var hud := overlay.hud
 	var panel := overlay.talk_panel
 	check(_shown(hud, "Resources") and _shown(hud, "Drum"), "control: the HUD in his room")
-	var player: Node3D = _scene.get(&"player")
-	player.call(&"teleport", who.global_position + Vector3(0.0, 0.0, 1.4))
+	var player: Player = _scene.get(&"player")
+	player.teleport(who.global_position + Vector3(0.0, 0.0, 1.4))
 	await physics_frames(3)
 	who.talk_asked.emit()
 	await physics_frames(10)

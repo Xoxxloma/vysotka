@@ -41,10 +41,10 @@ func _in_the_room(event: StringName) -> Resident:
 		add_node(_scene)
 		await physics_frames(4)
 		_director = _scene.get(&"director")
-	for tier in [1, 2]:
+	for tier: int in [1, 2]:
 		var stops: Array = NeighbourTour.STOPS[tier]
 		if stops.has(event):
-			(_director.services.f1 as Node).call(&"start_tour", tier, 1)
+			_director.services.f1.start_tour(tier, 1)
 			await physics_frames(2)
 			_director.run.room = stops.find(event) + 1
 			_director.start_room()
@@ -88,7 +88,7 @@ func test_each_stands_his_own_the_queue_three_apart() -> bool:
 func test_a_gesture_now_and_then_the_held_arm_still() -> bool:
 	var who := await _in_the_room(ResidentEvents.MOONSHINE)
 	var look := who.get_node_or_null(^"Look") as CharacterVisual if who != null else null
-	check(look != null and not (look.call(&"gestures") as PackedStringArray).is_empty(), "control: the moonshiner's gestures")
+	check(look != null and not (look as NEIGHBOUR_LOOK).gestures().is_empty(), "control: the moonshiner's gestures")
 	if look == null:
 		return true
 	var stand := look.current_animation()

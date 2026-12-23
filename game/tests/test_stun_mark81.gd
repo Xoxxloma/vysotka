@@ -32,7 +32,7 @@ func _enemy(scene: PackedScene, at: Vector3) -> Enemy:
 
 
 func _shown(mark: Variant) -> bool:
-	return is_instance_valid(mark) and bool((mark as Node3D).call(&"shown")) and (mark as Node3D).is_visible_in_tree()
+	return is_instance_valid(mark) and (mark as STUN_MARK).shown() and (mark as Node3D).is_visible_in_tree()
 
 
 func test_the_circle_of_stars_by_default_and_none_at_0() -> bool:
@@ -46,7 +46,7 @@ func test_the_circle_of_stars_by_default_and_none_at_0() -> bool:
 	await frames(3)
 	check(creep.is_stunned(), "control: stunned")
 	check(_shown(mark), "by default: stunned - seen")
-	check_eq(int(mark.call(&"look")), STUN_MARK.LOOK_CIRCLE, "the circle of stars")
+	check_eq((mark as STUN_MARK).look(), STUN_MARK.LOOK_CIRCLE, "the circle of stars")
 	var stars := 0
 	for part in mark.find_children("Lit", "MeshInstance3D", true, false):
 		stars += 1 if (part as MeshInstance3D).is_visible_in_tree() else 0
@@ -105,7 +105,7 @@ func test_seen_while_stunned_and_gone_with_it() -> bool:
 		creep.stun(0.5)
 		await frames(2)
 		check(_shown(mark), "look %d: stunned - seen" % look)
-		check_eq(int(mark.call(&"look")), look, "look %d: the knob's look" % look)
+		check_eq((mark as STUN_MARK).look(), look, "look %d: the knob's look" % look)
 		var over := mark.global_position - creep.global_position
 		check(over.y > 1.0 and Vector2(over.x, over.z).length() < 0.01, "look %d: over its head: %s" % [look, over])
 		await seconds(0.3)

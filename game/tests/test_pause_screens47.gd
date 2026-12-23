@@ -118,8 +118,8 @@ func test_the_build_shows_each_card_with_its_poster() -> bool:
 		else:
 			check(build.card_poster(id) == null and button.find_child("Frame", true, false) != null, "%s: no poster - its frame" % id)
 	# The copies are levels - the one taken twice ур. 2 (●●○), no «×N».
-	var level := build.card_button(&"karepin").find_child("Pips", true, false)
-	check(level != null and PIPS.glyphs(level.call(&"marks")) == "●●○", "the one taken twice: level 2, ●●○")
+	var level := build.card_button(&"karepin").find_child("Pips", true, false) as PIPS
+	check(level != null and PIPS.glyphs(level.marks()) == "●●○", "the one taken twice: level 2, ●●○")
 	check(build.card_button(&"karepin").find_child("Times", true, false) == null, "no «×2»: a level now")
 	check(build.card_button(ids[0]).has_focus(), "the focus on the first card")
 	check_eq(build.shown_id(), ids[0], "the first card large")

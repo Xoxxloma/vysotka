@@ -114,7 +114,7 @@ func _clear() -> void:
 		if _director.state != RunDirector.State.FIGHT:
 			return
 		for enemy in _waves.get_enemies():
-			if not enemy.has_method(&"seed_with"):
+			if not (enemy is BossStub):
 				(enemy.get_node(^"Health") as Health).apply_hit(HitInfo.make(999.0, HitInfo.KIND_MELEE))
 		await physics_frames(2)
 
@@ -250,15 +250,15 @@ func test_the_record_of_a_tier() -> bool:
 	# The boss: two blows as the cook, a change, one as the cleaner, her fall.
 	await _enter(Tiers.BOSS)
 	await physics_frames(5)
-	var boss: Node3D = null
+	var boss: BossStub = null
 	for enemy in _waves.get_enemies():
-		if enemy.has_method(&"seed_with"):
-			boss = enemy
+		if enemy is BossStub:
+			boss = enemy as BossStub
 	check(boss != null, "control: the boss's stand-in came")
 	if boss != null:
 		boss.emit_signal(&"persona_changed", &"cleaner", &"start")  # 47.5: a short entrance's head, turned as she enters.
 		for blow in 2: Events.player_hit.emit(HitInfo.make(10.0, HitInfo.KIND_MELEE, boss))
-		boss.call(&"change_persona", &"cleaner")
+		boss.change_persona(&"cleaner")
 		Events.player_hit.emit(HitInfo.make(7.0, HitInfo.KIND_MELEE, boss))
 		await seconds(0.5)
 		Events.boss_fell.emit(boss)
@@ -436,10 +436,10 @@ func test_the_record_of_the_boss_fight() -> bool:
 	await _build()
 	await _enter(Tiers.BOSS)
 	await physics_frames(5)
-	var boss: Node3D = null
+	var boss: BossStub = null
 	for enemy in _waves.get_enemies():
-		if enemy.has_method(&"seed_with"):
-			boss = enemy
+		if enemy is BossStub:
+			boss = enemy as BossStub
 	check(boss != null, "control: the boss's stand-in came")
 	if boss == null:
 		return true
@@ -450,7 +450,7 @@ func test_the_record_of_the_boss_fight() -> bool:
 	boss.emit_signal(&"turn_ended", &"cook", 30.0)
 	await seconds(0.5)
 	boss.emit_signal(&"phase_changed", 2)
-	boss.call(&"change_persona", &"concierge")
+	boss.change_persona(&"concierge")
 	boss.emit_signal(&"shield_raised")
 	boss.emit_signal(&"shield_broken", &"thrown")
 	boss.emit_signal(&"shield_broken", &"change")
@@ -508,10 +508,10 @@ func test_her_last_turn_once_and_a_turn_in_the_phase_it_began() -> bool:
 	await _build()
 	await _enter(Tiers.BOSS)
 	await physics_frames(5)
-	var boss: Node3D = null
+	var boss: BossStub = null
 	for enemy in _waves.get_enemies():
-		if enemy.has_method(&"seed_with"):
-			boss = enemy
+		if enemy is BossStub:
+			boss = enemy as BossStub
 	check(boss != null, "control: the boss's stand-in came")
 	if boss == null:
 		return true
@@ -521,7 +521,7 @@ func test_her_last_turn_once_and_a_turn_in_the_phase_it_began() -> bool:
 	# The switch out of phase 1, as the Boss does it: the phase first, then the turn.
 	boss.emit_signal(&"phase_changed", 2)
 	boss.emit_signal(&"turn_ended", &"cook", 20.0)
-	boss.call(&"change_persona", &"cleaner")
+	boss.change_persona(&"cleaner")
 	hero.call(10.0)
 	# Her fall: turn_ended with the felling blow (15) in it, the blow's hit after.
 	boss.emit_signal(&"turn_ended", &"cleaner", 25.0)

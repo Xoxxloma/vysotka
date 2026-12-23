@@ -6,6 +6,8 @@ extends TestCase
 const SOURCE := &"test_stairs_e51"
 const MAIN_SCENE := preload("res://main.tscn")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
+const SoakStyles := preload("res://tests/soak/soak_styles.gd")
+const NoteReader := preload("res://ui/note_reader.gd")
 const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
 
 var _scene: Node
@@ -60,11 +62,11 @@ func _rest_screens_open() -> bool:
 
 ## The stairs: E at their card - its choice, one taken; E at their way up - the tier's room 1.
 func _card_then_the_way_up(director: RunDirector, what: String) -> void:
-	var player: Node3D = _scene.get(&"player")
+	var player: Player = _scene.get(&"player")
 	var cards := director.get_upgrade_pickups()
 	check_eq(cards.size(), 1, "%s: control - the stairs' card" % what)
 	if cards.size() == 1:
-		player.call(&"teleport", cards[0].global_position + Vector3(0.0, 0.0, 0.6))
+		player.teleport(cards[0].global_position + Vector3(0.0, 0.0, 0.6))
 		await physics_frames(3)
 		check(cards[0].is_hint_visible(), "%s: control - the card's E lit" % what)
 		check_eq(_overlay().rest_hint_text(), "", "%s: no rest's hint by the card" % what)
@@ -80,7 +82,7 @@ func _card_then_the_way_up(director: RunDirector, what: String) -> void:
 	check(way != null, "%s: control - the way up" % what)
 	if way == null:
 		return
-	player.call(&"teleport", way.exit_from())
+	player.teleport(way.exit_from())
 	await physics_frames(3)
 	check(way.is_hint_visible(), "%s: control - «E — выйти» lit" % what)
 	check_eq(_overlay().rest_hint_text(), "", "%s: no rest's hint at the way up" % what)
@@ -141,7 +143,7 @@ func test_a_note_left_behind_goes_with_its_room() -> bool:
 	await RunSteps.room_built(director)
 	check(Tiers.FIGHTING.has(director.room_type()), "control: tier 2's first fight")
 	var waves := director.ctx.waves as WaveDirector
-	var player: Node3D = _scene.get(&"player")
+	var player: Player = _scene.get(&"player")
 	var guard := 0
 	while director.state == RunDirector.State.FIGHT and guard < 3600:
 		for node in waves.get_enemies():
@@ -172,17 +174,16 @@ func test_the_bot_shuts_a_note_s_window() -> bool:
 		Tuning.add_modifier(SOURCE, pair[0], Tuning.Op.SET, pair[1])
 	MetaPerks.open_tier(2)
 	await _run(5185)
-	var styles := load("res://tests/soak/soak_styles.gd") as GDScript
-	check(not bool(styles.call(&"shut_note", tree, 0)), "control: no window - nothing to shut")
-	var reader := _overlay().note_reader
-	reader.call(&"open", 1)
+	check(not SoakStyles.shut_note(tree, 0), "control: no window - nothing to shut")
+	var reader := _overlay().note_reader as NoteReader
+	reader.open(1)
 	await frames(2)
-	check(bool(reader.call(&"is_open")) and tree.paused, "control: a note's window open, the game stands")
+	check(reader.is_open() and tree.paused, "control: a note's window open, the game stands")
 	var frame := 0
-	while bool(styles.call(&"shut_note", tree, frame)) and frame < 300:
+	while SoakStyles.shut_note(tree, frame) and frame < 300:
 		await frames(1)
 		frame += 1
 	await frames(6)
-	check(not bool(reader.call(&"is_open")), "the bot's E shut the window (%d frames)" % frame)
+	check(not reader.is_open(), "the bot's E shut the window (%d frames)" % frame)
 	check(not tree.paused, "the game goes on")
 	return true

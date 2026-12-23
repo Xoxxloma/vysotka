@@ -102,9 +102,9 @@ func test_his_last_blow_puts_out_his_attacks_and_he_goes_with_his_desk() -> bool
 	_arena.add_child(kadr)
 	await physics_frames(3)
 	for step in ATTACKS:
-		kadr.moves.call(&"run", step)
+		kadr.moves.run(step)
 	# A stamp right on him with a long red, a ring with no gap: all of it would land after the blow.
-	kadr.moves.call(&"stamp_at", Vector3(0.0, 0.0, 5.0), 0.8)
+	kadr.moves.stamp_at(Vector3(0.0, 0.0, 5.0), 0.8)
 	await physics_frames(6)
 	var before := _his_attacks(kadr).size()
 	check(before >= 6, "control: his attacks in the air (%d)" % before)

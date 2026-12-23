@@ -31,7 +31,7 @@ func test_dummy_follows_enemy_contract() -> bool:
 	check_eq(dummy.hurtbox.collision_mask, 0, "hurtbox scans nothing")
 	check(dummy.hurtbox.health == dummy.health, "hurtbox points at the dummy's Health")
 	check_near(dummy.health.hp, 60.0, "starts with dummy/hp")
-	check(dummy.has_method(&"apply_knockback"), "has apply_knockback()")
+	check(dummy is Actor, "has apply_knockback()")
 	return true
 
 

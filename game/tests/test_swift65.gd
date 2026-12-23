@@ -191,8 +191,8 @@ func test_its_echo_is_the_lane_and_the_blast_s_ring() -> bool:
 	await physics_frames(3)
 	check(_controller.dry_click(), "control: Q fires «Стриж»")
 	await physics_frames(1)
-	var node := _effects.get_node_or_null(AIM_SHAPE.MARKS_NAME)
-	var marks: Array[Dictionary] = node.call(&"marks") if node != null else [] as Array[Dictionary]
+	var node := _effects.get_node_or_null(AIM_SHAPE.MARKS_NAME) as AIM_SHAPE
+	var marks: Array[Dictionary] = node.marks() if node != null else [] as Array[Dictionary]
 	var strips := marks.filter(func(mark: Dictionary) -> bool: return mark.get("kind", &"") == AIM_SHAPE.STRIP and mark.get("module", &"") == &"lunge")
 	check_eq(strips.size(), 1, "65.10 its echo: the lane's strip")
 	if strips.is_empty():

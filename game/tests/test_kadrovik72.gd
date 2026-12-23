@@ -222,7 +222,7 @@ func test_f_is_silent_under_the_seal() -> bool:
 	_quick()
 	var kadr := _begin()
 	await physics_frames(2)
-	kadr.moves.call(&"run", &"seal")
+	kadr.moves.run(&"seal")
 	check(await _until(func() -> bool: return KadrSeal.sealed(), 1.0), "his «Опечатать» sealed F")
 	check_near(KadrSeal.left, Tuning.f(&"kadr/seal_sec", 0.0), "for kadr/seal_sec", 0.1)
 	check(kadr.line_text() != "", "with his line")

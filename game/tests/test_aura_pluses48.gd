@@ -29,7 +29,7 @@ func _enemy(scene: PackedScene, at: Vector3) -> Enemy:
 
 ## The pluses drawn now (on the floor) or not: their x, z.
 func _drawn(pluses: MultiMeshInstance3D, shown: bool = true) -> Array[Vector2]:
-	return pluses.call(&"points", shown)
+	return (pluses as PLUSES).points(shown)
 
 
 func test_the_thin_ring_and_its_92_pluses_spread_even() -> bool:

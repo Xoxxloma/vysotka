@@ -70,7 +70,7 @@ func test_one_speaks_his_set_over_his_head_and_as_the_subtitle() -> bool:
 	var overlay: RunOverlay = started[2]
 	var player: Player = started[3]
 	check(director.in_basement() and director.get_allies().size() == 3, "control: the shelter, the three there")
-	player.call(&"teleport", director.basement_talk().get_parent().to_global(AWAY))
+	player.teleport((director.basement_talk().get_parent() as Node3D).to_global(AWAY))
 	var talk := director.basement_talk()
 	check(await _until(func() -> bool: return talk.barking(), 3.0), "§2 the three speak as he comes back")
 	var lines := talk.entry_lines()
@@ -106,7 +106,7 @@ func test_e_shows_the_next_a_talk_ends_them() -> bool:
 	var director: RunDirector = started[1]
 	var overlay: RunOverlay = started[2]
 	var player: Player = started[3]
-	player.call(&"teleport", director.basement_talk().get_parent().to_global(AWAY))
+	player.teleport((director.basement_talk().get_parent() as Node3D).to_global(AWAY))
 	var talk := director.basement_talk()
 	check(await _until(func() -> bool: return talk.barking(), 3.0), "control: an entry line")
 	var first := talk.bark_line()
@@ -120,7 +120,7 @@ func test_e_shows_the_next_a_talk_ends_them() -> bool:
 	talk.begin_entry()
 	check(await _until(func() -> bool: return talk.barking(), 3.0), "control: entry lines again")
 	var doctor := _ally(director, &"doctor")
-	player.call(&"teleport", doctor.talk_from() + Vector3(0.0, 0.0, 0.3))
+	player.teleport(doctor.talk_from() + Vector3(0.0, 0.0, 0.3))
 	await physics_frames(3)
 	await _tap(&"interact")
 	await frames(1)

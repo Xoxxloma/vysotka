@@ -127,7 +127,7 @@ func test_after_a_fall_no_wide_one_by_a_way_it_cut() -> bool:
 			var brutes: Array[PackedScene] = [BRUTE, BRUTE, BRUTE, BRUTE]
 			waves.send_in(brutes)
 			var cut: Array[int] = [found[1]]
-			decree.call(&"fall_group", cut)
+			(decree as CAPITAL).fall_group(cut)
 			var before := waves.pending_count()
 			var ways := waves.send_in(brutes)
 			check(waves.pending_count() - before == 4 and not ways.is_empty(), "control: %s - four brutes sent by ways" % place)

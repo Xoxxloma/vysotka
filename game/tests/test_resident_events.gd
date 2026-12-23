@@ -63,8 +63,8 @@ func _in_the_event(event: StringName, seed: int) -> Resident:
 
 ## Talk to him through his lines (the deals offered).
 func _talk(who: Resident) -> void:
-	var player: Node3D = _scene.get(&"player")
-	player.call(&"teleport", who.global_position + Vector3(0.0, 0.0, 1.4))
+	var player: Player = _scene.get(&"player")
+	player.teleport(who.global_position + Vector3(0.0, 0.0, 1.4))
 	await physics_frames(3)
 	who.talk_asked.emit()
 	for line in 4:
@@ -167,8 +167,8 @@ func test_a_blow_does_him_no_harm_he_flinches_and_steps_back() -> bool:
 	if who == null:
 		failures.append("no resident")
 		return true
-	var player: Node3D = _scene.get(&"player")
-	player.call(&"teleport", who.global_position + Vector3(0.0, 0.0, 1.2))
+	var player: Player = _scene.get(&"player")
+	player.teleport(who.global_position + Vector3(0.0, 0.0, 1.2))
 	await physics_frames(2)
 	var at := who.global_position
 	var thing := who.thing_node()

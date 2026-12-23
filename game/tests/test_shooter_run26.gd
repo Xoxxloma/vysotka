@@ -16,7 +16,7 @@ func _look_of(host: Node) -> CharacterVisual:
 
 func test_their_run_fits_their_speed() -> bool:
 	for who: String in SCENES:
-		var host := (load(SCENES[who][0]) as PackedScene).instantiate() as CharacterBody3D
+		var host := (load(SCENES[who][0]) as PackedScene).instantiate() as Enemy
 		add_node(host)
 		await frames(3)
 		var look := _look_of(host)
@@ -26,7 +26,7 @@ func test_their_run_fits_their_speed() -> bool:
 			continue
 		var run := "%s/%s" % [ShooterLook.RUN_LIBRARY, ShooterLook.RUN_NAME]
 		check(look.animation_player.has_animation(run), "§8яд A1: %s has Mixamo's Run Forward" % who)
-		var speed := float(host.call(&"tune", SCENES[who][1]))
+		var speed := host.tune(SCENES[who][1] as StringName)
 		var pace := ShooterLook._run_pace * look.model_scale
 		check(pace > 3.0 and pace < 5.0, "%s: its run's pace as measured (4.64 by the foot flat on the floor, task 28; 3.88 before): %.2f m/s" % [who, pace])
 		var rate := speed / pace
@@ -51,7 +51,7 @@ func test_their_run_fits_their_speed() -> bool:
 ## windows (x0.8-1.4 of their own paces) or, past a gap between them, in the gap's middle (each out by as
 ## little: within 15 % of its window).
 func test_its_walk_jog_and_run_by_the_speed() -> bool:
-	var host := (load(SCENES["shooter"][0]) as PackedScene).instantiate() as CharacterBody3D
+	var host := (load(SCENES["shooter"][0]) as PackedScene).instantiate() as Enemy
 	add_node(host)
 	await frames(3)
 	var look := _look_of(host) as ShooterLook
@@ -71,7 +71,7 @@ func test_its_walk_jog_and_run_by_the_speed() -> bool:
 		if node != look and not look.is_ancestor_of(node):
 			node.set_process(false)
 			node.set_physics_process(false)
-	var speed := float(host.call(&"tune", &"shooter/speed"))
+	var speed := host.tune(&"shooter/speed")
 	for share: float in [0.25, 0.3, 0.45, 0.6, 0.75, 1.0]:
 		var at := speed * share
 		for i in 8:

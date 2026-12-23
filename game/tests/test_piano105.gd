@@ -49,8 +49,8 @@ func _begin(hero: Vector3) -> void:
 
 
 ## A piano at the middle looking along -Z (Enemy.facing's default).
-func _piano(elite: bool = false) -> Brute:
-	var piano := SCENE.instantiate() as Brute
+func _piano(elite: bool = false) -> PIANO:
+	var piano := SCENE.instantiate() as PIANO
 	if elite:
 		piano.make_elite()
 	piano.setup(_player, _arena.nav)
@@ -106,7 +106,7 @@ func test_its_armour_holds_in_front_its_side_is_open_a_shot_breaks_it() -> bool:
 	_knob(&"piano/speed", 0.0)
 	var piano := _piano()
 	await physics_frames(2)
-	var armour: EliteShield = piano.call(&"armour")
+	var armour := piano.armour()
 	check(armour != null and armour.is_intact(), "armoured in front from the start")
 	var hp := piano.health.hp
 	piano.hurtbox.take_hit(_punch(piano, _source(Vector3(0.0, 0.0, -2.0))))
@@ -131,13 +131,13 @@ func test_its_bite_hits_the_hero_never_an_enemy_before_it() -> bool:
 	_begin(hero)
 	var before := _dummy(Vector3(-1.6, 0.0, -2.0))
 	var piano := _piano()
-	await _until(func() -> bool: return piano.call(&"is_biting"), 1.0)
-	check(piano.call(&"is_biting"), "control: the hero in its half-circle - the lid opens")
+	await _until(func() -> bool: return piano.is_biting(), 1.0)
+	check(piano.is_biting(), "control: the hero in its half-circle - the lid opens")
 	check(piano.telegraph.visible, "its half-circle red on the floor")
 	var from := Flat.of(piano.global_position)
 	var hero_hp := _player.health.hp
 	var before_hp := before.health.hp
-	var waited := await _until(func() -> bool: return int(piano.get(&"bites")) > 0, 2.0)
+	var waited := await _until(func() -> bool: return piano.bites > 0, 2.0)
 	var windup := PLAN[&"piano/bite_windup"] + float(PIANO.TUNING_OWN[&"piano/lunge_sec"])
 	check_near(waited, windup, "it bites 0.8 s of red and its lunge after it began", 3.0 * FRAME)
 	check(_player.health.hp < hero_hp, "the hero bitten")
@@ -155,9 +155,9 @@ func test_the_hero_behind_it_it_turns_at_90_a_second() -> bool:
 	await _until(func() -> bool: return false, 0.5)
 	var turned := rad_to_deg(start.angle_to(piano.facing))
 	check_near(turned, PLAN[&"piano/turn_deg"] * 0.5, "half a second: 45°, %.1f" % turned, 6.0)
-	check(not piano.call(&"is_biting"), "him behind it no bite yet")
+	check(not piano.is_biting(), "him behind it no bite yet")
 	# 180° less its half-circle's 60°: no sooner than 120° / 90°/s.
-	var more := await _until(func() -> bool: return piano.call(&"is_biting"), 2.0)
+	var more := await _until(func() -> bool: return piano.is_biting(), 2.0)
 	var waited := more + 0.5
 	check(waited >= 1.2, "it bites only once its front came round to him: %.2f s" % waited)
 	return true
@@ -166,21 +166,21 @@ func test_the_hero_behind_it_it_turns_at_90_a_second() -> bool:
 func test_an_elite_bites_twice() -> bool:
 	_begin(Vector3(0.0, 0.0, -2.8))
 	var piano := _piano(true)
-	await _until(func() -> bool: return int(piano.get(&"bites")) > 0, 2.0)
-	check_eq(int(piano.get(&"bites")), 1, "control: its first bite")
-	var second := await _until(func() -> bool: return int(piano.get(&"bites")) > 1, 2.0)
+	await _until(func() -> bool: return piano.bites > 0, 2.0)
+	check_eq(piano.bites, 1, "control: its first bite")
+	var second := await _until(func() -> bool: return piano.bites > 1, 2.0)
 	var rebite := float(PIANO.TUNING_OWN[&"piano/elite_rebite"]) + float(PIANO.TUNING_OWN[&"piano/lunge_sec"])
 	check_near(second, rebite, "its second bite 0.5 s and its lunge after the first", 3.0 * FRAME)
 	await _until(func() -> bool: return false, 1.0)
-	check_eq(int(piano.get(&"bites")), 2, "then no third before its pause")
+	check_eq(piano.bites, 2, "then no third before its pause")
 	return true
 
 
 func test_a_plain_one_bites_once_then_waits_its_cooldown() -> bool:
 	_begin(Vector3(0.0, 0.0, -2.8))
 	var piano := _piano()
-	await _until(func() -> bool: return int(piano.get(&"bites")) > 0, 2.0)
-	var next := await _until(func() -> bool: return int(piano.get(&"bites")) > 1, 4.0)
+	await _until(func() -> bool: return piano.bites > 0, 2.0)
+	var next := await _until(func() -> bool: return piano.bites > 1, 4.0)
 	check(next >= PLAN[&"piano/cooldown"], "the next bite no sooner than 2.5 s: %.2f" % next)
 	return true
 

@@ -95,7 +95,7 @@ func test_a_copy_s_drum_is_the_hero_s_as_its_wave_begins() -> bool:
 	# The Host no target - out of the enemies' group, the drum idle with no copy.
 	check(not host.is_in_group(Groups.ENEMIES), "the Host not in the enemies' group (the drum's choices, the grab)")
 	var effects := _scene.get(&"effects") as ModuleEffects
-	check(effects != null and not effects.call(&"_targets").has(host), "ModuleEffects._targets: no Host")
+	check(effects != null and not effects.targets().has(host), "ModuleEffects._targets: no Host")
 	for alive: HostCopy in host.copies.duplicate():
 		var hit := HitInfo.make(alive.health.hp + 1.0, HitInfo.KIND_MELEE, null)
 		hit.true_damage = true

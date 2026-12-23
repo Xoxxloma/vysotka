@@ -89,7 +89,7 @@ func _wet_point(decree: Decree, player: Player) -> Vector3:
 		var free := true
 		for step in 9:
 			var point := at + Vector3.RIGHT * 0.5 * step
-			free = free and bounds.has_point(Vector2(point.x, point.z)) and bool(decree.call(&"in_water", point)) and not player.body_blocked_at(point)
+			free = free and bounds.has_point(Vector2(point.x, point.z)) and (decree as FLOOD).in_water(point) and not player.body_blocked_at(point)
 		if free:
 			return at
 	return Vector3.INF

@@ -134,9 +134,9 @@ func test_a_reaction_first_then_a_pause_a_newer_one_in_its_place() -> bool:
 	check_eq(board.reaction_waiting(), "ТРЕТЬЯ", "§8р.2 a newer one takes the waiting one's place, not behind it")
 	var cooldown := LedBoard.tuned(&"led/react_cooldown")
 	check_eq(cooldown, 8.0, "§8р.2 led/react_cooldown 8 s")
-	board.call(&"_process", cooldown - 0.2)
+	board._process(cooldown - 0.2)
 	check(_next(board) != "ТРЕТЬЯ", "§8р.2 not before %.0f s after the last" % cooldown)
-	board.call(&"_process", 0.3)
+	board._process(0.3)
 	check_eq(_next(board), "ТРЕТЬЯ", "after them: it runs")
 	check(board.set_text(LedBoard.T1).has(_next(board)), "then the notices of its set")
 	return true

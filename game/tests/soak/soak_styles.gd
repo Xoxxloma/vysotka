@@ -6,6 +6,8 @@
 ## No class_name: preload("res://tests/soak/soak_styles.gd").
 extends RefCounted
 
+const NoteReader := preload("res://ui/note_reader.gd")
+
 
 ## `cards` in the order the bot leading with `style` would take them.
 static func by_style(cards: Array[StringName], style: StringName) -> Array[StringName]:
@@ -68,7 +70,7 @@ static func report(scene: Node, run_seed: int, style: StringName) -> String:
 ## action, the bot's E never reached it). True while the window is open.
 static func shut_note(tree: SceneTree, frame: int) -> bool:
 	var overlay := tree.root.find_child("RunOverlay", true, false) as RunOverlay
-	if overlay == null or overlay.note_reader == null or not bool(overlay.note_reader.call(&"is_open")):
+	if overlay == null or overlay.note_reader == null or not (overlay.note_reader as NoteReader).is_open():
 		return false
 	if frame % 30 < 2:
 		var event := InputEventAction.new()

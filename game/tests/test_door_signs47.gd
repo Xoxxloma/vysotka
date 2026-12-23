@@ -91,12 +91,12 @@ func test_tier_2_s_ways_and_the_boss_s_door_have_their_own() -> bool:
 	var director := RunDirector.new()
 	director.run = RunState.new()
 	director.run.level = 2
-	var doors_part: Object = director.services.doors
-	check_eq(doors_part.call(&"sign_of", Door.KIND_STAIRS), Door.SIGN_WORKSHOP, "§8б.19 tier 2's stairs: the workshop")
-	check_eq(doors_part.call(&"sign_of", Door.KIND_FLATS), Door.SIGN_STORE, "the flats: the store")
-	check_eq(doors_part.call(&"sign_of", Door.KIND_VENT), Door.KIND_VENT, "the cable tunnel: the vent's")
+	var doors_part := director.services.doors
+	check_eq(doors_part.sign_of(Door.KIND_STAIRS), Door.SIGN_WORKSHOP, "§8б.19 tier 2's stairs: the workshop")
+	check_eq(doors_part.sign_of(Door.KIND_FLATS), Door.SIGN_STORE, "the flats: the store")
+	check_eq(doors_part.sign_of(Door.KIND_VENT), Door.KIND_VENT, "the cable tunnel: the vent's")
 	director.run.level = 1
-	check_eq(doors_part.call(&"sign_of", Door.KIND_STAIRS), Door.KIND_STAIRS, "tier 1: the stairs'")
+	check_eq(doors_part.sign_of(Door.KIND_STAIRS), Door.KIND_STAIRS, "tier 1: the stairs'")
 	director.free()
 	for sign: String in ["stairs", "vent", "flats", "workshop", "store", "next", "rest", "fight", "boss", "cross"]:
 		check(ResourceLoader.exists(STENCIL.PATH % sign), "§8б.19 the pictogram `%s` is there" % sign)

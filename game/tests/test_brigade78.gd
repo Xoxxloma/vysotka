@@ -82,12 +82,12 @@ func test_no_overheat_before_the_series_ends() -> bool:
 	var brigade := _brigade(Vector3(6.0, 0.0, 2.0))
 	var takes_in_breaks: Array[float] = []
 	brigade.break_started.connect(func(_s: float) -> void:
-		if not bool(brigade.overheat.get(&"active")):
+		if not bool(brigade.overheat.active):
 			takes_in_breaks.append(brigade.takes(brigade.workers[0])))
 	check(await _until(func() -> bool: return _rows("overheat").size() >= 2, 90.0), "two overheats")
-	var lengths: Array = brigade.overheat.call(&"record")["lengths"]
+	var lengths: Array = brigade.overheat.record()["lengths"]
 	check(lengths.size() >= 2, "two series recorded: %s" % [lengths])
-	var regroups := int(brigade.series.get(&"regrouped"))
+	var regroups := int(brigade.series.regrouped)
 	check_eq(regroups, 0, "control: the hero standing in its rings - no regroup")
 	var heats := _rows("overheat").map(func(row: Array) -> int: return int(row[0]))
 	var forms := _rows("form").map(func(row: Array) -> int: return int(row[0]))
@@ -137,25 +137,25 @@ func test_a_regroup_on_the_hero_out_of_the_ring() -> bool:
 		check_eq(brigade.phase, phase, "control: phase %d" % phase)
 		brigade.next_override = Brigade.Form.RING
 		check(await _until(_closing.bind(brigade), 10.0), "control: the ring runs, closing on him")
-		var done := int(brigade.overheat.get(&"done"))
+		var done := int(brigade.overheat.done)
 		var from := _seen.size()
 		# Slipped out: far past its chain.
 		_slip(brigade)
-		check(not bool(brigade.series.call(&"hero_in_ring")), "control: the hero out of it")
+		check(not bool(brigade.series.hero_in_ring()), "control: the hero out of it")
 		await physics_frames(3)
 		var after := _seen.slice(from)
 		var again := after.filter(func(row: Array) -> bool: return row[1] == "form")
 		var want := Brigade.Form.RING if phase == 1 else Brigade.Form.SCISSORS
 		check(not again.is_empty() and int(again[0][2]) == want, "78.6 phase %d: a regroup at once - %s: %s" % [phase, "the ring" if phase == 1 else "the scissors", after])
 		check(after.filter(func(row: Array) -> bool: return row[1] == "break").is_empty(), "78.6 no break before it")
-		check_eq(int(brigade.overheat.get(&"done")), done, "78.6 not counted in the series")
-		check_eq(int(brigade.series.get(&"regrouped")), 1, "one regroup")
+		check_eq(int(brigade.overheat.done), done, "78.6 not counted in the series")
+		check_eq(int(brigade.series.regrouped), 1, "one regroup")
 		if phase == 1:
 			# The second ring's run, the hero out again: the series' regroups spent - it runs out, a break after.
 			check(await _until(_closing.bind(brigade), 10.0), "control: the ring runs again")
 			_slip(brigade)
 			check(await _until(func() -> bool: return brigade.form == Brigade.Form.BREAK, 6.0), "t2boss/regroup 1 a series: the ring runs out")
-			check_eq(int(brigade.series.get(&"regrouped")), 1, "no second regroup this series")
+			check_eq(int(brigade.series.regrouped), 1, "no second regroup this series")
 		brigade.queue_free()
 		await physics_frames(2)
 	return true

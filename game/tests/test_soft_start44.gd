@@ -255,7 +255,7 @@ func test_a_run_s_soft_rooms_their_fall_and_record() -> bool:
 	var record := _log.snapshot()
 	var soft_flags: Array = (record["rooms"] as Array).filter(func(room: Dictionary) -> bool: return room.get("kind") == "fight").map(func(room: Dictionary) -> int: return int(room.get("soft", -1)))
 	check_eq(soft_flags.slice(0, 5), [1, 1, 1, 0, 0], "§8ят.6 the log's rooms: soft 1 on the first three fighting ones")
-	_log.call(&"_finish", RunLog.OUTCOME_QUIT)
+	_log.end_for_session()
 	check_near(float((_log.snapshot()["result"] as Dictionary).get("hp_fight4", -1.0)), 63.0, "§8ят.6 the log's result: hp_fight4")
 	# A new run: the soft room's fall gone till the next soft room.
 	SOFT.clear()

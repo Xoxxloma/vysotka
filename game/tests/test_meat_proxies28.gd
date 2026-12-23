@@ -199,7 +199,7 @@ func _check_seated(figure: Node3D) -> void:
 	var skeleton := look.skeleton
 	var hips := skeleton.find_bone(MixamoClip.HIPS)
 	var drawn := figure.to_local(skeleton.global_transform * skeleton.get_bone_global_pose(hips).origin)
-	var seat: Vector3 = figure.call(&"chair_point", "Seat")
+	var seat: Vector3 = (figure as MeatProxyLook.Figure).chair_point("Seat")
 	check(absf(drawn.y - seat.y - MeatProxyLook.SEAT_HIPS_UP) < 0.04, "No. 62 its hips on the seat: %.2f over it" % (drawn.y - seat.y))
 	check(Vector2(drawn.x - seat.x, drawn.z - seat.z).length() < 0.06, "and over its middle: %s" % (drawn - seat))
 	check(seat.z > -MeatProxies.SEATED_SIZE.y * 0.5 and chair.position.z > 0.0, "the chair behind, the sitter facing out (its -Z)")
@@ -209,7 +209,7 @@ func _check_seated(figure: Node3D) -> void:
 			var at := figure.to_local(skeleton.global_transform * skeleton.get_bone_global_pose(toe).origin)
 			check(at.y > -0.03 and at.y < 0.15, "its %s over the floor, not in it: %.2f" % [bone_name, at.y])
 			check(at.z > -MeatProxies.SEATED_SIZE.y * 0.5 - 0.05, "its feet in its body: %.2f" % at.z)
-	var socket := figure.call(&"port") as Node3D
+	var socket := (figure as MeatProxyLook.Figure).port()
 	var cable := figure.get(&"cable") as MeshInstance3D
 	check(socket != null and cable != null and cable.mesh != null, "its nape's cable")
 	if socket != null:
@@ -217,7 +217,7 @@ func _check_seated(figure: Node3D) -> void:
 	if socket != null and cable != null and cable.mesh != null:
 		var box := cable.mesh.get_aabb()
 		check(box.grow(0.05).has_point(cable.to_local(socket.global_transform * Vector3(0.0, 0.0, MeatProxyLook.CABLE_TOP * 0.8))), "from its socket")
-		var port_at: Vector3 = figure.call(&"chair_point", "Port")
+		var port_at: Vector3 = (figure as MeatProxyLook.Figure).chair_point("Port")
 		check(box.grow(0.05).has_point(cable.to_local(figure.to_global(port_at))), "to the chair's socket (Port)")
 	var chair_cable := figure.get(&"chair_cable") as MeshInstance3D
 	check(chair_cable != null and chair_cable.mesh != null, "the chair's own cable")
@@ -232,7 +232,7 @@ func _check_seated(figure: Node3D) -> void:
 ## Its cable from its nape's socket - a piece on the socket, the rest
 ## down behind it to the floor and over the floor to its end; its head's twitch.
 func _check_cable_and_twitch(figure: Node3D) -> void:
-	var socket := figure.call(&"port") as Node3D
+	var socket := (figure as MeatProxyLook.Figure).port()
 	check(socket != null, "§5 its socket (CablePort on its head)")
 	if socket == null:
 		return

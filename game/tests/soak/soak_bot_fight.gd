@@ -392,9 +392,7 @@ func _see_piston(step: float, brute: Brute) -> void:
 	_pistons[id] = shown
 	if shown < REACTION_SEC:
 		return
-	var left := brute.tune(&"brute/piston_windup") - shown
-	if brute.has_method(&"piston_left"):
-		left = float(brute.call(&"piston_left"))
+	var left := brute.piston_left()
 	_strips.append(_grown(brute.piston_outline(), STRIP_MARGIN))
 	_strips_left.append(left)
 	_strips_along.append(brute.piston_direction())
@@ -707,7 +705,8 @@ func _can_dash(player: Node3D) -> bool:
 	var fists := player.get_node_or_null(^"WeaponMount/Fists") as Fists
 	if fists != null and fists.finisher_lock_left() > 0.0:
 		return false
-	return int(player.call(&"get_dash_charges")) > 0 and not bool(player.call(&"is_dashing"))
+	var hero := player as Hero
+	return hero.get_dash_charges() > 0 and not hero.is_dashing()
 
 
 ## The nearest enemy that is past its spawn mark; with none, the nearest one of
@@ -746,7 +745,7 @@ func _nearest_enemy(player: Node3D, waves: WaveDirector) -> Node3D:
 			continue
 		var distance := enemy.global_position.distance_squared_to(player.global_position)
 		var rank := 3
-		if enemy.has_method(&"is_active") and not enemy.call(&"is_active"):
+		if enemy is Actor and not (enemy as Actor).is_active():
 			rank = 4
 		elif enemy is RoofAntenna or enemy is HouseCore:
 			rank = 2

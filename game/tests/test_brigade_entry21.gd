@@ -69,7 +69,7 @@ func test_the_next_meetings_a_line_of_the_others_2_5_s_never_twice() -> bool:
 		check(said.is_empty() or said.back() != intro.key, "never the same twice running")
 		said.append(intro.key)
 		check_near(intro.seconds(), 2.5, "§8у.7 one line, short")
-		intro.call(&"_end", true)
+		# Its brigade gone, the intro ends itself on its next frame.
 		brigade.queue_free()
 		await physics_frames(1)
 	return true

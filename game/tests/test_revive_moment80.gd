@@ -8,6 +8,7 @@ const PLAYER_SCENE := preload("res://player/player.tscn")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const LIVES_MARK := preload("res://ui/lives_mark.gd")
+const REVIVE_MOMENT := preload("res://art/revive_moment_look.gd")
 ## The freeze and slow (seconds on the wall), pinned.
 const MOMENT: Dictionary[StringName, float] = {
 	&"revive/freeze_sec": 0.3, &"revive/slow_sec": 0.5, &"revive/slow_scale": 0.3,
@@ -85,11 +86,11 @@ func _chip() -> Label:
 	return _hud.find_child("Lives", true, false) as Label
 
 
-func _moment() -> Node:
+func _moment() -> REVIVE_MOMENT:
 	var look := _player.get_node_or_null(^"Look") as HeroLook
 	if look == null or not look.has_model():
 		return null
-	return look.find_child("ReviveMoment", true, false)
+	return look.find_child("ReviveMoment", true, false) as REVIVE_MOMENT
 
 
 ## 1: the blow stops the world (the hit-stop's share) for `revive/freeze_sec`, then it
@@ -132,18 +133,18 @@ func test_the_counter_loses_a_life_before_his_eyes() -> bool:
 	check(chip != null and chip.visible and chip.text == "ЖИЗНИ ×2", "the HUD: ЖИЗНИ ×2: %s" % (chip.text if chip != null else "none"))
 	if chip == null:
 		return true
-	var flash := chip.get_node_or_null(NodePath(LIVES_MARK.NODE_NAME))
+	var flash := chip.get_node_or_null(NodePath(LIVES_MARK.NODE_NAME)) as LIVES_MARK
 	check(flash != null, "the chip's flash")
 	if flash == null:
 		return true
 	_player.health.apply_hit(_lethal())
 	check(chip.visible and chip.text == "ЖИЗНИ ×2", "80.6: the old count held a beat: %s" % chip.text)
-	check(flash.call(&"flashing"), "80.6: the flash on")
+	check(flash.flashing(), "80.6: the flash on")
 	await _wall(LIVES_MARK.HOLD_SEC + LIVES_MARK.FLASH_IN * 0.5 + 0.05)
 	check_eq(chip.text, "ЖИЗНИ ×1", "80.6: the number one less")
 	check(chip.modulate.r > 1.2 or chip.scale.x > 1.1, "80.6: the chip flashes and swells: %s %s" % [chip.modulate, chip.scale])
 	await _wall(LIVES_MARK.FLASH_OUT + 0.2)
-	check(chip.visible and not flash.call(&"flashing"), "×1 stays, the flash over")
+	check(chip.visible and not flash.flashing(), "×1 stays, the flash over")
 	check(chip.modulate.is_equal_approx(Color.WHITE) and chip.scale.is_equal_approx(Vector2.ONE), "the chip as it was: %s %s" % [chip.modulate, chip.scale])
 	await seconds(SCENE_SEC + 2.3)
 	_player.health.apply_hit(_lethal())
@@ -165,11 +166,11 @@ func test_the_grey_and_the_line() -> bool:
 	if moment == null:
 		print("test_the_grey_and_the_line: no hero model in this run - his look not checked")
 		return true
-	var shown: Dictionary = moment.call(&"shown")
+	var shown: Dictionary = moment.shown()
 	check(not shown["pop"] and float(shown["grey"]) <= 0.0, "nothing before: %s" % shown)
 	_player.health.apply_hit(_lethal())
 	await _wall(0.2)
-	shown = moment.call(&"shown")
+	shown = moment.shown()
 	check(shown["pop"], "80.6: the line shown over him")
 	check_eq(shown["pop_text"], LINE, "80.6: its words (strings.csv REVIVE_LIFE_LOST)")
 	check(float(shown["grey"]) > 0.95, "80.6: the world grey in the freeze: %.2f" % float(shown["grey"]))
@@ -181,11 +182,11 @@ func test_the_grey_and_the_line() -> bool:
 	await _wall(FREEZE_SEC + SLOW_SEC)
 	await seconds(WAVE_SEC + 0.05 - _player.revive.elapsed())
 	check(_player.revive.is_playing(), "the scene on at the wave")
-	shown = moment.call(&"shown")
+	shown = moment.shown()
 	check(float(shown["grey"]) <= 0.001, "80.6: the grey gone by the rise's wave: %.3f" % float(shown["grey"]))
 	await seconds(SCENE_SEC + 0.1 - _player.revive.elapsed())
 	await frames(2)
-	shown = moment.call(&"shown")
+	shown = moment.shown()
 	check(not shown["quad"] and int(shown["marked"]) == 0, "80.6: off at the scene's end: %s" % shown)
 	check(not shown["pop"], "the line gone")
 	return true

@@ -48,10 +48,10 @@ func _in_the_room(event: StringName) -> Resident:
 		add_node(_scene)
 		await physics_frames(4)
 		_director = _scene.get(&"director")
-	for tier in [1, 2]:
+	for tier: int in [1, 2]:
 		var stops: Array = NeighbourTour.STOPS[tier]
 		if stops.has(event):
-			(_director.services.f1 as Node).call(&"start_tour", tier, 1)
+			_director.services.f1.start_tour(tier, 1)
 			await physics_frames(2)
 			_director.run.room = stops.find(event) + 1
 			_director.start_room()

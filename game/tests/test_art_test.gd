@@ -7,6 +7,7 @@ const ART_SCENE := preload("res://art_test/art_test.tscn")
 const ArtGlb := preload("res://art_test/art_glb.gd")
 const ArtProps := preload("res://art_test/art_props.gd")
 const ArtFlat := preload("res://art_test/art_flat.gd")
+const ArtTest := preload("res://art_test/art_test.gd")
 const HERO_FILE := "assets/characters/hero/fixed.glb"
 const BRUTE_FILE := "assets/characters/brute/fixed.glb"
 const CREEP_FILE := "assets/characters/creep_blades/fixed.glb"
@@ -15,76 +16,76 @@ const PROP_COUNT := 26
 
 
 ## The art scene; `room` empty: the gutted flat, the default.
-func _scene(room: StringName = &"") -> Node3D:
-	var scene: Node3D = ART_SCENE.instantiate()
+func _scene(room: StringName = &"") -> ArtTest:
+	var scene: ArtTest = ART_SCENE.instantiate()
 	if not room.is_empty():
-		scene.set(&"room_kind", room)
+		scene.room_kind = room
 	add_node(scene)
 	return scene
 
 
-func _check_actor(actor: Node, file: String, height: float, walk: String, label: String) -> void:
+func _check_actor(actor: ArtActor, file: String, height: float, walk: String, label: String) -> void:
 	check(actor != null, "%s is in the scene" % label)
 	if actor == null:
 		return
 	if not ArtGlb.is_glb(ArtGlb.asset_path(file)):
 		# No model in this clone: a grey capsule stands in, and that is all.
-		check(not actor.call(&"has_model"), "%s: no file, a capsule" % label)
+		check(not actor.has_model(), "%s: no file, a capsule" % label)
 		return
-	check(actor.call(&"has_model"), "%s: the model of the art folder is loaded" % label)
-	var names: PackedStringArray = actor.call(&"animations")
+	check(actor.has_model(), "%s: the model of the art folder is loaded" % label)
+	var names: PackedStringArray = actor.animations()
 	check(names.size() >= 2, "%s has its animations: %s" % [label, names])
 	check(names.has(walk), "%s can walk" % label)
-	var shown: float = actor.get(&"file_height") * actor.get(&"model_scale")
+	var shown: float = actor.file_height * actor.model_scale
 	check_near(shown, height, "%s stands %.1f m tall" % [label, height], 0.02)
-	check(actor.get(&"triangles") > 5000, "%s is counted: %d triangles" % [label, actor.get(&"triangles")])
+	check(actor.triangles > 5000, "%s is counted: %d triangles" % [label, actor.triangles])
 
 
 func test_the_art_scene_loads_with_both_characters() -> bool:
 	var scene := _scene()
 	await physics_frames(2)
-	_check_actor(scene.get(&"hero"), HERO_FILE, 1.8, "Walking", "the hero")
-	_check_actor(scene.get(&"brute"), BRUTE_FILE, 2.3, "Walking", "the brute")
-	var props: Array = scene.get(&"props")
+	_check_actor(scene.hero, HERO_FILE, 1.8, "Walking", "the hero")
+	_check_actor(scene.brute, BRUTE_FILE, 2.3, "Walking", "the brute")
+	var props: Array = scene.props
 	check_eq(props.size(), ArtFlat.PROPS.size(), "the flat stands every row of its table, as a model or a box")
-	var counter: String = scene.call(&"counter_text")
+	var counter: String = scene.counter_text()
 	check(counter.contains("сцена:") and counter.contains("герой:"), "the triangle counter is on the screen")
-	check(scene.get(&"scene_triangles") > 0, "and counts something")
+	check(scene.scene_triangles > 0, "and counts something")
 	return true
 
 
 func test_outline_and_captions_switch() -> bool:
 	var scene := _scene()
 	await physics_frames(1)
-	var hero: Node = scene.get(&"hero")
+	var hero: ArtActor = scene.hero
 	var meshes := hero.find_children("*", "MeshInstance3D", true, false)
 	check(not meshes.is_empty(), "the hero has a mesh, model or capsule")
 	if meshes.is_empty():
 		return true
 	var mesh := meshes[0] as MeshInstance3D
-	scene.call(&"set_highlight", &"outline")
+	scene.set_highlight(&"outline")
 	check(mesh.material_overlay != null, "the outline mode puts it on")
-	var color: Color = (hero.call(&"outline_material") as ShaderMaterial).get_shader_parameter(&"outline_color")
+	var color: Color = (hero.outline_material() as ShaderMaterial).get_shader_parameter(&"outline_color")
 	check(color.g > color.r and color.b > color.r, "the hero's outline is turquoise: %s" % color)
-	var brute: Node = scene.get(&"brute")
-	var enemy: Color = (brute.call(&"outline_material") as ShaderMaterial).get_shader_parameter(&"outline_color")
+	var brute: ArtActor = scene.brute
+	var enemy: Color = (brute.outline_material() as ShaderMaterial).get_shader_parameter(&"outline_color")
 	check(enemy.r > 0.8 and enemy.g < 0.3, "the brute's is red: %s" % enemy)
-	scene.call(&"set_outline", false)
+	scene.set_outline(false)
 	check(mesh.material_overlay == null, "O takes it off")
-	scene.call(&"set_outline", true)
+	scene.set_outline(true)
 	check(mesh.material_overlay != null, "and puts it back")
-	scene.call(&"set_captions", false)
-	for row: Dictionary in scene.get(&"props"):
+	scene.set_captions(false)
+	for row: Dictionary in scene.props:
 		check(not (row["caption"] as Label3D).visible, "the caption of %s is off" % row["name"])
-	scene.call(&"set_captions", true)
+	scene.set_captions(true)
 	return true
 
 
 func test_the_brute_walks_up_to_the_hero_and_stops() -> bool:
 	var scene := _scene()
 	await physics_frames(1)
-	var hero: Node3D = scene.get(&"hero")
-	var brute: Node3D = scene.get(&"brute")
+	var hero: ArtActor = scene.hero
+	var brute: ArtActor = scene.brute
 	var start := hero.global_position.distance_to(brute.global_position)
 	await physics_frames(30)
 	var later := hero.global_position.distance_to(brute.global_position)
@@ -157,62 +158,62 @@ func test_the_export_leaves_the_art_test_out() -> bool:
 const ArtFocus := preload("res://art_test/art_focus.gd")
 
 
-func _stand(scene: Node3D, hero_at: Vector3, hero_looks: Vector3, brute_at: Vector3) -> void:
-	var hero: Node3D = scene.get(&"hero")
-	var brute: Node3D = scene.get(&"brute")
+func _stand(scene: ArtTest, hero_at: Vector3, hero_looks: Vector3, brute_at: Vector3) -> void:
+	var hero: ArtActor = scene.hero
+	var brute: ArtActor = scene.brute
 	hero.global_position = hero_at
-	hero.call(&"face", hero_looks)
+	hero.face(hero_looks)
 	brute.global_position = brute_at
 
 
 func test_o_goes_through_the_four_highlights() -> bool:
 	var scene := _scene()
 	await physics_frames(1)
-	var hero: Node = scene.get(&"hero")
-	var brute: Node = scene.get(&"brute")
-	check_eq(scene.call(&"highlight_mode"), &"spot", "the spot at the start: the author's choice for now")
-	check(hero.call(&"is_spot_visible") and brute.call(&"is_spot_visible"), "a spot under both")
-	scene.call(&"set_highlight", &"outline")
-	check_eq(scene.call(&"highlight_mode"), &"outline", "the outline")
-	check(hero.call(&"is_outline_on") and not hero.call(&"is_spot_visible"), "outline: an outline, no spot")
-	check(String(scene.call(&"highlight_text")).contains("обводка"), "the mode is written on the screen")
-	scene.call(&"cycle_highlight")
-	check_eq(scene.call(&"highlight_mode"), &"spot", "O: the spot")
-	check(not hero.call(&"is_outline_on") and not brute.call(&"is_outline_on"), "spot: no outline")
-	check(hero.call(&"is_spot_visible") and brute.call(&"is_spot_visible"), "a spot under both")
-	check(String(scene.call(&"highlight_text")).contains("пятно"), "and says so")
+	var hero: ArtActor = scene.hero
+	var brute: ArtActor = scene.brute
+	check_eq(scene.highlight_mode(), &"spot", "the spot at the start: the author's choice for now")
+	check(hero.is_spot_visible() and brute.is_spot_visible(), "a spot under both")
+	scene.set_highlight(&"outline")
+	check_eq(scene.highlight_mode(), &"outline", "the outline")
+	check(hero.is_outline_on() and not hero.is_spot_visible(), "outline: an outline, no spot")
+	check(String(scene.highlight_text()).contains("обводка"), "the mode is written on the screen")
+	scene.cycle_highlight()
+	check_eq(scene.highlight_mode(), &"spot", "O: the spot")
+	check(not hero.is_outline_on() and not brute.is_outline_on(), "spot: no outline")
+	check(hero.is_spot_visible() and brute.is_spot_visible(), "a spot under both")
+	check(String(scene.highlight_text()).contains("пятно"), "and says so")
 	# The brute in front of the hero, close: in focus.
 	_stand(scene, Vector3(0.0, 0.0, 2.0), Vector3(1.0, 0.0, 0.0), Vector3(2.0, 0.0, 2.0))
-	scene.call(&"cycle_highlight")
-	check_eq(scene.call(&"highlight_mode"), &"focus", "O: the focus")
+	scene.cycle_highlight()
+	check_eq(scene.highlight_mode(), &"focus", "O: the focus")
 	await physics_frames(1)
-	check(hero.call(&"is_spot_visible"), "focus: the hero always has his spot")
-	check(brute.call(&"is_spot_visible"), "the brute in focus has his")
-	check(not brute.call(&"is_outline_on"), "and no outline")
+	check(hero.is_spot_visible(), "focus: the hero always has his spot")
+	check(brute.is_spot_visible(), "the brute in focus has his")
+	check(not brute.is_outline_on(), "and no outline")
 	# The hero turns away: the brute is behind him, out of focus.
-	hero.call(&"face", Vector3(-1.0, 0.0, 0.0))
+	hero.face(Vector3(-1.0, 0.0, 0.0))
 	await physics_frames(1)
-	check(not brute.call(&"is_spot_visible"), "an enemy out of focus has no spot")
-	check(hero.call(&"is_spot_visible"), "the hero still has his")
-	scene.call(&"cycle_highlight")
-	check_eq(scene.call(&"highlight_mode"), &"none", "O: nothing")
+	check(not brute.is_spot_visible(), "an enemy out of focus has no spot")
+	check(hero.is_spot_visible(), "the hero still has his")
+	scene.cycle_highlight()
+	check_eq(scene.highlight_mode(), &"none", "O: nothing")
 	await physics_frames(1)
-	for actor: Node in [hero, brute]:
-		check(not actor.call(&"is_outline_on") and not actor.call(&"is_spot_visible"), "none: nothing on %s" % actor.name)
-	scene.call(&"cycle_highlight")
-	check_eq(scene.call(&"highlight_mode"), &"outline", "and round again")
-	check(not scene.call(&"set_highlight", &"sparkles"), "an unknown mode is refused")
-	check_eq(scene.call(&"highlight_mode"), &"outline", "and changes nothing")
+	for actor: ArtActor in [hero, brute]:
+		check(not actor.is_outline_on() and not actor.is_spot_visible(), "none: nothing on %s" % actor.name)
+	scene.cycle_highlight()
+	check_eq(scene.highlight_mode(), &"outline", "and round again")
+	check(not scene.set_highlight(&"sparkles"), "an unknown mode is refused")
+	check_eq(scene.highlight_mode(), &"outline", "and changes nothing")
 	return true
 
 
 func test_the_spot_is_no_telegraph() -> bool:
 	var scene := _scene()
 	await physics_frames(1)
-	var hero: Node = scene.get(&"hero")
-	var brute: Node = scene.get(&"brute")
-	var hero_spot: Decal = hero.get(&"spot")
-	var brute_spot: Decal = brute.get(&"spot")
+	var hero: ArtActor = scene.hero
+	var brute: ArtActor = scene.brute
+	var hero_spot: Decal = hero.spot
+	var brute_spot: Decal = brute.spot
 	check(hero_spot != null and brute_spot != null, "both have a spot")
 	if hero_spot == null or brute_spot == null:
 		return true
@@ -280,8 +281,8 @@ const ArtMonitor := preload("res://art_test/art_monitor.gd")
 func test_the_flat_stands_its_props_by_the_table() -> bool:
 	var scene := _scene()
 	await physics_frames(1)
-	check_eq(scene.get(&"room_kind"), &"gutted_flat", "the gutted flat is the room by default")
-	var rows: Array = scene.get(&"props")
+	check_eq(scene.room_kind, &"gutted_flat", "the gutted flat is the room by default")
+	var rows: Array = scene.props
 	check_eq(rows.size(), ArtFlat.PROPS.size(), "a prop for every row of the table")
 	for index in mini(rows.size(), ArtFlat.PROPS.size()):
 		var spec: Dictionary = ArtFlat.PROPS[index]
@@ -330,46 +331,46 @@ func test_the_doors_of_the_flat_mix_as_the_art_bible_says() -> bool:
 func test_the_monitor_turns_its_pictures_and_a_glitch_ripples_it() -> bool:
 	var scene := _scene()
 	await physics_frames(1)
-	var monitors: Array = scene.get(&"monitors")
+	var monitors: Array = scene.monitors
 	check_eq(monitors.size(), 1, "the flat has its wall monitor")
 	if monitors.is_empty():
 		return true
-	var screen: Node = monitors[0]
+	var screen := monitors[0] as ArtMonitor
 	check(screen.is_in_group(ArtMonitor.GROUP), "every screen answers the glitch of the room")
-	var pictures: Array = screen.get(&"pictures")
+	var pictures: Array = screen.pictures
 	if ArtGlb.is_glb(ArtGlb.asset_path(ArtProps.FOLDER).path_join("wall_monitor").path_join("model.glb")):
-		check(pictures.size() >= 2, "the pictures of _screens are read: %s" % screen.get(&"picture_names"))
+		check(pictures.size() >= 2, "the pictures of _screens are read: %s" % screen.picture_names)
 	if pictures.size() >= 2:
-		var first: int = screen.call(&"current_index")
-		screen.call(&"advance", ArtMonitor.PICTURE_SEC * 0.5)
-		check_eq(screen.call(&"current_index"), first, "a picture stays a few seconds")
-		screen.call(&"advance", ArtMonitor.PICTURE_SEC * 0.5 + 0.01)
-		check(screen.call(&"current_index") != first, "then the next one: %s" % screen.call(&"current_picture"))
-		check(screen.call(&"noise_amount") > 0.5, "with a short static between them")
-		screen.call(&"advance", ArtMonitor.NOISE_SEC)
-		check_near(screen.call(&"noise_amount"), 0.0, "which passes")
-	check_near(screen.call(&"glitch_amount"), 0.0, "no ripple without a glitch")
-	scene.call(&"glitch_monitors")
-	check_near(screen.call(&"glitch_amount"), 1.0, "G: every monitor ripples with static")
-	screen.call(&"advance", ArtMonitor.GLITCH_SEC * 0.5)
-	check(screen.call(&"glitch_amount") > 0.3, "for a moment")
-	screen.call(&"advance", ArtMonitor.GLITCH_SEC)
-	check_near(screen.call(&"glitch_amount"), 0.0, "and back")
+		var first: int = screen.current_index()
+		screen.advance(ArtMonitor.PICTURE_SEC * 0.5)
+		check_eq(screen.current_index(), first, "a picture stays a few seconds")
+		screen.advance(ArtMonitor.PICTURE_SEC * 0.5 + 0.01)
+		check(screen.current_index() != first, "then the next one: %s" % screen.current_picture())
+		check(screen.noise_amount() > 0.5, "with a short static between them")
+		screen.advance(ArtMonitor.NOISE_SEC)
+		check_near(screen.noise_amount(), 0.0, "which passes")
+	check_near(screen.glitch_amount(), 0.0, "no ripple without a glitch")
+	scene.glitch_monitors()
+	check_near(screen.glitch_amount(), 1.0, "G: every monitor ripples with static")
+	screen.advance(ArtMonitor.GLITCH_SEC * 0.5)
+	check(screen.glitch_amount() > 0.3, "for a moment")
+	screen.advance(ArtMonitor.GLITCH_SEC)
+	check_near(screen.glitch_amount(), 0.0, "and back")
 	return true
 
 
 func test_the_old_arena_is_still_there() -> bool:
 	var scene := _scene(&"arena")
 	await physics_frames(1)
-	check_eq(scene.get(&"room_kind"), &"arena", "room=arena")
+	check_eq(scene.room_kind, &"arena", "room=arena")
 	# The list, and every model of the tier's folder that is not on it.
 	var extra := 0
 	for name in ArtProps.found_models():
 		if not ArtProps.LIST.has(name):
 			extra += 1
 	check_eq(ArtProps.LIST.size(), PROP_COUNT, "the list of art_props.gd")
-	check_eq((scene.get(&"props") as Array).size(), PROP_COUNT + extra, "every prop of the list along its walls, and every other model found")
-	check_eq((scene.get(&"monitors") as Array).size(), 0, "and no screens")
+	check_eq((scene.props as Array).size(), PROP_COUNT + extra, "every prop of the list along its walls, and every other model found")
+	check_eq((scene.monitors as Array).size(), 0, "and no screens")
 	return true
 
 
@@ -383,20 +384,20 @@ const CROWD_HEADLESS := 6
 func test_the_crowd_comes_up_and_rings_the_hero() -> bool:
 	var scene := _scene()
 	await physics_frames(1)
-	var hero: Node3D = scene.get(&"hero")
-	var brute: Node3D = scene.get(&"brute")
+	var hero: ArtActor = scene.hero
+	var brute: ArtActor = scene.brute
 	hero.global_position = Vector3(0.0, 0.0, 3.0)
-	scene.call(&"set_crowd", true, CROWD_HEADLESS)
-	var enemies: Array = scene.call(&"enemies")
+	scene.set_crowd(true, CROWD_HEADLESS)
+	var enemies: Array = scene.enemies()
 	check_eq(enemies.size(), CROWD_HEADLESS, "C: the crowd of N")
 	check(not brute.visible, "the one brute steps aside")
 	check(not enemies.has(brute), "and is none of them")
 	var heights := {}
 	var phases := {}
-	for enemy: Node3D in enemies:
-		if enemy.call(&"has_model"):
-			heights[roundi(enemy.get(&"file_height") * enemy.get(&"model_scale") * 100.0)] = true
-		phases[snappedf(enemy.get(&"anim_phase"), 0.001)] = true
+	for enemy: ArtActor in enemies:
+		if enemy.has_model():
+			heights[roundi(enemy.file_height * enemy.model_scale * 100.0)] = true
+		phases[snappedf(enemy.anim_phase, 0.001)] = true
 		check(enemy.global_position.distance_to(hero.global_position) >= ArtCrowd.SPAWN_MIN_DISTANCE - 0.01,
 			"%s appears away from the hero" % enemy.name)
 	if ArtGlb.is_glb(ArtGlb.asset_path(BRUTE_FILE)) and ArtGlb.is_glb(ArtGlb.asset_path(CREEP_FILE)):
@@ -420,16 +421,16 @@ func test_the_crowd_comes_up_and_rings_the_hero() -> bool:
 		spots.append(enemy.global_position)
 	check(near >= CROWD_HEADLESS - 1, "they come up to the hero: %d of %d within %.1f m: %s" % [near, CROWD_HEADLESS, ArtCrowd.RING_MAX + 0.7, ", ".join(where)])
 	check(quarters.size() >= 4, "and stand all round him, not on the side they came from: %s" % [quarters.keys()])
-	scene.call(&"set_highlight", &"focus")
+	scene.set_highlight(&"focus")
 	await physics_frames(1)
 	var lit := 0
-	for enemy: Node in enemies:
-		if enemy.call(&"is_spot_visible"):
+	for enemy: ArtActor in enemies:
+		if enemy.is_spot_visible():
 			lit += 1
 	check(lit <= 1, "focus: one spot at most in the crowd: %d" % lit)
-	scene.call(&"set_crowd", false)
+	scene.set_crowd(false)
 	await physics_frames(1)
-	check_eq((scene.call(&"enemies") as Array).size(), 1, "C again: the crowd goes")
+	check_eq((scene.enemies() as Array).size(), 1, "C again: the crowd goes")
 	check(brute.visible, "and the brute is back")
 	return true
 
@@ -437,14 +438,14 @@ func test_the_crowd_comes_up_and_rings_the_hero() -> bool:
 func test_yaw_turns_the_camera_and_nothing_else() -> bool:
 	var scene := _scene()
 	await physics_frames(2)
-	var rig: Node3D = scene.get(&"camera_rig")
-	var camera: Camera3D = rig.get(&"camera")
-	var before_focus: Vector3 = rig.call(&"get_focus")
+	var rig: CameraRig = scene.camera_rig
+	var camera: Camera3D = rig.camera
+	var before_focus: Vector3 = rig.get_focus()
 	var before_offset := camera.global_position - rig.global_position
 	var before_look := -camera.global_transform.basis.z
 	var before_fov := camera.fov
-	scene.call(&"set_camera_yaw", 45.0)
-	rig.call(&"snap_to_target")
+	scene.set_camera_yaw(45.0)
+	rig.snap_to_target()
 	await physics_frames(1)
 	var offset := camera.global_position - rig.global_position
 	var look := -camera.global_transform.basis.z
@@ -453,12 +454,12 @@ func test_yaw_turns_the_camera_and_nothing_else() -> bool:
 	check_near(offset.y, before_offset.y, "and height", 0.001)
 	check_near(look.y, before_look.y, "the same tilt", 0.001)
 	check_near(camera.fov, before_fov, "the same lens", 0.001)
-	check((rig.call(&"get_focus") as Vector3).distance_to(before_focus) < 0.01, "on the same point")
+	check((rig.get_focus() as Vector3).distance_to(before_focus) < 0.01, "on the same point")
 	var turned := Vector2(before_look.x, before_look.z).angle_to(Vector2(look.x, look.z))
 	check_near(absf(rad_to_deg(turned)), 45.0, "only its heading changed: %.1f degrees" % rad_to_deg(turned), 0.1)
 	# Up on the screen stays up: W walks the hero the way the camera looks.
-	var hero: Node3D = scene.get(&"hero")
-	scene.call(&"set_crowd", true, 0)
+	var hero: ArtActor = scene.hero
+	scene.set_crowd(true, 0)
 	var start := hero.global_position
 	Input.action_press(&"move_up")
 	await physics_frames(20)
@@ -466,7 +467,7 @@ func test_yaw_turns_the_camera_and_nothing_else() -> bool:
 	var went := hero.global_position - start
 	var heading := Vector2(look.x, look.z).normalized()
 	check(Vector2(went.x, went.z).normalized().dot(heading) > 0.98, "W walks up the turned screen: %s" % went)
-	scene.call(&"set_camera_yaw", 0.0)
+	scene.set_camera_yaw(0.0)
 	check_near(rig.rotation.y, 0.0, "and back")
 	return true
 
@@ -474,8 +475,8 @@ func test_yaw_turns_the_camera_and_nothing_else() -> bool:
 func test_the_flat_with_a_hole_loads_and_nobody_walks_in() -> bool:
 	var scene := _scene(&"gutted_flat_hole")
 	await physics_frames(1)
-	check_eq(scene.get(&"room_kind"), &"gutted_flat_hole", "room=gutted_flat_hole")
-	check_eq((scene.get(&"props") as Array).size(), ArtFlat.PROPS.size() + ArtFlat.PROPS_HOLE.size(), "the props of the flat and the rubble of the fall")
+	check_eq(scene.room_kind, &"gutted_flat_hole", "room=gutted_flat_hole")
+	check_eq((scene.props as Array).size(), ArtFlat.PROPS.size() + ArtFlat.PROPS_HOLE.size(), "the props of the flat and the rubble of the fall")
 	check(scene.find_child("Hole", false, false) != null, "the floor has fallen in")
 	check(ArtFlat.HOLE.size.x >= 5.0 and ArtFlat.HOLE.size.y >= 3.5, "about 6 x 4 m: %s" % ArtFlat.HOLE.size)
 	var middle := Vector3(ArtFlat.HOLE.get_center().x, 0.0, ArtFlat.HOLE.get_center().y)
@@ -485,8 +486,8 @@ func test_the_flat_with_a_hole_loads_and_nobody_walks_in() -> bool:
 		var inside := absf(middle.x - piece.position.x) < half.x and absf(middle.z - piece.position.z) < half.y
 		check(not inside, "no floor over the middle of the hole")
 	# The hero runs at it from the south: the edge stops him.
-	var hero: Node3D = scene.get(&"hero")
-	scene.call(&"set_crowd", true, 0)
+	var hero: ArtActor = scene.hero
+	scene.set_crowd(true, 0)
 	hero.global_position = Vector3(middle.x, 0.0, ArtFlat.HOLE.end.y + 1.5)
 	await physics_frames(1)
 	Input.action_press(&"move_up")
@@ -494,8 +495,8 @@ func test_the_flat_with_a_hole_loads_and_nobody_walks_in() -> bool:
 	Input.action_release(&"move_up")
 	check(hero.global_position.z > ArtFlat.HOLE.end.y, "the hero stops at the edge: z %.2f" % hero.global_position.z)
 	# A crowd walks round it and stands on the hero's side.
-	scene.call(&"set_crowd", true, CROWD_HEADLESS)
-	var enemies: Array = scene.call(&"enemies")
+	scene.set_crowd(true, CROWD_HEADLESS)
+	var enemies: Array = scene.enemies()
 	for enemy: Node3D in enemies:
 		check(not ArtFlat.HOLE.has_point(Vector2(enemy.global_position.x, enemy.global_position.z)), "%s appears out of the hole" % enemy.name)
 	await physics_frames(420)
@@ -511,8 +512,8 @@ func test_the_flat_without_a_hole_has_none() -> bool:
 	var scene := _scene()
 	await physics_frames(1)
 	check(scene.find_child("Hole", false, false) == null, "the plain flat has its floor")
-	var hero: Node3D = scene.get(&"hero")
-	scene.call(&"set_crowd", true, 0)
+	var hero: ArtActor = scene.hero
+	scene.set_crowd(true, 0)
 	hero.global_position = Vector3(ArtFlat.HOLE.get_center().x, 0.0, ArtFlat.HOLE.end.y + 1.5)
 	await physics_frames(1)
 	Input.action_press(&"move_up")
@@ -563,23 +564,23 @@ func _hips_at(actor: ArtActor, animation_name: String, share: float) -> Vector3:
 func test_the_default_crowd_is_six_creeps_and_two_brutes() -> bool:
 	var scene := _scene()
 	await physics_frames(1)
-	scene.call(&"set_crowd", true)
-	var crowd: Node = scene.get(&"crowd")
-	check_eq((scene.call(&"enemies") as Array).size(), 8, "C: a crowd of 8 by default (6-10 in a fight, the author)")
-	check_eq((crowd.get(&"creeps") as Array).size(), 6, "6 creeps")
-	check_eq((crowd.get(&"brutes") as Array).size(), 2, "2 brutes")
+	scene.set_crowd(true)
+	var crowd: ArtCrowd = scene.crowd
+	check_eq((scene.enemies() as Array).size(), 8, "C: a crowd of 8 by default (6-10 in a fight, the author)")
+	check_eq((crowd.creeps as Array).size(), 6, "6 creeps")
+	check_eq((crowd.brutes as Array).size(), 2, "2 brutes")
 	if _has_creep():
-		for creep: Node in crowd.get(&"creeps"):
-			var names: PackedStringArray = creep.call(&"animations")
-			check(creep.call(&"has_model"), "%s has the creep's model" % creep.name)
+		for creep: ArtActor in crowd.creeps:
+			var names: PackedStringArray = creep.animations()
+			check(creep.has_model(), "%s has the creep's model" % creep.name)
 			for wanted in [ArtCrowd.CREEP_WALK, ArtCrowd.CREEP_RUN, ArtCrowd.CREEP_HIT] + Array(ArtCrowd.CREEP_ATTACKS):
 				check(names.has(wanted), "%s can %s: %s" % [creep.name, wanted, names])
 			check(not names.has("Walking"), "%s is no copy of the brute" % creep.name)
 	if ArtGlb.is_glb(ArtGlb.asset_path(BRUTE_FILE)):
-		for brute: Node in crowd.get(&"brutes"):
-			var names: PackedStringArray = brute.call(&"animations")
+		for brute: ArtActor in crowd.brutes:
+			var names: PackedStringArray = brute.animations()
 			check(names.has("Walking") and not names.has(ArtCrowd.CREEP_WALK), "%s keeps the brute's model" % brute.name)
-	check(String(scene.call(&"counter_text")).contains("крипов 6, громил 2"), "the counter says who is in the crowd")
+	check(String(scene.counter_text()).contains("крипов 6, громил 2"), "the counter says who is in the crowd")
 	return true
 
 
@@ -588,13 +589,13 @@ func test_the_default_crowd_is_six_creeps_and_two_brutes() -> bool:
 func test_nobody_of_the_crowd_stands_against_the_hero() -> bool:
 	var scene := _scene()
 	await physics_frames(1)
-	var hero: Node3D = scene.get(&"hero")
+	var hero: ArtActor = scene.hero
 	hero.global_position = Vector3(0.0, 0.0, 3.0)
-	scene.call(&"set_crowd", true)
+	scene.set_crowd(true)
 	await physics_frames(420)
-	var crowd: Node = scene.get(&"crowd")
-	for enemy: Node3D in scene.call(&"enemies"):
-		var brute := (crowd.get(&"brutes") as Array).has(enemy)
+	var crowd: ArtCrowd = scene.crowd
+	for enemy: Node3D in scene.enemies():
+		var brute := (crowd.brutes as Array).has(enemy)
 		var body: float = ArtCrowd.BODY_RADIUS * (ArtCrowd.BRUTE_HEIGHT if brute else ArtCrowd.CREEP_HEIGHT) / 1.8
 		var apart := enemy.global_position.distance_to(hero.global_position)
 		check(apart > body + ArtCrowd.BODY_RADIUS + 0.1, "%s keeps off the hero's body: %.2f m" % [enemy.name, apart])
@@ -682,25 +683,25 @@ func test_the_brutes_walk_as_before() -> bool:
 		return true
 	var scene := _scene()
 	await physics_frames(1)
-	var brute: Node = scene.get(&"brute")
-	check(not (brute.get(&"root_motion") as PackedStringArray).has("Walking"), "the brute's walk has no drift to take out")
-	check_near(brute.get(&"natural_walk_speed"), 1.4 * brute.get(&"model_scale"), "it is made for the library's 1.4 m/s", 0.01)
+	var brute: ArtActor = scene.brute
+	check(not (brute.root_motion as PackedStringArray).has("Walking"), "the brute's walk has no drift to take out")
+	check_near(brute.natural_walk_speed, 1.4 * brute.model_scale, "it is made for the library's 1.4 m/s", 0.01)
 	return true
 
 
 func test_creeps_sprint_from_afar_and_sneak_near() -> bool:
 	var scene := _scene()
 	await physics_frames(1)
-	var hero: Node3D = scene.get(&"hero")
+	var hero: ArtActor = scene.hero
 	hero.global_position = Vector3(0.0, 0.0, 3.0)
-	scene.call(&"set_crowd", true, 3)
-	var crowd: Node = scene.get(&"crowd")
-	var creeps: Array = crowd.get(&"creeps")
+	scene.set_crowd(true, 3)
+	var crowd: ArtCrowd = scene.crowd
+	var creeps: Array = crowd.creeps
 	check_eq(creeps.size(), 3, "three creeps")
 	await physics_frames(20)
 	var sprinting := 0
 	for index in creeps.size():
-		if crowd.call(&"is_sprinting", index):
+		if crowd.is_sprinting(index):
 			sprinting += 1
 			if _has_creep():
 				check_eq((creeps[index] as ArtActor).current_animation(), ArtCrowd.CREEP_RUN, "a sprinting creep runs with its sprint")
@@ -708,7 +709,7 @@ func test_creeps_sprint_from_afar_and_sneak_near() -> bool:
 	await physics_frames(360)
 	for index in creeps.size():
 		var creep := creeps[index] as ArtActor
-		check(not crowd.call(&"is_sprinting", index), "%s near the hero does not sprint" % creep.name)
+		check(not crowd.is_sprinting(index), "%s near the hero does not sprint" % creep.name)
 		if _has_creep() and not creep.is_busy():
 			# A standing one is paused on a frame of it: assigned, not playing.
 			check_eq(String(creep.animation_player.assigned_animation), ArtCrowd.CREEP_WALK, "%s sneaks or stands in its sneak" % creep.name)
@@ -720,11 +721,11 @@ func test_creeps_strike_one_after_another() -> bool:
 		return true
 	var scene := _scene()
 	await physics_frames(1)
-	var hero: Node3D = scene.get(&"hero")
+	var hero: ArtActor = scene.hero
 	hero.global_position = Vector3(0.0, 0.0, 3.0)
-	scene.call(&"set_crowd", true, 6)
-	var crowd: Node = scene.get(&"crowd")
-	var creeps: Array = crowd.get(&"creeps")
+	scene.set_crowd(true, 6)
+	var crowd: ArtCrowd = scene.crowd
+	var creeps: Array = crowd.creeps
 	await physics_frames(300)
 	var started: Dictionary = {}
 	var kinds: Dictionary = {}
@@ -761,26 +762,26 @@ func test_creeps_strike_one_after_another() -> bool:
 func test_p_throws_the_creep_in_focus_back() -> bool:
 	var scene := _scene()
 	await physics_frames(1)
-	var hero: Node3D = scene.get(&"hero")
+	var hero: ArtActor = scene.hero
 	hero.global_position = Vector3(0.0, 0.0, 1.0)
-	hero.call(&"face", Vector3(1.0, 0.0, 0.0))
-	check(scene.call(&"knock_back_enemy") == null, "the brute alone has no fall: P does nothing")
-	scene.call(&"set_crowd", true, 3)
+	hero.face(Vector3(1.0, 0.0, 0.0))
+	check(scene.knock_back_enemy() == null, "the brute alone has no fall: P does nothing")
+	scene.set_crowd(true, 3)
 	if not _has_creep():
-		check(scene.call(&"knock_back_enemy") == null, "capsules have no fall either")
+		check(scene.knock_back_enemy() == null, "capsules have no fall either")
 		return true
-	var creeps: Array = (scene.get(&"crowd") as Node).get(&"creeps")
+	var creeps: Array = scene.crowd.creeps
 	var in_front := creeps[0] as ArtActor
 	var behind := creeps[1] as ArtActor
 	var far := creeps[2] as ArtActor
 	in_front.global_position = Vector3(2.0, 0.0, 1.0)
 	behind.global_position = Vector3(-1.4, 0.0, 1.0)
 	far.global_position = Vector3(0.0, 0.0, -5.0)
-	check(scene.call(&"focused_enemy") == in_front, "the creep in front of the hero is in focus: the case under test")
+	check(scene.focused_enemy() == in_front, "the creep in front of the hero is in focus: the case under test")
 	var event := InputEventKey.new()
 	event.physical_keycode = KEY_P
 	event.pressed = true
-	scene.call(&"_unhandled_key_input", event)
+	scene._unhandled_key_input(event)
 	check(in_front.is_knocked(), "P: the creep in focus is hit, not the nearer one behind")
 	check(not behind.is_knocked(), "the one behind is not")
 	check_eq(in_front.current_action(), ArtCrowd.CREEP_HIT, "it falls with its fall")
@@ -795,11 +796,11 @@ func test_p_throws_the_creep_in_focus_back() -> bool:
 	check(in_front.global_position.distance_to(landed) < 0.05, "it lies where it fell")
 	check(in_front.is_knocked(), "for a while")
 	# Nobody in focus now: P takes the nearest that is not down already.
-	hero.call(&"face", Vector3(0.0, 0.0, -1.0))
+	hero.face(Vector3(0.0, 0.0, -1.0))
 	behind.global_position = Vector3(-1.4, 0.0, 1.0)
 	far.global_position = Vector3(0.0, 0.0, -5.0)
-	check(scene.call(&"focused_enemy") == null, "nobody in focus: the case under test")
-	check(scene.call(&"knock_back_enemy") == behind, "P: the nearest creep")
+	check(scene.focused_enemy() == null, "nobody in focus: the case under test")
+	check(scene.knock_back_enemy() == behind, "P: the nearest creep")
 	var down_for := in_front.animation_player.get_animation(ArtCrowd.CREEP_HIT).length + ArtActor.KNOCK_LIE_SEC
 	await physics_frames(int(down_for * 60.0) + 10)
 	check(not in_front.is_knocked() and not in_front.is_busy(), "the first one is up again")
@@ -813,14 +814,14 @@ func test_a_thrown_creep_stays_in_the_room() -> bool:
 		return true
 	var scene := _scene(&"arena")
 	await physics_frames(1)
-	var hero: Node3D = scene.get(&"hero")
-	scene.call(&"set_crowd", true, 1)
-	var creep := (scene.call(&"enemies") as Array)[0] as ArtActor
-	var half_x: float = scene.get(&"ROOM_SIZE").x * 0.5
+	var hero: ArtActor = scene.hero
+	scene.set_crowd(true, 1)
+	var creep := (scene.enemies() as Array)[0] as ArtActor
+	var half_x: float = ArtTest.ROOM_SIZE.x * 0.5
 	hero.global_position = Vector3(half_x - 3.0, 0.0, 0.0)
 	creep.global_position = Vector3(half_x - 1.5, 0.0, 0.0)
-	hero.call(&"face", Vector3(1.0, 0.0, 0.0))
-	check(scene.call(&"knock_back_enemy") == creep, "P: the creep by the wall")
+	hero.face(Vector3(1.0, 0.0, 0.0))
+	check(scene.knock_back_enemy() == creep, "P: the creep by the wall")
 	await physics_frames(int(ArtActor.KNOCK_SEC * 60.0) + 4)
 	check(creep.global_position.x < half_x, "the wall stops it: x %.2f" % creep.global_position.x)
 	return true
