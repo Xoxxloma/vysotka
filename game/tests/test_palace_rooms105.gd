@@ -280,12 +280,12 @@ func test_built_two_come_down_and_the_third_lights() -> bool:
 	var lights := _arena.find_children("Footlights*", "", true, false)
 	check_eq(lights.size(), 1, "the footlights set")
 	if lights.size() == 1:
-		check_eq(lights[0].call(&"live_sections"), PalaceRooms.footlights(layout)[3], "the two live sections the layout says")
+		check_eq((lights[0] as FOOTLIGHTS).live_sections(), PalaceRooms.footlights(layout)[3], "the two live sections the layout says")
 		check(layout.blocks.has(PalaceRooms.footlights_rect(layout)), "the footlights a block of the room where the layout says")
 	var chandeliers: Array[Node] = tree.get_nodes_in_group(CHANDELIER.GROUP)
 	check_eq(chandeliers.size(), 3, "three chandeliers")
 	for node in chandeliers:
-		node.call(&"begin")
+		(node as CHANDELIER).begin()
 	await seconds(2.0)
 	var down := 0
 	var hanging := 0

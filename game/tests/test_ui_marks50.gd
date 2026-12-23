@@ -5,7 +5,7 @@ extends TestCase
 
 const PIPS := preload("res://ui/level_pips.gd")
 const OVERCLOCK := preload("res://ui/overclock_look.gd")
-const COLOURS := "res://tests/qa/test_qa_colors.gd"
+const QaColors := preload("res://tests/qa/qa_colors.gd")
 const STATIC := preload("res://art/static_look.gd")
 const BASE := Vector2i(1600, 900)
 
@@ -25,14 +25,14 @@ func cleanup() -> void:
 
 
 func _signal(color: Color) -> StringName:
-	return (load(COLOURS) as GDScript).call(&"signal_of", color)
+	return QaColors.signal_of(color)
 
 
 func _pips(held: int, level: int, cap: int) -> Control:
-	var pips := PIPS.new() as Control
-	pips.set(&"held", held)
-	pips.set(&"level", level)
-	pips.set(&"cap", cap)
+	var pips: PIPS = PIPS.new()
+	pips.held = held
+	pips.level = level
+	pips.cap = cap
 	return pips
 
 
@@ -42,8 +42,8 @@ func _pips(held: int, level: int, cap: int) -> Control:
 func test_three_marks_tell_the_level() -> bool:
 	var widths: Array[float] = []
 	for row: Array in [[0, 1, 3, "●○○"], [1, 2, 3, "●●○"], [2, 3, 3, "●●●"], [0, 1, 1, "●◌◌"], [1, 2, 2, "●●◌"]]:
-		var pips := add_node(_pips(int(row[0]), int(row[1]), int(row[2]))) as Control
-		var marks: Array[int] = pips.call(&"marks")
+		var pips := add_node(_pips(int(row[0]), int(row[1]), int(row[2]))) as PIPS
+		var marks: Array[int] = pips.marks()
 		check_eq(marks.size(), 3, "%s: three marks" % row[3])
 		check_eq(PIPS.glyphs(marks), String(row[3]), "held %d, at %d, ceiling %d" % [row[0], row[1], row[2]])
 		widths.append(pips.get_combined_minimum_size().x)

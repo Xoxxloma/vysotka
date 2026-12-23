@@ -13,7 +13,7 @@ func _music() -> MusicDirector:
 
 
 func _step(music: MusicDirector, seconds: float) -> void:
-	music.call(&"_process", seconds)
+	music._process(seconds)
 
 
 ## The director's own tracks, the tiers' first fight tracks and the bosses' own (MusicDirector.all_tracks but the

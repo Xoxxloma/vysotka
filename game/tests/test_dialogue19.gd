@@ -119,7 +119,7 @@ func test_the_window_types_e_shows_whole_then_next_then_the_choice() -> bool:
 	var player: Player = started[3]
 	check(director.in_basement(), "control: the basement")
 	var engineer := _ally(director, &"engineer")
-	player.call(&"teleport", engineer.talk_from() + Vector3(0.0, 0.0, 0.3))
+	player.teleport(engineer.talk_from() + Vector3(0.0, 0.0, 0.3))
 	await physics_frames(3)
 	await _tap(&"interact")
 	var talk := director.basement_talk()
@@ -191,7 +191,7 @@ func test_the_teacher_s_notebook_and_the_window_s_place() -> bool:
 	var overlay: RunOverlay = started[2]
 	var player: Player = started[3]
 	var teacher := _ally(director, &"teacher")
-	player.call(&"teleport", teacher.talk_from() + Vector3(0.0, 0.0, 0.3))
+	player.teleport(teacher.talk_from() + Vector3(0.0, 0.0, 0.3))
 	await physics_frames(3)
 	await _tap(&"interact")
 	var talk := director.basement_talk()

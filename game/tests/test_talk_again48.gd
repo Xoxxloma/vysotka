@@ -6,6 +6,7 @@ extends TestCase
 const SOURCE := &"test_talk_again48"
 const MAIN_SCENE := preload("res://main.tscn")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
+const NoteReader := preload("res://ui/note_reader.gd")
 
 var _scene: Node
 var _director: RunDirector
@@ -71,8 +72,8 @@ func _in_the_event(event: StringName, tier: int, seed: int) -> Resident:
 	await physics_frames(3)
 	var who := _director.resident()
 	if who != null:
-		var player: Node3D = _scene.get(&"player")
-		player.call(&"teleport", who.global_position + Vector3(0.0, 0.0, 1.4))
+		var player: Player = _scene.get(&"player")
+		player.teleport(who.global_position + Vector3(0.0, 0.0, 1.4))
 		await physics_frames(3)
 	return who
 
@@ -233,10 +234,10 @@ func test_the_stray_thing_examined_again_gives_no_second_note() -> bool:
 	check(_resident_talk() == null, "control: its line over")
 	var hint := thing.get_node_or_null(^"Hint") as Label3D
 	# The note at its foot answers E first: taken, no talk.
-	var player: Node3D = _scene.get(&"player")
+	var player: Player = _scene.get(&"player")
 	var note: NotePickup = first[0] as NotePickup if not first.is_empty() else null
 	if note != null:
-		player.call(&"teleport", note.global_position + Vector3(0.0, 0.0, 0.3))
+		player.teleport(note.global_position + Vector3(0.0, 0.0, 0.3))
 		await physics_frames(3)
 		check(note.is_hint_visible(), "control: the note's hint")
 		check(hint != null and not hint.visible, "§48.8 one hint at a time: the note's")
@@ -245,15 +246,15 @@ func test_the_stray_thing_examined_again_gives_no_second_note() -> bool:
 		check(_resident_talk() == null, "§48.8 E by the note: the note, no talk")
 		# §8ч.1: the note opens at once, the world still; E shuts it after its
 		# first moment - and that E opens no talk either.
-		var reader := (_scene.get(&"overlay") as RunOverlay).note_reader
-		check(reader != null and bool(reader.call(&"is_open")), "control: the note open (48.6)")
+		var reader := (_scene.get(&"overlay") as RunOverlay).note_reader as NoteReader
+		check(reader != null and reader.is_open(), "control: the note open (48.6)")
 		await seconds(0.4)
 		await _event(&"interact")
 		await physics_frames(4)
-		check(reader == null or not bool(reader.call(&"is_open")), "control: E shut the note")
+		check(reader == null or not reader.is_open(), "control: E shut the note")
 		check(not tree.paused, "control: the world goes on")
 		check(_resident_talk() == null, "§48.8 the E that shut the note opened no talk")
-		player.call(&"teleport", thing.global_position + Vector3(0.0, 0.0, 1.4))
+		player.teleport(thing.global_position + Vector3(0.0, 0.0, 1.4))
 		await physics_frames(3)
 	check(hint != null and hint.visible and hint.text.contains("осмотреть"), "§48.8 «E — осмотреть» over it still")
 	var said := await _again()
@@ -302,8 +303,8 @@ func test_no_talk_with_the_foreman_while_his_man_fights() -> bool:
 		_director.take_upgrade(offered[0])
 	tree.paused = false
 	await physics_frames(3)
-	var player: Node3D = _scene.get(&"player")
-	player.call(&"teleport", who.global_position + Vector3(0.0, 0.0, 1.4))
+	var player: Player = _scene.get(&"player")
+	player.teleport(who.global_position + Vector3(0.0, 0.0, 1.4))
 	await physics_frames(3)
 	check(who.can_talk(), "§48.8 after the fight he can be talked to again")
 	var said := await _again()
@@ -345,8 +346,8 @@ func test_a_talk_of_the_three_left_before_its_end_opens_again() -> bool:
 	if teacher == null:
 		return true
 	var talk := _director.basement_talk()
-	var player: Node3D = _scene.get(&"player")
-	player.call(&"teleport", teacher.talk_from() + Vector3(0.0, 0.0, 0.3))
+	var player: Player = _scene.get(&"player")
+	player.teleport(teacher.talk_from() + Vector3(0.0, 0.0, 0.3))
 	await physics_frames(3)
 	check(talk.hint_ally() == teacher, "control: his hint")
 	await _tap(&"interact")

@@ -57,7 +57,7 @@ func _music() -> MusicDirector:
 
 
 func _step(music: MusicDirector, seconds: float) -> void:
-	music.call(&"_process", seconds)
+	music._process(seconds)
 
 
 ## A fighting room of `seconds` with the tier's track `id`, as the director lays it

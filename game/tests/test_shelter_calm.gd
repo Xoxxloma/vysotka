@@ -47,7 +47,7 @@ func _tap(action: StringName) -> void:
 
 ## Up by E at the basement's door into room 1 (§8к.5).
 func _up() -> void:
-	_player.call(&"teleport", _director.basement_exit().exit_from())
+	_player.teleport(_director.basement_exit().exit_from())
 	await physics_frames(2)
 	await _tap(&"interact")
 	await RunSteps.room_built(_director)

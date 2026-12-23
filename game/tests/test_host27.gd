@@ -163,7 +163,7 @@ func test_the_ramp_holds_the_dash_and_a_flung_copy() -> bool:
 	var arena := _scene.get(&"arena") as Arena
 	var player: Player = _scene.get(&"player")
 	var front := StudioRoom.RAMP.end.y
-	player.call(&"teleport", arena.to_global(Vector3(2.0, 0.0, front + 1.2)))
+	player.teleport(arena.to_global(Vector3(2.0, 0.0, front + 1.2)))
 	await physics_frames(2)
 	player.set_aim_override(Vector3(0.0, 0.0, -1.0))
 	Input.action_press(&"move_up")

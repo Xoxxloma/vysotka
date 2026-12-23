@@ -60,8 +60,8 @@ func _in_the_event(event: StringName, seed: int) -> Resident:
 
 ## E by him: the talk begun (its lines, their speakers as said).
 func _open(who: Resident) -> ResidentTalk:
-	var player: Node3D = _scene.get(&"player")
-	player.call(&"teleport", who.global_position + Vector3(0.0, 0.0, 1.4))
+	var player: Player = _scene.get(&"player")
+	player.teleport(who.global_position + Vector3(0.0, 0.0, 1.4))
 	await physics_frames(3)
 	who.talk_asked.emit()
 	# Past the talk's first 0.12 s (the E that began it is not its first).

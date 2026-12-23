@@ -49,7 +49,7 @@ func test_the_panel_of_a_talk() -> bool:
 	check(doctor != null, "control: the doctor")
 	if doctor == null:
 		return true
-	player.call(&"teleport", doctor.talk_from() + Vector3(0.0, 0.0, 0.3))
+	player.teleport(doctor.talk_from() + Vector3(0.0, 0.0, 0.3))
 	await physics_frames(3)
 	check(director.basement_talk().hint_ally() == doctor, "control: her hint")
 	await _tap(&"interact")
@@ -102,7 +102,7 @@ func test_the_shelter_shows_none_of_the_game_hud() -> bool:
 		for each in director.get_allies():
 			if each.who == who:
 				ally = each
-		player.call(&"teleport", ally.talk_from() + Vector3(0.0, 0.0, 0.3))
+		player.teleport(ally.talk_from() + Vector3(0.0, 0.0, 0.3))
 		await physics_frames(3)
 		await _tap(&"interact")
 		check(director.talking_ally() == ally, "control: the talk to %s" % who)
@@ -116,7 +116,7 @@ func test_the_shelter_shows_none_of_the_game_hud() -> bool:
 		_check_hud(hud, false, false, "after the talk to %s" % who)
 	# §8к.5: pushing into the door takes the hero nowhere; E by it leads up.
 	var door := director.basement_exit().door
-	player.call(&"teleport", door.get_entry_point() + door.global_basis.z * 0.5)
+	player.teleport(door.get_entry_point() + door.global_basis.z * 0.5)
 	await physics_frames(2)
 	Input.action_press(&"move_up")
 	await physics_frames(60)

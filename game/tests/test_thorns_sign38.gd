@@ -15,6 +15,7 @@ const SHOTS := 100
 const SHOTS_MOST_MS := 20.0
 const FRAMES_MOST_MS := 10.0
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+const ThornsLook := preload("res://drum/thorns_look.gd")
 
 var _player: Player
 var _rig: Stage.DrumRig
@@ -53,8 +54,8 @@ func _creep(at: Vector3) -> Enemy:
 
 
 ## The thorns' sign under the hero's effects, or null.
-func _sign() -> Node:
-	return _rig.effects.get_node_or_null(^"ThornsLook")
+func _sign() -> ThornsLook:
+	return _rig.effects.get_node_or_null(^"ThornsLook") as ThornsLook
 
 
 ## The sets of thorns seen now (shown, not clear).
@@ -63,7 +64,7 @@ func _seen() -> Array[Dictionary]:
 	var look := _sign()
 	if look == null:
 		return out
-	for row: Dictionary in look.call(&"shown"):
+	for row: Dictionary in look.shown():
 		if row["shown"] and float(row["alpha"]) > 0.0:
 			out.append(row)
 	return out
@@ -71,7 +72,7 @@ func _seen() -> Array[Dictionary]:
 
 func _shots() -> int:
 	var look := _sign()
-	return int(look.call(&"shots")) if sign != null else 0
+	return look.shots() if sign != null else 0
 
 
 ## The hero hit by `source` for 10: what the striker lost.
@@ -125,7 +126,7 @@ func test_three_teal_thorns_from_the_hero_through_its_striker() -> bool:
 	check(Vector2(from.x - hero.x, from.z - hero.z).length() < 0.01 and from.y > hero.y + 0.5, "§8яо.3 out of the hero's chest: %s" % from)
 	# Grown in 0.06 s from a quarter: their full length once grown.
 	await physics_frames(5)
-	ends = (_sign().call(&"shown") as Array[Dictionary]).filter(func(r: Dictionary) -> bool: return r["shown"])[0]["ends"]
+	ends = _sign().shown().filter(func(r: Dictionary) -> bool: return r["shown"])[0]["ends"]
 	for at in ends.size():
 		var tip: Vector3 = ends[at]
 		var out := Vector3(tip.x - hero.x, 0.0, tip.z - hero.z)
@@ -140,7 +141,7 @@ func test_three_teal_thorns_from_the_hero_through_its_striker() -> bool:
 	check(bool(row["light"]), "§8яо.3 a short teal light on the striker")
 	await physics_frames(LIFE_FRAMES)
 	check(_seen().is_empty(), "§8яо.3 gone in a quarter of a second")
-	check(not (_sign().call(&"shown") as Array[Dictionary]).any(func(r: Dictionary) -> bool: return r["light"]), "the light out")
+	check(not _sign().shown().any(func(r: Dictionary) -> bool: return r["light"]), "the light out")
 	return true
 
 
@@ -193,11 +194,11 @@ func test_warm_at_the_room_nothing_made_at_a_blow() -> bool:
 		return true
 	Events.tier_room_started.emit(Contracts.room())
 	await tree.process_frame
-	var warm: Array[Dictionary] = look.call(&"shown")
+	var warm: Array[Dictionary] = look.shown()
 	check(warm.all(func(r: Dictionary) -> bool: return r["shown"] and is_zero_approx(float(r["alpha"])) and not r["light"]),
 		"engineering §7: a room's start draws every set, clear, no light")
 	await physics_frames(4)
-	check(not (look.call(&"shown") as Array[Dictionary]).any(func(r: Dictionary) -> bool: return r["shown"]), "then hidden")
+	check(not look.shown().any(func(r: Dictionary) -> bool: return r["shown"]), "then hidden")
 	var materials: Array = warm.map(func(r: Dictionary) -> Material: return r["material"])
 	var kept: Array[WeakRef] = []
 	for material: Material in materials:
@@ -209,7 +210,7 @@ func test_warm_at_the_room_nothing_made_at_a_blow() -> bool:
 			_blow(creep, HitInfo.KIND_CONTACT)
 			await physics_frames(1)
 	check_eq(_shots(), 12, "control: twelve blows back")
-	var now: Array = (look.call(&"shown") as Array[Dictionary]).map(func(r: Dictionary) -> Material: return r["material"])
+	var now: Array = look.shown().map(func(r: Dictionary) -> Material: return r["material"])
 	check(now == materials, "engineering §7: a blow back makes no material (the sets' own, laid before)")
 	check(kept.all(func(w: WeakRef) -> bool: return w.get_ref() != null), "the materials alive")
 	check_eq(_count(look), nodes, "engineering §7: a blow back makes no node in the sign")
@@ -219,11 +220,11 @@ func test_warm_at_the_room_nothing_made_at_a_blow() -> bool:
 	var hero := _player.global_position
 	var started := Time.get_ticks_usec()
 	for i in SHOTS:
-		look.call(&"shoot", hero, hero + Vector3(1.3, 0.0, 0.0), 0.45)
+		look.shoot(hero, hero + Vector3(1.3, 0.0, 0.0), 0.45)
 	var shots_ms := float(Time.get_ticks_usec() - started) / 1000.0
 	started = Time.get_ticks_usec()
 	for i in SHOTS:
-		look.call(&"_process", 0.0)
+		look._process(0.0)
 	var frames_ms := float(Time.get_ticks_usec() - started) / 1000.0
 	check(shots_ms < SHOTS_MOST_MS, "engineering §7: %d signs in %.2f ms (under %.0f)" % [SHOTS, shots_ms, SHOTS_MOST_MS])
 	check(frames_ms < FRAMES_MOST_MS, "engineering §7: %d frames of four sets in %.2f ms (under %.0f)" % [SHOTS, frames_ms, FRAMES_MOST_MS])

@@ -29,7 +29,7 @@ func test_quitting_mid_run_is_a_death_without_its_screens() -> bool:
 	check_eq(director.state, RunDirector.State.FIGHT, "control: the run in its first room's fight")
 	check(director.is_mid_run(), "§8н.3 in a fight: mid-run - the pause asks before leaving")
 	# Scrap the run brought, an upgrade it took: the one stays, the other goes.
-	director.call(&"add_scrap", 7)
+	director.add_scrap(7)
 	var punch := Tuning.f(&"fists/damage_scale", 1.0)
 	director.grant_upgrade(&"karepin")
 	check(Tuning.f(&"fists/damage_scale", 1.0) > punch, "control: «Карепин» taken in the run")

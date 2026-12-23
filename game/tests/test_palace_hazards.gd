@@ -59,8 +59,8 @@ func _enemy(scene: PackedScene, at: Vector3) -> Enemy:
 	return enemy
 
 
-func _chandelier(at: Vector2, order: int = -1) -> Node3D:
-	var chandelier := CHANDELIER.new().setup(at, order) as Node3D
+func _chandelier(at: Vector2, order: int = -1) -> CHANDELIER:
+	var chandelier := CHANDELIER.new().setup(at, order) as CHANDELIER
 	_arena.add_child(chandelier)
 	return chandelier
 
@@ -148,7 +148,7 @@ func test_the_first_falls_15_s_into_the_fight_the_next_12_s_after() -> bool:
 	var b := _chandelier(Vector2(4.0, 1.0), 1)
 	await physics_frames(2)
 	await seconds(2.0)
-	check_eq(int(a.get(&"state")), CHANDELIER.State.HANGING, "nothing falls before the fight begins")
+	check_eq(int(a.state), CHANDELIER.State.HANGING, "nothing falls before the fight begins")
 	Events.wave_started.emit(0, 1)
 	var first_warn := -1.0
 	var second_warn := -1.0
@@ -157,16 +157,16 @@ func test_the_first_falls_15_s_into_the_fight_the_next_12_s_after() -> bool:
 	while time < 5.0:
 		await physics_frames(1)
 		time += 1.0 / Engine.physics_ticks_per_second
-		if first_warn < 0.0 and int(a.get(&"state")) == CHANDELIER.State.WARNING:
+		if first_warn < 0.0 and int(a.state) == CHANDELIER.State.WARNING:
 			first_warn = time
-		if first_down < 0.0 and int(a.get(&"state")) == CHANDELIER.State.DOWN:
+		if first_down < 0.0 and int(a.state) == CHANDELIER.State.DOWN:
 			first_down = time
-		if second_warn < 0.0 and int(b.get(&"state")) == CHANDELIER.State.WARNING:
+		if second_warn < 0.0 and int(b.state) == CHANDELIER.State.WARNING:
 			second_warn = time
 	check_near(first_warn, 1.0, "t4/chandelier_first after the fight's first wave the first starts to fall", 0.05)
 	check_near(first_down - first_warn, 1.0, "warned t4/chandelier_warn 1 s", 0.05)
 	check_near(second_warn - first_warn, 1.5, "the next t4/chandelier_gap after the last", 0.05)
-	check(int(b.get(&"state")) == CHANDELIER.State.DOWN, "and falls")
+	check(int(b.state) == CHANDELIER.State.DOWN, "and falls")
 	return true
 
 
@@ -179,16 +179,16 @@ func test_one_over_narrow_floor_only_lights() -> bool:
 	var open := _chandelier(Vector2(-4.0, 0.0), 1)
 	var by_wall := _chandelier(Vector2(-10.0, 4.0), 2)
 	await physics_frames(2)
-	check(not narrow.call(&"may_fall"), "tier4.md: 1.5 m to a thing - it may not fall")
-	check(not by_wall.call(&"may_fall"), "0.75 m to the wall - it may not fall")
-	check(open.call(&"may_fall"), "control: over open floor it may")
-	narrow.call(&"begin")
-	open.call(&"begin")
-	by_wall.call(&"begin")
+	check(not narrow.may_fall(), "tier4.md: 1.5 m to a thing - it may not fall")
+	check(not by_wall.may_fall(), "0.75 m to the wall - it may not fall")
+	check(open.may_fall(), "control: over open floor it may")
+	narrow.begin()
+	open.begin()
+	by_wall.begin()
 	await seconds(3.0)
-	check_eq(int(open.get(&"state")), CHANDELIER.State.DOWN, "the open one fell first, its order 1 after the narrow 0")
-	check_eq(int(narrow.get(&"state")), CHANDELIER.State.HANGING, "the narrow one only lights")
-	check_eq(int(by_wall.get(&"state")), CHANDELIER.State.HANGING, "the one by the wall only lights")
+	check_eq(int(open.state), CHANDELIER.State.DOWN, "the open one fell first, its order 1 after the narrow 0")
+	check_eq(int(narrow.state), CHANDELIER.State.HANGING, "the narrow one only lights")
+	check_eq(int(by_wall.state), CHANDELIER.State.HANGING, "the one by the wall only lights")
 	return true
 
 
@@ -206,14 +206,14 @@ func test_its_blow_hurts_the_enemies_in_its_circle_not_the_hero_and_sets_them_ou
 		(enemy as Enemy).set_physics_process(false)
 	var hero_hp := _player.health.hp
 	var creep_hp := inside.health.hp
-	var armor: Variant = brute.call(&"armor")
+	var armor: Variant = (brute as Brute).armor()
 	check(armor is BruteArmor and (armor as BruteArmor).is_intact(), "control: the brute's armour on")
-	chandelier.call(&"begin")
+	chandelier.begin()
 	await seconds(0.5)
-	check_eq(int(chandelier.get(&"state")), CHANDELIER.State.WARNING, "warned first")
+	check_eq(int(chandelier.state), CHANDELIER.State.WARNING, "warned first")
 	check_eq(inside.health.hp, creep_hp, "nobody hurt in the warning")
 	await seconds(0.7)
-	check_eq(int(chandelier.get(&"state")), CHANDELIER.State.DOWN, "then it falls")
+	check_eq(int(chandelier.state), CHANDELIER.State.DOWN, "then it falls")
 	check(not is_instance_valid(inside) or inside.health.hp <= creep_hp - 35.0 + 0.01 or inside.health.is_dead(), "35 to the creep in its circle")
 	check(armor is BruteArmor and not (armor as BruteArmor).is_intact(), "a brute's armour broken as by the press")
 	check_near(_player.health.hp, hero_hp, "the hero in its circle not hurt (task 44)", 0.01)
@@ -231,19 +231,19 @@ func test_an_enemy_knocked_into_the_blinking_spot_lies_till_the_blow() -> bool:
 	var chandelier := _chandelier(Vector2(0.0, 0.0))
 	var creep := _enemy(CREEP_SCENE, Vector3(3.2, 0.0, 0.0))
 	await physics_frames(2)
-	chandelier.call(&"begin")
+	chandelier.begin()
 	await physics_frames(3)
-	check_eq(int(chandelier.get(&"state")), CHANDELIER.State.WARNING, "control: warned")
+	check_eq(int(chandelier.state), CHANDELIER.State.WARNING, "control: warned")
 	creep.health.apply_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, _player, Vector3.LEFT, 14.0, Strike.TAG))
 	var held := false
 	for frame in 40:
 		await physics_frames(1)
-		if chandelier.call(&"covers", creep.global_position) and creep.is_stunned():
+		if chandelier.covers(creep.global_position) and creep.is_stunned():
 			held = true
 			break
 	check(held, "tier4.md: knocked into the blinking spot it lies there")
 	var max_hp := creep.health.max_hp
-	while int(chandelier.get(&"state")) == CHANDELIER.State.WARNING:
+	while int(chandelier.state) == CHANDELIER.State.WARNING:
 		await physics_frames(1)
 	check(not is_instance_valid(creep) or creep.health.is_dead() or creep.health.hp < max_hp, "the blow finds it")
 	return true
@@ -260,15 +260,15 @@ func test_fallen_it_is_a_cover_and_a_switchboard_on_the_floor() -> bool:
 	var nav := _arena.nav
 	var straight := nav.find_path(Vector3(-5.0, 0.0, 0.0), Vector3(5.0, 0.0, 0.0))
 	check(straight.size() == 1, "control: a straight way across while it hangs")
-	chandelier.call(&"begin")
+	chandelier.begin()
 	await seconds(0.4)
-	check_eq(int(chandelier.get(&"state")), CHANDELIER.State.DOWN, "control: down")
+	check_eq(int(chandelier.state), CHANDELIER.State.DOWN, "control: down")
 	check(not _arena.layout.is_free(Vector2.ZERO, 0.4), "tier4.md: it lies in the way - the layout's block")
 	var round := nav.find_path(Vector3(-5.0, 0.0, 0.0), Vector3(5.0, 0.0, 0.0))
 	check(round.size() > 1, "the nav goes round it now")
 	for point in round:
 		check(Flat.of(point).length() > CHANDELIER.RADIUS, "no turn of the way inside it")
-	var shock := chandelier.call(&"shock") as EnvTarget
+	var shock := chandelier.shock()
 	check(shock != null and shock.is_ready(), "a switchboard on the floor, ready")
 	var creep := _enemy(CREEP_SCENE, Vector3(4.0, 0.0, 0.0))
 	await physics_frames(2)
@@ -285,15 +285,15 @@ func test_at_most_four_lie_the_oldest_goes_dark() -> bool:
 	_knob(&"t4/chandelier_gap", 0.3)
 	_knob(&"t4/chandelier_warn", 0.05)
 	_knob(&"t4/chandelier_max", 2.0)
-	var all: Array[Node3D] = []
+	var all: Array[CHANDELIER] = []
 	for index in 3:
 		all.append(_chandelier(Vector2(-6.0 + 6.0 * index, 3.0), index))
 	await physics_frames(2)
 	for chandelier in all:
-		chandelier.call(&"begin")
+		chandelier.begin()
 	await seconds(1.5)
-	check_eq(int(all[0].get(&"state")), CHANDELIER.State.DARK, "t4/chandelier_max: the oldest beyond goes dark")
-	check(all[0].call(&"shock") == null, "its shock gone")
+	check_eq(int(all[0].state), CHANDELIER.State.DARK, "t4/chandelier_max: the oldest beyond goes dark")
+	check(all[0].shock() == null, "its shock gone")
 	check(not _arena.layout.is_free(Vector2(-6.0, 3.0), 0.4), "a cover still")
-	check_eq(int(all[2].get(&"state")), CHANDELIER.State.DOWN, "the newest lies lit")
+	check_eq(int(all[2].state), CHANDELIER.State.DOWN, "the newest lies lit")
 	return true

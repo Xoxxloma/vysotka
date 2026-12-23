@@ -7,11 +7,12 @@ const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const PHANTOM_SCENE := preload("res://enemies/phantom_creep.tscn")
 const SOURCE := &"test_psych50"
+const PsychEffects := preload("res://run/psych_effects.gd")
 
 var _player: Player
 var _controller: DrumController
 var _effects: ModuleEffects
-var _psych: Node
+var _psych: PsychEffects
 
 
 ## No psychosis ladder (psychosis/ladder 0): this file's own numbers at a psychosis level; the ladder's steps are test_psychosis_ladder58's.
@@ -43,7 +44,7 @@ func _stage() -> void:
 	var rig := Stage.add_drum(holder, _player)
 	_controller = rig.drum
 	_effects = rig.effects
-	_psych = holder.get_node(^"PsychEffects")
+	_psych = holder.get_node(^"PsychEffects") as PsychEffects
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	_controller.setup(rng)
@@ -83,11 +84,11 @@ func test_the_cards_at_0_and_30_over_the_floor() -> bool:
 	_stage()
 	Upgrades.apply({&"nobrakes": 1, &"n7": 1, &"sweep": 1, &"numb": 1})
 	await physics_frames(2)
-	check_eq(_psych.call(&"numbers"), PackedFloat64Array([0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0]), "§8яу.18 at the floor: nothing")
+	check_eq(_psych.numbers(), PackedFloat64Array([0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0]), "§8яу.18 at the floor: nothing")
 	_controller.add_psychosis(30.0)
 	check_near(_controller.psychosis_over_floor(), 30.0, "control: 30 over the floor")
 	await physics_frames(2)
-	var at_30: PackedFloat64Array = _psych.call(&"numbers")
+	var at_30: PackedFloat64Array = _psych.numbers()
 	check_near(at_30[0], 30.0 / 4.0 * 0.03, "«Без тормозов»: the fists +3 % for 4 units", 0.001)
 	check_near(at_30[1], 1.0, "81.3 «Препарат Н-7»: no tempo of its own any more", 0.001)
 	check_near(at_30[6], 0.6, "81.3 «Препарат Н-7»: a blow on a dazed one +2 % a unit - +60 % at 30, its cap", 0.001)
@@ -99,10 +100,10 @@ func test_the_cards_at_0_and_30_over_the_floor() -> bool:
 	check_near(Tuning.f(&"fists/range", 2.2), 2.2 * 1.3, "and the reach", 0.01)
 	Upgrades.apply({&"nobrakes": 1, &"numb": 1, &"resonance": 1})
 	await physics_frames(2)
-	check_near((_psych.call(&"numbers") as PackedFloat64Array)[0], 30.0 * 1.3 / 4.0 * 0.03, "§8яу.18 «Резонанс»: ×1.3", 0.001)
+	check_near(_psych.numbers()[0], 30.0 * 1.3 / 4.0 * 0.03, "§8яу.18 «Резонанс»: ×1.3", 0.001)
 	_controller.add_psychosis(55.0)
 	await physics_frames(2)
-	check_near((_psych.call(&"numbers") as PackedFloat64Array)[3], 0.4, "«Нейроблок» never past −60 %", 0.001)
+	check_near(_psych.numbers()[3], 0.4, "«Нейроблок» never past −60 %", 0.001)
 	return true
 
 

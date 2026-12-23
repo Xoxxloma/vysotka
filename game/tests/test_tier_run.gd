@@ -14,6 +14,7 @@ const B := &"brute"
 const S := &"support"
 const T := &"shooter"
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
+const SeededBoss := preload("res://tests/stubs/stub_seeded_boss.gd")
 const TIER_WAVE := preload("res://run/tier_wave.gd")
 
 var _director: RunDirector
@@ -344,7 +345,7 @@ func test_in_the_vents_the_creeps_come_from_the_ways_nearest_the_hero() -> bool:
 ## same seed.
 func test_the_boss_is_seeded_by_the_run() -> bool:
 	var seeds: Array[int] = []
-	var boss_scene: PackedScene = (load("res://tests/stubs/stub_seeded_boss.gd") as GDScript).call(&"make_boss_scene")
+	var boss_scene: PackedScene = SeededBoss.make_boss_scene()
 	for attempt in 2:
 		_build(boss_scene)
 		var seeded: Array[int] = []
@@ -355,8 +356,8 @@ func test_the_boss_is_seeded_by_the_run() -> bool:
 		_director.start_room()
 		await physics_frames(2)
 		for enemy in _waves.get_enemies():
-			if enemy.has_method(&"seed_with"):
-				seeded.append(int(enemy.get(&"seeded")))
+			if enemy is SeededBoss:
+				seeded.append((enemy as SeededBoss).seeded)
 		check_eq(seeded.size(), 1, "control: the boss came and was seeded")
 		if not seeded.is_empty():
 			seeds.append(seeded[0])
@@ -371,8 +372,9 @@ func test_states_and_signals_are_named_as_the_architecture_says() -> bool:
 	var director := RunDirector.new()
 	for signal_name: StringName in [&"room_started", &"doors_opened", &"run_ended", &"state_changed"]:
 		check(director.has_signal(signal_name), "signal %s exists" % signal_name)
-	for method: StringName in [&"begin", &"request_restart", &"bind_drum"]:
-		check(director.has_method(method), "method %s exists" % method)
+	# Named in code: a renamed call breaks the compile, not this check.
+	for method: Callable in [director.begin, director.request_restart, director.bind_drum]:
+		check(method.is_valid(), "method %s exists" % method.get_method())
 	director.free()
 	return true
 

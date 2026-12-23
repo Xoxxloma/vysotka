@@ -8,6 +8,8 @@ const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const SOURCE := &"test_run_stats26"
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const Contracts := preload("res://tests/stubs/contracts.gd")
+const LevelPips := preload("res://ui/level_pips.gd")
+const RunCards := preload("res://ui/run_cards.gd")
 
 var _scene: Node
 var _sources: Array[Node] = []
@@ -297,8 +299,8 @@ func test_the_end_in_the_pause_s_design_with_the_run_s_cards() -> bool:
 	var art := serum.find_child("Art", true, false) as TextureRect
 	check(art != null and art.texture is AtlasTexture and (art.texture as AtlasTexture).atlas == CardChoiceScreen.poster_of(&"serum"), "48.5 a card with a poster: its top, as «Прокачка»")
 	# The copies are levels - the one taken twice its marks ●●○, no «×2».
-	var level := serum.find_child("Pips", true, false)
-	check(level != null and preload("res://ui/level_pips.gd").glyphs(level.call(&"marks")) == "●●○", "67 the one taken twice: level 2, ●●○")
+	var level := serum.find_child("Pips", true, false) as LevelPips
+	check(level != null and LevelPips.glyphs(level.marks()) == "●●○", "67 the one taken twice: level 2, ●●○")
 	check(serum.find_child("Times", true, false) == null, "67 no «×2»")
 	# A style's card has its poster («Глазомер») - its top as well; the frame is a card's with no
 	# picture (none in the catalog: an id outside it).
@@ -306,7 +308,7 @@ func test_the_end_in_the_pause_s_design_with_the_run_s_cards() -> bool:
 	check(eye != null and eye.texture is AtlasTexture and (eye.texture as AtlasTexture).atlas == CardChoiceScreen.poster_of(&"keen_eye"), "task 53: a style's card («Глазомер») its poster's top")
 	check((plate.cards.views()[3] as Control).find_child("Frame", true, false) == null, "task 53: and no frame on it")
 	check(CardChoiceScreen.poster_of(&"no_poster_card") == null, "control: a card outside the posters")
-	var bare := (plate.cards.get_script() as GDScript).call(&"card_view", &"no_poster_card", 1) as Control
+	var bare := RunCards.card_view(&"no_poster_card", 1)
 	add_node(bare)
 	check(bare.find_child("Frame", true, false) is CardFrame and bare.find_child("Art", true, false) == null, "48.5 a card with no poster: its frame")
 	for view in plate.cards.views():

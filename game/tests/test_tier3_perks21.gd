@@ -41,7 +41,7 @@ func _director_in_the_shelter() -> RunDirector:
 	var director := RunDirector.new()
 	add_node(director)
 	director.setup(arena, player, waves)
-	director.call(&"bind_drum", drum)
+	director.bind_drum(drum)
 	director.begin(6161)
 	return director
 

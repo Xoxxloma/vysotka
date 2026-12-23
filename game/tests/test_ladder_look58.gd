@@ -182,14 +182,14 @@ class OutlineZone:
 
 
 func test_the_edges_take_static_on_80_and_go_on_less() -> bool:
-	var edges := EDGE_NOISE.new() as MeshInstance3D
+	var edges: EDGE_NOISE = EDGE_NOISE.new()
 	add_node(edges)
 	var ladder := _ladder(65.0)
 	await seconds(EDGE_NOISE.LOOK_SEC + EDGE_NOISE.FADE_SEC + 0.2)
-	check(not edges.call(&"is_on"), "60+: the edges as they are")
+	check(not edges.is_on(), "60+: the edges as they are")
 	ladder.set_psychosis(85.0)
 	await seconds(EDGE_NOISE.FADE_SEC + 0.2)
-	check(edges.call(&"is_on") and is_equal_approx(float(edges.get(&"strength")), 1.0), "§8яу.40: 80+ - static on the edges")
+	check(edges.is_on() and is_equal_approx(edges.strength, 1.0), "§8яу.40: 80+ - static on the edges")
 	check_near(EDGE_NOISE.width(), 0.06, "task 60.6: `ladder/vignette` 0.06 of the screen's width (half the 0.12 of task 58)")
 	var material := edges.material_override as ShaderMaterial
 	check_near(float(material.get_shader_parameter(&"width")), 0.06, "the band drawn that wide")
@@ -207,7 +207,7 @@ func test_the_edges_take_static_on_80_and_go_on_less() -> bool:
 	Tuning.remove_modifiers(SOURCE)
 	ladder.set_psychosis(70.0)
 	await seconds(EDGE_NOISE.FADE_SEC + 0.2)
-	check(not edges.call(&"is_on"), "below 80 again: the edges clear")
+	check(not edges.is_on(), "below 80 again: the edges clear")
 	return true
 
 
@@ -229,13 +229,13 @@ func test_streaks_come_on_80_and_never_below_or_still() -> bool:
 	Tuning.add_modifier(SOURCE, &"ladder/streak_every", Tuning.Op.SET, 0.4)
 	Tuning.add_modifier(SOURCE, &"ladder/streak_every_100", Tuning.Op.SET, 0.4)
 	Tuning.add_modifier(SOURCE, &"ladder/streak_sec", Tuning.Op.SET, 0.12)
-	var edges := EDGE_NOISE.new() as MeshInstance3D
+	var edges: EDGE_NOISE = EDGE_NOISE.new()
 	var psychosis := [65.0]
-	edges.set(&"psychosis_of", func() -> float: return float(psychosis[0]))
+	edges.psychosis_of = func() -> float: return float(psychosis[0])
 	add_node(edges)
 	var ladder := _ladder(65.0)
 	await seconds(EDGE_NOISE.LOOK_SEC + 2.0)
-	check_eq(int(edges.get(&"streaks")), 0, "60+: no streaks")
+	check_eq(edges.streaks, 0, "60+: no streaks")
 	ladder.set_psychosis(85.0)
 	psychosis[0] = 85.0
 	# Its frames: how long each streak stands, its band.
@@ -249,17 +249,17 @@ func test_streaks_come_on_80_and_never_below_or_still() -> bool:
 		await frames(1)
 		var step := edges.get_process_delta_time()
 		passed += step
-		if bool(edges.call(&"is_streaking")):
+		if edges.is_streaking():
 			shown += 1
 			run += step
 			longest = maxf(longest, run)
-			var band: Vector2 = edges.call(&"streak_band")
+			var band: Vector2 = edges.streak_band()
 			bands_ok = bands_ok and band.y >= EDGE_NOISE.STREAK_PX_MIN - 0.01 and band.y <= EDGE_NOISE.STREAK_PX_MAX + 0.01 and band.x - band.y * 0.5 >= 0.0 and band.x + band.y * 0.5 <= 900.0
 			var drawn: Vector4 = edges.get_instance_shader_parameter(&"streak")
 			bands_ok = bands_ok and drawn.z > 0.0 and is_equal_approx(drawn.x, band.x)
 		else:
 			run = 0.0
-	var count := int(edges.get(&"streaks"))
+	var count := edges.streaks
 	check(count >= 3, "§8яу.40 with task 60.6: 80+ - streaks come (%d in 3 s at a 0.4 s pace)" % count)
 	check(shown > 0, "a streak shows")
 	check(longest <= 0.12 + 0.1, "each about `ladder/streak_sec` long: the longest %.2f s" % longest)
@@ -267,10 +267,10 @@ func test_streaks_come_on_80_and_never_below_or_still() -> bool:
 	# The screen's glitches off: no streak (the still frame only).
 	Tuning.add_modifier(SOURCE, Psychosis.SCREEN_KEY, Tuning.Op.SET, 0.0)
 	await frames(2)
-	var still_from := int(edges.get(&"streaks"))
+	var still_from := edges.streaks
 	await seconds(1.2)
-	check_eq(int(edges.get(&"streaks")), still_from, "§8н.15б the glitches off: no streaks")
-	check(not bool(edges.call(&"is_streaking")), "and none shows")
+	check_eq(edges.streaks, still_from, "§8н.15б the glitches off: no streaks")
+	check(not edges.is_streaking(), "and none shows")
 	Tuning.remove_modifiers(SOURCE)
 	return true
 
@@ -418,7 +418,7 @@ func test_the_pause_shows_the_steps_table() -> bool:
 	rng.seed = 58
 	controller.setup(rng)
 	controller.combat_active = true
-	var screen := BUILD.new() as Control
+	var screen: BUILD = BUILD.new()
 	add_node(screen)
 	# A run of sixteen cards: the grid's two rows full.
 	var director := TakenDirector.new()
@@ -427,13 +427,13 @@ func test_the_pause_shows_the_steps_table() -> bool:
 		director.taken[id] = 1
 	add_node(director)
 	await frames(1)
-	screen.call(&"refresh", director, controller)
-	check(Array(screen.call(&"step_lines")).is_empty(), "no ladder: no table")
+	screen.refresh(director, controller)
+	check(screen.step_lines().is_empty(), "no ladder: no table")
 	var ladder := _ladder(65.0)
-	screen.call(&"refresh", director, controller)
-	screen.call(&"open")
+	screen.refresh(director, controller)
+	screen.open()
 	await frames(3)
-	var lines: Array = screen.call(&"step_lines")
+	var lines: Array = screen.step_lines()
 	check(controller.psychosis_shown(), "control: psychosis on the HUD")
 	check_eq(lines.size(), 6, "the title, four steps, the note")
 	if lines.size() == 6:

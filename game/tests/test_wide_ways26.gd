@@ -6,6 +6,7 @@ extends TestCase
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const DT := 1.0 / 60.0
+const RoomAudit := preload("res://tests/qa/qa_room_audit.gd")
 
 var _arena: Arena
 var _target: Node3D
@@ -178,7 +179,6 @@ func _places() -> Array[StringName]:
 ## the kitchen's west door, the cable tunnel's east vent): the line clear for the body all along, its nav grown
 ## square at the corner - the director's find_path starts from the nearest open cell.
 func test_the_director_holds_no_way_qa_s_audit_does_not() -> bool:
-	var audit := load("res://tests/qa/qa_room_audit.gd") as GDScript
 	var full := EntryPoints.line_end() - 0.001
 	var ways_seen := 0
 	var stricter := PackedStringArray()
@@ -195,7 +195,7 @@ func test_the_director_holds_no_way_qa_s_audit_does_not() -> bool:
 				var way := all[index].duplicate()
 				way["index"] = index
 				var held := director.way_reach(way, EntryPoints.WIDE_BODY) >= full
-				var problems: Array = (audit.call(&"way_problems", arena, all[index], EntryPoints.WIDE_BODY) as Array).filter(func(p: Dictionary) -> bool: return not String(p["by"]).contains("no open cell"))
+				var problems: Array = RoomAudit.way_problems(arena, all[index], EntryPoints.WIDE_BODY).filter(func(p: Dictionary) -> bool: return not String(p["by"]).contains("no open cell"))
 				var name := "%s%s %s_%s" % [id, "_mirrored" if mirrored else "", way.get("kind", ""), way.get("wall", "")]
 				ways_seen += 1
 				if held:

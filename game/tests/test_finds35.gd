@@ -3,6 +3,7 @@
 ## from the fighting room's warm-up (engineering §11).
 extends TestCase
 
+const FindHolo := preload("res://pickups/find_holo.gd")
 const CAMERA_AT := Vector3(0.0, 13.0, 9.0)
 
 
@@ -42,22 +43,22 @@ func test_the_ration_of_an_upgrade() -> bool:
 	check(light != null and light.light_color == FindLook.AMBER, "35.8 an amber light on the floor under it")
 	var ring := pickup.find_child("FloorRing", true, false) as MeshInstance3D
 	check(ring != null and _hue_near((ring.material_override as StandardMaterial3D).albedo_color, FindLook.AMBER), "and its soft amber ring")
-	var holo := pickup.find_child("Holo", true, false) as Node3D
+	var holo := pickup.find_child("Holo", true, false) as FindHolo
 	check(holo != null, "35.8 its hologram over it")
 	if holo == null:
 		return true
-	var shows: Array[String] = holo.get(&"shows")
+	var shows: Array[String] = holo.shows
 	check(not shows.is_empty() and shows.all(func(path: String) -> bool: return path.begins_with(CardKind.POSTER_DIR)), "its cards the upgrades' posters: %d" % shows.size())
 	var worst := 1.0
 	var seen: Dictionary = {}
 	for i in 60:
 		await seconds(0.25)
 		worst = minf(worst, _faces(holo))
-		seen[holo.call(&"shown")] = true
+		seen[holo.shown()] = true
 	check(worst > 0.75, "facing the camera, never edge-on: its worst turn cos %.2f" % worst)
 	seen.erase(-1)
 	check(seen.size() >= 2, "it goes through them: %d seen" % seen.size())
-	check(holo.call(&"shown_texture") != null, "control: a poster shown")
+	check(holo.shown_texture() != null, "control: a poster shown")
 	return true
 
 
@@ -66,7 +67,7 @@ func test_the_ration_of_an_upgrade() -> bool:
 ## thread waits in the taking, makes no texture while the thread loads.
 func test_its_pictures_taken_when_gone() -> bool:
 	var holder := add_node(Node3D.new()) as Node3D
-	var holo: Node3D = FindLook.HOLO.new()
+	var holo: FindHolo = FindLook.HOLO.new()
 	var shows: Array[String] = []
 	var tints: Array[Color] = []
 	FindLook.upgrade_shows(Upgrades.candidates({}), shows, tints)
@@ -74,19 +75,19 @@ func test_its_pictures_taken_when_gone() -> bool:
 	check(not unloaded.is_empty(), "control: a picture not loaded yet: %d of %d" % [unloaded.size(), shows.size()])
 	if unloaded.is_empty():
 		return true
-	holo.set(&"shows", [unloaded[0]] as Array[String])
-	holo.set(&"tints", [tints[0]] as Array[Color])
+	holo.shows = [unloaded[0]] as Array[String]
+	holo.tints = [tints[0]] as Array[Color]
 	# Its static `threaded` through the script as a resource (the class's own set() is not static).
 	var holo_script: Script = FindLook.HOLO
 	var before: Variant = holo_script.get(&"threaded")
 	holo_script.set(&"threaded", true)
 	check(holo_script.get(&"threaded") == true, "control: the threads forced")
 	holder.add_child(holo)
-	var asked: Array[String] = holo.call(&"asked")
+	var asked: Array[String] = holo.asked()
 	check_eq(asked.size(), 1, "control: its picture asked of the loader's threads")
 	holder.remove_child(holo)
 	holo_script.set(&"threaded", before)
-	check((holo.call(&"asked") as Array).is_empty(), "gone, none left asked")
+	check(holo.asked().is_empty(), "gone, none left asked")
 	for path in asked:
 		check_eq(ResourceLoader.load_threaded_get_status(path), ResourceLoader.THREAD_LOAD_INVALID_RESOURCE, "%s taken" % path.get_file())
 	holo.free()
@@ -99,28 +100,28 @@ func test_its_pictures_taken_when_gone() -> bool:
 func test_headless_its_pictures_never_asked_of_the_threads() -> bool:
 	check_eq(DisplayServer.get_name(), "headless", "control: headless")
 	var holder := add_node(Node3D.new()) as Node3D
-	var holos: Array[Node3D] = []
+	var holos: Array[FindHolo] = []
 	for i in 3:
 		var pickup := UpgradePickup.new()
 		pickup.poster_ids = Upgrades.candidates({})
 		pickup.position = Vector3(i * 2.0, 0.0, 0.0)
 		holder.add_child(pickup)
-		holos.append(pickup.find_child("Holo", true, false) as Node3D)
+		holos.append(pickup.find_child("Holo", true, false) as FindHolo)
 	check(holos.all(func(holo: Node3D) -> bool: return holo != null), "control: three holograms")
 	if not holos.all(func(holo: Node3D) -> bool: return holo != null):
 		return true
 	var asked := 0
 	var pending := 0
 	for holo in holos:
-		asked += (holo.call(&"asked") as Array).size()
-		for path: String in holo.get(&"shows"):
+		asked += holo.asked().size()
+		for path: String in holo.shows:
 			if ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 				pending += 1
 	check_eq(asked, 0, "headless: no picture asked of the loader's threads")
 	check_eq(pending, 0, "none of their pictures in the threads")
 	await seconds(FindLook.HOLO.EVERY + 0.3)
 	for holo in holos:
-		check(holo.call(&"shown_texture") != null, "its poster shown all the same")
+		check(holo.shown_texture() != null, "its poster shown all the same")
 	return true
 
 
@@ -134,18 +135,18 @@ func test_the_cassette_of_an_augmentation() -> bool:
 	check(model != null and model.get_meta(&"find", "") == "pickup_cassette", "35.8 «Кассета»")
 	var lights := pickup.find_children("*", "Light3D", true, false)
 	check(not lights.is_empty() and lights.all(func(light: Node) -> bool: return (light as Light3D).light_color == Palette.HERO), "its lights the hero's teal (§8b.7: into his drum)")
-	var holo := pickup.find_child("Holo", true, false) as Node3D
+	var holo := pickup.find_child("Holo", true, false) as FindHolo
 	var core := pickup.find_child("Core", true, false) as MeshInstance3D
 	check(holo != null and core != null, "35.8 its hologram and its core")
 	if holo == null or core == null:
 		return true
-	var shows: Array[String] = holo.get(&"shows")
-	var tints: Array[Color] = holo.get(&"tints")
+	var shows: Array[String] = holo.shows
+	var tints: Array[Color] = holo.tints
 	check(tints.has(FindLook.TEAL) and tints.has(FindLook.PASSIVE), "its cards active ones and passive ones by turns")
 	var colors: Dictionary = {}
 	for i in 40:
 		await seconds(0.25)
-		var shown: int = holo.call(&"shown")
+		var shown: int = holo.shown()
 		if shown < 0:
 			continue
 		var color := ((core.mesh as CylinderMesh).material as StandardMaterial3D).albedo_color
@@ -167,11 +168,11 @@ func test_the_case_of_a_trophy() -> bool:
 	var lights := pickup.find_children("*", "Light3D", true, false)
 	check(not lights.is_empty() and lights.all(func(light: Node) -> bool: return (light as Light3D).light_color == FindLook.AMBER), "its lights amber (the author's file)")
 	check(pickup.find_child("Core", true, false) == null, "control: no cassette's core")
-	var holo := pickup.find_child("Holo", true, false) as Node3D
+	var holo := pickup.find_child("Holo", true, false) as FindHolo
 	if holo == null:
 		check(false, "its hologram")
 		return true
-	var shows: Array[String] = holo.get(&"shows")
+	var shows: Array[String] = holo.shows
 	var names: Array[String] = []
 	for id in ModuleDb.trophies_of_tier(1):
 		names.append(ModuleDb.get_def(id).title)
@@ -179,7 +180,7 @@ func test_the_case_of_a_trophy() -> bool:
 	var written: Dictionary = {}
 	for i in 30:
 		await seconds(0.25)
-		var text: String = holo.call(&"shown_text")
+		var text: String = holo.shown_text()
 		if text != "":
 			written[text] = true
 	check(written.size() >= 2 and written.keys().all(func(text: String) -> bool: return names.has(text)), "their names written on its card (they have no icon): %s" % [written.keys()])

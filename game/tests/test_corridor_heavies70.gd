@@ -166,7 +166,7 @@ func test_heavies_in_the_t_corridor_come_by_more_ways_and_reach_the_hero() -> bo
 		if not await _heavy_corridor(mirrored):
 			_drop_scene()
 			continue
-		var hero: Node3D = _director.ctx.hero
+		var hero: Hero = _director.ctx.hero
 		(hero.get_node(^"Health") as Health).invulnerable = true
 		var waves: WaveDirector = _director.ctx.waves
 		var ways := {}
@@ -176,7 +176,7 @@ func test_heavies_in_the_t_corridor_come_by_more_ways_and_reach_the_hero() -> bo
 		var clock := 0.0
 		var step := 0.25
 		while clock < 150.0 and (waves.is_running() or clock < 2.0):
-			hero.call(&"teleport", _director.ctx.arena.to_global(HERO_AT))
+			hero.teleport(_director.ctx.arena.to_global(HERO_AT))
 			await seconds(step)
 			clock += step
 			for enemy: Node3D in waves.get_enemies():

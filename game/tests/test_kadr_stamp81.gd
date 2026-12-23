@@ -56,17 +56,17 @@ func _check_prints(label: String) -> void:
 	var stamps := tree.get_nodes_in_group(STAMP.GROUP)
 	check(not stamps.is_empty(), "%s: control, stamps laid" % label)
 	for i in 60:
-		if stamps.all(func(s: Node) -> bool: return bool(s.call(&"is_print"))):
+		if stamps.all(func(s: Node) -> bool: return (s as STAMP).is_print()):
 			break
 		await physics_frames(1)
 	await frames(2)
-	for stamp: Node3D in stamps:
-		check(bool(stamp.call(&"is_print")), "%s: control, its print on the floor" % label)
+	for stamp: STAMP in stamps:
+		check(stamp.is_print(), "%s: control, its print on the floor" % label)
 		var word := stamp.get_node_or_null(^"Refusal/Word") as Label3D
 		check(word != null, "%s: control, its «ОТКАЗАНО» there" % label)
 		if word == null:
 			continue
-		var plate: Rect2 = stamp.get(&"rect")
+		var plate: Rect2 = stamp.rect
 		var box: AABB = word.global_transform * word.get_aabb()
 		var flat := Rect2(Vector2(box.position.x, box.position.z), Vector2(box.size.x, box.size.z))
 		check(box.size.x > 0.01 and box.size.z > 0.01, "%s: control, the word shaped (%s)" % [label, box.size])
@@ -79,7 +79,7 @@ func _check_prints(label: String) -> void:
 		check_near(rad_to_deg(acos(clampf(absf(along.dot(Vector3.RIGHT)), 0.0, 1.0))), TILT, "%s: tilted on its plate as before (%s)" % [label, along], 0.5)
 		check(absf(word.global_basis.z.normalized().dot(Vector3.UP)) > 0.999, "%s: flat on the floor" % label)
 		var corner := Vector3(plate.end.x - 0.01, 0.0, plate.end.y - 0.01)
-		check(bool(stamp.call(&"covers", corner)) and not bool(stamp.call(&"covers", corner + Vector3(0.05, 0.0, 0.05))), "%s: its zone the plate as before" % label)
+		check(stamp.covers(corner) and not stamp.covers(corner + Vector3(0.05, 0.0, 0.05)), "%s: its zone the plate as before" % label)
 
 
 ## One stamp alone, at each plate size.
@@ -89,7 +89,7 @@ func test_the_word_fits_a_lone_plate_of_any_size() -> bool:
 		var kadr := _begin()
 		_player.control_enabled = false
 		await physics_frames(2)
-		kadr.moves.call(&"stamp_at", Vector3(4.0, 0.0, -3.0), 0.05)
+		kadr.moves.stamp_at(Vector3(4.0, 0.0, -3.0), 0.05)
 		await _check_prints("a plate of %.1f m" % side)
 		_clear_stamps()
 		_arena.queue_free()

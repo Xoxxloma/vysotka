@@ -63,7 +63,7 @@ func _until(condition: Callable, limit: float) -> bool:
 
 
 func _plan(kadr: Kadrovik) -> Array[StringName]:
-	return kadr.wave.call(&"plan")
+	return kadr.wave.plan()
 
 
 # --- the rule's numbers ------------------------------------------------------------------
@@ -100,7 +100,7 @@ func test_the_wave_is_a_range_by_the_seed() -> bool:
 		kadr.seed_with(7800 + value)
 		for section in 4:
 			kadr.section = section
-			kadr.wave.call(&"reset")
+			kadr.wave.reset()
 			for n in 3:
 				var slots := _plan(kadr)
 				var kinds: Array = slots.map(func(s: StringName) -> StringName: return WAVE.kind_of(s))
@@ -162,7 +162,7 @@ func test_the_doubles_bag() -> bool:
 			size += weight if WAVE.PAPER.has(id) else 1
 		var draws: Array[StringName] = []
 		for i in size * 3:
-			draws.append(kadr.wave.call(&"draw", WAVE.DOUBLE))
+			draws.append(kadr.wave.draw(WAVE.DOUBLE))
 		var bag := draws.slice(0, size)
 		for id: StringName in pool:
 			check_eq(bag.count(id), weight if WAVE.PAPER.has(id) else 1, "section %d: %s in the bag" % [section, id])
@@ -184,7 +184,7 @@ func test_a_line_and_a_stamp_in_its_gap() -> bool:
 	for group: StringName in [STAMP.GROUP, RESOLUTION.GROUP]:
 		for node in tree.get_nodes_in_group(group):
 			node.free()
-	kadr.moves.call(&"run", &"resolution+stamp_gap")
+	kadr.moves.run(&"resolution+stamp_gap")
 	var lines := tree.get_nodes_in_group(RESOLUTION.GROUP)
 	var stamps := tree.get_nodes_in_group(STAMP.GROUP)
 	check_eq(lines.size(), 1, "the line")
@@ -195,7 +195,7 @@ func test_a_line_and_a_stamp_in_its_gap() -> bool:
 		var across := at.x if bool(line.get(&"along_z")) else at.z
 		check_near(across, float(line.get(&"gap_at")), "the stamp in the line's gap", 0.01)
 	# A ring with the crossed lines: a ring and two lines at once.
-	kadr.moves.call(&"run", &"circular+resolution_cross")
+	kadr.moves.run(&"circular+resolution_cross")
 	check_eq(tree.get_nodes_in_group(RESOLUTION.GROUP).size(), 3, "two more lines with the ring")
 	return true
 
@@ -215,7 +215,7 @@ func test_fewer_stamps_late() -> bool:
 		var others := pool.size() - WAVE.STAMPS.size()
 		# Four bags: two without the stamps, two with them.
 		for i in others * 2 + pool.size() * 2:
-			draws.append(kadr.wave.call(&"draw", WAVE.SINGLE))
+			draws.append(kadr.wave.draw(WAVE.SINGLE))
 		for id: StringName in pool:
 			var stamp := WAVE.STAMPS.has(id)
 			check_eq(draws.count(id), 2 if stamp else 4, "section %d: %s %s" % [section, id, "in every second bag" if stamp else "in each bag"])
@@ -225,11 +225,11 @@ func test_fewer_stamps_late() -> bool:
 	var early: Array[StringName] = []
 	var pool1: Array = WAVE.SINGLES[1]
 	for i in pool1.size():
-		early.append(kadr.wave.call(&"draw", WAVE.SINGLE))
+		early.append(kadr.wave.draw(WAVE.SINGLE))
 	check(early.has(&"stamp_run"), "«Характеристика»: its stamps in every bag")
 	for node in tree.get_nodes_in_group(STAMP.GROUP):
 		node.free()
 	kadr.section = 2
-	kadr.moves.call(&"run", &"stamp")
+	kadr.moves.run(&"stamp")
 	check_eq(tree.get_nodes_in_group(STAMP.GROUP).size(), 3, "78.5 late: a volley of three (was four)")
 	return true

@@ -134,46 +134,46 @@ func test_the_plate_and_the_mark() -> bool:
 	var hud := Control.new()
 	layer.add_child(hud)
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var plate_hud: Control = DECREE_HUD.new()
+	var plate_hud: DECREE_HUD = DECREE_HUD.new()
 	hud.add_child(plate_hud)
 	await frames(2)
-	check_eq(plate_hud.call(&"plate_text"), "", "nothing before a decree")
+	check_eq(plate_hud.plate_text(), "", "nothing before a decree")
 	for id in Decree.ORDER:
-		plate_hud.call(&"begin", id)
+		plate_hud.begin(id)
 		await frames(2)
-		var text: String = plate_hud.call(&"plate_text")
+		var text: String = plate_hud.plate_text()
 		check(text.contains(DECREE_LOOK.name_of(id)) and text.contains(Decree.rule_of(id)), "§8ям.3 %s: its name and rule on the plate" % id)
-		var rect := (plate_hud.call(&"plate") as Control).get_global_rect()
+		var rect := plate_hud.plate().get_global_rect()
 		check(Rect2(Vector2.ZERO, Vector2(SCREEN)).encloses(rect), "%s: the plate inside 1600x900: %s" % [id, rect])
 		check(rect.position.y >= 50.0, "%s: under the room's line: %.0f" % [id, rect.position.y])
 		check(absf(rect.get_center().x - float(SCREEN.x) * 0.5) <= 2.0, "33.9 %s: the plate at the top's middle: %s" % [id, rect])
 		check(rect.size.y >= DECREE_HUD.ICON and DECREE_HUD.ICON >= 96.0, "33.9 %s: the plate larger - its sign %.0f px, the plate %.0f high" % [id, DECREE_HUD.ICON, rect.size.y])
-		check_eq(plate_hud.call(&"mark_text"), "", "%s: no mark while the plate shows" % id)
+		check_eq(plate_hud.mark_text(), "", "%s: no mark while the plate shows" % id)
 	check_near(DECREE_HUD.PLATE_SEC, 5.0, "33.9 the plate 5 s")
-	plate_hud.call(&"begin", Decree.CROWDING)
+	plate_hud.begin(Decree.CROWDING)
 	await seconds(3.5)
-	check(plate_hud.call(&"plate_text") != "", "33.9 the plate still up at 3.5 s")
+	check(plate_hud.plate_text() != "", "33.9 the plate still up at 3.5 s")
 	await seconds(DECREE_HUD.PLATE_SEC - 3.5 + 0.3)
-	check_eq(plate_hud.call(&"plate_text"), "", "§8ям.3 the plate gone after 5 s")
-	check_eq(plate_hud.call(&"mark_text"), DECREE_LOOK.name_of(Decree.CROWDING), "its sign and name by the wave counter")
+	check_eq(plate_hud.plate_text(), "", "§8ям.3 the plate gone after 5 s")
+	check_eq(plate_hud.mark_text(), DECREE_LOOK.name_of(Decree.CROWDING), "its sign and name by the wave counter")
 	# 33.9: its sign pulses its first 2 s - larger than itself some of them - then still.
-	check(bool(plate_hud.call(&"mark_pulsing")), "33.9 the mark's sign pulsing as it first shows")
-	var mark_sign := (plate_hud.call(&"mark") as Control).get_child(0) as Control
+	check(plate_hud.mark_pulsing(), "33.9 the mark's sign pulsing as it first shows")
+	var mark_sign := plate_hud.mark().get_child(0) as Control
 	var most := 1.0
 	for i in 30:
 		await frames(2)
 		most = maxf(most, mark_sign.scale.x)
 	check(most >= 1.3, "33.9 the sign swells as it pulses: x%.2f at most" % most)
 	await seconds(DECREE_HUD.MARK_PULSE_SEC)
-	check(not bool(plate_hud.call(&"mark_pulsing")), "33.9 still after 2 s")
+	check(not plate_hud.mark_pulsing(), "33.9 still after 2 s")
 	check_near(mark_sign.scale.x, 1.0, "its own size after the pulse", 0.01)
-	var mark := (plate_hud.call(&"mark") as Control).get_global_rect()
+	var mark := plate_hud.mark().get_global_rect()
 	check(Rect2(Vector2.ZERO, Vector2(SCREEN)).encloses(mark), "the mark inside the screen: %s" % mark)
-	plate_hud.call(&"set_fighting", false)
-	check_eq(plate_hud.call(&"mark_text"), "", "the fight over: no mark")
-	plate_hud.call(&"set_fighting", true)
-	plate_hud.call(&"end")
-	check_eq(plate_hud.call(&"mark_text"), "", "the decree ended: nothing")
+	plate_hud.set_fighting(false)
+	check_eq(plate_hud.mark_text(), "", "the fight over: no mark")
+	plate_hud.set_fighting(true)
+	plate_hud.end()
+	check_eq(plate_hud.mark_text(), "", "the decree ended: nothing")
 	return true
 
 
@@ -204,7 +204,7 @@ func test_in_the_game() -> bool:
 		check_eq(said, boards, "§8ям.3 the room's boards say one of its lines (%d boards)" % boards)
 	var overlay: RunOverlay = _scene.get(&"overlay")
 	check(overlay.decree_hud != null, "the overlay's decree plate")
-	check(String(overlay.decree_hud.call(&"plate_text")).contains(DECREE_LOOK.name_of(Decree.CROWDING)), "§8ям.3 its plate as it begins")
+	check((overlay.decree_hud as DECREE_HUD).plate_text().contains(DECREE_LOOK.name_of(Decree.CROWDING)), "§8ям.3 its plate as it begins")
 	var run_log: RunLog = _scene.get(&"run_log")
 	var record: Dictionary = run_log.room_record(false)
 	check_eq(record.get("decree", "-"), "crowding", "§8ям.5 the record's decree")
@@ -213,9 +213,9 @@ func test_in_the_game() -> bool:
 	var exported := PlaytestExport.room_summary(record)
 	check_eq(exported.get("decree", "-"), "crowding", "§8ям.5 the playtest file's decree")
 	check_eq((exported.get("decree_stats", {}) as Dictionary).get("begun", -1.0), 1.0, "and its counters")
-	_director.call(&"end_room")
+	_director.end_room()
 	await frames(2)
-	check_eq(overlay.decree_hud.call(&"mark_text"), "", "the room cleared: no mark")
+	check_eq((overlay.decree_hud as DECREE_HUD).mark_text(), "", "the room cleared: no mark")
 	Tuning.remove_modifiers(SOURCE)
 	_all_six()
 	_director.start_room()
@@ -245,7 +245,7 @@ func test_the_doors_say_what_is_behind() -> bool:
 		_director.run.room = before
 		_director.start_room()
 		await physics_frames(2)
-		_director.call(&"end_room")
+		_director.end_room()
 		await physics_frames(2)
 		var shown: Array[StringName] = []
 		for door in (_scene.get(&"arena") as Arena).get_doors():
@@ -255,7 +255,7 @@ func test_the_doors_say_what_is_behind() -> bool:
 	_director.run.room = fork
 	_director.start_room()
 	await physics_frames(2)
-	_director.call(&"end_room")
+	_director.end_room()
 	await physics_frames(2)
 	var doors := (_scene.get(&"arena") as Arena).get_doors()
 	var paths := 0
@@ -294,12 +294,12 @@ func test_the_plate_before_a_hint() -> bool:
 	var overlay: RunOverlay = _scene.get(&"overlay")
 	_knob(&"decree/force", float(Decree.ORDER.find(Decree.CROWDING) + 1))
 	await frames(2)
-	check(String(overlay.decree_hud.call(&"plate_text")) != "", "control: the plate up")
+	check((overlay.decree_hud as DECREE_HUD).plate_text() != "", "control: the plate up")
 	var overlaps := 0
 	var hidden := true
 	for i in 200:
 		await frames(1)
-		var plate := overlay.decree_hud.call(&"plate") as Control
+		var plate := (overlay.decree_hud as DECREE_HUD).plate()
 		if hints.card.visible and plate.visible and hints.card.get_global_rect().intersects(plate.get_global_rect()):
 			overlaps += 1
 		if plate.visible and hints.card.visible:

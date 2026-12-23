@@ -78,7 +78,7 @@ func test_no_red_in_the_sets() -> bool:
 		var scene := _made(n)
 		await physics_frames(3)
 		if n == 2:
-			scene.call(&"spark")
+			(scene as JobScene).spark()
 		check_eq(_reds(scene), [] as Array[String], "§8х.2 no red in %s: the reality" % scene.name)
 		check_eq(_signals(scene), [] as Array[String], "§8х.2 no signal of the house in %s" % scene.name)
 		scene.queue_free()

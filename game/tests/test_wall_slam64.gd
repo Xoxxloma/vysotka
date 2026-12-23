@@ -8,6 +8,7 @@ const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const BOSS_SCENE := preload("res://enemies/boss.tscn")
 const FLIGHT := preload("res://enemies/enemy_flight.gd")
 const LOOK := preload("res://art/wall_slam_look.gd")
+const PROFILE := preload("res://run/run_log_profile.gd")
 const SOURCE := &"test_wall_slam64"
 ## A 20 x 20 m room, its walls' inner faces at x = ±10 and z = ±10.
 const CREEP_RADIUS := 0.4
@@ -323,11 +324,11 @@ func test_counted_in_the_record() -> bool:
 	await physics_frames(2)
 	var host := RunLog.new()
 	add_node(host)
-	var profile: RefCounted = host.get(&"_profile")
+	var profile := host.get(&"_profile") as PROFILE
 	Events.wall_slammed.emit(creep, HitInfo.make(32.0, HitInfo.KIND_MELEE, _player, Vector3.LEFT, 0.0, Enemy.WALL_TAG))
 	Events.wall_slammed.emit(creep, HitInfo.make(36.0, HitInfo.KIND_MELEE, _player, Vector3.LEFT, 0.0, FLIGHT.BUMP_TAG))
 	Events.wall_slammed.emit(creep, HitInfo.make(36.0, HitInfo.KIND_MELEE, _player, Vector3.RIGHT, 0.0, FLIGHT.BUMPED_TAG))
-	var slams: Dictionary = profile.call(&"room_record")["slams"]
+	var slams: Dictionary = profile.room_record()["slams"]
 	check_eq(slams.get("wall"), [1, 32.0], "§8яш.1 the walls: count and damage")
 	check_eq(slams.get("bump"), [1, 36.0], "§8яш.1 the fliers")
 	check_eq(slams.get("bumped"), [1, 36.0], "§8яш.1 the ones flown into")

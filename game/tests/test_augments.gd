@@ -147,8 +147,9 @@ func test_neverov_s_break_three_swings_twice_as_hard_after_an_overclocked_shot()
 	_controller.advance(_controller.cooldown_left() + 0.01)
 	_controller.fire()
 	check_eq(_augments.break_left(), 3, "§8яу.19 armed again after 15 s")
+	# Three swings resolved (misses: the drum charges nothing): the break counts swings, not hits.
 	for i in 3:
-		_augments.call(&"_on_swing_resolved", 1, 0)
+		fists.swing_resolved.emit(0, 0)
 	check_eq(_augments.break_left(), 0, "control: its blows spent")
 	_augments.advance(14.0)
 	_controller.drum.hammer = 2

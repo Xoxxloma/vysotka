@@ -100,7 +100,7 @@ func _music() -> MusicDirector:
 
 
 func _step(music: MusicDirector, seconds: float) -> void:
-	music.call(&"_process", seconds)
+	music._process(seconds)
 
 
 ## The music 6 dB lower while hurt sounds, softly in and out, so the blows on him are heard.

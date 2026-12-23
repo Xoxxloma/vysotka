@@ -72,8 +72,8 @@ func _room(hero: Vector3 = Vector3(0.0, 0.0, 6.0)) -> void:
 	camera.current = true
 
 
-func _slow() -> Node:
-	var node: Node = SLOWTIME.start(_player)
+func _slow() -> SLOWTIME:
+	var node := SLOWTIME.start(_player) as SLOWTIME
 	await physics_frames(2)
 	return node
 
@@ -309,17 +309,17 @@ func test_with_a_boss_all_of_it_half() -> bool:
 	await physics_frames(3)
 	await _slow()
 	check_near(WorldTime.of(boss), SHARE, "§8яо.2 the boss slowed")
-	var node: Node = tree.get_first_node_in_group(SLOWTIME.GROUP)
+	var node := tree.get_first_node_in_group(SLOWTIME.GROUP) as SLOWTIME
 	await seconds(0.5)
 	check_near(WorldTime.of(boss), SHARE, "at 0.5 s still")
 	check_near(WorldTime.of(creep), SHARE, "her escort too")
-	check(node != null and bool((node.call(&"shown") as Dictionary)["quad"]) and AudioBuses.slowtime_muffled(), "control: grey and muffled at 0.5 s")
+	check(node != null and bool(node.shown()["quad"]) and AudioBuses.slowtime_muffled(), "control: grey and muffled at 0.5 s")
 	await seconds(0.4)
 	check_near(WorldTime.of(boss), 1.0, "§8яо.2, 70.2 after 0.75 s the boss as ever")
 	check_near(WorldTime.of(creep), 1.0, "64.8 her escort as ever with her")
 	check(not AudioBuses.slowtime_muffled(), "64.8 the sound back with her")
 	await seconds(SLOWTIME.FADE_SEC + 0.1)
-	var shown: Dictionary = node.call(&"shown") if node != null else {}
+	var shown: Dictionary = node.shown() if node != null else {}
 	check(not bool(shown.get("on", true)) and not bool(shown.get("quad", true)), "64.8 the grey gone with her: %s" % [shown])
 	return true
 
@@ -379,14 +379,14 @@ func test_the_world_grey_the_hero_in_colour() -> bool:
 		check_eq(material.render_priority, -128, "the first of the transparent pass: the red telegraphs, the x-rays after it in colour")
 		check(material.shader.code.contains("hint_screen_texture") and not material.shader.code.contains("0.55, 0.3"), "a grey of the screen, no violet")
 		check_near(float(material.get_shader_parameter(&"amount")), 1.0, "faded in", 0.01)
-	var marked := int((node.call(&"shown") as Dictionary).get("marked", 0))
+	var marked := int(node.shown().get("marked", 0))
 	check(marked > 0, "§8яо.2 his toon marks his pixels: %d materials" % marked)
 	check(ArtToon.marking_shader(HeroLook.MASK_REF).code.contains("stencil_mode write, compare_always, %d;" % HeroLook.MASK_REF), "his marking toon writes the mark")
 	check(AudioBuses.slowtime_muffled(), "§8яо.2 the sound muffled")
 	WorldTime.tick(10.0)
 	await seconds(0.4)
-	check(is_instance_valid(node) and not bool((node.call(&"shown") as Dictionary)["on"]), "over: dormant (the room's, for its next shot)")
-	check(not bool((node.call(&"shown") as Dictionary)["quad"]), "the grey hidden")
+	check(is_instance_valid(node) and not bool(node.shown()["on"]), "over: dormant (the room's, for its next shot)")
+	check(not bool(node.shown()["quad"]), "the grey hidden")
 	check(not AudioBuses.slowtime_muffled(), "the sound back")
 	for mesh_node in _player.find_children("*", "MeshInstance3D", true, false):
 		var mesh := mesh_node as MeshInstance3D
@@ -463,28 +463,28 @@ func test_the_capital_s_crack() -> bool:
 func test_warm_before_its_first_shot() -> bool:
 	_room()
 	await physics_frames(3)
-	var node: Node = SLOWTIME.warm(_player)
+	var node := SLOWTIME.warm(_player) as SLOWTIME
 	check(node != null and node.is_inside_tree(), "control: the room's node made")
 	if node == null:
 		return true
 	check(not WorldTime.active(), "warm: the world as ever")
-	var shown: Dictionary = node.call(&"shown")
+	var shown: Dictionary = node.shown()
 	check(int(shown["marked"]) > 0 and bool(shown["quad"]), "warm: his marking toon and the grey drawn (%s)" % [shown])
 	var quad := get_viewport_camera().get_node_or_null(^"SlowtimeGrey") as MeshInstance3D
 	check(quad != null and (quad.material_override as ShaderMaterial).shader == SLOWTIME.quad_shader(), "the grey's one shader")
 	check_near(float((quad.material_override as ShaderMaterial).get_shader_parameter(&"amount")) if quad != null else -1.0, 0.0, "warm: the grey at amount 0 (unseen)")
 	check(SLOWTIME.QUAD_SHADER.contains("hint_screen_texture, filter_linear;"), "the screen's copy without its mip chain")
 	await frames(SLOWTIME.WARM_FRAMES + 1)
-	shown = node.call(&"shown")
+	shown = node.shown()
 	check(int(shown["marked"]) == 0 and not bool(shown["quad"]), "warm done: his toon his own, the grey hidden (%s)" % [shown])
 	check(SLOWTIME.warm(_player) == node, "warm twice: the one node")
 	for shot in 2:
 		check(SLOWTIME.start(_player) == node, "§8яо.2 shot %d: the warm node on" % (shot + 1))
 		check(WorldTime.active() and get_viewport_camera().get_node_or_null(^"SlowtimeGrey") == quad, "shot %d: the world slow, the same grey" % (shot + 1))
-		check(int((node.call(&"shown") as Dictionary)["marked"]) > 0 and AudioBuses.slowtime_muffled(), "shot %d: marked, muffled" % (shot + 1))
+		check(int(node.shown()["marked"]) > 0 and AudioBuses.slowtime_muffled(), "shot %d: marked, muffled" % (shot + 1))
 		WorldTime.tick(10.0)
 		await seconds(0.4)
-		shown = node.call(&"shown")
+		shown = node.shown()
 		check(is_instance_valid(node) and not bool(shown["on"]) and not bool(shown["quad"]) and int(shown["marked"]) == 0, "after shot %d: dormant (%s)" % [shot + 1, shown])
 	check_eq(tree.get_nodes_in_group(SLOWTIME.GROUP).size(), 1, "one node a room")
 	return true
@@ -497,7 +497,7 @@ func test_warm_before_its_first_shot() -> bool:
 func test_a_particle_freed_between_warm_and_shot() -> bool:
 	_room()
 	await physics_frames(3)
-	var node: Node = SLOWTIME.warm(_player)
+	var node := SLOWTIME.warm(_player) as SLOWTIME
 	var live := GPUParticles3D.new()
 	var gone := CPUParticles3D.new()
 	_arena.add_child(live)
@@ -505,14 +505,14 @@ func test_a_particle_freed_between_warm_and_shot() -> bool:
 	await frames(SLOWTIME.WARM_FRAMES + 1)
 	gone.free()
 	SLOWTIME.start(_player)
-	var shown: Dictionary = node.call(&"shown")
+	var shown: Dictionary = node.shown()
 	check(bool(shown["on"]) and bool(shown["quad"]), "the shot whole, its grey shown - not cut short by the freed one (%s)" % [shown])
 	check_near(live.speed_scale, SHARE, "the live one slowed")
 	var spark := GPUParticles3D.new()
 	_arena.add_child(spark)
 	spark.free()
 	await frames(2)
-	check(bool((node.call(&"shown") as Dictionary)["on"]), "a spark gone before its listing: still on")
+	check(bool(node.shown()["on"]), "a spark gone before its listing: still on")
 	WorldTime.tick(10.0)
 	await seconds(0.4)
 	check_near(live.speed_scale, 1.0, "the live one back after")

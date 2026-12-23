@@ -191,10 +191,7 @@ func test_a_trophy_going_off_flashes_its_slot() -> bool:
 	_say([_slot(&"thermo_loop", &"trio"), _slot(&"smoke_break", &"brigade"), _slot(&"", &""), _slot(&"", &"")])
 	check_near(_widget.trophy_slot_flash(0), 0.0, "at rest: no flash")
 	# The trophies' own slice of the task says it by Events.trophy_worked.
-	if Events.has_signal(&"trophy_worked"):
-		Events.emit_signal(&"trophy_worked", &"thermo_loop", &"proc", 1.0)
-	else:
-		_widget.call(&"_on_trophy_worked", &"thermo_loop", &"proc", 1.0)
+	Events.trophy_worked.emit(&"thermo_loop", &"proc", 1.0)
 	check(_widget.trophy_slot_flash(0) > 0.9, "«Термоконтур» went off: its slot flashes")
 	check_near(_widget.trophy_slot_flash(1), 0.0, "the other does not")
 	_widget.advance(TROPHY.FLASH_SEC * 0.5)
@@ -203,7 +200,7 @@ func test_a_trophy_going_off_flashes_its_slot() -> bool:
 	check_near(_widget.trophy_slot_flash(0), 0.0, "a short one: gone in %.2f s" % TROPHY.FLASH_SEC)
 	check(TROPHY.FLASH_SEC <= 0.5, "short")
 	# «Перекур»'s every healed point is no flash: only its break beginning.
-	_widget.call(&"_on_trophy_worked", &"smoke_break", &"healed", 1.0)
+	Events.trophy_worked.emit(&"smoke_break", &"healed", 1.0)
 	check_near(_widget.trophy_slot_flash(1), 0.0, "a healed point: no flash")
 	return true
 
@@ -245,15 +242,15 @@ func test_the_build_shows_the_slots_apart_from_the_chambers() -> bool:
 	tree.root.size = Vector2i(1600, 900)
 	await _stage()
 	_say([_slot(&"watch_code", &"trio", 0.4), _slot(&"", &"brigade"), _slot(&"", &""), _slot(&"", &"")])
-	var screen := BUILD.new() as Control
+	var screen: BUILD = BUILD.new()
 	add_node(screen)
 	await frames(1)
-	screen.call(&"refresh", null, _controller)
-	screen.call(&"open")
+	screen.refresh(null, _controller)
+	screen.open()
 	await frames(3)
-	var slots: Array = screen.call(&"slots")
+	var slots: Array = screen.slots()
 	check_eq(slots, [[TROPHY.HELD, &"watch_code"], [TROPHY.EMPTY, &""], [TROPHY.LOCKED, &""], [TROPHY.LOCKED, &""]], "§8яф.6 the four slots; a waiting one at rest in the pause")
-	var chambers: Array = screen.call(&"chambers")
+	var chambers: Array = screen.chambers()
 	check_eq(chambers.size(), 6, "the drum's six chambers")
 	for chamber: Array in chambers:
 		check(not ModuleDb.is_trophy(chamber[1]), "no trophy among the chambers")
@@ -264,15 +261,15 @@ func test_the_build_shows_the_slots_apart_from_the_chambers() -> bool:
 		check(group.is_visible_in_tree() and group.get_global_rect().position.x >= drum.get_global_rect().end.x, "beside the drum's row")
 		var panel := screen.find_child("Panel", true, false) as Control
 		check(panel.get_global_rect().grow(1.0).encloses(group.get_global_rect()), "on the screen's plate at 1600 x 900: %s in %s" % [group.get_global_rect(), panel.get_global_rect()])
-	check(String(screen.call(&"taken_text")).contains("«Код вахты»"), "the screen's words name the trophy: %s" % screen.call(&"taken_text"))
+	check(screen.taken_text().contains("«Код вахты»"), "the screen's words name the trophy: %s" % screen.taken_text())
 	# Its large view: the trophy's card.
 	var cell := screen.find_child("Slot_0", true, false) as Button
 	check(cell != null, "its cell")
 	if cell != null:
 		cell.grab_focus()
 		await frames(2)
-		check_eq(screen.call(&"shown_id"), &"watch_code", "in focus: shown large")
-		check(String(screen.call(&"get_text")).contains("«Код вахты»"), "its name large")
+		check_eq(screen.shown_id(), &"watch_code", "in focus: shown large")
+		check(screen.get_text().contains("«Код вахты»"), "its name large")
 	return true
 
 
@@ -280,16 +277,16 @@ func test_the_build_shows_the_slots_apart_from_the_chambers() -> bool:
 ## summary's "trophies"; the shelter's plate no taller for them.
 func test_the_summary_shows_the_run_s_trophies() -> bool:
 	await _stage()
-	var view := RUN_CARDS.new() as Control
+	var view: RUN_CARDS = RUN_CARDS.new()
 	add_node(view)
 	await frames(1)
-	view.call(&"show_cards", {}, [])
+	view.show_cards({}, [])
 	check(not view.visible, "no cards, no trophies: nothing")
-	view.call(&"show_cards", {}, [&"", &"smoke_break", &"", &""] as Array[StringName])
+	view.show_cards({}, [&"", &"smoke_break", &"", &""] as Array[StringName])
 	await frames(1)
 	check(view.visible, "a trophy taken: shown")
-	check_eq(view.call(&"trophies"), [&"smoke_break"] as Array[StringName], "the run's trophy")
-	check(String(view.call(&"get_text")).contains("«Перекур»"), "named: %s" % view.call(&"get_text"))
+	check_eq(view.trophies(), [&"smoke_break"] as Array[StringName], "the run's trophy")
+	check(view.get_text().contains("«Перекур»"), "named: %s" % view.get_text())
 	var row := view.find_child("Trophies", true, false) as Control
 	var grid := view.find_child("Grid", true, false) as Control
 	check(row != null and row.visible and row.get_parent() != grid and not grid.is_ancestor_of(row), "a group of its own, not among the cards")
@@ -309,13 +306,13 @@ func test_the_summary_shows_the_run_s_trophies() -> bool:
 	check_eq(summary.trophies, _controller.trophy_slots(), "the summary's «trophies»: the drum's slots")
 	# The shelter's plate: the same cards with and without trophies - as tall.
 	var cards := {&"karepin": 2, &"reflex": 1, &"synapse": 1}
-	view.call(&"show_cards", cards, [])
+	view.show_cards(cards, [])
 	await frames(2)
 	var plain := view.get_combined_minimum_size()
-	view.call(&"show_cards", cards, [&"watch_code", &"counter_plan", &"", &""] as Array[StringName])
+	view.show_cards(cards, [&"watch_code", &"counter_plan", &"", &""] as Array[StringName])
 	await frames(2)
 	check(view.get_combined_minimum_size().y <= plain.y + 4.0, "the trophies add no height to the plate: %.0f against %.0f" % [view.get_combined_minimum_size().y, plain.y])
-	check(String(view.call(&"get_text")).contains("«Карепин»") and String(view.call(&"get_text")).contains("«Встречный план»"), "the cards and the trophies both said")
+	check(view.get_text().contains("«Карепин»") and view.get_text().contains("«Встречный план»"), "the cards and the trophies both said")
 	return true
 
 
@@ -325,15 +322,15 @@ func test_the_summary_shows_the_run_s_trophies() -> bool:
 func test_the_summary_s_longest_names_keep_to_their_box() -> bool:
 	_root_size = tree.root.size
 	tree.root.size = Vector2i(1600, 900)
-	var view := RUN_CARDS.new() as Control
+	var view: RUN_CARDS = RUN_CARDS.new()
 	add_node(view)
 	await frames(1)
 	var cards := {&"karepin": 2, &"reflex": 1, &"synapse": 1}
-	view.call(&"show_cards", cards, [])
+	view.show_cards(cards, [])
 	await frames(2)
 	var plain := view.get_combined_minimum_size()
 	var longest: Array[StringName] = [&"ram_drive", &"counter_plan", &"", &""]
-	view.call(&"show_cards", cards, longest)
+	view.show_cards(cards, longest)
 	await frames(2)
 	var names := view.find_child("Names", true, false) as Label
 	var box := view.find_child("NamesBox", true, false) as Control
@@ -355,11 +352,11 @@ func test_the_summary_s_longest_names_keep_to_their_box() -> bool:
 	check(pitch >= px and pitch + px <= row.get_global_rect().size.y + 4.0, "two lines of %d px letters %d px apart on a row %.0f px tall" % [px, pitch, row.get_global_rect().size.y])
 	check(names.get_global_rect().size.x <= RUN_CARDS.NAMES_WIDTH + 8.0, "the words themselves inside the box: %.0f px" % names.get_global_rect().size.x)
 	# A pair that fits stays one line in the cards' names' letters.
-	view.call(&"show_cards", cards, [&"thermo_loop", &"coupling", &"", &""] as Array[StringName])
+	view.show_cards(cards, [&"thermo_loop", &"coupling", &"", &""] as Array[StringName])
 	await frames(2)
 	names = view.find_child("Names", true, false) as Label
 	check_eq(names.text, "«Термоконтур» · «Сцепка»", "a short pair: one line")
-	check_eq(view.call(&"trophies_text"), "«Термоконтур» · «Сцепка»", "the words for the screens' text one line always")
+	check_eq(view.trophies_text(), "«Термоконтур» · «Сцепка»", "the words for the screens' text one line always")
 	# On the shelter's plate, with the longest results and cards.
 	var summary: RunSummary = preload("res://tests/test_run_stats26.gd").long_summary()
 	summary.trophies.assign(longest)
@@ -384,11 +381,11 @@ func test_the_build_s_slots_words_fit() -> bool:
 	check_eq(TROPHY.heading(), "Трофеи", "the heading: the strings' BUILD_TROPHIES")
 	await _stage()
 	_say([_slot(&"ram_drive", &"trio"), _slot(&"", &"brigade"), _slot(&"", &""), _slot(&"", &"")])
-	var screen := BUILD.new() as Control
+	var screen: BUILD = BUILD.new()
 	add_node(screen)
 	await frames(1)
-	screen.call(&"refresh", null, _controller)
-	screen.call(&"open")
+	screen.refresh(null, _controller)
+	screen.open()
 	await frames(3)
 	var want := ["Таран-привод", "пусто", "закрыто", "закрыто"]
 	var cell_width := BUILD.SLOT_WIDTH
@@ -406,7 +403,7 @@ func test_the_build_s_slots_words_fit() -> bool:
 		check(cell.get_global_rect().grow(1.0).encloses(word.get_global_rect()), "slot %d's word on its cell: %s in %s" % [index + 1, word.get_global_rect(), cell.get_global_rect()])
 		cell.grab_focus()
 		await frames(2)
-		var text := String(screen.call(&"get_text"))
+		var text := screen.get_text()
 		if index == 0:
 			check(text.contains("«Таран-привод»") and text.contains("Сильный удар бьёт шире"), "its card large: its name and its line")
 		else:

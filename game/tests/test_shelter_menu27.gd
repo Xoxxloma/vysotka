@@ -73,7 +73,7 @@ func test_the_menu_talk_and_the_hero_s_answers() -> bool:
 	var overlay: RunOverlay = started[2]
 	var player: Player = started[3]
 	var teacher := _ally(director, &"teacher")
-	player.call(&"teleport", teacher.talk_from() + Vector3(0.0, 0.0, 0.3))
+	player.teleport(teacher.talk_from() + Vector3(0.0, 0.0, 0.3))
 	await physics_frames(3)
 	await frames(1)
 	var menu := overlay.ally_menu
@@ -131,7 +131,7 @@ func test_answers_off_and_the_action() -> bool:
 	var player: Player = started[3]
 	var teacher := _ally(director, &"teacher")
 	MetaStore.set_talk_value(&"teacher", Dialogues.HEARD_MEET, 1)
-	player.call(&"teleport", teacher.talk_from() + Vector3(0.0, 0.0, 0.3))
+	player.teleport(teacher.talk_from() + Vector3(0.0, 0.0, 0.3))
 	await physics_frames(3)
 	var talk := director.basement_talk()
 	overlay.ally_menu.choose(BasementTalk.MENU_TALK)
@@ -180,7 +180,7 @@ func test_the_longest_lines_fit_the_window() -> bool:
 	tree.root.size = Vector2i(1600, 900)
 	MetaStore.set_talk_value(&"teacher", Dialogues.HEARD_MEET, 1)
 	var teacher := _ally(director, &"teacher")
-	player.call(&"teleport", teacher.talk_from() + Vector3(0.0, 0.0, 0.3))
+	player.teleport(teacher.talk_from() + Vector3(0.0, 0.0, 0.3))
 	await physics_frames(3)
 	overlay.ally_menu.choose(BasementTalk.MENU_TALK)
 	var talk := director.basement_talk()

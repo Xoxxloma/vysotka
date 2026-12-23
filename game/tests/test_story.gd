@@ -145,7 +145,7 @@ func test_a_death_noise_then_the_three_and_the_summary() -> bool:
 		break
 	await RunSteps.room_built(director)
 	check_eq(director.state, RunDirector.State.FIGHT, "control: room 1")
-	director.call(&"add_scrap", 5)
+	director.add_scrap(5)
 	var player: Player = _scene.get(&"player")
 	player.health.apply_hit(HitInfo.make(99999.0, HitInfo.KIND_MELEE))
 	await physics_frames(2)

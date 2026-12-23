@@ -13,7 +13,7 @@ const SOURCE := &"test_psychosis_ladder58"
 var _player: Player
 var _controller: DrumController
 var _loop: PsychosisLoop
-var _ladder: Node
+var _ladder: LADDER
 
 
 ## A stand-in for the room's waves: what it was asked to stand up.
@@ -51,7 +51,7 @@ func _stage() -> void:
 	var rig := Stage.add_drum(holder, _player)
 	_controller = rig.drum
 	_loop = rig.psychosis
-	_ladder = LADDER.of(_player.get_tree())
+	_ladder = LADDER.of(_player.get_tree()) as LADDER
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
 	_controller.setup(rng)
@@ -61,7 +61,7 @@ func _stage() -> void:
 ## Psychosis at `total`, the ladder's step taken at once (its tick).
 func _at(total: float) -> void:
 	_controller.set_psychosis_total(total)
-	_ladder.call(&"_physics_process", 0.0)
+	_ladder._physics_process(0.0)
 
 
 func _creep(at: Vector3 = Vector3(4.0, 0.0, 0.0)) -> Enemy:
@@ -101,14 +101,14 @@ func test_the_steps_by_psychosis_whole_piling_up() -> bool:
 	var want := {0.0: 0, 19.0: 0, 20.0: 1, 39.0: 1, 40.0: 2, 59.0: 2, 60.0: 3, 79.0: 3, 80.0: 4, 100.0: 4}
 	for total: float in want:
 		_at(total)
-		check_eq(int(_ladder.call(&"step")), want[total], "§8яу.36 psychosis %d: step %d" % [roundi(total), want[total]])
+		check_eq(_ladder.step(), want[total], "§8яу.36 psychosis %d: step %d" % [roundi(total), want[total]])
 		check_eq(LADDER.now(), want[total], "the enemies' hooks read the same step")
 	check_eq(changes[0], [1, 0], "step_changed(1, 0) at 20")
 	# The floor in psychosis whole: a floor of 40 holds «Двоение».
 	_controller.set_psychosis_total(0.0)
 	_controller.call(&"_floor_to", 40.0)
-	_ladder.call(&"_physics_process", 0.0)
-	check_eq(int(_ladder.call(&"step")), 2, "§8яу.36 the floor 40: «Двоение» (counted from nought, the floor in it)")
+	_ladder._physics_process(0.0)
+	check_eq(_ladder.step(), 2, "§8яу.36 the floor 40: «Двоение» (counted from nought, the floor in it)")
 	return true
 
 
@@ -126,7 +126,7 @@ func test_off_as_before() -> bool:
 	Tuning.set_value(&"psychosis/ladder", 0.0)
 	_stage()
 	_at(90.0)
-	check_eq(int(_ladder.call(&"step")), 0, "§8яу.36 ladder 0: no step")
+	check_eq(_ladder.step(), 0, "§8яу.36 ladder 0: no step")
 	var creep := _creep()
 	check_near(creep.pace(), 1.0, "no «Резвые»")
 	check_near(creep.tune(&"creep/damage"), 8.0, "no «Злые»")
@@ -282,9 +282,9 @@ func test_the_false_zones() -> bool:
 	# Not within 3 m of a real zone: a creep's circle on the hero leaves it no place.
 	var real := creep.make_telegraph()
 	real.show_circle(Vector3.ZERO, 1.5, 0.5)
-	check(_ladder.call(&"lay_lie") == null, "§8яу.40 never within 3 m of a real zone")
+	check(_ladder.lay_lie() == null, "§8яу.40 never within 3 m of a real zone")
 	real.show_circle(Vector3(12.0, 0.0, 0.0), 1.5, 0.5)
-	var far := _ladder.call(&"lay_lie") as Node3D
+	var far := _ladder.lay_lie()
 	check(far != null, "a real zone far off: it is laid")
 	if far != null:
 		var gap := far.global_position.distance_to(Vector3(12.0, 0.0, 0.0)) - 1.5 - float(far.get(&"radius"))
