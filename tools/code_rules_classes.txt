@@ -366,4 +366,5 @@ WetFloor
 Workforce
 WorkshopRooms
 Workshops
+WorldClock
 WorldTime

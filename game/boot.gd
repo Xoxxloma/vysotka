@@ -29,6 +29,16 @@ var backdrop: Backdrop
 var loading: LoadingScreen
 ## Rules §8ы.5: the launch's check of a run cut short done (once a launch).
 static var _launch_checked: bool = false
+## The world's slow of this scene (WorldClock, П2): WorldTime's while the scene is in the tree.
+var _clock := WorldClock.new()
+
+
+func _enter_tree() -> void:
+	_clock.enter()
+
+
+func _exit_tree() -> void:
+	_clock.leave()
 
 
 func _ready() -> void:

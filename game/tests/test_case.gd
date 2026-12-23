@@ -143,6 +143,7 @@ func _clean_meta() -> void:
 ## Called by the runner before every test. Tuning by the tree, not by its name:
 ## this file compiles with the runner, before the autoloads exist.
 func pin() -> void:
+	WorldClock.new().enter()  # Every test starts with a world's clock of its own (П2): no slow of the test before.
 	_clean_meta()
 	MetaStore.path = meta_test_path()
 	# §8н.15б: every test starts at the settings' defaults, whatever the test before set.

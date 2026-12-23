@@ -2388,7 +2388,6 @@ static-state | game/combat/crit.gd | 3 | game-developer | step 1
 static-state | game/core/psychosis_live.gd | 2 | game-developer | step 1
 static-state | game/core/save/meta_store.gd | 4 | game-developer | step 1
 static-state | game/core/save/save_file.gd | 4 | game-developer | step 1
-static-state | game/core/world_time.gd | 8 | game-developer | step 1
 static-state | game/drum/hot_billet_look.gd | 1 | game-developer | step 2
 static-state | game/drum/psychosis.gd | 1 | game-developer | step 2
 static-state | game/drum/shooter_effects.gd | 1 | game-developer | step 2

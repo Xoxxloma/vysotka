@@ -51,6 +51,16 @@ var _respawn_left: Array[float] = []
 var _spawns: Array[Vector3] = []
 ## Seconds until the dead player stands up; negative while he lives.
 var _revive_left: float = -1.0
+## The world's slow of this scene (WorldClock, П2): WorldTime's while the scene is in the tree.
+var _clock := WorldClock.new()
+
+
+func _enter_tree() -> void:
+	_clock.enter()
+
+
+func _exit_tree() -> void:
+	_clock.leave()
 
 
 func _ready() -> void:
