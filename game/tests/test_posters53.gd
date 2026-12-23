@@ -3,6 +3,7 @@
 ## «Уклон»), the long one whole on its card, in the notebook, on the run's end, «Прокачка», «Перемена» at 1600 x 900.
 extends TestCase
 
+const CARD_OFFER := preload("res://run/director/card_offer.gd")
 const Contracts := preload("res://tests/stubs/contracts.gd")
 ## The posters' table: the card's id -> its name.
 const TABLE: Dictionary[StringName, String] = {
@@ -74,7 +75,7 @@ func _open(ids: Array[StringName]) -> CardChoiceScreen:
 		cards.append(Upgrades.card(null, id))
 	var screen := CardChoiceScreen.new()
 	add_node(screen)
-	screen.open("УЛУЧШЕНИЕ", cards)
+	screen.show_offer(CARD_OFFER.new("УЛУЧШЕНИЕ", cards))
 	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	return screen
 
@@ -192,7 +193,7 @@ func test_a_card_of_every_kind_shows_its_poster_with_its_marks() -> bool:
 		var cards: Array[Dictionary] = [card, Upgrades.card(null, &"karepin"), Upgrades.card(null, &"dezhurny")]
 		var screen := CardChoiceScreen.new()
 		add_node(screen)
-		screen.open("УЛУЧШЕНИЕ", cards)
+		screen.show_offer(CARD_OFFER.new("УЛУЧШЕНИЕ", cards))
 		screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		await frames(3)
 		var button := screen.card_button(0)

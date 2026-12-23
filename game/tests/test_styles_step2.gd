@@ -3,6 +3,7 @@
 ## step 1 (the default, the tests' pin) as before.
 extends TestCase
 
+const CARD_OFFER := preload("res://run/director/card_offer.gd")
 const SOURCE := &"test_styles_step2"
 ## docs/catalog.md's «Улучшения», «Ступени стилей», «Пересечения».
 const CATALOG := preload("res://tests/qa/catalog_table.gd")
@@ -179,7 +180,7 @@ func test_the_new_cards_with_their_posters_fit() -> bool:
 			cards.append(Upgrades.card(null, id))
 		var screen := CardChoiceScreen.new()
 		add_node(screen)
-		screen.open("УЛУЧШЕНИЕ", cards)
+		screen.show_offer(CARD_OFFER.new("УЛУЧШЕНИЕ", cards))
 		screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		await frames(3)
 		for index in some.size():

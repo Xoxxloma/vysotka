@@ -4,6 +4,7 @@
 ## over a full drum, the off-shift's reorder.
 extends TestCase
 
+const CHAMBER_OFFER := preload("res://run/director/chamber_offer.gd")
 const SOURCE := &"test_chamber_swaps30"
 const MAIN_SCENE := preload("res://main.tscn")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
@@ -92,15 +93,15 @@ func _choose_on_event_screen(choice: StringName) -> void:
 
 ## The card of `id` chosen: the circle open. Its chambers (the ringed ones).
 func _card(id: StringName) -> Array[int]:
-	var cards := _overlay().cards
+	var cards := (_overlay().screen(&"cards") as CardChoiceScreen)
 	var index := -1
 	var shown := cards.cards()
 	for i in shown.size():
 		if StringName(shown[i].get("id", &"")) == id:
 			index = i
 	check(cards.is_open() and index >= 0 and cards.choose(index), "the card %s" % id)
-	check(_overlay().chambers.is_open(), "the circle for %s" % id)
-	return _overlay().chambers.allowed()
+	check((_overlay().screen(&"chamber") as ChamberChoiceScreen).is_open(), "the circle for %s" % id)
+	return (_overlay().screen(&"chamber") as ChamberChoiceScreen).allowed()
 
 
 ## Esc as the keyboard gives it (the pause action), pressed and let go.
@@ -114,7 +115,7 @@ func _esc() -> void:
 
 ## An offer that is not the exchange: «В ЛОМ» under its cards, Esc does nothing.
 func _check_scrap_kept(label: String) -> void:
-	var cards := _overlay().cards
+	var cards := (_overlay().screen(&"cards") as CardChoiceScreen)
 	check(cards.extra_button().visible, "%s: «В ЛОМ» kept" % label)
 	_esc()
 	check(cards.is_open() and _director.state == RunDirector.State.CHOOSE, "%s: Esc - the choice still to be made" % label)
@@ -124,7 +125,7 @@ func _check_scrap_kept(label: String) -> void:
 func _check_over(label: String) -> void:
 	check(_director.state != RunDirector.State.CHOOSE, "%s: the choice over (state %d)" % [label, _director.state])
 	check(not tree.paused, "%s: the game goes on" % label)
-	check(not _overlay().cards.is_open() and not _overlay().chambers.is_open(), "%s: no screen left" % label)
+	check(not (_overlay().screen(&"cards") as CardChoiceScreen).is_open() and not (_overlay().screen(&"chamber") as ChamberChoiceScreen).is_open(), "%s: no screen left" % label)
 
 
 ## The author's drum: the loop's, one augmentation, empty chambers left. The
@@ -147,11 +148,11 @@ func test_storekeeper_with_empty_chambers_left_ends_the_choice() -> bool:
 	check(not allowed.is_empty(), "§8ш.3 a chamber to give up")
 	for chamber in allowed:
 		check(held.has(chamber), "§8ш.3 only a chamber holding one: %d (held %s)" % [chamber, held])
-	check(_overlay().chambers.get_text().contains(Strings.of(&"CHAMBER_NOTE_EXCHANGE")), "the exchange's line on the circle: %s" % _overlay().chambers.get_text())
+	check((_overlay().screen(&"chamber") as ChamberChoiceScreen).get_text().contains(Strings.of(&"CHAMBER_NOTE_EXCHANGE")), "the exchange's line on the circle: %s" % (_overlay().screen(&"chamber") as ChamberChoiceScreen).get_text())
 	if allowed.is_empty():
 		return true
 	var given := _drum().drum.module_at(allowed[0])
-	check(_overlay().chambers.choose(allowed[0]), "the chamber chosen")
+	check((_overlay().screen(&"chamber") as ChamberChoiceScreen).choose(allowed[0]), "the chamber chosen")
 	_check_over("the storekeeper")
 	check_eq(_drum().drum.module_at(allowed[0]), id, "the new one in")
 	check(not _drum().drum.module_ids().has(given), "the old one given up: %s" % given)
@@ -171,7 +172,7 @@ func test_storekeeper_no_scrap_and_esc_declines() -> bool:
 	var held: Array[StringName] = _drum().drum.module_ids()
 	var scrap := _director.run.scrap
 	_choose_on_event_screen(&"opt_1")
-	var cards := _overlay().cards
+	var cards := (_overlay().screen(&"cards") as CardChoiceScreen)
 	check(cards.is_open() and _director.state == RunDirector.State.CHOOSE, "control: the exchange's cards")
 	if not cards.is_open():
 		return true
@@ -183,7 +184,7 @@ func test_storekeeper_no_scrap_and_esc_declines() -> bool:
 	if not shown.is_empty():
 		_card(StringName(shown[0].get("id", &"")))
 		_esc()
-		check(cards.is_open() and not _overlay().chambers.is_open(), "Esc on the circle: back to the cards")
+		check(cards.is_open() and not (_overlay().screen(&"chamber") as ChamberChoiceScreen).is_open(), "Esc on the circle: back to the cards")
 	_esc()
 	_check_over("Esc on the exchange's cards")
 	check_eq(_director.state, RunDirector.State.CLEARED, "the room as it was")
@@ -216,7 +217,7 @@ func test_storekeeper_over_a_full_drum_ends_the_choice() -> bool:
 	if allowed.is_empty():
 		return true
 	# The first ringed one, as Enter on the circle takes it.
-	check(_overlay().chambers.choose(allowed[0]), "chosen")
+	check((_overlay().screen(&"chamber") as ChamberChoiceScreen).choose(allowed[0]), "chosen")
 	_check_over("the storekeeper, full drum")
 	check_eq(_drum().drum.module_at(allowed[0]), offered[0], "the new one in")
 	return true
@@ -239,12 +240,19 @@ func test_a_chamber_turned_down_brings_the_cards_back() -> bool:
 		if empty < 0 and _drum().drum.is_empty_chamber(chamber):
 			empty = chamber
 	check(empty >= 0, "control: an empty chamber")
-	var cards := _overlay().cards
+	var circles: Array[Offer] = []
+	_director.offer_due.connect(func(offer: Offer) -> void:
+		if offer.kind == CHAMBER_OFFER.KIND:
+			circles.append(offer))
+	var cards := (_overlay().screen(&"cards") as CardChoiceScreen)
 	check(cards.is_open() and cards.choose(0), "a card")
-	var id := _overlay().chambers.augment()
-	# The circle of an install's chambers (the old one's), the empty one chosen.
-	_overlay().chambers.open(id, _drum().drum, [empty] as Array[int], true, 15)
-	check(_overlay().chambers.choose(empty), "an empty chamber chosen")
+	check(not circles.is_empty(), "control: the circle offered")
+	if circles.is_empty():
+		return true
+	# The circle of an install's chambers (the old one's, out of step with the run), the empty one chosen.
+	var circle := circles.back() as CHAMBER_OFFER
+	circle.allowed.append(empty)
+	check(circle.put_in(empty), "an empty chamber chosen")
 	check_eq(_director.state, RunDirector.State.CHOOSE, "turned down: the choice still to be made")
 	check(cards.is_open(), "the cards back on the screen")
 	check_eq(cards.cards().size(), offered.size(), "the same cards")
@@ -252,7 +260,7 @@ func test_a_chamber_turned_down_brings_the_cards_back() -> bool:
 	# Taken the right way after it: over.
 	var allowed := _card(offered[0])
 	if not allowed.is_empty():
-		_overlay().chambers.choose(allowed[0])
+		(_overlay().screen(&"chamber") as ChamberChoiceScreen).choose(allowed[0])
 	_check_over("after the cards came back")
 	return true
 
@@ -286,7 +294,7 @@ func _radio(full: bool) -> void:
 	check(not allowed.is_empty(), "%s: a chamber" % label)
 	check_eq(allowed, _director.augment_chambers(id), "%s: the circle's chambers the director's" % label)
 	if not allowed.is_empty():
-		_overlay().chambers.choose(allowed[allowed.size() - 1])
+		(_overlay().screen(&"chamber") as ChamberChoiceScreen).choose(allowed[allowed.size() - 1])
 		check_eq(_drum().drum.module_at(allowed[allowed.size() - 1]), id, "%s: in" % label)
 	_check_over(label)
 
@@ -321,7 +329,7 @@ func test_elite_augment_over_a_full_drum_through_the_screens() -> bool:
 	check(not allowed.is_empty(), "any chamber of the drum: %s" % [allowed])
 	var scrap := _director.run.scrap
 	if not allowed.is_empty():
-		_overlay().chambers.choose(allowed[0])
+		(_overlay().screen(&"chamber") as ChamberChoiceScreen).choose(allowed[0])
 	_check_over("the elite's augmentation")
 	check_eq(_director.run.scrap, scrap + roundi(TierRewards.tuned(&"reward/module_scrap")), "the old one to scrap")
 	return true

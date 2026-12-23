@@ -136,8 +136,8 @@ func _check_the_three(offered: Array, note: String) -> void:
 	for id: StringName in offered:
 		distinct[id] = true
 	check(offered.size() == 3 and distinct.size() == 3, "task 51.7 %s: the stairs' card - the choice of three different: %s" % [note, offered])
-	check(tree.paused and overlay.cards.is_open() and overlay.cards.cards().size() == 3, "task 51.7 %s: the usual choice - three cards, the game still" % note)
-	var texts := " | ".join(visible_texts(overlay.cards))
+	check(tree.paused and (overlay.screen(&"cards") as CardChoiceScreen).is_open() and (overlay.screen(&"cards") as CardChoiceScreen).cards().size() == 3, "task 51.7 %s: the usual choice - three cards, the game still" % note)
+	var texts := " | ".join(visible_texts((overlay.screen(&"cards") as CardChoiceScreen)))
 	# After a boss each card a level higher - a held one +2, a new one at 2.
 	var higher := 0
 	for id: StringName in offered:

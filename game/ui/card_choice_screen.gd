@@ -1,15 +1,9 @@
 ## The choice of cards (§8б.21): an upgrade after every second fighting room (§8б.13), an augmentation from an
 ## elite (§8б.7); each card its poster or kind's frame (CardFrame), name, effect line, level row and overclock marks
-## (§8яу.6). Keys 1-N, X extra; Esc declines only when allowed (§10.7). Owner hears chosen/extra_chosen/left.
+## (§8яу.6). Keys 1-N, X extra; Esc declines only when allowed (§10.7). The screen of the run's card offers
+## (ui/screens.gd, CardOffer): a card, the extra answer and Esc answer the offer (its choose, close).
 class_name CardChoiceScreen
-extends Control
-
-## A card was chosen: its index in the cards given to open() and its "id".
-signal chosen(index: int, id: StringName)
-## The extra answer was chosen.
-signal extra_chosen
-## Esc where the owner lets the choice be declined: nothing chosen.
-signal left
+extends OfferScreen
 
 const NOTE_ACTIVE := &"CARD_ACTIVE"
 const NOTE_PASSIVE := &"CARD_PASSIVE"
@@ -76,12 +70,15 @@ const LOCKED_SHRINK := 4
 const CARD_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5]
 const CARD_PAD_KEYS: Array[Key] = [KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5]
 const EXTRA_KEY := KEY_X
+const CARD_OFFER := preload("res://run/director/card_offer.gd")
 
 var _cards: Array[Dictionary] = []
 var _title: Label
 var _row: HBoxContainer
 var _extra: Button
 var _keys: Label
+## The offer shown (null while shut): its cards, its extra answer.
+var _offer: CARD_OFFER
 
 
 ## §8э.3: the keys' line by the device of the last input.
@@ -143,12 +140,42 @@ func _input(event: InputEvent) -> void:
 		choose_extra()
 
 
-## Shows the cards: each {"id": StringName, "kind": CardKind.UPGRADE / ACTIVE /
-## PASSIVE / ELITE, "title": the name without quotes, "line": one line of effect,
-## "note": a line under it (optional; an active or a passive one has its own)}.
-## `extra_text`: the extra answer's button (X), none when empty. `can_leave`:
-## Esc declines (left()).
-func open(title: String, cards: Array[Dictionary], extra_text: String = "", can_leave: bool = false) -> void:
+## Shows a card offer: its cards, each {"id": StringName, "kind": CardKind.UPGRADE / ACTIVE / PASSIVE / ELITE,
+## "title": the name without quotes, "line": one line of effect, "note": a line under it (optional; an active or a
+## passive one has its own)}; its extra answer's button (X) when it has one; Esc declines where it may be left. Another
+## kind is not this screen's.
+func show_offer(offer: Offer) -> bool:
+	var shown := offer as CARD_OFFER
+	if shown == null:
+		return false
+	_offer = shown
+	shown.closed.connect(_on_answered)
+	shown.chosen.connect(_on_answered.unbind(1))
+	_open(shown.title, shown.cards, shown.extra_text, shown.can_leave)
+	return true
+
+
+## The cards hide nothing under them (the HUD stays seen); the world's words are hidden for their choice; their keys'
+## line stands where the controls hint is.
+func covers() -> bool:
+	return false
+
+
+func mutes_world() -> bool:
+	return true
+
+
+func over_hint() -> bool:
+	return true
+
+
+## Its offer answered by someone else, or withdrawn by the run (the choice over by a call, the room gone): shut.
+func _on_answered() -> void:
+	if _offer != null and _offer.answered() and visible:
+		close()
+
+
+func _open(title: String, cards: Array[Dictionary], extra_text: String, can_leave: bool) -> void:
 	_cards = cards.duplicate(true)
 	_can_leave = can_leave
 	_title.text = title
@@ -166,19 +193,25 @@ func open(title: String, cards: Array[Dictionary], extra_text: String = "", can_
 		card_button(0).grab_focus()
 
 
+## Shuts the screen; its offer stays as it is (unanswered: the choice is still to be made).
 func close() -> void:
+	if visible:
+		_shut_hold()
 	visible = false
 	_cards.clear()
 	_can_leave = false
+	_offer = null
 
 
-## Declines the choice: left() and the screen closes. False when it is closed or
-## the owner did not let it.
+## Declines the choice: the screen closes, its offer closed with no card. False when it is closed or the offer may not
+## be left.
 func leave() -> bool:
 	if not visible or not _can_leave:
 		return false
+	var offer := _offer
 	close()
-	left.emit()
+	if offer != null:
+		offer.close()
 	return true
 
 
@@ -187,32 +220,33 @@ func can_leave() -> bool:
 	return visible and _can_leave
 
 
-func is_open() -> bool:
-	return visible
-
-
-## The cards shown, as open() got them.
+## The cards shown, as their offer gave them.
 func cards() -> Array[Dictionary]:
 	return _cards.duplicate(true)
 
 
-## Chooses the card `index`: chosen() and the screen closes. False when it is closed or there is no such card.
+## Chooses the card `index`: the screen closes, its offer answered with the card's id. False when it is closed or
+## there is no such card.
 func choose(index: int) -> bool:
 	if not visible or index < 0 or index >= _cards.size():
 		return false
 	Events.sfx.emit(&"card_pick", Vector3.INF)
 	var id: StringName = _cards[index].get("id", &"")
+	var offer := _offer
 	close()
-	chosen.emit(index, id)
+	if offer != null:
+		offer.choose(id)
 	return true
 
 
-## The extra answer: extra_chosen() and the screen closes. False without one.
+## The extra answer: the screen closes, its offer answered with the extra's id. False without one.
 func choose_extra() -> bool:
 	if not visible or not _extra.visible:
 		return false
+	var offer := _offer
 	close()
-	extra_chosen.emit()
+	if offer != null:
+		offer.choose(offer.extra)
 	return true
 
 

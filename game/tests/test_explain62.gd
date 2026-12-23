@@ -3,6 +3,7 @@
 ## first meetings (FirstHints).
 extends TestCase
 
+const REWARD_CARDS := preload("res://run/director/reward_cards.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const MAIN_SCENE := preload("res://main.tscn")
 const SOURCE := &"test_explain62"
@@ -85,7 +86,7 @@ func _name(drum: Drum, chamber: int) -> String:
 
 ## The note the choice's card `index` shows ("" none).
 func _note(overlay: RunOverlay, index: int) -> String:
-	var button := overlay.cards.card_button(index)
+	var button := (overlay.screen(&"cards") as CardChoiceScreen).card_button(index)
 	var note := button.find_child("Note", true, false) as Label if button != null else null
 	return note.text if note != null and note.visible else ""
 
@@ -98,16 +99,17 @@ func test_the_card_says_it_overclocks_before_it_is_taken() -> bool:
 	check(_overclocked(drum).is_empty(), "control: no source of psychosis at the start")
 	var due := Upgrades.PSYCH_CARDS.overload_target(drum)
 	check(due >= 0, "control: a plain module to overclock")
-	overlay.call(&"_on_upgrade_offered", [&"overload", &"n7", &"karepin"] as Array[StringName])
+	# The choice's cards as the run builds them (no reroll), on the overlay's screen of cards.
+	overlay.screen(&"cards").show_offer(REWARD_CARDS.upgrades(_director.run, drum, [&"overload", &"n7", &"karepin"] as Array[StringName], 0))
 	await frames(2)
 	var says := Strings.of(&"CARD_NOTE_OVERCLOCK") % _name(drum, due)
 	check_eq(_note(overlay, 0), says, "«Перепрошивка»: «сразу перепрошьёт «…»» the one under the hammer")
 	check_eq(_note(overlay, 1), says, "§8яц.4 the style's first card with no source: the same")
 	check_eq(_note(overlay, 2), "", "a card of another style: no note")
 	check(_overclocked(drum).is_empty(), "saying overclocks nothing")
-	var note := overlay.cards.card_button(0).find_child("Note", true, false) as Label
+	var note := (overlay.screen(&"cards") as CardChoiceScreen).card_button(0).find_child("Note", true, false) as Label
 	check_eq(note.get_theme_color(&"font_color"), preload("res://ui/overclock_look.gd").NOTE_COLOR, "in the static's cold white (the overclock's)")
-	overlay.cards.visible = false
+	(overlay.screen(&"cards") as CardChoiceScreen).visible = false
 	# Taken: the module named overclocked, its caption after the card's.
 	_listen()
 	_director.state = RunDirector.State.CHOOSE

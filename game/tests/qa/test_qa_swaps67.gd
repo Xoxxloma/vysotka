@@ -90,7 +90,7 @@ func test_a_held_module_comes_at_2_and_takes_no_chamber() -> bool:
 	await physics_frames(2)
 	await tap(&"interact")
 	await physics_frames(3)
-	var cards: Array = overlay.cards.cards()
+	var cards: Array = (overlay.screen(&"cards") as CardChoiceScreen).cards()
 	var raise := -1
 	for index in cards.size():
 		if before.has(StringName((cards[index] as Dictionary).get("id", &""))):
@@ -103,7 +103,7 @@ func test_a_held_module_comes_at_2_and_takes_no_chamber() -> bool:
 		var said := captions.size()
 		await press_key(CARD_KEYS[raise])
 		await physics_frames(5)
-		check(not overlay.chambers.is_open(), "§8яу.57 a level up takes no chamber: no circle")
+		check(not (overlay.screen(&"chamber") as ChamberChoiceScreen).is_open(), "§8яу.57 a level up takes no chamber: no circle")
 		check_eq(drum.drum.module_ids(), before, "§8яу.56-57 the chambers as they were")
 		check_eq(drum.drum.level_of(id), 2, "§8яу.56 its level 2, the module's")
 		var want := "АУГМЕНТАЦИЯ: «%s» — ур. 2" % card.get("title", id)
@@ -169,7 +169,7 @@ func test_a_rest_s_swap_brings_new_cards_a_level_under() -> bool:
 		if int(card.get("level", -1)) >= 0:
 			check_eq(int(card.get("level", -1)), 2, "§8яу.62 «%s» comes a level under the one given up (3 -> 2)" % card.get("title", id))
 	if not offered.is_empty():
-		var first: StringName = overlay.cards.cards()[0].get("id", &"")
+		var first: StringName = (overlay.screen(&"cards") as CardChoiceScreen).cards()[0].get("id", &"")
 		await press_key(KEY_1)
 		await physics_frames(3)
 		check_eq(int(director.run.upgrades.get(first, 0)), 2, "§8яу.62 taken: «%s» at 2" % Upgrades.title_of(first))

@@ -164,9 +164,9 @@ func _take_an_overclocked_augment(run_seed: int) -> StringName:
 	await press_key(KEY_1)
 	await physics_frames(3)
 	var id: StringName = &""
-	if overlay.chambers.is_open():
-		id = overlay.chambers.augment()
-		var allowed: Array[int] = overlay.chambers.allowed()
+	if (overlay.screen(&"chamber") as ChamberChoiceScreen).is_open():
+		id = (overlay.screen(&"chamber") as ChamberChoiceScreen).augment()
+		var allowed: Array[int] = (overlay.screen(&"chamber") as ChamberChoiceScreen).allowed()
 		if not allowed.is_empty():
 			await press_key([KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6][allowed[0]])
 			await physics_frames(3)

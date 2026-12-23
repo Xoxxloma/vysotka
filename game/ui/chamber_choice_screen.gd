@@ -1,13 +1,10 @@
 ## The choice of a chamber on the drum's circle (§8б.9, §8як.8): the augmentation chosen on its card goes into
 ## a chamber the player points at, drawn as the HUD dial draws it (DialChamber); allowed chambers ringed, the
-## rest dim. Keys 1-7, arrows/stick + Enter, Esc back when allowed, Space ignored (§10.7, §8б.21).
+## rest dim. Keys 1-7, arrows/stick + Enter, Esc back when allowed, Space ignored (§10.7, §8б.21). The screen of the
+## run's chamber offers (ui/screens.gd, ChamberOffer; the module bought before the climb, §8б.17, too): a chamber puts
+## the module in by the offer (put_in), Esc goes back by it (close).
 class_name ChamberChoiceScreen
-extends Control
-
-## A chamber (0..6) was chosen.
-signal chosen(chamber: int)
-## Esc: back to the cards.
-signal back
+extends OfferScreen
 
 ## Kept generic: no case to bend in «Куда поставить «Встречный»».
 const TITLE_FORMAT := &"CHAMBER_TITLE"
@@ -28,7 +25,10 @@ const NAME_GAP := 10.0
 const COLOR_ALLOWED := Color(1.0, 1.0, 1.0)
 ## The HUD dial's chamber, drawn large.
 const DialChamber := preload("res://ui/dial_chamber.gd")
+const CHAMBER_OFFER := preload("res://run/director/chamber_offer.gd")
 
+## The offer shown (null while shut).
+var _offer: CHAMBER_OFFER
 var _drum: Drum
 var _id: StringName = &""
 var _allowed: Array[int] = []
@@ -111,10 +111,38 @@ func _input(event: InputEvent) -> void:
 		choose(_selected)
 
 
-## Shows the circle of `drum` for the augmentation `id`: it may go into the
-## chambers `allowed`; `can_back`: Esc goes back to the cards; `scrap`: what a
-## replaced one brings; `note`: a line's key in place of the empty/replace one.
-func open(id: StringName, drum: Drum, allowed: Array[int], can_back: bool, scrap: int, note: StringName = &"") -> void:
+## Shows a chamber offer: the circle of its drum for its module, which may go into the chambers it allows; Esc goes
+## back where it may; the note says what a replaced one brings, or the storekeeper's exchange. Another kind is not this
+## screen's.
+func show_offer(offer: Offer) -> bool:
+	var shown := offer as CHAMBER_OFFER
+	if shown == null or shown.drum == null:
+		return false
+	_offer = shown
+	shown.closed.connect(_on_answered)
+	shown.put.connect(_on_answered.unbind(1))
+	_open(shown.module, shown.drum, shown.allowed, shown.can_back, shown.scrap, NOTE_EXCHANGE if shown.exchange else &"")
+	return true
+
+
+## The circle hides nothing under it (the HUD stays seen); the world's words are hidden for its choice.
+func covers() -> bool:
+	return false
+
+
+func mutes_world() -> bool:
+	return true
+
+
+## Its offer answered by someone else, or withdrawn by the run (the choice over by a call, the room gone): shut.
+func _on_answered() -> void:
+	if _offer != null and _offer.answered() and visible:
+		close()
+
+
+## The circle of `drum` for the module `id`: it may go into the chambers `allowed`; `can_back`: Esc goes back to the
+## cards; `scrap`: what a replaced one brings; `note`: a line's key in place of the empty/replace one.
+func _open(id: StringName, drum: Drum, allowed: Array[int], can_back: bool, scrap: int, note: StringName) -> void:
 	_id = id
 	_drum = drum
 	_allowed = allowed.duplicate()
@@ -137,14 +165,14 @@ func open(id: StringName, drum: Drum, allowed: Array[int], can_back: bool, scrap
 	_circle.queue_redraw()
 
 
+## Shuts the screen; its offer stays as it is (unanswered).
 func close() -> void:
+	if visible:
+		_shut_hold()
 	visible = false
 	_allowed.clear()
 	_drum = null
-
-
-func is_open() -> bool:
-	return visible
+	_offer = null
 
 
 ## The augmentation being put in.
@@ -157,22 +185,26 @@ func allowed() -> Array[int]:
 	return _allowed.duplicate()
 
 
-## Chooses `chamber`: chosen() and the screen closes. False when closed or not allowed.
+## Chooses `chamber`: the screen closes, the module put in by its offer. False when closed or not allowed.
 func choose(chamber: int) -> bool:
 	if not visible or not _allowed.has(chamber):
 		return false
 	Events.sfx.emit(&"chamber_pick", Vector3.INF)
+	var offer := _offer
 	close()
-	chosen.emit(chamber)
+	if offer != null:
+		offer.put_in(chamber)
 	return true
 
 
-## Back to the cards (Esc): back() and the screen closes. False when not allowed.
+## Back to the cards (Esc): the screen closes, its offer closed. False when not allowed.
 func go_back() -> bool:
 	if not visible or not _can_back:
 		return false
+	var offer := _offer
 	close()
-	back.emit()
+	if offer != null:
+		offer.close()
 	return true
 
 

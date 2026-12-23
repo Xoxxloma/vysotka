@@ -3,6 +3,7 @@
 ## no signal colours; the task banner, tasks in the pause, a teacher's perk card, scouting, «Перемена»'s list.
 extends TestCase
 
+const CARD_OFFER := preload("res://run/director/card_offer.gd")
 ## §8л.5: the screen holds the input the frame it shuts (core/modal_hold.gd).
 const MODAL_HOLD := preload("res://core/modal_hold.gd")
 ## The pause's «Прокачка»: it lists the tasks under way.
@@ -414,7 +415,7 @@ func test_a_teachers_perk_on_its_card() -> bool:
 	check_eq(CardChoiceScreen.note_of({"id": &"karepin", "kind": CardKind.UPGRADE}), "", "an upgrade of the shop's: none")
 	var cards := add_node(CardChoiceScreen.new()) as CardChoiceScreen
 	await frames(1)
-	cards.open("УЛУЧШЕНИЕ", [{"id": &"otlichnik", "kind": CardKind.UPGRADE, "title": "Отличник", "line": "x", "teacher": true}] as Array[Dictionary], "Перебросить (1)")
+	cards.show_offer(CARD_OFFER.new("УЛУЧШЕНИЕ", [{"id": &"otlichnik", "kind": CardKind.UPGRADE, "title": "Отличник", "line": "x", "teacher": true}] as Array[Dictionary], CARD_OFFER.REROLL, "Перебросить (1)"))
 	check(cards.get_text().contains("перк учителя") and cards.get_text().contains("Перебросить (1)"), "on the card, the reroll under it: %s" % cards.get_text())
 	cards.close()
 	return true

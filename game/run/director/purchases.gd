@@ -7,8 +7,8 @@ extends Node
 ## The director's signals of the same names (it passes them on): the screen before the climb (§8а.14а) and what was
 ## bought there (`bought`: the director's climb_bought), the purchases laid at the shelter's door (§8л.1, 9) and
 ## «Фора»'s upgrades, «Переброс»'s cards, «Перемена»'s swap (§8л.13) and the moonshiner's, «Перестановка»'s chambers
-## and the hammer after it (§8м.3), a module's install screen (§8а.11, §8б.17); a choice offered (П11: the director's
-## offer_due - «Перестановка»'s circle).
+## and the hammer after it (§8м.3), a module's install screen (§8а.11); a choice offered (П11: the director's
+## offer_due - «Перестановка»'s circle, the chamber of the module bought before the climb, §8б.17).
 signal offer_due(offer: Offer)
 signal before_climb_offered(scrap: int, module_price: int, hp_price: int)
 signal bought(what: StringName, price: int, scrap_before: int)
@@ -20,13 +20,13 @@ signal upgrade_swapped(id: StringName, where: String, level: int, left: int)
 signal swap_offered
 signal chambers_reordered(a: int, b: int, held_a: StringName, held_b: StringName)
 signal hammer_settled(left: int, now: int)
-signal chamber_offered(module_id: StringName)
 signal module_choice_offered(module_ids: Array[StringName])
 ## Rules §8ы.5: the run out of the shelter, a run on now (the director keeps its mark).
 signal left_shelter
 
 const PurchasesPort := preload("res://run/director/purchases_port.gd")
 const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
+const CHAMBER_OFFER := preload("res://run/director/chamber_offer.gd")
 ## The two things before the climb (rules §8а.14а), by the knob of their price.
 const CLIMB_MODULE := &"module"
 const CLIMB_HP := &"hp"
@@ -65,6 +65,8 @@ var pickups: Array[ModulePickup] = []
 ## The module the install screen is about; null outside State.INSTALL.
 var _offered: ModulePickup
 var state_before_install: PurchasesPort.LIVE.State = PurchasesPort.LIVE.State.FIGHT
+## П11: the offer of the carried module's circle a screen shows now (§8б.17), null none.
+var _chamber_offer: Offer
 ## What this run bought before the climb (rules §8в.16в: `meta/purchases` of the two).
 var climb_bought: Array[StringName] = []
 ## §8л: the shelter's pools fixed at its door (§8л.10, 12), «Фора»'s upgrades, the rerolls and the
@@ -641,9 +643,46 @@ func offer_install(back_to: PurchasesPort.LIVE.State) -> void:
 	get_tree().paused = true
 	if port.rewards_on():
 		# §8б.17: as an augmentation, into a chamber pointed at on the circle.
-		chamber_offered.emit(port.live.run.carried[0])
+		_offer_chamber(port.live.run.carried[0])
 		return
 	module_choice_offered.emit(port.live.run.carried.duplicate())
+
+
+## Rules §8б.17: the circle for the carried module `id` - the chambers the drum takes it into, no way back (П11). Its
+## screen's chamber installs it (install_carried; turned down - the circle again); taken by nobody (no interface) it
+## passes by and the install stays open, answered by the calls (install, scrap).
+func _offer_chamber(id: StringName) -> void:
+	var allowed: Array[int] = []
+	for chamber in port.drum().drum.chamber_count():
+		if port.drum().can_install(chamber, id):
+			allowed.append(chamber)
+	var offer := CHAMBER_OFFER.new(id, port.drum().drum, allowed, false, roundi(TierRewards.tuned(&"reward/module_scrap")))
+	if not port.live.state_changed.is_connected(_on_state_changed):
+		port.live.state_changed.connect(_on_state_changed)
+	offer_due.emit(offer)
+	if not offer.taken():
+		offer.after_sent()
+		return
+	_chamber_offer = offer
+	offer.put.connect(_on_chamber_put.bind(id))
+
+
+## The circle's chamber (its offer answered now; withdrawn or another's - not heard).
+func _on_chamber_put(chamber: int, id: StringName) -> void:
+	if _chamber_offer == null or not _chamber_offer.answered():
+		return
+	_chamber_offer = null
+	if not install_carried(id, chamber):
+		_offer_chamber(id)
+
+
+## The install over by a call or its state left (neither CHOOSE nor INSTALL): the circle's offer withdrawn - closed,
+## its answer not heard.
+func _on_state_changed(state: PurchasesPort.LIVE.State) -> void:
+	if _chamber_offer != null and state != PurchasesPort.LIVE.State.CHOOSE and state != PurchasesPort.LIVE.State.INSTALL:
+		var offer := _chamber_offer
+		_chamber_offer = null
+		offer.close()
 
 
 ## Scrap for the run and between the launches of the game (rules §8а.14).

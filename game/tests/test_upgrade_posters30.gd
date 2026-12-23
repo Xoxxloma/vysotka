@@ -3,6 +3,7 @@
 ## effect under it; all of it fits at 1600 x 900.
 extends TestCase
 
+const CARD_OFFER := preload("res://run/director/card_offer.gd")
 ## The longest slogan («Одной ногой здесь, другой там», «Синапс») fits one line of the band at the
 ## slogan's least size (the width is checked below).
 const SLOGAN_MOST := 29
@@ -63,7 +64,7 @@ func _open(ids: Array[StringName]) -> CardChoiceScreen:
 		cards.append(Upgrades.card(null, id))
 	var screen := CardChoiceScreen.new()
 	add_node(screen)
-	screen.open("УЛУЧШЕНИЕ", cards)
+	screen.show_offer(CARD_OFFER.new("УЛУЧШЕНИЕ", cards))
 	return screen
 
 

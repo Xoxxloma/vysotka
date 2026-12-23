@@ -197,9 +197,9 @@ func test_a_container_opens_three_cards_then_the_circle() -> bool:
 	await physics_frames(5)
 	await _press_e_by(box)
 	check(director.state == _state("CHOOSE") and tree.paused, "§8b.7 E in the cleared room: the choice, the game standing still")
-	var cards: Array = overlay.cards.cards()
+	var cards: Array = (overlay.screen(&"cards") as CardChoiceScreen).cards()
 	check_eq(cards.size(), 3, "§8b.7 three cards")
-	var text := String(overlay.cards.get_text())
+	var text := String((overlay.screen(&"cards") as CardChoiceScreen).get_text())
 	var actives := catalog_lines(CATALOG.ACTIVES, 1)
 	var passives := catalog_lines(CATALOG.PASSIVES, 0)
 	var active_index := -1
@@ -227,16 +227,16 @@ func test_a_container_opens_three_cards_then_the_circle() -> bool:
 	check(spaced.contains(NOTE_ACTIVE) and spaced.contains(NOTE_PASSIVE), "§8b.21 the notes «%s» and «%s» on the cards" % [NOTE_ACTIVE, NOTE_PASSIVE])
 	check(_world_quiet(), "§8b.21 (the lead) the cards open: no label of the world, no caption of the HUD: %s" % [_shown_labels()])
 	await press_key(KEY_SPACE)
-	check(overlay.cards.is_open() and director.state == _state("CHOOSE"), "§8b.21 Space does nothing")
+	check((overlay.screen(&"cards") as CardChoiceScreen).is_open() and director.state == _state("CHOOSE"), "§8b.21 Space does nothing")
 	if active_index < 0:
 		failures.append("§8b.8 no active card among %s" % [cards])
 		active_index = 0
 	var id: StringName = cards[active_index]["id"]
 	var opened_at := Time.get_ticks_usec()
 	await press_key(CARD_KEYS[active_index])
-	check(overlay.chambers.is_open(), "§8b.21 an augmentation chosen - at once the chamber on the circle")
+	check((overlay.screen(&"chamber") as ChamberChoiceScreen).is_open(), "§8b.21 an augmentation chosen - at once the chamber on the circle")
 	check(_world_quiet(), "§8b.21 (the lead) the circle open: no label of the world, no caption of the HUD: %s" % [_shown_labels()])
-	check_eq(overlay.chambers.allowed(), [1, 2, 3, 4, 5] as Array[int], "§8b.9 empties left: only into an empty chamber (not the wave's)")
+	check_eq((overlay.screen(&"chamber") as ChamberChoiceScreen).allowed(), [1, 2, 3, 4, 5] as Array[int], "§8b.9 empties left: only into an empty chamber (not the wave's)")
 	await press_key(CHAMBER_KEYS[2])
 	var wall := (Time.get_ticks_usec() - opened_at) / 1000000.0
 	check_eq(drum.drum.module_at(2), id, "§8b.9 %s goes into chamber 3" % id)
@@ -315,7 +315,7 @@ func test_left_scrapped_and_the_elites_after_the_two() -> bool:
 				var before_screen := _shown_labels()
 				await tap(&"interact")
 				await physics_frames(3)
-				check(overlay.cards.is_open(), "control: the upgrade's cards open")
+				check((overlay.screen(&"cards") as CardChoiceScreen).is_open(), "control: the upgrade's cards open")
 				check(_world_quiet(), "§8b.21 (the lead) the upgrade's cards: no label of the world, no caption of the HUD («ЛОМ +5»): %s" % [_shown_labels()])
 				await press_key(KEY_1)
 				await physics_frames(5)
@@ -347,7 +347,7 @@ func test_left_scrapped_and_the_elites_after_the_two() -> bool:
 					var box: Node3D = _containers()[0] if not _containers().is_empty() else null
 					if box != null:
 						await _press_e_by(box)
-						var cards: Array = overlay.cards.cards()
+						var cards: Array = (overlay.screen(&"cards") as CardChoiceScreen).cards()
 						var index := -1
 						for i in cards.size():
 							if PASSIVES.has(cards[i]["id"]) and index < 0:
@@ -355,7 +355,7 @@ func test_left_scrapped_and_the_elites_after_the_two() -> bool:
 						check(index >= 0, "§8b.8 a passive card among %s" % [cards])
 						var id: StringName = cards[maxi(index, 0)]["id"]
 						await press_key(CARD_KEYS[maxi(index, 0)])
-						var allowed: Array[int] = overlay.chambers.allowed()
+						var allowed: Array[int] = (overlay.screen(&"chamber") as ChamberChoiceScreen).allowed()
 						await press_key(CHAMBER_KEYS[allowed[0]])
 						opened += 1
 						check(drum.drum.module_ids().has(id), "§8b.9 the passive %s is in the drum" % id)
@@ -453,8 +453,8 @@ func test_a_full_drum_replaces_for_scrap() -> bool:
 	if box != null:
 		await _press_e_by(box)
 		await press_key(CARD_KEYS[0])
-		check_eq(overlay.chambers.allowed(), [0, 1, 2, 3, 4, 5] as Array[int], "§8b.9 no empties: any of the six chambers")
-		var id: StringName = overlay.chambers.augment()
+		check_eq((overlay.screen(&"chamber") as ChamberChoiceScreen).allowed(), [0, 1, 2, 3, 4, 5] as Array[int], "§8b.9 no empties: any of the six chambers")
+		var id: StringName = (overlay.screen(&"chamber") as ChamberChoiceScreen).augment()
 		var scrap: int = director.run.scrap
 		await press_key(CHAMBER_KEYS[0])
 		check_eq(drum.drum.module_at(0), id, "§8b.9 %s replaces the wave" % id)
@@ -477,10 +477,10 @@ func test_the_module_before_the_climb_is_an_active_but_the_wave() -> bool:
 		var bought: bool = director.call(&"buy_module")
 		await physics_frames(3)
 		check(bought, "control: bought for 40 of 100")
-		if overlay.chambers.is_open():
-			var id: StringName = overlay.chambers.augment()
+		if (overlay.screen(&"chamber") as ChamberChoiceScreen).is_open():
+			var id: StringName = (overlay.screen(&"chamber") as ChamberChoiceScreen).augment()
 			seen[id] = int(seen.get(id, 0)) + 1
-			check_eq(overlay.chambers.allowed(), [1, 2, 3, 4, 5] as Array[int], "§8b.17/9 into an empty chamber")
+			check_eq((overlay.screen(&"chamber") as ChamberChoiceScreen).allowed(), [1, 2, 3, 4, 5] as Array[int], "§8b.17/9 into an empty chamber")
 			await press_key(CHAMBER_KEYS[1])
 			check_eq(drum.drum.module_ids(), [&"wave", id] as Array[StringName], "§8b.17 the wave and %s" % id)
 		else:

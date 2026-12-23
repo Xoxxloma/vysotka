@@ -3,6 +3,7 @@
 ## last device; the screens out of a run and the run's own (cards, install, modules, shop, chambers).
 extends TestCase
 
+const CARD_OFFER := preload("res://run/director/card_offer.gd")
 const DirectorStub := preload("res://tests/stubs/director_stub.gd")
 
 var _signals: Array[StringName] = []
@@ -207,10 +208,15 @@ func test_the_cards_by_the_gamepad() -> bool:
 	add_node(screen)
 	await frames(1)
 	var chosen: Array = []
-	screen.chosen.connect(func(index: int, _id: StringName) -> void: chosen.append(index))
-	screen.extra_chosen.connect(func() -> void: chosen.append(&"extra"))
+	var heard := func(id: StringName) -> void:
+		if id == CARD_OFFER.SCRAP:
+			chosen.append(&"extra")
+		else:
+			chosen.append(String(id).get_slice("_", 1).to_int())
 	await _pad(JOY_BUTTON_DPAD_DOWN)
-	screen.open("T", _cards_of(3), "В ЛОМ")
+	var offer := CARD_OFFER.new("T", _cards_of(3), CARD_OFFER.SCRAP, "В ЛОМ")
+	offer.chosen.connect(heard)
+	screen.show_offer(offer)
 	await frames(1)
 	check_eq(_focus(screen), screen.card_button(0), "§8э.2 the first card focused")
 	check(_framed(screen.card_button(0)), "its focus frame")
@@ -219,7 +225,9 @@ func test_the_cards_by_the_gamepad() -> bool:
 	check(screen.get_text().contains(UiFocus.with_count(UiFocus.keys_for(CardChoiceScreen.KEYS_TEXT, true), 3)), "§8э.3 the keys' line the pad's: %s" % screen.get_text())
 	await _pad(JOY_BUTTON_X)
 	check_eq(chosen, [&"extra"], "§8э.1 the pad's X: the extra answer")
-	screen.open("T", _cards_of(3), "")
+	offer = CARD_OFFER.new("T", _cards_of(3))
+	offer.chosen.connect(heard)
+	screen.show_offer(offer)
 	await frames(1)
 	await _pad(JOY_BUTTON_DPAD_RIGHT)
 	await _pad(JOY_BUTTON_A)

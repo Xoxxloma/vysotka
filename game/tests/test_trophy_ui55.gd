@@ -3,6 +3,7 @@
 ## in its gear; «Прокачка» and the run's summary show them apart from the chambers. Look: test_trophy_look55.
 extends TestCase
 
+const CARD_OFFER := preload("res://run/director/card_offer.gd")
 const TROPHY := preload("res://ui/trophy_slots.gd")
 const LINES := preload("res://drum/module_lines.gd")
 const BUILD := preload("res://ui/pause_build_screen.gd")
@@ -213,7 +214,7 @@ func test_a_trophy_s_card_wears_its_icon() -> bool:
 	var shown: Array[Dictionary] = []
 	for id in ModuleDb.trophy_ids(&"trio"):
 		shown.append({"id": id, "kind": CardKind.ELITE, "title": ModuleDb.get_def(id).title, "line": LINES.augment_line(id), "note": ""})
-	cards.open("", shown)
+	cards.show_offer(CARD_OFFER.new("", shown))
 	await frames(2)
 	for index in shown.size():
 		var button := cards.card_button(index)

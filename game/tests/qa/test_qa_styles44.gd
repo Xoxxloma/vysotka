@@ -125,8 +125,8 @@ func test_the_choices_of_a_run_lead_by_the_cards_taken() -> bool:
 			if not await _open(pickup):
 				failures.append("§8яс %s: E by the upgrade opened no choice" % room_label())
 				continue
-			check(overlay.cards.is_open(), "control: the upgrade's cards on the screen")
-			var cards: Array[Dictionary] = overlay.cards.cards()
+			check((overlay.screen(&"cards") as CardChoiceScreen).is_open(), "control: the upgrade's cards on the screen")
+			var cards: Array[Dictionary] = (overlay.screen(&"cards") as CardChoiceScreen).cards()
 			_check_labels(cards, run)
 			var styles: Array[StringName] = []
 			for card in cards:

@@ -10,16 +10,6 @@ const SESSION_LINE := "%s · %s"
 const NO_LABEL := "без метки"
 ## The controls hint stays on the screen through this many rooms of a run.
 const HINT_ROOMS := 2
-## Rules §8б.7, §8б.9: the heading of the augmentations' cards and their «В ЛОМ».
-const AUGMENT_TITLE := &"OVERLAY_AUGMENT_TITLE"
-const AUGMENT_SCRAP_TEXT := &"OVERLAY_AUGMENT_SCRAP"
-## §8щ: a boss's trophies - their title, their cards' notes.
-const TROPHY_TITLE := &"OVERLAY_TROPHY_TITLE"
-const TROPHY_NOTE := &"CARD_TROPHY_PASSIVE"
-## Rules §8б.13: the heading of the upgrades' cards.
-const UPGRADE_TITLE := &"OVERLAY_UPGRADE_TITLE"
-## Rules §8л («Переброс»): the reroll under the upgrades' cards, the run's left in it.
-const REROLL_TEXT := &"OVERLAY_REROLL"
 ## Rules §8л.13 («Перемена»), §8м.3 («Перестановка»): the hint in a rest room,
 ## over the bottom's bars - the one open, or both (E asks which).
 ## Rules §8н.13, §8н.15б: keys of the strings table, the key of the device in them.
@@ -46,13 +36,8 @@ var install_screen: InstallScreen
 var module_choice: ModuleChoiceScreen
 ## §8а.14а: the screen before the climb.
 var before_climb: BeforeClimbScreen
-## §8б.13, §8б.21: the screen of cards - the upgrades' choice here.
-var cards: CardChoiceScreen
-## §8б.9, §8б.17: the chamber on the drum's circle for an augmentation chosen on its card, or for the module
-## bought before the climb.
-var chambers: ChamberChoiceScreen
-var _drum_controller: DrumController
-## A choice's screen is up (the cards or the circle): the world's words hidden.
+## A screen of the registry that mutes the world is up (the cards, the circle; OfferScreen.mutes_world): the world's
+## words hidden.
 var _choosing: bool = false
 ## The words of the world hidden for it, to be shown again.
 var _muted: Array[Node3D] = []
@@ -81,8 +66,8 @@ var _covered: bool = false
 var _gamepad: bool = false
 
 var _director: RunDirector
-## The controls hint taken off under the choice of cards (_refresh_cover).
-var _hint_under_cards: bool = false
+## The controls hint taken off under a screen whose keys' line stands there (OfferScreen.over_hint; _refresh_cover).
+var _hint_under: bool = false
 ## Rooms of this run entered so far: the controls are shown whole in the first HINT_ROOMS of them (D-037: with
 ## the first wave the hint went away too soon to find the grab).
 var _rooms_entered: int = 0
@@ -102,9 +87,9 @@ func _ready() -> void:
 	hud.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(hud)
 	_add_choice_screens()
+	_add_screens()
 	_add_talk()
 	_add_shop()
-	_add_screens()
 	_add_rest_screens()
 
 	Events.wave_started.connect(_on_wave_started)
@@ -114,7 +99,7 @@ func _ready() -> void:
 	add_to_group(Groups.RUN_OVERLAY)
 
 
-## The screens of a choice: the install, the module, before the climb, the cards and the chambers.
+## The screens of a choice: the install, the module, before the climb (the cards and the circle are the registry's).
 func _add_choice_screens() -> void:
 	install_screen = InstallScreen.new()
 	install_screen.name = "InstallScreen"
@@ -123,19 +108,6 @@ func _add_choice_screens() -> void:
 	add_child(module_choice)
 	before_climb = BeforeClimbScreen.new()
 	add_child(before_climb)
-	cards = CardChoiceScreen.new()
-	cards.name = "CardChoiceScreen"
-	add_child(cards)
-	cards.chosen.connect(_on_card_chosen)
-	cards.extra_chosen.connect(_on_card_extra)
-	cards.left.connect(func() -> void:
-		if _director != null:
-			_director.leave_augments())
-	chambers = ChamberChoiceScreen.new()
-	chambers.name = "ChamberChoiceScreen"
-	add_child(chambers)
-	chambers.chosen.connect(_on_chamber_chosen)
-	chambers.back.connect(_on_chamber_back)
 
 
 ## §8и.3: the panel of a talk in the basement; the menu of the one of the three in reach (over the talk's window).
@@ -193,6 +165,22 @@ func _cover_up() -> bool:
 	return false
 
 
+## True while a screen of the registry that mutes the world is up (OfferScreen.mutes_world).
+func _muting_up() -> bool:
+	for each: OfferScreen in _screens.values():
+		if each.is_open() and each.mutes_world():
+			return true
+	return false
+
+
+## True while a screen of the registry with its keys' line where the controls hint is is up (OfferScreen.over_hint).
+func _over_hint_up() -> bool:
+	for each: OfferScreen in _screens.values():
+		if each.is_open() and each.over_hint():
+			return true
+	return false
+
+
 ## П11: the run asks the player - the registry's screen of its kind shows it and takes it; else it passes by.
 func _on_offer_due(offer: Offer) -> void:
 	var shown := screen(offer.kind)
@@ -230,14 +218,11 @@ func bind(director: RunDirector) -> void:
 	install_screen.bind(director)
 	module_choice.bind(director)
 	before_climb.bind(director)
-	director.upgrade_offered.connect(_on_upgrade_offered)
 	director.event_offered.connect(_on_event_offered)
 	director.offer_due.connect(_on_offer_due)
 	event_choice.chosen.connect(func(id: StringName) -> void:
 		if is_instance_valid(_director):
 			_director.choose_event(id))
-	director.augment_offered.connect(_on_augment_offered)
-	director.chamber_offered.connect(_on_chamber_offered)
 	director.state_changed.connect(_on_director_state_changed)
 	director.talk_changed.connect(_on_talk_changed)
 	director.bark_changed.connect(_on_bark_changed)
@@ -265,7 +250,6 @@ func bind(director: RunDirector) -> void:
 ## The drum widget and the psychosis scale show this controller; the loop's psychosis
 ## in the tree shakes the HUD (§8в.12, PsychosisLoop.hud_shaken).
 func bind_drum(controller: DrumController) -> void:
-	_drum_controller = controller
 	hud.bind_drum(controller)
 	install_screen.bind_drum(controller)
 	module_choice.bind_drum(controller)
@@ -299,7 +283,7 @@ func _process(_delta: float) -> void:
 		var talk := _director.basement_talk() if _director != null else null
 		if talk == null or not talk.barking():
 			talk_panel.close()
-	var choosing := cards.is_open() or chambers.is_open()
+	var choosing := _muting_up()
 	if choosing != _choosing:
 		_mute_world(choosing)
 	_refresh_rest_hint()
@@ -420,121 +404,9 @@ func _on_wave_started(index: int, total: int) -> void:
 	hud.set_wave(index, -1 if _director != null and _director.on_roof() else shown)
 
 
-## §8б.13: the choice of an upgrade - its cards; §8л («Переброс»): «Перебросить (N)» under them while the run has
-## a reroll left - three new cards, the same choice (upgrade_offered again).
-func _on_upgrade_offered(ids: Array[StringName]) -> void:
-	var shown: Array[Dictionary] = []
-	var run := _director.run if _director != null else null
-	for id: StringName in ids:
-		# Rules §8яс.2: its style and the path to it, «Стрелок 2/3» (upgrade/styles 1).
-		shown.append(Upgrades.PSYCH_CARDS.noted(Styles.marked(Upgrades.card(run, id), run), run, _drum_controller.drum if is_instance_valid(_drum_controller) else null))  # «сразу перепрошьёт».
-	var rerolls := _director.rerolls_left() if _director != null else 0
-	cards.open(Strings.of(UPGRADE_TITLE), shown, Strings.of(REROLL_TEXT) % rerolls if rerolls > 0 else "")
-
-
-## A card chosen: the upgrade, when the director's choice is about it; an augmentation goes on to its chamber on
-## the circle (§8б.21); a boss's trophy into its slot at once, no chamber to choose (§8яф.2).
-func _on_card_chosen(_index: int, id: StringName) -> void:
-	if _director == null:
-		return
-	if _director.offered_upgrades().has(id):
-		_director.take_upgrade(id)
-	elif _director.offered_augments().has(id) and (ModuleDb.is_trophy(id) or preload("res://drum/module_levels.gd").is_raise(_drum_controller.drum, _director.is_augment_exchange(), id)):
-		if not _director.take_augment(id, -1):  # a held one's next level takes no chamber either.
-			_on_augment_offered(_director.offered_augments())
-	elif _director.offered_augments().has(id):
-		_open_chambers(id, true)
-
-
-## Rules §8б.7-8: the container opened - the cards of three augmentations, «В ЛОМ» under them.
-func _on_augment_offered(ids: Array[StringName]) -> void:
-	var shown: Array[Dictionary] = []
-	var trophies := false
-	# §8яу.5-6: the cards drawn «перепрошитыми» - rimmed with static.
-	var hot: Array[StringName] = _director.offered_overclocked() if _director != null else ([] as Array[StringName])
-	for id: StringName in ids:
-		var def := ModuleDb.get_def(id)
-		var passive := def != null and def.passive
-		var card := {
-			"id": id, "kind": CardKind.PASSIVE if passive else CardKind.ACTIVE,
-			"title": def.title if def != null else String(id), "line": preload("res://drum/module_lines.gd").augment_line(id),
-			# Rules §8ц.8: the house's guard against this module - a grey line.
-			"guard": install_screen.guard_line(id) if install_screen != null else "",
-			"overclocked": hot.has(id),
-		}
-		preload("res://drum/module_lines.gd").card_level(card, _drum_controller.drum if is_instance_valid(_drum_controller) else null, id)
-		# Rules §8щ.4: a boss's trophy - its gear in cold white, «трофей · …».
-		if ModuleDb.is_trophy(id):
-			trophies = true
-			card["kind"] = CardKind.ELITE
-			card["note"] = Strings.of(TROPHY_NOTE)
-		shown.append(Styles.marked(card, _director.run if _director != null else null))
-	var title := Strings.of(TROPHY_TITLE if trophies else AUGMENT_TITLE)
-	# §8ш.3: the storekeeper's exchange - no «В ЛОМ» (a new one for the old, nothing for it), Esc declines.
-	if _director != null and _director.is_augment_exchange():
-		cards.open(title, shown, "", true)
-		return
-	cards.open(title, shown, Strings.of(AUGMENT_SCRAP_TEXT) % roundi(TierRewards.tuned(&"reward/module_scrap")))
-
-
-## «В ЛОМ» under the augmentations' cards; «Перебросить (N)» under the upgrades'.
-func _on_card_extra() -> void:
-	if _director == null:
-		return
-	if not _director.offered_augments().is_empty():
-		_director.scrap_augments()
-	elif not _director.offered_upgrades().is_empty() and not _director.reroll_upgrades():
-		# No reroll after all: the same cards again, the choice is still to be made.
-		_on_upgrade_offered(_director.offered_upgrades())
-
-
-## Rules §8б.17: the module bought before the climb - its chamber, no way back.
-func _on_chamber_offered(module_id: StringName) -> void:
-	_open_chambers(module_id, false)
-
-
-## The circle for `id`: an augmentation on the director's offer goes into the chambers the director takes it into
-## (RunDirector.augment_chambers - the storekeeper's exchange only a chamber holding one); a module bought before
-## the climb, into those the drum takes it into.
-func _open_chambers(id: StringName, can_back: bool) -> void:
-	if _drum_controller == null:
-		return
-	var allowed: Array[int] = []
-	var note := &""
-	if _director != null and _director.offered_augments().has(id):
-		allowed = _director.augment_chambers(id)
-		if _director.is_augment_exchange():
-			note = ChamberChoiceScreen.NOTE_EXCHANGE
-	else:
-		for chamber in _drum_controller.drum.chamber_count():
-			if _drum_controller.can_install(chamber, id):
-				allowed.append(chamber)
-	chambers.open(id, _drum_controller.drum, allowed, can_back, roundi(TierRewards.tuned(&"reward/module_scrap")), note)
-
-
-func _on_chamber_chosen(chamber: int) -> void:
-	if _director == null:
-		return
-	var id := chambers.augment()
-	if _director.offered_augments().has(id):
-		# The circle shut itself: a chamber the director turns down brings the same cards back, never a paused room with
-		# no screen.
-		if not _director.take_augment(id, chamber):
-			_on_augment_offered(_director.offered_augments())
-	elif _director.state == RunDirector.State.INSTALL:
-		if not _director.install_carried(id, chamber):
-			_open_chambers(id, false)
-
-
-## Esc on the circle: back to the same three cards.
-func _on_chamber_back() -> void:
-	if _director != null and not _director.offered_augments().is_empty():
-		_on_augment_offered(_director.offered_augments())
-
-
-## While the cards or the circle are up, nothing of the world reads as a part of them - the words standing in the
-## air (a pickup's title, a door's sign, a name) and the caption frozen by the pause are hidden; shown again as the
-## screen closes.
+## While a screen that mutes the world is up (the cards, the circle), nothing of the world reads as a part of it - the
+## words standing in the air (a pickup's title, a door's sign, a name) and the caption frozen by the pause are hidden;
+## shown again as the screen closes.
 func _mute_world(on: bool) -> void:
 	_choosing = on
 	hud.shot_caption.visible = not on
@@ -643,7 +515,7 @@ func _refresh_rest_hint() -> void:
 	var swap := _director != null and _director.swap_open()
 	var shuffle := _director != null and _director.reorder_open()
 	var shown := (swap or shuffle) and not swap_screen.is_open() and not _screen_up() \
-		and not rest_choice.is_open() and not cards.is_open() and not chambers.is_open() \
+		and not rest_choice.is_open() \
 		and not PauseOverlay.is_menu_open(get_tree()) \
 		and not RestChoiceScreen.e_taken(get_tree())
 	if shown:
@@ -663,9 +535,10 @@ func _refresh_rest_hint() -> void:
 func _refresh_cover() -> void:
 	# The choice of cards' keys line sits where the controls hint is (rooms 1-2): the hint off while the cards are up,
 	# back as they go.
-	if cards.is_open() != _hint_under_cards:
-		_hint_under_cards = cards.is_open()
-		hud.set_controls_hint_visible(not _hint_under_cards and _rooms_entered <= HINT_ROOMS)
+	var under := _over_hint_up()
+	if under != _hint_under:
+		_hint_under = under
+		hud.set_controls_hint_visible(not _hint_under and _rooms_entered <= HINT_ROOMS)
 	var covered := perk_shop.is_open() or swap_screen.is_open() or rest_choice.is_open() or _cover_up() or event_choice.is_open()
 	if covered == _covered:
 		return
@@ -783,10 +656,6 @@ func _on_director_state_changed(state: RunDirector.State) -> void:
 	# §8ям.3: the decree's mark by the wave counter only while the fight lasts.
 	if decree_hud != null:
 		decree_hud.set_fighting(state == RunDirector.State.FIGHT)
-	if cards.is_open() and state != RunDirector.State.CHOOSE:
-		cards.close()
-	if chambers.is_open() and state != RunDirector.State.CHOOSE and state != RunDirector.State.INSTALL:
-		chambers.close()
 
 
 func _on_run_ended(summary: RunSummary) -> void:

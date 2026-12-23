@@ -30,6 +30,17 @@ func covers() -> bool:
 	return true
 
 
+## True when, while it is up, the world's words (a pickup's title, a door's sign, a name, the frozen caption) are
+## hidden: nothing of the world reads as a part of its choice.
+func mutes_world() -> bool:
+	return false
+
+
+## True when its keys' line sits where the HUD's controls hint is: the hint is off while it is up.
+func over_hint() -> bool:
+	return false
+
+
 ## The screen shut now: its hold keeps the next frame too.
 func _shut_hold() -> void:
 	_hold.shut()

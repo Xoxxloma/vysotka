@@ -162,10 +162,10 @@ func test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second() -> bool:
 						distinct[id] = true
 					check(offered.size() == 3 and distinct.size() == 3, "§8b.14 three different: %s" % [offered])
 					check(tree.paused, "§8b.13 the game stands still")
-					check(overlay.cards.is_open() and overlay.cards.cards().size() == 3, "§8b.13 a screen of three cards")
+					check((overlay.screen(&"cards") as CardChoiceScreen).is_open() and (overlay.screen(&"cards") as CardChoiceScreen).cards().size() == 3, "§8b.13 a screen of three cards")
 					await press_key(KEY_SPACE)
 					await physics_frames(3)
-					check(director.state == _state("CHOOSE") and overlay.cards.is_open(), "§8b.21 Space does nothing on the screen")
+					check(director.state == _state("CHOOSE") and (overlay.screen(&"cards") as CardChoiceScreen).is_open(), "§8b.21 Space does nothing on the screen")
 					var id := await _pick()
 					# §8яь.3: a choice in a decree's room (a risky one) brings its card a level more.
 					taken[id] = int(taken.get(id, 0)) + (2 if director.room_info().decree != &"" else 1)

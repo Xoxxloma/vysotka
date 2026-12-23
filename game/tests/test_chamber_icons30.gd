@@ -3,6 +3,7 @@
 ## dial's and the rewards' drums in place of the letters, and on an augment's card.
 extends TestCase
 
+const CARD_OFFER := preload("res://run/director/card_offer.gd")
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const SOURCE := &"test_chamber_icons30"
 const KNOBS: Dictionary[StringName, float] = {
@@ -181,7 +182,7 @@ func test_the_augment_cards_wear_them() -> bool:
 	add_node(screen)
 	for start in range(0, cards.size(), 3):
 		var some := cards.slice(start, mini(start + 3, cards.size()))
-		screen.open("АУГМЕНТАЦИЯ", some)
+		screen.show_offer(CARD_OFFER.new("АУГМЕНТАЦИЯ", some))
 		await frames(1)
 		for index in some.size():
 			var icon := screen.card_icon(index)

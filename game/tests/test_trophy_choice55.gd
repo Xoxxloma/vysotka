@@ -3,6 +3,8 @@
 ## chamber choice, shown on the HUD's drum. The director's part: test_trophies21; the slots: test_trophy_slots55.
 extends TestCase
 
+const REWARD_CARDS := preload("res://run/director/reward_cards.gd")
+const CARD_OFFER := preload("res://run/director/card_offer.gd")
 const SOURCE := &"test_trophy_choice55"
 const LINES := preload("res://drum/module_lines.gd")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
@@ -79,7 +81,7 @@ func test_a_trophy_chosen_stands_in_its_slot_with_no_chamber_to_choose() -> bool
 		return true
 	trophy.taken.emit(trophy)
 	await frames(2)
-	var cards := _overlay.cards
+	var cards := (_overlay.screen(&"cards") as CardChoiceScreen)
 	check(cards.is_open() and tree.paused, "§8щ.1 E: her cards, the game still")
 	var shown := cards.cards()
 	check_eq(shown.size(), 4, "§8яф.19 (the author: «все четыре») her four, all on the screen")
@@ -98,7 +100,7 @@ func test_a_trophy_chosen_stands_in_its_slot_with_no_chamber_to_choose() -> bool
 	var chosen: StringName = shown[1]["id"]
 	check(cards.choose(1), "control: the second card chosen")
 	await frames(2)
-	check(not _overlay.chambers.is_open(), "§8яф.2 no choice of a chamber after a trophy")
+	check(not (_overlay.screen(&"chamber") as ChamberChoiceScreen).is_open(), "§8яф.2 no choice of a chamber after a trophy")
 	check(not cards.is_open(), "the cards shut")
 	check_eq(_director.state, RunDirector.State.CLEARED, "the room goes on")
 	check(not tree.paused, "the game goes on")
@@ -127,9 +129,9 @@ func test_four_trophies_cards_fit_in_a_row_at_1600_by_900() -> bool:
 		await frames(1)
 		var shown: Array[Dictionary] = []
 		for id in ids:
-			shown.append({"id": id, "kind": CardKind.ELITE, "title": ModuleDb.get_def(id).title, "line": LINES.augment_line(id), "note": Strings.of(RunOverlay.TROPHY_NOTE)})
-		# As the overlay opens them (RunOverlay: the title, the note, «В ЛОМ» under the cards).
-		cards.open(Strings.of(RunOverlay.TROPHY_TITLE), shown, Strings.of(RunOverlay.AUGMENT_SCRAP_TEXT) % roundi(TierRewards.tuned(&"reward/module_scrap")))
+			shown.append({"id": id, "kind": CardKind.ELITE, "title": ModuleDb.get_def(id).title, "line": LINES.augment_line(id), "note": Strings.of(REWARD_CARDS.TROPHY_NOTE)})
+		# As the run offers them (reward_cards.gd: the title, the note, «В ЛОМ» under the cards).
+		cards.show_offer(CARD_OFFER.new(Strings.of(REWARD_CARDS.TROPHY_TITLE), shown, CARD_OFFER.SCRAP, Strings.of(REWARD_CARDS.AUGMENT_SCRAP_TEXT) % roundi(TierRewards.tuned(&"reward/module_scrap"))))
 		await frames(3)
 		var rects: Array[Rect2] = []
 		for index in shown.size():

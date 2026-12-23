@@ -78,7 +78,7 @@ func _open_card() -> Array:
 
 ## The key of card `id` on the choice's screen (its place there); the card taken.
 func _take(id: StringName) -> bool:
-	var shown: Array = overlay.cards.cards()
+	var shown: Array = (overlay.screen(&"cards") as CardChoiceScreen).cards()
 	for index in shown.size():
 		if StringName((shown[index] as Dictionary).get("id", &"")) == id and index < CARD_KEYS.size():
 			await press_key(CARD_KEYS[index])
@@ -128,7 +128,7 @@ func test_stage_0_every_card_to_1_a_verb_to_2() -> bool:
 				break
 			continue
 		choices += 1
-		var texts := " | ".join(visible_texts(overlay.cards))
+		var texts := " | ".join(visible_texts((overlay.screen(&"cards") as CardChoiceScreen)))
 		for id: StringName in offered:
 			var card: Dictionary = Upgrades.card(director.run if director != null else null, id)
 			var level := int(card.get("level", -1))
@@ -277,7 +277,7 @@ func test_a_level_up_in_the_choice_raises_the_number() -> bool:
 	if offered.has(&"karepin"):
 		var card: Dictionary = Upgrades.card(director.run if director != null else null, &"karepin")
 		check_eq([int(card.get("level_from", -1)), int(card.get("level", -1))], [1, 2], "§8яь.1 a held card comes «ур. N+1»: 1 -> 2")
-		var texts := " | ".join(visible_texts(overlay.cards))
+		var texts := " | ".join(visible_texts((overlay.screen(&"cards") as CardChoiceScreen)))
 		check(texts.contains("+23 → +45%"), "§8яь.8 the card says «было → станет»: «+23 → +45%%»: %s" % texts)
 		check(await _take(&"karepin"), "control: taken by its key")
 		check_eq(int(director.run.upgrades.get(&"karepin", 0)), 2, "§8яь.1 taken: its level 2, no second card")

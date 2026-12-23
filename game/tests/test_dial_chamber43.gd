@@ -3,6 +3,7 @@
 ## DrumWidget.dial_kind: active, passive, empty; §8яу.1 no cursed one).
 extends TestCase
 
+const CHAMBER_OFFER := preload("res://run/director/chamber_offer.gd")
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const DIAL := preload("res://ui/dial_chamber.gd")
 const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
@@ -76,7 +77,7 @@ func test_both_screens_draw_it() -> bool:
 	var choice := ChamberChoiceScreen.new()
 	add_node(choice)
 	await frames(1)
-	choice.open(&"chain", controller.drum, [2, 3, 4] as Array[int], false, 0)
+	choice.show_offer(CHAMBER_OFFER.new(&"chain", controller.drum, [2, 3, 4] as Array[int], false, 0))
 	await frames(2)
 	check(choice.is_open(), "the choice of a chamber open")
 	check_eq(choice.allowed(), [2, 3, 4] as Array[int], "its own marks: where it may go")

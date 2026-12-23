@@ -230,6 +230,8 @@ func _link_giving() -> void:
 	rewards_port.on_rerolls_used = func() -> int: return purchases_part.rerolls_used
 	rewards_port.on_drop_point = purchases.drop_point
 	rewards_port.on_chambers_held = events.augment_chambers_held
+	rewards_port.on_reroll_upgrades = purchases.reroll_upgrades
+	rewards_port.on_house_guard = talks.house_guard
 	var purchases_port := purchases.port
 	purchases_port.on_enter_room = rooms.enter_room
 	purchases_port.on_is_rest_room = doors.is_rest_room

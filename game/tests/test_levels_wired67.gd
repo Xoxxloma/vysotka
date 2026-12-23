@@ -3,6 +3,7 @@
 ## «новая», «Утилизатор» level 3 pays the run 1 scrap a kill.
 extends TestCase
 
+const REWARD_CARDS := preload("res://run/director/reward_cards.gd")
 const SOURCE := &"test_levels_wired67"
 const MAIN_SCENE := preload("res://main.tscn")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
@@ -51,7 +52,7 @@ func _overlay() -> RunOverlay:
 
 ## The shown card `index` of the open choice: its marks (●●○) and its words.
 func _level_of(index: int) -> Array:
-	var button := _overlay().cards.card_button(index)
+	var button := (_overlay().screen(&"cards") as CardChoiceScreen).card_button(index)
 	var pips: PIPS = button.find_child("Pips", true, false) as PIPS if button != null else null
 	var word := button.find_child("Word", true, false) as Label if button != null else null
 	return [PIPS.glyphs(pips.marks()) if pips != null else "", word.text if word != null else ""]
@@ -73,8 +74,8 @@ func test_a_swap_s_cards_come_a_level_under() -> bool:
 	check(pips != null and PIPS.glyphs(pips.marks()) == "●●●", "the row: «Карепин» held at 3, ●●●")
 	overlay.swap_screen.choose(&"karepin")
 	await physics_frames(2)
-	check(overlay.cards.is_open(), "the choice of three in its place")
-	var shown := overlay.cards.cards()
+	check((overlay.screen(&"cards") as CardChoiceScreen).is_open(), "the choice of three in its place")
+	var shown := (overlay.screen(&"cards") as CardChoiceScreen).cards()
 	check(not shown.is_empty(), "control: cards on the choice")
 	for index in shown.size():
 		var card: Dictionary = shown[index]
@@ -111,8 +112,8 @@ func test_the_moonshiner_s_cards_too() -> bool:
 	check(overlay.swap_screen.is_open(), "his list open")
 	overlay.swap_screen.choose(&"karepin")
 	await physics_frames(2)
-	var shown := overlay.cards.cards()
-	check(overlay.cards.is_open() and not shown.is_empty(), "his choice of three")
+	var shown := (overlay.screen(&"cards") as CardChoiceScreen).cards()
+	check((overlay.screen(&"cards") as CardChoiceScreen).is_open() and not shown.is_empty(), "his choice of three")
 	for index in shown.size():
 		var card: Dictionary = shown[index]
 		var id := StringName(card.get("id", &""))
@@ -131,16 +132,18 @@ func test_an_augment_s_card_says_its_level() -> bool:
 	check(drum != null and drum.is_enabled(), "control: the rewards' drum")
 	drum.install(2, &"kinetic")
 	var overlay := _overlay()
-	overlay.call(&"_on_augment_offered", [&"kinetic", &"chain"] as Array[StringName])
+	# The choice's cards as the run builds them, on the overlay's screen of cards.
+	var director: RunDirector = _scene.get(&"director")
+	overlay.screen(&"cards").show_offer(REWARD_CARDS.augments(director.run, drum.drum, [&"kinetic", &"chain"] as Array[StringName], [] as Array[StringName], director.house_guard(), false))
 	await physics_frames(2)
-	var shown := overlay.cards.cards()
+	var shown := (overlay.screen(&"cards") as CardChoiceScreen).cards()
 	check_eq(shown.size(), 2, "control: two cards")
 	if shown.size() == 2:
 		check_eq([int(shown[0].get("level", -1)), int(shown[0].get("level_from", -1)), int(shown[0].get("level_top", -1))], [2, 1, 3], "§8яу.57 the held one «ур. 2» from 1, of 3")
 		check_eq(_level_of(0), ["●●○", "ур. 1 → 2"], "its card says the rise")
 		check_eq([int(shown[1].get("level", -1)), int(shown[1].get("level_from", -1))], [1, 0], "a new one at 1")
 		check_eq(_level_of(1)[1], "новая", "its card «новая»")
-	overlay.cards.close()
+	(overlay.screen(&"cards") as CardChoiceScreen).close()
 	return true
 
 

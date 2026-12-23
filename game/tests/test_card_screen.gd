@@ -3,12 +3,25 @@
 ## and Esc nothing. §8б: the rewards' drum of the loop with `run/rewards`.
 extends TestCase
 
+const CARD_OFFER := preload("res://run/director/card_offer.gd")
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const CARDS: Array[Dictionary] = [
 	{"id": &"karepin", "kind": &"upgrade", "title": "Карепин", "line": "урон удара +15%"},
 	{"id": &"lunge", "kind": &"active", "title": "Стриж", "line": "бросок к цели с ударом"},
 	{"id": &"kinetic", "kind": &"passive", "title": "Кинетик", "line": "рывок оставляет ударную волну в точке старта"},
 ]
+
+
+## CARDS as an offer (`extra`: the extra answer's words, "" none): what answers it goes into `heard` - a card's
+## [index, id], or &"extra".
+func _offer(title: String, heard: Array, extra: String = "") -> CARD_OFFER:
+	var offer := CARD_OFFER.new(title, CARDS, CARD_OFFER.SCRAP if not extra.is_empty() else &"", extra)
+	offer.chosen.connect(func(id: StringName) -> void:
+		if id == CARD_OFFER.SCRAP:
+			heard.append(&"extra")
+			return
+		heard.append([CARDS.map(func(card: Dictionary) -> StringName: return card["id"]).find(id), id]))
+	return offer
 
 
 func _screen() -> CardChoiceScreen:
@@ -35,7 +48,7 @@ func _press(code: Key) -> void:
 func test_a_card_shows_its_frame_its_name_in_quotes_one_line_and_its_kind() -> bool:
 	var screen := _screen()
 	check(not screen.is_open(), "closed until opened")
-	screen.open("УЛУЧШЕНИЕ", CARDS)
+	screen.show_offer(CARD_OFFER.new("УЛУЧШЕНИЕ", CARDS))
 	check(screen.is_open(), "open")
 	var text := screen.get_text()
 	for card in CARDS:
@@ -85,8 +98,7 @@ func test_the_frames_wear_the_colours_of_their_kinds() -> bool:
 func test_a_key_chooses_its_card_and_the_screen_closes() -> bool:
 	var screen := _screen()
 	var heard: Array = []
-	screen.chosen.connect(func(index: int, id: StringName) -> void: heard.append([index, id]))
-	screen.open("УЛУЧШЕНИЕ", CARDS)
+	screen.show_offer(_offer("УЛУЧШЕНИЕ", heard))
 	await _press(KEY_SPACE)
 	check(screen.is_open() and heard.is_empty(), "§10.7 Space does nothing (the dash by reflex)")
 	var esc := InputEventAction.new()
@@ -107,7 +119,7 @@ func test_a_key_chooses_its_card_and_the_screen_closes() -> bool:
 	check(not screen.is_open(), "the screen closed")
 	await _press(KEY_1)
 	check_eq(heard.size(), 1, "closed, its keys do nothing")
-	screen.open("УЛУЧШЕНИЕ", CARDS)
+	screen.show_offer(_offer("УЛУЧШЕНИЕ", heard))
 	screen.card_button(2).pressed.emit()
 	check_eq(heard[-1], [2, &"kinetic"], "the mouse: the card pressed")
 	check(not screen.choose(0), "closed: no choice")
@@ -117,20 +129,17 @@ func test_a_key_chooses_its_card_and_the_screen_closes() -> bool:
 ## The extra answer (the augmentations' «В ЛОМ», §8б.9): a button and X.
 func test_the_extra_answer_is_a_button_and_x() -> bool:
 	var screen := _screen()
-	var extra: Array[int] = [0]
-	var picked: Array[int] = [0]
-	screen.extra_chosen.connect(func() -> void: extra[0] += 1)
-	screen.chosen.connect(func(_index: int, _id: StringName) -> void: picked[0] += 1)
-	screen.open("АУГМЕНТАЦИЯ", CARDS, "В ЛОМ")
+	var heard: Array = []
+	screen.show_offer(_offer("АУГМЕНТАЦИЯ", heard, "В ЛОМ"))
 	check(screen.extra_button().visible and screen.extra_button().text == "В ЛОМ", "the button")
 	check(screen.get_text().contains("X — В ЛОМ"), "and its key")
 	await _press(KEY_X)
-	check_eq([extra[0], picked[0]], [1, 0], "X: the extra answer, no card")
+	check_eq(heard, [&"extra"], "X: the extra answer, no card")
 	check(not screen.is_open(), "closed")
-	screen.open("АУГМЕНТАЦИЯ", CARDS, "В ЛОМ")
+	screen.show_offer(_offer("АУГМЕНТАЦИЯ", heard, "В ЛОМ"))
 	screen.extra_button().pressed.emit()
-	check_eq(extra[0], 2, "the button")
-	screen.open("УЛУЧШЕНИЕ", CARDS)
+	check_eq(heard, [&"extra", &"extra"], "the button")
+	screen.show_offer(CARD_OFFER.new("УЛУЧШЕНИЕ", CARDS))
 	check(not screen.extra_button().visible, "opened again without one: gone")
 	screen.close()
 	check(not screen.is_open(), "close() from outside")
@@ -154,7 +163,7 @@ func test_a_line_keeps_its_dash_unit_and_last_word_together() -> bool:
 		check_eq(printed, row[1], "typeset: %s" % row[0])
 		check_eq(printed.replace(nb, " "), row[0], "the words as they were")
 	var screen := _screen()
-	screen.open("УЛУЧШЕНИЕ", [{"id": &"nanorem", "kind": &"upgrade", "title": "Нанорем", "line": rows[2][0]}] as Array[Dictionary])
+	screen.show_offer(CARD_OFFER.new("УЛУЧШЕНИЕ", [{"id": &"nanorem", "kind": &"upgrade", "title": "Нанорем", "line": rows[2][0]}] as Array[Dictionary]))
 	var line := screen.card_button(0).find_child("Line", true, false) as Label
 	check_eq(line.text, rows[2][1], "the card prints it so")
 	return true

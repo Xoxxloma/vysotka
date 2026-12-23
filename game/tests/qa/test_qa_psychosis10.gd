@@ -618,7 +618,7 @@ func test_the_bought_module_is_never_overclocked() -> bool:
 	await physics_frames(3)
 	check(bool(director.call(&"buy_module")), "control: a module bought before the climb")
 	await physics_frames(3)
-	if overlay.chambers.is_open():
+	if (overlay.screen(&"chamber") as ChamberChoiceScreen).is_open():
 		await press_key(KEY_2)
 		await physics_frames(3)
 	var ids: Array[StringName] = drum.drum.module_ids()
@@ -644,7 +644,7 @@ func test_both_things_before_the_climb_with_two_purchases() -> bool:
 		var scrap := int(store.call(&"scrap"))
 		check(bool(director.call(&"buy_module")), "control: a module bought")
 		await physics_frames(3)
-		if overlay.chambers.is_open():
+		if (overlay.screen(&"chamber") as ChamberChoiceScreen).is_open():
 			await press_key(KEY_2)
 			await physics_frames(3)
 		check_eq(scrap - int(store.call(&"scrap")), 60, "§8c.16v the module for 60")
@@ -652,7 +652,7 @@ func test_both_things_before_the_climb_with_two_purchases() -> bool:
 			# A purchase left and the scrap for it: a second module still not - each thing once.
 			check(not bool(director.call(&"buy_module")), "§8c.16v each thing once: no second module")
 			await physics_frames(3)
-			if overlay.chambers.is_open():
+			if (overlay.screen(&"chamber") as ChamberChoiceScreen).is_open():
 				await press_key(KEY_3)
 				await physics_frames(3)
 			check_eq(scrap - int(store.call(&"scrap")), 60, "§8c.16v nothing spent on a second module")

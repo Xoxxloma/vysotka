@@ -44,17 +44,17 @@ func test_the_storekeeper_s_exchange_leaves_the_game_running() -> bool:
 	if not await _deal(&"opt_1"):
 		await finish()
 		return true
-	check(overlay.cards.is_open(), "control: the exchange's cards up")
-	if not overlay.cards.is_open():
+	check((overlay.screen(&"cards") as CardChoiceScreen).is_open(), "control: the exchange's cards up")
+	if not (overlay.screen(&"cards") as CardChoiceScreen).is_open():
 		await finish()
 		return true
-	check_eq(overlay.cards.cards().size(), 3, "§8ш.3 the exchange: a choice of 3 new ones")
+	check_eq((overlay.screen(&"cards") as CardChoiceScreen).cards().size(), 3, "§8ш.3 the exchange: a choice of 3 new ones")
 	check(not _scrap_shown(), "30.1 (the lead, game-developer's next) the exchange's cards: no «В ЛОМ» (it was a free scrap)")
-	var taken := StringName(overlay.cards.cards()[0]["id"])
+	var taken := StringName((overlay.screen(&"cards") as CardChoiceScreen).cards()[0]["id"])
 	await press_key(KEY_1)
 	await frames(2)
-	check(overlay.chambers.is_open(), "control: the circle up for «%s»" % taken)
-	var ringed: Array[int] = overlay.chambers.allowed() if overlay.chambers.is_open() else ([] as Array[int])
+	check((overlay.screen(&"chamber") as ChamberChoiceScreen).is_open(), "control: the circle up for «%s»" % taken)
+	var ringed: Array[int] = (overlay.screen(&"chamber") as ChamberChoiceScreen).allowed() if (overlay.screen(&"chamber") as ChamberChoiceScreen).is_open() else ([] as Array[int])
 	check(not ringed.is_empty(), "control: the circle rings a chamber")
 	# §8ш.3: an augmentation given up from the drum - only a chamber holding one, never an empty one.
 	var wrong: Array[int] = []
@@ -100,7 +100,7 @@ func test_the_storekeeper_s_cards_left_by_esc() -> bool:
 	if not await _deal(&"opt_1"):
 		await finish()
 		return true
-	check(overlay.cards.is_open(), "control: the exchange's cards up")
+	check((overlay.screen(&"cards") as CardChoiceScreen).is_open(), "control: the exchange's cards up")
 	check(not _scrap_shown(), "30.1 the exchange's cards: no «В ЛОМ»")
 	var scrap := int(director.run.scrap)
 	await press_key(KEY_ESCAPE)
@@ -121,16 +121,16 @@ func test_the_radio_s_wave_leaves_the_game_running() -> bool:
 	if not await _deal(&"opt_2"):
 		await finish()
 		return true
-	check(overlay.cards.is_open(), "control: the wave's cards up")
-	if not overlay.cards.is_open():
+	check((overlay.screen(&"cards") as CardChoiceScreen).is_open(), "control: the wave's cards up")
+	if not (overlay.screen(&"cards") as CardChoiceScreen).is_open():
 		await finish()
 		return true
-	check_eq(overlay.cards.cards().size(), 2, "§8ш.6 the wave: a choice of 2 passives")
-	var taken := StringName(overlay.cards.cards()[0]["id"])
+	check_eq((overlay.screen(&"cards") as CardChoiceScreen).cards().size(), 2, "§8ш.6 the wave: a choice of 2 passives")
+	var taken := StringName((overlay.screen(&"cards") as CardChoiceScreen).cards()[0]["id"])
 	await press_key(KEY_1)
 	await frames(2)
-	check(overlay.chambers.is_open(), "control: the circle up for «%s»" % taken)
-	var ringed: Array[int] = overlay.chambers.allowed() if overlay.chambers.is_open() else ([] as Array[int])
+	check((overlay.screen(&"chamber") as ChamberChoiceScreen).is_open(), "control: the circle up for «%s»" % taken)
+	var ringed: Array[int] = (overlay.screen(&"chamber") as ChamberChoiceScreen).allowed() if (overlay.screen(&"chamber") as ChamberChoiceScreen).is_open() else ([] as Array[int])
 	check(not ringed.is_empty(), "control: the circle rings a chamber")
 	if ringed.is_empty():
 		await finish()
@@ -216,27 +216,27 @@ func test_the_elite_s_container_over_a_full_drum_leaves_the_game_running() -> bo
 	await physics_frames(2)
 	await press_key(KEY_E)
 	await frames(3)
-	check(overlay.cards.is_open(), "control: E by it - the cards up")
-	if not overlay.cards.is_open():
+	check((overlay.screen(&"cards") as CardChoiceScreen).is_open(), "control: E by it - the cards up")
+	if not (overlay.screen(&"cards") as CardChoiceScreen).is_open():
 		await _end_elite()
 		return true
 	# A card of a held one is its next level (no circle) - the first new one.
 	var keys: Array[Key] = [KEY_1, KEY_2, KEY_3]
 	var pick := 0
-	var shown: Array = overlay.cards.cards()
+	var shown: Array = (overlay.screen(&"cards") as CardChoiceScreen).cards()
 	for index in shown.size():
 		if not drum.drum.module_ids().has(StringName(shown[index].get("id", &""))):
 			pick = index
 			break
 	await press_key(keys[pick])
 	await frames(2)
-	check(overlay.chambers.is_open(), "control: the circle up")
-	var ringed: Array[int] = overlay.chambers.allowed() if overlay.chambers.is_open() else ([] as Array[int])
+	check((overlay.screen(&"chamber") as ChamberChoiceScreen).is_open(), "control: the circle up")
+	var ringed: Array[int] = (overlay.screen(&"chamber") as ChamberChoiceScreen).allowed() if (overlay.screen(&"chamber") as ChamberChoiceScreen).is_open() else ([] as Array[int])
 	check_eq(ringed, [0, 1, 2, 3, 4, 5] as Array[int], "§8б.9 with §8яу.1 a full drum: the circle rings any of the six (no cursed one): %s" % [ringed])
 	if ringed.is_empty():
 		await _end_elite()
 		return true
-	var taken := overlay.chambers.augment()
+	var taken := (overlay.screen(&"chamber") as ChamberChoiceScreen).augment()
 	var scrap := int(director.run.scrap)
 	var chamber := ringed[0]
 	await press_key(NUMBER_KEYS[chamber])
@@ -287,10 +287,10 @@ func _to_the_event(first_seed: int, id: StringName) -> bool:
 func _take_offers() -> void:
 	for step in 8:
 		await frames(2)
-		if overlay.cards.is_open():
+		if (overlay.screen(&"cards") as CardChoiceScreen).is_open():
 			await press_key(KEY_1)
-		elif overlay.chambers.is_open() and not overlay.chambers.allowed().is_empty():
-			await press_key(NUMBER_KEYS[overlay.chambers.allowed()[0]])
+		elif (overlay.screen(&"chamber") as ChamberChoiceScreen).is_open() and not (overlay.screen(&"chamber") as ChamberChoiceScreen).allowed().is_empty():
+			await press_key(NUMBER_KEYS[(overlay.screen(&"chamber") as ChamberChoiceScreen).allowed()[0]])
 		else:
 			return
 
@@ -410,10 +410,10 @@ func _screens_up() -> PackedStringArray:
 	var out := PackedStringArray()
 	if overlay.event_choice != null and overlay.event_choice.is_open():
 		out.append(overlay.event_choice.name)
-	if overlay.cards != null and overlay.cards.is_open():
-		out.append(overlay.cards.name)
-	if overlay.chambers != null and overlay.chambers.is_open():
-		out.append(overlay.chambers.name)
+	if (overlay.screen(&"cards") as CardChoiceScreen) != null and (overlay.screen(&"cards") as CardChoiceScreen).is_open():
+		out.append((overlay.screen(&"cards") as CardChoiceScreen).name)
+	if (overlay.screen(&"chamber") as ChamberChoiceScreen) != null and (overlay.screen(&"chamber") as ChamberChoiceScreen).is_open():
+		out.append((overlay.screen(&"chamber") as ChamberChoiceScreen).name)
 	if _reorder() != null and _reorder().is_open():
 		out.append(_reorder().name)
 	return out
@@ -421,7 +421,7 @@ func _screens_up() -> PackedStringArray:
 
 ## The cards' extra answer («В ЛОМ») on screen.
 func _scrap_shown() -> bool:
-	var extra: Button = overlay.cards.extra_button()
+	var extra: Button = (overlay.screen(&"cards") as CardChoiceScreen).extra_button()
 	return extra != null and extra.is_visible_in_tree()
 
 

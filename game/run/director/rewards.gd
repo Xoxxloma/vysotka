@@ -6,7 +6,9 @@ extends Node
 
 ## The director's signals of the same names (it passes them on): a style's rung come (§8яс.11), the things of a
 ## choice laid (§8а.9), an upgrade's choice open and taken (§8б.13), an augmentation's choice open, left (§8ш.3) and
-## answered (§8б.9).
+## answered (§8б.9); a choice offered (П11: the director's offer_due - the cards of an upgrade's or an augmentation's
+## choice, the circle of an augmentation's chamber).
+signal offer_due(offer: Offer)
 signal style_rung(style: StringName, rung: StringName)
 signal rewards_offered(kinds: Array[StringName], amounts: Array[float])
 signal upgrade_offered(ids: Array[StringName])
@@ -16,6 +18,10 @@ signal augments_left(offered: Array[StringName])
 signal augment_taken(id: StringName, offered: Array[StringName], chamber: int, replaced: StringName)
 
 const RewardsPort := preload("res://run/director/rewards_port.gd")
+## П11: the choices' offers - their cards (REWARD_CARDS) and an augmentation's chamber.
+const REWARD_CARDS := preload("res://run/director/reward_cards.gd")
+const CARD_OFFER := preload("res://run/director/card_offer.gd")
+const CHAMBER_OFFER := preload("res://run/director/chamber_offer.gd")
 
 ## Rules §8а.9: a thing of a choice stands this far ahead of the hero, the
 ## things of one choice this far apart.
@@ -71,6 +77,8 @@ var _augment_offer: Array[StringName] = []
 var _augment_overclocked: Array[StringName] = []
 var _augment_swap: bool = false
 var _augments_drawn: int = 0
+## П11: the offer of the choice a screen shows now (its cards or an augmentation's circle), null none.
+var _offer: Offer
 
 
 func _init(p_port: RewardsPort) -> void:
@@ -636,7 +644,7 @@ func scrap_augments() -> bool:
 ## The storekeeper's exchange declined (Esc on its cards, §8ш.3): none taken,
 ## the drum's as it was, no scrap; the room goes on. False outside the exchange.
 func leave_augments() -> bool:
-	if not is_augment_exchange():
+	if not _exchange_open():
 		return false
 	var offered := _augment_offer.duplicate()
 	_end_augment_choice()
@@ -752,6 +760,7 @@ func open_upgrade_choice(ids: Array[StringName], pickup: UpgradePickup = null) -
 	port.to_state(RewardsPort.LIVE.State.CHOOSE)
 	get_tree().paused = true
 	upgrade_offered.emit(ids.duplicate())
+	_offer_upgrades()
 
 
 ## The open choice's cards are `ids` now («Перебросить»); their levels are set apart (roll_levels).
@@ -770,8 +779,119 @@ func open_augment_choice(ids: Array[StringName], hot: Array[StringName], swap: b
 	port.to_state(RewardsPort.LIVE.State.CHOOSE)
 	get_tree().paused = true
 	augment_offered.emit(ids.duplicate())
+	_offer_augments()
 
 
 ## True while the augmentations on offer are the storekeeper's exchange (§8ш.3).
-func is_augment_exchange() -> bool:
+func _exchange_open() -> bool:
 	return port.live.state == RewardsPort.LIVE.State.CHOOSE and _augment_swap and not _augment_offer.is_empty()
+
+
+# --- the choices' offers (П11): a screen takes them and answers by them; taken by nobody (no interface) each passes
+# by and the choice stays open, answered by the calls (take_upgrade, take_augment, scrap_augments, leave_augments) ---
+
+## `offer` sent up (offer_due): true - a screen took it (the choice's offer now, its answer connected by the caller);
+## false - it passed by.
+func _sent(offer: Offer) -> bool:
+	if not port.live.state_changed.is_connected(_on_state_changed):
+		port.live.state_changed.connect(_on_state_changed)
+	offer_due.emit(offer)
+	if not offer.taken():
+		offer.after_sent()
+		return false
+	_offer = offer
+	return true
+
+
+## The choice gone by a call or with the room (CHOOSE left): its screen's offer withdrawn - closed, its answer not heard.
+func _on_state_changed(state: RewardsPort.LIVE.State) -> void:
+	if _offer != null and state != RewardsPort.LIVE.State.CHOOSE:
+		var offer := _offer
+		_offer = null
+		offer.close()
+
+
+## Its offer answered now (the answer's handler's turn): true once - the offer is no more the choice's; false for one
+## withdrawn or another's (an offer holds no handler of its own: no cycle keeps it).
+func _answered_now() -> bool:
+	if _offer == null or not _offer.answered():
+		return false
+	_offer = null
+	return true
+
+
+## The drum the cards show a level or a psych card's mark on; null with none.
+func _drum_model() -> Drum:
+	return port.drum().drum if is_instance_valid(port.drum()) else null
+
+
+## §8б.13: the upgrades on offer as cards; «Перебросить (N)» under them while the run has a reroll left (§8л).
+func _offer_upgrades() -> void:
+	var offer := REWARD_CARDS.upgrades(port.live.run, _drum_model(), _upgrade_offer, port.rerolls_left())
+	if _sent(offer):
+		offer.chosen.connect(_on_upgrade_card)
+
+
+## An upgrade's card taken; «Перебросить» - three new cards (purchases' reroll), or the same again when there is no
+## reroll after all: the choice is still to be made.
+func _on_upgrade_card(id: StringName) -> void:
+	if not _answered_now():
+		return
+	if id == CARD_OFFER.REROLL:
+		port.reroll_upgrades()
+		_offer_upgrades()
+		return
+	take_upgrade(id)
+
+
+## Rules §8б.7-8: the augmentations on offer as cards («В ЛОМ» under them; the storekeeper's exchange: Esc declines).
+func _offer_augments() -> void:
+	var offer := REWARD_CARDS.augments(port.live.run, _drum_model(), _augment_offer, offered_overclocked(), port.house_guard(), _exchange_open())
+	if _sent(offer):
+		offer.chosen.connect(_on_augment_card)
+		offer.closed.connect(_on_augments_left)
+
+
+## An augmentation's card: «В ЛОМ»; a boss's trophy (§8яф.2) or a held one's next level into its place at once, no
+## chamber to choose; another goes on to its chamber on the circle (§8б.21). Turned down - the same cards again.
+func _on_augment_card(id: StringName) -> void:
+	if not _answered_now():
+		return
+	if id == CARD_OFFER.SCRAP:
+		scrap_augments()
+	elif ModuleDb.is_trophy(id) or is_raise(id):
+		if not take_augment(id, -1):
+			_offer_augments()
+	elif port.drum() != null:
+		_offer_chamber(id)
+
+
+## Esc on the storekeeper's cards (§8ш.3): the exchange declined.
+func _on_augments_left() -> void:
+	if not _answered_now():
+		return
+	leave_augments()
+
+
+## §8б.9: the circle for augmentation `id` - the chambers it may go into (augment_chambers), Esc back to its cards.
+func _offer_chamber(id: StringName) -> void:
+	var offer := CHAMBER_OFFER.new(id, port.drum().drum, augment_chambers(id), true, roundi(TierRewards.tuned(&"reward/module_scrap")), _augment_swap)
+	if _sent(offer):
+		offer.put.connect(_on_chamber_put.bind(id))
+		offer.closed.connect(_on_chamber_back)
+
+
+## The chamber chosen; turned down - the same cards again, never a paused room with no screen.
+func _on_chamber_put(chamber: int, id: StringName) -> void:
+	if not _answered_now():
+		return
+	if not take_augment(id, chamber):
+		_offer_augments()
+
+
+## Esc on the circle: back to the same cards.
+func _on_chamber_back() -> void:
+	if not _answered_now():
+		return
+	if not offered_augments().is_empty():
+		_offer_augments()

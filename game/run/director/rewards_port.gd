@@ -1,6 +1,7 @@
 ## What a room's rewards reach of the run (docs/engineering.md §14 П1): the live run, the scene's things, the director's
 ## answers and the neighbours' asks - the scrap banked, a heal, the hero's health, the pools fixed at the shelter's
-## door, the drop's point, the chambers an exchange takes. The run's assembly (services.gd) fills it as it makes the
+## door, the drop's point, the chambers an exchange takes; «Переброс»'s reroll and its rerolls left, the house's guard
+## (the cards of a choice show them). The run's assembly (services.gd) fills it as it makes the
 ## service (the scene's things asked as they are: they come with setup); the service names no director and no neighbour.
 ## No class_name: preload("res://run/director/rewards_port.gd").
 extends RefCounted
@@ -27,6 +28,9 @@ var on_run_pool: Callable
 var on_rerolls_used: Callable
 var on_drop_point: Callable
 var on_chambers_held: Callable
+var on_reroll_upgrades: Callable
+var on_rerolls_left: Callable
+var on_house_guard: Callable
 
 
 ## The room of the run (rebuilt in place room by room).
@@ -106,3 +110,18 @@ func drop_point(at: Vector3, hit: HitInfo) -> Vector3:
 ## §8ш.3: the drum's chambers holding an augmentation (the storekeeper's exchange takes one).
 func chambers_held() -> Array[int]:
 	return on_chambers_held.call()
+
+
+## «Перебросить» on the choice of an upgrade open now (§8л): three new cards on it; false - nothing changed.
+func reroll_upgrades() -> bool:
+	return on_reroll_upgrades.call()
+
+
+## «Переброс» (§8л): rerolls of the choice of an upgrade left this run.
+func rerolls_left() -> int:
+	return on_rerolls_left.call()
+
+
+## §8ц.3: the house's guard of the run (a role, &"" none).
+func house_guard() -> StringName:
+	return on_house_guard.call()

@@ -104,7 +104,7 @@ func _choices(style: StringName, wanted: int) -> Array[StringName]:
 		for pickup: Node3D in director.get_upgrade_pickups():
 			if choices >= wanted or not is_instance_valid(pickup) or not await _open(pickup):
 				continue
-			var cards: Array[Dictionary] = overlay.cards.cards()
+			var cards: Array[Dictionary] = (overlay.screen(&"cards") as CardChoiceScreen).cards()
 			var index := 0
 			for i in cards.size():
 				var id := StringName(cards[i].get("id", &""))

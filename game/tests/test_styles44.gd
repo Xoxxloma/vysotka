@@ -3,6 +3,7 @@
 ## with 0, the card's «Стрелок 2/3» (§8яс.2), the run's record (§8яс.7).
 extends TestCase
 
+const CARD_OFFER := preload("res://run/director/card_offer.gd")
 const SOURCE := &"test_styles44"
 const Contracts := preload("res://tests/stubs/contracts.gd")
 const SEEDS := 60
@@ -170,7 +171,7 @@ func test_the_card_says_its_style_and_the_path() -> bool:
 	check(not Styles.marked(Upgrades.card(null, &"serum"), run).has("style"), "a neutral card none")
 	# On the screen: under the emblem, pale.
 	var screen := add_node(CardChoiceScreen.new()) as CardChoiceScreen
-	screen.open("УЛУЧШЕНИЕ", [card, Styles.marked(Upgrades.card(null, &"serum"), run)] as Array[Dictionary])
+	screen.show_offer(CARD_OFFER.new("УЛУЧШЕНИЕ", [card, Styles.marked(Upgrades.card(null, &"serum"), run)] as Array[Dictionary]))
 	await frames(1)
 	var shown := screen.card_button(0).find_child("Style", true, false) as Label
 	check(shown != null and shown.text == "Стрелок 3", "§8яс.2 the card shows it: %s" % (shown.text if shown != null else "none"))

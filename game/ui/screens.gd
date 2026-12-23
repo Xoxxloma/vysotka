@@ -4,7 +4,11 @@
 extends RefCounted
 
 const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
+const CARD_OFFER := preload("res://run/director/card_offer.gd")
+const CHAMBER_OFFER := preload("res://run/director/chamber_offer.gd")
 
 const TABLE: Dictionary[StringName, String] = {
+	CARD_OFFER.KIND: "res://ui/card_choice_screen.gd",
+	CHAMBER_OFFER.KIND: "res://ui/chamber_choice_screen.gd",
 	REORDER_OFFER.KIND: "res://ui/chamber_reorder_screen.gd",
 }

@@ -3,6 +3,7 @@
 ## «Стриж», «Синтез Корчатова», «Панцирь» - one test each.
 extends TestCase
 
+const REWARD_CARDS := preload("res://run/director/reward_cards.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const DUMMY_SCENE := preload("res://enemies/dummy.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
@@ -201,9 +202,11 @@ func test_the_guarded_module_s_augment_card_a_grey_line_too() -> bool:
 	var director: RunDirector = scene.get(&"director")
 	check_eq(director.house_guard(), &"chain", "control: the run guards against the chain")
 	var overlay: RunOverlay = scene.get(&"overlay")
-	overlay.call(&"_on_augment_offered", [&"chain", &"stun"] as Array[StringName])
+	# The choice's cards as the run builds them, on the overlay's screen of cards.
+	var drum: DrumController = scene.get(&"drum")
+	overlay.screen(&"cards").show_offer(REWARD_CARDS.augments(director.run, drum.drum, [&"chain", &"stun"] as Array[StringName], [] as Array[StringName], director.house_guard(), false))
 	var line := Strings.of(&"HOUSE_GUARD_CARD_CHAIN") % roundi(HouseGuard.tuned(HouseGuard.SHARE_KEY) * 100.0)
-	check(overlay.cards.get_text().contains(line), "§8ц.8 on the augment card of the guarded module: «%s»" % line)
-	check_eq(overlay.cards.get_text().count(Strings.of(&"HOUSE_GUARD_CARD_CHAIN").get_slice("%", 0)), 1, "only on its card")
+	check((overlay.screen(&"cards") as CardChoiceScreen).get_text().contains(line), "§8ц.8 on the augment card of the guarded module: «%s»" % line)
+	check_eq((overlay.screen(&"cards") as CardChoiceScreen).get_text().count(Strings.of(&"HOUSE_GUARD_CARD_CHAIN").get_slice("%", 0)), 1, "only on its card")
 	HouseMemory.wipe()
 	return true

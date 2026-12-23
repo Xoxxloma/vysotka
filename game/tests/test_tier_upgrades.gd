@@ -216,12 +216,12 @@ func test_e_opens_the_choice_of_three_and_the_one_taken_lies_on_its_knobs() -> b
 	for id in ids:
 		unique[id] = true
 	check_eq(unique.size(), 3, "different: %s" % [ids])
-	check(overlay.cards.is_open(), "the cards on the screen")
+	check((overlay.screen(&"cards") as CardChoiceScreen).is_open(), "the cards on the screen")
 	if not ids.is_empty():
-		check(overlay.cards.get_text().contains("«%s»" % Upgrades.title_of(ids[0])), "its name in «ёлочки»")
+		check((overlay.screen(&"cards") as CardChoiceScreen).get_text().contains("«%s»" % Upgrades.title_of(ids[0])), "its name in «ёлочки»")
 	var absent := StyleCards.offered_ids(1).filter(func(id: StringName) -> bool: return not ids.has(id))
 	check(absent.is_empty() or not _director.take_upgrade(absent[0]), "one not on offer: no")
-	var cards: Array[CardChoiceScreen] = [overlay.cards]
+	var cards: Array[CardChoiceScreen] = [(overlay.screen(&"cards") as CardChoiceScreen)]
 	var press := InputEventKey.new()
 	press.physical_keycode = KEY_2
 	press.keycode = KEY_2

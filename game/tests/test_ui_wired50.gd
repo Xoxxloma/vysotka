@@ -8,6 +8,7 @@ const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const SCREEN := Vector2i(1600, 900)
 const LINES := preload("res://drum/module_lines.gd")
 const PIPS := preload("res://ui/level_pips.gd")
+const CARD_OFFER := preload("res://run/director/card_offer.gd")
 const OVERCLOCK := preload("res://ui/overclock_look.gd")
 const BUILD := preload("res://ui/pause_build_screen.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -183,7 +184,7 @@ func test_every_card_keeps_its_marks_within_itself() -> bool:
 		var three: Array[Dictionary] = []
 		three.assign(cards.slice(start, start + 3))
 		# The fullest screen: an extra answer under the cards (a reroll, «В ЛОМ»).
-		screen.open("—", three, "Перебросить (1)")
+		screen.show_offer(CARD_OFFER.new("—", three, CARD_OFFER.REROLL, "Перебросить (1)"))
 		await frames(3)
 		check(screen.card_button(0).size.y <= 600.0, "a card no taller than a poster's card was: %.0f" % screen.card_button(0).size.y)
 		var whole := screen.find_child("Column", true, false) as Control
@@ -304,10 +305,10 @@ func test_the_controls_hint_steps_aside_for_the_choice() -> bool:
 	await frames(2)
 	check(overlay.hud.is_controls_hint_visible(), "control: the hint in room 1")
 	var three: Array[Dictionary] = [_upgrade(&"karepin", 1), _upgrade(&"synapse", 2, 1), _upgrade(&"reflex", 3, 2)]
-	overlay.cards.open("—", three, "Перебросить (1)")
+	(overlay.screen(&"cards") as CardChoiceScreen).show_offer(CARD_OFFER.new("—", three, CARD_OFFER.REROLL, "Перебросить (1)"))
 	await frames(2)
 	check(not overlay.hud.is_controls_hint_visible(), "under the choice: no hint")
-	overlay.cards.close()
+	(overlay.screen(&"cards") as CardChoiceScreen).close()
 	await frames(2)
 	check(overlay.hud.is_controls_hint_visible(), "the choice gone: the hint back")
 	return true

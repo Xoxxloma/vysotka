@@ -28,17 +28,15 @@ signal rewards_offered(kinds: Array[StringName], amounts: Array[float])
 ## `run_seed` (0: a seed of its own choice).
 signal restart_requested(run_seed: int)
 ## Rules §8б.13: the player took an upgrade lying in the room and the game stands still - the choice of these (up
-## to three). Answer with take_upgrade(id).
+## to three; the playtest record). Its cards come as an offer (offer_due).
 signal upgrade_offered(ids: Array[StringName])
 ## The upgrade taken out of the choice of `offered` (the playtest record, §8б.24).
 signal upgrade_taken(id: StringName, offered: Array[StringName])
-## Rules §8б.7-8: the container of an elite opened - three augmentations to choose from.
+## Rules §8б.7-8: the container of an elite opened - three augmentations to choose from (the playtest record; its
+## cards come as an offer, offer_due).
 signal augment_offered(ids: Array[StringName])
 ## §8ш.3: the storekeeper's exchange declined - nothing taken, nothing given.
 signal augments_left(offered: Array[StringName])
-## Rules §8б.17: the module bought before the climb goes into a chamber the
-## player points at on the drum's circle (as an augmentation, §8б.9).
-signal chamber_offered(module_id: StringName)
 ## Rules §8б.18: the path taken at a fork changed the run after it - `change`
 ## as TierPlan.edit_text writes it ("+2 skirmish", "fight>elite"; "" for nothing).
 signal path_edited(path: StringName, change: String)
@@ -252,6 +250,7 @@ func _answer_ports() -> void:
 	purchases.on_climb_purchases_left = climb_purchases_left
 	purchases.on_teacher = teacher
 	services.rewards.port.on_teacher = teacher
+	services.rewards.port.on_rerolls_left = rerolls_left
 	services.bosses.port.on_on_roof = on_roof
 	services.bosses.port.on_is_last_boss = is_last_boss
 	services.events.port.on_take_next_event = func() -> StringName:
@@ -279,6 +278,7 @@ func _pass_on_word() -> void:
 	s.rewards.augment_offered.connect(augment_offered.emit)
 	s.rewards.augments_left.connect(augments_left.emit)
 	s.rewards.augment_taken.connect(augment_taken.emit)
+	s.rewards.offer_due.connect(offer_due.emit)
 	s.purchases.before_climb_offered.connect(before_climb_offered.emit)
 	s.purchases.bought.connect(climb_bought.emit)
 	s.purchases.meta_laid.connect(meta_laid.emit)
@@ -289,7 +289,6 @@ func _pass_on_word() -> void:
 	s.purchases.swap_offered.connect(swap_offered.emit)
 	s.purchases.chambers_reordered.connect(chambers_reordered.emit)
 	s.purchases.hammer_settled.connect(hammer_settled.emit)
-	s.purchases.chamber_offered.connect(chamber_offered.emit)
 	s.purchases.module_choice_offered.connect(module_choice_offered.emit)
 	s.purchases.offer_due.connect(offer_due.emit)
 	s.events.stage_due.connect(stage_due.emit)
@@ -565,10 +564,6 @@ func head_start_ids() -> Array[StringName]:
 ## «Переброс» (§8л): rerolls of the choice of an upgrade left this run.
 func rerolls_left() -> int:
 	return maxi(MetaPerks.steps_acting(&"reroll") - services.purchases.rerolls_used, 0)
-
-
-func reroll_upgrades() -> bool:
-	return services.purchases.reroll_upgrades()
 
 
 func is_rest_room() -> bool:
@@ -1046,11 +1041,6 @@ func offered_overclocked() -> Array[StringName]:
 
 func augment_chambers(id: StringName) -> Array[int]:
 	return services.rewards.augment_chambers(id)
-
-
-## True while the augmentations on offer are the storekeeper's exchange (§8ш.3).
-func is_augment_exchange() -> bool:
-	return services.rewards.is_augment_exchange()
 
 
 func take_augment(id: StringName, chamber: int) -> bool:
