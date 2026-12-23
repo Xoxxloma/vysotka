@@ -20,7 +20,7 @@ func _step(music: MusicDirector, seconds: float) -> void:
 ## variants).
 static func _named() -> Array[StringName]:
 	var out: Array[StringName] = MusicDirector.TRACKS.duplicate()
-	out.append_array([&"tier1_fight", &"tier2_fight", &"tier3_fight", &"trio_boss", &"kadrovik_boss"] as Array[StringName])
+	out.append_array([&"tier1_fight", &"tier2_fight", &"tier3_fight", &"trio_boss", &"brigade_boss", &"kadrovik_boss"] as Array[StringName])
 	return out
 
 
@@ -101,12 +101,12 @@ func test_the_track_by_the_place() -> bool:
 	check_eq(MusicDirector.track_for(false, false, basement, Contracts.room({})), MusicDirector.SHELTER, "the basement: the shelter's calm")
 	check_eq(MusicDirector.track_for(false, false, hall, Contracts.room({"level": 1, "type": Tiers.EVENT})), MusicDirector.SHELTER, "a neighbour's room the same")
 	check_eq(MusicDirector.track_for(true, true, hall, tier_1), MusicDirector.MENU, "the menu's over all")
-	# The bosses' own once their files come; till then their tier's.
-	var trio := Contracts.room({"level": 1, "type": Tiers.BOSS, "layout": &"boss_hall"})
-	var brigade := Contracts.room({"level": 2, "type": Tiers.BOSS, "layout": AssemblyHall.ID})
+	# The bosses' own (as their rooms tell them) once their files come; till then their tier's.
+	var trio := Contracts.room({"level": 1, "type": Tiers.BOSS, "layout": &"boss_hall", "boss_track": TierDef.boss_def(TierDef.TRIO).track})
+	var brigade := Contracts.room({"level": 2, "type": Tiers.BOSS, "layout": AssemblyHall.ID, "boss_track": TierDef.boss_def(TierDef.BRIGADE).track})
 	var stand_in := Contracts.room({"level": 2, "type": Tiers.BOSS, "layout": RoomTemplates.TIER2_BOSS})
 	check_eq(MusicDirector.track_for(false, true, hall, trio), &"trio_boss" if MusicDirector.is_there(&"trio_boss") else &"tier1_fight", "the Triple-Faced")
-	check_eq(MusicDirector.track_for(false, true, hall, brigade), MusicDirector.BRIGADE if MusicDirector.is_there(MusicDirector.BRIGADE) else &"tier2_fight", "the Brigade")
+	check_eq(MusicDirector.track_for(false, true, hall, brigade), &"brigade_boss" if MusicDirector.is_there(&"brigade_boss") else &"tier2_fight", "the Brigade")
 	check_eq(MusicDirector.track_for(false, true, hall, stand_in), &"tier2_fight", "tier 2's stand-in: the tier's")
 	return true
 

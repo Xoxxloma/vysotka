@@ -8,12 +8,11 @@ extends Node
 const DIR := MusicVariants.DIR
 const MENU := &"menu_theme"
 const SHELTER := &"shelter_calm"
-## The Brigade's assembly hall's (its BossDef names none: the hall plays it) and the chief's (the procession).
-const BRIGADE := &"brigade_boss"
+## The chief's (the procession; his room is no boss's).
 const CHIEF := &"chief_boss"
 const INTRO := &"intro_theme"
 ## Its own tracks; the tiers' fights are MusicVariants' sets, the bosses' their BossDef.track (all_tracks()).
-const TRACKS: Array[StringName] = [MENU, SHELTER, BRIGADE, CHIEF, INTRO]
+const TRACKS: Array[StringName] = [MENU, SHELTER, CHIEF, INTRO]
 ## A comic's id -> the track cut to its panels (another comic plays under the place's music).
 const COMIC_TRACKS: Dictionary[StringName, StringName] = {&"intro_d": INTRO}
 const MENU_OUT_SEC := 1.5
@@ -182,13 +181,10 @@ static func track_for(in_menu: bool, fight: bool, room: RoomLayout, info: RoomIn
 	var tier: StringName = MusicVariants.of_tier(info.level)[MusicVariants.BASE]
 	if not is_there(tier):
 		tier = MusicVariants.FALLBACK
-	if info.layout == AssemblyHall.ID:
-		return BRIGADE if is_there(BRIGADE) else tier
 	if info.type == Tiers.BOSS:
-		# Its boss's own (BossDef.track: the Triple-Faced's, the Kadrovik's); tier 2's
-		# stand-in and the roof the tier's first track.
-		var own := Tiers.def(info.level).boss.track
-		return own if own != &"" and is_there(own) else tier
+		# Its boss's own as its room tells it (RoomInfo.boss_track: the Triple-Faced's, the Brigade's, the
+		# Kadrovik's); a stand-in and the roof the tier's first track.
+		return info.boss_track if info.boss_track != &"" and is_there(info.boss_track) else tier
 	if info.chief:
 		return CHIEF if is_there(CHIEF) else tier
 	return MusicVariants.track(info, tier)

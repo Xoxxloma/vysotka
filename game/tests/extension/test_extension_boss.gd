@@ -21,7 +21,8 @@ const TIER := 2
 const ROW := {
 	"id": BOSS, "name_key": &"", "role": BOSS, "scene": "res://tests/extension/probe_boss.tscn",
 	"room": "res://tests/extension/probe_boss_room.gd", "arena": &"t2_pillar_hall", "intro": "", "track": &"",
-	"board": &"BOSS2", "sign_key": &"ROUTE_T2_BOSS", "trophies": [&"coupling"],
+	"board": &"BOSS2", "sign_key": &"ROUTE_T2_BOSS", "trophies": [&"coupling"], "house_key": "", "house_field": "",
+	"house_line": &"",
 }
 
 

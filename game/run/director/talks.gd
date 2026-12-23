@@ -99,16 +99,6 @@ func tell_house() -> void:
 				queue.push_front(lines[index])
 
 
-## §8ц.2: the Trio's head the house remembers this run (her persona; &"" none).
-func house_trio() -> StringName:
-	if port.live.run == null:
-		return &""
-	for answer in port.live.run.house_answers:
-		if answer["kind"] == HouseMemory.TRIO:
-			return StringName(answer["head"])
-	return &""
-
-
 ## §8ц.3: the module the house guards against this run (&"" none).
 func house_guard() -> StringName:
 	if port.live.run == null:

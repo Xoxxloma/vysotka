@@ -43,9 +43,9 @@ func test_the_window_keeps_the_last_runs_and_f1_wipes_it() -> bool:
 	var all := HouseMemory.runs()
 	check_eq(all.size(), 3, "§8ц.1 the window: the last 3")
 	check_eq(int(((all[0]["paths"] as Dictionary)["1"] as Dictionary)["vent"]), 2, "the oldest dropped")
-	HouseMemory.keep_trio("cook")
+	HouseMemory.keep_boss(TierDef.boss_def(TierDef.TRIO).house_key, "cook")
 	HouseMemory.wipe()
-	check(HouseMemory.runs().is_empty() and HouseMemory.trio_head() == "", "§8ц.5 F1: wiped")
+	check(HouseMemory.runs().is_empty() and HouseMemory.boss_flag(TierDef.boss_def(TierDef.TRIO).house_key) == "", "§8ц.5 F1: wiped")
 	return true
 
 
@@ -83,17 +83,17 @@ func test_a_module_answered_at_40_percent_and_10_never_the_impulse() -> bool:
 func test_the_answers_in_order_no_more_than_the_cap_none_with_the_house_off() -> bool:
 	_knob(&"house/enabled", 1.0)
 	HouseMemory.wipe()
-	check(HouseMemory.answers(2, true).is_empty(), "§8ц.6 no data: no answers")
+	check(HouseMemory.answers(2, TierDef.boss_within(HouseMemory.last_boss(), 2)).is_empty(), "§8ц.6 no data: no answers")
 	HouseMemory.keep_run(_run({"1": {"vent": 2}, "2": {"stairs": 2}}, {"chain": 20}))
-	var answers := HouseMemory.answers(2, true)
+	var answers := HouseMemory.answers(2, TierDef.boss_within(HouseMemory.last_boss(), 2))
 	var kinds: Array = answers.map(func(answer: Dictionary) -> StringName: return answer["kind"])
 	check(kinds.has(HouseMemory.PATH), "the paths answered: %s" % [kinds])
 	check(answers.size() <= 3, "§8ц.2 no more than 3")
 	_knob(&"house/max_answers", 1.0)
-	check_eq(HouseMemory.answers(2, true).size(), 1, "house/max_answers 1")
-	check_eq(int(HouseMemory.answers(2, true)[0].get("tier", 0)), 1, "§8ц.2 the order: tier 1's path first")
+	check_eq(HouseMemory.answers(2, TierDef.boss_within(HouseMemory.last_boss(), 2)).size(), 1, "house/max_answers 1")
+	check_eq(int(HouseMemory.answers(2, TierDef.boss_within(HouseMemory.last_boss(), 2))[0].get("tier", 0)), 1, "§8ц.2 the order: tier 1's path first")
 	_knob(&"house/enabled", 0.0)
-	check(HouseMemory.answers(2, true).is_empty(), "§8ц.5 house/enabled 0: none")
+	check(HouseMemory.answers(2, TierDef.boss_within(HouseMemory.last_boss(), 2)).is_empty(), "§8ц.5 house/enabled 0: none")
 	return true
 
 

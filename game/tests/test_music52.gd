@@ -135,14 +135,14 @@ func test_the_track_by_the_room() -> bool:
 	check_eq(MusicDirector.track_for(false, false, null, Contracts.room({"level": 1, "type": Tiers.FIGHT, "music": industrial_1})), &"", "out of a fight: none, as before")
 	check_eq(MusicDirector.track_for(false, false, null, Contracts.room({"level": 1, "type": Tiers.EVENT, "music": industrial_1})), MusicDirector.SHELTER, "a neighbour's room: the shelter's, as before")
 	# The bosses, the stand-in and the roof: their own tracks, no variant.
-	var trio := Contracts.room({"level": 1, "type": Tiers.BOSS, "layout": &"boss_hall", "music": industrial_1})
-	var brigade := Contracts.room({"level": 2, "type": Tiers.BOSS, "layout": AssemblyHall.ID, "music": synth_2})
+	var trio := Contracts.room({"level": 1, "type": Tiers.BOSS, "layout": &"boss_hall", "music": industrial_1, "boss_track": TierDef.boss_def(TierDef.TRIO).track})
+	var brigade := Contracts.room({"level": 2, "type": Tiers.BOSS, "layout": AssemblyHall.ID, "music": synth_2, "boss_track": TierDef.boss_def(TierDef.BRIGADE).track})
 	var stand_in := Contracts.room({"level": 2, "type": Tiers.BOSS, "layout": RoomTemplates.TIER2_BOSS, "music": synth_2})
 	# The roof past the run's last tier (§8ф.1): its level by the game's tiers.
 	var roof := Contracts.room({"level": Tiers.count() + 1, "type": Tiers.BOSS, "layout": &"roof", "music": synth_2})
-	check(MusicDirector.is_there(&"trio_boss") and MusicDirector.is_there(MusicDirector.BRIGADE), "control: the bosses' files")
+	check(MusicDirector.is_there(&"trio_boss") and MusicDirector.is_there(&"brigade_boss"), "control: the bosses' files")
 	check_eq(MusicDirector.track_for(false, true, null, trio), &"trio_boss", "§13.11 (52) the Triple-Faced: her own")
-	check_eq(MusicDirector.track_for(false, true, null, brigade), MusicDirector.BRIGADE, "the Brigade: its own")
+	check_eq(MusicDirector.track_for(false, true, null, brigade), &"brigade_boss", "the Brigade: its own")
 	check_eq(MusicDirector.track_for(false, true, null, stand_in), &"tier2_fight", "tier 2's stand-in: tier2_fight, as before")
 	check_eq(MusicDirector.track_for(false, true, null, roof), &"tier2_fight", "the roof: tier2_fight, as before")
 	return true
@@ -171,7 +171,7 @@ func test_a_fight_plays_the_room_s_variant_in_and_out() -> bool:
 	_step(music, 1.6)
 	check(music.player_of(synth) == null, "out of the fight no music")
 	# The boss of the same tier: her own over the tier's variant.
-	Events.tier_room_started.emit(Contracts.room({"level": 1, "type": Tiers.BOSS, "layout": &"boss_hall", "music": synth}))
+	Events.tier_room_started.emit(Contracts.room({"level": 1, "type": Tiers.BOSS, "layout": &"boss_hall", "music": synth, "boss_track": TierDef.boss_def(TierDef.TRIO).track}))
 	Events.wave_started.emit(0, 1)
 	_step(music, 0.1)
 	check_eq(music.playing(), &"trio_boss", "§13.11 (52) the boss's room: trio_boss")

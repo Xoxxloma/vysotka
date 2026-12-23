@@ -6,13 +6,6 @@ extends RefCounted
 
 const EndingsPort := preload("res://run/director/endings_port.gd")
 
-## The tags of the Kadrovik's own attacks - a stamp's blow and its «ОТКАЗАНО», a line, a ring; one that outlived
-## him carries itself as its source (kadr_stamp.gd and the rest).
-const KADR_TAGS: Array[StringName] = [
-	preload("res://enemies/kadr_stamp.gd").TAG, preload("res://enemies/kadr_stamp.gd").REFUSAL_TAG,
-	preload("res://enemies/kadr_resolution.gd").TAG, preload("res://enemies/kadr_circular.gd").TAG,
-]
-
 var port: EndingsPort
 ## The run's end for its summary and the three's lines (ShelterTalks): who killed the hero - his name
 ## and his kind; the rooms done and the psychosis as it ended (§8н.8); its highest (0..100).
@@ -113,44 +106,36 @@ func blame(hit: HitInfo) -> void:
 	killer_kind = kind_of_killer(hit)
 
 
-## What killed the hero (ShelterTalks) - "fall" (a pit), "breakdown" (the drum's glitch), "brigade" (tier 2's
-## boss: its chain or one of its men), "kadrovik" (tier 3's boss: _by_kadrovik), "works" (any other enemy of
-## tier 2 only: «цеха» are its), "trio" (the boss of tier 1), else the enemy's role (creep, brute, shooter...);
-## "" with nobody to blame, and for an enemy of tier 3 and on that is not the Kadrovik's (no set: the entry
-## goes on down the order).
+## What killed the hero (ShelterTalks) - "fall" (a pit), "breakdown" (the drum's glitch), a boss's id when its
+## room says the blow is its boss's (BossRoom.killer_kind, asked of every level's boss: the Brigade's chain or men
+## anywhere, the Kadrovik's own attacks anywhere and every enemy's in his hall, the Trio's blow), "works" (any other
+## enemy of tier 2 only: «цеха» are its), else the enemy's role on tier 1 (creep, brute, shooter...); "" with nobody
+## to blame, and for another enemy of tier 3 and on (no set: the entry goes on down the order).
 func kind_of_killer(hit: HitInfo) -> String:
 	if hit.tag == Player.FALL_TAG:
 		return "fall"
-	if is_instance_valid(hit.source) and (hit.source is Brigade or hit.source is BrigadeWorker or hit.source is BrigadeChain):
-		return "brigade"
-	if _by_kadrovik(hit):
-		return "kadrovik"
+	var boss := _boss_of(hit)
+	if boss != "":
+		return boss
 	if not is_instance_valid(hit.source) or hit.source is not Enemy:
 		return ""
 	var def := Tiers.def(port.tier())
 	if not def.base:
 		return def.killer
-	if hit.source is Boss:
-		return "trio"
 	return String((hit.source as Enemy).role)
 
 
-## The Kadrovik killed him (as the Brigade with its men) - his own blow (his stamps, sheets, lines and rings carry
-## him as their source), an attack of his kinds that outlived him (KADR_TAGS), or an enemy's blow in his hall:
-## only he and the clerks of his «По вызову» fight there - theirs, or a sheet's, a clerk's shot's or an archive
-## file's whose thrower is gone.
-func _by_kadrovik(hit: HitInfo) -> bool:
-	var from := is_instance_valid(hit.source)
-	if (from and hit.source is Kadrovik) or KADR_TAGS.has(hit.tag):
-		return true
-	if not _in_kadrovik_hall():
-		return false
-	return (from and hit.source is Enemy) or (not from and [Rivet.TAG, FallingChunk.TAG].has(hit.tag))
-
-
-## His hall: tier 3's boss room (the Kadrovik its boss; never the roof).
-func _in_kadrovik_hall() -> bool:
-	return port.tier() != 0 and Tiers.def(port.tier()).boss.id == TierDef.KADROVIK and port.room_type() == Tiers.BOSS
+## The boss whose blow `hit` is, by its room: each level's boss in turn, tier 1's first, told whether the run is on
+## its tier and in its room. "" none.
+func _boss_of(hit: HitInfo) -> String:
+	var tier_boss := Tiers.def(port.tier()).boss.id if port.tier() != 0 else &""
+	var in_boss_room := port.room_type() == Tiers.BOSS
+	for boss: BossDef in TierDef.bosses():
+		var its_tier := boss.id == tier_boss
+		var kind := BossRoom.make(boss, null).killer_kind(hit, its_tier, its_tier and in_boss_room)
+		if kind != "":
+			return kind
+	return ""
 
 
 ## The name of whoever landed the hit; the kind of the hit when nobody is to blame.

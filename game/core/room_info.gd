@@ -56,6 +56,8 @@ var music: StringName = &""
 var music_at: float = -1.0
 var crowd: bool = false
 var chief: bool = false
+## §13.11: a boss's room's own track (BossRoom.track: its BossDef's), &"" the tier's (a stand-in, the roof).
+var boss_track: StringName = &""
 ## An easter's room: its id, its place's name key and whether the wave line shows (true but where it says not).
 var easter: StringName = &""
 var place: StringName = &""

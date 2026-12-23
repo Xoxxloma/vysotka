@@ -190,15 +190,15 @@ func test_no_clockwork_file_plays_tier3_fight() -> bool:
 
 
 func test_the_kadrovik_and_the_chief_their_own_themes() -> bool:
-	var kadrovik := Contracts.room({"level": 3, "type": Tiers.BOSS, "layout": OfficeRooms.BOSS_HALL_ID, "crowd": true, "music": INDUSTRIAL})
+	var kadrovik := Contracts.room({"level": 3, "type": Tiers.BOSS, "layout": OfficeRooms.BOSS_HALL_ID, "crowd": true, "music": INDUSTRIAL, "boss_track": TierDef.boss_def(TierDef.KADROVIK).track})
 	check_eq(MusicDirector.track_for(false, true, null, kadrovik), KADROVIK, "§13.11 (76.2) the Kadrovik's hall: his tango")
 	check_eq(MusicDirector.track_for(false, true, null, _room(Tiers.ELITE, false, {"chief": true})), CHIEF, "«Начальник отдела»'s room: the procession")
 	check_eq(MusicDirector.track_for(false, true, null, _room(Tiers.ELITE, true, {"chief": true})), CHIEF, "his room crowded or not: his")
 	check_eq(MusicDirector.track_for(false, true, null, _room(Tiers.ELITE, false, {"chief": false})), PLAIN, "another elite room of tier 3: a fight, tier3_fight")
 	check_eq(MusicDirector.track_for(false, false, null, _room(Tiers.ELITE, false, {"chief": true})), &"", "his room out of the fight: none")
 	# The other bosses as they were.
-	check_eq(MusicDirector.track_for(false, true, null, Contracts.room({"level": 1, "type": Tiers.BOSS, "layout": &"boss_hall"})), &"trio_boss", "the Triple-Faced: hers")
-	check_eq(MusicDirector.track_for(false, true, null, Contracts.room({"level": 2, "type": Tiers.BOSS, "layout": AssemblyHall.ID})), MusicDirector.BRIGADE, "the Brigade: its")
+	check_eq(MusicDirector.track_for(false, true, null, Contracts.room({"level": 1, "type": Tiers.BOSS, "layout": &"boss_hall", "boss_track": TierDef.boss_def(TierDef.TRIO).track})), &"trio_boss", "the Triple-Faced: hers")
+	check_eq(MusicDirector.track_for(false, true, null, Contracts.room({"level": 2, "type": Tiers.BOSS, "layout": AssemblyHall.ID, "boss_track": TierDef.boss_def(TierDef.BRIGADE).track})), &"brigade_boss", "the Brigade: its")
 	check_eq(MusicDirector.track_for(false, true, null, Contracts.room({"level": 2, "type": Tiers.BOSS, "layout": RoomTemplates.TIER2_BOSS})), &"tier2_fight", "tier 2's stand-in: tier2_fight")
 	# The roof past three tiers (run/roof 1: level 4) and its stairs: tier 2's, as before.
 	_knob(&"run/roof", 1.0)
@@ -218,7 +218,7 @@ func test_the_bosses_themes_play_from_their_start() -> bool:
 	await frames(1)
 	_fight(music, _room(Tiers.FIGHT, false), 30.0)
 	check(MusicEntry.place(PLAIN) > 30.0, "control: tier3_fight's place kept (%.1f)" % MusicEntry.place(PLAIN))
-	for room: RoomInfo in [_room(Tiers.ELITE, false, {"chief": true, "music": PLAIN, "music_at": -1.0}), Contracts.room({"level": 3, "type": Tiers.BOSS, "layout": OfficeRooms.BOSS_HALL_ID, "music": PLAIN, "music_at": -1.0})]:
+	for room: RoomInfo in [_room(Tiers.ELITE, false, {"chief": true, "music": PLAIN, "music_at": -1.0}), Contracts.room({"level": 3, "type": Tiers.BOSS, "layout": OfficeRooms.BOSS_HALL_ID, "music": PLAIN, "music_at": -1.0, "boss_track": TierDef.boss_def(TierDef.KADROVIK).track})]:
 		Events.tier_room_started.emit(room)
 		Events.wave_started.emit(0, 1)
 		_step(music, 0.1)

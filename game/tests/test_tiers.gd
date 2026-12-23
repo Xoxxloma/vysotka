@@ -13,6 +13,8 @@ const S := &"support"
 const T := &"shooter"
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 const Contracts := preload("res://tests/stubs/contracts.gd")
+## §8с.1, §8с.12: the stand-in's brigadier comes with its wave (BrigadeRoom.BRIGADIER_WAVE).
+const BRIGADE_ROOM := preload("res://run/bosses/brigade_room.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
@@ -277,7 +279,7 @@ func test_tier_two_boss_stand_in_is_a_horde_with_the_brigadier_in_wave_three() -
 	check_eq(waves.size(), 4, "a horde's four waves")
 	for index in waves.size():
 		var elites := (waves[index] as Array).filter(func(enemy: Dictionary) -> bool: return enemy.get("elite", false))
-		if index == RunDirector.BRIGADIER_WAVE:
+		if index == BRIGADE_ROOM.BRIGADIER_WAVE:
 			check_eq(elites.size(), 1, "§8с.12 the brigadier in wave 3")
 			if not elites.is_empty():
 				# §8яв.2: no tier 1's enemy on tier 2 - the brute's place the loader's.

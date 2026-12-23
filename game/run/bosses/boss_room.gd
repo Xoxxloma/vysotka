@@ -34,6 +34,11 @@ func arena() -> StringName:
 	return def.arena
 
 
+## Its own track as its fight plays (§13.11, MusicDirector): its BossDef's; &"" the tier's.
+func track() -> StringName:
+	return def.track
+
+
 ## The room entered: its place picked, before it is laid out.
 func on_entered() -> void:
 	pass
@@ -73,6 +78,13 @@ func after_fall(_boss: Actor) -> void:
 ## The run ends in its room (won, died, left): what it keeps of the fight.
 func on_run_closed() -> void:
 	pass
+
+
+## Who killed the hero, asked of every level's boss (the run's endings): its BossDef.id when the blow `hit` is its
+## boss's - its body, its men, an attack of its that outlived it; `its_tier` the run on its tier, `here` in its own
+## room, where the room's other blows may be its too; "" not its.
+func killer_kind(_hit: HitInfo, _its_tier: bool, _here: bool) -> String:
+	return ""
 
 
 ## Its trophy waits till this body is gone (null - laid at once).

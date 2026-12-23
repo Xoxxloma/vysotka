@@ -84,16 +84,16 @@ func _port() -> BossRoom.BossPort:
 	room_port.on_watch_scrap = _watch_scrap
 	room_port.on_pay_scrap = _pay_scrap
 	room_port.on_floor_spot = _floor_spot
-	room_port.on_house_answer = _house_answer
-	room_port.on_extras = brigade_extras
+	room_port.on_house_answer = house_answer
+	room_port.on_extras = extras
 	room_port.on_roof_waves = roof_waves
 	room_port.on_roof_fight = start_roof_fight
 	room_port.on_roof_intro = start_roof_intro
 	return room_port
 
 
-## §8ц.2: the `key` of the run's answer of the house of `kind` (HouseMemory's kinds); "" none.
-func _house_answer(kind: StringName, key: String) -> String:
+## §8ц.2: the `key` of the run's answer of the house of `kind` (HouseMemory's kinds, a boss's id); "" none.
+func house_answer(kind: StringName, key: String) -> String:
 	if port.live.run == null:
 		return ""
 	for answer: Dictionary in port.live.run.house_answers:
@@ -110,7 +110,7 @@ func on_run_closed() -> void:
 
 ## §8у.14: the room's enemies besides its boss's body - alive (under their mark too) or still to come in (everyone
 ## of the waves but the boss itself).
-func brigade_extras() -> int:
+func extras() -> int:
 	var count := port.waves().pending_count()
 	for enemy in port.waves().get_enemies():
 		if is_instance_valid(enemy) and not (enemy is Actor and (enemy as Actor).has_trait(Traits.BOSS_BODY)):

@@ -109,9 +109,6 @@ const CAPTION_CARRIED := &"RUN_CAPTION_CARRIED"
 ## The tier boss's role; with no boss scene the last room is an elite brute with its retinue.
 const BOSS := &"boss"
 const LABEL_BOSS := &"RUN_LABEL_BOSS"
-## Rules §8с.1, §8с.12: the stand-in's brigadier, an elite brute, comes with
-## the horde's third wave (index 2); the room is won when all are down.
-const BRIGADIER_WAVE := 2
 ## Rules §8у.13: the engineer's «Стартовый выбор».
 const START_PICK := &"start_pick"
 ## Rules §8с.12: a thing lies this far off a belt or a press's plate at least.
@@ -192,12 +189,6 @@ func in_host_arena() -> bool:
 
 func host() -> Host:
 	return ctx.f1.stage_host()
-
-
-
-
-func house_trio() -> StringName:
-	return ctx.talks.house_trio()
 
 
 func house_guard() -> StringName:
@@ -482,8 +473,9 @@ func begin(run_seed: int) -> void:
 	# A new run: no tier's plan till it is laid below.
 	ctx.plan = null
 	ctx.talks.new_run()
-	# Rules §8ц.2: the house's answers to this run, chosen as it begins.
-	run.house_answers = HouseMemory.answers(Tiers.count(), Tiers.count() >= 2 and MetaStore.tier_reached() >= 2)
+	# Rules §8ц.2: the house's answers to this run, chosen as it begins - a boss's of the tiers it may reach.
+	var reach := mini(Tiers.count(), MetaStore.tier_reached())
+	run.house_answers = HouseMemory.answers(Tiers.count(), TierDef.boss_within(HouseMemory.last_boss(), reach))
 	if ctx.house != null:
 		ctx.house.begin_run()
 		ctx.house.tier_now = Tiers.start_tier()
@@ -1166,10 +1158,6 @@ func start_pick_due() -> bool:
 ## True while the starting chamber's choice is open (ModuleChoiceScreen).
 func is_start_pick() -> bool:
 	return ctx.talks.start_pick_open
-
-
-func brigade_extras() -> int:
-	return ctx.bosses.brigade_extras()
 
 
 func roof_board() -> LedBoard:

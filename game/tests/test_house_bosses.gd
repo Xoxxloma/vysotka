@@ -37,6 +37,12 @@ func _brigade(at_hero: Vector3 = Vector3(6.0, 0.0, 2.0)) -> Brigade:
 	return brigade
 
 
+## The house's answers to a run of 2 tiers that may reach tier `reach` (the last run's boss within it, as the
+## director asks them).
+func _answers(reach: int) -> Array[Dictionary]:
+	return HouseMemory.answers(2, TierDef.boss_within(HouseMemory.last_boss(), reach))
+
+
 func _until(what: Callable, most: float = 12.0) -> bool:
 	var left := most
 	while left > 0.0:
@@ -50,7 +56,7 @@ func _until(what: Callable, most: float = 12.0) -> bool:
 func test_the_trio_s_remembered_head_speaks_first() -> bool:
 	_knob(&"house/enabled", 1.0)
 	HouseMemory.wipe()
-	HouseMemory.keep_trio("cleaner")
+	HouseMemory.keep_boss(TierDef.boss_def(TierDef.TRIO).house_key, "cleaner")
 	MetaStore.set_boss_met()
 	for row: Array in [[&"run/basement", 0.0], [&"run/start_at_boss", 1.0], [&"boss/intro", 1.0], [&"story/intro", 0.0]]:
 		_knob(row[0], row[1])
@@ -59,7 +65,7 @@ func test_the_trio_s_remembered_head_speaks_first() -> bool:
 	add_node(_scene)
 	await physics_frames(3)
 	var director: RunDirector = _scene.get(&"director")
-	check_eq(director.house_trio(), &"cleaner", "§8ц.2 the house's answer: the cleaner")
+	check_eq(StringName(director.ctx.bosses.house_answer(TierDef.TRIO, "head")), &"cleaner", "§8ц.2 the house's answer: the cleaner")
 	var intro: BossIntro = null
 	for i in 300:
 		intro = _boss_intro()
@@ -85,10 +91,10 @@ func test_the_trio_s_remembered_head_speaks_first() -> bool:
 func test_no_memory_the_random_head_as_it_was() -> bool:
 	HouseMemory.wipe()
 	_knob(&"house/enabled", 1.0)
-	check(HouseMemory.answers(2, true).filter(func(a: Dictionary) -> bool: return a["kind"] == HouseMemory.TRIO).is_empty(), "§8ц.2 no flag, no answer")
-	HouseMemory.keep_trio("concierge")
+	check(_answers(2).filter(func(a: Dictionary) -> bool: return a["kind"] == TierDef.TRIO).is_empty(), "§8ц.2 no flag, no answer")
+	HouseMemory.keep_boss(TierDef.boss_def(TierDef.TRIO).house_key, "concierge")
 	_knob(&"house/enabled", 0.0)
-	check(HouseMemory.answers(2, true).is_empty(), "the house off: none")
+	check(_answers(2).is_empty(), "the house off: none")
 	return true
 
 
@@ -119,34 +125,34 @@ func test_the_formation_that_hurt_most_kept() -> bool:
 	brigade.hurt_by[Brigade.Form.LINE] = 20.0
 	check_eq(brigade.worst_form(), "ring", "§8ц.1 the ring hurt most: %s" % [brigade.hurt_by])
 	BRIGADE_ROOM.keep(brigade)
-	check_eq(HouseMemory.brigade_form(), "ring", "§8ц.1 kept in the house's memory")
+	check_eq(HouseMemory.boss_flag(TierDef.boss_def(TierDef.BRIGADE).house_key), "ring", "§8ц.1 kept in the house's memory")
 	# §8ц.8: the last run reached the Brigade's hall - its answer.
 	HouseMemory.keep_run({"paths": {}, "shots": {}, "boss": "brigade"})
-	var answers := HouseMemory.answers(2, true).filter(func(a: Dictionary) -> bool: return a["kind"] == HouseMemory.BRIGADE)
+	var answers := _answers(2).filter(func(a: Dictionary) -> bool: return a["kind"] == TierDef.BRIGADE)
 	check_eq(answers.size(), 1, "§8ц.2 the Brigade's answer")
 	if not answers.is_empty():
 		check_eq(Brigade.form_of(String(answers[0]["form"])), Brigade.Form.RING, "its formation")
-	check(HouseMemory.answers(2, false).filter(func(a: Dictionary) -> bool: return a["kind"] == HouseMemory.BRIGADE).is_empty(), "no Brigade in the run: none")
+	check(_answers(1).filter(func(a: Dictionary) -> bool: return a["kind"] == TierDef.BRIGADE).is_empty(), "no Brigade in the run: none")
 	return true
 
 
 func test_one_boss_answer_the_one_the_last_run_reached_last_in_order() -> bool:
 	_knob(&"house/enabled", 1.0)
 	HouseMemory.wipe()
-	HouseMemory.keep_trio("cook")
-	HouseMemory.keep_brigade("star")
+	HouseMemory.keep_boss(TierDef.boss_def(TierDef.TRIO).house_key, "cook")
+	HouseMemory.keep_boss(TierDef.boss_def(TierDef.BRIGADE).house_key, "star")
 	HouseMemory.keep_run({"paths": {}, "shots": {}, "boss": "trio"})
-	var kinds: Array = HouseMemory.answers(2, true).map(func(a: Dictionary) -> StringName: return a["kind"])
-	check_eq(kinds, [HouseMemory.TRIO], "§8ц.8 the last run fell in tier 1: the Trio's alone")
+	var kinds: Array = _answers(2).map(func(a: Dictionary) -> StringName: return a["kind"])
+	check_eq(kinds, [TierDef.TRIO], "§8ц.8 the last run fell in tier 1: the Trio's alone")
 	HouseMemory.keep_run({"paths": {}, "shots": {}, "boss": "brigade"})
-	kinds = HouseMemory.answers(2, true).map(func(a: Dictionary) -> StringName: return a["kind"])
-	check_eq(kinds, [HouseMemory.BRIGADE], "§8ц.8 it reached the Brigade's hall: the Brigade's alone")
+	kinds = _answers(2).map(func(a: Dictionary) -> StringName: return a["kind"])
+	check_eq(kinds, [TierDef.BRIGADE], "§8ц.8 it reached the Brigade's hall: the Brigade's alone")
 	HouseMemory.keep_run({"paths": {"1": {"vent": 3}, "2": {"stairs": 3}}, "shots": {"chain": 20}, "boss": "trio"})
-	kinds = HouseMemory.answers(2, true).map(func(a: Dictionary) -> StringName: return a["kind"])
+	kinds = _answers(2).map(func(a: Dictionary) -> StringName: return a["kind"])
 	check_eq(kinds, [HouseMemory.PATH, HouseMemory.GUARD, HouseMemory.PATH], "§8ц.8 the boss last: past the cap of 3")
 	_knob(&"house/max_answers", 4.0)
-	kinds = HouseMemory.answers(2, true).map(func(a: Dictionary) -> StringName: return a["kind"])
-	check_eq(kinds.back(), HouseMemory.TRIO, "the boss's answer last in the order")
+	kinds = _answers(2).map(func(a: Dictionary) -> StringName: return a["kind"])
+	check_eq(kinds.back(), TierDef.TRIO, "the boss's answer last in the order")
 	return true
 
 

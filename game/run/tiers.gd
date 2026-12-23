@@ -311,6 +311,11 @@ static func def(level: int) -> TierDef:
 	return out
 
 
+## The id of the run's first tier's boss (§8ц.8: the house's last boss with no run kept).
+static func first_boss() -> StringName:
+	return TierDef.boss_id_at(1)
+
+
 ## Adds the place `id` to every path's pool of level `level` for this run of the game (after the row's own: the
 ## draw over them unchanged); remove_place() takes it out.
 static func add_place(level: int, id: StringName) -> void:

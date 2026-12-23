@@ -599,8 +599,8 @@ foreign-id | game/rooms/room_layout.gd | 1 | game-developer | step 4
 foreign-id | game/rooms/room_templates.gd | 1 | game-developer | step 4
 foreign-id | game/rooms/wide_corridors.gd | 2 | game-developer | step 4
 foreign-id | game/run/archive.gd | 32 | game-developer | step 3
-foreign-id | game/run/bosses/brigade_room.gd | 3 | game-developer-3 | step 3
-foreign-id | game/run/bosses/trio_room.gd | 2 | game-developer-3 | step 3
+foreign-id | game/run/bosses/brigade_room.gd | 4 | game-developer-3 | step 3
+foreign-id | game/run/bosses/trio_room.gd | 3 | game-developer-3 | step 3
 foreign-id | game/run/brute_share.gd | 2 | game-developer | step 3
 foreign-id | game/run/card_marks.gd | 2 | game-developer | step 3
 foreign-id | game/run/cards/crossings.gd | 12 | game-developer | step 3
@@ -613,7 +613,6 @@ foreign-id | game/run/decrees/flood.gd | 1 | game-developer | step 3
 foreign-id | game/run/decrees/heavy.gd | 2 | game-developer | step 3
 foreign-id | game/run/decrees/silence.gd | 3 | game-developer | step 3
 foreign-id | game/run/director/bosses.gd | 15 | game-developer | step 3
-foreign-id | game/run/director/endings.gd | 5 | game-developer | step 3
 foreign-id | game/run/director/events.gd | 2 | game-developer | step 3
 foreign-id | game/run/director/f1.gd | 10 | game-developer | step 3
 foreign-id | game/run/director/fight.gd | 5 | game-developer | step 3
@@ -625,7 +624,7 @@ foreign-id | game/run/easter/corridor_room.gd | 2 | game-developer | step 3
 foreign-id | game/run/easter/night_shift.gd | 3 | game-developer | step 3
 foreign-id | game/run/fight_metrics.gd | 40 | game-developer | step 3
 foreign-id | game/run/foreman_norm.gd | 1 | game-developer | step 3
-foreign-id | game/run/house_memory.gd | 11 | game-developer | step 3
+foreign-id | game/run/house_memory.gd | 8 | game-developer | step 3
 foreign-id | game/run/meta_perks.gd | 6 | game-developer | step 3
 foreign-id | game/run/neighbour_talks.gd | 1 | game-developer | step 3
 foreign-id | game/run/office_force.gd | 66 | game-developer | step 3

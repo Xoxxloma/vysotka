@@ -266,6 +266,7 @@ func start_tier_room() -> void:
 	var waves := _room_wave_defs(type, _table_waves(slot, type, rng, def, roles, boss), boss)
 	port.scene.waves().crowded = _crowd and Tiers.FIGHTING.has(type)
 	_info = _told_room(slot, pick, decree_id, layout, waves.size())
+	_info.boss_track = boss.track() if boss != null else &""
 	port.reseed_loot()
 	Events.tier_room_started.emit(_info.copy())
 	if not waves.is_empty():

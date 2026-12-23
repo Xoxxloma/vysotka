@@ -6,15 +6,10 @@ extends Node
 
 const SECTION := "house"
 const RUNS_KEY := "runs"
-const TRIO_KEY := "trio_head"
-const BRIGADE_KEY := "brigade_form"
-## The answers' kinds.
+## The answers' kinds (a boss's answer is of its id: BossDef.house_*).
 const PATH := &"path"
 const GUARD := &"guard"
-const TRIO := &"trio"
-const BRIGADE := &"brigade"
-## §8ц.8: one boss's answer a run - the boss the last run reached
-## (TRIO or BRIGADE, its record's "boss"), last in the order.
+## §8ц.8: one boss's answer a run - the boss the last run reached (its record's "boss"), last in the order.
 const BOSS := &"boss"
 ## The order answers are taken in past house/max_answers.
 const ORDER: Array[StringName] = [PATH, GUARD, PATH, BOSS]
@@ -65,14 +60,10 @@ static func runs() -> Array:
 	return MetaStore.house_value(RUNS_KEY, []) as Array
 
 
-## The Trio's head she fell under in the last fight ("" none); the Brigade's
-## formation that hurt most in the last fight with it ("" none).
-static func trio_head() -> String:
-	return String(MetaStore.house_value(TRIO_KEY, ""))
-
-
-static func brigade_form() -> String:
-	return String(MetaStore.house_value(BRIGADE_KEY, ""))
+## §8ц.1: a boss's flag of its last fight under its room's key (the Trio's head she fell under, the Brigade's
+## formation that hurt most); "" none.
+static func boss_flag(key: String) -> String:
+	return String(MetaStore.house_value(key, ""))
 
 
 ## F1 «сбросить память дома».
@@ -90,12 +81,8 @@ static func keep_run(record: Dictionary) -> void:
 	MetaStore.set_house_value(RUNS_KEY, all)
 
 
-static func keep_trio(head: String) -> void:
-	MetaStore.set_house_value(TRIO_KEY, head)
-
-
-static func keep_brigade(form: String) -> void:
-	MetaStore.set_house_value(BRIGADE_KEY, form)
+static func keep_boss(key: String, flag: String) -> void:
+	MetaStore.set_house_value(key, flag)
 
 
 # --- the answers -----------------------------------------------------------------------
@@ -143,9 +130,10 @@ static func module_answer() -> StringName:
 
 
 ## §8ц.2: the run's answers - in ORDER, the ready ones, no more than
-## house/max_answers: [{kind, tier?, path?, module?, head?, form?, line}].
-## `tiers`: the tiers the run may go through; `brigade`: the run may meet it.
-static func answers(tiers: int, brigade: bool) -> Array[Dictionary]:
+## house/max_answers: [{kind, tier?, path?, module?, line, ...}].
+## `tiers`: the tiers the run may go through; `boss`: the boss the last run reached when the run may meet it
+## (TierDef.boss_within; null none) - its answer at the boss's place in the order.
+static func answers(tiers: int, boss: BossDef) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if not enabled():
 		return out
@@ -172,14 +160,9 @@ static func answers(tiers: int, brigade: bool) -> Array[Dictionary]:
 					out.append({"kind": GUARD, "module": module, "line": StringName("HOUSE_GUARD_" + String(module).to_upper())})
 			BOSS:
 				# §8ц.8: the boss the last run reached - its answer, none without its flag.
-				if last_boss() == BRIGADE:
-					var form := brigade_form()
-					if brigade and form != "":
-						out.append({"kind": BRIGADE, "form": StringName(form), "line": &"HOUSE_BOSS2"})
-				else:
-					var head := trio_head()
-					if head != "":
-						out.append({"kind": TRIO, "head": StringName(head), "line": &"HOUSE_BOSS1"})
+				var flag := boss_flag(boss.house_key) if boss != null and boss.house_key != "" else ""
+				if flag != "":
+					out.append({"kind": boss.id, boss.house_field: StringName(flag), "line": boss.house_line})
 	return out
 
 
@@ -200,20 +183,20 @@ static func _path_tail(path: StringName, tier: int) -> String:
 	return tails[path] if tails.has(path) else String(path).to_upper()
 
 
-## §8ц.8: the boss the last run in the window reached (BRIGADE its hall, else
-## TRIO: tier 1 or her fight); TRIO with no run kept.
+## §8ц.8: the boss the last run in the window reached (the room of a boss it entered says so: reach); tier 1's
+## with no run kept.
 static func last_boss() -> StringName:
 	var all := runs()
 	if all.is_empty():
-		return TRIO
-	return StringName((all[all.size() - 1] as Dictionary).get("boss", String(TRIO)))
+		return Tiers.first_boss()
+	return StringName((all[all.size() - 1] as Dictionary).get("boss", String(Tiers.first_boss())))
 
 
 # --- the run's count ---------------------------------------------------------------------
 
 ## The run begins: its counters from nothing.
 func begin_run() -> void:
-	counting = {"paths": {}, "shots": {}, "boss": String(TRIO)}
+	counting = {"paths": {}, "shots": {}, "boss": String(Tiers.first_boss())}
 	_counting_on = true
 	if not Events.path_chosen.is_connected(_on_path_chosen):
 		Events.path_chosen.connect(_on_path_chosen)
@@ -230,7 +213,7 @@ func end_run() -> void:
 		keep_run(counting)
 
 
-## §8ц.8: the run reached `boss`'s fight (the director, at the Brigade's hall).
+## §8ц.8: the run reached `boss`'s fight (its room, as it is entered).
 func reach(boss: StringName) -> void:
 	if _counting_on:
 		counting["boss"] = String(boss)

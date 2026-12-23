@@ -244,7 +244,7 @@ func test_psychosis_the_slider_and_a_missing_track() -> bool:
 ## neighbour's room out of a fight the same; a fight its tier's (tier1_fight; tier2_fight on tier 2 and the
 ## roof); the Trio's trio_boss and the Brigade's brigade_boss. All six tracks there and looped.
 func test_the_music_by_its_place() -> bool:
-	for id: StringName in [MusicDirector.MENU, MusicDirector.SHELTER, &"tier1_fight", &"tier2_fight", &"trio_boss", MusicDirector.BRIGADE]:
+	for id: StringName in [MusicDirector.MENU, MusicDirector.SHELTER, &"tier1_fight", &"tier2_fight", &"trio_boss", &"brigade_boss"]:
 		check(MusicDirector.is_there(id), "§13.11 (4214723a) %s is in the game" % id)
 		var stream := load(MusicDirector.DIR % id) as AudioStream if MusicDirector.is_there(id) else null
 		check(stream != null and bool(stream.get(&"loop")), "§13.11 (4214723a) %s imported looped" % id)
@@ -255,8 +255,8 @@ func test_the_music_by_its_place() -> bool:
 		["a fight of tier 2", true, Contracts.room({"type": Tiers.FIGHT, "level": 2}), &"tier2_fight"],
 		# The roof past the run's last tier (§8ф.1): its level by the game's tiers.
 		["a fight on the roof", true, Contracts.room({"type": Tiers.FIGHT, "level": Tiers.count() + 1}), &"tier2_fight"],
-		["the Trio's fight", true, Contracts.room({"type": Tiers.BOSS, "level": 1}), &"trio_boss"],
-		["the Brigade's fight", true, Contracts.room({"type": Tiers.FIGHT, "level": 2, "layout": AssemblyHall.ID}), MusicDirector.BRIGADE],
+		["the Trio's fight", true, Contracts.room({"type": Tiers.BOSS, "level": 1, "boss_track": TierDef.boss_def(TierDef.TRIO).track}), &"trio_boss"],
+		["the Brigade's fight", true, Contracts.room({"type": Tiers.BOSS, "level": 2, "layout": AssemblyHall.ID, "boss_track": TierDef.boss_def(TierDef.BRIGADE).track}), &"brigade_boss"],
 	]
 	for row: Array in rows:
 		check_eq(MusicDirector.track_for(false, bool(row[1]), null, row[2]), row[3], "§13.11 (6629e891) %s: %s" % [row[0], row[3]])

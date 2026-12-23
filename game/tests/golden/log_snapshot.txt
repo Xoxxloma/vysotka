@@ -858,6 +858,7 @@ log tier roof. won bool
 log tier scrap_meta int
 log tier scrap_run int
 log tier time_sec float
+room1 info boss_track StringName
 room1 info camera_top bool
 room1 info chief bool
 room1 info choice bool
@@ -889,6 +890,7 @@ room1 info tier_rooms int
 room1 info type StringName
 room1 info wave_line bool
 room1 info waves int
+room2 info boss_track StringName
 room2 info camera_top bool
 room2 info chief bool
 room2 info choice bool
@@ -920,6 +922,7 @@ room2 info tier_rooms int
 room2 info type StringName
 room2 info wave_line bool
 room2 info waves int
+room3 info boss_track StringName
 room3 info camera_top bool
 room3 info chief bool
 room3 info choice bool

@@ -321,7 +321,7 @@ func test_tier_two_s_boss_the_brigade_with_its_knob() -> bool:
 	found.begin_break(1.0)
 	await seconds(4.0)
 	check_eq(_waves.alive_count(), before + 3, "§8у.14 three standing: a break lets nobody in")
-	check_eq(_director.brigade_extras(), 3, "the director's count of them")
+	check_eq(_director.ctx.bosses.extras(), 3, "the run's count of them")
 	for step in 10:
 		if not found.is_active():
 			break

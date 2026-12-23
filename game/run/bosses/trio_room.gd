@@ -35,7 +35,7 @@ func on_begun(_took: bool) -> void:
 	var cue := STAGE_CUE.new(STAGE_CUE.TRIO)
 	cue.waves = port.waves
 	cue.full = not _met_before or port.tuned(&"boss/intro_full") >= 0.5
-	cue.remembered = StringName(port.house_answer(HouseMemory.TRIO, "head"))
+	cue.remembered = StringName(port.house_answer(def.id, "head"))
 	port.entrance(cue)
 
 
@@ -52,7 +52,12 @@ func after_fall(boss: Actor) -> void:
 	Archive.open_card(def.role)
 	# §8ц.1: the head she fell under, the house's flag.
 	if HouseMemory.enabled() and her != null:
-		HouseMemory.keep_trio(String(her.persona))
+		HouseMemory.keep_boss(def.house_key, String(her.persona))
+
+
+## Her blow on her tier (§8як.1 "trio").
+func killer_kind(hit: HitInfo, its_tier: bool, _here: bool) -> String:
+	return String(def.id) if its_tier and is_instance_valid(hit.source) and hit.source is Boss else ""
 
 
 func trophy_spot() -> Vector3:

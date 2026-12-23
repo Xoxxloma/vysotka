@@ -63,7 +63,8 @@ func floor_spot(at: Vector3) -> Vector3:
 	return on_floor_spot.call(at)
 
 
-## §8ц.2: the `key` of the run's answer of the house of `kind` (HouseMemory's kinds: "head", "form"); "" none.
+## §8ц.2: the `key` of the run's answer of the house of `kind` (a boss's id: its answer's flag, "head", "form");
+## "" none.
 func house_answer(kind: StringName, key: String) -> String:
 	return on_house_answer.call(kind, key)
 

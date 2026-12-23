@@ -17,37 +17,43 @@ const ROOF_BOSS := &"roof"
 ## Their scripts and scenes by path (BossDef); the arenas are RoomTemplates' ids (§8а.12 her lobby, §8у.9 the
 ## Brigade's assembly hall, §8яэ.4 the Kadrovik's hall, §8с.12 tier 4's pillar hall, §8ф.2 the roof); the sign
 ## over a boss's door (§8с.1, §8яэ.2: "" the Trio's three lines), its room's notices' set (§8р.1), its room's own
-## track (§13.11: MusicDirector's; &"" the tier's first - the Brigade's is its hall's, MusicDirector), its trophies
-## (§8щ.1, ModuleDb.TROPHY_ROWS).
+## track (§13.11: MusicDirector's; &"" the tier's first; its room may play none: BossRoom.track), its trophies
+## (§8щ.1, ModuleDb.TROPHY_ROWS), the flag of its last fight the house keeps and answers with (§8ц.1-2: the Trio's
+## head, the Brigade's formation; "" none).
 const BOSSES: Dictionary[StringName, Dictionary] = {
 	TRIO: {
 		"id": TRIO, "name_key": &"NAME_TRIO", "role": &"boss", "scene": "res://enemies/boss.tscn",
 		"room": "res://run/bosses/trio_room.gd", "arena": &"boss_lobby", "intro": "res://story/boss_intro.gd",
 		"track": &"trio_boss", "board": &"BOSS1", "sign_key": &"",
 		"trophies": [&"thermo_loop", &"ram_drive", &"watch_code", &"desync"],
+		"house_key": "trio_head", "house_field": "head", "house_line": &"HOUSE_BOSS1",
 	},
 	BRIGADE: {
 		"id": BRIGADE, "name_key": &"HUD_BRIGADE", "role": &"brigade", "scene": "res://enemies/brigade.tscn",
 		"room": "res://run/bosses/brigade_room.gd", "arena": &"brigade_hall", "intro": "res://story/brigade_intro.gd",
-		"track": &"", "board": &"BOSS2", "sign_key": &"ROUTE_T2_BOSS",
+		"track": &"brigade_boss", "board": &"BOSS2", "sign_key": &"ROUTE_T2_BOSS",
 		"trophies": [&"coupling", &"counter_plan", &"smoke_break", &"hot_shop"],
+		"house_key": "brigade_form", "house_field": "form", "house_line": &"HOUSE_BOSS2",
 	},
 	KADROVIK: {
 		"id": KADROVIK, "name_key": &"KADR_BAR", "role": &"kadr", "scene": "res://enemies/kadrovik.tscn",
 		"room": "res://run/bosses/kadrovik_room.gd", "arena": &"t3_boss_hall", "intro": "", "track": &"kadrovik_boss",
 		"board": &"BOSS3", "sign_key": &"ROUTE_T3_BOSS",
 		"trophies": [&"flourish", &"rubber_stamp", &"penalty", &"personal_file"],
+		"house_key": "", "house_field": "", "house_line": &"",
 	},
 	T4_STUB: {
 		"id": T4_STUB, "name_key": &"", "role": &"", "scene": "", "room": "res://run/bosses/stand_in_room.gd",
 		"arena": &"t4_pillar_hall", "intro": "", "track": &"", "board": &"T4_STUB", "sign_key": &"ROUTE_T4_BOSS",
 		"trophies": [],
+		"house_key": "", "house_field": "", "house_line": &"",
 	},
 	ROOF_BOSS: {
 		"id": ROOF_BOSS, "name_key": &"CARD_CORE_TITLE", "role": &"house_core",
 		"scene": "res://enemies/house_core.tscn",
 		"room": "res://run/bosses/roof_room.gd", "arena": &"roof", "intro": "res://story/roof_intro.gd", "track": &"",
 		"board": &"ROOF", "sign_key": &"ROUTE_T2_BOSS", "trophies": [],
+		"house_key": "", "house_field": "", "house_line": &"",
 	},
 }
 
@@ -334,6 +340,31 @@ static func tier_boss(at: int) -> BossDef:
 		return null
 	var boss_id: StringName = TABLE[at]["boss"]
 	return boss_def(boss_id)
+
+
+## The id of tier `at`'s boss (the one given it first: give_boss); &"" for a tier past TABLE.
+static func boss_id_at(at: int) -> StringName:
+	if _boss_registry.has(at):
+		return _boss_registry[at].id
+	return TABLE[at]["boss"] if TABLE.has(at) else &""
+
+
+## §8ц.8: the boss `id` of a tier within `top` (the tiers the run may go through and the player has reached);
+## null for another or one past it.
+static func boss_within(id: StringName, top: int) -> BossDef:
+	for at: int in TABLE:
+		if boss_id_at(at) == id:
+			return tier_boss(at) if at <= top else null
+	return null
+
+
+## Every level's boss, tier 1's first, the roof's last (tier_boss: a given one in place of its row's).
+static func bosses() -> Array[BossDef]:
+	var out: Array[BossDef] = []
+	for at: int in TABLE:
+		out.append(tier_boss(at))
+	out.append(boss_def(ROOF["boss"]))
+	return out
 
 
 ## The extension point of a new boss (docs/engineering.md §14 П4): level `at` (Tiers.def's level) has `given` in place

@@ -6,6 +6,12 @@ const KADR_LINES := preload("res://enemies/kadr_lines.gd")
 const CARD_LEVELS := preload("res://run/card_levels.gd")
 ## §8яф.22: his trophy's case this far before his desk's spot (his body and the step to it: Kadrovik.desk_front).
 const DESK_FRONT := 2.2
+## The tags of his own attacks - a stamp's blow and its «ОТКАЗАНО», a line, a ring; one that outlived him carries
+## itself as its source (kadr_stamp.gd and the rest).
+const KADR_TAGS: Array[StringName] = [
+	preload("res://enemies/kadr_stamp.gd").TAG, preload("res://enemies/kadr_stamp.gd").REFUSAL_TAG,
+	preload("res://enemies/kadr_resolution.gd").TAG, preload("res://enemies/kadr_circular.gd").TAG,
+]
 
 
 func waves(_rng: RandomNumberGenerator) -> Array:
@@ -28,6 +34,19 @@ func _house() -> KADR_LINES.House:
 	file.now = port.house.counting if port.house != null else {}
 	file.path_min = roundi(HouseMemory.tuned(&"house/path_min"))
 	return file
+
+
+## He killed the hero (§8як.1 "kadrovik", as the Brigade with its men): his own blow (his stamps, sheets, lines and
+## rings carry him as their source), an attack of his kinds that outlived him (KADR_TAGS), or an enemy's blow in his
+## hall (`here`): only he and the clerks of his «По вызову» fight there - theirs, or a sheet's, a clerk's shot's or an
+## archive file's whose thrower is gone.
+func killer_kind(hit: HitInfo, _its_tier: bool, here: bool) -> String:
+	var from := is_instance_valid(hit.source)
+	if (from and hit.source is Kadrovik) or KADR_TAGS.has(hit.tag):
+		return String(def.id)
+	if here and ((from and hit.source is Enemy) or (not from and [Rivet.TAG, FallingChunk.TAG].has(hit.tag))):
+		return String(def.id)
+	return ""
 
 
 ## His fall (kadr_fall.gd) takes everything of his with him: his trophy waits till he is gone (where the hero stood

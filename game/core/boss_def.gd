@@ -1,13 +1,14 @@
 ## One boss as data (docs/engineering.md §14 П4, П11): everything a boss differs by from the others, in one row - its
 ## body's scene, the rules of its room (a BossRoom script), its arena, its entrance, its track, its boards, its
-## trophies. The run reads the fields and names no boss; the scripts and scenes go by path (a preload would close a
+## trophies, the flag the house keeps of it. The run reads the fields and names no boss; the scripts and scenes go by path (a preload would close a
 ## load cycle: a boss's scene leads back to the run). from_row() checks the row's keys.
 class_name BossDef
 extends RefCounted
 
 ## The keys of a row, each once: a row missing one or holding another is no boss (from_row).
 const KEYS: Array[String] = [
-	"id", "name_key", "role", "scene", "room", "arena", "intro", "track", "board", "sign_key", "trophies",
+	"id", "name_key", "role", "scene", "room", "arena", "intro", "track", "board", "sign_key", "trophies", "house_key",
+	"house_field", "house_line",
 ]
 
 ## Its id: its name in the summary, the log, the shelter's talks and the house's memory (&"kadrovik").
@@ -31,6 +32,11 @@ var board: StringName
 var sign_key: StringName
 ## The trophies its fall gives (§8щ.1, ModuleDb's trophy rows' ids).
 var trophies: Array[StringName] = []
+## §8ц.1-2: the flag of its last fight the house keeps - its key in the house's save (HouseMemory.keep_boss; "" none),
+## the field of the house's answer it fills and the answer's line.
+var house_key: String
+var house_field: String
+var house_line: StringName
 
 
 ## The boss of `row` (KEYS, each once); null, with an error, for a row missing a key or holding one more.
@@ -51,6 +57,9 @@ static func from_row(row: Dictionary) -> BossDef:
 	out.board = row["board"]
 	out.sign_key = row["sign_key"]
 	out.trophies.assign(row["trophies"] as Array)
+	out.house_key = row["house_key"]
+	out.house_field = row["house_field"]
+	out.house_line = row["house_line"]
 	return out
 
 
@@ -68,6 +77,9 @@ func with_track(p_track: StringName) -> BossDef:
 	out.board = board
 	out.sign_key = sign_key
 	out.trophies = trophies.duplicate()
+	out.house_key = house_key
+	out.house_field = house_field
+	out.house_line = house_line
 	return out
 
 

@@ -16,7 +16,7 @@ static func keep(brigade: Brigade) -> void:
 		return
 	var worst := brigade.worst_form()
 	if worst != "":
-		HouseMemory.keep_brigade(worst)
+		HouseMemory.keep_boss(TierDef.boss_def(TierDef.BRIGADE).house_key, worst)
 
 
 ## §8у (§8яэ.2): the Brigade fights with t2boss/brigade on; its stand-in else.
@@ -29,10 +29,15 @@ func arena() -> StringName:
 	return def.arena if _brigade_on() else RoomTemplates.TIER2_BOSS
 
 
+## §13.11: its hall plays its own track; the stand-in's the tier's.
+func track() -> StringName:
+	return def.track if _brigade_on() else &""
+
+
 ## §8ц.8: the run reached the Brigade's hall - the boss the house will answer next.
 func on_entered() -> void:
 	if port.house != null:
-		port.house.reach(HouseMemory.BRIGADE)
+		port.house.reach(def.id)
 
 
 ## §8у: one wave of one, at the hall's spawn point, timed (§8в.15); the stand-in's horde with the brigadier else.
@@ -52,7 +57,7 @@ func on_spawned(boss: Actor) -> void:
 	# Its draws the run's: the same seed, the same fight.
 	brigade.seed_rng(hash([port.run.run_seed, Brigade.ROLE]))
 	# §8ц.2: the house remembers the formation that hurt most; §8ц.1 the one that hurts most this time kept as it falls.
-	brigade.remembered = Brigade.form_of(port.house_answer(HouseMemory.BRIGADE, "form"))
+	brigade.remembered = Brigade.form_of(port.house_answer(def.id, "form"))
 	brigade.fell.connect(_keep.bind(brigade))
 	# §8ч.2: its card at its fall.
 	brigade.fell.connect(func() -> void: Archive.open_card(Brigade.ROLE))
@@ -104,6 +109,14 @@ func trophy_spot() -> Vector3:
 				return worker.global_position
 		return brigade.global_position
 	return super()
+
+
+## Its blow wherever it lands (§8як.1 "brigade"): its chain or one of its men.
+func killer_kind(hit: HitInfo, _its_tier: bool, _here: bool) -> String:
+	var source := hit.source
+	if is_instance_valid(source) and (source is Brigade or source is BrigadeWorker or source is BrigadeChain):
+		return String(def.id)
+	return ""
 
 
 ## §8ц.1: the run ends in its fight - the formation that hurt most kept.
