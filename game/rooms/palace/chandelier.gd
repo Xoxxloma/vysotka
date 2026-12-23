@@ -50,7 +50,9 @@ func setup(p_centre: Vector2, p_order: int = -1) -> Node3D:
 
 ## A room thing (RoomThings.CHANDELIER): its entry {at, order}.
 func lay(_layout: RoomLayout, entry: Dictionary) -> void:
-	setup(entry["at"], entry["order"])
+	var at: Vector2 = entry["at"]
+	var p_order: int = entry["order"]
+	setup(at, p_order)
 
 
 static func first() -> float:

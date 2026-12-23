@@ -44,7 +44,11 @@ func setup(p_from: Vector2, p_to: Vector2, p_inward: Vector2, p_live: PackedInt3
 
 
 func lay(_layout: RoomLayout, entry: Dictionary) -> void:
-	setup(entry["from"], entry["to"], entry["inward"], entry["live"])
+	var p_from: Vector2 = entry["from"]
+	var p_to: Vector2 = entry["to"]
+	var p_inward: Vector2 = entry["inward"]
+	var p_live: PackedInt32Array = entry["live"]
+	setup(p_from, p_to, p_inward, p_live)
 
 
 ## Its length and its sections' count (each about SECTION long).

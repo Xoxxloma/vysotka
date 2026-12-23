@@ -82,9 +82,9 @@ static func applause_of(arena: Node) -> LedBoard:
 	return arena.find_child(APPLAUSE_NODE, true, false) as LedBoard if arena != null else null
 
 
-static func _box(parent: Node3D, name: String, at: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
+static func _box(parent: Node3D, node_name: String, at: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
 	var mesh := MeshInstance3D.new()
-	mesh.name = name
+	mesh.name = node_name
 	var box := BoxMesh.new()
 	box.size = size
 	var material := StandardMaterial3D.new()
@@ -101,9 +101,9 @@ static func _box(parent: Node3D, name: String, at: Vector3, size: Vector3, color
 	return mesh
 
 
-static func _capsule(parent: Node3D, name: String, at: Vector3, color: Color) -> MeshInstance3D:
+static func _capsule(parent: Node3D, node_name: String, at: Vector3, color: Color) -> MeshInstance3D:
 	var mesh := MeshInstance3D.new()
-	mesh.name = name
+	mesh.name = node_name
 	var capsule := CapsuleMesh.new()
 	capsule.radius = 0.22
 	capsule.height = 1.1

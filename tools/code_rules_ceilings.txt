@@ -885,7 +885,6 @@ gd-warning | game/rooms/machine_press.gd | 4 | game-developer | step 4
 gd-warning | game/rooms/office_rooms.gd | 1 | game-developer | step 4
 gd-warning | game/rooms/offices.gd | 5 | game-developer | step 4
 gd-warning | game/rooms/palace.gd | 1 | game-developer | step 4
-gd-warning | game/rooms/palace/chandelier.gd | 2 | game-developer | step 4
 gd-warning | game/rooms/palace/footlights.gd | 1 | game-developer | step 4
 gd-warning | game/rooms/palace/palace_dress.gd | 14 | game-developer | step 4
 gd-warning | game/rooms/palace/palace_floor.gd | 1 | game-developer | step 4
