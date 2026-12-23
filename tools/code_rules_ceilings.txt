@@ -536,7 +536,7 @@ foreign-id | game/art/shock_look.gd | 7 | game-developer-3 | step 1
 foreign-id | game/audio/audio_director.gd | 2 | game-developer | step 5
 foreign-id | game/audio/enemy_sfx.gd | 12 | game-developer | step 5
 foreign-id | game/audio/hero_world_sounds.gd | 2 | game-developer | step 5
-foreign-id | game/audio/more_sfx.gd | 9 | game-developer | step 5
+foreign-id | game/audio/more_sfx.gd | 2 | game-developer | step 5
 foreign-id | game/audio/music_variants.gd | 1 | game-developer | step 3
 foreign-id | game/audio/sfx_synth.gd | 2 | game-developer | step 5
 foreign-id | game/combat/strike.gd | 1 | game-developer | step 1
@@ -545,7 +545,7 @@ foreign-id | game/drum/drum.gd | 7 | game-developer | step 2
 foreign-id | game/drum/drum_controller.gd | 2 | game-developer | step 2
 foreign-id | game/drum/hot_billet.gd | 1 | game-developer | step 2
 foreign-id | game/drum/hot_billet_look.gd | 1 | game-developer | step 2
-foreign-id | game/drum/module_levels.gd | 6 | game-developer | step 2
+foreign-id | game/drum/module_levels.gd | 4 | game-developer | step 2
 foreign-id | game/drum/next_shot.gd | 3 | game-developer | step 2
 foreign-id | game/drum/psychosis_loop.gd | 1 | game-developer | step 2
 foreign-id | game/drum/shooter_effects.gd | 3 | game-developer | step 2
@@ -631,7 +631,7 @@ foreign-id | game/run/run_director.gd | 4 | game-developer | step 3
 foreign-id | game/run/run_log.gd | 12 | game-developer | step 3
 foreign-id | game/run/run_log_bosses.gd | 6 | game-developer | step 3
 foreign-id | game/run/run_log_drum.gd | 8 | game-developer | step 3
-foreign-id | game/run/run_log_profile.gd | 3 | game-developer | step 3
+foreign-id | game/run/run_log_profile.gd | 1 | game-developer | step 3
 foreign-id | game/run/run_log_tier.gd | 1 | game-developer | step 3
 foreign-id | game/run/run_summary.gd | 1 | game-developer | step 3
 foreign-id | game/run/soft_start.gd | 4 | game-developer | step 3
