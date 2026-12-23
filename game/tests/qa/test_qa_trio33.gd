@@ -1,6 +1,6 @@
 ## Acceptance, rules §8yan.8, the cook's part (the cleaner's: test_qa_boss_cleaner): her boiling puddles
 ## boss/cook/boil_puddle_radius with the steam by their size; her ladle x boss/cook/ladle_scale, her series and blow
-## from above reaching its end, at the blow's hit the ladle down in its circle. PENDING till boss/cook/ladle_scale.
+## from above reaching its end, at the blow's hit the ladle down in its circle.
 extends "res://tests/qa/qa_base.gd"
 
 const PUDDLE := 1.5
@@ -101,16 +101,12 @@ func _ladle_reach(boss: Enemy, ladle: Node3D) -> void:
 	check(farthest <= circle + SLACK, "§8ян.8 her ladle never past the blow's circle: %.2f m (its far edge %.2f)" % [farthest, circle])
 
 
-## The cook `ahead` m to the hero's right, still (no turn of the heads, no walk), stepped in; null (and PENDING)
-## while the game has no boss/cook/ladle_scale.
+## The cook `ahead` m to the hero's right, still (no turn of the heads, no walk), stepped in. No check of the knob
+## before her: Tuning knows a key only once something has read it, so «no default yet» depends on the tests before.
 func _cook(run_seed: int, knobs: Dictionary, ahead: float) -> Enemy:
 	await start_main(run_seed, CALM.merged(knobs, true))
 	no_hit_stop()
 	await stage()
-	if Tuning.default_of(&"boss/cook/ladle_scale") <= 0.0 and not Tuning.has_key(&"boss/cook/ladle_scale"):
-		pending("§8ян.8 the cook's ladle and puddles - awaits boss/cook/ladle_scale in the game")
-		await finish()
-		return null
 	place_player(HERO)
 	var boss: Enemy = (load("res://enemies/%s.tscn" % "boss") as PackedScene).instantiate()
 	boss.setup(player, arena.nav)
