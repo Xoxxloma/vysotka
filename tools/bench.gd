@@ -23,6 +23,8 @@
 # autoloads exist): the game's scripts are loaded at run time.
 extends SceneTree
 
+## The run's states (RunDirector extends it).
+const RUN_LIVE := preload("res://run/run_live.gd")
 const SITUATIONS := ["fight", "horde", "horde_psy75", "boss", "shelter", "workshop", "brigade", "roof", "flats", "worst", "brigade_worst", "route"]
 ## Plan 26, А7 (the night bot's SPIKE lines: the first loads): route - a run from
 ## its first frame, the shelter, the hall and the rooms by the bot, till ROUTE_END
@@ -184,7 +186,7 @@ func _play(scene: Node) -> void:
 	var health: Node = player.get_node(^"Health")
 	var bot: Object = (load("res://tests/soak/soak_bot.gd") as GDScript).new()
 	bot.set(&"_tree", self)
-	var states: Dictionary = (director.get_script() as Script).get_script_constant_map()["State"]
+	var states: Dictionary = RUN_LIVE.State
 	if _situation == "route":
 		await _play_route(director, player, waves, arena, drum, health, bot, states)
 		bot.call(&"_release_all")
