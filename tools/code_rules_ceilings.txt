@@ -127,7 +127,6 @@ gd-warning | game/art_test/art_props.gd | 2
 gd-warning | game/art_test/art_room.gd | 4
 gd-warning | game/art_test/boss_view.gd | 10
 gd-warning | game/art_test/palace_hazards_view.gd | 2
-gd-warning | game/audio/audio_buses.gd | 1
 gd-warning | game/audio/audio_director.gd | 2
 gd-warning | game/audio/hero_world_sounds.gd | 4
 gd-warning | game/audio/music_director.gd | 11
@@ -140,6 +139,7 @@ gd-warning | game/combat/crit.gd | 4
 gd-warning | game/combat/fists.gd | 1
 gd-warning | game/combat/grab.gd | 2
 gd-warning | game/combat/strike.gd | 8
+gd-warning | game/core/audio_buses.gd | 1
 gd-warning | game/core/save/meta_store.gd | 50
 gd-warning | game/core/save/save_file.gd | 5
 gd-warning | game/core/world_time.gd | 2
@@ -1066,7 +1066,6 @@ layer-frame | game/ui/run_overlay.gd | 17
 layer-frame | game/waves/wave_director.gd | 2
 layer-up | game/art/held_things.gd | 1
 layer-up | game/art/meat_proxies.gd | 1
-layer-up | game/autoload/settings.gd | 1
 layer-up | game/pickups/reward_pickup.gd | 1
 layer-up | game/player/tumbler.gd | 1
 layer-up | game/run/director/bosses.gd | 3
@@ -1600,7 +1599,7 @@ test-skip | game/tests/test_support.gd | 1
 test-skip | game/tests/test_t2_fixes30.gd | 2
 test-skip | game/tests/test_t2_rooms24.gd | 1
 test-skip | game/tests/test_task4_models.gd | 3
-tier-compare | game/audio/audio_buses.gd | 2
+tier-compare | game/audio/audio_director.gd | 2
 tier-compare | game/drum/module_levels.gd | 2
 tier-compare | game/run/archive.gd | 1
 tier-compare | game/run/brute_share.gd | 1

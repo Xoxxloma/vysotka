@@ -47,19 +47,19 @@ func test_the_buses_and_psychosis_on_them() -> bool:
 		var index := AudioServer.get_bus_index(pair[0])
 		check(index != -1, "§13.2 the bus %s" % pair[0])
 		check_eq(AudioServer.get_bus_send(index), pair[1], "%s -> %s" % pair)
-	AudioBuses.apply_psychosis(30.0, false, 0.0)
+	AudioDirector.apply_psychosis(30.0, false, 0.0)
 	check_eq(AudioBuses.psychosis_effects(), [false, false, false] as Array[bool], "§13.6 below 40: nothing")
-	AudioBuses.apply_psychosis(50.0, false, 0.0)
+	AudioDirector.apply_psychosis(50.0, false, 0.0)
 	check_eq(AudioBuses.psychosis_effects(), [true, false, false] as Array[bool], "40+: the reverb")
 	var reverb := AudioServer.get_bus_effect(AudioServer.get_bus_index(AudioBuses.SFX), AudioBuses.FX_REVERB) as AudioEffectReverb
 	var room := reverb.room_size
-	AudioBuses.apply_psychosis(50.0, false, AudioBuses.REVERB_FLOAT_SEC * 0.25)
+	AudioDirector.apply_psychosis(50.0, false, AudioDirector.REVERB_FLOAT_SEC * 0.25)
 	check(absf(reverb.room_size - room) > 0.05, "§13.6 its time floats: %.2f -> %.2f" % [room, reverb.room_size])
-	AudioBuses.apply_psychosis(80.0, false, 0.0)
+	AudioDirector.apply_psychosis(80.0, false, 0.0)
 	check_eq(AudioBuses.psychosis_effects(), [true, true, false] as Array[bool], "70+: the doubling and the detune too")
-	AudioBuses.apply_psychosis(100.0, true, 0.0)
+	AudioDirector.apply_psychosis(100.0, true, 0.0)
 	check_eq(AudioBuses.psychosis_effects(), [true, true, true] as Array[bool], "the breakdown: the low-pass too")
-	AudioBuses.apply_psychosis(0.0, false, 0.0)
+	AudioDirector.apply_psychosis(0.0, false, 0.0)
 	return true
 
 

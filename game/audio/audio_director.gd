@@ -1,5 +1,5 @@
 ## The fight's sound effects on Events, no game rules: the recorded sounds (SfxPlayer) on the events of §13.8,
-## psychosis on the buses (AudioBuses), the 8-bit synth (SfxSynth) off by `audio/synth` (§13.9) - its books kept.
+## psychosis on the buses (apply_psychosis), the 8-bit synth (SfxSynth) off by `audio/synth` (§13.9) - its books kept.
 ## A voice pool, one start of an effect per frame; the Dummy driver mixes nothing, so there only the books are kept.
 ## The room's sound a body of the fight asks by name (core/room_sound.gd).
 class_name AudioDirector
@@ -68,6 +68,19 @@ var _strike: Strike
 var _drum: DrumController
 var _effects: ModuleEffects
 
+## The knobs of psychosis on the buses (F1, §13.6): the reverb's wet level and how far
+## its room floats, the chorus's wet level and its detune (ms of the voices'
+## delay swing), the low-pass's cut in the breakdown.
+const PSYCHOSIS_TUNING: Dictionary[StringName, float] = {
+	&"audio/psy_reverb_wet": 0.25,
+	&"audio/psy_reverb_float": 0.3,
+	&"audio/psy_chorus_wet": 0.35,
+	&"audio/psy_detune": 2.5,
+	&"audio/psy_lowpass_hz": 650.0,
+}
+## The reverb's room floats round AudioBuses.REVERB_ROOM by `audio/psy_reverb_float`, a
+## full swing every REVERB_FLOAT_SEC.
+const REVERB_FLOAT_SEC := 4.0
 const HERO_WORLD := preload("res://audio/hero_world_sounds.gd")
 ## The hero hit by a blow of these tags - its own sound (the cleaner's charge).
 const HIT_SOUNDS: Dictionary[StringName, StringName] = {Boss.CHARGE_TAG: &"cleaner_charge_hit"}
@@ -168,8 +181,47 @@ func _process(delta: float) -> void:
 	# §13.4: the ambience's loops under a fight.
 	files.set_fight(is_instance_valid(_drum) and _drum.combat_active)
 	var total := _drum.psychosis_total() if is_instance_valid(_drum) and _drum.psychosis_shown() else 0.0
-	AudioBuses.apply_psychosis(total, PsychosisLoop.breaking(get_tree()), files.clock())
+	apply_psychosis(total, PsychosisLoop.breaking(get_tree()), files.clock())
 
+
+## Puts psychosis `total` (0-100) and the breakdown on the effects AudioBuses lays on SFX and Music (§13.6,
+## §13.11): a floating reverb at 40+, a detuning chorus at 70+, a low-pass in the breakdown; `time` (seconds)
+## floats the reverb's room.
+static func apply_psychosis(total: float, breakdown: bool, time: float) -> void:
+	for bus_name: StringName in AudioBuses.PSYCHOSIS_BUSES:
+		_apply_psychosis(AudioServer.get_bus_index(bus_name), total, breakdown, time)
+
+
+static func _apply_psychosis(sfx: int, total: float, breakdown: bool, time: float) -> void:
+	if sfx == -1 or AudioServer.get_bus_effect_count(sfx) < 3:
+		return
+	# The levels by 40 and 70, shifted by the ladder's steps (§8яу.39).
+	var level := Psychosis.level_of(total)
+	var reverb := AudioServer.get_bus_effect(sfx, AudioBuses.FX_REVERB) as AudioEffectReverb
+	var reverb_on := level >= 1
+	AudioServer.set_bus_effect_enabled(sfx, AudioBuses.FX_REVERB, reverb_on)
+	if reverb_on:
+		reverb.wet = clampf(_psy_tuned(&"audio/psy_reverb_wet"), 0.0, 1.0)
+		var swing := clampf(_psy_tuned(&"audio/psy_reverb_float"), 0.0, 0.45)
+		reverb.room_size = clampf(AudioBuses.REVERB_ROOM + swing * sin(TAU * time / REVERB_FLOAT_SEC), 0.0, 1.0)
+	var chorus := AudioServer.get_bus_effect(sfx, AudioBuses.FX_CHORUS) as AudioEffectChorus
+	var chorus_on := level >= 2
+	AudioServer.set_bus_effect_enabled(sfx, AudioBuses.FX_CHORUS, chorus_on)
+	if chorus_on:
+		chorus.wet = clampf(_psy_tuned(&"audio/psy_chorus_wet"), 0.0, 1.0)
+		var detune := maxf(_psy_tuned(&"audio/psy_detune"), 0.0)
+		for voice in chorus.voice_count:
+			chorus.set_voice_delay_ms(voice, 12.0 + detune * float(voice + 1))
+			chorus.set_voice_rate_hz(voice, 0.4 + 0.3 * float(voice))
+			chorus.set_voice_depth_ms(voice, detune)
+	var lowpass := AudioServer.get_bus_effect(sfx, AudioBuses.FX_LOWPASS) as AudioEffectLowPassFilter
+	AudioServer.set_bus_effect_enabled(sfx, AudioBuses.FX_LOWPASS, breakdown)
+	if breakdown:
+		lowpass.cutoff_hz = maxf(_psy_tuned(&"audio/psy_lowpass_hz"), 50.0)
+
+
+static func _psy_tuned(key: StringName) -> float:
+	return Tuning.f(key, PSYCHOSIS_TUNING[key])
 
 func _exit_tree() -> void:
 	# A voice still sounding when the scene goes away would be left to the audio server.

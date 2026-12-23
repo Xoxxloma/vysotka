@@ -35,7 +35,6 @@ enemies/telegraph.gd | shared
 enemies/bottle_burst.gd | shared
 enemies/bottle_look.gd | shared
 enemies/fire_look.gd | shared
-audio/audio_buses.gd | shared
 audio/sfx_player.gd | shared
 audio/sfx_synth.gd | shared
 audio/enemy_sfx.gd | shared

@@ -143,12 +143,12 @@ func test_the_pause_dips_it_12_db_and_the_drum_s_shot_never() -> bool:
 func test_psychosis_spoils_it_and_the_slider_silences_it() -> bool:
 	AudioBuses.ensure()
 	var bus := AudioServer.get_bus_index(AudioBuses.MUSIC)
-	AudioBuses.apply_psychosis(100.0, true, 0.0)
+	AudioDirector.apply_psychosis(100.0, true, 0.0)
 	var on: Array[bool] = []
 	for index in 3:
 		on.append(AudioServer.get_bus_effect_count(bus) >= 3 and AudioServer.is_bus_effect_enabled(bus, index))
 	check_eq(on, [true, true, true] as Array[bool], "§13.11 psychosis spoils the music by the effects' own")
-	AudioBuses.apply_psychosis(0.0, false, 0.0)
+	AudioDirector.apply_psychosis(0.0, false, 0.0)
 	check(not AudioServer.is_bus_effect_enabled(bus, AudioBuses.FX_REVERB), "and lets it go")
 	Settings.set_volume(AudioBuses.MUSIC, 0)
 	check(AudioServer.is_bus_mute(bus), "§13.11 the «Музыка» slider at 0: silence")
