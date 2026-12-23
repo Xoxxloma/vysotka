@@ -30,8 +30,9 @@ const SHOCK_SPEED_CAP := 0.05
 ## §8т.7: its look grows up to x1.25; its body and radius as they are.
 const SHOCK_SIZE_CAP := 1.25
 const DASH := 3.5
+## Rules §8ям.4 `decree/enabled` 0: no decree changes a room's waves - the tables of §8яв.2б are the plain rooms'.
 const PLAIN := {
-	&"wave/spawn_telegraph": 0.0, &"player/max_hp": 100000.0,
+	&"decree/enabled": 0.0, &"wave/spawn_telegraph": 0.0, &"player/max_hp": 100000.0,
 	&"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0,
 }
 

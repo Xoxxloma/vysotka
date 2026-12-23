@@ -82,7 +82,7 @@ func _walk() -> void:
 			var layout := arena.layout
 			var assemblies: Variant = layout.get(&"assemblies")
 			_met.append({
-				"run": run_seed, "template": StringName(info.template), "mirrored": bool(info.mirrored),
+				"run": run_seed, "template": StringName(info.template), "mirrored": bool(info.mirrored), "decree": info.decree,
 				"type": info.type, "layout": layout,
 				"assemblies": (assemblies as Array).duplicate(true) if assemblies is Array else [],
 				"places": (layout.get(&"places") as Array).duplicate(true) if layout.get(&"places") is Array else [],
@@ -128,12 +128,18 @@ func _covers(layout: RoomLayout, assemblies: Array) -> bool:
 	return false
 
 
+## The rooms met without a decree: §8ям.6-7 a decree's room is a room of its own (Капремонт's sections,
+## Уплотнение's small rooms) - the assemblies' rules are the plain rooms'.
+func _plain() -> Array[Dictionary]:
+	return _met.filter(func(row: Dictionary) -> bool: return row["decree"] == &"")
+
+
 ## 4: in every fighting room but the net of ducts (its mass is its cover) a cover
 ## assembly hides the hero from a shooter whole.
 func test_every_fighting_room_has_its_cover() -> bool:
 	await _walk()
 	var fights := 0
-	for row: Dictionary in _met:
+	for row: Dictionary in _plain():
 		var template: StringName = row["template"]
 		if template == PlaceKit.TIER_REST or template == RoomTemplates.TIER_BOSS or template == &"vent_ducts" or String(row["type"]).begins_with("rest"):
 			continue
@@ -152,7 +158,7 @@ static func _room_label(row: Dictionary) -> String:
 func test_each_assembly_of_its_rooms_themes_in_its_place() -> bool:
 	await _walk()
 	var set_count := 0
-	for row: Dictionary in _met:
+	for row: Dictionary in _plain():
 		var label := _room_label(row)
 		var template: StringName = row["template"]
 		var passport: Dictionary = PlaceRooms.PASSPORTS.get(template, {})
@@ -365,7 +371,7 @@ const KITCHEN_FREE := 3.0
 ## pillars one before each medium place, flush.
 func test_what_the_islands_held() -> bool:
 	await _walk()
-	for row: Dictionary in _met:
+	for row: Dictionary in _plain():
 		var label := _room_label(row)
 		var template: StringName = row["template"]
 		var layout: RoomLayout = row["layout"]

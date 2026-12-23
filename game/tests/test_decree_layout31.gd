@@ -190,9 +190,11 @@ func test_the_same_seed_the_same_layout() -> bool:
 
 func test_none_when_off_or_with_no_scripts() -> bool:
 	_all_six()
+	# §8ям.4 the switch: 0 first, then 1.
+	_knob(&"decree/enabled", 0.0)
 	for path: Dictionary in TierPlan.paths_of(31500, 2):
 		for room: Dictionary in path["rooms"]:
-			check_eq(room["decree"], &"", "decree/enabled 0 (TestCase): none laid")
+			check_eq(room["decree"], &"", "decree/enabled 0: none laid")
 	_knob(&"decree/enabled", 1.0)
 	Decree.scripts.clear()
 	Decree.scripts[Decree.CROWDING] = PROBE

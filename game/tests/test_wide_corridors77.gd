@@ -190,6 +190,8 @@ func _into(tier: int, template: StringName, path: StringName) -> bool:
 			room = index
 	check(room > 0, "control: tier %d has a fight room" % tier)
 	_director.run.room = room
+	# A plain fight room: a decree brings a room of its own (§8ям.6-7, «Капремонт», «Уплотнение»).
+	_director.plan().rooms[room - 1]["decree"] = &""
 	_director.start_room()
 	await physics_frames(3)
 	var id := String(_director.ctx.arena.layout.id)

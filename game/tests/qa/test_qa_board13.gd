@@ -246,7 +246,8 @@ func test_the_intruder_first_once_an_entry() -> bool:
 	for room in 8:
 		await physics_frames(3)
 		var boards := _boards()
-		if boards.is_empty():
+		# §8ям.3: a decree's room opens with its own board line - the intruder's is a plain room's.
+		if boards.is_empty() or director.room_info().decree != &"":
 			if not await _next_room():
 				break
 			continue

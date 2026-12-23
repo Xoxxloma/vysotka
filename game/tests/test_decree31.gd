@@ -84,7 +84,7 @@ func test_the_knobs_and_their_defaults() -> bool:
 	check_eq(Tuning.default_of(&"decree/enabled"), 1.0, "§8ям.4 decree/enabled 1 by default")
 	check_eq(Tuning.default_of(&"decree/force"), 0.0, "decree/force 0")
 	check_eq(Tuning.default_of(&"decree/per_tier"), 2.0, "decree/per_tier 2")
-	check(not Decree.enabled(), "TestCase pins decree/enabled 0")
+	check(Decree.enabled(), "§8ям.4 a test runs on the game's decrees (no pin)")
 	check_eq(Decree.forced(), &"", "no force")
 	return true
 
@@ -253,6 +253,8 @@ func test_f1_force_starts_one_in_the_fight() -> bool:
 
 
 func test_the_plans_decree_and_the_switch() -> bool:
+	# §8ям.4 the switch: 0 first, then 1.
+	_knob(&"decree/enabled", 0.0)
 	await _run([Decree.CROWDING])
 	var room := _room_of(Decree.ROOM_TYPES)
 	_director.plan().rooms[room - 1]["decree"] = Decree.CROWDING

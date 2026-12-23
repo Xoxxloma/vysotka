@@ -139,6 +139,8 @@ func test_the_tiers_waves_keep_the_knobs_of_pressure() -> bool:
 ## Rules §8в.15 (R-52): a fight of the second half brings 1-2 kamikazes or jumpers in its last wave - their own scenes.
 func test_the_late_specials_come_in_the_last_wave() -> bool:
 	await _build()
+	# §8ям: a decree changes its room's waves - these are the plain rooms' (the decrees: test_decree_*).
+	Tuning.add_modifier(SOURCE, &"decree/enabled", Tuning.Op.SET, 0.0)
 	var plan := _director.plan()
 	for room in range(1, plan.size() + 1):
 		if plan.type_of(room) == Tiers.FIGHT:
@@ -330,6 +332,8 @@ func test_the_record_of_a_tier() -> bool:
 ## in the room and in the tier.
 func test_the_record_of_task_14() -> bool:
 	await _build()
+	# §8ям: a decree changes its room's waves - the record of §8ж.1's tables is the plain rooms'.
+	Tuning.add_modifier(SOURCE, &"decree/enabled", Tuning.Op.SET, 0.0)
 	# §8як.17: the record of the tables alone (the rare roles' shares off here).
 	for key: StringName in [&"roles/healer_from", &"roles/jumper_from", &"roles/kamikaze_every"]:
 		Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, 99.0)

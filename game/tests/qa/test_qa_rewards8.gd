@@ -174,7 +174,8 @@ func test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second() -> bool:
 					await physics_frames(3)
 					check(director.state == _state("CHOOSE") and overlay.cards.is_open(), "§8b.21 Space does nothing on the screen")
 					var id := await _pick()
-					taken[id] = int(taken.get(id, 0)) + 1
+					# §8яь.3: a choice in a decree's room (a risky one) brings its card a level more.
+					taken[id] = int(taken.get(id, 0)) + (2 if director.room_info().decree != &"" else 1)
 					check(director.state == _state("CLEARED") and not tree.paused, "§8b.13 a card taken - the game goes on")
 					check_eq(director.call(&"taken_upgrades"), taken, "§8b.14 the run holds what was taken, stacked")
 		elif type == &"rest":

@@ -100,6 +100,8 @@ func test_three_easters_in_one_run_when_forced() -> bool:
 	check(RULES.may_show({"id": RULES.CORRIDOR, "tier": 1}, 2), "§8яяа.3 force: tier 2 its own after tier 1's")
 	check(not RULES.may_show({"id": RULES.ZONE, "tier": 2}, 2), "one a tier still")
 	_knob(&"run/basement", 0.0)
+	# The walk ends each room at once (end_room); a decree's room keeps its own end (§8ям) - plain rooms here.
+	_knob(&"decree/enabled", 0.0)
 	_build(false, false, 3)
 	_director.begin(83301)
 	await physics_frames(3)

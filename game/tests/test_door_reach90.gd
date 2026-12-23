@@ -143,6 +143,8 @@ func _build() -> void:
 ## free and the hero walks to it from where he comes in.
 func test_the_easter_door_the_director_opens_is_free_and_reached() -> bool:
 	_build()
+	# The walk ends each room at once (end_room); a decree's room keeps its own end (§8ям) - plain rooms here.
+	Tuning.add_modifier(SOURCE, &"decree/enabled", Tuning.Op.SET, 0.0)
 	for seed: int in SEEDS:
 		_director.begin(seed)
 		await physics_frames(3)

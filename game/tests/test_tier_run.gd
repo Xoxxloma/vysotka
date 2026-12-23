@@ -167,7 +167,9 @@ func test_the_tier_runs_from_its_first_room_to_the_boss() -> bool:
 			# Rules §8ж.1 (task 14): the elite room's third wave in the second half only.
 			var waves := {Tiers.SKIRMISH: 2, Tiers.FIGHT: 3, Tiers.HORDE: 4, Tiers.ELITE: 3 if plan.rooms[room - 1]["second_half"] else 2}
 			check_eq(info.waves, waves[type], "§8ж.1 room %d, %s: its waves" % [room, type])
-			check(TierPlan.pool(info.place_path).has(info.template), "room %d from the pool of its place %s" % [room, info.place_path])
+			# §8ям.6-7: «Капремонт» and «Уплотнение» take rooms of their own; the rest the pool of their place.
+			if info.decree == &"":
+				check(TierPlan.pool(info.place_path).has(info.template), "room %d from the pool of its place %s" % [room, info.place_path])
 			check_eq(info.path, _director.run.path, "R-36 the room counts by the path chosen, wherever its place came from")
 		if type == Tiers.REST or type == Tiers.REST_BOSS:
 			check_eq(_director.state, RunDirector.State.CLEARED, "a rest: nobody there, the door open")
