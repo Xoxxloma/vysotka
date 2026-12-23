@@ -17,8 +17,6 @@ const HOUSE_STAGE := preload("res://run/house_stage.gd")
 const COUPLING_LOOK := preload("res://drum/coupling_look.gd")
 ## Tier 3's «Пневмопочта» rooms take the post's things.
 const POSTAL_ROOMS := preload("res://rooms/postal_rooms.gd")
-## The boss's room's kind (_hall_of); NONE any other room's.
-enum Hall { NONE, BOSS, ROOF, KADROVIK, BRIGADE, STAND_IN }
 
 var d: RunDirector
 var ctx: RunContext
@@ -274,19 +272,20 @@ func _start_tier_room() -> void:
 	var rng := d.run.rng(RunState.STREAM_TIER)
 	var def := Tiers.def(d.run.level)
 	var decree_id := _start_decree(slot, type)
-	var pick := _pick_place(type, rng, def, _decree_places(slot))
-	var met_before := _meet_boss() if type == Tiers.BOSS and def.base else true
+	var boss := ctx.bosses.open_room(type == Tiers.BOSS)
+	var pick := _pick_place(type, rng, def, _decree_places(slot), boss)
+	if boss != null:
+		boss.on_entered()
 	var layout := _lay_out(slot, pick, def)
 	var roles := _room_roles(slot, type, layout, def)
-	_build_room(layout, def)
-	var hall := _hall_of(type, def)
-	var waves := _room_wave_defs(type, _table_waves(slot, type, rng, def, roles, hall), hall)
+	_build_room(layout)
+	var waves := _room_wave_defs(type, _table_waves(slot, type, rng, def, roles, boss), boss)
 	ctx.waves.crowded = _crowd and Tiers.FIGHTING.has(type)
 	_info = _told_room(slot, pick, decree_id, layout, waves.size())
 	ctx.purchases.reseed_loot()
 	Events.tier_room_started.emit(_info.duplicate())
 	if not waves.is_empty():
-		_begin_fight(layout, waves, hall, met_before)
+		_begin_fight(layout, waves, boss)
 	else:
 		_begin_quiet(type, layout)
 	ctx.fight.update_drum()
@@ -318,8 +317,8 @@ func _decree_places(slot: Dictionary) -> Array[StringName]:
 
 
 ## The room's place {template, mirrored, path}: a fighting room's from the path's pool (marked used), an
-## event's, a boss's, a rest's.
-func _pick_place(type: StringName, rng: RandomNumberGenerator, def: TierDef, decree_places: Array[StringName]) -> Dictionary:
+## event's, a boss's (its room's arena), a rest's.
+func _pick_place(type: StringName, rng: RandomNumberGenerator, def: TierDef, decree_places: Array[StringName], boss: BossRoom) -> Dictionary:
 	var pick := {"template": PlaceKit.TIER_REST, "mirrored": false, "path": d.run.path}
 	if Tiers.FIGHTING.has(type):
 		# §8с.13: a room with no machines (the sewing hall) only on an even fighting
@@ -331,25 +330,13 @@ func _pick_place(type: StringName, rng: RandomNumberGenerator, def: TierDef, dec
 		d.run.tier_used[TierPlan.room_key(pick["template"], pick["mirrored"])] = true
 	elif type == Tiers.EVENT:  # §8яп.2: its own small room, no fight's place.
 		pick["template"] = ctx.events.event_room()
-	elif type == Tiers.BOSS and not def.base:
-		pick["template"] = _upper_boss_template()
-	elif type == Tiers.BOSS:
-		pick["template"] = _template_const(&"TIER_BOSS", PlaceKit.TIER_REST)
+	elif boss != null:
+		pick["template"] = boss.arena()
 	else:
 		# §8с.4: tier 2's rests are the rest room set as the workshops, tier 3's as the
 		# institution (RoomTemplates.tier_prefix: "" on tier 1).
 		pick["template"] = StringName(RoomTemplates.tier_prefix(d.run.level) + String(_template_const(&"TIER_REST", PlaceKit.TIER_REST)))
 	return pick
-
-
-## Tier 1's boss's room: whether she was met before it (Rules §8о.4: the first meeting read before this
-## room marks her met); §8а.12: met once, her lines stand on the install screen from then on; §7а.11: the
-## fights with her counted (the record: the attempt she fell on).
-func _meet_boss() -> bool:
-	var met_before := MetaStore.boss_met()
-	MetaStore.set_boss_met()
-	MetaStore.add_boss_attempt()
-	return met_before
 
 
 ## The room's layout from its place: its assemblies by the run's picks and the room's seed (§8д.3-4),
@@ -387,7 +374,7 @@ func _room_roles(slot: Dictionary, type: StringName, layout: RoomLayout, def: Ti
 
 
 ## The room built from its layout with its decree in it, the hero at its spawn; the house told what it knows.
-func _build_room(layout: RoomLayout, def: TierDef) -> void:
+func _build_room(layout: RoomLayout) -> void:
 	# Every zone of the room before goes with it.
 	for zone in d.get_tree().get_nodes_in_group(FixerZone.GROUP):
 		(zone as FixerZone).cancel()
@@ -401,75 +388,44 @@ func _build_room(layout: RoomLayout, def: TierDef) -> void:
 	# §8ц.4: the house's summary as the run's first room begins.
 	if d.run.room == 1 and not ctx.talks.house_told:
 		ctx.talks.tell_house()
-	# §8ц.8: the run reached the Brigade's hall - the boss the house will answer next.
-	if ctx.house != null and def.boss == TierDef.BRIGADE and ctx.plan != null and ctx.plan.type_of(d.run.room) == Tiers.BOSS:
-		ctx.house.reach(HouseMemory.BRIGADE)
 	if ctx.hero.has_method(&"teleport"):
 		ctx.hero.call(&"teleport", ctx.arena.get_player_spawn())
 	else:
 		ctx.hero.global_position = ctx.arena.get_player_spawn()
 
 
-## The boss's room's kind, Hall.NONE any other room's: the roof (§8ф), the Kadrovik's hall (§8яэ.4), her
-## own arena on tier 1, tier 2's Brigade's hall (§8у.9) or its stand-in's horde with the brigadier (§8с.1).
-func _hall_of(type: StringName, def: TierDef) -> Hall:
-	if type != Tiers.BOSS:
-		return Hall.NONE
-	if d.on_roof():
-		return Hall.ROOF
-	if kadrovik_hall():
-		return Hall.KADROVIK
-	if def.base:
-		return Hall.BOSS
-	return Hall.BRIGADE if _brigade_on() else Hall.STAND_IN
+## The room's table of waves (room_waves) by its type, a boss's by its room (BossRoom.waves); the rules of its next
+## waves, [] none.
+func _table_waves(slot: Dictionary, type: StringName, rng: RandomNumberGenerator, def: TierDef, roles: Dictionary, boss: BossRoom) -> Array:
+	if boss != null:
+		room_waves = boss.waves(rng)
+		return boss.wave_rules(room_waves.size())
+	if not Tiers.FIGHTING.has(type):
+		room_waves = []
+		return []
+	var second: bool = slot["second_half"]
+	room_waves = tier_waves(type, second, rng, roles, ctx.decrees.decree.wave_density() if ctx.decrees.decree != null else 1.0)
+	# §8ш.3: the snitch's report - a wave more here, the last one again.
+	if d.run.extra_waves > 0 and not room_waves.is_empty():
+		room_waves.append((room_waves[-1] as Array).duplicate(true))
+		d.run.extra_waves -= 1
+		# §8яв.1: its copy keeps one inspector a room.
+		if not def.base: Workforce.one_inspector(room_waves)
+	# Rules §8а.2: the next wave of the horde comes at half of the one before;
+	# §8в.15: the others at `tier/wave_next_share` of it killed.
+	return TierPlan.wave_rules(type, room_waves.size())
 
 
-## The room's table of waves (room_waves) by its type and hall; the rules of its next waves, [] none.
-func _table_waves(slot: Dictionary, type: StringName, rng: RandomNumberGenerator, def: TierDef, roles: Dictionary, hall: Hall) -> Array:
-	match hall:
-		Hall.ROOF:
-			# Rules §8ф.3 with §8ф.7: the horde's first wave as the roof begins; the
-			# core calls the others one at a time (_roof_call_wave).
-			var roof_rows := ctx.bosses.roof_waves(rng)
-			room_waves = [roof_rows[0]] if not roof_rows.is_empty() else []
-			return TierPlan.wave_rules(Tiers.HORDE, room_waves.size())
-		Hall.BRIGADE:
-			room_waves = ctx.bosses.brigade_wave()
-		Hall.KADROVIK:
-			room_waves = ctx.bosses.kadrovik_waves()
-		Hall.STAND_IN:
-			room_waves = ctx.bosses.brigade_waves(rng)
-			return TierPlan.wave_rules(Tiers.HORDE, room_waves.size())
-		Hall.BOSS:
-			room_waves = ctx.bosses.boss_waves()
-		_:
-			if not Tiers.FIGHTING.has(type):
-				room_waves = []
-				return []
-			var second: bool = slot["second_half"]
-			room_waves = tier_waves(type, second, rng, roles, ctx.decrees.decree.wave_density() if ctx.decrees.decree != null else 1.0)
-			# §8ш.3: the snitch's report - a wave more here, the last one again.
-			if d.run.extra_waves > 0 and not room_waves.is_empty():
-				room_waves.append((room_waves[-1] as Array).duplicate(true))
-				d.run.extra_waves -= 1
-				# §8яв.1: its copy keeps one inspector a room.
-				if not def.base: Workforce.one_inspector(room_waves)
-			# Rules §8а.2: the next wave of the horde comes at half of the one before;
-			# §8в.15: the others at `tier/wave_next_share` of it killed.
-			return TierPlan.wave_rules(type, room_waves.size())
-	return []
-
-
-## The room's waves from its table by `rules`: their timeout and their ways in.
-func _room_wave_defs(type: StringName, rules: Array, hall: Hall) -> Array[WaveDef]:
+## The room's waves from its table by `rules`: their timeout and their ways in (a boss's room's by its BossRoom).
+func _room_wave_defs(type: StringName, rules: Array, boss: BossRoom) -> Array[WaveDef]:
 	var waves := _make_waves(room_waves, rules)
-	var horde := hall == Hall.STAND_IN or hall == Hall.ROOF
+	var by_ways_in := boss == null or boss.by_ways_in
 	for wave in waves:
 		# Rules §8в.15: the next wave no later than `tier/wave_timeout` after this one came.
-		if Tiers.FIGHTING.has(type) or horde or hall == Hall.BRIGADE:
+		if Tiers.FIGHTING.has(type) or (boss != null and boss.timed):
 			wave.timeout = TierPlan.tuned(&"tier/wave_timeout")
-		# The boss at her arena's spawn point; the rest by the room's ways in (tier 2's stand-in's horde too).
-		_enter_by(wave, type, type != Tiers.BOSS or horde)
+		# The boss at her arena's spawn point; the rest by the room's ways in (a stand-in's horde too).
+		_enter_by(wave, type, by_ways_in)
 	return waves
 
 
@@ -511,16 +467,13 @@ func _told_room(slot: Dictionary, pick: Dictionary, decree_id: StringName, layou
 	return told
 
 
-## The room's fight begins: the roof's entrance first, or its waves at once; her entrance in her own hall.
-func _begin_fight(layout: RoomLayout, waves: Array[WaveDef], hall: Hall, met_before: bool) -> void:
+## The room's fight begins: its waves at once, or a boss's room's own start (its entrance first); then the boss's
+## room's word on it (BossRoom.on_begun).
+func _begin_fight(layout: RoomLayout, waves: Array[WaveDef], boss: BossRoom) -> void:
 	d.set_state(RunDirector.State.FIGHT)
 	d.room_started.emit(_info.duplicate())
-	if hall == Hall.ROOF and d.tuned(&"roof/intro") >= 0.5:
-		# §8ф.5: the entrance first - the core held, the hero still, no wave;
-		# the fight (its first wave, the room's count) as it ends.
-		ctx.bosses.start_roof_fight(false, waves)
-		ctx.bosses.start_roof_intro()
-	else:
+	var took := boss != null and boss.begin(waves)
+	if not took:
 		# §8ш.3: the snitch's word - the elites to come with no shield.
 		ctx.waves.bare_elites = d.run.bare_elites
 		# §8ц.3: the house's guard of the run.
@@ -530,15 +483,8 @@ func _begin_fight(layout: RoomLayout, waves: Array[WaveDef], hall: Hall, met_bef
 		_place_fused(layout)
 		# §8ям: the decree, its room built and its first wave on the way.
 		ctx.decrees.begin_decree()
-		# §8ф.3: the roof's core and its antennas, in the room's count.
-		if hall == Hall.ROOF:
-			ctx.bosses.start_roof_fight(true)
-	if hall == Hall.BOSS or hall == Hall.KADROVIK:
-		ctx.bosses.seed_boss()
-		# §8о.4: her entrance before the fight - the full one at the
-		# first meeting (or with boss/intro_full), the cook's one line after; none in the Kadrovik's hall.
-		if d.tuned(&"boss/intro") >= 0.5 and hall != Hall.KADROVIK:
-			ctx.bosses.start_boss_intro(not met_before or d.tuned(&"boss/intro_full") >= 0.5)
+	if boss != null:
+		boss.on_begun(took)
 
 
 ## A room with no fight: cleared at once - an event's room starts its event, a rest its rest.
@@ -581,32 +527,7 @@ func _enter_by(wave: WaveDef, type: StringName, from_world: bool) -> void:
 	wave.ambush_ways = TIER_WAVE.ambush_ways() if TIER_WAVE.is_ambush(type) else 0
 
 
-## Rules §8у (§8яэ.2): the Brigade is tier 2's boss (t2boss/brigade) - never
-## another tier's.
-func _brigade_on() -> bool:
-	return d.run != null and Tiers.def(d.run.level).boss == TierDef.BRIGADE and d.tuned(&"t2boss/brigade") >= 0.5
-
-
-## §8яэ.4: tier 3's boss's room is the Kadrovik's hall (TierDef.boss); never the roof.
-func kadrovik_hall() -> bool:
-	return d.run != null and ctx.plan != null and Tiers.def(d.run.level).boss == TierDef.KADROVIK
-
-
-## The boss's room of tier 2 and on: the roof (§8ф.2); tier 3's, the Kadrovik's hall
-## (§8яэ.4); tier 2's stand-in - a horde with the brigadier (§8с.1), or the
-## Brigade's assembly hall (§8у.9).
-func _upper_boss_template() -> StringName:
-	if d.on_roof():
-		return RoomTemplates.ROOF
-	if kadrovik_hall():
-		return OfficeRooms.BOSS_HALL_ID
-	if _brigade_on():
-		return AssemblyHall.ID
-	# Tier 4's stand-in in the palace.
-	return RoomTemplates.T4_BOSS if Tiers.def(d.run.level).boss == TierDef.T4_STUB else RoomTemplates.TIER2_BOSS
-
-
-## A constant of RoomTemplates by name (the boss's arena, the rest room), `fallback` while it is not there.
+## A constant of RoomTemplates by name (the rest room), `fallback` while it is not there.
 static func _template_const(name: StringName, fallback: StringName) -> StringName:
 	var templates := load("res://rooms/room_templates.gd") as GDScript
 	var constants := templates.get_script_constant_map() if templates != null else {}

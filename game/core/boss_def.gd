@@ -7,14 +7,16 @@ extends RefCounted
 
 ## The keys of a row, each once: a row missing one or holding another is no boss (from_row).
 const KEYS: Array[String] = [
-	"id", "name_key", "scene", "room", "arena", "intro", "track", "board", "sign_key", "trophies",
+	"id", "name_key", "role", "scene", "room", "arena", "intro", "track", "board", "sign_key", "trophies",
 ]
 
 ## Its id: its name in the summary, the log, the shelter's talks and the house's memory (&"kadrovik").
 var id: StringName
 ## The key of its name in the strings table (the killer's name on the death screen, the shelter's word).
 var name_key: StringName
-## Its body's scene (res://...tscn): the root an Actor with Traits.BOSS_BODY.
+## Its body's role (Actor.role): its waves' rows name it, the run's scenes keep its scene under it; &"" no body.
+var role: StringName
+## Its body's scene (res://...tscn): the root an Actor (its role `role`).
 var scene: String
 ## The rules of its room (res://...gd): its waves, what it does as the boss stands and falls, where its trophy lies.
 var room: String
@@ -40,6 +42,7 @@ static func from_row(row: Dictionary) -> BossDef:
 	var out := BossDef.new()
 	out.id = row["id"]
 	out.name_key = row["name_key"]
+	out.role = row["role"]
 	out.scene = row["scene"]
 	out.room = row["room"]
 	out.arena = row["arena"]
@@ -48,6 +51,23 @@ static func from_row(row: Dictionary) -> BossDef:
 	out.board = row["board"]
 	out.sign_key = row["sign_key"]
 	out.trophies.assign(row["trophies"] as Array)
+	return out
+
+
+## A copy of it with `p_track` its room's track (Tiers.def: a level past the run's tiers plays the roof's music).
+func with_track(p_track: StringName) -> BossDef:
+	var out := BossDef.new()
+	out.id = id
+	out.name_key = name_key
+	out.role = role
+	out.scene = scene
+	out.room = room
+	out.arena = arena
+	out.intro = intro
+	out.track = p_track
+	out.board = board
+	out.sign_key = sign_key
+	out.trophies = trophies.duplicate()
 	return out
 
 

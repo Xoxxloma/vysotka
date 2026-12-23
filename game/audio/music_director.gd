@@ -184,9 +184,9 @@ static func track_for(in_menu: bool, fight: bool, room: RoomLayout, info: Dictio
 	if info.get("layout", &"") == AssemblyHall.ID:
 		return BRIGADE if is_there(BRIGADE) else tier
 	if info.get("type", &"") == Tiers.BOSS:
-		# Its tier's own (TierDef.boss_track: the Triple-Faced's, the Kadrovik's); tier 2's
+		# Its boss's own (BossDef.track: the Triple-Faced's, the Kadrovik's); tier 2's
 		# stand-in and the roof the tier's first track.
-		var own := Tiers.def(int(info.get("level", 1))).boss_track
+		var own := Tiers.def(int(info.get("level", 1))).boss.track
 		return own if own != &"" and is_there(own) else tier
 	if bool(info.get("chief", false)):
 		return CHIEF if is_there(CHIEF) else tier

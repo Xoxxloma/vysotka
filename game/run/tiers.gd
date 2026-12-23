@@ -302,5 +302,5 @@ static func def(level: int) -> TierDef:
 		out.roles = Roles.of_tier(level)
 	if maxi(level, 1) > count():
 		out.music = TierDef.ROOF["music"]
-		out.boss_track = TierDef.ROOF["boss_track"]
+		out.boss = out.boss.with_track(TierDef.boss_def(TierDef.ROOF["boss"]).track)
 	return out

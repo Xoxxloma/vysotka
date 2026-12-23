@@ -95,7 +95,7 @@ boundary-type | game/run/decree.gd | 2 | game-developer | step 3
 boundary-type | game/run/decrees/appointment.gd | 1 | game-developer | step 3
 boundary-type | game/run/decrees/jog.gd | 4 | game-developer | step 3
 boundary-type | game/run/decrees/rush.gd | 1 | game-developer | step 3
-boundary-type | game/run/director/bosses.gd | 3 | game-developer | step 3
+boundary-type | game/run/director/bosses.gd | 2 | game-developer | step 3
 boundary-type | game/run/director/fight.gd | 2 | game-developer | step 3
 boundary-type | game/run/director/purchases.gd | 1 | game-developer | step 3
 boundary-type | game/run/director/rewards.gd | 2 | game-developer | step 3
@@ -151,7 +151,7 @@ boundary-type | game/ui/talk_panel.gd | 1 | game-developer-3 | step 5
 boundary-type | game/ui/trophy_slots.gd | 1 | game-developer-3 | step 5
 boundary-type | game/waves/wave_director.gd | 7 | game-developer | step 2
 boundary-type | game/waves/wave_slot.gd | 2 | game-developer | step 2
-call | game/run/director/bosses.gd | 2 | game-developer | step 3
+call | game/run/director/bosses.gd | 1 | game-developer | step 3
 call | game/run/director/easter.gd | 6 | game-developer | step 3
 call | game/run/director/events.gd | 2 | game-developer | step 3
 call | game/run/director/f1.gd | 1 | game-developer | step 3
@@ -620,6 +620,8 @@ foreign-id | game/rooms/room_layout.gd | 1 | game-developer | step 4
 foreign-id | game/rooms/room_templates.gd | 1 | game-developer | step 4
 foreign-id | game/rooms/wide_corridors.gd | 2 | game-developer | step 4
 foreign-id | game/run/archive.gd | 32 | game-developer | step 3
+foreign-id | game/run/bosses/brigade_room.gd | 3 | game-developer-3 | step 3
+foreign-id | game/run/bosses/trio_room.gd | 2 | game-developer-3 | step 3
 foreign-id | game/run/brute_share.gd | 2 | game-developer | step 3
 foreign-id | game/run/card_marks.gd | 42 | game-developer | step 3
 foreign-id | game/run/cards/crossings.gd | 12 | game-developer | step 3
@@ -631,13 +633,13 @@ foreign-id | game/run/decrees/crowding.gd | 1 | game-developer | step 3
 foreign-id | game/run/decrees/flood.gd | 1 | game-developer | step 3
 foreign-id | game/run/decrees/heavy.gd | 2 | game-developer | step 3
 foreign-id | game/run/decrees/silence.gd | 3 | game-developer | step 3
-foreign-id | game/run/director/bosses.gd | 40 | game-developer | step 3
-foreign-id | game/run/director/endings.gd | 7 | game-developer | step 3
+foreign-id | game/run/director/bosses.gd | 15 | game-developer | step 3
+foreign-id | game/run/director/endings.gd | 5 | game-developer | step 3
 foreign-id | game/run/director/events.gd | 2 | game-developer | step 3
 foreign-id | game/run/director/f1.gd | 10 | game-developer | step 3
 foreign-id | game/run/director/fight.gd | 5 | game-developer | step 3
 foreign-id | game/run/director/purchases.gd | 2 | game-developer | step 3
-foreign-id | game/run/director/rooms.gd | 15 | game-developer | step 3
+foreign-id | game/run/director/rooms.gd | 11 | game-developer | step 3
 foreign-id | game/run/director/talks.gd | 4 | game-developer | step 3
 foreign-id | game/run/easter/corridor_queue.gd | 17 | game-developer | step 3
 foreign-id | game/run/easter/corridor_room.gd | 2 | game-developer | step 3
@@ -1668,7 +1670,7 @@ gd-warning | game/ui/unlock_note.gd | 4 | game-developer-3 | step 5
 gd-warning | game/ui/upgrade_swap_screen.gd | 5 | game-developer-3 | step 5
 gd-warning | game/waves/typist_gate.gd | 8 | game-developer | step 2
 gd-warning | game/waves/wave_director.gd | 22 | game-developer | step 2
-has-method | game/run/director/bosses.gd | 2 | game-developer | step 3
+has-method | game/run/director/bosses.gd | 1 | game-developer | step 3
 has-method | game/run/director/easter.gd | 3 | game-developer | step 3
 has-method | game/run/director/f1.gd | 1 | game-developer | step 3
 has-method | game/run/director/fight.gd | 3 | game-developer | step 3
@@ -2452,7 +2454,7 @@ string-access | game/run/archive.gd | 2 | game-developer | step 3
 string-access | game/run/cards/style_cards.gd | 1 | game-developer | step 3
 string-access | game/run/decree.gd | 2 | game-developer | step 3
 string-access | game/run/decrees/capital.gd | 1 | game-developer | step 3
-string-access | game/run/director/bosses.gd | 3 | game-developer | step 3
+string-access | game/run/director/bosses.gd | 2 | game-developer | step 3
 string-access | game/run/director/easter.gd | 1 | game-developer | step 3
 string-access | game/run/director/endings.gd | 1 | game-developer | step 3
 string-access | game/run/director/events.gd | 2 | game-developer | step 3
@@ -2557,7 +2559,6 @@ test-default-literal | game/tests/test_wide_corridors77.gd | 1 | game-developer 
 test-only-api | game | 354 | game-developer | step 6
 test-reads | game/tests/qa/qa_base.gd | 10 | game-qa-setup | step 6
 test-reads | game/tests/test_menu19.gd | 1 | game-developer | step 6
-test-skip | game/tests/extension/test_extension_boss.gd | 1 | game-developer | step 3
 test-skip | game/tests/extension/test_extension_card.gd | 1 | game-developer | step 2
 test-skip | game/tests/extension/test_extension_decree.gd | 1 | game-developer | step 3
 test-skip | game/tests/extension/test_extension_enemy.gd | 1 | game-developer | step 3

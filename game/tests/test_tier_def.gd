@@ -55,18 +55,19 @@ func test_a_levels_rows_name_what_the_game_has() -> bool:
 	for level: int in range(1, Tiers.levels() + 1):
 		var def := Tiers.def(level)
 		var at := "level %d" % level
-		for set_name: StringName in [def.board_boss, def.board_rooms]:
+		for set_name: StringName in [def.boss.board, def.board_rooms]:
 			check(not LedBoard.set_keys(set_name).is_empty(), "%s: the board's set %s" % [at, set_name])
 		check(def.board_stairs == &"" if def.base else not LedBoard.set_keys(def.board_stairs).is_empty(), at + ": its stairs' set")
 		for decree: StringName in def.decrees:
 			check(Decree.ORDER.has(decree) and Decree.opens_on(decree, level), "%s: decree %s open on it" % [at, decree])
-		check(def.boss_sign == &"" if def.base else Strings.of(def.boss_sign) != String(def.boss_sign), at + ": its boss's sign")
+		var sign := def.boss.sign_key
+		check(sign == &"" if def.base else Strings.of(sign) != String(sign), at + ": its boss's sign")
 		for path: StringName in def.house_paths:
 			check(Tiers.PATHS.has(path), "%s: %s a path" % [at, path])
 			var line := StringName("HOUSE_PATH_" + str(def.house_paths[path]))
 			check(Strings.of(line) != String(line), "%s: the house's line %s" % [at, line])
 		check(Roles.of(def.auditor) != null and Roles.of(def.heavy) != null, at + ": its auditor and its heavy roles")
-		check([TierDef.TRIO, TierDef.BRIGADE, TierDef.KADROVIK, TierDef.T4_STUB, TierDef.ROOF_BOSS].has(def.boss), at + ": its boss")
+		check([TierDef.TRIO, TierDef.BRIGADE, TierDef.KADROVIK, TierDef.T4_STUB, TierDef.ROOF_BOSS].has(def.boss.id), at + ": its boss")
 		check(def.prefix == "" if def.base else ["t2_", "t3_", "t4_"].has(def.prefix), at + ": its places' prefix")
 		for path: StringName in Tiers.PATHS:
 			var pool: Array = def.pools.get(path, [])
@@ -75,6 +76,23 @@ func test_a_levels_rows_name_what_the_game_has() -> bool:
 			check(first == &"" or pool.has(first), "%s: the first place on %s one of its pool" % [at, path])
 	check_eq(Tiers.def(3).decrees_apart, false, "§8яэ.3: tier 3's decrees any ordinary room")
 	check_eq(Tiers.def(2).decrees_apart and Tiers.def(4).decrees_apart, true, "§8ям.1: apart elsewhere")
+	return true
+
+
+## Each boss is one BossDef row (docs/engineering.md §14 П4, П11): its keys checked, its room's rules a BossRoom
+## script, its body's scene there (the stand-in's none), its trophies the drum's trophies of that boss (§8щ.1).
+func test_each_boss_is_a_def_with_its_room() -> bool:
+	for id: StringName in TierDef.BOSSES:
+		var row: Dictionary = TierDef.BOSSES[id]
+		check(BossDef.row_errors(row).is_empty(), "%s: a BossDef's keys: %s" % [id, BossDef.row_errors(row)])
+		var boss := TierDef.boss_def(id)
+		if boss == null:
+			continue
+		check_eq(boss.id, id, "%s: its id" % id)
+		var script := load(boss.room) as GDScript if ResourceLoader.exists(boss.room) else null
+		check(script != null and script.new() is BossRoom, "%s: its room's rules a BossRoom (%s)" % [id, boss.room])
+		check(boss.scene == "" if boss.role == &"" else ResourceLoader.exists(boss.scene), "%s: its body's scene" % id)
+		check_eq(boss.trophies, ModuleDb.trophy_ids(id), "%s: its trophies the drum's" % id)
 	return true
 
 
@@ -164,7 +182,7 @@ func test_a_levels_music_rooms_and_overclock_are_its_def() -> bool:
 	for level: int in range(1, 6):
 		var def := Tiers.def(level)
 		check_eq(def.music, music[level - 1], "level %d: its fights' tracks' tier" % level)
-		check_eq(def.boss_track, boss[level - 1], "level %d: its boss room's own track" % level)
+		check_eq(def.boss.track, boss[level - 1], "level %d: its boss room's own track" % level)
 		check_eq(def.workshop_rooms, level >= 2, "level %d: the workshops' small rooms" % level)
 		check_eq(def.overclock_chance, &"aug/overclock_t1" if level == 1 else &"aug/overclock_t2", "level %d: its overclock chance's knob" % level)
 	return true

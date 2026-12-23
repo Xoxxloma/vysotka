@@ -5,13 +5,50 @@
 class_name TierDef
 extends RefCounted
 
-## The bosses of the levels (`boss`): the Trio (§8а.12), the Brigade (§8у), the Kadrovik (§8яэ.4), tier 4's
-## stand-in («Генеральная репетиция»), the roof's core (§8ф); the run's summary names them so.
+## The bosses of the levels (`boss`, a row of BOSSES): the Trio (§8а.12), the Brigade (§8у), the Kadrovik (§8яэ.4),
+## tier 4's stand-in («Генеральная репетиция»), the roof's core (§8ф); the run's summary names them so.
 const TRIO := &"trio"
 const BRIGADE := &"brigade"
 const KADROVIK := &"kadrovik"
 const T4_STUB := &"t4stub"
 const ROOF_BOSS := &"roof"
+## The bosses as data (BossDef.from_row, docs/engineering.md §14 П4, П11), by id: a level's row names its boss's.
+## Their scripts and scenes by path (BossDef); the arenas are RoomTemplates' ids (§8а.12 her lobby, §8у.9 the
+## Brigade's assembly hall, §8яэ.4 the Kadrovik's hall, §8с.12 tier 4's pillar hall, §8ф.2 the roof); the sign
+## over a boss's door (§8с.1, §8яэ.2: "" the Trio's three lines), its room's notices' set (§8р.1), its room's own
+## track (§13.11: MusicDirector's; &"" the tier's first - the Brigade's is its hall's, MusicDirector), its trophies
+## (§8щ.1, ModuleDb.TROPHY_ROWS).
+const BOSSES: Dictionary[StringName, Dictionary] = {
+	TRIO: {
+		"id": TRIO, "name_key": &"NAME_TRIO", "role": &"boss", "scene": "res://enemies/boss.tscn",
+		"room": "res://run/bosses/trio_room.gd", "arena": &"boss_lobby", "intro": "res://story/boss_intro.gd",
+		"track": &"trio_boss", "board": &"BOSS1", "sign_key": &"",
+		"trophies": [&"thermo_loop", &"ram_drive", &"watch_code", &"desync"],
+	},
+	BRIGADE: {
+		"id": BRIGADE, "name_key": &"HUD_BRIGADE", "role": &"brigade", "scene": "res://enemies/brigade.tscn",
+		"room": "res://run/bosses/brigade_room.gd", "arena": &"brigade_hall", "intro": "res://story/brigade_intro.gd",
+		"track": &"", "board": &"BOSS2", "sign_key": &"ROUTE_T2_BOSS",
+		"trophies": [&"coupling", &"counter_plan", &"smoke_break", &"hot_shop"],
+	},
+	KADROVIK: {
+		"id": KADROVIK, "name_key": &"KADR_BAR", "role": &"kadr", "scene": "res://enemies/kadrovik.tscn",
+		"room": "res://run/bosses/kadrovik_room.gd", "arena": &"t3_boss_hall", "intro": "", "track": &"kadrovik_boss",
+		"board": &"BOSS3", "sign_key": &"ROUTE_T3_BOSS",
+		"trophies": [&"flourish", &"rubber_stamp", &"penalty", &"personal_file"],
+	},
+	T4_STUB: {
+		"id": T4_STUB, "name_key": &"", "role": &"", "scene": "", "room": "res://run/bosses/stand_in_room.gd",
+		"arena": &"t4_pillar_hall", "intro": "", "track": &"", "board": &"T4_STUB", "sign_key": &"ROUTE_T4_BOSS",
+		"trophies": [],
+	},
+	ROOF_BOSS: {
+		"id": ROOF_BOSS, "name_key": &"CARD_CORE_TITLE", "role": &"house_core",
+		"scene": "res://enemies/house_core.tscn",
+		"room": "res://run/bosses/roof_room.gd", "arena": &"roof", "intro": "res://story/roof_intro.gd", "track": &"",
+		"board": &"ROOF", "sign_key": &"ROUTE_T2_BOSS", "trophies": [],
+	},
+}
 
 ## Tier 2's paths' keys (§8с.3), the roof's too; tier 3's (§8яэ.1) and tier 4's (tier4.md §1.0) their own.
 const T2_ROUTES: Dictionary = {"ROUTE_STAIRS": "ROUTE_T2_WORKSHOP", "ROUTE_VENT": "ROUTE_T2_CABLE", "ROUTE_FLATS": "ROUTE_T2_STORE"}
@@ -39,11 +76,11 @@ const PALACE_DRESS := "res://art/palace_look.gd"
 ## The levels' rows by tier; the keys are the fields below.
 const TABLE: Dictionary[int, Dictionary] = {
 	1: {
-		"name_key": &"", "source": &"", "routes": {}, "base": true, "boss": TRIO, "boss_sign": &"",
-		"board_stairs": &"", "board_boss": &"BOSS1", "board_rooms": &"T1", "board_noise": {}, "board_more": {}, "reach": "t1", "killer": "",
+		"name_key": &"", "source": &"", "routes": {}, "base": true, "boss": TRIO,
+		"board_stairs": &"", "board_rooms": &"T1", "board_noise": {}, "board_more": {}, "reach": "t1", "killer": "",
 		"decrees": [], "decrees_apart": true, "auditor": Roles.BRUTE, "house_paths": {},
 		"postal": false, "machines": false, "vent_roles": false,
-		"music": 1, "boss_track": &"trio_boss", "workshop_rooms": false, "overclock_chance": &"aug/overclock_t1",
+		"music": 1, "workshop_rooms": false, "overclock_chance": &"aug/overclock_t1",
 		"force": 0, "vent_force": 0, "heavy": Roles.BRUTE, "heavy_cramped": Roles.BRUTE, "mass": Roles.CREEP, "boss_stage": &"",
 		"pools": {
 			&"stairs": [&"corridor_t", &"gallery_v2", &"corridor_l", &"wide_corridor"],
@@ -54,11 +91,11 @@ const TABLE: Dictionary[int, Dictionary] = {
 	},
 	2: {
 		"name_key": &"TIER_NAME_2", "source": &"tier:2", "routes": T2_ROUTES, "base": false, "boss": BRIGADE,
-		"boss_sign": &"ROUTE_T2_BOSS", "board_stairs": &"STAIRS", "board_boss": &"BOSS2", "board_rooms": &"T2",
+		"board_stairs": &"STAIRS", "board_rooms": &"T2",
 		"board_noise": {&"T2": &"T2", &"BOSS2": &"T2"}, "board_more": {&"T2": "BOARD_PLAN_%d"},
 		"reach": "t2", "killer": "works", "decrees": [], "decrees_apart": true, "auditor": Roles.LOADER,
 		"house_paths": T2_HOUSE_PATHS, "postal": false, "machines": true, "vent_roles": false,
-		"music": 2, "boss_track": &"", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
+		"music": 2, "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
 		"force": 0, "vent_force": 0, "heavy": Roles.LOADER, "heavy_cramped": Roles.LOADER, "mass": Roles.SHOCK, "boss_stage": &"",
 		"pools": {
 			&"stairs": [&"t2_lathe_hall", &"t2_foundry", &"t2_shaft_room"],
@@ -68,12 +105,12 @@ const TABLE: Dictionary[int, Dictionary] = {
 		"first": T2_FIRST, "prefix": "t2_", "dress": WORKS_DRESS,
 	},
 	3: {
-		"name_key": &"TIER_NAME_3", "source": &"tier:3", "base": false, "boss": KADROVIK, "boss_sign": &"ROUTE_T3_BOSS",
+		"name_key": &"TIER_NAME_3", "source": &"tier:3", "base": false, "boss": KADROVIK,
 		"routes": {"ROUTE_STAIRS": "ROUTE_T3_DEPT", "ROUTE_VENT": "ROUTE_T3_TUBE", "ROUTE_FLATS": "ROUTE_T3_ARCHIVE"},
-		"board_stairs": &"T3_STAIRS", "board_boss": &"BOSS3", "board_rooms": &"T3_OFFICE", "board_noise": {}, "board_more": {}, "reach": "t3", "killer": "",
+		"board_stairs": &"T3_STAIRS", "board_rooms": &"T3_OFFICE", "board_noise": {}, "board_more": {}, "reach": "t3", "killer": "",
 		"decrees": [&"appointment", &"audit", &"silence", &"rush", &"overtime"], "decrees_apart": false,
 		"auditor": Roles.NOMENKLATURA, "house_paths": T2_HOUSE_PATHS, "postal": true, "machines": false, "vent_roles": true,
-		"music": 3, "boss_track": &"kadrovik_boss", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
+		"music": 3, "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
 		"force": 3, "vent_force": 0, "heavy": Roles.LOADER, "heavy_cramped": Roles.LOADER, "mass": Roles.SHOCK, "boss_stage": &"",
 		"pools": {
 			&"stairs": [&"t3_dept_hall", &"t3_reception", &"t3_meeting_hall"],
@@ -83,13 +120,13 @@ const TABLE: Dictionary[int, Dictionary] = {
 		"first": T2_FIRST, "prefix": "t3_", "dress": OFFICE_DRESS,
 	},
 	4: {
-		"name_key": &"TIER_NAME_4", "source": &"tier:4", "base": false, "boss": T4_STUB, "boss_sign": &"ROUTE_T4_BOSS",
+		"name_key": &"TIER_NAME_4", "source": &"tier:4", "base": false, "boss": T4_STUB,
 		"routes": {"ROUTE_STAIRS": "ROUTE_T4_THEATRE", "ROUTE_VENT": "ROUTE_T4_BACKSTAGE", "ROUTE_FLATS": "ROUTE_T4_PARADE"},
-		"board_stairs": &"T4_STAIRS", "board_boss": &"T4_STUB", "board_rooms": &"T4_HALL", "board_noise": {}, "board_more": {}, "reach": "t4", "killer": "",
+		"board_stairs": &"T4_STAIRS", "board_rooms": &"T4_HALL", "board_noise": {}, "board_more": {}, "reach": "t4", "killer": "",
 		"decrees": [&"capital", &"crowding", &"flood", &"roulette", &"jog", &"heavy"], "decrees_apart": true,
 		"auditor": Roles.NOMENKLATURA, "house_paths": {&"stairs": "T4_THEATRE", &"vent": "T4_BACKSTAGE", &"flats": "T4_PARADE"},
 		"postal": false, "machines": false, "vent_roles": true,
-		"music": 3, "boss_track": &"", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
+		"music": 3, "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
 		"force": 4, "vent_force": 3, "heavy": Roles.NOMENKLATURA, "heavy_cramped": Roles.DEPARTMENT, "mass": Roles.CORPS,
 		"boss_stage": Tiers.STAIRS,
 		"pools": T4_POOLS,
@@ -100,15 +137,19 @@ const TABLE: Dictionary[int, Dictionary] = {
 ## tracks, its boss room none of its own); its spire's board past its stairs.
 const ROOF: Dictionary = {
 	"name_key": &"TIER_NAME_ROOF", "source": &"tier:2", "routes": T2_ROUTES, "base": false, "boss": ROOF_BOSS,
-	"boss_sign": &"ROUTE_T2_BOSS", "board_stairs": &"STAIRS", "board_boss": &"ROOF", "board_rooms": &"ROOF",
+	"board_stairs": &"STAIRS", "board_rooms": &"ROOF",
 	"board_noise": {&"ROOF": &"ROOF"}, "board_more": {},
 	"reach": "t4", "killer": "", "decrees": [], "decrees_apart": true, "auditor": Roles.NOMENKLATURA,
 	"house_paths": T2_HOUSE_PATHS, "postal": false, "machines": false, "vent_roles": true,
-	"music": 2, "boss_track": &"", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
+	"music": 2, "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
 	"force": 0, "vent_force": 0, "heavy": Roles.LOADER, "heavy_cramped": Roles.LOADER, "mass": Roles.SHOCK,
 	"boss_stage": Tiers.STAIRS,
 	"pools": T4_POOLS, "first": T2_FIRST, "prefix": "t4_", "dress": PALACE_DRESS,
 }
+
+## The registry of the bosses given levels at run time (give_boss), by level: a level given one has it in place of
+## its row's.
+static var _boss_registry: Dictionary[int, BossDef] = {}
 
 ## The level: a tier 1..Tiers.MOST, or the roof's (Tiers.roof_level).
 var level: int
@@ -125,13 +166,10 @@ var roles: Array[StringName] = []
 ## The run's first tier (§8а, before §8с): its plan by TierPlan's own tier/* knobs and seeds with no tier in them,
 ## its soft start (§8ят), its numbers unscaled; no stairs before it, no worker, no path drawn off its vents.
 var base: bool
-## Its boss (TRIO...ROOF_BOSS).
-var boss: StringName
-## The key of the sign over its boss's door (§8с.1, §8яэ.2); &"" on tier 1: the Trio's three lines (§8а.12).
-var boss_sign: StringName
-## Its notices' sets (§8р.1, LedBoard): on its stairs (room 0; &"" none), in its boss's room, in its other rooms.
+## Its boss (BOSSES' row by the level's "boss", or the one given it: give_boss): its room, arena, sign, board, track.
+var boss: BossDef
+## Its notices' sets (§8р.1, LedBoard): on its stairs (room 0; &"" none), in its other rooms (its boss's: BossDef.board).
 var board_stairs: StringName
-var board_boss: StringName
 var board_rooms: StringName
 ## §8яу.37: the set of the false lines (LED_PSY_<SET>_N) its boards of a set show; a set not in it the house's (T1).
 var board_noise: Dictionary[StringName, StringName] = {}
@@ -159,8 +197,6 @@ var machines: bool
 var vent_roles: bool
 ## The tier whose fight tracks it plays (§13.11: MusicVariants.of_tier, 1..3; tier 4 tier 3's till its own music).
 var music: int = 1
-## Its boss room's own track (MusicDirector.TRIO, KADROVIK); &"" the tier's first track.
-var boss_track: StringName = &""
 ## Its small rooms (the event room, the crowding's places) are the workshops' (§8с.4, t2_): from tier 2.
 var workshop_rooms: bool = false
 ## The knob of the chance an augment of its choice comes overclocked (§8яу.5).
@@ -197,10 +233,8 @@ static func from_row(at: int, is_roof: bool, row: Dictionary) -> TierDef:
 	out.source = row["source"]
 	out.routes = row["routes"]
 	out.base = row["base"]
-	out.boss = row["boss"]
-	out.boss_sign = row["boss_sign"]
+	out.boss = _boss_registry[at] if _boss_registry.has(at) else boss_def(row["boss"])
 	out.board_stairs = row["board_stairs"]
-	out.board_boss = row["board_boss"]
 	out.board_rooms = row["board_rooms"]
 	var noise: Dictionary = row["board_noise"]
 	out.board_noise.assign(noise)
@@ -217,7 +251,6 @@ static func from_row(at: int, is_roof: bool, row: Dictionary) -> TierDef:
 	out.machines = row["machines"]
 	out.vent_roles = row["vent_roles"]
 	out.music = row["music"]
-	out.boss_track = row["boss_track"]
 	out.workshop_rooms = row["workshop_rooms"]
 	out.overclock_chance = row["overclock_chance"]
 	out.force = row["force"]
@@ -233,6 +266,24 @@ static func from_row(at: int, is_roof: bool, row: Dictionary) -> TierDef:
 	out.prefix = row["prefix"]
 	out.dress = row["dress"]
 	return out
+
+
+## The boss of row `id` of BOSSES (a new one each call); null, with an error, for none.
+static func boss_def(id: StringName) -> BossDef:
+	if not BOSSES.has(id):
+		push_error("TierDef: no boss %s" % id)
+		return null
+	return BossDef.from_row(BOSSES[id])
+
+
+## The extension point of a new boss (docs/engineering.md §14 П4): level `at` (Tiers.def's level) has `boss` in place
+## of its row's from now on; take_boss gives the row's back.
+static func give_boss(at: int, boss: BossDef) -> void:
+	_boss_registry[at] = boss
+
+
+static func take_boss(at: int) -> void:
+	_boss_registry.erase(at)
 
 
 ## The false lines' set of the boards of `board_set` (board_noise of the level it is a set of); &"" the house's.

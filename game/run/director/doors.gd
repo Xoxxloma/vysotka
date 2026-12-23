@@ -111,10 +111,10 @@ func open_doors() -> void:
 	d.doors_opened.emit(kinds)
 
 
-## The sign over the door to tier `tier`'s boss (TierDef.boss_sign): the Trio's three lines (§8а.12),
+## The sign over the door to tier `tier`'s boss (BossDef.sign_key): the Trio's three lines (§8а.12),
 ## tier 2's stand-in's (§8с.1), tier 3's stub's (§8яэ.2), tier 4's; the roof's as tier 2's.
 static func boss_sign(tier: int) -> String:
-	var key := Tiers.def(tier).boss_sign
+	var key := Tiers.def(tier).boss.sign_key
 	return Strings.of(key) if key != &"" else TierPlan.boss_text(Strings.of(TierPlan.BOSS_SIGN))
 
 
@@ -279,7 +279,7 @@ func announce_intruder() -> void:
 
 
 ## Rules §8р.1: the notices' set of the room in progress (TierDef.board_*) - the stairs between
-## the tiers (room 0 from tier 2 on), the boss's room, a tier's rooms (tier 1's with no run). §8яэ.1-4
+## the tiers (room 0 from tier 2 on), the boss's room (BossDef.board), a tier's rooms (tier 1's with no run). §8яэ.1-4
 ## tier 3's (the Kadrovik's BOSS3), tier 4's (its stub's, «заглушка» on every line),
 ## §8ф.3 the spire's on the roof past its stairs.
 func board_set() -> StringName:
@@ -289,7 +289,7 @@ func board_set() -> StringName:
 	if d.run.room == 0 and def.board_stairs != &"":
 		return def.board_stairs
 	if ctx.plan.type_of(d.run.room) == Tiers.BOSS:
-		return def.board_boss
+		return def.boss.board
 	return def.board_rooms
 
 

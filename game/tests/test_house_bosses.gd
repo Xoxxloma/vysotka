@@ -5,6 +5,8 @@ extends TestCase
 
 const SOURCE := &"test_house_bosses"
 const MAIN_SCENE := preload("res://main.tscn")
+## §8ц.1: the Brigade's room keeps the formation that hurt most (BrigadeRoom.keep).
+const BRIGADE_ROOM := preload("res://run/bosses/brigade_room.gd")
 
 var _scene: Node
 var _hero: Node3D
@@ -116,9 +118,7 @@ func test_the_formation_that_hurt_most_kept() -> bool:
 	Events.player_hit.emit(HitInfo.make(15.0, HitInfo.KIND_CONTACT))
 	brigade.hurt_by[Brigade.Form.LINE] = 20.0
 	check_eq(brigade.worst_form(), "ring", "§8ц.1 the ring hurt most: %s" % [brigade.hurt_by])
-	var director := RunDirector.new()
-	director.ctx.bosses.keep_brigade(brigade)
-	director.free()
+	BRIGADE_ROOM.keep(brigade)
 	check_eq(HouseMemory.brigade_form(), "ring", "§8ц.1 kept in the house's memory")
 	# §8ц.8: the last run reached the Brigade's hall - its answer.
 	HouseMemory.keep_run({"paths": {}, "shots": {}, "boss": "brigade"})

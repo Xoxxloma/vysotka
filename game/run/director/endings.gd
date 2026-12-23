@@ -108,13 +108,11 @@ func close_run(victory: bool) -> void:
 	ctx.decrees.end_decree()
 	# Rules §8ы.5: the run ends - its mark gone.
 	MetaStore.clear_run_in_progress()
-	# Rules §8ц.1: the run's counters kept in the house's window; the Brigade's
-	# formation if the run ends in its fight.
+	# Rules §8ц.1: the run's counters kept in the house's window; what a boss's room keeps of its fight (the
+	# Brigade's formation) if the run ends in it.
 	if ctx.house != null:
 		ctx.house.end_run()
-	for brigade in d.get_tree().get_nodes_in_group(Brigade.GROUP):
-		if is_instance_valid(brigade) and (brigade as Brigade).is_active():
-			ctx.bosses.keep_brigade(brigade)
+	ctx.bosses.on_run_closed()
 	rooms_done = ctx.doors.rooms_before_tier + maxi(d.run.room - (0 if victory or d.state != RunDirector.State.FIGHT else 1), 0)
 	psychosis_at_end = ctx.drum.psychosis_total() if ctx.drum != null else 0.0
 	psychosis_peak = maxf(psychosis_peak, psychosis_at_end)
@@ -184,7 +182,7 @@ func _by_kadrovik(hit: HitInfo) -> bool:
 
 ## His hall: tier 3's boss room (the Kadrovik its boss; never the roof).
 func _in_kadrovik_hall() -> bool:
-	return d.tier_number() != 0 and Tiers.def(d.tier_number()).boss == TierDef.KADROVIK and d.room_type() == Tiers.BOSS
+	return d.tier_number() != 0 and Tiers.def(d.tier_number()).boss.id == TierDef.KADROVIK and d.room_type() == Tiers.BOSS
 
 
 ## The name of whoever landed the hit; the kind of the hit when nobody is to blame.

@@ -114,10 +114,12 @@ run/resident_events.gd | plan
 run/neighbour_tour.gd | plan
 run/neighbour_talks.gd | plan
 run/decree.gd | plan
+run/bosses/boss_room.gd run/bosses/boss_port.gd | plan
 audio/music_*.gd | plan
 run/easter/zone_plan.gd | plan
 run/easter/easter_rooms.gd | plan
 run/decrees/* | parts
+run/bosses/* | parts
 run/easter/* | parts
 run/shelter/shelter_talks.gd | rules
 run/shelter/* | parts

@@ -187,7 +187,7 @@ static func _bosses(rooms: Array) -> Array:
 ## The boss of `tier`'s room by its template (TierDef.boss): the Trio, the Brigade, tier 3's Kadrovik or
 ## its studio stub, tier 4's stub.
 static func _boss_name(tier: int, template: String) -> String:
-	var boss := Tiers.def(tier).boss
+	var boss := Tiers.def(tier).boss.id
 	return "t3stub" if boss == TierDef.KADROVIK and template == "studio" else String(boss)
 
 

@@ -35,6 +35,7 @@ BossIntro
 BossKeysThrow
 BossKnife
 BossLook
+BossRoom
 BottleBurst
 Breakable
 Breakables

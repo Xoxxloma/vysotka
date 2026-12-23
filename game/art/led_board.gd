@@ -26,7 +26,8 @@ const NOTICES: Array[StringName] = [&"LED_NOTICE_1", &"LED_NOTICE_2", &"LED_NOTI
 const INTRUDER := &"LED_INTRUDER"
 ## Rules §8р.1 (the Housekeeper's voice): the notices by place - keys LED_<SET>_<N> of the strings table, N
 ## from 1 on while the table has it (set_keys()); T1 the house's (no run, tier 1's rooms), the first four
-## (NOTICES) first, as they are; MENU the main menu's. A level's sets are its own (TierDef.board_*).
+## (NOTICES) first, as they are; MENU the main menu's. A level's sets are its own (TierDef.board_*, its boss's
+## BossDef.board).
 const T1 := &"T1"
 const MENU := &"MENU"
 ## The most lines a set is looked for.

@@ -48,7 +48,7 @@ static func _sets() -> Array[StringName]:
 	for at in range(1, Tiers.MOST + 1):
 		levels.append(Tiers.def(at))
 	for def in levels:
-		for set_name: StringName in [def.board_stairs, def.board_boss, def.board_rooms]:
+		for set_name: StringName in [def.board_stairs, def.boss.board, def.board_rooms]:
 			if set_name != &"" and not out.has(set_name):
 				out.append(set_name)
 	return out

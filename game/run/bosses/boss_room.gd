@@ -1,0 +1,108 @@
+## The rules of a boss's room (docs/engineering.md §14 П11): its arena, its waves, what it does as its fight begins,
+## as its boss comes in and falls, where its trophy lies. One script a boss (BossDef.room) from this one, as Decree's
+## a decree; the director makes it (make) and calls the hooks - it names no boss.
+class_name BossRoom
+extends RefCounted
+
+const BossPort := preload("res://run/bosses/boss_port.gd")
+const STAGE_CUE := preload("res://core/stage_cue.gd")
+## The run's stream of the bosses' own choices (Boss.seed_with and the like).
+const STREAM_BOSS := 5
+
+var def: BossDef
+var port: BossPort
+## Its waves come by the room's ways in (a horde's, §8д A4), not at its arena's spawn point; each wave timed
+## (§8в.15: tier/wave_timeout). Set by waves().
+var by_ways_in: bool = false
+var timed: bool = false
+
+
+## The room of `boss` (its BossDef.room script) on `p_port`; a plain one, with an error, when the script is none.
+static func make(boss: BossDef, p_port: BossPort) -> BossRoom:
+	var script := load(boss.room) as GDScript if ResourceLoader.exists(boss.room) else null
+	var room: BossRoom = script.new() as BossRoom if script != null else null
+	if room == null:
+		push_error("BossRoom: %s has no room script %s" % [boss.id, boss.room])
+		room = BossRoom.new()
+	room.def = boss
+	room.port = p_port
+	return room
+
+
+## Its room's template (RoomTemplates' id): its arena.
+func arena() -> StringName:
+	return def.arena
+
+
+## The room entered: its place picked, before it is laid out.
+func on_entered() -> void:
+	pass
+
+
+## Its waves' table (the director's rows: [[{role, elite}]]); `rng` the tier's stream.
+func waves(_rng: RandomNumberGenerator) -> Array:
+	return []
+
+
+## The rules of its next waves for `count` waves: a horde's by the ways in (§8а.2, TierPlan.wave_rules); [] none.
+func wave_rules(count: int) -> Array:
+	return TierPlan.wave_rules(Tiers.HORDE, count) if by_ways_in else []
+
+
+## Its fight begins with `due` its waves: true - the room starts them itself (its entrance first), false - the
+## director does.
+func begin(_due: Array[WaveDef]) -> bool:
+	return false
+
+
+## Its fight begun: its waves on their way (`took` false) or its own start under way (`took` true).
+func on_begun(_took: bool) -> void:
+	pass
+
+
+## A body of its waves has come in (WaveDirector.enemy_spawned): its boss, the ones it calls; null - no Actor.
+func on_spawned(_boss: Actor) -> void:
+	pass
+
+
+## Events.boss_fell: a boss's body down (null - only told so).
+func after_fall(_boss: Actor) -> void:
+	pass
+
+
+## The run ends in its room (won, died, left): what it keeps of the fight.
+func on_run_closed() -> void:
+	pass
+
+
+## Its trophy waits till this body is gone (null - laid at once).
+func trophy_waits_for() -> Node:
+	return null
+
+
+## Where its trophy lies (the world), its boss down: the room's middle unless the room knows better.
+func trophy_spot() -> Vector3:
+	return port.arena.global_position
+
+
+## Its boss alone (its BossDef's role, its scene loaded once), one wave of one - at the arena's spawn point.
+func boss_waves() -> Array:
+	port.warm(def.role, def.scene)
+	return [[{"role": def.role, "elite": false}]]
+
+
+## A stand-in's horde where no boss fights (§8с.1, §8с.12): the tier's horde waves (its second half, the path's
+## creeps, its density) by the ways in, timed - as tier 1's tables make them (stand_in_roles gives them the tier's).
+func stand_in_rows(rng: RandomNumberGenerator) -> Array:
+	by_ways_in = true
+	timed = true
+	return TierPlan.waves_of(Tiers.HORDE, true, true, port.run.path, TierPlan.elite_role(true, rng), [], port.run.level)
+
+
+## The stand-in's `rows` with the tier's roles: its own (TierForce), or tier 2's workers (§8яв.2) past tier 1.
+func stand_in_roles(rows: Array) -> Array:
+	var level := port.run.level
+	var path := port.run.path
+	if TierForce.own(level, path):
+		return TierForce.stand_in(rows, level, path, port.arena.layout if port.arena != null else null)
+	return rows if Tiers.def(level).base else Workforce.swap(rows)
