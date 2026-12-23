@@ -366,7 +366,7 @@ static func boosts(hit: HitInfo, hero: Node3D) -> bool:
 
 
 static func _boostable(enemy: Enemy) -> bool:
-	return not Phantom.is_phantom(enemy) and enemy.takes_mark_boost()
+	return not Phantom.is_phantom(enemy) and not enemy.has_trait(Traits.MARK_PROOF)
 
 
 ## §8ял.3: true while a mark is on the hero and `enemy`'s blow on him would be

@@ -2,9 +2,6 @@
 ## dazes; bosses, the mini-boss and elites resist the slow. No class_name: preload("res://enemies/enemy_daze.gd").
 extends RefCounted
 
-## The roles no slow takes, besides the bosses' bodies (Enemy.is_boss_body; by role here too:
-## the Trio, the Brigade's workers, the Host, the core) - the Kadrovik at his desk, the chief.
-const PROOF_ROLES: Array[StringName] = [&"boss", &"brigade_worker", &"host", &"house_core", &"kadr", &"chief"]
 ## The least share of its speed a slow leaves (its time never stands).
 const SLOW_LEAST := 0.05
 
@@ -45,7 +42,7 @@ func own() -> float:
 
 
 func resists() -> bool:
-	return e.is_elite or PROOF_ROLES.has(e.role) or e.is_boss_body()
+	return e.is_elite or e.has_trait(Traits.DAZE_PROOF)
 
 
 ## Its tick (`step` the enemy's, WorldTime.delta): the slow runs in the hero's time.

@@ -74,9 +74,10 @@ func _shots() -> int:
 
 
 ## The hero hit by `source` for 10: what the striker lost.
-func _blow(source: Enemy, kind: StringName, tag: StringName = &"") -> float:
+func _blow(source: Enemy, kind: StringName, tag: StringName = &"", far: bool = false) -> float:
 	var its := source.health.hp
-	_player.health.apply_hit(HitInfo.make(10.0, kind, source, Vector3.FORWARD, 0.0, tag))
+	var hit := HitInfo.make(10.0, kind, source, Vector3.FORWARD, 0.0, tag)
+	_player.health.apply_hit(hit.afar() if far else hit)
 	return its - source.health.hp
 
 
@@ -158,7 +159,7 @@ func test_none_for_his_fists_a_rivet_a_blow_from_afar() -> bool:
 		await _swing(fists)
 		check(creep.health.hp < hp, "control: swing %d landed" % i)
 		check(_seen().is_empty(), "§8яо.3 his fists' blow %d: no thorns" % i)
-	check(_blow(creep, HitInfo.KIND_CONTACT, Rivet.TAG) == 0.0 and _seen().is_empty(), "§8яо.3 a rivet's hit: nothing back, no thorns")
+	check(_blow(creep, HitInfo.KIND_CONTACT, Rivet.TAG, true) == 0.0 and _seen().is_empty(), "§8яо.3 a rivet's hit: nothing back, no thorns")
 	check(_blow(far, HitInfo.KIND_CONTACT) == 0.0 and _seen().is_empty(), "§8яо.3 a blow 9 m off: no thorns")
 	check_eq(_shots(), 0, "§8яо.3 no blow back - no sign")
 	return true

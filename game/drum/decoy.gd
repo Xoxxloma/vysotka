@@ -61,9 +61,9 @@ static func place(parent: Node, hero: Node3D, at: Vector3) -> Decoy:
 	return decoy
 
 
-## True for one it never turns: a boss.
+## True for one it never turns (Traits.DECOY_PROOF).
 static func ignores(enemy: Enemy) -> bool:
-	return enemy is Boss or enemy is BrigadeWorker or enemy is HouseCore or enemy is RoofAntenna or enemy is Host
+	return enemy.has_trait(Traits.DECOY_PROOF)
 
 
 func _ready() -> void:

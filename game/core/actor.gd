@@ -119,11 +119,6 @@ func is_frozen() -> bool:
 	return false
 
 
-## Rules §8г.22: its blows are heavy - the hero takes them with his whole body (HitInfo.from_heavy).
-func hits_heavy() -> bool:
-	return false
-
-
 ## Its look took `model` (CharacterVisual): what the body puts on it - an enemy's red line and its silhouette
 ## through a column (§8як.11, §8як.13).
 func dress_model(_model: Node3D) -> void:

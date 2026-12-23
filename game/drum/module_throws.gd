@@ -236,9 +236,9 @@ func _pulse(core: Dictionary) -> void:
 		material.emission_energy_multiplier = lerpf(1.5, 5.0, due) * (0.6 + 0.4 * beat)
 
 
-## §8яб.2: whether a core draws `enemy`.
+## §8яб.2: whether a core draws `enemy` (not one of Traits.NO_PULL).
 static func drawn(enemy: Node) -> bool:
-	return not (enemy is Boss or enemy is BrigadeWorker or enemy is Fused or enemy is RoofAntenna or enemy is HouseCore)
+	return not (enemy is Actor and (enemy as Actor).has_trait(Traits.NO_PULL))
 
 
 ## The cores drawing now (tests).

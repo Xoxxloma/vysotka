@@ -14,13 +14,6 @@ const TUNING := KNOBS.TUNING
 const COUNTER_REACH := 3.0
 ## «Обратная связь» level 3: its phantom's burst this wide.
 const WHISPER_RADIUS := 2.0
-## Hits of projectiles and zones on the floor: not a blow from close by.
-const RANGED_TAGS: Array[StringName] = [
-	Rivet.TAG, BossKnife.KNIFE_TAG, BossKeysThrow.TAG, FireBottle.BOTTLE_TAG,
-	FirePuddle.FIRE_TAG, FallingChunk.TAG, Boss.BOIL_PUDDLE_TAG, Boss.WET_TAG, Enemy.WALL_TAG,
-]
-## §8яо.3: the beams and the rest at a distance «Колючка» never answers.
-const BEAM_TAGS: Array[StringName] = [Welder.BEAM_TAG, RoofBeam.TAG, BrigadeBillet.TAG, BrigadeChain.TAG, CopyPool.TAG]
 const THORNS := &"thorns"
 const VENT := &"vent"
 const WHISPER := &"whisper"
@@ -484,7 +477,7 @@ func _on_hero_hit(hit: HitInfo) -> void:
 	var striker := hit.source as Enemy
 	if striker == null or striker.hurtbox == null or striker.health == null or striker.health.is_dead():
 		return
-	if RANGED_TAGS.has(hit.tag) or BEAM_TAGS.has(hit.tag) or EnvTarget.is_env_tag(hit.tag) or hit.kind == HitInfo.KIND_DRUM:
+	if hit.from_afar or EnvTarget.is_env_tag(hit.tag) or hit.kind == HitInfo.KIND_DRUM:
 		return
 	var gap := Vector2(striker.global_position.x - _player.global_position.x, striker.global_position.z - _player.global_position.z)
 	if gap.length() > striker.body_radius + COUNTER_REACH:

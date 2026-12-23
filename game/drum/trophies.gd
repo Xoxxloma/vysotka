@@ -240,7 +240,7 @@ static func warm(parent: Node, at: Vector3) -> void:
 ## §8яф.22: a boss's own body - the Trio, the Brigade's workers, the Host,
 ## the roof's core, the Kadrovik («Росчерк» strikes him by half; «Штемпель»'s plate misses him).
 static func boss_body(enemy: Node) -> bool:
-	return bool(PsychosisLoop.LADDER.is_boss(enemy)) or enemy is Kadrovik
+	return enemy is Actor and (enemy as Actor).has_trait(Traits.TROPHY_BOSS)
 
 
 ## The trophies bound to `controller` (Stage.add_drum's); null none.

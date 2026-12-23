@@ -83,7 +83,7 @@ func afar() -> HitInfo:
 	return self
 
 
-## Rules §8г.22: dealt by a heavy body (a brute's, the boss's: Actor.hits_heavy) - the hero takes it with his whole
+## Rules §8г.22: dealt by a heavy body (a brute's, the boss's: Traits.HITS_HEAVY) - the hero takes it with his whole
 ## body. False once its source is gone.
 func from_heavy() -> bool:
-	return source is Actor and (source as Actor).hits_heavy()
+	return source is Actor and (source as Actor).has_trait(Traits.HITS_HEAVY)

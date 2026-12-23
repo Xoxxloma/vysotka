@@ -66,7 +66,7 @@ func test_shots_and_beams_take_nothing_back() -> bool:
 	waves.track(welder)
 	await physics_frames(5)
 	back_from = enemy_hits.size()
-	player.hurtbox.take_hit(HitInfo.make(10.0, HitInfo.KIND_AREA, welder, -_inward(), 0.0, Welder.BEAM_TAG))
+	player.hurtbox.take_hit(HitInfo.make(10.0, HitInfo.KIND_AREA, welder, -_inward(), 0.0, Welder.BEAM_TAG).afar())
 	await physics_frames(3)
 	check_eq(_back_on(welder, back_from), 0.0, "§8яо.3 a welder's beam from 1.5 m takes nothing back")
 	kill(welder)

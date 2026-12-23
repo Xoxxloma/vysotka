@@ -55,8 +55,6 @@ const TUNING: Dictionary[StringName, float] = {
 const SHORT_ROLES: Array[StringName] = [&"creep", &"shock", &"jumper", &"kamikaze"]
 ## Rules §8яе.3: the Host's copy a long one, as an elite's.
 const LONG_ROLES: Array[StringName] = [&"brute", &"loader", &"host_copy"]
-## No bar over them: the HUD's big one.
-const BOSS_ROLES: Array[StringName] = [&"boss", &"brigade", &"brigade_worker", &"house_core", &"host"]
 const KIND_SHORT := &"short"
 const KIND_MIDDLE := &"middle"
 const KIND_LONG := &"long"
@@ -140,9 +138,9 @@ static func of(target: Node) -> EnemyHealthBar:
 	return target.get_node_or_null(NODE_NAME) as EnemyHealthBar if target != null else null
 
 
-## Every enemy has one but the bosses (their big bar is the HUD's).
+## Every enemy has one but a boss's own body (its big bar is the HUD's).
 static func wants_bar(target: Enemy) -> bool:
-	return not BOSS_ROLES.has(target.role) and target.has_head_bar()
+	return not target.has_trait(Traits.BOSS_BODY)
 
 
 ## The length's kind of `target` (section 10).

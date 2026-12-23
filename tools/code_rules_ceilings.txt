@@ -547,7 +547,7 @@ foreign-emit | game/ui/event_choice_screen.gd | 1 | game-developer-3 | step 1
 foreign-id | game/art/aura_look.gd | 5 | game-developer-3 | step 1
 foreign-id | game/art/brigade_look.gd | 3 | game-developer-3 | step 1
 foreign-id | game/art/department_look.gd | 1 | game-developer-3 | step 1
-foreign-id | game/art/enemy_health_bar.gd | 13 | game-developer-3 | step 1
+foreign-id | game/art/enemy_health_bar.gd | 7 | game-developer-3 | step 1
 foreign-id | game/art/enemy_portraits.gd | 4 | game-developer-3 | step 1
 foreign-id | game/art/healer_look.gd | 1 | game-developer-3 | step 1
 foreign-id | game/art/hero_look.gd | 7 | game-developer-3 | step 1
@@ -571,8 +571,7 @@ foreign-id | game/combat/strike.gd | 1 | game-developer | step 1
 foreign-id | game/core/stage_cue.gd | 4 | game-developer | step 1
 foreign-id | game/core/world_time.gd | 5 | game-developer | step 1
 foreign-id | game/drum/aim_shape.gd | 2 | game-developer | step 2
-foreign-id | game/drum/augments.gd | 19 | game-developer | step 2
-foreign-id | game/drum/decoy.gd | 5 | game-developer | step 2
+foreign-id | game/drum/augments.gd | 15 | game-developer | step 2
 foreign-id | game/drum/drum.gd | 7 | game-developer | step 2
 foreign-id | game/drum/drum_controller.gd | 2 | game-developer | step 2
 foreign-id | game/drum/hot_billet.gd | 1 | game-developer | step 2
@@ -582,12 +581,12 @@ foreign-id | game/drum/module_fire.gd | 3 | game-developer | step 2
 foreign-id | game/drum/module_flights.gd | 3 | game-developer | step 2
 foreign-id | game/drum/module_levels.gd | 30 | game-developer | step 2
 foreign-id | game/drum/module_lines.gd | 37 | game-developer | step 2
-foreign-id | game/drum/module_throws.gd | 8 | game-developer | step 2
+foreign-id | game/drum/module_throws.gd | 3 | game-developer | step 2
 foreign-id | game/drum/next_shot.gd | 3 | game-developer | step 2
 foreign-id | game/drum/psychosis_loop.gd | 1 | game-developer | step 2
 foreign-id | game/drum/reach_casts.gd | 5 | game-developer | step 2
 foreign-id | game/drum/shooter_effects.gd | 3 | game-developer | step 2
-foreign-id | game/drum/trophies.gd | 14 | game-developer | step 2
+foreign-id | game/drum/trophies.gd | 13 | game-developer | step 2
 foreign-id | game/drum/watch_resident.gd | 1 | game-developer | step 2
 foreign-id | game/enemies/bell_singer.gd | 1 | game-developer | step 1
 foreign-id | game/enemies/boss.gd | 1 | game-developer | step 1
@@ -610,7 +609,6 @@ foreign-id | game/enemies/corps_ballet.gd | 1 | game-developer | step 1
 foreign-id | game/enemies/creep.gd | 1 | game-developer | step 1
 foreign-id | game/enemies/department.gd | 1 | game-developer | step 1
 foreign-id | game/enemies/enemy.gd | 1 | game-developer | step 1
-foreign-id | game/enemies/enemy_daze.gd | 5 | game-developer | step 1
 foreign-id | game/enemies/enemy_flight.gd | 5 | game-developer | step 1
 foreign-id | game/enemies/fire_bottle.gd | 2 | game-developer | step 1
 foreign-id | game/enemies/fire_puddle.gd | 4 | game-developer | step 1

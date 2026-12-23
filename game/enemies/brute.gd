@@ -182,11 +182,6 @@ func armor_row() -> Vector2i:
 	return Vector2i(plates.cells_left(), plates.hits_to_break())
 
 
-## §8г.22: its blows are heavy (the loader's too).
-func hits_heavy() -> bool:
-	return true
-
-
 ## Centre of the slam being telegraphed.
 func slam_centre() -> Vector3:
 	return _slam_centre

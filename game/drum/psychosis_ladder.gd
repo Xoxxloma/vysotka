@@ -82,10 +82,10 @@ static func of(tree: SceneTree) -> Node:
 	return tree.get_first_node_in_group(Groups.PSYCHOSIS_LADDER) if tree != null else null
 
 
-## §8яу.42: a boss himself - his own body (Enemy.is_boss_body: the Trio, the Brigade's workers,
+## §8яу.42: a boss himself - his own body (Traits.BOSS_BODY: the Trio, the Brigade's workers,
 ## the Host, the roof's core).
 static func is_boss(node: Node) -> bool:
-	return node is Enemy and (node as Enemy).is_boss_body()
+	return node is Enemy and (node as Enemy).has_trait(Traits.BOSS_BODY)
 
 
 ## §8яу.44: the pause's table of the steps - its title, a line a step (PSY_TABLE_*:
