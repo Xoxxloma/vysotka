@@ -329,11 +329,10 @@ func test_the_trio_s_bar_hidden_while_her_entrance_talks() -> bool:
 	var scene: Node = (load("res://main.tscn") as PackedScene).instantiate()
 	add_node(scene)
 	await physics_frames(3)
-	var director: RunDirector = scene.get(&"director")
 	var overlay := scene.get(&"overlay") as RunOverlay
 	var intro: BossIntro = null
 	for i in 300:
-		intro = director.boss_intro()
+		intro = _boss_intro()
 		if intro != null and intro.boss != null:
 			break
 		await physics_frames(1)
@@ -397,3 +396,13 @@ func test_the_setting_s_row() -> bool:
 	row.picked.emit(2)
 	check_eq(Settings.health_bars(), Settings.BARS_OFF, "«выкл» picked")
 	return true
+
+
+## The Trio's entrance playing now (the stage's; null outside it).
+func _boss_intro() -> BossIntro:
+	var shows := STAGE_SHOWS.of(tree)
+	return shows.boss_intro() if shows != null else null
+
+
+## The run's calls for the stage played (the entrances, the resident's talk).
+const STAGE_SHOWS := preload("res://story/stage_shows.gd")

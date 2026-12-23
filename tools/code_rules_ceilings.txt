@@ -1060,10 +1060,7 @@ layer-frame | game/ui/game_hud.gd | 8
 layer-frame | game/ui/run_overlay.gd | 17
 layer-frame | game/waves/wave_director.gd | 2
 layer-up | game/pickups/reward_pickup.gd | 1
-layer-up | game/run/director/bosses.gd | 3
-layer-up | game/run/director/events.gd | 1
 layer-up | game/run/easter/night_look.gd | 1
-layer-up | game/run/run_director.gd | 4
 legacy-pins | game/tests/legacy_pins.txt | 721
 look | game/allies/ally_figure.gd | 3
 look | game/allies/ally_lamp.gd | 8

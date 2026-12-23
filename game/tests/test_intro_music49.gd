@@ -129,7 +129,7 @@ func test_held_e_takes_it_out_in_1_5_s_then_the_basement_s() -> bool:
 	var music := _music()
 	await frames(5)
 	var director: RunDirector = scene.get(&"director")
-	var story := director.story()
+	var story := StoryDirector.of(tree)
 	check(await _until(func() -> bool: return story.comic != null and story.comic.is_running(), 3.0), "control: «Новая игра» plays the prologue")
 	if story.comic == null:
 		return true

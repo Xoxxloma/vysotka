@@ -9,12 +9,15 @@ const RESIDENT_CLEAR := 1.0
 const OVERCLOCK := preload("res://drum/overclock.gd")
 ## §8ш.7: the stray thing's line after its leak.
 const STRAY_AFTER_SEC := 0.5
+const STAGE_CUE := preload("res://core/stage_cue.gd")
+const MODAL_HOLD := preload("res://core/modal_hold.gd")
 
 var d: RunDirector
 var ctx: RunContext
-## Rules §8ш: the room's resident, his talk, his event, the stray thing's (its text) of the room.
+## Rules §8ш: the room's resident, his talk (the last call for it on the stage), his event, the stray thing's
+## (its text) of the room.
 var resident: Resident
-var resident_talk: ResidentTalk
+var talk: STAGE_CUE
 var event_id: StringName = &""
 var event_stray: StringName = &""
 ## §8ш.3: the foreman's competition on in his room.
@@ -114,11 +117,16 @@ func drop_resident() -> void:
 	if resident != null and is_instance_valid(resident):
 		resident.queue_free()
 	resident = null
-	if resident_talk != null and is_instance_valid(resident_talk):
-		resident_talk.end()
-		resident_talk.queue_free()
-	resident_talk = null
+	if talk != null:
+		talk.end()
+		talk.drop()
+	talk = null
 	event_id = &""
+
+
+## The resident's talk going on (its call taken by the stage and still playing).
+func talk_running() -> bool:
+	return talk != null and talk.is_running()
 
 
 ## E by him: his lines, then the deals. A neighbour's meeting talk the first time of all
@@ -128,32 +136,35 @@ func drop_resident() -> void:
 ## after his deal his short line (NeighbourTalks.again), no deals: nothing given twice.
 func on_resident_talk() -> void:
 	var who := d.resident()
-	if who == null or who.quiet or d.resident_talk() != null:
+	if who == null or who.quiet or talk_running():
 		return
 	var id := event_id
-	if resident_talk == null or not is_instance_valid(resident_talk):
-		resident_talk = ResidentTalk.new()
-		resident_talk.name = "ResidentTalk"
-		d.add_child(resident_talk)
-		resident_talk.lines_done.connect(offer_event)
-		resident_talk.talk_heard.connect(func() -> void: NeighbourTalks.set_heard(id))
 	# The E that shut his talk (the deals' screen's, the line's) opens no other.
-	if resident_talk.closed_frame == Engine.get_process_frames():
+	if MODAL_HOLD.shut_now_in(d.get_tree()):
 		return
-	var title := Strings.of(ResidentEvents.key(id, "NAME", event_stray))
+	var cue := STAGE_CUE.new(STAGE_CUE.TALK)
+	cue.title = Strings.of(ResidentEvents.key(id, "NAME", event_stray))
+	cue.hero = ctx.hero
 	# The neighbours' portraits: his; the stray thing has none.
-	resident_talk.portrait = NeighbourTalks.portrait_of(id)
+	cue.portrait = NeighbourTalks.portrait_of(id)
 	var rng := d.run.rng(RunState.STREAM_TIER + 17)
 	if who.deal != &"":
-		var again := NeighbourTalks.again(id, event_stray, rng)
-		if not again.is_empty():
-			resident_talk.say_again(title, again, ctx.hero)
-		return
-	if NeighbourTalks.is_neighbour(id):
+		cue.again = NeighbourTalks.again(id, event_stray, rng)
+		if cue.again.is_empty():
+			return
+		cue.say = STAGE_CUE.SAY_AGAIN
+	elif NeighbourTalks.is_neighbour(id):
 		var meeting := NeighbourTalks.GREET if who.talked else NeighbourTour.meeting_of(ctx.plan, d.run.room)
-		resident_talk.start_lines(title, NeighbourTalks.opening(id, rng, meeting), ctx.hero)
+		cue.entries = NeighbourTalks.opening(id, rng, meeting)
+		cue.say = STAGE_CUE.SAY_ENTRIES
 	else:
-		resident_talk.start(title, ResidentEvents.lines(id, event_stray), ctx.hero)
+		cue.lines = ResidentEvents.lines(id, event_stray)
+	cue.lines_done.connect(offer_event)
+	cue.heard.connect(func() -> void: NeighbourTalks.set_heard(id))
+	talk = cue
+	d.stage_due.emit(cue)
+	if not cue.taken():
+		cue.pass_by()
 
 
 ## §8ш.3 with §8ш.6: the rows of the event of the room - [{id, text, on}] (its
@@ -287,19 +298,17 @@ func choose_event(choice: StringName) -> bool:
 		_do_event(choice, info)
 	d.event_done.emit(info)
 	if choice == ResidentEvents.LEAVE:
-		if resident_talk != null and is_instance_valid(resident_talk):
-			resident_talk.end()
+		if talk != null:
+			talk.end()
 		return true
-	if resident_talk != null and is_instance_valid(resident_talk):
+	if talk != null:
 		var after := Strings.of(ResidentEvents.key(event_id, "AFTER_" + String(choice).trim_prefix("opt_"), event_stray))
-		# §8ш.7: the stray thing's line waits for the leak a moment.
+		# §8ш.7: the stray thing's line waits for the leak a moment (none once his room is left: the call dropped).
 		if event_id == ResidentEvents.STRAY_THING:
-			var talk := resident_talk
-			d.get_tree().create_timer(STRAY_AFTER_SEC, false).timeout.connect(func() -> void:
-				if is_instance_valid(talk):
-					talk.after(after))
+			var cue := talk
+			d.get_tree().create_timer(STRAY_AFTER_SEC, false).timeout.connect(func() -> void: cue.after(after))
 		else:
-			resident_talk.after(after)
+			talk.after(after)
 	return true
 
 
@@ -432,8 +441,8 @@ func _foreman_deal(info: Dictionary) -> void:
 		then = foreman_prize
 	else:
 		info["fight"] = true
-	if resident_talk != null and is_instance_valid(resident_talk):
-		resident_talk.finished.connect(then, CONNECT_ONE_SHOT)
+	if talk != null and talk.taken():
+		talk.finished.connect(then.unbind(1), CONNECT_ONE_SHOT)
 	else:
 		then.call_deferred()
 

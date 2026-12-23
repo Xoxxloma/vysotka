@@ -78,7 +78,7 @@ func _opening() -> Array[String]:
 	await physics_frames(3)
 	who.talk_asked.emit()
 	await physics_frames(10)
-	var talk := _director.resident_talk()
+	var talk := _resident_talk()
 	return talk.lines if talk != null else ([] as Array[String])
 
 
@@ -174,7 +174,7 @@ func test_the_foreman_s_competition_its_prize_with_no_rival() -> bool:
 	var scrap := _director.run.scrap
 	await _opening()
 	check(_director.choose_event(&"opt_1"), "control: the competition taken")
-	var talk := _director.resident_talk()
+	var talk := _resident_talk()
 	if talk != null:
 		talk.end()
 	var rivals := 0
@@ -213,3 +213,13 @@ func test_off_the_plan_and_the_rules_as_before() -> bool:
 	check(not health.never_dies, "event/tour 0: the hero may die")
 	check_eq(Psychosis.ceiling, Psychosis.MAX, "event/tour 0: the breakdown at 100")
 	return true
+
+
+## The resident's talk going on (the stage's; null outside it).
+func _resident_talk() -> ResidentTalk:
+	var shows := STAGE_SHOWS.of(tree)
+	return shows.resident_talk() if shows != null else null
+
+
+## The run's calls for the stage played (the entrances, the resident's talk).
+const STAGE_SHOWS := preload("res://story/stage_shows.gd")

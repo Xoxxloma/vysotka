@@ -1,7 +1,7 @@
 ## Rules §8н.7-12, §8х: the story's run ends - a death's static and the shelter with
 ## the summary, a victory's breakthrough scene (a comic with story/comics 1), the roof's
-## choice, the wake and the credits. RunDirector makes it (setup). The story's live state the shelter and the
-## interface read is core/story_live.gd's.
+## choice, the wake and the credits; a new game's intro comic. The scene's root makes it (setup with its
+## director). The story's live state the shelter and the interface read is core/story_live.gd's.
 class_name StoryDirector
 extends "res://core/story_live.gd"
 
@@ -78,6 +78,12 @@ func setup(director: RunDirector) -> void:
 	add_child(roof_choice)
 	choice_due.connect(_open_choice)
 	roof_choice.decided.connect(_on_choice_decided)
+	director.basement_begun.connect(_on_basement_begun)
+
+
+## The story in `tree` (the host's panel, the tests); null with none.
+static func of(tree: SceneTree) -> StoryDirector:
+	return tree.get_first_node_in_group(Groups.STORY_DIRECTOR) as StoryDirector if tree != null else null
 
 
 ## The game's interface the films hide and show back (the scene that has one gives it).
@@ -281,6 +287,12 @@ static func intro_playable() -> bool:
 ## return yet), not seen in this save.
 static func intro_due() -> bool:
 	return intro_playable() and not MetaStore.has_returned() and not MetaStore.story_flag(INTRO_SEEN)
+
+
+## A run begun in the shelter: a new game's first run plays the intro over it first (§8н.7).
+func _on_basement_begun() -> void:
+	if _director.hall_due() and intro_due():
+		play_intro.call_deferred()
 
 
 ## The intro played over the shelter just built - the world and the

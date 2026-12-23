@@ -240,7 +240,7 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 			RunDirector.State.FIGHT:
 				run_time += step
 				room_time += step
-				if director.boss_intro() != null:
+				if director.entrance_running():
 					# Rules §8о.4 (task 20): the Trio's entrance - a short E now and then reads it
 					# on (the short one goes by itself).
 					_release_all()

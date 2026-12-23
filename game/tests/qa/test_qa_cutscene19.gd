@@ -40,7 +40,7 @@ func _done() -> void:
 
 
 func _story() -> Object:
-	return director.call(&"story") if director.has_method(&"story") else null
+	return StoryDirector.of(tree)
 
 
 ## A run at the Trio, her fight on; the story's scenes listened to.

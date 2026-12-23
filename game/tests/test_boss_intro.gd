@@ -24,9 +24,9 @@ func _main(intro: float = 1.0) -> RunDirector:
 	return _scene.get(&"director")
 
 
-func _intro(director: RunDirector) -> BossIntro:
+func _intro() -> BossIntro:
 	for i in 300:
-		var intro := director.boss_intro()
+		var intro := _boss_intro()
 		if intro != null and intro.boss != null:
 			return intro
 		await physics_frames(1)
@@ -41,9 +41,9 @@ func _tap() -> void:
 
 
 func test_the_first_meeting_the_three_heads_round() -> bool:
-	var director := await _main()
+	await _main()
 	check(not MetaStore.boss_met() or true, "control")
-	var intro := await _intro(director)
+	var intro := await _intro()
 	check(intro != null, "§8о.4 the entrance at the first meeting")
 	if intro == null:
 		return true
@@ -80,8 +80,8 @@ func test_the_first_meeting_the_three_heads_round() -> bool:
 
 
 func test_held_e_goes_to_the_fight() -> bool:
-	var director := await _main()
-	var intro := await _intro(director)
+	await _main()
+	var intro := await _intro()
 	if intro == null:
 		check(false, "control: the entrance")
 		return true
@@ -100,8 +100,8 @@ func test_held_e_goes_to_the_fight() -> bool:
 
 func test_the_meetings_after_the_cook_s_one_line() -> bool:
 	MetaStore.set_boss_met()
-	var director := await _main()
-	var intro := await _intro(director)
+	await _main()
+	var intro := await _intro()
 	if intro == null:
 		check(false, "control: the entrance")
 		return true
@@ -120,8 +120,18 @@ func test_the_meetings_after_the_cook_s_one_line() -> bool:
 
 
 func test_no_entrance_with_the_knob_off() -> bool:
-	var director := await _main(0.0)
+	await _main(0.0)
 	await seconds(2.0)
-	check(director.boss_intro() == null, "boss/intro 0: no entrance")
+	check(_boss_intro() == null, "boss/intro 0: no entrance")
 	check((_scene.get(&"player") as Player).has_control(), "the fight at once")
 	return true
+
+
+## The Trio's entrance playing now (the stage's; null outside it).
+func _boss_intro() -> BossIntro:
+	var shows := STAGE_SHOWS.of(tree)
+	return shows.boss_intro() if shows != null else null
+
+
+## The run's calls for the stage played (the entrances, the resident's talk).
+const STAGE_SHOWS := preload("res://story/stage_shows.gd")

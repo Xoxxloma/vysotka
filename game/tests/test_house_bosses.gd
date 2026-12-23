@@ -60,7 +60,7 @@ func test_the_trio_s_remembered_head_speaks_first() -> bool:
 	check_eq(director.house_trio(), &"cleaner", "§8ц.2 the house's answer: the cleaner")
 	var intro: BossIntro = null
 	for i in 300:
-		intro = director.boss_intro()
+		intro = _boss_intro()
 		if intro != null and intro.boss != null:
 			break
 		await physics_frames(1)
@@ -163,3 +163,12 @@ func test_the_foreman_says_the_remembered_formation_s_line() -> bool:
 	check(remember.has(said), "§8ц.8 his own line on the remembered formation: «%s»" % said)
 	return true
 
+
+## The Trio's entrance playing now (the stage's; null outside it).
+func _boss_intro() -> BossIntro:
+	var shows := STAGE_SHOWS.of(tree)
+	return shows.boss_intro() if shows != null else null
+
+
+## The run's calls for the stage played (the entrances, the resident's talk).
+const STAGE_SHOWS := preload("res://story/stage_shows.gd")

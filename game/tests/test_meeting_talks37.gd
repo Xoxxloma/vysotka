@@ -63,7 +63,7 @@ func _open(who: Resident) -> ResidentTalk:
 	who.talk_asked.emit()
 	# Past the talk's first 0.12 s (the E that began it is not its first).
 	await physics_frames(10)
-	return _director.resident_talk()
+	return _resident_talk()
 
 
 ## E through the lines up to `upto` (all with -1): each line's [speaker, text,
@@ -243,3 +243,13 @@ func test_the_pin_greets_at_once() -> bool:
 		check(greets.has(talk.lines[0]), "37.1 pinned: one of his greetings")
 	check(not NeighbourTalks.heard(ResidentEvents.FOREMAN), "37.1 pinned: no talk heard")
 	return true
+
+
+## The resident's talk going on (the stage's; null outside it).
+func _resident_talk() -> ResidentTalk:
+	var shows := STAGE_SHOWS.of(tree)
+	return shows.resident_talk() if shows != null else null
+
+
+## The run's calls for the stage played (the entrances, the resident's talk).
+const STAGE_SHOWS := preload("res://story/stage_shows.gd")

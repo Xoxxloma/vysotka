@@ -91,6 +91,13 @@ signal decree_started(id: StringName)
 signal decree_ended(id: StringName)
 ## Rules §8яс.11: `style`'s rung come by itself with its third card.
 signal style_rung(style: StringName, rung: StringName)
+## A show on the stage due (StageCue: a boss's entrance §8о.4, §8у.7, §8ф.5, a resident's talk §8ш.2): whoever
+## plays it takes it (the story); the run goes on by its signals, at once when nobody took it.
+signal stage_due(cue: STAGE_CUE)
+## Rules §8з.3: a run begins in the shelter (a new game's first one plays the intro comic over it, §8н.7).
+signal basement_begun
+
+const STAGE_CUE := preload("res://core/stage_cue.gd")
 
 ## The pickup's scene by path, loaded at run time, as the roles' (Roles): they lead back here (creep.tscn ->
 ## enemy.gd -> strike.gd -> drum_controller.gd -> tier_plan.gd; module_pickup.gd -> module_db.gd -> styles.gd), and a
@@ -236,7 +243,6 @@ var _trail: MetaTrail
 ## Rules §8н.7-9: the run began before the first return of a new game (the
 ## shelter empty, the hall on its way).
 var _first_run: bool = false
-var _story: StoryDirector
 
 
 func _init() -> void:
@@ -356,11 +362,6 @@ func setup(
 		_trail = MetaTrail.new()
 		add_child(_trail)
 	_trail.setup(ctx.hero)
-	# Rules §8н.8-12: the story's ends of a run - the noise, the summary, the scenes.
-	if _story == null:
-		_story = StoryDirector.new()
-		add_child(_story)
-		_story.setup(self)
 
 
 ## Gives the run its drum: the director starts it with the run, tells it when
@@ -432,9 +433,7 @@ func begin(run_seed: int) -> void:
 	if ctx.plan != null and tuned(&"run/basement") >= 0.5:
 		# Rules §8з.3: the run begins in the basement.
 		ctx.talks.start_basement()
-		# A new game's first start: the intro comic over it first.
-		if _first_run and _story != null and StoryDirector.intro_due():
-			_story.play_intro.call_deferred()
+		basement_begun.emit()
 		return
 	lay_meta()
 	# Rules §8л.4: with the purchases of §8л no screen «Перед подъёмом».
@@ -837,11 +836,6 @@ func brigade_extras() -> int:
 	return ctx.bosses.brigade_extras()
 
 
-## §8ф.5: the roof's entrance playing now; null outside it.
-func roof_intro() -> RoofIntro:
-	return ctx.bosses.roof_intro()
-
-
 func roof_board() -> LedBoard:
 	return ctx.bosses.roof_board()
 
@@ -881,9 +875,9 @@ func resident() -> Resident:
 	return ctx.events.resident if ctx.events.resident != null and is_instance_valid(ctx.events.resident) else null
 
 
-## The resident's talk going on (null outside it).
-func resident_talk() -> ResidentTalk:
-	return ctx.events.resident_talk if ctx.events.resident_talk != null and is_instance_valid(ctx.events.resident_talk) and ctx.events.resident_talk.is_running() else null
+## The resident's talk going on (its call taken by the stage and still playing).
+func talk_running() -> bool:
+	return ctx.events.talk_running()
 
 
 func event_rows() -> Array[Dictionary]:
@@ -894,9 +888,9 @@ func choose_event(choice: StringName) -> bool:
 	return ctx.events.choose_event(choice)
 
 
-## Rules §8о.4: the Trio's entrance playing now; null outside it.
-func boss_intro() -> BossIntro:
-	return ctx.bosses.boss_intro()
+## A boss's entrance playing now (§8о.4, §8у.7, §8ф.5: its call taken by the stage and still playing).
+func entrance_running() -> bool:
+	return ctx.bosses.entrance_running()
 
 
 # --- the rewards of the tier (rules §8а.9) -----------------------------------------
@@ -978,11 +972,6 @@ func leave_augments() -> bool:
 
 
 # --- the endings -------------------------------------------------------------------
-
-
-## Rules §8н.8-12: the story's ends of a run (StoryDirector).
-func story() -> StoryDirector:
-	return _story
 
 
 ## Rules §8н.9: the story of a new game is on (story/intro 1).

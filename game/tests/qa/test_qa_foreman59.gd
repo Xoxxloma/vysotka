@@ -8,7 +8,7 @@
 ## - the fight to his fall takes all his health (three times the elite's of before), the hero punching from his back;
 ## - won: the choice of an upgrade and +40 scrap, no augmentation on the floor, none counted; the event's record
 ##   carries fight_sec, hits, hero_damage, shield_broken.
-## The code by name: RunDirector next_event, resident(), resident_talk(), choose via the overlay's
+## The code by name: RunDirector next_event, resident(), StoryDirector resident_talk(), choose via the overlay's
 ## EventChoiceScreen, get_augment_pickups(), run.augments_taken, rewards_on(), augment_due(); Shock (an Enemy,
 ## facing; its Label3D "Plan"); EliteShield "Shield" (is_intact(), is_word_shown()); Events.guard_broken.
 extends "res://tests/qa/qa_base.gd"
@@ -87,7 +87,7 @@ func _to_the_competition() -> bool:
 	await tap(&"interact")
 	await physics_frames(2)
 	for step in 40:
-		if overlay.event_choice.is_open() or director.resident_talk() == null:
+		if overlay.event_choice.is_open() or _resident_talk() == null:
 			break
 		await physics_frames(6)
 		if overlay.event_choice.is_open():
@@ -97,7 +97,7 @@ func _to_the_competition() -> bool:
 	if not overlay.event_choice.is_open() or not overlay.event_choice.choose(&"opt_1"):
 		return false
 	for step in 60:
-		if director.resident_talk() == null or director.state == RunDirector.State.FIGHT:
+		if _resident_talk() == null or director.state == RunDirector.State.FIGHT:
 			break
 		await tap(&"interact")
 		await physics_frames(3)
@@ -249,3 +249,13 @@ func _check_the_prize(scrap: int, augments: int) -> void:
 		for key: String in ["fight_sec", "hits", "hero_damage", "shield_broken"]:
 			check((won[0] as Dictionary).has(key), "§8яц.3 the event's record has %s: %s" % [key, won[0]])
 		check(int((won[0] as Dictionary).get("shield_broken", 0)) >= 1, "§8яц.3 the record: his shield broken %s times" % [(won[0] as Dictionary).get("shield_broken", "?")])
+
+
+## The resident's talk going on (the stage's; null outside it).
+func _resident_talk() -> ResidentTalk:
+	var shows := STAGE_SHOWS.of(tree)
+	return shows.resident_talk() if shows != null else null
+
+
+## The run's calls for the stage played (the entrances, the resident's talk).
+const STAGE_SHOWS := preload("res://story/stage_shows.gd")

@@ -122,7 +122,7 @@ func test_seated_e_turns_the_entry_lines_not_the_doctor_s_talk() -> bool:
 func test_after_a_death_the_plate_s_e_is_the_plate_s() -> bool:
 	var director := await _after_a_death()
 	check(director.in_basement(), "control: back in the shelter")
-	var plate := director.story().plate
+	var plate := StoryDirector.of(tree).plate
 	check(plate.is_open() and plate.is_held(), "control: the summary plate waits for E")
 	await seconds(SummaryPlate.LOCK_SEC + 0.1)
 	await _step_up()
@@ -146,7 +146,7 @@ func test_after_a_death_the_plate_s_e_is_the_plate_s() -> bool:
 ## talk's physics tick sees the press - the press is still the plate's.
 func test_the_plate_shut_first_its_e_still_opens_no_talk() -> bool:
 	var director := await _after_a_death()
-	var plate := director.story().plate
+	var plate := StoryDirector.of(tree).plate
 	check(plate.is_open(), "control: the summary plate")
 	await seconds(SummaryPlate.LOCK_SEC + 0.1)
 	await _step_up()

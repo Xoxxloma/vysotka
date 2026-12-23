@@ -50,6 +50,13 @@ func _on_the_roof(seed: int, intro: bool, logged: bool = false) -> void:
 	for role: StringName in [&"creep", &"brute", &"support", &"shooter", Roles.JUMPER, Roles.KAMIKAZE, Roles.SHOCK, Roles.FIXER]:
 		scenes[role] = StubEnemy.make_scene(role, String(role))
 	_director.setup(_arena, _player, _waves, scenes)
+	# The story and the stage beside the director, as the scene's root makes them (the pass, the roof's entrance).
+	var story := StoryDirector.new()
+	add_node(story)
+	story.setup(_director)
+	var stage := STAGE_SHOWS.new()
+	add_node(stage)
+	stage.setup(_director)
 	if logged:
 		_log = RunLog.new()
 		add_node(_log)
@@ -63,7 +70,7 @@ func _on_the_roof(seed: int, intro: bool, logged: bool = false) -> void:
 func test_the_entrance_holds_the_fight_till_its_line_ends() -> bool:
 	MetaStore.set_talk_value(RoofIntro.WHO, RoofIntro.MET_KEY, 0)
 	await _on_the_roof(2401, true)
-	var intro := _director.roof_intro()
+	var intro := _roof_intro()
 	check(intro != null, "§8ф.5 the entrance")
 	if intro == null:
 		return true
@@ -79,7 +86,7 @@ func test_the_entrance_holds_the_fight_till_its_line_ends() -> bool:
 	if board != null:
 		check_eq(board.shown, Strings.of(RoofIntro.ENTRY), "«ПОСТОРОННИЙ НА КРЫШЕ»")
 	await seconds(RoofIntro.FIRST_SEC + 1.5)
-	check(_director.roof_intro() == null, "over")
+	check(_roof_intro() == null, "over")
 	check(not core.held, "the core let go")
 	check(_player.control_enabled, "the hero free")
 	check(_waves.alive_count() >= 4, "§8ф.7 the fight: the core, the antennas and the first wave in the count: %d" % _waves.alive_count())
@@ -92,7 +99,7 @@ func test_the_next_entrance_is_one_short_line_never_the_same_twice() -> bool:
 	MetaStore.set_talk_value(RoofIntro.WHO, RoofIntro.MET_KEY, 1)
 	MetaStore.set_talk_value(RoofIntro.WHO, RoofIntro.LAST_KEY, 1)
 	await _on_the_roof(2402, true)
-	var intro := _director.roof_intro()
+	var intro := _roof_intro()
 	check(intro != null and not intro.first, "§8ф.5 met before: the short one")
 	if intro != null:
 		check(intro.key != &"ROOF_INTRO_1" and intro.key != &"ROOF_INTRO_2", "another line than the first and the last said: %s" % intro.key)
@@ -102,7 +109,7 @@ func test_the_next_entrance_is_one_short_line_never_the_same_twice() -> bool:
 	await seconds(RoofIntro.HOLD_SEC + 0.2)
 	Input.action_release(&"interact")
 	await physics_frames(2)
-	check(_director.roof_intro() == null, "E held: skipped")
+	check(_roof_intro() == null, "E held: skipped")
 	check(not _director.house_core().held, "the fight")
 	return true
 
@@ -148,3 +155,13 @@ func test_the_core_s_fall_darkens_the_city_and_cuts_the_board() -> bool:
 	var again := RoofLook._windows_of(0, 0)
 	check_near(again.emission_energy_multiplier, 1.0, "a roof built again: lit")
 	return true
+
+
+## The roof's entrance playing now (the stage's; null outside it).
+func _roof_intro() -> RoofIntro:
+	var shows := STAGE_SHOWS.of(tree)
+	return shows.roof_intro() if shows != null else null
+
+
+## The run's calls for the stage played (the entrances, the resident's talk).
+const STAGE_SHOWS := preload("res://story/stage_shows.gd")

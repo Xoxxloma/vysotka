@@ -390,7 +390,7 @@ func _hero_state() -> String:
 	parts.append("floor %s" % player.is_on_floor())
 	parts.append("processing %s/%s" % [player.can_process(), player.is_physics_processing()])
 	parts.append("time_scale %.2f" % Engine.time_scale)
-	parts.append("paused %s, state %s, talk %s" % [tree.paused, director.state, director.resident_talk() != null])
+	parts.append("paused %s, state %s, talk %s" % [tree.paused, director.state, _resident_talk() != null])
 	parts.append("has_control %s" % player.has_control())
 	for name: StringName in [&"_held_by", &"_launching", &"_lunge_left", &"_seated", &"_stun_left", &"_dashing", &"speed_scale"]:
 		parts.append("%s %s" % [name, player.get(name)])
@@ -431,3 +431,13 @@ func _augment_for(empties: Array[int]) -> StringName:
 		if not held.has(id) and not ModuleDb.is_trophy(id) and drum.can_install(empties[0], id):
 			return id
 	return &""
+
+
+## The resident's talk going on (the stage's; null outside it).
+func _resident_talk() -> ResidentTalk:
+	var shows := STAGE_SHOWS.of(tree)
+	return shows.resident_talk() if shows != null else null
+
+
+## The run's calls for the stage played (the entrances, the resident's talk).
+const STAGE_SHOWS := preload("res://story/stage_shows.gd")

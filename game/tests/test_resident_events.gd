@@ -66,7 +66,7 @@ func _talk(who: Resident) -> void:
 	who.talk_asked.emit()
 	for line in 4:
 		await physics_frames(10)
-		var talk := _director.resident_talk()
+		var talk := _resident_talk()
 		if talk == null or talk.is_waiting():
 			break
 		Input.action_press(&"interact")
@@ -191,7 +191,7 @@ func test_moonshine_heals_40_and_adds_15_psychosis() -> bool:
 	var hp := health.hp
 	var psychosis := _drum().psychosis_accumulated()
 	await _talk(who)
-	var talk := _director.resident_talk()
+	var talk := _resident_talk()
 	check(talk != null and talk.is_waiting(), "§8ш.2 his lines over: the deals")
 	var screen := (_scene.get(&"overlay") as RunOverlay).event_choice
 	check(screen.is_open(), "the deals' screen")
@@ -292,3 +292,13 @@ func test_the_choice_by_a_gamepad_grey_rows_skipped() -> bool:
 	check_eq(chosen, [ResidentEvents.LEAVE] as Array[StringName], "§8ш.5 A chooses")
 	tree.paused = false
 	return true
+
+
+## The resident's talk going on (the stage's; null outside it).
+func _resident_talk() -> ResidentTalk:
+	var shows := STAGE_SHOWS.of(tree)
+	return shows.resident_talk() if shows != null else null
+
+
+## The run's calls for the stage played (the entrances, the resident's talk).
+const STAGE_SHOWS := preload("res://story/stage_shows.gd")

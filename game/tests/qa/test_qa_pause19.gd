@@ -139,7 +139,7 @@ func test_leaving_mid_run_counts_as_a_death() -> bool:
 	# The summary's plate (StoryDirector.plate, a SummaryPlate) not up, nor
 	# the death's noise; no «лом +» shown. The pause's own question («…как смерть») stays
 	# on the screen here (the test keeps the scene): the words of death read outside it.
-	var story: Object = director.call(&"story") if director.has_method(&"story") else null
+	var story: Object = StoryDirector.of(tree)
 	var plate: Object = story.get(&"plate") if story != null else null
 	var noise: Object = story.get(&"noise") if story != null else null
 	check(plate == null or not bool(plate.call(&"is_open")), "§8н.3 (R-87) no summary after leaving")

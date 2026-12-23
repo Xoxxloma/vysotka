@@ -277,7 +277,11 @@ func _story_director() -> Array:
 	var director := RunDirector.new()
 	add_node(director)
 	director.setup(arena, player, waves)
-	return [director, director.story()]
+	# The story beside the director, as the scene's root makes it.
+	var story := StoryDirector.new()
+	add_node(story)
+	story.setup(director)
+	return [director, story]
 
 
 func _skip_while(running: Callable) -> void:

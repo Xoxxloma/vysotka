@@ -250,7 +250,7 @@ func test_the_plate_after_a_death_in_the_pause_s_design() -> bool:
 		await _done()
 		return true
 	await reload(restarts[restarts.size() - 1], SHELTER)
-	var plate := director.story().plate if director.story() != null else null
+	var plate := StoryDirector.of(tree).plate if StoryDirector.of(tree) != null else null
 	until = clock.now + 5.0
 	while clock.now < until and not (plate != null and plate.is_open()):
 		await physics_frames(1)
@@ -322,7 +322,7 @@ func test_the_longest_plate_14_cards_in_rows_of_7() -> bool:
 	var cards := _sixteen()
 	check_eq(cards.size(), 16, "control: 16 cards of the catalog")
 	var summary := _longest(cards)
-	var plate := director.story().plate if director.story() != null else null
+	var plate := StoryDirector.of(tree).plate if StoryDirector.of(tree) != null else null
 	check(plate != null, "control: the shelter's plate")
 	if plate == null:
 		await _done()

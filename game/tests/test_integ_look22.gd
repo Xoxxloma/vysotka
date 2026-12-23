@@ -133,7 +133,7 @@ func test_a_resident_s_talk_through_the_real_scene() -> bool:
 	check(column.get_global_rect().size.x > 0.0, "control: the text column")
 	# Through his lines to the deals, then «Уйти».
 	for line in 4:
-		var talk := _director.resident_talk()
+		var talk := _resident_talk()
 		if talk == null or talk.is_waiting():
 			break
 		for press in 2:
@@ -200,3 +200,13 @@ func test_the_psychosis_block_on_a_dark_backing() -> bool:
 		if node != null:
 			check(rect.encloses(node.get_rect()), "(3) %s on the backing: %s in %s" % [part, node.get_rect(), rect])
 	return true
+
+
+## The resident's talk going on (the stage's; null outside it).
+func _resident_talk() -> ResidentTalk:
+	var shows := STAGE_SHOWS.of(tree)
+	return shows.resident_talk() if shows != null else null
+
+
+## The run's calls for the stage played (the entrances, the resident's talk).
+const STAGE_SHOWS := preload("res://story/stage_shows.gd")

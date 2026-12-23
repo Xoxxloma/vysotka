@@ -268,8 +268,7 @@ func _meta_preset_actions() -> Array:
 
 ## §8х.7: `act` on the run's StoryDirector (none without a run).
 func _story_call(act: Callable) -> void:
-	var director := get_tree().get_first_node_in_group(Groups.RUN_DIRECTOR) as RunDirector
-	var story: StoryDirector = director.story() if director != null else null
+	var story := StoryDirector.of(get_tree())
 	if story != null:
 		act.call(story)
 

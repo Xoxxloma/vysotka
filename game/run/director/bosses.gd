@@ -1,4 +1,5 @@
-## The tiers' bosses and the roof: the Trio's fight and fall, tier 2's Brigade and its stand-in, the roof's core and the horde it calls, the trophy.
+## The tiers' bosses and the roof: the Trio's fight and fall, tier 2's Brigade, the boss halls' stand-in, the roof's core and the horde it calls,
+## the trophy; their entrances called for on the stage (StageCue).
 ## RunDirector's part (RunContext.bosses): its state its own, the roof's waves too.
 extends Node
 
@@ -10,19 +11,17 @@ const CAPTION_TIER_DONE := &"END_VICTORY"
 const KADR_FRONT := 2.2
 const KADR_LINES := preload("res://enemies/kadr_lines.gd")
 const CARD_LEVELS := preload("res://run/card_levels.gd")
+const STAGE_CUE := preload("res://core/stage_cue.gd")
 
 var d: RunDirector
 var ctx: RunContext
 ## Rules §8б.17: the boss's phase its scrap is paid up to.
 var _paid_phase: int = 1
-## Rules §8у.7: the Brigade's entrance.
-var _brigade_intro: BrigadeIntro
-## Rules §8о.4: the Trio's entrance.
-var _boss_intro: BossIntro
+## Rules §8о.4, §8у.7, §8ф.5: the last entrance called for (its show the stage's).
+var _entrance: STAGE_CUE
 ## Rules §8ф: the roof's core.
 var _core: HouseCore
-## §8ф.5: the roof's entrance; the fight begun (the core and the antennas counted).
-var _roof_intro: RoofIntro
+## §8ф.5: the roof's fight begun (the core and the antennas counted).
 var _roof_live: bool = false
 ## §8х: the run's end held after the core's fall (RunDirector.hold_roof) and how the roof ended (finish_roof).
 var roof_held: bool = false
@@ -96,11 +95,9 @@ func on_brigade_spawned(enemy: Node3D) -> void:
 		SfxPlayer.ENEMY.listen_brigade(enemy)  # Its sounds by its signals.
 		# Rules §8у.7: its entrance as it comes in.
 		if d.tuned(&"boss2/intro") >= 0.5:
-			if _brigade_intro != null and is_instance_valid(_brigade_intro):
-				_brigade_intro.queue_free()
-			_brigade_intro = BrigadeIntro.new()
-			d.add_child(_brigade_intro)
-			_brigade_intro.start(enemy as Brigade, ctx.hero)
+			var cue := STAGE_CUE.new(STAGE_CUE.BRIGADE)
+			cue.actor = enemy
+			_call_entrance(cue)
 
 
 func brigade_call_in(count: int) -> void:
@@ -196,16 +193,29 @@ func raise_antenna(at: Vector3, share: float) -> RoofAntenna:
 	return antenna
 
 
-## Rules §8ф.5: the roof's entrance (RoofIntro) over the core held -
-## the spire's board, the Housekeeper's line; the fight from its end.
+## Rules §8ф.5: the roof's entrance over the core held - the spire's board, the Housekeeper's line; the fight
+## from its end (at once with no stage to play it).
 func start_roof_intro() -> void:
-	if _roof_intro != null and is_instance_valid(_roof_intro):
-		_roof_intro.queue_free()
-	_roof_intro = RoofIntro.new()
-	d.add_child(_roof_intro)
+	var cue := STAGE_CUE.new(STAGE_CUE.ROOF)
+	cue.actor = _core
+	cue.board = roof_board()
 	var ticket := _roof_ticket
-	_roof_intro.finished.connect(func(_skipped: bool) -> void: _begin_roof_fight(ticket))
-	_roof_intro.start(_core, roof_board(), ctx.hero)
+	cue.finished.connect(func(_skipped: bool) -> void: _begin_roof_fight(ticket))
+	_call_entrance(cue)
+
+
+## An entrance called for (§8о.4, §8у.7, §8ф.5): the hero its, up to the stage; nobody took it - it passed.
+func _call_entrance(cue: STAGE_CUE) -> void:
+	cue.hero = ctx.hero
+	_entrance = cue
+	d.stage_due.emit(cue)
+	if not cue.taken():
+		cue.pass_by()
+
+
+## An entrance playing now (its call taken and still playing).
+func entrance_running() -> bool:
+	return _entrance != null and _entrance.is_running()
 
 
 ## §8ф.5: the entrance over - the roof's first wave, the core and its antennas
@@ -225,11 +235,6 @@ func _begin_roof_fight(ticket: int) -> void:
 	if board != null:
 		board.still = false
 	ctx.fight.update_drum()
-
-
-## §8ф.5: the roof's entrance playing now; null outside it.
-func roof_intro() -> RoofIntro:
-	return _roof_intro if _roof_intro != null and is_instance_valid(_roof_intro) and _roof_intro.is_running() else null
 
 
 ## The roof's core (null off the roof or before its fight).
@@ -386,19 +391,14 @@ func _kadrovik_house() -> KADR_LINES.House:
 	return file
 
 
-## Rules §8о.4: the Trio's entrance (BossIntro) over the fight just begun - her
-## held and standing, the hero still, no wave of others; the fight from its end.
+## Rules §8о.4: the Trio's entrance over the fight just begun - her held and standing, the hero still, no wave
+## of others; the fight from its end. `full` the whole round of heads; §8ц.2 the head the house remembers.
 func start_boss_intro(full: bool) -> void:
-	if _boss_intro != null and is_instance_valid(_boss_intro):
-		_boss_intro.queue_free()
-	_boss_intro = BossIntro.new()
-	d.add_child(_boss_intro)
-	_boss_intro.start(d, ctx.hero, ctx.waves, full)
-
-
-## Rules §8о.4: the Trio's entrance playing now; null outside it.
-func boss_intro() -> BossIntro:
-	return _boss_intro if _boss_intro != null and is_instance_valid(_boss_intro) and _boss_intro.is_running() else null
+	var cue := STAGE_CUE.new(STAGE_CUE.TRIO)
+	cue.waves = ctx.waves
+	cue.full = full
+	cue.remembered = ctx.talks.house_trio()
+	_call_entrance(cue)
 
 
 func on_boss_fell(_boss: Node3D) -> void:

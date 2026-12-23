@@ -45,7 +45,7 @@ func test_a_new_game_plays_it_then_the_shelter_once() -> bool:
 	add_node(scene)
 	await frames(5)
 	var director: RunDirector = scene.get(&"director")
-	var story := director.story()
+	var story := StoryDirector.of(tree)
 	check(await _until(func() -> bool: return story.comic != null and story.comic.is_running(), 3.0), "§3 «Новая игра»: the intro plays")
 	if story.comic == null:
 		return true
@@ -69,7 +69,7 @@ func test_a_new_game_plays_it_then_the_shelter_once() -> bool:
 	var again := MAIN_SCENE.instantiate()
 	add_node(again)
 	await frames(30)
-	var second: StoryDirector = (again.get(&"director") as RunDirector).story()
+	var second: StoryDirector = again.get(&"story")
 	check(second.comic == null or not second.comic.is_running(), "§3 once a save")
 	return true
 

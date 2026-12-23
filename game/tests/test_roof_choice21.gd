@@ -60,6 +60,13 @@ func _at_the_choice(seed: int) -> StoryDirector:
 	for role: StringName in [&"creep", &"brute", &"support", &"shooter", Roles.JUMPER, Roles.KAMIKAZE, Roles.SHOCK, Roles.FIXER]:
 		scenes[role] = StubEnemy.make_scene(role, String(role))
 	_director.setup(_arena, stub, _waves, scenes)
+	# The story and the stage beside the director, as the scene's root makes them (the pass, the roof's entrance).
+	var story := StoryDirector.new()
+	add_node(story)
+	story.setup(_director)
+	var stage := STAGE_SHOWS.new()
+	add_node(stage)
+	stage.setup(_director)
 	_ended = []
 	_director.run_ended.connect(func(summary: Dictionary) -> void: _ended.append(summary))
 	_director.begin(seed)
@@ -69,13 +76,13 @@ func _at_the_choice(seed: int) -> StoryDirector:
 	var core := _director.house_core()
 	check(core != null, "control: the roof's core")
 	if core == null:
-		return _director.story()
+		return StoryDirector.of(tree)
 	for antenna in core.standing():
 		antenna.hurtbox.take_hit(HitInfo.make(9999.0, HitInfo.KIND_DRUM, _player))
 	await physics_frames(3)
 	core.hurtbox.take_hit(HitInfo.make(99999.0, HitInfo.KIND_DRUM, _player))
 	await physics_frames(3)
-	return _director.story()
+	return StoryDirector.of(tree)
 
 
 ## The stand-in hero at the way `end`'s spot.
@@ -155,3 +162,7 @@ func test_down_the_hatch_the_dark_the_shelter_the_ending() -> bool:
 	check_eq(StoryDirector.next_pass(), StoryDirector.PASS_NONE, "§8х.6 no light any more, no breakthroughs")
 	StoryDirector.pending_summary = {}
 	return true
+
+
+## The run's calls for the stage played (the entrances, the resident's talk).
+const STAGE_SHOWS := preload("res://story/stage_shows.gd")

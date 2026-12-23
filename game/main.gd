@@ -1,4 +1,4 @@
-## Entry scene of the run: only composes room, player, camera, directors, drum, interface and run log;
+## Entry scene of the run: only composes room, player, camera, directors, story, drum, interface and run log;
 ## the rules live in those systems. After `--`: seed=123456 starts that run. F6 (`range_toggle`) goes to
 ## the shooting range and back; the public build (Tuning.public_build) has no F1 panel or host keys.
 extends Node3D
@@ -10,6 +10,7 @@ const RANGE_ACTION := &"range_toggle"
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CAMERA_SCENE := preload("res://camera/camera_rig.tscn")
 const HUD_SIGNS := preload("res://ui/hud_signs.gd")
+const STAGE_SHOWS := preload("res://story/stage_shows.gd")
 
 ## Seed for the next scene load; 0 means "pick a random one". Static, so it
 ## survives reload_current_scene().
@@ -20,6 +21,8 @@ var player: Player
 var camera_rig: CameraRig
 var waves: WaveDirector
 var director: RunDirector
+var story: StoryDirector
+var stage: STAGE_SHOWS
 var drum: DrumController
 var effects: ModuleEffects
 var hud: DebugHud
@@ -71,8 +74,7 @@ func _ready() -> void:
 	director.name = "RunDirector"
 	add_child(director)
 	director.setup(arena, player, waves)
-	# The films hide the interface (§8н.10, §8о.4): it is the scene's to give.
-	director.story().bind_overlay(overlay, overlay.hud)
+	_add_story()
 
 	var rig := Stage.add_drum(self, player)
 	drum = rig.drum
@@ -105,6 +107,19 @@ func _ready() -> void:
 	# In the log on purpose: a bug report with this line can be replayed.
 	print("run started: seed=%d" % run_seed)
 	director.begin(run_seed)
+
+
+## Rules §8н.8-12: the story's ends of a run; the shows the run calls for (StageCue: the entrances, a resident's
+## talk) after it. Next to the director in the tree, before the drum (the frame's order); the films and the Trio's
+## entrance hide the interface (§8н.10, §8о.4).
+func _add_story() -> void:
+	story = StoryDirector.new()
+	add_child(story)
+	story.setup(director)
+	story.bind_overlay(overlay, overlay.hud)
+	stage = STAGE_SHOWS.new()
+	add_child(stage)
+	stage.setup(director, overlay.hud)
 
 
 ## The host's F1 panel; null in the build for people.

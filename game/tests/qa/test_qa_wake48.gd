@@ -36,7 +36,7 @@ func _doctor() -> BasementAlly:
 
 
 func _plate() -> SummaryPlate:
-	var story := director.story()
+	var story := StoryDirector.of(tree)
 	return story.plate if story != null else null
 
 

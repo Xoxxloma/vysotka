@@ -92,7 +92,7 @@ func _talk_to_deals() -> bool:
 	for step in 40:
 		if _screen().is_open():
 			return true
-		var talk := _director.resident_talk()
+		var talk := _resident_talk()
 		if talk == null:
 			return false
 		await physics_frames(6)
@@ -106,7 +106,7 @@ func _talk_to_deals() -> bool:
 ## shown, E shuts it, no deals' screen. Returns the line said ("" none).
 func _again() -> String:
 	await _tap(&"interact")
-	var talk := _director.resident_talk()
+	var talk := _resident_talk()
 	check(talk != null, "§48.8 E by him again: a talk")
 	if talk == null:
 		return ""
@@ -115,7 +115,7 @@ func _again() -> String:
 	await _typed(talk)
 	await _tap(&"interact")
 	await physics_frames(4)
-	check(_director.resident_talk() == null, "E shut it - and opened no other")
+	check(_resident_talk() == null, "E shut it - and opened no other")
 	check(not _screen().is_open(), "no deals' screen")
 	return said
 
@@ -164,7 +164,7 @@ func test_a_neighbour_left_at_his_deals_is_talked_to_again_and_gives_once() -> b
 	var hp := health.hp
 	check(await _talk_to_deals(), "control: E - his talk, then his deals")
 	await _esc_on_the_screen()
-	check(not _screen().is_open() and _director.resident_talk() == null, "control: «Уйти» (Esc) - out of the talk")
+	check(not _screen().is_open() and _resident_talk() == null, "control: «Уйти» (Esc) - out of the talk")
 	await physics_frames(3)
 	var hint := who.get_node_or_null(^"Hint") as Label3D
 	check(hint != null and hint.visible, "§48.8 «E — поговорить» over him still")
@@ -172,7 +172,7 @@ func test_a_neighbour_left_at_his_deals_is_talked_to_again_and_gives_once() -> b
 	check_near(health.hp, hp, "control: «Уйти» took nothing", 0.01)
 	# Back to him: a greeting and his deal (LINE_2), not the meeting talk again.
 	await _tap(&"interact")
-	var talk := _director.resident_talk()
+	var talk := _resident_talk()
 	check(talk != null, "§48.8 E by him again: his talk opens")
 	if talk != null:
 		check(not talk.lines.has(Strings.of(&"EVENT_MOONSHINE_TALK_1")), "not his meeting talk again: %s" % [talk.lines])
@@ -189,11 +189,11 @@ func test_a_neighbour_left_at_his_deals_is_talked_to_again_and_gives_once() -> b
 	check_near(health.hp - hp, 40.0, "§8ш.3 +40 health", 0.01)
 	check_eq(who.deal, &"opt_1", "his deal given")
 	# His line after the deal - E shuts it; the same E opens no other talk.
-	check(_director.resident_talk() != null, "control: his line after the deal")
-	await _typed(_director.resident_talk())
+	check(_resident_talk() != null, "control: his line after the deal")
+	await _typed(_resident_talk())
 	await _tap(&"interact")
 	await physics_frames(4)
-	check(_director.resident_talk() == null, "§48.8 the E that shut his line opened no other talk")
+	check(_resident_talk() == null, "§48.8 the E that shut his line opened no other talk")
 	# Back again: his short line, no deals; nothing given twice.
 	var said := await _again()
 	check(not said.is_empty() and said != Strings.of(&"EVENT_MOONSHINE_LINE_2"), "§48.8 his short line, not his deal: %s" % said)
@@ -227,7 +227,7 @@ func test_the_stray_thing_examined_again_gives_no_second_note() -> bool:
 	check(thing.deal == &"opt_1", "control: its deal taken")
 	# Its line after the touch (it waits for the leak), shut; then the thing again.
 	await seconds(ResidentTalk.AFTER_SEC + 0.8)
-	check(_director.resident_talk() == null, "control: its line over")
+	check(_resident_talk() == null, "control: its line over")
 	var hint := thing.get_node_or_null(^"Hint") as Label3D
 	# The note at its foot answers E first: taken, no talk.
 	var player: Node3D = _scene.get(&"player")
@@ -239,7 +239,7 @@ func test_the_stray_thing_examined_again_gives_no_second_note() -> bool:
 		check(hint != null and not hint.visible, "§48.8 one hint at a time: the note's")
 		await _tap(&"interact")
 		check(not is_instance_valid(note) or note.is_queued_for_deletion() or not note.is_inside_tree(), "control: E took the note")
-		check(_director.resident_talk() == null, "§48.8 E by the note: the note, no talk")
+		check(_resident_talk() == null, "§48.8 E by the note: the note, no talk")
 		# §8ч.1: the note opens at once, the world still; E shuts it after its
 		# first moment - and that E opens no talk either.
 		var reader := (_scene.get(&"overlay") as RunOverlay).note_reader
@@ -249,7 +249,7 @@ func test_the_stray_thing_examined_again_gives_no_second_note() -> bool:
 		await physics_frames(4)
 		check(reader == null or not bool(reader.call(&"is_open")), "control: E shut the note")
 		check(not tree.paused, "control: the world goes on")
-		check(_director.resident_talk() == null, "§48.8 the E that shut the note opened no talk")
+		check(_resident_talk() == null, "§48.8 the E that shut the note opened no talk")
 		player.call(&"teleport", thing.global_position + Vector3(0.0, 0.0, 1.4))
 		await physics_frames(3)
 	check(hint != null and hint.visible and hint.text.contains("осмотреть"), "§48.8 «E — осмотреть» over it still")
@@ -268,14 +268,14 @@ func test_no_talk_with_the_foreman_while_his_man_fights() -> bool:
 		return true
 	check(await _talk_to_deals(), "control: his deals")
 	check(_screen().choose(&"opt_1"), "the competition")
-	var talk := _director.resident_talk()
+	var talk := _resident_talk()
 	if talk != null:
 		talk.end()
 	await physics_frames(3)
 	check_eq(_director.state, RunDirector.State.FIGHT, "control: the fight")
 	check(not who.can_talk() and not who.seen(), "§48.8 no talk, no hint while his man fights")
 	await _tap(&"interact")
-	check(_director.resident_talk() == null, "§48.8 E by him in the fight: nothing")
+	check(_resident_talk() == null, "§48.8 E by him in the fight: nothing")
 	var offered: Array[StringName] = []
 	_director.upgrade_offered.connect(func(ids: Array[StringName]) -> void: offered.assign(ids))
 	var waves := _scene.get(&"waves") as WaveDirector
@@ -400,3 +400,13 @@ func _keys(lines: Array) -> Array[String]:
 	for line: Dictionary in lines:
 		out.append(String(line.get("text", "")))
 	return out
+
+
+## The resident's talk going on (the stage's; null outside it).
+func _resident_talk() -> ResidentTalk:
+	var shows := STAGE_SHOWS.of(tree)
+	return shows.resident_talk() if shows != null else null
+
+
+## The run's calls for the stage played (the entrances, the resident's talk).
+const STAGE_SHOWS := preload("res://story/stage_shows.gd")

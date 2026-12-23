@@ -1,6 +1,7 @@
 ## Rules §8ш.2: a resident's talk in the dialogue window - each line by its speaker
 ## (the neighbour, the queue's three, the hero), E the rest of a line then the next;
-## after the last, lines_done (the deals). The hero has no control meanwhile.
+## after the last, lines_done (the deals). The hero has no control meanwhile. The run calls it by a StageCue
+## (StoryDirector plays it: play()); its signals go back on the cue.
 class_name ResidentTalk
 extends Node
 
@@ -8,6 +9,8 @@ signal lines_done
 signal finished
 signal talk_heard
 
+const STAGE_CUE := preload("res://core/stage_cue.gd")
+const MODAL_HOLD := preload("res://core/modal_hold.gd")
 const CHARS_PER_SEC := 60.0
 const AFTER_SEC := 3.0
 ## The resident's voice: plain grey letters (his light is out).
@@ -31,9 +34,64 @@ var _after: bool = false
 var _age: float = 0.0
 var _running: bool = false
 var _waiting: bool = false
-## The frame the talk was shut in (-1 never) - the E that shut it does
-## not open it again (RunDirector's EventsPart reads it).
-var closed_frame: int = -1
+## The frame the talk was shut in, in drawn frames - the E that shut it does not open it again (§8ш.8: the
+## run's events ask MODAL_HOLD.shut_now_in).
+var _hold: MODAL_HOLD
+## The run's call it plays now (null none): the run's lines on it, its signals back.
+var _cue: STAGE_CUE
+
+
+func _init() -> void:
+	_hold = MODAL_HOLD.new(is_running, false)
+	add_child(_hold)
+	lines_done.connect(_cue_lines_done)
+	talk_heard.connect(_cue_heard)
+	finished.connect(_cue_finished)
+
+
+## Plays the run's call `cue` (StageCue.TALK): the run's lines after it on it (after, end) till another comes.
+func play(cue: STAGE_CUE) -> void:
+	_bind(cue)
+	cue.take(is_running)
+	portrait = cue.portrait
+	match cue.say:
+		STAGE_CUE.SAY_AGAIN:
+			say_again(cue.title, cue.again, cue.hero)
+		STAGE_CUE.SAY_ENTRIES:
+			start_lines(cue.title, cue.entries, cue.hero)
+		_:
+			start(cue.title, cue.lines, cue.hero)
+
+
+func _bind(cue: STAGE_CUE) -> void:
+	if _cue != null:
+		_cue.after_asked.disconnect(after)
+		_cue.end_asked.disconnect(end)
+	_cue = cue
+	if _cue != null:
+		_cue.after_asked.connect(after)
+		_cue.end_asked.connect(end)
+
+
+## The run's call let go (its room left): nothing more from it.
+func unbind() -> void:
+	_bind(null)
+
+
+## What the talk did, told on the run's call.
+func _cue_lines_done() -> void:
+	if _cue != null:
+		_cue.say_done()
+
+
+func _cue_heard() -> void:
+	if _cue != null:
+		_cue.hear()
+
+
+func _cue_finished() -> void:
+	if _cue != null:
+		_cue.done(false)
 
 
 func start(p_title: String, p_lines: Array[String], player: Node) -> void:
@@ -189,7 +247,7 @@ func _show() -> void:
 
 func _close() -> void:
 	if _running:
-		closed_frame = Engine.get_process_frames()
+		_hold.shut()
 	_running = false
 	_waiting = false
 	for panel in get_tree().get_nodes_in_group(TalkPanel.GROUP):

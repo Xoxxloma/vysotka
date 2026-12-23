@@ -30,9 +30,6 @@ func _done() -> void:
 
 
 func _intro() -> Node:
-	var running: Variant = director.call(&"boss_intro") if director.has_method(&"boss_intro") else null
-	if running is Node:
-		return running
 	for node in tree.get_nodes_in_group(&"boss_intros"):
 		if main.is_ancestor_of(node):
 			return node

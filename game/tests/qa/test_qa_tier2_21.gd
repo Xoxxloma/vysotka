@@ -506,7 +506,7 @@ func test_a_death_on_tier_2_its_summary_and_record() -> bool:
 		var plate: Object = null
 		steps = 0
 		while steps < 60 * 5:
-			var story: Object = director.call(&"story") if director.has_method(&"story") else null
+			var story: Object = StoryDirector.of(tree)
 			plate = story.get(&"plate") if story != null else null
 			if plate != null and bool(plate.call(&"is_open")):
 				break

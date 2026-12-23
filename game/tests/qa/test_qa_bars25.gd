@@ -422,7 +422,7 @@ func test_the_trio_s_bar_hidden_while_her_entrance_talks() -> bool:
 	var intro: BossIntro = null
 	var until := clock.now + 6.0
 	while clock.now < until and (intro == null or intro.boss == null or not overlay.hud.is_talk_open()):
-		intro = director.boss_intro()
+		intro = _boss_intro()
 		await physics_frames(1)
 	check(intro != null and intro.boss != null and not intro.full, "control: her short entrance")
 	check(overlay.hud.is_talk_open() and overlay.talk_panel.visible, "control: her talk's window on the screen")
@@ -438,3 +438,13 @@ func test_the_trio_s_bar_hidden_while_her_entrance_talks() -> bool:
 	check(overlay.hud.is_boss_bar_shown(), "§8яд.7 her bar back as the window shuts")
 	await _teardown()
 	return true
+
+
+## The Trio's entrance playing now (the stage's; null outside it).
+func _boss_intro() -> BossIntro:
+	var shows := STAGE_SHOWS.of(tree)
+	return shows.boss_intro() if shows != null else null
+
+
+## The run's calls for the stage played (the entrances, the resident's talk).
+const STAGE_SHOWS := preload("res://story/stage_shows.gd")

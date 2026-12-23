@@ -37,7 +37,7 @@ func _in_basement() -> bool:
 
 
 func _story() -> Object:
-	return director.call(&"story") if director.has_method(&"story") else null
+	return StoryDirector.of(tree)
 
 
 func _plate() -> Object:

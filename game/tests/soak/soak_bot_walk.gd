@@ -83,7 +83,7 @@ func _leave(frame: int, player: Node3D, arena: Arena, director: RunDirector, run
 			screen.choose(ResidentEvents.LEAVE)
 			return
 		var to_him := _flat(who.global_position - player.global_position)
-		if director.resident_talk() == null and to_him.length() > Resident.TALK_REACH - 0.4:
+		if _resident_talk() == null and to_him.length() > Resident.TALK_REACH - 0.4:
 			if _stuck_on(who.get_instance_id(), to_him.length(), step):
 				who.talked = true
 				_stuck_notes.append("%d.%d: the resident out of reach, left" % [director.run.level, director.run.room])
@@ -277,3 +277,13 @@ func _release_all() -> void:
 
 static func _flat(vector: Vector3) -> Vector3:
 	return Vector3(vector.x, 0.0, vector.z)
+
+
+## The resident's talk going on (the stage's; null outside it).
+func _resident_talk() -> ResidentTalk:
+	var shows := STAGE_SHOWS.of(_tree)
+	return shows.resident_talk() if shows != null else null
+
+
+## The run's calls for the stage played (the entrances, the resident's talk).
+const STAGE_SHOWS := preload("res://story/stage_shows.gd")

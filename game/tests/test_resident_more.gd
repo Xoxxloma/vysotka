@@ -109,7 +109,7 @@ func test_the_foreman_s_competition_and_its_prize() -> bool:
 	check(String(_row(&"opt_1").get("text", "")).contains("40"), "§8ш.3 +40 scrap said")
 	var scrap := _director.run.scrap
 	check(_director.choose_event(&"opt_1"), "the competition")
-	var talk := _director.resident_talk()
+	var talk := _resident_talk()
 	if talk != null:
 		talk.end()
 	await physics_frames(3)
@@ -356,3 +356,13 @@ func test_the_notebook_s_four_gifts_each_its_own() -> bool:
 	# No dip and back, as the serum: the rewards anew heal nothing of the run's +health.
 	check_near(health.hp, most - 50.0, "79.8 the rewards anew heal nothing")
 	return true
+
+
+## The resident's talk going on (the stage's; null outside it).
+func _resident_talk() -> ResidentTalk:
+	var shows := STAGE_SHOWS.of(tree)
+	return shows.resident_talk() if shows != null else null
+
+
+## The run's calls for the stage played (the entrances, the resident's talk).
+const STAGE_SHOWS := preload("res://story/stage_shows.gd")

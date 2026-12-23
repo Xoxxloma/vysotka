@@ -54,7 +54,7 @@ const ON_THE_ROOF := {
 
 
 func _story() -> Node:
-	return director.call(&"story") if director.has_method(&"story") else null
+	return StoryDirector.of(tree)
 
 
 func _choice() -> Node:

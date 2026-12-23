@@ -37,7 +37,10 @@ var head: StringName = &""
 var _persona: StringName = &""
 var step: int = 0
 var boss: Boss
-var _director: RunDirector
+## The game's HUD hidden under the full one (StoryDirector's; null none).
+var hud: CanvasItem
+## §8ц.2: the head the house remembers (&"" none).
+var _remembered: StringName = &""
 var _player: Node
 var _waves: WaveDirector
 var _running: bool = false
@@ -52,7 +55,7 @@ var _gamepad: bool = false
 var _bars: CanvasLayer
 var _click: AudioStreamPlayer
 var _frozen: Array[Node] = []
-var _hud: CanvasItem
+var _hud_hidden: CanvasItem
 
 
 func _ready() -> void:
@@ -60,9 +63,10 @@ func _ready() -> void:
 	add_to_group(GROUP)
 
 
-## Starts it over the fight just begun: `full` the whole round of heads.
-func start(director: RunDirector, player: Node, waves: WaveDirector, p_full: bool) -> void:
-	_director = director
+## Starts it over the fight just begun: `full` the whole round of heads; `remembered` the head the house
+## remembers (§8ц.2).
+func start(player: Node, waves: WaveDirector, p_full: bool, remembered: StringName = &"") -> void:
+	_remembered = remembered
 	_player = player
 	_waves = waves
 	full = p_full
@@ -180,10 +184,7 @@ func _begin() -> void:
 		_say(Dialogues.boss_line(&"cook"))
 	else:
 		# §8ц.2: the house remembers the head she fell under - it speaks first.
-		var remembered: StringName = &""
-		if _director != null:
-			remembered = _director.house_trio()
-		var said := _remember_line(remembered) if Boss.DEATH.HEADS.has(remembered) else _short_line()
+		var said := _remember_line(_remembered) if Boss.DEATH.HEADS.has(_remembered) else _short_line()
 		# Her head on the one that speaks: the fight begins with it.
 		boss.intro_turn(_persona, 0.0)
 		_say(said)
@@ -300,13 +301,12 @@ func _hold_hero(hold: bool) -> void:
 
 func _hide_hud(hide: bool) -> void:
 	if hide:
-		var story := _director.story() if _director != null else null
-		_hud = story.hud if story != null and is_instance_valid(story.hud) else null
-		if _hud != null:
-			_hud.visible = false
-	elif _hud != null and is_instance_valid(_hud):
-		_hud.visible = true
-		_hud = null
+		_hud_hidden = hud if is_instance_valid(hud) else null
+		if _hud_hidden != null:
+			_hud_hidden.visible = false
+	elif _hud_hidden != null and is_instance_valid(_hud_hidden):
+		_hud_hidden.visible = true
+		_hud_hidden = null
 
 
 func _build_bars() -> void:

@@ -199,9 +199,11 @@ func test_tier_3_boss_is_the_kadrovik_and_leads_to_the_roof() -> bool:
 	_knob(&"t2boss/brigade", 1.0)
 	_knob(&"boss/intro", 1.0)
 	_build(3)
+	var cues: Array[StringName] = []
+	_director.stage_due.connect(func(cue: STAGE_CUE) -> void: cues.append(cue.kind))
 	_director.begin(7105)
 	await physics_frames(3)
-	check(_director.boss_intro() == null, "no Trio's entrance")
+	check(not cues.has(&"trio"), "no Trio's entrance: %s" % [cues])
 	check_eq(_director.room_type(), Tiers.BOSS, "control: its boss's room")
 	check_eq(_arena.layout.id, OfficeRooms.BOSS_HALL_ID, "his hall")
 	check(_arena.layout.size.x >= 24.0 and _arena.layout.size.y >= 18.0, "about 24 x 18")
@@ -309,3 +311,6 @@ func test_the_chief_s_room_is_no_corridor() -> bool:
 		var pick := TierPlan.pick_room(Tiers.STAIRS, {}, rng, 3, false, places)
 		check(places.has(StringName(pick["template"])), "the pick one of his: %s" % pick["template"])
 	return true
+
+
+const STAGE_CUE := preload("res://core/stage_cue.gd")

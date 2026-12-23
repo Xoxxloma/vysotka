@@ -147,7 +147,7 @@ func test_a_death_noise_then_the_three_and_the_summary() -> bool:
 	player.health.apply_hit(HitInfo.make(99999.0, HitInfo.KIND_MELEE))
 	await physics_frames(2)
 	check_eq(director.state, RunDirector.State.DEAD, "control: dead")
-	var story := director.story()
+	var story := StoryDirector.of(tree)
 	check(story.noise.is_playing(), "§8н.8 the noise of static")
 	await seconds(DeathNoise.NOISE_SEC + 0.3)
 	check_eq(_restarts.size(), 1, "§8н.8 then back to the shelter (a new run)")
@@ -159,7 +159,7 @@ func test_a_death_noise_then_the_three_and_the_summary() -> bool:
 	check(director.in_basement(), "§8н.8 the shelter")
 	check_eq(director.get_allies().size(), 3, "§8н.9 the three there after the first return")
 	check(not director.hall_due(), "§8н.7 no hall after it")
-	var plate := director.story().plate
+	var plate := StoryDirector.of(tree).plate
 	check(plate.is_open(), "§8н.8 the summary over the shelter")
 	check_eq(plate.text(), "Ярус 1 · комнат 0 · лом +5 · психоз %d" % roundi(float(summary.get("psychosis", 0.0))), "§8н.8 its line")
 	check(not plate.text().to_lower().contains("смерть"), "no word «смерть»")
@@ -239,7 +239,7 @@ func test_a_victory_over_a_boss_is_no_breakthrough() -> bool:
 	await physics_frames(3)
 	check_eq(director.room_type(), Tiers.BOSS, "control: the boss's room")
 	var started: Array[StringName] = []
-	director.story().scene_started.connect(func(id: StringName) -> void: started.append(id))
+	StoryDirector.of(tree).scene_started.connect(func(id: StringName) -> void: started.append(id))
 	director.ctx.bosses.win_tier()
 	await seconds(DeathNoise.NOISE_SEC + 0.5)
 	check(started.is_empty(), "§8яг.2 no scene after a boss")
@@ -261,17 +261,17 @@ func test_the_first_pass_the_scene_before_the_job() -> bool:
 	var started: Array[StringName] = []
 	var inks := _hero_inks(_scene.get(&"player") as Node)
 	check(not inks.is_empty(), "control: the hero's toon with its ink")
-	director.story().scene_started.connect(func(id: StringName) -> void: started.append(id))
-	director.story().count_pass_now()
+	StoryDirector.of(tree).scene_started.connect(func(id: StringName) -> void: started.append(id))
+	StoryDirector.of(tree).count_pass_now()
 	await seconds(0.6)
 	check_eq(started, [BeforeTheJob.ID] as Array[StringName], "§8яг.3 «Перед делом» on the first pass")
 	check_eq(_hero_inks(_scene.get(&"player") as Node), inks, "the hero's own toon and ink untouched by the scene's figure of him")
-	var cutscene := director.story().cutscene
+	var cutscene := StoryDirector.of(tree).cutscene
 	check(cutscene != null and cutscene.is_running(), "§8н.10 a Cutscene plays it")
 	if cutscene == null:
 		return true
 	check(get_tree_paused(), "§8н.10 the fight stands")
-	check(director.story().scene_set.actors.size() == 4, "§8н.12 the three and the hero in the car: %d" % director.story().scene_set.actors.size())
+	check(StoryDirector.of(tree).scene_set.actors.size() == 4, "§8н.12 the three and the hero in the car: %d" % StoryDirector.of(tree).scene_set.actors.size())
 	# Held E under a second skips nothing; a second does.
 	Input.action_press(&"interact")
 	await seconds(0.5)
@@ -299,7 +299,7 @@ func test_the_slice_build_ends_with_its_card() -> bool:
 	await physics_frames(3)
 	director.core_fell.emit({})
 	await seconds(0.6)
-	var story := director.story()
+	var story := StoryDirector.of(tree)
 	Input.action_press(&"interact")
 	await seconds(1.2)
 	Input.action_release(&"interact")
