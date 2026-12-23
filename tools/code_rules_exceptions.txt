@@ -2,9 +2,6 @@
 # Only the lead adds a line; a line goes when its violation is gone. «max N» - it may not grow (--lower lowers it).
 # The owner a role of .claude/agents/, until a date YYYY-MM-DD.
 
-func | game/audio/sfx_player.gd::play | game-developer | 2027-01-31 | max 67; line 307, 67 lines of code
-func | game/run/playtest_export.gd::room_summary | game-developer | 2027-01-31 | max 87; line 230, 87 lines of code
-func | game/run/playtest_export.gd::tier_summary | game-developer | 2027-01-31 | max 110; line 63, 110 lines of code
 func | game/tests/qa/qa_colors.gd::_material_colours | game-qa-setup | 2027-01-31 | max 71; line 301, 71 lines of code
 func | game/tests/qa/qa_colors.gd::owner_of | game-qa-setup | 2027-01-31 | max 78; line 691, 78 lines of code
 func | game/tests/qa/qa_room_audit.gd::room | game-qa-setup | 2027-01-31 | max 70; line 71, 70 lines of code
