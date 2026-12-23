@@ -70,19 +70,17 @@ const OLD_HERO := {&"player/max_hp": 100.0}
 ##
 ## Each pin turns off what the old files did not know; a test of that system names its own value, and a
 ## file that needs a knob not listed here names it in its pinned(). The pins:
-## no growth by stage (stage/hp_step 0; stage/count_step 0; stage/overlap_step 0);
-## §8у tier 2's stand-in boss (t2boss/brigade 0); §8ш.1 no event rooms (tier/event_rooms 0);
-## the catalog's upgrade numbers (upgrade/power 1); the catalog's recharge
-## (drum/cooldown_scale 1); §8ян.9 waves as the tables (wave/count_scale 1); no styles (upgrade/styles 0);
-## styles' step 1 (§8яс.14, upgrade/styles_step 1); no wheel (§8яу.48, drum/wheel 0); §8ят no soft start
-## (tier/soft_rooms 0); no tier's ramp (tier/ramp_from 1; tier/ramp_to 1); no tier's ambush (tier/ambush 0); no
-## full elite rooms (tier/elite_full 0); every card level open (meta/unlock_stage 4).
+## no growth by stage (stage/hp_step 0; stage/count_step 0; stage/overlap_step 0); §8у tier 2's stand-in boss
+## (t2boss/brigade 0); §8ш.1 no event rooms (tier/event_rooms 0); the catalog's upgrade numbers (upgrade/power
+## 1); the catalog's recharge (drum/cooldown_scale 1); §8ян.9 waves as the tables (wave/count_scale 1); no
+## styles (upgrade/styles 0); styles' step 1 (§8яс.14, upgrade/styles_step 1); no wheel (§8яу.48, drum/wheel 0);
+## no tier's ramp (tier/ramp_from 1; tier/ramp_to 1); no tier's ambush (tier/ambush 0); no full elite rooms
+## (tier/elite_full 0); every card level open (meta/unlock_stage 4).
 const LEGACY_PINS := {
-	&"stage/hp_step": 0.0, &"stage/count_step": 0.0, &"stage/overlap_step": 0.0,
-	&"t2boss/brigade": 0.0, &"tier/event_rooms": 0.0, &"upgrade/power": 1.0,
-	&"drum/cooldown_scale": 1.0, &"wave/count_scale": 1.0, &"upgrade/styles": 0.0, &"upgrade/styles_step": 1.0,
-	&"drum/wheel": 0.0, &"tier/soft_rooms": 0.0, &"tier/ramp_from": 1.0, &"tier/ramp_to": 1.0,
-	&"tier/ambush": 0.0, &"tier/elite_full": 0.0, &"meta/unlock_stage": 4.0,
+	&"stage/hp_step": 0.0, &"stage/count_step": 0.0, &"stage/overlap_step": 0.0, &"t2boss/brigade": 0.0,
+	&"tier/event_rooms": 0.0, &"upgrade/power": 1.0, &"drum/cooldown_scale": 1.0, &"wave/count_scale": 1.0,
+	&"upgrade/styles": 0.0, &"upgrade/styles_step": 1.0, &"drum/wheel": 0.0, &"tier/ramp_from": 1.0,
+	&"tier/ramp_to": 1.0, &"tier/ambush": 0.0, &"tier/elite_full": 0.0, &"meta/unlock_stage": 4.0,
 }
 const LEGACY_LIST := "res://tests/legacy_pins.txt"
 

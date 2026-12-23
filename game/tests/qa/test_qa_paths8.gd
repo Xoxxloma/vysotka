@@ -71,24 +71,35 @@ func _copy(plan: TierPlan) -> TierPlan:
 	return copy
 
 
+## §8ят.1: room `i` one of tier 1's first `tier/soft_rooms` fighting rooms (counted as the assembler numbers them).
+static func _soft(types: Array[StringName], i: int) -> bool:
+	var ordinal := 0
+	for k: int in i + 1:
+		ordinal += 1 if FIGHTING.has(types[k]) else 0
+	return FIGHTING.has(types[i]) and ordinal <= roundi(game_knob(&"tier/soft_rooms"))
+
+
 ## What rules 8b.18-19 make of the run after `after` for `path`, and the hint:
 ## {hint, check: Callable(before types, after types, run) -> String (empty when right)}.
 func _expect(rooms: Array, after: int, path: StringName) -> Dictionary:
 	var types := types_of(rooms)
 	var run := run_of(rooms, after)
 	var fighting := run.filter(func(i: int) -> bool: return FIGHTING.has(types[i]))
+	# §8ят.1: a fork takes no soft room out (the vents) nor makes it an elite (the flats); a soft fight may still
+	# become a skirmish (both kinds a soft room takes).
+	var changeable := fighting.filter(func(i: int) -> bool: return not _soft(types, i))
 	match path:
 		STAIRS:
 			return {"hints": [HINT_STAIRS], "fighting": maxi(3, fighting.size() + 1)}
 		VENT:
-			var out := fighting.filter(func(i: int) -> bool: return types[i] == &"skirmish" and fighting.size() > 1 and not elite_next_to(types, i, true))
+			var out := changeable.filter(func(i: int) -> bool: return types[i] == &"skirmish" and fighting.size() > 1 and not elite_next_to(types, i, true))
 			if not out.is_empty():
 				return {"hints": [HINT_VENT], "change": &"remove"}
 			if fighting.any(func(i: int) -> bool: return types[i] == &"fight"):
 				return {"hints": [HINT_VENT], "change": &"simplify"}
 			return {"hints": [HINT_VENT_NOTHING], "change": &"none"}
 		FLATS:
-			var turn := fighting.filter(func(i: int) -> bool: return (types[i] == &"skirmish" or types[i] == &"fight") and not elite_next_to(types, i, false))
+			var turn := changeable.filter(func(i: int) -> bool: return (types[i] == &"skirmish" or types[i] == &"fight") and not elite_next_to(types, i, false))
 			if turn.is_empty():
 				return {"hints": [HINT_FLATS_NOTHING], "change": &"none"}
 			return {"hints": [HINT_FLATS_AUGMENT, HINT_FLATS_UPGRADE], "change": &"elite"}

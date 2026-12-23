@@ -57,7 +57,10 @@ func cleanup() -> void:
 
 ## `shop_scrap` 0 or more: the screen before the climb, with that much scrap. The game's
 ## drum, the loop; `rewards`: the rewards of §8б (`run/rewards`), else §8а's.
-func _build(shop_scrap: int = -1, rewards: bool = false) -> void:
+## `soft_start` false: §8ят off for a test whose tables or fork lie past it.
+func _build(shop_scrap: int = -1, rewards: bool = false, soft_start: bool = true) -> void:
+	if not soft_start:
+		Tuning.add_modifier(SOURCE, &"tier/soft_rooms", Tuning.Op.SET, 0.0)
 	MetaStore.path = META
 	DirAccess.remove_absolute(META)
 	for key: StringName in TierPlan.TUNING:
@@ -138,7 +141,8 @@ func test_the_tiers_waves_keep_the_knobs_of_pressure() -> bool:
 
 ## Rules §8в.15 (R-52): a fight of the second half brings 1-2 kamikazes or jumpers in its last wave - their own scenes.
 func test_the_late_specials_come_in_the_last_wave() -> bool:
-	await _build()
+	# §8ят.2: the soft start puts creeps in the brutes' and the specials' places - these tables are past it.
+	await _build(-1, false, false)
 	# §8ям: a decree changes its room's waves - these are the plain rooms' (the decrees: test_decree_*).
 	Tuning.add_modifier(SOURCE, &"decree/enabled", Tuning.Op.SET, 0.0)
 	var plan := _director.plan()
@@ -184,7 +188,8 @@ func test_the_record_of_the_guards_broken() -> bool:
 
 
 func test_the_record_of_a_tier() -> bool:
-	await _build()
+	# §8ят.1: a fork changes no soft room - the record's first fork (the stairs' skirmish and its choice) as before it.
+	await _build(-1, false, false)
 	# A fight on the stairs, cleared: its choice of three, one taken; the fork after it.
 	var plan := _director.plan()
 	var fork_room := -1
@@ -331,7 +336,8 @@ func test_the_record_of_a_tier() -> bool:
 ## and by role, the room of the first brute and when; what «Нанорем» gave back,
 ## in the room and in the tier.
 func test_the_record_of_task_14() -> bool:
-	await _build()
+	# §8ят.2: the soft start puts creeps in the brutes' and the specials' places - these tables are past it.
+	await _build(-1, false, false)
 	# §8ям: a decree changes its room's waves - the record of §8ж.1's tables is the plain rooms'.
 	Tuning.add_modifier(SOURCE, &"decree/enabled", Tuning.Op.SET, 0.0)
 	# §8як.17: the record of the tables alone (the rare roles' shares off here).

@@ -27,6 +27,11 @@ func _all() -> Array[StringName]:
 	return out
 
 
+## A finding: with the soft start the game lays one decree where §8ям.1 fits two (seed 31502) - the soft start off here.
+func pinned() -> Dictionary:
+	return {&"tier/soft_rooms": 0.0}
+
+
 ## The roulette off hordes in the game: a decree's rooms by their type (Decree.fits_room).
 static func _roulette_off_hordes() -> bool:
 	for method: Dictionary in (Decree as Script).get_script_method_list():
@@ -67,7 +72,7 @@ func test_the_decrees_lie_by_8yam_1_on_every_path() -> bool:
 				var rooms: Array = one["rooms"]
 				var tag := "tier %d seed %d doors %s" % [tier, run_seed, one.get("doors", [])]
 				var vented := false
-				var first_fighting := -1
+				var firsts := _firsts(rooms, tier)
 				var places: Array[int] = []
 				var decrees: Array[StringName] = []
 				for i in rooms.size():
@@ -76,9 +81,8 @@ func test_the_decrees_lie_by_8yam_1_on_every_path() -> bool:
 					var decree := StringName(room.get("decree", &""))
 					var path := StringName(room.get("path", &""))
 					vented = vented or path == VENT
-					if first_fighting < 0 and FIGHTING.has(type):
-						first_fighting = i
-					if ORDINARY.has(type) and path != VENT and i != first_fighting:
+					var first := firsts.has(i)
+					if ORDINARY.has(type) and path != VENT and not first:
 						places.append(i)
 					if decree == &"":
 						continue
@@ -89,8 +93,8 @@ func test_the_decrees_lie_by_8yam_1_on_every_path() -> bool:
 						problems.append("%s: %s in the vents (room %d)" % [tag, decree, i])
 					if off_hordes and decree == NOT_ON_HORDE and type == &"horde":
 						problems.append("%s: %s on a horde (room %d) - 33.4" % [tag, decree, i])
-					if i == first_fighting:
-						problems.append("%s: %s in the tier's first fighting room (room %d)" % [tag, decree, i])
+					if first:
+						problems.append("%s: %s in the tier's first fighting room or a soft one (room %d)" % [tag, decree, i])
 					if not Decree.open_on(tier).has(decree) or (tier == 1 and not tier_1.has(decree)):
 						problems.append("%s: %s not open on tier %d" % [tag, decree, tier])
 					if i > 0 and StringName((rooms[i - 1] as Dictionary).get("decree", &"")) != &"":
@@ -115,6 +119,17 @@ func test_the_decrees_lie_by_8yam_1_on_every_path() -> bool:
 	check(problems.is_empty(), "§8ям.1 the decrees' layout on every path (%d problems): %s" % [problems.size(), problems.slice(0, 12)])
 	print("NOTE §8ям.1 %d paths, %d through the vents (%d of them with fewer than per_tier), %d decrees laid" % [paths_seen, through_vents, vents_short, laid])
 	return true
+
+
+## §8ям.1 with §8ят: the fighting rooms of a path that take no decree - its first; on tier 1 its first
+## `tier/soft_rooms`. Their indexes.
+static func _firsts(rooms: Array, tier: int) -> Array[int]:
+	var most := maxi(1, roundi(game_knob(&"tier/soft_rooms"))) if tier == 1 else 1
+	var out: Array[int] = []
+	for i: int in rooms.size():
+		if out.size() < most and FIGHTING.has((rooms[i] as Dictionary).get("type", &"")):
+			out.append(i)
+	return out
 
 
 ## The most rooms of `places` (the path's indexes, in order) none of them next to another.

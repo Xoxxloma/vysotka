@@ -10,6 +10,7 @@ const GUARD_3 := 0.84
 const DAMPER := 0.85
 ## True damage: the fall (§2.13); the kamikaze's blast (§7), a blow (the glitch's shock gone, §8яу.1).
 const FALL := 25.0
+const SOFT_FALL := 10.0
 const BLAST := 30.0
 ## «Кулаки» 3 (§8л), «Карепин» a take.
 const FISTS_3 := 0.20
@@ -147,10 +148,12 @@ func test_true_damage_into_the_armour_past_the_scales() -> bool:
 	await _setup(18020)
 	await _refill()
 	var max_hp := player.health.max_hp
+	# §2.13 a fall 25; §8ят.2 10 in a soft room of tier 1 (the run's first rooms, this scene's).
+	var fall := SOFT_FALL if director.room_info().soft else FALL
 	player.call(&"_fall", arena)
 	await physics_frames(2)
-	check_near(_armor(), 0.0, "§8м.2 the fall 25 into the armour: 8", 0.01)
-	check_near(player.health.hp, max_hp - (FALL - ARMOR_1), "§8м.2 the rest 17 into the health: past «Защита» (25 x 0.84 would leave 13)", 0.01)
+	check_near(_armor(), 0.0, "§8м.2 the fall into the armour: 8", 0.01)
+	check_near(player.health.hp, max_hp - (fall - ARMOR_1), "§8м.2 the rest of the fall into the health: past «Защита» (x 0.84 would leave less)", 0.01)
 	player.health.hp = max_hp
 	await game_seconds(1.0)
 	await _refill()

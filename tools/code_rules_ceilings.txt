@@ -1726,16 +1726,9 @@ layer-frame | game/story/story_director.gd | 12 | game-developer-3 | step 5
 layer-frame | game/ui/game_hud.gd | 8 | game-developer-3 | step 5
 layer-frame | game/ui/run_overlay.gd | 17 | game-developer-3 | step 5
 layer-frame | game/waves/wave_director.gd | 2 | game-developer | step 2
-legacy-knobs | decree/enabled | 1 | game-qa-setup | step 6
 legacy-knobs | drum/cooldown_scale | 1 | game-qa-setup | step 6
 legacy-knobs | drum/wheel | 1 | game-qa-setup | step 6
-legacy-knobs | house/enabled | 1 | game-qa-setup | step 6
-legacy-knobs | lift/on | 1 | game-qa-setup | step 6
 legacy-knobs | meta/unlock_stage | 1 | game-qa-setup | step 6
-legacy-knobs | room/fade | 1 | game-qa-setup | step 6
-legacy-knobs | run/basement | 1 | game-qa-setup | step 6
-legacy-knobs | run/roof | 1 | game-qa-setup | step 6
-legacy-knobs | run/tiers | 1 | game-qa-setup | step 6
 legacy-knobs | stage/count_step | 1 | game-qa-setup | step 6
 legacy-knobs | stage/hp_step | 1 | game-qa-setup | step 6
 legacy-knobs | stage/overlap_step | 1 | game-qa-setup | step 6
@@ -1745,8 +1738,6 @@ legacy-knobs | tier/elite_full | 1 | game-qa-setup | step 6
 legacy-knobs | tier/event_rooms | 1 | game-qa-setup | step 6
 legacy-knobs | tier/ramp_from | 1 | game-qa-setup | step 6
 legacy-knobs | tier/ramp_to | 1 | game-qa-setup | step 6
-legacy-knobs | tier/soft_rooms | 1 | game-qa-setup | step 6
-legacy-knobs | trophy/drop | 1 | game-qa-setup | step 6
 legacy-knobs | upgrade/power | 1 | game-qa-setup | step 6
 legacy-knobs | upgrade/styles | 1 | game-qa-setup | step 6
 legacy-knobs | upgrade/styles_step | 1 | game-qa-setup | step 6

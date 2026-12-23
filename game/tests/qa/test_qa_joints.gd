@@ -56,7 +56,8 @@ func test_ram_at_the_shaft_sends_the_enemy_down_and_the_hero_falls_where_it_ends
 	check(fell.has(creep), "§2.14 the creep at the rim, rammed at 10 m/s, falls down the shaft")
 	check_eq(over, 0, "§2.13 out of the ram the hero never stands in the shaft")
 	check_eq(int(hero_falls[0]), 1, "§2.13 (task 41) the ram ends at the wall over the shaft: the hero falls")
-	check_near(hp - player.health.hp, 25.0, "§2.13 for 25", 0.001)
+	# §2.13 a fall 25; §8ят.2 10 in a soft room of tier 1 (the grey room staged over room 1 is one).
+	check_near(hp - player.health.hp, 10.0 if director.room_info().soft else 25.0, "§2.13 for 25 (§8ят.2 10 in a soft room)", 0.001)
 	check(not player.health.is_dead(), "§2.13 and lives")
 	var z := player.global_position.z
 	check(z > -4.0 and z <= -4.0 + 1.6, "§2.13 back by the rim he went over: z %.2f" % z)

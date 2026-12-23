@@ -307,7 +307,8 @@ func _walk_the_shares() -> bool:
 		var jumpers: Dictionary = seen["jumper"]
 		var kamikazes: Dictionary = seen["kamikaze"]
 		var healer_room := fighting and (second or (ordinal >= 3 and (ordinal - 3) % 2 == 0))
-		var jumper_room := fighting and ordinal >= 2 and (ordinal - 2) % 2 == 0
+		# §8ят.2: a soft room of tier 1 has no jumper - a creep in his place.
+		var jumper_room := fighting and ordinal >= 2 and (ordinal - 2) % 2 == 0 and not info.soft
 		var late := (type == Tiers.FIGHT or type == Tiers.HORDE) and second
 		print("SHARES %s: healers %s, jumpers %s, kamikazes %s" % [label, healers, jumpers, kamikazes])
 		if healer_room:

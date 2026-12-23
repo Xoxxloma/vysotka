@@ -96,6 +96,11 @@ func test_tier_1_s_shares_in_the_creeps_places() -> bool:
 						wrong.append("%s: a wave with %d healers" % [tag, here])
 			elif healers > 0:
 				wrong.append("%s: %d healers out of their share" % [tag, healers])
+			# §8ят.1: a soft room of tier 1 has no jumper nor kamikaze - creeps in their places (the healer as ever).
+			if TierPlan.SOFT_START.covers(1, ordinal):
+				if _count(rows, Roles.JUMPER) + _count(rows, Roles.KAMIKAZE) > 0:
+					wrong.append("%s: a jumper or a kamikaze in a soft room" % tag)
+				continue
 			# §8в.15: a fight or a horde past the middle has 1-2 jumpers or kamikazes on top.
 			if second and (room["type"] == Tiers.FIGHT or room["type"] == Tiers.HORDE):
 				continue

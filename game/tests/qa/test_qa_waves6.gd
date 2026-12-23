@@ -218,8 +218,9 @@ func _walk(run_seed: int) -> int:
 		if director.state == RunDirector.State.FIGHT:
 			await clear_room(90.0)
 		await physics_frames(3)
-		# §8ям: a decree changes its room's waves (and §8ям.7 its room) - the tables are the plain rooms'.
-		if [&"skirmish", &"fight", &"horde", &"elite"].has(type) and info.decree == &"":
+		# §8ям: a decree changes its room's waves (and §8ям.7 its room); §8ят.2 a soft room has creeps in the
+		# brute's places - the tables are the plain rooms'.
+		if [&"skirmish", &"fight", &"horde", &"elite"].has(type) and info.decree == &"" and not info.soft:
 			var chosen: StringName = director.get(&"run").get(&"path")
 			var wanted := 0
 			for wave: Array in _waves_of(tier, type, info.second_half, chosen):

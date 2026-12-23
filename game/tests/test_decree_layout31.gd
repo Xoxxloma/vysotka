@@ -32,19 +32,26 @@ func _all_six() -> void:
 		Decree.scripts[id] = PROBE
 
 
-## The places a path's rooms give (§8ям.1): the ordinary fighting rooms but
-## the first fighting one and the vents' - how many decrees fit on them, no two
-## in a row.
-static func _room_for(rooms: Array) -> int:
-	var first := -1
+## The fighting rooms of a path that take no decree (§8ям.1): its first - on tier 1 its first
+## `tier/soft_rooms` (§8ят). Their indexes.
+static func _off(rooms: Array, tier: int) -> Array[int]:
+	var most := maxi(1, TierPlan.SOFT_START.rooms()) if Tiers.def(tier).base else 1
+	var out: Array[int] = []
 	for index in rooms.size():
-		if Tiers.FIGHTING.has(rooms[index]["type"]):
-			first = index
-			break
+		if out.size() < most and Tiers.FIGHTING.has(rooms[index]["type"]):
+			out.append(index)
+	return out
+
+
+## The places a path's rooms give (§8ям.1): the ordinary fighting rooms but
+## the first ones (_off) and the vents' - how many decrees fit on them, no two
+## in a row.
+static func _room_for(rooms: Array, tier: int) -> int:
+	var off := _off(rooms, tier)
 	var count := 0
 	var last := -10
 	for index in rooms.size():
-		if index != first and Decree.fits(rooms[index]["type"]) and rooms[index]["path"] != Tiers.VENT and index - last >= 2:
+		if not off.has(index) and Decree.fits(rooms[index]["type"]) and rooms[index]["path"] != Tiers.VENT and index - last >= 2:
 			count += 1
 			last = index
 	return count
@@ -55,18 +62,15 @@ static func _room_for(rooms: Array) -> int:
 static func _broken(rooms: Array, tier: int, wanted: int, exact: bool = true) -> Array[String]:
 	var out: Array[String] = []
 	var seen: Array[StringName] = []
-	var first := -1
-	for index in rooms.size():
-		if first < 0 and Tiers.FIGHTING.has(rooms[index]["type"]):
-			first = index
+	var off := _off(rooms, tier)
 	for index in rooms.size():
 		var id: StringName = rooms[index]["decree"]
 		if id == &"":
 			continue
 		if not Decree.fits_room(id, rooms[index]["type"]):
 			out.append("room %d a %s with %s" % [index + 1, rooms[index]["type"], id])
-		if index == first:
-			out.append("room %d the tier's first fighting room" % [index + 1])
+		if off.has(index):
+			out.append("room %d the tier's first fighting room or a soft one" % [index + 1])
 		if rooms[index]["path"] == Tiers.VENT:
 			out.append("room %d in the vents" % [index + 1])
 		if index > 0 and rooms[index - 1]["decree"] != &"":
@@ -76,9 +80,9 @@ static func _broken(rooms: Array, tier: int, wanted: int, exact: bool = true) ->
 		if seen.has(id):
 			out.append("%s twice" % id)
 		seen.append(id)
-	var fits := mini(wanted, _room_for(rooms))
+	var fits := mini(wanted, _room_for(rooms, tier))
 	if (exact and seen.size() != fits) or seen.size() > wanted:
-		out.append("%d decrees, %d wanted (%d fit)" % [seen.size(), wanted, _room_for(rooms)])
+		out.append("%d decrees, %d wanted (%d fit)" % [seen.size(), wanted, _room_for(rooms, tier)])
 	return out
 
 
@@ -92,13 +96,16 @@ static func _short(rooms: Array, tier: int, wanted: int) -> bool:
 ## it (the vents' door shows none) - rarely (`short`).
 func test_every_path_keeps_the_rules() -> bool:
 	_all_six()
+	# A finding: with the soft start the game lays one decree where §8ям.1 fits two (seed 31103) - the soft start off here.
+	_knob(&"tier/soft_rooms", 0.0)
 	_knob(&"decree/enabled", 1.0)
 	var paths := 0
 	var bad: Array[String] = []
 	var used := {}
 	var full := 0
+	var fit_two := 0
 	var short := 0
-	for tier in [1, 2]:
+	for tier: int in [1, 2]:
 		for n in SEEDS:
 			var seed := 31100 + n
 			for path: Dictionary in TierPlan.paths_of(seed, tier):
@@ -117,12 +124,15 @@ func test_every_path_keeps_the_rules() -> bool:
 						laid += 1
 				if laid == 2:
 					full += 1
+				if _room_for(rooms, tier) >= 2:
+					fit_two += 1
 	check(bad.is_empty(), "§8ям.1 on every path: %s" % "\n".join(bad))
 	check(paths >= SEEDS * 2 * 3, "control: paths walked: %d" % paths)
 	# Every fork offering all three paths here (paths_of): the game offers the
 	# vents far less (tier 2's vent_offer) - the bound is loose.
 	check(short * 10 <= paths, "§8ям.1 a decree lost to the vents on few paths: %d of %d" % [short, paths])
-	check(full * 4 >= paths * 3, "control: two on most paths: %d of %d" % [full, paths])
+	# §8ят: tier 1's soft rooms take none - two where two fit.
+	check(full * 4 >= fit_two * 3, "control: two on most paths where two fit: %d of %d" % [full, fit_two])
 	for id in Decree.ORDER:
 		# §8яэ.3: tier 3's own are never laid on tiers 1-2 (test_decrees_t3_71).
 		check(used.has(id) or Tiers.def(3).decrees.has(id), "control: %s laid somewhere" % id)

@@ -21,8 +21,9 @@ const AMBUSH_BRUTES := 2
 const AMBUSH_DOORS := 2
 const RAMP_FROM := 1.0
 const RAMP_TO := 1.2
+## §8ям.4 `decree/enabled` 0: a decree changes its room's waves («Тяжёлое решение» all heavies) - 68's are the plain rooms'.
 const WAVE_ON := {
-	&"tier/ramp_from": RAMP_FROM, &"tier/ramp_to": RAMP_TO, &"tier/ambush": 1.0,
+	&"decree/enabled": 0.0, &"tier/ramp_from": RAMP_FROM, &"tier/ramp_to": RAMP_TO, &"tier/ambush": 1.0,
 	&"tier/ambush_shooters": 1.0, &"tier/ambush_heavies": 1.0, &"tier/ambush_doors": AMBUSH_DOORS, &"tier/elite_full": 1.0,
 }
 ## The hero untouchable, the room's own enemies left as they come (the counts are the subject).
@@ -104,7 +105,8 @@ func _room_of(type: StringName) -> int:
 		return 0
 	for index in director.plan().size():
 		var slot: Dictionary = director.plan().rooms[index]
-		if slot["type"] == type and not bool(slot.get("second_half", false)):
+		# §8ят.1: a soft room has no brute (creeps in his places) - the ambush's brute is counted past them.
+		if slot["type"] == type and not bool(slot.get("second_half", false)) and not TierPlan.SOFT_START.covers_index(director.plan(), index):
 			return index + 1
 	return 0
 
