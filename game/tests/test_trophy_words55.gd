@@ -6,6 +6,7 @@ const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 ## docs/catalog.md's trophies.
 const CATALOG := preload("res://tests/qa/catalog_table.gd")
 
+const CARD_LINES := preload("res://drum/module_lines.gd")
 const LINES: Dictionary[StringName, String] = {
 	&"thermo_loop": "Шанс крита +5%. Крит оставляет кипяток: 3 с лужа жжёт на 30% урона удара, поровну на всех в ней.",
 	&"ram_drive": "Сильный удар бьёт шире, до 4 м: дальним — 50% урона, полный отброс. 5 с пол скользкий: отброс в 1,5 раза дальше.",
@@ -61,7 +62,7 @@ func test_the_cards_say_their_lines() -> bool:
 		if def == null:
 			continue
 		check_eq(def.text, LINES[id], "«%s»: its card's line word for word" % def.title)
-		check_eq(ModuleDb.augment_line(id), LINES[id], "«%s»: the line its card shows" % def.title)
+		check_eq(CARD_LINES.augment_line(id), LINES[id], "«%s»: the line its card shows" % def.title)
 	return true
 
 

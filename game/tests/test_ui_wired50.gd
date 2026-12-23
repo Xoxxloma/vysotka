@@ -4,6 +4,7 @@
 extends TestCase
 
 const SCREEN := Vector2i(1600, 900)
+const LINES := preload("res://drum/module_lines.gd")
 const PIPS := preload("res://ui/level_pips.gd")
 const OVERCLOCK := preload("res://ui/overclock_look.gd")
 const BUILD := preload("res://ui/pause_build_screen.gd")
@@ -93,7 +94,7 @@ func _upgrade(id: StringName, level: int, from: int = 0, cap: int = 3) -> Dictio
 func _augment(id: StringName, overclocked: bool) -> Dictionary:
 	var def := ModuleDb.get_def(id)
 	return {"id": id, "kind": CardKind.PASSIVE if def.passive else CardKind.ACTIVE, "title": def.title,
-		"line": ModuleDb.augment_line(id), "overclocked": overclocked}
+		"line": LINES.augment_line(id), "overclocked": overclocked}
 
 
 ## §8яу.6: a «перепрошитый» augmentation's card - a rim of static, the toothed ring

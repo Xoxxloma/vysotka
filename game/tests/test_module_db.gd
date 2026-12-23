@@ -2,6 +2,8 @@ extends TestCase
 ## The module table and the loot rule against docs/features/drum-brawl/design.md,
 ## sections 3.1, 4 and 8.10.
 
+const LINES := preload("res://drum/module_lines.gd")
+
 ## Section 4, typed from the rules: id -> [name, category, strong, handmade];
 ## the names of the catalog (rules §8б.23) where it has the module.
 const RULES: Dictionary[StringName, Array] = {
@@ -184,7 +186,7 @@ func test_the_augments_by_the_catalog() -> bool:
 		&"arson": "канистра в точку прицела: лужа огня, враги в ней догорают", &"casing": "несколько следующих ударов по герою не проходят",
 	}
 	for id: StringName in lines:
-		var line := ModuleDb.augment_line(id)
+		var line := LINES.augment_line(id)
 		check_eq(line.left(1).to_lower() + line.substr(1).trim_suffix("."), lines[id], "§8б.21 (Q-22) `%s`: the catalog's line" % id)
-	check_eq(ModuleDb.augment_line(&"kinetic"), ModuleDb.get_def(&"kinetic").text, "a passive one: its own (the catalog's) text")
+	check_eq(LINES.augment_line(&"kinetic"), ModuleDb.get_def(&"kinetic").text, "a passive one: its own (the catalog's) text")
 	return true

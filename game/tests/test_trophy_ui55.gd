@@ -4,6 +4,7 @@
 extends TestCase
 
 const TROPHY := preload("res://ui/trophy_slots.gd")
+const LINES := preload("res://drum/module_lines.gd")
 const BUILD := preload("res://ui/pause_build_screen.gd")
 const RUN_CARDS := preload("res://ui/run_cards.gd")
 const SOURCE := &"test_trophy_ui55"
@@ -214,7 +215,7 @@ func test_a_trophy_s_card_wears_its_icon() -> bool:
 	await frames(1)
 	var shown: Array[Dictionary] = []
 	for id in ModuleDb.trophy_ids(&"trio"):
-		shown.append({"id": id, "kind": CardKind.ELITE, "title": ModuleDb.get_def(id).title, "line": ModuleDb.augment_line(id), "note": ""})
+		shown.append({"id": id, "kind": CardKind.ELITE, "title": ModuleDb.get_def(id).title, "line": LINES.augment_line(id), "note": ""})
 	cards.open("", shown)
 	await frames(2)
 	for index in shown.size():

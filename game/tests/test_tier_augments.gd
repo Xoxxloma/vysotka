@@ -8,6 +8,7 @@
 extends TestCase
 
 const SOURCE := &"test_tier_augments"
+const LINES := preload("res://drum/module_lines.gd")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const META := "user://test_tier_augments_meta.cfg"
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
@@ -307,7 +308,7 @@ func test_the_cards_then_the_circle() -> bool:
 		# §8яь.8: the catalog's words with the numbers of the level the card brings (a trophy none).
 		var level := int(card.get("level", 0))
 		check(ModuleDb.is_trophy(card["id"]) or level >= 1, "§8яь.8 `%s` says its level" % card["id"])
-		check_eq(card["line"], ModuleDb.augment_line(card["id"], level), "§8б.21 (Q-22), §8яь.8 `%s`: the catalog's line at ур. %d" % [card["id"], level])
+		check_eq(card["line"], LINES.augment_line(card["id"], level), "§8б.21 (Q-22), §8яь.8 `%s`: the catalog's line at ур. %d" % [card["id"], level])
 	check(overlay.cards.extra_button().visible and overlay.cards.extra_button().text.contains("В ЛОМ"), "§8б.9 «В ЛОМ»")
 	overlay.cards.choose(0)
 	check(overlay.chambers.is_open(), "§8б.21 a card: straight to the circle")

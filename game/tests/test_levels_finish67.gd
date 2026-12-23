@@ -4,6 +4,7 @@
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const LINES := preload("res://drum/module_lines.gd")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const LEVELS := preload("res://drum/module_levels.gd")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
@@ -195,18 +196,18 @@ func test_the_cards_fists_no_more_than_70() -> bool:
 func test_an_augment_s_line_by_level() -> bool:
 	_stage([])
 	check(_controller.drum.module_ids().has(&"wave"), "control: «Импульс» in the rewards' drum")
-	check(ModuleDb.augment_line(&"wave", 1).ends_with("Радиус 5 м, урон 25."), "level 1's numbers: %s" % ModuleDb.augment_line(&"wave", 1))
-	check(ModuleDb.augment_line(&"wave", 2).ends_with("Радиус 5,5 м, урон 31."), "§8яу.61 level 2: 5.5 m, ×1.25: %s" % ModuleDb.augment_line(&"wave", 2))
-	check(ModuleDb.augment_line(&"wave", 3).contains("оглушает на 0,5 с"), "level 3 says its stun: %s" % ModuleDb.augment_line(&"wave", 3))
-	check_eq(ModuleDb.augment_line(&"wave"), ModuleDb.AUGMENT_LINES[&"wave"], "no level: the words alone")
+	check(LINES.augment_line(&"wave", 1).ends_with("Радиус 5 м, урон 25."), "level 1's numbers: %s" % LINES.augment_line(&"wave", 1))
+	check(LINES.augment_line(&"wave", 2).ends_with("Радиус 5,5 м, урон 31."), "§8яу.61 level 2: 5.5 m, ×1.25: %s" % LINES.augment_line(&"wave", 2))
+	check(LINES.augment_line(&"wave", 3).contains("оглушает на 0,5 с"), "level 3 says its stun: %s" % LINES.augment_line(&"wave", 3))
+	check_eq(LINES.augment_line(&"wave"), ModuleDb.AUGMENT_LINES[&"wave"], "no level: the words alone")
 	var card := {"id": &"wave"}
-	LEVELS.card_level(card, _controller.drum, &"wave")
+	LINES.card_level(card, _controller.drum, &"wave")
 	check_eq([card.get("level"), card.get("level_from")], [2, 1], "control: a held one's rise")
-	check_eq(card.get("line_from"), ModuleDb.augment_line(&"wave", 1), "the rise's card has the held level's line")
+	check_eq(card.get("line_from"), LINES.augment_line(&"wave", 1), "the rise's card has the held level's line")
 	var shown := preload("res://ui/card_level.gd").line_of(card)
 	check(shown.contains("5 → 5,5") and shown.contains("25 → 31"), "the card reads «было → станет»: %s" % shown)
 	var chamber: Dictionary = (load("res://ui/pause_build_screen.gd") as GDScript).call(&"_module_card", &"wave", &"active", 3)
-	check_eq(chamber.get("line"), ModuleDb.augment_line(&"wave", 3), "«Прокачка»'s chamber says its level's numbers")
+	check_eq(chamber.get("line"), LINES.augment_line(&"wave", 3), "«Прокачка»'s chamber says its level's numbers")
 	return true
 
 
@@ -229,14 +230,14 @@ func test_the_wheel_s_cards_say_the_click() -> bool:
 	var wheel := preload("res://drum/drum_wheel.gd")
 	_knob(&"drum/wheel", 0.0)
 	check(Upgrades.line(&"belt").contains("случайной стреляющей каморой"), "no wheel: the belt's roulette")
-	check(ModuleDb.augment_line(&"screen").begins_with("Выстрел каморой"), "no wheel: «Заслон» by the shot")
+	check(LINES.augment_line(&"screen").begins_with("Выстрел каморой"), "no wheel: «Заслон» by the shot")
 	_knob(&"drum/wheel", 1.0)
 	Upgrades.apply({&"belt": 1, &"double_count": 1})
 	check_near(Tuning.f(&"drum/wheel_min", 0.0), wheel.TUNING[&"drum/wheel_min"] * 0.5, "the lead: the belt - the wheel's wait halved")
 	check_near(Tuning.f(&"drum/wheel_max", 0.0), wheel.TUNING[&"drum/wheel_max"] * 0.5, "its most too")
 	check_eq(Upgrades.line(&"belt"), "Перезарядка барабана −10%. Вертушка щёлкает вдвое чаще.", "the belt's line under the wheel")
 	check(Upgrades.line(&"double_count").contains("вертушка стоит на перепрошитой каморе вдвое дольше"), "«Больше хрома» under the wheel: %s" % Upgrades.line(&"double_count"))
-	check(ModuleDb.augment_line(&"screen").begins_with("Щелчок вертушки ставит заслон"), "«Заслон» under the wheel")
+	check(LINES.augment_line(&"screen").begins_with("Щелчок вертушки ставит заслон"), "«Заслон» under the wheel")
 	var drum := Drum.new()
 	drum.install(0, &"wave", true)
 	drum.install(1, &"chain", false)

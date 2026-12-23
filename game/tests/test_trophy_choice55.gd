@@ -4,6 +4,7 @@
 extends TestCase
 
 const SOURCE := &"test_trophy_choice55"
+const LINES := preload("res://drum/module_lines.gd")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const TROPHY := preload("res://ui/trophy_slots.gd")
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
@@ -126,7 +127,7 @@ func test_four_trophies_cards_fit_in_a_row_at_1600_by_900() -> bool:
 		await frames(1)
 		var shown: Array[Dictionary] = []
 		for id in ids:
-			shown.append({"id": id, "kind": CardKind.ELITE, "title": ModuleDb.get_def(id).title, "line": ModuleDb.augment_line(id), "note": Strings.of(RunOverlay.TROPHY_NOTE)})
+			shown.append({"id": id, "kind": CardKind.ELITE, "title": ModuleDb.get_def(id).title, "line": LINES.augment_line(id), "note": Strings.of(RunOverlay.TROPHY_NOTE)})
 		# As the overlay opens them (RunOverlay: the title, the note, «В ЛОМ» under the cards).
 		cards.open(Strings.of(RunOverlay.TROPHY_TITLE), shown, Strings.of(RunOverlay.AUGMENT_SCRAP_TEXT) % roundi(TierRewards.tuned(&"reward/module_scrap")))
 		await frames(3)

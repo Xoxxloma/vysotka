@@ -419,12 +419,12 @@ func _on_augment_offered(ids: Array[StringName]) -> void:
 		var passive := def != null and def.passive
 		var card := {
 			"id": id, "kind": CardKind.PASSIVE if passive else CardKind.ACTIVE,
-			"title": def.title if def != null else String(id), "line": ModuleDb.augment_line(id),
+			"title": def.title if def != null else String(id), "line": preload("res://drum/module_lines.gd").augment_line(id),
 			# Rules §8ц.8: the house's guard against this module - a grey line.
 			"guard": install_screen.guard_line(id) if install_screen != null else "",
 			"overclocked": hot.has(id),
 		}
-		preload("res://drum/module_levels.gd").card_level(card, _drum_controller.drum if is_instance_valid(_drum_controller) else null, id)
+		preload("res://drum/module_lines.gd").card_level(card, _drum_controller.drum if is_instance_valid(_drum_controller) else null, id)
 		# Rules §8щ.4: a boss's trophy - its gear in cold white, «трофей · …».
 		if ModuleDb.is_trophy(id):
 			trophies = true

@@ -288,10 +288,6 @@ const ALWAYS_OVERCLOCKED: Array[StringName] = [&"heartburst", &"white_noise"]
 ## The chambers with a direction. §8ящ: F fires them at the cursor at once, as Q does (§8яу.13).
 const DIRECTED: Array[StringName] = [&"rail", &"harpoon", &"lunge", &"stun"]
 
-## The augments' lines by level (drum/module_lines.gd), loaded on first use (no preload: it reads
-## ModuleLevels, which reads the drum's systems).
-static var _lines: GDScript = null
-
 ## What an elite of each role drops (section 8.10).
 const LOOT_BY_ROLE: Dictionary[StringName, Array] = {
 	&"brute": [&"ram", &"uppercut"],
@@ -386,22 +382,14 @@ static func augment_actives() -> Array[StringName]:
 	return AUGMENT_ACTIVES.duplicate()
 
 
-## The line of an augment's card (§8б.21): the catalog's effect - an active
-## one's from AUGMENT_LINES, a passive one's its text (the catalog's already).
-## `level` 1-3 - with that level's numbers, and in the wheel's mode its words (drum/module_lines.gd); 0 the
-## words alone.
-static func augment_line(id: StringName, level: int = 0) -> String:
-	var words := ""
+## The words of an augment's card (§8б.21): the catalog's effect - an active
+## one's from AUGMENT_LINES, a passive one's (and a trophy's) its text (the catalog's already). Its card's line
+## by level and in the wheel's mode - drum/module_lines.gd augment_line.
+static func augment_words(id: StringName) -> String:
 	if AUGMENT_LINES.has(id):
-		words = AUGMENT_LINES[id]
-	else:
-		var def := get_def(id)
-		words = def.text if def != null else ""
-	if is_trophy(id) or words.is_empty():
-		return words
-	if _lines == null:
-		_lines = load("res://drum/module_lines.gd") as GDScript
-	return _lines.call(&"line", id, words, level)
+		return AUGMENT_LINES[id]
+	var def := get_def(id)
+	return def.text if def != null else ""
 
 
 ## Rules §8яу.3: true for a module overclocked always (ALWAYS_OVERCLOCKED).

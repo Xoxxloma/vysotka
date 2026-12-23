@@ -186,24 +186,6 @@ static func offered_level(drum: Drum, id: StringName) -> int:
 	return drum.level_of(id) + 1 if drum != null and drum.level_of(id) >= 1 else 1
 
 
-## An augmentation's card (RunOverlay's choice) with its level - ui/card_level.gd's
-## keys: the one it brings («ур. N+1» for one `drum` holds), the one held, the ceiling,
-## the top, its line at the level it brings and, a rise, at the held one (ModuleDb's
-## augment_line by level: «было → станет»); none for a boss's trophy.
-static func card_level(card: Dictionary, drum: Drum, id: StringName) -> void:
-	if ModuleDb.is_trophy(id) or drum == null:
-		return
-	var level := offered_level(drum, id)
-	var held := drum.level_of(id)
-	card["level"] = level
-	card["level_from"] = held
-	card["level_cap"] = cap(id)
-	card["level_top"] = TOP
-	card["line"] = ModuleDb.augment_line(id, level)
-	if held >= 1 and held < level:
-		card["line_from"] = ModuleDb.augment_line(id, held)
-
-
 ## `id` of an augments' choice is a held one's next level - `drum` holds it, the
 ## choice no storekeeper's `exchange` (no chamber to choose: RewardsPart raises it).
 static func is_raise(drum: Drum, exchange: bool, id: StringName) -> bool:

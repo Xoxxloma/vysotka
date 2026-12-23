@@ -19,6 +19,7 @@
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const LINES := preload("res://drum/module_lines.gd")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const PSYCH_EFFECTS := preload("res://run/psych_effects.gd")
 const SOURCE := &"test_shared_mechanics81"
@@ -321,5 +322,5 @@ func test_the_cards_lines_by_level() -> bool:
 	}
 	for id: StringName in modules:
 		for level in 3:
-			check_eq(ModuleDb.augment_line(id, level + 1), modules[id][level], "81.3 «%s» ур. %d" % [id, level + 1])
+			check_eq(LINES.augment_line(id, level + 1), modules[id][level], "81.3 «%s» ур. %d" % [id, level + 1])
 	return true

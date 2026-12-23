@@ -67,6 +67,8 @@ const OVERCLOCK := preload("res://ui/overclock_look.gd")
 ## chamber's under its icon.
 const PIPS := preload("res://ui/level_pips.gd")
 const LEVEL := preload("res://ui/card_level.gd")
+## An augment's card line by its level and in the wheel's mode.
+const LINES := preload("res://drum/module_lines.gd")
 const SMALL_PIP := 4.5
 const PIPS_INSET := 4.0
 ## Task 58: the ladder's table (its words the ladder's: drum/psychosis_ladder.gd).
@@ -312,7 +314,7 @@ static func _module_card(id: StringName, kind: StringName, level: int = 0) -> Di
 	if def == null:
 		return {"id": id, "kind": CardKind.UPGRADE, "title": Strings.of(EMPTY_KEY), "line": "", "note": ""}
 	var frame_kind := CardKind.PASSIVE if def.passive else CardKind.ACTIVE
-	return {"id": id, "kind": frame_kind, "title": def.title, "line": ModuleDb.augment_line(id, level)}
+	return {"id": id, "kind": frame_kind, "title": def.title, "line": LINES.augment_line(id, level)}
 
 
 func _fill_styles(run: RunState) -> void:
@@ -349,7 +351,7 @@ static func _slot_item(info: Dictionary, index: int) -> Dictionary:
 	var card := {"id": id, "kind": CardKind.ELITE, "title": title % (index + 1) if title.contains("%d") else title, "line": "", "note": ""}
 	if def != null:
 		card["title"] = def.title
-		card["line"] = ModuleDb.augment_line(id)
+		card["line"] = LINES.augment_line(id)
 		card["note"] = Strings.of(TROPHY_NOTE_KEY)
 	else:
 		card["line"] = RunStatsView.word_of(SLOT_LOCKED_LINE_KEY if bool(shown.get("locked", true)) else SLOT_EMPTY_LINE_KEY)

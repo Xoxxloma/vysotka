@@ -1,6 +1,6 @@
 ## An augment's card line at its level: ModuleDb's words with that level's numbers from the knobs
 ## (ModuleLevels: the key's own at 1, `_l2`/`_l3` above). The same words at every level, so a rise
-## reads as a change (ui/card_level.gd rise_line). No class_name: preload (ModuleDb.augment_line).
+## reads as a change (ui/card_level.gd rise_line). No class_name: preload it (augment_line, card_level).
 extends RefCounted
 
 const LEVELS := preload("res://drum/module_levels.gd")
@@ -57,6 +57,33 @@ const EXTRAS: Dictionary[StringName, Array] = {
 const WHEEL_WORDS: Dictionary[StringName, String] = {
 	&"screen": "Щелчок вертушки ставит заслон: он гасит удар по герою.",
 }
+
+
+## The line of an augment's card (§8б.21): ModuleDb's words of `id` (augment_words), in the wheel's mode its
+## words, with `level`'s numbers (1-3; 0 the words alone); a boss's trophy's words as they are.
+static func augment_line(id: StringName, level: int = 0) -> String:
+	var words := ModuleDb.augment_words(id)
+	if ModuleDb.is_trophy(id) or words.is_empty():
+		return words
+	return line(id, words, level)
+
+
+## An augmentation's card (RunOverlay's choice) with its level - ui/card_level.gd's
+## keys: the one it brings («ур. N+1» for one `drum` holds), the one held, the ceiling,
+## the top, its line at the level it brings and, a rise, at the held one (augment_line
+## by level: «было → станет»); none for a boss's trophy.
+static func card_level(card: Dictionary, drum: Drum, id: StringName) -> void:
+	if ModuleDb.is_trophy(id) or drum == null:
+		return
+	var level := LEVELS.offered_level(drum, id)
+	var held := drum.level_of(id)
+	card["level"] = level
+	card["level_from"] = held
+	card["level_cap"] = LEVELS.cap(id)
+	card["level_top"] = LEVELS.TOP
+	card["line"] = augment_line(id, level)
+	if held >= 1 and held < level:
+		card["line_from"] = augment_line(id, held)
 
 
 ## `words` (ModuleDb's line of `id`) in the wheel's mode, and with `level`'s numbers

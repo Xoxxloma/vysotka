@@ -1,7 +1,6 @@
 # docs/engineering.md §13: the ratchets of tools/code_rules.py - «rule | path | max»: the count in a file may
 # not grow; a file not listed has 0. Only lowered (python tools/code_rules.py --lower); --seed wrote it.
 
-call | game/drum/module_db.gd | 1
 call | game/run/director/bosses.gd | 2
 call | game/run/director/easter.gd | 6
 call | game/run/director/events.gd | 2
