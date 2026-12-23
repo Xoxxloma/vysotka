@@ -3,6 +3,8 @@
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
+## The one who seizes him: an Actor, as Events.player_seized carries (in the game the brute).
+const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 
 
 func cleanup() -> void:
@@ -108,7 +110,7 @@ func test_his_death_on_a_knee_or_flying_back() -> bool:
 func test_a_step_while_he_lies_gets_him_up() -> bool:
 	var player := _hero()
 	player.global_position = Vector3.ZERO
-	var holder := Node3D.new()
+	var holder := StubEnemy.new()
 	add_node(holder)
 	holder.global_position = Vector3(-1.2, 0.0, 0.0)
 	await physics_frames(3)
@@ -182,7 +184,7 @@ func test_in_the_brute_s_hands_he_hangs_thrown_back() -> bool:
 	for slammed: bool in [true, false]:
 		var player := _hero()
 		player.global_position = Vector3.ZERO
-		var holder := Node3D.new()
+		var holder := StubEnemy.new()
 		# Not add_node: freed here at the let-go, as a killed brute is.
 		tree.root.add_child(holder)
 		holder.global_position = Vector3(-1.2, 0.0, 0.0)
