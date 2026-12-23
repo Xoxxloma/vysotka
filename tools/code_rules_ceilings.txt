@@ -1509,8 +1509,6 @@ sublayer-up | game/rooms/workshops.gd | 4
 sublayer-up | game/rooms/zone_room.gd | 1
 sublayer-up | game/run/card_levels.gd | 1
 sublayer-up | game/run/dash_upgrades.gd | 1
-sublayer-up | game/run/easter/corridor_room.gd | 2
-sublayer-up | game/run/easter/night_shift.gd | 3
 sublayer-up | game/run/meta_perks.gd | 1
 sublayer-up | game/run/meta_unlock.gd | 1
 sublayer-up | game/run/upgrades.gd | 1
