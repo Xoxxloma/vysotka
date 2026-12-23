@@ -827,7 +827,7 @@ func _room_enemies() -> int:
 	var total := 0
 	if not is_instance_valid(director):
 		return total
-	for wave: Variant in director.ctx.rooms.room_waves:
+	for wave: Variant in room_waves:
 		if wave is Array:
 			total += (wave as Array).size()
 	return total

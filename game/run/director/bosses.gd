@@ -55,10 +55,10 @@ func keep_brigade(brigade: Node) -> void:
 
 
 ## The boss (rules §7а) in one wave - the scene setup() gave the role &"boss",
-## else BOSS_SCENE_PATH; while there is none, an elite brute with four creeps
+## else Roles.BOSS_SCENE; while there is none, an elite brute with four creeps
 ## stands in for it.
 func boss_waves() -> Array:
-	if ctx.warm_scene(RunDirector.BOSS, RunDirector.BOSS_SCENE_PATH) != null:
+	if ctx.warm_scene(RunDirector.BOSS, Roles.BOSS_SCENE) != null:
 		return [[{"role": RunDirector.BOSS, "elite": false}]]
 	var wave: Array = [{"role": Roles.BRUTE, "elite": true}]
 	for i in 4:

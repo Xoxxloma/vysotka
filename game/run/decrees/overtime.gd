@@ -61,7 +61,7 @@ func spot() -> Vector3:
 func _physics_process(_delta: float) -> void:
 	if not offered or taken or not is_begun() or not is_instance_valid(player) or not is_instance_valid(director):
 		return
-	if director.state != RunDirector.State.CLEARED:
+	if director.state != RunLive.State.CLEARED:
 		return
 	var near := Vector2(player.global_position.x - _spot.x, player.global_position.z - _spot.z).length() <= knob(&"decree/overtime_reach")
 	if is_instance_valid(_hint):
@@ -79,4 +79,4 @@ func take() -> void:
 	if is_instance_valid(_hint):
 		_hint.queue_free()
 	tell_event(Strings.of(TAKEN_KEY))
-	director.ctx.rooms.restart_waves()
+	ask_waves_again()

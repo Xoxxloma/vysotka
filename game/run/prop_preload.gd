@@ -88,8 +88,8 @@ static func paths() -> PackedStringArray:
 	_models_under(CHARACTERS_DIR, out, CHARACTER_DEPTH + 1)
 	if not out.has(HOLOGRAM):
 		out.append(HOLOGRAM)
-	# The Trio's scene: RunDirector loads it at her room.
-	out.append(RunDirector.BOSS_SCENE_PATH)
+	# The Trio's scene: her room loads it.
+	out.append(Roles.BOSS_SCENE)
 	return out
 
 

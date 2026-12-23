@@ -74,7 +74,7 @@ func tick(delta: float) -> void:
 
 ## The fight over (the director ticks no more), the water still stands.
 func _physics_process(delta: float) -> void:
-	if is_begun() and is_instance_valid(director) and director.state != RunDirector.State.FIGHT:
+	if is_begun() and is_instance_valid(director) and director.state != RunLive.State.FIGHT:
 		_wade(delta)
 
 

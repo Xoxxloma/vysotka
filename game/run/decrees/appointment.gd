@@ -53,7 +53,7 @@ func _gate() -> bool:
 
 func tick(delta: float) -> void:
 	delta *= WorldTime.of(self)  # §8яо.2: its countdown and waves at the world's pace (Четвёртое измерение)
-	if not is_begun() or _over or not is_instance_valid(director) or director.state != RunDirector.State.FIGHT:
+	if not is_begun() or _over or not is_instance_valid(director) or director.state != RunLive.State.FIGHT:
 		return
 	elapsed += delta
 	var shown := ceili(left())
@@ -71,7 +71,7 @@ func tick(delta: float) -> void:
 func _send_next() -> void:
 	if rows.is_empty():
 		return
-	var scenes_of: Dictionary = director.ctx.enemy_scenes
+	var scenes_of: Dictionary = enemy_scenes
 	var wave: Array = rows[_next % rows.size()]
 	_next += 1
 	var scenes: Array[PackedScene] = []

@@ -37,7 +37,7 @@ func tick(delta: float) -> void:
 func call_scene() -> PackedScene:
 	var scenes: Dictionary = {}
 	if is_instance_valid(director):
-		scenes = director.ctx.enemy_scenes
+		scenes = enemy_scenes
 	for role in ROLES:
 		if scenes.has(role) and scenes[role] != null:
 			return scenes[role]
@@ -45,7 +45,7 @@ func call_scene() -> PackedScene:
 
 
 func _on_drum_fired(_result: Dictionary) -> void:
-	if not is_begun() or not is_instance_valid(director) or director.state != RunDirector.State.FIGHT:
+	if not is_begun() or not is_instance_valid(director) or director.state != RunLive.State.FIGHT:
 		return
 	count("shots")
 	var most := roundi(knob(&"decree/silence_max"))

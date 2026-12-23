@@ -79,7 +79,7 @@ func _build(tier: int = 1) -> void:
 	var scenes: Dictionary[StringName, PackedScene] = {}
 	for role: StringName in [&"creep", &"brute", &"support", &"shooter", Roles.JUMPER, Roles.KAMIKAZE]:
 		scenes[role] = StubEnemy.make_scene(role, String(role))
-	scenes[RunDirector.BOSS] = load(RunDirector.BOSS_SCENE_PATH) as PackedScene
+	scenes[RunDirector.BOSS] = load(Roles.BOSS_SCENE) as PackedScene
 	_director.setup(arena, player, _waves, scenes)
 	_drum = DrumController.new()
 	add_node(_drum)

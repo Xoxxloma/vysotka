@@ -35,7 +35,7 @@ func test_its_room_freed_takes_its_nodes_at_once() -> bool:
 	await physics_frames(2)
 	var geometry := arena.get_node(^"Geometry")
 	var decree := Plain.new()
-	decree.setup(null, arena, null, null, 1)
+	decree.setup(null, arena, null, null, 1, {}, null)
 	geometry.add_child(decree)
 	decree.start()
 	var mesh := decree.own(_mesh("Owned")) as MeshInstance3D

@@ -56,7 +56,9 @@ func start_decree(id: StringName) -> Decree:
 func make_decree(id: StringName) -> Decree:
 	decree = Decree.make(id) if id != &"" else null
 	if decree != null:
-		decree.setup(d, ctx.arena, ctx.hero, ctx.waves, hash([d.run.run_seed, d.run.level, d.run.room, &"decree"]))
+		decree.setup(d, ctx.arena, ctx.hero, ctx.waves, hash([d.run.run_seed, d.run.level, d.run.room, &"decree"]), ctx.enemy_scenes, ctx.drum)
+		decree.released.connect(decree_released)
+		decree.waves_asked.connect(ctx.rooms.restart_waves)
 	return decree
 
 
@@ -64,6 +66,7 @@ func make_decree(id: StringName) -> Decree:
 func begin_decree() -> void:
 	if not is_instance_valid(decree) or decree.is_begun() or not decree.is_inside_tree():
 		return
+	decree.room_waves = ctx.rooms.room_waves
 	decree.start()
 	# §8ям.3: the Housekeeper's line on the room's boards, first in their queue.
 	_announce_decree(decree.id)

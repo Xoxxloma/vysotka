@@ -42,7 +42,7 @@ func end() -> void:
 func auditor_role() -> StringName:
 	var scenes: Dictionary = {}
 	if is_instance_valid(director):
-		scenes = director.ctx.enemy_scenes
+		scenes = enemy_scenes
 	var level: int = director.run.level if is_instance_valid(director) and director.run != null else 1
 	var room: RoomLayout = layout if layout != null else (arena.layout if is_instance_valid(arena) else null)
 	var heavy := Tiers.def(level).auditor
@@ -65,7 +65,7 @@ func _on_player_hit(hit: HitInfo) -> void:
 		return
 	if hit.source is not Enemy and not (is_instance_valid(waves) and waves.get_enemies().has(hit.source)):
 		return
-	if not is_instance_valid(director) or director.state != RunDirector.State.FIGHT or counters["came"] > 0.0:
+	if not is_instance_valid(director) or director.state != RunLive.State.FIGHT or counters["came"] > 0.0:
 		return
 	count("hits")
 	var most := roundi(knob(&"decree/audit_hits"))
@@ -74,7 +74,7 @@ func _on_player_hit(hit: HitInfo) -> void:
 		tell_count(Strings.of(COUNT_KEY) % [hits, most])
 		return
 	var role := auditor_role()
-	var scenes: Dictionary = director.ctx.enemy_scenes
+	var scenes: Dictionary = enemy_scenes
 	if role == &"" or not is_instance_valid(waves):
 		return
 	var sent: Array[PackedScene] = [scenes[role]]

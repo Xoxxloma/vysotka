@@ -115,7 +115,7 @@ func _tenant_scene() -> PackedScene:
 	var role := TierForce.mass(director.run.level) if is_instance_valid(director) and director.run != null else Roles.CREEP
 	var scenes: Dictionary = {}
 	if is_instance_valid(director):
-		scenes = director.ctx.enemy_scenes
+		scenes = enemy_scenes
 	return (scenes.get(role) as PackedScene) if is_instance_valid(waves) else null
 
 

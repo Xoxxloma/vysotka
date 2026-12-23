@@ -70,6 +70,9 @@ const TABLE: Dictionary[StringName, Array] = {
 	TRUMPET: ["res://enemies/trumpeter.tscn", "res://enemies/trumpeter.gd", 4, KIND_ELITE],
 	PIANO: ["res://enemies/piano.tscn", "res://enemies/piano.gd", 4, KIND_ELITE],
 }
+## Rules §7а: the Trio's scene, the tier boss's role (&"boss") - not in TABLE: no force gives her out, her room
+## asks for her (the director's bosses part), the run's start preloads her (PropPreload).
+const BOSS_SCENE := "res://enemies/boss.tscn"
 
 ## TABLE as RoleDefs, made on the first ask.
 static var _built: Dictionary[StringName, RoleDef] = {}

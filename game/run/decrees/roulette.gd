@@ -22,7 +22,7 @@ func begin() -> void:
 	modify(&"drum/cooldown", Tuning.Op.MUL, maxf(own_tuned(&"decree/roulette_reload"), 0.0))
 	for key in FIST_KEYS:
 		modify(key, Tuning.Op.MUL, maxf(own_tuned(&"decree/roulette_fists"), 0.0))
-	_controller = director.ctx.drum if is_instance_valid(director) else null
+	_controller = drum if is_instance_valid(director) else null
 	if _controller != null:
 		_controller.draw = ShooterEffects.draw_chamber
 	for key: String in ["shots", "misfires", "overclocked"]:

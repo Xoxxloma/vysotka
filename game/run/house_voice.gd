@@ -4,6 +4,8 @@
 class_name HouseVoice
 extends Node
 
+const RunLive := preload("res://run/run_live.gd")
+
 const DAMAGE := &"DAMAGE"
 const ELITE := &"ELITE"
 const UNSTABLE := &"UNSTABLE"
@@ -21,7 +23,7 @@ const LOW_SHARE := 0.25
 
 ## The reactions said in this run, in order (kinds) - the tests, the run's log.
 var said: Array[StringName] = []
-var _director: RunDirector
+var _director: RunLive
 var _arena: Arena
 var _health: Health
 var _broken: int = 0
@@ -31,7 +33,7 @@ var _over: Dictionary[StringName, bool] = {}
 var _rng := RandomNumberGenerator.new()
 
 
-func setup(director: RunDirector, arena: Arena, player: Node) -> void:
+func setup(director: RunLive, arena: Arena, player: Node) -> void:
 	_director = director
 	_arena = arena
 	_rng.randomize()

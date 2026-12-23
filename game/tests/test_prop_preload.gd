@@ -84,7 +84,7 @@ func test_the_characters_models_and_the_trio_are_asked() -> bool:
 	var paths := PropPreload.paths()
 	for path in ["res://art/characters/boss_triple/fixed.glb", "res://art/characters/boss_triple/fixed_extra.glb",
 			"res://art/characters/boss_triple/anims/mixamo/walk_cook.fbx", "res://art/characters/brute/fixed.glb",
-			RunDirector.BOSS_SCENE_PATH]:
+			Roles.BOSS_SCENE]:
 		check(paths.has(path), "§8ю.4 asked: %s" % path)
 	check_eq(paths.count(PropPreload.HOLOGRAM), 1, "the hologram's figure once")
 	for path in paths:

@@ -112,7 +112,6 @@ const UPGRADE_SEARCH := 8.0
 const UPGRADE_SEEN := 2.5
 ## The tier boss's role; with no boss scene the last room is an elite brute with its retinue.
 const BOSS := &"boss"
-const BOSS_SCENE_PATH := "res://enemies/boss.tscn"
 const LABEL_BOSS := &"RUN_LABEL_BOSS"
 ## Rules §8с.1, §8с.12: the stand-in's brigadier, an elite brute, comes with
 ## the horde's third wave (index 2); the room is won when all are down.
@@ -822,10 +821,6 @@ func start_decree(id: StringName) -> Decree:
 
 func door_decrees(kind: StringName) -> Array[StringName]:
 	return ctx.decrees.door_decrees(kind)
-
-
-func decree_released() -> void:
-	ctx.decrees.decree_released()
 
 
 ## Rules §8у.13: «Стартовый выбор» (the engineer's, tier 3) acts and the run's starting chamber is not chosen yet.

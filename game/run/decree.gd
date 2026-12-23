@@ -4,6 +4,12 @@
 class_name Decree
 extends Node
 
+## release(): the decree that held the room lets it go (the director's part clears the room if none holds it).
+signal released
+## ask_waves_again(): the room cleared, its table of waves once more (§8яэ.6, «Сверхурочные»).
+signal waves_asked
+
+const RunLive := preload("res://run/run_live.gd")
 const CAPITAL := &"capital"
 const CROWDING := &"crowding"
 const FLOOD := &"flood"
@@ -67,10 +73,16 @@ const TUNING: Dictionary[StringName, float] = {
 static var scripts: Dictionary[StringName, Script] = {}
 
 var id: StringName = &""
-var director: RunDirector
+var director: RunLive
 var arena: Arena
 var player: Node3D
 var waves: WaveDirector
+## The run's enemies' scenes by role (setup: the director's, the same dictionary).
+var enemy_scenes: Dictionary[StringName, PackedScene] = {}
+## The run's drum (setup); null - a run with none.
+var drum: DrumController
+## The room's table of waves (lists of {role, elite}) as the director made it, given just before begin().
+var room_waves: Array = []
 ## The room's layout (built from it by begin()).
 var layout: RoomLayout
 ## The room's own draws (the run's seed, tier and room).
@@ -245,12 +257,15 @@ static func numbered_keys(pattern: StringName, most: int = BOARD_MAX) -> Array[S
 	return out
 
 
-## Called by the director before templates(): the room this decree is for.
-func setup(p_director: RunDirector, p_arena: Arena, p_player: Node3D, p_waves: WaveDirector, room_seed: int) -> void:
+## Called by the director before templates(): the room this decree is for, the run's enemies' scenes and drum.
+func setup(p_director: RunLive, p_arena: Arena, p_player: Node3D, p_waves: WaveDirector, room_seed: int,
+		p_scenes: Dictionary[StringName, PackedScene], p_drum: DrumController) -> void:
 	director = p_director
 	arena = p_arena
 	player = p_player
 	waves = p_waves
+	enemy_scenes = p_scenes
+	drum = p_drum
 	rng.seed = room_seed
 
 
@@ -405,7 +420,13 @@ func _boards() -> Array[LedBoard]:
 ## Lets the room go (after holds_clear() turned false): it clears now.
 func release() -> void:
 	if is_instance_valid(director):
-		director.decree_released()
+		released.emit()
+
+
+## Asks for the room's table of waves once more (the director's part: only in a cleared room).
+func ask_waves_again() -> void:
+	if is_instance_valid(director):
+		waves_asked.emit()
 
 
 ## The director's: begin() once.
