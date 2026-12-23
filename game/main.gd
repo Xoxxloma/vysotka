@@ -192,8 +192,7 @@ func _on_room_started(_info: Dictionary) -> void:
 	# §8яп.2: the event's small room nearer (EventRoom.camera_share).
 	camera_rig.close = false
 	camera_rig.near = EventRoom.camera_share(arena.layout)
-	# A rewind never leads out of the room, and its fire does not follow the player.
+	# A rewind never leads out of the room, and its fire does not follow the player (each effect's new_room()).
 	effects.reset_history()
-	effects.clear_zones()
 	camera_rig.set_bounds(CAMERA_VIEW.bounds(arena.get_view_bounds()))
 	camera_rig.snap_to_target()

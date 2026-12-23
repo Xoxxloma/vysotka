@@ -94,7 +94,13 @@ func test_arson_fireproof_never_burn() -> bool:
 	await seconds(2.0)
 	check(_lost(plain) > 0.0, "control: the plain one burns")
 	check_near(_lost(fireproof), 0.0, "§8ц.3 fireproof: never burn")
-	check(not _effects.is_afterburning(fireproof), "nor burn on")
+	# Both off the fire: the plain one burns on, the fireproof one never.
+	plain.global_position = Vector3(-6.0, 0.0, -5.0)
+	fireproof.global_position = Vector3(6.0, 0.0, -5.0)
+	var plain_lost := _lost(plain)
+	await seconds(1.0)
+	check(_lost(plain) > plain_lost, "control: the plain one burns on off the fire")
+	check_near(_lost(fireproof), 0.0, "nor burn on")
 	return true
 
 

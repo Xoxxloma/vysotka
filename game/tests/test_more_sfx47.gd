@@ -7,6 +7,7 @@ const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 const MORE := preload("res://audio/more_sfx.gd")
 const HERO_WORLD := preload("res://audio/hero_world_sounds.gd")
 const SOURCE := &"test_more_sfx47"
+const HEARTBURST := preload("res://drum/effects/heartburst.gd")
 
 
 ## A decree with its water everywhere (as «Потоп» over its floor).
@@ -264,8 +265,8 @@ func test_the_synthesis_core_pulls_from_its_landing_into_its_blast() -> bool:
 	var landed := files.clock()
 	while files.play_count(&"synth_blast") == blasts and files.clock() - landed < 3.0:
 		await physics_frames(1)
-	check_near(files.clock() - landed, ModuleEffects.TUNING[&"mod/synth_pull_sec"], "the blast %.1f s after the landing: the pull's length" % ModuleEffects.TUNING[&"mod/synth_pull_sec"], 0.15)
-	check_near(ModuleEffects.TUNING[&"mod/synth_pull_sec"], 1.5, "§8яб.8 1.5 s, the file's length", 0.001)
+	check_near(files.clock() - landed, HEARTBURST.TUNING[&"mod/synth_pull_sec"], "the blast %.1f s after the landing: the pull's length" % HEARTBURST.TUNING[&"mod/synth_pull_sec"], 0.15)
+	check_near(HEARTBURST.TUNING[&"mod/synth_pull_sec"], 1.5, "§8яб.8 1.5 s, the file's length", 0.001)
 	return true
 
 

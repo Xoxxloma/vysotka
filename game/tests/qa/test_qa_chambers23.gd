@@ -25,6 +25,7 @@ const BASE := 6.0
 const FUSED := "res://enemies/fused.tscn"
 const CREEP := "res://enemies/creep.tscn"
 const BRUTE := "res://enemies/brute.tscn"
+const HEARTBURST := preload("res://drum/effects/heartburst.gd")
 
 var _centre := Vector3.ZERO
 
@@ -143,10 +144,10 @@ func test_synth_draws_1_5_s_then_blasts_never_a_boss_or_a_worker() -> bool:
 	# the Trio (a boss) and a Brigade worker.
 	for path: String in ["res://enemies/boss.tscn", "res://enemies/brigade_worker.tscn"]:
 		var node := (load(path) as PackedScene).instantiate()
-		check(not bool(ModuleEffects.drawn(node)), "§8яб.2 (e) «Синтез» never draws %s" % path.get_file().get_basename())
+		check(not (ModuleEffect.of(&"heartburst") as HEARTBURST).drawn(node as Actor), "§8яб.2 (e) «Синтез» never draws %s" % path.get_file().get_basename())
 		node.free()
 	for node: Node in [Enemy.new()]:
-		check(bool(ModuleEffects.drawn(node)), "control: an ordinary enemy is drawn")
+		check((ModuleEffect.of(&"heartburst") as HEARTBURST).drawn(node as Actor), "control: an ordinary enemy is drawn")
 		node.free()
 	return true
 

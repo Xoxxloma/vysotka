@@ -3,11 +3,13 @@
 ## field. The bosses' trophies have no aim (§8яф.4). No class_name: preload("res://drum/aim_shape.gd").
 extends Node3D
 
-## The aim's node, a child of ModuleEffects moved by its throws' part (module_throws.gd).
+## The aim's node, a child of the hero's effects moved by them every tick.
 const NODE_NAME := "AimShape"
 ## The second node, the marks after a shot (draw_marks): a thrown thing's landing circle while it flies (its point
 ## the hero's teal), the canister's pool's rim while it burns, a moment's echo of an aimed shot's shape.
 const MARKS_NAME := "AimMarks"
+## An aimed shot's echo (a mark it leaves where it went) stays this long, fading.
+const ECHO_SEC := 0.45
 ## The kinds of a shape (shape()["kind"]): a module effect's forms (ModuleEffect.Form), the lines.
 const STRIP := ModuleEffect.Form.STRIP
 const CONE := ModuleEffect.Form.CONE
@@ -39,8 +41,16 @@ const WORD_HEIGHT := 0.6
 ## the first aim, not at it).
 const WARM_FRAMES := 2
 const WARM_DEPTH := 4.0
+## §8яд.5б-5в: the outline white, grey with «ПОМЕХИ» in a fixer's field.
+const MARKER_ALPHA := 0.85
+const MARKER_JAMMED := Palette.GREY
+const JAMMED_TEXT := &"DRUM_JAMMED_TEXT"
 
-var fx: ModuleEffects
+## Its port, set by the hero's effects: the hero, the drum's controller, and the form of module `id`'s shot now
+## ((id, reflashed) -> ModuleEffect.Form, its metres as a cast reads them).
+var hero: Hero
+var controller: DrumController
+var form_of: Callable
 var _body: MeshInstance3D
 var _mesh: ImmediateMesh
 var _word: Label3D
@@ -50,6 +60,22 @@ var _marks: Array[Dictionary] = []
 var _warm: int = WARM_FRAMES
 ## Vertices of the surface being drawn.
 var _drawn: int = 0
+
+
+## An aimed shot's echo: its mark (a shape of measure() or a RING) and its time left of ECHO_SEC.
+class Echo:
+	extends RefCounted
+	var mark: Dictionary = {}
+	var left: float = ECHO_SEC
+
+	func _init(p_mark: Dictionary = {}) -> void:
+		mark = p_mark
+
+	## Its mark now into `out`, faded by its time left.
+	func add_faded(out: Array[Dictionary]) -> void:
+		var faded := mark.duplicate()
+		faded["alpha"] = clampf(left / ECHO_SEC, 0.0, 1.0)
+		out.append(faded)
 
 
 func _init(p_name: String = NODE_NAME) -> void:
@@ -75,19 +101,19 @@ func _ready() -> void:
 	add_child(_body)
 	_word = Label3D.new()
 	_word.name = "Jammed"
-	_word.text = Strings.of(ModuleEffects.JAMMED_TEXT)
+	_word.text = Strings.of(JAMMED_TEXT)
 	_word.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_word.no_depth_test = true
 	_word.pixel_size = 0.008
 	_word.font_size = 40
 	_word.outline_size = 10
-	_word.modulate = ModuleEffects.MARKER_JAMMED
+	_word.modulate = MARKER_JAMMED
 	_word.outline_modulate = Color(0.0, 0.0, 0.0, 0.9)
 	_word.visible = false
 	add_child(_word)
 
 
-## One tick (ModuleEffects' throws' part): the shape of the directed chamber under the
+## One tick (the hero's effects): the shape of the directed chamber under the
 ## hammer while its aim is open or its aimed windup runs. True while it shows.
 func advance() -> bool:
 	var id := _due()
@@ -100,12 +126,12 @@ func advance() -> bool:
 			_draw_warm()
 		return false
 	_warm = 0
-	var drum := fx._controller.drum
+	var drum := controller.drum
 	var chamber := drum.shot_chamber()
 	_shape = measure(id, drum.is_overclocked_chamber(chamber))
-	var jammed := fx._controller.is_jammed()
+	var jammed := controller.is_jammed()
 	_shape["jammed"] = jammed
-	_draw(_shape, ModuleEffects.MARKER_JAMMED if jammed else ChamberFx.FLASH_WHITE)
+	_draw(_shape, MARKER_JAMMED if jammed else ChamberFx.FLASH_WHITE)
 	_body.visible = true
 	_word.visible = jammed
 	if jammed:
@@ -128,10 +154,10 @@ func is_shown() -> bool:
 
 ## The shape of `id`'s shot from the hero now by his aim - its effect's form (ModuleEffect.aim_form), its metres
 ## read as the cast reads them, a reflashed (`overclocked`) one's with the cast's reach (overclock/area; one
-## overclocked always has none: ModuleEffects.cast).
+## overclocked always has none).
 func measure(id: StringName, overclocked: bool) -> Dictionary:
 	var reflashed := overclocked and not ModuleDb.always_overclocked(id)
-	var out := _shape_of(fx._aim_form(id, reflashed), ModuleEffects._flat(fx._player.global_position))
+	var out := _shape_of(form_of.call(id, reflashed) as ModuleEffect.Form, Shot.flat(hero.global_position))
 	out["module"] = id
 	out["overclocked"] = reflashed
 	return out
@@ -199,7 +225,7 @@ func marks() -> Array[Dictionary]:
 
 ## One shape or mark into the surface being drawn, `color`, `alpha` its share of light.
 func _draw_one(shown: Dictionary, color: Color, alpha: float) -> void:
-	var edge := Color(color, ModuleEffects.MARKER_ALPHA * alpha)
+	var edge := Color(color, MARKER_ALPHA * alpha)
 	var fill := Color(color, FILL_ALPHA * alpha)
 	if shown.get("kind", &"") == RING:
 		var at: Vector3 = shown["at"]
@@ -209,7 +235,7 @@ func _draw_one(shown: Dictionary, color: Color, alpha: float) -> void:
 				_draw_disc(at, radius, fill)
 			_arc(at, Vector3.FORWARD, radius, PI, RING_SEGMENTS, edge, RING_EDGE)
 		if bool(shown.get("point", false)):
-			_draw_point(at, Color(Palette.HERO, ModuleEffects.MARKER_ALPHA * alpha))
+			_draw_point(at, Color(Palette.HERO, MARKER_ALPHA * alpha))
 		return
 	var from: Vector3 = shown["from"]
 	var aim: Vector3 = shown["aim"]
@@ -291,7 +317,7 @@ func _arc(centre: Vector3, aim: Vector3, radius: float, half: float, segments: i
 
 func _segment(from: Vector3, to: Vector3, width: float, color: Color) -> void:
 	var along := to - from
-	if along.length() < ModuleEffects.POINT_BLANK:
+	if along.length() < Shot.POINT_BLANK:
 		return
 	var across := Vector3(-along.z, 0.0, along.x).normalized()
 	var side := across * width * 0.5
@@ -309,14 +335,14 @@ func _quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, color: Color) -> void
 func _vertex(point: Vector3, color: Color) -> void:
 	_drawn += 1
 	_mesh.surface_set_color(color)
-	_mesh.surface_add_vertex(Vector3(point.x, point.y + ModuleEffects.TRACE_HEIGHT, point.z))
+	_mesh.surface_add_vertex(Vector3(point.x, point.y + Shot.TRACES.TRACE_HEIGHT, point.z))
 
 
 ## A small patch under the floor: seen by nobody, its material's shader compiled.
 func _draw_warm() -> void:
 	var at := Vector3(0.0, -WARM_DEPTH, 0.0)
-	if is_instance_valid(fx) and is_instance_valid(fx._player):
-		at += ModuleEffects._flat(fx._player.global_position)
+	if is_instance_valid(hero):
+		at += Shot.flat(hero.global_position)
 	_mesh.clear_surfaces()
 	_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	_quad(at, at + Vector3(0.2, 0.0, 0.0), at + Vector3(0.2, 0.0, 0.2), at + Vector3(0.0, 0.0, 0.2), Color(ChamberFx.FLASH_WHITE, FILL_ALPHA))

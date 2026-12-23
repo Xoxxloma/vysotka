@@ -473,7 +473,7 @@ func test_a_dead_player_casts_nothing() -> bool:
 	for id in ModuleDb.ids():
 		_effects.cast(id)
 	check_near(_lost(near), 0.0, "no module of a dead player hurts anybody")
-	check_eq(_effects.zone_count(), 0, "no fire is lit")
+	check(_effects.find_children("FirePool*", "", false, false).is_empty(), "no fire is lit")
 	check(not _effects.acting(&"rage"), "no rage starts")
 	_finish()
 	return true

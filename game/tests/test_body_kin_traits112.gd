@@ -10,6 +10,7 @@ const KIN: Array[String] = [
 ]
 const CREEP := "res://enemies/creep.tscn"
 const HOST_ANTENNA := "res://enemies/host_antenna.tscn"
+const HEARTBURST := preload("res://drum/effects/heartburst.gd")
 
 
 static func _body(path: String) -> Enemy:
@@ -34,9 +35,10 @@ func test_the_host_s_antenna_is_a_roof_antenna() -> bool:
 	var antenna := _body(HOST_ANTENNA)
 	check(antenna is RoofAntenna, "control: the Host's antenna extends the roof's")
 	check(Decoy.ignores(antenna), "§8яо.1 a decoy never turns the Host's antenna")
-	check(not ModuleEffects.drawn(antenna), "§8яб.2 a core never draws the Host's antenna")
+	var synth := ModuleEffect.of(&"heartburst") as HEARTBURST
+	check(not synth.drawn(antenna), "§8яб.2 a core never draws the Host's antenna")
 	var creep := _body(CREEP)
-	check(not Decoy.ignores(creep) and ModuleEffects.drawn(creep), "control: a creep turns to a decoy and is drawn")
+	check(not Decoy.ignores(creep) and synth.drawn(creep), "control: a creep turns to a decoy and is drawn")
 	creep.free()
 	antenna.free()
 	return true

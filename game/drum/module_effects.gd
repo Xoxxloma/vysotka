@@ -7,32 +7,21 @@ extends Node
 
 ## Rules §8яб.3: a discharge over the whole screen struck (discharge_screen).
 signal screen_discharged
-## Rules §8яб.2, §8яб.4: a thrown thing landed (THROW_*) at `at`.
+## Rules §8яб.2, §8яб.4: a thing a module's effect threw landed at `at` (`kind`: its effect's own word,
+## ModuleEffect.landed).
 signal throw_landed(kind: StringName, at: Vector3)
-## Rules §8яб.8: «Синтез»'s core blasts at `at` (its sound, AudioDirector).
+## Rules §8яб.8: a module's delayed blast went off at `at` («Синтез»'s core; ModuleEffect.blasted).
 signal core_blasted(at: Vector3)
 
 ## The one place where the defaults of the module keys live.
 const TUNING: Dictionary[StringName, float] = {
 	&"mod/chain_damage": 35.0,
-	&"mod/arson_tick_sec": 0.25,
 	&"mod/casing_hits": 2.0,
-	## Rules §8яб: the throws - the aim point (the mouse no farther than throw_reach; the stick:
-	## the nearest group in its cone, throw_pad_reach without one), «Синтез»'s core (its flight,
-	## its pull for pull_sec within pull_radius at `synth_pull` m/s at the rim, then its blast),
-	## «Керогаз»'s canister (its flight, its pool's radius; the fire's numbers are module/arson/*).
+	## Rules §8яб.6-7а: the throws' aim point (throw_point) - the mouse no farther than throw_reach; the stick: the
+	## nearest group in its cone, throw_pad_reach without one. What is thrown: its effect's (drum/effects/).
 	&"mod/throw_reach": 10.0,
 	&"mod/throw_pad_reach": 7.0,
 	&"mod/throw_pad_cone_deg": 30.0,
-	&"mod/synth_flight": 0.5,
-	&"mod/synth_pull_radius": 6.0,
-	&"mod/synth_pull": 6.0,
-	&"mod/synth_pull_sec": 1.5,
-	&"mod/synth_radius": 5.0,
-	&"mod/synth_damage": 60.0,
-	&"mod/synth_knockback": 16.0,
-	&"mod/canister_flight": 0.5,
-	&"mod/canister_radius": 2.0,
 }
 
 ## The hero's own radius.
@@ -50,11 +39,8 @@ const DISCHARGE := preload("res://drum/screen_discharge.gd")
 const LEGACY := preload("res://drum/effects/legacy_effect.gd")
 ## The floor's marks of the shots.
 const TRACES := preload("res://drum/floor_traces_look.gd")
-## Rules §8яб: what is thrown; the modules thrown at the aim; the height a body is seen on screen
-## by; a throw lands this short of a wall on its way; a group round the nearest
-## in the stick's cone is this wide; the arc's top this high over the floor.
-const THROW_CORE := &"core"
-const THROW_CANISTER := &"canister"
+## Rules §8яб: the modules thrown at the aim; the height a body is seen on screen by; a throw lands this short of a
+## wall on its way; a group round the nearest in the stick's cone is this wide.
 const THROWN_MODULES: Array[StringName] = [&"heartburst", &"arson", &"decoy"]
 const WALL_SHORT := 0.4
 const GROUP_REACH := 2.5
@@ -62,21 +48,11 @@ const GROUP_REACH := 2.5
 const GROUP := &"module_effects"
 ## The screen's flash of static of a discharge (CursedFlash joins it).
 const SCREEN_FLASH := DISCHARGE.SCREEN_FLASH
-## The thrown modules and the aim's shapes.
-const THROWS := preload("res://drum/module_throws.gd")
-## The fire's zones and the afterburn.
-const FIRE := preload("res://drum/module_fire.gd")
+## The aim's shapes and the marks after the shots (two nodes of it, made here).
+const AIM_SHAPE := preload("res://drum/aim_shape.gd")
 const LEVELS := preload("res://drum/module_levels.gd")  # The modules' levels
 ## §8яо.2: «Четвёртое измерение»'s watch that warms its world slowed before its first shot.
 const SLOWTIME_WATCH := preload("res://drum/slowtime_watch.gd")
-const ARC_PEAK := 1.6
-## The colour of the throws: the amber of the technics (§8яб.8: not the hero's
-## teal, not the allies' gold).
-const THROW_COLOR := Palette.ORANGE
-## §8яд.5б-5в: the aim's outline white, grey with «ПОМЕХИ» in a fixer's field.
-const MARKER_ALPHA := 0.85
-const MARKER_JAMMED := Palette.GREY
-const JAMMED_TEXT := &"DRUM_JAMMED_TEXT"
 ## Where the hero's strong strike is (its aim, §8яд).
 const STRIKE_PATH := ^"WeaponMount/Strike"
 
@@ -87,53 +63,20 @@ const TRACE_HEIGHT := TRACES.TRACE_HEIGHT
 const BOLT_HEIGHT := TRACES.BOLT_HEIGHT
 const SELF_RING_RADIUS := TRACES.SELF_RING_RADIUS
 const TRACE_ALPHA := TRACES.TRACE_ALPHA
-const ZONE_ALPHA := 0.45
-const ZONE_FADE_SEC := 0.3
 
-
-## The burning strip of the arson module. ModuleEffects moves its time.
-class FireZone:
-	extends Node3D
-
-	var origin: Vector3 = Vector3.ZERO
-	var direction: Vector3 = Vector3.FORWARD
-	var length: float = 0.0
-	var width: float = 0.0
-	## §8яб.4: a pool of this radius round `origin` (0: the strip).
-	var radius: float = 0.0
-	var life: float = 0.0
-	var tick_sec: float = 0.0
-	var age: float = 0.0
-	var next_tick_at: float = 0.0
-	var ticks: int = 0
-	var material: StandardMaterial3D
-	## §8яб.8: «Керогаз»'s flame over its pool (ChamberFx.FLAME_POOL), faded with it.
-	var flame: ShaderMaterial
-	var tick_damage: float = 0.0
-	## Rules §3а: one burnt by the zone who leaves it burns on (0: no afterburn).
-	var afterburn_dps: float = 0.0
-	var afterburn_sec: float = 0.0
-
-	## True when `point` (world, any height) is on the strip (in the pool).
-	func covers(point: Vector3) -> bool:
-		var offset := Vector3(point.x - origin.x, 0.0, point.z - origin.z)
-		if radius > 0.0:
-			return offset.length() <= radius
-		var along := offset.dot(direction)
-		if along < 0.0 or along > length:
-			return false
-		var right := Vector3(-direction.z, 0.0, direction.x)
-		return absf(offset.dot(right)) <= width * 0.5
 
 
 var _controller: DrumController
-var _throws_part: THROWS = THROWS.new(self)
-var _fire: FIRE = FIRE.new(self)
 var _player: Hero
 var _health: Health
 ## The modules' effects of this hero, made as each is first cast.
 var _effects: Dictionary[StringName, ModuleEffect] = {}
 var _trace_look: TRACES = TRACES.new(self)
+## The aim's shape and the marks after the shots (aim_shape.gd), made on the first tick; the echoes of aimed shots
+## [{mark, left}].
+var _aim_shape: AIM_SHAPE
+var _marks: AIM_SHAPE
+var _echoes: Array[AIM_SHAPE.Echo] = []
 
 ## Game seconds, moved by advance().
 var _clock: float = 0.0
@@ -167,7 +110,7 @@ func _exit_tree() -> void:
 
 func _physics_process(delta: float) -> void:
 	advance(delta)
-	_throws_part._show_marker()
+	_show_marker()
 
 
 ## Whose modules these are: the hero (the Hero contract: his aim, flight, teleport,
@@ -203,7 +146,7 @@ func cast(id: StringName) -> void:
 	_shot_scale = _cast_scale
 	next_scale = 1.0
 	if _player_alive():
-		_throws_part.echo(id)  # Where an aimed shot went, a moment (Q has no aim before it).
+		_echo(id)  # Where an aimed shot went, a moment (Q has no aim before it).
 		_cast_module(id)
 	_cast_overclocked = false
 	# §8яу.60а: the scale is the shot's own (its Shot keeps it while the shot flies; a zone's is set as it is laid).
@@ -218,10 +161,16 @@ func _cast_module(id: StringName) -> void:
 
 ## The effect of module `id` for this hero: its row's script, made once; a module with none yet - LEGACY.
 func _effect(id: StringName) -> ModuleEffect:
-	if not _effects.has(id):
-		var effect := ModuleEffect.of(id)
-		_effects[id] = effect if effect != null else LEGACY.new(id, _cast_legacy, _form_legacy)
-	return _effects[id]
+	var effect := effect_of(id)
+	if effect == null:
+		effect = ModuleEffect.of(id)
+		if effect == null:
+			effect = LEGACY.new(id, _cast_legacy, _form_legacy)
+		# Its facts relayed as the hero's effects' own (AudioDirector, tests).
+		effect.landed.connect(throw_landed.emit)
+		effect.blasted.connect(core_blasted.emit)
+		_effects[id] = effect
+	return effect
 
 
 ## The shot of `id` now: its scales as cast (_cast_scale, _cast_reach, the overclock), the hero, the floor's marks.
@@ -255,13 +204,6 @@ func _form_legacy(_id: StringName) -> ModuleEffect.Form:
 ## The modules with no effect of their own yet (LEGACY): their shot.
 func _cast_legacy(id: StringName) -> void:
 	match id:
-		&"arson":  # Rules §8яб.4: a canister on an arc to the aim, its pool there.
-			_throws_part._throw(THROW_CANISTER, _tune(&"mod/canister_flight"))
-		&"heartburst":  # Rules §8яб.2: «Синтез»'s core thrown to the aim - it draws, then blasts.
-			_throws_part._throw(THROW_CORE, _tune(&"mod/synth_flight"))
-		&"decoy":  # Rules §8яо.1: the hero's grey projection at the aim.
-			var at := _throws_part.throw_point()
-			OVERCLOCK.longer(_cast_overclocked, [&"decoy/sec"], func() -> void: Decoy.place(self, _player, at))
 		_:
 			push_error("ModuleEffects: no effect for module `%s`" % id)
 
@@ -280,10 +222,6 @@ func advance(delta: float) -> void:
 	_clock += delta
 	for effect: ModuleEffect in _effects.values():
 		effect.advance(delta)
-	_fire._advance_zones(delta)
-	_fire._advance_afterburn(delta)
-	_throws_part._advance_throws(delta)
-	_throws_part._advance_cores(delta)
 	_trace_look.advance(delta)
 
 
@@ -419,119 +357,96 @@ func _on_player_died(_hit: HitInfo) -> void:
 		effect.stop()
 
 
-## Rules §8яд section 2 with §8яд.5в: «Синтез»'s point and time from
-## its throw - a thin white circle of its blast's radius on the floor at the
-## landing, and over the core's spot a thin white ring emptying till the blast
-## (the flight and the pull, `total`). Its own clock; gone at the blast (or
-## freed with the core by ModuleEffects).
-class SynthTimer:
-	extends Node3D
+# --- the throws' aim point and the marks after the shots (rules §8яб.6-7а, §8яд) ----------
 
-	const RING_RADIUS := 0.7
-	const WIDTH := 0.04
-	const HEIGHT := 0.06
-	const SEGMENTS := 48
-
-	var total: float = 1.0
-	var left: float = 1.0
-	var _circle: MeshInstance3D
-	var _arc: MeshInstance3D
-	var _arc_mesh: ImmediateMesh
-
-	static func make(at: Vector3, radius: float, seconds: float) -> SynthTimer:
-		var timer := SynthTimer.new()
-		timer.name = "SynthTimer"
-		timer.top_level = true
-		timer.total = maxf(seconds, 0.05)
-		timer.left = timer.total
-		timer.position = Vector3(at.x, HEIGHT, at.z)
-		timer._build(radius)
-		return timer
-
-	## The share of its time left (tests): 1 at the throw, 0 at the blast.
-	func share() -> float:
-		return clampf(left / total, 0.0, 1.0)
-
-	func circle_radius() -> float:
-		return _circle.scale.x if _circle != null else 0.0
-
-	func _build(radius: float) -> void:
-		var material := StandardMaterial3D.new()
-		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		material.albedo_color = Color(ChamberFx.FLASH_WHITE, 0.7)
-		material.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_circle = MeshInstance3D.new()
-		_circle.name = "BlastCircle"
-		var torus := TorusMesh.new()
-		torus.inner_radius = 1.0 - WIDTH / maxf(radius, 0.1)
-		torus.outer_radius = 1.0
-		torus.rings = 64
-		torus.ring_segments = 4
-		_circle.mesh = torus
-		_circle.material_override = material
-		_circle.scale = Vector3(radius, 0.05, radius)
-		_circle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(_circle)
-		_arc_mesh = ImmediateMesh.new()
-		_arc = MeshInstance3D.new()
-		_arc.name = "TimerArc"
-		_arc.mesh = _arc_mesh
-		_arc.material_override = material
-		_arc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(_arc)
-		_draw_arc()
-
-	func _process(delta: float) -> void:
-		left -= delta
-		if left <= 0.0:
-			queue_free()
-			return
-		_draw_arc()
-
-	## The ring left: a flat strip round the core's spot, from 12 o'clock on.
-	func _draw_arc() -> void:
-		_arc_mesh.clear_surfaces()
-		var count := maxi(roundi(SEGMENTS * share()), 1)
-		_arc_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-		for step in count + 1:
-			var angle := -PI * 0.5 + TAU * share() * float(step) / float(count)
-			var along := Vector3(cos(angle), 0.0, sin(angle))
-			_arc_mesh.surface_add_vertex(along * (RING_RADIUS - WIDTH * 2.0))
-			_arc_mesh.surface_add_vertex(along * (RING_RADIUS + WIDTH * 2.0))
-		_arc_mesh.surface_end()
-
-
-## Rules §8яб.6, §8яб.7а: where a throw lands (module_throws.gd).
+## Rules §8яб.6, §8яб.7а: where a throw lands - the mouse: the point under it, mod/throw_reach at most; the stick:
+## the middle of the group round the nearest enemy in its cone (mod/throw_pad_cone_deg) within the reach,
+## mod/throw_pad_reach along it with none there. A wall on the way: short of it.
 func throw_point() -> Vector3:
-	return _throws_part.throw_point()
+	if not _player_alive():
+		return Vector3.ZERO
+	var here := _flat(_player.global_position)
+	var aim := _aim()
+	var reach := _tune(&"mod/throw_reach")
+	var point := here + aim
+	if _player.is_gamepad_mode():
+		var nearest: Node3D = null
+		var best := INF
+		var half := deg_to_rad(_tune(&"mod/throw_pad_cone_deg")) * 0.5
+		for enemy: Node3D in _targets():
+			var to := _flat(enemy.global_position) - here
+			if to.length() > reach or to.length() < POINT_BLANK or aim.angle_to(to.normalized()) > half:
+				continue
+			if to.length() < best:
+				best = to.length()
+				nearest = enemy
+		if nearest == null:
+			point = here + aim * _tune(&"mod/throw_pad_reach")
+		else:
+			var middle := Vector3.ZERO
+			var count := 0
+			for enemy: Node3D in _targets():
+				if _flat(enemy.global_position).distance_to(_flat(nearest.global_position)) <= GROUP_REACH:
+					middle += _flat(enemy.global_position)
+					count += 1
+			point = middle / float(maxi(count, 1))
+	else:
+		var under := _player.get_aim_point()
+		var to := _flat(under) - here
+		point = here + (to.limit_length(reach) if to.length() > POINT_BLANK else aim)
+	return _short_of_walls(here, point)
 
 
-## §8яб.2: whether a core draws `enemy`.
-static func drawn(enemy: Node) -> bool:
-	return THROWS.drawn(enemy)
+## `to` as reached from `from` along the floor: a wall or a thing in the way stops it short.
+func _short_of_walls(from: Vector3, to: Vector3) -> Vector3:
+	if not is_inside_tree() or not _player_alive() or not _player.is_inside_tree():
+		return to
+	var query := PhysicsRayQueryParameters3D.create(from + Vector3(0.0, LINE_HEIGHT, 0.0), to + Vector3(0.0, LINE_HEIGHT, 0.0), Layers.WORLD)
+	var hit: Dictionary = _player.get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return to
+	var at: Vector3 = hit["position"]
+	var way := _flat(to - from)
+	return _flat(at) - (way.normalized() * WALL_SHORT if way.length() > POINT_BLANK else Vector3.ZERO)
 
 
-## The cores drawing now (tests).
-func cores() -> int:
-	return _throws_part.cores()
+## The aims over the floor (§8ящ: F and Q throw at the cursor at once, no aim before; a chamber with a direction
+## under the hammer - its shot's own shape, aim_shape.gd) and the marks after them.
+func _show_marker() -> void:
+	if _aim_shape == null:
+		_aim_shape = AIM_SHAPE.new()
+		add_child(_aim_shape)
+		_marks = AIM_SHAPE.new(AIM_SHAPE.MARKS_NAME)
+		add_child(_marks)
+	for shape: AIM_SHAPE in [_aim_shape, _marks]:
+		shape.hero = _player
+		shape.controller = _controller
+		shape.form_of = _aim_form
+	_marks.draw_marks(_marks_now(get_physics_process_delta_time()))
+	_aim_shape.advance()
 
 
-## True while `enemy` burns on after the fire.
-func is_afterburning(enemy: Node3D) -> bool:
-	return _fire.is_afterburning(enemy)
+## The marks after the aim now: each effect's (ModuleEffect.marks: a thing in the air, a pool's rim), then the echoes
+## of the directed shots, fading.
+func _marks_now(delta: float) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for effect: ModuleEffect in _effects.values():
+		out.append_array(effect.marks())
+	for index: int in range(_echoes.size() - 1, -1, -1):
+		_echoes[index].left -= delta
+		if _echoes[index].left <= 0.0:
+			_echoes.remove_at(index)
+	for echo: AIM_SHAPE.Echo in _echoes:
+		echo.add_faded(out)
+	return out
 
 
-## Fire zones burning now.
-func zone_count() -> int:
-	return _fire.zone_count()
-
-
-## Removes the fire still burning (a new room).
-func clear_zones() -> void:
-	_fire.clear_zones()
-
-
-## Enemies burning on after the fire now.
-func afterburn_count() -> int:
-	return _fire.afterburn_count()
+## cast(): `id` going off now - a directed chamber leaves its shape a moment where it went, by his aim as cast. Q
+## fires it at the cursor with no aim before; out of an aim it is the aim's last look, fading.
+func _echo(id: StringName) -> void:
+	if not is_instance_valid(_controller) or not _controller.is_enabled() or not _player_alive():
+		return
+	if ModuleDb.DIRECTED.has(id) and _aim_shape != null:
+		var mark := _aim_shape.measure(id, _cast_overclocked)
+		if not mark.is_empty():
+			_echoes.append(AIM_SHAPE.Echo.new(mark))

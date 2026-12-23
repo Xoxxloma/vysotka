@@ -74,7 +74,7 @@ const ROWS: Array[Dictionary] = [
 	},
 	{
 		"id": &"arson", "title": "Керогаз", "category": ELEMENTAL,
-		"strong": false, "handmade": true, "guard": ModuleDef.GUARD_STOP,
+		"strong": false, "handmade": true, "guard": ModuleDef.GUARD_STOP, "effect": "res://drum/effects/arson.gd",
 		"text": "Огненная зона перед героем; героя не жжёт.",
 	},
 	{
@@ -89,7 +89,7 @@ const ROWS: Array[Dictionary] = [
 	},
 	{
 		"id": &"heartburst", "title": "Синтез Корчатова", "short": "Синтез", "category": MAD,
-		"strong": true, "handmade": true, "guard": ModuleDef.GUARD_HALF,
+		"strong": true, "handmade": true, "guard": ModuleDef.GUARD_HALF, "effect": "res://drum/effects/heartburst.gd",
 		"text": "Огромный взрыв вокруг героя; добавляет психоз.",
 	},
 	{
@@ -120,7 +120,7 @@ const PRESET_ROWS: Array[Dictionary] = [
 	# Rules §8яо.1: the hero's grey projection at the aim (Decoy).
 	{
 		"id": &"decoy", "title": "Манекен", "category": BODY,
-		"strong": false, "handmade": false,
+		"strong": false, "handmade": false, "effect": "res://drum/effects/decoy.gd",
 		"text": "Серая проекция героя в точке прицела: 4 с враги в 8 м бьют её, а не героя.",
 	},
 	# Rules §8яо.2: the world slower, the hero as ever (drum/slowtime.gd, WorldTime).

@@ -495,9 +495,7 @@ func _bind_hero_and_drum() -> void:
 			_drum.wheel_clicked.connect(_on_wheel_clicked)
 	if not is_instance_valid(_effects):
 		_effects = get_tree().get_first_node_in_group(ModuleEffects.GROUP) as ModuleEffects
-		if _effects != null and not _effects.core_blasted.is_connected(_on_core_blasted):
-			_effects.core_blasted.connect(_on_core_blasted)
-			_effects.throw_landed.connect(_on_throw_landed)
+		if _effects != null:
 			# §8яб.3 (§8яу.18-19): a screen's discharge - the cursed shot's sound.
 			_effects.screen_discharged.connect(files.play.bind(&"cursed_shot", Vector3.INF))
 
@@ -509,17 +507,6 @@ func shot_sound(module: StringName) -> StringName:
 	if cast != &"" and not files.streams_of(cast).is_empty():
 		return cast
 	return SHOT_SOUNDS.get(module, &"shot_wave")
-
-
-## The synthesis core landed - its pull, 1.5 s long, ends in the blast (its shot the wave's).
-func _on_throw_landed(kind: StringName, _at: Vector3) -> void:
-	if kind == ModuleEffects.THROW_CORE:
-		files.play(&"synth_shot")
-
-
-## §8яб.8: the synthesis core blasts, 1.5 s after it landed.
-func _on_core_blasted(_at: Vector3) -> void:
-	files.play(&"synth_blast")
 
 
 func _on_player_hit(hit: HitInfo) -> void:
