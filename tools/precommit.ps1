@@ -63,14 +63,15 @@ if ($scripts.Count -eq 0 -and $lists.Count -eq 0) {
     }
     $last = @($run.Lines | Where-Object { $_ -match '^CODE RULES ' } | Select-Object -Last 1)
     $errors = @($run.Lines | Where-Object { $_ -match '^RULE ERROR ' })
-    if (-not $fast -and $lists.Count -eq 0) {
-        # The full run sees the whole shared tree: only the errors that name a file of the commit are its own.
+    if ($lists.Count -eq 0) {
+        # Both runs read the whole shared tree (a class list, the graph): only the errors that name a file of the
+        # commit are its own; another's unfinished work is named, not counted (the lead, 23.12, task 112).
         $mine = @($errors | Where-Object { $line = $_
             @($scripts | Where-Object { $line.Contains($_) }).Count -gt 0 })
         foreach ($line in @($errors | Where-Object { $mine -notcontains $_ })) { Write-Host "       not this commit's: $line" }
         $errors = $mine
     }
-    $ok = $last.Count -gt 0 -and $errors.Count -eq 0 -and ($run.Code -eq 0 -or -not $fast)
+    $ok = $last.Count -gt 0 -and $errors.Count -eq 0
     foreach ($line in $errors) { Write-Host "       $line" }
     if ($last.Count -eq 0) {
         $run.Lines | Select-Object -Last 15 | ForEach-Object { Write-Host "       $_" }
