@@ -36,7 +36,6 @@ const BARS_OFF := 2
 const CURSOR_SMALL := 0
 const CURSOR_MEDIUM := 1
 const CURSOR_LARGE := 2
-const CURSOR_SCRIPT := "res://ui/fight_cursor.gd"
 ## The languages offered (the strings table's columns that are filled).
 const LOCALES: Array[String] = ["ru"]
 
@@ -131,16 +130,6 @@ const SCREEN_ACTIONS: Dictionary[String, StringName] = {
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	reload()
-	# §8яд.5г: the game's own cursor over every scene, with a
-	# window (headless there is no mouse to draw; tests make their own).
-	if DisplayServer.get_name() != "headless":
-		_attach_cursor.call_deferred()
-
-
-func _attach_cursor() -> void:
-	var script := load(CURSOR_SCRIPT) as GDScript
-	if script != null:
-		script.call(&"attach", get_tree())
 
 
 func _input(event: InputEvent) -> void:

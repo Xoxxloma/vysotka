@@ -45,6 +45,7 @@ func _ready() -> void:
 	menu = MainMenu.new()
 	add_child(menu)
 	MusicDirector.ensure(get_tree())  # Rules §13.11: the menu's theme.
+	FightCursor.ensure(get_tree())  # §8яд.5г: the game's own cursor, kept into the game.
 	settings = SettingsScreen.new()
 	add_child(settings)
 	settings.set_dim(SETTINGS_DIM)

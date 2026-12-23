@@ -30,6 +30,7 @@ var run_log: RunLog
 func _ready() -> void:
 	# Once per launch: the label of the player the host typed last time.
 	RunLog.restore_player_label()
+	FightCursor.ensure(get_tree())  # §8яд.5г: the game's own cursor (made once, with a window).
 	Stage.add_lighting(self)
 
 	hud = _add_host_panel()

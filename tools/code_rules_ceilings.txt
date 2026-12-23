@@ -1,7 +1,6 @@
 # docs/engineering.md §13: the ratchets of tools/code_rules.py - «rule | path | max»: the count in a file may
 # not grow; a file not listed has 0. Only lowered (python tools/code_rules.py --lower); --seed wrote it.
 
-call | game/autoload/settings.gd | 1
 call | game/drum/module_db.gd | 1
 call | game/pickups/find_look.gd | 1
 call | game/run/director/bosses.gd | 2
@@ -1185,7 +1184,6 @@ private | game/art/poster_look.gd | 6
 private | game/art/radio_ham_look.gd | 2
 private | game/art/stun_mark.gd | 1
 private | game/art/tuned_light.gd | 1
-private | game/audio/music_director.gd | 1
 private | game/drum/aim_shape.gd | 17
 private | game/drum/chamber_fx.gd | 1
 private | game/drum/decoy.gd | 3

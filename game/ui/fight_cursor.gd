@@ -47,7 +47,7 @@ var shown: Dictionary = {}
 var _canvas: Control
 
 
-## The cursor over `tree`'s root, made once (Settings puts it there with a window).
+## The cursor over `tree`'s root, made once and kept across the scenes.
 static func attach(tree: SceneTree) -> FightCursor:
 	var cursor := tree.root.get_node_or_null(NODE_NAME) as FightCursor
 	if cursor == null:
@@ -55,6 +55,13 @@ static func attach(tree: SceneTree) -> FightCursor:
 		cursor.name = NODE_NAME
 		tree.root.add_child(cursor)
 	return cursor
+
+
+## Each scene's root asks for it in its _ready (layer app; the root is busy with its children then, so at the
+## frame's end): attach() with a window - headless there is no mouse to draw, tests make their own.
+static func ensure(tree: SceneTree) -> void:
+	if DisplayServer.get_name() != "headless":
+		(func() -> void: attach(tree)).call_deferred()
 
 
 func _ready() -> void:

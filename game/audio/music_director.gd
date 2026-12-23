@@ -264,13 +264,6 @@ func player_of(id: StringName) -> AudioStreamPlayer:
 	return _tracks[id]["player"] as AudioStreamPlayer if _tracks.has(id) else null
 
 
-## A mark of the room under way set after its start (the Night shift's
-## `crowd`: tier 3's industrial); nothing with no music director.
-static func mark_room(key: StringName, value: Variant) -> void:
-	if is_instance_valid(_one):
-		_one._room[String(key)] = value
-
-
 func _set_fight(on: bool) -> void:
 	_fight = on
 

@@ -74,6 +74,7 @@ var _time: float = 0.0
 
 
 func _ready() -> void:
+	FightCursor.ensure(get_tree())  # §8яд.5г: the game's own cursor (made once, with a window).
 	Stage.add_lighting(self)
 	for key in TUNING:
 		Tuning.f(key, TUNING[key])
