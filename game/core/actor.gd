@@ -30,6 +30,8 @@ var house_guard: StringName = &""
 ## «Неваляшка» (§8яс.11, player/tumbler.gd): no push moves it and no blow but the heavy ones (Strike.BREAK_TAGS)
 ## breaks its windup off; who set it takes it back.
 var unpushable: bool = false
+## The scene the waves made it of (WaveDirector): the waves know their own by it; null - not of the waves.
+var wave_scene: PackedScene = null
 ## A copier's copy (§8ях.7, Copier): the share of its original's health and blows; 0 - no copy.
 var copy_share: float = 0.0
 ## A warm-up's build (EnemyWarmup, the bestiary's figure): built, stopped, never fighting - no bar, nothing over it.

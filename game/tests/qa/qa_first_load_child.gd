@@ -62,7 +62,7 @@ func _initialize() -> void:
 			if enemy.has_meta(&"qa_seen"):
 				continue
 			enemy.set_meta(&"qa_seen", true)
-			var scene: Variant = enemy.get_meta(&"wave_scene", null)
+			var scene: Variant = enemy.get(&"wave_scene")
 			var path := (scene as PackedScene).resource_path if scene is PackedScene else enemy.scene_file_path
 			scenes[path] = int(scenes.get(path, 0)) + 1
 	var listed: Array = scenes.keys()

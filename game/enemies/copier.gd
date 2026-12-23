@@ -196,7 +196,7 @@ func make_copy(original: Enemy) -> Enemy:
 		return null
 	var share := tune(&"copier/copy_share")
 	copy.copy_share = share
-	copy.set_meta(RoomWaves.SCENE_META, scene)
+	copy.wave_scene = scene
 	copy.setup(target, original.room_nav)
 	copy.position = _beside(original, copy.body_radius)
 	original.get_parent().add_child(copy)

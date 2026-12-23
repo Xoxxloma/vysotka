@@ -258,7 +258,8 @@ func _spawn(entry: Dictionary) -> Node3D:
 	var enemy := scene.instantiate() as Node3D
 	if enemy == null:
 		return null
-	enemy.set_meta(WaveDirector.SCENE_META, scene)
+	if enemy is Actor:
+		(enemy as Actor).wave_scene = scene
 	var foe := enemy as Enemy
 	if foe != null:
 		foe.setup(null, d.ctx.arena.nav)

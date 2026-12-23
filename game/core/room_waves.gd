@@ -4,8 +4,6 @@
 class_name RoomWaves
 extends Node
 
-## The scene an enemy of the waves was made of: the waves know their own by it.
-const SCENE_META := &"wave_scene"
 ## The spawn's mark before an enemy stands up (§8в.6): its knob and the knob's default.
 const SPAWN_MARK_KEY := &"wave/spawn_telegraph"
 const SPAWN_MARK_SEC := 0.7

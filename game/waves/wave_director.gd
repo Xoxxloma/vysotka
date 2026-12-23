@@ -408,7 +408,7 @@ func _any_alive_of(scenes: Array[PackedScene]) -> bool:
 	if scenes.is_empty():
 		return false
 	for enemy in _wave_members:
-		if is_instance_valid(enemy) and _alive.has(enemy) and scenes.has(enemy.get_meta(SCENE_META, null)):
+		if is_instance_valid(enemy) and _alive.has(enemy) and enemy is Actor and scenes.has((enemy as Actor).wave_scene):
 			return true
 	for pending in _pending:
 		if pending["wave"] == wave_index and scenes.has(pending["scene"]):
@@ -900,7 +900,7 @@ func _spawn_enemy(scene: PackedScene, at: Vector3, elite: bool, way: Dictionary 
 		push_error("WaveDirector: %s is not an Actor's scene" % scene.resource_path)
 		node.free()
 		return null
-	enemy.set_meta(SCENE_META, scene)
+	enemy.wave_scene = scene
 	# The spawner's contract is an Actor's (setup, make_elite, spawn_in, enter_from).
 	enemy.setup(_target, _arena.nav)
 	if elite:
