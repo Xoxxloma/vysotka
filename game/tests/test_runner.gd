@@ -93,6 +93,9 @@ func _initialize() -> void:
 	print("Results: %d passed, %d failed, %d skipped" % [_passed, _failed, _skipped])
 	_print_slowest()
 	_print_freed()
+	# A scene's clock still in the slot (a test's scene never freed) held past quit is reported as leaked.
+	if WorldClock.current() != null:
+		WorldClock.current().leave()
 	quit(1 if _failed > 0 else 0)
 
 

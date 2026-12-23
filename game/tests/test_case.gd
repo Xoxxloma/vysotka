@@ -94,6 +94,8 @@ static var _legacy_read: bool = false
 
 ## key -> its base before the pin (null: nobody had read the knob yet).
 var _pinned_was: Dictionary = {}
+## The test's world clock (П2), in the slot from pin() till unpin().
+var _world_clock: WorldClock = null
 
 
 func pinned() -> Dictionary:
@@ -140,7 +142,9 @@ func _clean_meta() -> void:
 ## Called by the runner before every test. Tuning by the tree, not by its name:
 ## this file compiles with the runner, before the autoloads exist.
 func pin() -> void:
-	WorldClock.new().enter()  # Every test starts with a world's clock of its own (П2): no slow of the test before.
+	# Every test starts with a world's clock of its own: no slow of the test before.
+	_world_clock = WorldClock.new()
+	_world_clock.enter()
 	_clean_meta()
 	MetaStore.path = meta_test_path()
 	# §8н.15б: every test starts at the settings' defaults, whatever the test before set.
@@ -163,6 +167,9 @@ func pin() -> void:
 
 ## Called by the runner after every test (after cleanup()): the pinned bases back.
 func unpin() -> void:
+	if _world_clock != null:
+		_world_clock.leave()
+		_world_clock = null
 	var tuning := tree.root.get_node_or_null(^"Tuning")
 	if tuning == null:
 		_pinned_was.clear()
