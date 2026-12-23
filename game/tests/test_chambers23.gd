@@ -10,6 +10,8 @@ const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const TRACES := preload("res://drum/floor_traces_look.gd")
+## «Синтез»'s effect (its cores, whom it draws).
+const HEARTBURST := preload("res://drum/effects/heartburst.gd")
 
 var _player: Player
 var _controller: DrumController
@@ -98,11 +100,12 @@ func test_synth_s_core_draws_then_blasts_at_the_aim() -> bool:
 	_effects.throw_landed.connect(func(kind: StringName, at: Vector3) -> void: landed.append([kind, at]))
 	_fire(1)
 	await seconds(0.55)
-	check(landed.size() == 1 and landed[0][0] == ModuleEffects.THROW_CORE, "§8яб.2 the core thrown")
+	check(landed.size() == 1 and landed[0][0] == HEARTBURST.THROW_KIND, "§8яб.2 the core thrown")
 	if landed.is_empty():
 		return true
 	check(_flat(landed[0][1]).distance_to(landing) < 0.3, "§8яб.2 at the aim's point: %s" % landed[0][1])
-	check_eq(_effects.cores(), 1, "it draws")
+	var synth := _effects.effect_of(&"heartburst") as HEARTBURST
+	check_eq(synth.cores(), 1, "it draws")
 	var creep_from := _flat(creep.global_position).distance_to(landing)
 	var brute_from := _flat(brute.global_position).distance_to(landing)
 	await seconds(0.6)
@@ -120,15 +123,15 @@ func test_synth_s_core_draws_then_blasts_at_the_aim() -> bool:
 	Events.enemy_hit.connect(heard)
 	await seconds(1.0)
 	Events.enemy_hit.disconnect(heard)
-	check_eq(_effects.cores(), 0, "§8яб.2 1.5 s, then the blast")
+	check_eq(synth.cores(), 0, "§8яб.2 1.5 s, then the blast")
 	for enemy: Enemy in [creep, near]:
 		check_near(float(blasted.get(enemy, 0.0)), 60.0, "§8яб.2 the blast: 60 within 5 m of the core", 0.01)
 	check_near(far.health.hp, 1000.0, "none 9 m off")
 	# §8яб.2: they no core draws (bodies out of the tree: freed here, or they leak).
 	var bodies: Array[Node] = [Boss.new(), BrigadeWorker.new(), Creep.new()]
-	check(not ModuleEffects.drawn(bodies[0]), "not the boss")
-	check(not ModuleEffects.drawn(bodies[1]), "not the Brigade's workers")
-	check(ModuleEffects.drawn(bodies[2]), "a creep")
+	check(not synth.drawn(bodies[0] as Actor), "not the boss")
+	check(not synth.drawn(bodies[1] as Actor), "not the Brigade's workers")
+	check(synth.drawn(bodies[2] as Actor), "a creep")
 	for body in bodies:
 		body.free()
 	return true
@@ -189,8 +192,17 @@ func test_the_throw_s_aim_mouse_ten_metres_stick_its_group_or_seven() -> bool:
 	check_near(_flat(_effects.throw_point()).length(), 3.0, "§8яб.6 no farther than the reach (its knob)", 0.05)
 	Tuning.remove_modifiers(SOURCE)
 	_knob(&"run/rewards", 1.0)
-	# The stick: no enemy in its cone - 7 m along it.
-	_player.set(&"_gamepad", true)
+	# The stick: no enemy in its cone - 7 m along it. A gamepad button touched: the hero aims by the gamepad.
+	var press := InputEventJoypadButton.new()
+	press.button_index = JOY_BUTTON_X
+	press.pressed = true
+	Input.parse_input_event(press)
+	await physics_frames(2)
+	var release := InputEventJoypadButton.new()
+	release.button_index = JOY_BUTTON_X
+	Input.parse_input_event(release)
+	await physics_frames(1)
+	check(_player.is_gamepad_mode(), "control: the gamepad aims")
 	check(_flat(_effects.throw_point()).distance_to(Vector3(0.0, 0.0, -7.0)) < 0.05, "§8яб.7а the stick, no enemies: 7 m")
 	# A group in its cone: its middle; one aside of the cone counts nothing.
 	_enemy(CREEP_SCENE, Vector3(-1.0, 0.0, -9.0))
