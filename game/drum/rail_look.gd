@@ -5,7 +5,7 @@ extends RefCounted
 
 const REACH_FX := preload("res://drum/reach_fx.gd")
 ## The beam's height over the floor it is shot on: the hero's fists'
-## (ModuleEffects.BOLT_HEIGHT); it starts this far out of his centre (his fist).
+## (floor_traces_look.gd's BOLT_HEIGHT); it starts this far out of his centre (his fist).
 const HEIGHT := 1.0
 const START := 0.45
 ## Its core: white-hot, this wide, full for CORE_HOLD, then thinning out in CORE_SEC;

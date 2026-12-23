@@ -24,19 +24,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"mod/throw_pad_cone_deg": 30.0,
 }
 
-## The hero's own radius.
-const PLAYER_RADIUS := 0.4
-## A line over the floor is looked over for walls at this height.
-const LINE_HEIGHT := Shot.LINE_HEIGHT
-const ROLE_SHOOTER := &"shooter"
-const ROLE_SUPPORT := &"support"
-## Closer than this a target has no usable direction.
-const POINT_BLANK := Shot.POINT_BLANK
 ## Rules §8яу.2-3: the overclock's numbers; the screen's discharge (§8яб.3).
 const OVERCLOCK := preload("res://drum/overclock.gd")
 const DISCHARGE := preload("res://drum/screen_discharge.gd")
-## The effect of a module whose row names no script yet.
-const LEGACY := preload("res://drum/effects/legacy_effect.gd")
 ## The floor's marks of the shots.
 const TRACES := preload("res://drum/floor_traces_look.gd")
 ## Rules §8яб: the modules thrown at the aim; the height a body is seen on screen by; a throw lands this short of a
@@ -46,8 +36,6 @@ const WALL_SHORT := 0.4
 const GROUP_REACH := 2.5
 ## The hero's effects (AudioDirector: «Синтез»'s blast).
 const GROUP := &"module_effects"
-## The screen's flash of static of a discharge (CursedFlash joins it).
-const SCREEN_FLASH := DISCHARGE.SCREEN_FLASH
 ## The aim's shapes and the marks after the shots (two nodes of it, made here).
 const AIM_SHAPE := preload("res://drum/aim_shape.gd")
 const LEVELS := preload("res://drum/module_levels.gd")  # The modules' levels
@@ -55,15 +43,6 @@ const LEVELS := preload("res://drum/module_levels.gd")  # The modules' levels
 const SLOWTIME_WATCH := preload("res://drum/slowtime_watch.gd")
 ## Where the hero's strong strike is (its aim, §8яд).
 const STRIKE_PATH := ^"WeaponMount/Strike"
-
-## Floor traces (floor_traces_look.gd): seconds on screen, height above the floor, a bolt's height, their alpha.
-const TRACE_SEC := TRACES.TRACE_SEC
-const CHAIN_TRACE_SEC := TRACES.CHAIN_TRACE_SEC
-const TRACE_HEIGHT := TRACES.TRACE_HEIGHT
-const BOLT_HEIGHT := TRACES.BOLT_HEIGHT
-const SELF_RING_RADIUS := TRACES.SELF_RING_RADIUS
-const TRACE_ALPHA := TRACES.TRACE_ALPHA
-
 
 
 var _controller: DrumController
@@ -159,13 +138,15 @@ func _cast_module(id: StringName) -> void:
 	_effect(id).cast(_shot(id))
 
 
-## The effect of module `id` for this hero: its row's script, made once; a module with none yet - LEGACY.
+## The effect of module `id` for this hero: its row's script, made once (no module of that id: one that does nothing,
+## saying so as it is cast).
 func _effect(id: StringName) -> ModuleEffect:
 	var effect := effect_of(id)
 	if effect == null:
 		effect = ModuleEffect.of(id)
 		if effect == null:
-			effect = LEGACY.new(id, _cast_legacy, _form_legacy)
+			effect = ModuleEffect.new()
+			effect.id = id
 		# Its facts relayed as the hero's effects' own (AudioDirector, tests).
 		effect.landed.connect(throw_landed.emit)
 		effect.blasted.connect(core_blasted.emit)
@@ -194,18 +175,6 @@ func _aim_form(id: StringName, reflashed: bool) -> ModuleEffect.Form:
 	var form := _effect(id).aim_form(_shot(id))
 	_cast_reach = before
 	return form
-
-
-## The modules with no effect of their own yet (LEGACY): no aim of their own.
-func _form_legacy(_id: StringName) -> ModuleEffect.Form:
-	return null
-
-
-## The modules with no effect of their own yet (LEGACY): their shot.
-func _cast_legacy(id: StringName) -> void:
-	match id:
-		_:
-			push_error("ModuleEffects: no effect for module `%s`" % id)
 
 
 ## Rules §8яб.3 (§8яу.18-19: «Срыв по заказу», «Белый шум»): every enemy on screen struck by a white discharge of
@@ -256,7 +225,7 @@ func wave_at(centre: Vector3, radius: float, damage: float, push: float, tag: St
 		var offset := _flat(enemy.global_position) - _flat(centre)
 		if offset.length() > radius:
 			continue
-		var away := _aim() if offset.length() < POINT_BLANK else offset.normalized()
+		var away := _aim() if offset.length() < Shot.POINT_BLANK else offset.normalized()
 		_strike(enemy, damage, away, push, tag)
 
 
@@ -268,11 +237,6 @@ func _on_skip_locked(seconds: float) -> void:
 
 func _preset_tune(key: StringName) -> float:
 	return Tuning.f(key, ModuleDb.PRESET_TUNING[key]) * ShooterEffects.reach_of(key) * _reach(key)  # §8яс.11: «Дальнобой»'s metres
-
-
-# --- the modules ---------------------------------------------------------------
-
-# --- the throws (rules §8яб) ----------------------------------------------------
 
 
 # --- shared pieces -------------------------------------------------------------
@@ -341,17 +305,6 @@ static func _flat(point: Vector3) -> Vector3:
 	return Shot.flat(point)
 
 
-# --- traces (floor_traces_look.gd) ---------------------------------------------
-
-func _add_trace(mesh: Mesh, color: Color, seconds: float, at: Transform3D, timed: bool = true) -> TRACES.Trace:
-	return _trace_look.add(mesh, color, seconds, at, timed)
-
-
-## A ring on the floor; `grow_from` below 1 makes it open up from that share.
-func _ring(centre: Vector3, radius: float, color: Color, seconds: float, grow_from: float) -> void:
-	_trace_look.ring(centre, radius, color, seconds, grow_from)
-
-
 func _on_player_died(_hit: HitInfo) -> void:
 	for effect: ModuleEffect in _effects.values():
 		effect.stop()
@@ -375,7 +328,7 @@ func throw_point() -> Vector3:
 		var half := deg_to_rad(_tune(&"mod/throw_pad_cone_deg")) * 0.5
 		for enemy: Node3D in _targets():
 			var to := _flat(enemy.global_position) - here
-			if to.length() > reach or to.length() < POINT_BLANK or aim.angle_to(to.normalized()) > half:
+			if to.length() > reach or to.length() < Shot.POINT_BLANK or aim.angle_to(to.normalized()) > half:
 				continue
 			if to.length() < best:
 				best = to.length()
@@ -393,7 +346,7 @@ func throw_point() -> Vector3:
 	else:
 		var under := _player.get_aim_point()
 		var to := _flat(under) - here
-		point = here + (to.limit_length(reach) if to.length() > POINT_BLANK else aim)
+		point = here + (to.limit_length(reach) if to.length() > Shot.POINT_BLANK else aim)
 	return _short_of_walls(here, point)
 
 
@@ -401,13 +354,13 @@ func throw_point() -> Vector3:
 func _short_of_walls(from: Vector3, to: Vector3) -> Vector3:
 	if not is_inside_tree() or not _player_alive() or not _player.is_inside_tree():
 		return to
-	var query := PhysicsRayQueryParameters3D.create(from + Vector3(0.0, LINE_HEIGHT, 0.0), to + Vector3(0.0, LINE_HEIGHT, 0.0), Layers.WORLD)
+	var query := PhysicsRayQueryParameters3D.create(from + Vector3(0.0, Shot.LINE_HEIGHT, 0.0), to + Vector3(0.0, Shot.LINE_HEIGHT, 0.0), Layers.WORLD)
 	var hit: Dictionary = _player.get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
 		return to
 	var at: Vector3 = hit["position"]
 	var way := _flat(to - from)
-	return _flat(at) - (way.normalized() * WALL_SHORT if way.length() > POINT_BLANK else Vector3.ZERO)
+	return _flat(at) - (way.normalized() * WALL_SHORT if way.length() > Shot.POINT_BLANK else Vector3.ZERO)
 
 
 ## The aims over the floor (§8ящ: F and Q throw at the cursor at once, no aim before; a chamber with a direction

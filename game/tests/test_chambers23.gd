@@ -539,7 +539,7 @@ func test_the_chambers_clips_are_on_the_hero() -> bool:
 func test_the_discharge_s_flash_obeys_the_screen_glitches() -> bool:
 	var flash := CursedFlash.new()
 	add_node(flash)
-	var cursed := func() -> void: tree.call_group(ModuleEffects.SCREEN_FLASH, &"flash")
+	var cursed := func() -> void: tree.call_group(preload("res://drum/screen_discharge.gd").SCREEN_FLASH, &"flash")
 	cursed.call()
 	check_near(flash.edge_strength(), 1.0, "«полные»: the edges at full")
 	check_near(flash.warp_strength(), 1.0, "and the warp")

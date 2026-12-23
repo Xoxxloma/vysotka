@@ -51,6 +51,8 @@ const DOUBLER := &"doubler"
 const RICOCHET := &"ricochet"
 ## The ricochet's blow: no module's (no «Накал Корчатова» on it, no ricochet of it).
 const RICOCHET_TAG := &"ricochet"
+## The floor's marks: a ricochet's bolt at their height.
+const TRACES := preload("res://drum/floor_traces_look.gd")
 ## The modules' metres «Дальнобой» lengthens: reaches, ranges, radii, widths (no angle).
 const REACH_KEYS: Dictionary[StringName, bool] = {
 	&"mod/synth_radius": true, &"mod/synth_pull_radius": true, &"mod/canister_radius": true,
@@ -405,7 +407,7 @@ func _ricochet(from: Vector3, enemy: Node3D, amount: float) -> void:
 		return
 	var to := _flat(enemy.global_position)
 	if is_instance_valid(_effects):
-		ChamberFx.discharge(_effects, from, to, RICOCHET_SEC, ModuleEffects.BOLT_HEIGHT)
+		ChamberFx.discharge(_effects, from, to, RICOCHET_SEC, TRACES.BOLT_HEIGHT)
 	var way := (to - from).normalized() if to.distance_to(from) > 0.05 else Vector3.FORWARD
 	hurtbox.take_hit(HitInfo.make(amount, HitInfo.KIND_DRUM, _player, way, 0.0, RICOCHET_TAG))
 

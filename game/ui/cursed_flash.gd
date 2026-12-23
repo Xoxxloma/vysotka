@@ -9,6 +9,8 @@ const WARP_SEC := 0.3
 ## The static's white (its light grain; its black Palette.GLITCH_DEEP).
 const COLOR_EDGE := Palette.GLITCH
 const STATIC := preload("res://art/static_look.gd")
+## The discharge whose flash it is: it joins its group.
+const DISCHARGE := preload("res://drum/screen_discharge.gd")
 
 const SHADER := """
 shader_type canvas_item;
@@ -68,7 +70,7 @@ func _ready() -> void:
 	_rect.material = _material
 	_rect.visible = false
 	add_child(_rect)
-	add_to_group(ModuleEffects.SCREEN_FLASH)
+	add_to_group(DISCHARGE.SCREEN_FLASH)
 
 
 func _process(delta: float) -> void:

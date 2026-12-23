@@ -454,7 +454,7 @@ static func _from_row(row: Dictionary) -> ModuleDef:
 	def.text = row["text"]
 	def.passive = false
 	def.short = row.get("short", row["title"])
-	def.effect = row.get("effect", "")
+	def.effect = row["effect"]
 	def.guard = row.get("guard", &"")
 	def.guard_stun = row.get("guard_stun", false)
 	def.reach_look = row.get("reach_look", false)

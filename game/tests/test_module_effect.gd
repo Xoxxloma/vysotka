@@ -33,18 +33,13 @@ func _lost(enemy: Enemy) -> float:
 
 
 func test_a_row_s_effect_is_its_script_made_for_its_module() -> bool:
-	var with_script := 0
 	for id in ModuleDb.module_ids():
 		var def := ModuleDb.get_def(id)
 		var effect := ModuleEffect.of(id)
-		if def.effect.is_empty():
-			check(effect == null, "`%s` names no script: no effect of its own yet" % id)
-			continue
-		with_script += 1
+		check(not def.effect.is_empty(), "`%s` names its effect's script" % id)
 		check(effect != null, "`%s`'s row names a ModuleEffect (%s)" % [id, def.effect])
 		if effect != null:
 			check_eq(effect.id, id, "and it is made for its module")
-	check(with_script > 0, "some module has its own effect")
 	return true
 
 

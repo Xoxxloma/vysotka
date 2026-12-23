@@ -164,7 +164,7 @@ func test_a_discharge_flashes_static_and_warps_the_screen() -> bool:
 	add_node(flash)
 	Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "module": &"wave", "chamber": 0})
 	check(not flash.is_flashing(), "a module: nothing")
-	tree.call_group(ModuleEffects.SCREEN_FLASH, &"flash")
+	tree.call_group(preload("res://drum/screen_discharge.gd").SCREEN_FLASH, &"flash")
 	check(flash.is_flashing(), "a discharge: the flash")
 	check_near(flash.edge_strength(), 1.0, "the edges' static at full")
 	check_near(flash.warp_strength(), 1.0, "the warp at full")

@@ -30,8 +30,8 @@ var text: String
 var passive: bool
 ## The name on the drum widget's chamber (rules §8б.20); the title when none.
 var short: String
-## Its effect: a script from ModuleEffect, by path (docs/engineering.md §14 П5); "" - a module still done by
-## ModuleEffects itself until it has a file of its own.
+## Its effect: a script from ModuleEffect, by path (docs/engineering.md §14 П5); "" - a passive one's, a trophy's (no
+## shot).
 var effect: String = ""
 ## §8ц.3: what the house's guard against it does to its blow (GUARD_*; &"" nothing), and whether a body guarded
 ## against it is never stunned by the drum.
