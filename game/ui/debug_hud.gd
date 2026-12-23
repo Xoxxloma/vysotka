@@ -87,8 +87,11 @@ static var all_open: bool = false
 static var presets_dir: String = "user://presets"
 ## «Все ручки» lists a knob only once code has read it, so knobs of later tiers would be missing early. As
 ## the panel first opens every knob table of the game's classes (KNOB_TABLES) is registered with the
-## default the code reads it with. Not headless: the tests keep their keys unread.
-const KNOB_TABLES: Array[String] = ["TUNING", "DEFAULTS", "TUNING_DEFAULTS", "PRESET_TUNING", "TUNING_OWN", "BASE_TUNING"]
+## default the code reads it with, and those of the scripts a class preloads (no class_name of their own:
+## waves/typist_gate.gd, drum/augment_knobs.gd). Not headless: the tests keep their keys unread.
+const KNOB_TABLES: Array[String] = [
+	"TUNING", "DEFAULTS", "TUNING_DEFAULTS", "PRESET_TUNING", "TUNING_OWN", "BASE_TUNING", "PSYCHOSIS_TUNING",
+]
 ## Not the root's scripts (the playground's, the range's) nor the art tests'.
 const KNOB_SKIP: Array[String] = ["res://tests/", "res://art_test/"]
 static var _every_knob_registered: bool = false
@@ -203,16 +206,28 @@ static func register_every_knob() -> int:
 		var script := load(path) as Script
 		if script == null:
 			continue
-		var constants := script.get_script_constant_map()
-		for table_name in KNOB_TABLES:
-			var table: Variant = constants.get(table_name)
-			if not table is Dictionary:
-				continue
+		for table: Dictionary in knob_tables_of(script):
 			for key: Variant in table:
 				var value: Variant = table[key]
 				if (key is StringName or key is String) and String(key).contains("/") and (value is float or value is int):
 					Tuning.f(StringName(key), float(value))
 	return Tuning.keys().size() - before
+
+
+## The knob tables (KNOB_TABLES) of `script` and of the scripts it holds as constants (its preloads).
+static func knob_tables_of(script: Script) -> Array[Dictionary]:
+	var scripts: Array[Script] = [script]
+	for value: Variant in script.get_script_constant_map().values():
+		if value is Script and not scripts.has(value):
+			scripts.append(value)
+	var out: Array[Dictionary] = []
+	for each in scripts:
+		var constants := each.get_script_constant_map()
+		for table_name in KNOB_TABLES:
+			var table: Variant = constants.get(table_name)
+			if table is Dictionary:
+				out.append(table)
+	return out
 
 
 ## True while the mouse is over the open panel.

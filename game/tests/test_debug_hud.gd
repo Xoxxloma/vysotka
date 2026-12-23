@@ -20,6 +20,31 @@ func test_lists_registered_keys_and_new_ones() -> bool:
 	return true
 
 
+## «Все ручки» lists the knobs of later tiers from the start (KNOB_TABLES): a table of a script a class
+## preloads counts (the typists' cap of tier 3, waves/typist_gate.gd under WaveDirector), and the psychosis
+## knobs of the buses (AudioDirector.PSYCHOSIS_TUNING). Read off the tables: registering them would leave
+## the keys to the next tests.
+func test_every_knob_table_reaches_the_panel_through_a_preload_too() -> bool:
+	var wave_keys := _keys_of(DebugHud.knob_tables_of(WaveDirector))
+	var cap := wave_keys.has(&"t3/typist_alive_max") and wave_keys.has(&"t3/typist_alive_room")
+	check(cap, "the typists' cap through WaveDirector's preload")
+	check(wave_keys.has(&"wave/timeout"), "WaveDirector's own table still in")
+	var audio_keys := _keys_of(DebugHud.knob_tables_of(AudioDirector))
+	var psy := audio_keys.has(&"audio/psy_reverb_wet") and audio_keys.has(&"audio/psy_lowpass_hz")
+	check(psy, "the psychosis knobs of the buses")
+	var aug_keys := _keys_of(DebugHud.knob_tables_of(Augments))
+	check(aug_keys.has(&"aug/kinetic/damage"), "the augments' knobs")
+	return true
+
+
+func _keys_of(tables: Array[Dictionary]) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for table in tables:
+		for key: Variant in table:
+			out.append(StringName(key))
+	return out
+
+
 func test_spin_box_and_tuning_stay_in_sync() -> bool:
 	Tuning.f(&"hudtest/sync", 2.0)
 	var hud := _make_hud()
