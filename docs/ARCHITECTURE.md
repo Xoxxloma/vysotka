@@ -189,6 +189,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 
 ## Сюжет (`game/story/`)
 
+- Контракты для слоёв ниже сюжета и экранов (`game/core/`, через `preload`): `story_live.gd` — что идёт сцена (от него наследуется `StoryDirector`), `input_device.gd` — каким устройством играют, `modal_hold.gd` — компонент окна, держащего ввод (лавка, разговор жильца).
 - `StoryDirector` — `setup(director)`, `count_pass`, `play_breakthrough(n)`, `play_wake`, `play_credits`; сигналы `scene_started`, `pass_counted`, `choice_due`.
 - Сцены прорывов на движке (`Cutscene`; `BreakthroughScenes.BY_BREAKTHROUGH`): 1 `BeforeTheJob`, 2 `JobScene`, 3 `VanScene`, 4 `TimeScene`; пробуждение `WakeScene`, титры `CreditsRoll`. По плану автора 26 их заменяют комиксы (`docs/features/comics/storyboards.md`).
 - Конец забега: `DeathNoise` и `SummaryPlate` (старый `EndScreen` удалён, задание 111); арена Ведущего — помехи и арена заново.
@@ -205,7 +206,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 ## Вид, звук, камера
 
 - `game/art/`: `CharacterVisual` и виды ролей (`HeroLook`, `BruteLook`, …, `AllyLook`), виды мест (`RoomLook`, `ShaftLook`, `DoorLook`, `RoofLook`, `FlatsLook`, `PosterLook`, …), тун-шейдер (`ArtToon`, `toon.gdshader` — его `key_energy` и есть свет фигуры), неон, табло (`LedBoard`), голограммы (`Hologram`, `HoloFace`), `MixamoClip` (клипы Mixamo на наших скелетах). Ассеты — `art/characters`, `props`, `portraits`, `textures`.
-- `game/audio/` — `AudioDirector`, `SfxPlayer`, `SfxSynth`, `AudioBuses`; `game/feel/` — `FeelDirector` (хит-стоп, тряска); `game/camera/` — `CameraRig`.
+- `game/audio/` — `AudioDirector` (и наложение психоза на шины), `SfxPlayer`, `SfxSynth`; имена шин и `ensure()` — `AudioBuses` в `core/audio_buses.gd`; `game/feel/` — `FeelDirector` (хит-стоп, тряска); `game/camera/` — `CameraRig`.
 
 ## Инструменты (`tools/`)
 
