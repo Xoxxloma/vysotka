@@ -133,7 +133,7 @@ gd-warning | game/audio/hero_world_sounds.gd | 4
 gd-warning | game/audio/music_director.gd | 11
 gd-warning | game/audio/music_entry.gd | 4
 gd-warning | game/audio/music_variants.gd | 5
-gd-warning | game/audio/sfx_player.gd | 24
+gd-warning | game/audio/sfx_player.gd | 22
 gd-warning | game/autoload/events.gd | 81
 gd-warning | game/autoload/settings.gd | 24
 gd-warning | game/combat/crit.gd | 4
@@ -316,7 +316,7 @@ gd-warning | game/run/meta_unlock.gd | 3
 gd-warning | game/run/neighbour_talks.gd | 3
 gd-warning | game/run/neighbour_tour.gd | 6
 gd-warning | game/run/office_force.gd | 10
-gd-warning | game/run/playtest_export.gd | 104
+gd-warning | game/run/playtest_export.gd | 100
 gd-warning | game/run/resident_events.gd | 3
 gd-warning | game/run/rest_swaps.gd | 1
 gd-warning | game/run/room_fade.gd | 2

@@ -61,85 +61,16 @@ static func summary(snapshot: Dictionary) -> Dictionary:
 ## offered and taken, the scrap, the modules (dropped and picked, seconds from the drop
 ## to E, the seconds of the choice before the boss and what was chosen) and the boss.
 static func tier_summary(tier: Dictionary) -> Dictionary:
-	var taken_paths: Array[String] = []
-	for fork: Dictionary in tier.get("forks", []):
-		if str(fork.get("taken", "")) != "":
-			taken_paths.append(str(fork["taken"]))
-	var offered := 0
-	var taken := 0
-	var left := 0
-	var by_kind := {}
-	var scrap_paid := 0.0
-	for item: Dictionary in tier.get("rewards", []):
-		var kind := str(item.get("taken", ""))
-		if not (item.get("offered", []) as Array).is_empty():
-			offered += 1
-			if kind == "":
-				left += 1
-		if kind != "":
-			taken += 1
-			by_kind[kind] = int(by_kind.get(kind, 0)) + 1
-			if kind == "scrap":
-				scrap_paid += float(item.get("amount", 0.0))
 	var modules: Dictionary = tier.get("modules", {})
-	var counts := {"dropped": 0, "installed": 0, "scrapped": 0, "not_picked": 0}
-	var pick_sec: Array[float] = []
-	var screen_sec: Array[float] = []
-	var detail := PackedStringArray()
-	var climb: Dictionary = (tier.get("climb", {}) as Dictionary).duplicate()
-	for item: Dictionary in modules.get("items", []):
-		var outcome := str(item.get("outcome", ""))
-		if float(item.get("screen_sec", -1.0)) >= 0.0:
-			screen_sec.append(float(item["screen_sec"]))
-		if str(item.get("source", "")) == "climb":
-			climb["module"] = str(item.get("module", ""))
-			climb["outcome"] = outcome
-			continue
-		counts["dropped"] += 1
-		match outcome:
-			"installed":
-				counts["installed"] += 1
-				detail.append("%s@%d<%s%s" % [item["module"], int(item["chamber"]), item["replaced"],
-					"+%d" % int(item["from_hammer"]) if int(item.get("from_hammer", -1)) >= 0 else ""])
-			"scrap":
-				counts["scrapped"] += 1
-				detail.append("%s:scrap" % item["module"])
-			_:
-				counts["not_picked"] += 1
-				detail.append("%s:left" % item["module"])
-		if float(item.get("pick_sec", -1.0)) >= 0.0:
-			pick_sec.append(float(item["pick_sec"]))
-	var boss: Dictionary = tier.get("boss", {})
-	var damage := _zeros(PERSONAS, 0.0)
-	var hits := _zeros(PERSONAS, 0)
-	for persona: String in boss.get("damage_by_persona", {}):
-		damage[persona] = RunLog.to_hundredths(float(boss["damage_by_persona"][persona]))
-	for persona: String in boss.get("hits_by_persona", {}):
-		hits[persona] = int(boss["hits_by_persona"][persona])
 	return {
 		"time_sec": RunLog.to_hundredths(float(tier.get("time_sec", 0.0))),
 		"forks": tier.get("forks", []),
-		"forks_taken": ">".join(taken_paths),
-		"rewards": {
-			"offered": offered, "taken": taken, "left": left,
-			"by_kind": by_kind, "scrap_paid": RunLog.to_hundredths(scrap_paid), "items": tier.get("rewards", []),
-		},
+		"forks_taken": _forks_taken(tier.get("forks", []) as Array),
+		"rewards": _rewards(tier.get("rewards", []) as Array),
 		"scrap_run": int(tier.get("scrap_run", 0)),
 		"scrap_meta": int(tier.get("scrap_meta", 0)),
-		"modules": {
-			"dropped": counts["dropped"],
-			"installed": counts["installed"],
-			"scrapped": counts["scrapped"],
-			"not_picked": counts["not_picked"],
-			"pick_sec": pick_sec,
-			"pick_sec_mean": _mean(pick_sec),
-			"screen_sec": screen_sec,
-			"screen_sec_mean": _mean(screen_sec),
-			"first_install_room": int(modules.get("first_install_room", 0)),
-			"items": modules.get("items", []),
-			"detail": "; ".join(detail),
-		},
-		"climb": climb,
+		"modules": _modules(modules),
+		"climb": _climb(tier.get("climb", {}) as Dictionary, modules),
 		"choices": _choices(tier.get("choices", [])),
 		"fists_at_boss": tier.get("fists_at_boss", {}),
 		# Rules §8м.8: from what is bought, and all of them.
@@ -155,24 +86,121 @@ static func tier_summary(tier: Dictionary) -> Dictionary:
 		"nanorem_healed": RunLog.to_hundredths(float(tier.get("nanorem_healed", 0.0))),
 		# Rules §8м.5: the heal of «Подпитка».
 		"feed_healed": RunLog.to_hundredths(float(tier.get("feed_healed", 0.0))),
-		"boss": {
-			"fight_sec": RunLog.to_hundredths(float(boss.get("fight_sec", -1.0))),
-			"fight_sec_so_far": RunLog.to_hundredths(float(boss.get("fight_sec_so_far", boss.get("fight_sec", -1.0)))),
-			"damage_by_persona": damage,
-			"hits_by_persona": hits,
-			"switches": int(boss.get("switches", 0)),
-			"first_persona": str(boss.get("first_persona", "")),
-			"phase_sec": _phase_seconds(boss.get("phase_sec", {})),
-			"phase_reached": int(boss.get("phase_reached", 1)),
-			"turns": boss.get("turns", []),
-			"turn_damage": _turn_damage(boss.get("turns", [])),
-			"damage_by_attack": boss.get("damage_by_attack", {}),
-			"shield": _shield(boss.get("shield", {})),
-			"windows": boss.get("windows", {"opened": 0, "used": 0, "hits": 0, "damage": 0.0, "by_attack": {}}),
-			"hastened": int(boss.get("hastened", 0)),
-			"attempt": int(boss.get("attempt", 0)), "won_on_attempt": int(boss.get("won_on_attempt", 0)),
-			"combos": boss.get("combos", {}),
-		},
+		"boss": _boss(tier.get("boss", {}) as Dictionary),
+	}
+
+
+## The way taken through the forks: their taken paths joined by ">".
+static func _forks_taken(forks: Array) -> String:
+	var taken_paths: Array[String] = []
+	for fork: Dictionary in forks:
+		if str(fork.get("taken", "")) != "":
+			taken_paths.append(str(fork["taken"]))
+	return ">".join(taken_paths)
+
+
+## The rewards of the tier: offered, taken, left untaken, taken by kind, the scrap paid, and the items.
+static func _rewards(items: Array) -> Dictionary:
+	var offered := 0
+	var taken := 0
+	var left := 0
+	var by_kind := {}
+	var scrap_paid := 0.0
+	for item: Dictionary in items:
+		var kind := str(item.get("taken", ""))
+		if not (item.get("offered", []) as Array).is_empty():
+			offered += 1
+			if kind == "":
+				left += 1
+		if kind != "":
+			taken += 1
+			by_kind[kind] = int(by_kind.get(kind, 0)) + 1
+			if kind == "scrap":
+				scrap_paid += float(item.get("amount", 0.0))
+	return {
+		"offered": offered, "taken": taken, "left": left,
+		"by_kind": by_kind, "scrap_paid": RunLog.to_hundredths(scrap_paid), "items": items,
+	}
+
+
+## The modules dropped in the rooms (the climb's own is in _climb): how each ended, the seconds
+## from the drop to E, the seconds of every module's screen (the climb's too), and a line of them.
+static func _modules(modules: Dictionary) -> Dictionary:
+	var counts := {"dropped": 0, "installed": 0, "scrapped": 0, "not_picked": 0}
+	var pick_sec: Array[float] = []
+	var screen_sec: Array[float] = []
+	var detail := PackedStringArray()
+	for item: Dictionary in modules.get("items", []):
+		var outcome := str(item.get("outcome", ""))
+		if float(item.get("screen_sec", -1.0)) >= 0.0:
+			screen_sec.append(float(item["screen_sec"]))
+		if str(item.get("source", "")) == "climb":
+			continue
+		counts["dropped"] += 1
+		match outcome:
+			"installed":
+				counts["installed"] += 1
+				detail.append("%s@%d<%s%s" % [item["module"], int(item["chamber"]), item["replaced"],
+					"+%d" % int(item["from_hammer"]) if int(item.get("from_hammer", -1)) >= 0 else ""])
+			"scrap":
+				counts["scrapped"] += 1
+				detail.append("%s:scrap" % item["module"])
+			_:
+				counts["not_picked"] += 1
+				detail.append("%s:left" % item["module"])
+		if float(item.get("pick_sec", -1.0)) >= 0.0:
+			pick_sec.append(float(item["pick_sec"]))
+	return {
+		"dropped": counts["dropped"],
+		"installed": counts["installed"],
+		"scrapped": counts["scrapped"],
+		"not_picked": counts["not_picked"],
+		"pick_sec": pick_sec,
+		"pick_sec_mean": _mean(pick_sec),
+		"screen_sec": screen_sec,
+		"screen_sec_mean": _mean(screen_sec),
+		"first_install_room": int(modules.get("first_install_room", 0)),
+		"items": modules.get("items", []),
+		"detail": "; ".join(detail),
+	}
+
+
+## The climb of the tier, with the module it gave and how that ended (the last one's, if more).
+static func _climb(climb: Dictionary, modules: Dictionary) -> Dictionary:
+	var out := climb.duplicate()
+	for item: Dictionary in modules.get("items", []):
+		if str(item.get("source", "")) == "climb":
+			out["module"] = str(item.get("module", ""))
+			out["outcome"] = str(item.get("outcome", ""))
+	return out
+
+
+## The boss fight: its seconds, her damage and hits by personality, her phases and turns,
+## the shield, the windows, the attempts.
+static func _boss(boss: Dictionary) -> Dictionary:
+	var damage := _zeros(PERSONAS, 0.0)
+	var hits := _zeros(PERSONAS, 0)
+	for persona: String in boss.get("damage_by_persona", {}):
+		damage[persona] = RunLog.to_hundredths(float(boss["damage_by_persona"][persona]))
+	for persona: String in boss.get("hits_by_persona", {}):
+		hits[persona] = int(boss["hits_by_persona"][persona])
+	return {
+		"fight_sec": RunLog.to_hundredths(float(boss.get("fight_sec", -1.0))),
+		"fight_sec_so_far": RunLog.to_hundredths(float(boss.get("fight_sec_so_far", boss.get("fight_sec", -1.0)))),
+		"damage_by_persona": damage,
+		"hits_by_persona": hits,
+		"switches": int(boss.get("switches", 0)),
+		"first_persona": str(boss.get("first_persona", "")),
+		"phase_sec": _phase_seconds(boss.get("phase_sec", {})),
+		"phase_reached": int(boss.get("phase_reached", 1)),
+		"turns": boss.get("turns", []),
+		"turn_damage": _turn_damage(boss.get("turns", [])),
+		"damage_by_attack": boss.get("damage_by_attack", {}),
+		"shield": _shield(boss.get("shield", {})),
+		"windows": boss.get("windows", {"opened": 0, "used": 0, "hits": 0, "damage": 0.0, "by_attack": {}}),
+		"hastened": int(boss.get("hastened", 0)),
+		"attempt": int(boss.get("attempt", 0)), "won_on_attempt": int(boss.get("won_on_attempt", 0)),
+		"combos": boss.get("combos", {}),
 	}
 
 
@@ -229,58 +257,15 @@ static func _shield(shield: Dictionary) -> Dictionary:
 ## One room of the run log in the record. `death` is the run's death ({} when none).
 static func room_summary(room: Dictionary, death: Dictionary = {}) -> Dictionary:
 	var dealt: Dictionary = room.get("damage_dealt", {})
-	var dealt_by := {}
 	var dealt_total := 0.0
 	for source in SOURCES:
-		var amount := float(dealt.get(source, 0.0))
-		dealt_by[source] = RunLog.to_hundredths(amount)
+		var amount: float = dealt.get(source, 0.0)
 		dealt_total += amount
-	var by_method: Dictionary = room.get("kills_by_method", {})
-	var kills_by := {}
-	for method in KILLS:
-		kills_by[method] = 0
-	for method: String in by_method:
-		var count := int(by_method[method])
-		if method.begins_with("friendly"):
-			kills_by["friendly"] += count
-		elif kills_by.has(method):
-			kills_by[method] += count
-		else:
-			kills_by["other"] += count
+	var kills_by := _kills_by(room.get("kills_by_method", {}) as Dictionary)
 	var kills := 0
 	for method: String in kills_by:
 		kills += int(kills_by[method])
-	var actions: Dictionary = room.get("actions", {})
-	var presses: Dictionary = room.get("presses", {})
-	var throws_into: Dictionary = room.get("throws_into", {})
-	var into_hazard := 0
-	for kind: String in throws_into:
-		into_hazard += int(throws_into[kind])
-	var uses := {
-		"punch": int(presses.get("punch", actions.get("punch", 0))),
-		"grab": int(room.get("grabs", actions.get("grab", 0))),
-		"throw": int(room.get("throws", actions.get("throw", 0))),
-		"throw_at_enemy": int(room.get("throw_hits", 0)),
-		"throw_into_hazard": into_hazard,
-		"dash": int(actions.get("dash", presses.get("dash", 0))),
-		"dash_strike": int(room.get("dash_strikes", actions.get("dash_strike", 0))),
-	}
-	var by_module := {}
-	var wasted := 0
-	var shots: Array = room.get("shots", [])
-	for shot: Dictionary in shots:
-		if shot.get("outcome", "") == "module":
-			var id := str(shot.get("module", ""))
-			by_module[id] = int(by_module.get(id, 0)) + 1
-		if bool(shot.get("wasted", false)):
-			wasted += 1
-	var drum := {
-		"shots": shots.size(),
-		"by_module": by_module,
-		"misfires": int(room.get("misfires", 0)),
-		"overclocked": int(room.get("overclocked_shots", 0)),
-		"wasted": wasted,
-	}
+	var drum := _drum(room)
 	var died_here := not death.is_empty() and int(death.get("level", -1)) == int(room.get("level", -2)) \
 		and int(death.get("room", -1)) == int(room.get("room", -2))
 	return {
@@ -291,14 +276,14 @@ static func room_summary(room: Dictionary, death: Dictionary = {}) -> Dictionary
 		"time_sec": RunLog.to_hundredths(float(room.get("duration_sec", 0.0))),
 		"damage_taken": RunLog.to_hundredths(float(room.get("damage_taken", 0.0))),
 		"damage_dealt": RunLog.to_hundredths(dealt_total),
-		"damage_dealt_by": dealt_by,
+		"damage_dealt_by": _dealt_by(dealt),
 		"kills": kills,
 		"kills_by": kills_by,
 		"drum_kill_share": RunLog.to_hundredths(float(kills_by["drum"]) / kills) if kills > 0 else -1.0,
 		# The drum's misfires against its shots in the room.
 		"misfire_share": RunLog.to_hundredths(float(drum["misfires"]) / drum["shots"]) if int(drum["shots"]) > 0 else -1.0,
 		"died_here": died_here,
-		"uses": uses,
+		"uses": _uses(room),
 		"drum": drum,
 		"brute": _brute(room),
 		"breaks": _breaks(room),
@@ -321,6 +306,69 @@ static func room_summary(room: Dictionary, death: Dictionary = {}) -> Dictionary
 		# tools/decree_report.py reads them.
 		"decree": String(room.get("decree", "")),
 		"decree_stats": (room.get("decree_stats", {}) as Dictionary).duplicate(),
+	}
+
+
+## The damage dealt by each source (SOURCES; others dropped).
+static func _dealt_by(dealt: Dictionary) -> Dictionary:
+	var out := {}
+	for source in SOURCES:
+		out[source] = RunLog.to_hundredths(float(dealt.get(source, 0.0)))
+	return out
+
+
+## The kills by method (KILLS): every friendly kind as "friendly", an unknown one as "other".
+static func _kills_by(by_method: Dictionary) -> Dictionary:
+	var kills_by := {}
+	for method in KILLS:
+		kills_by[method] = 0
+	for method: String in by_method:
+		var count := int(by_method[method])
+		if method.begins_with("friendly"):
+			kills_by["friendly"] += count
+		elif kills_by.has(method):
+			kills_by[method] += count
+		else:
+			kills_by["other"] += count
+	return kills_by
+
+
+## The hero's uses of his moves (USES): the presses where the log has them, the actions otherwise.
+static func _uses(room: Dictionary) -> Dictionary:
+	var actions: Dictionary = room.get("actions", {})
+	var presses: Dictionary = room.get("presses", {})
+	var throws_into: Dictionary = room.get("throws_into", {})
+	var into_hazard := 0
+	for kind: String in throws_into:
+		into_hazard += int(throws_into[kind])
+	return {
+		"punch": int(presses.get("punch", actions.get("punch", 0))),
+		"grab": int(room.get("grabs", actions.get("grab", 0))),
+		"throw": int(room.get("throws", actions.get("throw", 0))),
+		"throw_at_enemy": int(room.get("throw_hits", 0)),
+		"throw_into_hazard": into_hazard,
+		"dash": int(actions.get("dash", presses.get("dash", 0))),
+		"dash_strike": int(room.get("dash_strikes", actions.get("dash_strike", 0))),
+	}
+
+
+## The drum in the room: its shots, those by module, the misfires, the overclocked and the wasted.
+static func _drum(room: Dictionary) -> Dictionary:
+	var by_module := {}
+	var wasted := 0
+	var shots: Array = room.get("shots", [])
+	for shot: Dictionary in shots:
+		if shot.get("outcome", "") == "module":
+			var id := str(shot.get("module", ""))
+			by_module[id] = int(by_module.get(id, 0)) + 1
+		if bool(shot.get("wasted", false)):
+			wasted += 1
+	return {
+		"shots": shots.size(),
+		"by_module": by_module,
+		"misfires": int(room.get("misfires", 0)),
+		"overclocked": int(room.get("overclocked_shots", 0)),
+		"wasted": wasted,
 	}
 
 

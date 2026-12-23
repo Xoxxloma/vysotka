@@ -310,62 +310,35 @@ func play(id: StringName, at: Vector3 = Vector3.INF) -> bool:
 		var stand_in: StringName = ENEMY.STAND_INS.get(id, &"")
 		return play(stand_in, at) if stand_in != &"" else false
 	var row := entry(id)
+	var placed: bool = row[3]
+	var group: StringName = row[5]
+	var bus: StringName = row[2]
 	var gain := level(id)
-	if gain <= 0.001:
+	if gain <= 0.001 or not _may_start(id, placed, at):
 		return false
-	if LIMITS.has(id) and playing(id) >= LIMITS[id]:
-		return false
-	var frame := Engine.get_process_frames()
-	if not row[3] and _last_frame.get(id, -1) == frame:
-		return false
-	# §13.4: an enemy's id at once merges into one; a windup or a
-	# step far from the hero is not heard.
-	var merges := ENEMY.SOUNDS.has(id) or MORE.SOUNDS.has(id)
-	if merges and _clock - _last_at.get(id, -INF) < tune(&"audio/merge_sec"):
-		return false
-	if ENEMY.WINDUP_OF.has(id) and at != Vector3.INF and at.distance_to(_listener.global_position) > tune(&"audio/far_m"):
-		return false
-	var positional: bool = row[3] and at != Vector3.INF
-	var priority := ENEMY.priority_of(id, row[5])
-	var index := _pick_voice(positional, row[5], priority)
+	var positional := placed and at != Vector3.INF
+	var priority := ENEMY.priority_of(id, group)
+	var index := _pick_voice(positional, group, priority)
 	if index < 0:
 		return false
-	_last_frame[id] = frame
-	if merges:
+	_last_frame[id] = Engine.get_process_frames()
+	if _merges(id):
 		_last_at[id] = _clock
 	var variant := _pick_variant(id, streams.size())
 	var stream: AudioStream = streams[variant]
 	var spread := tune(&"audio/variant_db")
 	var db := linear_to_db(gain) + fight_db(id) + _rng.randf_range(-spread, spread)
 	var pitch := 1.0 + _rng.randf_range(-1.0, 1.0) * tune(&"steps/pitch" if String(id).begins_with("step_") else &"audio/variant_pitch")
-	_next_order += 1
-	_order[index] = _next_order
-	_sound_of[index] = id
-	_priority[index] = priority
-	_group_of[index] = row[5] if GROUPS.has(row[5]) else &"blows"
-	_base_db[index] = db
+	_take_voice(index, id, priority, group, db)
 	var ducked := SHOTS.has(id)
 	if ducked:
 		_duck_left = tune(&"audio/drum_duck_sec")
 	var dip := tune(&"audio/drum_duck_db") if _duck_left > 0.0 and not ducked and not KEPT.has(id) else 0.0
 	_counts[id] = play_count(id) + 1
 	if positional:
-		var voice := _space[index - FLAT_VOICES]
-		voice.stream = stream
-		voice.bus = row[2]
-		voice.volume_db = db + dip
-		voice.pitch_scale = pitch
-		voice.global_position = at
-		if not _silent:
-			voice.play()
+		_start_space(index, stream, bus, db + dip, pitch, at)
 	else:
-		var voice := _flat[index]
-		voice.stream = stream
-		voice.bus = row[2]
-		voice.volume_db = db + dip
-		voice.pitch_scale = pitch
-		if not _silent:
-			voice.play()
+		_start_flat(index, stream, bus, db + dip, pitch)
 	_ends_at[index] = _clock + stream.get_length() / pitch
 	_last = {"id": id, "variant": variant, "pitch": pitch, "db": db, "voice": index, "positional": positional}
 	if ducked:
@@ -373,6 +346,58 @@ func play(id: StringName, at: Vector3 = Vector3.INF) -> bool:
 	if KEPT.has(id):
 		kept_played.emit(id, stream.get_length() / pitch)
 	return true
+
+
+## False when `id` may not start now: at its LIMITS, already started this frame (a flat one),
+## merged into the same enemy sound just before, or a windup too far from the hero.
+func _may_start(id: StringName, placed: bool, at: Vector3) -> bool:
+	if LIMITS.has(id) and playing(id) >= LIMITS[id]:
+		return false
+	if not placed and _last_frame.get(id, -1) == Engine.get_process_frames():
+		return false
+	# §13.4: an enemy's id at once merges into one; a windup or a
+	# step far from the hero is not heard.
+	if _merges(id) and _clock - _last_at.get(id, -INF) < tune(&"audio/merge_sec"):
+		return false
+	if ENEMY.WINDUP_OF.has(id) and at != Vector3.INF and at.distance_to(_listener.global_position) > tune(&"audio/far_m"):
+		return false
+	return true
+
+
+## True for an enemy's sound (§13.4): the same one at once is heard as one.
+func _merges(id: StringName) -> bool:
+	return ENEMY.SOUNDS.has(id) or MORE.SOUNDS.has(id)
+
+
+## Voice `index` is `id`'s now: the newest, of its priority, group and own level.
+func _take_voice(index: int, id: StringName, priority: int, group: StringName, db: float) -> void:
+	_next_order += 1
+	_order[index] = _next_order
+	_sound_of[index] = id
+	_priority[index] = priority
+	_group_of[index] = group if GROUPS.has(group) else &"blows"
+	_base_db[index] = db
+
+
+func _start_flat(index: int, stream: AudioStream, bus: StringName, db: float, pitch: float) -> void:
+	var voice := _flat[index]
+	voice.stream = stream
+	voice.bus = bus
+	voice.volume_db = db
+	voice.pitch_scale = pitch
+	if not _silent:
+		voice.play()
+
+
+func _start_space(index: int, stream: AudioStream, bus: StringName, db: float, pitch: float, at: Vector3) -> void:
+	var voice := _space[index - FLAT_VOICES]
+	voice.stream = stream
+	voice.bus = bus
+	voice.volume_db = db
+	voice.pitch_scale = pitch
+	voice.global_position = at
+	if not _silent:
+		voice.play()
 
 
 ## The last sound started: {id, variant, pitch, db (its own, before a dip),
