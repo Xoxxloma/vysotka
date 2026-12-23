@@ -248,7 +248,7 @@ func test_the_auditorium_s_look() -> bool:
 			check(mesh.get_faces().size() / 3 <= HoloAudience.MOST_TRIANGLES, "%s: a thinned copy (%d triangles)" % [part.name, mesh.get_faces().size() / 3])
 	check(seats > 0 and seats <= PalaceRooms.AUDIENCE_MOST, "spectators in the boxes, within the budget: %d" % seats)
 	check(arena.find_children("BoxFloor*", "", true, false).size() == PalaceRooms.boxes(arena.layout).size(), "a box behind every parapet's section")
-	var someone := Node3D.new()
+	var someone := Actor.new()
 	add_node(someone)
 	Events.enemy_hit.emit(someone, HitInfo.make(1.0, HitInfo.KIND_MELEE))
 	check(halls.all(func(hall: HoloAudience) -> bool: return hall.is_clapping()), "a blow at an enemy - the hall claps")

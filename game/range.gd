@@ -253,7 +253,7 @@ func _on_drum_fired(result: Dictionary) -> void:
 	_refresh_stats()
 
 
-func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
+func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
 	if hit.kind != HitInfo.KIND_DRUM:
 		return
 	var name := String(hit.tag)
@@ -267,7 +267,7 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 	_refresh_stats()
 
 
-func _on_enemy_died(_enemy: Node3D, hit: HitInfo) -> void:
+func _on_enemy_died(_enemy: Actor, hit: HitInfo) -> void:
 	if hit == null or hit.kind != HitInfo.KIND_DRUM:
 		return
 	var name := String(hit.tag)

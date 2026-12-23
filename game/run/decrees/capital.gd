@@ -797,11 +797,11 @@ func _refresh_nav(rect: Rect2) -> void:
 
 # --- the record ----------------------------------------------------------------------
 
-func _on_enemy_died(_enemy: Node3D, _hit: HitInfo) -> void:
+func _on_enemy_died(_enemy: Actor, _hit: HitInfo) -> void:
 	_killed += 1
 
 
-func _on_enemy_fell(_enemy: Node3D, at: Vector3) -> void:
+func _on_enemy_fell(_enemy: Actor, at: Vector3) -> void:
 	if on_pit(at):
 		count("fell")
 

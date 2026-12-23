@@ -110,7 +110,7 @@ func _on_dashed() -> void:
 	_dashed = true
 
 
-func _on_crit(_enemy: Node3D, _hit: HitInfo) -> void:
+func _on_crit(_enemy: Actor, _hit: HitInfo) -> void:
 	var seconds := tuned(&"style/spark")
 	if seconds > 0.0 and is_instance_valid(_drum):
 		_drum.cut_cooldown(seconds)

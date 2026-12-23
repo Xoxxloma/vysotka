@@ -177,7 +177,7 @@ func _on_augment_taken(id: StringName, _offered: Array[StringName], _chamber: in
 ## «Утилизатор»'s count (§8б.11): the room's danger or a pit took an enemy the
 ## hero sent there - the hazards' task, «Техника безопасности». Not a kamikaze's blast,
 ## not a push of someone else's.
-func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
+func _on_enemy_died(enemy: Actor, hit: HitInfo) -> void:
 	if hit == null or not is_instance_valid(_player) or enemy == null:
 		return
 	_count_shot_kill(hit)

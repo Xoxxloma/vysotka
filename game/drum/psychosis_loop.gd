@@ -313,7 +313,7 @@ func burst(level: int) -> void:
 
 
 ## §8яа.3: a phantom killed - `psychosis/phantom_kill` off, not under the floor.
-func _on_enemy_died(enemy: Node3D, _hit: HitInfo) -> void:
+func _on_enemy_died(enemy: Actor, _hit: HitInfo) -> void:
 	if Phantom.is_phantom(enemy) and is_instance_valid(_controller) and _controller.floor_on():
 		_controller.relieve_psychosis(tune(&"psychosis/phantom_kill"))
 

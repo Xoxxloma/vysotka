@@ -67,14 +67,6 @@ const SCALES: Dictionary = {
 const FIST_TAGS: Array[StringName] = [&"", &"punch", &"finisher", &"dash_strike", &"strike"]
 ## Each blow's base damage by its tag (E1's "base"); the series' punch otherwise.
 const BASE_BY_TAG: Dictionary = {&"finisher": &"fists/finisher_damage", &"strike": &"strike/solo_damage", &"dash_strike": &"player/dash_strike_damage"}
-## An attempt (R5, E9): the enemy's State as it enters it -> its attack's word (the
-## second half of RunLog.attack_of's "<role>_<attack>": the jumper's landing is its
-## hit's kind, "area"); "" none.
-const TRIES: Dictionary = {
-	"TELEGRAPH": "circle", "PISTON": "piston", "CHARGE_WINDUP": "charge", "GRAB_WINDUP": "grab",
-	"LEAP_WINDUP": "leap", "AIM": "rivet", "LEAP": "area", "LIT": "kamikaze_blast", "LUNGE": "lunge",
-}
-
 ## The Trio's blows whose hits carry another tag (the rest - its own name).
 const BOSS_HIT_OF: Dictionary = {&"knives": "knife", &"collapse": "chunk"}
 
@@ -323,24 +315,16 @@ static func _enum_of(script: Script) -> Dictionary:
 
 
 ## The attack `enemy` tries entering State `state` ("<role>_<attack>" as
-## RunLog.attack_of names its blow); "" when that State is no attack.
+## RunLog.attack_of names its blow): the body's own word (Actor.attack_tried); "" when that State is no attack.
 static func try_of(enemy: Enemy, state: String) -> String:
-	var attack: String = TRIES.get(state, "")
-	if enemy is Creep:
-		attack = RunLog.ATTACK_BY_ROLE.get(enemy.role, "lunge") if state == "WINDUP" else ""
-	elif enemy is Shooter:
-		attack = ("beam" if enemy is Welder else "rivet") if state == "AIM" else ("bottle" if state == "WINDUP" else "")
-	elif enemy is Brute:
-		attack = "ram" if enemy is Loader and state == "CHARGE_WINDUP" else (attack if state not in ["AIM", "LEAP", "LIT", "LUNGE"] else "")
-	elif enemy is Boss:
+	var attack := enemy.attack_tried()
+	if enemy is Boss:
 		attack = {"LUNGE": "lunge", "WINDUP": "windup", "CHARGE": "charge"}.get(state, "")
 		# The Trio's attempt by the blow she winds up, named as its
 		# hit is (RunLog.attack_of: «boss_<tag>») - boss_mop tried and boss_mop landed.
 		var blow := (enemy as Boss).attack
 		if not attack.is_empty() and blow != &"":
 			attack = BOSS_HIT_OF.get(blow, String(blow))
-	elif not (enemy is Jumper and state == "LEAP") and not (enemy is Kamikaze and state == "LIT"):
-		attack = ""
 	if attack.is_empty() or enemy.role == &"":
 		return ""
 	return "%s_%s" % [enemy.role, attack]
@@ -417,7 +401,7 @@ static func _add_at(buckets: Array, edges: Array[float], value: float, delta: fl
 # --- the hero's blows ----------------------------------------------------------------
 
 ## R2 / E1: a blow of the hero's or of his things on an enemy (a brute's on its own not).
-func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
+func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
 	if hit == null or hit.tag == HitInfo.TAG_SHAFT or not _by_hero(hit):
 		return
 	var id := enemy.get_instance_id() if is_instance_valid(enemy) else 0
@@ -444,7 +428,7 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 
 
 ## §8яш.1: a wall's blow or a body's into a body - whoever pushed.
-func _on_wall_slammed(enemy: Node3D, hit: HitInfo) -> void:
+func _on_wall_slammed(enemy: Actor, hit: HitInfo) -> void:
 	if hit == null:
 		return
 	var tag := String(hit.tag)

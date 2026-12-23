@@ -37,10 +37,10 @@ var _log: RunLog
 
 ## Whose guard broke, as the log reads it: its role, an elite or not.
 class GuardedStub:
-	extends Node3D
+	extends Actor
 
-	var role: StringName = &"brute"
-	var is_elite: bool = false
+	func _init() -> void:
+		role = &"brute"
 
 
 func cleanup() -> void:

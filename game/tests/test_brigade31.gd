@@ -495,12 +495,14 @@ func test_the_billet_is_the_shooter_s_bottle_and_throw() -> bool:
 	var spot := Vector3(-9.5, 0.0, 6.8)
 	_put_hero(spot)
 	var broke: Array[Vector3] = []
-	var on_broke := func(at: Vector3) -> void: broke.append(at)
-	Events.bottle_broke.connect(on_broke)
+	var on_broke := func(id: StringName, at: Vector3) -> void:
+		if id == &"bottle_break":
+			broke.append(at)
+	Events.sfx.connect(on_broke)
 	var first: Array = await _billets(brigade, 3.0, func() -> void: _put_hero(spot), true)
 	check(not first.is_empty(), "control: a bottle thrown at the far hero")
 	if first.is_empty():
-		Events.bottle_broke.disconnect(on_broke)
+		Events.sfx.disconnect(on_broke)
 		return true
 	var billet := first[0][0] as BrigadeBillet
 	var worker := billet.thrower as BrigadeWorker
@@ -520,9 +522,9 @@ func test_the_billet_is_the_shooter_s_bottle_and_throw() -> bool:
 		_put_hero(spot)
 		await physics_frames(1)
 		flew += 1
-	check(not broke.is_empty() and _flat(broke[0]).distance_to(_flat(billet.at)) < 0.01, "59.8 it breaks as the shooter's bottle where it lands (Events.bottle_broke)")
+	check(not broke.is_empty() and _flat(broke[0]).distance_to(_flat(billet.at)) < 0.01, "59.8 it breaks as the shooter's bottle where it lands (its bottle_break)")
 	check(billet.bottle() == null, "59.8 the bottle gone as it breaks")
-	Events.bottle_broke.disconnect(on_broke)
+	Events.sfx.disconnect(on_broke)
 	# Its fire under a worker standing (a break): the hero's alone, the Brigade's bar whole
 	# (an enemy's fire never burns enemies, §7.4).
 	brigade.next_override = Brigade.Form.BREAK

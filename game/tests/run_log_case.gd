@@ -68,13 +68,6 @@ class DirectorStub:
 		run_ended.emit(result)
 
 
-## A module lying on the floor, as Events.module_dropped carries it.
-class PickupStub:
-	extends Node3D
-
-	var module_id: StringName = &""
-
-
 ## The wave director as the log reads it: why the wave began.
 class WavesStub:
 	extends Node
@@ -192,10 +185,7 @@ func _number(value: Variant) -> float:
 
 ## A module of `id` falls in the room.
 func _drop(id: StringName) -> void:
-	var pickup := PickupStub.new()
-	pickup.module_id = id
-	add_node(pickup)
-	Events.module_dropped.emit(pickup)
+	Events.module_dropped.emit(id)
 
 
 func cleanup() -> void:

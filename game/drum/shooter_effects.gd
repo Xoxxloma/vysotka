@@ -319,7 +319,7 @@ func _far() -> bool:
 
 
 ## «Дальнобой»: a drum's shot hit `enemy` - slowed.
-func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
+func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
 	var share := tuned(&"long_range/slow")
 	if share <= 0.0 or hit == null or not enemy is Enemy or not Guards.is_drum_shot(hit):
 		return
@@ -363,7 +363,7 @@ func _tick_repeats(delta: float) -> void:
 
 
 ## «Рикошет»: a module's blow killed `enemy` - its neighbour struck after the frame.
-func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
+func _on_enemy_died(enemy: Actor, hit: HitInfo) -> void:
 	if hit == null or hit.kind != HitInfo.KIND_DRUM or hit.tag == RICOCHET_TAG or not _holds(RICOCHET):
 		return
 	if not is_instance_valid(_player) or hit.source != _player or not is_module_tag(hit.tag):

@@ -105,7 +105,7 @@ func test_a_blow_that_lands_flashes_teal_there() -> bool:
 	if not look.has_model():
 		return true
 	var marks := look.punch_marks()
-	var enemy := Node3D.new()
+	var enemy := Actor.new()
 	add_node(enemy)
 	enemy.global_position = Vector3(1.5, 0.0, 0.0)
 	Events.enemy_hit.emit(enemy, HitInfo.make(10.0, HitInfo.KIND_MELEE, player, Vector3.RIGHT, 3.0))

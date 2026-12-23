@@ -121,8 +121,10 @@ func test_its_blast_warm_with_its_parts_and_sound() -> bool:
 	await physics_frames(3)
 	var parent := kamikaze.get_parent()
 	var heard: Array[Vector3] = []
-	var on_blast := func(at: Vector3) -> void: heard.append(at)
-	Events.kamikaze_blasted.connect(on_blast)
+	var on_blast := func(id: StringName, at: Vector3) -> void:
+		if id == &"kamikaze_blast":
+			heard.append(at)
+	Events.sfx.connect(on_blast)
 	var stops := [0]
 	var on_stop := func(_seconds: float) -> void: stops[0] += 1
 	Events.hit_stop_requested.connect(on_stop)
@@ -130,9 +132,9 @@ func test_its_blast_warm_with_its_parts_and_sound() -> bool:
 	kamikaze.light()
 	kamikaze.blow()
 	await physics_frames(1)
-	Events.kamikaze_blasted.disconnect(on_blast)
+	Events.sfx.disconnect(on_blast)
 	Events.hit_stop_requested.disconnect(on_stop)
-	check_eq(heard.size(), 1, "33.12a its own sound once (Events.kamikaze_blasted)")
+	check_eq(heard.size(), 1, "33.12a its own sound once (kamikaze_blast)")
 	check_eq(stops[0], 0, "33.12a no hit-stop: that is «Синтез»'s")
 	var flash := parent.get_node_or_null(^"FxFlash")
 	var light := flash.get_child(0) as OmniLight3D if flash != null and flash.get_child_count() > 0 else null

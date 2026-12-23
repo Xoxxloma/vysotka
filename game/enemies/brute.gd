@@ -7,9 +7,15 @@ extends Enemy
 ## LEAP_WINDUP, LEAP: «Наскок» (brute_leap.gd).
 enum State { IDLE, CHASE, TELEGRAPH, RECOVERY, PISTON, JAMMED, CHARGE_WINDUP, CHARGE, GRAB_WINDUP, GRAB_HOLD, LEAP_WINDUP, LEAP }
 const LEAP_MOVES := preload("res://enemies/brute_leap.gd")
-## The sounds of its states as it enters them (the piston's and the charge's windups: Events' own); the loader, its
-## kind, says its own (_state_sounds()). Untyped: a test's knob lookup asks this file's dictionaries by name.
+## The sounds of its states as it enters them (the piston's and the charge's windups: asked at their begin); the
+## loader, its kind, says its own (_state_sounds()). Untyped: a test's knob lookup asks this file's dictionaries by name.
 const STATE_SOUNDS := {State.TELEGRAPH: &"brute_slam_windup", State.JAMMED: &"brute_jammed", State.CHARGE: &"brute_charge_run"}
+## The attacks its windups begin (Actor.attack_tried): the circle, the piston, the charge, the grab, «Наскок».
+## Untyped, as STATE_SOUNDS (a test's knob lookup asks this file's dictionaries by name).
+const STATE_ATTACKS := {
+	State.TELEGRAPH: "circle", State.PISTON: "piston", State.CHARGE_WINDUP: "charge", State.GRAB_WINDUP: "grab",
+	State.LEAP_WINDUP: "leap",
+}
 ## A heavy step every this many metres walked.
 const STEP_EVERY := 1.6
 ## A run (its charge, the loader's ram) held still between things none of which stands head on (a narrowing wedge:
@@ -512,7 +518,7 @@ func _begin_piston() -> void:
 	_state_left = _state_total
 	_draw_strip()
 	# The piston hisses through its windup (as the ram's).
-	Events.brute_piston_windup.emit(self)
+	Events.sfx.emit(&"brute_piston_windup", global_position)
 
 
 ## The charge's windup: its path towards the hero to the first wall; its cooldown starts.
@@ -527,7 +533,7 @@ func _begin_charge_windup() -> void:
 	_state_total = tune(&"brute/charge_windup")
 	_state_left = _state_total
 	_draw_charge()
-	Events.brute_charge_windup.emit(self)
+	Events.sfx.emit(&"brute_charge_windup", global_position)
 
 
 ## The grab's windup: which way it reaches is fixed now.
@@ -694,6 +700,10 @@ func _draw_circle() -> void:
 ## The sounds of its states by its kind (the loader's own).
 func _state_sounds() -> Dictionary:
 	return STATE_SOUNDS
+
+
+func attack_tried() -> String:
+	return STATE_ATTACKS.get(state, "")
 
 
 func _slam() -> void:

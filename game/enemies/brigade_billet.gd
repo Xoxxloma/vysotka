@@ -179,7 +179,7 @@ func _land() -> void:
 	_glass = null
 	Events.camera_shake_requested.emit(SHAKE)
 	_struck = _strike()
-	# The bottle breaks: its burst, flash and splashed fire, its sound (Events.bottle_broke), and its fire on the
+	# The bottle breaks: its burst, flash and splashed fire, its sound (BottleLook's bottle_break), and its fire on the
 	# floor where it fell.
 	var parent := get_parent()
 	if parent != null:

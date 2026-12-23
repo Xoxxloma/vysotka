@@ -57,7 +57,7 @@ func _ready() -> void:
 		Events.player_hit.connect(_on_player_hit)
 
 
-func _on_enemy_hit(_enemy: Node3D, _hit: HitInfo) -> void:
+func _on_enemy_hit(_enemy: Actor, _hit: HitInfo) -> void:
 	_clap()
 
 

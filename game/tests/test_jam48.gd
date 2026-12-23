@@ -103,7 +103,7 @@ func test_a_cornered_shooter_stands_and_shoots() -> bool:
 	# Not the room's last (that one keeps no distance anyway, §8яз).
 	spawn(&"creep", Vector3(-12.0, 0.0, -6.0))
 	var bursts := [0]
-	Events.shooter_burst.connect(func(_who: Node) -> void: bursts[0] += 1)
+	Events.sfx.connect(func(id: StringName, _at: Vector3) -> void: bursts[0] += 1 if id == &"shooter_burst" else 0)
 	await game_seconds(6.0)
 	check(bursts[0] > 0, "48.3 backed against the wall %.1f m from him, it shoots within 6 s" % shooter.distance_to_target())
 	await finish()

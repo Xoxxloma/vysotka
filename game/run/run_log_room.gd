@@ -320,14 +320,13 @@ func on_strike_refused(_reason: StringName) -> void:
 
 
 ## Rules §8в.17: a guard broke - in the room's list and the tier's counts.
-func on_guard_broken(enemy: Node3D, guard: StringName, cause: StringName) -> void:
+func on_guard_broken(enemy: Actor, guard: StringName, cause: StringName) -> void:
 	if l.room_now.is_empty() or l.is_finished():
 		return
-	var role: Variant = enemy.get(&"role") if is_instance_valid(enemy) else null
-	var elite: Variant = enemy.get(&"is_elite") if is_instance_valid(enemy) else null
+	var valid := is_instance_valid(enemy)
 	(l.room_now["guards_broken"] as Array).append({
 		"t": HUNDREDTHS.of(l.room_clock), "guard": String(guard), "cause": String(cause),
-		"role": (role as String) if role != null else "", "elite": elite == true,
+		"role": String(enemy.role) if valid else "", "elite": valid and enemy.is_elite,
 	})
 	if not l.tier_record.is_empty():
 		var counts: Dictionary = l.tier_record.get_or_add("guards", {})

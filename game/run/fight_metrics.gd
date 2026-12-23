@@ -335,7 +335,7 @@ func _trophy_entry(id: StringName) -> Dictionary:
 
 
 ## §8яф.11: a hit of a trophy's thing landed - its damage the trophy's.
-func _on_trophy_hit(_enemy: Node3D, hit: HitInfo) -> void:
+func _on_trophy_hit(_enemy: Actor, hit: HitInfo) -> void:
 	var id := Trophies.of_hit(hit)
 	if _room.is_empty() or id == &"":
 		return
@@ -355,7 +355,7 @@ func _on_trophy_worked(id: StringName, what: StringName, amount: float) -> void:
 
 
 ## §8яф.17: a crit of the hero's landed.
-func _on_player_crit(_enemy: Node3D, _hit: HitInfo) -> void:
+func _on_player_crit(_enemy: Actor, _hit: HitInfo) -> void:
 	if not _room.is_empty():
 		_room["crits"] = int(_room["crits"]) + 1
 
@@ -374,7 +374,7 @@ func _count_dash_through(enemies: Array[Enemy]) -> void:
 			_room["dash_through"] = int(_room["dash_through"]) + 1
 
 
-func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
+func _on_enemy_died(enemy: Actor, hit: HitInfo) -> void:
 	if _room.is_empty():
 		return
 	var method := kill_method(hit)
@@ -394,7 +394,7 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 		_alive_healers.erase(id)
 
 
-func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
+func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
 	if _room.is_empty() or hit == null or enemy is not Enemy:
 		return
 	var victim: Enemy = enemy
@@ -459,7 +459,7 @@ func _on_dash_struck(_hits: int) -> void:
 
 
 ## An object of the room took an enemy.
-func _on_env_took(_enemy: Node3D, what: StringName) -> void:
+func _on_env_took(_enemy: Actor, what: StringName) -> void:
 	if _room.is_empty():
 		return
 	var kind := String(what)

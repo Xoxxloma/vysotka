@@ -96,7 +96,7 @@ static func trail(glass: Node3D) -> void:
 ## the fuel splashed out, the burning glass, the scorch, its sound.
 static func landing(parent: Node, at: Vector3, radius: float, puddle_sec: float) -> void:
 	_landing_look(parent, Vector3(at.x, 0.0, at.z), radius, puddle_sec)
-	Events.bottle_broke.emit(Vector3(at.x, 0.0, at.z))
+	Events.sfx.emit(&"bottle_break", Vector3(at.x, 0.0, at.z))
 
 
 ## The materials a bottle's look keeps (warm).

@@ -3,10 +3,10 @@
 extends Node
 
 ## A player attack damaged an enemy. `enemy` is the actor root node.
-signal enemy_hit(enemy: Node3D, hit: HitInfo)
+signal enemy_hit(enemy: Actor, hit: HitInfo)
 ## Rules §8яс.11: a crit of the hero's fists landed on `enemy` (Crit; «Искра» hears it).
-signal player_crit(enemy: Node3D, hit: HitInfo)
-signal enemy_died(enemy: Node3D, hit: HitInfo)
+signal player_crit(enemy: Actor, hit: HitInfo)
+signal enemy_died(enemy: Actor, hit: HitInfo)
 signal player_hit(hit: HitInfo)
 signal player_died(hit: HitInfo)
 ## The player threw a punch (hit or miss).
@@ -20,11 +20,7 @@ signal player_dash_ended
 signal player_dash_struck(hits: int)
 ## An enemy knocked into a wall or an obstacle fast enough took its damage and
 ## stun (rules, section 2.15, D-038): once per knockback. Emitted by the enemy.
-signal wall_slammed(enemy: Node3D, hit: HitInfo)
-## A brute crouched for its charge across the room (D-040): its piston hisses.
-signal brute_charge_windup(brute: Node3D)
-## A brute's piston winds up (its hiss).
-signal brute_piston_windup(brute: Node3D)
+signal wall_slammed(enemy: Actor, hit: HitInfo)
 ## `index` starts at 0.
 signal wave_started(index: int, total: int)
 ## Last wave is dead and the clear beat has passed.
@@ -35,13 +31,13 @@ signal camera_shake_requested(trauma: float)
 
 # --- The drum-and-brawl prototype (docs/features/drum-brawl/design.md) -------------
 ## `enemy` went down the lift shaft at `at`.
-signal enemy_fell(enemy: Node3D, at: Vector3)
+signal enemy_fell(enemy: Actor, at: Vector3)
 ## `enemy` found in a wall and put back (Enemy._out_of_walls):
 ## `info` who, from, to, why, depth and what came before (the run's log).
-signal enemy_unstuck(enemy: Node3D, info: Dictionary)
+signal enemy_unstuck(enemy: Actor, info: Dictionary)
 ## The surroundings took `enemy` out: `what` is &"panel", &"pipe"
 ## or &"hatch" (EnvTarget.KIND_*). Emitted before its death.
-signal env_took(enemy: Node3D, what: StringName)
+signal env_took(enemy: Actor, what: StringName)
 ## Obstacle `index` of the room broke (Arena.break_obstacle): it no
 ## longer blocks a way or a shot until the room ends. `break_class` is &"small"
 ## or &"cover".
@@ -61,7 +57,7 @@ signal reward_taken(reward: StringName, amount: float)
 ## A module was picked up and carried (rules §8а.11).
 signal module_picked(module_id: StringName)
 ## The boss fell down the chute (rules §7а.5): the tier is won.
-signal boss_fell(boss: Node3D)
+signal boss_fell(boss: Actor)
 ## Rules §8б.17: a boss's phase crossed or its fall paid in scrap - `at`
 ## &"phase_2", &"phase_3" or &"fall", `scrap` the payout (tier 2's t2/scrap in it).
 signal boss_scrap(at: StringName, scrap: int)
@@ -71,27 +67,18 @@ signal roof_core_fell(info: Dictionary)
 ## An enemy is about to come in by the way in at `at` (rules §8): `kind` is
 ## &"door", &"vent", &"chute" or &"front" (EntryPoint.KIND_*).
 signal entry_announced(at: Vector3, kind: StringName)
-signal elite_spawned(enemy: Node3D)
+signal elite_spawned(enemy: Actor)
 ## Rules §13.8: an enemy's mark of coming on the floor
 ## or its way in lights up - it is active in `seconds` (Enemy.spawn_in,
 ## enter_from). The sound of the mark.
-signal enemy_spawning(enemy: Node3D, seconds: float)
-## Rules §13.8: a shooter begins its burst of rivets - once a burst.
-signal shooter_burst(shooter: Node3D)
-## Rules §8ял.2: a welder's beam burns the hero at `at` - his
-## sizzle (at most every Welder.SIZZLE_EVERY s while it holds him).
-signal welder_burned(at: Vector3)
-## Rules §8ян.11: a kamikaze blew at `at` - its own blast's sound.
-signal kamikaze_blasted(at: Vector3)
-## Rules §8яп.5: a shooter's fire bottle broke at `at` - its glass, its fire's whoosh.
-signal bottle_broke(at: Vector3)
+signal enemy_spawning(enemy: Actor, seconds: float)
 ## Rules §8в.13-14 (the drum's loop): a guard of `enemy` broke, never to
 ## come back. `guard`: &"armor" (the brute's) or &"shield" (an elite's); `cause`:
 ## &"shot" (a shot of the drum), &"as_shot" (a blow of the fists that breaks it as a
 ## shot - the strong strike), &"hazard" (knocked into one by the hero),
 ## &"behind" (a blow from outside the shield's arc) or &"knocked" (an enemy
 ## knocked into the shield). Guards.ARMOR, Guards.CAUSE_* and the rest.
-signal guard_broken(enemy: Node3D, guard: StringName, cause: StringName)
+signal guard_broken(enemy: Actor, guard: StringName, cause: StringName)
 ## A drum action resolved. Keys: outcome (&"module", &"misfire", &"glitch", &"skip"),
 ## module (id or &""), chamber (0..6), tier (glitch only: 0, 1, 2).
 signal drum_fired(result: Dictionary)
@@ -126,13 +113,13 @@ signal lives_changed(lives: int)
 ## "step" (door, enter, end, reward), "easter", and the step's own (outcome, sec, reward).
 signal easter_logged(fields: Dictionary)
 ## A brute caught the player: `by` lifts him and throws him down.
-signal player_seized(by: Node3D)
+signal player_seized(by: Actor)
 ## Charges of the casing module left on the player.
 signal casing_changed(charges: int)
 ## «Заслон» (rules §8б.11) armed on the player, or spent.
 signal screen_changed(ready: bool)
-## A module lies on the floor.
-signal module_dropped(pickup: Node3D)
+## A module of `module_id` lies on the floor.
+signal module_dropped(module_id: StringName)
 ## The player dealt with a module: `action` is &"install", &"scrap", &"leave" or &"limit";
 ## `chamber` is 0..5 for an install, otherwise -1.
 signal module_resolved(module_id: StringName, action: StringName, chamber: int)
@@ -190,7 +177,8 @@ signal lift_clanged(at: Vector3)
 ## §8яд.4: the strong strike's blow came out.
 signal strike_struck
 ## An enemy's (or its thing's) sound
-## `id` (SfxPlayer, EnemySfx) heard at `at`; silent while its file is not there.
+## `id` (SfxPlayer, EnemySfx) heard at `at`; silent while its file is not there. A body asks it for its own moments
+## (a windup, a burst, a beam's sizzle, a blast) - one enemy's moment is no signal of the bus (engineering §14 П6).
 signal sfx(id: StringName, at: Vector3)
 ## A looped sound `id` on `owner` (it follows it, ends with it) - `on`
 ## starts it, false stops it; the owner's death stops all of its own too.
@@ -208,4 +196,4 @@ signal boss_plan_changed(percent: float)
 ## them white; hidden unless `shown`. The HUD draws it.
 signal overheat_marks_requested(of: int, lit: int, shown: bool)
 ## Engineering §1.3: a heal in the fight shown over the hero (a green «+N»). The HUD puts it there.
-signal heal_sign_requested(hero: Node3D, amount: float)
+signal heal_sign_requested(hero: Hero, amount: float)

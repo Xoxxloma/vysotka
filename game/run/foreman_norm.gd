@@ -58,7 +58,7 @@ func _on_player_hit(hit: HitInfo) -> void:
 		damage += hit.amount
 
 
-func _on_guard_broken(enemy: Node, kind: StringName, _cause: StringName) -> void:
+func _on_guard_broken(enemy: Actor, kind: StringName, _cause: StringName) -> void:
 	if enemy == rival and kind == Guards.SHIELD:
 		shield_broken += 1
 

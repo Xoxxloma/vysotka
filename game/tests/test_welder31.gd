@@ -1,6 +1,6 @@
 ## Rules §8ял.2: the welder's warning a thick (~0.25 m) pulsing red line torch to hero; its beam a thick white-blue
 ## core in an amber halo (no teal, no gold), sparks at torch and end; the hero in it sparks and sizzles
-## (Events.welder_burned); the floor under its end scorched, gone in 2 s, harmless; 2 s between beams.
+## (Welder.SIZZLE_SOUND, Events.sfx); the floor under its end scorched, gone in 2 s, harmless; 2 s between beams.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -124,13 +124,15 @@ func test_its_beam_white_blue_in_amber_sparks_at_both_ends() -> bool:
 func test_the_hero_in_it_sparks_and_sizzles() -> bool:
 	var welder := _begin()
 	var sizzles: Array[Vector3] = []
-	var heard := func(at: Vector3) -> void: sizzles.append(at)
-	Events.welder_burned.connect(heard)
+	var heard := func(id: StringName, at: Vector3) -> void:
+		if id == Welder.SIZZLE_SOUND:
+			sizzles.append(at)
+	Events.sfx.connect(heard)
 	check(await _until(func() -> bool: return welder.is_burning_hero(), 4.0), "control: the beam on him")
 	await physics_frames(2)
 	check((welder.get_node(^"HitSparks") as CPUParticles3D).emitting, "§8ял.2 he sparks")
 	await seconds(1.0)
-	Events.welder_burned.disconnect(heard)
+	Events.sfx.disconnect(heard)
 	check(sizzles.size() >= 2 and sizzles.size() <= 4, "§8ял.2 he sizzles (every 0.35 s): %d in ~1 s" % sizzles.size())
 	return true
 

@@ -194,7 +194,7 @@ func test_the_events_of_13_8() -> bool:
 	await frames(1)
 	await fire.call(&"fist_hit", func() -> void: Events.enemy_hit.emit(creep, HitInfo.make(10.0, HitInfo.KIND_MELEE, player)))
 	await fire.call(&"spawn_mark", func() -> void: Events.enemy_spawning.emit(creep, 0.7))
-	await fire.call(&"shooter_burst", func() -> void: Events.shooter_burst.emit(creep))
+	await fire.call(&"shooter_burst", func() -> void: Events.sfx.emit(&"shooter_burst", creep.global_position))
 	await fire.call(&"creep_death", func() -> void: Events.enemy_died.emit(creep, HitInfo.make(10.0, HitInfo.KIND_MELEE, player)))
 	await fire.call(&"brute_armor_break", func() -> void: Events.guard_broken.emit(creep, Guards.ARMOR, &"shot"))
 	var strike := player.get_node_or_null(^"WeaponMount/Strike") as Strike

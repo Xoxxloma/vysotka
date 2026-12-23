@@ -125,7 +125,7 @@ func _is_lethal(enemy: Node3D) -> bool:
 	return health != null and health.hp <= 0.0
 
 
-func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
+func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
 	if _is_lethal(enemy):
 		return
 	if hit.kind != HitInfo.KIND_MELEE:
@@ -144,7 +144,7 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 		request_hit_stop(Crit.tuned(&"crit/stop"))
 
 
-func _on_enemy_died(_enemy: Node3D, _hit: HitInfo) -> void:
+func _on_enemy_died(_enemy: Actor, _hit: HitInfo) -> void:
 	request_hit_stop(_tuned(&"feel/kill_stop"))
 	_shake(_tuned(&"feel/kill_shake"))
 
@@ -165,7 +165,7 @@ func _on_hit_stop_requested(duration_sec: float) -> void:
 
 
 ## §8яш.1: the wall's blow (both bodies of one flown into another: one freeze, the longer).
-func _on_wall_slammed(_enemy: Node3D, _hit: HitInfo) -> void:
+func _on_wall_slammed(_enemy: Actor, _hit: HitInfo) -> void:
 	request_hit_stop(_tuned(&"feel/wall_slam_stop"))
 	_shake(_tuned(&"feel/wall_slam_shake"))
 

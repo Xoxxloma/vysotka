@@ -287,7 +287,7 @@ func refresh() -> void:
 
 
 ## Level 3: «Импульс», «Стриж» - their hit stuns (`module/<id>/stun` s).
-func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
+func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
 	if hit == null or hit.kind != HitInfo.KIND_DRUM or not STUNS.has(hit.tag):
 		return
 	var seconds := Tuning.f(StringName("module/%s/stun" % hit.tag), 0.0)

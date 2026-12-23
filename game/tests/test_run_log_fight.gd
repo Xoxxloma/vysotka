@@ -61,7 +61,7 @@ func test_kills_and_damage_by_source() -> bool:
 
 ## The fight of test_kills_and_damage_by_source: an enemy hit and killed by every source, the hero hit twice.
 func _hit_by_every_source() -> void:
-	var enemy := Node3D.new()
+	var enemy := Actor.new()
 	add_node(enemy)
 	# Fists: two punches, the finisher kills.
 	Events.enemy_hit.emit(enemy, _hit(10.0, HitInfo.KIND_MELEE))
@@ -242,8 +242,8 @@ func test_the_overclock_s_fields() -> bool:
 	_controller.drum.hammer = 1
 	_player.global_position = Vector3.ZERO
 	_controller.fire()
-	var near := Node3D.new()
-	var far := Node3D.new()
+	var near := Actor.new()
+	var far := Actor.new()
 	add_node(near)
 	add_node(far)
 	near.global_position = Vector3(2.0, 0.0, 0.0)
@@ -353,8 +353,8 @@ func test_shots_record_what_each_did() -> bool:
 	_wall = 1003.5
 	# 1. Chamber 1, the wave: two enemies hit, one killed, the other knocked down the shaft.
 	_controller.fire()
-	var first := Node3D.new()
-	var second := Node3D.new()
+	var first := Actor.new()
+	var second := Actor.new()
 	add_node(first)
 	add_node(second)
 	Events.enemy_hit.emit(first, _hit(31.35, HitInfo.KIND_DRUM, &"wave"))
@@ -403,11 +403,11 @@ func test_arson_and_rage_count_over_their_time() -> bool:
 	_director.enter(1, 1, &"fight")
 	_controller.combat_active = true
 	LoopDrum.lay(_controller, [&"arson", &"rage"] as Array[StringName])
-	var burnt := Node3D.new()
-	var singed := Node3D.new()
-	var punched := Node3D.new()
-	var hit_once := Node3D.new()
-	var fallen := Node3D.new()
+	var burnt := Actor.new()
+	var singed := Actor.new()
+	var punched := Actor.new()
+	var hit_once := Actor.new()
+	var fallen := Actor.new()
 	for node: Node3D in [burnt, singed, punched, hit_once, fallen]:
 		add_node(node)
 	# The arson: its ticks over three seconds are the shot's.

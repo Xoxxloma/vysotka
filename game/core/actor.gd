@@ -132,6 +132,12 @@ func undress_model(_model: Node3D) -> void:
 	pass
 
 
+## The attack its state now begins - the second word of the run log's "<role>_<attack>" (its tried attacks,
+## §8яж; the hit of it is named the same); "" when its state begins none. The log asks it as the state changes.
+func attack_tried() -> String:
+	return ""
+
+
 ## §8ям.6: in one of its own committed moves (a wind-up, a charge, a grab, a leap, a lit fuse, a beam, a stamp, a
 ## seal in flight) - «Капремонт»'s cracked section does not move it off, it stays and falls.
 func in_swing() -> bool:

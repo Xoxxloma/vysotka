@@ -205,8 +205,10 @@ func test_the_brute_s_windups_reach_their_pose_and_hold_it() -> bool:
 		check(not ArtModel.models_on(), "control: his model there with the art on")
 		return true
 	var hisses := [0]
-	var count := func(_who: Node3D) -> void: hisses[0] += 1
-	Events.brute_piston_windup.connect(count)
+	var count := func(id: StringName, _at: Vector3) -> void:
+		if id == &"brute_piston_windup":
+			hisses[0] += 1
+	Events.sfx.connect(count)
 	# «Наскок» winds up as the piston did: its clip (with none, the piston's lean back), hissing and steaming.
 	check(await _let_him_choose(brute, Brute.State.LEAP_WINDUP, LEAP_DISTANCE), "control: «Наскок» of his own choice at %.1f m" % LEAP_DISTANCE)
 	await _seconds(BruteLook.WINDUP_TO_POSE + 0.05)
@@ -227,8 +229,8 @@ func test_the_brute_s_windups_reach_their_pose_and_hold_it() -> bool:
 	# Held to 0.05 s before the windup's end.
 	await _seconds(brute.tune(&"brute/charge_windup") - BruteLook.WINDUP_TO_POSE - 0.1)
 	check(look.pose.distance_to(BruteLook.HUNCH) <= BruteLook.TREMBLE + 0.005, "held to the windup's end: %s" % look.pose)
-	Events.brute_piston_windup.disconnect(count)
-	check_eq(hisses[0], 1, "§8яд.8 «Наскок»'s windup hisses (Events.brute_piston_windup), the ram's has its own")
+	Events.sfx.disconnect(count)
+	check_eq(hisses[0], 1, "§8яд.8 «Наскок»'s windup hisses (brute_piston_windup), the ram's has its own")
 	# Out of the windups (held from new ones): no steam.
 	_hold(true)
 	var waited := 0.0

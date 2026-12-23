@@ -141,7 +141,7 @@ func _answer(foe: Node3D, crit: float) -> void:
 ## An enemy he sent into a wall or another: the plate on its spot, `stamp/share` of the
 ## slam's blow (its amount has the hero's damage scale in it: taken out, the plate's blow
 ## is his and lays it again).
-func _on_wall_slammed(enemy: Node3D, hit: HitInfo) -> void:
+func _on_wall_slammed(enemy: Actor, hit: HitInfo) -> void:
 	if hit == null or not has(Trophies.RUBBER_STAMP) or not is_instance_valid(_player) or hit.source != _player:
 		return
 	if not is_instance_valid(enemy) or not enemy.is_inside_tree():
@@ -170,7 +170,7 @@ func counts_as_shot(hit: HitInfo) -> bool:
 
 
 ## A shot's hit on `enemy`: its count up; at `every`, `more` of the hit for the next step.
-func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
+func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
 	if not has(Trophies.PENALTY) or not counts_as_shot(hit) or not is_instance_valid(enemy):
 		return
 	var id := enemy.get_instance_id()
@@ -185,7 +185,7 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 	_tally(enemy, count)
 
 
-func _on_enemy_died(enemy: Node3D, _hit: HitInfo) -> void:
+func _on_enemy_died(enemy: Actor, _hit: HitInfo) -> void:
 	if is_instance_valid(enemy):
 		_counts.erase(enemy.get_instance_id())
 		_tally(enemy, 0)

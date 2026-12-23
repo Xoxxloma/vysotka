@@ -76,7 +76,7 @@ func _said() -> Array[String]:
 func test_the_feed_shows_its_green_number() -> bool:
 	await _run({&"feed": 1})
 	_player.health.hp = 50.0
-	var enemy := Node3D.new()
+	var enemy := Actor.new()
 	add_node(enemy)
 	_kill(enemy, 14)
 	check(_said().is_empty(), "no number before the 15th: %s" % [_said()])
@@ -104,7 +104,7 @@ func test_the_feed_shows_its_green_number() -> bool:
 func test_full_health_shows_nothing() -> bool:
 	await _run({&"feed": 1})
 	_player.health.hp = _player.health.max_hp
-	var enemy := Node3D.new()
+	var enemy := Actor.new()
 	add_node(enemy)
 	_kill(enemy, 15)
 	check(_said().is_empty(), "full: nothing given, no number: %s" % [_said()])
@@ -117,7 +117,7 @@ func test_full_health_shows_nothing() -> bool:
 func test_no_feed_no_number() -> bool:
 	await _run({})
 	_player.health.hp = 50.0
-	var enemy := Node3D.new()
+	var enemy := Actor.new()
 	add_node(enemy)
 	_kill(enemy, 30)
 	check(_said().is_empty(), "not bought: no number: %s" % [_said()])

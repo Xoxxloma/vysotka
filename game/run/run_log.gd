@@ -658,7 +658,7 @@ func _end(outcome: String, summary: Dictionary) -> void:
 
 # --- what happens in a room -------------------------------------------------------
 
-func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
+func _on_enemy_died(enemy: Actor, hit: HitInfo) -> void:
 	if room_now.is_empty():
 		return
 	# Rules §8ж.6: the kills by role, the room's and the tier's; §8в.17: a phantom of psychosis killed.
@@ -759,7 +759,7 @@ func run_healed(field: StringName) -> float:
 	return float(healed) if healed is float else 0.0
 
 
-func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
+func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
 	# The fall down the shaft is the death, not damage the player dealt.
 	if room_now.is_empty() or hit.tag == HitInfo.TAG_SHAFT:
 		return
@@ -824,7 +824,7 @@ static func template_of(info: Dictionary) -> String:
 
 
 ## Enemy._out_of_walls' line (who, from, to, why, depth, its last half second).
-func _on_enemy_unstuck(_enemy: Node3D, info: Dictionary) -> void:
+func _on_enemy_unstuck(_enemy: Actor, info: Dictionary) -> void:
 	add_event("enemy_unstuck", info)
 
 
@@ -849,8 +849,7 @@ func _on_door_taken(kind: StringName) -> void:
 	})
 
 
-func _on_module_dropped(pickup: Node3D) -> void:
-	var id := _module_of(pickup)
+func _on_module_dropped(id: StringName) -> void:
 	var number := _choices.module_dropped(id)
 	add_event("module_dropped", {"module": String(id), "number_on_level": number})
 
@@ -999,13 +998,6 @@ func _source(hit: HitInfo) -> String:
 
 static func _tuning_entry(key: StringName, value: float, default: float) -> Dictionary:
 	return {"key": String(key), "value": HUNDREDTHS.of(value), "default": HUNDREDTHS.of(default)}
-
-
-static func _module_of(pickup: Node3D) -> StringName:
-	if not is_instance_valid(pickup):
-		return &""
-	var id: Variant = pickup.get(&"module_id")
-	return id if id is StringName else &""
 
 
 func psychosis_now() -> float:

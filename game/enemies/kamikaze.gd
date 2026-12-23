@@ -50,6 +50,11 @@ func _tuning() -> Dictionary[StringName, float]:
 	return TUNING
 
 
+## Its lit fuse is its attack: the blast.
+func attack_tried() -> String:
+	return "kamikaze_blast" if state == State.LIT else ""
+
+
 func _max_hp() -> float:
 	return tune(&"kamikaze/hp")
 

@@ -84,8 +84,8 @@ const REVERB_FLOAT_SEC := 4.0
 const HERO_WORLD := preload("res://audio/hero_world_sounds.gd")
 ## The hero hit by a blow of these tags - its own sound (the cleaner's charge).
 const HIT_SOUNDS: Dictionary[StringName, StringName] = {HitInfo.TAG_CHARGE: &"cleaner_charge_hit"}
-## The enemies whose body rings as metal under a blow.
-const METAL_ROLES: Array[StringName] = [&"loader", &"welder", &"inspector", &"fixer", &"brigade_worker", &"house_core", &"antenna"]
+## The 8-bit synth's stand-ins (§13.9) of a body's own sounds it asks by id (Events.sfx): a piston's hiss.
+const SYNTH_OF: Dictionary[StringName, StringName] = {&"brute_charge_windup": &"hiss", &"brute_piston_windup": &"hiss"}
 ## §13.8: the strong strike's targets of this blow whose armour held - their steel rang; the strike's own
 ## sound for the rest only.
 var _strike_on_armour: int = 0
@@ -140,8 +140,6 @@ func _ready() -> void:
 	# A knock at the way in an enemy comes by (rules §8): a stand-in sound for now.
 	Events.entry_announced.connect(play.bind(&"throw_hit").unbind(2))
 	Events.elite_spawned.connect(play.bind(&"elite").unbind(1))
-	Events.brute_charge_windup.connect(play.bind(&"hiss").unbind(1))
-	Events.brute_piston_windup.connect(play.bind(&"hiss").unbind(1))
 	Events.player_stunned.connect(_on_player_stunned)
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.drum_ready.connect(play.bind(&"drum_ready"))
@@ -159,11 +157,6 @@ func _ready() -> void:
 	Events.player_hit.connect(_play_file.bind(&"hurt").unbind(1))
 	Events.drum_ready.connect(_play_file.bind(&"drum_ready"))
 	Events.enemy_spawning.connect(_on_enemy_spawning)
-	Events.shooter_burst.connect(_on_shooter_burst)
-	# §8ял.2: the hero in a welder's beam sizzles where he stands.
-	Events.welder_burned.connect(_on_welder_burned)
-	Events.kamikaze_blasted.connect(_on_kamikaze_blasted)
-	Events.bottle_broke.connect(_on_bottle_broke)
 	Events.guard_broken.connect(_on_guard_broken)
 	# §8яд: the rest's drain - a sigh (silent till its file, §13.9).
 	Events.psychosis_drained.connect(_play_file.bind(&"rest_sigh").unbind(2))
@@ -343,7 +336,7 @@ func _pick_voice() -> int:
 	return oldest
 
 
-func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
+func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
 	if hit.kind == HitInfo.KIND_MELEE:
 		play(&"finisher_hit" if hit.tag == Fists.FINISHER_TAG or hit.tag == Strike.TAG else &"melee_hit")
 		# §13.8: a fist on armour that holds (the strong strike's too) rings the steel and nothing else; the
@@ -360,17 +353,17 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 			if hit.tag != Fists.FINISHER_TAG or not files.play(&"finisher_hit"):
 				files.play(&"fist_hit")
 			# A machine's body rings under it (its own knock over the fist's).
-			if is_instance_valid(enemy) and METAL_ROLES.has(_role_of(enemy)):
+			if is_instance_valid(enemy) and enemy.has_trait(Traits.METAL):
 				files.play(&"metal_knock", enemy.global_position)
 
 
-func _on_enemy_died(enemy: Node3D, _hit: HitInfo) -> void:
+func _on_enemy_died(enemy: Actor, _hit: HitInfo) -> void:
 	play(&"enemy_death")
 	if not is_instance_valid(enemy):
 		return
 	# §13.8: each role its own death (the shock worker's the creep's); a phantom's its own, the creep's till
 	# its file comes.
-	var death: StringName = &"phantom_death" if Phantom.is_phantom(enemy) else SfxPlayer.ENEMY.DEATHS_BY_ROLE.get(_role_of(enemy), &"")
+	var death: StringName = &"phantom_death" if Phantom.is_phantom(enemy) else SfxPlayer.ENEMY.DEATHS_BY_ROLE.get(enemy.role, &"")
 	if death != &"":
 		files.play(death, enemy.global_position)
 	# Its loops (an aura, a beam) end with it.
@@ -416,31 +409,12 @@ func _on_charged(_seconds: float) -> void:
 	files.play(&"charge_tick")
 
 
-func _on_enemy_spawning(enemy: Node3D, _seconds: float) -> void:
+func _on_enemy_spawning(enemy: Actor, _seconds: float) -> void:
 	if is_instance_valid(enemy):
 		files.play(&"spawn_mark", enemy.global_position)
 
 
-func _on_shooter_burst(shooter: Node3D) -> void:
-	if is_instance_valid(shooter):
-		files.play(&"shooter_burst", shooter.global_position)
-
-
-func _on_welder_burned(at: Vector3) -> void:
-	files.play(&"welder_sizzle", at)
-
-
-## §8ян.11: a kamikaze's blast where it blew.
-func _on_kamikaze_blasted(at: Vector3) -> void:
-	files.play(&"kamikaze_blast", at)
-
-
-## §8яп.5: a shooter's bottle broke where it landed.
-func _on_bottle_broke(at: Vector3) -> void:
-	files.play(&"bottle_break", at)
-
-
-func _on_guard_broken(enemy: Node3D, guard: StringName, _cause: StringName) -> void:
+func _on_guard_broken(enemy: Actor, guard: StringName, _cause: StringName) -> void:
 	if not is_instance_valid(enemy):
 		return
 	if guard == Guards.ARMOR:
@@ -458,14 +432,7 @@ func _listen_enemies() -> void:
 	Events.enemy_fell.connect(_on_enemy_fell)
 	Events.entry_announced.connect(_on_entry_announced)
 	Events.elite_spawned.connect(_at_node.bind(&"elite_spawn"))
-	Events.brute_charge_windup.connect(_at_node.bind(&"brute_charge_windup"))
-	Events.brute_piston_windup.connect(_at_node.bind(&"brute_piston_windup"))
 	Events.module_echoed.connect(_on_module_echoed)
-
-
-## `enemy`'s role (&"" for a thing with none: a test's stand-in).
-static func _role_of(enemy: Node) -> StringName:
-	return (enemy as Enemy).role if enemy is Enemy else &""
 
 
 ## A module repeated - its own shot again.
@@ -473,8 +440,10 @@ func _on_module_echoed(module: StringName) -> void:
 	files.play(shot_sound(module))
 
 
-## An enemy's sound `id` where it sounds (silent till its file).
+## An enemy's sound `id` where it sounds (silent till its file); its synth's stand-in in the books (SYNTH_OF).
 func _on_sfx(id: StringName, at: Vector3) -> void:
+	if SYNTH_OF.has(id):
+		play(SYNTH_OF[id])
 	files.play(id, at)
 
 
@@ -487,21 +456,21 @@ func _on_sfx_loop(id: StringName, owner: Node3D, on: bool) -> void:
 
 
 ## `id` where `node` is (a signal that names the enemy).
-func _at_node(node: Node3D, id: StringName) -> void:
+func _at_node(node: Actor, id: StringName) -> void:
 	if is_instance_valid(node):
 		files.play(id, node.global_position)
 
 
 ## An enemy thrown into a wall. §8яш.1: one flown into another - bodies colliding, once (the flier's blow; the
 ## one it hit is silent).
-func _on_wall_slammed(enemy: Node3D, hit: HitInfo) -> void:
+func _on_wall_slammed(enemy: Actor, hit: HitInfo) -> void:
 	if hit != null and hit.tag == Enemy.FLIGHT.BUMPED_TAG:
 		return
 	_at_node(enemy, &"bodies_collide" if hit != null and hit.tag == Enemy.FLIGHT.BUMP_TAG else &"wall_slam")
 
 
 ## Down a shaft, a hatch, an edge.
-func _on_enemy_fell(_enemy: Node3D, at: Vector3) -> void:
+func _on_enemy_fell(_enemy: Actor, at: Vector3) -> void:
 	files.play(&"enemy_fall", at)
 
 

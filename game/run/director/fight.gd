@@ -116,7 +116,7 @@ func player_health() -> Health:
 	return ctx.hero.get_node_or_null(^"Health") as Health
 
 
-func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
+func _on_enemy_died(enemy: Actor, hit: HitInfo) -> void:
 	# §8ф.4: the ones the core's fall drops are no kills of the hero's; nor the ones «Приём по записи» lays
 	# down at its end.
 	if hit != null and (hit.tag == HouseCore.FALL_TAG or hit.tag == Decree.DISMISS_TAG):
@@ -128,7 +128,7 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 		return
 	d.run.kills += 1
 	_utilizer_scrap(hit)
-	if d.rewards_on() and is_instance_valid(enemy) and enemy.get(&"is_elite") is bool and enemy.get(&"is_elite"):
+	if d.rewards_on() and is_instance_valid(enemy) and enemy.is_elite:
 		# §8ш.3: the foreman's man gives his event's prize (a card and an augmentation,
 		# EventsPart._foreman_prize) and nothing else.
 		if ctx.events.foreman_fight:

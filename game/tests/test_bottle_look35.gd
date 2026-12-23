@@ -1,4 +1,4 @@
-## Rules §8яп.5: the shooter's fire bottle seen and heard - rag fire and smoke trail in flight, the break's sound (Events.bottle_broke,
+## Rules §8яп.5: the shooter's fire bottle seen and heard - rag fire and smoke trail in flight, the break's sound (bottle_break by Events.sfx,
 ## once), a splash and a scorch; over its puddle FireLook's fire in the danger's red-orange (never «Керогаз»'s white-yellow);
 ## no fireball over a broken bottle.
 extends TestCase
@@ -9,14 +9,16 @@ var _broke: Array[Vector3] = []
 
 
 func cleanup() -> void:
-	if Events.bottle_broke.is_connected(_on_broke):
-		Events.bottle_broke.disconnect(_on_broke)
+	if Events.sfx.is_connected(_on_sfx):
+		Events.sfx.disconnect(_on_sfx)
 	Tuning.remove_modifiers(SOURCE)
 	super()
 
 
-func _on_broke(at: Vector3) -> void:
-	_broke.append(at)
+## The bottle's break heard (its sound asked where it broke).
+func _on_sfx(id: StringName, at: Vector3) -> void:
+	if id == &"bottle_break":
+		_broke.append(at)
 
 
 func _circle(at: Vector3, radius: float) -> PackedVector3Array:
@@ -112,7 +114,7 @@ func test_in_flight_as_it_breaks_and_over_its_puddle() -> bool:
 	arena.layout = RoomTemplates.make(&"pillars")
 	add_node(arena)
 	await physics_frames(2)
-	Events.bottle_broke.connect(_on_broke)
+	Events.sfx.connect(_on_sfx)
 	var to := Vector3(2.0, 0.0, 1.0)
 	var radius := 1.5
 	var bottle := FireBottle.new().setup(null, Vector3(-4.0, 1.2, 0.0), to, _circle(to, radius), radius, 1.0, Rect2(-20.0, -20.0, 40.0, 40.0), FirePuddle.room_of(arena.get_node(^"Geometry")))

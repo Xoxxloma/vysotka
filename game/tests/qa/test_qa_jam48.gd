@@ -178,10 +178,10 @@ func test_healers_stand_at_the_edge_of_the_one_they_keep_by() -> bool:
 	var shooter := spawn(&"shooter", at, true)
 	var healers: Array[Enemy] = [spawn(&"support", at + Vector3(0.6, 0.0, -0.5), true), spawn(&"support", at + Vector3(0.0, 0.0, -1.2), true)]
 	var shots := [0]
-	var count := func(who: Node3D) -> void:
-		if who == shooter:
+	var count := func(id: StringName, heard_at: Vector3) -> void:
+		if id == &"shooter_burst" and is_instance_valid(shooter) and heard_at.distance_to(shooter.global_position) < 0.01:
 			shots[0] += 1
-	Events.shooter_burst.connect(count)
+	Events.sfx.connect(count)
 	await physics_frames(2)
 	var from := shooter.distance_to_target()
 	var deepest := 0.0
@@ -192,7 +192,7 @@ func test_healers_stand_at_the_edge_of_the_one_they_keep_by() -> bool:
 		for healer in healers:
 			if is_instance_valid(healer) and is_instance_valid(shooter):
 				deepest = maxf(deepest, healer.body_radius + shooter.body_radius - Flat.distance(healer.global_position, shooter.global_position))
-	Events.shooter_burst.disconnect(count)
+	Events.sfx.disconnect(count)
 	var out := is_instance_valid(shooter) and shooter.distance_to_target() <= from - 2.0
 	check(deepest < PRESSED, "§8яз.1 the healers stand at its edge, never walk into it: pressed %.2f m" % deepest)
 	check(out or shots[0] > 0, "§8яз the one they keep by is not pinned: %.1f m nearer, %d bursts in 8 s" % [from - shooter.distance_to_target(), shots[0]])
@@ -296,12 +296,12 @@ func test_a_shooter_with_a_wall_behind_stands_and_shoots() -> bool:
 	var company := arena.nav.nearest_open(Vector2(-12.0, -6.0))
 	spawn(&"creep", arena.to_global(Vector3(company.x, 0.0, company.y)))
 	var bursts := [0]
-	var count := func(who: Node3D) -> void:
-		if who == shooter:
+	var count := func(id: StringName, heard_at: Vector3) -> void:
+		if id == &"shooter_burst" and is_instance_valid(shooter) and heard_at.distance_to(shooter.global_position) < 0.01:
 			bursts[0] += 1
-	Events.shooter_burst.connect(count)
+	Events.sfx.connect(count)
 	await game_seconds(6.0)
-	Events.shooter_burst.disconnect(count)
+	Events.sfx.disconnect(count)
 	check(bursts[0] > 0, "§8яз.3 backed against the wall, %.1f m from him, it shoots within 6 s: %d bursts" % [shooter.distance_to_target(), bursts[0]])
 	await finish()
 	return true

@@ -238,10 +238,10 @@ func test_the_armour_full_as_a_rest_starts_only() -> bool:
 func test_the_feed_every_15th_enemy() -> bool:
 	await _run({&"feed": 1})
 	_player.health.hp = 50.0
-	var phantom := Node3D.new()
+	var phantom := Actor.new()
 	phantom.set_meta(Phantom.META, true)
 	add_node(phantom)
-	var enemy := Node3D.new()
+	var enemy := Actor.new()
 	add_node(enemy)
 	for i in 14:
 		Events.enemy_died.emit(enemy, _hit(1.0))

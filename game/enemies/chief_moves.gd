@@ -246,7 +246,7 @@ func begin_reprimand() -> void:
 	_aim()
 	_left = c.tune(&"chief/reprimand_windup")
 	_draw_strip()
-	Events.brute_piston_windup.emit(c)
+	Events.sfx.emit(&"brute_piston_windup", c.global_position)
 
 
 func _aim() -> void:

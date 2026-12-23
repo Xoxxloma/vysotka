@@ -1,6 +1,6 @@
 ## The kamikaze's blast seen and heard (§8ян.11): a warm flash (never «Синтез»'s white), a red-orange fireball,
 ## the shock ring, dust, a scorch; its belt's tanks, detonator and scraps flung 3-4 m and left till the room ends.
-## Its own sound (Events.kamikaze_blasted). No hit-stop, no smoke column: those are the hero's.
+## Its own sound (kamikaze_blast, Events.sfx). No hit-stop, no smoke column: those are the hero's.
 extends RefCounted
 
 ## The flash: warm, short, lighting the blast's floor.
@@ -51,7 +51,7 @@ static func play(kamikaze: Node3D, centre: Vector3, radius: float) -> void:
 	ChamberFx.dust_ring(parent, at, radius)
 	ChamberFx.floor_mark(parent, at, radius * SCORCH_SHARE, SCORCH_SEC, "FxScorch", ChamberFx.scorch_texture())
 	parts(kamikaze, at)
-	Events.kamikaze_blasted.emit(at)
+	Events.sfx.emit(&"kamikaze_blast", at)
 
 
 ## ChamberFx's fireball made the kamikaze's: red-orange, a warm light.

@@ -40,8 +40,8 @@ func _tuned(key: StringName) -> float:
 	return Tuning.f(key, 0.0)
 
 
-func _enemy(hp: float) -> Node3D:
-	var enemy := Node3D.new()
+func _enemy(hp: float) -> Actor:
+	var enemy := Actor.new()
 	var health := Health.new()
 	health.name = "Health"
 	health.max_hp = hp

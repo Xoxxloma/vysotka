@@ -656,13 +656,15 @@ func test_charge_numbers_come_from_the_rules() -> bool:
 ## ends up on its feet.
 func test_charge_runs_at_where_the_target_stood() -> bool:
 	_begin()
-	var hisses: Array[Node3D] = []
-	var on_hiss := func(who: Node3D) -> void: hisses.append(who)
-	Events.brute_charge_windup.connect(on_hiss)
+	var hisses: Array[Vector3] = []
+	var on_hiss := func(id: StringName, at: Vector3) -> void:
+		if id == &"brute_charge_windup":
+			hisses.append(at)
+	Events.sfx.connect(on_hiss)
 	var target := _make_target(Vector3(0.0, 0.0, -10.0))
 	var brute := _spawn(BRUTE_SCENE, Vector3.ZERO, target) as Brute
 	check(await _wait_until(func() -> bool: return brute.state == Brute.State.CHARGE_WINDUP, 10), "at 10 m: the charge")
-	check_eq(hisses, [brute] as Array[Node3D], "its piston hisses once (Events.brute_charge_windup)")
+	check(hisses.size() == 1 and hisses[0].distance_to(brute.global_position) < 0.01, "its piston hisses once, where it stands (brute_charge_windup): %s" % [hisses])
 	check(brute.telegraph.visible, "its path is drawn on the floor")
 	check(brute.charge_direction().is_equal_approx(Vector3.FORWARD), "towards the target")
 	var outline := brute.charge_outline()
@@ -688,7 +690,7 @@ func test_charge_runs_at_where_the_target_stood() -> bool:
 	check(not brute.is_stunned(), "nothing met, nothing stuns it")
 	check_near(target.health.hp, TARGET_HP, "the target stepped 3 m aside: missed")
 	check(brute.collision_mask & Layers.ENEMY_BODY != 0 and brute.collision_mask & Layers.PLAYER_BODY != 0, "bodies stop it again")
-	Events.brute_charge_windup.disconnect(on_hiss)
+	Events.sfx.disconnect(on_hiss)
 	return true
 
 

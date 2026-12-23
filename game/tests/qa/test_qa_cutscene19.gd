@@ -63,7 +63,7 @@ func _at_the_boss(run_seed: int) -> void:
 
 ## The Trio falls (as the game's Events.boss_fell).
 func _win() -> void:
-	var boss := Node3D.new()
+	var boss := Actor.new()
 	arena.add_child(boss)
 	Events.boss_fell.emit(boss)
 	await physics_frames(3)

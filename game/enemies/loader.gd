@@ -168,6 +168,11 @@ func _state_sounds() -> Dictionary:
 	return STATE_SOUNDS_OWN
 
 
+## Its charge's windup begins the ram (the rest as the brute's).
+func attack_tried() -> String:
+	return "ram" if state == State.CHARGE_WINDUP else super()
+
+
 func _physics_process(delta: float) -> void:
 	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	if _crash_left > 0.0:

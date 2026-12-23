@@ -357,7 +357,7 @@ func punch_marks() -> PunchMarks:
 
 
 ## Rules §8г.15: a blow of his landed - the flash there.
-func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
+func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
 	if hit == null or hit.source != host or hit.kind != HitInfo.KIND_MELEE or not is_instance_valid(enemy):
 		return
 	var heavy := hit.tag == Fists.FINISHER_TAG or hit.tag == Fists.DASH_STRIKE_TAG or hit.tag == Strike.TAG
@@ -648,7 +648,7 @@ func _room_to_fly() -> bool:
 
 ## Seized (the brute's grab): he hangs in its hands, turned to it, his body
 ## thrown back - the heavy hurt's frame held, the legs' run off.
-func _on_seized(by: Node3D) -> void:
+func _on_seized(by: Actor) -> void:
 	if _dead or not has_model() or host == null or by == null:
 		return
 	var clip := _clip_name(GRAB_FALL)

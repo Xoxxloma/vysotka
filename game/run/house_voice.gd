@@ -101,8 +101,8 @@ func _on_thing_broken(_thing: Node3D, _break_class: StringName, _cause: StringNa
 		react(DAMAGE)
 
 
-func _on_enemy_died(enemy: Node3D, _hit: HitInfo) -> void:
-	if is_instance_valid(enemy) and enemy.get(&"is_elite") == true:
+func _on_enemy_died(enemy: Actor, _hit: HitInfo) -> void:
+	if is_instance_valid(enemy) and enemy.is_elite:
 		react(ELITE)
 
 

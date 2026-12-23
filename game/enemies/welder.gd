@@ -75,6 +75,8 @@ const SCORCH_HOT := Color(0.42, 0.17, 0.05, 0.9)
 const SCORCH_DARK := Color(0.05, 0.045, 0.04, 0.8)
 ## The hero's sizzle at most this often while the beam holds him.
 const SIZZLE_EVERY := 0.35
+## §8ял.2: the hero's sizzle in its beam, where he stands (Events.sfx).
+const SIZZLE_SOUND := &"welder_sizzle"
 ## Its look's parts (no signal colour but the mask's slit, its eyes).
 const MASK := Color(0.2, 0.21, 0.23)
 const TANK := Color(0.28, 0.3, 0.32)
@@ -285,6 +287,11 @@ func _state_sounds() -> Dictionary[State, StringName]:
 	return STATE_SOUNDS_OWN
 
 
+## Its aim begins the beam (the shooter's bottle as the shooter's).
+func attack_tried() -> String:
+	return "beam" if state == State.AIM else super()
+
+
 func _draw_line() -> void:
 	var pulse := 0.5 + 0.5 * cos(TAU * _warn_clock / WARN_PULSE)
 	telegraph.show_line(Flat.of(muzzle()), beam_end(), WARN_WIDTH, lerpf(WARN_ALPHA.x, WARN_ALPHA.y, pulse))
@@ -315,7 +322,7 @@ func _burn(delta: float) -> void:
 				_hit_sparks.global_position = _on_axis(found.global_position)
 				if _sizzle_in <= 0.0:
 					_sizzle_in = SIZZLE_EVERY
-					Events.welder_burned.emit(found.global_position)
+					Events.sfx.emit(SIZZLE_SOUND, found.global_position)
 		_hit_sparks.emitting = _hero_in_beam
 
 

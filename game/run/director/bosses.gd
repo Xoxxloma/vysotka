@@ -403,7 +403,7 @@ func start_boss_intro(full: bool) -> void:
 	_call_entrance(cue)
 
 
-func on_boss_fell(_boss: Node3D) -> void:
+func on_boss_fell(_boss: Actor) -> void:
 	# Rules §8б.17: her fall paid in scrap, as she sinks.
 	if _boss is Boss:
 		_pay_scrap(&"fall")

@@ -20,5 +20,5 @@ func _on_overheat_marks(of: int, lit: int, shown: bool) -> void:
 		marks.show_count(of, lit, shown)
 
 
-func _on_heal_sign(hero: Node3D, amount: float) -> void:
+func _on_heal_sign(hero: Hero, amount: float) -> void:
 	HEAL_SIGN.show_on(hero, amount)

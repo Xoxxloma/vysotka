@@ -14,6 +14,8 @@ extends Enemy
 enum State { IDLE, CHASE, WINDUP, LUNGE, RECOVERY, CIRCLE, FEINT }
 ## The sounds of its states as it enters them (the shock worker's the same).
 const STATE_SOUNDS: Dictionary[State, StringName] = {State.WINDUP: &"creep_windup", State.LUNGE: &"creep_lunge", State.FEINT: &"creep_feint"}
+## The attack its windup begins (Actor.attack_tried; the shock worker's the same).
+const STATE_ATTACKS: Dictionary[State, String] = {State.WINDUP: "lunge"}
 
 const TUNING: Dictionary[StringName, float] = {
 	&"creep/hp": 30.0,
@@ -252,6 +254,10 @@ func _interrupt() -> void:
 	if state == State.WINDUP or state == State.LUNGE:
 		Events.sfx.emit(&"creep_broken", global_position)
 	_enter(State.IDLE)
+
+
+func attack_tried() -> String:
+	return STATE_ATTACKS.get(state, "")
 
 
 func _enter(next: State) -> void:

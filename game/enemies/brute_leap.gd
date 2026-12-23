@@ -55,7 +55,7 @@ func begin() -> void:
 	_aim()
 	b._state_total = tune(&"brute/leap_windup")
 	b._state_left = b._state_total
-	Events.brute_piston_windup.emit(b)  # Its piston hisses through the windup, as the piston's.
+	Events.sfx.emit(&"brute_piston_windup", b.global_position)  # Its piston hisses through the windup, as the piston's.
 	draw()
 
 

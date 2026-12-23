@@ -43,7 +43,7 @@ func test_every_sound_is_synthesized() -> bool:
 
 func test_events_play_their_sounds() -> bool:
 	var audio := _audio()
-	var enemy := Node3D.new()
+	var enemy := Actor.new()
 	add_node(enemy)
 	Events.player_swung.emit()
 	Events.player_dashed.emit()
@@ -172,7 +172,7 @@ func test_started_sounds_play_on_through_a_pause() -> bool:
 
 func test_brawl_events_play_their_sounds() -> bool:
 	var audio := _audio()
-	var enemy := Node3D.new()
+	var enemy := Actor.new()
 	add_node(enemy)
 	var finisher := _hit(HitInfo.KIND_MELEE)
 	finisher.tag = Fists.FINISHER_TAG
@@ -180,7 +180,7 @@ func test_brawl_events_play_their_sounds() -> bool:
 	Events.enemy_fell.emit(enemy, Vector3.ZERO)
 	Events.elite_spawned.emit(enemy)
 	Events.player_stunned.emit(0.5)
-	Events.brute_charge_windup.emit(enemy)
+	Events.sfx.emit(&"brute_charge_windup", enemy.global_position)
 	for sound: StringName in [
 		&"finisher_hit", &"shaft_fall", &"elite", &"stun", &"hiss",
 	]:

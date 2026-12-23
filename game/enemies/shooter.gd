@@ -16,6 +16,8 @@ extends Enemy
 enum State { MOVE, AIM, BURST, WINDUP, RELOAD }
 ## The sounds of its states as it enters them.
 const STATE_SOUNDS: Dictionary[State, StringName] = {State.AIM: &"shooter_aim", State.RELOAD: &"shooter_reload", State.WINDUP: &"bottle_wick"}
+## The attacks its states begin (Actor.attack_tried): the rivets' aim, the bottle's windup.
+const STATE_ATTACKS: Dictionary[State, String] = {State.AIM: "rivet", State.WINDUP: "bottle"}
 
 const TUNING: Dictionary[StringName, float] = {
 	&"shooter/hp": 40.0,
@@ -296,6 +298,10 @@ func _tick(delta: float) -> void:
 				_enter(State.MOVE)
 
 
+func attack_tried() -> String:
+	return STATE_ATTACKS.get(state, "")
+
+
 func _enter(next: State) -> void:
 	state = next
 	if _state_sounds().has(next):
@@ -318,7 +324,7 @@ func _enter(next: State) -> void:
 			_draw_line()
 		State.BURST:
 			_shots_left = roundi(tune(&"shooter/burst"))
-			Events.shooter_burst.emit(self)
+			Events.sfx.emit(&"shooter_burst", global_position)
 			_state_left = 0.0
 			_fire()
 			_state_left = tune(&"shooter/burst_gap")

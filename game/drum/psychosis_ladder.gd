@@ -210,7 +210,7 @@ func _room() -> Node:
 
 # --- «Без передышки»: a phantom of every ghost_every-th killed (§8яу.40) -----------
 
-func _on_enemy_died(enemy: Node3D, _hit: HitInfo) -> void:
+func _on_enemy_died(enemy: Actor, _hit: HitInfo) -> void:
 	if _step < Psychosis.LIE or not is_instance_valid(enemy) or enemy is not Enemy or Phantom.is_phantom(enemy) or is_boss(enemy):
 		return
 	_kills += 1

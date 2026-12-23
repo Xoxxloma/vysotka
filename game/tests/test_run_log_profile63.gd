@@ -265,8 +265,23 @@ func test_the_attempts_by_state() -> bool:
 	]
 	for row: Array in cases:
 		var enemy := _enemy(row[1], 10.0, 10.0, row[0])
+		# It enters the state: the body names the attack it begins (Actor.attack_tried).
+		var script: GDScript = row[0]
+		var state_name: String = row[2]
+		enemy.set(&"state", _state_value(script, state_name))
 		check_eq(PROFILE.try_of(enemy, row[2]), row[3], "§12.7 R5 %s entering %s" % [row[1], row[2]])
 	return true
+
+
+## The value of State `name` of `script`'s enum (its own or its base's).
+static func _state_value(script: GDScript, name: String) -> int:
+	while script != null:
+		var states: Variant = script.get_script_constant_map().get("State")
+		if states is Dictionary:
+			var value: int = (states as Dictionary)[name]
+			return value
+		script = script.get_base_script() as GDScript
+	return -1
 
 
 ## The Trio's attempt is named by the blow she winds up, as attack_of names its hit - the mop tried and the

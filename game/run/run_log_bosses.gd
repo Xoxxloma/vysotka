@@ -342,7 +342,7 @@ func _on_boss_hit(hit: HitInfo) -> void:
 			row["used"] += 1
 
 
-func _on_boss_fell(_boss_node: Node3D) -> void:
+func _on_boss_fell(_boss_node: Actor) -> void:
 	if not l.tier_record.is_empty() and _boss_since >= 0.0:
 		var boss: Dictionary = l.tier_record["boss"]
 		boss["fight_sec"] = HUNDREDTHS.of(l.clock_sec - _boss_since)

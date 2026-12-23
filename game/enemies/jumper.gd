@@ -47,6 +47,11 @@ var _side: float = 1.0
 var _clock: float = 0.0
 
 
+## Its leap is its attack: its landing's blow (an area's).
+func attack_tried() -> String:
+	return "area" if state == State.LEAP else ""
+
+
 func _init() -> void:
 	role = &"jumper"
 

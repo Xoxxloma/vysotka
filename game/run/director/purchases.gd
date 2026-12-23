@@ -642,7 +642,7 @@ func roll_loot(enemy: Node3D, hit: HitInfo) -> void:
 	ctx.arena.add_child(pickup)
 	pickup.picked.connect(on_picked)
 	pickups.append(pickup)
-	Events.module_dropped.emit(pickup)
+	Events.module_dropped.emit(pickup.module_id)
 
 
 ## Where the module (§8а) or the augmentation's container (§8б.7) of an enemy
