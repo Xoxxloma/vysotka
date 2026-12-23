@@ -248,19 +248,34 @@ var _first_run: bool = false
 
 func _init() -> void:
 	decree_counters_source = _decree_counters
+	# The services of the run, by their kinds: the room's course,
 	ctx.rooms = RunContext.RoomsPart.new(self)
-	ctx.bosses = RunContext.BossesPart.new(self)
-	ctx.f1 = RunContext.F1Part.new(self)
 	ctx.doors = RunContext.DoorsPart.new(self)
+	ctx.decrees = RunContext.DecreesPart.new(self)
+	ctx.fight = RunContext.FightPart.new(self)
+
+	# what the run gives and sells,
 	ctx.rewards = RunContext.RewardsPart.new(self)
 	ctx.purchases = RunContext.PurchasesPart.new(self)
-	ctx.decrees = RunContext.DecreesPart.new(self)
-	ctx.talks = RunContext.TalksPart.new(self)
 	ctx.events = RunContext.EventsPart.new(self)
-	ctx.fight = RunContext.FightPart.new(self)
-	ctx.endings = RunContext.EndingsPart.new(self)
-	for part: Node in [ctx.rooms, ctx.bosses, ctx.f1, ctx.doors, ctx.rewards, ctx.purchases, ctx.decrees, ctx.talks, ctx.events, ctx.fight, ctx.endings]:
+
+	# the shelter and its talks, F1's starts, the bosses and the roof,
+	ctx.talks = RunContext.TalksPart.new(self)
+	ctx.f1 = RunContext.F1Part.new(self)
+	ctx.bosses = RunContext.BossesPart.new(self)
+
+	# the run's endings.
+	var endings_port := RunContext.EndingsPort.new()
+	endings_port.live = self
+	endings_port.on_tier = tier_number
+	endings_port.on_room_type = room_type
+	endings_port.on_house = func() -> HouseMemory: return ctx.house
+	ctx.endings = RunContext.EndingsPart.new(endings_port)
+	for part: Node in [ctx.rooms, ctx.bosses, ctx.f1, ctx.doors, ctx.rewards, ctx.purchases, ctx.decrees, ctx.talks, ctx.events, ctx.fight]:
 		add_child(part, false, INTERNAL_MODE_BACK)
+	# П6: a run ends here only - the services tell it so.
+	ctx.bosses.won.connect(_end_run.bind(true))
+	ctx.f1.arena_won.connect(_end_run.bind(true))
 
 
 func _ready() -> void:
@@ -284,7 +299,7 @@ func _ready() -> void:
 	Upgrades.register()
 	MetaPerks.register()
 	TEACHER_RUN.register()
-	Events.player_died.connect(ctx.endings.on_player_died)
+	Events.player_died.connect(_on_player_died)
 	ctx.fight.listen()
 	Events.boss_fell.connect(ctx.bosses.on_boss_fell)
 	Events.roof_core_fell.connect(_on_roof_core_fell)
@@ -1027,16 +1042,65 @@ func feed_kills() -> int:
 	return ctx.fight.feed_kills()
 
 
-## In director/endings.gd; kept here for its callers.
+# --- the run's end (docs/engineering.md §14 П6: the one place a run ends) -----------------------------------------
+
+## Rules §8н.3: a run goes on - out of the shelter, not ended (a death, a victory, quit_run()). The pause asks before
+## leaving it for the menu; from the shelter it leaves at once.
 func is_mid_run() -> bool:
-	return ctx.endings.is_mid_run()
+	if run == null or in_basement():
+		return false
+	return not [State.IDLE, State.DEAD, State.VICTORY, State.BASEMENT].has(state)
 
 
-## In director/endings.gd; kept here for its callers.
+## Rules §8н.3: the pause's «Выйти в меню» mid-run - the run counts as a death: its modules, upgrades and psychosis go
+## with it (the lasting rewards and the purchases' knobs off now; the next run begins clean), its scrap stays (banked
+## as it came, MetaStore); no noise of death, no summary, no end screen; the playtest record's outcome "quit". The
+## caller changes the scene right after. False when no run goes on (is_mid_run()).
 func quit_run() -> bool:
-	return ctx.endings.quit_run()
+	if not is_mid_run():
+		return false
+	ctx.endings.blame_nobody()
+	if ctx.waves != null:
+		ctx.waves.stop()
+	_close_run(false)
+	set_state(State.DEAD)
+	run_quit.emit(summary())
+	ctx.rewards.clear_reward_modifiers()
+	Upgrades.clear()
+	MetaPerks.clear()
+	return true
 
 
-## In director/endings.gd; kept here for its callers.
+## Rules §8ы.5: a run cut short by a crash counted as left for the menu (director/endings.gd).
 static func recover_crashed_run() -> bool:
 	return RunContext.EndingsPart.recover_crashed_run()
+
+
+## The hero died (Events.player_died): the run lost, unless it is over already.
+func _on_player_died(hit: HitInfo) -> void:
+	if state == State.DEAD or state == State.VICTORY or run == null:
+		return
+	ctx.endings.blame(hit)
+	ctx.waves.stop()
+	_end_run(false)
+
+
+## The run ends, won or lost - a death, the last boss down (the bosses' `won`), the Host's arena won (F1's
+## `arena_won`): the run closed, its end state, run_ended with its summary.
+func _end_run(victory: bool) -> void:
+	_close_run(victory)
+	set_state(State.VICTORY if victory else State.DEAD)
+	run_ended.emit(summary())
+
+
+## The steps of the run's close, in their order: the room's decree ends (§8ям), the run's mark goes (§8ы.5), its
+## counters kept in the house's window (§8ц.1), what a boss's room keeps of its fight (the Brigade's formation), the
+## end noted - the rooms done, the psychosis as it ended, a return counted (§8н.8-9).
+func _close_run(victory: bool) -> void:
+	ctx.decrees.end_decree()
+	ctx.endings.unmark()
+	if ctx.house != null:
+		ctx.house.end_run()
+	ctx.bosses.on_run_closed()
+	ctx.endings.close_run(victory, state == State.FIGHT, ctx.doors.rooms_before_tier,
+		ctx.drum.psychosis_total() if ctx.drum != null else 0.0)

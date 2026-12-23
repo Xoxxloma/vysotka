@@ -16,6 +16,7 @@ const TalksPart := preload("res://run/director/talks.gd")
 const EventsPart := preload("res://run/director/events.gd")
 const FightPart := preload("res://run/director/fight.gd")
 const EndingsPart := preload("res://run/director/endings.gd")
+const EndingsPort := preload("res://run/director/endings_port.gd")
 
 ## The room of the run (RunDirector.setup); it is rebuilt in place room by room.
 var arena: Arena

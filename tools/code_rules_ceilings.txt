@@ -515,13 +515,12 @@ foreign-emit | game/enemies/brigade_ring.gd | 1 | game-developer | step 1
 foreign-emit | game/enemies/brigade_throws.gd | 1 | game-developer | step 1
 foreign-emit | game/rooms/machine_press.gd | 1 | game-developer | step 1
 foreign-emit | game/rooms/palace/palace_floor.gd | 1 | game-developer | step 1
-foreign-emit | game/run/director/bosses.gd | 4 | game-developer | step 1
+foreign-emit | game/run/director/bosses.gd | 3 | game-developer | step 1
 foreign-emit | game/run/director/decrees.gd | 2 | game-developer | step 1
 foreign-emit | game/run/director/doors.gd | 3 | game-developer | step 1
 foreign-emit | game/run/director/easter.gd | 2 | game-developer | step 1
-foreign-emit | game/run/director/endings.gd | 2 | game-developer | step 1
 foreign-emit | game/run/director/events.gd | 5 | game-developer | step 1
-foreign-emit | game/run/director/f1.gd | 2 | game-developer | step 1
+foreign-emit | game/run/director/f1.gd | 1 | game-developer | step 1
 foreign-emit | game/run/director/purchases.gd | 14 | game-developer | step 1
 foreign-emit | game/run/director/rewards.gd | 10 | game-developer | step 1
 foreign-emit | game/run/director/rooms.gd | 3 | game-developer | step 1
@@ -2033,7 +2032,6 @@ part-host | game/run/chief_room.gd | 1 | game-developer | step 3
 part-host | game/run/director/bosses.gd | 1 | game-developer | step 3
 part-host | game/run/director/decrees.gd | 1 | game-developer | step 3
 part-host | game/run/director/doors.gd | 1 | game-developer | step 3
-part-host | game/run/director/endings.gd | 1 | game-developer | step 3
 part-host | game/run/director/events.gd | 1 | game-developer | step 3
 part-host | game/run/director/f1.gd | 1 | game-developer | step 3
 part-host | game/run/director/fight.gd | 1 | game-developer | step 3
@@ -2041,7 +2039,7 @@ part-host | game/run/director/purchases.gd | 1 | game-developer | step 3
 part-host | game/run/director/rewards.gd | 1 | game-developer | step 3
 part-host | game/run/director/rooms.gd | 1 | game-developer | step 3
 part-host | game/run/director/talks.gd | 1 | game-developer | step 3
-part-host | game/run/run_context.gd | 11 | game-developer | step 3
+part-host | game/run/run_context.gd | 10 | game-developer | step 3
 part-host | game/run/run_log_bosses.gd | 2 | game-developer | step 3
 part-host | game/run/run_log_choices.gd | 2 | game-developer | step 3
 part-host | game/run/run_log_drum.gd | 2 | game-developer | step 3

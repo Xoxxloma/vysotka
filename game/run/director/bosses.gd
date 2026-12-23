@@ -3,6 +3,9 @@
 ## stage (StageCue). RunDirector's part (RunContext.bosses): its state its own, the roof's waves too.
 extends Node
 
+## The run's last boss down - the run won (the director ends it).
+signal won
+
 ## Rules §8с.1: «ЯРУС ПРОЙДЕН» as the run goes on past a tier's boss.
 const CAPTION_TIER_DONE := &"END_VICTORY"
 const STAGE_CUE := preload("res://core/stage_cue.gd")
@@ -406,9 +409,7 @@ func win_tier() -> void:
 		_drop_trophy()
 		d.open_doors()
 		return
-	ctx.endings.close_run(true)
-	d.set_state(RunDirector.State.VICTORY)
-	d.run_ended.emit(d.summary())
+	won.emit()
 
 
 ## The enemies of the room no wave brought (the Trio's own: her whistle's and

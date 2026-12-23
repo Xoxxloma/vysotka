@@ -2,6 +2,9 @@
 ## the neighbours' tour. RunDirector's part (RunContext.f1): it owns the Host's arena.
 extends Node
 
+## §8яе.2: the Host fell - the arena won (the director ends the run).
+signal arena_won
+
 var d: RunDirector
 var ctx: RunContext
 ## The run is the Host's arena alone (run/start_at_host); the Host on his stage.
@@ -126,9 +129,7 @@ func on_host_fell(_fallen: Host) -> void:
 	if d.state != RunDirector.State.FIGHT or not host_arena:
 		return
 	# His copies are down already; the wave director's stop would free him too (his figure stays).
-	ctx.endings.close_run(true)
-	d.set_state(RunDirector.State.VICTORY)
-	d.run_ended.emit(d.summary())
+	arena_won.emit()
 
 
 ## F1's starts of a run: the neighbours' tour (event/tour), the Host's arena alone (run/start_at_host), tier 2's
