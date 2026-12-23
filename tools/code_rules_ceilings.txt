@@ -569,7 +569,6 @@ foreign-id | game/audio/music_variants.gd | 1 | game-developer | step 3
 foreign-id | game/audio/sfx_synth.gd | 2 | game-developer | step 5
 foreign-id | game/combat/strike.gd | 1 | game-developer | step 1
 foreign-id | game/core/stage_cue.gd | 4 | game-developer | step 1
-foreign-id | game/core/world_time.gd | 5 | game-developer | step 1
 foreign-id | game/drum/aim_shape.gd | 2 | game-developer | step 2
 foreign-id | game/drum/augments.gd | 15 | game-developer | step 2
 foreign-id | game/drum/drum.gd | 7 | game-developer | step 2
@@ -2448,7 +2447,7 @@ static-state | game/combat/crit.gd | 3 | game-developer | step 1
 static-state | game/core/psychosis_live.gd | 2 | game-developer | step 1
 static-state | game/core/save/meta_store.gd | 4 | game-developer | step 1
 static-state | game/core/save/save_file.gd | 4 | game-developer | step 1
-static-state | game/core/world_time.gd | 9 | game-developer | step 1
+static-state | game/core/world_time.gd | 8 | game-developer | step 1
 static-state | game/drum/hot_billet_look.gd | 1 | game-developer | step 2
 static-state | game/drum/psychosis.gd | 1 | game-developer | step 2
 static-state | game/drum/shooter_effects.gd | 1 | game-developer | step 2
@@ -2495,14 +2494,12 @@ string-access | game/art/shredder_look.gd | 4 | game-developer-3 | step 1
 string-access | game/art/swap_look.gd | 4 | game-developer-3 | step 1
 string-access | game/audio/enemy_sfx.gd | 8 | game-developer | step 5
 string-access | game/audio/hero_world_sounds.gd | 2 | game-developer | step 5
-string-access | game/core/world_time.gd | 3 | game-developer | step 1
 string-access | game/drum/desync_look.gd | 1 | game-developer | step 2
 string-access | game/drum/thorns_look.gd | 1 | game-developer | step 2
 string-access | game/enemies/boss.gd | 1 | game-developer | step 1
 string-access | game/enemies/boss_death.gd | 1 | game-developer | step 1
 string-access | game/enemies/boss_guards.gd | 1 | game-developer | step 1
 string-access | game/enemies/boss_tenants.gd | 7 | game-developer | step 1
-string-access | game/enemies/copier.gd | 1 | game-developer | step 1
 string-access | game/enemies/enemy.gd | 1 | game-developer | step 1
 string-access | game/enemies/piano_bite.gd | 1 | game-developer | step 1
 string-access | game/enemies/rivet.gd | 2 | game-developer | step 1
@@ -2526,7 +2523,6 @@ string-access | game/run/director/events.gd | 2 | game-developer | step 3
 string-access | game/run/director/fight.gd | 2 | game-developer | step 3
 string-access | game/run/director/purchases.gd | 2 | game-developer | step 3
 string-access | game/run/director/rooms.gd | 2 | game-developer | step 3
-string-access | game/run/easter/night_shift.gd | 1 | game-developer | step 3
 string-access | game/run/house_voice.gd | 1 | game-developer | step 3
 string-access | game/run/run_director.gd | 1 | game-developer | step 3
 string-access | game/run/run_log.gd | 12 | game-developer | step 3
@@ -2545,7 +2541,6 @@ string-access | game/ui/card_choice_screen.gd | 5 | game-developer-3 | step 5
 string-access | game/ui/debug_hud.gd | 2 | game-developer-3 | step 5
 string-access | game/ui/psychosis_bar.gd | 3 | game-developer-3 | step 5
 string-access | game/waves/typist_gate.gd | 2 | game-developer | step 2
-string-access | game/waves/wave_director.gd | 1 | game-developer | step 2
 test-default-literal | game/tests/qa/test_qa_boss.gd | 2 | game-qa-setup | step 6
 test-default-literal | game/tests/qa/test_qa_boss_cleaner.gd | 1 | game-qa-setup | step 6
 test-default-literal | game/tests/qa/test_qa_boss_concierge.gd | 1 | game-qa-setup | step 6
