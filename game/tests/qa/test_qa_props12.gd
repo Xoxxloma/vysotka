@@ -351,3 +351,52 @@ func test_the_knob_acts_from_the_next_room() -> bool:
 		check(not path.is_empty(), "§8g.1/R-55 at 1.6 a way from the enemies' way in at %s" % entry.global_position)
 	await finish()
 	return true
+
+
+## The free stretch of `layout`'s wall at its wall kit `kit` (a decor item): between the nearest ends of the
+## wall's mounts (neon, posters, signs) either side of it; -1 when the kit is not on a wall or not bounded.
+static func _free_at_kit(layout: RoomLayout, kit: String) -> float:
+	for item: Dictionary in layout.decor:
+		var kind: String = item.get("kind", "")
+		var kit_name: String = item.get("kit", "")
+		if kind != "kit" or kit_name != kit:
+			continue
+		var at: Vector2 = item["at"]
+		var low := -INF
+		var high := INF
+		for mount: Dictionary in layout.mounts:
+			var inward: Vector2 = mount["inward"]
+			var along := Vector2(absf(inward.y), absf(inward.x))
+			var centre: Vector2 = mount["at"]
+			# The mount's wall the kit's: the kit hangs on it, within 0.1 m.
+			if absf((centre - at).dot(inward)) > 0.1:
+				continue
+			var width: float = mount["width"]
+			var half := width * 0.5
+			var t := (centre - at).dot(along)
+			if t < 0.0:
+				low = maxf(low, t + half)
+			else:
+				high = minf(high, t - half)
+		if is_finite(low) and is_finite(high):
+			return high - low
+	return -1.0
+
+
+## 1: the knobs act from the next room - the wall's things too. The stretch of a wall the neon and the posters
+## leave to a wall kit (the shaft room's electrical cabinet) follows its size at the knob: narrower at
+## props/scale 1.0 than at the default 1.3, by about the kit's own 0.3 of its width, and the default's again after,
+## whatever was built before (Q-46 in docs/qa/acceptance.md: a width kept from the first room's knob).
+func test_the_wall_things_follow_the_knob_from_the_next_room() -> bool:
+	var room := &"t2_shaft_room"
+	var kit := "electrical"
+	var before := _free_at_kit(RoomTemplates.make(room, false, AssemblyPicks.new(), 0), kit)
+	knob(&"props/scale", 1.0)
+	var small := _free_at_kit(RoomTemplates.make(room, false, AssemblyPicks.new(), 0), kit)
+	unknob(&"props/scale")
+	var after := _free_at_kit(RoomTemplates.make(room, false, AssemblyPicks.new(), 0), kit)
+	check(before > 0.0 and small > 0.0, "control: the %s's stretch bounded by mounts in %s: %.2f, %.2f" % [kit, room, before, small])
+	# At 1.3 the kit is 1.3 times its width at 1.0: the stretch shorter by 0.3 / 1.3 of it at 1.3 at least.
+	check(small < before - 0.5, "§8g.1 at props/scale 1.0 the %s's stretch of its wall narrower than at 1.3: %.2f, %.2f" % [kit, small, before])
+	check_near(after, before, "§8g.1 back at the default the %s's stretch as before (no room's knob kept)" % kit, 0.001)
+	return true

@@ -34,6 +34,7 @@ const TUBE_CLEAR := 0.3
 ## The mains of the technical floor lie this low (§8г.20).
 const MAINS_TOP := 0.8
 
+## Wall kits' extents along x before the props' scale (_width_of).
 static var _widths: Dictionary[String, float] = {}
 static var _tops: Dictionary[String, float] = {}
 ## A neon tube on the far wall every this many metres, at this height, of this length.
@@ -409,10 +410,11 @@ static func _top_of(name: String) -> float:
 	return _tops[name]
 
 
-## How wide wall kit `name` is (its things' extent along x), cached.
+## How wide wall kit `name` is (its things' extent along x) at the props' scale of now (§8g.1: the knob acts
+## from the next room); the extent before the scale cached, the scale read each time.
 static func _width_of(name: String) -> float:
 	if not _widths.has(name):
-		var width := 1.0
+		var extent := -1.0
 		var scene := Kit.scene_of(name)
 		if scene != null:
 			var kit := scene.instantiate() as Kit
@@ -424,10 +426,11 @@ static func _width_of(name: String) -> float:
 					low = minf(low, item.position.x - item.size.x * 0.5)
 					high = maxf(high, item.position.x + item.size.x * 0.5)
 			if high > low:
-				width = (high - low) * PropScale.of_kit(name)
+				extent = high - low
 			kit.free()
-		_widths[name] = width
-	return _widths[name]
+		_widths[name] = extent
+	# -1: no kit or no things - 1 m, unscaled.
+	return _widths[name] * PropScale.of_kit(name) if _widths[name] >= 0.0 else 1.0
 
 
 ## Where the room's cold neon tubes hang (RoomMounts keeps the neon signs off them - a sign laid over a tube
