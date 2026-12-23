@@ -234,8 +234,9 @@ func over_shaft(arena: Arena) -> bool:
 ## A hazard of the room the enemy touches takes it (rules §2.17), blamed on `kind` and `source` (the player's last
 ## hit; untyped: it may be freed by now, and a freed one cannot pass a typed argument): true when one did.
 func env_take(kind: StringName, source: Variant) -> bool:
+	var by := _live(source)
 	for target in EnvTargets.targets(_body):
-		if target.is_ready() and target.touches(_body) and target.take(_body, kind, source):
+		if target.is_ready() and target.touches(_body) and target.take(_body, kind, by):
 			return true
 	return false
 
@@ -257,7 +258,7 @@ func fall(kind: StringName, source: Variant, tag: StringName = HitInfo.TAG_SHAFT
 	# A hazard of the room took it (a hatch, the gallery's drop): not the shaft.
 	if what != &"":
 		Events.env_took.emit(_body, what)
-	var hit := HitInfo.make(_body.health.hp + _body.health.max_hp, kind, source, Vector3.ZERO, 0.0, tag)
+	var hit := HitInfo.make(_body.health.hp + _body.health.max_hp, kind, _live(source), Vector3.ZERO, 0.0, tag)
 	hit.true_damage = true
 	_body.health.invulnerable = false
 	_body.health.apply_hit(hit)
@@ -266,3 +267,8 @@ func fall(kind: StringName, source: Variant, tag: StringName = HitInfo.TAG_SHAFT
 
 func _tuned(key: StringName) -> float:
 	return _knob.call(_body, key)
+
+
+## `source` typed for a typed argument: a freed one (the player's last hit may be gone) is none.
+static func _live(source: Variant) -> Node:
+	return (source as Node) if is_instance_valid(source) else null

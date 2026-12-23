@@ -148,13 +148,13 @@ func test_no_slow_on_an_elite_or_a_boss() -> bool:
 	_stage()
 	var elite := _creep(Vector3(-2.0, 0.0, -3.0), false, true)
 	var desk := _creep(Vector3(2.0, 0.0, -3.0))
-	desk.role = &"kadr"
+	desk.traits.append(Traits.DAZE_PROOF)
 	var plain := _creep(Vector3(0.0, 0.0, -5.0))
 	await physics_frames(2)
 	for enemy: Enemy in [elite, desk, plain]:
 		enemy.slow(2.0, 0.5)
 	check(not elite.is_slowed() and is_equal_approx(WorldTime.of(elite), 1.0), "81.3 an elite never slowed")
-	check(not desk.is_slowed() and is_equal_approx(WorldTime.of(desk), 1.0), "81.3 the Kadrovik's role never slowed")
+	check(not desk.is_slowed() and is_equal_approx(WorldTime.of(desk), 1.0), "81.3 a daze-proof body (the Kadrovik's trait) never slowed")
 	check(plain.is_slowed(), "control: a plain one slowed")
 	return true
 
