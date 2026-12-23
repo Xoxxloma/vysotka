@@ -76,10 +76,10 @@ func test_the_tour_s_ten_rooms_feet_things_and_doors() -> bool:
 ## The room's neighbour in place (2 s at most): its event's id.
 func _room_ready() -> StringName:
 	var until := clock.now + 2.0
-	while (director.resident() == null or StringName(director.room_info().get("type", &"")) != &"event") and clock.now < until:
+	while (director.resident() == null or StringName(director.room_info().type) != &"event") and clock.now < until:
 		await physics_frames(1)
 	await game_seconds(0.5)
-	return StringName(director.room_info().get("event", &""))
+	return StringName(director.room_info().event)
 
 
 func _way_on() -> Door:

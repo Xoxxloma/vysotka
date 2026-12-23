@@ -156,11 +156,11 @@ func test_snitch_told_on_plus_30_and_a_wave_more_in_the_next_fight() -> bool:
 	_director.run.room = room
 	_director.start_room()
 	await physics_frames(2)
-	var more := int(_director.room_info().get("waves", 0))
+	var more := int(_director.room_info().waves)
 	check_eq(_director.run.extra_waves, 0, "§8ш.6 spent in the next fighting room")
 	_director.start_room()
 	await physics_frames(2)
-	check_eq(more, int(_director.room_info().get("waves", 0)) + 1, "§8ш.6 one wave more than it has")
+	check_eq(more, int(_director.room_info().waves) + 1, "§8ш.6 one wave more than it has")
 	return true
 
 

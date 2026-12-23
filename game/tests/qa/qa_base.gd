@@ -336,7 +336,7 @@ func finish() -> void:
 	main = null
 	await frames(2)
 	# §8н.8: a death's summary waits for the next scene in a static - not the next test's.
-	StoryDirector.pending_summary = {}
+	StoryDirector.pending_summary = null
 	Tuning.remove_modifiers_with_prefix(KNOB_PREFIX)
 	Tuning.remove_modifiers_with_prefix(LEGACY_PREFIX)
 	code_defaults = false

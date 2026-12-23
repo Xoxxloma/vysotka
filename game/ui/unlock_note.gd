@@ -1,6 +1,6 @@
 ## What the run opened between runs (card level ceiling, style rungs, crossings by `meta/unlock_stage`): a strip
 ## under the run summary's head, «ОТКРЫТО» in Palette.UI_HEAD and the openings in cream; nothing when none.
-## Reads the summary's "unlocked" lines, or "unlock_from"/"unlock_to" stages via STAGE_KEYS.
+## Reads the summary's stages, unlock_from to unlock_to, via STAGE_KEYS.
 extends PanelContainer
 
 const TITLE_KEY := &"UNLOCK_TITLE"
@@ -41,7 +41,7 @@ func _init() -> void:
 
 
 ## Shows what `summary` says the run opened; hidden with nothing.
-func show_for(summary: Dictionary) -> void:
+func show_for(summary: RunSummary) -> void:
 	var lines := lines_of(summary)
 	_words.text = SEP.join(lines)
 	visible = not lines.is_empty()
@@ -52,16 +52,11 @@ func text() -> String:
 	return "%s %s" % [_title.text, _words.text] if visible else ""
 
 
-## What `summary` opened, a line each: its "unlocked", else its stages' lines.
-static func lines_of(summary: Dictionary) -> PackedStringArray:
+## What `summary` opened, a line each: its stages' lines.
+static func lines_of(summary: RunSummary) -> PackedStringArray:
 	var out := PackedStringArray()
-	for line in summary.get("unlocked", []):
-		if not str(line).is_empty():
-			out.append(str(line))
-	if not out.is_empty() or not summary.has("unlock_to"):
-		return out
-	var from := clampi(int(summary.get("unlock_from", 0)), 0, STAGE_KEYS.size() - 1)
-	var to := clampi(int(summary.get("unlock_to", 0)), 0, STAGE_KEYS.size() - 1)
+	var from := clampi(summary.unlock_from, 0, STAGE_KEYS.size() - 1)
+	var to := clampi(summary.unlock_to, 0, STAGE_KEYS.size() - 1)
 	for stage in range(from + 1, to + 1):
 		out.append(_word(STAGE_KEYS[stage], STAGE_WORDS[stage]))
 	return out

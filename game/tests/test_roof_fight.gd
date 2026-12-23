@@ -17,7 +17,7 @@ var _director: RunDirector
 var _waves: WaveDirector
 var _arena: Arena
 var _player: CharacterBody3D
-var _ended: Array[Dictionary] = []
+var _ended: Array[RunSummary] = []
 var _fell: Array[Dictionary] = []
 var _event: Array[Dictionary] = []
 var _scene: Node
@@ -87,8 +87,9 @@ func _on_the_roof(seed: int) -> void:
 	_ended = []
 	_fell = []
 	_event = []
-	_director.run_ended.connect(func(summary: Dictionary) -> void: _ended.append(summary))
-	_director.core_fell.connect(func(info: Dictionary) -> void: _fell.append(info))
+	_director.run_ended.connect(func(summary: RunSummary) -> void: _ended.append(summary))
+	_director.core_fell.connect(func(passes: int, _breakthroughs: int, light: Vector3, hatch: Vector3) -> void:
+		_fell.append({"passes": passes, "light": light, "hatch": hatch}))
 	Events.roof_core_fell.connect(_on_event)
 	_director.begin(seed)
 	await physics_frames(3)
@@ -200,7 +201,7 @@ func test_the_core_s_fall_drops_the_roof_counts_the_pass_and_wins_the_run() -> b
 func test_hold_roof_keeps_the_run_till_finish_roof() -> bool:
 	_knob(&"roof/fall_sec", 0.2)
 	await _on_the_roof(2304)
-	_director.core_fell.connect(func(_info: Dictionary) -> void: _director.hold_roof())
+	_director.core_fell.connect(func(_passes: int, _breakthroughs: int, _light: Vector3, _hatch: Vector3) -> void: _director.hold_roof())
 	var core := _director.house_core()
 	for antenna in core.standing():
 		antenna.hurtbox.take_hit(HitInfo.make(9999.0, HitInfo.KIND_DRUM, _player))

@@ -4,6 +4,7 @@
 extends "res://tests/qa/qa_base.gd"
 
 const PAUSE47 := preload("res://tests/qa/test_qa_pause47.gd")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const SHELTER := {&"story/intro": 1.0, &"run/basement": 1.0, &"wave/spawn_telegraph": 0.0}
 ## §8яж.7 by the numbers.
@@ -34,7 +35,7 @@ func _done() -> void:
 	await finish()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
 	MetaStore.path = ""
-	StoryDirector.pending_summary = {}
+	StoryDirector.pending_summary = null
 
 
 func _frame_1600() -> void:
@@ -159,11 +160,11 @@ func _check_names(views: Array[Node], what: String) -> void:
 
 
 ## The longest end: two tiers, every row of the short results, 16 cards (long names, posters, frames).
-static func _longest(cards: Array[StringName]) -> Dictionary:
+static func _longest(cards: Array[StringName]) -> RunSummary:
 	var taken := {}
 	for index in cards.size():
 		taken[cards[index]] = 2 if index == 0 else 1
-	return {
+	return Contracts.summary({
 		"victory": false, "level": 2, "tier": 2, "tier_name": "Цеха", "room": 5, "rooms": 7, "rooms_done": 11, "scrap": 140,
 		"psychosis": 72.0, "time_sec": 1234.0, "kills": 87, "seed": 123456, "killer": "Громила", "cards": taken,
 		"stats": {
@@ -181,7 +182,7 @@ static func _longest(cards: Array[StringName]) -> Dictionary:
 			"misfires": {"empty": 4, "tax": 2, "jammed": 1}, "misfires_total": 7,
 			"broken": {"hit": 3, "stun": 1}, "broken_total": 4, "psychosis_peak": 96.0, "psychosis_floor": 30.0,
 		},
-	}
+	})
 
 
 ## Out of the shelter by its door (E); true when in room 1.
@@ -198,16 +199,16 @@ func _out_of_the_shelter() -> bool:
 	return false
 
 
-## The hero killed; the summary the run ended with (or {}).
-func _die() -> Dictionary:
-	var ended: Array[Dictionary] = []
-	director.run_ended.connect(func(summary: Dictionary) -> void: ended.append(summary))
+## The hero killed; the summary the run ended with (or null).
+func _die() -> RunSummary:
+	var ended: Array[RunSummary] = []
+	director.run_ended.connect(func(summary: RunSummary) -> void: ended.append(summary))
 	knob(&"player/hurt_invuln", 0.0)
 	player.health.apply_hit(HitInfo.make(player.health.hp + 1000.0, HitInfo.KIND_MELEE))
 	var until := clock.now + 10.0
 	while clock.now < until and ended.is_empty():
 		await physics_frames(1)
-	return ended[0] if not ended.is_empty() else {}
+	return ended[0] if not ended.is_empty() else null
 
 
 ## The plate after a real death: the pause's design, the heading and tiles, results left and cards
@@ -232,8 +233,8 @@ func test_the_plate_after_a_death_in_the_pause_s_design() -> bool:
 	_take(taken)
 	catch_restarts()
 	var summary := await _die()
-	check(not summary.is_empty(), "control: the run ended")
-	var cards: Dictionary = summary.get("cards", {})
+	check(summary != null, "control: the run ended")
+	var cards: Dictionary = summary.cards if summary != null else {}
 	check_eq(cards, taken, "§8яж.7 summary()[\"cards\"]: {id: times}")
 	check_eq(cards.keys(), taken.keys(), "§8яж.7 the cards in the order taken")
 	var log_node := main.find_child("RunLog", true, false)
@@ -271,7 +272,7 @@ func test_the_plate_after_a_death_in_the_pause_s_design() -> bool:
 			tiles.append("%s %s" % [word.text, number.text])
 			check(word.get_global_rect().position.y >= number.get_global_rect().end.y - 6.0, "§8яж.7 the tile's word under its number («%s»)" % word.text)
 			check(number.get_theme_font_size(&"font_size") > word.get_theme_font_size(&"font_size"), "§8яж.7 the tile's number large («%s»)" % number.text)
-	check_eq(", ".join(tiles), "комнат %d, лом +%d, психоз %d" % [int(summary.get("rooms_done", -1)), int(summary.get("scrap", -1)), roundi(float(summary.get("psychosis", 0.0)))], "§8яж.7 its numbers, a tile each")
+	check_eq(", ".join(tiles), "комнат %d, лом +%d, психоз %d" % [summary.rooms_done, summary.scrap, roundi(summary.psychosis)], "§8яж.7 its numbers, a tile each")
 	check(plate.tiles.get_global_rect().position.x >= plate.label.get_global_rect().end.x, "§8яж.7 the tiles beside the heading")
 	check(plate.stats.visible and plate.cards.visible, "§8яж.7 the results and the cards shown")
 	check(plate.stats.get_global_rect().end.x <= plate.cards.get_global_rect().position.x, "§8яж.7 the results on the left, «Улучшения» on the right")
@@ -350,7 +351,7 @@ func test_the_longest_plate_14_cards_in_rows_of_7() -> bool:
 	_check_names(views, "the plate")
 	_check_plate(plate.panel, "the longest plate")
 	_check_inks(plate.panel, "the longest plate")
-	summary["cards"] = {}
+	summary.cards = {}
 	plate.show_summary(summary)
 	await frames(2)
 	check(_visible_labels(plate.panel, UPGRADES_WORD).is_empty(), "§8яж.7 no cards - no «Улучшения»")

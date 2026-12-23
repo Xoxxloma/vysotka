@@ -19,11 +19,11 @@ var _director: RunDirector
 var _waves: WaveDirector
 var _arena: Arena
 var _player: HeroStub
-var _rooms: Array[Dictionary] = []
-var _tier_rooms: Array[Dictionary] = []
+var _rooms: Array[RoomInfo] = []
+var _tier_rooms: Array[RoomInfo] = []
 var _paths: Array[StringName] = []
 var _doors: Array = []
-var _ended: Array[Dictionary] = []
+var _ended: Array[RunSummary] = []
 var _healed: Array[float] = []
 
 
@@ -74,9 +74,9 @@ func _build(boss: PackedScene = null) -> void:
 	_doors = []
 	_ended = []
 	_healed = []
-	_director.room_started.connect(func(info: Dictionary) -> void: _rooms.append(info))
+	_director.room_started.connect(func(info: RoomInfo) -> void: _rooms.append(info))
 	_director.doors_opened.connect(func(kinds: Array[StringName]) -> void: _doors.append(kinds))
-	_director.run_ended.connect(func(summary: Dictionary) -> void: _ended.append(summary))
+	_director.run_ended.connect(func(summary: RunSummary) -> void: _ended.append(summary))
 	if not Events.tier_room_started.is_connected(_on_tier_room):
 		Events.tier_room_started.connect(_on_tier_room)
 	if not Events.path_chosen.is_connected(_on_path):
@@ -85,7 +85,7 @@ func _build(boss: PackedScene = null) -> void:
 		Events.player_healed.connect(_on_healed)
 
 
-func _on_tier_room(info: Dictionary) -> void:
+func _on_tier_room(info: RoomInfo) -> void:
 	_tier_rooms.append(info)
 
 
@@ -156,19 +156,19 @@ func test_the_tier_runs_from_its_first_room_to_the_boss() -> bool:
 	for room in range(1, plan.size() + 1):
 		check_eq(_director.run.room, room, "control: room %d" % room)
 		var info := _director.room_info()
-		check_eq(info.get("type"), plan.type_of(room), "room %d: its type in room_info" % room)
-		check_eq(info.get("tier_rooms"), plan.size(), "and the rooms of the tier")
-		check(not _tier_rooms.is_empty() and _tier_rooms[-1].get("tier_room") == room, "Events.tier_room_started for room %d" % room)
-		var type: StringName = info["type"]
+		check_eq(info.type, plan.type_of(room), "room %d: its type in room_info" % room)
+		check_eq(info.tier_rooms, plan.size(), "and the rooms of the tier")
+		check(not _tier_rooms.is_empty() and _tier_rooms[-1].tier_room == room, "Events.tier_room_started for room %d" % room)
+		var type: StringName = info.type
 		if Tiers.FIGHTING.has(type):
-			var key := TierPlan.room_key(info["template"], info["mirrored"])
+			var key := TierPlan.room_key(info.template, info.mirrored)
 			check(not used.has(key), "§8а.8 room %d is no room seen before: %s" % [room, key])
 			used[key] = true
 			# Rules §8ж.1 (task 14): the elite room's third wave in the second half only.
 			var waves := {Tiers.SKIRMISH: 2, Tiers.FIGHT: 3, Tiers.HORDE: 4, Tiers.ELITE: 3 if plan.rooms[room - 1]["second_half"] else 2}
-			check_eq(info["waves"], waves[type], "§8ж.1 room %d, %s: its waves" % [room, type])
-			check(TierPlan.pool(info["place_path"]).has(info["template"]), "room %d from the pool of its place %s" % [room, info["place_path"]])
-			check_eq(info["path"], _director.run.path, "R-36 the room counts by the path chosen, wherever its place came from")
+			check_eq(info.waves, waves[type], "§8ж.1 room %d, %s: its waves" % [room, type])
+			check(TierPlan.pool(info.place_path).has(info.template), "room %d from the pool of its place %s" % [room, info.place_path])
+			check_eq(info.path, _director.run.path, "R-36 the room counts by the path chosen, wherever its place came from")
 		if type == Tiers.REST or type == Tiers.REST_BOSS:
 			check_eq(_director.state, RunDirector.State.CLEARED, "a rest: nobody there, the door open")
 		if type == Tiers.BOSS:
@@ -188,7 +188,7 @@ func test_the_tier_runs_from_its_first_room_to_the_boss() -> bool:
 		else:
 			check_eq(kinds, [Door.KIND_NEXT] as Array[StringName], "no fork after room %d: one way on" % room)
 			await _take_door(Door.KIND_NEXT)
-	check(not _ended.is_empty() and _ended[-1]["victory"], "§8а.15 the boss's room cleared: the tier is won")
+	check(not _ended.is_empty() and _ended[-1].victory, "§8а.15 the boss's room cleared: the tier is won")
 	check_eq(_director.state, RunDirector.State.VICTORY, "«ЯРУС ПРОЙДЕН»")
 	return true
 
@@ -274,7 +274,7 @@ func test_a_run_can_start_at_the_boss() -> bool:
 		check_eq(_director.room_type(), Tiers.BOSS, "her room")
 		check_eq(_rooms.size(), 1, "the run's first room is hers")
 		if not _rooms.is_empty():
-			check_eq(String(_rooms[0].get("template", "")), String(RoomTemplates.TIER_BOSS), "her arena")
+			check_eq(String(_rooms[0].template), String(RoomTemplates.TIER_BOSS), "her arena")
 		var bosses := _waves.get_enemies().filter(func(enemy: Node3D) -> bool: return enemy.get(&"role") == RunDirector.BOSS)
 		check_eq(bosses.size(), 1, "she is there")
 		Events.boss_fell.emit(null)

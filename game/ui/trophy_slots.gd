@@ -113,14 +113,14 @@ static func heading() -> String:
 	return Strings.of(HEAD_KEY)
 
 
-## The run's summary for its end's plate and screen (RunCards): "trophies" - the
+## The run's summary for its end's plate and screen (RunCards): its trophies - the
 ## four slots' ids as the run ended, read off the drum (kept when said already).
-static func into_summary(summary: Dictionary, tree: SceneTree) -> void:
-	if summary.has("trophies") or tree == null:
+static func into_summary(summary: RunSummary, tree: SceneTree) -> void:
+	if not summary.trophies.is_empty() or tree == null:
 		return
 	var controller := tree.get_first_node_in_group(Groups.DRUM_CONTROLLER) as DrumController
 	if controller != null and controller.rewards():
-		summary["trophies"] = controller.trophy_slots()
+		summary.trophies = controller.trophy_slots()
 
 
 ## Slot `index` of a summary's "trophies" as DrumController.trophy_slot says one, at

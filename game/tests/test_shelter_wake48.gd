@@ -15,7 +15,7 @@ func pinned() -> Dictionary:
 
 
 func cleanup() -> void:
-	StoryDirector.pending_summary = {}
+	StoryDirector.pending_summary = null
 	Input.action_release(&"interact")
 	Input.action_release(&"move_down")
 	if tree != null:

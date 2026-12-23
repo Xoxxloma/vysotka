@@ -47,7 +47,7 @@ func test_the_rooms_and_their_doors_wear_no_signal() -> bool:
 			break
 		await clear_room()
 		fork = fork or open_doors().size() >= 2
-		var type: StringName = director.room_info().get("type", &"")
+		var type: StringName = director.room_info().type
 		rest = rest or type in [&"rest", &"rest_boss"]
 		_scan("room %s cleared, its doors open" % room_label())
 		check(await walk_through(next_door()), "control: on from %s" % room_label())
@@ -79,12 +79,12 @@ func test_the_tier_2_rooms_and_their_doors_wear_no_signal() -> bool:
 		await physics_frames(5)
 		check(await _up_to_tier_room_1(), "control: tier 2's room 1 (seed %d)" % run_seed)
 		for step in 9:
-			var info: Dictionary = director.room_info()
-			if StringName(info.get("type", &"")) in [&"boss", &"rest_boss"]:
+			var info := director.room_info()
+			if StringName(info.type) in [&"boss", &"rest_boss"]:
 				break
 			await clear_room()
 			await physics_frames(8)
-			var name := String(info.get("template", arena.layout.id if arena.layout != null else "?"))
+			var name := String(info.template)
 			if not seen.has(name) or (arena.layout != null and arena.layout.shaft.has_area() and pits == 0):
 				seen.append(name)
 				if arena.layout != null and arena.layout.shaft.has_area():

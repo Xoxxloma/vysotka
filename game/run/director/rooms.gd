@@ -26,8 +26,9 @@ var _armor_filled: bool = false
 ## (TierComposer.crowded: the typists' or the dense room) - its music's and TypistGate's cap (WaveDirector.crowded).
 var _crowd: bool = false
 ## The room in progress as room_started told it (RunDirector.room_info(), the run's log): its type, place,
-## waves, marks. A room the rooms part does not start sets it whole (set_info), a part adds its mark (mark).
-var _info: Dictionary = {}
+## waves, marks; null before the first. A room the rooms part does not start sets it whole (set_info), a part adds
+## its mark on info().
+var _info: RoomInfo
 ## The waves of the room in progress as the tier's plan made them: each a list of {role, elite}. Empty in a rest room.
 var room_waves: Array = []
 
@@ -40,19 +41,15 @@ func _init(director: RunDirector) -> void:
 	HOUSE_STAGE.register()
 
 
-## The room in progress's info as it is (RunDirector.room_info() hands out a copy).
-func info() -> Dictionary:
+## The room in progress's info as it is, null before the first (RunDirector.room_info() hands out a copy): a part
+## marks its own on it (its decree, its event, its stray's board).
+func info() -> RoomInfo:
 	return _info
 
 
 ## A room this part does not start (the shelter, the hall, an easter's room, the Host's studio): `whole` its info.
-func set_info(whole: Dictionary) -> void:
+func set_info(whole: RoomInfo) -> void:
 	_info = whole
-
-
-## The room in progress's `key` told as `value` (its decree, its event, its stray's board).
-func mark(key: String, value: Variant) -> void:
-	_info[key] = value
 
 
 ## A room with no waves of the tier's (an easter's).
@@ -283,7 +280,7 @@ func _start_tier_room() -> void:
 	ctx.waves.crowded = _crowd and Tiers.FIGHTING.has(type)
 	_info = _told_room(slot, pick, decree_id, layout, waves.size())
 	ctx.purchases.reseed_loot()
-	Events.tier_room_started.emit(_info.duplicate())
+	Events.tier_room_started.emit(_info.copy())
 	if not waves.is_empty():
 		_begin_fight(layout, waves, boss)
 	else:
@@ -430,40 +427,46 @@ func _room_wave_defs(type: StringName, rules: Array, boss: BossRoom) -> Array[Wa
 
 
 ## The room's info as room_started tells it (RunDirector.room_info(), the run's log); its soft start entered.
-func _told_room(slot: Dictionary, pick: Dictionary, decree_id: StringName, layout: RoomLayout, wave_count: int) -> Dictionary:
+func _told_room(slot: Dictionary, pick: Dictionary, decree_id: StringName, layout: RoomLayout, wave_count: int) -> RoomInfo:
 	var type: StringName = slot["type"]
-	var second: bool = slot["second_half"]
 	var is_fight := wave_count > 0
-	var soft := TierPlan.SOFT_START.enter(d.run, fighting_ordinal(), ctx.fight.player_health().hp if ctx.fight.player_health() != null else -1.0)
-	var told := {
-		# Rules §8с.1: the tier (1; 2 the workshops) and how many the run may go through.
-		"level": d.run.level,
-		"room": d.run.room,
-		"rooms": ctx.plan.size(),
-		"levels": maxi(d.run.level, d.last_tier()),
-		"fight": is_fight,
-		"kind": Tiers.FIGHT if is_fight else Tiers.REST,
-		"choice": false,
-		"layout": layout.id,
-		"waves": wave_count,
-		"type": type,
-		# §8а.8: only the place is borrowed from a neighbour's pool; the enemies, rewards, scrap go by the chosen path.
-		"path": d.run.path,
-		"place_path": pick["path"],
-		"template": pick["template"],
-		"mirrored": pick["mirrored"],
-		"tier_room": d.run.room,
-		"tier_rooms": ctx.plan.size(),
-		"second_half": second,
-		# §8як.17: its number among the tier's fighting rooms (0 a rest, the boss); §8ят: soft 1 a soft one.
-		"ordinal": fighting_ordinal(), "soft": 1 if soft else 0,
-		# §8ям: its decree's id, &"" none.
-		"decree": decree_id if ctx.decrees.decree != null else &"",
-		# Rules §8а.16: the next room's type is known (a fork chooses its place, not
-		# its type); with §8б a fork's path may change it (§8б.18): not said there.
-		"next_type": &"" if slot["fork_after"] and d.rewards_on() else ctx.plan.type_of(d.run.room + 1),
-	}
-	told.merge(_music_marks(type, slot, told["decree"], is_fight))
+	var told := _room_of(type, layout, is_fight, wave_count)
+	# §8а.8: only the place is borrowed from a neighbour's pool; the enemies, rewards, scrap go by the chosen path.
+	told.place_path = pick["path"]
+	told.template = pick["template"]
+	told.mirrored = pick["mirrored"]
+	told.second_half = slot["second_half"]
+	# §8як.17: its number among the tier's fighting rooms (0 a rest, the boss); §8ят: a soft one.
+	told.ordinal = fighting_ordinal()
+	told.soft = TierPlan.SOFT_START.enter(d.run, told.ordinal, ctx.fight.player_health().hp if ctx.fight.player_health() != null else -1.0)
+	# §8ям: its decree's id, &"" none.
+	told.decree = decree_id if ctx.decrees.decree != null else &""
+	# Rules §8а.16: the next room's type is known (a fork chooses its place, not
+	# its type); with §8б a fork's path may change it (§8б.18): not said there.
+	told.next_type = &"" if slot["fork_after"] and d.rewards_on() else ctx.plan.type_of(d.run.room + 1)
+	_music_marks(told, slot)
+	return told
+
+
+## A room of the tier's plan as the run tells it: its place in the tier (rules §8с.1: the tier - 1, 2 the workshops -
+## and how many the run may go through), its kind and waves, its path; the template its layout's, not mirrored.
+func _room_of(type: StringName, layout: RoomLayout, is_fight: bool, wave_count: int) -> RoomInfo:
+	var told := RoomInfo.new()
+	told.level = d.run.level
+	told.room = d.run.room
+	told.rooms = ctx.plan.size()
+	told.levels = maxi(d.run.level, d.last_tier())
+	told.fight = is_fight
+	told.kind = Tiers.FIGHT if is_fight else Tiers.REST
+	told.layout = layout.id
+	told.waves = wave_count
+	told.type = type
+	told.path = d.run.path
+	told.place_path = d.run.path
+	told.template = layout.id
+	told.tier_room = d.run.room
+	told.tier_rooms = ctx.plan.size()
+	told.next_type = ctx.plan.type_of(d.run.room + 1)
 	return told
 
 
@@ -471,7 +474,7 @@ func _told_room(slot: Dictionary, pick: Dictionary, decree_id: StringName, layou
 ## room's word on it (BossRoom.on_begun).
 func _begin_fight(layout: RoomLayout, waves: Array[WaveDef], boss: BossRoom) -> void:
 	d.set_state(RunDirector.State.FIGHT)
-	d.room_started.emit(_info.duplicate())
+	d.room_started.emit(_info.copy())
 	var took := boss != null and boss.begin(waves)
 	if not took:
 		# §8ш.3: the snitch's word - the elites to come with no shield.
@@ -492,8 +495,8 @@ func _begin_quiet(type: StringName, layout: RoomLayout) -> void:
 	ctx.waves.stop()
 	d.set_state(RunDirector.State.CLEARED)
 	if type == Tiers.EVENT and ctx.events.event_id != &"":  # §8ш.7: known as told (drawn with its room, §8яр.1).
-		_info["event"] = ctx.events.event_id
-	d.room_started.emit(_info.duplicate())
+		_info.event = ctx.events.event_id
+	d.room_started.emit(_info.copy())
 	if type == Tiers.EVENT:
 		ctx.events.start_event(layout)
 	else:
@@ -602,18 +605,15 @@ func _start_stairs() -> void:
 	else:
 		ctx.hero.global_position = ctx.arena.get_player_spawn()
 	room_waves = []
-	_info = {
-		"level": d.run.level, "room": 0, "rooms": ctx.plan.size(), "levels": maxi(d.run.level, d.last_tier()),
-		"fight": false, "kind": Tiers.REST, "choice": false, "layout": layout.id, "waves": 0,
-		"type": Tiers.STAIRWAY, "path": d.run.path, "place_path": d.run.path,
-		"template": RoomTemplates.STAIRWAY, "mirrored": false,
-		"tier_room": 0, "tier_rooms": ctx.plan.size(), "second_half": false,
-		"next_type": ctx.plan.type_of(1),
-	}
+	_info = _room_of(Tiers.STAIRWAY, layout, false, 0)
+	_info.room = 0
+	_info.tier_room = 0
+	_info.template = RoomTemplates.STAIRWAY
+	_info.next_type = ctx.plan.type_of(1)
 	ctx.purchases.reseed_loot()
-	Events.tier_room_started.emit(_info.duplicate())
+	Events.tier_room_started.emit(_info.copy())
 	d.set_state(RunDirector.State.CLEARED)
-	d.room_started.emit(_info.duplicate())
+	d.room_started.emit(_info.copy())
 	d.run.rests_taken += 1
 	# As the middle rest (§8с.2): psychosis to the floor.
 	var taken := ctx.drum.relieve_rest() if ctx.drum != null else 0.0
@@ -792,12 +792,11 @@ func _with_workshop_roles(rows: Array, roles: Dictionary) -> Array:
 ## fight begins it at (MusicEntry; -1 a boss's, the chief's, a room with no fight),
 ## `crowd` a crowded room of tier 3 (its waves composed as the typists' or the dense
 ## room, «Аврал» - MusicVariants.crowded), `chief` «Начальник отдела»'s (ChiefRoom).
-func _music_marks(type: StringName, slot: Dictionary, decree: StringName, is_fight: bool) -> Dictionary:
-	var chief := ChiefRoom.is_chief(slot)
-	var crowd := is_fight and MusicVariants.crowded(_crowd and Tiers.FIGHTING.has(type), decree)
-	var music := MusicVariants.enter(d.run, crowd)
-	var at := MusicEntry.enter(music) if is_fight and type != Tiers.BOSS and not chief else -1.0
-	return {"music": music, "music_at": at, "crowd": crowd, "chief": chief}
+func _music_marks(told: RoomInfo, slot: Dictionary) -> void:
+	told.chief = ChiefRoom.is_chief(slot)
+	told.crowd = told.fight and MusicVariants.crowded(_crowd and Tiers.FIGHTING.has(told.type), told.decree)
+	told.music = MusicVariants.enter(d.run, told.crowd)
+	told.music_at = MusicEntry.enter(told.music) if told.fight and told.type != Tiers.BOSS and not told.chief else -1.0
 
 
 ## §8т.2: the room's fused at their spots (RoomLayout.fused_spots), facing its

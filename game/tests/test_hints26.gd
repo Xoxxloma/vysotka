@@ -4,6 +4,7 @@
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const SOURCE := &"test_hints26"
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
@@ -166,7 +167,7 @@ func test_the_fight_meets_all_six() -> bool:
 	# A misfire, a rest room - by the game's events.
 	Events.drum_fired.emit({"outcome": Drum.OUT_MISFIRE})
 	check(await _seen_within(FirstHints.MISFIRE, 1.0), "§А9 the first misfire")
-	Events.tier_room_started.emit({"type": Tiers.REST})
+	Events.tier_room_started.emit(Contracts.room({"type": Tiers.REST}))
 	_director.set(&"state", RunDirector.State.CLEARED)
 	check(await _seen_within(FirstHints.REST_ROOM, 1.0), "§А9 the first rest room")
 	check(not tree.paused, "the game never stood for them")

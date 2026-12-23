@@ -6,8 +6,8 @@ extends Node3D
 
 ## A talk began (`ally`), its panel changed (the same ally) or it ended (null).
 signal talk_changed(ally: BasementAlly)
-## An entry line began ({who, text, cond}) or they are over ({}).
-signal bark_changed(line: Dictionary)
+## An entry line began - who says it, its text's key - or they are over (`who` &"").
+signal bark_changed(who: StringName, text: StringName)
 ## E in a talk while the ally's line sells.
 signal buy_asked(ally: BasementAlly)
 ## §8к.5: E at the way out - up to the tier's first room.
@@ -314,12 +314,14 @@ func next_bark() -> void:
 		end_entry()
 		return
 	var line := bark_line()
-	var ally := _ally_of(StringName(line.get("who", &"")))
-	var text := tr(StringName(line.get("text", &"")))
+	var who: StringName = line.get("who", &"")
+	var key: StringName = line.get("text", &"")
+	var ally := _ally_of(who)
+	var text := tr(key)
 	_entry_left = bark_seconds(text)
 	if ally != null:
 		ally.say(text, get_tree().get_first_node_in_group(&"player") as Node3D)
-	bark_changed.emit(line)
+	bark_changed.emit(who, key)
 
 
 ## The entry lines over: each one quiet and back to work.
@@ -331,7 +333,7 @@ func end_entry() -> void:
 	_entry_at = _entry.size()
 	_entry_wait = -1.0
 	if was:
-		bark_changed.emit({})
+		bark_changed.emit(&"", &"")
 
 
 func _tick_entry(delta: float) -> void:

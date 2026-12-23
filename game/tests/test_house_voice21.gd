@@ -5,6 +5,7 @@ extends TestCase
 
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 const SOURCE := &"test_house_voice21"
 const MAX_SIGNS := 60
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
@@ -238,7 +239,7 @@ func test_the_house_answers_each_event_first_on_the_room_s_boards() -> bool:
 	voice.said.clear()
 	Events.room_cleared.emit()
 	check_eq(voice.said, [HouseVoice.CLEAN] as Array[StringName], "§8р.2 a room cleared, the hero not hurt: CLEAN")
-	_director.room_started.emit({})
+	_director.room_started.emit(Contracts.room())
 	_player.health.apply_hit(HitInfo.make(10.0, HitInfo.KIND_MELEE))
 	Events.room_cleared.emit()
 	check_eq(voice.said, [HouseVoice.CLEAN] as Array[StringName], "hurt in the room: none")

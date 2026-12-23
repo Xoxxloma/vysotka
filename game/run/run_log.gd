@@ -251,7 +251,7 @@ func setup(director: RunLive, drum: DrumController, player: Node3D, waves: Node 
 	Tuning.registered.connect(_on_key_registered)
 	if director != null and director.run != null:
 		var info := director.room_info()
-		if not info.is_empty():
+		if info != null:
 			_on_room_started(info)
 
 
@@ -496,7 +496,7 @@ func _make_path() -> String:
 	return path
 
 
-func _on_room_started(info: Dictionary) -> void:
+func _on_room_started(info: RoomInfo) -> void:
 	if _finished:
 		return
 	if not _started:
@@ -504,27 +504,28 @@ func _on_room_started(info: Dictionary) -> void:
 	_close_room()
 	metrics.begin_room()
 	_ladder.begin_room()
-	var level: int = info.get("level", 1)
+	var level := info.level
 	if level != level_now:
 		_choices.new_level()
 	level_now = level
 	# Rules §8с.9: a tier's rooms say their tier; a room with no type is counted as tier 1's.
-	var tier: int = level if info.has("type") else 1
+	var typed := info.type != &""
+	var tier: int = level if typed else 1
 	if tier != tier_now:
 		_tier_sec[str(tier_now)] = HUNDREDTHS.of(clock_sec - _tier_from)
 		tier_now = tier
 		_tier_from = clock_sec
-	room_number = info.get("room", 1)
+	room_number = info.room
 	room_clock = 0.0
 	_room.begin(_wall_start)
 	_drum.begin_room()
-	if info.has("type"):
+	if typed:
 		open_tier()
 	# §8у.11: the Brigade's fight (tier 2's boss with t2boss/brigade 1); §8ф: the roof's;
 	# the Trio's (tier 1's boss; tier 2's stand-in is a horde, §8с.1).
-	var boss_room := String(info.get("type", "")) == String(Tiers.BOSS)
+	var boss_room := info.type == Tiers.BOSS
 	var trio := boss_room and tier_now < 2
-	_bosses.begin_room(boss_room and tier_now >= 2, String(info.get("template", "")) == String(RoofRoom.ID), trio)
+	_bosses.begin_room(boss_room and tier_now >= 2, String(info.template) == String(RoofRoom.ID), trio)
 	if trio and not tier_record.is_empty():
 		# The director has counted this fight in the meta file by now.
 		tier_record["boss"]["attempt"] = MetaStore.boss_attempts()
@@ -563,14 +564,13 @@ func _on_decree_started(id: StringName) -> void:
 	if room_now.is_empty():
 		return
 	room_now["decree"] = String(id)
-	var decree := director_node.decree() as Decree if director_node != null else null
-	room_now["decree_stats"] = decree.counters if decree != null else {}
+	room_now["decree_stats"] = director_node.decree_counters() if director_node != null else {}
 
 
-func _on_run_ended(summary: Dictionary) -> void:
+func _on_run_ended(summary: RunSummary) -> void:
 	if not _started or _finished:
 		return
-	var victory: bool = summary.get("victory", false)
+	var victory := summary.victory
 	# §8ф, §8х: how the roof ended (finish_roof's; "" by the time).
 	if not tier_record.is_empty() and _bosses.on_roof() and director_node != null:
 		tier_record["roof"]["end"] = String(director_node.roof_end())
@@ -578,7 +578,7 @@ func _on_run_ended(summary: Dictionary) -> void:
 		# Rules §8в.17: the hero's health as he leaves the tier.
 		tier_record["hp_exit"] = HUNDREDTHS.of(hero_health.hp)
 	if not victory:
-		var death := {"killer": String(summary.get("killer", "")), "attack": _last_attack}
+		var death := {"killer": summary.killer, "attack": _last_attack}
 		death.merge(metrics.death_record())
 		if not tier_record.is_empty():
 			# On which room of the tier, of which type, in which wave.
@@ -595,7 +595,7 @@ func _on_run_ended(summary: Dictionary) -> void:
 
 ## Rules §8н.3: the run left for the menu mid-way - counted as a death, recorded
 ## as "quit" (no death event: nobody killed him).
-func _on_run_quit(summary: Dictionary) -> void:
+func _on_run_quit(summary: RunSummary) -> void:
 	if not _started or _finished:
 		return
 	_end(OUTCOME_QUIT, summary)
@@ -616,23 +616,24 @@ func _on_restart_requested(_run_seed: int) -> void:
 func _finish(outcome: String) -> void:
 	if not _started or _finished:
 		return
-	var summary := {}
+	var summary: RunSummary = null
 	if is_instance_valid(director_node) and director_node.run != null:
 		summary = director_node.summary()
 	_end(outcome, summary)
 
 
-func _end(outcome: String, summary: Dictionary) -> void:
+## The run's result; `summary` null - a run with no summary (its director gone): where the log saw it end.
+func _end(outcome: String, summary: RunSummary) -> void:
 	_close_room()
 	_result = {
 		"outcome": outcome,
-		"level": summary.get("level", level_now),
-		"room": summary.get("room", room_number),
+		"level": summary.level if summary != null else level_now,
+		"room": summary.room if summary != null else room_number,
 		"run_time_sec": HUNDREDTHS.of(clock_sec),
 		"wall_time": HUNDREDTHS.of(wall_since_start()),
 	}
-	if summary.has("time_sec"):
-		_result["fight_time_sec"] = HUNDREDTHS.of(summary["time_sec"])
+	if summary != null:
+		_result["fight_time_sec"] = HUNDREDTHS.of(summary.time_sec)
 	# Rules §8с.9: the tier it ended on and the time of each tier ("1": s).
 	_result["tier"] = tier_now
 	var tier_sec := _tier_sec.duplicate()
@@ -640,11 +641,13 @@ func _end(outcome: String, summary: Dictionary) -> void:
 	_result["tier_sec"] = tier_sec
 	# Rules §8яс.7: the cards of each style, the leading one at the first boss and at the end.
 	_result["styles"] = Styles.summary(director_node.run) if is_instance_valid(director_node) else {}
-	for key: String in ["kills", "scrap", "rest_taken", "hp_fight4"]:  # §8ят.6: hp_fight4 the health entering tier 1's 4th fight.
-		if summary.has(key):
-			_result[key] = summary[key]
+	if summary != null:
+		_result["kills"] = summary.kills
+		_result["scrap"] = summary.scrap
+		_result["rest_taken"] = summary.rest_taken
+		_result["hp_fight4"] = summary.hp_fight4  # §8ят.6: the health entering tier 1's 4th fight.
 	if outcome == OUTCOME_DEATH:
-		_result["killer"] = String(summary.get("killer", ""))
+		_result["killer"] = summary.killer if summary != null else ""
 		_result["restarted"] = false
 		_died_wall = wall_now()
 	_result.merge(metrics.run_record())
@@ -821,8 +824,8 @@ static func attack_of(hit: HitInfo) -> String:
 
 ## The template of the room `info` (RunDirector.room_info) is built from: its
 ## layout's id without "_mirrored".
-static func template_of(info: Dictionary) -> String:
-	return String(info.get("layout", "")).trim_suffix("_mirrored")
+static func template_of(info: RoomInfo) -> String:
+	return String(info.layout).trim_suffix("_mirrored")
 
 
 ## Enemy._out_of_walls' line (who, from, to, why, depth, its last half second).

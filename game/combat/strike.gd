@@ -291,7 +291,7 @@ func _advance(delta: float) -> void:
 
 
 ## A room of the tier begins: no strong strike in it yet («Торсион» whole).
-func _on_room_started(_info: Dictionary) -> void:
+func _on_room_started(_info: RoomInfo) -> void:
 	_since_blow = INF
 
 

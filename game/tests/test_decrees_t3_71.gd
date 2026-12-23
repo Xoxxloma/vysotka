@@ -304,7 +304,7 @@ func test_overtime_all_the_waves_again_for_the_reward_again() -> bool:
 	await _fight()
 	var decree := _director.ctx.decrees.start_decree(Decree.OVERTIME)
 	check(decree != null, "control: «Сверхурочные» on")
-	var waves := _director.room_info().get("waves", 0) as int
+	var waves := _director.room_info().waves as int
 	var scrap_start := _director.run.scrap
 	await _clear_the_room()
 	await physics_frames(2)

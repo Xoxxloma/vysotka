@@ -269,7 +269,7 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 				_release_all()
 		if outcome == "" and room_time > _limit(director):
 			_failures.append("seed %d (%s): room %s (%s) not finished in %d s, state %s; player at %s; alive: %s; modules: %s; doors: %s" % [
-				run_seed, mode, place, director.room_info().get("layout", "?"), int(_limit(director)),
+				run_seed, mode, place, director.room_info().layout, int(_limit(director)),
 				RunDirector.State.find_key(director.state), player.global_position.snappedf(0.1),
 				_describe_enemies(waves, player), _describe_pickups(director), _describe_doors(arena),
 			])
@@ -296,4 +296,4 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 func _limit(director: RunDirector) -> float:
 	if director.room_type() != Tiers.BOSS:
 		return _room_limit_sec
-	return KADR_LIMIT_SEC if director.room_info().get("layout", "") == OfficeRooms.BOSS_HALL_ID else BOSS_LIMIT_SEC
+	return KADR_LIMIT_SEC if director.room_info().layout == OfficeRooms.BOSS_HALL_ID else BOSS_LIMIT_SEC

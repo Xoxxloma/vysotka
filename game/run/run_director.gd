@@ -8,11 +8,11 @@ extends "res://run/run_live.gd"
 signal doors_opened(kinds: Array[StringName])
 ## Rules §8ц.8: the house's summary on its plate (the HUD's) - its lines; none, the plate hidden.
 signal house_plate(lines: Array[String], low: bool)
-## Death or victory. See summary() for the keys.
-signal run_ended(summary: Dictionary)
+## Death or victory: summary().
+signal run_ended(summary: RunSummary)
 ## Rules §8н.3: the run left mid-way for the menu (quit_run()) - a death, but no
 ## noise and no summary; the playtest record ends as "quit".
-signal run_quit(summary: Dictionary)
+signal run_quit(summary: RunSummary)
 ## Rules §8а.11: a module picked up in a cleared room, or bought before the climb, the game stands still - which
 ## chamber it goes into. Answer with install_carried(module_id, chamber) or scrap_carried().
 signal module_choice_offered(module_ids: Array[StringName])
@@ -45,17 +45,16 @@ signal path_edited(path: StringName, change: String)
 ## Rules §8и.3: a talk in the basement began (`ally`), its panel's line changed (the same ally, after a purchase)
 ## or it ended (null).
 signal talk_changed(ally: BasementAlly)
-## The shelter's entry line said now ({who, text, cond}), {} over.
-signal bark_changed(line: Dictionary)
+## The shelter's entry line said now: who says it and its text's key; `who` &"" - over.
+signal bark_changed(who: StringName, text: StringName)
 ## Rules §8л.5: E in a talk opens the screen of `who` (BasementAlly.*).
 signal ally_screen_asked(who: StringName)
-## Rules §8л.1, 9: the purchases laid at the shelter's door (lay_meta), for the
-## record: {steps, tasks_done, tasks_counted, augment_pool, teacher_perks}.
-signal meta_laid(info: Dictionary)
-## Rules §8ф.4: the Housekeeper's core fell - the pass counted (MetaStore.passes), the roof's enemies down;
-## {passes, breakthroughs, light, hatch} (roof_spots()). The run is won roof/fall_sec later unless hold_roof() was
-## called (§8х); Events.roof_core_fell the same.
-signal core_fell(info: Dictionary)
+## Rules §8л.1, 9: the purchases laid at the shelter's door (lay_meta), for the record.
+signal meta_laid(laid: MetaExit)
+## Rules §8ф.4: the Housekeeper's core fell - the pass counted (MetaStore.passes: `passes`), the roof's enemies down;
+## the breakthroughs, the light's and the hatch's spots (roof_spots()). The run is won roof/fall_sec later unless
+## hold_roof() was called (§8х); Events.roof_core_fell the same.
+signal core_fell(passes: int, breakthroughs: int, light: Vector3, hatch: Vector3)
 ## Rules §8ч.1: a note left in a cleared room / picked up.
 signal note_dropped(note: int)
 signal note_picked(note: int)
@@ -66,7 +65,7 @@ signal trophy_dropped(pickup: AugmentPickup)
 signal event_offered(title: String, rows: Array[Dictionary])
 ## Rules §8ш.4: an event's choice made (the record): its id, the choice, what it
 ## cost and gave.
-signal event_done(info: Dictionary)
+signal event_done(deal: EventDeal)
 ## Rules §8ш.3 (the off-shift's deal): the drum's circle to reorder, free (the
 ## overlay opens it).
 signal reorder_offered
@@ -74,8 +73,8 @@ signal reorder_offered
 signal head_start_given(ids: Array[StringName])
 ## «Переброс» (§8л): the cards of the choice before, the new ones, rerolls left.
 signal upgrades_rerolled(offered: Array[StringName], drawn: Array[StringName], left: int)
-## «Перемена» (§8л.13): given up at a rest or at the moonshiner's; `info` {where, level, left}.
-signal upgrade_swapped(id: StringName, info: Dictionary)
+## «Перемена» (§8л.13): `id` given up at a rest or at the moonshiner's (`where`), at its `level`; swaps `left`.
+signal upgrade_swapped(id: StringName, where: String, level: int, left: int)
 ## The moonshiner's swap open - the overlay shows the upgrades to give up.
 signal swap_offered
 ## «Перестановка» (§8м.3): chambers `a` and `b` (0-based) traded what they held -
@@ -248,6 +247,7 @@ var _first_run: bool = false
 
 
 func _init() -> void:
+	decree_counters_source = _decree_counters
 	ctx.rooms = RunContext.RoomsPart.new(self)
 	ctx.bosses = RunContext.BossesPart.new(self)
 	ctx.f1 = RunContext.F1Part.new(self)
@@ -612,14 +612,21 @@ func rewards_on() -> bool:
 func room_type() -> StringName:
 	if run == null or ctx.plan == null:
 		return &""
-	if ctx.doors.easter.active != &"" or (run.room == 0 and ctx.rooms.info().get("type", &"") == Tiers.STAIRWAY):
-		return ctx.rooms.info()["type"]
+	var told := _told_type()
+	if ctx.doors.easter.active != &"" or (run.room == 0 and told == Tiers.STAIRWAY):
+		return told
 	return ctx.plan.type_of(run.room)
+
+
+## The type the room in progress was told with (RoomInfo.type), &"" before the first.
+func _told_type() -> StringName:
+	var told := ctx.rooms.info()
+	return told.type if told != null else &""
 
 
 ## Rules §8с.2: the run is on the stairs between the tiers (room 0 of tier 2).
 func on_stairs() -> bool:
-	return run != null and ctx.plan != null and run.room == 0 and not Tiers.def(run.level).base and ctx.rooms.info().get("type", &"") == Tiers.STAIRWAY
+	return run != null and ctx.plan != null and run.room == 0 and not Tiers.def(run.level).base and _told_type() == Tiers.STAIRWAY
 
 
 ## Rules §8с.1: the tier the run is on; 0 with no run.
@@ -645,9 +652,10 @@ func is_last_boss() -> bool:
 	return run != null and ctx.plan != null and run.level >= last_tier()
 
 
-## The room in progress, as it was announced by room_started.
-func room_info() -> Dictionary:
-	return ctx.rooms.info().duplicate()
+## The room in progress, as it was announced by room_started (a copy); null before the first.
+func room_info() -> RoomInfo:
+	var told := ctx.rooms.info()
+	return told.copy() if told != null else null
 
 
 ## Asks the scene for a new run: with the same seed, or with a fresh one. Through the door's dark when the start is
@@ -665,41 +673,39 @@ func request_restart(fresh_seed: bool) -> void:
 var stats_source: Callable = Callable()
 
 
-## What the end screens show; §8яж: "stats", the run's results (RunLog.end_stats).
-func summary() -> Dictionary:
-	var out := _summary()
-	out.merge(Upgrades.LEVELS.summary(run))  # The stages the run opened (UnlockNote).
+## What the end screens show; §8яж: `stats`, the run's results (RunLog.end_stats).
+func summary() -> RunSummary:
+	var out := RunSummary.new()
+	out.victory = state == State.VICTORY
+	# Rules §8яг: a victory on the roof is a pass of the whole game (END_PASS).
+	out.passed = out.victory and on_roof()
+	# Rules §8яе.0: the Host's arena (F1): no shelter at its end.
+	out.host = ctx.f1.host_arena
+	out.level = run.level
+	out.room = run.room
+	out.rooms = ctx.plan.size() if ctx.plan != null else 0
+	out.run_seed = run.run_seed
+	out.killer = ctx.endings.killer
+	out.time_sec = elapsed
+	out.kills = run.kills
+	out.scrap = run.scrap
+	out.rest_taken = run.rests_taken
+	out.hp_fight4 = run.hp_fight4  # Rules §8ят.6: the health entering tier 1's fourth fighting room (-1 not reached).
+	# Rules §8н.8: the rooms done and the psychosis as the run ended (§8с.8: the rooms of every tier of the run).
+	out.rooms_done = ctx.endings.rooms_done
+	out.psychosis = ctx.endings.psychosis_at_end
+	# Rules §8с.8: the tier it ended on (0 outside a tier) and its name («Цеха»).
+	out.tier = tier_number()
+	out.tier_name = Tiers.name_of(tier_number())
+	# The run's cards ({id: times}, as taken) for the end's plate and screen.
+	out.cards = taken_upgrades()
+	# The stages the run opened (UnlockNote).
+	var stages := Upgrades.LEVELS.summary(run)
+	out.unlock_from = stages["unlock_from"]
+	out.unlock_to = stages["unlock_to"]
 	if stats_source.is_valid():
-		out["stats"] = stats_source.call()
+		out.stats = stats_source.call()
 	return out
-
-
-func _summary() -> Dictionary:
-	return {
-		"victory": state == State.VICTORY,
-		# Rules §8яг: a victory on the roof is a pass of the whole game (END_PASS).
-		"pass": state == State.VICTORY and on_roof(),
-		# Rules §8яе.0: the Host's arena (F1): no shelter at its end.
-		"host": ctx.f1.host_arena,
-		"level": run.level,
-		"room": run.room,
-		"rooms": ctx.plan.size() if ctx.plan != null else 0,
-		"seed": run.run_seed,
-		"killer": ctx.endings.killer,
-		"time_sec": elapsed,
-		"kills": run.kills,
-		"scrap": run.scrap,
-		"rest_taken": run.rests_taken,
-		"hp_fight4": run.hp_fight4,  # Rules §8ят.6: the health entering tier 1's fourth fighting room (-1 not reached).
-		# Rules §8н.8: the rooms done and the psychosis as the run ended (§8с.8: the rooms of every tier of the run).
-		"rooms_done": ctx.endings.rooms_done,
-		"psychosis": ctx.endings.psychosis_at_end,
-		# Rules §8с.8: the tier it ended on (0 outside a tier) and its name («Цеха»).
-		"tier": tier_number(),
-		"tier_name": Tiers.name_of(tier_number()),
-		# The run's cards ({id: times}, as taken) for the end's plate and screen.
-		"cards": taken_upgrades(),
-	}
 
 
 ## True when the run has a drum and `drum/enabled` is on.
@@ -814,6 +820,12 @@ func decree() -> Decree:
 
 func decree_id() -> StringName:
 	return ctx.decrees.decree_id()
+
+
+## The room's decree's counters (decree_counters_source, the run's log).
+func _decree_counters() -> Dictionary:
+	var now := decree()
+	return now.counters if now != null else {}
 
 
 func start_decree(id: StringName) -> Decree:

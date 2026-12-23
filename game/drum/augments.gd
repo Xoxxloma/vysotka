@@ -499,7 +499,7 @@ func _on_hero_hit(hit: HitInfo) -> void:
 
 
 ## §8яо.3: a room starts - the thorns' sign warm in it while the drum holds «Колючка».
-func _on_room_for_thorns(_info: Dictionary) -> void:
+func _on_room_for_thorns(_info: RoomInfo) -> void:
 	_thorns_held = false
 	_warm_thorns.call_deferred()
 

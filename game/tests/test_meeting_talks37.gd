@@ -215,7 +215,7 @@ func test_the_stray_thing_s_board_line_as_entered() -> bool:
 	var lines: Array[String] = []
 	for n in 4:
 		lines.append(Strings.of(StringName("EVENT_STRAY_BOARD_%d" % (n + 1))))
-	var said := String(_director.room_info().get("stray_board", ""))
+	var said := String(_director.room_info().stray_board)
 	check(lines.has(said), "37.1 one of the four board lines: «%s»" % said)
 	var boards := 0
 	for board in tree.get_nodes_in_group(LedBoard.GROUP):

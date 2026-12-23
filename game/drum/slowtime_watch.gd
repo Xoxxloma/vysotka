@@ -29,7 +29,7 @@ func _ready() -> void:
 	Events.drum_changed.connect(_on_drum_changed)
 
 
-func _on_room_started(_info: Dictionary) -> void:
+func _on_room_started(_info: RoomInfo) -> void:
 	check.call_deferred()
 
 

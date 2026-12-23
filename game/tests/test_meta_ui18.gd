@@ -4,6 +4,7 @@
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 const DUMMY_SCENE := preload("res://enemies/dummy.tscn")
 const BOSS_SCENE := preload("res://enemies/boss.tscn")
 
@@ -298,7 +299,7 @@ func test_no_boss_or_elite_slowed_and_none_without_the_purchase() -> bool:
 	await physics_frames(20)
 	check_eq(trail.strips().size(), 1, "bought: a strip")
 	check(not elite.is_slowed(), "§8м.4 the elite on it walks on")
-	Events.tier_room_started.emit({})
+	Events.tier_room_started.emit(Contracts.room())
 	await physics_frames(1)
 	check(trail.strips().is_empty(), "a new room: no strips")
 	return true

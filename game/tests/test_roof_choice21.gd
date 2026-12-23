@@ -12,7 +12,7 @@ var _director: RunDirector
 var _waves: WaveDirector
 var _arena: Arena
 var _player: CharacterBody3D
-var _ended: Array[Dictionary] = []
+var _ended: Array[RunSummary] = []
 
 
 ## The story's run ends (TestCase pins the end screen of before).
@@ -69,7 +69,7 @@ func _at_the_choice(seed: int) -> StoryDirector:
 	add_node(stage)
 	stage.setup(_director)
 	_ended = []
-	_director.run_ended.connect(func(summary: Dictionary) -> void: _ended.append(summary))
+	_director.run_ended.connect(func(summary: RunSummary) -> void: _ended.append(summary))
 	_director.begin(seed)
 	await physics_frames(3)
 	_director.basement_talk().exit_asked.emit()
@@ -159,9 +159,9 @@ func test_down_the_hatch_the_dark_the_shelter_the_ending() -> bool:
 	check_eq(MetaStore.ending(), MetaStore.ENDING_STAY, "§8х.6 the ending saved: stay")
 	check(not _ended.is_empty() and _director.roof_end() == RoofChoice.STAY, "§8х.6 the run won by the choice")
 	check(story.noise.rect.visible and is_equal_approx(float(story.noise.material.get_shader_parameter(&"amount")), 0.0), "§8х.6 the dark, no noise of static (no death)")
-	check(not StoryDirector.pending_summary.is_empty(), "back in the shelter with the summary over it")
+	check(StoryDirector.pending_summary != null, "back in the shelter with the summary over it")
 	check_eq(StoryDirector.next_pass(), StoryDirector.PASS_NONE, "§8х.6 no light any more, no breakthroughs")
-	StoryDirector.pending_summary = {}
+	StoryDirector.pending_summary = null
 	return true
 
 

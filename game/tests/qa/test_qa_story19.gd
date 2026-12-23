@@ -29,7 +29,7 @@ func _done() -> void:
 	# A run that ended here with no shelter after it leaves its summary for the next scene
 	# (StoryDirector.pending_summary, static): not past this test.
 	if ResourceLoader.exists("res://story/story_director.gd"):
-		(load("res://story/story_director.gd") as GDScript).set(&"pending_summary", {})
+		(load("res://story/story_director.gd") as GDScript).set(&"pending_summary", null)
 
 
 func _in_basement() -> bool:

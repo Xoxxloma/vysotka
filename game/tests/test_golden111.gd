@@ -268,8 +268,8 @@ func test_log_snapshot() -> bool:
 	run_log.directory = LOG_DIR
 	add_node(run_log)
 	run_log.setup(director, null, player, waves)
-	var infos: Array[Dictionary] = []
-	director.room_started.connect(func(info: Dictionary) -> void: infos.append(info.duplicate(true)))
+	var infos: Array[RoomInfo] = []
+	director.room_started.connect(func(info: RoomInfo) -> void: infos.append(info))
 	director.begin(LOG_SEED)
 	await physics_frames(3)
 	for room in LOG_ROOMS:
@@ -280,7 +280,7 @@ func test_log_snapshot() -> bool:
 	check_eq(infos.size(), LOG_ROOMS, "control: %d rooms began" % LOG_ROOMS)
 	var lines := PackedStringArray()
 	for index in infos.size():
-		_shape_lines("room%d info" % (index + 1), infos[index], lines)
+		_shape_lines("room%d info" % (index + 1), _fields(infos[index]), lines)
 	var record := run_log.snapshot()
 	for part: String in ["header", "result", "tier"]:
 		if record.has(part):
@@ -333,6 +333,17 @@ func _through_door(arena: Arena) -> bool:
 
 ## The keys of `value` (a dictionary) with their types, one a line; a nested dictionary's keys
 ## under its key.
+## A contract's fields by name (RoomInfo), as a dictionary for its shape.
+static func _fields(contract: Object) -> Dictionary:
+	var out := {}
+	for property: Dictionary in contract.get_property_list():
+		var usage: int = property["usage"]
+		var field: StringName = property["name"]
+		if usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			out[field] = contract.get(field)
+	return out
+
+
 static func _shape_lines(head: String, value: Variant, lines: PackedStringArray) -> void:
 	if value is not Dictionary:
 		lines.append("%s %s" % [head, type_string(typeof(value))])

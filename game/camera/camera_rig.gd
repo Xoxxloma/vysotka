@@ -105,8 +105,8 @@ func get_focus() -> Vector3:
 
 ## Hits add trauma, capped at 1; shake strength is trauma squared.
 ## A room of the run begins: straight down in a room whose info has `camera_top` (§8яяа.7), tilted in any other.
-func _on_room_started(info: Dictionary) -> void:
-	top = info.get("camera_top", false) as bool
+func _on_room_started(info: RoomInfo) -> void:
+	top = info.camera_top
 
 
 func add_trauma(amount: float) -> void:

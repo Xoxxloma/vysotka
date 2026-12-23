@@ -192,10 +192,10 @@ func _on_enemy_died(enemy: Actor, hit: HitInfo) -> void:
 		_player.give_dash_charges(roundi(TeacherTasks.tuned(&"perk/teacher/shpargalka_charges")))
 
 
-func _on_room_started(info: Dictionary) -> void:
+func _on_room_started(info: RoomInfo) -> void:
 	_hazard_ids.clear()
 	_room_sec = 0.0
-	_in_fight_room = info.get("fight", false) as bool
+	_in_fight_room = info.fight
 	Tuning.remove_modifiers(DEZHURNY_SOURCE)
 	_dezhurny_left = 0.0
 	_start_dezhurny()
@@ -223,13 +223,13 @@ func on_upgrade_taken(id: StringName) -> void:
 
 ## The vents' task (§8л.12): every fighting room of one segment of the
 ## vents (the first one too), the hero's health never down in it.
-func _track_vent(info: Dictionary) -> void:
+func _track_vent(info: RoomInfo) -> void:
 	var plan := _plan()
 	if _director == null or _director.run == null or plan == null:
 		return
-	if not (info.get("fight", false) as bool) or info.get("path", &"") != Tiers.VENT:
+	if not info.fight or info.path != Tiers.VENT:
 		return
-	var room := info.get("tier_room", 0) as int
+	var room := info.tier_room
 	var start := _segment_start(plan, room)
 	if start == _vent_segment:
 		return

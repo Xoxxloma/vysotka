@@ -24,7 +24,7 @@ const COMICS_KEY := &"story/comics"
 const STAY_ID := &"stay"
 
 ## The summary of the run that ended, for the shelter the reload builds.
-static var pending_summary: Dictionary = {}
+static var pending_summary: RunSummary = null
 ## Rules §8н.12: the slice build (the export's feature `slice`) - after the
 ## scene its end card and the menu; a test may set it.
 static var slice_build: bool = OS.has_feature("slice")
@@ -123,7 +123,7 @@ static func next_pass() -> StringName:
 ## finish_roof(&"scene"): the noise, the shelter, the three's after<N>) or the
 ## choice. Before breakthrough 1 nothing: the roof's time wins the run and its
 ## end plays «Перед делом» (§8н.12).
-func _on_core_fell(_info: Dictionary) -> void:
+func _on_core_fell(_passes: int, _breakthroughs: int, _light: Vector3, _hatch: Vector3) -> void:
 	match next_pass():
 		PASS_SCENE:
 			_director.hold_roof()
@@ -360,15 +360,15 @@ func _show_interface(on: bool) -> void:
 			hud.visible = on
 
 
-func _on_run_ended(summary: Dictionary) -> void:
+func _on_run_ended(summary: RunSummary) -> void:
 	# Rules §8яе.0: the Host's arena (run/start_at_host) - no shelter, no summary: the
 	# noise and the arena again.
-	if bool(summary.get("host", false)):
+	if summary.host:
 		await noise.play()
 		if is_inside_tree():
 			_director.request_restart(true)
 		return
-	var ending := summary.duplicate()
+	var ending := summary
 	# The trophies' slots as the run ended, for the plate (the reload empties the drum).
 	preload("res://ui/trophy_slots.gd").into_summary(ending, get_tree())
 	# §8х.5-6: the roof's choice ended the run.
@@ -446,10 +446,10 @@ func _show_world() -> void:
 
 
 func _on_state_changed(state: RunDirector.State) -> void:
-	if state != RunDirector.State.BASEMENT or pending_summary.is_empty():
+	if state != RunDirector.State.BASEMENT or pending_summary == null:
 		return
 	var summary := pending_summary
-	pending_summary = {}
+	pending_summary = null
 	# The shelter built under the dark: it comes up, the summary over it.
 	noise.rect.visible = true
 	noise.material.set_shader_parameter(&"dark", 1.0)

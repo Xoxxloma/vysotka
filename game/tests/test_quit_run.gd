@@ -33,10 +33,10 @@ func test_quitting_mid_run_is_a_death_without_its_screens() -> bool:
 	var punch := Tuning.f(&"fists/damage_scale", 1.0)
 	director.grant_upgrade(&"karepin")
 	check(Tuning.f(&"fists/damage_scale", 1.0) > punch, "control: «Карепин» taken in the run")
-	var ended: Array[Dictionary] = []
-	var quit: Array[Dictionary] = []
-	director.run_ended.connect(func(summary: Dictionary) -> void: ended.append(summary))
-	director.run_quit.connect(func(summary: Dictionary) -> void: quit.append(summary))
+	var ended: Array[RunSummary] = []
+	var quit: Array[RunSummary] = []
+	director.run_ended.connect(func(summary: RunSummary) -> void: ended.append(summary))
+	director.run_quit.connect(func(summary: RunSummary) -> void: quit.append(summary))
 	check(director.quit_run(), "§8н.3 quit_run() mid-run")
 	check_eq(director.state, RunDirector.State.DEAD, "§8н.3 counted as a death")
 	check(not director.is_mid_run(), "and no run goes on now")

@@ -8,11 +8,9 @@ extends Node
 ## The heir emits the signals (RunDirector).
 @warning_ignore("unused_signal")
 signal state_changed(state: State)
-## A room begins. Keys of `info`: level, room (both from 1), rooms (in a level),
-## levels, fight (false for a rest), kind (&"fight" / &"rest"), choice (the room
-## behind the two doors), layout (the id of its RoomLayout), waves (how many).
+## A room begins: its place, kind, layout and marks (RoomInfo, a copy of its own).
 @warning_ignore("unused_signal")
-signal room_started(info: Dictionary)
+signal room_started(info: RoomInfo)
 ## Rules §8б.9: the choice answered - `id` into `chamber` (0..6) in place of
 ## `replaced` (ModuleDb.NONE for an empty one); `id` empty and `chamber` -1
 ## for «В ЛОМ».
@@ -39,14 +37,14 @@ func run_augment_pool() -> Array[StringName]:
 
 # --- what the run's log reads (RunLog); the heir answers --------------------------------------------------------
 
-## The room in progress as room_started told it; empty before the first.
-func room_info() -> Dictionary:
-	return {}
+## The room in progress as room_started told it (a copy); null before the first.
+func room_info() -> RoomInfo:
+	return null
 
 
-## What the end screens show (the run's numbers); empty - none.
-func summary() -> Dictionary:
-	return {}
+## What the end screens show (the run's numbers); null - none.
+func summary() -> RunSummary:
+	return null
 
 
 ## The elites still ahead on the tier (§8ш.3).
@@ -59,9 +57,20 @@ func house_answers() -> Array[String]:
 	return []
 
 
-## §8ям: the decree of the room in progress (a Decree), null for none.
-func decree() -> Node:
-	return null
+## §8ям: the decree of the room in progress, &"" none.
+func decree_id() -> StringName:
+	return &""
+
+
+## §8ям.5: where decree_counters() reads the room's decree's counters (the heir sets it, as RunDirector.stats_source
+## is set); none - empty.
+var decree_counters_source: Callable = Callable()
+
+
+## §8ям.5: what the record keeps of the room's decree (Decree.counters: name -> number, the live one, kept past its
+## end); empty - none. The run's log writes it.
+func decree_counters() -> Dictionary:
+	return decree_counters_source.call() if decree_counters_source.is_valid() else {}
 
 
 ## §8ф, §8х: how the roof ended; "" when it did not.
@@ -70,7 +79,7 @@ func roof_end() -> StringName:
 
 
 ## The roof's core (a HouseCore), null off the roof.
-func house_core() -> Node3D:
+func house_core() -> Actor:
 	return null
 
 
@@ -79,7 +88,7 @@ func in_host_arena() -> bool:
 	return false
 
 
-func host() -> Node3D:
+func host() -> Actor:
 	return null
 
 

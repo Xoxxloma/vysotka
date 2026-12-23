@@ -63,7 +63,7 @@ func _ready() -> void:
 	Events.player_dashed.connect(_on_dashed)
 	Events.player_crit.connect(_on_crit)
 	Events.drum_fired.connect(_on_drum_fired)
-	Events.tier_room_started.connect(func(_info: Dictionary) -> void: _warm_buckshot.call_deferred())
+	Events.tier_room_started.connect(func(_info: RoomInfo) -> void: _warm_buckshot.call_deferred())
 
 
 func _exit_tree() -> void:

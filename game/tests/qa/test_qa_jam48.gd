@@ -74,7 +74,7 @@ func _author_s_room(mirrored: bool) -> String:
 	director.call(&"enter_room", true)
 	await physics_frames(3)
 	var info := director.room_info()
-	return "%s %s, %s" % [info.get("template", "?"), "mirrored" if bool(info.get("mirrored", false)) else "plain", director.plan().type_of(AUTHOR_ROOM)]
+	return "%s %s, %s" % [info.template, "mirrored" if bool(info.mirrored) else "plain", director.plan().type_of(AUTHOR_ROOM)]
 
 
 ## The room fought by a hero who cannot die, standing on four open spots by turns away from the west
@@ -141,7 +141,7 @@ func _fight_it_out() -> Array:
 func test_the_author_s_room_9_mirrored() -> bool:
 	var label := await _author_s_room(true)
 	print("NOTE §8яз the author's room: %s" % label)
-	check(String(director.room_info().get("template", "")) == String(AUTHOR_PLACE), "control: corridor_t: %s" % label)
+	check(String(director.room_info().template) == String(AUTHOR_PLACE), "control: corridor_t: %s" % label)
 	var got := await _fight_it_out()
 	print("NOTE §8яз %s: %s in %.1f s, stalls %s" % [label, "cleared" if bool(got[0]) else "NOT cleared", float(got[2]), got[1]])
 	check(bool(got[0]), "§8яз the author's room 9 (%s) cleared in %.0f s: left %s" % [label, ROOM_SEC, _alive().map(func(e: Enemy) -> String: return "%s@(%.1f,%.1f) %s" % [e.role, e.global_position.x, e.global_position.z, _state_name(e)])])
@@ -152,7 +152,7 @@ func test_the_author_s_room_9_mirrored() -> bool:
 
 func test_the_author_s_room_9_plain() -> bool:
 	var label := await _author_s_room(false)
-	check(String(director.room_info().get("template", "")) == String(AUTHOR_PLACE), "control: corridor_t: %s" % label)
+	check(String(director.room_info().template) == String(AUTHOR_PLACE), "control: corridor_t: %s" % label)
 	var got := await _fight_it_out()
 	print("NOTE §8яз %s: %s in %.1f s, stalls %s" % [label, "cleared" if bool(got[0]) else "NOT cleared", float(got[2]), got[1]])
 	check(bool(got[0]), "§8яз the room 9 plain (%s) cleared in %.0f s" % [label, ROOM_SEC])

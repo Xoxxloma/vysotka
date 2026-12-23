@@ -12,13 +12,14 @@ const B := &"brute"
 const S := &"support"
 const T := &"shooter"
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
 var _arena: Arena
 var _player: HeroStub
-var _rooms: Array[Dictionary] = []
-var _ended: Array[Dictionary] = []
+var _rooms: Array[RoomInfo] = []
+var _ended: Array[RunSummary] = []
 var _healed: Array[float] = []
 var _scene: Node
 
@@ -81,8 +82,8 @@ func _build(tiers: int = 2, open: bool = true) -> void:
 	_rooms = []
 	_ended = []
 	_healed = []
-	_director.room_started.connect(func(info: Dictionary) -> void: _rooms.append(info))
-	_director.run_ended.connect(func(summary: Dictionary) -> void: _ended.append(summary))
+	_director.room_started.connect(func(info: RoomInfo) -> void: _rooms.append(info))
+	_director.run_ended.connect(func(summary: RunSummary) -> void: _ended.append(summary))
 	if not Events.player_healed.is_connected(_on_healed):
 		Events.player_healed.connect(_on_healed)
 
@@ -217,9 +218,9 @@ func test_a_later_win_goes_up_the_stairs_to_tier_two() -> bool:
 	check(_director.is_rest_room(), "§8с.2 a rest as the middle one")
 	check_eq(_rooms.size(), before + 1, "room_started for the stairs")
 	if _rooms.size() > before:
-		check_eq(_rooms[-1].get("type"), Tiers.STAIRWAY, "its info's type")
-		check_eq(int(_rooms[-1].get("level", 0)), 2, "its info's tier")
-		check_eq(String(_rooms[-1].get("template", "")), String(RoomTemplates.STAIRWAY), "the stairs' place")
+		check_eq(_rooms[-1].type, Tiers.STAIRWAY, "its info's type")
+		check_eq(int(_rooms[-1].level), 2, "its info's tier")
+		check_eq(String(_rooms[-1].template), String(RoomTemplates.STAIRWAY), "the stairs' place")
 	check(_healed.has(20.0), "79.8 the stairs heal tier/rest_heal 20 (t2/stair_heal 0): %s" % [_healed])
 	check(_director.basement_exit() != null, "the way up by E")
 	for door in _arena.get_doors():
@@ -232,14 +233,14 @@ func test_a_later_win_goes_up_the_stairs_to_tier_two() -> bool:
 	check_eq(_director.run.room, 1, "its room 1")
 	check(Tiers.FIGHTING.has(_director.room_type()), "a fighting room: %s" % _director.room_type())
 	var info := _director.room_info()
-	check_eq(int(info.get("level", 0)), 2, "room_info's tier")
-	check_eq(int(info.get("rooms", 0)), _director.plan().size(), "of tier 2's rooms")
-	check(RoomTemplates.tier_pool(StringName(info.get("place_path", &"")), 2).has(StringName(info.get("template", &""))), "a place of tier 2's pool: %s" % info.get("template"))
+	check_eq(int(info.level), 2, "room_info's tier")
+	check_eq(int(info.rooms), _director.plan().size(), "of tier 2's rooms")
+	check(RoomTemplates.tier_pool(StringName(info.place_path), 2).has(StringName(info.template)), "a place of tier 2's pool: %s" % info.template)
 	# The summary counts the whole run's rooms (§8с.8): quit now.
 	check(_director.quit_run(), "quit mid-run")
-	check_eq(int(_director.summary().get("rooms_done", -1)), trio_rooms, "tier 1's rooms counted, none of tier 2's done yet")
-	check_eq(int(_director.summary().get("tier", 0)), 2, "the summary's tier")
-	check_eq(String(_director.summary().get("tier_name", "")), Strings.of(&"TIER_NAME_2"), "«Цеха»")
+	check_eq(int(_director.summary().rooms_done), trio_rooms, "tier 1's rooms counted, none of tier 2's done yet")
+	check_eq(int(_director.summary().tier), 2, "the summary's tier")
+	check_eq(String(_director.summary().tier_name), Strings.of(&"TIER_NAME_2"), "«Цеха»")
 	return true
 
 
@@ -271,7 +272,7 @@ func test_tier_two_boss_stand_in_is_a_horde_with_the_brigadier_in_wave_three() -
 	await physics_frames(3)
 	check_eq(_director.run.level, 2, "run/start_tier 2")
 	check_eq(_director.room_type(), Tiers.BOSS, "its boss's room")
-	check_eq(String(_director.room_info().get("template", "")), String(RoomTemplates.TIER2_BOSS), "§8с.1 the stand-in's room")
+	check_eq(String(_director.room_info().template), String(RoomTemplates.TIER2_BOSS), "§8с.1 the stand-in's room")
 	var waves: Array = _director.ctx.rooms.room_waves
 	check_eq(waves.size(), 4, "a horde's four waves")
 	for index in waves.size():
@@ -287,8 +288,8 @@ func test_tier_two_boss_stand_in_is_a_horde_with_the_brigadier_in_wave_three() -
 	check_eq(_director.state, RunDirector.State.VICTORY, "§8с.12 won when all are down")
 	check_eq(_ended.size(), 1, "run_ended")
 	if not _ended.is_empty():
-		check_eq(int(_ended[0].get("tier", 0)), 2, "on tier 2")
-		check(bool(_ended[0].get("victory", false)), "a victory")
+		check_eq(int(_ended[0].tier), 2, "on tier 2")
+		check(bool(_ended[0].victory), "a victory")
 	return true
 
 
@@ -321,9 +322,9 @@ func test_tier_two_numbers_only_on_tier_two() -> bool:
 	return true
 
 func test_the_summary_line_names_tier_two() -> bool:
-	var line := SummaryPlate.line_of({"level": 2, "tier": 2, "tier_name": "Цеха", "rooms_done": 17, "scrap": 40, "psychosis": 12.0})
+	var line := SummaryPlate.line_of(Contracts.summary({"level": 2, "tier": 2, "tier_name": "Цеха", "rooms_done": 17, "scrap": 40, "psychosis": 12.0}))
 	check_eq(line, "Ярус 2 · Цеха · комнат 17 · лом +40 · психоз 12", "§8с.8")
-	var old := SummaryPlate.line_of({"level": 1, "tier": 1, "tier_name": "", "rooms_done": 4, "scrap": 5, "psychosis": 3.0})
+	var old := SummaryPlate.line_of(Contracts.summary({"level": 1, "tier": 1, "tier_name": "", "rooms_done": 4, "scrap": 5, "psychosis": 3.0}))
 	check_eq(old, "Ярус 1 · комнат 4 · лом +5 · психоз 3", "tier 1 as before")
 	var hud := GameHud.new()
 	add_node(hud)

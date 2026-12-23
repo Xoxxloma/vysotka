@@ -536,7 +536,7 @@ func test_log_of_the_real_scene() -> bool:
 
 ## A room's template is its layout without "_mirrored".
 func test_the_template_of_a_room() -> bool:
-	check_eq(RunLog.template_of({"layout": &"corridor_mirrored"}), "corridor", "a mirrored corridor is a corridor")
-	check_eq(RunLog.template_of({"layout": &"kitchen"}), "kitchen", "the kitchen")
-	check_eq(RunLog.template_of({}), "", "none said: none")
+	check_eq(RunLog.template_of(Contracts.room({"layout": &"corridor_mirrored"})), "corridor", "a mirrored corridor is a corridor")
+	check_eq(RunLog.template_of(Contracts.room({"layout": &"kitchen"})), "kitchen", "the kitchen")
+	check_eq(RunLog.template_of(Contracts.room()), "", "none said: none")
 	return true

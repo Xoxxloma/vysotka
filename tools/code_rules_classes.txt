@@ -125,6 +125,7 @@ EnvSpots
 EnvTarget
 EnvTargets
 EventChoiceScreen
+EventDeal
 EventRoom
 FallingChunk
 FeelDirector
@@ -199,6 +200,7 @@ MachinePress
 MainMenu
 MeatProxies
 MeatProxyLook
+MetaExit
 MetaPerks
 MetaStore
 MetaTrail

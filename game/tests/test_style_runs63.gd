@@ -4,6 +4,7 @@
 extends TestCase
 
 const SOURCE := &"test_style_runs63"
+const Contracts := preload("res://tests/stubs/contracts.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
@@ -23,7 +24,7 @@ var _director: RunDirector
 class DirectorStub:
 	extends "res://run/run_live.gd"
 
-	signal run_ended(summary: Dictionary)
+	signal run_ended(summary: RunSummary)
 	signal restart_requested(run_seed: int)
 
 
@@ -280,7 +281,7 @@ func test_the_record_says_the_style() -> bool:
 		rng.seed = 4242
 		controller.setup(rng)
 		run_log.setup(director, controller, player)
-		director.room_started.emit({"level": 1, "room": 1, "rooms": 6, "levels": 2, "fight": true, "kind": &"fight", "choice": false, "layout": &"open", "waves": 2})
+		director.room_started.emit(Contracts.room({"level": 1, "room": 1, "rooms": 6, "levels": 2, "fight": true, "kind": &"fight", "choice": false, "layout": &"open", "waves": 2}))
 		await physics_frames(1)
 		check_eq(str(run_log.snapshot()["header"].get("run_style", "-")), String(style), "§8яс.21 the header's run_style «%s»" % style)
 		run_log.free()

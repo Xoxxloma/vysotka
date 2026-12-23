@@ -234,7 +234,7 @@ func test_the_record_of_a_tier() -> bool:
 					break
 			replaced = _drum.drum.module_at(chamber)
 			hammer = _drum.drum.hammer
-			install_room = int(_director.room_info().get("room", 0))
+			install_room = int(_director.room_info().room)
 			OS.delay_msec(200)
 			_director.install_carried(id, chamber)
 		else:

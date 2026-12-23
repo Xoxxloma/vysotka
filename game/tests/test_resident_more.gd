@@ -287,8 +287,8 @@ func test_the_notebook_no_number_then_one_gift_said() -> bool:
 	check(await _the_thing(&"NOTEBOOK", 7913) != null, "control: the notebook")
 	var text := String(_row(&"opt_1").get("text", ""))
 	check(text == "Открыть" and not _digits(text), "79.1 «Открыть», no number before: %s" % text)
-	var given: Array[Dictionary] = []
-	_director.event_done.connect(func(info: Dictionary) -> void: given.append(info))
+	var given: Array[EventDeal] = []
+	_director.event_done.connect(func(deal: EventDeal) -> void: given.append(deal))
 	var drum := _scene.get(&"drum") as DrumController
 	var psychosis := drum.psychosis_accumulated()
 	var scrap := _director.run.scrap
@@ -297,7 +297,7 @@ func test_the_notebook_no_number_then_one_gift_said() -> bool:
 	var armor := health.max_armor
 	check(_director.choose_event(&"opt_1"), "opened")
 	check_eq(given.size(), 1, "control: the record")
-	var gift := StringName(given[0].get("gift", "")) if not given.is_empty() else &""
+	var gift := given[0].gift if not given.is_empty() else &""
 	check(ResidentEvents.NOTEBOOK_GIFTS.has(gift), "79.1 one of the four: %s" % gift)
 	var amount := ResidentEvents.notebook_amount(gift) if gift != &"" else 0.0
 	var changed := [health.max_hp - most, health.max_armor - armor, drum.psychosis_accumulated() - psychosis, float(_director.run.scrap - scrap)]
@@ -332,9 +332,9 @@ func test_the_notebook_s_four_gifts_each_its_own() -> bool:
 		_director.run.room = room
 		var before := [health.max_hp, health.max_armor, drum.psychosis_accumulated(), float(_director.run.scrap)]
 		_captions.clear()
-		var info := {"scrap": 0, "psychosis": 0.0}
+		var info := EventDeal.new()
 		_director.ctx.events._notebook_gift(info)
-		var gift := StringName(info.get("gift", ""))
+		var gift := info.gift
 		if seen.has(gift):
 			continue
 		seen[gift] = true

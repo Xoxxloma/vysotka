@@ -18,8 +18,8 @@ var _director: RunDirector
 var _waves: WaveDirector
 var _arena: Arena
 var _player: Node3D
-var _rooms: Array[Dictionary] = []
-var _ended: Array[Dictionary] = []
+var _rooms: Array[RoomInfo] = []
+var _ended: Array[RunSummary] = []
 var _healed: Array[float] = []
 var _fell: Array[Vector3] = []
 
@@ -84,8 +84,8 @@ func _build(roof: bool, reached: int) -> void:
 	_rooms = []
 	_ended = []
 	_healed = []
-	_director.room_started.connect(func(info: Dictionary) -> void: _rooms.append(info))
-	_director.run_ended.connect(func(summary: Dictionary) -> void: _ended.append(summary))
+	_director.room_started.connect(func(info: RoomInfo) -> void: _rooms.append(info))
+	_director.run_ended.connect(func(summary: RunSummary) -> void: _ended.append(summary))
 	if not Events.player_healed.is_connected(_on_healed):
 		Events.player_healed.connect(_on_healed)
 
@@ -197,7 +197,7 @@ func test_a_later_win_goes_up_the_stairs_to_the_roof() -> bool:
 	check(_director.is_last_boss(), "§8ф the run's last boss")
 	check_eq(_director.state, RunDirector.State.FIGHT, "a fight")
 	var info := _director.room_info()
-	check_eq(String(info.get("template", "")), String(RoomTemplates.ROOF), "§8ф.2 the roof's place")
+	check_eq(String(info.template), String(RoomTemplates.ROOF), "§8ф.2 the roof's place")
 	check_eq(_arena.layout.id, RoofRoom.ID, "built")
 	check_eq(_director.board_set(), &"ROOF", "§8ф.3 the spire's notices: ROOF")
 	check(_arena.get_doors().is_empty(), "no way out of it")
@@ -210,8 +210,8 @@ func test_a_later_win_goes_up_the_stairs_to_the_roof() -> bool:
 	check_eq(_ended.size(), 1, "run_ended")
 	check_eq(MetaStore.tier_reached(), 3, "nothing past the roof opened")
 	if not _ended.is_empty():
-		check_eq(int(_ended[0].get("tier", 0)), 3, "the summary's level")
-		check_eq(String(_ended[0].get("tier_name", "")), "Крыша", "«Крыша»")
+		check_eq(int(_ended[0].tier), 3, "the summary's level")
+		check_eq(String(_ended[0].tier_name), "Крыша", "«Крыша»")
 	return true
 
 

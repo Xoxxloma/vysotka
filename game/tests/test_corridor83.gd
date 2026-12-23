@@ -382,7 +382,7 @@ func test_the_room_line_has_no_wave() -> bool:
 		await physics_frames(1)
 	check_eq(director.state, RunDirector.State.FIGHT, "control: the run's first fight")
 	var hud := (scene.get(&"overlay") as RunOverlay).hud
-	check(hud.get_room_text().contains(tr(GameHud.WAVE_TEXT) % [1, director.room_info().get("waves", 1)]), "control: a fight's line counts its wave: %s" % hud.get_room_text())
+	check(hud.get_room_text().contains(tr(GameHud.WAVE_TEXT) % [1, director.room_info().waves]), "control: a fight's line counts its wave: %s" % hud.get_room_text())
 	director.ctx.doors.easter.enter(RULES.CORRIDOR)
 	for i in 30:
 		await physics_frames(1)

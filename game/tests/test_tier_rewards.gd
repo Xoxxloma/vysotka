@@ -173,8 +173,8 @@ func test_a_borrowed_place_rewards_by_the_path_chosen() -> bool:
 			_director.run.tier_used[TierPlan.room_key(template, mirrored)] = true
 	await _room(Tiers.FIGHT, Tiers.VENT)
 	var info := _director.room_info()
-	check(info["place_path"] != Tiers.VENT, "control: the vents spent, the place borrowed from %s" % info["place_path"])
-	check_eq(info["path"], Tiers.VENT, "R-36 the room is the vents'")
+	check(info.place_path != Tiers.VENT, "control: the vents spent, the place borrowed from %s" % info.place_path)
+	check_eq(info.path, Tiers.VENT, "R-36 the room is the vents'")
 	var rewards := _director.get_rewards()
 	check_eq(rewards.size(), 2, "the vents' choice of two, not the stairs' three")
 	for pickup in rewards:

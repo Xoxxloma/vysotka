@@ -168,7 +168,7 @@ func test_the_way_on_as_the_way_in() -> bool:
 			(director.ctx.f1 as Node).call(&"start_tour", 2, 1)
 			await physics_frames(4)
 		var arena := _scene.get(&"arena") as Arena
-		check_eq(arena.layout.id, EventRoom.room_of(tier, director.room_info().get("event", &"")), "control: tier %d, his own room" % tier)
+		check_eq(arena.layout.id, EventRoom.room_of(tier, director.room_info().event), "control: tier %d, his own room" % tier)
 		var doors := arena.get_doors()
 		check_eq(doors.size(), 1, "39.5 tier %d: one way on, no third door" % tier)
 		var ways := arena.find_children("*", "Node3D", true, false).filter(func(node: Node) -> bool: return node is EntryPoint)

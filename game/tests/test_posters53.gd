@@ -3,6 +3,7 @@
 ## «Уклон»), the long one whole on its card, in the notebook, on the run's end, «Прокачка», «Перемена» at 1600 x 900.
 extends TestCase
 
+const Contracts := preload("res://tests/stubs/contracts.gd")
 ## The posters' table: the card's id -> its name.
 const TABLE: Dictionary[StringName, String] = {
 	&"hammer": "Молот", &"payback": "Ответка", &"tumbler": "Неваляшка", &"heavy_hand": "Тяжёлая рука",
@@ -314,8 +315,8 @@ func test_the_long_name_on_its_card_the_end_and_the_build() -> bool:
 	# The run's end (SummaryPlate: RunCards).
 	var plate := SummaryPlate.new()
 	add_node(plate)
-	plate.show_summary({"victory": false, "level": 1, "tier": 1, "tier_name": "Подвал", "room": 3, "rooms": 7, "rooms_done": 3, "scrap": 10,
-		"psychosis": 20.0, "time_sec": 100.0, "kills": 5, "seed": 1, "killer": "Громила", "cards": {LONG: 1, &"dezhurny": 1, &"double_count": 1}, "stats": {}})
+	plate.show_summary(Contracts.summary({"victory": false, "level": 1, "tier": 1, "tier_name": "Подвал", "room": 3, "rooms": 7, "rooms_done": 3, "scrap": 10,
+		"psychosis": 20.0, "time_sec": 100.0, "kills": 5, "seed": 1, "killer": "Громила", "cards": {LONG: 1, &"dezhurny": 1, &"double_count": 1}, "stats": {}}))
 	await frames(3)
 	check_eq(plate.cards.views().size(), 3, "control: the three on the plate")
 	for card_view in plate.cards.views():

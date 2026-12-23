@@ -4,6 +4,7 @@
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const SOURCE := &"test_torsion51"
 const AHEAD := Vector3(0.0, 0.0, -1.0)
@@ -26,20 +27,20 @@ const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 class DirectorStub:
 	extends "res://run/run_live.gd"
 
-	signal run_ended(summary: Dictionary)
+	signal run_ended(summary: RunSummary)
 	signal restart_requested(run_seed: int)
 
-	var info: Dictionary = {}
+	var info: RoomInfo
 
 	func enter() -> void:
 		run = RunState.start(51)
 		run.level = 1
 		run.room = 1
-		info = {"level": 1, "room": 1, "rooms": 6, "levels": 2, "fight": true, "kind": &"fight", "choice": false, "layout": &"open", "waves": 2}
-		room_started.emit(info.duplicate())
+		info = Contracts.room({"level": 1, "room": 1, "rooms": 6, "levels": 2, "fight": true, "kind": &"fight", "choice": false, "layout": &"open", "waves": 2})
+		room_started.emit(info.copy())
 
-	func room_info() -> Dictionary:
-		return info.duplicate()
+	func room_info() -> RoomInfo:
+		return info.copy() if info != null else null
 
 	func elites_ahead() -> int:
 		return 0
@@ -319,14 +320,14 @@ func test_the_levels_and_a_new_room() -> bool:
 	Upgrades.apply({&"torsion": 1})
 	check_near(_blow(false, "he has just come"), SOLO * 1.6, "§8яс.11а as the hero appears: the gain whole (48)", 0.01)
 	check_near(_blow(false, "at once"), SOLO, "control: spent", 0.01)
-	Events.tier_room_started.emit(ROOM)
+	Events.tier_room_started.emit(Contracts.room(ROOM))
 	check_near(_blow(false, "a new room"), SOLO * 1.6, "he comes into a room: whole again (48)", 0.01)
 	Upgrades.apply({&"torsion": 2})
-	Events.tier_room_started.emit(ROOM)
+	Events.tier_room_started.emit(Contracts.room(ROOM))
 	check_near(_blow(false, "level 2"), SOLO * 2.0, "level 2: +100 % (60)", 0.01)
 	check_near(Tuning.f(&"strike/torsion_sec", 0.0), SEC, "its 4 s the same")
 	Upgrades.apply({&"torsion": 3})
-	Events.tier_room_started.emit(ROOM)
+	Events.tier_room_started.emit(Contracts.room(ROOM))
 	check_near(_blow(false, "level 3"), SOLO * 2.2, "level 3: +120 % (66, the critic's cap)", 0.01)
 	check_near(Tuning.f(&"strike/torsion_sec", 0.0), 3.0, "over 3 s at level 3")
 	return true
@@ -355,7 +356,7 @@ func test_the_sign_on_a_heavy_blow() -> bool:
 	check_near(_blow(false, "light"), SOLO, "control: a light blow landed (0.2 s of the gain)", 2.5)
 	check(_stops.is_empty(), "a light blow landed: no hit-stop of the card's")
 	await seconds(0.5)
-	Events.tier_room_started.emit(ROOM)
+	Events.tier_room_started.emit(Contracts.room(ROOM))
 	check_near(_blow(false, "whole"), SOLO * (1.0 + GAIN), "control: a whole blow landed", 0.01)
 	check_eq(_stops.size(), 1, "a heavy blow landed: one hit-stop asked")
 	if not _stops.is_empty():

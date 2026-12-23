@@ -13,6 +13,7 @@ const OUT := 3.1
 ## Room lengths from play records: the median 32 s, the quartiles 22 and 52.
 const ROOMS: Array[float] = [24.0, 31.0, 44.0, 21.0, 35.0, 52.0, 26.0, 32.0]
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
@@ -63,7 +64,7 @@ func _step(music: MusicDirector, seconds: float) -> void:
 ## (the entry fixed as the room begins), cleared and the music out: the second its
 ## fight began the track at.
 func _fight(music: MusicDirector, id: StringName, seconds: float, level: int = 1) -> float:
-	Events.tier_room_started.emit({"level": level, "type": Tiers.FIGHT, "music": id, "music_at": MusicEntry.enter(id)})
+	Events.tier_room_started.emit(Contracts.room({"level": level, "type": Tiers.FIGHT, "music": id, "music_at": MusicEntry.enter(id)}))
 	Events.wave_started.emit(0, 1)
 	_step(music, 0.1)
 	check_eq(music.playing(), id, "control: the fight plays `%s`" % id)
@@ -163,7 +164,7 @@ func test_a_boss_the_stand_in_and_the_shelter_begin_at_the_start() -> bool:
 	_fight(music, MusicDirector.FIGHT_2, 30.0, 2)
 	check(MusicEntry.place(MusicDirector.FIGHT_2) > 30.0, "control: tier2_fight's place kept (%.1f)" % MusicEntry.place(MusicDirector.FIGHT_2))
 	# The Triple-Faced: her own, from the start.
-	Events.tier_room_started.emit({"level": 1, "type": Tiers.BOSS, "layout": &"boss_hall", "music": MusicDirector.FIGHT, "music_at": -1.0})
+	Events.tier_room_started.emit(Contracts.room({"level": 1, "type": Tiers.BOSS, "layout": &"boss_hall", "music": MusicDirector.FIGHT, "music_at": -1.0}))
 	Events.wave_started.emit(0, 1)
 	_step(music, 0.1)
 	check_eq(music.playing(), MusicDirector.TRIO, "§13.11 (52) the boss's room: trio_boss")
@@ -171,7 +172,7 @@ func test_a_boss_the_stand_in_and_the_shelter_begin_at_the_start() -> bool:
 	Events.room_cleared.emit()
 	_step(music, OUT)
 	# Tier 2's stand-in (and the roof): tier2_fight from the start, whatever its place.
-	Events.tier_room_started.emit({"level": 2, "type": Tiers.BOSS, "layout": RoomTemplates.TIER2_BOSS, "music": MusicDirector.FIGHT_2, "music_at": -1.0})
+	Events.tier_room_started.emit(Contracts.room({"level": 2, "type": Tiers.BOSS, "layout": RoomTemplates.TIER2_BOSS, "music": MusicDirector.FIGHT_2, "music_at": -1.0}))
 	Events.wave_started.emit(0, 1)
 	_step(music, 0.1)
 	check_eq(music.playing(), MusicDirector.FIGHT_2, "control: the stand-in plays tier2_fight")
@@ -180,11 +181,11 @@ func test_a_boss_the_stand_in_and_the_shelter_begin_at_the_start() -> bool:
 	_step(music, OUT)
 	# A neighbour's room: the shelter's calm from its start every time.
 	for visit in 2:
-		Events.tier_room_started.emit({"level": 1, "type": Tiers.EVENT, "music": MusicDirector.FIGHT, "music_at": -1.0})
+		Events.tier_room_started.emit(Contracts.room({"level": 1, "type": Tiers.EVENT, "music": MusicDirector.FIGHT, "music_at": -1.0}))
 		_step(music, 20.0)
 		check_eq(music.playing(), MusicDirector.SHELTER, "control: a neighbour's room plays shelter_calm")
 		check_near(music.began_at(MusicDirector.SHELTER), 0.0, "§13.11 (52.2) the shelter's calm from its start (visit %d)" % (visit + 1), 0.001)
-		Events.tier_room_started.emit({"level": 1, "type": Tiers.REST, "music": MusicDirector.FIGHT, "music_at": -1.0})
+		Events.tier_room_started.emit(Contracts.room({"level": 1, "type": Tiers.REST, "music": MusicDirector.FIGHT, "music_at": -1.0}))
 		_step(music, OUT)
 	return true
 
@@ -238,21 +239,21 @@ func test_a_run_s_rooms_name_the_second_and_the_record_keeps_it() -> bool:
 	_director.begin(520021)
 	await physics_frames(3)
 	await RunSteps.out_of_basement(_director)
-	var track: StringName = _director.room_info().get("music", &"")
+	var track: StringName = _director.room_info().music
 	check(MusicVariants.TIER_1.has(track), "control: tier 1's track (`%s`)" % track)
 	var named: Array[float] = []
 	var fights := 0
 	var others := 0
 	while fights < 4 and _director.run.room <= _director.plan().size():
 		var info := _director.room_info()
-		var at := float(info.get("music_at", -9.0))
+		var at := float(info.music_at)
 		if _director.state == RunDirector.State.FIGHT:
 			fights += 1
 			_step(music, 0.1)
-			check_eq(music.playing(), track, "control: room %d's fight plays the tier's track" % info.get("room"))
-			check_near(music.began_at(track), at, "§13.11 (52.2) room %d's fight begins the track at the room's `music_at`" % info.get("room"), 0.001)
+			check_eq(music.playing(), track, "control: room %d's fight plays the tier's track" % info.room)
+			check_near(music.began_at(track), at, "§13.11 (52.2) room %d's fight begins the track at the room's `music_at`" % info.room, 0.001)
 			if not named.is_empty():
-				check(MusicEntry.apart(at, named[-1], LENGTH) >= MusicEntry.SAME_SEC, "room %d begins apart from the fight before (%.1f after %.1f)" % [info.get("room"), at, named[-1]])
+				check(MusicEntry.apart(at, named[-1], LENGTH) >= MusicEntry.SAME_SEC, "room %d begins apart from the fight before (%.1f after %.1f)" % [info.room, at, named[-1]])
 			named.append(at)
 			_step(music, 26.0)
 			var left := music.place_of(track)
@@ -261,7 +262,7 @@ func test_a_run_s_rooms_name_the_second_and_the_record_keeps_it() -> bool:
 			check_near(MusicEntry.place(track), fposmod(left + OUT, LENGTH), "control: its place kept as it goes out", 0.2)
 		else:
 			others += 1
-			check_near(at, -1.0, "room %d (%s), no fight: `music_at` -1" % [info.get("room"), info.get("type")], 0.001)
+			check_near(at, -1.0, "room %d (%s), no fight: `music_at` -1" % [info.room, info.type], 0.001)
 		if not await _next_door():
 			break
 	check_eq(fights, 4, "control: four fights met")

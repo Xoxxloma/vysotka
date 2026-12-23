@@ -47,8 +47,8 @@ func _pick_event() -> void:
 	event_stray = ResidentEvents.STRAYS[d.run.rng(RunState.STREAM_TIER + 12).randi_range(0, ResidentEvents.STRAYS.size() - 1)]
 	if lap > 0:
 		event_stray = NeighbourTour.stray_of(lap)
-	if event_id != &"":
-		ctx.rooms.mark("event", event_id)
+	if event_id != &"" and ctx.rooms.info() != null:
+		ctx.rooms.info().event = event_id
 
 
 ## §8яр.1: the event room's template - its event drawn first, the room his own
@@ -93,7 +93,8 @@ func _stray_board() -> void:
 	for board in d.get_tree().get_nodes_in_group(LedBoard.GROUP):
 		if ctx.arena.is_ancestor_of(board) and board is LedBoard:
 			(board as LedBoard).queue.push_front(text)
-	ctx.rooms.mark("stray_board", text)
+	if ctx.rooms.info() != null:
+		ctx.rooms.info().stray_board = text
 
 
 ## A point of free floor near the room's middle, a body and his thing wide; the
@@ -231,8 +232,8 @@ func _moonshine_swaps() -> bool:
 
 
 ## The moonshiner's swap - his own, once (PurchasesPart.open_moonshine_swap).
-func _moonshine_swap(info: Dictionary) -> void:
-	info["swap"] = true
+func _moonshine_swap(deal: EventDeal) -> void:
+	deal.swap = true
 	ctx.purchases.open_moonshine_swap()
 
 
@@ -293,10 +294,12 @@ func choose_event(choice: StringName) -> bool:
 	if choice != ResidentEvents.LEAVE:
 		who.deal = choice
 	d.run.events_met[event_id] = String(choice)
-	var info := {"event": String(event_id), "choice": String(choice), "hp_paid": 0.0, "psychosis": 0.0, "scrap": 0}
+	var deal := EventDeal.new()
+	deal.event = event_id
+	deal.choice = choice
 	if choice != ResidentEvents.LEAVE:
-		_do_event(choice, info)
-	d.event_done.emit(info)
+		_do_event(choice, deal)
+	d.event_done.emit(deal)
 	if choice == ResidentEvents.LEAVE:
 		if talk != null:
 			talk.end()
@@ -312,34 +315,34 @@ func choose_event(choice: StringName) -> bool:
 	return true
 
 
-## The deal `choice` of the room's event, written into `info` as it goes.
-func _do_event(choice: StringName, info: Dictionary) -> void:
+## The deal `choice` of the room's event, written into `deal` as it goes.
+func _do_event(choice: StringName, deal: EventDeal) -> void:
 	match [event_id, choice]:
 		[ResidentEvents.MOONSHINE, &"opt_1"]:
-			info["hp_gained"] = ctx.rooms.heal_told(ResidentEvents.tuned(&"event/moonshine/heal"))
-			_event_psychosis(ResidentEvents.tuned(&"event/moonshine/psychosis"), info)
-		[ResidentEvents.MOONSHINE, &"opt_2"]: _moonshine_swap(info)
+			deal.hp_gained = ctx.rooms.heal_told(ResidentEvents.tuned(&"event/moonshine/heal"))
+			_event_psychosis(ResidentEvents.tuned(&"event/moonshine/psychosis"), deal)
+		[ResidentEvents.MOONSHINE, &"opt_2"]: _moonshine_swap(deal)
 		[ResidentEvents.RADIO, &"opt_1"]:
-			_event_pay_hp(ResidentEvents.tuned(&"event/radio/tune_hp"), info)
-			_event_psychosis(-ResidentEvents.tuned(&"event/radio/tune_psychosis"), info)
+			_event_pay_hp(ResidentEvents.tuned(&"event/radio/tune_hp"), deal)
+			_event_psychosis(-ResidentEvents.tuned(&"event/radio/tune_psychosis"), deal)
 		[ResidentEvents.QUEUE, &"opt_1"]:
-			_event_pay_scrap(roundi(ResidentEvents.tuned(&"event/queue/price")), info)
+			_event_pay_scrap(roundi(ResidentEvents.tuned(&"event/queue/price")), deal)
 			var ids := Upgrades.draw(d.run.upgrades, d.run.rng(RunState.STREAM_UPGRADE + 50 + ctx.rewards.next_upgrade_draw()), ctx.purchases.run_perks, Styles.held_back(d.run, true))
 			if not ids.is_empty():
 				d.grant_upgrade(ids[0])
-				info["upgrade"] = String(ids[0])
+				deal.upgrade = ids[0]
 				# §8ш.3: the card drawn shown till closed, so the player sees what came.
 				Events.card_shown.emit(Strings.of(ResidentEvents.key(event_id, "NAME", event_stray)), Styles.marked(Upgrades.card(d.run, ids[0]), d.run))
 		[ResidentEvents.SNITCH, &"opt_1"]:
-			_event_pay_scrap(roundi(ResidentEvents.tuned(&"event/snitch/price")), info)
+			_event_pay_scrap(roundi(ResidentEvents.tuned(&"event/snitch/price")), deal)
 			d.run.bare_elites += 1
 		[ResidentEvents.SNITCH, &"opt_2"]:
 			var reward := roundi(ResidentEvents.tuned(&"event/snitch/reward"))
 			d.add_scrap(reward)
-			info["scrap"] = int(info["scrap"]) + reward
+			deal.scrap += reward
 			d.run.extra_waves += 1
 		[ResidentEvents.RADIO, &"opt_2"]:
-			_event_pay_hp(ResidentEvents.tuned(&"event/radio/wave_hp"), info)
+			_event_pay_hp(ResidentEvents.tuned(&"event/radio/wave_hp"), deal)
 			var passives := _passives_free()
 			var rng := d.run.rng(RunState.STREAM_AUGMENT + 50 + ctx.rewards.next_augment_draw())
 			var ids: Array[StringName] = []
@@ -349,7 +352,7 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 			var chance := ctx.rewards.overclock_chance()
 			_offer_event_augments(ids, false, OVERCLOCK.roll(ids, chance, rng) if chance > 0.0 else ([] as Array[StringName]))
 		[ResidentEvents.GRANNY, &"opt_1"]:
-			_event_pay_hp(ResidentEvents.tuned(&"event/granny/hp"), info)
+			_event_pay_hp(ResidentEvents.tuned(&"event/granny/hp"), deal)
 			var ids := Styles.draw_upgrades(d.run, d.run.rng(RunState.STREAM_UPGRADE + 50 + ctx.rewards.next_upgrade_draw()), ctx.purchases.run_perks)
 			if not ids.is_empty():
 				ctx.rewards.roll_levels(ids)
@@ -362,65 +365,65 @@ func _do_event(choice: StringName, info: Dictionary) -> void:
 			ctx.purchases.open_free_reorder()
 			d.reorder_offered.emit()
 		[ResidentEvents.OFF_SHIFT, &"opt_2"]:
-			_event_pay_hp(ResidentEvents.tuned(&"event/off_shift/hp"), info)
+			_event_pay_hp(ResidentEvents.tuned(&"event/off_shift/hp"), deal)
 			var gain := minf(_fists_room(), ResidentEvents.tuned(&"event/off_shift/fists") / 100.0)
 			d.run.punch_tier += gain
-			info["fists"] = gain
+			deal.fists = gain
 			ctx.rewards.apply_reward_modifiers()
 		[ResidentEvents.FOREMAN, &"opt_1"]:
-			_foreman_deal(info)
+			_foreman_deal(deal)
 		[ResidentEvents.STRAY_THING, &"opt_1"]:
-			_stray_deal(info)
-			_stray_leak(info)
+			_stray_deal(deal)
+			_stray_leak(deal)
 		[ResidentEvents.RED_CORNER, &"opt_1"]:
-			_event_psychosis(-ResidentEvents.tuned(&"event/red_corner/psychosis"), info)
-			_event_pay_scrap(roundi(float(d.run.scrap) * ResidentEvents.tuned(&"event/red_corner/scrap_share") / 100.0), info)
+			_event_psychosis(-ResidentEvents.tuned(&"event/red_corner/psychosis"), deal)
+			_event_pay_scrap(roundi(float(d.run.scrap) * ResidentEvents.tuned(&"event/red_corner/scrap_share") / 100.0), deal)
 
 
 ## The stray thing's own deal - the drip health for psychosis, the notebook its
 ## gift drawn by the run's seed, the jacket psychosis.
-func _stray_deal(info: Dictionary) -> void:
+func _stray_deal(deal: EventDeal) -> void:
 	match event_stray:
 		&"DRIP":
-			info["hp_gained"] = ctx.rooms.heal_told(ResidentEvents.tuned(&"event/stray_thing/drip_heal"))
-			_event_psychosis(ResidentEvents.tuned(&"event/stray_thing/drip_psychosis"), info)
+			deal.hp_gained = ctx.rooms.heal_told(ResidentEvents.tuned(&"event/stray_thing/drip_heal"))
+			_event_psychosis(ResidentEvents.tuned(&"event/stray_thing/drip_psychosis"), deal)
 		&"NOTEBOOK":
-			_notebook_gift(info)
+			_notebook_gift(deal)
 		_:
-			_event_psychosis(ResidentEvents.tuned(&"event/stray_thing/psychosis"), info)
+			_event_psychosis(ResidentEvents.tuned(&"event/stray_thing/psychosis"), deal)
 
 
 ## The notebook's gift (ResidentEvents.NOTEBOOK_GIFTS) by the run's seed -
 ## health or armour on their most for the run (the run's lasting rewards), psychosis
 ## up, scrap - said by a caption as it is given (EVENT_STRAY_NOTEBOOK_GOT_<WHAT>).
-func _notebook_gift(info: Dictionary) -> void:
+func _notebook_gift(deal: EventDeal) -> void:
 	var gift := ResidentEvents.notebook_gift(d.run.rng(RunState.STREAM_TIER + 18))
 	var amount := ResidentEvents.notebook_amount(gift)
-	info["gift"] = String(gift)
+	deal.gift = gift
 	match gift:
 		&"hp":
 			# On player/max_hp: the hero follows it and heals by the gain.
 			d.run.max_hp += amount
 			ctx.rewards.apply_reward_modifiers()
-			info["hp_max"] = amount
+			deal.hp_max = amount
 		&"armor":
 			d.run.armor += amount
 			ctx.rewards.apply_reward_modifiers()
 			ctx.fight.refill_armor()
-			info["armor"] = amount
+			deal.armor = amount
 		&"psychosis":
-			_event_psychosis(amount, info)
+			_event_psychosis(amount, deal)
 		&"scrap":
 			d.add_scrap(roundi(amount))
-			info["scrap"] = int(info["scrap"]) + roundi(amount)
+			deal.scrap += roundi(amount)
 	Events.caption_requested.emit(Strings.of(StringName("EVENT_STRAY_NOTEBOOK_GOT_" + String(gift).to_upper())) % roundi(amount), Events.CAPTION_INFO)
 
 
 ## §8ш.3: the stray thing touched - a note from reality (§8ч; §8ч.6: at the
 ## thing, at once), the board a leak.
-func _stray_leak(info: Dictionary) -> void:
+func _stray_leak(deal: EventDeal) -> void:
 	ctx.talks.drop_reality_note()
-	info["reality_note"] = true
+	deal.reality_note = true
 	var leaks := LedBoard.leaks_at(MetaStore.breakthroughs())
 	if leaks.is_empty():
 		return
@@ -429,18 +432,18 @@ func _stray_leak(info: Dictionary) -> void:
 	for board in d.get_tree().get_nodes_in_group(LedBoard.GROUP):
 		if ctx.arena.is_ancestor_of(board) and board is LedBoard:
 			(board as LedBoard).leak_now(text)
-	info["leak"] = text
+	deal.leak = text
 
 
 ## §8ш.3: the foreman's deal - the competition after his line, one on one with an
 ## elite shock-worker; on the neighbours' tour (no enemy there) its prize after
 ## his line, no rival.
-func _foreman_deal(info: Dictionary) -> void:
+func _foreman_deal(deal: EventDeal) -> void:
 	var then: Callable = start_foreman_fight
 	if NeighbourTour.lap_of(ctx.plan, d.run.room) > 0:
 		then = foreman_prize
 	else:
-		info["fight"] = true
+		deal.fight = true
 	if talk != null and talk.taken():
 		talk.finished.connect(then.unbind(1), CONNECT_ONE_SHOT)
 	else:
@@ -478,12 +481,20 @@ func foreman_prize() -> void:
 	var scrap := roundi(ResidentEvents.tuned(&"event/foreman/scrap"))
 	d.add_scrap(scrap)
 	d.open_doors()
-	var info := {"event": String(ResidentEvents.FOREMAN), "choice": "won", "hp_paid": 0.0, "psychosis": 0.0, "scrap": scrap}
+	var deal := EventDeal.new()
+	deal.event = ResidentEvents.FOREMAN
+	deal.choice = &"won"
+	deal.scrap = scrap
 	# §8яц.3: the fight's seconds, his blows and damage, his shield broken.
 	if _norm != null:
-		info.merge(_norm.call(&"record"))
+		var norm: Dictionary = _norm.call(&"record")
+		deal.competed = true
+		deal.fight_sec = norm["fight_sec"]
+		deal.hits = norm["hits"]
+		deal.hero_damage = norm["hero_damage"]
+		deal.shield_broken = norm["shield_broken"]
 		_norm = null
-	d.event_done.emit(info)
+	d.event_done.emit(deal)
 	var ids := Styles.draw_upgrades(d.run, d.run.rng(RunState.STREAM_UPGRADE + 50 + ctx.rewards.next_upgrade_draw()), ctx.purchases.run_perks)
 	if not ids.is_empty():
 		ctx.rewards.roll_levels(ids)
@@ -500,15 +511,15 @@ func _offer_event_augments(ids: Array[StringName], swap: bool, hot: Array[String
 
 
 ## A price in the run's scrap (it is banked as it comes: the save's goes too).
-func _event_pay_scrap(amount: int, info: Dictionary) -> void:
+func _event_pay_scrap(amount: int, deal: EventDeal) -> void:
 	var cut := clampi(amount, 0, d.run.scrap)
 	d.run.scrap -= cut
 	MetaStore.add_scrap(-cut)
-	info["scrap"] = int(info["scrap"]) - cut
+	deal.scrap -= cut
 
 
 ## §8ш.3: a price in health that never kills (no lower than 1).
-func _event_pay_hp(amount: float, info: Dictionary) -> void:
+func _event_pay_hp(amount: float, deal: EventDeal) -> void:
 	var health := ctx.fight.player_health()
 	if health == null or amount <= 0.0:
 		return
@@ -517,18 +528,18 @@ func _event_pay_hp(amount: float, info: Dictionary) -> void:
 	hit.true_damage = true
 	hit.non_lethal = true
 	health.apply_hit(hit)
-	info["hp_paid"] = before - health.hp
+	deal.hp_paid = before - health.hp
 
 
-## The loop's psychosis `amount` (up, or down with a minus), written into `info`.
-func _event_psychosis(amount: float, info: Dictionary) -> void:
+## The loop's psychosis `amount` (up, or down with a minus), written into `deal`.
+func _event_psychosis(amount: float, deal: EventDeal) -> void:
 	if ctx.drum == null:
 		return
 	if amount >= 0.0:
 		ctx.fight.add_psychosis_flat(amount)
-		info["psychosis"] = float(info["psychosis"]) + amount
+		deal.psychosis += amount
 	else:
-		info["psychosis"] = float(info["psychosis"]) - ctx.drum.relieve(-amount)
+		deal.psychosis -= ctx.drum.relieve(-amount)
 
 
 ## The deals of the event: event_offered (the overlay opens the choice).

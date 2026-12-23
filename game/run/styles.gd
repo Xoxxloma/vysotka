@@ -208,8 +208,8 @@ static func marked(card: Dictionary, run: RunState) -> Dictionary:
 
 ## The first boss's room begun (Events.tier_room_started, its `info`): the cards
 ## taken by then marked (summary's leading at the first boss).
-static func at_boss_room(run: RunState, info: Dictionary) -> void:
-	if run != null and run.cards_at_boss < 0 and info.get("type", &"") == Tiers.BOSS:
+static func at_boss_room(run: RunState, info: RoomInfo) -> void:
+	if run != null and run.cards_at_boss < 0 and info.type == Tiers.BOSS:
 		run.cards_at_boss = run.cards_taken.size()
 
 

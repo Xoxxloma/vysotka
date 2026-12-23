@@ -231,7 +231,7 @@ func phantom_scenes() -> Array[PackedScene]:
 
 
 ## §8яу.38: a room's phantoms 1, 2, 1, 2 from its first wave.
-func _on_room_started(_info: Dictionary) -> void:
+func _on_room_started(_info: RoomInfo) -> void:
 	_phantom_waves = 0
 
 

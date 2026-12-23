@@ -177,9 +177,8 @@ func _on_boss_scrap(at: StringName, scrap: int) -> void:
 func _find_core() -> void:
 	if l.tier_record.is_empty() or l.director_node == null:
 		return
-	var core := l.director_node.house_core()
-	if core is HouseCore:
-		_core = core
+	_core = l.director_node.house_core() as HouseCore
+	if _core != null:
 		_core.fell.connect(_on_core_down)
 
 

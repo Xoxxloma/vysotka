@@ -351,7 +351,7 @@ func test_the_machines_in_every_second_fighting_room() -> bool:
 		var machine_rooms: Array[bool] = []
 		for room in 9:
 			await physics_frames(3)
-			var type := StringName(director.room_info().get("type", &""))
+			var type := StringName(director.room_info().type)
 			var belts := _machines(Conveyor.GROUP)
 			var presses := _machines(MachinePress.GROUP)
 			if FIGHTS.has(type):

@@ -83,8 +83,8 @@ func _walk(run_seed: int, value: float) -> Dictionary:
 	var rested := false
 	for step in 14:
 		await physics_frames(3)
-		var info: Dictionary = director.room_info()
-		var type := StringName(info.get("type", &""))
+		var info := director.room_info()
+		var type := StringName(info.type)
 		if type in [&"boss", &"rest_boss"]:
 			break
 		# After the tier's first rest: walked through, or the plan's rest before this room (a fork's
@@ -111,7 +111,7 @@ func _walk(run_seed: int, value: float) -> Dictionary:
 			if main.is_ancestor_of(node):
 				presses += 1
 		(out["rooms"] as Array).append({
-			"number": int(director.run.room), "type": type, "vents": StringName(info.get("path", &"")) == &"vent",
+			"number": int(director.run.room), "type": type, "vents": StringName(info.path) == &"vent",
 			"late": rested, "total": counted.size(), "red": red.size() + presses,
 		})
 		await physics_frames(5)

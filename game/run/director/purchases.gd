@@ -135,16 +135,17 @@ func lay_meta() -> void:
 		_give_debug_start()
 	if not MetaPerks.is_on():
 		return
-	d.meta_laid.emit({
-		"steps": MetaPerks.bought_now() if MetaPerks.is_on() else {},
-		"tasks_done": MetaStore.tasks_done() if MetaPerks.is_on() else ([] as Array[StringName]),
-		"tasks_counted": d.teacher().counted() if d.teacher() != null else ([] as Array[StringName]),
-		"augment_pool": run_pool.duplicate(),
-		"teacher_perks": run_perks.duplicate(),
-		"acting": MetaPerks.acts(),
-		"unlock_stage": Upgrades.LEVELS.stage(),
-		"runs": MetaStore.count(Upgrades.LEVELS.RUNS),
-	})
+	var laid := MetaExit.new()
+	laid.steps = MetaPerks.bought_now()
+	laid.tasks_done = MetaStore.tasks_done()
+	if d.teacher() != null:
+		laid.tasks_counted = d.teacher().counted()
+	laid.augment_pool = run_pool.duplicate()
+	laid.teacher_perks = run_perks.duplicate()
+	laid.acting = MetaPerks.acts()
+	laid.unlock_stage = Upgrades.LEVELS.stage()
+	laid.runs = MetaStore.count(Upgrades.LEVELS.RUNS)
+	d.meta_laid.emit(laid)
 	if first:
 		_give_head_start()
 
@@ -315,7 +316,7 @@ func swap_upgrade(id: StringName) -> bool:
 		_swaps_used += 1
 	var given: Array[StringName] = [id]
 	var ids := Styles.draw_upgrades(d.run, d.run.rng(STREAM_SWAP + d.run.room), run_perks, given)
-	d.upgrade_swapped.emit(id, {"where": where, "level": given_level, "left": swaps_left()})
+	d.upgrade_swapped.emit(id, where, given_level, swaps_left())
 	if ids.is_empty():
 		return true
 	_swap_level = REST_SWAPS.level_after(given_level)

@@ -12,7 +12,7 @@ var _director: RunDirector
 var _waves: WaveDirector
 var _arena: Arena
 var _player: Node3D
-var _ended: Array[Dictionary] = []
+var _ended: Array[RunSummary] = []
 var _healed: Array[float] = []
 
 
@@ -58,7 +58,7 @@ func _build(start: int, tiers: int = 3) -> void:
 	_director.setup(_arena, stub, _waves, scenes)
 	_ended = []
 	_healed = []
-	_director.run_ended.connect(func(summary: Dictionary) -> void: _ended.append(summary))
+	_director.run_ended.connect(func(summary: RunSummary) -> void: _ended.append(summary))
 	if not Events.player_healed.is_connected(_on_healed):
 		Events.player_healed.connect(_on_healed)
 

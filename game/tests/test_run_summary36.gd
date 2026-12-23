@@ -4,6 +4,7 @@
 extends TestCase
 
 const SUMMARY := preload("res://run/run_summary.gd")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 const PRESETS := preload("res://run/meta_presets.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
 
@@ -15,11 +16,11 @@ var _log_dir: String = ""
 class DirectorStub:
 	extends "res://run/run_live.gd"
 
-	signal run_ended(summary: Dictionary)
+	signal run_ended(summary: RunSummary)
 	signal restart_requested(run_seed: int)
 
-	func summary() -> Dictionary:
-		return {"victory": false, "level": run.level, "room": run.room, "rooms": 6, "seed": run.run_seed, "killer": "creep", "time_sec": 5.0, "kills": 0, "scrap": 0, "rest_taken": 0}
+	func summary() -> RunSummary:
+		return Contracts.summary({"victory": false, "level": run.level, "room": run.room, "rooms": 6, "seed": run.run_seed, "killer": "creep", "time_sec": 5.0, "kills": 0, "scrap": 0, "rest_taken": 0})
 
 
 func cleanup() -> void:
@@ -142,7 +143,7 @@ func test_through_the_run_log() -> bool:
 	run_log.setup(director, controller, player)
 	director.run.level = 1
 	director.run.room = 1
-	director.room_started.emit({"level": 1, "room": 1, "rooms": 6, "levels": 2, "fight": true, "kind": &"fight", "choice": false, "layout": &"open", "waves": 2})
+	director.room_started.emit(Contracts.room({"level": 1, "room": 1, "rooms": 6, "levels": 2, "fight": true, "kind": &"fight", "choice": false, "layout": &"open", "waves": 2}))
 	await physics_frames(2)
 	var record: Dictionary = run_log.snapshot()
 	check_eq(str(record["header"].get("meta_preset", "")), "100", "36.1б the log's header: the meta's preset")

@@ -140,8 +140,8 @@ func _ready() -> void:
 		tuned(key)
 	Events.player_dashed.connect(_on_dashed)
 	Events.player_dash_ended.connect(_on_dash_ended)
-	Events.tier_room_started.connect(func(_info: Dictionary) -> void: reset())
-	Events.tier_room_started.connect(func(_info: Dictionary) -> void: _warm.call_deferred())
+	Events.tier_room_started.connect(func(_info: RoomInfo) -> void: reset())
+	Events.tier_room_started.connect(func(_info: RoomInfo) -> void: _warm.call_deferred())
 
 
 func _physics_process(delta: float) -> void:

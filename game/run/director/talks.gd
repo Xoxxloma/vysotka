@@ -203,11 +203,7 @@ func start_basement() -> void:
 			ctx.hero.call(&"teleport", ctx.arena.get_player_spawn())
 	else:
 		ctx.hero.global_position = ctx.arena.get_player_spawn()
-	ctx.rooms.set_info({
-		"type": Tiers.BASEMENT, "room": 0, "level": d.run.level, "tier_room": 0,
-		"tier_rooms": ctx.plan.size(), "template": RoomTemplates.BASEMENT, "mirrored": false,
-		"path": d.run.path, "fight": false, "waves": 0,
-	})
+	ctx.rooms.set_info(_shelter_info(Tiers.BASEMENT, RoomTemplates.BASEMENT))
 	d.set_state(RunDirector.State.BASEMENT)
 	for door in ctx.arena.get_doors():
 		# §8к.5: the way up, shut - no walk into it takes the hero; E does
@@ -232,11 +228,7 @@ func start_hall() -> void:
 		ctx.hero.call(&"teleport", ctx.arena.get_player_spawn())
 	else:
 		ctx.hero.global_position = ctx.arena.get_player_spawn()
-	ctx.rooms.set_info({
-		"type": Tiers.HALL, "room": 0, "level": d.run.level, "tier_room": 0,
-		"tier_rooms": ctx.plan.size() if ctx.plan != null else 0, "template": RoomTemplates.LOBBY,
-		"mirrored": false, "path": d.run.path, "fight": false, "waves": 0,
-	})
+	ctx.rooms.set_info(_shelter_info(Tiers.HALL, RoomTemplates.LOBBY))
 	d.set_state(RunDirector.State.HALL)
 	for door in ctx.arena.get_doors():
 		door.kind = Door.KIND_NEXT
@@ -245,6 +237,17 @@ func start_hall() -> void:
 			door.entered.connect(ctx.doors.on_door_entered)
 	open_hall()
 	ctx.fight.update_drum()
+
+
+## The basement's or the hall's info: no room of the tier (room 0), no fight.
+func _shelter_info(type: StringName, template: StringName) -> RoomInfo:
+	var info := RoomInfo.new()
+	info.type = type
+	info.level = d.run.level
+	info.tier_rooms = ctx.plan.size() if ctx.plan != null else 0
+	info.template = template
+	info.path = d.run.path
+	return info
 
 
 func open_hall() -> void:

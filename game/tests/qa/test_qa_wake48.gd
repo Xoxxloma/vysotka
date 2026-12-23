@@ -25,7 +25,7 @@ func _done() -> void:
 	await finish()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
 	MetaStore.path = ""
-	StoryDirector.pending_summary = {}
+	StoryDirector.pending_summary = null
 
 
 func _doctor() -> BasementAlly:

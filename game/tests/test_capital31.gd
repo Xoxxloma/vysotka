@@ -588,9 +588,9 @@ func test_every_fall_leaves_the_floor_walkable_from_the_door() -> bool:
 				var decree := _director.decree()
 				if decree == null or decree.id != Decree.CAPITAL:
 					continue
-				var template := StringName(_director.room_info().get("template", &""))
+				var template := StringName(_director.room_info().template)
 				seen[template] = true
-				var place := "tier %d seed %d room %d %s%s" % [tier, seed, room + 1, template, " mirrored" if _director.room_info().get("mirrored", false) else ""]
+				var place := "tier %d seed %d room %d %s%s" % [tier, seed, room + 1, template, " mirrored" if _director.room_info().mirrored else ""]
 				_walk_its_falls(decree, place, (CapitalRooms.TIER_1 + CapitalRooms.TIER_2).has(template), cut, tally)
 			_close()
 	print("test_capital31: %d falls (%d sections), %d down at the starts, %d cut, the widest body %.2f" % [tally["falls"], tally["sections"], tally["starts"], cut.size(), tally["widest"]])

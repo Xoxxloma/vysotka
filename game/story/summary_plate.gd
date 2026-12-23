@@ -125,18 +125,17 @@ func _rule() -> ColorRect:
 
 
 ## The line of `summary` (RunDirector.summary()).
-static func line_of(summary: Dictionary) -> String:
+static func line_of(summary: RunSummary) -> String:
 	var text := String(TranslationServer.translate(LINE_KEY))
 	if text == LINE_KEY or text.is_empty():
 		text = LINE
-	# Rules §8с.8: a tier with a name - «Ярус 2 · Цеха · комнат N ...».
-	var tier_name := String(summary.get("tier_name", ""))
-	if int(summary.get("tier", 0)) >= 2 and not tier_name.is_empty():
+	# Rules §8с.8: a tier with a name - «Ярус 2 · Цеха · комнат N ...» (tier 1 has none).
+	if Tiers.def(summary.tier).name_key != &"" and not summary.tier_name.is_empty():
 		var named := String(TranslationServer.translate(NAMED_KEY))
 		if named.is_empty() or named == String(NAMED_KEY):
 			named = NAMED
-		return named % [int(summary.get("level", 1)), tier_name, int(summary.get("rooms_done", 0)), int(summary.get("scrap", 0)), roundi(float(summary.get("psychosis", 0.0)))]
-	return text % [int(summary.get("level", 1)), int(summary.get("rooms_done", 0)), int(summary.get("scrap", 0)), roundi(float(summary.get("psychosis", 0.0)))]
+		return named % [summary.level, summary.tier_name, summary.rooms_done, summary.scrap, roundi(summary.psychosis)]
+	return text % [summary.level, summary.rooms_done, summary.scrap, roundi(summary.psychosis)]
 
 
 ## `line` cut into its place and its tiles - [place, [[word, number], ...]]:
@@ -156,14 +155,14 @@ static func split_line(line: String) -> Array:
 	return [PART_SEP.join(place), out]
 
 
-func show_summary(summary: Dictionary) -> void:
+func show_summary(summary: RunSummary) -> void:
 	_line = line_of(summary)
 	var parts := split_line(_line)
 	label.text = String(parts[0])
 	_fill_tiles(parts[1])
 	unlock.show_for(summary)
 	# §8яж: the results under it, short; with them it waits for the player.
-	cards.show_cards(summary.get("cards", {}), summary.get("trophies", []))
+	cards.show_cards(summary.cards, summary.trophies)
 	stats.value_width = VALUE_WIDTH_CARDS if cards.visible else RunStatsView.VALUE_WIDTH
 	stats.show_stats(summary, RunStatsView.Mode.SHORT)
 	_held = stats.visible

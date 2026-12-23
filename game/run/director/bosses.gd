@@ -299,7 +299,7 @@ func on_core_fell(core: HouseCore) -> void:
 	roof_held = false
 	_roof_ticket += 1
 	var ticket := _roof_ticket
-	d.core_fell.emit(info.duplicate())
+	d.core_fell.emit(passes, info["breakthroughs"], info["light"], info["hatch"])
 	Events.roof_core_fell.emit(info.duplicate())
 	if roof_held:
 		return

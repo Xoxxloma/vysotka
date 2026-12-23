@@ -46,8 +46,8 @@ const SILENT_DB := -60.0
 ## began at), at (its place now, s)}.
 var _tracks: Dictionary[StringName, Dictionary] = {}
 var _fight: bool = false
-## The run's room now (Events.tier_room_started's info: its level, type, layout).
-var _room: Dictionary = {}
+## The run's room now (Events.tier_room_started's info: its level, type, layout); before the first, _no_room().
+var _room: RoomInfo = _no_room()
 var _silent: bool = false
 ## Every track that may sound: TRACKS and the tiers' fight variants.
 var _ids: Array[StringName] = all_tracks()
@@ -169,7 +169,7 @@ func comic_playing() -> ComicPlayer:
 ## A comic's own track (`comic`, &"" none) over all; else the main menu's (its settings' too) the theme; the
 ## basement the shelter's; a run's fight its own (the boss's, the chief's, else its tier's - the variant `info`
 ## names); a neighbour's room the shelter's; &"" none. `info`: the room's (Events.tier_room_started).
-static func track_for(in_menu: bool, fight: bool, room: RoomLayout, info: Dictionary, comic: StringName = &"") -> StringName:
+static func track_for(in_menu: bool, fight: bool, room: RoomLayout, info: RoomInfo, comic: StringName = &"") -> StringName:
 	if comic != &"":
 		return comic
 	if in_menu:
@@ -177,20 +177,27 @@ static func track_for(in_menu: bool, fight: bool, room: RoomLayout, info: Dictio
 	if room != null and room.id == Basement.ID:
 		return SHELTER
 	if not fight:
-		return SHELTER if info.get("type", &"") == Tiers.EVENT else &""
-	var tier: StringName = MusicVariants.of_tier(int(info.get("level", 1)))[MusicVariants.BASE]
+		return SHELTER if info.type == Tiers.EVENT else &""
+	var tier: StringName = MusicVariants.of_tier(info.level)[MusicVariants.BASE]
 	if not is_there(tier):
 		tier = FIGHT_2
-	if info.get("layout", &"") == AssemblyHall.ID:
+	if info.layout == AssemblyHall.ID:
 		return BRIGADE if is_there(BRIGADE) else tier
-	if info.get("type", &"") == Tiers.BOSS:
+	if info.type == Tiers.BOSS:
 		# Its boss's own (BossDef.track: the Triple-Faced's, the Kadrovik's); tier 2's
 		# stand-in and the roof the tier's first track.
-		var own := Tiers.def(int(info.get("level", 1))).boss.track
+		var own := Tiers.def(info.level).boss.track
 		return own if own != &"" and is_there(own) else tier
-	if bool(info.get("chief", false)):
+	if info.chief:
 		return CHIEF if is_there(CHIEF) else tier
 	return MusicVariants.track(info, tier)
+
+
+## The room before the run's first: a fight of tier 1's, nothing marked on it.
+static func _no_room() -> RoomInfo:
+	var room := RoomInfo.new()
+	room.level = 1
+	return room
 
 
 ## `id`'s level (dB) - its kind's loudness over its own (0 when unmeasured).
@@ -227,8 +234,7 @@ func _move(id: StringName, track: Dictionary, real: float) -> void:
 ## The second `id` begins at now - the room's (`music_at`) for the track the
 ## room names, a fight of its tier; else the start (a boss's, the roof's, the rest).
 func entry_of(id: StringName) -> float:
-	var at := float(_room.get("music_at", -1.0))
-	return at if at > 0.0 and _room.get("music", &"") == id else 0.0
+	return _room.music_at if _room.music_at > 0.0 and _room.music == id else 0.0
 
 
 ## The second `id` began at (-1 when it does not sound) and its place now.
@@ -268,7 +274,7 @@ func _set_fight(on: bool) -> void:
 	_fight = on
 
 
-func _on_room(info: Dictionary) -> void:
+func _on_room(info: RoomInfo) -> void:
 	_room = info
 	_fight = false
 

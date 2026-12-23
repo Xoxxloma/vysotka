@@ -228,17 +228,17 @@ func test_a_run_s_soft_rooms_their_fall_and_record() -> bool:
 	await physics_frames(3)
 	var fighting := 0
 	var soft_seen := 0
-	var rooms_info: Array[Dictionary] = []
+	var rooms_info: Array[RoomInfo] = []
 	while fighting < 5 and _director.run.room <= _director.plan().size():
 		var info := _director.room_info()
 		rooms_info.append(info)
-		var type: StringName = info.get("type", &"")
+		var type: StringName = info.type
 		var fall := Tuning.f(SOFT.FALL, Player.TUNING_DEFAULTS[SOFT.FALL])
 		if Tiers.FIGHTING.has(type):
 			fighting += 1
 			var soft := fighting <= 3
 			soft_seen += 1 if soft else 0
-			check_eq(int(info.get("soft", -1)), 1 if soft else 0, "§8ят.6 fighting room %d (%s): soft in room_info" % [fighting, type])
+			check_eq(int(info.soft), 1 if soft else 0, "§8ят.6 fighting room %d (%s): soft in room_info" % [fighting, type])
 			check_near(fall, 10.0 if soft else 25.0, "§8ят.2 fighting room %d: the fall" % fighting)
 			if soft:
 				check_eq(_count(_director.ctx.rooms.room_waves, SOFT.HARD), 0, "fighting room %d: no brute, jumper or kamikaze in its waves" % fighting)
@@ -246,12 +246,12 @@ func test_a_run_s_soft_rooms_their_fall_and_record() -> bool:
 				_player.health.hp = 63.0
 			await _clear_room()
 		else:
-			check_eq(int(info.get("soft", 0)), 0, "room %d (%s): no soft one" % [info.get("room"), type])
-			check_near(fall, 25.0, "room %d (%s): the fall as it was" % [info.get("room"), type])
+			check_eq(int(info.soft), 0, "room %d (%s): no soft one" % [info.room, type])
+			check_near(fall, 25.0, "room %d (%s): the fall as it was" % [info.room, type])
 		if not await _next_door():
 			break
 	check_eq(soft_seen, 3, "control: three soft rooms met")
-	check_near(float(_director.summary().get("hp_fight4", -1.0)), 63.0, "§8ят.6 the run's hp_fight4: the health entering the fourth")
+	check_near(_director.summary().hp_fight4, 63.0, "§8ят.6 the run's hp_fight4: the health entering the fourth")
 	var record := _log.snapshot()
 	var soft_flags: Array = (record["rooms"] as Array).filter(func(room: Dictionary) -> bool: return room.get("kind") == "fight").map(func(room: Dictionary) -> int: return int(room.get("soft", -1)))
 	check_eq(soft_flags.slice(0, 5), [1, 1, 1, 0, 0], "§8ят.6 the log's rooms: soft 1 on the first three fighting ones")

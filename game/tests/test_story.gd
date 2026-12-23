@@ -13,7 +13,7 @@ var _restarts: Array[int] = []
 
 func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
-	StoryDirector.pending_summary = {}
+	StoryDirector.pending_summary = null
 	StoryDirector.slice_build = OS.has_feature("slice")
 	StoryDirector.menu_scene = Scenes.MENU
 	Input.action_release(&"interact")
@@ -81,7 +81,7 @@ func test_a_new_game_empty_shelter_then_the_hall() -> bool:
 	await RunSteps.room_built(director)
 	check_eq(director.state, RunDirector.State.HALL, "§8н.7 out of the shelter into the hall")
 	check(director.is_mid_run(), "§8н.3 the hall is part of the run")
-	check_eq(director.room_info().get("template"), RoomTemplates.LOBBY, "the hall's template")
+	check_eq(director.room_info().template, RoomTemplates.LOBBY, "the hall's template")
 	var board := _hall_board(director)
 	check(board != null, "§8н.7 the hall's board")
 	if board == null:
@@ -153,16 +153,16 @@ func test_a_death_noise_then_the_three_and_the_summary() -> bool:
 	await seconds(DeathNoise.NOISE_SEC + 0.3)
 	check_eq(_restarts.size(), 1, "§8н.8 then back to the shelter (a new run)")
 	check_eq(MetaStore.story_returns(), 1, "§8н.9 a return counted")
-	var summary: Dictionary = StoryDirector.pending_summary
-	check_eq(int(summary.get("rooms_done", -1)), 0, "R-85 a death in room 1: 0 rooms done")
-	check_eq(int(summary.get("scrap", -1)), 5, "the run's scrap")
+	var summary := StoryDirector.pending_summary
+	check_eq(summary.rooms_done if summary != null else -1, 0, "R-85 a death in room 1: 0 rooms done")
+	check_eq(summary.scrap if summary != null else -1, 5, "the run's scrap")
 	director = await _reload()
 	check(director.in_basement(), "§8н.8 the shelter")
 	check_eq(director.get_allies().size(), 3, "§8н.9 the three there after the first return")
 	check(not director.hall_due(), "§8н.7 no hall after it")
 	var plate := StoryDirector.of(tree).plate
 	check(plate.is_open(), "§8н.8 the summary over the shelter")
-	check_eq(plate.text(), "Ярус 1 · комнат 0 · лом +5 · психоз %d" % roundi(float(summary.get("psychosis", 0.0))), "§8н.8 its line")
+	check_eq(plate.text(), "Ярус 1 · комнат 0 · лом +5 · психоз %d" % roundi(summary.psychosis if summary != null else 0.0), "§8н.8 its line")
 	check(not plate.text().to_lower().contains("смерть"), "no word «смерть»")
 	# Rules §8яж (A6, changes §8н.8): the run's results under it - it waits for E.
 	check(plate.is_held() and not plate.stats_text().is_empty(), "§8яж the results under it")
@@ -182,7 +182,7 @@ func test_quitting_mid_run_is_a_return() -> bool:
 	await RunSteps.room_built(director)
 	check(director.quit_run(), "control: quit from the hall")
 	check_eq(MetaStore.story_returns(), 1, "§8н.9 quitting for the menu is a return")
-	check(StoryDirector.pending_summary.is_empty(), "R-87 no summary after a quit")
+	check(StoryDirector.pending_summary == null, "R-87 no summary after a quit")
 	return true
 
 
@@ -248,7 +248,7 @@ func test_a_victory_over_a_boss_is_no_breakthrough() -> bool:
 	check(started.is_empty(), "§8яг.2 no scene after a boss")
 	check_eq(MetaStore.breakthroughs(), 0, "§8яг.2 no breakthrough")
 	check_eq(_restarts.size(), 1, "back to the shelter")
-	check(bool(StoryDirector.pending_summary.get("victory", false)), "with the run's summary")
+	check(StoryDirector.pending_summary != null and StoryDirector.pending_summary.victory, "with the run's summary")
 	return true
 
 
@@ -300,7 +300,7 @@ func test_the_slice_build_ends_with_its_card() -> bool:
 	Tuning.add_modifier(SOURCE, &"run/start_at_boss", Tuning.Op.SET, 1.0)
 	director.begin(1910)
 	await physics_frames(3)
-	director.core_fell.emit({})
+	director.core_fell.emit(0, 0, Vector3.ZERO, Vector3.ZERO)
 	await seconds(0.6)
 	var story := StoryDirector.of(tree)
 	Input.action_press(&"interact")

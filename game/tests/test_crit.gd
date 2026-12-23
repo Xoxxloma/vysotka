@@ -25,7 +25,7 @@ func cleanup() -> void:
 	super()
 
 
-func _on_room(_info: Dictionary) -> void:
+func _on_room(_info: RoomInfo) -> void:
 	_rooms += 1
 
 

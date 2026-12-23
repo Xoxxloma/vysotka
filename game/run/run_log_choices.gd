@@ -285,8 +285,36 @@ func _rounded_factors(factors: Dictionary) -> Dictionary:
 
 ## Rules §8ш.4: a resident's event and the choice made in it
 ## (its price and what it gave): an event "resident".
-func _on_event_done(info: Dictionary) -> void:
-	l.add_event("resident", info.duplicate())
+func _on_event_done(deal: EventDeal) -> void:
+	l.add_event("resident", _deal_record(deal))
+
+
+## The deal's line of the record: what it cost, then each gift it gave in the order a deal gives them.
+static func _deal_record(deal: EventDeal) -> Dictionary:
+	var out := {"event": String(deal.event), "choice": String(deal.choice), "hp_paid": deal.hp_paid, "psychosis": deal.psychosis, "scrap": deal.scrap}
+	if not is_nan(deal.hp_gained):
+		out["hp_gained"] = deal.hp_gained
+	if deal.swap:
+		out["swap"] = true
+	if deal.upgrade != &"":
+		out["upgrade"] = String(deal.upgrade)
+	if not is_nan(deal.fists):
+		out["fists"] = deal.fists
+	if deal.gift != &"":
+		out["gift"] = String(deal.gift)
+	if not is_nan(deal.hp_max):
+		out["hp_max"] = deal.hp_max
+	if not is_nan(deal.armor):
+		out["armor"] = deal.armor
+	if deal.reality_note:
+		out["reality_note"] = true
+	if deal.leak != "":
+		out["leak"] = deal.leak
+	if deal.fight:
+		out["fight"] = true
+	if deal.competed:
+		out.merge({"fight_sec": deal.fight_sec, "hits": deal.hits, "hero_damage": deal.hero_damage, "shield_broken": deal.shield_broken})
+	return out
 
 
 ## A module of the tier's record: where it came from, what became of it.
@@ -326,21 +354,20 @@ static func _names(ids: Array) -> Array[String]:
 
 ## Rules §8л.9: the shelter's door - the steps bought, the tasks done, the
 ## tasks the run counts, the run's pools.
-func _on_meta_laid(info: Dictionary) -> void:
+func _on_meta_laid(laid: MetaExit) -> void:
 	var steps := {}
-	var bought: Dictionary = info.get("steps", {})
-	for id in bought:
-		steps[String(id)] = int(bought[id])
+	for id: StringName in laid.steps:
+		steps[String(id)] = laid.steps[id]
 	l.add_event_or_keep("meta_exit", {
 		"steps": steps,
-		"tasks_done": _names(info.get("tasks_done", [])),
-		"tasks_counted": _names(info.get("tasks_counted", [])),
-		"augment_pool": _names(info.get("augment_pool", [])),
-		"teacher_perks": _names(info.get("teacher_perks", [])),
-		"acting": bool(info.get("acting", false)),
+		"tasks_done": _names(laid.tasks_done),
+		"tasks_counted": _names(laid.tasks_counted),
+		"augment_pool": _names(laid.augment_pool),
+		"teacher_perks": _names(laid.teacher_perks),
+		"acting": laid.acting,
 		# The stage of the cards' levels opened for the run, the runs begun.
-		"unlock_stage": int(info.get("unlock_stage", -1)),
-		"runs": int(info.get("runs", 0)),
+		"unlock_stage": laid.unlock_stage,
+		"runs": laid.runs,
 	})
 
 
@@ -372,8 +399,8 @@ func _on_head_start_given(ids: Array[StringName]) -> void:
 ## «Перемена» (§8л.13): the upgrade given up for a choice of three.
 ## Where (a rest room's or the moonshiner's), the level given up, the rest's
 ## swaps the run has left.
-func _on_upgrade_swapped(id: StringName, info: Dictionary) -> void:
-	l.add_event_or_keep("swap", {"id": String(id), "where": String(info.get("where", "")), "level": int(info.get("level", 0)), "left": int(info.get("left", 0))})
+func _on_upgrade_swapped(id: StringName, where: String, level: int, left: int) -> void:
+	l.add_event_or_keep("swap", {"id": String(id), "where": where, "level": level, "left": left})
 
 
 ## «Перестановка» (§8м.3): the chambers swapped (from 1) and what each held

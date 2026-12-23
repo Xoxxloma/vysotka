@@ -60,3 +60,16 @@ var chief: bool = false
 var easter: StringName = &""
 var place: StringName = &""
 var wave_line: bool = true
+## §8яяа.7: the camera straight down in it (the Night shift's room).
+var camera_top: bool = false
+
+
+## Another of the same fields: what a signal hands out, so that the run's later marks stay off a listener's.
+func copy() -> RoomInfo:
+	var out := RoomInfo.new()
+	for property: Dictionary in get_property_list():
+		var usage: int = property["usage"]
+		var field: StringName = property["name"]
+		if usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			out.set(field, get(field))
+	return out

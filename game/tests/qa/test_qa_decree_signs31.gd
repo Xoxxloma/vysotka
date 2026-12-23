@@ -198,8 +198,8 @@ func test_the_doors_show_the_decrees_behind_them() -> bool:
 			next_room = []
 		if expecting:
 			expected = expected.filter(func(d: StringName) -> bool: return d != here) if here != &"" and expected.has(here) else expected
-		var info: Dictionary = director.room_info()
-		if StringName(info.get("type", &"")) in [&"boss", &"rest_boss"]:
+		var info := director.room_info()
+		if StringName(info.type) in [&"boss", &"rest_boss"]:
 			break
 		await clear_room()
 		await physics_frames(8)

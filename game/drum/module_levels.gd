@@ -245,7 +245,7 @@ func _ready() -> void:
 	Events.drum_changed.connect(refresh)
 	Events.enemy_hit.connect(_on_enemy_hit)
 	Events.hit_blocked.connect(_on_hit_blocked)
-	Events.tier_room_started.connect(func(_info: Dictionary) -> void: _warm_burst.call_deferred())
+	Events.tier_room_started.connect(func(_info: RoomInfo) -> void: _warm_burst.call_deferred())
 
 
 func _exit_tree() -> void:

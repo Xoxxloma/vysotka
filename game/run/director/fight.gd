@@ -34,7 +34,7 @@ func new_run() -> void:
 	_feed_kills = 0
 
 
-func _on_room_started(_info: Dictionary) -> void:
+func _on_room_started(_info: RoomInfo) -> void:
 	if d.run != null:
 		Crit.seed_with(d.run.rng(STREAM_CRIT).randi())
 

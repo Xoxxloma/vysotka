@@ -5,6 +5,7 @@ extends TestCase
 
 const SOURCE := &"test_run_stats26"
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 
 var _scene: Node
 var _sources: Array[Node] = []
@@ -73,8 +74,8 @@ func test_the_results_are_the_log_s_sum_and_name_the_last_blow() -> bool:
 	var brute := _brute()
 	var creep := _creep()
 	_blows(brute, creep)
-	var ended: Array[Dictionary] = []
-	director.run_ended.connect(func(summary: Dictionary) -> void: ended.append(summary))
+	var ended: Array[RunSummary] = []
+	director.run_ended.connect(func(summary: RunSummary) -> void: ended.append(summary))
 	# Two cards taken - one twice, a style card's once.
 	director.run.upgrades[&"serum"] = 2
 	director.run.upgrades[&"keen_eye"] = 1
@@ -89,8 +90,8 @@ func test_the_results_are_the_log_s_sum_and_name_the_last_blow() -> bool:
 	if ended.is_empty():
 		return true
 	# The run's cards in its summary, as taken (set before the death below).
-	check_eq(ended[0].get("cards", {}), {&"serum": 2, &"keen_eye": 1}, "48.5 the summary's cards: the run's, with their times")
-	var stats: Dictionary = ended[0].get("stats", {})
+	check_eq(ended[0].cards, {&"serum": 2, &"keen_eye": 1}, "48.5 the summary's cards: the run's, with their times")
+	var stats := ended[0].stats
 	check(not stats.is_empty(), "§8яж.1 the summary has the results")
 	var health_damage := 8.0 + 8.0 + 20.0 + 30.0 + 10.0 + 25.0 + 12.0 + 1000.0
 	# The log's own numbers: the rooms' damage_taken.
@@ -131,7 +132,7 @@ func test_the_shelter_plate_short_and_held_till_e() -> bool:
 	var plate := SummaryPlate.new()
 	add_node(plate)
 	await frames(1)
-	var summary := {
+	var summary := Contracts.summary({
 		"victory": false, "level": 1, "rooms_done": 3, "scrap": 40, "psychosis": 55.0, "tier": 1,
 		"stats": {
 			"last_blow": {"who": "brute", "name": "Громила", "how": "piston"},
@@ -146,7 +147,7 @@ func test_the_shelter_plate_short_and_held_till_e() -> bool:
 			"shots": {"wave": 5, "chain": 1}, "shots_total": 6, "misfires": {"empty": 2}, "misfires_total": 2,
 			"broken": {"hit": 1}, "broken_total": 1, "psychosis_peak": 86.0, "psychosis_floor": 20.0,
 		},
-	}
+	})
 	plate.show_summary(summary)
 	check_eq(plate.text(), SummaryPlate.line_of(summary), "§8н.8 its line as before")
 	var text := plate.stats_text()
@@ -168,14 +169,14 @@ func test_the_shelter_plate_short_and_held_till_e() -> bool:
 	await frames(1)
 	check(not plate.is_open(), "§8яж.4 E shuts it")
 	# No results (an old summary): as before - gone by itself.
-	plate.show_summary({"level": 1, "rooms_done": 1, "scrap": 0, "psychosis": 0.0})
+	plate.show_summary(Contracts.summary({"level": 1, "rooms_done": 1, "scrap": 0, "psychosis": 0.0}))
 	check(not plate.is_held() and plate.stats_text().is_empty() and not plate.close_hint.visible, "§8н.8 no results: the line alone")
 	return true
 
 
 ## The longest results a run of two tiers gives (the frame check's, a6_frames.gd).
-static func long_summary() -> Dictionary:
-	return {
+static func long_summary() -> RunSummary:
+	return Contracts.summary({
 		"victory": false, "level": 2, "tier": 2, "tier_name": "Цеха", "room": 5, "rooms": 7, "rooms_done": 11, "scrap": 140,
 		"psychosis": 72.0, "time_sec": 1234.0, "kills": 87, "seed": 123456, "killer": "Громила",
 		# More cards than shown, long names.
@@ -200,7 +201,7 @@ static func long_summary() -> Dictionary:
 			"misfires": {"empty": 4, "tax": 2, "jammed": 1}, "misfires_total": 7,
 			"broken": {"hit": 3, "stun": 1}, "broken_total": 4, "psychosis_peak": 96.0, "psychosis_floor": 30.0,
 		},
-	}
+	})
 
 
 ## §8яж.6: the plate with the longest results ends over the house's plate in the
@@ -263,7 +264,7 @@ func test_the_words_never_break() -> bool:
 	var stats := {"misfires": {"empty": 2, "jammed": 1, "unknown_reason": 4}, "misfires_total": 7}
 	var view := RunStatsView.new()
 	add_node(view)
-	view.show_stats({"victory": true, "stats": stats.merged({"who": [], "shots": {}})})
+	view.show_stats(Contracts.summary({"victory": true, "stats": stats.merged({"who": [], "shots": {}})}))
 	var shown := view.get_text()
 	check(not shown.contains(Strings.of(RunStatsView.KILLED_BY)), "a victory: no «Добил»")
 	check(shown.contains("7: "), "the misfires' count: %s" % shown.replace("\n", " | "))
@@ -313,7 +314,7 @@ func test_the_end_in_the_pause_s_design_with_the_run_s_cards() -> bool:
 		for word in name_label.text.split(" ", false):
 			check(font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= name_label.size.x, "48.5 «%s» whole in its box" % word)
 	# No cards: no «Улучшения».
-	summary["cards"] = {}
+	summary.cards = {}
 	plate.show_summary(summary)
 	await frames(1)
 	check(not plate.cards.visible and plate.cards_text().is_empty(), "48.5 no cards, no «Улучшения»")

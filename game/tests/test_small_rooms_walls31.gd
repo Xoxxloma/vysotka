@@ -59,7 +59,7 @@ func test_a_dash_at_every_wall_and_way_of_the_small_rooms_stays_inside() -> bool
 					if decree == null or decree.id != Decree.CROWDING:
 						continue
 					var info := _director.room_info()
-					var name := "%s %s" % [info.get("template", &"?"), "mirrored" if info.get("mirrored", false) else "plain"]
+					var name := "%s %s" % [info.template, "mirrored" if info.mirrored else "plain"]
 					if seen.has(name):
 						continue
 					seen[name] = true

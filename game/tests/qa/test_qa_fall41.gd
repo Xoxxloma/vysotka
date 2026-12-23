@@ -47,7 +47,7 @@ func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 ## Rules §2.13: a fall costs 25; §8ят.2: 10 in a soft room of tier 1 (`tier/soft_fall`) - the run's first rooms,
 ## so the grey room staged over room 1 is one by the game's defaults.
 func _fall_cost() -> float:
-	return SOFT_FALL if director.room_info().get("soft", 0) == 1 else FALL
+	return SOFT_FALL if director.room_info().soft else FALL
 
 
 func _listen() -> void:

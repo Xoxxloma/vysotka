@@ -9,7 +9,7 @@ const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 var _director: RunDirector
 var _arena: Arena
 var _waves: WaveDirector
-var _ended: Array[Dictionary] = []
+var _ended: Array[RunSummary] = []
 
 
 func cleanup() -> void:
@@ -273,7 +273,7 @@ func _to_tier_two_boss() -> void:
 		scenes[role] = StubEnemy.make_scene(role, String(role))
 	_director.setup(_arena, player, _waves, scenes)
 	_ended = []
-	_director.run_ended.connect(func(summary: Dictionary) -> void: _ended.append(summary))
+	_director.run_ended.connect(func(summary: RunSummary) -> void: _ended.append(summary))
 	_director.begin(8181)
 	await physics_frames(3)
 	_director.ctx.rooms.enter_tier(2, true)

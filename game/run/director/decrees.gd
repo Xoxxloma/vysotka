@@ -46,7 +46,8 @@ func start_decree(id: StringName) -> Decree:
 		return null
 	decree.layout = ctx.arena.layout
 	ctx.arena.get_node(^"Geometry").add_child(decree)
-	ctx.rooms.mark("decree", id)
+	if ctx.rooms.info() != null:
+		ctx.rooms.info().decree = id
 	begin_decree()
 	return decree
 

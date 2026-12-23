@@ -91,7 +91,7 @@ func _room_reset() -> void:
 		_hp = _health.hp
 
 
-func _on_room_started(_info: Dictionary) -> void:
+func _on_room_started(_info: RoomInfo) -> void:
 	_room_reset()
 
 

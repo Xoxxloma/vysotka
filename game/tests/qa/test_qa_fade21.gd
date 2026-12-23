@@ -42,7 +42,7 @@ static func _at(alphas: Array, label: int) -> float:
 	return float(alphas[label - 1])
 
 
-func _on_room_started(_info: Dictionary) -> void:
+func _on_room_started(_info: RoomInfo) -> void:
 	if _built_at < 0:
 		_built_at = _frame + 1
 		_alpha_at_build = _alpha()

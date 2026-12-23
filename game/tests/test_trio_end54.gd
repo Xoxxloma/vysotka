@@ -51,7 +51,7 @@ func _done() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
 	MetaStore.path = ""
 	if ResourceLoader.exists("res://story/story_director.gd"):
-		(load("res://story/story_director.gd") as GDScript).set(&"pending_summary", {})
+		(load("res://story/story_director.gd") as GDScript).set(&"pending_summary", null)
 
 
 func _on_fell(_boss: Node3D) -> void:

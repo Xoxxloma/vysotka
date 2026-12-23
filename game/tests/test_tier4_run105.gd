@@ -24,7 +24,7 @@ var _director: RunDirector
 var _waves: WaveDirector
 var _arena: Arena
 var _player: Node3D
-var _ended: Array[Dictionary] = []
+var _ended: Array[RunSummary] = []
 
 
 func cleanup() -> void:
@@ -67,7 +67,7 @@ func _build(start: int, at_boss: bool = true, tiers: int = 4) -> void:
 		scenes[role] = StubEnemy.make_scene(role, String(role))
 	_director.setup(_arena, stub, _waves, scenes)
 	_ended = []
-	_director.run_ended.connect(func(summary: Dictionary) -> void: _ended.append(summary))
+	_director.run_ended.connect(func(summary: RunSummary) -> void: _ended.append(summary))
 
 
 func _clear_room() -> void:

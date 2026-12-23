@@ -8,6 +8,7 @@ const STEP := 1.0 / 60.0
 ## The drum as the game has it (test_qa_loop10's): the loop, the rewards' drum («Волна» alone), no grab,
 ## no bonus of psychosis.
 const LOOP := {&"run/rewards": 1.0}
+const Contracts := preload("res://tests/stubs/contracts.gd")
 
 var _boot: Node
 var _settings_path := ""
@@ -248,14 +249,14 @@ func test_the_music_by_its_place() -> bool:
 		var stream := load(MusicDirector.DIR % id) as AudioStream if MusicDirector.is_there(id) else null
 		check(stream != null and bool(stream.get(&"loop")), "§13.11 (4214723a) %s imported looped" % id)
 	var rows := [
-		["a neighbour's room out of a fight", false, {"type": Tiers.EVENT, "level": 1}, MusicDirector.SHELTER],
-		["a fighting room of tier 1 out of a fight", false, {"type": Tiers.FIGHT, "level": 1}, &""],
-		["a fight of tier 1", true, {"type": Tiers.FIGHT, "level": 1}, MusicDirector.FIGHT],
-		["a fight of tier 2", true, {"type": Tiers.FIGHT, "level": 2}, MusicDirector.FIGHT_2],
+		["a neighbour's room out of a fight", false, Contracts.room({"type": Tiers.EVENT, "level": 1}), MusicDirector.SHELTER],
+		["a fighting room of tier 1 out of a fight", false, Contracts.room({"type": Tiers.FIGHT, "level": 1}), &""],
+		["a fight of tier 1", true, Contracts.room({"type": Tiers.FIGHT, "level": 1}), MusicDirector.FIGHT],
+		["a fight of tier 2", true, Contracts.room({"type": Tiers.FIGHT, "level": 2}), MusicDirector.FIGHT_2],
 		# The roof past the run's last tier (§8ф.1): its level by the game's tiers.
-		["a fight on the roof", true, {"type": Tiers.FIGHT, "level": Tiers.count() + 1}, MusicDirector.FIGHT_2],
-		["the Trio's fight", true, {"type": Tiers.BOSS, "level": 1}, MusicDirector.TRIO],
-		["the Brigade's fight", true, {"type": Tiers.FIGHT, "level": 2, "layout": AssemblyHall.ID}, MusicDirector.BRIGADE],
+		["a fight on the roof", true, Contracts.room({"type": Tiers.FIGHT, "level": Tiers.count() + 1}), MusicDirector.FIGHT_2],
+		["the Trio's fight", true, Contracts.room({"type": Tiers.BOSS, "level": 1}), MusicDirector.TRIO],
+		["the Brigade's fight", true, Contracts.room({"type": Tiers.FIGHT, "level": 2, "layout": AssemblyHall.ID}), MusicDirector.BRIGADE],
 	]
 	for row: Array in rows:
 		check_eq(MusicDirector.track_for(false, bool(row[1]), null, row[2]), row[3], "§13.11 (6629e891) %s: %s" % [row[0], row[3]])

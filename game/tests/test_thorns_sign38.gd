@@ -4,6 +4,7 @@
 extends TestCase
 
 const SOURCE := &"test_thorns_sign38"
+const Contracts := preload("res://tests/stubs/contracts.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
@@ -190,7 +191,7 @@ func test_warm_at_the_room_nothing_made_at_a_blow() -> bool:
 	check(look != null, "§8яо.3 (38.3) the thorns' sign under the hero's effects")
 	if look == null:
 		return true
-	Events.tier_room_started.emit({})
+	Events.tier_room_started.emit(Contracts.room())
 	await tree.process_frame
 	var warm: Array[Dictionary] = look.call(&"shown")
 	check(warm.all(func(r: Dictionary) -> bool: return r["shown"] and is_zero_approx(float(r["alpha"])) and not r["light"]),

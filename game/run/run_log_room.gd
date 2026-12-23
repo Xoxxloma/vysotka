@@ -48,26 +48,26 @@ func close() -> void:
 
 
 ## The room `info` (RunDirector.room_info) as it opens; `choice`: behind a door the player chose out of two.
-func open(info: Dictionary, choice: bool) -> Dictionary:
+func open(info: RoomInfo, choice: bool) -> Dictionary:
 	return _opened_where(info, choice).merged(_opened_counts(info))
 
 
-func _opened_where(info: Dictionary, choice: bool) -> Dictionary:
+func _opened_where(info: RoomInfo, choice: bool) -> Dictionary:
 	return {
 		"level": l.level_now,
 		"room": l.room_number,
 		# Rules §8с.9: the room's tier.
 		"tier": l.tier_now,
 		# §8ш.7: a resident's room its own kind, no rest.
-		"kind": "event" if info.get("type", &"") == Tiers.EVENT else (info.get("kind", &"fight" if info.get("fight", true) else &"rest") as String),
-		"layout": (info.get("layout", "") as String),
+		"kind": "event" if info.type == Tiers.EVENT else String(info.kind if info.kind != &"" else (Tiers.FIGHT if info.fight else Tiers.REST)),
+		"layout": String(info.layout),
 		"template": RunLog.template_of(info),
 		# The tier's type, the player's path and where the place came from.
-		"tier_type": (info.get("type", "") as String),
+		"tier_type": String(info.type),
 		# §8с.9: tier 2's paths by their names (workshop, cable, store).
-		"path": Tiers.record_path((info.get("path", "") as StringName), l.tier_now),
-		"place_path": Tiers.record_path((info.get("place_path", "") as StringName), l.tier_now),
-		"tier_room": (info.get("tier_room", 0) as int),
+		"path": Tiers.record_path(info.path, l.tier_now),
+		"place_path": Tiers.record_path(info.place_path, l.tier_now),
+		"tier_room": info.tier_room,
 		# Only a room behind a door the player chose out of two (none without a drum).
 		"choice": choice,
 		"time_sec": HUNDREDTHS.of(l.clock_sec),
@@ -75,7 +75,7 @@ func _opened_where(info: Dictionary, choice: bool) -> Dictionary:
 	}
 
 
-func _opened_counts(info: Dictionary) -> Dictionary:
+func _opened_counts(info: RoomInfo) -> Dictionary:
 	var presses := {}
 	for action: StringName in PRESS_ACTIONS:
 		presses[String(action)] = 0
@@ -92,7 +92,7 @@ func _opened_counts(info: Dictionary) -> Dictionary:
 		"hits_taken": 0,
 		# Rules §8ям.5: the room's decree's id ("" none) and its counters; §8ят.6: 1 a soft room of tier 1;
 		# §13.11: the tier's fight track and the second it began at.
-		"decree": (info.get("decree", "") as String), "soft": (info.get("soft", 0) as int), "music": (info.get("music", "") as String), "music_at": (info.get("music_at", -1.0) as float),
+		"decree": String(info.decree), "soft": 1 if info.soft else 0, "music": String(info.music), "music_at": info.music_at,
 		"decree_stats": {},
 		"damage_taken_by": _by_attack(0.0),
 		"hits_taken_by": _by_attack(0),

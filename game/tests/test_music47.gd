@@ -3,6 +3,8 @@
 ## The director is stepped by hand (its own frames off): the fades in seconds.
 extends TestCase
 
+const Contracts := preload("res://tests/stubs/contracts.gd")
+
 
 func _music() -> MusicDirector:
 	var music := add_node(MusicDirector.new()) as MusicDirector
@@ -72,7 +74,7 @@ func test_a_fight_comes_in_with_its_waves_and_goes_after_the_clear() -> bool:
 	check(music.player_of(MusicDirector.FIGHT) == null, "out of the fight no music")
 	Events.wave_started.emit(0, 2)
 	_step(music, 1.0)
-	Events.tier_room_started.emit({})
+	Events.tier_room_started.emit(Contracts.room({}))
 	_step(music, 0.1)
 	check_eq(music.playing(), &"", "the next room before its waves: going too")
 	return true
@@ -83,18 +85,18 @@ func test_the_track_by_the_place() -> bool:
 	basement.id = Basement.ID
 	var hall := RoomLayout.new()
 	hall.id = &"pillar_hall_v2"
-	var tier_1 := {"level": 1, "type": Tiers.FIGHT, "layout": hall.id}
-	var tier_2 := {"level": 2, "type": Tiers.FIGHT, "layout": &"t2_foundry"}
+	var tier_1 := Contracts.room({"level": 1, "type": Tiers.FIGHT, "layout": hall.id})
+	var tier_2 := Contracts.room({"level": 2, "type": Tiers.FIGHT, "layout": &"t2_foundry"})
 	check_eq(MusicDirector.track_for(false, true, hall, tier_1), MusicDirector.FIGHT, "§13.11 tier 1's fight")
 	check_eq(MusicDirector.track_for(false, true, hall, tier_2), MusicDirector.FIGHT_2, "tier 2's its own")
 	check_eq(MusicDirector.track_for(false, false, hall, tier_1), &"", "out of a fight: none (the place's ambience)")
-	check_eq(MusicDirector.track_for(false, false, basement, {}), MusicDirector.SHELTER, "the basement: the shelter's calm")
-	check_eq(MusicDirector.track_for(false, false, hall, {"level": 1, "type": Tiers.EVENT}), MusicDirector.SHELTER, "a neighbour's room the same")
+	check_eq(MusicDirector.track_for(false, false, basement, Contracts.room({})), MusicDirector.SHELTER, "the basement: the shelter's calm")
+	check_eq(MusicDirector.track_for(false, false, hall, Contracts.room({"level": 1, "type": Tiers.EVENT})), MusicDirector.SHELTER, "a neighbour's room the same")
 	check_eq(MusicDirector.track_for(true, true, hall, tier_1), MusicDirector.MENU, "the menu's over all")
 	# The bosses' own once their files come; till then their tier's.
-	var trio := {"level": 1, "type": Tiers.BOSS, "layout": &"boss_hall"}
-	var brigade := {"level": 2, "type": Tiers.BOSS, "layout": AssemblyHall.ID}
-	var stand_in := {"level": 2, "type": Tiers.BOSS, "layout": RoomTemplates.TIER2_BOSS}
+	var trio := Contracts.room({"level": 1, "type": Tiers.BOSS, "layout": &"boss_hall"})
+	var brigade := Contracts.room({"level": 2, "type": Tiers.BOSS, "layout": AssemblyHall.ID})
+	var stand_in := Contracts.room({"level": 2, "type": Tiers.BOSS, "layout": RoomTemplates.TIER2_BOSS})
 	check_eq(MusicDirector.track_for(false, true, hall, trio), MusicDirector.TRIO if MusicDirector.is_there(MusicDirector.TRIO) else MusicDirector.FIGHT, "the Triple-Faced")
 	check_eq(MusicDirector.track_for(false, true, hall, brigade), MusicDirector.BRIGADE if MusicDirector.is_there(MusicDirector.BRIGADE) else MusicDirector.FIGHT_2, "the Brigade")
 	check_eq(MusicDirector.track_for(false, true, hall, stand_in), MusicDirector.FIGHT_2, "tier 2's stand-in: the tier's")
@@ -104,7 +106,7 @@ func test_the_track_by_the_place() -> bool:
 func test_the_shelter_quiet_in_a_neighbour_s_room() -> bool:
 	var music := _music()
 	await frames(1)
-	Events.tier_room_started.emit({"level": 1, "type": Tiers.EVENT})
+	Events.tier_room_started.emit(Contracts.room({"level": 1, "type": Tiers.EVENT}))
 	_step(music, 2.0)
 	check_eq(music.playing(), MusicDirector.SHELTER, "§13.11 a neighbour's room: the shelter's calm")
 	check_near(music.player_of(MusicDirector.SHELTER).volume_db, MusicDirector.level_db(MusicDirector.SHELTER), "at its level (48.2)", 0.01)

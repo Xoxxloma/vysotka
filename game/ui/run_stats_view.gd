@@ -56,17 +56,17 @@ func _init() -> void:
 
 ## Fills it from `summary` (RunDirector.summary()); `basics` false leaves the
 ## time, the rooms and the kills out, `killed_by` false «Добил» (a holder with
-## them in its own rows). Empty with no "stats".
-func show_stats(summary: Dictionary, p_mode: Mode = Mode.FULL, basics: bool = true, killed_by: bool = true) -> void:
+## them in its own rows). Empty with no stats.
+func show_stats(summary: RunSummary, p_mode: Mode = Mode.FULL, basics: bool = true, killed_by: bool = true) -> void:
 	mode = p_mode
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
-	var stats: Dictionary = summary.get("stats", {})
+	var stats := summary.stats
 	visible = not stats.is_empty()
 	if stats.is_empty():
 		return
-	var victory := bool(summary.get("victory", false))
+	var victory := summary.victory
 	var last: Dictionary = stats.get("last_blow", {})
 	if killed_by and not victory and not last.is_empty():
 		_row(Strings.of(KILLED_BY), blow_text(last))
@@ -79,9 +79,9 @@ func show_stats(summary: Dictionary, p_mode: Mode = Mode.FULL, basics: bool = tr
 			_row(Strings.of(LAST), SEP.join(parts))
 	_who_rows(stats)
 	if mode == Mode.FULL and basics:
-		_row(Strings.of(TIME), UiStyle.clock_text(float(summary.get("time_sec", 0.0))))
-		_row(Strings.of(ROOMS), str(int(summary.get("rooms_done", 0))))
-		_row(Strings.of(KILLS), str(int(summary.get("kills", 0))))
+		_row(Strings.of(TIME), UiStyle.clock_text(summary.time_sec))
+		_row(Strings.of(ROOMS), str(summary.rooms_done))
+		_row(Strings.of(KILLS), str(summary.kills))
 	var shots := shots_text(stats)
 	if mode == Mode.SHORT and int(stats.get("misfires_total", 0)) > 0:
 		shots += SEP + misfires_inline(int(stats["misfires_total"]))

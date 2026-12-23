@@ -4,6 +4,7 @@
 extends TestCase
 
 const SOURCE := &"test_styles44"
+const Contracts := preload("res://tests/stubs/contracts.gd")
 const SEEDS := 60
 ## docs/catalog.md's «Стили».
 const CATALOG := preload("res://tests/qa/catalog_table.gd")
@@ -187,12 +188,12 @@ func test_the_run_s_record() -> bool:
 	var run := RunState.new()
 	for id: StringName in [&"karepin", &"chain", &"damper"]:
 		Styles.take(run, id)
-	Styles.at_boss_room(run, {"type": Tiers.FIGHT})
+	Styles.at_boss_room(run, Contracts.room({"type": Tiers.FIGHT}))
 	check_eq(run.cards_at_boss, -1, "control: a fight's room is no boss's")
-	Styles.at_boss_room(run, {"type": Tiers.BOSS})
+	Styles.at_boss_room(run, Contracts.room({"type": Tiers.BOSS}))
 	for id: StringName in [&"chain", &"stun", &"five_year"]:
 		Styles.take(run, id)
-	Styles.at_boss_room(run, {"type": Tiers.BOSS})
+	Styles.at_boss_room(run, Contracts.room({"type": Tiers.BOSS}))
 	check_eq(run.cards_at_boss, 3, "§8яс.7 the first boss's only")
 	var summary := Styles.summary(run)
 	check_eq([summary.get(Styles.HEAVY), summary.get(Styles.AGILE), summary.get(Styles.SHOOTER)], [2, 0, 4], "§8яс.7 each style's cards")

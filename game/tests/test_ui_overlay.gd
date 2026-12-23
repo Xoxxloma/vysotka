@@ -1,6 +1,7 @@
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 ## UI sizes the layout must hold at. With stretch canvas_items + expand and a
 ## 1600 x 900 base: 1280 x 720 -> 1600 x 900, 2560 x 1080 -> 2133 x 900, 4:3 -> 1600 x 1200.
 const UI_SIZES: Array[Vector2i] = [Vector2i(1600, 900), Vector2i(2133, 900), Vector2i(1600, 1200)]
@@ -43,15 +44,15 @@ func _on_restart(run_seed: int) -> void:
 	_restarts.append(run_seed)
 
 
-func _room(level: int, room: int, rooms: int) -> Dictionary:
-	return {"level": level, "room": room, "rooms": rooms, "fight": true, "layout": &"open", "waves": 2}
+func _room(level: int, room: int, rooms: int) -> RoomInfo:
+	return Contracts.room({"level": level, "room": room, "rooms": rooms, "fight": true, "layout": &"open", "waves": 2})
 
 
-func _summary(victory: bool) -> Dictionary:
-	return {
+func _summary(victory: bool) -> RunSummary:
+	return Contracts.summary({
 		"victory": victory, "level": 2 if victory else 1, "room": 6 if victory else 3, "rooms": 6,
 		"seed": 123456, "killer": "" if victory else "Громила", "time_sec": 65.4, "kills": 23, "scrap": 2,
-	}
+	})
 
 
 func test_health_bar_and_dash_follow_the_player() -> bool:

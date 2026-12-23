@@ -3,6 +3,7 @@
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 const KNOBS: Dictionary[StringName, float] = {
 	&"drum/cooldown": 10.0,
 	&"drum/enabled": 1.0,
@@ -26,12 +27,12 @@ var _sources: Array[Enemy] = []
 class DirectorStub:
 	extends "res://run/run_live.gd"
 
-	signal run_ended(summary: Dictionary)
+	signal run_ended(summary: RunSummary)
 	signal restart_requested(run_seed: int)
 
 	## What elites_ahead() answers.
 	var elites: int = 0
-	var info: Dictionary = {}
+	var info: RoomInfo
 	var kills: int = 0
 	var scrap: int = 0
 	var rests: int = 0
@@ -43,28 +44,28 @@ class DirectorStub:
 	func enter(level: int, room: int, kind: StringName, choice: bool = false) -> void:
 		run.level = level
 		run.room = room
-		info = {
+		info = Contracts.room({
 			"level": level, "room": room, "rooms": 6, "levels": 2, "fight": kind == &"fight",
 			"kind": kind, "choice": choice, "layout": &"open", "waves": 2,
-		}
-		room_started.emit(info.duplicate())
+		})
+		room_started.emit(info.copy())
 
-	func room_info() -> Dictionary:
-		return info.duplicate()
+	func room_info() -> RoomInfo:
+		return info.copy() if info != null else null
 
 	func elites_ahead() -> int:
 		return elites
 
-	func summary() -> Dictionary:
-		return {
+	func summary() -> RunSummary:
+		return Contracts.summary({
 			"victory": false, "level": run.level, "room": run.room, "rooms": 6, "seed": run.run_seed,
 			"killer": "", "time_sec": fight_time, "kills": kills, "scrap": scrap, "rest_taken": rests,
-		}
+		})
 
 	func end(victory: bool, killer: String) -> void:
 		var result := summary()
-		result["victory"] = victory
-		result["killer"] = killer
+		result.victory = victory
+		result.killer = killer
 		run_ended.emit(result)
 
 

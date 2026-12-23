@@ -47,9 +47,9 @@ signal obstacle_broken(index: int, break_class: StringName)
 ## or &"hazard"; `cause`: &"hit", &"throw", &"dash" (the hero's) or &"charge"
 ## (the brute's).
 signal thing_broken(thing: Node3D, break_class: StringName, cause: StringName)
-## Rules §8а: a room of the tier begins; `info` is RunDirector.room_info()
+## Rules §8а: a room of the tier begins; `room` is RunDirector.room_info()
 ## (type, path, template, mirrored, tier_room, tier_rooms and the rest).
-signal tier_room_started(info: Dictionary)
+signal tier_room_started(room: RoomInfo)
 ## The player went out by a way of the building at a fork: &"stairs", &"vent" or &"flats".
 signal path_chosen(path: StringName)
 ## A reward of the tier was taken (rules §8а.9): its id and how much it gave.

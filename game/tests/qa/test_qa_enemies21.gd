@@ -487,11 +487,11 @@ func test_tier_2_s_waves_and_their_roles() -> bool:
 		for room in 12:
 			await physics_frames(3)
 			var number := int(director.run.room)
-			var info: Dictionary = director.room_info()
-			var type := StringName(info.get("type", &""))
+			var info := director.room_info()
+			var type := StringName(info.type)
 			if type in [&"boss", &"rest_boss"]:
 				break
-			var vents := StringName(info.get("path", &"")) == &"vent"
+			var vents := StringName(info.path) == &"vent"
 			var roles: Dictionary = {}
 			var fixers: Dictionary = {}
 			var plain_fixers: Dictionary = {}
@@ -552,7 +552,7 @@ func test_tier_2_s_waves_and_their_roles() -> bool:
 				# §8як.17: the fixer by the jumper's share - fighting rooms 2, 4, 6... of any type, 1-2;
 				# the fused by the kamikaze's - the second half, every third, 1.
 				# (§8яв.2б.1 in the code: these give way to _new_mix_problems after the walk.)
-				var ordinal := int(info.get("ordinal", -1))
+				var ordinal := int(info.ordinal)
 				pass
 				var appointed_red := new_here.has(&"fixer") or new_here.has(&"fused")
 				pass
@@ -568,7 +568,7 @@ func test_tier_2_s_waves_and_their_roles() -> bool:
 				var rails_here := 0
 				rooms.append({
 					"number": number, "type": type, "new": new_here, "vents": false, "fought": not roles.is_empty(),
-					"template": String(info.get("template", "")).trim_prefix("t2_"), "second_half": bool(info.get("second_half", false)),
+					"template": String(info.template).trim_prefix("t2_"), "second_half": bool(info.second_half),
 					"roles": by_role, "total": counted.size(), "elites": elites, "presses": presses,
 					"inspectors_by_wave": waves_inspectors, "spot": spot_here, "rails": rails_here,
 				})

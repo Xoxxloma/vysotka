@@ -254,5 +254,5 @@ func _lay() -> void:
 	_growing = null
 
 
-func _on_room_started(_info: Dictionary) -> void:
+func _on_room_started(_info: RoomInfo) -> void:
 	reset()

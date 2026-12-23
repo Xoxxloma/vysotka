@@ -17,7 +17,7 @@ var _scene: Node
 var _director: RunDirector
 var _started: Array[StringName] = []
 var _ended: Array[StringName] = []
-var _infos: Array[Dictionary] = []
+var _infos: Array[RoomInfo] = []
 
 
 func cleanup() -> void:
@@ -55,7 +55,7 @@ func _run(ids: Array[StringName], seed: int = 31010) -> void:
 	_director = _scene.get(&"director")
 	_director.decree_started.connect(func(id: StringName) -> void: _started.append(id))
 	_director.decree_ended.connect(func(id: StringName) -> void: _ended.append(id))
-	_director.room_started.connect(func(info: Dictionary) -> void: _infos.append(info))
+	_director.room_started.connect(func(info: RoomInfo) -> void: _infos.append(info))
 
 
 ## The tier's `nth` room (from 1) of a type in `types`; 0 none.
@@ -180,7 +180,7 @@ func test_the_director_calls_the_hooks_in_order() -> bool:
 	check_eq(decree.get(&"calls"), [&"templates", &"shape", &"begin", &"tick"] as Array[StringName], "templates, shape, begin, then the ticks")
 	check(float(decree.get(&"ticked")) > 0.0, "ticked in the fight")
 	check_eq(_started, [Decree.CROWDING] as Array[StringName], "decree_started once")
-	check(not _infos.is_empty() and _infos[-1].get("decree", &"") == Decree.CROWDING, "the room's info says it")
+	check(not _infos.is_empty() and _infos[-1].decree == Decree.CROWDING, "the room's info says it")
 	check_eq(Tuning.f(PROBE.KNOB, 2.0), 7.0, "its knob while it lasts")
 	var marker: Node3D = decree.get(&"marker")
 	check(is_instance_valid(marker) and marker.is_inside_tree(), "its node in the room")
@@ -285,8 +285,8 @@ func test_its_own_places_through_the_director() -> bool:
 	PROBE.next_places = [place] as Array[StringName]
 	_knob(&"decree/force", _force(Decree.CROWDING))
 	await _enter(room)
-	check(not _infos.is_empty() and _infos[-1].get("template", &"") == place, "§8ям its templates() picked: %s" % (_infos[-1].get("template", &"") if not _infos.is_empty() else &"-"))
-	check(not _infos.is_empty() and _infos[-1].get("path", &"") == _director.run.path, "the path the player chose")
+	check(not _infos.is_empty() and _infos[-1].template == place, "§8ям its templates() picked: %s" % (_infos[-1].template if not _infos.is_empty() else &"-"))
+	check(not _infos.is_empty() and _infos[-1].path == _director.run.path, "the path the player chose")
 	return true
 
 

@@ -304,9 +304,9 @@ func test_the_summary_shows_the_run_s_trophies() -> bool:
 	check_eq(sockets, 4, "four sockets")
 	# The summary takes them off the drum as the run ends.
 	_controller.take_trophy(&"thermo_loop")
-	var summary := {}
+	var summary := RunSummary.new()
 	TROPHY.into_summary(summary, tree)
-	check_eq(summary.get("trophies", []), _controller.trophy_slots(), "the summary's «trophies»: the drum's slots")
+	check_eq(summary.trophies, _controller.trophy_slots(), "the summary's «trophies»: the drum's slots")
 	# The shelter's plate: the same cards with and without trophies - as tall.
 	var cards := {&"karepin": 2, &"reflex": 1, &"synapse": 1}
 	view.call(&"show_cards", cards, [])
@@ -361,8 +361,8 @@ func test_the_summary_s_longest_names_keep_to_their_box() -> bool:
 	check_eq(names.text, "«Термоконтур» · «Сцепка»", "a short pair: one line")
 	check_eq(view.call(&"trophies_text"), "«Термоконтур» · «Сцепка»", "the words for the screens' text one line always")
 	# On the shelter's plate, with the longest results and cards.
-	var summary: Dictionary = preload("res://tests/test_run_stats26.gd").long_summary()
-	summary["trophies"] = longest
+	var summary: RunSummary = preload("res://tests/test_run_stats26.gd").long_summary()
+	summary.trophies.assign(longest)
 	var plate := SummaryPlate.new()
 	add_node(plate)
 	plate.show_summary(summary)

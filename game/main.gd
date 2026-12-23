@@ -187,7 +187,7 @@ static func _user_argument(argument_name: String, fallback: int) -> int:
 	return fallback
 
 
-func _on_room_started(_info: Dictionary) -> void:
+func _on_room_started(_info: RoomInfo) -> void:
 	# Out of the basement: the camera at the fight's distance again (rules §8з);
 	# §8яп.2: the event's small room nearer (EventRoom.camera_share).
 	camera_rig.close = false

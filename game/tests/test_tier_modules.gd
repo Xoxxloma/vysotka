@@ -368,7 +368,7 @@ func _build_shop(scrap: int) -> void:
 	_director.before_climb_offered.connect(func(have: int, module_price: int, hp_price: int) -> void: _climbs.append([have, module_price, hp_price]))
 	_director.climb_bought.connect(func(what: StringName, price: int, before: int) -> void: _bought.append([what, price, before]))
 	_rooms_started = 0
-	_director.room_started.connect(func(_info: Dictionary) -> void: _rooms_started += 1)
+	_director.room_started.connect(func(_info: RoomInfo) -> void: _rooms_started += 1)
 	_director.begin(6008)
 	await physics_frames(2)
 

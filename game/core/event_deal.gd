@@ -1,0 +1,40 @@
+## Rules §8ш.4: a resident's deal as it was made (RunDirector.event_done, the run's log): the event, the choice, what
+## it cost and what it gave. A gift not given keeps its «none» (NAN, &"", "", false).
+class_name EventDeal
+extends RefCounted
+
+var event: StringName = &""
+## The row taken (its id; ResidentEvents.LEAVE gone away; &"won" the foreman's competition won).
+var choice: StringName = &""
+
+# --- what it cost (or gave back) ---
+## The health paid (never fatal), the psychosis changed (up +, down -), the scrap paid (-) or given (+).
+var hp_paid: float = 0.0
+var psychosis: float = 0.0
+var scrap: int = 0
+
+# --- what it gave ---
+## The health healed (the moonshine, the drip).
+var hp_gained: float = NAN
+## §8л.13: the moonshiner's swap opened.
+var swap: bool = false
+## The card drawn (the queue).
+var upgrade: StringName = &""
+## §8ш.6: the share the fists gained (the off-shift's).
+var fists: float = NAN
+## §8ш.3: the notebook's gift (ResidentEvents.NOTEBOOK_GIFTS) and the health or armour it raised the most by.
+var gift: StringName = &""
+var hp_max: float = NAN
+var armor: float = NAN
+## §8ш.3: the stray thing touched - a note from reality dropped, the board's leak ("" none).
+var reality_note: bool = false
+var leak: String = ""
+## §8ш.3: the foreman's competition to come.
+var fight: bool = false
+
+# --- §8яц.3: the foreman's competition won (`competed`): its seconds, his blows and damage, his shield broken ---
+var competed: bool = false
+var fight_sec: float = -1.0
+var hits: int = 0
+var hero_damage: float = 0.0
+var shield_broken: int = 0

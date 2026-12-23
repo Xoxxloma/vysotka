@@ -261,7 +261,7 @@ func _to_the_event(first_seed: int, id: StringName) -> bool:
 		director.next_event = id
 		for room in 9:
 			await physics_frames(3)
-			if StringName(director.room_info().get("type", &"")) == &"event":
+			if StringName(director.room_info().type) == &"event":
 				var until := clock.now + 2.0
 				while director.resident() == null and clock.now < until:
 					await physics_frames(1)

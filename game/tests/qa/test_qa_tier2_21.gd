@@ -53,7 +53,7 @@ func _done() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
 	MetaStore.path = ""
 	if ResourceLoader.exists("res://story/story_director.gd"):
-		(load("res://story/story_director.gd") as GDScript).set(&"pending_summary", {})
+		(load("res://story/story_director.gd") as GDScript).set(&"pending_summary", null)
 
 
 func _start(run_seed: int, knobs: Dictionary, harmless: bool = true) -> void:
@@ -65,7 +65,7 @@ func _start(run_seed: int, knobs: Dictionary, harmless: bool = true) -> void:
 	await start_main(run_seed, all)
 	no_hit_stop()
 	catch_restarts()
-	director.run_ended.connect(func(summary: Dictionary) -> void: _ended.append(summary))
+	director.run_ended.connect(func(summary: RunSummary) -> void: _ended.append(summary))
 
 
 func _hud() -> String:
@@ -362,7 +362,7 @@ func test_a_room_s_scrap_on_tier_2() -> bool:
 	for run_seed in range(21130, 21140):
 		# §8б's rewards (its room scrap) with the presets that have them - the loop's, as the game comes.
 		check(await _to_tier_2_room_1(run_seed, {&"player/max_hp": 100000.0, &"run/rewards": 1.0}), "control: tier 2's room 1 (seed %d)" % run_seed)
-		var type := StringName(director.room_info().get("type", &""))
+		var type := StringName(director.room_info().type)
 		if ROOM_SCRAP.has(type) and float(drum.call(&"psychosis_total")) < 40.0:
 			var scrap := int(director.run.scrap)
 			await clear_room(150.0)
@@ -437,8 +437,8 @@ func test_the_stand_in_ends_when_all_are_down() -> bool:
 	check_eq(int(director.state), int(RunDirector.State.VICTORY), "§8с.12 all down - the end of the run")
 	check_eq(_ended.size(), 1, "§8с.1 the run ended once")
 	var summary := director.summary()
-	check_eq(int(summary.get("tier", 0)), 2, "§8с.8 the summary's tier 2")
-	check_eq(String(summary.get("tier_name", "")), "Цеха", "§8с.8 «Цеха»")
+	check_eq(int(summary.tier), 2, "§8с.8 the summary's tier 2")
+	check_eq(String(summary.tier_name), "Цеха", "§8с.8 «Цеха»")
 	var result: Dictionary = (main.get(&"run_log") as RunLog).snapshot().get("result", {})
 	check_eq(int(result.get("tier", 0)), 2, "§8с.9 the record: the run ended on tier 2")
 	var tier_sec: Dictionary = result.get("tier_sec", {})

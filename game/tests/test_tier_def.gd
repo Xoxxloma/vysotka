@@ -4,6 +4,7 @@
 extends TestCase
 
 const SOURCE := &"test:tier_def"
+const Contracts := preload("res://tests/stubs/contracts.gd")
 const OVERCLOCK := preload("res://drum/overclock.gd")
 const SMALL := preload("res://rooms/small_rooms.gd")
 
@@ -152,8 +153,8 @@ func test_a_level_plays_and_dresses_as_its_tier() -> bool:
 			tracks.assign(MusicVariants.TIER_1 if level == 1 else MusicVariants.TIER_2 if level == 2 or roof else MusicVariants.TIER_3)
 			check_eq(MusicVariants.of_tier(level), tracks, at + ": its fights' tracks")
 			var boss := MusicDirector.TRIO if level == 1 else MusicDirector.KADROVIK if level == 3 and not roof else tracks[0]
-			check_eq(MusicDirector.track_for(false, true, null, {"level": level, "type": Tiers.BOSS, "layout": &"boss_hall"}), boss, at + ": its boss room's track")
-			check_eq(MusicDirector.track_for(false, true, null, {"level": level, "type": Tiers.FIGHT}), tracks[0], at + ": a fight with no variant named")
+			check_eq(MusicDirector.track_for(false, true, null, Contracts.room({"level": level, "type": Tiers.BOSS, "layout": &"boss_hall"})), boss, at + ": its boss room's track")
+			check_eq(MusicDirector.track_for(false, true, null, Contracts.room({"level": level, "type": Tiers.FIGHT})), tracks[0], at + ": a fight with no variant named")
 			if roof:
 				continue
 			var workshops := level >= 2

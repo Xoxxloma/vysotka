@@ -4,6 +4,7 @@
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const OVERCLOCK := preload("res://drum/overclock.gd")
 const TEACHER_RUN := preload("res://run/teacher_run.gd")
@@ -269,20 +270,20 @@ func test_the_teacher_s_lessons() -> bool:
 	check(near.is_slowed() and not far.is_slowed(), "§8яу.23 «Конспект»: within 5 m slowed, 6 m off not")
 	director.augment_taken.emit(&"chain", [] as Array[StringName], 2, &"")
 	check(MetaStore.tasks_done().has(TeacherTasks.LESSON_PSY40), "§8яу.23 an overclocked augment taken: done")
-	Events.tier_room_started.emit({"fight": true, "type": Tiers.FIGHT})
+	Events.tier_room_started.emit(Contracts.room({"fight": true, "type": Tiers.FIGHT}))
 	_controller.set_psychosis_total(65.0)
 	for room in 2:
 		Events.room_cleared.emit()
-		Events.tier_room_started.emit({"fight": true, "type": Tiers.FIGHT})
+		Events.tier_room_started.emit(Contracts.room({"fight": true, "type": Tiers.FIGHT}))
 	check(not MetaStore.tasks_done().has(TeacherTasks.TEST_BOSS70), "two rooms at 60+: not yet")
 	_controller.set_psychosis_total(55.0)
 	Events.room_cleared.emit()
 	_controller.set_psychosis_total(80.0)
 	for room in 2:
-		Events.tier_room_started.emit({"fight": true, "type": Tiers.FIGHT})
+		Events.tier_room_started.emit(Contracts.room({"fight": true, "type": Tiers.FIGHT}))
 		Events.room_cleared.emit()
 	check(not MetaStore.tasks_done().has(TeacherTasks.TEST_BOSS70), "one under 60 between: counted anew")
-	Events.tier_room_started.emit({"fight": true, "type": Tiers.FIGHT})
+	Events.tier_room_started.emit(Contracts.room({"fight": true, "type": Tiers.FIGHT}))
 	Events.room_cleared.emit()
 	check(MetaStore.tasks_done().has(TeacherTasks.TEST_BOSS70), "§8яу.41 three rooms in a row at 60+: done")
 	director.free()

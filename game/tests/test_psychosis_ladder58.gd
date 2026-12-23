@@ -4,6 +4,7 @@
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const LADDER := preload("res://drum/psychosis_ladder.gd")
 const LOG_PART := preload("res://run/run_log_ladder.gd")
@@ -236,7 +237,7 @@ func test_the_phantoms_one_two_by_waves() -> bool:
 		sizes.append(scenes.size())
 		check(scenes.all(func(scene: PackedScene) -> bool: return scene.resource_path == Phantom.SCENE_CREEP), "no shooter")
 	check_eq(sizes, [1, 2, 1, 2, 1] as Array[int], "§8яу.38 1, 2, 1, 2 by waves, no chance")
-	Events.tier_room_started.emit({"fight": true, "type": Tiers.FIGHT})
+	Events.tier_room_started.emit(Contracts.room({"fight": true, "type": Tiers.FIGHT}))
 	check_eq(_loop.phantom_scenes().size(), 1, "a new room: its first wave 1")
 	_at(95.0)
 	var high: Array[int] = []
@@ -292,7 +293,7 @@ func test_the_false_zones() -> bool:
 	# A boss's room: none.
 	for node in _player.get_tree().get_nodes_in_group(LADDER.LIE_GROUP):
 		node.free()
-	Events.tier_room_started.emit({"type": Tiers.BOSS})
+	Events.tier_room_started.emit(Contracts.room({"type": Tiers.BOSS}))
 	_ladder.call(&"_tick_lies", 7.0)
 	check(_player.get_tree().get_nodes_in_group(LADDER.LIE_GROUP).is_empty(), "§8яу.40 none in a boss's room")
 	return true

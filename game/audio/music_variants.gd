@@ -149,13 +149,13 @@ static func of_room(crowd: bool, plain: StringName = TIER_3[BASE]) -> StringName
 ## tier's first track is `base`: the room's variant (`music`) when it is this
 ## tier's and its file is there, the knob on; else `base`. Tier 3: the room's own by its mark `crowd` (of_room()),
 ## a plain room's the track it names when that is tier3_fight_clockwork.
-static func track(info: Dictionary, base: StringName) -> StringName:
-	if tier_of(int(info.get("level", 1))) == BY_ROOM and base == TIER_3[BASE]:
-		return of_room(bool(info.get("crowd", false)), info.get("music", &""))
-	var id: StringName = info.get("music", &"")
+static func track(info: RoomInfo, base: StringName) -> StringName:
+	if tier_of(info.level) == BY_ROOM and base == TIER_3[BASE]:
+		return of_room(info.crowd, info.music)
+	var id := info.music
 	if id == &"" or id == base or not is_on():
 		return base
-	var tracks := of_tier(int(info.get("level", 1)))
+	var tracks := of_tier(info.level)
 	return id if tracks[BASE] == base and tracks.has(id) and is_there(id) else base
 
 

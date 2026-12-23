@@ -4,6 +4,7 @@
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 
 var _dir: String = ""
 var _log: RunLog
@@ -44,8 +45,8 @@ func test_a_knob_first_read_by_the_header_joins_it() -> bool:
 	_log.directory = _dir
 	add_node(_log)
 	_log.setup(director, null, player)
-	director.room_started.emit({"level": 1, "room": 1, "rooms": 6, "levels": 2, "fight": true, "kind": &"fight",
-		"choice": false, "layout": &"open", "waves": 2})
+	director.room_started.emit(Contracts.room({"level": 1, "room": 1, "rooms": 6, "levels": 2, "fight": true, "kind": &"fight",
+		"choice": false, "layout": &"open", "waves": 2}))
 	_log.flush()
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(_log.file_path()))
 	var header: Dictionary = (parsed as Dictionary).get("header", {}) if parsed is Dictionary else {}

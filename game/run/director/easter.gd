@@ -30,10 +30,8 @@ const WISH_OPEN_KEY := &"ZONE_WISH_OPEN"
 ## The reward kinds of the room (the log's): the card, the scrap, the wish.
 const CARD := &"card"
 const WISH := &"wish"
-## The room line's place key in the room's info (RunOverlay).
-const PLACE := "place"
-## The room's info false: no «волна N/M» in the room line though a wave runs (the
-## Corridor's one endless wave is its music's, RunOverlay).
+## The room's info false (RoomInfo.wave_line): no «волна N/M» in the room line though a wave runs (the
+## Corridor's one endless wave is its music's, RunOverlay); a key of build_room's `info`.
 const WAVE_LINE := "wave_line"
 const TUNING: Dictionary[StringName, float] = {
 	## The big scrap of the room after the Zone (before tier 2's t2/scrap).
@@ -113,8 +111,8 @@ func _drop_stale() -> void:
 
 
 ## A room built not by this part while in an easter (a new run's, F1's): out of it.
-func _on_room_started(info: Dictionary) -> void:
-	if active != &"" and not info.has("easter"):
+func _on_room_started(info: RoomInfo) -> void:
+	if active != &"" and info.easter == &"":
 		reset()
 
 
@@ -311,14 +309,26 @@ func _build(layout: RoomLayout, type: StringName, place: StringName, more: Dicti
 	else:
 		ctx.hero.global_position = ctx.arena.get_player_spawn()
 	ctx.rooms.drop_waves()
-	var info := {
-		"level": d.run.level, "room": d.run.room, "rooms": ctx.plan.size(), "levels": maxi(d.run.level, d.last_tier()),
-		"fight": false, "kind": type, "choice": false, "layout": layout.id, "waves": 0,
-		"type": type, "path": d.run.path, "place_path": d.run.path, "template": layout.id, "mirrored": false,
-		"tier_room": d.run.room, "tier_rooms": ctx.plan.size(), "second_half": false,
-		"next_type": ctx.plan.type_of(d.run.room + 1), PLACE: place, "easter": id,
-	}
-	info.merge(more, true)
+	var info := RoomInfo.new()
+	info.level = d.run.level
+	info.room = d.run.room
+	info.rooms = ctx.plan.size()
+	info.levels = maxi(d.run.level, d.last_tier())
+	info.kind = type
+	info.layout = layout.id
+	info.type = type
+	info.path = d.run.path
+	info.place_path = d.run.path
+	info.template = layout.id
+	info.tier_room = d.run.room
+	info.tier_rooms = ctx.plan.size()
+	info.next_type = ctx.plan.type_of(d.run.room + 1)
+	info.place = place
+	info.easter = id
+	# The easter's own marks (its script's build_room): a crowded room, the camera straight down, no wave line.
+	info.crowd = more.get("crowd", false)
+	info.camera_top = more.get("camera_top", false)
+	info.wave_line = more.get(WAVE_LINE, true)
 	ctx.rooms.set_info(info)
 	ctx.purchases.reseed_loot()
 	Events.tier_room_started.emit(d.room_info())

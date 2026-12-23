@@ -5,6 +5,7 @@ extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const DAMAGE_KEY := &"player/damage_scale"
@@ -362,12 +363,12 @@ func test_room_line_of_a_rest_room() -> bool:
 	var director := RunDirector.new()
 	add_node(director)
 	overlay.bind(director)
-	director.room_started.emit({"level": 1, "room": 3, "rooms": 6, "fight": true, "kind": &"fight", "waves": 2})
+	director.room_started.emit(Contracts.room({"level": 1, "room": 3, "rooms": 6, "fight": true, "kind": &"fight", "waves": 2}))
 	Events.wave_started.emit(1, 2)
 	check_eq(overlay.hud.get_room_text(), "Ярус 1 · комната 3/6 · волна 2/2", "a fight: level, room and wave")
-	director.room_started.emit({"level": 1, "room": 4, "rooms": 6, "fight": false, "kind": &"rest", "waves": 0})
+	director.room_started.emit(Contracts.room({"level": 1, "room": 4, "rooms": 6, "fight": false, "kind": &"rest", "waves": 0}))
 	check_eq(overlay.hud.get_room_text(), "Ярус 1 · комната 4/6 · отдых", "a rest room says so instead of a wave")
-	director.room_started.emit({"level": 1, "room": 5, "rooms": 6, "fight": true, "kind": &"fight", "waves": 2})
+	director.room_started.emit(Contracts.room({"level": 1, "room": 5, "rooms": 6, "fight": true, "kind": &"fight", "waves": 2}))
 	check_eq(overlay.hud.get_room_text(), "Ярус 1 · комната 5/6", "the next fight is a fight again")
 	_finish()
 	return true

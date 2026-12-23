@@ -60,7 +60,7 @@ func _room_now() -> Array:
 			enemies += 1
 	var doors := (_scene.get(&"arena") as Arena).get_doors()
 	var open := not doors.is_empty() and doors[0].is_open()
-	return [_director.run.level, _director.run.room, info.get("event", &""), StringName(info.get("template", &"")), enemies, _director.state, open, _director.ctx.events.event_stray]
+	return [_director.run.level, _director.run.room, info.event, StringName(info.template), enemies, _director.state, open, _director.ctx.events.event_stray]
 
 
 ## Out by «Дальше».
@@ -132,7 +132,7 @@ func test_the_first_lap_his_talk_whatever_the_save_the_next_greetings() -> bool:
 	check(not foreman.is_empty() and foreman[0] == _text(ResidentEvents.FOREMAN, "TALK_1"), "lap 1, tier 2: the foreman's talk: %s" % [foreman])
 	(_director.ctx.f1 as Node).call(&"start_tour", 1, 2)
 	await physics_frames(4)
-	check_eq(StringName(_director.room_info().get("event", &"")), ResidentEvents.MOONSHINE, "control: lap 2's first room")
+	check_eq(StringName(_director.room_info().event), ResidentEvents.MOONSHINE, "control: lap 2's first room")
 	var greets: Array[String] = []
 	for n in NeighbourTalks.greet_speakers(ResidentEvents.MOONSHINE).size():
 		greets.append(_text(ResidentEvents.MOONSHINE, "GREET_%d" % (n + 1)))
@@ -169,7 +169,7 @@ func test_the_foreman_s_competition_its_prize_with_no_rival() -> bool:
 	await _run(1.0, 3775)
 	(_director.ctx.f1 as Node).call(&"start_tour", 2, 1)
 	await physics_frames(4)
-	check_eq(StringName(_director.room_info().get("event", &"")), ResidentEvents.FOREMAN, "control: the foreman's room")
+	check_eq(StringName(_director.room_info().event), ResidentEvents.FOREMAN, "control: the foreman's room")
 	var offered: Array[StringName] = []
 	_director.upgrade_offered.connect(func(ids: Array[StringName]) -> void: offered.assign(ids))
 	var scrap := _director.run.scrap

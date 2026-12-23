@@ -193,8 +193,8 @@ func _on_started() -> void:
 		_change(Psychosis.step_of(total), false)
 
 
-func _on_room_started(info: Dictionary) -> void:
-	_boss_type = info.get("type", &"") == Tiers.BOSS
+func _on_room_started(info: RoomInfo) -> void:
+	_boss_type = info.type == Tiers.BOSS
 	_clear_lies()
 
 

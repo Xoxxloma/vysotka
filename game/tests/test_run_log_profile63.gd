@@ -4,6 +4,7 @@
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 const PROFILE := preload("res://run/run_log_profile.gd")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 
@@ -18,12 +19,12 @@ var _others: Array[Node] = []
 class DirectorStub:
 	extends "res://run/run_live.gd"
 
-	signal run_ended(summary: Dictionary)
+	signal run_ended(summary: RunSummary)
 	signal restart_requested(run_seed: int)
 
 	func enter(room: int) -> void:
 		run.room = room
-		room_started.emit({"level": 1, "room": room, "rooms": 6, "levels": 2, "fight": true, "kind": &"fight", "choice": false, "layout": &"open", "waves": 2})
+		room_started.emit(Contracts.room({"level": 1, "room": room, "rooms": 6, "levels": 2, "fight": true, "kind": &"fight", "choice": false, "layout": &"open", "waves": 2}))
 
 
 func cleanup() -> void:

@@ -63,7 +63,7 @@ func _build() -> void:
 		Events.tier_room_started.connect(_on_tier_room)
 
 
-func _on_tier_room(_info: Dictionary) -> void:
+func _on_tier_room(_info: RoomInfo) -> void:
 	var fade := _director.room_fade() if _director != null else null
 	_starts.append({"alpha": fade.dark.color.a if fade != null else 0.0, "on": fade != null and fade.is_on()})
 

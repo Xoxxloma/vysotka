@@ -61,7 +61,7 @@ func _init(director: RunDirector) -> void:
 
 
 ## Rules §8яс.7: the cards taken by the first boss's room (Styles.summary).
-func _on_tier_room_started(info: Dictionary) -> void:
+func _on_tier_room_started(info: RoomInfo) -> void:
 	Styles.at_boss_room(d.run, info)
 
 

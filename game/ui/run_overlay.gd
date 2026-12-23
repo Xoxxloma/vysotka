@@ -326,43 +326,43 @@ func _on_dash_charges_changed(current: int, maximum: int) -> void:
 	hud.set_dash_charges(current, maximum)
 
 
-func _on_room_started(info: Dictionary) -> void:
+func _on_room_started(info: RoomInfo) -> void:
 	# §8с.8: a tier's name where it has one; the stairs between the tiers their name alone - «Ярус 2 · Цеха ·
 	# лестница». A rest's caption ends with its room: the stairs' «ОТДЫХ: ...» is not carried over the door.
 	if _left_rest and hud.shot_caption.shown_kind() == Events.CAPTION_INFO:
 		hud.shot_caption.clear()
-	_left_rest = not info.get("fight", true)
-	var tier_name := Tiers.name_of(info.get("level", 1)) if info.has("type") else ""
+	_left_rest = not info.fight
+	var typed := info.type != &""
+	var tier_name := Tiers.name_of(info.level) if typed else ""
 	# §8ф: the roof and its stairs by their names alone.
-	if info.has("type") and Tiers.is_roof(info.get("level", 0)):
-		hud.set_place(tr(ROOF_STAIRS_KEY) if info["type"] == Tiers.STAIRWAY else tier_name)
+	if typed and Tiers.is_roof(info.level):
+		hud.set_place(tr(ROOF_STAIRS_KEY) if info.type == Tiers.STAIRWAY else tier_name)
 		_refresh_carried()
 		return
-	if info.get("type", &"") == Tiers.STAIRWAY:
-		hud.set_place(tr(STAIRS_KEY) % [info.get("level", 2), tier_name])
+	if info.type == Tiers.STAIRWAY:
+		hud.set_place(tr(STAIRS_KEY) % [info.level, tier_name])
 		_refresh_carried()
 		return
 	# §8яяа: an easter's rooms by their name alone.
-	if info.has("place"):
-		hud.set_place(tr(info["place"]))
+	if info.place != &"":
+		hud.set_place(tr(info.place))
 		_refresh_carried()
 		return
 	# Rules §8яе.1: the Host's arena by its name - «Студия» (its copies' waves after it).
-	if info.get("type", &"") == Host.ROLE:
+	if info.type == Host.ROLE:
 		hud.set_place(tr(STUDIO_KEY))
 		_refresh_carried()
 		_rooms_entered += 1
 		hud.set_controls_hint_visible(_rooms_entered <= HINT_ROOMS)
 		return
 	# §8ш: a resident's room is no rest - its type says what it is.
-	var rest: bool = not info.get("fight", true) and info.get("type", &"") != Tiers.EVENT
-	hud.set_room(info.get("level", 1), info.get("room", 1), info.get("rooms", 1), rest, tier_name)
-	if info.has("type"):
+	var rest: bool = not info.fight and info.type != Tiers.EVENT
+	hud.set_room(info.level, info.room, info.rooms, rest, tier_name)
+	if typed:
 		# §8а.16: the type of this room and of the next.
-		var next: StringName = info.get("next_type", &"")
 		# §8ш.7: the stray thing's room no resident's - «находка».
-		var this := Strings.of(&"ROOM_STRAY") if info.get("event", &"") == ResidentEvents.STRAY_THING else Tiers.title_of(info["type"])
-		hud.set_tier_types(this, Tiers.title_of(next))
+		var this := Strings.of(&"ROOM_STRAY") if info.event == ResidentEvents.STRAY_THING else Tiers.title_of(info.type)
+		hud.set_tier_types(this, Tiers.title_of(info.next_type))
 	_refresh_carried()
 	_rooms_entered += 1
 	hud.set_controls_hint_visible(_rooms_entered <= HINT_ROOMS)
@@ -379,7 +379,8 @@ func _refresh_carried() -> void:
 
 func _on_wave_started(index: int, total: int) -> void:
 	# §8ф.9: on the roof the core's waves counted, no «из»; §8яяа.5: the Corridor's one endless wave none.
-	var shown := 0 if _director != null and not _director.room_info().get(RunContext.DoorsPart.EasterPart.WAVE_LINE, true) else total
+	var room := _director.room_info() if _director != null else null
+	var shown := 0 if room != null and not room.wave_line else total
 	hud.set_wave(index, -1 if _director != null and _director.on_roof() else shown)
 
 
@@ -535,15 +536,14 @@ func _on_talk_changed(ally: BasementAlly) -> void:
 
 ## An entry line of the three as the subtitle with the speaker's portrait (TalkPanel.show_bark); {} closes it -
 ## never a talk's window.
-func _on_bark_changed(line: Dictionary) -> void:
+func _on_bark_changed(who: StringName, text: StringName) -> void:
 	if _director != null and _director.talking_ally() != null:
 		return
-	if line.is_empty():
+	if who == &"":
 		if talk_panel.is_bark():
 			talk_panel.close()
 		return
-	var who := StringName(line.get("who", &""))
-	talk_panel.show_bark(who, BasementAlly.title_of(who), tr(StringName(line.get("text", &""))))
+	talk_panel.show_bark(who, BasementAlly.title_of(who), tr(text))
 
 
 ## Rules §8л.5: E in a talk - the screen of `who`'s permanent purchases.
@@ -762,7 +762,7 @@ func _on_director_state_changed(state: RunDirector.State) -> void:
 		chambers.close()
 
 
-func _on_run_ended(summary: Dictionary) -> void:
+func _on_run_ended(summary: RunSummary) -> void:
 	# The next run starts counting its rooms again.
 	_rooms_entered = 0
 	hud.set_controls_hint_visible(false)
