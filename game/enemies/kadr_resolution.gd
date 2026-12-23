@@ -29,7 +29,12 @@ var hits: int = 0
 ## One of the crossed two (its gap kadr/res_gap_cross; no stamp falls in it, KadrMoves.stamp_at).
 var crossed: bool = false
 ## Whom it strikes (the Kadrovik's target).
-var hero: Node3D
+var hero: Node3D:
+	set(value):
+		hero = value
+		_hero_box = value.get_node_or_null(^"Hurtbox") as Hurtbox if is_instance_valid(value) else null
+## The hero's Hurtbox child, taken as he is set (engineering §11.2: no search of the tree in a tick).
+var _hero_box: Hurtbox
 
 var _time: float = 0.0
 var _telegraph: Telegraph
@@ -144,11 +149,11 @@ func _strike() -> void:
 		_touch(hero)
 
 
-## `player` touched by the line now: the hit.
+## `player` (the hero, his Hurtbox `_hero_box`) touched by the line now: the hit.
 func _touch(player: Node3D) -> void:
-	var box := player.get_node_or_null(^"Hurtbox") as Hurtbox
-	if box == null:
+	if not is_instance_valid(_hero_box):
 		return
+	var box := _hero_box
 	var at := player.global_position
 	var across := at.z if along_z else at.x
 	var along := at.x if along_z else at.z

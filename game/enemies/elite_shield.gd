@@ -33,6 +33,8 @@ var _word_left: float = 0.0
 ## §8яц.3: seconds after a break it stands again (0 or less: never) and those left.
 var regrow_sec: float = -1.0
 var _regrow_left: float = -1.0
+## The room's enemies, walked each tick (engineering §11.2).
+var _enemies: GroupList
 
 
 ## §8в.14: the spawner's draw - a shield in front of `enemy`, given before or after add_child; none on one that
@@ -56,6 +58,7 @@ static func attach(enemy: Enemy) -> EliteShield:
 
 func _ready() -> void:
 	Guards.register()
+	_enemies = GroupList.new(get_tree(), Groups.ENEMIES)
 	_material = StandardMaterial3D.new()
 	_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -186,7 +189,7 @@ func _from(hit: HitInfo) -> Vector3:
 func _knocked_into() -> bool:
 	var here := Flat.of(_enemy.global_position)
 	var speed := Guards.tuned(&"elite/shield_break_speed")
-	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
+	for node in _enemies.nodes():
 		var other := node as Enemy
 		if other == null or other == _enemy:
 			continue

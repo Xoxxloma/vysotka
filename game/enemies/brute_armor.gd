@@ -113,6 +113,8 @@ var _stage: int = 0
 var _trickle: CPUParticles3D
 ## The share of its steel's colour left by the cracks (CRACK_DARKEN).
 var _darkened: float = 1.0
+## The room's arena, made at the first read (engineering §11.2: no search of the tree in a tick).
+var _arenas: GroupList
 
 
 ## Puts the armour on `brute` (in its _ready, its Health there).
@@ -518,13 +520,20 @@ func _knocked_into_hazard() -> bool:
 	for target in EnvTargets.targets(_brute):
 		if target.touches(_brute):
 			return true
-	var arena := get_tree().get_first_node_in_group(Groups.ARENA) as Arena
+	var arena := _arena_list().first() as Arena
 	if arena == null:
 		return false
 	# The edge's body holds a walker at its line (Arena: the pit's rail): the
 	# point is looked for EDGE_REACH past the body, so a body against it touches.
 	var ahead := _brute.global_position + Flat.of(push).normalized() * (_brute.body_radius + EDGE_REACH)
 	return arena.drop_at(ahead)
+
+
+## The room's arenas (Groups.ARENA), listed from the first read on.
+func _arena_list() -> GroupList:
+	if _arenas == null:
+		_arenas = GroupList.new(get_tree(), Groups.ARENA)
+	return _arenas
 
 
 ## The plate `name` of PLATES_MODEL (its origin in its middle, facing +Z), or a
@@ -702,7 +711,7 @@ func _overlay(material: Material) -> void:
 ## Broken: every plate leaves its bone and flies off.
 func _fly_off() -> void:
 	# The wreckage lies in the room (the arena; else beside the brute), never on it.
-	var root: Node = get_tree().get_first_node_in_group(Groups.ARENA) if is_inside_tree() else null
+	var root: Node = _arena_list().first() if is_inside_tree() else null
 	if root == null and is_instance_valid(_brute) and _brute.get_parent() != null:
 		root = _brute.get_parent()
 	if root == null:

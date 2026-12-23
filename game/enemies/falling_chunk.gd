@@ -49,6 +49,11 @@ var _dust: CPUParticles3D
 var _piece: Node3D
 var _arena: Arena
 var _rect: Rect2 = Rect2()
+## Its body in the way (_block), freed as it crumbles.
+var _block_body: StaticBody3D
+## The room's arena and the hero, made at the first read (engineering §11.2: no search of the tree in a tick).
+var _arenas: GroupList
+var _heroes: GroupList
 
 
 ## Call before add_child() (under the room's geometry or the scene): a chunk
@@ -153,9 +158,8 @@ func _crumble() -> void:
 	_phase = Phase.CRUMBLING
 	_time = 0.0
 	remove_from_group(GROUP)
-	var body := get_node_or_null(^"Body")
-	if body != null:
-		body.queue_free()
+	if is_instance_valid(_block_body):
+		_block_body.queue_free()
 	_unblock()
 	_dust.position = Vector3(0.0, _height() * 0.5, 0.0)
 	_dust.direction = Vector3.UP
@@ -208,7 +212,9 @@ func _set_out() -> void:
 		if found != null and not bodies.has(found):
 			bodies.append(found)
 	# His body can be off PLAYER_BODY (a dash's end, a flight) and still under it: the hero found by his place.
-	var hero := get_tree().get_first_node_in_group(Groups.PLAYER) as CharacterBody3D
+	if _heroes == null:
+		_heroes = GroupList.new(get_tree(), Groups.PLAYER)
+	var hero := _heroes.first() as CharacterBody3D
 	if hero != null and not bodies.has(hero):
 		bodies.append(hero)
 	for body: CharacterBody3D in bodies:
@@ -246,7 +252,7 @@ func _way_out(offset: Vector2, reach: float, radius: float, body: CharacterBody3
 ## Of `ways` (from its centre), the nav's open cell for `radius` nearest each,
 ## the first out of the square of half-side `reach`; INF when there is none.
 func nav_way(ways: Array[Vector2], reach: float, radius: float) -> Vector2:
-	var arena := get_tree().get_first_node_in_group(Groups.ARENA) as Arena
+	var arena := _room()
 	if arena == null or arena.nav == null:
 		return Vector2.INF
 	var nav := arena.nav.with_radius(radius + Enemy.NAV_MARGIN)
@@ -285,7 +291,7 @@ func _free_way(ways: Array[Vector2], radius: float, body: CharacterBody3D, space
 	query.collide_with_areas = false
 	query.collide_with_bodies = true
 	query.exclude = [body.get_rid()]
-	var arena := get_tree().get_first_node_in_group(Groups.ARENA) as Arena
+	var arena := _room()
 	for way: Vector2 in ways:
 		var spot := Vector3(at.x + way.x, 0.0, at.z + way.y)
 		if arena != null and arena.layout != null:
@@ -322,13 +328,21 @@ func _block() -> void:
 	collision.position = Vector3(0.0, _height() * 0.5, 0.0)
 	body.add_child(collision)
 	add_child(body)
-	_arena = get_tree().get_first_node_in_group(Groups.ARENA) as Arena
+	_block_body = body
+	_arena = _room()
 	if _arena != null and _arena.layout != null:
 		var local := _arena.to_local(at)
 		_rect = Rect2(Vector2(local.x, local.z) - Vector2(_side(), _side()) * 0.5, Vector2(_side(), _side()))
 		_arena.layout.blocks.append(_rect)
 		if _arena.nav != null:
 			_arena.nav.open(_rect)
+
+
+## The room's arena now (Groups.ARENA's first; null: none).
+func _room() -> Arena:
+	if _arenas == null:
+		_arenas = GroupList.new(get_tree(), Groups.ARENA)
+	return _arenas.first() as Arena
 
 
 func _unblock() -> void:

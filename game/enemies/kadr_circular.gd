@@ -36,7 +36,12 @@ var damage: float = 16.0
 var knock: float = 4.0
 ## [Vector2(angle, half)] in radians: no sheets, no hurt there.
 var gaps: Array[Vector2] = []
-var hero: Node3D
+var hero: Node3D:
+	set(value):
+		hero = value
+		_hero_box = value.get_node_or_null(^"Hurtbox") as Hurtbox if is_instance_valid(value) else null
+## The hero's Hurtbox child, taken as he is set (engineering §11.2: no search of the tree in a tick).
+var _hero_box: Hurtbox
 ## Its paper (the Kadrovik's, made once as his fight is built).
 var paper_material: StandardMaterial3D
 ## The record (tests): it struck the hero; he went through it in his dash.
@@ -144,9 +149,9 @@ func _strike(before: float, now: float) -> void:
 	var half := width * 0.5 + BODY
 	if at < before - half or at > now + half or in_gap(offset.angle()):
 		return
-	var box := hero.get_node_or_null(^"Hurtbox") as Hurtbox
-	if box == null:
+	if not is_instance_valid(_hero_box):
 		return
+	var box := _hero_box
 	var way := Vector3(offset.x, 0.0, offset.y).normalized() if at > 0.01 else Vector3.BACK
 	var friction := Tuning.f(&"player/friction", 60.0)
 	var hit := HitInfo.make(damage, HitInfo.KIND_CONTACT, source if is_instance_valid(source) else self, way, sqrt(2.0 * friction * maxf(knock, 0.0)), TAG)

@@ -52,6 +52,9 @@ var hero_in: float = 0.0
 var first_blow: Array[float] = []
 var _since: float = 0.0
 var _blown: bool = false
+## Each worker's look (its scene's Visual/Look), taken as it comes in (engineering §11.2: no search of the tree in a
+## tick); the Brigade's five are made before it and never change.
+var _looks: Dictionary[Node, BrigadeLook] = {}
 
 
 static func tuned(key: StringName) -> float:
@@ -71,6 +74,7 @@ func _ready() -> void:
 	brigade.phase_changed.connect(func(_phase: int) -> void: drawn = 0)
 	for worker in brigade.workers:
 		worker.health.damaged.connect(_on_worker_hit)
+		_looks[worker] = worker.visual.get_node_or_null(^"Look") as BrigadeLook if worker.visual != null else null
 	Events.player_hit.connect(_on_player_hit)
 
 
@@ -160,7 +164,7 @@ func _show() -> void:
 	for worker in brigade.workers:
 		if not is_instance_valid(worker):
 			continue
-		var look := worker.visual.get_node_or_null(^"Look") as BrigadeLook if worker.visual != null else null
+		var look: BrigadeLook = _looks.get(worker)
 		if look != null:
 			look.set_heat(0.0 if active and not sag else heat, sag)
 	Events.overheat_marks_requested.emit(sure, sure if active else mini(done, sure), brigade.is_active())

@@ -24,7 +24,12 @@ var speed: float = 9.0
 var reach_max: float = 11.0
 var width: float = 0.8
 var damage: float = 11.0
-var hero: Node3D
+var hero: Node3D:
+	set(value):
+		hero = value
+		_hero_box = value.get_node_or_null(^"Hurtbox") as Hurtbox if is_instance_valid(value) else null
+## The hero's Hurtbox child, taken as he is set (engineering §11.2: no search of the tree in a tick).
+var _hero_box: Hurtbox
 ## The record (tests): it struck the hero; he went through it in his dash.
 var hits: int = 0
 var dodged: int = 0
@@ -143,9 +148,9 @@ func _strike(before: float, now: float) -> void:
 	var piece := _piece_of(at_point)
 	if piece < 0 or at - BODY > end_of(piece):
 		return
-	var box := hero.get_node_or_null(^"Hurtbox") as Hurtbox
-	if box == null:
+	if not is_instance_valid(_hero_box):
 		return
+	var box := _hero_box
 	var way := (at_point - centre).normalized() if at > 0.01 else direction
 	var by: Node = source if is_instance_valid(source) else self
 	var hit := HitInfo.make(damage, HitInfo.KIND_CONTACT, by, way, 0.0, TAG)

@@ -175,6 +175,10 @@ var _sidestep: SIDESTEP = SIDESTEP.new(self, _repath_soon)
 var _last_kind: StringName = HitInfo.KIND_MELEE
 var _last_source: Node
 var _arena: Node
+## Made at the first read (engineering §11.2: no search of the tree in a tick): the room's arena's, dropped once
+## found; the room's enemies' (Groups.ENEMIES), kept.
+var _arena_group: GroupList
+var _enemy_group: GroupList
 var _visual_scale: float = 1.0
 ## §8ж.4: the whole body is this many times its scene's - the model, the capsules of the body and of the
 ## hurtbox, body_radius and the route grid (and the zones of the brute's blows). Set entering the tree, by
@@ -815,7 +819,7 @@ func _repath_soon() -> void:
 ## those with `pushable` the ones a push moves (its flight knocks it into them) - what its parts look round at.
 func _others(in_way: bool, pushable: bool = false) -> Array[Actor]:
 	var out: Array[Actor] = []
-	for node: Node in get_tree().get_nodes_in_group(Groups.ENEMIES):
+	for node: Node in _room_enemies():
 		var other := node as Enemy
 		if other != null and other != self and (not in_way or other.blocks_way()) and (not pushable or other.push_scale() > 0.0):
 			out.append(other)
@@ -837,10 +841,21 @@ func _target_at() -> Vector3:
 	return target.global_position if is_instance_valid(target) else Vector3.INF
 
 
+## The room's enemies now (Groups.ENEMIES, in its order): the list itself - read, not changed.
+func _room_enemies() -> Array[Node]:
+	if _enemy_group == null:
+		_enemy_group = GroupList.new(get_tree(), Groups.ENEMIES)
+	return _enemy_group.nodes()
+
+
 ## The room's arena, looked for once and kept.
 func _room() -> Arena:
 	if not is_instance_valid(_arena):
-		_arena = get_tree().get_first_node_in_group(Groups.ARENA)
+		if _arena_group == null:
+			_arena_group = GroupList.new(get_tree(), Groups.ARENA)
+		_arena = _arena_group.first()
+		if _arena != null:
+			_arena_group = null
 	return _arena as Arena
 
 

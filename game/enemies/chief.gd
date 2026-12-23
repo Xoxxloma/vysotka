@@ -447,7 +447,7 @@ func _room_clerks() -> Array[Node]:
 	var out: Array[Node] = []
 	if not is_inside_tree():
 		return out
-	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
+	for node in _room_enemies():
 		var clerk := node as Department
 		if clerk != null and clerk.health != null and not clerk.health.is_dead() and not clerk.is_queued_for_deletion():
 			out.append(clerk)
