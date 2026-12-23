@@ -27,7 +27,7 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 var close: bool = false
 ## §8яп.2: the room's own share of the distance (EventRoom.camera_share).
 var near: float = 1.0
-## §8яяа.7: straight down (the Night shift's room; its look sets it).
+## §8яяа.7: straight down - the room's info says so (`camera_top`: the Night shift's room), each room anew.
 var top: bool = false
 
 var _focus: Vector3 = Vector3.ZERO
@@ -49,6 +49,7 @@ func _ready() -> void:
 	_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	_noise.frequency = 1.0
 	Events.camera_shake_requested.connect(add_trauma)
+	Events.tier_room_started.connect(_on_room_started)
 	_last_real_usec = Time.get_ticks_usec()
 	snap_to_target()
 
@@ -103,6 +104,11 @@ func get_focus() -> Vector3:
 
 
 ## Hits add trauma, capped at 1; shake strength is trauma squared.
+## A room of the run begins: straight down in a room whose info has `camera_top` (§8яяа.7), tilted in any other.
+func _on_room_started(info: Dictionary) -> void:
+	top = info.get("camera_top", false) as bool
+
+
 func add_trauma(amount: float) -> void:
 	_trauma = clampf(_trauma + amount, 0.0, 1.0)
 

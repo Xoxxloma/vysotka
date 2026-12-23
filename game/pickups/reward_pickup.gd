@@ -18,8 +18,8 @@ const COLOR := Color(0.95, 0.9, 0.78)
 ## Set before it enters the tree.
 var reward: StringName = &""
 var amount: float = 0.0
-## Its title's key (`%d` its amount) in place of its reward's: the stash's medkit («Аптечка +50»).
-var title_key: StringName = &""
+## What it says above it, set by who lays it (the reward and its number: director/rewards.gd, director/easter.gd).
+var caption: String = ""
 ## The stash's look: an upgrade's (FindLook's ration, its ring and light, UpgradePickup's turn, title and hint)
 ## in place of the pale block, its hologram card its amount («+50»).
 var parcel: bool = false
@@ -75,13 +75,9 @@ func _physics_process(delta: float) -> void:
 		taken.emit(self)
 
 
-## What it says above it: the reward and its number.
+## What it says above it (its caption).
 func title() -> String:
-	if title_key != &"":
-		# A title with no number («Настоящее желание») as it is.
-		var text := Strings.of(title_key)
-		return text % roundi(amount) if text.contains("%") else text
-	return TierRewards.title(reward, amount)
+	return caption
 
 
 func is_hint_visible() -> bool:

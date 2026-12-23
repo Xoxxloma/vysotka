@@ -99,8 +99,9 @@ func begin(easter_part: EASTER) -> void:
 	part = easter_part
 	d = part.d
 	name = "NightShift"
-	# §8яяа.7.6: tier 3's industrial, a crowded room's (its info's `crowd`, MusicVariants.of_room).
-	part.build_room(ROOM.make(), PLACE_KEY, {"crowd": true})
+	# §8яяа.7.6: tier 3's industrial, a crowded room's (its info's `crowd`, MusicVariants.of_room); §8яяа.7 the camera
+	# straight down (`camera_top`, CameraRig).
+	part.build_room(ROOM.make(), PLACE_KEY, {"crowd": true, "camera_top": true})
 	_health = d.ctx.fight.player_health()
 	if _health != null:
 		_entry_hp = _health.hp

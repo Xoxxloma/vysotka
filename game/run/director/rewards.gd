@@ -124,6 +124,7 @@ func offer_rewards() -> void:
 		pickup.amount = TierRewards.amount(kinds[index], path)
 		if kinds[index] == TierRewards.SCRAP:
 			pickup.amount = tier_scrap(pickup.amount)
+		pickup.caption = TierRewards.title(kinds[index], pickup.amount)
 		pickup.position = ctx.arena.to_local(spots[index])
 		ctx.arena.add_child(pickup)
 		pickup.taken.connect(on_reward_taken)

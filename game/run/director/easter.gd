@@ -331,19 +331,25 @@ func _lay_rewards() -> void:
 	scrap.name = "EasterScrap"
 	scrap.reward = TierRewards.SCRAP
 	scrap.amount = d.tier_scrap(tuned(&"zone/scrap"))
-	scrap.title_key = SCRAP_KEY
+	scrap.caption = _caption(SCRAP_KEY, scrap.amount)
 	scrap.parcel = true
 	scrap.position = Vector3(ROOM.REWARDS[1].x, 0.0, ROOM.REWARDS[1].y)
 	var wish := RewardPickup.new()
 	wish.name = "EasterWish"
 	wish.reward = WISH
 	wish.amount = 1.0
-	wish.title_key = WISH_KEY
+	wish.caption = _caption(WISH_KEY, wish.amount)
 	wish.position = Vector3(ROOM.REWARDS[2].x, 0.0, ROOM.REWARDS[2].y)
 	for pickup: RewardPickup in [scrap, wish]:
 		ctx.arena.add_child(pickup)
 		pickup.taken.connect(_on_reward)
 		ctx.rewards.add_reward(pickup)
+
+
+## A reward's caption: the words of `key`, `%d` its `amount`; one with no number («Настоящее желание») as it is.
+static func _caption(key: StringName, amount: float) -> String:
+	var text := Strings.of(key)
+	return text % roundi(amount) if text.contains("%") else text
 
 
 ## The card: the others gone, its choice of three (a level higher: rewards.gd roll_levels).

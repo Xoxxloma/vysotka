@@ -1,6 +1,7 @@
-## The Night shift's look (rules §8яяа.7), in its room alone and given back after: the camera straight down,
-## big pixels under the HUD (PIXEL_LAYER), the room's lamps off but the figures' light, the neon strips and
-## the tries' counter. The strips amber and blue - no red, no teal, no white noise.
+## The Night shift's look (rules §8яяа.7), in its room alone and given back after: big pixels under the HUD
+## (PIXEL_LAYER), the room's lamps off but the figures' light, the neon strips and the tries' counter (the camera
+## straight down by the room's info, `camera_top`: night_shift.gd). The strips amber and blue - no red, no teal, no
+## white noise.
 extends Node3D
 
 const ROOM := preload("res://rooms/night_room.gd")
@@ -43,7 +44,6 @@ var pixels: ColorRect
 var counter: Label
 var tries: int = 3
 var _layers: Array[CanvasLayer] = []
-var _rig: CameraRig
 ## What the dark changed, to give back: [object, property, value].
 var _kept: Array[Array] = []
 
@@ -73,7 +73,6 @@ func setup(arena: Arena, count: int) -> void:
 	set_try(1)
 	_dark(arena)
 	_strips()
-	_camera()
 
 
 ## The counter: try `index` of the tries.
@@ -88,8 +87,6 @@ func _exit_tree() -> void:
 		if is_instance_valid(kept[0]):
 			(kept[0] as Object).set(kept[1], kept[2])
 	_kept.clear()
-	if is_instance_valid(_rig):
-		_rig.top = false
 	for layer in _layers:
 		if is_instance_valid(layer):
 			layer.queue_free()
@@ -197,10 +194,3 @@ static func _strip_material(colour: Color) -> StandardMaterial3D:
 		material.emission_energy_multiplier = STRIP_GLOW
 		_strip_materials[colour] = material
 	return _strip_materials[colour]
-
-
-func _camera() -> void:
-	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
-	_rig = camera.get_parent() as CameraRig if camera != null else null
-	if _rig != null:
-		_rig.top = true
