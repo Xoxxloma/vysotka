@@ -1073,7 +1073,6 @@ layer-up | game/run/director/events.gd | 1
 layer-up | game/run/easter/night_look.gd | 1
 layer-up | game/run/run_director.gd | 4
 layer-up | game/run/run_state.gd | 1
-layer-up | game/waves/wave_director.gd | 1
 legacy-pins | game/tests/legacy_pins.txt | 721
 look | game/allies/ally_figure.gd | 3
 look | game/allies/ally_lamp.gd | 8

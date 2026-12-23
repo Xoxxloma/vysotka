@@ -29,7 +29,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"house/enabled": 1.0,
 	&"house/window": 3.0,
 	&"house/max_answers": 3.0,
-	&"house/guard_share": 0.3,
 	## §8ц.7: a path answered at this share of the window's choices on its tier
 	## (and this many of them at least); a module at this share of the chosen
 	## modules' shots and this many.
@@ -51,6 +50,8 @@ static func tuned(key: StringName) -> float:
 static func register() -> void:
 	for key: StringName in TUNING:
 		tuned(key)
+	# The guard's share is the guard's knob (HouseGuard.TUNING), listed with the house's.
+	HouseGuard.register()
 
 
 static func enabled() -> bool:

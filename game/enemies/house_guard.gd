@@ -12,6 +12,19 @@ const RING_NAME := "HouseGuardRing"
 const COLOR_RING := Color(0.6, 0.62, 0.66)
 const HALF := 0.5
 const MARK := preload("res://art/house_guard_mark.gd")
+## §8ц.3: the share of creeps, shooters and shock-workers a guard goes on (F1, §8ц.5).
+const SHARE_KEY := &"house/guard_share"
+const TUNING: Dictionary[StringName, float] = {&"house/guard_share": 0.3}
+
+
+static func tuned(key: StringName) -> float:
+	return Tuning.f(key, TUNING[key])
+
+
+## Registers the guard's knobs (F1 lists them from the run's start; HouseMemory.register).
+static func register() -> void:
+	for key: StringName in TUNING:
+		tuned(key)
 
 
 ## The guard of `node` (an enemy, a hit's source): the module, &"" with none.

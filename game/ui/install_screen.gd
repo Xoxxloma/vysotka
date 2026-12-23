@@ -252,7 +252,7 @@ func get_leave_button() -> Button:
 func guard_line(module_id: StringName) -> String:
 	if _director == null or _director.house_guard() != module_id:
 		return ""
-	return Strings.of(StringName("HOUSE_GUARD_CARD_" + String(module_id).to_upper())) % roundi(HouseMemory.tuned(&"house/guard_share") * 100.0)
+	return Strings.of(StringName("HOUSE_GUARD_CARD_" + String(module_id).to_upper())) % roundi(HouseGuard.tuned(HouseGuard.SHARE_KEY) * 100.0)
 
 
 ## §8э.3: the keys' line by the device of the last input.

@@ -931,7 +931,7 @@ func _spawn_enemy(scene: PackedScene, at: Vector3, elite: bool, way: Dictionary 
 			EliteShield.give(enemy as Enemy)
 	# §8ц.3: the house's guard, drawn on its own (the room's draws do not shift).
 	var role: Variant = enemy.get(&"role")
-	if house_guard != &"" and role is StringName and HouseGuard.ROLES.has(role) and _guard_rng.randf() < HouseMemory.tuned(&"house/guard_share"):
+	if house_guard != &"" and role is StringName and HouseGuard.ROLES.has(role) and _guard_rng.randf() < HouseGuard.tuned(HouseGuard.SHARE_KEY):
 		HouseGuard.put(enemy as Node3D, house_guard)
 	var parent: Node = spawn_parent if spawn_parent != null else self
 	var parent_3d := parent as Node3D

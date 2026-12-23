@@ -196,7 +196,7 @@ func test_the_guarded_module_s_augment_card_a_grey_line_too() -> bool:
 	check_eq(director.house_guard(), &"chain", "control: the run guards against the chain")
 	var overlay: RunOverlay = scene.get(&"overlay")
 	overlay.call(&"_on_augment_offered", [&"chain", &"stun"] as Array[StringName])
-	var line := Strings.of(&"HOUSE_GUARD_CARD_CHAIN") % roundi(HouseMemory.tuned(&"house/guard_share") * 100.0)
+	var line := Strings.of(&"HOUSE_GUARD_CARD_CHAIN") % roundi(HouseGuard.tuned(HouseGuard.SHARE_KEY) * 100.0)
 	check(overlay.cards.get_text().contains(line), "§8ц.8 on the augment card of the guarded module: «%s»" % line)
 	check_eq(overlay.cards.get_text().count(Strings.of(&"HOUSE_GUARD_CARD_CHAIN").get_slice("%", 0)), 1, "only on its card")
 	HouseMemory.wipe()
