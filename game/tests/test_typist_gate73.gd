@@ -8,10 +8,12 @@ const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const SOURCE := &"test_typist_gate73"
 
 
+## The run's director by its contract (RunLive), its run on the tier the test sets.
 class FakeDirector:
-	extends Node
+	extends "res://run/run_live.gd"
 
-	var run: RunState = RunState.new()
+	func _init() -> void:
+		run = RunState.new()
 
 
 func cleanup() -> void:

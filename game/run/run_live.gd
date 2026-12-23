@@ -27,3 +27,9 @@ enum State { IDLE, FIGHT, CLEARED, INSTALL, DEAD, VICTORY, PREPARE, CHOOSE, BASE
 
 var state: State = State.IDLE
 var run: RunState
+
+
+## Rules §8л.10: the active augmentations this run may draw, fixed at the shelter's door (the heir's
+## purchases); empty - none fixed, all of them (the finds' cards, FindLook).
+func run_augment_pool() -> Array[StringName]:
+	return []

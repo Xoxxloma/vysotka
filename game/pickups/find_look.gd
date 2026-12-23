@@ -8,6 +8,10 @@ enum Kind { RATION, CASSETTE, CASE }
 
 const HOLO := preload("res://pickups/find_holo.gd")
 const HOLO_SHADER := preload("res://pickups/find_holo.gdshader")
+## The goods' shelf in the neighbours' things' paints (their parts).
+const HELD := preload("res://art/held_things.gd")
+## The live run as its parts see it (its pool, its RunState): the run's director by its contract.
+const RUN_LIVE := preload("res://run/run_live.gd")
 const MODELS: Dictionary[Kind, String] = {Kind.RATION: "pickup_ration", Kind.CASSETTE: "pickup_cassette", Kind.CASE: "pickup_case"}
 ## Its longest side on the floor (m): big enough to read from the camera.
 const SIZES: Dictionary[Kind, float] = {Kind.RATION: 0.62, Kind.CASSETTE: 0.75, Kind.CASE: 0.85}
@@ -101,6 +105,78 @@ static func model(kind: Kind) -> Node3D:
 	return holder
 
 
+## The goods the residents stand by - the queue's rations in stacks («Пайки»), the storekeeper's cassettes in
+## rows on a steel shelf («Кассеты»). The finds' own models (no light, ring or hologram: those the finds'
+## alone); null for none.
+const RATION_STACKS: Array[Vector3] = [Vector3(-0.2, 0.0, 0.0), Vector3(0.42, 0.0, 0.1)]
+const RATION_HIGH := 0.31
+const SHELF := Vector3(0.95, 1.2, 0.42)
+const SHELF_LEVELS: Array[float] = [0.06, 0.46, 0.86]
+const CASSETTES_A_SHELF := 4
+const CASSETTE_SCALE := 0.5
+## The finds' lifted paints dimmed this much on the goods (under the vestibule's
+## lamp the rations' paper glared white; the finds on the floor keep theirs).
+const GOODS_DIM := 0.6
+
+## The dimmed paints, by their paint's id - weak: a copy goes with the goods that wear it.
+static var _dim_cache: Dictionary[int, WeakRef] = {}
+
+
+static func goods(kind: StringName) -> Node3D:
+	var goods_node := Node3D.new()
+	goods_node.name = "Goods_%s" % kind
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(kind)
+	match kind:
+		&"ration_stack":
+			for k in RATION_STACKS.size():
+				for level in 2 - k:
+					var ration := model(Kind.RATION)
+					if ration == null:
+						goods_node.free()
+						return null
+					ration.position = RATION_STACKS[k] + Vector3(0.0, float(level) * RATION_HIGH, 0.0)
+					ration.rotation.y = rng.randf_range(-0.25, 0.25)
+					goods_node.add_child(ration)
+		&"cassette_shelf":
+			for x: float in [-SHELF.x * 0.5, SHELF.x * 0.5]:
+				for z: float in [-SHELF.z * 0.5, SHELF.z * 0.5]:
+					HELD.add_box(goods_node, Vector3(0.035, SHELF.y, 0.035), Vector3(x, SHELF.y * 0.5, z), &"steel_dark")
+			for level in SHELF_LEVELS:
+				HELD.add_box(goods_node, Vector3(SHELF.x, 0.025, SHELF.z), Vector3(0.0, level, 0.0), &"steel")
+				for k in CASSETTES_A_SHELF:
+					var cassette := model(Kind.CASSETTE)
+					if cassette == null:
+						goods_node.free()
+						return null
+					cassette.scale = Vector3.ONE * CASSETTE_SCALE
+					# Lying across the shelf (its long axis X turned to its depth).
+					cassette.rotation.y = PI * 0.5
+					cassette.position = Vector3(-SHELF.x * 0.375 + float(k) * SHELF.x * 0.25, level + 0.0125, 0.0)
+					goods_node.add_child(cassette)
+		_:
+			goods_node.free()
+			return null
+	# Props of the room, not figures: no toon (the finds' models lifted as every prop,
+	# dimmed here; the shelf's parts in their plain paints).
+	for node in goods_node.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.mesh == null or mesh.material_override != null:
+			continue
+		for surface in mesh.mesh.get_surface_count():
+			var paint := mesh.get_active_material(surface) as StandardMaterial3D
+			if paint == null:
+				continue
+			var ref: WeakRef = _dim_cache.get(paint.get_instance_id())
+			var dim := ref.get_ref() as StandardMaterial3D if ref != null else null
+			if dim == null:
+				dim = paint.duplicate() as StandardMaterial3D
+				dim.albedo_color = Color(paint.albedo_color.r * GOODS_DIM, paint.albedo_color.g * GOODS_DIM, paint.albedo_color.b * GOODS_DIM, paint.albedo_color.a)
+				_dim_cache[paint.get_instance_id()] = weakref(dim)
+			mesh.set_surface_override_material(surface, dim)
+	return goods_node
+
+
 ## The cards of an upgrade's ration: the posters of `ids` (the upgrades the run may still
 ## draw, UpgradePickup.poster_ids; amber), at most SHOWS.
 static func upgrade_shows(ids: Array[StringName], shows: Array[String], tints: Array[Color]) -> void:
@@ -111,12 +187,11 @@ static func upgrade_shows(ids: Array[StringName], shows: Array[String], tints: A
 			tints.append(AMBER)
 
 
-## The cards of an augmentation's cassette: the run's active pool's and the passive
-## ones by turns (teal, dim white), at most SHOWS.
+## The cards of an augmentation's cassette: the run's active pool's (`director` the run's, RUN_LIVE) and the
+## passive ones by turns (teal, dim white), at most SHOWS.
 static func augment_shows(director: Node, shows: Array[String], tints: Array[Color]) -> void:
-	var actives: Array[StringName] = []
-	if director != null and director.has_method(&"run_augment_pool"):
-		actives = director.call(&"run_augment_pool")
+	var live := director as RUN_LIVE
+	var actives: Array[StringName] = live.run_augment_pool() if live != null else ([] as Array[StringName])
 	if actives.is_empty():
 		actives = ModuleDb.augment_actives()
 	var passives := ModuleDb.passive_ids()
@@ -131,7 +206,8 @@ static func augment_shows(director: Node, shows: Array[String], tints: Array[Col
 ## The cards of a boss's case: its tier's trophies (cold white) - their icons, their
 ## names where they have none (FindHolo.TEXT: the trophies have no icon of their own).
 static func trophy_shows(director: Node, shows: Array[String], tints: Array[Color]) -> void:
-	var run := director.get(&"run") as RunState if director != null else null
+	var live := director as RUN_LIVE
+	var run: RunState = live.run if live != null else null
 	for id in ModuleDb.trophies_of_tier(run.level if run != null else 1):
 		if shows.size() >= SHOWS:
 			break

@@ -5,6 +5,8 @@ extends RefCounted
 
 const SCENE_PATH := "res://enemies/typist.tscn"
 const ROLE := &"typist"
+## The run's director beside the waves, by its contract (its RunState).
+const RUN_LIVE := preload("res://run/run_live.gd")
 ## A queue entry's marks: let go (counts as alive), held once (its way lights again).
 const GO := "typist_go"
 const HELD := "typist_held"
@@ -22,8 +24,8 @@ const TUNING: Dictionary[StringName, float] = {
 ## 0 - no gate (not the typist's tier, Roles', or no run's director beside it).
 static func most(waves: Node, crowded: bool) -> int:
 	var parent := waves.get_parent()
-	var director := parent.get_node_or_null(^"RunDirector") if parent != null else null
-	var run: RunState = director.get(&"run") as RunState if director != null else null
+	var director := parent.get_node_or_null(^"RunDirector") as RUN_LIVE if parent != null else null
+	var run: RunState = director.run if director != null else null
 	if run == null or run.level != Roles.of(ROLE).tier:
 		return 0
 	var crowd := crowded or _rush(waves.get_tree())

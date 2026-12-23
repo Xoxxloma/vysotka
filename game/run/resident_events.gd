@@ -54,7 +54,7 @@ const THINGS: Dictionary[StringName, Array] = {
 	RED_CORNER: ["red_corner_stand", Vector3(1.2, 1.8, 0.4)],
 }
 ## Their goods (FindLook) in place of their THINGS row - the queue's rations stacked, the
-## storekeeper's cassettes on a shelf (HeldThings.goods; the row's prop where the finds'
+## storekeeper's cassettes on a shelf (FindLook.goods; the row's prop where the finds'
 ## models are missing).
 const GOODS: Dictionary[StringName, StringName] = {
 	QUEUE: &"ration_stack",

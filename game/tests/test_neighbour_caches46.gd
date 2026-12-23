@@ -6,7 +6,6 @@ extends TestCase
 const SOURCE := &"test_neighbour_caches46"
 const MAIN_SCENE := preload("res://main.tscn")
 const NEIGHBOUR_LOOK := preload("res://art/neighbour_look.gd")
-const HELD := preload("res://art/held_things.gd")
 
 var _scene: Node
 var _director: RunDirector
@@ -76,7 +75,7 @@ func test_a_neighbour_s_paints_and_clips_go_with_his_room() -> bool:
 
 
 func test_the_goods_dimmed_go_with_them() -> bool:
-	var goods := HELD.goods(&"ration_stack") as Node3D
+	var goods := FindLook.goods(&"ration_stack") as Node3D
 	check(goods != null, "control: the rations' stack (its finds' models)")
 	if goods == null:
 		return true
@@ -88,7 +87,7 @@ func test_the_goods_dimmed_go_with_them() -> bool:
 			if dim != null and not ids.has(dim.get_instance_id()):
 				ids.append(dim.get_instance_id())
 	check(not ids.is_empty(), "control: the goods' paints dimmed")
-	var again := HELD.goods(&"ration_stack") as Node3D
+	var again := FindLook.goods(&"ration_stack") as Node3D
 	var shared := false
 	for node in again.find_children("*", "MeshInstance3D", true, false):
 		var mesh := node as MeshInstance3D
