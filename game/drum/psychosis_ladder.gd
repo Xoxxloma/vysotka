@@ -63,6 +63,8 @@ var lie_dashes: int = 0
 var ghosts: int = 0
 ## The groups the tick reads (the enemies, the billets, the room, the hero), each kept (§11.2); made at the first.
 var _groups: Dictionary[StringName, GroupList] = {}
+## The telegraphs in the scene, kept for the tick's real zones (§11.2); made at _ready.
+var _marks: DescendantList
 
 
 static func tuned(key: StringName) -> float:
@@ -104,6 +106,7 @@ static func table_lines() -> Array[String]:
 func _ready() -> void:
 	name = "PsychosisLadder"
 	add_to_group(Groups.PSYCHOSIS_LADDER)
+	_marks = DescendantList.new(get_tree().root, Telegraph)
 	register()
 	Events.enemy_died.connect(_on_enemy_died)
 	Events.wave_started.connect(_on_wave_started)
@@ -280,6 +283,15 @@ func lay_lie() -> Node3D:
 	return null
 
 
+## The telegraphs under `holder` now, in the tree's order (its find_children of them: the kept list's).
+func _marks_under(holder: Node) -> Array[Node]:
+	var out: Array[Node] = []
+	for mark: Node in _marks.nodes() if _marks != null else ([] as Array[Node]):
+		if holder.is_ancestor_of(mark):
+			out.append(mark)
+	return out
+
+
 ## The real zones shown now: the rectangles (XZ) of the enemies' telegraphs and of
 ## the things they throw (the Brigade's billets).
 func real_zones() -> Array[Rect2]:
@@ -288,7 +300,7 @@ func real_zones() -> Array[Rect2]:
 	var owners: Array[Node] = _members(Groups.ENEMIES).nodes().duplicate()
 	owners.append_array(_members(BrigadeBillet.GROUP).nodes())
 	for owner: Node in owners:
-		for node in owner.find_children("*", "MeshInstance3D", true, false):
+		for node in _marks_under(owner):
 			var mark := node as Telegraph
 			if mark == null or not mark.is_visible_in_tree() or mark.mesh == null:
 				continue

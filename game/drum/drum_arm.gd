@@ -42,6 +42,8 @@ const FLASH_ENERGY := 10.0
 
 var _controller: DrumController
 var _player: Node3D
+## The hero's skeletons, kept for the tick (engineering §11.2).
+var _skeletons: DescendantList
 var _barrel: Node3D
 var _chambers: Array[MeshInstance3D] = []
 var _turner := DrumTurn.new()
@@ -72,6 +74,8 @@ static func attach(player: Node3D, controller: DrumController) -> DrumArm:
 
 
 func _ready() -> void:
+	if is_instance_valid(_player):
+		_skeletons = DescendantList.new(_player, Skeleton3D)
 	_barrel = Node3D.new()
 	_barrel.name = "Barrel"
 	add_child(_barrel)
@@ -166,7 +170,9 @@ func chamber_count() -> int:
 func _to_forearm() -> void:
 	if not is_instance_valid(_player):
 		return
-	for skeleton: Skeleton3D in _player.find_children("*", "Skeleton3D", true, false):
+	if _skeletons == null:
+		return
+	for skeleton: Skeleton3D in _skeletons.nodes():
 		var bone := skeleton.find_bone(BONE)
 		if bone < 0:
 			continue

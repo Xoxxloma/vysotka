@@ -115,6 +115,9 @@ var _trickle: CPUParticles3D
 var _darkened: float = 1.0
 ## The room's arena, made at the first read (engineering §11.2: no search of the tree in a tick).
 var _arenas: GroupList
+## Each plate's meshes (beside _plates, one to one) and the brute's skeletons, kept for the tick (§11.2).
+var _plate_meshes: Array[DescendantList] = []
+var _skeletons: DescendantList
 
 
 ## Puts the armour on `brute` (in its _ready, its Health there).
@@ -136,9 +139,11 @@ func _ready() -> void:
 	_flash.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_flash.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_flash.albedo_color = FLASH
+	_skeletons = DescendantList.new(_brute, Skeleton3D)
 	for entry: Dictionary in PLATES:
 		var plate := _plate(String(entry["node"]))
 		plate.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		_plate_meshes.append(DescendantList.new(plate, MeshInstance3D))
 		add_child(plate)
 		_plates.append(plate)
 		plate.visible = false
@@ -146,6 +151,12 @@ func _ready() -> void:
 
 func is_intact() -> bool:
 	return _intact
+
+
+## The meshes under `plate` now (its find_children of MeshInstance3D, kept: §11.2).
+func _meshes_of(plate: Node3D) -> Array[Node]:
+	var index := _plates.find(plate)
+	return _plate_meshes[index].nodes() if index >= 0 else ([] as Array[Node])
 
 
 ## The plates still on it (tests, the probe).
@@ -604,7 +615,7 @@ func _keep_size() -> void:
 ## its bones too: they keep their steel (as the phantom's rims keep theirs).
 func _keep_steel() -> void:
 	for plate in plates():
-		for node in plate.find_children("*", "MeshInstance3D", true, false):
+		for node in _meshes_of(plate):
 			var mesh := node as MeshInstance3D
 			if not mesh.has_meta(STEEL_META):
 				continue
@@ -630,7 +641,7 @@ static func _rim_material() -> ShaderMaterial:
 func _to_bones() -> void:
 	if not is_instance_valid(_brute):
 		return
-	var skeletons: Array[Node] = _brute.find_children("*", "Skeleton3D", true, false)
+	var skeletons: Array[Node] = _skeletons.nodes()
 	if skeletons.is_empty():
 		return
 	var skeleton := skeletons[0] as Skeleton3D
@@ -679,7 +690,7 @@ func _to_bones() -> void:
 		# the floor's fill lit them; test_character_visual).
 		var look := SkinShell.look_of(_brute)
 		if look != null:
-			for node in plate.find_children("*", "MeshInstance3D", true, false):
+			for node in _meshes_of(plate):
 				look.adopt(node as MeshInstance3D)
 			if plate is MeshInstance3D:
 				look.adopt(plate as MeshInstance3D)
@@ -702,7 +713,7 @@ func _to_capsule() -> void:
 ## The flash over every mesh of the plates (null: none).
 func _overlay(material: Material) -> void:
 	for plate in plates():
-		for node in plate.find_children("*", "MeshInstance3D", true, false):
+		for node in _meshes_of(plate):
 			(node as MeshInstance3D).material_overlay = material
 		if plate is MeshInstance3D:
 			(plate as MeshInstance3D).material_overlay = material
@@ -729,6 +740,7 @@ func _fly_off() -> void:
 		out = out.normalized() if out.length_squared() > 0.0001 else Vector3.FORWARD
 		_flying.append({"plate": plate, "velocity": out * FLY_SPEED + Vector3.UP * FLY_UP, "age": 0.0, "scale": size})
 	_plates.clear()
+	_plate_meshes.clear()
 
 
 func _tick_flying(delta: float) -> void:

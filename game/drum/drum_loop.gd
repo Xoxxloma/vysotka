@@ -59,6 +59,8 @@ var _halo_materials: Array[StandardMaterial3D] = []
 var _flare_left: float = 0.0
 var _lights: Array[OmniLight3D] = []
 var _waited: int = 0
+## The hero's skeletons, kept for the tick (engineering §11.2); made as he is set.
+var _skeletons: DescendantList
 var _shown: int = -1
 var _shown_color: Color = Color(0.0, 0.0, 0.0, 0.0)
 var _marked: bool = false
@@ -68,6 +70,7 @@ var _marked: bool = false
 func setup(controller: DrumController, player: Node3D) -> void:
 	_controller = controller
 	_player = player
+	_skeletons = DescendantList.new(player, Skeleton3D) if player != null else null
 	_fists = player.get_node_or_null(FISTS_PATH) as Fists if player != null else null
 	if _fists != null and not _fists.swing_resolved.is_connected(_on_swing_resolved):
 		_fists.swing_resolved.connect(_on_swing_resolved)
@@ -275,11 +278,16 @@ func _on_swing_resolved(hits: int, _kills: int) -> void:
 		_controller.charge_by_fists(hits)
 
 
+## The hero's skeletons now (his find_children of Skeleton3D, kept).
+func _skeletons_of_player() -> Array[Node]:
+	return _skeletons.nodes() if _skeletons != null else ([] as Array[Node])
+
+
 ## Moves the glows onto the fists of the hero's model once it is there.
 func _to_hands() -> void:
 	if not is_instance_valid(_player):
 		return
-	for skeleton: Skeleton3D in _player.find_children("*", "Skeleton3D", true, false):
+	for skeleton: Skeleton3D in _skeletons_of_player():
 		for i in HANDS.size():
 			var bone := skeleton.find_bone(HANDS[i])
 			if bone < 0 or i >= _glows.size() or not is_instance_valid(_glows[i]) or not _glows[i].is_inside_tree():

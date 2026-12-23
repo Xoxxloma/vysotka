@@ -30,6 +30,8 @@ var _overlay: StandardMaterial3D
 var _plan: Label3D
 var _base_scale: float = 1.0
 var _shown_growth: float = -1.0
+## The geometry under its visual, kept for the tick (engineering §11.2).
+var _geometry: DescendantList
 
 
 func _init() -> void:
@@ -45,6 +47,7 @@ func _ready() -> void:
 	_overlay.albedo_color = Color(Palette.DANGER, 0.0)
 	if visual != null:
 		_base_scale = visual.scale.x
+		_geometry = DescendantList.new(visual, GeometryInstance3D)
 	if is_elite:
 		_plan = Label3D.new()
 		_plan.name = "Plan"
@@ -128,7 +131,7 @@ func _show_growth() -> void:
 	var share := growth_share()
 	_overlay.albedo_color = Color(Palette.DANGER, RED_MAX * share)
 	if visual != null:
-		for node in visual.find_children("*", "GeometryInstance3D", true, false):
+		for node in _geometry.nodes() if _geometry != null else ([] as Array[Node]):
 			# Not over its see-through copies: they would draw its body red again.
 			if not SeeThrough.is_copy(node):
 				(node as GeometryInstance3D).material_overlay = _overlay if share > 0.0 else null

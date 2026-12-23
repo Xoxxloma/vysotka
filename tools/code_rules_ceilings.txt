@@ -2165,16 +2165,10 @@ test-skip | game/tests/test_task4_models.gd | 3 | game-developer | step 6
 tick-reach | game/art/dash_vanish.gd | 1 | game-developer-3 | step 5
 tick-reach | game/art/enemy_health_bar.gd | 2 | game-developer-3 | step 5
 tick-reach | game/art/freight_lift.gd | 2 | game-developer-3 | step 5
-tick-reach | game/art/house_guard_mark.gd | 1 | game-developer-3 | step 5
 tick-reach | game/art/revive_moment_look.gd | 1 | game-developer-3 | step 5
 tick-reach | game/art/swap_look.gd | 6 | game-developer-3 | step 5
-tick-reach | game/drum/drum_arm.gd | 1 | game-developer | step 5
-tick-reach | game/drum/drum_loop.gd | 1 | game-developer | step 5
-tick-reach | game/drum/psychosis_ladder.gd | 1 | game-developer | step 5
 tick-reach | game/drum/trophies.gd | 1 | game-developer | step 5
-tick-reach | game/enemies/brute_armor.gd | 4 | game-developer | step 5
 tick-reach | game/enemies/enemy.gd | 1 | game-developer | step 5
-tick-reach | game/enemies/shock.gd | 1 | game-developer | step 5
 tick-reach | game/env/breakables.gd | 1 | game-developer | step 5
 tick-reach | game/ui/debug_hud.gd | 1 | game-developer-3 | step 5
 tick-reach | game/ui/run_overlay.gd | 1 | game-developer-3 | step 5

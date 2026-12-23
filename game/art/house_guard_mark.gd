@@ -38,6 +38,8 @@ var module: StringName = &""
 var _parts: Array[Dictionary] = []
 var _looked: float = 0.0
 var _on_bones: bool = false
+## Its holder's (parent's) skeletons, kept for the tick (engineering §11.2); made as it comes into the tree.
+var _skeletons: DescendantList
 
 
 static func make(p_module: StringName) -> Node3D:
@@ -105,6 +107,15 @@ func _process(delta: float) -> void:
 	to_bones()
 
 
+func _enter_tree() -> void:
+	_skeletons = DescendantList.new(get_parent(), Skeleton3D)
+
+
+## The skeletons under `holder` (its parent) now.
+func _holder_skeletons(holder: Node) -> Array[Node]:
+	return _skeletons.nodes() if _skeletons != null and holder == get_parent() else ([] as Array[Node])
+
+
 ## The parts onto the model's bones, once its skeleton is there. True when they are on.
 func to_bones() -> bool:
 	if _on_bones:
@@ -112,7 +123,7 @@ func to_bones() -> bool:
 	var holder := get_parent() as Node3D
 	if holder == null or not is_inside_tree():
 		return false
-	var skeletons := holder.find_children("*", "Skeleton3D", true, false)
+	var skeletons := _holder_skeletons(holder)
 	if skeletons.is_empty():
 		return false
 	var skeleton := skeletons[0] as Skeleton3D
