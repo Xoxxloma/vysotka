@@ -123,7 +123,7 @@ pickups/* | pickups
 
 # 5 run: the rules (cards, rewards, meta) -> the tier's plan -> the run's parts -> the log -> the director
 [run] rules plan parts log director
-run/run_director.gd run/run_context.gd run/director/* | director | module RunDirector
+run/run_director.gd run/run_context.gd run/director/* run/easter/corridor_room.gd run/easter/night_shift.gd | director | module RunDirector
 run/run_log.gd run/run_log_*.gd | log | module RunLog
 run/playtest_export.gd | log
 run/run_summary.gd | log
