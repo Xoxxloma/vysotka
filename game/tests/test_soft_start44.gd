@@ -59,12 +59,12 @@ func _tier_rooms(seed: int, pick: int) -> Array:
 	var director := RunDirector.new()
 	director.run = RunState.start(seed)
 	director.run.level = 1
-	director.run.tier = TierPlan.build(seed, 1)
+	director.ctx.plan = TierPlan.build(seed, 1)
 	director.ctx.doors.draw_tier_paths(1)
 	var forks := 0
-	for room in range(1, director.run.tier.size() + 1):
+	for room in range(1, director.plan().size() + 1):
 		director.run.room = room
-		var slot: Dictionary = director.run.tier.rooms[room - 1]
+		var slot: Dictionary = director.plan().rooms[room - 1]
 		var type: StringName = slot["type"]
 		if type == Tiers.BOSS:
 			break
@@ -79,8 +79,8 @@ func _tier_rooms(seed: int, pick: int) -> Array:
 		if slot["fork_after"]:
 			forks += 1
 			var path: StringName = Tiers.PATHS[(pick + forks) % Tiers.PATHS.size()]
-			var edits := director.run.tier.plan_fork(room, Tiers.PATHS, director.run.rng(RunState.STREAM_TIER + 6), 2)
-			director.run.tier.apply_edit(edits[path])
+			var edits := director.plan().plan_fork(room, Tiers.PATHS, director.run.rng(RunState.STREAM_TIER + 6), 2)
+			director.plan().apply_edit(edits[path])
 			director.run.path = path
 	director.free()
 	return out
@@ -228,7 +228,7 @@ func test_a_run_s_soft_rooms_their_fall_and_record() -> bool:
 	var fighting := 0
 	var soft_seen := 0
 	var rooms_info: Array[Dictionary] = []
-	while fighting < 5 and _director.run.room <= _director.run.tier.size():
+	while fighting < 5 and _director.run.room <= _director.plan().size():
 		var info := _director.room_info()
 		rooms_info.append(info)
 		var type: StringName = info.get("type", &"")

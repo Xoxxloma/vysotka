@@ -266,7 +266,7 @@ func test_the_knob_over_the_save() -> bool:
 
 func test_a_risky_room_and_the_stairs_bring_a_level_more() -> bool:
 	await _build()
-	var plan := _director.run.tier
+	var plan := _director.plan()
 	_director.run.room = 1
 	check(not _director.ctx.rewards.risky_room(), "control: a plain room")
 	_director.run.upgrades[Upgrades.KAREPIN] = 1

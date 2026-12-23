@@ -182,7 +182,7 @@ func test_the_fork_doors_take_turns_on_the_walls() -> bool:
 		var forks: Array[Array] = []
 		var look := func(_room: int, spawn: Vector3) -> void:
 			var run: RunState = director.get(&"run")
-			var rooms: Array = run.tier.rooms
+			var rooms: Array = director.plan().rooms
 			if run.room < 1 or run.room > rooms.size() or not bool(rooms[run.room - 1].get("fork_after", false)):
 				return
 			var ordinal := 0

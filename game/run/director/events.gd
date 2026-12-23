@@ -35,9 +35,9 @@ func _init(director: RunDirector) -> void:
 func _pick_event() -> void:
 	drop_resident()
 	event_id = ResidentEvents.pick(d.run.level, d.run.events_met, MetaStore.breakthroughs(), d.run.rng(RunState.STREAM_TIER + 11))
-	var lap := NeighbourTour.lap_of(d.run.tier, d.run.room)
+	var lap := NeighbourTour.lap_of(ctx.plan, d.run.room)
 	if lap > 0:
-		event_id = NeighbourTour.event_of(d.run.tier, d.run.room)
+		event_id = NeighbourTour.event_of(ctx.plan, d.run.room)
 	if d.next_event != &"":
 		event_id = d.next_event
 		d.next_event = &""
@@ -150,7 +150,7 @@ func on_resident_talk() -> void:
 			resident_talk.say_again(title, again, ctx.hero)
 		return
 	if NeighbourTalks.is_neighbour(id):
-		var meeting := NeighbourTalks.GREET if who.talked else NeighbourTour.meeting_of(d.run.tier, d.run.room)
+		var meeting := NeighbourTalks.GREET if who.talked else NeighbourTour.meeting_of(ctx.plan, d.run.room)
 		resident_talk.start_lines(title, NeighbourTalks.opening(id, rng, meeting), ctx.hero)
 	else:
 		resident_talk.start(title, ResidentEvents.lines(id, event_stray), ctx.hero)
@@ -428,7 +428,7 @@ func _stray_leak(info: Dictionary) -> void:
 ## his line, no rival.
 func _foreman_deal(info: Dictionary) -> void:
 	var then: Callable = start_foreman_fight
-	if NeighbourTour.lap_of(d.run.tier, d.run.room) > 0:
+	if NeighbourTour.lap_of(ctx.plan, d.run.room) > 0:
 		then = foreman_prize
 	else:
 		info["fight"] = true

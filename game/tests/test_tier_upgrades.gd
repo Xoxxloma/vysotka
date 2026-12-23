@@ -100,7 +100,7 @@ func _build(fists: Fists = null) -> void:
 
 
 func _enter(type: StringName) -> void:
-	var plan := _director.run.tier
+	var plan := _director.plan()
 	for room in range(1, plan.size() + 1):
 		if plan.type_of(room) == type:
 			_director.run.room = room
@@ -443,8 +443,8 @@ func test_the_nanorem_gives_back_under_its_threshold() -> bool:
 func test_the_nanorem_heals_30_a_room_at_most() -> bool:
 	await _build()
 	var fights: Array[int] = []
-	for room in range(1, _director.run.tier.size() + 1):
-		if _director.run.tier.type_of(room) == Tiers.FIGHT:
+	for room in range(1, _director.plan().size() + 1):
+		if _director.plan().type_of(room) == Tiers.FIGHT:
 			fights.append(room)
 	check(fights.size() >= 2, "control: two fighting rooms in the tier")
 	if fights.size() < 2:

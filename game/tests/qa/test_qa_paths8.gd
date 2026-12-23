@@ -253,8 +253,8 @@ func test_the_fork_doors_tell_and_the_walk_follows() -> bool:
 	var kind_of := {STAIRS: names.get("KIND_STAIRS", &""), VENT: names.get("KIND_VENT", &""), FLATS: names.get("KIND_FLATS", &"")}
 	var order: Array[StringName] = [FLATS, VENT, STAIRS, FLATS]
 	var forks := 0
-	var built := types_of(director.run.tier.rooms)
-	var first_fork: int = director.run.tier.forks()[0] if not director.run.tier.forks().is_empty() else built.size()
+	var built := types_of(director.plan().rooms)
+	var first_fork: int = director.plan().forks()[0] if not director.plan().forks().is_empty() else built.size()
 	for step in 16:
 		await physics_frames(3)
 		if director.call(&"room_type") == &"boss":
@@ -272,8 +272,8 @@ func test_the_fork_doors_tell_and_the_walk_follows() -> bool:
 			var at: int = director.run.room
 			check(not String(overlay.hud.call(&"get_room_text")).contains("дальше"), "§8b.19 (665c2e8) %s, before a fork: no «дальше»" % room_label())
 			if forks == 1:
-				check_eq(types_of(director.run.tier.rooms).slice(0, at), built.slice(0, mini(at, built.size())), "§8b.19 the first run as the builder made it")
-			var before: Array = director.run.tier.rooms.duplicate(true)
+				check_eq(types_of(director.plan().rooms).slice(0, at), built.slice(0, mini(at, built.size())), "§8b.19 the first run as the builder made it")
+			var before: Array = director.plan().rooms.duplicate(true)
 			for path: StringName in labels:
 				var expect := _expect(before, at, path)
 				check((expect["hints"] as Array).has(labels[path]), "§8b.19 %s: the %s door says «%s» - the rules: %s" % [room_label(), path, labels[path], expect["hints"]])
@@ -282,7 +282,7 @@ func test_the_fork_doors_tell_and_the_walk_follows() -> bool:
 				take = labels.keys()[0]
 			if not await walk_through(kind_of[take]):
 				break
-			var problem := _judge(take, before, director.run.tier.rooms, at, String(labels[take]))
+			var problem := _judge(take, before, director.plan().rooms, at, String(labels[take]))
 			check(problem.is_empty(), "§8b.18-19 the %s taken after room %d: %s" % [take, at, problem])
 			continue
 		var kind := &""

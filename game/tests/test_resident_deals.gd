@@ -40,8 +40,8 @@ func _deals(event: StringName, seed: int) -> Resident:
 	await physics_frames(4)
 	_director = _scene.get(&"director")
 	var room := 0
-	for index in _director.run.tier.size():
-		if _director.run.tier.type_of(index + 1) == Tiers.EVENT:
+	for index in _director.plan().size():
+		if _director.plan().type_of(index + 1) == Tiers.EVENT:
 			room = index + 1
 	_director.run.room = room
 	_director.next_event = event
@@ -147,11 +147,11 @@ func test_snitch_told_on_plus_30_and_a_wave_more_in_the_next_fight() -> bool:
 	check_eq(_director.run.extra_waves, 1, "a wave more due")
 	# A fighting room after it (or, with none, the first of the tier).
 	var room := 0
-	for index in range(_director.run.room + 1, _director.run.tier.size() + 1):
-		if room == 0 and Tiers.FIGHTING.has(_director.run.tier.type_of(index)):
+	for index in range(_director.run.room + 1, _director.plan().size() + 1):
+		if room == 0 and Tiers.FIGHTING.has(_director.plan().type_of(index)):
 			room = index
-	for index in range(1, _director.run.tier.size() + 1):
-		if room == 0 and Tiers.FIGHTING.has(_director.run.tier.type_of(index)):
+	for index in range(1, _director.plan().size() + 1):
+		if room == 0 and Tiers.FIGHTING.has(_director.plan().type_of(index)):
 			room = index
 	_director.run.room = room
 	_director.start_room()

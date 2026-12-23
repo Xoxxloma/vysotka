@@ -85,7 +85,7 @@ func _rooms(tier: int, seed: int, scale: float) -> Array:
 	await physics_frames(4)
 	_director = _scene.get(&"director")
 	var out: Array = []
-	var plan := _director.run.tier
+	var plan := _director.plan()
 	for room in range(1, plan.size() + 1):
 		if not Tiers.FIGHTING.has(plan.type_of(room)):
 			continue

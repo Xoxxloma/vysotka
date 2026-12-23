@@ -60,7 +60,7 @@ func _stage(otlichnik: bool) -> void:
 		_director.run.upgrades[TeacherTasks.OTLICHNIK] = 1
 	_teacher = TeacherTasks.new()
 	add_node(_teacher)
-	_teacher.setup(_director, _player)
+	_teacher.setup(_director, _player, _director.plan)
 	_teacher.bind_drum(_controller)
 	_teacher.begin_run()
 	_done = []

@@ -54,8 +54,8 @@ func _room(seed: int, tier: int, force: float, last: bool = false) -> Decree:
 	await physics_frames(4)
 	_director = _scene.get(&"director")
 	var room := 0
-	for index in range(1, _director.run.tier.size()):
-		if (room == 0 or last) and Decree.fits(_director.run.tier.type_of(index + 1)):
+	for index in range(1, _director.plan().size()):
+		if (room == 0 or last) and Decree.fits(_director.plan().type_of(index + 1)):
 			room = index + 1
 	_knob(&"decree/force", force)
 	_director.run.room = room

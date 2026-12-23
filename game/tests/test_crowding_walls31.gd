@@ -132,8 +132,8 @@ func test_the_crush_in_the_small_rooms_leaves_no_one_in_a_wall() -> bool:
 				if wanted.all(func(id: StringName) -> bool: return seen.has("%s plain" % id) and seen.has("%s mirrored" % id)):
 					break
 				await _run(tier, seed)
-				for room in _director.run.tier.size():
-					if not Decree.fits(_director.run.tier.type_of(room + 1)) or room + 1 < 2:
+				for room in _director.plan().size():
+					if not Decree.fits(_director.plan().type_of(room + 1)) or room + 1 < 2:
 						continue
 					_director.run.path = path
 					_director.run.room = room + 1

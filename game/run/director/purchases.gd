@@ -256,7 +256,7 @@ func reroll_upgrades() -> bool:
 ## of the run's left (swaps_left), or by the moonshiner his own once (open_moonshine_swap)
 ## - an upgrade the run has taken can be given up for a choice of three.
 func swap_open() -> bool:
-	if d.run == null or d.run.tier == null or d.state != RunDirector.State.CLEARED or swap_choices().is_empty():
+	if d.run == null or ctx.plan == null or d.state != RunDirector.State.CLEARED or swap_choices().is_empty():
 		return false
 	return _moonshine_open() or (d.is_rest_room() and swaps_left() > 0)
 
@@ -348,7 +348,7 @@ func _on_upgrade_taken(id: StringName, offered: Array[StringName]) -> void:
 ## the boss), the room open, with the purchase acting - the drum's chambers may
 ## trade places, as many times as the player likes.
 func reorder_open() -> bool:
-	if d.run == null or d.run.tier == null or d.state != RunDirector.State.CLEARED or ctx.drum == null:
+	if d.run == null or ctx.plan == null or d.state != RunDirector.State.CLEARED or ctx.drum == null:
 		return false
 	# §8ш.3: the off-shift's, free in his room, the perk or not.
 	if not _reorder_free and (not d.is_rest_room() or MetaPerks.steps_acting(&"reorder") <= 0):
@@ -622,7 +622,7 @@ func roll_loot(enemy: Node3D, hit: HitInfo) -> void:
 	if elite is not bool or not elite:
 		return
 	var id := ModuleDb.NONE
-	if d.run.tier != null:
+	if ctx.plan != null:
 		# Rules §8а.10: every elite of the tier drops a module.
 		id = tier_module(_loot_rng)
 	else:

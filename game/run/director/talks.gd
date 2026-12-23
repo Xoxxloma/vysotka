@@ -149,7 +149,7 @@ func tick_house_plate(delta: float) -> void:
 
 ## §8ц.7-8: the path the house answered on this tier (&"" none, or shut already).
 func house_path_due() -> StringName:
-	if d.run == null or d.run.tier == null or d.run.house_closed.has(d.run.level):
+	if d.run == null or ctx.plan == null or d.run.house_closed.has(d.run.level):
 		return &""
 	for answer in d.run.house_answers:
 		if answer["kind"] == HouseMemory.PATH and int(answer["tier"]) == d.run.level:
@@ -205,7 +205,7 @@ func start_basement() -> void:
 		ctx.hero.global_position = ctx.arena.get_player_spawn()
 	ctx.rooms.set_info({
 		"type": Tiers.BASEMENT, "room": 0, "level": d.run.level, "tier_room": 0,
-		"tier_rooms": d.run.tier.size(), "template": RoomTemplates.BASEMENT, "mirrored": false,
+		"tier_rooms": ctx.plan.size(), "template": RoomTemplates.BASEMENT, "mirrored": false,
 		"path": d.run.path, "fight": false, "waves": 0,
 	})
 	d.set_state(RunDirector.State.BASEMENT)
@@ -234,7 +234,7 @@ func start_hall() -> void:
 		ctx.hero.global_position = ctx.arena.get_player_spawn()
 	ctx.rooms.set_info({
 		"type": Tiers.HALL, "room": 0, "level": d.run.level, "tier_room": 0,
-		"tier_rooms": d.run.tier.size() if d.run.tier != null else 0, "template": RoomTemplates.LOBBY,
+		"tier_rooms": ctx.plan.size() if ctx.plan != null else 0, "template": RoomTemplates.LOBBY,
 		"mirrored": false, "path": d.run.path, "fight": false, "waves": 0,
 	})
 	d.set_state(RunDirector.State.HALL)

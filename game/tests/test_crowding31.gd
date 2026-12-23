@@ -236,8 +236,8 @@ func _crowded_room() -> Decree:
 	_director = _scene.get(&"director")
 	_director.run.path = RoomTemplates.PATH_FLATS
 	var room := 0
-	for index in _director.run.tier.size():
-		if Decree.fits(_director.run.tier.type_of(index + 1)) and index + 1 >= 2:
+	for index in _director.plan().size():
+		if Decree.fits(_director.plan().type_of(index + 1)) and index + 1 >= 2:
 			room = index + 1
 			break
 	check(room > 0, "control: an ordinary fighting room")

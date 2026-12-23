@@ -74,7 +74,7 @@ func _author_s_room(mirrored: bool) -> String:
 	director.call(&"enter_room", true)
 	await physics_frames(3)
 	var info := director.room_info()
-	return "%s %s, %s" % [info.get("template", "?"), "mirrored" if bool(info.get("mirrored", false)) else "plain", run.tier.type_of(AUTHOR_ROOM)]
+	return "%s %s, %s" % [info.get("template", "?"), "mirrored" if bool(info.get("mirrored", false)) else "plain", director.plan().type_of(AUTHOR_ROOM)]
 
 
 ## The room fought by a hero who cannot die, standing on four open spots by turns away from the west

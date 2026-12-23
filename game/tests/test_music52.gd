@@ -245,7 +245,7 @@ func test_a_run_s_rooms_name_the_tier_s_track_and_the_record_keeps_it() -> bool:
 	check(MusicVariants.TIER_1.has(picked), "§13.11 (52) tier 1's first room names one of its three: `%s`" % picked)
 	check_eq(_director.run.music.get(1, &""), picked, "the run keeps it")
 	var fights := 0
-	while fights < 3 and _director.run.room <= _director.run.tier.size():
+	while fights < 3 and _director.run.room <= _director.plan().size():
 		var info := _director.room_info()
 		check_eq(info.get("music", &""), picked, "room %d (%s): the tier's track still" % [info.get("room"), info.get("type")])
 		if _director.state == RunDirector.State.FIGHT:

@@ -49,8 +49,8 @@ func _capital(tier: int) -> Decree:
 	add_node(_scene)
 	await physics_frames(4)
 	_director = _scene.get(&"director")
-	for index in _director.run.tier.size():
-		if Decree.fits(_director.run.tier.type_of(index + 1)):
+	for index in _director.plan().size():
+		if Decree.fits(_director.plan().type_of(index + 1)):
 			_director.run.room = index + 1
 			_director.start_room()
 			await physics_frames(3)

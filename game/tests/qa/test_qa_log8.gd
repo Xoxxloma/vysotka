@@ -109,7 +109,7 @@ func test_the_record_of_the_choices_the_forks_and_the_fists_at_the_boss() -> boo
 			break
 		var path_door := [&"stairs", &"vent", &"flats"].has(kind)
 		var at: int = director.run.room
-		var before := types_of(director.run.tier.rooms)
+		var before := types_of(director.plan().rooms)
 		if not await walk_through(kind):
 			break
 		if path_door:
@@ -120,7 +120,7 @@ func test_the_record_of_the_choices_the_forks_and_the_fists_at_the_boss() -> boo
 				var fork: Dictionary = record[-1]
 				check_eq(int(fork.get("room", -1)), at, "§8b.24 the fork's room")
 				check_eq(String(fork.get("taken", "")), String(kind), "§8b.24 the path taken")
-				var changed := types_of(director.run.tier.rooms) != before
+				var changed := types_of(director.plan().rooms) != before
 				check_eq(String(fork.get("change", "")) != "", changed, "§8b.18/24 the fork after room %d: a change written exactly when the run changed («%s»)" % [at, fork.get("change", "")])
 	check(director.call(&"room_type") == &"boss", "control: the walk reached the boss's room")
 	check(choices >= 3 and forks >= 2, "control: %d choices, %d forks" % [choices, forks])

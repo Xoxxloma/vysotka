@@ -59,8 +59,8 @@ func _run(ids: Array[StringName], seed: int = 31010) -> void:
 ## The tier's `nth` room (from 1) of a type in `types`; 0 none.
 func _room_of(types: Array[StringName], nth: int = 1) -> int:
 	var seen := 0
-	for index in _director.run.tier.size():
-		if types.has(_director.run.tier.type_of(index + 1)):
+	for index in _director.plan().size():
+		if types.has(_director.plan().type_of(index + 1)):
 			seen += 1
 			if seen == nth:
 				return index + 1
@@ -251,7 +251,7 @@ func test_f1_force_starts_one_in_the_fight() -> bool:
 func test_the_plans_decree_and_the_switch() -> bool:
 	await _run([Decree.CROWDING])
 	var room := _room_of(Decree.ROOM_TYPES)
-	_director.run.tier.rooms[room - 1]["decree"] = Decree.CROWDING
+	_director.plan().rooms[room - 1]["decree"] = Decree.CROWDING
 	await _enter(room)
 	check(_director.decree() == null, "decree/enabled 0: the plan's decree not laid")
 	_knob(&"decree/enabled", 1.0)
@@ -259,7 +259,7 @@ func test_the_plans_decree_and_the_switch() -> bool:
 	check(_director.decree() != null and _director.decree_id() == Decree.CROWDING, "decree/enabled 1: the plan's decree")
 	var elite := _room_of([Tiers.ELITE])
 	if elite > 0:
-		_director.run.tier.rooms[elite - 1]["decree"] = Decree.CROWDING
+		_director.plan().rooms[elite - 1]["decree"] = Decree.CROWDING
 		await _enter(elite)
 		check(_director.decree() == null, "§8ям.1 never in an elite room")
 	var rest := _room_of([Tiers.REST])

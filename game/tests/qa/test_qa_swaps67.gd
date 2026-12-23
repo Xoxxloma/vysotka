@@ -194,8 +194,8 @@ func _moonshiner(run_seed: int) -> Node3D:
 	await start_main(run_seed, LOOP.merged({&"tier/event_rooms": 1.0}, true))
 	no_hit_stop()
 	var room := 0
-	for index in director.run.tier.size():
-		if director.run.tier.type_of(index + 1) == Tiers.EVENT:
+	for index in director.plan().size():
+		if director.plan().type_of(index + 1) == Tiers.EVENT:
 			room = index + 1
 	director.run.room = room
 	director.next_event = ResidentEvents.MOONSHINE

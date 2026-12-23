@@ -4,6 +4,8 @@
 class_name TeacherTasks
 extends Node
 
+const RunLive := preload("res://run/run_live.gd")
+
 ## «Убей двоих врагов одним выстрелом барабана». The task ids never change: a save holds them done.
 const LESSON_ARMOR := &"lesson_armor"
 ## §8яу.23: «Выстрели перепрошитой каморой», «Поставь перепрошитый модуль».
@@ -80,7 +82,9 @@ const NOTE_KEY := "TASK_NOTE_%s"
 const LORE_TITLE_KEY := "LORE_%s_TITLE"
 const LORE_TEXT_KEY := "LORE_%s_TEXT"
 
-var _director: RunDirector
+var _director: RunLive
+## () -> TierPlan: the plan of the tier under way (setup; RunDirector.plan), null with none.
+var _plan_of: Callable = Callable()
 var _player: Hero
 var _controller: DrumController
 var _health: Health
@@ -260,9 +264,11 @@ func _physics_process(delta: float) -> void:
 	advance(delta)
 
 
-## Whose run: the director (the tier, the upgrades taken) and the hero.
-func setup(director: RunDirector, player: Hero) -> void:
+## Whose run: the live run (the upgrades taken), the plan of its tier asked of `plan_of` (() -> TierPlan) and the
+## hero.
+func setup(director: RunLive, player: Hero, plan_of: Callable) -> void:
 	_director = director
+	_plan_of = plan_of
 	_player = player
 	if director != null and not director.augment_taken.is_connected(_on_augment_taken):
 		director.augment_taken.connect(_on_augment_taken)
@@ -318,7 +324,7 @@ func advance(delta: float) -> void:
 
 ## True while the run has taken perk `id` as an upgrade.
 func _has(perk: StringName) -> bool:
-	return _director != null and int(_director.taken_upgrades().get(perk, 0)) > 0
+	return _director != null and _director.run != null and int(_director.run.upgrades.get(perk, 0)) > 0
 
 
 ## `id` is done, if it is counted this run: kept, the caption, the record.
@@ -427,25 +433,31 @@ func on_upgrade_taken(id: StringName) -> void:
 ## The vents' task (§8л.12): every fighting room of one segment of the
 ## vents (the first one too), the hero's health never down in it.
 func _track_vent(info: Dictionary) -> void:
-	if _director == null or _director.run == null or _director.run.tier == null:
+	var plan := _plan()
+	if _director == null or _director.run == null or plan == null:
 		return
 	if not bool(info.get("fight", false)) or info.get("path", &"") != Tiers.VENT:
 		return
 	var room := int(info.get("tier_room", 0))
-	var start := _segment_start(room)
+	var start := _segment_start(plan, room)
 	if start == _vent_segment:
 		return
 	_vent_segment = start
 	_vent_clean = true
 	_vent_left.clear()
-	for index in _director.run.tier.segment(start):
-		if Tiers.FIGHTING.has(_director.run.tier.rooms[index]["type"]):
+	for index in plan.segment(start):
+		if Tiers.FIGHTING.has(plan.rooms[index]["type"]):
 			_vent_left.append(index + 1)
 
 
-## The index of the first room of the segment room `room` (from 1) is in.
-func _segment_start(room: int) -> int:
-	var rooms: Array = _director.run.tier.rooms
+## The plan of the tier under way (setup's plan_of); null with none.
+func _plan() -> TierPlan:
+	return _plan_of.call() as TierPlan if _plan_of.is_valid() else null
+
+
+## The index of the first room of the segment room `room` (from 1) is in, on `plan`.
+func _segment_start(plan: TierPlan, room: int) -> int:
+	var rooms: Array = plan.rooms
 	var start := 0
 	for index in range(0, mini(room - 1, rooms.size())):
 		if rooms[index]["fork_after"]:

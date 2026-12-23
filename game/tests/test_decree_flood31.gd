@@ -47,8 +47,8 @@ func _flood_room(seed: int = 31400) -> Decree:
 	await physics_frames(4)
 	_director = _scene.get(&"director")
 	var room := 0
-	for index in range(1, _director.run.tier.size()):
-		if room == 0 and Decree.fits(_director.run.tier.type_of(index + 1)):
+	for index in range(1, _director.plan().size()):
+		if room == 0 and Decree.fits(_director.plan().type_of(index + 1)):
 			room = index + 1
 	_knob(&"decree/force", float(Decree.ORDER.find(Decree.FLOOD) + 1))
 	_director.run.room = room

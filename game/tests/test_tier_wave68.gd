@@ -47,7 +47,7 @@ func _director(run_seed: int, tier: int) -> RunDirector:
 	var director := RunDirector.new()
 	director.run = RunState.start(run_seed)
 	director.run.level = tier
-	director.run.tier = TierPlan.build(run_seed, tier)
+	director.ctx.plan = TierPlan.build(run_seed, tier)
 	director.run.path = Tiers.FLATS
 	return director
 
@@ -118,9 +118,9 @@ func test_the_director_s_skirmish_and_elite() -> bool:
 		_knob(&"tier/elite_full", state)
 		for run_seed in range(1, SEEDS + 1):
 			var director := _director(run_seed, 1)
-			for room in range(1, director.run.tier.size() + 1):
-				var type := director.run.tier.type_of(room)
-				var second: bool = director.run.tier.rooms[room - 1]["second_half"]
+			for room in range(1, director.plan().size() + 1):
+				var type := director.plan().type_of(room)
+				var second: bool = director.plan().rooms[room - 1]["second_half"]
 				if not (type == Tiers.SKIRMISH or (type == Tiers.ELITE and not second)):
 					continue
 				director.run.room = room
@@ -145,14 +145,14 @@ func test_the_director_s_late_fight_larger() -> bool:
 		for run_seed in range(1, SEEDS + 1):
 			var director := _director(run_seed, 1)
 			var ordinal := 0
-			var total := director.run.tier.rooms.filter(func(room: Dictionary) -> bool: return Tiers.FIGHTING.has(room["type"])).size()
-			for room in range(1, director.run.tier.size() + 1):
-				var type := director.run.tier.type_of(room)
+			var total := director.plan().rooms.filter(func(room: Dictionary) -> bool: return Tiers.FIGHTING.has(room["type"])).size()
+			for room in range(1, director.plan().size() + 1):
+				var type := director.plan().type_of(room)
 				if not Tiers.FIGHTING.has(type):
 					continue
 				ordinal += 1
 				director.run.room = room
-				var second: bool = director.run.tier.rooms[room - 1]["second_half"]
+				var second: bool = director.plan().rooms[room - 1]["second_half"]
 				var size := _size(director.ctx.rooms.tier_waves(type, second, director.run.rng(RunState.STREAM_TIER), {}))
 				if ordinal == 1:
 					first += size

@@ -42,8 +42,8 @@ func _capital(tier: int = 1) -> Decree:
 	var director: RunDirector = _scene.get(&"director")
 	director.run.room = 3
 	if tier != 1:
-		for index in director.run.tier.size():
-			if Decree.fits(director.run.tier.type_of(index + 1)):
+		for index in director.plan().size():
+			if Decree.fits(director.plan().type_of(index + 1)):
 				director.run.room = index + 1
 				break
 	director.start_room()

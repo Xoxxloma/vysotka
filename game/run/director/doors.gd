@@ -41,12 +41,12 @@ func is_rest_room() -> bool:
 ## edit; empty without the purchase acting or off a fork.
 func scouted_rooms(path: StringName) -> Array[StringName]:
 	var out: Array[StringName] = []
-	if d.run == null or d.run.tier == null or MetaPerks.steps_acting(&"scouting") <= 0:
+	if d.run == null or ctx.plan == null or MetaPerks.steps_acting(&"scouting") <= 0:
 		return out
-	if d.run.room < 1 or d.run.room > d.run.tier.size() or not d.run.tier.rooms[d.run.room - 1]["fork_after"]:
+	if d.run.room < 1 or d.run.room > ctx.plan.size() or not ctx.plan.rooms[d.run.room - 1]["fork_after"]:
 		return out
 	var plan := TierPlan.new()
-	plan.rooms = d.run.tier.rooms.duplicate(true)
+	plan.rooms = ctx.plan.rooms.duplicate(true)
 	if fork_edits.has(path):
 		plan.apply_edit(fork_edits[path])
 	for index in plan.segment(d.run.room):
@@ -61,8 +61,8 @@ func scouted_decrees(path: StringName) -> Array[StringName]:
 	if scouted_rooms(path).is_empty():
 		return out
 	var plan := TierPlan.new()
-	plan.number = d.run.tier.number
-	plan.rooms = d.run.tier.rooms.duplicate(true)
+	plan.number = ctx.plan.number
+	plan.rooms = ctx.plan.rooms.duplicate(true)
 	if fork_edits.has(path):
 		plan.apply_edit(fork_edits[path])
 	plan.fix_decrees(d.run.room, d.run.run_seed, path)
@@ -77,19 +77,19 @@ func open_doors() -> void:
 	var kinds: Array[StringName] = [Door.KIND_NEXT]
 	var labels: Array[String] = [Strings.of(RunDirector.LABEL_NEXT)]
 	var boss := false
-	if d.run.tier.type_of(d.run.room + 1) == Tiers.BOSS:
+	if ctx.plan.type_of(d.run.room + 1) == Tiers.BOSS:
 		boss = true
 		# Rules §8а.12: the sign over the door to the boss, her three lines;
 		# §8с.1: tier 2's, its stand-in's.
 		labels = [boss_sign(d.run.level)]
-	elif d.run.tier.rooms[d.run.room - 1]["fork_after"] and doors.size() >= 2:
+	elif ctx.plan.rooms[d.run.room - 1]["fork_after"] and doors.size() >= 2:
 		kinds = fork_paths(doors.size(), ctx.talks.house_path_due())
 		labels = []
 		fork_edits = {}
 		if d.rewards_on():
 			# Rules §8б.19: what each path does to the run after the fork first,
 			# then the hints - each promises only that.
-			fork_edits = d.run.tier.plan_fork(d.run.room, kinds, d.run.rng(RunState.STREAM_TIER + 6), roundi(Tuning.f(&"aug/per_tier", 2.0)))
+			fork_edits = ctx.plan.plan_fork(d.run.room, kinds, d.run.rng(RunState.STREAM_TIER + 6), roundi(Tuning.f(&"aug/per_tier", 2.0)))
 		for path in kinds:
 			labels.append(TierPlan.hint_8b(fork_edits[path], d.run.level) if fork_edits.has(path) else TierPlan.hint_of(path, d.run.level))
 	if doors.size() < kinds.size():
@@ -184,7 +184,7 @@ func on_door_entered(kind: StringName) -> void:
 		through_dark(ctx.rooms.enter_tier.bind(d.run.level + 1))
 		return
 	# The neighbours' tour: its tier's last resident behind - the next tier's first.
-	var stop := NeighbourTour.next_stop(d.run.tier, d.run.room)
+	var stop := NeighbourTour.next_stop(ctx.plan, d.run.room)
 	if stop.x > 0:
 		through_dark(ctx.f1.start_tour.bind(stop.x, stop.y))
 		return
@@ -193,12 +193,12 @@ func on_door_entered(kind: StringName) -> void:
 		Events.path_chosen.emit(kind)
 		if fork_edits.has(kind):
 			# Rules §8б.18: the path changes the run up to the next fork.
-			var before: Array[Dictionary] = d.run.tier.rooms.duplicate(true)
-			d.run.tier.apply_edit(fork_edits[kind])
+			var before: Array[Dictionary] = ctx.plan.rooms.duplicate(true)
+			ctx.plan.apply_edit(fork_edits[kind])
 			d.path_edited.emit(kind, TierPlan.edit_text(fork_edits[kind], before))
 		# Rules §8ям.1: the path's decrees as many as before - none in the vents,
 		# never two in a row.
-		d.run.tier.fix_decrees(d.run.room, d.run.run_seed, kind)
+		ctx.plan.fix_decrees(d.run.room, d.run.run_seed, kind)
 	fork_edits = {}
 	d.run.room += 1
 	# Not from inside the door's own physics callback: the room is rebuilt, the door with it.
@@ -246,7 +246,7 @@ func _start_ready() -> bool:
 ## the vents only while their own places last the stretch after it.
 func fork_paths(places: int, avoid: StringName = &"") -> Array[StringName]:
 	var paths: Array[StringName] = Tiers.PATHS.duplicate()
-	if d.run != null and d.run.tier != null and not d.run.tier.vent_fits(d.run.room, d.run.tier_used, d.rewards_on()):
+	if d.run != null and ctx.plan != null and not ctx.plan.vent_fits(d.run.room, d.run.tier_used, d.rewards_on()):
 		paths.erase(Tiers.VENT)
 	# Rules §8яв.2г: from tier 2 on the vents only when drawn as the tier began (t2/vent_offer).
 	if d.run != null and not Tiers.def(d.run.level).base and not d.run.vent_offer:
@@ -271,7 +271,7 @@ func announce_intruder() -> void:
 	if not d.is_inside_tree():
 		return
 	var notices := board_set()
-	var attempt := MetaStore.story_returns() + 1 if d.run.tier != null and d.run.room == 1 else 0
+	var attempt := MetaStore.story_returns() + 1 if ctx.plan != null and d.run.room == 1 else 0
 	for board in d.get_tree().get_nodes_in_group(LedBoard.GROUP):
 		if ctx.arena.is_ancestor_of(board) and board is LedBoard:
 			(board as LedBoard).use_set(notices)
@@ -283,12 +283,12 @@ func announce_intruder() -> void:
 ## tier 3's (the Kadrovik's BOSS3), tier 4's (its stub's, «заглушка» on every line),
 ## §8ф.3 the spire's on the roof past its stairs.
 func board_set() -> StringName:
-	if d.run == null or d.run.tier == null:
+	if d.run == null or ctx.plan == null:
 		return LedBoard.T1
 	var def := Tiers.def(d.run.level)
 	if d.run.room == 0 and def.board_stairs != &"":
 		return def.board_stairs
-	if d.run.tier.type_of(d.run.room) == Tiers.BOSS:
+	if ctx.plan.type_of(d.run.room) == Tiers.BOSS:
 		return def.board_boss
 	return def.board_rooms
 
@@ -310,9 +310,9 @@ func draw_tier_paths(tier: int) -> void:
 	d.run.path = stretch[first.randi_range(0, stretch.size() - 1)]
 	var offer := RandomNumberGenerator.new()
 	offer.seed = hash([d.run.run_seed, &"vent_offer", tier])
-	var forks := d.run.tier.forks()
+	var forks := ctx.plan.forks()
 	var drawn := offer.randf() < Tiers.knob("vent_offer", tier)
-	d.run.vent_offer = drawn and not forks.is_empty() and d.run.tier.vent_fits(forks[0], {}, d.rewards_on())
+	d.run.vent_offer = drawn and not forks.is_empty() and ctx.plan.vent_fits(forks[0], {}, d.rewards_on())
 
 
 ## The doors the hero leaves the room by (its «дальше», a fork's), as open_doors
@@ -322,7 +322,7 @@ func exit_doors() -> Array[Door]:
 	var out: Array[Door] = []
 	if doors.is_empty():
 		return out
-	var fork := d.run.tier != null and d.run.room >= 1 and d.run.room <= d.run.tier.rooms.size() and bool(d.run.tier.rooms[d.run.room - 1].get("fork_after", false))
+	var fork := ctx.plan != null and d.run.room >= 1 and d.run.room <= ctx.plan.rooms.size() and bool(ctx.plan.rooms[d.run.room - 1].get("fork_after", false))
 	for index in (mini(doors.size(), 3) if fork and doors.size() >= 2 else 1):
 		out.append(doors[index])
 	return out

@@ -22,9 +22,8 @@ var kills: int = 0
 var scrap: int = 0
 ## Rest rooms the player chose.
 var rests_taken: int = 0
-## Rules §8а: the tier, the path the player is on,
-## the places used (TierPlan.room_key -> true: none repeats in a run).
-var tier: TierPlan
+## Rules §8а: the path the player is on, the places used (TierPlan.room_key -> true: none repeats in a run); the
+## tier's plan is the director's.
 var path: StringName = &""
 var tier_used: Dictionary = {}
 ## Rules §13.11: the fight track picked for each tier come to (1, 2 -> its

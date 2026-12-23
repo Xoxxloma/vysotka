@@ -62,7 +62,7 @@ static func _postal(layout: RoomLayout) -> Dictionary:
 ## Room `id` of the vents' path started by the director as the first fighting room of the
 ## tier (the path's other places used up, either version), `mirrored` or not.
 func _start(id: StringName, mirrored: bool) -> RoomLayout:
-	var plan: TierPlan = _director.run.tier
+	var plan: TierPlan = _director.plan()
 	for index in plan.size():
 		if not Tiers.FIGHTING.has(plan.type_of(index + 1)):
 			continue

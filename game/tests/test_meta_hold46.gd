@@ -82,7 +82,7 @@ func test_the_director_holds_in_a_fight_and_its_clear() -> bool:
 	director.setup(arena, player, waves, scenes)
 	director.begin(4629)
 	await physics_frames(3)
-	var plan := director.run.tier
+	var plan := director.plan()
 	for room in range(1, plan.size() + 1):
 		if plan.type_of(room) == Tiers.FIGHT:
 			director.run.room = room

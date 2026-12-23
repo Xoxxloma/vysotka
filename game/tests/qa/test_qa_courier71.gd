@@ -29,7 +29,7 @@ var _report: Array[String] = []
 
 ## The place `id` built by the director as a fighting room of tier 3 (its path, the path's other places taken).
 func _to_place(id: StringName) -> bool:
-	var plan: TierPlan = director.run.tier
+	var plan: TierPlan = director.plan()
 	for index in plan.size():
 		if not [Tiers.FIGHT, Tiers.SKIRMISH].has(plan.type_of(index + 1)):
 			continue

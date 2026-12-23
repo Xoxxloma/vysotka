@@ -177,8 +177,8 @@ func test_the_plate_and_the_mark() -> bool:
 func test_in_the_game() -> bool:
 	await _run()
 	var room := 0
-	for index in _director.run.tier.size():
-		if room == 0 and Decree.fits(_director.run.tier.type_of(index + 1)) and index > 0:
+	for index in _director.plan().size():
+		if room == 0 and Decree.fits(_director.plan().type_of(index + 1)) and index > 0:
 			room = index + 1
 	_knob(&"decree/force", float(Decree.ORDER.find(Decree.CROWDING) + 1))
 	_director.run.room = room
@@ -225,7 +225,7 @@ func test_in_the_game() -> bool:
 func test_the_doors_say_what_is_behind() -> bool:
 	await _run(31801)
 	_knob(&"decree/enabled", 1.0)
-	var tier: TierPlan = _director.run.tier
+	var tier: TierPlan = _director.plan()
 	tier.lay_decrees(31801, _director.run.path)
 	var forks := tier.forks()
 	var fork := forks[0] if not forks.is_empty() else 0
@@ -277,8 +277,8 @@ func test_the_plate_before_a_hint() -> bool:
 	if hints == null:
 		return true
 	var room := 0
-	for index in _director.run.tier.size():
-		if room == 0 and Decree.fits(_director.run.tier.type_of(index + 1)) and index > 0:
+	for index in _director.plan().size():
+		if room == 0 and Decree.fits(_director.plan().type_of(index + 1)) and index > 0:
 			room = index + 1
 	_director.run.room = room
 	_director.start_room()
@@ -316,8 +316,8 @@ func test_the_pause_shows_the_decree_rule() -> bool:
 	tree.root.size = SCREEN
 	await _run()
 	var room := 0
-	for index in _director.run.tier.size():
-		if room == 0 and Decree.fits(_director.run.tier.type_of(index + 1)) and index > 0:
+	for index in _director.plan().size():
+		if room == 0 and Decree.fits(_director.plan().type_of(index + 1)) and index > 0:
 			room = index + 1
 	_knob(&"decree/force", float(Decree.ORDER.find(Decree.CROWDING) + 1))
 	_director.run.room = room

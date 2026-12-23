@@ -207,7 +207,7 @@ func test_the_armour_full_as_a_rest_starts_only() -> bool:
 	check_near(_player.armor(), 3.0, "5 off it")
 	await physics_frames(2)
 	check_near(_player.armor(), 3.0, "it does not grow in the room")
-	var tier := _director.run.tier
+	var tier := _director.plan()
 	check(tier != null, "control: a run of tiers")
 	if tier == null:
 		return true

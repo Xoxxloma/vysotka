@@ -350,7 +350,7 @@ func setup(
 	if _teacher == null:
 		_teacher = TeacherTasks.new()
 		add_child(_teacher)
-	_teacher.setup(self, ctx.hero)
+	_teacher.setup(self, ctx.hero, plan)
 	_teacher.bind_drum(ctx.drum)
 	# Rules §8м.4 («Шлейф»): the dash's strip.
 	if _trail == null:
@@ -378,6 +378,8 @@ func begin(run_seed: int) -> void:
 	ctx.doors.cover_start()
 	ctx.events.drop_resident()
 	run = RunState.start(run_seed)
+	# A new run: no tier's plan till it is laid below.
+	ctx.plan = null
 	ctx.talks.new_run()
 	# Rules §8ц.2: the house's answers to this run, chosen as it begins.
 	run.house_answers = HouseMemory.answers(Tiers.count(), Tiers.count() >= 2 and MetaStore.tier_reached() >= 2)
@@ -414,12 +416,12 @@ func begin(run_seed: int) -> void:
 	# Rules §8а: one tier from the first room to the boss; its first rooms on a
 	# path of the seed's choosing, till the first fork.
 	run.level = 1
-	run.tier = TierPlan.build(run_seed)
+	ctx.plan = TierPlan.build(run_seed)
 	var first := RandomNumberGenerator.new()
 	first.seed = hash([run_seed, &"path"])
 	run.path = Tiers.PATHS[first.randi_range(0, Tiers.PATHS.size() - 1)]
 	# Rules §8ям.1: the tier's decrees with its plan and first path.
-	run.tier.lay_decrees(run_seed, run.path)
+	ctx.plan.lay_decrees(run_seed, run.path)
 	elapsed = 0.0
 	ctx.endings.new_run()
 	# Rules §8в.16г: the guards' whole words once a run.
@@ -428,7 +430,7 @@ func begin(run_seed: int) -> void:
 		ctx.drum.setup(run.rng(RunState.STREAM_DRUM))
 	if ctx.f1.author_start():
 		return
-	if run.tier != null and tuned(&"run/basement") >= 0.5:
+	if ctx.plan != null and tuned(&"run/basement") >= 0.5:
 		# Rules §8з.3: the run begins in the basement.
 		ctx.talks.start_basement()
 		# A new game's first start: the intro comic over it first.
@@ -437,7 +439,7 @@ func begin(run_seed: int) -> void:
 		return
 	lay_meta()
 	# Rules §8л.4: with the purchases of §8л no screen «Перед подъёмом».
-	if run.tier != null and TierRewards.tuned(&"meta/shop") >= 0.5 and not MetaPerks.is_on():
+	if ctx.plan != null and TierRewards.tuned(&"meta/shop") >= 0.5 and not MetaPerks.is_on():
 		# Rules §8а.14а: before the first room, the screen «Перед подъёмом».
 		if ctx.waves != null:
 			ctx.waves.stop()
@@ -593,9 +595,14 @@ func price(key: StringName) -> int:
 	return maxi(roundi(TierRewards.tuned(key)), 0)
 
 
+## Rules §8а: the plan of the tier under way (its rooms, forks, decrees); null with no run, or a run with no tier.
+func plan() -> TierPlan:
+	return ctx.plan
+
+
 ## True when the rewards of rules §8б hold for this run: a tier and `run/rewards` 1.
 func rewards_on() -> bool:
-	if run == null or run.tier == null:
+	if run == null or ctx.plan == null:
 		return false
 	return TierRewards.rewards_on()
 
@@ -603,21 +610,21 @@ func rewards_on() -> bool:
 ## The type of the room in progress in a tier (TierPlan.*; the stairs between the tiers
 ## Tiers.STAIRWAY, an easter's rooms §8яяа); empty with no run.
 func room_type() -> StringName:
-	if run == null or run.tier == null:
+	if run == null or ctx.plan == null:
 		return &""
 	if ctx.doors.easter.active != &"" or (run.room == 0 and ctx.rooms.info().get("type", &"") == Tiers.STAIRWAY):
 		return ctx.rooms.info()["type"]
-	return run.tier.type_of(run.room)
+	return ctx.plan.type_of(run.room)
 
 
 ## Rules §8с.2: the run is on the stairs between the tiers (room 0 of tier 2).
 func on_stairs() -> bool:
-	return run != null and run.tier != null and run.room == 0 and not Tiers.def(run.level).base and ctx.rooms.info().get("type", &"") == Tiers.STAIRWAY
+	return run != null and ctx.plan != null and run.room == 0 and not Tiers.def(run.level).base and ctx.rooms.info().get("type", &"") == Tiers.STAIRWAY
 
 
 ## Rules §8с.1: the tier the run is on; 0 with no run.
 func tier_number() -> int:
-	return run.level if run != null and run.tier != null else 0
+	return run.level if run != null and ctx.plan != null else 0
 
 
 ## Rules §8с.1: the level whose boss ends the run - the last of all, as run/tiers and run/roof move it.
@@ -630,12 +637,12 @@ func last_tier() -> int:
 
 ## Rules §8ф: the run is on the roof's level (its stairs or the roof).
 func on_roof() -> bool:
-	return run != null and run.tier != null and Tiers.is_roof(run.level)
+	return run != null and ctx.plan != null and Tiers.is_roof(run.level)
 
 
 ## Rules §8с.1, §8с.7: the boss of the room in progress ends the run - the run's last boss only.
 func is_last_boss() -> bool:
-	return run != null and run.tier != null and run.level >= last_tier()
+	return run != null and ctx.plan != null and run.level >= last_tier()
 
 
 ## The room in progress, as it was announced by room_started.
@@ -676,7 +683,7 @@ func _summary() -> Dictionary:
 		"host": ctx.f1.host_arena,
 		"level": run.level,
 		"room": run.room,
-		"rooms": run.tier.size() if run.tier != null else 0,
+		"rooms": ctx.plan.size() if ctx.plan != null else 0,
 		"seed": run.run_seed,
 		"killer": ctx.endings.killer,
 		"time_sec": elapsed,

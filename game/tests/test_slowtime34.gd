@@ -415,8 +415,8 @@ func test_the_capital_s_crack() -> bool:
 	await physics_frames(4)
 	var director: RunDirector = _scene.get(&"director")
 	var decree: Decree = null
-	for room in director.run.tier.size():
-		if Decree.fits(director.run.tier.type_of(room + 1)):
+	for room in director.plan().size():
+		if Decree.fits(director.plan().type_of(room + 1)):
 			director.run.room = room + 1
 			director.start_room()
 			await physics_frames(3)

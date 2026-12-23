@@ -125,24 +125,24 @@ func on_host_fell(_fallen: Host) -> void:
 func author_start() -> bool:
 	host_arena = false
 	_host = null
-	var tour := d.run.tier != null and NeighbourTour.on()
+	var tour := ctx.plan != null and NeighbourTour.on()
 	_tour_guards(tour)
 	if tour:
 		d.lay_meta()
 		start_tour(1, 1)
 		return true
-	if d.run.tier != null and TierPlan.tuned(&"run/start_at_host") >= 0.5:
+	if ctx.plan != null and TierPlan.tuned(&"run/start_at_host") >= 0.5:
 		# Rules §8яе.0: the Host's arena alone; every new run there again.
 		d.lay_meta()
 		_start_host()
 		return true
-	if d.run.tier != null and Tiers.start_tier() >= 2:
+	if ctx.plan != null and Tiers.start_tier() >= 2:
 		# Rules §8с.1 (run/start_tier 2): the run begins on the stairs before tier 2's room 1 - with
 		# run/start_at_boss in its boss's room.
 		d.lay_meta()
 		ctx.rooms.enter_tier(Tiers.start_tier(), TierPlan.tuned(&"run/start_at_boss") >= 0.5)
 		return true
-	if d.run.tier != null and TierPlan.tuned(&"run/start_at_boss") >= 0.5:
+	if ctx.plan != null and TierPlan.tuned(&"run/start_at_boss") >= 0.5:
 		# The boss's level alone: the run starts in her room, as the tier's last; no screen before the climb.
 		# Every new run starts there again.
 		d.run.room = ctx.rooms.boss_room()
@@ -161,7 +161,7 @@ func start_tour(tier: int, lap: int) -> void:
 	d.run.level = tier
 	if ctx.house != null:
 		ctx.house.tier_now = tier
-	d.run.tier = NeighbourTour.plan(tier, lap)
+	ctx.plan = NeighbourTour.plan(tier, lap)
 	d.run.tier_used = {}
 	if d.run.punch_tier > 0.0:
 		d.run.punch_tier = 0.0

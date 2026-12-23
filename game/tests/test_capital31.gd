@@ -57,8 +57,8 @@ func _run(tier: int = 1, seed: int = 31110) -> void:
 
 ## Into the tier's first fighting room: its decree (null without one).
 func _fight() -> Decree:
-	for index in _director.run.tier.size():
-		if Decree.fits(_director.run.tier.type_of(index + 1)):
+	for index in _director.plan().size():
+		if Decree.fits(_director.plan().type_of(index + 1)):
 			_director.run.room = index + 1
 			_director.start_room()
 			await physics_frames(3)
@@ -579,8 +579,8 @@ func test_every_fall_leaves_the_floor_walkable_from_the_door() -> bool:
 		for seed: int in [1, 2]:
 			await _run(tier, seed)
 			_player().health.invulnerable = true
-			for room in _director.run.tier.size():
-				if not Decree.fits(_director.run.tier.type_of(room + 1)):
+			for room in _director.plan().size():
+				if not Decree.fits(_director.plan().type_of(room + 1)):
 					continue
 				_director.run.room = room + 1
 				_director.start_room()

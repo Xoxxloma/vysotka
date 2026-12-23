@@ -40,7 +40,7 @@ func _initialize() -> void:
 	var director: Object = main.get(&"director")
 	var waves: Object = main.get(&"waves")
 	var run: Object = director.get(&"run")
-	var tier: Object = run.get(&"tier")
+	var tier: Object = director.call(&"plan")
 	var fighting: Array = (load("res://run/decree.gd") as Script).get_script_constant_map().get(&"ROOM_TYPES", [])
 	var room := -1
 	var type: StringName = &""

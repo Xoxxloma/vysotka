@@ -61,7 +61,7 @@ func _build() -> void:
 
 ## Enters a room of `type` on `path` and clears it.
 func _room(type: StringName, path: StringName) -> void:
-	var plan := _director.run.tier
+	var plan := _director.plan()
 	for room in range(1, plan.size() + 1):
 		if plan.type_of(room) == type:
 			_director.run.room = room

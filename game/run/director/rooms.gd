@@ -64,17 +64,17 @@ func drop_waves() -> void:
 
 ## The number of the boss's room in the run's tier (its last).
 func boss_room() -> int:
-	for room in range(1, d.run.tier.size() + 1):
-		if d.run.tier.type_of(room) == Tiers.BOSS:
+	for room in range(1, ctx.plan.size() + 1):
+		if ctx.plan.type_of(room) == Tiers.BOSS:
 			return room
-	return d.run.tier.size()
+	return ctx.plan.size()
 
 
 ## Elites of the tier the player has not killed yet (the module screen's number): alive in the room
 ## now, and one in every elite room ahead. A dead elite, one that has just dropped its module too, is
 ## not counted.
 func elites_ahead() -> int:
-	if d.run == null or d.run.tier == null:
+	if d.run == null or ctx.plan == null:
 		return 0
 	var count := 0
 	for enemy in ctx.waves.get_enemies():
@@ -84,8 +84,8 @@ func elites_ahead() -> int:
 		var health := enemy.get_node_or_null(^"Health") as Health
 		if elite is bool and elite and (health == null or not health.is_dead()):
 			count += 1
-	for room in range(d.run.room + 1, d.run.tier.size() + 1):
-		if d.run.tier.type_of(room) == Tiers.ELITE:
+	for room in range(d.run.room + 1, ctx.plan.size() + 1):
+		if ctx.plan.type_of(room) == Tiers.ELITE:
 			count += 1
 	return count
 
@@ -255,7 +255,7 @@ func heal(amount: float) -> void:
 ## spread over its walls - the tier's forks take turns (RoomTemplates.DOOR_SPREAD),
 ## the first of them by the run's seed and the tier.
 func fork_spread() -> bool:
-	var rooms: Array = d.run.tier.rooms
+	var rooms: Array = ctx.plan.rooms
 	if d.run.room < 1 or d.run.room > rooms.size() or not bool(rooms[d.run.room - 1].get("fork_after", false)):
 		return false
 	var ordinal := 0
@@ -269,7 +269,7 @@ func fork_spread() -> bool:
 ## its waves made, its info told - then its fight or its quiet.
 func _start_tier_room() -> void:
 	_clear_room_before()
-	var slot: Dictionary = d.run.tier.rooms[d.run.room - 1]
+	var slot: Dictionary = ctx.plan.rooms[d.run.room - 1]
 	var type: StringName = slot["type"]
 	var rng := d.run.rng(RunState.STREAM_TIER)
 	var def := Tiers.def(d.run.level)
@@ -313,7 +313,7 @@ func _start_decree(slot: Dictionary, type: StringName) -> StringName:
 ## path's; the chief's wide rooms (§8ях); none (the path's pool) else.
 func _decree_places(slot: Dictionary) -> Array[StringName]:
 	if ctx.decrees.decree != null:
-		return ctx.decrees.decree.templates(d.run.path, d.run.tier.number)
+		return ctx.decrees.decree.templates(d.run.path, ctx.plan.number)
 	return ChiefRoom.places() if ChiefRoom.is_chief(slot) else ([] as Array[StringName])
 
 
@@ -325,7 +325,7 @@ func _pick_place(type: StringName, rng: RandomNumberGenerator, def: TierDef, dec
 		# §8с.13: a room with no machines (the sewing hall) only on an even fighting
 		# place - the odd ones keep their machines.
 		var machines := not def.base and Workshops.machine_room(fighting_ordinal())
-		var drawn := TierPlan.pick_room(d.run.path, d.run.tier_used, rng, d.run.tier.number, machines, decree_places)
+		var drawn := TierPlan.pick_room(d.run.path, d.run.tier_used, rng, ctx.plan.number, machines, decree_places)
 		if String(drawn["template"]) != "":
 			pick = drawn
 		d.run.tier_used[TierPlan.room_key(pick["template"], pick["mirrored"])] = true
@@ -402,7 +402,7 @@ func _build_room(layout: RoomLayout, def: TierDef) -> void:
 	if d.run.room == 1 and not ctx.talks.house_told:
 		ctx.talks.tell_house()
 	# §8ц.8: the run reached the Brigade's hall - the boss the house will answer next.
-	if ctx.house != null and def.boss == TierDef.BRIGADE and d.run.tier != null and d.run.tier.type_of(d.run.room) == Tiers.BOSS:
+	if ctx.house != null and def.boss == TierDef.BRIGADE and ctx.plan != null and ctx.plan.type_of(d.run.room) == Tiers.BOSS:
 		ctx.house.reach(HouseMemory.BRIGADE)
 	if ctx.hero.has_method(&"teleport"):
 		ctx.hero.call(&"teleport", ctx.arena.get_player_spawn())
@@ -483,7 +483,7 @@ func _told_room(slot: Dictionary, pick: Dictionary, decree_id: StringName, layou
 		# Rules §8с.1: the tier (1; 2 the workshops) and how many the run may go through.
 		"level": d.run.level,
 		"room": d.run.room,
-		"rooms": d.run.tier.size(),
+		"rooms": ctx.plan.size(),
 		"levels": maxi(d.run.level, d.last_tier()),
 		"fight": is_fight,
 		"kind": Tiers.FIGHT if is_fight else Tiers.REST,
@@ -497,7 +497,7 @@ func _told_room(slot: Dictionary, pick: Dictionary, decree_id: StringName, layou
 		"template": pick["template"],
 		"mirrored": pick["mirrored"],
 		"tier_room": d.run.room,
-		"tier_rooms": d.run.tier.size(),
+		"tier_rooms": ctx.plan.size(),
 		"second_half": second,
 		# §8як.17: its number among the tier's fighting rooms (0 a rest, the boss); §8ят: soft 1 a soft one.
 		"ordinal": fighting_ordinal(), "soft": 1 if soft else 0,
@@ -505,7 +505,7 @@ func _told_room(slot: Dictionary, pick: Dictionary, decree_id: StringName, layou
 		"decree": decree_id if ctx.decrees.decree != null else &"",
 		# Rules §8а.16: the next room's type is known (a fork chooses its place, not
 		# its type); with §8б a fork's path may change it (§8б.18): not said there.
-		"next_type": &"" if slot["fork_after"] and d.rewards_on() else d.run.tier.type_of(d.run.room + 1),
+		"next_type": &"" if slot["fork_after"] and d.rewards_on() else ctx.plan.type_of(d.run.room + 1),
 	}
 	told.merge(_music_marks(type, slot, told["decree"], is_fight))
 	return told
@@ -558,7 +558,7 @@ func _begin_quiet(type: StringName, layout: RoomLayout) -> void:
 ## doors shut, every wave of its table (room_waves) once more by the room's
 ## rules; cleared again, it pays its reward again (end_room).
 func restart_waves() -> void:
-	if d.state != RunDirector.State.CLEARED or room_waves.is_empty() or d.run == null or d.run.tier == null:
+	if d.state != RunDirector.State.CLEARED or room_waves.is_empty() or d.run == null or ctx.plan == null:
 		return
 	var type := d.room_type()
 	var waves := _make_waves(room_waves, TierPlan.wave_rules(type, room_waves.size()))
@@ -589,7 +589,7 @@ func _brigade_on() -> bool:
 
 ## §8яэ.4: tier 3's boss's room is the Kadrovik's hall (TierDef.boss); never the roof.
 func kadrovik_hall() -> bool:
-	return d.run != null and d.run.tier != null and Tiers.def(d.run.level).boss == TierDef.KADROVIK
+	return d.run != null and ctx.plan != null and Tiers.def(d.run.level).boss == TierDef.KADROVIK
 
 
 ## The boss's room of tier 2 and on: the roof (§8ф.2); tier 3's, the Kadrovik's hall
@@ -624,7 +624,7 @@ func enter_tier(tier: int, at_boss: bool = false) -> void:
 	d.run.level = tier
 	if ctx.house != null:
 		ctx.house.tier_now = tier
-	d.run.tier = TierPlan.build(d.run.run_seed, tier)
+	ctx.plan = TierPlan.build(d.run.run_seed, tier)
 	d.run.tier_used = {}
 	d.run.augments_taken = 0
 	# §8ш.3: the off-shift's fists last to the tier's end.
@@ -633,7 +633,7 @@ func enter_tier(tier: int, at_boss: bool = false) -> void:
 		ctx.rewards.apply_reward_modifiers()
 	ctx.doors.draw_tier_paths(tier)
 	# §8ям.1: the tier's decrees with its plan and first path.
-	d.run.tier.lay_decrees(d.run.run_seed, d.run.path)
+	ctx.plan.lay_decrees(d.run.run_seed, d.run.path)
 	ctx.doors.fork_edits = {}
 	Tiers.apply_numbers(tier)
 	# §8яа.5: the tier's floor - raised to as it begins.
@@ -682,12 +682,12 @@ func _start_stairs() -> void:
 		ctx.hero.global_position = ctx.arena.get_player_spawn()
 	room_waves = []
 	_info = {
-		"level": d.run.level, "room": 0, "rooms": d.run.tier.size(), "levels": maxi(d.run.level, d.last_tier()),
+		"level": d.run.level, "room": 0, "rooms": ctx.plan.size(), "levels": maxi(d.run.level, d.last_tier()),
 		"fight": false, "kind": Tiers.REST, "choice": false, "layout": layout.id, "waves": 0,
 		"type": Tiers.STAIRWAY, "path": d.run.path, "place_path": d.run.path,
 		"template": RoomTemplates.STAIRWAY, "mirrored": false,
-		"tier_room": 0, "tier_rooms": d.run.tier.size(), "second_half": false,
-		"next_type": d.run.tier.type_of(1),
+		"tier_room": 0, "tier_rooms": ctx.plan.size(), "second_half": false,
+		"next_type": ctx.plan.type_of(1),
 	}
 	ctx.purchases.reseed_loot()
 	Events.tier_room_started.emit(_info.duplicate())
@@ -711,11 +711,11 @@ func _start_stairs() -> void:
 ## The number of the room in progress among the fighting rooms of its tier
 ## (from 1; 0 for a rest or a boss): §8с.12's every second.
 func fighting_ordinal() -> int:
-	if d.run == null or d.run.tier == null or not Tiers.FIGHTING.has(d.room_type()):
+	if d.run == null or ctx.plan == null or not Tiers.FIGHTING.has(d.room_type()):
 		return 0
 	var count := 0
-	for index in mini(d.run.room, d.run.tier.size()):
-		if Tiers.FIGHTING.has(d.run.tier.rooms[index]["type"]):
+	for index in mini(d.run.room, ctx.plan.size()):
+		if Tiers.FIGHTING.has(ctx.plan.rooms[index]["type"]):
 			count += 1
 	return count
 
@@ -748,7 +748,7 @@ func off_machines(at: Vector3) -> Vector3:
 ## possible); then §8яв.2б.1's fixers and fused (mix_roles).
 func workshop_roles(type: StringName, layout: RoomLayout, _rng: RandomNumberGenerator, second_half: bool = false) -> Dictionary:
 	var ordinal := fighting_ordinal()
-	var left := Workforce.rooms_left(d.run.tier, d.run.room, d.run.path, d.run.vent_offer)
+	var left := Workforce.rooms_left(ctx.plan, d.run.room, d.run.path, d.run.vent_offer)
 	var machine_spots := Workshops.fused_spots(layout, 1, d.run.rng(RunState.STREAM_TIER + 11))
 	var assigned := Workforce.assign(d.run.met_roles, ordinal, left, not machine_spots.is_empty())
 	return mix_roles(type, layout, ordinal, left, assigned, not machine_spots.is_empty(), second_half)
@@ -801,7 +801,7 @@ func mix_roles(type: StringName, layout: RoomLayout, ordinal: int, left: int, as
 func tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, roles: Dictionary, density: float = 1.0) -> Array:
 	_crowd = false
 	# §8ях: the chief's room - his one wave, no decree's.
-	if ChiefRoom.is_chief(d.run.tier.rooms[d.run.room - 1]):
+	if ChiefRoom.is_chief(ctx.plan.rooms[d.run.room - 1]):
 		return ChiefRoom.waves()
 	var workers := not roles.is_empty()
 	var elite_role := Workforce.elite_role(second, d.run.met_roles, rng, type == Tiers.ELITE) if workers else TierPlan.elite_role(second, rng, mini(d.run.level, 1))
@@ -810,7 +810,7 @@ func tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, role
 	# §8ж.3: the brute from the first fight on; the ramp (tier 2's late step with it off), the full elite, the ambush.
 	# wave/count_scale above 1 (the house's growth, HOUSE_STAGE) - more in creeps' places; below 1 the cut at the end.
 	var scale := HOUSE_STAGE.count_scale(d.run.level, fighting_ordinal())
-	var rows := TierPlan.waves_of(type, second or TIER_WAVE.full_elite(type), true, d.run.path, elite_role, specials, d.run.level, TIER_WAVE.density(d.run.tier, fighting_ordinal(), late_density()) * density * maxf(scale, 1.0))
+	var rows := TierPlan.waves_of(type, second or TIER_WAVE.full_elite(type), true, d.run.path, elite_role, specials, d.run.level, TIER_WAVE.density(ctx.plan, fighting_ordinal(), late_density()) * density * maxf(scale, 1.0))
 	if TIER_WAVE.is_ambush(type):
 		rows = TIER_WAVE.ambush(rows, d.run.level)
 	# Rules §8як.17: the rare roles by their shares of the tier's fighting rooms (a
@@ -837,10 +837,10 @@ func tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, role
 ## one: room 0's stairs are no room of the plan) t2/late_density times larger
 ## (TierPlan.waves_of); 1 elsewhere - tier 1, before that rest.
 func late_density() -> float:
-	if d.run == null or d.run.tier == null or Tiers.def(d.run.level).base:
+	if d.run == null or ctx.plan == null or Tiers.def(d.run.level).base:
 		return 1.0
-	for index in mini(d.run.room - 1, d.run.tier.size()):
-		if d.run.tier.rooms[index]["type"] == Tiers.REST:
+	for index in mini(d.run.room - 1, ctx.plan.size()):
+		if ctx.plan.rooms[index]["type"] == Tiers.REST:
 			return Tiers.def(d.run.level).knob("late_density")
 	return 1.0
 

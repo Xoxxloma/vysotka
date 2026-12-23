@@ -44,7 +44,7 @@ func test_no_enemy_in_a_room_with_no_fight() -> bool:
 	var left_on := [0]
 	for tier: int in [1, 2]:
 		await _run(tier, 5)
-		var plan := _director.run.tier
+		var plan := _director.plan()
 		var fight := -1
 		for room in range(1, plan.size() + 1):
 			if Tiers.FIGHTING.has(plan.type_of(room)):

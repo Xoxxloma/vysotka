@@ -241,7 +241,7 @@ func test_a_run_s_rooms_name_the_second_and_the_record_keeps_it() -> bool:
 	var named: Array[float] = []
 	var fights := 0
 	var others := 0
-	while fights < 4 and _director.run.room <= _director.run.tier.size():
+	while fights < 4 and _director.run.room <= _director.plan().size():
 		var info := _director.room_info()
 		var at := float(info.get("music_at", -9.0))
 		if _director.state == RunDirector.State.FIGHT:

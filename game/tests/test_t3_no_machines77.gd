@@ -45,7 +45,7 @@ func _build(start: int) -> void:
 func _vent_rooms(seed: int) -> Vector2i:
 	_director.begin(seed)
 	await physics_frames(3)
-	var plan: TierPlan = _director.run.tier
+	var plan: TierPlan = _director.plan()
 	var rooms := 0
 	var machines := 0
 	for index in plan.size():

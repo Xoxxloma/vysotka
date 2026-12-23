@@ -97,7 +97,7 @@ func _build(tier: int = 1) -> void:
 		_director.ctx.rooms.enter_tier(2, true)
 		await physics_frames(5)
 		return
-	var plan := _director.run.tier
+	var plan := _director.plan()
 	for room in range(1, plan.size() + 1):
 		if plan.type_of(room) == Tiers.BOSS:
 			_director.run.room = room

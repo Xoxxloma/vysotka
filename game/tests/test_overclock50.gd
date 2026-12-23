@@ -248,7 +248,7 @@ func test_the_teacher_s_lessons() -> bool:
 	director.run.upgrades[TeacherTasks.KONSPEKT] = 1
 	var teacher := TeacherTasks.new()
 	add_node(teacher)
-	teacher.setup(director, _player)
+	teacher.setup(director, _player, director.plan)
 	teacher.bind_drum(_controller)
 	teacher.set(&"_active", [TeacherTasks.LESSON_CURSED, TeacherTasks.LESSON_PSY40, TeacherTasks.TEST_BOSS70] as Array[StringName])
 	check_eq(TeacherTasks.task(TeacherTasks.LESSON_CURSED)["text"], "Выстрели перепрошитой каморой", "§8яу.23 the lesson's words")

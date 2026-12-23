@@ -154,7 +154,7 @@ func test_one_door_a_run_on_its_tier() -> bool:
 				check_eq(index, 1, "§8яяа.1 the easter's door in the room's second place")
 				check_eq(doors[index].get_label(), Strings.of(EASTER.DOOR_KEY), "its sign «Проход запрещён»")
 				check_eq(doors[index].get_sign(), EASTER.SIGN, "its own stencil (the nut)")
-				check(RULES.fits(_director.run.tier, _director.run.room), "a room whose way on is one plain fight")
+				check(RULES.fits(_director.plan(), _director.run.room), "a room whose way on is one plain fight")
 		if not await _next_plain_door():
 			break
 	check_eq(shown, 1, "§8яяа.1 one easter's door in the run (rooms %s)" % [shown_in])

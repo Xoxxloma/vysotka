@@ -103,7 +103,7 @@ func test_the_red_cap_and_the_fused_in_every_room() -> bool:
 	var director := RunDirector.new()
 	director.run = RunState.start(30)
 	director.run.level = 2
-	director.run.tier = TierPlan.build(30, 2)
+	director.ctx.plan = TierPlan.build(30, 2)
 	director.run.path = Tiers.STAIRS
 	director.run.vent_offer = false
 	director.run.met_roles = {Roles.SHOCK: true, Roles.WELDER: true, Roles.INSPECTOR: true, Roles.FIXER: true, Roles.LOADER: true, Roles.FUSED: true}
@@ -207,11 +207,11 @@ func _run(seed: int) -> Array[Dictionary]:
 	var director := RunDirector.new()
 	director.run = RunState.start(seed)
 	director.run.level = 2
-	director.run.tier = TierPlan.build(seed, 2)
+	director.ctx.plan = TierPlan.build(seed, 2)
 	director.ctx.doors.draw_tier_paths(2)
-	for room in range(1, director.run.tier.size() + 1):
+	for room in range(1, director.plan().size() + 1):
 		director.run.room = room
-		var slot: Dictionary = director.run.tier.rooms[room - 1]
+		var slot: Dictionary = director.plan().rooms[room - 1]
 		var type: StringName = slot["type"]
 		if type == Tiers.BOSS:
 			break
@@ -249,8 +249,8 @@ func _run(seed: int) -> Array[Dictionary]:
 			})
 		if slot["fork_after"]:
 			var path: StringName = Tiers.STAIRS if seed % 2 == 0 else Tiers.FLATS
-			var edits := director.run.tier.plan_fork(room, [path] as Array[StringName], director.run.rng(RunState.STREAM_TIER + 6), 2)
-			director.run.tier.apply_edit(edits[path])
+			var edits := director.plan().plan_fork(room, [path] as Array[StringName], director.run.rng(RunState.STREAM_TIER + 6), 2)
+			director.plan().apply_edit(edits[path])
 			director.run.path = path
 	director.free()
 	return out

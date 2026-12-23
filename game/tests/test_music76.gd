@@ -378,10 +378,10 @@ func test_a_run_through_tier_3_marks_the_crowded_rooms_and_the_chief_s() -> bool
 	check(plain == PLAIN or plain == CLOCKWORK, "§13.11 (76.5) the run's plain track picked as it came to tier 3 (%s)" % plain)
 	for step in 14:
 		var run := _director.run
-		var type := run.tier.type_of(run.room)
+		var type := _director.plan().type_of(run.room)
 		var info := _director.room_info()
 		if _director.state == RunDirector.State.FIGHT and type != Tiers.BOSS:
-			var chief := ChiefRoom.is_chief(run.tier.rooms[run.room - 1])
+			var chief := ChiefRoom.is_chief(_director.plan().rooms[run.room - 1])
 			check_eq(bool(info.get("chief", false)), chief, "§13.11 (76.2) room %d: the chief's mark" % run.room)
 			var expected := plain
 			if chief:

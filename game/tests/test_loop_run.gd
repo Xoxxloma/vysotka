@@ -85,7 +85,7 @@ func _build(shop: bool = false) -> void:
 
 
 func _enter(type: StringName) -> void:
-	var plan := _director.run.tier
+	var plan := _director.plan()
 	for room in range(1, plan.size() + 1):
 		if plan.type_of(room) == type:
 			_director.run.room = room

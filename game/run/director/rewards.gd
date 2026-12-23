@@ -252,7 +252,7 @@ func tier_room_rewards() -> void:
 ## Rules §8с.6: a room's scrap on tier 2 t2/scrap times (rounded half up), tier 3
 ## t3/scrap (§8яэ.1); as it is on tier 1 and outside the tiers.
 func tier_scrap(value: float) -> float:
-	if d.run == null or d.run.tier == null or Tiers.def(d.run.level).base:
+	if d.run == null or ctx.plan == null or Tiers.def(d.run.level).base:
 		return value
 	return float(floori(value * Tiers.def(d.run.level).knob("scrap") + 0.5))
 
@@ -491,8 +491,8 @@ func overclock_chance() -> float:
 ## decree's (its choice a level higher too, roll_levels).
 func risky_room() -> bool:
 	var risky := d.decree_id() != &""
-	if d.run != null and d.run.tier != null and d.run.room >= 1 and d.run.room <= d.run.tier.rooms.size():
-		var room: Dictionary = d.run.tier.rooms[d.run.room - 1]
+	if d.run != null and ctx.plan != null and d.run.room >= 1 and d.run.room <= ctx.plan.rooms.size():
+		var room: Dictionary = ctx.plan.rooms[d.run.room - 1]
 		risky = risky or (room.get("type", &"") == Tiers.ELITE and String(room.get("by_path", "")) == String(Tiers.FLATS))
 		risky = risky or StringName(room.get("decree", &"")) != &""
 	return risky

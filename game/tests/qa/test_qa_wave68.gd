@@ -102,8 +102,8 @@ func _own() -> Array[Node3D]:
 func _room_of(type: StringName) -> int:
 	if director.run.path != Tiers.FLATS:
 		return 0
-	for index in director.run.tier.size():
-		var slot: Dictionary = director.run.tier.rooms[index]
+	for index in director.plan().size():
+		var slot: Dictionary = director.plan().rooms[index]
 		if slot["type"] == type and not bool(slot.get("second_half", false)):
 			return index + 1
 	return 0
@@ -112,8 +112,8 @@ func _room_of(type: StringName) -> int:
 ## The fighting rooms of the tier, in order (room numbers).
 func _fighting() -> Array[int]:
 	var out: Array[int] = []
-	for index in director.run.tier.size():
-		if Tiers.FIGHTING.has(director.run.tier.type_of(index + 1)):
+	for index in director.plan().size():
+		if Tiers.FIGHTING.has(director.plan().type_of(index + 1)):
 			out.append(index + 1)
 	return out
 

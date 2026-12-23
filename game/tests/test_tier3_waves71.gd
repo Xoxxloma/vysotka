@@ -80,14 +80,14 @@ func test_tier_3_s_rooms_tier_3_s_roles_the_chief_before_the_rest() -> bool:
 	var fights := 0
 	for step in 14:
 		var run := _director.run
-		var type := run.tier.type_of(run.room)
+		var type := _director.plan().type_of(run.room)
 		if Tiers.FIGHTING.has(type):
 			var rows: Array = _director.ctx.rooms.room_waves
 			var roles: Array[StringName] = OfficeForce.roles_of(rows)
-			if ChiefRoom.is_chief(run.tier.rooms[run.room - 1]):
+			if ChiefRoom.is_chief(_director.plan().rooms[run.room - 1]):
 				chief_met = true
 				check_eq(roles, [Roles.CHIEF] as Array[StringName], "room %d: the chief alone" % run.room)
-				check_eq(run.tier.type_of(run.room + 1), Tiers.REST, "the rest after him")
+				check_eq(_director.plan().type_of(run.room + 1), Tiers.REST, "the rest after him")
 			elif run.path != Tiers.VENT:
 				fights += 1
 				for role in roles:

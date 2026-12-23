@@ -166,7 +166,7 @@ func _chief() -> ChiefOfDepartment:
 
 func test_after_his_pinball_the_chief_is_dizzy_a_short_while() -> bool:
 	await _start(7103, {}, "office73b")
-	var plan: TierPlan = director.run.tier
+	var plan: TierPlan = director.plan()
 	var room := 0
 	for index in plan.size():
 		if ChiefRoom.is_chief(plan.rooms[index]):
@@ -220,7 +220,7 @@ func test_after_his_pinball_the_chief_is_dizzy_a_short_while() -> bool:
 func test_the_institution_s_furniture_breaks_under_punches() -> bool:
 	await _start(7302, {}, "office73c")
 	# The run comes onto tier 3's stairs: its first fighting room, as the director builds it.
-	var plan: TierPlan = director.run.tier
+	var plan: TierPlan = director.plan()
 	for index in plan.size():
 		if Tiers.FIGHTING.has(plan.type_of(index + 1)) and not ChiefRoom.is_chief(plan.rooms[index]):
 			director.run.room = index + 1
@@ -278,7 +278,7 @@ func _note_roles() -> void:
 
 func test_no_fused_on_tier_3() -> bool:
 	await _start(7303, {}, "office73d")
-	var plan: TierPlan = director.run.tier
+	var plan: TierPlan = director.plan()
 	var rooms := 0
 	var fused_in: Array[String] = []
 	for index in plan.size():

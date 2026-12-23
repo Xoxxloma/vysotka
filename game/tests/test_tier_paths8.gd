@@ -180,7 +180,7 @@ func _build() -> void:
 func test_at_a_fork_the_hints_say_what_each_path_does_and_the_one_taken_does_it() -> bool:
 	await _build()
 	check(_director.rewards_on(), "control: §8б")
-	var plan := _director.run.tier
+	var plan := _director.plan()
 	var fork: int = plan.forks()[0]
 	_director.run.room = fork
 	_director.start_room()

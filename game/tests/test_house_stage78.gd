@@ -37,7 +37,7 @@ func _director(run_seed: int, tier: int) -> RunDirector:
 	var director := RunDirector.new()
 	director.run = RunState.start(run_seed)
 	director.run.level = tier
-	director.run.tier = TierPlan.build(run_seed, tier)
+	director.ctx.plan = TierPlan.build(run_seed, tier)
 	director.run.path = Tiers.FLATS
 	return director
 
@@ -70,12 +70,12 @@ func _size(rows: Array) -> int:
 func _rooms(run_seed: int, tier: int) -> Array[int]:
 	var out: Array[int] = []
 	var director := _director(run_seed, tier)
-	for room in range(1, director.run.tier.size() + 1):
-		var type := director.run.tier.type_of(room)
+	for room in range(1, director.plan().size() + 1):
+		var type := director.plan().type_of(room)
 		if not Tiers.FIGHTING.has(type):
 			continue
 		director.run.room = room
-		var second: bool = director.run.tier.rooms[room - 1]["second_half"]
+		var second: bool = director.plan().rooms[room - 1]["second_half"]
 		out.append(_size(director.ctx.rooms.tier_waves(type, second, director.run.rng(RunState.STREAM_TIER), {})))
 	director.free()
 	return out

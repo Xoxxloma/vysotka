@@ -185,8 +185,8 @@ func _into(tier: int, template: StringName, path: StringName) -> bool:
 	# (The run's first room may have been it.)
 	_director.run.tier_used.erase(TierPlan.room_key(template, false))
 	var room := 0
-	for index in range(2, _director.run.tier.size() + 1):
-		if room == 0 and _director.run.tier.type_of(index) == Tiers.FIGHT:
+	for index in range(2, _director.plan().size() + 1):
+		if room == 0 and _director.plan().type_of(index) == Tiers.FIGHT:
 			room = index
 	check(room > 0, "control: tier %d has a fight room" % tier)
 	_director.run.room = room

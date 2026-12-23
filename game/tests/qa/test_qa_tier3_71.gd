@@ -309,7 +309,7 @@ func _clerk_ids() -> Dictionary:
 
 ## Tier 3's plan: its chief's room (0 none) - checked against §8ях.11а.
 func _chief_room() -> int:
-	var plan: TierPlan = director.run.tier
+	var plan: TierPlan = director.plan()
 	var room := 0
 	var rest := 0
 	for index in plan.size():
@@ -713,7 +713,7 @@ func test_overtime_runs_the_waves_again_for_the_reward_again() -> bool:
 
 func test_the_tube_sends_the_workshops_people() -> bool:
 	await _start(7121, {&"run/start_tier": 3.0, &"t3/vent_offer": 1.0, &"decree/force": 0.0}, "tier3_71d")
-	var plan: TierPlan = director.run.tier
+	var plan: TierPlan = director.plan()
 	var fork := 0
 	for index in plan.size():
 		if fork == 0 and bool(plan.rooms[index].get("fork_after", false)):

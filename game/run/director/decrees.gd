@@ -88,11 +88,11 @@ func _announce_decree(id: StringName) -> void:
 ## next room's. None with the plan's decrees off.
 func door_decrees(kind: StringName) -> Array[StringName]:
 	var out: Array[StringName] = []
-	if d.run == null or d.run.tier == null or not Decree.enabled():
+	if d.run == null or ctx.plan == null or not Decree.enabled():
 		return out
 	if Tiers.PATHS.has(kind):
-		return d.run.tier.decrees_after(d.run.room, kind, ctx.doors.fork_edits.get(kind, {}), d.run.run_seed)
-	var next := d.run.tier.decree_of(d.run.room + 1)
+		return ctx.plan.decrees_after(d.run.room, kind, ctx.doors.fork_edits.get(kind, {}), d.run.run_seed)
+	var next := ctx.plan.decree_of(d.run.room + 1)
 	if next != &"":
 		out.append(next)
 	return out
@@ -124,7 +124,7 @@ func decree_released() -> void:
 
 ## §8ям.4: F1's `decree/force` turned to a decree - in the fight under way at once.
 func on_decree_knob(key: StringName, _value: float) -> void:
-	if key != &"decree/force" or d.state != RunDirector.State.FIGHT or d.run == null or d.run.tier == null:
+	if key != &"decree/force" or d.state != RunDirector.State.FIGHT or d.run == null or ctx.plan == null:
 		return
 	var forced := Decree.forced()
 	if forced == &"" or forced == decree_id() or not Tiers.FIGHTING.has(d.room_type()):

@@ -21,7 +21,7 @@ func _director(run_seed: int, tier: int) -> RunDirector:
 	var director := RunDirector.new()
 	director.run = RunState.start(run_seed)
 	director.run.level = tier
-	director.run.tier = TierPlan.build(run_seed, tier)
+	director.ctx.plan = TierPlan.build(run_seed, tier)
 	director.ctx.doors.draw_tier_paths(tier)
 	return director
 
@@ -61,21 +61,21 @@ func test_after_the_first_rest_only() -> bool:
 	for run_seed in range(1, SEEDS + 1):
 		var director := _director(run_seed, 2)
 		var rested := false
-		for room in range(1, director.run.tier.size() + 1):
+		for room in range(1, director.plan().size() + 1):
 			director.run.room = room
 			var density := float(director.ctx.rooms.late_density())
-			if Tiers.FIGHTING.has(director.run.tier.type_of(room)):
+			if Tiers.FIGHTING.has(director.plan().type_of(room)):
 				if rested:
 					seen_after += 1
 					check_near(density, 1.2, "seed %d room %d after the rest: 1.2" % [run_seed, room])
 				else:
 					seen_before += 1
 					check_near(density, 1.0, "seed %d room %d before the rest: 1" % [run_seed, room])
-			rested = rested or director.run.tier.type_of(room) == Tiers.REST
+			rested = rested or director.plan().type_of(room) == Tiers.REST
 		director.free()
 	check(seen_before > SEEDS and seen_after > SEEDS, "control: rooms on both sides (%d, %d)" % [seen_before, seen_after])
 	var first := _director(7, 1)
-	for room in range(1, first.run.tier.size() + 1):
+	for room in range(1, first.plan().size() + 1):
 		first.run.room = room
 		check_near(float(first.ctx.rooms.late_density()), 1.0, "tier 1 room %d: none" % room)
 	first.free()
@@ -93,11 +93,11 @@ func test_the_director_s_late_rooms_larger() -> bool:
 		for run_seed in range(1, SEEDS + 1):
 			var director := _director(run_seed, 2)
 			var rested := false
-			for room in range(1, director.run.tier.size() + 1):
-				var type := director.run.tier.type_of(room)
+			for room in range(1, director.plan().size() + 1):
+				var type := director.plan().type_of(room)
 				if Tiers.FIGHTING.has(type) and director.run.path != Tiers.VENT:
 					director.run.room = room
-					var second: bool = director.run.tier.rooms[room - 1]["second_half"]
+					var second: bool = director.plan().rooms[room - 1]["second_half"]
 					var layout := RoomTemplates.make(&"t2_lathe_hall", false, AssemblyPicks.new(), run_seed)
 					var roles: Dictionary = director.ctx.rooms.workshop_roles(type, layout, director.run.rng(RunState.STREAM_TIER + 9), second)
 					var rows: Array = director.ctx.rooms.tier_waves(type, second, director.run.rng(RunState.STREAM_TIER), roles)

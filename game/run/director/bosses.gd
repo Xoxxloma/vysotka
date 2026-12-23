@@ -414,7 +414,7 @@ func on_boss_fell(_boss: Node3D) -> void:
 	# Rules §8ц.1: the head the Trio fell under, the house's flag.
 	if HouseMemory.enabled() and is_instance_valid(_boss) and &"persona" in _boss:
 		HouseMemory.keep_trio(String(_boss.get(&"persona")))
-	if d.run != null and d.run.tier != null and d.room_type() == Tiers.BOSS and d.state == RunDirector.State.FIGHT:
+	if d.run != null and ctx.plan != null and d.room_type() == Tiers.BOSS and d.state == RunDirector.State.FIGHT:
 		win_tier()
 
 
@@ -444,7 +444,7 @@ func _on_boss_phase(phase: int) -> void:
 ## he dies: «Старьёвщик» on it (_add_scrap), no psychosis multiplier and so no
 ## «Навар»; «ЛОМ +N» as a room's scrap; Events.boss_scrap for the record.
 func _pay_scrap(at: StringName) -> void:
-	if d.run == null or d.run.tier == null or d.room_type() != Tiers.BOSS:
+	if d.run == null or ctx.plan == null or d.room_type() != Tiers.BOSS:
 		return
 	var scrap := roundi(ctx.rewards.tier_scrap(TierRewards.tuned(&"reward/scrap_boss_phase")))
 	if scrap <= 0:

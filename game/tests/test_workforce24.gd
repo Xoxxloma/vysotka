@@ -106,17 +106,17 @@ func _run_tier_2(seed: int) -> Dictionary:
 	var director := RunDirector.new()
 	director.run = RunState.start(seed)
 	director.run.level = 2
-	director.run.tier = TierPlan.build(seed, 2)
+	director.ctx.plan = TierPlan.build(seed, 2)
 	director.ctx.doors.draw_tier_paths(2)
 	out["first_vents"] = director.run.path == Tiers.VENT
 	var horde := false
-	for slot: Dictionary in director.run.tier.rooms:
+	for slot: Dictionary in director.plan().rooms:
 		horde = horde or slot["type"] == Tiers.HORDE
 	out["horde_event"] = not horde
 	var met: Dictionary = out["met"]
-	for room in range(1, director.run.tier.size() + 1):
+	for room in range(1, director.plan().size() + 1):
 		director.run.room = room
-		var slot: Dictionary = director.run.tier.rooms[room - 1]
+		var slot: Dictionary = director.plan().rooms[room - 1]
 		var type: StringName = slot["type"]
 		if type == Tiers.BOSS:
 			break
@@ -154,8 +154,8 @@ func _run_tier_2(seed: int) -> Dictionary:
 		if slot["fork_after"]:
 			var path: StringName = Tiers.VENT if director.run.vent_offer else (Tiers.STAIRS if seed % 2 == 0 else Tiers.FLATS)
 			out["vented"] = out["vented"] or path == Tiers.VENT
-			var edits := director.run.tier.plan_fork(room, [path] as Array[StringName], director.run.rng(RunState.STREAM_TIER + 6), 2)
-			director.run.tier.apply_edit(edits[path])
+			var edits := director.plan().plan_fork(room, [path] as Array[StringName], director.run.rng(RunState.STREAM_TIER + 6), 2)
+			director.plan().apply_edit(edits[path])
 			director.run.path = path
 	director.free()
 	return out
@@ -233,7 +233,7 @@ func test_tier_1_unchanged_its_first_path_any() -> bool:
 		var director := RunDirector.new()
 		director.run = RunState.start(seed)
 		director.run.level = 1
-		director.run.tier = TierPlan.build(seed, 1)
+		director.ctx.plan = TierPlan.build(seed, 1)
 		director.ctx.doors.draw_tier_paths(1)
 		seen[director.run.path] = true
 		check(not director.run.vent_offer, "no draw on tier 1")
@@ -247,7 +247,7 @@ func test_tier_1_unchanged_its_first_path_any() -> bool:
 		var director := RunDirector.new()
 		director.run = RunState.start(seed)
 		director.run.level = 3
-		director.run.tier = TierPlan.build(seed, 3)
+		director.ctx.plan = TierPlan.build(seed, 3)
 		director.ctx.doors.draw_tier_paths(3)
 		check(director.run.path != Tiers.VENT, "the roof: the workshop or the store")
 		director.free()

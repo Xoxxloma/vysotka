@@ -29,6 +29,9 @@ var house: HouseMemory
 ## The run's enemies' scenes by role (RunDirector.setup: the registry's, setup's own over them); the rest asked
 ## by warm_scene.
 var enemy_scenes: Dictionary[StringName, PackedScene] = {}
+## Rules §8а: the plan of the tier under way (RunDirector.plan()): laid as a run begins and at each tier's stairs,
+## null with no run.
+var plan: TierPlan
 
 ## The director's parts, by the types it makes them of.
 var rooms: RoomsPart

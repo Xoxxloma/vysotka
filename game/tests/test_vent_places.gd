@@ -71,9 +71,9 @@ func test_the_fork_offers_no_vents_when_their_places_run_short() -> bool:
 	var director := RunDirector.new()
 	var run := RunState.new()
 	run.run_seed = 5
-	run.tier = plan
 	run.room = after
 	director.run = run
+	director.ctx.plan = plan
 	var edits := director.rewards_on()
 	var short := plan.vent_rooms(after, edits) - 1
 	run.tier_used = _used_but(short)

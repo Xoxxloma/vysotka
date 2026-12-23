@@ -120,15 +120,15 @@ func _on_room_started(info: Dictionary) -> void:
 ## True when the doors `doors` of the room under way show the easter's door now.
 func door_due(doors: Array[Door]) -> bool:
 	_drop_stale()
-	if active != &"" or d.run == null or d.run.tier == null or not RULES.may_show(d.run.easter, d.run.level) or doors.size() < 2:
+	if active != &"" or d.run == null or ctx.plan == null or not RULES.may_show(d.run.easter, d.run.level) or doors.size() < 2:
 		return false
 	if doors[1].is_open() or doors[1].is_locked():
 		return false
 	if RULES.of_tier(d.run.level) == &"" or not RULES.drawn(d.run.run_seed, d.run.level):
 		return false
-	if d.run.room < RULES.from_room(d.run.run_seed, d.run.level, d.run.tier.size()):
+	if d.run.room < RULES.from_room(d.run.run_seed, d.run.level, ctx.plan.size()):
 		return false
-	return RULES.fits(d.run.tier, d.run.room)
+	return RULES.fits(ctx.plan, d.run.room)
 
 
 ## DoorsPart.open_doors: the easter's door in the second place when due.
@@ -163,7 +163,7 @@ func on_door(kind: StringName) -> bool:
 ## Into easter `easter` (its door; a test's): the fight it replaces counted past, the
 ## hero's health and his say at death kept for the way out.
 func enter(easter: StringName) -> void:
-	if d.run == null or d.run.tier == null:
+	if d.run == null or ctx.plan == null:
 		return
 	id = easter
 	_run = d.run
@@ -304,11 +304,11 @@ func _build(layout: RoomLayout, type: StringName, place: StringName, more: Dicti
 		ctx.hero.global_position = ctx.arena.get_player_spawn()
 	ctx.rooms.drop_waves()
 	var info := {
-		"level": d.run.level, "room": d.run.room, "rooms": d.run.tier.size(), "levels": maxi(d.run.level, d.last_tier()),
+		"level": d.run.level, "room": d.run.room, "rooms": ctx.plan.size(), "levels": maxi(d.run.level, d.last_tier()),
 		"fight": false, "kind": type, "choice": false, "layout": layout.id, "waves": 0,
 		"type": type, "path": d.run.path, "place_path": d.run.path, "template": layout.id, "mirrored": false,
-		"tier_room": d.run.room, "tier_rooms": d.run.tier.size(), "second_half": false,
-		"next_type": d.run.tier.type_of(d.run.room + 1), PLACE: place, "easter": id,
+		"tier_room": d.run.room, "tier_rooms": ctx.plan.size(), "second_half": false,
+		"next_type": ctx.plan.type_of(d.run.room + 1), PLACE: place, "easter": id,
 	}
 	info.merge(more, true)
 	ctx.rooms.set_info(info)

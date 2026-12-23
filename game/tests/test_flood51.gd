@@ -48,7 +48,7 @@ func _the_author_s_room() -> Decree:
 	add_node(_scene)
 	await physics_frames(4)
 	_director = _scene.get(&"director")
-	check_eq(_director.run.tier.decree_of(ROOM), Decree.FLOOD, "control: seed %d lays the flood in tier 2's room %d" % [SEED, ROOM])
+	check_eq(_director.plan().decree_of(ROOM), Decree.FLOOD, "control: seed %d lays the flood in tier 2's room %d" % [SEED, ROOM])
 	for path: StringName in Tiers.PATHS:
 		for template in TierPlan.pool(path, 2):
 			for mirrored: bool in [false, true]:

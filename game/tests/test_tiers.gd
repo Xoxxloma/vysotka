@@ -196,7 +196,7 @@ func test_a_later_win_goes_up_the_stairs_to_tier_two() -> bool:
 	check_eq(_director.state, RunDirector.State.CLEARED, "§8с.1 her fall is no end: the room cleared")
 	check(_ended.is_empty(), "no run_ended")
 	check_eq(_director.run.level, 1, "still tier 1")
-	var trio_rooms := _director.run.tier.size()
+	var trio_rooms := _director.plan().size()
 	_player.health.apply_hit(HitInfo.make(80.0, HitInfo.KIND_MELEE))
 	_healed.clear()
 	# The stairs heal tier/rest_heal (the doctor's «Отдых», here 20) on top of their own
@@ -210,7 +210,7 @@ func test_a_later_win_goes_up_the_stairs_to_tier_two() -> bool:
 	check_eq(_director.run.level, 2, "tier 2")
 	check_eq(_director.run.room, 0, "room 0 of tier 2")
 	check_eq(_director.state, RunDirector.State.CLEARED, "no fight")
-	check_eq(_director.run.tier.number, 2, "tier 2's plan")
+	check_eq(_director.plan().number, 2, "tier 2's plan")
 	check(_director.is_rest_room(), "§8с.2 a rest as the middle one")
 	check_eq(_rooms.size(), before + 1, "room_started for the stairs")
 	if _rooms.size() > before:
@@ -230,7 +230,7 @@ func test_a_later_win_goes_up_the_stairs_to_tier_two() -> bool:
 	check(Tiers.FIGHTING.has(_director.room_type()), "a fighting room: %s" % _director.room_type())
 	var info := _director.room_info()
 	check_eq(int(info.get("level", 0)), 2, "room_info's tier")
-	check_eq(int(info.get("rooms", 0)), _director.run.tier.size(), "of tier 2's rooms")
+	check_eq(int(info.get("rooms", 0)), _director.plan().size(), "of tier 2's rooms")
 	check(RoomTemplates.tier_pool(StringName(info.get("place_path", &"")), 2).has(StringName(info.get("template", &""))), "a place of tier 2's pool: %s" % info.get("template"))
 	# The summary counts the whole run's rooms (§8с.8): quit now.
 	check(_director.quit_run(), "quit mid-run")
@@ -360,7 +360,7 @@ func test_the_real_scene_goes_up_the_stairs_by_e() -> bool:
 	Input.action_release(&"interact")
 	await physics_frames(4)
 	check_eq(director.run.room, 1, "§8с.2 E: tier 2's room 1")
-	check(overlay.hud.get_room_text().begins_with("Ярус 2 · Цеха · комната 1/%d" % director.run.tier.size()), "the HUD: %s" % overlay.hud.get_room_text())
+	check(overlay.hud.get_room_text().begins_with("Ярус 2 · Цеха · комната 1/%d" % director.plan().size()), "the HUD: %s" % overlay.hud.get_room_text())
 	return true
 
 func test_the_record_says_the_tier() -> bool:

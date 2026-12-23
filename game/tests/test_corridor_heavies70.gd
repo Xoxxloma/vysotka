@@ -133,8 +133,8 @@ func _heavy_corridor(mirrored: bool) -> bool:
 	# (77.7: the run's first room may have been it - the seed's draw over the pool.)
 	_director.run.tier_used.erase(TierPlan.room_key(&"corridor_t", mirrored))
 	var room := 0
-	for index in range(1, _director.run.tier.size() + 1):
-		if _director.run.tier.type_of(index) == Tiers.HORDE:
+	for index in range(1, _director.plan().size() + 1):
+		if _director.plan().type_of(index) == Tiers.HORDE:
 			room = index
 	check(room > 0, "control: the tier has a horde room")
 	_knob(&"decree/force", float(Decree.ORDER.find(Decree.HEAVY) + 1))

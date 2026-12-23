@@ -140,8 +140,8 @@ func test_the_favourite_path_shut_at_the_first_fork_it_is_offered_at() -> bool:
 	director.begin(seed)
 	await physics_frames(3)
 	var fork := 0
-	for index in director.run.tier.size():
-		if fork == 0 and director.run.tier.rooms[index]["fork_after"]:
+	for index in director.plan().size():
+		if fork == 0 and director.plan().rooms[index]["fork_after"]:
 			fork = index + 1
 	check(fork > 0, "control: a fork")
 	director.run.room = fork

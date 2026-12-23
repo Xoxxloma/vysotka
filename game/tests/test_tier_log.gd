@@ -93,7 +93,7 @@ func _build(shop_scrap: int = -1, rewards: bool = false) -> void:
 
 
 func _enter(type: StringName, path: StringName = &"") -> void:
-	var plan := _director.run.tier
+	var plan := _director.plan()
 	for room in range(1, plan.size() + 1):
 		if plan.type_of(room) == type:
 			_director.run.room = room
@@ -137,7 +137,7 @@ func test_the_tiers_waves_keep_the_knobs_of_pressure() -> bool:
 ## Rules §8в.15 (R-52): a fight of the second half brings 1-2 kamikazes or jumpers in its last wave - their own scenes.
 func test_the_late_specials_come_in_the_last_wave() -> bool:
 	await _build()
-	var plan := _director.run.tier
+	var plan := _director.plan()
 	for room in range(1, plan.size() + 1):
 		if plan.type_of(room) == Tiers.FIGHT:
 			plan.rooms[room - 1]["second_half"] = true
@@ -182,7 +182,7 @@ func test_the_record_of_the_guards_broken() -> bool:
 func test_the_record_of_a_tier() -> bool:
 	await _build()
 	# A fight on the stairs, cleared: its choice of three, one taken; the fork after it.
-	var plan := _director.run.tier
+	var plan := _director.plan()
 	var fork_room := -1
 	for room in range(1, plan.size() + 1):
 		if plan.rooms[room - 1]["fork_after"] and plan.type_of(room) == Tiers.FIGHT:
@@ -552,7 +552,7 @@ func test_the_record_of_the_choices_of_8b() -> bool:
 		check_eq([item["kind"], item["offered"], item["taken"], int(item["room"]), item["type"]], ["upgrade", names, String(offered[0]), room, "fight"], "what was offered, taken, in which room")
 		check(float(item["screen_sec"]) >= 0.15, "the screen's seconds: %s" % item["screen_sec"])
 	# A fork: what the path taken did to the run after it.
-	var plan := _director.run.tier
+	var plan := _director.plan()
 	var fork: int = plan.forks()[0]
 	_director.run.room = fork
 	_director.start_room()

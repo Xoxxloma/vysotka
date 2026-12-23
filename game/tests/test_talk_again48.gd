@@ -58,8 +58,8 @@ func _in_the_event(event: StringName, tier: int, seed: int) -> Resident:
 		_director.basement_talk().exit_asked.emit()
 		await physics_frames(4)
 	var room := 0
-	for index in _director.run.tier.size():
-		if _director.run.tier.type_of(index + 1) == Tiers.EVENT:
+	for index in _director.plan().size():
+		if _director.plan().type_of(index + 1) == Tiers.EVENT:
 			room = index + 1
 	check(room >= 4, "control: tier %d's event room: %d" % [tier, room])
 	_director.run.room = room

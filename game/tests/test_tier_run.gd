@@ -142,7 +142,7 @@ func test_the_tier_runs_from_its_first_room_to_the_boss() -> bool:
 	_build()
 	_director.begin(4242)
 	await physics_frames(3)
-	var plan := _director.run.tier
+	var plan := _director.plan()
 	check(plan != null, "§8а the run is a tier")
 	if plan == null:
 		return true
@@ -195,7 +195,7 @@ func test_a_rest_heals_tier_rest_heal_and_the_path_its_creeps() -> bool:
 	Tuning.add_modifier(SOURCE, &"tier/rest_heal", Tuning.Op.SET, 20.0)
 	_director.begin(4242)
 	await physics_frames(3)
-	var plan := _director.run.tier
+	var plan := _director.plan()
 	_player.health.hp = 10.0
 	for room in range(1, plan.size()):
 		if plan.type_of(room) == Tiers.REST:
@@ -229,7 +229,7 @@ func test_the_boss_falling_wins_the_tier() -> bool:
 	_build()
 	_director.begin(4242)
 	await physics_frames(3)
-	_director.run.room = _director.run.tier.size()
+	_director.run.room = _director.plan().size()
 	_director.start_room()
 	await physics_frames(3)
 	check_eq(_director.room_type(), Tiers.BOSS, "control: the boss's room")
@@ -318,7 +318,7 @@ func test_the_boss_is_seeded_by_the_run() -> bool:
 		var seeded: Array[int] = []
 		_director.begin(4242)
 		await physics_frames(3)
-		_director.run.room = _director.run.tier.size()
+		_director.run.room = _director.plan().size()
 		_director.start_room()
 		await physics_frames(2)
 		for enemy in _waves.get_enemies():

@@ -88,9 +88,9 @@ static func _text(id: StringName, part: String) -> String:
 
 func test_the_tour_the_residents_alone_lap_after_lap() -> bool:
 	await _run(1.0, 3771)
-	check_eq(_director.run.tier.size(), 5, "the tour: tier 1's five rooms")
+	check_eq(_director.plan().size(), 5, "the tour: tier 1's five rooms")
 	for room in range(1, 6):
-		check_eq(_director.run.tier.type_of(room), Tiers.EVENT, "the tour: room %d a resident's" % room)
+		check_eq(_director.plan().type_of(room), Tiers.EVENT, "the tour: room %d a resident's" % room)
 	var seen: Array[Array] = []
 	for step in 20:
 		seen.append(_room_now())
@@ -200,15 +200,15 @@ func test_the_foreman_s_competition_its_prize_with_no_rival() -> bool:
 func test_off_the_plan_and_the_rules_as_before() -> bool:
 	await _run(0.0, 3774)
 	var types: Array[StringName] = []
-	for room in range(1, _director.run.tier.size() + 1):
-		types.append(_director.run.tier.type_of(room))
+	for room in range(1, _director.plan().size() + 1):
+		types.append(_director.plan().type_of(room))
 	var plan := TierPlan.build(3774)
 	var want: Array[StringName] = []
 	for room in range(1, plan.size() + 1):
 		want.append(plan.type_of(room))
 	check_eq(types, want, "event/tour 0: the tier's plan as before")
 	check(types.has(Tiers.BOSS) and types.has(Tiers.FIGHT), "control: fights and the boss in it")
-	check_eq(NeighbourTour.lap_of(_director.run.tier, 1), 0, "event/tour 0: no tour room")
+	check_eq(NeighbourTour.lap_of(_director.plan(), 1), 0, "event/tour 0: no tour room")
 	var health: Health = (_scene.get(&"player") as Node).get(&"health")
 	check(not health.never_dies, "event/tour 0: the hero may die")
 	check_eq(Psychosis.ceiling, Psychosis.MAX, "event/tour 0: the breakdown at 100")
