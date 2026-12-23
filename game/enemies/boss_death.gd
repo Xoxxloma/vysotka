@@ -10,6 +10,10 @@ signal body_left
 
 ## Her body in the room (and CharacterVisual.CORPSES_GROUP, as every corpse).
 const BODY_GROUP := &"trio_body"
+const TUNING: Dictionary[StringName, float] = {
+	&"boss/death_sec": 1.45,  # Her fall onto her back after the finale's glitch (the clip's own pace).
+	&"boss/fall_line_sec": 2.95,  # Her last words over her (BossDeath.last_words) - the glitch and the fall.
+}
 ## Her heads in her lines' keys (BOSS_FALL_<HEAD>_<N> here, BOSS_REMEMBER_<HEAD>_<N> of her entrance).
 const HEADS: Dictionary[StringName, String] = {Boss.COOK: "COOK", Boss.CLEANER: "CLEANER", Boss.CONCIERGE: "WARDEN"}
 const BODY_NAME := "TrioBody"

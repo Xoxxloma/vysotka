@@ -218,17 +218,17 @@ func test_the_concierge_s_round_and_no_keys_in_a_crowd() -> bool:
 	boss.own_moves = false
 	boss.perform(Boss.WHISTLE)
 	var waited := 0.0
-	while waited < 3.0 and boss.my_creeps().size() < 4:
+	while waited < 3.0 and boss.tenants.my_creeps().size() < 4:
 		await physics_frames(1)
 		waited += FRAME
-	check(boss.my_creeps().size() >= 4, "control: 4 of her creeps out")
-	boss.keys_in(0.0)
-	check(not boss.keys_may(false) and not boss.keys_may(true), "§7а.12 no keys with 4 of her creeps out")
+	check(boss.tenants.my_creeps().size() >= 4, "control: 4 of her creeps out")
+	boss.tenants.keys_in(0.0)
+	check(not boss.tenants.keys_may(false) and not boss.tenants.keys_may(true), "§7а.12 no keys with 4 of her creeps out")
 	boss.own_moves = true
 	seen = await _watch(boss, 3.0, 6.0)
 	var keys := 0
 	for windup: Dictionary in seen["windups"]:
-		if windup["attack"] == Boss.KEYS and boss.my_creeps().size() >= 4:
+		if windup["attack"] == Boss.KEYS and boss.tenants.my_creeps().size() >= 4:
 			keys += 1
 	check_eq(keys, 0, "§7а.12 «Обход» throws no keys with 4 of her creeps out")
 	return true
@@ -332,5 +332,5 @@ func test_her_check_may_come_at_her_first_move() -> bool:
 	boss.become(Boss.CONCIERGE)
 	boss.own_moves = false
 	await _hold(boss.tune(&"boss/recover"), AT + Vector3(0.0, 0.0, 6.5))
-	check(boss.check_may(), "§7а.12 her check may come at her first move (check_first %.1f)" % boss.tune(&"boss/concierge/check_first"))
+	check(boss.tenants.check_may(), "§7а.12 her check may come at her first move (check_first %.1f)" % boss.tune(&"boss/concierge/check_first"))
 	return true

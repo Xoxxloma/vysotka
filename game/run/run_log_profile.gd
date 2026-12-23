@@ -67,8 +67,6 @@ const SCALES: Dictionary = {
 const FIST_TAGS: Array[StringName] = [&"", &"punch", &"finisher", &"dash_strike", &"strike"]
 ## Each blow's base damage by its tag (E1's "base"); the series' punch otherwise.
 const BASE_BY_TAG: Dictionary = {&"finisher": &"fists/finisher_damage", &"strike": &"strike/solo_damage", &"dash_strike": &"player/dash_strike_damage"}
-## The Trio's blows whose hits carry another tag (the rest - its own name).
-const BOSS_HIT_OF: Dictionary = {&"knives": "knife", &"collapse": "chunk"}
 
 ## Script -> its State enum (its base's), for _state_name.
 static var _enums: Dictionary = {}
@@ -316,15 +314,8 @@ static func _enum_of(script: Script) -> Dictionary:
 
 ## The attack `enemy` tries entering State `state` ("<role>_<attack>" as
 ## RunLog.attack_of names its blow): the body's own word (Actor.attack_tried); "" when that State is no attack.
-static func try_of(enemy: Enemy, state: String) -> String:
+static func try_of(enemy: Enemy, _state: String) -> String:
 	var attack := enemy.attack_tried()
-	if enemy is Boss:
-		attack = {"LUNGE": "lunge", "WINDUP": "windup", "CHARGE": "charge"}.get(state, "")
-		# The Trio's attempt by the blow she winds up, named as its
-		# hit is (RunLog.attack_of: «boss_<tag>») - boss_mop tried and boss_mop landed.
-		var blow := (enemy as Boss).attack
-		if not attack.is_empty() and blow != &"":
-			attack = BOSS_HIT_OF.get(blow, String(blow))
 	if attack.is_empty() or enemy.role == &"":
 		return ""
 	return "%s_%s" % [enemy.role, attack]

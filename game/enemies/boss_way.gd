@@ -2,6 +2,9 @@
 ## pushes whom it finds, where the hero will be. Geometry of a body and its aim; no class_name, preload it.
 extends RefCounted
 
+## A run's or a lunge's first moment counts no crash (what the step before it touched).
+const SETTLE := 0.05
+
 
 ## True when the last step of `body` met something ahead along `aim` (flat, unit).
 static func hit_ahead(body: CharacterBody3D, aim: Vector3) -> bool:

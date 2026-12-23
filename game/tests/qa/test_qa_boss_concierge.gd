@@ -97,11 +97,11 @@ func _thin_her_crowd() -> void:
 ## Waits (thinning her crowd) up to `limit` s for her shield; true when it is up.
 func _wait_shield(limit: float) -> bool:
 	var until := clock.now + limit
-	while clock.now < until and not bool(_b.get(&"shielded")):
+	while clock.now < until and not (_b as Boss).tenants.shielded:
 		place_player(_hero_at)
 		_thin_her_crowd()
 		await physics_frames(1)
-	return bool(_b.get(&"shielded"))
+	return (_b as Boss).tenants.shielded
 
 
 func test_her_numbers_are_the_rules() -> bool:
@@ -197,7 +197,7 @@ func test_under_her_shield_she_is_unhurt_stands_still_and_does_not_whistle() -> 
 	for creep in _her_creeps():
 		known[creep.get_instance_id()] = true
 	var until := clock.now + 10.0
-	while clock.now < until and bool(_b.get(&"shielded")):
+	while clock.now < until and (_b as Boss).tenants.shielded:
 		place_player(_hero_at)
 		await physics_frames(1)
 		moved = maxf(moved, flat_distance(_b.global_position, at))
@@ -340,7 +340,7 @@ func test_her_whistle_brings_phantoms_within_8_never_in_the_shield_wave() -> boo
 			# Her wait of this turn read check_first as it began (Boss.check_in): run down to now.
 			check_let = true
 			unknob(&"boss/concierge/check_first")
-			(_b as Boss).check_in(0.0)
+			(_b as Boss).tenants.check_in(0.0)
 		for enemy in all:
 			if not enemy.has_meta(shield) and enemy.is_active():
 				kill(enemy)
@@ -380,7 +380,7 @@ func test_no_shield_late_in_her_turn_and_at_her_switch_it_falls_and_her_creeps_l
 	await game_seconds(0.5)
 	var hers: Array[Enemy] = _her_creeps()
 	check(not hers.is_empty(), "control: her creeps are out")
-	(_b as Boss).change_in(0.05)
+	(_b as Boss).turns.change_in(0.05)
 	var waited := clock.now + 3.0
 	while clock.now < waited and _b.get(&"persona") == &"concierge" and not bool(_b.call(&"is_glitching")):
 		await physics_frames(1)

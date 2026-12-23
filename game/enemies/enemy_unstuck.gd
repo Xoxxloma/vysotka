@@ -196,7 +196,7 @@ func _touched_a_body() -> bool:
 ## once it stops). The sidestep's own squeeze meets only a body that stands still; walking bodies could pin one
 ## another in a corner for good.
 func _unjam(delta: float) -> void:
-	if not e.squeezes():
+	if e.has_trait(Traits.NO_SQUEEZE):
 		return  # Its bodies' layers are its own (the Trio: the charge, the finale).
 	var here := Vector2(e.global_position.x, e.global_position.z)
 	var went := here.distance_to(_jam_was) if _jam_was.is_finite() else INF

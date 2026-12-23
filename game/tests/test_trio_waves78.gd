@@ -146,7 +146,7 @@ func test_the_wave_s_length_by_the_seed_within_its_range_no_two_singles() -> boo
 		var sizes: Dictionary[int, bool] = {}
 		var doubles := 0
 		for value in 40:
-			boss.rng().seed = 7800 + value
+			boss.combos.rng.seed = 7800 + value
 			boss.combos.draw_wave(boss)
 			var plan: Array[StringName] = boss.combos.wave_plan
 			sizes[plan.size()] = true
@@ -206,8 +206,8 @@ func _force(boss: Boss, name: StringName, away: float) -> void:
 		waited += FRAME
 	boss.combos.cut(boss)
 	# The concierge's keys and whistle due now (her pauses between them are not this test's).
-	boss.keys_in(0.0)
-	boss.whistle_in(0.0)
+	boss.tenants.keys_in(0.0)
+	boss.tenants.whistle_in(0.0)
 	for one: Dictionary in DOUBLES.DOUBLES[boss.persona]:
 		if one["name"] == name:
 			boss.combos.combo = one
@@ -271,18 +271,18 @@ func test_the_cleaner_s_doubles_bring_the_collapse() -> bool:
 	# «Швабра + обвал»: the collapse as the sweep's windup begins.
 	await _force(boss, &"mop_collapse", 2.0)
 	check(await _till_windup(boss, Boss.MOP, 2.0), "control: the sweep")
-	check(not boss.falls().is_empty(), "78.7 «швабра + обвал»: the collapse with the sweep")
+	check(not boss.hazards.falls().is_empty(), "78.7 «швабра + обвал»: the collapse with the sweep")
 	await _hold(boss, 4.0, 2.0)
 	# «Разгон + обвал за спиной»: the aimed chunks behind him on her line.
 	boss.global_position = AT
 	await _force(boss, &"charge_collapse", 3.0)
 	check(await _till_windup(boss, Boss.CHARGE, 3.0), "control: her run")
-	check(not boss.falls().is_empty(), "78.7 «разгон + обвал»: the collapse with her run")
+	check(not boss.hazards.falls().is_empty(), "78.7 «разгон + обвал»: the collapse with her run")
 	var hero := Flat.of(_player.global_position)
 	var way := boss.direction_to_target()
 	var behind := 0
 	var spots: Array[Vector3] = []
-	for fall: Dictionary in boss.falls():
+	for fall: Dictionary in boss.hazards.falls():
 		if not bool(fall["aimed"]):
 			spots.append(fall["at"])
 	# The first may have begun to fall already: its chunk.
@@ -323,14 +323,14 @@ func test_the_concierge_s_doubles_throw_with_the_keys() -> bool:
 	# «Ключи + свисток»: her creeps come as the keys fly.
 	await _force(boss, &"keys_whistle", 6.0)
 	check(await _till_windup(boss, Boss.KEYS, 6.0), "control: her keys")
-	var before: int = boss.my_creeps().size()
+	var before: int = boss.tenants.my_creeps().size()
 	waited = 0.0
 	while waited < 2.0 and boss.state == Boss.State.WINDUP:
 		await _hold(boss, FRAME, 6.0)
 		waited += FRAME
 	await _hold(boss, FRAME * 2.0, 6.0)
 	check(not _player.get_tree().get_nodes_in_group(BossKeysThrow.GROUP).is_empty(), "78.7 «ключи + свисток»: the keys fly")
-	check(boss.my_creeps().size() > before, "78.7 and her creeps come with them")
+	check(boss.tenants.my_creeps().size() > before, "78.7 and her creeps come with them")
 	return true
 
 
@@ -343,10 +343,10 @@ func test_the_concierge_s_wave_ends_short_in_her_crowd() -> bool:
 	boss.own_moves = false
 	boss.perform(Boss.WHISTLE)
 	var waited := 0.0
-	while waited < 3.0 and boss.my_creeps().size() < roundi(boss.tune(&"boss/concierge/keys_crowd")):
+	while waited < 3.0 and boss.tenants.my_creeps().size() < roundi(boss.tune(&"boss/concierge/keys_crowd")):
 		await _hold(boss, FRAME, 6.0)
 		waited += FRAME
-	check(not boss.keys_may(true), "control: her crowd out, no keys")
+	check(not boss.tenants.keys_may(true), "control: her crowd out, no keys")
 	await _hold(boss, 1.0, 6.0)
 	boss.combos.cut(boss)
 	boss.combos.wave.assign([COMBOS.DOUBLE, COMBOS.SINGLE])

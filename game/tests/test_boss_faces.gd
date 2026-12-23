@@ -67,9 +67,9 @@ func test_the_cook_s_ladle_boiling_water_and_knives() -> bool:
 	boss.perform(Boss.KNIVES)
 	# QA Q-26: each knife starts in front of her, beyond her body, on its line.
 	var centre := Flat.of(boss.global_position)
-	for direction: Vector3 in boss.knife_directions():
-		var start := boss.knife_start(direction) - centre
-		check(start.dot(direction) >= boss.body_radius + Boss.KNIFE_FRONT - 0.01 and start.dot(boss.aim()) > 0.0, "Q-26 a knife starts in front of her: %s" % start)
+	for direction: Vector3 in boss.ladle.knife_directions(boss.aim()):
+		var start := boss.ladle.knife_start(direction) - centre
+		check(start.dot(direction) >= boss.body_radius + Boss.LADLE_PART.KNIFE_FRONT - 0.01 and start.dot(boss.aim()) > 0.0, "Q-26 a knife starts in front of her: %s" % start)
 	await _run(boss.tune(&"boss/cook/knives_windup") + 0.02)
 	var knives := _player.get_tree().get_nodes_in_group(BossKnife.KNIFE_GROUP)
 	check_eq(knives.size(), roundi(boss.tune(&"boss/cook/knives_count")), "§7а.4 a fan of 7 knives")
@@ -224,25 +224,25 @@ func test_the_loop_s_phantoms_come_with_her_whistle() -> bool:
 	controller.add_psychosis(80.0, false)
 	check(controller.is_enabled() and controller.psychosis_total() >= 70.0, "the loop at psychosis 80")
 	boss.become(Boss.CONCIERGE)
-	boss.whistle_in(1000.0)
+	boss.tenants.whistle_in(1000.0)
 	boss.perform(Boss.WHISTLE)
 	await _run(boss.tune(&"boss/concierge/whistle_windup") + 2.5)
-	var mine := boss.my_creeps()
+	var mine := boss.tenants.my_creeps()
 	var phantoms := mine.filter(func(creep: Node) -> bool: return Phantom.is_phantom(creep))
 	check(phantoms.size() >= 3 and phantoms.size() <= 4, "§8в.12 3-4 phantoms with her whistle at 70+: %d" % phantoms.size())
 	check(mine.size() - phantoms.size() >= 4 and mine.size() - phantoms.size() <= 5, "her 4-5 creeps as before")
 	check(mine.size() <= 8, "§8в.12 within her 8: %d" % mine.size())
 	boss.perform(Boss.WHISTLE)
 	await _run(boss.tune(&"boss/concierge/whistle_windup") + 2.5)
-	check(boss.my_creeps().size() <= 8, "§8в.12 a second whistle: still no more than 8: %d" % boss.my_creeps().size())
-	for creep in boss.my_creeps():
+	check(boss.tenants.my_creeps().size() <= 8, "§8в.12 a second whistle: still no more than 8: %d" % boss.tenants.my_creeps().size())
+	for creep in boss.tenants.my_creeps():
 		creep.queue_free()
 	await _run(0.2)
 	boss.perform(Boss.CHECK)
 	await _run(boss.tune(&"boss/concierge/check_windup") + 2.5)
-	var wave := boss.shield_wave()
+	var wave := boss.tenants.shield_wave()
 	check(not wave.is_empty() and wave.all(func(creep: Node) -> bool: return not Phantom.is_phantom(creep)), "§8в.12 never a phantom in her shield's wave")
-	check(boss.my_creeps().all(func(creep: Node) -> bool: return not Phantom.is_phantom(creep)), "nor with it")
+	check(boss.tenants.my_creeps().all(func(creep: Node) -> bool: return not Phantom.is_phantom(creep)), "nor with it")
 	_end()
 	return true
 
@@ -380,7 +380,7 @@ func test_the_keys_flight_drawn_to_where_they_go() -> bool:
 			&"boss/concierge/keys_pause_max", &"boss/concierge/keys_pause_crowd"]:
 		Tuning.add_modifier(SOURCE, knob, Tuning.Op.SET, 1000.0)
 	boss.become(Boss.CONCIERGE)
-	boss.whistle_in(1000.0)
+	boss.tenants.whistle_in(1000.0)
 	_player.global_position = AT + Vector3(0.0, 0.0, 5.0)
 	boss.perform(Boss.KEYS)
 	var keys: BossKeysThrow = null
@@ -441,7 +441,7 @@ func test_the_concierge_s_keys_whistle_and_check() -> bool:
 	boss.become(Boss.CONCIERGE)
 	# Her waves' keys wait for no pause between keys - her own moves off.
 	boss.own_moves = false
-	boss.whistle_in(1000.0)
+	boss.tenants.whistle_in(1000.0)
 	var line := AT + Vector3(0.0, 0.0, 5.0)
 	_player.global_position = line
 	boss.perform(Boss.KEYS)
@@ -457,18 +457,18 @@ func test_the_concierge_s_keys_whistle_and_check() -> bool:
 	boss.shield_broken.connect(func(cause: StringName) -> void: shields.append(cause))
 	boss.perform(Boss.WHISTLE)
 	await _run(boss.tune(&"boss/concierge/whistle_windup") + 2.5)
-	var mine := boss.my_creeps().size()
+	var mine := boss.tenants.my_creeps().size()
 	check(mine >= 4 and mine <= 5, "§7а.4 the whistle: 4-5 creeps of hers: %d" % mine)
 	boss.perform(Boss.WHISTLE)
 	await _run(boss.tune(&"boss/concierge/whistle_windup") + 2.5)
-	check(boss.my_creeps().size() <= 8, "§7а.4 no more than 8 on the floor: %d" % boss.my_creeps().size())
-	for creep in boss.my_creeps():
+	check(boss.tenants.my_creeps().size() <= 8, "§7а.4 no more than 8 on the floor: %d" % boss.tenants.my_creeps().size())
+	for creep in boss.tenants.my_creeps():
 		creep.queue_free()
 	await _run(0.2)
 	boss.perform(Boss.CHECK)
 	await _run(boss.tune(&"boss/concierge/check_windup") + 2.5)
-	check(boss.shielded, "§7а.4 the check: her shield")
-	var wave := boss.shield_wave()
+	check(boss.tenants.shielded, "§7а.4 the check: her shield")
+	var wave := boss.tenants.shield_wave()
 	check(wave.size() >= 4 and wave.size() <= 6, "its own wave of 4-6: %d" % wave.size())
 	check(wave.all(func(creep: Enemy) -> bool: return creep.get_node_or_null(^"Armband") != null), "with amber armbands")
 	var hp := boss.health.hp
@@ -477,21 +477,21 @@ func test_the_concierge_s_keys_whistle_and_check() -> bool:
 	for creep in wave:
 		creep.hurtbox.take_hit(HitInfo.make(1000.0, HitInfo.KIND_MELEE, _player))
 	await _run(0.2)
-	check(not boss.shielded and shields == [&"wave"], "§7а.4 its wave dead: the shield broken: %s" % [shields])
+	check(not boss.tenants.shielded and shields == [&"wave"], "§7а.4 its wave dead: the shield broken: %s" % [shields])
 	check(boss.state == Boss.State.RECOVERY and boss.state_left() > boss.tune(&"boss/concierge/check_stun") - 0.4, "§7а.4 stunned 2 s")
 	await _run(2.5)
 	boss.perform(Boss.CHECK)
 	await _run(boss.tune(&"boss/concierge/check_windup") + 2.5)
-	check(boss.shielded, "control: the shield again")
+	check(boss.tenants.shielded, "control: the shield again")
 	await _run(2.5)
-	for creep in boss.my_creeps():
+	for creep in boss.tenants.my_creeps():
 		creep.queue_free()
 	await _run(0.2)
 	boss.perform(Boss.CHECK)
 	await _run(boss.tune(&"boss/concierge/check_windup") + 2.5)
 	boss.change_now(Boss.COOK)
-	check(not boss.shielded and shields.back() == &"change", "§7а.5 her change: the shield falls: %s" % [shields])
-	var going := boss.leaving_count()
+	check(not boss.tenants.shielded and shields.back() == &"change", "§7а.5 her change: the shield falls: %s" % [shields])
+	var going := boss.tenants.leaving_count()
 	check(going >= 4, "§7а.5 her creeps go: %d" % going)
 	await _run(boss.tune(&"boss/concierge/leave_sec") + 0.3)
 	var left := _player.get_tree().get_nodes_in_group(Groups.ENEMIES).filter(func(n: Node) -> bool: return n.has_meta(Boss.TENANT_META) and not n.is_queued_for_deletion())

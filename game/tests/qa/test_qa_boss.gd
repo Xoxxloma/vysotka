@@ -223,7 +223,7 @@ func test_75_percent_switches_her_early_to_the_next_in_turn() -> bool:
 	check(at > 0.0 and changes[0][2] == &"health", "§7a.5 at 75 %% an early switch: %s" % [changes])
 	check_eq(changes[0][1] if not changes.is_empty() else &"", &"cleaner", "§7a.5 to the next in turn (the cleaner)")
 	check(not _has_phase(2) and not _has_phase(3), "§7a.5 still phase 1: %s" % [phases])
-	check_near(float(_b.call(&"switch_left")), 15.0, "§7a.5 the timer reset to 15 s", 0.3)
+	check_near((_b as Boss).turns.switch_left(), 15.0, "§7a.5 the timer reset to 15 s", 0.3)
 	await finish()
 	return true
 
@@ -342,10 +342,10 @@ func test_in_phase_2_the_35_percent_brings_phase_3() -> bool:
 func test_a_stun_cuts_5_s_once_a_turn_never_in_phase_1() -> bool:
 	_b = await _setup(6806)
 	await game_seconds(2.0)
-	var left := float(_b.call(&"switch_left"))
+	var left := (_b as Boss).turns.switch_left()
 	_b.stun(2.0)
 	await physics_frames(1)
-	check_near(float(_b.call(&"switch_left")), left - TICK, "§7a.5 in phase 1 a stun cuts nothing", 2.0 * TICK)
+	check_near((_b as Boss).turns.switch_left(), left - TICK, "§7a.5 in phase 1 a stun cuts nothing", 2.0 * TICK)
 	await finish()
 	_b = await _setup(6807, {&"boss/switch_sec_1": 1.0})
 	var until := clock.now + 12.0
@@ -355,14 +355,14 @@ func test_a_stun_cuts_5_s_once_a_turn_never_in_phase_1() -> bool:
 	while bool(_b.call(&"is_glitching")):
 		await physics_frames(1)
 	await game_seconds(1.0)
-	left = float(_b.call(&"switch_left"))
+	left = (_b as Boss).turns.switch_left()
 	_b.stun(2.0)
 	await physics_frames(1)
-	check_near(float(_b.call(&"switch_left")), left - 5.0 - TICK, "§7a.5 in phase 2 a stun cuts 5 s", 2.0 * TICK)
-	left = float(_b.call(&"switch_left"))
+	check_near((_b as Boss).turns.switch_left(), left - 5.0 - TICK, "§7a.5 in phase 2 a stun cuts 5 s", 2.0 * TICK)
+	left = (_b as Boss).turns.switch_left()
 	_b.stun(2.0)
 	await physics_frames(1)
-	check_near(float(_b.call(&"switch_left")), left - TICK, "§7a.5 once a turn: a second stun cuts nothing", 2.0 * TICK)
+	check_near((_b as Boss).turns.switch_left(), left - TICK, "§7a.5 once a turn: a second stun cuts nothing", 2.0 * TICK)
 	await finish()
 	return true
 

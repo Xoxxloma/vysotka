@@ -136,7 +136,7 @@ func tick_lunge(delta: float, time_left: float) -> void:
 	_strike_on(here)
 	_time += delta
 	var left := _length - here.distance_to(_from)
-	if left <= LUNGE_LEFT or time_left <= 0.0 or (_time > Boss.CHARGE_SETTLE and WAY.hit_ahead(b, b.aim())):
+	if left <= LUNGE_LEFT or time_left <= 0.0 or (_time > WAY.SETTLE and WAY.hit_ahead(b, b.aim())):
 		_land()
 		return
 	b.move_velocity = b.aim() * minf(lunge_speed(), left / maxf(delta, 0.0001))

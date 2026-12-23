@@ -88,6 +88,8 @@ var played: Array[StringName] = []
 ## No double may come where one is due after a single (and her keys are not out): the wave ends short.
 var _short: bool = false
 var doubles := DOUBLES_RUN.new()
+## Her fight's randomness (the Boss's, by the run's seed): her waves and combos drawn from it.
+var rng: RandomNumberGenerator
 ## §7а.11: name -> {started, finished, hero_damage} (the hero's health lost in it); WAVES -> {count, steps,
 ## doubles}.
 var tally: Dictionary = {}
@@ -98,7 +100,7 @@ var _hero_hp: float = -1.0
 ## {"wait": seconds}.
 func next(boss: Boss) -> Dictionary:
 	if shield_wait:
-		if boss.shielded:
+		if boss.tenants.shielded:
 			return {"wait": LOOK_AGAIN}
 		# Broken: its stun was the hero's (Boss._break_shield); the wave goes on, or is over.
 		_end(boss, true)
@@ -135,7 +137,7 @@ func after(boss: Boss, blow: StringName, pause: float) -> float:
 			boss.window_opened.emit(blow, pause)
 		return pause
 	step += 1
-	if blow == Boss.CHECK and boss.shielded:
+	if blow == Boss.CHECK and boss.tenants.shielded:
 		shield_wait = true
 		return LOOK_AGAIN
 	if _more(boss):
@@ -225,12 +227,12 @@ func _open(boss: Boss, name: StringName, blow: StringName) -> float:
 func draw_wave(boss: Boss) -> void:
 	var phase := clampi(boss.phase, 1, 3)
 	var low := maxi(roundi(boss.tune(StringName("boss/wave_min_%d" % phase))), 1)
-	var size := boss.rng().randi_range(low, maxi(roundi(boss.tune(StringName("boss/wave_max_%d" % phase))), low))
+	var size := rng.randi_range(low, maxi(roundi(boss.tune(StringName("boss/wave_max_%d" % phase))), low))
 	var single_after := boss.tune(StringName("boss/wave_single_%d" % phase))
 	wave_plan.clear()
 	var previous := DOUBLE
 	for k in size:
-		var kind := DOUBLE if previous == SINGLE else (SINGLE if boss.rng().randf() < single_after else DOUBLE)
+		var kind := DOUBLE if previous == SINGLE else (SINGLE if rng.randf() < single_after else DOUBLE)
 		wave_plan.append(kind)
 		previous = kind
 	wave = wave_plan.duplicate()
@@ -255,7 +257,7 @@ func _pick_step(boss: Boss) -> Dictionary:
 		pick = doubles.pick(boss, last_name)
 		kind = DOUBLE
 	if pick.is_empty():
-		_short = kind == DOUBLE and last_kind == SINGLE and not boss.keys_out()
+		_short = kind == DOUBLE and last_kind == SINGLE and not boss.tenants.keys_out()
 		return {}
 	wave.pop_front()
 	last_kind = kind
@@ -290,20 +292,20 @@ func _next_step(boss: Boss) -> Dictionary:
 			CHARGE_LEAD:
 				return {"blow": Boss.CHARGE, "aim": WAY.lead_aim(boss, boss.tune(&"boss/cleaner/charge_lead"))}
 			KEYS_SECOND:
-				if boss.keys_out():
+				if boss.tenants.keys_out():
 					return {"wait": LOOK_AGAIN}
-				if boss.keys_may(true):
+				if boss.tenants.keys_may(true):
 					return {"blow": Boss.KEYS, "aim": second_keys(boss)}
 			WHISTLE_IF:
-				if boss.whistle_may():
+				if boss.tenants.whistle_may():
 					return {"blow": Boss.WHISTLE}
 			Boss.KEYS:
-				if boss.keys_may(false):
+				if boss.tenants.keys_may(false):
 					return {"blow": Boss.KEYS}
 			KEYS_NOW:
-				if boss.keys_out():
+				if boss.tenants.keys_out():
 					return {"wait": LOOK_AGAIN}
-				if boss.keys_may(true):
+				if boss.tenants.keys_may(true):
 					return {"blow": Boss.KEYS}
 			_:
 				return {"blow": token}
@@ -322,7 +324,7 @@ func _more(boss: Boss, from: int = -1) -> bool:
 				if boss.phase >= 2:
 					return true
 			WHISTLE_IF:
-				if boss.whistle_may():
+				if boss.tenants.whistle_may():
 					return true
 			_:
 				return true
@@ -343,9 +345,9 @@ func _pick(boss: Boss) -> Dictionary:
 			continue
 		if bool(one.get("far", false)) and distance <= boss.tune(&"boss/cook/lunge_len"):
 			continue
-		if bool(one.get("check", false)) and not boss.check_may():
+		if bool(one.get("check", false)) and not boss.tenants.check_may():
 			continue
-		if one["blows"][0] == Boss.KEYS and not bool(one.get("check", false)) and not boss.keys_may(false):
+		if one["blows"][0] == Boss.KEYS and not bool(one.get("check", false)) and not boss.tenants.keys_may(false):
 			continue
 		fit.append(one)
 	var fresh: Array[Dictionary] = []
@@ -354,7 +356,7 @@ func _pick(boss: Boss) -> Dictionary:
 			fresh.append(one)
 	if not fresh.is_empty():
 		fit = fresh
-	return {} if fit.is_empty() else fit[boss.rng().randi() % fit.size()]
+	return {} if fit.is_empty() else fit[rng.randi() % fit.size()]
 
 
 ## The first melee blow of `one` (its «near» is that blow's reach).

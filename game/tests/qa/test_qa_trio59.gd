@@ -83,7 +83,7 @@ func test_the_cook_s_lunge_a_red_strip_then_open_1_2_s_after_he_steps_aside() ->
 		var attack := StringName(boss.get(&"attack"))
 		var distance := flat_distance(player.global_position, boss.global_position)
 		if state == windup and (state != last_state or attack != last_attack):
-			trace.append("%.2f %s %.1fm left%d" % [clock.now, attack, distance, (boss as Boss).combo_left()])
+			trace.append("%.2f %s %.1fm left%d" % [clock.now, attack, distance, (boss as Boss).ladle.series_left()])
 		last_state = state
 		last_attack = attack
 		# Her window of another blow: the hero put OFF m off - her next «Под руку» begins with «Выпад».

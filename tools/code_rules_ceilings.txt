@@ -179,7 +179,7 @@ call | game/tests/qa/test_qa_bars25.gd | 3 | game-qa-setup | step 6
 call | game/tests/qa/test_qa_basement15.gd | 4 | game-qa-setup | step 6
 call | game/tests/qa/test_qa_board13.gd | 2 | game-qa-setup | step 6
 call | game/tests/qa/test_qa_boot19.gd | 33 | game-qa-setup | step 6
-call | game/tests/qa/test_qa_boss.gd | 19 | game-qa-setup | step 6
+call | game/tests/qa/test_qa_boss.gd | 12 | game-qa-setup | step 6
 call | game/tests/qa/test_qa_boss_cleaner.gd | 5 | game-qa-setup | step 6
 call | game/tests/qa/test_qa_boss_concierge.gd | 5 | game-qa-setup | step 6
 call | game/tests/qa/test_qa_boss_intro20.gd | 15 | game-qa-setup | step 6
@@ -510,9 +510,6 @@ extends-chain | game/audio/audio_director.gd | 1 | game-developer | step 1
 extends-chain | game/drum/chamber_fx.gd | 1 | game-developer | step 1
 extends-chain | game/drum/fx/chamber_blasts_look.gd | 1 | game-developer | step 1
 extends-chain | game/drum/lie_zone.gd | 1 | game-developer | step 1
-extends-chain | game/enemies/boss.gd | 1 | game-developer | step 1
-extends-chain | game/enemies/boss_blows.gd | 1 | game-developer | step 1
-extends-chain | game/enemies/boss_tenants.gd | 1 | game-developer | step 1
 extends-chain | game/run/card_levels.gd | 1 | game-developer | step 1
 extends-chain | game/run/run_director.gd | 1 | game-developer | step 1
 extends-chain | game/story/story_director.gd | 1 | game-developer-3 | step 1
@@ -2348,7 +2345,7 @@ pub-size | game/core/save/meta_store.gd | 59 | game-developer | step 1
 pub-size | game/drum/drum.gd | 38 | game-developer | step 2
 pub-size | game/drum/drum_controller.gd | 65 | game-developer | step 2
 pub-size | game/drum/trophies.gd | 31 | game-developer | step 2
-pub-size | game/enemies/boss_base.gd | 33 | game-developer | step 1
+pub-size | game/enemies/boss.gd | 36 | game-developer | step 3
 pub-size | game/enemies/brigade.gd | 54 | game-developer | step 1
 pub-size | game/enemies/enemy.gd | 71 | game-developer | step 1
 pub-size | game/player/player.gd | 50 | game-developer | step 1
@@ -2371,7 +2368,6 @@ pub-surface | game/art/hero_look.gd | 2 | game-developer-3 | step 1
 pub-surface | game/drum/drum_controller.gd | 4 | game-developer | step 2
 pub-surface | game/drum/module_effects.gd | 7 | game-developer | step 2
 pub-surface | game/drum/trophies.gd | 4 | game-developer | step 2
-pub-surface | game/enemies/boss.gd | 1 | game-developer | step 1
 pub-surface | game/enemies/brigade.gd | 6 | game-developer | step 1
 pub-surface | game/enemies/brute.gd | 1 | game-developer | step 1
 pub-surface | game/enemies/chief.gd | 2 | game-developer | step 1
@@ -2475,7 +2471,6 @@ string-access | game/drum/thorns_look.gd | 1 | game-developer | step 2
 string-access | game/enemies/boss.gd | 1 | game-developer | step 1
 string-access | game/enemies/boss_death.gd | 1 | game-developer | step 1
 string-access | game/enemies/boss_guards.gd | 1 | game-developer | step 1
-string-access | game/enemies/boss_tenants.gd | 7 | game-developer | step 1
 string-access | game/enemies/enemy.gd | 1 | game-developer | step 1
 string-access | game/enemies/piano_bite.gd | 1 | game-developer | step 1
 string-access | game/enemies/rivet.gd | 2 | game-developer | step 1

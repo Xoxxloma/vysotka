@@ -63,15 +63,15 @@ func pick(boss: Boss, last: StringName) -> Dictionary:
 			continue
 		if bool(one.get("lunge", false)) and distance > boss.tune(&"boss/cook/lunge_len"):
 			continue
-		if bool(one.get("keys", false)) and not boss.keys_may(true):
+		if bool(one.get("keys", false)) and not boss.tenants.keys_may(true):
 			continue
-		if bool(one.get("whistle", false)) and not boss.whistle_may():
+		if bool(one.get("whistle", false)) and not boss.tenants.whistle_may():
 			continue
 		fit.append(one)
 	var fresh := fit.filter(func(one: Dictionary) -> bool: return one["name"] != last)
 	if not fresh.is_empty():
 		fit.assign(fresh)
-	return {} if fit.is_empty() else fit[boss.rng().randi() % fit.size()]
+	return {} if fit.is_empty() else fit[boss.combos.rng.randi() % fit.size()]
 
 
 ## `one` begun (BossCombos): its throw waits for its blow's windup.
@@ -102,8 +102,8 @@ func draw(boss: Boss) -> void:
 		&"knives":
 			var starts := PackedVector3Array()
 			var ends := PackedVector3Array()
-			for direction in boss.knife_directions():
-				var start := boss.knife_start(direction)
+			for direction in boss.ladle.knife_directions(boss.aim()):
+				var start := boss.ladle.knife_start(direction)
 				starts.append(start)
 				ends.append(start + direction * KNIFE_LINE)
 			look.show_lines(starts, ends, KNIFE_LINE_WIDTH, Telegraph.ALPHA_ZONE)
@@ -145,21 +145,22 @@ func _throw(boss: Boss, with: StringName) -> void:
 	boss.figure.play_voice(SOUNDS.get(with, with), false)
 	match with:
 		&"knives":
-			boss.throw_knives()
+			boss.ladle.throw_knives(boss.aim())
 		&"boil":
 			Boss.BOILING.throw(boss, _dodge_spots(boss))
 		&"collapse":
-			boss.collapse()
+			boss.hazards.collapse()
 		COLLAPSE_BEHIND:
-			boss.collapse()
+			boss.hazards.collapse()
 			_behind(boss)
 		&"whistle":
-			if boss.whistle_may():
-				boss.whistle()
+			if boss.tenants.whistle_may():
+				boss.tenants.whistle()
 				boss.figure.say(Strings.of(Boss.LINE_CALL))
 		KEYS_CROSS:
-			var keys := BossKeysThrow.new().setup(boss, boss.weapon_point(), _way, boss.tune(&"boss/concierge/keys_reach"),
-				boss.tune(&"boss/concierge/keys_speed"), boss.tune(&"boss/concierge/keys_damage"))
+			var keys := BossKeysThrow.new().setup(boss, boss.figure.weapon_point(), _way, boss.tune(&"boss/concierge/keys_reach"),
+				boss.tune(&"boss/concierge/keys_speed"), boss.tune(&"boss/concierge/keys_damage")).clip_to(boss.telegraph.clip_rect)
+			keys.returned.connect(boss.tenants.keys_back)
 			boss.get_parent().add_child(keys)
 
 
@@ -188,7 +189,7 @@ func _behind(boss: Boss) -> void:
 	var past := Flat.of(boss.target.global_position) + way * boss.tune(&"boss/cleaner/collapse_behind")
 	var arena := boss.get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	var k := 0
-	for fall: Dictionary in boss.falls():
+	for fall: Dictionary in boss.hazards.falls():
 		if not bool(fall["aimed"]):
 			continue
 		var spot := past + side * BEHIND_SPREAD * BEHIND_STEPS[mini(k, BEHIND_STEPS.size() - 1)]

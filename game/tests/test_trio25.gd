@@ -145,14 +145,14 @@ func test_phases_2_3_keep_the_run_again_after_a_crash() -> bool:
 func _series(boss: Boss, hero: Vector3, aside: Vector3) -> Array:
 	var from := Flat.of(boss.global_position)
 	boss.perform(Boss.LADLE)
-	var blows: int = boss.combo_left()
+	var blows: int = boss.ladle.series_left()
 	var waited := 0.0
 	var first_done := false
 	# Till its end (§8яц.6: the blow from above, «Выпад» or the knives by where he is).
 	while waited < 3.0 and boss.attack == Boss.LADLE:
 		await physics_frames(1)
 		waited += 1.0 / 60.0
-		if boss.combo_left() < blows:
+		if boss.ladle.series_left() < blows:
 			first_done = true
 		_player.global_position = aside if first_done else hero
 		_player.health.heal(1000.0)
@@ -188,7 +188,7 @@ func test_the_ladle_s_step_never_into_the_hero() -> bool:
 	boss.become(Boss.COOK)
 	var got: Array = await _series(boss, hero, hero)
 	var gap := Flat.of(boss.global_position).distance_to(Flat.of(hero)) - boss.body_radius - Player.BODY_RADIUS
-	check(gap >= Boss.LADLE_STEP_GAP - 0.05, "§8яд.7 never a step into him: %.2f m between their bodies" % gap)
+	check(gap >= Boss.LADLE_PART.STEP_GAP - 0.05, "§8яд.7 never a step into him: %.2f m between their bodies" % gap)
 	check(float(_taken.get(Boss.LADLE_TAG, 0.0)) >= boss.tune(&"boss/cook/ladle_damage") * int(got[0]), "her blows still reach him: %s" % [_taken])
 	_end()
 	return true

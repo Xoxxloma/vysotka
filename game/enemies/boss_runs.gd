@@ -17,6 +17,36 @@ signal slipped
 const WAY := preload("res://enemies/boss_way.gd")
 
 const ROW := "cleaning"
+## The general cleaning (§7а.4): a charge across the room (two in phases 2-3), stunned when she crashes; a windup a
+## pair, phase 1 and `_late` for phases 2-3.
+const TUNING: Dictionary[StringName, float] = {
+	&"boss/cleaner/charge_windup": 0.7,
+	&"boss/cleaner/charge_windup_late": 0.6,
+	&"boss/cleaner/charge_rewindup": 0.35,
+	&"boss/cleaner/charge_speed": 18.0,
+	&"boss/cleaner/charge_damage": 20.0,
+	&"boss/cleaner/charge_push": 10.0,
+	&"boss/cleaner/charge_stun": 2.0,
+	&"boss/cleaner/charge_max_sec": 4.0,
+	## §8яд.7: her run no longer than 8 m - short of a wall she slips to a stop at its end (its last
+	## SLIP_SLIDE_SEC slowing); §8яц.7: then turns to him (red strip, turn_windup) and runs again - charge_turns
+	## runs a cleaning at most, the first counted; stunned charge_stun after the last.
+	&"boss/cleaner/charge_reach": 8.0,
+	&"boss/cleaner/turn_windup": 0.5,
+	&"boss/cleaner/charge_turns": 4.0,
+	## Mid-run she bends to him, °/s at most.
+	&"boss/cleaner/charge_steer": 60.0,
+}
+## How far her charge looks for its end; its clip, played again and again while she runs; her crash's shake.
+const CHARGE_REACH := 40.0
+const CHARGE_CLIP_SEC := 0.6
+const CRASH_SHAKE := 0.35
+## §8яд.7: the slip at a run's end - how long her slowing to a stop
+## would take at the run's speed (its distance inside `boss/cleaner/charge_reach`).
+const SLIP_SLIDE_SEC := 0.25
+## The slip ends below this speed (m/s) or this short of the run's end (m).
+const SLIP_STOP_SPEED := 0.6
+const SLIP_STOP_LEFT := 0.05
 ## Her body on a run's way: the bodies she passes through.
 const THROUGH := Layers.ENEMY_BODY | Layers.PLAYER_BODY
 ## A chunk lands this far clear of her way at least (m), past her body and its footprint.
@@ -60,7 +90,7 @@ func windup_sec(first: float) -> float:
 ## Where her run would end: the first wall, column or chunk along her aim - no further than
 ## `boss/cleaner/charge_reach` (§8яд.7).
 func end_point() -> Vector3:
-	var reach := minf(Boss.CHARGE_REACH, b.tune(&"boss/cleaner/charge_reach"))
+	var reach := minf(CHARGE_REACH, b.tune(&"boss/cleaner/charge_reach"))
 	var from := Flat.of(b.global_position) + Vector3(0.0, 0.5, 0.0)
 	var query := PhysicsRayQueryParameters3D.create(from, from + b.aim() * (reach + b.body_radius), Layers.WORLD | Layers.RAIL)
 	query.exclude = [b.get_rid()]
@@ -68,6 +98,11 @@ func end_point() -> Vector3:
 	if found.is_empty():
 		return Flat.of(from + b.aim() * reach)
 	return Flat.of(found["position"] as Vector3) - b.aim() * b.body_radius
+
+
+## Her run's windup on `telegraph`: a red strip along her aim to where it would end.
+func draw(telegraph: Telegraph) -> void:
+	telegraph.show_line(Flat.of(b.global_position), end_point(), b.body_radius * 2.0, Telegraph.ALPHA_ZONE)
 
 
 ## A run now, along her aim; returns how long it may last at most (her state's time).
@@ -88,10 +123,10 @@ func tick(delta: float, time_left: float) -> void:
 	# end (v = v0 * sqrt(left / slide)).
 	var speed := b.tune(&"boss/cleaner/charge_speed") * b.combos.phase_pace(b)  # §7а.5
 	var left := b.tune(&"boss/cleaner/charge_reach") - Flat.of(b.global_position).distance_to(_from)
-	var slide := speed * Boss.SLIP_SLIDE_SEC * 0.5
+	var slide := speed * SLIP_SLIDE_SEC * 0.5
 	if left < slide:
 		speed *= sqrt(maxf(left, 0.0) / maxf(slide, 0.01))
-		if speed < Boss.SLIP_STOP_SPEED or left <= Boss.SLIP_STOP_LEFT:
+		if speed < SLIP_STOP_SPEED or left <= SLIP_STOP_LEFT:
 			_slip()
 			return
 	_steer(delta)
@@ -99,13 +134,13 @@ func tick(delta: float, time_left: float) -> void:
 	b.face(b.aim())
 	_clip_left -= delta
 	if _clip_left <= 0.0:
-		_clip_left = Boss.CHARGE_CLIP_SEC
-		b.figure.play_clip(Boss.CLIPS[Boss.CHARGE], Boss.CHARGE_CLIP_SEC)
+		_clip_left = CHARGE_CLIP_SEC
+		b.figure.play_clip(Boss.CLIPS[Boss.CHARGE], CHARGE_CLIP_SEC)
 	_strike_on(Flat.of(b.global_position))
 	_time += delta
 	# A crash is a wall, a column or a chunk met ahead in this run, not what a
 	# step before it touched.
-	if (_time > Boss.CHARGE_SETTLE and WAY.hit_ahead(b, b.aim())) or time_left <= 0.0:
+	if (_time > WAY.SETTLE and WAY.hit_ahead(b, b.aim())) or time_left <= 0.0:
 		_crash()
 
 
@@ -232,7 +267,7 @@ func _slip() -> void:
 func _crash() -> void:
 	b.stop()
 	b.collision_mask |= THROUGH
-	Events.camera_shake_requested.emit(Boss.CRASH_SHAKE)
+	Events.camera_shake_requested.emit(CRASH_SHAKE)
 	charges_left -= 1
 	b.combos.note(ROW, "crashes")
 	if _crash_again and charges_left > 0:

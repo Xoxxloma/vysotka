@@ -66,7 +66,7 @@ func test_a_threshold_brings_the_glitch_and_another_persona_and_resets_the_timer
 	check(not boss.is_glitching(), "the glitch is over")
 	check_eq(boss.persona, Boss.CLEANER, "§7а.5 the next in order after %s" % first)
 	check(changes.size() == 1 and changes[0][1] == Boss.REASON_HEALTH, "§7а.3 the change told, by her health: %s" % [changes])
-	check(boss.switch_left() > boss.tune(&"boss/switch_sec_1") - 0.5, "§7а.5 the early change set the timer back: %.1f" % boss.switch_left())
+	check(boss.turns.switch_left() > boss.tune(&"boss/switch_sec_1") - 0.5, "§7а.5 the early change set the timer back: %.1f" % boss.turns.switch_left())
 	_end()
 	return true
 
@@ -76,20 +76,20 @@ func test_the_timer_brings_the_change_and_a_stun_takes_5_s_off() -> bool:
 	var changes: Array = []
 	boss.persona_changed.connect(func(p: StringName, r: StringName) -> void: changes.append([p, r]))
 	await _run(1.0)
-	var before := boss.switch_left()
+	var before := boss.turns.switch_left()
 	boss.stun(2.0)
-	check_near(before - boss.switch_left(), 0.0, "§7а.5 in phase 1 a stun takes nothing off", 0.05)
+	check_near(before - boss.turns.switch_left(), 0.0, "§7а.5 in phase 1 a stun takes nothing off", 0.05)
 	boss.phase = 2
-	before = boss.switch_left()
+	before = boss.turns.switch_left()
 	var hastened: Array[float] = []
 	boss.change_hastened.connect(func(seconds: float) -> void: hastened.append(seconds))
 	boss.stun(2.0)
-	check_near(before - boss.switch_left(), 5.0, "§7а.5 in phase 2 a stun takes 5 s off her timer", 0.05)
+	check_near(before - boss.turns.switch_left(), 5.0, "§7а.5 in phase 2 a stun takes 5 s off her timer", 0.05)
 	check_eq(hastened, [5.0] as Array[float], "§7а.11 and tells it")
 	check(not boss.is_stunned(), "and does not stun her")
-	before = boss.switch_left()
+	before = boss.turns.switch_left()
 	boss.stun(2.0)
-	check_near(before - boss.switch_left(), 0.0, "§7а.5 once a turn", 0.05)
+	check_near(before - boss.turns.switch_left(), 0.0, "§7а.5 once a turn", 0.05)
 	boss.become(boss.persona)
 	Tuning.add_modifier(SOURCE, &"boss/stun_cut", Tuning.Op.SET, 100.0)
 	boss.stun(2.0)
@@ -149,16 +149,16 @@ func test_her_head_drum_turns_to_the_new_face_and_the_tool_changes_hands() -> bo
 	for name: String in ["Tool_Ladle", "Tool_Mop", "Tool_Keys"]:
 		check(boss.find_child(name, true, false) != null, "her %s" % name)
 	var first := boss.persona
-	check_near(wrapf(boss.drum_angle() - boss.figure.face_turn(first), -PI, PI), 0.0, "the face of %s forward" % first, 0.01)
-	check(boss.tool_in_hand(first), "its tool in her hand")
+	check_near(wrapf(boss.figure.drum_angle() - boss.figure.face_turn(first), -PI, PI), 0.0, "the face of %s forward" % first, 0.01)
+	check(boss.figure.tool_in_hand(first), "its tool in her hand")
 	await _run(0.5)
 	_hit(boss, boss.health.max_hp * 0.26)
 	await _run(boss.glitch_seconds() + 0.4)
 	var now := boss.persona
 	check(now != first, "control: another persona")
-	check_near(wrapf(boss.drum_angle() - boss.figure.face_turn(now), -PI, PI), 0.0, "§7а.6 the drum turned to the face of %s" % now, 0.01)
-	check(boss.tool_in_hand(now), "§7а.6 its tool in her hand now")
-	check(not boss.tool_in_hand(first), "the old one put away")
+	check_near(wrapf(boss.figure.drum_angle() - boss.figure.face_turn(now), -PI, PI), 0.0, "§7а.6 the drum turned to the face of %s" % now, 0.01)
+	check(boss.figure.tool_in_hand(now), "§7а.6 its tool in her hand now")
+	check(not boss.figure.tool_in_hand(first), "the old one put away")
 	_end()
 	return true
 
@@ -170,16 +170,16 @@ func test_her_hands_are_empty_through_the_change() -> bool:
 	var boss := await _begin()
 	boss.become(Boss.COOK)
 	await _run(0.3)
-	check(boss.tool_in_hand(Boss.COOK), "control: the ladle in her hand")
+	check(boss.figure.tool_in_hand(Boss.COOK), "control: the ladle in her hand")
 	boss.change_now(Boss.CLEANER)
 	check(boss.is_glitching(), "the change begins")
-	await _run(boss.tune(&"boss/anim_tool_out") + Boss.TOOL_FLIGHT + 0.1)
-	check(not boss.tool_in_hand(Boss.COOK) and not boss.tool_in_hand(Boss.CLEANER), "§7а.7 empty hands after the first shock")
-	await _run(boss.tune(&"boss/anim_tool_in") - boss.tune(&"boss/anim_tool_out") - Boss.TOOL_FLIGHT - 0.3)
-	check(not boss.tool_in_hand(Boss.CLEANER), "§7а.7 still empty before she straightens")
+	await _run(boss.tune(&"boss/anim_tool_out") + Boss.FIGURE.TOOL_FLIGHT + 0.1)
+	check(not boss.figure.tool_in_hand(Boss.COOK) and not boss.figure.tool_in_hand(Boss.CLEANER), "§7а.7 empty hands after the first shock")
+	await _run(boss.tune(&"boss/anim_tool_in") - boss.tune(&"boss/anim_tool_out") - Boss.FIGURE.TOOL_FLIGHT - 0.3)
+	check(not boss.figure.tool_in_hand(Boss.CLEANER), "§7а.7 still empty before she straightens")
 	await _run(boss.glitch_seconds() - boss.tune(&"boss/anim_tool_in") + 0.4)
 	check_eq(boss.persona, Boss.CLEANER, "change_now: to the persona asked")
-	check(boss.tool_in_hand(Boss.CLEANER), "§7а.7 the mop in her hand")
+	check(boss.figure.tool_in_hand(Boss.CLEANER), "§7а.7 the mop in her hand")
 	_end()
 	return true
 
@@ -236,27 +236,27 @@ func test_the_three_phases() -> bool:
 	await _run(0.5)
 	# §8в.16г: phase 3 no sooner than the end of the first turn of phase 2.
 	var waited_turn := 0.0
-	while (boss.phase2_turns() < 1 or boss.is_glitching()) and waited_turn < 8.0:
+	while (boss.turns.phase2_turns() < 1 or boss.is_glitching()) and waited_turn < 8.0:
 		await _run(0.1)
 		waited_turn += 0.1
-	check(boss.phase == 2 and boss.phase2_turns() >= 1, "control: the second turn of phase 2")
+	check(boss.phase == 2 and boss.turns.phase2_turns() >= 1, "control: the second turn of phase 2")
 	_hit(boss, boss.health.max_hp * 0.7)
 	check(boss.phase == 3 and boss.is_glitching(), "§7а.5 below 35 %% phase 3 and a change: %d" % boss.phase)
-	check_near(boss.glitch_left(), boss.tune(&"boss/glitch_sec_3"), "its glitch, shorter", 0.05)
+	check_near(boss.state_left(), boss.tune(&"boss/glitch_sec_3"), "its glitch, shorter", 0.05)
 	# §7а.7: in phase 3 the drum spins by itself, 1-2 turns over the 120 degrees.
-	var from := boss.drum_angle()
+	var from := boss.figure.drum_angle()
 	var widest := 0.0
 	var waited := 0.0
 	while boss.is_glitching() and waited < 2.0:
 		await physics_frames(1)
 		waited += 1.0 / 60.0
 		_player.health.heal(1000.0)
-		widest = maxf(widest, absf(boss.drum_angle() - from))
+		widest = maxf(widest, absf(boss.figure.drum_angle() - from))
 	check(widest > TAU, "§7а.7 phase 3: the drum spins over a turn: %.0f degrees" % rad_to_deg(widest))
-	check_near(wrapf(boss.drum_angle() - boss.figure.face_turn(boss.persona), -PI, PI), 0.0, "and clicks onto the new face", 0.01)
+	check_near(wrapf(boss.figure.drum_angle() - boss.figure.face_turn(boss.persona), -PI, PI), 0.0, "and clicks onto the new face", 0.01)
 	check(boss.windup_left() == 0.0, "§7а.5 no blow at once after the change")
 	await _run(0.2)
-	check(boss.switch_left() >= 10.0 - 0.5 and boss.switch_left() <= 12.0, "§7а.5 phase 3 every 10-12 s: %.1f" % boss.switch_left())
+	check(boss.turns.switch_left() >= 10.0 - 0.5 and boss.turns.switch_left() <= 12.0, "§7а.5 phase 3 every 10-12 s: %.1f" % boss.turns.switch_left())
 	check_eq(phases, [2, 3] as Array[int], "each phase told once")
 	_end()
 	# In phase 1 even 35 % only ends the turn early; after the concierge's turn
@@ -326,7 +326,7 @@ func test_her_lines_and_sounds() -> bool:
 	check_eq(said.back() if not said.is_empty() else "", tr(boss.line_key), "said from the table")
 	var line := boss.get_node(^"Line") as Label3D
 	check(line.visible and line.text == tr(boss.line_key), "over her head")
-	await _run(Boss.LINE_SEC + 0.1)
+	await _run(Boss.FIGURE.LINE_SEC + 0.1)
 	check(not line.visible, "§7а.6 for 1.5 s")
 	boss.become(Boss.CONCIERGE)
 	boss.perform(Boss.WHISTLE)
@@ -335,7 +335,7 @@ func test_her_lines_and_sounds() -> bool:
 	boss.fall_now()
 	# Her last words, a line of the head in front (test_her_last_words_*).
 	check(_fall_lines(boss.persona).has(said.back()), "§7а.6 a line in the finale, her last words: %s" % said.back())
-	for sound: StringName in Boss.VOICES.values():
+	for sound: StringName in Boss.FIGURE.VOICES.values():
 		check(SfxSynth.SOUNDS.has(sound) and AudioDirector.TUNING_DEFAULTS.has(StringName("audio/%s" % sound)), "§7а.2 her sound %s is synthesized" % sound)
 	_end()
 	return true
@@ -346,9 +346,9 @@ func test_her_lines_and_sounds() -> bool:
 ## finale (§7а.7: 2-3) stop on the face they began from, so the head that speaks is the one the house
 ## remembers her falling under (§8ц.1).
 func test_her_last_words_hang_over_her_the_whole_finale() -> bool:
-	check_near(Boss.TUNING[&"boss/fall_line_sec"], 2.95, "task 100: her last words 2.95 s")
-	check_near(Boss.TUNING[&"boss/fall_line_sec"], Boss.TUNING[&"boss/fall_glitch"] + Boss.TUNING[&"boss/death_sec"], "the glitch and her fall")
-	var spins: float = Boss.TUNING[&"boss/anim_spins"]
+	check_near(Boss.DEATH.TUNING[&"boss/fall_line_sec"], 2.95, "task 100: her last words 2.95 s")
+	check_near(Boss.DEATH.TUNING[&"boss/fall_line_sec"], Boss.TUNING[&"boss/fall_glitch"] + Boss.DEATH.TUNING[&"boss/death_sec"], "the glitch and her fall")
+	var spins: float = Boss.FIGURE.TUNING[&"boss/anim_spins"]
 	check(spins >= 2.0 and spins <= 3.0 and is_equal_approx(spins, roundf(spins)), "§7а.7 2-3 whole turns: %s" % spins)
 	var boss := await _begin()
 	boss.change_now(Boss.CLEANER)

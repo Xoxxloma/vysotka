@@ -133,12 +133,12 @@ func test_the_trio_s_phases_and_fall_25_each_no_psychosis_multiplier() -> bool:
 	_drum.set_psychosis_total(75.0)
 	var run_before := _director.run.scrap
 	var meta_before := MetaStore.scrap()
-	boss.enter_phase(2)
+	boss.turns.enter_phase(2)
 	await physics_frames(1)
 	check_eq(_director.run.scrap - run_before, 25, "§8б.17 phase 2: 25 at once")
 	check_eq(MetaStore.scrap() - meta_before, 25, "§8б.17 kept as it comes: the meta's scrap now (a death after keeps it)")
 	check(_captions.has("ЛОМ +25"), "§8б.17 «ЛОМ +25» as a room's: %s" % [_captions])
-	boss.enter_phase(3)
+	boss.turns.enter_phase(3)
 	await physics_frames(1)
 	Events.boss_fell.emit(boss)
 	await physics_frames(2)
@@ -178,7 +178,7 @@ func test_the_scavenger_on_it_its_caption_the_payout() -> bool:
 		return true
 	Tuning.add_modifier(SOURCE, &"reward/scavenger", Tuning.Op.SET, 0.2)
 	var before := _director.run.scrap
-	boss.enter_phase(2)
+	boss.turns.enter_phase(2)
 	await physics_frames(1)
 	check_eq(_director.run.scrap - before, 30, "§8б.17 «Старьёвщик» on it: 25 + 20 %")
 	check(_captions.has("ЛОМ +25"), "the caption the payout's")

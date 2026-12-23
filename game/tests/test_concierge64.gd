@@ -193,9 +193,9 @@ func test_one_every_2_5_s() -> bool:
 ## Her keys out (thrown): no rebuff; the other faces: none.
 func test_no_rebuff_with_keys_out_or_another_face() -> bool:
 	var boss := await _begin()
-	boss.set_keys_out(true)
+	boss.tenants.set_keys_out(true)
 	check(await _hold(boss, 1.5, 1.5) < 0.0, "§8яш.2 her keys out: no rebuff")
-	boss.set_keys_out(false)
+	boss.tenants.set_keys_out(false)
 	for persona: StringName in [Boss.COOK, Boss.CLEANER]:
 		boss.become(persona)
 		check(await _hold(boss, 1.5, 1.5) < 0.0, "§8яш.2 the %s has none" % persona)

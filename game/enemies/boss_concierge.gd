@@ -6,7 +6,10 @@ extends RefCounted
 ## Her answer has struck: her next move no sooner than a combo's gap after it (the Boss holds her pause).
 signal answered
 
+## Her distance: 6-8 m off the hero (§7а.3); her close answers (§8яш.2).
 const TUNING: Dictionary[StringName, float] = {
+	&"boss/concierge/keep_min": 6.0,
+	&"boss/concierge/keep_max": 8.0,
 	&"boss/concierge/close_every": 2.5,
 	&"boss/concierge/rebuff_near": 2.5,
 	&"boss/concierge/rebuff_hold": 0.5,
@@ -86,7 +89,7 @@ func tick(delta: float) -> void:
 	_near_for = _near_for + delta if b.distance_to_target() < b.tune(&"boss/concierge/rebuff_near") else 0.0
 	if _time < _ready_at:
 		return
-	var rebuff := _near_for >= b.tune(&"boss/concierge/rebuff_hold") and not b.keys_out()
+	var rebuff := _near_for >= b.tune(&"boss/concierge/rebuff_hold") and not b.tenants.keys_out()
 	var blast := b.phase >= roundi(b.tune(&"boss/concierge/blast_phase")) and b.distance_to_target() < b.tune(&"boss/concierge/blast_near") \
 		and _hits.size() >= roundi(b.tune(&"boss/concierge/blast_hits"))
 	if rebuff and blast:
@@ -95,10 +98,10 @@ func tick(delta: float) -> void:
 		_begin(REBUFF if rebuff else BLAST)
 
 
-## Her pause (Boss: IDLE, RECOVERY): her shield's tick, her answer's stance, or her distance at `walk_speed`.
-func walk(delta: float, walk_speed: float) -> void:
-	if b.shielded:
-		b.tick_shield()
+## Her pause (Boss: IDLE, RECOVERY): her shield's tick, her answer's stance, or her distance at `pace_of_walk`.
+func walk(delta: float, pace_of_walk: float) -> void:
+	if b.tenants.shielded:
+		b.tenants.tick_shield()
 		return
 	if not b.has_live_target():
 		return
@@ -109,7 +112,7 @@ func walk(delta: float, walk_speed: float) -> void:
 		return
 	var distance := b.distance_to_target()
 	var away := -b.direction_to_target()
-	var speed := walk_speed * b.pace() * b.combos.phase_pace(b)
+	var speed := pace_of_walk * b.pace() * b.combos.phase_pace(b)
 	if distance < b.tune(&"boss/concierge/keep_min"):
 		b.walk_to(b.global_position + away * 2.0, speed, delta)
 	elif distance > b.tune(&"boss/concierge/keep_max"):
@@ -119,7 +122,7 @@ func walk(delta: float, walk_speed: float) -> void:
 ## The concierge in her pause, out of her shield, the hero alive.
 func _free() -> bool:
 	return b.persona == Boss.CONCIERGE and (b.state == Boss.State.IDLE or b.state == Boss.State.RECOVERY) \
-		and not b.shielded and b.has_live_target() and b.health != null and not b.health.is_dead()
+		and not b.tenants.shielded and b.has_live_target() and b.health != null and not b.health.is_dead()
 
 
 func _listen() -> void:

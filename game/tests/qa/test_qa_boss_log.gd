@@ -139,7 +139,7 @@ func test_the_record_of_the_fight_is_what_happened() -> bool:
 		# once it is in - a break by the wave.
 		for creep in _her_creeps(false):
 			kill(creep)
-		if bool(_b.get(&"shielded")):
+		if (_b as Boss).tenants.shielded:
 			var wave := _her_creeps(true)
 			if not wave.is_empty() and wave.all(func(c: Enemy) -> bool: return c.is_active()):
 				for creep in wave:

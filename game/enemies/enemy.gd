@@ -682,10 +682,6 @@ func is_boss_body() -> bool: return false
 func is_fixed_body() -> bool: return false
 
 
-## Jammed among enemies, it passes through them (EnemyUnstuck); false: its layers are its own.
-func squeezes() -> bool: return true
-
-
 # --- shared behaviour --------------------------------------------------------
 
 ## Adds a push in m/s (flattened to XZ, scaled by the enemy's knockback scale)

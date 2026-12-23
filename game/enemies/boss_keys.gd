@@ -4,6 +4,9 @@
 class_name BossKeysThrow
 extends Node3D
 
+## Back in her hand (whoever threw them takes them back).
+signal returned
+
 const GROUP := &"boss_keys_thrown"
 const TAG := &"keys"
 const HEIGHT := 1.2
@@ -32,6 +35,9 @@ var _spinner: Node3D
 ## Where the flight's line ends now (flat; the turn out, her hand back); Vector3.INF before the first step.
 var line_end: Vector3 = Vector3.INF
 var _line: Telegraph
+## Its line cut to her room as her own telegraph is (clip_to); not cut while none given.
+var _clip: Rect2 = Rect2()
+var _clipped: bool = false
 var _start: Vector3
 ## Where they turn: `reach` along the aim or the first wall (found at the first step).
 var _turn: Vector3 = Vector3.INF
@@ -48,6 +54,13 @@ func setup(p_source: Node3D, from: Vector3, p_aim: Vector3, p_reach: float, p_sp
 	damage = p_damage
 	position = Vector3(from.x, HEIGHT, from.z)
 	_start = position
+	return self
+
+
+## Its line on the floor cut to `rect` (her telegraph's, Telegraph.clip_rect).
+func clip_to(rect: Rect2) -> BossKeysThrow:
+	_clip = rect
+	_clipped = true
 	return self
 
 
@@ -78,9 +91,8 @@ func _ready() -> void:
 	# The line on the floor, cut to her room as her own telegraph is; their trail.
 	_line = Telegraph.new()
 	_line.name = "FlightLine"
-	var boss := source as Boss if is_instance_valid(source) else null
-	if boss != null and boss.telegraph != null:
-		_line.clip_rect = boss.telegraph.clip_rect
+	if _clipped:
+		_line.clip_rect = _clip
 	add_child(_line)
 	add_child(_trail())
 	# Drawn as they leave her hand: her windup's strip went this step (thrown in her tick).
@@ -105,8 +117,8 @@ func _physics_process(delta: float) -> void:
 			home = Vector3(source.global_position.x, HEIGHT, source.global_position.z)
 		var to := home - global_position
 		if to.length() <= HIT_RADIUS or not is_instance_valid(source):
-			if is_instance_valid(source) and source is Boss:
-				(source as Boss).keys_back()
+			if is_instance_valid(source):
+				returned.emit()
 			queue_free()
 			return
 		global_position += to.normalized() * minf(speed * delta, to.length())

@@ -264,7 +264,7 @@ func test_the_blow_from_above_lands_with_the_ladle() -> bool:
 			if corner.y < lowest.y:
 				lowest = corner
 		if float(_taken.get(Boss.SLAM_TAG, 0.0)) > 0.0:
-			at_hit = {"low": lowest.y - boss.global_position.y, "at": Vector3(lowest.x, 0.0, lowest.z), "centre": boss.slam_centre()}
+			at_hit = {"low": lowest.y - boss.global_position.y, "at": Vector3(lowest.x, 0.0, lowest.z), "centre": boss.ladle.slam_centre(boss.aim())}
 		else:
 			var top := -INF
 			for corner in _corners(tool):

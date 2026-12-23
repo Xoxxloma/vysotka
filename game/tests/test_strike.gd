@@ -372,13 +372,14 @@ func test_a_creep_struck_into_the_concierge_breaks_her_shield() -> bool:
 	await physics_frames(3)
 	# As at her check of documents: the concierge stands under her shield.
 	boss.persona = Boss.CONCIERGE
-	boss.change_in(1000.0)
-	boss.raise_shield()
-	boss.enter_state(Boss.State.RECOVERY, 1000.0)
+	boss.turns.change_in(1000.0)
+	boss.tenants.raise_shield()
+	# No move of her own: she stands in her pause.
+	boss.own_moves = false
 	var causes: Array[StringName] = []
 	boss.shield_broken.connect(func(cause: StringName) -> void: causes.append(cause))
 	await physics_frames(2)
-	check(boss.shielded, "control: her shield stands, its wave alive")
+	check(boss.tenants.shielded, "control: her shield stands, its wave alive")
 	await _strike_now()
 	await seconds(0.3)
 	check_eq(causes, [&"thrown"] as Array[StringName], "§8в.4 her creep knocked into her: the shield breaks")

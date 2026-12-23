@@ -293,6 +293,7 @@ func test_the_trio_s_attempts_named_as_her_hits() -> bool:
 			[Boss.KNIVES, "WINDUP", &"knife"], [Boss.COLLAPSE, "WINDUP", &"chunk"]]:
 		var boss := _enemy(&"boss", 100.0, 100.0, Boss)
 		(boss as Boss).attack = row[0]
+		(boss as Boss).state = Boss.State[row[1]]
 		var tried := PROFILE.try_of(boss, row[1])
 		var landed := RunLog.attack_of(HitInfo.make(10.0, HitInfo.KIND_MELEE, boss, Vector3.FORWARD, 0.0, row[2]))
 		check_eq(tried, landed, "63.4 her %s: tried and landed under one name" % row[0])
