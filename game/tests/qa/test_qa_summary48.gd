@@ -3,6 +3,8 @@
 ## N»), still over «Дом помнит» (§8ц.8); «{interact} — дальше» at the bottom (§8яж.4). Cards: RunDirector.summary().
 extends "res://tests/qa/qa_base.gd"
 
+## The pause's inks and plates (§8н.3).
+const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const PAUSE47 := preload("res://tests/qa/test_qa_pause47.gd")
 const Contracts := preload("res://tests/stubs/contracts.gd")
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
@@ -73,7 +75,7 @@ func _take(taken: Dictionary) -> void:
 
 ## The pause's three inks: cream, its dim, the interface's ochre.
 static func _inks() -> Array[Color]:
-	return [PauseOverlay.PAPER, PauseOverlay.PAPER_DIM, Palette.UI_HEAD]
+	return [PAUSE_KIT.PAPER, PAUSE_KIT.PAPER_DIM, Palette.UI_HEAD]
 
 
 static func _near(a: Color, b: Color) -> bool:
@@ -99,7 +101,7 @@ static func _off_inks(root: Node) -> PackedStringArray:
 ## The pause's plate: `panel`'s box as the pause draws its own - a solid dark fill, an ochre rim.
 func _check_plate(panel: Control, what: String) -> void:
 	var box := panel.get_theme_stylebox(&"panel") as StyleBoxFlat
-	var pause_box := PauseOverlay.panel_box()
+	var pause_box := PAUSE_KIT.panel_box()
 	check(box != null, "§8яж.7 %s: a drawn plate" % what)
 	if box == null:
 		return

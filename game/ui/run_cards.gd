@@ -3,6 +3,8 @@
 ## trophy slots on the heading's line (§8яф.6). Display only: no focus, no mouse.
 extends VBoxContainer
 
+## The pause's inks and plates (§8н.3).
+const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const TROPHY := preload("res://ui/trophy_slots.gd")
 ## A slot's socket in the row.
 const SLOT_SIDE := 28.0
@@ -55,10 +57,10 @@ func _init() -> void:
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_theme_constant_override(&"separation", 14)
 	add_child(top)
-	_head = PauseOverlay.ink_label(Strings.of(HEAD_KEY), UiStyle.FONT_BODY, PauseOverlay.INK_HEAD)
+	_head = PAUSE_KIT.ink_label(Strings.of(HEAD_KEY), UiStyle.FONT_BODY, PAUSE_KIT.INK_HEAD)
 	_head.name = "Head"
 	top.add_child(_head)
-	_more = PauseOverlay.ink_label("", UiStyle.FONT_SMALL, PauseOverlay.PAPER_DIM)
+	_more = PAUSE_KIT.ink_label("", UiStyle.FONT_SMALL, PAUSE_KIT.PAPER_DIM)
 	_more.name = "More"
 	_more.size_flags_vertical = Control.SIZE_SHRINK_END
 	top.add_child(_more)
@@ -115,7 +117,7 @@ func _show_trophies(trophies: Array) -> void:
 	_slots.visible = not _slot_ids.is_empty()
 	if not _slots.visible:
 		return
-	var head := PauseOverlay.ink_label(TROPHY.heading(), UiStyle.FONT_BODY, PauseOverlay.INK_HEAD)
+	var head := PAUSE_KIT.ink_label(TROPHY.heading(), UiStyle.FONT_BODY, PAUSE_KIT.INK_HEAD)
 	head.name = "Head"
 	_slots.add_child(head)
 	for index in Drum.TROPHY_SLOTS:
@@ -132,7 +134,7 @@ func _show_trophies(trophies: Array) -> void:
 ## no taller for two lines), the words centred on it - one line of NAME_FONT while
 ## it fits NAMES_WIDTH, else names_lines' in NAMES_FONT_LINES.
 func _names_view() -> Control:
-	var names := PauseOverlay.ink_label(trophies_text(), NAME_FONT, PauseOverlay.PAPER)
+	var names := PAUSE_KIT.ink_label(trophies_text(), NAME_FONT, PAUSE_KIT.PAPER)
 	names.name = "Names"
 	var font := names.get_theme_font(&"font")
 	if font == null:
@@ -261,7 +263,7 @@ static func card_view(id: StringName, times: int) -> Control:
 	var level_info := LEVEL.info(card, times)
 	if not level_info.is_empty():
 		art_box.add_child(_level_plate(level_info))
-	var name_label := PauseOverlay.ink_label(title, NAME_FONT, PauseOverlay.PAPER)
+	var name_label := PAUSE_KIT.ink_label(title, NAME_FONT, PAUSE_KIT.PAPER)
 	name_label.name = "Name"
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -277,7 +279,7 @@ static func _level_plate(level_info: Dictionary) -> PanelContainer:
 	var plate := PanelContainer.new()
 	plate.name = "Level"
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var box := UiStyle.chip_box(PauseOverlay.PAPER_DIM)
+	var box := UiStyle.chip_box(PAUSE_KIT.PAPER_DIM)
 	box.bg_color = Color(UiStyle.COLOR_PANEL, 0.88)
 	box.set_content_margin_all(2.0)
 	plate.add_theme_stylebox_override(&"panel", box)
@@ -288,7 +290,7 @@ static func _level_plate(level_info: Dictionary) -> PanelContainer:
 	pips.held = int(level_info["from"])
 	pips.level = int(level_info["level"])
 	pips.cap = int(level_info["cap"])
-	pips.ink = PauseOverlay.PAPER
+	pips.ink = PAUSE_KIT.PAPER
 	plate.add_child(pips)
 	plate.size = Vector2(PIPS.width_of(int(level_info["top"]), LEVEL_PIP) + 2.0, LEVEL_PIP * 2.0 + 2.0) + Vector2.ONE * 4.0
 	plate.position = Vector2(3.0, ART_SIZE.y - plate.size.y - 3.0)
@@ -315,7 +317,7 @@ static func _frame(kind: StringName, letters: String) -> CardFrame:
 	frame.kind = kind
 	frame.size = Vector2.ONE * FRAME_SIZE
 	frame.position = (ART_SIZE - frame.size) * 0.5
-	var mark := PauseOverlay.ink_label(letters, roundi(FRAME_SIZE * 0.42), PauseOverlay.PAPER, true)
+	var mark := PAUSE_KIT.ink_label(letters, roundi(FRAME_SIZE * 0.42), PAUSE_KIT.PAPER, true)
 	mark.name = "Mark"
 	mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

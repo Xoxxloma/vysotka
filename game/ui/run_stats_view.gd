@@ -1,11 +1,13 @@
 ## The run's results under an end's line (§8яж, §8яж.6), from RunDirector.summary()["stats"]: FULL for the end
 ## screen, SHORT for the shelter's plate (§8н.8). Words are STATS_* string keys; an attack or reason without text
-## is left out. In the pause's inks (PauseOverlay.PAPER_DIM, PAPER).
+## is left out. In the pause's inks (PAUSE_KIT.PAPER_DIM, PAPER).
 class_name RunStatsView
 extends GridContainer
 
 enum Mode { FULL, SHORT }
 
+## The pause's inks and plates (§8н.3).
+const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const WHO_FULL := 5
 const WHO_SHORT := 3
 ## A who's attacks shown at most (worst first): the full list's, the plate's.
@@ -215,10 +217,10 @@ static func _reasons(total: int, by: Dictionary, prefix: String) -> String:
 func _row(caption: String, value: String) -> void:
 	# The plate's rows a size smaller: it stays over the house's plate (§8яж.6).
 	var font := UiStyle.FONT_BODY if mode == Mode.FULL else UiStyle.FONT_SMALL
-	var left := PauseOverlay.ink_label(caption, font, PauseOverlay.PAPER_DIM)
+	var left := PAUSE_KIT.ink_label(caption, font, PAUSE_KIT.PAPER_DIM)
 	left.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	add_child(left)
-	var right := PauseOverlay.ink_label(value, font, PauseOverlay.PAPER)
+	var right := PAUSE_KIT.ink_label(value, font, PAUSE_KIT.PAPER)
 	right.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	right.custom_minimum_size.x = value_width
 	add_child(right)

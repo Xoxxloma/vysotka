@@ -1944,14 +1944,6 @@ module-cycle | game/story/comic_film.gd | 1 | game-developer-3 | step 5
 module-cycle | game/story/comic_player.gd | 2 | game-developer-3 | step 5
 module-cycle | game/ui/drum_dial_look.gd | 1 | game-developer-3 | step 5
 module-cycle | game/ui/drum_widget.gd | 1 | game-developer-3 | step 5
-module-cycle | game/ui/flash_warning.gd | 1 | game-developer-3 | step 5
-module-cycle | game/ui/help_view.gd | 1 | game-developer-3 | step 5
-module-cycle | game/ui/pause_build_screen.gd | 2 | game-developer-3 | step 5
-module-cycle | game/ui/pause_controls_screen.gd | 1 | game-developer-3 | step 5
-module-cycle | game/ui/pause_help_screen.gd | 2 | game-developer-3 | step 5
-module-cycle | game/ui/pause_overlay.gd | 4 | game-developer-3 | step 5
-module-cycle | game/ui/run_stats_view.gd | 1 | game-developer-3 | step 5
-module-cycle | game/ui/settings_screen.gd | 3 | game-developer-3 | step 5
 object-field | game/run/director/events.gd | 1 | game-developer | step 3
 part-host | game/art/brute_look.gd | 6 | game-developer-3 | step 1
 part-host | game/art/hero_look.gd | 2 | game-developer-3 | step 1
@@ -2249,8 +2241,7 @@ pub-size | game/run/upgrades.gd | 32 | game-developer | step 3
 pub-size | game/ui/debug_hud.gd | 32 | game-developer-3 | step 5
 pub-size | game/ui/drum_widget.gd | 45 | game-developer-3 | step 5
 pub-size | game/ui/game_hud.gd | 48 | game-developer-3 | step 5
-pub-size | game/ui/pause_overlay.gd | 36 | game-developer-3 | step 5
-pub-size | game/ui/perk_shop_screen.gd | 43 | game-developer-3 | step 5
+pub-size | game/ui/perk_shop_screen.gd | 42 | game-developer-3 | step 5
 pub-surface | game/art/hero_look.gd | 2 | game-developer-3 | step 1
 pub-surface | game/drum/drum_controller.gd | 4 | game-developer | step 2
 pub-surface | game/drum/trophies.gd | 4 | game-developer | step 2
@@ -2266,7 +2257,6 @@ pub-surface | game/run/run_log.gd | 16 | game-developer | step 3
 pub-surface | game/run/shelter/basement_ally.gd | 4 | game-developer | step 3
 pub-surface | game/story/comic_book.gd | 1 | game-developer-3 | step 5
 pub-surface | game/ui/drum_widget.gd | 6 | game-developer-3 | step 5
-pub-surface | game/ui/pause_overlay.gd | 2 | game-developer-3 | step 5
 static-state | game/art/aura_pluses.gd | 1 | game-developer-3 | step 5
 static-state | game/art/boss_look.gd | 1 | game-developer-3 | step 1
 static-state | game/art/brute_look.gd | 2 | game-developer-3 | step 1

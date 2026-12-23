@@ -42,7 +42,6 @@ const DRUM_KEY := &"BUILD_DRUM"
 const NONE_KEY := &"BUILD_NONE"
 const RUNG_KEY := &"BUILD_RUNG"
 const KEYS_KEY := &"BUILD_KEYS"
-const BACK_KEY := &"SET_BACK"
 const TASKS_KEY := &"PAUSE_TASKS_TITLE"
 const EMPTY_KEY := &"BUILD_CHAMBER_EMPTY"
 ## Task 55: the trophies' slots - their heading («Трофеи», TrophySlots.heading),
@@ -102,6 +101,14 @@ const CELL_HEIGHT := CHAMBER_ICON + 60.0
 const DETAIL_WIDTH := 330.0
 const DETAIL_FRAME := 190.0
 const DETAIL_LINES := 6
+## The pause's inks and plates.
+const KIT := preload("res://ui/pause_kit.gd")
+## A teacher's task's words (the shelter's kit writes them as his screen does).
+const SHOP_KIT := preload("res://ui/perk_shop_kit.gd")
+## The live run whose cards the screen shows.
+const RunLive := preload("res://run/run_live.gd")
+## §8л.12: a teacher's task under way, a line of the list.
+const TASK_LINE := "• %s"
 
 ## What is shown, in order: each {"what": "upgrade" | "chamber" | "slot", "id",
 ## "times" (upgrades), "kind" (ChamberIcon's, chambers), "card" (CardChoiceScreen's
@@ -147,18 +154,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		close()
 
 
-## Fills the screen from the run's `director` (its run and taken_upgrades; null:
-## nothing taken) and its `drum` (null: no drum shown).
-func refresh(director: RunDirector, drum: DrumController) -> void:
+## Fills the screen from the `live` run (its run and taken_upgrades; null: nothing
+## taken) and its `drum` (null: no drum shown).
+func refresh(live: RunLive, drum: DrumController) -> void:
 	_items.clear()
 	_augments.clear()
 	_trophies.clear()
 	_shown = -1
 	var run: RunState = null
 	var taken: Dictionary = {}
-	if director != null:
-		run = director.run
-		taken = director.taken_upgrades()
+	if live != null:
+		run = live.run
+		taken = live.taken_upgrades()
 	for id in _upgrade_order(taken):
 		var card := Upgrades.held_card(id, int(taken[id]))  # Task 67 (game-developer): the taken map's level.
 		_items.append({"what": &"upgrade", "id": id, "times": int(taken[id]), "card": card, "poster": CardChoiceScreen.poster_of(id)})
@@ -188,7 +195,7 @@ func refresh(director: RunDirector, drum: DrumController) -> void:
 	_drum_title.visible = shows_drum
 	_drum.visible = shows_drum
 	_slots_box.visible = shows_slots
-	_tasks.text = PauseOverlay.tasks_text(TeacherTasks.active())
+	_tasks.text = tasks_text(TeacherTasks.active())
 	_tasks.visible = not _tasks.text.is_empty()
 	_fill_steps(drum)
 	_show_detail(-1)
@@ -289,6 +296,16 @@ func get_text() -> String:
 	return "\n".join(parts)
 
 
+## §8л.12: the teacher's tasks under way as the screen lists them, under their title; "" with none.
+static func tasks_text(active: Array) -> String:
+	if active.is_empty():
+		return ""
+	var lines := PackedStringArray([Strings.of(TASKS_KEY)])
+	for task: Dictionary in active:
+		lines.append(TASK_LINE % SHOP_KIT.task_line(task))
+	return "\n".join(lines)
+
+
 ## What a chamber of `drum` is drawn as (DrumWidget.dial_kind's way).
 static func chamber_kind(drum: Drum, chamber: int) -> StringName:
 	if drum.module_at(chamber) == ModuleDb.NONE:
@@ -335,8 +352,8 @@ func _fill_styles(run: RunState) -> void:
 		var lit := style == lead
 		var plate := PanelContainer.new()
 		plate.name = "Style_%s" % style
-		plate.add_theme_stylebox_override(&"panel", UiStyle.chip_box(PauseOverlay.INK_HEAD if lit else PauseOverlay.PAPER_DIM))
-		plate.add_child(PauseOverlay.ink_label(text, UiStyle.FONT_BODY, PauseOverlay.PAPER if lit else PauseOverlay.PAPER_DIM))
+		plate.add_theme_stylebox_override(&"panel", UiStyle.chip_box(KIT.INK_HEAD if lit else KIT.PAPER_DIM))
+		plate.add_child(KIT.ink_label(text, UiStyle.FONT_BODY, KIT.PAPER if lit else KIT.PAPER_DIM))
 		_styles.add_child(plate)
 
 
@@ -411,7 +428,7 @@ func _small_card(item: Dictionary) -> Button:
 		var title := String(item["card"]["title"])
 		art_box.add_child(_frame(item["card"]["kind"], FRAME_SIZE, ART_SIZE, title.left(1).to_upper()))
 	_small_level(art_box, LEVEL.info(item["card"], int(item["times"])))
-	var name_label := PauseOverlay.ink_label(String(item["card"]["title"]), UiStyle.FONT_SMALL - 2, PauseOverlay.PAPER)
+	var name_label := KIT.ink_label(String(item["card"]["title"]), UiStyle.FONT_SMALL - 2, KIT.PAPER)
 	name_label.name = "Name"
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -430,7 +447,7 @@ func _small_level(art_box: Control, level_info: Dictionary) -> void:
 	var plate := PanelContainer.new()
 	plate.name = "Level"
 	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var box := UiStyle.chip_box(PauseOverlay.PAPER_DIM)
+	var box := UiStyle.chip_box(KIT.PAPER_DIM)
 	box.bg_color = Color(UiStyle.COLOR_PANEL, 0.88)
 	box.set_content_margin_all(3.0)
 	plate.add_theme_stylebox_override(&"panel", box)
@@ -451,7 +468,7 @@ static func _pips(level_info: Dictionary, radius: float) -> Control:
 	pips.held = int(level_info["from"])
 	pips.level = int(level_info["level"])
 	pips.cap = int(level_info["cap"])
-	pips.ink = PauseOverlay.PAPER
+	pips.ink = KIT.PAPER
 	return pips
 
 
@@ -486,7 +503,7 @@ func _chamber_cell(item: Dictionary) -> Button:
 		pips.size = pips.get_combined_minimum_size()
 		pips.position = Vector2((CHAMBER_ICON - pips.size.x) * 0.5, CHAMBER_ICON - pips.size.y * 0.5)
 	var def := ModuleDb.get_def(item["id"])
-	var words := PauseOverlay.ink_label(def.title if def != null else "", UiStyle.FONT_SMALL - 3, PauseOverlay.PAPER)
+	var words := KIT.ink_label(def.title if def != null else "", UiStyle.FONT_SMALL - 3, KIT.PAPER)
 	words.name = "Name"
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -514,7 +531,7 @@ func _slot_cell(item: Dictionary) -> Button:
 	holder.add_child(view)
 	var def := ModuleDb.get_def(item["id"])
 	var text := def.title if def != null else RunStatsView.word_of(SLOT_LOCKED_KEY if TROPHY.state_of(item["info"]) == TROPHY.LOCKED else SLOT_EMPTY_KEY)
-	var words := PauseOverlay.ink_label(text, UiStyle.FONT_SMALL - 3, PauseOverlay.PAPER if def != null else PauseOverlay.PAPER_DIM)
+	var words := KIT.ink_label(text, UiStyle.FONT_SMALL - 3, KIT.PAPER if def != null else KIT.PAPER_DIM)
 	words.name = "Name"
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -553,9 +570,9 @@ func _show_slot(item: Dictionary) -> void:
 		view.info = item["info"]
 		view.custom_minimum_size = Vector2.ONE * DETAIL_FRAME * 0.6
 		holder.add_child(view)
-	_detail.add_child(_words(CardChoiceScreen.TITLE_FORMAT % card["title"] if held else String(card["title"]), UiStyle.FONT_HEADING - 4, PauseOverlay.INK_HEAD))
+	_detail.add_child(_words(CardChoiceScreen.TITLE_FORMAT % card["title"] if held else String(card["title"]), UiStyle.FONT_HEADING - 4, KIT.INK_HEAD))
 	_detail_line(card)
-	_detail.add_child(_words(str(card.get("note", "")), UiStyle.FONT_SMALL, PauseOverlay.PAPER_DIM))
+	_detail.add_child(_words(str(card.get("note", "")), UiStyle.FONT_SMALL, KIT.PAPER_DIM))
 
 
 ## The centre of the large view's art, added to it.
@@ -579,7 +596,7 @@ func _detail_frame(holder: CenterContainer, kind: StringName) -> CardFrame:
 
 ## The card's line in the large view.
 func _detail_line(card: Dictionary) -> void:
-	var line := _words(CardChoiceScreen.typeset(str(card.get("line", ""))), UiStyle.FONT_SMALL, PauseOverlay.PAPER)
+	var line := _words(CardChoiceScreen.typeset(str(card.get("line", ""))), UiStyle.FONT_SMALL, KIT.PAPER)
 	line.name = "Line"
 	CardChoiceScreen._fit_lines(line, DETAIL_WIDTH, DETAIL_LINES, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - 4)
 	_detail.add_child(line)
@@ -591,7 +608,7 @@ func _card_button(node_name: String, size_px: Vector2) -> Button:
 	button.custom_minimum_size = size_px + Vector2(8.0, 8.0)
 	button.focus_mode = Control.FOCUS_ALL
 	var plain := UiStyle.panel_box(Color(0.0, 0.0, 0.0, 0.0), Color(1.0, 1.0, 1.0, 0.0), 0)
-	var lit := UiStyle.panel_box(PauseOverlay.INK_HEAD, Color(PauseOverlay.INK_HEAD, 0.12), 2)
+	var lit := UiStyle.panel_box(KIT.INK_HEAD, Color(KIT.INK_HEAD, 0.12), 2)
 	for state: StringName in [&"normal", &"hover", &"disabled"]:
 		button.add_theme_stylebox_override(state, plain)
 	for state: StringName in [&"focus", &"pressed", &"hover_pressed"]:
@@ -616,7 +633,7 @@ func _frame(kind: StringName, side: float, box: Vector2, letters: String) -> Car
 	frame.size = Vector2.ONE * side
 	frame.position = (box - frame.size) * 0.5
 	if not letters.is_empty():
-		var mark := PauseOverlay.ink_label(letters, roundi(side * 0.42), PauseOverlay.PAPER, true)
+		var mark := KIT.ink_label(letters, roundi(side * 0.42), KIT.PAPER, true)
 		mark.name = "Mark"
 		mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -656,7 +673,7 @@ func _show_detail(index: int) -> void:
 
 ## As the choice of cards: an upgrade with no poster its name in its frame.
 func _detail_title(frame: CardFrame, card: Dictionary) -> void:
-	var inside := PauseOverlay.ink_label(CardChoiceScreen.TITLE_FORMAT % card["title"], UiStyle.FONT_BODY, PauseOverlay.PAPER)
+	var inside := KIT.ink_label(CardChoiceScreen.TITLE_FORMAT % card["title"], UiStyle.FONT_BODY, KIT.PAPER)
 	inside.name = "Title"
 	inside.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	inside.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -681,7 +698,7 @@ func _detail_chamber(frame: CardFrame, item: Dictionary) -> void:
 		icon.position = (frame.size - icon.size) * 0.5
 		frame.add_child(icon)
 	var named := ModuleDb.get_def(item["id"]) != null
-	_detail.add_child(_words(CardChoiceScreen.TITLE_FORMAT % card["title"] if named else String(card["title"]), UiStyle.FONT_HEADING - 4, PauseOverlay.INK_HEAD))
+	_detail.add_child(_words(CardChoiceScreen.TITLE_FORMAT % card["title"] if named else String(card["title"]), UiStyle.FONT_HEADING - 4, KIT.INK_HEAD))
 
 
 ## Under the line: «перепрошит», the note (a chamber's, a teacher's perk's) and the style.
@@ -700,18 +717,18 @@ func _detail_notes(item: Dictionary) -> void:
 	if Styles.on() and style != &"":
 		under.append(Styles.NAMES[style])
 	if not under.is_empty():
-		_detail.add_child(_words("  ·  ".join(under), UiStyle.FONT_SMALL, Palette.ALLY if card.get("teacher", false) else PauseOverlay.PAPER_DIM))
+		_detail.add_child(_words("  ·  ".join(under), UiStyle.FONT_SMALL, Palette.ALLY if card.get("teacher", false) else KIT.PAPER_DIM))
 
 
 ## Task 67: under a card's name in the large view, its level's marks and «ур. N».
 func _detail_level(item: Dictionary) -> void:
 	var level_info := LEVEL.info(item["card"], int(item.get("times", 0)))
 	if not level_info.is_empty():
-		_detail.add_child(CardChoiceScreen.level_block(level_info, PauseOverlay.PAPER, PauseOverlay.PAPER_DIM))
+		_detail.add_child(CardChoiceScreen.level_block(level_info, KIT.PAPER, KIT.PAPER_DIM))
 
 
 func _words(text: String, font_size: int, color: Color) -> Label:
-	var label := PauseOverlay.ink_label(text, font_size, color)
+	var label := KIT.ink_label(text, font_size, color)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.custom_minimum_size.x = DETAIL_WIDTH
@@ -720,7 +737,7 @@ func _words(text: String, font_size: int, color: Color) -> Label:
 
 
 func _heading(key: StringName) -> Label:
-	return PauseOverlay.ink_label(Strings.of(key), UiStyle.FONT_BODY + 2, PauseOverlay.INK_HEAD)
+	return KIT.ink_label(Strings.of(key), UiStyle.FONT_BODY + 2, KIT.INK_HEAD)
 
 
 func _build_ui() -> void:
@@ -731,7 +748,7 @@ func _build_ui() -> void:
 	panel.offset_top = MARGIN.y
 	panel.offset_right = -MARGIN.x
 	panel.offset_bottom = -MARGIN.y
-	panel.add_theme_stylebox_override(&"panel", PauseOverlay.panel_box())
+	panel.add_theme_stylebox_override(&"panel", KIT.panel_box())
 	add_child(panel)
 	var margin := UiStyle.margin(PAD)
 	panel.add_child(margin)
@@ -745,7 +762,9 @@ func _build_ui() -> void:
 	column.add_child(body)
 	_build_cards_side(body)
 	_build_detail_side(body)
-	column.add_child(_bottom_row())
+	var bottom := KIT.back_row(column, close)
+	_back = bottom.get_node(^"Back") as Button
+	_keys = bottom.get_node(^"Keys") as Label
 
 
 ## The title and the run's styles beside it.
@@ -753,7 +772,7 @@ func _build_head(column: VBoxContainer) -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override(&"separation", 28)
 	column.add_child(head)
-	head.add_child(PauseOverlay.ink_label(Strings.of(TITLE_KEY), UiStyle.FONT_HEADING + 8, PauseOverlay.INK_HEAD, true))
+	head.add_child(KIT.ink_label(Strings.of(TITLE_KEY), UiStyle.FONT_HEADING + 8, KIT.INK_HEAD, true))
 	_styles = HBoxContainer.new()
 	_styles.name = "Styles"
 	_styles.add_theme_constant_override(&"separation", 12)
@@ -768,7 +787,7 @@ func _build_cards_side(body: HBoxContainer) -> void:
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(left)
 	left.add_child(_heading(UPGRADES_KEY))
-	_none = PauseOverlay.ink_label(Strings.of(NONE_KEY), UiStyle.FONT_BODY, PauseOverlay.PAPER_DIM)
+	_none = KIT.ink_label(Strings.of(NONE_KEY), UiStyle.FONT_BODY, KIT.PAPER_DIM)
 	_none.name = "None"
 	left.add_child(_none)
 	_scroll = ScrollContainer.new()
@@ -797,7 +816,7 @@ func _build_detail_side(body: HBoxContainer) -> void:
 	_detail.name = "Detail"
 	_detail.add_theme_constant_override(&"separation", 10)
 	right.add_child(_detail)
-	_tasks = PauseOverlay.ink_label("", UiStyle.FONT_SMALL, Palette.ALLY)
+	_tasks = KIT.ink_label("", UiStyle.FONT_SMALL, Palette.ALLY)
 	_tasks.name = "Tasks"
 	_tasks.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tasks.custom_minimum_size.x = DETAIL_WIDTH
@@ -822,7 +841,7 @@ func _drum_band() -> HBoxContainer:
 	_slots_box.name = "Trophies"
 	_slots_box.add_theme_constant_override(&"separation", 10)
 	band.add_child(_slots_box)
-	_slots_box.add_child(PauseOverlay.ink_label(TROPHY.heading(), UiStyle.FONT_BODY + 2, PauseOverlay.INK_HEAD))
+	_slots_box.add_child(KIT.ink_label(TROPHY.heading(), UiStyle.FONT_BODY + 2, KIT.INK_HEAD))
 	_slots = HBoxContainer.new()
 	_slots.name = "Slots"
 	_slots.add_theme_constant_override(&"separation", 6)
@@ -836,14 +855,14 @@ func _steps_band() -> VBoxContainer:
 	_steps_box.name = "Steps"
 	_steps_box.add_theme_constant_override(&"separation", 6)
 	_steps_box.visible = false
-	_steps_title = PauseOverlay.ink_label("", UiStyle.FONT_BODY + 2, PauseOverlay.INK_HEAD)
+	_steps_title = KIT.ink_label("", UiStyle.FONT_BODY + 2, KIT.INK_HEAD)
 	_steps_box.add_child(_steps_title)
 	_steps = GridContainer.new()
 	_steps.columns = STEP_COLUMNS
 	_steps.add_theme_constant_override(&"h_separation", 24)
 	_steps.add_theme_constant_override(&"v_separation", 6)
 	_steps_box.add_child(_steps)
-	_steps_note = PauseOverlay.ink_label("", STEP_FONT, PauseOverlay.PAPER_DIM)
+	_steps_note = KIT.ink_label("", STEP_FONT, KIT.PAPER_DIM)
 	_steps_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_steps_box.add_child(_steps_note)
 	return _steps_box
@@ -877,7 +896,7 @@ func _fill_steps(drum: DrumController) -> void:
 	_steps_title.text = lines[0]
 	_steps_note.text = lines[-1] if lines.size() > 2 else ""
 	for i in range(1, lines.size() - 1):
-		var row := PauseOverlay.ink_label(lines[i], STEP_FONT, PauseOverlay.PAPER if i <= acting else PauseOverlay.PAPER_DIM)
+		var row := KIT.ink_label(lines[i], STEP_FONT, KIT.PAPER if i <= acting else KIT.PAPER_DIM)
 		row.name = "Step%d" % i
 		row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -885,21 +904,3 @@ func _fill_steps(drum: DrumController) -> void:
 		row.custom_minimum_size.x = 200.0
 		_steps.add_child(row)
 
-
-## «Назад» for the mouse and the keys' line.
-func _bottom_row() -> HBoxContainer:
-	var bottom := HBoxContainer.new()
-	bottom.add_theme_constant_override(&"separation", 24)
-	_back = Button.new()
-	_back.name = "Back"
-	_back.text = Strings.of(BACK_KEY)
-	_back.custom_minimum_size = Vector2(200.0, 46.0)
-	PauseOverlay.style_button(_back, UiStyle.FONT_BODY + 2)
-	_back.pressed.connect(close)
-	UiFocus.hover(_back)
-	bottom.add_child(_back)
-	_keys = PauseOverlay.ink_label("", UiStyle.FONT_SMALL, PauseOverlay.PAPER_DIM)
-	_keys.name = "Keys"
-	_keys.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bottom.add_child(_keys)
-	return bottom

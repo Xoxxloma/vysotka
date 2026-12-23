@@ -5,6 +5,8 @@ extends TestCase
 
 ## §8л.5: the screen holds the input the frame it shuts (core/modal_hold.gd).
 const MODAL_HOLD := preload("res://core/modal_hold.gd")
+## The pause's «Прокачка»: it lists the tasks under way.
+const PAUSE_BUILD := preload("res://ui/pause_build_screen.gd")
 const KEEP_OUT_TEAL := Vector2(0.42, 0.56)
 const KEEP_OUT_VIOLET := Vector2(0.7, 0.86)
 
@@ -401,8 +403,8 @@ func test_the_banner_of_a_task_done() -> bool:
 
 
 func test_the_tasks_in_the_pause() -> bool:
-	check_eq(PauseOverlay.tasks_text([]), "", "none: no lines")
-	check_eq(PauseOverlay.tasks_text([{"kind": "урок", "text": "Выстрели проклятой каморой"}]),
+	check_eq(PAUSE_BUILD.tasks_text([]), "", "none: no lines")
+	check_eq(PAUSE_BUILD.tasks_text([{"kind": "урок", "text": "Выстрели проклятой каморой"}]),
 		"Задания учителя:\n• Выстрели проклятой каморой", "§8л.12 the tasks under way (§8о.3: no «урок»)")
 	return true
 

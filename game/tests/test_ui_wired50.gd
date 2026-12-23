@@ -3,6 +3,8 @@
 ## on the drum widget, over the hero and on «Прокачка»; a card's level marks; every card fits at 1600 x 900.
 extends TestCase
 
+## The pause's inks and plates (§8н.3).
+const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const SCREEN := Vector2i(1600, 900)
 const LINES := preload("res://drum/module_lines.gd")
 const PIPS := preload("res://ui/level_pips.gd")
@@ -280,8 +282,8 @@ func test_the_build_shows_rarity_and_the_overclock() -> bool:
 		child.queue_free()
 	for words: String in ["Тяжеловес 1/3", "Проныра 0/3", "Стрелок 1/3", LONGEST_STYLE + "  ·  Резонанс"]:
 		var plate := PanelContainer.new()
-		plate.add_theme_stylebox_override(&"panel", UiStyle.chip_box(PauseOverlay.PAPER_DIM))
-		plate.add_child(PauseOverlay.ink_label(words, UiStyle.FONT_BODY, PauseOverlay.PAPER))
+		plate.add_theme_stylebox_override(&"panel", UiStyle.chip_box(PAUSE_KIT.PAPER_DIM))
+		plate.add_child(PAUSE_KIT.ink_label(words, UiStyle.FONT_BODY, PAUSE_KIT.PAPER))
 		styles.add_child(plate)
 	styles.visible = true
 	await frames(2)

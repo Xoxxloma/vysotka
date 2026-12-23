@@ -13,6 +13,8 @@ extends Control
 # - Captions as subtitles at the bottom, word by word (REVEAL_CPS), cream with a dark shadow,
 #   wrapped to CAPTION_WIDTH of the screen.
 
+## The pause's inks and plates (§8н.3).
+const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const NAME := "Film"
 const REVEAL_CPS := 24.0
 const CAPTION_WIDTH := 0.86
@@ -157,7 +159,7 @@ func _init() -> void:
 	_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_words.visible_characters_behavior = TextServer.VC_CHARS_AFTER_SHAPING
 	_words.add_theme_font_size_override(&"font_size", FONT)
-	_words.add_theme_color_override(&"font_color", PauseOverlay.PAPER)
+	_words.add_theme_color_override(&"font_color", PAUSE_KIT.PAPER)
 	_words.add_theme_color_override(&"font_shadow_color", SHADOW)
 	_words.add_theme_constant_override(&"shadow_offset_x", 0)
 	_words.add_theme_constant_override(&"shadow_offset_y", 2)

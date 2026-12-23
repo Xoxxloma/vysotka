@@ -3,6 +3,8 @@
 ## its streaks, still with the glitches off; §8яу.39 «Подмена» on swap_started, nothing that collides moves.
 extends TestCase
 
+## The pause's inks and plates (§8н.3).
+const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const LIE_LOOK := preload("res://art/lie_look.gd")
 const EDGE_NOISE := preload("res://ui/edge_noise.gd")
 const SWAP_LOOK := preload("res://art/swap_look.gd")
@@ -443,7 +445,7 @@ func test_the_pause_shows_the_steps_table() -> bool:
 		check(row != null, "row %d" % (i + 1))
 		if row != null:
 			var colour := row.get_theme_color(&"font_color")
-			check_eq(colour, PauseOverlay.PAPER if i < 3 else PauseOverlay.PAPER_DIM, "psychosis 65: step %d %s" % [i + 1, "acting, bright" if i < 3 else "ahead, dim"])
+			check_eq(colour, PAUSE_KIT.PAPER if i < 3 else PAUSE_KIT.PAPER_DIM, "psychosis 65: step %d %s" % [i + 1, "acting, bright" if i < 3 else "ahead, dim"])
 	var table := screen.find_child("Steps", true, false) as Control
 	var panel := screen.find_child("Panel", true, false) as Control
 	var back := screen.find_child("Back", true, false) as Control

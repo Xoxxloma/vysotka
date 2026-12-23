@@ -3,6 +3,8 @@
 ## subtitles word by word, cream, no plate; a hit in the sound on a cut. The other comics as pages.
 extends TestCase
 
+## The pause's inks and plates (§8н.3).
+const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const ID := &"intro_d"
 const STEP := 1.0 / 60.0
 ## The panels' times kept: a cut this near its panel's start in the pages.
@@ -102,7 +104,7 @@ func test_its_words_come_word_by_word_at_the_bottom() -> bool:
 	comic.play(book)
 	var words := _film(comic).get_node(^"Words") as Label
 	check(words.anchor_top >= 0.6 and is_equal_approx(words.anchor_right - words.anchor_left, ComicPlayer.CAPTION_WIDTH), "at the bottom, as wide as a caption")
-	check(words.get_theme_color(&"font_color").is_equal_approx(PauseOverlay.PAPER), "cream")
+	check(words.get_theme_color(&"font_color").is_equal_approx(PAUSE_KIT.PAPER), "cream")
 	check(words.get_theme_stylebox(&"normal") == null or words.get_theme_stylebox(&"normal") is StyleBoxEmpty, "no plate")
 	var line: Dictionary = book.panels()[0]["lines"][0]
 	var text := ComicBook.text_of(str(line["key"]))

@@ -8,6 +8,8 @@ signal finished(skipped: bool)
 ## The comic's page is on the screen (past its glitch): the game's world may go.
 signal camera_on
 
+## The pause's inks and plates (§8н.3).
+const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const GROUP := &"comics"
 ## The page laid out in these units (a 1920 x 1080 screen less the bars),
 ## scaled to the screen as it is.
@@ -40,7 +42,7 @@ const CAPTION_CLEAR := 26.0
 ## CAPTION_WIDTH of its panel at most, its lines evened; CAPTION_PAD round them.
 const CAPTION_BACK := Color(UiStyle.COLOR_PANEL, 0.86)
 const CAPTION_RULE := Color(Palette.UI_HEAD, 0.7)
-const CAPTION_TEXT := PauseOverlay.PAPER
+const CAPTION_TEXT := PAUSE_KIT.PAPER
 const CAPTION_WIDTH := 0.86
 const CAPTION_PAD := 14.0
 ## A caption kept that far inside what the camera sees of its panel all the

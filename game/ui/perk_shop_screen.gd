@@ -440,14 +440,8 @@ func cancel_reset() -> void:
 func task_info(id: StringName) -> Dictionary:
 	for task: Dictionary in _page.get("tasks", []):
 		if task.get("id", &"") == id:
-			return {"text": task_line(task), "state": task.get("state", TASK_ACTIVE)}
+			return {"text": KIT.task_line(task), "state": task.get("state", TASK_ACTIVE)}
 	return {}
-
-
-## A task as the teacher's screen and the pause write it: its words, his observation of the house (§8о.3: no
-## «урок», «упражнение», «контрольная» shown - its kind stays in the data only).
-static func task_line(task: Dictionary) -> String:
-	return str(task.get("text", ""))
 
 
 ## The button of the page of lore `id` (a task done); null without it.
@@ -812,7 +806,7 @@ func _build_list(column: VBoxContainer) -> void:
 	_reset.pressed.connect(ask_reset)
 	_reset.visible = false
 	_main.add_child(_reset)
-	_notebook = NOTEBOOK.new(task_line)
+	_notebook = NOTEBOOK.new()
 	_notebook.page_picked.connect(open_page)
 	_main.add_child(_notebook)
 	_archive = ARCHIVE.new(self)

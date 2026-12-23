@@ -23,15 +23,11 @@ const OBSERVATION_INDENT := 30
 const GAP := 40
 const PAGES_WIDTH := KIT.WIDTH - KIT.PADDING * 2.0 - TASKS_WIDTH - GAP
 
-## A task's words as the screen writes them (task: Dictionary) -> String.
-var _task_line: Callable
 var _tasks: VBoxContainer
 var _pages: VBoxContainer
 
 
-## `task_line`: a task's words, the screen's (the pause writes them so too).
-func _init(task_line: Callable) -> void:
-	_task_line = task_line
+func _init() -> void:
 	name = "Notebook"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override(&"separation", GAP)
@@ -116,7 +112,7 @@ func _task(task: Dictionary) -> Control:
 	mark.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	line.add_child(mark)
 	var queued := state == KIT.TASK_QUEUED
-	var said: String = _task_line.call(task)
+	var said := KIT.task_line(task)
 	var words := KIT.cell(said, UiStyle.FONT_BODY, KIT.COLOR_LOCKED if queued else UiStyle.COLOR_TEXT, TASKS_WIDTH - TASK_NOTE_WIDTH - 42.0)
 	words.name = "Text"
 	line.add_child(words)

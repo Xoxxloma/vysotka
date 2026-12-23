@@ -3,6 +3,8 @@
 ## Reads the summary's stages, unlock_from to unlock_to, via STAGE_KEYS.
 extends PanelContainer
 
+## The pause's inks and plates (§8н.3).
+const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const TITLE_KEY := &"UNLOCK_TITLE"
 ## Each stage's opening: 1 the Three-faced one - level 2; 2 the Brigade - the rungs; 3 tier 3's boss - level 3
 ## of the verbs and the neutral cards; 4 tier 4's boss or the roof - the crossings and all the madness.
@@ -29,11 +31,11 @@ func _init() -> void:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override(&"separation", 14)
 	add_child(row)
-	_title = PauseOverlay.ink_label(_word(TITLE_KEY, "ОТКРЫТО"), UiStyle.FONT_BODY, Palette.UI_HEAD, true)
+	_title = PAUSE_KIT.ink_label(_word(TITLE_KEY, "ОТКРЫТО"), UiStyle.FONT_BODY, Palette.UI_HEAD, true)
 	_title.name = "Title"
 	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(_title)
-	_words = PauseOverlay.ink_label("", UiStyle.FONT_BODY, PauseOverlay.PAPER)
+	_words = PAUSE_KIT.ink_label("", UiStyle.FONT_BODY, PAUSE_KIT.PAPER)
 	_words.name = "Words"
 	_words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(_words)

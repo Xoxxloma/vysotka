@@ -9,6 +9,8 @@ signal play_requested
 signal settings_requested
 signal quit_requested
 
+## The pause's inks and plates (§8н.3).
+const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 ## §8э.3: the device of an input event (the keys' line follows it).
 const INPUT_DEVICE := preload("res://core/input_device.gd")
 const GROUP := &"main_menu"
@@ -298,14 +300,14 @@ func _build_ui() -> void:
 
 ## The game's title and «Пройдено» under it.
 func _build_title() -> void:
-	var title := UiStyle.label("", TITLE_SIZE, PauseOverlay.PAPER)
+	var title := UiStyle.label("", TITLE_SIZE, PAUSE_KIT.PAPER)
 	title.name = "Title"
 	title.add_theme_constant_override(&"outline_size", 0)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_top_centre(title, TITLE_TOP)
 	_root.add_child(title)
 	# Rules §8х.5: «Пройдено», small, under the title after «очнуться».
-	var done := UiStyle.label(tr(&"MENU_DONE"), UiStyle.FONT_BODY, PauseOverlay.PAPER)
+	var done := UiStyle.label(tr(&"MENU_DONE"), UiStyle.FONT_BODY, PAUSE_KIT.PAPER)
 	done.name = "Done"
 	done.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_top_centre(done, TITLE_TOP + TITLE_SIZE * 1.25)
@@ -321,7 +323,7 @@ func _build_question() -> void:
 	_top_centre(_question, BUTTONS_TOP)
 	_question.visible = false
 	_root.add_child(_question)
-	var ask := UiStyle.label("", UiStyle.FONT_HEADING, PauseOverlay.PAPER)
+	var ask := UiStyle.label("", UiStyle.FONT_HEADING, PAUSE_KIT.PAPER)
 	ask.name = "Ask"
 	ask.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_question.add_child(ask)
@@ -338,7 +340,7 @@ func _build_question() -> void:
 
 ## The keys at the bottom, the save's note and «Стиль забега» in the top right corner.
 func _build_corners() -> void:
-	_keys = UiStyle.label("", UiStyle.FONT_SMALL, PauseOverlay.PAPER_DIM)
+	_keys = UiStyle.label("", UiStyle.FONT_SMALL, PAUSE_KIT.PAPER_DIM)
 	_keys.name = "Keys"
 	_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_keys.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -346,7 +348,7 @@ func _build_corners() -> void:
 	_keys.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_keys.offset_bottom = -24.0
 	_root.add_child(_keys)
-	_note = UiStyle.label("", UiStyle.FONT_SMALL, PauseOverlay.PAPER_DIM)
+	_note = UiStyle.label("", UiStyle.FONT_SMALL, PAUSE_KIT.PAPER_DIM)
 	_note.name = "SaveNote"
 	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_note.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -354,7 +356,7 @@ func _build_corners() -> void:
 	_note.visible = false
 	_root.add_child(_note)
 	_style = RunStyleButton.new()
-	PauseOverlay.style_button(_style, UiStyle.FONT_BODY)
+	PAUSE_KIT.style_button(_style, UiStyle.FONT_BODY)
 	_style.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_style.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_style.offset_left = -STYLE_MARGIN
@@ -374,7 +376,7 @@ static func _top_centre(control: Control, top: float) -> void:
 func _unlock_corner() -> Button:
 	var button := _button("UnlockAll", press_unlock_all)
 	button.text = tr(&"MENU_UNLOCK_ALL")
-	PauseOverlay.style_button(button, UiStyle.FONT_BODY)
+	PAUSE_KIT.style_button(button, UiStyle.FONT_BODY)
 	button.custom_minimum_size = Vector2.ZERO
 	button.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	button.offset_left = STYLE_MARGIN
@@ -412,7 +414,7 @@ func _button(node_name: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.name = node_name
 	button.custom_minimum_size = BUTTON_SIZE
-	PauseOverlay.style_button(button, UiStyle.FONT_HEADING)
+	PAUSE_KIT.style_button(button, UiStyle.FONT_HEADING)
 	button.pressed.connect(action)
 	# Its moves and its presses heard.
 	button.pressed.connect(func() -> void: Events.sfx.emit(&"menu_ok", Vector3.INF))

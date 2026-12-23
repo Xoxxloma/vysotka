@@ -70,6 +70,12 @@ static func flat_button(button_name: String, text: String, font_size: int) -> Bu
 	return button
 
 
+## A task as the teacher's screen and the pause write it: its words, his observation of the house (§8о.3: no
+## «урок», «упражнение», «контрольная» shown - its kind stays in the data only).
+static func task_line(task: Dictionary) -> String:
+	return str(task.get("text", ""))
+
+
 static func clear_box(box: Node) -> void:
 	for child: Node in box.get_children():
 		box.remove_child(child)

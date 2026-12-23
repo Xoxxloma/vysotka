@@ -3,6 +3,8 @@
 ## both within 1600 x 900; no white words, no signal colour on a word.
 extends TestCase
 
+## The pause's inks and plates (§8н.3).
+const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const SCREEN := Vector2i(1600, 900)
 const PIPS := preload("res://ui/level_pips.gd")
 ## The run's director for the pause: its run and what it has taken.
@@ -267,14 +269,14 @@ func test_no_white_words() -> bool:
 		var violet := colour.h > 0.7 and colour.h < 0.85 and colour.s > 0.3
 		check(not red and not teal and not violet, "«%s» of no signal: %s" % [label.text.left(30), colour])
 	for button: Button in pause.buttons():
-		check(button.get_theme_color(&"font_color") == PauseOverlay.PAPER, "«%s» in cream" % button.text)
+		check(button.get_theme_color(&"font_color") == PAUSE_KIT.PAPER, "«%s» in cream" % button.text)
 	# §8н.3: the headings, the focus and the panels' rim the muted ochre,
 	# out of the allies' gold band (test_qa_colors: hue 0.10-0.145, s and v 0.6 up).
-	var inks: Array[Color] = [PauseOverlay.INK_HEAD, (pause.buttons()[0].get_theme_stylebox(&"focus") as StyleBoxFlat).border_color,
-		PauseOverlay.panel_box().border_color, (pause.get_node(^"Dim/Centre/Menu/Title") as Label).get_theme_color(&"font_color")]
+	var inks: Array[Color] = [PAUSE_KIT.INK_HEAD, (pause.buttons()[0].get_theme_stylebox(&"focus") as StyleBoxFlat).border_color,
+		PAUSE_KIT.panel_box().border_color, (pause.get_node(^"Dim/Centre/Menu/Title") as Label).get_theme_color(&"font_color")]
 	for ink in inks:
 		var gold := ink.a >= 0.15 and ink.h >= 0.1 and ink.h <= 0.145 and ink.s >= 0.6 and ink.v >= 0.6
 		check(not gold, "§8н.3 not the allies' gold: %s (h %.3f s %.2f v %.2f)" % [ink, ink.h, ink.s, ink.v])
-	check_eq(PauseOverlay.INK_HEAD, Palette.UI_HEAD, "the interface's ochre")
+	check_eq(PAUSE_KIT.INK_HEAD, Palette.UI_HEAD, "the interface's ochre")
 	pause.set_paused(false)
 	return true

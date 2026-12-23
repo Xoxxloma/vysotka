@@ -9,6 +9,8 @@ signal continued
 ## «Настройки → Доступность».
 signal access_requested
 
+## The pause's inks and plates (§8н.3).
+const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const GROUP := &"flash_warning"
 const LAYER := 97
 const WIDTH := 900.0
@@ -119,7 +121,7 @@ func _button(node_name: String, key: StringName, action: Callable) -> Button:
 	button.name = node_name
 	button.text = tr(key)
 	button.custom_minimum_size = Vector2(340.0, 56.0)
-	SettingsScreen.style_button(button, UiStyle.FONT_HEADING)
+	PAUSE_KIT.style_button(button, UiStyle.FONT_HEADING)
 	button.pressed.connect(action)
 	# Rules §8э.2: the mouse never steals the focus from the stick.
 	UiFocus.hover(button)

@@ -3,6 +3,8 @@
 ## §2); the menu in the pause's inks; it fits 1600x900 and 1920x1080.
 extends TestCase
 
+## The pause's inks and plates (§8н.3).
+const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const Backdrop := preload("res://ui/menu_backdrop.gd")
 const SCREENS: Array[Vector2i] = [Vector2i(1600, 900), Vector2i(1920, 1080)]
 
@@ -159,8 +161,8 @@ func test_the_art_fills_and_the_menu_fits_both_screens() -> bool:
 func test_the_menu_wears_the_pause_s_inks() -> bool:
 	var boot := await _boot()
 	for button in boot.menu.buttons():
-		check_eq(button.get_theme_color(&"font_color"), PauseOverlay.PAPER, "«%s» in cream" % button.text)
-		check_eq((button.get_theme_stylebox(&"focus") as StyleBoxFlat).border_color, PauseOverlay.INK_HEAD, "its focus the muted ochre")
+		check_eq(button.get_theme_color(&"font_color"), PAUSE_KIT.PAPER, "«%s» in cream" % button.text)
+		check_eq((button.get_theme_stylebox(&"focus") as StyleBoxFlat).border_color, PAUSE_KIT.INK_HEAD, "its focus the muted ochre")
 	for node in boot.menu.find_children("*", "Label", true, false):
 		check((node as Label).get_theme_color(&"font_color") != UiStyle.COLOR_TEXT, "«%s» not white" % (node as Label).text.left(24))
 	check(boot.menu.get_node_or_null(^"Root/Shade") != null, "a shade under the buttons")

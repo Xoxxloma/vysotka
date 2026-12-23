@@ -1,6 +1,6 @@
 ## «Стиль забега» (§8яс.17): a test mode, no lore. A small button in the main menu and the pause; each press
 ## picks the next of «любой» and the four styles (Settings.run_style). The director fixes it at the shelter's
-## door (Styles.chosen). None in the public build; its look is set by the parent (PauseOverlay.style_button).
+## door (Styles.chosen). None in the public build; its look is set by the parent (pause_kit.gd style_button).
 extends Button
 
 const CHOICES: Array[StringName] = [&"", Styles.HEAVY, Styles.AGILE, Styles.SHOOTER, Styles.PSYCH]

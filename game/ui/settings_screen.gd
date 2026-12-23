@@ -6,6 +6,8 @@ extends CanvasLayer
 
 signal closed
 
+## The pause's inks and plates (§8н.3).
+const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 ## §8э.3: the device of an input event (the keys' line follows it).
 const INPUT_DEVICE := preload("res://core/input_device.gd")
 const GROUP := &"settings_screen"
@@ -329,7 +331,7 @@ func _refresh_binds() -> void:
 	for action: StringName in _bind_rows:
 		var row := _bind_rows[action]
 		var lit := action == _lit
-		(row.get_node(^"Title") as Label).add_theme_color_override(&"font_color", COLOR_LIT if lit else PauseOverlay.PAPER)
+		(row.get_node(^"Title") as Label).add_theme_color_override(&"font_color", COLOR_LIT if lit else PAUSE_KIT.PAPER)
 		for gamepad: bool in [false, true]:
 			var cell := bind_button(action, gamepad)
 			if action == _listen_action and gamepad == _listen_pad:
@@ -379,7 +381,7 @@ func _build_ui() -> void:
 	add_child(_root)
 	var panel := PanelContainer.new()
 	panel.name = "Panel"
-	panel.add_theme_stylebox_override(&"panel", PauseOverlay.panel_box())
+	panel.add_theme_stylebox_override(&"panel", PAUSE_KIT.panel_box())
 	panel.custom_minimum_size.x = WIDTH
 	UiStyle.modal_centre(_root, Color(0.0, 0.0, 0.02, 0.93)).add_child(panel)
 	var margin := UiStyle.margin(22)
@@ -389,7 +391,7 @@ func _build_ui() -> void:
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_theme_constant_override(&"separation", 12)
 	margin.add_child(column)
-	var title := UiStyle.label(tr(&"SET_TITLE"), UiStyle.FONT_TITLE, PauseOverlay.INK_HEAD)
+	var title := UiStyle.label(tr(&"SET_TITLE"), UiStyle.FONT_TITLE, PAUSE_KIT.INK_HEAD)
 	title.name = "Title"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
@@ -413,7 +415,7 @@ func _build_tabs(column: VBoxContainer) -> void:
 		tab_button.text = tr(SECTION_TITLES[id])
 		tab_button.toggle_mode = true
 		tab_button.custom_minimum_size = Vector2(TAB_WIDTH, ROW_HEIGHT)
-		style_button(tab_button, UiStyle.FONT_BODY)
+		PAUSE_KIT.style_button(tab_button, UiStyle.FONT_BODY)
 		tab_button.pressed.connect(show_section.bind(id))
 		_tabs.add_child(tab_button)
 
@@ -445,11 +447,11 @@ func _build_footer(column: VBoxContainer) -> void:
 	back.text = tr(&"SET_BACK")
 	back.custom_minimum_size = Vector2(260.0, ROW_HEIGHT)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	style_button(back, UiStyle.FONT_BODY)
+	PAUSE_KIT.style_button(back, UiStyle.FONT_BODY)
 	back.pressed.connect(close)
 	column.add_child(back)
 	_controls["Back"] = back
-	_keys = UiStyle.label("", UiStyle.FONT_SMALL, PauseOverlay.PAPER_DIM)
+	_keys = UiStyle.label("", UiStyle.FONT_SMALL, PAUSE_KIT.PAPER_DIM)
 	_keys.name = "Keys"
 	_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	# Longer words wrap, never widen the panel past the screen.
@@ -472,7 +474,7 @@ func _row(page: Control, id: String, title_key: StringName, widget: Control, aft
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override(&"separation", 16)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var title := UiStyle.label(tr(title_key), UiStyle.FONT_BODY, PauseOverlay.PAPER)
+	var title := UiStyle.label(tr(title_key), UiStyle.FONT_BODY, PAUSE_KIT.PAPER)
 	title.name = "Title"
 	title.custom_minimum_size = Vector2(LABEL_WIDTH, ROW_HEIGHT)
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -498,13 +500,13 @@ func _slider(step: float) -> HSlider:
 	slider.max_value = 100.0
 	slider.step = step
 	slider.focus_mode = Control.FOCUS_ALL
-	slider.add_theme_stylebox_override(&"focus", UiStyle.panel_box(PauseOverlay.INK_HEAD, Color(0.0, 0.0, 0.0, 0.0), 2))
+	slider.add_theme_stylebox_override(&"focus", UiStyle.panel_box(PAUSE_KIT.INK_HEAD, Color(0.0, 0.0, 0.0, 0.0), 2))
 	return slider
 
 
 func _choice() -> Choice:
 	var choice := Choice.new()
-	style_button(choice, UiStyle.FONT_BODY)
+	PAUSE_KIT.style_button(choice, UiStyle.FONT_BODY)
 	return choice
 
 
@@ -512,7 +514,7 @@ func _audio_page() -> VBoxContainer:
 	var page := _page()
 	for bus in Settings.BUSES:
 		var slider := _slider(5.0)
-		var value := UiStyle.label("", UiStyle.FONT_BODY, PauseOverlay.PAPER_DIM)
+		var value := UiStyle.label("", UiStyle.FONT_BODY, PAUSE_KIT.PAPER_DIM)
 		value.name = "Value"
 		_volume_labels[bus] = value
 		slider.value_changed.connect(_on_volume.bind(bus))
@@ -546,7 +548,7 @@ func _controls_page() -> VBoxContainer:
 	head.add_theme_constant_override(&"separation", 16)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for each: Array in [[&"SET_COL_ACTION", LABEL_WIDTH], [&"SET_COL_KEYS", BIND_WIDTH], [&"SET_COL_PAD", BIND_WIDTH]]:
-		var label := UiStyle.label(tr(each[0]), UiStyle.FONT_SMALL, PauseOverlay.PAPER_DIM)
+		var label := UiStyle.label(tr(each[0]), UiStyle.FONT_SMALL, PAUSE_KIT.PAPER_DIM)
 		label.custom_minimum_size.x = each[1]
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if each[0] == &"SET_COL_ACTION" else HORIZONTAL_ALIGNMENT_CENTER
 		head.add_child(label)
@@ -557,7 +559,7 @@ func _controls_page() -> VBoxContainer:
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
 		row.add_theme_constant_override(&"separation", 16)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var title := UiStyle.label(tr(ACTION_TITLES[action]), UiStyle.FONT_BODY, PauseOverlay.PAPER)
+		var title := UiStyle.label(tr(ACTION_TITLES[action]), UiStyle.FONT_BODY, PAUSE_KIT.PAPER)
 		title.name = "Title"
 		title.custom_minimum_size = Vector2(LABEL_WIDTH, BIND_ROW_HEIGHT)
 		title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -566,7 +568,7 @@ func _controls_page() -> VBoxContainer:
 			var cell := Button.new()
 			cell.name = "Pad" if gamepad else "Keys"
 			cell.custom_minimum_size = Vector2(BIND_WIDTH, BIND_ROW_HEIGHT)
-			style_button(cell, UiStyle.FONT_BODY)
+			PAUSE_KIT.style_button(cell, UiStyle.FONT_BODY)
 			if not can_bind(action, gamepad):
 				# The sticks, the mouse's aim, the pause: shown, kept.
 				cell.disabled = true
@@ -584,7 +586,7 @@ func _controls_page() -> VBoxContainer:
 	reset.text = tr(&"SET_RESET_CONTROLS")
 	reset.custom_minimum_size = Vector2(360.0, BIND_ROW_HEIGHT)
 	reset.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	style_button(reset, UiStyle.FONT_BODY)
+	PAUSE_KIT.style_button(reset, UiStyle.FONT_BODY)
 	reset.pressed.connect(_on_reset_controls)
 	UiFocus.hover(reset)
 	page.add_child(reset)
@@ -595,7 +597,7 @@ func _controls_page() -> VBoxContainer:
 func _access_page() -> VBoxContainer:
 	var page := _page()
 	var shake := _slider(10.0)
-	_shake_label = UiStyle.label("", UiStyle.FONT_BODY, PauseOverlay.PAPER_DIM)
+	_shake_label = UiStyle.label("", UiStyle.FONT_BODY, PAUSE_KIT.PAPER_DIM)
 	_shake_label.name = "Value"
 	shake.value_changed.connect(_on_shake)
 	_row(page, "Shake", &"SET_SHAKE", shake, _shake_label)
@@ -625,7 +627,7 @@ func _access_page() -> VBoxContainer:
 	again.text = tr(&"SET_SHOW_WARNING")
 	again.custom_minimum_size = Vector2(520.0, ROW_HEIGHT)
 	again.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	style_button(again, UiStyle.FONT_BODY)
+	PAUSE_KIT.style_button(again, UiStyle.FONT_BODY)
 	again.pressed.connect(show_warning)
 	UiFocus.hover(again)
 	page.add_child(again)
@@ -637,7 +639,7 @@ func _language_page() -> VBoxContainer:
 	var page := _page()
 	var list := OptionButton.new()
 	list.focus_mode = Control.FOCUS_ALL
-	style_button(list, UiStyle.FONT_BODY)
+	PAUSE_KIT.style_button(list, UiStyle.FONT_BODY)
 	list.item_selected.connect(func(index: int) -> void: Settings.set_locale(Settings.LOCALES[index]))
 	_row(page, "Language", &"SET_LANGUAGE", list)
 	return page
@@ -676,31 +678,6 @@ func _on_reset_controls() -> void:
 	Settings.reset_controls()
 	_lit = &""
 	_note.text = ""
-
-
-## A button of the menus (main menu, pause, warning, settings): a flat dark row, cream words, a muted ochre frame
-## when focused (the pause's inks) - none of the signal colours.
-static func style_button(button: Button, font_size: int = UiStyle.FONT_HEADING) -> void:
-	var normal := UiStyle.panel_box(Color(0.0, 0.0, 0.0, 0.0), Color(1.0, 1.0, 1.0, 0.05), 0)
-	var focus := UiStyle.panel_box(PauseOverlay.INK_HEAD, Color(PauseOverlay.INK_HEAD, 0.16), 2)
-	var pressed := UiStyle.panel_box(PauseOverlay.INK_HEAD, Color(PauseOverlay.INK_HEAD, 0.28), 2)
-	var off := UiStyle.panel_box(Color(0.0, 0.0, 0.0, 0.0), Color(1.0, 1.0, 1.0, 0.02), 0)
-	for box: StyleBoxFlat in [normal, focus, pressed, off]:
-		box.content_margin_left = 14.0
-		box.content_margin_right = 14.0
-	button.add_theme_stylebox_override(&"normal", normal)
-	button.add_theme_stylebox_override(&"hover", normal)
-	button.add_theme_stylebox_override(&"focus", focus)
-	button.add_theme_stylebox_override(&"pressed", pressed)
-	button.add_theme_stylebox_override(&"hover_pressed", pressed)
-	button.add_theme_stylebox_override(&"disabled", off)
-	button.add_theme_font_size_override(&"font_size", font_size)
-	button.add_theme_color_override(&"font_color", PauseOverlay.PAPER)
-	button.add_theme_color_override(&"font_focus_color", PauseOverlay.PAPER)
-	button.add_theme_color_override(&"font_hover_color", PauseOverlay.PAPER)
-	button.add_theme_color_override(&"font_pressed_color", PauseOverlay.PAPER)
-	button.add_theme_color_override(&"font_disabled_color", PauseOverlay.PAPER_DIM)
-	button.focus_mode = Control.FOCUS_ALL
 
 
 ## A choice of a few (a window's mode, on/off): its value between ‹ ›; ←/→ or a

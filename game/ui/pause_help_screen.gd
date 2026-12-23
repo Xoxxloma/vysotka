@@ -7,15 +7,15 @@ signal closed
 
 const TITLE_KEY := &"HELP_TITLE"
 const KEYS_KEY := &"CONTROLS_KEYS"
-const BACK_KEY := &"SET_BACK"
 const HelpView := preload("res://ui/help_view.gd")
+## The pause's inks and plates.
+const KIT := preload("res://ui/pause_kit.gd")
 const WIDTH := 1180.0
 const VIEW_HEIGHT := 560.0
 const PAD := 32
 
 var view: HelpView
 var _keys: Label
-var _back: Button
 
 
 func _ready() -> void:
@@ -57,28 +57,15 @@ func _build_ui() -> void:
 	var panel := PanelContainer.new()
 	panel.name = "Panel"
 	panel.custom_minimum_size.x = WIDTH
-	panel.add_theme_stylebox_override(&"panel", PauseOverlay.panel_box())
+	panel.add_theme_stylebox_override(&"panel", KIT.panel_box())
 	centre.add_child(panel)
 	var margin := UiStyle.margin(PAD)
 	panel.add_child(margin)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override(&"separation", 18)
 	margin.add_child(column)
-	column.add_child(PauseOverlay.ink_label(Strings.of(TITLE_KEY), UiStyle.FONT_HEADING + 8, PauseOverlay.INK_HEAD, true))
+	column.add_child(KIT.ink_label(Strings.of(TITLE_KEY), UiStyle.FONT_HEADING + 8, KIT.INK_HEAD, true))
 	view = HelpView.new(VIEW_HEIGHT)
 	column.add_child(view)
-	var bottom := HBoxContainer.new()
-	bottom.add_theme_constant_override(&"separation", 24)
-	column.add_child(bottom)
-	_back = Button.new()
-	_back.name = "Back"
-	_back.text = Strings.of(BACK_KEY)
-	_back.custom_minimum_size = Vector2(200.0, 46.0)
-	PauseOverlay.style_button(_back, UiStyle.FONT_BODY + 2)
-	_back.pressed.connect(close)
-	UiFocus.hover(_back)
-	bottom.add_child(_back)
-	_keys = PauseOverlay.ink_label("", UiStyle.FONT_SMALL, PauseOverlay.PAPER_DIM)
-	_keys.name = "Keys"
-	_keys.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bottom.add_child(_keys)
+	var bottom := KIT.back_row(column, close)
+	_keys = bottom.get_node(^"Keys") as Label

@@ -5,6 +5,8 @@ extends CanvasLayer
 
 signal closed
 
+## The pause's inks and plates (§8н.3).
+const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const LAYER := 85
 const LOCK_SEC := 0.3
 ## Frames the tree stays paused after it closes (the closing key's press is spent).
@@ -37,7 +39,7 @@ func _ready() -> void:
 	_panel = PanelContainer.new()
 	_panel.name = "Panel"
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var box := PauseOverlay.panel_box()
+	var box := PAUSE_KIT.panel_box()
 	box.content_margin_left = 34.0
 	box.content_margin_right = 34.0
 	box.content_margin_top = 24.0
@@ -48,22 +50,22 @@ func _ready() -> void:
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_theme_constant_override(&"separation", 14)
 	_panel.add_child(column)
-	_title = PauseOverlay.ink_label("", UiStyle.FONT_HEADING, PauseOverlay.INK_HEAD, true)
+	_title = PAUSE_KIT.ink_label("", UiStyle.FONT_HEADING, PAUSE_KIT.INK_HEAD, true)
 	_title.name = "Title"
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_title.custom_minimum_size.x = WIDTH
 	column.add_child(_title)
 	var rule := ColorRect.new()
-	rule.color = Color(PauseOverlay.INK_HEAD, 0.35)
+	rule.color = Color(PAUSE_KIT.INK_HEAD, 0.35)
 	rule.custom_minimum_size.y = 2.0
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(rule)
-	_text = PauseOverlay.ink_label("", UiStyle.FONT_BODY + 2, PauseOverlay.PAPER)
+	_text = PAUSE_KIT.ink_label("", UiStyle.FONT_BODY + 2, PAUSE_KIT.PAPER)
 	_text.name = "Text"
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.custom_minimum_size.x = WIDTH
 	column.add_child(_text)
-	_hint = PauseOverlay.ink_label("", UiStyle.FONT_SMALL, PauseOverlay.PAPER_DIM)
+	_hint = PAUSE_KIT.ink_label("", UiStyle.FONT_SMALL, PAUSE_KIT.PAPER_DIM)
 	_hint.name = "Close"
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_hint)

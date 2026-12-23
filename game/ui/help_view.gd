@@ -3,6 +3,8 @@
 ## Cream and ochre as the pause. No class_name: preload("res://ui/help_view.gd").
 extends HBoxContainer
 
+## The pause's inks and plates (§8н.3).
+const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 ## Its sections in the order the player meets them.
 const SECTIONS: Array[StringName] = [
 	&"FIGHT", &"DRUM", &"SPIN", &"CHAMBERS", &"MODULES", &"OVERCLOCK", &"PSY", &"LADDER",
@@ -58,9 +60,9 @@ func pick(index: int) -> void:
 	for each in _list.get_child_count():
 		var button := _list.get_child(each) as Button
 		var lit := each == _picked
-		button.add_theme_color_override(&"font_color", PauseOverlay.INK_HEAD if lit else PauseOverlay.PAPER_DIM)
-		button.add_theme_color_override(&"font_focus_color", PauseOverlay.INK_HEAD if lit else PauseOverlay.PAPER)
-		button.add_theme_color_override(&"font_hover_color", PauseOverlay.INK_HEAD if lit else PauseOverlay.PAPER)
+		button.add_theme_color_override(&"font_color", PAUSE_KIT.INK_HEAD if lit else PAUSE_KIT.PAPER_DIM)
+		button.add_theme_color_override(&"font_focus_color", PAUSE_KIT.INK_HEAD if lit else PAUSE_KIT.PAPER)
+		button.add_theme_color_override(&"font_hover_color", PAUSE_KIT.INK_HEAD if lit else PAUSE_KIT.PAPER)
 
 
 ## The section shown now (its index in SECTIONS).
@@ -108,10 +110,10 @@ func _build(height: float) -> void:
 	column.custom_minimum_size = Vector2(TEXT_WIDTH, height)
 	column.add_theme_constant_override(&"separation", 14)
 	add_child(column)
-	_heading = PauseOverlay.ink_label("", UiStyle.FONT_HEADING + 4, PauseOverlay.INK_HEAD, true)
+	_heading = PAUSE_KIT.ink_label("", UiStyle.FONT_HEADING + 4, PAUSE_KIT.INK_HEAD, true)
 	_heading.name = "Heading"
 	column.add_child(_heading)
-	_text = PauseOverlay.ink_label("", UiStyle.FONT_BODY + 2, PauseOverlay.PAPER)
+	_text = PAUSE_KIT.ink_label("", UiStyle.FONT_BODY + 2, PAUSE_KIT.PAPER)
 	_text.name = "Text"
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.custom_minimum_size.x = TEXT_WIDTH

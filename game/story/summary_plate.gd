@@ -6,6 +6,8 @@ extends CanvasLayer
 
 signal closed
 
+## The pause's inks and plates (§8н.3).
+const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const RunCards := preload("res://ui/run_cards.gd")
 const UNLOCK := preload("res://ui/unlock_note.gd")
 const SHOW_SEC := 6.0
@@ -58,7 +60,7 @@ func _ready() -> void:
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	panel.position.y = TOP
-	var style := PauseOverlay.panel_box()
+	var style := PAUSE_KIT.panel_box()
 	style.content_margin_left = 28.0
 	style.content_margin_right = 28.0
 	style.content_margin_top = 16.0
@@ -87,7 +89,7 @@ func _ready() -> void:
 	cards.most = CARDS_MOST
 	cards.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	body.add_child(cards)
-	close_hint = PauseOverlay.ink_label("", UiStyle.FONT_SMALL, PauseOverlay.PAPER_DIM)
+	close_hint = PAUSE_KIT.ink_label("", UiStyle.FONT_SMALL, PAUSE_KIT.PAPER_DIM)
 	close_hint.name = "Close"
 	close_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(close_hint)
@@ -102,7 +104,7 @@ func _head_row() -> HBoxContainer:
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	head.alignment = BoxContainer.ALIGNMENT_CENTER
 	head.add_theme_constant_override(&"separation", 40)
-	label = PauseOverlay.ink_label("", UiStyle.FONT_HEADING + 6, PauseOverlay.INK_HEAD, true)
+	label = PAUSE_KIT.ink_label("", UiStyle.FONT_HEADING + 6, PAUSE_KIT.INK_HEAD, true)
 	label.name = "Line"
 	label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(label)
@@ -118,7 +120,7 @@ func _head_row() -> HBoxContainer:
 func _rule() -> ColorRect:
 	var rule := ColorRect.new()
 	rule.name = "Rule"
-	rule.color = Color(PauseOverlay.INK_HEAD, 0.35)
+	rule.color = Color(PAUSE_KIT.INK_HEAD, 0.35)
 	rule.custom_minimum_size.y = 2.0
 	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return rule
@@ -186,11 +188,11 @@ func _fill_tiles(pairs: Array) -> void:
 		tile.name = "Tile"
 		tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tile.add_theme_constant_override(&"separation", -4)
-		var number := PauseOverlay.ink_label(String(pair[1]), UiStyle.FONT_HEADING + 2, PauseOverlay.PAPER, true)
+		var number := PAUSE_KIT.ink_label(String(pair[1]), UiStyle.FONT_HEADING + 2, PAUSE_KIT.PAPER, true)
 		number.name = "Number"
 		number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tile.add_child(number)
-		var word := PauseOverlay.ink_label(String(pair[0]), UiStyle.FONT_SMALL, PauseOverlay.PAPER_DIM)
+		var word := PAUSE_KIT.ink_label(String(pair[0]), UiStyle.FONT_SMALL, PAUSE_KIT.PAPER_DIM)
 		word.name = "Word"
 		word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tile.add_child(word)

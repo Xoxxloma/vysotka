@@ -3,6 +3,8 @@
 ## flashed, subtitles word by word, a hit on every cut; the other comics as pages. The skip: test_qa_intro27.
 extends "res://tests/qa/qa_base.gd"
 
+## The pause's inks and plates (§8н.3).
+const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const ID := &"intro_d"
 const NEW_GAME := {&"story/intro": 1.0, &"story/comics": 1.0, &"run/basement": 1.0}
@@ -264,7 +266,7 @@ func _check_the_words_look(film: Control) -> void:
 	check(absf((rect.position.x - whole.position.x) - (whole.end.x - rect.end.x)) <= 2.0, "§8як.10 (49.P2) subtitles in the middle")
 	check(rect.position.y >= whole.position.y + whole.size.y * 0.6, "§8як.10 (49.P2) subtitles at the bottom: from %.0f of %.0f px" % [rect.position.y - whole.position.y, whole.size.y])
 	var cream := words.get_theme_color(&"font_color")
-	check(cream.is_equal_approx(PauseOverlay.PAPER), "§8як.10 (49.P2) subtitles cream (the pause's paper): %s" % cream.to_html(false))
+	check(cream.is_equal_approx(PAUSE_KIT.PAPER), "§8як.10 (49.P2) subtitles cream (the pause's paper): %s" % cream.to_html(false))
 	var shadow := words.get_theme_color(&"font_shadow_color")
 	check(shadow.v <= 0.15 and shadow.a >= 0.5, "§8як.10 (49.P2) a dark shadow: %s" % shadow.to_html())
 	check(words.get_theme_constant(&"shadow_outline_size") >= 2, "§8як.10 (49.P2) the shadow soft: %d" % words.get_theme_constant(&"shadow_outline_size"))

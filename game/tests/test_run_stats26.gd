@@ -3,6 +3,8 @@
 ## glitch as their own rows; every attack's word a strings key; the shelter's plate short, held till E.
 extends TestCase
 
+## The pause's inks and plates (§8н.3).
+const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const SOURCE := &"test_run_stats26"
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const Contracts := preload("res://tests/stubs/contracts.gd")
@@ -324,9 +326,9 @@ func test_the_end_in_the_pause_s_design_with_the_run_s_cards() -> bool:
 ## The pause's plate and its inks on every visible word of `panel`.
 func _check_design(panel: PanelContainer, what: String) -> void:
 	var box := panel.get_theme_stylebox(&"panel") as StyleBoxFlat
-	var pause := PauseOverlay.panel_box()
+	var pause := PAUSE_KIT.panel_box()
 	check(box != null and box.border_color.is_equal_approx(pause.border_color) and box.bg_color.is_equal_approx(pause.bg_color), "48.5 %s: the pause's plate" % what)
-	var inks: Array[Color] = [PauseOverlay.PAPER, PauseOverlay.PAPER_DIM, PauseOverlay.INK_HEAD]
+	var inks: Array[Color] = [PAUSE_KIT.PAPER, PAUSE_KIT.PAPER_DIM, PAUSE_KIT.INK_HEAD]
 	var words := 0
 	for node in panel.find_children("*", "Label", true, false):
 		var label := node as Label

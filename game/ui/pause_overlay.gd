@@ -9,28 +9,18 @@ signal menu_requested
 
 ## §8э.3: the device of an input event (the keys' line follows it).
 const INPUT_DEVICE := preload("res://core/input_device.gd")
-## The pause menu is in this group: other screens ask it whether it is open.
 ## A decree's name, sign and amber (§8ям.2-3).
 const DECREE_LOOK := preload("res://rooms/decree_look.gd")
+## The pause menu is in this group: other screens ask it whether it is open.
 const GROUP := &"pause_menu"
+## The pause's inks and plates (§8н.3): its words, buttons and screens are written in them.
+const KIT := preload("res://ui/pause_kit.gd")
 ## «Прокачка» and «Управление».
 const BuildScreen := preload("res://ui/pause_build_screen.gd")
 const ControlsScreen := preload("res://ui/pause_controls_screen.gd")
 const HelpScreen := preload("res://ui/pause_help_screen.gd")
 ## §8яс.17: «Стиль забега», under the buttons (not one of buttons()).
 const RunStyleButton := preload("res://ui/run_style_button.gd")
-## §8л.12: the teacher's tasks under way («Прокачка» lists them).
-const TASK_LINE := "• %s"
-## The pause's inks: a cream for the words, its dim, and the UI's muted ochre (Palette.UI_HEAD, never the
-## three's gold, §8н.3) for the headings, the focus and the leading style. No white, no signal colour.
-const PAPER := Color(0.92, 0.89, 0.76)
-const PAPER_DIM := Color(0.66, 0.63, 0.55)
-const INK_HEAD := Palette.UI_HEAD
-## Control groups (control_groups): moving, the fight, the drum, the pause's own.
-const GROUP_MOVE := &"move"
-const GROUP_FIGHT := &"fight"
-const GROUP_DRUM := &"drum"
-const GROUP_MENU := &"menu"
 ## The knob of the drum the controls hint follows; its default lives in DrumController.
 const ENABLED_KEY := &"drum/enabled"
 const BUTTON_SIZE := Vector2(380.0, 54.0)
@@ -93,7 +83,7 @@ func _build_menu(centre: CenterContainer) -> void:
 	_menu.name = "Menu"
 	_menu.add_theme_constant_override(&"separation", 22)
 	centre.add_child(_menu)
-	var title := _label("Title", tr(&"PAUSE_TITLE"), UiStyle.FONT_TITLE, INK_HEAD)
+	var title := _label("Title", tr(&"PAUSE_TITLE"), UiStyle.FONT_TITLE, KIT.INK_HEAD)
 	title.add_theme_font_override(&"font", HudDial.plate_font(true, false))
 	_menu.add_child(title)
 	_menu.add_child(_decree_panel())
@@ -110,7 +100,7 @@ func _build_menu(centre: CenterContainer) -> void:
 	_buttons.add_child(_button("Settings", &"PAUSE_SETTINGS", open_settings))
 	_buttons.add_child(_button("ToMenu", &"PAUSE_TO_MENU", to_menu))
 	_style = RunStyleButton.new()
-	style_button(_style, UiStyle.FONT_BODY)
+	KIT.style_button(_style, UiStyle.FONT_BODY)
 	_style.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_menu.add_child(_style)
 
@@ -240,11 +230,6 @@ func open_settings() -> void:
 
 func is_settings_open() -> bool:
 	return _settings.is_open()
-
-
-## The settings' screen of the pause.
-func settings_screen() -> SettingsScreen:
-	return _settings
 
 
 func _on_settings_closed() -> void:
@@ -383,16 +368,16 @@ const LOOP_CONTROLS: Dictionary[StringName, StringName] = {
 }
 
 
-## The controls by group, [group id, its line of pairs]: moving, the fight (a strike on the grab's button,
-## §8в.1), the drum's keys only with a drum, the pause's own (no Esc or F11 on a gamepad). Each key the one
-## its action has now (Settings.hint).
+## The controls by group, [group id (ControlsScreen.GROUP_*), its line of pairs]: moving, the fight (a strike on
+## the grab's button, §8в.1), the drum's keys only with a drum, the pause's own (no Esc or F11 on a gamepad). Each
+## key the one its action has now (Settings.hint).
 static func control_groups(drum_on: bool, gamepad: bool = false) -> Array[Array]:
 	var fight := Strike.controls(_tr(&"PAUSE_CONTROLS_MOVE") + "\n" + _tr(&"PAUSE_CONTROLS_FIGHT")).split("\n")
-	var groups: Array[Array] = [[GROUP_MOVE, fight[0]], [GROUP_FIGHT, fight[1]]]
+	var groups: Array[Array] = [[ControlsScreen.GROUP_MOVE, fight[0]], [ControlsScreen.GROUP_FIGHT, fight[1]]]
 	if drum_on:
 		# Under the wheel no «Q — случайный выстрел» (GameHud.loop_hint_key's choice).
-		groups.append([GROUP_DRUM, _tr(LOOP_CONTROLS[GameHud.loop_hint_key()])])
-	groups.append([GROUP_MENU, _tr(&"PAUSE_MENU_KEYS_PAD" if gamepad else &"PAUSE_MENU_KEYS")])
+		groups.append([ControlsScreen.GROUP_DRUM, _tr(LOOP_CONTROLS[GameHud.loop_hint_key()])])
+	groups.append([ControlsScreen.GROUP_MENU, _tr(&"PAUSE_MENU_KEYS_PAD" if gamepad else &"PAUSE_MENU_KEYS")])
 	for group: Array in groups:
 		group[1] = Settings.hint(group[1], gamepad)
 	return groups
@@ -403,7 +388,7 @@ static func controls_text(drum_on: bool, gamepad: bool = false) -> String:
 	var lines := PackedStringArray([_tr(&"PAUSE_TITLE"), ""])
 	var last := &""
 	for group: Array in control_groups(drum_on, gamepad):
-		if group[0] == GROUP_MENU and last != GROUP_MENU:
+		if group[0] == ControlsScreen.GROUP_MENU and last != ControlsScreen.GROUP_MENU:
 			lines.append("")
 		lines.append(group[1])
 		last = group[0]
@@ -441,15 +426,6 @@ func get_taken_text() -> String:
 func _refresh_taken() -> void:
 	var drum := get_tree().get_first_node_in_group(Groups.DRUM_CONTROLLER) as DrumController
 	_build.refresh(_director(), drum)
-
-
-static func tasks_text(active: Array) -> String:
-	if active.is_empty():
-		return ""
-	var lines := PackedStringArray([_tr(&"PAUSE_TASKS_TITLE")])
-	for task: Dictionary in active:
-		lines.append(TASK_LINE % PerkShopScreen.task_line(task))
-	return "\n".join(lines)
 
 
 ## The room's decree as the pause shows it - its name and rule in two lines; "" with none.
@@ -515,7 +491,7 @@ func _show_question(shown: bool) -> void:
 		(_question.get_node(^"Answers/No") as Button).grab_focus()
 
 
-func _label(node_name: String, text: String, font_size: int, color: Color = PAPER) -> Label:
+func _label(node_name: String, text: String, font_size: int, color: Color = KIT.PAPER) -> Label:
 	var label := UiStyle.label(text, font_size, color)
 	label.name = node_name
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -527,46 +503,11 @@ func _button(node_name: String, key: StringName, action: Callable) -> Button:
 	button.name = node_name
 	button.text = tr(key)
 	button.custom_minimum_size = BUTTON_SIZE
-	style_button(button, UiStyle.FONT_HEADING)
+	KIT.style_button(button, UiStyle.FONT_HEADING)
 	button.pressed.connect(action)
 	# §8э.2: the mouse never steals the focus from the stick.
 	UiFocus.hover(button)
 	return button
-
-
-## A button of the pause and its screens: the settings' shape (SettingsScreen.style_button), its words
-## cream, its focus our ochre.
-static func style_button(button: Button, font_size: int) -> void:
-	SettingsScreen.style_button(button, font_size)
-	var focus := UiStyle.panel_box(INK_HEAD, Color(INK_HEAD, 0.16), 2)
-	var pressed := UiStyle.panel_box(INK_HEAD, Color(INK_HEAD, 0.28), 2)
-	for box: StyleBoxFlat in [focus, pressed]:
-		box.content_margin_left = 14.0
-		box.content_margin_right = 14.0
-	button.add_theme_stylebox_override(&"focus", focus)
-	button.add_theme_stylebox_override(&"pressed", pressed)
-	button.add_theme_stylebox_override(&"hover_pressed", pressed)
-	for colour: StringName in [&"font_color", &"font_focus_color", &"font_hover_color", &"font_pressed_color"]:
-		button.add_theme_color_override(colour, PAPER)
-	button.add_theme_color_override(&"font_disabled_color", PAPER_DIM)
-
-
-## A label in one of the pause's inks (`bold`: the plate's heavy face).
-static func ink_label(text: String, font_size: int, color: Color, bold: bool = false) -> Label:
-	var label := UiStyle.label(text, font_size, color)
-	if bold:
-		label.add_theme_font_override(&"font", HudDial.plate_font(true, false))
-	return label
-
-
-## The plate of the pause's screens: the panel's dark, solid (the HUD does not show through), our ochre's rim.
-static func panel_box() -> StyleBoxFlat:
-	return UiStyle.panel_box(Color(INK_HEAD, 0.7), Color(UiStyle.COLOR_PANEL, 1.0), 2)
-
-
-## F11 (the settings keep the window's mode).
-static func toggle_fullscreen() -> void:
-	Settings.toggle_fullscreen()
 
 
 static func _tr(key: StringName) -> String:
