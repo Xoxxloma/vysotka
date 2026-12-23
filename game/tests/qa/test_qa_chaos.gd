@@ -16,11 +16,19 @@ const PRESS_CHANCE: Dictionary[StringName, float] = {
 	&"drum_click": 0.03, &"drum_spin": 0.03, &"interact": 0.08,
 }
 const MAX_REPORTED := 12
+const NOTE_READER := preload("res://ui/note_reader.gd")
+## Rules 8ч.1: a note's window takes no closing key before 0.3 s.
+const NOTE_LOCK_SEC := 0.3
+## Presses of its key before a window that stays up is a problem, and frames after each for the world to go on.
+const SHUT_PRESSES := 4
+const SHUT_FRAMES := 4
 
 var _problems: PackedStringArray = []
 var _slow_ticks: int = 0
 ## Ticks in a row the drum's live flag has disagreed with the room.
 var _drum_wrong_ticks: int = 0
+## The windows over the room the chaos opened and shut, by name: how many times.
+var _windows: Dictionary[StringName, int] = {}
 
 
 func _problem(text: String) -> void:
@@ -32,6 +40,7 @@ func _chaos(run_seed: int, knobs: Dictionary) -> Dictionary:
 	_problems = PackedStringArray()
 	_slow_ticks = 0
 	_drum_wrong_ticks = 0
+	_windows = {}
 	await start_main(run_seed, knobs)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = run_seed
@@ -50,44 +59,21 @@ func _chaos(run_seed: int, knobs: Dictionary) -> Dictionary:
 			RunDirector.State.INSTALL:
 				release_all()
 				installs += 1
-				match rng.randi_range(0, 2):
-					0:
-						if not director.install(rng.randi_range(0, 5)):
-							director.scrap()
-					1:
-						director.scrap()
-					_:
-						director.leave()
+				_install_randomly(rng)
 			_:
 				break
 		if clock.now >= next_assist:
 			next_assist = clock.now + ASSIST_EVERY
-			if director.state == RunDirector.State.FIGHT:
-				for enemy in waves.get_enemies():
-					if is_instance_valid(enemy) and (enemy as Enemy).is_active() and rng.randf() < 0.7:
-						kill(enemy)
-			elif director.state == RunDirector.State.CLEARED:
-				release_all()
-				# A dash pressed by the chaos just before still runs: let it end first.
-				# Its own limit: a state that never ends fails the test instead of hanging the gate.
-				var _cap_74 := clock.now + 10.0
-				while (player.is_dashing()) and clock.now < _cap_74:
-					await physics_frames(1)
-				await physics_frames(2)
-				var kinds: Array[StringName] = []
-				for door in arena.get_doors():
-					if door.is_open():
-						kinds.append(door.kind)
-				if not kinds.is_empty() and await walk_through(kinds[rng.randi_range(0, kinds.size() - 1)]):
-					rooms += 1
+			rooms += await _assist(rng)
 		await physics_frames(1)
 		ticks += 1
-		_check_invariants()
+		if not await _shut_window():
+			_check_invariants()
 	release_all()
 	var summary := {
 		"ticks": ticks, "game_seconds": clock.now, "rooms": rooms, "shots": fired.size() - start_fired,
 		"swings": swings.size(), "installs": installs, "kills": deaths.size(),
-		"problems": _problems.duplicate(),
+		"problems": _problems.duplicate(), "windows": _windows.duplicate(),
 	}
 	# Back to rest: no frozen time, no paused tree once the presses stop.
 	await game_seconds(0.5)
@@ -97,6 +83,83 @@ func _chaos(run_seed: int, knobs: Dictionary) -> Dictionary:
 	Tuning.remove_modifiers(TierRewards.SOURCE)
 	await finish()
 	return summary
+
+
+## The install screen's answer at random: a chamber (scrap when it is refused), scrap, or leave.
+func _install_randomly(rng: RandomNumberGenerator) -> void:
+	match rng.randi_range(0, 2):
+		0:
+			if not director.install(rng.randi_range(0, 5)):
+				director.scrap()
+		1:
+			director.scrap()
+		_:
+			director.leave()
+
+
+## The room helped along: in a fight most of what is alive is killed; a cleared room is left through an open door
+## at random. 1 when a door was walked through, else 0.
+func _assist(rng: RandomNumberGenerator) -> int:
+	if director.state == RunDirector.State.FIGHT:
+		for enemy in waves.get_enemies():
+			if is_instance_valid(enemy) and (enemy as Enemy).is_active() and rng.randf() < 0.7:
+				kill(enemy)
+		return 0
+	if director.state != RunDirector.State.CLEARED:
+		return 0
+	release_all()
+	# A dash pressed by the chaos just before still runs: let it end first.
+	# Its own limit: a state that never ends fails the test instead of hanging the gate.
+	var cap := clock.now + 10.0
+	while player.is_dashing() and clock.now < cap:
+		await physics_frames(1)
+	await physics_frames(2)
+	var kinds: Array[StringName] = []
+	for door in arena.get_doors():
+		if door.is_open():
+			kinds.append(door.kind)
+	if not kinds.is_empty() and await walk_through(kinds[rng.randi_range(0, kinds.size() - 1)]):
+		return 1
+	return 0
+
+
+## A window over the room that a press of the chaos opened (E on a note, a resident, a rest's offer): the tree stands
+## while the run fights or is cleared. Shut as a player shuts it - the keys let go, then its key as a key of the
+## keyboard (the windows take key events; the chaos holds actions, which never close one): E on a note once its 0.3 s
+## are up (rules 8ч.1: E, Esc or A, not before 0.3 s), Esc on the others (8ш.2 «Уйти», 8л.13 and 8м.3 no swap, 8л.5).
+## True when one was up; one still up after SHUT_PRESSES presses is a problem.
+func _shut_window() -> bool:
+	var state := director.state
+	if not tree.paused or (state != RunDirector.State.FIGHT and state != RunDirector.State.CLEARED):
+		return false
+	release_all()
+	var shown := _window_up()
+	_windows[shown] = (_windows[shown] if _windows.has(shown) else 0) + 1
+	await physics_frames(ceili(NOTE_LOCK_SEC / TICK) + 1)
+	for _press in SHUT_PRESSES:
+		await press_key(KEY_E if shown == &"note" else KEY_ESCAPE)
+		await physics_frames(SHUT_FRAMES)
+		if not tree.paused:
+			return true
+	_problem("%s t=%.1f: the %s stays open after %d presses" % [room_label(), clock.now, shown, SHUT_PRESSES])
+	return true
+
+
+## Which window stands over the room (RunOverlay's, or the pause menu); &"something" when none of them.
+func _window_up() -> StringName:
+	var open: Dictionary[StringName, bool] = {
+		&"note": (overlay.note_reader as NOTE_READER).is_open(),
+		&"resident's deals": overlay.event_choice.is_open(),
+		&"rest's choice": overlay.rest_choice.is_open(),
+		&"swap": overlay.swap_screen.is_open(),
+		&"reorder": overlay.reorder.is_open(),
+		&"shop of the three": overlay.perk_shop.is_open(),
+		&"pause menu": PauseOverlay.is_menu_open(tree),
+	}
+	for window: StringName in open:
+		if open[window]:
+			return window
+	return &"something"
 
 
 func _press_randomly(rng: RandomNumberGenerator) -> void:
@@ -174,6 +237,8 @@ func _report(label: String, summary: Dictionary, with_drum: bool = true) -> void
 		label, summary["ticks"], summary["game_seconds"], summary["rooms"], summary["swings"],
 		summary["shots"], summary["installs"], summary["kills"],
 	])
+	if not (summary["windows"] as Dictionary).is_empty():
+		print("chaos %s: windows shut %s" % [label, summary["windows"]])
 	for problem: String in summary["problems"]:
 		failures.append("chaos %s: %s" % [label, problem])
 	check(summary["problems"].is_empty(), "chaos %s: no state that must never happen" % label)
