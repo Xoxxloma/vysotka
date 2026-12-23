@@ -6,6 +6,9 @@ extends RefCounted
 ## The room's sound she asks her stand-ins of (AudioDirector is it).
 const ROOM_SOUND := preload("res://core/room_sound.gd")
 
+## Her line over her head (§7а.6): `text` (say()); the Boss tells it on as hers (line_said).
+signal said(text: String)
+
 var b: Boss
 var _head: Node3D
 var _eyes: Dictionary[StringName, StandardMaterial3D] = {}
@@ -39,6 +42,10 @@ var _eye_lights: Dictionary[StringName, OmniLight3D] = {}
 var _audio: Node
 ## Her line's time left over her head (say).
 var _line_left: float = 0.0
+## Her change now (begin_change): the persona it turns to and its glitch's length; her windup now (firm_for_windup).
+var _next: StringName = &""
+var _glitch_len: float = Boss.ANIM_SEC
+var _windup_len: float = 1.0
 
 
 func _init(host: Boss) -> void:
@@ -265,7 +272,8 @@ func shake_loose(who: StringName) -> void:
 
 
 ## A windup on the model: a tool other than the keys hanging is held firm again.
-func firm_for_windup() -> void:
+func firm_for_windup(seconds: float) -> void:
+	_windup_len = seconds
 	if b.look != null and _dangling != &"" and _dangling != Boss.CONCIERGE:
 		_shock_left = 0.0
 		hold_loose(&"", false)
@@ -331,7 +339,7 @@ func tick_hold(delta: float) -> void:
 			hold_loose(&"", false)
 	if _dangling == &"" and b.state != Boss.State.GLITCH and tool_place.get(Boss.CONCIERGE, &"") == &"hand" and not _tool_left.has(Boss.CONCIERGE):
 		hold_loose(Boss.CONCIERGE, false)
-	var held := b.persona if b.state != Boss.State.GLITCH else b.next_persona()
+	var held := b.persona if b.state != Boss.State.GLITCH else _next
 	b.look.guard_wrist = held != Boss.CONCIERGE and tool_place.get(held, &"") == &"hand" and not _tool_left.has(held)
 	_dangle()
 
@@ -348,20 +356,20 @@ func tool_in_hand(who: StringName) -> bool:
 ## of ANIM_SEC: phase 3 has its own moments (PHASE3_AT, in its seconds).
 func anim_at(key: StringName) -> float:
 	if _glitch_phase >= 3 and Boss.PHASE3_AT.has(key):
-		return b.tune(Boss.PHASE3_AT[key]) * Boss.ANIM_SEC / maxf(b.glitch_len(), 0.01)
+		return b.tune(Boss.PHASE3_AT[key]) * Boss.ANIM_SEC / maxf(_glitch_len, 0.01)
 	return b.tune(key)
 
 
 ## How much shorter the glitch now is than the change drawn in it (ANIM_SEC).
 func anim_k() -> float:
-	return b.glitch_len() / Boss.ANIM_SEC
+	return _glitch_len / Boss.ANIM_SEC
 
 
 ## Plays her clip `clip` over `seconds` on the model; «Выпад»'s windup draws its own clip back over the windup
 ## (BossLook.play_lunge_draw).
 func play_clip(clip: String, seconds: float) -> void:
 	if b.look != null:
-		if clip == Boss.CLIPS[Boss.LUNGE] and b.state == Boss.State.WINDUP and b.look.play_lunge_draw(b.windup_len()):
+		if clip == Boss.CLIPS[Boss.LUNGE] and b.state == Boss.State.WINDUP and b.look.play_lunge_draw(_windup_len):
 			return
 		b.look.play_action(clip, seconds)
 
@@ -415,7 +423,9 @@ func turn_head(who: StringName, at_once: bool) -> void:
 ## - to the end she straightens up.
 ## Her change begins (Boss._glitch): the head turns to `next`, the tool going away is where it is now; `phase`
 ## and `extra_turns` (phase 3's whole turns) draw it.
-func begin_change(next: StringName, phase: int, extra_turns: int) -> void:
+func begin_change(next: StringName, phase: int, extra_turns: int, glitch_len: float) -> void:
+	_next = next
+	_glitch_len = glitch_len
 	_glitch_phase = phase
 	_extra_turns = extra_turns
 	turn_head(next, false)
@@ -440,9 +450,9 @@ func animate_change(t: float) -> void:
 		if t >= anim_at(&"boss/anim_tool_out") and tool_place.get(b.persona, &"") == &"hand":
 			b.look.noise_tool(tools.get(b.persona))
 			put_tool(b.persona, BossLook.rest_place(Boss.TOOL_IDS[b.persona]), false)
-		if t >= anim_at(&"boss/anim_tool_in") and tool_place.get(b.next_persona(), &"") != &"hand":
-			put_tool(b.next_persona(), &"hand", false)
-			b.look.noise_tool(tools.get(b.next_persona()))
+		if t >= anim_at(&"boss/anim_tool_in") and tool_place.get(_next, &"") != &"hand":
+			put_tool(_next, &"hand", false)
+			b.look.noise_tool(tools.get(_next))
 	var bend := deg_to_rad(b.tune(&"boss/anim_bend_deg"))
 	if b.visual != null and b.look == null:
 		var leaning := clampf(t / maxf(shudder_end, 0.01), 0.0, 1.0)
@@ -494,19 +504,19 @@ func _animate_click(t: float, turn: float, turn_end: float, eyes_end: float) -> 
 	set_drum(head_from + turn)
 	var lit := t - turn_end
 	var blink := b.tune(&"boss/anim_blink")
-	eyes_lit(b.next_persona() if lit >= blink or int(lit / 0.05) % 2 == 0 else &"")
+	eyes_lit(_next if lit >= blink or int(lit / 0.05) % 2 == 0 else &"")
 	if b.look != null:
 		if t >= eyes_end and _anim_cues < 3:
 			_anim_cues = 3
 			# §8г.17: the reboot - at a jerk into the new persona's stance, her
 			# walk with it (§8г.22).
-			b.look.set_persona(b.next_persona())
+			b.look.set_persona(_next)
 			b.look.stutter(false)
 			hold_loose(&"", false)
 		return
 	if t < eyes_end:
 		var share := (t - turn_end) / maxf(eyes_end - turn_end, 0.01)
-		var new_tool := tools[b.next_persona()]
+		var new_tool := tools[_next]
 		new_tool.position = _anim_old_place.lerp(Boss.PLACE_HAND, share)
 		new_tool.rotation = _anim_old_turn.lerp(Vector3.ZERO, share)
 		var old_tool := tools[b.persona]
@@ -561,7 +571,7 @@ func say(text: String, seconds: float = -1.0) -> void:
 	line.visible = true
 	line.modulate = Boss.COLOR_LINE
 	_line_left = seconds if seconds > 0.0 else Boss.LINE_SEC
-	b.line_said.emit(text)
+	said.emit(text)
 
 
 func tick_line(delta: float) -> void:

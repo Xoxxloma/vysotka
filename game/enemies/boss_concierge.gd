@@ -3,6 +3,9 @@
 ## time, `close_every` apart, the other than the last when both may (windups no faster than §7а.2's floor).
 extends RefCounted
 
+## Her answer has struck: her next move no sooner than a combo's gap after it (the Boss holds her pause).
+signal answered
+
 const TUNING: Dictionary[StringName, float] = {
 	&"boss/concierge/close_every": 2.5,
 	&"boss/concierge/rebuff_near": 2.5,
@@ -92,8 +95,8 @@ func tick(delta: float) -> void:
 		_begin(REBUFF if rebuff else BLAST)
 
 
-## Her pause (Boss: IDLE, RECOVERY): her shield's tick, her answer's stance, or her distance.
-func walk(delta: float) -> void:
+## Her pause (Boss: IDLE, RECOVERY): her shield's tick, her answer's stance, or her distance at `walk_speed`.
+func walk(delta: float, walk_speed: float) -> void:
 	if b.shielded:
 		b.tick_shield()
 		return
@@ -106,7 +109,7 @@ func walk(delta: float) -> void:
 		return
 	var distance := b.distance_to_target()
 	var away := -b.direction_to_target()
-	var speed := b.walk_speed() * b.pace() * b.combos.phase_pace(b)
+	var speed := walk_speed * b.pace() * b.combos.phase_pace(b)
 	if distance < b.tune(&"boss/concierge/keep_min"):
 		b.walk_to(b.global_position + away * 2.0, speed, delta)
 	elif distance > b.tune(&"boss/concierge/keep_max"):
@@ -169,8 +172,7 @@ func _strike() -> void:
 	_move = &""
 	_near_for = 0.0
 	_ready_at = _time + b.tune(&"boss/concierge/close_every")
-	# Her next move no sooner than a combo's gap after it.
-	b.hold_state(b.tune(&"boss/combo_gap"))
+	answered.emit()
 
 
 ## А «Не положено!»: the hero within `rebuff_near` for `rebuff_hold` on end - a red circle filling over

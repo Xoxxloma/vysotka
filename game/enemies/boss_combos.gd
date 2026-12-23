@@ -71,6 +71,7 @@ const SINGLE := &"single"
 const DOUBLE := &"double"
 const WAVES := "waves"
 const DOUBLES_RUN := preload("res://enemies/boss_doubles.gd")
+const WAY := preload("res://enemies/boss_way.gd")
 
 ## The combo running ({} none), its next step; the last combo begun.
 var combo: Dictionary = {}
@@ -287,7 +288,7 @@ func _next_step(boss: Boss) -> Dictionary:
 				if boss.distance_to_target() > boss.tune(&"boss/cook/near"):
 					return {"blow": Boss.LUNGE}
 			CHARGE_LEAD:
-				return {"blow": Boss.CHARGE, "aim": boss.lead_aim(boss.tune(&"boss/cleaner/charge_lead"))}
+				return {"blow": Boss.CHARGE, "aim": WAY.lead_aim(boss, boss.tune(&"boss/cleaner/charge_lead"))}
 			KEYS_SECOND:
 				if boss.keys_out():
 					return {"wait": LOOK_AGAIN}
@@ -387,7 +388,7 @@ func _step(boss: Boss, blow: StringName) -> float:
 func second_keys(boss: Boss) -> Vector3:
 	var to := boss.direction_to_target()
 	var turn := deg_to_rad(boss.tune(&"boss/concierge/keys_second_angle"))
-	var ahead := boss.lead_aim(0.5)
+	var ahead := WAY.lead_aim(boss, 0.5)
 	var left := to.rotated(Vector3.UP, turn)
 	var right := to.rotated(Vector3.UP, -turn)
 	return left if left.dot(ahead) >= right.dot(ahead) else right

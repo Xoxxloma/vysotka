@@ -1,7 +1,12 @@
 ## The cook finishes what she began (§8яц.6): her ladle's series ends by where the hero is, with her own lunge
 ## «Выпад», and her ladle is torn out of the floor after the blow from above. Each counted in her combos' tally
-## (§7а.11, run_log_bosses). The Boss calls it; preload it.
+## (§7а.11, run_log_bosses). The Boss calls it and enters her states by its answers (landed); preload it.
 extends RefCounted
+
+## «Выпад» is over: her pause of `recover` seconds (the window of the combo it ends).
+signal landed(recover: float)
+
+const WAY := preload("res://enemies/boss_way.gd")
 
 const TUNING: Dictionary[StringName, float] = {
 	&"boss/cook/lunge_len": 7.0,
@@ -100,20 +105,18 @@ func lunge_end(here: Vector3) -> Vector3:
 	return stop if (stop - here).dot(b.aim()) > 0.0 else here
 
 
-## Its windup: a red strip `lunge_width` wide from her to him, no longer than lunge_len, following him, its fill
-## growing over `lunge_windup` to the blow.
-func draw_lunge() -> void:
-	if b.has_live_target():
-		b.aim_along(b.direction_to_target())
-		b.face(b.aim())
+## Its windup (her aim on him): a red strip `lunge_width` wide from her to him, no longer than lunge_len, its fill
+## `share` of the way - growing over `lunge_windup` to the blow.
+func draw_lunge(share: float) -> void:
 	var here := Flat.of(b.global_position)
 	var end := lunge_end(here)
-	b.telegraph.show_path(here, end, here.lerp(end, b.windup_share()), b.tune(&"boss/cook/lunge_width"))
+	b.telegraph.show_path(here, end, here.lerp(end, share), b.tune(&"boss/cook/lunge_width"))
 
 
 ## The lunge now, along the way its windup ended on, at `lunge_speed`: a wall, a column or an edge stops her, she
-## never falls; `lunge_damage` and `lunge_push` to whoever is on it (his dash passes, §1).
-func start_lunge() -> void:
+## never falls; `lunge_damage` and `lunge_push` to whoever is on it (his dash passes, §1). Returns how long her
+## lunge may last at most (her state's time).
+func start_lunge() -> float:
 	_from = Flat.of(b.global_position)
 	_length = _from.distance_to(lunge_end(_from))
 	_time = 0.0
@@ -124,15 +127,16 @@ func start_lunge() -> void:
 	Events.sfx.emit(LUNGE_SOUND, b.global_position)
 	b.figure.lunge(_length / maxf(lunge_speed(), 0.1))
 	b.combos.note(LUNGE_ROW, "count")
-	b.enter_state(Boss.State.LUNGE, _length / maxf(lunge_speed(), 0.1) + LUNGE_SLACK)
+	return _length / maxf(lunge_speed(), 0.1) + LUNGE_SLACK
 
 
-func tick_lunge(delta: float) -> void:
+## A tick of the lunge; `time_left` - her state's time left (out: she lands).
+func tick_lunge(delta: float, time_left: float) -> void:
 	var here := Flat.of(b.global_position)
 	_strike_on(here)
 	_time += delta
 	var left := _length - here.distance_to(_from)
-	if left <= LUNGE_LEFT or b.state_left() <= 0.0 or (_time > Boss.CHARGE_SETTLE and b.hit_ahead()):
+	if left <= LUNGE_LEFT or time_left <= 0.0 or (_time > Boss.CHARGE_SETTLE and WAY.hit_ahead(b, b.aim())):
 		_land()
 		return
 	b.move_velocity = b.aim() * minf(lunge_speed(), left / maxf(delta, 0.0001))
@@ -147,7 +151,7 @@ func _strike_on(here: Vector3) -> void:
 		if _hit.has(id):
 			continue
 		_hit[id] = true
-		var blow := HitInfo.make(b.tune(&"boss/cook/lunge_damage"), HitInfo.KIND_MELEE, b, b.off_path(found.global_position), b.tune(&"boss/cook/lunge_push"), LUNGE_TAG)
+		var blow := HitInfo.make(b.tune(&"boss/cook/lunge_damage"), HitInfo.KIND_MELEE, b, WAY.off_path(b.global_position, b.aim(), found.global_position), b.tune(&"boss/cook/lunge_push"), LUNGE_TAG)
 		if found.take_hit(blow):
 			_landed = true
 			Events.sfx.emit(LUNGE_HIT_SOUND, found.global_position)
@@ -160,7 +164,7 @@ func _land() -> void:
 	body_back()
 	b.combos.note(LUNGE_ROW, "hits" if _landed else "misses")
 	b.attack = &""
-	b.enter_state(Boss.State.RECOVERY, b.combos.after(b, Boss.LUNGE, b.tune(&"boss/cook/lunge_open")))
+	landed.emit(b.combos.after(b, Boss.LUNGE, b.tune(&"boss/cook/lunge_open")))
 
 
 ## Her body solid again (her lunge over, or cut off by her change).

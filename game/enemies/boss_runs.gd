@@ -1,7 +1,20 @@
 ## The cleaner's general cleaning (§7а.4, §8яд.7, §8яц.7): runs across the room at `boss/cleaner/charge_speed`
 ## through the hero and the creeps (each hit once, pushed off), no further than `charge_reach`; at most
-## `charge_turns` runs. Tallied as «cleaning» (§7а.11). The Boss calls it; preload it.
+## `charge_turns` runs. Tallied as «cleaning» (§7а.11). The Boss calls it and answers its signals (her aim, her
+## states, her crash and slip); preload it.
 extends RefCounted
+
+## Mid-run she bent her way to `way` (her aim from now).
+signal turned(way: Vector3)
+## Her cleaning goes on: a run again, its windup along `way` (zero: at him).
+signal again(way: Vector3)
+## Her cleaning is over - by a crash (`crashed`) or her last run's slip.
+signal ended(crashed: bool)
+## Her run ended in a crash: stunned (the window, §7а.4); short of a wall at its reach: open, not stunned (§8яд.7).
+signal crashed
+signal slipped
+
+const WAY := preload("res://enemies/boss_way.gd")
 
 const ROW := "cleaning"
 ## Her body on a run's way: the bodies she passes through.
@@ -31,9 +44,9 @@ func _init(host: Boss) -> void:
 	b = host
 
 
-## The windup of her next run: a cleaning's first (its knob by the phase; the
+## The windup of her next run: a cleaning's first (`first`, its knob by the phase; the
 ## cleaning armed), or the run again's.
-func windup_sec() -> float:
+func windup_sec(first: float) -> float:
 	clear_way()
 	if charges_left > 0:
 		return _rerun_sec
@@ -41,7 +54,7 @@ func windup_sec() -> float:
 	_crash_again = b.phase >= 2
 	_turning = false
 	b.combos.note(ROW, "count")
-	return b.windup_knob(&"boss/cleaner/charge_windup")
+	return first
 
 
 ## Where her run would end: the first wall, column or chunk along her aim - no further than
@@ -57,8 +70,8 @@ func end_point() -> Vector3:
 	return Flat.of(found["position"] as Vector3) - b.aim() * b.body_radius
 
 
-## A run now, along her aim.
-func start() -> void:
+## A run now, along her aim; returns how long it may last at most (her state's time).
+func start() -> float:
 	b.combos.note(ROW, "runs")
 	_hit.clear()
 	_reached = false
@@ -66,10 +79,11 @@ func start() -> void:
 	_clip_left = 0.0
 	_from = Flat.of(b.global_position)
 	b.collision_mask &= ~THROUGH
-	b.enter_state(Boss.State.CHARGE, b.tune(&"boss/cleaner/charge_max_sec"))
+	return b.tune(&"boss/cleaner/charge_max_sec")
 
 
-func tick(delta: float) -> void:
+## A tick of the run; `time_left` - her state's time left (out: she crashes).
+func tick(delta: float, time_left: float) -> void:
 	# §8яд.7: no further than the reach - its last stretch a slip, her speed falling evenly to a stop at its
 	# end (v = v0 * sqrt(left / slide)).
 	var speed := b.tune(&"boss/cleaner/charge_speed") * b.combos.phase_pace(b)  # §7а.5
@@ -91,7 +105,7 @@ func tick(delta: float) -> void:
 	_time += delta
 	# A crash is a wall, a column or a chunk met ahead in this run, not what a
 	# step before it touched.
-	if (_time > Boss.CHARGE_SETTLE and b.hit_ahead()) or b.state_left() <= 0.0:
+	if (_time > Boss.CHARGE_SETTLE and WAY.hit_ahead(b, b.aim())) or time_left <= 0.0:
 		_crash()
 
 
@@ -105,7 +119,7 @@ func _steer(delta: float) -> void:
 		return
 	var most := deg_to_rad(b.tune(&"boss/cleaner/charge_steer")) * delta
 	var angle := b.aim().signed_angle_to(to.normalized(), Vector3.UP)
-	b.aim_along(b.aim().rotated(Vector3.UP, clampf(angle, -most, most)).normalized())
+	turned.emit(b.aim().rotated(Vector3.UP, clampf(angle, -most, most)).normalized())
 
 
 func _strike_on(here: Vector3) -> void:
@@ -116,7 +130,7 @@ func _strike_on(here: Vector3) -> void:
 		if _hit.has(id):
 			continue
 		_hit[id] = true
-		var blow := HitInfo.make(b.tune(&"boss/cleaner/charge_damage"), HitInfo.KIND_MELEE, b, b.off_path(found.global_position), b.tune(&"boss/cleaner/charge_push"), HitInfo.TAG_CHARGE)
+		var blow := HitInfo.make(b.tune(&"boss/cleaner/charge_damage"), HitInfo.KIND_MELEE, b, WAY.off_path(b.global_position, b.aim(), found.global_position), b.tune(&"boss/cleaner/charge_push"), HitInfo.TAG_CHARGE)
 		if found.take_hit(blow) and _turning:
 			b.combos.note(ROW, "turn_hero_damage", blow.amount)
 
@@ -205,7 +219,7 @@ func _slip() -> void:
 	b.stop()
 	b.collision_mask |= THROUGH
 	charges_left -= 1
-	b.slipped.emit()
+	slipped.emit()
 	if charges_left > 0:
 		_run_again(b.tune(&"boss/cleaner/turn_windup"), Vector3.ZERO, true)
 		return
@@ -223,9 +237,9 @@ func _crash() -> void:
 	b.combos.note(ROW, "crashes")
 	if _crash_again and charges_left > 0:
 		_crash_again = false
-		_run_again(b.tune(&"boss/cleaner/charge_rewindup"), b.lead_aim(b.tune(&"boss/cleaner/charge_lead")) if not b.combos.combo.is_empty() else Vector3.ZERO, false)
+		_run_again(b.tune(&"boss/cleaner/charge_rewindup"), WAY.lead_aim(b, b.tune(&"boss/cleaner/charge_lead")) if not b.combos.combo.is_empty() else Vector3.ZERO, false)
 		return
-	b.crashed.emit()
+	crashed.emit()
 	_stunned(true)
 
 
@@ -233,21 +247,10 @@ func _crash() -> void:
 func _run_again(seconds: float, way: Vector3, turn: bool) -> void:
 	_rerun_sec = seconds
 	_turning = turn
-	b.attack = Boss.CHARGE
-	b.aim_way = way
-	b.windup(Boss.CHARGE)
+	again.emit(way)
 
 
-## Her cleaning over: stunned `charge_stun` - her window (§7а.4, §8яц.7). `crashed` - stunned always (mid-wave the
-## wave goes on after it); her last run with no crash - stunned only at a wave's end (or alone), mid-wave the
-## next step straight on.
-func _stunned(crashed: bool) -> void:
+## Her cleaning over (the Boss stuns her by it, §7а.4, §8яц.7). `by_crash` - by a crash, else her last run's slip.
+func _stunned(by_crash: bool) -> void:
 	charges_left = 0
-	b.attack = &""
-	var stun := b.tune(&"boss/cleaner/charge_stun")
-	var dazed := crashed or not b.combos.wave_goes_on()
-	if dazed:
-		b.figure.play_clip(Boss.CLIP_SHOCK, stun)
-	b.enter_state(Boss.State.RECOVERY, b.combos.after_run(b, crashed, stun))
-	if dazed:
-		b.dazed_for(stun)
+	ended.emit(by_crash)

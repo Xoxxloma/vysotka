@@ -3,6 +3,11 @@
 ## her body; nothing of hers hurts from her last blow on. Her trophy lies by her body (§8щ.1). Preload it.
 extends RefCounted
 
+## Her fall onto her back begins: her title goes (the Boss's).
+signal fall_begun
+## Her figure is left lying in the room as her body: her hit flash off (the Boss's).
+signal body_left
+
 ## Her body in the room (and CharacterVisual.CORPSES_GROUP, as every corpse).
 const BODY_GROUP := &"trio_body"
 ## Her heads in her lines' keys (BOSS_FALL_<HEAD>_<N> here, BOSS_REMEMBER_<HEAD>_<N> of her entrance).
@@ -214,7 +219,7 @@ func _start() -> void:
 	if front == Vector3.ZERO:
 		front = b.facing
 	b.face(front)
-	b.title_off()
+	fall_begun.emit()
 	b.figure.sparks_on(false)
 	b.figure.eyes_lit(&"")
 	if b.look != null:
@@ -238,7 +243,7 @@ func leave_body() -> Node3D:
 	body.add_to_group(CharacterVisual.CORPSES_GROUP)
 	room.add_child(body)
 	body.global_transform = Transform3D(Basis.IDENTITY, b.global_position)
-	b.end_flash()
+	body_left.emit()
 	if b.look != null:
 		b.look.lie_still()
 	b.visual.reparent(body, true)

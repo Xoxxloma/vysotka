@@ -402,6 +402,7 @@ func _ready() -> void:
 	if health == null:
 		return
 	telegraph = make_telegraph()
+	_connect_parts()
 	# §7а.2: the telegraph of the enemies, her outline thicker.
 	telegraph.ring_width = RING_WIDTH
 	health.pre_hit = _pre_hit
@@ -705,9 +706,9 @@ func _tick(delta: float) -> void:
 			if _switch_left <= glitch_seconds():
 				_glitch(REASON_TIMER)
 			elif state == State.LUNGE:
-				cook_moves.tick_lunge(delta)
+				cook_moves.tick_lunge(delta, state_left())
 			else:
-				runs.tick(delta)
+				runs.tick(delta, state_left())
 			return
 		State.GLITCH:
 			stop()
@@ -732,7 +733,7 @@ func _tick(delta: float) -> void:
 			stop()
 			face(direction_to_target())
 			if persona == CONCIERGE:
-				concierge_moves.walk(delta)
+				concierge_moves.walk(delta, walk_speed())
 			cook_moves.tick_yank(delta)
 			if _state_left <= 0.0 and not cook_moves.yanking() and not concierge_moves.answering():
 				_next_move()
@@ -807,7 +808,7 @@ func _glitch(reason: StringName, to: StringName = &"") -> void:
 	enter_state(State.GLITCH, _glitch_len)
 	var others := PERSONAS.filter(func(p: StringName) -> bool: return p != persona)
 	_next_persona = to if others.has(to) else _next_after(persona)
-	figure.begin_change(_next_persona, phase, extra_turns)
+	figure.begin_change(_next_persona, phase, extra_turns, _glitch_len)
 	_paint(true)
 	figure.play_sound(&"drum_glitch", &"trio_persona_change")
 	# §8г.17: no clip of the library - the pose she was caught in
@@ -830,14 +831,45 @@ func _paint(glitching: bool) -> void:
 
 
 ## Her fall begins (boss_death.gd): the red back on her body, her title over her head gone.
-func title_off() -> void:
+func _title_off() -> void:
 	_paint(false)
 	_word.visible = false
 
 
-## Her hit flash off now: her body left lying in the room keeps her own look (boss_death.gd).
-func end_flash() -> void:
-	_end_flash()
+## Her parts' answers (engineering §14 П1): her pause after «Выпад» and after her cleaning, a run again, her answer's
+## gap. Her body left lying keeps her own look: the hit flash off (death.body_left -> Enemy._end_flash).
+func _connect_parts() -> void:
+	cook_moves.landed.connect(func(recover: float) -> void: enter_state(State.RECOVERY, recover))
+	runs.turned.connect(aim_along)
+	runs.again.connect(_run_again)
+	runs.ended.connect(_cleaning_over)
+	runs.crashed.connect(crashed.emit)
+	runs.slipped.connect(slipped.emit)
+	concierge_moves.answered.connect(func() -> void: hold_state(tune(&"boss/combo_gap")))
+	figure.said.connect(line_said.emit)
+	death.fall_begun.connect(_title_off)
+	death.body_left.connect(_end_flash)
+
+
+## Her cleaning goes on: a run again, its windup along `way` (zero: at him).
+func _run_again(way: Vector3) -> void:
+	attack = CHARGE
+	aim_way = way
+	windup(CHARGE)
+
+
+## Her cleaning over: stunned `charge_stun` - her window (§7а.4, §8яц.7). By a crash - stunned always (mid-wave the
+## wave goes on after it); her last run with no crash - stunned only at a wave's end (or alone), mid-wave the next
+## step straight on.
+func _cleaning_over(by_crash: bool) -> void:
+	attack = &""
+	var stun_sec := tune(&"boss/cleaner/charge_stun")
+	var dazed := by_crash or not combos.wave_goes_on()
+	if dazed:
+		figure.play_clip(CLIP_SHOCK, stun_sec)
+	enter_state(State.RECOVERY, combos.after_run(self, by_crash, stun_sec))
+	if dazed:
+		dazed_for(stun_sec)
 
 
 # --- the finale -----------------------------------------------------------------

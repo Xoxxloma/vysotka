@@ -177,23 +177,6 @@ func walk_speed() -> float:
 	return tune(&"boss/speed")
 
 
-## True when her last step met something ahead of her run.
-func hit_ahead() -> bool:
-	for i in get_slide_collision_count():
-		var normal := get_slide_collision(i).get_normal()
-		var flat_normal := Vector3(normal.x, 0.0, normal.z)
-		if flat_normal.length() > 0.1 and flat_normal.normalized().dot(_aim) < -0.5:
-			return true
-	return false
-
-
-## Off her path, to the side the point is on, and on ahead.
-func off_path(point: Vector3) -> Vector3:
-	var to := Flat.of(point) - Flat.of(global_position)
-	var side := to - _aim * to.dot(_aim)
-	return (side.normalized() + _aim * 0.5).normalized() if side.length() > 0.05 else _aim
-
-
 ## Stunned: the drum's stun does not stun her (stun()), her crash and her
 ## broken shield do (§7а.4).
 func is_stunned() -> bool:

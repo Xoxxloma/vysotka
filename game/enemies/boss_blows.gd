@@ -49,13 +49,6 @@ func _next_move() -> void:
 			_ladle_step(_windup_len, step)
 
 
-## The way to where the hero will be in `seconds` (his walk now), flat.
-func lead_aim(seconds: float) -> Vector3:
-	var ahead := target.global_position + ((target as CharacterBody3D).velocity * seconds if target is CharacterBody3D else Vector3.ZERO)
-	var to := Flat.of(ahead) - Flat.of(global_position)
-	return to.normalized() if to.length() > 0.1 else direction_to_target()
-
-
 func windup(blow: StringName) -> void:
 	Events.sfx.emit(&"boss_windup", global_position)
 	_fresh = false
@@ -85,7 +78,7 @@ func windup(blow: StringName) -> void:
 		Boss.COLLAPSE:
 			seconds = windup_knob(&"boss/cleaner/collapse_windup")
 		Boss.CHARGE:
-			seconds = runs.windup_sec()  # §8яц.7: a cleaning's first run, or a run again (a turn, after a crash).
+			seconds = runs.windup_sec(windup_knob(&"boss/cleaner/charge_windup"))  # §8яц.7: a cleaning's first run, or a run again (a turn, after a crash).
 		Boss.KEYS:
 			seconds = windup_knob(&"boss/concierge/keys_windup")
 		Boss.WHISTLE:
@@ -94,7 +87,7 @@ func windup(blow: StringName) -> void:
 			seconds = windup_knob(&"boss/concierge/check_windup")
 	_windup_len = seconds / combos.phase_pace(_boss())  # §7а.5: phase 3 quicker.
 	enter_state(Boss.State.WINDUP, _windup_len)
-	figure.firm_for_windup()
+	figure.firm_for_windup(_windup_len)
 	# The blow from above lands with its ladle on the floor in her circle (BossLook.play_slam).
 	if blow == Boss.SLAM and look != null:
 		look.play_slam(Boss.CLIPS[blow], _windup_len, combos.slam_hold(_boss()))
@@ -126,7 +119,11 @@ func _draw_windup() -> void:
 		Boss.CHARGE:
 			telegraph.show_line(here, runs.end_point(), body_radius * 2.0, Telegraph.ALPHA_ZONE)
 		Boss.LUNGE:
-			cook_moves.draw_lunge()
+			# Her aim follows him over «Выпад»'s windup.
+			if has_live_target():
+				_aim = direction_to_target()
+				face(_aim)
+			cook_moves.draw_lunge(windup_share())
 		Boss.KEYS:
 			# Out and back along her aim: red, it is about to strike.
 			telegraph.show_line(here, here + _aim * tune(&"boss/concierge/keys_reach"), 0.9, Telegraph.ALPHA_ZONE)
@@ -149,7 +146,7 @@ func _strike(blow: StringName) -> void:
 			# The ladle stuck in the floor: the window (§8яц.6: its yank in it, below).
 			recover = tune(&"boss/cook/slam_stuck")
 		Boss.LUNGE:
-			cook_moves.start_lunge()
+			enter_state(Boss.State.LUNGE, cook_moves.start_lunge())
 			return
 		Boss.BOIL:
 			# §7а.12: thrown under the hero and on his way, not round her (BossBoil).
@@ -165,7 +162,7 @@ func _strike(blow: StringName) -> void:
 			# Open while it falls (§7а.4): her pause lasts the fall.
 			recover = collapse()
 		Boss.CHARGE:
-			runs.start()
+			enter_state(Boss.State.CHARGE, runs.start())
 			return
 		Boss.KEYS:
 			_throw_keys()
