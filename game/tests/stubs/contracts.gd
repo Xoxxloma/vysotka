@@ -1,4 +1,5 @@
-## The run's contracts for tests (RoomInfo, RunSummary): one made of its fields in a line, as a test's room or end.
+## The contracts for tests (RoomInfo, RunSummary, ShotResult): one made of its fields in a line, as a test's room,
+## end or shot of the drum.
 ## A key the class has not is an error - the test names a field that is not there. RunSummary's `seed` and `pass`
 ## (words of the language) are its run_seed and passed. No class_name: `const Contracts := preload(...)`.
 extends RefCounted
@@ -17,6 +18,13 @@ static func room(fields: Dictionary = {}) -> RoomInfo:
 static func summary(fields: Dictionary = {}) -> RunSummary:
 	var out := RunSummary.new()
 	_fill(out, fields, SUMMARY_NAMES)
+	return out
+
+
+## A shot of the drum of `fields` (ShotResult's names), the rest its defaults - as Events.drum_fired carries it.
+static func shot(fields: Dictionary = {}) -> ShotResult:
+	var out := ShotResult.new()
+	_fill(out, fields, {})
 	return out
 
 

@@ -39,7 +39,7 @@ func _fire(id: StringName) -> void:
 		drum.advance(drum.cooldown_left() + 0.001)
 	var shots := fired.size()
 	await tap(&"drum_fire")
-	var ok: bool = fired.size() == shots + 1 and fired[shots]["outcome"] == Drum.OUT_MODULE and fired[shots]["module"] == id
+	var ok: bool = fired.size() == shots + 1 and fired[shots].outcome == Drum.OUT_MODULE and fired[shots].module == id
 	check(ok, "control: F fired `%s`" % id)
 	check(has_caption(TITLES[id], &"module"), "§3.5/§10.5 the caption names %s" % TITLES[id])
 

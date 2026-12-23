@@ -466,7 +466,7 @@ func _on_env_took(_enemy: Actor, what: StringName) -> void:
 	_room["env_took"][kind] = int(_room["env_took"].get(kind, 0)) + 1
 
 
-func _on_drum_fired(_result: Dictionary) -> void:
+func _on_drum_fired(_result: ShotResult) -> void:
 	_act("drum")
 
 

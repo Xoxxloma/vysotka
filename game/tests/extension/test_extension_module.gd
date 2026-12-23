@@ -11,8 +11,8 @@
 ## 3. the offer of augments may draw it, the start's choice holds it, the cards' styles, its card's line and the sounds
 ##    read its row; «Дальнобой» lengthens its reach - no `match id`, no list of modules by a property, no
 ##    `has(&"<id>")` anywhere.
-## Owner: step 2 (ModuleEffect and Shot, ModuleDef's fields in place of the lists). The bus's ShotResult
-## (Events.drum_fired) comes with its own slice; the payload read here is the drum's result as it is.
+## Owner: step 2 (ModuleEffect and Shot, ModuleDef's fields in place of the lists; the bus's ShotResult,
+## Events.drum_fired, read by its fields).
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -33,7 +33,7 @@ var _player: Player
 var _controller: DrumController
 var _effects: ModuleEffects
 ## The drum's shots told on the bus (Events.drum_fired).
-var _fired: Array[Dictionary] = []
+var _fired: Array[ShotResult] = []
 
 
 func cleanup() -> void:
@@ -66,7 +66,7 @@ func test_a_new_module_fires_by_its_row_and_its_effect() -> bool:
 	Events.drum_fired.connect(_on_fired)
 	check(_controller.fire(), "the drum fires its chamber")
 	await physics_frames(2)
-	check(_fired.any(func(result: Dictionary) -> bool: return result.get("module", &"") == MODULE), "the shot is the drum's, its module named: %s" % [_fired])
+	check(_fired.any(func(result: ShotResult) -> bool: return result.module == MODULE), "the shot is the drum's, its module named: %s" % [_fired])
 	check_near(near.health.max_hp - near.health.hp, 17.0, "its effect's cast: the first on its line takes its blow")
 	check_near(behind.health.max_hp - behind.health.hp, 0.0, "the one behind it on the line none")
 	check_near(beyond.health.max_hp - beyond.health.hp, 0.0, "the one past its reach none")
@@ -151,5 +151,5 @@ func _marks_of(id: StringName) -> Array[Dictionary]:
 	return out
 
 
-func _on_fired(result: Dictionary) -> void:
+func _on_fired(result: ShotResult) -> void:
 	_fired.append(result)

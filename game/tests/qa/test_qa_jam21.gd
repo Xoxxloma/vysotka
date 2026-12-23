@@ -198,8 +198,8 @@ func test_a_strike_in_the_field_misfires_and_spends_the_charge() -> bool:
 	await game_seconds(WINDUP + 0.3)
 	check_eq(fired.size() - shots, 1, "control: F acted the drum once")
 	if fired.size() > shots:
-		var shot: Dictionary = fired[shots]
-		check_eq(shot.get("outcome"), Drum.OUT_MISFIRE, "§8т.8 (M2) a shot in the field misfires: %s" % [shot])
+		var shot: ShotResult = fired[shots]
+		check_eq(shot.outcome, Drum.OUT_MISFIRE, "§8т.8 (M2) a shot in the field misfires: %s" % [shot])
 	check(_strike_hits(bag, from).is_empty(), "§8ящ.2 F: no blow of the fist with it")
 	check(hits_on(side, from).is_empty(), "§8т.8 (M2) no wave went off (the creep 3.5 m aside untouched)")
 	var said := false
@@ -239,7 +239,7 @@ func test_an_overclocked_chamber_in_the_field_misfires_without_psychosis() -> bo
 	await tap(&"drum_fire")
 	await game_seconds(WINDUP + 0.3)
 	if fired.size() > shots:
-		check_eq((fired[shots] as Dictionary).get("outcome"), Drum.OUT_MISFIRE, "§8т.8 the overclocked chamber in the field misfires: %s" % [fired[shots]])
+		check_eq((fired[shots] as ShotResult).outcome, Drum.OUT_MISFIRE, "§8т.8 the overclocked chamber in the field misfires: %s" % [fired[shots]])
 	else:
 		check(false, "control: F acted the drum")
 	check_near(float(drum.psychosis_accumulated()), psychosis, "§8яу.4, R-91 no psychosis from it: no shot", 0.001)

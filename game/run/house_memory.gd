@@ -249,12 +249,12 @@ func _on_path_chosen(path: StringName) -> void:
 	paths[str(tier_now)] = on
 
 
-func _on_drum_fired(result: Dictionary) -> void:
+func _on_drum_fired(result: ShotResult) -> void:
 	if not _counting_on:
 		return
-	var module := StringName(result.get("module", ModuleDb.NONE))
+	var module := result.module
 	# A module fired (no misfire, no glitch, no step), not the starting one.
-	if module == ModuleDb.NONE or module == IMPULSE or StringName(result.get("outcome", &"")) != Drum.OUT_MODULE:
+	if module == ModuleDb.NONE or module == IMPULSE or result.outcome != Drum.OUT_MODULE:
 		return
 	var shots: Dictionary = counting["shots"]
 	shots[String(module)] = int(shots.get(String(module), 0)) + 1

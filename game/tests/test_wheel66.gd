@@ -16,7 +16,7 @@ const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 var _player: Player
 var _controller: DrumController
 var _rng: RandomNumberGenerator
-var _fired: Array[Dictionary] = []
+var _fired: Array[ShotResult] = []
 var _clicks: Array[Dictionary] = []
 var _denied: Array[int] = [0]
 var _spun: Array[int] = [0]
@@ -58,7 +58,7 @@ func _stage(ids: Array[StringName], wheel: float = 1.0, q_click: float = 0.0) ->
 	_controller.wheel_clicked.connect(func(click: Dictionary) -> void: _clicks.append(click))
 
 
-func _on_fired(result: Dictionary) -> void:
+func _on_fired(result: ShotResult) -> void:
 	_fired.append(result)
 
 
@@ -173,8 +173,8 @@ func test_f_fires_the_current_chamber_and_the_hammer_stays() -> bool:
 	check_eq(again["module"], &"wave", "§8яу.50 F again: the same chamber")
 	check_eq(_fired.size(), 2, "two shots of one stand")
 	for shot in _fired:
-		check_eq(shot.get("chamber", -1), 0, "each of chamber 0, via F")
-		check_eq(shot.get("via"), DrumController.VIA_F, "its via F")
+		check_eq(shot.chamber, 0, "each of chamber 0, via F")
+		check_eq(shot.via, DrumController.VIA_F, "its via F")
 	_run(HIGH + 0.2)
 	var clicks := _real_clicks()
 	check_eq(clicks.size(), 1, "control: one click")
@@ -182,7 +182,7 @@ func test_f_fires_the_current_chamber_and_the_hammer_stays() -> bool:
 		check_eq([clicks[0]["from"], clicks[0]["to"], clicks[0]["module"], clicks[0]["shots"]], [0, 1, &"wave", 2], "the click: from the wave, its 2 shots")
 	check_eq(_controller.shot_under_hammer(), &"chain", "§8яу.50 F's chamber now the next one")
 	_controller.loop_shot()
-	check_eq(_fired.back().get("module"), &"chain", "F fires it")
+	check_eq(_fired.back().module, &"chain", "F fires it")
 	check_eq(_controller.drum.hammer, 1, "and stays")
 	return true
 
@@ -211,7 +211,7 @@ func test_one_firing_chamber_is_always_the_current() -> bool:
 	check(_until_click() and _until_click(), "control: clicks went")
 	check_eq(_controller.drum.hammer, 0, "§8яу.51 one firing chamber: always the current")
 	_controller.loop_shot()
-	check_eq(_fired.back().get("module"), &"wave", "F fires it")
+	check_eq(_fired.back().module, &"wave", "F fires it")
 	check_eq(_controller.drum.hammer, 0, "and stays")
 	return true
 
@@ -222,7 +222,7 @@ func test_no_firing_chamber_f_as_without_the_wheel() -> bool:
 	_controller.drum.setup_chambers([&"kinetic", LoopDrum.EMPTY, &"nozzle", LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY] as Array[StringName])
 	check(not _controller.wheel_holds(), "§8яу.51 no firing chamber: the wheel holds nothing")
 	_controller.loop_shot()
-	check_eq(_fired.back().get("outcome"), Drum.OUT_MISFIRE, "a passive's misfire")
+	check_eq(_fired.back().outcome, Drum.OUT_MISFIRE, "a passive's misfire")
 	check_eq(_controller.drum.hammer, 2, "the hammer on, as without the wheel")
 	return true
 

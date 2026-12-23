@@ -513,7 +513,7 @@ func test_the_room_records_the_passive_misfires_and_steps() -> bool:
 		await tap(&"drum_click")
 		await game_seconds(0.5)
 	for shot in fired.slice(from):
-		if shot.get("module") == &"kinetic":
+		if shot.module == &"kinetic":
 			by_q += 1
 	check_eq(fired.size() - from, 3, "control: three Q's shots")
 	var room := _room_record()

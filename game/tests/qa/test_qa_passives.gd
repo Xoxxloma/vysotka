@@ -105,13 +105,13 @@ func _ready_drum() -> void:
 		drum.advance(drum.cooldown_left() + 0.001)
 
 
-## Fires the drum (ready first); the shot's record or {}.
-func _shoot() -> Dictionary:
+## Fires the drum (ready first); the shot's record, or one of no shot (ShotResult's defaults).
+func _shoot() -> ShotResult:
 	_ready_drum()
 	var before := fired.size()
 	await tap(&"drum_fire")
 	await physics_frames(2)
-	return fired[before] if fired.size() > before else {}
+	return fired[before] if fired.size() > before else ShotResult.new()
 
 
 func test_the_knobs_of_the_passives() -> bool:
@@ -288,7 +288,7 @@ func test_neverov_break_three_double_swings_after_an_overclocked_shot() -> bool:
 	check_near(await _punch_at(bag), 10.0, "control: a first blow 10 before the overclocked shot")
 	drum.drum.hammer = 0
 	var plain := await _shoot()
-	check(plain.get("module") == &"wave" and not bool(plain.get("overclocked", true)), "control: a plain shot (the wave)")
+	check(plain.module == &"wave" and not plain.overclocked, "control: a plain shot (the wave)")
 	await game_seconds(0.7)
 	bag.global_position = spot
 	bag.clear_knockback()
@@ -296,7 +296,7 @@ func test_neverov_break_three_double_swings_after_an_overclocked_shot() -> bool:
 	drum.drum.hammer = 2
 	var hot := await _shoot()
 	var began := clock.now
-	check(hot.get("module") == &"stun" and bool(hot.get("overclocked", false)), "control: the overclocked «Помеха» fired: %s" % [hot])
+	check(hot.module == &"stun" and hot.overclocked, "control: the overclocked «Помеха» fired: %s" % [hot])
 	await game_seconds(10.0)
 	bag.global_position = spot
 	bag.clear_knockback()
@@ -396,7 +396,7 @@ func test_five_year_slams_cut_the_drum_within_a_deed() -> bool:
 	await game_seconds(0.7)
 	var fists := Tuning.f(&"fists/damage_scale", 1.0)
 	var shot := await _shoot()
-	check_eq(shot.get("outcome"), Drum.OUT_MODULE, "control: the wave fired")
+	check_eq(shot.outcome, Drum.OUT_MODULE, "control: the wave fired")
 	check_near(Tuning.f(&"fists/damage_scale", 1.0), fists, "81.3 a shot adds the fists nothing", 0.0001)
 	var slam := func(source: Node) -> void:
 		Events.wall_slammed.emit(bag, HitInfo.make(30.0, HitInfo.KIND_MELEE, source, Vector3.RIGHT, 0.0, Enemy.WALL_TAG))

@@ -3,6 +3,8 @@
 ## at the hero's glitch; the old signs and posters are out of the templates.
 extends TestCase
 
+const Contracts := preload("res://tests/stubs/contracts.gd")
+
 
 func test_the_colours_of_the_art_bible() -> bool:
 	check(NeonLook.AMBER.h > 0.04 and NeonLook.AMBER.h < 0.13 and NeonLook.AMBER.s > 0.5, "amber: %s" % NeonLook.AMBER)
@@ -57,7 +59,7 @@ func test_the_housekeepers_boards_ripple_at_the_heros_glitch() -> bool:
 	check(not boards.is_empty(), "control: the corridor's boards")
 	for board in boards:
 		check(not board.is_glitching(), "steady before")
-	Events.drum_fired.emit({"outcome": Drum.OUT_GLITCH, "module": &""})
+	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_GLITCH, "module": &""}))
 	await physics_frames(2)
 	for board in boards:
 		check(board.is_glitching(), "§2 %s ripples at the hero's glitch" % board.name)

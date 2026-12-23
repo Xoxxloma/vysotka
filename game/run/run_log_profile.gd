@@ -539,14 +539,14 @@ func _hit_in(hit: HitInfo, attack: String, raw: float, to_hp: float, to_armor: f
 # --- the drum ------------------------------------------------------------------------
 
 ## E6: a shot - the recharge it began, psychosis and its floor, the crowd round him.
-func _on_drum_fired(result: Dictionary) -> void:
+func _on_drum_fired(result: ShotResult) -> void:
 	if not is_instance_valid(l.drum_controller) or not is_instance_valid(l.player_node):
 		return
-	var outcome: StringName = result.get("outcome", &"")
+	var outcome := result.outcome
 	if outcome != Drum.OUT_MODULE and outcome != Drum.OUT_MISFIRE:
 		return
 	var at := l.player_node.global_position
-	_row("shot", [l.clock_sec, _code(String(result.get("module", ""))), l.drum_controller.cooldown_total(), l.drum_controller.psychosis_total(),
+	_row("shot", [l.clock_sec, _code(String(result.module)), l.drum_controller.cooldown_total(), l.drum_controller.psychosis_total(),
 		l.drum_controller.psychosis_floor(), _nearest(l.metrics.enemies_on_their_feet()), _within(at, 2.0), _within(at, 3.0), _crowd(at, _aim())])
 
 

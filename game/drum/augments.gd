@@ -324,12 +324,12 @@ func _on_dashed() -> void:
 
 ## «Эффект Неверова» (§8яу.19): an overclocked chamber's shot (a module's, not a
 ## passive's misfire) arms it - not within `aug/neverov_break/cooldown` of the last.
-func _on_drum_fired(result: Dictionary) -> void:
+func _on_drum_fired(result: ShotResult) -> void:
 	_new_deed()
 	# «Заслон» with no wheel: every shot of F arms it.
-	if result.get("via", &"") == DrumController.VIA_F and not DrumController.WHEEL.is_on():
+	if result.via == DrumController.VIA_F and not DrumController.WHEEL.is_on():
 		_arm_screen()
-	if result.get("outcome", &"") != Drum.OUT_MODULE or not bool(result.get("overclocked", false)):
+	if result.outcome != Drum.OUT_MODULE or not result.overclocked:
 		return
 	if not has(NEVEROV_BREAK) or _break_wait > 0.0:
 		return

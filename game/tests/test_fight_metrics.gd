@@ -7,6 +7,7 @@ const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const SHOOTER_SCENE := preload("res://enemies/shooter.tscn")
 const SUPPORT_SCENE := preload("res://enemies/support.tscn")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 
 var _metrics: FightMetrics
 var _player: Player
@@ -84,7 +85,7 @@ func test_verbs_switches_and_the_longest_punch_only_stretch() -> bool:
 	_wait(1.0)
 	Events.player_dashed.emit()
 	_wait(0.3)
-	Events.drum_fired.emit({})
+	Events.drum_fired.emit(Contracts.shot())
 	_wait(0.5)
 	Events.player_swung.emit()
 	_wait(2.5)
@@ -92,11 +93,11 @@ func test_verbs_switches_and_the_longest_punch_only_stretch() -> bool:
 	_wait(1.0)
 	Events.player_dashed.emit()
 	Events.player_dash_struck.emit(1)
-	Events.drum_fired.emit({})
+	Events.drum_fired.emit(Contracts.shot())
 	# Later dashes and shots do not move their first time.
 	_wait(5.0)
 	Events.player_dashed.emit()
-	Events.drum_fired.emit({})
+	Events.drum_fired.emit(Contracts.shot())
 	Events.player_dash_struck.emit(0)
 	var room := _metrics.room_record()
 	var actions: Dictionary = room["actions"]

@@ -66,8 +66,8 @@ func _process(delta: float) -> void:
 	set_process(false)
 
 
-func _on_drum_fired(result: Dictionary) -> void:
-	if result.get("outcome", &"") == Drum.OUT_GLITCH:
+func _on_drum_fired(result: ShotResult) -> void:
+	if result.outcome == Drum.OUT_GLITCH:
 		hero_glitch()
 
 

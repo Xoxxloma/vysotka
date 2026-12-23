@@ -273,8 +273,8 @@ func _on_started() -> void:
 	_read_flags()
 
 
-func _on_drum_fired(result: Dictionary) -> void:
-	var outcome := StringName(result.get("outcome", &""))
+func _on_drum_fired(result: ShotResult) -> void:
+	var outcome := result.outcome
 	if not [Drum.OUT_MODULE, Drum.OUT_MISFIRE].has(outcome):
 		return
 	_read_flags()

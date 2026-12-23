@@ -1,5 +1,7 @@
 extends TestCase
 
+const Contracts := preload("res://tests/stubs/contracts.gd")
+
 var _feel: FeelDirector
 var _shakes: Array[float] = []
 
@@ -289,18 +291,18 @@ func test_the_strike_out_of_a_dash_and_the_strong_strike_are_heavy() -> bool:
 
 func test_drum_shot_and_glitch_are_felt() -> bool:
 	_setup()
-	Events.drum_fired.emit({"outcome": &"module", "module": &"wave", "chamber": 0})
+	Events.drum_fired.emit(Contracts.shot({"outcome": &"module", "module": &"wave", "chamber": 0}))
 	check_near(_feel.hit_stop_left(), _tuned(&"feel/drum_stop"), "a module stops time for feel/drum_stop", 0.001)
 	check_near(_shake_total(), _tuned(&"feel/drum_shake"), "and shakes with feel/drum_shake")
 	await frames(8)
 	_shakes.clear()
-	Events.drum_fired.emit({"outcome": &"glitch", "module": &"", "chamber": 6, "tier": 0})
+	Events.drum_fired.emit(Contracts.shot({"outcome": &"glitch", "module": &"", "chamber": 6}))
 	check(_feel.is_hit_stopped(), "a glitch stops time too")
 	check_near(_shake_total(), _tuned(&"feel/glitch_shake"), "and shakes with feel/glitch_shake")
 	await frames(8)
 	_shakes.clear()
-	Events.drum_fired.emit({"outcome": &"misfire", "module": &"", "chamber": 1})
-	Events.drum_fired.emit({"outcome": &"skip", "module": &"", "chamber": 2})
+	Events.drum_fired.emit(Contracts.shot({"outcome": &"misfire", "module": &"", "chamber": 1}))
+	Events.drum_fired.emit(Contracts.shot({"outcome": &"skip", "module": &"", "chamber": 2}))
 	check(not _feel.is_hit_stopped(), "a misfire and a skip stop nothing")
 	check_near(_shake_total(), 0.0, "and shake nothing")
 	_teardown()

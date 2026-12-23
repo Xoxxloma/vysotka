@@ -7,6 +7,7 @@ const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const SOURCE := &"test_sound"
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 
 
 func cleanup() -> void:
@@ -177,15 +178,15 @@ func test_the_events_of_13_8() -> bool:
 	await fire.call(&"hurt", func() -> void: Events.player_hit.emit(HitInfo.make(5.0, HitInfo.KIND_MELEE)))
 	await fire.call(&"drum_ready", func() -> void: Events.drum_ready.emit())
 	# §8яб.8: each chamber's own shot in the loop, «Импульс» the wave's.
-	await fire.call(&"bolt_shot", func() -> void: Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "module": &"chain"}))
-	await fire.call(&"shot_wave", func() -> void: Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "module": &"wave"}))
+	await fire.call(&"bolt_shot", func() -> void: Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MODULE, "module": &"chain"})))
+	await fire.call(&"shot_wave", func() -> void: Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MODULE, "module": &"wave"})))
 	for pair: Array in [[&"lunge", &"lunge_shot"], [&"stun", &"jam_shot"], [&"casing", &"casing_shot"], [&"arson", &"canister_shot"]]:
-		await fire.call(pair[1], func() -> void: Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "module": pair[0]}))
+		await fire.call(pair[1], func() -> void: Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MODULE, "module": pair[0]})))
 	# «Синтез»'s: test_more_sfx47 (its pull as its core lands).
 	check_eq(audio.shot_sound(&"kinetic"), &"shot_wave", "a passive's (never fired) the wave's")
-	await fire.call(&"misfire", func() -> void: Events.drum_fired.emit({"outcome": Drum.OUT_MISFIRE, "module": &"kinetic", "misfire_reason": Drum.REASON_PASSIVE}))
+	await fire.call(&"misfire", func() -> void: Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MISFIRE, "module": &"kinetic", "misfire_reason": Drum.REASON_PASSIVE})))
 	await fire.call(&"cursed_shot", func() -> void: rig.effects.screen_discharged.emit())  # §8яб.3: a screen's discharge as the cursed shot's was.
-	await fire.call(&"q_spin", func() -> void: Events.drum_fired.emit({"outcome": Drum.OUT_MISFIRE, "module": &"kinetic", "misfire_reason": Drum.REASON_PASSIVE, "via": DrumController.VIA_Q}))  # §8яу.12: Q's shot - its spin's sound too.
+	await fire.call(&"q_spin", func() -> void: Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MISFIRE, "module": &"kinetic", "misfire_reason": Drum.REASON_PASSIVE, "via": DrumController.VIA_Q})))  # §8яу.12: Q's shot - its spin's sound too.
 	await fire.call(&"charge_tick", func() -> void: rig.drum.charged.emit(0.4))
 	var creep := CREEP_SCENE.instantiate() as Enemy
 	creep.setup(null, null)

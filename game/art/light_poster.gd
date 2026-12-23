@@ -307,8 +307,8 @@ func _tick_ripple(delta: float, level: int) -> void:
 		_ripple_left = RIPPLE_SEC
 
 
-func _on_drum_fired(result: Dictionary) -> void:
-	if result.get("outcome", &"") == Drum.OUT_GLITCH:
+func _on_drum_fired(result: ShotResult) -> void:
+	if result.outcome == Drum.OUT_GLITCH:
 		_ripple_left = maxf(_ripple_left, HERO_GLITCH_SEC)
 
 

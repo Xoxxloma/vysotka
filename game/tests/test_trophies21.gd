@@ -120,7 +120,7 @@ func test_a_trophy_takes_no_chamber_and_misfires_nothing() -> bool:
 	check_near(_controller.psychosis_base(), base, "no chamber: nothing added to the psychosis' base")
 	# §8яф.4: «Таран-привод» fires nothing - every shot of the drum is a chamber's.
 	var fired: Array = []
-	var on_fired := func(result: Dictionary) -> void: fired.append(result.get("module", &""))
+	var on_fired := func(result: ShotResult) -> void: fired.append(result.module)
 	Events.drum_fired.connect(on_fired)
 	for i in 6:
 		_controller.advance(_controller.cooldown_left() + 0.01)

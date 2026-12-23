@@ -9,6 +9,7 @@ const LEVELS := preload("res://drum/module_levels.gd")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
 const SOURCE := &"test_dead_cards67"
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 
 var _player: Player
 var _controller: DrumController
@@ -69,7 +70,7 @@ func _blow(from: Enemy, amount: float = 10.0) -> float:
 
 
 func _shot_of_f() -> void:
-	Events.drum_fired.emit({"outcome": Drum.OUT_MISFIRE, "via": DrumController.VIA_F})
+	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MISFIRE, "via": DrumController.VIA_F}))
 
 
 # --- «Заслон» --------------------------------------------------------------------------
@@ -88,7 +89,7 @@ func test_screen_by_a_shot_of_f_without_the_wheel() -> bool:
 	await seconds(0.7)
 	check(not _player.has_screen(), "level 1: one blow")
 	check(_blow(creep) > 0.0, "the next lands")
-	Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "via": DrumController.VIA_Q})
+	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MODULE, "via": DrumController.VIA_Q}))
 	check(not _player.has_screen(), "Q's shot arms nothing")
 	return true
 

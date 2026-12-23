@@ -7,6 +7,7 @@ const MAIN_SCENE := preload("res://main.tscn")
 const FLOOD := preload("res://run/decrees/flood.gd")
 ## The room audit: a body at a point by the arena's own physics.
 const AUDIT := preload("res://tests/qa/qa_room_audit.gd")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 const SOURCE := &"test_decree_flood31"
 const HARMLESS := {
 	&"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0,
@@ -254,7 +255,7 @@ func test_the_arrester_hits_the_water() -> bool:
 	var before := {}
 	for enemy in wet + dry:
 		before[enemy] = enemy.health.hp
-	Events.drum_fired.emit({"outcome": &"module", "module": &"chain", "chamber": 0})
+	Events.drum_fired.emit(Contracts.shot({"outcome": &"module", "module": &"chain", "chamber": 0}))
 	await physics_frames(1)
 	for enemy in wet:
 		if is_instance_valid(enemy):

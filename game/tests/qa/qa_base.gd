@@ -183,7 +183,9 @@ var clock: GameClock
 
 ## What the game announced during the test.
 var captions: PackedStringArray = []
-var fired: Array[Dictionary] = []
+var fired: Array[ShotResult] = []
+## The clock (clock.now) each of `fired` came at.
+var fired_at: PackedFloat64Array = []
 var denied: int = 0
 var spun: int = 0
 ## Game time of every punch thrown.
@@ -893,6 +895,7 @@ static func visible_texts(root: Node) -> PackedStringArray:
 func _listen() -> void:
 	captions = PackedStringArray()
 	fired = []
+	fired_at = PackedFloat64Array()
 	denied = 0
 	spun = 0
 	swings = PackedFloat64Array()
@@ -949,10 +952,9 @@ func _on_caption(text: String, kind: StringName) -> void:
 	captions.append("%s|%s" % [text, kind])
 
 
-func _on_fired(result: Dictionary) -> void:
-	var entry := result.duplicate()
-	entry["t"] = _now()
-	fired.append(entry)
+func _on_fired(result: ShotResult) -> void:
+	fired.append(result)
+	fired_at.append(_now())
 
 
 func _on_denied() -> void:

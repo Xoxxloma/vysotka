@@ -222,14 +222,14 @@ func _top_now() -> int:
 	return _controller.drum.hammer
 
 
-func _on_drum_fired(result: Dictionary) -> void:
+func _on_drum_fired(result: ShotResult) -> void:
 	if not is_instance_valid(_controller) or _count <= 0:
 		return
-	_last_fired = result.get("chamber", -1)
-	if result.get("outcome", &"") == Drum.OUT_MISFIRE:
+	_last_fired = result.chamber
+	if result.outcome == Drum.OUT_MISFIRE:
 		_jerk_left = JERK_SEC
 		jerks += 1
-	if result.get("via", &"") == DrumController.VIA_Q:
+	if result.via == DrumController.VIA_Q:
 		# Q's - its spin (drum_spun, next) lands on it.
 		return
 	_turn_to_top()

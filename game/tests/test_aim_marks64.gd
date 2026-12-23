@@ -16,7 +16,7 @@ var _player: Player
 var _controller: DrumController
 var _effects: ModuleEffects
 var _strike: Strike
-var _fired: Array[Dictionary] = []
+var _fired: Array[ShotResult] = []
 
 
 func cleanup() -> void:
@@ -26,7 +26,7 @@ func cleanup() -> void:
 	super()
 
 
-func _on_fired(result: Dictionary) -> void:
+func _on_fired(result: ShotResult) -> void:
 	_fired.append(result)
 
 
@@ -99,7 +99,7 @@ func test_q_throws_at_once_its_landing_marked() -> bool:
 	check(_controller.can_act(), "control: charged")
 	check(_controller.dry_click(), "control: Q fires")
 	await physics_frames(2)
-	check(_fired.size() == 1 and StringName(_fired[0].get("module", &"")) == &"arson", "control: Q drew «Керогаз»: %s" % [_fired])
+	check(_fired.size() == 1 and StringName(_fired[0].module) == &"arson", "control: Q drew «Керогаз»: %s" % [_fired])
 	var flying := _of(AIM_SHAPE.RING).filter(func(mark: Dictionary) -> bool: return bool(mark.get("point", false)))
 	check_eq(flying.size(), 1, "task 64.4 Q: its landing marked at once")
 	if not flying.is_empty():
@@ -113,7 +113,7 @@ func test_q_leaves_a_directed_shots_shape_a_moment() -> bool:
 	await physics_frames(3)
 	check(_controller.dry_click(), "control: Q fires")
 	await physics_frames(2)
-	check(_fired.size() == 1 and StringName(_fired[0].get("module", &"")) == &"rail", "control: Q drew «Гиперболоид»")
+	check(_fired.size() == 1 and StringName(_fired[0].module) == &"rail", "control: Q drew «Гиперболоид»")
 	var strips := _of(AIM_SHAPE.STRIP)
 	check_eq(strips.size(), 1, "task 64.4 Q: the beam's strip where it went")
 	if not strips.is_empty():

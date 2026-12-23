@@ -521,16 +521,16 @@ func _on_player_stunned(_seconds: float) -> void:
 
 
 ## The two outcomes of a shot of the drum, two sounds.
-func _on_drum_fired(result: Dictionary) -> void:
+func _on_drum_fired(result: ShotResult) -> void:
 	# §8яу.12: Q spins the drum before its shot - Q's sound with the shot's.
-	if result.get("via", &"") == DrumController.VIA_Q:
+	if result.via == DrumController.VIA_Q:
 		files.play(&"q_spin")
-	match result.get("outcome", &""):
+	match result.outcome:
 		&"module":
 			play(&"drum_module")
 			# §8яу.19: white noise's discharge sounds by itself (screen_discharged: the cursed shot's).
-			if result.get("module", ModuleDb.NONE) != &"white_noise":
-				files.play(shot_sound(result.get("module", ModuleDb.NONE)))
+			if result.module != &"white_noise":
+				files.play(shot_sound(result.module))
 		&"misfire":
 			play(&"drum_misfire")
 			files.play(&"misfire")

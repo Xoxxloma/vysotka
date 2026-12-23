@@ -3,6 +3,7 @@
 extends TestCase
 
 const RANGE := preload("res://range.tscn")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 const HUNT_KEY := &"range/enemies_hunt"
 
 
@@ -51,7 +52,7 @@ func test_a_drum_hit_is_counted_for_its_module() -> bool:
 	var scene := _open()
 	await physics_frames(2)
 	var dummy: Dummy = scene.get_dummies()[0]
-	Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "module": &"wave", "chamber": 0})
+	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MODULE, "module": &"wave", "chamber": 0}))
 	Events.enemy_hit.emit(dummy, HitInfo.make(25.0, HitInfo.KIND_DRUM, scene.player, Vector3.ZERO, 0.0, &"wave"))
 	Events.enemy_hit.emit(dummy, HitInfo.make(10.0, HitInfo.KIND_MELEE, scene.player))
 	var row: Dictionary = scene.get_totals().get("wave", {})

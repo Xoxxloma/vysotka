@@ -156,10 +156,10 @@ func _to(id: StringName) -> bool:
 
 
 ## The shots of `id` fired since `from` (an index into `fired`).
-func _shots_of(id: StringName, from: int = 0) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
+func _shots_of(id: StringName, from: int = 0) -> Array[ShotResult]:
+	var out: Array[ShotResult] = []
 	for i in range(from, fired.size()):
-		if StringName(fired[i].get("outcome", &"")) == Drum.OUT_MODULE and StringName(fired[i].get("module", &"")) == id:
+		if fired[i].outcome == Drum.OUT_MODULE and fired[i].module == id:
 			out.append(fired[i])
 	return out
 

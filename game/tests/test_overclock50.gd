@@ -110,11 +110,11 @@ func test_the_drum_keeps_the_flag_with_its_augment() -> bool:
 	var rng := RandomNumberGenerator.new()
 	drum.hammer = 5
 	var shot := drum.fire_chamber(rng)
-	check_eq([shot["outcome"], shot["overclocked"]], [Drum.OUT_MISFIRE, false], "§8яу.4а a passive's misfire never overclocked")
+	check_eq([shot.outcome, shot.overclocked], [Drum.OUT_MISFIRE, false], "§8яу.4а a passive's misfire never overclocked")
 	drum.install(4, &"arson", true)
 	drum.hammer = 4
 	shot = drum.fire_chamber(rng)
-	check_eq([shot["outcome"], shot["overclocked"]], [Drum.OUT_MODULE, true], "§8яу.4 a shot tells it overclocked")
+	check_eq([shot.outcome, shot.overclocked], [Drum.OUT_MODULE, true], "§8яу.4 a shot tells it overclocked")
 	drum.setup_augments(Drum.REWARDS_CHAMBERS)
 	check(drum.module_ids().all(func(id: StringName) -> bool: return not drum.is_overclocked(id)), "a new run: none overclocked")
 	return true
@@ -226,7 +226,7 @@ func test_passives_stay_plain() -> bool:
 	await physics_frames(2)
 	Events.player_dashed.emit()
 	check_near(near.health.max_hp - near.health.hp, 10.0, "«Кинетик» 10", 0.01)
-	Events.drum_fired.emit({"outcome": Drum.OUT_MISFIRE, "via": DrumController.VIA_F})
+	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MISFIRE, "via": DrumController.VIA_F}))
 	var health := _player.get_node(^"Health") as Health
 	var hp := health.hp
 	health.apply_hit(HitInfo.make(20.0, HitInfo.KIND_MELEE, null, Vector3.FORWARD, 0.0))

@@ -95,8 +95,8 @@ func test_three_shots_a_stand_then_the_click() -> bool:
 		await physics_frames(2)
 	var shots := fired.slice(shots_from)
 	var modules := 0
-	for entry: Dictionary in shots:
-		modules += 1 if entry.get("module", &"") == drum.drum.module_at(at) else 0
+	for entry: ShotResult in shots:
+		modules += 1 if entry.module == drum.drum.module_at(at) else 0
 	check_eq(modules, SHOTS, "control: F fired the current chamber 3 times: %s" % [shots])
 	check_eq(_clicks.size(), clicks + 1, "70.3 the 3rd shot clicks the drum on at once")
 	if _clicks.size() > clicks:

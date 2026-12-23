@@ -740,8 +740,8 @@ func is_glitching() -> bool:
 	return float(material.get_shader_parameter(&"glitch")) > 0.5 if material != null else false
 
 
-func _on_drum_fired(result: Dictionary) -> void:
-	if result.get("outcome", &"") == Drum.OUT_GLITCH:
+func _on_drum_fired(result: ShotResult) -> void:
+	if result.outcome == Drum.OUT_GLITCH:
 		_hero_glitch = HERO_GLITCH_SEC
 
 

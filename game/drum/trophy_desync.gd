@@ -14,11 +14,11 @@ var _last_hot: bool = false
 
 ## A shot of the drum (Events.drum_fired's `result`): a module's - remembered as
 ## overclocked or plain; a misfire, a passive's: nothing.
-func shot(result: Dictionary) -> void:
-	if result.get("outcome", &"") != Drum.OUT_MODULE:
+func shot(result: ShotResult) -> void:
+	if result.outcome != Drum.OUT_MODULE:
 		return
-	var id: StringName = result.get("module", ModuleDb.NONE)
-	_last_hot = bool(result.get("overclocked", false)) or ModuleDb.always_overclocked(id)
+	var id := result.module
+	_last_hot = result.overclocked or ModuleDb.always_overclocked(id)
 	_hot[id] = _last_hot
 
 

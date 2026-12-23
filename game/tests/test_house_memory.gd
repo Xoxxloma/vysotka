@@ -8,6 +8,7 @@ const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const MAIN_SCENE := preload("res://main.tscn")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 
 var _scene: Node
 
@@ -106,8 +107,8 @@ func test_the_run_counts_its_paths_and_shots() -> bool:
 	Events.path_chosen.emit(&"vent")
 	house.tier_now = 2
 	Events.path_chosen.emit(&"flats")
-	Events.drum_fired.emit({"module": &"chain", "outcome": Drum.OUT_MODULE})
-	Events.drum_fired.emit({"module": &"wave", "outcome": Drum.OUT_MODULE})
+	Events.drum_fired.emit(Contracts.shot({"module": &"chain", "outcome": Drum.OUT_MODULE}))
+	Events.drum_fired.emit(Contracts.shot({"module": &"wave", "outcome": Drum.OUT_MODULE}))
 	house.end_run()
 	var last: Dictionary = HouseMemory.runs()[-1]
 	check_eq(int(((last["paths"] as Dictionary)["1"] as Dictionary)["vent"]), 1, "§8ц.1 tier 1's choice")

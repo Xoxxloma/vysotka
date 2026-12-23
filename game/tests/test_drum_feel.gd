@@ -5,6 +5,7 @@ extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 ## Six loaded chambers: every F turns the drum by one.
 const SIX: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing"]
 
@@ -146,11 +147,11 @@ func test_a_shot_stops_the_frame_and_shakes_a_misfire_does_not() -> bool:
 	Events.hit_stop_requested.connect(on_stop)
 	Events.camera_shake_requested.connect(on_shake)
 	var stopped_before := feel.hit_stop_left()
-	Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "module": &"wave", "chamber": 0})
+	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MODULE, "module": &"wave", "chamber": 0}))
 	check_near(feel.hit_stop_left(), 0.06, "a shot: a stop of 0.06 s", 0.001)
 	check(not shakes.is_empty() or feel.get(&"_trauma") != null, "and a shake")
 	feel.call(&"_end_hit_stop")
-	Events.drum_fired.emit({"outcome": Drum.OUT_MISFIRE, "module": &"", "chamber": 1, "misfire_reason": Drum.REASON_EMPTY})
+	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MISFIRE, "module": &"", "chamber": 1, "misfire_reason": Drum.REASON_EMPTY}))
 	check_near(feel.hit_stop_left(), 0.0, "a misfire: no stop")
 	check_near(stopped_before, 0.0, "control: no stop before")
 	Events.hit_stop_requested.disconnect(on_stop)
@@ -162,7 +163,7 @@ func test_a_shot_stops_the_frame_and_shakes_a_misfire_does_not() -> bool:
 func test_a_discharge_flashes_static_and_warps_the_screen() -> bool:
 	var flash := CursedFlash.new()
 	add_node(flash)
-	Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "module": &"wave", "chamber": 0})
+	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MODULE, "module": &"wave", "chamber": 0}))
 	check(not flash.is_flashing(), "a module: nothing")
 	tree.call_group(preload("res://drum/screen_discharge.gd").SCREEN_FLASH, &"flash")
 	check(flash.is_flashing(), "a discharge: the flash")
@@ -192,8 +193,8 @@ func test_the_shot_and_the_dry_misfire_sound_their_own() -> bool:
 	var audio := AudioDirector.new()
 	add_node(audio)
 	await frames(1)
-	Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "module": &"wave", "chamber": 1})
-	Events.drum_fired.emit({"outcome": Drum.OUT_MISFIRE, "module": &"", "chamber": 2})
+	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MODULE, "module": &"wave", "chamber": 1}))
+	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MISFIRE, "module": &"", "chamber": 2}))
 	for sound in names:
 		check_eq(audio.play_count(sound), 1, "`%s` played once" % sound)
 	return true

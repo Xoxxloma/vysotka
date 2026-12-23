@@ -254,9 +254,9 @@ func _revive() -> void:
 	player.control_enabled = true
 
 
-func _on_drum_fired(result: Dictionary) -> void:
-	var module: StringName = result.get("module", ModuleDb.NONE)
-	var outcome: StringName = result.get("outcome", &"")
+func _on_drum_fired(result: ShotResult) -> void:
+	var module := result.module
+	var outcome := result.outcome
 	var name := String(module) if outcome == Drum.OUT_MODULE else String(outcome)
 	_shot = {"module": name, "t": _time, "hits": 0, "damage": 0.0, "targets": {}, "kills": 0}
 	_total(name)["shots"] += 1

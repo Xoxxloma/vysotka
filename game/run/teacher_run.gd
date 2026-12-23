@@ -148,11 +148,11 @@ func _count_shot_kill(hit: HitInfo) -> void:
 ## §8яу.23: an overclocked chamber's shot (a module's; Q or F) - the lesson;
 ## «Конспект» slows those within perk/teacher/notes_radius. Any module's shot
 ## begins a count of its kills anew.
-func _on_drum_fired(result: Dictionary) -> void:
-	if result.get("outcome", &"") != Drum.OUT_MODULE:
+func _on_drum_fired(result: ShotResult) -> void:
+	if result.outcome != Drum.OUT_MODULE:
 		return
 	_shot_kills = 0
-	if not (result.get("overclocked", false) as bool):
+	if not result.overclocked:
 		return
 	_done(TeacherTasks.LESSON_CURSED)
 	if not _has(TeacherTasks.KONSPEKT) or not is_instance_valid(_player) or not is_inside_tree():

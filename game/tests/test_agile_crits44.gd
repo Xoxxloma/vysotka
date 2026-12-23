@@ -10,6 +10,7 @@ const SOURCE := &"test_agile_crits44"
 const HP := 1000.0
 const PUNCH_FRAMES := 8
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 
 var _player: Player
 var _rig: Stage.DrumRig
@@ -251,7 +252,7 @@ func test_buckshot_and_breach_on_a_shot() -> bool:
 	var far := _creep(Vector3(5.0, 0.0, 0.0))
 	await physics_frames(3)
 	var shots := ModuleDb.ids().filter(func(id: StringName) -> bool: return not ModuleDb.is_passive(id))
-	Events.drum_fired.emit({"outcome": &"module", "module": shots[0], "chamber": 0})
+	Events.drum_fired.emit(Contracts.shot({"outcome": &"module", "module": shots[0], "chamber": 0}))
 	await physics_frames(2)
 	check_near(HP - round_him.health.hp, 30.0, "catalog «Картечь»: an enemy within 2 m - 30 round him 3 m (the loop's strong strike, §8ящ.5)", 0.01)
 	check_near(far.health.hp, HP, "§8яс.11 beyond 3 m nothing")

@@ -63,14 +63,14 @@ func _controller() -> DrumController:
 
 
 ## A shot of the loop now: the drum made ready first.
-func _shot(controller: DrumController) -> Dictionary:
+func _shot(controller: DrumController) -> ShotResult:
 	controller.set(&"_cooldown_left", 0.0)
-	var heard: Array[Dictionary] = []
-	var listen := func(result: Dictionary) -> void: heard.append(result)
+	var heard: Array[ShotResult] = []
+	var listen := func(result: ShotResult) -> void: heard.append(result)
 	Events.drum_fired.connect(listen)
 	controller.loop_shot()
 	Events.drum_fired.disconnect(listen)
-	return heard[0] if not heard.is_empty() else {}
+	return heard[0] if not heard.is_empty() else null
 
 
 func test_the_numbers() -> bool:
@@ -157,10 +157,10 @@ func test_its_shots_never_on_a_passive() -> bool:
 	var shots := 0
 	for i in 24:
 		var result := _shot(controller)
-		if result.is_empty():
+		if result == null:
 			continue
 		shots += 1
-		if controller.drum.is_passive_chamber(int(result["chamber"])) or str(result.get("misfire_reason", "")) == Drum.REASON_PASSIVE:
+		if controller.drum.is_passive_chamber(int(result.chamber)) or str(result.misfire_reason) == Drum.REASON_PASSIVE:
 			passive += 1
 	check(shots >= 20, "control: the shots fired (%d)" % shots)
 	check_eq(passive, 0, "38.2 never a passive chamber's shot")
@@ -175,10 +175,10 @@ func test_its_shots_never_on_a_passive() -> bool:
 	var in_turn: Array[int] = []
 	for i in 6:
 		var result := _shot(controller)
-		if result.is_empty():
+		if result == null:
 			continue
-		fired.append(int(result["chamber"]))
-		in_turn.append(int(twin.fire_chamber(rng)["chamber"]))
+		fired.append(int(result.chamber))
+		in_turn.append(int(twin.fire_chamber(rng).chamber))
 	check(fired.size() >= 5, "control: the shots fired (%d)" % fired.size())
 	check_eq(fired, in_turn, "38.2 no firing chamber: the shots in turn")
 	_director.ctx.decrees.end_decree()
@@ -224,15 +224,15 @@ func test_in_its_room() -> bool:
 	var counts := {"shots": 0, "misfires": 0, "overclocked": 0}
 	for i in 24:
 		var result := _shot(controller)
-		if result.is_empty():
+		if result == null:
 			continue
-		var chamber := int(result["chamber"])
+		var chamber := int(result.chamber)
 		chambers[chamber] = true
 		check(not controller.drum.is_skipped(chamber), "never a skipped chamber (%d)" % chamber)
 		counts["shots"] += 1
-		if result["outcome"] == Drum.OUT_MISFIRE:
+		if result.outcome == Drum.OUT_MISFIRE:
 			counts["misfires"] += 1
-		elif bool(result.get("overclocked", false)):
+		elif bool(result.overclocked):
 			counts["overclocked"] += 1
 		if i == 0 and mark != null:
 			await frames(1)

@@ -17,7 +17,7 @@ const NUMBERS: Dictionary[StringName, float] = {
 var _player: Player
 var _strike: Strike
 var _controller: DrumController
-var _fired: Array[Dictionary] = []
+var _fired: Array[ShotResult] = []
 var _broken: Array = []
 
 
@@ -55,7 +55,7 @@ func _stage() -> void:
 		Events.drum_fired.connect(_on_fired)
 
 
-func _on_fired(result: Dictionary) -> void:
+func _on_fired(result: ShotResult) -> void:
 	_fired.append(result)
 
 
@@ -129,8 +129,8 @@ func test_f_fires_and_q_as_ever() -> bool:
 	check(_controller.fire(), "§8ящ F fires in the loop")
 	check_eq(_fired.size(), 1, "one shot")
 	if _fired.size() == 1:
-		check_eq(_fired[0].get("via"), DrumController.VIA_F, "through F")
-		check_eq(_fired[0].get("module"), hammer, "the chamber under the hammer")
+		check_eq(_fired[0].via, DrumController.VIA_F, "through F")
+		check_eq(_fired[0].module, hammer, "the chamber under the hammer")
 	check_near(_controller.cooldown_left(), COOLDOWN, "the drum recharges", 0.1)
 	check(not _strike.is_winding_up() and _strike.blows == 0, "no strike with it")
 	var denied: Array[int] = [0]
@@ -141,7 +141,7 @@ func test_f_fires_and_q_as_ever() -> bool:
 	check_eq(denied[0], 1, "and says so (the drum's denial)")
 	_controller.advance(_controller.cooldown_left() + 0.01)
 	check(_controller.dry_click(), "§8яу.12 Q fires a random chamber")
-	check_eq(_fired.back().get("via"), DrumController.VIA_Q, "through Q")
+	check_eq(_fired.back().via, DrumController.VIA_Q, "through Q")
 	check(is_instance_valid(creep), "the creep stood by")
 	return true
 
@@ -163,7 +163,7 @@ func test_the_keys() -> bool:
 	await physics_frames(2)
 	check_eq(_fired.size(), 1, "§8ящ F fired the chamber")
 	if _fired.size() == 1:
-		check_eq(_fired[0].get("via"), DrumController.VIA_F, "by F")
+		check_eq(_fired[0].via, DrumController.VIA_F, "by F")
 	return true
 
 

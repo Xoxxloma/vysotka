@@ -49,8 +49,8 @@ func _widget() -> Node:
 
 
 ## Presses `action` until the drum takes it (F waits out a lunge's flight and
-## Q's hold); the record it sent ({"outcome": "spin"} for R), or {}.
-func _press(action: StringName) -> Dictionary:
+## Q's hold); the record it sent (outcome &"spin" for R), or null.
+func _press(action: StringName) -> ShotResult:
 	for attempt in 15:
 		_ready_drum()
 		var before := fired.size()
@@ -60,10 +60,12 @@ func _press(action: StringName) -> Dictionary:
 			if fired.size() > before:
 				return fired[before]
 			if spun > spins:
-				return {"outcome": &"spin"}
+				var spin := ShotResult.new()
+				spin.outcome = &"spin"
+				return spin
 			await physics_frames(1)
 		await game_seconds(0.1)
-	return {}
+	return null
 
 
 ## The chamber at the top of the circle (the least y on the screen).
@@ -116,7 +118,7 @@ func test_the_drum_on_the_arm_and_the_circle_turn_a_chamber_in_0_12_s_at_f_and_q
 	for action: StringName in [&"drum_fire", &"drum_fire"]:
 		var turn := await _turn_after(action)
 		var name := "F" if action == &"drum_fire" else "Q"
-		check(not (turn["record"] as Dictionary).is_empty(), "control: the drum took %s" % name)
+		check(not turn["record"] == null, "control: the drum took %s" % name)
 		check_near(turn["arm"], 1.0, "§3a at %s the drum on the arm turns one chamber" % name, 0.01)
 		check_near(turn["circle"], 1.0, "§3a at %s the circle turns one chamber" % name, 0.01)
 		check_near(turn["arm_took"], 0.12, "§3a the arm's turn takes 0.12 s at %s" % name, 3.0 * TICK)
@@ -144,7 +146,7 @@ func test_a_shot_stops_the_frame_0_06_s_and_shakes() -> bool:
 	_shakes = 0
 	var shot := await _press(&"drum_fire")
 	var stop := await _stop_after()
-	check_eq(shot.get("outcome", &""), Drum.OUT_MODULE, "control: a module fired")
+	check_eq(shot.outcome if shot != null else &"", Drum.OUT_MODULE, "control: a module fired")
 	check(stop > 0.04 and stop <= 0.06 + 0.001, "§3a a shot stops the frame 0.06 s: %.3f s left after it" % stop)
 	check(_shakes >= 1, "§3a and shakes the camera")
 	await finish()

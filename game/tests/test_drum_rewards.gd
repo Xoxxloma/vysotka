@@ -17,13 +17,13 @@ const KNOBS: Dictionary[StringName, float] = {
 
 ## What the drum sends out.
 class Recorder extends RefCounted:
-	var fired: Array[Dictionary] = []
+	var fired: Array[ShotResult] = []
 	var captions: Array[Array] = []
 	var modules: Array[StringName] = []
 	var glitches: int = 0
 
 	func _init(controller: DrumController) -> void:
-		Events.drum_fired.connect(func(result: Dictionary) -> void: fired.append(result))
+		Events.drum_fired.connect(func(result: ShotResult) -> void: fired.append(result))
 		Events.caption_requested.connect(func(text: String, kind: StringName) -> void: captions.append([text, kind, 1.0]))
 		Events.caption_requested_for.connect(func(text: String, kind: StringName, seconds: float) -> void: captions.append([text, kind, seconds]))
 		controller.module_cast.connect(func(id: StringName) -> void: modules.append(id))
@@ -132,10 +132,10 @@ func test_a_passive_augment_misfires_with_its_name_and_a_full_cooldown() -> bool
 	check(controller.drum.is_passive_chamber(1), "chamber 2 passive")
 	_shot(controller)
 	_shot(controller)
-	var last := recorder.fired.back() as Dictionary
-	check_eq(last.get("outcome"), Drum.OUT_MISFIRE, "§8б.1 a shot of the passive one is a misfire")
-	check_eq(last.get("misfire_reason"), Drum.REASON_PASSIVE, "its reason: passive")
-	check_eq(last.get("module"), &"kinetic", "with its id")
+	var last := recorder.fired.back() as ShotResult
+	check_eq(last.outcome, Drum.OUT_MISFIRE, "§8б.1 a shot of the passive one is a misfire")
+	check_eq(last.misfire_reason, Drum.REASON_PASSIVE, "its reason: passive")
+	check_eq(last.module, &"kinetic", "with its id")
 	check_eq(recorder.captions.back()[0], "ОСЕЧКА · «Кинетик»", "§8б.1 «ОСЕЧКА · «Имя»»")
 	check_eq(recorder.modules, [&"wave"] as Array[StringName], "only the wave went off")
 	check_near(controller.cooldown_left(), COOLDOWN, "§8б.1 a full cooldown")
@@ -161,9 +161,9 @@ func test_q_spins_and_fires() -> bool:
 	for i in 60:
 		controller.advance(controller.cooldown_left() + 0.01)
 		controller.dry_click()
-		drawn[int((recorder.fired.back() as Dictionary)["chamber"])] = true
+		drawn[int((recorder.fired.back() as ShotResult).chamber)] = true
 	check_eq(drawn.keys().size(), 3, "§8яу.12 the three loaded ones drawn: %s" % [drawn])
-	check(recorder.fired.all(func(result: Dictionary) -> bool: return [Drum.OUT_MODULE, Drum.OUT_MISFIRE].has(result["outcome"])), "§8яу.14 no step without a shot")
+	check(recorder.fired.all(func(result: ShotResult) -> bool: return [Drum.OUT_MODULE, Drum.OUT_MISFIRE].has(result.outcome)), "§8яу.14 no step without a shot")
 	_after()
 	return true
 

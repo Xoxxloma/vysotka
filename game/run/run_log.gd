@@ -914,14 +914,14 @@ func _on_key_registered(key: StringName) -> void:
 ## Why a shot misfired: "empty" (an empty chamber), "black_empty" (the black
 ## chamber with no glitch), "tax" (a module, by the tax of the strong ones);
 ## "" for a shot that did not misfire.
-static func misfire_reason(result: Dictionary) -> String:
-	if result.get("outcome", &"") != Drum.OUT_MISFIRE:
+static func misfire_reason(result: ShotResult) -> String:
+	if result.outcome != Drum.OUT_MISFIRE:
 		return ""
 	# A drum of a preset says why itself ("passive" among them, §8б.1).
-	var given: String = str(result.get("misfire_reason", ""))
+	var given := result.misfire_reason
 	if given != "":
 		return given
-	if result.get("module", ModuleDb.NONE) == ModuleDb.NONE:
+	if result.module == ModuleDb.NONE:
 		return "empty"
 	return "tax"
 

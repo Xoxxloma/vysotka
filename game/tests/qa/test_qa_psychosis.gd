@@ -55,7 +55,7 @@ func test_a_clean_shot_adds_no_psychosis_an_overclocked_one_10() -> bool:
 		if not drum.is_ready():
 			drum.advance(drum.cooldown_left() + 0.001)
 		await tap(&"drum_fire")
-		check(fired.size() > 0 and fired[-1]["outcome"] == Drum.OUT_MODULE, "control: chamber %d fired" % (chamber + 1))
+		check(fired.size() > 0 and fired[-1].outcome == Drum.OUT_MODULE, "control: chamber %d fired" % (chamber + 1))
 	check_near(drum.psychosis_total(), before, "§8яу.7 two clean shots: no psychosis")
 	check(drum.drum.overclock(&"chain"), "control: «Разрядник» overclocked")
 	drum.drum.hammer = 2

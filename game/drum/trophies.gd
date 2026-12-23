@@ -438,11 +438,11 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 
 ## The shot (before its module goes off): the plan at 100 or over - no cooldown,
 ## the module `scale` times as strong; 100 off the plan, the rest kept.
-func _on_drum_fired(result: Dictionary) -> void:
+func _on_drum_fired(result: ShotResult) -> void:
 	_desync.shot(result)
 	if not has(COUNTER_PLAN) or _plan < PLAN_FULL - 0.001:
 		return
-	if result.get("outcome", &"") != Drum.OUT_MODULE:
+	if result.outcome != Drum.OUT_MODULE:
 		return
 	if is_instance_valid(_effects):
 		_effects.next_scale = maxf(tune(&"trophy/counter_plan/scale"), 0.0)

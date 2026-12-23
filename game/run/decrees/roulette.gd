@@ -38,11 +38,11 @@ func end() -> void:
 	super()
 
 
-func _on_drum_fired(result: Dictionary) -> void:
+func _on_drum_fired(result: ShotResult) -> void:
 	if not is_begun():
 		return
 	count("shots")
-	if StringName(result.get("outcome", &"")) == Drum.OUT_MISFIRE:
+	if result.outcome == Drum.OUT_MISFIRE:
 		count("misfires")
-	elif bool(result.get("overclocked", false)):
+	elif result.overclocked:
 		count("overclocked")

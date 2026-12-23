@@ -177,7 +177,7 @@ func test_f_fires_the_chamber_then_rmb_strikes_alone() -> bool:
 	await _fire()
 	check_eq(fired.size() - shots, 1, "§8ящ.2 F charged fires once")
 	if fired.size() > shots:
-		check_eq(fired[shots].get("module"), &"wave", "§8c.6 the chamber under the hammer: the wave")
+		check_eq(fired[shots].module, &"wave", "§8c.6 the chamber under the hammer: the wave")
 	check(_strike_hits(bag).is_empty(), "§8ящ.2 no blow of the fist with it")
 	var by_wave := hits_on(side).filter(func(h: Dictionary) -> bool: return h["kind"] == HitInfo.KIND_DRUM and h["tag"] == &"wave")
 	check(by_wave.size() == 1 and is_equal_approx(float(by_wave[0]["amount"]), WAVE_DAMAGE), "§8c.6 the wave hit the creep at the side for 25: %s" % [by_wave.map(func(h: Dictionary) -> float: return h["amount"])])
@@ -200,7 +200,7 @@ func test_f_fires_the_chamber_then_rmb_strikes_alone() -> bool:
 	await _ready_drum()
 	shots = fired.size()
 	await _fire()
-	check(fired.size() == shots + 1 and fired[-1].get("module") == &"wave", "§8c.7 every charged shot with the wave alone is the wave")
+	check(fired.size() == shots + 1 and fired[-1].module == &"wave", "§8c.7 every charged shot with the wave alone is the wave")
 	await finish()
 	return true
 
@@ -409,8 +409,8 @@ func test_q_fires_a_loaded_chamber_for_the_charge() -> bool:
 	var pressed := _q_at
 	check_eq(fired.size() - shots, 1, "§8яу.12 one loaded chamber: Q fires it")
 	if fired.size() > shots:
-		check_eq(fired[shots].get("module"), &"wave", "§8яу.12 the wave")
-		check_eq(fired[shots].get("via"), &"q", "§8яу.33 its record says Q")
+		check_eq(fired[shots].module, &"wave", "§8яу.12 the wave")
+		check_eq(fired[shots].via, &"q", "§8яу.33 its record says Q")
 	check(_strike_hits(bag, from).is_empty(), "§8яу.12 no strong blow with Q's shot")
 	check_near(float(drum.cooldown_left()) + (clock.now - pressed), BASE, "§8яу.12 Q spends the charge: the recharge 6 s", 3.0 * TICK)
 	check_near(stood, SKIP_LOCK, "§8яу.12 the pause 0.35 s (drum/skip_lock)", 3.0 * TICK)
@@ -459,7 +459,7 @@ func test_q_draws_among_the_loaded_and_the_ratchet_halves_a_misfire() -> bool:
 		if fired.size() == shots:
 			failures.append("control: Q of a charged drum fired nothing")
 			break
-		var chamber := int(fired[shots].get("chamber", -1))
+		var chamber := int(fired[shots].chamber)
 		seen[chamber] = int(seen.get(chamber, 0)) + 1
 		past = past and _hammer() == (chamber + 1) % 3
 		if chamber == 1:
@@ -479,7 +479,7 @@ func test_q_draws_among_the_loaded_and_the_ratchet_halves_a_misfire() -> bool:
 		if fired.size() == shots:
 			break
 		var left := float(drum.cooldown_left())
-		if int(fired[shots].get("chamber", -1)) == 1:
+		if int(fired[shots].chamber) == 1:
 			half = is_equal_approx(left, BASE * 0.5)
 			if not half:
 				failures.append("§8яу.16 «Храповик»: a misfire through Q costs half the charge (3 s): %.2f" % left)
@@ -523,7 +523,7 @@ func test_the_belt_draws_the_firing_ones_and_reloads_x0_9() -> bool:
 		if fired.size() == shots:
 			failures.append("control: Q of a charged drum fired nothing")
 			break
-		var id := StringName(fired[shots].get("module", &""))
+		var id := StringName(fired[shots].module)
 		seen[id] = int(seen.get(id, 0)) + 1
 		if id == &"wave":
 			reload = float(drum.cooldown_total())

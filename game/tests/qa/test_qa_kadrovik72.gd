@@ -284,8 +284,8 @@ func test_f_is_silent_under_the_seal() -> bool:
 			await physics_frames(1)
 	var free_at := clock.now
 	var shots_sealed := 0
-	for row in fired:
-		shots_sealed += 1 if float(row["t"]) >= sealed_at and float(row["t"]) < free_at - 0.05 else 0
+	for at in fired_at:
+		shots_sealed += 1 if at >= sealed_at and at < free_at - 0.05 else 0
 	check(taps >= int(SEAL_SEC / 0.5) - 1, "control: F pressed through the seal every 0.5 s (%d)" % taps)
 	check_eq(shots_sealed, 0, "§8яэ.4 «Опечатать»: F is silent (%d presses)" % taps)
 	check(denied > denied_from, "§8яэ.4 «Опечатать»: F denied, as a drum that cannot act (%d)" % (denied - denied_from))

@@ -166,7 +166,7 @@ func test_the_fight_meets_all_six() -> bool:
 	add_node(brute)
 	check(await _seen_within(FirstHints.ARMORED_BRUTE, 2.0), "§А9 the first armoured brute (armour %s)" % [brute.call(&"armor")])
 	# A misfire, a rest room - by the game's events.
-	Events.drum_fired.emit({"outcome": Drum.OUT_MISFIRE})
+	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MISFIRE}))
 	check(await _seen_within(FirstHints.MISFIRE, 1.0), "§А9 the first misfire")
 	Events.tier_room_started.emit(Contracts.room({"type": Tiers.REST}))
 	_director.set(&"state", RunDirector.State.CLEARED)

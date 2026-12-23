@@ -227,8 +227,8 @@ func _free_spot(at: Vector2) -> bool:
 
 
 ## «Разрядник» shot: every enemy in the water takes a link of its chain.
-func _on_drum_fired(result: Dictionary) -> void:
-	if result.get("outcome", &"") != &"module" or result.get("module", &"") != CHAIN or not is_instance_valid(waves):
+func _on_drum_fired(result: ShotResult) -> void:
+	if result.outcome != &"module" or result.module != CHAIN or not is_instance_valid(waves):
 		return
 	var damage := Tuning.f(&"mod/chain_damage", 35.0)
 	var hit_count := 0

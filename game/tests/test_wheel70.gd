@@ -24,7 +24,7 @@ var _player: Player
 var _controller: DrumController
 var _rng: RandomNumberGenerator
 var _arena: Arena
-var _fired: Array[Dictionary] = []
+var _fired: Array[ShotResult] = []
 var _clicks: Array[Dictionary] = []
 var _cast: Array[StringName] = []
 
@@ -69,7 +69,7 @@ func _stage(ids: Array[StringName], more: Dictionary = {}) -> void:
 	_controller.module_cast.connect(func(id: StringName) -> void: _cast.append(id))
 
 
-func _on_fired(result: Dictionary) -> void:
+func _on_fired(result: ShotResult) -> void:
 	_fired.append(result)
 
 
@@ -199,7 +199,7 @@ func test_the_third_shot_clicks() -> bool:
 	_charge_by_fists()
 	_controller.loop_shot()
 	check_eq(_fired.size(), 3, "control: three shots")
-	check_eq(_fired.back().get("chamber", -1), 0, "the third of the same chamber")
+	check_eq(_fired.back().chamber, 0, "the third of the same chamber")
 	var clicks := _real_clicks()
 	check_eq(clicks.size(), 1, "70.3 the third shot clicked the drum on at once")
 	if clicks.size() == 1:

@@ -47,8 +47,8 @@ func _on_player_swung() -> void:
 	_punches += 1
 
 
-func _on_drum_fired(result: Dictionary) -> void:
-	var outcome: StringName = result.get("outcome", &"")
+func _on_drum_fired(result: ShotResult) -> void:
+	var outcome: StringName = result.outcome
 	_shots[outcome] = _shots.get(outcome, 0) + 1
 	_shots_total += 1
 

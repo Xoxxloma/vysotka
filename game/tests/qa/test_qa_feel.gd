@@ -183,7 +183,7 @@ func test_drum_shots_and_blows_on_the_hero_stop_time() -> bool:
 	# The stimulator at full health: a module goes off and hurts nobody.
 	drum.drum.hammer = 4
 	var shot := await _measure(func() -> void: await tap(&"drum_fire"))
-	check(not fired.is_empty() and fired[fired.size() - 1]["module"] == &"stim", "control: the stimulator went off")
+	check(not fired.is_empty() and fired[fired.size() - 1].module == &"stim", "control: the stimulator went off")
 	_check_stop(shot, &"feel/drum_stop", "a drum shot")
 	# §8яу.1: no glitch (rules 11 named it among the hit-stops); an overclocked chamber's shot is a drum
 	# shot - its stop (§8яу.2).
@@ -191,13 +191,13 @@ func test_drum_shots_and_blows_on_the_hero_stop_time() -> bool:
 	check(drum.drum.overclock(&"chain"), "control: «Разрядник» overclocked")
 	drum.drum.hammer = 2
 	var hot := await _measure(func() -> void: await tap(&"drum_fire"))
-	check(not fired.is_empty() and fired[fired.size() - 1]["module"] == &"chain" and bool(fired[fired.size() - 1].get("overclocked", false)), "control: the overclocked «Разрядник» went off")
+	check(not fired.is_empty() and fired[fired.size() - 1].module == &"chain" and bool(fired[fired.size() - 1].overclocked), "control: the overclocked «Разрядник» went off")
 	_check_stop(hot, &"feel/drum_stop", "§8яу.2 an overclocked drum shot")
 	# A misfire is only heard: the hit-stop is for a module that went off.
 	drum.advance(drum.cooldown_left() + 0.001)
 	drum.drum.hammer = 1
 	var misfire := await _measure(func() -> void: await tap(&"drum_fire"))
-	check_eq(fired[fired.size() - 1]["outcome"], Drum.OUT_MISFIRE, "control: a passive chamber misfired")
+	check_eq(fired[fired.size() - 1].outcome, Drum.OUT_MISFIRE, "control: a passive chamber misfired")
 	check_near(misfire["seconds"], 0.0, "§11 a misfire does not stop time")
 	# A blow on the hero (Numbers: feel/player_hit_stop).
 	await game_seconds(1.0)

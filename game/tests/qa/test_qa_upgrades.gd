@@ -409,7 +409,7 @@ func test_push_cooldown_harm_psychosis_and_health() -> bool:
 	var count := fired.size()
 	await tap(&"drum_fire")
 	await physics_frames(2)
-	check(fired.size() > count and bool(fired[count].get("overclocked", false)), "control: the overclocked «Помеха» fired")
+	check(fired.size() > count and bool(fired[count].overclocked), "control: the overclocked «Помеха» fired")
 	check_near(drum.psychosis_accumulated() - before, 10.0, "§8яу.4 an overclocked shot +10", 0.001)
 	await game_seconds(1.2)
 	# «Сыворотка Неверова»: the max health +25 a time (the heal is the director's).

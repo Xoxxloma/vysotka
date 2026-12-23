@@ -328,7 +328,7 @@ func test_a_shot_of_the_drum_breaks_the_armour_the_casing_does_not() -> bool:
 		# §8ящ: F fires the chamber under the hammer, «Помеха» at the cursor at once.
 		await tap(&"drum_fire")
 		await game_seconds(0.6)
-		check(fired.size() > shots and fired[-1].get("module") == module, "control: «%s» fired by F" % module)
+		check(fired.size() > shots and fired[-1].module == module, "control: «%s» fired by F" % module)
 		if module == &"wave":
 			# Rules 8g.7: the plates leave his bones and fly as debris; he stays in his own model; the
 			# debris gone in 3-4 s.

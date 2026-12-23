@@ -17,7 +17,7 @@ const KNOBS: Dictionary[StringName, float] = {
 	&"psychosis/start_accumulated": 0.0,
 }
 
-var _fired: Array[Dictionary] = []
+var _fired: Array[ShotResult] = []
 var _denied: int = 0
 
 
@@ -46,7 +46,7 @@ func _finish() -> void:
 	_reset_knobs()
 
 
-func _on_fired(result: Dictionary) -> void:
+func _on_fired(result: ShotResult) -> void:
 	_fired.append(result)
 
 

@@ -171,8 +171,8 @@ func _on_wall_slammed(_enemy: Actor, _hit: HitInfo) -> void:
 
 
 ## A module that fired and a glitch are felt; a misfire and a skipped chamber are only heard.
-func _on_drum_fired(result: Dictionary) -> void:
-	match result.get("outcome", &""):
+func _on_drum_fired(result: ShotResult) -> void:
+	match result.outcome:
 		&"module":
 			request_hit_stop(_tuned(&"feel/drum_stop"))
 			_shake(_tuned(&"feel/drum_shake"))

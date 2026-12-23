@@ -834,20 +834,20 @@ func _on_wheel_clicked(click: Dictionary) -> void:  # The circle to the wheel's 
 
 
 ## §10.5: the chamber that went off flashes for half a second.
-func _on_drum_fired(result: Dictionary) -> void:
-	var chamber: int = result.get("chamber", -1)
+func _on_drum_fired(result: ShotResult) -> void:
+	var chamber := result.chamber
 	if chamber < 0 or chamber >= _shown_count():
 		return
-	if result.get("via", &"") == DrumController.VIA_Q:
+	if result.via == DrumController.VIA_Q:
 		# Q's: the spin (drum_spun, next) turns and lands on it, then it glows.
 		_last_fired = chamber
 		_shot_chamber = chamber
 		_shot_left = 0.0
-		_shot_color = ShotCaption.color_of(result.get("outcome", &""))
+		_shot_color = ShotCaption.color_of(result.outcome)
 		return
 	_turn_to_top(chamber)
 	_shot_chamber = chamber
 	_shot_left = SHOT_FLASH_SEC
 	_shot_total = SHOT_FLASH_SEC
-	_shot_color = ShotCaption.color_of(result.get("outcome", &""))
+	_shot_color = ShotCaption.color_of(result.outcome)
 	queue_redraw()

@@ -216,7 +216,7 @@ func loop_shot() -> Dictionary:
 	if is_jammed():
 		var jam := _jam_misfire(VIA_F)
 		out["outcome"] = LOOP_MISFIRE
-		out["module"] = jam["module"]
+		out["module"] = jam.module
 		return out
 	# The wheel holds the hammer: F fires the current chamber, no draw, and the hammer stays on it
 	# (always a firing chamber: the wheel stops on no other).
@@ -227,13 +227,13 @@ func loop_shot() -> Dictionary:
 	var result := drum.fire_chamber(_rng)
 	if held:
 		drum.hammer = at
-		if result["outcome"] == Drum.OUT_MODULE:
+		if result.outcome == Drum.OUT_MODULE:
 			wheel.shots += 1
-	result["via"] = VIA_F
+	result.via = VIA_F
 	start_cooldown(_tune(&"drum/cooldown") * setup_share(result))
-	var module: StringName = result["module"]
+	var module: StringName = result.module
 	out["module"] = module
-	if result["outcome"] == Drum.OUT_MODULE:
+	if result.outcome == Drum.OUT_MODULE:
 		out["charged"] = true
 		out["outcome"] = LOOP_SHOT
 	else:
@@ -302,9 +302,9 @@ func spin_shot() -> bool:
 		_jam_misfire(VIA_Q)
 	else:
 		var result := drum.fire_at(chamber, _rng)
-		result["via"] = VIA_Q
+		result.via = VIA_Q
 		var share := setup_share(result)
-		if result["outcome"] == Drum.OUT_MISFIRE and _tune(&"drum/ratchet") >= 0.5:
+		if result.outcome == Drum.OUT_MISFIRE and _tune(&"drum/ratchet") >= 0.5:
 			share = clampf(_tune(&"drum/q_misfire_cost"), 0.0, 1.0)
 		start_cooldown(_tune(&"drum/cooldown") * share)
 		_resolve_shot(result)
@@ -434,8 +434,8 @@ func advance(delta: float) -> void:
 
 ## Rules §8яб.7а: the share of the cooldown a shot's `result` starts - a setup
 ## module's `drum/setup_cooldown`, any other 1.
-func setup_share(result: Dictionary) -> float:
-	if result.get("outcome", &"") == Drum.OUT_MODULE and SETUP_MODULES.has(result.get("module", ModuleDb.NONE)):
+func setup_share(result: ShotResult) -> float:
+	if result.outcome == Drum.OUT_MODULE and SETUP_MODULES.has(result.module):
 		return clampf(_tune(&"drum/setup_cooldown"), 0.0, 1.0)
 	return 1.0
 
@@ -457,9 +457,9 @@ func fire() -> bool:
 ## +`psychosis/overclock_shot` (§8яу.4а: a misfire never - a passive one is never overclocked); then
 ## said and done - Events.drum_fired, the caption, module_cast for a module (casting_overclocked set
 ## through it).
-func _resolve_shot(result: Dictionary) -> void:
-	var overclocked := bool(result.get("overclocked", false))
-	var outcome: StringName = result["outcome"]
+func _resolve_shot(result: ShotResult) -> void:
+	var overclocked := result.overclocked
+	var outcome := result.outcome
 	if overclocked and outcome == Drum.OUT_MODULE:
 		add_psychosis(PsychosisLoop.tuned(&"psychosis/overclock_shot"))
 	Events.drum_fired.emit(result)
@@ -468,7 +468,7 @@ func _resolve_shot(result: Dictionary) -> void:
 	_refresh_psychosis()
 	if outcome == Drum.OUT_MODULE:
 		casting_overclocked = overclocked
-		module_cast.emit(result["module"])
+		module_cast.emit(result.module)
 		casting_overclocked = false
 
 
@@ -812,15 +812,15 @@ func _psychosis_on() -> bool:
 ## §8т.8: a shot in a fixer's field (by `via`) - a misfire as a passive one's:
 ## the drum turns one chamber past (no psychosis, an overclocked one's neither:
 ## nothing fired), the cooldown begins, «ОСЕЧКА · помехи». The result.
-func _jam_misfire(via: StringName) -> Dictionary:
+func _jam_misfire(via: StringName) -> ShotResult:
 	var at := drum.hammer
 	var result := drum.step()
 	if wheel_holds():
 		# The wheel's hammer stays put after a shot, a jammed one too.
 		drum.hammer = at
-	result["outcome"] = Drum.OUT_MISFIRE
-	result["misfire_reason"] = Drum.REASON_JAMMED
-	result["via"] = via
+	result.outcome = Drum.OUT_MISFIRE
+	result.misfire_reason = Drum.REASON_JAMMED
+	result.via = via
 	start_cooldown(_tune(&"drum/cooldown"))
 	Events.drum_fired.emit(result)
 	Events.caption_requested.emit(shot_caption(result), Drum.OUT_MISFIRE)
@@ -831,15 +831,15 @@ func _jam_misfire(via: StringName) -> Dictionary:
 ## The caption of a shot (rules, section 10.5): the module's name; a misfire
 ## with why ("ОСЕЧКА · пусто" for an empty chamber, the module's name for the
 ## tax of the strong ones, «the name» of a passive augment, §8б.1, «помехи» in a
-## fixer's field). `result` is what Drum.fire() returned.
-static func shot_caption(result: Dictionary) -> String:
-	var module: StringName = result.get("module", ModuleDb.NONE)
+## fixer's field). `result` is the shot's (Drum.fire_chamber, a jammed step).
+static func shot_caption(result: ShotResult) -> String:
+	var module := result.module
 	var def: ModuleDef = ModuleDb.get_def(module) if module != ModuleDb.NONE else null
-	if result.get("outcome", &"") == Drum.OUT_MODULE:
+	if result.outcome == Drum.OUT_MODULE:
 		return def.title if def != null else String(module)
-	if result.get("misfire_reason", "") == Drum.REASON_JAMMED:
+	if result.misfire_reason == Drum.REASON_JAMMED:
 		return Strings.of(CAPTION_MISFIRE) % Strings.of(CAPTION_JAMMED)
-	if result.get("misfire_reason", "") == Drum.REASON_PASSIVE and def != null:
+	if result.misfire_reason == Drum.REASON_PASSIVE and def != null:
 		return Strings.of(CAPTION_PASSIVE) % def.title
 	return Strings.of(CAPTION_MISFIRE) % (def.title if def != null else Strings.of(CAPTION_EMPTY))
 

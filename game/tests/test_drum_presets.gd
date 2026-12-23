@@ -13,7 +13,7 @@ const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 var _player: Player
 var _controller: DrumController
 var _effects: ModuleEffects
-var _fired: Array[Dictionary] = []
+var _fired: Array[ShotResult] = []
 
 
 func cleanup() -> void:
@@ -24,7 +24,7 @@ func cleanup() -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
 
 
-func _on_fired(result: Dictionary) -> void:
+func _on_fired(result: ShotResult) -> void:
 	_fired.append(result)
 
 
@@ -186,8 +186,8 @@ func test_the_heartburst_of_the_concept() -> bool:
 		_ready_now()
 		var before := _controller.psychosis_accumulated()
 		_controller.fire()
-		var shot: Dictionary = _fired.back() if not _fired.is_empty() else {}
-		if shot.get("outcome", &"") == Drum.OUT_MODULE and shot.get("module", &"") == &"heartburst":
+		var shot: ShotResult = _fired.back() if not _fired.is_empty() else ShotResult.new()
+		if shot.outcome == Drum.OUT_MODULE and shot.module == &"heartburst":
 			added = _controller.psychosis_accumulated() - before
 			break
 	check_near(added, 10.0, "§8яу.3 its shot +10 psychosis (overclocked always)")

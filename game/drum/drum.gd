@@ -188,40 +188,49 @@ func has_empty() -> bool:
 ## One shot: the chamber under the hammer (shot_chamber(): the empty ones are never
 ## fired while one is loaded), the hammer turned on past it. A module fires; a
 ## passive augment's chamber and an empty one misfire.
-## Returns {outcome, module, chamber, overclocked, misfire_reason} (the reason
-## only of a misfire).
-func fire_chamber(rng: RandomNumberGenerator) -> Dictionary:
+## Returns its ShotResult: outcome, module, chamber, overclocked, misfire_reason (the reason
+## only of a misfire); the key (`via`) its controller's.
+func fire_chamber(rng: RandomNumberGenerator) -> ShotResult:
 	var chamber := shot_chamber()
 	hammer = _next_chamber(chamber)
-	var result := {"outcome": OUT_MISFIRE, "module": module_at(chamber), "chamber": chamber, "overclocked": is_overclocked_chamber(chamber)}
+	var result := ShotResult.new()
+	result.outcome = OUT_MISFIRE
+	result.module = module_at(chamber)
+	result.chamber = chamber
+	result.overclocked = is_overclocked_chamber(chamber)
 	if is_empty_chamber(chamber):
-		result["misfire_reason"] = REASON_EMPTY
+		result.misfire_reason = REASON_EMPTY
 	elif is_passive_chamber(chamber):
 		# A passive augment: its effect is always on, its shot a misfire (§8б.1).
-		result["misfire_reason"] = REASON_PASSIVE
+		result.misfire_reason = REASON_PASSIVE
 	else:
 		# A module's shot draws once from `rng`: the run's sequence of draws (Q's chambers, the
 		# phantoms) stays the seed's.
 		rng.randf()
-		result["outcome"] = OUT_MODULE
+		result.outcome = OUT_MODULE
 	return result
 
 
 ## Rules §8яу.12: Q's shot - the hammer put on `chamber` (drawn by the
 ## controller among the loaded ones) and that chamber fired:
 ## the hammer stands past it after. fire_chamber()'s answer.
-func fire_at(chamber: int, rng: RandomNumberGenerator) -> Dictionary:
+func fire_at(chamber: int, rng: RandomNumberGenerator) -> ShotResult:
 	if chamber >= 0 and chamber < chamber_count():
 		hammer = chamber
 	return fire_chamber(rng)
 
 
 ## The drum turns one chamber (over the empty ones), nothing fires - a jammed shot
-## (§8т.8). Returns {chamber, module, content}: what was under the hammer.
-func step() -> Dictionary:
+## (§8т.8). Returns its ShotResult of what was under the hammer: chamber, module, content (how it
+## ended, why and the key its controller's).
+func step() -> ShotResult:
 	var info := chamber_info(shot_chamber())
 	hammer = _next_chamber(int(info["chamber"]))
-	return {"module": info["module"], "chamber": info["chamber"], "content": info["content"]}
+	var result := ShotResult.new()
+	result.module = info["module"]
+	result.chamber = info["chamber"]
+	result.content = info["content"]
+	return result
 
 
 ## True when `id` may go into `chamber`: a chamber of the drum, a known module,

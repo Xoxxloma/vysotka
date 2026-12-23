@@ -282,17 +282,17 @@ func _on_refused(_reason: StringName) -> void:
 
 
 ## A shot's outcome beside him: the chamber's name as it fires, «ОСЕЧКА» on a misfire.
-func _on_drum_fired(result: Dictionary) -> void:
+func _on_drum_fired(result: ShotResult) -> void:
 	var hero := get_parent() as Node3D
 	if hero == null or not is_instance_valid(_controller) or not _controller.is_enabled():
 		return
 	# §8ям.10: the roulette's drawn chamber over his head as it fires.
-	if _controller.is_drawn() and result.has("chamber"):
-		_fired = of_chamber(_controller, int(result["chamber"]))
+	if _controller.is_drawn() and result.chamber >= 0:
+		_fired = of_chamber(_controller, result.chamber)
 		_fired_left = NAME_SEC
-	match StringName(result.get("outcome", &"")):
+	match result.outcome:
 		Drum.OUT_MODULE:
-			var def := ModuleDb.get_def(StringName(result.get("module", ModuleDb.NONE)))
+			var def := ModuleDb.get_def(result.module)
 			if def != null:
 				HeroCaption.say(hero, def.short if not def.short.is_empty() else def.title, NAME_SEC)
 		Drum.OUT_MISFIRE:

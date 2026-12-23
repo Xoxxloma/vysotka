@@ -199,7 +199,7 @@ func test_the_pause_dips_the_music_the_drum_does_not() -> bool:
 			music_moved = maxf(music_moved, absf(track.volume_db - full))
 		elif ducked:
 			break
-	var outcomes: Array = fired.slice(from).map(func(shot: Dictionary) -> Variant: return shot.get("outcome", &""))
+	var outcomes: Array = fired.slice(from).map(func(shot: ShotResult) -> Variant: return shot.outcome)
 	check(outcomes == [Drum.OUT_MODULE], "control: F fired the chamber, one shot: %s" % [outcomes])
 	check(ducked, "control: the drum's shot dipped the sounds")
 	check(music_moved < 0.5, "§13.11 the drum's shot does not dip the music: it moved %.2f dB" % music_moved)

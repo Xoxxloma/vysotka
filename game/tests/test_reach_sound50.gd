@@ -6,6 +6,7 @@ extends TestCase
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const FUSED_SCENE := preload("res://enemies/fused.tscn")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
 const SOURCE := &"test_reach_sound50"
 const OWN: Array[StringName] = [&"rail_shot", &"harpoon_shot", &"harpoon_pull"]
@@ -56,7 +57,7 @@ func test_each_shoots_its_own_sound() -> bool:
 	for row: Array in [[&"rail", &"rail_shot", &"bolt_shot"], [&"harpoon", &"harpoon_shot", &"lunge_shot"]]:
 		var own := files.play_count(row[1])
 		var borrowed := files.play_count(row[2])
-		Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "module": row[0]})
+		Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MODULE, "module": row[0]}))
 		await frames(1)
 		check_eq(files.play_count(row[1]), own + 1, "§8яу.32 `%s` shoots its own `%s`" % [row[0], row[1]])
 		check_eq(files.play_count(row[2]), borrowed, "and not `%s` it borrowed" % row[2])

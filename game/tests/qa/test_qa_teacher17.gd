@@ -134,7 +134,7 @@ func _overclocked_shot(chamber: int) -> bool:
 	var count := fired.size()
 	await tap(&"drum_fire")
 	await physics_frames(2)
-	return fired.size() > count and fired[count].get("outcome") == Drum.OUT_MODULE and bool(fired[count].get("overclocked", false))
+	return fired.size() > count and fired[count].outcome == Drum.OUT_MODULE and bool(fired[count].overclocked)
 
 
 ## §8яу.23: «Поставь перепрошитый модуль» by the game's own way - an elite's container in a cleared room,
@@ -332,7 +332,7 @@ func test_dezhurny_and_otlichnik() -> bool:
 	# «Отличник»: the shot that killed two.
 	director.call(&"grant_upgrade", &"otlichnik")
 	var spent := [false]
-	var on_fired := func(_result: Dictionary) -> void: spent[0] = not drum.is_ready()
+	var on_fired := func(_result: ShotResult) -> void: spent[0] = not drum.is_ready()
 	Events.drum_fired.connect(on_fired)
 	await _two_by_one_shot()
 	Events.drum_fired.disconnect(on_fired)

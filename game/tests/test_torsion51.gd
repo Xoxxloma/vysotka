@@ -53,7 +53,7 @@ var _creep: Enemy
 ## The strong strike's own hits (its arc's, Strike.TAG) and the fists' other ones («Молот»'s ring).
 var _arc_hits: Array[float] = []
 var _ring_hits: Array[float] = []
-var _fired: Array[Dictionary] = []
+var _fired: Array[ShotResult] = []
 var _stops: Array[float] = []
 
 
@@ -68,7 +68,7 @@ func cleanup() -> void:
 	super()
 
 
-func _on_fired(result: Dictionary) -> void:
+func _on_fired(result: ShotResult) -> void:
 	_fired.append(result)
 
 
@@ -149,8 +149,8 @@ func _blow(charged: bool, label: String) -> float:
 func _modules_fired() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for result in _fired:
-		if result.get("outcome", &"") == Drum.OUT_MODULE:
-			out.append(StringName(result.get("module", &"")))
+		if result.outcome == Drum.OUT_MODULE:
+			out.append(StringName(result.module))
 	return out
 
 
@@ -232,7 +232,7 @@ func test_a_throw_and_q_spend_none() -> bool:
 	await seconds(1.1)
 	_fired.clear()
 	check(_controller.dry_click(), "control: Q fired")
-	check(_fired.size() == 1 and StringName(_fired[0].get("via", &"")) == DrumController.VIA_Q, "control: Q's shot")
+	check(_fired.size() == 1 and StringName(_fired[0].via) == DrumController.VIA_Q, "control: Q's shot")
 	check(_strike.blows == 1 and _strike.torsion_share() >= 0.5, "Q's shot spends none (%.2f)" % _strike.torsion_share())
 	# Q holds the hero `drum/skip_lock`; then the blow.
 	await seconds(Tuning.f(&"drum/skip_lock", 0.0) + 0.1)

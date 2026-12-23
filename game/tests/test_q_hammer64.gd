@@ -10,7 +10,7 @@ const LOADED: Array[StringName] = [&"lunge", &"stun", &"chain"]
 
 var _player: Player
 var _controller: DrumController
-var _fired: Array[Dictionary] = []
+var _fired: Array[ShotResult] = []
 
 
 func cleanup() -> void:
@@ -20,7 +20,7 @@ func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
 
 
-func _on_fired(result: Dictionary) -> void:
+func _on_fired(result: ShotResult) -> void:
 	_fired.append(result)
 
 
@@ -88,9 +88,9 @@ func test_after_q_the_hammer_and_the_drum_stand_past_the_chamber_that_fired() ->
 		_controller.advance(_controller.cooldown_left() + 0.01)
 		_fired.clear()
 		check(_controller.dry_click(), "control: Q acts, charged")
-		var shot: Dictionary = _fired.back() if not _fired.is_empty() else {}
-		check_eq(shot.get("via", &""), DrumController.VIA_Q, "control: the shot by Q")
-		var drawn := int(shot.get("chamber", -1))
+		var shot: ShotResult = _fired.back() if not _fired.is_empty() else ShotResult.new()
+		check_eq(shot.via, DrumController.VIA_Q, "control: the shot by Q")
+		var drawn := int(shot.chamber)
 		var want := _past(drawn)
 		var label := "press %d: the hammer on %d, Q fired %d" % [press, before, drawn]
 		check_eq(_controller.drum.hammer, want, "§8яу.12 %s - the hammer past it on %d" % [label, want])
@@ -107,7 +107,7 @@ func test_after_q_the_hammer_and_the_drum_stand_past_the_chamber_that_fired() ->
 		# ПКМ next: the strike fires the chamber «дальше» named.
 		_controller.advance(_controller.cooldown_left() + 0.01)
 		var strike := _controller.loop_shot()
-		check_eq(int((_fired.back() as Dictionary).get("chamber", -1)), want, "§8яу.12 %s: the strike after it fires %d (%s)" % [label, want, strike.get("module", &"")])
+		check_eq(int((_fired.back() as ShotResult).chamber), want, "§8яу.12 %s: the strike after it fires %d (%s)" % [label, want, strike.get("module", &"")])
 	check(moved >= 6, "control: Q took the hammer off its chamber in most presses (%d of 12)" % moved)
 	return true
 
@@ -131,7 +131,7 @@ func test_q_lands_on_the_chamber_that_fired_then_clicks_on() -> bool:
 		_controller.advance(_controller.cooldown_left() + 0.01)
 		_fired.clear()
 		check(_controller.dry_click(), "control: Q acts")
-		var drawn := int((_fired.back() as Dictionary).get("chamber", -1)) if not _fired.is_empty() else -1
+		var drawn := int((_fired.back() as ShotResult).chamber) if not _fired.is_empty() else -1
 		var want := _past(drawn)
 		var label := "press %d: Q fired %d, the hammer on %d" % [press, drawn, want]
 		await seconds(DrumTurn.Q_SPIN_SEC + DrumTurn.Q_HOLD_SEC * 0.5)

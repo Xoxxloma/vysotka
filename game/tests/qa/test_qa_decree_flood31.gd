@@ -4,6 +4,7 @@
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 const SLOW := 0.8
 const ISLAND := 2.5
 const KNOBS := {
@@ -151,7 +152,7 @@ func test_the_flood_slows_the_enemies_and_carries_the_chain() -> bool:
 	var wet := float(in_water.call(&"pace"))
 	check(dry > 0.0 and absf(wet / dry - SLOW) <= 0.02, "§8ям.9 an enemy's run in the water x0.8 (one water for all): %.3f against %.3f" % [wet, dry])
 	var from := enemy_hits.size()
-	Events.drum_fired.emit({"outcome": &"module", "module": &"chain", "chamber": 0})
+	Events.drum_fired.emit(Contracts.shot({"outcome": &"module", "module": &"chain", "chamber": 0}))
 	await physics_frames(5)
 	var struck: Dictionary = {}
 	for n in range(from, enemy_hits.size()):

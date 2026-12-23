@@ -5,6 +5,7 @@ extends TestCase
 ## nothing here depends on frames except the tests of the keys and of the pause.
 
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 ## Section 3.3: the cooldown these tests set (the loop's own scale 1: the seconds as set).
 const COOLDOWN := 10.0
 ## The knobs these tests lean on, set after the run's start (its numbers laid first).
@@ -23,7 +24,7 @@ func pinned() -> Dictionary:
 
 ## Collects what the controller sends out.
 class Recorder extends RefCounted:
-	var fired: Array[Dictionary] = []
+	var fired: Array[ShotResult] = []
 	## [text, kind] of every caption.
 	var captions: Array[Array] = []
 	var denied: int = 0
@@ -44,7 +45,7 @@ class Recorder extends RefCounted:
 		Events.psychosis_changed.connect(_on_psychosis)
 		controller.module_cast.connect(_on_module)
 
-	func _on_fired(result: Dictionary) -> void:
+	func _on_fired(result: ShotResult) -> void:
 		fired.append(result)
 
 	func _on_caption(text: String, kind: StringName) -> void:
@@ -133,9 +134,9 @@ func test_cooldown_after_a_module_shot() -> bool:
 	var recorder := Recorder.new(controller)
 	check(controller.fire(), "the shot goes off")
 	check_eq(recorder.fired.size(), 1, "one Events.drum_fired")
-	check_eq(recorder.fired[0]["outcome"], &"module", "a module fired")
-	check_eq(recorder.fired[0]["module"], &"wave", "the wave from chamber 1")
-	check_eq(recorder.fired[0]["chamber"], 0, "chamber 1")
+	check_eq(recorder.fired[0].outcome, &"module", "a module fired")
+	check_eq(recorder.fired[0].module, &"wave", "the wave from chamber 1")
+	check_eq(recorder.fired[0].chamber, 0, "chamber 1")
 	check_eq(recorder.modules, [&"wave"] as Array[StringName], "module_cast(wave) for ModuleEffects")
 	check_eq(recorder.captions, [["Импульс Гарина", &"module"]], "the caption is the module's name")
 	_check_cooldown(controller, recorder, COOLDOWN, "module")
@@ -246,7 +247,7 @@ func test_keys_drive_the_drum() -> bool:
 	await physics_frames(3)
 	Input.action_release(&"drum_fire")
 	check_eq(recorder.fired.size(), 1, "F fired once")
-	check_eq(recorder.fired[0]["outcome"], &"module", "the wave")
+	check_eq(recorder.fired[0].outcome, &"module", "the wave")
 	controller.advance(COOLDOWN + 0.1)
 	Input.action_press(&"drum_click")
 	await physics_frames(3)
@@ -259,8 +260,8 @@ func test_keys_drive_the_drum() -> bool:
 
 func test_captions_say_why_a_shot_misfired() -> bool:
 	# Rules, section 10.5.
-	check_eq(DrumController.shot_caption({"outcome": &"misfire", "module": &"", "chamber": 1}),
+	check_eq(DrumController.shot_caption(Contracts.shot({"outcome": &"misfire", "module": &"", "chamber": 1})),
 		"ОСЕЧКА · пусто", "an empty chamber")
-	check_eq(DrumController.shot_caption({"outcome": &"module", "module": &"chain", "chamber": 2}),
+	check_eq(DrumController.shot_caption(Contracts.shot({"outcome": &"module", "module": &"chain", "chamber": 2})),
 		"Разрядник", "a module that went off is named")
 	return true

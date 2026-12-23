@@ -10,6 +10,7 @@ const SOURCE := &"test_loop_run"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const META := "user://test_loop_run_meta.cfg"
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 
 
 ## Rules §8л.4: the screen before the climb and its purchases are `meta/perks` 0's.
@@ -180,11 +181,11 @@ func test_the_loop_s_record() -> bool:
 	log.call(&"_on_swing_resolved", 3, 0)
 	log.call(&"_on_swing_resolved", 0, 0)
 	log.call(&"_on_swing_resolved", 1, 1)
-	Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "module": &"wave", "chamber": 0})
-	Events.drum_fired.emit({"outcome": Drum.OUT_MODULE, "module": &"chain", "chamber": 2, "overclocked": true, "via": DrumController.VIA_Q})
+	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MODULE, "module": &"wave", "chamber": 0}))
+	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MODULE, "module": &"chain", "chamber": 2, "overclocked": true, "via": DrumController.VIA_Q}))
 	_drum.last_spin = {"chamber": 2, "content": Drum.HOLDS_MODULE, "module": &"chain", "via": DrumController.VIA_Q}
 	Events.drum_spun.emit()
-	Events.drum_fired.emit({"outcome": Drum.OUT_MISFIRE, "module": &"kinetic", "chamber": 1, "misfire_reason": Drum.REASON_PASSIVE})
+	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MISFIRE, "module": &"kinetic", "chamber": 1, "misfire_reason": Drum.REASON_PASSIVE}))
 	var phantom := _waves.get_enemies().filter(func(enemy: Node3D) -> bool: return Phantom.is_phantom(enemy))
 	check(not phantom.is_empty(), "control: a phantom at 50")
 	if not phantom.is_empty():

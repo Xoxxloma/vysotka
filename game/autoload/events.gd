@@ -79,9 +79,9 @@ signal enemy_spawning(enemy: Actor, seconds: float)
 ## &"behind" (a blow from outside the shield's arc) or &"knocked" (an enemy
 ## knocked into the shield). Guards.ARMOR, Guards.CAUSE_* and the rest.
 signal guard_broken(enemy: Actor, guard: StringName, cause: StringName)
-## A drum action resolved. Keys: outcome (&"module", &"misfire", &"glitch", &"skip"),
-## module (id or &""), chamber (0..6), tier (glitch only: 0, 1, 2).
-signal drum_fired(result: Dictionary)
+## A shot of the drum went off (ShotResult: how it ended, the module, the chamber, overclocked, why it
+## misfired, the key, a jammed step's content).
+signal drum_fired(result: ShotResult)
 ## The drum was spun (nagan mode).
 signal drum_spun
 ## The cooldown ran out.

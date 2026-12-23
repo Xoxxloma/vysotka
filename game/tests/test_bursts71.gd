@@ -7,6 +7,7 @@ const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const LOOK := preload("res://art/burst_looks.gd")
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 const SOURCE := &"test_bursts71"
 const AT := Vector3(2.0, 0.0, -3.0)
 
@@ -172,7 +173,7 @@ func test_buckshot_draws_its_blow_round_the_hero() -> bool:
 	await physics_frames(3)
 	var teal := _teal_meshes()
 	var shots := ModuleDb.ids().filter(func(id: StringName) -> bool: return not ModuleDb.is_passive(id))
-	Events.drum_fired.emit({"outcome": &"module", "module": shots[0], "chamber": 0})
+	Events.drum_fired.emit(Contracts.shot({"outcome": &"module", "module": shots[0], "chamber": 0}))
 	await physics_frames(1)
 	check_eq(_teal_meshes(), teal, "71 «Картечь»: no flat teal ring")
 	var radius := Tuning.f(&"style/buckshot_radius", 0.0)

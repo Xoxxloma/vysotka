@@ -44,7 +44,7 @@ func call_scene() -> PackedScene:
 	return null
 
 
-func _on_drum_fired(_result: Dictionary) -> void:
+func _on_drum_fired(_result: ShotResult) -> void:
 	if not is_begun() or not is_instance_valid(director) or director.state != RunLive.State.FIGHT:
 		return
 	count("shots")

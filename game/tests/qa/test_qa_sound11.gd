@@ -355,7 +355,7 @@ func test_the_misfire_and_q() -> bool:
 		if fired.size() == shots:
 			check(false, "control: Q fired a chamber")
 			break
-		var id := StringName(fired[shots].get("module", &""))
+		var id := StringName(fired[shots].module)
 		drawn[id] = true
 		check_eq(_count("q_spin") - spins, 1, "§13.8, §8яу.12 Q: q_spin (drew %s)" % id)
 		check_eq(_count("cursed_next") - next_loops, 0, "§8яу.1 no cursed chamber: no cursed_next")

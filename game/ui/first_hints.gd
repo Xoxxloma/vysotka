@@ -354,8 +354,8 @@ func _on_decree_started(_id: StringName) -> void:
 		_gap = 0.0
 
 
-func _on_drum_fired(result: Dictionary) -> void:
-	if StringName(result.get("outcome", &"")) == Drum.OUT_MISFIRE:
+func _on_drum_fired(result: ShotResult) -> void:
+	if result.outcome == Drum.OUT_MISFIRE:
 		notice(MISFIRE)
 
 

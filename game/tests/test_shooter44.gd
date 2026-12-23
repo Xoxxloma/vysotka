@@ -10,6 +10,7 @@ const ROULETTE := preload("res://run/decrees/roulette.gd")
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 ## docs/catalog.md's «Улучшения» and «Ступени стилей».
 const CATALOG := preload("res://tests/qa/catalog_table.gd")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
 const TOUGH := 1000.0
 const KNOBS: Dictionary[StringName, float] = {
@@ -123,7 +124,7 @@ func _cards(taken: Dictionary) -> void:
 
 
 func _shot(outcome: StringName = Drum.OUT_MODULE) -> void:
-	Events.drum_fired.emit({"outcome": outcome, "module": &"wave"})
+	Events.drum_fired.emit(Contracts.shot({"outcome": outcome, "module": &"wave"}))
 
 
 func test_the_rig_has_it() -> bool:
@@ -304,13 +305,13 @@ func test_belt_the_roulette() -> bool:
 	var seen := {}
 	for i in 60:
 		_controller.advance(_controller.cooldown_left() + 0.01)
-		var heard: Array[Dictionary] = []
-		var listen := func(result: Dictionary) -> void: heard.append(result)
+		var heard: Array[ShotResult] = []
+		var listen := func(result: ShotResult) -> void: heard.append(result)
 		Events.drum_fired.connect(listen)
 		check(_controller.dry_click(), "§8яу.15 Q acts with «Лента»")
 		Events.drum_fired.disconnect(listen)
 		if not heard.is_empty():
-			seen[int(heard[0]["chamber"])] = true
+			seen[int(heard[0].chamber)] = true
 	check(not seen.keys().any(func(chamber: int) -> bool: return _controller.drum.is_passive_chamber(chamber)), "§8яу.15 Q never draws the passive one: %s" % [seen])
 	check(seen.has(0) and seen.has(2), "§8яу.15 Q draws the firing ones: %s" % [seen])
 	Tuning.add_modifier(SOURCE, &"drum/cooldown", Tuning.Op.MUL, ROULETTE.own_tuned(&"decree/roulette_reload"))

@@ -173,10 +173,10 @@ func _play_the_table(device: StringName) -> void:
 	drum.advance(drum.cooldown_left() + 0.001)
 	var shots := fired.size()
 	await _press(&"drum_fire", device)
-	check(fired.size() == shots + 1 and [Drum.OUT_MODULE, Drum.OUT_MISFIRE].has(fired[shots]["outcome"]), "§9 %s fires the drum" % _label(&"drum_fire", device))
+	check(fired.size() == shots + 1 and [Drum.OUT_MODULE, Drum.OUT_MISFIRE].has(fired[shots].outcome), "§9 %s fires the drum" % _label(&"drum_fire", device))
 	drum.advance(drum.cooldown_left() + 0.001)
 	await _press(&"drum_click", device)
-	check(fired.size() == shots + 2 and [Drum.OUT_MODULE, Drum.OUT_MISFIRE].has(fired[shots + 1]["outcome"]), "§9, §8яу.12 %s fires a random loaded chamber" % _label(&"drum_click", device))
+	check(fired.size() == shots + 2 and [Drum.OUT_MODULE, Drum.OUT_MISFIRE].has(fired[shots + 1].outcome), "§9, §8яу.12 %s fires a random loaded chamber" % _label(&"drum_click", device))
 	# Pause, and the same control closes it.
 	await _press(&"pause", device)
 	await frames(2)

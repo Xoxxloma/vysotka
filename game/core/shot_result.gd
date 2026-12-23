@@ -18,3 +18,10 @@ var misfire_reason: String = ""
 var via: StringName = &""
 ## A jammed shot's step (§8т.8): what the chamber passed held (Drum.HOLDS_*); &"" for a shot that fired.
 var content: StringName = &""
+
+
+## Its fields in a line (a test's message, a log's note).
+func _to_string() -> String:
+	return "ShotResult(%s %s chamber %d%s%s%s%s)" % [outcome, module, chamber, " overclocked" if overclocked else "",
+		" " + misfire_reason if misfire_reason != "" else "", " via " + String(via) if via != &"" else "",
+		" " + String(content) if content != &"" else ""]

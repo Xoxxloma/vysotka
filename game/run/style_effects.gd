@@ -116,9 +116,9 @@ func _on_crit(_enemy: Actor, _hit: HitInfo) -> void:
 		_drum.cut_cooldown(seconds)
 
 
-func _on_drum_fired(result: Dictionary) -> void:
-	var module: StringName = result.get("module", &"")
-	if result.get("outcome", &"") != &"module" or module == &"" or ModuleDb.is_passive(module):
+func _on_drum_fired(result: ShotResult) -> void:
+	var module := result.module
+	if result.outcome != &"module" or module == &"" or ModuleDb.is_passive(module):
 		return
 	_breach_until = _clock + tuned(&"style/breach_sec")
 	if tuned(&"style/buckshot") > 0.5:

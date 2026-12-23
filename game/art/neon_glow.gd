@@ -119,8 +119,8 @@ func _show(glitched: bool) -> void:
 		picture.set_shader_parameter(&"glitched", 1.0 if glitched else 0.0)
 
 
-func _on_drum_fired(result: Dictionary) -> void:
-	if result.get("outcome", &"") == Drum.OUT_GLITCH:
+func _on_drum_fired(result: ShotResult) -> void:
+	if result.outcome == Drum.OUT_GLITCH:
 		hero_glitch()
 
 

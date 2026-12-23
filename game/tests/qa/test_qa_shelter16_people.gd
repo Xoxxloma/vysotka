@@ -412,7 +412,7 @@ func test_no_fight_in_the_shelter() -> bool:
 	await start_main(16106, IN)
 	await physics_frames(10)
 	var events: Array[String] = []
-	var on_shot := func(result: Dictionary) -> void: events.append("shot %s" % result.get("outcome", &""))
+	var on_shot := func(result: ShotResult) -> void: events.append("shot %s" % result.outcome)
 	Events.drum_fired.connect(on_shot)
 	var fists := player.get_node_or_null(^"WeaponMount/Fists") as Fists
 	var strike := player.get_node_or_null(^"WeaponMount/Strike") as Strike

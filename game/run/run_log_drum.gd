@@ -50,13 +50,13 @@ func ready_unused() -> float:
 	return HUNDREDTHS.of(maxf(_ready_total - _ready_shot, 0.0))
 
 
-func on_drum_fired(result: Dictionary) -> void:
+func on_drum_fired(result: ShotResult) -> void:
 	var room := l.room_now
 	if room.is_empty():
 		return
-	var outcome: StringName = result.get("outcome", &"")
-	var module: StringName = result.get("module", &"")
-	var chamber: int = result.get("chamber", -1)
+	var outcome := result.outcome
+	var module := result.module
+	var chamber := result.chamber
 	if outcome == Drum.OUT_MISFIRE:
 		room["misfires"] += 1
 		if RunLog.misfire_reason(result) == Drum.REASON_PASSIVE:
@@ -66,7 +66,7 @@ func on_drum_fired(result: Dictionary) -> void:
 		room["loop_shots"] = (room.get("loop_shots", 0) as int) + 1
 		_tier.add_to_loop(&"shots", 1)
 	# §8яу.33: the overclocked ones apart (the tier's too), those in a breakdown.
-	if (result.get("overclocked", false) as bool):
+	if result.overclocked:
 		room["overclocked_shots"] = (room.get("overclocked_shots", 0) as int) + 1
 		_tier.add_to_loop(&"overclocked_shots", 1)
 	if l.is_inside_tree() and PsychosisLoop.breaking(l.get_tree()):
@@ -83,7 +83,7 @@ func on_drum_fired(result: Dictionary) -> void:
 		"module": module,
 		"outcome": outcome,
 		"misfire_reason": RunLog.misfire_reason(result),
-		"overclocked": (result.get("overclocked", false) as bool), "via": (result.get("via", &"") as String),
+		"overclocked": result.overclocked, "via": String(result.via),
 		"from": l.player_node.global_position if is_instance_valid(l.player_node) else Vector3.INF, "reach": 0.0,
 		"targets": {},
 		"damage": 0.0,

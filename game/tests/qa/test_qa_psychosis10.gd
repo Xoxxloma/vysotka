@@ -168,7 +168,7 @@ func test_psychosis_by_choice_overclocked_shots_and_misfires() -> bool:
 		await game_seconds(0.5)
 		check_eq(fired.size() - shots, 1, "control: F fired chamber %d" % (int(row[0]) + 1))
 		if fired.size() > shots:
-			check_eq(bool(fired[shots].get("overclocked", false)), float(row[1]) > 0.0, "§8яу.33 the shot says overclocked or not: %s" % row[2])
+			check_eq(bool(fired[shots].overclocked), float(row[1]) > 0.0, "§8яу.33 the shot says overclocked or not: %s" % row[2])
 		check_near(float(drum.call(&"psychosis_total")) - before, float(row[1]), "§8яу.4, 7 %s: +%.0f" % [row[2], float(row[1])], 0.001)
 		await game_seconds(1.3)
 	# The fists: none.
@@ -188,10 +188,10 @@ func test_psychosis_by_choice_overclocked_shots_and_misfires() -> bool:
 		var shots := fired.size()
 		await tap(&"drum_click")
 		await game_seconds(0.45)
-		if fired.size() > shots and bool(fired[shots].get("overclocked", false)):
+		if fired.size() > shots and bool(fired[shots].overclocked):
 			by_q = true
-			check_eq(fired[shots].get("via"), &"q", "control: Q's shot")
-			check_near(float(drum.call(&"psychosis_total")) - before, 10.0, "§8яу.12 Q's overclocked shot +10 (%s)" % fired[shots].get("module"), 0.001)
+			check_eq(fired[shots].via, &"q", "control: Q's shot")
+			check_near(float(drum.call(&"psychosis_total")) - before, 10.0, "§8яу.12 Q's overclocked shot +10 (%s)" % fired[shots].module, 0.001)
 			break
 	check(by_q, "control: Q drew an overclocked one in 20 presses")
 	await finish()
@@ -550,7 +550,7 @@ func test_the_record_of_the_loop() -> bool:
 		await tap(&"drum_click")
 		await game_seconds(0.5)
 		if fired.size() > shots:
-			if bool(fired[shots].get("overclocked", false)):
+			if bool(fired[shots].overclocked):
 				hot_by_q += 1
 				break
 			plain_by_q += 1

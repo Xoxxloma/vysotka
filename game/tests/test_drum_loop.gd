@@ -17,7 +17,7 @@ const AMBER := Palette.ORANGE
 var _player: Player
 var _controller: DrumController
 var _loop: DrumLoop
-var _fired: Array[Dictionary] = []
+var _fired: Array[ShotResult] = []
 var _captions: Array[String] = []
 var _modules: Array[StringName] = []
 
@@ -63,7 +63,7 @@ func _stage(ids: Array[StringName] = []) -> void:
 	_controller.module_cast.connect(func(id: StringName) -> void: _modules.append(id))
 
 
-func _on_fired(result: Dictionary) -> void:
+func _on_fired(result: ShotResult) -> void:
 	_fired.append(result)
 
 
@@ -116,7 +116,7 @@ func test_f_fires_the_chamber_under_the_hammer_when_charged() -> bool:
 	_controller.combat_active = true
 	check(_controller.fire() and _fired.size() == 2, "§8ящ.2 F fires in the loop (DrumController.fire: loop_shot)")
 	if _fired.size() == 2:
-		check_eq(_fired[1].get("via"), DrumController.VIA_F, "its `via` F")
+		check_eq(_fired[1].via, DrumController.VIA_F, "its `via` F")
 	return true
 
 
@@ -168,15 +168,15 @@ func test_q_spins_and_fires_a_chamber_drawn_at_random() -> bool:
 	Events.drum_spun.connect(func() -> void: spins[0] += 1, CONNECT_ONE_SHOT)
 	check(_controller.dry_click(), "§8яу.12 Q charged: it acts")
 	check_eq(_fired.size(), 1, "one shot told")
-	var shot: Dictionary = _fired.back()
-	check_eq(shot.get("via", &""), DrumController.VIA_Q, "§8яу.33 the shot by Q")
-	check([0, 1, 2].has(int(shot["chamber"])), "a loaded chamber drawn: %d" % int(shot["chamber"]))
-	var outcome: StringName = shot["outcome"]
-	if int(shot["chamber"]) == 1:
-		check_eq([outcome, shot["misfire_reason"]], [Drum.OUT_MISFIRE, Drum.REASON_PASSIVE], "§8яу.12 the passive one: its misfire")
+	var shot: ShotResult = _fired.back()
+	check_eq(shot.via, DrumController.VIA_Q, "§8яу.33 the shot by Q")
+	check([0, 1, 2].has(int(shot.chamber)), "a loaded chamber drawn: %d" % int(shot.chamber))
+	var outcome: StringName = shot.outcome
+	if int(shot.chamber) == 1:
+		check_eq([outcome, shot.misfire_reason], [Drum.OUT_MISFIRE, Drum.REASON_PASSIVE], "§8яу.12 the passive one: its misfire")
 	else:
 		check_eq(outcome, Drum.OUT_MODULE, "§8яу.12 an active one: its shot")
-	check_eq(_controller.drum.hammer, (int(shot["chamber"]) + 1) % 3 if int(shot["chamber"]) < 2 else 0, "§8яу.12 the hammer past the one drawn")
+	check_eq(_controller.drum.hammer, (int(shot.chamber) + 1) % 3 if int(shot.chamber) < 2 else 0, "§8яу.12 the hammer past the one drawn")
 	check_near(_controller.cooldown_left(), COOLDOWN, "§8яу.12 the charge spent, as by the strike", 0.001)
 	check_eq(spins[0], 1, "§8яу.12 the drum spun")
 	check_eq(locks, [0.35] as Array[float], "§8яу.12 the hero held drum/skip_lock 0.35 s")
@@ -201,15 +201,15 @@ func test_q_draws_the_loaded_chambers_alike() -> bool:
 	controller.install(2, &"kinetic")
 	controller.install(4, &"chain")
 	var counts := {}
-	var seen: Array[Dictionary] = []
-	var keep := func(result: Dictionary) -> void: seen.append(result)
+	var seen: Array[ShotResult] = []
+	var keep := func(result: ShotResult) -> void: seen.append(result)
 	Events.drum_fired.connect(keep)
 	for i in 6000:
 		controller.advance(controller.cooldown_left() + 0.01)
 		controller.dry_click()
 	Events.drum_fired.disconnect(keep)
 	for result in seen:
-		counts[int(result["chamber"])] = int(counts.get(int(result["chamber"]), 0)) + 1
+		counts[int(result.chamber)] = int(counts.get(int(result.chamber), 0)) + 1
 	check_eq(seen.size(), 6000, "each press a shot")
 	check_eq(counts.keys().size(), 3, "§8яу.12 only the loaded ones: %s" % [counts])
 	for chamber: int in [0, 2, 4]:
@@ -239,8 +239,8 @@ func test_the_ratchet_halves_q_s_misfire() -> bool:
 		for i in 40:
 			_charge()
 			_controller.dry_click()
-			var shot: Dictionary = _fired.back()
-			var key := "%d:%s" % [int(ratchet), "misfire" if shot["outcome"] == Drum.OUT_MISFIRE else String(shot["module"])]
+			var shot: ShotResult = _fired.back()
+			var key := "%d:%s" % [int(ratchet), "misfire" if shot.outcome == Drum.OUT_MISFIRE else String(shot.module)]
 			costs[key] = _controller.cooldown_left()
 		Tuning.remove_modifiers(SOURCE)
 		_stage([&"kinetic"])
@@ -276,7 +276,7 @@ func test_an_overclocked_shot_stronger_and_dearer() -> bool:
 	check_near(_controller.psychosis_total(), 10.0, "§8яу.4 an overclocked shot +10", 0.001)
 	check_near(near.health.max_hp - near.health.hp, 37.5, "§8яу.3 damage ×1.5: 37.5", 0.01)
 	check(far.health.hp < far.health.max_hp, "§8яу.3 area ×1.25: 6.25 m - 5.8 m off struck")
-	check_eq(_fired.back().get("overclocked", false), true, "§8яу.33 the shot told overclocked")
+	check_eq(_fired.back().overclocked, true, "§8яу.33 the shot told overclocked")
 	_charge()
 	_controller.loop_shot()
 	check_near(_controller.psychosis_total(), 10.0, "§8яу.4а the passive's misfire after it: none", 0.001)

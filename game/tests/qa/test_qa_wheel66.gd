@@ -138,7 +138,7 @@ func test_the_wheel_clicks_f_fires_the_current() -> bool:
 	await game_seconds(0.1)
 	check_eq(fired.size(), shots + 1, "50 F fires")
 	if fired.size() > shots:
-		check_eq(int(fired[-1].get("chamber", -1)), at, "50 F fires the chamber under the hammer (%d)" % at)
+		check_eq(int(fired[-1].chamber), at, "50 F fires the chamber under the hammer (%d)" % at)
 	check_eq(_hammer(), at, "50 the hammer stays after the shot")
 	check_near(float(drum.cooldown_left()), COOLDOWN - 0.1, "50 F's recharge the loop's shot's 6 s", 0.1)
 	# F again as soon as it is ready - before the next click (12 s at least): the same chamber.
@@ -149,7 +149,7 @@ func test_the_wheel_clicks_f_fires_the_current() -> bool:
 	await game_seconds(0.1)
 	check_eq(fired.size(), shots + 2, "50 F fires again in the stand")
 	if fired.size() >= shots + 2:
-		check_eq(int(fired[-1].get("chamber", -1)), at, "50 the same chamber again: «если барабан всё ещё на прошлой каморе — им можно бить и дальше»")
+		check_eq(int(fired[-1].chamber), at, "50 the same chamber again: «если барабан всё ещё на прошлой каморе — им можно бить и дальше»")
 	check_eq(_hammer(), at, "50 the hammer still on it")
 	# The next two clicks: each 12-18 s after the one before, to the next firing chamber (the passive passed).
 	for n in 2:

@@ -11,10 +11,10 @@ const DASH := 3.5
 const AMPOULE_FLOOR := 5.0
 
 
-func _module_shots(from: int) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
+func _module_shots(from: int) -> Array[ShotResult]:
+	var out: Array[ShotResult] = []
 	for i in range(from, fired.size()):
-		if StringName(fired[i].get("outcome", &"")) == Drum.OUT_MODULE:
+		if fired[i].outcome == Drum.OUT_MODULE:
 			out.append(fired[i])
 	return out
 
@@ -63,7 +63,7 @@ func test_f_fires_and_q_r_rmb_keep_their_own() -> bool:
 	var q_shots := _module_shots(shots)
 	check_eq(q_shots.size(), 1, "§8яу.12 Q charged: one chamber fired: %s" % [fired.slice(shots)])
 	if q_shots.size() == 1:
-		check([&"wave", &"stun"].has(StringName(q_shots[0].get("module", &""))), "§8яу.12 Q: one of the charged chambers: %s" % q_shots[0].get("module"))
+		check([&"wave", &"stun"].has(q_shots[0].module), "§8яу.12 Q: one of the charged chambers: %s" % q_shots[0].module)
 	check(not drum.is_ready(), "§8яу.12 Q: the charge spent")
 	# R charged: nothing in the loop (§9).
 	await _charge()

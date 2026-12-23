@@ -1,5 +1,7 @@
 extends TestCase
 
+const Contracts := preload("res://tests/stubs/contracts.gd")
+
 
 func _audio() -> AudioDirector:
 	Tuning.remove_modifiers(&"test")
@@ -196,7 +198,7 @@ func test_drum_events_play_three_different_sounds() -> bool:
 		&"module": &"drum_module", &"misfire": &"drum_misfire",
 	}
 	for outcome: StringName in by_outcome:
-		Events.drum_fired.emit({"outcome": outcome, "module": &"", "chamber": 0})
+		Events.drum_fired.emit(Contracts.shot({"outcome": outcome, "module": &"", "chamber": 0}))
 	var streams: Array[String] = []
 	for outcome: StringName in by_outcome:
 		var sound := by_outcome[outcome]

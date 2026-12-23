@@ -8,7 +8,7 @@ const HUNT_KEY := &"playground/enemies_hunt"
 const KEYS: Array[StringName] = [&"drum_fire", &"drum_click", &"drum_spin", &"punch", &"grab", &"dash"]
 const SOURCE := &"test_playground"
 
-var _fired: Array[Dictionary] = []
+var _fired: Array[ShotResult] = []
 
 
 ## The room with its enemies standing still: a test does not want to be fought.
@@ -38,7 +38,7 @@ func _release_keys() -> void:
 		Input.action_release(action)
 
 
-func _on_fired(result: Dictionary) -> void:
+func _on_fired(result: ShotResult) -> void:
 	_fired.append(result)
 
 

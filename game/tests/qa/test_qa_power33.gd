@@ -37,14 +37,12 @@ func pinned() -> Dictionary:
 	return {&"psychosis/ladder": 0.0}
 
 
-## The two knobs as the game has them (F1), and the fists: «Карепин» 10 x (1 + 0.15 x 1.5); twice +45 % whole -
+## The fists (the two knobs pinned to the rules' numbers, qa_base.RULES checks their defaults): «Карепин» 10 x (1 + 0.15 x 1.5); twice +45 % whole -
 ## the cap +30 % x 1.5 (§8ян.7's last point); «Без тормозов» (§8яу.18) +3 % in the game for each 4 of
 ## psychosis over the floor (upgrade/nobrakes_per 0.005 x 1.5): at 40 over it 10 x 1.3, at 0 nothing.
 func test_the_knobs_and_the_fists() -> bool:
 	if not await _setup(33801):
 		return true
-	check_near(Tuning.default_of(&"upgrade/power"), POWER, "§8ян.7 upgrade/power 1.5 in the game", 0.001)
-	check_near(Tuning.default_of(&"drum/cooldown_scale"), SCALE, "§8ян.7 drum/cooldown_scale 0.75 in the game", 0.001)
 	check_near(await _first_blow(), 10.0, "control: a first blow is 10")
 	for row: Array in [[{&"karepin": 1}, 12.25, "«Карепин»: 10 x 1.225"], [{&"karepin": 2}, 14.5, "«Карепин» twice: +45 % whole, the cap +30 % x 1.5"]]:
 		_apply(row[0])
@@ -235,7 +233,7 @@ func _overclocked_gain(chamber: int) -> float:
 	var count := fired.size()
 	await tap(&"drum_fire")
 	await physics_frames(2)
-	if fired.size() > count and bool(fired[count].get("overclocked", false)):
+	if fired.size() > count and bool(fired[count].overclocked):
 		return drum.psychosis_accumulated() - before
 	check(false, "control: the overclocked chamber fired")
 	return -1.0
