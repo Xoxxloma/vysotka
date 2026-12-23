@@ -259,7 +259,7 @@ func _aura_tick(delta: float) -> void:
 	if not _aura_heard:
 		_aura_heard = true
 		Events.sfx_loop.emit(&"support_aura_loop", self, true)
-	var given := aura_tick(self, aura_radius(), aura_members, delta)
+	var given := aura_tick(self, aura_radius(), aura_members, delta, _room_enemies())
 	healed_total += given.x
 	held_sec += given.y
 
@@ -267,13 +267,14 @@ func _aura_tick(delta: float) -> void:
 ## §8як.18's aura of `owner` (the healer's; the fused's, §8як.9) one tick: every
 ## other enemy on its feet within `reach` touched with the aura's rage and heal
 ## (Enemy.touch_aura - two auras on one as one), `members` filled with them. Vector2(the health it gives,
-## the enemy-seconds it holds) this tick.
-static func aura_tick(owner: Enemy, reach: float, members: Array[Enemy], delta: float) -> Vector2:
+## the enemy-seconds it holds) this tick. `enemies`: the room's (Groups.ENEMIES, the owner's own list - no search
+## of the tree in a tick, engineering §11.2).
+static func aura_tick(owner: Enemy, reach: float, members: Array[Enemy], delta: float, enemies: Array[Node]) -> Vector2:
 	members.clear()
 	var given := Vector2.ZERO
 	var rate := Tuning.f(&"support/aura_heal", TUNING[&"support/aura_heal"])
 	var rage := Tuning.f(&"support/aura_rage", TUNING[&"support/aura_rage"])
-	for node: Node in owner.get_tree().get_nodes_in_group(Groups.ENEMIES):
+	for node: Node in enemies:
 		if node == owner or node is not Enemy:
 			continue
 		var other: Enemy = node

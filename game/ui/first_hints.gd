@@ -84,6 +84,9 @@ var _decree_left: float = 0.0
 var _run_seen: Dictionary[StringName, Object] = {}
 ## The stamps landed as the inspector's card came (its card goes with the next).
 var _stamps_at_show: int = -1
+## The story's scenes and the room's enemies (their groups kept for the tick's reads: engineering §11.2).
+var _cutscenes: GroupList
+var _enemies: GroupList
 
 
 ## The live run and the drum it looks at. The run's word on the house's plate, a decree and a style's rung
@@ -98,6 +101,8 @@ func _ready() -> void:
 	name = "FirstHints"
 	layer = LAYER
 	process_mode = Node.PROCESS_MODE_PAUSABLE
+	_cutscenes = GroupList.new(get_tree(), Cutscene.GROUP)
+	_enemies = GroupList.new(get_tree(), Groups.ENEMIES)
 	card = PanelContainer.new()
 	card.name = "Card"
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -281,7 +286,7 @@ static func _style() -> StyleBoxFlat:
 
 ## A scene or a comic of the story plays (the group cutscenes).
 func _story_playing() -> bool:
-	for node in get_tree().get_nodes_in_group(Cutscene.GROUP):
+	for node in _cutscenes.nodes():
 		if node is Cutscene and (node as Cutscene).is_running():
 			return true
 		if node is ComicPlayer and (node as ComicPlayer).is_running():
@@ -311,7 +316,7 @@ func _look() -> void:
 			notice(AMPOULE)
 	_look_psychosis()
 	if not seen(ARMORED_BRUTE):
-		for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
+		for node in _enemies.nodes():
 			var brute := node as Brute
 			if brute == null or not brute.is_active():
 				continue

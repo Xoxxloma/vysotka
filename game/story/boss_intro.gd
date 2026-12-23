@@ -50,6 +50,8 @@ var _bars: CanvasLayer
 var _click: AudioStreamPlayer
 var _frozen: Array[Node] = []
 var _hud_hidden: CanvasItem
+## The talk's windows, made at the first read (_talk_panels).
+var _panels: GroupList
 
 
 func _ready() -> void:
@@ -277,14 +279,14 @@ func _end(was_skipped: bool) -> void:
 	if _bars != null:
 		_bars.queue_free()
 	_hide_hud(false)
-	for panel in get_tree().get_nodes_in_group(TalkPanel.GROUP):
+	for panel in _talk_panels():
 		(panel as TalkPanel).close()
 	_hold_hero(false)
 	finished.emit(was_skipped)
 
 
 func _show() -> void:
-	for panel in get_tree().get_nodes_in_group(TalkPanel.GROUP):
+	for panel in _talk_panels():
 		var who := COMMON if _key.is_empty() else StringName("boss_%s" % head)
 		var keys := Settings.hint(tr(NEXT_KEY), _gamepad) if full else ""
 		(panel as TalkPanel).show_speaker(who, tr(TITLE_KEYS.get(_persona, &"")), _text(), typed() if is_typing() else -1, keys, Palette.DANGER)
@@ -313,3 +315,10 @@ func _build_bars() -> void:
 		bar.anchor_top = 0.0 if top else 1.0 - BAR
 		bar.anchor_bottom = BAR if top else 1.0
 		_bars.add_child(bar)
+
+
+## The talk's windows (their group kept for the tick's reads: engineering §11.2); made at the first.
+func _talk_panels() -> Array[Node]:
+	if _panels == null:
+		_panels = GroupList.new(get_tree(), TalkPanel.GROUP)
+	return _panels.nodes()

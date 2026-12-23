@@ -101,6 +101,8 @@ var _drain_from: float = 0.0
 var _drain_left: float = 0.0
 var _ladder: Node
 var _ladder_wait: float = 0.0
+## The ladder's group, kept for the tick's look (engineering §11.2); made at the first look in the tree.
+var _ladders: GroupList
 
 
 func _init() -> void:
@@ -384,7 +386,11 @@ func _on_psychosis_changed(total: float, base: float, _accumulated: float) -> vo
 static func ladder_of(tree: SceneTree) -> Node:
 	if tree == null:
 		return null
-	var node := tree.get_first_node_in_group(Groups.PSYCHOSIS_LADDER)
+	return _ladder_in(tree.get_first_node_in_group(Groups.PSYCHOSIS_LADDER))
+
+
+## `node` (the group's first) when it is a ladder (null: none).
+static func _ladder_in(node: Node) -> Node:
 	return node if node != null and node.has_method(&"step") else null
 
 
@@ -421,7 +427,13 @@ static func step_values(node: Node = null) -> Array[float]:
 func ladder() -> Node:
 	if _ladder != null and is_instance_valid(_ladder) and _ladder.is_inside_tree():
 		return _ladder
-	_ladder = ladder_of(get_tree()) if is_inside_tree() else null
+	if is_inside_tree():
+		# ladder_of(get_tree()) through the kept group.
+		if _ladders == null:
+			_ladders = GroupList.new(get_tree(), Groups.PSYCHOSIS_LADDER)
+		_ladder = _ladder_in(_ladders.first())
+	else:
+		_ladder = null
 	if _ladder != null and _ladder.has_signal(&"step_changed") and not _ladder.is_connected(&"step_changed", _on_step_changed):
 		_ladder.connect(&"step_changed", _on_step_changed)
 		refresh.call_deferred()

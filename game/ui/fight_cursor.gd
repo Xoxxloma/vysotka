@@ -45,6 +45,10 @@ const ICON_DIM := 0.6
 ## system (the system's cursor shown), icon (ChamberIcon's id, &"" none)}.
 var shown: Dictionary = {}
 var _canvas: Control
+## The hero, the HUD, the drum (their groups kept for the tick's reads: engineering §11.2).
+var _heroes: GroupList
+var _huds: GroupList
+var _drums: GroupList
 
 
 ## The cursor over `tree`'s root, made once and kept across the scenes.
@@ -67,6 +71,9 @@ static func ensure(tree: SceneTree) -> void:
 func _ready() -> void:
 	layer = LAYER
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_heroes = GroupList.new(get_tree(), Groups.PLAYER)
+	_huds = GroupList.new(get_tree(), Groups.GAME_HUD)
+	_drums = GroupList.new(get_tree(), Groups.DRUM_CONTROLLER)
 	_canvas = Control.new()
 	_canvas.name = "Draw"
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -104,15 +111,15 @@ func state_now() -> Dictionary:
 	if not get_tree().root.get_embedded_subwindows().is_empty():
 		state["system"] = true
 		return state
-	var hero := get_tree().get_first_node_in_group(Groups.PLAYER) as Player
+	var hero := _heroes.first() as Player
 	var hovered := _hovered()
-	var hud := get_tree().get_first_node_in_group(Groups.GAME_HUD) as GameHud
+	var hud := _huds.first() as GameHud
 	var talking := hud != null and hud.is_talk_open()
 	if hero == null or not hero.is_inside_tree() or get_tree().paused or hero.calm or hovered != null or talking:
 		state["kind"] = Kind.ARROW
 		state["hot"] = hovered is BaseButton and not (hovered as BaseButton).disabled
 		return state
-	var drum := get_tree().get_first_node_in_group(Groups.DRUM_CONTROLLER) as DrumLive
+	var drum := _drums.first() as DrumLive
 	var next := ChamberMark.next_of(drum)
 	# §8яд.7: bright as the fist glows - a misfire ahead (crossed) never.
 	var charged: bool = drum != null and not next.is_empty() and not next["crossed"] and drum.can_act()

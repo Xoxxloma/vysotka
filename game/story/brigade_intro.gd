@@ -25,6 +25,8 @@ var skipped: bool = false
 var _age: float = 0.0
 var _typed: float = 0.0
 var _held_e: float = 0.0
+## The talk's windows, made at the first read (_talk_panels).
+var _panels: GroupList
 
 
 ## The foreman's lines, in order.
@@ -111,7 +113,7 @@ func _process(delta: float) -> void:
 
 
 func _show() -> void:
-	for panel in get_tree().get_nodes_in_group(TalkPanel.GROUP):
+	for panel in _talk_panels():
 		(panel as TalkPanel).show_speaker(WHO, Strings.of(TITLE), Strings.of(key), int(_typed) if is_typing() else -1, "", Palette.DANGER)
 
 
@@ -121,7 +123,14 @@ func _end(was_skipped: bool) -> void:
 	_running = false
 	if is_instance_valid(brigade):
 		brigade.held = false
-	for panel in get_tree().get_nodes_in_group(TalkPanel.GROUP):
+	for panel in _talk_panels():
 		(panel as TalkPanel).close()
 	_hold_hero(false)
 	finished.emit(was_skipped)
+
+
+## The talk's windows (their group kept for the tick's reads: engineering §11.2); made at the first.
+func _talk_panels() -> Array[Node]:
+	if _panels == null:
+		_panels = GroupList.new(get_tree(), TalkPanel.GROUP)
+	return _panels.nodes()

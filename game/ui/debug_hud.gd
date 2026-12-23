@@ -126,6 +126,8 @@ var _rebuild_queued: bool = false
 ## middle of a fight costs a visible hitch.
 var _rows_stale: bool = false
 var _player_health: Health
+## The hero's group, kept for the tick's look (engineering §11.2).
+var _heroes: GroupList
 ## False: «Выйти из игры» only sends quit_confirmed (tests).
 var quits_game: bool = true
 var _label_field: LineEdit
@@ -143,6 +145,7 @@ var _frame_ms: float = 0.0
 func _ready() -> void:
 	layer = 100
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_heroes = GroupList.new(get_tree(), Groups.PLAYER)
 	_build_ui()
 	Tuning.registered.connect(_on_tuning_registered)
 	Tuning.value_changed.connect(_on_tuning_value_changed)
@@ -909,7 +912,7 @@ func _on_tuning_value_changed(key: StringName, _value: float) -> void:
 func _health_text() -> String:
 	if not is_instance_valid(_player_health):
 		_player_health = null
-		var player := get_tree().get_first_node_in_group(Groups.PLAYER)
+		var player := _heroes.first()
 		if player != null:
 			_player_health = player.get_node_or_null(^"Health") as Health
 	if _player_health == null:

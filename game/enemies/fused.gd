@@ -125,7 +125,7 @@ func _physics_process(delta: float) -> void:
 		_aura_heard = on
 		Events.sfx_loop.emit(&"fused_aura_loop", self, on)
 	if on:
-		var given := Support.aura_tick(self, aura_radius(), aura_members, delta)
+		var given := Support.aura_tick(self, aura_radius(), aura_members, delta, _room_enemies())
 		healed_total += given.x
 		held_sec += given.y
 	if _ring != null:

@@ -54,6 +54,8 @@ var _chip_material: StandardMaterial3D
 var _rng := RandomNumberGenerator.new()
 var _player: Hero
 var _find_left: float = 0.0
+## The breakable things (Breakable.GROUP) for the dash's tick, made at the first read (engineering §11.2).
+var _things: GroupList
 
 
 ## The breakable things of the room `arena` is (whose Look holds the obstacles'
@@ -75,10 +77,15 @@ static func build(p_arena: ArenaFrame) -> Breakables:
 
 ## Every breakable thing in the scene tree of `node`.
 static func of(node: Node) -> Array[Breakable]:
-	var out: Array[Breakable] = []
 	if node == null or not node.is_inside_tree():
-		return out
-	for found in node.get_tree().get_nodes_in_group(Breakable.GROUP):
+		return [] as Array[Breakable]
+	return _standing(node.get_tree().get_nodes_in_group(Breakable.GROUP))
+
+
+## The breakable things of the group's `members` (not queued to go).
+static func _standing(members: Array[Node]) -> Array[Breakable]:
+	var out: Array[Breakable] = []
+	for found: Node in members:
 		if found is Breakable and not (found as Breakable).is_queued_for_deletion():
 			out.append(found as Breakable)
 	return out
@@ -121,8 +128,13 @@ static func strike_arc(node: Node, origin: Vector3, aim: Vector3, reach: float, 
 ## Breaks every unbroken thing of `classes` whose footprint comes within
 ## `radius` of `point` (a thrown body, the brute's charge). The things broken.
 static func break_near(node: Node, point: Vector3, radius: float, classes: Array[StringName], cause: StringName) -> Array[Breakable]:
+	return _break_among(of(node), point, radius, classes, cause)
+
+
+## break_near among `things`.
+static func _break_among(things: Array[Breakable], point: Vector3, radius: float, classes: Array[StringName], cause: StringName) -> Array[Breakable]:
 	var out: Array[Breakable] = []
-	for thing in of(node):
+	for thing: Breakable in things:
 		if thing.is_broken() or not classes.has(thing.break_class) or not thing.near(point, radius):
 			continue
 		thing.break_now(cause)
@@ -431,4 +443,6 @@ func _physics_process(delta: float) -> void:
 			return
 	if _player.is_dashing():
 		var small: Array[StringName] = [Breakable.SMALL]
-		break_near(self, _player.global_position, DASH_REACH, small, Breakable.CAUSE_DASH)
+		if _things == null:
+			_things = GroupList.new(get_tree(), Breakable.GROUP)
+		_break_among(_standing(_things.nodes()), _player.global_position, DASH_REACH, small, Breakable.CAUSE_DASH)

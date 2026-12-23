@@ -50,6 +50,11 @@ var _ids: Array[StringName] = all_tracks()
 ## The dip under hurt: seconds it still holds, how far in it is (0..1).
 var _duck_hold: float = 0.0
 var _duck: float = 0.0
+## The menu, the room, the comics, the pause menu (their groups kept for the tick's reads: engineering §11.2).
+var _menus: GroupList
+var _arenas: GroupList
+var _comics: GroupList
+var _pauses: GroupList
 static var _one: MusicDirector
 
 
@@ -81,6 +86,10 @@ static func ensure(tree: SceneTree) -> MusicDirector:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_silent = AudioServer.get_driver_name() == AudioBuses.SILENT_DRIVER
+	_menus = GroupList.new(get_tree(), MainMenu.GROUP)
+	_arenas = GroupList.new(get_tree(), Groups.ARENA)
+	_comics = GroupList.new(get_tree(), ComicPlayer.GROUP)
+	_pauses = GroupList.new(get_tree(), PauseOverlay.GROUP)
 	AudioBuses.ensure()
 	Events.wave_started.connect(_set_fight.bind(true).unbind(2))
 	Events.room_cleared.connect(_set_fight.bind(false))
@@ -146,10 +155,10 @@ func _fade_sec(id: StringName, on: bool) -> float:
 
 ## The track that should sound now (track_for() of the tree as it stands).
 func wanted_track() -> StringName:
-	var in_menu := get_tree().get_first_node_in_group(MainMenu.GROUP) != null
+	var in_menu := _menus.first() != null
 	if in_menu:
 		_fight = false
-	var arena := get_tree().get_first_node_in_group(Groups.ARENA) as Arena
+	var arena := _arenas.first() as Arena
 	var comic := comic_playing()
 	return track_for(in_menu, _fight, arena.layout if arena != null else null, _room, COMIC_TRACKS[comic.book.id] if comic != null else &"")
 
@@ -157,7 +166,7 @@ func wanted_track() -> StringName:
 ## The comic playing now with its own track there (COMIC_TRACKS) - past
 ## its first panel's start, not skipped; null none.
 func comic_playing() -> ComicPlayer:
-	for node in get_tree().get_nodes_in_group(ComicPlayer.GROUP):
+	for node in _comics.nodes():
 		var comic := node as ComicPlayer
 		if comic == null or not comic.is_running() or comic.skipped or comic.clock() < 0.0 or comic.book == null:
 			continue
@@ -245,7 +254,7 @@ func place_of(id: StringName) -> float:
 
 ## The pause menu stands open.
 func is_paused() -> bool:
-	var pause := get_tree().get_first_node_in_group(PauseOverlay.GROUP) as PauseOverlay
+	var pause := _pauses.first() as PauseOverlay
 	return pause != null and pause.is_paused()
 
 

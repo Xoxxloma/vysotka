@@ -9,6 +9,8 @@ const LOOK_SEC := 0.5
 
 var _shooter: ShooterEffects
 var _look_left := 0.0
+## The shooter's effects' group, kept for the tick's look (engineering §11.2); made at the first look in the tree.
+var _shooters: GroupList
 
 
 func _init() -> void:
@@ -34,8 +36,14 @@ func _process(delta: float) -> void:
 func refresh() -> void:
 	if not is_instance_valid(_shooter) and _look_left <= 0.0:
 		_look_left = LOOK_SEC
-		_shooter = get_tree().get_first_node_in_group(ShooterEffects.GROUP) as ShooterEffects if is_inside_tree() else null
+		_shooter = _first_shooter() if is_inside_tree() else null
 	var spare := _shooter.spare() if is_instance_valid(_shooter) else 0
 	visible = spare > 0
 	if visible:
 		text = TEXT % (spare + 1)
+
+
+func _first_shooter() -> ShooterEffects:
+	if _shooters == null:
+		_shooters = GroupList.new(get_tree(), ShooterEffects.GROUP)
+	return _shooters.first() as ShooterEffects

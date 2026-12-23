@@ -32,6 +32,10 @@ var _label: Label
 var _left: float = 0.0
 var _kind: StringName = &""
 var _share: float = HEIGHT_SHARE
+## The room's enemies and the hero (their groups kept for the tick's reads: engineering §11.2); made at the first
+## look in the tree.
+var _enemies: GroupList
+var _heroes: GroupList
 
 
 func _init() -> void:
@@ -75,7 +79,9 @@ func boss_name_share() -> float:
 	if camera == null:
 		return -1.0
 	var screen := get_viewport().get_visible_rect().size
-	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
+	if _enemies == null:
+		_enemies = GroupList.new(get_tree(), Groups.ENEMIES)
+	for node in _enemies.nodes():
 		if not (node is Boss) or node.is_queued_for_deletion():
 			continue
 		var word := (node as Node3D).get_node_or_null(BOSS_WORD) as Node3D
@@ -93,7 +99,9 @@ func hero_share() -> float:
 	if not is_inside_tree():
 		return -1.0
 	var camera := get_viewport().get_camera_3d() if get_viewport() != null else null
-	var hero := get_tree().get_first_node_in_group(Groups.PLAYER) as Node3D
+	if _heroes == null:
+		_heroes = GroupList.new(get_tree(), Groups.PLAYER)
+	var hero := _heroes.first() as Node3D
 	if camera == null or hero == null or camera.is_position_behind(hero.global_position):
 		return -1.0
 	var screen := get_viewport().get_visible_rect().size
