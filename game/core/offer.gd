@@ -59,6 +59,12 @@ func close() -> void:
 	closed.emit()
 
 
+## Sent up (the service's signal emitted): taken by nobody, it passes by now (pass_by).
+func after_sent() -> void:
+	if not _taken:
+		pass_by()
+
+
 ## Taken by nobody: its fallback chosen, or closed with no choice.
 func pass_by() -> void:
 	if fallback != &"" and choose(fallback):

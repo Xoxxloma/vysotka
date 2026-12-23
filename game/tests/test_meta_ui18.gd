@@ -7,6 +7,8 @@ const PLAYER_SCENE := preload("res://player/player.tscn")
 const Contracts := preload("res://tests/stubs/contracts.gd")
 const DUMMY_SCENE := preload("res://enemies/dummy.tscn")
 const BOSS_SCENE := preload("res://enemies/boss.tscn")
+const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
+const MODAL_HOLD := preload("res://core/modal_hold.gd")
 
 
 func cleanup() -> void:
@@ -93,12 +95,15 @@ func test_the_circle_by_the_keys() -> bool:
 	var drum := _drum()
 	var swaps: Array[Vector2i] = []
 	var shut := [0]
-	screen.closed.connect(func() -> void: shut[0] += 1)
-	screen.open(drum, func(a: int, b: int) -> bool:
+	var offer := REORDER_OFFER.new(drum, func(a: int, b: int) -> bool:
 		swaps.append(Vector2i(a, b))
 		return drum.swap_chambers(a, b))
+	offer.closed.connect(func() -> void: shut[0] += 1)
+	check(screen.show_offer(offer), "§8м.3 the reorder's offer shown")
+	check(not screen.show_offer(Offer.new(&"rest")), "another kind of offer not this screen's")
 	await frames(1)
 	check(screen.is_open() and tree.paused, "§8м.3 open, the game paused")
+	check(MODAL_HOLD.holds(tree), "§8л.5 the circle holds the input while up")
 	check_eq(screen.name_of(1), "2 · %s" % ModuleDb.get_def(&"lunge").short, "a chamber's number and name")
 	check_eq(screen.name_of(5), "6 · %s" % tr(&"CHAMBER_EMPTY"), "§8яу.1 the sixth, empty, the last")
 	await _key(KEY_2)
@@ -109,7 +114,7 @@ func test_the_circle_by_the_keys() -> bool:
 	await _key(KEY_SPACE)
 	check(screen.is_open() and screen.picked() == 1, "Space: nothing (the dash by reflex)")
 	await _key(KEY_4)
-	check_eq(swaps, [Vector2i(1, 3)] as Array[Vector2i], "§8м.3 4: the two swapped, through the owner")
+	check_eq(swaps, [Vector2i(1, 3)] as Array[Vector2i], "§8м.3 4: the two swapped, through the offer")
 	check(screen.picked() == -1 and drum.module_at(1) == &"stun", "the mark off, the drum swapped")
 	check(screen.get_text().contains("2 · %s" % ModuleDb.get_def(&"stun").short), "the names anew")
 	# The cursor: the arrows round the circle; Enter picks.
@@ -125,6 +130,9 @@ func test_the_circle_by_the_keys() -> bool:
 	await _key(KEY_ESCAPE)
 	await _key(KEY_ESCAPE)
 	check(not screen.is_open() and shut[0] == 1 and not tree.paused, "§8м.3 Esc with no mark: shut, the game on")
+	check(offer.answered(), "its offer closed")
+	await physics_frames(3)
+	check(not MODAL_HOLD.holds(tree), "§8л.5 the frame after the one it shut on gone, no hold")
 	return true
 
 
@@ -152,6 +160,10 @@ func test_the_rest_rooms_choice_of_two() -> bool:
 	return true
 
 
+func _circle(overlay: RunOverlay) -> ChamberReorderScreen:
+	return overlay.screen(REORDER_OFFER.KIND) as ChamberReorderScreen
+
+
 ## While a screen of the purchases or of the rest is up, nothing under it shows through - the HUD
 ## (the room's line «Убежище», a shot's caption «КАМОРА ВСКРЫТА»), the talk's panel, the task's
 ## banner; the talk still on, all back as it shuts.
@@ -168,12 +180,12 @@ func test_nothing_seen_through_a_screen() -> bool:
 		check_eq(node.modulate.a, 1.0, "control: %s seen" % node.name)
 	var opens: Dictionary[String, Callable] = {
 		"the shop": func() -> void: overlay.perk_shop.open({"who": PerkShopScreen.ENGINEER, "title": "Инженер", "scrap": 0, "rows": []}),
-		"the circle": func() -> void: overlay.reorder.open(_drum(), func(_a: int, _b: int) -> bool: return false),
+		"the circle": func() -> void: _circle(overlay).show_offer(REORDER_OFFER.new(_drum(), func(_a: int, _b: int) -> bool: return false)),
 		"the choice of two": func() -> void: overlay.rest_choice.open(),
 		"«Перемена»'s list": func() -> void: overlay.swap_screen.open([{"id": &"karepin", "title": "Карепин", "line": "урон", "count": 1}] as Array[Dictionary]),
 	}
 	var shuts: Dictionary[String, Callable] = {
-		"the shop": overlay.perk_shop.close, "the circle": overlay.reorder.close,
+		"the shop": overlay.perk_shop.close, "the circle": _circle(overlay).close,
 		"the choice of two": overlay.rest_choice.close, "«Перемена»'s list": overlay.swap_screen.close,
 	}
 	for what: String in opens:

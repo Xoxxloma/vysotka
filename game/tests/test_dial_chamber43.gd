@@ -5,6 +5,7 @@ extends TestCase
 
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const DIAL := preload("res://ui/dial_chamber.gd")
+const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
 const SOURCE := &"test_dial_chamber43"
 const KNOBS: Dictionary[StringName, float] = {
 	&"run/rewards": 1.0,
@@ -84,7 +85,7 @@ func test_both_screens_draw_it() -> bool:
 	var reorder := ChamberReorderScreen.new()
 	add_node(reorder)
 	await frames(1)
-	reorder.open(controller.drum, func(_a: int, _b: int) -> bool: return true)
+	reorder.show_offer(REORDER_OFFER.new(controller.drum, func(_a: int, _b: int) -> bool: return true))
 	await frames(2)
 	check(reorder.is_open(), "the reorder open")
 	reorder.close()

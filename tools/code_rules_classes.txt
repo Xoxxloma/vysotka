@@ -226,6 +226,7 @@ NomenklaturaLook
 NotePickup
 ObstacleLook
 Offer
+OfferScreen
 OfficeForce
 OfficeRooms
 Offices

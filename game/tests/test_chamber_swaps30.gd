@@ -7,6 +7,7 @@ extends TestCase
 const SOURCE := &"test_chamber_swaps30"
 const MAIN_SCENE := preload("res://main.tscn")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
+const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
 
 var _scene: Node
 var _director: RunDirector
@@ -332,7 +333,7 @@ func test_off_shift_reorder_through_the_screens() -> bool:
 	await _event_room(ResidentEvents.OFF_SHIFT, 3007)
 	_load(2)
 	_choose_on_event_screen(&"opt_1")
-	var reorder := _overlay().reorder
+	var reorder := _overlay().screen(REORDER_OFFER.KIND) as ChamberReorderScreen
 	check(reorder.is_open() and tree.paused, "the reorder's circle over the paused room")
 	reorder.close()
 	check(not reorder.is_open() and not tree.paused, "shut: the game goes on")

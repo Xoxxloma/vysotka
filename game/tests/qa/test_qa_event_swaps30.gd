@@ -7,6 +7,7 @@ const UNPAUSE_FRAMES := 5
 const CONTROL_SEC := 5.0
 const MOVED_MIN := 0.5
 const NUMBER_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7]
+const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
 ## The drum of the rewards (§8б.2): the wave, five empty. The walk takes the
 ## upgrades offered.
 const KNOBS := {
@@ -151,8 +152,9 @@ func test_the_off_shift_s_reorder_leaves_the_game_running() -> bool:
 	if not await _deal(&"opt_1"):
 		await finish()
 		return true
-	check(overlay.reorder.is_open(), "control: the reorder's circle up")
-	if not overlay.reorder.is_open():
+	var reorder := _reorder()
+	check(reorder.is_open(), "control: the reorder's circle up")
+	if not reorder.is_open():
 		await finish()
 		return true
 	# Two chambers holding different things (a trade of two empty ones shows nothing).
@@ -160,7 +162,7 @@ func test_the_off_shift_s_reorder_leaves_the_game_running() -> bool:
 	var b := -1
 	for first in drum.drum.chamber_count():
 		for second in range(first + 1, drum.drum.chamber_count()):
-			if a < 0 and overlay.reorder.can_pick(first) and overlay.reorder.can_pick(second) and drum.drum.module_at(first) != drum.drum.module_at(second):
+			if a < 0 and reorder.can_pick(first) and reorder.can_pick(second) and drum.drum.module_at(first) != drum.drum.module_at(second):
 				a = first
 				b = second
 	check(a >= 0, "control: two chambers to trade")
@@ -398,10 +400,15 @@ func _hero_state() -> String:
 	return ", ".join(parts)
 
 
+## The drum's circle of «Перестановка» (the overlay's screen of the reorder's offer).
+func _reorder() -> ChamberReorderScreen:
+	return overlay.screen(REORDER_OFFER.KIND) as ChamberReorderScreen
+
+
 ## The screens of a choice still up (their names).
 func _screens_up() -> PackedStringArray:
 	var out := PackedStringArray()
-	for screen: Control in [overlay.event_choice, overlay.cards, overlay.chambers, overlay.reorder]:
+	for screen: Control in [overlay.event_choice, overlay.cards, overlay.chambers, _reorder()]:
 		if screen != null and screen.call(&"is_open"):
 			out.append(screen.name)
 	return out

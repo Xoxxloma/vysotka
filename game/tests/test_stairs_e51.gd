@@ -6,6 +6,7 @@ extends TestCase
 const SOURCE := &"test_stairs_e51"
 const MAIN_SCENE := preload("res://main.tscn")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
+const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
 
 var _scene: Node
 
@@ -54,7 +55,7 @@ func _overlay() -> RunOverlay:
 
 func _rest_screens_open() -> bool:
 	var overlay := _overlay()
-	return overlay.swap_screen.is_open() or overlay.rest_choice.is_open() or overlay.reorder.is_open()
+	return overlay.swap_screen.is_open() or overlay.rest_choice.is_open() or overlay.screen(REORDER_OFFER.KIND).is_open()
 
 
 ## The stairs: E at their card - its choice, one taken; E at their way up - the tier's room 1.

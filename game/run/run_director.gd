@@ -66,9 +66,6 @@ signal event_offered(title: String, rows: Array[Dictionary])
 ## Rules §8ш.4: an event's choice made (the record): its id, the choice, what it
 ## cost and gave.
 signal event_done(deal: EventDeal)
-## Rules §8ш.3 (the off-shift's deal): the drum's circle to reorder, free (the
-## overlay opens it).
-signal reorder_offered
 ## «Фора» (§8л): the upgrades the run began with.
 signal head_start_given(ids: Array[StringName])
 ## «Переброс» (§8л): the cards of the choice before, the new ones, rerolls left.
@@ -294,10 +291,10 @@ func _pass_on_word() -> void:
 	s.purchases.hammer_settled.connect(hammer_settled.emit)
 	s.purchases.chamber_offered.connect(chamber_offered.emit)
 	s.purchases.module_choice_offered.connect(module_choice_offered.emit)
+	s.purchases.offer_due.connect(offer_due.emit)
 	s.events.stage_due.connect(stage_due.emit)
 	s.events.event_offered.connect(event_offered.emit)
 	s.events.event_done.connect(event_done.emit)
-	s.events.reorder_offered.connect(reorder_offered.emit)
 	s.talks.house_plate.connect(house_plate.emit)
 	s.talks.talk_changed.connect(talk_changed.emit)
 	s.talks.bark_changed.connect(bark_changed.emit)
@@ -591,12 +588,9 @@ func reorder_open() -> bool:
 	return services.purchases.reorder_open()
 
 
-func reorder_chambers(a: int, b: int) -> bool:
-	return services.purchases.reorder_chambers(a, b)
-
-
-func reorder_done() -> int:
-	return services.purchases.reorder_done()
+## §8м.3: E in a rest room (or the choice of two) asks for «Перестановка»'s circle - offered while open (offer_due).
+func offer_reorder() -> bool:
+	return services.purchases.offer_reorder()
 
 
 func scouted_rooms(path: StringName) -> Array[StringName]:

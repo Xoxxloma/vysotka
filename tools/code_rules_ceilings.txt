@@ -1606,7 +1606,6 @@ gd-warning | game/ui/card_level.gd | 11 | game-developer-3 | step 5
 gd-warning | game/ui/chamber_choice_screen.gd | 1 | game-developer-3 | step 5
 gd-warning | game/ui/chamber_icon.gd | 4 | game-developer-3 | step 5
 gd-warning | game/ui/chamber_mark.gd | 8 | game-developer-3 | step 5
-gd-warning | game/ui/chamber_reorder_screen.gd | 1 | game-developer-3 | step 5
 gd-warning | game/ui/debug_hud.gd | 11 | game-developer-3 | step 5
 gd-warning | game/ui/decree_hud.gd | 1 | game-developer-3 | step 5
 gd-warning | game/ui/drum_widget.gd | 7 | game-developer-3 | step 5
@@ -2244,7 +2243,7 @@ pub-size | game/run/director/events_port.gd | 31 | game-developer | step 3
 pub-size | game/run/director/purchases.gd | 48 | game-developer | step 3
 pub-size | game/run/director/rewards.gd | 56 | game-developer | step 3
 pub-size | game/run/meta_perks.gd | 35 | game-developer | step 3
-pub-size | game/run/run_director.gd | 153 | game-developer | step 3
+pub-size | game/run/run_director.gd | 151 | game-developer | step 3
 pub-size | game/run/run_log.gd | 33 | game-developer | step 3
 pub-size | game/run/shelter/basement_talk.gd | 38 | game-developer | step 3
 pub-size | game/run/tier_plan.gd | 42 | game-developer | step 3

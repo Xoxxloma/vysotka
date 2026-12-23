@@ -135,6 +135,15 @@ func test_an_offer_nobody_takes_passes_by_to_its_fallback_or_closes() -> bool:
 	var shown := Offer.new(&"probe_screen")
 	shown.take()
 	check(shown.taken(), "a screen took it")
+	var shown_shut: Array[bool] = []
+	shown.closed.connect(func() -> void: shown_shut.append(true))
+	shown.after_sent()
+	check(shown_shut.is_empty() and not shown.answered(), "sent and taken: it waits for its screen's answer")
+	var sent := Offer.new(&"probe_screen")
+	var sent_shut: Array[bool] = []
+	sent.closed.connect(func() -> void: sent_shut.append(true))
+	sent.after_sent()
+	check_eq(sent_shut.size(), 1, "sent and taken by nobody: it passes by at once")
 	return true
 
 

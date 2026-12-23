@@ -6,6 +6,7 @@ extends TestCase
 const SOURCE := &"test_resident_deals"
 const MAIN_SCENE := preload("res://main.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
+const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
 
 var _scene: Node
 var _director: RunDirector
@@ -224,8 +225,9 @@ func test_off_shift_reorder_free_and_the_fists_within_the_cap() -> bool:
 	check(not _director.is_rest_room(), "control: no rest room")
 	check(_director.choose_event(&"opt_1"), "reorder")
 	check(_director.reorder_open(), "§8ш.3 the chambers' reorder open, free")
-	check((_scene.get(&"overlay") as RunOverlay).reorder.is_open(), "its screen")
-	_director.reorder_done()
+	var screen := (_scene.get(&"overlay") as RunOverlay).screen(REORDER_OFFER.KIND) as ChamberReorderScreen
+	check(screen.is_open(), "its screen")
+	screen.close()
 	check(not _director.reorder_open(), "shut with its screen")
 	tree.paused = false
 	# The fists, near the cap: what is left of it.

@@ -1,0 +1,10 @@
+## The interface's registry of screens (docs/engineering.md §14 П11): an Offer's kind -> the script of the screen that
+## shows it (an OfferScreen), one row a screen. RunOverlay makes them as it is made and opens each by its offer.
+## No class_name: preload("res://ui/screens.gd").
+extends RefCounted
+
+const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
+
+const TABLE: Dictionary[StringName, String] = {
+	REORDER_OFFER.KIND: "res://ui/chamber_reorder_screen.gd",
+}

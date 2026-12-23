@@ -17,6 +17,10 @@ signal room_started(info: RoomInfo)
 ## for «В ЛОМ».
 @warning_ignore("unused_signal")
 signal augment_taken(id: StringName, offered: Array[StringName], chamber: int, replaced: StringName)
+## The run asks the player (docs/engineering.md §14 П11): the interface shows it on the screen of its kind (ui/screens.gd)
+## or it passes by at once.
+@warning_ignore("unused_signal")
+signal offer_due(offer: Offer)
 
 ## PREPARE (§8а.14а): the screen before the climb, before the first room.
 ## CHOOSE (§8б.13): a screen of cards, the game standing still.

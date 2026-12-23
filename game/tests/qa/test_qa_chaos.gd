@@ -17,6 +17,8 @@ const PRESS_CHANCE: Dictionary[StringName, float] = {
 }
 const MAX_REPORTED := 12
 const NOTE_READER := preload("res://ui/note_reader.gd")
+## The overlay's registry of the screens the run's offers open (each named by its offer's kind).
+const SCREENS := preload("res://ui/screens.gd")
 ## Rules 8ч.1: a note's window takes no closing key before 0.3 s.
 const NOTE_LOCK_SEC := 0.3
 ## Presses of its key before a window that stays up is a problem, and frames after each for the world to go on.
@@ -152,10 +154,11 @@ func _window_up() -> StringName:
 		&"resident's deals": overlay.event_choice.is_open(),
 		&"rest's choice": overlay.rest_choice.is_open(),
 		&"swap": overlay.swap_screen.is_open(),
-		&"reorder": overlay.reorder.is_open(),
 		&"shop of the three": overlay.perk_shop.is_open(),
 		&"pause menu": PauseOverlay.is_menu_open(tree),
 	}
+	for kind: StringName in SCREENS.TABLE:
+		open[kind] = overlay.screen(kind).is_open()
 	for window: StringName in open:
 		if open[window]:
 			return window

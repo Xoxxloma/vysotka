@@ -6,6 +6,7 @@ extends "res://tests/qa/qa_base.gd"
 const META18 := preload("res://tests/qa/test_qa_meta18.gd")
 const TRIO := preload("res://tests/qa/test_qa_trio15.gd")
 const REORDER := "class_name ChamberReorderScreen"
+const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
 const ARMOR := "§8м-armor"
 var META_PATH: String = qa_meta_path("meta18ui")
 
@@ -204,7 +205,7 @@ func _hint() -> String:
 
 
 func _reorder() -> Node:
-	return overlay.get(&"reorder")
+	return overlay.screen(REORDER_OFFER.KIND)
 
 
 func _events(type: String) -> Array[Dictionary]:

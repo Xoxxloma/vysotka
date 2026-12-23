@@ -7,7 +7,9 @@ extends Node
 ## The director's signals of the same names (it passes them on): the screen before the climb (§8а.14а) and what was
 ## bought there (`bought`: the director's climb_bought), the purchases laid at the shelter's door (§8л.1, 9) and
 ## «Фора»'s upgrades, «Переброс»'s cards, «Перемена»'s swap (§8л.13) and the moonshiner's, «Перестановка»'s chambers
-## and the hammer after it (§8м.3), a module's install screen (§8а.11, §8б.17).
+## and the hammer after it (§8м.3), a module's install screen (§8а.11, §8б.17); a choice offered (П11: the director's
+## offer_due - «Перестановка»'s circle).
+signal offer_due(offer: Offer)
 signal before_climb_offered(scrap: int, module_price: int, hp_price: int)
 signal bought(what: StringName, price: int, scrap_before: int)
 signal meta_laid(laid: MetaExit)
@@ -24,6 +26,7 @@ signal module_choice_offered(module_ids: Array[StringName])
 signal left_shelter
 
 const PurchasesPort := preload("res://run/director/purchases_port.gd")
+const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
 ## The two things before the climb (rules §8а.14а), by the knob of their price.
 const CLIMB_MODULE := &"module"
 const CLIMB_HP := &"hp"
@@ -110,10 +113,12 @@ func reseed_loot() -> void:
 	_loot_rng = port.live.run.rng(RunState.STREAM_LOOT)
 
 
-## §8ш.3: the off-shift's deal - the reorder open in his room, free (reorder_open; `on`); his room left - the free
-## reorder gone with it (not `on`).
+## §8ш.3: the off-shift's deal - the reorder open in his room, free, its circle offered at once (reorder_open,
+## offer_reorder; `on`); his room left - the free reorder gone with it (not `on`).
 func set_free_reorder(on: bool) -> void:
 	_reorder_free = on
+	if on:
+		offer_reorder()
 
 
 ## The screen before the climb (again, after a purchase that left one, §8в.16в).
@@ -390,9 +395,25 @@ func reorder_open() -> bool:
 	return movable >= 2
 
 
+## «Перестановка»'s circle offered (§8м.3: the rest's E; §8ш.3: the off-shift's deal) while reorder_open(): its screen
+## trades the chambers by it (_trade_chambers) and its shutting settles the hammer (_settle_hammer). Taken by nobody
+## (no interface) it passes by and nothing settles: the reorder stays open in the room as it was. True - a screen
+## took it.
+func offer_reorder() -> bool:
+	if not reorder_open():
+		return false
+	var offer := REORDER_OFFER.new(port.drum().drum, _trade_chambers)
+	offer_due.emit(offer)
+	if not offer.taken():
+		offer.after_sent()
+		return false
+	offer.closed.connect(_settle_hammer)
+	return true
+
+
 ## §8м.3: chambers `a` and `b` (0-based) trade what they hold; the record has it
 ## (chambers_reordered). False - nothing changes - when it cannot be done now.
-func reorder_chambers(a: int, b: int) -> bool:
+func _trade_chambers(a: int, b: int) -> bool:
 	if not reorder_open():
 		return false
 	var held_a := port.drum().drum.module_at(a)
@@ -403,17 +424,15 @@ func reorder_chambers(a: int, b: int) -> bool:
 	return true
 
 
-## §8м.3: the reorder's screen shut - the hammer off an empty chamber onto the
-## next loaded one, free (DrumController.settle_hammer). The chamber it left,
-## -1 when it stayed.
-func reorder_done() -> int:
+## §8м.3: the reorder's screen shut - the free reorder spent, the hammer off an empty chamber onto the next loaded
+## one, free (DrumController.settle_hammer; hammer_settled).
+func _settle_hammer() -> void:
 	_reorder_free = false
 	if port.drum() == null:
-		return -1
+		return
 	var left := port.drum().settle_hammer()
 	if left >= 0:
 		hammer_settled.emit(left, port.drum().drum.hammer)
-	return left
 
 
 ## Buys the starting module (meta/module_price of the meta file's scrap): one of

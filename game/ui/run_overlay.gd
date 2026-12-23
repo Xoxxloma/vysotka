@@ -39,6 +39,8 @@ var note_reader: CanvasLayer
 const DECREE_HUD := preload("res://ui/decree_hud.gd")
 ## A note picked up is read at once (its window).
 const NOTE_READER := preload("res://ui/note_reader.gd")
+## The registry of the screens the run's offers open (П11).
+const SCREENS := preload("res://ui/screens.gd")
 var install_screen: InstallScreen
 ## §8а.11: the install screen of a module of the tier.
 var module_choice: ModuleChoiceScreen
@@ -64,11 +66,11 @@ var perk_shop: PerkShopScreen
 var task_banner: TaskBanner
 ## Rules §8л.13 («Перемена»): in a rest room the upgrades taken, one to swap.
 var swap_screen: UpgradeSwapScreen
-## §8м.3 («Перестановка»): the drum's circle, two chambers swapped.
-var reorder: ChamberReorderScreen
 ## §8м.3: with «Перемена» and «Перестановка» both open, which of the two.
 var rest_choice: RestChoiceScreen
 var event_choice: EventChoiceScreen
+## The registry's screens (ui/screens.gd) by their offer's kind, made as the overlay is.
+var _screens: Dictionary[StringName, OfferScreen] = {}
 ## The rest room's hint while «Перемена» or «Перестановка» is open
 ## (director.swap_open(), director.reorder_open()).
 var _rest_hint: Label
@@ -102,6 +104,7 @@ func _ready() -> void:
 	_add_choice_screens()
 	_add_talk()
 	_add_shop()
+	_add_screens()
 	_add_rest_screens()
 
 	Events.wave_started.connect(_on_wave_started)
@@ -161,6 +164,34 @@ func _add_shop() -> void:
 	Events.teacher_task_done.connect(_on_teacher_task_done)
 
 
+## The screens of the registry (П11): each by its script, the offers of its kind shown on it (_on_offer_due).
+func _add_screens() -> void:
+	for kind: StringName in SCREENS.TABLE:
+		var made := (load(SCREENS.TABLE[kind]) as GDScript).new() as OfferScreen
+		add_child(made)
+		_screens[kind] = made
+
+
+## The registry's screen of offers of `kind`; null for a kind it has none of.
+func screen(kind: StringName) -> OfferScreen:
+	return _screens.get(kind) as OfferScreen
+
+
+## True while a screen of the registry is up.
+func _screen_up() -> bool:
+	for each: OfferScreen in _screens.values():
+		if each.is_open():
+			return true
+	return false
+
+
+## П11: the run asks the player - the registry's screen of its kind shows it and takes it; else it passes by.
+func _on_offer_due(offer: Offer) -> void:
+	var shown := screen(offer.kind)
+	if shown != null and shown.show_offer(offer):
+		offer.take()
+
+
 ## Rules §8л.13, §8м.3: «Перемена» and «Перестановка» - the hint at the bottom, their screens over the room;
 ## §8ш.2: a resident's deals.
 func _add_rest_screens() -> void:
@@ -175,9 +206,6 @@ func _add_rest_screens() -> void:
 	swap_screen = UpgradeSwapScreen.new()
 	add_child(swap_screen)
 	swap_screen.chosen.connect(_on_swap_chosen)
-	reorder = ChamberReorderScreen.new()
-	add_child(reorder)
-	reorder.closed.connect(_on_reorder_closed)
 	rest_choice = RestChoiceScreen.new()
 	add_child(rest_choice)
 	rest_choice.chosen.connect(_on_rest_chosen)
@@ -196,7 +224,7 @@ func bind(director: RunDirector) -> void:
 	before_climb.bind(director)
 	director.upgrade_offered.connect(_on_upgrade_offered)
 	director.event_offered.connect(_on_event_offered)
-	director.reorder_offered.connect(func() -> void: open_reorder())
+	director.offer_due.connect(_on_offer_due)
 	event_choice.chosen.connect(func(id: StringName) -> void:
 		if is_instance_valid(_director):
 			_director.choose_event(id))
@@ -606,7 +634,7 @@ func _on_meta_changed() -> void:
 func _refresh_rest_hint() -> void:
 	var swap := _director != null and _director.swap_open()
 	var shuffle := _director != null and _director.reorder_open()
-	var shown := (swap or shuffle) and not swap_screen.is_open() and not reorder.is_open() \
+	var shown := (swap or shuffle) and not swap_screen.is_open() and not _screen_up() \
 		and not rest_choice.is_open() and not cards.is_open() and not chambers.is_open() \
 		and not PauseOverlay.is_menu_open(get_tree()) \
 		and not RestChoiceScreen.e_taken(get_tree())
@@ -630,7 +658,7 @@ func _refresh_cover() -> void:
 	if cards.is_open() != _hint_under_cards:
 		_hint_under_cards = cards.is_open()
 		hud.set_controls_hint_visible(not _hint_under_cards and _rooms_entered <= HINT_ROOMS)
-	var covered := perk_shop.is_open() or swap_screen.is_open() or rest_choice.is_open() or reorder.is_open() or event_choice.is_open()
+	var covered := perk_shop.is_open() or swap_screen.is_open() or rest_choice.is_open() or _screen_up() or event_choice.is_open()
 	if covered == _covered:
 		return
 	_covered = covered
@@ -670,18 +698,9 @@ func _on_event_offered(title: String, rows: Array[Dictionary]) -> void:
 	event_choice.open(title, rows)
 
 
-## Rules §8м.3: the drum's circle, two chambers swapped by the director.
+## Rules §8м.3: the drum's circle asked of the run (its offer opens the registry's screen).
 func open_reorder() -> bool:
-	if _director == null or not _director.reorder_open() or not is_instance_valid(_drum_controller):
-		return false
-	reorder.open(_drum_controller.drum, _director.reorder_chambers)
-	return true
-
-
-func _on_reorder_closed() -> void:
-	# §8м.3: the hammer off an empty chamber onto the next loaded one, free.
-	if _director != null:
-		_director.reorder_done()
+	return _director != null and _director.offer_reorder()
 
 
 func _on_rest_chosen(id: StringName) -> void:

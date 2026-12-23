@@ -188,6 +188,7 @@ func open_moonshine_swap() -> void:
 	on_open_moonshine_swap.call()
 
 
-## §8ш.3: the off-shift's reorder open in his room, free (`on`); his room left, gone with it (not `on`).
+## §8ш.3: the off-shift's reorder open in his room, free, its circle offered (`on`); his room left, gone with it
+## (not `on`).
 func set_free_reorder(on: bool) -> void:
 	on_set_free_reorder.call(on)

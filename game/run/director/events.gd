@@ -5,11 +5,10 @@
 extends Node
 
 ## The director's signals of the same names (it passes them on): his talk due on the stage (§8ш.2), his deals to
-## choose (§8ш.2), a deal done (§8ш.4), the off-shift's free reorder (§8ш.3).
+## choose (§8ш.2), a deal done (§8ш.4).
 signal stage_due(cue: STAGE_CUE)
 signal event_offered(title: String, rows: Array[Dictionary])
 signal event_done(deal: EventDeal)
-signal reorder_offered
 
 ## §8ш.2: the resident stands on free floor this wide round him.
 const RESIDENT_CLEAR := 1.0
@@ -377,7 +376,6 @@ func _do_event(choice: StringName, deal: EventDeal) -> void:
 			_offer_event_augments(ids, true, hot)
 		[ResidentEvents.OFF_SHIFT, &"opt_1"]:
 			port.set_free_reorder(true)
-			reorder_offered.emit()
 		[ResidentEvents.OFF_SHIFT, &"opt_2"]:
 			_event_pay_hp(ResidentEvents.tuned(&"event/off_shift/hp"), deal)
 			var gain := minf(_fists_room(), ResidentEvents.tuned(&"event/off_shift/fists") / 100.0)

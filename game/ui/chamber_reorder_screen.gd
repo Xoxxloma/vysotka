@@ -1,11 +1,9 @@
 ## «Перестановка» (§8м.3, the engineer's lasting purchase): in a rest room, pick two chambers on the drum's
 ## circle and they trade what they hold, as often as wanted; the hammer stays put. Tree paused. Keys 1-7,
-## arrows/cross/stick + Enter or A, Esc/B/Start unmark then shut. Swaps via the call given to open().
+## arrows/cross/stick + Enter or A, Esc/B/Start unmark then shut. The screen of the run's reorder offer
+## (ui/screens.gd): its trades go by the offer, its shutting closes the offer (the run settles the hammer, §8м.3).
 class_name ChamberReorderScreen
-extends Control
-
-## Shut (Esc, B, Start, or close()).
-signal closed
+extends OfferScreen
 
 ## §8э.3: the device of an input event (the keys' line follows it).
 const INPUT_DEVICE := preload("res://core/input_device.gd")
@@ -24,6 +22,7 @@ const CHAMBER_KEYS := ChamberChoiceScreen.CHAMBER_KEYS
 const CHAMBER_PAD_KEYS := ChamberChoiceScreen.CHAMBER_PAD_KEYS
 ## The HUD dial's chamber, drawn large.
 const DialChamber := preload("res://ui/dial_chamber.gd")
+const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
 const COLOR_DIM := Color(0.0, 0.0, 0.0, 0.55)
 ## The cursor's ring: white, as the choice of a chamber rings what may be chosen.
 const COLOR_CURSOR := Color(1.0, 1.0, 1.0)
@@ -33,7 +32,8 @@ const COLOR_HAMMER := Color(1.0, 1.0, 1.0)
 const HAMMER_SIZE := 16.0
 
 var _drum: Drum
-var _swap: Callable
+## The offer shown (null while shut): its drum, its trades.
+var _offer: REORDER_OFFER
 var _cursor: int = -1
 var _picked: int = -1
 var _frozen_before: bool = false
@@ -116,13 +116,15 @@ func _input(event: InputEvent) -> void:
 		pick(_cursor)
 
 
-## Shows `drum`'s circle; `swap` is called with two chambers (0-based) to trade
-## them and says whether it did (RunDirector.reorder_chambers).
-func open(drum: Drum, swap: Callable) -> void:
+## Shows the reorder offer's circle (its drum); another kind is not this screen's.
+func show_offer(offer: Offer) -> bool:
+	var reorder := offer as REORDER_OFFER
+	if reorder == null or reorder.drum == null:
+		return false
 	if not visible:
 		_frozen_before = get_tree().paused
-	_drum = drum
-	_swap = swap
+	_drum = reorder.drum
+	_offer = reorder
 	_picked = -1
 	_cursor = -1
 	for chamber in _drum.chamber_count():
@@ -132,6 +134,7 @@ func open(drum: Drum, swap: Callable) -> void:
 	visible = true
 	get_tree().paused = true
 	refresh()
+	return true
 
 
 ## Rereads the drum: the names, the frames, the keys.
@@ -149,17 +152,20 @@ func refresh() -> void:
 	_circle.queue_redraw()
 
 
-## Shuts the screen: closed() (the owner settles the hammer, §8м.3).
+## Shuts the screen: its offer closed (the run settles the hammer, §8м.3).
 func close() -> void:
 	if not visible:
 		return
 	visible = false
 	_picked = -1
 	_drum = null
-	_swap = Callable()
+	var offer := _offer
+	_offer = null
 	get_tree().paused = _frozen_before
 	_frozen_before = false
-	closed.emit()
+	_shut_hold()
+	if offer != null:
+		offer.close()
 
 
 ## Esc: the mark off; with none, the screen shut.
@@ -171,10 +177,6 @@ func back() -> void:
 		refresh()
 	else:
 		close()
-
-
-func is_open() -> bool:
-	return visible
 
 
 ## The chamber picked first (0-based), -1 with none.
@@ -193,8 +195,8 @@ func can_pick(chamber: int) -> bool:
 
 
 ## What a key, a click or Enter on `chamber` does: the first marks it, a second
-## one trades places with it (the owner's swap), the same one again takes the
-## mark off. False when nothing happened (closed or the swap refused).
+## one trades places with it (the offer's trade), the same one again takes the
+## mark off. False when nothing happened (closed or the trade refused).
 func pick(chamber: int) -> bool:
 	if not visible or not can_pick(chamber):
 		return false
@@ -209,7 +211,7 @@ func pick(chamber: int) -> bool:
 		return true
 	var first := _picked
 	_picked = -1
-	var done := _swap.is_valid() and bool(_swap.call(first, chamber))
+	var done := _offer != null and _offer.trade(first, chamber)
 	if done:
 		Events.sfx.emit(&"chamber_swap", Vector3.INF)
 	refresh()
