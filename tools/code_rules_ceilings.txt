@@ -2,7 +2,6 @@
 # not grow; a file not listed has 0. Only lowered (python tools/code_rules.py --lower); --seed wrote it.
 
 call | game/drum/module_db.gd | 1
-call | game/pickups/find_look.gd | 1
 call | game/run/director/bosses.gd | 2
 call | game/run/director/easter.gd | 6
 call | game/run/director/events.gd | 2
@@ -1036,7 +1035,6 @@ gd-warning | game/ui/unlock_note.gd | 4
 gd-warning | game/ui/upgrade_swap_screen.gd | 5
 gd-warning | game/waves/typist_gate.gd | 8
 gd-warning | game/waves/wave_director.gd | 23
-has-method | game/pickups/find_look.gd | 1
 has-method | game/run/director/bosses.gd | 2
 has-method | game/run/director/easter.gd | 3
 has-method | game/run/director/f1.gd | 1
@@ -1049,7 +1047,7 @@ has-method | game/run/run_log_choices.gd | 3
 has-method | game/run/run_log_profile.gd | 4
 has-method | game/ui/psychosis_bar.gd | 1
 layer-frame | game/audio/audio_director.gd | 2
-layer-frame | game/drum/drum_controller.gd | 4
+layer-frame | game/drum/drum_controller.gd | 2
 layer-frame | game/enemies/enemy_flight.gd | 3
 layer-frame | game/enemies/enemy_steering.gd | 1
 layer-frame | game/env/breakables.gd | 2
@@ -1061,7 +1059,6 @@ layer-frame | game/story/story_director.gd | 12
 layer-frame | game/ui/game_hud.gd | 8
 layer-frame | game/ui/run_overlay.gd | 17
 layer-frame | game/waves/wave_director.gd | 2
-layer-up | game/art/held_things.gd | 1
 layer-up | game/pickups/reward_pickup.gd | 1
 layer-up | game/run/director/bosses.gd | 3
 layer-up | game/run/director/events.gd | 1
@@ -1463,9 +1460,6 @@ sublayer-up | game/art/poster_look.gd | 1
 sublayer-up | game/art/scaffold_look.gd | 1
 sublayer-up | game/art/shift_board.gd | 1
 sublayer-up | game/art/t2_materials.gd | 2
-sublayer-up | game/drum/drum_controller.gd | 2
-sublayer-up | game/drum/drum_loop.gd | 1
-sublayer-up | game/drum/module_levels.gd | 1
 sublayer-up | game/env/breakable.gd | 2
 sublayer-up | game/env/breakables.gd | 1
 sublayer-up | game/rooms/assembly_hall.gd | 3
