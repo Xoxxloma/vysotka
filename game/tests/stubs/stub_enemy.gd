@@ -3,20 +3,24 @@
 ## test files declare their own local stubs, use preload().
 extends Actor
 
-@export var display_name: String = "Заглушка"
-@export var role: StringName = &""
-
 var target: Node3D
 var nav: RoomNav
 var spawn_duration: float = -1.0
 
 
 func _init() -> void:
+	# Its name and role are the Actor's (display_name, role); the stand-in's own name.
+	display_name = "Заглушка"
 	health = Health.new()
 	health.name = "Health"
 	health.max_hp = 1.0
 	add_child(health)
 	health.died.connect(_on_died)
+
+
+## The stand-in's role packs with its scene (make_scene): the Actor's role is no stored property.
+func _get_property_list() -> Array[Dictionary]:
+	return [{"name": "role", "type": TYPE_STRING_NAME, "usage": PROPERTY_USAGE_STORAGE}]
 
 
 func setup(p_target: Node3D, p_nav: RoomNav) -> void:

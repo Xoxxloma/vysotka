@@ -30,6 +30,7 @@ BellSinger
 BellTrio
 Boot
 Boss
+BossDef
 BossIntro
 BossKeysThrow
 BossKnife
@@ -183,6 +184,7 @@ Kamikaze
 KamikazeLook
 Kit
 KitItem
+Knob
 Layers
 LedBoard
 LegsFromRun
@@ -217,6 +219,7 @@ Nomenklatura
 NomenklaturaLook
 NotePickup
 ObstacleLook
+Offer
 OfficeForce
 OfficeRooms
 Offices
@@ -262,6 +265,7 @@ RoofLook
 RoofRoom
 RoomFade
 RoomForms
+RoomInfo
 RoomKit
 RoomLayout
 RoomLook
@@ -275,6 +279,7 @@ RunLog
 RunOverlay
 RunState
 RunStatsView
+RunSummary
 SaveFile
 ScaffoldLook
 Scenes
@@ -294,6 +299,7 @@ ShooterEffects
 ShooterLook
 ShootingRange
 ShotCaption
+ShotResult
 Shredder
 ShredderLook
 SkinShell
@@ -325,6 +331,7 @@ TierPlan
 TierRewards
 Tiers
 TimeScene
+Traits
 Trophies
 TrophyDesync
 Trumpeter

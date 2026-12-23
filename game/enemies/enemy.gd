@@ -154,12 +154,7 @@ const COPY_SCALED: Array[StringName] = [&"enemy/wall_slam_damage"]
 @export var flash_mesh: GeometryInstance3D
 ## Node that turns towards `facing` and rises from the floor on spawn. Optional.
 @export var visual: Node3D
-## Shown on the death screen as the killer's name.
-@export var display_name: String = ""
 
-## What kind of enemy this is: &"creep", &"brute", ... Loot and the run log read it. Set by the subclass in
-## _init().
-var role: StringName = &""
 ## §8як.18: an aura's touch lasts this long (a healer touches every tick).
 const AURA_HOLD := 0.15
 ## False for one that keeps no other enemy company (is_last_in_room, §8яз): the

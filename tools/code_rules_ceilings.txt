@@ -2650,7 +2650,7 @@ test-default-literal | game/tests/test_trophies56.gd | 3 | game-developer | step
 test-default-literal | game/tests/test_unlock_all86.gd | 1 | game-developer | step 6
 test-default-literal | game/tests/test_waves_entries.gd | 1 | game-developer | step 6
 test-default-literal | game/tests/test_wide_corridors77.gd | 1 | game-developer | step 6
-test-only-api | game | 353 | game-developer | step 6
+test-only-api | game | 354 | game-developer | step 6
 test-reads | game/tests/qa/qa_base.gd | 10 | game-qa-setup | step 6
 test-reads | game/tests/test_menu19.gd | 1 | game-developer | step 6
 test-skip | game/tests/qa/test_qa_boss.gd | 1 | game-qa-setup | step 6

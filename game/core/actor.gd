@@ -12,7 +12,15 @@ signal machine_blow
 ## Radius of the body capsule, m: an enemy's sizes its spawn mark and picks its route grid (its scene's); the
 ## hero's is Hero.BODY_RADIUS, the same.
 @export var body_radius: float = 0.4
+## Its name on the death screen as the killer's, in the log and the summary (an enemy's scene sets it).
+@export var display_name: String = ""
 
+## Its role in the registry of roles (Roles: &"creep", &"brute", ...; &"" the hero's): the loot, the run's log and the
+## waves read it. An enemy sets it in _init(). Not stored with a scene: a scene that swaps its base's script (the
+## chief over the Nomenklatura man) would carry the base's role over its own.
+var role: StringName = &""
+## Its traits (Traits: a boss's body, metal, ...): set by its own script or its role's row; has_trait() reads them.
+var traits: Array[StringName] = []
 var health: Health
 var hurtbox: Hurtbox
 ## An elite (§7, Enemy.make_elite): its look's spot redder and wider (CharacterVisual); the hero never is.
@@ -24,6 +32,12 @@ var house_guard: StringName = &""
 ## True when `node` (a hit's source, perhaps freed) is a body the house guards against `module` (§8ц.3).
 static func guarded_against(node: Variant, module: StringName) -> bool:
 	return module != &"" and is_instance_valid(node) and node is Actor and (node as Actor).house_guard == module
+
+
+## True when it has trait `id` (Traits, docs/engineering.md §14 П10): what a system asks of a body instead of a
+## list of roles or classes.
+func has_trait(id: StringName) -> bool:
+	return traits.has(id)
 
 
 ## False while it is no part of the fight yet or any more (an enemy under its spawn mark, dying).
