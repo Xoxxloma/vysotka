@@ -3,7 +3,7 @@
 ## The class is loaded by its path; PENDING until `class_name ShelterTalks` is in the code.
 extends "res://tests/qa/qa_base.gd"
 
-const TALKS := "res://story/shelter_talks.gd"
+const TALKS := "res://run/shelter/shelter_talks.gd"
 const META := "res://core/save/meta_store.gd"
 const WHO: Array[StringName] = [&"teacher", &"engineer", &"doctor"]
 ## The order of the conditions by kind (the first kind wins); each kind's names.

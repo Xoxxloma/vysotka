@@ -133,6 +133,7 @@ run/easter/zone_plan.gd | plan
 run/easter/easter_rooms.gd | plan
 run/decrees/* | parts
 run/easter/* | parts
+run/shelter/shelter_talks.gd | rules
 run/shelter/* | parts
 run/house_voice.gd | parts
 run/house_stage.gd | parts
