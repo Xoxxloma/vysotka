@@ -9,7 +9,10 @@
 # -Changed: the tests tools\affected_tests.py chooses by the change - `git diff` of the working tree
 # against HEAD and the untracked files; -Since <rev> against a commit, -Since <a>..<b> a range of
 # commits; -Paths <file>,<file> those files whole (the same choice before an edit and after it); -Since or -Paths
-# alone means -Changed. Each test is printed with why. An empty diff: nothing runs, exit 0.
+# alone means -Changed. Each test is printed with why. An empty diff: nothing runs, exit 0. A change under game/ that
+# chooses no test fails at once («CHECK FAILED: no tests selected for a game change»; -Filter adds tests to it).
+# The choice walks the game's graph back from each changed file to its users -Hops steps (1 by default: the tests
+# that name a changed file or a file using one; 0: the changed files only).
 # -Results <file>: the tests' results kept in a file. -Baseline <file or check folder>: the reds
 # new against that earlier run apart from the reds it had too; only new reds fail the tests.
 #
@@ -51,6 +54,8 @@ param(
     [switch]$Changed,
     [string]$Since = "",
     [string]$Paths = "",
+    # The steps back from a changed file to its users (tools\affected_tests.py select --hops; -1: its default).
+    [int]$Hops = -1,
     [string]$Results = "",
     [string]$Baseline = "",
     # Each test file in its own Godot process: catches a test that leans on what the files before it left.
@@ -415,16 +420,31 @@ if ($Changed) {
     $choice = @($affected, "select", "--root", $root)
     if ($Since) { $choice += @("--since", $Since) }
     if ($Paths) { $choice += @("--paths", $Paths) }
+    if ($Hops -ge 0) { $choice += @("--hops", "$Hops") }
     Invoke-Step -Name "0-affected" -Exe "python" -ScanLog $false -MustMatch @('^FILTER') -Arguments $choice
     $lines = @(Get-Content (Join-Path $logs "0-affected.out.log") -Encoding UTF8 -ErrorAction SilentlyContinue)
     if ($script:failed.Count -gt 0) { exit 1 }
-    $lines | Where-Object { $_ -notmatch '^(FILTER|CHANGED) ' } | ForEach-Object { Write-Host "       $_" }
+    $lines | Where-Object { $_ -cnotmatch '^(FILTER|CHANGED|GAME) ' } | ForEach-Object { Write-Host "       $_" }
     $chosen = @((($lines | Where-Object { $_ -match '^FILTER' } | Select-Object -Last 1) -replace '^FILTER\s*', '').Split(
         ',', [StringSplitOptions]::RemoveEmptyEntries))
     if ($lines -contains "CHANGED 0") {
         Write-Host ""
         Write-Host "CHECK SKIPPED: the diff is empty - no tests chosen, nothing to check."
         exit 0
+    }
+    # Plan 112 §3.1 `tests-selected`: a change of the game that no test reaches is red, not «CHECK OK».
+    $gameLine = @($lines | Where-Object { $_ -cmatch '^GAME \d+$' } | Select-Object -Last 1)
+    $gameCount = if ($gameLine.Count -gt 0) { [int]($gameLine[0] -replace '^GAME ', '') } else { -1 }
+    if ($gameCount -lt 0) {
+        Write-Host ""
+        Write-Host "CHECK FAILED: tools\affected_tests.py printed no GAME line (an old copy of it?)"
+        exit 1
+    }
+    if ($chosen.Count -eq 0 -and $gameCount -gt 0 -and -not $Filter) {
+        Write-Host ""
+        Write-Host "CHECK FAILED: no tests selected for a game change ($gameCount changed files under game/; add -Filter with the tests that see it, or a test)"
+        Write-Host "logs: $logs"
+        exit 1
     }
 }
 

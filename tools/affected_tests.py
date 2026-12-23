@@ -2,20 +2,27 @@
 
 select - the changed files: `git diff` of the working tree against HEAD and the untracked files (default), against
 <rev> (--since <rev>) or of a range of commits (--since <a>..<b>); or the files given (--paths a,b: whole files, git
-not asked - the same choice before an edit and after it). Each changed file under game/ and the scripts and scenes it
-reaches give keys:
-  class     its class_name (the old one too) and the autoload name of an autoload script, as a word;
-  path      its res:// path (a .uid goes for its .gd, an .import for its asset);
-  role      an enemy scene's role, its name quoted (enemies/brute.tscn - "brute");
-  extends   the scripts that extend it by class or path, to the end of the chain, and the scenes on those scripts
-            and the scenes inheriting those - each a class and a path key itself;
-  key       the knob and StringName key literals (`&"brute/speed"`, `const X := &"grab"`) of its changed lines
-            (none with --paths: a test pinning a knob does not see its default move, and the knobs every test pins
-            would choose half the set).
-A test (tests/**/test_*.gd) is chosen when its code (comments out) names a key, when it extends or preloads an
-affected script, when a field of a helper it extends names one and the test uses that field, when it changed itself,
-or when the runner changed; each with why. The last line «FILTER <test paths, comma>» - empty when
-nothing is chosen; «CHANGED <n>» before it counts the changed files.
+not asked - the same choice before an edit and after it). The game's files (scripts, scenes, .tres) make one graph,
+an edge from a file to each file it uses:
+  same      a script to the script it extends (by class or path), a scene to the scripts it carries and the scene it
+            inherits - the same thing, at no step;
+  uses      a script to each class it names (class_name, or an autoload's name) and each res:// path in its code
+            (preload, load, a path constant) or a quoted game path; a scene or .tres to its other resources - one step.
+From each changed file under game/ (a .uid goes for its .gd, an .import for its asset) the graph is walked back to
+its users: the same thing at no step and the users --hops steps away (1: the files that use a changed file; 0: the
+changed files and the same things only). A test (tests/**/test_*.gd) is chosen when its code (comments out) names a
+reached file (its class, its path) - so a test names the changed file or one that uses it; when it extends or
+preloads one; when it names a key:
+  key       the knob and StringName key literals (`&"brute/speed"`, `const X := &"grab"`) of a changed script's
+            changed lines - with --paths of the whole file, but a key more than PIN_SHARE of the tests name (the knobs
+            they pin: «wave/spawn_telegraph») is left out and printed;
+  role      a changed enemy scene's role, its name quoted (enemies/brute.tscn - "brute");
+  class     a changed script's old class_name;
+  folder    a res:// folder a test names that holds a changed file («res://tests/golden/»);
+when a field of a helper it extends names a reached file and the test uses that field; when it changed itself or
+extends a changed helper; when the runner changed. Each with why. «GAME <n>» counts the changed files under game/,
+«CHANGED <n>» all of them; the last line «FILTER <test paths, comma>» - empty when nothing is chosen (check.ps1 -Changed
+fails on it when GAME is not 0).
 
 plan - the test files of --list (one a line) cut in chunks, each a Godot process of check.ps1's: in their order, at
 most --files files and about --seconds of the files' times a chunk (a process's start counted too), by the seconds
@@ -32,10 +39,13 @@ of all the logs, names each red with its file and test and each hung test (the l
 files' seconds of these logs go into it.
 
     python tools/affected_tests.py select [--root <project>] [--since <rev>|<a>..<b>] [--paths <file>,<file>]
+        [--hops 1]
     python tools/affected_tests.py plan --list <file> --times <file> [--files 40] [--seconds 300] [--out <file>]
     python tools/affected_tests.py results --logs <log>[,<log>] [--save <file>] [--baseline <log>] [--plan <file>]
         [--times <file>]
 """
+import collections
+import fnmatch
 import glob
 import os
 import re
@@ -43,8 +53,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import scene_cycles  # noqa: E402 - beside this script
-from code_rules import KEY, CLASS_NAME, code_lines, gd_files, read  # noqa: E402
+from code_rules import KEY, CLASS_NAME, STRING_LITERAL, code_lines, gd_files, read  # noqa: E402 - beside this script
 
 EXTENDS = re.compile(r"""^extends\s+(?:([A-Za-z_]\w*)|["']res://([^"']+)["'])""", re.M)
 STRING_CONST = re.compile(r'^\s*(?:static\s+)?const\s+\w+\s*(?::\s*\w+\s*)?:?=\s*&"([a-z][a-z0-9_]{2,})"')
@@ -53,11 +62,25 @@ SCENE_RESOURCE = re.compile(r'\[ext_resource[^\]]*path="res://([^"]+)"[^\]]*id="
 ROOT_NODE = re.compile(r'^\[node (?![^\]]*\bparent=)[^\]]*instance=ExtResource\(\s*"([^"]+)"\s*\)', re.M)
 AUTOLOAD = re.compile(r'^(\w+)="\*?res://([^"]+)"', re.M)
 FIELD = re.compile(r"^(?:@\w+(?:\([^)]*\))?\s+)*(?:static\s+)?(?:const|var)\s+([A-Za-z_]\w*)")
+WORD = re.compile(r"\b([A-Za-z_]\w*)\b")
+RES = re.compile(r'res://([^"\'\s\\]*)')
+QUOTED = re.compile(r'"([^"\\\n]*)"')
+PRELOAD = re.compile(r'preload\(\s*"res://([^"]+)"')
+FORMAT = re.compile(r"%[-+0-9.]*[sdif]")
 # An enemy's role is its scene's name (enemies/brute.tscn - &"brute") till a registry of roles names them.
 ROLE_SCENE = re.compile(r"^enemies/([a-z][a-z0-9_]*)\.tscn$")
 RUNNER_FILES = ("tests/test_runner.gd", "tests/test_case.gd")
+RESOURCE_FILES = (".tscn", ".tres")
 SHOWN_REASONS = 3
-# The test runner's lines (game/tests/test_runner.gd) and the gate's error lines (tools/check.ps1 $errorPattern).
+SHOWN_REACHED = 40
+# The users a changed file's walk goes to: 1 - the files that use it (shuffle.gd's 17 scripts), and the tests that
+# name those. Two steps reach a median of 245 test files of 737 and three nearly all: past the director the graph is
+# one knot (docs/tasks/112_target_plan.md, `cycle-files`).
+HOPS = 1
+# With --paths a whole file's knob keys: a key more of the tests name than this share is a pin they set, not a rule
+# they watch (`player/max_hp` 210 files, `wave/spawn_telegraph` 204).
+PIN_SHARE = 0.05
+# The runner's lines (game/tests/test_runner.gd) and the gate's error lines (tools/check.ps1 $errorPattern).
 RESULT = re.compile(r"^(ok|skip|FAIL)\s+(\S+?)(?::\s(.*))?$")
 ERROR_LINE = re.compile(r"SCRIPT ERROR|^\s*ERROR:|^BROKEN ")
 DIGITS = re.compile(r"\d+")
@@ -131,9 +154,9 @@ class Change:
         return git(self.root, "show", "%s:%s" % (rev, path)) or ""
 
     def lines(self, path):
-        """The changed lines (added and removed), or None with --paths (the whole file counts)."""
+        """The changed lines (added and removed); with --paths the whole file's."""
         if self.whole:
-            return None
+            return self.text(path, old=False).splitlines()
         revs = [self.old_rev] + ([self.new_rev] if self.new_rev else [])
         diff = git(self.root, "diff", "-U0", "--no-renames", *revs, "--", path)
         if diff:
@@ -146,21 +169,37 @@ class Change:
 # ---------------------------------------------------------------- the project
 
 
+class Refs:
+    """What a script's code names: its words (strings out), its res:// paths and folders, its quoted strings."""
+
+    def __init__(self, code):
+        self.words = set(WORD.findall(STRING_LITERAL.sub('""', code)))
+        found = RES.findall(code)
+        self.paths = {p for p in found if p and not p.endswith("/") and "%" not in p}
+        # A path built by a format (`"res://run/decrees/%s.gd" % id`): each file it fits.
+        self.patterns = {FORMAT.sub("*", p) for p in found if "%" in p}
+        self.folders = {p for p in found if p.endswith("/")}
+        self.quoted = set(QUOTED.findall(code))
+        self.preloads = set(PRELOAD.findall(code))
+
+
 class Project:
-    """The game's scripts and scenes: class names, who extends whom, the scenes on a script and their bases."""
+    """The game's graph: each file's uses, who extends whom, the scenes on a script and their bases, the tests."""
 
     def __init__(self, root):
         self.game = os.path.join(root, "game")
         self.class_of = {}     # path in game/ -> class_name
-        self.path_of = {}      # class_name -> path in game/
+        self.path_of = {}      # class_name or autoload name -> path in game/
         self.children = {}     # path -> paths that extend it
-        self.scenes_on = {}    # script path -> scenes with it
-        self.inheriting = {}   # scene path -> scenes inheriting it
-        self.autoload_of = {}  # script path -> autoload name
-        self.code = {}         # test path -> its code (comments out)
-        self.words = {}        # test path -> its code without its strings (res:// paths kept)
         self.parent = {}       # path -> the path it extends
-        self.fields = {}       # helper under tests/ -> {const or var name: its declaration}
+        self.scenes_on = {}    # script path -> scenes and .tres with it
+        self.inheriting = {}   # scene path -> scenes inheriting it
+        self.autoload_of = {}  # path -> autoload name
+        self.refs = {}         # script path -> Refs
+        self.uses = {}         # path -> {path it uses: how («class X», «path», «preload», «resource»)}
+        self.users = {}        # path -> paths that use it
+        self.tests = set()     # tests/**/test_*.gd but the runner's
+        self.fields = {}       # helper under tests/ -> {const or var name: Refs of its declaration}
         texts = {}
         for path in gd_files(root):
             rel = path[len("game/"):]
@@ -169,39 +208,63 @@ class Project:
             if found:
                 self.class_of[rel] = found.group(1)
                 self.path_of[found.group(1)] = rel
+        project = os.path.join(self.game, "project.godot")
+        if os.path.isfile(project):
+            section = read(project).split("[autoload]", 1)[-1].split("\n[", 1)[0]
+            self.autoload_of = {path: name for name, path in AUTOLOAD.findall(section)}
+            for path, name in self.autoload_of.items():
+                self.path_of.setdefault(name, path)
+        resources = []
+        for folder, dirs, names in os.walk(self.game):
+            dirs[:] = [d for d in dirs if not d.startswith(".")]
+            resources += [os.path.join(folder, n) for n in names if n.endswith(RESOURCE_FILES)]
+        known = set(texts) | {os.path.relpath(f, self.game).replace(os.sep, "/") for f in resources}
         for rel, text in texts.items():
+            code = code_of(text)
+            refs = self.refs[rel] = Refs(code)
             found = EXTENDS.search(text)
             if found:
                 parent = self.path_of.get(found.group(1)) if found.group(1) else found.group(2)
                 if parent:
                     self.children.setdefault(parent, []).append(rel)
                     self.parent[rel] = parent
+            uses = {}
+            for path in refs.paths | (refs.quoted & known):
+                uses[path] = "preload" if path in refs.preloads else "path"
+            for pattern in refs.patterns:
+                for path in fnmatch.filter(known, pattern):
+                    uses[path] = "path res://" + pattern
+            for word in refs.words:
+                if word in self.path_of:
+                    uses[self.path_of[word]] = "class " + word
+            uses.pop(rel, None)
+            if self.parent.get(rel, "").startswith("tests/"):
+                uses.pop(self.parent[rel], None)  # a helper's tests: by its fields (choose())
+            self.uses[rel] = uses
             if not rel.startswith("tests/"):
                 continue
             if os.path.basename(rel).startswith("test_") and rel not in RUNNER_FILES:
-                self.code[rel] = code_of(text)
-                self.words[rel] = scene_cycles.code_of(text)
+                self.tests.add(rel)
             else:
-                self.fields[rel] = fields_of(code_of(text))
-        for folder, dirs, names in os.walk(self.game):
-            dirs[:] = [d for d in dirs if not d.startswith(".")]
-            for name in names:
-                if name.endswith(".tscn"):
-                    self.add_scene(os.path.join(folder, name))
-        project = os.path.join(self.game, "project.godot")
-        if os.path.isfile(project):
-            section = read(project).split("[autoload]", 1)[-1].split("\n[", 1)[0]
-            self.autoload_of = {path: name for name, path in AUTOLOAD.findall(section)}
+                self.fields[rel] = {name: Refs(decl) for name, decl in fields_of(code).items()}
+        for full in resources:
+            self.add_resource(full)
+        for rel, uses in self.uses.items():
+            for other in uses:
+                self.users.setdefault(other, set()).add(rel)
 
-    def add_scene(self, full):
+    def add_resource(self, full):
         rel = os.path.relpath(full, self.game).replace(os.sep, "/")
         text = read(full)
-        for script, _ in SCENE_SCRIPT.findall(text):
+        scripts = {path for path, _ in SCENE_SCRIPT.findall(text)}
+        for script in scripts:
             self.scenes_on.setdefault(script, []).append(rel)
-        resources = {rid: path for path, rid in SCENE_RESOURCE.findall(text)}
+        found = {rid: path for path, rid in SCENE_RESOURCE.findall(text)}
         base = ROOT_NODE.search(text)
-        if base and base.group(1) in resources:
-            self.inheriting.setdefault(resources[base.group(1)], []).append(rel)
+        inherited = found.get(base.group(1)) if base else None
+        if inherited:
+            self.inheriting.setdefault(inherited, []).append(rel)
+        self.uses[rel] = {path: "resource" for path in found.values() if path not in scripts and path != inherited}
 
 
 def fields_of(code):
@@ -233,18 +296,31 @@ def game_path(path):
     return rel
 
 
-def reach(project, changed):
-    """Every affected path -> (how, from): changed, or what it extends / the script it carries / the scene it inherits."""
-    why = {rel: ("changed", None) for rel in changed}
-    queue = list(changed)
+def reach(project, changed, hops):
+    """Every reached path -> (how, from, steps): changed; the same thing (extends, scene of, inherits) at the steps of
+    what it comes from; or used by (`uses X`) one step on, up to `hops`. Tests are not walked through: a test is
+    chosen by what it names. A test extending a helper is the same thing only while the helper is (steps 0) - a
+    helper that names a reached file chooses its tests by their fields (choose())."""
+    why = {rel: ("changed", None, 0) for rel in changed}
+    queue = collections.deque(changed)
     while queue:
-        rel = queue.pop(0)
-        nexts = [(c, "extends") for c in project.children.get(rel, [])]
-        nexts += [(s, "scene of") for s in project.scenes_on.get(rel, [])]
-        nexts += [(s, "inherits") for s in project.inheriting.get(rel, [])]
-        for other, how in nexts:
-            if other not in why:
-                why[other] = (how, rel)
+        rel = queue.popleft()
+        steps = why[rel][2]
+        if rel in project.tests:
+            continue
+        same = [(c, "extends") for c in project.children.get(rel, [])
+                if steps == 0 or c not in project.tests]
+        same += [(s, "scene of") for s in project.scenes_on.get(rel, [])]
+        same += [(s, "inherits") for s in project.inheriting.get(rel, [])]
+        for other, how in same:
+            if other not in why or why[other][2] > steps:
+                why[other] = (how, rel, steps)
+                queue.appendleft(other)
+        if steps >= hops:
+            continue
+        for other in sorted(project.users.get(rel, ())):
+            if other not in project.tests and (other not in why or why[other][2] > steps + 1):
+                why[other] = ("uses", rel, steps + 1)
                 queue.append(other)
     return why
 
@@ -257,36 +333,33 @@ def chain(why, rel):
 
 
 def keys_of(change, project, why):
-    """[(kind, token, pattern, origin)]: what a test names to be chosen."""
-    keys = []
-    for rel in why:
-        origin = chain(why, rel)
-        names = {project.class_of.get(rel)}
-        if why[rel][0] == "changed" and rel.endswith(".gd"):
-            for old in (True, False):
-                found = CLASS_NAME.search(change.text("game/" + rel, old))
-                names.add(found.group(1) if found else None)
-        if rel in project.autoload_of:
-            names.add(project.autoload_of[rel])
-        for name in sorted(n for n in names if n):
-            keys.append(("class", name, re.compile(r"\b%s\b" % re.escape(name)), origin))
-        quoted = re.escape(rel)
-        keys.append(("path", rel, re.compile(r'(?:res://|")%s\b' % quoted), origin))
+    """[(kind, token, origin)]: the quoted keys (knobs, roles) and old class names a test names to be chosen, and the
+    keys left out as pins [(token, origin, tests naming it)]."""
+    keys, dropped = [], []
+    named = collections.Counter()
+    for test in project.tests:
+        named.update(project.refs[test].quoted)
+    pins = PIN_SHARE * max(1, len(project.tests))
+    for rel, (how, _parent, steps) in sorted(why.items()):
         role = ROLE_SCENE.match(rel)
-        if role:
-            keys.append(("role", role.group(1), re.compile(r'"%s"' % role.group(1)), origin))
-        if why[rel][0] == "changed" and rel.endswith(".gd"):
-            for key in sorted(literal_keys(change, "game/" + rel)):
-                keys.append(("key", key, re.compile(r'"%s"' % re.escape(key)), origin))
-    return keys
+        if role and steps == 0:
+            keys.append(("role", role.group(1), chain(why, rel)))
+        if how != "changed" or not rel.endswith(".gd"):
+            continue
+        found = CLASS_NAME.search(change.text("game/" + rel, old=True))
+        if found and found.group(1) != project.class_of.get(rel):
+            keys.append(("class", found.group(1), rel))
+        for key in sorted(literal_keys(change, "game/" + rel)):
+            if change.whole and named[key] > pins:
+                dropped.append((key, rel, named[key]))
+            else:
+                keys.append(("key", key, rel))
+    return keys, dropped
 
 
 def literal_keys(change, path):
-    lines = change.lines(path)
-    if lines is None:
-        return set()
     out = set()
-    for line in lines:
+    for line in change.lines(path):
         code = code_of(line)
         out |= set(KEY.findall(code))
         found = STRING_CONST.match(code)
@@ -296,51 +369,58 @@ def literal_keys(change, path):
 
 
 def choose(project, why, keys):
-    """Test path -> [reason], in order: changed or extending an affected script, a key named in its code, or a field
-    of a helper it extends (`var drum: DrumController` of qa_base.gd) that names a key, used by its name."""
+    """Test path -> [reason], in order: changed or extending a changed script, the runner changed, a reached file it
+    names, a key it names, a folder it names that holds a changed file, a field of a helper it extends
+    (`var drum: DrumController` of qa_base.gd) that names a reached file, used by its name."""
     chosen = {}
-    for test, code in sorted(project.code.items()):
+    changed = [rel for rel, item in why.items() if item[0] == "changed"]
+    for test in sorted(project.tests):
+        refs = project.refs[test]
         reasons = []
         if test in why:
-            how, parent = why[test]
+            how, parent, _steps = why[test]
             reasons.append("changed itself" if how == "changed" else "%s %s" % (how, chain(why, parent)))
         if RUNNER_FILES[0] in why:
             reasons.append("the runner %s changed" % RUNNER_FILES[0])
-        for kind, token, pattern, origin in keys:
-            if origin.split(" <- ")[0] == test or not pattern.search(project.words[test] if kind == "class" else code):
-                continue
-            if kind == "path" and re.search(r'preload\(\s*"res://%s"' % re.escape(token), code):
-                kind = "preload"
-            elif kind == "path" and re.search(r'^extends\s+"res://%s"' % re.escape(token), code, re.M):
-                kind = "extends"
-            reasons.append(describe(kind, token, origin))
-        for helper, name, key in helper_fields(project, test, keys):
-            if re.search(r"\b%s\b" % re.escape(name), project.words[test]):
-                reasons.append("via %s:%s (%s)" % (os.path.basename(helper), name, describe(*key)))
+        uses = project.uses.get(test, {})
+        for other in sorted((o for o in uses if o in why), key=lambda o: (why[o][2], o)):
+            reasons.append(describe(uses[other], other, chain(why, other)))
+        for kind, token, origin in keys:
+            if (kind == "class" and token in refs.words) or (kind != "class" and token in refs.quoted):
+                reasons.append(describe(kind + " " + token, token, origin))
+        for folder in sorted(refs.folders):
+            for rel in changed:
+                if rel.startswith(folder):
+                    reasons.append("folder res://%s [%s]" % (folder, rel))
+        for helper, name, other in helper_fields(project, test, why):
+            if name in refs.words:
+                reasons.append("via %s:%s (%s)" % (os.path.basename(helper), name, chain(why, other)))
         if reasons:
             chosen[test] = reasons
     return chosen
 
 
-def describe(kind, token, origin):
-    return "%s %s%s" % (kind, token, "" if origin == token else " [%s]" % origin)
+def describe(how, token, origin):
+    if how.startswith(("class ", "key ", "role ", "path res://")):
+        return "%s%s" % (how, "" if origin == token else " [%s]" % origin)
+    return "%s %s" % (how, origin)
 
 
-def helper_fields(project, test, keys):
-    """(helper, field, (kind, token, origin)) for each field of the helpers a test extends that names a key."""
+def helper_fields(project, test, why):
+    """(helper, field, reached path) for each field of the helpers a test extends that names a reached file."""
     out = []
     helper = project.parent.get(test)
     while helper in project.fields:
-        for name, text in project.fields[helper].items():
-            for kind, token, pattern, origin in keys:
-                if pattern.search(text):
-                    out.append((helper, name, (kind, token, origin)))
-                    break
+        for name, refs in project.fields[helper].items():
+            named = {project.path_of[w] for w in refs.words if w in project.path_of} | refs.paths
+            hit = sorted(p for p in named if p in why)
+            if hit:
+                out.append((helper, name, hit[0]))
         helper = project.parent.get(helper)
     return out
 
 
-def select(root, since, paths):
+def select(root, since, paths, hops=HOPS):
     change = Change(root, since, paths)
     project = Project(root)
     changed, outside = [], []
@@ -349,25 +429,35 @@ def select(root, since, paths):
         (changed if rel else outside).append(rel or path)
     changed = sorted(set(changed))
     print("CHANGED %d" % len(change.files))
+    print("GAME %d" % len(changed))
     if not change.files:
         print("AFFECTED: the diff is empty - no tests chosen, nothing to check.")
         print("FILTER ")
         return 0
-    why = reach(project, changed)
-    keys = keys_of(change, project, why)
+    why = reach(project, changed, hops)
+    keys, dropped = keys_of(change, project, why)
     chosen = choose(project, why, keys)
     for rel in changed:
-        own = [k for k in keys if k[3] == rel]
-        print("changed  game/%s  %s" % (rel, "; ".join("%s %s" % (k[0], k[1]) for k in own)))
-    for rel in sorted(r for r in why if why[r][0] != "changed"):
+        own = ["class %s" % project.class_of[rel]] if rel in project.class_of else []
+        own += ["%s %s" % (k[0], k[1]) for k in keys if k[2] == rel]
+        print("changed  game/%s  %s" % (rel, "; ".join(own)))
+    for key, rel, count in dropped:
+        print("pin      %s of game/%s left out: %d tests name it (more than %.0f%%: a pin, not a rule)" % (
+            key, rel, count, PIN_SHARE * 100))
+    reached = sorted((why[r][2], r) for r in why if why[r][0] != "changed")
+    for _steps, rel in reached[:SHOWN_REACHED]:
         print("reached  game/%s  (%s)" % (rel, chain(why, rel)))
+    if len(reached) > SHOWN_REACHED:
+        print("reached  +%d more" % (len(reached) - SHOWN_REACHED))
     for path in outside:
         print("outside  %s  (no tests: not under game/)" % path)
     for test, reasons in chosen.items():
         more = "" if len(reasons) <= SHOWN_REASONS else "; +%d more" % (len(reasons) - SHOWN_REASONS)
         print("test     %s  <- %s%s" % (test, "; ".join(reasons[:SHOWN_REASONS]), more))
-    print("AFFECTED: %d changed under game/, %d reached, %d tests chosen" % (
-        len(changed), len(why) - len(changed), len(chosen)))
+    print("AFFECTED: %d changed under game/, %d reached (%d step%s back), %d tests chosen" % (
+        len(changed), len(reached), hops, "" if hops == 1 else "s", len(chosen)))
+    if changed and not chosen:
+        print("AFFECTED: a change under game/ and no test chosen - check.ps1 -Changed fails on it")
     print("FILTER " + ",".join(chosen))
     return 0
 
@@ -623,7 +713,8 @@ def main(argv):
     for i in range(0, len(rest) - 1, 2):
         args[rest[i]] = rest[i + 1]
     if command == "select" and len(rest) % 2 == 0:
-        return select(os.path.abspath(args["--root"]), args.get("--since", ""), args.get("--paths", ""))
+        return select(os.path.abspath(args["--root"]), args.get("--since", ""), args.get("--paths", ""),
+                      int(args.get("--hops", HOPS)))
     if command == "plan" and "--list" in args and len(rest) % 2 == 0:
         return plan(args["--list"], args.get("--times", ""), int(args.get("--files", 40)),
                     float(args.get("--seconds", 300)), args.get("--out", ""))
