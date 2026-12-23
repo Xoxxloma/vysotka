@@ -106,11 +106,6 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"amb_roof_loop": ["ambience", A, false, 0.6, &""],
 	&"amb_shelter_loop": ["ambience", A, false, 0.6, &""],
 }
-## The chambers' own casts (module -> its sound; the others' their ModuleDb row's `sound`).
-const CASTS: Dictionary[StringName, StringName] = {
-	&"ram": &"ram_cast", &"stim": &"stim_cast", &"uppercut": &"uppercut_cast", &"rage": &"rage_cast",
-	&"rewind": &"rewind_cast", &"decoy": &"decoy_cast", &"slowtime": &"slowtime_cast",
-}
 ## Walking through a door of `kind`.
 const DOORS: Dictionary[StringName, StringName] = {&"stairs": &"door_stairs", &"vent": &"vent_grate"}
 ## What a broken thing is made of, by its name's word (the first that

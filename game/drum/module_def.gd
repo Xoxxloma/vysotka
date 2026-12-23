@@ -38,8 +38,8 @@ const KEYS: Dictionary[StringName, Array] = {
 }
 const OPTIONAL: Dictionary[StringName, Array] = {
 	FIRED: [
-		"short", "guard", "guard_stun", "reach_look", "style", "sound", "directed", "thrown", "always_overclocked",
-		"augment", "line", "starts_open", "levels", "numbers", "extras",
+		"short", "guard", "guard_stun", "reach_look", "style", "sound", "cast_sound", "directed", "thrown",
+		"always_overclocked", "augment", "line", "starts_open", "levels", "level_stun", "numbers", "extras",
 	],
 	PASSIVE: ["step", "style", "levels", "numbers", "extras", "wheel_text"],
 	TROPHY: [],
@@ -75,6 +75,9 @@ var reach_look: bool = false
 var style: StringName = &""
 ## §8яб.8: its shot's own sound (SfxPlayer); &"" the wave's (AudioDirector).
 var sound: StringName = &""
+## A chamber's own cast (SfxPlayer): played in place of `sound` once its files are there (AudioDirector.shot_sound);
+## &"" none - `sound` always.
+var cast_sound: StringName = &""
 ## §8ящ: a chamber with a direction - its aim drawn on the floor under the hammer, F fires it at the cursor at once.
 var directed: bool = false
 ## §8яб: thrown at the aim point - F throws it at the cursor at once.
@@ -89,6 +92,8 @@ var line: String = ""
 var starts_open: bool = false
 ## §8б: the keys its level moves (their `_l2`, `_l3` knobs, drum/module_levels.gd).
 var levels: Array[StringName] = []
+## Level 3's stun: its hit stuns `module/<id>/stun` seconds (ModuleLevels; «Импульс», «Стриж»).
+var level_stun: bool = false
 ## Its card's numbers by level (drum/module_lines.gd): [its words with %s, [[key, kind(, key2)], ...]]; [] none.
 var numbers: Array = []
 ## A level's new thing on its card: [[from level, its words, [[key, kind], ...]], ...].
@@ -120,6 +125,7 @@ static func from_row(row: Dictionary, kind: StringName = FIRED) -> ModuleDef:
 	def.reach_look = row.get("reach_look", def.reach_look)
 	def.style = row.get("style", def.style)
 	def.sound = row.get("sound", def.sound)
+	def.cast_sound = row.get("cast_sound", def.cast_sound)
 	def.directed = row.get("directed", def.directed)
 	def.thrown = row.get("thrown", def.thrown)
 	def.always_overclocked = row.get("always_overclocked", def.always_overclocked)
@@ -127,6 +133,7 @@ static func from_row(row: Dictionary, kind: StringName = FIRED) -> ModuleDef:
 	def.line = row.get("line", def.line)
 	def.starts_open = row.get("starts_open", def.starts_open)
 	def.levels.assign(row.get("levels", []) as Array)
+	def.level_stun = row.get("level_stun", def.level_stun)
 	def.numbers = row.get("numbers", [])
 	def.extras = row.get("extras", [])
 	def.wheel_text = row.get("wheel_text", def.wheel_text)

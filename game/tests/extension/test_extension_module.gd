@@ -1,15 +1,16 @@
 ## Extension probe «a new drum module» (docs/tasks/112_target_plan.md §1.3; docs/engineering.md §14 П4, П5, П8, П9): a
 ## stand-in module goes into the drum through the extension point alone and its shot hits. Green means, with no file of
 ## the game edited:
-## 1. the module is one ModuleDef row (title, category, style, its effect's script by path, its sound, directed or not,
-##    an augment or not, open from the start or not, its levels' knobs, its card's words), given at run time through the
-##    modules' registry's own entry (ModuleDb.give) and taken out after; its effect a script from ModuleEffect under
-##    tests/extension/ with its own aim (aim_form()) and its own knobs (TUNING, its reach a Knob.REACH);
+## 1. the module is one ModuleDef row (title, category, style, its effect's script by path, its sound and its own cast,
+##    directed or not, an augment or not, open from the start or not, its levels' knobs and level 3's stun, its card's
+##    words), given at run time through the modules' registry's own entry (ModuleDb.give) and taken out after; its
+##    effect a script from ModuleEffect under tests/extension/ with its own aim (aim_form()) and its own knobs (TUNING,
+##    its reach a Knob.REACH);
 ## 2. installed in a chamber on the game's defaults, its shot builds the Shot port and calls its cast(): the enemy on its
 ##    line takes its blow, the one past its reach none; the shot is the drum's (Events.drum_fired names it); its aim's
 ##    mark after the shot is its shape;
-## 3. the offer of augments may draw it, the start's choice holds it, the cards' styles, its card's line and the sounds
-##    read its row; «Дальнобой» lengthens its reach - no `match id`, no list of modules by a property, no
+## 3. the offer of augments may draw it, the start's choice holds it, the cards' styles, its card's line, the sounds
+##    and level 3's stun read its row; «Дальнобой» lengthens its reach - no `match id`, no list of modules by a property, no
 ##    `has(&"<id>")` anywhere.
 ## Owner: step 2 (ModuleEffect and Shot, ModuleDef's fields in place of the lists; the bus's ShotResult,
 ## Events.drum_fired, read by its fields).
@@ -17,13 +18,15 @@ extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const AIM_SHAPE := preload("res://drum/aim_shape.gd")
+const MODULE_LEVELS := preload("res://drum/module_levels.gd")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
 const MODULE := &"probe_module"
 const ROW := {
 	"id": MODULE, "title": "Проба", "category": ModuleDb.IMPACT, "strong": false, "handmade": false,
 	"effect": "res://tests/extension/probe_module_effect.gd", "text": "Линия по прицелу: первому на ней — удар.",
-	"style": &"shooter", "sound": &"rail_shot", "directed": true, "augment": 99, "starts_open": true,
+	"style": &"shooter", "sound": &"rail_shot", "cast_sound": &"ram_cast", "directed": true, "augment": 99, "starts_open": true,
+	"level_stun": true,
 	"line": "Линия по прицелу бьёт первого.", "levels": [&"probe_module/width"],
 	"numbers": ["Линия %s м, урон %s.", [[&"probe_module/reach", ModuleDef.DECIMAL], [&"probe_module/damage", ModuleDef.DAMAGE]]],
 }
@@ -104,11 +107,24 @@ func _reads_its_row() -> void:
 	check(drawn, "the offer of augments draws it")
 	var audio := AudioDirector.new()
 	add_node(audio)
-	check_eq(audio.shot_sound(MODULE), &"rail_shot", "its shot's sound its row's")
+	check_eq(audio.shot_sound(MODULE), &"ram_cast", "its shot's sound its row's: its own cast, its files there")
+	check_eq(ModuleDb.get_def(MODULE).sound, &"rail_shot", "the shot's sound behind the cast its row's")
+	_stuns_by_its_row()
 	check(ShooterEffects.is_reach(&"probe_module/reach"), "its reach a Knob.REACH")
 	check(not ShooterEffects.is_reach(&"probe_module/damage"), "its damage none")
 	Tuning.add_modifier(SOURCE, &"module/reach_scale", Tuning.Op.SET, 1.5)
 	check_near(ShooterEffects.reach_of(&"probe_module/reach"), 1.5, "«Дальнобой» lengthens it")
+	Tuning.remove_modifiers(SOURCE)
+
+
+## Level 3's stun by its row (`level_stun`): its drum hit stuns `module/probe_module/stun` seconds (ModuleLevels).
+func _stuns_by_its_row() -> void:
+	var levels: Node = MODULE_LEVELS.new()
+	add_node(levels)
+	var foe := _enemy(Vector3(3.0, 0.0, 3.0))
+	Tuning.add_modifier(SOURCE, &"module/probe_module/stun", Tuning.Op.SET, 0.5)
+	Events.enemy_hit.emit(foe, HitInfo.make(1.0, HitInfo.KIND_DRUM, _player, Vector3.ZERO, 0.0, MODULE))
+	check(foe.is_stunned(), "its hit stuns at level 3 by its row")
 	Tuning.remove_modifiers(SOURCE)
 
 

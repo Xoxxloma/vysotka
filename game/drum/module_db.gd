@@ -57,6 +57,7 @@ const CATEGORY_COLORS: Dictionary[StringName, Color] = {
 const ROWS: Array[Dictionary] = [
 	{
 		"id": &"wave", "title": "Импульс Гарина", "short": "Импульс", "category": IMPACT,
+		"level_stun": true,
 		"strong": false, "handmade": false, "effect": "res://drum/effects/wave.gd",
 		"text": "Ранит и отбрасывает всех вокруг героя.",
 		"style": &"heavy", "augment": 1, "starts_open": true, "line": "Волна вокруг героя отбрасывает толпу.",
@@ -66,11 +67,13 @@ const ROWS: Array[Dictionary] = [
 	},
 	{
 		"id": &"ram", "title": "Таран", "category": IMPACT,
+		"cast_sound": &"ram_cast",
 		"strong": false, "handmade": true, "effect": "res://drum/effects/ram.gd",
 		"text": "Рывок по прицелу, герой неуязвим в полёте; ранит и разбрасывает всех на пути.",
 	},
 	{
 		"id": &"uppercut", "title": "Апперкот", "category": IMPACT,
+		"cast_sound": &"uppercut_cast",
 		"strong": true, "handmade": false, "effect": "res://drum/effects/uppercut.gd",
 		"text": "Подбрасывает врагов в дуге перед героем: они не действуют.",
 	},
@@ -95,6 +98,7 @@ const ROWS: Array[Dictionary] = [
 	},
 	{
 		"id": &"stim", "title": "Стимулятор", "category": BODY,
+		"cast_sound": &"stim_cast",
 		"strong": false, "handmade": false, "effect": "res://drum/effects/stim.gd",
 		"text": "Мгновенно лечит.",
 	},
@@ -118,11 +122,13 @@ const ROWS: Array[Dictionary] = [
 	},
 	{
 		"id": &"rage", "title": "Ярость", "category": MAD,
+		"cast_sound": &"rage_cast",
 		"strong": true, "handmade": false, "effect": "res://drum/effects/rage.gd",
 		"text": "Удвоенный урон кулаков на несколько секунд; добавляет психоз.",
 	},
 	{
 		"id": &"rewind", "title": "Перемотка", "category": RARE,
+		"cast_sound": &"rewind_cast",
 		"strong": true, "handmade": false, "effect": "res://drum/effects/rewind.gd",
 		"text": "Возвращает героя туда, где он был несколько секунд назад, со здоровьем того момента.",
 	},
@@ -133,6 +139,7 @@ const ROWS: Array[Dictionary] = [
 const PRESET_ROWS: Array[Dictionary] = [
 	{
 		"id": &"lunge", "title": "Стриж", "category": IMPACT,
+		"level_stun": true,
 		"strong": false, "handmade": false, "guard": ModuleDef.GUARD_HALF_STILL, "effect": "res://drum/effects/lunge.gd",
 		"text": "Герой пролетает 9 м по прицелу, неуязвим; полоса за ним взрывается — 30 каждому, в конце взрыв 30 в 2,5 м.",
 		"style": &"agile", "sound": &"lunge_shot", "directed": true, "augment": 2, "starts_open": true,
@@ -153,6 +160,7 @@ const PRESET_ROWS: Array[Dictionary] = [
 	# Rules §8яо.1: the hero's grey projection at the aim (Decoy).
 	{
 		"id": &"decoy", "title": "Манекен", "category": BODY,
+		"cast_sound": &"decoy_cast",
 		"strong": false, "handmade": false, "effect": "res://drum/effects/decoy.gd",
 		"text": "Серая проекция героя в точке прицела: 4 с враги в 8 м бьют её, а не героя.",
 		"style": &"agile", "thrown": true, "augment": 8,
@@ -164,6 +172,7 @@ const PRESET_ROWS: Array[Dictionary] = [
 	# Rules §8яо.2: the world slower, the hero as ever (drum/slowtime.gd, WorldTime).
 	{
 		"id": &"slowtime", "title": "Четвёртое измерение", "short": "Измерение", "category": RARE,
+		"cast_sound": &"slowtime_cast",
 		"strong": true, "handmade": false, "effect": "res://drum/effects/slowtime.gd",
 		"text": "1 с всё вокруг медленнее на 80 %: враги, снаряды, лучи, опасности. Герой — как был; с боссом — вдвое короче.",
 		"augment": 9, "starts_open": true,
@@ -512,6 +521,12 @@ static func always_overclocked(id: StringName) -> bool:
 static func at_cursor(id: StringName) -> bool:
 	var def := get_def(id)
 	return def != null and def.at_cursor()
+
+
+## Level 3's stun (its row's `level_stun`): module `id`'s hit stuns `module/<id>/stun` seconds; false for no module.
+static func level_stun(id: StringName) -> bool:
+	var def := get_def(id)
+	return def != null and def.level_stun
 
 
 ## §8ящ: a chamber with a direction (its row's `directed`): its aim drawn on the floor.

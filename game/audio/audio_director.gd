@@ -494,11 +494,10 @@ func _bind_hero_and_drum() -> void:
 
 ## §8яб.8: the sound of module `module`'s shot - its own (its row's `sound`; the impulse and the passives: the wave's).
 func shot_sound(module: StringName) -> StringName:
-	# The chambers' own casts once their files are there.
-	var cast: StringName = HERO_WORLD.MORE.CASTS.get(module, &"")
-	if cast != &"" and not files.streams_of(cast).is_empty():
-		return cast
 	var def := ModuleDb.get_def(module)
+	# A chamber's own cast (its row's `cast_sound`) once its files are there.
+	if def != null and def.cast_sound != &"" and not files.streams_of(def.cast_sound).is_empty():
+		return def.cast_sound
 	return def.sound if def != null and def.sound != &"" else &"shot_wave"
 
 

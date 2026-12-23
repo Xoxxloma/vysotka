@@ -118,9 +118,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"thorns/push_l3": 16.0,
 }
 
-## Level 3's stun on a hit: the modules whose hit stuns (`module/<id>/stun`).
-const STUNS: Array[StringName] = [&"wave", &"lunge"]
-
 var _controller: DrumController
 var _effects: ModuleEffects
 var _player: Node3D
@@ -261,9 +258,9 @@ func refresh() -> void:
 				Tuning.add_modifier(SOURCE, key, Tuning.Op.ADD, value - base)
 
 
-## Level 3: «Импульс», «Стриж» - their hit stuns (`module/<id>/stun` s).
+## Level 3: a module of the row's `level_stun` («Импульс», «Стриж») - its hit stuns (`module/<id>/stun` s).
 func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
-	if hit == null or hit.kind != HitInfo.KIND_DRUM or not STUNS.has(hit.tag):
+	if hit == null or hit.kind != HitInfo.KIND_DRUM or not ModuleDb.level_stun(hit.tag):
 		return
 	var seconds := Tuning.f(StringName("module/%s/stun" % hit.tag), 0.0)
 	var foe := enemy as Enemy
