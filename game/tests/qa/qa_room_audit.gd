@@ -54,7 +54,7 @@ const WIDE_FALLBACK := 0.65
 const BRUTE_SCRIPT := "res://enemies/brute.gd"
 ## Its walk in as Enemy.enter_from() takes it (constants read from these scripts at run time).
 const ENEMY_SCRIPT := "res://enemies/enemy.gd"
-const ENTRY_SCRIPT := "res://rooms/entry_point.gd"
+const ENTRY_SCRIPT := "res://rooms/entry_points.gd"
 ## The walk in sampled this often for the body's room in the layout.
 const WALK_STEP := 0.2
 ## Rules 8я-и: the way's line this far from the wall free for the widest body too
