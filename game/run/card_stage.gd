@@ -20,8 +20,6 @@ const RUNS := "runs"
 const WINS := "wins_t%d"
 const WINS_ROOF := "wins_roof"
 
-## The style marks: a module with none is neutral (its ceiling 3 a stage earlier).
-const MARKS := preload("res://run/card_marks.gd")
 ## A module's top level.
 const MODULE_TOP := 3
 
@@ -139,5 +137,5 @@ static func module_cap(id: StringName, at: int = -1) -> int:
 		1, 2:
 			return 2
 		3:
-			return MODULE_TOP if MARKS.style_of(id) == &"" else 2
+			return MODULE_TOP if ModuleDb.style_of(id) == &"" else 2
 	return MODULE_TOP

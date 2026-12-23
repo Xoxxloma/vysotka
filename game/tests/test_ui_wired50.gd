@@ -168,7 +168,7 @@ func test_every_card_keeps_its_marks_within_itself() -> bool:
 		if Styles.style_of(id) != &"":
 			card["style"] = LONGEST_STYLE
 		cards.append(card)
-	for id in ModuleDb.AUGMENT_ACTIVES + ModuleDb.passive_ids():
+	for id in ModuleDb.augment_actives() + ModuleDb.passive_ids():
 		var card := _augment(id, true)
 		card["style"] = LONGEST_STYLE
 		card["level"] = 2

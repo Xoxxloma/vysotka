@@ -90,14 +90,6 @@ const SYNTH_OF: Dictionary[StringName, StringName] = {&"brute_charge_windup": &"
 ## sound for the rest only.
 var _strike_on_armour: int = 0
 
-## §8яб.8: the chambers' own shots (module -> sound of SfxPlayer).
-const SHOT_SOUNDS: Dictionary[StringName, StringName] = {
-	&"lunge": &"lunge_shot", &"stun": &"jam_shot", &"chain": &"bolt_shot", &"casing": &"casing_shot",
-	&"arson": &"canister_shot",
-	# §8яу.32: the long-range chambers' own; the hook's pull - harpoon_pull (drum/reach_casts.gd).
-	&"rail": &"rail_shot", &"harpoon": &"harpoon_shot",
-}
-
 
 func _ready() -> void:
 	# Register every key now so the debug HUD lists them from the first frame.
@@ -500,13 +492,14 @@ func _bind_hero_and_drum() -> void:
 			_effects.screen_discharged.connect(files.play.bind(&"cursed_shot", Vector3.INF))
 
 
-## §8яб.8: the sound of module `module`'s shot - its own (the impulse and the passives: the wave's).
+## §8яб.8: the sound of module `module`'s shot - its own (its row's `sound`; the impulse and the passives: the wave's).
 func shot_sound(module: StringName) -> StringName:
 	# The chambers' own casts once their files are there.
 	var cast: StringName = HERO_WORLD.MORE.CASTS.get(module, &"")
 	if cast != &"" and not files.streams_of(cast).is_empty():
 		return cast
-	return SHOT_SOUNDS.get(module, &"shot_wave")
+	var def := ModuleDb.get_def(module)
+	return def.sound if def != null and def.sound != &"" else &"shot_wave"
 
 
 func _on_player_hit(hit: HitInfo) -> void:

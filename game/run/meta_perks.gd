@@ -235,10 +235,9 @@ const TUNING: Dictionary[StringName, float] = {
 	# (run/meta_presets.gd RUNS_15) at the shelter's door, not the save's; 0 off.
 	&"meta/start_preset": 0.0,
 }
-## The active augmentations in the choice from the start of the game (§8л.10; §8яо
-## «Четвёртое измерение», §8яу.32 «Гиперболоид» and «Гарпун»; §8л.15: «Манекен» is
-## bought); the others come in as the engineer sells them.
-const POOL_START: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"slowtime", &"rail", &"harpoon"]
+## The active augmentations in the choice from the start of the game are those whose ModuleDb row says so
+## (`starts_open`: §8л.10; §8яо «Четвёртое измерение», §8яу.32 «Гиперболоид» and «Гарпун»; §8л.15: «Манекен» is
+## bought); the others come in as the engineer sells them (POOL_BOUGHT).
 const POOL_BOUGHT: Dictionary[StringName, StringName] = {
 	&"mod_arson": &"arson",
 	&"mod_casing": &"casing",
@@ -807,7 +806,7 @@ static func augment_pool() -> Array[StringName]:
 		return ModuleDb.augment_actives()
 	var out: Array[StringName] = []
 	for id in ModuleDb.augment_actives():
-		if POOL_START.has(id):
+		if ModuleDb.get_def(id).starts_open:
 			out.append(id)
 			continue
 		for perk: StringName in POOL_BOUGHT:

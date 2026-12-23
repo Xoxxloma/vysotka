@@ -523,8 +523,8 @@ func carried_modules() -> Array[StringName]:
 	return out
 
 
-## The module of a dead elite of the tier: one of TIER_MODULES that neither the
-## drum, nor the floor of this room, nor the hero's hands have, nor `exclude`;
+## The module of a dead elite of the tier (rules §8а.10, §8б.17: the active pool, ModuleDb.augment_actives; §8яо:
+## «Манекен» too) - one that neither the drum, nor the floor of this room, nor the hero's hands have, nor `exclude`;
 ## NONE when none is left.
 func tier_module(rng: RandomNumberGenerator, exclude: Array[StringName] = []) -> StringName:
 	var taken: Array[StringName] = exclude.duplicate()
@@ -534,7 +534,7 @@ func tier_module(rng: RandomNumberGenerator, exclude: Array[StringName] = []) ->
 		taken.append(lying.module_id)
 	taken.append_array(d.run.carried)
 	var free: Array[StringName] = []
-	for id in RunDirector.TIER_MODULES:
+	for id in ModuleDb.augment_actives():
 		if not taken.has(id):
 			free.append(id)
 	return free[rng.randi_range(0, free.size() - 1)] if not free.is_empty() else ModuleDb.NONE

@@ -591,7 +591,7 @@ func test_the_module_before_the_climb_is_not_the_wave() -> bool:
 	await _build()
 	for attempt in 30:
 		var id := _director.tier_module(_director.run.rng(RunState.STREAM_TIER + 3 + attempt), [&"wave"] as Array[StringName])
-		check(id != &"wave" and RunDirector.TIER_MODULES.has(id), "of the pool, not the wave: %s" % id)
+		check(id != &"wave" and ModuleDb.augment_actives().has(id), "of the pool, not the wave: %s" % id)
 	return true
 
 

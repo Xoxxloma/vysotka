@@ -8,10 +8,13 @@ const TUNING: Dictionary[StringName, float] = {
 	&"mod/uppercut_damage": 15.0,
 	&"mod/uppercut_stun": 1.0,
 }
+## Its metres «Дальнобой» and an overclock lengthen (docs/engineering.md §14 П9).
+const KNOB_TRAITS: Dictionary[StringName, StringName] = {&"mod/uppercut_range": Knob.REACH}
 
 
 func _init() -> void:
 	tuning = TUNING
+	knob_traits = KNOB_TRAITS
 
 
 func cast(shot: Shot) -> void:

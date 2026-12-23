@@ -52,6 +52,8 @@ class Form:
 var id: StringName = &""
 ## Its knobs and their defaults (its TUNING, set as it is made); none of its own: empty.
 var tuning: Dictionary[StringName, float] = {}
+## Its knobs' traits (its KNOB_TRAITS, Knob: a reach «Дальнобой» lengthens); none: empty.
+var knob_traits: Dictionary[StringName, StringName] = {}
 
 
 ## The effect of module `module_id` by its row's script, made anew; null when its row names none.

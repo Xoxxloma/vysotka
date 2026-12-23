@@ -110,8 +110,6 @@ const CLIMB_MODULE := &"module"
 const CLIMB_HP := &"hp"
 const CLIMB_THINGS: Dictionary[StringName, StringName] = {&"meta/module_price": CLIMB_MODULE, &"meta/hp_price": CLIMB_HP}
 const OFFER_HP := &"RUN_OFFER_HP"
-## Rules §8а.10, §8б.17: the modules an elite of the tier drops and «Перед подъёмом» sells - the active pool (§8яо: «Манекен» too).
-const TIER_MODULES: Array[StringName] = ModuleDb.AUGMENT_ACTIVES
 const CAPTION_CARRIED := &"RUN_CAPTION_CARRIED"
 const CAPTION_UPGRADE := &"RUN_CAPTION_UPGRADE"
 ## Where an upgrade is looked for (upgrade_spot): this far around the centre, on

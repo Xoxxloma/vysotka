@@ -64,7 +64,7 @@ func _lost(enemy: Enemy) -> float:
 func test_the_two_in_the_tables() -> bool:
 	for id: StringName in [&"rail", &"harpoon"]:
 		check(ModuleDb.augment_actives().has(id), "§8яу.32 `%s` an active augmentation" % id)
-		check(MetaPerks.POOL_START.has(id), "§8яу.32 `%s` in the choice from tier 1" % id)
+		check(ModuleDb.get_def(id).starts_open, "§8яу.32 `%s` in the choice from tier 1" % id)
 		check(not ModuleDb.get_def(id).passive, "`%s` fires" % id)
 	check_eq(ModuleDb.get_def(&"rail").title, "Гиперболоид", "the author's name (task 50, «Имена»)")
 	check_eq(ModuleDb.get_def(&"harpoon").title, "Гарпун", "and the hook's")

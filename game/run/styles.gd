@@ -31,7 +31,7 @@ static func on() -> bool:
 
 ## The style of card `id`, &"" for a neutral one or a crossing.
 static func style_of(id: StringName) -> StringName:
-	var mark := MARKS.style_of(id)
+	var mark := ModuleDb.style_of(id)
 	return mark if mark != &"" else StyleCards.style_of(id)
 
 
@@ -162,7 +162,7 @@ static func held_back(run: RunState, _gift: bool = false) -> Array[StringName]:
 	var out: Array[StringName] = []
 	if run != null and run.style_only != &"":
 		var every: Array[StringName] = StyleCards.all_ids()
-		every.append_array(MARKS.STYLE_OF.keys())
+		every.append_array(ModuleDb.marked_ids())
 		for id in every:
 			if not allowed(run, id) and not out.has(id):
 				out.append(id)

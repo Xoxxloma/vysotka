@@ -26,7 +26,7 @@ const LETTERS_ONLY: Array[StringName] = [&"ram", &"uppercut", &"stim", &"rage", 
 
 static func _ids() -> Array[StringName]:
 	var out: Array[StringName] = []
-	out.append_array(ModuleDb.AUGMENT_ACTIVES)
+	out.append_array(ModuleDb.augment_actives())
 	out.append_array(ModuleDb.passive_ids())
 	out.append(ChamberIcon.EMPTY_ID)
 	for id in TASK_50:
@@ -173,7 +173,7 @@ func test_the_drum_wears_its_icons() -> bool:
 ## Every augment's card wears its icon: the actives' teal, the passives' dim.
 func test_the_augment_cards_wear_them() -> bool:
 	var cards: Array[Dictionary] = []
-	for id in ModuleDb.AUGMENT_ACTIVES:
+	for id in ModuleDb.augment_actives():
 		cards.append({"id": id, "kind": CardKind.ACTIVE, "title": ModuleDb.get_def(id).title, "line": "—"})
 	for id in ModuleDb.passive_ids():
 		cards.append({"id": id, "kind": CardKind.PASSIVE, "title": ModuleDb.get_def(id).title, "line": "—"})

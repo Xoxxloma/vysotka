@@ -21,18 +21,25 @@ const TUNING: Dictionary[StringName, float] = {
 	## How many of the first on the line are hooked (raised by the module's level, ModuleLevels).
 	&"module/harpoon/hooks": 1.0,
 }
+## Its metres «Дальнобой» and an overclock lengthen (docs/engineering.md §14 П9).
+const KNOB_TRAITS: Dictionary[StringName, StringName] = {
+	&"module/harpoon/reach": Knob.REACH,
+	&"module/harpoon/width": Knob.REACH,
+	&"module/harpoon/splash_radius": Knob.REACH,
+}
 ## One the pulls move at half (Traits.HALF_PULL: a brute and its kin) comes at this share of the pull's speed.
 const HEAVY_PULL := 0.5
 ## A pull that never gets there (a body stuck on a wall's corner) ends after its way's time and this.
 const PULL_SLACK := 1.0
 ## Within this of its stop the pull is over.
 const ARRIVED := 0.1
-## The hook bit and pulls: its cable taut and reeled in (SfxPlayer; the shots' own - AudioDirector.SHOT_SOUNDS).
+## The hook bit and pulls: its cable taut and reeled in (SfxPlayer; the shot's own - its ModuleDb row's `sound`).
 const PULL_SOUND := &"harpoon_pull"
 
 
 func _init() -> void:
 	tuning = TUNING
+	knob_traits = KNOB_TRAITS
 
 
 func cast(shot: Shot) -> void:

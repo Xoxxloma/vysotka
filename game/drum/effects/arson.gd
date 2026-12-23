@@ -13,6 +13,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"mod/canister_radius": 2.0,
 	&"mod/arson_tick_sec": 0.25,
 }
+## Its metres «Дальнобой» and an overclock lengthen (docs/engineering.md §14 П9).
+const KNOB_TRAITS: Dictionary[StringName, StringName] = {&"mod/canister_radius": Knob.REACH}
 ## What it throws (its landing's kind, ModuleEffect.landed).
 const THROW_KIND := &"canister"
 ## The pool fades out over its last this many seconds.
@@ -61,6 +63,7 @@ class Burn:
 
 func _init() -> void:
 	tuning = TUNING
+	knob_traits = KNOB_TRAITS
 
 
 func cast(shot: Shot) -> void:

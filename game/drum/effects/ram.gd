@@ -11,6 +11,11 @@ const TUNING: Dictionary[StringName, float] = {
 	&"mod/ram_damage": 30.0,
 	&"mod/ram_knockback": 10.0,
 }
+## Its metres «Дальнобой» and an overclock lengthen (docs/engineering.md §14 П9).
+const KNOB_TRAITS: Dictionary[StringName, StringName] = {
+	&"mod/ram_distance": Knob.REACH,
+	&"mod/ram_width": Knob.REACH,
+}
 ## The flight keeps sweeping this long after its time is up: it ends on a tick.
 const GRACE_SEC := 0.05
 
@@ -29,6 +34,7 @@ var _trace: TRACES.Trace
 
 func _init() -> void:
 	tuning = TUNING
+	knob_traits = KNOB_TRAITS
 
 
 func cast(shot: Shot) -> void:

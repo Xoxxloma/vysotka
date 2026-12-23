@@ -144,7 +144,7 @@ func _setup(run_seed: int) -> bool:
 	no_hit_stop()
 	await stage()
 	# The chamber in the game (its knobs are read once it is cast - default_of() is 0 before that).
-	if not ModuleDb.AUGMENT_ACTIVES.has(&"slowtime"):
+	if not ModuleDb.augment_actives().has(&"slowtime"):
 		pending("§8яо.2 «Четвёртое измерение» - awaits slowtime/sec in the game")
 		await finish()
 		return false

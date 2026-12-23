@@ -150,7 +150,8 @@ func test_the_fight_meets_all_six() -> bool:
 	check(chamber >= 0, "control: a chamber takes «Синтез»")
 	drum.install(chamber, &"heartburst")
 	drum.hammer = chamber
-	check(ModuleEffects.THROWN_MODULES.has(_controller.shot_under_hammer()), "control: «Синтез» under the hammer: %s" % _controller.shot_under_hammer())
+	var under := ModuleDb.get_def(_controller.shot_under_hammer())
+	check(under != null and under.thrown, "control: «Синтез» under the hammer: %s" % _controller.shot_under_hammer())
 	check(await _seen_within(FirstHints.AIM_CHAMBER, 1.0), "§А9 the first throw chamber")
 	# An ampoule that may be pricked.
 	_controller.set_psychosis_total(60.0)

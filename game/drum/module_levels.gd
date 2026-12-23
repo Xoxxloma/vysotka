@@ -118,35 +118,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"thorns/push_l3": 16.0,
 }
 
-## The keys each augment's level moves (their `_l2`, `_l3` knobs in TUNING; a level without one keeps the one below):
-## while the drum holds the module at a level, an ADD of the difference on the key (the overclock's MUL stays on top).
-## Level 1 is the key's own default.
-const GROWS: Dictionary[StringName, Array] = {
-	&"wave": [&"module/wave/radius", &"module/wave/stun"],
-	&"lunge": [&"module/lunge/stun"],
-	&"stun": [&"module/stun/cone_deg", &"module/stun/range", &"module/stun/seconds"],
-	&"heartburst": [&"mod/synth_radius"],
-	&"chain": [&"module/chain/targets"],
-	&"arson": [&"module/arson/sec", &"mod/canister_radius"],
-	&"casing": [&"module/casing/hits", &"module/casing/push"],
-	&"decoy": [&"decoy/sec", &"decoy/burst"],
-	&"slowtime": [&"slowtime/sec", &"slowtime/slow"],
-	&"rail": [&"module/rail/width"],
-	&"harpoon": [&"module/harpoon/splash", &"module/harpoon/hooks"],
-	&"kinetic": [&"aug/kinetic/radius", &"aug/kinetic/damage"],
-	&"nozzle": [&"aug/nozzle/boost", &"aug/nozzle/sec"],
-	&"chapaev": [&"aug/chapaev/damage", &"aug/chapaev/push"],
-	&"utilizer": [&"aug/utilizer/heal", &"aug/utilizer/scrap"],
-	&"neverov_break": [&"aug/neverov_break/blows", &"aug/neverov_break/cooldown"],
-	&"five_year": [&"aug/five_year/cut"],
-	&"doubler": [&"doubler/every", &"doubler/scale"],
-	&"ricochet": [&"ricochet/scale", &"ricochet/radius"],
-	&"vent": [&"aug/vent/floor", &"aug/vent/heal"],
-	&"whisper": [&"aug/whisper/psychosis", &"aug/whisper/burst"],
-	&"counter": [&"aug/counter/stun", &"aug/counter/pass", &"aug/counter/radius"],
-	&"screen": [&"aug/screen/push", &"aug/screen/hits"],
-	&"thorns": [&"thorns/share", &"thorns/push"],
-}
 ## Level 3's stun on a hit: the modules whose hit stuns (`module/<id>/stun`).
 const STUNS: Array[StringName] = [&"wave", &"lunge"]
 
@@ -264,14 +235,16 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Node3D) -
 	refresh()
 
 
-## The keys of the augments the drum holds laid at their levels (GROWS); none for
-## one at level 1. Called on every change of the drum (a shot, a click, a choice).
+## The keys of the augments the drum holds laid at their levels (each row's `levels`, ModuleDb.levels_of: while the
+## drum holds the module at a level, an ADD of the difference on the key, the overclock's MUL on top; a level without
+## its `_l2`/`_l3` knob keeps the one below; level 1 the key's own default); none for one at level 1. Called on every
+## change of the drum (a shot, a click, a choice).
 func refresh() -> void:
 	var held: Array[String] = []
 	if is_instance_valid(_controller) and _controller.drum != null:
 		for id in _controller.drum.module_ids():
 			var level := _controller.drum.level_of(id)
-			if level >= 2 and GROWS.has(id):
+			if level >= 2 and not ModuleDb.levels_of(id).is_empty():
 				held.append("%s:%d" % [id, level])
 	var laid := ",".join(held)
 	if laid == _laid:
@@ -281,7 +254,7 @@ func refresh() -> void:
 	for entry in held:
 		var parts := entry.split(":")
 		var level := int(parts[1])
-		for key: StringName in GROWS[StringName(parts[0])]:
+		for key: StringName in ModuleDb.levels_of(StringName(parts[0])):
 			var base := Tuning.base(key, default_of(key))
 			var value := value_at(key, level, base)
 			if not is_equal_approx(value, base):

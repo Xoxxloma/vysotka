@@ -543,7 +543,7 @@ foreign-id | game/art/nomenklatura_look.gd | 1 | game-developer-3 | step 1
 foreign-id | game/art/poster_look.gd | 1 | game-developer-3 | step 4
 foreign-id | game/art/room_look.gd | 3 | game-developer-3 | step 4
 foreign-id | game/art/shock_look.gd | 7 | game-developer-3 | step 1
-foreign-id | game/audio/audio_director.gd | 9 | game-developer | step 5
+foreign-id | game/audio/audio_director.gd | 2 | game-developer | step 5
 foreign-id | game/audio/enemy_sfx.gd | 12 | game-developer | step 5
 foreign-id | game/audio/hero_world_sounds.gd | 2 | game-developer | step 5
 foreign-id | game/audio/more_sfx.gd | 9 | game-developer | step 5
@@ -556,9 +556,7 @@ foreign-id | game/drum/drum.gd | 7 | game-developer | step 2
 foreign-id | game/drum/drum_controller.gd | 2 | game-developer | step 2
 foreign-id | game/drum/hot_billet.gd | 1 | game-developer | step 2
 foreign-id | game/drum/hot_billet_look.gd | 1 | game-developer | step 2
-foreign-id | game/drum/module_effects.gd | 8 | game-developer | step 2
-foreign-id | game/drum/module_levels.gd | 30 | game-developer | step 2
-foreign-id | game/drum/module_lines.gd | 37 | game-developer | step 2
+foreign-id | game/drum/module_levels.gd | 6 | game-developer | step 2
 foreign-id | game/drum/next_shot.gd | 3 | game-developer | step 2
 foreign-id | game/drum/psychosis_loop.gd | 1 | game-developer | step 2
 foreign-id | game/drum/shooter_effects.gd | 3 | game-developer | step 2
@@ -614,7 +612,7 @@ foreign-id | game/run/archive.gd | 32 | game-developer | step 3
 foreign-id | game/run/bosses/brigade_room.gd | 3 | game-developer-3 | step 3
 foreign-id | game/run/bosses/trio_room.gd | 2 | game-developer-3 | step 3
 foreign-id | game/run/brute_share.gd | 2 | game-developer | step 3
-foreign-id | game/run/card_marks.gd | 42 | game-developer | step 3
+foreign-id | game/run/card_marks.gd | 2 | game-developer | step 3
 foreign-id | game/run/cards/crossings.gd | 12 | game-developer | step 3
 foreign-id | game/run/decree.gd | 11 | game-developer | step 3
 foreign-id | game/run/decrees/appointment.gd | 1 | game-developer | step 3
@@ -638,7 +636,7 @@ foreign-id | game/run/easter/night_shift.gd | 3 | game-developer | step 3
 foreign-id | game/run/fight_metrics.gd | 40 | game-developer | step 3
 foreign-id | game/run/foreman_norm.gd | 1 | game-developer | step 3
 foreign-id | game/run/house_memory.gd | 11 | game-developer | step 3
-foreign-id | game/run/meta_perks.gd | 13 | game-developer | step 3
+foreign-id | game/run/meta_perks.gd | 6 | game-developer | step 3
 foreign-id | game/run/neighbour_talks.gd | 1 | game-developer | step 3
 foreign-id | game/run/office_force.gd | 66 | game-developer | step 3
 foreign-id | game/run/palace_force.gd | 46 | game-developer | step 3
@@ -2355,7 +2353,6 @@ static-state | game/core/save/meta_store.gd | 4 | game-developer | step 1
 static-state | game/core/save/save_file.gd | 4 | game-developer | step 1
 static-state | game/drum/hot_billet_look.gd | 1 | game-developer | step 2
 static-state | game/drum/psychosis.gd | 1 | game-developer | step 2
-static-state | game/drum/shooter_effects.gd | 1 | game-developer | step 2
 static-state | game/enemies/bell_trio.gd | 2 | game-developer | step 1
 static-state | game/enemies/boss.gd | 1 | game-developer | step 1
 static-state | game/enemies/boss_knife.gd | 2 | game-developer | step 1

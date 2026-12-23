@@ -274,7 +274,7 @@ const TASK_34: Array[StringName] = [&"decoy", &"slowtime", &"thorns"]
 
 
 static func _have(ids: Array[StringName]) -> Array[StringName]:
-	var known: Array = ModuleDb.ids() + Array(ModuleDb.AUGMENT_ACTIVES)
+	var known: Array = ModuleDb.ids() + Array(ModuleDb.augment_actives())
 	var out: Array[StringName] = []
 	for id in ids:
 		if not TASK_34.has(id) or known.has(id):

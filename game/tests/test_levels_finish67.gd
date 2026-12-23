@@ -203,7 +203,7 @@ func test_an_augment_s_line_by_level() -> bool:
 	check(LINES.augment_line(&"wave", 1).ends_with("Радиус 5 м, урон 25."), "level 1's numbers: %s" % LINES.augment_line(&"wave", 1))
 	check(LINES.augment_line(&"wave", 2).ends_with("Радиус 5,5 м, урон 31."), "§8яу.61 level 2: 5.5 m, ×1.25: %s" % LINES.augment_line(&"wave", 2))
 	check(LINES.augment_line(&"wave", 3).contains("оглушает на 0,5 с"), "level 3 says its stun: %s" % LINES.augment_line(&"wave", 3))
-	check_eq(LINES.augment_line(&"wave"), ModuleDb.AUGMENT_LINES[&"wave"], "no level: the words alone")
+	check_eq(LINES.augment_line(&"wave"), ModuleDb.get_def(&"wave").line, "no level: the words alone")
 	var card := {"id": &"wave"}
 	LINES.card_level(card, _controller.drum, &"wave")
 	check_eq([card.get("level"), card.get("level_from")], [2, 1], "control: a held one's rise")

@@ -215,10 +215,12 @@ func test_the_pool_of_actives() -> bool:
 	MetaStore.set_steps(&"mod_decoy", 1)
 	check(MetaPerks.augment_pool().has(&"decoy"), "§8л.15 «Манекен» bought: in the pool")
 	Tuning.set_value(&"meta/enabled", 0.0)
-	check_eq(MetaPerks.augment_pool().size(), 7, "meta/enabled 0: the seven")
+	var opening: Array[StringName] = []
+	opening.assign(ModuleDb.augment_actives().filter(func(id: StringName) -> bool: return ModuleDb.get_def(id).starts_open))
+	check_eq(MetaPerks.augment_pool(), opening, "meta/enabled 0: the start's own (each row's starts_open)")
 	Tuning.set_value(&"meta/enabled", 1.0)
 	Tuning.set_value(&"meta/perks", 0.0)
-	check_eq(MetaPerks.augment_pool().size(), 12, "meta/perks 0: all twelve (§8яу.19: «Белый шум»)")
+	check_eq(MetaPerks.augment_pool(), ModuleDb.augment_actives(), "meta/perks 0: every active augment (§8яу.19: «Белый шум» too)")
 	var drum := Drum.new()
 	var rng := RandomNumberGenerator.new()
 	for i in 30:

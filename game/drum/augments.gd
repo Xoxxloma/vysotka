@@ -132,7 +132,7 @@ static func draw_offer(drum: Drum, rng: RandomNumberGenerator, count: int = 3, a
 	var held := drum.module_ids()
 	var opens := held.any(func(id: StringName) -> bool: return drum.is_overclocked(id))
 	var style: StringName = only if only is StringName else &""
-	var fits := func(id: StringName) -> bool: return style == &"" or MARKS.style_of(id) in [&"", style]
+	var fits := func(id: StringName) -> bool: return style == &"" or ModuleDb.style_of(id) in [&"", style]
 	var up := func(id: StringName) -> bool: return raises and held.has(id) and LEVELS.can_raise(drum, id)
 	var actives: Array[StringName] = []
 	var drawn_from: Array[StringName] = active_pool if not active_pool.is_empty() else ModuleDb.augment_actives()
@@ -156,7 +156,7 @@ static func draw_offer(drum: Drum, rng: RandomNumberGenerator, count: int = 3, a
 	both.append_array(ups)
 	# Step 2 (§8яс, «Заявка»): `slots` places of the leading style.
 	for slot in mini(slots, count):
-		var lead := MARKS.draw_one(both, leading, rng, MARKS.style_of)
+		var lead := MARKS.draw_one(both, leading, rng, ModuleDb.style_of)
 		if lead != &"":
 			actives.erase(lead)
 			passives.erase(lead)

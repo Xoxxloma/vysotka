@@ -82,7 +82,7 @@ func _place(run_seed: int) -> Node3D:
 	no_hit_stop()
 	await stage()
 	# The chamber in the game (its knobs are read once a copy stands - default_of() is 0 before that).
-	if not ModuleDb.AUGMENT_ACTIVES.has(DECOY):
+	if not ModuleDb.augment_actives().has(DECOY):
 		pending("§8яо.1 «Манекен» - awaits decoy/sec in the game")
 		await finish()
 		return null

@@ -1,7 +1,7 @@
-## Rules §8яс: the style marks of the drum's modules and the teacher's perks (docs/catalog.md's «Стили»; the
-## neutral ones and a boss's trophy none, §8яф.5; a card's is its row's), the styles' step and the cards' power
-## (§8ян.7). A model under the drum: its choices read a module's style and the step here; the cards, their caps
-## (TierRewards) and the dash's strips read the power. class_name for F1 (register_every_knob: TUNING).
+## Rules §8яс: the style marks of the teacher's perks (docs/catalog.md's «Стили»; a module's is its ModuleDb row's, a
+## card's its row's; the neutral ones and a boss's trophy none, §8яф.5), the styles' step and the cards' power
+## (§8ян.7). A model under the drum: its choices read the step here; the cards, their caps (TierRewards) and the
+## dash's strips read the power. class_name for F1 (register_every_knob: TUNING).
 class_name CardMarks
 extends RefCounted
 
@@ -12,21 +12,12 @@ const STEP_KEY := &"upgrade/styles_step"
 const POWER := &"upgrade/power"
 const TUNING: Dictionary[StringName, float] = {STEP_KEY: 2.0, POWER: 1.5}
 
-## The marks of the drum's modules and the teacher's perks («Помеха» the shooter's, «Манекен» the agile's, «Керогаз»
-## the heavyweight's); a card's is its row's "style" (StyleCards, Styles.style_of). Not here: the neutral ones
-## (casing, slowtime, screen; dezhurny, peremena). §8яу.17: the psychosis ones Псих's.
-const STYLE_OF: Dictionary[StringName, StringName] = {
-	# Тяжеловес: augmentations, the teacher's perk.
-	&"wave": &"heavy", &"arson": &"heavy", &"harpoon": &"heavy", &"chapaev": &"heavy", &"utilizer": &"heavy", &"thorns": &"heavy",
+## The marks of the teacher's perks (a module's is its row's "style", ModuleDb.style_of; a card's its row's
+## "style", StyleCards, Styles.style_of). Not here: the neutral ones (dezhurny, peremena).
+const PERK_STYLES: Dictionary[StringName, StringName] = {
 	&"shpargalka": &"heavy",
-	# Ловкач.
-	&"lunge": &"agile", &"decoy": &"agile", &"kinetic": &"agile", &"nozzle": &"agile", &"counter": &"agile",
-	# Стрелок; §8яс.11 (step 2): its chambers «Дублёр», «Рикошет» too.
-	&"chain": &"shooter", &"stun": &"shooter", &"rail": &"shooter", &"five_year": &"shooter",
 	&"otlichnik": &"shooter",
-	&"doubler": &"shooter", &"ricochet": &"shooter",
-	# Псих (§8яу.17, 19): its augmentations, the teacher's perk.
-	&"heartburst": &"psych", &"white_noise": &"psych", &"neverov_break": &"psych", &"vent": &"psych", &"whisper": &"psych",
+	# §8яу.17: Псих's.
 	&"konspekt": &"psych",
 }
 
@@ -44,11 +35,6 @@ static func power() -> float:
 static func register() -> void:
 	for key: StringName in TUNING:
 		Tuning.f(key, TUNING[key])
-
-
-## The mark of module or perk `id`, &"" for none (a card's: Styles.style_of).
-static func style_of(id: StringName) -> StringName:
-	return STYLE_OF.get(id, &"")
 
 
 ## §8яс.4-5: one card of `style` out of `bag` (taken out of it), drawn by `rng`; each card's

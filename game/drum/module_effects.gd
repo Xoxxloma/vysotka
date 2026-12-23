@@ -23,15 +23,16 @@ const TUNING: Dictionary[StringName, float] = {
 	&"mod/throw_pad_reach": 7.0,
 	&"mod/throw_pad_cone_deg": 30.0,
 }
+## The throw's reach «Дальнобой» and an overclock lengthen (Knob.REACH).
+const KNOB_TRAITS: Dictionary[StringName, StringName] = {&"mod/throw_reach": Knob.REACH}
 
 ## Rules §8яу.2-3: the overclock's numbers; the screen's discharge (§8яб.3).
 const OVERCLOCK := preload("res://drum/overclock.gd")
 const DISCHARGE := preload("res://drum/screen_discharge.gd")
 ## The floor's marks of the shots.
 const TRACES := preload("res://drum/floor_traces_look.gd")
-## Rules §8яб: the modules thrown at the aim; the height a body is seen on screen by; a throw lands this short of a
-## wall on its way; a group round the nearest in the stick's cone is this wide.
-const THROWN_MODULES: Array[StringName] = [&"heartburst", &"arson", &"decoy"]
+## Rules §8яб: a throw lands this short of a wall on its way; a group round the nearest in the stick's cone is this
+## wide.
 const WALL_SHORT := 0.4
 const GROUP_REACH := 2.5
 ## The hero's effects (AudioDirector: «Синтез»'s blast).
@@ -162,7 +163,8 @@ func _shot(id: StringName) -> Shot:
 	shot.overclocked = _cast_overclocked
 	shot.far = ShooterEffects.reach_scale()
 	shot.damage = ShooterEffects.damage_scale(id)
-	shot.metres = ShooterEffects.REACH_KEYS
+	for key in ShooterEffects.reach_keys():
+		shot.metres[key] = true
 	shot.traces = _trace_look
 	shot.serve(throw_point, _add_psychosis, discharge_screen)
 	return shot
@@ -298,7 +300,7 @@ func _tune(key: StringName) -> float:
 
 ## §8яу.3: an overclocked cast's metres (the reach keys «Дальнобой» lengthens) ×overclock/area.
 func _reach(key: StringName) -> float:
-	return _cast_reach if ShooterEffects.REACH_KEYS.has(key) else 1.0
+	return _cast_reach if ShooterEffects.is_reach(key) else 1.0
 
 
 static func _flat(point: Vector3) -> Vector3:
@@ -399,7 +401,7 @@ func _marks_now(delta: float) -> Array[Dictionary]:
 func _echo(id: StringName) -> void:
 	if not is_instance_valid(_controller) or not _controller.is_enabled() or not _player_alive():
 		return
-	if ModuleDb.DIRECTED.has(id) and _aim_shape != null:
+	if ModuleDb.directed(id) and _aim_shape != null:
 		var mark := _aim_shape.measure(id, _cast_overclocked)
 		if not mark.is_empty():
 			_echoes.append(AIM_SHAPE.Echo.new(mark))

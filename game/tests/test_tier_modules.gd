@@ -115,7 +115,7 @@ func test_every_elite_of_the_tier_drops_a_module_of_its_pool() -> bool:
 		await physics_frames(2)
 	check_eq(dropped.size(), 1, "§8а.10 the elite of the room dropped its module, always: %s" % [dropped])
 	for id in dropped:
-		check(RunDirector.TIER_MODULES.has(id), "§8а.10 of the pool (§3а and the heart burst): %s" % id)
+		check(ModuleDb.augment_actives().has(id), "§8а.10 of the pool (§3а and the heart burst): %s" % id)
 		check(not _drum.drum.module_ids().has(id), "not one the drum has")
 	return true
 
@@ -422,7 +422,7 @@ func test_a_module_bought_before_the_climb_goes_in_as_an_elites_does() -> bool:
 	check_eq(_rooms_started, 0, "the first room not started under the screen")
 	check_eq(_offers.size(), 1, "one module offered")
 	var id: StringName = _offers[0][0] if not _offers.is_empty() else ModuleDb.NONE
-	check(RunDirector.TIER_MODULES.has(id) and not _drum.drum.module_ids().has(id), "§8а.14а of the pool of §8а.10, not in the drum: %s" % id)
+	check(ModuleDb.augment_actives().has(id) and not _drum.drum.module_ids().has(id), "§8а.14а of the pool of §8а.10, not in the drum: %s" % id)
 	check_eq(_director.offered_module(), id, "offered_module(): it")
 	var chamber := -1
 	for index in _drum.drum.chamber_count():

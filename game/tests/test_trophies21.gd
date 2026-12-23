@@ -78,7 +78,7 @@ func test_the_twelve_by_the_catalog() -> bool:
 		check_eq(def.title, titles[id], "§8щ the catalog's name")
 		check_eq(def.category, ModuleDb.TROPHY, "a trophy's category")
 		check(ModuleDb.is_passive(id) and def.passive, "§8яф.4 all passive: %s" % id)
-		check(not ModuleDb.DIRECTED.has(id), "§8яф.4 no aim of its own: %s" % id)
+		check(not ModuleDb.directed(id), "§8яф.4 no aim of its own: %s" % id)
 		check(not ModuleDb.passive_ids().has(id) and not ModuleDb.augment_actives().has(id) and not ModuleDb.ids().has(id), "not an elite's augment, not loot: %s" % id)
 		check(not def.text.is_empty(), "its line")
 		var line := def.text.trim_suffix(".")

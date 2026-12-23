@@ -17,6 +17,11 @@ const TUNING: Dictionary[StringName, float] = {
 	&"mod/synth_damage": 60.0,
 	&"mod/synth_knockback": 16.0,
 }
+## Its metres «Дальнобой» and an overclock lengthen (docs/engineering.md §14 П9).
+const KNOB_TRAITS: Dictionary[StringName, StringName] = {
+	&"mod/synth_radius": Knob.REACH,
+	&"mod/synth_pull_radius": Knob.REACH,
+}
 ## What it throws (its landing's kind, ModuleEffect.landed).
 const THROW_KIND := &"core"
 ## The pull at the core's middle: this share of its speed at the rim; nearer than NEAR it pulls no more.
@@ -50,6 +55,7 @@ class Core:
 
 func _init() -> void:
 	tuning = TUNING
+	knob_traits = KNOB_TRAITS
 
 
 func cast(shot: Shot) -> void:

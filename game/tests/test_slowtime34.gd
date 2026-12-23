@@ -89,7 +89,7 @@ func test_the_numbers_and_the_chamber() -> bool:
 	var def := ModuleDb.get_def(&"slowtime")
 	check(def != null and def.title == "Четвёртое измерение", "its chamber «Четвёртое измерение»")
 	check(ModuleDb.augment_actives().has(&"slowtime"), "an active augment")
-	check(MetaPerks.POOL_START.has(&"slowtime"), "§8яо: in the choice from tier 1")
+	check(ModuleDb.get_def(&"slowtime").starts_open, "§8яо: in the choice from tier 1")
 	check(ResourceLoader.exists("res://art/ui/chambers/slowtime.png") and ResourceLoader.exists("res://art/ui/chambers/slowtime_small.png"), "its icon (tools/art/chamber_icons.py, the author's card)")
 	return true
 

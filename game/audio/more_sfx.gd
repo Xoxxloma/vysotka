@@ -106,7 +106,7 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"amb_roof_loop": ["ambience", A, false, 0.6, &""],
 	&"amb_shelter_loop": ["ambience", A, false, 0.6, &""],
 }
-## The chambers' own casts (module -> its sound; AudioDirector.SHOT_SOUNDS the others').
+## The chambers' own casts (module -> its sound; the others' their ModuleDb row's `sound`).
 const CASTS: Dictionary[StringName, StringName] = {
 	&"ram": &"ram_cast", &"stim": &"stim_cast", &"uppercut": &"uppercut_cast", &"rage": &"rage_cast",
 	&"rewind": &"rewind_cast", &"decoy": &"decoy_cast", &"slowtime": &"slowtime_cast",

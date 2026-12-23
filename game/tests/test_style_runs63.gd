@@ -12,7 +12,7 @@ const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const DRAWS := 200
 ## A simulated run's choices; DRAWS / CHOICES runs.
 const CHOICES := 10
-## The teacher's three perks, each of a style (STYLE_OF): in the bag as a run has them.
+## The teacher's three perks, each of a style (CardMarks.PERK_STYLES): in the bag as a run has them.
 const PERKS: Array[StringName] = [&"shpargalka", &"otlichnik", &"konspekt"]
 const SETTINGS_FILE := "user://test_style_runs63.cfg"
 const META_PRESETS := preload("res://run/meta_presets.gd")

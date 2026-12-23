@@ -149,7 +149,7 @@ func test_the_augments_by_the_catalog() -> bool:
 		&"casing": ["Панцирь", "Панцирь"], &"decoy": ["Манекен", "Манекен"], &"slowtime": ["Четвёртое измерение", "Измерение"],
 		&"rail": ["Гиперболоид", "Гиперболоид"], &"harpoon": ["Гарпун", "Гарпун"], &"white_noise": ["Белый шум", "Шум"],
 	}
-	check_eq(ModuleDb.augment_actives().size(), 12, "§8б.8 seven active augments, §8яо.1-2 «Манекен» and «Четвёртое измерение», §8яу.32 «Гиперболоид» and «Гарпун», §8яу.19 «Белый шум»")
+	check_eq(ModuleDb.augment_actives().size(), actives.size(), "§8б.8 the catalog's active augments and none more (§8яо.1-2, §8яу.32, §8яу.19 among them)")
 	for id: StringName in actives:
 		var def := ModuleDb.get_def(id)
 		check(ModuleDb.augment_actives().has(id), "`%s` is an active augment" % id)
@@ -189,4 +189,70 @@ func test_the_augments_by_the_catalog() -> bool:
 		var line := LINES.augment_line(id)
 		check_eq(line.left(1).to_lower() + line.substr(1).trim_suffix("."), lines[id], "§8б.21 (Q-22) `%s`: the catalog's line" % id)
 	check_eq(LINES.augment_line(&"kinetic"), ModuleDb.get_def(&"kinetic").text, "a passive one: its own (the catalog's) text")
+	return true
+
+
+## docs/engineering.md §14 П4, П5: every module that fires is one checked row (a ModuleDef) and an effect of its own -
+## the script its row names makes a ModuleEffect of that module.
+func test_every_module_is_a_checked_row_and_an_effect() -> bool:
+	for id in ModuleDb.module_ids():
+		var def := ModuleDb.get_def(id)
+		check(def != null and not def.effect.is_empty(), "`%s`: a ModuleDef with its effect's script" % id)
+		var effect := ModuleEffect.of(id)
+		check(effect != null and effect.id == id, "`%s`: its row's script makes its effect" % id)
+	for row: Dictionary in ModuleDb.ROWS + ModuleDb.PRESET_ROWS:
+		check(ModuleDef.row_errors(row).is_empty(), "`%s` a fired module's row: %s" % [row["id"], ModuleDef.row_errors(row)])
+	for row: Dictionary in ModuleDb.PASSIVE_ROWS:
+		var wrong := ModuleDef.row_errors(row, ModuleDef.PASSIVE)
+		check(wrong.is_empty(), "`%s` a passive one's row: %s" % [row["id"], wrong])
+	for row: Dictionary in ModuleDb.TROPHY_ROWS:
+		var wrong := ModuleDef.row_errors(row, ModuleDef.TROPHY)
+		check(wrong.is_empty(), "`%s` a trophy's row: %s" % [row["id"], wrong])
+	return true
+
+
+## П4: a row missing a key of its kind, or holding one it has not, is no module - the effect's script above all.
+func test_a_wrong_row_is_no_module() -> bool:
+	var row: Dictionary = (ModuleDb.PRESET_ROWS[0] as Dictionary).duplicate()
+	check(ModuleDef.row_errors(row).is_empty(), "control: a preset's row as it is")
+	row.erase("effect")
+	check_eq(ModuleDef.row_errors(row), PackedStringArray(["missing effect"]), "no effect: no module")
+	row["effect"] = "res://drum/effects/stun.gd"
+	row["colour"] = Color.RED
+	check_eq(ModuleDef.row_errors(row), PackedStringArray(["unknown colour"]), "a key no module has")
+	var passive: Dictionary = (ModuleDb.PASSIVE_ROWS[0] as Dictionary).duplicate()
+	passive["effect"] = "res://drum/effects/stun.gd"
+	check_eq(ModuleDef.row_errors(passive, ModuleDef.PASSIVE), PackedStringArray(["unknown effect"]), "a passive one fires nothing")
+	return true
+
+
+## §8яс, docs/catalog.md «Стили»: each augment's style mark as the catalog lists it (the neutral ones none), a boss's
+## trophy none, the teacher's three perks theirs; the modules of the old drum none.
+func test_each_augment_has_its_style_of_the_catalog() -> bool:
+	var styles: Dictionary[StringName, StringName] = {
+		&"wave": &"heavy", &"arson": &"heavy", &"harpoon": &"heavy", &"chapaev": &"heavy", &"utilizer": &"heavy",
+		&"thorns": &"heavy", &"lunge": &"agile", &"decoy": &"agile", &"kinetic": &"agile", &"nozzle": &"agile",
+		&"counter": &"agile", &"chain": &"shooter", &"stun": &"shooter", &"rail": &"shooter", &"five_year": &"shooter",
+		&"doubler": &"shooter", &"ricochet": &"shooter", &"heartburst": &"psych", &"white_noise": &"psych",
+		&"neverov_break": &"psych", &"vent": &"psych", &"whisper": &"psych",
+		&"casing": &"", &"slowtime": &"", &"screen": &"",
+		&"shpargalka": &"heavy", &"otlichnik": &"shooter", &"konspekt": &"psych",
+	}
+	for id: StringName in styles:
+		check_eq(ModuleDb.style_of(id), styles[id], "the catalog's style of `%s`" % id)
+	for id in ModuleDb.augment_actives() + ModuleDb.passive_ids():
+		check(styles.has(id), "`%s`: an augment the catalog's «Стили» list" % id)
+	for id: StringName in [&"ram", &"uppercut", &"stim", &"rage", &"rewind", &"thermo_loop"]:
+		check_eq(ModuleDb.style_of(id), &"", "`%s`: no style's mark" % id)
+	for id in ModuleDb.marked_ids():
+		check(ModuleDb.style_of(id) != &"", "`%s` marked: its style" % id)
+	return true
+
+
+## §8б: the knobs a module's level moves each have a level's number (`_l2` or `_l3`, drum/module_levels.gd).
+func test_every_level_knob_moves() -> bool:
+	for id in ModuleDb.module_ids() + ModuleDb.passive_ids():
+		for key: StringName in ModuleDb.levels_of(id):
+			var moved := LINES.LEVELS.TUNING.has(StringName("%s_l2" % key)) or LINES.LEVELS.TUNING.has(StringName("%s_l3" % key))
+			check(moved, "`%s`'s level knob `%s` has a level's number" % [id, key])
 	return true

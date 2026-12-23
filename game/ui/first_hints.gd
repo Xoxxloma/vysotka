@@ -303,7 +303,7 @@ func _look() -> void:
 			notice(DRUM_FULL)
 			var under := drum.shot_under_hammer()
 			# §8ящ: a chamber F fires at the cursor - a throw or one with a direction.
-			if ModuleEffects.THROWN_MODULES.has(under) or ModuleDb.DIRECTED.has(under):
+			if ModuleDb.at_cursor(under):
 				notice(AIM_CHAMBER)
 		if drum.can_use_ampoule():
 			notice(AMPOULE)

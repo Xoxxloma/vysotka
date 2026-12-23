@@ -53,25 +53,14 @@ const RICOCHET := &"ricochet"
 const RICOCHET_TAG := &"ricochet"
 ## The floor's marks: a ricochet's bolt at their height.
 const TRACES := preload("res://drum/floor_traces_look.gd")
-## The modules' metres «Дальнобой» lengthens: reaches, ranges, radii, widths (no angle).
-const REACH_KEYS: Dictionary[StringName, bool] = {
-	&"mod/synth_radius": true, &"mod/synth_pull_radius": true, &"mod/canister_radius": true,
-	&"mod/ram_distance": true, &"mod/ram_width": true, &"mod/uppercut_range": true,
-	&"mod/throw_reach": true, &"module/wave/radius": true, &"module/chain/first_range": true,
-	&"module/chain/jump_range": true, &"module/lunge/lane": true, &"module/lunge/width": true,
-	&"module/lunge/splash_radius": true, &"module/stun/range": true, &"module/arson/length": true,
-	&"module/arson/width": true,
-	# §8яу.32: «Гиперболоид»'s beam and «Гарпун»'s hook and its splash.
-	&"module/rail/length": true, &"module/rail/width": true, &"module/harpoon/reach": true,
-	&"module/harpoon/width": true, &"module/harpoon/splash_radius": true,
-}
 ## The flags read this often in the fight (the cards change between rooms).
 const FLAGS_SEC := 0.25
 const COVER_SEC := 0.1
 const RICOCHET_SEC := 0.15
 
-## The blows «Накал Корчатова» strengthens: the modules' and the trophies' ids.
-static var _module_tags: Dictionary = {}
+## The modules' metres «Дальнобой» lengthens (their owners' knobs of Knob.REACH), as of the modules `_reach_cache_ids`.
+static var _reach_cache: Dictionary[StringName, bool] = {}
+static var _reach_cache_ids: Array[StringName] = []
 
 var _controller: DrumController
 var _effects: ModuleEffects
@@ -117,18 +106,45 @@ static func damage_scale(tag: StringName) -> float:
 ## A blow of a module's or a trophy's (its id the tag): not a screen's discharge,
 ## a passive's, a dash upgrade's.
 static func is_module_tag(tag: StringName) -> bool:
-	if _module_tags.is_empty():
-		for row: Dictionary in ModuleDb.ROWS + ModuleDb.PRESET_ROWS + ModuleDb.TROPHY_ROWS:
-			_module_tags[row["id"]] = true
-	return _module_tags.has(tag)
+	return ModuleDb.module_ids().has(tag) or ModuleDb.is_trophy(tag)
 
 
 ## «Дальнобой»: a module's knob `key` in metres times module/reach_scale; any other 1.
 static func reach_of(key: StringName) -> float:
-	return reach_scale() if REACH_KEYS.has(key) else 1.0
+	return reach_scale() if is_reach(key) else 1.0
 
 
-## «Дальнобой»: the modules' metres (REACH_KEYS) ×this now (module/reach_scale).
+## A module's knob `key` in metres - a reach, a range, a radius, a width, no angle (docs/engineering.md §14 П9): one
+## its owner marks Knob.REACH (the hero's effects', the presets', each module's effect's KNOB_TRAITS).
+static func is_reach(key: StringName) -> bool:
+	return _reaches().has(key)
+
+
+## The modules' knobs in metres (is_reach), in their owners' order.
+static func reach_keys() -> Array[StringName]:
+	var out: Array[StringName] = []
+	out.assign(_reaches().keys())
+	return out
+
+
+static func _reaches() -> Dictionary[StringName, bool]:
+	var ids := ModuleDb.module_ids()
+	if ids != _reach_cache_ids:
+		_reach_cache.clear()
+		var tables: Array[Dictionary] = [ModuleEffects.KNOB_TRAITS, ModuleDb.PRESET_KNOB_TRAITS]
+		for id in ids:
+			var effect := ModuleEffect.of(id)
+			if effect != null:
+				tables.append(effect.knob_traits)
+		for table: Dictionary in tables:
+			for key: StringName in table:
+				if table[key] == Knob.REACH:
+					_reach_cache[key] = true
+		_reach_cache_ids = ids
+	return _reach_cache
+
+
+## «Дальнобой»: the modules' metres (reach_keys) ×this now (module/reach_scale).
 static func reach_scale() -> float:
 	return maxf(tuned(REACH_KEY), 0.0)
 

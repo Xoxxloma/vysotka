@@ -1,5 +1,5 @@
 ## Rules §8яу.2-6: an augment comes plain or overclocked; its numbers in one place (TUNING), the card's draw roll().
-## «Синтез Корчатова» (ModuleDb.ALWAYS_OVERCLOCKED) is overclocked always, its numbers its own; §8яу.4а: a passive one
+## «Синтез Корчатова» (its ModuleDb row's always_overclocked) is overclocked always, its numbers its own; §8яу.4а: a passive one
 ## never. The overclocked shot's psychosis is psychosis/overclock_shot. No class_name: preload it.
 extends RefCounted
 

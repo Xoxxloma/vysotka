@@ -9,10 +9,16 @@ const TUNING: Dictionary[StringName, float] = {
 	&"module/rail/width": 1.2,
 	&"module/rail/damage": 40.0,
 }
+## Its metres «Дальнобой» and an overclock lengthen (docs/engineering.md §14 П9).
+const KNOB_TRAITS: Dictionary[StringName, StringName] = {
+	&"module/rail/length": Knob.REACH,
+	&"module/rail/width": Knob.REACH,
+}
 
 
 func _init() -> void:
 	tuning = TUNING
+	knob_traits = KNOB_TRAITS
 
 
 func cast(shot: Shot) -> void:

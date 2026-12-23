@@ -1,6 +1,6 @@
-## The aim of a chamber with a direction (ModuleDb.DIRECTED): the shot's own shape on the floor, redrawn every tick,
-## in metres read from the shot's own functions and knobs so it never lies. White; grey with «ПОМЕХИ» in a fixer's
-## field. The bosses' trophies have no aim (§8яф.4). No class_name: preload("res://drum/aim_shape.gd").
+## The aim of a chamber with a direction (its ModuleDb row's `directed`): the shot's own shape on the floor, redrawn
+## every tick, in metres read from the shot's own functions and knobs so it never lies. White; grey with «ПОМЕХИ» in a
+## fixer's field. The bosses' trophies have no aim (§8яф.4). No class_name: preload("res://drum/aim_shape.gd").
 extends Node3D
 
 ## The aim's node, a child of the hero's effects moved by them every tick.
