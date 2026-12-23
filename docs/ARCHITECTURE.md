@@ -184,6 +184,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 - `Psychosis` — `setup`, `fit`, `total`, `add`, `add_glitch`, `relieve`, `to_floor`, `raise_floor_to` (дно, §8яа), `damage_scale`, `tier`.
 
 Узлы:
+- `DrumLive` (`drum/drum_live.gd`, shared) — барабан в бою глазами экрана (задание 112, 5h): модель `drum`, `combat_active`, `last_spin`, сигналы `ampoule_refused`, `wheel_clicked`, ответы для HUD (заряд, колесо, психоз, ампулы, отсеки трофеев `trophy_slot`), умолчания «барабана нет». `DrumController` от него наследуется; HUD, курсор, подсказки, метка героя и `next_shot` называют контракт, не контроллер.
 
 - `DrumController` — барабан и психоз в бою, единственная модель — **петля** (§8в): кулаки заряжают, F стреляет каморой под курком, Q — случайной заряженной; `fire`, `dry_click`, `install`, `use_ampoule`, `raise_floor_to`, `shot_caption`, `is_jammed` (помехи наладчика); отсеки трофеев для интерфейса — `trophy_slots()`, `trophy_slot(index)` {`id`, `boss`, `locked`, `ready`, `plan`}, `take_trophy`; `ready` с задания 56 всегда 1 (пауз у трофеев нет), `plan` — от 0 без верхней границы; сигналы `module_cast`, `charged`, в `Events` — `trophy_slots_changed`.
 - `ModuleEffects` — действия камор (§8яб): строит порт `Shot` и зовёт эффект модуля; броски, прицел, свои клипы героя; `ChamberFx` — частицы (монохром, §8яд.5в).
