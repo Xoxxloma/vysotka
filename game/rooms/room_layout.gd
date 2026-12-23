@@ -195,6 +195,10 @@ const ENTRY_SIZES: Dictionary[StringName, Vector2] = {
 ## Rules §8т.2: where the room's fused stand (Workshops.fused_spots):
 ## by its machines, on free floor; RunDirector puts them there for its fight.
 @export var fused_spots: PackedVector2Array = PackedVector2Array()
+## The things of the room that are nodes of their own, by kind (RoomThings: a kind's script): kind -> its entries,
+## each what its thing's RoomThing.lay() reads, in the room's own coordinates (mirrored with it). A new kind of thing
+## is a row of RoomThings and its entries here, not a field of this model.
+@export var things: Dictionary[StringName, Array] = {}
 
 ## A point this close to an edge of the room counts as lying on that wall.
 const EDGE_EPS := 0.01
@@ -296,6 +300,13 @@ func obstacle_scale(index: int) -> float:
 
 func has_shaft() -> bool:
 	return shaft.has_area()
+
+
+## Lays a thing of `kind` (RoomThings) with its `entry`, after the ones of its kind laid before.
+func add_thing(kind: StringName, entry: Dictionary) -> void:
+	if not things.has(kind):
+		things[kind] = []
+	things[kind].append(entry)
 
 
 ## True when `point` lies on a cracked section (cracks).

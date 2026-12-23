@@ -272,6 +272,8 @@ RoomLook
 RoomMounts
 RoomNav
 RoomTemplates
+RoomThing
+RoomThings
 RoomWaves
 RunContext
 RunDirector

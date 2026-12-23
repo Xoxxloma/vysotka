@@ -107,6 +107,8 @@ func build(new_layout: RoomLayout) -> void:
 	EntryPoint.build_all(self, _geometry, RoomLook.enabled and (not ClassicPlan.door_text(layout, 0).is_empty() or Palace.on(layout)))
 	# Tier 4's own rooms' hazards (the footlights, the chandeliers).
 	PalaceRooms.build(self, _geometry)
+	# The room's things that are nodes of their own, by kind (RoomLayout.things, RoomThings).
+	RoomThings.build(layout, _geometry)
 	# §8ф: the roof's own nodes.
 	if layout.id == RoofRoom.ID:
 		RoofRoom.build(_geometry)
