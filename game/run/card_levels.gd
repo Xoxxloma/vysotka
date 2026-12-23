@@ -10,8 +10,6 @@ const TUNING: Dictionary[StringName, float] = {
 	## room (the flats' extra elite, a decree's room) and on the stairs after a boss
 	## brings its cards this many levels higher (a held card +2, a new one at 2).
 	&"level/risk_step": 1.0,
-	## «Допуск» (the teacher's, §8л): a card of a choice a level higher by this chance a step.
-	&"level/blat_step": 0.05,
 	## The fists' damage the cards add for good («Карепин»; «Неваляшка»'s stand adds none) -
 	## at most this share (the game's, the power in it). The psychosis' own is psy/fists_max.
 	&"upgrade/fists_max": 0.7,

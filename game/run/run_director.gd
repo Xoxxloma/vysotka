@@ -98,6 +98,8 @@ signal stage_due(cue: STAGE_CUE)
 signal basement_begun
 
 const STAGE_CUE := preload("res://core/stage_cue.gd")
+## Rules §8л.12-13: the teacher's notebook in a run.
+const TEACHER_RUN := preload("res://run/teacher_run.gd")
 
 ## The pickup's scene by path, loaded at run time, as the roles' (Roles): they lead back here (creep.tscn ->
 ## enemy.gd -> strike.gd -> drum_controller.gd -> tier_plan.gd; module_pickup.gd -> module_db.gd -> styles.gd), and a
@@ -237,7 +239,7 @@ func house_answers() -> Array[String]:
 var next_event: StringName = &""
 var _fists: Fists
 ## §8л: the teacher's tasks of the run.
-var _teacher: TeacherTasks
+var _teacher: TEACHER_RUN
 ## Rules §8м.4: «Шлейф»'s strips (setup).
 var _trail: MetaTrail
 ## Rules §8н.7-9: the run began before the first return of a new game (the
@@ -281,7 +283,7 @@ func _ready() -> void:
 	TierRewards.register()
 	Upgrades.register()
 	MetaPerks.register()
-	TeacherTasks.register()
+	TEACHER_RUN.register()
 	Events.player_died.connect(ctx.endings.on_player_died)
 	ctx.fight.listen()
 	Events.boss_fell.connect(ctx.bosses.on_boss_fell)
@@ -353,7 +355,7 @@ func setup(
 	_voice.setup(self, arena, player)
 	# Rules §8л.12-13: the teacher's tasks and perks of the run.
 	if _teacher == null:
-		_teacher = TeacherTasks.new()
+		_teacher = TEACHER_RUN.new()
 		add_child(_teacher)
 	_teacher.setup(self, ctx.hero, plan)
 	_teacher.bind_drum(ctx.drum)
@@ -497,8 +499,8 @@ func run_teacher_perks() -> Array[StringName]:
 	return ctx.purchases.run_perks.duplicate()
 
 
-## The teacher's tasks and perks of the run (TeacherTasks).
-func teacher() -> TeacherTasks:
+## The teacher's tasks and perks of the run (run/teacher_run.gd; the notebook's rules TeacherTasks).
+func teacher() -> TEACHER_RUN:
 	return _teacher
 
 

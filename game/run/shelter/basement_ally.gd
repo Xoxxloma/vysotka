@@ -5,9 +5,10 @@ class_name BasementAlly
 extends Node3D
 
 const GROUP := &"basement_allies"
-const TEACHER := &"teacher"
-const ENGINEER := &"engineer"
-const DOCTOR := &"doctor"
+## The three's ids are the shelter's purchases' (MetaPerks).
+const TEACHER := MetaPerks.TEACHER
+const ENGINEER := MetaPerks.ENGINEER
+const DOCTOR := MetaPerks.DOCTOR
 ## The names on the talk's panel (§8и.4).
 const TITLES: Dictionary[StringName, StringName] = {
 	TEACHER: &"NAME_TEACHER",

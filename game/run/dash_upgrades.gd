@@ -206,7 +206,7 @@ func _hurt_standing() -> void:
 		for strip in _strips:
 			if is_instance_valid(strip) and strip.touches(enemy.global_position, enemy.body_radius):
 				_effects.strike(enemy, amount, Vector3.ZERO, 0.0, TRAIL_TAG)
-				if slow > 0.0 and MetaTrail.slows(enemy):
+				if slow > 0.0 and MetaPerks.strip_slows(enemy):
 					enemy.slow(TICK * 2.0, 1.0 - slow)
 				break
 
@@ -281,7 +281,7 @@ static func landing_damage() -> float:
 
 ## The power's share of its default (upgrade/power / 1.5): 1 at the default.
 static func power_share() -> float:
-	return maxf(Upgrades.tuned(Upgrades.POWER), 0.0) / Upgrades.TUNING[Upgrades.POWER]
+	return CardMarks.power() / CardMarks.TUNING[CardMarks.POWER]
 
 
 ## «Хронослед»'s hurt a second and «Жёсткая посадка»'s share of a fist by the power.

@@ -6,6 +6,7 @@ extends TestCase
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const OVERCLOCK := preload("res://drum/overclock.gd")
+const TEACHER_RUN := preload("res://run/teacher_run.gd")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
 const SOURCE := &"test_overclock50"
 
@@ -246,7 +247,7 @@ func test_the_teacher_s_lessons() -> bool:
 	var director := RunDirector.new()
 	director.run = RunState.new()
 	director.run.upgrades[TeacherTasks.KONSPEKT] = 1
-	var teacher := TeacherTasks.new()
+	var teacher := TEACHER_RUN.new()
 	add_node(teacher)
 	teacher.setup(director, _player, director.plan)
 	teacher.bind_drum(_controller)

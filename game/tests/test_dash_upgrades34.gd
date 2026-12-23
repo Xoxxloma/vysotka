@@ -17,7 +17,7 @@ var _rig: Stage.DrumRig
 
 ## §8яо.4-5's numbers are at the game's power 1.5 (LEGACY_PINS' 1 is the catalog's); test_at_power_1 turns it.
 func pinned() -> Dictionary:
-	return {Upgrades.POWER: 1.5}
+	return {CardMarks.POWER: 1.5}
 
 
 func cleanup() -> void:
@@ -169,7 +169,7 @@ func test_with_kinetic_the_dash_strikes_at_both_ends() -> bool:
 
 func test_at_power_1_two_thirds_of_them() -> bool:
 	_stage()
-	Tuning.set_value(Upgrades.POWER, 1.0)
+	Tuning.set_value(CardMarks.POWER, 1.0)
 	Upgrades.apply({Upgrades.CHRONOTRAIL: 1, Upgrades.HARD_LANDING: 1})
 	check_near(DashUps.trail_dps(), 10.0 * 2.0 / 3.0, "the lead: power 1 - its dps 10 / 1.5")
 	check_near(DashUps.landing_share(), 2.0 / 9.0, "and its share (ур. 1 a third) / 1.5")
@@ -178,7 +178,7 @@ func test_at_power_1_two_thirds_of_them() -> bool:
 	await _dash()
 	await physics_frames(1)
 	check_near(HP - near.health.hp, Fists.TUNING[&"fists/damage"] * 2.0 / 9.0, "the landing's blow two ninths of a fist at power 1 (ур. 1)", 0.01)
-	Tuning.set_value(Upgrades.POWER, 2.0)
+	Tuning.set_value(CardMarks.POWER, 2.0)
 	check_near(DashUps.trail_dps(), 10.0 * 2.0 / 1.5, "power 2: more, as the rest")
 	return true
 

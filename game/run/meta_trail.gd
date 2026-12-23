@@ -201,11 +201,6 @@ func advance(delta: float) -> void:
 		_slow_touching()
 
 
-## True when `enemy` may be slowed by a strip at all: not the boss, not an elite.
-static func slows(enemy: Enemy) -> bool:
-	return enemy != null and not enemy is Boss and not enemy.is_elite
-
-
 func _slow_touching() -> void:
 	if not is_inside_tree():
 		return
@@ -216,7 +211,7 @@ func _slow_touching() -> void:
 		var enemy := node as Enemy
 		if enemy == null or enemy.is_queued_for_deletion() or enemy.health == null or enemy.health.is_dead():
 			continue
-		if not slows(enemy):
+		if not MetaPerks.strip_slows(enemy):
 			continue
 		var id := enemy.get_instance_id()
 		if _clock < _free_at.get(id, -INF):

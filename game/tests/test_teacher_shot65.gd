@@ -10,11 +10,12 @@ const SOURCE := &"test_teacher_shot65"
 const COOLDOWN := 6.0
 const EVERY := 4.0
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+const TEACHER_RUN := preload("res://run/teacher_run.gd")
 
 var _player: Player
 var _controller: DrumController
 var _director: RunDirector
-var _teacher: TeacherTasks
+var _teacher: TEACHER_RUN
 var _done: Array[StringName] = []
 var _broken: Array = []
 
@@ -58,7 +59,7 @@ func _stage(otlichnik: bool) -> void:
 	_director.run = RunState.start(65)
 	if otlichnik:
 		_director.run.upgrades[TeacherTasks.OTLICHNIK] = 1
-	_teacher = TeacherTasks.new()
+	_teacher = TEACHER_RUN.new()
 	add_node(_teacher)
 	_teacher.setup(_director, _player, _director.plan)
 	_teacher.bind_drum(_controller)

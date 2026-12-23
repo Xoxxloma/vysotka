@@ -511,7 +511,7 @@ func roll_levels(ids: Array[StringName]) -> void:
 	var rng := d.run.rng(RunState.STREAM_UPGRADE + 500 + _upgrades_drawn + ctx.purchases.rerolls_used * 7)
 	var risk := risky_room() or [Tiers.STAIRWAY, RunContext.DoorsPart.EasterPart.EXIT].has(d.room_type())
 	var step := roundi(Upgrades.LEVELS.tuned(&"level/risk_step")) if risk else 0
-	var blat := Upgrades.LEVELS.tuned(&"level/blat_step") * MetaPerks.steps_acting(&"blat")
+	var blat := MetaPerks.tuned(&"level/blat_step") * MetaPerks.steps_acting(&"blat")
 	for id in ids:
 		var more := 1 if blat > 0.0 and rng.randf() < blat else 0
 		levels[id] = Upgrades.LEVELS.offer_level(id, int(d.run.upgrades.get(id, 0)), step + more)

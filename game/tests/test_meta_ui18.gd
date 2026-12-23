@@ -277,7 +277,7 @@ func test_a_dash_leaves_a_strip_that_slows() -> bool:
 
 func test_no_boss_or_elite_slowed_and_none_without_the_purchase() -> bool:
 	var boss := BOSS_SCENE.instantiate() as Enemy
-	check(not MetaTrail.slows(boss), "§8м.4 the boss never")
+	check(not MetaPerks.strip_slows(boss), "§8м.4 the boss never")
 	boss.free()
 	_floor()
 	var trail := add_node(MetaTrail.new()) as MetaTrail
@@ -287,7 +287,7 @@ func test_no_boss_or_elite_slowed_and_none_without_the_purchase() -> bool:
 	var elite := _dummy(Vector3(1.75, 0.0, 0.5))
 	await physics_frames(3)
 	elite.is_elite = true
-	check(not MetaTrail.slows(elite), "§8м.4 an elite never")
+	check(not MetaPerks.strip_slows(elite), "§8м.4 an elite never")
 	check(not MetaTrail.acting(), "control: not bought")
 	check(player.dash_toward(Vector3.RIGHT), "a dash")
 	await physics_frames(20)

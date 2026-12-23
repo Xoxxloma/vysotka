@@ -1,13 +1,16 @@
 ## Rules §8яс: the style marks of the run's cards (docs/catalog.md's «Стили»; the neutral ones
-## and a boss's trophy none, §8яф.5) and the styles' step. A model under the drum: its choices
-## read a module's style and the step here. class_name for F1 (register_every_knob: TUNING).
+## and a boss's trophy none, §8яф.5), the styles' step and the cards' power (§8ян.7). A model under the
+## drum: its choices read a module's style and the step here; the cards, their caps (TierRewards) and the
+## dash's strips read the power. class_name for F1 (register_every_knob: TUNING).
 class_name CardMarks
 extends RefCounted
 
 ## §8яс.14: the step of the styles - 1 the marks and the choices; 2 the new cards, the rungs,
 ## the crossings, step 2's augments (ModuleDb.passive_ids), no caps (TierRewards).
 const STEP_KEY := &"upgrade/styles_step"
-const TUNING: Dictionary[StringName, float] = {STEP_KEY: 2.0}
+## Rules §8ян.7: each upgrade's gain × this (Upgrades.powered); 1 - the catalog's numbers.
+const POWER := &"upgrade/power"
+const TUNING: Dictionary[StringName, float] = {STEP_KEY: 2.0, POWER: 1.5}
 
 ## The marks («Помеха» the shooter's, «Манекен» the agile's, «Керогаз» the heavyweight's,
 ## «Панцирь» neutral). Not here: the neutral ones (serum, thrust, nanorem, servo; casing,
@@ -34,6 +37,17 @@ const STYLE_OF: Dictionary[StringName, StringName] = {
 
 static func step() -> int:
 	return 2 if Tuning.f(STEP_KEY, TUNING[STEP_KEY]) >= 1.5 else 1
+
+
+## upgrade/power now, never under 0.
+static func power() -> float:
+	return maxf(Tuning.f(POWER, TUNING[POWER]), 0.0)
+
+
+## Its knobs in F1 from the first frame (Upgrades.register).
+static func register() -> void:
+	for key: StringName in TUNING:
+		Tuning.f(key, TUNING[key])
 
 
 ## The mark of card `id`, &"" for none.

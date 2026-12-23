@@ -6,9 +6,10 @@ extends RefCounted
 
 ## The modifiers of the purchases are this source's.
 const SOURCE := &"meta"
-const DOCTOR := BasementAlly.DOCTOR
-const ENGINEER := BasementAlly.ENGINEER
-const TEACHER := BasementAlly.TEACHER
+## The three who sell (§8и): their ids, the basement's places' too (BasementAlly).
+const DOCTOR := &"doctor"
+const ENGINEER := &"engineer"
+const TEACHER := &"teacher"
 
 ## The states of a row (rules §8л.5): «купить», «мало лома», «всё куплено», a lock
 ## (its tier in the row), «следующие страницы — скоро» (the notebook's pages 3-5).
@@ -89,7 +90,7 @@ const DEFS: Dictionary[StringName, Array] = {
 	&"reroll": ["Переброс", POWER, 2, 2, 2, true],
 	&"head_start": ["Фора", POWER, 2, 2, 2, true],
 	# Rules §8яу.28: a card of a choice a level higher by level/blat_step a step
-	# (run/card_levels.gd).
+	# (director/rewards.gd roll_levels).
 	&"blat": ["Допуск", POWER, 2, 2, 2, true],
 	&"tier_map": ["Карта яруса", OPTION, 3, 1, 1, false],
 	# Rules §8у.13: made with the Brigade's victory's tier 3.
@@ -146,6 +147,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"meta/perks": 1.0,
 	# 0: a run as if nothing were bought.
 	&"meta/enabled": 1.0,
+	# «Допуск» (the teacher's, §8л): a card of a choice a level higher by this chance a step.
+	&"level/blat_step": 0.05,
 	&"meta/health/hp": 10.0,
 	&"meta/rest/heal": 10.0,
 	&"meta/guard/cut_1": 0.08,
@@ -575,10 +578,14 @@ static func _threshold_line(at: int) -> String:
 	return "пороги психоза +%d: фантомы и глюки с %d и %d" % [each, roundi(MID_DEFAULT + shift), roundi(HIGH_DEFAULT + shift)]
 
 
-## «3 единицы», «5 единиц» - the cards' words with no «каждые» (to fit a line at 18 px
+## «3 единицы», «5 единиц» - the psychosis' units with no «каждые» (to fit a line at 18 px
 ## in the shop's column).
 static func _units(units: int) -> String:
-	return Upgrades.PSYCH_CARDS.units_word(units).trim_prefix("каждые ").trim_prefix("каждую ")
+	if units == 1:
+		return "единицу"
+	if units % 10 >= 2 and units % 10 <= 4 and (units % 100 < 12 or units % 100 > 14):
+		return "%d единицы" % units
+	return "%d единиц" % units
 
 
 ## §8яу.21: the fourth style's three, by the psychosis over the floor; «Допуск»;
@@ -597,7 +604,7 @@ static func _psych_line(id: StringName, at: int) -> String:
 		&"unfold":
 			return "на психозе %d и выше третий удар серии — дугой %d°" % [roundi(tuned(&"meta/unfold/from")), roundi(tuned(&"meta/unfold/arc"))]
 		&"blat":
-			return "карта в выборе на уровень выше: %s+%d %%" % ["ещё " if at > 1 else "", roundi(Upgrades.LEVELS.tuned(&"level/blat_step") * 100.0)]
+			return "карта в выборе на уровень выше: %s+%d %%" % ["ещё " if at > 1 else "", roundi(tuned(&"level/blat_step") * 100.0)]
 	return ""
 
 
@@ -767,6 +774,12 @@ static func revive_share(step: int) -> float:
 	if step <= 0:
 		return clampf(Tuning.f(REVIVE_SHARE, REVIVE_SHARE_DEFAULT), 0.0, 1.0)
 	return clampf(tuned(StringName("meta/revive_hp/share_%d" % mini(step, 3))), 0.0, 1.0)
+
+
+## True when `enemy` may be slowed by a strip at all - «Шлейф»'s (§8м.4, MetaTrail), «Хронослед»'s
+## (DashUpgrades): not the boss, not an elite.
+static func strip_slows(enemy: Enemy) -> bool:
+	return enemy != null and not enemy is Boss and not enemy.is_elite
 
 
 ## The share a revive now stands up with: «Живучесть»'s acting steps.

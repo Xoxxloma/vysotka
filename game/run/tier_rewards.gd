@@ -173,11 +173,11 @@ static func drum_cut_after(drum_cut: float, value: float, drum_cooldown: float) 
 static func punch_cap() -> float:
 	if CardMarks.step() >= 2:
 		return INF
-	return maxf(tuned(&"reward/punch_max"), 0.0) * Upgrades.power()
+	return maxf(tuned(&"reward/punch_max"), 0.0) * CardMarks.power()
 
 
 ## See punch_cap(); a power of 0 leaves no floor to divide by: POWER_LEAST.
 static func drum_floor() -> float:
 	if CardMarks.step() >= 2:
 		return 0.0
-	return maxf(tuned(&"reward/drum_cooldown_min"), 0.0) / maxf(Upgrades.power(), POWER_LEAST)
+	return maxf(tuned(&"reward/drum_cooldown_min"), 0.0) / maxf(CardMarks.power(), POWER_LEAST)

@@ -29,7 +29,7 @@ func cleanup() -> void:
 ## (Stage.add_drum: its StyleEffects too), the crit's draw pinned to `chance`.
 func _stage(chance: float = 0.0) -> void:
 	Tuning.add_modifier(SOURCE, CardMarks.STEP_KEY, Tuning.Op.SET, 2.0)
-	Tuning.set_value(Upgrades.POWER, 1.5)
+	Tuning.set_value(CardMarks.POWER, 1.5)
 	Tuning.add_modifier(SOURCE, &"crit/chance", Tuning.Op.SET, chance)
 	# A sure crit past the cap of all sources (crit/chance_max).
 	Tuning.add_modifier(SOURCE, &"crit/chance_max", Tuning.Op.SET, maxf(chance, Crit.TUNING[&"crit/chance_max"]))
@@ -118,7 +118,7 @@ func test_keen_eye_twice_45_percent_its_lines() -> bool:
 	check_eq(StyleCards.line(&"keen_eye"), "Шанс крита +30%. Крит — двойной урон.", "the catalog's line at power 1.5, ур. 2")
 	check_eq(StyleCards.line(&"opening"), "Первый удар после рывка — крит, не чаще раза в 2 с.", "«Выпад»'s line")
 	check_eq(StyleCards.line(&"dodge"), "Первый удар по оглушённому или замедленному врагу — крит.", "81.3 «Уклон»'s line at 1.5")
-	Tuning.set_value(Upgrades.POWER, 1.0)
+	Tuning.set_value(CardMarks.POWER, 1.0)
 	check_eq(StyleCards.line(&"keen_eye"), "Шанс крита +20%. Крит — двойной урон.", "the catalog's line at power 1, ур. 2")
 	check_eq(StyleCards.line(&"dodge"), "Первый удар по оглушённому или замедленному врагу — крит.", "81.3 «Уклон»'s line at 1: blows, no power")
 	return true

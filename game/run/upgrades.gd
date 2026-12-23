@@ -56,8 +56,6 @@ const TITLES: Dictionary[StringName, String] = {
 const TUNING: Dictionary[StringName, float] = {
 	## §8б.13: an upgrade after every this many cleared fighting rooms.
 	&"reward/upgrade_every": 2.0,
-	## Rules §8ян.7: each upgrade's gain × this (powered()); 1 - the catalog's numbers.
-	&"upgrade/power": 1.5,
 	## +38 / +75 / +110 health in the game.
 	&"upgrade/serum_hp": 25.0,
 	&"upgrade/serum_hp_l2": 50.0,
@@ -165,7 +163,6 @@ const EPS := 0.0001
 ## part under 1 × power (×0.8 → ×0.7), never under DOWN_LEAST; RANGE the reach over
 ## the fists' base (2.2 → 2.6 m: → 2.8). The rest (the thresholds and the pause of
 ## «Нанорем», the whole charges of «Синапс»: 2 at level 2 never 3) as they are.
-const POWER := &"upgrade/power"
 enum Gain { ADD, COUNT, WHOLE, UP, DOWN, RANGE }
 const POWERED: Dictionary[StringName, Gain] = {
 	&"upgrade/serum_hp": Gain.COUNT, &"upgrade/karepin": Gain.ADD, &"upgrade/servo_range": Gain.RANGE,
@@ -210,18 +207,14 @@ static func register() -> void:
 		tuned(key)
 	ShooterEffects.register()
 	LEVELS.register()
-
-
-## upgrade/power now, never under 0.
-static func power() -> float:
-	return maxf(tuned(POWER), 0.0)
+	CardMarks.register()
 
 
 ## `key`'s number at its card's level (leveled()) with upgrade/power on its
 ## gain (POWERED); a knob not there as it is.
 static func powered(key: StringName) -> float:
 	var value := leveled(key)
-	var by := power()
+	var by := CardMarks.power()
 	# §8яс: step 2's cards grow with the power as the old ones (their gains in their tables).
 	var gain: int = POWERED[key] if POWERED.has(key) else StyleCards.gain_of(key)
 	if gain < 0:

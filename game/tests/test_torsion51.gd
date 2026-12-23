@@ -89,7 +89,7 @@ func _on_stop(sec: float) -> void:
 func _stage(id: StringName = &"heartburst", windup: float = 0.0, push: float = 0.0) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
 	for pin: Array in [[&"run/rewards", 1.0], [&"player/hurt_invuln", 0.0], [CardMarks.STEP_KEY, 2.0],
-			[Upgrades.POWER, 1.5], [PlayerDamage.KNOCKBACK_KEY, push], [&"strike/windup", windup], [&"drum/cooldown", 1.0]]:
+			[CardMarks.POWER, 1.5], [PlayerDamage.KNOCKBACK_KEY, push], [&"strike/windup", windup], [&"drum/cooldown", 1.0]]:
 		Tuning.add_modifier(SOURCE, pin[0], Tuning.Op.SET, pin[1])
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
@@ -172,7 +172,7 @@ func test_the_card_and_its_knobs() -> bool:
 	Upgrades.apply({&"torsion": 1})
 	check_near(Tuning.f(&"strike/torsion", 0.0), GAIN, "taken at the power 1.5: +60 %", 0.001)
 	check_near(Tuning.f(&"strike/torsion_sec", 0.0), SEC, "over 4 s")
-	Tuning.add_modifier(SOURCE, Upgrades.POWER, Tuning.Op.SET, 1.0)
+	Tuning.add_modifier(SOURCE, CardMarks.POWER, Tuning.Op.SET, 1.0)
 	Upgrades.apply({&"torsion": 1})
 	check_near(Tuning.f(&"strike/torsion", 0.0), 0.4, "at the power 1: +40 %", 0.001)
 	check_near(Tuning.f(&"strike/torsion_sec", 0.0), SEC, "the seconds not the power's")

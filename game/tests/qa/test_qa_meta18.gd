@@ -467,7 +467,7 @@ func test_the_trail_slows_by_half_for_1_5_s() -> bool:
 	check_eq(_strips().size(), 2, "§8м.4 two dashes, two strips")
 	# No boss.
 	var boss: Node = load("res://enemies/boss.tscn").instantiate()
-	var slows: Variant = trail.call(&"slows", boss) if trail != null else true
+	var slows: Variant = MetaPerks.strip_slows(boss as Enemy) if trail != null else true
 	check(not bool(slows), "§8м.4 no boss (f8c3991)")
 	boss.free()
 	for enemy: Enemy in [on_way, aside, elite, late, later]:

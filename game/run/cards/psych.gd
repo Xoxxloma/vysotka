@@ -120,14 +120,6 @@ static func per_units(rate: float, base: int) -> String:
 	return "%d%% за %s над кобальтом" % [roundi(rate * units * 100.0), "единицу" if units == 1 else "каждые %d" % units]
 
 
-static func units_word(units: int) -> String:
-	if units == 1:
-		return "каждую единицу"
-	if units % 10 >= 2 and units % 10 <= 4 and (units % 100 < 12 or units % 100 > 14):
-		return "каждые %d единицы" % units
-	return "каждые %d единиц" % units
-
-
 ## Its cards' knobs for PsychEffects (Upgrades.apply's `add`): the rates a unit over
 ## the floor, the switches with their numbers; the rung's factor.
 static func apply(taken: Dictionary, add: Callable) -> void:

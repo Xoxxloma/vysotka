@@ -78,7 +78,7 @@ func test_the_three_add_to_the_cards_knobs() -> bool:
 	MetaStore.set_steps(&"calibration", 3)
 	MetaStore.set_steps(&"sight_bar", 1)
 	for power: float in [1.0, 1.5]:
-		Tuning.add_modifier(&"test_meta_shop44_power", Upgrades.POWER, Tuning.Op.SET, power)
+		Tuning.add_modifier(&"test_meta_shop44_power", CardMarks.POWER, Tuning.Op.SET, power)
 		MetaPerks.apply()
 		check_near(Tuning.f(MetaPerks.CRIT, 0.0), 0.15 + 0.2, "§8л.15 «Прицел» 3 +0.20 with the card's 0.15 (power %s)" % power)
 		check_near(Tuning.f(MetaPerks.MODULE_DAMAGE, 1.0), 1.0 + 0.2 + 0.2, "«Калибровка» 3 +0.20 with the card's 0.20")

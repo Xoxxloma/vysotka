@@ -72,7 +72,7 @@ func _swing() -> void:
 
 func test_the_cards_lines_at_both_powers() -> bool:
 	for power: float in [1.5, 1.0]:
-		Tuning.add_modifier(SOURCE, Upgrades.POWER, Tuning.Op.SET, power)
+		Tuning.add_modifier(SOURCE, CardMarks.POWER, Tuning.Op.SET, power)
 		for id: StringName in LINES:
 			var expected: String = LINES[id][0 if power > 1.0 else 1]
 			check_eq(Upgrades.line(id), expected, "§8яс.11 «%s» at power %s: the catalog's line" % [StyleCards.title(id), power])
@@ -89,7 +89,7 @@ func test_the_cards_lines_at_both_powers() -> bool:
 func test_torsion_the_strike_heavier_by_the_time() -> bool:
 	_begin()
 	Tuning.add_modifier(SOURCE, PlayerDamage.KNOCKBACK_KEY, Tuning.Op.SET, 0.0)
-	Tuning.add_modifier(SOURCE, Upgrades.POWER, Tuning.Op.SET, 1.5)
+	Tuning.add_modifier(SOURCE, CardMarks.POWER, Tuning.Op.SET, 1.5)
 	var creep := _enemy(Vector3(0.0, 0.0, -1.5))
 	await physics_frames(3)
 	Upgrades.apply({&"torsion": 1})
@@ -215,7 +215,7 @@ func test_heavy_hand_the_third_punch() -> bool:
 
 func test_razgon_the_third_punch_s_recovery() -> bool:
 	_begin()
-	Tuning.add_modifier(SOURCE, Upgrades.POWER, Tuning.Op.SET, 1.5)
+	Tuning.add_modifier(SOURCE, CardMarks.POWER, Tuning.Op.SET, 1.5)
 	Upgrades.apply({Upgrades.WINDUP: 1})
 	check_near(_fists.call(&"_recovery"), 0.45 * 0.45, "§8яс «Разгон»: 0.45 -> 0.20 s (−55 %)", 0.001)
 	Upgrades.apply({Upgrades.WINDUP: 2})
@@ -223,7 +223,7 @@ func test_razgon_the_third_punch_s_recovery() -> bool:
 	Tuning.add_modifier(SOURCE, &"fists/finisher_recovery", Tuning.Op.SET, 0.01)
 	check_near(_fists.call(&"_recovery"), Fists.MIN_RECOVERY, "never under 0.05 s (the lead: a floor of the code)")
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.add_modifier(SOURCE, Upgrades.POWER, Tuning.Op.SET, 1.5)
+	Tuning.add_modifier(SOURCE, CardMarks.POWER, Tuning.Op.SET, 1.5)
 	Upgrades.apply({Upgrades.WINDUP: 2})
 	check_near(_strike.windup(), Strike.TUNING[&"strike/windup"], "the strike's windup untouched")
 	return true
@@ -235,7 +235,7 @@ func test_scavenger_more_scrap() -> bool:
 	add_node(_scene)
 	await physics_frames(4)
 	var director := _scene.get(&"director") as RunDirector
-	Tuning.add_modifier(SOURCE, Upgrades.POWER, Tuning.Op.SET, 1.5)
+	Tuning.add_modifier(SOURCE, CardMarks.POWER, Tuning.Op.SET, 1.5)
 	Upgrades.apply({&"scavenger": 1})
 	var before := director.run.scrap
 	director.add_scrap(10)

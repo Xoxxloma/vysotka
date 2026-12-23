@@ -157,7 +157,7 @@ run/shelter/shelter_talks.gd | rules
 run/shelter/* | parts
 run/house_voice.gd | parts
 run/house_stage.gd | parts
-run/teacher_tasks.gd | parts
+run/teacher_run.gd | parts
 run/rest_swaps.gd | parts
 run/room_fade.gd | parts
 run/prop_preload.gd | parts

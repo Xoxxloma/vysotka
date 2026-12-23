@@ -455,7 +455,7 @@ func test_the_nanorem_heals_30_a_room_at_most() -> bool:
 	# Fast, so the room's 30 comes in a second: taken twice (up to 50 %).
 	Tuning.add_modifier(SOURCE, &"upgrade/nanorem_rate", Tuning.Op.SET, 40.0)
 	for step: Array in [[fights[0], 1.5], [fights[1], 2.0]]:
-		Tuning.add_modifier(SOURCE, Upgrades.POWER, Tuning.Op.SET, float(step[1]))
+		Tuning.add_modifier(SOURCE, CardMarks.POWER, Tuning.Op.SET, float(step[1]))
 		_director.run.room = int(step[0])
 		_director.start_room()
 		await physics_frames(3)

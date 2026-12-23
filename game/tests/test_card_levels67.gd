@@ -86,7 +86,7 @@ func test_a_card_rises_a_level_when_taken_again() -> bool:
 
 
 func test_the_levels_numbers_by_the_table() -> bool:
-	_knob(Upgrades.POWER, 1.5)
+	_knob(CardMarks.POWER, 1.5)
 	var lines := {
 		Upgrades.KAREPIN: ["Урон кулака и сильного удара +23%.", "Урон кулака и сильного удара +45%.", "Урон кулака и сильного удара +68%."],
 		Upgrades.SERVO: ["Кулак достаёт на 2,8 м вместо 2,2.", "Кулак достаёт на 3,1 м вместо 2,2.", "Кулак достаёт на 3,4 м вместо 2,2."],
@@ -120,7 +120,7 @@ func test_the_levels_numbers_by_the_table() -> bool:
 
 
 func test_the_caps_hold() -> bool:
-	_knob(Upgrades.POWER, 1.5)
+	_knob(CardMarks.POWER, 1.5)
 	check_near(Crit.TUNING[&"crit/chance_max"], 0.6, "the rule: crit/chance_max 0.6")
 	Upgrades.apply({&"keen_eye": 3})
 	check_near(Crit.chance(), 0.4, "«Глазомер» ур. 3: 40 %")

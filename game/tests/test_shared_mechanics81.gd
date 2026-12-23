@@ -51,7 +51,7 @@ func _knob(key: StringName, value: float) -> void:
 ## `drum` the rewards' drum and its effects by him (Stage.add_drum), psychosis from 0.
 func _stage(drum: bool = false) -> void:
 	_knob(CardMarks.STEP_KEY, 2.0)
-	_knob(Upgrades.POWER, 1.5)
+	_knob(CardMarks.POWER, 1.5)
 	_knob(&"crit/chance", 0.0)
 	_knob(&"creep/damage", 0.0)
 	_player = PLAYER_SCENE.instantiate() as Player
@@ -288,7 +288,7 @@ func test_n7_a_blow_on_a_dazed_one_and_the_break_s_caps() -> bool:
 # --- the lines -----------------------------------------------------------------------
 
 func test_the_cards_lines_by_level() -> bool:
-	_knob(Upgrades.POWER, 1.5)
+	_knob(CardMarks.POWER, 1.5)
 	var rows := {
 		&"dodge": ["Первый удар по оглушённому или замедленному врагу — крит.",
 			"Первые 2 удара по оглушённому или замедленному врагу — крит.",
