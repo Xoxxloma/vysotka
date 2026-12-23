@@ -487,18 +487,6 @@ func stops_thrown() -> bool:
 func is_boss_body() -> bool: return true
 
 
-## §8яд: no bar over her head - her big bar is the HUD's.
-func has_head_bar() -> bool: return false
-
-
-## §8ял.3: the inspector's mark does not make her blow harder.
-func takes_mark_boost() -> bool: return false
-
-
-## §8г.22: her blows are heavy.
-func hits_heavy() -> bool: return true
-
-
 ## Never put back out of walls (EnemyUnstuck): it stands where the room set it.
 func is_fixed_body() -> bool: return true
 
