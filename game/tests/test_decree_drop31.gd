@@ -101,7 +101,7 @@ func test_the_director_s_end_leaves_nothing_hanging() -> bool:
 		return true
 	var mesh := decree.own(_mesh("RunOwned")) as MeshInstance3D
 	var ids: Array[int] = [decree.get_instance_id(), mesh.get_instance_id()]
-	director.ctx.decrees.end_decree()
+	director.services.decrees.end_decree()
 	check(director.decree() == null, "no decree after its end")
 	await physics_frames(2)
 	for id in ids:

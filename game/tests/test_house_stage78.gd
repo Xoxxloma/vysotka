@@ -76,7 +76,7 @@ func _rooms(run_seed: int, tier: int) -> Array[int]:
 			continue
 		director.run.room = room
 		var second: bool = director.plan().rooms[room - 1]["second_half"]
-		out.append(_size(director.ctx.rooms.tier_waves(type, second, director.run.rng(RunState.STREAM_TIER), {})))
+		out.append(_size(director.services.rooms.tier_waves(type, second, director.run.rng(RunState.STREAM_TIER), {})))
 	director.free()
 	return out
 

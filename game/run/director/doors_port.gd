@@ -1,6 +1,7 @@
 ## What the forks and doors reach of the run (docs/engineering.md §14 П1): the live run, its scene and the director's
-## answers - the knobs, the room's type, what the shelter's door asks, the next room's step, what a room left takes
-## with it. The director fills it as it makes the service; the service names no director and no neighbour.
+## answers - the knobs, the room's type, what the shelter's door asks, the next room's step, what a room left takes with
+## it. The run's assembly (services.gd) fills it as it makes the service; the service names no director and no
+## neighbour.
 ## No class_name: preload("res://run/director/doors_port.gd").
 extends RefCounted
 
@@ -11,9 +12,6 @@ const SCENE := preload("res://run/director/scene_port.gd")
 var live: LIVE
 var scene: SCENE
 ## The director's answers to the calls below (each the call of the same name).
-var on_tuned: Callable
-var on_rewards_on: Callable
-var on_room_type: Callable
 var on_trophy_pickup: Callable
 var on_start_pick_due: Callable
 var on_hall_due: Callable
@@ -33,17 +31,17 @@ var on_enter_tier: Callable
 
 ## The director's own knob (its TUNING) now.
 func tuned(key: StringName) -> float:
-	return on_tuned.call(key)
+	return live.tuned(key)
 
 
 ## Rules §8б: the rewards of the tier hold for this run.
 func rewards_on() -> bool:
-	return on_rewards_on.call()
+	return live.rewards_on()
 
 
 ## The type of the room in progress (TierPlan.*); empty with no run.
 func room_type() -> StringName:
-	return on_room_type.call()
+	return live.room_type()
 
 
 ## Rules §8щ.1: the boss's trophy still lying (null none).

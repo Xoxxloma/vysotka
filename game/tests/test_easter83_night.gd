@@ -86,7 +86,7 @@ func _enter(seed: int) -> Node:
 
 
 func _easter() -> EASTER:
-	return _director.ctx.doors.easter
+	return _director.services.doors.easter
 
 
 func _health() -> Health:

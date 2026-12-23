@@ -1,27 +1,23 @@
-## What a room's rewards reach of the run (docs/engineering.md §14 П1): the live run, the scene's things, the
-## director's answers and the neighbours' asks - the scrap banked, a heal, the hero's health, the pools fixed at the
-## shelter's door, the drop's point, the chambers an exchange takes. The director fills it as it makes the service
-## (the scene's things asked as they are: they come with setup); the service names no director and no neighbour.
+## What a room's rewards reach of the run (docs/engineering.md §14 П1): the live run, the scene's things, the director's
+## answers and the neighbours' asks - the scrap banked, a heal, the hero's health, the pools fixed at the shelter's
+## door, the drop's point, the chambers an exchange takes. The run's assembly (services.gd) fills it as it makes the
+## service (the scene's things asked as they are: they come with setup); the service names no director and no neighbour.
 ## No class_name: preload("res://run/director/rewards_port.gd").
 extends RefCounted
 
 const LIVE := preload("res://run/run_live.gd")
+const SCENE := preload("res://run/director/scene_port.gd")
 const TEACHER := preload("res://run/teacher_run.gd")
 
 ## The live run (its state, RunState, the decree's id).
 var live: LIVE
+## The run's scene (its things asked as they are when asked).
+var scene: SCENE
 ## Rules §8с.12: a thing lies this far off a belt or a press's plate at least, m (the director's).
 var machine_clear: float = 0.0
 ## §8яяа.2: the room type of an easter's way out - its choice a level higher, as the stairs'.
 var easter_exit: StringName = &""
 ## The answers to the calls below (each the call of the same name).
-var on_arena: Callable
-var on_hero: Callable
-var on_drum: Callable
-var on_plan: Callable
-var on_to_state: Callable
-var on_room_type: Callable
-var on_has_drum: Callable
 var on_teacher: Callable
 var on_add_scrap: Callable
 var on_heal: Callable
@@ -35,36 +31,36 @@ var on_chambers_held: Callable
 
 ## The room of the run (rebuilt in place room by room).
 func arena() -> Arena:
-	return on_arena.call()
+	return scene.arena()
 
 
 func hero() -> Hero:
-	return on_hero.call()
+	return scene.hero()
 
 
 ## The run's drum; null - a run with no drum.
 func drum() -> DrumController:
-	return on_drum.call()
+	return scene.drum()
 
 
 ## Rules §8а: the plan of the tier under way; null with none.
 func plan() -> TierPlan:
-	return on_plan.call()
+	return scene.plan()
 
 
 ## The run's state now (the director's set_state: the hero's control, the drum's fight flag, state_changed).
 func to_state(state: LIVE.State) -> void:
-	on_to_state.call(state)
+	live.set_state(state)
 
 
 ## The type of the room in progress (TierPlan.*); empty with no run.
 func room_type() -> StringName:
-	return on_room_type.call()
+	return live.room_type()
 
 
 ## The run has a drum and `drum/enabled` is on.
 func has_drum() -> bool:
-	return on_has_drum.call()
+	return live.has_drum()
 
 
 ## Rules §8л.12-13: the teacher's notebook of the run; null before setup.

@@ -38,7 +38,7 @@ func _main() -> RunDirector:
 ## A death in room 1, the noise, the scene again as a restart reloads it.
 func _after_a_death() -> RunDirector:
 	var director := await _main()
-	director.ctx.talks.on_exit_asked()
+	director.services.talks.on_exit_asked()
 	await RunSteps.room_built(director)
 	check_eq(director.state, RunDirector.State.FIGHT, "control: room 1")
 	var player: Player = _scene.get(&"player")

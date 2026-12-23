@@ -72,7 +72,7 @@ func _room(seed: int, tier: int, force: float, last: bool = false) -> Decree:
 func _waves_of(seed: int, tier: int, heavy: bool, last: bool) -> Array:
 	var decree := await _room(seed, tier, float(Decree.ORDER.find(Decree.HEAVY) + 1) if heavy else 0.0, last)
 	check((decree != null and decree.id == Decree.HEAVY) == heavy, "control: seed %d tier %d %s" % [seed, tier, "heavy" if heavy else "plain"])
-	var rows: Array = (_director.ctx.rooms.room_waves as Array).duplicate(true)
+	var rows: Array = (_director.services.rooms.room_waves as Array).duplicate(true)
 	_drop_scene()
 	Tuning.remove_modifiers(SOURCE)
 	Tiers.clear_numbers()
@@ -170,7 +170,7 @@ func test_the_room_only_heavies_and_it_clears() -> bool:
 		waves.enemy_spawned.disconnect(on_spawn)
 		check(_director.state != RunDirector.State.FIGHT, "§8ям.12а tier %d: the room clears" % tier)
 		var table := 0
-		for wave: Array in _director.ctx.rooms.room_waves as Array:
+		for wave: Array in _director.services.rooms.room_waves as Array:
 			table += wave.size()
 		check(came.size() == table, "§8ям.12а tier %d: the table's %d came: %d" % [tier, table, came.size()])
 		var want := "loader" if tier >= 2 else "brute"

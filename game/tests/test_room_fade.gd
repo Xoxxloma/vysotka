@@ -126,7 +126,7 @@ func test_the_next_room_is_built_in_the_dark_held_two_frames_then_lifted() -> bo
 	check(fade.dark.color.a > 0.0 and fade.dark.color.a < 1.0, "half-way dark: %.2f" % fade.dark.color.a)
 	# Another door of the old room (or the same push again) while it comes: nowhere.
 	var room := _director.run.room
-	_director.ctx.doors.on_door_entered(doors[-1].kind)
+	_director.services.doors.on_door_entered(doors[-1].kind)
 	check_eq(_director.run.room, room, "a second door while the dark comes leads nowhere")
 	var until := Time.get_ticks_msec() + 10000
 	while _starts.size() == before and Time.get_ticks_msec() < until:

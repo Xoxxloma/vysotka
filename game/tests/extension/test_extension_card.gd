@@ -55,8 +55,8 @@ func _build() -> void:
 ## A choice of `ids` open, their levels rolled as the director rolls them, `id` taken from it.
 func _take(id: StringName) -> bool:
 	var ids: Array[StringName] = [id]
-	_director.ctx.rewards.offer_upgrades(ids)
-	_director.ctx.rewards.roll_levels(ids)
+	_director.services.rewards.offer_upgrades(ids)
+	_director.services.rewards.roll_levels(ids)
 	_director.set_state(RunDirector.State.CHOOSE)
 	return _director.take_upgrade(id)
 

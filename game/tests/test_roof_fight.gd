@@ -154,7 +154,7 @@ func test_the_core_calls_one_wave_at_a_time_twelve_at_most() -> bool:
 	check(core.waves_called >= 1, "the room made: the core called a wave: %d" % core.waves_called)
 	# The roof full: a call sends nobody.
 	Tuning.add_modifier(SOURCE, &"roof/alive_max", Tuning.Op.SET, float(_director.roof_alive()))
-	check_eq(int(_director.ctx.bosses.roof_call_wave()), 0, "§8ф.7 the roof full: the next wave waits")
+	check_eq(int(_director.services.bosses.roof_call_wave()), 0, "§8ф.7 the roof full: the next wave waits")
 	return true
 
 

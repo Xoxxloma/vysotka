@@ -94,7 +94,7 @@ func _build(tier: int = 1) -> void:
 	await physics_frames(3)
 	if tier == 2:
 		# At its boss: the Brigade's room is started by it.
-		_director.ctx.rooms.enter_tier(2, true)
+		_director.services.rooms.enter_tier(2, true)
 		await physics_frames(5)
 		return
 	var plan := _director.plan()

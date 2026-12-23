@@ -278,7 +278,7 @@ func test_a_death_by_the_kadrovik_his_own_set() -> bool:
 		if node is Kadrovik:
 			kadr = node as Kadrovik
 	check(kadr != null, "control: the Kadrovik came")
-	var endings := director.ctx.endings
+	var endings := director.services.endings
 	if kadr != null:
 		check_eq(endings.kind_of_killer(HitInfo.make(10.0, HitInfo.KIND_MELEE, kadr)), "kadrovik", "his own blow")
 	# Out of the tree: only its being his kind of attack counts.
@@ -311,7 +311,7 @@ func test_a_death_by_the_kadrovik_his_own_set() -> bool:
 func test_the_works_are_tier_2_s_only() -> bool:
 	var director := await _director_at(2, false)
 	check_eq(director.tier_number(), 2, "control: tier 2")
-	var endings := director.ctx.endings
+	var endings := director.services.endings
 	check_eq(endings.kind_of_killer(HitInfo.make(10.0, HitInfo.KIND_MELEE, _an_enemy())), "works", "tier 2's enemy: «цеха»")
 	return true
 
@@ -319,7 +319,7 @@ func test_the_works_are_tier_2_s_only() -> bool:
 func test_no_works_above_tier_2() -> bool:
 	var director := await _director_at(3, false)
 	check(director.tier_number() == 3 and director.room_type() != Tiers.BOSS, "control: tier 3, not his hall: %s" % director.room_type())
-	var endings := director.ctx.endings
+	var endings := director.services.endings
 	check_eq(endings.kind_of_killer(HitInfo.make(10.0, HitInfo.KIND_MELEE, _an_enemy())), "", "task 100: tier 3's enemy - no set of his death")
 	check_eq(endings.kind_of_killer(HitInfo.make(10.0, HitInfo.KIND_CONTACT, null, Vector3.ZERO, 0.0, Rivet.TAG)), "", "a shot whose shooter is gone, out of his hall: nobody")
 	return true

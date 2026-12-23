@@ -317,7 +317,7 @@ func test_a_style_run_buys_the_preset() -> bool:
 		check_eq((_director.ctx.hero as Player).revive.lives, 1, "80.2 «средняя»: the hero leaves with one life")
 		check_near(MetaPerks.revive_share_now(), 0.25, "80.2 no «Живучесть»: he stands up with 25 %")
 		check_eq(META_PRESETS.name_now(), META_PRESETS.STYLE_RUN_NAME, "§8яс.24 the header's meta_preset: «средняя»")
-		check_eq(_director.ctx.purchases.run_perks.size(), TeacherTasks.PERKS.size(), "every teacher's perk open")
+		check_eq(_director.services.purchases.run_perks.size(), TeacherTasks.PERKS.size(), "every teacher's perk open")
 		var file := ConfigFile.new()
 		file.load(MetaStore.file())
 		for id: StringName in save:
@@ -334,7 +334,7 @@ func test_any_style_buys_the_save() -> bool:
 	await physics_frames(2)
 	await RunSteps.out_of_basement(_director)
 	check(MetaStore.preset_on(), "control: a heavyweight's run on the preset")
-	_director.ctx.talks.start_basement()
+	_director.services.talks.start_basement()
 	check(not MetaStore.preset_on(), "§8яс.24 the shelter: the save's again")
 	Settings.set_run_style(&"")
 	_director.begin(6311)

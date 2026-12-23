@@ -180,7 +180,7 @@ func test_the_tiers_floors_through_the_director() -> bool:
 	var drum: DrumController = _scene.get(&"drum")
 	check(drum.floor_on(), "control: the loop's psychosis with a floor")
 	check_near(drum.psychosis_floor(), PsychosisLoop.tuned(&"psychosis/floor_t1"), "§8яа.5 tier 1's floor: 0")
-	director.ctx.rooms.enter_tier(2)
+	director.services.rooms.enter_tier(2)
 	await physics_frames(2)
 	check_near(drum.psychosis_floor(), 10.0, "§8яа.5 tier 2's floor: 10")
 	check(drum.psychosis_total() >= 10.0, "psychosis lifted to it")

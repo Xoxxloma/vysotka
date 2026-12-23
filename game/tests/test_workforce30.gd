@@ -121,23 +121,23 @@ func test_the_red_cap_and_the_fused_in_every_room() -> bool:
 		director.free()
 		return true
 	layout.presses.clear()
-	var roles: Dictionary = director.ctx.rooms.mix_roles(Tiers.FIGHT, layout, 5, 3, [] as Array[StringName], true, false)
+	var roles: Dictionary = director.services.rooms.mix_roles(Tiers.FIGHT, layout, 5, 3, [] as Array[StringName], true, false)
 	check_eq(int(roles["fused"]), 1, "a met fused: one")
 	check_eq(int(roles["fixers"]), 1, "a met fixer: t2/fixers_met")
-	roles = director.ctx.rooms.mix_roles(Tiers.FIGHT, layout, 5, 3, [] as Array[StringName], true, true)
+	roles = director.services.rooms.mix_roles(Tiers.FIGHT, layout, 5, 3, [] as Array[StringName], true, true)
 	check_eq(int(roles["fused"]), 2, "§8як.9 the second half: two (t2/fused_late), %d of them at the machines" % mini(rails, 2))
 	var spots: PackedVector2Array = roles["fused_spots"]
 	check(spots.size() == 2 and spots[0].distance_to(spots[1]) >= Workshops.FUSED_APART, "apart: %s" % [spots])
 	# A room with no machine's spot: at a wall.
 	var bare := RoomTemplates.make(&"t2_shaft_room", false, director.run.assembly_picks, 3)
-	roles = director.ctx.rooms.mix_roles(Tiers.FIGHT, bare, 5, 3, [] as Array[StringName], false, false)
+	roles = director.services.rooms.mix_roles(Tiers.FIGHT, bare, 5, 3, [] as Array[StringName], false, false)
 	check_eq(int(roles["fused"]), 1, "§8як.9 no machine's spot: one at a wall")
 	layout.presses.append(Rect2(0, 0, 1, 1))
 	layout.presses.append(Rect2(2, 0, 1, 1))
-	roles = director.ctx.rooms.mix_roles(Tiers.FIGHT, layout, 5, 3, [] as Array[StringName], true, false)
+	roles = director.services.rooms.mix_roles(Tiers.FIGHT, layout, 5, 3, [] as Array[StringName], true, false)
 	check_eq([int(roles["fused"]), int(roles["fixers"])], [1, 0], "two presses: the fused before the fixer (3 red)")
 	layout.presses.append(Rect2(4, 0, 1, 1))
-	roles = director.ctx.rooms.mix_roles(Tiers.FIGHT, layout, 5, 3, [Roles.FIXER] as Array[StringName], true, false)
+	roles = director.services.rooms.mix_roles(Tiers.FIGHT, layout, 5, 3, [Roles.FIXER] as Array[StringName], true, false)
 	check_eq([int(roles["fused"]), int(roles["fixers"])], [0, 1], "three presses: the guarantee's fixer only, never cut")
 	director.free()
 	return true
@@ -208,7 +208,7 @@ func _run(seed: int) -> Array[Dictionary]:
 	director.run = RunState.start(seed)
 	director.run.level = 2
 	director.ctx.plan = TierPlan.build(seed, 2)
-	director.ctx.doors.draw_tier_paths(2)
+	director.services.doors.draw_tier_paths(2)
 	for room in range(1, director.plan().size() + 1):
 		director.run.room = room
 		var slot: Dictionary = director.plan().rooms[room - 1]
@@ -217,7 +217,7 @@ func _run(seed: int) -> Array[Dictionary]:
 			break
 		if Tiers.FIGHTING.has(type) and director.run.path != Tiers.VENT:
 			var rng := director.run.rng(RunState.STREAM_TIER)
-			var ordinal: int = director.ctx.rooms.fighting_ordinal()
+			var ordinal: int = director.services.rooms.fighting_ordinal()
 			var pick := TierPlan.pick_room(director.run.path, director.run.tier_used, rng, 2, Workshops.machine_room(ordinal))
 			director.run.tier_used[TierPlan.room_key(pick["template"], pick["mirrored"])] = true
 			var layout := RoomTemplates.make(pick["template"], pick["mirrored"], director.run.assembly_picks, hash([seed, 2, room, &"assemblies"]))
@@ -226,8 +226,8 @@ func _run(seed: int) -> Array[Dictionary]:
 			if laid.get("pair", false):
 				director.run.pair_laid = true
 			var met_before: Dictionary = director.run.met_roles.duplicate()
-			var roles: Dictionary = director.ctx.rooms.workshop_roles(type, layout, director.run.rng(RunState.STREAM_TIER + 9), bool(slot["second_half"]))
-			var rows: Array = director.ctx.rooms.tier_waves(type, bool(slot["second_half"]), rng, roles)
+			var roles: Dictionary = director.services.rooms.workshop_roles(type, layout, director.run.rng(RunState.STREAM_TIER + 9), bool(slot["second_half"]))
+			var rows: Array = director.services.rooms.tier_waves(type, bool(slot["second_half"]), rng, roles)
 			var counts := {}
 			var inspectors: Array[int] = []
 			var late_elite := &""

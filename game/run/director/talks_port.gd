@@ -1,32 +1,24 @@
 ## What the shelter's talks and the story's notes reach of the run (docs/engineering.md §14 П1): the live run, the
 ## scene's things (asked as they are: setup() and bind_drum() lay them after the director is made), the director's
 ## answers and the neighbours' calls - the shelter's purchases, the room's info, the doors' way out, the resident. The
-## director fills it as it makes the service; the service names no director and no neighbour.
+## run's assembly (services.gd) fills it as it makes the service; the service names no director and no neighbour.
 ## No class_name: preload("res://run/director/talks_port.gd").
 extends RefCounted
 
 const LIVE := preload("res://run/run_live.gd")
+const SCENE := preload("res://run/director/scene_port.gd")
 
 ## The live run (its state and RunState); the director itself, so the warm-up's nodes stand under it.
 var live: LIVE
+## The run's scene (its things asked as they are when asked).
+var scene: SCENE
 ## The label of a door to the next room (a strings key) and how far off a machine a thing lies - the director's.
 var next_label: StringName
 var machine_clear: float
-## The calls below, each the call of the same name: the scene's things,
-var on_arena: Callable
-var on_hero: Callable
-var on_waves: Callable
-var on_drum: Callable
-var on_plan: Callable
-## the director's answers,
-var on_to_state: Callable
-var on_tuned: Callable
+## The calls below, each the call of the same name: the director's answers,
 var on_story_on: Callable
 var on_three_in_shelter: Callable
-var on_in_basement: Callable
 var on_on_stairs: Callable
-var on_has_drum: Callable
-var on_price: Callable
 var on_climb_left: Callable
 var on_buy_module: Callable
 var on_buy_hp: Callable
@@ -44,36 +36,36 @@ var on_door_entered: Callable
 
 ## The room of the run.
 func arena() -> Arena:
-	return on_arena.call()
+	return scene.arena()
 
 
 ## The hero.
 func hero() -> Hero:
-	return on_hero.call()
+	return scene.hero()
 
 
 func waves() -> WaveDirector:
-	return on_waves.call()
+	return scene.waves()
 
 
 ## The run's drum; null with none.
 func drum() -> DrumController:
-	return on_drum.call()
+	return scene.drum()
 
 
 ## Rules §8а: the plan of the tier under way; null with no run.
 func plan() -> TierPlan:
-	return on_plan.call()
+	return scene.plan()
 
 
 ## The run's state set (the director's set_state).
 func to_state(state: LIVE.State) -> void:
-	on_to_state.call(state)
+	live.set_state(state)
 
 
 ## The director's knob `key` (its TUNING's default).
 func tuned(key: StringName) -> float:
-	return on_tuned.call(key)
+	return live.tuned(key)
 
 
 ## Rules §8н.9: the story of a new game on.
@@ -87,7 +79,7 @@ func three_in_shelter() -> bool:
 
 
 func in_basement() -> bool:
-	return on_in_basement.call()
+	return live.in_basement()
 
 
 ## Rules §8с.2: the run on a tier's stairs.
@@ -96,12 +88,12 @@ func on_stairs() -> bool:
 
 
 func has_drum() -> bool:
-	return on_has_drum.call()
+	return live.has_drum()
 
 
 ## Rules §8в.16в: the purchase's price of knob `key`.
 func price(key: StringName) -> int:
-	return on_price.call(key)
+	return live.price(key)
 
 
 ## The purchases before the climb still to make.

@@ -1,6 +1,6 @@
 ## What the easter rooms reach of the run (docs/engineering.md §14 П1): the live run, its scene and the director's
-## answers - the room's build steps, the door's dark, the hero's health, the exit room's rewards. The director fills it
-## as it makes the service; the service and its rooms' scripts name no director and no neighbour.
+## answers - the room's build steps, the door's dark, the hero's health, the exit room's rewards. The run's assembly
+## (services.gd) fills it as it makes the service; the service and its rooms' scripts name no director and no neighbour.
 ## No class_name: preload("res://run/director/easter_port.gd").
 extends RefCounted
 
@@ -11,10 +11,7 @@ const SCENE := preload("res://run/director/scene_port.gd")
 var live: LIVE
 var scene: SCENE
 ## The director's answers to the calls below (each the call of the same name).
-var on_to_state: Callable
-var on_room_info: Callable
 var on_set_info: Callable
-var on_last_tier: Callable
 var on_player_health: Callable
 var on_update_drum: Callable
 var on_through_dark: Callable
@@ -42,12 +39,12 @@ var on_door_entered: Callable
 
 ## The run's state now (the director's set_state: the hero's control, the drum's flag, state_changed).
 func to_state(state: LIVE.State) -> void:
-	on_to_state.call(state)
+	live.set_state(state)
 
 
 ## The room in progress as room_started told it (a copy); null before the first.
 func room_info() -> RoomInfo:
-	return on_room_info.call()
+	return live.room_info()
 
 
 ## A room the rooms' service does not start: `info` its whole info.
@@ -57,7 +54,7 @@ func set_info(info: RoomInfo) -> void:
 
 ## Rules §8с.1: the level whose boss ends the run.
 func last_tier() -> int:
-	return on_last_tier.call()
+	return live.last_tier()
 
 
 ## The hero's health (null with none).

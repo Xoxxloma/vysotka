@@ -1,7 +1,7 @@
-## The run's scene as the services of the room's course see it (docs/engineering.md §14 П1): the room, the hero, the
-## waves, the drum, the tier's plan, the house's count and the enemies' scenes. The director fills it as it makes the
-## services; each answer reads the scene as it is when asked (setup() and bind_drum() come later). The services name
-## no director. No class_name: preload("res://run/director/scene_port.gd").
+## The run's scene as the run's services see it (docs/engineering.md §14 П1): the room, the hero, the waves, the drum,
+## the tier's plan, the house's count and the enemies' scenes. The run's assembly (services.gd) fills it as it makes the
+## services; each answer reads the scene as it is when asked (setup() and bind_drum() come later). The services name no
+## director. No class_name: preload("res://run/director/scene_port.gd").
 extends RefCounted
 
 ## The director's answers to the calls below (each the call of the same name).
@@ -13,6 +13,7 @@ var on_plan: Callable
 var on_set_plan: Callable
 var on_house: Callable
 var on_enemy_scenes: Callable
+var on_warm: Callable
 ## The run's enemies' scenes by role (the registry's, setup's own over them), as setup() left them.
 var enemy_scenes: Dictionary[StringName, PackedScene]:
 	get:
@@ -54,3 +55,8 @@ func set_plan(plan_now: TierPlan) -> void:
 func house() -> HouseMemory:
 	return on_house.call()
 
+
+## `role`'s scene of the run, loaded from `path` the first time asked (a boss's room, the Host's studio); null with
+## no such file.
+func warm(role: StringName, path: String) -> PackedScene:
+	return on_warm.call(role, path)

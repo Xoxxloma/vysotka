@@ -62,7 +62,7 @@ func test_no_enemy_in_a_room_with_no_fight() -> bool:
 			seen[type] = true
 		if tier == 2:
 			await _end_with_a_fused(fight, left_on)
-			(_director.ctx.rooms as Object).call(&"_start_stairs")
+			(_director.services.rooms as Object).call(&"_start_stairs")
 			await _look("2·0 stairs")
 			seen[&"stairs"] = true
 		_close()

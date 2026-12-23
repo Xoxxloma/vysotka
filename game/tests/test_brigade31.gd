@@ -86,7 +86,7 @@ func _enter() -> Brigade:
 	_director.begin(920475)
 	await physics_frames(3)
 	await RunSteps.out_of_basement(_director)
-	_director.ctx.rooms.enter_tier(2, true)
+	_director.services.rooms.enter_tier(2, true)
 	await physics_frames(10)
 	for enemy in _waves.get_enemies():
 		if enemy is Brigade:

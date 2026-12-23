@@ -1,13 +1,14 @@
 ## The live run as the run's parts see it (engineering §1.1, §1.2): its state, its RunState, the signals they
-## listen to and what the run's log reads of it. RunDirector extends it; a decree, the house's voice, the teacher's
-## tasks and the log keep this, not the director. A stand-in director (a test's) extends it too: what it does not
-## answer, the defaults here say - no room, no summary, no roof, no Host. No class_name:
+## listen to, what the run's log reads of it and the answers the run's services share (their ports read them here).
+## RunDirector extends it; a decree, the house's voice, the teacher's tasks, the log and the services keep this, not
+## the director. A stand-in director (a test's) extends it too: what it does not answer, the defaults here say - no
+## room, no summary, no roof, no Host. No class_name:
 ## preload("res://run/run_live.gd").
 extends Node
 
-## The heir emits the signals (RunDirector).
-@warning_ignore("unused_signal")
+## The run's state changed (set_state).
 signal state_changed(state: State)
+## The heir emits the signals below (RunDirector).
 ## A room begins: its place, kind, layout and marks (RoomInfo, a copy of its own).
 @warning_ignore("unused_signal")
 signal room_started(info: RoomInfo)
@@ -27,6 +28,56 @@ enum State { IDLE, FIGHT, CLEARED, INSTALL, DEAD, VICTORY, PREPARE, CHOOSE, BASE
 
 var state: State = State.IDLE
 var run: RunState
+
+
+# --- what the run's services ask of the live run (their ports read these); the heir answers -----------------------
+
+## The run's state set: the heir's step of it (the hero's control and calm by it); here the state and state_changed.
+func set_state(new_state: State) -> void:
+	if state == new_state:
+		return
+	state = new_state
+	state_changed.emit(state)
+
+
+## The heir's own knob `key` now (its TUNING's default); none here - 0.
+func tuned(_key: StringName) -> float:
+	return 0.0
+
+
+## The type of the room in progress (TierPlan.*, Tiers.STAIRWAY); empty with no run.
+func room_type() -> StringName:
+	return &""
+
+
+## Rules §8б: the rewards of a tier hold for this run.
+func rewards_on() -> bool:
+	return false
+
+
+## Rules §8с.1: the tier the run is on; 0 with no run.
+func tier_number() -> int:
+	return 0
+
+
+## Rules §8с.1: the level whose boss ends the run.
+func last_tier() -> int:
+	return 0
+
+
+## The run has a drum and it is on.
+func has_drum() -> bool:
+	return false
+
+
+## Rules §8з: the run is in its basement (its screens over it too).
+func in_basement() -> bool:
+	return false
+
+
+## A price knob (TierRewards), whole and not below 0.
+func price(_key: StringName) -> int:
+	return 0
 
 
 ## Rules §8л.10: the active augmentations this run may draw, fixed at the shelter's door (the heir's

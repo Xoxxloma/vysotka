@@ -181,7 +181,7 @@ func test_its_shots_never_on_a_passive() -> bool:
 		in_turn.append(int(twin.fire_chamber(rng).chamber))
 	check(fired.size() >= 5, "control: the shots fired (%d)" % fired.size())
 	check_eq(fired, in_turn, "38.2 no firing chamber: the shots in turn")
-	_director.ctx.decrees.end_decree()
+	_director.services.decrees.end_decree()
 	return true
 
 
@@ -247,7 +247,7 @@ func test_in_its_room() -> bool:
 	for what: String in counts:
 		check_near(float(decree.counters.get(what, -1.0)), float(counts[what]), "§8ям.10 its record: %s" % what, 0.001)
 	check_eq(decree.record().get("id", ""), "roulette", "its record's id")
-	_director.ctx.decrees.end_decree()
+	_director.services.decrees.end_decree()
 	await physics_frames(2)
 	for key in keys:
 		check_near(Tuning.f(key, 0.0), float(before[key]), "the room left: %s back" % key, 0.001)

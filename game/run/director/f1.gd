@@ -116,7 +116,7 @@ func _host_copy_drum() -> CopyDrum:
 ## Rules §8яе.2-3: copies of `strengths` sent in off the stage's ends, in the room's count.
 func host_call_copies(strengths: Array[float]) -> Array:
 	var out: Array = []
-	var scene := port.scene(HostCopy.ROLE)
+	var scene := port.enemy_scene(HostCopy.ROLE)
 	if scene == null or port.live.state != LIVE.State.FIGHT:
 		return out
 	var arena := port.arena()

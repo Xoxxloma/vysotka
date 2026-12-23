@@ -38,6 +38,8 @@ var _norm: RefCounted
 func _init(p_port: EventsPort) -> void:
 	port = p_port
 	name = "EventsPart"
+	# Rules §8ш: the events' knobs listed from the first frame.
+	ResidentEvents.register()
 
 
 ## The room's resident, null with none (or freed).

@@ -241,7 +241,7 @@ func _the_thing(thing: StringName, seed: int) -> Resident:
 	_breakthroughs = MetaStore.breakthroughs()
 	MetaStore.set_breakthroughs(2)
 	var who := await _in_the_event(ResidentEvents.STRAY_THING, 1, seed)
-	_director.ctx.events.event_stray = thing
+	_director.services.events.event_stray = thing
 	if not Events.caption_requested.is_connected(_on_caption):
 		Events.caption_requested.connect(_on_caption)
 	return who
@@ -335,7 +335,7 @@ func test_the_notebook_s_four_gifts_each_its_own() -> bool:
 		var before := [health.max_hp, health.max_armor, drum.psychosis_accumulated(), float(_director.run.scrap)]
 		_captions.clear()
 		var info := EventDeal.new()
-		_director.ctx.events._notebook_gift(info)
+		_director.services.events._notebook_gift(info)
 		var gift := info.gift
 		if seen.has(gift):
 			continue
@@ -353,7 +353,7 @@ func test_the_notebook_s_four_gifts_each_its_own() -> bool:
 	var armor := health.armor
 	var most := health.max_hp
 	health.hp = most - 50.0
-	_director.ctx.rewards.apply_reward_modifiers()
+	_director.services.rewards.apply_reward_modifiers()
 	check_near(health.armor, armor, "79.1 the armour kept through the rewards anew")
 	check_near(health.max_hp, most, "79.1 the health's most kept")
 	# No dip and back, as the serum: the rewards anew heal nothing of the run's +health.

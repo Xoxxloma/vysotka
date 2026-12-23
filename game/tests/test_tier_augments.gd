@@ -129,7 +129,7 @@ func test_the_first_elite_drops_a_container_opened_after_the_fight() -> bool:
 	check(_director.get_pickups().is_empty(), "no module of §8а.10")
 	if _director.state == RunDirector.State.FIGHT:
 		await _open()
-		check(_captions.has(Strings.of(RunContext.RewardsPart.CAPTION_AUGMENT_AFTER_FIGHT)), "§8б.7 (e054673) «Аугментация — после боя»")
+		check(_captions.has(Strings.of(RunDirector.Services.RewardsPart.CAPTION_AUGMENT_AFTER_FIGHT)), "§8б.7 (e054673) «Аугментация — после боя»")
 		check_eq(_director.state, RunDirector.State.FIGHT, "nothing opens in the fight")
 		check_eq(_director.run.augments_taken, 0, "not spent")
 	await _kill()
@@ -335,7 +335,7 @@ func test_the_module_before_the_climb_on_the_circle() -> bool:
 	overlay.bind(_director)
 	overlay.bind_drum(_drum)
 	_director.run.carried = [&"stun"] as Array[StringName]
-	_director.ctx.purchases.offer_install(RunDirector.State.CLEARED)
+	_director.services.purchases.offer_install(RunDirector.State.CLEARED)
 	check_eq(_director.state, RunDirector.State.INSTALL, "control: the install")
 	check(overlay.chambers.is_open(), "§8б.17 the circle")
 	check(overlay.chambers.get_text().contains("Куда поставить «Помеха»"), "the lead: «Куда поставить «Имя»»")

@@ -1,29 +1,23 @@
 ## What the purchases reach of the run (docs/engineering.md §14 П1): the live run, the scene's things, the director's
 ## answers (its prices, the purchases left, where the run is) and the neighbours' asks - the hero's health and armour,
-## the shelter's talk, the room's machines, an upgrade's choice. The director fills it as it makes the service (the
-## scene's things asked as they are: they come with setup); the service names no director and no neighbour.
+## the shelter's talk, the room's machines, an upgrade's choice. The run's assembly (services.gd) fills it as it makes
+## the service (the scene's things asked as they are: they come with setup); the service names no director and no
+## neighbour.
 ## No class_name: preload("res://run/director/purchases_port.gd").
 extends RefCounted
 
 const LIVE := preload("res://run/run_live.gd")
+const SCENE := preload("res://run/director/scene_port.gd")
 const TEACHER := preload("res://run/teacher_run.gd")
 
 ## The live run (its state and RunState).
 var live: LIVE
+## The run's scene (its things asked as they are when asked).
+var scene: SCENE
 ## The answers to the calls below (each the call of the same name).
-var on_arena: Callable
-var on_hero: Callable
-var on_drum: Callable
-var on_plan: Callable
-var on_to_state: Callable
 var on_enter_room: Callable
-var on_tuned: Callable
-var on_price: Callable
-var on_has_drum: Callable
-var on_rewards_on: Callable
 var on_rerolls_left: Callable
 var on_climb_purchases_left: Callable
-var on_in_basement: Callable
 var on_is_rest_room: Callable
 var on_teacher: Callable
 var on_player_health: Callable
@@ -42,26 +36,26 @@ var on_apply_reward_modifiers: Callable
 
 ## The room of the run (rebuilt in place room by room).
 func arena() -> Arena:
-	return on_arena.call()
+	return scene.arena()
 
 
 func hero() -> Hero:
-	return on_hero.call()
+	return scene.hero()
 
 
 ## The run's drum; null - a run with no drum.
 func drum() -> DrumController:
-	return on_drum.call()
+	return scene.drum()
 
 
 ## Rules §8а: the plan of the tier under way; null with none.
 func plan() -> TierPlan:
-	return on_plan.call()
+	return scene.plan()
 
 
 ## The run's state now (the director's set_state: the hero's control, the drum's fight flag, state_changed).
 func to_state(state: LIVE.State) -> void:
-	on_to_state.call(state)
+	live.set_state(state)
 
 
 ## The step into the next room (`fight`: a fight's warm-up).
@@ -71,22 +65,22 @@ func enter_room(fight: bool) -> void:
 
 ## The director's own knob (its TUNING) now.
 func tuned(key: StringName) -> float:
-	return on_tuned.call(key)
+	return live.tuned(key)
 
 
 ## A price knob (TierRewards), whole and not below 0.
 func price(key: StringName) -> int:
-	return on_price.call(key)
+	return live.price(key)
 
 
 ## The run has a drum and `drum/enabled` is on.
 func has_drum() -> bool:
-	return on_has_drum.call()
+	return live.has_drum()
 
 
 ## The rewards of rules §8б hold for this run.
 func rewards_on() -> bool:
-	return on_rewards_on.call()
+	return live.rewards_on()
 
 
 ## «Переброс» (§8л): rerolls of the choice of an upgrade left this run.
@@ -101,7 +95,7 @@ func climb_purchases_left() -> int:
 
 ## The run is in its basement (rules §8з).
 func in_basement() -> bool:
-	return on_in_basement.call()
+	return live.in_basement()
 
 
 ## The room in progress is a rest (its heal, «Перемена», «Перестановка»).

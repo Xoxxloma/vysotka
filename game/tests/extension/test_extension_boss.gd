@@ -62,7 +62,7 @@ func test_a_new_boss_takes_its_room_by_its_def_and_falls() -> bool:
 	var hero := director.ctx.hero
 	check_eq(director.room_type(), Tiers.BOSS, "control: tier 2's boss room")
 	check_eq(arena.layout.id if arena.layout != null else &"", boss.arena, "its arena: the BossDef's")
-	var room := director.ctx.bosses.room() as PROBE_ROOM
+	var room := director.services.bosses.room() as PROBE_ROOM
 	check(room != null and room.def == boss, "its room made by its BossDef's script")
 	if room == null:
 		return true

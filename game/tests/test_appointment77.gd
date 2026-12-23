@@ -64,7 +64,7 @@ func _fight(run_seed: int) -> void:
 
 
 func _start() -> Node:
-	var decree := _director.ctx.decrees.start_decree(Decree.APPOINTMENT)
+	var decree := _director.services.decrees.start_decree(Decree.APPOINTMENT)
 	check(decree != null, "control: «Приём по записи» on")
 	decree.set(&"rows", [[{"role": &"creep", "elite": false}, {"role": &"creep", "elite": false}, {"role": &"creep", "elite": false}]])
 	return decree

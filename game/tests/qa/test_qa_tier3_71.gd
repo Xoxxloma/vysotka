@@ -678,7 +678,7 @@ func test_overtime_runs_the_waves_again_for_the_reward_again() -> bool:
 	# Nobody killed for 1 s: how many came. The room's table, wave by wave (its biggest wave).
 	await game_seconds(1.0)
 	var biggest := 0
-	for wave: Array in director.ctx.rooms.room_waves:
+	for wave: Array in director.services.rooms.room_waves:
 		biggest = maxi(biggest, wave.size())
 	var at_once := spawned_rows.size() - again_from
 	check(at_once <= biggest, "§8яэ.3 the room's waves again one after another: %d came in 1 s, its biggest wave %d" % [at_once, biggest])

@@ -79,12 +79,12 @@ func _load(count: int) -> Array[StringName]:
 
 
 func _held_augments() -> Array:
-	return _director.ctx.events.augment_chambers_held() as Array
+	return _director.services.events.augment_chambers_held() as Array
 
 
 ## The event's row `choice` chosen on its screen, as the player does.
 func _choose_on_event_screen(choice: StringName) -> void:
-	_director.ctx.events.offer_event()
+	_director.services.events.offer_event()
 	check(_overlay().event_choice.is_open(), "the event's screen")
 	check(_overlay().event_choice.choose(choice), "its row %s" % choice)
 
@@ -300,7 +300,7 @@ func test_elite_augment_over_a_full_drum_through_the_screens() -> bool:
 	var spot := Node3D.new()
 	_scene.get(&"arena").add_child(spot)
 	spot.global_position = (_scene.get(&"player") as Node3D).global_position + Vector3(1.0, 0.0, 0.0)
-	_director.ctx.rewards.elite_drop(spot, null)
+	_director.services.rewards.elite_drop(spot, null)
 	var pickups := _director.get_augment_pickups()
 	check_eq(pickups.size(), 1, "control: the container")
 	if pickups.is_empty():

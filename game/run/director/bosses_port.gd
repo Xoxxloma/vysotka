@@ -1,8 +1,8 @@
 ## What the tiers' bosses and the roof reach of the run (docs/engineering.md §14 П1): the live run, the scene's things
 ## (asked as they are: setup() and bind_drum() lay them after the director is made), the director's answers and the
 ## neighbours' calls - the boss's scrap paid, the trophy laid and taken, the doors told of it, the drum's state. The
-## director fills it as it makes the service; the service names no director and no neighbour. The boss's room's own
-## port (BossRoom.BossPort) the service fills from this one.
+## run's assembly (services.gd) fills it as it makes the service; the service names no director and no neighbour. The
+## boss's room's own port (BossRoom.BossPort) the service fills from this one.
 ## No class_name: preload("res://run/director/bosses_port.gd").
 extends RefCounted
 
@@ -21,13 +21,9 @@ var on_plan: Callable
 var on_scenes: Callable
 var on_warm: Callable
 ## the director's answers,
-var on_to_state: Callable
 var on_tuned: Callable
-var on_room_type: Callable
 var on_on_roof: Callable
 var on_is_last_boss: Callable
-var on_has_drum: Callable
-var on_rewards_on: Callable
 var on_open_doors: Callable
 var on_upgrade_spot: Callable
 var on_augment_pickups: Callable
@@ -77,7 +73,7 @@ func scene(role: StringName) -> PackedScene:
 
 ## The run's state set (the director's set_state).
 func to_state(state: LIVE.State) -> void:
-	on_to_state.call(state)
+	live.set_state(state)
 
 
 ## The director's knob `key` (its TUNING's default).
@@ -87,7 +83,7 @@ func tuned(key: StringName) -> float:
 
 ## The type of the room in progress (TierPlan.*).
 func room_type() -> StringName:
-	return on_room_type.call()
+	return live.room_type()
 
 
 ## Rules §8ф: the run on the roof.
@@ -101,12 +97,12 @@ func is_last_boss() -> bool:
 
 
 func has_drum() -> bool:
-	return on_has_drum.call()
+	return live.has_drum()
 
 
 ## Rules §8а: the rooms' rewards on.
 func rewards_on() -> bool:
-	return on_rewards_on.call()
+	return live.rewards_on()
 
 
 ## The room's doors open (the way on).

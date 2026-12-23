@@ -180,7 +180,7 @@ func test_a_cleared_room_leaves_a_note_two_a_run_picked_up() -> bool:
 	for room in 5:
 		await _next_room()
 		await _clear()
-	check_eq(dropped.size(), RunContext.TalksPart.NOTES_MAX, "§8ч.1 two a run at most: %s" % [dropped])
+	check_eq(dropped.size(), RunDirector.Services.TalksPart.NOTES_MAX, "§8ч.1 two a run at most: %s" % [dropped])
 	return true
 
 
@@ -188,7 +188,7 @@ func test_the_stray_thing_s_touch_a_real_note_at_once() -> bool:
 	await _run(2110)
 	var dropped: Array[int] = []
 	_director.note_dropped.connect(func(note: int) -> void: dropped.append(note))
-	_director.ctx.talks.drop_reality_note()
+	_director.services.talks.drop_reality_note()
 	await physics_frames(1)
 	check(dropped.size() == 1 and Archive.is_real(dropped[0]), "§8ч.6 the stray thing touched: a real note at once: %s" % [dropped])
 	var notes := get_tree_nodes(Groups.NOTE_PICKUPS)
@@ -200,7 +200,7 @@ func test_no_note_at_the_boss() -> bool:
 	await _run(2111)
 	var dropped: Array[int] = []
 	_director.note_dropped.connect(func(note: int) -> void: dropped.append(note))
-	_director.ctx.rooms.enter_tier(1, true)
+	_director.services.rooms.enter_tier(1, true)
 	await physics_frames(5)
 	check_eq(_director.room_type(), Tiers.BOSS, "control: the boss's room")
 	_director.call(&"end_room")

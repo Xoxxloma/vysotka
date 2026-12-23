@@ -109,8 +109,8 @@ boundary-type | game/run/meta_presets.gd | 3 | game-developer | step 3
 boundary-type | game/run/meta_trail.gd | 1 | game-developer | step 3
 boundary-type | game/run/neighbour_talks.gd | 1 | game-developer | step 3
 boundary-type | game/run/playtest_export.gd | 4 | game-developer | step 3
-boundary-type | game/run/run_director.gd | 13 | game-developer | step 3
-boundary-type | game/run/run_live.gd | 4 | game-developer | step 3
+boundary-type | game/run/run_director.gd | 4 | game-developer | step 3
+boundary-type | game/run/run_live.gd | 2 | game-developer | step 3
 boundary-type | game/run/run_log.gd | 10 | game-developer | step 3
 boundary-type | game/run/run_log_bosses.gd | 3 | game-developer | step 3
 boundary-type | game/run/run_log_choices.gd | 1 | game-developer | step 3
@@ -896,7 +896,7 @@ gd-warning | game/run/director/decrees.gd | 1 | game-developer | step 3
 gd-warning | game/run/director/doors.gd | 7 | game-developer | step 3
 gd-warning | game/run/director/easter.gd | 5 | game-developer | step 3
 gd-warning | game/run/director/endings.gd | 1 | game-developer | step 3
-gd-warning | game/run/director/events.gd | 8 | game-developer | step 3
+gd-warning | game/run/director/events.gd | 2 | game-developer | step 3
 gd-warning | game/run/director/purchases.gd | 6 | game-developer | step 3
 gd-warning | game/run/director/rewards.gd | 5 | game-developer | step 3
 gd-warning | game/run/director/rooms.gd | 21 | game-developer | step 3
@@ -925,7 +925,6 @@ gd-warning | game/run/playtest_export.gd | 100 | game-developer | step 3
 gd-warning | game/run/resident_events.gd | 3 | game-developer | step 3
 gd-warning | game/run/rest_swaps.gd | 1 | game-developer | step 3
 gd-warning | game/run/room_fade.gd | 2 | game-developer | step 3
-gd-warning | game/run/run_director.gd | 64 | game-developer | step 3
 gd-warning | game/run/run_log.gd | 22 | game-developer | step 3
 gd-warning | game/run/run_log_bosses.gd | 10 | game-developer | step 3
 gd-warning | game/run/run_log_choices.gd | 23 | game-developer | step 3
@@ -2245,7 +2244,7 @@ pub-size | game/run/director/events_port.gd | 31 | game-developer | step 3
 pub-size | game/run/director/purchases.gd | 48 | game-developer | step 3
 pub-size | game/run/director/rewards.gd | 56 | game-developer | step 3
 pub-size | game/run/meta_perks.gd | 35 | game-developer | step 3
-pub-size | game/run/run_director.gd | 154 | game-developer | step 3
+pub-size | game/run/run_director.gd | 153 | game-developer | step 3
 pub-size | game/run/run_log.gd | 33 | game-developer | step 3
 pub-size | game/run/shelter/basement_talk.gd | 38 | game-developer | step 3
 pub-size | game/run/tier_plan.gd | 42 | game-developer | step 3

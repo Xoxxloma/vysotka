@@ -143,17 +143,17 @@ func test_a_skirmish_pays_scrap_or_nothing_and_on_the_flats_a_choice() -> bool:
 func test_the_lasting_rewards_sit_on_the_knobs_with_their_caps() -> bool:
 	await _build()
 	var punch := Tuning.f(&"fists/damage_scale", 1.0)
-	_director.ctx.rewards.give(TierRewards.PUNCH, 0.1)
+	_director.services.rewards.give(TierRewards.PUNCH, 0.1)
 	check_near(Tuning.f(&"fists/damage_scale", 1.0), punch * 1.1, "§8а.9 +10 % to the fists", 0.001)
 	for i in 5:
-		_director.ctx.rewards.give(TierRewards.PUNCH, 0.1)
+		_director.services.rewards.give(TierRewards.PUNCH, 0.1)
 	check_near(Tuning.f(&"fists/damage_scale", 1.0), punch * 1.3, "never over +30 %", 0.001)
 	var base_cooldown := Tuning.base(&"drum/cooldown", 10.0)
 	for i in 10:
-		_director.ctx.rewards.give(TierRewards.DRUM, 0.1)
+		_director.services.rewards.give(TierRewards.DRUM, 0.1)
 	check_near(Tuning.f(&"drum/cooldown", 10.0), maxf(4.0, base_cooldown * 0.0), "§8а.9 the drum's recharge never under 4 s", 0.001)
 	var max_hp := Tuning.f(&"player/max_hp", Player.TUNING_DEFAULTS[&"player/max_hp"])
-	_director.ctx.rewards.give(TierRewards.MAX_HP, 15.0)
+	_director.services.rewards.give(TierRewards.MAX_HP, 15.0)
 	check_near(Tuning.f(&"player/max_hp", Player.TUNING_DEFAULTS[&"player/max_hp"]), max_hp + 15.0, "+15 to the hero's health, on player/max_hp", 0.001)
 	var candidates := TierRewards.candidates(0.0, _director.run.punch, _director.run.drum_cut, base_cooldown)
 	check(not candidates.has(TierRewards.PUNCH) and not candidates.has(TierRewards.DRUM), "at their caps they are offered no more: %s" % [candidates])

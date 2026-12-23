@@ -1,26 +1,18 @@
 ## What F1's starts of a run reach of the run (docs/engineering.md §14 П1): the live run, the scene's things (asked as
 ## they are: setup() lays them after the director is made), the director's answers and the neighbours' commands of a
-## start - the room's info, the tier entered, the loot reseeded, the drum's state. The director fills it as it makes
-## the service; the service names no director and no neighbour.
+## start - the room's info, the tier entered, the loot reseeded, the drum's state. The run's assembly (services.gd)
+## fills it as it makes the service; the service names no director and no neighbour.
 ## No class_name: preload("res://run/director/f1_port.gd").
 extends RefCounted
 
 const LIVE := preload("res://run/run_live.gd")
+const SCENE := preload("res://run/director/scene_port.gd")
 
 ## The live run (its state and RunState).
 var live: LIVE
-## The calls below, each the call of the same name: the scene's things,
-var on_arena: Callable
-var on_hero: Callable
-var on_waves: Callable
-var on_house: Callable
-var on_plan: Callable
-var on_set_plan: Callable
-var on_scene: Callable
-var on_warm: Callable
-## the director's answers,
-var on_to_state: Callable
-var on_room_info: Callable
+## The run's scene (its things asked as they are when asked).
+var scene: SCENE
+## The calls below, each the call of the same name: the director's answers,
 var on_lay_meta: Callable
 var on_enter_room: Callable
 ## the neighbours' commands.
@@ -37,51 +29,51 @@ var on_draw_tier_paths: Callable
 
 ## The room of the run.
 func arena() -> Arena:
-	return on_arena.call()
+	return scene.arena()
 
 
 ## The hero.
 func hero() -> Hero:
-	return on_hero.call()
+	return scene.hero()
 
 
 func waves() -> WaveDirector:
-	return on_waves.call()
+	return scene.waves()
 
 
 ## Rules §8ц: the house's memory; null with none.
 func house() -> HouseMemory:
-	return on_house.call()
+	return scene.house()
 
 
 ## Rules §8а: the plan of the tier under way; null with no run.
 func plan() -> TierPlan:
-	return on_plan.call()
+	return scene.plan()
 
 
 ## The tier's plan laid anew (the neighbours' tour's).
 func set_plan(tier_plan: TierPlan) -> void:
-	on_set_plan.call(tier_plan)
+	scene.set_plan(tier_plan)
 
 
 ## `role`'s scene of the run; null with none.
-func scene(role: StringName) -> PackedScene:
-	return on_scene.call(role)
+func enemy_scene(role: StringName) -> PackedScene:
+	return scene.enemy_scenes.get(role)
 
 
 ## `role`'s scene of the run, loaded from `path` the first time asked; null with no such file.
 func warm(role: StringName, path: String) -> PackedScene:
-	return on_warm.call(role, path)
+	return scene.warm(role, path)
 
 
 ## The run's state set (the director's set_state).
 func to_state(state: LIVE.State) -> void:
-	on_to_state.call(state)
+	live.set_state(state)
 
 
 ## The room in progress as room_started tells it (a copy).
 func room_info() -> RoomInfo:
-	return on_room_info.call()
+	return live.room_info()
 
 
 ## Rules §8л.1: the purchases laid on the knobs.

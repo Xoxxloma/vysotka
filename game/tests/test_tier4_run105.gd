@@ -265,7 +265,7 @@ func test_the_kadrovik_leads_to_tier_4() -> bool:
 	check_eq(_director.board_set(), &"T4_HALL", "tier 4's notices")
 	var id := String(_arena.layout.id)
 	check(id.begins_with(RoomTemplates.tier_prefix(4)) or (_director.run.path == Tiers.VENT and id.begins_with(PlaceKit.T2_PREFIX)), "a palace's place (or «Изнанка»'s ducts): %s" % id)
-	check(_low_roles_in(_director.ctx.rooms.room_waves).is_empty(), "no role of tiers 1-2: %s" % [_director.ctx.rooms.room_waves])
+	check(_low_roles_in(_director.services.rooms.room_waves).is_empty(), "no role of tiers 1-2: %s" % [_director.services.rooms.room_waves])
 	return true
 
 
@@ -281,8 +281,8 @@ func test_tier_4_stub_leads_to_the_roof() -> bool:
 	check_eq(_arena.layout.id, RoomTemplates.T4_BOSS, "the stand-in's palace hall")
 	check(tree.get_nodes_in_group(Brigade.GROUP).is_empty() and _director.host() == null, "no Brigade, no Host")
 	check_eq(_director.board_set(), &"T4_STUB", "«заглушка» on the boards")
-	check(_director.ctx.rooms.room_waves.size() >= 3, "a horde's waves: %d" % _director.ctx.rooms.room_waves.size())
-	check(_low_roles_in(_director.ctx.rooms.room_waves).is_empty(), "no role of tiers 1-2: %s" % [_director.ctx.rooms.room_waves])
+	check(_director.services.rooms.room_waves.size() >= 3, "a horde's waves: %d" % _director.services.rooms.room_waves.size())
+	check(_low_roles_in(_director.services.rooms.room_waves).is_empty(), "no role of tiers 1-2: %s" % [_director.services.rooms.room_waves])
 	check(not _director.is_last_boss(), "not the run's last boss")
 	await _clear_room()
 	await physics_frames(2)

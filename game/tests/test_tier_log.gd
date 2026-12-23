@@ -570,7 +570,7 @@ func test_the_record_of_the_choices_of_8b() -> bool:
 	_director.start_room()
 	await physics_frames(3)
 	await _clear()
-	var edits: Dictionary = _director.ctx.doors.fork_edits
+	var edits: Dictionary = _director.services.doors.fork_edits
 	var taken: StringName = edits.keys()[0] if not edits.is_empty() else &""
 	var expected := TierPlan.edit_text(edits.get(taken, {}), plan.rooms.duplicate(true))
 	for door in _arena.get_doors():

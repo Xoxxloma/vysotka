@@ -146,7 +146,7 @@ func test_e_in_a_fight_leaves_the_module_lying() -> bool:
 		check(not tree.paused, "no pause: no breather in the fight")
 		check(_director.get_pickups().has(pickup), "the module lies on")
 		check(_offers.is_empty(), "nothing offered")
-		check(captions.has(Strings.of(RunContext.PurchasesPart.CAPTION_AFTER_FIGHT)), "the hero is told: after the fight")
+		check(captions.has(Strings.of(RunDirector.Services.PurchasesPart.CAPTION_AFTER_FIGHT)), "the hero is told: after the fight")
 	Events.caption_requested.disconnect(on_caption)
 	await _clear()
 	if pickup != null and is_instance_valid(pickup):

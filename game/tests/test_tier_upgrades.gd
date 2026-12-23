@@ -142,7 +142,7 @@ func test_an_upgrade_after_every_second_fighting_room_and_the_scrap_of_each() ->
 		await _enter(type)
 		await _clear()
 		rows.append([String(type), _director.run.scrap - scrap_before, _director.get_upgrade_pickups().size(), _director.get_rewards().size()])
-		_director.ctx.purchases.drop_pickups()
+		_director.services.purchases.drop_pickups()
 	check_eq(rows, [["skirmish", 5, 0, 0], ["fight", 10, 1, 0], ["horde", 15, 0, 0], ["elite", 20, 1, 0]],
 		"§8б.17 the scrap 5/10/15/20, §8б.13 an upgrade after the 2nd and the 4th, no choice of §8а: [type, scrap, upgrades, rewards]")
 	await _enter(Tiers.REST)
@@ -165,8 +165,8 @@ func test_the_upgrade_lies_at_the_free_point_nearest_the_centre() -> bool:
 		return true
 	var at := Vector2(pickups[0].position.x, pickups[0].position.z)
 	check(_arena.layout.is_free(at, 0.45), "on free floor: %s" % at)
-	check(RunContext.RewardsPart.seen(_arena.layout, at), "seen: no wall south of it for %s m" % RunContext.RewardsPart.UPGRADE_SEEN)
-	check(at.length() <= _arena.nav.nearest_open(Vector2.ZERO).length() + RunContext.RewardsPart.UPGRADE_SEEN + 1.0, "by the centre: %s" % at)
+	check(RunDirector.Services.RewardsPart.seen(_arena.layout, at), "seen: no wall south of it for %s m" % RunDirector.Services.RewardsPart.UPGRADE_SEEN)
+	check(at.length() <= _arena.nav.nearest_open(Vector2.ZERO).length() + RunDirector.Services.RewardsPart.UPGRADE_SEEN + 1.0, "by the centre: %s" % at)
 	# A partition across the centre: south of it, by it; an island over the centre:
 	# south of it too.
 	# A thin wall 1 m south of the centre hides the centre itself: south of it too.
@@ -192,8 +192,8 @@ func test_the_upgrade_lies_at_the_free_point_nearest_the_centre() -> bool:
 	add_node(l_arena)
 	_director.ctx.arena = l_arena
 	var hidden_spot := _director.upgrade_spot(Vector2.ZERO)
-	check(corner.is_free(hidden_spot, 0.45) and RunContext.RewardsPart.seen(corner, hidden_spot) and hidden_spot.length() <= RunContext.RewardsPart.UPGRADE_SEARCH + 0.5, "an L: the nearest point of the corridor the camera sees - %s" % hidden_spot)
-	check(not RunContext.RewardsPart.seen(corner, Vector2(0.0, -5.75)), "control: the point by the block's wall is hidden behind it")
+	check(corner.is_free(hidden_spot, 0.45) and RunDirector.Services.RewardsPart.seen(corner, hidden_spot) and hidden_spot.length() <= RunDirector.Services.RewardsPart.UPGRADE_SEARCH + 0.5, "an L: the nearest point of the corridor the camera sees - %s" % hidden_spot)
+	check(not RunDirector.Services.RewardsPart.seen(corner, Vector2(0.0, -5.75)), "control: the point by the block's wall is hidden behind it")
 	_director.ctx.arena = _arena
 	return true
 
@@ -377,13 +377,13 @@ func test_the_upgrades_that_act_at_once_and_in_a_fight() -> bool:
 	_player.health.apply_hit(HitInfo.make(60.0, HitInfo.KIND_MELEE))
 	var hp := _player.health.hp
 	var most := _player.health.max_hp
-	_director.ctx.rewards.offer_upgrades([&"serum", &"nobrakes", &"nanorem"] as Array[StringName])
+	_director.services.rewards.offer_upgrades([&"serum", &"nobrakes", &"nanorem"] as Array[StringName])
 	_director.call(&"set_state", RunDirector.State.CHOOSE)
 	check(_director.take_upgrade(&"serum"), "the serum")
 	check_near(_player.health.max_hp, most + 25.0, "§8б.16 +25 to the most")
 	check_near(_player.health.hp, minf(hp + 25.0, most + 25.0), "§8яд (task 25): the gain alone, no second heal")
 	var before := _drum.psychosis_accumulated()
-	_director.ctx.rewards.offer_upgrades([&"nobrakes"] as Array[StringName])
+	_director.services.rewards.offer_upgrades([&"nobrakes"] as Array[StringName])
 	_director.call(&"set_state", RunDirector.State.CHOOSE)
 	check(_director.take_upgrade(&"nobrakes"), "«Без тормозов»")
 	check_near(_drum.psychosis_accumulated() - before, 0.0, "§8яу.18 no psychosis at once (the +15 gone)")
@@ -545,7 +545,7 @@ func test_without_8b_the_rooms_reward_as_8a_did() -> bool:
 	await _clear()
 	check(_director.get_upgrade_pickups().is_empty(), "no upgrade (run/rewards 0)")
 	check(not _director.get_rewards().is_empty(), "§8а.9 the choice after a fight (run/rewards 0)")
-	_director.ctx.rewards.drop_rewards()
+	_director.services.rewards.drop_rewards()
 	return true
 
 
@@ -556,7 +556,7 @@ func test_an_upgrade_not_taken_is_gone_with_the_room() -> bool:
 	await _enter(Tiers.FIGHT)
 	await _clear()
 	check_eq(_director.get_upgrade_pickups().size(), 1, "it lies")
-	_director.ctx.doors.on_door_entered(Door.KIND_NEXT)
+	_director.services.doors.on_door_entered(Door.KIND_NEXT)
 	await physics_frames(3)
 	check(_director.get_upgrade_pickups().is_empty(), "left: gone")
 	check_eq(_director.run.upgrades.size(), 0, "nothing taken")
@@ -630,7 +630,7 @@ func test_a_card_taken_at_its_offered_level() -> bool:
 	await _clear()
 	var before := Tuning.f(&"fists/damage_scale", 1.0)
 	Upgrades.offer_levels(_director.run, {&"karepin": 2})
-	_director.ctx.rewards.offer_upgrades([&"karepin"] as Array[StringName])
+	_director.services.rewards.offer_upgrades([&"karepin"] as Array[StringName])
 	_director.call(&"set_state", RunDirector.State.CHOOSE)
 	check(_director.take_upgrade(&"karepin"), "control: «Карепин» taken")
 	check_eq(_director.run.upgrades.get(&"karepin"), 2, "task 67 taken at «ур. 2»")

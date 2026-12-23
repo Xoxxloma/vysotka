@@ -58,8 +58,8 @@ func _build() -> void:
 ## Opens a choice of `ids` with their levels rolled as the director rolls them, as E
 ## at the card does (the director's state CHOOSE).
 func _open(ids: Array[StringName]) -> void:
-	_director.ctx.rewards.offer_upgrades(ids)
-	_director.ctx.rewards.roll_levels(ids)
+	_director.services.rewards.offer_upgrades(ids)
+	_director.services.rewards.roll_levels(ids)
 	_director.set_state(RunDirector.State.CHOOSE)
 
 
@@ -268,12 +268,12 @@ func test_a_risky_room_and_the_stairs_bring_a_level_more() -> bool:
 	await _build()
 	var plan := _director.plan()
 	_director.run.room = 1
-	check(not _director.ctx.rewards.risky_room(), "control: a plain room")
+	check(not _director.services.rewards.risky_room(), "control: a plain room")
 	_director.run.upgrades[&"karepin"] = 1
 	_open([&"karepin", &"serum"] as Array[StringName])
 	check_eq([Upgrades.offered_level(_director.run, &"karepin"), Upgrades.offered_level(_director.run, &"serum")], [2, 1], "a plain room: a level up, a new one at 1")
 	plan.rooms[0]["decree"] = &"test"
-	check(_director.ctx.rewards.risky_room(), "a decree's room: a risk")
+	check(_director.services.rewards.risky_room(), "a decree's room: a risk")
 	_open([&"karepin", &"serum"] as Array[StringName])
 	check_eq([Upgrades.offered_level(_director.run, &"karepin"), Upgrades.offered_level(_director.run, &"serum")], [3, 2], "a risky room: +2 a held one, a new one at 2")
 	check(_director.take_upgrade(&"serum"), "taken")
@@ -318,10 +318,10 @@ func test_the_director_gives_the_rung_on_the_stairs() -> bool:
 	for id: StringName in [&"keen_eye", &"opening", &"reflex"]:
 		_director.run.upgrades[id] = 1
 		Styles.take(_director.run, id)
-	_director.ctx.rewards.grant_stairs_rung()
+	_director.services.rewards.grant_stairs_rung()
 	check(not _director.run.upgrades.has(&"second_wind"), "before a boss: none")
 	_director.run.bosses_won = 1
-	_director.ctx.rewards.grant_stairs_rung()
+	_director.services.rewards.grant_stairs_rung()
 	check_eq(_director.run.upgrades.get(&"second_wind", 0), 1, "after the first boss: «Болевая точка»")
 	check_eq(rungs, [[Styles.AGILE, &"second_wind"]], "director.style_rung said it")
 	check_near(Tuning.f(&"crit/mult", 2.0), 3.0, "on its knob: crit ×3 (the author's one variable)")

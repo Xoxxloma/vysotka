@@ -66,7 +66,7 @@ func test_tier_two_s_boss_room_the_hall_with_the_brigade() -> bool:
 	director.setup(arena, player, waves)
 	director.begin(4141)
 	await physics_frames(3)
-	director.ctx.rooms.enter_tier(2, true)
+	director.services.rooms.enter_tier(2, true)
 	await physics_frames(5)
 	check_eq(director.room_info().template, AssemblyHall.ID, "§8у.9 tier 2's boss room: the assembly hall")
 	return true

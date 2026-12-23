@@ -276,7 +276,7 @@ func _to_tier_two_boss() -> void:
 	_director.run_ended.connect(func(summary: RunSummary) -> void: _ended.append(summary))
 	_director.begin(8181)
 	await physics_frames(3)
-	_director.ctx.rooms.enter_tier(2, true)
+	_director.services.rooms.enter_tier(2, true)
 	await physics_frames(5)
 
 
@@ -321,7 +321,7 @@ func test_tier_two_s_boss_the_brigade_with_its_knob() -> bool:
 	found.begin_break(1.0)
 	await seconds(4.0)
 	check_eq(_waves.alive_count(), before + 3, "§8у.14 three standing: a break lets nobody in")
-	check_eq(_director.ctx.bosses.extras(), 3, "the run's count of them")
+	check_eq(_director.services.bosses.extras(), 3, "the run's count of them")
 	for step in 10:
 		if not found.is_active():
 			break

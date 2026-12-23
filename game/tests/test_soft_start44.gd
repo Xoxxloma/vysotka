@@ -61,7 +61,7 @@ func _tier_rooms(seed: int, pick: int) -> Array:
 	director.run = RunState.start(seed)
 	director.run.level = 1
 	director.ctx.plan = TierPlan.build(seed, 1)
-	director.ctx.doors.draw_tier_paths(1)
+	director.services.doors.draw_tier_paths(1)
 	var forks := 0
 	for room in range(1, director.plan().size() + 1):
 		director.run.room = room
@@ -71,12 +71,12 @@ func _tier_rooms(seed: int, pick: int) -> Array:
 			break
 		if Tiers.FIGHTING.has(type):
 			var second := bool(slot["second_half"])
-			var rows: Array = director.ctx.rooms.tier_waves(type, second, director.run.rng(RunState.STREAM_TIER), {})
+			var rows: Array = director.services.rooms.tier_waves(type, second, director.run.rng(RunState.STREAM_TIER), {})
 			var knob := Tuning.f(&"tier/soft_rooms", 0.0)
 			Tuning.set_value(&"tier/soft_rooms", 0.0)
-			var before: Array = director.ctx.rooms.tier_waves(type, second, director.run.rng(RunState.STREAM_TIER), {})
+			var before: Array = director.services.rooms.tier_waves(type, second, director.run.rng(RunState.STREAM_TIER), {})
 			Tuning.set_value(&"tier/soft_rooms", knob)
-			out.append({"ordinal": director.ctx.rooms.fighting_ordinal(), "type": type, "rows": rows, "as_before": before})
+			out.append({"ordinal": director.services.rooms.fighting_ordinal(), "type": type, "rows": rows, "as_before": before})
 		if slot["fork_after"]:
 			forks += 1
 			var path: StringName = Tiers.PATHS[(pick + forks) % Tiers.PATHS.size()]
@@ -241,7 +241,7 @@ func test_a_run_s_soft_rooms_their_fall_and_record() -> bool:
 			check_eq(int(info.soft), 1 if soft else 0, "§8ят.6 fighting room %d (%s): soft in room_info" % [fighting, type])
 			check_near(fall, 10.0 if soft else 25.0, "§8ят.2 fighting room %d: the fall" % fighting)
 			if soft:
-				check_eq(_count(_director.ctx.rooms.room_waves, SOFT.HARD), 0, "fighting room %d: no brute, jumper or kamikaze in its waves" % fighting)
+				check_eq(_count(_director.services.rooms.room_waves, SOFT.HARD), 0, "fighting room %d: no brute, jumper or kamikaze in its waves" % fighting)
 			if fighting == 3:
 				_player.health.hp = 63.0
 			await _clear_room()

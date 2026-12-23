@@ -124,7 +124,7 @@ func test_the_director_s_skirmish_and_elite() -> bool:
 				if not (type == Tiers.SKIRMISH or (type == Tiers.ELITE and not second)):
 					continue
 				director.run.room = room
-				var rows: Array = director.ctx.rooms.tier_waves(type, second, director.run.rng(RunState.STREAM_TIER), {})
+				var rows: Array = director.services.rooms.tier_waves(type, second, director.run.rng(RunState.STREAM_TIER), {})
 				var wanted := (1 if state > 0.5 else 2) if type == Tiers.SKIRMISH else (3 if state > 0.5 else 2)
 				check_eq(rows.size(), wanted, "seed %d room %d %s (%s): waves" % [run_seed, room, type, "on" if state > 0.5 else "off"])
 				seen[type] = int(seen.get(type, 0)) + 1
@@ -153,7 +153,7 @@ func test_the_director_s_late_fight_larger() -> bool:
 				ordinal += 1
 				director.run.room = room
 				var second: bool = director.plan().rooms[room - 1]["second_half"]
-				var size := _size(director.ctx.rooms.tier_waves(type, second, director.run.rng(RunState.STREAM_TIER), {}))
+				var size := _size(director.services.rooms.tier_waves(type, second, director.run.rng(RunState.STREAM_TIER), {}))
 				if ordinal == 1:
 					first += size
 				elif ordinal == total:

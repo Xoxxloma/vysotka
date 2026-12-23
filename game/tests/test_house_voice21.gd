@@ -268,12 +268,12 @@ func test_the_place_s_set_and_the_attempt_in_room_1() -> bool:
 	_arena.add_child(board)
 	var run := _director.run
 	check(_director.plan() != null and run.room == 1, "control: tier 1, room 1")
-	_director.ctx.doors.announce_intruder()
+	_director.services.doors.announce_intruder()
 	check_eq(board.notice_set, LedBoard.T1, "§8р.1 tier 1's rooms: T1")
 	check_eq(board.queue[0] if not board.queue.is_empty() else "", Strings.of(LedBoard.INTRUDER_RUN) % (MetaStore.story_returns() + 1), "§8р.2 room 1: the attempt")
 	run.room = 2
 	board.queue.clear()
-	_director.ctx.doors.announce_intruder()
+	_director.services.doors.announce_intruder()
 	check(not board.queue.is_empty() and board.queue[0] == Strings.of(LedBoard.INTRUDER) % [1, 2], "the other rooms: as before")
 	run.room = _director.plan().size()
 	check_eq(_director.plan().type_of(run.room), Tiers.BOSS, "control: the last room the boss's")

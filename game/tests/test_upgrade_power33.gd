@@ -234,13 +234,13 @@ func test_the_director_meets_the_grown_caps() -> bool:
 	var director := RunDirector.new()
 	director.run = RunState.new()
 	director.run.punch = 0.3
-	check_near(float(director.ctx.events.call(&"_fists_room")), 0.15, "§8ян.7 «Наладчик в отгуле»: +30 % of +45 %, room for 15 %")
+	check_near(float(director.services.events.call(&"_fists_room")), 0.15, "§8ян.7 «Наладчик в отгуле»: +30 % of +45 %, room for 15 %")
 	director.run.punch = 0.2
 	director.run.punch_tier = 0.2
-	director.ctx.rewards.call(&"give", TierRewards.PUNCH, 0.1)
+	director.services.rewards.call(&"give", TierRewards.PUNCH, 0.1)
 	check_near(director.run.punch, 0.3, "control: the reward +10 %")
 	check_near(director.run.punch_tier, 0.15, "§8ян.7 the off-shift's fists give way to +45 %: 0.15 kept")
 	Tuning.set_value(POWER, 1.0)
-	check_near(float(director.ctx.events.call(&"_fists_room")), 0.0, "power 1: +30 % and +15 % - no room")
+	check_near(float(director.services.events.call(&"_fists_room")), 0.0, "power 1: +30 % and +15 % - no room")
 	director.free()
 	return true

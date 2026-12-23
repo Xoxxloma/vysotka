@@ -65,7 +65,7 @@ func test_the_trio_s_remembered_head_speaks_first() -> bool:
 	add_node(_scene)
 	await physics_frames(3)
 	var director: RunDirector = _scene.get(&"director")
-	check_eq(StringName(director.ctx.bosses.house_answer(TierDef.TRIO, "head")), &"cleaner", "§8ц.2 the house's answer: the cleaner")
+	check_eq(StringName(director.services.bosses.house_answer(TierDef.TRIO, "head")), &"cleaner", "§8ц.2 the house's answer: the cleaner")
 	var intro: BossIntro = null
 	for i in 300:
 		intro = _boss_intro()

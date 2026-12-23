@@ -86,7 +86,7 @@ func _build(real_hero: bool, preset: float = 0.0) -> void:
 
 
 func _easter() -> EASTER:
-	return _director.ctx.doors.easter
+	return _director.services.doors.easter
 
 
 func _health() -> Health:
