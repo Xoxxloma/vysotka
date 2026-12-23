@@ -82,7 +82,7 @@ gd-warning | game/art/legs_from_run.gd | 1
 gd-warning | game/art/lie_look.gd | 1
 gd-warning | game/art/light_poster.gd | 4
 gd-warning | game/art/loader_look.gd | 1
-gd-warning | game/art/meat_proxies.gd | 31
+gd-warning | game/art/meat_proxies.gd | 25
 gd-warning | game/art/mixamo_clip.gd | 10
 gd-warning | game/art/neighbour_look.gd | 13
 gd-warning | game/art/neon_glow.gd | 1
@@ -202,7 +202,7 @@ gd-warning | game/enemies/inspector.gd | 1
 gd-warning | game/enemies/jumper.gd | 1
 gd-warning | game/enemies/kadr_circular.gd | 1
 gd-warning | game/enemies/kadr_lines.gd | 9
-gd-warning | game/enemies/kadr_moves.gd | 21
+gd-warning | game/enemies/kadr_moves.gd | 5
 gd-warning | game/enemies/kadr_stamp.gd | 2
 gd-warning | game/enemies/kadr_wave.gd | 3
 gd-warning | game/enemies/kadrovik.gd | 3
@@ -273,7 +273,7 @@ gd-warning | game/run/dash_upgrades.gd | 1
 gd-warning | game/run/decree.gd | 5
 gd-warning | game/run/decrees/appointment.gd | 2
 gd-warning | game/run/decrees/audit.gd | 2
-gd-warning | game/run/decrees/capital.gd | 19
+gd-warning | game/run/decrees/capital.gd | 16
 gd-warning | game/run/decrees/flood.gd | 7
 gd-warning | game/run/decrees/heavy.gd | 2
 gd-warning | game/run/decrees/jog.gd | 15
@@ -450,7 +450,7 @@ gd-warning | game/tests/qa/test_qa_late_density31.gd | 19
 gd-warning | game/tests/qa/test_qa_levels67.gd | 21
 gd-warning | game/tests/qa/test_qa_lines48.gd | 5
 gd-warning | game/tests/qa/test_qa_loader28.gd | 9
-gd-warning | game/tests/qa/test_qa_log.gd | 82
+gd-warning | game/tests/qa/test_qa_log.gd | 42
 gd-warning | game/tests/qa/test_qa_log14.gd | 20
 gd-warning | game/tests/qa/test_qa_log8.gd | 20
 gd-warning | game/tests/qa/test_qa_look25.gd | 35
@@ -629,9 +629,9 @@ gd-warning | game/tests/test_brute_task4.gd | 3
 gd-warning | game/tests/test_brute_wrist26.gd | 7
 gd-warning | game/tests/test_capital31.gd | 72
 gd-warning | game/tests/test_capital_cracks33.gd | 4
-gd-warning | game/tests/test_capital_frames33.gd | 9
+gd-warning | game/tests/test_capital_frames33.gd | 8
 gd-warning | game/tests/test_capital_pit35.gd | 17
-gd-warning | game/tests/test_capital_ways33.gd | 10
+gd-warning | game/tests/test_capital_ways33.gd | 6
 gd-warning | game/tests/test_card_cover65.gd | 6
 gd-warning | game/tests/test_card_levels67.gd | 7
 gd-warning | game/tests/test_card_portraits27.gd | 7
@@ -703,7 +703,7 @@ gd-warning | game/tests/test_event_room35.gd | 1
 gd-warning | game/tests/test_explain62.gd | 3
 gd-warning | game/tests/test_explain_talks62.gd | 7
 gd-warning | game/tests/test_fight_cursor25.gd | 11
-gd-warning | game/tests/test_fight_metrics.gd | 29
+gd-warning | game/tests/test_fight_metrics.gd | 20
 gd-warning | game/tests/test_fight_mix49.gd | 6
 gd-warning | game/tests/test_finds35.gd | 5
 gd-warning | game/tests/test_fire_look51.gd | 5
@@ -763,7 +763,7 @@ gd-warning | game/tests/test_last_enemy26.gd | 3
 gd-warning | game/tests/test_late_density31.gd | 4
 gd-warning | game/tests/test_led_board.gd | 2
 gd-warning | game/tests/test_levels48.gd | 15
-gd-warning | game/tests/test_levels_finish67.gd | 8
+gd-warning | game/tests/test_levels_finish67.gd | 7
 gd-warning | game/tests/test_levels_ui67.gd | 12
 gd-warning | game/tests/test_levels_wired67.gd | 14
 gd-warning | game/tests/test_lit_poster_flat65.gd | 2
@@ -1031,7 +1031,7 @@ gd-warning | game/ui/trophy_slots.gd | 11
 gd-warning | game/ui/unlock_note.gd | 4
 gd-warning | game/ui/upgrade_swap_screen.gd | 5
 gd-warning | game/waves/typist_gate.gd | 8
-gd-warning | game/waves/wave_director.gd | 23
+gd-warning | game/waves/wave_director.gd | 22
 has-method | game/run/director/bosses.gd | 2
 has-method | game/run/director/easter.gd | 3
 has-method | game/run/director/f1.gd | 1
@@ -1243,7 +1243,6 @@ private | game/tests/qa/test_qa_anims12.gd | 1
 private | game/tests/qa/test_qa_brute14.gd | 1
 private | game/tests/qa/test_qa_decree_heavy31.gd | 1
 private | game/tests/qa/test_qa_doors49.gd | 1
-private | game/tests/qa/test_qa_guards10.gd | 1
 private | game/tests/qa/test_qa_jam48.gd | 3
 private | game/tests/qa/test_qa_keys47.gd | 1
 private | game/tests/qa/test_qa_lines48.gd | 2
@@ -1275,8 +1274,7 @@ private | game/tests/test_brute_grab.gd | 3
 private | game/tests/test_brute_share31.gd | 1
 private | game/tests/test_brute_size.gd | 3
 private | game/tests/test_capital31.gd | 10
-private | game/tests/test_capital_frames33.gd | 8
-private | game/tests/test_capital_ways33.gd | 7
+private | game/tests/test_capital_frames33.gd | 6
 private | game/tests/test_case.gd | 1
 private | game/tests/test_chambers23.gd | 1
 private | game/tests/test_character_states.gd | 6
