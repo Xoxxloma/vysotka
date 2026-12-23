@@ -69,6 +69,8 @@ const GLITCH_NAMES: Array[String] = ["full", "weak", "off"]
 const CHOICE_DOORS: Array[StringName] = [&"fight", &"rest"]
 const STIM := &"stim"
 const CASING := &"casing"
+## «Ярость» on the hero (kills_under_rage: ModuleEffects.acting).
+const RAGE := &"rage"
 const FISTS_PATH := ^"WeaponMount/Fists"
 ## Module events whose decision has the number of elites ahead.
 const DECISIONS: Array[StringName] = [&"install", &"scrap", &"leave"]
@@ -936,7 +938,7 @@ func useless_now(module: StringName) -> bool:
 
 
 func _raging() -> bool:
-	return is_instance_valid(_effects) and _effects.is_raging()
+	return is_instance_valid(_effects) and _effects.acting(RAGE)
 
 
 func wall_now() -> float:

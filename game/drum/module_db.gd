@@ -63,12 +63,13 @@ const ROWS: Array[Dictionary] = [
 	},
 	{
 		"id": &"uppercut", "title": "Апперкот", "category": IMPACT,
-		"strong": true, "handmade": false,
+		"strong": true, "handmade": false, "effect": "res://drum/effects/uppercut.gd",
 		"text": "Подбрасывает врагов в дуге перед героем: они не действуют.",
 	},
 	{
 		"id": &"chain", "title": "Разрядник", "category": ELEMENTAL,
 		"strong": false, "handmade": false, "guard": ModuleDef.GUARD_STOP, "guard_stun": true,
+		"effect": "res://drum/effects/chain.gd",
 		"text": "Бьёт ближайшего врага и перескакивает на следующего ближайшего.",
 	},
 	{
@@ -78,12 +79,12 @@ const ROWS: Array[Dictionary] = [
 	},
 	{
 		"id": &"stim", "title": "Стимулятор", "category": BODY,
-		"strong": false, "handmade": false,
+		"strong": false, "handmade": false, "effect": "res://drum/effects/stim.gd",
 		"text": "Мгновенно лечит.",
 	},
 	{
 		"id": &"casing", "title": "Панцирь", "category": BODY,
-		"strong": false, "handmade": false,
+		"strong": false, "handmade": false, "effect": "res://drum/effects/casing.gd",
 		"text": "Поглощает следующие удары целиком.",
 	},
 	{
@@ -93,12 +94,12 @@ const ROWS: Array[Dictionary] = [
 	},
 	{
 		"id": &"rage", "title": "Ярость", "category": MAD,
-		"strong": true, "handmade": false,
+		"strong": true, "handmade": false, "effect": "res://drum/effects/rage.gd",
 		"text": "Удвоенный урон кулаков на несколько секунд; добавляет психоз.",
 	},
 	{
 		"id": &"rewind", "title": "Перемотка", "category": RARE,
-		"strong": true, "handmade": false,
+		"strong": true, "handmade": false, "effect": "res://drum/effects/rewind.gd",
 		"text": "Возвращает героя туда, где он был несколько секунд назад, со здоровьем того момента.",
 	},
 ]
@@ -125,7 +126,7 @@ const PRESET_ROWS: Array[Dictionary] = [
 	# Rules §8яо.2: the world slower, the hero as ever (drum/slowtime.gd, WorldTime).
 	{
 		"id": &"slowtime", "title": "Четвёртое измерение", "short": "Измерение", "category": RARE,
-		"strong": true, "handmade": false,
+		"strong": true, "handmade": false, "effect": "res://drum/effects/slowtime.gd",
 		"text": "1 с всё вокруг медленнее на 80 %: враги, снаряды, лучи, опасности. Герой — как был; с боссом — вдвое короче.",
 	},
 	# Rules §8яу.32: the long-range two (drum/effects/), amber - the technics' (reach_fx.gd).

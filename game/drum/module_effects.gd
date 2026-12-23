@@ -19,18 +19,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"mod/ram_width": 1.6,
 	&"mod/ram_damage": 30.0,
 	&"mod/ram_knockback": 10.0,
-	&"mod/uppercut_arc_deg": 120.0,
-	&"mod/uppercut_range": 3.0,
-	&"mod/uppercut_damage": 15.0,
-	&"mod/uppercut_stun": 1.0,
 	&"mod/chain_damage": 35.0,
 	&"mod/arson_tick_sec": 0.25,
-	&"mod/stim_heal": 30.0,
 	&"mod/casing_hits": 2.0,
-	&"mod/rage_sec": 5.0,
-	&"mod/rage_scale": 2.0,
-	&"mod/rage_psychosis": 6.0,
-	&"mod/rewind_sec": 3.0,
 	## Rules §8яб: the throws - the aim point (the mouse no farther than throw_reach; the stick:
 	## the nearest group in its cone, throw_pad_reach without one), «Синтез»'s core (its flight,
 	## its pull for pull_sec within pull_radius at `synth_pull` m/s at the rim, then its blast),
@@ -61,9 +52,6 @@ const PIT_MARGIN := 0.5
 const ROLE_SHOOTER := &"shooter"
 const ROLE_SUPPORT := &"support"
 const ROLE_BRUTE := &"brute"
-## Source id of the rage modifier in Tuning, and the key it multiplies.
-const RAGE_SOURCE := &"rage"
-const RAGE_KEY := &"fists/damage_scale"
 ## Closer than this a target has no usable direction.
 const POINT_BLANK := Shot.POINT_BLANK
 ## Rules §8яу.2-3: the overclock's numbers; the screen's discharge (§8яб.3).
@@ -93,8 +81,7 @@ const FLIGHTS := preload("res://drum/module_flights.gd")
 ## The fire's zones and the afterburn.
 const FIRE := preload("res://drum/module_fire.gd")
 const LEVELS := preload("res://drum/module_levels.gd")  # The modules' levels
-## §8яо.2: «Четвёртое измерение»'s world slowed, and its watch that warms it before its first shot.
-const SLOWTIME := preload("res://drum/slowtime.gd")
+## §8яо.2: «Четвёртое измерение»'s watch that warms its world slowed before its first shot.
 const SLOWTIME_WATCH := preload("res://drum/slowtime_watch.gd")
 const ARC_PEAK := 1.6
 ## The colour of the throws: the amber of the technics (§8яб.8: not the hero's
@@ -179,13 +166,6 @@ var _cast_reach: float = 1.0
 var _cast_overclocked: bool = false
 ## The scale of the shot last cast, kept (Trophies reads it after the cast: «Код вахты»).
 var _shot_scale: float = 1.0
-## Where the player was and with how much health, one entry per advance(); the
-## first entry is the one a rewind returns to.
-var _history_time: PackedFloat64Array = PackedFloat64Array()
-var _history_place: PackedVector3Array = PackedVector3Array()
-var _history_hp: PackedFloat64Array = PackedFloat64Array()
-
-var _rage_left: float = 0.0
 
 var _ram_flying: bool = false
 
@@ -204,7 +184,6 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	_end_rage()
 	for effect: ModuleEffect in _effects.values():
 		effect.stop()
 
@@ -231,7 +210,9 @@ func setup(controller: DrumController, player: Hero) -> void:
 		controller.skip_locked.connect(_on_skip_locked)
 		controller.injected.connect(_on_skip_locked)  # Rules §8яа.3: the ampoule's prick holds the hero as Q does.
 		SLOWTIME_WATCH.watch(self, controller, _player)  # §8яо.2: warm before its first shot.
-	reset_history()
+	# Every module's effect made now and watching from here (a rewind's history before its first shot).
+	for id in ModuleDb.module_ids():
+		_effect(id).watch(_shot(id))
 
 
 ## Performs module `id` now. A module without a target still goes off; one of
@@ -305,13 +286,6 @@ func _cast_legacy(id: StringName) -> void:
 			_preset_wave()
 		&"lunge":
 			_flights._lunge()
-		&"chain":
-			var count := roundi(_preset_tune(&"module/chain/targets"))
-			_chain_with(
-				OVERCLOCK.targets(count, id) if _cast_overclocked else count, _preset_tune(&"module/chain/damage"),
-				_preset_tune(&"module/chain/first_range"), _preset_tune(&"module/chain/jump_range"),
-				_preset_tune(&"module/chain/stun")
-			)
 		&"arson":  # Rules §8яб.4: a canister on an arc to the aim, its pool there.
 			_throws_part._throw(THROW_CANISTER, _tune(&"mod/canister_flight"))
 		&"heartburst":  # Rules §8яб.2: «Синтез»'s core thrown to the aim - it draws, then blasts.
@@ -319,24 +293,8 @@ func _cast_legacy(id: StringName) -> void:
 		&"decoy":  # Rules §8яо.1: the hero's grey projection at the aim.
 			var at := _throws_part.throw_point()
 			OVERCLOCK.longer(_cast_overclocked, [&"decoy/sec"], func() -> void: Decoy.place(self, _player, at))
-		&"slowtime":  # Rules §8яо.2: the world slower, he as ever (WorldTime; a boss's share of it).
-			OVERCLOCK.longer(_cast_overclocked, [&"slowtime/sec"], func() -> void: SLOWTIME.start(_player))
-		&"casing":
-			var hits := roundi(_preset_tune(&"module/casing/hits"))
-			_player.set_casing(OVERCLOCK.charges(hits, id) if _cast_overclocked else hits)
-			# Rules §8яб.8 with §8яд.5в: steel plates round him, one shattering with each blow taken.
-			ChamberFx.plates(self, _player)
 		&"ram":
 			_flights._ram()
-		&"uppercut":
-			_uppercut()
-		&"stim":
-			_health.heal(_tune(&"mod/stim_heal"))
-			_self_ring(id)
-		&"rage":
-			_rage()
-		&"rewind":
-			_rewind()
 		&"white_noise":  # §8яу.19: a white discharge of the glitch on every enemy on screen, no push.
 			discharge_screen(_tune(&"mod/white_noise_damage"), id)
 		_:
@@ -365,11 +323,6 @@ func advance(delta: float) -> void:
 	if delta <= 0.0:
 		return
 	_clock += delta
-	_record_history()
-	if _rage_left > 0.0:
-		_rage_left = maxf(_rage_left - delta, 0.0)
-		if _rage_left <= 0.0:
-			_end_rage()
 	if _ram_flying:
 		_flights._advance_ram(delta)
 	if _lunge_flying:
@@ -383,20 +336,23 @@ func advance(delta: float) -> void:
 	_trace_look.advance(delta)
 
 
-## Forgets where the player has been: call when a room is entered, so a rewind
-## never leads out of it.
+## A room is entered: what the shots left in the last one goes (each effect's new_room(): a rewind never leads out
+## of it).
 func reset_history() -> void:
-	_history_time.clear()
-	_history_place.clear()
-	_history_hp.clear()
+	for effect: ModuleEffect in _effects.values():
+		effect.new_room()
 
 
-func is_raging() -> bool:
-	return _rage_left > 0.0
+## What module `id`'s effect does on the hero still lasts (ModuleEffect.is_on: the rage, for the run's log).
+func acting(id: StringName) -> bool:
+	var effect := effect_of(id)
+	return effect != null and effect.is_on()
 
 
-func rage_left() -> float:
-	return _rage_left
+## The effect of module `id` this hero has (ModuleEffect: its own state - a rage's time, a rewind's history);
+## null - none made.
+func effect_of(id: StringName) -> ModuleEffect:
+	return _effects.get(id)
 
 
 func is_ramming() -> bool:
@@ -406,13 +362,6 @@ func is_ramming() -> bool:
 ## The lunge's flight is on.
 func is_lunging() -> bool:
 	return _lunge_flying
-
-
-## Seconds of history a rewind can go back by now (at most `mod/rewind_sec`).
-func history_span() -> float:
-	if _history_time.is_empty():
-		return 0.0
-	return _clock - _history_time[0]
 
 
 # --- the modules of rules §3а ---------------------------------------------------
@@ -472,112 +421,6 @@ func _preset_tune(key: StringName) -> float:
 # --- the modules ---------------------------------------------------------------
 
 # --- the throws (rules §8яб) ----------------------------------------------------
-
-
-## Everyone in the arc before the aim is hurt and left helpless.
-func _uppercut() -> void:
-	var centre := _flat(_player.global_position)
-	var aim := _aim()
-	var reach := _tune(&"mod/uppercut_range")
-	var half_arc := deg_to_rad(_tune(&"mod/uppercut_arc_deg")) * 0.5
-	for enemy in _targets():
-		var offset := _flat(enemy.global_position) - centre
-		var distance := offset.length()
-		if distance > reach:
-			continue
-		var towards := aim
-		if distance >= POINT_BLANK:
-			towards = offset / distance
-			if aim.angle_to(towards) > half_arc:
-				continue
-		_strike(enemy, _tune(&"mod/uppercut_damage"), towards, 0.0, &"uppercut")
-		_stun(enemy, _tune(&"mod/uppercut_stun"))
-	_sector(centre, aim, reach, half_arc, Palette.HERO)
-
-
-## The chain (a bolt to the nearest enemy that jumps on to the nearest one not hit
-## yet) with its numbers: `targets` at most, `damage` and `stun` each, the
-## first within `first_range`, each jump within `jump_range`.
-func _chain_with(targets: int, damage: float, first_range: float, jump_range: float, stun: float) -> void:
-	var from := _flat(_player.global_position)
-	var reach := first_range
-	var left := maxi(targets, 0)
-	# Rules §8ц.3: grounded ones - the discharge never jumps to them.
-	var candidates := _targets().filter(func(enemy: Node3D) -> bool: return not HouseGuard.against(enemy, &"chain"))
-	while left > 0:
-		var next: Node3D = null
-		var best := INF
-		for enemy in candidates:
-			var distance := (_flat(enemy.global_position) - from).length()
-			if distance <= reach and distance < best:
-				best = distance
-				next = enemy
-		if next == null:
-			break
-		candidates.erase(next)
-		var to := _flat(next.global_position)
-		var along := (to - from).normalized() if best >= POINT_BLANK else _aim()
-		# Rules §8яб.8 with §8яд.5в: white branching lightning, sparks where it strikes.
-		ChamberFx.discharge(self, from, to, CHAIN_TRACE_SEC + 0.1, BOLT_HEIGHT)
-		_strike(next, damage, along, 0.0, &"chain")
-		_stun(next, stun)
-		from = to
-		reach = jump_range
-		left -= 1
-	if left == maxi(targets, 0):
-		# Nobody in reach: the discharge is still seen.
-		_ring(_flat(_player.global_position), SELF_RING_RADIUS, ChamberFx.FLASH_WHITE, TRACE_SEC, 0.2)
-
-
-## Doubles the fists for a while; a second cast starts the time over.
-func _rage() -> void:
-	Tuning.remove_modifiers(RAGE_SOURCE)
-	Tuning.add_modifier(RAGE_SOURCE, RAGE_KEY, Tuning.Op.MUL, _tune(&"mod/rage_scale"))
-	_rage_left = _tune(&"mod/rage_sec")
-	if _rage_left <= 0.0:
-		_end_rage()
-	_add_psychosis(_tune(&"mod/rage_psychosis"))
-	_self_ring(&"rage")
-
-
-func _end_rage() -> void:
-	_rage_left = 0.0
-	Tuning.remove_modifiers(RAGE_SOURCE)
-
-
-## Back to where the player was `mod/rewind_sec` ago (the earliest point known
-## when the history is shorter), with the health of that moment if it was higher.
-func _rewind() -> void:
-	var color := Palette.HERO
-	var from := _flat(_player.global_position)
-	_ring(from, SELF_RING_RADIUS, color, TRACE_SEC, 1.0)
-	if _history_time.is_empty():
-		return
-	var hp_then := _history_hp[0]
-	_player.teleport(_flat(_history_place[0]))
-	# §8ял.4: 3 s ago he may have been inside a machine mid-dash - out of it as after the dash.
-	_player.step_out(Vector3.ZERO)
-	var to := _flat(_player.global_position)
-	if hp_then > _health.hp:
-		_health.heal(hp_then - _health.hp)
-	_ring(to, SELF_RING_RADIUS, color, TRACE_SEC, 0.2)
-	if (to - from).length() >= POINT_BLANK:
-		_bolt(from, to, color)
-
-
-## One entry per step; entries older than `mod/rewind_sec` go, except the newest
-## of them: it is the point a rewind returns to.
-func _record_history() -> void:
-	if not _player_alive():
-		return
-	_history_time.append(_clock)
-	_history_place.append(_player.global_position)
-	_history_hp.append(_health.hp)
-	var horizon := _clock - _tune(&"mod/rewind_sec")
-	while _history_time.size() >= 2 and _history_time[1] <= horizon + 0.000001:
-		_history_time.remove_at(0)
-		_history_place.remove_at(0)
-		_history_hp.remove_at(0)
 
 
 # --- shared pieces -------------------------------------------------------------
@@ -662,12 +505,6 @@ func _ring(centre: Vector3, radius: float, color: Color, seconds: float, grow_fr
 	_trace_look.ring(centre, radius, color, seconds, grow_from)
 
 
-## The mark of a module that acts on the player himself: in his teal, whatever
-## the module (art bible, section 2).
-func _self_ring(_id: StringName) -> void:
-	_trace_look.self_ring(_flat(_player.global_position))
-
-
 ## A lane on the floor from `from` to `to`. `seconds` 0: the caller times it.
 func _strip(from: Vector3, to: Vector3, width: float, color: Color, seconds: float) -> TRACES.Trace:
 	return _trace_look.strip(from, to, width, color, seconds, _lane_way())
@@ -682,18 +519,7 @@ func _lane_way() -> Vector3:
 	return _flights._ram_direction
 
 
-## A straight bolt between two points at chest height.
-func _bolt(from: Vector3, to: Vector3, color: Color) -> void:
-	_trace_look.bolt(from, to, color)
-
-
-## A filled arc on the floor before `aim`.
-func _sector(centre: Vector3, aim: Vector3, reach: float, half_arc: float, color: Color) -> void:
-	_trace_look.sector(centre, aim, reach, half_arc, color)
-
-
 func _on_player_died(_hit: HitInfo) -> void:
-	_end_rage()
 	for effect: ModuleEffect in _effects.values():
 		effect.stop()
 

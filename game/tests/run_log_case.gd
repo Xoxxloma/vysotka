@@ -91,8 +91,8 @@ class EffectsStub:
 	func _exit_tree() -> void:
 		pass
 
-	func is_raging() -> bool:
-		return raging
+	func acting(id: StringName) -> bool:
+		return raging and id == RunLog.RAGE
 
 
 ## The numbers here are of a hero of 100. KNOBS pinned too: put back after each test (drum/cooldown is

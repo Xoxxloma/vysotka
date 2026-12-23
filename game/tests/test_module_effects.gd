@@ -7,6 +7,9 @@ extends TestCase
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const DUMMY_SCENE := preload("res://enemies/dummy.tscn")
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
+## The rage's and the rewind's effects (their time left, their history).
+const RAGE := preload("res://drum/effects/rage.gd")
+const REWIND := preload("res://drum/effects/rewind.gd")
 
 const DAMAGE_KEY := &"player/damage_scale"
 const FISTS_KEY := &"fists/damage_scale"
@@ -270,13 +273,13 @@ func test_rage_doubles_the_fists_for_5_seconds() -> bool:
 	_stage(true)
 	check_near(Tuning.f(FISTS_KEY, 1.0), 1.0, "plain fists before")
 	_effects.cast(&"rage")
-	check(_effects.is_raging(), "rage is on")
+	check(_effects.acting(&"rage"), "rage is on")
 	check_near(Tuning.f(FISTS_KEY, 1.0), 2.0, "fists hit twice as hard")
 	check_near(_controller.psychosis_accumulated(), 6.0, "+6 psychosis")
 	_effects.advance(4.9)
 	check_near(Tuning.f(FISTS_KEY, 1.0), 2.0, "still doubled at 4.9 s")
 	_effects.advance(0.2)
-	check(not _effects.is_raging(), "over after 5 s")
+	check(not _effects.acting(&"rage"), "over after 5 s")
 	check_near(Tuning.f(FISTS_KEY, 1.0), 1.0, "the fists are plain again")
 	check(not Tuning.has_modifiers(FISTS_KEY), "the modifier is gone")
 	_finish()
@@ -289,12 +292,12 @@ func test_rage_cast_again_starts_its_time_over() -> bool:
 	_effects.advance(3.0)
 	_effects.cast(&"rage")
 	check_near(Tuning.f(FISTS_KEY, 1.0), 2.0, "doubled, not quadrupled")
-	check_near(_effects.rage_left(), 5.0, "5 s from the second cast")
+	check_near((_effects.effect_of(&"rage") as RAGE).left(), 5.0, "5 s from the second cast")
 	check_near(_controller.psychosis_accumulated(), 12.0, "each cast adds 6 psychosis")
 	_effects.advance(4.9)
-	check(_effects.is_raging(), "still on 7.9 s after the first cast")
+	check(_effects.acting(&"rage"), "still on 7.9 s after the first cast")
 	_effects.advance(0.2)
-	check(not _effects.is_raging(), "over 5 s after the second")
+	check(not _effects.acting(&"rage"), "over 5 s after the second")
 	check_near(Tuning.f(FISTS_KEY, 1.0), 1.0, "the fists are plain again")
 	_finish()
 	return true
@@ -307,7 +310,7 @@ func test_rage_ends_with_the_player_and_with_the_scene() -> bool:
 	_player.health.invulnerable = false
 	_player.health.apply_hit(HitInfo.make(500.0, HitInfo.KIND_AREA))
 	check(_player.health.is_dead(), "the player died")
-	check(not _effects.is_raging(), "rage ends with him")
+	check(not _effects.acting(&"rage"), "rage ends with him")
 	check_near(Tuning.f(FISTS_KEY, 1.0), 1.0, "the modifier is taken off")
 	_finish()
 	_stage()
@@ -340,7 +343,7 @@ func test_rewind_returns_to_3_seconds_ago() -> bool:
 	for i in 15:
 		_effects.advance(0.1)
 	check_near(_player.health.hp, 40.0, "40 health now, 3.5 s in")
-	check_near(_effects.history_span(), 3.0, "the history goes 3 s back", 0.11)
+	check_near((_effects.effect_of(&"rewind") as REWIND).span(), 3.0, "the history goes 3 s back", 0.11)
 	_effects.cast(&"rewind")
 	check(_player.global_position.is_equal_approx(first), "back where the player was 3 s ago: %s" % _player.global_position)
 	check_near(_player.health.hp, 60.0, "with the health of that moment")
@@ -354,7 +357,7 @@ func test_rewind_with_a_short_history_goes_to_its_start() -> bool:
 	_player.teleport(entry)
 	# A new room: what was before it is forgotten.
 	_effects.reset_history()
-	check_near(_effects.history_span(), 0.0, "no history right after the room is entered")
+	check_near((_effects.effect_of(&"rewind") as REWIND).span(), 0.0, "no history right after the room is entered")
 	for i in 10:
 		_effects.advance(0.1)
 	_player.teleport(Vector3(-3.0, 0.0, -2.0))
@@ -473,7 +476,7 @@ func test_a_dead_player_casts_nothing() -> bool:
 		_effects.cast(id)
 	check_near(_lost(near), 0.0, "no module of a dead player hurts anybody")
 	check_eq(_effects.zone_count(), 0, "no fire is lit")
-	check(not _effects.is_raging(), "no rage starts")
+	check(not _effects.acting(&"rage"), "no rage starts")
 	_finish()
 	return true
 
