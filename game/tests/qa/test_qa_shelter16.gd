@@ -143,7 +143,7 @@ func _far_spot() -> Vector3:
 ## the car to the bench and the cabinet (read as «тянутся ... к верстаку, шкафу учителя»: a cable within 1 m of
 ## each; the heater waits for its model).
 func test_the_shelter_wider_every_corner_someones() -> bool:
-	await start_main(16101, IN)
+	await _in(16101)
 	await physics_frames(5)
 	check(_in_basement(), "control: the run opens in the shelter")
 	var layout: RoomLayout = arena.layout
@@ -288,7 +288,7 @@ func _walks_into(layout: RoomLayout, a: Rect2, b: Rect2) -> bool:
 ## a third thing - a seated one's place (his figure and chair: the teacher sits between his board and desk) is
 ## one - or the hero cannot walk into it (a pocket shut all round); the doctor's zone's own pairs not measured.
 func test_the_zones_dense_the_ways_kept() -> bool:
-	await start_main(16108, IN)
+	await _in(16108)
 	await physics_frames(10)
 	var layout: RoomLayout = arena.layout
 	var half := layout.size * 0.5
@@ -366,7 +366,7 @@ func test_the_zones_dense_the_ways_kept() -> bool:
 ## (still the shelter, no door taken, not past the doorway); E away from it does
 ## nothing; E by it - the tier's room 1.
 func test_the_heavy_door_lets_out_by_E_only() -> bool:
-	await start_main(16102, IN)
+	await _in(16102)
 	await physics_frames(5)
 	var door := _door()
 	check(door != null, "§8к.5 the door up (kind next)")
@@ -423,7 +423,7 @@ func test_the_heavy_door_lets_out_by_E_only() -> bool:
 ## a tenth wider; its front to the room and to the game's camera (within 75 degrees), in the game's frame with the
 ## hero at the teacher's talk point. The cable to its new place: test_the_shelter_wider_every_corner_someones.
 func test_the_teachers_bookcase_by_his_desk() -> bool:
-	await start_main(16110, IN)
+	await _in(16110)
 	await physics_frames(10)
 	var cabinet := _drawn("teacher_cabinet")
 	var desk := _drawn("teacher_desk")
@@ -468,7 +468,7 @@ func test_the_teachers_bookcase_by_his_desk() -> bool:
 ## her talk point - within 0.1 m. The ways to her and the door 1.6 m wide past the car:
 ## test_the_zones_dense_the_ways_kept.
 func test_the_doctors_place_kept() -> bool:
-	await start_main(16111, IN)
+	await _in(16111)
 	await physics_frames(10)
 	var layout: RoomLayout = arena.layout
 	for kind: String in DOCTORS_KITS:

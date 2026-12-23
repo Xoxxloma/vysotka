@@ -18,8 +18,9 @@ var taken: Array = []
 ## the knob) - the test of the catalog's; the power itself - test_upgrade_power33, test_qa_power33.
 ## §8яс.14: step 1 (`upgrade/styles_step` 1; the game's is 2) - the test of step 1's caps, pool or chambers
 ## (§8яс.10: step 2 has no caps, its own cards and augments).
+## §8а.9's rewards are run/rewards 0's: at the default §8б replaces them (§8а) - this file checks them.
 func pinned() -> Dictionary:
-	return super().merged({&"upgrade/power": 1.0}).merged({&"upgrade/styles_step": 1.0})
+	return super().merged({&"upgrade/power": 1.0}).merged({&"upgrade/styles_step": 1.0}).merged({&"run/rewards": 0.0})
 
 
 func _on_taken(kind: StringName, amount: float) -> void:

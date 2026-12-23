@@ -261,7 +261,9 @@ func test_the_music_by_its_place() -> bool:
 	for row: Array in rows:
 		check_eq(MusicDirector.track_for(false, bool(row[1]), null, row[2]), row[3], "§13.11 (6629e891) %s: %s" % [row[0], row[3]])
 	# The shelter itself, as the game opens it: shelter_calm, quiet.
-	await start_main(47815, {&"run/basement": 1.0})
+	# §8н.9: after a return (a new game's first opening plays the intro comic's music, §8н.7).
+	MetaStore.add_story_return()
+	await start_shelter(47815, {&"run/basement": 1.0})
 	var music := _music()
 	await _seconds(1.8)
 	check(music != null and music.playing() == MusicDirector.SHELTER, "§13.11 (6629e891) the shelter: shelter_calm: %s" % [music.playing() if music != null else "none"])

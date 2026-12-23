@@ -153,6 +153,10 @@ func test_the_creep_lunges_2_4_m_and_strikes_1_6_m_from_where_it_is() -> bool:
 
 ## Rules 7 «Громила», p. 1: head on the brute steps in and grabs; its circle is for the hero behind it or at its
 ## side within 3 m. Its «Наскок» (3-6 m) and its charge (past 6 m) off here: the brute walks in.
+## §8ж.4: the brute x1.2 (as the elite was, D-043) - his body and the zones round it (the slam's circle) with him; his
+## elite x1.15 more.
+const BRUTE_SCALE := 1.2
+const ELITE_BRUTE_SCALE := 1.15
 const NO_LEAP := {&"brute/piston_range_max": 0.0, &"brute/charge_length": 0.0, &"brute/charge_min_range": 99.0, &"brute/leap_from": 99.0}
 ## The hero dashes at the walking brute from this near: through its body (the dash passes bodies, §8ял.4) and out
 ## at its back, nearer than its 3 m - the way into its back in a fight.
@@ -199,11 +203,11 @@ func test_brute_slams_a_3_2_m_circle_after_0_65_s_for_25_and_rests_0_8_s() -> bo
 	while (brute.state == Brute.State.RECOVERY) and clock.now < _cap_165:
 		await physics_frames(1)
 	check_near(clock.now - rest, RULES[&"brute/recovery"], "§7 then it rests %s s" % RULES[&"brute/recovery"], 2.0 * TICK)
-	# The next slam (into its back again), the hero 3.3 m from its centre: outside the circle.
+	# The next slam (into its back again), the hero 3.3 m (x1.2, §8ж.4) from its centre: outside the circle.
 	check(await _dash_behind(brute), "§7/60.9 p. 1: into its back again - its circle again")
 	centre = brute.slam_centre()
 	outward = flat(player.global_position - centre).normalized()
-	place_player(centre + outward * 3.3)
+	place_player(centre + outward * 3.3 * BRUTE_SCALE)
 	# Well inside the windup (a longer wait lets the slam land before hp is read).
 	await game_seconds(RULES[&"brute/telegraph"] * 0.4)
 	check(brute.state == Brute.State.TELEGRAPH, "control: the second circle still winding up as hp is read")
@@ -304,7 +308,9 @@ func test_elite_has_double_health_size_1_2_no_gold_and_says_elite() -> bool:
 		check(has_caption("ЭЛИТА", &"", before), "§7 with the caption «ЭЛИТА»")
 		var body := elite.flash_mesh.material_override as StandardMaterial3D
 		var tone: Color = body.albedo_color if body != null else Color.BLACK
-		check_near(elite.visual.scale.x, 1.2, "§7 (task 6) an elite is 1.2 times bigger", 0.001)
+		# §8ж.4: the elite brute x1.15 over the brute, who is x1.2 himself.
+		var size := BRUTE_SCALE * ELITE_BRUTE_SCALE if role == &"brute" else 1.2
+		check_near(elite.visual.scale.x, size, "§7 (task 6), §8ж.4 an elite %s is %.2f times bigger" % [role, size], 0.001)
 		check(not (tone.h >= 0.1 and tone.h <= 0.16 and tone.s >= 0.6 and tone.v >= 0.6), "§7 (task 6) no gold any more: %s" % tone)
 		check(body != null and body.emission_enabled and (body.emission.h < 0.04 or body.emission.h > 0.96), "§7 (task 6) its body glows the red of danger: %s" % [body.emission if body != null else null])
 		check(elite.visual.find_child("Augmentation", true, false) != null, "§7 with a glowing augmentation")

@@ -174,10 +174,10 @@ func test_its_look_its_slogans_and_no_body() -> bool:
 		var alpha: Variant = COLORS.shader_value(material, &"alpha")
 		check(alpha != null and float(alpha) >= 0.4 and float(alpha) <= 0.6, "§8d.16 40-60 %% see-through: alpha %s" % [alpha])
 	# Its figure 1.4 times the hero - by their drawn skeletons (a skinned mesh's box is
-	# its rest's, blind to a skeleton's scale).
-	var tall := _bones_height(holo.get(&"skeleton") as Skeleton3D)
+	# its rest's, blind to a skeleton's scale), both standing: their rest poses (his fighting stance crouches him).
+	var tall := _bones_height(holo.get(&"skeleton") as Skeleton3D, true)
 	var heroes := player.find_children("*", "Skeleton3D", true, false)
-	var hero := _bones_height(heroes[0] as Skeleton3D) if not heroes.is_empty() else 0.0
+	var hero := _bones_height(heroes[0] as Skeleton3D, true) if not heroes.is_empty() else 0.0
 	check(hero > 1.0 and absf(tall / hero - 1.4) <= 0.15, "§8d.16 (R-68) the figure 1.4 times the hero: %.2f m to %.2f m (x%.2f)" % [tall, hero, tall / maxf(hero, 0.01)])
 	# No collision.
 	var bodies := holo.find_children("*", "CollisionObject3D", true, false) + holo.find_children("*", "CollisionShape3D", true, false)
@@ -288,14 +288,15 @@ func _check_slogan_r71(holo: Node3D) -> void:
 		check(not colours.any(func(c: Color) -> bool: return COLORS.signal_of(c) == COLORS.TEAL), "§8d.16 (R-71) the beam cold white, no teal: %s" % [colours.slice(0, 3)])
 
 
-## How high a drawn skeleton stands: its highest bone over its lowest.
-static func _bones_height(skeleton: Skeleton3D) -> float:
+## How high a drawn skeleton stands: its highest bone over its lowest; `rest` - in its rest pose.
+static func _bones_height(skeleton: Skeleton3D, rest: bool = false) -> float:
 	if skeleton == null:
 		return 0.0
 	var low := INF
 	var high := -INF
 	for i in skeleton.get_bone_count():
-		var y := (skeleton.global_transform * skeleton.get_bone_global_pose(i)).origin.y
+		var bone := skeleton.get_bone_global_rest(i) if rest else skeleton.get_bone_global_pose(i)
+		var y := (skeleton.global_transform * bone).origin.y
 		low = minf(low, y)
 		high = maxf(high, y)
 	return high - low if high > low else 0.0

@@ -88,10 +88,32 @@ static func _hips_front(reading: Dictionary) -> Vector3:
 	return Vector3.UP.cross(flat(right - left)).normalized()
 
 
+## After a return the three say their entry lines as the hero comes in (§8н.9, ShelterTalks.entry), turned to him;
+## the test waits them out, as a player standing in the shelter does - then the three at their work.
+func _past_the_entry_lines() -> void:
+	var talk := director.basement_talk()
+	if talk == null or talk.entry_lines().is_empty():
+		return
+	var left := 3.0
+	while not talk.barking() and left > 0.0:
+		var was := clock.now
+		await physics_frames(1)
+		left -= wait_step(was)
+	left = 6.0 * talk.entry_lines().size() + 1.0
+	while is_instance_valid(talk) and talk.barking() and left > 0.0:
+		var was := clock.now
+		await physics_frames(1)
+		left -= wait_step(was)
+	await game_seconds(BLEND * 3.0)
+
+
 func _ready_for(what: String) -> bool:
 	return true
 
 
 func _open(run_seed: int, knobs: Dictionary = IN) -> void:
-	await start_main(run_seed, knobs)
+	# §8н.9: the three are in the shelter from the first return on - one laid in the save.
+	MetaStore.add_story_return()
+	await start_shelter(run_seed, knobs)
+	await _past_the_entry_lines()
 	await physics_frames(10)

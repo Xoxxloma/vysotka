@@ -68,7 +68,7 @@ static func _mesh_outlines(mesh: MeshInstance3D) -> Array:
 
 ## 6: no outline on any of the three - from afar, within reach, talking.
 func test_the_three_without_an_outline() -> bool:
-	await start_main(16103, IN)
+	await _in(16103)
 	await physics_frames(10)
 	var places := _places()
 	check_eq(places.size(), 3, "control: the three")
@@ -131,7 +131,7 @@ static func _reaches(light: Light3D, at: Vector3) -> bool:
 ## the seats: within 0.6 m of its rect, higher than 0.8 m); with the hero by him the
 ## lamp in the frame.
 func test_each_in_a_warm_light_of_his_own() -> bool:
-	await start_main(16104, IN)
+	await _in(16104)
 	await physics_frames(10)
 	var places := _places()
 	check_eq(places.size(), 3, "control: the three")
@@ -354,7 +354,7 @@ static func _one_of(clip: String, names: Array[String]) -> bool:
 ## teal mark on the floor in the shelter). §8к.10: hero/shelter_speed 1.75 or more, on a brisk Mixamo walk
 ## (BRISK_WALKS) played near its own pace (CLIP_PACE: no calm walk played twice as fast); its feet as above.
 func test_the_hero_calm_in_the_shelter() -> bool:
-	await start_main(16105, IN)
+	await _in(16105)
 	await physics_frames(10)
 	check(_look() != null and _look().has_model(), "control: the hero's model")
 	var calm_speed := Tuning.f(&"hero/shelter_speed", -1.0)
@@ -409,7 +409,7 @@ func test_the_hero_calm_in_the_shelter() -> bool:
 ## nothing - no swing, no windup, no dash, no drum's signal, the hero where he stood; walking works
 ## (test_the_hero_calm_in_the_shelter). Control: in room 1 the punch swings and the dash dashes.
 func test_no_fight_in_the_shelter() -> bool:
-	await start_main(16106, IN)
+	await _in(16106)
 	await physics_frames(10)
 	var events: Array[String] = []
 	var on_shot := func(result: ShotResult) -> void: events.append("shot %s" % result.outcome)
@@ -526,7 +526,7 @@ func _screen_texts(text: String) -> PackedStringArray:
 ## «E — улучшения · лом N» in place of the one-run buys - no drum and no psychosis in any talk.
 func test_no_game_hud_in_the_shelter() -> bool:
 	var screens := FileAccess.file_exists(PERK_SCREEN) and FileAccess.get_file_as_string(PERK_SCREEN).contains(SCREENS_8L)
-	await start_main(16107, IN)
+	await _in(16107)
 	await physics_frames(10)
 	check(_hud() != null, "control: the game's HUD")
 	var none := {"health": false, "dash": false, "drum": false, "psychosis": false, "controls": false}
@@ -652,7 +652,7 @@ static func _keys(toons: Array[ShaderMaterial]) -> Array[float]:
 ## theirs (the same light/figure_key, live from F1); in room 1 his teal silhouette and (§8яд.5г) a thin teal line
 ## along his silhouette only, no ink.
 func test_the_hero_without_his_outline_in_the_shelter() -> bool:
-	await start_main(16109, IN)
+	await _in(16109)
 	await physics_frames(10)
 	check(_in_basement(), "control: the run opens in the shelter")
 	check(_look() != null and _look().has_model() and not _body_meshes().is_empty(), "control: the hero's model")

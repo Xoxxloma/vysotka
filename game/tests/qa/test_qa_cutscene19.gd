@@ -42,7 +42,7 @@ func _story() -> StoryDirector:
 func _at_the_boss(run_seed: int) -> void:
 	_started = []
 	_finished = 0
-	await start_main(run_seed, AT_BOSS)
+	await start_shelter(run_seed, AT_BOSS)
 	no_hit_stop()
 	# A run's end asks for the scene again (main.restart: reload_current_scene); in a test
 	# the scene is not the tree's current one - caught here, built again where needed.
@@ -78,7 +78,7 @@ func _pass_on_the_roof(run_seed: int) -> bool:
 	_started = []
 	_finished = 0
 	MetaStore.reach_tier(3)
-	await start_main(run_seed, ON_THE_ROOF)
+	await start_shelter(run_seed, ON_THE_ROOF)
 	no_hit_stop()
 	catch_restarts()
 	var story := _story()

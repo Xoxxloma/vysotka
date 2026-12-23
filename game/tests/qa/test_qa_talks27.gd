@@ -334,7 +334,7 @@ func test_a_set_said_only_when_its_when_holds() -> bool:
 ## (DebugHud.shelter_restart).
 func test_f1_sets_any_condition_and_enters_the_shelter() -> bool:
 	_meta_fresh("talks27_f1")
-	await start_main(27301, {&"run/basement": 1.0})
+	await start_shelter(27301, {&"run/basement": 1.0})
 	var panel := main.get(&"hud") as DebugHud
 	var consts: Dictionary = (panel.get_script() as Script).get_script_constant_map()
 	var listed: Array[String] = []

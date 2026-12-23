@@ -248,7 +248,7 @@ func test_an_arrow_off_the_fight_none_on_the_gamepad_and_its_size() -> bool:
 	await _teardown()
 	# The shelter: the hero calm - the arrow.
 	_size_before = Settings.cursor_size()
-	await start_main(25114, LOOP.merged(IN_THE_SHELTER, true))
+	await start_shelter(25114, LOOP.merged(IN_THE_SHELTER, true))
 	_cursor = FightCursor.attach(tree)
 	await physics_frames(10)
 	check(player.calm, "control: the run opens in the shelter, the hero calm")

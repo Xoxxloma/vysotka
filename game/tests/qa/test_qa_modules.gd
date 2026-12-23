@@ -24,16 +24,24 @@ static func _ahead(distance: float, degrees: float) -> Vector3:
 	return HERO + Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(degrees)) * distance
 
 
-## Puts `id` in the drum (chamber 1 unless it is there already), turns the hammer
-## to it and fires it with F. A live enemy must be in the room.
-func _fire(id: StringName) -> void:
-	var chamber := -1
+## Puts `id` in the drum as a reward lays it, unless it is there already (§8б.5, §8б.9: the run's drum holds the wave
+## alone; a module goes into an empty chamber while there is one); its chamber.
+func _lay(id: StringName) -> int:
 	for i in Drum.MODULE_CHAMBERS:
 		if drum.drum.module_at(i) == id:
+			return i
+	var chamber := 0
+	for i in Drum.MODULE_CHAMBERS:
+		if drum.drum.is_empty_chamber(i):
 			chamber = i
-	if chamber < 0:
-		chamber = 0
-		drum.install(0, id)
+			break
+	drum.install(chamber, id)
+	return chamber
+
+
+## Puts `id` in the drum (_lay), turns the hammer to it and fires it with F. A live enemy must be in the room.
+func _fire(id: StringName) -> void:
+	var chamber := _lay(id)
 	drum.drum.hammer = chamber
 	if not drum.is_ready():
 		drum.advance(drum.cooldown_left() + 0.001)
@@ -248,7 +256,7 @@ func test_rage_doubles_the_fists_for_5_s_and_adds_6_psychosis() -> bool:
 	# A creep for the bag: the loop's brute wears its armour (§8в.13).
 	var bag := spawn(&"creep", _ahead(1.5, 0.0))
 	await physics_frames(2)
-	drum.install(0, &"rage")
+	_lay(&"rage")
 	var accumulated := drum.psychosis_accumulated()
 	await _fire(&"rage")
 	var cast_at := clock.now - TICK
@@ -274,7 +282,7 @@ func test_rage_doubles_the_fists_for_5_s_and_adds_6_psychosis() -> bool:
 func test_rewind_returns_to_where_the_hero_was_3_s_ago_with_that_health() -> bool:
 	await _setup(1613)
 	spawn(&"creep", Vector3(10.0, 0.0, 5.0))
-	drum.install(0, &"rewind")
+	_lay(&"rewind")
 	await game_seconds(3.5)
 	var then_at := player.global_position
 	var then_hp := player.health.hp
@@ -295,7 +303,7 @@ func test_rewind_after_healing_keeps_the_higher_health() -> bool:
 	# Rules 4, the rewind: the health of that moment, but never below the health now.
 	await _setup(1614)
 	spawn(&"creep", Vector3(10.0, 0.0, 5.0))
-	drum.install(0, &"rewind")
+	_lay(&"rewind")
 	# 50 health then (his maximum less what it takes), 80 now after a heal of 30.
 	player.health.apply_hit(HitInfo.make(player.health.max_hp - 50.0, HitInfo.KIND_AREA))
 	await game_seconds(3.5)
@@ -323,7 +331,7 @@ func test_rewind_never_leads_out_of_the_room_entered() -> bool:
 	await physics_frames(2)
 	place_player(entrance + Vector3(3.0, 0.0, -3.0))
 	await game_seconds(1.0)
-	drum.install(0, &"rewind")
+	_lay(&"rewind")
 	await _fire(&"rewind")
 	check(flat_distance(player.global_position, entrance) < 0.3, "§4 rewind: history starts over in a new room; younger than 3 s it goes to the earliest point (the entrance)")
 	await finish()

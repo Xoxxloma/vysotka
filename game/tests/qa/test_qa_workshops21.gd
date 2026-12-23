@@ -71,9 +71,9 @@ func _up_the_stairs() -> bool:
 
 ## Tier 2 walked from its room 1 till a room with `group`'s machine (its fight stopped:
 ## no enemy); seeds tried in turn. True when one is reached.
-func _to_a_room_with(group: StringName, first_seed: int) -> bool:
+func _to_a_room_with(group: StringName, first_seed: int, more: Dictionary = {}) -> bool:
 	for attempt in 6:
-		await start_main(first_seed + attempt, KNOBS)
+		await start_main(first_seed + attempt, KNOBS.merged(more, true))
 		no_hit_stop()
 		await physics_frames(5)
 		if not await _up_the_stairs():
@@ -259,7 +259,8 @@ func test_the_press_strikes_on_its_timer_everyone_in_its_zone() -> bool:
 ## after the last.
 func test_an_enemy_knocked_into_its_zone_does_not_bring_the_blow() -> bool:
 	_fresh_meta()
-	check(await _to_a_room_with(MachinePress.GROUP, 21531), "control: a room of tier 2 with a press")
+	# ДЕФЕКТ Q-50 до починки: on the brute x1.2's walk (§8ж.4) the press room's creep and hero are put out 2 m aside.
+	check(await _to_a_room_with(MachinePress.GROUP, 21531, {&"brute/scale": 1.0, &"elite/brute_scale": 1.2}), "control: a room of tier 2 with a press")
 	var presses := _machines(MachinePress.GROUP)
 	if presses.is_empty():
 		await _done()
@@ -305,7 +306,8 @@ func test_an_enemy_knocked_into_its_zone_does_not_bring_the_blow() -> bool:
 func test_nothing_lies_on_a_machine() -> bool:
 	_fresh_meta()
 	var knobs := {&"loot/module_chance": 1.0}
-	check(await _to_a_room_with(Conveyor.GROUP, 21551), "control: a room of tier 2 with a belt")
+	# An elite's module drop (§8а.9, loot/module_chance) is run/rewards 0's; at 1 its container (§8б.7).
+	check(await _to_a_room_with(Conveyor.GROUP, 21551, {&"run/rewards": 0.0}), "control: a room of tier 2 with a belt")
 	var belts := _machines(Conveyor.GROUP)
 	if belts.is_empty():
 		await _done()

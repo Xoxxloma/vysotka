@@ -128,7 +128,6 @@ func _one(at: Vector3, back: bool = false) -> Array:
 
 func test_the_courier_on_his_ring_in_tier_3_s_places() -> bool:
 	MetaStore.reach_tier(3)
-	code_defaults = true
 	await start_main(7131, KNOBS)
 	no_hit_stop()
 	keyboard_device()

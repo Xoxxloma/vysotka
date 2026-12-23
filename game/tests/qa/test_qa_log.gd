@@ -142,11 +142,9 @@ func test_header_rooms_waves_and_knob_events() -> bool:
 
 
 func test_fight_counters_of_a_room() -> bool:
-	# The game as it comes (qa_base: code_defaults) - the loop's drum (§8в), psychosis with its floor and no base
+	# The game as it comes - the loop's drum (§8в), psychosis with its floor and no base
 	# (§8яа.1), no glitch or shock (§8яу.1): an overclocked shot +10 (§8яу.4); the stimulator laid in chamber 5.
-	code_defaults = true
 	await _start(2403, {&"psychosis/start_accumulated": 40.0, &"brute/hp": 1000.0})
-	code_defaults = false
 	await stage()
 	LoopDrum.lay(drum, [&"wave", LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY, &"stim"])
 	# Punches at a brute: 5 presses, all land.

@@ -226,7 +226,7 @@ func _die() -> RunSummary:
 func test_the_plate_after_a_death_in_the_pause_s_design() -> bool:
 	_fresh_meta()
 	_frame_1600()
-	await start_main(48501, SHELTER)
+	await start_shelter(48501, SHELTER)
 	no_hit_stop()
 	await physics_frames(5)
 	check(await _out_of_the_shelter(), "control: out of the shelter, room 1")
@@ -327,7 +327,7 @@ func _check_two_cards(views: Array[Node], taken: Dictionary) -> void:
 func test_the_longest_plate_14_cards_in_rows_of_7() -> bool:
 	_fresh_meta()
 	_frame_1600()
-	await start_main(48502, SHELTER)
+	await start_shelter(48502, SHELTER)
 	await physics_frames(5)
 	var cards := _sixteen()
 	check_eq(cards.size(), 16, "control: 16 cards of the catalog")

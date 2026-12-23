@@ -41,6 +41,10 @@ const PANEL := "class_name PsychosisArc"
 func allowed() -> Dictionary[StringName, Array]:
 	var out := ALLOWED_TASK_6.duplicate(true)
 	(out[TEAL] as Array).append(&"health")
+	# §8б.7: the augmentation's container glows teal - into his drum.
+	(out[TEAL] as Array).append(&"find")
+	# ДЕФЕКТ Q-48 до починки: the cassette's model picture wears the gold of the three (§8и.6).
+	(out[GOLD] as Array).append(&"find")
 	return out
 
 ## The look of a character (D-037), or null.
@@ -733,6 +737,9 @@ func owner_of(node: Node) -> StringName:
 			return &"enemy" if walker.get_parent() == waves else &"hero"
 		if walker is Enemy:
 			return &"elite" if (walker as Enemy).is_elite else &"enemy"
+		# §8б.7: a find on the floor (an augmentation's container, an upgrade's ration) is the hero's reward.
+		if walker is AugmentPickup or walker is UpgradePickup:
+			return &"find"
 		for group: StringName in ALLY_GROUPS:
 			if walker.is_in_group(group):
 				return &"ally"

@@ -87,7 +87,7 @@ func _by_the_doctor() -> bool:
 ## presses E through them; then he walks.
 func test_e_through_the_entry_lines_then_he_walks_every_way() -> bool:
 	_fresh_meta()
-	await start_main(48101, SHELTER)
+	await start_shelter(48101, SHELTER)
 	no_hit_stop()
 	await physics_frames(5)
 	check(director.in_basement(), "control: the shelter")
@@ -119,7 +119,7 @@ func test_e_through_the_entry_lines_then_he_walks_every_way() -> bool:
 ## closes the talk and he walks.
 func test_up_e_talks_to_the_doctor_and_esc_lets_him_go() -> bool:
 	_fresh_meta()
-	await start_main(48102, SHELTER)
+	await start_shelter(48102, SHELTER)
 	no_hit_stop()
 	await physics_frames(5)
 	check(await _walk(&"move_down") > MOVED_M, "control: up from the chair, he walks")
@@ -144,7 +144,7 @@ func test_up_e_talks_to_the_doctor_and_esc_lets_him_go() -> bool:
 ## shuts the plate), E shuts the plate and opens no talk; he walks; the next E talks.
 func test_after_a_death_the_plate_s_e_opens_no_talk() -> bool:
 	_fresh_meta()
-	await start_main(48103, SHELTER)
+	await start_shelter(48103, SHELTER)
 	no_hit_stop()
 	await physics_frames(5)
 	var door: Door = null

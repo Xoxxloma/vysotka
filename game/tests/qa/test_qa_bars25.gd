@@ -377,6 +377,7 @@ func test_the_bars_never_cover_the_chamber_mark() -> bool:
 func test_the_trio_s_big_bar_at_the_bottom() -> bool:
 	await start_main(25306, LOOP.merged({&"run/start_at_boss": 1.0, &"boss/hp": 3000.0}, true))
 	no_hit_stop()
+	await past_the_entrance()
 	var boss: Enemy = null
 	var until := clock.now + 12.0
 	while clock.now < until and (boss == null or not overlay.hud.is_boss_bar_shown()):

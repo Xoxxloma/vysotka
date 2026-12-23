@@ -202,7 +202,9 @@ func test_chapaev_a_pushed_enemy_knocks_down_whom_it_hits() -> bool:
 		var ahead := _inward()
 		var start := player.global_position
 		var pushed := await _enemy(&"creep", start + ahead * 1.4)
-		var struck := await _enemy(row[0], start + ahead * (1.4 + 1.5))
+		# §8ж.4: the brute's body grows with brute/scale (0.65 m at size 1, §7) - his near side where a creep's is.
+		var grown := 0.65 * (game_knob(&"brute/scale") - 1.0) if row[0] == &"brute" else 0.0
+		var struck := await _enemy(row[0], start + ahead * (1.4 + 1.5 + grown))
 		place_player(start)
 		aim(ahead)
 		await physics_frames(2)

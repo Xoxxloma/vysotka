@@ -40,7 +40,6 @@ func _start(run_seed: int, save: String) -> Kadrovik:
 	MetaStore.path = qa_meta_path(save)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
 	MetaStore.reach_tier(3)
-	code_defaults = true
 	await start_main(run_seed, T3_BOSS)
 	no_hit_stop()
 	keyboard_device()

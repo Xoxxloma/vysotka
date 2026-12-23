@@ -97,7 +97,7 @@ func _walk_down(screen: PerkShopScreen, ids: Array[StringName], step: Callable) 
 func test_the_17_rows_on_one_screen_by_keys_and_the_cross() -> bool:
 	_fresh(100)
 	MetaStore.reach_tier(2)
-	await start_main(18201, {&"run/basement": 1.0, &"creep/damage": 0.0, &"meta/perks": 1.0})
+	await start_shelter(18201, {&"run/basement": 1.0, &"creep/damage": 0.0, &"meta/perks": 1.0})
 	await physics_frames(10)
 	check(director.in_basement(), "control: in the shelter")
 	for who: StringName in [&"engineer", &"doctor"]:

@@ -24,7 +24,6 @@ func pinned() -> Dictionary:
 
 ## 21: the defaults of the code, and the game with no config is in the loop.
 func test_the_drums_loop_is_the_codes_default() -> bool:
-	code_defaults = true
 	await start_main(13001)
 	for row: Array in [[&"run/rewards", 1.0]]:
 		check_near(Tuning.f(row[0], -99.0), row[1], "§8d.21 %s %s in the game with no config" % row, 0.0001)
@@ -59,7 +58,6 @@ func _open_menu() -> PauseOverlay:
 
 ## 20: the HUD of the first room (its hint up) and the pause, the keys and the pad.
 func test_the_hints_name_no_grab_and_no_misfire_share() -> bool:
-	code_defaults = true
 	await start_main(13002)
 	no_hit_stop()
 	await stage()

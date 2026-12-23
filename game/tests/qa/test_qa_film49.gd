@@ -334,7 +334,7 @@ func _film_shots(comic: ComicPlayer) -> Array[Dictionary]:
 func test_the_prologue_a_film_cut_on_the_dark_track() -> bool:
 	MetaStore.path = qa_meta_path("film49")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
-	await start_main(49201, NEW_GAME)
+	await start_shelter(49201, NEW_GAME)
 	await physics_frames(5)
 	var comic := _comic()
 	check(comic != null and comic.book != null and comic.book.film.size() > 0 and comic.film_view != null, "§8як.10 (49.P2) a new game: the prologue plays as a film")

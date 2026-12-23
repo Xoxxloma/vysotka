@@ -121,6 +121,13 @@ func test_the_drum_on_the_arm_and_the_circle_turn_a_chamber_in_0_12_s_at_f_and_q
 		return true
 	check_eq(arm.chamber_count(), 6, "§3a with §8яу.1: the drum on the arm has 6 chambers")
 	check_eq(int(_widget().call(&"chamber_count")), 6, "§3a and so has the circle")
+	# §8б.5: the run's drum holds the wave alone and skips its empty chambers - filled as the rewards fill it, it
+	# turns one chamber a shot.
+	for id: StringName in [&"lunge", &"stun", &"chain", &"arson", &"casing"]:
+		for chamber in drum.drum.chamber_count():
+			if drum.drum.is_empty_chamber(chamber):
+				drum.install(chamber, id)
+				break
 	for action: StringName in [&"drum_fire", &"drum_fire"]:
 		var turn := await _turn_after(action)
 		var name := "F" if action == &"drum_fire" else "Q"
@@ -253,7 +260,7 @@ func test_the_drum_on_the_arm_a_bracelet_everywhere() -> bool:
 	check_near(DrumArm.TUNING[&"drum/arm_glow"], 0.0, "§8к.11 the knob drum/arm_glow 0 by default, as it was")
 	for where: String in ["in a fight's room", "in the shelter"]:
 		if where == "in the shelter":
-			await start_main(4911, SHELTER)
+			await start_shelter(4911, SHELTER)
 			await physics_frames(10)
 			check(bool(director.call(&"in_basement")), "control: the run opens in the shelter")
 		else:

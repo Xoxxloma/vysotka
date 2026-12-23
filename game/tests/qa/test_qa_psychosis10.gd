@@ -3,6 +3,8 @@
 ## the rests, her death, the scrap by psychosis (§8яу.10); the room's record (17, §8яу.33).
 extends "res://tests/qa/qa_base.gd"
 
+## §8а.14а «Перед подъёмом»: the one-run buy of meta/perks 0 (§8л.4), in a run with no basement (§8з: the buys moved there).
+const BEFORE_THE_CLIMB := {&"meta/shop": 1.0, &"meta/perks": 0.0, &"run/basement": 0.0}
 const LOOP := {
 	&"run/rewards": 1.0,
 	&"wave/spawn_telegraph": 0.0,
@@ -613,7 +615,7 @@ func _drop_test_meta() -> void:
 ## overclocked (aug/overclock_t1 1).
 func test_the_bought_module_is_never_overclocked() -> bool:
 	_use_test_meta(100)
-	await start_main(10577, LOOP.merged({&"meta/shop": 1.0, &"aug/overclock_t1": 1.0, &"aug/overclock_t2": 1.0}, true))
+	await start_main(10577, LOOP.merged(BEFORE_THE_CLIMB.merged({&"aug/overclock_t1": 1.0, &"aug/overclock_t2": 1.0}), true))
 	no_hit_stop()
 	await physics_frames(3)
 	check(bool(director.call(&"buy_module")), "control: a module bought before the climb")
@@ -638,7 +640,7 @@ func test_both_things_before_the_climb_with_two_purchases() -> bool:
 	for purchases: float in [2.0, 1.0]:
 		# 200: after both (100) still enough for another module (60) - only the rule stops it.
 		_use_test_meta(200)
-		await start_main(10578, LOOP.merged({&"meta/shop": 1.0, &"meta/purchases": purchases, &"meta/module_price": 60.0, &"meta/hp_price": 40.0}, true))
+		await start_main(10578, LOOP.merged(BEFORE_THE_CLIMB.merged({&"meta/purchases": purchases, &"meta/module_price": 60.0, &"meta/hp_price": 40.0}), true))
 		no_hit_stop()
 		await physics_frames(3)
 		var scrap := int(store.call(&"scrap"))

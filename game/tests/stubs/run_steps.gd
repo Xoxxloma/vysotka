@@ -20,6 +20,11 @@ static func out_of_basement(director: RunDirector) -> void:
 	await past_the_intro(director)
 	if not director.in_basement() or director.basement_talk() == null:
 		return
+	# §8н.8: he comes to in the doctor's chair and the first move gets him up - a player walks to the way up.
+	Input.action_press(&"move_down")
+	for i: int in SETTLE_FRAMES:
+		await director.get_tree().physics_frame
+	Input.action_release(&"move_down")
 	director.basement_talk().exit_asked.emit()
 	await room_built(director)
 	await through_the_hall(director)
@@ -61,6 +66,27 @@ static func past_the_comic(tree: SceneTree) -> void:
 	while is_instance_valid(comic) and comic.is_running() and left > 0:
 		await tree.process_frame
 		left -= 1
+	for i: int in SETTLE_FRAMES:
+		await tree.physics_frame
+
+
+## Rules §8о.4 (§8у.7, §8ф.5): a boss's entrance over her fight just begun (boss/intro 1; in a clean meta every
+## fight is the first meeting, the full entrance) skipped as the player skips it - E held till it ends. It begins
+## with the fight: waited for at most `wait_sec` seconds of frames; nothing when none plays.
+static func past_the_entrance(director: RunDirector, wait_sec: float = 2.0) -> void:
+	var tree := director.get_tree()
+	var left := wait_sec
+	while is_instance_valid(director) and not director.entrance_running() and left > 0.0:
+		await tree.physics_frame
+		left -= 1.0 / 60.0
+	if not is_instance_valid(director) or not director.entrance_running():
+		return
+	Input.action_press(&"interact")
+	var frames := SKIP_FRAMES
+	while is_instance_valid(director) and director.entrance_running() and frames > 0:
+		await tree.process_frame
+		frames -= 1
+	Input.action_release(&"interact")
 	for i: int in SETTLE_FRAMES:
 		await tree.physics_frame
 

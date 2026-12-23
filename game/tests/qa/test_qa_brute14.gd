@@ -12,7 +12,6 @@ const QUIET := {&"creep/damage": 0.0, &"brute/damage": 0.0, &"player/max_hp": 10
 
 
 func _start(run_seed: int, knobs: Dictionary = {}) -> void:
-	code_defaults = true
 	await start_main(run_seed, QUIET.merged(knobs, true))
 	no_hit_stop()
 	await stage()
@@ -20,7 +19,6 @@ func _start(run_seed: int, knobs: Dictionary = {}) -> void:
 
 func _finish() -> void:
 	await finish()
-	code_defaults = false
 
 
 ## The capsule radii of `enemy`'s body and hurtbox: [body, hurtbox] (0 when none).

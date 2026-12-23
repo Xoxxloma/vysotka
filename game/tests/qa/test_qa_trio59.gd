@@ -35,6 +35,7 @@ func _on_window(attack: StringName, seconds: float) -> void:
 func _to_her(run_seed: int) -> Boss:
 	await start_main(run_seed, AT_HER)
 	no_hit_stop()
+	await past_the_entrance()
 	var boss: Boss = null
 	var until := clock.now + 6.0
 	while boss == null and clock.now < until:

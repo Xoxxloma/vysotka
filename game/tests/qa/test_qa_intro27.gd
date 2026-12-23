@@ -86,7 +86,7 @@ func test_the_intro_6_to_9_panels_on_2_to_3_pages() -> bool:
 ## it into the basement; seen once, the next run opens without it.
 func test_a_new_game_plays_the_intro_then_the_basement() -> bool:
 	_meta_fresh("intro27")
-	await start_main(27701, NEW_GAME)
+	await start_shelter(27701, NEW_GAME)
 	await physics_frames(5)
 	var comic := _comic()
 	check(comic != null, "§3 «Новая игра»: the intro's comic plays")
@@ -99,7 +99,7 @@ func test_a_new_game_plays_the_intro_then_the_basement() -> bool:
 		check(_comic() == null, "§1 holding E skips the comic")
 		check(director.in_basement(), "§1 after the comic - the basement")
 	await finish()
-	await start_main(27702, NEW_GAME)
+	await start_shelter(27702, NEW_GAME)
 	await physics_frames(5)
 	check(_comic() == null, "§3 the intro seen once: the next run opens without it")
 	await finish()

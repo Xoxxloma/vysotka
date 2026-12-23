@@ -4,6 +4,8 @@
 extends "res://tests/qa/qa_base.gd"
 
 var META_PATH: String = qa_meta_path("test")
+## §8а.14а «Перед подъёмом»: the one-run buy of meta/perks 0 (§8л.4), in a run with no basement (§8з: the buys moved there).
+const BEFORE_THE_CLIMB := {&"meta/shop": 1.0, &"meta/perks": 0.0, &"run/basement": 0.0}
 const QUIET := {
 	&"player/max_hp": 1000.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
 	&"shooter/rivet_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
@@ -15,6 +17,11 @@ const BOSS_LINES: Array[String] = [
 	# §8c.4: the sign of the loop (no grab, §8д.21).
 	"Вахтёрша: крипы и щит — отбрось в неё крипа",
 ]
+
+
+## §8а.11-12's module drops and their install are run/rewards 0's: at the default §8б replaces them (§8а).
+func pinned() -> Dictionary:
+	return {&"run/rewards": 0.0}
 
 
 static func global_script(name: StringName) -> Script:
@@ -163,7 +170,7 @@ func test_before_the_climb_one_buy_for_scrap() -> bool:
 	# No SET of player/max_hp here: a SET wins over the +25 the buy adds.
 	var shop := QUIET.duplicate()
 	shop.erase(&"player/max_hp")
-	shop[&"meta/shop"] = 1.0
+	shop.merge(BEFORE_THE_CLIMB, true)
 	await start_main(6902, shop)
 	await physics_frames(3)
 	check_eq(int(director.state), prepare, "§8a.14a the run opens on «Перед подъёмом»")
@@ -179,7 +186,7 @@ func test_before_the_climb_one_buy_for_scrap() -> bool:
 	await finish()
 	# Enough for a module: 40 - its install screen before room 1.
 	_use_test_meta(45)
-	await start_main(6903, QUIET.merged({&"meta/shop": 1.0}, true))
+	await start_main(6903, QUIET.merged(BEFORE_THE_CLIMB, true))
 	await physics_frames(3)
 	check(bool(director.call(&"buy_module")), "§8a.14a 45 scrap buys a module")
 	await physics_frames(3)
@@ -190,7 +197,7 @@ func test_before_the_climb_one_buy_for_scrap() -> bool:
 	await finish()
 	# Nothing.
 	_use_test_meta(100)
-	await start_main(6904, QUIET.merged({&"meta/shop": 1.0}, true))
+	await start_main(6904, QUIET.merged(BEFORE_THE_CLIMB, true))
 	await physics_frames(3)
 	check(bool(director.call(&"skip_shop")), "§8a.14a or nothing")
 	await physics_frames(3)

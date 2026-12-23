@@ -15,21 +15,9 @@ const KNOB_PREFIX := "qa:"
 const TICK := 1.0 / 60.0
 ## The grey room of the fights (open_room()).
 const OPEN_ROOM := &"open"
-## The values start_main() lays under the test's own knobs (_legacy): their source.
-const LEGACY_PREFIX := "qa_legacy/"
 ## The brute never winds up its piston (rules 7, D-038: from 3 to 7 m) nor charges across the room (rules 7, D-040:
 ## from beyond 7 m): for the scenes that measure its walk and its circle; the piston and the charge have their suites.
 const NO_PISTON := {&"brute/piston_range_max": 0.0, &"brute/charge_length": 0.0}
-## Rules 8zh.4: the brute's size as the older acceptance measures him.
-const LEGACY_14: Dictionary[StringName, float] = {&"brute/scale": 1.0, &"elite/brute_scale": 1.2}
-## Rules 8н.8-9 (D-056): a new game's first run opens in an empty basement and the hall (story/intro 1) - the
-## acceptance starts with the three there (0); a test of the story names it. Rules 8о.4-5: the Trio's entry before
-## her fight (boss/intro 1) - the acceptance starts her fight at once (0).
-const LEGACY_19: Dictionary[StringName, float] = {&"story/intro": 0.0, &"boss/intro": 0.0}
-## Rules 8л.4: meta/perks 1 by default - the permanent purchases, no one-run buys, the pool of
-## four. The acceptance of the one-run buys (it names their knobs) runs on 0, all as before 8л;
-## so does a test with `legacy_perks` on.
-const ONE_RUN_BUYS: Array[StringName] = [&"meta/shop", &"meta/module_price", &"meta/hp_price", &"meta/purchases"]
 ## Every action a player can press in a fight (the host keys F1-F4 are out of scope).
 const FIGHT_ACTIONS: Array[StringName] = [
 	&"move_left", &"move_right", &"move_up", &"move_down",
@@ -117,18 +105,27 @@ var _saved_config_path: String = ""
 var _snapshot_taken: bool = false
 ## Seeds the run director asked to restart with (catch_restarts()).
 var restarts: Array[int] = []
-## The game as it comes with no config - start_main() lays neither the rewards of §8а
-## (`run/rewards` 0) nor the brute of before 8zh.4; only the screens of LEGACY_19 and before
-## the climb are skipped. finish() turns it off.
-var code_defaults := false
-## Rules 8л.4: start_main() runs the test on meta/perks 0 - all as before 8л.
-var legacy_perks := false
 
 
 # --- the scene ---------------------------------------------------------------------
 
-## Starts res://main.tscn with `run_seed`; `knobs` are set before it is built.
+## Starts res://main.tscn with `run_seed` on the game's defaults; `knobs` are set before it is built. The run opens
+## where a player's opens - the basement (§8з.3), on a new game's first run the intro comic over it and the hall
+## after (§8н.7) - and the test walks out into the tier's first room as the player does (out_of_basement()). A run
+## begun elsewhere (run/start_at_boss, run/start_tier, run/basement 0) stays where it began.
 func start_main(run_seed: int, knobs: Dictionary = {}) -> void:
+	await _main_in(run_seed, knobs)
+	await out_of_basement()
+
+
+## A test of the run's opening itself: as start_main(), and the test stays where the run opens (the basement,
+## a new game's intro comic over it, §8з.3, §8н.7), as reload() does.
+func start_shelter(run_seed: int, knobs: Dictionary = {}) -> void:
+	await _main_in(run_seed, knobs)
+
+
+## The scene in on the game's defaults with the test's `knobs`: start_main() and start_shelter() go on from here.
+func _main_in(run_seed: int, knobs: Dictionary) -> void:
 	release_all()
 	keyboard_device()
 	var first_scene := not _snapshot_taken
@@ -136,42 +133,6 @@ func start_main(run_seed: int, knobs: Dictionary = {}) -> void:
 		_snapshot_taken = true
 		_saved_label = RunLog.player_label
 		_saved_config_path = Tuning.config_path
-	# Rules 8a.14a: a tier's run opens with the screen «Перед подъёмом» and
-	# waits for an answer; the tests skip it unless they name `meta/shop` themselves.
-	if not knobs.has(&"meta/shop"):
-		_legacy(&"meta/shop", 0.0)
-	# Rules 8л.4: the one-run buys only on meta/perks 0.
-	if not knobs.has(&"meta/perks"):
-		var old := legacy_perks
-		for key: StringName in ONE_RUN_BUYS:
-			old = old or knobs.has(key)
-		if old:
-			_legacy(&"meta/perks", 0.0)
-	# Rules 8z.3 (D-051): a run opens in the basement (run/basement 1), its door up to room 1.
-	# The acceptance starts in room 1 (or «Перед подъёмом» when it names meta/shop); the tests
-	# of 8z name run/basement. Whatever code_defaults says.
-	if not knobs.has(&"run/basement"):
-		_legacy(&"run/basement", 0.0)
-	# Rules 8н.8-9: in a clean user:// every test is a new game's first start -
-	# the empty basement, the hall. The acceptance keeps the three there from the first
-	# start; the tests of 8н name the knobs. Whatever code_defaults says, as the basement.
-	for key: StringName in LEGACY_19:
-		if not knobs.has(key):
-			_legacy(key, LEGACY_19[key])
-	# Rules 8b: `run/rewards` 1 by default - the rewards, the augments and the
-	# drum of 8b at the presets 3 and 4A. The acceptance written before runs on 0 (the
-	# rewards of 8a and the drum of 3a as they were); the tests of 8b name it.
-	if not knobs.has(&"run/rewards") and not code_defaults:
-		_legacy(&"run/rewards", 0.0)
-	# Rules 8zh.4 (D-050): the brute x1.2 by default and the elite brute x1.15
-	# more, his body, paths and zones with his model. The acceptance written before
-	# measures him at 1 (3.2 / 1.6 / 0.65) and his elite's model at x1.2 (D-043; his
-	# body grows with it now - no knob keeps the old elite's body at 1); the tests of
-	# 8zh name his scale.
-	if not code_defaults:
-		for key: StringName in LEGACY_14:
-			if not knobs.has(key):
-				_legacy_base(key, LEGACY_14[key])
 	for key: StringName in knobs:
 		knob(key, knobs[key])
 	var main_script: GDScript = load("res://main.gd")
@@ -198,31 +159,6 @@ func start_main(run_seed: int, knobs: Dictionary = {}) -> void:
 	await physics_frames(2)
 
 
-## A value of the acceptance written before the autonomous run 1: under its own
-## source, before the test's knobs, so a knob (the last SET) wins over it and
-## unknob() does not take it away.
-func _legacy(key: StringName, value: float) -> void:
-	Tuning.add_modifier(StringName(LEGACY_PREFIX + String(key)), key, Tuning.Op.SET, value)
-
-
-## A value of the acceptance written before, as a base value (the F1 panel's way: a test's
-## edit_base still takes); finish() puts the base back. A key nobody has read yet is
-## registered with the code's own default (Tuning.base registers its fallback as the default).
-func _legacy_base(key: StringName, value: float) -> void:
-	if not _base_saved.has(key):
-		_base_saved[key] = Tuning.base(key, _code_default(key))
-	Tuning.set_value(key, value)
-
-
-static func _code_default(key: StringName) -> float:
-	# The enemies' tables (the brute's scale, the elites'): read by name.
-	for path: String in ["res://enemies/brute.gd", "res://enemies/enemy.gd"]:
-		for value: Variant in (load(path) as GDScript).get_script_constant_map().values():
-			if value is Dictionary and (value as Dictionary).has(key):
-				return float((value as Dictionary)[key])
-	return 0.0
-
-
 ## Rules 8n.15b, 8e.3: the hints follow the last input's device (Settings.last_device). A test that sends a
 ## gamepad's events would leave it «gamepad» for every test after it; each scene starts and ends on the keyboard.
 func keyboard_device() -> void:
@@ -244,8 +180,6 @@ func finish() -> void:
 	# §8н.8: a death's summary waits for the next scene in a static - not the next test's.
 	StoryDirector.pending_summary = null
 	Tuning.remove_modifiers_with_prefix(KNOB_PREFIX)
-	Tuning.remove_modifiers_with_prefix(LEGACY_PREFIX)
-	code_defaults = false
 	if _snapshot_taken:
 		_snapshot_taken = false
 		for key: StringName in _base_snapshot:
@@ -556,6 +490,12 @@ func past_the_intro() -> void:
 	await RunSteps.past_the_intro(director)
 
 
+## Rules §8о.4: a boss's entrance over her fight just begun skipped as the player skips it (E held); it is waited
+## for at most `wait_sec`; nothing when none plays.
+func past_the_entrance(wait_sec: float = 2.0) -> void:
+	await RunSteps.past_the_entrance(director, wait_sec)
+
+
 ## True when a caption of `kind` was shown whose text starts with `head`. The
 ## head word is the rule («ОСЕЧКА», «СБОЙ», a module's name); what follows it
 ## («ОСЕЧКА · пусто») is detail the suites do not pin.
@@ -715,8 +655,8 @@ func _on_restart_requested(run_seed: int) -> void:
 ## What main.restart() does, for a scene that is not the tree's current one: the
 ## scene goes, a new one comes with `run_seed`. Knobs, base values and the static
 ## state of the classes (a pending session caption, the player label) survive.
-## A test that knobs a key the legacy pins hold names its `knobs` again: the pins
-## are laid anew at each start and the last SET wins.
+## The test's knobs are its own modifiers and stay; `knobs` adds to them. The new run is met where it opens - after a
+## death the shelter (§8н.8) - as start_shelter() meets it.
 func reload(run_seed: int, knobs: Dictionary = {}) -> void:
 	release_all()
 	_unlisten()
@@ -725,7 +665,7 @@ func reload(run_seed: int, knobs: Dictionary = {}) -> void:
 		main.queue_free()
 	main = null
 	await frames(2)
-	await start_main(run_seed, knobs)
+	await start_shelter(run_seed, knobs)
 
 
 ## A key on the keyboard, pressed and let go (`physical` is the key's place).

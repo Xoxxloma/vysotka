@@ -21,7 +21,6 @@ func _start(run_seed: int) -> Kadrovik:
 	MetaStore.path = qa_meta_path("kadr_archive111")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
 	MetaStore.reach_tier(3)
-	code_defaults = true
 	await start_main(run_seed, T3_BOSS)
 	no_hit_stop()
 	var until := clock.now + 3.0

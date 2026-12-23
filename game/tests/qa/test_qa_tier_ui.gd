@@ -3,11 +3,14 @@
 ## Read by name at run time; PENDING until the code holds `func get_carried`.
 extends "res://tests/qa/qa_base.gd"
 
-## Rules 8a.5, word for word.
+## Rules §8б.18-19 (run/rewards 1 replaces §8а.5's), word for word.
 const HINTS: Array[String] = [
-	"Лестница: толпа, больше лома",
-	"Вентиляция: тесно, засады, быстро",
-	"Квартиры: опасности, чаще награды",
+	"Лестница: больше боёв — больше улучшений и лома",
+	"Вентиляция: быстро, мало боёв, меньше наград",
+	"Вентиляция: тесно, засады",
+	"Квартиры: лишняя элитка — аугментация, но опасности",
+	"Квартиры: лишняя элитка — улучшение, но опасности",
+	"Квартиры: опасности",
 ]
 const QUIET := {
 	&"player/max_hp": 1000.0, &"creep/damage": 0.0, &"brute/damage": 0.0,

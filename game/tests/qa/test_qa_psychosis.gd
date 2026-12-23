@@ -7,9 +7,8 @@ const HERO := Vector3(-3.0, 0.0, 2.0)
 const KEEPER := Vector3(10.0, 0.0, 5.0)
 
 
-## The game as it comes (qa_base: code_defaults): psychosis with its floor and no base (§8яа.1).
+## The game as it comes: psychosis with its floor and no base (§8яа.1).
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
-	code_defaults = true
 	await start_main(run_seed, knobs)
 	no_hit_stop()
 	await stage()

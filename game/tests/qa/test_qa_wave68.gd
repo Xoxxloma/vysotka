@@ -66,7 +66,6 @@ func _on_wave_started(index: int, total: int) -> void:
 
 
 func _start(run_seed: int, knobs: Dictionary) -> void:
-	code_defaults = true
 	await start_main(run_seed, QUIET.merged(knobs, true))
 	no_hit_stop()
 	player.health.invulnerable = true
@@ -82,7 +81,6 @@ func _done() -> void:
 			waves.wave_started.disconnect(_on_wave_started)
 	_spawned.clear()
 	_waves_started.clear()
-	code_defaults = false
 	await finish()
 
 

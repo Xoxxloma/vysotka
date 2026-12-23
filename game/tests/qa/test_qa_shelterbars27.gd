@@ -35,7 +35,7 @@ func _kinds() -> Array[PackedScene]:
 
 ## In the shelter the warm-up builds its kinds: no bar on them, none seen, frame by frame.
 func test_no_health_bar_in_the_shelter_while_it_warms() -> bool:
-	await start_main(27801, IN)
+	await start_shelter(27801, IN)
 	check(director.in_basement(), "control: the run opens in the shelter")
 	var kept := EnemyWarmup.forget()
 	var made := EnemyWarmup.warm(director, _kinds(), player.global_position)

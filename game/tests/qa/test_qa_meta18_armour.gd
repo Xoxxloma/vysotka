@@ -34,7 +34,7 @@ func _room_record() -> Dictionary:
 ## armour with meta/enabled 0 or after the reset.
 func test_the_armour_s_steps_full_at_the_door() -> bool:
 	_fresh(2000)
-	await start_main(18001, SHELTER)
+	await start_shelter(18001, SHELTER)
 	await physics_frames(10)
 	check(director.in_basement(), "control: the run opens in the shelter")
 	check_near(_max_armor(), 0.0, "§8м.2 nothing bought: no armour")

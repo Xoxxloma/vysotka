@@ -78,7 +78,7 @@ func test_the_longest_line_fits_the_talk_window() -> bool:
 	check(longest.length() <= WINDOW_SIGNS, "§8як.7б a talk line up to ~200 signs: %s %d" % [longest_key, longest.length()])
 	var was := tree.root.size
 	tree.root.size = FRAME
-	await start_main(48701, {&"run/basement": 1.0, &"story/intro": 0.0})
+	await start_shelter(48701, {&"run/basement": 1.0, &"story/intro": 0.0})
 	await physics_frames(3)
 	var panel := tree.get_first_node_in_group(TalkPanel.GROUP) as TalkPanel
 	check(panel != null, "control: the talk window")

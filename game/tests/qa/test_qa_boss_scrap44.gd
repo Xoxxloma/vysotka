@@ -46,6 +46,7 @@ func _until_phase(boss: Enemy, phase: int, seconds: float) -> void:
 func test_her_phases_and_her_fall_pay_25_each() -> bool:
 	await start_main(44431, FIGHT)
 	no_hit_stop()
+	await past_the_entrance()
 	_paid = []
 	Events.boss_scrap.connect(_on_boss_scrap)
 	var boss := await _boss()

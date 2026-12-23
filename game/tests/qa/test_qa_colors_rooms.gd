@@ -165,7 +165,7 @@ func test_the_ad_hologram_in_a_room_wears_no_signal() -> bool:
 ## Scanned as the run opens in it (run/basement 1), by each one and in the talk.
 func test_the_basement_wears_no_signal() -> bool:
 	_fresh_scan()
-	await start_main(2703, {&"run/basement": 1.0})
+	await start_shelter(2703, {&"run/basement": 1.0})
 	await physics_frames(5)
 	check(director.in_basement(), "control: the run opens in the basement")
 	_scan("the basement")

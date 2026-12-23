@@ -176,6 +176,7 @@ func _her() -> Node3D:
 
 ## The Trio falls for real (her health to nought, her creeps killed); true at Events.boss_fell.
 func _her_fall() -> bool:
+	await past_the_entrance()
 	var fell_now: Array[bool] = [false]
 	var on_fell := func(_boss: Node3D) -> void: fell_now[0] = true
 	Events.boss_fell.connect(on_fell)

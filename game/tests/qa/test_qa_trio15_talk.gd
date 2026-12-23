@@ -316,9 +316,8 @@ func _the_window_holds_him(place: Node, who: StringName, from: Vector3, path: Pa
 func test_walking_away_ends_the_talk_and_E_at_the_teacher() -> bool:
 	if not _ready_for("rules 8i.3 (R-83): walking away"):
 		return true
-	legacy_perks = true
-	await _open(16005)
-	legacy_perks = false
+	# §8л.4-5: at meta/perks 0 E at the teacher ends the talk (at 1 it opens his notebook, test_qa_perks17).
+	await _open(16005, IN.merged({&"meta/perks": 0.0}, true))
 	var places := _places()
 	for who in WHO:
 		var place: Node = places.get(who)
@@ -387,7 +386,8 @@ func test_the_buys_in_talking_to_the_engineer_and_the_doctor() -> bool:
 	if not _ready_for("rules 8i.5 (R-83): the buys in talking"):
 		return true
 	_use_test_meta(200)
-	var knobs := IN.merged({&"meta/module_price": float(MODULE_PRICE), &"meta/hp_price": float(HP_PRICE), &"meta/purchases": float(BUYS)}, true)
+	# §8и.5: the one-run buys in a talk are meta/perks 0's (§8л.4).
+	var knobs := IN.merged({&"meta/perks": 0.0, &"meta/module_price": float(MODULE_PRICE), &"meta/hp_price": float(HP_PRICE), &"meta/purchases": float(BUYS)}, true)
 	await _open(16006, knobs)
 	check(tree.get_nodes_in_group(&"basement_stalls").is_empty(), "§8и.5 no rings of the places left")
 	var places := _places()

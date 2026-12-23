@@ -92,7 +92,7 @@ func _the_core_falls(run_seed: int, breakthroughs: int) -> bool:
 	_fresh()
 	MetaStore.reach_tier(3)
 	MetaStore.set_breakthroughs(breakthroughs)
-	await start_main(run_seed, ON_THE_ROOF)
+	await start_shelter(run_seed, ON_THE_ROOF)
 	no_hit_stop()
 	catch_restarts()
 	await physics_frames(5)

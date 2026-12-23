@@ -30,8 +30,11 @@ const HOP_SEC := 0.1
 var files: SfxPlayer
 
 
-func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
-	await start_main(run_seed, CALM.merged(knobs, true))
+func _setup(run_seed: int, knobs: Dictionary = {}, shelter: bool = false) -> void:
+	if shelter:
+		await start_shelter(run_seed, CALM.merged(knobs, true))
+	else:
+		await start_main(run_seed, CALM.merged(knobs, true))
 	no_hit_stop()
 	files = main.get_node(^"AudioDirector").get(&"files") as SfxPlayer
 
@@ -346,7 +349,7 @@ func test_a_step_a_stride_at_a_run_and_a_walk() -> bool:
 	for pitch: float in run[2]:
 		check(absf(pitch - 1.0) <= 0.06 + 0.0001, "§13.4 a step's pitch within ±6 %%: %.3f" % pitch)
 	await finish()
-	await _setup(48205, {&"run/basement": 1.0, &"story/intro": 0.0})
+	await _setup(48205, {&"run/basement": 1.0, &"story/intro": 0.0}, true)
 	await physics_frames(5)
 	check(director.in_basement(), "control: the shelter (its walk)")
 	var walk := await _steps_over(player.global_position)

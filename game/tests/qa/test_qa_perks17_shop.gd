@@ -322,7 +322,7 @@ func test_the_engineer_s_steps() -> bool:
 	_clear()
 	await finish()
 	# The shelter's walk as it was, «Привод» 3 laid.
-	await start_main(17071, SHELTER)
+	await start_shelter(17071, SHELTER)
 	await physics_frames(10)
 	check(bool(director.call(&"in_basement")), "control: in the shelter")
 	_perks().call(LAY)
@@ -400,7 +400,7 @@ func _press_row(id: StringName) -> void:
 ## all bought «всё куплено»; Esc closes it and the talk goes on; no one-run buys.
 func test_the_three_sell_on_their_screens() -> bool:
 	_fresh(150)
-	await start_main(17080, SHELTER)
+	await start_shelter(17080, SHELTER)
 	await physics_frames(10)
 	check(bool(director.call(&"in_basement")), "control: in the shelter")
 	var rows := {&"doctor": DOCTOR, &"engineer": ENGINEER, &"teacher": TEACHER}

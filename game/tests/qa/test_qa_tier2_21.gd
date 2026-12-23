@@ -61,13 +61,16 @@ func _done() -> void:
 		(load("res://story/story_director.gd") as GDScript).set(&"pending_summary", null)
 
 
-func _start(run_seed: int, knobs: Dictionary, harmless: bool = true) -> void:
+func _start(run_seed: int, knobs: Dictionary, harmless: bool = true, shelter: bool = false) -> void:
 	_ended = []
 	var all := TIER2.duplicate()
 	if harmless:
 		all.merge(HARMLESS, true)
 	all.merge(knobs, true)
-	await start_main(run_seed, all)
+	if shelter:
+		await start_shelter(run_seed, all)
+	else:
+		await start_main(run_seed, all)
 	no_hit_stop()
 	catch_restarts()
 	director.run_ended.connect(func(summary: RunSummary) -> void: _ended.append(summary))
@@ -91,6 +94,7 @@ func _her() -> Node3D:
 
 ## She falls for real (her health to nought, her creeps killed): true when Events.boss_fell came.
 func _her_fall() -> bool:
+	await past_the_entrance()
 	var fell_now: Array[bool] = [false]
 	var on_fell := func(_boss: Node3D) -> void: fell_now[0] = true
 	Events.boss_fell.connect(on_fell)
@@ -329,9 +333,14 @@ func test_tier_2_s_plan_its_fork_its_scrap_and_record() -> bool:
 	var planned := int(first.get_string(2)) if first != null else 0
 	var forks := 0
 	var walked := 0
+	var total := planned
 	for room in 14:
 		await physics_frames(3)
 		walked += 1
+		# §8б.18 (R-42): the stairs' way may add a skirmish - the tier's count as the HUD gives it now.
+		var now := _match(HUD_ROOM_2, _hud())
+		if now != null:
+			total = int(now.get_string(2))
 		if director.state == RunDirector.State.FIGHT:
 			await clear_room(150.0)
 		await physics_frames(5)
@@ -343,7 +352,7 @@ func test_tier_2_s_plan_its_fork_its_scrap_and_record() -> bool:
 		if kind == &"" or not await walk_through(kind):
 			break
 	check(planned >= ROOMS_MIN and planned <= ROOMS_MAX, "§8с.12 tier 2 is 8-9 rooms: %d" % planned)
-	check_eq(walked, planned, "§8с.12 its rooms walked to the end: %d of %d" % [walked, planned])
+	check_eq(walked, total, "§8с.12, §8б.18 its rooms walked to the end: %d of %d (%d planned)" % [walked, total, planned])
 	check_eq(forks, 1, "§8с.12 one fork on tier 2")
 	check(int(director.state) == int(RunDirector.State.VICTORY) and _ended.size() == 1, "§8с.1 the run's end at tier 2's boss")
 	var log := (main.get(&"run_log") as RunLog).snapshot()
@@ -460,7 +469,7 @@ func test_the_stand_in_ends_when_all_are_down() -> bool:
 func test_a_death_on_tier_2_its_summary_and_record() -> bool:
 	_fresh_meta(2)
 	var knobs := {&"story/intro": 1.0, &"run/basement": 0.0, &"run/start_at_boss": 1.0, &"player/max_hp": 400.0}
-	await _start(21107, knobs)
+	await _start(21107, knobs, true, true)
 	var at_her := _match(HUD_ROOM_1, _hud())
 	var tier_1 := int(at_her.get_string(2)) if at_her != null else 0
 	check(tier_1 > 0, "control: tier 1's rooms on the HUD: «%s»" % _hud())

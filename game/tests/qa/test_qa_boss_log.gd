@@ -98,8 +98,7 @@ func _her_creeps(shield_only: bool) -> Array[Enemy]:
 func test_the_record_of_the_fight_is_what_happened() -> bool:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
 	MetaStore.path = META_PATH
-	await start_main(7201, FIGHT)
-	no_hit_stop()
+	await _at_her(7201)
 	var run_log := main.get(&"run_log") as RunLog
 	var until := clock.now + 5.0
 	while clock.now < until and _b == null:
@@ -201,6 +200,13 @@ func test_the_record_of_the_fight_is_what_happened() -> bool:
 	return true
 
 
+## Her room (run/start_at_boss), her entrance skipped as the player skips it (§8о.4).
+func _at_her(run_seed: int) -> void:
+	await start_main(run_seed, FIGHT)
+	no_hit_stop()
+	await past_the_entrance()
+
+
 ## The boss of the run, once she has stepped in and can be struck (5 s at most);
 ## null when she is not in the room.
 func _her() -> Boss:
@@ -219,8 +225,7 @@ func _her() -> Boss:
 func test_a_death_is_an_attempt_and_the_win_names_the_attempt() -> bool:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
 	MetaStore.path = META_PATH
-	await start_main(7202, FIGHT)
-	no_hit_stop()
+	await _at_her(7202)
 	var first := await _her()
 	check(first != null, "control: run 1 starts in her room")
 	check_eq(int(MetaStore.boss_attempts()), 1, "§7a.11 her room entered: attempt 1 in the meta file")
@@ -240,6 +245,7 @@ func test_a_death_is_an_attempt_and_the_win_names_the_attempt() -> bool:
 	# The next run, as the death screen's restart brings it.
 	await reload(7203, FIGHT)
 	no_hit_stop()
+	await past_the_entrance()
 	var second := await _her()
 	check(second != null, "control: run 2 starts in her room again")
 	if second == null:

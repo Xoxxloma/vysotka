@@ -90,7 +90,7 @@ func _allies_shown() -> Array:
 ## (its kits), none of them, no talk by E where they sit.
 func test_a_new_game_opens_in_the_empty_basement() -> bool:
 	_fresh_meta()
-	await start_main(19201, NEW_GAME)
+	await start_shelter(19201, NEW_GAME)
 	await physics_frames(5)
 	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
 	await past_the_intro()
@@ -118,7 +118,7 @@ func test_a_new_game_opens_in_the_empty_basement() -> bool:
 	_fresh_meta()
 	var with_three := NEW_GAME.duplicate()
 	with_three[&"story/intro"] = 0.0
-	await start_main(19201, with_three)
+	await start_shelter(19201, with_three)
 	await physics_frames(5)
 	var kinds_three := Array(arena.layout.obstacle_kinds).duplicate()
 	kinds_three.sort()
@@ -132,7 +132,7 @@ func test_a_new_game_opens_in_the_empty_basement() -> bool:
 ## goal first and again, 5 signs a second, the way on open at once; the eye; «Холл»; the way on to room 1.
 func test_the_hall_its_board_and_its_way_on() -> bool:
 	_fresh_meta()
-	await start_main(19202, NEW_GAME)
+	await start_shelter(19202, NEW_GAME)
 	await physics_frames(5)
 	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
 	await past_the_intro()
@@ -187,7 +187,7 @@ func test_the_hall_its_board_and_its_way_on() -> bool:
 func test_the_hall_only_in_the_first_run() -> bool:
 	_fresh_meta()
 	_meta().call(&"add_story_return")
-	await start_main(19203, NEW_GAME)
+	await start_shelter(19203, NEW_GAME)
 	await physics_frames(5)
 	check(await _out_of_the_shelter(), "control: out of the shelter's door")
 	check(not _in_hall() and int(director.run.room) == 1, "§8н.7 after a return: the door leads to room 1, no hall")
@@ -276,7 +276,7 @@ func test_the_death_noise_the_shelter_and_the_summary() -> bool:
 	_meta().call(&"add_story_return")
 	var knobs := NEW_GAME.duplicate()
 	knobs[&"wave/spawn_telegraph"] = 0.0
-	await start_main(19204, knobs)
+	await start_shelter(19204, knobs)
 	no_hit_stop()
 	await physics_frames(5)
 	check(await _out_of_the_shelter(), "control: out of the shelter")
@@ -334,7 +334,7 @@ func test_the_summary_goes_by_itself() -> bool:
 	_fresh_meta()
 	var knobs := NEW_GAME.duplicate()
 	knobs[&"story/intro"] = 0.0
-	await start_main(19205, knobs)
+	await start_shelter(19205, knobs)
 	await physics_frames(5)
 	check(await _out_of_the_shelter(), "control: out of the shelter")
 	catch_restarts()
@@ -364,7 +364,7 @@ func test_the_glitches_off_make_the_noise_a_fade() -> bool:
 	_fresh_meta()
 	var knobs := NEW_GAME.duplicate()
 	knobs[&"story/intro"] = 0.0
-	await start_main(19206, knobs)
+	await start_shelter(19206, knobs)
 	await physics_frames(5)
 	check(await _out_of_the_shelter(), "control: out of the shelter")
 	await _kill_the_hero()
@@ -382,7 +382,7 @@ func test_the_glitches_off_make_the_noise_a_fade() -> bool:
 ## as before 8н with a clean save.
 func test_an_old_save_and_story_intro_0() -> bool:
 	_fresh_meta(50)
-	await start_main(19207, NEW_GAME)
+	await start_shelter(19207, NEW_GAME)
 	await physics_frames(5)
 	check(bool(_meta().call(&"has_returned")), "§8н.15а (R-88) scrap and no story/returns: returned")
 	check(bool(director.call(&"three_in_shelter")), "§8н.15а (R-88) the three there")
@@ -392,7 +392,7 @@ func test_an_old_save_and_story_intro_0() -> bool:
 	_fresh_meta()
 	var before := NEW_GAME.duplicate()
 	before[&"story/intro"] = 0.0
-	await start_main(19208, before)
+	await start_shelter(19208, before)
 	await physics_frames(5)
 	check(bool(director.call(&"three_in_shelter")), "§8н.9 story/intro 0: the three from the first start")
 	check(await _out_of_the_shelter(), "control: out of the shelter")

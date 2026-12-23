@@ -56,7 +56,6 @@ func _knock_out(enemy: Enemy) -> void:
 
 ## The reported room 9 of run 548821 in `mirrored`, built by the director, its plan's own wave.
 func _author_s_room(mirrored: bool) -> String:
-	code_defaults = true
 	await start_main(AUTHOR_SEED, ROOM_KNOBS.merged({&"player/max_hp": 100000.0}, true))
 	no_hit_stop()
 	await physics_frames(3)

@@ -145,7 +145,7 @@ func test_the_meeting_once_whole_then_the_return_and_the_round() -> bool:
 	# The hero's answers off here (talk/hero_answers 0) - the meeting's own lines.
 	var knobs := SHELTER.duplicate()
 	knobs[&"talk/hero_answers"] = 0.0
-	await start_main(20101, knobs)
+	await start_shelter(20101, knobs)
 	await physics_frames(5)
 	var first := await _lines_of_a_talk(&"teacher")
 	# §8як.3: the meeting is the talk «meet» (the MEET lines in it).
@@ -159,7 +159,7 @@ func test_the_meeting_once_whole_then_the_return_and_the_round() -> bool:
 	await finish()
 	# The next return.
 	_another_return({"end": "death", "rooms": 2, "rooms_before": 2, "scrap": 0})
-	await start_main(20102, SHELTER)
+	await start_shelter(20102, SHELTER)
 	await physics_frames(5)
 	var second := await _lines_of_a_talk(&"teacher")
 	check(not second.any(func(k: String) -> bool: return _group_of(k) == "MEET"), "§8о.2 (M1) the meeting once: not again: %s" % [second])
@@ -172,19 +172,19 @@ func test_the_meeting_once_whole_then_the_return_and_the_round() -> bool:
 ## 2: «after the first breakthrough» - in the first talk after breakthrough 1, once.
 func test_after_the_first_breakthrough_once() -> bool:
 	_meta_with(1)
-	await start_main(20141, SHELTER)
+	await start_shelter(20141, SHELTER)
 	await physics_frames(5)
 	await _lines_of_a_talk(&"doctor")
 	await finish()
 	MetaStore.set_breakthroughs(1)
 	_another_return({"end": "victory", "rooms": 6, "rooms_before": 3, "scrap": 40})
-	await start_main(20142, SHELTER)
+	await start_shelter(20142, SHELTER)
 	await physics_frames(5)
 	var said := await _lines_of_a_talk(&"doctor")
 	check(not said.is_empty() and said[0] == "TALK_DOCTOR_AFTER1_1", "§8о.2 after breakthrough 1 the first line «после первого прорыва»: %s" % [said])
 	await finish()
 	_another_return({"end": "death", "rooms": 3, "rooms_before": 6, "scrap": 0})
-	await start_main(20143, SHELTER)
+	await start_shelter(20143, SHELTER)
 	await physics_frames(5)
 	said = await _lines_of_a_talk(&"doctor")
 	check(not said.has("TALK_DOCTOR_AFTER1_1"), "§8о.2 «после первого прорыва» once: %s" % [said])
@@ -201,7 +201,7 @@ func test_the_shop_s_line_at_opening_and_after_a_purchase() -> bool:
 	var after := String(engineer.filter(func(l: String) -> bool: return l.begins_with("Подкрутил"))[0])
 	var opening := engineer.filter(func(l: String) -> bool: return l != after)
 	_meta_with(1, {"end": "death", "rooms": 1, "rooms_before": 1, "scrap": 0}, 500)
-	await start_main(20151, SHELTER)
+	await start_shelter(20151, SHELTER)
 	await physics_frames(5)
 	var place := _place(&"engineer")
 	place_player(TRIO.ask_place(place, &"talk_from"))
@@ -231,7 +231,7 @@ func test_the_shop_s_line_at_opening_and_after_a_purchase() -> bool:
 ## 3: no school labels the player sees - in the teacher's notebook and the pause's tasks.
 func test_no_school_words_for_the_teacher_s_tasks() -> bool:
 	_meta_with(1, {"end": "death", "rooms": 1, "rooms_before": 1, "scrap": 0}, 500)
-	await start_main(20161, SHELTER)
+	await start_shelter(20161, SHELTER)
 	await physics_frames(5)
 	var place := _place(&"teacher")
 	place_player(TRIO.ask_place(place, &"talk_from"))

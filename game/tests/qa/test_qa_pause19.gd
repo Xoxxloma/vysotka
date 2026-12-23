@@ -16,9 +16,14 @@ var pause: PauseOverlay
 var _asked_menu: int = 0
 
 
-func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
+func _setup(run_seed: int, knobs: Dictionary = {}, shelter: bool = false) -> void:
 	_asked_menu = 0
-	await start_main(run_seed, knobs)
+	if shelter:
+		# §8н.9: the shelter after a return - the three in it, no new game's intro over it.
+		MetaStore.add_story_return()
+		await start_shelter(run_seed, knobs)
+	else:
+		await start_main(run_seed, knobs)
 	no_hit_stop()
 	pause = main.get_node(^"PauseOverlay") as PauseOverlay
 	pause.leaves = false
@@ -47,7 +52,7 @@ func _names() -> Array:
 func test_the_pause_in_a_run_and_in_the_shelter() -> bool:
 	for shelter: bool in [false, true]:
 		var where := "the shelter" if shelter else "a run"
-		await _setup(19101, SHELTER if shelter else {})
+		await _setup(19101, SHELTER if shelter else {}, shelter)
 		check_eq(director.in_basement(), shelter, "control: in %s" % where)
 		await press_key(KEY_ESCAPE)
 		check(_paused() and tree.paused, "§8н.3 %s: Esc pauses" % where)
@@ -84,7 +89,7 @@ func test_the_settings_from_the_pause() -> bool:
 ## «Выйти в меню»: from the shelter at once; mid-run the question, «Нет» back to the
 ## pause, «Да» to the menu.
 func test_to_the_menu_from_the_shelter_at_once_mid_run_asked() -> bool:
-	await _setup(19103, SHELTER)
+	await _setup(19103, SHELTER, true)
 	await press_key(KEY_ESCAPE)
 	pause.to_menu()
 	await frames(3)
@@ -192,7 +197,7 @@ func _open_shop(who: StringName) -> bool:
 ## Esc first closes what is open - the engineer's screen of purchases in the shelter; the
 ## pause only when nothing is open.
 func test_esc_closes_what_is_open_first() -> bool:
-	await _setup(19106, SHELTER)
+	await _setup(19106, SHELTER, true)
 	var opened: bool = await _open_shop(&"engineer")
 	var shop := overlay.screen(ALLY_OFFER.KIND) as PerkShopScreen
 	check(opened and shop != null, "control: the engineer's screen of purchases open")

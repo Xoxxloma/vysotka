@@ -122,7 +122,9 @@ func test_the_basement_by_the_concept() -> bool:
 ## word over it (§8к.5: from afar - by it only «E — выйти»), through it (by E with §8к's
 ## door) the tier's room 1.
 func test_the_run_opens_in_the_basement_its_door_up() -> bool:
-	await start_main(15002, IN)
+	# §8н.9: a run after a return - no new game's intro comic and hall over the basement.
+	MetaStore.add_story_return()
+	await start_shelter(15002, IN)
 	await physics_frames(5)
 	check(_in_basement(), "§8з.3 the run opens in the basement")
 	var info: RoomInfo = director.room_info()
@@ -190,7 +192,9 @@ func _stand_by(stall: Node3D, off: float = 0.8) -> void:
 ## 3 with §8н.8: a death's new run opens in the basement - no end screen any more (§8н.8: the
 ## noise, then the shelter; the old EndScreen of §8з.3 is gone).
 func test_a_new_run_after_a_death_opens_in_the_basement() -> bool:
-	await start_main(15005, IN)
+	# §8н.9: a run after a return - no new game's intro comic and hall over the basement.
+	MetaStore.add_story_return()
+	await start_shelter(15005, IN)
 	await physics_frames(5)
 	check(await _go_up(), "control: up into room 1")
 	await physics_frames(5)
@@ -234,7 +238,9 @@ func _snap() -> void:
 ## camera/basement_distance (about 0.7); the hero at its south wall seen, no wall between;
 ## in room 1 the fighting distance again.
 func test_the_camera_closer_in_the_basement() -> bool:
-	await start_main(15007, IN)
+	# §8н.9: a run after a return - no new game's intro comic and hall over the basement.
+	MetaStore.add_story_return()
+	await start_shelter(15007, IN)
 	await physics_frames(5)
 	var share := Tuning.f(&"camera/basement_distance", -1.0)
 	check(share >= 0.6 and share <= 0.8, "§8з.1 (R-82) about 0.7 of the fight's distance: %.2f" % share)

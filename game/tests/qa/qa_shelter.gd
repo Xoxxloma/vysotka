@@ -9,6 +9,12 @@ const CALM := "var calm"
 const SPEED_KEY := "hero/shelter_speed"
 ## §8к.5 (as §8и.3): the door's reach.
 const REACH := 1.6
+## The shelter after a return (§8н.9: the three in it, no new game's intro over it), the test standing in it.
+func _in(run_seed: int) -> void:
+	MetaStore.add_story_return()
+	await start_shelter(run_seed, IN)
+
+
 ## The kits by what they are: the basement's own names or §8к.4's ready and new ones.
 const KITS := {
 	"car": ["basement_clinic", "van_half", "van_clinic"],

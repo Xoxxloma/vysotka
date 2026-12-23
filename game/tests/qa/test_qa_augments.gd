@@ -472,7 +472,8 @@ func test_the_module_before_the_climb_is_an_active_but_the_wave() -> bool:
 	var seen := {}
 	for run_seed in 24:
 		_use_test_meta(100)
-		await start_main(9500 + run_seed, QUIET.merged({&"meta/shop": 1.0}, true))
+		# §8а.14а «Перед подъёмом»: the one-run buy of meta/perks 0 (§8л.4), in a run with no basement (§8з: the buys moved there).
+		await start_main(9500 + run_seed, QUIET.merged({&"meta/shop": 1.0, &"meta/perks": 0.0, &"run/basement": 0.0}, true))
 		no_hit_stop()
 		await physics_frames(3)
 		check(director.state == _state("PREPARE"), "control: «Перед подъёмом» is open")

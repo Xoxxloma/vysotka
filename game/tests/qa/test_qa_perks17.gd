@@ -219,7 +219,7 @@ func test_the_pool_of_four_actives_at_the_start() -> bool:
 ## the health full at the new max, the run's pool fixed with the module bought.
 func test_bought_in_the_shelter_acts_this_run() -> bool:
 	_fresh(300)
-	await start_main(17035, SHELTER)
+	await start_shelter(17035, SHELTER)
 	await physics_frames(10)
 	check(director.in_basement(), "control: the run opens in the shelter")
 	var base := Tuning.default_of(&"player/max_hp")
@@ -254,7 +254,7 @@ func _out() -> bool:
 ## buys gone. meta/perks 0: as before 8л - the old line at the engineer's.
 func test_no_one_run_buys() -> bool:
 	_fresh(200)
-	await start_main(17090, SHELTER.merged({&"meta/shop": 1.0}, true))
+	await start_shelter(17090, SHELTER.merged({&"meta/shop": 1.0}, true))
 	await physics_frames(10)
 	check(director.in_basement(), "§8л.4 the run opens in the shelter, not «Перед подъёмом»")
 	var place: Node = _places().get(&"engineer")
@@ -266,7 +266,7 @@ func test_no_one_run_buys() -> bool:
 		await to_the_choice()
 		check(not _offer().contains("купить"), "§8л.4 no module for 60: %s" % _offer())
 	await finish()
-	await start_main(17091, SHELTER.merged({&"meta/perks": 0.0, &"meta/module_price": 60.0}, true))
+	await start_shelter(17091, SHELTER.merged({&"meta/perks": 0.0, &"meta/module_price": 60.0}, true))
 	await physics_frames(10)
 	place = _places().get(&"engineer")
 	if place != null:

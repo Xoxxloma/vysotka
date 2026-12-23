@@ -124,6 +124,13 @@ func _armor(brute: Node) -> Node:
 ## Puts the hammer on the chamber of `module` (the loop's drum of step 3: the wave, the lunge, the stun, the
 ## chain, the arson, the casing), then charges it (Q fires a random chamber, §8яу.12: it no longer steps).
 func _to_module(module: StringName) -> bool:
+	# §8б.5, §8б.9: the run's drum holds the wave alone - a module not in it laid in as a reward lays it, into an
+	# empty chamber.
+	if not drum.drum.module_ids().has(module):
+		for chamber in drum.drum.chamber_count():
+			if drum.drum.is_empty_chamber(chamber):
+				drum.install(chamber, module)
+				break
 	for chamber in drum.drum.chamber_count():
 		if drum.drum.module_at(chamber) == module:
 			drum.drum.hammer = chamber

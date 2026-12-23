@@ -165,6 +165,7 @@ func test_the_boss_walks_off_the_hero_s_base_speed() -> bool:
 			&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"env/count_max": 0.0, &"boss/switch_sec_1": 1000.0,
 		})
 		no_hit_stop()
+		await past_the_entrance()
 		if thrust > 0:
 			Upgrades.apply({&"thrust": thrust})
 			check_near(Tuning.f(&"player/speed", 7.0), 7.0 * (1.0 + 0.25 / 1.5), "control: «Тяга» ур. 2 (task 67) - the hero 8.17 m/s", 0.01)

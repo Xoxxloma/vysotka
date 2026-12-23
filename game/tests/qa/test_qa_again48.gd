@@ -265,7 +265,7 @@ func test_a_topic_of_the_three_left_before_its_end_starts_over() -> bool:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
 	MetaStore.add_scrap(30)
 	MetaStore.add_story_return()
-	await start_main(4884, {&"run/basement": 1.0, &"story/intro": 0.0})
+	await start_shelter(4884, {&"run/basement": 1.0, &"story/intro": 0.0})
 	await physics_frames(5)
 	var teacher: BasementAlly = null
 	for ally in director.get_allies():
