@@ -18,12 +18,11 @@ const REBAR_STEP := 1.6
 const COLOR_REBAR := Color(0.35, 0.2, 0.12)
 
 
-## The collapse's fence and its rebar - tier 1's only (tier 2's trench has its steel edge and rails,
-## EnvTargets). Along `item`'s y from `from` to `to`, FENCE_IN on the floor's side of the edge; its
+## The collapse's fence and its rebar where the place's tier fences it (TierDress.fences_collapse: not tier 2's
+## trench - its steel edge and rails, EnvTargets). Along `item`'s y from `from` to `to`, FENCE_IN on the floor's side of the edge; its
 ## drop the side of larger y (`edge`). The number of things placed.
 static func build(look: Node3D, item: Dictionary, layout: RoomLayout, index: int) -> int:
-	# (Tier 2's form by its id - no preload of WorkshopFloor here: it reads RoomLook, a cycle.)
-	if String(layout.id).begins_with(PlaceKit.T2_PREFIX):
+	if not TierDress.of(layout).fences_collapse():
 		return 0
 	var y := float(item.get("y", 0.0))
 	var from := float(item.get("from", -10.0))

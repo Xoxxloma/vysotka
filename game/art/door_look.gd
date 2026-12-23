@@ -133,13 +133,10 @@ static func dress(door: Door, index: int, exit_look: StringName = RoomLayout.EXI
 	return true
 
 
-## tier4.md §1.0, §3 № 10: a door of the palace - a double door of dark wood, steel handles, no gilt
-## (PALACE_DOOR, one model across the doorway); open, gone as tier 1's. False, nothing added, without it.
-const PALACE_DOOR := "palace_door"
-
-
-static func dress_palace(door: Door) -> bool:
-	var scene := PropModels.scene_of(PALACE_DOOR)
+## A door of one `model` across the whole doorway (a tier's own: TierDress.dress_exit_door), its leaf `leaf_name`,
+## the look's meta its model; open, gone as tier 1's. False, nothing added, without the model.
+static func dress_whole(door: Door, model: String, leaf_name: String) -> bool:
+	var scene := PropModels.scene_of(model)
 	if scene == null:
 		return false
 	var look := DoorLook.new()
@@ -150,14 +147,14 @@ static func dress_palace(door: Door) -> bool:
 	look.add_child(look._leaves)
 	look._dark = _dark_doorway()
 	look.add_child(look._dark)
-	var box := PropModels.bounds_of(PALACE_DOOR)
+	var box := PropModels.bounds_of(model)
 	var size := Vector3(Door.WIDTH / maxf(box.size.x, 0.001), Door.HEIGHT / maxf(box.size.y, 0.001), LEAF_DEPTH / maxf(box.size.z, 0.001))
 	var leaf := scene.instantiate() as Node3D
-	leaf.name = "PalaceDoor"
+	leaf.name = leaf_name
 	leaf.scale = size
 	leaf.position = Vector3(-box.get_center().x * size.x, -box.position.y * size.y, LEAF_FRONT + LEAF_DEPTH * 0.5 - box.get_center().z * size.z)
 	look._leaves.add_child(leaf)
-	look.set_meta(LOOK_META, PALACE_DOOR)
+	look.set_meta(LOOK_META, model)
 	door.add_child(look)
 	look._update()
 	return true
@@ -219,7 +216,7 @@ static func _dress_blast(door: Door) -> bool:
 ## LOOK_META (the leaf's model, "shop" tier 2's) and SIZE_META match the way in's (EntryPoint).
 static func _dress_entrance(door: Door, shop: bool) -> bool:
 	var size: Vector2 = RoomLayout.ENTRY_SIZES[RoomLayout.ENTRY_DOOR]
-	var model: String = EntryPoint.MODELS[RoomLayout.ENTRY_DOOR]
+	var model: String = RoomKit.ENTRY_MODELS[RoomLayout.ENTRY_DOOR]
 	var leaf: Node3D
 	if shop:
 		leaf = shop_leaves(size.x, size.y, 1)
@@ -262,7 +259,7 @@ static func _dress_entrance(door: Door, shop: bool) -> bool:
 	beyond.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	look.add_child(beyond)
 	# The frame round it (the way in's).
-	var frame := _matte(COLOR_SHOP_FRAME if shop else EntryPoint.COLOR_FRAME)
+	var frame := _matte(COLOR_SHOP_FRAME if shop else RoomKit.ENTRY_FRAME)
 	look.add_child(_block(Vector3(size.x + 0.2, 0.1, 0.08), frame, Vector3(0.0, size.y + 0.05, 0.04)))
 	for side: float in [-1.0, 1.0]:
 		look.add_child(_block(Vector3(0.1, size.y + 0.1, 0.08), frame, Vector3(side * (size.x + 0.1) * 0.5, (size.y + 0.1) * 0.5, 0.04)))

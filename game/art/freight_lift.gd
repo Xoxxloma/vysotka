@@ -122,8 +122,8 @@ var _lamp_light: OmniLight3D
 var _glow: OmniLight3D
 var _clanged: bool = false
 var _cut_key: Vector2 = Vector2(-1.0, -1.0)
-## Tier 2's (a workshop's) loads, else the flats'.
-var tier2: bool = false
+## The workshops' loads (its place's tier's: TierDress.lift_works), else the flats'.
+var works: bool = false
 ## What the cabin carries this pass (the props' names; empty: nothing).
 var loaded: Array[String] = []
 var _halo: MeshInstance3D
@@ -163,7 +163,7 @@ static func make(layout: RoomLayout, shaft: Rect2, floor_top: float) -> FreightL
 	# a test and a bot's seed see the same lift.
 	lift._seed_base = hash([layout.dress_seed, String(layout.id), shaft])
 	lift._rng.seed = lift._seed_base
-	lift.tier2 = String(layout.id).begins_with(PlaceKit.T2_PREFIX)
+	lift.works = TierDress.of(layout).lift_works()
 	return lift
 
 
@@ -537,7 +537,7 @@ func load_cabin() -> void:
 	if _rng.randf() < tuned(&"lift/empty_chance"):
 		return
 	var inner := hole.size * 0.5 - Vector2(MARGIN, MARGIN)
-	if tier2 and _rng.randf() < tuned(&"lift/meat_chance"):
+	if works and _rng.randf() < tuned(&"lift/meat_chance"):
 		_figure = MeatProxyLook.Figure.new()
 		_figure.name = "Figure"
 		_figure.phase = _rng.randf()
@@ -547,7 +547,7 @@ func load_cabin() -> void:
 		load.add_child(_figure)
 		loaded.append(MEAT)
 		return
-	var kinds: Array = CARGO_WORKSHOPS if tier2 else CARGO_FLATS
+	var kinds: Array = CARGO_WORKSHOPS if works else CARGO_FLATS
 	var slots: Array[Vector2] = SLOTS.duplicate()
 	SHUFFLE.in_place(slots, _rng)
 	var count := _rng.randi_range(1, clampi(int(tuned(&"lift/cargo_max")), 1, SLOTS.size()))

@@ -12,12 +12,10 @@ const COLOR_BEYOND := Color(0.95, 0.85, 0.7)
 const BEYOND_ENERGY := 5.0
 const BEYOND_REACH := 9.0
 const COLOR_BROKEN := Color(0.34, 0.35, 0.38)
-const MODELS: Dictionary[StringName, String] = {RoomLayout.ENTRY_DOOR: "door_iron_worn", RoomLayout.ENTRY_FRONT: "door_iron_wrecked"}
 ## §8д.8: on a mass of the ducts, cut at vent/mass_height, an opening stays under its cut - a vent's grate and
 ## frame this far under it, a breach's broken top this far.
 const GRATE_UNDER_CUT := 0.15
 const BREACH_UNDER_CUT := 0.4
-const COLOR_FRAME := Color(0.3, 0.32, 0.36)
 const COLOR_BODY := Color(0.2, 0.21, 0.24)
 const COLOR_GLOW := Color(Palette.DANGER, 0.75)
 ## The ways in a workshop's door stands in; two leaves from this wide.
@@ -114,7 +112,7 @@ func _build() -> void:
 			lift = clampf(top - GRATE_UNDER_CUT - size.y - 0.1, 0.0, lift)
 	# §8яр.1: its look in the tree, as a neighbour's room's way on has it (DoorLook).
 	if kind == RoomLayout.ENTRY_DOOR:
-		set_meta(DoorLook.LOOK_META, "shop" if shop else MODELS[kind])
+		set_meta(DoorLook.LOOK_META, "shop" if shop else RoomKit.ENTRY_MODELS[kind])
 		set_meta(DoorLook.SIZE_META, size)
 	if shop and SHOP_KINDS.has(kind):
 		_shop_opening(size)
@@ -204,7 +202,7 @@ func _opening(size: Vector2, lift: float) -> void:
 	leaf.position = Vector3(0.0, lift, 0.06)
 	add_child(leaf)
 	var frame_material := StandardMaterial3D.new()
-	frame_material.albedo_color = COLOR_FRAME
+	frame_material.albedo_color = RoomKit.ENTRY_FRAME
 	var frame := Node3D.new()
 	frame.name = "Frame"
 	frame.position = Vector3(0.0, lift + size.y * 0.5, 0.04)
@@ -251,7 +249,7 @@ static func _bar(size: Vector3, material: Material, at: Vector3) -> MeshInstance
 func _leaf(size: Vector2) -> Node3D:
 	var holder := Node3D.new()
 	holder.name = "Leaf"
-	var model_name: String = MODELS.get(kind, "")
+	var model_name: String = RoomKit.ENTRY_MODELS.get(kind, "")
 	var scene := PropModels.scene_of(model_name) if model_name != "" else null
 	if scene != null:
 		var box := PropModels.bounds_of(model_name)
@@ -272,7 +270,7 @@ func _leaf(size: Vector2) -> Node3D:
 	holder.add_child(mesh)
 	if kind == RoomLayout.ENTRY_VENT or kind == RoomLayout.ENTRY_CHUTE:
 		var bars := StandardMaterial3D.new()
-		bars.albedo_color = COLOR_FRAME
+		bars.albedo_color = RoomKit.ENTRY_FRAME
 		var count := 4
 		for i in count:
 			var bar := BoxMesh.new()

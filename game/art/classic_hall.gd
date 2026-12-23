@@ -51,9 +51,10 @@ const COLOR_HOUSE_NEAR := Color(0.07, 0.07, 0.085)
 const COLOR_TOWER := Color(0.2, 0.2, 0.23)
 const COLOR_LIT := Color(1.0, 0.7, 0.38)
 const COLOR_FRAME := Color(0.2, 0.21, 0.23)
-
-## tier4.md §1.0: the palace's materials (its walls' silk, its dado, its gilt rail).
-const PALACE := preload("res://art/palace_look.gd")
+## A window's glass this far out of its holder (the holder 0.02 m off the wall): in front of the wainscot's
+## face (PlaceLook's WAINSCOT_OFF + WAINSCOT_THICK / 2, 0.03 m off the wall) and inside its frame's bars. Closer, the
+## glass shares that face and the lower part of a tall window flickers.
+const WINDOW_GLASS_OUT := 0.025
 
 static var _marble: StandardMaterial3D
 static var _plaster: StandardMaterial3D
@@ -75,14 +76,16 @@ static func marble() -> StandardMaterial3D:
 	return _marble
 
 
-## The walls' face of `layout`'s room: the plaster, the palace's silk (tier4.md §1.0).
+## The walls' face of `layout`'s room: the plaster, its tier's own (TierDress: the palace's silk, tier4.md §1.0).
 static func plaster_of(layout: RoomLayout) -> StandardMaterial3D:
-	return PALACE.silk() if Palace.on(layout) else plaster()
+	var own := TierDress.of(layout).hall_wall()
+	return own if own != null else plaster()
 
 
-## The dado of `layout`'s room: the dark stone, the palace's dark marble (tier4.md §1.0).
+## The dado of `layout`'s room: the dark stone, its tier's own (the palace's dark marble, tier4.md §1.0).
 static func dado_of(layout: RoomLayout) -> StandardMaterial3D:
-	return PALACE.dado() if Palace.on(layout) else dado()
+	var own := TierDress.of(layout).hall_dado()
+	return own if own != null else dado()
 
 
 static func dado() -> StandardMaterial3D:
@@ -358,9 +361,10 @@ static func dress_walls(look: Node3D, layout: RoomLayout) -> int:
 		["east", Vector2(half.x, -half.y), Vector2(half.x, half.y), Vector2.LEFT],
 	]
 	var windows := windows_of(layout)
-	# tier4.md §1.0: the palace's frieze white marble (its walls silk), its rail gilt.
-	var frieze_face: StandardMaterial3D = marble() if Palace.on(layout) else plaster()
-	var rail: StandardMaterial3D = PALACE.gilt() if Palace.on(layout) else marble()
+	# The frieze's face and the rail of its tier's own (TierDress: the palace's white marble, its gilt, tier4.md §1.0).
+	var dress := TierDress.of(layout)
+	var frieze_face: StandardMaterial3D = dress.hall_frieze() if dress.hall_frieze() != null else plaster()
+	var rail: StandardMaterial3D = dress.hall_rail() if dress.hall_rail() != null else marble()
 	for wall: Array in walls:
 		var from: Vector2 = wall[1]
 		var to: Vector2 = wall[2]
@@ -432,7 +436,7 @@ static func _upper_window(holder: Node3D, layout: RoomLayout, at: float) -> int:
 	var pane := MeshInstance3D.new()
 	pane.mesh = quad
 	var middle := UPPER_SILL + UPPER_WINDOW.y * 0.5
-	pane.position = Vector3(0.0, middle, PlaceLook.WINDOW_GLASS_OUT)
+	pane.position = Vector3(0.0, middle, WINDOW_GLASS_OUT)
 	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	window.add_child(pane)
 	var frame: Array = [[Vector3(0.08, UPPER_WINDOW.y, 0.06), Vector3(-UPPER_WINDOW.x * 0.5, middle, 0.03), frame_paint()],

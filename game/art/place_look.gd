@@ -30,10 +30,6 @@ const WINDOW_SILL := 1.0
 const WINDOW_TALL_SILL := 0.55
 const COLOR_PANE_DARK := Color(0.34, 0.4, 0.5)
 const WINDOW_ENERGY := 1.3
-## A window's glass this far out of its holder (the holder 0.02 m off the wall): in front of the wainscot's
-## face (WAINSCOT_OFF + WAINSCOT_THICK / 2, 0.03 m off the wall) and inside its frame's bars. Closer, the
-## glass shares that face and the lower part of a tall window flickers.
-const WINDOW_GLASS_OUT := 0.025
 const WINDOW_REACH := 7.0
 ## The railing: a piece every RAIL_STEP, some missing, every one bent.
 const RAIL_STEP := 1.6
@@ -581,7 +577,7 @@ const WET_GLOW := 0.05
 
 ## The lamps' colours by their decor's "color" (none: COLOR_LAMP).
 const LAMP_COLORS: Dictionary[String, Color] = {
-	"cold": RoomLook.COLOR_COLD,
+	"cold": RoomKit.COLOR_COLD,
 	"warm": Color(1.0, 0.7, 0.42),
 	# Rules §8с.4: the workshops' amber - colder than the flats' warm (its hue under the allies' ochre).
 	"amber": Color(1.0, 0.74, 0.5),

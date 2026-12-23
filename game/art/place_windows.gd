@@ -68,7 +68,7 @@ static func _glass(holder: Node3D, material: Material, window_size: Vector2, sil
 	glass.material = material
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = glass
-	mesh.position = Vector3(0.0, sill + window_size.y * 0.5, PlaceLook.WINDOW_GLASS_OUT)
+	mesh.position = Vector3(0.0, sill + window_size.y * 0.5, ClassicHall.WINDOW_GLASS_OUT)
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	holder.add_child(mesh)
 

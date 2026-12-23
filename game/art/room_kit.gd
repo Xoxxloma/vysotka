@@ -9,6 +9,13 @@ extends RefCounted
 const COLOR_COLD_TINT := Color(0.86, 0.9, 1.0)
 ## Everything RoomLook.dress() adds hangs under a node of this name in the room's geometry.
 const LOOK_NAME := "Look"
+## The cut of the tops of the walls: dark, as in the concept; whitewash there
+## would draw a light frame round the room.
+const COLOR_CUT := Color(0.06, 0.065, 0.08)
+## Its height on a wall's top.
+const CUT_HEIGHT := 0.03
+## Cold white of the lamps: a light, not a signal (art bible, section 2).
+const COLOR_COLD := Color(0.82, 0.9, 1.0)
 ## The plain lamps - these and the places' own (PlaceLook "lamp") - light the floor and the things, not the
 ## figures (their meshes on Layers.RENDER_CHARACTER alone): a figure stays a dark silhouette on a
 ## light floor. Every render layer but theirs; the tubes and the moon still light them (their volume).
@@ -40,6 +47,9 @@ const DECALS: Dictionary[String, String] = {
 }
 ## The workshops' tall windows - their size, sill and darker glass.
 const WINDOW_TALL := Vector2(1.3, 2.2)
+## A way in's leaf by its kind (EntryPoint; DoorLook draws a neighbour's way on as its way in) and its frame.
+const ENTRY_MODELS: Dictionary[StringName, String] = {RoomLayout.ENTRY_DOOR: "door_iron_worn", RoomLayout.ENTRY_FRONT: "door_iron_wrecked"}
+const ENTRY_FRAME := Color(0.3, 0.32, 0.36)
 const ENTRY_SHOP_FRAME := 0.12
 ## The workshop's door (metres; the door's own frame: +Z into the room).
 const SHOP_FRAME := 0.14

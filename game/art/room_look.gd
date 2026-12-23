@@ -27,9 +27,6 @@ const COLOR_CURB := Color(0.42, 0.45, 0.52)
 const LOW_CURB := 0.03
 ## §8яр.1: the floor's look cut round a room's well (no class: FloorWell).
 const FLOOR_WELL := preload("res://art/floor_well.gd")
-## The cut of the tops of the walls: dark, as in the concept; whitewash there
-## would draw a light frame round the room.
-const COLOR_CUT := Color(0.06, 0.065, 0.08)
 ## The house round the room reaches this far; the pocket of the room next door behind a side wall's way in,
 ## its colours and its lamp.
 const OUTSIDE_REACH := 18.0
@@ -41,9 +38,6 @@ const COLOR_POCKET_WALL := Color(0.12, 0.12, 0.13)
 const COLOR_POCKET_SHAPE := Color(0.05, 0.05, 0.055)
 const COLOR_POCKET_LAMP := Color(1.0, 0.74, 0.45)
 const POCKET_LAMP_ENERGY := 0.6
-const CUT_HEIGHT := 0.03
-## Cold white of the lamps: a light, not a signal (art bible, section 2).
-const COLOR_COLD := Color(0.82, 0.9, 1.0)
 const TUBE_RADIUS := 0.025
 ## Its light: strength, reach, how far in front of the wall. Only the first
 ## SHADOWED_TUBES cast shadows: the shadows of the lamps are what costs most
@@ -211,7 +205,7 @@ static func _hide_blocks(geometry: Node3D, layout: RoomLayout) -> void:
 ## Rules §8ял.9: tier 2's floor in order while its kits are made - their spills swapped (WorkshopFloor's
 ## SPILLS, Kit.spill_swaps), cleared after.
 static func dress(arena: ArenaFrame, doors: Array[Door]) -> void:
-	Kit.spill_swaps = WORKSHOP_FLOOR.SPILLS if arena != null and WORKSHOP_FLOOR.on(arena.layout) else {}
+	Kit.spill_swaps = WORKSHOP_FLOOR.SPILLS if arena != null and TierDress.of(arena.layout).floor_in_order(arena.layout) else {}
 	_dress(arena, doors)
 	Kit.spill_swaps = {}
 
@@ -246,8 +240,8 @@ static func _dress(arena: ArenaFrame, doors: Array[Door]) -> void:
 			VENT_FLOOR_FILL if vent else BASEMENT_FILL if basement else 1.0)
 	_dress_things(geometry, look, layout)
 	_outside(look, layout)
-	if Palace.on(layout):  # tier4.md §1.0: the chandeliers' light.
-		ClassicHall.PALACE.relight(look, geometry, layout)
+	# The light of the place's tier over the house's (the palace's chandeliers, tier4.md §1.0).
+	TierDress.of(layout).light(look, geometry, layout)
 	_dress_doors(doors, layout)
 
 
@@ -257,7 +251,7 @@ static func _dress_roof(arena: ArenaFrame, geometry: Node3D, look: Node3D) -> vo
 	_drop_accents(geometry)
 	_share_lights(arena, 1.0, 1.0)
 	RoofLook.dress(arena, geometry, look)
-	ObstacleLook.dress(arena.layout, geometry, look)
+	ObstacleLook.dress(arena.layout, geometry, look, wall_material_of(arena.layout), wall_material())
 	PlaceLook.dress(arena.layout, look)
 
 
@@ -299,7 +293,7 @@ static func _dress_things(geometry: Node3D, look: Node3D, layout: RoomLayout) ->
 	if layout.id == StudioRoom.ID:
 		_hide_blocks(geometry, layout)
 	else:
-		ObstacleLook.dress(layout, geometry, look)
+		ObstacleLook.dress(layout, geometry, look, wall_material_of(layout), wall_material())
 	# Tier 2's ports (H1) on the machines the meat proxies stand against, their
 	# cables' ends moved onto them - before PlaceLook lays the cables.
 	Overlays.ports(layout, look)
@@ -311,11 +305,12 @@ static func _dress_things(geometry: Node3D, look: Node3D, layout: RoomLayout) ->
 	Overlays.dress_room(layout, look)
 
 
-## The doors of `arena`'s room in its look (DoorLook); the palace's dark wood with no
-## gilt (tier4.md §1.0, DoorLook.dress_palace).
+## The doors of `arena`'s room in its look (DoorLook); an exit door of the place's tier's own (TierDress: the
+## palace's dark wood with no gilt, tier4.md §1.0).
 static func _dress_doors(doors: Array[Door], layout: RoomLayout) -> void:
+	var tier_dress := TierDress.of(layout)
 	for index in doors.size():
-		if Palace.on(layout) and layout.exit_look == RoomLayout.EXIT_DOOR and DoorLook.dress_palace(doors[index]):
+		if layout.exit_look == RoomLayout.EXIT_DOOR and tier_dress.dress_exit_door(doors[index]):
 			continue
 		DoorLook.dress(doors[index], index, layout.exit_look, ClassicPlan.door_text(layout, index))
 
@@ -437,7 +432,7 @@ static func _outside(look: Node3D, layout: RoomLayout) -> void:
 		_pocket(look, pocket, signf(at.x), index)
 	var cut := StandardMaterial3D.new()
 	cut.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	cut.albedo_color = COLOR_CUT
+	cut.albedo_color = RoomKit.COLOR_CUT
 	var slabs: Array[Rect2] = [
 		Rect2(-half.x - t - far, -half.y - t - far, layout.size.x + (t + far) * 2.0, far),
 		Rect2(-half.x - t - far, -half.y - t, far, layout.size.y + t * 2.0),
@@ -449,7 +444,7 @@ static func _outside(look: Node3D, layout: RoomLayout) -> void:
 			left.append_array(_minus(slab, hole))
 		slabs = left
 	for index in slabs.size():
-		look.add_child(_slab(slabs[index], ArenaFrame.WALL_HEIGHT + CUT_HEIGHT, cut, "Outside%d" % index))
+		look.add_child(_slab(slabs[index], ArenaFrame.WALL_HEIGHT + RoomKit.CUT_HEIGHT, cut, "Outside%d" % index))
 	var drop_near := false
 	for drop in layout.drops:
 		if drop.end.y >= half.y - 0.01:
@@ -552,7 +547,7 @@ static func _paint(geometry: Node3D, block_name: StringName, material: Material)
 
 ## The near wall's curb (Arena.NEAR_WALL_VISUAL_HEIGHT, its wall's 1 m deep). §8яр.1: in an event room,
 ## the camera near (EventRoom.camera_share), a light curb top would be a band across the frame's foot that
-## cuts the way in's door - there the curb is LOW_CURB high and the house's cut beyond it (COLOR_CUT): the
+## cuts the way in's door - there the curb is LOW_CURB high and the house's cut beyond it (RoomKit.COLOR_CUT): the
 ## room's floor ends in the dark, the door whole on it.
 static func _curb(geometry: Node3D, layout: RoomLayout) -> void:
 	var curb := StandardMaterial3D.new()
@@ -561,7 +556,7 @@ static func _curb(geometry: Node3D, layout: RoomLayout) -> void:
 	var wall := geometry.get_node_or_null(^"WallSouth")
 	if wall != null and EventRoom.is_small(layout.id):
 		curb.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		curb.albedo_color = COLOR_CUT
+		curb.albedo_color = RoomKit.COLOR_CUT
 		for node in wall.find_children("*", "MeshInstance3D", false, false):
 			var box := (node as MeshInstance3D).mesh as BoxMesh
 			if box != null:
@@ -581,13 +576,13 @@ static func _cut(look: Node3D, wall: Node3D) -> void:
 	var cap := MeshInstance3D.new()
 	cap.name = "%sCut" % wall.name
 	var mesh := BoxMesh.new()
-	mesh.size = Vector3(size.x, CUT_HEIGHT, size.z)
+	mesh.size = Vector3(size.x, RoomKit.CUT_HEIGHT, size.z)
 	var dark := StandardMaterial3D.new()
-	dark.albedo_color = COLOR_CUT
+	dark.albedo_color = RoomKit.COLOR_CUT
 	dark.roughness = 0.9
 	mesh.material = dark
 	cap.mesh = mesh
-	cap.position = wall.position + Vector3(0.0, size.y * 0.5 + CUT_HEIGHT * 0.5, 0.0)
+	cap.position = wall.position + Vector3(0.0, size.y * 0.5 + RoomKit.CUT_HEIGHT * 0.5, 0.0)
 	cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	look.add_child(cap)
 
@@ -609,7 +604,7 @@ static func _take_down(look: Node3D, index: int) -> void:
 static func _tubes(look: Node3D, layout: RoomLayout) -> void:
 	var glow := StandardMaterial3D.new()
 	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color = Color(COLOR_COLD.r * 2.2, COLOR_COLD.g * 2.2, COLOR_COLD.b * 2.2)
+	glow.albedo_color = Color(RoomKit.COLOR_COLD.r * 2.2, RoomKit.COLOR_COLD.g * 2.2, RoomKit.COLOR_COLD.b * 2.2)
 	var mesh := CylinderMesh.new()
 	mesh.top_radius = TUBE_RADIUS
 	mesh.bottom_radius = TUBE_RADIUS
@@ -627,7 +622,7 @@ static func _tubes(look: Node3D, layout: RoomLayout) -> void:
 		tube.position = at
 		tube.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var light := OmniLight3D.new()
-		light.light_color = COLOR_COLD
+		light.light_color = RoomKit.COLOR_COLD
 		light.light_energy = TUBE_ENERGY * BLUE_DIM
 		light.omni_range = TUBE_REACH
 		# Less: a full highlight on the wet floor is a white blot that outshines the hero.
@@ -650,7 +645,7 @@ static func _tubes(look: Node3D, layout: RoomLayout) -> void:
 		look.add_child(light)
 		var twin := OmniLight3D.new()
 		twin.name = "%sFigure" % light.name
-		twin.light_color = COLOR_COLD
+		twin.light_color = RoomKit.COLOR_COLD
 		twin.omni_range = TUBE_REACH
 		twin.light_specular = 0.2
 		twin.light_cull_mask = RoomKit.FIGURES_ONLY
@@ -724,7 +719,7 @@ static func floor_material(layout: RoomLayout) -> StandardMaterial3D:
 			material = DuctSurfaces.duct_floor()
 		RoomLayout.SURFACE_CONCRETE:
 			# Tier 2's concrete with no damp's dark blots.
-			material = DuctSurfaces.concrete(WORKSHOP_FLOOR.on(layout))
+			material = DuctSurfaces.concrete(TierDress.of(layout).floor_in_order(layout))
 		RoomLayout.SURFACE_FACTORY:
 			material = T2Materials.factory_floor()
 		_:

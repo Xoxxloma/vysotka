@@ -33,6 +33,8 @@ const SCONCE_HIGH := 2.0
 const SCONCE_OUT := 0.3
 const SCONCE_ENERGY := 1.6
 const SCONCE_RANGE := 1.85
+## tier4.md §1.0, §3 № 10: its door - a double door of dark wood, steel handles, no gilt (one model across the doorway).
+const PALACE_DOOR := "palace_door"
 ## tier4.md §1.0: the flats' cut its salons - its kits, its dark parquet, its silk walls, a cold white lamp.
 const CUT_THEME := &"salon"
 const CUT_KITS: Array = [["palace_sofa", "palace_holo_fireplace", "palace_display_case"], ["palace_console_table", "palace_banquette"]]
@@ -204,7 +206,7 @@ func light(look: Node3D, geometry: Node3D, layout: RoomLayout) -> void:
 
 
 func dress_exit_door(door: Door) -> bool:
-	return DoorLook.dress_palace(door)
+	return DoorLook.dress_whole(door, PALACE_DOOR, "PalaceDoor")
 
 
 ## No worn iron in it.

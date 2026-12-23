@@ -107,10 +107,9 @@ static func tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
 
 
-## True for the places that take overlays now (tier 2).
+## True for the places that take overlays now (their tier's, TierDress: tier 2's; the Brigade's hall, the stairs).
 static func room_takes(layout: RoomLayout) -> bool:
-	var id := String(layout.id)
-	return id.begins_with(PlaceKit.T2_PREFIX) or layout.id == AssemblyHall.ID or layout.id == Stairway.ID
+	return TierDress.of(layout).takes_overlays() or layout.id == AssemblyHall.ID or layout.id == Stairway.ID
 
 
 ## Dresses every kit of the room's `look` (its obstacles' and its decor's).

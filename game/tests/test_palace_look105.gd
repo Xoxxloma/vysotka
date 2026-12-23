@@ -193,8 +193,8 @@ func test_a_palace_room_s_look() -> bool:
 		check(not doors.is_empty(), "control: %s has doors" % id)
 		for door in doors:
 			var look := door.get_node_or_null(^"Look")
-			if PropModels.scene_of(DoorLook.PALACE_DOOR) != null:
-				check(look != null and str(look.get_meta(DoorLook.LOOK_META, "")) == DoorLook.PALACE_DOOR, "%s: its door the palace's dark wood" % id)
+			if PropModels.scene_of(LOOK.PALACE_DOOR) != null:
+				check(look != null and str(look.get_meta(DoorLook.LOOK_META, "")) == LOOK.PALACE_DOOR, "%s: its door the palace's dark wood" % id)
 		var ways := 0
 		for node in arena.find_children("*", "", true, false):
 			if node is EntryPoint:

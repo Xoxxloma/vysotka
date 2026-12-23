@@ -73,9 +73,10 @@ static func _assembly_lamps(holder: Node3D, kit: Kit) -> int:
 
 
 ## Dresses every obstacle of `layout` in `geometry` (the room's, with its
-## Obstacle<i> bodies) under `look`. Returns how many props were placed; 0 and
-## nothing changed without the models.
-static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
+## Obstacle<i> bodies) under `look`, its walls' material `walls` (RoomLook.wall_material_of) and the house's plain
+## one `plain` (RoomLook.wall_material: the flats' cut; null without the art). Returns how many props were placed;
+## 0 and nothing changed without the models.
+static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D, walls: StandardMaterial3D, plain: StandardMaterial3D) -> int:
 	var names := PropModels.available_props()
 	if names.is_empty():
 		return 0
@@ -87,13 +88,13 @@ static func dress(layout: RoomLayout, geometry: Node3D, look: Node3D) -> int:
 		var holder := Node3D.new()
 		holder.name = "Obstacle%d" % index
 		look.add_child(holder)
-		placed += _dress_obstacle(layout, index, body, holder, names)
+		placed += _dress_obstacle(layout, index, body, holder, names, walls, plain)
 	return placed
 
 
 ## Obstacle `index` of `layout` dressed by its kind under `holder`, its grey `body`
 ## hidden where its look takes the box's place. Returns the props placed.
-static func _dress_obstacle(layout: RoomLayout, index: int, body: Node3D, holder: Node3D, names: PackedStringArray) -> int:
+static func _dress_obstacle(layout: RoomLayout, index: int, body: Node3D, holder: Node3D, names: PackedStringArray, walls: StandardMaterial3D, plain: StandardMaterial3D) -> int:
 	var rect := layout.obstacles[index]
 	var kind := layout.obstacle_kind(index)
 	if String(kind).begins_with(PropScale.KIT_PREFIX):
@@ -110,7 +111,8 @@ static func _dress_obstacle(layout: RoomLayout, index: int, body: Node3D, holder
 		# A block of the flats is the flats in a cut; §8с.13: on tier 2 the cut is the store's bays; in
 		# tier 2's classic order its bays kept.
 		_hide_box(body)
-		return FlatsLook.build(holder, rect, layout.bounds(), hash([SEED, index, rect]), String(layout.id).begins_with(PlaceKit.T2_PREFIX), ClassicPlan.on(layout), FlatsLook.OFFICE if Offices.on(layout) else FlatsLook.SALON if Palace.on(layout) else &"")
+		var tier_dress := TierDress.of(layout)
+		return FlatsLook.build(holder, rect, layout.bounds(), hash([SEED, index, rect]), tier_dress.cut_store(), ClassicPlan.on(layout), tier_dress, plain)
 	if kind == PlaceKit.MAINS:
 		# The mains of the heating on their supports (the technical floor).
 		_hide_box(body)
@@ -118,7 +120,7 @@ static func _dress_obstacle(layout: RoomLayout, index: int, body: Node3D, holder
 	if kind == PlaceKit.DUCT_WALL or kind == PlaceKit.DUCT:
 		# The ducts' masses (§8д.8): the steel between two ducts, a concrete
 		# duct of a chamber - cut low, the slab of the concrete on top.
-		return _duct_wall(holder, body, rect, RoomLook.wall_material_of(layout))
+		return _duct_wall(holder, body, rect, walls)
 	if kind == MeatProxies.KIND:
 		# A meat proxy - its figure, no box.
 		_hide_box(body)
@@ -128,11 +130,11 @@ static func _dress_obstacle(layout: RoomLayout, index: int, body: Node3D, holder
 		# chamfered shaft, cornice.
 		if ClassicPlan.on(layout):
 			return ClassicHall.column(holder, body, rect)
-		return _column(holder, body, rect, RoomLook.wall_material_of(layout))
+		return _column(holder, body, rect, walls)
 	if kind == CorridorTemplate.WALL:
 		# The corridor's wall: the grey box painted, up to the ceiling; no moon shadow - a 3 m wall
 		# darkened half the corridor.
-		return _pillar(holder, body, rect, false, RoomLook.wall_material_of(layout))
+		return _pillar(holder, body, rect, false, walls)
 	holder.add_child(_plinth(rect))
 	var placed := 0
 	if kind == PlaceKit.TABLE:
@@ -237,9 +239,7 @@ static func _place(holder: Node3D, name: String, centre: Vector2, cell: Vector2,
 
 ## A thick column: the obstacle's box painted with the walls' picture and a
 ## cap of it up to PILLAR_HEIGHT; without `shadow` it casts none. Returns 1.
-static func _pillar(holder: Node3D, body: Node3D, rect: Rect2, shadow: bool = true, paint: StandardMaterial3D = null) -> int:
-	if paint == null:
-		paint = RoomLook.wall_material()
+static func _pillar(holder: Node3D, body: Node3D, rect: Rect2, shadow: bool, paint: StandardMaterial3D) -> int:
 	var casting := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for node in body.find_children("*", "MeshInstance3D", false, false):
 		(node as MeshInstance3D).material_override = paint
@@ -261,9 +261,7 @@ static func _pillar(holder: Node3D, body: Node3D, rect: Rect2, shadow: bool = tr
 ## COLUMN_PLINTH_OUT wider each side and darker than the walls' lower panel; the square shaft (the obstacle's
 ## rect - its body is the collision) chamfered by COLUMN_CHAMFER in the walls' plaster and brick; a neck and a
 ## cornice on top. Its body's own box hidden. Returns 1.
-static func _column(holder: Node3D, body: Node3D, rect: Rect2, paint: StandardMaterial3D = null) -> int:
-	if paint == null:
-		paint = RoomLook.wall_material()
+static func _column(holder: Node3D, body: Node3D, rect: Rect2, paint: StandardMaterial3D) -> int:
 	for node in body.find_children("*", "MeshInstance3D", false, false):
 		(node as MeshInstance3D).visible = false
 	var top := ArenaFrame.WALL_HEIGHT
