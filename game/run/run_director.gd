@@ -109,7 +109,6 @@ static var _default_scenes: Dictionary[StringName, PackedScene] = {}
 const CLIMB_MODULE := &"module"
 const CLIMB_HP := &"hp"
 const CLIMB_THINGS: Dictionary[StringName, StringName] = {&"meta/module_price": CLIMB_MODULE, &"meta/hp_price": CLIMB_HP}
-const OFFER_HP := &"RUN_OFFER_HP"
 const CAPTION_CARRIED := &"RUN_CAPTION_CARRIED"
 const CAPTION_UPGRADE := &"RUN_CAPTION_UPGRADE"
 ## Where an upgrade is looked for (upgrade_spot): this far around the centre, on
@@ -122,22 +121,16 @@ const LABEL_BOSS := &"RUN_LABEL_BOSS"
 ## Rules §8с.1, §8с.12: the stand-in's brigadier, an elite brute, comes with
 ## the horde's third wave (index 2); the room is won when all are down.
 const BRIGADIER_WAVE := 2
-## Rules §8у.13: the engineer's «Стартовый выбор» and the module it stands for.
+## Rules §8у.13: the engineer's «Стартовый выбор».
 const START_PICK := &"start_pick"
-const IMPULSE := &"wave"
 ## Rules §8с.12: a thing lies this far off a belt or a press's plate at least.
 const MACHINE_CLEAR := 0.5
-## Rules §8ц.4: the house's summary stands this long (§8ц.8: a run with no
-## shelter, over its room 1; at the shelter's door, while he stands there).
-const HOUSE_SUMMARY_SEC := 6.0
 ## Rules §8а.11: E on a module before the room is cleared.
 const CAPTION_AFTER_FIGHT := &"RUN_CAPTION_AFTER_FIGHT"
 ## Rules §8б.7: E by a container while the room still fights.
 const CAPTION_AUGMENT_AFTER_FIGHT := &"RUN_CAPTION_AUGMENT_AFTER_FIGHT"
 const CAPTION_TROPHY_LEFT := &"RUN_CAPTION_TROPHY_LEFT"
 ## The one place where the defaults of these Tuning keys live.
-## Rules §8ч.1: the notes a run leaves at most; a note this far in from its wall, its floor free this wide round it.
-const NOTES_MAX := 2
 const TUNING: Dictionary[StringName, float] = {
 	## Health given back when a fight room is cleared, in a rest room.
 	&"room/heal": 0.0,
@@ -164,7 +157,7 @@ const TUNING: Dictionary[StringName, float] = {
 	## 1, a run's start under that dark too, lifted once the scene is ready (RoomFade.cover), and the menu's
 	## «Продолжить» / «Новая игра» through a loading screen (Boot); 0, the scene at once.
 	&"room/start_cover": 1.0,
-	## Rules §8ч.1: a cleared fight room of a tier leaves one of the teacher's notes this often (NOTES_MAX a run;
+	## Rules §8ч.1: a cleared fight room of a tier leaves one of the teacher's notes this often (talks' NOTES_MAX a run;
 	## 0 none - the tests).
 	&"notes/chance": 0.15,
 	## Rules §8щ.1: 1, a boss down and the run going on leaves its trophy; 0, none (the tests; TestCase pins 0).
@@ -257,10 +250,10 @@ func _init() -> void:
 	ctx.purchases = RunContext.PurchasesPart.new(self)
 	ctx.events = RunContext.EventsPart.new(self)
 
-	# the shelter and its talks, F1's starts, the bosses and the roof,
-	ctx.talks = RunContext.TalksPart.new(self)
-	ctx.f1 = RunContext.F1Part.new(self)
-	ctx.bosses = RunContext.BossesPart.new(self)
+	# the shelter and its talks, F1's starts, the bosses and the roof (each on its port),
+	ctx.talks = RunContext.TalksPart.new(_talks_port())
+	ctx.f1 = RunContext.F1Part.new(_f1_port())
+	ctx.bosses = RunContext.BossesPart.new(_bosses_port())
 
 	# the run's endings.
 	var endings_port := RunContext.EndingsPort.new()
@@ -274,6 +267,111 @@ func _init() -> void:
 	# П6: a run ends here only - the services tell it so.
 	ctx.bosses.won.connect(_end_run.bind(true))
 	ctx.f1.arena_won.connect(_end_run.bind(true))
+	# The shelter's, F1's and the bosses' word to the run's listeners: the director's signals, in the same frame.
+	ctx.talks.house_plate.connect(house_plate.emit)
+	ctx.talks.talk_changed.connect(talk_changed.emit)
+	ctx.talks.bark_changed.connect(bark_changed.emit)
+	ctx.talks.ally_screen_asked.connect(ally_screen_asked.emit)
+	ctx.talks.module_choice_offered.connect(module_choice_offered.emit)
+	ctx.talks.note_dropped.connect(note_dropped.emit)
+	ctx.talks.note_picked.connect(note_picked.emit)
+	ctx.f1.room_started.connect(room_started.emit)
+	ctx.bosses.stage_due.connect(stage_due.emit)
+	ctx.bosses.core_fell.connect(core_fell.emit)
+	ctx.bosses.trophy_dropped.connect(trophy_dropped.emit)
+
+
+# --- the ports of the shelter's talks, F1's starts and the bosses: the scene's things asked as they are (setup() and
+# bind_drum() lay them after _init), the director's answers, the neighbours' calls -------------------------------
+
+func _talks_port() -> RunContext.TalksPort:
+	var port := RunContext.TalksPort.new()
+	port.live = self
+	port.next_label = LABEL_NEXT
+	port.machine_clear = MACHINE_CLEAR
+	port.on_arena = func() -> Arena: return ctx.arena
+	port.on_hero = func() -> Hero: return ctx.hero
+	port.on_waves = func() -> WaveDirector: return ctx.waves
+	port.on_drum = func() -> DrumController: return ctx.drum
+	port.on_plan = plan
+	port.on_to_state = set_state
+	port.on_tuned = tuned
+	port.on_story_on = story_on
+	port.on_three_in_shelter = three_in_shelter
+	port.on_in_basement = in_basement
+	port.on_on_stairs = on_stairs
+	port.on_has_drum = has_drum
+	port.on_price = price
+	port.on_climb_left = climb_purchases_left
+	port.on_buy_module = buy_module
+	port.on_buy_hp = buy_hp
+	port.on_resident = resident
+	port.on_covering = func() -> bool: return ctx.doors.fade != null and ctx.doors.fade.is_covering()
+	port.on_climb_spent = func(key: StringName) -> bool: return ctx.purchases.climb_bought.has(CLIMB_THINGS[key])
+	port.on_can_buy = ctx.purchases.can_buy
+	port.on_set_info = ctx.rooms.set_info
+	port.on_warm_scenes = ctx.rooms.warm_scenes
+	port.on_update_drum = ctx.fight.update_drum
+	port.on_exit_doors = ctx.doors.exit_doors
+	port.on_door_entered = ctx.doors.on_door_entered
+	return port
+
+
+func _f1_port() -> RunContext.F1Port:
+	var port := RunContext.F1Port.new()
+	port.live = self
+	port.on_arena = func() -> Arena: return ctx.arena
+	port.on_hero = func() -> Hero: return ctx.hero
+	port.on_waves = func() -> WaveDirector: return ctx.waves
+	port.on_house = func() -> HouseMemory: return ctx.house
+	port.on_plan = plan
+	port.on_set_plan = func(tier_plan: TierPlan) -> void: ctx.plan = tier_plan
+	port.on_scene = func(role: StringName) -> PackedScene: return ctx.enemy_scenes.get(role)
+	port.on_warm = ctx.warm_scene
+	port.on_to_state = set_state
+	port.on_room_info = room_info
+	port.on_lay_meta = lay_meta
+	port.on_enter_room = enter_room
+	port.on_refill_armor = ctx.fight.refill_armor
+	port.on_player_health = ctx.fight.player_health
+	port.on_update_drum = ctx.fight.update_drum
+	port.on_set_info = ctx.rooms.set_info
+	port.on_enter_tier = ctx.rooms.enter_tier
+	port.on_boss_room = ctx.rooms.boss_room
+	port.on_reseed_loot = ctx.purchases.reseed_loot
+	port.on_apply_reward_modifiers = ctx.rewards.apply_reward_modifiers
+	port.on_draw_tier_paths = ctx.doors.draw_tier_paths
+	return port
+
+
+func _bosses_port() -> RunContext.BossesPort:
+	var port := RunContext.BossesPort.new()
+	port.live = self
+	port.on_arena = func() -> Arena: return ctx.arena
+	port.on_hero = func() -> Hero: return ctx.hero
+	port.on_waves = func() -> WaveDirector: return ctx.waves
+	port.on_drum = func() -> DrumController: return ctx.drum
+	port.on_house = func() -> HouseMemory: return ctx.house
+	port.on_plan = plan
+	port.on_scenes = func() -> Dictionary[StringName, PackedScene]: return ctx.enemy_scenes
+	port.on_warm = ctx.warm_scene
+	port.on_to_state = set_state
+	port.on_tuned = tuned
+	port.on_room_type = room_type
+	port.on_on_roof = on_roof
+	port.on_is_last_boss = is_last_boss
+	port.on_has_drum = has_drum
+	port.on_rewards_on = rewards_on
+	port.on_open_doors = open_doors
+	port.on_upgrade_spot = upgrade_spot
+	port.on_augment_pickups = get_augment_pickups
+	port.on_tier_scrap = ctx.rewards.tier_scrap
+	port.on_give = ctx.rewards.give
+	port.on_pickup_taken = ctx.rewards.on_augment_pickup_taken
+	port.on_add_pickup = ctx.rewards.add_augment_pickup
+	port.on_trophy_dropped = ctx.doors.trophy_dropped
+	port.on_update_drum = ctx.fight.update_drum
+	return port
 
 
 func _ready() -> void:
@@ -483,16 +581,22 @@ func basement_talk() -> BasementTalk:
 	return ctx.talks.basement_talk()
 
 
+## The shelter's way out by E (rules §8к.5); null outside it.
 func basement_exit() -> BasementExit:
-	return ctx.talks.basement_exit()
+	var talk := basement_talk()
+	return talk.exit() if talk != null else null
 
 
+## The ally the hero talks to now; null outside a talk.
 func talking_ally() -> BasementAlly:
-	return ctx.talks.talking_ally()
+	var talk := basement_talk()
+	return talk.talking_ally() if talk != null else null
 
 
+## The line of `ally`'s purchase on the talk's panel, the key of the device in it.
 func talk_offer(ally: BasementAlly) -> String:
-	return ctx.talks.talk_offer(ally)
+	var talk := basement_talk()
+	return talk.offer_text(ally) if talk != null else ally.offer_text()
 
 
 # --- the lasting purchases (rules §8л) ---------------------------------------------

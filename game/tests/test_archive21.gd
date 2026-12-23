@@ -180,7 +180,7 @@ func test_a_cleared_room_leaves_a_note_two_a_run_picked_up() -> bool:
 	for room in 5:
 		await _next_room()
 		await _clear()
-	check_eq(dropped.size(), RunDirector.NOTES_MAX, "§8ч.1 two a run at most: %s" % [dropped])
+	check_eq(dropped.size(), RunContext.TalksPart.NOTES_MAX, "§8ч.1 two a run at most: %s" % [dropped])
 	return true
 
 

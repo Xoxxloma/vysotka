@@ -61,7 +61,7 @@ func test_start_pick_the_starting_chamber_the_player_s_of_the_pool() -> bool:
 	if offered.is_empty():
 		return true
 	var pool: Array = offered[0]
-	check_eq(pool[0], RunDirector.IMPULSE, "«Импульс Гарина» in it, first")
+	check_eq(pool[0], RunContext.TalksPart.IMPULSE, "«Импульс Гарина» in it, first")
 	for id: StringName in pool:
 		var def := ModuleDb.get_def(id)
 		check(def != null and not def.passive, "§8у.13 actives only: %s" % id)
