@@ -91,6 +91,8 @@ var _fill: ColorRect
 var _frame: Panel
 var _stripes: Array[ColorRect] = []
 var _burst_wait: float = 0.0
+## The room's enemies, kept for the tick's reads (§11.2); made at the first.
+var _enemies: GroupList
 var _burst_left: float = 0.0
 var _burst_level: int = 0
 ## The HUD's shake asked last (hud_shaken).
@@ -369,7 +371,9 @@ func strength() -> float:
 func _boss_here() -> bool:
 	if not is_inside_tree():
 		return false
-	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
+	if _enemies == null:
+		_enemies = GroupList.new(get_tree(), Groups.ENEMIES)
+	for node in _enemies.nodes():
 		if node is Boss and not node.is_queued_for_deletion():
 			return true
 	return false

@@ -47,6 +47,8 @@ var _time: float = 0.0
 var _head: MeshInstance3D
 var _outline: Node3D
 var _word: Label3D
+## The room's enemies, kept for the tick's reads (§11.2); made at the first.
+var _enemies: GroupList
 
 static var _line_look: StandardMaterial3D
 static var _ink_look: StandardMaterial3D
@@ -111,7 +113,9 @@ func standing() -> Array[Node3D]:
 	var out: Array[Node3D] = []
 	if not is_inside_tree():
 		return out
-	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
+	if _enemies == null:
+		_enemies = GroupList.new(get_tree(), Groups.ENEMIES)
+	for node in _enemies.nodes():
 		var enemy := TrophyDesync.alive_of(node.get_instance_id())
 		if enemy == null or Trophies.boss_body(enemy) or not covers(enemy.global_position):
 			continue

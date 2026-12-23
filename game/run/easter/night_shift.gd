@@ -45,6 +45,8 @@ var _entry_hp: float = 0.0
 var _restarting: bool = false
 var _won_left: float = -1.0
 var _entered_ms: int = 0
+## The typist's letters, kept for the tick's reads (§11.2); made at the first.
+var _letters: GroupList
 
 
 static func tuned(key: StringName) -> float:
@@ -290,7 +292,9 @@ func _clear_enemies() -> void:
 	enemies.clear()
 	_asleep.clear()
 	if is_inside_tree():
-		for letter in get_tree().get_nodes_in_group(TypistLetter.LETTER_GROUP):
+		if _letters == null:
+			_letters = GroupList.new(get_tree(), TypistLetter.LETTER_GROUP)
+		for letter in _letters.nodes():
 			if is_instance_valid(letter):
 				letter.queue_free()
 
@@ -333,7 +337,9 @@ func _wake(enemy: Node3D) -> void:
 
 
 func _dead(enemy: Node3D) -> bool:
-	var health := enemy.get_node_or_null(^"Health") as Health
+	# The Actor's own Health (§11.2): the room's enemies are its scenes' Actors, in the tree since _spawn.
+	var actor := enemy as Actor
+	var health: Health = actor.health if actor != null else null
 	return health == null or health.is_dead()
 
 

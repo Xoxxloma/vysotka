@@ -106,6 +106,8 @@ var _growing: Strip
 var _hurt_in: float = 0.0
 ## The enemies «Туполин» has struck in this dash.
 var _rammed: Dictionary[int, bool] = {}
+## Each of SHOT_GROUPS' members, kept for the tick's reads (§11.2); made at the first.
+var _shots: Dictionary[StringName, GroupList] = {}
 
 
 static func tuned(key: StringName) -> float:
@@ -226,7 +228,9 @@ func _slow_shots() -> void:
 	if tuned(&"chronotrail/shots") < 0.5 or slow <= 0.0 or not is_inside_tree():
 		return
 	for group in SHOT_GROUPS:
-		for node in get_tree().get_nodes_in_group(group):
+		if not _shots.has(group):
+			_shots[group] = GroupList.new(get_tree(), group)
+		for node in _shots[group].nodes():
 			var shot := node as Node3D
 			if shot == null or shot.is_queued_for_deletion():
 				continue

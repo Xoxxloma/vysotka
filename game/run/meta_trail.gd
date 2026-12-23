@@ -124,6 +124,8 @@ var _clock: float = 0.0
 ## Enemy instance id -> the clock from which a strip may slow him again (the
 ## slow's end plus `meta/trail/immune`).
 var _free_at: Dictionary[int, float] = {}
+## The room's enemies, kept for the tick's reads (§11.2); made at the first.
+var _enemies: GroupList
 
 
 func _ready() -> void:
@@ -207,7 +209,9 @@ func _slow_touching() -> void:
 	var seconds := MetaPerks.tuned(&"meta/trail/sec")
 	var scale := MetaPerks.tuned(&"meta/trail/slow")
 	var immune := MetaPerks.tuned(&"meta/trail/immune")
-	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
+	if _enemies == null:
+		_enemies = GroupList.new(get_tree(), Groups.ENEMIES)
+	for node in _enemies.nodes():
 		var enemy := node as Enemy
 		if enemy == null or enemy.is_queued_for_deletion() or enemy.health == null or enemy.health.is_dead():
 			continue

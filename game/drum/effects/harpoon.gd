@@ -186,7 +186,8 @@ class Pull:
 	func _alive() -> bool:
 		if not is_instance_valid(enemy) or not enemy.is_inside_tree():
 			return false
-		var health := enemy.get_node_or_null(^"Health") as Health
+		# The Actor's own Health (§11.2): a live target's (Shot.live_targets) is its Health child.
+		var health := enemy.health
 		return health != null and not health.is_dead()
 
 	func _end() -> void:

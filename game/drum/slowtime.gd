@@ -108,7 +108,7 @@ func _ready() -> void:
 	_bodies = GroupList.new(get_tree(), WorldTime.BODIES)
 	# The warm-up: its shaders and their pipelines drawn now, not at the shot.
 	_build_quad()
-	_mark_hero(true)
+	_mark_hero()
 	if _quad != null:
 		_quad.visible = true
 	_warm_left = WARM_FRAMES
@@ -123,7 +123,7 @@ func shoot() -> void:
 	_on = true
 	_ending = false
 	_warm_left = 0
-	_mark_hero(true)
+	_mark_hero()
 	AudioBuses.slowtime_muffle(true)
 	# Sparks and puffs listed live under a second: the freed ones dropped before a call takes one.
 	_prune_particles()
@@ -154,7 +154,7 @@ func _process(delta: float) -> void:
 	if _warm_left > 0:
 		_warm_left -= 1
 		if _warm_left == 0 and not _on:
-			_mark_hero(false)
+			_unmark_hero()
 			_hide_quad()
 	if not _on and not _ending:
 		return
@@ -172,7 +172,7 @@ func _exit_tree() -> void:
 		WorldTime.end()
 		_restore()
 	elif _warm_left > 0:
-		_mark_hero(false)
+		_unmark_hero()
 	if get_tree() != null and get_tree().node_added.is_connected(_on_node_added):
 		get_tree().node_added.disconnect(_on_node_added)
 	if is_instance_valid(_quad):
@@ -190,7 +190,7 @@ func _restore() -> void:
 		if is_instance_valid(pile):
 			_slow_pile(pile, false)
 	_piles.clear()
-	_mark_hero(false)
+	_unmark_hero()
 	AudioBuses.slowtime_muffle(false)
 
 
@@ -277,14 +277,16 @@ func _slow_pile(pile: Node, on: bool) -> void:
 		pile.remove_meta(META_BODY)
 
 
-## The hero's toon materials marking his pixels (`on`) or as they were.
-func _mark_hero(on: bool) -> void:
-	if not on:
-		for material: ShaderMaterial in _swapped:
-			if is_instance_valid(material):
-				material.shader = _swapped[material]
-		_swapped.clear()
-		return
+## The hero's toon materials as they were (the tick's end of the slow: no search, §11.2).
+func _unmark_hero() -> void:
+	for material: ShaderMaterial in _swapped:
+		if is_instance_valid(material):
+			material.shader = _swapped[material]
+	_swapped.clear()
+
+
+## The hero's toon materials marking his pixels (the shot, the warm-up: never the tick).
+func _mark_hero() -> void:
 	if _hero == null or not is_instance_valid(_hero):
 		return
 	for node in _hero.find_children("*", "MeshInstance3D", true, false):

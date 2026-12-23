@@ -40,6 +40,8 @@ var _hero: Node3D
 var _left: float = 0.0
 var _fading: float = -1.0
 var _material: ShaderMaterial
+## The room's enemies, kept for the tick's reads (§11.2); made at the first.
+var _enemies: GroupList
 
 
 static func tuned(key: StringName) -> float:
@@ -95,7 +97,9 @@ func _take() -> void:
 	if not is_inside_tree() or not is_instance_valid(_hero):
 		return
 	var reach := tuned(&"decoy/radius")
-	for node: Node in get_tree().get_nodes_in_group(Groups.ENEMIES):
+	if _enemies == null:
+		_enemies = GroupList.new(get_tree(), Groups.ENEMIES)
+	for node: Node in _enemies.nodes():
 		var enemy := node as Enemy
 		if enemy == null or enemy.target != _hero or ignores(enemy) or enemy.health == null or enemy.health.is_dead():
 			continue

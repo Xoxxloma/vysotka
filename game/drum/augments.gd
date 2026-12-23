@@ -64,6 +64,8 @@ var _screen_left: int = 0
 ## «Встречный»: a dash on now; the enemies it has stunned (instance ids).
 var _dashing := false
 var _passed: Dictionary[int, bool] = {}
+## The room's enemies, kept for the tick's reads (§11.2); made at the first.
+var _enemies: GroupList
 
 
 func _ready() -> void:
@@ -359,7 +361,7 @@ func _fly() -> void:
 		_flights.clear()
 		return
 	var min_speed := tune(&"aug/chapaev/min_speed")
-	var enemies := get_tree().get_nodes_in_group(Groups.ENEMIES)
+	var enemies := _enemy_nodes()
 	for node in enemies:
 		var flyer := node as Enemy
 		if flyer == null:
@@ -427,7 +429,7 @@ func _on_dash_ended() -> void:
 func _pass_by() -> void:
 	if not _dashing or not has(COUNTER) or not is_instance_valid(_player) or not is_inside_tree():
 		return
-	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
+	for node in _enemy_nodes():
 		var enemy := node as Enemy
 		if enemy == null or _passed.has(enemy.get_instance_id()) or enemy.health == null or enemy.health.is_dead():
 			continue
@@ -442,7 +444,7 @@ func _counter(enemy: Enemy) -> void:
 	var stunned: Array[Enemy] = [enemy]
 	var radius := tune(&"aug/counter/radius")
 	if radius > 0.0:
-		for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
+		for node in _enemy_nodes():
 			var other := node as Enemy
 			if other != null and other != enemy and other.health != null and not other.health.is_dead() and _flat_gap(other, enemy.global_position) <= radius + other.body_radius:
 				stunned.append(other)
@@ -451,6 +453,13 @@ func _counter(enemy: Enemy) -> void:
 		if not HouseGuard.against(each, &"stun"):
 			each.stun(seconds)
 	Events.sfx.emit(&"counter_stun", Vector3.INF)
+
+
+## The room's enemies now, in the tree's order (the list itself: read, not changed).
+func _enemy_nodes() -> Array[Node]:
+	if _enemies == null:
+		_enemies = GroupList.new(get_tree(), Groups.ENEMIES)
+	return _enemies.nodes()
 
 
 static func _flat_gap(enemy: Node3D, at: Vector3) -> float:

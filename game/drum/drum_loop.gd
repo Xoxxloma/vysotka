@@ -51,6 +51,8 @@ var _controller: DrumController
 var _player: Node3D
 var _fists: Fists
 var _glows: Array[Node3D] = []
+## Each glow's ball (its child, made with it), kept for the tick's reads (§11.2).
+var _balls: Array[MeshInstance3D] = []
 var _materials: Array[StandardMaterial3D] = []
 var _halos: Array[MeshInstance3D] = []
 var _halo_materials: Array[StandardMaterial3D] = []
@@ -125,6 +127,7 @@ func _ready() -> void:
 		glow.visible = false
 		_player.add_child.call_deferred(glow)
 		_glows.append(glow)
+		_balls.append(ball)
 		_materials.append(material)
 		_lights.append(light)
 
@@ -134,6 +137,7 @@ func _exit_tree() -> void:
 		if is_instance_valid(glow):
 			glow.queue_free()
 	_glows.clear()
+	_balls.clear()
 
 
 func _process(delta: float) -> void:
@@ -218,7 +222,7 @@ func _show(glow: Glow, color: Color) -> void:
 		if not is_instance_valid(_glows[i]):
 			continue
 		_glows[i].visible = glow != Glow.NONE
-		var ball := _glows[i].get_node_or_null(^"Ball") as MeshInstance3D
+		var ball: MeshInstance3D = _balls[i] if i < _balls.size() and is_instance_valid(_balls[i]) else null
 		if ball != null:
 			ball.material_override = STATIC.body_material() if glow == Glow.OVERCLOCKED else null
 		_materials[i].albedo_color = Color(color.lerp(Color.WHITE, CORE_LIGHTEN), 0.85 * share)

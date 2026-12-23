@@ -61,6 +61,8 @@ var _boss_type: bool = false
 var lies_shown: int = 0
 var lie_dashes: int = 0
 var ghosts: int = 0
+## The groups the tick reads (the enemies, the billets, the room, the hero), each kept (§11.2); made at the first.
+var _groups: Dictionary[StringName, GroupList] = {}
 
 
 static func tuned(key: StringName) -> float:
@@ -204,7 +206,7 @@ func _on_wave_started(_index: int, _total: int) -> void:
 
 
 func _room() -> Node:
-	return get_tree().get_first_node_in_group(Groups.ARENA) if is_inside_tree() else null
+	return _members(Groups.ARENA).first() if is_inside_tree() else null
 
 
 # --- «Без передышки»: a phantom of every ghost_every-th killed (§8яу.40) -----------
@@ -235,7 +237,7 @@ func _tick_lies(delta: float) -> void:
 func _fighting() -> bool:
 	if not is_instance_valid(_controller) or not _controller.combat_active:
 		return false
-	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
+	for node in _members(Groups.ENEMIES).nodes():
 		var enemy := node as Enemy
 		if enemy != null and enemy.health != null and not enemy.health.is_dead():
 			return true
@@ -246,7 +248,7 @@ func _fighting() -> bool:
 func boss_room() -> bool:
 	if _boss_type:
 		return true
-	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
+	for node in _members(Groups.ENEMIES).nodes():
 		if is_boss(node) and not node.is_queued_for_deletion():
 			return true
 	return false
@@ -255,10 +257,10 @@ func boss_room() -> bool:
 ## Lays a false zone by the hero now: on him or near, in the room, `ladder/lie_gap`
 ## m off every real zone shown. The zone, null when there was no place.
 func lay_lie() -> Node3D:
-	var hero := get_tree().get_first_node_in_group(Groups.PLAYER) as Node3D
+	var hero := _members(Groups.PLAYER).first() as Node3D
 	if hero == null:
 		return null
-	var arena := get_tree().get_first_node_in_group(Groups.ARENA) as Arena
+	var arena := _members(Groups.ARENA).first() as Arena
 	var room := arena.nav.bounds() if arena != null and arena.nav != null else Rect2()
 	var radius := maxf(tuned(&"ladder/lie_radius"), 0.1)
 	var real := real_zones()
@@ -282,8 +284,9 @@ func lay_lie() -> Node3D:
 ## the things they throw (the Brigade's billets).
 func real_zones() -> Array[Rect2]:
 	var out: Array[Rect2] = []
-	var owners: Array[Node] = get_tree().get_nodes_in_group(Groups.ENEMIES)
-	owners.append_array(get_tree().get_nodes_in_group(BrigadeBillet.GROUP))
+	# A copy: the kept list is read, never grown.
+	var owners: Array[Node] = _members(Groups.ENEMIES).nodes().duplicate()
+	owners.append_array(_members(BrigadeBillet.GROUP).nodes())
 	for owner: Node in owners:
 		for node in owner.find_children("*", "MeshInstance3D", true, false):
 			var mark := node as Telegraph
@@ -293,6 +296,13 @@ func real_zones() -> Array[Rect2]:
 			if box.size.x > 0.0 or box.size.z > 0.0:
 				out.append(Rect2(box.position.x, box.position.z, box.size.x, box.size.z))
 	return out
+
+
+## Group `group`'s members, kept: the same nodes in the same order as the tree's search.
+func _members(group: StringName) -> GroupList:
+	if not _groups.has(group):
+		_groups[group] = GroupList.new(get_tree(), group)
+	return _groups[group]
 
 
 func _apart(at: Vector3, radius: float, real: Array[Rect2]) -> bool:

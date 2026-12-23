@@ -398,5 +398,5 @@ func _keep_nuts() -> void:
 func _health() -> Health:
 	if not is_instance_valid(hero):
 		return null
-	var health: Health = (hero as Player).health if hero is Player else null
-	return health if health != null else hero.get_node_or_null(^"Health") as Health
+	# The Actor's own Health (§11.2): the hero's (Player, a stand-in) is his Health child.
+	return (hero as Actor).health if hero is Actor else null

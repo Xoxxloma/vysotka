@@ -149,6 +149,8 @@ var _desync := TrophyDesync.new()
 var _added: Array[Dictionary] = []
 ## §8яф.22: the Kadrovik's four (made at once: setup() may come before the tree).
 var _kadr: KADR = KADR.new()
+## The room (its arena), kept for the tick's reads (§11.2); made at the first.
+var _arenas: GroupList
 
 
 func _init() -> void:
@@ -512,7 +514,9 @@ func _splash(at: Vector3, amount: float) -> void:
 
 ## Where the trophies' things go: the room (its arena), else the hero's parent.
 func _room() -> Node:
-	var arena := get_tree().get_first_node_in_group(Groups.ARENA)
+	if _arenas == null:
+		_arenas = GroupList.new(get_tree(), Groups.ARENA)
+	var arena := _arenas.first()
 	if arena != null:
 		return arena
 	return _player.get_parent() if is_instance_valid(_player) and _player.get_parent() != null else self
@@ -578,7 +582,9 @@ static func _coupled_node(id: int) -> Node3D:
 	var enemy := instance_from_id(id) as Node3D
 	if not is_instance_valid(enemy) or enemy.is_queued_for_deletion() or not enemy.is_inside_tree():
 		return null
-	var health := enemy.get_node_or_null(^"Health") as Health
+	# The Actor's own Health (§11.2): a coupled one is a live target (ModuleEffects.targets), its Health child.
+	var actor := enemy as Actor
+	var health: Health = actor.health if actor != null else null
 	return null if health != null and health.is_dead() else enemy
 
 
