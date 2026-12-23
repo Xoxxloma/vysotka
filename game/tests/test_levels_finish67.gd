@@ -9,6 +9,9 @@ const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const LEVELS := preload("res://drum/module_levels.gd")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
 const SOURCE := &"test_levels_finish67"
+const DASH_UPGRADES := preload("res://run/dash_upgrades.gd")
+const TUMBLER := preload("res://player/tumbler.gd")
+const STYLE_EFFECTS := preload("res://run/style_effects.gd")
 
 var _player: Player
 var _controller: DrumController
@@ -133,7 +136,7 @@ func test_the_utilizer_at_3_pays_a_scrap() -> bool:
 ## strip's slow (50 %); out of the strip as ever.
 func test_the_chronotrail_at_3_slows_the_shots_in_it() -> bool:
 	_stage([])
-	var dashes := _holder.find_child("DashUpgrades", true, false)
+	var dashes := _holder.find_child("DashUpgrades", true, false) as DASH_UPGRADES
 	check(dashes != null, "control: the dash upgrades beside the drum")
 	if dashes == null:
 		return true
@@ -157,7 +160,7 @@ func test_the_chronotrail_at_3_slows_the_shots_in_it() -> bool:
 			check_near(ratio, 0.5, "67 levels.csv level 3: a shot in the strip half as fast (%.2f)" % ratio, 0.1)
 		inside.queue_free()
 		outside.queue_free()
-		dashes.call(&"reset")
+		dashes.reset()
 		await physics_frames(2)
 	return true
 
@@ -181,9 +184,9 @@ func test_the_cards_fists_no_more_than_70() -> bool:
 	Upgrades.apply({&"karepin": 3})
 	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.675, "«Карепин» ур. 3 alone: +67.5 %, under the cap", 0.001)
 	Upgrades.apply({&"karepin": 3, &"tumbler": 3})
-	var tumbler := _player.get_node(^"Tumbler")
+	var tumbler := _player.get_node(^"Tumbler") as TUMBLER
 	await seconds(0.6)
-	check(tumbler.call(&"is_standing"), "control: he stands")
+	check(tumbler.is_standing(), "control: he stands")
 	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.675, "81.3: the stand adds no fists", 0.001)
 	_knob(&"upgrade/fists_max", 0.5)
 	Upgrades.apply({&"karepin": 3})
@@ -217,9 +220,8 @@ func test_an_augment_s_line_by_level() -> bool:
 ## «Картечь» strikes with the strong strike as it is: the loop's solo blow (30, 17 m/s,
 ## §8ящ.5); its line says the same numbers.
 func test_buckshot_is_the_strong_strike_s_blow() -> bool:
-	var effects := load("res://run/style_effects.gd") as GDScript
 	_knob(&"drum/enabled", 1.0)
-	check_near(effects.call(&"buckshot_damage"), 30.0, "in the loop: the solo blow's 30")
+	check_near(STYLE_EFFECTS.buckshot_damage(), 30.0, "in the loop: the solo blow's 30")
 	check_eq(Upgrades.line(&"buckshot"), "Выстрел бьёт и всех в 3 м вокруг: 30 урона, отброс 17 м/с. Если враг ближе 2 м.", "its line in the loop")
 	return true
 

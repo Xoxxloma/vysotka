@@ -199,8 +199,8 @@ func test_a_fight_round_the_hall_never_stands_out_of_a_break() -> bool:
 		# Its phases by the bar: 2 from a third of the fight, 3 from two thirds.
 		var share := 0.9 if time < FIGHT_SEC / 3.0 else (0.5 if time < FIGHT_SEC * 2.0 / 3.0 else 0.2)
 		if brigade.share() > share + 0.01:
+			# Health.hp tells `changed`: the Brigade checks its phase on it.
 			brigade.health.hp = brigade.health.max_hp * share
-			brigade.call(&"_check_phase")
 		return false)
 	check(float(seen["time"]) >= FIGHT_SEC - 0.5, "control: it fought %.1f s" % seen["time"])
 	check_eq(brigade.phase, 3, "control: phase 3 reached")

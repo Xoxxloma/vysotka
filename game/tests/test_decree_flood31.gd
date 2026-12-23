@@ -36,7 +36,7 @@ func _knob(key: StringName, value: float) -> void:
 
 
 ## The real scene, tier 2's first fighting room after its first, the flood forced.
-func _flood_room(seed: int = 31400) -> Decree:
+func _flood_room(seed: int = 31400) -> FLOOD:
 	for key: StringName in HARMLESS:
 		_knob(key, HARMLESS[key])
 	_knob(&"run/tiers", 2.0)
@@ -55,7 +55,7 @@ func _flood_room(seed: int = 31400) -> Decree:
 	_director.run.room = room
 	_director.start_room()
 	await physics_frames(3)
-	return _director.decree()
+	return _director.decree() as FLOOD
 
 
 func _waves() -> WaveDirector:
@@ -67,11 +67,11 @@ func _player() -> Player:
 
 
 ## A point of the room's open floor in the water, his body free there.
-func _wet_point(decree: Decree, player: Player) -> Vector3:
+func _wet_point(decree: FLOOD, player: Player) -> Vector3:
 	var bounds := (_scene.get(&"arena") as Arena).layout.bounds().grow(-1.5)
 	for i in 200:
 		var at := Vector3(lerpf(bounds.position.x, bounds.end.x, fposmod(i * 0.37, 1.0)), 0.0, lerpf(bounds.position.y, bounds.end.y, fposmod(i * 0.61, 1.0)))
-		if bool(decree.call(&"in_water", at)) and not player.body_blocked_at(at):
+		if decree.in_water(at) and not player.body_blocked_at(at):
 			return at
 	return Vector3.INF
 
@@ -94,10 +94,10 @@ func test_the_islands_in_every_room() -> bool:
 				arena.layout = layout
 				add_node(arena)
 				await physics_frames(1)
-				var decree: Decree = FLOOD.new()
+				var decree: FLOOD = FLOOD.new()
 				decree.arena = arena
 				decree.rng.seed = hash([template, mirrored])
-				var islands: Array[Rect2] = decree.call(&"lay_islands")
+				var islands: Array[Rect2] = decree.lay_islands()
 				rooms += 1
 				if islands.size() >= 3:
 					laid += 1
@@ -134,12 +134,12 @@ func test_the_spawn_points_by_the_islands_stand_free() -> bool:
 					arena.layout = layout
 					add_node(arena)
 					await physics_frames(2)
-					var decree: Decree = FLOOD.new()
+					var decree: FLOOD = FLOOD.new()
 					decree.arena = arena
 					decree.rng.seed = hash([template, mirrored, draw])
-					decree.set(&"islands", decree.call(&"lay_islands"))
+					decree.islands = decree.lay_islands()
 					rooms += 1
-					for at: Vector3 in decree.call(&"spawn_spots"):
+					for at: Vector3 in decree.spawn_spots():
 						spots += 1
 						var by: String = AUDIT.body_at(arena, at, 0.65)
 						check(by.is_empty(), "§8ям.9 (31.14c) %s%s draw %d: a spawn point by an island at (%.1f, %.1f) inside %s" % [layout.id, " mirrored" if mirrored else "", draw, at.x, at.z, by])
@@ -156,7 +156,7 @@ func test_the_water_slows_the_run() -> bool:
 	check(decree != null and decree.id == Decree.FLOOD, "control: the flood")
 	if decree == null:
 		return true
-	var islands: Array[Rect2] = decree.get(&"islands")
+	var islands: Array[Rect2] = decree.islands
 	check(islands.size() >= 3, "§8ям.9 its islands: %d" % islands.size())
 	check(is_instance_valid((_scene.get(&"arena") as Node).find_child("Water", true, false)), "the water's plane")
 	var player := _player()
@@ -173,7 +173,7 @@ func test_the_water_slows_the_run() -> bool:
 	for node in _waves().get_enemies():
 		var enemy := node as Enemy
 		if enemy != null:
-			var expected := 0.8 if bool(decree.call(&"in_water", enemy.global_position)) else 1.0
+			var expected := 0.8 if decree.in_water(enemy.global_position) else 1.0
 			check_near(enemy.floor_pace, expected, "§8ям.9 %s's walk in the same water" % enemy.name)
 	await physics_frames(30)
 	check(float(decree.counters.get("island_share", -1.0)) > 0.0, "the record: his share of time on the islands")
@@ -213,7 +213,7 @@ func test_the_water_recharges_at_a_quarter() -> bool:
 	check_near(share, 0.25 / cooldown, "§8ям.9 (45) in the water a charge comes back at ×0.25: %.3f of it in 1 s (%.3f at the usual pace)" % [share, 1.0 / cooldown], 0.03)
 	check_eq(player.get_dash_charges(), 0, "none back in 1 s")
 	await physics_frames(roundi((cooldown / 0.25 - 1.0) / tick) + 3)
-	check(bool(decree.call(&"in_water", player.global_position)), "control: in the water all along")
+	check(decree.in_water(player.global_position), "control: in the water all along")
 	check_eq(player.get_dash_charges(), 1, "§8ям.9 (45) one back in the water after %.1f s (×4 of %.1f s)" % [cooldown / 0.25, cooldown])
 	# The room over: the usual pace (the flood no longer forced).
 	_waves().process_mode = Node.PROCESS_MODE_INHERIT
@@ -241,12 +241,12 @@ func test_the_arrester_hits_the_water() -> bool:
 		if enemy == null or enemy.health == null:
 			continue
 		enemy.process_mode = Node.PROCESS_MODE_DISABLED
-		if bool(decree.call(&"in_water", enemy.global_position)):
+		if decree.in_water(enemy.global_position):
 			wet.append(enemy)
 		else:
 			dry.append(enemy)
 	# One of them on an island for the check.
-	var islands: Array[Rect2] = decree.get(&"islands")
+	var islands: Array[Rect2] = decree.islands
 	if dry.is_empty() and wet.size() >= 2:
 		var moved: Enemy = wet.pop_back()
 		moved.global_position = Vector3(islands[0].get_center().x, 0.0, islands[0].get_center().y)
@@ -274,7 +274,7 @@ func test_part_of_the_waves_come_by_the_islands() -> bool:
 		return true
 	var waves := _waves()
 	check(not waves.spawn_points.is_empty(), "§8ям.9 the islands' spawn points")
-	var islands: Array[Rect2] = decree.get(&"islands")
+	var islands: Array[Rect2] = decree.islands
 	for point in waves.spawn_points:
 		var near := INF
 		for rect in islands:

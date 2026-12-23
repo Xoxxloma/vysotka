@@ -9,6 +9,8 @@ const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const SEEDS := 12
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 const Contracts := preload("res://tests/stubs/contracts.gd")
+const AUDIT := preload("res://run/decrees/audit.gd")
+const OVERTIME := preload("res://run/decrees/overtime.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
@@ -219,7 +221,7 @@ func test_audit_the_third_blow_brings_an_elite() -> bool:
 ## corridor, under 10 x 8 m of floor) the typist. Never the loader.
 func test_audit_on_tier_3_sends_the_tiers_elite() -> bool:
 	await _fight()
-	var decree := _director.services.decrees.start_decree(Decree.AUDIT)
+	var decree := _director.services.decrees.start_decree(Decree.AUDIT) as AUDIT
 	check(decree != null, "control: «Внеплановая проверка» on")
 	if decree == null:
 		return true
@@ -242,7 +244,7 @@ func test_audit_on_tier_3_sends_the_tiers_elite() -> bool:
 			wave.append({"role": role, "elite": false})
 		decree.compose([wave], 3)
 		decree.layout = case[1]
-		var role: StringName = decree.call(&"auditor_role")
+		var role: StringName = decree.auditor_role()
 		check_eq(role, case[2], "R-108 %s" % case[3])
 		check(role != Roles.LOADER, "R-108 never the loader on tier 3")
 	return true
@@ -303,7 +305,7 @@ func test_overtime_all_the_waves_again_for_the_reward_again() -> bool:
 	check(Decree.ORDER.has(Decree.OVERTIME) and Tiers.def(3).decrees.has(Decree.OVERTIME), "§8яэ.3 «Сверхурочные» in the lists (decree/force 11)")
 	check_near(float(Decree.knobs_of(Decree.OVERTIME).get(&"decree/overtime_reach", 0.0)), 2.0, "decree/overtime_reach 2")
 	await _fight()
-	var decree := _director.services.decrees.start_decree(Decree.OVERTIME)
+	var decree := _director.services.decrees.start_decree(Decree.OVERTIME) as OVERTIME
 	check(decree != null, "control: «Сверхурочные» on")
 	var waves := _director.room_info().waves as int
 	var scrap_start := _director.run.scrap
@@ -312,9 +314,9 @@ func test_overtime_all_the_waves_again_for_the_reward_again() -> bool:
 	check_eq(_director.state, RunDirector.State.CLEARED, "cleared as ever")
 	var once := _director.run.scrap - scrap_start
 	check(once > 0, "control: the room's scrap paid: %d" % once)
-	check(decree.get(&"offered") == true, "the offer made")
+	check(decree.offered == true, "the offer made")
 	check(_arena.get_doors().any(func(door: Door) -> bool: return door.is_open()), "the doors open: leaving is a no")
-	decree.call(&"take")
+	decree.take()
 	await physics_frames(2)
 	check_eq(_director.state, RunDirector.State.FIGHT, "E: the room fights again")
 	check(not _arena.get_doors().any(func(door: Door) -> bool: return door.is_open()), "its doors shut")
@@ -323,7 +325,7 @@ func test_overtime_all_the_waves_again_for_the_reward_again() -> bool:
 	await physics_frames(2)
 	check_eq(_director.state, RunDirector.State.CLEARED, "cleared again")
 	check_eq(_director.run.scrap - scrap_start, once * 2, "its reward again: twice in all")
-	decree.call(&"take")
+	decree.take()
 	await physics_frames(2)
 	check_eq(_director.state, RunDirector.State.CLEARED, "once a room")
 	return true

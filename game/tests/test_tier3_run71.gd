@@ -7,6 +7,7 @@ const SOURCE := &"test_tier3_run71"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
+const DOORS := preload("res://run/director/doors.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
@@ -241,8 +242,7 @@ func test_the_boss_door_sign() -> bool:
 
 
 func _sign(tier: int) -> String:
-	var doors := load("res://run/director/doors.gd") as GDScript
-	return str(doors.call(&"boss_sign", tier))
+	return DOORS.boss_sign(tier)
 
 
 ## run/tiers 2: the Brigade leads up to the roof (level 3) as before.

@@ -77,12 +77,12 @@ func _build(real_office: bool = false) -> void:
 
 
 ## Into the Night shift from the run's first room; its room script (null if none).
-func _enter(seed: int) -> Node:
+func _enter(seed: int) -> NIGHT:
 	_director.begin(seed)
 	await physics_frames(3)
 	_easter().enter(RULES.NIGHT)
 	await RunSteps.room_built(_director)
-	return _easter().field
+	return _easter().field as NIGHT
 
 
 func _easter() -> EASTER:
@@ -153,9 +153,9 @@ func test_one_blow_kills_an_enemy() -> bool:
 	if night == null:
 		return true
 	check_eq(_director.room_type(), EASTER.type_of(RULES.NIGHT), "control: in the Night shift")
-	var enemies: Array[Node3D] = night.call(&"alive")
+	var enemies: Array[Node3D] = night.alive()
 	check(enemies.size() >= COUNT_MIN and enemies.size() <= COUNT_MAX, "§8яяа.7 8-12 enemies: %d" % enemies.size())
-	check(enemies.all(func(enemy: Node3D) -> bool: return night.call(&"is_asleep", enemy)), "each asleep on its place")
+	check(enemies.all(func(enemy: Node3D) -> bool: return night.is_asleep(enemy)), "each asleep on its place")
 	for enemy in enemies:
 		var scene: PackedScene = _director.ctx.enemy_scenes[enemy.get(&"role")]
 		var plain := scene.instantiate() as Node3D
@@ -167,7 +167,7 @@ func test_one_blow_kills_an_enemy() -> bool:
 	_hit_enemy(first)
 	check((first.get_node(^"Health") as Health).is_dead(), "§8яяа.7 one blow of 1 kills")
 	var woken := enemies.filter(func(enemy: Node3D) -> bool:
-		return enemy != first and Flat.distance(enemy.global_position, first.global_position) <= NIGHT.tuned(&"night/alarm") and not night.call(&"is_asleep", enemy))
+		return enemy != first and Flat.distance(enemy.global_position, first.global_position) <= NIGHT.tuned(&"night/alarm") and not night.is_asleep(enemy))
 	var near := enemies.filter(func(enemy: Node3D) -> bool:
 		return enemy != first and Flat.distance(enemy.global_position, first.global_position) <= NIGHT.tuned(&"night/alarm"))
 	check_eq(woken.size(), near.size(), "its fall wakes the ones near")
@@ -191,13 +191,13 @@ func test_one_hit_restarts_the_room() -> bool:
 		return true
 	var entry := _health().hp
 	var before: Array[Vector3] = []
-	for enemy: Node3D in night.call(&"alive"):
+	for enemy: Node3D in night.alive():
 		before.append(enemy.global_position)
-	var enemies: Array[Node3D] = night.call(&"alive")
+	var enemies: Array[Node3D] = night.alive()
 	_hit_enemy(enemies[0])
 	_hit_enemy(enemies[1])
 	await physics_frames(1)
-	check_eq((night.call(&"alive") as Array).size(), before.size() - 2, "control: two down")
+	check_eq(night.alive().size(), before.size() - 2, "control: two down")
 	_player.teleport(_arena.to_global(Vector3(3.0, 0.0, 4.0)))
 	_player.set_casing(1)
 	check(_hit_hero(enemies[2]), "§8яяа.7 the hit lands, the casing no help")
@@ -208,11 +208,11 @@ func test_one_hit_restarts_the_room() -> bool:
 	check_near(_health().hp, entry, "§8яяа.7 his health of the way in")
 	check(not _health().is_dead(), "he stands")
 	check(Flat.distance(_player.global_position, _arena.get_player_spawn()) < 0.1, "§8яяа.7 back at the way in")
-	var after: Array[Node3D] = night.call(&"alive")
+	var after: Array[Node3D] = night.alive()
 	check_eq(after.size(), before.size(), "§8яяа.7 the same enemies again, the killed too")
 	for index in mini(after.size(), before.size()):
 		check(after[index].global_position.distance_to(before[index]) < 0.05, "§8яяа.7 on their places: %s" % after[index].get(&"role"))
-	check(after.all(func(enemy: Node3D) -> bool: return night.call(&"is_asleep", enemy)), "asleep again")
+	check(after.all(func(enemy: Node3D) -> bool: return night.is_asleep(enemy)), "asleep again")
 	var look: Node = night.get(&"look")
 	check_eq((look.get(&"counter") as Label).text, Strings.of(LOOK.COUNTER_KEY) % [2, TRIES], "§8яяа.7 the counter: the second try")
 	check_eq(_events("try").size(), 1, "the log: the try")
@@ -226,7 +226,7 @@ func test_the_dash_keeps_him() -> bool:
 	if night == null:
 		check(false, "control: the room")
 		return true
-	var enemies: Array[Node3D] = night.call(&"alive")
+	var enemies: Array[Node3D] = night.alive()
 	_health().invulnerable = true
 	check(not _hit_hero(enemies[0]), "§8яяа.7 in the dash's i-frames nothing lands")
 	_health().invulnerable = false
@@ -246,7 +246,7 @@ func test_the_third_death_leads_out_bare() -> bool:
 	var lives := _player.revive.lives
 	for index in TRIES:
 		check_eq(_director.room_type(), EASTER.type_of(RULES.NIGHT), "try %d: in the room" % (index + 1))
-		var enemies: Array[Node3D] = night.call(&"alive") if is_instance_valid(night) else ([] as Array[Node3D])
+		var enemies: Array[Node3D] = night.alive() if is_instance_valid(night) else ([] as Array[Node3D])
 		if enemies.is_empty():
 			break
 		_hit_hero(enemies[0])
@@ -278,13 +278,13 @@ func test_the_win_has_the_reward() -> bool:
 	_player.invulnerable_for(0.0)
 	_easter().enter(RULES.NIGHT)
 	await RunSteps.room_built(_director)
-	var night := _easter().field
+	var night := _easter().field as NIGHT
 	if night == null:
 		check(false, "control: the room")
 		return true
 	var entry := _health().hp
 	check(entry < _health().max_hp, "control: hurt before it")
-	_hit_hero((night.call(&"alive") as Array)[0])
+	_hit_hero(night.alive()[0])
 	await physics_frames(3)
 	check_eq(int(night.get(&"deaths")), 1, "control: a try lost")
 	_player.invulnerable_for(0.0)
@@ -292,7 +292,7 @@ func test_the_win_has_the_reward() -> bool:
 	await physics_frames(2)
 	check(_health().hp < entry - 1.0, "control: his own drum hurt him (%.1f of %.1f)" % [_health().hp, entry])
 	check_eq(int(night.get(&"deaths")), 1, "control: his own blow no try's death")
-	for enemy: Node3D in night.call(&"alive"):
+	for enemy: Node3D in night.alive():
 		_hit_enemy(enemy)
 	# §8ю.4: the exit room is built in the door's dark.
 	for i in 180:
@@ -332,9 +332,9 @@ func test_the_pixels_in_this_room_alone() -> bool:
 		var material := (pixels[0] as CanvasItem).material as ShaderMaterial
 		check_near(float(material.get_shader_parameter(&"pixel")), PIXEL, "§8яяа.7 a pixel of 4 screen pixels")
 	check(rig.top, "§8яяа.7 the camera straight down")
-	var night := _easter().field
+	var night := _easter().field as NIGHT
 	if night != null:
-		for enemy: Node3D in night.call(&"alive"):
+		for enemy: Node3D in night.alive():
 			_hit_enemy(enemy)
 	await physics_frames(6)
 	check_eq(_director.room_type(), EASTER.EXIT, "control: out")

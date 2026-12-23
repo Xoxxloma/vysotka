@@ -210,7 +210,7 @@ func test_in_the_real_scene_the_waves_reach_the_hero_and_it_clears() -> bool:
 			continue
 		var layout: RoomLayout = _director.ctx.arena.layout
 		check_eq(layout.doors.size(), 3, "%s: three doors out" % label)
-		var hero: Node3D = _director.ctx.hero
+		var hero: Hero = _director.ctx.hero
 		(hero.get_node(^"Health") as Health).invulnerable = true
 		_unstuck = 0
 		Events.enemy_unstuck.connect(_on_unstuck)
@@ -221,7 +221,7 @@ func test_in_the_real_scene_the_waves_reach_the_hero_and_it_clears() -> bool:
 		var clock := 0.0
 		var step := 0.25
 		while clock < 240.0 and (waves.is_running() or clock < 2.0):
-			hero.call(&"teleport", _director.ctx.arena.to_global(HERO_AT))
+			hero.teleport(_director.ctx.arena.to_global(HERO_AT))
 			await seconds(step)
 			clock += step
 			for enemy: Node3D in waves.get_enemies():

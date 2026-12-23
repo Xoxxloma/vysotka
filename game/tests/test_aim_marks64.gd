@@ -61,8 +61,8 @@ func _stage(id: StringName) -> void:
 
 
 func _marks() -> Array[Dictionary]:
-	var node := _effects.get_node_or_null(AIM_SHAPE.MARKS_NAME)
-	return node.call(&"marks") if node != null else [] as Array[Dictionary]
+	var node := _effects.get_node_or_null(AIM_SHAPE.MARKS_NAME) as AIM_SHAPE
+	return node.marks() if node != null else [] as Array[Dictionary]
 
 
 ## The marks of `kind` drawn now.

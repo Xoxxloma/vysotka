@@ -175,7 +175,7 @@ func test_the_fight_meets_all_six() -> bool:
 	brute.setup(_player, (_director.ctx.arena as Arena).nav)
 	brute.position = Vector3(0.0, 0.0, -4.0)
 	add_node(brute)
-	check(await _seen_within(FirstHints.ARMORED_BRUTE, 2.0), "§А9 the first armoured brute (armour %s)" % [brute.call(&"armor")])
+	check(await _seen_within(FirstHints.ARMORED_BRUTE, 2.0), "§А9 the first armoured brute (armour %s)" % [brute.armor()])
 	# A misfire, a rest room - by the game's events.
 	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MISFIRE}))
 	check(await _seen_within(FirstHints.MISFIRE, 1.0), "§А9 the first misfire")
