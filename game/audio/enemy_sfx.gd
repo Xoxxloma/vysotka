@@ -224,32 +224,6 @@ static func priority_of(id: StringName, group: StringName) -> int:
 	return PRIORITY_OF_GROUP.get(group, 3)
 
 
-## The Brigade's moments by its own signals; called as it comes into a room (its fall by its node «Health»).
-static func listen_brigade(brigade: Node3D) -> void:
-	var at := func() -> Vector3: return brigade.global_position if is_instance_valid(brigade) else Vector3.ZERO
-	var march := func(on: bool) -> void: Events.sfx_loop.emit(&"brigade_march_loop", brigade, on)
-	brigade.connect(&"formation_started", func(_form: int) -> void:
-		march.call(false)
-		Events.sfx.emit(&"brigade_regroup", at.call()))
-	brigade.connect(&"formation_run", func(_form: int) -> void:
-		Events.sfx.emit(&"chain_taut", at.call())
-		march.call(true))
-	brigade.connect(&"formation_torn", func() -> void: march.call(false))
-	brigade.connect(&"break_started", func(_seconds: float) -> void:
-		march.call(false)
-		Events.sfx.emit(&"brigade_break", at.call()))
-	brigade.connect(&"phase_changed", func(_phase: int) -> void: Events.sfx.emit(&"brigade_klaxon", at.call()))
-	brigade.connect(&"plan_done", func() -> void: Events.sfx.emit(&"shift_bell", at.call()))
-	# Its bottle thrown as the shooter's (its break - Events.bottle_broke).
-	brigade.connect(&"threw", func(billet: Node3D) -> void: Events.sfx.emit(&"bottle_throw", billet.global_position if is_instance_valid(billet) and billet.is_inside_tree() else at.call()))
-	brigade.connect(&"worker_stunned", func(worker: Node3D) -> void: Events.sfx.emit(&"robot_power_down", worker.global_position))
-	var health := brigade.get_node_or_null(^"Health") as Health
-	if health != null:
-		health.died.connect(func(_hit: HitInfo) -> void:
-			march.call(false)
-			Events.sfx.emit(&"brigade_collapse", at.call()))
-
-
 ## The deaths by the enemy's role (§13.8; the creep's and the phantom's in SfxPlayer.SOUNDS).
 const DEATHS_BY_ROLE: Dictionary[StringName, StringName] = {
 	&"creep": &"creep_death", &"shock": &"creep_death", &"brute": &"brute_death",

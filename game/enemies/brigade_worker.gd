@@ -31,10 +31,12 @@ const PUSH_SHARE := 0.35
 ## (BrigadeChain.TORN_SHARE tears it).
 const HOLD_TUNING: Dictionary[StringName, float] = {&"t2boss/push_stretch": 1.2}
 ## §8яд.7: while it can't be stunned (stunned, then t2boss/stun_immune) its red visor is dark grey, lit again as
-## it may be. A drum's shot on it then - a dull clang (AudioDirector, `clanged`).
+## it may be. A drum's shot on it then - a dull clang (`clanged`, the armour's steel: CLANG_SOUND).
 const VISOR_DARK := Color(0.2, 0.21, 0.22)
 ## Its visor lit: the enemy's red (Palette.DANGER).
 const VISOR_LIT := Palette.DANGER
+## §8яд.7: the steel's dull clang of a shot that stuns nothing (the brute's armour's).
+const CLANG_SOUND := &"brute_armor_hit"
 
 ## The middle one of the chain, bigger.
 var foreman: bool = false
@@ -128,11 +130,6 @@ func is_boss_body() -> bool:
 	return true
 
 
-## §8ял.3: the inspector's mark does not make its blow harder.
-func takes_mark_boost() -> bool:
-	return false
-
-
 ## Never put back out of walls (EnemyUnstuck): its place is the Brigade's.
 func is_fixed_body() -> bool:
 	return true
@@ -171,6 +168,8 @@ func can_be_stunned() -> bool:
 func _on_hit_taken(hit: HitInfo) -> void:
 	super._on_hit_taken(hit)
 	clanged = hit != null and hit.kind == HitInfo.KIND_DRUM and not can_be_stunned()
+	if clanged:
+		Events.sfx.emit(CLANG_SOUND, global_position)
 
 
 func _physics_process(delta: float) -> void:
@@ -266,7 +265,7 @@ func _dress_throw() -> void:
 ## Its body's health topped up again (after a hit the Brigade took).
 func refill() -> void:
 	if health != null:
-		health.hp = health.max_hp
+		health.restore_to(1.0)
 
 
 ## §8у.14: where it walks now - its place, or, the straight way there blocked by

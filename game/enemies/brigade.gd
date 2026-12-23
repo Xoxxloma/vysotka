@@ -1,8 +1,9 @@
 ## «Бригада коммунистического труда» (§8у, D-062), tier 2's boss: five worker robots on one chain (BrigadeWorker,
 ## the foreman the middle one) and one bar «Бригада» for all; one action of the hero's takes from it once, its most
-## on any worker (§8у.13). The wave director and the run see one enemy: this root (its Health; setup(), spawn_in()).
+## on any worker (§8у.13). The wave director and the run see one enemy: this root, an Actor with no shape and no
+## collision layers (its Health; setup(), spawn_in()); its moments' sounds - brigade_sounds.gd.
 class_name Brigade
-extends Node3D
+extends Actor
 # Formations (§8у.3, §8у.6, §8у.13), each gathered (chain slack, harmless), then run (taut and moving: it strikes):
 # - LINE: across the arena, walking at the hero, turning at the wall - t2boss/line_passes passes;
 # - RING: laid round the hero to the walls, closing to RING_TO, its squeeze striking him;
@@ -188,7 +189,6 @@ var workers: Array[BrigadeWorker] = []
 ## The chain's pieces now (by the formation: line - neighbours, ring - closed,
 ## star - spokes from the foreman).
 var chains: Array[BrigadeChain] = []
-var health: Health
 var target: Node3D
 var nav: RoomNav
 ## The formation now and whether it runs (else it gathers or breaks).
@@ -301,6 +301,8 @@ static func chord(radius: float, count: int) -> float:
 
 
 func _init() -> void:
+	role = ROLE
+	traits.assign([Traits.BOSS_BODY, Traits.SLOWTIME_BOSS])
 	open_floor = OpenFloor.new(self)
 	ring = Ring.new(self)
 	bar = Bar.new(self)
@@ -318,8 +320,8 @@ func _ready() -> void:
 	for key: StringName in TUNING:
 		tuned(key)
 	health = get_node(^"Health") as Health
-	health.max_hp = tuned(&"t2boss/hp")
-	health.hp = health.max_hp
+	health.set_max_hp(tuned(&"t2boss/hp"))
+	health.restore_to(1.0)
 	health.changed.connect(func(_hp: float, _max: float) -> void:
 		bar_changed.emit(share())
 		tell_bar()
@@ -350,7 +352,8 @@ func _ready() -> void:
 	tell_bar()
 	Events.player_hit.connect(_on_player_hit)
 	for worker in workers:
-		worker.stunned.connect(_on_worker_stunned.bind(worker))
+		# §8у.5: a worker stunned is its own (two at once tear the formation).
+		worker.stunned.connect(worker_stunned.emit.bind(worker))
 	_line = SIGNS.line_label(COLOR_LINE)
 	add_child(_line)
 	formation_started.connect(func(which: Form) -> void: say_one((REMEMBER_LINES if _remembered_now else FORM_LINES).get(which, "")))
@@ -358,6 +361,7 @@ func _ready() -> void:
 	# Moved by its spawner (out and in again): its bar told again.
 	tree_entered.connect(tell_bar)
 	begin_break(_break_sec())
+
 
 
 func _notification(what: int) -> void:
@@ -960,12 +964,6 @@ static func form_of(form_name: String) -> Form:
 		if FORM_NAMES[which] == form_name:
 			return which
 	return Form.BREAK
-
-
-# --- the stun (§8у.5, §8у.13) -------------------------------------------------------
-
-func _on_worker_stunned(worker: BrigadeWorker) -> void:
-	worker_stunned.emit(worker)
 
 
 # --- the captions (§8у.13) ----------------------------------------------------------

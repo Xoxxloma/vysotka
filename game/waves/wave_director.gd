@@ -893,30 +893,21 @@ func _is_apart(point: Vector3, others: Array[Vector3], min_distance: float) -> b
 
 
 ## Returns the enemy, or null when the scene could not be used.
-func _spawn_enemy(scene: PackedScene, at: Vector3, elite: bool, way: Dictionary = {}) -> Node3D:
+func _spawn_enemy(scene: PackedScene, at: Vector3, elite: bool, way: Dictionary = {}) -> Actor:
 	var node := scene.instantiate()
-	var enemy := node as Node3D
+	var enemy := node as Actor
 	if enemy == null:
-		push_error("WaveDirector: %s is not a Node3D scene" % scene.resource_path)
+		push_error("WaveDirector: %s is not an Actor's scene" % scene.resource_path)
 		node.free()
 		return null
 	enemy.set_meta(SCENE_META, scene)
-	# The spawner's contract is an Actor's (setup, make_elite, spawn_in, enter_from); the Brigade (§8у), a chain of
-	# bodies and no body itself, has a setup() and a spawn_in() of its own.
-	var actor := enemy as Actor
-	var brigade := enemy as Brigade
-	if actor != null:
-		actor.setup(_target, _arena.nav)
-	elif brigade != null:
-		brigade.setup(_target, _arena.nav)
-	else:
-		push_warning("WaveDirector: %s is neither an Actor nor the Brigade" % enemy.name)
-	if elite and actor != null:
-		dress_elite(actor)
+	# The spawner's contract is an Actor's (setup, make_elite, spawn_in, enter_from).
+	enemy.setup(_target, _arena.nav)
+	if elite:
+		dress_elite(enemy)
 	# §8ц.3: the house's guard, drawn on its own (the room's draws do not shift).
-	var role: Variant = enemy.get(&"role")
-	if house_guard != &"" and role is StringName and HouseGuard.ROLES.has(role) and _guard_rng.randf() < HouseGuard.tuned(HouseGuard.SHARE_KEY):
-		HouseGuard.put(enemy as Node3D, house_guard)
+	if house_guard != &"" and HouseGuard.ROLES.has(enemy.role) and _guard_rng.randf() < HouseGuard.tuned(HouseGuard.SHARE_KEY):
+		HouseGuard.put(enemy, house_guard)
 	var parent: Node = spawn_parent if spawn_parent != null else self
 	var parent_3d := parent as Node3D
 	if enemy is Brute:
@@ -924,12 +915,10 @@ func _spawn_enemy(scene: PackedScene, at: Vector3, elite: bool, way: Dictionary 
 	# Placed before add_child, so physics interpolation starts at the spawn point.
 	enemy.position = parent_3d.to_local(at) if parent_3d != null else at
 	parent.add_child(enemy)
-	if actor != null and not way.is_empty():
-		actor.enter_from(way, _tuned(&"wave/spawn_telegraph"))
-	elif actor != null:
-		actor.spawn_in(_tuned(&"wave/spawn_telegraph"))
-	elif brigade != null:
-		brigade.spawn_in(_tuned(&"wave/spawn_telegraph"))
+	if not way.is_empty():
+		enemy.enter_from(way, _tuned(&"wave/spawn_telegraph"))
+	else:
+		enemy.spawn_in(_tuned(&"wave/spawn_telegraph"))
 	track(enemy)
 	enemy_spawned.emit(enemy)
 	return enemy

@@ -362,10 +362,6 @@ func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 			# A machine's body rings under it (its own knock over the fist's).
 			if is_instance_valid(enemy) and METAL_ROLES.has(_role_of(enemy)):
 				files.play(&"metal_knock", enemy.global_position)
-	# §8яд.7: a drum's shot on a Brigade worker that can't be stunned now - the
-	# steel's dull clang (the shot stuns nothing there).
-	elif hit.kind == HitInfo.KIND_DRUM and is_instance_valid(enemy) and enemy is BrigadeWorker and (enemy as BrigadeWorker).clanged:
-		files.play(&"brute_armor_hit", enemy.global_position)
 
 
 func _on_enemy_died(enemy: Node3D, _hit: HitInfo) -> void:

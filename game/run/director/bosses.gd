@@ -10,6 +10,7 @@ const CAPTION_TIER_DONE := &"END_VICTORY"
 ## §8яф.22: the Kadrovik's case this far before his desk's spot (his body and the step to it: Kadrovik.desk_front).
 const KADR_FRONT := 2.2
 const KADR_LINES := preload("res://enemies/kadr_lines.gd")
+const BRIGADE_SOUNDS := preload("res://enemies/brigade_sounds.gd")
 const CARD_LEVELS := preload("res://run/card_levels.gd")
 const STAGE_CUE := preload("res://core/stage_cue.gd")
 
@@ -79,20 +80,21 @@ func brigade_wave() -> Array:
 ## role «shock»; creeps while there is none) by the wave director's send_in
 ## (none without it).
 func on_brigade_spawned(enemy: Node3D) -> void:
-	if enemy is Brigade:
-		(enemy as Brigade).call_in = brigade_call_in
+	var brigade := enemy as Brigade
+	if brigade != null:
+		brigade.call_in = brigade_call_in
 		# Its draws the run's: the same seed, the same fight.
-		(enemy as Brigade).seed_rng(hash([d.run.run_seed, &"brigade"]))
+		brigade.seed_rng(hash([d.run.run_seed, &"brigade"]))
 		# Rules §8ц.2: the house remembers the formation that hurt most; §8ц.1
 		# the one that hurts most this time kept as it falls.
-		(enemy as Brigade).remembered = ctx.talks.house_brigade()
-		(enemy as Brigade).fell.connect(keep_brigade.bind(enemy))
+		brigade.remembered = ctx.talks.house_brigade()
+		brigade.fell.connect(keep_brigade.bind(enemy))
 		# Rules §8ч.2: its card at its fall.
-		(enemy as Brigade).fell.connect(func() -> void: Archive.open_card(Brigade.ROLE))
+		brigade.fell.connect(func() -> void: Archive.open_card(Brigade.ROLE))
 		# Rules §8б.17: its phases and its fall paid in scrap.
 		_watch_scrap(enemy)
-		(enemy as Brigade).fell.connect(_pay_scrap.bind(&"fall"))
-		SfxPlayer.ENEMY.listen_brigade(enemy)  # Its sounds by its signals.
+		brigade.fell.connect(_pay_scrap.bind(&"fall"))
+		BRIGADE_SOUNDS.listen(brigade)  # Its sounds by its signals.
 		# Rules §8у.7: its entrance as it comes in.
 		if d.tuned(&"boss2/intro") >= 0.5:
 			var cue := STAGE_CUE.new(STAGE_CUE.BRIGADE)

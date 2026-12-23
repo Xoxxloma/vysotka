@@ -23,7 +23,7 @@ boss.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.850
 boss.tscn ./Visual Node3D
 boss.tscn ./Visual/Look Node3D script=boss_look.gd
 boss.tscn ./Visual/Mesh MeshInstance3D
-brigade.tscn . Node3D script=brigade.gd
+brigade.tscn . CharacterBody3D script=brigade.gd layer=0 mask=0
 brigade.tscn ./Health Node script=health.gd
 brigade_worker.tscn . CharacterBody3D script=brigade_worker.gd layer=4 mask=7
 brigade_worker.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.600 h=2.400
