@@ -339,9 +339,9 @@ func roof_spots() -> Dictionary:
 	return RoofRoom.spots(ctx.arena)
 
 
-## Rules §8с.1, §8с.12: tier 2's boss's stand-in till the Brigade (§8у) - the
-## horde's waves of the tier (its second half, the path's creeps, t2/density),
-## the brigadier (an elite brute) in the third; won when all are down.
+## Rules §8с.1, §8с.12: the boss hall's stand-in where the tier's boss does not fight - tier 2 with
+## t2boss/brigade 0, tier 4's stub boss (TierForce): the horde's waves of the tier (its second half, the path's
+## creeps, t2/density), the brigadier (an elite brute) in the third on the Brigade's tier; won when all are down.
 func brigade_waves(rng: RandomNumberGenerator) -> Array:
 	var rows := TierPlan.waves_of(Tiers.HORDE, true, true, d.run.path, TierPlan.elite_role(true, rng), [], d.run.level)
 	var def := Tiers.def(d.run.level)
