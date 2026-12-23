@@ -58,7 +58,7 @@ const ROWS: Array[Dictionary] = [
 	},
 	{
 		"id": &"ram", "title": "Таран", "category": IMPACT,
-		"strong": false, "handmade": true,
+		"strong": false, "handmade": true, "effect": "res://drum/effects/ram.gd",
 		"text": "Рывок по прицелу, герой неуязвим в полёте; ранит и разбрасывает всех на пути.",
 	},
 	{
@@ -109,7 +109,7 @@ const ROWS: Array[Dictionary] = [
 const PRESET_ROWS: Array[Dictionary] = [
 	{
 		"id": &"lunge", "title": "Стриж", "category": IMPACT,
-		"strong": false, "handmade": false, "guard": ModuleDef.GUARD_HALF_STILL,
+		"strong": false, "handmade": false, "guard": ModuleDef.GUARD_HALF_STILL, "effect": "res://drum/effects/lunge.gd",
 		"text": "Герой пролетает 9 м по прицелу, неуязвим; полоса за ним взрывается — 30 каждому, в конце взрыв 30 в 2,5 м.",
 	},
 	{

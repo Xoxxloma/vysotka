@@ -60,6 +60,8 @@ class Trace:
 ## The node the marks are children of.
 var _holder: Node
 var _traces: Array[Trace] = []
+## A lane's way while its two ends are one point (strip, place_strip): the last ram's - the lunge's lane lies so too.
+var lane_way: Vector3 = Vector3.FORWARD
 
 
 func _init(holder: Node) -> void:

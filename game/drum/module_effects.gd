@@ -14,11 +14,6 @@ signal core_blasted(at: Vector3)
 
 ## The one place where the defaults of the module keys live.
 const TUNING: Dictionary[StringName, float] = {
-	&"mod/ram_distance": 7.0,
-	&"mod/ram_duration": 0.27,
-	&"mod/ram_width": 1.6,
-	&"mod/ram_damage": 30.0,
-	&"mod/ram_knockback": 10.0,
 	&"mod/chain_damage": 35.0,
 	&"mod/arson_tick_sec": 0.25,
 	&"mod/casing_hits": 2.0,
@@ -44,11 +39,8 @@ const TUNING: Dictionary[StringName, float] = {
 
 ## The hero's own radius.
 const PLAYER_RADIUS := 0.4
-## The lunge's line is looked over for walls at this height and for pits in steps of this.
+## A line over the floor is looked over for walls at this height.
 const LINE_HEIGHT := Shot.LINE_HEIGHT
-const PIT_STEP := 0.25
-## The lunge stops this short of a wall or a pit.
-const PIT_MARGIN := 0.5
 const ROLE_SHOOTER := &"shooter"
 const ROLE_SUPPORT := &"support"
 const ROLE_BRUTE := &"brute"
@@ -76,8 +68,6 @@ const GROUP := &"module_effects"
 const SCREEN_FLASH := &"screen_flash"
 ## The thrown modules and the aim's shapes.
 const THROWS := preload("res://drum/module_throws.gd")
-## The ram and the lunge, the modules that carry him.
-const FLIGHTS := preload("res://drum/module_flights.gd")
 ## The fire's zones and the afterburn.
 const FIRE := preload("res://drum/module_fire.gd")
 const LEVELS := preload("res://drum/module_levels.gd")  # The modules' levels
@@ -93,8 +83,6 @@ const MARKER_JAMMED := Palette.GREY
 const JAMMED_TEXT := &"DRUM_JAMMED_TEXT"
 ## Where the hero's strong strike is (its aim, §8яд).
 const STRIKE_PATH := ^"WeaponMount/Strike"
-## The ram keeps sweeping this long after its time is up: the flight ends on a tick.
-const RAM_GRACE_SEC := 0.05
 ## Rules §8яб.8: a screen discharge's bolts stay this long.
 const DISCHARGE_BOLT_SEC := 0.3
 
@@ -146,7 +134,6 @@ class FireZone:
 
 var _controller: DrumController
 var _throws_part: THROWS = THROWS.new(self)
-var _flights: FLIGHTS = FLIGHTS.new(self)
 var _fire: FIRE = FIRE.new(self)
 var _player: Hero
 var _health: Health
@@ -166,10 +153,6 @@ var _cast_reach: float = 1.0
 var _cast_overclocked: bool = false
 ## The scale of the shot last cast, kept (Trophies reads it after the cast: «Код вахты»).
 var _shot_scale: float = 1.0
-
-var _ram_flying: bool = false
-
-var _lunge_flying: bool = false
 
 
 func _ready() -> void:
@@ -229,10 +212,9 @@ func cast(id: StringName) -> void:
 		_throws_part.echo(id)  # Where an aimed shot went, a moment (Q has no aim before it).
 		_cast_module(id)
 	_cast_overclocked = false
-	# The scale is the shot's own: its flight's while it flies, its zone's (set as it is laid).
-	if not _ram_flying and not _lunge_flying:
-		_cast_scale = 1.0
-		_cast_reach = 1.0
+	# §8яу.60а: the scale is the shot's own (its Shot keeps it while the shot flies; a zone's is set as it is laid).
+	_cast_scale = 1.0
+	_cast_reach = 1.0
 
 
 func _cast_module(id: StringName) -> void:
@@ -271,12 +253,9 @@ func _aim_form(id: StringName, reflashed: bool) -> ModuleEffect.Form:
 	return form
 
 
-## The modules with no effect of their own yet (LEGACY): their aim - the lunge's lane and its landing's blast.
-func _form_legacy(id: StringName) -> ModuleEffect.Form:
-	if id != &"lunge":
-		return null
-	var run := _flights.lunge_run(_flat(_player.global_position), _aim())
-	return ModuleEffect.Form.strip(run["direction"] as Vector3, run["distance"] as float, _preset_tune(&"module/lunge/width"), _preset_tune(&"module/lunge/splash_radius"))
+## The modules with no effect of their own yet (LEGACY): no aim of their own.
+func _form_legacy(_id: StringName) -> ModuleEffect.Form:
+	return null
 
 
 ## The modules with no effect of their own yet (LEGACY): their shot.
@@ -284,8 +263,6 @@ func _cast_legacy(id: StringName) -> void:
 	match id:
 		&"wave":
 			_preset_wave()
-		&"lunge":
-			_flights._lunge()
 		&"arson":  # Rules §8яб.4: a canister on an arc to the aim, its pool there.
 			_throws_part._throw(THROW_CANISTER, _tune(&"mod/canister_flight"))
 		&"heartburst":  # Rules §8яб.2: «Синтез»'s core thrown to the aim - it draws, then blasts.
@@ -293,8 +270,6 @@ func _cast_legacy(id: StringName) -> void:
 		&"decoy":  # Rules §8яо.1: the hero's grey projection at the aim.
 			var at := _throws_part.throw_point()
 			OVERCLOCK.longer(_cast_overclocked, [&"decoy/sec"], func() -> void: Decoy.place(self, _player, at))
-		&"ram":
-			_flights._ram()
 		&"white_noise":  # §8яу.19: a white discharge of the glitch on every enemy on screen, no push.
 			discharge_screen(_tune(&"mod/white_noise_damage"), id)
 		_:
@@ -323,16 +298,12 @@ func advance(delta: float) -> void:
 	if delta <= 0.0:
 		return
 	_clock += delta
-	if _ram_flying:
-		_flights._advance_ram(delta)
-	if _lunge_flying:
-		_flights._advance_lunge(delta)
+	for effect: ModuleEffect in _effects.values():
+		effect.advance(delta)
 	_fire._advance_zones(delta)
 	_fire._advance_afterburn(delta)
 	_throws_part._advance_throws(delta)
 	_throws_part._advance_cores(delta)
-	for effect: ModuleEffect in _effects.values():
-		effect.advance(delta)
 	_trace_look.advance(delta)
 
 
@@ -353,15 +324,6 @@ func acting(id: StringName) -> bool:
 ## null - none made.
 func effect_of(id: StringName) -> ModuleEffect:
 	return _effects.get(id)
-
-
-func is_ramming() -> bool:
-	return _ram_flying
-
-
-## The lunge's flight is on.
-func is_lunging() -> bool:
-	return _lunge_flying
 
 
 # --- the modules of rules §3а ---------------------------------------------------
@@ -406,12 +368,6 @@ func _preset_wave() -> void:
 func _on_skip_locked(seconds: float) -> void:
 	if _player_alive():
 		_player.stun(seconds)
-
-
-func _arena() -> Arena:
-	if not is_inside_tree():
-		return null
-	return get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 
 
 func _preset_tune(key: StringName) -> float:
@@ -495,28 +451,9 @@ func _add_trace(mesh: Mesh, color: Color, seconds: float, at: Transform3D, timed
 	return _trace_look.add(mesh, color, seconds, at, timed)
 
 
-## `trace` (begun anew) fades and goes as the timed ones do.
-func _keep_trace(trace: TRACES.Trace) -> void:
-	_trace_look.keep(trace)
-
-
 ## A ring on the floor; `grow_from` below 1 makes it open up from that share.
 func _ring(centre: Vector3, radius: float, color: Color, seconds: float, grow_from: float) -> void:
 	_trace_look.ring(centre, radius, color, seconds, grow_from)
-
-
-## A lane on the floor from `from` to `to`. `seconds` 0: the caller times it.
-func _strip(from: Vector3, to: Vector3, width: float, color: Color, seconds: float) -> TRACES.Trace:
-	return _trace_look.strip(from, to, width, color, seconds, _lane_way())
-
-
-func _place_strip(trace: TRACES.Trace, from: Vector3, to: Vector3, width: float) -> void:
-	_trace_look.place_strip(trace, from, to, width, _lane_way())
-
-
-## A lane's way while its two ends are one point: the ram's (the lunge's lane too, as it always was).
-func _lane_way() -> Vector3:
-	return _flights._ram_direction
 
 
 func _on_player_died(_hit: HitInfo) -> void:
@@ -620,11 +557,6 @@ static func drawn(enemy: Node) -> bool:
 ## The cores drawing now (tests).
 func cores() -> int:
 	return _throws_part.cores()
-
-
-## No wall (a `world` body) and no pit between two points on the floor.
-func clear_line(from: Vector3, to: Vector3) -> bool:
-	return _flights.clear_line(from, to)
 
 
 ## True while `enemy` burns on after the fire.
