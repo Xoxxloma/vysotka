@@ -9,6 +9,8 @@ const LOOK := preload("res://run/easter/night_look.gd")
 const HUNDREDTHS := preload("res://core/hundredths.gd")
 ## The director's easter part that runs it (begin()).
 const EASTER := preload("res://run/director/easter.gd")
+## What it reaches of the run: the easter part's port (EASTER.port).
+const EASTER_PORT := preload("res://run/director/easter_port.gd")
 const PLACE_KEY := &"NIGHT_NAME"
 const HINT_KEY := &"NIGHT_HINT"
 const TRY_KEY := &"NIGHT_CAPTION_TRY"
@@ -35,7 +37,7 @@ var plan: Array[Dictionary] = []
 var enemies: Array[Node3D] = []
 var look: LOOK
 var part: EASTER
-var d: RunDirector
+var port: EASTER_PORT
 var _asleep: Dictionary[Node3D, bool] = {}
 var _health: Health
 var _hero_pre_hit: Callable = Callable()
@@ -90,24 +92,24 @@ static func plan_of(seed: int) -> Array[Dictionary]:
 func begin(easter_part: EASTER) -> void:
 	register()
 	part = easter_part
-	d = part.d
+	port = part.port
 	name = "NightShift"
 	# §8яяа.7.6: tier 3's industrial, a crowded room's (its info's `crowd`, MusicVariants.of_room); §8яяа.7 the camera
 	# straight down (`camera_top`, CameraRig).
 	part.build_room(ROOM.make(), PLACE_KEY, {"crowd": true, "camera_top": true})
-	_health = d.ctx.fight.player_health()
+	_health = port.player_health()
 	if _health != null:
 		_entry_hp = _health.hp
 		_hero_pre_hit = _health.pre_hit
 		_health.pre_hit = _hero_hit
 		_health.damaged.connect(_on_hero_damaged)
-	plan = plan_of(hash([d.run.run_seed, d.run.level, &"night"]))
+	plan = plan_of(hash([port.live.run.run_seed, port.live.run.level, &"night"]))
 	look = LOOK.new()
 	add_child(look)
-	look.setup(d.ctx.arena, tries())
+	look.setup(port.scene.arena(), tries())
 	_spawn_all()
 	_entered_ms = Time.get_ticks_msec()
-	d.set_state(RunDirector.State.FIGHT)
+	port.to_state(EASTER_PORT.LIVE.State.FIGHT)
 	# The fight's music on.
 	Events.wave_started.emit(0, 1)
 	Events.caption_requested.emit(Strings.of(HINT_KEY), Events.CAPTION_INFO)
@@ -153,7 +155,7 @@ func is_asleep(enemy: Node3D) -> bool:
 func _physics_process(delta: float) -> void:
 	if stopped:
 		return
-	if d == null or not is_instance_valid(d.ctx.arena) or d.ctx.arena.layout == null or d.ctx.arena.layout.id != ROOM.ID:
+	if port == null or not is_instance_valid(port.scene.arena()) or port.scene.arena().layout == null or port.scene.arena().layout.id != ROOM.ID:
 		# The room left some other way (a new run): nothing of it stays.
 		stop()
 		queue_free()
@@ -188,7 +190,7 @@ func _exit_tree() -> void:
 func _hero_hit(hit: HitInfo) -> bool:
 	if _restarting:
 		return false
-	if stopped or (hit.source != null and hit.source == d.ctx.hero):
+	if stopped or (hit.source != null and hit.source == port.scene.hero()):
 		return not _hero_pre_hit.is_valid() or bool(_hero_pre_hit.call(hit))
 	hit.non_lethal = false
 	hit.amount = _health.hp + _health.armor + 1.0
@@ -197,7 +199,7 @@ func _hero_hit(hit: HitInfo) -> bool:
 
 ## A blow that landed and left him standing (true damage, a non-lethal one): a death too.
 func _on_hero_damaged(hit: HitInfo) -> void:
-	if stopped or _restarting or _health.hp <= 0.0 or (hit.source != null and hit.source == d.ctx.hero):
+	if stopped or _restarting or _health.hp <= 0.0 or (hit.source != null and hit.source == port.scene.hero()):
 		return
 	part._caught(hit)
 
@@ -217,9 +219,9 @@ func _restart() -> void:
 		return
 	_clear_enemies()
 	AttackTokens.clear()
-	var hero := d.ctx.hero
+	var hero := port.scene.hero()
 	if is_instance_valid(hero):
-		hero.teleport(d.ctx.arena.get_player_spawn())
+		hero.teleport(port.scene.arena().get_player_spawn())
 		hero.velocity = Vector3.ZERO
 	_drop_trails()
 	_restore_hero()
@@ -252,7 +254,7 @@ func _spawn_all() -> void:
 
 ## One enemy of the plan on its place, asleep (no target), dying of any blow, counted.
 func _spawn(entry: Dictionary) -> Node3D:
-	var scene: PackedScene = d.ctx.enemy_scenes.get(entry["role"]) as PackedScene
+	var scene: PackedScene = port.scene.enemy_scenes.get(entry["role"]) as PackedScene
 	if scene == null:
 		return null
 	var enemy := scene.instantiate() as Node3D
@@ -262,10 +264,10 @@ func _spawn(entry: Dictionary) -> Node3D:
 		(enemy as Actor).wave_scene = scene
 	var foe := enemy as Enemy
 	if foe != null:
-		foe.setup(null, d.ctx.arena.nav)
+		foe.setup(null, port.scene.arena().nav)
 	var at: Vector2 = entry["at"]
-	var world := d.ctx.arena.to_global(Vector3(at.x, 0.0, at.y))
-	var parent: Node = d.ctx.waves.spawn_parent if d.ctx.waves.spawn_parent != null else d.ctx.waves
+	var world := port.scene.arena().to_global(Vector3(at.x, 0.0, at.y))
+	var parent: Node = port.scene.waves().spawn_parent if port.scene.waves().spawn_parent != null else port.scene.waves()
 	enemy.position = (parent as Node3D).to_local(world) if parent is Node3D else world
 	parent.add_child(enemy)
 	if foe != null:
@@ -275,7 +277,7 @@ func _spawn(entry: Dictionary) -> Node3D:
 	if health != null:
 		health.set_max_hp(ONE_HIT_HP)
 		health.died.connect(_on_enemy_died.bind(enemy), CONNECT_ONE_SHOT)
-	d.ctx.waves.adopt(enemy)
+	port.scene.waves().adopt(enemy)
 	return enemy
 
 
@@ -297,7 +299,7 @@ func _clear_enemies() -> void:
 
 ## The asleep ones that see the hero within `night/notice` wake.
 func _wake_seen() -> void:
-	var hero := d.ctx.hero
+	var hero := port.scene.hero()
 	if not is_instance_valid(hero):
 		return
 	var reach := tuned(&"night/notice")
@@ -327,7 +329,7 @@ func _wake(enemy: Node3D) -> void:
 		return
 	_asleep.erase(enemy)
 	if enemy is Enemy:
-		(enemy as Enemy).target = d.ctx.hero
+		(enemy as Enemy).target = port.scene.hero()
 
 
 func _dead(enemy: Node3D) -> bool:
@@ -337,5 +339,5 @@ func _dead(enemy: Node3D) -> bool:
 
 func _log(fields: Dictionary) -> void:
 	fields["easter"] = String(part.id) if part != null else ""
-	fields["level"] = d.run.level if d != null and d.run != null else 0
+	fields["level"] = port.live.run.level if port != null and port.live.run != null else 0
 	Events.easter_logged.emit(fields)

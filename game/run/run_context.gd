@@ -6,18 +6,27 @@ extends RefCounted
 
 ## The parts' scripts (no class_name).
 const RoomsPart := preload("res://run/director/rooms.gd")
+const RoomsPort := preload("res://run/director/rooms_port.gd")
 const BossesPart := preload("res://run/director/bosses.gd")
 const BossesPort := preload("res://run/director/bosses_port.gd")
 const F1Part := preload("res://run/director/f1.gd")
 const F1Port := preload("res://run/director/f1_port.gd")
 const DoorsPart := preload("res://run/director/doors.gd")
+const DoorsPort := preload("res://run/director/doors_port.gd")
+const EasterPort := preload("res://run/director/easter_port.gd")
 const RewardsPart := preload("res://run/director/rewards.gd")
 const PurchasesPart := preload("res://run/director/purchases.gd")
 const DecreesPart := preload("res://run/director/decrees.gd")
+const DecreesPort := preload("res://run/director/decrees_port.gd")
 const TalksPart := preload("res://run/director/talks.gd")
 const TalksPort := preload("res://run/director/talks_port.gd")
 const EventsPart := preload("res://run/director/events.gd")
 const FightPart := preload("res://run/director/fight.gd")
+const FightPort := preload("res://run/director/fight_port.gd")
+## The run's scene as the room's course sees it (its ports' `scene`).
+const ScenePort := preload("res://run/director/scene_port.gd")
+## The room's course put together: its services on their ports.
+const RoomCourse := preload("res://run/director/room_course.gd")
 const EndingsPart := preload("res://run/director/endings.gd")
 const EndingsPort := preload("res://run/director/endings_port.gd")
 

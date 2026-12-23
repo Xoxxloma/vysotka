@@ -124,12 +124,12 @@ const BRIGADIER_WAVE := 2
 ## Rules §8у.13: the engineer's «Стартовый выбор».
 const START_PICK := &"start_pick"
 ## Rules §8с.12: a thing lies this far off a belt or a press's plate at least.
-const MACHINE_CLEAR := 0.5
+const MACHINE_CLEAR := RunContext.RoomsPart.MACHINE_CLEAR
 ## Rules §8а.11: E on a module before the room is cleared.
 const CAPTION_AFTER_FIGHT := &"RUN_CAPTION_AFTER_FIGHT"
 ## Rules §8б.7: E by a container while the room still fights.
 const CAPTION_AUGMENT_AFTER_FIGHT := &"RUN_CAPTION_AUGMENT_AFTER_FIGHT"
-const CAPTION_TROPHY_LEFT := &"RUN_CAPTION_TROPHY_LEFT"
+const CAPTION_TROPHY_LEFT := RunContext.DoorsPart.CAPTION_TROPHY_LEFT
 ## The one place where the defaults of these Tuning keys live.
 const TUNING: Dictionary[StringName, float] = {
 	## Health given back when a fight room is cleared, in a rest room.
@@ -176,7 +176,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"roof/intro": 1.0,
 }
 ## The label of a door on to the next room (a Strings key).
-const LABEL_NEXT := &"RUN_LABEL_NEXT"
+const LABEL_NEXT := RunContext.DoorsPart.LABEL_NEXT
 
 ## What the parts share - the neighbours of setup() and bind_drum(), the parts themselves (made in
 ## _init, internal children: not in get_children(), freed with the director after its _exit_tree).
@@ -240,10 +240,7 @@ var _first_run: bool = false
 func _init() -> void:
 	decree_counters_source = _decree_counters
 	# The services of the run, by their kinds: the room's course,
-	ctx.rooms = RunContext.RoomsPart.new(self)
-	ctx.doors = RunContext.DoorsPart.new(self)
-	ctx.decrees = RunContext.DecreesPart.new(self)
-	ctx.fight = RunContext.FightPart.new(self)
+	_make_room_course()
 
 	# what the run gives and sells,
 	ctx.rewards = RunContext.RewardsPart.new(self)
@@ -279,6 +276,7 @@ func _init() -> void:
 	ctx.bosses.stage_due.connect(stage_due.emit)
 	ctx.bosses.core_fell.connect(core_fell.emit)
 	ctx.bosses.trophy_dropped.connect(trophy_dropped.emit)
+	_wire_room_course()
 
 
 # --- the ports of the shelter's talks, F1's starts and the bosses: the scene's things asked as they are (setup() and
@@ -868,9 +866,37 @@ func enter_room(fight: bool) -> void:
 	ctx.rooms.enter_room(fight)
 
 
-## The room's waves are down (WaveDirector.cleared): its heal, its rewards, its doors.
+## The room's waves are down (WaveDirector.cleared; a decree that held the room let it go): its heal, its rewards,
+## its doors (П6: the services tell, the director orders what follows a fight).
 func end_room() -> void:
-	ctx.rooms.end_room()
+	if state != State.FIGHT:
+		return
+	# §8ям: a decree that holds the room lets it go itself (decree_released); the others hear the fight is over.
+	if ctx.decrees.fight_over():
+		return
+	set_state(State.CLEARED)
+	# Rules §8ы.4-5: the autosave after a room cleared - the run's mark, what it has done.
+	ctx.endings.mark_run(ctx.doors.rooms_before_tier + run.room)
+	ctx.rooms.heal(tuned(&"room/heal"))
+	# The boss falls down the chute (Events.boss_fell); its stand-in is won by clearing.
+	if room_type() == Tiers.BOSS:
+		ctx.bosses.win_tier()
+		return
+	# §8ш.3: the foreman's competition won.
+	if room_type() == Tiers.EVENT:
+		if ctx.events.foreman_fight:
+			ctx.events.foreman_prize()
+		else:
+			open_doors()
+		return
+	if rewards_on():
+		ctx.rewards.tier_room_rewards()
+	else:
+		ctx.rewards.offer_rewards()
+	# §8ч: the fused switched off here - their card; a note.
+	ctx.rooms.open_fused_cards()
+	ctx.talks.maybe_drop_note()
+	open_doors()
 
 
 ## The cleared room's doors open, each with where it leads.
@@ -881,6 +907,145 @@ func open_doors() -> void:
 ## The door's dark of §8ю.4 (null until the first with `room/fade` over 0).
 func room_fade() -> RoomFade:
 	return ctx.doors.fade
+
+
+# --- the room's course: its services on their ports (docs/engineering.md §14 П1, П6) -----------------------------
+
+## The services of the room's course made on their ports (RoomCourse: the rooms, the doors with the easter rooms, the
+## decrees, the fight; the answers they give one another), the ports' answers that are the director's own. The run's
+## scene is asked as it is (setup() and bind_drum() come later).
+func _make_room_course() -> void:
+	var scene := RunContext.ScenePort.new()
+	scene.on_arena = func() -> Arena: return ctx.arena if is_instance_valid(ctx.arena) else null
+	scene.on_hero = func() -> Hero: return ctx.hero if is_instance_valid(ctx.hero) else null
+	scene.on_waves = func() -> WaveDirector: return ctx.waves if is_instance_valid(ctx.waves) else null
+	scene.on_drum = func() -> DrumController: return ctx.drum if is_instance_valid(ctx.drum) else null
+	scene.on_plan = func() -> TierPlan: return ctx.plan
+	scene.on_set_plan = func(plan_now: TierPlan) -> void: ctx.plan = plan_now
+	scene.on_house = func() -> HouseMemory: return ctx.house if is_instance_valid(ctx.house) else null
+	scene.on_enemy_scenes = func() -> Dictionary[StringName, PackedScene]: return ctx.enemy_scenes
+	scene.boss_role = BOSS
+	var course := RunContext.RoomCourse.new(self, scene)
+	ctx.rooms = course.rooms
+	ctx.doors = course.doors
+	ctx.decrees = course.decrees
+	ctx.fight = course.fight
+	var rooms := ctx.rooms.port
+	rooms.on_to_state = set_state
+	rooms.on_tuned = tuned
+	rooms.on_room_type = room_type
+	rooms.on_rewards_on = rewards_on
+	rooms.on_last_tier = last_tier
+	rooms.on_house_guard = house_guard
+	rooms.on_open_doors = open_doors
+	var doors := ctx.doors.port
+	doors.on_tuned = tuned
+	doors.on_rewards_on = rewards_on
+	doors.on_room_type = room_type
+	doors.on_trophy_pickup = trophy_pickup
+	doors.on_start_pick_due = start_pick_due
+	doors.on_hall_due = hall_due
+	doors.on_lay_meta = lay_meta
+	doors.on_enter_room = enter_room
+	doors.on_bought_before_climb = climb_bought_items
+	var easter := ctx.doors.easter.port
+	easter.on_to_state = set_state
+	easter.on_room_info = room_info
+	easter.on_last_tier = last_tier
+	easter.on_tier_scrap = tier_scrap
+	ctx.decrees.port.on_room_type = room_type
+	var fight := ctx.fight.port
+	fight.on_rewards_on = rewards_on
+	fight.on_add_scrap = add_scrap
+	fight.on_host_arena = in_host_arena
+	fight.on_host = host
+
+
+## The room's course wired to the run's other services (made after it): the ports' answers that are theirs, and what
+## the course's services tell - the director's signals passed on, the next steps ordered here.
+func _wire_room_course() -> void:
+	var rooms := ctx.rooms.port
+	rooms.on_drop_rewards = ctx.rewards.drop_rewards
+	rooms.on_drop_upgrades = ctx.rewards.drop_upgrades
+	rooms.on_drop_augments = ctx.rewards.drop_augments
+	rooms.on_new_room = ctx.rewards.new_room
+	rooms.on_apply_reward_modifiers = ctx.rewards.apply_reward_modifiers
+	rooms.on_drop_resident = ctx.events.drop_resident
+	rooms.on_event_room = ctx.events.event_room
+	rooms.on_event_id = func() -> StringName: return ctx.events.event_id
+	rooms.on_drop_pickups = ctx.purchases.drop_pickups
+	rooms.on_reseed_loot = ctx.purchases.reseed_loot
+	rooms.on_open_boss_room = ctx.bosses.open_room
+	var doors := ctx.doors.port
+	doors.on_house_path_due = ctx.talks.house_path_due
+	doors.on_close_favourite = ctx.talks.close_favourite
+	doors.on_drop_allies = ctx.talks.drop_allies
+	doors.on_cover_waits_warm = func() -> bool: return ctx.talks.cover_waits_warm
+	doors.on_drop_pickups = ctx.purchases.drop_pickups
+	doors.on_drop_rewards = ctx.rewards.drop_rewards
+	doors.on_drop_upgrades = ctx.rewards.drop_upgrades
+	var easter := ctx.doors.easter.port
+	easter.on_drop_allies = ctx.talks.drop_allies
+	easter.on_drop_pickups = ctx.purchases.drop_pickups
+	easter.on_reseed_loot = ctx.purchases.reseed_loot
+	easter.on_drop_rewards = ctx.rewards.drop_rewards
+	easter.on_drop_upgrades = ctx.rewards.drop_upgrades
+	easter.on_drop_augments = ctx.rewards.drop_augments
+	easter.on_make_upgrade_pickup = ctx.rewards.make_upgrade_pickup
+	easter.on_add_upgrade_pickup = ctx.rewards.add_upgrade_pickup
+	easter.on_upgrade_pickups = ctx.rewards.get_upgrade_pickups
+	easter.on_upgrade_pickup_taken = ctx.rewards.on_upgrade_pickup_taken
+	easter.on_add_reward = ctx.rewards.add_reward
+	easter.on_rewards = ctx.rewards.get_rewards
+	easter.on_give = ctx.rewards.give
+	ctx.fight.port.on_foreman_fight = func() -> bool: return ctx.events.foreman_fight
+	# What they tell: the director's signals passed on in their order.
+	ctx.rooms.room_started.connect(room_started.emit)
+	ctx.doors.easter.room_started.connect(room_started.emit)
+	ctx.doors.doors_opened.connect(doors_opened.emit)
+	ctx.doors.easter.doors_opened.connect(doors_opened.emit)
+	ctx.doors.path_edited.connect(path_edited.emit)
+	ctx.doors.climb_bought.connect(climb_bought.emit)
+	ctx.decrees.decree_started.connect(decree_started.emit)
+	ctx.decrees.decree_ended.connect(decree_ended.emit)
+	# And the next steps, ordered here.
+	ctx.decrees.room_released.connect(end_room)
+	ctx.rooms.first_room_built.connect(_on_first_room_built)
+	ctx.rooms.event_room_reached.connect(ctx.events.start_event)
+	ctx.rooms.stairs_reached.connect(_on_stairs_reached)
+	ctx.doors.start_pick_asked.connect(ctx.talks.offer_start_pick)
+	ctx.doors.hall_reached.connect(ctx.talks.start_hall)
+	ctx.doors.tour_reached.connect(ctx.f1.start_tour)
+	ctx.fight.elite_down.connect(_on_elite_down)
+	ctx.fight.loot_due.connect(ctx.purchases.roll_loot)
+
+
+## §8ц.4: the run's room 1 built (the rooms' first_room_built) - the house's summary, once a run.
+func _on_first_room_built() -> void:
+	if not ctx.talks.house_told:
+		ctx.talks.tell_house()
+
+
+## Rules §8с.2, §8с.14: the stairs between the tiers built and rested on (the rooms' stairs_reached) - with the
+## rewards on the card after a boss, the choice of three, lies on them and the leading style's rung comes; the way
+## up shut, E at it.
+func _on_stairs_reached() -> void:
+	if rewards_on():
+		ctx.rewards.lay_upgrades(1, RunContext.RoomsPart.STAIRS_CARD)
+		ctx.rewards.grant_stairs_rung()
+	ctx.talks.open_way_up()
+
+
+## Rules §8б.7, §8б.10: an elite of the tier down with the rewards on (the fight's elite_down) - the first elites of the
+## tier give an augmentation, the ones after them an upgrade when the room is cleared. §8ш.3: the foreman's man gives
+## his event's prize (a card and an augmentation, the events' foreman_prize) and nothing else.
+func _on_elite_down(enemy: Actor, hit: HitInfo) -> void:
+	if ctx.events.foreman_fight:
+		return
+	if augment_due():
+		ctx.rewards.elite_drop(enemy, hit)
+	else:
+		ctx.rewards.add_bonus_upgrade()
 
 
 # --- the modules of the tier (rules §8а.10-12) --------------------------------------
@@ -925,14 +1090,14 @@ func house_voice() -> HouseVoice:
 func start_room(room: int = 0) -> void:
 	if room > 0:
 		run.room = room
-	ctx.rooms._start_tier_room()
+	ctx.rooms.start_tier_room()
 
 
 # --- the decrees (rules §8ям) --------------------------------------------------
 
 ## The decree of the room in progress, null for none.
 func decree() -> Decree:
-	return ctx.decrees.decree if is_instance_valid(ctx.decrees.decree) and not ctx.decrees.decree.is_queued_for_deletion() else null
+	return ctx.decrees.live_decree()
 
 
 func decree_id() -> StringName:
@@ -950,7 +1115,7 @@ func start_decree(id: StringName) -> Decree:
 
 
 func door_decrees(kind: StringName) -> Array[StringName]:
-	return ctx.decrees.door_decrees(kind)
+	return ctx.doors.door_decrees(kind)
 
 
 ## Rules §8у.13: «Стартовый выбор» (the engineer's, tier 3) acts and the run's starting chamber is not chosen yet.

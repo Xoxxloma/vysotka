@@ -30,8 +30,7 @@ func test_it_holds_its_neighbours() -> bool:
 ## A part (a Node) holding the context while the context holds the part: freeing the part lets the context go -
 ## no cycle of references.
 func test_a_part_holding_it_lets_it_go() -> bool:
-	var director := RunDirector.new()
-	var part := RunContext.DecreesPart.new(director)
+	var part := RunContext.DecreesPart.new(RunContext.DecreesPort.new())
 	var ctx := RunContext.new()
 	ctx.decrees = part
 	part.set_meta(&"ctx", ctx)
@@ -39,7 +38,6 @@ func test_a_part_holding_it_lets_it_go() -> bool:
 	ctx = null
 	check(gone.get_ref() != null, "held by its part")
 	part.free()
-	director.free()
 	check(gone.get_ref() == null, "freed with the part")
 	return true
 

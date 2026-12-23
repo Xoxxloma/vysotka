@@ -1,16 +1,37 @@
 ## Forks and doors: the doors of a cleared room and where each leads, a fork's paths, the door's dark
-## (room/fade), the boards as the hero comes in. RunDirector's part: it holds the fork's edits, the door's
-## dark, the rooms of the tiers before.
+## (room/fade), the boards as the hero comes in. A service of the run (docs/engineering.md §14 П1, П6): it holds the
+## fork's edits, the door's dark, the rooms of the tiers before and the easter rooms (the director gives them); it
+## sees its port (DoorsPort), names no director and no neighbour; what a door leads to that is not its own it tells
+## by its signals. No class_name: preload("res://run/director/doors.gd").
 extends Node
+
+## The room is done and its doors are open: Door.KIND_* of each (the director's doors_opened).
+signal doors_opened(kinds: Array[StringName])
+## Rules §8б.18: the path taken at a fork changed the run after it (the director's path_edited).
+signal path_edited(path: StringName, change: String)
+## Out of the shelter with nothing bought before the climb (the director's climb_bought).
+signal climb_bought(what: StringName, price: int, scrap_before: int)
+## Rules §8у.13: the shelter's door with «Стартовый выбор» bought - the starting chamber chosen first, `door` after.
+signal start_pick_asked(door: StringName)
+## Rules §8н.7: out of the shelter into the hall (after the door's dark).
+signal hall_reached
+## The neighbours' tour: its tier's last resident behind - tier `tier`'s, lap `lap` (after the door's dark).
+signal tour_reached(tier: int, lap: int)
 
 ## A covered start (cover_start) lifts over this, and holds at most that long.
 const START_COVER_LIFT := 0.4
 const START_COVER_MAX_SEC := 6.0
 ## Rules §8яяа: the easter rooms - their door, the Zone, the exit room.
 const EasterPart := preload("res://run/director/easter.gd")
+const DoorsPort := preload("res://run/director/doors_port.gd")
+const State := DoorsPort.LIVE.State
+## The label of a door on to the next room (a Strings key); the director's LABEL_NEXT.
+const LABEL_NEXT := &"RUN_LABEL_NEXT"
+## Rules §8щ.1: the door's word with the boss's trophy still lying.
+const CAPTION_TROPHY_LEFT := &"RUN_CAPTION_TROPHY_LEFT"
 
-var d: RunDirector
-var ctx: RunContext
+var port: DoorsPort
+## Rules §8яяа: the easter rooms - their door, the Zone, the exit room (the director makes them with their port).
 var easter: EasterPart
 ## Rules §8б.19: what each way out of the fork open now does (TierPlan.plan_fork).
 var fork_edits: Dictionary = {}
@@ -22,17 +43,15 @@ var rooms_before_tier: int = 0
 var _trophy_told: bool = false
 
 
-func _init(director: RunDirector) -> void:
-	d = director
-	ctx = d.ctx
-	easter = EasterPart.new(director)
+func _init(p_port: DoorsPort) -> void:
+	port = p_port
 	name = "DoorsPart"
 
 
 ## A rest of the tier - the middle one, the one before the boss, or the stairs
 ## between the tiers (rules §8с.2: as the middle one).
 func is_rest_room() -> bool:
-	var type := d.room_type()
+	var type := port.room_type()
 	return type == Tiers.REST or type == Tiers.REST_BOSS or type == Tiers.STAIRWAY
 
 
@@ -40,16 +59,17 @@ func is_rest_room() -> bool:
 ## at the fork open now (Tiers.TITLES words them), in order, with the path's
 ## edit; empty without the purchase acting or off a fork.
 func scouted_rooms(path: StringName) -> Array[StringName]:
+	var run := port.live.run
 	var out: Array[StringName] = []
-	if d.run == null or ctx.plan == null or MetaPerks.steps_acting(&"scouting") <= 0:
+	if run == null or port.scene.plan() == null or MetaPerks.steps_acting(&"scouting") <= 0:
 		return out
-	if d.run.room < 1 or d.run.room > ctx.plan.size() or not ctx.plan.rooms[d.run.room - 1]["fork_after"]:
+	if run.room < 1 or run.room > port.scene.plan().size() or not port.scene.plan().rooms[run.room - 1]["fork_after"]:
 		return out
 	var plan := TierPlan.new()
-	plan.rooms = ctx.plan.rooms.duplicate(true)
+	plan.rooms = port.scene.plan().rooms.duplicate(true)
 	if fork_edits.has(path):
 		plan.apply_edit(fork_edits[path])
-	for index in plan.segment(d.run.room):
+	for index in plan.segment(run.room):
 		out.append(plan.rooms[index]["type"])
 	return out
 
@@ -57,43 +77,47 @@ func scouted_rooms(path: StringName) -> Array[StringName]:
 ## §8ям.2 with «Разведка путей»: the decrees of the rooms scouted_rooms(`path`)
 ## gives, in its order (&"" none) - the path's edit and its vents applied.
 func scouted_decrees(path: StringName) -> Array[StringName]:
+	var run := port.live.run
 	var out: Array[StringName] = []
 	if scouted_rooms(path).is_empty():
 		return out
 	var plan := TierPlan.new()
-	plan.number = ctx.plan.number
-	plan.rooms = ctx.plan.rooms.duplicate(true)
+	plan.number = port.scene.plan().number
+	plan.rooms = port.scene.plan().rooms.duplicate(true)
 	if fork_edits.has(path):
 		plan.apply_edit(fork_edits[path])
-	plan.fix_decrees(d.run.room, d.run.run_seed, path)
-	for index in plan.segment(d.run.room):
+	plan.fix_decrees(run.room, run.run_seed, path)
+	for index in plan.segment(run.room):
 		out.append(StringName(plan.rooms[index].get("decree", &"")))
 	return out
 
 
 ## One door further; at a fork (rules §8а.5) the ways of the building, a hint over each.
 func open_doors() -> void:
-	var doors := ctx.arena.get_doors()
+	var run := port.live.run
+	var plan := port.scene.plan()
+	var arena := port.scene.arena()
+	var doors := arena.get_doors()
 	var kinds: Array[StringName] = [Door.KIND_NEXT]
-	var labels: Array[String] = [Strings.of(RunDirector.LABEL_NEXT)]
+	var labels: Array[String] = [Strings.of(LABEL_NEXT)]
 	var boss := false
-	if ctx.plan.type_of(d.run.room + 1) == Tiers.BOSS:
+	if plan.type_of(run.room + 1) == Tiers.BOSS:
 		boss = true
 		# Rules §8а.12: the sign over the door to the boss, her three lines;
 		# §8с.1: tier 2's, its stand-in's.
-		labels = [boss_sign(d.run.level)]
-	elif ctx.plan.rooms[d.run.room - 1]["fork_after"] and doors.size() >= 2:
-		kinds = fork_paths(doors.size(), ctx.talks.house_path_due())
+		labels = [boss_sign(run.level)]
+	elif plan.rooms[run.room - 1]["fork_after"] and doors.size() >= 2:
+		kinds = fork_paths(doors.size(), port.house_path_due())
 		labels = []
 		fork_edits = {}
-		if d.rewards_on():
+		if port.rewards_on():
 			# Rules §8б.19: what each path does to the run after the fork first,
 			# then the hints - each promises only that.
-			fork_edits = ctx.plan.plan_fork(d.run.room, kinds, d.run.rng(RunState.STREAM_TIER + 6), roundi(Tuning.f(&"aug/per_tier", 2.0)))
+			fork_edits = plan.plan_fork(run.room, kinds, run.rng(RunState.STREAM_TIER + 6), roundi(Tuning.f(&"aug/per_tier", 2.0)))
 		for path in kinds:
-			labels.append(TierPlan.hint_8b(fork_edits[path], d.run.level) if fork_edits.has(path) else TierPlan.hint_of(path, d.run.level))
+			labels.append(TierPlan.hint_8b(fork_edits[path], run.level) if fork_edits.has(path) else TierPlan.hint_of(path, run.level))
 	if doors.size() < kinds.size():
-		push_error("RunDirector: the room `%s` has %d door places, %d needed" % [ctx.arena.layout.id, doors.size(), kinds.size()])
+		push_error("RunDirector: the room `%s` has %d door places, %d needed" % [arena.layout.id, doors.size(), kinds.size()])
 		return
 	for index in kinds.size():
 		var door := doors[index]
@@ -101,14 +125,14 @@ func open_doors() -> void:
 			door.entered.connect(on_door_entered)
 		door.open(kinds[index], labels[index], Door.SIGN_BOSS if boss else sign_of(kinds[index]))
 		# Rules §8ям.2: the decrees of the way behind it, on its sign.
-		door.set_decrees(d.door_decrees(kinds[index]))
+		door.set_decrees(door_decrees(kinds[index]))
 	# §8яяа.1: one way on - the easter's door may show in the second place.
 	if kinds.size() == 1 and not boss:
 		easter.open_door(doors)
 	# §8ц.7: the tier's favourite path shut at the first fork it is offered at.
 	if kinds.size() >= 2:
-		ctx.talks.close_favourite(doors, kinds)
-	d.doors_opened.emit(kinds)
+		port.close_favourite(doors, kinds)
+	doors_opened.emit(kinds)
 
 
 ## The sign over the door to tier `tier`'s boss (BossDef.sign_key): the Trio's three lines (§8а.12),
@@ -121,14 +145,40 @@ static func boss_sign(tier: int) -> String:
 ## Rules §8б.19: the pictogram painted before a door of `kind` - tier 2's
 ## ways their own (the workshop, the store; the cable tunnel the vent's) from tier 2 on, else its kind.
 func sign_of(kind: StringName) -> StringName:
-	if d.run != null and not Tiers.def(d.run.level).base:
+	var run := port.live.run
+	if run != null and not Tiers.def(run.level).base:
 		return {Door.KIND_STAIRS: Door.SIGN_WORKSHOP, Door.KIND_FLATS: Door.SIGN_STORE}.get(kind, kind)
 	return kind
 
 
+## §8ям.2: the decrees behind a door of `kind` - a fork's path: its stretch as
+## the path would make it (its edit, the vents' none); the one door on: the
+## next room's. None with the plan's decrees off.
+func door_decrees(kind: StringName) -> Array[StringName]:
+	var out: Array[StringName] = []
+	var run := port.live.run
+	var plan := port.scene.plan()
+	if run == null or plan == null or not Decree.enabled():
+		return out
+	if Tiers.PATHS.has(kind):
+		var edit: Dictionary = fork_edits.get(kind, {})
+		return plan.decrees_after(run.room, kind, edit, run.run_seed)
+	var next := plan.decree_of(run.room + 1)
+	if next != &"":
+		out.append(next)
+	return out
+
+
+## The easter's exit room (§8яяа): `door` open on to the next room, its label and sign the next room's.
+func open_next(door: Door) -> void:
+	if not door.entered.is_connected(on_door_entered):
+		door.entered.connect(on_door_entered)
+	door.open(Door.KIND_NEXT, Strings.of(LABEL_NEXT), sign_of(Door.KIND_NEXT))
+
+
 ## The door of `kind` that let nobody through open again, its words kept.
 func _reopen_door(kind: StringName) -> void:
-	for door in ctx.arena.get_doors():
+	for door in port.scene.arena().get_doors():
 		if door.kind == kind and not door.is_open() and not door.is_locked():
 			door.open(kind, door.get_label(), sign_of(kind))
 			return
@@ -140,75 +190,77 @@ func trophy_dropped() -> void:
 
 
 func on_door_entered(kind: StringName) -> void:
-	if d.state != RunDirector.State.CLEARED and d.state != RunDirector.State.BASEMENT and d.state != RunDirector.State.HALL:
+	var run := port.live.run
+	var plan := port.scene.plan()
+	if port.live.state != State.CLEARED and port.live.state != State.BASEMENT and port.live.state != State.HALL:
 		return
 	# §8ю.4: while the dark comes, the room is left - another of its doors leads nowhere.
 	if fade != null and fade.coming:
 		return
 	# Rules §8щ.1: the boss's trophy still lying - the door says so,
 	# once; pushed into again, it lets the hero go.
-	if d.state == RunDirector.State.CLEARED and d.trophy_pickup() != null and not _trophy_told:
+	if port.live.state == State.CLEARED and port.trophy_pickup() != null and not _trophy_told:
 		_trophy_told = true
-		Events.caption_requested.emit(Strings.of(RunDirector.CAPTION_TROPHY_LEFT), Events.CAPTION_INFO)
+		Events.caption_requested.emit(Strings.of(CAPTION_TROPHY_LEFT), Events.CAPTION_INFO)
 		_reopen_door(kind)
 		return
 	# §8яяа.1: the easter's door, the Zone's way out - the easter's part's.
 	if easter.on_door(kind):
 		return
 	# Rules §8у.13: «Стартовый выбор» bought - the starting chamber chosen first.
-	if d.state == RunDirector.State.BASEMENT and d.start_pick_due():
-		ctx.talks.offer_start_pick(kind)
+	if port.live.state == State.BASEMENT and port.start_pick_due():
+		start_pick_asked.emit(kind)
 		return
-	if d.state == RunDirector.State.BASEMENT and d.hall_due():
+	if port.live.state == State.BASEMENT and port.hall_due():
 		# Rules §8н.7: out of the shelter into the hall first; room 1 after it.
-		ctx.talks.drop_allies()
-		d.lay_meta()
-		through_dark(ctx.talks.start_hall)
+		port.drop_allies()
+		port.lay_meta()
+		through_dark(hall_reached.emit)
 		return
-	if d.state == RunDirector.State.BASEMENT:
+	if port.live.state == State.BASEMENT:
 		# Out of the basement (§8з.3; by E, §8к.5): what was bought before the
 		# climb is said, as «Начать» said it on the screen; the three stay behind.
-		if ctx.purchases.climb_bought.is_empty() and not MetaPerks.is_on():
-			d.climb_bought.emit(&"none", 0, MetaStore.scrap())
-		ctx.talks.drop_allies()
+		if port.bought_before_climb().is_empty() and not MetaPerks.is_on():
+			climb_bought.emit(&"none", 0, MetaStore.scrap())
+		port.drop_allies()
 		# Rules §8л.1: what was bought in the shelter acts from its door on.
-		d.lay_meta()
+		port.lay_meta()
 	Events.door_taken.emit(kind)
-	ctx.purchases.drop_pickups()
-	ctx.rewards.drop_rewards()
-	ctx.rewards.drop_upgrades()
-	if d.room_type() == Tiers.BOSS:
+	port.drop_pickups()
+	port.drop_rewards()
+	port.drop_upgrades()
+	if port.room_type() == Tiers.BOSS:
 		# Rules §8с.1: out of the boss's room of a tier the run goes on from -
 		# up the stairs to the next tier; its rooms counted for the summary (§8с.8).
-		rooms_before_tier += d.run.room
-		through_dark(ctx.rooms.enter_tier.bind(d.run.level + 1))
+		rooms_before_tier += run.room
+		through_dark(port.on_enter_tier.bind(run.level + 1))
 		return
 	# The neighbours' tour: its tier's last resident behind - the next tier's first.
-	var stop := NeighbourTour.next_stop(ctx.plan, d.run.room)
+	var stop := NeighbourTour.next_stop(plan, run.room)
 	if stop.x > 0:
-		through_dark(ctx.f1.start_tour.bind(stop.x, stop.y))
+		through_dark(tour_reached.emit.bind(stop.x, stop.y))
 		return
 	if Tiers.PATHS.has(kind):
-		d.run.path = kind
+		run.path = kind
 		Events.path_chosen.emit(kind)
 		if fork_edits.has(kind):
 			# Rules §8б.18: the path changes the run up to the next fork.
-			var before: Array[Dictionary] = ctx.plan.rooms.duplicate(true)
-			ctx.plan.apply_edit(fork_edits[kind])
-			d.path_edited.emit(kind, TierPlan.edit_text(fork_edits[kind], before))
+			var before: Array[Dictionary] = plan.rooms.duplicate(true)
+			plan.apply_edit(fork_edits[kind])
+			path_edited.emit(kind, TierPlan.edit_text(fork_edits[kind], before))
 		# Rules §8ям.1: the path's decrees as many as before - none in the vents,
 		# never two in a row.
-		ctx.plan.fix_decrees(d.run.room, d.run.run_seed, kind)
+		plan.fix_decrees(run.room, run.run_seed, kind)
 	fork_edits = {}
-	d.run.room += 1
+	run.room += 1
 	# Not from inside the door's own physics callback: the room is rebuilt, the door with it.
-	through_dark(d.enter_room.bind(true))
+	through_dark(port.on_enter_room.bind(true))
 
 
 ## Rules §8ю.4: the next room built in a door's dark (RoomFade, `room/fade`); with 0
 ## at the end of this frame.
 func through_dark(then: Callable) -> void:
-	var dark := d.tuned(&"room/fade")
+	var dark := port.tuned(&"room/fade")
 	if dark <= 0.0 and fade == null:
 		then.call_deferred()
 		return
@@ -220,7 +272,7 @@ func fade_node() -> RoomFade:
 	if fade == null:
 		fade = RoomFade.new()
 		fade.name = "RoomFade"
-		d.add_child(fade)
+		port.live.add_child(fade)
 	return fade
 
 
@@ -229,27 +281,29 @@ func fade_node() -> RoomFade:
 ## once all is ready (RoomFade.cover). Not headless (nothing drawn), not with `room/fade` 0 (the
 ## tests) or `room/start_cover` 0. Nothing paused, no input waited for.
 func cover_start() -> void:
-	if DisplayServer.get_name() == "headless" or d.tuned(&"room/fade") <= 0.0 or d.tuned(&"room/start_cover") < 0.5:
+	if DisplayServer.get_name() == "headless" or port.tuned(&"room/fade") <= 0.0 or port.tuned(&"room/start_cover") < 0.5:
 		return
-	if not d.is_inside_tree():
+	if not port.live.is_inside_tree():
 		return
 	fade_node().cover(_start_ready, START_COVER_LIFT, START_COVER_MAX_SEC)
 
 
 ## The covered start may lift: the loads done, the shelter's warm-up built.
 func _start_ready() -> bool:
-	return PropPreload.is_done() and not ctx.talks.cover_waits_warm
+	return PropPreload.is_done() and not port.cover_waits_warm()
 
 
 ## The ways out of a fork with `places` door places: all three paths when there
 ## are three places, else two of them - drawn by the room's seed. Rules §8г.20:
 ## the vents only while their own places last the stretch after it.
 func fork_paths(places: int, avoid: StringName = &"") -> Array[StringName]:
+	var run := port.live.run
+	var plan := port.scene.plan()
 	var paths: Array[StringName] = Tiers.PATHS.duplicate()
-	if d.run != null and ctx.plan != null and not ctx.plan.vent_fits(d.run.room, d.run.tier_used, d.rewards_on()):
+	if run != null and plan != null and not plan.vent_fits(run.room, run.tier_used, port.rewards_on()):
 		paths.erase(Tiers.VENT)
 	# Rules §8яв.2г: from tier 2 on the vents only when drawn as the tier began (t2/vent_offer).
-	if d.run != null and not Tiers.def(d.run.level).base and not d.run.vent_offer:
+	if run != null and not Tiers.def(run.level).base and not run.vent_offer:
 		paths.erase(Tiers.VENT)
 	# §8ц.8: the house's favourite left out while two others still fill the places
 	# (a fork of two: both doors the other paths); with three it is shut at its door.
@@ -257,7 +311,7 @@ func fork_paths(places: int, avoid: StringName = &"") -> Array[StringName]:
 		paths.erase(avoid)
 	if places >= paths.size():
 		return paths
-	var rng := d.run.rng(RunState.STREAM_TIER + 1)
+	var rng := run.rng(RunState.STREAM_TIER + 1)
 	while paths.size() > maxi(places, 2):
 		paths.remove_at(rng.randi_range(0, paths.size() - 1))
 	return paths
@@ -268,14 +322,15 @@ func fork_paths(places: int, avoid: StringName = &"") -> Array[StringName]:
 ## in room 1 of a tier «ПОСТОРОННИЙ · ПОПЫТКА №<story/returns + 1>»; §8р.1
 ## their notices the place's (board_set()).
 func announce_intruder() -> void:
-	if not d.is_inside_tree():
+	var run := port.live.run
+	if not port.live.is_inside_tree():
 		return
 	var notices := board_set()
-	var attempt := MetaStore.story_returns() + 1 if ctx.plan != null and d.run.room == 1 else 0
-	for board in d.get_tree().get_nodes_in_group(LedBoard.GROUP):
-		if ctx.arena.is_ancestor_of(board) and board is LedBoard:
+	var attempt := MetaStore.story_returns() + 1 if port.scene.plan() != null and run.room == 1 else 0
+	for board in port.live.get_tree().get_nodes_in_group(LedBoard.GROUP):
+		if port.scene.arena().is_ancestor_of(board) and board is LedBoard:
 			(board as LedBoard).use_set(notices)
-			(board as LedBoard).intruder(d.run.level, d.run.room, attempt)
+			(board as LedBoard).intruder(run.level, run.room, attempt)
 
 
 ## Rules §8р.1: the notices' set of the room in progress (TierDef.board_*) - the stairs between
@@ -283,12 +338,14 @@ func announce_intruder() -> void:
 ## tier 3's (the Kadrovik's BOSS3), tier 4's (its stub's, «заглушка» on every line),
 ## §8ф.3 the spire's on the roof past its stairs.
 func board_set() -> StringName:
-	if d.run == null or ctx.plan == null:
+	var run := port.live.run
+	var plan := port.scene.plan()
+	if run == null or plan == null:
 		return LedBoard.T1
-	var def := Tiers.def(d.run.level)
-	if d.run.room == 0 and def.board_stairs != &"":
+	var def := Tiers.def(run.level)
+	if run.room == 0 and def.board_stairs != &"":
 		return def.board_stairs
-	if ctx.plan.type_of(d.run.room) == Tiers.BOSS:
+	if plan.type_of(run.room) == Tiers.BOSS:
 		return def.boss.board
 	return def.board_rooms
 
@@ -298,31 +355,35 @@ func board_set() -> StringName:
 ## door with t2/vent_offer, drawn now (with §8г.20's places) - the guarantee of
 ## §8яв.2в counts by it (run.vent_offer).
 func draw_tier_paths(tier: int) -> void:
+	var run := port.live.run
+	var plan := port.scene.plan()
 	var first := RandomNumberGenerator.new()
-	first.seed = hash([d.run.run_seed, &"path", tier])
-	d.run.path = Tiers.PATHS[first.randi_range(0, Tiers.PATHS.size() - 1)]
-	d.run.vent_offer = false
+	first.seed = hash([run.run_seed, &"path", tier])
+	run.path = Tiers.PATHS[first.randi_range(0, Tiers.PATHS.size() - 1)]
+	run.vent_offer = false
 	if Tiers.def(tier).base:
 		return
 	# Tier 2 and the roof: the workshop or the store - the roof is its own fight,
 	# never the vents' creeps.
 	var stretch: Array[StringName] = [Tiers.STAIRS, Tiers.FLATS]
-	d.run.path = stretch[first.randi_range(0, stretch.size() - 1)]
+	run.path = stretch[first.randi_range(0, stretch.size() - 1)]
 	var offer := RandomNumberGenerator.new()
-	offer.seed = hash([d.run.run_seed, &"vent_offer", tier])
-	var forks := ctx.plan.forks()
+	offer.seed = hash([run.run_seed, &"vent_offer", tier])
+	var forks := plan.forks()
 	var drawn := offer.randf() < Tiers.knob("vent_offer", tier)
-	d.run.vent_offer = drawn and not forks.is_empty() and ctx.plan.vent_fits(forks[0], {}, d.rewards_on())
+	run.vent_offer = drawn and not forks.is_empty() and plan.vent_fits(forks[0], {}, port.rewards_on())
 
 
 ## The doors the hero leaves the room by (its «дальше», a fork's), as open_doors
 ## opens them.
 func exit_doors() -> Array[Door]:
-	var doors := ctx.arena.get_doors()
+	var run := port.live.run
+	var plan := port.scene.plan()
+	var doors := port.scene.arena().get_doors()
 	var out: Array[Door] = []
 	if doors.is_empty():
 		return out
-	var fork := ctx.plan != null and d.run.room >= 1 and d.run.room <= ctx.plan.rooms.size() and bool(ctx.plan.rooms[d.run.room - 1].get("fork_after", false))
+	var fork := plan != null and run.room >= 1 and run.room <= plan.rooms.size() and bool(plan.rooms[run.room - 1].get("fork_after", false))
 	for index in (mini(doors.size(), 3) if fork and doors.size() >= 2 else 1):
 		out.append(doors[index])
 	return out

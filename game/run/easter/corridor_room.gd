@@ -8,6 +8,8 @@ const QUEUE := preload("res://run/easter/corridor_queue.gd")
 const VIEW := preload("res://run/easter/corridor_view.gd")
 ## The director's easter part that runs it (begin()).
 const EASTER := preload("res://run/director/easter.gd")
+## What it reaches of the run: the easter part's port (EASTER.port).
+const EASTER_PORT := preload("res://run/director/easter_port.gd")
 const NAME_KEY := &"CORRIDOR_NAME"
 const HINT_KEY := &"CORRIDOR_HINT"
 ## The part's kinds: the way on at the end (EasterPart.KIND_OUT), its sign.
@@ -52,7 +54,7 @@ const OFF: Dictionary[StringName, float] = {&"player/dash_duration": 0.0, &"brut
 ## The exit room's caption after a death (EasterPart reads it).
 var back_key: StringName = &"CORRIDOR_CAPTION_BACK"
 var part: EASTER
-var d: RunDirector
+var port: EASTER_PORT
 var hero: Node3D
 var queue: QUEUE = QUEUE.new()
 var view: VIEW
@@ -82,27 +84,27 @@ func _ready() -> void:
 ## camera, its one wave (the music), the first enemies ahead, the way on at its end.
 func begin(easter_part: EASTER) -> void:
 	part = easter_part
-	d = part.d
-	hero = d.ctx.hero
+	port = part.port
+	hero = port.scene.hero()
 	name = "Corridor"
 	register()
 	# Its one wave never ends (the music's): no «волна 1/1» in the room line.
 	part.build_room(PLACE.make(), NAME_KEY, {EASTER.WAVE_LINE: false})
 	for key: StringName in OFF:
 		Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, OFF[key])
-	_rng.seed = hash([d.run.run_seed, d.run.level, &"corridor"])
-	for door in d.ctx.arena.get_doors():
-		if not door.entered.is_connected(d.ctx.doors.on_door_entered):
-			door.entered.connect(d.ctx.doors.on_door_entered)
+	_rng.seed = hash([port.live.run.run_seed, port.live.run.level, &"corridor"])
+	for door in port.scene.arena().get_doors():
+		if not door.entered.is_connected(port.on_door_entered):
+			door.entered.connect(port.on_door_entered)
 		door.open(KIND_OUT, Strings.of(OUT_KEY), Door.KIND_NEXT)
 	view = VIEW.new()
 	view.name = "SideView"
 	add_child(view)
-	view.setup(hero, PLACE.SIZE, d.ctx.arena.to_global(Vector3(0.0, 0.0, PLACE.LINE_Z)).z)
+	view.setup(hero, PLACE.SIZE, port.scene.arena().to_global(Vector3(0.0, 0.0, PLACE.LINE_Z)).z)
 	var wave_rng := RandomNumberGenerator.new()
 	wave_rng.seed = _rng.seed
-	d.ctx.waves.start([WaveDef.new()] as Array[WaveDef], d.ctx.arena, hero, wave_rng)
-	d.ctx.waves.clear_gate = func() -> bool: return false
+	port.scene.waves().start([WaveDef.new()] as Array[WaveDef], port.scene.arena(), hero, wave_rng)
+	port.scene.waves().clear_gate = func() -> bool: return false
 	_running = true
 	_side = 1.0
 	_spawned = 0
@@ -119,9 +121,9 @@ func stop() -> void:
 		return
 	_running = false
 	Tuning.remove_modifiers(SOURCE)
-	if is_instance_valid(d) and is_instance_valid(d.ctx.waves):
-		queue.release(d.ctx.waves.get_enemies())
-		d.ctx.waves.stop()
+	if port != null and is_instance_valid(port.live) and is_instance_valid(port.scene.waves()):
+		queue.release(port.scene.waves().get_enemies())
+		port.scene.waves().stop()
 	var player := hero as Player
 	if is_instance_valid(player):
 		player.clear_aim_override()
@@ -157,9 +159,9 @@ func _physics_process(delta: float) -> void:
 	_spawn_left -= delta
 	if _spawn_left <= 0.0:
 		_spawn_left = maxf(tuned(&"corridor/spawn_gap"), 0.05)
-		if d.ctx.waves.alive_count() < roundi(tuned(&"corridor/alive")):
+		if port.scene.waves().alive_count() < roundi(tuned(&"corridor/alive")):
 			_spawn(1 if _rng.randf() < tuned(&"corridor/ahead_share") else -1, tuned(&"corridor/spawn_off"))
-	queue.tick(hero, d.ctx.waves.get_enemies(), roundi(tuned(&"corridor/attackers")),
+	queue.tick(hero, port.scene.waves().get_enemies(), roundi(tuned(&"corridor/attackers")),
 		tuned(&"corridor/wait_gap"), tuned(&"corridor/wait_step"), tuned(&"corridor/wait_speed"))
 	if _local_x() >= PLACE.finish_x(tuned(&"corridor/finish")):
 		part.finish(true)
@@ -167,7 +169,7 @@ func _physics_process(delta: float) -> void:
 
 ## His depth on the line: whatever moved him (a push, a body, his walk) - along it alone.
 func _hold_line() -> void:
-	var line := d.ctx.arena.to_global(Vector3(0.0, 0.0, PLACE.LINE_Z)).z
+	var line := port.scene.arena().to_global(Vector3(0.0, 0.0, PLACE.LINE_Z)).z
 	if absf(hero.global_position.z - line) > 0.0001:
 		hero.global_position.z = line
 	var body := hero as CharacterBody3D
@@ -197,7 +199,7 @@ func _aim() -> void:
 
 
 func _local_x() -> float:
-	return d.ctx.arena.to_local(hero.global_position).x
+	return port.scene.arena().to_local(hero.global_position).x
 
 
 ## One enemy stands up `off` m ahead (`way` +1) or behind (-1) of the hero, within the
@@ -212,10 +214,10 @@ func _spawn(way: int, off: float) -> void:
 		if absf(x - from) < SPAWN_NEAR:
 			continue
 		var brute := _rng.randf() < tuned(&"corridor/brute_share")
-		var scene: PackedScene = d.ctx.enemy_scenes.get(Roles.BRUTE if brute else Roles.CREEP)
+		var scene: PackedScene = port.scene.enemy_scenes.get(Roles.BRUTE if brute else Roles.CREEP)
 		if scene == null:
 			return
-		var at := d.ctx.arena.to_global(Vector3(x, 0.0, PLACE.LINE_Z + _rng.randf_range(-SPREAD_Z, SPREAD_Z)))
-		if d.ctx.waves.spawn_at(scene, at) != null:
+		var at := port.scene.arena().to_global(Vector3(x, 0.0, PLACE.LINE_Z + _rng.randf_range(-SPREAD_Z, SPREAD_Z)))
+		if port.scene.waves().spawn_at(scene, at) != null:
 			_spawned += 1
 		return
