@@ -1,5 +1,5 @@
 ## «Циркуляр», the Kadrovik's ring of sheets: red round his desk for `warn`, then a `width` band out across the hall
-## faster than the hero runs, once hurting with `damage` and a push; the dash's i-frames pass it (BrigadeChain.bite).
+## faster than the hero runs, once hurting with `damage` and a push; the dash's i-frames pass it (HeroBite.bite).
 ## What hurts is what is drawn: the red band, none in a gap. Sheets keep their angle and are not interpolated.
 extends Node3D
 

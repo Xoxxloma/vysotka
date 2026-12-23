@@ -1,10 +1,11 @@
 ## A chunk of plaster off the ceiling in the cleaner's collapse (§7а.4): its red telegraph for `shadow_sec` (§7а.2),
 ## then it falls - `damage` on the hero within `radius`, never an enemy (§7.4) - and blocks bodies, routes and her
-## charge for `block_sec`, then crumbles to dust quickly (§8ян.8). Debris props, no signal colour.
-class_name BossChunk
+## charge for `block_sec`, then crumbles to dust quickly (§8ян.8). Debris props, no signal colour. The Kadrovik's
+## archive piles fall as it (§8яэ.4): below the bosses that drop it (tools/sublayers.txt).
+class_name FallingChunk
 extends Node3D
 
-const GROUP := &"boss_chunks"
+const GROUP := &"falling_chunks"
 const TAG := &"chunk"
 const FLOOR_Y := 0.03
 const FALL_FROM := 3.2
@@ -52,7 +53,7 @@ var _rect: Rect2 = Rect2()
 
 ## Call before add_child() (under the room's geometry or the scene): a chunk
 ## falling on `p_at` after `p_shadow` seconds of its shadow.
-func setup(p_source: Node3D, p_at: Vector3, p_shadow: float, p_damage: float, p_radius: float, p_block: float) -> BossChunk:
+func setup(p_source: Node3D, p_at: Vector3, p_shadow: float, p_damage: float, p_radius: float, p_block: float) -> FallingChunk:
 	source = p_source
 	at = Vector3(p_at.x, 0.0, p_at.z)
 	shadow_sec = p_shadow
@@ -63,7 +64,7 @@ func setup(p_source: Node3D, p_at: Vector3, p_shadow: float, p_damage: float, p_
 
 
 func _ready() -> void:
-	name = "BossChunk"
+	name = "FallingChunk"
 	add_to_group(GROUP)
 	top_level = true
 	global_position = at

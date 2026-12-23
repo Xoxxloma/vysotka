@@ -42,7 +42,7 @@ func _begin() -> Boss:
 func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	if _player != null and is_instance_valid(_player):
-		for node in _player.get_tree().get_nodes_in_group(BossChunk.GROUP):
+		for node in _player.get_tree().get_nodes_in_group(FallingChunk.GROUP):
 			node.queue_free()
 	super()
 
@@ -77,9 +77,9 @@ static func _double(name: StringName) -> Dictionary:
 	return {}
 
 
-## Her body and a chunk's lying square (BossChunk: radius x FOOTPRINT) meet.
-static func _touches(boss: Boss, chunk: BossChunk) -> bool:
-	var half := chunk.radius * BossChunk.FOOTPRINT * 0.5
+## Her body and a chunk's lying square (FallingChunk: radius x FOOTPRINT) meet.
+static func _touches(boss: Boss, chunk: FallingChunk) -> bool:
+	var half := chunk.radius * FallingChunk.FOOTPRINT * 0.5
 	var d := Flat.of(boss.global_position) - Flat.of(chunk.at)
 	var nearest := Vector2(clampf(d.x, -half, half), clampf(d.z, -half, half))
 	return Vector2(d.x, d.z).distance_to(nearest) < boss.body_radius
@@ -102,8 +102,8 @@ func test_the_stones_fall_as_she_runs_never_on_her_way() -> bool:
 		t += FRAME
 		var running := boss.state == Boss.State.CHARGE or (boss.state == Boss.State.WINDUP and boss.attack == Boss.CHARGE)
 		ran = ran or boss.state == Boss.State.CHARGE
-		for node in boss.get_tree().get_nodes_in_group(BossChunk.GROUP):
-			var chunk := node as BossChunk
+		for node in boss.get_tree().get_nodes_in_group(FallingChunk.GROUP):
+			var chunk := node as FallingChunk
 			if chunk == null or chunk.is_queued_for_deletion():
 				continue
 			if not seen.has(chunk.get_instance_id()):
@@ -125,8 +125,8 @@ func test_a_shadow_on_her_way_goes_out_one_off_it_stays() -> bool:
 	await physics_frames(2)
 	boss.become(Boss.CLEANER)
 	await _force(boss, {"name": &"test_run", "blows": [Boss.CHARGE]})
-	var ahead := BossChunk.new().setup(boss, (AT + HERO) * 0.5, 5.0, 15.0, 0.8, 2.0)
-	var aside := BossChunk.new().setup(boss, Vector3(8.0, 0.0, -1.5), 5.0, 15.0, 0.8, 2.0)
+	var ahead := FallingChunk.new().setup(boss, (AT + HERO) * 0.5, 5.0, 15.0, 0.8, 2.0)
+	var aside := FallingChunk.new().setup(boss, Vector3(8.0, 0.0, -1.5), 5.0, 15.0, 0.8, 2.0)
 	_arena.add_child(ahead)
 	_arena.add_child(aside)
 	check(ahead.in_shadow() and aside.in_shadow(), "control: two shadows down")

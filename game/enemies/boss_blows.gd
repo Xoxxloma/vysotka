@@ -456,5 +456,5 @@ func _tick_falls(delta: float) -> void:
 		var at: Vector3 = runs.off_way(Flat.of(target.global_position) if (fall["aimed"] as bool) and has_live_target() else (fall["at"] as Vector3), (fall["radius"] as float))
 		if at == Vector3.INF:
 			continue
-		var chunk := BossChunk.new().setup(self, at, tune(&"boss/cleaner/collapse_shadow"), (fall["damage"] as float), (fall["radius"] as float), tune(&"boss/cleaner/collapse_block"))
+		var chunk := FallingChunk.new().setup(self, at, tune(&"boss/cleaner/collapse_shadow"), (fall["damage"] as float), (fall["radius"] as float), tune(&"boss/cleaner/collapse_block"))
 		(room if room != null else get_parent()).add_child(chunk)

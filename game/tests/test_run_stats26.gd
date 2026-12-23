@@ -222,7 +222,7 @@ func test_the_plate_over_the_house_s() -> bool:
 func test_every_attack_has_its_word() -> bool:
 	var hows: Array[String] = []
 	# The tags of everything that hits the hero (their scripts' *TAG constants).
-	var hitters: Array[GDScript] = [Boss, Brute, BossChunk, BossKeysThrow, BossKnife, FireBottle, FirePuddle, Fused, HouseCore,
+	var hitters: Array[GDScript] = [Boss, Brute, FallingChunk, BossKeysThrow, BossKnife, FireBottle, FirePuddle, Fused, HouseCore,
 		Kamikaze, Loader, Rivet, RoofAntenna, RoofBeam, Welder]
 	# Tags that never land on him: the shaft's and the wall's (on enemies), the brute's grab is his own row.
 	var not_on_him: Array[String] = ["shaft", "wall"]

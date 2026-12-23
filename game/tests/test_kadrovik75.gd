@@ -109,12 +109,12 @@ func test_his_archive_ring_leaves_him_at_his_desk() -> bool:
 		while waited < 1.5:
 			_player.global_position = hero_at
 			_player.velocity = Vector3.ZERO
-			stacks = maxi(stacks, tree.get_nodes_in_group(BossChunk.GROUP).size())
+			stacks = maxi(stacks, tree.get_nodes_in_group(FallingChunk.GROUP).size())
 			await physics_frames(1)
 			waited += FRAME
 		check(stacks > 0, "hero at %s: his ring was laid" % hero_at)
 		check_near(Flat.distance(kadr.global_position, seat), 0.0, "hero at %s: he stays at his desk" % hero_at, 0.05)
-		for node in tree.get_nodes_in_group(BossChunk.GROUP):
+		for node in tree.get_nodes_in_group(FallingChunk.GROUP):
 			node.free()
 		kadr.free()
 		_player.free()

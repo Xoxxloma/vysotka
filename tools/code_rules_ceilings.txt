@@ -167,7 +167,6 @@ gd-warning | game/drum/trophy_stamp.gd | 1
 gd-warning | game/enemies/attack_tokens.gd | 1
 gd-warning | game/enemies/bell_trio.gd | 4
 gd-warning | game/enemies/boss_boil.gd | 1
-gd-warning | game/enemies/boss_chunk.gd | 4
 gd-warning | game/enemies/boss_combos.gd | 19
 gd-warning | game/enemies/boss_doubles.gd | 10
 gd-warning | game/enemies/boss_figure.gd | 3
@@ -191,6 +190,7 @@ gd-warning | game/enemies/creep.gd | 1
 gd-warning | game/enemies/enemy.gd | 10
 gd-warning | game/enemies/enemy_steering.gd | 3
 gd-warning | game/enemies/enemy_unstuck.gd | 4
+gd-warning | game/enemies/falling_chunk.gd | 4
 gd-warning | game/enemies/fire_bottle.gd | 1
 gd-warning | game/enemies/fire_look.gd | 3
 gd-warning | game/enemies/fire_puddle.gd | 1
@@ -1078,7 +1078,6 @@ look | game/drum/trophy_stamp.gd | 6
 look | game/drum/watch_resident.gd | 1
 look | game/drum/wet_floor.gd | 4
 look | game/enemies/boss.gd | 1
-look | game/enemies/boss_chunk.gd | 5
 look | game/enemies/boss_figure.gd | 15
 look | game/enemies/boss_keys.gd | 3
 look | game/enemies/boss_knife.gd | 2
@@ -1095,6 +1094,7 @@ look | game/enemies/copy_stamp.gd | 2
 look | game/enemies/creep.gd | 1
 look | game/enemies/elite_shield.gd | 3
 look | game/enemies/enemy.gd | 1
+look | game/enemies/falling_chunk.gd | 5
 look | game/enemies/fire_bottle.gd | 6
 look | game/enemies/fixer.gd | 7
 look | game/enemies/fixer_zone.gd | 6
@@ -1402,10 +1402,10 @@ static-state | game/drum/shooter_effects.gd | 1
 static-state | game/enemies/bell_trio.gd | 2
 static-state | game/enemies/boss.gd | 1
 static-state | game/enemies/boss_knife.gd | 2
-static-state | game/enemies/brigade_chain.gd | 1
 static-state | game/enemies/enemy.gd | 2
 static-state | game/enemies/fixer_zone.gd | 3
 static-state | game/enemies/guards.gd | 1
+static-state | game/enemies/hero_bite.gd | 1
 static-state | game/enemies/inspector.gd | 1
 static-state | game/enemies/kadr_seal.gd | 2
 static-state | game/enemies/shredder.gd | 1

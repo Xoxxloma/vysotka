@@ -156,7 +156,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/cleaner/collapse_big_radius_max": 1.5,
 	&"boss/cleaner/collapse_big_min": 2.0,
 	&"boss/cleaner/collapse_big_max": 3.0,
-	&"boss/cleaner/collapse_block": 2.0,  # §8ян.8: then it crumbles (BossChunk)
+	&"boss/cleaner/collapse_block": 2.0,  # §8ян.8: then it crumbles (FallingChunk)
 	&"boss/cleaner/charge_windup": 0.7,
 	&"boss/cleaner/charge_windup_late": 0.6,
 	&"boss/cleaner/charge_rewindup": 0.35,

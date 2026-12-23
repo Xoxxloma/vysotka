@@ -531,7 +531,7 @@ func _archive_ring() -> void:
 ## clear of it by its footprint's corner. INF when none on the whole ring is.
 func _ring_spot_off_desk(hero: Vector3, radius: float, angle: float) -> Vector3:
 	var seat := Flat.of(k.global_position)
-	var keep := k.body_radius + k.tune(&"kadr/archive_radius") * BossChunk.FOOTPRINT * 0.5 * sqrt(2.0)
+	var keep := k.body_radius + k.tune(&"kadr/archive_radius") * FallingChunk.FOOTPRINT * 0.5 * sqrt(2.0)
 	var step := deg_to_rad(RING_SLIDE_DEG)
 	for i in int(180.0 / RING_SLIDE_DEG) + 1:
 		for side: float in [1.0, -1.0]:
@@ -546,7 +546,7 @@ func _archive(spots: Array[Vector3]) -> void:
 	k.say(LINES.one("KADR_ARCHIVE_%d", k.rng), k.tune(&"kadr/line_sec"))
 	var room := _room()
 	for at in spots:
-		var pile := BossChunk.new().setup(k, _in_hall(at), k.quick(&"kadr/archive_warn"), k.tune(&"kadr/archive_damage"),
+		var pile := FallingChunk.new().setup(k, _in_hall(at), k.quick(&"kadr/archive_warn"), k.tune(&"kadr/archive_damage"),
 			k.tune(&"kadr/archive_radius"), k.tune(&"kadr/archive_block"))
 		room.add_child(pile)
 

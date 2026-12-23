@@ -179,7 +179,7 @@ func _by_kadrovik(hit: HitInfo) -> bool:
 		return true
 	if not _in_kadrovik_hall():
 		return false
-	return (from and hit.source is Enemy) or (not from and [Rivet.TAG, BossChunk.TAG].has(hit.tag))
+	return (from and hit.source is Enemy) or (not from and [Rivet.TAG, FallingChunk.TAG].has(hit.tag))
 
 
 ## His hall: tier 3's boss room (the Kadrovik its boss; never the roof).

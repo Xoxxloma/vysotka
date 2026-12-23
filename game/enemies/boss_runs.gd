@@ -150,8 +150,8 @@ func off_way(spot: Vector3, radius: float) -> Vector3:
 ## Her chunks still in shadow on her way as a run's windup begins go out, no fall.
 func clear_way() -> void:
 	var lines := _way_lines()
-	for node in b.get_tree().get_nodes_in_group(BossChunk.GROUP):
-		var chunk := node as BossChunk
+	for node in b.get_tree().get_nodes_in_group(FallingChunk.GROUP):
+		var chunk := node as FallingChunk
 		if chunk != null and chunk.source == b and chunk.in_shadow() and _on_lines(chunk.at, _half(chunk.radius), lines):
 			chunk.call_off()
 
@@ -169,9 +169,9 @@ func _way_lines() -> PackedVector3Array:
 
 
 ## How far off her way's line a chunk of `radius` lands: her body, its lying footprint's
-## half-diagonal (BossChunk: a square of radius × FOOTPRINT), WAY_MARGIN.
+## half-diagonal (FallingChunk: a square of radius × FOOTPRINT), WAY_MARGIN.
 func _half(radius: float) -> float:
-	return b.body_radius + radius * BossChunk.FOOTPRINT * 0.5 * sqrt(2.0) + WAY_MARGIN
+	return b.body_radius + radius * FallingChunk.FOOTPRINT * 0.5 * sqrt(2.0) + WAY_MARGIN
 
 
 static func _on_lines(at: Vector3, half: float, lines: PackedVector3Array) -> bool:

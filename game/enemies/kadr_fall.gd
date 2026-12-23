@@ -8,7 +8,7 @@ const SHEET := preload("res://enemies/kadr_sheet.gd")
 const RESOLUTION := preload("res://enemies/kadr_resolution.gd")
 const CIRCULAR := preload("res://enemies/kadr_circular.gd")
 ## Where his attacks are (each has `source`: his, or a clerk's shot).
-const GROUPS: Array[StringName] = [STAMP.GROUP, SHEET.SHEET_GROUP, RESOLUTION.GROUP, CIRCULAR.GROUP, BossChunk.GROUP, Rivet.GROUP]
+const GROUPS: Array[StringName] = [STAMP.GROUP, SHEET.SHEET_GROUP, RESOLUTION.GROUP, CIRCULAR.GROUP, FallingChunk.GROUP, Rivet.GROUP]
 ## His figure at the end of his fall (a share of its size: then freed).
 const SMALLEST := 0.02
 ## A corpse this near his seat at his fall is his model's (m).
@@ -48,8 +48,8 @@ func put_out() -> void:
 static func _source_of(node: Node) -> Variant:
 	if node is Rivet:
 		return (node as Rivet).source
-	if node is BossChunk:
-		return (node as BossChunk).source
+	if node is FallingChunk:
+		return (node as FallingChunk).source
 	if node is STAMP:
 		return (node as STAMP).source
 	if node is RESOLUTION:

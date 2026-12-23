@@ -18,7 +18,7 @@ var _taken: Dictionary = {}
 
 func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
-	for group: StringName in [WaterPuddle.GROUP, BossChunk.GROUP, BossKnife.KNIFE_GROUP]:
+	for group: StringName in [WaterPuddle.GROUP, FallingChunk.GROUP, BossKnife.KNIFE_GROUP]:
 		if tree != null:
 			for node in tree.get_nodes_in_group(group):
 				node.queue_free()
@@ -107,7 +107,7 @@ func test_the_numbers() -> bool:
 	check_near(boss.tune(&"boss/cleaner/collapse_block"), 2.0, "§8ян.8 a chunk lies 2 s (was 5)")
 	check_near(boss.tune(&"boss/cook/boil_puddle_radius"), 1.5, "§8ян.8 the boiling puddles 1.5 m (was 1.0)")
 	check_near(boss.tune(&"boss/cook/ladle_scale"), 1.5, "§8ян.8 the ladle x1.5")
-	check_near(BossChunk.CRUMBLE_SEC, 0.3, "§8ян.8 then to dust in 0.3 s")
+	check_near(FallingChunk.CRUMBLE_SEC, 0.3, "§8ян.8 then to dust in 0.3 s")
 	return true
 
 
@@ -116,7 +116,7 @@ func test_the_numbers() -> bool:
 func test_a_chunk_crumbles_after_2_s() -> bool:
 	var boss: Boss = await _begin()
 	var block := boss.tune(&"boss/cleaner/collapse_block")
-	var chunk := BossChunk.new().setup(boss, Vector3(5.0, 0.0, -4.0), 0.2, 0.0, 0.8, block)
+	var chunk := FallingChunk.new().setup(boss, Vector3(5.0, 0.0, -4.0), 0.2, 0.0, 0.8, block)
 	_arena.add_child(chunk)
 	var waited := 0.0
 	while waited < 1.0 and not chunk.is_lying():
@@ -129,10 +129,10 @@ func test_a_chunk_crumbles_after_2_s() -> bool:
 	await _run(0.2)
 	check(not chunk.is_lying() and chunk.is_crumbling(), "§8ян.8 crumbling after %.1f s" % block)
 	check(_arena.layout.blocks.is_empty(), "§8ян.8 no block once it crumbles")
-	check(not chunk.is_in_group(BossChunk.GROUP), "out of the chunks at once")
+	check(not chunk.is_in_group(FallingChunk.GROUP), "out of the chunks at once")
 	var body := chunk.get_node_or_null(^"Body")
 	check(body == null or body.is_queued_for_deletion(), "its body gone")
-	await _run(BossChunk.CRUMBLE_SEC)
+	await _run(FallingChunk.CRUMBLE_SEC)
 	var piece := chunk.get_node_or_null(^"Piece") as Node3D
 	check(piece == null or not piece.visible, "§8ян.8 the heap gone to dust in 0.3 s")
 	await _run(1.0)

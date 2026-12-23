@@ -599,11 +599,11 @@ class Watcher:
 		var role: Variant = node.get(&"role")
 		return "%s[%s%s in %s]" % [said, shown, (" " + str(role)) if role != null else "", where]
 
-	## The Trio's chunks of plaster (group boss_chunks) within `reach` of `at`: their spot, lying or
+	## The Trio's chunks of plaster (group falling_chunks) within `reach` of `at`: their spot, lying or
 	## not, radius, instance id (to follow one chunk from line to line).
 	func _chunks_near(at: Vector3, reach: float) -> PackedStringArray:
 		var out := PackedStringArray()
-		for chunk: Node in get_tree().get_nodes_in_group(&"boss_chunks"):
+		for chunk: Node in get_tree().get_nodes_in_group(&"falling_chunks"):
 			if chunk is Node3D and is_instance_valid(chunk):
 				var spot: Variant = chunk.get(&"at")
 				var at3: Vector3 = spot if spot is Vector3 else (chunk as Node3D).global_position

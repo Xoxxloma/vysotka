@@ -40,25 +40,25 @@ func _done() -> void:
 	MetaStore.path = ""
 
 
-## His ring with the hero held at `at`: [piles laid, piles whose footprint (BossChunk.FOOTPRINT) cuts his body].
+## His ring with the hero held at `at`: [piles laid, piles whose footprint (FallingChunk.FOOTPRINT) cuts his body].
 func _ring(kadr: Kadrovik, at: Vector3) -> Array[int]:
 	place_player(at)
 	await physics_frames(3)
-	var before: Array[Node] = tree.get_nodes_in_group(BossChunk.GROUP)
+	var before: Array[Node] = tree.get_nodes_in_group(FallingChunk.GROUP)
 	kadr.moves.call(&"cancel")
 	kadr.moves.call(&"run", &"archive_ring", 15.0)
-	var piles: Array[BossChunk] = []
+	var piles: Array[FallingChunk] = []
 	var until := clock.now + WARN + 0.3
 	while clock.now < until:
 		place_player(at)
 		await physics_frames(1)
-		for node in tree.get_nodes_in_group(BossChunk.GROUP):
+		for node in tree.get_nodes_in_group(FallingChunk.GROUP):
 			if not before.has(node) and not piles.has(node):
-				piles.append(node as BossChunk)
+				piles.append(node as FallingChunk)
 	var seat := Flat.of(kadr.global_position)
 	var inside := 0
 	for pile in piles:
-		var half := PILE_RADIUS * BossChunk.FOOTPRINT * 0.5
+		var half := PILE_RADIUS * FallingChunk.FOOTPRINT * 0.5
 		var near := Vector2(clampf(seat.x, pile.at.x - half, pile.at.x + half), clampf(seat.z, pile.at.z - half, pile.at.z + half))
 		if near.distance_to(Vector2(seat.x, seat.z)) < BODY - 0.05:
 			inside += 1
@@ -73,7 +73,7 @@ func test_his_archive_ring_lays_no_pile_on_his_desk() -> bool:
 		return true
 	var seat := Flat.of(kadr.global_position)
 	var edge := seat + kadr.facing * (BODY + HERO_BODY + 0.05)
-	# Rooted, he would stay 2 s in a pile laid on his desk (BossChunk._set_out never moves him).
+	# Rooted, he would stay 2 s in a pile laid on his desk (FallingChunk._set_out never moves him).
 	for at: Vector3 in [edge, kadr.desk_front()]:
 		var counts := await _ring(kadr, at)
 		var away := Flat.distance(at, seat)

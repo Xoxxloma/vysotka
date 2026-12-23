@@ -137,7 +137,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 | 1 | `Creep`, `Brute`, `Support` (хилер), `Shooter`, `Jumper`, `Kamikaze`; фантомы психоза (`phantom_creep`, `phantom_shooter`, узел `Phantom`) |
 | 2 | `Shock` (стахановец, от `Creep`), `Loader` (погрузчик, от `Brute`), `Welder` (сварщик, от `Shooter`), `Inspector` (контролёр ОТК, от `Support`), `Fixer` (наладчик), `Fused` (приросший) |
 | боссы | `Boss` — Трёхликая (кухарка, уборщица, вахтёрша; 3 фазы; арена `boss_lobby`); `Brigade` (корень `Node3D`, группа `brigades`) + пять `BrigadeWorker` + `BrigadeChain`, общая шкала `t2boss/hp`, строи LINE / RING / STAR, арена `brigade_hall`; `HouseCore` + три `RoofAntenna` + `RoofBeam` — ядро на крыше, неуязвимо, пока стоит антенна |
-| прочее | `Dummy` (тир); атаки и снаряды — `BossChunk`, `BossKnife`, `BossKeysThrow`, `Rivet`, `FireBottle`, `BottleBurst`; на полу — `FirePuddle`, `WaterPuddle`, `FixerZone`, `DustCloud`, `Telegraph`; правила — `AttackTokens`, `HouseGuard` |
+| прочее | `Dummy` (тир); атаки и снаряды — `FallingChunk`, `BossKnife`, `BossKeysThrow`, `Rivet`, `FireBottle`, `BottleBurst`; на полу — `FirePuddle`, `WaterPuddle`, `FixerZone`, `DustCloud`, `Telegraph`; правила — `AttackTokens`, `HouseGuard` |
 
 ## Забег (`game/run/`)
 

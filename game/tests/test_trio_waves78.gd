@@ -43,7 +43,7 @@ func _begin() -> Boss:
 func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	if _player != null and is_instance_valid(_player):
-		for group: StringName in [Groups.ENEMIES, WaterPuddle.GROUP, BossKeysThrow.GROUP, BossKnife.KNIFE_GROUP, BossChunk.GROUP, Boss.BOILING.DROP_GROUP]:
+		for group: StringName in [Groups.ENEMIES, WaterPuddle.GROUP, BossKeysThrow.GROUP, BossKnife.KNIFE_GROUP, FallingChunk.GROUP, Boss.BOILING.DROP_GROUP]:
 			for node in _player.get_tree().get_nodes_in_group(group):
 				if node is not Boss:
 					node.queue_free()
@@ -286,8 +286,8 @@ func test_the_cleaner_s_doubles_bring_the_collapse() -> bool:
 		if not bool(fall["aimed"]):
 			spots.append(fall["at"])
 	# The first may have begun to fall already: its chunk.
-	for chunk: Node in _player.get_tree().get_nodes_in_group(BossChunk.GROUP):
-		spots.append(Flat.of((chunk as BossChunk).at))
+	for chunk: Node in _player.get_tree().get_nodes_in_group(FallingChunk.GROUP):
+		spots.append(Flat.of((chunk as FallingChunk).at))
 	for at in spots:
 		if at != Vector3.ZERO and (at - hero).dot(way) > 1.0 and absf((at - hero).dot(way.cross(Vector3.UP))) < 4.0:
 			behind += 1

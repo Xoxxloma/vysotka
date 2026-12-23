@@ -44,7 +44,7 @@ func _knob(key: StringName, value: float) -> void:
 ## His attacks of the hall alive (not on their way out).
 func _his_attacks(kadr: Node) -> Array[Node]:
 	var out: Array[Node] = []
-	for group: StringName in [STAMP.GROUP, SHEET.SHEET_GROUP, RESOLUTION.GROUP, CIRCULAR.GROUP, BossChunk.GROUP]:
+	for group: StringName in [STAMP.GROUP, SHEET.SHEET_GROUP, RESOLUTION.GROUP, CIRCULAR.GROUP, FallingChunk.GROUP]:
 		for node in tree.get_nodes_in_group(group):
 			if node.get(&"source") == kadr and not node.is_queued_for_deletion():
 				out.append(node)

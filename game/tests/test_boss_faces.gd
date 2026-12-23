@@ -137,10 +137,10 @@ func test_the_cleaner_s_sweep_collapse_and_charge() -> bool:
 	boss.perform(Boss.COLLAPSE)
 	var fall := boss.tune(&"boss/cleaner/collapse_windup") + boss.tune(&"boss/cleaner/collapse_shadow") + boss.tune(&"boss/cleaner/collapse_every") * boss.tune(&"boss/cleaner/collapse_max") + 0.4
 	await _run(fall)
-	var chunks := _player.get_tree().get_nodes_in_group(BossChunk.GROUP)
+	var chunks := _player.get_tree().get_nodes_in_group(FallingChunk.GROUP)
 	check(chunks.size() >= 6 and chunks.size() <= 10, "§7а.4 6-10 chunks of plaster: %d" % chunks.size())
 	var big := 0
-	for chunk: BossChunk in chunks:
+	for chunk: FallingChunk in chunks:
 		check(chunk.radius >= 0.5 - 0.001 and chunk.radius <= 1.5 + 0.001, "§7а.4 a chunk of 0.5-1.5 m: %.2f" % chunk.radius)
 		var is_big := chunk.radius >= boss.tune(&"boss/cleaner/collapse_big_radius_min")
 		big += 1 if is_big else 0
@@ -149,10 +149,10 @@ func test_the_cleaner_s_sweep_collapse_and_charge() -> bool:
 			var piece := chunk.get_node_or_null(^"Piece")
 			check(piece != null and piece.find_children("*", "MeshInstance3D", true, false).size() > 0 and piece.find_children("*", "MeshInstance3D", true, false).all(func(m: Node) -> bool: return not ((m as MeshInstance3D).mesh is BoxMesh)), "§7а.4 debris of task 5, not a box")
 	check(big >= 2 and big <= 3, "§7а.4 2-3 big ones: %d" % big)
-	check(float(_taken.get(BossChunk.TAG, 0.0)) >= boss.tune(&"boss/cleaner/collapse_damage"), "§7а.4 some aimed under the hero")
+	check(float(_taken.get(FallingChunk.TAG, 0.0)) >= boss.tune(&"boss/cleaner/collapse_damage"), "§7а.4 some aimed under the hero")
 	check(not _arena.layout.blocks.is_empty(), "§7а.4 the fallen ones lie in the way")
 	await _run(boss.tune(&"boss/cleaner/collapse_block") + 0.5)
-	check(_player.get_tree().get_nodes_in_group(BossChunk.GROUP).is_empty() and _arena.layout.blocks.is_empty(), "§8ян.8 gone after its 2 s")
+	check(_player.get_tree().get_nodes_in_group(FallingChunk.GROUP).is_empty() and _arena.layout.blocks.is_empty(), "§8ян.8 gone after its 2 s")
 	_taken.clear()
 	var crashes := [0]
 	boss.crashed.connect(func() -> void: crashes[0] += 1)
@@ -258,14 +258,14 @@ func test_a_chunk_does_not_shut_the_hero_in() -> bool:
 	for spot: Vector3 in spots:
 		_player.global_position = spot
 		_player.velocity = Vector3.ZERO
-		var chunk := BossChunk.new().setup(boss, spot, 0.3, 0.0, 1.5, 5.0)
+		var chunk := FallingChunk.new().setup(boss, spot, 0.3, 0.0, 1.5, 5.0)
 		_arena.add_child(chunk)
 		var waited := 0.0
 		while waited < 1.0 and not chunk.is_lying():
 			await physics_frames(1)
 			waited += 1.0 / 60.0
 		await physics_frames(2)
-		var half := chunk.radius * BossChunk.FOOTPRINT * 0.5
+		var half := chunk.radius * FallingChunk.FOOTPRINT * 0.5
 		var off := _player.global_position - spot
 		check(chunk.is_lying() and (absf(off.x) >= half + 0.4 or absf(off.z) >= half + 0.4),
 			"§8в.16 set out of the stone from %s: %.2f, %.2f off" % [spot, off.x, off.z])
@@ -282,14 +282,14 @@ func test_a_chunk_does_not_shut_the_hero_in() -> bool:
 	add_node(creep)
 	await physics_frames(2)
 	var under := creep.global_position
-	var fallen := BossChunk.new().setup(boss, under, 0.3, 0.0, 1.2, 5.0)
+	var fallen := FallingChunk.new().setup(boss, under, 0.3, 0.0, 1.2, 5.0)
 	_arena.add_child(fallen)
 	var left := 1.0
 	while left > 0.0 and not fallen.is_lying():
 		await physics_frames(1)
 		left -= 1.0 / 60.0
 	var gone := creep.global_position - under
-	var reach := 1.2 * BossChunk.FOOTPRINT * 0.5 + creep.body_radius
+	var reach := 1.2 * FallingChunk.FOOTPRINT * 0.5 + creep.body_radius
 	check(absf(gone.x) >= reach or absf(gone.z) >= reach, "§8в.16 a creep set out too: %.2f, %.2f" % [gone.x, gone.z])
 	fallen.queue_free()
 	creep.queue_free()
@@ -309,14 +309,14 @@ func test_two_chunks_on_one_spot_never_shut_him_in() -> bool:
 	var spot := Vector3(0.5, 0.0, 4.0)
 	# The three lying round, as at seed 86 (from the hero: +0.6/+1.8, -0.9/+1.5).
 	for lying_at: Array in [[Vector3(1.13, 0.0, 5.79), 1.39], [Vector3(1.13, 0.0, 5.79), 0.75], [Vector3(-0.43, 0.0, 5.51), 1.38]]:
-		var lying := BossChunk.new().setup(boss, lying_at[0], 0.05, 0.0, lying_at[1], 30.0)
+		var lying := FallingChunk.new().setup(boss, lying_at[0], 0.05, 0.0, lying_at[1], 30.0)
 		_arena.add_child(lying)
 	await physics_frames(30)
 	_player.global_position = spot
 	_player.velocity = Vector3.ZERO
 	await physics_frames(2)
-	var small := BossChunk.new().setup(boss, spot, 0.2, 0.0, 0.74, 30.0)
-	var big := BossChunk.new().setup(boss, spot, 0.5, 0.0, 1.48, 30.0)
+	var small := FallingChunk.new().setup(boss, spot, 0.2, 0.0, 0.74, 30.0)
+	var big := FallingChunk.new().setup(boss, spot, 0.5, 0.0, 1.48, 30.0)
 	_arena.add_child(small)
 	_arena.add_child(big)
 	# At a dash's end held by a body near: his body off PLAYER_BODY.
@@ -328,7 +328,7 @@ func test_two_chunks_on_one_spot_never_shut_him_in() -> bool:
 	await physics_frames(2)
 	# As at seed 86: the small one down, the big one still to come - he is out of it now.
 	check(small.is_lying() and not big.is_lying(), "control: the small one lies first")
-	var small_half := small.radius * BossChunk.FOOTPRINT * 0.5
+	var small_half := small.radius * FallingChunk.FOOTPRINT * 0.5
 	var first := _player.global_position - spot
 	check(absf(first.x) >= small_half + 0.3 or absf(first.z) >= small_half + 0.3, "out of the small one as it lands: %.2f, %.2f off" % [first.x, first.z])
 	check(_player.blocking_body(_player.global_position) == null, "inside nothing as it lands: %s" % _player.blocking_body(_player.global_position))
@@ -338,8 +338,8 @@ func test_two_chunks_on_one_spot_never_shut_him_in() -> bool:
 		waited += 1.0 / 60.0
 	await physics_frames(2)
 	check(small.is_lying() and big.is_lying(), "control: both lie")
-	for chunk: BossChunk in [small, big]:
-		var half := chunk.radius * BossChunk.FOOTPRINT * 0.5
+	for chunk: FallingChunk in [small, big]:
+		var half := chunk.radius * FallingChunk.FOOTPRINT * 0.5
 		var off := _player.global_position - spot
 		check(absf(off.x) >= half + 0.3 or absf(off.z) >= half + 0.3, "out of the r %.2f one: %.2f, %.2f off" % [chunk.radius, off.x, off.z])
 	check(_player.blocking_body(_player.global_position) == null, "inside nothing: %s in %s" % [_player.global_position, _player.blocking_body(_player.global_position)])
@@ -353,12 +353,12 @@ func test_two_chunks_on_one_spot_never_shut_him_in() -> bool:
 func test_the_last_way_out_is_an_open_cell_out_of_the_square() -> bool:
 	var boss := await _begin()
 	var spot := Vector3(-9.0, 0.0, -6.0)
-	var chunk := BossChunk.new().setup(boss, spot, 5.0, 0.0, 1.48, 30.0)
+	var chunk := FallingChunk.new().setup(boss, spot, 5.0, 0.0, 1.48, 30.0)
 	_arena.add_child(chunk)
 	await physics_frames(2)
-	var half := chunk.radius * BossChunk.FOOTPRINT * 0.5
+	var half := chunk.radius * FallingChunk.FOOTPRINT * 0.5
 	var radius := boss.body_radius
-	var reach := half + radius + BossChunk.SET_OUT_GAP
+	var reach := half + radius + FallingChunk.SET_OUT_GAP
 	var way := chunk.nav_way(chunk.ways_round(Vector2.ZERO, reach), reach, radius)
 	check(way.is_finite(), "an open cell found")
 	if way.is_finite():

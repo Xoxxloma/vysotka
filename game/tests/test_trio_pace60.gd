@@ -40,7 +40,7 @@ func _begin(at: Vector3, hero: Vector3) -> Boss:
 func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	if _player != null and is_instance_valid(_player):
-		for group: StringName in [Groups.ENEMIES, WaterPuddle.GROUP, BossKeysThrow.GROUP, BossKnife.KNIFE_GROUP, BossChunk.GROUP, Boss.BOILING.DROP_GROUP]:
+		for group: StringName in [Groups.ENEMIES, WaterPuddle.GROUP, BossKeysThrow.GROUP, BossKnife.KNIFE_GROUP, FallingChunk.GROUP, Boss.BOILING.DROP_GROUP]:
 			for node in _player.get_tree().get_nodes_in_group(group):
 				if node is not Boss:
 					node.queue_free()

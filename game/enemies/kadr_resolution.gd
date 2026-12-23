@@ -1,6 +1,6 @@
-## The Kadrovik's «Резолюция» (§8яэ.4; base BrigadeChain): a holographic line wall to wall crossing the hall at
+## The Kadrovik's «Резолюция» (§8яэ.4; as the Brigade's chain): a holographic line wall to wall crossing the hall at
 ## `speed` with a `gap` in it, red at its start for `warn`, then moving. The hero it touches outside the gap is
-## bitten as by BrigadeChain.bite (damage, a push, once per t2boss/chain_rehit); past the far wall it is gone.
+## bitten as by the Brigade's chain (HeroBite: damage, a push, once per t2boss/chain_rehit); past the far wall it is gone.
 extends Node3D
 
 const GROUP := &"kadr_resolutions"
@@ -138,7 +138,7 @@ func _draw() -> void:
 	_label.position = Vector3(middle, LIFT, front) if along_z else Vector3(front, LIFT, middle)
 
 
-## The hero within REACH of the line, outside its gap: bitten (BrigadeChain.bite).
+## The hero within REACH of the line, outside its gap: bitten (HeroBite.bite).
 func _strike() -> void:
 	if is_instance_valid(hero) and hero.is_inside_tree():
 		_touch(hero)
@@ -157,6 +157,6 @@ func _touch(player: Node3D) -> void:
 	var way := Vector3(0.0, 0.0, sign_way) if along_z else Vector3(sign_way, 0.0, 0.0)
 	var friction := Tuning.f(&"player/friction", 60.0)
 	var hit := HitInfo.make(damage, HitInfo.KIND_CONTACT, source if is_instance_valid(source) else self, way, sqrt(2.0 * friction * maxf(knock, 0.0)), TAG)
-	if BrigadeChain.bite(box, hit, self):
+	if HeroBite.bite(box, hit, self):
 		hits += 1
 		Events.sfx.emit(&"chain_lash", at)

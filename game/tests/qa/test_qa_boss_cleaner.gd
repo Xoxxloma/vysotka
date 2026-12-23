@@ -70,10 +70,10 @@ func _at_the_hero(chunk: Node3D) -> bool:
 	var off := flat_distance(chunk.global_position, player.global_position)
 	if off < 1.2:
 		return true
-	var piece := chunk as BossChunk
+	var piece := chunk as FallingChunk
 	if piece == null or not _on_her_way():
 		return false
-	var half := _b.body_radius + piece.radius * BossChunk.FOOTPRINT * 0.5 * sqrt(2.0) + 0.3
+	var half := _b.body_radius + piece.radius * FallingChunk.FOOTPRINT * 0.5 * sqrt(2.0) + 0.3
 	return off < 1.2 + half + 1.2
 
 
@@ -91,7 +91,7 @@ func _keep_off_her(far: float) -> void:
 		if behind.is_finite():
 			place_player(behind)
 		return
-	if not _group(&"boss_chunks").is_empty():
+	if not _group(FallingChunk.GROUP).is_empty():
 		return
 	var off := flat_distance(player.global_position, _b.global_position)
 	if off > far or off < 3.0:
@@ -206,7 +206,7 @@ func test_the_collapse_drops_6_to_10_pieces_3_at_the_hero_each_an_obstacle_5_s()
 	while clock.now < until and waves_of_pieces.size() < 2:
 		await physics_frames(1)
 		_keep_off_her(8.0)
-		var chunks := _group(&"boss_chunks")
+		var chunks := _group(FallingChunk.GROUP)
 		for chunk in chunks:
 			var id := chunk.get_instance_id()
 			if not born.has(id):
@@ -273,21 +273,21 @@ func test_the_collapse_drops_6_to_10_pieces_3_at_the_hero_each_an_obstacle_5_s()
 	return true
 
 
-## The pieces of `born` ({id: when it was seen}) watched till they leave the group boss_chunks (7 s at most):
+## The pieces of `born` ({id: when it was seen}) watched till they leave the group falling_chunks (7 s at most):
 ## each one's time into `lifetimes`; how many of them were crumbling as they left (8yan.8's dust).
 func _watch_them_go(born: Dictionary, lifetimes: Array[float], falls: Dictionary) -> int:
 	var crumbling := 0
 	var till := clock.now + 7.0
 	while clock.now < till and born.values().any(func(t: float) -> bool: return t > 0.0):
 		await physics_frames(1)
-		var chunks := _group(&"boss_chunks")
+		var chunks := _group(FallingChunk.GROUP)
 		for id: int in born.keys():
 			if float(born[id]) > 0.0 and not chunks.any(func(c: Node) -> bool: return c.get_instance_id() == id):
 				crumbling += _went(id, born, lifetimes, falls)
 	return crumbling
 
 
-## Piece `id` gone off the group boss_chunks now: its time since `born` into `lifetimes`, born marked; 1 when it
+## Piece `id` gone off the group falling_chunks now: its time since `born` into `lifetimes`, born marked; 1 when it
 ## was crumbling as it went (8yan.8's dust), else 0. A shadow called off on her run's way (§7а.14, no fall) is
 ## no fallen piece: neither counted.
 func _went(id: int, born: Dictionary, lifetimes: Array[float], falls: Dictionary) -> int:
@@ -306,7 +306,7 @@ func _went(id: int, born: Dictionary, lifetimes: Array[float], falls: Dictionary
 ## The obstacle's seconds by the rule the game plays: 8yan.8's 2 once its piece has is_crumbling(), 7a.4's 5.
 static func _block() -> float:
 	for entry in ProjectSettings.get_global_class_list():
-		if entry["class"] == &"BossChunk":
+		if entry["class"] == &"FallingChunk":
 			for method: Dictionary in (load(entry["path"]) as Script).get_script_method_list():
 				if String(method.get("name", "")) == "is_crumbling":
 					return BLOCK_33
@@ -326,7 +326,7 @@ func test_the_hero_under_her_collapse_is_never_shut_in_a_piece() -> bool:
 	while clock.now < until and collapses < 3:
 		await physics_frames(1)
 		_keep_off_her(9.0)
-		for chunk in _group(&"boss_chunks"):
+		for chunk in _group(FallingChunk.GROUP):
 			var id := chunk.get_instance_id()
 			if not seen.has(id):
 				seen[id] = false

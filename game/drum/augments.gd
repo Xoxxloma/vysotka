@@ -17,7 +17,7 @@ const WHISPER_RADIUS := 2.0
 ## Hits of projectiles and zones on the floor: not a blow from close by.
 const RANGED_TAGS: Array[StringName] = [
 	Rivet.TAG, BossKnife.KNIFE_TAG, BossKeysThrow.TAG, FireBottle.BOTTLE_TAG,
-	FirePuddle.FIRE_TAG, BossChunk.TAG, Boss.BOIL_PUDDLE_TAG, Boss.WET_TAG, Enemy.WALL_TAG,
+	FirePuddle.FIRE_TAG, FallingChunk.TAG, Boss.BOIL_PUDDLE_TAG, Boss.WET_TAG, Enemy.WALL_TAG,
 ]
 ## §8яо.3: the beams and the rest at a distance «Колючка» never answers.
 const BEAM_TAGS: Array[StringName] = [Welder.BEAM_TAG, RoofBeam.TAG, BrigadeBillet.TAG, BrigadeChain.TAG, CopyPool.TAG]

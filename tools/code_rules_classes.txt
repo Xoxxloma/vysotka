@@ -30,7 +30,6 @@ BellSinger
 BellTrio
 Boot
 Boss
-BossChunk
 BossIntro
 BossKeysThrow
 BossKnife
@@ -124,6 +123,7 @@ EnvTarget
 EnvTargets
 EventChoiceScreen
 EventRoom
+FallingChunk
 FeelDirector
 FightCursor
 FightMetrics
@@ -152,6 +152,7 @@ Headlights
 HealerLook
 Health
 Hero
+HeroBite
 HeroCaption
 HeroLook
 HitInfo
