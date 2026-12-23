@@ -134,11 +134,6 @@ func boss_body() -> Actor:
 	return _room.boss_body() if _room != null else null
 
 
-## The board of the room in progress (the roof's spire's); null none.
-func room_board() -> LedBoard:
-	return _room.board() if _room != null else null
-
-
 ## §8яа.5: the psychosis floor raised for the boss's room (the roof's).
 func _raise_floor(psychosis: float) -> void:
 	if port.scene.drum() != null:

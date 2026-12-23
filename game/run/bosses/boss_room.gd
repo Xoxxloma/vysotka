@@ -92,11 +92,6 @@ func boss_body() -> Actor:
 	return null
 
 
-## Its own board (the roof's spire's); null none.
-func board() -> LedBoard:
-	return null
-
-
 ## Its trophy waits till this body is gone (null - laid at once).
 func trophy_waits_for() -> Node:
 	return null

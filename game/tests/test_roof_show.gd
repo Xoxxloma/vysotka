@@ -82,7 +82,7 @@ func test_the_entrance_holds_the_fight_till_its_line_ends() -> bool:
 	check(core != null and core.held, "the core held")
 	check(not _player.control_enabled, "the hero still")
 	check_eq(_waves.alive_count(), 0, "no wave, nothing in the count yet")
-	var board := _director.roof_board()
+	var board := RoofLook.board_of(_director.ctx.arena)
 	check(board != null, "§8ф.3 the spire's board")
 	if board != null:
 		check_eq(board.shown, Strings.of(RoofIntro.ENTRY), "«ПОСТОРОННИЙ НА КРЫШЕ»")
@@ -133,7 +133,7 @@ func test_the_core_s_fall_darkens_the_city_and_cuts_the_board() -> bool:
 	MetaStore.set_ending(MetaStore.ENDING_WAKE)
 	core.hurtbox.take_hit(HitInfo.make(99999.0, HitInfo.KIND_DRUM, _player))
 	await seconds(0.3)
-	var board := _director.roof_board()
+	var board := RoofLook.board_of(_director.ctx.arena)
 	check(board != null and board.shown.begins_with("ПОР"), "§8ф.4 the board types «ПОРЯДОК…»: %s" % (board.shown if board != null else "none"))
 	var lit := bands.filter(func(band: Array) -> bool: return not band.is_empty())
 	if lit.size() >= 2:

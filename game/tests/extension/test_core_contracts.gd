@@ -20,7 +20,8 @@ static func _boss_row() -> Dictionary:
 		"id": &"probe_boss", "name_key": &"PROBE_BOSS", "role": &"probe_boss",
 		"scene": "res://tests/extension/probe_boss.tscn", "room": "res://tests/extension/probe_boss_room.gd",
 		"arena": &"probe_arena", "intro": "", "track": &"",
-		"board": &"PROBE", "sign_key": &"PROBE_SIGN", "trophies": [&"probe_trophy"],
+		"board": &"PROBE", "sign_key": &"PROBE_SIGN", "trophies": [&"probe_trophy"], "house_key": "probe_flag",
+		"house_field": "probe", "house_line": &"PROBE_HOUSE",
 	}
 
 
@@ -82,6 +83,7 @@ func test_a_boss_row_with_every_key_is_a_boss_and_its_fields_are_the_row() -> bo
 	check_eq(boss.arena, &"probe_arena", "arena")
 	check_eq(boss.intro, "", "no entrance")
 	check_eq(boss.trophies, [&"probe_trophy"] as Array[StringName], "trophies")
+	check_eq([boss.house_key, boss.house_field, boss.house_line], ["probe_flag", "probe", &"PROBE_HOUSE"], "the flag the house keeps of it")
 	return true
 
 

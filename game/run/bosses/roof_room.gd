@@ -46,7 +46,7 @@ func boss_body() -> Actor:
 
 
 ## §8ф.3: the spire's board; null off the roof's arena.
-func board() -> LedBoard:
+func _board() -> LedBoard:
 	var room := port.arena
 	if room == null or room.layout == null or room.layout.id != RoofRoom.ID:
 		return null
@@ -134,7 +134,7 @@ func raise_antenna(at: Vector3, share: float) -> RoofAntenna:
 func _intro() -> void:
 	var cue := STAGE_CUE.new(STAGE_CUE.ROOF)
 	cue.actor = _core
-	cue.board = board()
+	cue.board = _board()
 	var ticket := _ticket
 	cue.finished.connect(func(_skipped: bool) -> void: _begin_fight(ticket))
 	port.entrance(cue)
@@ -154,7 +154,7 @@ func _begin_fight(ticket: int) -> void:
 		_core.held = false
 		for antenna in _core.standing():
 			spawner.adopt(antenna)
-	var spire := board()
+	var spire := _board()
 	if spire != null:
 		spire.still = false
 	port.update_drum()

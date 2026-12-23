@@ -951,10 +951,6 @@ func is_start_pick() -> bool:
 	return services.talks.start_pick_open
 
 
-func roof_board() -> LedBoard:
-	return services.bosses.room_board()
-
-
 ## The roof's core (null off the roof or before its fight).
 func house_core() -> HouseCore:
 	return services.bosses.boss_body() as HouseCore
