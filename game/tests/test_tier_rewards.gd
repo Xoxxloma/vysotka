@@ -168,6 +168,9 @@ func test_the_lasting_rewards_sit_on_the_knobs_with_their_caps() -> bool:
 ## rewards as the vents do.
 func test_a_borrowed_place_rewards_by_the_path_chosen() -> bool:
 	await _build()
+	# §8ям.1: no decrees in the vents - the door of the vents clears their rooms' decrees (fix_decrees); the path
+	# is set here by hand, past the doors, so the room is the plain vents' room the game has.
+	Tuning.add_modifier(SOURCE, &"decree/enabled", Tuning.Op.SET, 0.0)
 	for template in TierPlan.pool(Tiers.VENT):
 		for mirrored: bool in [false, true]:
 			_director.run.tier_used[TierPlan.room_key(template, mirrored)] = true
