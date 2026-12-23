@@ -22,6 +22,8 @@ var _box: PanelContainer
 var _title: Label
 var _buttons: Dictionary[StringName, Button] = {}
 var _gamepad: bool = false
+## The basement's talk (BasementTalk.GROUP): read once and again on a change, not searched in the tick (§11.2).
+var _talks: GroupList
 
 
 func _ready() -> void:
@@ -79,7 +81,9 @@ func choose(what: StringName) -> void:
 
 
 func _talk() -> BasementTalk:
-	var talk := get_tree().get_first_node_in_group(BasementTalk.GROUP) as BasementTalk
+	if _talks == null:
+		_talks = GroupList.new(get_tree(), BasementTalk.GROUP)
+	var talk := _talks.first() as BasementTalk
 	return talk if talk != null and talk.is_inside_tree() and not talk.is_queued_for_deletion() else null
 
 

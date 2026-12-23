@@ -39,6 +39,8 @@ var _waiting: bool = false
 var _hold: MODAL_HOLD
 ## The run's call it plays now (null none): the run's lines on it, its signals back.
 var _cue: STAGE_CUE
+## The talk panels (TalkPanel.GROUP): read once and again on a change, not searched in the tick (§11.2).
+var _panel_list: GroupList
 
 
 func _init() -> void:
@@ -241,7 +243,7 @@ func voice() -> StringName:
 
 func _show() -> void:
 	var color := Palette.HERO if hero_speaks() else VOICE
-	for panel in get_tree().get_nodes_in_group(TalkPanel.GROUP):
+	for panel: Node in _panels():
 		(panel as TalkPanel).show_voice(portrait, voice(), hero_speaks(), speaker(), line(), int(_typed) if is_typing() else -1, color)
 
 
@@ -250,9 +252,15 @@ func _close() -> void:
 		_hold.shut()
 	_running = false
 	_waiting = false
-	for panel in get_tree().get_nodes_in_group(TalkPanel.GROUP):
+	for panel: Node in _panels():
 		(panel as TalkPanel).close()
 	_hold_hero(false)
+
+
+func _panels() -> Array[Node]:
+	if _panel_list == null:
+		_panel_list = GroupList.new(get_tree(), TalkPanel.GROUP)
+	return _panel_list.nodes()
 
 
 func _hold_hero(hold: bool) -> void:

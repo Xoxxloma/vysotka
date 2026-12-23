@@ -215,7 +215,7 @@ class HealthArc:
 
 	func _trophy_list() -> GroupList:
 		if _trophy_nodes == null:
-			_trophy_nodes = GroupList.new(get_tree(), Trophies.GROUP, Trophies)
+			_trophy_nodes = GroupList.new(get_tree(), Trophies.GROUP)
 		return _trophy_nodes
 
 	## «Перекур» gave health back: the stretch it filled flares.

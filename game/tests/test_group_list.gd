@@ -20,8 +20,8 @@ func _same(list: GroupList, group: StringName, label: String) -> void:
 
 
 func test_the_same_members_in_the_same_order_as_the_tree_s() -> bool:
-	var heroes := GroupList.new(tree, Groups.PLAYER, Hero)
-	var enemies := GroupList.new(tree, Groups.ENEMIES, Actor)
+	var heroes := GroupList.new(tree, Groups.PLAYER)
+	var enemies := GroupList.new(tree, Groups.ENEMIES)
 	var room := add_node(Node3D.new())
 	var other := add_node(Node3D.new())
 	_same(heroes, Groups.PLAYER, "none yet")
@@ -51,7 +51,7 @@ func test_the_same_members_in_the_same_order_as_the_tree_s() -> bool:
 
 
 func test_a_member_joining_or_leaving_inside_a_tick() -> bool:
-	var enemies := GroupList.new(tree, Groups.ENEMIES, Actor)
+	var enemies := GroupList.new(tree, Groups.ENEMIES)
 	var room := add_node(Node3D.new())
 	await physics_frames(1)
 	var creep := CREEP_SCENE.instantiate() as Node3D
@@ -68,7 +68,7 @@ func test_a_member_joining_or_leaving_inside_a_tick() -> bool:
 ## A node already in the tree joining later than its _ready (a decree started in the room): seen at the next read,
 ## and one joining as another leaves.
 func test_a_member_joining_after_its_ready() -> bool:
-	var decrees := GroupList.new(tree, Decree.GROUP, Decree)
+	var decrees := GroupList.new(tree, Decree.GROUP)
 	var room := add_node(Node3D.new())
 	var first := Node.new()
 	var second := Node.new()

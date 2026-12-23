@@ -126,6 +126,8 @@ var _cut_key: Vector2 = Vector2(-1.0, -1.0)
 var works: bool = false
 ## What the cabin carries this pass (the props' names; empty: nothing).
 var loaded: Array[String] = []
+## The cabin's load (LOAD_NAME), made by load_cabin only: kept, not looked for in the tick (§11.2).
+var _load: Node3D
 var _halo: MeshInstance3D
 var _band: Node3D
 var _band_paint: StandardMaterial3D
@@ -519,7 +521,7 @@ static func cut_material(source: Material, from: float, band: float) -> ShaderMa
 ## on tier 2 a still meat proxy (`lift/meat_chance`), else 1 to
 ## `lift/cargo_max` of its tier's props in the platform's slots.
 func load_cabin() -> void:
-	var old := cabin.get_node_or_null(NodePath(LOAD_NAME))
+	var old: Node3D = _load if is_instance_valid(_load) and _load.get_parent() == cabin else null
 	if old != null:
 		cabin.remove_child(old)
 		old.queue_free()
@@ -531,6 +533,7 @@ func load_cabin() -> void:
 	load.name = LOAD_NAME
 	load.position = Vector3(0.0, cabin_height(cabin) * PLATFORM, 0.0)
 	cabin.add_child(load)
+	_load = load
 	if _reality_due():
 		_load_reality(load)
 		return

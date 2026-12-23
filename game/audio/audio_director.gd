@@ -65,7 +65,7 @@ var _booked: Array[bool] = []
 ## The recorded sounds.
 var files: SfxPlayer
 var _strike: Strike
-## The hero whose Strike was looked for (its instance id; 0: none yet): looked for once a hero.
+## The hero whose Strike was taken (its instance id; 0: none yet): taken once a hero.
 var _strike_of: int = 0
 var _drum: DrumController
 var _effects: ModuleEffects
@@ -98,9 +98,9 @@ var _strike_on_armour: int = 0
 
 
 func _ready() -> void:
-	_heroes = GroupList.new(get_tree(), Groups.PLAYER, Hero)
-	_drums = GroupList.new(get_tree(), Groups.DRUM_CONTROLLER, DrumController)
-	_effects_list = GroupList.new(get_tree(), ModuleEffects.GROUP, ModuleEffects)
+	_heroes = GroupList.new(get_tree(), Groups.PLAYER)
+	_drums = GroupList.new(get_tree(), Groups.DRUM_CONTROLLER)
+	_effects_list = GroupList.new(get_tree(), ModuleEffects.GROUP)
 	# Register every key now so the debug HUD lists them from the first frame.
 	for key in TUNING_DEFAULTS:
 		_tuned(key)
@@ -489,7 +489,8 @@ func _bind_hero_and_drum() -> void:
 		var hero_id := hero.get_instance_id() if hero != null else 0
 		if hero_id != _strike_of:
 			_strike_of = hero_id
-			_strike = hero.get_node_or_null(^"WeaponMount/Strike") as Strike if hero != null else null
+			# The hero's Strike: Player's own (his scene's); a stand-in has none.
+			_strike = (hero as Player).strike if hero is Player else null
 			if _strike != null and not _strike.struck.is_connected(_on_struck):
 				_strike.struck.connect(_on_struck)
 	if not is_instance_valid(_drum):

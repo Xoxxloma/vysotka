@@ -102,6 +102,9 @@ static var _lit_pictures: Dictionary[String, Texture2D] = {}
 static var _warmed: bool = false
 
 var _ladder: Node
+## The ladder's group and the LED boards' group: read once and again on a change, not searched in the tick (§11.2).
+var _ladders: GroupList
+var _board_list: GroupList
 var _look_wait: float = 0.0
 var _room: Node
 var _swaps: int = 0
@@ -195,6 +198,7 @@ static func _noise(a: int, b: int, c: int) -> float:
 
 func _ready() -> void:
 	name = "SwapLook"
+	_ladders = GroupList.new(get_tree(), Groups.PSYCHOSIS_LADDER)
 
 
 func _exit_tree() -> void:
@@ -216,7 +220,7 @@ func _find_ladder(delta: float) -> void:
 	if _look_wait > 0.0 and (_ladder == null or is_instance_valid(_ladder)):
 		return
 	_look_wait = LOOK_SEC
-	var found := get_tree().get_first_node_in_group(Groups.PSYCHOSIS_LADDER) if is_inside_tree() else null
+	var found := _ladders.first() if is_inside_tree() else null
 	if found == _ladder:
 		return
 	_ladder = found
@@ -509,11 +513,13 @@ static func _papers(room: Node) -> Array[MeshInstance3D]:
 	return out
 
 
-static func _boards(room: Node) -> Array[LedBoard]:
+func _boards(room: Node) -> Array[LedBoard]:
 	var out: Array[LedBoard] = []
-	for node in room.get_tree().get_nodes_in_group(LedBoard.GROUP) if room.is_inside_tree() else []:
+	if room.is_inside_tree() and _board_list == null:
+		_board_list = GroupList.new(room.get_tree(), LedBoard.GROUP)
+	for node: Node in _board_list.nodes() if room.is_inside_tree() else []:
 		if node is LedBoard and not (node is ShiftBoard) and room.is_ancestor_of(node):
-			out.append(node)
+			out.append(node as LedBoard)
 	return out
 
 

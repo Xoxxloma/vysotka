@@ -34,11 +34,11 @@ var _puddles: GroupList
 
 func _ready() -> void:
 	name = "HeroWorldSounds"
-	_arenas = GroupList.new(get_tree(), Groups.ARENA, Arena)
-	_heroes = GroupList.new(get_tree(), Groups.PLAYER, Hero)
-	_belts = GroupList.new(get_tree(), Conveyor.GROUP, Conveyor)
-	_decrees = GroupList.new(get_tree(), Decree.GROUP, Decree)
-	_puddles = GroupList.new(get_tree(), WaterPuddle.GROUP, WaterPuddle)
+	_arenas = GroupList.new(get_tree(), Groups.ARENA)
+	_heroes = GroupList.new(get_tree(), Groups.PLAYER)
+	_belts = GroupList.new(get_tree(), Conveyor.GROUP)
+	_decrees = GroupList.new(get_tree(), Decree.GROUP)
+	_puddles = GroupList.new(get_tree(), WaterPuddle.GROUP)
 	Events.player_healed.connect(_play_flat.bind(&"hero_heal").unbind(1))
 	Events.player_fell.connect(_play_flat.bind(&"hero_fall").unbind(1))
 	Events.player_seized.connect(_play_flat.bind(&"hero_seized").unbind(1))

@@ -76,7 +76,7 @@ static func make(at: Vector3) -> FixerZone:
 
 func _ready() -> void:
 	add_to_group(GROUP)
-	_heroes = GroupList.new(get_tree(), Groups.PLAYER, Hero)
+	_heroes = GroupList.new(get_tree(), Groups.PLAYER)
 	_mark = Telegraph.new()
 	_mark.name = "Mark"
 	add_child(_mark)

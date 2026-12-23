@@ -82,8 +82,8 @@ static func speed() -> float:
 
 func _ready() -> void:
 	add_to_group(GROUP)
-	_heroes = GroupList.new(get_tree(), Groups.PLAYER, Hero)
-	_enemies = GroupList.new(get_tree(), Groups.ENEMIES, Actor)
+	_heroes = GroupList.new(get_tree(), Groups.PLAYER)
+	_enemies = GroupList.new(get_tree(), Groups.ENEMIES)
 	name = "Conveyor%d" % get_index()
 	position = Vector3(rect.get_center().x, 0.0, rect.get_center().y)
 	_build()

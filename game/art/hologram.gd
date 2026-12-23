@@ -215,6 +215,8 @@ var _shake_left: float = 0.0
 var _head_turn: float = 0.0
 var _turner: HeadTurn
 var _frozen: bool = false
+## The hero for the head's turn: the group read once and again on a change (§11.2).
+var _heroes: GroupList
 ## Its round (§8д.15) and how long its phase has left.
 enum Phase { PRESENTER, RIPPLE_OUT, GLASSES, RIPPLE_IN }
 var phase: Phase = Phase.PRESENTER
@@ -232,6 +234,7 @@ static func chance() -> float:
 
 func _ready() -> void:
 	name = "Hologram"
+	_heroes = GroupList.new(get_tree(), Groups.PLAYER)
 	_rng.seed = seed
 	_shake_rng.seed = seed + 1
 	if _shader == null:
@@ -694,7 +697,7 @@ func _tick_head(delta: float, glitch: int) -> void:
 		return
 	# His drawn face to the hero - the turn his clip gives his head taken away (HeadTurn aims the
 	# face itself), coming in over HEAD_TURN_SEC.
-	var hero := get_tree().get_first_node_in_group(Groups.PLAYER) as Node3D if is_inside_tree() else null
+	var hero := _heroes.first() as Node3D if is_inside_tree() else null
 	var on := glitch >= 1 and hero != null
 	if hero != null:
 		_turner.target = hero.global_position + Vector3(0.0, 1.5, 0.0)

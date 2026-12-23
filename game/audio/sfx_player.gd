@@ -147,11 +147,14 @@ var _last_at: Dictionary[StringName, float] = {}
 var _fight: bool = false
 ## The ambience's loops: id -> {player, fade (0..1), out (fading away)}.
 var _ambience: Dictionary[StringName, Dictionary] = {}
+## The hero the listener rides: the group read once and again on a change (§11.2).
+var _heroes: GroupList
 
 
 func _ready() -> void:
 	name = "SfxPlayer"
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_heroes = GroupList.new(get_tree(), Groups.PLAYER)
 	for key: StringName in TUNING:
 		tune(key)
 	for id: StringName in SOUNDS:
@@ -546,7 +549,7 @@ func _apply_duck(on: bool) -> void:
 func _follow_hero() -> void:
 	if not is_inside_tree():
 		return
-	var hero := get_tree().get_first_node_in_group(Groups.PLAYER) as Node3D
+	var hero := _heroes.first() as Node3D
 	var camera := get_viewport().get_camera_3d() if get_viewport() != null else null
 	if hero == null:
 		return

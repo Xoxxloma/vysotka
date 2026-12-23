@@ -116,6 +116,8 @@ var _alpha: float = 1.0
 var _fade: float = 1.0
 var _cells_lit: int = -1
 var _violet: bool = false
+## The hero whose labels it fades under: the group read once and again on a change (§11.2).
+var _heroes: GroupList
 
 
 ## A bar over `enemy` (made once; none for a boss). Called by EnemyBars when
@@ -163,6 +165,7 @@ static func top_over(target: Enemy) -> float:
 
 
 func _ready() -> void:
+	_heroes = GroupList.new(get_tree(), Groups.PLAYER)
 	for key: StringName in TUNING:
 		tuned(key)
 	add_to_group(GROUP)
@@ -404,7 +407,7 @@ func _over_hero_labels() -> bool:
 	if not visible and _alpha <= 0.0:
 		return false
 	var camera := get_viewport().get_camera_3d() if get_viewport() != null else null
-	var hero := get_tree().get_first_node_in_group(Groups.PLAYER) as Node3D if is_inside_tree() else null
+	var hero := _heroes.first() as Node3D if is_inside_tree() else null
 	if camera == null or hero == null:
 		return false
 	var mine := _screen_rect(camera, global_position, Vector2(_length * 0.5 + SHIELD_SIZE, tuned(&"bars/thick") + CELL_THICK * 2.0))

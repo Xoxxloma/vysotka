@@ -23,6 +23,8 @@ var _ways: Dictionary[StringName, Node3D] = {}
 ## (BEYOND), made at its first opening.
 const BEYOND := preload("res://art/door_beyond.gd")
 var _beyond: Dictionary[StringName, Node3D] = {}
+## The door's own panel (Door builds it in its _ready, keeps it): taken once, not looked for in the tick (§11.2).
+var _panel: Node3D
 
 const STEP_COUNT := 7
 const STEP_RISE := 0.2
@@ -399,6 +401,20 @@ static func _dress_grate(door: Door) -> void:
 	look._update()
 
 
+func _ready() -> void:
+	if not is_instance_valid(door):
+		return
+	# Under a door not yet in the tree this _ready comes before the door's (its panel not built yet).
+	if door.is_node_ready():
+		_take_panel()
+	else:
+		door.ready.connect(_take_panel, CONNECT_ONE_SHOT)
+
+
+func _take_panel() -> void:
+	_panel = door.get_node_or_null(^"Panel") as Node3D
+
+
 func _process(_delta: float) -> void:
 	_update()
 
@@ -473,9 +489,8 @@ func _update() -> void:
 ## dark nor the door's panel; shut, the leaves (or the panel) fill it again.
 func _show_beyond() -> void:
 	var open := door.is_open()
-	var panel := door.get_node_or_null(^"Panel") as Node3D
-	if panel != null:
-		panel.visible = not open
+	if _panel != null:
+		_panel.visible = not open
 	if _dark != null:
 		_dark.visible = false
 	var shown := door.kind if open else &""

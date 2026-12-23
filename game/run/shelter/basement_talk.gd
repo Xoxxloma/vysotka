@@ -85,7 +85,6 @@ var _heroes: GroupList
 
 func _ready() -> void:
 	add_to_group(GROUP)
-	_heroes = GroupList.new(get_tree(), Groups.PLAYER, Hero)
 
 
 func setup(allies: Array[BasementAlly], way_out: BasementExit = null) -> void:
@@ -214,7 +213,7 @@ static func menu_word(ally: BasementAlly, what: StringName) -> String:
 ## action - the talk at its choice and what E there opens.
 func choose(what: StringName) -> void:
 	var ally := menu_ally()
-	var player := get_tree().get_first_node_in_group(Groups.PLAYER) as Node3D
+	var player := _hero() as Node3D
 	if ally == null or player == null or not menu_items(ally).has(what):
 		return
 	if what == MENU_ACT:
@@ -323,7 +322,7 @@ func next_bark() -> void:
 	var text := tr(key)
 	_entry_left = bark_seconds(text)
 	if ally != null:
-		ally.say(text, get_tree().get_first_node_in_group(Groups.PLAYER) as Node3D)
+		ally.say(text, _hero() as Node3D)
 	bark_changed.emit(who, key)
 
 
@@ -362,7 +361,7 @@ func _ally_of(who: StringName) -> BasementAlly:
 
 func _physics_process(_delta: float) -> void:
 	var plate_e := _plate_takes_e()
-	var player := _heroes.first() as Node3D
+	var player := _hero() as Node3D
 	_exit_hinted = false
 	if talking_ally() == null:
 		_tick_entry(_delta)
@@ -568,11 +567,20 @@ func _cancel_pressed() -> bool:
 	return Input.is_action_just_pressed(&"pause") or Input.is_action_just_pressed(&"ui_cancel")
 
 
+## The hero now: the group's first, kept (§11.2); made at the first read.
+func _hero() -> Node:
+	if _heroes == null:
+		_heroes = GroupList.new(get_tree(), Groups.PLAYER)
+	return _heroes.first()
+
+
 func _dead(player: Node) -> bool:
-	var health := player.get_node_or_null(^"Health") as Health
+	# The Actor's own Health (§11.2): the hero's (Player, a stand-in) is his Health child.
+	var actor := player as Actor
+	var health: Health = actor.health if actor != null else null
 	return health != null and health.is_dead()
 
 
 func _gamepad(player: Node = null) -> bool:
-	var hero := (player if player != null else get_tree().get_first_node_in_group(Groups.PLAYER)) as Hero
+	var hero := (player if player != null else _hero()) as Hero
 	return hero != null and hero.is_gamepad_mode()

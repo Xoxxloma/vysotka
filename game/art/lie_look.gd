@@ -94,7 +94,7 @@ static func still() -> bool:
 
 func _ready() -> void:
 	name = "LieLook"
-	_zones = GroupList.new(get_tree(), Groups.LIE_ZONES, FALSE_ZONE)
+	_zones = GroupList.new(get_tree(), Groups.LIE_ZONES)
 
 
 func _process(_delta: float) -> void:
