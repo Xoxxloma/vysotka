@@ -138,8 +138,8 @@ func test_done_and_failed() -> bool:
 
 
 func test_the_wall_boards_take_the_plan_boards() -> bool:
-	var plans := LedBoard.numbered(LedBoard.T2_PLANS)
-	var t2 := LedBoard.set_keys(LedBoard.T2)
+	var plans := LedBoard.numbered("BOARD_PLAN_%d")
+	var t2 := LedBoard.set_keys(&"T2")
 	for key in plans:
 		check(t2.has(key), "T2's boards take %s" % key)
 	check(t2.size() >= LedBoard.numbered("LED_T2_%d").size() + plans.size(), "T2's own and the plan boards' (%d)" % t2.size())

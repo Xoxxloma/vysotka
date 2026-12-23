@@ -181,14 +181,14 @@ func test_the_brigade_leads_to_tier_3() -> bool:
 	check(_director.on_stairs(), "the stairs")
 	check_eq(_director.run.level, 3, "level 3")
 	check(not _director.on_roof(), "not the roof")
-	check_eq(_director.board_set(), LedBoard.T3_STAIRS, "tier 3's stairs' notices")
+	check_eq(_director.board_set(), &"T3_STAIRS", "tier 3's stairs' notices")
 	check(_healed.has(20.0), "79.8 the stairs heal tier/rest_heal 20 (t3/stair_heal 0): %s" % [_healed])
 	_director.basement_talk().exit_asked.emit()
 	await physics_frames(4)
 	check_eq(_director.run.level, 3, "tier 3")
 	check_eq(_director.run.room, 1, "its room 1")
 	check_eq(_director.state, RunDirector.State.FIGHT, "a fight")
-	check_eq(_director.board_set(), LedBoard.T3_OFFICE, "§8яэ.1 tier 3's notices")
+	check_eq(_director.board_set(), &"T3_OFFICE", "§8яэ.1 tier 3's notices")
 	return true
 
 
@@ -216,7 +216,7 @@ func test_tier_3_boss_is_the_kadrovik_and_leads_to_the_roof() -> bool:
 		var desk := _arena.to_global(Vector3(OfficeRooms.BOSS_DESK.x, 0.0, OfficeRooms.BOSS_DESK.y))
 		check_near(Flat.distance(kadr.global_position, desk), 0.0, "at his desk in the middle", 0.3)
 	check(tree.get_nodes_in_group(Brigade.GROUP).is_empty() and _director.host() == null, "no Brigade, no Host")
-	check_eq(_director.board_set(), LedBoard.BOSS3, "his boards")
+	check_eq(_director.board_set(), &"BOSS3", "his boards")
 	await _clear_room()
 	await physics_frames(2)
 	check_eq(_director.state, RunDirector.State.CLEARED, "won, the run goes on")

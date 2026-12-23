@@ -40,7 +40,7 @@ const PALACE_DRESS := "res://art/palace_look.gd"
 const TABLE: Dictionary[int, Dictionary] = {
 	1: {
 		"name_key": &"", "source": &"", "routes": {}, "base": true, "boss": TRIO, "boss_sign": &"",
-		"board_stairs": &"", "board_boss": &"BOSS1", "board_rooms": &"T1", "reach": "t1", "killer": "",
+		"board_stairs": &"", "board_boss": &"BOSS1", "board_rooms": &"T1", "board_noise": {}, "board_more": {}, "reach": "t1", "killer": "",
 		"decrees": [], "decrees_apart": true, "auditor": Roles.BRUTE, "house_paths": {},
 		"postal": false, "machines": false, "vent_roles": false,
 		"music": 1, "boss_track": &"trio_boss", "workshop_rooms": false, "overclock_chance": &"aug/overclock_t1",
@@ -55,6 +55,7 @@ const TABLE: Dictionary[int, Dictionary] = {
 	2: {
 		"name_key": &"TIER_NAME_2", "source": &"tier:2", "routes": T2_ROUTES, "base": false, "boss": BRIGADE,
 		"boss_sign": &"ROUTE_T2_BOSS", "board_stairs": &"STAIRS", "board_boss": &"BOSS2", "board_rooms": &"T2",
+		"board_noise": {&"T2": &"T2", &"BOSS2": &"T2"}, "board_more": {&"T2": "BOARD_PLAN_%d"},
 		"reach": "t2", "killer": "works", "decrees": [], "decrees_apart": true, "auditor": Roles.LOADER,
 		"house_paths": T2_HOUSE_PATHS, "postal": false, "machines": true, "vent_roles": false,
 		"music": 2, "boss_track": &"", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
@@ -69,7 +70,7 @@ const TABLE: Dictionary[int, Dictionary] = {
 	3: {
 		"name_key": &"TIER_NAME_3", "source": &"tier:3", "base": false, "boss": KADROVIK, "boss_sign": &"ROUTE_T3_BOSS",
 		"routes": {"ROUTE_STAIRS": "ROUTE_T3_DEPT", "ROUTE_VENT": "ROUTE_T3_TUBE", "ROUTE_FLATS": "ROUTE_T3_ARCHIVE"},
-		"board_stairs": &"T3_STAIRS", "board_boss": &"BOSS3", "board_rooms": &"T3_OFFICE", "reach": "t3", "killer": "",
+		"board_stairs": &"T3_STAIRS", "board_boss": &"BOSS3", "board_rooms": &"T3_OFFICE", "board_noise": {}, "board_more": {}, "reach": "t3", "killer": "",
 		"decrees": [&"appointment", &"audit", &"silence", &"rush", &"overtime"], "decrees_apart": false,
 		"auditor": Roles.NOMENKLATURA, "house_paths": T2_HOUSE_PATHS, "postal": true, "machines": false, "vent_roles": true,
 		"music": 3, "boss_track": &"kadrovik_boss", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
@@ -84,7 +85,7 @@ const TABLE: Dictionary[int, Dictionary] = {
 	4: {
 		"name_key": &"TIER_NAME_4", "source": &"tier:4", "base": false, "boss": T4_STUB, "boss_sign": &"ROUTE_T4_BOSS",
 		"routes": {"ROUTE_STAIRS": "ROUTE_T4_THEATRE", "ROUTE_VENT": "ROUTE_T4_BACKSTAGE", "ROUTE_FLATS": "ROUTE_T4_PARADE"},
-		"board_stairs": &"T4_STAIRS", "board_boss": &"T4_STUB", "board_rooms": &"T4_HALL", "reach": "t4", "killer": "",
+		"board_stairs": &"T4_STAIRS", "board_boss": &"T4_STUB", "board_rooms": &"T4_HALL", "board_noise": {}, "board_more": {}, "reach": "t4", "killer": "",
 		"decrees": [&"capital", &"crowding", &"flood", &"roulette", &"jog", &"heavy"], "decrees_apart": true,
 		"auditor": Roles.NOMENKLATURA, "house_paths": {&"stairs": "T4_THEATRE", &"vent": "T4_BACKSTAGE", &"flats": "T4_PARADE"},
 		"postal": false, "machines": false, "vent_roles": true,
@@ -100,6 +101,7 @@ const TABLE: Dictionary[int, Dictionary] = {
 const ROOF: Dictionary = {
 	"name_key": &"TIER_NAME_ROOF", "source": &"tier:2", "routes": T2_ROUTES, "base": false, "boss": ROOF_BOSS,
 	"boss_sign": &"ROUTE_T2_BOSS", "board_stairs": &"STAIRS", "board_boss": &"ROOF", "board_rooms": &"ROOF",
+	"board_noise": {&"ROOF": &"ROOF"}, "board_more": {},
 	"reach": "t4", "killer": "", "decrees": [], "decrees_apart": true, "auditor": Roles.NOMENKLATURA,
 	"house_paths": T2_HOUSE_PATHS, "postal": false, "machines": false, "vent_roles": true,
 	"music": 2, "boss_track": &"", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
@@ -131,6 +133,10 @@ var boss_sign: StringName
 var board_stairs: StringName
 var board_boss: StringName
 var board_rooms: StringName
+## §8яу.37: the set of the false lines (LED_PSY_<SET>_N) its boards of a set show; a set not in it the house's (T1).
+var board_noise: Dictionary[StringName, StringName] = {}
+## §8р.1: a set's lines after its own LED_<SET>_N - a key pattern (%d from 1: tier 2's plan boards' BOARD_PLAN_N).
+var board_more: Dictionary[StringName, String] = {}
 ## How far a run that ended on it went (MetaStore's "reach", ShelterTalks); tier 1's boss room "trio".
 var reach: String
 ## The killer's kind for an enemy of its own (ShelterTalks): "works" tier 2's; "" nobody; tier 1 (base) names the
@@ -196,6 +202,10 @@ static func from_row(at: int, is_roof: bool, row: Dictionary) -> TierDef:
 	out.board_stairs = row["board_stairs"]
 	out.board_boss = row["board_boss"]
 	out.board_rooms = row["board_rooms"]
+	var noise: Dictionary = row["board_noise"]
+	out.board_noise.assign(noise)
+	var more: Dictionary = row["board_more"]
+	out.board_more.assign(more)
 	out.reach = row["reach"]
 	out.killer = row["killer"]
 	var listed: Array = row["decrees"]
@@ -223,6 +233,24 @@ static func from_row(at: int, is_roof: bool, row: Dictionary) -> TierDef:
 	out.prefix = row["prefix"]
 	out.dress = row["dress"]
 	return out
+
+
+## The false lines' set of the boards of `board_set` (board_noise of the level it is a set of); &"" the house's.
+static func noise_of(board_set: StringName) -> StringName:
+	for row: Dictionary in TABLE.values() + [ROOF]:
+		var noise: Dictionary = row["board_noise"]
+		if noise.has(board_set):
+			return noise[board_set]
+	return &""
+
+
+## The key pattern of `board_set`'s lines after its own (board_more); "" none.
+static func more_of(board_set: StringName) -> String:
+	for row: Dictionary in TABLE.values() + [ROOF]:
+		var more: Dictionary = row["board_more"]
+		if more.has(board_set):
+			return more[board_set]
+	return ""
 
 
 ## The dress of the place `id` (TierDress): of the tier whose places' prefix its id begins with, else tier 1's.

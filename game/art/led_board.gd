@@ -25,30 +25,12 @@ const POOL_ENERGY := 5.0
 const NOTICES: Array[StringName] = [&"LED_NOTICE_1", &"LED_NOTICE_2", &"LED_NOTICE_3", &"LED_NOTICE_4"]
 const INTRUDER := &"LED_INTRUDER"
 ## Rules §8р.1 (the Housekeeper's voice): the notices by place - keys LED_<SET>_<N> of the strings table, N
-## from 1 on while the table has it (set_keys()); T1 the first four (NOTICES) first, as they are.
+## from 1 on while the table has it (set_keys()); T1 the house's (no run, tier 1's rooms), the first four
+## (NOTICES) first, as they are; MENU the main menu's. A level's sets are its own (TierDef.board_*).
 const T1 := &"T1"
-const T2 := &"T2"
-const STAIRS := &"STAIRS"
-const BOSS1 := &"BOSS1"
-const BOSS2 := &"BOSS2"
-const ROOF := &"ROOF"
 const MENU := &"MENU"
-## §8яэ.1-2: tier 3's stairs, its rooms, its boss's stub; T3 alone is the Host's news (LED_T3_<N>), no set.
-const T3_STAIRS := &"T3_STAIRS"
-const T3_OFFICE := &"T3_OFFICE"
-const T3_STUB := &"T3_STUB"
-## The Kadrovik's hall (LED_BOSS3_*).
-const BOSS3 := &"BOSS3"
-## Tier 4's hall of arrival (room 0), its rooms, its boss's stub; T4 alone kept free for a row of the
-## palace's own.
-const T4_STAIRS := &"T4_STAIRS"
-const T4_HALL := &"T4_HALL"
-const T4_STUB := &"T4_STUB"
-const SETS: Array[StringName] = [T1, T2, STAIRS, BOSS1, BOSS2, ROOF, MENU, T3_STAIRS, T3_OFFICE, T3_STUB, BOSS3, T4_STAIRS, T4_HALL, T4_STUB]
 ## The most lines a set is looked for.
 const SET_MAX := 60
-## The workshops' plan boards' lines, T2's too.
-const T2_PLANS := "BOARD_PLAN_%d"
 ## §8р.2: in room 1 of each tier the intruder's attempt (story/returns + 1).
 const INTRUDER_RUN := &"LED_INTRUDER_RUN"
 ## §8р.2: the reactions to the intruder - keys LED_REACT_<KIND>_<N> (HouseVoice
@@ -513,14 +495,15 @@ static func notices_text() -> Array[String]:
 
 
 ## §8р.1: the keys of the set `set_name` - LED_<SET>_1, 2... as long as the strings table has them; T1 the
-## first four (NOTICES) first; T2's with the workshops' plan boards' after them (BOARD_PLAN_1, 2...).
+## first four (NOTICES) first; a level's set its lines after them (TierDef.board_more: tier 2's plan boards').
 static func set_keys(set_name: StringName) -> Array[StringName]:
 	var out: Array[StringName] = []
 	if set_name == T1:
 		out.append_array(NOTICES)
 	out.append_array(numbered("LED_%s_%%d" % set_name))
-	if set_name == T2:
-		out.append_array(numbered(T2_PLANS))
+	var more := TierDef.more_of(set_name)
+	if not more.is_empty():
+		out.append_array(numbered(more))
 	return out
 
 
@@ -595,10 +578,12 @@ static func _first_syllable(word: String) -> String:
 	return ""
 
 
-## §8яу.37: the `index`-th false line of the boards of the set `board_set` (T1, T2,
-## ROOF; the bosses' and the stairs' those of their tier): LED_PSY_<SET>_N in turn.
+## §8яу.37: the `index`-th false line of the boards of the set `board_set` (its level's: TierDef.board_noise;
+## else T1's): LED_PSY_<SET>_N in turn.
 static func noise_line(board_set: StringName, index: int) -> String:
-	var tier := &"T2" if [&"T2", &"BOSS2"].has(board_set) else (&"ROOF" if board_set == &"ROOF" else &"T1")
+	var tier := TierDef.noise_of(board_set)
+	if tier == &"":
+		tier = T1
 	var keys := numbered("LED_PSY_%s_%%d" % tier)
 	if keys.is_empty():
 		keys = numbered("LED_PSY_T1_%d")

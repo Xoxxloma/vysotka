@@ -188,7 +188,7 @@ func test_a_later_win_goes_up_the_stairs_to_the_roof() -> bool:
 	check(_healed.has(20.0), "79.8 the stairs heal tier/rest_heal 20 (t2/stair_heal 0): %s" % [_healed])
 	check_eq(_rooms.size(), before + 1, "room_started for the stairs")
 	check(_director.basement_exit() != null, "the way up by E")
-	check_eq(_director.board_set(), LedBoard.STAIRS, "the stairs' notices")
+	check_eq(_director.board_set(), &"STAIRS", "the stairs' notices")
 	_director.basement_talk().exit_asked.emit()
 	await physics_frames(4)
 	check_eq(_director.run.level, 3, "the roof")
@@ -198,7 +198,7 @@ func test_a_later_win_goes_up_the_stairs_to_the_roof() -> bool:
 	var info := _director.room_info()
 	check_eq(String(info.get("template", "")), String(RoomTemplates.ROOF), "§8ф.2 the roof's place")
 	check_eq(_arena.layout.id, RoofRoom.ID, "built")
-	check_eq(_director.board_set(), LedBoard.ROOF, "§8ф.3 the spire's notices: ROOF")
+	check_eq(_director.board_set(), &"ROOF", "§8ф.3 the spire's notices: ROOF")
 	check(_arena.get_doors().is_empty(), "no way out of it")
 	# §8х.1: an ending chosen - the story's next pass brings nothing and holds no roof, so the roof's
 	# time wins the run (a breakthrough's scene holds it: test_passes21, test_qa_cutscene19).

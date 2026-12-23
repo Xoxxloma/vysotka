@@ -55,7 +55,7 @@ func test_the_line_on_the_board() -> bool:
 	for index in text.length():
 		var sign := text.substr(index, 1)
 		check(LedBoard.DOTS.has(sign), "§8р.4 «%s» of the board's signs" % sign)
-	check(not LedBoard.set_keys(LedBoard.BOSS1).has(DOWN), "not among her room's notices: it never runs while she lives")
+	check(not LedBoard.set_keys(&"BOSS1").has(DOWN), "not among her room's notices: it never runs while she lives")
 	return true
 
 
@@ -68,7 +68,7 @@ func test_her_room_board_answers_her_death() -> bool:
 		await _done()
 		return true
 	for board in boards:
-		check_eq(board.notice_set, LedBoard.BOSS1, "control: her room's notices while she lives")
+		check_eq(board.notice_set, &"BOSS1", "control: her room's notices while she lives")
 		check(not board.still and board.shown != DOWN_TEXT, "control: the board runs its notices, not her death's line: «%s»" % board.shown)
 	place_player(boss.global_position + Vector3(0.0, 0.0, 3.5))
 	await physics_frames(3)

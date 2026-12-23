@@ -41,10 +41,23 @@ func _next(board: LedBoard) -> String:
 	return board.shown
 
 
+## The boards' sets: the house's, the menu's, every level's own (TierDef.board_*; the roof's too).
+static func _sets() -> Array[StringName]:
+	var out: Array[StringName] = [LedBoard.T1, LedBoard.MENU]
+	var levels: Array[TierDef] = [TierDef.from_row(0, true, TierDef.ROOF)]
+	for at in range(1, Tiers.MOST + 1):
+		levels.append(Tiers.def(at))
+	for def in levels:
+		for set_name: StringName in [def.board_stairs, def.board_boss, def.board_rooms]:
+			if set_name != &"" and not out.has(set_name):
+				out.append(set_name)
+	return out
+
+
 ## Every text of the boards' sets, reactions, leaks and the intruder's.
 static func _all_lines() -> Dictionary:
 	var out := {}
-	for set_name in LedBoard.SETS:
+	for set_name in _sets():
 		for key in LedBoard.set_keys(set_name):
 			out[key] = Strings.of(key)
 	for kind in LedBoard.REACTS:
@@ -60,7 +73,7 @@ static func _all_lines() -> Dictionary:
 # --- the texts -------------------------------------------------------------------
 
 func test_the_sets_their_sizes_t1_with_the_authors_four() -> bool:
-	var at_least := {LedBoard.T1: 12, LedBoard.T2: 12, LedBoard.STAIRS: 3, LedBoard.BOSS1: 3, LedBoard.BOSS2: 3, LedBoard.MENU: 5}
+	var at_least := {LedBoard.T1: 12, &"T2": 12, &"STAIRS": 3, &"BOSS1": 3, &"BOSS2": 3, LedBoard.MENU: 5}
 	for set_name: StringName in at_least:
 		check(LedBoard.set_keys(set_name).size() >= int(at_least[set_name]), "§8р.1 %s: %d+ lines (%d)" % [set_name, at_least[set_name], LedBoard.set_keys(set_name).size()])
 	var t1 := LedBoard.set_keys(LedBoard.T1)
@@ -261,11 +274,11 @@ func test_the_place_s_set_and_the_attempt_in_room_1() -> bool:
 	check(not board.queue.is_empty() and board.queue[0] == Strings.of(LedBoard.INTRUDER) % [1, 2], "the other rooms: as before")
 	run.room = _director.plan().size()
 	check_eq(_director.plan().type_of(run.room), Tiers.BOSS, "control: the last room the boss's")
-	check_eq(_director.board_set(), LedBoard.BOSS1, "§8р.1 the Trio's room: BOSS1")
+	check_eq(_director.board_set(), &"BOSS1", "§8р.1 the Trio's room: BOSS1")
 	run.level = 2
-	check_eq(_director.board_set(), LedBoard.BOSS2, "tier 2's boss: BOSS2")
+	check_eq(_director.board_set(), &"BOSS2", "tier 2's boss: BOSS2")
 	run.room = 0
-	check_eq(_director.board_set(), LedBoard.STAIRS, "§8р.1 the stairs: STAIRS")
+	check_eq(_director.board_set(), &"STAIRS", "§8р.1 the stairs: STAIRS")
 	run.room = 2
-	check_eq(_director.board_set(), LedBoard.T2, "§8р.1 tier 2's rooms: T2")
+	check_eq(_director.board_set(), &"T2", "§8р.1 tier 2's rooms: T2")
 	return true
