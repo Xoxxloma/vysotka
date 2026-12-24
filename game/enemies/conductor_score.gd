@@ -13,7 +13,7 @@ const WAVE := &"conductor_wave"
 const FANFARE := &"conductor_fanfare"
 const TIMPANI := &"conductor_timpani"
 ## Each attack's pair of batons (LOOK's: the strings on top, the brass, the drums below).
-const PAIR_OF: Dictionary[StringName, int] = {WAVE: LOOK.TOP, FANFARE: LOOK.MIDDLE, TIMPANI: LOOK.BOTTOM}
+const PAIR_OF: Dictionary[StringName, int] = {WAVE: LOOK.ARMS.TOP, FANFARE: LOOK.ARMS.MIDDLE, TIMPANI: LOOK.ARMS.BOTTOM}
 const PAIRS := LOOK.PAIRS
 ## The podium's round (PalaceRooms.PODIUM_RADIUS): a wave starts from its edge.
 const PODIUM_RADIUS := 1.3
