@@ -162,6 +162,7 @@ func test_the_defaults_are_the_loops_table() -> bool:
 	check_eq(Settings.aim_name(false), "мышь", "the aim: the mouse")
 	check_eq(Settings.aim_name(true), "правый стик", "the right stick")
 	check(not Settings.REBINDABLE.has(&"pause") and not Settings.REBINDABLE.has(&"drum_fire") and not Settings.REBINDABLE.has(&"drum_spin"), "§8н.15б the pause, F and R not in the settings")
+	check(SettingsScreen.BIND_ROWS.has(&"drum_fire"), "§8ящ.2 the shot has its key shown, apart from the strong strike")
 	return true
 
 
