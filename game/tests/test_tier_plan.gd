@@ -7,7 +7,7 @@
 extends TestCase
 
 const SEEDS := 300
-## R-3: the plans of §8а.2's counts built without the event room till R-3 is answered.
+## R-3: tier 1 with no soft start (§8ш.7's fight in its place).
 const R3 := &"test_tier_plan_r3"
 
 
@@ -68,16 +68,56 @@ func test_a_tier_is_eleven_rooms_by_its_rules_for_every_seed() -> bool:
 		if why != "":
 			broken.append("%d: %s %s" % [seed_value, why, types])
 	check(broken.is_empty(), "§8а.3 every seed of %d keeps the rules: %s" % [SEEDS, broken.slice(0, 3)])
-	# Till R-3 is answered: seed 7's event room stands in a fight's place (§8ш.7), §8а.2 counts
-	# 2 fights - the counts read without the event room.
-	Tuning.add_modifier(R3, &"tier/event_rooms", Tuning.Op.SET, 0.0)
+	# §8ш.1 with §8ят (R-3): seed 7's skirmishes all stand in the soft rooms - no event room, §8а.2's counts whole.
 	var plan := TierPlan.build(7)
 	var types := _types(plan)
+	check_eq(types.count(Tiers.EVENT), 0, "R-3 seed 7: its skirmishes all soft - no event room")
 	check_eq(types.count(Tiers.SKIRMISH), 3, "§8а.2 3 skirmishes")
 	check_eq(types.count(Tiers.FIGHT), 2, "2 fights")
 	check_eq(types.count(Tiers.HORDE), 1, "1 horde")
 	check_eq(types.count(Tiers.ELITE), 2, "2 elite rooms")
 	check_eq(types.size(), 11, "§8а.1 11 rooms with the 2 rests and the boss")
+	return true
+
+
+## Rules §8ш.1, §8ш.7 with §8ят (R-3): the event room in place of the first skirmish from room 4;
+## a plan of tier 1 whose skirmishes all stand in its first tier/soft_rooms fighting rooms has none - its fights stay
+## §8а.2's 2; with no soft start (tier/soft_rooms 0) that plan's event takes the fight (§8ш.7).
+func test_no_event_room_when_the_skirmishes_are_all_soft() -> bool:
+	_defaults()
+	var soft := roundi(Tuning.default_of(&"tier/soft_rooms"))
+	check_eq(soft, 3, "§8ят tier/soft_rooms 3")
+	var with_event := 0
+	var without := 0
+	var broken: Array[String] = []
+	for seed_value in SEEDS:
+		var types := _types(TierPlan.build(seed_value))
+		var ordinal := 0
+		var all_soft := true
+		for type in types:
+			if Tiers.FIGHTING.has(type):
+				ordinal += 1
+			if type == Tiers.SKIRMISH and ordinal > soft:
+				all_soft = false
+		var events := types.count(Tiers.EVENT)
+		if events == 1:
+			with_event += 1
+			# A skirmish past the soft rooms the event took (from room 4): two left, the fights whole.
+			if types.find(Tiers.EVENT) < 3 or types.count(Tiers.SKIRMISH) != 2 or types.count(Tiers.FIGHT) != 2:
+				broken.append("%d: %s" % [seed_value, types])
+		else:
+			without += 1
+			if events != 0 or not all_soft or types.count(Tiers.SKIRMISH) != 3 or types.count(Tiers.FIGHT) != 2:
+				broken.append("%d: %s" % [seed_value, types])
+	check(broken.is_empty(), "§8ш.1, R-3 the event in a skirmish's place past the soft rooms, else none: %s" % [broken.slice(0, 3)])
+	check(without > 0 and with_event > without * 4, "control: plans without the event %d, with it %d" % [without, with_event])
+	Tuning.add_modifier(R3, &"tier/soft_rooms", Tuning.Op.SET, 0.0)
+	var on_fight := 0
+	for seed_value in SEEDS:
+		var types := _types(TierPlan.build(seed_value))
+		check_eq(types.count(Tiers.EVENT), 1, "§8ш.7 tier/soft_rooms 0, seed %d: the event room" % seed_value)
+		on_fight += 1 if types.count(Tiers.FIGHT) == 1 else 0
+	check(on_fight > 0, "§8ш.7 tier/soft_rooms 0: the event in the first fight's place from room 4 when no skirmish is there: %d" % on_fight)
 	Tuning.remove_modifiers(R3)
 	return true
 

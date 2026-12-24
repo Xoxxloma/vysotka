@@ -38,9 +38,8 @@ func test_the_tier_is_built_by_its_rules_over_40_seeds() -> bool:
 	# The knobs are known once a run's scene is in.
 	await start_main(6000)
 	await finish()
-	# Till R-3 is answered: an event room in a fight's place (§8ш.7, seed 6024) leaves one fight
-	# against §8а.2's 2-3 - the plans built without the event room.
-	knob(&"tier/event_rooms", 0.0)
+	var soft := roundi(game_knob(&"tier/soft_rooms"))
+	var without := 0
 	for run_seed in range(6001, 6041):
 		var plan := _plan(run_seed)
 		check(plan != null, "control: seed %d gives a plan" % run_seed)
@@ -60,6 +59,14 @@ func test_the_tier_is_built_by_its_rules_over_40_seeds() -> bool:
 		var events := types.count(EVENT)
 		check(events <= (1 if Tuning.f(&"tier/event_rooms", 0.0) >= 0.5 else 0), "§8ш.1 one event room at most: %s" % label)
 		check(types.find(EVENT) < 0 or types.find(EVENT) >= 3, "§8ш.1 no event room in the first 3: %s" % label)
+		# R-3: no event room only where every skirmish stands in the soft rooms (§8ят: the first
+		# tier/soft_rooms fighting rooms) - an event there would take a fight.
+		if events == 0:
+			without += 1
+			var ordinal := 0
+			for type in types:
+				ordinal += 1 if MEAN_SEC.has(type) else 0
+				check(type != SKIRMISH or ordinal <= soft, "R-3 no event room with a skirmish past the soft rooms: %s" % label)
 		var skirmishes := types.count(SKIRMISH) + events + removed
 		check(skirmishes >= 3 and skirmishes <= 4, "§8a.2 3-4 skirmishes before the cut (§8ш.1 the event room one of them): %s" % label)
 		check(types.find(HORDE) >= n / 2, "§8a.3 the horde in the second half: %s" % label)
@@ -76,7 +83,7 @@ func test_the_tier_is_built_by_its_rules_over_40_seeds() -> bool:
 		check(sec <= 720.0, "§8a.3 12 minutes at most: %.1f s, %s" % [sec, label])
 		if removed > 0:
 			check(sec + MEAN_SEC[SKIRMISH] > 720.0, "§8a.3 no more skirmishes go than it takes: %.1f s with %d gone, %s" % [sec, removed, label])
-	unknob(&"tier/event_rooms")
+	check(without < 20, "control: most plans have their event room: %d of 40 without" % without)
 	return true
 
 

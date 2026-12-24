@@ -259,8 +259,8 @@ func test_two_tiers_as_before() -> bool:
 	return true
 
 
-## Tier 3's plan has the chief's room (ChiefRoom) - an elite room right before its middle rest;
-## tiers 1-2 none.
+## Tier 3's plan has the chief's room (ChiefRoom) - an elite room right before its middle rest (§8ях: the event
+## room never between them, R-113); tiers 1-2 none.
 func test_the_chief_s_room_in_tier_3_s_plan() -> bool:
 	_knob(&"run/tiers", 3.0)
 	_knob(&"run/roof", 1.0)
@@ -273,16 +273,16 @@ func test_the_chief_s_room_in_tier_3_s_plan() -> bool:
 		check_eq(chiefs.size(), 1, "seed %d: one chief's room" % (7110 + n))
 		if chiefs.size() == 1:
 			check_eq(plan.rooms[chiefs[0]]["type"], Tiers.ELITE, "an elite room")
-			# §8ях «перед средним отдыхом» (R-113): no fighting room between his room and the middle rest - §8ш.1's
-			# event room may stand there.
-			var rest := -1
-			for index in range(chiefs[0] + 1, plan.rooms.size()):
-				if plan.rooms[index]["type"] == Tiers.REST:
-					rest = index
-					break
-			check(rest > chiefs[0], "the middle rest after his room")
-			for index in range(chiefs[0] + 1, maxi(rest, chiefs[0] + 1)):
-				check(not Tiers.FIGHTING.has(plan.rooms[index]["type"]), "seed %d: no fight between him and the middle rest: %s" % [7110 + n, plan.rooms[index]["type"]])
+			# §8ях «перед средним отдыхом» read as it stands (R-113): the room right before the middle rest - no
+			# room between them, §8ш.1's event room neither.
+			check_eq(plan.rooms[chiefs[0] + 1]["type"] if chiefs[0] + 1 < plan.rooms.size() else &"", Tiers.REST, "seed %d: the middle rest right after his room" % (7110 + n))
+	# Control: the plans where the event stood right before the middle rest - it stands elsewhere now.
+	var events := 0
+	for n in 40:
+		var types: Array = TierPlan.build(7110 + n, 3).rooms.map(func(room: Dictionary) -> StringName: return room["type"])
+		events += 1 if types.has(Tiers.EVENT) else 0
+	check_eq(events, 40, "control: tier 3's event room kept on every plan")
+	for n in 8:
 		for tier in [1, 2]:
 			for room: Dictionary in TierPlan.build(7110 + n, tier).rooms:
 				check(not ChiefRoom.is_chief(room), "tier %d: none" % tier)

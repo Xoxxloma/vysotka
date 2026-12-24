@@ -148,7 +148,7 @@ func test_the_first_meeting_his_talk_then_greetings() -> bool:
 
 
 func test_left_in_the_middle_the_talk_starts_over() -> bool:
-	var who := await _in_the_event(ResidentEvents.SNITCH, 3711)
+	var who := await _in_the_event(ResidentEvents.SNITCH, 3713)
 	var talk := await _open(who) if who != null else null
 	check(talk != null and talk.lines.size() == 4, "control: the snitch's talk (3) and his deal")
 	if talk == null:
@@ -156,7 +156,7 @@ func test_left_in_the_middle_the_talk_starts_over() -> bool:
 	await _through(talk, 2)
 	check(not talk.is_waiting() and talk.index < 3, "control: stopped in the middle (line %d)" % talk.index)
 	check(not NeighbourTalks.heard(ResidentEvents.SNITCH), "37.1 not heard in the middle (the critic)")
-	who = await _in_the_event(ResidentEvents.SNITCH, 3712)
+	who = await _in_the_event(ResidentEvents.SNITCH, 3714)
 	talk = await _open(who) if who != null else null
 	check(talk != null and talk.lines.size() == 4 and talk.lines[0] == _text(ResidentEvents.SNITCH, "TALK_1"), "37.1 next time from its start")
 	return true
@@ -200,7 +200,7 @@ func test_the_queue_three_by_their_plates() -> bool:
 	check_eq(talk.names, [woman, hero, last, man, woman, hero, last, last] as Array[String], "37.1 the three by turns, the deal «Крайний»'s")
 	check(woman != "EVENT_QUEUE_NAME_WOMAN" and man != "EVENT_QUEUE_NAME_MAN", "control: their plates in the table")
 	await _through(talk)
-	for run_seed in [3732, 3733, 3734]:
+	for run_seed in [3732, 3734, 3735]:
 		who = await _in_the_event(ResidentEvents.QUEUE, run_seed)
 		talk = await _open(who) if who != null else null
 		if talk == null or talk.lines.size() != 2:

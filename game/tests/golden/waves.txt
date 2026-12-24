@@ -478,23 +478,27 @@ t1 s07 flats r02 skirmish o2 pillar_hall_v2 w2 shooter creep creep creep creep c
 t1 s07 flats r03 skirmish o3 corridor_kitchen crowd=0
 t1 s07 flats r03 skirmish o3 corridor_kitchen w1 support creep creep creep creep creep creep creep
 t1 s07 flats r03 skirmish o3 corridor_kitchen w2 shooter creep creep creep creep creep creep
-t1 s07 flats r06 elite o4 corridor_kitchen crowd=0
-t1 s07 flats r06 elite o4 corridor_kitchen w1 support* creep creep creep creep creep creep
-t1 s07 flats r06 elite o4 corridor_kitchen w2 shooter jumper creep creep creep creep
-t1 s07 flats r06 elite o4 corridor_kitchen w3 brute support support jumper creep creep brute
-t1 s07 flats r07 horde o5 kitchen_v2 crowd=0
-t1 s07 flats r07 horde o5 kitchen_v2 w1 support support creep creep creep creep creep creep creep creep
-t1 s07 flats r07 horde o5 kitchen_v2 w2 shooter shooter support support creep creep creep creep creep creep
-t1 s07 flats r07 horde o5 kitchen_v2 w3 brute support support creep creep creep creep creep creep brute
-t1 s07 flats r07 horde o5 kitchen_v2 w4 kamikaze jumper brute creep creep creep creep creep creep creep creep creep brute
-t1 s07 flats r08 elite o6 pillar_hall_v2 crowd=0
-t1 s07 flats r08 elite o6 pillar_hall_v2 w1 shooter* support creep creep creep creep creep
-t1 s07 flats r08 elite o6 pillar_hall_v2 w2 shooter jumper creep creep creep creep
-t1 s07 flats r08 elite o6 pillar_hall_v2 w3 brute jumper kamikaze creep creep creep brute
-t1 s07 flats r09 fight o7 corridor_kitchen crowd=0
-t1 s07 flats r09 fight o7 corridor_kitchen w1 creep creep creep creep creep creep creep creep
-t1 s07 flats r09 fight o7 corridor_kitchen w2 shooter shooter creep creep creep creep creep creep
-t1 s07 flats r09 fight o7 corridor_kitchen w3 jumper kamikaze brute support creep creep creep creep brute
+t1 s07 flats r04 fight o4 kitchen_v2 crowd=0
+t1 s07 flats r04 fight o4 kitchen_v2 w1 creep creep creep creep creep creep creep creep
+t1 s07 flats r04 fight o4 kitchen_v2 w2 shooter shooter jumper creep creep creep creep creep
+t1 s07 flats r04 fight o4 kitchen_v2 w3 brute jumper creep creep creep creep brute
+t1 s07 flats r06 elite o5 corridor_kitchen crowd=0
+t1 s07 flats r06 elite o5 corridor_kitchen w1 support* creep creep creep creep creep creep
+t1 s07 flats r06 elite o5 corridor_kitchen w2 shooter creep creep creep creep creep
+t1 s07 flats r06 elite o5 corridor_kitchen w3 brute support support creep creep creep brute
+t1 s07 flats r07 horde o6 kitchen_v2 crowd=0
+t1 s07 flats r07 horde o6 kitchen_v2 w1 support support creep creep creep creep creep creep creep creep
+t1 s07 flats r07 horde o6 kitchen_v2 w2 shooter shooter support support jumper creep creep creep creep creep
+t1 s07 flats r07 horde o6 kitchen_v2 w3 brute support support creep creep creep creep creep creep brute
+t1 s07 flats r07 horde o6 kitchen_v2 w4 kamikaze jumper brute kamikaze creep creep creep creep creep creep creep creep brute
+t1 s07 flats r08 elite o7 pillar_hall_v2 crowd=0
+t1 s07 flats r08 elite o7 pillar_hall_v2 w1 shooter* support creep creep creep creep creep
+t1 s07 flats r08 elite o7 pillar_hall_v2 w2 shooter creep creep creep creep creep
+t1 s07 flats r08 elite o7 pillar_hall_v2 w3 brute creep creep creep creep creep brute
+t1 s07 flats r09 fight o8 corridor_kitchen crowd=0
+t1 s07 flats r09 fight o8 corridor_kitchen w1 creep creep creep creep creep creep creep creep
+t1 s07 flats r09 fight o8 corridor_kitchen w2 shooter shooter jumper creep creep creep creep creep
+t1 s07 flats r09 fight o8 corridor_kitchen w3 jumper kamikaze brute support jumper creep creep creep brute
 t1 s07 stairs r01 skirmish o1 corridor_t crowd=0
 t1 s07 stairs r01 skirmish o1 corridor_t w1 creep creep creep creep creep creep creep creep creep creep
 t1 s07 stairs r01 skirmish o1 corridor_t w2 shooter creep creep creep creep creep creep creep creep
@@ -504,23 +508,27 @@ t1 s07 stairs r02 skirmish o2 gallery_v2 w2 shooter creep creep creep creep cree
 t1 s07 stairs r03 skirmish o3 corridor_l crowd=0
 t1 s07 stairs r03 skirmish o3 corridor_l w1 creep creep creep creep creep creep creep creep creep creep
 t1 s07 stairs r03 skirmish o3 corridor_l w2 shooter support support creep creep creep creep creep creep
-t1 s07 stairs r06 elite o4 gallery_v2 crowd=0
-t1 s07 stairs r06 elite o4 gallery_v2 w1 shooter* creep creep creep creep creep creep creep creep
-t1 s07 stairs r06 elite o4 gallery_v2 w2 shooter support support jumper creep creep creep creep
-t1 s07 stairs r06 elite o4 gallery_v2 w3 brute jumper creep creep creep creep creep creep brute
-t1 s07 stairs r07 horde o5 corridor_l crowd=0
-t1 s07 stairs r07 horde o5 corridor_l w1 creep creep creep creep creep creep creep creep creep creep creep creep creep
-t1 s07 stairs r07 horde o5 corridor_l w2 shooter shooter creep creep creep creep creep creep creep creep creep creep
-t1 s07 stairs r07 horde o5 corridor_l w3 brute support support creep creep creep creep creep creep creep creep creep brute
-t1 s07 stairs r07 horde o5 corridor_l w4 jumper jumper brute creep creep creep creep creep creep creep creep creep creep creep creep brute
-t1 s07 stairs r08 elite o6 wide_corridor crowd=0
-t1 s07 stairs r08 elite o6 wide_corridor w1 support* creep creep creep creep creep creep creep creep
-t1 s07 stairs r08 elite o6 wide_corridor w2 shooter jumper creep creep creep creep creep creep
-t1 s07 stairs r08 elite o6 wide_corridor w3 brute support support jumper kamikaze creep creep creep brute
-t1 s07 stairs r09 fight o7 corridor_t crowd=0
-t1 s07 stairs r09 fight o7 corridor_t w1 support support creep creep creep creep creep creep creep creep
-t1 s07 stairs r09 fight o7 corridor_t w2 shooter shooter support creep creep creep creep creep creep creep
-t1 s07 stairs r09 fight o7 corridor_t w3 jumper kamikaze brute creep creep creep creep creep creep creep brute
+t1 s07 stairs r04 fight o4 wide_corridor crowd=0
+t1 s07 stairs r04 fight o4 wide_corridor w1 creep creep creep creep creep creep creep creep creep creep
+t1 s07 stairs r04 fight o4 wide_corridor w2 shooter shooter jumper creep creep creep creep creep creep creep
+t1 s07 stairs r04 fight o4 wide_corridor w3 brute creep creep creep creep creep creep creep brute
+t1 s07 stairs r06 elite o5 gallery_v2 crowd=0
+t1 s07 stairs r06 elite o5 gallery_v2 w1 shooter* creep creep creep creep creep creep creep creep
+t1 s07 stairs r06 elite o5 gallery_v2 w2 shooter support support creep creep creep creep creep
+t1 s07 stairs r06 elite o5 gallery_v2 w3 brute creep creep creep creep creep creep creep brute
+t1 s07 stairs r07 horde o6 corridor_l crowd=0
+t1 s07 stairs r07 horde o6 corridor_l w1 creep creep creep creep creep creep creep creep creep creep creep creep creep
+t1 s07 stairs r07 horde o6 corridor_l w2 shooter shooter jumper creep creep creep creep creep creep creep creep creep
+t1 s07 stairs r07 horde o6 corridor_l w3 brute support support jumper creep creep creep creep creep creep creep creep brute
+t1 s07 stairs r07 horde o6 corridor_l w4 jumper jumper brute kamikaze creep creep creep creep creep creep creep creep creep creep creep brute
+t1 s07 stairs r08 elite o7 wide_corridor crowd=0
+t1 s07 stairs r08 elite o7 wide_corridor w1 support* creep creep creep creep creep creep creep creep
+t1 s07 stairs r08 elite o7 wide_corridor w2 shooter creep creep creep creep creep creep creep
+t1 s07 stairs r08 elite o7 wide_corridor w3 brute support support creep creep creep creep creep brute
+t1 s07 stairs r09 fight o8 corridor_t crowd=0
+t1 s07 stairs r09 fight o8 corridor_t w1 support support creep creep creep creep creep creep creep creep
+t1 s07 stairs r09 fight o8 corridor_t w2 shooter shooter support jumper creep creep creep creep creep creep
+t1 s07 stairs r09 fight o8 corridor_t w3 jumper kamikaze brute jumper creep creep creep creep creep creep brute
 t1 s07 vent r01 skirmish o1 vent_ducts crowd=0
 t1 s07 vent r01 skirmish o1 vent_ducts w1 creep creep creep creep creep creep
 t1 s07 vent r01 skirmish o1 vent_ducts w2 shooter creep creep creep creep
@@ -530,23 +538,27 @@ t1 s07 vent r02 skirmish o2 vent_box w2 shooter creep creep creep creep
 t1 s07 vent r03 skirmish o3 tech_floor crowd=0
 t1 s07 vent r03 skirmish o3 tech_floor w1 creep creep creep creep creep creep
 t1 s07 vent r03 skirmish o3 tech_floor w2 shooter support creep creep creep
-t1 s07 vent r06 elite o4 tech_floor crowd=0
-t1 s07 vent r06 elite o4 tech_floor w1 creep* creep creep creep creep
-t1 s07 vent r06 elite o4 tech_floor w2 shooter support jumper creep creep
-t1 s07 vent r06 elite o4 tech_floor w3 brute jumper creep creep brute
-t1 s07 vent r07 horde o5 vent_ducts crowd=0
-t1 s07 vent r07 horde o5 vent_ducts w1 creep creep creep creep creep creep creep
-t1 s07 vent r07 horde o5 vent_ducts w2 shooter shooter support creep creep creep creep creep
-t1 s07 vent r07 horde o5 vent_ducts w3 brute support creep creep creep creep brute
-t1 s07 vent r07 horde o5 vent_ducts w4 kamikaze brute support support creep creep creep creep brute
-t1 s07 vent r08 elite o6 vent_box crowd=0
-t1 s07 vent r08 elite o6 vent_box w1 support* support creep creep creep
-t1 s07 vent r08 elite o6 vent_box w2 shooter jumper creep creep creep
-t1 s07 vent r08 elite o6 vent_box w3 brute jumper kamikaze creep brute
-t1 s07 vent r09 fight o7 tech_floor crowd=0
-t1 s07 vent r09 fight o7 tech_floor w1 support creep creep creep creep creep
-t1 s07 vent r09 fight o7 tech_floor w2 shooter shooter creep creep creep creep
-t1 s07 vent r09 fight o7 tech_floor w3 jumper jumper brute support support creep brute
+t1 s07 vent r04 fight o4 vent_ducts crowd=0
+t1 s07 vent r04 fight o4 vent_ducts w1 creep creep creep creep creep creep
+t1 s07 vent r04 fight o4 vent_ducts w2 shooter shooter jumper creep creep creep
+t1 s07 vent r04 fight o4 vent_ducts w3 brute creep creep creep brute
+t1 s07 vent r06 elite o5 tech_floor crowd=0
+t1 s07 vent r06 elite o5 tech_floor w1 creep* creep creep creep creep
+t1 s07 vent r06 elite o5 tech_floor w2 shooter support creep creep creep
+t1 s07 vent r06 elite o5 tech_floor w3 brute creep creep creep brute
+t1 s07 vent r07 horde o6 vent_ducts crowd=0
+t1 s07 vent r07 horde o6 vent_ducts w1 creep creep creep creep creep creep creep
+t1 s07 vent r07 horde o6 vent_ducts w2 shooter shooter support jumper creep creep creep creep
+t1 s07 vent r07 horde o6 vent_ducts w3 brute support jumper creep creep creep brute
+t1 s07 vent r07 horde o6 vent_ducts w4 kamikaze brute support support kamikaze creep creep creep brute
+t1 s07 vent r08 elite o7 vent_box crowd=0
+t1 s07 vent r08 elite o7 vent_box w1 support* support creep creep creep
+t1 s07 vent r08 elite o7 vent_box w2 shooter creep creep creep creep
+t1 s07 vent r08 elite o7 vent_box w3 brute creep creep creep brute
+t1 s07 vent r09 fight o8 tech_floor crowd=0
+t1 s07 vent r09 fight o8 tech_floor w1 support creep creep creep creep creep
+t1 s07 vent r09 fight o8 tech_floor w2 shooter shooter jumper creep creep creep
+t1 s07 vent r09 fight o8 tech_floor w3 jumper jumper brute support support jumper brute
 t1 s08 flats r01 fight o1 kitchen_v2 crowd=0
 t1 s08 flats r01 fight o1 kitchen_v2 w1 creep creep creep creep creep creep creep creep
 t1 s08 flats r01 fight o1 kitchen_v2 w2 shooter shooter creep creep creep creep creep creep
@@ -1447,17 +1459,17 @@ t3 s02 flats r01 skirmish o1 t3_archive w2 department typist shredder courier co
 t3 s02 flats r02 elite o2 t3_corridor_t crowd=0
 t3 s02 flats r02 elite o2 t3_corridor_t w1 shredder* department typist copier copier
 t3 s02 flats r02 elite o2 t3_corridor_t w2 department typist shredder copier shredder department department
-t3 s02 flats r03 elite o3 t3_corridor_l crowd=0
-t3 s02 flats r03 elite o3 t3_corridor_l w1 chief
-t3 s02 flats r06 horde o4 t3_corridor_l crowd=0
-t3 s02 flats r06 horde o4 t3_corridor_l w1 department typist typist copier shredder copier copier department department
-t3 s02 flats r06 horde o4 t3_corridor_l w2 department typist typist shredder shredder shredder department department
-t3 s02 flats r06 horde o4 t3_corridor_l w3 typist department department department typist typist
-t3 s02 flats r06 horde o4 t3_corridor_l w4 typist department department department department department department typist typist
-t3 s02 flats r07 fight o5 t3_archive crowd=1
-t3 s02 flats r07 fight o5 t3_archive w1 department typist typist typist typist
-t3 s02 flats r07 fight o5 t3_archive w2 department department typist typist typist typist
-t3 s02 flats r07 fight o5 t3_archive w3 department typist typist typist typist typist
+t3 s02 flats r03 fight o3 t3_corridor_l crowd=0
+t3 s02 flats r03 fight o3 t3_corridor_l w1 department typist copier shredder copier department department
+t3 s02 flats r03 fight o3 t3_corridor_l w2 department department typist shredder shredder copier department
+t3 s02 flats r03 fight o3 t3_corridor_l w3 typist shredder department department department
+t3 s02 flats r04 elite o4 t3_archive crowd=0
+t3 s02 flats r04 elite o4 t3_archive w1 chief
+t3 s02 flats r06 horde o5 t3_corridor_l crowd=0
+t3 s02 flats r06 horde o5 t3_corridor_l w1 department typist typist copier shredder copier copier department department
+t3 s02 flats r06 horde o5 t3_corridor_l w2 department typist typist shredder shredder shredder department department
+t3 s02 flats r06 horde o5 t3_corridor_l w3 typist department department department typist typist
+t3 s02 flats r06 horde o5 t3_corridor_l w4 typist department department department department department department typist typist
 t3 s02 flats r08 fight o6 t3_corridor_t crowd=0
 t3 s02 flats r08 fight o6 t3_corridor_t w1 department typist copier shredder copier department department
 t3 s02 flats r08 fight o6 t3_corridor_t w2 department typist shredder shredder shredder copier department department
@@ -1472,17 +1484,17 @@ t3 s02 stairs r01 skirmish o1 t3_dept_hall w2 department typist shredder courier
 t3 s02 stairs r02 elite o2 t3_reception crowd=0
 t3 s02 stairs r02 elite o2 t3_reception w1 nomenklatura* department typist courier shredder copier department department
 t3 s02 stairs r02 elite o2 t3_reception w2 department typist copier shredder shredder courier department department
-t3 s02 stairs r03 elite o3 t3_meeting_hall crowd=0
-t3 s02 stairs r03 elite o3 t3_meeting_hall w1 chief
-t3 s02 stairs r06 horde o4 t3_meeting_hall crowd=0
-t3 s02 stairs r06 horde o4 t3_meeting_hall w1 department department typist typist nomenklatura courier shredder courier shredder copier copier copier department
-t3 s02 stairs r06 horde o4 t3_meeting_hall w2 department department typist typist courier nomenklatura courier shredder department
-t3 s02 stairs r06 horde o4 t3_meeting_hall w3 department typist typist nomenklatura department department department
-t3 s02 stairs r06 horde o4 t3_meeting_hall w4 department department department typist typist department department department department department department
-t3 s02 stairs r07 fight o5 t3_dept_hall crowd=0
-t3 s02 stairs r07 fight o5 t3_dept_hall w1 department typist typist copier shredder nomenklatura nomenklatura copier copier department department
-t3 s02 stairs r07 fight o5 t3_dept_hall w2 department typist courier shredder nomenklatura shredder department department
-t3 s02 stairs r07 fight o5 t3_dept_hall w3 department department typist courier courier courier department
+t3 s02 stairs r03 fight o3 t3_meeting_hall crowd=0
+t3 s02 stairs r03 fight o3 t3_meeting_hall w1 department department typist typist nomenklatura shredder courier copier copier department
+t3 s02 stairs r03 fight o3 t3_meeting_hall w2 department department typist courier courier courier shredder department
+t3 s02 stairs r03 fight o3 t3_meeting_hall w3 typist nomenklatura nomenklatura shredder department department department
+t3 s02 stairs r04 elite o4 t3_dept_hall crowd=0
+t3 s02 stairs r04 elite o4 t3_dept_hall w1 chief
+t3 s02 stairs r06 horde o5 t3_meeting_hall crowd=0
+t3 s02 stairs r06 horde o5 t3_meeting_hall w1 department department typist typist nomenklatura courier shredder courier shredder copier copier copier department
+t3 s02 stairs r06 horde o5 t3_meeting_hall w2 department department typist typist courier nomenklatura courier shredder department
+t3 s02 stairs r06 horde o5 t3_meeting_hall w3 department typist typist nomenklatura department department department
+t3 s02 stairs r06 horde o5 t3_meeting_hall w4 department department department typist typist department department department department department department
 t3 s02 stairs r08 fight o6 t3_reception crowd=0
 t3 s02 stairs r08 fight o6 t3_reception w1 department department typist typist nomenklatura shredder courier copier copier copier department
 t3 s02 stairs r08 fight o6 t3_reception w2 department typist courier shredder nomenklatura nomenklatura department department
@@ -1497,17 +1509,17 @@ t3 s02 vent r01 skirmish o1 t2_cable_tunnel w2 welder shock shock shock
 t3 s02 vent r02 elite o2 t2_vent_box crowd=0
 t3 s02 vent r02 elite o2 t2_vent_box w1 welder* inspector shock shock
 t3 s02 vent r02 elite o2 t2_vent_box w2 welder inspector shock
-t3 s02 vent r03 elite o3 t2_tech_floor crowd=0
-t3 s02 vent r03 elite o3 t2_tech_floor w1 chief
-t3 s02 vent r06 horde o4 t2_tech_floor crowd=0
-t3 s02 vent r06 horde o4 t2_tech_floor w1 inspector loader shock shock shock
-t3 s02 vent r06 horde o4 t2_tech_floor w2 welder welder inspector shock shock shock
-t3 s02 vent r06 horde o4 t2_tech_floor w3 loader inspector welder shock shock shock
-t3 s02 vent r06 horde o4 t2_tech_floor w4 inspector loader welder loader shock shock shock
-t3 s02 vent r07 fight o5 t2_cable_tunnel crowd=0
-t3 s02 vent r07 fight o5 t2_cable_tunnel w1 inspector loader shock shock
-t3 s02 vent r07 fight o5 t2_cable_tunnel w2 welder welder inspector shock shock
-t3 s02 vent r07 fight o5 t2_cable_tunnel w3 inspector welder loader shock shock shock
+t3 s02 vent r03 fight o3 t2_tech_floor crowd=0
+t3 s02 vent r03 fight o3 t2_tech_floor w1 inspector welder shock shock
+t3 s02 vent r03 fight o3 t2_tech_floor w2 welder welder inspector shock shock
+t3 s02 vent r03 fight o3 t2_tech_floor w3 inspector welder shock shock
+t3 s02 vent r04 elite o4 t2_cable_tunnel crowd=0
+t3 s02 vent r04 elite o4 t2_cable_tunnel w1 chief
+t3 s02 vent r06 horde o5 t2_tech_floor crowd=0
+t3 s02 vent r06 horde o5 t2_tech_floor w1 inspector loader shock shock shock
+t3 s02 vent r06 horde o5 t2_tech_floor w2 welder welder inspector shock shock shock
+t3 s02 vent r06 horde o5 t2_tech_floor w3 loader inspector welder shock shock shock
+t3 s02 vent r06 horde o5 t2_tech_floor w4 inspector loader welder loader shock shock shock
 t3 s02 vent r08 fight o6 t2_vent_box crowd=0
 t3 s02 vent r08 fight o6 t2_vent_box w1 inspector loader shock shock
 t3 s02 vent r08 fight o6 t2_vent_box w2 welder welder inspector shock shock
@@ -1748,16 +1760,15 @@ t3 s06 flats r02 skirmish o2 t3_corridor_t crowd=1
 t3 s06 flats r02 skirmish o2 t3_corridor_t w1 department typist shredder copier copier department department department typist shredder department
 t3 s06 flats r02 skirmish o2 t3_corridor_t w2 department typist shredder copier shredder department department department typist shredder shredder
 t3 s06 flats r03 elite o3 t3_corridor_l crowd=0
-t3 s06 flats r03 elite o3 t3_corridor_l w1 chief
-t3 s06 flats r06 horde o4 t3_corridor_l crowd=0
-t3 s06 flats r06 horde o4 t3_corridor_l w1 department typist typist shredder copier shredder shredder department department
-t3 s06 flats r06 horde o4 t3_corridor_l w2 department typist typist shredder copier copier department department
-t3 s06 flats r06 horde o4 t3_corridor_l w3 typist department department department typist typist
-t3 s06 flats r06 horde o4 t3_corridor_l w4 typist department department department department department department typist typist
-t3 s06 flats r07 fight o5 t3_archive crowd=1
-t3 s06 flats r07 fight o5 t3_archive w1 department typist typist typist typist
-t3 s06 flats r07 fight o5 t3_archive w2 department department typist typist typist typist
-t3 s06 flats r07 fight o5 t3_archive w3 department typist typist typist typist typist
+t3 s06 flats r03 elite o3 t3_corridor_l w1 shredder* department typist copier shredder department department
+t3 s06 flats r03 elite o3 t3_corridor_l w2 department typist copier copier shredder department department
+t3 s06 flats r04 elite o4 t3_archive crowd=0
+t3 s06 flats r04 elite o4 t3_archive w1 chief
+t3 s06 flats r06 horde o5 t3_corridor_l crowd=0
+t3 s06 flats r06 horde o5 t3_corridor_l w1 department typist typist shredder copier shredder shredder department department
+t3 s06 flats r06 horde o5 t3_corridor_l w2 department typist typist shredder copier copier department department
+t3 s06 flats r06 horde o5 t3_corridor_l w3 typist department department department typist typist
+t3 s06 flats r06 horde o5 t3_corridor_l w4 typist department department department department department department typist typist
 t3 s06 flats r08 elite o6 t3_corridor_t crowd=0
 t3 s06 flats r08 elite o6 t3_corridor_t w1 shredder* department typist copier shredder department department
 t3 s06 flats r08 elite o6 t3_corridor_t w2 department typist shredder shredder copier department department
@@ -1773,16 +1784,15 @@ t3 s06 stairs r02 skirmish o2 t3_reception crowd=0
 t3 s06 stairs r02 skirmish o2 t3_reception w1 department department typist typist shredder nomenklatura copier copier department
 t3 s06 stairs r02 skirmish o2 t3_reception w2 department typist shredder courier shredder department department
 t3 s06 stairs r03 elite o3 t3_meeting_hall crowd=0
-t3 s06 stairs r03 elite o3 t3_meeting_hall w1 chief
-t3 s06 stairs r06 horde o4 t3_meeting_hall crowd=0
-t3 s06 stairs r06 horde o4 t3_meeting_hall w1 department department typist typist nomenklatura shredder courier courier nomenklatura copier copier copier department
-t3 s06 stairs r06 horde o4 t3_meeting_hall w2 department department typist typist nomenklatura shredder shredder courier department
-t3 s06 stairs r06 horde o4 t3_meeting_hall w3 department typist typist courier department department department
-t3 s06 stairs r06 horde o4 t3_meeting_hall w4 department department department typist typist department department department department department department
-t3 s06 stairs r07 fight o5 t3_dept_hall crowd=0
-t3 s06 stairs r07 fight o5 t3_dept_hall w1 department department typist typist nomenklatura shredder copier copier copier department
-t3 s06 stairs r07 fight o5 t3_dept_hall w2 department typist nomenklatura courier shredder department department
-t3 s06 stairs r07 fight o5 t3_dept_hall w3 department typist shredder nomenklatura courier courier courier department department
+t3 s06 stairs r03 elite o3 t3_meeting_hall w1 nomenklatura* department typist courier courier
+t3 s06 stairs r03 elite o3 t3_meeting_hall w2 department typist courier nomenklatura nomenklatura shredder copier department department
+t3 s06 stairs r04 elite o4 t3_dept_hall crowd=0
+t3 s06 stairs r04 elite o4 t3_dept_hall w1 chief
+t3 s06 stairs r06 horde o5 t3_meeting_hall crowd=0
+t3 s06 stairs r06 horde o5 t3_meeting_hall w1 department department typist typist nomenklatura shredder courier courier nomenklatura copier copier copier department
+t3 s06 stairs r06 horde o5 t3_meeting_hall w2 department department typist typist nomenklatura shredder shredder courier department
+t3 s06 stairs r06 horde o5 t3_meeting_hall w3 department typist typist courier department department department
+t3 s06 stairs r06 horde o5 t3_meeting_hall w4 department department department typist typist department department department department department department
 t3 s06 stairs r08 elite o6 t3_reception crowd=0
 t3 s06 stairs r08 elite o6 t3_reception w1 nomenklatura* department typist courier shredder courier department department
 t3 s06 stairs r08 elite o6 t3_reception w2 department typist shredder courier department department
@@ -1798,16 +1808,15 @@ t3 s06 vent r02 skirmish o2 t2_vent_box crowd=0
 t3 s06 vent r02 skirmish o2 t2_vent_box w1 inspector shock shock shock
 t3 s06 vent r02 skirmish o2 t2_vent_box w2 welder inspector shock shock
 t3 s06 vent r03 elite o3 t2_tech_floor crowd=0
-t3 s06 vent r03 elite o3 t2_tech_floor w1 chief
-t3 s06 vent r06 horde o4 t2_tech_floor crowd=0
-t3 s06 vent r06 horde o4 t2_tech_floor w1 inspector loader shock shock shock
-t3 s06 vent r06 horde o4 t2_tech_floor w2 welder welder inspector shock shock shock
-t3 s06 vent r06 horde o4 t2_tech_floor w3 loader inspector welder shock shock shock
-t3 s06 vent r06 horde o4 t2_tech_floor w4 inspector loader welder loader shock shock shock
-t3 s06 vent r07 fight o5 t2_cable_tunnel crowd=0
-t3 s06 vent r07 fight o5 t2_cable_tunnel w1 inspector welder shock shock
-t3 s06 vent r07 fight o5 t2_cable_tunnel w2 welder welder inspector shock shock
-t3 s06 vent r07 fight o5 t2_cable_tunnel w3 inspector loader shock shock shock
+t3 s06 vent r03 elite o3 t2_tech_floor w1 shock* inspector welder shock
+t3 s06 vent r03 elite o3 t2_tech_floor w2 welder inspector shock
+t3 s06 vent r04 elite o4 t2_cable_tunnel crowd=0
+t3 s06 vent r04 elite o4 t2_cable_tunnel w1 chief
+t3 s06 vent r06 horde o5 t2_tech_floor crowd=0
+t3 s06 vent r06 horde o5 t2_tech_floor w1 inspector loader shock shock shock
+t3 s06 vent r06 horde o5 t2_tech_floor w2 welder welder inspector shock shock shock
+t3 s06 vent r06 horde o5 t2_tech_floor w3 loader inspector welder shock shock shock
+t3 s06 vent r06 horde o5 t2_tech_floor w4 inspector loader welder loader shock shock shock
 t3 s06 vent r08 elite o6 t2_vent_box crowd=0
 t3 s06 vent r08 elite o6 t2_vent_box w1 welder* inspector shock shock
 t3 s06 vent r08 elite o6 t2_vent_box w2 welder inspector shock
@@ -1899,16 +1908,15 @@ t3 s08 flats r02 fight o2 t3_corridor_t crowd=0
 t3 s08 flats r02 fight o2 t3_corridor_t w1 department typist copier shredder shredder department department
 t3 s08 flats r02 fight o2 t3_corridor_t w2 department department typist shredder copier copier department
 t3 s08 flats r02 fight o2 t3_corridor_t w3 typist shredder department department department
-t3 s08 flats r03 elite o3 t3_corridor_l crowd=0
-t3 s08 flats r03 elite o3 t3_corridor_l w1 chief
-t3 s08 flats r06 elite o4 t3_corridor_l crowd=0
-t3 s08 flats r06 elite o4 t3_corridor_l w1 shredder* department typist copier shredder department department
-t3 s08 flats r06 elite o4 t3_corridor_l w2 department typist copier shredder copier department department
-t3 s08 flats r06 elite o4 t3_corridor_l w3 department typist shredder department department
-t3 s08 flats r07 fight o5 t3_archive crowd=0
-t3 s08 flats r07 fight o5 t3_archive w1 department typist nomenklatura shredder courier copier copier department department
-t3 s08 flats r07 fight o5 t3_archive w2 department typist nomenklatura nomenklatura
-t3 s08 flats r07 fight o5 t3_archive w3 department typist courier shredder courier courier department department
+t3 s08 flats r03 skirmish o3 t3_corridor_l crowd=1
+t3 s08 flats r03 skirmish o3 t3_corridor_l w1 department typist shredder copier shredder department department department typist shredder shredder
+t3 s08 flats r03 skirmish o3 t3_corridor_l w2 department typist copier shredder copier department department department typist shredder department
+t3 s08 flats r04 elite o4 t3_archive crowd=0
+t3 s08 flats r04 elite o4 t3_archive w1 chief
+t3 s08 flats r06 elite o5 t3_corridor_l crowd=0
+t3 s08 flats r06 elite o5 t3_corridor_l w1 shredder* department typist copier shredder department department
+t3 s08 flats r06 elite o5 t3_corridor_l w2 department typist copier shredder copier department department
+t3 s08 flats r06 elite o5 t3_corridor_l w3 department typist shredder department department
 t3 s08 flats r08 elite o6 t3_corridor_t crowd=1
 t3 s08 flats r08 elite o6 t3_corridor_t w1 shredder* department typist typist typist
 t3 s08 flats r08 elite o6 t3_corridor_t w2 department department typist typist typist
@@ -1926,16 +1934,15 @@ t3 s08 stairs r02 fight o2 t3_reception crowd=0
 t3 s08 stairs r02 fight o2 t3_reception w1 department department typist typist nomenklatura shredder copier copier copier department
 t3 s08 stairs r02 fight o2 t3_reception w2 department department typist shredder shredder courier department
 t3 s08 stairs r02 fight o2 t3_reception w3 typist shredder courier courier courier department department department
-t3 s08 stairs r03 elite o3 t3_meeting_hall crowd=0
-t3 s08 stairs r03 elite o3 t3_meeting_hall w1 chief
-t3 s08 stairs r06 elite o4 t3_meeting_hall crowd=0
-t3 s08 stairs r06 elite o4 t3_meeting_hall w1 shredder* department typist nomenklatura copier nomenklatura copier
-t3 s08 stairs r06 elite o4 t3_meeting_hall w2 department typist nomenklatura courier courier courier
-t3 s08 stairs r06 elite o4 t3_meeting_hall w3 department typist courier shredder shredder department department
-t3 s08 stairs r07 fight o5 t3_dept_hall crowd=0
-t3 s08 stairs r07 fight o5 t3_dept_hall w1 department department typist typist shredder courier nomenklatura copier copier copier department
-t3 s08 stairs r07 fight o5 t3_dept_hall w2 department typist shredder shredder nomenklatura department department
-t3 s08 stairs r07 fight o5 t3_dept_hall w3 department typist nomenklatura courier courier courier
+t3 s08 stairs r03 skirmish o3 t3_meeting_hall crowd=0
+t3 s08 stairs r03 skirmish o3 t3_meeting_hall w1 department department typist typist shredder courier nomenklatura copier department
+t3 s08 stairs r03 skirmish o3 t3_meeting_hall w2 department typist courier courier shredder department department
+t3 s08 stairs r04 elite o4 t3_dept_hall crowd=0
+t3 s08 stairs r04 elite o4 t3_dept_hall w1 chief
+t3 s08 stairs r06 elite o5 t3_meeting_hall crowd=0
+t3 s08 stairs r06 elite o5 t3_meeting_hall w1 shredder* department typist nomenklatura copier nomenklatura copier
+t3 s08 stairs r06 elite o5 t3_meeting_hall w2 department typist nomenklatura courier courier courier
+t3 s08 stairs r06 elite o5 t3_meeting_hall w3 department typist courier shredder shredder department department
 t3 s08 stairs r08 elite o6 t3_reception crowd=0
 t3 s08 stairs r08 elite o6 t3_reception w1 nomenklatura* department typist courier copier nomenklatura copier
 t3 s08 stairs r08 elite o6 t3_reception w2 department typist courier shredder shredder nomenklatura department department
@@ -1953,16 +1960,15 @@ t3 s08 vent r02 fight o2 t2_vent_box crowd=0
 t3 s08 vent r02 fight o2 t2_vent_box w1 inspector shock shock shock
 t3 s08 vent r02 fight o2 t2_vent_box w2 welder welder inspector shock shock
 t3 s08 vent r02 fight o2 t2_vent_box w3 inspector shock shock shock
-t3 s08 vent r03 elite o3 t2_tech_floor crowd=0
-t3 s08 vent r03 elite o3 t2_tech_floor w1 chief
-t3 s08 vent r06 elite o4 t2_tech_floor crowd=0
-t3 s08 vent r06 elite o4 t2_tech_floor w1 welder* inspector shock shock
-t3 s08 vent r06 elite o4 t2_tech_floor w2 welder inspector shock
-t3 s08 vent r06 elite o4 t2_tech_floor w3 loader inspector shock shock
-t3 s08 vent r07 fight o5 t2_cable_tunnel crowd=0
-t3 s08 vent r07 fight o5 t2_cable_tunnel w1 inspector loader shock shock
-t3 s08 vent r07 fight o5 t2_cable_tunnel w2 welder welder inspector shock shock
-t3 s08 vent r07 fight o5 t2_cable_tunnel w3 inspector welder loader shock shock shock
+t3 s08 vent r03 skirmish o3 t2_tech_floor crowd=0
+t3 s08 vent r03 skirmish o3 t2_tech_floor w1 inspector welder shock shock
+t3 s08 vent r03 skirmish o3 t2_tech_floor w2 welder inspector shock shock
+t3 s08 vent r04 elite o4 t2_cable_tunnel crowd=0
+t3 s08 vent r04 elite o4 t2_cable_tunnel w1 chief
+t3 s08 vent r06 elite o5 t2_tech_floor crowd=0
+t3 s08 vent r06 elite o5 t2_tech_floor w1 welder* inspector shock shock
+t3 s08 vent r06 elite o5 t2_tech_floor w2 welder inspector shock
+t3 s08 vent r06 elite o5 t2_tech_floor w3 loader inspector shock shock
 t3 s08 vent r08 elite o6 t2_vent_box crowd=0
 t3 s08 vent r08 elite o6 t2_vent_box w1 loader* inspector shock shock
 t3 s08 vent r08 elite o6 t2_vent_box w2 welder inspector shock
@@ -1980,15 +1986,14 @@ t3 s09 flats r02 skirmish o2 t3_corridor_t crowd=0
 t3 s09 flats r02 skirmish o2 t3_corridor_t w1 department typist shredder copier shredder department department
 t3 s09 flats r02 skirmish o2 t3_corridor_t w2 department typist copier shredder copier department department
 t3 s09 flats r03 elite o3 t3_corridor_l crowd=0
-t3 s09 flats r03 elite o3 t3_corridor_l w1 chief
-t3 s09 flats r06 elite o4 t3_corridor_l crowd=1
-t3 s09 flats r06 elite o4 t3_corridor_l w1 shredder* department typist copier shredder department department department typist shredder department
-t3 s09 flats r06 elite o4 t3_corridor_l w2 department typist copier shredder shredder department department department typist shredder shredder
-t3 s09 flats r06 elite o4 t3_corridor_l w3 department typist copier department department department typist department
-t3 s09 flats r07 fight o5 t3_archive crowd=0
-t3 s09 flats r07 fight o5 t3_archive w1 department typist courier shredder nomenklatura copier department department
-t3 s09 flats r07 fight o5 t3_archive w2 department typist shredder shredder nomenklatura courier department department
-t3 s09 flats r07 fight o5 t3_archive w3 department typist shredder courier courier department department
+t3 s09 flats r03 elite o3 t3_corridor_l w1 shredder* department typist copier shredder department department
+t3 s09 flats r03 elite o3 t3_corridor_l w2 department typist shredder copier shredder department department
+t3 s09 flats r04 elite o4 t3_archive crowd=0
+t3 s09 flats r04 elite o4 t3_archive w1 chief
+t3 s09 flats r06 elite o5 t3_corridor_l crowd=1
+t3 s09 flats r06 elite o5 t3_corridor_l w1 shredder* department typist copier shredder department department department typist shredder department
+t3 s09 flats r06 elite o5 t3_corridor_l w2 department typist copier shredder shredder department department department typist shredder shredder
+t3 s09 flats r06 elite o5 t3_corridor_l w3 department typist copier department department department typist department
 t3 s09 flats r08 horde o6 t3_corridor_t crowd=1
 t3 s09 flats r08 horde o6 t3_corridor_t w1 department typist typist copier shredder shredder copier department department department typist typist shredder shredder
 t3 s09 flats r08 horde o6 t3_corridor_t w2 department typist typist copier shredder shredder department department department typist typist shredder
@@ -2005,16 +2010,15 @@ t3 s09 stairs r01 fight o1 t3_dept_hall w3 typist courier department department 
 t3 s09 stairs r02 skirmish o2 t3_reception crowd=0
 t3 s09 stairs r02 skirmish o2 t3_reception w1 department department typist typist shredder nomenklatura courier copier copier department
 t3 s09 stairs r02 skirmish o2 t3_reception w2 department typist shredder shredder department department
-t3 s09 stairs r03 elite o3 t3_meeting_hall crowd=0
-t3 s09 stairs r03 elite o3 t3_meeting_hall w1 chief
-t3 s09 stairs r06 elite o4 t3_meeting_hall crowd=0
-t3 s09 stairs r06 elite o4 t3_meeting_hall w1 nomenklatura* department typist copier courier nomenklatura copier copier
-t3 s09 stairs r06 elite o4 t3_meeting_hall w2 department typist shredder nomenklatura shredder department department
-t3 s09 stairs r06 elite o4 t3_meeting_hall w3 department typist courier courier shredder department department
-t3 s09 stairs r07 fight o5 t3_dept_hall crowd=0
-t3 s09 stairs r07 fight o5 t3_dept_hall w1 department department typist typist nomenklatura copier shredder copier copier department
-t3 s09 stairs r07 fight o5 t3_dept_hall w2 department typist nomenklatura shredder nomenklatura shredder courier department department
-t3 s09 stairs r07 fight o5 t3_dept_hall w3 department typist courier courier courier
+t3 s09 stairs r03 elite o3 t3_meeting_hall crowd=1
+t3 s09 stairs r03 elite o3 t3_meeting_hall w1 shredder* department typist nomenklatura courier nomenklatura copier department typist nomenklatura courier
+t3 s09 stairs r03 elite o3 t3_meeting_hall w2 department typist courier nomenklatura shredder department department department typist courier nomenklatura
+t3 s09 stairs r04 elite o4 t3_dept_hall crowd=0
+t3 s09 stairs r04 elite o4 t3_dept_hall w1 chief
+t3 s09 stairs r06 elite o5 t3_meeting_hall crowd=0
+t3 s09 stairs r06 elite o5 t3_meeting_hall w1 nomenklatura* department typist copier courier nomenklatura copier copier
+t3 s09 stairs r06 elite o5 t3_meeting_hall w2 department typist shredder nomenklatura shredder department department
+t3 s09 stairs r06 elite o5 t3_meeting_hall w3 department typist courier courier shredder department department
 t3 s09 stairs r08 horde o6 t3_reception crowd=1
 t3 s09 stairs r08 horde o6 t3_reception w1 department department typist typist typist typist typist typist typist
 t3 s09 stairs r08 horde o6 t3_reception w2 department department typist typist typist typist typist typist typist
@@ -2032,15 +2036,14 @@ t3 s09 vent r02 skirmish o2 t2_vent_box crowd=0
 t3 s09 vent r02 skirmish o2 t2_vent_box w1 inspector shock shock shock
 t3 s09 vent r02 skirmish o2 t2_vent_box w2 welder inspector shock shock
 t3 s09 vent r03 elite o3 t2_tech_floor crowd=0
-t3 s09 vent r03 elite o3 t2_tech_floor w1 chief
-t3 s09 vent r06 elite o4 t2_tech_floor crowd=0
-t3 s09 vent r06 elite o4 t2_tech_floor w1 welder* inspector shock shock
-t3 s09 vent r06 elite o4 t2_tech_floor w2 welder inspector shock
-t3 s09 vent r06 elite o4 t2_tech_floor w3 loader inspector shock shock
-t3 s09 vent r07 fight o5 t2_cable_tunnel crowd=0
-t3 s09 vent r07 fight o5 t2_cable_tunnel w1 inspector welder shock shock
-t3 s09 vent r07 fight o5 t2_cable_tunnel w2 welder welder inspector shock shock
-t3 s09 vent r07 fight o5 t2_cable_tunnel w3 inspector loader shock shock shock
+t3 s09 vent r03 elite o3 t2_tech_floor w1 shock* inspector welder shock
+t3 s09 vent r03 elite o3 t2_tech_floor w2 welder inspector shock
+t3 s09 vent r04 elite o4 t2_cable_tunnel crowd=0
+t3 s09 vent r04 elite o4 t2_cable_tunnel w1 chief
+t3 s09 vent r06 elite o5 t2_tech_floor crowd=0
+t3 s09 vent r06 elite o5 t2_tech_floor w1 welder* inspector shock shock
+t3 s09 vent r06 elite o5 t2_tech_floor w2 welder inspector shock
+t3 s09 vent r06 elite o5 t2_tech_floor w3 loader inspector shock shock
 t3 s09 vent r08 horde o6 t2_vent_box crowd=0
 t3 s09 vent r08 horde o6 t2_vent_box w1 inspector welder shock shock shock
 t3 s09 vent r08 horde o6 t2_vent_box w2 welder welder inspector shock shock shock
@@ -2057,24 +2060,25 @@ t3 s10 flats r01 fight o1 t3_archive w3 typist shredder shredder department depa
 t3 s10 flats r02 elite o2 t3_corridor_t crowd=1
 t3 s10 flats r02 elite o2 t3_corridor_t w1 shredder* department typist typist typist
 t3 s10 flats r02 elite o2 t3_corridor_t w2 department typist typist typist typist
-t3 s10 flats r03 elite o3 t3_corridor_l crowd=0
-t3 s10 flats r03 elite o3 t3_corridor_l w1 chief
-t3 s10 flats r06 fight o4 t3_corridor_l crowd=0
-t3 s10 flats r06 fight o4 t3_corridor_l w1 department typist shredder copier shredder department department
-t3 s10 flats r06 fight o4 t3_corridor_l w2 department typist copier shredder shredder copier department department
-t3 s10 flats r06 fight o4 t3_corridor_l w3 department typist department department department department
-t3 s10 flats r07 elite o5 t3_archive crowd=0
-t3 s10 flats r07 elite o5 t3_archive w1 shredder* department typist courier nomenklatura copier
-t3 s10 flats r07 elite o5 t3_archive w2 department typist nomenklatura shredder courier department department
-t3 s10 flats r07 elite o5 t3_archive w3 department typist courier shredder department department
-t3 s10 flats r08 horde o6 t3_corridor_t crowd=1
-t3 s10 flats r08 horde o6 t3_corridor_t w1 department typist typist shredder copier shredder shredder department department department typist typist shredder shredder
-t3 s10 flats r08 horde o6 t3_corridor_t w2 department typist typist copier shredder copier department department department typist typist shredder
-t3 s10 flats r08 horde o6 t3_corridor_t w3 typist department department department typist typist typist department department
-t3 s10 flats r08 horde o6 t3_corridor_t w4 typist department department department department department department typist typist typist department department department department
-t3 s10 flats r09 skirmish o7 t3_corridor_l crowd=0
-t3 s10 flats r09 skirmish o7 t3_corridor_l w1 department typist shredder copier shredder department department
-t3 s10 flats r09 skirmish o7 t3_corridor_l w2 department typist shredder copier copier department department
+t3 s10 flats r03 fight o3 t3_corridor_l crowd=0
+t3 s10 flats r03 fight o3 t3_corridor_l w1 department typist copier shredder copier department department
+t3 s10 flats r03 fight o3 t3_corridor_l w2 department department typist shredder shredder copier department
+t3 s10 flats r03 fight o3 t3_corridor_l w3 typist shredder department department department
+t3 s10 flats r04 elite o4 t3_archive crowd=0
+t3 s10 flats r04 elite o4 t3_archive w1 chief
+t3 s10 flats r06 fight o5 t3_corridor_l crowd=0
+t3 s10 flats r06 fight o5 t3_corridor_l w1 department typist shredder copier shredder department department
+t3 s10 flats r06 fight o5 t3_corridor_l w2 department typist copier shredder shredder copier department department
+t3 s10 flats r06 fight o5 t3_corridor_l w3 department typist department department department department
+t3 s10 flats r07 elite o6 t3_archive crowd=0
+t3 s10 flats r07 elite o6 t3_archive w1 shredder* department typist courier nomenklatura copier
+t3 s10 flats r07 elite o6 t3_archive w2 department typist nomenklatura shredder courier department department
+t3 s10 flats r07 elite o6 t3_archive w3 department typist courier shredder department department
+t3 s10 flats r08 horde o7 t3_corridor_t crowd=1
+t3 s10 flats r08 horde o7 t3_corridor_t w1 department typist typist shredder copier shredder shredder department department department typist typist shredder shredder
+t3 s10 flats r08 horde o7 t3_corridor_t w2 department typist typist copier shredder copier department department department typist typist shredder
+t3 s10 flats r08 horde o7 t3_corridor_t w3 typist department department department typist typist typist department department
+t3 s10 flats r08 horde o7 t3_corridor_t w4 typist department department department department department department typist typist typist department department department department
 t3 s10 stairs r01 fight o1 t3_dept_hall crowd=0
 t3 s10 stairs r01 fight o1 t3_dept_hall w1 department department typist typist shredder courier courier department
 t3 s10 stairs r01 fight o1 t3_dept_hall w2 department department typist courier courier shredder shredder department
@@ -2082,24 +2086,25 @@ t3 s10 stairs r01 fight o1 t3_dept_hall w3 typist shredder department department
 t3 s10 stairs r02 elite o2 t3_reception crowd=0
 t3 s10 stairs r02 elite o2 t3_reception w1 nomenklatura* department typist shredder courier shredder department department
 t3 s10 stairs r02 elite o2 t3_reception w2 department typist shredder shredder courier copier department department
-t3 s10 stairs r03 elite o3 t3_meeting_hall crowd=0
-t3 s10 stairs r03 elite o3 t3_meeting_hall w1 chief
-t3 s10 stairs r06 fight o4 t3_meeting_hall crowd=0
-t3 s10 stairs r06 fight o4 t3_meeting_hall w1 department typist typist shredder nomenklatura copier nomenklatura copier copier department department
-t3 s10 stairs r06 fight o4 t3_meeting_hall w2 department typist courier nomenklatura shredder shredder department department
-t3 s10 stairs r06 fight o4 t3_meeting_hall w3 department department typist courier courier courier department
-t3 s10 stairs r07 elite o5 t3_dept_hall crowd=1
-t3 s10 stairs r07 elite o5 t3_dept_hall w1 nomenklatura* department typist courier shredder nomenklatura copier copier department department department typist courier shredder nomenklatura
-t3 s10 stairs r07 elite o5 t3_dept_hall w2 department typist nomenklatura courier shredder department department department typist nomenklatura courier
-t3 s10 stairs r07 elite o5 t3_dept_hall w3 department typist courier courier shredder department department department typist courier courier
-t3 s10 stairs r08 horde o6 t3_reception crowd=0
-t3 s10 stairs r08 horde o6 t3_reception w1 department department typist typist copier courier shredder nomenklatura courier copier copier department
-t3 s10 stairs r08 horde o6 t3_reception w2 department typist typist courier shredder nomenklatura courier department department
-t3 s10 stairs r08 horde o6 t3_reception w3 department typist typist shredder nomenklatura department department department department
-t3 s10 stairs r08 horde o6 t3_reception w4 department department department department typist typist department department department department department typist
-t3 s10 stairs r09 skirmish o7 t3_meeting_hall crowd=0
-t3 s10 stairs r09 skirmish o7 t3_meeting_hall w1 department department typist typist copier shredder nomenklatura department
-t3 s10 stairs r09 skirmish o7 t3_meeting_hall w2 department typist courier nomenklatura nomenklatura shredder department department
+t3 s10 stairs r03 fight o3 t3_meeting_hall crowd=1
+t3 s10 stairs r03 fight o3 t3_meeting_hall w1 department department typist typist courier nomenklatura shredder copier copier department department department typist typist courier
+t3 s10 stairs r03 fight o3 t3_meeting_hall w2 department department typist nomenklatura nomenklatura shredder department department department typist nomenklatura
+t3 s10 stairs r03 fight o3 t3_meeting_hall w3 typist shredder courier courier courier department department department typist shredder courier courier
+t3 s10 stairs r04 elite o4 t3_dept_hall crowd=0
+t3 s10 stairs r04 elite o4 t3_dept_hall w1 chief
+t3 s10 stairs r06 fight o5 t3_meeting_hall crowd=0
+t3 s10 stairs r06 fight o5 t3_meeting_hall w1 department typist typist shredder nomenklatura copier nomenklatura copier copier department department
+t3 s10 stairs r06 fight o5 t3_meeting_hall w2 department typist courier nomenklatura shredder shredder department department
+t3 s10 stairs r06 fight o5 t3_meeting_hall w3 department department typist courier courier courier department
+t3 s10 stairs r07 elite o6 t3_dept_hall crowd=1
+t3 s10 stairs r07 elite o6 t3_dept_hall w1 nomenklatura* department typist courier shredder nomenklatura copier copier department department department typist courier shredder nomenklatura
+t3 s10 stairs r07 elite o6 t3_dept_hall w2 department typist nomenklatura courier shredder department department department typist nomenklatura courier
+t3 s10 stairs r07 elite o6 t3_dept_hall w3 department typist courier courier shredder department department department typist courier courier
+t3 s10 stairs r08 horde o7 t3_reception crowd=0
+t3 s10 stairs r08 horde o7 t3_reception w1 department department typist typist copier courier shredder nomenklatura courier copier copier department
+t3 s10 stairs r08 horde o7 t3_reception w2 department typist typist courier shredder nomenklatura courier department department
+t3 s10 stairs r08 horde o7 t3_reception w3 department typist typist shredder nomenklatura department department department department
+t3 s10 stairs r08 horde o7 t3_reception w4 department department department department typist typist department department department department department typist
 t3 s10 vent r01 fight o1 t2_cable_tunnel crowd=0
 t3 s10 vent r01 fight o1 t2_cable_tunnel w1 shock shock shock shock
 t3 s10 vent r01 fight o1 t2_cable_tunnel w2 welder welder shock shock shock
@@ -2107,24 +2112,25 @@ t3 s10 vent r01 fight o1 t2_cable_tunnel w3 shock shock shock shock
 t3 s10 vent r02 elite o2 t2_vent_box crowd=0
 t3 s10 vent r02 elite o2 t2_vent_box w1 welder* inspector shock shock
 t3 s10 vent r02 elite o2 t2_vent_box w2 welder inspector shock
-t3 s10 vent r03 elite o3 t2_tech_floor crowd=0
-t3 s10 vent r03 elite o3 t2_tech_floor w1 chief
-t3 s10 vent r06 fight o4 t2_tech_floor crowd=0
-t3 s10 vent r06 fight o4 t2_tech_floor w1 inspector loader shock shock
-t3 s10 vent r06 fight o4 t2_tech_floor w2 welder welder inspector shock shock
-t3 s10 vent r06 fight o4 t2_tech_floor w3 inspector welder loader shock shock shock
-t3 s10 vent r07 elite o5 t2_cable_tunnel crowd=0
-t3 s10 vent r07 elite o5 t2_cable_tunnel w1 welder* inspector shock shock
-t3 s10 vent r07 elite o5 t2_cable_tunnel w2 welder inspector shock
-t3 s10 vent r07 elite o5 t2_cable_tunnel w3 loader inspector shock shock
-t3 s10 vent r08 horde o6 t2_vent_box crowd=0
-t3 s10 vent r08 horde o6 t2_vent_box w1 inspector welder shock shock shock
-t3 s10 vent r08 horde o6 t2_vent_box w2 welder welder inspector shock shock shock
-t3 s10 vent r08 horde o6 t2_vent_box w3 loader inspector loader shock shock shock
-t3 s10 vent r08 horde o6 t2_vent_box w4 inspector welder loader loader welder shock shock shock
-t3 s10 vent r09 skirmish o7 t2_tech_floor crowd=0
-t3 s10 vent r09 skirmish o7 t2_tech_floor w1 inspector shock shock shock
-t3 s10 vent r09 skirmish o7 t2_tech_floor w2 welder inspector loader shock
+t3 s10 vent r03 fight o3 t2_tech_floor crowd=0
+t3 s10 vent r03 fight o3 t2_tech_floor w1 inspector welder shock shock
+t3 s10 vent r03 fight o3 t2_tech_floor w2 welder welder inspector shock shock
+t3 s10 vent r03 fight o3 t2_tech_floor w3 inspector welder shock shock
+t3 s10 vent r04 elite o4 t2_cable_tunnel crowd=0
+t3 s10 vent r04 elite o4 t2_cable_tunnel w1 chief
+t3 s10 vent r06 fight o5 t2_tech_floor crowd=0
+t3 s10 vent r06 fight o5 t2_tech_floor w1 inspector loader shock shock
+t3 s10 vent r06 fight o5 t2_tech_floor w2 welder welder inspector shock shock
+t3 s10 vent r06 fight o5 t2_tech_floor w3 inspector welder loader shock shock shock
+t3 s10 vent r07 elite o6 t2_cable_tunnel crowd=0
+t3 s10 vent r07 elite o6 t2_cable_tunnel w1 welder* inspector shock shock
+t3 s10 vent r07 elite o6 t2_cable_tunnel w2 welder inspector shock
+t3 s10 vent r07 elite o6 t2_cable_tunnel w3 loader inspector shock shock
+t3 s10 vent r08 horde o7 t2_vent_box crowd=0
+t3 s10 vent r08 horde o7 t2_vent_box w1 inspector welder shock shock shock
+t3 s10 vent r08 horde o7 t2_vent_box w2 welder welder inspector shock shock shock
+t3 s10 vent r08 horde o7 t2_vent_box w3 loader inspector loader shock shock shock
+t3 s10 vent r08 horde o7 t2_vent_box w4 inspector welder loader loader welder shock shock shock
 t4 s01 flats r01 skirmish o1 t4_gallery_v2 crowd=0
 t4 s01 flats r01 skirmish o1 t4_gallery_v2 w1 corps_ballet corps_ballet violinist ballerina trumpeter
 t4 s01 flats r01 skirmish o1 t4_gallery_v2 w2 corps_ballet corps_ballet violinist trumpeter trumpeter

@@ -236,7 +236,7 @@ t1 s06 walk [vent vent vent vent] : fight//vent skirmish//vent skirmish//vent el
 t1 s07 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t1 s07 r02 {decree= fork_after=1 ordinal=2 second_half=0 type=skirmish}
 t1 s07 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
-t1 s07 r04 {decree= fork_after=0 ordinal=4 second_half=0 type=event}
+t1 s07 r04 {decree= fork_after=0 ordinal=4 second_half=0 type=fight}
 t1 s07 r05 {decree= fork_after=1 ordinal=0 second_half=1 type=rest}
 t1 s07 r06 {decree= fork_after=0 ordinal=5 second_half=1 type=elite}
 t1 s07 r07 {decree= fork_after=1 ordinal=6 second_half=1 type=horde}
@@ -244,34 +244,34 @@ t1 s07 r08 {decree= fork_after=0 ordinal=7 second_half=1 type=elite}
 t1 s07 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=fight}
 t1 s07 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t1 s07 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
-t1 s07 size=11 forks=[2 5 7] skirmishes_out=0 first=flats mean=472.500
-t1 s07 walk [flats flats flats flats] : skirmish//flats skirmish//flats skirmish//flats event//flats rest//flats elite//flats horde/crowding/flats elite//flats fight/capital/flats rest_boss//flats boss//flats
-t1 s07 walk [flats flats flats stairs] : skirmish//flats skirmish//flats skirmish//flats event//flats rest//flats elite//flats horde/crowding/flats elite//stairs skirmish//stairs fight/capital/stairs rest_boss//stairs boss//stairs
-t1 s07 walk [flats flats flats vent] : skirmish//flats skirmish//flats skirmish//flats event//flats rest//flats elite//flats horde/crowding/flats elite//vent skirmish//vent rest_boss//vent boss//vent
-t1 s07 walk [flats flats stairs flats] : skirmish//flats skirmish//flats skirmish//flats event//flats rest//flats skirmish//stairs elite//stairs horde/crowding/stairs elite//flats fight/capital/flats rest_boss//flats boss//flats
-t1 s07 walk [flats flats stairs stairs] : skirmish//flats skirmish//flats skirmish//flats event//flats rest//flats skirmish//stairs elite//stairs horde/crowding/stairs skirmish//stairs elite//stairs fight/capital/stairs rest_boss//stairs boss//stairs
-t1 s07 walk [flats flats stairs vent] : skirmish//flats skirmish//flats skirmish//flats event//flats rest//flats skirmish//stairs elite//stairs horde/crowding/stairs elite//vent skirmish//vent rest_boss//vent boss//vent
-t1 s07 walk [flats flats vent flats] : skirmish//flats skirmish//flats skirmish//flats event//flats rest//flats elite//vent horde//vent elite//flats fight/capital/flats rest_boss//flats boss//flats
-t1 s07 walk [flats flats vent stairs] : skirmish//flats skirmish//flats skirmish//flats event//flats rest//flats elite//vent horde//vent elite//stairs skirmish//stairs fight/capital/stairs rest_boss//stairs boss//stairs
-t1 s07 walk [flats flats vent vent] : skirmish//flats skirmish//flats skirmish//flats event//flats rest//flats elite//vent horde//vent elite//vent skirmish//vent rest_boss//vent boss//vent
-t1 s07 walk [flats stairs flats flats] : skirmish//flats skirmish//flats skirmish//stairs event//stairs skirmish//stairs skirmish//stairs rest//stairs elite//flats horde/crowding/flats elite//flats fight/capital/flats rest_boss//flats boss//flats
-t1 s07 walk [flats stairs flats stairs] : skirmish//flats skirmish//flats skirmish//stairs event//stairs skirmish//stairs skirmish//stairs rest//stairs elite//flats horde/crowding/flats elite//stairs skirmish//stairs fight/capital/stairs rest_boss//stairs boss//stairs
-t1 s07 walk [flats stairs flats vent] : skirmish//flats skirmish//flats skirmish//stairs event//stairs skirmish//stairs skirmish//stairs rest//stairs elite//flats horde/crowding/flats elite//vent skirmish//vent rest_boss//vent boss//vent
-t1 s07 walk [flats stairs stairs flats] : skirmish//flats skirmish//flats skirmish//stairs event//stairs skirmish//stairs skirmish//stairs rest//stairs elite//stairs skirmish//stairs horde/crowding/stairs elite//flats fight/capital/flats rest_boss//flats boss//flats
-t1 s07 walk [flats stairs stairs stairs] : skirmish//flats skirmish//flats skirmish//stairs event//stairs skirmish//stairs skirmish//stairs rest//stairs elite//stairs skirmish//stairs horde/crowding/stairs skirmish//stairs elite//stairs fight/capital/stairs rest_boss//stairs boss//stairs
-t1 s07 walk [flats stairs stairs vent] : skirmish//flats skirmish//flats skirmish//stairs event//stairs skirmish//stairs skirmish//stairs rest//stairs elite//stairs skirmish//stairs horde/crowding/stairs elite//vent skirmish//vent rest_boss//vent boss//vent
-t1 s07 walk [flats stairs vent flats] : skirmish//flats skirmish//flats skirmish//stairs event//stairs skirmish//stairs skirmish//stairs rest//stairs elite//vent horde//vent elite//flats fight/capital/flats rest_boss//flats boss//flats
-t1 s07 walk [flats stairs vent stairs] : skirmish//flats skirmish//flats skirmish//stairs event//stairs skirmish//stairs skirmish//stairs rest//stairs elite//vent horde//vent elite//stairs skirmish//stairs fight/capital/stairs rest_boss//stairs boss//stairs
-t1 s07 walk [flats stairs vent vent] : skirmish//flats skirmish//flats skirmish//stairs event//stairs skirmish//stairs skirmish//stairs rest//stairs elite//vent horde//vent elite//vent skirmish//vent rest_boss//vent boss//vent
-t1 s07 walk [flats vent flats flats] : skirmish//flats skirmish//flats skirmish//vent event//vent rest//vent elite//flats horde/crowding/flats elite//flats fight/capital/flats rest_boss//flats boss//flats
-t1 s07 walk [flats vent flats stairs] : skirmish//flats skirmish//flats skirmish//vent event//vent rest//vent elite//flats horde/crowding/flats elite//stairs skirmish//stairs fight/capital/stairs rest_boss//stairs boss//stairs
-t1 s07 walk [flats vent flats vent] : skirmish//flats skirmish//flats skirmish//vent event//vent rest//vent elite//flats horde/crowding/flats elite//vent skirmish//vent rest_boss//vent boss//vent
-t1 s07 walk [flats vent stairs flats] : skirmish//flats skirmish//flats skirmish//vent event//vent rest//vent skirmish//stairs elite//stairs horde/crowding/stairs elite//flats fight/capital/flats rest_boss//flats boss//flats
-t1 s07 walk [flats vent stairs stairs] : skirmish//flats skirmish//flats skirmish//vent event//vent rest//vent skirmish//stairs elite//stairs horde/crowding/stairs skirmish//stairs elite//stairs fight/capital/stairs rest_boss//stairs boss//stairs
-t1 s07 walk [flats vent stairs vent] : skirmish//flats skirmish//flats skirmish//vent event//vent rest//vent skirmish//stairs elite//stairs horde/crowding/stairs elite//vent skirmish//vent rest_boss//vent boss//vent
-t1 s07 walk [flats vent vent flats] : skirmish//flats skirmish//flats skirmish//vent event//vent rest//vent elite//vent horde//vent elite//flats fight/capital/flats rest_boss//flats boss//flats
-t1 s07 walk [flats vent vent stairs] : skirmish//flats skirmish//flats skirmish//vent event//vent rest//vent elite//vent horde//vent elite//stairs skirmish//stairs fight/capital/stairs rest_boss//stairs boss//stairs
-t1 s07 walk [flats vent vent vent] : skirmish//flats skirmish//flats skirmish//vent event//vent rest//vent elite//vent horde//vent elite//vent skirmish//vent rest_boss//vent boss//vent
+t1 s07 size=11 forks=[2 5 7] skirmishes_out=0 first=flats mean=547.500
+t1 s07 walk [flats flats flats flats] : skirmish//flats skirmish//flats skirmish//flats elite//flats rest//flats elite//flats horde/capital/flats elite//flats fight/crowding/flats rest_boss//flats boss//flats
+t1 s07 walk [flats flats flats stairs] : skirmish//flats skirmish//flats skirmish//flats elite//flats rest//flats elite//flats horde/capital/flats elite//stairs skirmish//stairs fight/crowding/stairs rest_boss//stairs boss//stairs
+t1 s07 walk [flats flats flats vent] : skirmish//flats skirmish//flats skirmish//flats elite//flats rest//flats elite//flats horde/capital/flats elite//vent skirmish//vent rest_boss//vent boss//vent
+t1 s07 walk [flats flats stairs flats] : skirmish//flats skirmish//flats skirmish//flats elite//flats rest//flats skirmish//stairs elite//stairs horde/capital/stairs elite//flats fight/crowding/flats rest_boss//flats boss//flats
+t1 s07 walk [flats flats stairs stairs] : skirmish//flats skirmish//flats skirmish//flats elite//flats rest//flats skirmish//stairs elite//stairs horde/capital/stairs skirmish//stairs elite//stairs fight/crowding/stairs rest_boss//stairs boss//stairs
+t1 s07 walk [flats flats stairs vent] : skirmish//flats skirmish//flats skirmish//flats elite//flats rest//flats skirmish//stairs elite//stairs horde/capital/stairs elite//vent skirmish//vent rest_boss//vent boss//vent
+t1 s07 walk [flats flats vent flats] : skirmish//flats skirmish//flats skirmish//flats elite//flats rest//flats elite//vent horde//vent elite//flats fight/crowding/flats rest_boss//flats boss//flats
+t1 s07 walk [flats flats vent stairs] : skirmish//flats skirmish//flats skirmish//flats elite//flats rest//flats elite//vent horde//vent elite//stairs skirmish//stairs fight/crowding/stairs rest_boss//stairs boss//stairs
+t1 s07 walk [flats flats vent vent] : skirmish//flats skirmish//flats skirmish//flats elite//flats rest//flats elite//vent horde//vent elite//vent skirmish//vent rest_boss//vent boss//vent
+t1 s07 walk [flats stairs flats flats] : skirmish//flats skirmish//flats skirmish//stairs fight/crowding/stairs skirmish//stairs rest//stairs elite//flats horde/capital/flats elite//flats fight//flats rest_boss//flats boss//flats
+t1 s07 walk [flats stairs flats stairs] : skirmish//flats skirmish//flats skirmish//stairs fight/crowding/stairs skirmish//stairs rest//stairs elite//flats horde/capital/flats skirmish//stairs elite//stairs fight//stairs rest_boss//stairs boss//stairs
+t1 s07 walk [flats stairs flats vent] : skirmish//flats skirmish//flats skirmish//stairs fight/crowding/stairs skirmish//stairs rest//stairs elite//flats horde/capital/flats elite//vent skirmish//vent rest_boss//vent boss//vent
+t1 s07 walk [flats stairs stairs flats] : skirmish//flats skirmish//flats skirmish//stairs fight/crowding/stairs skirmish//stairs rest//stairs elite//stairs skirmish//stairs horde/capital/stairs elite//flats fight//flats rest_boss//flats boss//flats
+t1 s07 walk [flats stairs stairs stairs] : skirmish//flats skirmish//flats skirmish//stairs fight/crowding/stairs skirmish//stairs rest//stairs elite//stairs skirmish//stairs horde/capital/stairs elite//stairs skirmish//stairs fight//stairs rest_boss//stairs boss//stairs
+t1 s07 walk [flats stairs stairs vent] : skirmish//flats skirmish//flats skirmish//stairs fight/crowding/stairs skirmish//stairs rest//stairs elite//stairs skirmish//stairs horde/capital/stairs elite//vent skirmish//vent rest_boss//vent boss//vent
+t1 s07 walk [flats stairs vent flats] : skirmish//flats skirmish//flats skirmish//stairs fight/crowding/stairs skirmish//stairs rest//stairs elite//vent horde//vent elite//flats fight/capital/flats rest_boss//flats boss//flats
+t1 s07 walk [flats stairs vent stairs] : skirmish//flats skirmish//flats skirmish//stairs fight/crowding/stairs skirmish//stairs rest//stairs elite//vent horde//vent skirmish//stairs elite//stairs fight/capital/stairs rest_boss//stairs boss//stairs
+t1 s07 walk [flats stairs vent vent] : skirmish//flats skirmish//flats skirmish//stairs fight/crowding/stairs skirmish//stairs rest//stairs elite//vent horde//vent elite//vent skirmish//vent rest_boss//vent boss//vent
+t1 s07 walk [flats vent flats flats] : skirmish//flats skirmish//flats skirmish//vent skirmish//vent rest//vent elite//flats horde/capital/flats elite//flats fight/crowding/flats rest_boss//flats boss//flats
+t1 s07 walk [flats vent flats stairs] : skirmish//flats skirmish//flats skirmish//vent skirmish//vent rest//vent elite//flats horde/capital/flats elite//stairs skirmish//stairs fight/crowding/stairs rest_boss//stairs boss//stairs
+t1 s07 walk [flats vent flats vent] : skirmish//flats skirmish//flats skirmish//vent skirmish//vent rest//vent elite//flats horde/capital/flats elite//vent skirmish//vent rest_boss//vent boss//vent
+t1 s07 walk [flats vent stairs flats] : skirmish//flats skirmish//flats skirmish//vent skirmish//vent rest//vent skirmish//stairs elite//stairs horde/capital/stairs elite//flats fight/crowding/flats rest_boss//flats boss//flats
+t1 s07 walk [flats vent stairs stairs] : skirmish//flats skirmish//flats skirmish//vent skirmish//vent rest//vent skirmish//stairs elite//stairs horde/capital/stairs skirmish//stairs elite//stairs fight/crowding/stairs rest_boss//stairs boss//stairs
+t1 s07 walk [flats vent stairs vent] : skirmish//flats skirmish//flats skirmish//vent skirmish//vent rest//vent skirmish//stairs elite//stairs horde/capital/stairs elite//vent skirmish//vent rest_boss//vent boss//vent
+t1 s07 walk [flats vent vent flats] : skirmish//flats skirmish//flats skirmish//vent skirmish//vent rest//vent elite//vent horde//vent elite//flats fight/crowding/flats rest_boss//flats boss//flats
+t1 s07 walk [flats vent vent stairs] : skirmish//flats skirmish//flats skirmish//vent skirmish//vent rest//vent elite//vent horde//vent elite//stairs skirmish//stairs fight/crowding/stairs rest_boss//stairs boss//stairs
+t1 s07 walk [flats vent vent vent] : skirmish//flats skirmish//flats skirmish//vent skirmish//vent rest//vent elite//vent horde//vent elite//vent skirmish//vent rest_boss//vent boss//vent
 t1 s08 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t1 s08 r02 {decree= fork_after=1 ordinal=2 second_half=0 type=skirmish}
 t1 s08 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
@@ -395,39 +395,39 @@ t1 s11 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
 t1 s11 r04 {decree= fork_after=0 ordinal=4 second_half=0 type=elite}
 t1 s11 r05 {decree= fork_after=1 ordinal=0 second_half=1 type=rest}
 t1 s11 r06 {decree= fork_after=0 ordinal=5 second_half=1 type=horde}
-t1 s11 r07 {decree= fork_after=1 ordinal=6 second_half=1 type=event}
+t1 s11 r07 {decree= fork_after=1 ordinal=6 second_half=1 type=fight}
 t1 s11 r08 {decree= fork_after=0 ordinal=7 second_half=1 type=elite}
 t1 s11 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=fight}
 t1 s11 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t1 s11 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
-t1 s11 size=11 forks=[2 5 7] skirmishes_out=0 first=flats mean=472.500
-t1 s11 walk [flats flats flats flats] : skirmish//flats skirmish//flats skirmish//flats elite//flats rest//flats horde/crowding/flats event//flats elite//flats fight/heavy/flats rest_boss//flats boss//flats
-t1 s11 walk [flats flats flats stairs] : skirmish//flats skirmish//flats skirmish//flats elite//flats rest//flats horde/crowding/flats event//flats skirmish//stairs elite//stairs fight/heavy/stairs rest_boss//stairs boss//stairs
-t1 s11 walk [flats flats flats vent] : skirmish//flats skirmish//flats skirmish//flats elite//flats rest//flats horde/crowding/flats event//flats elite//vent skirmish//vent rest_boss//vent boss//vent
-t1 s11 walk [flats flats stairs flats] : skirmish//flats skirmish//flats skirmish//flats elite//flats rest//flats horde/crowding/stairs skirmish//stairs skirmish//stairs event//stairs elite//flats fight/heavy/flats rest_boss//flats boss//flats
-t1 s11 walk [flats flats stairs stairs] : skirmish//flats skirmish//flats skirmish//flats elite//flats rest//flats horde/crowding/stairs skirmish//stairs skirmish//stairs event//stairs skirmish//stairs elite//stairs fight/heavy/stairs rest_boss//stairs boss//stairs
-t1 s11 walk [flats flats stairs vent] : skirmish//flats skirmish//flats skirmish//flats elite//flats rest//flats horde/crowding/stairs skirmish//stairs skirmish//stairs event//stairs elite//vent skirmish//vent rest_boss//vent boss//vent
-t1 s11 walk [flats flats vent flats] : skirmish//flats skirmish//flats skirmish//flats elite//flats rest//flats horde//vent event//vent elite//flats fight/heavy/flats rest_boss//flats boss//flats
-t1 s11 walk [flats flats vent stairs] : skirmish//flats skirmish//flats skirmish//flats elite//flats rest//flats horde//vent event//vent skirmish/capital/stairs elite//stairs fight/heavy/stairs rest_boss//stairs boss//stairs
-t1 s11 walk [flats flats vent vent] : skirmish//flats skirmish//flats skirmish//flats elite//flats rest//flats horde//vent event//vent elite//vent skirmish//vent rest_boss//vent boss//vent
-t1 s11 walk [flats stairs flats flats] : skirmish//flats skirmish//flats skirmish//stairs elite//stairs skirmish//stairs rest//stairs horde/crowding/flats event//flats elite//flats fight/heavy/flats rest_boss//flats boss//flats
-t1 s11 walk [flats stairs flats stairs] : skirmish//flats skirmish//flats skirmish//stairs elite//stairs skirmish//stairs rest//stairs horde/crowding/flats event//flats elite//stairs skirmish//stairs fight/heavy/stairs rest_boss//stairs boss//stairs
-t1 s11 walk [flats stairs flats vent] : skirmish//flats skirmish//flats skirmish//stairs elite//stairs skirmish//stairs rest//stairs horde/crowding/flats event//flats elite//vent skirmish//vent rest_boss//vent boss//vent
-t1 s11 walk [flats stairs stairs flats] : skirmish//flats skirmish//flats skirmish//stairs elite//stairs skirmish//stairs rest//stairs horde/crowding/stairs skirmish//stairs skirmish//stairs event//stairs elite//flats fight/heavy/flats rest_boss//flats boss//flats
-t1 s11 walk [flats stairs stairs stairs] : skirmish//flats skirmish//flats skirmish//stairs elite//stairs skirmish//stairs rest//stairs horde/crowding/stairs skirmish//stairs skirmish//stairs event//stairs skirmish//stairs elite//stairs fight/heavy/stairs rest_boss//stairs boss//stairs
-t1 s11 walk [flats stairs stairs vent] : skirmish//flats skirmish//flats skirmish//stairs elite//stairs skirmish//stairs rest//stairs horde/crowding/stairs skirmish//stairs skirmish//stairs event//stairs elite//vent skirmish//vent rest_boss//vent boss//vent
-t1 s11 walk [flats stairs vent flats] : skirmish//flats skirmish//flats skirmish//stairs elite//stairs skirmish//stairs rest//stairs horde//vent event//vent elite//flats fight/heavy/flats rest_boss//flats boss//flats
-t1 s11 walk [flats stairs vent stairs] : skirmish//flats skirmish//flats skirmish//stairs elite//stairs skirmish//stairs rest//stairs horde//vent event//vent elite//stairs skirmish//stairs fight/heavy/stairs rest_boss//stairs boss//stairs
-t1 s11 walk [flats stairs vent vent] : skirmish//flats skirmish//flats skirmish//stairs elite//stairs skirmish//stairs rest//stairs horde//vent event//vent elite//vent skirmish//vent rest_boss//vent boss//vent
-t1 s11 walk [flats vent flats flats] : skirmish//flats skirmish//flats skirmish//vent elite//vent rest//vent horde/crowding/flats event//flats elite//flats fight/heavy/flats rest_boss//flats boss//flats
-t1 s11 walk [flats vent flats stairs] : skirmish//flats skirmish//flats skirmish//vent elite//vent rest//vent horde/crowding/flats event//flats skirmish//stairs elite//stairs fight/heavy/stairs rest_boss//stairs boss//stairs
-t1 s11 walk [flats vent flats vent] : skirmish//flats skirmish//flats skirmish//vent elite//vent rest//vent horde/crowding/flats event//flats elite//vent skirmish//vent rest_boss//vent boss//vent
-t1 s11 walk [flats vent stairs flats] : skirmish//flats skirmish//flats skirmish//vent elite//vent rest//vent horde/crowding/stairs skirmish//stairs skirmish//stairs event//stairs elite//flats fight/heavy/flats rest_boss//flats boss//flats
-t1 s11 walk [flats vent stairs stairs] : skirmish//flats skirmish//flats skirmish//vent elite//vent rest//vent horde/crowding/stairs skirmish//stairs skirmish//stairs event//stairs skirmish//stairs elite//stairs fight/heavy/stairs rest_boss//stairs boss//stairs
-t1 s11 walk [flats vent stairs vent] : skirmish//flats skirmish//flats skirmish//vent elite//vent rest//vent horde/crowding/stairs skirmish//stairs skirmish//stairs event//stairs elite//vent skirmish//vent rest_boss//vent boss//vent
-t1 s11 walk [flats vent vent flats] : skirmish//flats skirmish//flats skirmish//vent elite//vent rest//vent horde//vent event//vent elite//flats fight/heavy/flats rest_boss//flats boss//flats
-t1 s11 walk [flats vent vent stairs] : skirmish//flats skirmish//flats skirmish//vent elite//vent rest//vent horde//vent event//vent skirmish/capital/stairs elite//stairs fight/heavy/stairs rest_boss//stairs boss//stairs
-t1 s11 walk [flats vent vent vent] : skirmish//flats skirmish//flats skirmish//vent elite//vent rest//vent horde//vent event//vent elite//vent skirmish//vent rest_boss//vent boss//vent
+t1 s11 size=11 forks=[2 5 7] skirmishes_out=0 first=flats mean=547.500
+t1 s11 walk [flats flats flats flats] : skirmish//flats skirmish//flats skirmish//flats elite//flats rest//flats horde/crowding/flats fight//flats elite//flats fight/heavy/flats rest_boss//flats boss//flats
+t1 s11 walk [flats flats flats stairs] : skirmish//flats skirmish//flats skirmish//flats elite//flats rest//flats horde/crowding/flats fight//flats skirmish//stairs elite//stairs fight/heavy/stairs rest_boss//stairs boss//stairs
+t1 s11 walk [flats flats flats vent] : skirmish//flats skirmish//flats skirmish//flats elite//flats rest//flats horde/crowding/flats fight//flats elite//vent skirmish//vent rest_boss//vent boss//vent
+t1 s11 walk [flats flats stairs flats] : skirmish//flats skirmish//flats skirmish//flats elite//flats rest//flats horde/crowding/stairs skirmish//stairs fight//stairs elite//flats fight/heavy/flats rest_boss//flats boss//flats
+t1 s11 walk [flats flats stairs stairs] : skirmish//flats skirmish//flats skirmish//flats elite//flats rest//flats horde/crowding/stairs skirmish//stairs fight//stairs elite//stairs skirmish//stairs fight/heavy/stairs rest_boss//stairs boss//stairs
+t1 s11 walk [flats flats stairs vent] : skirmish//flats skirmish//flats skirmish//flats elite//flats rest//flats horde/crowding/stairs skirmish//stairs fight//stairs elite//vent skirmish//vent rest_boss//vent boss//vent
+t1 s11 walk [flats flats vent flats] : skirmish//flats skirmish//flats skirmish//flats elite//flats rest//flats horde//vent skirmish//vent elite//flats fight/heavy/flats rest_boss//flats boss//flats
+t1 s11 walk [flats flats vent stairs] : skirmish//flats skirmish//flats skirmish//flats elite//flats rest//flats horde//vent skirmish//vent skirmish/capital/stairs elite//stairs fight/heavy/stairs rest_boss//stairs boss//stairs
+t1 s11 walk [flats flats vent vent] : skirmish//flats skirmish//flats skirmish//flats elite//flats rest//flats horde//vent skirmish//vent elite//vent skirmish//vent rest_boss//vent boss//vent
+t1 s11 walk [flats stairs flats flats] : skirmish//flats skirmish//flats skirmish//stairs elite//stairs skirmish//stairs rest//stairs horde/crowding/flats fight//flats elite//flats fight/heavy/flats rest_boss//flats boss//flats
+t1 s11 walk [flats stairs flats stairs] : skirmish//flats skirmish//flats skirmish//stairs elite//stairs skirmish//stairs rest//stairs horde/crowding/flats fight//flats elite//stairs skirmish//stairs fight/heavy/stairs rest_boss//stairs boss//stairs
+t1 s11 walk [flats stairs flats vent] : skirmish//flats skirmish//flats skirmish//stairs elite//stairs skirmish//stairs rest//stairs horde/crowding/flats fight//flats elite//vent skirmish//vent rest_boss//vent boss//vent
+t1 s11 walk [flats stairs stairs flats] : skirmish//flats skirmish//flats skirmish//stairs elite//stairs skirmish//stairs rest//stairs horde/crowding/stairs skirmish//stairs fight//stairs elite//flats fight/heavy/flats rest_boss//flats boss//flats
+t1 s11 walk [flats stairs stairs stairs] : skirmish//flats skirmish//flats skirmish//stairs elite//stairs skirmish//stairs rest//stairs horde/crowding/stairs skirmish//stairs fight//stairs skirmish//stairs elite//stairs fight/heavy/stairs rest_boss//stairs boss//stairs
+t1 s11 walk [flats stairs stairs vent] : skirmish//flats skirmish//flats skirmish//stairs elite//stairs skirmish//stairs rest//stairs horde/crowding/stairs skirmish//stairs fight//stairs elite//vent skirmish//vent rest_boss//vent boss//vent
+t1 s11 walk [flats stairs vent flats] : skirmish//flats skirmish//flats skirmish//stairs elite//stairs skirmish//stairs rest//stairs horde//vent skirmish//vent elite//flats fight/heavy/flats rest_boss//flats boss//flats
+t1 s11 walk [flats stairs vent stairs] : skirmish//flats skirmish//flats skirmish//stairs elite//stairs skirmish//stairs rest//stairs horde//vent skirmish//vent elite//stairs skirmish//stairs fight/heavy/stairs rest_boss//stairs boss//stairs
+t1 s11 walk [flats stairs vent vent] : skirmish//flats skirmish//flats skirmish//stairs elite//stairs skirmish//stairs rest//stairs horde//vent skirmish//vent elite//vent skirmish//vent rest_boss//vent boss//vent
+t1 s11 walk [flats vent flats flats] : skirmish//flats skirmish//flats skirmish//vent elite//vent rest//vent horde/crowding/flats fight//flats elite//flats fight/heavy/flats rest_boss//flats boss//flats
+t1 s11 walk [flats vent flats stairs] : skirmish//flats skirmish//flats skirmish//vent elite//vent rest//vent horde/crowding/flats fight//flats skirmish//stairs elite//stairs fight/heavy/stairs rest_boss//stairs boss//stairs
+t1 s11 walk [flats vent flats vent] : skirmish//flats skirmish//flats skirmish//vent elite//vent rest//vent horde/crowding/flats fight//flats elite//vent skirmish//vent rest_boss//vent boss//vent
+t1 s11 walk [flats vent stairs flats] : skirmish//flats skirmish//flats skirmish//vent elite//vent rest//vent horde/crowding/stairs skirmish//stairs fight//stairs elite//flats fight/heavy/flats rest_boss//flats boss//flats
+t1 s11 walk [flats vent stairs stairs] : skirmish//flats skirmish//flats skirmish//vent elite//vent rest//vent horde/crowding/stairs skirmish//stairs fight//stairs elite//stairs skirmish//stairs fight/heavy/stairs rest_boss//stairs boss//stairs
+t1 s11 walk [flats vent stairs vent] : skirmish//flats skirmish//flats skirmish//vent elite//vent rest//vent horde/crowding/stairs skirmish//stairs fight//stairs elite//vent skirmish//vent rest_boss//vent boss//vent
+t1 s11 walk [flats vent vent flats] : skirmish//flats skirmish//flats skirmish//vent elite//vent rest//vent horde//vent skirmish//vent elite//flats fight/heavy/flats rest_boss//flats boss//flats
+t1 s11 walk [flats vent vent stairs] : skirmish//flats skirmish//flats skirmish//vent elite//vent rest//vent horde//vent skirmish//vent skirmish/capital/stairs elite//stairs fight/heavy/stairs rest_boss//stairs boss//stairs
+t1 s11 walk [flats vent vent vent] : skirmish//flats skirmish//flats skirmish//vent elite//vent rest//vent horde//vent skirmish//vent elite//vent skirmish//vent rest_boss//vent boss//vent
 t1 s12 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t1 s12 r02 {decree= fork_after=1 ordinal=2 second_half=0 type=skirmish}
 t1 s12 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
@@ -824,39 +824,39 @@ t1 s22 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
 t1 s22 r04 {decree= fork_after=0 ordinal=4 second_half=0 type=elite}
 t1 s22 r05 {decree= fork_after=1 ordinal=0 second_half=1 type=rest}
 t1 s22 r06 {decree= fork_after=0 ordinal=5 second_half=1 type=elite}
-t1 s22 r07 {decree= fork_after=1 ordinal=6 second_half=1 type=event}
+t1 s22 r07 {decree= fork_after=1 ordinal=6 second_half=1 type=fight}
 t1 s22 r08 {decree= fork_after=0 ordinal=7 second_half=1 type=horde}
 t1 s22 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=fight}
 t1 s22 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t1 s22 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
-t1 s22 size=11 forks=[2 5 7] skirmishes_out=0 first=vent mean=472.500
-t1 s22 walk [vent flats flats flats] : skirmish//vent skirmish//vent skirmish//flats elite//flats rest//flats elite//flats event//flats horde/heavy/flats elite//flats rest_boss//flats boss//flats
-t1 s22 walk [vent flats flats stairs] : skirmish//vent skirmish//vent skirmish//flats elite//flats rest//flats elite//flats event//flats skirmish/crowding/stairs horde//stairs fight/heavy/stairs rest_boss//stairs boss//stairs
-t1 s22 walk [vent flats flats vent] : skirmish//vent skirmish//vent skirmish//flats elite//flats rest//flats elite//flats event//flats horde//vent skirmish//vent rest_boss//vent boss//vent
-t1 s22 walk [vent flats stairs flats] : skirmish//vent skirmish//vent skirmish//flats elite//flats rest//flats skirmish/capital/stairs skirmish//stairs elite//stairs event//stairs horde/heavy/flats elite//flats rest_boss//flats boss//flats
-t1 s22 walk [vent flats stairs stairs] : skirmish//vent skirmish//vent skirmish//flats elite//flats rest//flats skirmish/capital/stairs skirmish//stairs elite//stairs event//stairs skirmish//stairs horde//stairs fight/heavy/stairs rest_boss//stairs boss//stairs
-t1 s22 walk [vent flats stairs vent] : skirmish//vent skirmish//vent skirmish//flats elite//flats rest//flats skirmish/capital/stairs skirmish//stairs elite//stairs event//stairs horde//vent skirmish//vent rest_boss//vent boss//vent
-t1 s22 walk [vent flats vent flats] : skirmish//vent skirmish//vent skirmish//flats elite//flats rest//flats elite//vent event//vent horde/heavy/flats elite//flats rest_boss//flats boss//flats
-t1 s22 walk [vent flats vent stairs] : skirmish//vent skirmish//vent skirmish//flats elite//flats rest//flats elite//vent event//vent skirmish/crowding/stairs horde//stairs fight/heavy/stairs rest_boss//stairs boss//stairs
-t1 s22 walk [vent flats vent vent] : skirmish//vent skirmish//vent skirmish//flats elite//flats rest//flats elite//vent event//vent horde//vent skirmish//vent rest_boss//vent boss//vent
-t1 s22 walk [vent stairs flats flats] : skirmish//vent skirmish//vent skirmish//stairs skirmish/crowding/stairs elite//stairs rest//stairs elite//flats event//flats horde/heavy/flats elite//flats rest_boss//flats boss//flats
-t1 s22 walk [vent stairs flats stairs] : skirmish//vent skirmish//vent skirmish//stairs skirmish/crowding/stairs elite//stairs rest//stairs elite//flats event//flats skirmish//stairs horde//stairs fight/heavy/stairs rest_boss//stairs boss//stairs
-t1 s22 walk [vent stairs flats vent] : skirmish//vent skirmish//vent skirmish//stairs skirmish/crowding/stairs elite//stairs rest//stairs elite//flats event//flats horde//vent skirmish//vent rest_boss//vent boss//vent
-t1 s22 walk [vent stairs stairs flats] : skirmish//vent skirmish//vent skirmish//stairs skirmish/crowding/stairs elite//stairs rest//stairs elite//stairs skirmish//stairs skirmish//stairs event//stairs horde/heavy/flats elite//flats rest_boss//flats boss//flats
-t1 s22 walk [vent stairs stairs stairs] : skirmish//vent skirmish//vent skirmish//stairs skirmish/crowding/stairs elite//stairs rest//stairs elite//stairs skirmish//stairs skirmish//stairs event//stairs skirmish//stairs horde//stairs fight/heavy/stairs rest_boss//stairs boss//stairs
-t1 s22 walk [vent stairs stairs vent] : skirmish//vent skirmish//vent skirmish//stairs skirmish/crowding/stairs elite//stairs rest//stairs elite//stairs skirmish//stairs skirmish//stairs event//stairs horde//vent skirmish//vent rest_boss//vent boss//vent
-t1 s22 walk [vent stairs vent flats] : skirmish//vent skirmish//vent skirmish//stairs skirmish/crowding/stairs elite//stairs rest//stairs elite//vent event//vent horde/heavy/flats elite//flats rest_boss//flats boss//flats
-t1 s22 walk [vent stairs vent stairs] : skirmish//vent skirmish//vent skirmish//stairs skirmish/crowding/stairs elite//stairs rest//stairs elite//vent event//vent skirmish//stairs horde//stairs fight/heavy/stairs rest_boss//stairs boss//stairs
-t1 s22 walk [vent stairs vent vent] : skirmish//vent skirmish//vent skirmish//stairs skirmish/crowding/stairs elite//stairs rest//stairs elite//vent event//vent horde//vent skirmish//vent rest_boss//vent boss//vent
-t1 s22 walk [vent vent flats flats] : skirmish//vent skirmish//vent skirmish//vent elite//vent rest//vent elite//flats event//flats horde/heavy/flats elite//flats rest_boss//flats boss//flats
-t1 s22 walk [vent vent flats stairs] : skirmish//vent skirmish//vent skirmish//vent elite//vent rest//vent elite//flats event//flats skirmish/crowding/stairs horde//stairs fight/heavy/stairs rest_boss//stairs boss//stairs
-t1 s22 walk [vent vent flats vent] : skirmish//vent skirmish//vent skirmish//vent elite//vent rest//vent elite//flats event//flats horde//vent skirmish//vent rest_boss//vent boss//vent
-t1 s22 walk [vent vent stairs flats] : skirmish//vent skirmish//vent skirmish//vent elite//vent rest//vent skirmish/capital/stairs skirmish//stairs elite//stairs event//stairs horde/heavy/flats elite//flats rest_boss//flats boss//flats
-t1 s22 walk [vent vent stairs stairs] : skirmish//vent skirmish//vent skirmish//vent elite//vent rest//vent skirmish/capital/stairs skirmish//stairs elite//stairs event//stairs skirmish//stairs horde//stairs fight/heavy/stairs rest_boss//stairs boss//stairs
-t1 s22 walk [vent vent stairs vent] : skirmish//vent skirmish//vent skirmish//vent elite//vent rest//vent skirmish/capital/stairs skirmish//stairs elite//stairs event//stairs horde//vent skirmish//vent rest_boss//vent boss//vent
-t1 s22 walk [vent vent vent flats] : skirmish//vent skirmish//vent skirmish//vent elite//vent rest//vent elite//vent event//vent horde/heavy/flats elite//flats rest_boss//flats boss//flats
-t1 s22 walk [vent vent vent stairs] : skirmish//vent skirmish//vent skirmish//vent elite//vent rest//vent elite//vent event//vent skirmish/crowding/stairs horde//stairs fight/heavy/stairs rest_boss//stairs boss//stairs
-t1 s22 walk [vent vent vent vent] : skirmish//vent skirmish//vent skirmish//vent elite//vent rest//vent elite//vent event//vent horde//vent skirmish//vent rest_boss//vent boss//vent
+t1 s22 size=11 forks=[2 5 7] skirmishes_out=0 first=vent mean=547.500
+t1 s22 walk [vent flats flats flats] : skirmish//vent skirmish//vent skirmish//flats elite//flats rest//flats elite//flats fight/heavy/flats horde//flats elite//flats rest_boss//flats boss//flats
+t1 s22 walk [vent flats flats stairs] : skirmish//vent skirmish//vent skirmish//flats elite//flats rest//flats elite//flats fight/heavy/flats skirmish//stairs horde//stairs fight/crowding/stairs rest_boss//stairs boss//stairs
+t1 s22 walk [vent flats flats vent] : skirmish//vent skirmish//vent skirmish//flats elite//flats rest//flats elite//flats fight/heavy/flats horde//vent skirmish//vent rest_boss//vent boss//vent
+t1 s22 walk [vent flats stairs flats] : skirmish//vent skirmish//vent skirmish//flats elite//flats rest//flats skirmish//stairs elite//stairs fight/heavy/stairs horde//flats elite//flats rest_boss//flats boss//flats
+t1 s22 walk [vent flats stairs stairs] : skirmish//vent skirmish//vent skirmish//flats elite//flats rest//flats skirmish//stairs elite//stairs fight/heavy/stairs skirmish//stairs horde//stairs fight/crowding/stairs rest_boss//stairs boss//stairs
+t1 s22 walk [vent flats stairs vent] : skirmish//vent skirmish//vent skirmish//flats elite//flats rest//flats skirmish//stairs elite//stairs fight/heavy/stairs horde//vent skirmish//vent rest_boss//vent boss//vent
+t1 s22 walk [vent flats vent flats] : skirmish//vent skirmish//vent skirmish//flats elite//flats rest//flats elite//vent skirmish//vent horde/crowding/flats elite//flats rest_boss//flats boss//flats
+t1 s22 walk [vent flats vent stairs] : skirmish//vent skirmish//vent skirmish//flats elite//flats rest//flats elite//vent skirmish//vent skirmish/heavy/stairs horde//stairs fight/crowding/stairs rest_boss//stairs boss//stairs
+t1 s22 walk [vent flats vent vent] : skirmish//vent skirmish//vent skirmish//flats elite//flats rest//flats elite//vent skirmish//vent horde//vent skirmish//vent rest_boss//vent boss//vent
+t1 s22 walk [vent stairs flats flats] : skirmish//vent skirmish//vent skirmish//stairs skirmish//stairs elite//stairs rest//stairs elite//flats fight/heavy/flats horde//flats elite//flats rest_boss//flats boss//flats
+t1 s22 walk [vent stairs flats stairs] : skirmish//vent skirmish//vent skirmish//stairs skirmish//stairs elite//stairs rest//stairs elite//flats fight/heavy/flats skirmish//stairs horde//stairs fight/crowding/stairs rest_boss//stairs boss//stairs
+t1 s22 walk [vent stairs flats vent] : skirmish//vent skirmish//vent skirmish//stairs skirmish//stairs elite//stairs rest//stairs elite//flats fight/heavy/flats horde//vent skirmish//vent rest_boss//vent boss//vent
+t1 s22 walk [vent stairs stairs flats] : skirmish//vent skirmish//vent skirmish//stairs skirmish//stairs elite//stairs rest//stairs elite//stairs skirmish//stairs fight/heavy/stairs horde//flats elite//flats rest_boss//flats boss//flats
+t1 s22 walk [vent stairs stairs stairs] : skirmish//vent skirmish//vent skirmish//stairs skirmish//stairs elite//stairs rest//stairs elite//stairs skirmish//stairs fight/heavy/stairs skirmish//stairs horde//stairs fight/crowding/stairs rest_boss//stairs boss//stairs
+t1 s22 walk [vent stairs stairs vent] : skirmish//vent skirmish//vent skirmish//stairs skirmish//stairs elite//stairs rest//stairs elite//stairs skirmish//stairs fight/heavy/stairs horde//vent skirmish//vent rest_boss//vent boss//vent
+t1 s22 walk [vent stairs vent flats] : skirmish//vent skirmish//vent skirmish//stairs skirmish//stairs elite//stairs rest//stairs elite//vent skirmish//vent horde/crowding/flats elite//flats rest_boss//flats boss//flats
+t1 s22 walk [vent stairs vent stairs] : skirmish//vent skirmish//vent skirmish//stairs skirmish//stairs elite//stairs rest//stairs elite//vent skirmish//vent skirmish/capital/stairs horde//stairs fight/crowding/stairs rest_boss//stairs boss//stairs
+t1 s22 walk [vent stairs vent vent] : skirmish//vent skirmish//vent skirmish//stairs skirmish//stairs elite//stairs rest//stairs elite//vent skirmish//vent horde//vent skirmish//vent rest_boss//vent boss//vent
+t1 s22 walk [vent vent flats flats] : skirmish//vent skirmish//vent skirmish//vent elite//vent rest//vent elite//flats fight/heavy/flats horde//flats elite//flats rest_boss//flats boss//flats
+t1 s22 walk [vent vent flats stairs] : skirmish//vent skirmish//vent skirmish//vent elite//vent rest//vent elite//flats fight/heavy/flats skirmish//stairs horde//stairs fight/crowding/stairs rest_boss//stairs boss//stairs
+t1 s22 walk [vent vent flats vent] : skirmish//vent skirmish//vent skirmish//vent elite//vent rest//vent elite//flats fight/heavy/flats horde//vent skirmish//vent rest_boss//vent boss//vent
+t1 s22 walk [vent vent stairs flats] : skirmish//vent skirmish//vent skirmish//vent elite//vent rest//vent skirmish//stairs elite//stairs fight/heavy/stairs horde//flats elite//flats rest_boss//flats boss//flats
+t1 s22 walk [vent vent stairs stairs] : skirmish//vent skirmish//vent skirmish//vent elite//vent rest//vent skirmish//stairs elite//stairs fight/heavy/stairs skirmish//stairs horde//stairs fight/crowding/stairs rest_boss//stairs boss//stairs
+t1 s22 walk [vent vent stairs vent] : skirmish//vent skirmish//vent skirmish//vent elite//vent rest//vent skirmish//stairs elite//stairs fight/heavy/stairs horde//vent skirmish//vent rest_boss//vent boss//vent
+t1 s22 walk [vent vent vent flats] : skirmish//vent skirmish//vent skirmish//vent elite//vent rest//vent elite//vent skirmish//vent horde/crowding/flats elite//flats rest_boss//flats boss//flats
+t1 s22 walk [vent vent vent stairs] : skirmish//vent skirmish//vent skirmish//vent elite//vent rest//vent elite//vent skirmish//vent skirmish/heavy/stairs horde//stairs fight/crowding/stairs rest_boss//stairs boss//stairs
+t1 s22 walk [vent vent vent vent] : skirmish//vent skirmish//vent skirmish//vent elite//vent rest//vent elite//vent skirmish//vent horde//vent skirmish//vent rest_boss//vent boss//vent
 t1 s23 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t1 s23 r02 {decree= fork_after=1 ordinal=2 second_half=0 type=fight}
 t1 s23 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -1094,7 +1094,7 @@ t1 s28 walk [stairs vent vent vent] : fight//stairs skirmish//stairs skirmish//v
 t1 s29 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t1 s29 r02 {decree= fork_after=1 ordinal=2 second_half=0 type=skirmish}
 t1 s29 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
-t1 s29 r04 {decree= fork_after=0 ordinal=4 second_half=0 type=event}
+t1 s29 r04 {decree= fork_after=0 ordinal=4 second_half=0 type=fight}
 t1 s29 r05 {decree= fork_after=1 ordinal=0 second_half=1 type=rest}
 t1 s29 r06 {decree= fork_after=0 ordinal=5 second_half=1 type=horde}
 t1 s29 r07 {decree= fork_after=1 ordinal=6 second_half=1 type=elite}
@@ -1102,38 +1102,38 @@ t1 s29 r08 {decree= fork_after=0 ordinal=7 second_half=1 type=fight}
 t1 s29 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=elite}
 t1 s29 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t1 s29 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
-t1 s29 size=11 forks=[2 5 7] skirmishes_out=0 first=stairs mean=472.500
-t1 s29 walk [stairs flats flats flats] : skirmish//stairs skirmish//stairs skirmish//flats event//flats rest//flats horde/capital/flats elite//flats fight/crowding/flats elite//flats rest_boss//flats boss//flats
-t1 s29 walk [stairs flats flats stairs] : skirmish//stairs skirmish//stairs skirmish//flats event//flats rest//flats horde/capital/flats elite//flats skirmish//stairs fight/crowding/stairs elite//stairs rest_boss//stairs boss//stairs
-t1 s29 walk [stairs flats flats vent] : skirmish//stairs skirmish//stairs skirmish//flats event//flats rest//flats horde/capital/flats elite//flats skirmish//vent elite//vent rest_boss//vent boss//vent
-t1 s29 walk [stairs flats stairs flats] : skirmish//stairs skirmish//stairs skirmish//flats event//flats rest//flats horde/capital/stairs skirmish//stairs elite//stairs fight/crowding/flats elite//flats rest_boss//flats boss//flats
-t1 s29 walk [stairs flats stairs stairs] : skirmish//stairs skirmish//stairs skirmish//flats event//flats rest//flats horde/capital/stairs skirmish//stairs elite//stairs skirmish//stairs fight/crowding/stairs elite//stairs rest_boss//stairs boss//stairs
-t1 s29 walk [stairs flats stairs vent] : skirmish//stairs skirmish//stairs skirmish//flats event//flats rest//flats horde/capital/stairs skirmish//stairs elite//stairs skirmish//vent elite//vent rest_boss//vent boss//vent
-t1 s29 walk [stairs flats vent flats] : skirmish//stairs skirmish//stairs skirmish//flats event//flats rest//flats horde//vent elite//vent fight/crowding/flats elite//flats rest_boss//flats boss//flats
-t1 s29 walk [stairs flats vent stairs] : skirmish//stairs skirmish//stairs skirmish//flats event//flats rest//flats horde//vent elite//vent skirmish//stairs fight/crowding/stairs elite//stairs rest_boss//stairs boss//stairs
-t1 s29 walk [stairs flats vent vent] : skirmish//stairs skirmish//stairs skirmish//flats event//flats rest//flats horde//vent elite//vent skirmish//vent elite//vent rest_boss//vent boss//vent
-t1 s29 walk [stairs stairs flats flats] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs event//stairs rest//stairs horde/capital/flats elite//flats fight/crowding/flats elite//flats rest_boss//flats boss//flats
-t1 s29 walk [stairs stairs flats stairs] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs event//stairs rest//stairs horde/capital/flats elite//flats skirmish//stairs fight/crowding/stairs elite//stairs rest_boss//stairs boss//stairs
-t1 s29 walk [stairs stairs flats vent] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs event//stairs rest//stairs horde/capital/flats elite//flats skirmish//vent elite//vent rest_boss//vent boss//vent
-t1 s29 walk [stairs stairs stairs flats] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs event//stairs rest//stairs skirmish//stairs horde/capital/stairs elite//stairs fight/crowding/flats elite//flats rest_boss//flats boss//flats
-t1 s29 walk [stairs stairs stairs stairs] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs event//stairs rest//stairs skirmish//stairs horde/capital/stairs elite//stairs fight/crowding/stairs skirmish//stairs elite//stairs rest_boss//stairs boss//stairs
-t1 s29 walk [stairs stairs stairs vent] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs event//stairs rest//stairs skirmish//stairs horde/capital/stairs elite//stairs skirmish//vent elite//vent rest_boss//vent boss//vent
-t1 s29 walk [stairs stairs vent flats] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs event//stairs rest//stairs horde//vent elite//vent fight/crowding/flats elite//flats rest_boss//flats boss//flats
-t1 s29 walk [stairs stairs vent stairs] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs event//stairs rest//stairs horde//vent elite//vent skirmish//stairs fight/crowding/stairs elite//stairs rest_boss//stairs boss//stairs
-t1 s29 walk [stairs stairs vent vent] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs event//stairs rest//stairs horde//vent elite//vent skirmish//vent elite//vent rest_boss//vent boss//vent
-t1 s29 walk [stairs vent flats flats] : skirmish//stairs skirmish//stairs skirmish//vent event//vent rest//vent horde/capital/flats elite//flats fight/crowding/flats elite//flats rest_boss//flats boss//flats
-t1 s29 walk [stairs vent flats stairs] : skirmish//stairs skirmish//stairs skirmish//vent event//vent rest//vent horde/capital/flats elite//flats skirmish//stairs fight/crowding/stairs elite//stairs rest_boss//stairs boss//stairs
-t1 s29 walk [stairs vent flats vent] : skirmish//stairs skirmish//stairs skirmish//vent event//vent rest//vent horde/capital/flats elite//flats skirmish//vent elite//vent rest_boss//vent boss//vent
-t1 s29 walk [stairs vent stairs flats] : skirmish//stairs skirmish//stairs skirmish//vent event//vent rest//vent horde/capital/stairs skirmish//stairs elite//stairs fight/crowding/flats elite//flats rest_boss//flats boss//flats
-t1 s29 walk [stairs vent stairs stairs] : skirmish//stairs skirmish//stairs skirmish//vent event//vent rest//vent horde/capital/stairs skirmish//stairs elite//stairs skirmish//stairs fight/crowding/stairs elite//stairs rest_boss//stairs boss//stairs
-t1 s29 walk [stairs vent stairs vent] : skirmish//stairs skirmish//stairs skirmish//vent event//vent rest//vent horde/capital/stairs skirmish//stairs elite//stairs skirmish//vent elite//vent rest_boss//vent boss//vent
-t1 s29 walk [stairs vent vent flats] : skirmish//stairs skirmish//stairs skirmish//vent event//vent rest//vent horde//vent elite//vent fight/crowding/flats elite//flats rest_boss//flats boss//flats
-t1 s29 walk [stairs vent vent stairs] : skirmish//stairs skirmish//stairs skirmish//vent event//vent rest//vent horde//vent elite//vent skirmish//stairs fight/crowding/stairs elite//stairs rest_boss//stairs boss//stairs
-t1 s29 walk [stairs vent vent vent] : skirmish//stairs skirmish//stairs skirmish//vent event//vent rest//vent horde//vent elite//vent skirmish//vent elite//vent rest_boss//vent boss//vent
+t1 s29 size=11 forks=[2 5 7] skirmishes_out=0 first=stairs mean=547.500
+t1 s29 walk [stairs flats flats flats] : skirmish//stairs skirmish//stairs skirmish//flats elite//flats rest//flats horde/capital/flats elite//flats fight/crowding/flats elite//flats rest_boss//flats boss//flats
+t1 s29 walk [stairs flats flats stairs] : skirmish//stairs skirmish//stairs skirmish//flats elite//flats rest//flats horde/capital/flats elite//flats skirmish//stairs fight/crowding/stairs elite//stairs rest_boss//stairs boss//stairs
+t1 s29 walk [stairs flats flats vent] : skirmish//stairs skirmish//stairs skirmish//flats elite//flats rest//flats horde/capital/flats elite//flats skirmish//vent elite//vent rest_boss//vent boss//vent
+t1 s29 walk [stairs flats stairs flats] : skirmish//stairs skirmish//stairs skirmish//flats elite//flats rest//flats horde/capital/stairs skirmish//stairs elite//stairs fight/crowding/flats elite//flats rest_boss//flats boss//flats
+t1 s29 walk [stairs flats stairs stairs] : skirmish//stairs skirmish//stairs skirmish//flats elite//flats rest//flats horde/capital/stairs skirmish//stairs elite//stairs skirmish//stairs fight/crowding/stairs elite//stairs rest_boss//stairs boss//stairs
+t1 s29 walk [stairs flats stairs vent] : skirmish//stairs skirmish//stairs skirmish//flats elite//flats rest//flats horde/capital/stairs skirmish//stairs elite//stairs skirmish//vent elite//vent rest_boss//vent boss//vent
+t1 s29 walk [stairs flats vent flats] : skirmish//stairs skirmish//stairs skirmish//flats elite//flats rest//flats horde//vent elite//vent fight/crowding/flats elite//flats rest_boss//flats boss//flats
+t1 s29 walk [stairs flats vent stairs] : skirmish//stairs skirmish//stairs skirmish//flats elite//flats rest//flats horde//vent elite//vent skirmish//stairs fight/crowding/stairs elite//stairs rest_boss//stairs boss//stairs
+t1 s29 walk [stairs flats vent vent] : skirmish//stairs skirmish//stairs skirmish//flats elite//flats rest//flats horde//vent elite//vent skirmish//vent elite//vent rest_boss//vent boss//vent
+t1 s29 walk [stairs stairs flats flats] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs fight/crowding/stairs rest//stairs horde/capital/flats elite//flats fight//flats elite//flats rest_boss//flats boss//flats
+t1 s29 walk [stairs stairs flats stairs] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs fight/crowding/stairs rest//stairs horde/capital/flats elite//flats skirmish//stairs fight//stairs elite//stairs rest_boss//stairs boss//stairs
+t1 s29 walk [stairs stairs flats vent] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs fight/crowding/stairs rest//stairs horde/capital/flats elite//flats skirmish//vent elite//vent rest_boss//vent boss//vent
+t1 s29 walk [stairs stairs stairs flats] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs fight/crowding/stairs rest//stairs skirmish//stairs horde/capital/stairs elite//stairs fight//flats elite//flats rest_boss//flats boss//flats
+t1 s29 walk [stairs stairs stairs stairs] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs fight/crowding/stairs rest//stairs skirmish//stairs horde/capital/stairs elite//stairs skirmish//stairs fight//stairs elite//stairs rest_boss//stairs boss//stairs
+t1 s29 walk [stairs stairs stairs vent] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs fight/crowding/stairs rest//stairs skirmish//stairs horde/capital/stairs elite//stairs skirmish//vent elite//vent rest_boss//vent boss//vent
+t1 s29 walk [stairs stairs vent flats] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs fight/crowding/stairs rest//stairs horde//vent elite//vent fight/capital/flats elite//flats rest_boss//flats boss//flats
+t1 s29 walk [stairs stairs vent stairs] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs fight/crowding/stairs rest//stairs horde//vent elite//vent skirmish//stairs fight/capital/stairs elite//stairs rest_boss//stairs boss//stairs
+t1 s29 walk [stairs stairs vent vent] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs fight/crowding/stairs rest//stairs horde//vent elite//vent skirmish//vent elite//vent rest_boss//vent boss//vent
+t1 s29 walk [stairs vent flats flats] : skirmish//stairs skirmish//stairs skirmish//vent skirmish//vent rest//vent horde/capital/flats elite//flats fight/crowding/flats elite//flats rest_boss//flats boss//flats
+t1 s29 walk [stairs vent flats stairs] : skirmish//stairs skirmish//stairs skirmish//vent skirmish//vent rest//vent horde/capital/flats elite//flats skirmish//stairs fight/crowding/stairs elite//stairs rest_boss//stairs boss//stairs
+t1 s29 walk [stairs vent flats vent] : skirmish//stairs skirmish//stairs skirmish//vent skirmish//vent rest//vent horde/capital/flats elite//flats skirmish//vent elite//vent rest_boss//vent boss//vent
+t1 s29 walk [stairs vent stairs flats] : skirmish//stairs skirmish//stairs skirmish//vent skirmish//vent rest//vent horde/capital/stairs skirmish//stairs elite//stairs fight/crowding/flats elite//flats rest_boss//flats boss//flats
+t1 s29 walk [stairs vent stairs stairs] : skirmish//stairs skirmish//stairs skirmish//vent skirmish//vent rest//vent horde/capital/stairs skirmish//stairs elite//stairs skirmish//stairs fight/crowding/stairs elite//stairs rest_boss//stairs boss//stairs
+t1 s29 walk [stairs vent stairs vent] : skirmish//stairs skirmish//stairs skirmish//vent skirmish//vent rest//vent horde/capital/stairs skirmish//stairs elite//stairs skirmish//vent elite//vent rest_boss//vent boss//vent
+t1 s29 walk [stairs vent vent flats] : skirmish//stairs skirmish//stairs skirmish//vent skirmish//vent rest//vent horde//vent elite//vent fight/crowding/flats elite//flats rest_boss//flats boss//flats
+t1 s29 walk [stairs vent vent stairs] : skirmish//stairs skirmish//stairs skirmish//vent skirmish//vent rest//vent horde//vent elite//vent skirmish//stairs fight/crowding/stairs elite//stairs rest_boss//stairs boss//stairs
+t1 s29 walk [stairs vent vent vent] : skirmish//stairs skirmish//stairs skirmish//vent skirmish//vent rest//vent horde//vent elite//vent skirmish//vent elite//vent rest_boss//vent boss//vent
 t1 s30 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t1 s30 r02 {decree= fork_after=1 ordinal=2 second_half=0 type=skirmish}
 t1 s30 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
-t1 s30 r04 {decree= fork_after=0 ordinal=4 second_half=0 type=event}
+t1 s30 r04 {decree= fork_after=0 ordinal=4 second_half=0 type=fight}
 t1 s30 r05 {decree= fork_after=1 ordinal=0 second_half=1 type=rest}
 t1 s30 r06 {decree= fork_after=0 ordinal=5 second_half=1 type=elite}
 t1 s30 r07 {decree= fork_after=1 ordinal=6 second_half=1 type=horde}
@@ -1141,34 +1141,34 @@ t1 s30 r08 {decree= fork_after=0 ordinal=7 second_half=1 type=fight}
 t1 s30 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=elite}
 t1 s30 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t1 s30 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
-t1 s30 size=11 forks=[2 5 7] skirmishes_out=0 first=stairs mean=472.500
-t1 s30 walk [stairs flats flats flats] : skirmish//stairs skirmish//stairs skirmish//flats event//flats rest//flats elite//flats horde/capital/flats fight//flats elite//flats rest_boss//flats boss//flats
-t1 s30 walk [stairs flats flats stairs] : skirmish//stairs skirmish//stairs skirmish//flats event//flats rest//flats elite//flats horde/capital/flats fight//stairs skirmish/heavy/stairs elite//stairs rest_boss//stairs boss//stairs
-t1 s30 walk [stairs flats flats vent] : skirmish//stairs skirmish//stairs skirmish//flats event//flats rest//flats elite//flats horde/capital/flats skirmish//vent elite//vent rest_boss//vent boss//vent
-t1 s30 walk [stairs flats stairs flats] : skirmish//stairs skirmish//stairs skirmish//flats event//flats rest//flats skirmish/heavy/stairs elite//stairs horde/capital/stairs fight//flats elite//flats rest_boss//flats boss//flats
-t1 s30 walk [stairs flats stairs stairs] : skirmish//stairs skirmish//stairs skirmish//flats event//flats rest//flats skirmish/heavy/stairs elite//stairs horde/capital/stairs fight//stairs skirmish//stairs elite//stairs rest_boss//stairs boss//stairs
-t1 s30 walk [stairs flats stairs vent] : skirmish//stairs skirmish//stairs skirmish//flats event//flats rest//flats skirmish/heavy/stairs elite//stairs horde/capital/stairs skirmish//vent elite//vent rest_boss//vent boss//vent
-t1 s30 walk [stairs flats vent flats] : skirmish//stairs skirmish//stairs skirmish//flats event//flats rest//flats elite//vent horde//vent fight/capital/flats elite//flats rest_boss//flats boss//flats
-t1 s30 walk [stairs flats vent stairs] : skirmish//stairs skirmish//stairs skirmish//flats event//flats rest//flats elite//vent horde//vent fight/capital/stairs skirmish//stairs elite//stairs rest_boss//stairs boss//stairs
-t1 s30 walk [stairs flats vent vent] : skirmish//stairs skirmish//stairs skirmish//flats event//flats rest//flats elite//vent horde//vent skirmish//vent elite//vent rest_boss//vent boss//vent
-t1 s30 walk [stairs stairs flats flats] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish/heavy/stairs skirmish//stairs event//stairs rest//stairs elite//flats horde/capital/flats fight//flats elite//flats rest_boss//flats boss//flats
-t1 s30 walk [stairs stairs flats stairs] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish/heavy/stairs skirmish//stairs event//stairs rest//stairs elite//flats horde/capital/flats fight//stairs skirmish//stairs elite//stairs rest_boss//stairs boss//stairs
-t1 s30 walk [stairs stairs flats vent] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish/heavy/stairs skirmish//stairs event//stairs rest//stairs elite//flats horde/capital/flats skirmish//vent elite//vent rest_boss//vent boss//vent
-t1 s30 walk [stairs stairs stairs flats] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish/heavy/stairs skirmish//stairs event//stairs rest//stairs elite//stairs skirmish//stairs horde/capital/stairs fight//flats elite//flats rest_boss//flats boss//flats
-t1 s30 walk [stairs stairs stairs stairs] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish/heavy/stairs skirmish//stairs event//stairs rest//stairs elite//stairs skirmish//stairs horde/capital/stairs skirmish//stairs fight//stairs elite//stairs rest_boss//stairs boss//stairs
-t1 s30 walk [stairs stairs stairs vent] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish/heavy/stairs skirmish//stairs event//stairs rest//stairs elite//stairs skirmish//stairs horde/capital/stairs skirmish//vent elite//vent rest_boss//vent boss//vent
-t1 s30 walk [stairs stairs vent flats] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish/heavy/stairs skirmish//stairs event//stairs rest//stairs elite//vent horde//vent fight/capital/flats elite//flats rest_boss//flats boss//flats
-t1 s30 walk [stairs stairs vent stairs] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish/heavy/stairs skirmish//stairs event//stairs rest//stairs elite//vent horde//vent fight/capital/stairs skirmish//stairs elite//stairs rest_boss//stairs boss//stairs
-t1 s30 walk [stairs stairs vent vent] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish/heavy/stairs skirmish//stairs event//stairs rest//stairs elite//vent horde//vent skirmish//vent elite//vent rest_boss//vent boss//vent
-t1 s30 walk [stairs vent flats flats] : skirmish//stairs skirmish//stairs skirmish//vent event//vent rest//vent elite//flats horde/capital/flats fight//flats elite//flats rest_boss//flats boss//flats
-t1 s30 walk [stairs vent flats stairs] : skirmish//stairs skirmish//stairs skirmish//vent event//vent rest//vent elite//flats horde/capital/flats fight//stairs skirmish/heavy/stairs elite//stairs rest_boss//stairs boss//stairs
-t1 s30 walk [stairs vent flats vent] : skirmish//stairs skirmish//stairs skirmish//vent event//vent rest//vent elite//flats horde/capital/flats skirmish//vent elite//vent rest_boss//vent boss//vent
-t1 s30 walk [stairs vent stairs flats] : skirmish//stairs skirmish//stairs skirmish//vent event//vent rest//vent skirmish/heavy/stairs elite//stairs horde/capital/stairs fight//flats elite//flats rest_boss//flats boss//flats
-t1 s30 walk [stairs vent stairs stairs] : skirmish//stairs skirmish//stairs skirmish//vent event//vent rest//vent skirmish/heavy/stairs elite//stairs horde/capital/stairs fight//stairs skirmish//stairs elite//stairs rest_boss//stairs boss//stairs
-t1 s30 walk [stairs vent stairs vent] : skirmish//stairs skirmish//stairs skirmish//vent event//vent rest//vent skirmish/heavy/stairs elite//stairs horde/capital/stairs skirmish//vent elite//vent rest_boss//vent boss//vent
-t1 s30 walk [stairs vent vent flats] : skirmish//stairs skirmish//stairs skirmish//vent event//vent rest//vent elite//vent horde//vent fight/capital/flats elite//flats rest_boss//flats boss//flats
-t1 s30 walk [stairs vent vent stairs] : skirmish//stairs skirmish//stairs skirmish//vent event//vent rest//vent elite//vent horde//vent fight/capital/stairs skirmish//stairs elite//stairs rest_boss//stairs boss//stairs
-t1 s30 walk [stairs vent vent vent] : skirmish//stairs skirmish//stairs skirmish//vent event//vent rest//vent elite//vent horde//vent skirmish//vent elite//vent rest_boss//vent boss//vent
+t1 s30 size=11 forks=[2 5 7] skirmishes_out=0 first=stairs mean=547.500
+t1 s30 walk [stairs flats flats flats] : skirmish//stairs skirmish//stairs skirmish//flats elite//flats rest//flats elite//flats horde/capital/flats fight//flats elite//flats rest_boss//flats boss//flats
+t1 s30 walk [stairs flats flats stairs] : skirmish//stairs skirmish//stairs skirmish//flats elite//flats rest//flats elite//flats horde/capital/flats fight//stairs skirmish/heavy/stairs elite//stairs rest_boss//stairs boss//stairs
+t1 s30 walk [stairs flats flats vent] : skirmish//stairs skirmish//stairs skirmish//flats elite//flats rest//flats elite//flats horde/capital/flats skirmish//vent elite//vent rest_boss//vent boss//vent
+t1 s30 walk [stairs flats stairs flats] : skirmish//stairs skirmish//stairs skirmish//flats elite//flats rest//flats skirmish/heavy/stairs elite//stairs horde/capital/stairs fight//flats elite//flats rest_boss//flats boss//flats
+t1 s30 walk [stairs flats stairs stairs] : skirmish//stairs skirmish//stairs skirmish//flats elite//flats rest//flats skirmish/heavy/stairs elite//stairs horde/capital/stairs fight//stairs skirmish//stairs elite//stairs rest_boss//stairs boss//stairs
+t1 s30 walk [stairs flats stairs vent] : skirmish//stairs skirmish//stairs skirmish//flats elite//flats rest//flats skirmish/heavy/stairs elite//stairs horde/capital/stairs skirmish//vent elite//vent rest_boss//vent boss//vent
+t1 s30 walk [stairs flats vent flats] : skirmish//stairs skirmish//stairs skirmish//flats elite//flats rest//flats elite//vent horde//vent fight/capital/flats elite//flats rest_boss//flats boss//flats
+t1 s30 walk [stairs flats vent stairs] : skirmish//stairs skirmish//stairs skirmish//flats elite//flats rest//flats elite//vent horde//vent fight/capital/stairs skirmish//stairs elite//stairs rest_boss//stairs boss//stairs
+t1 s30 walk [stairs flats vent vent] : skirmish//stairs skirmish//stairs skirmish//flats elite//flats rest//flats elite//vent horde//vent skirmish//vent elite//vent rest_boss//vent boss//vent
+t1 s30 walk [stairs stairs flats flats] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs fight/heavy/stairs rest//stairs elite//flats horde/capital/flats fight//flats elite//flats rest_boss//flats boss//flats
+t1 s30 walk [stairs stairs flats stairs] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs fight/heavy/stairs rest//stairs elite//flats horde/capital/flats fight//stairs skirmish//stairs elite//stairs rest_boss//stairs boss//stairs
+t1 s30 walk [stairs stairs flats vent] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs fight/heavy/stairs rest//stairs elite//flats horde/capital/flats skirmish//vent elite//vent rest_boss//vent boss//vent
+t1 s30 walk [stairs stairs stairs flats] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs fight/heavy/stairs rest//stairs elite//stairs skirmish//stairs horde/capital/stairs fight//flats elite//flats rest_boss//flats boss//flats
+t1 s30 walk [stairs stairs stairs stairs] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs fight/heavy/stairs rest//stairs elite//stairs skirmish//stairs horde/capital/stairs fight//stairs skirmish//stairs elite//stairs rest_boss//stairs boss//stairs
+t1 s30 walk [stairs stairs stairs vent] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs fight/heavy/stairs rest//stairs elite//stairs skirmish//stairs horde/capital/stairs skirmish//vent elite//vent rest_boss//vent boss//vent
+t1 s30 walk [stairs stairs vent flats] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs fight/heavy/stairs rest//stairs elite//vent horde//vent fight/capital/flats elite//flats rest_boss//flats boss//flats
+t1 s30 walk [stairs stairs vent stairs] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs fight/heavy/stairs rest//stairs elite//vent horde//vent fight/capital/stairs skirmish//stairs elite//stairs rest_boss//stairs boss//stairs
+t1 s30 walk [stairs stairs vent vent] : skirmish//stairs skirmish//stairs skirmish//stairs skirmish//stairs fight/heavy/stairs rest//stairs elite//vent horde//vent skirmish//vent elite//vent rest_boss//vent boss//vent
+t1 s30 walk [stairs vent flats flats] : skirmish//stairs skirmish//stairs skirmish//vent skirmish//vent rest//vent elite//flats horde/capital/flats fight//flats elite//flats rest_boss//flats boss//flats
+t1 s30 walk [stairs vent flats stairs] : skirmish//stairs skirmish//stairs skirmish//vent skirmish//vent rest//vent elite//flats horde/capital/flats fight//stairs skirmish/heavy/stairs elite//stairs rest_boss//stairs boss//stairs
+t1 s30 walk [stairs vent flats vent] : skirmish//stairs skirmish//stairs skirmish//vent skirmish//vent rest//vent elite//flats horde/capital/flats skirmish//vent elite//vent rest_boss//vent boss//vent
+t1 s30 walk [stairs vent stairs flats] : skirmish//stairs skirmish//stairs skirmish//vent skirmish//vent rest//vent skirmish/heavy/stairs elite//stairs horde/capital/stairs fight//flats elite//flats rest_boss//flats boss//flats
+t1 s30 walk [stairs vent stairs stairs] : skirmish//stairs skirmish//stairs skirmish//vent skirmish//vent rest//vent skirmish/heavy/stairs elite//stairs horde/capital/stairs fight//stairs skirmish//stairs elite//stairs rest_boss//stairs boss//stairs
+t1 s30 walk [stairs vent stairs vent] : skirmish//stairs skirmish//stairs skirmish//vent skirmish//vent rest//vent skirmish/heavy/stairs elite//stairs horde/capital/stairs skirmish//vent elite//vent rest_boss//vent boss//vent
+t1 s30 walk [stairs vent vent flats] : skirmish//stairs skirmish//stairs skirmish//vent skirmish//vent rest//vent elite//vent horde//vent fight/capital/flats elite//flats rest_boss//flats boss//flats
+t1 s30 walk [stairs vent vent stairs] : skirmish//stairs skirmish//stairs skirmish//vent skirmish//vent rest//vent elite//vent horde//vent fight/capital/stairs skirmish//stairs elite//stairs rest_boss//stairs boss//stairs
+t1 s30 walk [stairs vent vent vent] : skirmish//stairs skirmish//stairs skirmish//vent skirmish//vent rest//vent elite//vent horde//vent skirmish//vent elite//vent rest_boss//vent boss//vent
 t2 s01 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t2 s01 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=skirmish}
 t2 s01 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=elite}
@@ -1576,19 +1576,19 @@ t3 s01 walk [flats stairs] : fight/silence/flats skirmish/audit/flats fight/over
 t3 s01 walk [flats vent] : fight/silence/flats skirmish/audit/flats fight/overtime/flats elite//flats rest//flats horde//vent elite//vent skirmish//vent event//vent rest_boss//vent boss//vent
 t3 s02 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t3 s02 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=elite}
-t3 s02 r03 {chief=1 decree= fork_after=0 ordinal=3 second_half=0 type=elite}
-t3 s02 r04 {decree= fork_after=0 ordinal=4 second_half=0 type=event}
+t3 s02 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
+t3 s02 r04 {chief=1 decree= fork_after=0 ordinal=4 second_half=0 type=elite}
 t3 s02 r05 {decree= fork_after=1 ordinal=0 second_half=1 type=rest}
 t3 s02 r06 {decree= fork_after=0 ordinal=5 second_half=1 type=horde}
-t3 s02 r07 {decree= fork_after=0 ordinal=6 second_half=1 type=fight}
+t3 s02 r07 {decree= fork_after=0 ordinal=6 second_half=1 type=event}
 t3 s02 r08 {decree= fork_after=0 ordinal=7 second_half=1 type=fight}
 t3 s02 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=elite}
 t3 s02 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s02 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s02 size=11 forks=[5] skirmishes_out=0 first=stairs mean=547.500
-t3 s02 walk [stairs flats] : skirmish/silence/stairs elite//stairs elite//stairs event//stairs rest//stairs horde/audit/flats elite//flats fight/overtime/flats elite//flats rest_boss//flats boss//flats
-t3 s02 walk [stairs stairs] : skirmish/silence/stairs elite//stairs elite//stairs event//stairs rest//stairs horde//stairs fight/audit/stairs fight/overtime/stairs skirmish/appointment/stairs elite//stairs rest_boss//stairs boss//stairs
-t3 s02 walk [stairs vent] : skirmish/silence/stairs elite//stairs elite//stairs event//stairs rest//stairs horde//vent fight//vent skirmish//vent elite//vent rest_boss//vent boss//vent
+t3 s02 walk [stairs flats] : skirmish/silence/stairs elite//stairs fight/overtime/stairs elite//stairs rest//stairs horde/audit/flats event//flats fight/rush/flats elite//flats rest_boss//flats boss//flats
+t3 s02 walk [stairs stairs] : skirmish/silence/stairs elite//stairs fight/overtime/stairs elite//stairs rest//stairs horde/audit/stairs event//stairs fight/rush/stairs skirmish//stairs elite//stairs rest_boss//stairs boss//stairs
+t3 s02 walk [stairs vent] : skirmish/silence/stairs elite//stairs fight/overtime/stairs elite//stairs rest//stairs horde//vent event//vent skirmish//vent elite//vent rest_boss//vent boss//vent
 t3 s03 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t3 s03 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=elite}
 t3 s03 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -1636,19 +1636,19 @@ t3 s05 walk [stairs stairs] : fight/appointment/stairs elite//stairs fight/rush/
 t3 s05 walk [stairs vent] : fight/appointment/stairs elite//stairs fight/rush/stairs elite//stairs rest//stairs event//vent fight//vent horde//vent rest_boss//vent boss//vent
 t3 s06 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t3 s06 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=skirmish}
-t3 s06 r03 {chief=1 decree= fork_after=0 ordinal=3 second_half=0 type=elite}
-t3 s06 r04 {decree= fork_after=0 ordinal=4 second_half=0 type=event}
+t3 s06 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=elite}
+t3 s06 r04 {chief=1 decree= fork_after=0 ordinal=4 second_half=0 type=elite}
 t3 s06 r05 {decree= fork_after=1 ordinal=0 second_half=1 type=rest}
 t3 s06 r06 {decree= fork_after=0 ordinal=5 second_half=1 type=horde}
-t3 s06 r07 {decree= fork_after=0 ordinal=6 second_half=1 type=fight}
+t3 s06 r07 {decree= fork_after=0 ordinal=6 second_half=1 type=event}
 t3 s06 r08 {decree= fork_after=0 ordinal=7 second_half=1 type=elite}
 t3 s06 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=fight}
 t3 s06 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s06 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s06 size=11 forks=[5] skirmishes_out=0 first=flats mean=510.000
-t3 s06 walk [flats flats] : skirmish/appointment/flats skirmish/overtime/flats elite//flats event//flats rest//flats horde/audit/flats fight//flats elite//flats fight/rush/flats rest_boss//flats boss//flats
-t3 s06 walk [flats stairs] : skirmish/appointment/flats skirmish/overtime/flats elite//flats event//flats rest//flats horde/audit/stairs fight//stairs elite//stairs skirmish//stairs fight/rush/stairs rest_boss//stairs boss//stairs
-t3 s06 walk [flats vent] : skirmish/appointment/flats skirmish/overtime/flats elite//flats event//flats rest//flats horde//vent skirmish//vent elite//vent fight//vent rest_boss//vent boss//vent
+t3 s06 walk [flats flats] : skirmish/appointment/flats skirmish/overtime/flats elite//flats elite//flats rest//flats horde/audit/flats event//flats elite//flats fight/rush/flats rest_boss//flats boss//flats
+t3 s06 walk [flats stairs] : skirmish/appointment/flats skirmish/overtime/flats elite//flats elite//flats rest//flats horde/audit/stairs event//stairs elite//stairs skirmish//stairs fight/rush/stairs rest_boss//stairs boss//stairs
+t3 s06 walk [flats vent] : skirmish/appointment/flats skirmish/overtime/flats elite//flats elite//flats rest//flats horde//vent event//vent elite//vent skirmish//vent rest_boss//vent boss//vent
 t3 s07 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t3 s07 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=elite}
 t3 s07 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -1666,49 +1666,49 @@ t3 s07 walk [flats stairs] : skirmish/overtime/flats elite//flats fight/rush/fla
 t3 s07 walk [flats vent] : skirmish/overtime/flats elite//flats fight/rush/flats elite//flats rest//flats event//vent horde//vent elite//vent skirmish//vent rest_boss//vent boss//vent
 t3 s08 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t3 s08 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=fight}
-t3 s08 r03 {chief=1 decree= fork_after=0 ordinal=3 second_half=0 type=elite}
-t3 s08 r04 {decree= fork_after=0 ordinal=4 second_half=0 type=event}
+t3 s08 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
+t3 s08 r04 {chief=1 decree= fork_after=0 ordinal=4 second_half=0 type=elite}
 t3 s08 r05 {decree= fork_after=1 ordinal=0 second_half=1 type=rest}
 t3 s08 r06 {decree= fork_after=0 ordinal=5 second_half=1 type=elite}
-t3 s08 r07 {decree= fork_after=0 ordinal=6 second_half=1 type=fight}
+t3 s08 r07 {decree= fork_after=0 ordinal=6 second_half=1 type=event}
 t3 s08 r08 {decree= fork_after=0 ordinal=7 second_half=1 type=elite}
 t3 s08 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=horde}
 t3 s08 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s08 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
-t3 s08 size=11 forks=[5] skirmishes_out=0 first=stairs mean=585.000
-t3 s08 walk [stairs flats] : fight/silence/stairs fight/overtime/stairs elite//stairs event//stairs rest//stairs elite//flats fight/rush/flats elite//flats horde/audit/flats rest_boss//flats boss//flats
-t3 s08 walk [stairs stairs] : fight/silence/stairs fight/overtime/stairs elite//stairs event//stairs rest//stairs elite//stairs fight/rush/stairs elite//stairs skirmish//stairs horde/audit/stairs rest_boss//stairs boss//stairs
-t3 s08 walk [stairs vent] : fight/silence/stairs fight/overtime/stairs elite//stairs event//stairs rest//stairs elite//vent skirmish//vent elite//vent horde//vent rest_boss//vent boss//vent
+t3 s08 size=11 forks=[5] skirmishes_out=0 first=stairs mean=547.500
+t3 s08 walk [stairs flats] : fight/overtime/stairs fight/rush/stairs skirmish/silence/stairs elite//stairs rest//stairs elite//flats event//flats elite//flats horde/audit/flats rest_boss//flats boss//flats
+t3 s08 walk [stairs stairs] : fight/overtime/stairs fight/rush/stairs skirmish/silence/stairs elite//stairs rest//stairs elite//stairs event//stairs elite//stairs skirmish//stairs horde/audit/stairs rest_boss//stairs boss//stairs
+t3 s08 walk [stairs vent] : fight/overtime/stairs fight/rush/stairs skirmish/silence/stairs elite//stairs rest//stairs elite//vent event//vent elite//vent horde//vent rest_boss//vent boss//vent
 t3 s09 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t3 s09 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=skirmish}
-t3 s09 r03 {chief=1 decree= fork_after=0 ordinal=3 second_half=0 type=elite}
-t3 s09 r04 {decree= fork_after=0 ordinal=4 second_half=0 type=event}
+t3 s09 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=elite}
+t3 s09 r04 {chief=1 decree= fork_after=0 ordinal=4 second_half=0 type=elite}
 t3 s09 r05 {decree= fork_after=1 ordinal=0 second_half=1 type=rest}
 t3 s09 r06 {decree= fork_after=0 ordinal=5 second_half=1 type=elite}
-t3 s09 r07 {decree= fork_after=0 ordinal=6 second_half=1 type=fight}
+t3 s09 r07 {decree= fork_after=0 ordinal=6 second_half=1 type=event}
 t3 s09 r08 {decree= fork_after=0 ordinal=7 second_half=1 type=horde}
 t3 s09 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=fight}
 t3 s09 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s09 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s09 size=11 forks=[5] skirmishes_out=0 first=stairs mean=547.500
-t3 s09 walk [stairs flats] : fight/rush/stairs skirmish/overtime/stairs elite//stairs event//stairs rest//stairs elite//flats fight/appointment/flats horde/audit/flats elite//flats rest_boss//flats boss//flats
-t3 s09 walk [stairs stairs] : fight/rush/stairs skirmish/overtime/stairs elite//stairs event//stairs rest//stairs elite//stairs fight/appointment/stairs horde/audit/stairs skirmish//stairs fight//stairs rest_boss//stairs boss//stairs
-t3 s09 walk [stairs vent] : fight/rush/stairs skirmish/overtime/stairs elite//stairs event//stairs rest//stairs elite//vent skirmish//vent horde//vent fight//vent rest_boss//vent boss//vent
+t3 s09 walk [stairs flats] : fight/rush/stairs skirmish/overtime/stairs elite//stairs elite//stairs rest//stairs elite//flats event//flats horde/audit/flats elite//flats rest_boss//flats boss//flats
+t3 s09 walk [stairs stairs] : fight/rush/stairs skirmish/overtime/stairs elite//stairs elite//stairs rest//stairs elite//stairs event//stairs horde/audit/stairs skirmish//stairs fight/appointment/stairs rest_boss//stairs boss//stairs
+t3 s09 walk [stairs vent] : fight/rush/stairs skirmish/overtime/stairs elite//stairs elite//stairs rest//stairs elite//vent event//vent horde//vent skirmish//vent rest_boss//vent boss//vent
 t3 s10 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t3 s10 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=elite}
-t3 s10 r03 {chief=1 decree= fork_after=0 ordinal=3 second_half=0 type=elite}
-t3 s10 r04 {decree= fork_after=0 ordinal=4 second_half=0 type=event}
+t3 s10 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
+t3 s10 r04 {chief=1 decree= fork_after=0 ordinal=4 second_half=0 type=elite}
 t3 s10 r05 {decree= fork_after=1 ordinal=0 second_half=1 type=rest}
 t3 s10 r06 {decree= fork_after=0 ordinal=5 second_half=1 type=fight}
 t3 s10 r07 {decree= fork_after=0 ordinal=6 second_half=1 type=elite}
 t3 s10 r08 {decree= fork_after=0 ordinal=7 second_half=1 type=horde}
-t3 s10 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=skirmish}
+t3 s10 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=event}
 t3 s10 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s10 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
-t3 s10 size=11 forks=[5] skirmishes_out=0 first=stairs mean=547.500
-t3 s10 walk [stairs flats] : fight/rush/stairs elite//stairs elite//stairs event//stairs rest//stairs fight/appointment/flats elite//flats horde/overtime/flats elite//flats rest_boss//flats boss//flats
-t3 s10 walk [stairs stairs] : fight/rush/stairs elite//stairs elite//stairs event//stairs rest//stairs skirmish//stairs fight/appointment/stairs elite//stairs horde/overtime/stairs skirmish/silence/stairs rest_boss//stairs boss//stairs
-t3 s10 walk [stairs vent] : fight/rush/stairs elite//stairs elite//stairs event//stairs rest//stairs fight//vent elite//vent horde//vent rest_boss//vent boss//vent
+t3 s10 size=11 forks=[5] skirmishes_out=0 first=stairs mean=585.000
+t3 s10 walk [stairs flats] : fight/appointment/stairs elite//stairs fight/rush/stairs elite//stairs rest//stairs fight/silence/flats elite//flats horde/overtime/flats event//flats rest_boss//flats boss//flats
+t3 s10 walk [stairs stairs] : fight/appointment/stairs elite//stairs fight/rush/stairs elite//stairs rest//stairs skirmish//stairs fight/silence/stairs elite//stairs horde/overtime/stairs event//stairs rest_boss//stairs boss//stairs
+t3 s10 walk [stairs vent] : fight/appointment/stairs elite//stairs fight/rush/stairs elite//stairs rest//stairs skirmish//vent elite//vent horde//vent event//vent rest_boss//vent boss//vent
 t3 s11 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t3 s11 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=skirmish}
 t3 s11 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -1726,19 +1726,19 @@ t3 s11 walk [stairs stairs] : fight/silence/stairs skirmish/overtime/stairs figh
 t3 s11 walk [stairs vent] : fight/silence/stairs skirmish/overtime/stairs fight/audit/stairs elite//stairs rest//stairs elite//vent horde//vent skirmish//vent event//vent rest_boss//vent boss//vent
 t3 s12 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t3 s12 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=elite}
-t3 s12 r03 {chief=1 decree= fork_after=0 ordinal=3 second_half=0 type=elite}
-t3 s12 r04 {decree= fork_after=0 ordinal=4 second_half=0 type=event}
+t3 s12 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
+t3 s12 r04 {chief=1 decree= fork_after=0 ordinal=4 second_half=0 type=elite}
 t3 s12 r05 {decree= fork_after=1 ordinal=0 second_half=1 type=rest}
-t3 s12 r06 {decree= fork_after=0 ordinal=5 second_half=1 type=skirmish}
+t3 s12 r06 {decree= fork_after=0 ordinal=5 second_half=1 type=event}
 t3 s12 r07 {decree= fork_after=0 ordinal=6 second_half=1 type=fight}
 t3 s12 r08 {decree= fork_after=0 ordinal=7 second_half=1 type=horde}
 t3 s12 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=elite}
 t3 s12 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s12 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
-t3 s12 size=11 forks=[5] skirmishes_out=0 first=stairs mean=547.500
-t3 s12 walk [stairs flats] : fight/overtime/stairs elite//stairs elite//stairs event//stairs rest//stairs elite//flats fight/rush/flats horde/audit/flats elite//flats rest_boss//flats boss//flats
-t3 s12 walk [stairs stairs] : fight/overtime/stairs elite//stairs elite//stairs event//stairs rest//stairs skirmish//stairs skirmish/silence/stairs fight/rush/stairs horde/audit/stairs elite//stairs rest_boss//stairs boss//stairs
-t3 s12 walk [stairs vent] : fight/overtime/stairs elite//stairs elite//stairs event//stairs rest//stairs fight//vent horde//vent elite//vent rest_boss//vent boss//vent
+t3 s12 size=11 forks=[5] skirmishes_out=0 first=stairs mean=585.000
+t3 s12 walk [stairs flats] : fight/overtime/stairs elite//stairs fight/rush/stairs elite//stairs rest//stairs event//flats elite//flats horde/audit/flats elite//flats rest_boss//flats boss//flats
+t3 s12 walk [stairs stairs] : fight/overtime/stairs elite//stairs fight/rush/stairs elite//stairs rest//stairs skirmish//stairs event//stairs fight/silence/stairs horde/audit/stairs elite//stairs rest_boss//stairs boss//stairs
+t3 s12 walk [stairs vent] : fight/overtime/stairs elite//stairs fight/rush/stairs elite//stairs rest//stairs event//vent skirmish//vent horde//vent elite//vent rest_boss//vent boss//vent
 t3 s13 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t3 s13 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=fight}
 t3 s13 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
@@ -1801,34 +1801,34 @@ t3 s16 walk [flats stairs] : skirmish/overtime/flats elite//flats fight/silence/
 t3 s16 walk [flats vent] : skirmish/overtime/flats elite//flats fight/silence/flats elite//flats rest//flats skirmish//vent horde//vent event//vent elite//vent rest_boss//vent boss//vent
 t3 s17 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t3 s17 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=fight}
-t3 s17 r03 {chief=1 decree= fork_after=0 ordinal=3 second_half=0 type=elite}
-t3 s17 r04 {decree= fork_after=0 ordinal=4 second_half=0 type=event}
+t3 s17 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=elite}
+t3 s17 r04 {chief=1 decree= fork_after=0 ordinal=4 second_half=0 type=elite}
 t3 s17 r05 {decree= fork_after=1 ordinal=0 second_half=1 type=rest}
 t3 s17 r06 {decree= fork_after=0 ordinal=5 second_half=1 type=elite}
-t3 s17 r07 {decree= fork_after=0 ordinal=6 second_half=1 type=fight}
+t3 s17 r07 {decree= fork_after=0 ordinal=6 second_half=1 type=event}
 t3 s17 r08 {decree= fork_after=0 ordinal=7 second_half=1 type=fight}
 t3 s17 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=horde}
 t3 s17 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s17 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s17 size=11 forks=[5] skirmishes_out=0 first=flats mean=547.500
-t3 s17 walk [flats flats] : skirmish/silence/flats fight/rush/flats elite//flats event//flats rest//flats elite//flats fight/audit/flats elite//flats horde/overtime/flats rest_boss//flats boss//flats
-t3 s17 walk [flats stairs] : skirmish/silence/flats fight/rush/flats elite//flats event//flats rest//flats skirmish//stairs elite//stairs fight/audit/stairs fight//stairs horde/overtime/stairs rest_boss//stairs boss//stairs
-t3 s17 walk [flats vent] : skirmish/silence/flats fight/rush/flats elite//flats event//flats rest//flats elite//vent skirmish//vent fight//vent horde//vent rest_boss//vent boss//vent
+t3 s17 walk [flats flats] : skirmish/silence/flats fight/rush/flats elite//flats elite//flats rest//flats elite//flats event//flats elite//flats horde/audit/flats rest_boss//flats boss//flats
+t3 s17 walk [flats stairs] : skirmish/silence/flats fight/rush/flats elite//flats elite//flats rest//flats skirmish//stairs elite//stairs event//stairs fight/overtime/stairs horde/audit/stairs rest_boss//stairs boss//stairs
+t3 s17 walk [flats vent] : skirmish/silence/flats fight/rush/flats elite//flats elite//flats rest//flats elite//vent event//vent skirmish//vent horde//vent rest_boss//vent boss//vent
 t3 s18 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t3 s18 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=elite}
-t3 s18 r03 {chief=1 decree= fork_after=0 ordinal=3 second_half=0 type=elite}
-t3 s18 r04 {decree= fork_after=0 ordinal=4 second_half=0 type=event}
+t3 s18 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
+t3 s18 r04 {chief=1 decree= fork_after=0 ordinal=4 second_half=0 type=elite}
 t3 s18 r05 {decree= fork_after=1 ordinal=0 second_half=1 type=rest}
-t3 s18 r06 {decree= fork_after=0 ordinal=5 second_half=1 type=fight}
+t3 s18 r06 {decree= fork_after=0 ordinal=5 second_half=1 type=event}
 t3 s18 r07 {decree= fork_after=0 ordinal=6 second_half=1 type=elite}
 t3 s18 r08 {decree= fork_after=0 ordinal=7 second_half=1 type=horde}
 t3 s18 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=fight}
 t3 s18 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s18 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
-t3 s18 size=11 forks=[5] skirmishes_out=0 first=stairs mean=547.500
-t3 s18 walk [stairs flats] : skirmish/overtime/stairs elite//stairs elite//stairs event//stairs rest//stairs fight/rush/flats elite//flats horde/audit/flats elite//flats rest_boss//flats boss//flats
-t3 s18 walk [stairs stairs] : skirmish/overtime/stairs elite//stairs elite//stairs event//stairs rest//stairs skirmish//stairs fight/rush/stairs elite//stairs horde/audit/stairs fight/appointment/stairs rest_boss//stairs boss//stairs
-t3 s18 walk [stairs vent] : skirmish/overtime/stairs elite//stairs elite//stairs event//stairs rest//stairs skirmish//vent elite//vent horde//vent fight//vent rest_boss//vent boss//vent
+t3 s18 size=11 forks=[5] skirmishes_out=0 first=stairs mean=510.000
+t3 s18 walk [stairs flats] : skirmish/overtime/stairs elite//stairs skirmish/appointment/stairs elite//stairs rest//stairs event//flats elite//flats horde/audit/flats elite//flats rest_boss//flats boss//flats
+t3 s18 walk [stairs stairs] : skirmish/overtime/stairs elite//stairs skirmish/appointment/stairs elite//stairs rest//stairs skirmish//stairs event//stairs elite//stairs horde/audit/stairs fight/rush/stairs rest_boss//stairs boss//stairs
+t3 s18 walk [stairs vent] : skirmish/overtime/stairs elite//stairs skirmish/appointment/stairs elite//stairs rest//stairs event//vent elite//vent horde//vent skirmish//vent rest_boss//vent boss//vent
 t3 s19 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t3 s19 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=elite}
 t3 s19 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
@@ -1846,19 +1846,19 @@ t3 s19 walk [stairs stairs] : fight/audit/stairs elite//stairs skirmish/rush/sta
 t3 s19 walk [stairs vent] : fight/audit/stairs elite//stairs skirmish/rush/stairs elite//stairs rest//stairs skirmish//vent elite//vent horde//vent event//vent rest_boss//vent boss//vent
 t3 s20 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t3 s20 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=elite}
-t3 s20 r03 {chief=1 decree= fork_after=0 ordinal=3 second_half=0 type=elite}
-t3 s20 r04 {decree= fork_after=0 ordinal=4 second_half=0 type=event}
+t3 s20 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
+t3 s20 r04 {chief=1 decree= fork_after=0 ordinal=4 second_half=0 type=elite}
 t3 s20 r05 {decree= fork_after=1 ordinal=0 second_half=1 type=rest}
 t3 s20 r06 {decree= fork_after=0 ordinal=5 second_half=1 type=horde}
-t3 s20 r07 {decree= fork_after=0 ordinal=6 second_half=1 type=fight}
+t3 s20 r07 {decree= fork_after=0 ordinal=6 second_half=1 type=event}
 t3 s20 r08 {decree= fork_after=0 ordinal=7 second_half=1 type=elite}
 t3 s20 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=fight}
 t3 s20 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s20 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s20 size=11 forks=[5] skirmishes_out=0 first=stairs mean=547.500
-t3 s20 walk [stairs flats] : skirmish/overtime/stairs elite//stairs elite//stairs event//stairs rest//stairs horde/audit/flats fight/rush/flats elite//flats fight/appointment/flats rest_boss//flats boss//flats
-t3 s20 walk [stairs stairs] : skirmish/overtime/stairs elite//stairs elite//stairs event//stairs rest//stairs horde/audit/stairs skirmish//stairs fight/rush/stairs elite//stairs fight/appointment/stairs rest_boss//stairs boss//stairs
-t3 s20 walk [stairs vent] : skirmish/overtime/stairs elite//stairs elite//stairs event//stairs rest//stairs horde//vent skirmish//vent elite//vent fight//vent rest_boss//vent boss//vent
+t3 s20 walk [stairs flats] : skirmish/overtime/stairs elite//stairs fight/rush/stairs elite//stairs rest//stairs horde/audit/flats event//flats elite//flats fight/appointment/flats rest_boss//flats boss//flats
+t3 s20 walk [stairs stairs] : skirmish/overtime/stairs elite//stairs fight/rush/stairs elite//stairs rest//stairs horde/audit/stairs skirmish//stairs event//stairs elite//stairs fight/appointment/stairs rest_boss//stairs boss//stairs
+t3 s20 walk [stairs vent] : skirmish/overtime/stairs elite//stairs fight/rush/stairs elite//stairs rest//stairs horde//vent event//vent elite//vent skirmish//vent rest_boss//vent boss//vent
 t3 s21 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t3 s21 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=fight}
 t3 s21 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
@@ -1876,19 +1876,19 @@ t3 s21 walk [flats stairs] : skirmish/appointment/flats fight/audit/flats skirmi
 t3 s21 walk [flats vent] : skirmish/appointment/flats fight/audit/flats skirmish/overtime/flats elite//flats rest//flats elite//vent horde//vent event//vent skirmish//vent rest_boss//vent boss//vent
 t3 s22 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t3 s22 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=skirmish}
-t3 s22 r03 {chief=1 decree= fork_after=0 ordinal=3 second_half=0 type=elite}
-t3 s22 r04 {decree= fork_after=0 ordinal=4 second_half=0 type=event}
+t3 s22 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
+t3 s22 r04 {chief=1 decree= fork_after=0 ordinal=4 second_half=0 type=elite}
 t3 s22 r05 {decree= fork_after=1 ordinal=0 second_half=1 type=rest}
 t3 s22 r06 {decree= fork_after=0 ordinal=5 second_half=1 type=horde}
 t3 s22 r07 {decree= fork_after=0 ordinal=6 second_half=1 type=elite}
-t3 s22 r08 {decree= fork_after=0 ordinal=7 second_half=1 type=fight}
+t3 s22 r08 {decree= fork_after=0 ordinal=7 second_half=1 type=event}
 t3 s22 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=elite}
 t3 s22 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s22 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
-t3 s22 size=11 forks=[5] skirmishes_out=0 first=stairs mean=547.500
-t3 s22 walk [stairs flats] : fight/overtime/stairs skirmish/rush/stairs elite//stairs event//stairs rest//stairs horde/audit/flats elite//flats fight/silence/flats elite//flats rest_boss//flats boss//flats
-t3 s22 walk [stairs stairs] : fight/overtime/stairs skirmish/rush/stairs elite//stairs event//stairs rest//stairs horde/audit/stairs elite//stairs fight/silence/stairs skirmish//stairs elite//stairs rest_boss//stairs boss//stairs
-t3 s22 walk [stairs vent] : fight/overtime/stairs skirmish/rush/stairs elite//stairs event//stairs rest//stairs horde//vent elite//vent skirmish//vent elite//vent rest_boss//vent boss//vent
+t3 s22 size=11 forks=[5] skirmishes_out=0 first=stairs mean=510.000
+t3 s22 walk [stairs flats] : fight/overtime/stairs skirmish/rush/stairs skirmish/audit/stairs elite//stairs rest//stairs horde//flats elite//flats event//flats elite//flats rest_boss//flats boss//flats
+t3 s22 walk [stairs stairs] : fight/overtime/stairs skirmish/rush/stairs skirmish/audit/stairs elite//stairs rest//stairs horde//stairs elite//stairs event//stairs skirmish/appointment/stairs elite//stairs rest_boss//stairs boss//stairs
+t3 s22 walk [stairs vent] : fight/overtime/stairs skirmish/rush/stairs skirmish/audit/stairs elite//stairs rest//stairs horde//vent elite//vent event//vent elite//vent rest_boss//vent boss//vent
 t3 s23 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t3 s23 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=skirmish}
 t3 s23 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -1966,19 +1966,19 @@ t3 s27 walk [flats stairs] : fight/overtime/flats skirmish/silence/flats fight/r
 t3 s27 walk [flats vent] : fight/overtime/flats skirmish/silence/flats fight/rush/flats elite//flats rest//flats elite//vent horde//vent event//vent skirmish//vent rest_boss//vent boss//vent
 t3 s28 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t3 s28 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=fight}
-t3 s28 r03 {chief=1 decree= fork_after=0 ordinal=3 second_half=0 type=elite}
-t3 s28 r04 {decree= fork_after=0 ordinal=4 second_half=0 type=event}
+t3 s28 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
+t3 s28 r04 {chief=1 decree= fork_after=0 ordinal=4 second_half=0 type=elite}
 t3 s28 r05 {decree= fork_after=1 ordinal=0 second_half=1 type=rest}
 t3 s28 r06 {decree= fork_after=0 ordinal=5 second_half=1 type=elite}
 t3 s28 r07 {decree= fork_after=0 ordinal=6 second_half=1 type=horde}
 t3 s28 r08 {decree= fork_after=0 ordinal=7 second_half=1 type=elite}
-t3 s28 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=fight}
+t3 s28 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=event}
 t3 s28 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s28 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
-t3 s28 size=11 forks=[5] skirmishes_out=0 first=stairs mean=585.000
-t3 s28 walk [stairs flats] : fight/appointment/stairs fight/silence/stairs elite//stairs event//stairs rest//stairs elite//flats horde/audit/flats elite//flats fight/overtime/flats rest_boss//flats boss//flats
-t3 s28 walk [stairs stairs] : fight/appointment/stairs fight/silence/stairs elite//stairs event//stairs rest//stairs elite//stairs horde/audit/stairs elite//stairs skirmish//stairs fight/overtime/stairs rest_boss//stairs boss//stairs
-t3 s28 walk [stairs vent] : fight/appointment/stairs fight/silence/stairs elite//stairs event//stairs rest//stairs elite//vent horde//vent elite//vent skirmish//vent rest_boss//vent boss//vent
+t3 s28 size=11 forks=[5] skirmishes_out=0 first=stairs mean=547.500
+t3 s28 walk [stairs flats] : fight/silence/stairs fight/overtime/stairs skirmish/appointment/stairs elite//stairs rest//stairs elite//flats horde/audit/flats elite//flats event//flats rest_boss//flats boss//flats
+t3 s28 walk [stairs stairs] : fight/silence/stairs fight/overtime/stairs skirmish/appointment/stairs elite//stairs rest//stairs elite//stairs horde/audit/stairs elite//stairs skirmish//stairs event//stairs rest_boss//stairs boss//stairs
+t3 s28 walk [stairs vent] : fight/silence/stairs fight/overtime/stairs skirmish/appointment/stairs elite//stairs rest//stairs elite//vent horde//vent elite//vent event//vent rest_boss//vent boss//vent
 t3 s29 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t3 s29 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=elite}
 t3 s29 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}

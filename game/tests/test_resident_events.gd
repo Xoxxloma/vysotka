@@ -90,20 +90,31 @@ func _drum() -> DrumController:
 
 func test_one_event_a_tier_from_room_four_in_place_of_a_skirmish() -> bool:
 	_knob(&"tier/event_rooms", 1.0)
-	# §8ш.7: 500 plans a tier, exactly one each.
+	# §8ш.7: 500 plans a tier, exactly one each - but a plan of tier 1 whose skirmishes all stand in its soft
+	# rooms (§8ят: the first tier/soft_rooms fighting rooms), which has none (R-3).
 	var off := 0
+	var none := 0
+	var soft := TierPlan.SOFT_START.rooms()
 	for seed in range(1, 501):
 		for tier in [1, 2]:
 			var plan := TierPlan.build(seed, tier)
 			var events := 0
+			var ordinal := 0
+			var all_soft := true
 			for index in plan.size():
-				if plan.type_of(index + 1) == Tiers.EVENT:
+				var type := plan.type_of(index + 1)
+				ordinal += 1 if Tiers.FIGHTING.has(type) else 0
+				all_soft = all_soft and (type != Tiers.SKIRMISH or ordinal <= soft)
+				if type == Tiers.EVENT:
 					events += 1
 					if index + 1 < 4:
 						off += 1
-			if events != 1:
+			if events == 0 and tier == 1 and all_soft:
+				none += 1
+			elif events != 1:
 				off += 1
-	check_eq(off, 0, "§8ш.7 one event a tier from room 4 in every plan (500 seeds, both tiers)")
+	check_eq(off, 0, "§8ш.7 one event a tier from room 4 in every plan but R-3's (500 seeds, both tiers)")
+	check(none > 0 and none < 100, "control: R-3's plans on tier 1: %d of 500" % none)
 	_knob(&"tier/event_rooms", 0.0)
 	for seed in range(1, 11):
 		var plan := TierPlan.build(seed, 1)
@@ -225,7 +236,7 @@ func test_radio_tunes_minus_20_psychosis_for_10_health_never_killing() -> bool:
 
 
 func test_red_corner_minus_30_psychosis_and_a_fifth_of_the_run_s_scrap() -> bool:
-	var who := await _in_the_event(ResidentEvents.RED_CORNER, 2505)
+	var who := await _in_the_event(ResidentEvents.RED_CORNER, 2508)
 	_director.run.scrap = 50
 	_drum().add_psychosis(40.0, false)
 	var psychosis := _drum().psychosis_accumulated()

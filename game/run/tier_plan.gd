@@ -201,9 +201,13 @@ static func build(rng_seed: int, tier: int = 1) -> TierPlan:
 			if plan.rooms[position]["ordinal"] == after + 1:
 				plan.rooms[position - 1]["fork_after"] = true
 				break
+	# §8ях (R-113): tier 3's chief's room right before its middle rest - marked before the event, which never
+	# stands between them (an elite room the event does not take).
+	ChiefRoom.mark(plan)
 	# Rules §8ш.1, §8ш.7: a resident's event in place of the first skirmish from room EVENT_FROM on
-	# (tier/event_rooms), else the first fight, else the horde.
-	if ResidentEvents.rooms() >= 1:
+	# (tier/event_rooms), else the first fight, else the horde; none on a plan whose skirmishes all stand in
+	# tier 1's soft rooms (R-3).
+	if ResidentEvents.rooms() >= 1 and not _skirmishes_all_soft(plan):
 		for wanted: StringName in [Tiers.SKIRMISH, Tiers.FIGHT, Tiers.HORDE]:
 			var placed := false
 			for index in plan.rooms.size():
@@ -213,10 +217,17 @@ static func build(rng_seed: int, tier: int = 1) -> TierPlan:
 					break
 			if placed:
 				break
-	ChiefRoom.mark(plan)  # §8ях: tier 3's chief's room before its middle rest.
 	plan.rooms.append({"type": Tiers.REST_BOSS, "second_half": true, "fork_after": false, "ordinal": 0, "decree": &""})
 	plan.rooms.append({"type": Tiers.BOSS, "second_half": true, "fork_after": false, "ordinal": 0, "decree": &""})
 	return plan
+
+
+## Rules §8ш.1 with §8ят (R-3): the plan has skirmishes and every one of them stands in
+## tier 1's soft rooms - the event would take a fight's place (§8ш.7) and leave one fight of §8а.2's 2-3, so the
+## tier has no event. False with no soft start (tier 2 on, tier/soft_rooms 0): §8ш.7 as it is.
+static func _skirmishes_all_soft(plan: TierPlan) -> bool:
+	var skirmishes := range(plan.rooms.size()).filter(func(index: int) -> bool: return plan.rooms[index]["type"] == Tiers.SKIRMISH)
+	return not skirmishes.is_empty() and skirmishes.all(func(index: int) -> bool: return SOFT_START.covers_index(plan, index))
 
 
 ## The mean length of the fighting rooms of `counts`, s.

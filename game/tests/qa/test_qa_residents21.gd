@@ -13,11 +13,29 @@ const TIER := {
 }
 
 
-## 1: the plans of 200 seeds on each tier - at most one event room, never before room 4; some plans have one.
+## §8ят: every skirmish of tier 1's plan `rooms` among its first tier/soft_rooms fighting rooms (and one at least).
+static func _skirmishes_all_soft(rooms: Array) -> bool:
+	var soft := roundi(game_knob(&"tier/soft_rooms"))
+	var ordinal := 0
+	var skirmishes := 0
+	for room: Dictionary in rooms:
+		var type := StringName(room.get("type", &""))
+		if [&"skirmish", &"fight", &"horde", &"elite"].has(type):
+			ordinal += 1
+		if type == &"skirmish":
+			skirmishes += 1
+			if ordinal > soft:
+				return false
+	return skirmishes > 0 and soft > 0
+
+
+## 1: the plans of 500 seeds on each tier - one event room from room 4; none only on tier 1 where every skirmish
+## stands in its soft rooms (§8ят; R-3).
 func test_an_event_room_from_room_4_one_a_tier() -> bool:
 	knob(&"tier/event_rooms", 1.0)
 	var problems: Array[String] = []
 	var with_one := 0
+	var soft_only := 0
 	for tier: int in [1, 2]:
 		for run_seed: int in SEEDS:
 			var plan := TierPlan.build(9000 + run_seed, tier)
@@ -26,14 +44,18 @@ func test_an_event_room_from_room_4_one_a_tier() -> bool:
 			for index in rooms.size():
 				if StringName((rooms[index] as Dictionary).get("type", &"")) == &"event":
 					events.append(index + 1)
-			# §8ш.7: exactly one in every plan, from room 4.
-			if events.size() != 1 or events[0] < EVENT_FROM:
+			# §8ш.7: exactly one in every plan, from room 4; R-3: none where the skirmishes are all soft.
+			var none_ok := events.is_empty() and tier == 1 and _skirmishes_all_soft(rooms)
+			if none_ok:
+				soft_only += 1
+			elif events.size() != 1 or events[0] < EVENT_FROM:
 				if problems.size() < 6:
 					problems.append("tier %d seed %d: events at rooms %s" % [tier, 9000 + run_seed, events])
 			if events.size() == 1:
 				with_one += 1
 	unknob(&"tier/event_rooms")
-	check_eq(with_one, SEEDS * 2, "§8ш.7 every plan has its event room")
+	check_eq(with_one + soft_only, SEEDS * 2, "§8ш.7 every plan has its event room but R-3's")
+	check(soft_only > 0 and soft_only * 5 < SEEDS, "control: R-3's plans few on tier 1: %d of %d" % [soft_only, SEEDS])
 	check(problems.is_empty(), "§8ш.1, §8ш.7 (M1) exactly one event a tier, not before room 4: %s" % [problems])
 	return true
 

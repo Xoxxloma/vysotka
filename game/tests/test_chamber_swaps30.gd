@@ -203,7 +203,7 @@ func test_storekeeper_no_scrap_and_esc_declines() -> bool:
 ## loop's own «волна» one of them), never the cursed one; chosen, the game goes
 ## on (green on the old code too: with no empty chamber the two agreed).
 func test_storekeeper_over_a_full_drum_ends_the_choice() -> bool:
-	await _event_room(ResidentEvents.STOREKEEPER, 3002)
+	await _event_room(ResidentEvents.STOREKEEPER, 3009)
 	_load(99)
 	check(not _drum().drum.has_empty(), "control: no empty chamber")
 	var held := _held_augments()
