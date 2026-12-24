@@ -360,8 +360,8 @@ const TROPHY_ROWS: Array[Dictionary] = [
 		"text": "Каждые 10 психоза в бою — лист в дело. Срыв или укол ампулы бросает все листы во врагов: 80 урона каждый."},
 ]
 
-## The modules given at run time (give(): the extension point of a new module, docs/engineering.md §14 П4), rows as
-## PRESET_ROWS': fired, known to get_def(), not in the loot.
+## The modules and trophies given at run time (give(): the extension point of a new one, docs/engineering.md §14 П4),
+## rows as PRESET_ROWS' (fired, known to get_def(), not in the loot) or TROPHY_ROWS' (ModuleDef.kind_of).
 static var _given_registry: Array[Dictionary] = []
 
 
@@ -380,10 +380,10 @@ static func module_ids() -> Array[StringName]:
 	return out
 
 
-## Module `row` (a ModuleDef row of the fired kind: its keys checked) known from now on as PRESET_ROWS' are; false,
-## with an error, for a wrong row or an id already known. take() forgets it.
+## Module `row` (a ModuleDef row of the fired kind, or a trophy's: its keys checked) known from now on as PRESET_ROWS'
+## or TROPHY_ROWS' are; false, with an error, for a wrong row or an id already known. take() forgets it.
 static func give(row: Dictionary) -> bool:
-	var wrong := ModuleDef.row_errors(row)
+	var wrong := ModuleDef.row_errors(row, ModuleDef.kind_of(row))
 	var id: StringName = row.get("id", NONE)
 	if not wrong.is_empty() or has(id):
 		push_error("ModuleDb.give %s: %s" % [id, ", ".join(wrong) if not wrong.is_empty() else "known"])
@@ -399,7 +399,7 @@ static func take(id: StringName) -> void:
 
 
 static func has(id: StringName) -> bool:
-	for row in _fired_rows() + PASSIVE_ROWS + TROPHY_ROWS:
+	for row in _fired_rows() + PASSIVE_ROWS + _trophy_rows():
 		if row["id"] == id:
 			return true
 	return false
@@ -413,7 +413,7 @@ static func get_def(id: StringName) -> ModuleDef:
 	for row in PASSIVE_ROWS:
 		if row["id"] == id:
 			return ModuleDef.from_row(row, ModuleDef.PASSIVE)
-	for row in TROPHY_ROWS:
+	for row in _trophy_rows():
 		if row["id"] == id:
 			return ModuleDef.from_row(row, ModuleDef.TROPHY)
 	return null
@@ -436,16 +436,24 @@ static func is_passive(id: StringName) -> bool:
 
 ## Rules §8щ: true for a boss's trophy.
 static func is_trophy(id: StringName) -> bool:
-	for row in TROPHY_ROWS:
+	for row in _trophy_rows():
 		if row["id"] == id:
 			return true
 	return false
 
 
+## Every boss's trophy, the registry's order.
+static func all_trophies() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for row in _trophy_rows():
+		out.append(row["id"])
+	return out
+
+
 ## The trophies of `boss` (&"trio", &"brigade", &"kadrovik"), in the catalog's order.
 static func trophy_ids(boss: StringName) -> Array[StringName]:
 	var out: Array[StringName] = []
-	for row in TROPHY_ROWS:
+	for row in _trophy_rows():
 		if row["boss"] == boss:
 			out.append(row["id"])
 	return out
@@ -460,7 +468,7 @@ static func trophies_of_tier(level: int) -> Array[StringName]:
 ## Rules §8яф.2-3: the slot of the drum trophy `id` stands in - its boss's tier's less one, tier 1's the first (0);
 ## -1 for no trophy.
 static func trophy_slot(id: StringName) -> int:
-	for row in TROPHY_ROWS:
+	for row in _trophy_rows():
 		if row["id"] == id:
 			for tier: int in TierDef.TABLE:
 				var boss := TierDef.tier_boss(tier)
@@ -570,5 +578,15 @@ static func _fired_rows() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	out.append_array(ROWS)
 	out.append_array(PRESET_ROWS)
-	out.append_array(_given_registry)
+	out.append_array(_given_of(ModuleDef.FIRED))
 	return out
+
+
+## The rows of the bosses' trophies: TROPHY_ROWS, the given ones.
+static func _trophy_rows() -> Array[Dictionary]:
+	return TROPHY_ROWS + _given_of(ModuleDef.TROPHY)
+
+
+## The rows given at run time of `kind`.
+static func _given_of(kind: StringName) -> Array[Dictionary]:
+	return _given_registry.filter(func(row: Dictionary) -> bool: return ModuleDef.kind_of(row) == kind)

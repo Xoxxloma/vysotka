@@ -92,6 +92,7 @@ drum/next_shot.gd | frame
 drum/lie_zone.gd | frame
 drum/augments.gd | augments
 drum/hot_billet*.gd | trophies
+drum/trophies/*.gd | trophies
 drum/watch_resident.gd | trophies
 drum/* | effects
 waves/* | waves

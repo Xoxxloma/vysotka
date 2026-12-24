@@ -42,7 +42,7 @@ const OPTIONAL: Dictionary[StringName, Array] = {
 		"always_overclocked", "augment", "line", "starts_open", "levels", "level_stun", "numbers", "extras",
 	],
 	PASSIVE: ["step", "style", "levels", "numbers", "extras"],
-	TROPHY: [],
+	TROPHY: ["effect"],
 }
 
 var id: StringName
@@ -62,8 +62,8 @@ var text: String
 var passive: bool
 ## The name on the drum widget's chamber (rules §8б.20); the title when none.
 var short: String
-## Its effect: a script from ModuleEffect, by path (docs/engineering.md §14 П5); "" - a passive one's, a trophy's (no
-## shot).
+## Its effect by path: a fired one's a script from ModuleEffect (docs/engineering.md §14 П5), a trophy's one from
+## TrophyEffect; "" - a passive one's, a trophy's whose rule the hero's trophies keep themselves.
 var effect: String = ""
 ## §8ц.3: what the house's guard against it does to its blow (GUARD_*; &"" nothing), and whether a body guarded
 ## against it is never stunned by the drum.
@@ -102,6 +102,11 @@ var extras: Array = []
 var step: int = 1
 
 
+## The kind of a row given at run time: a trophy's names its boss, any other is one that fires.
+static func kind_of(row: Dictionary) -> StringName:
+	return TROPHY if row.has("boss") else FIRED
+
+
 ## The module of `row` of `kind` (KEYS, OPTIONAL); null, with an error, for a row missing a key or holding another.
 static func from_row(row: Dictionary, kind: StringName = FIRED) -> ModuleDef:
 	var wrong := row_errors(row, kind)
@@ -117,7 +122,7 @@ static func from_row(row: Dictionary, kind: StringName = FIRED) -> ModuleDef:
 	def.category = row["category"] if kind == FIRED else kind
 	def.strong = row["strong"] if kind == FIRED else false
 	def.handmade = row["handmade"] if kind == FIRED else false
-	def.effect = row["effect"] if kind == FIRED else ""
+	def.effect = row.get("effect", def.effect)
 	def.guard = row.get("guard", def.guard)
 	def.guard_stun = row.get("guard_stun", def.guard_stun)
 	def.reach_look = row.get("reach_look", def.reach_look)

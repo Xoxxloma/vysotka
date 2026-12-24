@@ -1,4 +1,5 @@
-## The bosses' trophies at work (rules §8яф, §8яф.12-18; the Kadrovik's four, §8яф.22, in trophies_kadr.gd):
+## The bosses' trophies at work (rules §8яф, §8яф.12-18; the Kadrovik's four, §8яф.22, in trophies_kadr.gd; one whose
+## row names its effect - a TrophyEffect of its own file, made and driven here):
 ## each works while its boss's slot of the rewards' drum holds it; all passive, each goes off on an action a
 ## branch of the build pays for, with no timer or cap of its own. The record: §8яф.11, §8яф.17.
 class_name Trophies
@@ -149,6 +150,8 @@ var _desync := TrophyDesync.new()
 var _added: Array[Dictionary] = []
 ## §8яф.22: the Kadrovik's four (made at once: setup() may come before the tree).
 var _kadr: KADR = KADR.new()
+## The trophies with an effect of their own, the registry's order.
+var _own: Array[TrophyEffect] = []
 ## The room (its arena), kept for the tick's reads (§11.2); made at the first.
 var _arenas: GroupList
 
@@ -169,6 +172,8 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	Tuning.remove_modifiers(_crit_source())
+	for effect in _own:
+		effect.stop()
 
 
 func _physics_process(delta: float) -> void:
@@ -201,6 +206,20 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Hero) -> 
 	Events.room_cleared.connect(_on_room_cleared)
 	Events.trophy_slots_changed.connect(_sync_crit)
 	_kadr.setup(self, controller, effects, _player)
+	_begin_own()
+
+
+## Every trophy whose row names its effect: made for this hero, its port laid.
+func _begin_own() -> void:
+	if _player == null or _effects == null:
+		return
+	var port := TrophyPort.new(_player, _strike, _effects)
+	port.serve(has, _room)
+	for id in ModuleDb.all_trophies():
+		var effect := TrophyEffect.of(id)
+		if effect != null:
+			effect.begin(port)
+			_own.append(effect)
 
 
 ## True while the rewards' drum holds the trophy `id` in its boss's slot (§8яф.2).
@@ -233,10 +252,14 @@ func sheets_most() -> int:
 	return _kadr.sheets_most()
 
 
-## Engineering §11: the Kadrovik's trophies' things - «Штемпель»'s plate and print, «Личное
-## дело»'s sheet - drawn once a game under the floor at `at` (a room's warm-up).
+## Engineering §11: the trophies' things - the Kadrovik's plate, print and sheet, each own effect's look -
+## drawn once a game under the floor at `at` (a room's warm-up).
 static func warm(parent: Node, at: Vector3) -> void:
 	KADR.warm(parent, at)
+	for id in ModuleDb.all_trophies():
+		var effect := TrophyEffect.of(id)
+		if effect != null:
+			effect.warm(parent, at)
 
 
 ## §8яф.22: a boss's own body - the Trio, the Brigade's workers, the Host,
@@ -267,6 +290,8 @@ func advance(delta: float) -> void:
 	_advance_coupling(delta)
 	_advance_desync(delta)
 	_kadr.advance(delta)
+	for effect in _own:
+		effect.advance(delta)
 
 
 # --- what a trophy's thing inherits (§8яф.8) ---------------------------------------
@@ -398,6 +423,8 @@ func _on_door(_kind: StringName) -> void:
 	_desync.clear()
 	_added.clear()
 	_kadr.leave_room()
+	for effect in _own:
+		effect.leave_room()
 
 
 ## The room is cleared - the fight is over: what the hits still owed him is lost.
@@ -464,6 +491,8 @@ func _on_run_started() -> void:
 	_desync.clear()
 	_added.clear()
 	_kadr.start_run()
+	for effect in _own:
+		effect.start_run()
 	_plan = 0.0
 	_sync_crit()
 	plan_changed.emit(plan())

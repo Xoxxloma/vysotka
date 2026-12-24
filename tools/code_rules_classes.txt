@@ -359,6 +359,8 @@ TimeScene
 Traits
 Trophies
 TrophyDesync
+TrophyEffect
+TrophyPort
 Trumpeter
 TunedLight
 Typist
