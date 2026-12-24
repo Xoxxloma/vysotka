@@ -63,6 +63,11 @@ func is_jammed() -> bool:
 	return false
 
 
+## Rules §8яэ.4: the Kadrovik's «Опечатать» holds - F silent (the widget wears its stamp).
+func is_sealed() -> bool:
+	return false
+
+
 ## §8ям.10: a roulette's draw on - the next chamber is not known.
 func is_drawn() -> bool:
 	return false

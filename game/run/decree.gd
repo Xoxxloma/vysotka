@@ -9,6 +9,8 @@ extends Node
 signal released
 ## ask_waves_again(): the room cleared, its table of waves once more (§8яэ.6, «Сверхурочные»).
 signal waves_asked
+## §8яэ: tell_count() - the decree's live count, "" none: its mark on the HUD shows it (the overlay hears it).
+signal count_told(text: String)
 
 const RunLive := preload("res://run/run_live.gd")
 ## §8ям.1: the ordinary fighting rooms - a decree's; never an elite room, a
@@ -33,8 +35,6 @@ const BOARD_MAX := 9
 ## paint them); the HUD reads them there. Here only the strings' key part of its rule and boards.
 const SIGNS := preload("res://rooms/decree_look.gd")
 const GROUP := &"decrees"
-## The HUD's decree mark (ui/decree_hud.gd) - tell_count's.
-const HUD_GROUP := &"decree_hud"
 ## The tag of a decree's blow that lays the room's rest down at its end
 ## («Приём по записи»): their deaths are no kills of the hero's (fight.gd).
 const DISMISS_TAG := &"decree_dismiss"
@@ -228,7 +228,7 @@ static func rule_of(decree: StringName) -> String:
 ## The boards' lines of `decree` as the hero comes in: DECREE_<ID>_BOARD_<N>, N
 ## from 1 while the table has it.
 static func board_keys(decree: StringName) -> Array[StringName]:
-	return numbered_keys(StringName(BOARD_KEY.replace("%s", SIGNS.key_part(decree))))
+	return _numbered_keys(StringName(BOARD_KEY.replace("%s", SIGNS.key_part(decree))))
 
 
 ## §8ям.3: one of the boards' lines of `decree` by `rng`; "" with none.
@@ -239,7 +239,7 @@ static func board_line(decree: StringName, rng: RandomNumberGenerator) -> String
 
 ## Keys `pattern` % N (one "%d" in it), N from 1 while the strings table has it
 ## (Strings.of gives the key itself for none) - DECREE_<ID>_BOARD_%d and the like.
-static func numbered_keys(pattern: StringName, most: int = BOARD_MAX) -> Array[StringName]:
+static func _numbered_keys(pattern: StringName, most: int = BOARD_MAX) -> Array[StringName]:
 	var out: Array[StringName] = []
 	for n in range(1, most + 1):
 		var key := StringName(String(pattern) % n)
@@ -381,14 +381,13 @@ func count(what: String, by: float = 1.0) -> void:
 	counters[what] = float(counters.get(what, 0.0)) + by
 
 
-## §8яэ: a decree's live count - still on the
-## room's boards (a running line at 2.5 signs a second would not tell it) and by
-## its mark on the HUD (DecreeHud.set_count, the group HUD_GROUP).
+## §8яэ: a decree's live count ("" none) - still on the room's boards (a running line at 2.5 signs a second
+## would not tell it) and by its mark on the HUD (count_told).
 func tell_count(text: String) -> void:
 	for board in _boards():
 		board.show_still(text)
 	if is_inside_tree():
-		get_tree().call_group(HUD_GROUP, &"set_count", text)
+		count_told.emit(text)
 
 
 ## §8яэ: an event of the decree - the boards run again, the line first as a reaction.

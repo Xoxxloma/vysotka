@@ -22,6 +22,8 @@ const ICONS: Dictionary[StringName, String] = {
 	&"lunge": "БК",
 	&"stun": "ОГ",
 }
+## §8яэ.4: the seal on F, its stamp over the drum.
+const SEAL_STAMP := preload("res://ui/seal_stamp.gd")
 const COLOR_EMPTY := Color(0.42, 0.45, 0.5)
 ## Palette.HERO, dimmed so the letters read on it.
 const COLOR_LOADED := Color(0.18, 0.47, 0.46)
@@ -152,6 +154,8 @@ var _laid_count: int = Drum.CHAMBERS
 var _laid_framed: bool = false
 ## §8т.8: jammed as last drawn.
 var _was_jammed: bool = false
+## §8яэ.4: the seal's stamp over the drum while F is sealed (null none).
+var _seal_stamp: Control
 ## The wheel's ring flashes this long still after a click (s).
 var _wheel_flash: float = 0.0
 ## The side of the middle's square as _layout() lays it.
@@ -246,6 +250,7 @@ func advance(delta: float) -> void:
 	if is_jammed() != _was_jammed:
 		_was_jammed = is_jammed()
 		refresh()
+	_show_seal()
 	for index in _slot_flash.size():
 		_slot_flash[index] = maxf(_slot_flash[index] - delta, 0.0)
 	_read_slots()
@@ -256,6 +261,23 @@ func advance(delta: float) -> void:
 ## §8т.8: the drum jammed in a fixer's field.
 func is_jammed() -> bool:
 	return is_instance_valid(_controller) and _controller.is_jammed()
+
+
+## §8яэ.4: F sealed - the drum wears the seal's stamp.
+func _is_sealed() -> bool:
+	return is_instance_valid(_controller) and _controller.is_sealed()
+
+
+## The seal's stamp on while F is sealed, off as it ends.
+func _show_seal() -> void:
+	if _is_sealed() == (_seal_stamp != null):
+		return
+	if _seal_stamp == null:
+		_seal_stamp = SEAL_STAMP.new()
+		add_child(_seal_stamp)
+	else:
+		_seal_stamp.queue_free()
+		_seal_stamp = null
 
 
 ## §8щ.3: «ПЛАН N %» while a slot holds «Встречный план» (its slot's `plan`);

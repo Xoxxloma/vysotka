@@ -201,7 +201,7 @@ func loop_shot() -> Dictionary:
 		if result.outcome == Drum.OUT_MODULE:
 			wheel.shots += 1
 	result.via = VIA_F
-	start_cooldown(_tune(&"drum/cooldown") * setup_share(result))
+	start_cooldown(_tune(&"drum/cooldown") * _setup_share(result))
 	var module: StringName = result.module
 	out["module"] = module
 	if result.outcome == Drum.OUT_MODULE:
@@ -274,7 +274,7 @@ func spin_shot() -> bool:
 	else:
 		var result := drum.fire_at(chamber, _rng)
 		result.via = VIA_Q
-		var share := setup_share(result)
+		var share := _setup_share(result)
 		if result.outcome == Drum.OUT_MISFIRE and _tune(&"drum/ratchet") >= 0.5:
 			share = clampf(_tune(&"drum/q_misfire_cost"), 0.0, 1.0)
 		start_cooldown(_tune(&"drum/cooldown") * share)
@@ -380,6 +380,10 @@ func is_jammed() -> bool:
 	return FixerZone.holds_hero()
 
 
+func is_sealed() -> bool:
+	return KadrSeal.sealed()
+
+
 ## Rules §8яу.9: in a breakdown the loop's drum is silent while `psychosis/break_silent` is 1 - it
 ## neither charges nor fires (the strike uncharged, Q nothing); 0 - it works as usual.
 func is_silenced() -> bool:
@@ -410,7 +414,7 @@ func advance(delta: float) -> void:
 
 ## Rules §8яб.7а: the share of the cooldown a shot's `result` starts - a setup
 ## module's `drum/setup_cooldown`, any other 1.
-func setup_share(result: ShotResult) -> float:
+func _setup_share(result: ShotResult) -> float:
 	if result.outcome == Drum.OUT_MODULE and SETUP_MODULES.has(result.module):
 		return clampf(_tune(&"drum/setup_cooldown"), 0.0, 1.0)
 	return 1.0
@@ -419,8 +423,8 @@ func setup_share(result: ShotResult) -> float:
 ## The shot. True when the drum acted (a misfire is an act too); false, with
 ## Events.drum_denied, when it could not.
 func fire() -> bool:
-	# §8яэ.4: the Kadrovik's «Опечатать» - F silent (KadrSeal).
-	if KadrSeal.sealed():
+	# §8яэ.4: the Kadrovik's «Опечатать» - F silent.
+	if is_sealed():
 		return _deny()
 	# §8ящ: F fires the chamber under the hammer (loop_shot).
 	if not can_act():

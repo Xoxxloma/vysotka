@@ -41,8 +41,6 @@ const CHIP_SEC := Vector2(0.8, 1.4)
 const COLOR_CHIP := Color(0.16, 0.14, 0.12)
 ## The hero breaks a small thing he dashes through within this of his centre.
 const DASH_REACH := 0.8
-## The hero is looked for this often while there is none.
-const FIND_PLAYER_SEC := 1.0
 ## A module of the drum cast (ModuleEffects.cast) breaks the small things this
 ## near the hero (rules §2а).
 const MODULE_REACH := 3.0
@@ -52,8 +50,8 @@ var _pieces: Array[Dictionary] = []
 var _material: StandardMaterial3D
 var _chip_material: StandardMaterial3D
 var _rng := RandomNumberGenerator.new()
-var _player: Hero
-var _find_left: float = 0.0
+## The hero (Groups.PLAYER) for the dash's tick and the blows on him, made at the first read (engineering §11.2).
+var _heroes: GroupList
 ## The breakable things (Breakable.GROUP) for the dash's tick, made at the first read (engineering §11.2).
 var _things: GroupList
 
@@ -332,11 +330,11 @@ func _throw_chips(at: Vector3, size: Vector2) -> void:
 ## An enemy's blow on the hero lands on the soft furniture by him too (he is thrown against it): one
 ## blow each within OFFICE_SLAM_REACH.
 func _on_player_hit(_hit: HitInfo) -> void:
-	_find_player_now()
-	if not is_instance_valid(_player):
+	var hero := _hero()
+	if hero == null:
 		return
 	for thing in of(self):
-		if thing.soft and not thing.is_broken() and thing.near(_player.global_position, OFFICE_SLAM_REACH):
+		if thing.soft and not thing.is_broken() and thing.near(hero.global_position, OFFICE_SLAM_REACH):
 			thing.strike(false, Breakable.CAUSE_KNOCK)
 
 
@@ -424,25 +422,23 @@ func _process(delta: float) -> void:
 	_pieces = kept
 
 
-func _find_player_now() -> void:
-	if is_instance_valid(_player) or not is_inside_tree():
-		return
-	var found: Array[Node] = get_tree().root.find_children("*", "Player", true, false)
-	_player = found[0] as Hero if not found.is_empty() else null
+## The hero in the scene (the first of Groups.PLAYER), null none.
+func _hero() -> Hero:
+	if not is_inside_tree():
+		return null
+	if _heroes == null:
+		_heroes = GroupList.new(get_tree(), Groups.PLAYER)
+	for member in _heroes.nodes():
+		if member is Hero:
+			return member as Hero
+	return null
 
 
-func _physics_process(delta: float) -> void:
+func _physics_process(_delta: float) -> void:
 	# The hero's dash breaks the small things he runs through (rules §2а).
-	if not is_instance_valid(_player):
-		_find_left -= delta
-		if _find_left > 0.0:
-			return
-		_find_left = FIND_PLAYER_SEC
-		_find_player_now()
-		if _player == null:
-			return
-	if _player.is_dashing():
+	var hero := _hero()
+	if hero != null and hero.is_dashing():
 		var small: Array[StringName] = [Breakable.SMALL]
 		if _things == null:
 			_things = GroupList.new(get_tree(), Breakable.GROUP)
-		_break_among(_standing(_things.nodes()), _player.global_position, DASH_REACH, small, Breakable.CAUSE_DASH)
+		_break_among(_standing(_things.nodes()), hero.global_position, DASH_REACH, small, Breakable.CAUSE_DASH)

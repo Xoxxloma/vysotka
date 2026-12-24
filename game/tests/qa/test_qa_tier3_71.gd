@@ -605,21 +605,14 @@ func _far_spot() -> Vector3:
 
 ## The decree's mark on the HUD ("" hidden).
 func _hud_mark() -> String:
-	for node in tree.get_nodes_in_group(Decree.HUD_GROUP):
-		if main.is_ancestor_of(node) and node is DecreeHud:
-			return (node as DecreeHud).mark_text()
-	return ""
+	var hud := overlay.decree_hud as DecreeHud
+	return hud.mark_text() if hud != null else ""
 
 
 ## The count on the decree's HUD mark («КОМИССИЯ n ИЗ 3»): n, 0 none.
 func _hud_count() -> int:
-	for node in tree.get_nodes_in_group(Decree.HUD_GROUP):
-		if main.is_ancestor_of(node) and node is DecreeHud:
-			var text := (node as DecreeHud).mark_text()
-			var found := RegEx.create_from_string("(\\d+)\\D+(\\d+)\\s*$").search(text)
-			if found != null:
-				return int(found.get_string(1))
-	return 0
+	var found := RegEx.create_from_string("(\\d+)\\D+(\\d+)\\s*$").search(_hud_mark())
+	return int(found.get_string(1)) if found != null else 0
 
 
 func test_rush_sends_each_wave_twice_at_half_health() -> bool:

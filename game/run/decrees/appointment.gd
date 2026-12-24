@@ -39,7 +39,7 @@ func end() -> void:
 	if is_instance_valid(waves) and waves.clear_gate.is_valid() and waves.clear_gate.get_object() == self:
 		waves.clear_gate = Callable()
 	if is_inside_tree():
-		get_tree().call_group(HUD_GROUP, &"set_count", "")
+		count_told.emit("")
 	super()
 
 
@@ -102,7 +102,7 @@ func _close() -> void:
 		waves.stop()
 	tell_event(Strings.of(OVER_KEY))
 	if is_inside_tree():
-		get_tree().call_group(HUD_GROUP, &"set_count", "")
+		count_told.emit("")
 	release()
 
 

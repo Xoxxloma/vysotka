@@ -200,6 +200,14 @@ func bind_director(director: RunDirector) -> void:
 		hud.add_child(decree_hud)
 	director.decree_started.connect(decree_hud.begin)
 	director.decree_ended.connect(func(_id: StringName) -> void: decree_hud.end())
+	# §8яэ: its live count by the mark, told by the room's decree itself.
+	director.decree_started.connect(func(_id: StringName) -> void: _hear_decree(director.decree()))
+
+
+## §8яэ: `decree`'s live count on the HUD's mark while it lasts (its signal goes with it).
+func _hear_decree(decree: Decree) -> void:
+	if decree != null and decree_hud != null:
+		decree.count_told.connect((decree_hud as DECREE_HUD).set_count)
 
 
 ## The drum widget and the psychosis scale show this controller; the loop's psychosis

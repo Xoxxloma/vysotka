@@ -39,7 +39,6 @@ var _pulsed: bool = false
 
 func _ready() -> void:
 	name = "DecreeHud"
-	add_to_group(Decree.HUD_GROUP)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build()
