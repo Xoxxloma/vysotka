@@ -40,13 +40,6 @@ var _spawned: Array[Array] = []
 var _waves_started: Array[Vector2i] = []
 
 
-## The counts of §8ж.1's table (the ambush's 15) are the subject; §8ян.9's cut is ±2 % on seeds only.
-## ДЕФЕКТ Q-49 до починки: при `wave/count_scale` 0.85 нарастание больше правила (сид 68212, боевая 8 из 8:
-## +8 на 24 крипа, правило +4.8 ±3) - тест держит правило на волнах без среза.
-func pinned() -> Dictionary:
-	return super().merged({&"wave/count_scale": 1.0})
-
-
 func _on_spawned(enemy: Node3D) -> void:
 	_spawned.append([enemy, waves.wave_index, enemy.global_position, clock.now if clock != null else 0.0, Phantom.is_phantom(enemy), enemy is Creep, _role(enemy)])
 
@@ -221,7 +214,9 @@ func test_the_ambush_both_waves_at_once_a_shooter_and_a_brute_more() -> bool:
 	check_eq(_waves_started.size(), 1, "68.2 the ambush is one wave: wave_started once in 25 s")
 	if not _waves_started.is_empty():
 		check_eq(_waves_started[0].y, 1, "68.2 the ambush's waves: 1 (no third, no second)")
-	check_eq(own.size(), SKIRMISH_COUNT, "68.2 the count as it was: 8К + 6К + С = 15")
+	# §8ян.9: the room's cut (`wave/count_scale`) off the table's count, rounded either way by the room's draw.
+	var cut_count := SKIRMISH_COUNT * game_knob(&"wave/count_scale")
+	check(own.size() == floori(cut_count) or own.size() == ceili(cut_count), "68.2 the count as it was: 8К + 6К + С = 15, x%.2f (§8ян.9) = %.2f: %d" % [game_knob(&"wave/count_scale"), cut_count, own.size()])
 	check_eq(in_first, _spawned.size(), "68.2 both waves at once: every one of them in the first wave")
 	check_eq(shooters, AMBUSH_SHOOTERS, "68.2 a shooter more: the table's 1 + `tier/ambush_shooters` 1")
 	check_eq(brutes, AMBUSH_BRUTES, "68.2 a brute more, tier 1's `roles/brute_share` 2 doubling him")
@@ -238,8 +233,10 @@ func test_the_ambush_both_waves_at_once_a_shooter_and_a_brute_more() -> bool:
 # --- the ramp ---------------------------------------------------------------------------------------------
 
 ## «Нарастание»: the first, a middle and the last fighting room of tier 1 fought out with the ramp (1.0 → 1.2)
-## and without (1 → 1), the same seed: room k of N larger by 0.2·(k − 1)/(N − 1) of its creeps' places (±3 for
-## the rounding of each wave) - the first as it was, the last before the boss ×1.2 on its creeps. Two seeds.
+## and without (1 → 1), the same seed: room k of N - its waves 1 + 0.2·(k − 1)/(N − 1) times larger, the more in
+## creeps' places (§8ж.1, as §8ял.6's density «волны ×1.2»): + 0.2·(k − 1)/(N − 1) of the room's enemies without
+## it (±3 for the rounding of each wave and §8ян.9's cut, `wave/count_scale`, after it) - the first as it was, the
+## last before the boss ×1.2. Two seeds.
 func test_the_rooms_grow_to_the_boss() -> bool:
 	for run_seed: int in [68211, 68212]:
 		var counts := {}
@@ -273,11 +270,11 @@ func test_the_rooms_grow_to_the_boss() -> bool:
 			var k: int = ordinal[room]
 			var share := (RAMP_TO - RAMP_FROM) * float(k - 1) / float(maxi(total - 1, 1))
 			var gain: int = int(counts[[RAMP_TO, room]]) - int(counts[[1.0, room]])
-			var want := share * float(creeps[[1.0, room]])
+			var want := share * float(counts[[1.0, room]])
 			if k == 1:
 				check_eq(gain, 0, "68.2 seed %d: the first fighting room (%d) as it was" % [run_seed, room])
 			else:
-				check(absf(float(gain) - want) <= 3.0, "68.2 seed %d: fighting room %d of %d (room %d) ×%.3f on its %d creeps: +%d, the rules' +%.1f (±3)" % [run_seed, k, total, room, 1.0 + share, creeps[[1.0, room]], gain, want])
+				check(absf(float(gain) - want) <= 3.0, "68.2 seed %d: fighting room %d of %d (room %d) ×%.3f on its %d enemies: +%d, the rules' +%.1f (±3)" % [run_seed, k, total, room, 1.0 + share, counts[[1.0, room]], gain, want])
 			if k == total:
 				check(gain > 0, "68.2 seed %d: the last fighting room before the boss (%d) larger with the ramp: +%d" % [run_seed, room, gain])
 	return true
