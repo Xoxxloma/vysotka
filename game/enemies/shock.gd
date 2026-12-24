@@ -42,6 +42,7 @@ var _geometry: DescendantList
 func _init() -> void:
 	super()
 	role = ROLE
+	hit_sound = &"shock_hit"
 
 
 func _ready() -> void:

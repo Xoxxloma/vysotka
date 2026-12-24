@@ -124,6 +124,8 @@ const HAZARD_RING := 0.9
 ## `world` body too): anything taller stops a charge.
 const CHARGE_FLOOR_GAP := 0.05
 
+## Its heavy step's sound by its kind (&"": none, the loader rolls).
+var step_sound: StringName = &"brute_step"
 var state: State = State.IDLE
 var telegraph: Telegraph
 
@@ -365,11 +367,11 @@ func _physics_process(delta: float) -> void:
 	_charge_cooldown_left = maxf(_charge_cooldown_left - delta, 0.0)
 	_rest_after = maxf(_rest_after - delta, 0.0)
 	super._physics_process(delta)
-	# Heard far off by its steps (the loader rolls).
-	_walked += Flat.of(velocity).length() * delta if role == &"brute" else 0.0
+	# Heard far off by its steps.
+	_walked += Flat.of(velocity).length() * delta
 	if _walked >= STEP_EVERY:
 		_walked = 0.0
-		Events.sfx.emit(&"brute_step", global_position)
+		Events.sfx.emit(step_sound, global_position)
 
 
 func _tick(delta: float) -> void:

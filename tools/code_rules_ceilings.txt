@@ -307,7 +307,6 @@ foreign-id | game/enemies/copy_casts.gd | 37 | game-developer | step 1
 foreign-id | game/enemies/copy_drum.gd | 1 | game-developer | step 1
 foreign-id | game/enemies/copy_pool.gd | 1 | game-developer | step 1
 foreign-id | game/enemies/corps_ballet.gd | 1 | game-developer | step 1
-foreign-id | game/enemies/creep.gd | 1 | game-developer | step 1
 foreign-id | game/enemies/department.gd | 1 | game-developer | step 1
 foreign-id | game/enemies/enemy.gd | 1 | game-developer | step 1
 foreign-id | game/enemies/fire_bottle.gd | 2 | game-developer | step 1

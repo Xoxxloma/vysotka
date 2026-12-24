@@ -12,7 +12,7 @@ extends Enemy
 # blow does (HEAVY_TAGS), and the zone lights up (`creep/lit_fill`). The shock worker and «Отдел» share this.
 
 enum State { IDLE, CHASE, WINDUP, LUNGE, RECOVERY, CIRCLE, FEINT }
-## The sounds of its states as it enters them (the shock worker's the same).
+## The sounds of its states as it enters them (the shock worker's the same; a kind of it says its own: _state_sounds()).
 const STATE_SOUNDS: Dictionary[State, StringName] = {State.WINDUP: &"creep_windup", State.LUNGE: &"creep_lunge", State.FEINT: &"creep_feint"}
 ## The attack its windup begins (Actor.attack_tried; the shock worker's the same).
 const STATE_ATTACKS: Dictionary[State, String] = {State.WINDUP: "lunge"}
@@ -67,6 +67,8 @@ const FEINT_BACK_SEC := 0.2
 const POISE_SHAKE := 0.05
 const POISE_FLASH_SEC := 0.18
 
+## Its blow on the hero (its kind's own: the shock worker's heavier).
+var hit_sound: StringName = &"creep_hit"
 var state: State = State.IDLE
 var telegraph: Telegraph
 
@@ -262,14 +264,18 @@ func _interrupt() -> void:
 	_enter(State.IDLE)
 
 
+## The sounds of its states by its kind.
+func _state_sounds() -> Dictionary[State, StringName]:
+	return STATE_SOUNDS
+
+
 func attack_tried() -> String:
 	return STATE_ATTACKS.get(state, "")
 
 
 func _enter(next: State) -> void:
 	state = next
-	if STATE_SOUNDS.has(next):
-		Events.sfx.emit(STATE_SOUNDS[next], global_position)
+	Events.sfx.emit(_state_sounds().get(next, &""), global_position)  # &"": none.
 	# The token is the attack's: out of the windup and the lunge it goes back.
 	if next != State.WINDUP and next != State.LUNGE:
 		AttackTokens.release(self)
@@ -414,8 +420,7 @@ func _strike() -> void:
 			continue
 		_struck.append(found)
 		found.take_hit(hit)
-		# Its blow on the hero - the shock worker's heavier.
-		Events.sfx.emit(&"shock_hit" if role == Roles.SHOCK else &"creep_hit", global_position)
+		Events.sfx.emit(hit_sound, global_position)
 
 
 ## Aims the lunge (_windup_direction) and draws its zone on the floor - the zone the blow strikes in.

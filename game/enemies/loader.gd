@@ -115,6 +115,7 @@ var hazards_met: int = 0
 func _init() -> void:
 	super()
 	role = ROLE
+	step_sound = &""
 	# Its traits (Traits) over the brute's: its body rings as metal.
 	traits.append(Traits.METAL)
 

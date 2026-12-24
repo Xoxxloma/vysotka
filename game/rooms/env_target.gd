@@ -57,6 +57,8 @@ var inward: Vector2 = Vector2(0.0, 1.0)
 ## chandelier: no body of its own (its host draws it, is_ready() tells it when), a body touches it within
 ## `reach` of the segment `span` long along its wall (0: of its point).
 var bare: bool = false
+## What its shock sounds as (its host's own).
+var shock_sound: StringName = &"panel_shock"
 var reach: float = REACH
 var span: float = 0.0
 static var _bare_flash: SphereMesh
@@ -292,7 +294,7 @@ func take(enemy: Actor, blame_kind: StringName, blame_source: Node) -> bool:
 
 ## The shock round the panel: neighbours stunned, the player right by it hurt.
 func _shock(taken: Actor) -> void:
-	Events.sfx.emit(&"panel_shock", global_position)
+	Events.sfx.emit(shock_sound, global_position)
 	var here := Vector2(global_position.x, global_position.z)
 	var radius := tuned(&"env/panel_stun_radius")
 	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
