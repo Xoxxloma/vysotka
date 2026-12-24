@@ -98,16 +98,7 @@ func _ready() -> void:
 	director.restart_requested.connect(restart)
 	overlay.bind_director(director)
 	overlay.bind_drum(drum)
-	# The first meeting's hints: they read the live run and the drum; the director's word they wait out comes here.
-	var hints := FirstHints.new().setup(director, drum)
-	director.house_plate.connect(hints.on_house_plate)
-	director.decree_started.connect(hints.on_decree_started)
-	director.style_rung.connect(hints.on_style_rung)
-	add_child(hints)
-	# §8яю.2: the tier's card on the HUD, it hears the live run itself.
-	var tier_card := TIER_CARD.new()
-	overlay.hud.add_child(tier_card)
-	tier_card.bind(director)
+	_add_hints()
 	_add_class_line()
 
 	var audio := AudioDirector.new()
@@ -140,6 +131,19 @@ func _add_story() -> void:
 	stage = STAGE_SHOWS.new()
 	add_child(stage)
 	stage.setup(director, overlay.hud)
+
+
+## The first meeting's hints: they read the live run and the drum, the director's word they wait out comes here. The
+## tier's card on the HUD (§8яю.2).
+func _add_hints() -> void:
+	var hints := FirstHints.new().setup(director, drum)
+	director.house_plate.connect(hints.on_house_plate)
+	director.decree_started.connect(hints.on_decree_started)
+	director.style_rung.connect(hints.on_style_rung)
+	add_child(hints)
+	var tier_card := TIER_CARD.new()
+	overlay.hud.add_child(tier_card)
+	tier_card.bind(director)
 
 
 ## The host's F1 panel; null in the build for people.
