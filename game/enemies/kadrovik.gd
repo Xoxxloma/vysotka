@@ -10,8 +10,11 @@ signal section_changed(section: int)
 signal step_started(step: StringName, chain: StringName)
 
 const ROLE := &"kadr"
-## Its traits (Traits): what the rules of the fight read of its body.
-const TRAITS: Array[StringName] = [Traits.DAZE_PROOF, Traits.TROPHY_BOSS]
+## Its traits (Traits): what the rules of the fight read of its body - a boss's whole: the world's slow by half, the
+## psychosis ladder's «Злые» only, no decoy, no pull.
+const TRAITS: Array[StringName] = [
+	Traits.BOSS_BODY, Traits.SLOWTIME_BOSS, Traits.DAZE_PROOF, Traits.NO_PULL, Traits.DECOY_PROOF, Traits.TROPHY_BOSS,
+]
 const SCENE := "res://enemies/kadrovik.tscn"
 ## His draws' seed while the run has given him none (seed_with): never the clock or the
 ## instance, so a run and a test replay (engineering §6.2).

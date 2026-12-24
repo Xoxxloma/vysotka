@@ -5,11 +5,11 @@
 class_name Traits
 extends RefCounted
 
-## A boss's own body (the Trio, the Brigade and its workers, the Host, the roof's core): the HUD's big bar is its
-## bar, none over its head (EnemyHealthBar); the psychosis ladder's «Злые» only (§8яу.42).
+## A boss's own body (the Trio, the Brigade and its workers, the Host, the Kadrovik, the roof's core): the HUD's big
+## bar is its bar, none over its head (EnemyHealthBar); the psychosis ladder's «Злые» only (§8яу.42).
 const BOSS_BODY := &"boss_body"
 ## The world's slow takes it for slowtime/boss_share of its time only, and while one lives the whole slow is that
-## share (§64.8, 70.2; WorldTime): the Trio, the Brigade and its workers, the roof's core.
+## share (§64.8, 70.2; WorldTime): the Trio, the Brigade and its workers, the Kadrovik, the roof's core.
 const SLOWTIME_BOSS := &"slowtime_boss"
 ## No slow of its own takes it (EnemyDaze; an elite resists by being one): the Trio, the Brigade's workers, the
 ## Host, the roof's core, the Kadrovik at his desk, tier 3's chief.
@@ -18,10 +18,10 @@ const DAZE_PROOF := &"daze_proof"
 ## bodies and tier 3's chief.
 const STANDS_FIRM := &"stands_firm"
 ## The drum's pulls never move it - a core's draw, the harpoon's pull (§8яб.2; drum/effects/heartburst.gd,
-## harpoon.gd): the Trio, the Brigade's workers, the fused, the roof's core and its antennas.
+## harpoon.gd): the Trio, the Brigade's workers, the Kadrovik, the fused, the roof's core and its antennas.
 const NO_PULL := &"no_pull"
-## A decoy never turns it to itself (Decoy.ignores): the Trio, the Brigade's workers, the Host, the roof's core and
-## its antennas.
+## A decoy never turns it to itself (Decoy.ignores): the Trio, the Brigade's workers, the Host, the Kadrovik, the
+## roof's core and its antennas.
 const DECOY_PROOF := &"decoy_proof"
 ## A boss trophy's blow knows it as a boss (§8яф.22: «Росчерк» strikes it by half, «Штемпель»'s plate misses it;
 ## Trophies.boss_body): the Trio, the Brigade's workers, the Host, the roof's core, the Kadrovik.
