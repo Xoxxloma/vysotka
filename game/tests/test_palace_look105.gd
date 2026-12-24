@@ -100,8 +100,8 @@ func test_the_forms_things_become_the_palace_s() -> bool:
 	check(kinds.has("kit:palace_presidium_table") and kinds.has("kit:palace_banquette"), "the stage a presidium's tables, the chair rows banquettes: %s" % [kinds])
 	var court := RoomTemplates.make(&"t4_courtyard", false, AssemblyPicks.new(), 7)
 	var plain := RoomTemplates.make(&"courtyard", false, AssemblyPicks.new(), 7)
-	check_eq(court.obstacles, plain.obstacles, "the courtyard's heaps keep their bodies")
-	for index in court.obstacles.size():
+	check_eq(court.obstacles.slice(0, plain.obstacles.size()), plain.obstacles, "the courtyard's heaps keep their bodies")
+	for index in plain.obstacles.size():
 		check_eq(court.obstacle_kind(index), PlaceKit.PILLAR, "a heap of junk a marble column")
 	return true
 

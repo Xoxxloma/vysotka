@@ -4,7 +4,8 @@ class_name Palace
 extends RefCounted
 
 const DRESS := preload("res://rooms/palace/palace_dress.gd")
-## The fork's side doors (no class_name of their own).
+## The rooms' groups of things, the fork's side doors (no class_name of their own).
+const HALL_SETS := preload("res://rooms/hall_sets.gd")
 const DOOR_SPREAD := preload("res://rooms/door_spread.gd")
 
 
@@ -23,6 +24,7 @@ static func dress(layout: RoomLayout, form: StringName, _picks: AssemblyPicks, s
 		DRESS.redress(layout)
 	else:
 		DRESS.redress_own(layout)
+	HALL_SETS.lay(layout)
 	# The palace's own rooms keep their own ways out (no door on the far wall: the auditorium's stage, the backdrop).
 	if not PalaceRooms.OWN_WAYS_OUT.has(form):
 		DOOR_SPREAD.spread_doors(layout, spread)

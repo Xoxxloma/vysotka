@@ -134,6 +134,22 @@ static func add_kits(layout: RoomLayout, kits: Array) -> void:
 		layout.obstacle_breaks.append(breaks)
 
 
+## The layout's things of an ordinary fight (RoomLayout.fight_kits) among its obstacles.
+static func lay_fight_kits(layout: RoomLayout) -> void:
+	add_kits(layout, layout.fight_kits)
+	layout.fight_kits = []
+
+
+## add_kits' rows flipped left-right.
+static func flip_kits(kits: Array) -> Array:
+	var out: Array = []
+	for kit: Array in kits:
+		var centre: Vector2 = kit[1]
+		var yaw: float = kit[2]
+		out.append([kit[0], Vector2(-centre.x, centre.y), -yaw] + kit.slice(3))
+	return out
+
+
 ## Rules §8г.4: an island of `theme` - rows of kits set tight (ISLAND_GAP) at
 ## their size now (PropScale: the island stays tight whatever the knobs).
 ## Each row {from, along, out, kits: [[name, yaw], ...]}: its kits one after
@@ -418,6 +434,7 @@ static func mirror_form(layout: RoomLayout) -> void:
 ## decals, decor).
 static func mirror(layout: RoomLayout) -> void:
 	mirror_form(layout)
+	layout.fight_kits = flip_kits(layout.fight_kits)
 	var yaws: Array[float] = []
 	for yaw in layout.obstacle_yaws:
 		yaws.append(-yaw)

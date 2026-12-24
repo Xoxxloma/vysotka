@@ -356,6 +356,7 @@ func _fits_pair(item: Dictionary) -> bool:
 func _lay_out(slot: Dictionary, pick: Dictionary, def: TierDef) -> RoomLayout:
 	var run := port.live.run
 	var layout := RoomTemplates.make(pick["template"], pick["mirrored"], run.assembly_picks, hash([run.run_seed, run.level, run.room, &"assemblies"]), fork_spread())
+	if not ChiefRoom.is_chief(slot): PlaceKit.lay_fight_kits(layout)
 	EventRoom.ways_on(layout, bool(slot["fork_after"]))  # §8яр.1: a second way on only before a fork.
 	# Tier 3's «Пневмопочта» alone (TierDef.postal): tier 4's «Изнанка» walks the same t2_* forms without the post.
 	if def.postal: POSTAL_ROOMS.lay(layout)

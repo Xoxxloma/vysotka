@@ -1,0 +1,55 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="OfficeMoving" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(3.2, 2.2)
+break_class = &"cover"
+
+[node name="Cart" type="Node3D" parent="."]
+transform = Transform3D(0.92718, 0, -0.37461, 0, 1, 0, 0.37461, 0, 0.92718, -0.75, 0, 0.374)
+script = ExtResource("2_item")
+prop = "parcel_cart"
+size = Vector3(1.4, 1, 1)
+
+[node name="Box" type="Node3D" parent="."]
+transform = Transform3D(0.95106, 0, 0.30902, 0, 1, 0, -0.30902, 0, 0.95106, 0.45, 0, 0.6)
+script = ExtResource("2_item")
+prop = "cardboard_stack"
+size = Vector3(0.8, 0.85, 0.62)
+
+[node name="Box2" type="Node3D" parent="."]
+transform = Transform3D(0.98481, 0, -0.17365, 0, 1, 0, 0.17365, 0, 0.98481, 1.1, 0, 0.35)
+script = ExtResource("2_item")
+prop = "cardboard_stack"
+size = Vector3(0.8, 0.85, 0.62)
+
+[node name="Cchair" type="Node3D" parent="."]
+transform = Transform3D(-0.64279, 0, 0.76604, 0, 1, 0, -0.76604, 0, -0.64279, 0.55, 0, -0.25)
+script = ExtResource("2_item")
+prop = "clerk_chair"
+size = Vector3(0.6, 1, 0.58)
+
+[node name="Desk" type="Node3D" parent="."]
+transform = Transform3D(-0.99756, 0, 0.06976, 0, 1, 0, -0.06976, 0, -0.99756, -0.65, 0, -0.62)
+script = ExtResource("2_item")
+prop = "clerk_desk"
+size = Vector3(1.4, 1.66, 0.77)
+glow_map = 1.3
+color = Color(0.92, 0.94, 0.95, 1)
+light_energy = 1.1
+light_reach = 3.2
+
+[node name="Rack" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1.2, 0, -0.65)
+script = ExtResource("2_item")
+prop = "coat_rack"
+size = Vector3(0.62, 1.75, 0.5)
+
+[node name="Box3" type="Node3D" parent="."]
+transform = Transform3D(0.99027, 0, 0.13917, 0, 1, 0, -0.13917, 0, 0.99027, 0.95, 0, -0.75)
+script = ExtResource("2_item")
+prop = "cardboard_stack"
+size = Vector3(0.56, 0.595, 0.434)

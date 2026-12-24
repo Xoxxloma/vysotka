@@ -4,6 +4,7 @@
 extends TestCase
 
 const HEAVIES := preload("res://tests/test_corridor_heavies70.gd")
+const GAPS := preload("res://tests/stubs/room_gaps.gd")
 const BRUTE := preload("res://enemies/brute.tscn")
 const LOADER := preload("res://enemies/loader.tscn")
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -23,7 +24,6 @@ const RING := 4.0
 const CHIEF_RADIUS := 1.08
 ## A gap this small is flush; sides overlapping by more than this face each other.
 const FLUSH := 0.5
-const FACING := 0.01
 
 var _arena: Arena
 var _player: Player
@@ -126,34 +126,13 @@ func test_the_wide_come_by_two_ways_the_t_corridor_by_three() -> bool:
 	return true
 
 
-## The facing gaps of `layout`'s things between each other and to its walls.
-static func _gaps(layout: RoomLayout) -> Array[float]:
-	var out: Array[float] = []
-	var rects: Array[Rect2] = layout.obstacles.duplicate()
-	var half := layout.size * 0.5
-	for i in rects.size():
-		var a := rects[i]
-		for gap: float in [a.position.x + half.x, half.x - a.end.x, a.position.y + half.y, half.y - a.end.y]:
-			if gap > 0.001:
-				out.append(gap)
-		for j in range(i + 1, rects.size()):
-			var b := rects[j]
-			var over_x := minf(a.end.x, b.end.x) - maxf(a.position.x, b.position.x)
-			var over_z := minf(a.end.y, b.end.y) - maxf(a.position.y, b.position.y)
-			if over_x > FACING and over_z < 0.0:
-				out.append(-over_z)
-			elif over_z > FACING and over_x < 0.0:
-				out.append(-over_x)
-	return out
-
-
 func test_flush_a_narrow_way_or_a_full_way() -> bool:
 	for form: StringName in OfficeRooms.IDS:
 		var id := StringName(RoomTemplates.tier_prefix(3) + String(form))
 		for mirrored: bool in [false, true]:
 			var layout := RoomTemplates.make(id, mirrored)
 			var narrow := 0
-			for gap in _gaps(layout):
+			for gap in GAPS.of(layout.obstacles, layout.size):
 				var fine := gap < FLUSH or gap >= OfficeRooms.WAY - 0.001 or (gap >= OfficeRooms.NARROW.x - 0.001 and gap <= OfficeRooms.NARROW.y + 0.001)
 				check(fine, "R-55 %s%s: a gap of %.2f m - flush, a narrow way of 1.8-2.2 or a way of 2.5" % [id, " mirrored" if mirrored else "", gap])
 				if gap >= OfficeRooms.NARROW.x - 0.001 and gap <= OfficeRooms.NARROW.y + 0.001:
@@ -220,7 +199,7 @@ func test_open_floor_for_the_pinball() -> bool:
 	var hall := RoomTemplates.make(RoomTemplates.T3_CHIEF_ROOM)
 	var table := Rect2()
 	for index in hall.obstacles.size():
-		if String(hall.obstacle_kind(index)) == "kit:office_table":
+		if String(hall.obstacle_kind(index)) == "kit:bureau_holo_table":
 			table = hall.obstacles[index] if table == Rect2() else table.merge(hall.obstacles[index])
 	check(table != Rect2() and absf(table.get_center().x) >= 3.0, "S8: the long table off the middle: %s" % table)
 	return true

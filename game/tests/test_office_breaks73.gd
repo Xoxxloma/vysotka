@@ -5,6 +5,7 @@ extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const SOURCE := &"test_office_breaks73"
+const HALL_SETS := preload("res://rooms/hall_sets.gd")
 ## The institution's things (its kits) in the three rooms before the cut.
 const BEFORE: Dictionary[StringName, int] = {&"t3_dept_hall": 7, &"t3_archive": 19, &"t3_reception": 14}
 const DESK := Rect2(-1.5, 2.0, 3.0, 2.6)
@@ -56,17 +57,27 @@ func test_the_kadrovik_s_hall_keeps_its() -> bool:
 	return true
 
 
+## The old furniture only: the author's word of 25 Dec (task 117, more things and groups) goes before 73.3's quarter.
 func test_a_quarter_fewer_things() -> bool:
 	var before := 0
 	var now := 0
 	for id: StringName in BEFORE:
-		var count := _office_kits(RoomTemplates.make(id)).size()
+		var count := _office_kits(RoomTemplates.make(id)).size() - _groups(RoomTemplates.make(id))
 		check(count < BEFORE[id], "%s: fewer than %d: %d" % [id, BEFORE[id], count])
 		before += BEFORE[id]
 		now += count
 	var share := 1.0 - float(now) / float(before)
 	check(share >= 0.2 and share <= 0.35, "about a quarter fewer: %.0f %% (%d of %d)" % [share * 100.0, now, before])
 	return true
+
+
+## How many groups of things (hall_sets.gd's kits) stand in `layout`.
+func _groups(layout: RoomLayout) -> int:
+	var names: Dictionary[StringName, bool] = {}
+	for id: StringName in HALL_SETS.SETS:
+		for kit: Array in HALL_SETS.SETS[id]:
+			names[StringName(PropScale.KIT_PREFIX + String(kit[0]))] = true
+	return layout.obstacle_kinds.filter(func(kind: StringName) -> bool: return names.has(kind)).size()
 
 
 func _begin(id: StringName) -> void:

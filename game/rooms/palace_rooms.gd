@@ -36,8 +36,8 @@ const PITS: Array[Rect2] = [Rect2(-9.0, -7.5, 4.0, 2.0), Rect2(5.0, -7.5, 4.0, 2
 ## The lift's shaft's west edge at the far wall: flush with the stage, a narrow way of 2 m off the east wall
 ## (1.6 m and more - thrown into from three sides).
 const SHAFT_X := 9.0
-## The open middle (tier4.md §1.1: 16 x 10) - no thing, no pit on it.
-const MIDDLE := Rect2(-8.0, -5.0, 16.0, 10.0)
+## The open middle (tier4.md §1.1: 16 x 10, from the pits to the chairs) - no thing, no pit on it.
+const MIDDLE := Rect2(-8.0, -5.5, 16.0, 10.0)
 ## The chandeliers over the middle in their order: the outer two fall (2 m free round
 ## their spots), the middle one is held once one of them lies (4.4 m apart: its spot's
 ## edge within 2 m of the fallen one's).
@@ -51,6 +51,35 @@ const PARAPETS: Array[Vector2] = [Vector2(-2.5, 0.5), Vector2(3.0, 6.0)]
 ## The balcony's columns: two pairs by the south wall (2.8 m between a pair, 2.8 m to the wall).
 const COLUMN := 1.2
 const COLUMNS: Array[Vector2] = [Vector2(-10.6, 6.0), Vector2(-6.6, 6.0), Vector2(5.4, 6.0), Vector2(9.4, 6.0)]
+## The evening's furniture by its groups (tier4.md §1.1; more in hall_sets.gd): [kit, centre, yaw, break class (the kit's own when none)].
+## No burgundy but at a wall (§1.0): the chairs in the middle of the floor are graphite.
+const FURNITURE: Array[Array] = [
+	# The musicians before the footlights, between the pit's hatches (its live sections stay open).
+	[&"palace_orchestra", Vector2(0.0, -6.995), 0.0],
+	# The stalls' barrier either side of the middle, an urn at its ends: a cover that breaks across the hall's length.
+	[&"palace_floor_urn", Vector2(-8.5, -3.15), 0.0],
+	[&"palace_balustrade", Vector2(-8.5, -1.9), 90.0, RoomLayout.BREAK_COVER],
+	[&"palace_balustrade", Vector2(-8.5, 0.1), 90.0, RoomLayout.BREAK_COVER],
+	[&"palace_floor_urn", Vector2(-8.5, 1.35), 0.0],
+	[&"palace_floor_urn", Vector2(8.5, -3.15), 0.0],
+	[&"palace_balustrade", Vector2(8.5, -1.9), -90.0, RoomLayout.BREAK_COVER],
+	[&"palace_balustrade", Vector2(8.5, 0.1), -90.0, RoomLayout.BREAK_COVER],
+	[&"palace_floor_urn", Vector2(8.5, 1.35), 0.0],
+	# Sofas under the balcony, their backs on the south wall.
+	[&"palace_sofa", Vector2(-4.3, 9.615), 180.0],
+	[&"palace_floor_urn", Vector2(-5.6, 9.45), 0.0],
+	[&"palace_sofa", Vector2(4.3, 9.615), 180.0],
+	[&"palace_floor_urn", Vector2(5.6, 9.45), 0.0],
+	# The wings by the prompter's door: the travel cases.
+	[&"palace_flight_case", Vector2(-13.675, -8.65), -90.0],
+	[&"palace_flight_case", Vector2(-13.675, -9.5), -90.0],
+]
+## The stalls: rows of chairs facing the stage either side of the aisle, seats and rows set tight.
+const CHAIR := &"palace_banquet_chair"
+const CHAIR_ROWS: Array[float] = [4.875, 5.675, 6.475]
+const CHAIR_SEATS := 3
+const CHAIR_STEP := 0.67
+const AISLE := 2.5
 ## The ways out: the side walls by the north, the south-west corner.
 const DOORS: Array[Vector2] = [Vector2(-14.0, -4.5), Vector2(14.0, -4.5), Vector2(-14.0, 8.0)]
 ## The holographic hall: two rows a side beyond the boxes' parapets, a seat every HoloAudience.SEAT_STEP over
@@ -116,6 +145,7 @@ static func _auditorium() -> RoomLayout:
 	for at in COLUMNS:
 		things.append([Rect2(at, Vector2(COLUMN, COLUMN)), PlaceKit.PILLAR, 0.0])
 	PlaceKit.add_things(layout, things)
+	PlaceKit.add_kits(layout, FURNITURE + _stalls())
 	_parapets(layout)
 	layout.drops.assign(PITS)
 	PlaceKit.add_decor(layout, [
@@ -136,6 +166,16 @@ static func _auditorium() -> RoomLayout:
 	layout.floor_patches = [{"rect": layout.bounds(), "surface": "parquet", "whole": true}] as Array[Dictionary]
 	layout.neon = false
 	return layout
+
+
+## The stalls' chairs as kits (PlaceKit.add_kits).
+static func _stalls() -> Array[Array]:
+	var out: Array[Array] = []
+	for z in CHAIR_ROWS:
+		for side: float in [-1.0, 1.0]:
+			for seat in CHAIR_SEATS:
+				out.append([CHAIR, Vector2(side * (AISLE * 0.5 + CHAIR_STEP * (seat + 0.5)), z), 180.0])
+	return out
 
 
 ## The boxes' parapets on both side walls: per section two kits end to end, each
@@ -265,8 +305,16 @@ const PASSPORT: Dictionary = {
 	"themes": [],
 	"surfaces": [RoomLayout.SURFACE_TILES], "patches": ["parquet", "palace_parquet", "palace_marble"],
 	"exits": RoomLayout.EXIT_DOOR, "ways": [RoomLayout.ENTRY_DOOR],
-	"obstacles": [STAGE, PlaceKit.PILLAR, &"kit:palace_box_parapet"],
-	"kits": ["palace_box_parapet", "upravdom_eye", "loudspeaker"],
+	"obstacles": [
+		STAGE, PlaceKit.PILLAR, &"kit:palace_box_parapet", &"kit:palace_orchestra", &"kit:palace_balustrade",
+		&"kit:palace_floor_urn", &"kit:palace_sofa", &"kit:palace_neuro_watch", &"kit:palace_stage_manager",
+		&"kit:palace_flight_case", &"kit:palace_banquet_chair",
+	],
+	"kits": [
+		"palace_box_parapet", "palace_orchestra", "palace_balustrade", "palace_floor_urn", "palace_sofa",
+		"palace_neuro_watch", "palace_stage_manager", "palace_flight_case", "palace_banquet_chair",
+		"upravdom_eye", "loudspeaker",
+	],
 	"models": [],
 	"hazards": [],
 	"decor": ["kit", "wainscot", "windows"],

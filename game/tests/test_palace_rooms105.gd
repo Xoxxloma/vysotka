@@ -4,6 +4,7 @@
 extends TestCase
 
 const HEAVIES := preload("res://tests/test_corridor_heavies70.gd")
+const GAPS := preload("res://tests/stubs/room_gaps.gd")
 const PASSPORTS := preload("res://tests/test_room_passports.gd")
 const DOOR_REACH := preload("res://tests/test_door_reach90.gd")
 const CHANDELIER := preload("res://rooms/palace/chandelier.gd")
@@ -15,7 +16,6 @@ const SOURCE := &"test_palace_rooms105"
 const ID := &"t4_auditorium"
 ## A gap this small is flush; sides overlapping by more than this face each other.
 const FLUSH := 0.5
-const FACING := 0.01
 const NARROW := Vector2(1.8, 2.2)
 const WAY := 2.5
 ## The shaft a way of 1.6 m and more off the side wall.
@@ -143,29 +143,7 @@ func test_the_wide_come_by_two_ways() -> bool:
 func test_flush_a_narrow_way_or_a_full_way() -> bool:
 	for mirrored: bool in [false, true]:
 		var layout := _made(mirrored)
-		var rects := _bodies(layout)
-		var half := layout.size * 0.5
-		var gaps: Array[float] = []
-		for i in rects.size():
-			var a := rects[i]
-			for gap: float in [a.position.x + half.x, half.x - a.end.x, a.position.y + half.y, half.y - a.end.y]:
-				if gap > 0.001:
-					gaps.append(gap)
-			for j in range(i + 1, rects.size()):
-				var b := rects[j]
-				var over_x := minf(a.end.x, b.end.x) - maxf(a.position.x, b.position.x)
-				var over_z := minf(a.end.y, b.end.y) - maxf(a.position.y, b.position.y)
-				var strip := Rect2()
-				if over_x > FACING and over_z < 0.0:
-					strip = Rect2(maxf(a.position.x, b.position.x), minf(a.end.y, b.end.y), over_x, -over_z)
-				elif over_z > FACING and over_x < 0.0:
-					strip = Rect2(minf(a.end.x, b.end.x), maxf(a.position.y, b.position.y), -over_x, over_z)
-				else:
-					continue
-				# (A gap a third thing fills is none: the footlights between the stage and the pit.)
-				if not rects.any(func(c: Rect2) -> bool: return c != a and c != b and c.grow(0.01).encloses(strip)):
-					gaps.append(-over_z if over_x > FACING else -over_x)
-		for gap in gaps:
+		for gap in GAPS.of(_bodies(layout), layout.size):
 			var fine := gap < FLUSH or gap >= WAY - 0.001 or (gap >= NARROW.x - 0.001 and gap <= NARROW.y + 0.001)
 			check(fine, "R-55 %s: a gap of %.2f m - flush, a narrow way of 1.8-2.2 or a way of 2.5" % [_label(mirrored), gap])
 	return true

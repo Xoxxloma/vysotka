@@ -92,7 +92,8 @@ const KITS: Dictionary[String, StringName] = {
 	"nb_storeroom": NONE, "nb_store_shelves": NONE, "nb_store_counter": NONE, "nb_tribune": NONE,
 	"nb_chair_row": NONE, "nb_thing": NONE, "nb_window_mast": NONE,
 	# Tier 3's office kits: the narrow ways round them are measured on them, so none grows.
-	"office_desk_triple": NONE, "office_cabin": NONE, "office_shelf": NONE, "office_shelf_short": NONE,
+	"office_desk_triple": NONE, "office_cabin": NONE, "office_tribune": NONE, "office_plan": NONE,
+	"office_shelf": NONE, "office_shelf_short": NONE,
 	"office_window": NONE, "office_bench": NONE, "office_table": NONE, "office_paper": NONE,
 	"office_glass": NONE, "office_cabinets": NONE, "office_servers": NONE, "office_boxes": NONE,
 	# Tier 3's own models (assets/props/tier3): laid to the metre as well.
@@ -106,8 +107,17 @@ const KITS: Dictionary[String, StringName] = {
 	"bureau_sedative": NONE, "bureau_tree": NONE, "bureau_chip_copier": NONE, "bureau_chip_catalogue": NONE,
 	"bureau_auto_typist": NONE, "bureau_ration_counter": NONE,
 	# Tier 4's props (tools/models/props/tier4_kits.py), one thing a kit sized by tier4.md §3.
+	"office_checkpoint": NONE, "office_delegates": NONE,
+	"office_lesson": NONE, "office_mail": NONE, "office_moving": NONE,
+	"office_night_shift": NONE, "office_queue": NONE, "office_radio": NONE,
+	"office_shredding": NONE, "office_stampers": NONE, "office_tea": NONE,
+	"office_tv": NONE, "palace_dressing": NONE, "palace_exhibit": NONE,
+	"palace_fireside": NONE, "palace_buffet": NONE, "palace_garden": NONE,
+	"palace_orchestra": NONE, "palace_kitchen": NONE, "palace_neuro_watch": NONE,
+	"palace_projector_crew": NONE, "palace_rehearsal": NONE, "palace_rigging": NONE,
+	"palace_scenery_store": NONE, "palace_stage_manager": NONE,
 	"palace_armchair": NONE, "palace_ballet_barre": NONE, "palace_balustrade": NONE,
-	"palace_banquet_chair": NONE, "palace_banquet_table": NONE, "palace_banquette": NONE,
+	"palace_banquet_chair": NONE, "palace_banquet_spread": NONE, "palace_banquet_table": NONE, "palace_banquette": NONE,
 	"palace_box_parapet": NONE, "palace_buffet_automat": NONE, "palace_bust_pedestal": NONE,
 	"palace_centerpiece": NONE, "palace_chandelier": NONE, "palace_cloches": NONE, "palace_console_table": NONE,
 	"palace_cooling_grille": NONE, "palace_costume_rail": NONE, "palace_counterweights": NONE,

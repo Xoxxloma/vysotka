@@ -2178,21 +2178,24 @@ t3_archive/m/s1 doors=[(0.000,-9.000) (3.500,-9.000) (-3.500,-9.000)] side_doors
 t3_archive/m/s1 entries=[(14.000,0.000) (-14.000,0.000) (7.650,-9.000) (14.000,7.400)] kinds=[door door vent door]
 t3_archive/m/s1 id=t3_archive_mirrored size=(28.000,18.000) surface=tiles exit=door railings=1 neon=0 themes=[] ways_at_once=0
 t3_archive/m/s1 obstacle 00 [(-1.100,-6.000) (4.500,1.200)] kit:office_shelf break=cover
-t3_archive/m/s1 obstacle 01 [(-3.400,4.100) (4.500,1.200)] kit:office_shelf break=cover
-t3_archive/m/s1 obstacle 02 [(11.600,-9.000) (2.400,0.600)] kit:office_servers break=cover
-t3_archive/m/s1 obstacle 03 [(5.200,-5.750) (1.200,4.500)] kit:office_memory break=cover
-t3_archive/m/s1 obstacle 04 [(5.200,-1.250) (1.200,4.500)] kit:office_memory break=cover
-t3_archive/m/s1 obstacle 05 [(8.900,-5.750) (1.200,4.500)] kit:office_shelf break=cover
-t3_archive/m/s1 obstacle 06 [(8.900,1.250) (1.200,4.500)] kit:office_shelf break=cover
-t3_archive/m/s1 obstacle 07 [(12.600,-5.750) (1.200,4.500)] kit:office_shelf break=cover
-t3_archive/m/s1 obstacle 08 [(12.600,1.250) (1.200,4.500)] kit:office_shelf break=cover
-t3_archive/m/s1 obstacle 09 [(-6.400,-5.750) (1.200,4.500)] kit:office_memory break=cover
-t3_archive/m/s1 obstacle 10 [(-6.400,-1.250) (1.200,4.500)] kit:office_memory break=cover
-t3_archive/m/s1 obstacle 11 [(-10.100,-5.750) (1.200,4.500)] kit:office_shelf break=cover
-t3_archive/m/s1 obstacle 12 [(-10.100,1.250) (1.200,4.500)] kit:office_shelf break=cover
-t3_archive/m/s1 obstacle 13 [(-13.800,-5.750) (1.200,4.500)] kit:office_shelf break=cover
-t3_archive/m/s1 obstacle 14 [(-12.150,-9.000) (1.650,1.600)] kit:bureau_stamp break=cover
-t3_archive/m/s1 obstacle 15 [(-14.000,2.500) (1.350,1.100)] kit:bureau_disposer break=cover
+t3_archive/m/s1 obstacle 01 [(-1.725,4.100) (2.850,1.150)] kit:bureau_chip_catalogue break=cover
+t3_archive/m/s1 obstacle 02 [(-3.575,4.100) (1.850,1.050)] kit:bureau_auto_typist break=cover
+t3_archive/m/s1 obstacle 03 [(11.600,-9.000) (2.400,0.600)] kit:office_servers break=cover
+t3_archive/m/s1 obstacle 04 [(5.200,-5.750) (1.200,4.500)] kit:office_memory break=cover
+t3_archive/m/s1 obstacle 05 [(5.200,-1.250) (1.200,4.500)] kit:office_memory break=cover
+t3_archive/m/s1 obstacle 06 [(8.900,-5.750) (1.200,4.500)] kit:office_shelf break=cover
+t3_archive/m/s1 obstacle 07 [(8.900,1.250) (1.200,4.500)] kit:office_shelf break=cover
+t3_archive/m/s1 obstacle 08 [(12.600,-5.750) (1.200,4.500)] kit:office_shelf break=cover
+t3_archive/m/s1 obstacle 09 [(12.600,1.250) (1.200,4.500)] kit:office_shelf break=cover
+t3_archive/m/s1 obstacle 10 [(-6.400,-5.750) (1.200,4.500)] kit:office_memory break=cover
+t3_archive/m/s1 obstacle 11 [(-6.400,-1.250) (1.200,4.500)] kit:office_memory break=cover
+t3_archive/m/s1 obstacle 12 [(-10.100,-5.750) (1.200,4.500)] kit:office_shelf break=cover
+t3_archive/m/s1 obstacle 13 [(-10.100,1.250) (1.200,4.500)] kit:office_shelf break=cover
+t3_archive/m/s1 obstacle 14 [(-13.800,-5.750) (1.200,4.500)] kit:office_shelf break=cover
+t3_archive/m/s1 obstacle 15 [(-12.150,-9.000) (1.650,1.600)] kit:bureau_stamp break=cover
+t3_archive/m/s1 obstacle 16 [(4.400,7.550) (3.000,1.450)] kit:office_radio break=cover
+t3_archive/m/s1 obstacle 17 [(-7.500,6.800) (3.600,2.200)] kit:office_mail break=cover
+t3_archive/m/s1 obstacle 18 [(-14.000,2.150) (1.800,3.200)] kit:office_shredding break=cover
 t3_archive/m/s1 panels=[(10.600,-9.000)] pipes=[(-9.000,9.000)] barrels=[(-11.200,7.300)] gas=[]
 t3_archive/m/s1 shaft=[(-9.500,-9.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t3_archive/m/s1 spare_junk=[] taken_tube=-1
@@ -2202,21 +2205,24 @@ t3_archive/m/s7 doors=[(0.000,-9.000) (3.500,-9.000) (-3.500,-9.000)] side_doors
 t3_archive/m/s7 entries=[(14.000,0.000) (-14.000,0.000) (7.650,-9.000) (14.000,7.400)] kinds=[door door vent door]
 t3_archive/m/s7 id=t3_archive_mirrored size=(28.000,18.000) surface=tiles exit=door railings=1 neon=0 themes=[] ways_at_once=0
 t3_archive/m/s7 obstacle 00 [(-1.100,-6.000) (4.500,1.200)] kit:office_shelf break=cover
-t3_archive/m/s7 obstacle 01 [(-3.400,4.100) (4.500,1.200)] kit:office_shelf break=cover
-t3_archive/m/s7 obstacle 02 [(11.600,-9.000) (2.400,0.600)] kit:office_servers break=cover
-t3_archive/m/s7 obstacle 03 [(5.200,-5.750) (1.200,4.500)] kit:office_memory break=cover
-t3_archive/m/s7 obstacle 04 [(5.200,-1.250) (1.200,4.500)] kit:office_memory break=cover
-t3_archive/m/s7 obstacle 05 [(8.900,-5.750) (1.200,4.500)] kit:office_shelf break=cover
-t3_archive/m/s7 obstacle 06 [(8.900,1.250) (1.200,4.500)] kit:office_shelf break=cover
-t3_archive/m/s7 obstacle 07 [(12.600,-5.750) (1.200,4.500)] kit:office_shelf break=cover
-t3_archive/m/s7 obstacle 08 [(12.600,1.250) (1.200,4.500)] kit:office_shelf break=cover
-t3_archive/m/s7 obstacle 09 [(-6.400,-5.750) (1.200,4.500)] kit:office_memory break=cover
-t3_archive/m/s7 obstacle 10 [(-6.400,-1.250) (1.200,4.500)] kit:office_memory break=cover
-t3_archive/m/s7 obstacle 11 [(-10.100,-5.750) (1.200,4.500)] kit:office_shelf break=cover
-t3_archive/m/s7 obstacle 12 [(-10.100,1.250) (1.200,4.500)] kit:office_shelf break=cover
-t3_archive/m/s7 obstacle 13 [(-13.800,-5.750) (1.200,4.500)] kit:office_shelf break=cover
-t3_archive/m/s7 obstacle 14 [(-12.150,-9.000) (1.650,1.600)] kit:bureau_stamp break=cover
-t3_archive/m/s7 obstacle 15 [(-14.000,2.500) (1.350,1.100)] kit:bureau_disposer break=cover
+t3_archive/m/s7 obstacle 01 [(-1.725,4.100) (2.850,1.150)] kit:bureau_chip_catalogue break=cover
+t3_archive/m/s7 obstacle 02 [(-3.575,4.100) (1.850,1.050)] kit:bureau_auto_typist break=cover
+t3_archive/m/s7 obstacle 03 [(11.600,-9.000) (2.400,0.600)] kit:office_servers break=cover
+t3_archive/m/s7 obstacle 04 [(5.200,-5.750) (1.200,4.500)] kit:office_memory break=cover
+t3_archive/m/s7 obstacle 05 [(5.200,-1.250) (1.200,4.500)] kit:office_memory break=cover
+t3_archive/m/s7 obstacle 06 [(8.900,-5.750) (1.200,4.500)] kit:office_shelf break=cover
+t3_archive/m/s7 obstacle 07 [(8.900,1.250) (1.200,4.500)] kit:office_shelf break=cover
+t3_archive/m/s7 obstacle 08 [(12.600,-5.750) (1.200,4.500)] kit:office_shelf break=cover
+t3_archive/m/s7 obstacle 09 [(12.600,1.250) (1.200,4.500)] kit:office_shelf break=cover
+t3_archive/m/s7 obstacle 10 [(-6.400,-5.750) (1.200,4.500)] kit:office_memory break=cover
+t3_archive/m/s7 obstacle 11 [(-6.400,-1.250) (1.200,4.500)] kit:office_memory break=cover
+t3_archive/m/s7 obstacle 12 [(-10.100,-5.750) (1.200,4.500)] kit:office_shelf break=cover
+t3_archive/m/s7 obstacle 13 [(-10.100,1.250) (1.200,4.500)] kit:office_shelf break=cover
+t3_archive/m/s7 obstacle 14 [(-13.800,-5.750) (1.200,4.500)] kit:office_shelf break=cover
+t3_archive/m/s7 obstacle 15 [(-12.150,-9.000) (1.650,1.600)] kit:bureau_stamp break=cover
+t3_archive/m/s7 obstacle 16 [(4.400,7.550) (3.000,1.450)] kit:office_radio break=cover
+t3_archive/m/s7 obstacle 17 [(-7.500,6.800) (3.600,2.200)] kit:office_mail break=cover
+t3_archive/m/s7 obstacle 18 [(-14.000,2.150) (1.800,3.200)] kit:office_shredding break=cover
 t3_archive/m/s7 panels=[(10.600,-9.000)] pipes=[(-9.000,9.000)] barrels=[(-11.200,7.300)] gas=[]
 t3_archive/m/s7 shaft=[(-9.500,-9.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t3_archive/m/s7 spare_junk=[] taken_tube=-1
@@ -2226,21 +2232,24 @@ t3_archive/n/s1 doors=[(0.000,-9.000) (-3.500,-9.000) (3.500,-9.000)] side_doors
 t3_archive/n/s1 entries=[(-14.000,0.000) (14.000,0.000) (-7.650,-9.000) (-14.000,7.400)] kinds=[door door vent door]
 t3_archive/n/s1 id=t3_archive size=(28.000,18.000) surface=tiles exit=door railings=1 neon=0 themes=[] ways_at_once=0
 t3_archive/n/s1 obstacle 00 [(-3.400,-6.000) (4.500,1.200)] kit:office_shelf break=cover
-t3_archive/n/s1 obstacle 01 [(-1.100,4.100) (4.500,1.200)] kit:office_shelf break=cover
-t3_archive/n/s1 obstacle 02 [(-14.000,-9.000) (2.400,0.600)] kit:office_servers break=cover
-t3_archive/n/s1 obstacle 03 [(-6.400,-5.750) (1.200,4.500)] kit:office_memory break=cover
-t3_archive/n/s1 obstacle 04 [(-6.400,-1.250) (1.200,4.500)] kit:office_memory break=cover
-t3_archive/n/s1 obstacle 05 [(-10.100,-5.750) (1.200,4.500)] kit:office_shelf break=cover
-t3_archive/n/s1 obstacle 06 [(-10.100,1.250) (1.200,4.500)] kit:office_shelf break=cover
-t3_archive/n/s1 obstacle 07 [(-13.800,-5.750) (1.200,4.500)] kit:office_shelf break=cover
-t3_archive/n/s1 obstacle 08 [(-13.800,1.250) (1.200,4.500)] kit:office_shelf break=cover
-t3_archive/n/s1 obstacle 09 [(5.200,-5.750) (1.200,4.500)] kit:office_memory break=cover
-t3_archive/n/s1 obstacle 10 [(5.200,-1.250) (1.200,4.500)] kit:office_memory break=cover
-t3_archive/n/s1 obstacle 11 [(8.900,-5.750) (1.200,4.500)] kit:office_shelf break=cover
-t3_archive/n/s1 obstacle 12 [(8.900,1.250) (1.200,4.500)] kit:office_shelf break=cover
-t3_archive/n/s1 obstacle 13 [(12.600,-5.750) (1.200,4.500)] kit:office_shelf break=cover
-t3_archive/n/s1 obstacle 14 [(10.500,-9.000) (1.650,1.600)] kit:bureau_stamp break=cover
-t3_archive/n/s1 obstacle 15 [(12.650,2.500) (1.350,1.100)] kit:bureau_disposer break=cover
+t3_archive/n/s1 obstacle 01 [(-1.125,4.100) (2.850,1.150)] kit:bureau_chip_catalogue break=cover
+t3_archive/n/s1 obstacle 02 [(1.725,4.100) (1.850,1.050)] kit:bureau_auto_typist break=cover
+t3_archive/n/s1 obstacle 03 [(-14.000,-9.000) (2.400,0.600)] kit:office_servers break=cover
+t3_archive/n/s1 obstacle 04 [(-6.400,-5.750) (1.200,4.500)] kit:office_memory break=cover
+t3_archive/n/s1 obstacle 05 [(-6.400,-1.250) (1.200,4.500)] kit:office_memory break=cover
+t3_archive/n/s1 obstacle 06 [(-10.100,-5.750) (1.200,4.500)] kit:office_shelf break=cover
+t3_archive/n/s1 obstacle 07 [(-10.100,1.250) (1.200,4.500)] kit:office_shelf break=cover
+t3_archive/n/s1 obstacle 08 [(-13.800,-5.750) (1.200,4.500)] kit:office_shelf break=cover
+t3_archive/n/s1 obstacle 09 [(-13.800,1.250) (1.200,4.500)] kit:office_shelf break=cover
+t3_archive/n/s1 obstacle 10 [(5.200,-5.750) (1.200,4.500)] kit:office_memory break=cover
+t3_archive/n/s1 obstacle 11 [(5.200,-1.250) (1.200,4.500)] kit:office_memory break=cover
+t3_archive/n/s1 obstacle 12 [(8.900,-5.750) (1.200,4.500)] kit:office_shelf break=cover
+t3_archive/n/s1 obstacle 13 [(8.900,1.250) (1.200,4.500)] kit:office_shelf break=cover
+t3_archive/n/s1 obstacle 14 [(12.600,-5.750) (1.200,4.500)] kit:office_shelf break=cover
+t3_archive/n/s1 obstacle 15 [(10.500,-9.000) (1.650,1.600)] kit:bureau_stamp break=cover
+t3_archive/n/s1 obstacle 16 [(-7.400,7.550) (3.000,1.450)] kit:office_radio break=cover
+t3_archive/n/s1 obstacle 17 [(3.900,6.800) (3.600,2.200)] kit:office_mail break=cover
+t3_archive/n/s1 obstacle 18 [(12.200,2.150) (1.800,3.200)] kit:office_shredding break=cover
 t3_archive/n/s1 panels=[(-10.600,-9.000)] pipes=[(9.000,9.000)] barrels=[(11.200,7.300)] gas=[]
 t3_archive/n/s1 shaft=[(6.500,-9.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t3_archive/n/s1 spare_junk=[] taken_tube=-1
@@ -2250,21 +2259,24 @@ t3_archive/n/s7 doors=[(0.000,-9.000) (-3.500,-9.000) (3.500,-9.000)] side_doors
 t3_archive/n/s7 entries=[(-14.000,0.000) (14.000,0.000) (-7.650,-9.000) (-14.000,7.400)] kinds=[door door vent door]
 t3_archive/n/s7 id=t3_archive size=(28.000,18.000) surface=tiles exit=door railings=1 neon=0 themes=[] ways_at_once=0
 t3_archive/n/s7 obstacle 00 [(-3.400,-6.000) (4.500,1.200)] kit:office_shelf break=cover
-t3_archive/n/s7 obstacle 01 [(-1.100,4.100) (4.500,1.200)] kit:office_shelf break=cover
-t3_archive/n/s7 obstacle 02 [(-14.000,-9.000) (2.400,0.600)] kit:office_servers break=cover
-t3_archive/n/s7 obstacle 03 [(-6.400,-5.750) (1.200,4.500)] kit:office_memory break=cover
-t3_archive/n/s7 obstacle 04 [(-6.400,-1.250) (1.200,4.500)] kit:office_memory break=cover
-t3_archive/n/s7 obstacle 05 [(-10.100,-5.750) (1.200,4.500)] kit:office_shelf break=cover
-t3_archive/n/s7 obstacle 06 [(-10.100,1.250) (1.200,4.500)] kit:office_shelf break=cover
-t3_archive/n/s7 obstacle 07 [(-13.800,-5.750) (1.200,4.500)] kit:office_shelf break=cover
-t3_archive/n/s7 obstacle 08 [(-13.800,1.250) (1.200,4.500)] kit:office_shelf break=cover
-t3_archive/n/s7 obstacle 09 [(5.200,-5.750) (1.200,4.500)] kit:office_memory break=cover
-t3_archive/n/s7 obstacle 10 [(5.200,-1.250) (1.200,4.500)] kit:office_memory break=cover
-t3_archive/n/s7 obstacle 11 [(8.900,-5.750) (1.200,4.500)] kit:office_shelf break=cover
-t3_archive/n/s7 obstacle 12 [(8.900,1.250) (1.200,4.500)] kit:office_shelf break=cover
-t3_archive/n/s7 obstacle 13 [(12.600,-5.750) (1.200,4.500)] kit:office_shelf break=cover
-t3_archive/n/s7 obstacle 14 [(10.500,-9.000) (1.650,1.600)] kit:bureau_stamp break=cover
-t3_archive/n/s7 obstacle 15 [(12.650,2.500) (1.350,1.100)] kit:bureau_disposer break=cover
+t3_archive/n/s7 obstacle 01 [(-1.125,4.100) (2.850,1.150)] kit:bureau_chip_catalogue break=cover
+t3_archive/n/s7 obstacle 02 [(1.725,4.100) (1.850,1.050)] kit:bureau_auto_typist break=cover
+t3_archive/n/s7 obstacle 03 [(-14.000,-9.000) (2.400,0.600)] kit:office_servers break=cover
+t3_archive/n/s7 obstacle 04 [(-6.400,-5.750) (1.200,4.500)] kit:office_memory break=cover
+t3_archive/n/s7 obstacle 05 [(-6.400,-1.250) (1.200,4.500)] kit:office_memory break=cover
+t3_archive/n/s7 obstacle 06 [(-10.100,-5.750) (1.200,4.500)] kit:office_shelf break=cover
+t3_archive/n/s7 obstacle 07 [(-10.100,1.250) (1.200,4.500)] kit:office_shelf break=cover
+t3_archive/n/s7 obstacle 08 [(-13.800,-5.750) (1.200,4.500)] kit:office_shelf break=cover
+t3_archive/n/s7 obstacle 09 [(-13.800,1.250) (1.200,4.500)] kit:office_shelf break=cover
+t3_archive/n/s7 obstacle 10 [(5.200,-5.750) (1.200,4.500)] kit:office_memory break=cover
+t3_archive/n/s7 obstacle 11 [(5.200,-1.250) (1.200,4.500)] kit:office_memory break=cover
+t3_archive/n/s7 obstacle 12 [(8.900,-5.750) (1.200,4.500)] kit:office_shelf break=cover
+t3_archive/n/s7 obstacle 13 [(8.900,1.250) (1.200,4.500)] kit:office_shelf break=cover
+t3_archive/n/s7 obstacle 14 [(12.600,-5.750) (1.200,4.500)] kit:office_shelf break=cover
+t3_archive/n/s7 obstacle 15 [(10.500,-9.000) (1.650,1.600)] kit:bureau_stamp break=cover
+t3_archive/n/s7 obstacle 16 [(-7.400,7.550) (3.000,1.450)] kit:office_radio break=cover
+t3_archive/n/s7 obstacle 17 [(3.900,6.800) (3.600,2.200)] kit:office_mail break=cover
+t3_archive/n/s7 obstacle 18 [(12.200,2.150) (1.800,3.200)] kit:office_shredding break=cover
 t3_archive/n/s7 panels=[(-10.600,-9.000)] pipes=[(9.000,9.000)] barrels=[(11.200,7.300)] gas=[]
 t3_archive/n/s7 shaft=[(6.500,-9.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t3_archive/n/s7 spare_junk=[] taken_tube=-1
@@ -2277,9 +2289,12 @@ t3_corridor_l/m/s1 obstacle 00 [(-15.000,-5.000) (22.000,17.000)] wall break=bea
 t3_corridor_l/m/s1 obstacle 01 [(7.000,3.600) (1.200,1.200)] pillar break=bearing
 t3_corridor_l/m/s1 obstacle 02 [(7.000,7.300) (1.200,1.200)] pillar break=bearing
 t3_corridor_l/m/s1 obstacle 03 [(10.840,-5.220) (4.160,3.120)] kit:office_boxes break=cover
-t3_corridor_l/m/s1 obstacle 04 [(-5.050,-12.000) (2.000,0.600)] kit:office_cartridges break=cover
-t3_corridor_l/m/s1 obstacle 05 [(14.400,3.000) (0.600,2.000)] kit:office_cartridges break=cover
-t3_corridor_l/m/s1 obstacle 06 [(-14.650,-12.000) (2.000,0.600)] kit:office_cartridges break=cover
+t3_corridor_l/m/s1 obstacle 04 [(-5.775,-12.000) (4.050,0.750)] kit:bureau_ration_counter break=cover
+t3_corridor_l/m/s1 obstacle 05 [(-9.200,-12.000) (3.400,2.400)] kit:office_lesson break=cover
+t3_corridor_l/m/s1 obstacle 06 [(13.200,-0.300) (1.800,3.200)] kit:office_shredding break=cover
+t3_corridor_l/m/s1 obstacle 07 [(13.200,8.600) (1.800,3.400)] kit:office_checkpoint break=cover
+t3_corridor_l/m/s1 obstacle 08 [(14.400,3.000) (0.600,2.000)] kit:office_cartridges break=cover
+t3_corridor_l/m/s1 obstacle 09 [(-14.650,-12.000) (2.000,0.600)] kit:office_cartridges break=cover
 t3_corridor_l/m/s1 panels=[(10.000,-12.000)] pipes=[(-15.000,-9.500)] barrels=[(11.000,2.500)] gas=[]
 t3_corridor_l/m/s1 shaft=[(-12.300,-12.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t3_corridor_l/m/s1 spare_junk=[] taken_tube=-1
@@ -2292,9 +2307,12 @@ t3_corridor_l/m/s7 obstacle 00 [(-15.000,-5.000) (22.000,17.000)] wall break=bea
 t3_corridor_l/m/s7 obstacle 01 [(7.000,3.600) (1.200,1.200)] pillar break=bearing
 t3_corridor_l/m/s7 obstacle 02 [(7.000,7.300) (1.200,1.200)] pillar break=bearing
 t3_corridor_l/m/s7 obstacle 03 [(10.840,-5.220) (4.160,3.120)] kit:office_boxes break=cover
-t3_corridor_l/m/s7 obstacle 04 [(-5.050,-12.000) (2.000,0.600)] kit:office_cartridges break=cover
-t3_corridor_l/m/s7 obstacle 05 [(14.400,3.000) (0.600,2.000)] kit:office_cartridges break=cover
-t3_corridor_l/m/s7 obstacle 06 [(-14.650,-12.000) (2.000,0.600)] kit:office_cartridges break=cover
+t3_corridor_l/m/s7 obstacle 04 [(-5.775,-12.000) (4.050,0.750)] kit:bureau_ration_counter break=cover
+t3_corridor_l/m/s7 obstacle 05 [(-9.200,-12.000) (3.400,2.400)] kit:office_lesson break=cover
+t3_corridor_l/m/s7 obstacle 06 [(13.200,-0.300) (1.800,3.200)] kit:office_shredding break=cover
+t3_corridor_l/m/s7 obstacle 07 [(13.200,8.600) (1.800,3.400)] kit:office_checkpoint break=cover
+t3_corridor_l/m/s7 obstacle 08 [(14.400,3.000) (0.600,2.000)] kit:office_cartridges break=cover
+t3_corridor_l/m/s7 obstacle 09 [(-14.650,-12.000) (2.000,0.600)] kit:office_cartridges break=cover
 t3_corridor_l/m/s7 panels=[(10.000,-12.000)] pipes=[(-15.000,-9.500)] barrels=[(11.000,2.500)] gas=[]
 t3_corridor_l/m/s7 shaft=[(-12.300,-12.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t3_corridor_l/m/s7 spare_junk=[] taken_tube=-1
@@ -2307,9 +2325,12 @@ t3_corridor_l/n/s1 obstacle 00 [(-7.000,-5.000) (22.000,17.000)] wall break=bear
 t3_corridor_l/n/s1 obstacle 01 [(-8.200,3.600) (1.200,1.200)] pillar break=bearing
 t3_corridor_l/n/s1 obstacle 02 [(-8.200,7.300) (1.200,1.200)] pillar break=bearing
 t3_corridor_l/n/s1 obstacle 03 [(-15.000,-5.220) (4.160,3.120)] kit:office_boxes break=cover
-t3_corridor_l/n/s1 obstacle 04 [(3.050,-12.000) (2.000,0.600)] kit:office_cartridges break=cover
-t3_corridor_l/n/s1 obstacle 05 [(-15.000,3.000) (0.600,2.000)] kit:office_cartridges break=cover
-t3_corridor_l/n/s1 obstacle 06 [(12.650,-12.000) (2.000,0.600)] kit:office_cartridges break=cover
+t3_corridor_l/n/s1 obstacle 04 [(1.725,-12.000) (4.050,0.750)] kit:bureau_ration_counter break=cover
+t3_corridor_l/n/s1 obstacle 05 [(5.800,-12.000) (3.400,2.400)] kit:office_lesson break=cover
+t3_corridor_l/n/s1 obstacle 06 [(-15.000,-0.300) (1.800,3.200)] kit:office_shredding break=cover
+t3_corridor_l/n/s1 obstacle 07 [(-15.000,8.600) (1.800,3.400)] kit:office_checkpoint break=cover
+t3_corridor_l/n/s1 obstacle 08 [(-15.000,3.000) (0.600,2.000)] kit:office_cartridges break=cover
+t3_corridor_l/n/s1 obstacle 09 [(12.650,-12.000) (2.000,0.600)] kit:office_cartridges break=cover
 t3_corridor_l/n/s1 panels=[(-10.000,-12.000)] pipes=[(15.000,-9.500)] barrels=[(-11.000,2.500)] gas=[]
 t3_corridor_l/n/s1 shaft=[(9.300,-12.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t3_corridor_l/n/s1 spare_junk=[] taken_tube=-1
@@ -2322,9 +2343,12 @@ t3_corridor_l/n/s7 obstacle 00 [(-7.000,-5.000) (22.000,17.000)] wall break=bear
 t3_corridor_l/n/s7 obstacle 01 [(-8.200,3.600) (1.200,1.200)] pillar break=bearing
 t3_corridor_l/n/s7 obstacle 02 [(-8.200,7.300) (1.200,1.200)] pillar break=bearing
 t3_corridor_l/n/s7 obstacle 03 [(-15.000,-5.220) (4.160,3.120)] kit:office_boxes break=cover
-t3_corridor_l/n/s7 obstacle 04 [(3.050,-12.000) (2.000,0.600)] kit:office_cartridges break=cover
-t3_corridor_l/n/s7 obstacle 05 [(-15.000,3.000) (0.600,2.000)] kit:office_cartridges break=cover
-t3_corridor_l/n/s7 obstacle 06 [(12.650,-12.000) (2.000,0.600)] kit:office_cartridges break=cover
+t3_corridor_l/n/s7 obstacle 04 [(1.725,-12.000) (4.050,0.750)] kit:bureau_ration_counter break=cover
+t3_corridor_l/n/s7 obstacle 05 [(5.800,-12.000) (3.400,2.400)] kit:office_lesson break=cover
+t3_corridor_l/n/s7 obstacle 06 [(-15.000,-0.300) (1.800,3.200)] kit:office_shredding break=cover
+t3_corridor_l/n/s7 obstacle 07 [(-15.000,8.600) (1.800,3.400)] kit:office_checkpoint break=cover
+t3_corridor_l/n/s7 obstacle 08 [(-15.000,3.000) (0.600,2.000)] kit:office_cartridges break=cover
+t3_corridor_l/n/s7 obstacle 09 [(12.650,-12.000) (2.000,0.600)] kit:office_cartridges break=cover
 t3_corridor_l/n/s7 panels=[(-10.000,-12.000)] pipes=[(15.000,-9.500)] barrels=[(-11.000,2.500)] gas=[]
 t3_corridor_l/n/s7 shaft=[(9.300,-12.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t3_corridor_l/n/s7 spare_junk=[] taken_tube=-1
@@ -2337,8 +2361,8 @@ t3_corridor_t/m/s1 obstacle 00 [(2.000,-3.800) (13.000,14.800)] wall break=beari
 t3_corridor_t/m/s1 obstacle 01 [(-15.000,-3.800) (13.000,14.800)] wall break=bearing
 t3_corridor_t/m/s1 obstacle 02 [(6.000,-8.100) (1.200,1.200)] pillar break=bearing
 t3_corridor_t/m/s1 obstacle 03 [(-7.200,-8.100) (1.200,1.200)] pillar break=bearing
-t3_corridor_t/m/s1 obstacle 04 [(6.600,-11.000) (2.000,0.600)] kit:office_cartridges break=cover
-t3_corridor_t/m/s1 obstacle 05 [(-7.750,-11.000) (2.000,0.600)] kit:office_cartridges break=cover
+t3_corridor_t/m/s1 obstacle 04 [(4.900,-11.000) (3.300,2.450)] kit:office_queue break=cover
+t3_corridor_t/m/s1 obstacle 05 [(-8.100,-11.000) (3.000,2.450)] kit:office_tv break=cover
 t3_corridor_t/m/s1 panels=[(2.000,5.000)] pipes=[] barrels=[(8.500,-7.000)] gas=[]
 t3_corridor_t/m/s1 shaft=[(10.000,-11.000) (3.000,3.000)] pit= hatches=[] drops=[[(-15.000,-11.000) (4.000,3.500)]]
 t3_corridor_t/m/s1 spare_junk=[] taken_tube=-1
@@ -2351,8 +2375,8 @@ t3_corridor_t/m/s7 obstacle 00 [(2.000,-3.800) (13.000,14.800)] wall break=beari
 t3_corridor_t/m/s7 obstacle 01 [(-15.000,-3.800) (13.000,14.800)] wall break=bearing
 t3_corridor_t/m/s7 obstacle 02 [(6.000,-8.100) (1.200,1.200)] pillar break=bearing
 t3_corridor_t/m/s7 obstacle 03 [(-7.200,-8.100) (1.200,1.200)] pillar break=bearing
-t3_corridor_t/m/s7 obstacle 04 [(6.600,-11.000) (2.000,0.600)] kit:office_cartridges break=cover
-t3_corridor_t/m/s7 obstacle 05 [(-7.750,-11.000) (2.000,0.600)] kit:office_cartridges break=cover
+t3_corridor_t/m/s7 obstacle 04 [(4.900,-11.000) (3.300,2.450)] kit:office_queue break=cover
+t3_corridor_t/m/s7 obstacle 05 [(-8.100,-11.000) (3.000,2.450)] kit:office_tv break=cover
 t3_corridor_t/m/s7 panels=[(2.000,5.000)] pipes=[] barrels=[(8.500,-7.000)] gas=[]
 t3_corridor_t/m/s7 shaft=[(10.000,-11.000) (3.000,3.000)] pit= hatches=[] drops=[[(-15.000,-11.000) (4.000,3.500)]]
 t3_corridor_t/m/s7 spare_junk=[] taken_tube=-1
@@ -2365,8 +2389,8 @@ t3_corridor_t/n/s1 obstacle 00 [(-15.000,-3.800) (13.000,14.800)] wall break=bea
 t3_corridor_t/n/s1 obstacle 01 [(2.000,-3.800) (13.000,14.800)] wall break=bearing
 t3_corridor_t/n/s1 obstacle 02 [(-7.200,-8.100) (1.200,1.200)] pillar break=bearing
 t3_corridor_t/n/s1 obstacle 03 [(6.000,-8.100) (1.200,1.200)] pillar break=bearing
-t3_corridor_t/n/s1 obstacle 04 [(-8.600,-11.000) (2.000,0.600)] kit:office_cartridges break=cover
-t3_corridor_t/n/s1 obstacle 05 [(5.750,-11.000) (2.000,0.600)] kit:office_cartridges break=cover
+t3_corridor_t/n/s1 obstacle 04 [(-8.200,-11.000) (3.300,2.450)] kit:office_queue break=cover
+t3_corridor_t/n/s1 obstacle 05 [(5.100,-11.000) (3.000,2.450)] kit:office_tv break=cover
 t3_corridor_t/n/s1 panels=[(-2.000,5.000)] pipes=[] barrels=[(-8.500,-7.000)] gas=[]
 t3_corridor_t/n/s1 shaft=[(-13.000,-11.000) (3.000,3.000)] pit= hatches=[] drops=[[(11.000,-11.000) (4.000,3.500)]]
 t3_corridor_t/n/s1 spare_junk=[] taken_tube=-1
@@ -2379,8 +2403,8 @@ t3_corridor_t/n/s7 obstacle 00 [(-15.000,-3.800) (13.000,14.800)] wall break=bea
 t3_corridor_t/n/s7 obstacle 01 [(2.000,-3.800) (13.000,14.800)] wall break=bearing
 t3_corridor_t/n/s7 obstacle 02 [(-7.200,-8.100) (1.200,1.200)] pillar break=bearing
 t3_corridor_t/n/s7 obstacle 03 [(6.000,-8.100) (1.200,1.200)] pillar break=bearing
-t3_corridor_t/n/s7 obstacle 04 [(-8.600,-11.000) (2.000,0.600)] kit:office_cartridges break=cover
-t3_corridor_t/n/s7 obstacle 05 [(5.750,-11.000) (2.000,0.600)] kit:office_cartridges break=cover
+t3_corridor_t/n/s7 obstacle 04 [(-8.200,-11.000) (3.300,2.450)] kit:office_queue break=cover
+t3_corridor_t/n/s7 obstacle 05 [(5.100,-11.000) (3.000,2.450)] kit:office_tv break=cover
 t3_corridor_t/n/s7 panels=[(-2.000,5.000)] pipes=[] barrels=[(-8.500,-7.000)] gas=[]
 t3_corridor_t/n/s7 shaft=[(-13.000,-11.000) (3.000,3.000)] pit= hatches=[] drops=[[(11.000,-11.000) (4.000,3.500)]]
 t3_corridor_t/n/s7 spare_junk=[] taken_tube=-1
@@ -2392,14 +2416,17 @@ t3_dept_hall/m/s1 id=t3_dept_hall_mirrored size=(26.000,18.000) surface=tiles ex
 t3_dept_hall/m/s1 obstacle 00 [(6.000,5.200) (1.200,1.200)] pillar break=bearing
 t3_dept_hall/m/s1 obstacle 01 [(-7.200,5.200) (1.200,1.200)] pillar break=bearing
 t3_dept_hall/m/s1 obstacle 02 [(-3.000,-3.000) (6.000,4.000)] kit:office_cabin break=cover
-t3_dept_hall/m/s1 obstacle 03 [(8.000,-5.300) (3.000,2.600)] kit:office_desk_triple break=cover
+t3_dept_hall/m/s1 obstacle 03 [(7.800,-5.000) (3.400,2.000)] kit:office_night_shift break=cover
 t3_dept_hall/m/s1 obstacle 04 [(-11.000,-0.900) (3.000,2.600)] kit:office_desk_triple break=cover
 t3_dept_hall/m/s1 obstacle 05 [(10.000,5.400) (3.000,0.250)] kit:office_glass break=cover
 t3_dept_hall/m/s1 obstacle 06 [(-13.000,5.400) (3.000,0.250)] kit:office_glass break=cover
 t3_dept_hall/m/s1 obstacle 07 [(-13.000,-9.000) (1.400,2.900)] kit:bureau_pods break=cover
-t3_dept_hall/m/s1 obstacle 08 [(11.500,-9.000) (1.500,1.900)] kit:bureau_coolant break=cover
-t3_dept_hall/m/s1 obstacle 09 [(6.575,-9.000) (1.150,1.450)] kit:bureau_neural break=cover
+t3_dept_hall/m/s1 obstacle 08 [(11.700,-9.000) (1.300,2.250)] kit:bureau_chip_copier break=cover
+t3_dept_hall/m/s1 obstacle 09 [(6.475,-9.000) (1.450,1.250)] kit:bureau_chip_vault break=cover
 t3_dept_hall/m/s1 obstacle 10 [(-6.325,-9.000) (1.150,1.450)] kit:bureau_neural break=cover
+t3_dept_hall/m/s1 obstacle 11 [(6.700,6.800) (3.200,2.200)] kit:office_moving break=cover
+t3_dept_hall/m/s1 obstacle 12 [(-13.000,5.650) (1.800,3.000)] kit:office_tea break=cover
+t3_dept_hall/m/s1 obstacle 13 [(-8.425,7.625) (1.150,1.350)] kit:bureau_tree break=cover
 t3_dept_hall/m/s1 panels=[(13.000,3.200)] pipes=[(-13.000,3.200)] barrels=[(5.500,-6.800)] gas=[]
 t3_dept_hall/m/s1 shaft=[(-9.500,-9.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t3_dept_hall/m/s1 spare_junk=[] taken_tube=-1
@@ -2411,14 +2438,17 @@ t3_dept_hall/m/s7 id=t3_dept_hall_mirrored size=(26.000,18.000) surface=tiles ex
 t3_dept_hall/m/s7 obstacle 00 [(6.000,5.200) (1.200,1.200)] pillar break=bearing
 t3_dept_hall/m/s7 obstacle 01 [(-7.200,5.200) (1.200,1.200)] pillar break=bearing
 t3_dept_hall/m/s7 obstacle 02 [(-3.000,-3.000) (6.000,4.000)] kit:office_cabin break=cover
-t3_dept_hall/m/s7 obstacle 03 [(8.000,-5.300) (3.000,2.600)] kit:office_desk_triple break=cover
+t3_dept_hall/m/s7 obstacle 03 [(7.800,-5.000) (3.400,2.000)] kit:office_night_shift break=cover
 t3_dept_hall/m/s7 obstacle 04 [(-11.000,-0.900) (3.000,2.600)] kit:office_desk_triple break=cover
 t3_dept_hall/m/s7 obstacle 05 [(10.000,5.400) (3.000,0.250)] kit:office_glass break=cover
 t3_dept_hall/m/s7 obstacle 06 [(-13.000,5.400) (3.000,0.250)] kit:office_glass break=cover
 t3_dept_hall/m/s7 obstacle 07 [(-13.000,-9.000) (1.400,2.900)] kit:bureau_pods break=cover
-t3_dept_hall/m/s7 obstacle 08 [(11.500,-9.000) (1.500,1.900)] kit:bureau_coolant break=cover
-t3_dept_hall/m/s7 obstacle 09 [(6.575,-9.000) (1.150,1.450)] kit:bureau_neural break=cover
+t3_dept_hall/m/s7 obstacle 08 [(11.700,-9.000) (1.300,2.250)] kit:bureau_chip_copier break=cover
+t3_dept_hall/m/s7 obstacle 09 [(6.475,-9.000) (1.450,1.250)] kit:bureau_chip_vault break=cover
 t3_dept_hall/m/s7 obstacle 10 [(-6.325,-9.000) (1.150,1.450)] kit:bureau_neural break=cover
+t3_dept_hall/m/s7 obstacle 11 [(6.700,6.800) (3.200,2.200)] kit:office_moving break=cover
+t3_dept_hall/m/s7 obstacle 12 [(-13.000,5.650) (1.800,3.000)] kit:office_tea break=cover
+t3_dept_hall/m/s7 obstacle 13 [(-8.425,7.625) (1.150,1.350)] kit:bureau_tree break=cover
 t3_dept_hall/m/s7 panels=[(13.000,3.200)] pipes=[(-13.000,3.200)] barrels=[(5.500,-6.800)] gas=[]
 t3_dept_hall/m/s7 shaft=[(-9.500,-9.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t3_dept_hall/m/s7 spare_junk=[] taken_tube=-1
@@ -2430,14 +2460,17 @@ t3_dept_hall/n/s1 id=t3_dept_hall size=(26.000,18.000) surface=tiles exit=door r
 t3_dept_hall/n/s1 obstacle 00 [(-7.200,5.200) (1.200,1.200)] pillar break=bearing
 t3_dept_hall/n/s1 obstacle 01 [(6.000,5.200) (1.200,1.200)] pillar break=bearing
 t3_dept_hall/n/s1 obstacle 02 [(-3.000,-3.000) (6.000,4.000)] kit:office_cabin break=cover
-t3_dept_hall/n/s1 obstacle 03 [(-11.000,-5.300) (3.000,2.600)] kit:office_desk_triple break=cover
+t3_dept_hall/n/s1 obstacle 03 [(-11.200,-5.000) (3.400,2.000)] kit:office_night_shift break=cover
 t3_dept_hall/n/s1 obstacle 04 [(8.000,-0.900) (3.000,2.600)] kit:office_desk_triple break=cover
 t3_dept_hall/n/s1 obstacle 05 [(-13.000,5.400) (3.000,0.250)] kit:office_glass break=cover
 t3_dept_hall/n/s1 obstacle 06 [(10.000,5.400) (3.000,0.250)] kit:office_glass break=cover
 t3_dept_hall/n/s1 obstacle 07 [(11.600,-9.000) (1.400,2.900)] kit:bureau_pods break=cover
-t3_dept_hall/n/s1 obstacle 08 [(-13.000,-9.000) (1.500,1.900)] kit:bureau_coolant break=cover
-t3_dept_hall/n/s1 obstacle 09 [(-7.725,-9.000) (1.150,1.450)] kit:bureau_neural break=cover
+t3_dept_hall/n/s1 obstacle 08 [(-13.000,-9.000) (1.300,2.250)] kit:bureau_chip_copier break=cover
+t3_dept_hall/n/s1 obstacle 09 [(-7.925,-9.000) (1.450,1.250)] kit:bureau_chip_vault break=cover
 t3_dept_hall/n/s1 obstacle 10 [(5.175,-9.000) (1.150,1.450)] kit:bureau_neural break=cover
+t3_dept_hall/n/s1 obstacle 11 [(-9.900,6.800) (3.200,2.200)] kit:office_moving break=cover
+t3_dept_hall/n/s1 obstacle 12 [(11.200,5.650) (1.800,3.000)] kit:office_tea break=cover
+t3_dept_hall/n/s1 obstacle 13 [(7.275,7.625) (1.150,1.350)] kit:bureau_tree break=cover
 t3_dept_hall/n/s1 panels=[(-13.000,3.200)] pipes=[(13.000,3.200)] barrels=[(-5.500,-6.800)] gas=[]
 t3_dept_hall/n/s1 shaft=[(6.500,-9.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t3_dept_hall/n/s1 spare_junk=[] taken_tube=-1
@@ -2449,14 +2482,17 @@ t3_dept_hall/n/s7 id=t3_dept_hall size=(26.000,18.000) surface=tiles exit=door r
 t3_dept_hall/n/s7 obstacle 00 [(-7.200,5.200) (1.200,1.200)] pillar break=bearing
 t3_dept_hall/n/s7 obstacle 01 [(6.000,5.200) (1.200,1.200)] pillar break=bearing
 t3_dept_hall/n/s7 obstacle 02 [(-3.000,-3.000) (6.000,4.000)] kit:office_cabin break=cover
-t3_dept_hall/n/s7 obstacle 03 [(-11.000,-5.300) (3.000,2.600)] kit:office_desk_triple break=cover
+t3_dept_hall/n/s7 obstacle 03 [(-11.200,-5.000) (3.400,2.000)] kit:office_night_shift break=cover
 t3_dept_hall/n/s7 obstacle 04 [(8.000,-0.900) (3.000,2.600)] kit:office_desk_triple break=cover
 t3_dept_hall/n/s7 obstacle 05 [(-13.000,5.400) (3.000,0.250)] kit:office_glass break=cover
 t3_dept_hall/n/s7 obstacle 06 [(10.000,5.400) (3.000,0.250)] kit:office_glass break=cover
 t3_dept_hall/n/s7 obstacle 07 [(11.600,-9.000) (1.400,2.900)] kit:bureau_pods break=cover
-t3_dept_hall/n/s7 obstacle 08 [(-13.000,-9.000) (1.500,1.900)] kit:bureau_coolant break=cover
-t3_dept_hall/n/s7 obstacle 09 [(-7.725,-9.000) (1.150,1.450)] kit:bureau_neural break=cover
+t3_dept_hall/n/s7 obstacle 08 [(-13.000,-9.000) (1.300,2.250)] kit:bureau_chip_copier break=cover
+t3_dept_hall/n/s7 obstacle 09 [(-7.925,-9.000) (1.450,1.250)] kit:bureau_chip_vault break=cover
 t3_dept_hall/n/s7 obstacle 10 [(5.175,-9.000) (1.150,1.450)] kit:bureau_neural break=cover
+t3_dept_hall/n/s7 obstacle 11 [(-9.900,6.800) (3.200,2.200)] kit:office_moving break=cover
+t3_dept_hall/n/s7 obstacle 12 [(11.200,5.650) (1.800,3.000)] kit:office_tea break=cover
+t3_dept_hall/n/s7 obstacle 13 [(7.275,7.625) (1.150,1.350)] kit:bureau_tree break=cover
 t3_dept_hall/n/s7 panels=[(-13.000,3.200)] pipes=[(13.000,3.200)] barrels=[(-5.500,-6.800)] gas=[]
 t3_dept_hall/n/s7 shaft=[(6.500,-9.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t3_dept_hall/n/s7 spare_junk=[] taken_tube=-1
@@ -2469,15 +2505,21 @@ t3_meeting_hall/m/s1 obstacle 00 [(10.800,-2.900) (1.200,1.200)] pillar break=be
 t3_meeting_hall/m/s1 obstacle 01 [(-12.000,-2.900) (1.200,1.200)] pillar break=bearing
 t3_meeting_hall/m/s1 obstacle 02 [(10.800,6.800) (1.200,1.200)] pillar break=bearing
 t3_meeting_hall/m/s1 obstacle 03 [(-12.000,6.800) (1.200,1.200)] pillar break=bearing
-t3_meeting_hall/m/s1 obstacle 04 [(7.500,-8.000) (2.600,2.200)] kit:office_table break=cover
-t3_meeting_hall/m/s1 obstacle 05 [(4.900,-8.000) (2.600,2.200)] kit:office_table break=cover
-t3_meeting_hall/m/s1 obstacle 06 [(4.000,7.400) (2.400,0.600)] kit:office_bench break=cover
-t3_meeting_hall/m/s1 obstacle 07 [(-6.400,7.400) (2.400,0.600)] kit:office_bench break=cover
+t3_meeting_hall/m/s1 obstacle 04 [(4.925,-8.000) (3.250,0.900)] kit:bureau_holo_table break=cover
+t3_meeting_hall/m/s1 obstacle 05 [(7.100,-7.050) (1.000,1.000)] kit:bureau_plug_chair break=cover
+t3_meeting_hall/m/s1 obstacle 06 [(6.100,-7.050) (1.000,1.000)] kit:bureau_plug_chair break=cover
+t3_meeting_hall/m/s1 obstacle 07 [(5.100,-7.050) (1.000,1.000)] kit:bureau_plug_chair break=cover
 t3_meeting_hall/m/s1 obstacle 08 [(-12.000,-8.000) (1.500,1.900)] kit:bureau_coolant break=cover
+t3_meeting_hall/m/s1 obstacle 09 [(4.150,-5.500) (0.700,0.500)] kit:office_tribune break=cover
+t3_meeting_hall/m/s1 obstacle 10 [(0.100,-6.000) (1.000,1.000)] kit:office_plan break=cover
+t3_meeting_hall/m/s1 obstacle 11 [(-7.000,5.400) (3.000,2.600)] kit:office_desk_triple break=cover
+t3_meeting_hall/m/s1 obstacle 12 [(-7.250,5.000) (0.250,3.000)] kit:office_glass break=cover
+t3_meeting_hall/m/s1 obstacle 13 [(3.700,5.550) (3.000,2.450)] kit:office_tv break=cover
+t3_meeting_hall/m/s1 obstacle 14 [(-10.500,6.550) (3.000,1.450)] kit:office_radio break=cover
 t3_meeting_hall/m/s1 panels=[(12.000,-6.000)] pipes=[(-12.000,4.000)] barrels=[(9.500,6.000)] gas=[]
 t3_meeting_hall/m/s1 shaft=[(-9.500,-8.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t3_meeting_hall/m/s1 spare_junk=[] taken_tube=-1
-t3_meeting_hall/m/s1 spawn=(0.000,6.600) enemy_spawns=[(6.000,-4.200) (-5.000,-6.800) (9.000,1.000) (-7.000,1.000) (2.500,5.000) (-5.000,5.000)]
+t3_meeting_hall/m/s1 spawn=(0.000,6.600) enemy_spawns=[(6.000,-4.200) (-5.000,-6.800) (9.000,1.000) (-7.000,1.000) (1.500,5.400) (-5.000,4.200)]
 t3_meeting_hall/m/s7 belts=[] presses=[]
 t3_meeting_hall/m/s7 doors=[(0.000,-8.000) (3.500,-8.000) (-3.500,-8.000)] side_doors=[]
 t3_meeting_hall/m/s7 entries=[(12.000,1.000) (-12.000,1.000) (12.000,4.500) (10.600,-8.000)] kinds=[door door door vent]
@@ -2486,15 +2528,21 @@ t3_meeting_hall/m/s7 obstacle 00 [(10.800,-2.900) (1.200,1.200)] pillar break=be
 t3_meeting_hall/m/s7 obstacle 01 [(-12.000,-2.900) (1.200,1.200)] pillar break=bearing
 t3_meeting_hall/m/s7 obstacle 02 [(10.800,6.800) (1.200,1.200)] pillar break=bearing
 t3_meeting_hall/m/s7 obstacle 03 [(-12.000,6.800) (1.200,1.200)] pillar break=bearing
-t3_meeting_hall/m/s7 obstacle 04 [(7.500,-8.000) (2.600,2.200)] kit:office_table break=cover
-t3_meeting_hall/m/s7 obstacle 05 [(4.900,-8.000) (2.600,2.200)] kit:office_table break=cover
-t3_meeting_hall/m/s7 obstacle 06 [(4.000,7.400) (2.400,0.600)] kit:office_bench break=cover
-t3_meeting_hall/m/s7 obstacle 07 [(-6.400,7.400) (2.400,0.600)] kit:office_bench break=cover
+t3_meeting_hall/m/s7 obstacle 04 [(4.925,-8.000) (3.250,0.900)] kit:bureau_holo_table break=cover
+t3_meeting_hall/m/s7 obstacle 05 [(7.100,-7.050) (1.000,1.000)] kit:bureau_plug_chair break=cover
+t3_meeting_hall/m/s7 obstacle 06 [(6.100,-7.050) (1.000,1.000)] kit:bureau_plug_chair break=cover
+t3_meeting_hall/m/s7 obstacle 07 [(5.100,-7.050) (1.000,1.000)] kit:bureau_plug_chair break=cover
 t3_meeting_hall/m/s7 obstacle 08 [(-12.000,-8.000) (1.500,1.900)] kit:bureau_coolant break=cover
+t3_meeting_hall/m/s7 obstacle 09 [(4.150,-5.500) (0.700,0.500)] kit:office_tribune break=cover
+t3_meeting_hall/m/s7 obstacle 10 [(0.100,-6.000) (1.000,1.000)] kit:office_plan break=cover
+t3_meeting_hall/m/s7 obstacle 11 [(-7.000,5.400) (3.000,2.600)] kit:office_desk_triple break=cover
+t3_meeting_hall/m/s7 obstacle 12 [(-7.250,5.000) (0.250,3.000)] kit:office_glass break=cover
+t3_meeting_hall/m/s7 obstacle 13 [(3.700,5.550) (3.000,2.450)] kit:office_tv break=cover
+t3_meeting_hall/m/s7 obstacle 14 [(-10.500,6.550) (3.000,1.450)] kit:office_radio break=cover
 t3_meeting_hall/m/s7 panels=[(12.000,-6.000)] pipes=[(-12.000,4.000)] barrels=[(9.500,6.000)] gas=[]
 t3_meeting_hall/m/s7 shaft=[(-9.500,-8.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t3_meeting_hall/m/s7 spare_junk=[] taken_tube=-1
-t3_meeting_hall/m/s7 spawn=(0.000,6.600) enemy_spawns=[(6.000,-4.200) (-5.000,-6.800) (9.000,1.000) (-7.000,1.000) (2.500,5.000) (-5.000,5.000)]
+t3_meeting_hall/m/s7 spawn=(0.000,6.600) enemy_spawns=[(6.000,-4.200) (-5.000,-6.800) (9.000,1.000) (-7.000,1.000) (1.500,5.400) (-5.000,4.200)]
 t3_meeting_hall/n/s1 belts=[] presses=[]
 t3_meeting_hall/n/s1 doors=[(0.000,-8.000) (-3.500,-8.000) (3.500,-8.000)] side_doors=[]
 t3_meeting_hall/n/s1 entries=[(-12.000,1.000) (12.000,1.000) (-12.000,4.500) (-10.600,-8.000)] kinds=[door door door vent]
@@ -2503,15 +2551,21 @@ t3_meeting_hall/n/s1 obstacle 00 [(-12.000,-2.900) (1.200,1.200)] pillar break=b
 t3_meeting_hall/n/s1 obstacle 01 [(10.800,-2.900) (1.200,1.200)] pillar break=bearing
 t3_meeting_hall/n/s1 obstacle 02 [(-12.000,6.800) (1.200,1.200)] pillar break=bearing
 t3_meeting_hall/n/s1 obstacle 03 [(10.800,6.800) (1.200,1.200)] pillar break=bearing
-t3_meeting_hall/n/s1 obstacle 04 [(-10.100,-8.000) (2.600,2.200)] kit:office_table break=cover
-t3_meeting_hall/n/s1 obstacle 05 [(-7.500,-8.000) (2.600,2.200)] kit:office_table break=cover
-t3_meeting_hall/n/s1 obstacle 06 [(-6.400,7.400) (2.400,0.600)] kit:office_bench break=cover
-t3_meeting_hall/n/s1 obstacle 07 [(4.000,7.400) (2.400,0.600)] kit:office_bench break=cover
+t3_meeting_hall/n/s1 obstacle 04 [(-8.175,-8.000) (3.250,0.900)] kit:bureau_holo_table break=cover
+t3_meeting_hall/n/s1 obstacle 05 [(-8.100,-7.050) (1.000,1.000)] kit:bureau_plug_chair break=cover
+t3_meeting_hall/n/s1 obstacle 06 [(-7.100,-7.050) (1.000,1.000)] kit:bureau_plug_chair break=cover
+t3_meeting_hall/n/s1 obstacle 07 [(-6.100,-7.050) (1.000,1.000)] kit:bureau_plug_chair break=cover
 t3_meeting_hall/n/s1 obstacle 08 [(10.500,-8.000) (1.500,1.900)] kit:bureau_coolant break=cover
+t3_meeting_hall/n/s1 obstacle 09 [(-4.850,-5.500) (0.700,0.500)] kit:office_tribune break=cover
+t3_meeting_hall/n/s1 obstacle 10 [(-1.100,-6.000) (1.000,1.000)] kit:office_plan break=cover
+t3_meeting_hall/n/s1 obstacle 11 [(4.000,5.400) (3.000,2.600)] kit:office_desk_triple break=cover
+t3_meeting_hall/n/s1 obstacle 12 [(7.000,5.000) (0.250,3.000)] kit:office_glass break=cover
+t3_meeting_hall/n/s1 obstacle 13 [(-6.700,5.550) (3.000,2.450)] kit:office_tv break=cover
+t3_meeting_hall/n/s1 obstacle 14 [(7.500,6.550) (3.000,1.450)] kit:office_radio break=cover
 t3_meeting_hall/n/s1 panels=[(-12.000,-6.000)] pipes=[(12.000,4.000)] barrels=[(-9.500,6.000)] gas=[]
 t3_meeting_hall/n/s1 shaft=[(6.500,-8.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t3_meeting_hall/n/s1 spare_junk=[] taken_tube=-1
-t3_meeting_hall/n/s1 spawn=(0.000,6.600) enemy_spawns=[(-6.000,-4.200) (5.000,-6.800) (-9.000,1.000) (7.000,1.000) (-2.500,5.000) (5.000,5.000)]
+t3_meeting_hall/n/s1 spawn=(0.000,6.600) enemy_spawns=[(-6.000,-4.200) (5.000,-6.800) (-9.000,1.000) (7.000,1.000) (-1.500,5.400) (5.000,4.200)]
 t3_meeting_hall/n/s7 belts=[] presses=[]
 t3_meeting_hall/n/s7 doors=[(0.000,-8.000) (-3.500,-8.000) (3.500,-8.000)] side_doors=[]
 t3_meeting_hall/n/s7 entries=[(-12.000,1.000) (12.000,1.000) (-12.000,4.500) (-10.600,-8.000)] kinds=[door door door vent]
@@ -2520,15 +2574,21 @@ t3_meeting_hall/n/s7 obstacle 00 [(-12.000,-2.900) (1.200,1.200)] pillar break=b
 t3_meeting_hall/n/s7 obstacle 01 [(10.800,-2.900) (1.200,1.200)] pillar break=bearing
 t3_meeting_hall/n/s7 obstacle 02 [(-12.000,6.800) (1.200,1.200)] pillar break=bearing
 t3_meeting_hall/n/s7 obstacle 03 [(10.800,6.800) (1.200,1.200)] pillar break=bearing
-t3_meeting_hall/n/s7 obstacle 04 [(-10.100,-8.000) (2.600,2.200)] kit:office_table break=cover
-t3_meeting_hall/n/s7 obstacle 05 [(-7.500,-8.000) (2.600,2.200)] kit:office_table break=cover
-t3_meeting_hall/n/s7 obstacle 06 [(-6.400,7.400) (2.400,0.600)] kit:office_bench break=cover
-t3_meeting_hall/n/s7 obstacle 07 [(4.000,7.400) (2.400,0.600)] kit:office_bench break=cover
+t3_meeting_hall/n/s7 obstacle 04 [(-8.175,-8.000) (3.250,0.900)] kit:bureau_holo_table break=cover
+t3_meeting_hall/n/s7 obstacle 05 [(-8.100,-7.050) (1.000,1.000)] kit:bureau_plug_chair break=cover
+t3_meeting_hall/n/s7 obstacle 06 [(-7.100,-7.050) (1.000,1.000)] kit:bureau_plug_chair break=cover
+t3_meeting_hall/n/s7 obstacle 07 [(-6.100,-7.050) (1.000,1.000)] kit:bureau_plug_chair break=cover
 t3_meeting_hall/n/s7 obstacle 08 [(10.500,-8.000) (1.500,1.900)] kit:bureau_coolant break=cover
+t3_meeting_hall/n/s7 obstacle 09 [(-4.850,-5.500) (0.700,0.500)] kit:office_tribune break=cover
+t3_meeting_hall/n/s7 obstacle 10 [(-1.100,-6.000) (1.000,1.000)] kit:office_plan break=cover
+t3_meeting_hall/n/s7 obstacle 11 [(4.000,5.400) (3.000,2.600)] kit:office_desk_triple break=cover
+t3_meeting_hall/n/s7 obstacle 12 [(7.000,5.000) (0.250,3.000)] kit:office_glass break=cover
+t3_meeting_hall/n/s7 obstacle 13 [(-6.700,5.550) (3.000,2.450)] kit:office_tv break=cover
+t3_meeting_hall/n/s7 obstacle 14 [(7.500,6.550) (3.000,1.450)] kit:office_radio break=cover
 t3_meeting_hall/n/s7 panels=[(-12.000,-6.000)] pipes=[(12.000,4.000)] barrels=[(-9.500,6.000)] gas=[]
 t3_meeting_hall/n/s7 shaft=[(6.500,-8.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t3_meeting_hall/n/s7 spare_junk=[] taken_tube=-1
-t3_meeting_hall/n/s7 spawn=(0.000,6.600) enemy_spawns=[(-6.000,-4.200) (5.000,-6.800) (-9.000,1.000) (7.000,1.000) (-2.500,5.000) (5.000,5.000)]
+t3_meeting_hall/n/s7 spawn=(0.000,6.600) enemy_spawns=[(-6.000,-4.200) (5.000,-6.800) (-9.000,1.000) (7.000,1.000) (-1.500,5.400) (5.000,4.200)]
 t3_reception/m/s1 belts=[] presses=[]
 t3_reception/m/s1 doors=[(0.000,-8.000) (3.500,-8.000) (-3.500,-8.000)] side_doors=[(-12.000,-1.000) (12.000,-1.000)]
 t3_reception/m/s1 entries=[(12.000,-3.600) (-12.000,-3.600) (12.000,6.600) (9.500,-8.000)] kinds=[door door door vent]
@@ -2536,16 +2596,20 @@ t3_reception/m/s1 id=t3_reception_mirrored size=(24.000,16.000) surface=tiles ex
 t3_reception/m/s1 obstacle 00 [(1.100,-0.350) (2.000,0.700)] kit:office_window break=cover
 t3_reception/m/s1 obstacle 01 [(5.100,-0.350) (2.000,0.700)] kit:office_window break=cover
 t3_reception/m/s1 obstacle 02 [(3.700,-4.900) (3.000,2.600)] kit:office_desk_triple break=cover
-t3_reception/m/s1 obstacle 03 [(3.200,2.850) (2.400,0.600)] kit:office_bench break=cover
-t3_reception/m/s1 obstacle 04 [(9.000,4.900) (3.000,0.250)] kit:office_glass break=cover
-t3_reception/m/s1 obstacle 05 [(-3.100,-0.350) (2.000,0.700)] kit:office_window break=cover
-t3_reception/m/s1 obstacle 06 [(-7.100,-0.350) (2.000,0.700)] kit:office_window break=cover
-t3_reception/m/s1 obstacle 07 [(-6.700,-4.900) (3.000,2.600)] kit:office_desk_triple break=cover
-t3_reception/m/s1 obstacle 08 [(-5.600,2.850) (2.400,0.600)] kit:office_bench break=cover
-t3_reception/m/s1 obstacle 09 [(-12.000,4.900) (3.000,0.250)] kit:office_glass break=cover
-t3_reception/m/s1 obstacle 10 [(-12.000,4.350) (0.550,0.550)] kit:bureau_kiosk break=cover
-t3_reception/m/s1 obstacle 11 [(-12.000,-7.600) (0.800,0.800)] kit:bureau_terminal break=cover
-t3_reception/m/s1 obstacle 12 [(11.300,3.350) (0.700,1.550)] kit:bureau_locker break=cover
+t3_reception/m/s1 obstacle 03 [(9.000,4.900) (3.000,0.250)] kit:office_glass break=cover
+t3_reception/m/s1 obstacle 04 [(-3.100,-0.350) (2.000,0.700)] kit:office_window break=cover
+t3_reception/m/s1 obstacle 05 [(-7.100,-0.350) (2.000,0.700)] kit:office_window break=cover
+t3_reception/m/s1 obstacle 06 [(-6.700,-4.900) (3.000,2.600)] kit:office_desk_triple break=cover
+t3_reception/m/s1 obstacle 07 [(-12.000,4.900) (3.000,0.250)] kit:office_glass break=cover
+t3_reception/m/s1 obstacle 08 [(-6.025,2.225) (3.250,1.250)] kit:bureau_scan_bench break=cover
+t3_reception/m/s1 obstacle 09 [(3.800,7.400) (2.400,0.600)] kit:office_bench break=cover
+t3_reception/m/s1 obstacle 10 [(-12.000,3.750) (0.550,0.550)] kit:bureau_kiosk break=cover
+t3_reception/m/s1 obstacle 11 [(-12.000,4.300) (1.100,0.600)] kit:bureau_sedative break=cover
+t3_reception/m/s1 obstacle 12 [(-12.000,-7.600) (0.800,0.800)] kit:bureau_terminal break=cover
+t3_reception/m/s1 obstacle 13 [(11.300,3.350) (0.700,1.550)] kit:bureau_locker break=cover
+t3_reception/m/s1 obstacle 14 [(-1.600,-4.400) (3.200,2.000)] kit:office_stampers break=cover
+t3_reception/m/s1 obstacle 15 [(-6.000,6.200) (3.400,1.800)] kit:office_checkpoint break=cover
+t3_reception/m/s1 obstacle 16 [(-12.000,5.550) (3.300,2.450)] kit:office_queue break=cover
 t3_reception/m/s1 panels=[(12.000,-6.400)] pipes=[(-12.000,1.600)] barrels=[(6.000,5.600)] gas=[]
 t3_reception/m/s1 shaft=[(-9.500,-8.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t3_reception/m/s1 spare_junk=[] taken_tube=-1
@@ -2557,16 +2621,20 @@ t3_reception/m/s7 id=t3_reception_mirrored size=(24.000,16.000) surface=tiles ex
 t3_reception/m/s7 obstacle 00 [(1.100,-0.350) (2.000,0.700)] kit:office_window break=cover
 t3_reception/m/s7 obstacle 01 [(5.100,-0.350) (2.000,0.700)] kit:office_window break=cover
 t3_reception/m/s7 obstacle 02 [(3.700,-4.900) (3.000,2.600)] kit:office_desk_triple break=cover
-t3_reception/m/s7 obstacle 03 [(3.200,2.850) (2.400,0.600)] kit:office_bench break=cover
-t3_reception/m/s7 obstacle 04 [(9.000,4.900) (3.000,0.250)] kit:office_glass break=cover
-t3_reception/m/s7 obstacle 05 [(-3.100,-0.350) (2.000,0.700)] kit:office_window break=cover
-t3_reception/m/s7 obstacle 06 [(-7.100,-0.350) (2.000,0.700)] kit:office_window break=cover
-t3_reception/m/s7 obstacle 07 [(-6.700,-4.900) (3.000,2.600)] kit:office_desk_triple break=cover
-t3_reception/m/s7 obstacle 08 [(-5.600,2.850) (2.400,0.600)] kit:office_bench break=cover
-t3_reception/m/s7 obstacle 09 [(-12.000,4.900) (3.000,0.250)] kit:office_glass break=cover
-t3_reception/m/s7 obstacle 10 [(-12.000,4.350) (0.550,0.550)] kit:bureau_kiosk break=cover
-t3_reception/m/s7 obstacle 11 [(-12.000,-7.600) (0.800,0.800)] kit:bureau_terminal break=cover
-t3_reception/m/s7 obstacle 12 [(11.300,3.350) (0.700,1.550)] kit:bureau_locker break=cover
+t3_reception/m/s7 obstacle 03 [(9.000,4.900) (3.000,0.250)] kit:office_glass break=cover
+t3_reception/m/s7 obstacle 04 [(-3.100,-0.350) (2.000,0.700)] kit:office_window break=cover
+t3_reception/m/s7 obstacle 05 [(-7.100,-0.350) (2.000,0.700)] kit:office_window break=cover
+t3_reception/m/s7 obstacle 06 [(-6.700,-4.900) (3.000,2.600)] kit:office_desk_triple break=cover
+t3_reception/m/s7 obstacle 07 [(-12.000,4.900) (3.000,0.250)] kit:office_glass break=cover
+t3_reception/m/s7 obstacle 08 [(-6.025,2.225) (3.250,1.250)] kit:bureau_scan_bench break=cover
+t3_reception/m/s7 obstacle 09 [(3.800,7.400) (2.400,0.600)] kit:office_bench break=cover
+t3_reception/m/s7 obstacle 10 [(-12.000,3.750) (0.550,0.550)] kit:bureau_kiosk break=cover
+t3_reception/m/s7 obstacle 11 [(-12.000,4.300) (1.100,0.600)] kit:bureau_sedative break=cover
+t3_reception/m/s7 obstacle 12 [(-12.000,-7.600) (0.800,0.800)] kit:bureau_terminal break=cover
+t3_reception/m/s7 obstacle 13 [(11.300,3.350) (0.700,1.550)] kit:bureau_locker break=cover
+t3_reception/m/s7 obstacle 14 [(-1.600,-4.400) (3.200,2.000)] kit:office_stampers break=cover
+t3_reception/m/s7 obstacle 15 [(-6.000,6.200) (3.400,1.800)] kit:office_checkpoint break=cover
+t3_reception/m/s7 obstacle 16 [(-12.000,5.550) (3.300,2.450)] kit:office_queue break=cover
 t3_reception/m/s7 panels=[(12.000,-6.400)] pipes=[(-12.000,1.600)] barrels=[(6.000,5.600)] gas=[]
 t3_reception/m/s7 shaft=[(-9.500,-8.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t3_reception/m/s7 spare_junk=[] taken_tube=-1
@@ -2578,16 +2646,20 @@ t3_reception/n/s1 id=t3_reception size=(24.000,16.000) surface=tiles exit=door r
 t3_reception/n/s1 obstacle 00 [(-3.100,-0.350) (2.000,0.700)] kit:office_window break=cover
 t3_reception/n/s1 obstacle 01 [(-7.100,-0.350) (2.000,0.700)] kit:office_window break=cover
 t3_reception/n/s1 obstacle 02 [(-6.700,-4.900) (3.000,2.600)] kit:office_desk_triple break=cover
-t3_reception/n/s1 obstacle 03 [(-5.600,2.850) (2.400,0.600)] kit:office_bench break=cover
-t3_reception/n/s1 obstacle 04 [(-12.000,4.900) (3.000,0.250)] kit:office_glass break=cover
-t3_reception/n/s1 obstacle 05 [(1.100,-0.350) (2.000,0.700)] kit:office_window break=cover
-t3_reception/n/s1 obstacle 06 [(5.100,-0.350) (2.000,0.700)] kit:office_window break=cover
-t3_reception/n/s1 obstacle 07 [(3.700,-4.900) (3.000,2.600)] kit:office_desk_triple break=cover
-t3_reception/n/s1 obstacle 08 [(3.200,2.850) (2.400,0.600)] kit:office_bench break=cover
-t3_reception/n/s1 obstacle 09 [(9.000,4.900) (3.000,0.250)] kit:office_glass break=cover
-t3_reception/n/s1 obstacle 10 [(11.450,4.350) (0.550,0.550)] kit:bureau_kiosk break=cover
-t3_reception/n/s1 obstacle 11 [(11.200,-7.600) (0.800,0.800)] kit:bureau_terminal break=cover
-t3_reception/n/s1 obstacle 12 [(-12.000,3.350) (0.700,1.550)] kit:bureau_locker break=cover
+t3_reception/n/s1 obstacle 03 [(-12.000,4.900) (3.000,0.250)] kit:office_glass break=cover
+t3_reception/n/s1 obstacle 04 [(1.100,-0.350) (2.000,0.700)] kit:office_window break=cover
+t3_reception/n/s1 obstacle 05 [(5.100,-0.350) (2.000,0.700)] kit:office_window break=cover
+t3_reception/n/s1 obstacle 06 [(3.700,-4.900) (3.000,2.600)] kit:office_desk_triple break=cover
+t3_reception/n/s1 obstacle 07 [(9.000,4.900) (3.000,0.250)] kit:office_glass break=cover
+t3_reception/n/s1 obstacle 08 [(2.775,2.225) (3.250,1.250)] kit:bureau_scan_bench break=cover
+t3_reception/n/s1 obstacle 09 [(-6.200,7.400) (2.400,0.600)] kit:office_bench break=cover
+t3_reception/n/s1 obstacle 10 [(11.450,3.750) (0.550,0.550)] kit:bureau_kiosk break=cover
+t3_reception/n/s1 obstacle 11 [(10.900,4.300) (1.100,0.600)] kit:bureau_sedative break=cover
+t3_reception/n/s1 obstacle 12 [(11.200,-7.600) (0.800,0.800)] kit:bureau_terminal break=cover
+t3_reception/n/s1 obstacle 13 [(-12.000,3.350) (0.700,1.550)] kit:bureau_locker break=cover
+t3_reception/n/s1 obstacle 14 [(-1.600,-4.400) (3.200,2.000)] kit:office_stampers break=cover
+t3_reception/n/s1 obstacle 15 [(2.600,6.200) (3.400,1.800)] kit:office_checkpoint break=cover
+t3_reception/n/s1 obstacle 16 [(8.700,5.550) (3.300,2.450)] kit:office_queue break=cover
 t3_reception/n/s1 panels=[(-12.000,-6.400)] pipes=[(12.000,1.600)] barrels=[(-6.000,5.600)] gas=[]
 t3_reception/n/s1 shaft=[(6.500,-8.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t3_reception/n/s1 spare_junk=[] taken_tube=-1
@@ -2599,16 +2671,20 @@ t3_reception/n/s7 id=t3_reception size=(24.000,16.000) surface=tiles exit=door r
 t3_reception/n/s7 obstacle 00 [(-3.100,-0.350) (2.000,0.700)] kit:office_window break=cover
 t3_reception/n/s7 obstacle 01 [(-7.100,-0.350) (2.000,0.700)] kit:office_window break=cover
 t3_reception/n/s7 obstacle 02 [(-6.700,-4.900) (3.000,2.600)] kit:office_desk_triple break=cover
-t3_reception/n/s7 obstacle 03 [(-5.600,2.850) (2.400,0.600)] kit:office_bench break=cover
-t3_reception/n/s7 obstacle 04 [(-12.000,4.900) (3.000,0.250)] kit:office_glass break=cover
-t3_reception/n/s7 obstacle 05 [(1.100,-0.350) (2.000,0.700)] kit:office_window break=cover
-t3_reception/n/s7 obstacle 06 [(5.100,-0.350) (2.000,0.700)] kit:office_window break=cover
-t3_reception/n/s7 obstacle 07 [(3.700,-4.900) (3.000,2.600)] kit:office_desk_triple break=cover
-t3_reception/n/s7 obstacle 08 [(3.200,2.850) (2.400,0.600)] kit:office_bench break=cover
-t3_reception/n/s7 obstacle 09 [(9.000,4.900) (3.000,0.250)] kit:office_glass break=cover
-t3_reception/n/s7 obstacle 10 [(11.450,4.350) (0.550,0.550)] kit:bureau_kiosk break=cover
-t3_reception/n/s7 obstacle 11 [(11.200,-7.600) (0.800,0.800)] kit:bureau_terminal break=cover
-t3_reception/n/s7 obstacle 12 [(-12.000,3.350) (0.700,1.550)] kit:bureau_locker break=cover
+t3_reception/n/s7 obstacle 03 [(-12.000,4.900) (3.000,0.250)] kit:office_glass break=cover
+t3_reception/n/s7 obstacle 04 [(1.100,-0.350) (2.000,0.700)] kit:office_window break=cover
+t3_reception/n/s7 obstacle 05 [(5.100,-0.350) (2.000,0.700)] kit:office_window break=cover
+t3_reception/n/s7 obstacle 06 [(3.700,-4.900) (3.000,2.600)] kit:office_desk_triple break=cover
+t3_reception/n/s7 obstacle 07 [(9.000,4.900) (3.000,0.250)] kit:office_glass break=cover
+t3_reception/n/s7 obstacle 08 [(2.775,2.225) (3.250,1.250)] kit:bureau_scan_bench break=cover
+t3_reception/n/s7 obstacle 09 [(-6.200,7.400) (2.400,0.600)] kit:office_bench break=cover
+t3_reception/n/s7 obstacle 10 [(11.450,3.750) (0.550,0.550)] kit:bureau_kiosk break=cover
+t3_reception/n/s7 obstacle 11 [(10.900,4.300) (1.100,0.600)] kit:bureau_sedative break=cover
+t3_reception/n/s7 obstacle 12 [(11.200,-7.600) (0.800,0.800)] kit:bureau_terminal break=cover
+t3_reception/n/s7 obstacle 13 [(-12.000,3.350) (0.700,1.550)] kit:bureau_locker break=cover
+t3_reception/n/s7 obstacle 14 [(-1.600,-4.400) (3.200,2.000)] kit:office_stampers break=cover
+t3_reception/n/s7 obstacle 15 [(2.600,6.200) (3.400,1.800)] kit:office_checkpoint break=cover
+t3_reception/n/s7 obstacle 16 [(8.700,5.550) (3.300,2.450)] kit:office_queue break=cover
 t3_reception/n/s7 panels=[(-12.000,-6.400)] pipes=[(12.000,1.600)] barrels=[(-6.000,5.600)] gas=[]
 t3_reception/n/s7 shaft=[(6.500,-8.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t3_reception/n/s7 spare_junk=[] taken_tube=-1
@@ -2622,14 +2698,49 @@ t4_auditorium/m/s1 obstacle 01 [(9.400,6.000) (1.200,1.200)] pillar break=bearin
 t4_auditorium/m/s1 obstacle 02 [(5.400,6.000) (1.200,1.200)] pillar break=bearing
 t4_auditorium/m/s1 obstacle 03 [(-6.600,6.000) (1.200,1.200)] pillar break=bearing
 t4_auditorium/m/s1 obstacle 04 [(-10.600,6.000) (1.200,1.200)] pillar break=bearing
-t4_auditorium/m/s1 obstacle 05 [(13.368,-2.500) (0.632,1.500)] kit:palace_box_parapet break=bearing
-t4_auditorium/m/s1 obstacle 06 [(13.368,-1.000) (0.632,1.500)] kit:palace_box_parapet break=bearing
-t4_auditorium/m/s1 obstacle 07 [(13.368,3.000) (0.632,1.500)] kit:palace_box_parapet break=bearing
-t4_auditorium/m/s1 obstacle 08 [(13.368,4.500) (0.632,1.500)] kit:palace_box_parapet break=bearing
-t4_auditorium/m/s1 obstacle 09 [(-14.000,-2.500) (0.632,1.500)] kit:palace_box_parapet break=bearing
-t4_auditorium/m/s1 obstacle 10 [(-14.000,-1.000) (0.632,1.500)] kit:palace_box_parapet break=bearing
-t4_auditorium/m/s1 obstacle 11 [(-14.000,3.000) (0.632,1.500)] kit:palace_box_parapet break=bearing
-t4_auditorium/m/s1 obstacle 12 [(-14.000,4.500) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/m/s1 obstacle 05 [(-2.400,-7.500) (4.800,1.010)] kit:palace_orchestra break=cover
+t4_auditorium/m/s1 obstacle 06 [(8.250,-3.400) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_auditorium/m/s1 obstacle 07 [(8.380,-2.900) (0.240,2.000)] kit:palace_balustrade break=cover
+t4_auditorium/m/s1 obstacle 08 [(8.380,-0.900) (0.240,2.000)] kit:palace_balustrade break=cover
+t4_auditorium/m/s1 obstacle 09 [(8.250,1.100) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_auditorium/m/s1 obstacle 10 [(-8.750,-3.400) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_auditorium/m/s1 obstacle 11 [(-8.620,-2.900) (0.240,2.000)] kit:palace_balustrade break=cover
+t4_auditorium/m/s1 obstacle 12 [(-8.620,-0.900) (0.240,2.000)] kit:palace_balustrade break=cover
+t4_auditorium/m/s1 obstacle 13 [(-8.750,1.100) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_auditorium/m/s1 obstacle 14 [(3.300,9.230) (2.000,0.770)] kit:palace_sofa break=cover
+t4_auditorium/m/s1 obstacle 15 [(5.350,9.200) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_auditorium/m/s1 obstacle 16 [(-5.300,9.230) (2.000,0.770)] kit:palace_sofa break=cover
+t4_auditorium/m/s1 obstacle 17 [(-5.850,9.200) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_auditorium/m/s1 obstacle 18 [(13.350,-9.150) (0.650,1.000)] kit:palace_flight_case break=small
+t4_auditorium/m/s1 obstacle 19 [(13.350,-10.000) (0.650,1.000)] kit:palace_flight_case break=small
+t4_auditorium/m/s1 obstacle 20 [(1.250,4.500) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s1 obstacle 21 [(1.920,4.500) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s1 obstacle 22 [(2.590,4.500) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s1 obstacle 23 [(-1.920,4.500) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s1 obstacle 24 [(-2.590,4.500) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s1 obstacle 25 [(-3.260,4.500) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s1 obstacle 26 [(1.250,5.300) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s1 obstacle 27 [(1.920,5.300) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s1 obstacle 28 [(2.590,5.300) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s1 obstacle 29 [(-1.920,5.300) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s1 obstacle 30 [(-2.590,5.300) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s1 obstacle 31 [(-3.260,5.300) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s1 obstacle 32 [(1.250,6.100) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s1 obstacle 33 [(1.920,6.100) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s1 obstacle 34 [(2.590,6.100) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s1 obstacle 35 [(-1.920,6.100) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s1 obstacle 36 [(-2.590,6.100) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s1 obstacle 37 [(-3.260,6.100) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s1 obstacle 38 [(13.368,-2.500) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/m/s1 obstacle 39 [(13.368,-1.000) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/m/s1 obstacle 40 [(13.368,3.000) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/m/s1 obstacle 41 [(13.368,4.500) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/m/s1 obstacle 42 [(-14.000,-2.500) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/m/s1 obstacle 43 [(-14.000,-1.000) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/m/s1 obstacle 44 [(-14.000,3.000) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/m/s1 obstacle 45 [(-14.000,4.500) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/m/s1 obstacle 46 [(11.200,-8.150) (2.800,1.900)] kit:palace_stage_manager break=cover
+t4_auditorium/m/s1 obstacle 47 [(-14.000,7.800) (3.400,2.200)] kit:palace_neuro_watch break=cover
 t4_auditorium/m/s1 panels=[] pipes=[] barrels=[] gas=[]
 t4_auditorium/m/s1 shaft=[(-12.000,-10.000) (3.000,3.000)] pit= hatches=[] drops=[[(5.000,-7.500) (4.000,2.000)] [(-9.000,-7.500) (4.000,2.000)]]
 t4_auditorium/m/s1 spare_junk=[] taken_tube=-1
@@ -2643,14 +2754,49 @@ t4_auditorium/m/s7 obstacle 01 [(9.400,6.000) (1.200,1.200)] pillar break=bearin
 t4_auditorium/m/s7 obstacle 02 [(5.400,6.000) (1.200,1.200)] pillar break=bearing
 t4_auditorium/m/s7 obstacle 03 [(-6.600,6.000) (1.200,1.200)] pillar break=bearing
 t4_auditorium/m/s7 obstacle 04 [(-10.600,6.000) (1.200,1.200)] pillar break=bearing
-t4_auditorium/m/s7 obstacle 05 [(13.368,-2.500) (0.632,1.500)] kit:palace_box_parapet break=bearing
-t4_auditorium/m/s7 obstacle 06 [(13.368,-1.000) (0.632,1.500)] kit:palace_box_parapet break=bearing
-t4_auditorium/m/s7 obstacle 07 [(13.368,3.000) (0.632,1.500)] kit:palace_box_parapet break=bearing
-t4_auditorium/m/s7 obstacle 08 [(13.368,4.500) (0.632,1.500)] kit:palace_box_parapet break=bearing
-t4_auditorium/m/s7 obstacle 09 [(-14.000,-2.500) (0.632,1.500)] kit:palace_box_parapet break=bearing
-t4_auditorium/m/s7 obstacle 10 [(-14.000,-1.000) (0.632,1.500)] kit:palace_box_parapet break=bearing
-t4_auditorium/m/s7 obstacle 11 [(-14.000,3.000) (0.632,1.500)] kit:palace_box_parapet break=bearing
-t4_auditorium/m/s7 obstacle 12 [(-14.000,4.500) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/m/s7 obstacle 05 [(-2.400,-7.500) (4.800,1.010)] kit:palace_orchestra break=cover
+t4_auditorium/m/s7 obstacle 06 [(8.250,-3.400) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_auditorium/m/s7 obstacle 07 [(8.380,-2.900) (0.240,2.000)] kit:palace_balustrade break=cover
+t4_auditorium/m/s7 obstacle 08 [(8.380,-0.900) (0.240,2.000)] kit:palace_balustrade break=cover
+t4_auditorium/m/s7 obstacle 09 [(8.250,1.100) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_auditorium/m/s7 obstacle 10 [(-8.750,-3.400) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_auditorium/m/s7 obstacle 11 [(-8.620,-2.900) (0.240,2.000)] kit:palace_balustrade break=cover
+t4_auditorium/m/s7 obstacle 12 [(-8.620,-0.900) (0.240,2.000)] kit:palace_balustrade break=cover
+t4_auditorium/m/s7 obstacle 13 [(-8.750,1.100) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_auditorium/m/s7 obstacle 14 [(3.300,9.230) (2.000,0.770)] kit:palace_sofa break=cover
+t4_auditorium/m/s7 obstacle 15 [(5.350,9.200) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_auditorium/m/s7 obstacle 16 [(-5.300,9.230) (2.000,0.770)] kit:palace_sofa break=cover
+t4_auditorium/m/s7 obstacle 17 [(-5.850,9.200) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_auditorium/m/s7 obstacle 18 [(13.350,-9.150) (0.650,1.000)] kit:palace_flight_case break=small
+t4_auditorium/m/s7 obstacle 19 [(13.350,-10.000) (0.650,1.000)] kit:palace_flight_case break=small
+t4_auditorium/m/s7 obstacle 20 [(1.250,4.500) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s7 obstacle 21 [(1.920,4.500) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s7 obstacle 22 [(2.590,4.500) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s7 obstacle 23 [(-1.920,4.500) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s7 obstacle 24 [(-2.590,4.500) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s7 obstacle 25 [(-3.260,4.500) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s7 obstacle 26 [(1.250,5.300) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s7 obstacle 27 [(1.920,5.300) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s7 obstacle 28 [(2.590,5.300) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s7 obstacle 29 [(-1.920,5.300) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s7 obstacle 30 [(-2.590,5.300) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s7 obstacle 31 [(-3.260,5.300) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s7 obstacle 32 [(1.250,6.100) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s7 obstacle 33 [(1.920,6.100) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s7 obstacle 34 [(2.590,6.100) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s7 obstacle 35 [(-1.920,6.100) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s7 obstacle 36 [(-2.590,6.100) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s7 obstacle 37 [(-3.260,6.100) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/m/s7 obstacle 38 [(13.368,-2.500) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/m/s7 obstacle 39 [(13.368,-1.000) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/m/s7 obstacle 40 [(13.368,3.000) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/m/s7 obstacle 41 [(13.368,4.500) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/m/s7 obstacle 42 [(-14.000,-2.500) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/m/s7 obstacle 43 [(-14.000,-1.000) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/m/s7 obstacle 44 [(-14.000,3.000) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/m/s7 obstacle 45 [(-14.000,4.500) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/m/s7 obstacle 46 [(11.200,-8.150) (2.800,1.900)] kit:palace_stage_manager break=cover
+t4_auditorium/m/s7 obstacle 47 [(-14.000,7.800) (3.400,2.200)] kit:palace_neuro_watch break=cover
 t4_auditorium/m/s7 panels=[] pipes=[] barrels=[] gas=[]
 t4_auditorium/m/s7 shaft=[(-12.000,-10.000) (3.000,3.000)] pit= hatches=[] drops=[[(5.000,-7.500) (4.000,2.000)] [(-9.000,-7.500) (4.000,2.000)]]
 t4_auditorium/m/s7 spare_junk=[] taken_tube=-1
@@ -2664,14 +2810,49 @@ t4_auditorium/n/s1 obstacle 01 [(-10.600,6.000) (1.200,1.200)] pillar break=bear
 t4_auditorium/n/s1 obstacle 02 [(-6.600,6.000) (1.200,1.200)] pillar break=bearing
 t4_auditorium/n/s1 obstacle 03 [(5.400,6.000) (1.200,1.200)] pillar break=bearing
 t4_auditorium/n/s1 obstacle 04 [(9.400,6.000) (1.200,1.200)] pillar break=bearing
-t4_auditorium/n/s1 obstacle 05 [(-14.000,-2.500) (0.632,1.500)] kit:palace_box_parapet break=bearing
-t4_auditorium/n/s1 obstacle 06 [(-14.000,-1.000) (0.632,1.500)] kit:palace_box_parapet break=bearing
-t4_auditorium/n/s1 obstacle 07 [(-14.000,3.000) (0.632,1.500)] kit:palace_box_parapet break=bearing
-t4_auditorium/n/s1 obstacle 08 [(-14.000,4.500) (0.632,1.500)] kit:palace_box_parapet break=bearing
-t4_auditorium/n/s1 obstacle 09 [(13.368,-2.500) (0.632,1.500)] kit:palace_box_parapet break=bearing
-t4_auditorium/n/s1 obstacle 10 [(13.368,-1.000) (0.632,1.500)] kit:palace_box_parapet break=bearing
-t4_auditorium/n/s1 obstacle 11 [(13.368,3.000) (0.632,1.500)] kit:palace_box_parapet break=bearing
-t4_auditorium/n/s1 obstacle 12 [(13.368,4.500) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/n/s1 obstacle 05 [(-2.400,-7.500) (4.800,1.010)] kit:palace_orchestra break=cover
+t4_auditorium/n/s1 obstacle 06 [(-8.750,-3.400) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_auditorium/n/s1 obstacle 07 [(-8.620,-2.900) (0.240,2.000)] kit:palace_balustrade break=cover
+t4_auditorium/n/s1 obstacle 08 [(-8.620,-0.900) (0.240,2.000)] kit:palace_balustrade break=cover
+t4_auditorium/n/s1 obstacle 09 [(-8.750,1.100) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_auditorium/n/s1 obstacle 10 [(8.250,-3.400) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_auditorium/n/s1 obstacle 11 [(8.380,-2.900) (0.240,2.000)] kit:palace_balustrade break=cover
+t4_auditorium/n/s1 obstacle 12 [(8.380,-0.900) (0.240,2.000)] kit:palace_balustrade break=cover
+t4_auditorium/n/s1 obstacle 13 [(8.250,1.100) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_auditorium/n/s1 obstacle 14 [(-5.300,9.230) (2.000,0.770)] kit:palace_sofa break=cover
+t4_auditorium/n/s1 obstacle 15 [(-5.850,9.200) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_auditorium/n/s1 obstacle 16 [(3.300,9.230) (2.000,0.770)] kit:palace_sofa break=cover
+t4_auditorium/n/s1 obstacle 17 [(5.350,9.200) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_auditorium/n/s1 obstacle 18 [(-14.000,-9.150) (0.650,1.000)] kit:palace_flight_case break=small
+t4_auditorium/n/s1 obstacle 19 [(-14.000,-10.000) (0.650,1.000)] kit:palace_flight_case break=small
+t4_auditorium/n/s1 obstacle 20 [(-1.920,4.500) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s1 obstacle 21 [(-2.590,4.500) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s1 obstacle 22 [(-3.260,4.500) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s1 obstacle 23 [(1.250,4.500) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s1 obstacle 24 [(1.920,4.500) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s1 obstacle 25 [(2.590,4.500) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s1 obstacle 26 [(-1.920,5.300) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s1 obstacle 27 [(-2.590,5.300) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s1 obstacle 28 [(-3.260,5.300) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s1 obstacle 29 [(1.250,5.300) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s1 obstacle 30 [(1.920,5.300) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s1 obstacle 31 [(2.590,5.300) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s1 obstacle 32 [(-1.920,6.100) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s1 obstacle 33 [(-2.590,6.100) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s1 obstacle 34 [(-3.260,6.100) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s1 obstacle 35 [(1.250,6.100) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s1 obstacle 36 [(1.920,6.100) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s1 obstacle 37 [(2.590,6.100) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s1 obstacle 38 [(-14.000,-2.500) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/n/s1 obstacle 39 [(-14.000,-1.000) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/n/s1 obstacle 40 [(-14.000,3.000) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/n/s1 obstacle 41 [(-14.000,4.500) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/n/s1 obstacle 42 [(13.368,-2.500) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/n/s1 obstacle 43 [(13.368,-1.000) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/n/s1 obstacle 44 [(13.368,3.000) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/n/s1 obstacle 45 [(13.368,4.500) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/n/s1 obstacle 46 [(-14.000,-8.150) (2.800,1.900)] kit:palace_stage_manager break=cover
+t4_auditorium/n/s1 obstacle 47 [(10.600,7.800) (3.400,2.200)] kit:palace_neuro_watch break=cover
 t4_auditorium/n/s1 panels=[] pipes=[] barrels=[] gas=[]
 t4_auditorium/n/s1 shaft=[(9.000,-10.000) (3.000,3.000)] pit= hatches=[] drops=[[(-9.000,-7.500) (4.000,2.000)] [(5.000,-7.500) (4.000,2.000)]]
 t4_auditorium/n/s1 spare_junk=[] taken_tube=-1
@@ -2685,14 +2866,49 @@ t4_auditorium/n/s7 obstacle 01 [(-10.600,6.000) (1.200,1.200)] pillar break=bear
 t4_auditorium/n/s7 obstacle 02 [(-6.600,6.000) (1.200,1.200)] pillar break=bearing
 t4_auditorium/n/s7 obstacle 03 [(5.400,6.000) (1.200,1.200)] pillar break=bearing
 t4_auditorium/n/s7 obstacle 04 [(9.400,6.000) (1.200,1.200)] pillar break=bearing
-t4_auditorium/n/s7 obstacle 05 [(-14.000,-2.500) (0.632,1.500)] kit:palace_box_parapet break=bearing
-t4_auditorium/n/s7 obstacle 06 [(-14.000,-1.000) (0.632,1.500)] kit:palace_box_parapet break=bearing
-t4_auditorium/n/s7 obstacle 07 [(-14.000,3.000) (0.632,1.500)] kit:palace_box_parapet break=bearing
-t4_auditorium/n/s7 obstacle 08 [(-14.000,4.500) (0.632,1.500)] kit:palace_box_parapet break=bearing
-t4_auditorium/n/s7 obstacle 09 [(13.368,-2.500) (0.632,1.500)] kit:palace_box_parapet break=bearing
-t4_auditorium/n/s7 obstacle 10 [(13.368,-1.000) (0.632,1.500)] kit:palace_box_parapet break=bearing
-t4_auditorium/n/s7 obstacle 11 [(13.368,3.000) (0.632,1.500)] kit:palace_box_parapet break=bearing
-t4_auditorium/n/s7 obstacle 12 [(13.368,4.500) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/n/s7 obstacle 05 [(-2.400,-7.500) (4.800,1.010)] kit:palace_orchestra break=cover
+t4_auditorium/n/s7 obstacle 06 [(-8.750,-3.400) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_auditorium/n/s7 obstacle 07 [(-8.620,-2.900) (0.240,2.000)] kit:palace_balustrade break=cover
+t4_auditorium/n/s7 obstacle 08 [(-8.620,-0.900) (0.240,2.000)] kit:palace_balustrade break=cover
+t4_auditorium/n/s7 obstacle 09 [(-8.750,1.100) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_auditorium/n/s7 obstacle 10 [(8.250,-3.400) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_auditorium/n/s7 obstacle 11 [(8.380,-2.900) (0.240,2.000)] kit:palace_balustrade break=cover
+t4_auditorium/n/s7 obstacle 12 [(8.380,-0.900) (0.240,2.000)] kit:palace_balustrade break=cover
+t4_auditorium/n/s7 obstacle 13 [(8.250,1.100) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_auditorium/n/s7 obstacle 14 [(-5.300,9.230) (2.000,0.770)] kit:palace_sofa break=cover
+t4_auditorium/n/s7 obstacle 15 [(-5.850,9.200) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_auditorium/n/s7 obstacle 16 [(3.300,9.230) (2.000,0.770)] kit:palace_sofa break=cover
+t4_auditorium/n/s7 obstacle 17 [(5.350,9.200) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_auditorium/n/s7 obstacle 18 [(-14.000,-9.150) (0.650,1.000)] kit:palace_flight_case break=small
+t4_auditorium/n/s7 obstacle 19 [(-14.000,-10.000) (0.650,1.000)] kit:palace_flight_case break=small
+t4_auditorium/n/s7 obstacle 20 [(-1.920,4.500) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s7 obstacle 21 [(-2.590,4.500) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s7 obstacle 22 [(-3.260,4.500) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s7 obstacle 23 [(1.250,4.500) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s7 obstacle 24 [(1.920,4.500) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s7 obstacle 25 [(2.590,4.500) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s7 obstacle 26 [(-1.920,5.300) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s7 obstacle 27 [(-2.590,5.300) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s7 obstacle 28 [(-3.260,5.300) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s7 obstacle 29 [(1.250,5.300) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s7 obstacle 30 [(1.920,5.300) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s7 obstacle 31 [(2.590,5.300) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s7 obstacle 32 [(-1.920,6.100) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s7 obstacle 33 [(-2.590,6.100) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s7 obstacle 34 [(-3.260,6.100) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s7 obstacle 35 [(1.250,6.100) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s7 obstacle 36 [(1.920,6.100) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s7 obstacle 37 [(2.590,6.100) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_auditorium/n/s7 obstacle 38 [(-14.000,-2.500) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/n/s7 obstacle 39 [(-14.000,-1.000) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/n/s7 obstacle 40 [(-14.000,3.000) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/n/s7 obstacle 41 [(-14.000,4.500) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/n/s7 obstacle 42 [(13.368,-2.500) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/n/s7 obstacle 43 [(13.368,-1.000) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/n/s7 obstacle 44 [(13.368,3.000) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/n/s7 obstacle 45 [(13.368,4.500) (0.632,1.500)] kit:palace_box_parapet break=bearing
+t4_auditorium/n/s7 obstacle 46 [(-14.000,-8.150) (2.800,1.900)] kit:palace_stage_manager break=cover
+t4_auditorium/n/s7 obstacle 47 [(10.600,7.800) (3.400,2.200)] kit:palace_neuro_watch break=cover
 t4_auditorium/n/s7 panels=[] pipes=[] barrels=[] gas=[]
 t4_auditorium/n/s7 shaft=[(9.000,-10.000) (3.000,3.000)] pit= hatches=[] drops=[[(-9.000,-7.500) (4.000,2.000)] [(5.000,-7.500) (4.000,2.000)]]
 t4_auditorium/n/s7 spare_junk=[] taken_tube=-1
@@ -2736,14 +2952,11 @@ t4_corridor_l/m/s1 id=t4_corridor_l_mirrored size=(30.000,24.000) surface=tiles 
 t4_corridor_l/m/s1 obstacle 00 [(-15.000,-5.000) (22.000,17.000)] wall break=bearing
 t4_corridor_l/m/s1 obstacle 01 [(7.000,3.600) (1.200,1.200)] pillar break=bearing
 t4_corridor_l/m/s1 obstacle 02 [(7.000,7.300) (1.200,1.200)] pillar break=bearing
-t4_corridor_l/m/s1 obstacle 03 [(12.045,-5.220) (0.670,1.540)] kit:palace_palm_tub break=cover
-t4_corridor_l/m/s1 obstacle 04 [(12.715,-5.220) (0.410,0.420)] kit:palace_bust_pedestal break=cover
-t4_corridor_l/m/s1 obstacle 05 [(13.125,-5.220) (0.670,1.540)] kit:palace_palm_tub break=cover
-t4_corridor_l/m/s1 obstacle 06 [(-5.650,-12.000) (1.600,0.440)] kit:palace_banquette break=small
-t4_corridor_l/m/s1 obstacle 07 [(-4.050,-12.000) (1.600,0.440)] kit:palace_banquette break=small
-t4_corridor_l/m/s1 obstacle 08 [(14.560,3.200) (0.440,1.600)] kit:palace_banquette break=small
-t4_corridor_l/m/s1 obstacle 09 [(-14.530,-12.000) (1.260,0.320)] kit:palace_console_table break=small
-t4_corridor_l/m/s1 obstacle 10 [(-13.270,-12.000) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_corridor_l/m/s1 obstacle 03 [(-5.400,-12.000) (3.600,1.800)] kit:palace_dressing break=cover
+t4_corridor_l/m/s1 obstacle 04 [(10.400,-5.150) (4.600,2.100)] kit:palace_scenery_store break=cover
+t4_corridor_l/m/s1 obstacle 05 [(13.100,9.200) (1.900,2.800)] kit:palace_stage_manager break=cover
+t4_corridor_l/m/s1 obstacle 06 [(14.230,3.000) (0.770,2.000)] kit:palace_sofa break=cover
+t4_corridor_l/m/s1 obstacle 07 [(-14.450,-12.000) (1.600,0.440)] kit:palace_banquette break=small
 t4_corridor_l/m/s1 panels=[(10.000,-12.000)] pipes=[(-15.000,-9.500)] barrels=[(11.000,2.500)] gas=[]
 t4_corridor_l/m/s1 shaft=[(-12.300,-12.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t4_corridor_l/m/s1 spare_junk=[] taken_tube=-1
@@ -2755,13 +2968,11 @@ t4_corridor_l/m/s7 id=t4_corridor_l_mirrored size=(30.000,24.000) surface=tiles 
 t4_corridor_l/m/s7 obstacle 00 [(-15.000,-5.000) (22.000,17.000)] wall break=bearing
 t4_corridor_l/m/s7 obstacle 01 [(7.000,3.600) (1.200,1.200)] pillar break=bearing
 t4_corridor_l/m/s7 obstacle 02 [(7.000,7.300) (1.200,1.200)] pillar break=bearing
-t4_corridor_l/m/s7 obstacle 03 [(12.045,-5.220) (0.670,1.540)] kit:palace_palm_tub break=cover
-t4_corridor_l/m/s7 obstacle 04 [(12.715,-5.220) (0.410,0.420)] kit:palace_bust_pedestal break=cover
-t4_corridor_l/m/s7 obstacle 05 [(13.125,-5.220) (0.670,1.540)] kit:palace_palm_tub break=cover
-t4_corridor_l/m/s7 obstacle 06 [(-5.050,-12.000) (2.000,0.800)] kit:palace_holo_fireplace break=bearing
-t4_corridor_l/m/s7 obstacle 07 [(14.560,3.200) (0.440,1.600)] kit:palace_banquette break=small
-t4_corridor_l/m/s7 obstacle 08 [(-14.530,-12.000) (1.260,0.320)] kit:palace_console_table break=small
-t4_corridor_l/m/s7 obstacle 09 [(-13.270,-12.000) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_corridor_l/m/s7 obstacle 03 [(-5.400,-12.000) (3.600,1.800)] kit:palace_dressing break=cover
+t4_corridor_l/m/s7 obstacle 04 [(10.400,-5.150) (4.600,2.100)] kit:palace_scenery_store break=cover
+t4_corridor_l/m/s7 obstacle 05 [(13.100,9.200) (1.900,2.800)] kit:palace_stage_manager break=cover
+t4_corridor_l/m/s7 obstacle 06 [(14.230,3.000) (0.770,2.000)] kit:palace_sofa break=cover
+t4_corridor_l/m/s7 obstacle 07 [(-14.450,-12.000) (1.600,0.440)] kit:palace_banquette break=small
 t4_corridor_l/m/s7 panels=[(10.000,-12.000)] pipes=[(-15.000,-9.500)] barrels=[(11.000,2.500)] gas=[]
 t4_corridor_l/m/s7 shaft=[(-12.300,-12.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t4_corridor_l/m/s7 spare_junk=[] taken_tube=-1
@@ -2773,14 +2984,11 @@ t4_corridor_l/n/s1 id=t4_corridor_l size=(30.000,24.000) surface=tiles exit=door
 t4_corridor_l/n/s1 obstacle 00 [(-7.000,-5.000) (22.000,17.000)] wall break=bearing
 t4_corridor_l/n/s1 obstacle 01 [(-8.200,3.600) (1.200,1.200)] pillar break=bearing
 t4_corridor_l/n/s1 obstacle 02 [(-8.200,7.300) (1.200,1.200)] pillar break=bearing
-t4_corridor_l/n/s1 obstacle 03 [(-13.795,-5.220) (0.670,1.540)] kit:palace_palm_tub break=cover
-t4_corridor_l/n/s1 obstacle 04 [(-13.125,-5.220) (0.410,0.420)] kit:palace_bust_pedestal break=cover
-t4_corridor_l/n/s1 obstacle 05 [(-12.715,-5.220) (0.670,1.540)] kit:palace_palm_tub break=cover
-t4_corridor_l/n/s1 obstacle 06 [(2.450,-12.000) (1.600,0.440)] kit:palace_banquette break=small
-t4_corridor_l/n/s1 obstacle 07 [(4.050,-12.000) (1.600,0.440)] kit:palace_banquette break=small
-t4_corridor_l/n/s1 obstacle 08 [(-15.000,3.200) (0.440,1.600)] kit:palace_banquette break=small
-t4_corridor_l/n/s1 obstacle 09 [(12.770,-12.000) (1.260,0.320)] kit:palace_console_table break=small
-t4_corridor_l/n/s1 obstacle 10 [(14.030,-12.000) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_corridor_l/n/s1 obstacle 03 [(1.800,-12.000) (3.600,1.800)] kit:palace_dressing break=cover
+t4_corridor_l/n/s1 obstacle 04 [(-15.000,-5.150) (4.600,2.100)] kit:palace_scenery_store break=cover
+t4_corridor_l/n/s1 obstacle 05 [(-15.000,9.200) (1.900,2.800)] kit:palace_stage_manager break=cover
+t4_corridor_l/n/s1 obstacle 06 [(-15.000,3.000) (0.770,2.000)] kit:palace_sofa break=cover
+t4_corridor_l/n/s1 obstacle 07 [(12.850,-12.000) (1.600,0.440)] kit:palace_banquette break=small
 t4_corridor_l/n/s1 panels=[(-10.000,-12.000)] pipes=[(15.000,-9.500)] barrels=[(-11.000,2.500)] gas=[]
 t4_corridor_l/n/s1 shaft=[(9.300,-12.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t4_corridor_l/n/s1 spare_junk=[] taken_tube=-1
@@ -2792,13 +3000,11 @@ t4_corridor_l/n/s7 id=t4_corridor_l size=(30.000,24.000) surface=tiles exit=door
 t4_corridor_l/n/s7 obstacle 00 [(-7.000,-5.000) (22.000,17.000)] wall break=bearing
 t4_corridor_l/n/s7 obstacle 01 [(-8.200,3.600) (1.200,1.200)] pillar break=bearing
 t4_corridor_l/n/s7 obstacle 02 [(-8.200,7.300) (1.200,1.200)] pillar break=bearing
-t4_corridor_l/n/s7 obstacle 03 [(-13.795,-5.220) (0.670,1.540)] kit:palace_palm_tub break=cover
-t4_corridor_l/n/s7 obstacle 04 [(-13.125,-5.220) (0.410,0.420)] kit:palace_bust_pedestal break=cover
-t4_corridor_l/n/s7 obstacle 05 [(-12.715,-5.220) (0.670,1.540)] kit:palace_palm_tub break=cover
-t4_corridor_l/n/s7 obstacle 06 [(3.050,-12.000) (2.000,0.800)] kit:palace_holo_fireplace break=bearing
-t4_corridor_l/n/s7 obstacle 07 [(-15.000,3.200) (0.440,1.600)] kit:palace_banquette break=small
-t4_corridor_l/n/s7 obstacle 08 [(12.770,-12.000) (1.260,0.320)] kit:palace_console_table break=small
-t4_corridor_l/n/s7 obstacle 09 [(14.030,-12.000) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_corridor_l/n/s7 obstacle 03 [(1.800,-12.000) (3.600,1.800)] kit:palace_dressing break=cover
+t4_corridor_l/n/s7 obstacle 04 [(-15.000,-5.150) (4.600,2.100)] kit:palace_scenery_store break=cover
+t4_corridor_l/n/s7 obstacle 05 [(-15.000,9.200) (1.900,2.800)] kit:palace_stage_manager break=cover
+t4_corridor_l/n/s7 obstacle 06 [(-15.000,3.000) (0.770,2.000)] kit:palace_sofa break=cover
+t4_corridor_l/n/s7 obstacle 07 [(12.850,-12.000) (1.600,0.440)] kit:palace_banquette break=small
 t4_corridor_l/n/s7 panels=[(-10.000,-12.000)] pipes=[(15.000,-9.500)] barrels=[(-11.000,2.500)] gas=[]
 t4_corridor_l/n/s7 shaft=[(9.300,-12.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t4_corridor_l/n/s7 spare_junk=[] taken_tube=-1
@@ -2811,9 +3017,8 @@ t4_corridor_t/m/s1 obstacle 00 [(2.000,-3.800) (13.000,14.800)] wall break=beari
 t4_corridor_t/m/s1 obstacle 01 [(-15.000,-3.800) (13.000,14.800)] wall break=bearing
 t4_corridor_t/m/s1 obstacle 02 [(6.000,-8.100) (1.200,1.200)] pillar break=bearing
 t4_corridor_t/m/s1 obstacle 03 [(-7.200,-8.100) (1.200,1.200)] pillar break=bearing
-t4_corridor_t/m/s1 obstacle 04 [(6.000,-11.000) (1.600,0.440)] kit:palace_banquette break=small
-t4_corridor_t/m/s1 obstacle 05 [(7.600,-11.000) (1.600,0.440)] kit:palace_banquette break=small
-t4_corridor_t/m/s1 obstacle 06 [(-7.750,-11.000) (2.000,0.770)] kit:palace_sofa break=cover
+t4_corridor_t/m/s1 obstacle 04 [(4.900,-11.000) (3.300,1.100)] kit:palace_rigging break=cover
+t4_corridor_t/m/s1 obstacle 05 [(-8.200,-11.000) (3.200,1.100)] kit:palace_kitchen break=cover
 t4_corridor_t/m/s1 panels=[(2.000,5.000)] pipes=[] barrels=[(8.500,-7.000)] gas=[]
 t4_corridor_t/m/s1 shaft=[(10.000,-11.000) (3.000,3.000)] pit= hatches=[] drops=[[(-15.000,-11.000) (4.000,3.500)]]
 t4_corridor_t/m/s1 spare_junk=[] taken_tube=-1
@@ -2826,9 +3031,8 @@ t4_corridor_t/m/s7 obstacle 00 [(2.000,-3.800) (13.000,14.800)] wall break=beari
 t4_corridor_t/m/s7 obstacle 01 [(-15.000,-3.800) (13.000,14.800)] wall break=bearing
 t4_corridor_t/m/s7 obstacle 02 [(6.000,-8.100) (1.200,1.200)] pillar break=bearing
 t4_corridor_t/m/s7 obstacle 03 [(-7.200,-8.100) (1.200,1.200)] pillar break=bearing
-t4_corridor_t/m/s7 obstacle 04 [(6.600,-11.000) (2.000,0.800)] kit:palace_holo_fireplace break=bearing
-t4_corridor_t/m/s7 obstacle 05 [(-8.350,-11.000) (1.600,0.440)] kit:palace_banquette break=small
-t4_corridor_t/m/s7 obstacle 06 [(-6.750,-11.000) (1.600,0.440)] kit:palace_banquette break=small
+t4_corridor_t/m/s7 obstacle 04 [(4.900,-11.000) (3.300,1.100)] kit:palace_rigging break=cover
+t4_corridor_t/m/s7 obstacle 05 [(-8.200,-11.000) (3.200,1.100)] kit:palace_kitchen break=cover
 t4_corridor_t/m/s7 panels=[(2.000,5.000)] pipes=[] barrels=[(8.500,-7.000)] gas=[]
 t4_corridor_t/m/s7 shaft=[(10.000,-11.000) (3.000,3.000)] pit= hatches=[] drops=[[(-15.000,-11.000) (4.000,3.500)]]
 t4_corridor_t/m/s7 spare_junk=[] taken_tube=-1
@@ -2841,9 +3045,8 @@ t4_corridor_t/n/s1 obstacle 00 [(-15.000,-3.800) (13.000,14.800)] wall break=bea
 t4_corridor_t/n/s1 obstacle 01 [(2.000,-3.800) (13.000,14.800)] wall break=bearing
 t4_corridor_t/n/s1 obstacle 02 [(-7.200,-8.100) (1.200,1.200)] pillar break=bearing
 t4_corridor_t/n/s1 obstacle 03 [(6.000,-8.100) (1.200,1.200)] pillar break=bearing
-t4_corridor_t/n/s1 obstacle 04 [(-9.200,-11.000) (1.600,0.440)] kit:palace_banquette break=small
-t4_corridor_t/n/s1 obstacle 05 [(-7.600,-11.000) (1.600,0.440)] kit:palace_banquette break=small
-t4_corridor_t/n/s1 obstacle 06 [(5.750,-11.000) (2.000,0.770)] kit:palace_sofa break=cover
+t4_corridor_t/n/s1 obstacle 04 [(-8.200,-11.000) (3.300,1.100)] kit:palace_rigging break=cover
+t4_corridor_t/n/s1 obstacle 05 [(5.000,-11.000) (3.200,1.100)] kit:palace_kitchen break=cover
 t4_corridor_t/n/s1 panels=[(-2.000,5.000)] pipes=[] barrels=[(-8.500,-7.000)] gas=[]
 t4_corridor_t/n/s1 shaft=[(-13.000,-11.000) (3.000,3.000)] pit= hatches=[] drops=[[(11.000,-11.000) (4.000,3.500)]]
 t4_corridor_t/n/s1 spare_junk=[] taken_tube=-1
@@ -2856,9 +3059,8 @@ t4_corridor_t/n/s7 obstacle 00 [(-15.000,-3.800) (13.000,14.800)] wall break=bea
 t4_corridor_t/n/s7 obstacle 01 [(2.000,-3.800) (13.000,14.800)] wall break=bearing
 t4_corridor_t/n/s7 obstacle 02 [(-7.200,-8.100) (1.200,1.200)] pillar break=bearing
 t4_corridor_t/n/s7 obstacle 03 [(6.000,-8.100) (1.200,1.200)] pillar break=bearing
-t4_corridor_t/n/s7 obstacle 04 [(-8.600,-11.000) (2.000,0.800)] kit:palace_holo_fireplace break=bearing
-t4_corridor_t/n/s7 obstacle 05 [(5.150,-11.000) (1.600,0.440)] kit:palace_banquette break=small
-t4_corridor_t/n/s7 obstacle 06 [(6.750,-11.000) (1.600,0.440)] kit:palace_banquette break=small
+t4_corridor_t/n/s7 obstacle 04 [(-8.200,-11.000) (3.300,1.100)] kit:palace_rigging break=cover
+t4_corridor_t/n/s7 obstacle 05 [(5.000,-11.000) (3.200,1.100)] kit:palace_kitchen break=cover
 t4_corridor_t/n/s7 panels=[(-2.000,5.000)] pipes=[] barrels=[(-8.500,-7.000)] gas=[]
 t4_corridor_t/n/s7 shaft=[(-13.000,-11.000) (3.000,3.000)] pit= hatches=[] drops=[[(11.000,-11.000) (4.000,3.500)]]
 t4_corridor_t/n/s7 spare_junk=[] taken_tube=-1
@@ -2871,6 +3073,25 @@ t4_courtyard/m/s1 obstacle 00 [(4.000,-7.000) (3.000,3.000)] pillar break=bearin
 t4_courtyard/m/s1 obstacle 01 [(-7.000,-7.000) (3.000,3.000)] pillar break=bearing
 t4_courtyard/m/s1 obstacle 02 [(4.000,4.000) (3.000,3.000)] pillar break=bearing
 t4_courtyard/m/s1 obstacle 03 [(-7.000,4.000) (3.000,3.000)] pillar break=bearing
+t4_courtyard/m/s1 obstacle 04 [(-1.500,-2.765) (3.000,0.730)] kit:palace_banquet_spread break=cover
+t4_courtyard/m/s1 obstacle 05 [(0.665,-3.515) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/m/s1 obstacle 06 [(0.665,-2.035) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/m/s1 obstacle 07 [(-0.335,-3.515) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/m/s1 obstacle 08 [(-0.335,-2.035) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/m/s1 obstacle 09 [(-1.335,-3.515) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/m/s1 obstacle 10 [(-1.335,-2.035) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/m/s1 obstacle 11 [(-1.500,2.035) (3.000,0.730)] kit:palace_banquet_spread break=cover
+t4_courtyard/m/s1 obstacle 12 [(0.665,1.285) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/m/s1 obstacle 13 [(0.665,2.765) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/m/s1 obstacle 14 [(-0.335,1.285) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/m/s1 obstacle 15 [(-0.335,2.765) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/m/s1 obstacle 16 [(-1.335,1.285) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/m/s1 obstacle 17 [(-1.335,2.765) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/m/s1 obstacle 18 [(2.000,9.000) (5.500,1.000)] kit:palace_buffet break=cover
+t4_courtyard/m/s1 obstacle 19 [(-10.000,2.800) (0.800,3.400)] kit:palace_garden break=cover
+t4_courtyard/m/s1 obstacle 20 [(3.255,4.225) (0.740,0.750)] kit:palace_hydro_column break=cover
+t4_courtyard/m/s1 obstacle 21 [(-3.995,4.225) (0.740,0.750)] kit:palace_hydro_column break=cover
+t4_courtyard/m/s1 obstacle 22 [(8.900,4.300) (1.100,3.200)] kit:palace_kitchen break=cover
 t4_courtyard/m/s1 panels=[(10.000,-3.000)] pipes=[(-10.000,2.500)] barrels=[] gas=[]
 t4_courtyard/m/s1 shaft=[(-5.000,-10.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t4_courtyard/m/s1 spare_junk=[] taken_tube=-1
@@ -2883,6 +3104,25 @@ t4_courtyard/m/s7 obstacle 00 [(4.000,-7.000) (3.000,3.000)] pillar break=bearin
 t4_courtyard/m/s7 obstacle 01 [(-7.000,-7.000) (3.000,3.000)] pillar break=bearing
 t4_courtyard/m/s7 obstacle 02 [(4.000,4.000) (3.000,3.000)] pillar break=bearing
 t4_courtyard/m/s7 obstacle 03 [(-7.000,4.000) (3.000,3.000)] pillar break=bearing
+t4_courtyard/m/s7 obstacle 04 [(-1.500,-2.765) (3.000,0.730)] kit:palace_banquet_spread break=cover
+t4_courtyard/m/s7 obstacle 05 [(0.665,-3.515) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/m/s7 obstacle 06 [(0.665,-2.035) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/m/s7 obstacle 07 [(-0.335,-3.515) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/m/s7 obstacle 08 [(-0.335,-2.035) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/m/s7 obstacle 09 [(-1.335,-3.515) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/m/s7 obstacle 10 [(-1.335,-2.035) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/m/s7 obstacle 11 [(-1.500,2.035) (3.000,0.730)] kit:palace_banquet_spread break=cover
+t4_courtyard/m/s7 obstacle 12 [(0.665,1.285) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/m/s7 obstacle 13 [(0.665,2.765) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/m/s7 obstacle 14 [(-0.335,1.285) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/m/s7 obstacle 15 [(-0.335,2.765) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/m/s7 obstacle 16 [(-1.335,1.285) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/m/s7 obstacle 17 [(-1.335,2.765) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/m/s7 obstacle 18 [(2.000,9.000) (5.500,1.000)] kit:palace_buffet break=cover
+t4_courtyard/m/s7 obstacle 19 [(-10.000,2.800) (0.800,3.400)] kit:palace_garden break=cover
+t4_courtyard/m/s7 obstacle 20 [(3.255,4.225) (0.740,0.750)] kit:palace_hydro_column break=cover
+t4_courtyard/m/s7 obstacle 21 [(-3.995,4.225) (0.740,0.750)] kit:palace_hydro_column break=cover
+t4_courtyard/m/s7 obstacle 22 [(8.900,4.300) (1.100,3.200)] kit:palace_kitchen break=cover
 t4_courtyard/m/s7 panels=[(10.000,-3.000)] pipes=[(-10.000,2.500)] barrels=[] gas=[]
 t4_courtyard/m/s7 shaft=[(-5.000,-10.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t4_courtyard/m/s7 spare_junk=[] taken_tube=-1
@@ -2895,6 +3135,25 @@ t4_courtyard/n/s1 obstacle 00 [(-7.000,-7.000) (3.000,3.000)] pillar break=beari
 t4_courtyard/n/s1 obstacle 01 [(4.000,-7.000) (3.000,3.000)] pillar break=bearing
 t4_courtyard/n/s1 obstacle 02 [(-7.000,4.000) (3.000,3.000)] pillar break=bearing
 t4_courtyard/n/s1 obstacle 03 [(4.000,4.000) (3.000,3.000)] pillar break=bearing
+t4_courtyard/n/s1 obstacle 04 [(-1.500,-2.765) (3.000,0.730)] kit:palace_banquet_spread break=cover
+t4_courtyard/n/s1 obstacle 05 [(-1.335,-3.515) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/n/s1 obstacle 06 [(-1.335,-2.035) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/n/s1 obstacle 07 [(-0.335,-3.515) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/n/s1 obstacle 08 [(-0.335,-2.035) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/n/s1 obstacle 09 [(0.665,-3.515) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/n/s1 obstacle 10 [(0.665,-2.035) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/n/s1 obstacle 11 [(-1.500,2.035) (3.000,0.730)] kit:palace_banquet_spread break=cover
+t4_courtyard/n/s1 obstacle 12 [(-1.335,1.285) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/n/s1 obstacle 13 [(-1.335,2.765) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/n/s1 obstacle 14 [(-0.335,1.285) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/n/s1 obstacle 15 [(-0.335,2.765) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/n/s1 obstacle 16 [(0.665,1.285) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/n/s1 obstacle 17 [(0.665,2.765) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/n/s1 obstacle 18 [(-7.500,9.000) (5.500,1.000)] kit:palace_buffet break=cover
+t4_courtyard/n/s1 obstacle 19 [(9.200,2.800) (0.800,3.400)] kit:palace_garden break=cover
+t4_courtyard/n/s1 obstacle 20 [(-3.995,4.225) (0.740,0.750)] kit:palace_hydro_column break=cover
+t4_courtyard/n/s1 obstacle 21 [(3.255,4.225) (0.740,0.750)] kit:palace_hydro_column break=cover
+t4_courtyard/n/s1 obstacle 22 [(-10.000,4.300) (1.100,3.200)] kit:palace_kitchen break=cover
 t4_courtyard/n/s1 panels=[(-10.000,-4.500)] pipes=[(-10.000,2.500) (10.000,-3.000)] barrels=[(-4.000,2.000)] gas=[]
 t4_courtyard/n/s1 shaft=[(2.000,-10.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t4_courtyard/n/s1 spare_junk=[] taken_tube=-1
@@ -2907,6 +3166,25 @@ t4_courtyard/n/s7 obstacle 00 [(-7.000,-7.000) (3.000,3.000)] pillar break=beari
 t4_courtyard/n/s7 obstacle 01 [(4.000,-7.000) (3.000,3.000)] pillar break=bearing
 t4_courtyard/n/s7 obstacle 02 [(-7.000,4.000) (3.000,3.000)] pillar break=bearing
 t4_courtyard/n/s7 obstacle 03 [(4.000,4.000) (3.000,3.000)] pillar break=bearing
+t4_courtyard/n/s7 obstacle 04 [(-1.500,-2.765) (3.000,0.730)] kit:palace_banquet_spread break=cover
+t4_courtyard/n/s7 obstacle 05 [(-1.335,-3.515) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/n/s7 obstacle 06 [(-1.335,-2.035) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/n/s7 obstacle 07 [(-0.335,-3.515) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/n/s7 obstacle 08 [(-0.335,-2.035) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/n/s7 obstacle 09 [(0.665,-3.515) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/n/s7 obstacle 10 [(0.665,-2.035) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/n/s7 obstacle 11 [(-1.500,2.035) (3.000,0.730)] kit:palace_banquet_spread break=cover
+t4_courtyard/n/s7 obstacle 12 [(-1.335,1.285) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/n/s7 obstacle 13 [(-1.335,2.765) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/n/s7 obstacle 14 [(-0.335,1.285) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/n/s7 obstacle 15 [(-0.335,2.765) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/n/s7 obstacle 16 [(0.665,1.285) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/n/s7 obstacle 17 [(0.665,2.765) (0.670,0.750)] kit:palace_banquet_chair break=small
+t4_courtyard/n/s7 obstacle 18 [(-7.500,9.000) (5.500,1.000)] kit:palace_buffet break=cover
+t4_courtyard/n/s7 obstacle 19 [(9.200,2.800) (0.800,3.400)] kit:palace_garden break=cover
+t4_courtyard/n/s7 obstacle 20 [(-3.995,4.225) (0.740,0.750)] kit:palace_hydro_column break=cover
+t4_courtyard/n/s7 obstacle 21 [(3.255,4.225) (0.740,0.750)] kit:palace_hydro_column break=cover
+t4_courtyard/n/s7 obstacle 22 [(-10.000,4.300) (1.100,3.200)] kit:palace_kitchen break=cover
 t4_courtyard/n/s7 panels=[(-10.000,-4.500)] pipes=[(-10.000,2.500) (10.000,-3.000)] barrels=[(-4.000,2.000)] gas=[]
 t4_courtyard/n/s7 shaft=[(2.000,-10.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t4_courtyard/n/s7 spare_junk=[] taken_tube=-1
@@ -2916,19 +3194,15 @@ t4_gallery_v2/m/s1 doors=[(0.000,-8.000) (3.500,-8.000) (9.500,-8.000)] side_doo
 t4_gallery_v2/m/s1 entries=[(18.000,-3.000) (-18.000,-3.500) (-10.200,-8.000) (-18.000,3.000)] kinds=[door door vent door]
 t4_gallery_v2/m/s1 id=t4_gallery_v2_mirrored size=(36.000,16.000) surface=tiles exit=door railings=1 neon=0 themes=[] ways_at_once=0
 t4_gallery_v2/m/s1 obstacle 00 [(3.500,-2.650) (0.500,0.500)] kit:palace_floor_urn break=small
-t4_gallery_v2/m/s1 obstacle 01 [(-8.100,-1.350) (0.500,0.500)] kit:palace_floor_urn break=small
-t4_gallery_v2/m/s1 obstacle 02 [(4.000,-2.650) (2.000,0.920)] kit:palace_display_case break=cover
-t4_gallery_v2/m/s1 obstacle 03 [(6.000,-2.650) (0.500,0.500)] kit:palace_floor_urn break=small
-t4_gallery_v2/m/s1 obstacle 04 [(-7.600,-1.350) (2.000,0.920)] kit:palace_display_case break=cover
-t4_gallery_v2/m/s1 obstacle 05 [(-5.600,-1.350) (0.500,0.500)] kit:palace_floor_urn break=small
-t4_gallery_v2/m/s1 obstacle 06 [(12.790,-6.210) (0.410,0.420)] kit:palace_bust_pedestal break=cover
-t4_gallery_v2/m/s1 obstacle 07 [(13.200,-6.460) (2.000,0.920)] kit:palace_display_case break=cover
-t4_gallery_v2/m/s1 obstacle 08 [(15.200,-6.460) (2.000,0.920)] kit:palace_display_case break=cover
-t4_gallery_v2/m/s1 obstacle 09 [(17.200,-6.210) (0.410,0.420)] kit:palace_bust_pedestal break=cover
-t4_gallery_v2/m/s1 obstacle 10 [(-8.250,-8.000) (2.000,0.770)] kit:palace_sofa break=cover
-t4_gallery_v2/m/s1 obstacle 11 [(17.680,0.120) (0.320,1.260)] kit:palace_console_table break=small
-t4_gallery_v2/m/s1 obstacle 12 [(17.500,1.380) (0.500,0.500)] kit:palace_floor_urn break=small
-t4_gallery_v2/m/s1 obstacle 13 [(-18.000,-1.300) (0.440,1.600)] kit:palace_banquette break=small
+t4_gallery_v2/m/s1 obstacle 01 [(4.000,-2.650) (2.000,0.920)] kit:palace_display_case break=cover
+t4_gallery_v2/m/s1 obstacle 02 [(6.000,-2.650) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_gallery_v2/m/s1 obstacle 03 [(-6.500,-8.000) (4.600,2.100)] kit:palace_scenery_store break=cover
+t4_gallery_v2/m/s1 obstacle 04 [(14.300,-8.000) (3.600,1.800)] kit:palace_rehearsal break=cover
+t4_gallery_v2/m/s1 obstacle 05 [(15.800,-1.400) (2.200,3.400)] kit:palace_fireside break=cover
+t4_gallery_v2/m/s1 obstacle 06 [(10.300,0.100) (3.000,2.200)] kit:palace_projector_crew break=cover
+t4_gallery_v2/m/s1 obstacle 07 [(-15.500,-0.905) (4.800,1.010)] kit:palace_orchestra break=cover
+t4_gallery_v2/m/s1 obstacle 08 [(-18.000,-1.130) (0.320,1.260)] kit:palace_console_table break=small
+t4_gallery_v2/m/s1 obstacle 09 [(-8.200,-1.600) (3.200,2.000)] kit:palace_exhibit break=cover
 t4_gallery_v2/m/s1 panels=[(7.000,-8.000)] pipes=[] barrels=[] gas=[]
 t4_gallery_v2/m/s1 shaft=[(-15.000,-8.000) (3.000,3.000)] pit= hatches=[] drops=[[(-18.000,6.000) (36.000,2.000)] [(3.500,3.000) (3.000,3.000)] [(-10.500,3.500) (2.000,2.500)]]
 t4_gallery_v2/m/s1 spare_junk=[] taken_tube=-1
@@ -2938,20 +3212,15 @@ t4_gallery_v2/m/s7 doors=[(0.000,-8.000) (3.500,-8.000) (9.500,-8.000)] side_doo
 t4_gallery_v2/m/s7 entries=[(18.000,-3.000) (-18.000,-3.500) (-10.200,-8.000) (-18.000,3.000)] kinds=[door door vent door]
 t4_gallery_v2/m/s7 id=t4_gallery_v2_mirrored size=(36.000,16.000) surface=tiles exit=door railings=1 neon=0 themes=[] ways_at_once=0
 t4_gallery_v2/m/s7 obstacle 00 [(3.500,-2.650) (0.500,0.500)] kit:palace_floor_urn break=small
-t4_gallery_v2/m/s7 obstacle 01 [(-8.100,-1.350) (0.500,0.500)] kit:palace_floor_urn break=small
-t4_gallery_v2/m/s7 obstacle 02 [(4.000,-2.650) (2.000,0.920)] kit:palace_display_case break=cover
-t4_gallery_v2/m/s7 obstacle 03 [(6.000,-2.650) (0.500,0.500)] kit:palace_floor_urn break=small
-t4_gallery_v2/m/s7 obstacle 04 [(-7.600,-1.350) (2.000,0.920)] kit:palace_display_case break=cover
-t4_gallery_v2/m/s7 obstacle 05 [(-5.600,-1.350) (0.500,0.500)] kit:palace_floor_urn break=small
-t4_gallery_v2/m/s7 obstacle 06 [(12.790,-6.210) (0.410,0.420)] kit:palace_bust_pedestal break=cover
-t4_gallery_v2/m/s7 obstacle 07 [(13.200,-6.460) (2.000,0.920)] kit:palace_display_case break=cover
-t4_gallery_v2/m/s7 obstacle 08 [(15.200,-6.460) (2.000,0.920)] kit:palace_display_case break=cover
-t4_gallery_v2/m/s7 obstacle 09 [(17.200,-6.210) (0.410,0.420)] kit:palace_bust_pedestal break=cover
-t4_gallery_v2/m/s7 obstacle 10 [(-8.850,-8.000) (1.600,0.440)] kit:palace_banquette break=small
-t4_gallery_v2/m/s7 obstacle 11 [(-7.250,-8.000) (1.600,0.440)] kit:palace_banquette break=small
-t4_gallery_v2/m/s7 obstacle 12 [(17.680,0.120) (0.320,1.260)] kit:palace_console_table break=small
-t4_gallery_v2/m/s7 obstacle 13 [(17.500,1.380) (0.500,0.500)] kit:palace_floor_urn break=small
-t4_gallery_v2/m/s7 obstacle 14 [(-18.000,-1.500) (0.770,2.000)] kit:palace_sofa break=cover
+t4_gallery_v2/m/s7 obstacle 01 [(4.000,-2.650) (2.000,0.920)] kit:palace_display_case break=cover
+t4_gallery_v2/m/s7 obstacle 02 [(6.000,-2.650) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_gallery_v2/m/s7 obstacle 03 [(-6.500,-8.000) (4.600,2.100)] kit:palace_scenery_store break=cover
+t4_gallery_v2/m/s7 obstacle 04 [(14.300,-8.000) (3.600,1.800)] kit:palace_rehearsal break=cover
+t4_gallery_v2/m/s7 obstacle 05 [(15.800,-1.400) (2.200,3.400)] kit:palace_fireside break=cover
+t4_gallery_v2/m/s7 obstacle 06 [(10.300,0.100) (3.000,2.200)] kit:palace_projector_crew break=cover
+t4_gallery_v2/m/s7 obstacle 07 [(-15.500,-0.905) (4.800,1.010)] kit:palace_orchestra break=cover
+t4_gallery_v2/m/s7 obstacle 08 [(-18.000,-1.130) (0.320,1.260)] kit:palace_console_table break=small
+t4_gallery_v2/m/s7 obstacle 09 [(-8.200,-1.600) (3.200,2.000)] kit:palace_exhibit break=cover
 t4_gallery_v2/m/s7 panels=[(7.000,-8.000)] pipes=[] barrels=[] gas=[]
 t4_gallery_v2/m/s7 shaft=[(-15.000,-8.000) (3.000,3.000)] pit= hatches=[] drops=[[(-18.000,6.000) (36.000,2.000)] [(3.500,3.000) (3.000,3.000)] [(-10.500,3.500) (2.000,2.500)]]
 t4_gallery_v2/m/s7 spare_junk=[] taken_tube=-1
@@ -2961,19 +3230,15 @@ t4_gallery_v2/n/s1 doors=[(0.000,-8.000) (-3.500,-8.000) (-9.500,-8.000)] side_d
 t4_gallery_v2/n/s1 entries=[(-18.000,-3.000) (18.000,-3.500) (10.200,-8.000) (18.000,3.000)] kinds=[door door vent door]
 t4_gallery_v2/n/s1 id=t4_gallery_v2 size=(36.000,16.000) surface=tiles exit=door railings=1 neon=0 themes=[] ways_at_once=0
 t4_gallery_v2/n/s1 obstacle 00 [(-6.500,-2.650) (0.500,0.500)] kit:palace_floor_urn break=small
-t4_gallery_v2/n/s1 obstacle 01 [(5.100,-1.350) (0.500,0.500)] kit:palace_floor_urn break=small
-t4_gallery_v2/n/s1 obstacle 02 [(-6.000,-2.650) (2.000,0.920)] kit:palace_display_case break=cover
-t4_gallery_v2/n/s1 obstacle 03 [(-4.000,-2.650) (0.500,0.500)] kit:palace_floor_urn break=small
-t4_gallery_v2/n/s1 obstacle 04 [(5.600,-1.350) (2.000,0.920)] kit:palace_display_case break=cover
-t4_gallery_v2/n/s1 obstacle 05 [(7.600,-1.350) (0.500,0.500)] kit:palace_floor_urn break=small
-t4_gallery_v2/n/s1 obstacle 06 [(-17.610,-6.210) (0.410,0.420)] kit:palace_bust_pedestal break=cover
-t4_gallery_v2/n/s1 obstacle 07 [(-17.200,-6.460) (2.000,0.920)] kit:palace_display_case break=cover
-t4_gallery_v2/n/s1 obstacle 08 [(-15.200,-6.460) (2.000,0.920)] kit:palace_display_case break=cover
-t4_gallery_v2/n/s1 obstacle 09 [(-13.200,-6.210) (0.410,0.420)] kit:palace_bust_pedestal break=cover
-t4_gallery_v2/n/s1 obstacle 10 [(6.250,-8.000) (2.000,0.770)] kit:palace_sofa break=cover
-t4_gallery_v2/n/s1 obstacle 11 [(-18.000,0.120) (0.320,1.260)] kit:palace_console_table break=small
-t4_gallery_v2/n/s1 obstacle 12 [(-18.000,1.380) (0.500,0.500)] kit:palace_floor_urn break=small
-t4_gallery_v2/n/s1 obstacle 13 [(17.560,-1.300) (0.440,1.600)] kit:palace_banquette break=small
+t4_gallery_v2/n/s1 obstacle 01 [(-6.000,-2.650) (2.000,0.920)] kit:palace_display_case break=cover
+t4_gallery_v2/n/s1 obstacle 02 [(-4.000,-2.650) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_gallery_v2/n/s1 obstacle 03 [(1.900,-8.000) (4.600,2.100)] kit:palace_scenery_store break=cover
+t4_gallery_v2/n/s1 obstacle 04 [(-17.900,-8.000) (3.600,1.800)] kit:palace_rehearsal break=cover
+t4_gallery_v2/n/s1 obstacle 05 [(-18.000,-1.400) (2.200,3.400)] kit:palace_fireside break=cover
+t4_gallery_v2/n/s1 obstacle 06 [(-13.300,0.100) (3.000,2.200)] kit:palace_projector_crew break=cover
+t4_gallery_v2/n/s1 obstacle 07 [(10.700,-0.905) (4.800,1.010)] kit:palace_orchestra break=cover
+t4_gallery_v2/n/s1 obstacle 08 [(17.680,-1.130) (0.320,1.260)] kit:palace_console_table break=small
+t4_gallery_v2/n/s1 obstacle 09 [(5.000,-1.600) (3.200,2.000)] kit:palace_exhibit break=cover
 t4_gallery_v2/n/s1 panels=[(-7.000,-8.000)] pipes=[] barrels=[] gas=[]
 t4_gallery_v2/n/s1 shaft=[(12.000,-8.000) (3.000,3.000)] pit= hatches=[] drops=[[(-18.000,6.000) (36.000,2.000)] [(-6.500,3.000) (3.000,3.000)] [(8.500,3.500) (2.000,2.500)]]
 t4_gallery_v2/n/s1 spare_junk=[] taken_tube=-1
@@ -2983,20 +3248,15 @@ t4_gallery_v2/n/s7 doors=[(0.000,-8.000) (-3.500,-8.000) (-9.500,-8.000)] side_d
 t4_gallery_v2/n/s7 entries=[(-18.000,-3.000) (18.000,-3.500) (10.200,-8.000) (18.000,3.000)] kinds=[door door vent door]
 t4_gallery_v2/n/s7 id=t4_gallery_v2 size=(36.000,16.000) surface=tiles exit=door railings=1 neon=0 themes=[] ways_at_once=0
 t4_gallery_v2/n/s7 obstacle 00 [(-6.500,-2.650) (0.500,0.500)] kit:palace_floor_urn break=small
-t4_gallery_v2/n/s7 obstacle 01 [(5.100,-1.350) (0.500,0.500)] kit:palace_floor_urn break=small
-t4_gallery_v2/n/s7 obstacle 02 [(-6.000,-2.650) (2.000,0.920)] kit:palace_display_case break=cover
-t4_gallery_v2/n/s7 obstacle 03 [(-4.000,-2.650) (0.500,0.500)] kit:palace_floor_urn break=small
-t4_gallery_v2/n/s7 obstacle 04 [(5.600,-1.350) (2.000,0.920)] kit:palace_display_case break=cover
-t4_gallery_v2/n/s7 obstacle 05 [(7.600,-1.350) (0.500,0.500)] kit:palace_floor_urn break=small
-t4_gallery_v2/n/s7 obstacle 06 [(-17.610,-6.210) (0.410,0.420)] kit:palace_bust_pedestal break=cover
-t4_gallery_v2/n/s7 obstacle 07 [(-17.200,-6.460) (2.000,0.920)] kit:palace_display_case break=cover
-t4_gallery_v2/n/s7 obstacle 08 [(-15.200,-6.460) (2.000,0.920)] kit:palace_display_case break=cover
-t4_gallery_v2/n/s7 obstacle 09 [(-13.200,-6.210) (0.410,0.420)] kit:palace_bust_pedestal break=cover
-t4_gallery_v2/n/s7 obstacle 10 [(5.650,-8.000) (1.600,0.440)] kit:palace_banquette break=small
-t4_gallery_v2/n/s7 obstacle 11 [(7.250,-8.000) (1.600,0.440)] kit:palace_banquette break=small
-t4_gallery_v2/n/s7 obstacle 12 [(-18.000,0.120) (0.320,1.260)] kit:palace_console_table break=small
-t4_gallery_v2/n/s7 obstacle 13 [(-18.000,1.380) (0.500,0.500)] kit:palace_floor_urn break=small
-t4_gallery_v2/n/s7 obstacle 14 [(17.230,-1.500) (0.770,2.000)] kit:palace_sofa break=cover
+t4_gallery_v2/n/s7 obstacle 01 [(-6.000,-2.650) (2.000,0.920)] kit:palace_display_case break=cover
+t4_gallery_v2/n/s7 obstacle 02 [(-4.000,-2.650) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_gallery_v2/n/s7 obstacle 03 [(1.900,-8.000) (4.600,2.100)] kit:palace_scenery_store break=cover
+t4_gallery_v2/n/s7 obstacle 04 [(-17.900,-8.000) (3.600,1.800)] kit:palace_rehearsal break=cover
+t4_gallery_v2/n/s7 obstacle 05 [(-18.000,-1.400) (2.200,3.400)] kit:palace_fireside break=cover
+t4_gallery_v2/n/s7 obstacle 06 [(-13.300,0.100) (3.000,2.200)] kit:palace_projector_crew break=cover
+t4_gallery_v2/n/s7 obstacle 07 [(10.700,-0.905) (4.800,1.010)] kit:palace_orchestra break=cover
+t4_gallery_v2/n/s7 obstacle 08 [(17.680,-1.130) (0.320,1.260)] kit:palace_console_table break=small
+t4_gallery_v2/n/s7 obstacle 09 [(5.000,-1.600) (3.200,2.000)] kit:palace_exhibit break=cover
 t4_gallery_v2/n/s7 panels=[(-7.000,-8.000)] pipes=[] barrels=[] gas=[]
 t4_gallery_v2/n/s7 shaft=[(12.000,-8.000) (3.000,3.000)] pit= hatches=[] drops=[[(-18.000,6.000) (36.000,2.000)] [(-6.500,3.000) (3.000,3.000)] [(8.500,3.500) (2.000,2.500)]]
 t4_gallery_v2/n/s7 spare_junk=[] taken_tube=-1
@@ -3017,14 +3277,18 @@ t4_pillar_hall_v2/m/s1 obstacle 08 [(12.980,-3.500) (1.020,3.000)] kit:palace_pr
 t4_pillar_hall_v2/m/s1 obstacle 09 [(8.360,-3.530) (0.440,1.600)] kit:palace_banquette break=small
 t4_pillar_hall_v2/m/s1 obstacle 10 [(7.090,-3.530) (0.440,1.600)] kit:palace_banquette break=small
 t4_pillar_hall_v2/m/s1 obstacle 11 [(5.820,-3.530) (0.440,1.600)] kit:palace_banquette break=small
-t4_pillar_hall_v2/m/s1 obstacle 12 [(-9.510,-0.510) (0.410,0.420)] kit:palace_bust_pedestal break=cover
-t4_pillar_hall_v2/m/s1 obstacle 13 [(-9.100,-0.760) (2.000,0.920)] kit:palace_display_case break=cover
-t4_pillar_hall_v2/m/s1 obstacle 14 [(-7.100,-0.760) (2.000,0.920)] kit:palace_display_case break=cover
-t4_pillar_hall_v2/m/s1 obstacle 15 [(-5.100,-0.510) (0.410,0.420)] kit:palace_bust_pedestal break=cover
-t4_pillar_hall_v2/m/s1 obstacle 16 [(13.230,6.950) (0.770,2.000)] kit:palace_sofa break=cover
-t4_pillar_hall_v2/m/s1 obstacle 17 [(-2.880,9.680) (1.260,0.320)] kit:palace_console_table break=small
-t4_pillar_hall_v2/m/s1 obstacle 18 [(-1.620,9.500) (0.500,0.500)] kit:palace_floor_urn break=small
-t4_pillar_hall_v2/m/s1 obstacle 19 [(13.560,-0.300) (0.440,1.600)] kit:palace_banquette break=small
+t4_pillar_hall_v2/m/s1 obstacle 12 [(-8.700,-10.000) (3.400,2.200)] kit:palace_fireside break=cover
+t4_pillar_hall_v2/m/s1 obstacle 13 [(-1.100,-2.600) (3.200,2.000)] kit:palace_exhibit break=cover
+t4_pillar_hall_v2/m/s1 obstacle 14 [(-1.100,7.800) (3.400,2.200)] kit:palace_neuro_watch break=cover
+t4_pillar_hall_v2/m/s1 obstacle 15 [(-14.000,7.800) (3.000,2.200)] kit:palace_projector_crew break=cover
+t4_pillar_hall_v2/m/s1 obstacle 16 [(-6.350,9.200) (3.400,0.800)] kit:palace_garden break=cover
+t4_pillar_hall_v2/m/s1 obstacle 17 [(-9.510,-0.510) (0.410,0.420)] kit:palace_bust_pedestal break=cover
+t4_pillar_hall_v2/m/s1 obstacle 18 [(-9.100,-0.760) (2.000,0.920)] kit:palace_display_case break=cover
+t4_pillar_hall_v2/m/s1 obstacle 19 [(-7.100,-0.760) (2.000,0.920)] kit:palace_display_case break=cover
+t4_pillar_hall_v2/m/s1 obstacle 20 [(-5.100,-0.510) (0.410,0.420)] kit:palace_bust_pedestal break=cover
+t4_pillar_hall_v2/m/s1 obstacle 21 [(13.230,6.950) (0.770,2.000)] kit:palace_sofa break=cover
+t4_pillar_hall_v2/m/s1 obstacle 22 [(13.680,-0.380) (0.320,1.260)] kit:palace_console_table break=small
+t4_pillar_hall_v2/m/s1 obstacle 23 [(13.500,0.880) (0.500,0.500)] kit:palace_floor_urn break=small
 t4_pillar_hall_v2/m/s1 panels=[(8.000,-10.000)] pipes=[(-14.000,3.000)] barrels=[(4.000,-7.000)] gas=[]
 t4_pillar_hall_v2/m/s1 shaft=[(-12.000,-10.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t4_pillar_hall_v2/m/s1 spare_junk=[] taken_tube=-1
@@ -3045,15 +3309,19 @@ t4_pillar_hall_v2/m/s7 obstacle 08 [(12.980,-3.500) (1.020,3.000)] kit:palace_pr
 t4_pillar_hall_v2/m/s7 obstacle 09 [(8.360,-3.530) (0.440,1.600)] kit:palace_banquette break=small
 t4_pillar_hall_v2/m/s7 obstacle 10 [(7.090,-3.530) (0.440,1.600)] kit:palace_banquette break=small
 t4_pillar_hall_v2/m/s7 obstacle 11 [(5.820,-3.530) (0.440,1.600)] kit:palace_banquette break=small
-t4_pillar_hall_v2/m/s7 obstacle 12 [(-9.510,-0.510) (0.410,0.420)] kit:palace_bust_pedestal break=cover
-t4_pillar_hall_v2/m/s7 obstacle 13 [(-9.100,-0.760) (2.000,0.920)] kit:palace_display_case break=cover
-t4_pillar_hall_v2/m/s7 obstacle 14 [(-7.100,-0.760) (2.000,0.920)] kit:palace_display_case break=cover
-t4_pillar_hall_v2/m/s7 obstacle 15 [(-5.100,-0.510) (0.410,0.420)] kit:palace_bust_pedestal break=cover
-t4_pillar_hall_v2/m/s7 obstacle 16 [(13.560,6.350) (0.440,1.600)] kit:palace_banquette break=small
-t4_pillar_hall_v2/m/s7 obstacle 17 [(13.560,7.950) (0.440,1.600)] kit:palace_banquette break=small
-t4_pillar_hall_v2/m/s7 obstacle 18 [(-2.880,9.680) (1.260,0.320)] kit:palace_console_table break=small
-t4_pillar_hall_v2/m/s7 obstacle 19 [(-1.620,9.500) (0.500,0.500)] kit:palace_floor_urn break=small
-t4_pillar_hall_v2/m/s7 obstacle 20 [(13.230,-0.500) (0.770,2.000)] kit:palace_sofa break=cover
+t4_pillar_hall_v2/m/s7 obstacle 12 [(-8.700,-10.000) (3.400,2.200)] kit:palace_fireside break=cover
+t4_pillar_hall_v2/m/s7 obstacle 13 [(-1.100,-2.600) (3.200,2.000)] kit:palace_exhibit break=cover
+t4_pillar_hall_v2/m/s7 obstacle 14 [(-1.100,7.800) (3.400,2.200)] kit:palace_neuro_watch break=cover
+t4_pillar_hall_v2/m/s7 obstacle 15 [(-14.000,7.800) (3.000,2.200)] kit:palace_projector_crew break=cover
+t4_pillar_hall_v2/m/s7 obstacle 16 [(-6.350,9.200) (3.400,0.800)] kit:palace_garden break=cover
+t4_pillar_hall_v2/m/s7 obstacle 17 [(-9.510,-0.510) (0.410,0.420)] kit:palace_bust_pedestal break=cover
+t4_pillar_hall_v2/m/s7 obstacle 18 [(-9.100,-0.760) (2.000,0.920)] kit:palace_display_case break=cover
+t4_pillar_hall_v2/m/s7 obstacle 19 [(-7.100,-0.760) (2.000,0.920)] kit:palace_display_case break=cover
+t4_pillar_hall_v2/m/s7 obstacle 20 [(-5.100,-0.510) (0.410,0.420)] kit:palace_bust_pedestal break=cover
+t4_pillar_hall_v2/m/s7 obstacle 21 [(13.560,6.350) (0.440,1.600)] kit:palace_banquette break=small
+t4_pillar_hall_v2/m/s7 obstacle 22 [(13.560,7.950) (0.440,1.600)] kit:palace_banquette break=small
+t4_pillar_hall_v2/m/s7 obstacle 23 [(13.680,-0.380) (0.320,1.260)] kit:palace_console_table break=small
+t4_pillar_hall_v2/m/s7 obstacle 24 [(13.500,0.880) (0.500,0.500)] kit:palace_floor_urn break=small
 t4_pillar_hall_v2/m/s7 panels=[(8.000,-10.000)] pipes=[(-14.000,3.000)] barrels=[(4.000,-7.000)] gas=[]
 t4_pillar_hall_v2/m/s7 shaft=[(-12.000,-10.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t4_pillar_hall_v2/m/s7 spare_junk=[] taken_tube=-1
@@ -3074,14 +3342,18 @@ t4_pillar_hall_v2/n/s1 obstacle 08 [(-14.000,-3.500) (1.020,3.000)] kit:palace_p
 t4_pillar_hall_v2/n/s1 obstacle 09 [(-8.800,-3.530) (0.440,1.600)] kit:palace_banquette break=small
 t4_pillar_hall_v2/n/s1 obstacle 10 [(-7.530,-3.530) (0.440,1.600)] kit:palace_banquette break=small
 t4_pillar_hall_v2/n/s1 obstacle 11 [(-6.260,-3.530) (0.440,1.600)] kit:palace_banquette break=small
-t4_pillar_hall_v2/n/s1 obstacle 12 [(4.690,-0.510) (0.410,0.420)] kit:palace_bust_pedestal break=cover
-t4_pillar_hall_v2/n/s1 obstacle 13 [(5.100,-0.760) (2.000,0.920)] kit:palace_display_case break=cover
-t4_pillar_hall_v2/n/s1 obstacle 14 [(7.100,-0.760) (2.000,0.920)] kit:palace_display_case break=cover
-t4_pillar_hall_v2/n/s1 obstacle 15 [(9.100,-0.510) (0.410,0.420)] kit:palace_bust_pedestal break=cover
-t4_pillar_hall_v2/n/s1 obstacle 16 [(-14.000,6.950) (0.770,2.000)] kit:palace_sofa break=cover
-t4_pillar_hall_v2/n/s1 obstacle 17 [(1.120,9.680) (1.260,0.320)] kit:palace_console_table break=small
-t4_pillar_hall_v2/n/s1 obstacle 18 [(2.380,9.500) (0.500,0.500)] kit:palace_floor_urn break=small
-t4_pillar_hall_v2/n/s1 obstacle 19 [(-14.000,-0.300) (0.440,1.600)] kit:palace_banquette break=small
+t4_pillar_hall_v2/n/s1 obstacle 12 [(5.300,-10.000) (3.400,2.200)] kit:palace_fireside break=cover
+t4_pillar_hall_v2/n/s1 obstacle 13 [(-2.100,-2.600) (3.200,2.000)] kit:palace_exhibit break=cover
+t4_pillar_hall_v2/n/s1 obstacle 14 [(-2.300,7.800) (3.400,2.200)] kit:palace_neuro_watch break=cover
+t4_pillar_hall_v2/n/s1 obstacle 15 [(11.000,7.800) (3.000,2.200)] kit:palace_projector_crew break=cover
+t4_pillar_hall_v2/n/s1 obstacle 16 [(2.950,9.200) (3.400,0.800)] kit:palace_garden break=cover
+t4_pillar_hall_v2/n/s1 obstacle 17 [(4.690,-0.510) (0.410,0.420)] kit:palace_bust_pedestal break=cover
+t4_pillar_hall_v2/n/s1 obstacle 18 [(5.100,-0.760) (2.000,0.920)] kit:palace_display_case break=cover
+t4_pillar_hall_v2/n/s1 obstacle 19 [(7.100,-0.760) (2.000,0.920)] kit:palace_display_case break=cover
+t4_pillar_hall_v2/n/s1 obstacle 20 [(9.100,-0.510) (0.410,0.420)] kit:palace_bust_pedestal break=cover
+t4_pillar_hall_v2/n/s1 obstacle 21 [(-14.000,6.950) (0.770,2.000)] kit:palace_sofa break=cover
+t4_pillar_hall_v2/n/s1 obstacle 22 [(-14.000,-0.380) (0.320,1.260)] kit:palace_console_table break=small
+t4_pillar_hall_v2/n/s1 obstacle 23 [(-14.000,0.880) (0.500,0.500)] kit:palace_floor_urn break=small
 t4_pillar_hall_v2/n/s1 panels=[(-8.000,-10.000)] pipes=[(14.000,3.000)] barrels=[(-4.000,-7.000)] gas=[]
 t4_pillar_hall_v2/n/s1 shaft=[(9.000,-10.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t4_pillar_hall_v2/n/s1 spare_junk=[] taken_tube=-1
@@ -3102,15 +3374,19 @@ t4_pillar_hall_v2/n/s7 obstacle 08 [(-14.000,-3.500) (1.020,3.000)] kit:palace_p
 t4_pillar_hall_v2/n/s7 obstacle 09 [(-8.800,-3.530) (0.440,1.600)] kit:palace_banquette break=small
 t4_pillar_hall_v2/n/s7 obstacle 10 [(-7.530,-3.530) (0.440,1.600)] kit:palace_banquette break=small
 t4_pillar_hall_v2/n/s7 obstacle 11 [(-6.260,-3.530) (0.440,1.600)] kit:palace_banquette break=small
-t4_pillar_hall_v2/n/s7 obstacle 12 [(4.690,-0.510) (0.410,0.420)] kit:palace_bust_pedestal break=cover
-t4_pillar_hall_v2/n/s7 obstacle 13 [(5.100,-0.760) (2.000,0.920)] kit:palace_display_case break=cover
-t4_pillar_hall_v2/n/s7 obstacle 14 [(7.100,-0.760) (2.000,0.920)] kit:palace_display_case break=cover
-t4_pillar_hall_v2/n/s7 obstacle 15 [(9.100,-0.510) (0.410,0.420)] kit:palace_bust_pedestal break=cover
-t4_pillar_hall_v2/n/s7 obstacle 16 [(-14.000,6.350) (0.440,1.600)] kit:palace_banquette break=small
-t4_pillar_hall_v2/n/s7 obstacle 17 [(-14.000,7.950) (0.440,1.600)] kit:palace_banquette break=small
-t4_pillar_hall_v2/n/s7 obstacle 18 [(1.120,9.680) (1.260,0.320)] kit:palace_console_table break=small
-t4_pillar_hall_v2/n/s7 obstacle 19 [(2.380,9.500) (0.500,0.500)] kit:palace_floor_urn break=small
-t4_pillar_hall_v2/n/s7 obstacle 20 [(-14.000,-0.500) (0.770,2.000)] kit:palace_sofa break=cover
+t4_pillar_hall_v2/n/s7 obstacle 12 [(5.300,-10.000) (3.400,2.200)] kit:palace_fireside break=cover
+t4_pillar_hall_v2/n/s7 obstacle 13 [(-2.100,-2.600) (3.200,2.000)] kit:palace_exhibit break=cover
+t4_pillar_hall_v2/n/s7 obstacle 14 [(-2.300,7.800) (3.400,2.200)] kit:palace_neuro_watch break=cover
+t4_pillar_hall_v2/n/s7 obstacle 15 [(11.000,7.800) (3.000,2.200)] kit:palace_projector_crew break=cover
+t4_pillar_hall_v2/n/s7 obstacle 16 [(2.950,9.200) (3.400,0.800)] kit:palace_garden break=cover
+t4_pillar_hall_v2/n/s7 obstacle 17 [(4.690,-0.510) (0.410,0.420)] kit:palace_bust_pedestal break=cover
+t4_pillar_hall_v2/n/s7 obstacle 18 [(5.100,-0.760) (2.000,0.920)] kit:palace_display_case break=cover
+t4_pillar_hall_v2/n/s7 obstacle 19 [(7.100,-0.760) (2.000,0.920)] kit:palace_display_case break=cover
+t4_pillar_hall_v2/n/s7 obstacle 20 [(9.100,-0.510) (0.410,0.420)] kit:palace_bust_pedestal break=cover
+t4_pillar_hall_v2/n/s7 obstacle 21 [(-14.000,6.350) (0.440,1.600)] kit:palace_banquette break=small
+t4_pillar_hall_v2/n/s7 obstacle 22 [(-14.000,7.950) (0.440,1.600)] kit:palace_banquette break=small
+t4_pillar_hall_v2/n/s7 obstacle 23 [(-14.000,-0.380) (0.320,1.260)] kit:palace_console_table break=small
+t4_pillar_hall_v2/n/s7 obstacle 24 [(-14.000,0.880) (0.500,0.500)] kit:palace_floor_urn break=small
 t4_pillar_hall_v2/n/s7 panels=[(-8.000,-10.000)] pipes=[(14.000,3.000)] barrels=[(-4.000,-7.000)] gas=[]
 t4_pillar_hall_v2/n/s7 shaft=[(9.000,-10.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t4_pillar_hall_v2/n/s7 spare_junk=[] taken_tube=-1

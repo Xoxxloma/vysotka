@@ -1,0 +1,48 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="PalaceProjectorCrew" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(3, 2.2)
+break_class = &"cover"
+
+[node name="Proj" type="Node3D" parent="."]
+transform = Transform3D(0.93969, 0, -0.34202, 0, 1, 0, 0.34202, 0, 0.93969, 0.85, 0, -0.65)
+script = ExtResource("2_item")
+prop = "palace_holo_projector"
+size = Vector3(0.62, 2, 0.49)
+color = Color(1, 0.86, 0.68, 1)
+light_energy = 1.3
+light_reach = 3.4
+
+[node name="Pcons" type="Node3D" parent="."]
+transform = Transform3D(-0.98481, 0, 0.17365, 0, 1, 0, -0.17365, 0, -0.98481, -0.6, 0, 0.35)
+script = ExtResource("2_item")
+prop = "palace_projection_console"
+size = Vector3(1.6, 1.41, 1.08)
+
+[node name="Bch" type="Node3D" parent="."]
+transform = Transform3D(0.91355, 0, -0.40674, 0, 1, 0, 0.40674, 0, 0.91355, -0.5, 0, -0.62)
+script = ExtResource("2_item")
+prop = "palace_banquet_chair"
+size = Vector3(0.67, 1.1, 0.75)
+
+[node name="Case" type="Node3D" parent="."]
+transform = Transform3D(0.82904, 0, 0.55919, 0, 1, 0, -0.55919, 0, 0.82904, 0.9, 0, 0.551)
+script = ExtResource("2_item")
+prop = "palace_flight_case"
+size = Vector3(1, 0.54, 0.65)
+
+[node name="Drone" type="Node3D" parent="."]
+transform = Transform3D(0.82904, 0, 0.55919, 0, 1, 0, -0.55919, 0, 0.82904, 0.9, 0.54, 0.6)
+script = ExtResource("2_item")
+prop = "palace_waiter_drone"
+size = Vector3(0.6, 0.27, 0.44)
+
+[node name="Trunk" type="Node3D" parent="."]
+transform = Transform3D(0.96593, 0, 0.25882, 0, 1, 0, -0.25882, 0, 0.96593, -1.157, 0, -0.72)
+script = ExtResource("2_item")
+prop = "cable_trunk"
+size = Vector3(0.55, 0.56, 0.6)

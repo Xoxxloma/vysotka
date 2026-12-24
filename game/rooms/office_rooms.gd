@@ -24,7 +24,7 @@ const PINBALL := Vector2(10.0, 8.0)
 const PINBALL_FLOOR: Dictionary[StringName, Rect2] = {
 	DEPT_HALL: Rect2(-5.9, 1.0, 11.8, 8.0),
 	ARCHIVE: Rect2(-5.2, -3.9, 10.4, 8.0),
-	MEETING_HALL: Rect2(-10.5, -4.8, 21.0, 10.0),
+	MEETING_HALL: Rect2(-10.5, -5.0, 21.0, 10.0),
 }
 ## The institution's own kits (office_*): a cover where the furniture breaks (furniture_breaks), whatever their kit says.
 const OFFICE_KIT := "kit:office_"
@@ -73,8 +73,8 @@ static func soften(layout: RoomLayout) -> void:
 			layout.obstacle_breaks[index] = RoomLayout.BREAK_COVER
 
 
-## 1.1: the head's office 6 x 4 in the middle, a ring of 5 m round it; a triple of desks a side within 5.5 m
-## of the side doors' axis (cover), 2 m off the side walls; two columns by the near wall, a glass partition
+## 1.1: the head's office 6 x 4 in the middle, a ring of 5 m round it; the night shift's chairs west and a triple of desks
+## east within 5.5 m of the side doors' axis (cover), 2 m off the side walls; two columns by the near wall, a glass partition
 ## flush with each side wall (covers that break).
 static func _dept_hall() -> RoomLayout:
 	var layout := PlaceKit.blank(Vector2(26.0, 18.0), Vector2(0.0, 7.6), [
@@ -87,15 +87,15 @@ static func _dept_hall() -> RoomLayout:
 	])
 	PlaceKit.add_kits(layout, [
 		[&"office_cabin", Vector2(0.0, -1.0), 0.0],
-		[&"office_desk_triple", Vector2(-9.5, -4.0), 0.0],
+		[&"office_night_shift", Vector2(-9.5, -4.0), 0.0],
 		[&"office_desk_triple", Vector2(9.5, 0.4), 0.0],
 		[&"office_glass", Vector2(-11.5, 5.525), 0.0],
 		[&"office_glass", Vector2(11.5, 5.525), 0.0],
-		# By the walls: the overtime's sleep pods (east, a narrow way of 2 m to the shaft), the coolant
-		# (the north-west corner), two neural chairs by the far wall outside the courier's ring.
+		# By the walls: the overtime's sleep pods (east, a narrow way of 2 m to the shaft), the chip copier
+		# (the north-west corner), the chip vault and a neural chair by the far wall outside the courier's ring.
 		[&"bureau_pods", Vector2(12.3, -7.55), 90.0],
-		[&"bureau_coolant", Vector2(-12.25, -8.05), 0.0],
-		[&"bureau_neural", Vector2(-7.15, -8.275), 0.0],
+		[&"bureau_chip_copier", Vector2(-12.35, -7.875), 0.0],
+		[&"bureau_chip_vault", Vector2(-7.2, -8.375), 0.0],
 		[&"bureau_neural", Vector2(5.75, -8.275), 0.0],
 	])
 	PlaceKit.add_decor(layout, [
@@ -137,7 +137,8 @@ static func _archive() -> RoomLayout:
 	PlaceKit.add_things(layout, [])
 	var kits: Array = [
 		[&"office_shelf", Vector2(-1.15, -5.4), 0.0],
-		[&"office_shelf", Vector2(1.15, 4.7), 180.0],
+		[&"bureau_chip_catalogue", Vector2(0.3, 4.675), 0.0],
+		[&"bureau_auto_typist", Vector2(2.65, 4.625), 0.0],
 		# The electronic archive's servers flush with the far wall's west end.
 		[&"office_servers", Vector2(-12.8, -8.7), 0.0],
 	]
@@ -150,10 +151,8 @@ static func _archive() -> RoomLayout:
 			kits.append([&"office_shelf", Vector2(side * x, -3.5), 90.0])
 			if side < 0.0 or x < 13.0:
 				kits.append([&"office_shelf", Vector2(side * x, 3.5), 90.0])
-	# By the walls: the stamping robot east of the shaft, the paper disposer at the east's outer south
-	# (a way of 2.5 m to the next).
+	# By the wall: the stamping robot east of the shaft.
 	kits.append([&"bureau_stamp", Vector2(11.325, -8.2), 0.0])
-	kits.append([&"bureau_disposer", Vector2(13.325, 3.05), 90.0])
 	PlaceKit.add_kits(layout, kits)
 	PlaceKit.add_decor(layout, [
 		[&"upravdom_eye", Vector2(-9.0, -8.98), 0.0],
@@ -197,10 +196,12 @@ static func _reception() -> RoomLayout:
 		for x: float in [2.1, 6.1]:
 			kits.append([&"office_window", Vector2(side * x, 0.0), 0.0])
 		kits.append([&"office_desk_triple", Vector2(side * 5.2, -3.6), 0.0])
-		kits.append([&"office_bench", Vector2(side * 4.4, 3.15), 0.0])
 		kits.append([&"office_glass", Vector2(side * 10.5, 5.025), 0.0])
+	kits.append([&"bureau_scan_bench", Vector2(4.4, 2.85), 0.0])
+	kits.append([&"office_bench", Vector2(-5.0, 7.7), 180.0])
 	# By the east wall: the ticket kiosk at the visitors' glass (north of it), the implant attestation terminal by the shaft.
-	kits.append([&"bureau_kiosk", Vector2(11.725, 4.625), 90.0])
+	kits.append([&"bureau_kiosk", Vector2(11.725, 4.025), 90.0])
+	kits.append([&"bureau_sedative", Vector2(11.45, 4.6), 90.0])
 	kits.append([&"bureau_terminal", Vector2(11.6, -7.2), 90.0])
 	# The parcel locker by the west wall flush with the visitors' glass (north of it), as the kiosk by the east one
 	# (by the kiosk itself it left 0.55 m to the glass - a trap gap).
@@ -236,12 +237,14 @@ static func _reception() -> RoomLayout:
 
 
 ## 1.3: the table off the centre, its bar flush with the far wall west of the axis; columns flush with the side
-## walls (a pair by the bar's south, a pair in the near corners), two waiting benches by the near wall (covers
-## that break). East of it the open floor (PINBALL_FLOOR: the chief's pinball off the walls and the table).
+## walls (a pair by the bar's south, a pair in the near corners). The speaker's tribune and the house's plan beside the
+## table; by the near wall the secretaries' desks behind a glass partition (its groups: hall_sets.gd). The floor between is
+## open wall to wall for the chief's pinball (PINBALL_FLOOR); an ordinary fight has the delegates' chairs on it
+## and the house's plan on a table (RoomLayout.fight_kits).
 static func _meeting_hall() -> RoomLayout:
 	var layout := PlaceKit.blank(Vector2(24.0, 16.0), Vector2(0.0, 6.6), [
 		Vector2(-6.0, -4.2), Vector2(5.0, -6.8), Vector2(-9.0, 1.0),
-		Vector2(7.0, 1.0), Vector2(-2.5, 5.0), Vector2(5.0, 5.0),
+		Vector2(7.0, 1.0), Vector2(-1.5, 5.4), Vector2(5.0, 4.2),
 	] as Array[Vector2])
 	PlaceKit.add_things(layout, [
 		[Rect2(-12.0, -2.9, 1.2, 1.2), PlaceKit.PILLAR, 0.0],
@@ -252,13 +255,30 @@ static func _meeting_hall() -> RoomLayout:
 	PlaceKit.add_kits(layout, [
 		# The table's bar flush with the far wall, no leg: two sections west of the second door place (-3.5, its
 		# doorway Door.WIDTH) and clear of the vent's mouth - a third would stand on the easter's doorway.
-		[&"office_table", Vector2(-8.8, -6.9), 0.0],
-		[&"office_table", Vector2(-6.2, -6.9), 0.0],
-		[&"office_bench", Vector2(-5.2, 7.7), 180.0],
-		[&"office_bench", Vector2(5.2, 7.7), 180.0],
+		[&"bureau_holo_table", Vector2(-6.55, -7.55), 0.0],
+		[&"bureau_plug_chair", Vector2(-7.6, -6.55), 172.0],
+		[&"bureau_plug_chair", Vector2(-6.6, -6.55), 180.0],
+		[&"bureau_plug_chair", Vector2(-5.6, -6.55), 190.0],
 		# The coolant in the north-east corner, off the pinball's floor.
 		[&"bureau_coolant", Vector2(11.25, -7.05), 0.0],
+		[&"office_tribune", Vector2(-4.5, -5.25), 0.0],
+		[&"office_plan", Vector2(-0.6, -5.5), 0.0],
+		# The secretaries by the near wall.
+		[&"office_desk_triple", Vector2(5.5, 6.7), 180.0],
+		[&"office_glass", Vector2(7.125, 6.5), 90.0],
 	])
+	layout.fight_kits = [
+		[&"office_delegates", Vector2(-4.6, -0.6), 0.0],
+		# The long holographic table, the delegates' chairs plugged in along it.
+		[&"bureau_holo_table", Vector2(1.725, -0.8), 0.0],
+		[&"bureau_holo_table", Vector2(4.975, -0.8), 0.0],
+		[&"bureau_plug_chair", Vector2(1.35, -1.75), 0.0],
+		[&"bureau_plug_chair", Vector2(2.35, -1.75), -8.0],
+		[&"bureau_plug_chair", Vector2(3.35, -1.75), 6.0],
+		[&"bureau_plug_chair", Vector2(3.35, 0.15), 180.0],
+		[&"bureau_plug_chair", Vector2(4.35, 0.15), 171.0],
+		[&"bureau_plug_chair", Vector2(5.35, 0.15), 195.0],
+	]
 	PlaceKit.add_decor(layout, [
 		[&"upravdom_eye", Vector2(-7.0, -7.98), 0.0],
 		[&"wall_portraits", Vector2(-11.98, 3.0), -90.0],
@@ -275,7 +295,7 @@ static func _meeting_hall() -> RoomLayout:
 		[Vector2(-12.0, 4.5), RoomLayout.ENTRY_DOOR],
 		[Vector2(-10.6, -8.0), RoomLayout.ENTRY_VENT],
 	])
-	_lamps(layout, [Vector2(-5.5, -6.0), Vector2(-8.5, 1.0), Vector2(2.0, -1.0), Vector2(6.0, 4.0), Vector2(2.0, 4.0)])
+	_lamps(layout, [Vector2(-5.5, -6.0), Vector2(-8.5, 1.0), Vector2(-0.5, 1.5), Vector2(6.0, 4.0), Vector2(2.0, 4.0)])
 	return layout
 
 

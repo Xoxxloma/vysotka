@@ -4,7 +4,8 @@
 class_name Offices
 extends RefCounted
 
-## The far wall's windows (no class_name of their own) and the fork's side doors.
+## The far wall's windows, the fork's side doors, the rooms' groups of things (no class_name of their own).
+const HALL_SETS := preload("res://rooms/hall_sets.gd")
 const FAR_WINDOWS := preload("res://rooms/far_windows.gd")
 const DOOR_SPREAD := preload("res://rooms/door_spread.gd")
 ## PlaceLook.LAMP_COLORS' key of the institution's light.
@@ -37,6 +38,7 @@ static func on(layout: RoomLayout) -> bool:
 ## its places filled by `seed`. (`picks` and `fight` unused: no tier 1-2 assemblies here.)
 static func dress(layout: RoomLayout, form: StringName, _picks: AssemblyPicks, seed: int, spread: bool, _fight: bool) -> void:
 	redress(layout, form)
+	HALL_SETS.lay(layout)
 	DOOR_SPREAD.spread_doors(layout, spread)
 	fill_places(layout, seed)
 	OfficeRooms.soften(layout)  # the institution's furniture breaks.

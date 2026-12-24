@@ -93,6 +93,9 @@ const HAZARD_BATTEN := &"batten"
 ## BREAK_COVER, BREAK_BEARING (never: walls, columns, the stage, the landmarks).
 ## Not said: BREAK_BEARING. The hazards are EnvTargets, not obstacles.
 @export var obstacle_breaks: Array[StringName] = []
+## Kits of the room's ordinary fights (PlaceKit.add_kits' rows), not among its obstacles: the run lays them
+## (PlaceKit.lay_fight_kits) but in a mini-boss's room, whose floor stays open.
+var fight_kits: Array = []
 ## The obstacles broken in this room (Arena.break_obstacle): in nobody's way.
 ## Not saved: a room built again has them whole.
 var broken: Array[bool] = []

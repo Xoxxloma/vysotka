@@ -189,7 +189,7 @@ func test_his_hall_has_the_floor_free() -> bool:
 	var hall := RoomTemplates.make(RoomTemplates.T3_CHIEF_ROOM)
 	var half := hall.size * 0.5
 	for index in hall.obstacles.size():
-		if String(hall.obstacle_kind(index)) != "kit:office_table":
+		if String(hall.obstacle_kind(index)) != "kit:bureau_holo_table":
 			continue
 		var rect := hall.obstacles[index]
 		check(rect.position.y <= -half.y + 0.5, "73.4: his table flush with the far wall: %s" % rect)
