@@ -33,7 +33,7 @@ const TALK_LINE: Dictionary[StringName, String] = {
 ## 3-4 - and within that in the rules' order.
 const ROWS: Dictionary[StringName, Array] = {
 	DOCTOR: [&"health", &"rest", &"guard", &"stabilizer", &"purge", &"threshold", &"profit", &"feed", &"second_wind", &"revive_hp"],
-	ENGINEER: [&"fists", &"aim", &"calibration", &"drive", &"cock", &"mod_arson", &"mod_decoy", &"mod_chain", &"reorder", &"long_dash", &"armor", &"servo", &"pneumo", &"mod_white_noise", &"booster", &"clock", &"mod_casing", &"ratchet", &"dash_charge", &"series", &"sight_bar", &"trail", &"unfold", &"start_pick", &"second_module"],
+	ENGINEER: [&"fists", &"aim", &"calibration", &"drive", &"cock", &"mod_arson", &"mod_decoy", &"mod_chain", &"reorder", &"long_dash", &"armor", &"servo", &"pneumo", &"mod_white_noise", &"booster", &"clock", &"mod_casing", &"dash_charge", &"series", &"sight_bar", &"trail", &"unfold", &"start_pick", &"second_module"],
 	TEACHER: [&"notebook", &"scouting", &"reroll", &"head_start", &"blat", &"tier_map", &"choice_four"],
 }
 ## id -> [title, kind, tier it opens on, steps sold now, steps in all, made in
@@ -60,8 +60,6 @@ const DEFS: Dictionary[StringName, Array] = {
 	&"mod_arson": ["Модуль «Керогаз»", OPTION, 1, 1, 1, true],
 	&"long_dash": ["Длинный рывок", POWER, 1, 2, 2, true],
 	&"mod_casing": ["Модуль «Панцирь»", OPTION, 2, 1, 1, true],
-	# Rules §8яу.16: one step - a misfire through Q half a charge.
-	&"ratchet": ["Храповик", POWER, 2, 1, 1, true],
 	# Rules §8л.15: sold at once.
 	&"mod_chain": ["Модуль «Разрядник»", OPTION, 1, 1, 1, true],
 	# §8л.15: «Манекен» out of the start's pool, sold at once.
@@ -114,7 +112,6 @@ const PRICES: Dictionary[StringName, Array] = {
 	&"mod_arson": [150],
 	&"long_dash": [65, 105],
 	&"mod_casing": [200],
-	&"ratchet": [180],
 	&"mod_chain": [150],
 	&"mod_decoy": [150],
 	&"mod_white_noise": [150],
@@ -262,8 +259,6 @@ const FISTS := &"fists/damage_scale"
 const SPEED := &"player/speed"
 const DRUM := &"drum/cooldown"
 const DASH_SPEED := &"player/dash_speed"
-## Rules §8яу.16: «Храповик» on (DrumController: a misfire through Q drum/q_misfire_cost of a charge).
-const RATCHET := &"drum/ratchet"
 const DASH_CHARGES := &"player/dash_charges"
 ## Rules §8м: «Броня».
 const ARMOR := &"player/max_armor"
@@ -507,9 +502,6 @@ static func _fight_line(id: StringName, at: int) -> String:
 			return "дальность и ширина модулей +%d %%" % roundi(tuned(&"meta/sight_bar/reach") * 100.0)
 		&"long_dash":
 			return "рывок длиннее на %d %%" % roundi(tuned(&"meta/long_dash/length") * 100.0)
-		&"ratchet":
-			var cost := Tuning.f(&"drum/q_misfire_cost", DrumController.TUNING[&"drum/q_misfire_cost"])
-			return "осечка через Q стоит %s заряда" % ("половину" if is_equal_approx(cost, 0.5) else "%d %%" % roundi(cost * 100.0))
 		&"dash_charge":
 			return "+%d заряд рывка" % roundi(tuned(&"meta/dash_charge/charges"))
 		&"servo":
@@ -647,8 +639,6 @@ static func apply() -> void:
 	var dash := MetaStore.steps(&"long_dash")
 	if dash > 0:
 		add.call(DASH_SPEED, Tuning.Op.MUL, 1.0 + tuned(&"meta/long_dash/length") * dash)
-	if MetaStore.steps(&"ratchet") > 0:
-		add.call(RATCHET, Tuning.Op.SET, 1.0)
 	var charges := MetaStore.steps(&"dash_charge")
 	if charges > 0:
 		add.call(DASH_CHARGES, Tuning.Op.ADD, tuned(&"meta/dash_charge/charges") * charges)

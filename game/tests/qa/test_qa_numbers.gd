@@ -13,16 +13,16 @@ const RULES_22: Dictionary[StringName, float] = {
 	&"psychosis/ampoule_floor": 5.0, &"psychosis/ampoule_sec": 0.5,
 }
 ## Rules §8яу: the overclock (3, 5), its psychosis (4), the floor's cap (8), the
-## breakdown's silence (9), the scrap by psychosis (10), Q's misfire with «Храповик» (16). The «Лента»'s
+## breakdown's silence (9), the scrap by psychosis (10). The «Лента»'s
 ## reload (15) and the Three-Faced's 2700 (11) are read where their classes keep them (they register
 ## only with their card and her fight).
 const RULES_50: Dictionary[StringName, float] = {
 	&"overclock/damage": 1.5, &"overclock/area": 1.25, &"overclock/duration": 1.5,
 	&"aug/overclock_t1": 0.2, &"aug/overclock_t2": 0.35, &"aug/overclock_risk": 0.15,
 	&"psychosis/overclock_shot": 10.0, &"psychosis/floor_max": 60.0, &"psychosis/break_silent": 1.0,
-	&"scrap/psychosis_40": 1.25, &"scrap/psychosis_70": 1.5, &"drum/q_misfire_cost": 0.5,
+	&"scrap/psychosis_40": 1.25, &"scrap/psychosis_70": 1.5,
 }
-## §8яу.1, 7, 14-15: the knobs the rules take out - none of them in the running game.
+## §8яу.1, 7, 14-16: the knobs the rules take out - none of them in the running game.
 const GONE_50: Array[StringName] = [
 	&"overclock/passive",
 	&"drum/cursed_unseal", &"drum/unseal_bought", &"drum/cursed_power", &"mod/cursed_damage", &"mod/cursed_radius",
@@ -31,6 +31,7 @@ const GONE_50: Array[StringName] = [
 	&"mod/heartburst_psychosis", &"glitch/shock_damage", &"glitch/shock_stun", &"glitch/enrage_sec", &"glitch/enrage_speed",
 	&"glitch/enrage_recovery",
 	&"drum/q_cost_mode", &"drum/q_recharge", &"drum/passive_skip_cost", &"drum/q_step_scale", &"belt/psychosis",
+	&"drum/q_misfire_cost", &"drum/ratchet", &"meta/ratchet/price_1",
 ]
 ## Slice C's (the ampoule): PENDING till the code knows them.
 const LATER_22: Array[StringName] = [&"psychosis/ampoule_floor", &"psychosis/ampoule_sec"]
@@ -70,7 +71,7 @@ func test_every_knob_of_the_rules_starts_at_its_number() -> bool:
 	var shooter: Dictionary = (load("res://run/cards/shooter.gd") as GDScript).get_script_constant_map().get("TUNING", {})
 	check_near(float(shooter.get(&"belt/reload", -1.0)), 0.9, "§8яу.15 belt/reload 0.9", 0.0001)
 	for key in GONE_50:
-		check(not Tuning.has_key(key), "§8яу.1, 7, 14, 15: `%s` is gone" % key)
+		check(not Tuning.has_key(key), "§8яу.1, 7, 14-16: `%s` is gone" % key)
 	# Section 1.2 states the dash as 3.5 m in 0.2 s (8g.13): the knobs must agree.
 	check_near(RULES[&"player/dash_speed"] * RULES[&"player/dash_duration"], 3.5, "§1.2 dash_speed x dash_duration is 3.5 m", 0.05)
 	# Section 2.2: the finisher sends a creep about 2.4 m (12 m/s against friction 30).

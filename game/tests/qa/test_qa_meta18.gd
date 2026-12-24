@@ -67,7 +67,7 @@ func test_the_rows_by_when_they_are_sold() -> bool:
 	_fresh()
 	MetaPerks.register()
 	check_eq(_ids(&"doctor"), _strs(DOCTOR_ROWS), "§8м.1 the doctor's 10 rows: at once, then tier 2 with «Подпитка» last of them, then tier 3")
-	check_eq(_ids(&"engineer"), _strs(ENGINEER_ROWS), "§8м.1 x §8л.15 x §8яу.21 the engineer's 25 rows by the catalog: at once (each style's damage after «Кулаки», the modules, «Перестановка», «Длинный рывок», «Броня», «Сервопривод», «Пневмоудар», the psych's two), tier 2 («Прицельная планка» before «Шлейф», «Развёртка»), tiers 3-4")
+	check_eq(_ids(&"engineer"), _strs(ENGINEER_ROWS), "§8м.1 x §8л.15 x §8яу.21 the engineer's 24 rows by the catalog: at once (each style's damage after «Кулаки», the modules, «Перестановка», «Длинный рывок», «Броня», «Сервопривод», «Пневмоудар», the psych's two), tier 2 («Прицельная планка» before «Шлейф», «Развёртка»), tiers 3-4")
 	check_eq(_ids(&"teacher"), _strs(TEACHER_ROWS), "§8м.1 x §8яу.28 the teacher's 7: «Допуск» at tier 2")
 	# By when they are sold: at tier 1 no row opens before the one above it.
 	for who: StringName in [&"doctor", &"engineer", &"teacher"]:

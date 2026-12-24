@@ -36,10 +36,6 @@ const TUNING: Dictionary[StringName, float] = {
 	## Rules §8в.5: the loop - a swing of the fists that hit someone cuts the
 	## cooldown by this much (a swing, not an enemy).
 	&"drum/charge_per_hit": 0.4,
-	## Rules §8яу.16: «Храповик» (`drum/ratchet` 1 while bought, MetaPerks) - a misfire through Q's random
-	## shot at this share of the charge. Under the wheel Q fires nothing: only the perk's line reads them.
-	&"drum/q_misfire_cost": 0.5,
-	&"drum/ratchet": 0.0,
 	## §8яу.20 («Шунт»: the crossing sets it): in a breakdown the drum fires, charging at half the pace
 	## (time, fists).
 	&"drum/overheat": 0.0,

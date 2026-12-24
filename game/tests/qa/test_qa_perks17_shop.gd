@@ -20,8 +20,6 @@ const PRICES := {
 	&"mod_decoy": [150],
 	&"long_dash": [65, 105],
 	&"mod_casing": [200],
-	## §8яу.16: one step, 180.
-	&"ratchet": [180],
 	&"mod_chain": [150],
 	&"dash_charge": [610],
 	&"notebook": [40, 60],
@@ -30,18 +28,16 @@ const PRICES := {
 	&"head_start": [480, 1140],
 }
 const DOCTOR: Array[StringName] = [&"health", &"rest", &"guard", &"stabilizer", &"purge", &"threshold", &"profit"]
-const ENGINEER: Array[StringName] = [&"fists", &"aim", &"calibration", &"drive", &"cock", &"mod_arson", &"mod_decoy", &"mod_chain", &"long_dash", &"mod_casing", &"ratchet", &"dash_charge"]
+const ENGINEER: Array[StringName] = [&"fists", &"aim", &"calibration", &"drive", &"cock", &"mod_arson", &"mod_decoy", &"mod_chain", &"long_dash", &"mod_casing", &"dash_charge"]
 const TEACHER: Array[StringName] = [&"notebook", &"scouting", &"reroll", &"head_start"]
 ## «Доступно: ярус 2»; «Вторая попытка» after the first win over the Trio (meta/second_wind/tier).
-const TIER_2: Array[StringName] = [&"purge", &"threshold", &"profit", &"second_wind", &"mod_casing", &"ratchet", &"dash_charge", &"reroll", &"head_start"]
+const TIER_2: Array[StringName] = [&"purge", &"threshold", &"profit", &"second_wind", &"mod_casing", &"dash_charge", &"reroll", &"head_start"]
 ## Tiers 3-4: seen with a lock, not sold in this pass - whose and which tier.
 const LATER := {&"revive_hp": [&"doctor", 3], &"start_pick": [&"engineer", 3], &"second_module": [&"engineer", 4], &"tier_map": [&"teacher", 3], &"choice_four": [&"teacher", 3]}
 const REST_STEP := 10.0
 const GUARD := [0.08, 0.04, 0.04]
 const DRIVE := [0.06, 0.03, 0.03]
 const LONG_DASH := 0.15
-## §8яу.16: «Храповик» - a misfire through Q half the charge (drum/q_misfire_cost 0.5).
-const Q_MISFIRE_COST := 0.5
 ## «Порог»: the levels of §8в.12 (psychosis/glitch_mid, glitch_high) - the phantoms, the
 ## screen's glitches, the bar and the scrap's multipliers - move as one.
 const THRESHOLDS := [Vector2(40, 70), Vector2(45, 75), Vector2(50, 80)]
@@ -292,8 +288,8 @@ func test_the_doctor_s_steps() -> bool:
 
 
 ## The engineer: «Привод» +6/+3/+3 % (x1.12), with «Тяга» multiplied, the shelter's walk as
-## it was; «Длинный рывок» +15 % a step (x1.30 at two); «Храповик» (§8яу.16) one step - a
-## misfire through Q half the charge (drum/ratchet 1, drum/q_misfire_cost 0.5); «Второй заряд рывка» +1, with two «Синапс» 4.
+## it was; «Длинный рывок» +15 % a step (x1.30 at two); «Второй заряд рывка» one step,
+## +1, with two «Синапс» 4.
 func test_the_engineer_s_steps() -> bool:
 	_fresh(20000)
 	MetaPerks.open_tier(2)
@@ -309,14 +305,10 @@ func test_the_engineer_s_steps() -> bool:
 	for i in 2:
 		await _bought(&"long_dash")
 		check_near(await _dash_length(), DASH * (1.0 + LONG_DASH * (i + 1)), "§8л.1а «Длинный рывок» %d: x%.2f" % [i + 1, 1.0 + LONG_DASH * (i + 1)], 0.15)
-	check_near(Tuning.f(&"drum/ratchet", 0.0), 0.0, "control: no «Храповик» yet")
-	check_near(Tuning.f(&"drum/q_misfire_cost", 0.0), Q_MISFIRE_COST, "§8яу.16 drum/q_misfire_cost 0.5")
-	await _bought(&"ratchet")
-	check_near(Tuning.f(&"drum/ratchet", 0.0), 1.0, "§8яу.16 «Храповик» bought: on (drum/ratchet 1)")
-	check(not _buy(&"ratchet"), "§8яу.16 «Храповик» has one step, no second")
 	var charges := Tuning.f(&"player/dash_charges", 0.0)
 	await _bought(&"dash_charge")
 	check_near(Tuning.f(&"player/dash_charges", 0.0) - charges, 1.0, "§8л «Второй заряд рывка»: +1")
+	check(not _buy(&"dash_charge"), "§8л «Второй заряд рывка» has one step, no second")
 	_apply({&"synapse": 2})
 	check_near(Tuning.f(&"player/dash_charges", 0.0), charges + 3.0, "§8л with two «Синапс» up to 4: %.0f" % Tuning.f(&"player/dash_charges", 0.0))
 	_clear()

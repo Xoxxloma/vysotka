@@ -12,7 +12,7 @@ const DOCTOR_ROWS: Array[StringName] = [&"health", &"rest", &"guard", &"stabiliz
 ## at tier 2 - and «Модуль «Белый шум»» at once, in the catalog's order; §8яу.28: the teacher's «Допуск» (blat), tier 2.
 const ENGINEER_ROWS: Array[StringName] = [
 	&"fists", &"aim", &"calibration", &"drive", &"cock", &"mod_arson", &"mod_decoy", &"mod_chain", &"reorder", &"long_dash", &"armor",
-	&"servo", &"pneumo", &"mod_white_noise", &"booster", &"clock", &"mod_casing", &"ratchet", &"dash_charge", &"series", &"sight_bar",
+	&"servo", &"pneumo", &"mod_white_noise", &"booster", &"clock", &"mod_casing", &"dash_charge", &"series", &"sight_bar",
 	&"trail", &"unfold", &"start_pick", &"second_module",
 ]
 ## The seven: id -> [title, kind, prices, whose, tier it opens on].

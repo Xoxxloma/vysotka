@@ -92,11 +92,8 @@ func test_the_loop_s_knobs() -> bool:
 	_stage()
 	check(LoopDrum.is_game_drum(_controller), "§8в with the rewards of §8б: the game's drum")
 	check(_controller.psychosis_shown() and _controller.hammer_visible(), "§8в.7 psychosis; the next one seen")
-	for key: StringName in [&"drum/charge_per_hit", &"drum/q_misfire_cost", &"drum/ratchet"]:
-		check(DrumController.TUNING.has(key), "F1 knob `%s`" % key)
+	check(DrumController.TUNING.has(&"drum/charge_per_hit"), "F1 knob `drum/charge_per_hit`")
 	check_near(DrumController.TUNING[&"drum/charge_per_hit"], 0.4, "§8в.5 0.4 s a swing", 0.0001)
-	check_near(DrumController.TUNING[&"drum/q_misfire_cost"], 0.5, "§8яу.16 «Храповик»: a misfire through Q half a charge", 0.0001)
-	check_near(DrumController.TUNING[&"drum/ratchet"], 0.0, "§8яу.16 off till bought", 0.0001)
 	for gone: StringName in [&"mod/cursed_radius", &"mod/cursed_damage"]:
 		check(not ModuleEffects.TUNING.has(gone), "§8яу.1 no %s" % gone)
 	return true

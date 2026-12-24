@@ -105,8 +105,8 @@ func test_the_rows_of_the_three() -> bool:
 	check_eq(engineer.map(func(row: Dictionary) -> StringName: return row["id"]), [
 		&"fists", &"aim", &"calibration", &"drive", &"cock", &"mod_arson", &"mod_decoy", &"mod_chain", &"reorder",
 		&"long_dash", &"armor", &"servo", &"pneumo", &"mod_white_noise", &"booster", &"clock",
-		&"mod_casing", &"ratchet", &"dash_charge", &"series", &"sight_bar", &"trail", &"unfold",
-		&"start_pick", &"second_module"], "§8м.1, §8л.15, §8яу.21 the engineer's twenty-five in the catalog's order: at once, tier 2, tiers 3-4")
+		&"mod_casing", &"dash_charge", &"series", &"sight_bar", &"trail", &"unfold",
+		&"start_pick", &"second_module"], "§8м.1, §8л.15, §8яу.21 the engineer's twenty-four in the catalog's order: at once, tier 2, tiers 3-4")
 	check_eq((engineer[4] as Dictionary)["line"], "перезарядка барабана −0,6 с", "«Взвод» 1: −0,6 с")
 	var teacher := MetaPerks.rows(MetaPerks.TEACHER)
 	check_eq([(teacher[0] as Dictionary)["id"], (teacher[0] as Dictionary)["steps"]], [&"notebook", 5], "the notebook: five pages in all")
@@ -170,14 +170,41 @@ func test_the_price_scale() -> bool:
 	return true
 
 
+## §8яу.16: a save that bought «Храповик», a perk the game no longer has: it loads, no row shows it, it
+## lays nothing, and the shop sells and resets as ever.
+func test_a_save_with_a_perk_that_is_gone() -> bool:
+	const GONE := &"ratchet"
+	MetaStore.add_scrap(180 + 40)
+	MetaStore.buy_step(GONE, 180)
+	MetaPerks.open_tier(2)
+	check_eq(MetaStore.steps(GONE), 1, "control: the save holds it")
+	var shown: Array[StringName] = []
+	for who: StringName in MetaPerks.ROWS:
+		for row: Dictionary in MetaPerks.rows(who):
+			shown.append(row["id"])
+	check(not shown.is_empty() and not shown.has(GONE), "no row of the three shows it")
+	check(not MetaPerks.buy(GONE), "nobody sells it")
+	var held := func(key: StringName) -> bool: return Tuning.has_modifiers(key)
+	var before := Tuning.keys().filter(held)
+	MetaPerks.apply()
+	check_eq(Tuning.keys().filter(held), before, "it lays nothing on the knobs")
+	check(MetaPerks.buy(&"health"), "the shop sells the rest: «Здоровье»")
+	MetaPerks.apply()
+	check(Tuning.has_modifiers(MetaPerks.MAX_HP), "and what it sold acts")
+	MetaPerks.reset()
+	check(MetaStore.all_steps().is_empty(), "§8л.6 the engineer's reset clears both")
+	return true
+
+
 ## §8л.1а: one modifier a purchase, its steps summed; nothing with meta/enabled 0.
 func test_the_effects_laid_as_one_a_purchase() -> bool:
 	for id: StringName in [&"health", &"guard", &"drive", &"long_dash", &"stabilizer", &"cock"]:
 		MetaStore.set_steps(id, 3 if id != &"long_dash" else 2)
-	MetaStore.set_steps(&"ratchet", 2)
+	MetaStore.set_steps(&"sight_bar", 2)
 	MetaStore.set_steps(&"threshold", 2)
 	MetaStore.set_steps(&"profit", 1)
 	MetaStore.set_steps(&"fists", 3)
+	var reach := Tuning.f(MetaPerks.MODULE_REACH, 1.0)
 	MetaPerks.apply()
 	check_near(Tuning.f(&"player/max_hp", Player.TUNING_DEFAULTS[&"player/max_hp"]), 130.0, "«Здоровье» 3: +30")
 	check_near(Tuning.f(&"player/damage_taken_scale", 1.0), 0.84, "«Защита» 3: ×0.84")
@@ -186,14 +213,13 @@ func test_the_effects_laid_as_one_a_purchase() -> bool:
 	# Rules §8яа.7: two steps; with the floor the ampoule's rise -1 a step.
 	check_near(Tuning.f(&"psychosis/overclock_shot", 10.0), 10.0, "«Стабилизатор» with the floor: an overclocked shot as it is")
 	check_near(PsychosisLoop.tuned(&"psychosis/ampoule_floor"), 3.0, "«Стабилизатор» (3 bought, 2 count): the ampoule +3")
-	check_near(Tuning.f(&"drum/ratchet", 0.0), 1.0, "§8яу.16 «Храповик» on (one step, the old save's 2 too)")
+	check_near(Tuning.f(MetaPerks.MODULE_REACH, 1.0) - reach, 0.1, "§8л.15 «Прицельная планка» +10 % (one step, an old save's 2 too)")
 	check_near(Tuning.f(&"psychosis/glitch_mid", 40.0), 50.0, "«Порог» 2: 50")
 	check_near(Tuning.f(&"psychosis/glitch_high", 70.0), 80.0, "and 80")
 	check_near(Tuning.f(&"scrap/psychosis_40", 1.25), 1.4, "§8яу.10 «Навар» 1: ×1.4")
 	check_near(Tuning.f(&"scrap/psychosis_70", 1.5), 1.8, "§8яу.10 and ×1.8")
 	check_eq(MetaPerks.line(&"profit", 1), "лом за психоз ×1,4 и ×1,8", "§8яу.10 its line, step 1")
 	check_eq(MetaPerks.line(&"profit", 2), "лом за психоз ×1,5 и ×2", "§8яу.10 step 2")
-	check_eq(MetaPerks.line(&"ratchet", 1), "осечка через Q стоит половину заряда", "§8яу.16 «Храповик»'s line")
 	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.2, "«Кулаки» 3: +0.20")
 	var base := Tuning.base(&"drum/cooldown", DrumController.TUNING[&"drum/cooldown"])
 	check_near(Tuning.f(&"drum/cooldown", 10.0), base - 1.2, "«Взвод» 3: −1.2 s, outside the floor")
