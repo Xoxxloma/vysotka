@@ -1,0 +1,52 @@
+## The Deputy's deal (§8ш.9): a copy taken in the scanner's ring - one of the upgrades taken a level up, by choice, for
+## cobalt in the blood (the floor of psychosis).
+extends ResidentDeal
+
+const SHUFFLE := preload("res://core/shuffle.gd")
+const TUNING: Dictionary[StringName, float] = {
+	&"event/deputy/floor": 10.0,
+	## The upgrades he shows to choose from, at most.
+	&"event/deputy/choice": 4.0,
+}
+
+
+static func tuned(key: StringName) -> float:
+	return Tuning.f(key, TUNING[key])
+
+
+func rows() -> Array[Row]:
+	if _raisable().is_empty():
+		return [row(&"opt_1", [], false, "OPT_1_NONE")]
+	return [row(&"opt_1", [roundi(tuned(&"event/deputy/floor"))])]
+
+
+func take(_choice: StringName, _deal: EventDeal) -> void:
+	var ids := _raisable()
+	SHUFFLE.in_place(ids, port.upgrade_rng())
+	ids.resize(mini(ids.size(), maxi(roundi(tuned(&"event/deputy/choice")), 1)))
+	# Each card as it will be: its level now and the next one.
+	var next := {}
+	for id in ids:
+		next[id] = port.run.card_level(id) + 1
+	Upgrades.offer_levels(port.run, next)
+	var cards: Array[Dictionary] = []
+	for id in ids:
+		cards.append(Upgrades.card(port.run, id))
+	Upgrades.offer_levels(port.run, {})
+	port.choose(cards, _raise)
+
+
+func _raise(id: StringName) -> void:
+	var deal := picked()
+	port.grant_upgrade(id)
+	deal.upgrade = id
+	if port.drum != null:
+		var before := port.drum.psychosis_floor()
+		deal.cobalt = port.drum.raise_floor_to(before + tuned(&"event/deputy/floor")) - before
+	port.told(deal)
+
+
+## The upgrades taken that may still grow in this run.
+func _raisable() -> Array[StringName]:
+	return port.swap_choices().filter(func(id: StringName) -> bool:
+		return Upgrades.LEVELS.has_levels(id) and port.run.card_level(id) < Upgrades.LEVELS.cap(id))

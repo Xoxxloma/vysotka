@@ -42,6 +42,9 @@ var on_open_upgrade_choice: Callable
 var on_open_augment_choice: Callable
 var on_overclock_chance: Callable
 var on_apply_rewards: Callable
+var on_choose: Callable
+var on_give_up_upgrade: Callable
+var on_lay_upgrade: Callable
 
 
 ## The resident's room with no fight in it (his deals may start one).
@@ -112,6 +115,26 @@ func drop_reality_note() -> void:
 ## Upgrade `id` given with no choice (a level up of a held one).
 func grant_upgrade(id: StringName) -> void:
 	on_grant_upgrade.call(id)
+
+
+## One of `cards` (CardOffer's form, an id each) to be chosen, the game standing still: `then` with its id.
+func choose(cards: Array[Dictionary], then: Callable) -> void:
+	on_choose.call(cards, then)
+
+
+## Upgrade `id` gone from the run, all its levels.
+func give_up_upgrade(id: StringName) -> void:
+	on_give_up_upgrade.call(id)
+
+
+## One upgrade more on the floor with the rewards of the fighting room being cleared (ResidentDeal.fight_cleared).
+func lay_upgrade() -> void:
+	on_lay_upgrade.call()
+
+
+## The tier's fighting rooms after this one, as the plan has them now.
+func fights_ahead() -> Array[Dictionary]:
+	return plan.rooms.slice(run.room).filter(func(room: Dictionary) -> bool: return Tiers.FIGHTING.has(room["type"]))
 
 
 ## What «Перемена» may give up: the upgrades taken; the swap of one open in this room.

@@ -142,7 +142,7 @@ func _link_course() -> void:
 	var rooms_port := rooms.port
 	rooms_port.on_decree = func() -> Decree: return decrees_part.decree if is_instance_valid(decrees_part.decree) else null
 	rooms_port.on_end_decree = decrees.end_decree
-	rooms_port.on_decree_for = decrees.decree_for
+	rooms_port.on_decree_for = _decree_for
 	rooms_port.on_make_decree = decrees.make_decree
 	rooms_port.on_begin_decree = decrees.begin_decree
 	rooms_port.on_announce_intruder = doors.announce_intruder
@@ -268,6 +268,15 @@ func _link_giving() -> void:
 	_link_deals()
 
 
+## The decree of the tier's room `slot` of `type`: the plan's (or F1's), else one a resident's deal lays (§8ш.9); never
+## on the chief's.
+func _decree_for(slot: Dictionary, type: StringName) -> StringName:
+	var planned := decrees.decree_for(slot, type)
+	if planned != &"" or not Tiers.FIGHTING.has(type) or ChiefRoom.is_chief(slot):
+		return planned
+	return events.lay_decree(type)
+
+
 ## The drum's chambers the storekeeper takes an augmentation from (Augments.chambers_held).
 func _chambers_held() -> Array[int]:
 	var drum := scene.drum()
@@ -293,6 +302,8 @@ func _link_deals() -> void:
 	deals.on_open_augment_choice = rewards.open_augment_choice
 	deals.on_overclock_chance = rewards.overclock_chance
 	deals.on_apply_rewards = rewards.apply_reward_modifiers
+	deals.on_give_up_upgrade = purchases.give_up_upgrade
+	deals.on_lay_upgrade = rewards.add_bonus_upgrade
 
 
 ## The shelter's talks and F1's starts: the resident, the room's info, the doors' way out; a start's steps.
@@ -319,6 +330,7 @@ func _link_shelter() -> void:
 	f1_port.on_enter_tier = rooms.enter_tier
 	f1_port.on_boss_room = rooms.boss_room
 	f1_port.on_apply_reward_modifiers = rewards.apply_reward_modifiers
+	f1_port.on_end_terms = events.end_terms
 	f1_port.on_draw_tier_paths = doors.draw_tier_paths
 
 

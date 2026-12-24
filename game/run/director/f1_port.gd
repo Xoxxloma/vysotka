@@ -24,6 +24,7 @@ var on_enter_tier: Callable
 var on_boss_room: Callable
 var on_apply_reward_modifiers: Callable
 var on_draw_tier_paths: Callable
+var on_end_terms: Callable
 
 
 ## The room of the run.
@@ -115,6 +116,11 @@ func boss_room() -> int:
 
 func apply_reward_modifiers() -> void:
 	on_apply_reward_modifiers.call()
+
+
+## The residents' deals' terms ended with the tour's tier.
+func end_terms(goes_on: bool) -> void:
+	on_end_terms.call(goes_on)
 
 
 ## `tier`'s paths drawn.

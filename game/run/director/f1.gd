@@ -155,7 +155,7 @@ func author_start() -> bool:
 	_tour_guards(tour)
 	if tour:
 		port.lay_meta()
-		start_tour(1, 1)
+		start_tour(NeighbourTour.tiers()[0], 1)
 		return true
 	if laid and TierPlan.tuned(&"run/start_at_host") >= 0.5:
 		# Rules §8яе.0: the Host's arena alone; every new run there again.
@@ -180,7 +180,7 @@ func author_start() -> bool:
 
 ## The neighbours' tour (NeighbourTour): `tier`'s residents of lap `lap` - its
 ## plan of their rooms alone and its first room; no stairs (no rest), no tier's
-## floor of psychosis. The off-shift's fists go with the tier as in the game.
+## floor of psychosis. The off-shift's fists go with the tier as in the game, the deals' terms with it.
 func start_tour(tier: int, lap: int) -> void:
 	var run := port.live.run
 	if run == null:
@@ -195,6 +195,7 @@ func start_tour(tier: int, lap: int) -> void:
 		port.apply_reward_modifiers()
 	port.draw_tier_paths(tier)
 	Tiers.apply_numbers(tier)
+	port.end_terms(true)
 	run.room = 1
 	port.enter_room(false)
 

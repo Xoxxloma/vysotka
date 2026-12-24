@@ -4,7 +4,8 @@ class_name EventDeal
 extends RefCounted
 
 var event: StringName = &""
-## The row taken (its id; ResidentEvents.LEAVE gone away; &"won" the foreman's competition won).
+## The row taken (its id; ResidentEvents.LEAVE gone away; &"won" the foreman's competition won;
+## ResidentDeal.PICKED a card chosen after the row, PAID a prize or a debt come later).
 var choice: StringName = &""
 
 # --- what it cost (or gave back) ---
@@ -13,12 +14,18 @@ var hp_paid: float = 0.0
 var psychosis: float = 0.0
 var scrap: int = 0
 
+## The upgrade given up (the Chip Keeper's), the floor of psychosis raised (NAN: none), the rungs of the tier's alarm
+## moved (up +, down -; 0 none).
+var given_up: StringName = &""
+var cobalt: float = NAN
+var alarm: int = 0
+
 # --- what it gave ---
 ## The health healed (the moonshine, the drip).
 var hp_gained: float = NAN
 ## §8л.13: the moonshiner's swap opened.
 var swap: bool = false
-## The card drawn (the queue).
+## The card drawn (the queue), a level up (the Deputy's copy).
 var upgrade: StringName = &""
 ## §8ш.6: the share the fists gained (the off-shift's).
 var fists: float = NAN

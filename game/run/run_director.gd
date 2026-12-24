@@ -369,6 +369,7 @@ func bind_drum(controller: DrumController) -> void:
 func begin(run_seed: int) -> void:
 	services.doors.cover_start()
 	services.events.drop_resident()
+	services.events.end_terms(false)
 	run = RunState.start(run_seed)
 	Services.Alarm.begin_run(run)
 	# A new run: no tier's plan till it is laid below.
@@ -692,6 +693,8 @@ func end_room() -> void:
 		else:
 			open_doors()
 		return
+	# §8ш.9: what a resident's deal promised for this fight - with the room's own rewards.
+	services.events.fight_cleared()
 	if rewards_on():
 		services.rewards.tier_room_rewards()
 	# §8ч: the fused switched off here - their card; a note.
@@ -726,6 +729,8 @@ func _on_stairs_reached() -> void:
 		services.rewards.lay_upgrades(1, Services.RoomsPart.STAIRS_CARD)
 		services.rewards.grant_stairs_rung()
 	services.talks.open_way_up()
+	# §8ш.9: what the residents' deals put on till the tier's end is over, on the calm of the stairs.
+	services.events.end_terms(true)
 
 
 ## Rules §8б.7, §8б.10: an elite of the tier down with the rewards on (the fight's elite_down) - the first elites of the
@@ -951,6 +956,8 @@ func quit_run() -> bool:
 	set_state(State.DEAD)
 	run_quit.emit(summary())
 	services.rewards.clear_reward_modifiers()
+	services.events.drop_resident()
+	services.events.end_terms(false)
 	Upgrades.clear()
 	MetaPerks.clear()
 	return true

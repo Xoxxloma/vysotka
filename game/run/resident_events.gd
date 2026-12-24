@@ -92,6 +92,32 @@ const TABLE: Dictionary[StringName, Dictionary] = {
 			&"NOTEBOOK": ["stool", Vector3(0.45, 0.5, 0.45)],
 		},
 	},
+	# Tiers 3-4's, their models and portraits still to come: a tier 1-2 neighbour's stand in for them.
+	&"deputy": {
+		"tier": 3, "ready": false, "deal": "res://run/residents/deputy.gd", "model": "lecturer", "portrait": &"",
+		"thing": ["chip_copier", Vector3(1.4, 1.9, 1.4)],
+		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME"],
+	},
+	&"chip_keeper": {
+		"tier": 3, "ready": false, "deal": "res://run/residents/chip_keeper.gd", "model": "granny", "portrait": &"",
+		"thing": ["chip_vault", Vector3(1.4, 1.9, 0.6)],
+		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME", "NAME"],
+	},
+	&"window_seven": {
+		"tier": 3, "ready": false, "deal": "res://run/residents/window_seven.gd", "model": "queue_woman", "portrait": &"",
+		"thing": ["avatar_window", Vector3(1.4, 2.0, 0.6)],
+		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME", "NAME"],
+	},
+	&"overtime_sleeper": {
+		"tier": 3, "ready": false, "deal": "res://run/residents/overtime_sleeper.gd", "model": "storekeeper", "portrait": &"",
+		"thing": ["sleep_pods", Vector3(2.2, 1.8, 1.1)],
+		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME", "NAME"],
+	},
+	&"delivery_man": {
+		"tier": 3, "ready": false, "deal": "res://run/residents/delivery_man.gd", "model": "queue_man", "portrait": &"",
+		"thing": ["parcel_locker", Vector3(1.6, 1.9, 0.6)],
+		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME"],
+	},
 }
 const TUNING: Dictionary[StringName, float] = {
 	## Rules §8ш.1: event rooms a tier (0: none; TestCase 0).

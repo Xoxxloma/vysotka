@@ -91,6 +91,8 @@ var events_met: Dictionary = {}
 var bare_elites: int = 0
 var extra_waves: int = 0
 var punch_tier: float = 0.0
+## §8ш.9: the rungs a resident's deal moved this tier's alarm by, till the tier's end (Alarm.rungs).
+var alarm_shift: int = 0
 ## Rules §8ц: the house's answers to this run (HouseMemory.answers)
 ## and the tiers whose path it has closed already (once a tier).
 var house_answers: Array[Dictionary] = []

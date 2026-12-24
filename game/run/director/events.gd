@@ -17,6 +17,7 @@ const STAGE_CUE := preload("res://core/stage_cue.gd")
 const MODAL_HOLD := preload("res://core/modal_hold.gd")
 const EventsPort := preload("res://run/director/events_port.gd")
 const EVENT_OFFER := preload("res://run/director/event_offer.gd")
+const CARD_OFFER := preload("res://run/director/card_offer.gd")
 
 var port: EventsPort
 ## Rules §8ш: the room's resident, his talk (the last call for it on the stage), his event (&"" none) and its deal.
@@ -26,6 +27,8 @@ var event_id: StringName = &""
 var deal: ResidentDeal
 ## §8ш.3: a fight of his deal's own on in his room - on fists: the drum is off (the run's fight part).
 var deal_fight: bool = false
+## The deals still acting past their rooms (ResidentDeal.acting).
+var _acting: Array[ResidentDeal] = []
 ## His deals' offer sent last (its card the queue's deal gives, §8ш.3, set as it is answered); null before.
 var _deals: EVENT_OFFER
 ## True while a row of it chosen is being done.
@@ -44,6 +47,7 @@ func _init(p_port: EventsPort) -> void:
 	deals.on_after_talk = _after_talk
 	deals.on_told = event_done.emit
 	deals.on_show_card = _show_card
+	deals.on_choose = _choose
 	deals.on_board_line = _board_line
 	deals.on_board_leak = func(text: String) -> void:
 		for board in _boards():
@@ -151,6 +155,8 @@ func _resident_spot(layout: RoomLayout) -> Vector2:
 func drop_resident() -> void:
 	if deal != null:
 		deal.left()
+		if deal.acting():
+			_acting.append(deal)
 	deal = null
 	deal_fight = false
 	if resident != null and is_instance_valid(resident):
@@ -161,6 +167,40 @@ func drop_resident() -> void:
 		talk.drop()
 	talk = null
 	event_id = &""
+
+
+# --- the deals past their rooms ---------------------------------------------------------------------------------------
+
+## The decree a deal lays on the fighting room of `type` that begins with none of its own; &"" none.
+func lay_decree(type: StringName) -> StringName:
+	for each in _acting:
+		var id := each.decree_on(type)
+		if id != &"":
+			_forget_done()
+			return id
+	return &""
+
+
+## A fighting room of the tier cleared, its rewards not laid yet: a deal's prize for it.
+func fight_cleared() -> void:
+	for each in _acting.duplicate():
+		(each as ResidentDeal).fight_cleared()
+	_forget_done()
+
+
+## The tier is over, its stairs' rest done (`goes_on`), or the run is: the deals' terms end, their knobs go; what a deal
+## still owes for the next fight goes with the run alone.
+func end_terms(goes_on: bool) -> void:
+	for each in _acting.duplicate():
+		(each as ResidentDeal).term_over(goes_on)
+	Tuning.remove_modifiers(ResidentDeal.SOURCE)
+	_forget_done()
+	if not goes_on:
+		_acting.clear()
+
+
+func _forget_done() -> void:
+	_acting = _acting.filter(func(each: ResidentDeal) -> bool: return each.acting())
 
 
 ## The resident's talk going on (its call taken by the stage and still playing).
@@ -288,6 +328,22 @@ func deal_fight_won() -> void:
 		_resident().quiet = false
 	if deal != null:
 		deal.fight_won()
+
+
+## One of `cards` chosen on the cards' screen, the game standing still; `then` with its id. With no screen the first.
+func _choose(cards: Array[Dictionary], then: Callable) -> void:
+	if cards.is_empty():
+		return
+	var offer := CARD_OFFER.new(_title(), cards)
+	offer.fallback = offer.ids[0]
+	offer.chosen.connect(func(id: StringName) -> void:
+		get_tree().paused = false
+		port.to_state(EventsPort.LIVE.State.CLEARED)
+		then.call(id))
+	port.to_state(EventsPort.LIVE.State.CHOOSE)
+	get_tree().paused = true
+	offer_due.emit(offer)
+	offer.after_sent()
 
 
 ## §8ш.3: the card of upgrade `id` a deal gave, shown till closed so the player sees what came - the second step of

@@ -271,6 +271,12 @@ static func _deal_record(deal: EventDeal) -> Dictionary:
 		out["leak"] = deal.leak
 	if deal.fight:
 		out["fight"] = true
+	if deal.given_up != &"":
+		out["given_up"] = String(deal.given_up)
+	if not is_nan(deal.cobalt):
+		out["cobalt"] = deal.cobalt
+	if deal.alarm != 0:
+		out["alarm"] = deal.alarm
 	if deal.competed:
 		out.merge({"fight_sec": deal.fight_sec, "hits": deal.hits, "hero_damage": deal.hero_damage, "shield_broken": deal.shield_broken})
 	return out

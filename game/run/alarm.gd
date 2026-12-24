@@ -216,6 +216,12 @@ static func crowd_rungs(def: TierDef, alarm: TierAlarm, added: int = 0) -> int:
 	return def.alarm_base + alarm.level - (1 if added > 0 and _is_full(alarm) else 0)
 
 
+## crowd_rungs() of `run`'s level now, with what a resident's deal moved them by (§8ш.9); never under none.
+static func rungs(run: RunState, added: int = 0) -> int:
+	var def := Tiers.def(run.level)
+	return maxi(crowd_rungs(def, now(run, def.alarm_tier), added) + run.alarm_shift, 0)
+
+
 ## The decrees `run`'s alarm adds to the plan of its level (TierPlan.add_decrees): a full one's; a level that has none
 ## open (the roof) - none.
 static func decrees(run: RunState) -> int:
@@ -263,7 +269,7 @@ static func share(def: TierDef, ordinal: int) -> float:
 ## made in code ask here.
 static func count_scale(run: RunState, ordinal: int, added: int = 0) -> float:
 	var def := Tiers.def(run.level)
-	var gain := maxf(tuned(&"alarm/count_step"), 0.0) * float(crowd_rungs(def, now(run, def.alarm_tier), added))
+	var gain := maxf(tuned(&"alarm/count_step"), 0.0) * float(rungs(run, added))
 	return Tuning.f(COUNT_KEY, WaveDirector.TUNING_DEFAULTS[COUNT_KEY]) + gain * share(def, ordinal)
 
 
@@ -273,13 +279,13 @@ static func enter(run: RunState, ordinal: int, added: int = 0) -> void:
 	clear()
 	var def := Tiers.def(run.level)
 	var alarm := now(run, def.alarm_tier)
-	var rungs := crowd_rungs(def, alarm, added)
+	var on := rungs(run, added)
 	var part := share(def, ordinal)
-	_scale(Tiers.hp_keys(), hp_scale(rungs, part))
+	_scale(Tiers.hp_keys(), hp_scale(on, part))
 	_scale(Tiers.boss_hp_keys(), _boss_ladder(def, alarm))
 	if def.boss != null and def.boss.hp_key != &"":
 		_scale([def.boss.hp_key], boss_scale(def, alarm))
-	var sooner := maxf(tuned(&"alarm/overlap_step"), 0.0) * float(rungs) * part
+	var sooner := maxf(tuned(&"alarm/overlap_step"), 0.0) * float(on) * part
 	if sooner > 0.0:
 		Tuning.add_modifier(SOURCE, NEXT_KEY, Tuning.Op.ADD, -sooner)
 
