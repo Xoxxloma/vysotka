@@ -1,7 +1,7 @@
 """The game's graph and the rules it decides (docs/engineering.md §1.1, §1.2; plan docs/tasks/112_target_plan.md §3.1):
 the layers and sublayers, the references between scripts, the cycles (module-cycle, cycle-files), the parts and their
-hosts (part-host, pub-surface, pub-size), the chains (extends-chain), the content's names (foreign-id) and the API only
-tests name (test-only-api). Its input is the scripts' texts and code lines tools/code_rules.py reads and the lists it
+hosts (part-host, pub-surface, pub-size), the chains (extends-chain), the content's names (foreign-id), the API only
+tests name (test-only-api) and the scripts named by a path in a string (path-edge, the catalogs). Its input is the scripts' texts and code lines tools/code_rules.py reads and the lists it
 parses; it reads no file and knows nothing of code_rules.
 
 The code lines: per line (code with its comment cut, whether inside a triple-quoted string, the comment).
@@ -37,6 +37,11 @@ EXTENDS_NAME = re.compile(r"^extends\s+([A-Za-z_]\w*)\b")
 WORD = re.compile(r"\b([A-Za-z_]\w*)\b")
 # foreign-id: where a content's name is its own (plan §3.1) - its registry and its tier's data (TierDef's rows).
 FOREIGN_REGISTRIES = ("game/run/roles.gd", "game/run/role_def.gd", "game/drum/module_db.gd", "game/run/tier_def.gd")
+# path-edge: the catalogs - the registries whose rows name their content's script by a path (docs/engineering.md §14:
+# one row in the registry of its kind is the extension point). A script's path in a string anywhere else is an edge
+# the graph does not see: counted per file. A new registry joins this list in the commit that makes it.
+PATH_CATALOGS = ("game/run/roles.gd", "game/drum/module_db.gd", "game/run/tier_def.gd", "game/ui/screens.gd",
+                 "game/rooms/room_things.gd", "game/rooms/room_forms.gd", "game/run/easter/easter_rooms.gd")
 ROLES_FILE = "game/run/roles.gd"
 MODULES_FILE = "game/drum/module_db.gd"
 # A decree: a script of run/decrees/ from Decree, its id its file's name (its order and bans in it, its tiers in TierDef).
@@ -156,6 +161,36 @@ def module_prefixes(sublayers, stem):
 
 RES_GD = re.compile(r'"res://([^"]+\.gd)"')
 RES_TSCN = re.compile(r'"(res://[^"]+\.tscn)"')
+# What stands before a script's path the graph already reads: preload( / load( (not x.load() and `extends`.
+PATH_READ = re.compile(r"(?:(?<![\w.])(?:pre)?load\(|^\s*extends)\s*$")
+
+
+def string_paths(code):
+    """The scripts a line of code (its strings kept) names by a path in a string - "res://x.gd", a pattern of paths
+    ("res://decrees/%s.gd") too - but the argument of preload() / load() and `extends "…"`: those the graph reads."""
+    return [m.group(1) for m in RES_GD.finditer(code) if not PATH_READ.search(code[:m.start()])]
+
+
+def catalog_view(tree, layers, scenes=None):
+    """The catalogs' rows as edges (PATH_CATALOGS: their scripts by path and, with `scenes` {res:// path: text}, their
+    scenes' root scripts): (the paths, the files in cycles of three and more with them, the edges up the layers with
+    them). The honest size of the knot the catalogs hide: the rules count the graph without them."""
+    known = set(tree.game)
+    refs = {n: set(tree.refs[n]) for n in tree.game}
+    paths, up = 0, 0
+    for n in PATH_CATALOGS:
+        if n not in known:
+            continue
+        targets = {"game/" + p for line in tree.code[n] for p in string_paths(line)}
+        targets |= {scene_script(scenes[s]) for line in tree.code[n] for s in RES_TSCN.findall(line)
+                    if s in (scenes or {})}
+        targets = (targets & known) - {n}
+        paths += len(targets)
+        own = layer_of(n[len("game/"):], layers)
+        up += sum(1 for t in targets if layers and layer_of(t[len("game/"):], layers) > own)
+        refs[n] |= targets
+    files = [f for part in strong_parts(tree.game, refs) if len(part) >= 3 for f in part]
+    return paths, len(files), up
 
 
 def scene_script(text):
@@ -636,7 +671,8 @@ def init_supers(tree):
 
 
 def tree_rules(tree, sublayers, scene_methods=(), fast=False):
-    """The ratchets {(rule, target): [lines or targets]} the whole tree decides (fast: the parts and the chains)."""
+    """The ratchets {(rule, target): [lines or targets]} the whole tree decides (fast: the parts, the chains and the
+    API only tests name - per file, the functions' names)."""
     out = {}
     pairs = part_pairs(tree)
     for n, where in part_hosts(tree, pairs).items():
@@ -645,6 +681,8 @@ def tree_rules(tree, sublayers, scene_methods=(), fast=False):
         out[("extends-chain", n)] = where
     for n, where in init_supers(tree).items():
         out[("init-super", n)] = where
+    for where in test_only_api(tree, scene_methods):
+        out.setdefault(("test-only-api", where.split("::")[0]), []).append(where.split("::")[1])
     if fast:
         return out
     mods, files = cycles_of(tree, sublayers)
@@ -657,7 +695,4 @@ def tree_rules(tree, sublayers, scene_methods=(), fast=False):
         out[("pub-surface", n)] = where
     for n, where in size.items():
         out[("pub-size", n)] = where
-    found = test_only_api(tree, scene_methods)
-    if found:
-        out[("test-only-api", "game")] = found
     return out

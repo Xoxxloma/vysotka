@@ -21,8 +21,12 @@ or a date): a WARN; not listed - an ERROR; past its «max N» - an ERROR; smalle
   knob-by-name  behaviour by a knob's name: String(key).contains / begins_with / ends_with (§5.5).
 
 Ratchets - a count per file (or per target), its ceiling in tools/code_rules_ceilings.txt
-«rule | target | max | owner | step N» - the owner a role of .claude/agents/, the step the plan's step (1..6) that
-brings it to 0. A target not listed: 0 (pub-size: PUB_FREE). Past the ceiling - an ERROR; below - a NOTE (--lower).
+«rule | target | max | owner | step N[ | why: …]» - the owner a role of .claude/agents/, the step the plan's step
+(1..6) that brings it to 0. A target not listed: 0 (pub-size: PUB_FREE). Past the ceiling - an ERROR; below - a NOTE
+(--lower), and an ERROR ceiling-slack when the commit touches the file (--fast: its scripts; --touched): the row is
+lowered in the commit that cleaned it (`--lower --paths <file>` lowers the rows of that file alone).
+A ceiling only goes down: with --base-rev <rev> a row above its row in <rev> (a new row: above 0) is an ERROR
+ceiling-up unless the row says why in a new «| why: …» (the lead raises a ceiling, the reason stays in the row).
 The row «step-done | plan | N»: the plan's steps done - a row of a step done with a count left is a WARN.
 Game code (game/ but tests/):
   call             `call(&"name")` / `.call("name")` - but a bare name the file declares a Callable (§3.1);
@@ -57,7 +61,11 @@ Game code (game/ but tests/):
                    «module X» of tools/sublayers.txt, else one file); class names, preload, load("….gd") and
                    extends are edges;
   cycle-files      (target «game») the files in cycles of three files and more;
-  test-only-api    (target «game») a public function of the game only tests name;
+  test-only-api    a public function of the game only tests name - per file of the game, the hook's run too;
+  path-edge        a script named by its path in a string ("res://x.gd" outside preload(), load() and extends):
+                   an edge neither the layers nor the cycles see. Not counted in the catalogs (PATH_CATALOGS: the
+                   registries whose rows are the extension points, §14) - their paths as edges are the NOTE
+                   path-catalog: the cycle and the edges up with them and without;
   comment-history  a comment naming a task, the author, the lead, the critic, a role or .logs/ (§7.1);
   gd-warning       GDScript warnings of a script (--warnings: step 3-compile's log, run with -d) (§3.4);
   layer-up         the scripts of a higher layer (tools/layers.txt) a script names by class_name or preload (§1.1);
@@ -86,10 +94,14 @@ through a scene that does) (§2.6); a NOTE: a name of ENEMY_OLD_SCENES with no s
     python tools/code_rules.py --fast [--paths <p>,<p>...]       the rules of the changed scripts (the hook)
     python tools/code_rules.py --scorecard [--base <file>] [--warnings <logs>]   the whole table of counts
     python tools/code_rules.py --warnings <log>[,<log>...]       compare the GDScript warnings with the ceilings
-    python tools/code_rules.py --lower [--warnings <logs>]       lower ceilings and maxes to what is now
+    python tools/code_rules.py --lower [--paths <p>,<p>...] [--warnings <logs>]   lower ceilings and maxes to what
+                                                                 is now (--paths: the rows of those files alone)
+    python tools/code_rules.py --touched <p>,<p>... --base-rev <rev> [--repo <git folder>]   a commit's full run:
+                                                                 its files' slack and the raised ceilings are errors
     python tools/code_rules.py --seed [--with <root>]... [--warnings <logs>]...   write the lists from what is now
 --fast: the scripts of `git diff HEAD` and the untracked ones (or --paths) - their per-file rules against their
-ceilings; the whole-tree rules (cycles, test-only-api, pub-surface) are left to the full run.
+ceilings (a count below its ceiling is an error there: the file is touched); the whole-tree rules (cycles,
+pub-surface, pub-size) are left to the full run.
 --scorecard prints «rule | count | files» per rule; with --base (a scorecard saved before) a row that grew exits 1.
 --seed takes the largest count of each root (the shared tree and a HEAD copy) and keeps the owners and steps listed.
 Exit 1 with any ERROR; the last line «CODE RULES <errors> errors, <warnings> warnings, <notes> notes».
@@ -104,8 +116,9 @@ from collections import defaultdict
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import scene_cycles  # noqa: E402 - beside this script
 from code_rules_graph import (  # noqa: E402 - beside this script; the graph and its rules
-    CLASS_NAME, FOREIGN_REGISTRIES, FUNC, LAYER_NAMES, PUB_FREE, STRING_LITERAL, Tree, bare_of, content_catalog,
-    layer_edges, layer_of, parse_sublayers, signatures, split_params, sublayer_gaps, tree_rules)
+    CLASS_NAME, FOREIGN_REGISTRIES, FUNC, LAYER_NAMES, PATH_CATALOGS, PUB_FREE, STRING_LITERAL, Tree, bare_of,
+    catalog_view, content_catalog, layer_edges, layer_of, parse_sublayers, signatures, split_params, string_paths,
+    sublayer_gaps, tree_rules)
 
 FILE_WARN = 700
 FUNC_WARN = 60
@@ -342,6 +355,8 @@ def file_rules(path, lines, world=None):
                 out["string-access"].append(lineno)
         if "(" in text and ("onnect" in text or "signal(" in text or "map(" in text or "load(" in text):
             out["string-access"] += [lineno] * len(STRING_NAMED.findall(text))
+        if ".gd\"" in text and path not in PATH_CATALOGS:
+            out["path-edge"] += [lineno] * len(string_paths(text))
         if "health." in plain and path != "game/core/health.gd":
             out["health-write"] += [lineno] * len(HEALTH_WRITE.findall(plain))
         if ".emit" in plain:
@@ -655,10 +670,10 @@ def scene_methods(root):
 
 
 def registry_scenes(root, texts):
-    """The texts of the scenes foreign-id's registries name ({res:// path: text}): a row's scene's root script is
-    its content's own file."""
+    """The texts of the scenes foreign-id's registries and the catalogs name ({res:// path: text}): a row's scene's
+    root script is its content's own file."""
     out = {}
-    for registry in FOREIGN_REGISTRIES:
+    for registry in sorted(set(FOREIGN_REGISTRIES) | set(PATH_CATALOGS)):
         for res in re.findall(r'"(res://[^"]+\.tscn)"', texts.get(registry, "")):
             path = os.path.join(root, "game", res[len("res://"):])
             if res not in out and os.path.exists(path):
@@ -676,10 +691,11 @@ def shared_meta(tree):
     return frozenset(k for k, f in files.items() if len(f) > 1)
 
 
-def scan(root, layers, sublayers=None, only=None):
+def scan(root, layers, sublayers=None, only=None, facts=None):
     """The items {(rule, target): (size, where)}, the ratchets {(rule, path): [lines or targets]}, the class names,
     the declared knobs and the sizes over FILE_WARN / FUNC_WARN [(rule, target, size, where)]. `only` (fast): the
-    per-file rules of these scripts and the cheap whole-tree ones."""
+    per-file rules of these scripts and the cheap whole-tree ones. `facts` (a dict, the full run): filled with what
+    the run reports beside the rules - «path-catalog»: catalog_view()'s numbers and the cycle and edges up without."""
     items = {}
     ratchets = {}
     sizes = []
@@ -689,7 +705,8 @@ def scan(root, layers, sublayers=None, only=None):
     lines = {n: code_lines(texts[n]) for n in names}
     code = [n for n in names if not n.startswith("game/tests/")]
     tree = Tree(names, texts, lines)
-    catalog = content_catalog(texts, tree.classes, sublayers, layers, registry_scenes(root, texts))
+    scenes = registry_scenes(root, texts)
+    catalog = content_catalog(texts, tree.classes, sublayers, layers, scenes)
     world = World(shared_meta(tree), catalog)
     mine = names if only is None else [n for n in names if n in only]
     for n in mine:
@@ -710,6 +727,9 @@ def scan(root, layers, sublayers=None, only=None):
     ratchets.update({k: v for k, v in edges.items() if only is None or k[1] in only})
     whole = tree_rules(tree, sublayers, scene_methods(root), fast=only is not None)
     ratchets.update({k: v for k, v in whole.items() if only is None or k[1] in only})
+    if facts is not None and only is None:
+        facts["path-catalog"] = catalog_view(tree, layers, scenes) + (
+            len(whole.get(("cycle-files", "game"), [])), sum(len(v) for k, v in edges.items() if k[0] == "layer-up"))
     for n in code:
         if only is not None and n not in only:
             continue
@@ -749,10 +769,12 @@ def parse_warnings(paths):
 
 def rows(path, width):
     """The lines of a list «a | b | ...», split; comments and blanks skipped."""
-    if not os.path.exists(path):
-        return []
+    return rows_of_text(read(path), width) if os.path.exists(path) else []
+
+
+def rows_of_text(text, width):
     out = []
-    for raw in read(path).splitlines():
+    for raw in text.splitlines():
         line = raw.strip()
         if line and not line.startswith("#"):
             parts = [p.strip() for p in line.split("|")]
@@ -776,18 +798,47 @@ def load_ceilings(path):
 
 
 def load_ceiling_rows(path):
-    """({(rule, target): {max, owner, step}}, the plan's steps done): the rows «rule | target | max | owner | step N»
-    (owner and step '' when missing) and the row «step-done | plan | N»."""
+    """({(rule, target): {max, owner, step, note, why}}, the plan's steps done): the rows «rule | target | max | owner
+    | step N[ | why: …]» (owner and step '' when missing; note - what follows the step, why - its text after «why:»)
+    and the row «step-done | plan | N»."""
+    return parse_ceiling_rows(read(path)) if os.path.exists(path) else ({}, 0)
+
+
+def parse_ceiling_rows(text):
     out, done = {}, 0
-    for parts in rows(path, 3):
+    for parts in rows_of_text(text, 3):
         if not parts[2].isdigit():
             continue
         if parts[0] == "step-done":
             done = int(parts[2])
             continue
+        note = " | ".join(parts[5:]).strip()
         out[(parts[0], parts[1])] = {"max": int(parts[2]), "owner": parts[3] if len(parts) > 3 else "",
-                                     "step": parts[4] if len(parts) > 4 else ""}
+                                     "step": parts[4] if len(parts) > 4 else "", "note": note,
+                                     "why": note[len("why:"):].strip() if note.startswith("why:") else ""}
     return out, done
+
+
+def base_ceilings(repo, rev):
+    """The ceilings' rows of the commit `rev` of the git folder `repo`; None when it has no such file."""
+    done = subprocess.run(["git", "-C", repo, "show", "%s:tools/%s" % (rev, CEILINGS)], capture_output=True)
+    return parse_ceiling_rows(done.stdout.decode("utf-8", errors="replace"))[0] if done.returncode == 0 else None
+
+
+def judge_raises(now, base, out):
+    """A ceiling only goes down (s13): a row above its row of the base (a new row: above what an unlisted target
+    has) is an ERROR - unless it says why in a «| why: …» the base's row did not have: the lead raises a ceiling,
+    and the reason stays in the row."""
+    errors, _warnings, _notes = out
+    for (rule, target), row in sorted(now.items()):
+        old = base.get((rule, target))
+        was = old["max"] if old else DEFAULT_CEILING.get(rule, 0)
+        if row["max"] <= was or (row["why"] and (old is None or row["why"] != old["why"])):
+            continue
+        errors.append("RULE ERROR ceiling-up %s %s: %d, %s - a ceiling only goes down; a raise is the lead's, with its"
+                      " reason in the row: «| why: …»%s (docs/engineering.md s13)" % (
+                          rule, target, row["max"], "was %d" % was if old else "no row before",
+                          " - a new one, not the old row's" if row["why"] else ""))
 
 
 def step_of(rule, target, layers):
@@ -888,11 +939,21 @@ def judge_sizes(sizes, out):
             rule, target, where, FILE_WARN, FUNC_WARN))
 
 
-def judge_ratchets(counts, ceilings, rules, out, rows_of=None, known=None, done=0):
+def judge_ratchets(counts, ceilings, rules, out, rows_of=None, known=None, done=0, touched=None):
     """The counts {(rule, target): [lines]} against the ceilings {(rule, target): max}, for the ratchets in `rules`.
     With the rows (load_ceiling_rows): a row without its owner (a role) or its step - an ERROR; a row of a step
-    done with a count left - a WARN."""
+    done with a count left - a WARN. `touched`: the files of the commit - a count below its ceiling in one of them
+    is an ERROR ceiling-slack (the row goes down in the commit that cleaned the file), elsewhere a NOTE."""
     errors, warnings, notes = out
+
+    def slack(rule, path, now, top, note):
+        if touched and path in touched:
+            errors.append("RULE ERROR ceiling-slack %s %s: %d, its ceiling %d - the commit touches the file: lower the"
+                          " row in the same commit (python tools/code_rules.py --lower --paths %s)" % (
+                              rule, path, now, top, path))
+        else:
+            notes.append(note)
+
     for (rule, path), where in sorted(counts.items()):
         if rule not in rules:
             continue
@@ -901,10 +962,11 @@ def judge_ratchets(counts, ceilings, rules, out, rows_of=None, known=None, done=
             errors.append("RULE ERROR %s %s: %d, its ceiling %d (docs/engineering.md s13; at %s)" % (
                 rule, path, len(where), top, ", ".join(str(i) for i in where[:8])))
         elif len(where) < top:
-            notes.append("RULE NOTE %s %s: %d, its ceiling %d - lower it (--lower)" % (rule, path, len(where), top))
+            slack(rule, path, len(where), top,
+                  "RULE NOTE %s %s: %d, its ceiling %d - lower it (--lower)" % (rule, path, len(where), top))
     for (rule, path), top in sorted(ceilings.items()):
         if rule in rules and (rule, path) not in counts and top > DEFAULT_CEILING.get(rule, 0):
-            notes.append("RULE NOTE %s %s: none now, its ceiling %d - lower it (--lower)" % (rule, path, top))
+            slack(rule, path, 0, top, "RULE NOTE %s %s: none now, its ceiling %d - lower it (--lower)" % (rule, path, top))
     for (rule, path), row in sorted((rows_of or {}).items()):
         if rule not in rules:
             continue
@@ -1021,7 +1083,9 @@ EXCEPTIONS_HEAD = [
 CEILINGS_HEAD = [
     "# docs/engineering.md §13: the ratchets of tools/code_rules.py - «rule | target | max | owner | step N»: the",
     "# count may not grow; a target not listed has 0 (pub-size: PUB_FREE). The owner a role of .claude/agents/, the",
-    "# step of docs/tasks/112_target_plan.md §4 that brings the row to 0. Only lowered (--lower); --seed wrote it.",
+    "# step of docs/tasks/112_target_plan.md §4 that brings the row to 0. Only lowered (--lower; the rows of the",
+    "# files a commit touches - in that commit, `--lower --paths <file>`). A row raised or added says why in a sixth",
+    "# column «| why: …»: tools/precommit.ps1 compares the rows with HEAD and stops a raise without it.",
     "# «step-done | plan | N»: the plan's steps done (the lead raises it at a step's control point).",
 ]
 VARIANTS_HEAD = [
@@ -1036,8 +1100,8 @@ def item_line(rule, target, owner, until, size, where):
     return "%s | %s | %s | %s | %s" % (rule, target, owner, until, note)
 
 
-def ceiling_line(rule, target, top, owner, step):
-    return "%s | %s | %d | %s | %s" % (rule, target, top, owner, step)
+def ceiling_line(rule, target, top, owner, step, note=""):
+    return "%s | %s | %d | %s | %s" % (rule, target, top, owner, step) + (" | " + note if note else "")
 
 
 def fix_owner(owner, path, known):
@@ -1088,24 +1152,26 @@ def seed(root, lists, scans, warning_groups, layers):
         row = old_rows.get((rule, target), {})
         owner = row["owner"] if row.get("owner") in known else owner_of(rule, target)
         step = row["step"] if STEP.match(row.get("step", "")) else "step %d" % step_of(rule, target, layers)
-        out.append(ceiling_line(rule, target, len(where), owner, step))
+        out.append(ceiling_line(rule, target, len(where), owner, step, row.get("note", "")))
     write_ceilings(os.path.join(lists, CEILINGS), done, out)
     print("seeded %d exceptions, %d ceilings" % (len(lines), len(out)))
 
 
-def lower(lists, items, counts, rules, layers=None):
-    """Ceilings and maxes down to what is there now (never up), their owners and steps kept; the lines of what is
-    gone out."""
+def lower(lists, items, counts, rules, layers=None, only=None):
+    """Ceilings and maxes down to what is there now (never up), their owners, steps and reasons kept; the lines of
+    what is gone out. `only`: the rows of these files alone - the others stay as they are (a commit lowers the
+    rows of its own files, not what another's unfinished work in the shared tree would lower)."""
     path = os.path.join(lists, CEILINGS)
     rows_of, done = load_ceiling_rows(path)
     kept = []
     for (rule, target), row in sorted(rows_of.items()):
         top = row["max"]
-        now = len(counts.get((rule, target), [])) if rule in rules else top
-        if min(now, top) > DEFAULT_CEILING.get(rule, 0):
+        mine = only is None or target.split("::")[0] in only
+        now = len(counts.get((rule, target), [])) if rule in rules and mine else top
+        if min(now, top) > DEFAULT_CEILING.get(rule, 0) or not mine:
             owner = row["owner"] or owner_of(rule, target)
             step = row["step"] or ("step %d" % step_of(rule, target, layers or []))
-            kept.append(ceiling_line(rule, target, min(now, top), owner, step))
+            kept.append(ceiling_line(rule, target, min(now, top), owner, step, row["note"]))
     write_ceilings(path, done, kept)
     if "file" not in rules:
         print("lowered %d ceilings" % len(kept))
@@ -1114,10 +1180,11 @@ def lower(lists, items, counts, rules, layers=None):
     listed = load_exceptions(path)
     lines = []
     for (rule, target), item in sorted(listed.items()):
-        if (rule, target) not in items:
+        mine = only is None or target.split("::")[0] in only
+        if (rule, target) not in items and mine:
             continue
-        size, where = items[(rule, target)]
-        if item["max"] is None:
+        size, where = items.get((rule, target), (0, ""))
+        if item["max"] is None or not mine:
             lines.append("%s | %s | %s | %s | %s" % (rule, target, item["owner"], item["until"], item["note"]))
         else:
             lines.append(item_line(rule, target, item["owner"], item["until"], min(size, item["max"]), where))
@@ -1128,6 +1195,11 @@ def lower(lists, items, counts, rules, layers=None):
 def option(argv, name):
     """Every value given after `name`."""
     return [argv[i + 1] for i, arg in enumerate(argv[:-1]) if arg == name]
+
+
+def paths_of(argv, name):
+    """The paths given after `name`, split by commas, with forward slashes."""
+    return [p.strip().replace("\\", "/") for group in option(argv, name) for p in group.split(",") if p.strip()]
 
 
 def check_warnings(lists, logs, do_lower):
@@ -1155,11 +1227,11 @@ COUNTED = ("call", "has-method", "private", "tier-compare", "object-field", "loo
            "test-reads", "test-skip", "layer-up", "layer-frame", "sublayer-up",
            "string-access", "boundary-type", "health-write", "foreign-emit", "tuning-flag", "tick-search", "tick-reach",
            "foreign-id", "part-host", "pub-surface", "pub-size", "extends-chain", "init-super", "module-cycle",
-           "cycle-files", "test-only-api", "test-default-literal")
+           "cycle-files", "test-only-api", "test-default-literal", "path-edge")
 
 
-# The rules only the full run decides: the cycles, the public surface, the API only tests call.
-WHOLE_TREE = {"module-cycle", "cycle-files", "pub-surface", "pub-size", "test-only-api"}
+# The rules only the full run decides: the cycles, the public surface.
+WHOLE_TREE = {"module-cycle", "cycle-files", "pub-surface", "pub-size"}
 
 
 def scorecard(items, ratchets, sizes, warnings=None):
@@ -1236,11 +1308,13 @@ def main(argv):
     subs, sub_problems = load_sublayers(os.path.join(lists, SUBLAYERS))
     fast = "--fast" in argv
     only = None
+    given = paths_of(argv, "--paths")
     if fast:
-        given = [p.strip().replace("\\", "/") for group in option(argv, "--paths") for p in group.split(",") if p.strip()]
         only = set(given) if given else changed_scripts(root)
         only = {p for p in only if p.startswith("game/") and p.endswith(".gd")}
-    items, ratchets, classes, declared, sizes = scan(root, layers, subs, only)
+    touched = set(paths_of(argv, "--touched")) | (only or set())
+    facts = {}
+    items, ratchets, classes, declared, sizes = scan(root, layers, subs, only, facts)
     if "--scorecard" in argv:
         warned = parse_warnings([p for group in logs for p in group])[0] if logs else None
         base = option(argv, "--base")
@@ -1248,7 +1322,7 @@ def main(argv):
                                     read_scorecard(base[0]) if base else None) else 0
     counted = set(COUNTED) - (WHOLE_TREE if fast else set())
     if "--lower" in argv:
-        lower(lists, items, ratchets, counted | {"file"}, layers)
+        lower(lists, items, ratchets, counted | {"file"}, layers, set(given) if given and not fast else None)
         return 0
     today = datetime.date.today().isoformat()
     known = roles(root)
@@ -1264,9 +1338,19 @@ def main(argv):
         ratchets = {k: v for k, v in ratchets.items() if k[1] in only}
     judge_items(items, listed, known, today, out, done)
     judge_sizes(sizes, out)
-    judge_ratchets(ratchets, ceilings, counted, out, rows_of, known, done)
+    judge_ratchets(ratchets, ceilings, counted, out, rows_of, known, done, touched)
     errors, warnings, notes = out
+    for rev in option(argv, "--base-rev"):
+        base = base_ceilings(option(argv, "--repo")[0] if "--repo" in argv else root, rev)
+        if base is None:
+            notes.append("RULE NOTE ceiling-up: no tools/%s in %s - no row to compare with" % (CEILINGS, rev))
+        else:
+            judge_raises(load_ceiling_rows(os.path.join(lists, CEILINGS))[0], base, out)
     if not fast:
+        if "path-catalog" in facts:
+            notes.append("RULE NOTE path-catalog: %d scripts the catalogs' rows name by a path - as edges they make"
+                         " %d files in cycles of three and more and %d edges up the layers (the rules count %d"
+                         " and %d without them)" % facts["path-catalog"])
         judge_variants(declared, load_variants(os.path.join(lists, VARIANTS)), known, today, out)
         judge_files(root, out)
         judge_legacy_pins(root, out)

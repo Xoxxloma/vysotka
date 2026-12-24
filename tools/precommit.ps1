@@ -9,10 +9,15 @@
 # The team commits through a temporary index and commit-tree, where no hook runs: call it with -Commit <new commit>
 # and move HEAD (update-ref) only on exit 0. `git commit` runs it as .git/hooks/pre-commit (tools\install_hooks.ps1);
 # the staged files are those of the index git gives the hook (GIT_INDEX_FILE, a partial commit's too).
-# Steps: code rules - `code_rules.py --fast --paths <the commit's scripts>` when the script has --fast, else the full
-# run with only the errors that name a file of the commit counted (another's unfinished work in the shared tree is
-# not this commit's); the full run too when the commit changes a list of tools\ (code_rules_*.txt, layers,
-# sublayers). Tool tests - `python -I -m unittest discover tools\tests`, when the commit changes a file of tools\.
+# Steps: commit shape (-Commit only) - `commit_shape.py`: the subject at most 100 signs, the commit stands on HEAD,
+# its tree is not HEAD's (no empty commit); `git commit` checks the subject by the commit-msg hook. Code rules -
+# `code_rules.py --fast --paths <the commit's scripts>` when the script has --fast, else the full run with only the
+# errors that name a file of the commit counted (another's unfinished work in the shared tree is not this commit's);
+# the full run too when the commit changes a list of tools\ (code_rules_*.txt, layers, sublayers). A count below
+# its ceiling in a script of the commit (the deleted ones too) is an error: the row is lowered in the same commit
+# (`code_rules.py --lower --paths <file>`). A commit that changes the ceilings is compared with HEAD's
+# (`--base-rev HEAD`): a row raised or added without a new «| why: …» is an error.
+# Tool tests - `python -I -m unittest discover tools\tests`, when the commit changes a file of tools\.
 # The files read are the working tree's: the same as the commit's when it was made from them; another's unfinished
 # tool in the shared tree can fail the tool tests - its red names its test.
 # Last line «PRECOMMIT OK (<n> files, <s> s)» or «PRECOMMIT FAILED: <steps> (<s> s)»; exit 1 on a red step.
@@ -44,12 +49,36 @@ if ($Paths) {
         "--diff-filter=ACMR")).Lines)
 }
 $files = @($files | Where-Object { $_ -and $_ -notmatch '^(fatal|error|warning):' })
-$scripts = @($files | Where-Object { $_ -like "game/*.gd" })
+# The scripts the commit deletes: their rows of the ceilings go with them (no file to read, so only for the rules).
+$gone = @()
+if (-not $Paths) {
+    $range_args = if ($Commit) { @("HEAD", $Commit) } else { @("--cached") }
+    $gone = @((Invoke-Native "git" (@("-C", $root, "-c", "core.quotepath=off", "diff", "--name-only",
+        "--diff-filter=D") + $range_args)).Lines | Where-Object { $_ -like "game/*.gd" })
+}
+$scripts = @(@($files | Where-Object { $_ -like "game/*.gd" }) + $gone)
 $lists = @($files | Where-Object { $_ -match '^tools/(code_rules_[a-z_]+|layers|sublayers|knob_variants)\.txt$' })
 $range = if ($Commit) { " (HEAD..$Commit)" } else { "" }
 Write-Host ("precommit: {0} files, {1} scripts{2}" -f $files.Count, $scripts.Count, $range)
 
+if ($Commit) {
+    $step = [Diagnostics.Stopwatch]::StartNew()
+    $run = Invoke-Native "python" @((Join-Path $root "tools\commit_shape.py"), "--repo", $root, "--rev", $Commit,
+        "--head", "HEAD")
+    $run.Lines | Where-Object { $_ -match '^COMMIT SHAPE ERROR ' } | ForEach-Object { Write-Host "       $_" }
+    $last = @($run.Lines | Where-Object { $_ -match '^COMMIT SHAPE ' } | Select-Object -Last 1)
+    $ok = $run.Code -eq 0 -and $last.Count -gt 0
+    Write-Host ("[{0}] commit-shape ({1:N1} s): {2}" -f $(if ($ok) { "ok" } else { "FAIL" }), $step.Elapsed.TotalSeconds,
+        $(if ($last.Count -gt 0) { $last[0] } else { "no result (exit $($run.Code))" }))
+    if (-not $ok) { $failed += "commit-shape" }
+}
+
 $rules = Join-Path $root "tools\code_rules.py"
+# What a full run is told of the commit: its scripts (a count below its ceiling there is an error) and, when the
+# commit changes the ceilings, HEAD's to compare with (a ceiling only goes down).
+$about = @()
+if ($scripts.Count -gt 0) { $about += @("--touched", ($scripts -join ",")) }
+if ($lists -contains "tools/code_rules_ceilings.txt") { $about += @("--base-rev", "HEAD", "--repo", $root) }
 if ($scripts.Count -eq 0 -and $lists.Count -eq 0) {
     Write-Host "[skip] code-rules: no script of game/ and no list of tools/ in the commit"
 } else {
@@ -69,12 +98,12 @@ if ($scripts.Count -eq 0 -and $lists.Count -eq 0) {
         }
         $fast = $false
         $mode = "full on the commit's tree"
-        $run = Invoke-Native "python" @((Join-Path $snapshot "tools\code_rules.py"), "--root", $snapshot)
+        $run = Invoke-Native "python" (@((Join-Path $snapshot "tools\code_rules.py"), "--root", $snapshot) + $about)
         Remove-Item -Recurse -Force $snapshot -ErrorAction SilentlyContinue
     } elseif ($fast) {
         $run = Invoke-Native "python" @($rules, "--root", $root, "--fast", "--paths", ($scripts -join ","))
     } else {
-        $run = Invoke-Native "python" @($rules, "--root", $root)
+        $run = Invoke-Native "python" (@($rules, "--root", $root) + $about)
     }
     $last = @($run.Lines | Where-Object { $_ -match '^CODE RULES ' } | Select-Object -Last 1)
     $errors = @($run.Lines | Where-Object { $_ -match '^RULE ERROR ' })
@@ -82,7 +111,7 @@ if ($scripts.Count -eq 0 -and $lists.Count -eq 0) {
         # Both runs read the whole shared tree (a class list, the graph): only the errors that name a file of the
         # commit are its own; another's unfinished work is named, not counted (the lead, 23.12, task 112).
         $mine = @($errors | Where-Object { $line = $_
-            @($scripts | Where-Object { $line.Contains($_) }).Count -gt 0 })
+            $line -match '^RULE ERROR ceiling-up ' -or @($scripts | Where-Object { $line.Contains($_) }).Count -gt 0 })
         foreach ($line in @($errors | Where-Object { $mine -notcontains $_ })) { Write-Host "       not this commit's: $line" }
         $errors = $mine
     }

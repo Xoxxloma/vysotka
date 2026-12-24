@@ -6,6 +6,7 @@
 import contextlib
 import io
 import os
+import subprocess
 import sys
 import unittest
 
@@ -855,6 +856,43 @@ class CycleRules(unittest.TestCase):
         self.assertEqual(graph.cycles_of(tree, {}), ({}, []))
 
 
+class PathEdgeRule(unittest.TestCase):
+    """A script named by its path in a string is an edge the layers and the cycles do not see: counted per file,
+    but in the catalogs - the registries whose rows are the extension points (§14)."""
+
+    TEXT = "\n".join((
+        "extends \"res://art/base_look.gd\"",
+        "const LOOK := preload(\"res://art/a_look.gd\")",
+        "const HIDDEN := \"res://ui/game_hud.gd\"",
+        "const DECREES := \"res://run/decrees/%s.gd\"",
+        "func f() -> void:",
+        "\tvar a = load(\"res://art/b_look.gd\")",
+        "\tvar b = ResourceLoader.load(\"res://ui/hud.gd\")",
+        "\tvar c = load(TABLE.get(id, \"res://art/c_look.gd\"))",
+        "\tvar scene := \"res://enemies/creep.tscn\"",
+    ))
+
+    def test_catches_a_path_in_a_string_and_lets_by_what_the_graph_reads(self):
+        self.assertEqual(rule_lines(self.TEXT, "path-edge", "game/enemies/creep.gd"), [3, 4, 7, 8])
+
+    def test_a_catalogs_rows_are_not_counted(self):
+        for catalog in graph.PATH_CATALOGS:
+            self.assertEqual(rule_lines(self.TEXT, "path-edge", catalog), [])
+        self.assertIn("path-edge", code_rules.COUNTED)
+
+    def test_the_catalogs_paths_as_edges_show_the_knot_they_hide(self):
+        tree = tree_of({
+            "run/roles.gd": "class_name Roles\nextends RefCounted\nconst TABLE := {\n"
+                            "\t&\"creep\": [\"res://enemies/creep.tscn\", \"res://enemies/creep.gd\"],\n}\n",
+            "enemies/creep.gd": "extends Enemy\nvar d: RunDirector\n",
+            "enemies/enemy.gd": "class_name Enemy\nextends Node\n",
+            "run/run_director.gd": "class_name RunDirector\nextends Node\nvar r := Roles.TABLE\n",
+        })
+        layers = [("run/roles.gd", 1), ("enemies/*", 3), ("run/*", 5)]
+        self.assertEqual(graph.cycles_of(tree, {})[1], [])
+        self.assertEqual(graph.catalog_view(tree, layers), (1, 3, 1))
+
+
 class TestOnlyApiRule(unittest.TestCase):
     """A public function of the game no game code names but a test: an API made for the tests."""
 
@@ -869,6 +907,26 @@ class TestOnlyApiRule(unittest.TestCase):
             texts = {n: code_rules.read(os.path.join(root, n)) for n in names}
             tree = graph.Tree(names, texts, {n: code_rules.code_lines(t) for n, t in texts.items()})
             self.assertEqual(graph.test_only_api(tree, code_rules.scene_methods(root)), ["game/run/a.gd::debug_set"])
+
+    def test_one_more_in_a_file_is_past_its_ceiling_in_the_hooks_run_too(self):
+        """The count is the file's own: a function taken out of one file buys no new one in another, and the
+        hook's run (fast) sees it."""
+        with Scratch() as root:
+            plant(root, "game/run/a.gd", "extends Node\nfunc debug_set(x: int) -> void:\n\tpass\n"
+                                         "func debug_get() -> int:\n\treturn 1\n")
+            plant(root, "game/run/b.gd", "extends Node\nfunc probe() -> void:\n\tpass\n")
+            plant(root, "game/tests/test_a.gd", "extends TestCase\nfunc test_x() -> void:\n\ta.debug_set(1)\n"
+                                                "\ta.debug_get()\n\tb.probe()\n")
+            for only in (None, {"game/run/a.gd"}):
+                ratchets = code_rules.scan(root, [], None, only)[1]
+                self.assertEqual(ratchets[("test-only-api", "game/run/a.gd")], ["debug_get", "debug_set"])
+                self.assertEqual(("test-only-api", "game/run/b.gd") in ratchets, only is None)
+                out = ([], [], [])
+                # a.gd had one and b.gd had one: the tree's sum (2) would have let a.gd's second by.
+                code_rules.judge_ratchets(ratchets, {("test-only-api", "game/run/a.gd"): 1,
+                                                     ("test-only-api", "game/run/b.gd"): 1}, {"test-only-api"}, out)
+                self.assertEqual([e.split(":")[0] for e in out[0]], ["RULE ERROR test-only-api game/run/a.gd"])
+        self.assertNotIn("test-only-api", code_rules.WHOLE_TREE)
 
 
 class Ceilings(unittest.TestCase):
@@ -896,6 +954,95 @@ class Ceilings(unittest.TestCase):
         code_rules.judge_ratchets(counts, {("private", "game/run/a.gd"): 2}, {"private", "pub-size"}, out)
         self.assertEqual([e.split(":")[0] for e in out[0]],
                          ["RULE ERROR private game/run/a.gd", "RULE ERROR private game/run/new.gd"])
+
+    def test_a_count_below_its_ceiling_is_an_error_in_a_file_the_commit_touches(self):
+        counts = {("private", "game/run/a.gd"): [1], ("private", "game/run/b.gd"): [1]}
+        ceilings = {("private", "game/run/a.gd"): 3, ("private", "game/run/b.gd"): 3, ("private", "game/run/gone.gd"): 2,
+                    ("private", "game/run/c.gd"): 1}
+        out = ([], [], [])
+        code_rules.judge_ratchets(counts, ceilings, {"private"}, out, touched={"game/run/a.gd", "game/run/gone.gd"})
+        errors, _w, notes = out
+        self.assertEqual([e.split(":")[0] for e in errors], ["RULE ERROR ceiling-slack private game/run/a.gd",
+                                                             "RULE ERROR ceiling-slack private game/run/gone.gd"])
+        self.assertIn("--lower --paths game/run/a.gd", errors[0])
+        self.assertEqual([n.split(":")[0] for n in notes], ["RULE NOTE private game/run/b.gd", "RULE NOTE private game/run/c.gd"])
+        # No commit told (the gate's run): every slack is a note, as before.
+        out = ([], [], [])
+        code_rules.judge_ratchets(counts, ceilings, {"private"}, out)
+        self.assertEqual((out[0], len(out[2])), ([], 4))
+
+    def raises(self, now, base):
+        out = ([], [], [])
+        code_rules.judge_raises(code_rules.parse_ceiling_rows(now)[0], code_rules.parse_ceiling_rows(base)[0], out)
+        return [e.split(":")[0] for e in out[0]]
+
+    def test_a_ceiling_only_goes_down(self):
+        base = ("private | game/run/a.gd | 2 | game-developer | step 3\n"
+                "private | game/run/b.gd | 5 | game-developer | step 3 | why: the old reason\n")
+        # Lowered, kept, a row gone: fine.
+        self.assertEqual(self.raises("private | game/run/a.gd | 1 | game-developer | step 3\n", base), [])
+        self.assertEqual(self.raises(base, base), [])
+        # Raised with no reason; a new row with no reason (above the 0 of a target not listed).
+        self.assertEqual(self.raises("private | game/run/a.gd | 3 | game-developer | step 3\n"
+                                     "private | game/run/new.gd | 1 | game-developer | step 3\n", base),
+                         ["RULE ERROR ceiling-up private game/run/a.gd", "RULE ERROR ceiling-up private game/run/new.gd"])
+        # The reason in the row lets a raise and a new row by.
+        self.assertEqual(self.raises("private | game/run/a.gd | 3 | game-developer | step 3 | why: the lead, a moved part\n"
+                                     "private | game/run/new.gd | 1 | game-developer | step 3 | why: a new rule\n", base), [])
+        # The reason of an older raise does not pay for a new one.
+        self.assertEqual(self.raises("private | game/run/b.gd | 6 | game-developer | step 3 | why: the old reason\n", base),
+                         ["RULE ERROR ceiling-up private game/run/b.gd"])
+        self.assertEqual(self.raises("private | game/run/b.gd | 6 | game-developer | step 3 | why: a new one\n", base), [])
+        # An empty reason is none; pub-size is free up to PUB_FREE without a row.
+        self.assertEqual(self.raises("private | game/run/a.gd | 3 | game-developer | step 3 | why:\n", base),
+                         ["RULE ERROR ceiling-up private game/run/a.gd"])
+        self.assertEqual(self.raises("pub-size | game/run/a.gd | %d | game-developer | step 3\n" % graph.PUB_FREE, base), [])
+
+    def test_the_run_compares_the_ceilings_with_a_commits(self):
+        """--base-rev: the rows of the list against the rows of a commit of the git folder (--repo)."""
+        env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
+
+        def git(root, *args):
+            return subprocess.run(["git", "-C", root] + list(args), env=env, check=True, capture_output=True,
+                                  text=True).stdout.strip()
+
+        with Scratch() as root:
+            plant(root, "game/run/a.gd", "extends Node\nfunc f(e) -> void:\n\te._x = 1\n\te._y = 1\n")
+            plant(root, "game/run/a.gd.uid", "uid://a\n")
+            row = "private | game/run/a.gd | %d | game-developer | step 3%s\n"
+            plant(root, "tools/code_rules_ceilings.txt", row % (1, ""))
+            git(root, "init", "-q")
+            git(root, "add", "-A")
+            head = git(root, "commit-tree", git(root, "write-tree"), "-m", "one")
+            self.assertEqual(code_rules.base_ceilings(root, head)[("private", "game/run/a.gd")]["max"], 1)
+            self.assertIsNone(code_rules.base_ceilings(root, head + "^{tree}:game"))
+            results = []
+            for note in ("", " | why: the lead, the part came back"):
+                plant(root, "tools/code_rules_ceilings.txt", row % (2, note))
+                printed = io.StringIO()
+                with contextlib.redirect_stdout(printed):
+                    code = code_rules.main(["--root", root, "--base-rev", head])
+                results.append((code, "RULE ERROR ceiling-up private game/run/a.gd" in printed.getvalue()))
+        self.assertEqual(results, [(1, True), (0, False)])
+
+    def test_lower_by_paths_lowers_its_files_rows_alone_and_keeps_the_reasons(self):
+        with Scratch() as folder:
+            path = plant(folder, "code_rules_ceilings.txt",
+                         "step-done | plan | 0\n"
+                         "private | game/run/a.gd | 4 | game-developer | step 3 | why: the lead, a moved part\n"
+                         "private | game/run/b.gd | 4 | game-developer | step 3\n"
+                         "private | game/run/gone.gd | 2 | game-developer | step 3\n")
+            counts = {("private", "game/run/a.gd"): [1, 2], ("private", "game/run/b.gd"): [1]}
+            with contextlib.redirect_stdout(io.StringIO()):
+                code_rules.lower(folder, {}, counts, {"private"}, [], {"game/run/a.gd"})
+            rows_of = code_rules.load_ceiling_rows(path)[0]
+            self.assertEqual({k[1]: r["max"] for k, r in rows_of.items()},
+                             {"game/run/a.gd": 2, "game/run/b.gd": 4, "game/run/gone.gd": 2})
+            self.assertEqual(rows_of[("private", "game/run/a.gd")]["why"], "the lead, a moved part")
+            with contextlib.redirect_stdout(io.StringIO()):
+                code_rules.lower(folder, {}, counts, {"private"}, [])
+            self.assertEqual({k[1]: r["max"] for k, r in code_rules.load_ceiling_rows(path)[0].items()},
+                             {"game/run/a.gd": 2, "game/run/b.gd": 1})
 
     def test_every_step_is_of_the_plan(self):
         layers = [("enemies/*", 3), ("drum/*", 4), ("run/*", 5), ("rooms/*", 2), ("ui/*", 6)]
