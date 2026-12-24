@@ -1,4 +1,4 @@
-## Tier 4's hazards in one test hall with the game's camera, light, hero and a few creeps: the four shared ones in
+## Tier 4's hazards in one test hall with the game's camera, light, hero and a few creeps: the shared ones in
 ## the palace's look, three chandeliers, the footlights, a fly batten, two stage traps and a lift.
 ## Not a part of the game: nothing leads here, the export leaves art_test/* out.
 extends Node3D
@@ -14,7 +14,7 @@ const TRAP := preload("res://rooms/palace/stage_trap.gd")
 const SOURCE := &"palace_hazards_view"
 const HOLD := 100000.0
 ## The camera's places: the chandeliers, the footlights, the batten, the traps,
-## the shared four (west), the whole hall.
+## the shared ones (west), the whole hall.
 const FOCUS: Array[Vector3] = [
 	Vector3(0.0, 0.0, -2.5), Vector3(6.0, 0.0, -5.0), Vector3(0.0, 0.0, 3.0),
 	Vector3(-6.0, 0.0, -1.0), Vector3(-8.0, 0.0, -1.0), Vector3(0.0, 0.0, 0.0),
@@ -72,7 +72,6 @@ func _build_hall() -> void:
 	layout.player_spawn = Vector2(0.0, 7.5)
 	layout.panels = PackedVector2Array([Vector2(-14.0, -4.0)])
 	layout.pipes = PackedVector2Array([Vector2(14.0, 5.0)])
-	layout.hatches = [Rect2(-7.75, -10.0, 1.5, 1.5)] as Array[Rect2]
 	layout.barrels = PackedVector2Array([Vector2(-9.0, 6.0)])
 	_arena = Arena.new()
 	_arena.layout = layout
@@ -107,7 +106,7 @@ func _look_at(index: int) -> void:
 
 
 ## Keys: Space pause, 1-6 the camera on a hazard and its turn now (1 the chandeliers fall, 2 the footlights, 3 the
-## batten falls, 4 the traps open, 5 the shared four, 6 the whole hall), Esc quit.
+## batten falls, 4 the traps open, 5 the shared ones, 6 the whole hall), Esc quit.
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:

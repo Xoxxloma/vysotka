@@ -1,4 +1,4 @@
-## tier4.md §1.0 «Опасности Дворца»: the four shared hazards in the palace's look keep their rules; the chandelier
+## tier4.md §1.0 «Опасности Дворца»: the shared hazards in the palace's look keep their rules; the chandelier
 ## falls over open floor on its clock, warned, 35 to enemies in its circle (the hero none), then lies a cover
 ## and a switchboard, at most 4 lying. The numbers are tier4.md's.
 extends TestCase
@@ -37,7 +37,8 @@ func _hall(id: StringName = &"t4_hall", hazards: bool = false, dress: String = T
 	if hazards:
 		layout.panels = PackedVector2Array([Vector2(-12.0, -3.0)])
 		layout.pipes = PackedVector2Array([Vector2(12.0, 3.0)])
-		layout.hatches = [Rect2(-0.75, -8.0, 1.5, 1.5)] as Array[Rect2]
+		if dress != TierDef.PALACE_DRESS:
+			layout.hatches = [Rect2(-0.75, -8.0, 1.5, 1.5)] as Array[Rect2]
 		layout.barrels = PackedVector2Array([Vector2(-6.0, 4.0)])
 	_arena = Arena.new()
 	_arena.layout = layout
@@ -90,7 +91,7 @@ func test_the_numbers_are_tier4_md() -> bool:
 	return true
 
 
-# --- the shared four in the palace's look ---------------------------------------------
+# --- the shared ones in the palace's look ---------------------------------------------
 
 func test_the_shared_hazards_wear_the_palace_and_keep_their_rules() -> bool:
 	_hall(&"t4_banquet", true)
@@ -105,11 +106,6 @@ func test_the_shared_hazards_wear_the_palace_and_keep_their_rules() -> bool:
 	var crate := _target(RoomLayout.HAZARD_BARREL)
 	var stencil := crate.find_child("Stencil", true, false) as Label3D if crate != null else null
 	check(stencil != null and stencil.text.contains("ТОРЖЕСТВЕННОМУ"), "tier4.md: «К ТОРЖЕСТВЕННОМУ ВЕЧЕРУ» on the crate")
-	var hatch := _arena.get_node_or_null(^"Geometry/Hatch0")
-	check(hatch != null, "control: the hatch's pit")
-	if hatch != null:
-		check(hatch.get_node_or_null(^"Lid") == null, "no chute's iron lid in the palace")
-		check(hatch.get_node_or_null(^"PalaceHatch") != null, "the dumbwaiter's hatch over its pit")
 	# The rule as ever: a creep flung into the panel is out.
 	var panel := _target(RoomLayout.HAZARD_PANEL)
 	var creep := _enemy(CREEP_SCENE, Vector3(-9.0, 0.0, -3.0))
@@ -118,15 +114,6 @@ func test_the_shared_hazards_wear_the_palace_and_keep_their_rules() -> bool:
 	await seconds(0.6)
 	check(_took.has(RoomLayout.HAZARD_PANEL), "§2.17 the gilt panel takes a flung creep as the switchboard")
 	check(panel != null and not panel.is_ready(), "and rests")
-	return true
-
-
-func test_the_stage_s_hatch_is_the_prompter_s() -> bool:
-	_hall(&"t4_presidium", true)
-	await physics_frames(2)
-	var dress := _arena.get_node_or_null(^"Geometry/Hatch0/PalaceHatch")
-	check(dress != null, "control: the hatch dressed")
-	check_eq(PH.hatch_model(_arena.layout), PH.PROMPTER, "tier4.md: on the stage the prompter's box")
 	return true
 
 

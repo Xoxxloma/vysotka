@@ -70,9 +70,7 @@ static func build(arena: ArenaFrame, geometry: Node3D) -> void:
 		_add(geometry, barrel, dress)
 	for index in layout.hatches.size():
 		var inward := _wall_side(layout, layout.hatches[index])
-		var hatch := _hatch(layout.hatches[index], index, inward, hatch_lid(layout, layout.hatches[index], inward))
-		dress.dress_hatch(hatch, layout.hatches[index], inward, layout)
-		geometry.add_child(hatch)
+		geometry.add_child(_hatch(layout.hatches[index], index, inward, hatch_lid(layout, layout.hatches[index], inward)))
 	# §8с.5: the workshops' machines (Workshops) - the belts, the presses on their own timers, each from its
 	# own moment of the period.
 	for belt: Dictionary in layout.belts:

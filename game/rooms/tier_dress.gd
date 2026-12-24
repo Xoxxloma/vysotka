@@ -133,11 +133,6 @@ func takes_hatches() -> bool:
 	return true
 
 
-## Its own on a chute hatch (`hatch` its body, its pit `rect`, `inward` away from the wall).
-func dress_hatch(_hatch: Node3D, _rect: Rect2, _inward: Vector2, _layout: RoomLayout) -> void:
-	pass
-
-
 ## Its drops are clean openings where the edge has not fallen (§8ял.9 as the workshops' floor).
 func clean_drops() -> bool:
 	return false

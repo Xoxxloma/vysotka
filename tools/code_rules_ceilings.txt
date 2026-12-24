@@ -1693,7 +1693,6 @@ private | game/rooms/machine_press.gd | 3 | game-developer | step 4
 private | game/rooms/palace/chandelier_look.gd | 1 | game-developer | step 4
 private | game/rooms/palace/fly_batten.gd | 1 | game-developer | step 4
 private | game/rooms/palace/footlights.gd | 1 | game-developer | step 4
-private | game/rooms/palace/palace_hazards.gd | 1 | game-developer | step 4
 private | game/rooms/palace/stage_trap.gd | 1 | game-developer | step 4
 private | game/rooms/postal_rooms.gd | 3 | game-developer | step 4
 private | game/rooms/wall_dress.gd | 9 | game-developer | step 4

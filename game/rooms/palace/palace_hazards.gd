@@ -1,5 +1,5 @@
 ## Tier 4's hazards (docs/levels/tier4.md §1.0 «Опасности Дворца»): the one place of the t4/* knobs, and the palace's
-## look of tier 1's four shared hazards (EnvTarget rules unchanged) - models from art/props/palace_<name>/ or
+## look of tier 1's shared hazards (EnvTarget rules unchanged; no chute hatches here) - models from art/props/palace_<name>/ or
 ## stand-ins (palace_stand_ins.gd). The palace's dress (TierDress) gives each its model on a tier 4 place. No class_name: preload it.
 extends RefCounted
 
@@ -31,8 +31,6 @@ const TUNING: Dictionary[StringName, float] = {
 const PANEL := "palace_panel_switch"
 const GRILLE := "palace_cooling_grille"
 const CRATE := "palace_fireworks_crate"
-const DUMBWAITER := "palace_dumbwaiter_hatch"
-const PROMPTER := "palace_prompter_box"
 ## The model each kind wears on tier 4.
 const MODELS: Dictionary[StringName, String] = {
 	RoomLayout.HAZARD_PANEL: PANEL, RoomLayout.HAZARD_PIPE: GRILLE, RoomLayout.HAZARD_BARREL: CRATE,
@@ -42,11 +40,7 @@ const LOOKS: Dictionary[String, Array] = {
 	PANEL: [Vector3(1.2, 2.4, 0.4), 0.0],
 	GRILLE: [Vector3(1.0, 1.4, 0.3), 0.2],
 	CRATE: [Vector3(0.8, 0.6, 0.6), 0.0],
-	DUMBWAITER: [Vector3(1.2, 1.2, 0.3), 0.7],
-	PROMPTER: [Vector3(1.2, 0.8, 1.0), 0.0],
 }
-## The places of the stage (their ids hold one of these): the hatch is the prompter's.
-const STAGE_PLACES: Array[String] = ["presidium", "stage"]
 ## The crate's stencil (strings.csv): its text's key, its look - a worn light grey, no signal colour.
 const STENCIL_KEY := &"CAPTION_T4_SALUTE"
 const STENCIL_COLOR := Color(0.72, 0.71, 0.67)
@@ -74,45 +68,6 @@ static func stand_in(model: String, size: Vector3) -> Node3D:
 	if not LOOKS.has(model) or PropModels.scene_of(model) != null:
 		return null
 	return STAND_INS.make(model, size)
-
-
-## The hatch's model on tier 4: the prompter's box on the stage, else the dumbwaiter's.
-static func hatch_model(layout: RoomLayout) -> String:
-	var id := String(layout.id) if layout != null else ""
-	for place in STAGE_PLACES:
-		if id.contains(place):
-			return PROMPTER
-	return DUMBWAITER
-
-
-## Tier 4's chute hatch: the pit stays (EnvTargets._hatch: its frame, its well,
-## its rungs), the chute's iron lid goes; the dumbwaiter's hatch on the wall over
-## it, or the prompter's box at the wall beside it on the stage. `body` the
-## hatch's (its centre the pit's), `inward` away from the wall.
-static func dress_hatch(body: Node3D, rect: Rect2, inward: Vector2, layout: RoomLayout) -> void:
-	var lid := body.get_node_or_null(^"Lid")
-	if lid != null:
-		body.remove_child(lid)
-		lid.free()
-	var model := hatch_model(layout)
-	var look: Array = look_of(model)
-	var size: Vector3 = look[0]
-	var reach := absf(inward.x) * rect.size.x + absf(inward.y) * rect.size.y
-	var along := Vector2(-inward.y, inward.x)
-	var width := absf(along.x) * rect.size.x + absf(along.y) * rect.size.y
-	# Its back to the wall (the pit's wall side).
-	var at := -inward * reach * 0.5 + inward * size.z * 0.5
-	if model == PROMPTER:
-		# Beside the pit along the wall.
-		at += along * (width * 0.5 + size.x * 0.5 + 0.1)
-	var holder := EnvTarget._model(model, size)
-	if holder == null:
-		holder = STAND_INS.make(model, size)
-	holder.name = "PalaceHatch"
-	var floor_y := -ArenaFrame.WALL_HEIGHT * 0.5
-	holder.position = Vector3(at.x, floor_y + float(look[1]), at.y)
-	holder.rotation.y = atan2(inward.x, inward.y)
-	body.add_child(holder)
 
 
 ## The crate's stencil on its front (the EnvTarget's body, its first child: it

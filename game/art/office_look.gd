@@ -35,6 +35,11 @@ func lift_look() -> LiftLook:
 	return _lift
 
 
+## A chute hatch in the corridor's floor is foreign to it (tier3.md).
+func takes_hatches() -> bool:
+	return false
+
+
 func hazard_model(kind: StringName) -> String:
 	return HAZARDS.model_of(kind)
 

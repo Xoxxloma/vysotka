@@ -1,6 +1,7 @@
 ## The lifts of tiers 3 and 4 (docs/levels/tier3.md, tier4.md; design.md §2.12): the Institution's and the Palace's
 ## own in every place of theirs with a shaft - no yellow-black markings, no blinking lamp, no cargo; the floor's
-## arrow says a lift is coming; the doors on the wall are never by a way out; the cabin goes by clear of them.
+## arrow says a lift is coming; the doors on the wall are never by a way out; the cabin goes by clear of them. And no
+## chute hatch in their floors, with as many places to throw into (§2.16).
 extends TestCase
 
 const PERIOD := 0.2
@@ -80,6 +81,18 @@ func _check_room(arena: Arena, label: String) -> int:
 ## Where the arrow of `dial` stands: -1 the lowest floor .. 1 the highest.
 func _pointed(dial: DIAL) -> float:
 	return -(dial.get_node(DIAL.ARROW) as Node3D).rotation.z / DIAL.LEAN
+
+
+func test_no_chute_hatch_in_their_floors() -> bool:
+	for tier: int in [3, 4]:
+		for path: StringName in [RoomTemplates.PATH_STAIRS, RoomTemplates.PATH_VENT, RoomTemplates.PATH_FLATS]:
+			for id in RoomTemplates.tier_pool(path, tier):
+				for mirrored: bool in [false, true]:
+					var layout := RoomTemplates.make(id, mirrored)
+					check(layout.hatches.is_empty(), "%s: no chute hatch in its floor" % id)
+					var into := layout.panels.size() + layout.pipes.size() + layout.barrels.size() + layout.drops.size()
+					check(into >= 2, "%s: two places or more to throw into besides the shaft: %d" % [id, into])
+	return true
 
 
 func test_the_arrow_crawls_before_the_pass() -> bool:

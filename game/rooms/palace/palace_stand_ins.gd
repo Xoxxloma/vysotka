@@ -34,10 +34,6 @@ static func make(model: String, size: Vector3) -> Node3D:
 			_grille(holder, size)
 		"palace_fireworks_crate":
 			_crate(holder, size)
-		"palace_dumbwaiter_hatch":
-			_dumbwaiter(holder, size)
-		"palace_prompter_box":
-			_prompter(holder, size)
 		_:
 			holder.add_child(box("Body", size, Vector3(0.0, size.y * 0.5, 0.0), COLOR_GRAPHITE))
 	return holder
@@ -88,26 +84,6 @@ static func _crate(holder: Node3D, size: Vector3) -> void:
 		mesh.mesh = tube
 		mesh.position = Vector3((float(index % 3) - 1.0) * 0.18, size.y * 0.85 + tube.height * 0.5 - 0.05, (floorf(index / 3.0) - 0.5) * 0.18)
 		holder.add_child(mesh)
-
-
-## A dumbwaiter's hatch in a wall: a gilt frame, a grey steel door slid half up.
-static func _dumbwaiter(holder: Node3D, size: Vector3) -> void:
-	holder.add_child(box("Back", Vector3(size.x, size.y, size.z * 0.4), Vector3(0.0, size.y * 0.5, -size.z * 0.3), COLOR_GRAPHITE))
-	_frame(holder, Vector2(size.x, size.y), 0.0, 0.0)
-	holder.add_child(box("Door", Vector3(size.x - GILT_BAND * 2.0, size.y * 0.45, 0.04), Vector3(0.0, size.y * 0.72, 0.0), COLOR_STEEL))
-
-
-## A low box of dark wood with a curved hood (a slab tilted) over a small
-## screen of cold white.
-static func _prompter(holder: Node3D, size: Vector3) -> void:
-	holder.add_child(box("Box", Vector3(size.x * 0.8, size.y * 0.75, size.z * 0.8), Vector3(0.0, size.y * 0.375, 0.0), COLOR_WOOD))
-	var hood := box("Hood", Vector3(size.x, 0.06, size.z * 0.7), Vector3(0.0, size.y * 0.9, -size.z * 0.05), COLOR_WOOD)
-	hood.rotation.x = -0.35
-	holder.add_child(hood)
-	var screen := box("Screen", Vector3(size.x * 0.45, 0.2, 0.03), Vector3(0.0, size.y * 0.8, size.z * 0.2), COLOR_COLD)
-	screen.material_override = glow(COLOR_COLD)
-	holder.add_child(screen)
-	holder.add_child(box("Rim", Vector3(size.x * 0.84, GILT_BAND, size.z * 0.84), Vector3(0.0, size.y * 0.75, 0.0), COLOR_GILT))
 
 
 ## A gilt frame round a wall thing of `size` (x, height), its face at `z`,

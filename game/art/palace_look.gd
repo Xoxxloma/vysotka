@@ -235,8 +235,9 @@ func dress_hazard(hazard: Node3D) -> void:
 		HAZARDS.stencil(target)
 
 
-func dress_hatch(hatch: Node3D, rect: Rect2, inward: Vector2, layout: RoomLayout) -> void:
-	HAZARDS.dress_hatch(hatch, rect, inward, layout)
+## A chute hatch in a marble floor is foreign to it (tier4.md §1.0).
+func takes_hatches() -> bool:
+	return false
 
 
 ## As tier 2's (tier4.md §1.0).
