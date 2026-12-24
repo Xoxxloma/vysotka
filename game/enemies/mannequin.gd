@@ -100,6 +100,7 @@ func _place() -> Vector3:
 func _process(delta: float) -> void:
 	if _pivot == null:
 		return
+	delta *= WorldTime.of(self)  # §8яо.2: the world's step, a frame's (a push leans it in the hero's time)
 	if _down:
 		_fallen += delta
 		_pivot.quaternion = _tilt(_falls, minf(ease(minf(_fallen / FALL_SEC, 1.0), 2.0) * PI * 0.48, _room_to_fall()))
