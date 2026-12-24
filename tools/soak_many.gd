@@ -36,6 +36,9 @@
 # autoloads exist (tools/soak.gd). The bot and the run's nodes are reached by name.
 extends SceneTree
 
+## Its user:// only under .logs (engineering §9.4): the runner's check.
+const RUNNER := preload("res://tests/test_runner.gd")
+
 const EXIT_STUCK := 3
 ## The run's states (RunDirector extends it): their names for the log.
 const RUN_LIVE := preload("res://run/run_live.gd")
@@ -754,6 +757,8 @@ class Watcher:
 
 
 func _initialize() -> void:
+	if RUNNER.refuses_user_dir(self):
+		return
 	var run_seed := 1
 	var raw := false
 	var stuck_sec := 60.0

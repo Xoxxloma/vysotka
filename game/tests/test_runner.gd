@@ -56,11 +56,7 @@ var _release_above: float = RELEASE_ABOVE_MB
 
 func _initialize() -> void:
 	await process_frame
-	# engineering §9.4, §8.5: never the played game's user:// (its saves, run logs and settings beside the tests' files).
-	if not private_user_dir(OS.get_user_data_dir()):
-		printerr("FAIL user:// is %s, not under a .logs folder: the tests would write into the played game's own folder"
-				% OS.get_user_data_dir() + " - set APPDATA to an absolute folder under .logs\\<role>\\ (tools\\check.ps1 does)")
-		quit(2)
+	if refuses_user_dir(self):
 		return
 	var filter := ""
 	var user_args := OS.get_cmdline_user_args()
@@ -105,6 +101,19 @@ func _initialize() -> void:
 	if WorldClock.current() != null:
 		WorldClock.current().leave()
 	quit(1 if _failed > 0 else 0)
+
+
+## engineering §9.4, §8.5: a run that would write into the played game's user:// (its saves, run logs and settings
+## beside the run's files) ends at once - «FAIL user:// is ...», exit 2; true when it did (the caller returns). The
+## tests and the tools/*.gd that run the game (the bot, the smoke run, the bench, the sheets) call it first.
+static func refuses_user_dir(tree: SceneTree) -> bool:
+	var dir := OS.get_user_data_dir()
+	if private_user_dir(dir):
+		return false
+	printerr("FAIL user:// is %s, not under a .logs folder: the run would write into the played game's own folder" % dir
+			+ " - set APPDATA to an absolute folder under .logs\\<role>\\ (tools\\check.ps1 does)")
+	tree.quit(2)
+	return true
 
 
 ## True when `path` (user://, OS.get_user_data_dir()) is a folder under a .logs folder - a run's own, not the

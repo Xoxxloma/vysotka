@@ -36,6 +36,9 @@
 # autoloads exist): the game's scripts are reached by load(), call() and get().
 extends SceneTree
 
+## Its user:// only under .logs (engineering §9.4): the runner's check.
+const RUNNER := preload("res://tests/test_runner.gd")
+
 const CAST: Array = [
 	["hero", "res://player/player.tscn", &"player/speed"],
 	["creep", "res://enemies/creep.tscn", &"creep/speed"],
@@ -125,6 +128,8 @@ var _side_cam: Camera3D
 
 
 func _initialize() -> void:
+	if RUNNER.refuses_user_dir(self):
+		return
 	create_timer(5400.0, true, false, true).timeout.connect(quit.bind(3))
 	for argument in OS.get_cmdline_user_args():
 		var pair := argument.split("=", true, 1)

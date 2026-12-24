@@ -16,8 +16,13 @@
 # compile with "Identifier not found: Events". The bot is loaded at run time.
 extends SceneTree
 
+## Its user:// only under .logs (engineering §9.4): the runner's check.
+const RUNNER := preload("res://tests/test_runner.gd")
+
 
 func _initialize() -> void:
+	if RUNNER.refuses_user_dir(self):
+		return
 	var seeds: Array[int] = [1, 2]
 	var raw_seeds: Array[int] = []
 	var room_limit := 180.0

@@ -26,6 +26,9 @@
 # autoloads exist): the game's scripts are loaded at run time.
 extends SceneTree
 
+## Its user:// only under .logs (engineering §9.4): the runner's check.
+const RUNNER := preload("res://tests/test_runner.gd")
+
 ## The run's states (RunDirector extends it).
 const RUN_LIVE := preload("res://run/run_live.gd")
 const SITUATIONS := ["fight", "horde", "horde_psy75", "boss", "shelter", "workshop", "brigade", "roof", "flats", "worst", "brigade_worst", "route"]
@@ -82,6 +85,8 @@ var _stand := 0.0
 
 
 func _initialize() -> void:
+	if RUNNER.refuses_user_dir(self):
+		return
 	for argument in OS.get_cmdline_user_args():
 		var parts := argument.split("=", true, 1)
 		if parts.size() != 2:

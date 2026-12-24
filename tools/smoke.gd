@@ -3,8 +3,13 @@
 #   godot --headless --path game --fixed-fps 60 --script <abs>/tools/smoke.gd -- [frames]
 extends SceneTree
 
+## Its user:// only under .logs (engineering §9.4): the runner's check.
+const RUNNER := preload("res://tests/test_runner.gd")
+
 
 func _initialize() -> void:
+	if RUNNER.refuses_user_dir(self):
+		return
 	var frame_count := 300
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty():
