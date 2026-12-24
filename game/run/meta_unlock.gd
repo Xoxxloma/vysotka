@@ -37,7 +37,7 @@ static func top_tier() -> int:
 ## Lays it all in the save; Events.meta_changed once more after. Every step of every shelter
 ## row made and sold (MetaPresets 100, its file copy kept as for F1's presets); the tier reached
 ## up to top_tier(), so the rows of the tiers below stand bought, not locked; the teacher's tasks
-## of the pages sold done; the breakthroughs at MetaStore.BREAKTHROUGHS_MAX; a win over every
+## of the pages sold done, the deeds its rows wait for too; the breakthroughs at MetaStore.BREAKTHROUGHS_MAX; a win over every
 ## tier's boss counted (CardLevels.WINS: the cards' stage the top; the tiers' alarms as they were). The scrap, the knobs, the story's
 ## other keys stay.
 static func apply() -> void:
@@ -46,6 +46,7 @@ static func apply() -> void:
 	for row: Dictionary in TeacherTasks.TASKS:
 		if int(row["page"]) <= TeacherTasks.PAGES_SOLD:
 			MetaStore.add_task_done(row["id"])
+	MetaPerks.DEEDS.do_all()
 	MetaStore.set_breakthroughs(MetaStore.BREAKTHROUGHS_MAX)
 	var wins := {}
 	for tier in range(1, CARD_LEVELS.STAGE_TOP + 1):

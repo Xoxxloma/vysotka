@@ -4,16 +4,19 @@
 ## No class_name: preload("res://run/director/endings.gd").
 extends RefCounted
 
+const DEEDS := preload("res://run/deeds.gd")
 const EndingsPort := preload("res://run/director/endings_port.gd")
 
 var port: EndingsPort
 ## The run's end for its summary and the three's lines (ShelterTalks): who killed the hero - his name
-## and his kind; the rooms done and the psychosis as it ended (§8н.8); its highest (0..100).
+## and his kind; the rooms done and the psychosis as it ended (§8н.8); its highest (0..100) and its
+## highest over the floor of the moment.
 var killer: String = ""
 var killer_kind: String = ""
 var rooms_done: int = 0
 var psychosis_at_end: float = 0.0
 var psychosis_peak: float = 0.0
+var psychosis_over_peak: float = 0.0
 
 
 func _init(p_port: EndingsPort) -> void:
@@ -27,11 +30,13 @@ func new_run() -> void:
 	rooms_done = 0
 	psychosis_at_end = 0.0
 	psychosis_peak = 0.0
+	psychosis_over_peak = 0.0
 
 
-## The run's psychosis now (`total`), its highest kept.
-func track_psychosis(total: float) -> void:
+## The run's psychosis now (`total`, `over` its floor), the highest of both kept.
+func track_psychosis(total: float, over: float) -> void:
 	psychosis_peak = maxf(psychosis_peak, total)
+	psychosis_over_peak = maxf(psychosis_over_peak, over)
 
 
 ## Rules §8н.3: the run left for the menu - nobody killed the hero.
@@ -83,6 +88,8 @@ func close_run(victory: bool, fighting: bool, rooms_before: int, psychosis_now: 
 	psychosis_at_end = psychosis_now
 	psychosis_peak = maxf(psychosis_peak, psychosis_at_end)
 	MetaStore.add_story_return()
+	# §8л.3: what the run reached opens its rows of the shelter's shop.
+	DEEDS.reach(run, DEEDS.PSYCHOSIS_OVER, psychosis_over_peak)
 	# Rules §8о.2: what the run was, for the lines that must be true, and how it ended, for the three's lines
 	# (ShelterTalks).
 	MetaStore.note_run_end("victory" if victory else "death", rooms_done, run.scrap, {

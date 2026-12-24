@@ -18,6 +18,8 @@ const SHORT := &"short"
 const DONE := &"done"
 const LOCKED := &"locked"
 const SOON := &"soon"
+## What a run must reach once for a row to be sold (§8л.3).
+const DEEDS := preload("res://run/deeds.gd")
 ## The kind of a purchase: a power step or an option.
 const POWER := &"power"
 const OPTION := &"option"
@@ -297,6 +299,7 @@ static func register() -> void:
 	for id: StringName in PRICES:
 		for step in PRICES[id].size():
 			price_of(id, step + 1)
+	DEEDS.register()
 
 
 ## True when what is bought acts in a run: `meta/enabled` 1.
@@ -353,6 +356,8 @@ static func state(id: StringName) -> StringName:
 	var bought := MetaStore.steps(id)
 	if not def[5] or opens_on(id) > MetaStore.tier_reached():
 		return LOCKED
+	if bought == 0 and DEEDS.waiting(id) != null:
+		return LOCKED
 	if bought >= int(def[3]):
 		return SOON if bought < int(def[4]) else DONE
 	return SHORT if MetaStore.scrap() < price_of(id, bought + 1) else BUY
@@ -362,7 +367,8 @@ static func state(id: StringName) -> StringName:
 ## {id, title, line, bought, steps, price, state, tier, kind}. `line` the effect
 ## of the next step (of the last when all are bought), `steps` all there are
 ## (the notebook's 5), `price` the next step's (0 when there is none), `tier`
-## the tier a locked one opens on (0 else).
+## the tier a locked one opens on (0 else), `note` the deed a row of a tier reached
+## waits for in words (§8л.3; "" none).
 static func rows(who: StringName) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for id: StringName in ROWS.get(who, []):
@@ -370,6 +376,7 @@ static func rows(who: StringName) -> Array[Dictionary]:
 		var bought := MetaStore.steps(id)
 		var now := state(id)
 		var next := mini(bought + 1, int(def[4]))
+		var deed := DEEDS.waiting(id) if now == LOCKED and opens_on(id) <= MetaStore.tier_reached() else null
 		out.append({
 			"id": id,
 			"title": def[0],
@@ -379,6 +386,7 @@ static func rows(who: StringName) -> Array[Dictionary]:
 			"price": price_of(id, bought + 1) if now != DONE and now != SOON else 0,
 			"state": now,
 			"tier": opens_on(id) if now == LOCKED else 0,
+			"note": DEEDS.words(deed) if deed != null else "",
 			"kind": def[1],
 		})
 	return out
@@ -416,10 +424,11 @@ static func open_tier(tier: int) -> void:
 	Events.meta_changed.emit()
 
 
-## F1 «сбросить мету» (§8л.8): the purchases, the tasks and the tier wiped; the
+## F1 «сбросить мету» (§8л.8): the purchases, the tasks, the tier and the deeds wiped; the
 ## scrap kept (the scrap paid is not given back).
 static func wipe() -> void:
 	MetaStore.wipe_progress()
+	MetaStore.wipe_section(DEEDS.SECTION)
 	Events.meta_changed.emit()
 
 

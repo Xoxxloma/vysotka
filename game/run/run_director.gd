@@ -309,7 +309,7 @@ func _physics_process(delta: float) -> void:
 		if is_instance_valid(services.decrees.decree) and services.decrees.decree.is_begun():
 			services.decrees.decree.tick(delta)
 		if ctx.drum != null:
-			services.endings.track_psychosis(ctx.drum.psychosis_total())
+			services.endings.track_psychosis(ctx.drum.psychosis_total(), ctx.drum.psychosis_over_floor())
 	services.fight.update_drum()
 	services.talks.tick_house_plate(delta)
 	services.fight.tick_nanorem(delta)
