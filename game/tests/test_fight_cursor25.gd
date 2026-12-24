@@ -14,11 +14,6 @@ var _size: int = Settings.CURSOR_MEDIUM
 var _device: StringName = &"keyboard"
 
 
-## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
-## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
-func pinned() -> Dictionary:
-	return {&"drum/wheel": 0.0}
-
 
 func cleanup() -> void:
 	tree.paused = false
@@ -87,13 +82,6 @@ func test_the_open_ring_by_the_drum() -> bool:
 	shown = _cursor.shown
 	check_eq(shown.get("ring"), FightCursor.TEAL_REST, "§8яд recharging: the ring dim")
 	check(not shown.get("glow", true), "no glow")
-	check(shown.get("hollow", false) and shown.get("dot") == FightCursor.GREY, "§8яд.5б a passive next: the dot grey, hollow (a misfire ahead)")
-	# §8яд.7: charged with the misfire still ahead - dim, as the fist is dark.
-	_controller.advance(_controller.cooldown_left() + 0.01)
-	await physics_frames(1)
-	check(_controller.can_act() and _cursor.shown.get("hollow", false), "control: charged, the misfire ahead")
-	check(_cursor.shown.get("ring") == FightCursor.TEAL_REST and not _cursor.shown.get("glow", true), "§8яд.7 a misfire ahead: the ring dim, no glow")
-	check_eq(DrumLoop.glow_of(_controller), DrumLoop.Glow.NONE, "control: the fist dark")
 	for chamber in _controller.drum.chamber_count():
 		if _controller.drum.module_at(chamber) == &"chain":
 			_controller.drum.hammer = chamber
@@ -109,6 +97,16 @@ func test_the_open_ring_by_the_drum() -> bool:
 	_controller.combat_active = false
 	await physics_frames(1)
 	check(_cursor.shown.get("dot") == null and _cursor.shown.get("kind") == FightCursor.Kind.RETICLE, "no fight in the room: the ring, no dot")
+	# §8яу.51: a drum with no firing chamber - the passive one next: the dot grey, hollow (a misfire ahead); §8яд.7
+	# charged with it ahead - dim, as the fist is dark.
+	_controller.combat_active = true
+	_controller.drum.setup_chambers([&"kinetic", Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY] as Array[StringName])
+	_controller.advance(_controller.cooldown_left() + 0.01)
+	await physics_frames(2)
+	check(_controller.can_act() and _cursor.shown.get("hollow", false) and _cursor.shown.get("dot") == FightCursor.GREY, "§8яд.5б a passive next: the dot grey, hollow (a misfire ahead)")
+	check(_cursor.shown.get("ring") == FightCursor.TEAL_REST and not _cursor.shown.get("glow", true), "§8яд.7 a misfire ahead: the ring dim, no glow")
+	check_eq(DrumLoop.glow_of(_controller), DrumLoop.Glow.NONE, "control: the fist dark")
+	_controller.combat_active = false
 	# Two frames: a frame's process_frame comes before its nodes' _process.
 	tree.paused = true
 	await frames(2)

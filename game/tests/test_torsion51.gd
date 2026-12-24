@@ -57,11 +57,6 @@ var _fired: Array[ShotResult] = []
 var _stops: Array[float] = []
 
 
-## Вариант без вертушки (§8в п.48, `drum/wheel` 0): тест стреляет модулем через Q (§8яу.12), под вертушкой Q молчит
-## (п.52).
-func pinned() -> Dictionary:
-	return {&"drum/wheel": 0.0}
-
 
 func cleanup() -> void:
 	for action: StringName in [&"punch", &"dash", &"grab"]:
@@ -216,7 +211,7 @@ func test_the_charged_drum_changes_nothing() -> bool:
 	return true
 
 
-func test_a_throw_and_q_spend_none() -> bool:
+func test_a_throw_spends_none() -> bool:
 	await _stage(&"heartburst")
 	Upgrades.apply({&"torsion": 1})
 	_blow(false, "the first")
@@ -231,14 +226,8 @@ func test_a_throw_and_q_spend_none() -> bool:
 	check_eq(_modules_fired(), [&"heartburst"] as Array[StringName], "control: «Синтез» thrown")
 	check_eq(_strike.blows, 1, "control: no blow of the fist")
 	check(_strike.torsion_share() >= 0.25, "§8яс.11а a throw spends none (%.2f)" % _strike.torsion_share())
-	# Q's shot, the drum charged again (its recharge pinned 1 s).
-	await seconds(1.1)
-	_fired.clear()
-	check(_controller.dry_click(), "control: Q fired")
-	check(_fired.size() == 1 and StringName(_fired[0].via) == DrumController.VIA_Q, "control: Q's shot")
-	check(_strike.blows == 1 and _strike.torsion_share() >= 0.5, "Q's shot spends none (%.2f)" % _strike.torsion_share())
-	# Q holds the hero `drum/skip_lock`; then the blow.
-	await seconds(Tuning.f(&"drum/skip_lock", 0.0) + 0.1)
+	# As long as a shot more and its pause took: the next blow carries all of it.
+	await seconds(1.55)
 	await _put_back()
 	check(_blow(false, "after them") >= SOLO * (1.0 + GAIN * 0.5), "the next blow carries all the time since the last blow")
 	return true

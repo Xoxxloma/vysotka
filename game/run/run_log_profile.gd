@@ -28,7 +28,7 @@ const COLS: Dictionary = {
 	"blow": ["t", "tag", "damage", "overkill", "role"],
 	# §8яш.1: a wall's blow and one flown into another (both bodies).
 	"slam": ["t", "tag", "damage", "role", "by_hero"],
-	# `drum/wheel`: a click of the wheel - by Q (1) or by
+	# The wheel's click (§8яу.48-55) - by Q (1) or by
 	# itself (0), the chamber that stood, how long, F's shots on it.
 	"click": ["t", "q", "module", "stood", "shots"],
 }

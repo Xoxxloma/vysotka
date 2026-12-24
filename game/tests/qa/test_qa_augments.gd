@@ -30,12 +30,10 @@ const CARD_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3]
 const CHAMBER_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7]
 
 
-## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
-## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
 ## §8яс.14: step 1 (`upgrade/styles_step` 1; the game's is 2) - the test of step 1's caps, pool or chambers
 ## (§8яс.10: step 2 has no caps, its own cards and augments).
 func pinned() -> Dictionary:
-	return super().merged({&"drum/wheel": 0.0}).merged({&"upgrade/styles_step": 1.0})
+	return super().merged({&"upgrade/styles_step": 1.0})
 
 
 static func global_script(name: StringName) -> Script:
@@ -495,42 +493,6 @@ func test_the_module_before_the_climb_is_an_active_but_the_wave() -> bool:
 	check(seen.size() >= 6, "§8b.17 24 runs bring six different actives at least: %s" % [seen])
 	for id in seen:
 		check(ACTIVES.has(id), "§8b.17 %s is an active of the pool" % id)
-	return true
-
-
-## 24: in a room's record - a passive's misfires (by F and, §8яу.12, by Q's random shot) in the loop. §8яу.33: each shot says its key (via f / q).
-func test_the_room_records_the_passive_misfires_and_steps() -> bool:
-	_use_test_meta()
-	await start_main(9406, QUIET)
-	no_hit_stop()
-	await stage()
-	spawn(&"creep", player.global_position + _inward() * 10.0)
-	await physics_frames(3)
-	drum.install(1, &"kinetic")
-	drum.install(2, &"lunge")
-	# F: wave - kinetic (a misfire) - lunge - wave - kinetic (a misfire); then Q three times, drawn.
-	for i in 5:
-		if not drum.is_ready():
-			drum.advance(drum.cooldown_left() + 0.001)
-		await tap(&"drum_fire")
-		await game_seconds(0.5)
-	var by_q := 0
-	var from := fired.size()
-	for i in 3:
-		if not drum.is_ready():
-			drum.advance(drum.cooldown_left() + 0.001)
-		await tap(&"drum_click")
-		await game_seconds(0.5)
-	for shot in fired.slice(from):
-		if shot.module == &"kinetic":
-			by_q += 1
-	check_eq(fired.size() - from, 3, "control: three Q's shots")
-	var room := _room_record()
-	check_eq(int(room.get("passive_misfires", -1)), 2 + by_q, "§8b.24 the passive's misfires counted: two by F, %d by Q" % by_q)
-	var vias: Array = (room.get("shots", []) as Array).map(func(s: Dictionary) -> String: return String(s.get("via", "")))
-	check_eq(vias, ["f", "f", "f", "f", "f", "q", "q", "q"], "§8яу.33 each shot's key in the record")
-	await finish()
-	_drop_test_meta()
 	return true
 
 

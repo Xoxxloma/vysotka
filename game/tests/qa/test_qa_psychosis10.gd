@@ -17,10 +17,8 @@ var _centre := Vector3.ZERO
 
 
 ## No psychosis ladder (psychosis/ladder 0): this file's own numbers at a psychosis level; the ladder's steps are test_psychosis_ladder58's.
-## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
-## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
 func pinned() -> Dictionary:
-	return {&"psychosis/ladder": 0.0, &"drum/wheel": 0.0}
+	return {&"psychosis/ladder": 0.0}
 
 
 func _setup(run_seed: int, knobs: Dictionary = {}, staged: bool = true) -> void:
@@ -132,8 +130,7 @@ func _ready_drum() -> void:
 	await physics_frames(1)
 
 
-## The hammer put on the chamber `chamber` (0-based), the drum charged (Q draws at random since
-## §8яу.12: it no longer steps).
+## The hammer put on the chamber `chamber` (0-based), the drum charged (the wheel holds it, §8яу.50).
 func _to_chamber(chamber: int) -> bool:
 	drum.drum.hammer = chamber
 	await _ready_drum()
@@ -141,8 +138,7 @@ func _to_chamber(chamber: int) -> bool:
 
 
 ## §8яу.4, 7: the charged strike's shots - a plain active one (the wave) 0, an overclocked active one
-## («Разрядник») +10, a plain passive's misfire («Кинетик») 0; «Пятилетка» installed «overclocked» stays plain,
-## its misfire 0 (§8яу.4а); Q's shot of an overclocked one +10 too; the fists 0.
+## («Разрядник») +10; «Пятилетка» installed «overclocked» stays plain (§8яу.4а); the fists 0.
 func test_psychosis_by_choice_overclocked_shots_and_misfires() -> bool:
 	await _setup(10501)
 	var bag := await _enemy(&"creep", _centre + Vector3.RIGHT * 1.5)
@@ -151,7 +147,8 @@ func test_psychosis_by_choice_overclocked_shots_and_misfires() -> bool:
 	drum.install(3, &"five_year", true)
 	await physics_frames(2)
 	check(drum.drum.is_overclocked_chamber(1) and not drum.drum.is_overclocked_chamber(3) and not drum.drum.is_overclocked_chamber(2), "control: «Разрядник» overclocked; «Кинетик» plain, «Пятилетка» too (§8яу.4а)")
-	for row: Array in [[0, 0.0, "the wave, plain"], [1, 10.0, "«Разрядник» overclocked"], [2, 0.0, "«Кинетик»'s misfire, plain"], [3, 0.0, "«Пятилетка»'s misfire (asked overclocked, a passive one never is)"]]:
+	# The passive ones' misfires (only in a drum with no firing chamber, §8яу.51) - test_psychosis_floor.
+	for row: Array in [[0, 0.0, "the wave, plain"], [1, 10.0, "«Разрядник» overclocked"]]:
 		check(await _to_chamber(int(row[0])), "control: chamber %d under the hammer" % (int(row[0]) + 1))
 		bag.global_position = _centre + Vector3.RIGHT * 1.5
 		bag.clear_knockback()
@@ -176,20 +173,6 @@ func test_psychosis_by_choice_overclocked_shots_and_misfires() -> bool:
 		await tap(&"punch")
 		await game_seconds(0.35)
 	check_near(drum.psychosis_total(), calm, "§8яу.7 no psychosis from the fists", 0.001)
-	# Q drawing an overclocked one: +10 as well.
-	var by_q := false
-	for i in 20:
-		await _ready_drum()
-		var before := drum.psychosis_total()
-		var shots := fired.size()
-		await tap(&"drum_click")
-		await game_seconds(0.45)
-		if fired.size() > shots and bool(fired[shots].overclocked):
-			by_q = true
-			check_eq(fired[shots].via, &"q", "control: Q's shot")
-			check_near(drum.psychosis_total() - before, 10.0, "§8яу.12 Q's overclocked shot +10 (%s)" % fired[shots].module, 0.001)
-			break
-	check(by_q, "control: Q drew an overclocked one in 20 presses")
 	await finish()
 	return true
 
@@ -534,23 +517,15 @@ func test_the_record_of_the_loop() -> bool:
 		await _ready_drum()
 		await tap(&"drum_fire")
 		await game_seconds(1.4)
-	# The wave and an overclocked «Оглушение» (a firing one - a passive one is never overclocked): Q draws one
-	# of the two - pressed till it drew «Оглушение».
+	# An overclocked «Оглушение» (a firing one - a passive one is never overclocked) under the hammer: F fires it.
 	drum.install(1, &"stun", true)
+	drum.drum.hammer = 1
 	await physics_frames(2)
-	var hot_by_q := 0
-	var plain_by_q := 0
-	for i in 12:
-		await _ready_drum()
-		var shots := fired.size()
-		await tap(&"drum_click")
-		await game_seconds(0.5)
-		if fired.size() > shots:
-			if bool(fired[shots].overclocked):
-				hot_by_q += 1
-				break
-			plain_by_q += 1
-	check_eq(hot_by_q, 1, "control: Q drew the overclocked «Оглушение» (%d plain draws before)" % plain_by_q)
+	await _ready_drum()
+	var shots := fired.size()
+	await tap(&"drum_fire")
+	await game_seconds(0.5)
+	check(fired.size() > shots and bool(fired[shots].overclocked), "control: F fired the overclocked «Оглушение»")
 	drum.set_psychosis_total(100.0)
 	await game_seconds(6.0)
 	var phantom: Enemy = null
@@ -569,9 +544,8 @@ func test_the_record_of_the_loop() -> bool:
 	var rooms: Array = log.snapshot().get("rooms", [])
 	var room: Dictionary = rooms[-1] if not rooms.is_empty() else {}
 	check_eq(int(room.get("swings_hit", -1)), 3, "§8c.17 swings that hit: 3 (the miss not, the strikes not)")
-	# The waves of the strikes, the waves Q drew and its «Оглушение».
-	check_eq(int(room.get("loop_shots", -1)), 2 + plain_by_q + hot_by_q, "§8c.17, §8яу.33 the loop's shots: F's two (§8ящ), Q's waves (%d) and its «Оглушение»" % plain_by_q)
-	check_eq(int(room.get("overclocked_shots", -1)), 1, "§8яу.33 the overclocked ones: «Оглушение»'s shot by Q")
+	check_eq(int(room.get("loop_shots", -1)), 3, "§8c.17, §8яу.33 the loop's shots: F's two waves (§8ящ) and its «Оглушение»")
+	check_eq(int(room.get("overclocked_shots", -1)), 1, "§8яу.33 the overclocked ones: «Оглушение»'s shot")
 	check_eq(int(room.get("breakdowns", -1)), 1, "§8c.17 breakdowns: 1")
 	check_eq(int(room.get("breakdown_shots", -1)), 0, "§8яу.33 shots in a breakdown: 0 (break_silent 1)")
 	check(room.has("psychosis_over_floor_avg"), "§8яу.33 the room's psychosis over the floor (its mean)")
@@ -579,9 +553,8 @@ func test_the_record_of_the_loop() -> bool:
 	if phantom != null:
 		check_eq(int(room.get("phantoms_killed", -1)), 1, "§8c.17 phantoms killed: 1")
 	var vias: Array = (room.get("shots", []) as Array).map(func(s: Dictionary) -> String: return String(s.get("via", "")))
-	check_eq(vias.count("f"), 2, "§8яу.33, §8ящ two shots by F: %s" % [vias])
+	check_eq(vias.count("f"), 3, "§8яу.33, §8ящ three shots by F: %s" % [vias])
 	check_eq(vias.count("strike"), 0, "§8ящ none by the strike: %s" % [vias])
-	check_eq(vias.count("q"), 1 + plain_by_q, "§8яу.33 Q's shots by Q: %s" % [vias])
 	var tier: Dictionary = log.tier_snapshot().get("loop", {})
 	check(not tier.has("cursed_skips") and not tier.has("cursed_shots"), "§8яу.1 the tier's loop: no cursed counts")
 	check_eq(int(tier.get("overclocked_shots", -1)), 1, "§8яу.33 the tier's overclocked shots: 1")

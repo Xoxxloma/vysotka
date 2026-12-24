@@ -21,7 +21,7 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"cover", "title": "Периметр", "style": &"shooter",
 		"text": "Пока в 4 м нет врагов, входящий урон −40%. Оглушённые не в счёт."},
 	{"id": &"belt", "title": "Пулемётная лента", "style": &"shooter", "rung": true,
-		"text": "Перезарядка барабана −10%. Каждый выстрел — случайной стреляющей каморой."},
+		"text": "Перезарядка барабана −10%. Вертушка щёлкает вдвое чаще."},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column: the matrix's ÷ 1.5 by
 ## the gain, KNOB_TRAITS); the whole ones (charges, stacks) and the rung's never grow.
@@ -84,8 +84,6 @@ const KNOB_TRAITS: Dictionary[StringName, StringName] = {
 	&"upgrade/caliber": Knob.CARD_ADD, &"upgrade/long_range": Knob.CARD_ADD, &"upgrade/long_range_slow": Knob.CARD_ADD,
 	&"upgrade/bolt": Knob.CARD_DOWN, &"upgrade/cover": Knob.CARD_DOWN,
 }
-## The drum's wheel (its mode reads «Ленту» by its clicks).
-const WHEEL := preload("res://drum/drum_wheel.gd")
 ## «Барабанная дробь», «Периметр»: their factor (upgrade/<id> at the card's level, by the
 ## power) laid on ShooterEffects' knob, which it reads in the fight.
 const FACTORS: Dictionary[StringName, StringName] = {&"bolt": ShooterEffects.BOLT_CUT, &"cover": ShooterEffects.COVER_TAKEN}
@@ -128,12 +126,10 @@ func line(id: StringName, at: Dictionary) -> String:
 			return "Пока в %s м нет врагов, входящий урон −%d%%. Оглушённые не в счёт." % [
 				Strings.decimal(Upgrades.leveled(&"cover/distance", at, &"cover")), Strings.percent(1.0 - Upgrades.powered(&"upgrade/cover", at))]
 		&"belt":
-			# Under the wheel the roulette on F stands - its clicks instead.
-			if WHEEL.is_on():
-				return "Перезарядка барабана −%d%%. Вертушка щёлкает %s чаще." % [
-					Strings.percent(1.0 - Upgrades.tuned(&"belt/reload")),
-					times_word(1.0 / maxf(Upgrades.tuned(&"belt/wheel_wait"), 0.01))]
-			return "Перезарядка барабана −%d%%. Каждый выстрел — случайной стреляющей каморой." % Strings.percent(1.0 - Upgrades.tuned(&"belt/reload"))
+			# The wheel's clicks come oftener (the wheel holds F's chamber).
+			return "Перезарядка барабана −%d%%. Вертушка щёлкает %s чаще." % [
+				Strings.percent(1.0 - Upgrades.tuned(&"belt/reload")),
+				times_word(1.0 / maxf(Upgrades.tuned(&"belt/wheel_wait"), 0.01))]
 	return ""
 
 

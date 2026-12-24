@@ -1,5 +1,5 @@
 ## Acceptance, rules 3a «Ощущение выстрела» on the loop's drum (§8д.21): the forearm's drum turns a chamber in 0.12 s
-## at every F (Q spins, §8яу.12), the HUD's circle the same; a click and a shot each its own sound; a shot - a 0.06 s
+## at every click of the wheel (§8яу.49), the HUD's circle the same; a click and a shot each its own sound; a shot - a 0.06 s
 ## hit-stop and a shake; no cursed chamber (§8яу.1); the drum on the arm a bracelet everywhere (§8к.11).
 extends "res://tests/qa/qa_base.gd"
 
@@ -21,11 +21,6 @@ const SHELTER := {&"run/basement": 1.0, &"creep/damage": 0.0, &"wave/spawn_teleg
 
 var _shakes := 0
 
-
-## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
-## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
-func pinned() -> Dictionary:
-	return super().merged({&"drum/wheel": 0.0})
 
 
 ## The game's drum, the loop.
@@ -54,21 +49,15 @@ func _widget() -> DrumWidget:
 	return overlay.hud.drum_widget
 
 
-## Presses `action` until the drum takes it (F waits out a lunge's flight and
-## Q's hold); the record it sent (outcome &"spin" for R), or null.
+## Presses `action` until the drum takes it (F waits out a lunge's flight); the record it sent, or null.
 func _press(action: StringName) -> ShotResult:
 	for attempt in 15:
 		_ready_drum()
 		var before := fired.size()
-		var spins := spun
 		await tap(action)
 		for i in 2:
 			if fired.size() > before:
 				return fired[before]
-			if spun > spins:
-				var spin := ShotResult.new()
-				spin.outcome = &"spin"
-				return spin
 			await physics_frames(1)
 		await game_seconds(0.1)
 	return null
@@ -89,15 +78,16 @@ func _top_chamber() -> int:
 	return top
 
 
-## How the arm and the circle turned after `action`: the chambers each turned and
-## the seconds each took (waits up to 1 s).
-func _turn_after(action: StringName) -> Dictionary:
+## How the arm and the circle turned after the wheel's click (the fight's time run on to it): the chambers each
+## turned and the seconds each took (waits up to 1 s).
+func _turn_after_click() -> Dictionary:
 	var arm := _arm()
 	var widget := _widget()
 	var arm_from: float = arm.turned()
 	var circle_from: float = widget.turned()
-	var record := await _press(action)
-	var began := clock.now - 2.0 * TICK
+	var clicked := drum.wheel_holds()
+	drum.advance(drum.wheel_left() + 0.01)
+	var began := clock.now
 	var arm_took := -1.0
 	var circle_took := -1.0
 	while clock.now - began < 1.0 and (arm_took < 0.0 or circle_took < 0.0):
@@ -107,12 +97,12 @@ func _turn_after(action: StringName) -> Dictionary:
 		if circle_took < 0.0 and not widget.is_turning():
 			circle_took = clock.now - began
 	return {
-		"record": record, "arm": arm.turned() - arm_from, "circle": widget.turned() - circle_from,
+		"clicked": clicked, "arm": arm.turned() - arm_from, "circle": widget.turned() - circle_from,
 		"arm_took": arm_took, "circle_took": circle_took,
 	}
 
 
-func test_the_drum_on_the_arm_and_the_circle_turn_a_chamber_in_0_12_s_at_f_and_q() -> bool:
+func test_the_drum_on_the_arm_and_the_circle_turn_a_chamber_in_0_12_s_at_a_click() -> bool:
 	await _setup(4901)
 	var arm := _arm()
 	check(arm != null, "§3a the hero wears the drum on his forearm (DrumArm)")
@@ -121,17 +111,16 @@ func test_the_drum_on_the_arm_and_the_circle_turn_a_chamber_in_0_12_s_at_f_and_q
 		return true
 	check_eq(arm.chamber_count(), 6, "§3a with §8яу.1: the drum on the arm has 6 chambers")
 	check_eq(_widget().chamber_count(), 6, "§3a and so has the circle")
-	# §8б.5: the run's drum holds the wave alone and skips its empty chambers - filled as the rewards fill it, it
-	# turns one chamber a shot.
+	# §8б.5: the run's drum holds the wave alone; filled as the rewards fill it (six firing chambers), the wheel
+	# turns it one chamber a click (§8яу.49-51).
 	for id: StringName in [&"lunge", &"stun", &"chain", &"arson", &"casing"]:
 		for chamber: int in drum.drum.chamber_count():
 			if drum.drum.is_empty_chamber(chamber):
 				drum.install(chamber, id)
 				break
-	for action: StringName in [&"drum_fire", &"drum_fire"]:
-		var turn := await _turn_after(action)
-		var name := "F" if action == &"drum_fire" else "Q"
-		check(not turn["record"] == null, "control: the drum took %s" % name)
+	for name: String in ["the first click", "the second click"]:
+		var turn := await _turn_after_click()
+		check(turn["clicked"], "control: the wheel holds the drum at %s" % name)
 		check_near(turn["arm"], 1.0, "§3a at %s the drum on the arm turns one chamber" % name, 0.01)
 		check_near(turn["circle"], 1.0, "§3a at %s the circle turns one chamber" % name, 0.01)
 		check_near(turn["arm_took"], 0.12, "§3a the arm's turn takes 0.12 s at %s" % name, 3.0 * TICK)
@@ -281,13 +270,13 @@ func test_the_drum_on_the_arm_a_bracelet_everywhere() -> bool:
 	return true
 
 
-## The sounds, each its own: the click (Q), the shot; §8яу.1: no glitch's.
+## The sounds, each its own: the wheel's click (§8яу.53), the shot; §8яу.1: no glitch's.
 func test_click_and_shot_sound_each_its_own() -> bool:
 	var heard: Dictionary = {}
 	await _setup(4906)
 	heard["shot"] = await _sounds_of(&"drum_fire")
 	await game_seconds(0.8)
-	heard["click"] = await _sounds_of(&"drum_click")
+	heard["click"] = await _sounds_of_click()
 	await finish()
 	var names: Array[StringName] = []
 	for key: String in ["click", "shot"]:
@@ -302,24 +291,42 @@ func test_click_and_shot_sound_each_its_own() -> bool:
 	return true
 
 
+## The audio director's count of each sound played so far (a copy).
+func _play_counts() -> Dictionary:
+	var audio: Node = main.get_node(^"AudioDirector")
+	return (audio.get(&"_play_counts") as Dictionary).duplicate()
+
+
+## The sounds played since `counts` (_play_counts), sorted.
+func _played_since(counts: Dictionary) -> Array:
+	var played: Array = []
+	var now := _play_counts()
+	for sound: StringName in now:
+		if int(now[sound]) > int(counts.get(sound, 0)):
+			played.append(sound)
+	played.sort()
+	return played
+
+
+## The sounds the audio director played for the wheel's click (the fight's time run on to it).
+func _sounds_of_click() -> Array:
+	var counts := _play_counts()
+	drum.advance(drum.wheel_left() + 0.01)
+	await physics_frames(2)
+	return _played_since(counts)
+
+
 ## Presses `action` until the drum takes it and returns the sounds the audio
 ## director played for it.
 func _sounds_of(action: StringName) -> Array:
-	var audio: Node = main.get_node(^"AudioDirector")
 	for attempt in 15:
 		_ready_drum()
-		var counts: Dictionary = (audio.get(&"_play_counts") as Dictionary).duplicate()
+		var counts := _play_counts()
 		var before := fired.size()
 		await tap(action)
 		await physics_frames(2)
 		if fired.size() == before:
 			await game_seconds(0.1)
 			continue
-		var played: Array = []
-		var now: Dictionary = audio.get(&"_play_counts")
-		for sound: StringName in now:
-			if int(now[sound]) > int(counts.get(sound, 0)):
-				played.append(sound)
-		played.sort()
-		return played
+		return _played_since(counts)
 	return []

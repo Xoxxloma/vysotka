@@ -1,5 +1,5 @@
 ## Acceptance, rules §8d.20-21, in the game as it comes with no config: no grab / throw / misfire share in the hints,
-## RMB the strong blow, F the shot, Q the random shot (§8ящ, §8яу.12), the same on the pause's «Управление»; the drum's
+## RMB the strong blow, F the shot, Q nothing (the wheel, §8яу.52), the same on the pause's «Управление»; the drum's
 ## loop is the code's only drum. The interface's code is awaited by the rules' own words, «провернуть камору».
 extends "res://tests/qa/qa_base.gd"
 
@@ -9,17 +9,13 @@ const STRIKE_PAD := "RT — сильный удар"
 ## §8ящ: the shot on F (RB), never on RMB.
 const SHOT_KEYS := "F — выстрел"
 const SHOT_PAD := "RB — выстрел"
-const SPIN_KEYS := "Q — случайный выстрел"
-const SPIN_PAD := "LB — случайный выстрел"
+## §8яу.52: Q under the wheel says nothing (`drum/wheel_q_click` 0).
+const Q_KEYS := "Q —"
+const Q_PAD := "LB —"
 
 ## «осечка 0 %», «осечка 43 %»: a share of misfire, whatever the number.
 var _misfire_share := RegEx.create_from_string("осечк\\S*\\s*\\d+\\s*%")
 
-
-## Вариант без вертушки (§8в п.48, `drum/wheel` 0): подсказки и управление называют Q «случайный выстрел»
-## (§8яу.12) - под вертушкой Q молчит (п.52).
-func pinned() -> Dictionary:
-	return super().merged({&"drum/wheel": 0.0})
 
 
 ## 21: the defaults of the code, and the game with no config is in the loop.
@@ -32,7 +28,7 @@ func test_the_drums_loop_is_the_codes_default() -> bool:
 
 
 ## What a screen says against 20: no grab, no throw, no share of misfire; the strong
-## blow on RMB (RT), the shot on F (RB), the random shot on Q (LB) - §8ящ.
+## blow on RMB (RT), the shot on F (RB), nothing on Q (LB) - §8ящ, §8яу.52.
 func _judge(text: String, pad: bool, where: String) -> void:
 	var low := text.to_lower()
 	check(not low.contains("захват"), "§8d.20 %s: no «захват» (the hint, the bar «ЗАХВАТ»): %s" % [where, text.c_escape()])
@@ -40,9 +36,9 @@ func _judge(text: String, pad: bool, where: String) -> void:
 	var share := _misfire_share.search(low)
 	check(share == null, "§8d.20 %s: no share of misfire - «%s»" % [where, share.get_string() if share != null else ""])
 	var strike := STRIKE_PAD if pad else STRIKE_KEYS
-	var spin := SPIN_PAD if pad else SPIN_KEYS
+	var q := Q_PAD if pad else Q_KEYS
 	check(text.contains(strike), "§8d.20 %s: «%s»: %s" % [where, strike, text.c_escape()])
-	check(text.contains(spin), "§8d.20 %s: «%s»: %s" % [where, spin, text.c_escape()])
+	check(not text.contains(q) and not low.contains("случайный выстрел"), "§8яу.52 %s: no «%s …»: %s" % [where, q, text.c_escape()])
 	var shot := SHOT_PAD if pad else SHOT_KEYS
 	check(text.contains(shot), "§8ящ.4 %s: «%s»: %s" % [where, shot, text.c_escape()])
 	check(not text.contains(strike + " / выстрел"), "§8ящ.4 %s: no shot on RMB: %s" % [where, text.c_escape()])

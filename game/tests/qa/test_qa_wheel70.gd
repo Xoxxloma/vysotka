@@ -1,5 +1,4 @@
-## Acceptance, rules §8яу.50-51, in a real room of res://main.tscn with the real keys (F - drum_fire), the wheel on
-## (`drum/wheel` 1):
+## Acceptance, rules §8яу.50-51, in a real room of res://main.tscn with the real keys (F - drum_fire), the wheel:
 ##   - three firing chambers: F fires the current at most `drum/wheel_shots_per_stand` 3 times a stand; the 3rd
 ##     shot clicks the drum on at once - an ordinary click (its ratchet sound), to the next firing chamber;
 ##   - with two firing chambers the wheel stops only on them, over the passive and the empty (§8яу.51).
@@ -7,7 +6,7 @@
 extends "res://tests/qa/qa_base.gd"
 
 const LOOP := {
-	&"run/rewards": 1.0, &"drum/wheel": 1.0,
+	&"run/rewards": 1.0,
 	&"drum/cooldown": 0.4,
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"player/max_hp": 100000.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0,

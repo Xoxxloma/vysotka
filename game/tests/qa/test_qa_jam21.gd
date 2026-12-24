@@ -19,11 +19,6 @@ const WINDUP := 0.25
 var _centre := Vector3.ZERO
 
 
-## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
-## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
-func pinned() -> Dictionary:
-	return super().merged({&"drum/wheel": 0.0})
-
 
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, LOOP.merged(knobs, true))
@@ -118,10 +113,10 @@ func _strike_hits(enemy: Node3D, from: int = 0) -> Array[Dictionary]:
 	return out
 
 
-## Q with the drum charged: its shot spends the charge (§8яу.12) - the recharge 6 s.
-func _q() -> void:
+## F with the drum charged: its shot spends the charge - the recharge 6 s.
+func _shoot() -> void:
 	await _ready_drum()
-	await tap(&"drum_click")
+	await tap(&"drum_fire")
 	await physics_frames(2)
 
 
@@ -140,10 +135,10 @@ func _out_of_zone() -> Vector3:
 func test_the_field_stands_the_recharge_the_warning_does_not() -> bool:
 	await _setup(22301)
 	var bag := await _enemy(&"creep", _ahead(1.5))
-	# Two chambers loaded: Q begins the recharge (loop10's).
+	# F begins the recharge (loop10's).
 	drum.install(2, &"chain")
 	await physics_frames(2)
-	await _q()
+	await _shoot()
 	check(not drum.is_ready() and float(drum.cooldown_left()) > BASE * Tuning.f(&"drum/cooldown_scale", DrumController.TUNING[&"drum/cooldown_scale"]) - 0.5, "control: the recharge begun: %.2f s left" % float(drum.cooldown_left()))
 	var zone := await _zone_here()
 	check(zone.is_warning(), "control: the zone lit (its warning)")
@@ -183,12 +178,12 @@ func test_the_field_stands_the_recharge_the_warning_does_not() -> bool:
 
 
 ## 8: a charged shot (F, §8ящ) in the field - a misfire: no module fired (the wave's 25 nowhere), the charge
-## spent, the hammer on; no blow of the fist with it.
+## spent, the hammer held by the wheel (§8яу.50); no blow of the fist with it.
 func test_a_strike_in_the_field_misfires_and_spends_the_charge() -> bool:
 	await _setup(22302)
 	var bag := await _enemy(&"creep", _ahead(1.5))
 	var side := await _enemy(&"creep", _ahead(3.5, 100.0))
-	# A second module: the hammer has somewhere to go past the wave.
+	# A second module: the wheel would have somewhere to go past the wave.
 	drum.install(2, &"chain")
 	await physics_frames(2)
 	await _ready_drum()
@@ -213,7 +208,7 @@ func test_a_strike_in_the_field_misfires_and_spends_the_charge() -> bool:
 		said = said or captions[i].begins_with("ОСЕЧКА")
 	check(said, "§8т.8 «ОСЕЧКА …» said: %s" % [captions.slice(heard)])
 	check(not drum.is_ready(), "§8т.8 the charge spent")
-	check(int(drum.drum.shot_chamber()) != hammer, "§8т.8 the hammer went on past the wave")
+	check_eq(int(drum.drum.shot_chamber()), hammer, "§8т.8 with §8яу.50: the wheel holds the hammer, a jammed shot's too")
 	await finish()
 	return true
 

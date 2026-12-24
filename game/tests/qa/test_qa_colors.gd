@@ -3,11 +3,6 @@
 ## grey-blue and lighter than the characters. The colours given (materials, vertex, UI), not what the eye sees.
 extends "res://tests/qa/qa_colors.gd"
 
-## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
-## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
-func pinned() -> Dictionary:
-	return super().merged({&"drum/wheel": 0.0})
-
 
 ## toon_read() of every toon material on the character's model.
 func toon_reads(character: Node) -> Array[Dictionary]:
@@ -127,6 +122,7 @@ func test_the_rest_of_the_chambers_effects_are_monochrome() -> bool:
 ## §8яу.32: «Гиперболоид» and «Гарпун» amber by the rule - left out of the monochrome (qa_reach.gd).
 const REACH := preload("res://tests/qa/qa_reach.gd")
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+const Contracts := preload("res://tests/stubs/contracts.gd")
 
 
 func _owners_scene(models: float) -> void:
@@ -278,9 +274,8 @@ func _owners_scene(models: float) -> void:
 	await tap(&"drum_fire")
 	await frames(2)
 	_scan("the caption of a module")
-	drum.advance(20.0)
-	drum.drum.hammer = 4
-	await tap(&"drum_fire")
+	# A misfire's caption as the drum says it (a passive one fires only in a drum with no firing chamber, §8яу.51).
+	Events.caption_requested.emit(DrumController.shot_caption(Contracts.shot({"outcome": Drum.OUT_MISFIRE, "module": &"kinetic", "chamber": 4, "misfire_reason": Drum.REASON_PASSIVE})), Drum.OUT_MISFIRE)
 	await frames(2)
 	var misfire := _scan("the caption of a misfire")
 	check(not _signals(misfire, overlay.hud.shot_caption, "").has(TEAL) and not _signals(misfire, overlay.hud.shot_caption, "").has(RED),
@@ -293,6 +288,9 @@ func _owners_scene(models: float) -> void:
 	drum.advance(20.0)
 	drum.drum.hammer = 2
 	await tap(&"drum_fire")
+	# The wheel holds the hammer on the overclocked one (§8яу.50): the mark over him wears its static edge, a shader
+	# this scan cannot read - the hammer on to the plain wave, as the old loop turned it.
+	drum.drum.hammer = 0
 	await frames(2)
 	_scan("an overclocked shot")
 	check(not has_caption("СБОЙ", &"glitch"), "§8яу.1 an overclocked shot is no glitch: no «СБОЙ»")

@@ -13,11 +13,6 @@ var _loop: PsychosisLoop
 var _scene: Node
 
 
-## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
-## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
-func pinned() -> Dictionary:
-	return {&"drum/wheel": 0.0}
-
 
 func cleanup() -> void:
 	# The main scene out first: a knob put back under it would restart its run.
@@ -95,12 +90,14 @@ func test_no_base_and_only_overclocked_shots_grow_it() -> bool:
 
 func test_a_passive_s_misfire_never_costs_psychosis() -> bool:
 	_stage()
+	# §8яу.51: a drum with no firing chamber - F fires the passive one.
+	_controller.drum.setup_chambers([&"kinetic", Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY] as Array[StringName])
 	var before := _total()
-	var out := _shoot(&"kinetic")
+	var out := _shoot_at(0)
 	check_eq(out["outcome"], DrumController.LOOP_MISFIRE, "control: a passive misfire")
 	check_near(_total(), before, "§8яу.4 a plain passive's misfire: 0", 0.001)
 	check(not _controller.drum.overclock(&"kinetic"), "§8яу.4а (task 64.5) a passive one is never overclocked")
-	out = _shoot_at(1)
+	out = _shoot_at(0)
 	check_eq(out["outcome"], DrumController.LOOP_MISFIRE, "control: it misfires again")
 	check_near(_total(), before, "§8яу.4а its misfire: 0 still", 0.001)
 	return true

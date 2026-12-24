@@ -1,6 +1,6 @@
 ## «Стриж» (`lunge`): the hero flies module/lunge/lane along the aim, untouchable, a wall stops him; the lane
 ## behind him (module/lunge/width) blows up - lane_damage to each, thrown aside; a splash at the landing; overclocked
-## ×1.5 damage, ×1.25 metres (§8яу.3); its floor echo the lane's strip and the ring. The loop's drum, Q fires.
+## ×1.5 damage, ×1.25 metres (§8яу.3); its floor echo the lane's strip and the ring. The loop's drum, F fires.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -23,11 +23,6 @@ var _player: Player
 var _controller: DrumController
 var _effects: ModuleEffects
 
-
-## Вариант без вертушки (§8в п.48, `drum/wheel` 0): тест стреляет модулем через Q (§8яу.12), под вертушкой Q молчит
-## (п.52).
-func pinned() -> Dictionary:
-	return {&"drum/wheel": 0.0}
 
 
 func cleanup() -> void:
@@ -56,7 +51,6 @@ func _stage(aim: Vector3 = AHEAD) -> void:
 	_controller.combat_active = true
 	_controller.install(1, &"lunge")
 	_controller.drum.hammer = 1
-	_controller.draw = func(_drum: Drum, _rng: RandomNumberGenerator) -> int: return 1
 
 
 func _box(at: Vector3, size: Vector3) -> StaticBody3D:
@@ -101,7 +95,7 @@ func test_he_flies_9_m_along_the_aim_at_32_mps() -> bool:
 	var aim := Vector3(1.0, 0.0, -1.0).normalized()
 	_stage(aim)
 	await physics_frames(3)
-	check(_controller.dry_click(), "control: Q fires «Стриж»")
+	check(_controller.fire(), "control: F fires «Стриж»")
 	check(_player.is_launching(), "65.10 he flies")
 	var frames := await _land()
 	var went := Flat.of(_player.global_position)
@@ -122,7 +116,7 @@ func test_the_lane_blows_up_behind_him_and_a_blast_where_he_lands() -> bool:
 	var both := _creep(Vector3(0.3, 0.0, -8.0))
 	var beyond := _creep(Vector3(0.0, 0.0, -13.0))
 	await physics_frames(3)
-	check(_controller.dry_click(), "control: Q fires «Стриж»")
+	check(_controller.fire(), "control: F fires «Стриж»")
 	await _land()
 	await physics_frames(1)
 	check_near(Flat.of(_player.global_position).z, -LANE, "control: he landed 9 m ahead", 0.3)
@@ -145,7 +139,7 @@ func test_a_wall_stops_him_as_a_dash() -> bool:
 	var before := _creep(Vector3(0.0, 0.0, -1.5))
 	var past := _creep(Vector3(0.0, 0.0, -7.5))
 	await physics_frames(3)
-	check(_controller.dry_click(), "control: Q fires «Стриж»")
+	check(_controller.fire(), "control: F fires «Стриж»")
 	await _land()
 	var moved := Flat.of(_player.global_position).length()
 	check(moved > 2.5 and moved < 3.8, "65.10 he stops before the wall 3.8 m ahead: %.2f m" % moved)
@@ -158,7 +152,7 @@ func test_he_is_untouchable_in_the_air() -> bool:
 	_stage()
 	await physics_frames(3)
 	var hp := _player.health.hp
-	check(_controller.dry_click(), "control: Q fires «Стриж»")
+	check(_controller.fire(), "control: F fires «Стриж»")
 	await physics_frames(2)
 	check(_player.is_launching(), "control: in the air")
 	_player.hurtbox.take_hit(HitInfo.make(25.0, HitInfo.KIND_AREA))
@@ -185,11 +179,11 @@ func test_an_overclocked_one_15_times_the_damage_and_125_the_metres() -> bool:
 	return true
 
 
-## Q fires with no aim before - the shot's shape left a moment where it went.
+## F fires with no aim before - the shot's shape left a moment where it went.
 func test_its_echo_is_the_lane_and_the_blast_s_ring() -> bool:
 	_stage()
 	await physics_frames(3)
-	check(_controller.dry_click(), "control: Q fires «Стриж»")
+	check(_controller.fire(), "control: F fires «Стриж»")
 	await physics_frames(1)
 	var node := _effects.get_node_or_null(AIM_SHAPE.MARKS_NAME) as AIM_SHAPE
 	var marks: Array[Dictionary] = node.marks() if node != null else [] as Array[Dictionary]
@@ -211,7 +205,7 @@ func test_one_freed_in_the_air_breaks_nothing() -> bool:
 	var gone := _creep(Vector3(0.0, 0.0, -2.0))
 	var by_landing := _creep(Vector3(1.5, 0.0, -9.0))
 	await physics_frames(3)
-	check(_controller.dry_click(), "control: Q fires «Стриж»")
+	check(_controller.fire(), "control: F fires «Стриж»")
 	await physics_frames(5)
 	check(_lost(gone) > 0.0, "control: the lane struck it")
 	gone.free()

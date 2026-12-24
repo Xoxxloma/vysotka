@@ -15,10 +15,8 @@ const KNOBS: Dictionary[StringName, float] = {
 
 
 ## KNOBS pinned: put back after each test (drum/cooldown is no default of theirs).
-## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
-## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
 func pinned() -> Dictionary:
-	return KNOBS.merged({&"drum/wheel": 0.0})
+	return KNOBS
 
 
 ## The chambers of these tests: the wave in 1, the chain in 3, the stim in 5.
@@ -145,8 +143,10 @@ func test_hammer_highlight() -> bool:
 	check_eq(first.border_color, DrumWidget.COLOR_HAMMER, "it has the hammer rim")
 	check(second.border_color != DrumWidget.COLOR_HAMMER, "the next one has not")
 	check(first.border_width_left > second.border_width_left, "the hammer rim is thicker")
-	controller.fire()
-	check_eq(widget.highlighted_chamber(), 1, "after a shot the hammer is on chamber 2")
+	# §8яу.49: the wheel's click on (its first wait drawn at its first tick).
+	controller.advance(0.01)
+	controller.advance(controller.wheel_left() + 0.01)
+	check_eq(widget.highlighted_chamber(), 1, "after the wheel's click the hammer is on chamber 2")
 	check_eq(second.border_color, DrumWidget.COLOR_HAMMER, "and the rim moved with it")
 	check(first.border_color != DrumWidget.COLOR_HAMMER, "off chamber 1")
 	_reset_knobs()
@@ -271,6 +271,8 @@ func test_controller_captions_reach_the_screen() -> bool:
 	check_eq(caption.shown_text(), "Импульс Гарина", "a module shot")
 	check_eq(caption.shown_kind(), &"module", "of the module kind")
 	controller.advance(COOLDOWN + 0.1)
+	# §8яу.51: no firing chamber - F fires the passive one.
+	controller.drum.setup_chambers([&"kinetic", Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY] as Array[StringName])
 	controller.fire()
 	check_eq(caption.shown_kind(), &"misfire", "§8б.1 a passive's chamber: a misfire, and why")
 	check(caption.shown_text().begins_with("ОСЕЧКА"), "its words: %s" % caption.shown_text())
@@ -291,8 +293,10 @@ func test_the_chamber_that_fired_flashes_in_the_colour_of_its_outcome() -> bool:
 	widget.advance(0.1)
 	check_eq(widget.glowing_chamber(), -1, "gone after 0.5 s")
 	controller.advance(COOLDOWN + 0.1)
+	# §8яу.51: no firing chamber - F fires the passive one (chamber 1).
+	controller.drum.setup_chambers([&"kinetic", Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY] as Array[StringName])
 	controller.fire()
-	check_eq(widget.glowing_chamber(), 1, "chamber 2, a passive's, misfired")
+	check_eq(widget.glowing_chamber(), 0, "chamber 1, a passive's, misfired")
 	check_eq(widget.glow_color(), ShotCaption.color_of(&"misfire"), "in the colour of a misfire")
 	_reset_knobs()
 	return true

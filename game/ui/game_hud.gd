@@ -27,9 +27,8 @@ const HINT_LINE := 72
 ## Q and R only in the revolver mode. §8н.15б: each "{action}" the key it has now (Settings.hint), a
 ## gamepad's once the last device touched is one (core/input_device.gd).
 const HINT_FIGHT := &"HINT_FIGHT"
-## §8в.6, §9 (the drum's loop): no R; §8ящ: F fires, Q a random shot, E takes an upgrade or an augment.
-const HINT_LOOP := &"HINT_LOOP"
-## The loop's line under the wheel (`drum/wheel` 1): Q none, or «Q — перещёлкнуть» with `drum/wheel_q_click`.
+## §8в.6, §9 (the drum's loop): no R; §8ящ: F fires the wheel's chamber, E takes an upgrade or an augment;
+## Q none, or «Q — перещёлкнуть» with `drum/wheel_q_click`.
 const HINT_LOOP_WHEEL := &"HINT_LOOP_WHEEL"
 const HINT_LOOP_WHEEL_Q := &"HINT_LOOP_WHEEL_Q"
 const WHEEL := preload("res://drum/drum_wheel.gd")
@@ -478,11 +477,8 @@ static func controls_text(has_drum: bool, gamepad: bool = false) -> String:
 	return Settings.hint("%s\n%s" % [Strike.controls(Strings.of(HINT_FIGHT)), HINT_SEPARATOR.join(second)], gamepad)
 
 
-## The loop's line by the wheel: HINT_LOOP (Q a random shot), under the wheel HINT_LOOP_WHEEL (Q nothing)
-## or HINT_LOOP_WHEEL_Q (Q clicks it on).
+## The loop's line: HINT_LOOP_WHEEL (Q nothing) or HINT_LOOP_WHEEL_Q (Q clicks the wheel on).
 static func loop_hint_key() -> StringName:
-	if not WHEEL.is_on():
-		return HINT_LOOP
 	return HINT_LOOP_WHEEL_Q if WHEEL.q_clicks() else HINT_LOOP_WHEEL
 
 

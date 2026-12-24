@@ -4,10 +4,8 @@
 extends RefCounted
 
 const LEVELS := preload("res://drum/module_levels.gd")
-const WHEEL := preload("res://drum/drum_wheel.gd")
 
-## The line of an augment's card (§8б.21): ModuleDb's words of `id` (augment_words), in the wheel's mode its
-## words, with `level`'s numbers (1-3; 0 the words alone); a boss's trophy's words as they are.
+## The line of an augment's card (§8б.21): ModuleDb's words of `id` (augment_words), with `level`'s numbers (1-3; 0 the words alone); a boss's trophy's words as they are.
 static func augment_line(id: StringName, level: int = 0) -> String:
 	var words := ModuleDb.augment_words(id)
 	if ModuleDb.is_trophy(id) or words.is_empty():
@@ -33,11 +31,10 @@ static func card_level(card: Dictionary, drum: Drum, id: StringName) -> void:
 		card["line_from"] = augment_line(id, held)
 
 
-## `words` (ModuleDb's line of `id`) in the wheel's mode (its row's `wheel_text`), and with `level`'s numbers
-## (`level` 0: the words alone).
+## `words` (ModuleDb's line of `id`) with `level`'s numbers (`level` 0: the words alone).
 static func line(id: StringName, words: String, level: int) -> String:
 	var def := ModuleDb.get_def(id)
-	var out: String = def.wheel_text if WHEEL.is_on() and def != null and not def.wheel_text.is_empty() else words
+	var out := words
 	if level <= 0 or def == null or def.numbers.is_empty():
 		return out
 	out += " " + _say(id, def.numbers[0], def.numbers[1], level)

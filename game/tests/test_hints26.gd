@@ -14,11 +14,6 @@ var _controller: DrumController
 var _director: RunDirector
 
 
-## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
-## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
-func pinned() -> Dictionary:
-	return {&"drum/wheel": 0.0}
-
 
 func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
@@ -44,7 +39,7 @@ func test_a_hint_once_a_save_the_game_going_on() -> bool:
 	await frames(3)
 	check_eq(hints.current, FirstHints.MISFIRE, "shown")
 	check(hints.card.visible, "its card on")
-	check_eq(hints.text.text, Settings.hint(Strings.of(&"FIRST_MISFIRE"), false), "its words")
+	check_eq(hints.text.text, Settings.hint(Strings.of(FirstHints.text_key(FirstHints.MISFIRE)), false), "its words")
 	check(not tree.paused, "the game not paused")
 	check(MetaStore.hint_seen(FirstHints.MISFIRE), "seen in the save")
 	var card := hints.card.get_global_rect()

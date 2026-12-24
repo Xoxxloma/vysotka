@@ -11,11 +11,6 @@ const QUIET := {
 }
 
 
-## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
-## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
-func pinned() -> Dictionary:
-	return super().merged({&"drum/wheel": 0.0})
-
 
 static func global_script(name: StringName) -> Script:
 	for entry in ProjectSettings.get_global_class_list():
@@ -42,13 +37,6 @@ func _inward() -> Vector3:
 	var to := arena.global_position - player.global_position
 	to.y = 0.0
 	return to.normalized() if to.length() > 0.5 else Vector3.FORWARD
-
-
-func _shoot() -> void:
-	if not drum.is_ready():
-		drum.advance(drum.cooldown_left() + 0.001)
-	await tap(&"drum_fire")
-	await game_seconds(0.3)
 
 
 ## The centre's line, as one line.
@@ -91,18 +79,19 @@ func test_the_widget_of_the_rewards_drum() -> bool:
 	check(loaded.h > 0.40 and loaded.h < 0.56, "§8b.20/§10.8 the wave's chamber is the hero's turquoise: hue %.2f" % loaded.h)
 	check(_names(widget, &"wave"), "§8b.20 the centre: «дальше: «Имя»» of the wave: «%s»" % _next(widget))
 	check_eq(widget.highlighted_chamber(), drum.drum.shot_chamber(), "§8b.20 the chamber under the hammer is the one ringed")
-	# A passive and an active in: the nut, three letters, «дальше: осечка».
+	# A passive and an active in: the nut, three letters.
 	drum.install(1, &"kinetic")
 	drum.install(2, &"lunge")
 	await physics_frames(2)
 	check_eq(widget.frame_of(1), CardKind.PASSIVE, "§8b.20 «Кинетик»: the passive frame (the nut)")
 	check_eq(widget.chamber_text(1).to_lower(), "кин", "§8b.20 on its chamber «КИН»")
-	await _shoot()
-	check_eq(_next(widget), "дальше: осечка", "§8b.20 the passive next: «дальше: осечка»")
-	check_eq(widget.highlighted_chamber(), 1, "§8b.20 the passive's chamber is ringed")
-	await _shoot()
+	# The wheel's clicks (§8яу.49-51): over the passive one to the lunge, then the wave again; the passive next
+	# («дальше: осечка») only in a drum with no firing chamber - test_drum_rewards.
+	drum.advance(drum.wheel_left() + 0.01)
+	await physics_frames(2)
 	check(_names(widget, &"lunge"), "§8b.20 the lunge next: «дальше: «%s»»: «%s»" % [ModuleDb.get_def(&"lunge").title, _next(widget)])
-	await _shoot()
+	drum.advance(drum.wheel_left() + 0.01)
+	await physics_frames(2)
 	check(_names(widget, &"wave"), "§8яу.1 after the lunge the wave again (no cursed one, no «дальше: сбой»): «%s»" % _next(widget))
 	# §8яу.6: the lunge overclocked - its chamber wears the overclock's edge, the others not; the edge violet.
 	for chamber in 6:
@@ -118,19 +107,18 @@ func test_the_widget_of_the_rewards_drum() -> bool:
 	return true
 
 
-## 11: «Заслон» in the drum - armed by a shot of F (no wheel), its mark «ЗАСЛОН» by
+## 11: «Заслон» in the drum - armed by the wheel's click (§8яу.66), its mark «ЗАСЛОН» by
 ## the health; spent - the mark gone.
 func test_the_mark_of_the_screen_by_the_health() -> bool:
 	_use_test_meta()
-	await start_main(9602, QUIET.merged({&"drum/wheel": 0.0}, true))
+	await start_main(9602, QUIET)
 	no_hit_stop()
 	drum.install(1, &"screen")
 	# A live enemy: the drum acts only in a fight.
 	var keeper := spawn(&"creep", player.global_position + _inward() * 9.0)
 	await physics_frames(5)
-	if not drum.is_ready():
-		drum.advance(drum.cooldown_left() + 0.001)
-	await tap(&"drum_fire")
+	# The fight's time on to the wheel's click.
+	drum.advance(drum.wheel_left() + 0.05)
 	await physics_frames(3)
 	check(player.has_screen(), "control: «Заслон» armed")
 	check(_mark_shown(), "§8b.11 «Заслон» armed: «ЗАСЛОН» by the health")

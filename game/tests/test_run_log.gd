@@ -30,7 +30,7 @@ func test_header() -> bool:
 	check_near(_number(cooldown.get("value")), 8.0, "with its value")
 	check_near(_number(cooldown.get("default")), DrumController.TUNING[&"drum/cooldown"], "and its default (the knob's, §8в.5)")
 	for entry: Dictionary in header.get("tuning_changed", []):
-		check(entry.get("key") != "drum/skip_lock", "a knob at its default is not listed")
+		check(entry.get("key") != "drum/charge_per_hit", "a knob at its default is not listed")
 	check(_log.file_path().get_file().contains("424242"), "the file name carries the seed: %s" % _log.file_path().get_file())
 	check(_log.file_path().begins_with(_folder), "the file is in the folder it was given")
 	# The host types the label of the next player while this run still goes on

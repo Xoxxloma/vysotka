@@ -243,6 +243,6 @@ func test_the_floor_is_cobalt_to_the_player() -> bool:
 	for id: StringName in [&"booster", &"clock", &"stabilizer"]:
 		check(not MetaPerks.line(id, 1).contains("дно") and MetaPerks.line(id, 1).contains("кобальт"), "the shop's «%s»: %s" % [id, MetaPerks.line(id, 1)])
 	# The fixed lines: no misfire on an empty chamber; the test at 60.
-	check(not Strings.of(&"FIRST_MISFIRE").contains("пустая"), "FIRST_MISFIRE: an empty chamber is skipped, no misfire")
+	check(not Strings.of(FirstHints.text_key(FirstHints.MISFIRE)).contains("пустая"), "the misfire's first hint: an empty chamber is skipped, no misfire")
 	check(Strings.of(&"TASK_NOTE_TEST_BOSS70").contains("шестидесяти"), "the teacher's test at 60 (task 58)")
 	return true

@@ -27,10 +27,8 @@ var _run := RunState.new()
 var _bases: Dictionary = {}
 
 
-## Вариант без вертушки (§8в п.48, `drum/wheel` 0): тест стреляет модулем через Q (§8яу.12), под вертушкой Q молчит
-## (п.52).
 func pinned() -> Dictionary:
-	return OLD_HERO.merged({&"drum/wheel": 0.0})
+	return OLD_HERO
 
 
 func cleanup() -> void:
@@ -295,8 +293,7 @@ func test_clip_mark_on_the_widget() -> bool:
 	return true
 
 
-## «Пулемётная лента» (§8яу.15): the drum a roulette (its «?») for the strike and Q alike - the firing
-## chambers, the overclocked ones in it, never a passive one; the recharge ×0.9 (with «Рулетка» they multiply).
+## «Пулемётная лента» (§8яу.15): the drum a roulette (its «?»); the recharge ×0.9 (with «Рулетка» they multiply).
 func test_belt_the_roulette() -> bool:
 	_loop_stage(&"kinetic")
 	var cooldown := Tuning.f(&"drum/cooldown", 10.0)
@@ -305,19 +302,6 @@ func test_belt_the_roulette() -> bool:
 	check(_controller.is_drawn(), "§8яу.15 the drum a roulette")
 	check_near(Tuning.f(&"drum/cooldown", 10.0), cooldown * 0.9, "§8яу.15 the recharge ×0.9")
 	check(not StyleCards.has_knob(&"belt/psychosis"), "§8яу.15 its psychosis ×0.4 gone")
-	_controller.install(2, &"chain")
-	var seen := {}
-	for i in 60:
-		_controller.advance(_controller.cooldown_left() + 0.01)
-		var heard: Array[ShotResult] = []
-		var listen := func(result: ShotResult) -> void: heard.append(result)
-		Events.drum_fired.connect(listen)
-		check(_controller.dry_click(), "§8яу.15 Q acts with «Лента»")
-		Events.drum_fired.disconnect(listen)
-		if not heard.is_empty():
-			seen[int(heard[0].chamber)] = true
-	check(not seen.keys().any(func(chamber: int) -> bool: return _controller.drum.is_passive_chamber(chamber)), "§8яу.15 Q never draws the passive one: %s" % [seen])
-	check(seen.has(0) and seen.has(2), "§8яу.15 Q draws the firing ones: %s" % [seen])
 	Tuning.add_modifier(SOURCE, &"drum/cooldown", Tuning.Op.MUL, ROULETTE.own_tuned(&"decree/roulette_reload"))
 	check_near(Tuning.f(&"drum/cooldown", 10.0), cooldown * 0.9 * 0.5, "the lead: with «Рулетка» the recharges multiply")
 	_controller.draw = Callable()

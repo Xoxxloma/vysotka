@@ -359,10 +359,8 @@ func get_controls_text() -> String:
 	return _controls.get_text()
 
 
-## The pause's drum line by the HUD's loop line (no Q under the wheel, or «Q — перещёлкнуть» with
-## `drum/wheel_q_click`).
+## The pause's drum line by the HUD's loop line (no Q, or «Q — перещёлкнуть» with `drum/wheel_q_click`).
 const LOOP_CONTROLS: Dictionary[StringName, StringName] = {
-	&"HINT_LOOP": &"PAUSE_CONTROLS_LOOP",
 	&"HINT_LOOP_WHEEL": &"PAUSE_CONTROLS_LOOP_WHEEL",
 	&"HINT_LOOP_WHEEL_Q": &"PAUSE_CONTROLS_LOOP_WHEEL_Q",
 }
@@ -375,7 +373,7 @@ static func control_groups(drum_on: bool, gamepad: bool = false) -> Array[Array]
 	var fight := Strike.controls(_tr(&"PAUSE_CONTROLS_MOVE") + "\n" + _tr(&"PAUSE_CONTROLS_FIGHT")).split("\n")
 	var groups: Array[Array] = [[ControlsScreen.GROUP_MOVE, fight[0]], [ControlsScreen.GROUP_FIGHT, fight[1]]]
 	if drum_on:
-		# Under the wheel no «Q — случайный выстрел» (GameHud.loop_hint_key's choice).
+		# GameHud.loop_hint_key's choice.
 		groups.append([ControlsScreen.GROUP_DRUM, _tr(LOOP_CONTROLS[GameHud.loop_hint_key()])])
 	groups.append([ControlsScreen.GROUP_MENU, _tr(&"PAUSE_MENU_KEYS_PAD" if gamepad else &"PAUSE_MENU_KEYS")])
 	for group: Array in groups:

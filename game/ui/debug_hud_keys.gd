@@ -24,7 +24,7 @@ const MAIN_KEYS: Array = [
 		[&"player/dash_cooldown", "перезарядка рывка"],
 	]],
 	["Барабан", [
-		[&"drum/cooldown", "перезарядка"], [&"drum/skip_lock", "Q: пауза героя"],
+		[&"drum/cooldown", "перезарядка"],
 		[&"drum/arm_scale", "барабан на руке: размер"], [&"drum/arm_glow", "барабан на руке: свет камор"],
 		[&"psychosis/overclock_shot", "разгон: психоз за выстрел"], [&"psychosis/floor_max", "потолок кобальта"], [&"psychosis/break_silent", "в срыве барабан молчит"], [&"overclock/damage", "разгон: урон"],
 		[&"overclock/area", "разгон: площадь"], [&"aug/overclock_t1", "разгон: шанс ярус 1"], [&"aug/overclock_t2", "разгон: шанс ярус 2"], [&"drum/q_misfire_cost", "храповик: осечка через Q"],

@@ -6,9 +6,9 @@ extends "res://tests/qa/qa_base.gd"
 const HelpView := preload("res://ui/help_view.gd")
 
 ## §8яч.6: the sections' order, by the words of each title. The 16th, «редкость» in §8яч.6, is the cards' levels
-## (§8яь.1: the rarity gone, its place the levels).
+## (§8яь.1: the rarity gone, its place the levels); «случайный выстрел» gone with Q's shot (the wheel's drum).
 const SECTIONS: Array[Array] = [
-	["бой"], ["барабан"], ["случайн", "выстрел"], ["камор", "осечк"], ["модул"], ["перепрош"], ["психоз"],
+	["бой"], ["барабан"], ["камор", "осечк"], ["модул"], ["перепрош"], ["психоз"],
 	["ступен"], ["кобальт"], ["ампул"], ["срыв"], ["фантом"], ["брон", "враг"], ["брон", "геро"], ["улучшен"],
 	["уровн"], ["стил"], ["трофе"], ["комнат"], ["норм"], ["лом"], ["убежищ"], ["смерт"],
 ]

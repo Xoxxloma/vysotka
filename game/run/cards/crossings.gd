@@ -28,7 +28,7 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"overheat", "title": "Шунт", "style": &"", "pair": [&"shooter", &"psych"],
 		"text": "Барабан стреляет и в срыве, только заряжается там вдвое медленнее."},
 	{"id": &"double_count", "title": "Больше хрома", "style": &"", "pair": [&"shooter", &"psych"],
-		"text": "С «Пулемётной лентой» перепрошитые каморы выпадают вдвое чаще."},
+		"text": "С «Пулемётной лентой» вертушка стоит на перепрошитой каморе вдвое дольше."},
 ]
 ## Its knobs (the power never grows a crossing's: no KNOB_TRAITS).
 ## «Вездеход»: its dash charge and health; «Искра»: the drum's seconds a crit cuts.
@@ -42,7 +42,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/double_count": 2.0,
 }
 const SHOOTER := preload("res://run/cards/shooter.gd")
-const WHEEL := preload("res://drum/drum_wheel.gd")
 const STYLE_EFFECTS := preload("res://run/style_effects.gd")
 
 
@@ -55,8 +54,8 @@ func line(id: StringName, _at: Dictionary) -> String:
 	if id == &"dash_ram":
 		# The strong strike's push as it is (Strike.push).
 		return "Удар из рывка отбрасывает, как сильный удар: %d м/с — во врагов и в опасности." % roundi(Strike.push())
-	if id == &"double_count" and WHEEL.is_on():
-		# Under the wheel its own deed - the click's.
+	if id == &"double_count":
+		# Its deed is the wheel's: an overclocked chamber stands longer.
 		return "С «Пулемётной лентой» вертушка стоит на перепрошитой каморе %s дольше." % SHOOTER.times_word(Upgrades.tuned(&"upgrade/double_count"))
 	if id == &"buckshot":
 		# The strong strike's blow as it is (the loop's solo one, the fists' scale in it).
@@ -92,7 +91,7 @@ func apply(taken: Dictionary, add: Callable) -> void:
 		add.call(&"psy/crit_per", Tuning.Op.ADD, Upgrades.tuned(&"upgrade/tremor"))
 	if holds(taken, &"double_count"):
 		add.call(&"decree/roulette_overclock_weight", Tuning.Op.MUL, Upgrades.tuned(&"upgrade/double_count"))
-		# Under the wheel (no roulette on F) the wheel stands on an overclocked chamber this many
-		# times as long with the belt.
+		# The wheel (no roulette on F) stands on an overclocked chamber this many times as long
+		# with the belt.
 		if holds(taken, &"belt"):
 			add.call(&"drum/wheel_overclock_hold", Tuning.Op.MUL, Upgrades.tuned(&"upgrade/double_count"))

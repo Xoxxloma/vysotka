@@ -1,7 +1,7 @@
-## Runs the drum in a fight: the Drum and Psychosis models, the cooldown and the keys `drum_fire` / `drum_click` /
-## `drum_spin`; a fired module goes out as `module_cast` for ModuleEffects. Rules §3, §5, the loop §8в (§8д.21: the
-## only drum), the rewards §8б, the overclock §8яу (no cursed chamber); the wheel's probe: drum/drum_wheel.gd. The
-## screens read it as its contract DrumLive (drum/drum_live.gd).
+## Runs the drum in a fight: the Drum and Psychosis models, the cooldown, the wheel (drum/drum_wheel.gd) and the
+## keys `drum_fire` / `drum_click`; a fired module goes out as `module_cast` for ModuleEffects. Rules §3, §5, the
+## loop §8в (§8д.21: the only drum), the rewards §8б, the overclock §8яу (no cursed chamber), the wheel §8яу.48-55.
+## The screens read it as its contract DrumLive (drum/drum_live.gd).
 class_name DrumController
 extends DrumLive
 
@@ -10,14 +10,12 @@ signal injected(seconds: float)
 signal ampoule_used
 ## A module fired. ModuleEffects performs it (casting_overclocked says how).
 signal module_cast(id: StringName)
-## The loop's Q: the hero is busy with the drum for `seconds` (ModuleEffects holds him).
-signal skip_locked(seconds: float)
 ## setup() laid the drum of a new run (Augments starts over).
 signal started
 ## Rules §8в.5: the fists cut `seconds` off the loop's cooldown.
 signal charged(seconds: float)
 
-## The wheel's probe (drum/drum_wheel.gd).
+## The wheel (drum/drum_wheel.gd).
 const WHEEL := preload("res://drum/drum_wheel.gd")
 ## The wheel's knobs listed among the drum's (DebugHud.KNOB_TABLES and tuning.cfg read the classes'
 ## tables); their defaults stay drum_wheel.gd's.
@@ -32,16 +30,14 @@ const TUNING: Dictionary[StringName, float] = {
 	## outside the cap of §8б.15, as the fists' charge. Never under COOLDOWN_SCALE_LEAST.
 	&"drum/cooldown_scale": 0.75,
 	&"drum/enabled": 1.0,
-	## The loop's Q: the hero is busy with the drum this long.
-	&"drum/skip_lock": 0.35,
 	## Rules §8яб.7а: after a setup chamber (SETUP_MODULES) the recharge its shot starts is this share of
 	## the cooldown.
 	&"drum/setup_cooldown": 0.5,
 	## Rules §8в.5: the loop - a swing of the fists that hit someone cuts the
 	## cooldown by this much (a swing, not an enemy).
 	&"drum/charge_per_hit": 0.4,
-	## Rules §8яу.16: «Храповик» (`drum/ratchet` 1 while bought, MetaPerks) - a misfire through Q costs
-	## this share of the charge.
+	## Rules §8яу.16: «Храповик» (`drum/ratchet` 1 while bought, MetaPerks) - a misfire through Q's random
+	## shot at this share of the charge. Under the wheel Q fires nothing: only the perk's line reads them.
 	&"drum/q_misfire_cost": 0.5,
 	&"drum/ratchet": 0.0,
 	## §8яу.20 («Шунт»: the crossing sets it): in a breakdown the drum fires, charging at half the pace
@@ -72,7 +68,7 @@ const CAPTION_PASSIVE := &"SHOT_PASSIVE"
 var psychosis: Psychosis = Psychosis.new()
 var wheel: WHEEL = WHEEL.new()
 ## False: the keys are not read (the room is cleared, the hero is stunned or
-## dead, a screen is open). Calls of fire(), dry_click() and spin() still work.
+## dead, a screen is open). Calls of fire() and dry_click() still work.
 var input_enabled: bool = true
 ## Rules §8ям.10 («Русская рулетка»): while set, each shot's chamber is drawn by
 ## it - (drum: Drum, rng) -> the chamber - and the hammer put there just before
@@ -150,7 +146,6 @@ func setup(rng: RandomNumberGenerator) -> void:
 	_ampoules_used = 0
 	_cooldown_left = 0.0
 	_cooldown_total = 0.0
-	last_spin = {}
 	wheel.reset()
 	_started = true
 	_sent_psychosis = []
@@ -171,9 +166,10 @@ func rewards() -> bool:
 
 
 ## Rules §8в.6-8 with §8ящ: the loop's shot - F (`drum_fire`, the pad's RB), never the strong strike.
-## Charged, the chamber under the hammer fires (empty ones skipped) - a module (module_cast; an aim
-## chamber at the cursor, as Q's) or a passive's misfire, which spends the charge too («ОСЕЧКА · «Имя»»);
-## the drum turns on and the cooldown begins. Uncharged (or no live enemies, or a breakdown's silence,
+## Charged, the chamber under the hammer fires - a module (module_cast; an aim chamber at the cursor) and
+## the hammer stays (the wheel holds it, §8яу.49); with no firing chamber in the drum the next loaded one
+## fires and the drum turns on - a passive's misfire spends the charge («ОСЕЧКА · «Имя»»). The cooldown
+## begins. Uncharged (or no live enemies, or a breakdown's silence,
 ## §8яу.9) nothing: `outcome` LOOP_EMPTY. No drum (not set up, `drum/enabled` 0): `charged` false,
 ## `outcome` empty. Returns {charged, outcome, module}.
 func loop_shot() -> Dictionary:
@@ -254,40 +250,10 @@ func charge_by_fists(hits: int) -> float:
 	return cut
 
 
-## Rules §8яу.12-16: Q of the loop - charged, the drum spins (Events.drum_spun: 2-3 turns on the arm and
-## the circle) and fires a loaded chamber drawn with equal chance (the decree's or «Лента»'s draw while one
-## is set: only the firing ones): an active one its shot, no strong blow; a passive one its misfire; an
-## overclocked one +psychosis. The hammer past it. The charge spent as by the strike - a misfire's
-## `drum/q_misfire_cost` of it with «Храповик» (`drum/ratchet`); the hero held `drum/skip_lock`.
-## Uncharged, no live enemies, in a breakdown's silence (§8яу.9): nothing, no pause. A fixer's field: the
-## drawn one misfires.
-func spin_shot() -> bool:
-	var loaded := drum.loaded_chambers()
-	if not can_act() or loaded.is_empty():
-		return _deny()
-	last_spin = drum.under_hammer()
-	last_spin["via"] = VIA_Q
-	var chamber: int = int(draw.call(drum, _rng)) if draw.is_valid() else loaded[_rng.randi_range(0, loaded.size() - 1)]
-	if is_jammed():
-		drum.hammer = chamber
-		_jam_misfire(VIA_Q)
-	else:
-		var result := drum.fire_at(chamber, _rng)
-		result.via = VIA_Q
-		var share := _setup_share(result)
-		if result.outcome == Drum.OUT_MISFIRE and _tune(&"drum/ratchet") >= 0.5:
-			share = clampf(_tune(&"drum/q_misfire_cost"), 0.0, 1.0)
-		start_cooldown(_tune(&"drum/cooldown") * share)
-		_resolve_shot(result)
-	Events.drum_spun.emit()
-	skip_locked.emit(_tune(&"drum/skip_lock"))
-	return true
-
-
-## The wheel's probe («Пробник вертушки»): the wheel holds the hammer - `drum/wheel` 1, the loop, a
-## firing chamber in the drum (none: F as without the wheel).
+## The wheel holds the hammer (§8яу.48-55): the drum set up and on, a firing chamber in it (none: F fires
+## the next loaded chamber and the drum turns on, loop_shot).
 func wheel_holds() -> bool:
-	return _started and is_enabled() and WHEEL.is_on() and not WHEEL.firing(drum).is_empty()
+	return _started and is_enabled() and not WHEEL.firing(drum).is_empty()
 
 
 ## The share of the wheel's wait still left (the widget's ring); -1 while it does not hold.
@@ -452,11 +418,9 @@ func _resolve_shot(result: ShotResult) -> void:
 		casting_overclocked = false
 
 
-## Q (§8яу.12): spin_shot; under the wheel (`drum/wheel` 1) wheel_q. §8в.6: no R.
+## Q: the wheel's (wheel_q). §8в.6: no R.
 func dry_click() -> bool:
-	if WHEEL.is_on() and is_enabled():
-		return wheel_q()
-	return spin_shot()
+	return wheel_q()
 
 
 func can_install(chamber: int, id: StringName) -> bool:
@@ -590,7 +554,7 @@ func psychosis_shown() -> bool:
 	return _psychosis_on()
 
 
-## The cooldown (or the lock after a spin) is over. Says nothing about enemies.
+## The cooldown is over. Says nothing about enemies.
 func is_ready() -> bool:
 	return _started and is_enabled() and _cooldown_left <= 0.0
 

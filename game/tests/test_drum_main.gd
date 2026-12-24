@@ -23,10 +23,8 @@ var _denied: int = 0
 
 ## The casing's numbers are of a hero of 100 health, not the default.
 ## KNOBS pinned too: put back after each test (drum/cooldown is no default of theirs).
-## Вариант без вертушки (§8в п.48, `drum/wheel` 0): подсказки и управление называют Q «случайный выстрел»
-## (§8яу.12) - под вертушкой Q молчит (п.52).
 func pinned() -> Dictionary:
-	return OLD_HERO.merged(KNOBS).merged({&"drum/wheel": 0.0})
+	return OLD_HERO.merged(KNOBS)
 
 
 func _reset_knobs() -> void:
@@ -345,9 +343,10 @@ func test_controls_hint_follows_the_drum() -> bool:
 	var controller := _started_controller()
 	overlay.bind_drum(controller)
 	text = hud.get_controls_text()
-	for key: String in ["ЛКМ", "ПКМ", "пробел", "F —", "E —", "Q —", "Esc"]:
+	for key: String in ["ЛКМ", "ПКМ", "пробел", "F —", "E —", "Esc"]:
 		check(text.contains(key), "the loop: the hint names `%s`" % key)
 	check(not text.contains("R —"), "§8в.6 the loop: no R")
+	check(not text.contains("Q —"), "§8яу.52 the wheel: Q says nothing")
 	check_eq(text.split("\n").size(), 2, "two lines")
 	Tuning.set_value(&"drum/enabled", 0.0)
 	text = hud.get_controls_text()

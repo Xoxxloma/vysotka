@@ -208,8 +208,7 @@ func test_drum_events_play_three_different_sounds() -> bool:
 		streams.append(rendered)
 	Events.drum_ready.emit()
 	Events.drum_denied.emit()
-	Events.drum_spun.emit()
-	for sound: StringName in [&"drum_ready", &"drum_denied", &"drum_spin"]:
+	for sound: StringName in [&"drum_ready", &"drum_denied"]:
 		check_eq(audio.play_count(sound), 1, "`%s` played once for its event" % sound)
 	check(SfxSynth.duration_of(SfxSynth.render(&"drum_ready")) <= 0.25, "the ready sound is short")
 	return true

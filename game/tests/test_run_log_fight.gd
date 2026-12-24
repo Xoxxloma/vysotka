@@ -3,11 +3,6 @@
 extends "res://tests/run_log_case.gd"
 
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
-## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
-## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
-func pinned() -> Dictionary:
-	return super().merged({&"drum/wheel": 0.0})
-
 
 ## Presses an input action as the player does. Pressed right after a physics
 ## tick, it is seen on the next one; pressed from wherever the runner resumed the
@@ -368,10 +363,12 @@ func test_shots_record_what_each_did() -> bool:
 	Events.enemy_died.emit(first, _hit(31.35, HitInfo.KIND_DRUM, &"wave"))
 	Events.enemy_died.emit(second, _hit(999.0, HitInfo.KIND_DRUM, &"shaft"))
 	_controller.advance(10.1)
-	# 2. Chamber 2, the chain, with nobody in reach.
+	# 2. Chamber 2, the chain, with nobody in reach (the hammer put there: the wheel holds it, §8яу.50).
+	_controller.drum.hammer = 1
 	_controller.fire()
 	_controller.advance(10.1)
-	# 3. Chamber 3, a passive one: a misfire (§8в.8).
+	# 3. A passive one: a misfire (§8в.8) - in a drum with no firing chamber (§8яу.51).
+	_controller.drum.setup_chambers([passive, LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY] as Array[StringName])
 	_controller.fire()
 	_director.enter(1, 2, &"fight")
 	var shots: Array = ((_read().get("rooms", []) as Array)[0] as Dictionary).get("shots", [])
@@ -652,9 +649,10 @@ func test_the_strong_strike_and_the_shots_summed_for_the_report() -> bool:
 	Events.strike_broken.emit(Strike.BREAK_HIT)
 	Events.strike_broken.emit(Strike.BREAK_STUN)
 	Events.strike_refused.emit(Strike.REFUSE_PAUSE)
-	# A shot of chamber 1 (the wave), then the passive one's misfire.
+	# A shot of chamber 1 (the wave), then the passive one's misfire (a drum with no firing chamber, §8яу.51).
 	_controller.fire()
 	_controller.advance(10.1)
+	_controller.drum.setup_chambers([ModuleDb.passive_ids()[0], LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY] as Array[StringName])
 	_controller.fire()
 	_controller.advance(10.1)
 	var rooms: Array = _log.snapshot().get("rooms", [])

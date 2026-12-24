@@ -1,13 +1,11 @@
 ## Acceptance, rules §8яу.48-53 «Пробник вертушки», in a real room of res://main.tscn with the real keys (F -
 ## drum_fire, Q - drum_click):
-##   - `drum/wheel` 1, the loop: the drum clicks on by itself every N s, N in 12-18 drawn anew, the time running
+##   - the loop: the drum clicks on by itself every N s, N in 12-18 drawn anew, the time running
 ##     only with live enemies (48-49); on the click the ratchet's sound `drum_skip` (53);
 ##   - F fires the chamber under the hammer as often as it is ready - the hammer stays (50); its recharge the
 ##     shot's, 6 s in the loop;
 ##   - the click passes the passive and the empty chambers (51);
-##   - Q does nothing: no sound, no pause, no shot, no refusal (52, `drum/wheel_q_click` 0 by default);
-##   - `drum/wheel` 0 (the default): the loop as it was - no click in a fight, F turns the hammer on (§8в.6), Q
-##     spins and fires (§8яу.12).
+##   - Q does nothing: no sound, no pause, no shot, no refusal (52, `drum/wheel_q_click` 0 by default).
 extends "res://tests/qa/qa_base.gd"
 
 ## The loop (test_qa_loop10's LOOP): the rewards' drum, no grab, the enemies harmless and lasting.
@@ -35,9 +33,9 @@ func _on_click(click: Dictionary) -> void:
 		_clicks.append([clock.now, click])
 
 
-func _setup(run_seed: int, wheel: float) -> void:
+func _setup(run_seed: int) -> void:
 	_clicks.clear()
-	await start_main(run_seed, LOOP.merged({&"drum/wheel": wheel}, true))
+	await start_main(run_seed, LOOP)
 	no_hit_stop()
 	await stage()
 	var spot := _open_spot()
@@ -123,7 +121,7 @@ func _walk() -> float:
 ## 48-50, 53: under the wheel, clicks in the real room every 12-18 s with its sound; in a stand F fires the
 ## current chamber twice (6 s apart, the hammer staying); the click passes the passive chamber.
 func test_the_wheel_clicks_f_fires_the_current() -> bool:
-	await _setup(66101, 1.0)
+	await _setup(66101)
 	check(drum.wheel_holds(), "control: the wheel holds (the loop, a firing chamber)")
 	# The first click (its wait may have started with room 1's wave): the stand after it is measured; F charged
 	# before it and kept (no shot).
@@ -169,9 +167,9 @@ func test_the_wheel_clicks_f_fires_the_current() -> bool:
 
 
 ## 52: Q under the wheel does nothing - no shot, no spin, no refusal, no sound, the hammer and the charge kept,
-## and no pause of the hero (§8яу.12's `drum/skip_lock` would hold him).
+## and no pause of the hero.
 func test_q_does_nothing_under_the_wheel() -> bool:
-	await _setup(66102, 1.0)
+	await _setup(66102)
 	check(drum.wheel_holds(), "control: the wheel holds")
 	await _until_ready()
 	check(await _until_click(HIGH + 1.0), "control: a click")
@@ -179,38 +177,13 @@ func test_q_does_nothing_under_the_wheel() -> bool:
 	var plain := await _walk()
 	check(plain > 0.5, "control: the hero walks %.2f m in 0.3 s" % plain)
 	var at := _hammer()
-	var counts := [fired.size(), spun, denied, _skips(), _clicks.size()]
+	var counts := [fired.size(), denied, _skips(), _clicks.size()]
 	await tap(&"drum_click")
 	var walked := await _walk()
-	check_eq([fired.size(), spun, denied, _skips(), _clicks.size()], counts, "52 Q: no shot, no spin, no refusal, no sound, no click [shots, spins, refusals, drum_skip, clicks]")
+	check_eq([fired.size(), denied, _skips(), _clicks.size()], counts, "52 Q: no shot, no refusal, no sound, no click [shots, refusals, drum_skip, clicks]")
 	check_eq(_hammer(), at, "52 the hammer stood")
 	check(drum.is_ready(), "52 F's charge kept")
 	check(walked >= plain * 0.8, "52 no pause: the hero walks on after Q, %.2f m against %.2f" % [walked, plain])
 	await _done()
 	return true
 
-
-## 48, §8в.6, §8яу.12: `drum/wheel` 0 - 30 s of a fight in the real room with no click; F's shot turns the hammer
-## on; Q spins and fires.
-func test_off_the_loop_as_it_was() -> bool:
-	await _setup(66103, 0.0)
-	check(not drum.wheel_holds(), "48 `drum/wheel` 0: no wheel")
-	var at := _hammer()
-	await game_seconds(30.0)
-	check(_clicks.is_empty(), "48 no click in 30 s of a fight")
-	check_eq(_hammer(), at, "48 the hammer stood")
-	await _until_ready()
-	check(drum.is_ready(), "control: F charged")
-	var shots := fired.size()
-	await tap(&"drum_fire")
-	await game_seconds(0.1)
-	check_eq(fired.size(), shots + 1, "§8ящ F fires")
-	check(_hammer() != at, "§8в.6 F's shot turns the hammer on, as ever: %d -> %d" % [at, _hammer()])
-	await _until_ready()
-	var spins := spun
-	await tap(&"drum_click")
-	await game_seconds(0.6)
-	check_eq(spun, spins + 1, "§8яу.12 Q spins")
-	check_eq(fired.size(), shots + 2, "§8яу.12 and fires")
-	await _done()
-	return true

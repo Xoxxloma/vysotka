@@ -17,11 +17,6 @@ var _effects: ModuleEffects
 var _augments: Augments
 
 
-## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
-## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
-func pinned() -> Dictionary:
-	return {&"drum/wheel": 0.0}
-
 
 func cleanup() -> void:
 	super.cleanup()
@@ -222,7 +217,7 @@ func test_an_overclocked_stun() -> bool:
 
 
 ## §8яу.4а: a passive one is never overclocked - asked to, it stays plain and its numbers its own:
-## «Пятилетка» 0.5 s a slam, «Кинетик» 10, «Заслон» one blow a shot of F (no wheel).
+## «Пятилетка» 0.5 s a slam, «Кинетик» 10, «Заслон» one blow a click of the wheel (§8яу.66).
 func test_passives_stay_plain() -> bool:
 	_stage([&"five_year", &"kinetic", &"screen"])
 	for id: StringName in [&"five_year", &"kinetic", &"screen"]:
@@ -232,14 +227,14 @@ func test_passives_stay_plain() -> bool:
 	await physics_frames(2)
 	Events.player_dashed.emit()
 	check_near(near.health.max_hp - near.health.hp, 10.0, "«Кинетик» 10", 0.01)
-	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MISFIRE, "via": DrumController.VIA_F}))
+	_controller.advance(_controller.wheel_left() + 0.01)
 	var health := _player.get_node(^"Health") as Health
 	var hp := health.hp
 	health.apply_hit(HitInfo.make(20.0, HitInfo.KIND_MELEE, null, Vector3.FORWARD, 0.0))
 	await physics_frames(2)
-	check_near(health.hp, hp, "«Заслон» takes the blow after F's shot")
+	check_near(health.hp, hp, "«Заслон» takes the blow after the wheel's click")
 	await seconds(0.7)
-	check(not _player.has_screen(), "one a shot (level 1), not armed again")
+	check(not _player.has_screen(), "one a click (level 1), not armed again")
 	health.apply_hit(HitInfo.make(20.0, HitInfo.KIND_MELEE, null, Vector3.FORWARD, 0.0))
 	check(health.hp < hp, "the second blow lands")
 	return true

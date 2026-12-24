@@ -1,5 +1,5 @@
 ## The drum in a fight as the screens read it (engineering §14 П3): its model (Drum), whether there is a fight,
-## the last spin, the answers the HUD draws - the charge, the wheel, the psychosis and the ampoules, the trophies'
+## the answers the HUD draws - the charge, the wheel, the psychosis and the ampoules, the trophies'
 ## slots - and the two signals the HUD listens to. DrumController is it and overrides what it owns; the HUD, the
 ## cursor, the hints and the hero's mark name this contract, not the controller. The defaults are no drum in a
 ## fight: off, nothing charged, no psychosis. What it answers from the model alone (the misfire number, the
@@ -11,15 +11,13 @@ extends Node
 ## AMPOULE_NONE (none left). The heir emits it (DrumController).
 @warning_ignore("unused_signal")
 signal ampoule_refused(reason: StringName)
-## The wheel's probe (`drum/wheel`): the hammer clicked on - DrumWheel.click's {from, to, module, stood,
+## The wheel (§8яу.48-55): the hammer clicked on - DrumWheel.click's {from, to, module, stood,
 ## shots, q}; `settled` true when it only left a chamber the wheel never stops on (no click: no sound,
 ## no record). The heir emits it.
 @warning_ignore("unused_signal")
 signal wheel_clicked(click: Dictionary)
 
-## Rules §8яу.33: which key fired a shot (its record's `via`). §8ящ: F's and Q's only, never the strong
-## strike.
-const VIA_Q := &"q"
+## Rules §8яу.33: which key fired a shot (its record's `via`). §8ящ: F's only, never the strong strike.
 const VIA_F := &"f"
 ## Why a press pricked nothing (ampoule_refused; the hero's caption says it).
 const AMPOULE_AT_FLOOR := &"at_floor"
@@ -34,10 +32,6 @@ var combat_active: bool = false:
 			return
 		combat_active = value
 		Events.drum_changed.emit()
-## What the last spin left under the hammer: {chamber, content, module}; Q's
-## spin (spin_shot) adds `via` VIA_Q. Set before Events.drum_spun goes out;
-## empty until the first spin of a run.
-var last_spin: Dictionary = {}
 ## Rules §8яф.6: the trophies' say on a slot's info - (info: Dictionary) -> void, it fills the info's
 ## plan, count and count_most (Trophies sets it as it takes the drum).
 var slot_say: Callable = Callable()
@@ -48,7 +42,7 @@ func is_enabled() -> bool:
 	return false
 
 
-## The cooldown (or the lock after a spin) is over. Says nothing about enemies.
+## The cooldown is over. Says nothing about enemies.
 func is_ready() -> bool:
 	return false
 
@@ -99,7 +93,7 @@ func shot_under_hammer() -> StringName:
 	return ModuleDb.NONE
 
 
-## The wheel's probe: the wheel holds the hammer.
+## The wheel holds the hammer (§8яу.48-55).
 func wheel_holds() -> bool:
 	return false
 

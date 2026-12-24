@@ -1,6 +1,6 @@
 extends TestCase
 ## The rewards' drum (§8б.1-6): the run starts with the wave alone, the empty chambers skipped, no tax
-## (§8яу.1: six chambers, no cursed one); a passive augment's chamber misfires; Q spins and fires (§8яу.12).
+## (§8яу.1: six chambers, no cursed one); a passive augment's chamber misfires.
 
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const COOLDOWN := 6.0
@@ -34,12 +34,6 @@ const MOVED: Array[StringName] = [&"drum/misfire_per_strong", &"psychosis/gain_s
 
 ## Their bases before the test (null: not read yet), put back by cleanup() for the next files.
 var _bases_was: Dictionary = {}
-
-
-## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
-## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
-func pinned() -> Dictionary:
-	return {&"drum/wheel": 0.0}
 
 
 func cleanup() -> void:
@@ -128,48 +122,15 @@ func test_no_tax_and_no_rewards_with_rewards_off() -> bool:
 	return true
 
 
-func test_a_passive_augment_misfires_with_its_name_and_a_full_cooldown() -> bool:
+## §8б.9: a passive augment goes into an empty chamber, not over the wave; its misfire (with no firing chamber,
+## §8яу.51) - test_drum_loop.
+func test_a_passive_augment_goes_into_an_empty_chamber() -> bool:
 	var controller := _drum()
-	var recorder := Recorder.new(controller)
 	check(controller.can_install(1, &"kinetic"), "a passive one into an empty chamber")
 	check(not controller.can_install(0, &"kinetic"), "§8б.9 not over the wave while an empty one is there")
 	check(not controller.can_install(6, &"kinetic"), "§8яу.1 no seventh chamber")
 	check_eq(controller.install(1, &"kinetic"), ModuleDb.NONE, "nothing pushed out")
 	check(controller.drum.is_passive_chamber(1), "chamber 2 passive")
-	_shot(controller)
-	_shot(controller)
-	var last := recorder.fired.back() as ShotResult
-	check_eq(last.outcome, Drum.OUT_MISFIRE, "§8б.1 a shot of the passive one is a misfire")
-	check_eq(last.misfire_reason, Drum.REASON_PASSIVE, "its reason: passive")
-	check_eq(last.module, &"kinetic", "with its id")
-	check_eq(recorder.captions.back()[0], "ОСЕЧКА · «Кинетик»", "§8б.1 «ОСЕЧКА · «Имя»»")
-	check_eq(recorder.modules, [&"wave"] as Array[StringName], "only the wave went off")
-	check_near(controller.cooldown_left(), COOLDOWN, "§8б.1 a full cooldown")
-	check_eq(controller.drum.hammer, 0, "the drum turned on, back to the wave")
-	_after()
-	return true
-
-
-## Rules §8яу.12-14: Q spins and fires a loaded chamber drawn at random (no step without a shot), the
-## charge spent.
-func test_q_spins_and_fires() -> bool:
-	var controller := _drum()
-	var recorder := Recorder.new(controller)
-	var locks: Array[float] = []
-	controller.skip_locked.connect(func(seconds: float) -> void: locks.append(seconds))
-	check(controller.dry_click(), "§8яу.12 one chamber: Q fires it")
-	check_eq(recorder.modules, [&"wave"] as Array[StringName], "the wave")
-	check_near(controller.cooldown_left(), COOLDOWN, "§8яу.12 the charge spent")
-	check_eq(locks, [0.35] as Array[float], "the hero held 0.35 s")
-	controller.install(1, &"kinetic")
-	controller.install(2, &"chain")
-	var drawn := {}
-	for i in 60:
-		controller.advance(controller.cooldown_left() + 0.01)
-		controller.dry_click()
-		drawn[int((recorder.fired.back() as ShotResult).chamber)] = true
-	check_eq(drawn.keys().size(), 3, "§8яу.12 the three loaded ones drawn: %s" % [drawn])
-	check(recorder.fired.all(func(result: ShotResult) -> bool: return [Drum.OUT_MODULE, Drum.OUT_MISFIRE].has(result.outcome)), "§8яу.14 no step without a shot")
 	_after()
 	return true
 
@@ -209,7 +170,9 @@ func test_the_widget_shows_the_kinds_and_what_comes_next() -> bool:
 	controller.install(1, &"kinetic")
 	widget.refresh()
 	check_eq(widget.frame_of(1), CardKind.PASSIVE, "§8б.20 a passive one: the nut")
-	_shot(controller)
+	# The passive one under the hammer (a drum with no firing chamber, §8яу.51).
+	controller.drum.hammer = 1
+	widget.refresh()
 	check_eq(widget.highlighted_chamber(), 1, "next: the passive one")
 	check_eq(widget.misfire_text(), "дальше:\nосечка", "§8б.20 «дальше: осечка»")
 	controller.install(2, &"chain")

@@ -23,11 +23,10 @@ func cleanup() -> void:
 	Upgrades.clear()
 
 
-func _stage(ids: Array[StringName], wheel: bool = false) -> void:
+func _stage(ids: Array[StringName]) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
 	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, &"drum/cooldown", Tuning.Op.SET, 6.0)
-	Tuning.add_modifier(SOURCE, &"drum/wheel", Tuning.Op.SET, 1.0 if wheel else 0.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	_player.set_aim_override(AHEAD)
@@ -75,27 +74,8 @@ func _shot_of_f() -> void:
 
 # --- «Заслон» --------------------------------------------------------------------------
 
-func test_screen_by_a_shot_of_f_without_the_wheel() -> bool:
-	_stage([&"screen"])
-	var creep := _creep(Vector3(0.0, 0.0, -1.2))
-	await physics_frames(2)
-	check(not _player.has_screen(), "67.2 nothing armed before a shot (no door's screen any more)")
-	Events.door_taken.emit(&"next")
-	check(not _player.has_screen(), "67.2 a door arms nothing")
-	_shot_of_f()
-	check(_player.has_screen(), "67.2 no wheel: a shot of F arms it")
-	check_near(_blow(creep), 0.0, "the blow taken whole")
-	check_near(creep.knockback_velocity().length(), 0.0, "level 1: its striker stays", 0.01)
-	await seconds(0.7)
-	check(not _player.has_screen(), "level 1: one blow")
-	check(_blow(creep) > 0.0, "the next lands")
-	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MODULE, "via": DrumController.VIA_Q}))
-	check(not _player.has_screen(), "Q's shot arms nothing")
-	return true
-
-
 func test_screen_by_the_wheel_s_click_its_levels() -> bool:
-	_stage([&"screen"], true)
+	_stage([&"screen"])
 	var creep := _creep(Vector3(0.0, 0.0, -1.2))
 	await physics_frames(2)
 	_shot_of_f()

@@ -82,8 +82,6 @@ signal guard_broken(enemy: Actor, guard: StringName, cause: StringName)
 ## A shot of the drum went off (ShotResult: how it ended, the module, the chamber, overclocked, why it
 ## misfired, the key, a jammed step's content).
 signal drum_fired(result: ShotResult)
-## The drum was spun (nagan mode).
-signal drum_spun
 ## The cooldown ran out.
 signal drum_ready
 ## A drum key was pressed while the drum could not act.

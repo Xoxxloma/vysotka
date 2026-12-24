@@ -37,8 +37,6 @@ const SCALE_MIN := 0.25
 const SCALE_MAX := 4.0
 ## The chambers lit at drum/arm_glow 1: their emission.
 const LIT_ENERGY := 4.0
-## The chamber Q fired, as the spin lands on it (DrumTurn.Q_HOLD_SEC).
-const FLASH_ENERGY := 10.0
 
 var _controller: DrumController
 var _player: Node3D
@@ -49,12 +47,8 @@ var _chambers: Array[MeshInstance3D] = []
 var _turner := DrumTurn.new()
 var _count: int = 0
 var _waited: int = 0
-var _last_fired: int = -1
 var _dark: StandardMaterial3D
 var _lit: StandardMaterial3D
-## The chamber Q's spin landed on, flashing till its click (made with the drum).
-var _flash: StandardMaterial3D
-var _flashed: int = -1
 var _glow: float = -1.0
 var _lit_now: bool = false
 var _jerk_left: float = 0.0
@@ -94,9 +88,7 @@ func _ready() -> void:
 		Tuning.f(key, TUNING[key])
 	_dark = _material(COLOR_CHAMBER, 0.0)
 	_lit = _material(COLOR_BODY, LIT_ENERGY)
-	_flash = _material(COLOR_BODY, FLASH_ENERGY)
 	Events.drum_fired.connect(_on_drum_fired)
-	Events.drum_spun.connect(_on_drum_spun)
 	Events.drum_changed.connect(_refresh)
 	if is_instance_valid(_controller):
 		_controller.wheel_clicked.connect(_on_wheel_clicked)
@@ -110,7 +102,6 @@ func _process(delta: float) -> void:
 	if _turner.advance(delta):
 		_show_turn()
 	_apply_knobs()
-	_show_flash()
 	# §8яд: the idle jerk of a misfire - out along the forearm and back.
 	if _jerk_left > 0.0:
 		_jerk_left = maxf(_jerk_left - delta, 0.0)
@@ -144,7 +135,7 @@ func _light_chambers() -> void:
 	if not is_instance_valid(_controller):
 		return
 	for i in _chambers.size():
-		_chambers[i].material_override = _flash if i == _flashed else (_lit if _lit_now else _dark)
+		_chambers[i].material_override = _lit if _lit_now else _dark
 
 
 ## The bone the drum sits on; empty while it hangs on a hero with no model.
@@ -231,13 +222,9 @@ func _top_now() -> int:
 func _on_drum_fired(result: ShotResult) -> void:
 	if not is_instance_valid(_controller) or _count <= 0:
 		return
-	_last_fired = result.chamber
 	if result.outcome == Drum.OUT_MISFIRE:
 		_jerk_left = JERK_SEC
 		jerks += 1
-	if result.via == DrumController.VIA_Q:
-		# Q's - its spin (drum_spun, next) lands on it.
-		return
 	_turn_to_top()
 
 
@@ -253,34 +240,10 @@ func _turn_to_top() -> void:
 		# The wheel's hammer stays after a shot - no turn.
 		return
 	if top == _turner.top():
-		# Fired at random into the same chamber again: still one full turn of the drum.
+		# On to the same chamber again (one loaded): still one full turn of the drum.
 		_turner.follow(top, _count, DrumTurn.TURN_SEC * _count, 1)
 	else:
 		_turner.follow(top, _count, DrumTurn.TURN_SEC * posmod(top - _turner.top(), _count))
-
-
-func _on_drum_spun() -> void:
-	if not is_instance_valid(_controller) or _count <= 0:
-		return
-	if _controller.last_spin.get("via", &"") == DrumController.VIA_Q and _last_fired >= 0:
-		# §8яу.12: Q's spin lands on the chamber that fired, then clicks on.
-		_turner.land(_last_fired, _top_now(), _count)
-		return
-	_turner.follow(_top_now(), _count, DrumTurn.SPIN_SEC, DrumTurn.SPIN_TURNS)
-
-
-## The chamber Q's spin holds on lit bright till its click.
-func _show_flash() -> void:
-	var held := _turner.held()
-	if held == _flashed:
-		return
-	_flashed = held
-	_light_chambers()
-
-
-## The chamber flashing now (-1 none; tests).
-func flashing_chamber() -> int:
-	return _flashed
 
 
 func _show_turn() -> void:

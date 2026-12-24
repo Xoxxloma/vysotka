@@ -14,11 +14,6 @@ const LOOP := {
 var _centre := Vector3.ZERO
 
 
-## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
-## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
-func pinned() -> Dictionary:
-	return super().merged({&"drum/wheel": 0.0})
-
 
 func _open_spot(clear: float) -> Vector3:
 	var shape := CylinderShape3D.new()
@@ -144,7 +139,7 @@ func test_the_halo_the_flash_and_the_hint() -> bool:
 		check(not sizes.is_empty() and sizes.all(func(r: float) -> bool: return absf(r - 0.35) <= 0.05), "§8c.16g a halo of about 0.35 m round each fist: %s" % [sizes])
 		# Charge it: the flash with the drum's ready, gone in 0.3 s.
 		await _ready_drum()
-		await tap(&"drum_click")
+		await tap(&"drum_fire")
 		await game_seconds(0.5)
 		check(not drum.is_ready(), "control: the drum recharges")
 		drum.advance(drum.cooldown_left() + 0.001)
@@ -173,7 +168,7 @@ func test_the_armour_and_the_shield_say_so() -> bool:
 	drum.install(2, &"chain")
 	await _enemy(&"creep", _centre + Vector3.LEFT * 8.0)
 	await _ready_drum()
-	await tap(&"drum_click")
+	await tap(&"drum_fire")
 	await game_seconds(0.5)
 	var brute := await _enemy(&"brute", _centre + Vector3.RIGHT * 1.7)
 	var said: Array = []

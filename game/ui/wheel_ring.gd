@@ -1,4 +1,4 @@
-## The HUD drum's «до щелчка» ring (`drum/wheel`): ratchet teeth between the chambers and the recharge ring,
+## The HUD drum's «до щелчка» ring (the wheel, §8яу.48-55): ratchet teeth between the chambers and the recharge ring,
 ## lit for the wait left from twelve o'clock clockwise; teeth, so it reads apart from the smooth recharge ring.
 ## The leading tooth is a longer pawl; white and pulsing the last SOON_SEC; steel and white, no signal colour.
 extends RefCounted

@@ -17,12 +17,10 @@ const POSTERED: Array[StringName] = [&"karepin", &"synapse", &"reflex", &"windup
 var _size_was := Vector2i.ZERO
 
 
-## Вариант без вертушки (§8в п.48, `drum/wheel` 0): подсказки и управление называют Q «случайный выстрел»
-## (§8яу.12) - под вертушкой Q молчит (п.52).
 ## §8яь.5: the cards' and the modules' levels grow up to the opening's stage - the test's levels 1-3 and
 ## crossings at stage 4, every one open.
 func pinned() -> Dictionary:
-	return {&"drum/wheel": 0.0, &"meta/unlock_stage": 4.0}
+	return {&"meta/unlock_stage": 4.0}
 
 
 func pin() -> void:
@@ -184,8 +182,9 @@ func test_the_controls_name_the_device_s_keys() -> bool:
 	var screen := pause.controls_screen()
 	check(pause.is_controls_open() and screen.is_visible_in_tree(), "«Управление» open")
 	var keys := screen.key_names()
-	for key: String in ["WASD", "ЛКМ", "F", "Q", "Esc"]:
+	for key: String in ["WASD", "ЛКМ", "F", "Esc"]:
 		check(keys.has(key), "§10.9 the keyboard's «%s»: %s" % [key, keys])
+	check(not keys.has("Q"), "§8яу.52 Q under the wheel names nothing: %s" % [keys])
 	check((screen.find_child("Back", true, false) as Button).has_focus(), "the stick's focus on «Назад»")
 	var button := InputEventJoypadButton.new()
 	button.button_index = JOY_BUTTON_START
@@ -193,8 +192,9 @@ func test_the_controls_name_the_device_s_keys() -> bool:
 	pause._input(button)
 	await frames(1)
 	keys = screen.key_names()
-	for key: String in ["X", "RT", "A", "RB", "LB"]:
+	for key: String in ["X", "RT", "A", "RB"]:
 		check(keys.has(key), "§10.9 the gamepad's «%s»: %s" % [key, keys])
+	check(not keys.has("LB"), "§8яу.52 LB (Q) under the wheel names nothing: %s" % [keys])
 	check(not keys.has("ЛКМ"), "and not the mouse's")
 	check(not keys.has("Esc") and not keys.has("F11"), "the pause's own: the gamepad's buttons alone (the author, 11 Dec): %s" % [keys])
 	check(keys.has("B или Start"), "B or Start: %s" % [keys])

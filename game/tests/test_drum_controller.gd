@@ -18,10 +18,8 @@ const KNOBS: Dictionary[StringName, float] = {
 
 
 ## KNOBS pinned: put back after each test (drum/cooldown is no default of theirs).
-## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
-## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
 func pinned() -> Dictionary:
-	return KNOBS.merged({&"drum/wheel": 0.0})
+	return KNOBS
 
 
 ## Collects what the controller sends out.
@@ -31,7 +29,6 @@ class Recorder extends RefCounted:
 	var captions: Array[Array] = []
 	var denied: int = 0
 	var ready: int = 0
-	var spun: int = 0
 	var changed: int = 0
 	## (total, base, accumulated) of every Events.psychosis_changed.
 	var psychosis: Array[Vector3] = []
@@ -42,7 +39,6 @@ class Recorder extends RefCounted:
 		Events.caption_requested.connect(_on_caption)
 		Events.drum_denied.connect(_on_denied)
 		Events.drum_ready.connect(_on_ready)
-		Events.drum_spun.connect(_on_spun)
 		Events.drum_changed.connect(_on_changed)
 		Events.psychosis_changed.connect(_on_psychosis)
 		controller.module_cast.connect(_on_module)
@@ -58,9 +54,6 @@ class Recorder extends RefCounted:
 
 	func _on_ready() -> void:
 		ready += 1
-
-	func _on_spun() -> void:
-		spun += 1
 
 	func _on_changed() -> void:
 		changed += 1
@@ -153,7 +146,6 @@ func test_nothing_works_without_enemies() -> bool:
 	check(not controller.fire(), "F does nothing in an empty room")
 	check(not controller.dry_click(), "Q does nothing in an empty room")
 	check_eq(recorder.fired.size(), 0, "nothing fired")
-	check_eq(recorder.spun, 0, "nothing spun")
 	check_eq(controller.drum.hammer, 0, "the hammer did not move")
 	check(controller.is_ready(), "no cooldown was spent")
 	var changed := recorder.changed
@@ -254,8 +246,7 @@ func test_keys_drive_the_drum() -> bool:
 	Input.action_press(&"drum_click")
 	await physics_frames(3)
 	Input.action_release(&"drum_click")
-	check_eq(recorder.fired.size(), 2, "§8яу.12 Q fired once: a loaded chamber at random")
-	check_eq(recorder.spun, 1, "the drum spun for it")
+	check_eq(recorder.fired.size(), 1, "§8яу.52 Q under the wheel: no shot")
 	await physics_frames(2)
 	return true
 

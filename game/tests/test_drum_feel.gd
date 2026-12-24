@@ -1,22 +1,15 @@
-## The feel of a shot (rules §3а «Ощущение выстрела», §8яу.12): the forearm drum and the HUD circle
-## turn at F and spin at Q; a shot stops the frame and shakes the camera, a misfire does neither;
+## The feel of a shot (rules §3а «Ощущение выстрела»): the forearm drum and the HUD circle turn together; a shot stops the frame and shakes the camera, a misfire does neither;
 ## a discharge flashes and warps the screen; shot and dry misfire each sound their own.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const Contracts := preload("res://tests/stubs/contracts.gd")
-## Six loaded chambers: every F turns the drum by one.
+## Six firing chambers: every click of the wheel turns the drum by one.
 const SIX: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing"]
 
 var _player: Player
 var _controller: DrumController
-
-
-## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
-## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
-func pinned() -> Dictionary:
-	return {&"drum/wheel": 0.0}
 
 
 func cleanup() -> void:
@@ -33,6 +26,11 @@ func _stage() -> void:
 	_controller = DrumController.new()
 	add_node(_controller)
 	LoopDrum.start(_controller, 11, SIX)
+
+
+## The fight's time on to the wheel's next click (§8яу.49).
+func _click() -> void:
+	_controller.advance(_controller.wheel_left() + 0.01)
 
 
 func _ready_now() -> void:
@@ -59,7 +57,7 @@ func _top(widget: DrumWidget) -> int:
 	return top
 
 
-func test_a_turn_takes_0_12_s_and_a_spin_two_turns_in_0_5_s() -> bool:
+func test_a_turn_takes_0_12_s() -> bool:
 	var turner := DrumTurn.new()
 	turner.reset(0)
 	turner.follow(1, 3)
@@ -73,12 +71,6 @@ func test_a_turn_takes_0_12_s_and_a_spin_two_turns_in_0_5_s() -> bool:
 	turner.follow(0, 3)
 	turner.advance(0.12)
 	check_near(turner.turn, 3.0, "always forward: from chamber 1 to chamber 0 of 3 is two chambers on, in the 0.12 s asked")
-	turner.reset(4)
-	turner.follow(2, 7, DrumTurn.SPIN_SEC, DrumTurn.SPIN_TURNS)
-	turner.advance(0.25)
-	check_near(turner.turn, 4.0 + (14.0 + 5.0) * 0.5, "a spin: halfway at 0.25 s")
-	turner.advance(0.3)
-	check_near(turner.turn, 4.0 + 19.0, "two whole turns and on to chamber 2 in 0.5 s")
 	return true
 
 
@@ -86,32 +78,13 @@ func test_the_circle_turns_the_hammer_chamber_to_the_top_in_0_12_s() -> bool:
 	_stage()
 	var widget := _widget()
 	await frames(1)
-	for press in [&"fire", &"fire", &"fire"]:
-		_ready_now()
-		_controller.fire()
+	for press in [&"click 1", &"click 2", &"click 3"]:
+		_click()
 		await frames(1)
 		check(widget.is_turning(), "%s: the circle turns, not jumps" % press)
 		await seconds(0.15)
 		check(not widget.is_turning(), "%s: done in 0.12 s" % press)
 		check_eq(_top(widget), _controller.drum.hammer, "%s: the chamber under the hammer at the top" % press)
-	return true
-
-
-## §8яу.12: Q's spin - a whole turn and on to the chamber that fired, then a
-## click on to the hammer's chamber; all of it within 0.35 s.
-func test_q_s_spin_turns_the_circle_a_whole_turn_and_back_to_the_hammer() -> bool:
-	_stage()
-	var widget := _widget()
-	await frames(1)
-	var before := widget.turned()
-	_ready_now()
-	check(_controller.dry_click(), "§8яу.12 Q spins the loop's drum")
-	await frames(1)
-	check(widget.is_turning(), "the circle turns")
-	await seconds(0.4)
-	check(not widget.is_turning(), "§8яу.12 (64.3) done within 0.35 s")
-	check(widget.turned() - before >= _controller.drum.chamber_count(), "a whole turn at least: %.1f chambers" % (widget.turned() - before))
-	check_eq(_top(widget), _controller.drum.hammer, "and the hammer's chamber at the top")
 	return true
 
 
@@ -128,10 +101,9 @@ func test_the_drum_on_the_forearm_turns_with_the_shots() -> bool:
 	check_eq(arm.chamber_count(), 6, "a chamber for each of the drum's")
 	var barrel := arm.get_node(^"Barrel") as Node3D
 	var angle := barrel.rotation.y
-	_ready_now()
-	_controller.fire()
+	_click()
 	await frames(1)
-	check(arm.is_turning(), "turns at F")
+	check(arm.is_turning(), "turns at the wheel's click")
 	await seconds(0.15)
 	check(not arm.is_turning(), "a chamber in 0.12 s")
 	check_near(angle_difference(angle, barrel.rotation.y), -TAU / 6.0, "a sixth of a turn", 0.01)

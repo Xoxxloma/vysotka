@@ -1,5 +1,5 @@
 ## Acceptance, rules §8ящ in main.tscn (the drum's loop, preset 7) by real presses: RMB only the solo blow (30), no
-## shot; F fires the hammer's chamber at once and leaves Q (§8яу.12), R (§9), the dash (§1.2) and the ampoule
+## shot; F fires the hammer's chamber at once and leaves R (§9), the dash (§1.2) and the ampoule
 ## (§8яа.3, §8яу.8) their own. The developers' test_strike_split65 does not press the buttons.
 extends "res://tests/qa/qa_fight51.gd"
 
@@ -10,11 +10,6 @@ const DASH := 3.5
 ## §8яа.3: the ampoule lifts the floor +5.
 const AMPOULE_FLOOR := 5.0
 
-
-## Вариант без вертушки (§8в п.48, `drum/wheel` 0): тест стреляет модулем через Q (§8яу.12), под вертушкой Q молчит
-## (п.52).
-func pinned() -> Dictionary:
-	return super().merged({&"drum/wheel": 0.0})
 
 
 func _module_shots(from: int) -> Array[ShotResult]:
@@ -56,21 +51,6 @@ func test_f_fires_and_q_r_rmb_keep_their_own() -> bool:
 	check_eq(_shots_of(&"wave", shots).size(), 1, "§8ящ.2 F: the hammer's chamber fired at once: %s" % [fired.slice(shots)])
 	check(not drum.is_ready(), "§8ящ.2 F: the charge spent")
 	check(_strike_hits(by_him, from).is_empty(), "§8ящ.2 F: no strong strike's blow with it")
-	# Q with the charge spent: nothing (§8яу.12 its price is the charge).
-	shots = fired.size()
-	await tap(&"drum_click")
-	await game_seconds(0.5)
-	check(_module_shots(shots).is_empty(), "§8яу.12 Q with no charge after F's shot: no shot: %s" % [fired.slice(shots)])
-	# Q charged: one charged chamber at random fires, the charge its price.
-	await _charge()
-	shots = fired.size()
-	await tap(&"drum_click")
-	await game_seconds(0.5)
-	var q_shots := _module_shots(shots)
-	check_eq(q_shots.size(), 1, "§8яу.12 Q charged: one chamber fired: %s" % [fired.slice(shots)])
-	if q_shots.size() == 1:
-		check([&"wave", &"stun"].has(q_shots[0].module), "§8яу.12 Q: one of the charged chambers: %s" % q_shots[0].module)
-	check(not drum.is_ready(), "§8яу.12 Q: the charge spent")
 	# R charged: nothing in the loop (§9).
 	await _charge()
 	var hammer := drum.drum.hammer

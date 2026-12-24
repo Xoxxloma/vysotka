@@ -7,7 +7,7 @@ extends HBoxContainer
 const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 ## Its sections in the order the player meets them.
 const SECTIONS: Array[StringName] = [
-	&"FIGHT", &"DRUM", &"SPIN", &"CHAMBERS", &"MODULES", &"OVERCLOCK", &"PSY", &"LADDER",
+	&"FIGHT", &"DRUM", &"CHAMBERS", &"MODULES", &"OVERCLOCK", &"PSY", &"LADDER",
 	&"FLOOR", &"AMPOULE", &"BREAK", &"PHANTOM", &"ENEMY_ARMOR", &"HERO_ARMOR", &"CARDS",
 	&"RARITY", &"STYLES", &"TROPHY", &"ROOMS", &"NORMA", &"SCRAP", &"SHELTER", &"DEATH",
 ]

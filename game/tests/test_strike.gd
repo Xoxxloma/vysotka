@@ -16,14 +16,12 @@ var _player: Player
 var _strike: Strike
 
 
-## Вариант без вертушки (§8в п.48, `drum/wheel` 0): подсказки и управление называют Q «случайный выстрел»
-## (§8яу.12) - под вертушкой Q молчит (п.52).
 ## §8ян.7: the catalog's numbers and lines are at power 1 (`upgrade/power` 1; the game's x1.5, the lines by
 ## the knob) - the test of the catalog's; the power itself - test_upgrade_power33, test_qa_power33.
 ## §8яь.5: the cards' and the modules' levels grow up to the opening's stage - the test's levels 1-3 and
 ## crossings at stage 4, every one open.
 func pinned() -> Dictionary:
-	return {&"drum/wheel": 0.0, &"upgrade/power": 1.0, &"meta/unlock_stage": 4.0}
+	return {&"upgrade/power": 1.0, &"meta/unlock_stage": 4.0}
 
 
 ## The hero aiming at -Z on the game's drum (the loop: the solo blow, §8ящ).
@@ -424,7 +422,7 @@ func test_the_words_follow_the_button() -> bool:
 	check_eq(Upgrades.line(&"recuperator"), "Каждый попавший взмах кулака снимает с перезарядки барабана ещё 0,2 с.", "catalog: «Рекуператор» ур. 1 (task 67; power 1)")
 	# §8в.9: the loop has no R; §8ящ: F fires the chamber under the hammer, Q a random one.
 	var loop_hint := GameHud.controls_text(true)
-	check(loop_hint.contains("F — выстрел  ·  Q — случайный выстрел  ·  E — подобрать") and not loop_hint.contains("R —"), "the loop's line: %s" % loop_hint)
-	check(GameHud.controls_text(true, true).contains("RB — выстрел  ·  LB — случайный выстрел  ·  Y — подобрать"), "a gamepad's")
+	check(loop_hint.contains("F — выстрел  ·  E — подобрать") and not loop_hint.contains("R —") and not loop_hint.contains("Q —"), "the loop's line: %s" % loop_hint)
+	check(GameHud.controls_text(true, true).contains("RB — выстрел  ·  Y — подобрать"), "a gamepad's")
 	_end()
 	return true

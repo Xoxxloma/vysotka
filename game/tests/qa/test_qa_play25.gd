@@ -23,11 +23,6 @@ const DRAIN_SEC := 1.0
 var _centre := Vector3.ZERO
 
 
-## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
-## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
-func pinned() -> Dictionary:
-	return super().merged({&"drum/wheel": 0.0})
-
 
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	await start_main(run_seed, LOOP.merged(knobs, true))
@@ -248,14 +243,13 @@ static func _family_of_color(color: Color) -> StringName:
 	return &"other"
 
 
-## The hammer one loaded chamber on, no shot: Q draws at random (§8яу.12), so the turn round the drum is by
-## hand.
+## The hammer one firing chamber on, no shot: the wheel's click by hand (§8яу.51: it stops on the firing ones).
 func _turn() -> void:
 	var cylinder: Drum = drum.drum
 	var from := cylinder.shot_chamber()
 	for i in range(1, cylinder.chamber_count() + 1):
 		var next := (from + i) % cylinder.chamber_count()
-		if cylinder.module_at(next) != ModuleDb.NONE:
+		if cylinder.module_at(next) != ModuleDb.NONE and not cylinder.is_passive_chamber(next):
 			cylinder.hammer = next
 			break
 	await physics_frames(2)
@@ -281,9 +275,9 @@ func _mark() -> Dictionary:
 
 ## «значок следующей каморы над героем»; «Осечку видно заранее (серый значок ...) и в момент
 ## («ОСЕЧКА» ...)»: round the drum - each chamber under the hammer its mark over his head in its
-## family's colour, its own (three modules - three marks), a passive one grey and crossed;
-## bright when charged, dim while recharging. A charged strike on a module: its name beside him;
-## on a passive or empty one: «ОСЕЧКА».
+## family's colour, its own (three modules - three marks); bright when charged, dim while recharging. A charged
+## shot on a module: its name beside him; a passive one (a drum with no firing chamber, §8яу.51) grey and crossed,
+## at F «ОСЕЧКА».
 func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 	await _setup(25103)
 	var bag := await _a_creep(_centre + Vector3(1.6, 0.0, 0.0))
@@ -322,7 +316,7 @@ func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 				check(false, "§8яд.1 each chamber its own mark: %s and %s both «%s»" % [marks[text], id, text])
 			marks[text] = id
 		await _turn()
-	for family: StringName in ([&"teal", &"grey"] if _by_type() else [&"teal", &"amber", &"grey"]):
+	for family: StringName in ([&"teal"] if _by_type() else [&"teal", &"amber"]):
 		check(families.has(family), "control: a %s chamber met round the drum: %s" % [family, families.keys()])
 	check(marks.size() >= 3, "control: three modules' marks seen: %s" % [marks])
 	# Question 44: the default by type; at chamber/mark_colors 1 «Керогаз»'s mark in 8ya-d.1's amber.
@@ -368,24 +362,21 @@ func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 			break
 		await _turn()
 	check(fired_name, "control: a shot on a module")
-	# The misfire: a passive or empty chamber under the hammer, charged - «ОСЕЧКА».
-	var misfired := false
-	for k in 9:
-		await _charge()
-		var chamber: int = drum.drum.shot_chamber()
-		if _family(chamber) == &"grey":
-			bag.global_position = _centre + Vector3(1.6, 0.0, 0.0)
-			bag.clear_knockback()
-			place_player(_centre)
-			aim(Vector3.RIGHT)
-			var from := _said_count()
-			await tap(&"drum_fire")
-			await game_seconds(0.9)
-			misfired = true
-			check(_said(from).has(MISFIRE), "§8яд §3 at the misfire «%s» beside him: %s" % [MISFIRE, _said(from)])
-			break
-		await _turn()
-	check(misfired, "control: F on a passive or empty chamber")
+	# The misfire (§8яу.51): a drum with no firing chamber, the passive one under the hammer, charged - the mark
+	# grey and crossed, «ОСЕЧКА» at F.
+	drum.drum.setup_chambers([&"kinetic", Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY] as Array[StringName])
+	await _charge()
+	await physics_frames(2)
+	var ahead := _mark()
+	check(not ahead.is_empty() and bool(ahead.get("crossed", false)) and _family_of_color(ahead["color"]) == &"grey", "§8яд §3 a misfire ahead: the mark grey and crossed: %s" % [ahead])
+	bag.global_position = _centre + Vector3(1.6, 0.0, 0.0)
+	bag.clear_knockback()
+	place_player(_centre)
+	aim(Vector3.RIGHT)
+	var from := _said_count()
+	await tap(&"drum_fire")
+	await game_seconds(0.9)
+	check(_said(from).has(MISFIRE), "§8яд §3 at the misfire «%s» beside him: %s" % [MISFIRE, _said(from)])
 	await finish()
 	return true
 

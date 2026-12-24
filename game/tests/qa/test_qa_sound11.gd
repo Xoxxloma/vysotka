@@ -33,12 +33,6 @@ const LOOP := {
 var _centre := Vector3.ZERO
 
 
-## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
-## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
-func pinned() -> Dictionary:
-	return super().merged({&"drum/wheel": 0.0})
-
-
 ## The table of 13.8 the game must hold now: with the reappearing click of 8g.14 once
 ## the code has it.
 func _table() -> Dictionary:
@@ -322,56 +316,6 @@ func test_the_events_of_the_hero_and_the_drum() -> bool:
 	player.health.apply_hit(HitInfo.make(5.0, HitInfo.KIND_MELEE, bag))
 	await physics_frames(2)
 	check_eq(_count("hurt") - hurt, 1, "§13.8 the hero hurt: hurt")
-	await finish()
-	return true
-
-
-## 8: a passive's misfire (F's: misfire, no strike - §8ящ); §8яу.12: Q spins and fires - q_spin with its shot's
-## own sound (the wave's shot_wave, «Кинетик»'s misfire); §8яу.1: no cursed chamber, no cursed_next under the
-## hammer.
-func test_the_misfire_and_q() -> bool:
-	await _setup(11102)
-	await _enemy(&"creep", _centre + Vector3.LEFT * 6.0)
-	drum.install(1, &"kinetic")
-	await physics_frames(2)
-	await _ready_drum()
-	# The wave fired: the passive is next.
-	await tap(&"drum_fire")
-	await game_seconds(0.5)
-	await _ready_drum()
-	var misfire := _count("misfire")
-	var uncharged := _count("strike_uncharged")
-	await tap(&"drum_fire")
-	await game_seconds(0.5)
-	check_eq(_count("misfire") - misfire, 1, "§13.8 the passive's misfire: misfire")
-	check_eq(_count("strike_uncharged") - uncharged, 0, "§8ящ F's misfire: no strike with it")
-	await game_seconds(1.3)
-	# Q: each press its spin and its shot's sound; both chambers drawn in the end.
-	var drawn := {}
-	for k in 12:
-		await _ready_drum()
-		await physics_frames(3)
-		var next_loops := _count("cursed_next")
-		var spins := _count("q_spin")
-		var waves_heard := _count("shot_wave")
-		var misfires := _count("misfire")
-		var shots := fired.size()
-		await tap(&"drum_click")
-		await game_seconds(0.5)
-		if fired.size() == shots:
-			check(false, "control: Q fired a chamber")
-			break
-		var id := StringName(fired[shots].module)
-		drawn[id] = true
-		check_eq(_count("q_spin") - spins, 1, "§13.8, §8яу.12 Q: q_spin (drew %s)" % id)
-		check_eq(_count("cursed_next") - next_loops, 0, "§8яу.1 no cursed chamber: no cursed_next")
-		if id == &"wave":
-			check_eq(_count("shot_wave") - waves_heard, 1, "§8яу.12 Q's shot of the wave: shot_wave")
-		else:
-			check_eq(_count("misfire") - misfires, 1, "§8яу.12 Q's draw of «Кинетик»: misfire")
-		if drawn.size() == 2:
-			break
-	check_eq(drawn.size(), 2, "control: Q drew both chambers: %s" % [drawn.keys()])
 	await finish()
 	return true
 

@@ -115,7 +115,7 @@ func _punch(enemy: Enemy, amount: float = 10.0) -> HitInfo:
 func _fire() -> void:
 	_controller.drum.hammer = 0
 	_controller.advance(_controller.cooldown_left() + 0.01)
-	check(_controller.spin_shot(), "control: the drum fired")
+	check(_controller.fire(), "control: the drum fired")
 
 
 # --- «Термоконтур»: the puddle divided ---------------------------------------------

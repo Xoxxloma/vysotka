@@ -20,11 +20,6 @@ var _fired: Array[ShotResult] = []
 var _broken: Array = []
 
 
-## Вариант без вертушки (§8в п.48, `drum/wheel` 0): тест стреляет модулем через Q (§8яу.12), под вертушкой Q молчит
-## (п.52).
-func pinned() -> Dictionary:
-	return {&"drum/wheel": 0.0}
-
 
 func cleanup() -> void:
 	super.cleanup()
@@ -124,8 +119,8 @@ func test_rmb_is_the_strike_alone() -> bool:
 	return true
 
 
-## F fires the chamber under the hammer at once, no blow; not charged - denied; Q the random shot as ever.
-func test_f_fires_and_q_as_ever() -> bool:
+## F fires the chamber under the hammer at once, no blow; not charged - denied.
+func test_f_fires_at_once_and_denied_uncharged() -> bool:
 	_stage()
 	var creep := _creep(Vector3(0.0, 0.0, -1.5))
 	await physics_frames(2)
@@ -143,9 +138,6 @@ func test_f_fires_and_q_as_ever() -> bool:
 	check(not _controller.fire(), "not charged: F does nothing")
 	Events.drum_denied.disconnect(on_denied)
 	check_eq(denied[0], 1, "and says so (the drum's denial)")
-	_controller.advance(_controller.cooldown_left() + 0.01)
-	check(_controller.dry_click(), "§8яу.12 Q fires a random chamber")
-	check_eq(_fired.back().via, DrumController.VIA_Q, "through Q")
 	check(is_instance_valid(creep), "the creep stood by")
 	return true
 
@@ -230,7 +222,7 @@ func test_the_hints_name_f() -> bool:
 	check(GameHud.controls_text(true).contains("ПКМ — сильный удар") and not GameHud.controls_text(true).contains("ПКМ — сильный удар / выстрел"), "§8ящ RMB: no shot on it")
 	check(PauseOverlay.controls_text(true).contains(Settings.hint("{drum_fire} — выстрел", false)), "the pause names F")
 	check(Strings.of(&"HELP_DRUM_TEXT").contains("{drum_fire} стреляет") and Strings.of(&"HELP_DRUM_TEXT").contains("не стреляет"), "the drum's help: F shoots, the strike does not")
-	check(Strings.of(&"FIRST_DRUM_FULL").contains("{drum_fire}"), "the first hint of a full drum names F")
+	check(Strings.of(FirstHints.text_key(FirstHints.DRUM_FULL)).contains("{drum_fire}"), "the first hint of a full drum names F")
 	check(Strings.of(&"FIRST_AIM_CHAMBER").contains("{drum_fire}") and not Strings.of(&"FIRST_AIM_CHAMBER").contains("{grab}"), "an aim chamber: F at the cursor, no aim on RMB")
 	check(Strings.of(&"WORD_ARMOR_FIRST").contains("сильный удар") and Strings.of(&"WORD_SHIELD_FIRST").contains("сильный удар"), "the guards' first words name the strike")
 	for key: StringName in [&"HINT_LOOP_WORDS", &"HELP_DRUM_TEXT", &"CARD_HERO_TEXT", &"TALK_TEACHER_HOW_1_2"]:

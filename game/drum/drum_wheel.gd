@@ -1,11 +1,9 @@
-## The wheel's probe (design.md «Пробник вертушки», beside §8яу): under `drum/wheel` 1 the drum clicks on by
-## itself every N s, stopping only on the firing chambers; F fires the chamber under the hammer while it stands,
-## up to `drum/wheel_shots_per_stand`. The model only; no class_name: preload("res://drum/drum_wheel.gd").
+## The wheel (design.md «Пробник вертушки», beside §8яу): the drum clicks on by itself every N s, stopping only
+## on the firing chambers; F fires the chamber under the hammer while it stands, up to
+## `drum/wheel_shots_per_stand`. The model only; no class_name: preload("res://drum/drum_wheel.gd").
 extends RefCounted
 
 const TUNING: Dictionary[StringName, float] = {
-	## 1 - the wheel (§8яу.48-55, the game's default); 0 - the drum without it.
-	&"drum/wheel": 1.0,
 	## The wheel's click comes every N s, N drawn anew in [min, max].
 	&"drum/wheel_min": 12.0,
 	&"drum/wheel_max": 18.0,
@@ -35,10 +33,6 @@ static func tuned(key: StringName) -> float:
 static func register() -> void:
 	for key: StringName in TUNING:
 		tuned(key)
-
-
-static func is_on() -> bool:
-	return tuned(&"drum/wheel") >= 0.5
 
 
 static func q_clicks() -> bool:

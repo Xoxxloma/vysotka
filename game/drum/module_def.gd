@@ -41,7 +41,7 @@ const OPTIONAL: Dictionary[StringName, Array] = {
 		"short", "guard", "guard_stun", "reach_look", "style", "sound", "cast_sound", "directed", "thrown",
 		"always_overclocked", "augment", "line", "starts_open", "levels", "level_stun", "numbers", "extras",
 	],
-	PASSIVE: ["step", "style", "levels", "numbers", "extras", "wheel_text"],
+	PASSIVE: ["step", "style", "levels", "numbers", "extras"],
 	TROPHY: [],
 }
 
@@ -98,8 +98,6 @@ var level_stun: bool = false
 var numbers: Array = []
 ## A level's new thing on its card: [[from level, its words, [[key, kind], ...]], ...].
 var extras: Array = []
-## Its words in the wheel's mode (`drum/wheel` 1) in place of its text; "" its text.
-var wheel_text: String = ""
 ## §8яс.11: the styles' step a passive one is offered from (CardMarks.step).
 var step: int = 1
 
@@ -136,7 +134,6 @@ static func from_row(row: Dictionary, kind: StringName = FIRED) -> ModuleDef:
 	def.level_stun = row.get("level_stun", def.level_stun)
 	def.numbers = row.get("numbers", [])
 	def.extras = row.get("extras", [])
-	def.wheel_text = row.get("wheel_text", def.wheel_text)
 	def.step = row.get("step", def.step)
 	return def
 

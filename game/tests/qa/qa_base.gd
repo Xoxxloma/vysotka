@@ -79,7 +79,6 @@ var fired: Array[ShotResult] = []
 ## The clock (clock.now) each of `fired` came at.
 var fired_at: PackedFloat64Array = []
 var denied: int = 0
-var spun: int = 0
 ## Game time of every punch thrown.
 var swings: PackedFloat64Array = []
 ## {enemy, amount, kind, tag, knockback, t} of every hit the player's side landed.
@@ -741,7 +740,6 @@ func _listen() -> void:
 	fired = []
 	fired_at = PackedFloat64Array()
 	denied = 0
-	spun = 0
 	swings = PackedFloat64Array()
 	enemy_hits = []
 	deaths = []
@@ -757,7 +755,6 @@ func _listen() -> void:
 	Events.caption_requested.connect(_on_caption)
 	Events.drum_fired.connect(_on_fired)
 	Events.drum_denied.connect(_on_denied)
-	Events.drum_spun.connect(_on_spun)
 	Events.player_swung.connect(_on_swung)
 	Events.enemy_hit.connect(_on_enemy_hit)
 	Events.enemy_died.connect(_on_enemy_died)
@@ -776,7 +773,6 @@ func _unlisten() -> void:
 	Events.caption_requested.disconnect(_on_caption)
 	Events.drum_fired.disconnect(_on_fired)
 	Events.drum_denied.disconnect(_on_denied)
-	Events.drum_spun.disconnect(_on_spun)
 	Events.player_swung.disconnect(_on_swung)
 	Events.enemy_hit.disconnect(_on_enemy_hit)
 	Events.enemy_died.disconnect(_on_enemy_died)
@@ -803,10 +799,6 @@ func _on_fired(result: ShotResult) -> void:
 
 func _on_denied() -> void:
 	denied += 1
-
-
-func _on_spun() -> void:
-	spun += 1
 
 
 func _on_swung() -> void:

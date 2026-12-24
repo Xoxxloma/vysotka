@@ -1,15 +1,14 @@
-## Acceptance under the wheel (`drum/wheel` 1), rules §8яу.48-53 «Пробник вертушки», §8яу.66, §8яь.8, the catalog's
+## Acceptance under the wheel, rules §8яу.48-53 «Пробник вертушки», §8яу.66, §8яь.8, the catalog's
 ## «Пулемётная лента», «Заслон», in a real room of res://main.tscn with the real keys (F - drum_fire):
 ##   - «Пулемётная лента»: the wheel clicks twice as often - every 6-9 s in place of 12-18; F's recharge −10 %
 ##     (the loop's 6 s -> 5.4 s);
-##   - «Заслон» (ур. 1): the wheel's click arms it, F's shot does not (with the wheel on); armed, it takes a blow
+##   - «Заслон» (ур. 1): the wheel's click arms it, F's shot does not; armed, it takes a blow
 ##     whole (the health stays), one blow at level 1 - the next one lands.
-## F and the clicks themselves at wheel 1: test_qa_wheel66.
+## F and the clicks themselves: test_qa_wheel66.
 extends "res://tests/qa/qa_base.gd"
 
 const LOOP := {
 	&"run/rewards": 1.0,
-	&"drum/wheel": 1.0,
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"player/max_hp": 100000.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0,
 }

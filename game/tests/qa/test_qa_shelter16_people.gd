@@ -424,7 +424,6 @@ func test_no_fight_in_the_shelter() -> bool:
 		strike.struck.connect(func(_h: int, _k: int) -> void: events.append("struck"))
 	var drum: DrumController = main.get(&"drum")
 	if drum != null:
-		drum.skip_locked.connect(func(_s: float) -> void: events.append("skip"))
 		drum.started.connect(func() -> void: events.append("drum started"))
 	var spot := _open_spot(1.5, 2.5)
 	check(spot != Vector3.INF, "control: open floor in the shelter")

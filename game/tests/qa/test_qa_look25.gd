@@ -21,11 +21,6 @@ var _size_before := -1
 var _cursor: FightCursor = null
 
 
-## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
-## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
-func pinned() -> Dictionary:
-	return super().merged({&"drum/wheel": 0.0})
-
 
 func _setup(run_seed: int, knobs: Dictionary = {}) -> void:
 	_size_before = Settings.cursor_size()
@@ -159,9 +154,10 @@ func _not_red(state: Dictionary, where: String) -> void:
 
 
 ## 8ya-d.5b, 5g, 7: form 2 in a fight - the ring the hero's teal, bright and glowing charged (a misfire ahead:
-## dim, no glow), dim recharging; the dot by the family, grey and hollow before a misfire. «Импульс» (teal),
-## «Кинетик» (passive), «Разрядник» (amber) under the hammer in turn (put there: Q draws at random, §8яу.12), each
-## charged, then Q and its recharge. §8яу.1, 6: an overclocked one next turns the ring violet, its dot its own.
+## dim, no glow), dim recharging; the dot by the family. «Импульс» (teal) and «Разрядник» (amber) under the
+## hammer in turn (put there: the wheel holds it, §8яу.50; a passive one is never under it while one fires - its
+## misfire ahead: test_fight_cursor25), each charged, then F and its recharge. §8яу.1, 6: an overclocked one next
+## turns the ring violet, its dot its own.
 func test_form_2_in_a_fight_its_ring_and_dot_by_the_drum() -> bool:
 	await _setup(25111)
 	var _creep := await _a_creep(_centre + Vector3(6.0, 0.0, 0.0))
@@ -170,9 +166,8 @@ func test_form_2_in_a_fight_its_ring_and_dot_by_the_drum() -> bool:
 	await physics_frames(2)
 	var met: Dictionary = {}
 	var bright_v := -1.0
-	var misfire_v: Array[float] = []
 	var resting_v: Array[float] = []
-	for chamber: int in [0, 1, 2, 0, 1, 2]:
+	for chamber: int in [0, 2, 0, 2]:
 		drum.drum.hammer = chamber
 		await _charge()
 		var family := _family(chamber)
@@ -181,21 +176,15 @@ func test_form_2_in_a_fight_its_ring_and_dot_by_the_drum() -> bool:
 		_not_red(state, "chamber %d charged" % chamber)
 		var ring: Color = state.get("ring", Color())
 		var dot: Variant = state.get("dot")
-		if family == &"grey":
-			check_eq(_hue_family(ring), &"teal", "§8яд.5б the ring always teal (chamber %d, a misfire ahead): %s" % [chamber, ring])
-			check(not bool(state.get("glow", true)), "§8яд.7 a misfire ahead: no glow, as the fist (chamber %d)" % chamber)
-			misfire_v.append(ring.v)
-			check(dot is Color and _hue_family(dot) == &"grey" and bool(state.get("hollow", false)), "§8яд.5б a misfire ahead (chamber %d): the dot grey and hollow - %s, hollow %s" % [chamber, dot, state.get("hollow")])
-		else:
-			check_eq(_hue_family(ring), &"teal", "§8яд.5б the ring always teal (chamber %d, %s): %s" % [chamber, family, ring])
-			check(bool(state.get("glow", false)), "§8яд.5б charged: the ring glows (chamber %d)" % chamber)
-			bright_v = maxf(bright_v, ring.v)
-			check(dot is Color and _hue_family(dot) == family, "§8яд.5б the dot the next chamber's family colour (chamber %d, %s): %s" % [chamber, family, dot])
-			check(not bool(state.get("hollow", true)), "§8яд.5б a module next: the dot full")
+		check_eq(_hue_family(ring), &"teal", "§8яд.5б the ring always teal (chamber %d, %s): %s" % [chamber, family, ring])
+		check(bool(state.get("glow", false)), "§8яд.5б charged: the ring glows (chamber %d)" % chamber)
+		bright_v = maxf(bright_v, ring.v)
+		check(dot is Color and _hue_family(dot) == family, "§8яд.5б the dot the next chamber's family colour (chamber %d, %s): %s" % [chamber, family, dot])
+		check(not bool(state.get("hollow", true)), "§8яд.5б a module next: the dot full")
 		met[family] = true
-		await tap(&"drum_click")
+		await tap(&"drum_fire")
 		await game_seconds(0.5)
-		# Recharging (Q's shot spent the charge): no glow, still the hero's teal.
+		# Recharging (F's shot spent the charge): no glow, still the hero's teal.
 		state = _cursor_now()
 		if not drum.is_ready() and not drum.drum.is_overclocked_chamber(drum.drum.shot_chamber()):
 			var dim: Color = state.get("ring", Color())
@@ -204,8 +193,7 @@ func test_form_2_in_a_fight_its_ring_and_dot_by_the_drum() -> bool:
 			resting_v.append(dim.v)
 			_not_red(state, "recharging")
 	check(bright_v > 0.0 and not resting_v.is_empty() and resting_v.max() < bright_v - 0.1, "§8яд.5б recharging the ring dimmer than charged: %s against %.2f" % [resting_v, bright_v])
-	check(not misfire_v.is_empty() and misfire_v.max() < bright_v - 0.1, "§8яд.7 a misfire ahead the ring dimmer than charged: %s against %.2f" % [misfire_v, bright_v])
-	for family: StringName in ([&"teal", &"grey"] if _by_type() else [&"teal", &"grey", &"amber"]):
+	for family: StringName in ([&"teal"] if _by_type() else [&"teal", &"amber"]):
 		check(met.has(family), "control: a %s chamber met round the drum: %s" % [family, met.keys()])
 	# §8яу.6: «Разрядник» overclocked next, charged - the ring violet (as the fist), glowing; the dot its own.
 	check(drum.drum.overclock(&"chain"), "control: «Разрядник» overclocked")

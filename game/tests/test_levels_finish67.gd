@@ -226,16 +226,11 @@ func test_buckshot_is_the_strong_strike_s_blow() -> bool:
 	return true
 
 
-## Under the wheel (`drum/wheel` 1): «Пулемётная лента» - the wheel's clicks twice as often,
-## its line says so; «Больше хрома» with it - an overclocked chamber stands twice as long;
-## «Заслон» - armed by the click. With the wheel off, plain.
+## The wheel's cards: «Пулемётная лента» - the wheel's clicks twice as often, its line says so;
+## «Больше хрома» with it - an overclocked chamber stands twice as long; «Заслон» - armed by the click.
 func test_the_wheel_s_cards_say_the_click() -> bool:
 	_knob(&"upgrade/styles_step", 2.0)
 	var wheel := preload("res://drum/drum_wheel.gd")
-	_knob(&"drum/wheel", 0.0)
-	check(Upgrades.line(&"belt").contains("случайной стреляющей каморой"), "no wheel: the belt's roulette")
-	check(LINES.augment_line(&"screen").begins_with("Выстрел каморой"), "no wheel: «Заслон» by the shot")
-	_knob(&"drum/wheel", 1.0)
 	Upgrades.apply({&"belt": 1, &"double_count": 1})
 	check_near(Tuning.f(&"drum/wheel_min", 0.0), wheel.TUNING[&"drum/wheel_min"] * 0.5, "the lead: the belt - the wheel's wait halved")
 	check_near(Tuning.f(&"drum/wheel_max", 0.0), wheel.TUNING[&"drum/wheel_max"] * 0.5, "its most too")

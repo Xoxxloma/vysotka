@@ -1,6 +1,6 @@
-## Rules «Пробник вертушки» §8яу.48-55: under `drum/wheel` 1 the loop's drum clicks on by itself every N s (N drawn
+## Rules «Пробник вертушки» §8яу.48-55: the loop's drum clicks on by itself every N s (N drawn
 ## anew in 12-18); F fires the current chamber whenever ready, the hammer staying; the click skips passive and empty
-## chambers; Q nothing or, with `drum/wheel_q_click` 1, a click for F's recharge; `drum/wheel` 0 - the plain drum.
+## chambers; Q nothing or, with `drum/wheel_q_click` 1, a click for F's recharge.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -19,22 +19,21 @@ var _rng: RandomNumberGenerator
 var _fired: Array[ShotResult] = []
 var _clicks: Array[Dictionary] = []
 var _denied: Array[int] = [0]
-var _spun: Array[int] = [0]
 
 
 func cleanup() -> void:
 	super.cleanup()
-	for each: Array in [[Events.drum_fired, _on_fired], [Events.drum_denied, _on_denied], [Events.drum_spun, _on_spun]]:
+	for each: Array in [[Events.drum_fired, _on_fired], [Events.drum_denied, _on_denied]]:
 		if (each[0] as Signal).is_connected(each[1]):
 			(each[0] as Signal).disconnect(each[1])
 	Tuning.remove_modifiers(SOURCE)
 
 
 ## The loop's rewards' drum (the wave in chamber 0) with `ids` put into chambers 1, 2 ...
-## (EMPTY left empty); in a fight, charged; the wheel `wheel`, its Q `q_click`.
-func _stage(ids: Array[StringName], wheel: float = 1.0, q_click: float = 0.0) -> void:
+## (EMPTY left empty); in a fight, charged; the wheel's Q `q_click`.
+func _stage(ids: Array[StringName], q_click: float = 0.0) -> void:
 	for pair: Array in [[&"drum/enabled", 1.0], [&"run/rewards", 1.0],
-			[&"psychosis/start_accumulated", 0.0], [&"drum/cooldown", COOLDOWN], [&"drum/wheel", wheel], [&"drum/wheel_q_click", q_click]]:
+			[&"psychosis/start_accumulated", 0.0], [&"drum/cooldown", COOLDOWN], [&"drum/wheel_q_click", q_click]]:
 		Tuning.add_modifier(SOURCE, pair[0], Tuning.Op.SET, pair[1])
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
@@ -51,10 +50,8 @@ func _stage(ids: Array[StringName], wheel: float = 1.0, q_click: float = 0.0) ->
 	_fired.clear()
 	_clicks.clear()
 	_denied[0] = 0
-	_spun[0] = 0
 	Events.drum_fired.connect(_on_fired)
 	Events.drum_denied.connect(_on_denied)
-	Events.drum_spun.connect(_on_spun)
 	_controller.wheel_clicked.connect(func(click: Dictionary) -> void: _clicks.append(click))
 
 
@@ -64,10 +61,6 @@ func _on_fired(result: ShotResult) -> void:
 
 func _on_denied() -> void:
 	_denied[0] += 1
-
-
-func _on_spun() -> void:
-	_spun[0] += 1
 
 
 ## The clicks of the wheel itself (not its settling off a passive chamber).
@@ -100,29 +93,9 @@ func _charge() -> void:
 
 
 func test_the_knobs() -> bool:
-	for pair: Array in [[&"drum/wheel", 1.0], [&"drum/wheel_min", LOW], [&"drum/wheel_max", HIGH], [&"drum/wheel_q_click", 0.0]]:
+	for pair: Array in [[&"drum/wheel_min", LOW], [&"drum/wheel_max", HIGH], [&"drum/wheel_q_click", 0.0]]:
 		check(WHEEL.TUNING.has(pair[0]), "F1 knob `%s`" % pair[0])
 		check_near(WHEEL.TUNING.get(pair[0], -1.0), pair[1], "its default: %s" % pair[1], 0.0001)
-	return true
-
-
-## §8яу.48: `drum/wheel` 0 - F fires and the hammer turns on as ever, the time clicks
-## nothing, Q spins and fires at random, the drum's generator draws nothing more.
-func test_off_the_drum_is_as_it_was() -> bool:
-	_stage([&"chain"], 0.0)
-	check(not _controller.wheel_holds(), "the wheel off")
-	check_near(_controller.wheel_share(), -1.0, "no ring", 0.0001)
-	var state := _rng.state
-	_run(40.0)
-	check_eq(_rng.state, state, "§8яу.48 no draw of the drum's generator in 40 s of a fight")
-	check(_clicks.is_empty(), "no click")
-	check_eq(_controller.drum.hammer, 0, "the hammer stood")
-	_controller.loop_shot()
-	check_eq(_controller.drum.hammer, 1, "§8в.6 F's shot turned the hammer on, as ever")
-	_charge()
-	check(_controller.dry_click(), "§8яу.12 Q spins and fires")
-	check_eq(_spun[0], 1, "its spin")
-	check_eq(_fired.size(), 2, "both shots")
 	return true
 
 
@@ -232,7 +205,7 @@ func test_no_firing_chamber_f_as_without_the_wheel() -> bool:
 func test_q_nothing_or_the_click_under_its_knob() -> bool:
 	_stage([&"chain"])
 	check(not _controller.dry_click(), "§8яу.52 Q does nothing")
-	check_eq([_spun[0], _fired.size(), _denied[0], _controller.drum.hammer], [0, 0, 0, 0], "no spin, no shot, no refusal's sound, the hammer stood")
+	check_eq([_fired.size(), _denied[0], _controller.drum.hammer], [0, 0, 0], "no shot, no refusal's sound, the hammer stood")
 	check(_controller.is_ready(), "the charge kept")
 	Tuning.add_modifier(SOURCE, &"drum/wheel_q_click", Tuning.Op.SET, 1.0)
 	_run(3.0)
@@ -243,14 +216,14 @@ func test_q_nothing_or_the_click_under_its_knob() -> bool:
 	check(_controller.wheel.total >= LOW and _controller.wheel.total <= HIGH, "in 12-18")
 	var clicks := _real_clicks()
 	check(clicks.size() == 1 and clicks[0]["q"], "the click by Q")
-	check_eq([_spun[0], _fired.size()], [0, 0], "no spin, no shot")
+	check_eq(_fired.size(), 0, "no shot")
 	check(not _controller.dry_click(), "uncharged: no click")
 	check_eq([_controller.drum.hammer, _denied[0]], [1, 1], "denied, the hammer stood")
 	return true
 
 
 func test_q_click_with_one_firing_chamber_denied() -> bool:
-	_stage([&"kinetic"], 1.0, 1.0)
+	_stage([&"kinetic"], 1.0)
 	check(not _controller.dry_click(), "§8яу.52 one firing chamber: nothing to click to")
 	check_eq([_denied[0], _controller.drum.hammer], [1, 0], "denied")
 	check(_controller.is_ready(), "the charge kept")

@@ -99,17 +99,14 @@ func _physics_process(delta: float) -> void:
 func setup(controller: DrumController, player: Hero) -> void:
 	if is_instance_valid(_controller) and _controller.module_cast.is_connected(cast):
 		_controller.module_cast.disconnect(cast)
-	if is_instance_valid(_controller) and _controller.skip_locked.is_connected(_on_skip_locked):
-		_controller.skip_locked.disconnect(_on_skip_locked)
-	if is_instance_valid(_controller) and _controller.injected.is_connected(_on_skip_locked):
-		_controller.injected.disconnect(_on_skip_locked)
+	if is_instance_valid(_controller) and _controller.injected.is_connected(_on_injected):
+		_controller.injected.disconnect(_on_injected)
 	_controller = controller
 	_player = player
 	_health = player.get_node_or_null(^"Health") as Health if player != null else null
 	if controller != null:
 		controller.module_cast.connect(cast)
-		controller.skip_locked.connect(_on_skip_locked)
-		controller.injected.connect(_on_skip_locked)  # Rules §8яа.3: the ampoule's prick holds the hero as Q does.
+		controller.injected.connect(_on_injected)  # Rules §8яа.3: the ampoule's prick holds the hero.
 		SLOWTIME_WATCH.watch(self, controller, _player)  # §8яо.2: warm before its first shot.
 	# Every module's effect made now and watching from here (a rewind's history before its first shot).
 	for id in ModuleDb.module_ids():
@@ -260,8 +257,8 @@ func wave_at(centre: Vector3, radius: float, damage: float, push: float, tag: St
 		_strike(enemy, damage, away, push, tag)
 
 
-## Q of steps 2 and 3: the hero is busy with the drum (rules §3а.3).
-func _on_skip_locked(seconds: float) -> void:
+## Rules §8яа.3: the ampoule pricked - the hero still for `seconds`.
+func _on_injected(seconds: float) -> void:
 	if _player_alive():
 		_player.stun(seconds)
 

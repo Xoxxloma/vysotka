@@ -149,7 +149,6 @@ func _ready() -> void:
 	Events.lift_passed.connect(play.bind(&"lift_clang").unbind(2))
 	Events.lift_clanged.connect(play.bind(&"lift_thud").unbind(1))
 	Events.drum_denied.connect(play.bind(&"drum_denied"))
-	Events.drum_spun.connect(_on_drum_spun)
 	# §13.8: the recorded sounds.
 	Events.player_swung.connect(_play_file.bind(&"fist_swing"))
 	Events.player_dash_struck.connect(_on_dash_struck)
@@ -396,18 +395,8 @@ func _on_struck(hits: int, _kills: int) -> void:
 		files.play(&"strike_uncharged")
 
 
-## The drum spun (R, Q). §8яу.12: Q's spin lands on the chamber that fired, flashes, then clicks on to the next
-## one - the ratchet's click (SfxSynth drum_skip: SfxPlayer has no hammer's click).
-func _on_drum_spun() -> void:
-	play(&"drum_spin")
-	var drum := _drum if is_instance_valid(_drum) else (_drums.first() as DrumController if is_inside_tree() else null)
-	if drum == null or drum.last_spin.get("via", &"") != DrumController.VIA_Q:
-		return
-	get_tree().create_timer(DrumTurn.Q_SPIN_SEC + DrumTurn.Q_HOLD_SEC, false).timeout.connect(play.bind(&"drum_skip"))
-
-
-## The wheel clicked on by itself or by Q - the ratchet's click, as Q's hammer
-## has it (a settling off a passive chamber is silent).
+## The wheel clicked on by itself or by Q - the ratchet's click (SfxSynth drum_skip: SfxPlayer has no
+## hammer's click; a settling off a passive chamber is silent).
 func _on_wheel_clicked(click: Dictionary) -> void:
 	if not click.get("settled", false):
 		play(&"drum_skip")
@@ -541,9 +530,6 @@ func _on_player_stunned(_seconds: float) -> void:
 
 ## The two outcomes of a shot of the drum, two sounds.
 func _on_drum_fired(result: ShotResult) -> void:
-	# §8яу.12: Q spins the drum before its shot - Q's sound with the shot's.
-	if result.via == DrumController.VIA_Q:
-		files.play(&"q_spin")
 	match result.outcome:
 		&"module":
 			play(&"drum_module")

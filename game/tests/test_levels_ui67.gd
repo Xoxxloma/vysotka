@@ -105,14 +105,9 @@ func test_the_widget_notches_each_chamber_s_level() -> bool:
 
 
 ## The wheel's mode: no «Q — случайный выстрел» on the HUD's hint or the pause's
-## controls; Q nothing, or «перещёлкнуть» with `drum/wheel_q_click` 1; without the
-## wheel the loop's lines as they were.
+## controls; Q nothing, or «перещёлкнуть» with `drum/wheel_q_click` 1.
 func test_q_under_the_wheel_says_its_own() -> bool:
 	var q := Settings.key_name(&"drum_click", false)
-	_knob(&"drum/wheel", 0.0)
-	var before := GameHud.controls_text(true)
-	check(before.contains(Settings.hint(Strings.of(&"HINT_LOOP"), false)), "control: no wheel - the loop's line")
-	_knob(&"drum/wheel", 1.0)
 	_knob(&"drum/wheel_q_click", 0.0)
 	var hud := GameHud.controls_text(true)
 	var pause := PauseOverlay.controls_text(true)

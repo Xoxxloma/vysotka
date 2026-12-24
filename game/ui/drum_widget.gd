@@ -138,16 +138,10 @@ var _chamber_centers: Array[Vector2] = []
 ## The chamber that fired last (-1: none), how long it still glows, in which colour.
 var _shot_chamber: int = -1
 var _shot_left: float = 0.0
-## The glow's whole time (its strength the share left): SHOT_FLASH_SEC; Q's land DrumTurn.Q_HOLD_SEC.
-var _shot_total: float = SHOT_FLASH_SEC
-## Q's shot told: its glow waits for the spin to land on it.
-var _glow_at_land: bool = false
 var _shot_color: Color = Color.WHITE
 ## A preset drum turns: the chamber under the hammer comes to the top (rules §3а),
-## one chamber in DrumTurn.TURN_SEC, two turns and on at a spin.
+## one chamber in DrumTurn.TURN_SEC.
 var _turner := DrumTurn.new()
-## The chamber that fired last (a drum fired at random turns it to the top).
-var _last_fired: int = -1
 ## How many chambers the circle was laid out for.
 var _laid_count: int = Drum.CHAMBERS
 ## The geometry was laid for the rewards' drum.
@@ -214,7 +208,6 @@ func _ready() -> void:
 	Events.drum_changed.connect(refresh)
 	Events.drum_ready.connect(_on_drum_ready)
 	Events.drum_fired.connect(_on_drum_fired)
-	Events.drum_spun.connect(_on_drum_spun)
 	Events.trophy_slots_changed.connect(refresh)
 	Events.trophy_worked.connect(_on_trophy_worked)
 	_layout()
@@ -241,12 +234,6 @@ func advance(delta: float) -> void:
 	_wheel_flash = maxf(_wheel_flash - delta, 0.0)
 	if _turner.advance(delta):
 		_place_chambers()
-	if _glow_at_land and _turner.held() >= 0:
-		# Landed on the chamber that fired: it flashes till the click.
-		_glow_at_land = false
-		_shot_chamber = _turner.held()
-		_shot_left = DrumTurn.Q_HOLD_SEC
-		_shot_total = DrumTurn.Q_HOLD_SEC
 	if is_jammed() != _was_jammed:
 		_was_jammed = is_jammed()
 		refresh()
@@ -695,7 +682,7 @@ func _draw() -> void:
 	# Drawn before the chambers, so the glow is a halo around the one that fired.
 	var glowing := glowing_chamber()
 	if glowing >= 0 and glowing < _chamber_centers.size():
-		var strength := _shot_left / maxf(_shot_total, 0.001)
+		var strength := _shot_left / SHOT_FLASH_SEC
 		draw_circle(_chamber_centers[glowing], _dot * SHOT_GLOW_SHARE, Color(_shot_color, strength))
 	if dial_look:
 		DIAL.draw_dial(self)
@@ -823,11 +810,10 @@ func _on_drum_ready() -> void:
 	queue_redraw()
 
 
-## F or Q turned the drum: the circle follows, a chamber in DrumTurn.TURN_SEC.
-func _turn_to_top(fired: int) -> void:
+## A shot or a click turned the drum: the circle follows, a chamber in DrumTurn.TURN_SEC.
+func _turn_to_top() -> void:
 	if not is_instance_valid(_controller):
 		return
-	_last_fired = fired
 	var count := _shown_count()
 	var top := _top_now()
 	if top == _turner.top() and _controller.wheel_holds():
@@ -838,19 +824,8 @@ func _turn_to_top(fired: int) -> void:
 		_turner.follow(top, count, DrumTurn.TURN_SEC * posmod(top - _turner.top(), count))
 
 
-func _on_drum_spun() -> void:
-	if not is_instance_valid(_controller):
-		return
-	if _controller.last_spin.get("via", &"") == DrumLive.VIA_Q and _last_fired >= 0:
-		# §8яу.12: Q's spin lands on the chamber that fired, then clicks on.
-		_turner.land(_last_fired, _top_now(), _shown_count())
-		_glow_at_land = true
-		return
-	_turner.follow(_top_now(), _shown_count(), DrumTurn.SPIN_SEC, DrumTurn.SPIN_TURNS)
-
-
 func _on_wheel_clicked(click: Dictionary) -> void:  # The circle to the wheel's new chamber.
-	_turn_to_top(int(click.get("to", -1)))
+	_turn_to_top()
 	if not bool(click.get("settled", false)):
 		_wheel_flash = WHEEL_RING.CLICK_FLASH_SEC  # The ratchet flashes on a click.
 
@@ -860,16 +835,8 @@ func _on_drum_fired(result: ShotResult) -> void:
 	var chamber := result.chamber
 	if chamber < 0 or chamber >= _shown_count():
 		return
-	if result.via == DrumLive.VIA_Q:
-		# Q's: the spin (drum_spun, next) turns and lands on it, then it glows.
-		_last_fired = chamber
-		_shot_chamber = chamber
-		_shot_left = 0.0
-		_shot_color = ShotCaption.color_of(result.outcome)
-		return
-	_turn_to_top(chamber)
+	_turn_to_top()
 	_shot_chamber = chamber
 	_shot_left = SHOT_FLASH_SEC
-	_shot_total = SHOT_FLASH_SEC
 	_shot_color = ShotCaption.color_of(result.outcome)
 	queue_redraw()

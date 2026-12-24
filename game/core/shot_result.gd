@@ -14,7 +14,7 @@ var chamber: int = -1
 var overclocked: bool = false
 ## Why it misfired (Drum.REASON_*: an empty chamber, a passive augment's, a fixer's field §8т.8); "" a module's shot.
 var misfire_reason: String = ""
-## The key that fired it (DrumController.VIA_F, VIA_Q).
+## The key that fired it (DrumController.VIA_F).
 var via: StringName = &""
 ## A jammed shot's step (§8т.8): what the chamber passed held (Drum.HOLDS_*); &"" for a shot that fired.
 var content: StringName = &""

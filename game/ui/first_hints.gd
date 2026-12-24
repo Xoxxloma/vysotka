@@ -22,7 +22,7 @@ const HERO_ARMOR := &"hero_armor"
 const IDS: Array[StringName] = [DRUM_FULL, MISFIRE, AIM_CHAMBER, ARMORED_BRUTE, AMPOULE, REST_ROOM, INSPECTOR,
 	OVERCLOCK, FLOOR, BREAKDOWN, PSY_STEP, RUNG, HERO_ARMOR]
 const TEXT_KEYS: Dictionary[StringName, StringName] = {
-	DRUM_FULL: &"FIRST_DRUM_FULL", MISFIRE: &"FIRST_MISFIRE", AIM_CHAMBER: &"FIRST_AIM_CHAMBER",
+	DRUM_FULL: &"FIRST_DRUM_FULL_WHEEL", MISFIRE: &"FIRST_MISFIRE_WHEEL", AIM_CHAMBER: &"FIRST_AIM_CHAMBER",
 	ARMORED_BRUTE: &"FIRST_ARMORED_BRUTE", AMPOULE: &"FIRST_AMPOULE", REST_ROOM: &"FIRST_REST_ROOM",
 	INSPECTOR: &"HINT_INSPECTOR", OVERCLOCK: &"FIRST_OVERCLOCK", FLOOR: &"FIRST_FLOOR",
 	BREAKDOWN: &"FIRST_BREAKDOWN", PSY_STEP: &"FIRST_PSY_STEP", RUNG: &"FIRST_RUNG", HERO_ARMOR: &"FIRST_HERO_ARMOR",
@@ -174,14 +174,10 @@ func words_of(id: StringName) -> String:
 	return Settings.hint(Strings.of(text_key(id)), _gamepad)
 
 
-## `id`'s key: under the wheel the drum's two cards use the wheel's words (GameHud.loop_hint_key's choice).
+## `id`'s key: the drum's card names Q when Q clicks the wheel (GameHud.loop_hint_key's choice).
 static func text_key(id: StringName) -> StringName:
-	var hint := GameHud.loop_hint_key()
-	if hint != GameHud.HINT_LOOP:
-		if id == DRUM_FULL:
-			return &"FIRST_DRUM_FULL_WHEEL_Q" if hint == GameHud.HINT_LOOP_WHEEL_Q else &"FIRST_DRUM_FULL_WHEEL"
-		if id == MISFIRE:
-			return &"FIRST_MISFIRE_WHEEL"
+	if id == DRUM_FULL and GameHud.loop_hint_key() == GameHud.HINT_LOOP_WHEEL_Q:
+		return &"FIRST_DRUM_FULL_WHEEL_Q"
 	return TEXT_KEYS[id]
 
 

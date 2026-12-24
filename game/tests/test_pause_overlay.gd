@@ -1,11 +1,6 @@
 extends TestCase
 
 
-## Вариант без вертушки (§8в п.48, `drum/wheel` 0): подсказки и управление называют Q «случайный выстрел»
-## (§8яу.12) - под вертушкой Q молчит (п.52).
-func pinned() -> Dictionary:
-	return {&"drum/wheel": 0.0}
-
 
 ## A tap of `action`: its press and, right after it, its release - an action
 ## left held would eat the first press of the next file's tests.
@@ -136,10 +131,11 @@ func test_pause_names_the_gamepad_buttons() -> bool:
 	overlay._input(button)
 	check(overlay.is_gamepad(), "a button of the gamepad")
 	var text := overlay.get_controls_text()
-	# The loop's buttons (§8д.20 with §8ящ: RT the strong strike, RB the shot, LB the random shot).
+	# The loop's buttons (§8д.20 with §8ящ: RT the strong strike, RB the shot; §8яу.52: LB nothing).
 	for key: String in ["левый стик — движение", "правый стик — прицел", "X — удар", "RT — сильный удар", "A — рывок",
-			"RB — выстрел", "LB — случайный выстрел", "B или Start — продолжить"]:
+			"RB — выстрел", "B или Start — продолжить"]:
 		check(text.contains(key), "the pause names `%s`" % key)
+	check(not text.contains("LB —"), "§8яу.52 LB under the wheel says nothing")
 	check(not text.contains("ЛКМ"), "and not the mouse")
 	var key := InputEventKey.new()
 	key.physical_keycode = KEY_A

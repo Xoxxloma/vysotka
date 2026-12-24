@@ -365,30 +365,6 @@ func test_counter_stuns_whom_the_dash_passed_in_its_windup() -> bool:
 	return true
 
 
-## «Заслон»: no wheel - a shot of F arms it (not a door any more); the
-## blow then taken whole, 0.6 s of i-frames; the next blow lands, nothing armed again.
-func test_screen_armed_by_a_shot_of_f() -> bool:
-	await _setup(8507, &"screen", {&"player/max_hp": 1000.0, &"drum/wheel": 0.0})
-	check(not player.has_screen(), "67.2 «Заслон»: nothing armed before a shot")
-	await _shoot()
-	check(player.has_screen(), "67.2 «Заслон»: a shot of F arms it")
-	var creep := spawn(&"creep", player.global_position + _inward() * 1.5)
-	var hp := player.health.hp
-	var blow := func() -> void:
-		player.hurtbox.take_hit(HitInfo.make(8.0, HitInfo.KIND_MELEE, creep, _inward()))
-	blow.call()
-	await physics_frames(1)
-	check_near(player.health.hp, hp, "67.2 «Заслон»: the blow after the shot taken whole")
-	check(not player.has_screen(), "67.2 «Заслон»: level 1 - one blow, spent")
-	await game_seconds(0.8)
-	blow.call()
-	await physics_frames(1)
-	check_near(player.health.hp, hp - 8.0, "67.2 «Заслон»: 0.8 s later a blow lands")
-	kill(creep)
-	await _done()
-	return true
-
-
 ## «Пятилетка»: after a shot (a deed of his) each slam of an enemy he sent
 ## cuts the drum's recharge 0.5 s, 1.5 s at most for the deed; a punch - a new deed; a
 ## slam not of his push nothing; the fists as they were.

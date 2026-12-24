@@ -30,11 +30,6 @@ const HEARTBURST := preload("res://drum/effects/heartburst.gd")
 var _centre := Vector3.ZERO
 
 
-## Вариант без вертушки (§8в п.48, `drum/wheel` 0): курок идёт по каморам, пассивная осекается (§8в.8),
-## Q тянет камору (§8яу.12) - под вертушкой этого нет (п.49-52).
-func pinned() -> Dictionary:
-	return super().merged({&"drum/wheel": 0.0})
-
 
 func _setup(run_seed: int, knobs: Dictionary, clear: float = 4.0) -> void:
 	await start_main(run_seed, knobs)
@@ -256,6 +251,10 @@ func test_a_setup_chamber_halves_the_recharge() -> bool:
 	for row: Array in [[&"wave", whole], [&"stun", whole * SETUP_SHARE]]:
 		if not drum.is_ready():
 			drum.advance(drum.cooldown_left() + 0.001)
+		# The wheel holds F's chamber (§8яу.50): the hammer put on the row's.
+		for chamber: int in drum.drum.chamber_count():
+			if drum.drum.module_at(chamber) == row[0]:
+				drum.drum.hammer = chamber
 		await physics_frames(2)
 		var under := drum.drum.module_at(int(drum.drum.shot_chamber()))
 		check_eq(under, row[0], "control: %s under the hammer" % row[0])

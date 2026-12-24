@@ -171,15 +171,6 @@ func overclock(id: StringName) -> bool:
 	return true
 
 
-## The chambers a shot can land on when the empty ones are skipped, in order.
-func loaded_chambers() -> Array[int]:
-	var out: Array[int] = []
-	for chamber in chamber_count():
-		if not is_skipped(chamber):
-			out.append(chamber)
-	return out
-
-
 ## The chamber the next shot fires: the one under the hammer, or the first
 ## after it not skipped when it is.
 func shot_chamber() -> int:
@@ -212,20 +203,11 @@ func fire_chamber(rng: RandomNumberGenerator) -> ShotResult:
 		# A passive augment: its effect is always on, its shot a misfire (§8б.1).
 		result.misfire_reason = REASON_PASSIVE
 	else:
-		# A module's shot draws once from `rng`: the run's sequence of draws (Q's chambers, the
-		# phantoms) stays the seed's.
+		# A module's shot draws once from `rng`: the run's sequence of draws (the phantoms) stays
+		# the seed's.
 		rng.randf()
 		result.outcome = OUT_MODULE
 	return result
-
-
-## Rules §8яу.12: Q's shot - the hammer put on `chamber` (drawn by the
-## controller among the loaded ones) and that chamber fired:
-## the hammer stands past it after. fire_chamber()'s answer.
-func fire_at(chamber: int, rng: RandomNumberGenerator) -> ShotResult:
-	if chamber >= 0 and chamber < chamber_count():
-		hammer = chamber
-	return fire_chamber(rng)
 
 
 ## The drum turns one chamber (over the empty ones), nothing fires - a jammed shot
@@ -401,11 +383,6 @@ func chamber_info(chamber: int) -> Dictionary:
 	var module := module_at(chamber)
 	var content := HOLDS_MODULE if module != ModuleDb.NONE else HOLDS_EMPTY
 	return {"chamber": chamber, "content": content, "module": module, "overclocked": is_overclocked(module)}
-
-
-## chamber_info() of the chamber under the hammer.
-func under_hammer() -> Dictionary:
-	return chamber_info(hammer)
 
 
 ## The chance that a shot from `chamber` is a misfire: 1 for an empty chamber

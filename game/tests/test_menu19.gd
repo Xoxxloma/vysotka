@@ -6,16 +6,11 @@ extends TestCase
 ## The hint lines with the default keys (the grab's words through Strike.controls()).
 const OLD_FIGHT := "WASD — движение  ·  ЛКМ — удар  ·  ПКМ — захват / бросок  ·  пробел — рывок"
 const OLD_FIGHT_PAD := "левый стик — движение  ·  X — удар  ·  RT — захват / бросок  ·  A — рывок"
-## §8ящ: the loop's line names F's shot first.
-const OLD_LOOP := "F — выстрел  ·  Q — случайный выстрел  ·  E — подобрать  ·  Esc — пауза"
-const OLD_LOOP_PAD := "RB — выстрел  ·  LB — случайный выстрел  ·  Y — подобрать  ·  Start — пауза"
+## §8ящ: the loop's line names F's shot first; §8яу.52: Q under the wheel nothing.
+const OLD_LOOP := "F — выстрел  ·  E — подобрать  ·  Esc — пауза"
+const OLD_LOOP_PAD := "RB — выстрел  ·  Y — подобрать  ·  Start — пауза"
 const OLD_PAUSE_FIGHT := "ЛКМ — удар        ПКМ — захват / бросок        пробел — рывок"
 
-
-## Вариант без вертушки (§8в п.48, `drum/wheel` 0): подсказки и управление называют Q «случайный выстрел»
-## (§8яу.12) - под вертушкой Q молчит (п.52).
-func pinned() -> Dictionary:
-	return {&"drum/wheel": 0.0}
 
 
 func cleanup() -> void:
@@ -228,7 +223,7 @@ func test_the_hints_name_the_keys_bound_and_are_the_old_text_at_the_defaults() -
 	check_eq(Settings.hint("{interact} — подобрать", false), "E — подобрать", "§8н.15б {interact}")
 	check_eq(Settings.hint("{interact} — подобрать", true), "Y — подобрать", "by the device")
 	var pause := PauseOverlay.controls_text(true)
-	var drum_line := "Q — случайный выстрел        E — подобрать"
+	var drum_line := "F — выстрел        E — подобрать"
 	for line: String in ["WASD — движение        мышь — прицел", Strike.controls(OLD_PAUSE_FIGHT), drum_line]:
 		check(pause.contains(line), "the pause's controls as they were: %s" % line)
 	Settings.rebind(&"interact", _key_event(KEY_G))

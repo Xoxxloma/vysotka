@@ -38,11 +38,6 @@ const NAMES: Dictionary[StringName, Dictionary] = {
 
 # --- the events of the devices -----------------------------------------------------
 
-## Вариант без вертушки (§8в п.48, `drum/wheel` 0): подсказки и управление называют Q «случайный выстрел»
-## (§8яу.12) - под вертушкой Q молчит (п.52).
-func pinned() -> Dictionary:
-	return super().merged({&"drum/wheel": 0.0})
-
 
 func _event(spec: Array, pressed: bool) -> InputEvent:
 	match spec[0]:
@@ -175,14 +170,14 @@ func _play_the_table(device: StringName) -> void:
 	_send(TABLE[&"dash"][device], false)
 	check(dashed, "§9 %s dashes" % _label(&"dash", device))
 	await game_seconds(0.8)
-	# The drum: F fires the chamber under the hammer (§8ящ.2), Q a random loaded one (§8яу.12).
+	# The drum: F fires the chamber under the hammer (§8ящ.2); Q under the wheel nothing (§8яу.52).
 	drum.advance(drum.cooldown_left() + 0.001)
 	var shots := fired.size()
 	await _press(&"drum_fire", device)
 	check(fired.size() == shots + 1 and [Drum.OUT_MODULE, Drum.OUT_MISFIRE].has(fired[shots].outcome), "§9 %s fires the drum" % _label(&"drum_fire", device))
 	drum.advance(drum.cooldown_left() + 0.001)
 	await _press(&"drum_click", device)
-	check(fired.size() == shots + 2 and [Drum.OUT_MODULE, Drum.OUT_MISFIRE].has(fired[shots + 1].outcome), "§9, §8яу.12 %s fires a random loaded chamber" % _label(&"drum_click", device))
+	check_eq(fired.size(), shots + 1, "§9, §8яу.52 %s under the wheel: no shot" % _label(&"drum_click", device))
 	# Pause, and the same control closes it.
 	await _press(&"pause", device)
 	await frames(2)

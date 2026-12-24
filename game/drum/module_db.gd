@@ -291,8 +291,7 @@ const PASSIVE_ROWS: Array[Dictionary] = [
 		"numbers": ["Оглушение %s с, впритирку — до %s м.", [[&"aug/counter/stun", ModuleDef.DECIMAL], [&"aug/counter/pass", ModuleDef.DECIMAL]]],
 		"extras": [[3, "Оглушены и все в %s м от него.", [[&"aug/counter/radius", ModuleDef.DECIMAL]]]]},
 	{"id": &"screen", "title": "Заслон", "short": "Заслон",
-		"text": "Выстрел каморой под курком ставит заслон: он гасит удар по герою.",
-		"wheel_text": "Щелчок вертушки ставит заслон: он гасит удар по герою.",
+		"text": "Щелчок вертушки ставит заслон: он гасит удар по герою.",
 		"levels": [&"aug/screen/push", &"aug/screen/hits"],
 		"numbers": ["Ударов: %s.", [[&"aug/screen/hits", ModuleDef.WHOLE]]],
 		"extras": [[2, "Ударивший отброшен на %s м/с.", [[&"aug/screen/push", ModuleDef.WHOLE]]]]},
@@ -502,7 +501,7 @@ static func augment_actives() -> Array[StringName]:
 
 ## The words of an augment's card (§8б.21): the catalog's effect - an active
 ## one's its row's `line`, a passive one's (and a trophy's) its text (the catalog's already). Its card's line
-## by level and in the wheel's mode - drum/module_lines.gd augment_line.
+## by level - drum/module_lines.gd augment_line.
 static func augment_words(id: StringName) -> String:
 	var def := get_def(id)
 	if def == null:
