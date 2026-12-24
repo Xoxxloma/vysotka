@@ -108,7 +108,7 @@ const STIFF := 26.0
 const STIFF_BLOW := 48.0
 ## An elbow turns to where its pose has it at this pace (1/s).
 const ELBOW_EASE := 10.0
-## As he rests his chest and his hands stand still over his step and his breath: how far the clip's chest goes
+## As he walks his chest and his hands stand still over his step: how far the clip's chest goes
 ## (m, degrees) before it takes them along, how much of the turn past that is followed in a second (a new clip's
 ## lean, not its steps).
 const LEASH := 0.07
@@ -350,7 +350,12 @@ func _process_modification() -> void:
 			_turn_own(skeleton, arm, target, way, pole, told)
 
 
-## His chest (his file's space): turned by the clip as he acts, held still as he rests.
+## His hands keep still over his steps: between the blows, on the move.
+func _is_calm() -> bool:
+	return shown == Pose.IDLE and figures.walking
+
+
+## His chest (his file's space): turned by the clip as he acts, held still as he walks.
 func _held_chest(skeleton: Skeleton3D) -> Transform3D:
 	var pose := skeleton.get_bone_global_pose(_chest)
 	var now := pose.basis.get_rotation_quaternion()
@@ -358,7 +363,7 @@ func _held_chest(skeleton: Skeleton3D) -> Transform3D:
 		_held = now
 		_is_held = true
 	var off := _held.angle_to(now)
-	if shown != Pose.IDLE:
+	if not _is_calm():
 		_held = _held.slerp(now, _share)
 	elif off > deg_to_rad(LEASH_TURN):
 		_held = _held.slerp(now, (1.0 - deg_to_rad(LEASH_TURN) / off) * minf(_told * LEASH_TURN_RATE, 1.0))
@@ -368,7 +373,7 @@ func _held_chest(skeleton: Skeleton3D) -> Transform3D:
 	return _to_file * pose
 
 
-## Where the hands' places are counted from: his chest `at`, left behind by a leash as he rests. Its height is over
+## Where the hands' places are counted from: his chest `at`, left behind by a leash as he walks. Its height is over
 ## the floor: the step that lifts him does not lift his hands.
 func _hands_centre(at: Vector3) -> Vector3:
 	var lifted := Vector3(0.0, _stand.position.y / _model.scale.y, 0.0)
@@ -376,7 +381,7 @@ func _hands_centre(at: Vector3) -> Vector3:
 	var off := now - _anchor
 	if _anchor == Vector3.ZERO:
 		_anchor = now
-	elif shown != Pose.IDLE:
+	elif not _is_calm():
 		_anchor += off * _share
 	elif off.length() > LEASH:
 		_anchor = now - off.normalized() * LEASH

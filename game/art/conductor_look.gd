@@ -8,6 +8,7 @@ const ARMS := preload("res://art/conductor_arms.gd")
 const BATONS := preload("res://art/conductor_batons.gd")
 const COAT := preload("res://art/conductor_coat.gd")
 const FEET := preload("res://art/conductor_feet.gd")
+const STANCE := preload("res://art/conductor_stance.gd")
 
 ## What he does: a blow's warning, or how he stands (OPEN broken off, BOW bent to the hall).
 const Pose := ARMS.Pose
@@ -48,11 +49,19 @@ func _clip_path(part: String) -> String:
 	return HERO_DIR % DEATH_CLIP if part == DEATH else super._clip_path(part)
 
 
+func _extra_clips(to_model: Transform3D, to_skeleton: NodePath) -> Dictionary:
+	var clips := {}
+	for stance in STANCE.POSES:
+		clips[stance] = STANCE.clip_of(stance, skeleton, to_model.basis.orthonormalized(), to_skeleton)
+	return clips
+
+
 func _take_model(scene: Node3D) -> void:
 	super._take_model(scene)
 	if not has_model():
 		return
 	fit_death(DEATH_CLIP)
+	_stand(STANCE.STAND)
 	_hold_gilt()
 	var made_batons := BATONS.new()
 	if made_batons.build(model, ARMS.PAIRS, 1 << (CHARACTER_LAYER - 1)):
@@ -93,7 +102,7 @@ func pose(kind: Pose, seconds: float, side: int = 0) -> void:
 		windup(seconds)
 	else:
 		stop_attack()
-	_stand(DIZZY if kind == Pose.OPEN else IDLE)
+	_stand(STANCE.DROOP if kind == Pose.OPEN else STANCE.STAND)
 
 
 ## The blow of the pose shown, `seconds` long (a cadenza's whole round).
