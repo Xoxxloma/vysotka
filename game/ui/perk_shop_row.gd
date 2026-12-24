@@ -13,6 +13,10 @@ const ROW_INSET := 0
 ## the state for «откроется после победы над Трёхликой» with its lock.
 const COLUMNS: Array[float] = [260.0, 560.0, 96.0, 104.0, 408.0]
 const COLUMN_GAP := 14
+## A row's mark, before its state in the state's column.
+const MARK_WIDTH := 250.0
+const STATUS_GAP := 8
+const LOCK_WIDTH := 14.0
 
 
 ## The row `id` of the owner's `info` (MetaPerks.rows) laid over `button`, the screen's own; `said` its state's
@@ -66,7 +70,7 @@ static func _add_cells(line: HBoxContainer, info: Dictionary) -> void:
 	line.add_child(price)
 
 
-## Its state's words `words` on the right, a padlock before them on a locked one.
+## Its state's words `words` on the right, a padlock before them on a locked one, its mark on one open.
 static func _add_status(line: HBoxContainer, info: Dictionary, words: String) -> void:
 	var state: StringName = info.get("state", &"")
 	var locked := state == KIT.STATE_LOCKED
@@ -74,16 +78,25 @@ static func _add_status(line: HBoxContainer, info: Dictionary, words: String) ->
 	status.name = "Status"
 	status.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	status.alignment = BoxContainer.ALIGNMENT_END
-	status.add_theme_constant_override(&"separation", 8)
+	status.add_theme_constant_override(&"separation", STATUS_GAP)
 	status.custom_minimum_size.x = COLUMNS[4]
 	line.add_child(status)
+	var room := COLUMNS[4]
 	if locked:
 		var lock := MARKS.Lock.new()
 		lock.name = "Lock"
-		lock.custom_minimum_size = Vector2(14.0, 18.0)
+		lock.custom_minimum_size = Vector2(LOCK_WIDTH, 18.0)
 		lock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		status.add_child(lock)
-	var said := KIT.cell(words, UiStyle.FONT_SMALL, _state_color(state), COLUMNS[4] - (22.0 if locked else 0.0))
+		room -= LOCK_WIDTH + STATUS_GAP
+	var mark: String = info.get("mark", "")
+	if not locked and mark != "":
+		var marked := KIT.cell(mark, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM, MARK_WIDTH)
+		marked.name = "Mark"
+		marked.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		status.add_child(marked)
+		room -= MARK_WIDTH + STATUS_GAP
+	var said := KIT.cell(words, UiStyle.FONT_SMALL, _state_color(state), room)
 	said.name = "State"
 	said.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	status.add_child(said)

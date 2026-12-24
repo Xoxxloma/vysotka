@@ -180,7 +180,8 @@ func _on_paged() -> void:
 ##   "rows": MetaPerks.rows(who) - [{"id", "title", "line" (the next step's
 ##     effect; the last one's when all is bought), "bought", "steps", "price" (the
 ##     next step's), "state" (KIT.STATE_*), "tier" (the tier a locked row waits for:
-##     2, 3, 4), "note" (optional: the state's words instead of the usual)}],
+##     2, 3, 4), "note" (optional: the state's words instead of the usual), "mark" (optional: what the purchase
+##     needs to act)}],
 ##   "reset": the scrap the reset returns (the engineer's; absent or -1: no reset),
 ##   "tasks": TeacherTasks.tasks() - [{"id", "kind" («урок»), "text", "note" (the
 ##     teacher's observation over it, "" for none), "perk" (its name, "" for

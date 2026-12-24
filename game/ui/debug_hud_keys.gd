@@ -60,6 +60,7 @@ const MAIN_KEYS: Array = [
 	# §8л.8: the lasting purchases - the switches and the effects.
 	["Мета", [
 		[&"meta/enabled", "купленное действует"],
+		[&"deed/psychosis_over", "«Усилитель», «Тактовая частота»: психоз забега выше кобальта на"],
 		[&"meta/unlock_stage", "этап карт (−1 — по сохранению)"], [&"level/risk_step", "риск и лестница: карта выше на"],
 		[&"meta/health/hp", "здоровье: + за ступень"], [&"meta/rest/heal", "отдых: + за ступень"],
 		[&"meta/guard/cut_1", "защита: ступень 1"], [&"meta/guard/cut_2", "защита: ступень 2"],

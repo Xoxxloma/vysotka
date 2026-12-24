@@ -5,9 +5,18 @@ extends RefCounted
 
 ## What a run measures: its psychosis' highest over its floor.
 const PSYCHOSIS_OVER := &"psychosis_over"
-const TUNING: Dictionary[StringName, float] = {}
+const TUNING: Dictionary[StringName, float] = {
+	## «A run on psychosis»: this much over the floor (the cobalt).
+	&"deed/psychosis_over": 30.0,
+}
 ## id -> the row of its DeedDef.
-const TABLE: Dictionary[StringName, Dictionary] = {}
+const TABLE: Dictionary[StringName, Dictionary] = {
+	# §8яу.21: the two act on the psychosis over the floor alone - sold to one who has played on it.
+	&"psychosis": {
+		"measure": PSYCHOSIS_OVER, "key": &"deed/psychosis_over", "opens": [&"booster", &"clock"],
+		"words": &"SHOP_TEXT_LOCKED_PSYCHOSIS",
+	},
+}
 ## The save's section (MetaStore.section_value): a deed's id -> done.
 const SECTION := "deeds"
 

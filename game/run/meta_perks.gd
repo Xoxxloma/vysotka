@@ -96,6 +96,11 @@ const DEFS: Dictionary[StringName, Array] = {
 	# Rules §8у.13: made with the Brigade's victory's tier 3.
 	&"choice_four": ["Выбор из четырёх", POWER, 3, 1, 1, true],
 }
+## The rows that act only under a condition: the words a row sold says it in, by its string's key.
+const MARKS: Dictionary[StringName, StringName] = {
+	&"booster": &"SHOP_MARK_PSYCHOSIS",
+	&"clock": &"SHOP_MARK_PSYCHOSIS",
+}
 ## The prices of the steps (each a knob meta/<id>/price_<n>).
 const PRICES: Dictionary[StringName, Array] = {
 	&"health": [20, 55, 90, 150, 240],
@@ -368,7 +373,7 @@ static func state(id: StringName) -> StringName:
 ## of the next step (of the last when all are bought), `steps` all there are
 ## (the notebook's 5), `price` the next step's (0 when there is none), `tier`
 ## the tier a locked one opens on (0 else), `note` the deed a row of a tier reached
-## waits for in words (§8л.3; "" none).
+## waits for in words (§8л.3; "" none), `mark` what it needs to act (MARKS; "" nothing).
 static func rows(who: StringName) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for id: StringName in ROWS.get(who, []):
@@ -387,6 +392,7 @@ static func rows(who: StringName) -> Array[Dictionary]:
 			"state": now,
 			"tier": opens_on(id) if now == LOCKED else 0,
 			"note": DEEDS.words(deed) if deed != null else "",
+			"mark": Strings.of(MARKS[id]) if MARKS.has(id) else "",
 			"kind": def[1],
 		})
 	return out
