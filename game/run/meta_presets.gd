@@ -3,6 +3,7 @@
 ## start presets of §8яс.24, §8яс.24а. No class_name (load it by its path).
 extends RefCounted
 
+const ALARM := preload("res://run/alarm.gd")
 const PRESETS: Array[int] = [0, 50, 100]
 const CUSTOM := "свой"
 ## Rules §8яс.24: a run of one style buys these, not the save's (MetaStore.lay_preset), one set
@@ -160,6 +161,17 @@ static func stage_for(run: RunState) -> int:
 	if run != null and run.style_only == &"" and start_preset() == RUNS_15_KNOB:
 		return RUNS_15_STAGE
 	return -1
+
+
+## §8яю.2: `run` at the shelter's door - whether it counts (a preset's, a forced alarm's never), its tiers' alarms fixed:
+## a preset's ALARMS, else the save's. The door's plate asks it of the run ahead.
+static func fix_alarms(run: RunState) -> void:
+	var of_save := preset_for(run).is_empty()
+	run.writes_progress = of_save and not ALARM.forced()
+	var levels: Array[int] = []
+	if not of_save:
+		levels = ALARMS
+	ALARM.begin_run(run, levels)
 
 
 ## What is bought now for a record: id -> steps (String keys).

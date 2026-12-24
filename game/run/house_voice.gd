@@ -1,10 +1,12 @@
 ## Rules §8р.2, the Housekeeper's voice: the house answers what the intruder does - a reaction
-## (LedBoard.REACTS, line LED_REACT_<KIND>_<N>) on every LED board of the room in progress.
-## `led/reactions` 0 - none. RunDirector's child (setup at its setup, new_run at its begin).
+## (LedBoard.REACTS, line LED_REACT_<KIND>_<N>) on every LED board of the room in progress; `led/reactions` 0 -
+## none. §8яю.2: the tier's alarm on the same boards - its change over the beaten boss, a line in the tier's rooms. RunDirector's child (setup at its setup, new_run at its begin).
 class_name HouseVoice
 extends Node
 
 const RunLive := preload("res://run/run_live.gd")
+const ALARM := preload("res://run/alarm.gd")
+const ALARM_WORDS := preload("res://run/alarm_words.gd")
 
 const DAMAGE := &"DAMAGE"
 const ELITE := &"ELITE"
@@ -20,6 +22,8 @@ const UNSTABLE_AT := 40.0
 const CRITICAL_AT := 70.0
 ## The hero's health share at or under which: low.
 const LOW_SHARE := 0.25
+## The boards' light flashes this long (s) with a change of the alarm.
+const ALARM_FLASH := 1.2
 
 ## The reactions said in this run, in order (kinds) - the tests, the run's log.
 var said: Array[StringName] = []
@@ -39,6 +43,7 @@ func setup(director: RunLive, arena: Arena, player: Node) -> void:
 	_rng.randomize()
 	if not director.room_started.is_connected(_on_room_started):
 		director.room_started.connect(_on_room_started)
+		director.alarm_changed.connect(_on_alarm_changed)
 	for pair: Array in [[Events.thing_broken, _on_thing_broken], [Events.enemy_died, _on_enemy_died],
 			[Events.psychosis_changed, _on_psychosis], [Events.room_cleared, _on_room_cleared]]:
 		var event: Signal = pair[0]
@@ -79,9 +84,44 @@ func react(kind: StringName) -> void:
 		return
 	var text := Strings.of(keys[_rng.randi_range(0, keys.size() - 1)])
 	said.append(kind)
-	for board in get_tree().get_nodes_in_group(LedBoard.GROUP):
-		if board is LedBoard and _arena.is_ancestor_of(board):
-			(board as LedBoard).react(text)
+	for board in _boards():
+		board.react(text)
+
+
+## The boards of the room in progress.
+func _boards() -> Array[LedBoard]:
+	var out: Array[LedBoard] = []
+	if _arena == null or not is_inside_tree():
+		return out
+	for node in get_tree().get_nodes_in_group(LedBoard.GROUP):
+		var board := node as LedBoard
+		if board != null and _arena.is_ancestor_of(board):
+			out.append(board)
+	return out
+
+
+## §8яю.2: the alarm changed by the win - still on the boards till the room goes, and told by it.
+func _on_alarm_changed(change: AlarmChange) -> void:
+	var text := ALARM_WORDS.of_change(change)
+	var boards := _boards()
+	if text == "" or boards.is_empty():
+		return
+	for board in boards:
+		board.show_still(text)
+		board.flash(ALARM_FLASH)
+	ALARM.shown(change.tier)
+
+
+## §8яю.2: a tier on alarm says so in each fighting room, after the lines the room came with; a boss's boards and
+## an easter's are their own.
+func _tell_alarm(info: RoomInfo) -> void:
+	if not info.fight or info.type == Tiers.BOSS or info.place != &"":
+		return
+	var text := ALARM_WORDS.in_room(_director.tier_alarm(Tiers.def(info.level).alarm_tier), info.room)
+	if text == "":
+		return
+	for board in _boards():
+		board.queue.push_back(text)
 
 
 func _room_reset() -> void:
@@ -91,8 +131,9 @@ func _room_reset() -> void:
 		_hp = _health.hp
 
 
-func _on_room_started(_info: RoomInfo) -> void:
+func _on_room_started(info: RoomInfo) -> void:
 	_room_reset()
+	_tell_alarm(info)
 
 
 func _on_thing_broken(_thing: Node3D, _break_class: StringName, _cause: StringName) -> void:

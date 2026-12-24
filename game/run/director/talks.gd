@@ -19,6 +19,8 @@ const TalksPort := preload("res://run/director/talks_port.gd")
 const ALLY_OFFER := preload("res://run/director/ally_offer.gd")
 const NOTE_OFFER := preload("res://run/director/note_offer.gd")
 const INSTALL_OFFER := preload("res://run/director/install_offer.gd")
+const ALARM_WORDS := preload("res://run/alarm_words.gd")
+const META_PRESETS := preload("res://run/meta_presets.gd")
 const LIVE := TalksPort.LIVE
 
 ## Rules §8л.5: the talk's line with the purchases of §8л: «улучшения · лом N».
@@ -47,6 +49,9 @@ var house_plate_on: bool = false
 var house_plate_low: bool = false
 var house_plate_left: float = 0.0
 var house_plate_seen: bool = false
+## The plate's lines, taken as it lights; the hero at the shelter's door now.
+var _plate_lines: Array[String] = []
+var _at_door: bool = false
 ## Rules §8у.13: «Стартовый выбор» - its choice open at the shelter's door, made this run, the door it waits at.
 var start_pick_open: bool = false
 var start_picked: bool = false
@@ -75,6 +80,8 @@ func new_run() -> void:
 	house_told = false
 	house_plate_left = 0.0
 	house_plate_seen = false
+	_plate_lines = []
+	_at_door = false
 	start_pick_open = false
 	start_picked = false
 
@@ -83,12 +90,12 @@ func new_run() -> void:
 ## HOUSE_SUMMARY_SEC, the same lines first on the room's boards. None, nothing.
 func tell_house() -> void:
 	house_told = true
+	# §8ц.8: on its plate - at the shelter's door; with no shelter, over room 1.
+	if not house_plate_seen:
+		_light_plate()
 	var lines := house_lines()
 	if lines.is_empty():
 		return
-	# §8ц.8: on its plate - at the shelter's door; with no shelter, over room 1.
-	if not house_plate_seen:
-		house_plate_left = HOUSE_SUMMARY_SEC
 	var arena := port.arena()
 	for board in get_tree().get_nodes_in_group(LedBoard.GROUP):
 		if arena.is_ancestor_of(board) and board is LedBoard:
@@ -128,6 +135,18 @@ func house_answers() -> Array[String]:
 	return out
 
 
+## The plate lit for HOUSE_SUMMARY_SEC, nothing with no lines: §8яю.2 - the alarms of the run ahead, a level lost since
+## the last one before them, once; §8ц.4 - the house's answers.
+func _light_plate() -> void:
+	var ahead := RunState.new()
+	ahead.style_only = Styles.chosen()
+	META_PRESETS.fix_alarms(ahead)
+	_plate_lines = ALARM_WORDS.fallen(ahead) + ALARM_WORDS.at_door(ahead) + house_lines()
+	ALARM_WORDS.tell_fallen(ahead)
+	if not _plate_lines.is_empty():
+		house_plate_left = HOUSE_SUMMARY_SEC
+
+
 ## §8ц.8: the plate shown as the hero stands at the shelter's door (its
 ## «E — выйти» lit), or over room 1 with no shelter. Once lit it holds HOUSE_SUMMARY_SEC
 ## whatever happens - through the way out's dark and over room 1; in the shelter below
@@ -136,12 +155,16 @@ func tick_house_plate(delta: float) -> void:
 	var low := port.live.state == LIVE.State.BASEMENT
 	if low:
 		var talk := basement_talk()
-		if talk != null and talk.is_exit_hinted() and not house_lines().is_empty():
+		var hinted := talk != null and talk.is_exit_hinted()
+		if hinted and not _at_door and house_plate_left <= 0.0:
+			_light_plate()
+		_at_door = hinted
+		if hinted and not _plate_lines.is_empty():
 			house_plate_seen = true
 			house_plate_left = HOUSE_SUMMARY_SEC
 	var want := house_plate_left > 0.0
 	house_plate_left = maxf(house_plate_left - delta, 0.0)
-	var lines: Array[String] = house_lines() if want else ([] as Array[String])
+	var lines: Array[String] = _plate_lines if want else ([] as Array[String])
 	var on := not lines.is_empty()
 	if on != house_plate_on or (on and low != house_plate_low):
 		house_plate_on = on

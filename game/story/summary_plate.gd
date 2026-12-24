@@ -10,6 +10,7 @@ signal closed
 const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const RunCards := preload("res://ui/run_cards.gd")
 const UNLOCK := preload("res://ui/unlock_note.gd")
+const ALARM_NOTE := preload("res://ui/alarm_note.gd")
 const SHOW_SEC := 6.0
 const LOCK_SEC := 1.0
 const LAYER := 40
@@ -43,6 +44,8 @@ var stats: RunStatsView
 var cards: RunCards
 ## What the run opened (hidden with none).
 var unlock: UNLOCK
+## §8яю.2: «Дом помнит», the tiers' alarms (hidden before the first win over the Three-faced one).
+var alarm: ALARM_NOTE
 var close_hint: Label
 var _line: String = ""
 var _open: bool = false
@@ -75,6 +78,8 @@ func _ready() -> void:
 	column.add_child(_rule())
 	unlock = UNLOCK.new()
 	column.add_child(unlock)
+	alarm = ALARM_NOTE.new()
+	column.add_child(alarm)
 	var body := HBoxContainer.new()
 	body.name = "Body"
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -163,6 +168,7 @@ func show_summary(summary: RunSummary) -> void:
 	label.text = String(parts[0])
 	_fill_tiles(parts[1])
 	unlock.show_for(summary)
+	alarm.show_now()
 	# §8яж: the results under it, short; with them it waits for the player.
 	cards.show_cards(summary.cards, summary.trophies)
 	stats.value_width = VALUE_WIDTH_CARDS if cards.visible else RunStatsView.VALUE_WIDTH

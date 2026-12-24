@@ -1,8 +1,37 @@
-## Rules §8яю.2, the tiers' alarms as the player sees them: one talk in the shelter after a rise. The rule itself:
-## test_alarm.gd.
+## Rules §8яю.2, the tiers' alarms as the player sees them, on the game's own scene and defaults: nowhere before the
+## first win over the first tier's boss; after it on the plate at the shelter's door, the rooms' boards,
+## the boss's boards, the run's summary and in one talk after a rise; a level lost is told once; a preset's run tells no
+## change. The rule itself: test_alarm.gd.
 extends TestCase
 
 const ALARM := preload("res://run/alarm.gd")
+const META_PRESETS := preload("res://run/meta_presets.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
+const MAIN := preload("res://main.gd")
+const MAIN_SCENE := preload("res://main.tscn")
+const SOURCE := &"test_alarm_show"
+const RUN_SEED := 1131
+## The word of every line of it.
+const WORD := "ТРЕВОГ"
+
+var _scene: MAIN
+
+
+func cleanup() -> void:
+	Tuning.remove_modifiers(SOURCE)
+	_drop_scene()
+	MetaStore.lay_preset(null, {})
+	ALARM.clear()
+	Tiers.clear_numbers()
+	tree.paused = false
+	super()
+
+
+func _drop_scene() -> void:
+	if is_instance_valid(_scene):
+		_scene.get_parent().remove_child(_scene)
+		_scene.free()
+	_scene = null
 
 
 ## Tier `tier`'s alarm in the save: its level, its boss won before or not, the change not told yet.
@@ -15,9 +44,150 @@ func _keep(tier: int, level: int, beaten: bool = true, wins: int = 0, news: Alar
 	ALARM.keep(alarm)
 
 
+## The game from its start to the shelter, as after a return.
+func _shelter() -> void:
+	_drop_scene()
+	MetaStore.add_story_return()
+	MAIN.pending_seed = RUN_SEED
+	_scene = MAIN_SCENE.instantiate()
+	add_node(_scene)
+	await physics_frames(4)
+	await RunSteps.past_the_intro(_scene.director)
+
+
+## The hero to the shelter's door; the plate's words there.
+func _plate_at_the_door() -> String:
+	_scene.player.teleport(_scene.director.basement_talk().exit().exit_from())
+	await physics_frames(4)
+	check(_scene.director.basement_talk().is_exit_hinted(), "control: at the shelter's door")
+	return _scene.overlay.hud.house_text()
+
+
+## Every line the room's boards have shown or will.
+func _on_boards() -> String:
+	var lines := PackedStringArray()
+	for board: LedBoard in _scene.arena.find_children("*", "LedBoard", true, false):
+		lines.append(board.shown)
+		lines.append_array(PackedStringArray(board.queue))
+	return "\n".join(lines)
+
+
+## The first of the run's fighting rooms from `from` on that has a board, entered; false none.
+func _to_a_board() -> bool:
+	var director := _scene.director
+	for room in range(director.run.room, director.plan().size()):
+		director.run.room = room
+		director.start_room()
+		await physics_frames(3)
+		var info := director.room_info()
+		if info.fight and info.type != Tiers.BOSS and not _on_boards().is_empty():
+			return true
+	return false
+
+
+## The boss's room, its boss won.
+func _win() -> void:
+	_scene.director.run.room = _scene.director.plan().size()
+	_scene.director.start_room()
+	await physics_frames(3)
+	check(not _on_boards().is_empty(), "control: his room has a board")
+	_scene.director.services.bosses.win_tier()
+
+
+func _summary_shown() -> String:
+	var plate := SummaryPlate.new()
+	add_node(plate)
+	var summary := RunSummary.new()
+	summary.tier = 1
+	summary.level = 1
+	plate.show_summary(summary)
+	return plate.alarm.text()
+
+
+static func _is_on_alarm(text: String) -> bool:
+	return text.to_upper().contains(WORD)
+
+
 func test_no_word_of_it_before_the_first_win() -> bool:
-	_keep(1, 1, false)
+	_keep(1, 0, false)
+	await _shelter()
 	check(not ShelterTalks.conditions(ShelterTalks.facts()).has(ShelterTalks.RISEN), "the talk")
+	check(not _is_on_alarm(_summary_shown()), "the summary")
+	check(not _is_on_alarm(await _plate_at_the_door()), "the plate at the door")
+	await RunSteps.out_of_basement(_scene.director)
+	check(await _to_a_board(), "control: a room with a board")
+	check(not _is_on_alarm(_on_boards()), "the rooms' boards: %s" % _on_boards())
+	return true
+
+
+func test_after_the_first_win_every_place_says_the_level() -> bool:
+	_keep(1, 1)
+	await _shelter()
+	check_eq(_summary_shown().split("\n")[1], Strings.of(&"ALARM_SUMMARY") % [1, 1, ALARM.cap(), ALARM.saved(1).to_next], "the summary: the level, the wins to the next")
+	check_eq(await _plate_at_the_door(), Strings.of(&"ALARM_DOOR") % [1, 1, ALARM.cap()], "the plate: the first tier alone, no other was won")
+	await RunSteps.out_of_basement(_scene.director)
+	check(await _to_a_board(), "control: a room with a board")
+	check(_is_on_alarm(_on_boards()), "a room's boards: %s" % _on_boards())
+	return true
+
+
+## No level yet, but the player knows of it: the marks are empty, the rooms calm.
+func test_a_known_alarm_of_no_level() -> bool:
+	_keep(1, 0)
+	_keep(2, ALARM.cap())
+	await _shelter()
+	var plate := await _plate_at_the_door()
+	check(plate.contains(Strings.of(&"ALARM_DOOR") % [1, 0, ALARM.cap()]), "the first tier's: %s" % plate)
+	check(plate.contains(Strings.of(&"ALARM_DOOR") % [2, ALARM.cap(), ALARM.cap()]), "a won tier's: %s" % plate)
+	check(_summary_shown().contains(Strings.of(&"ALARM_SUMMARY_FULL") % 2), "the whole alarm: no wins to the next")
+	await RunSteps.out_of_basement(_scene.director)
+	check(await _to_a_board(), "control: a room with a board")
+	check(not _is_on_alarm(_on_boards()), "no alarm on the tier: %s" % _on_boards())
+	return true
+
+
+func test_the_boss_s_boards_say_why_it_rose() -> bool:
+	await _shelter()
+	await RunSteps.out_of_basement(_scene.director)
+	await _win()
+	check(_on_boards().contains(Strings.of(&"ALARM_FIRST_WIN")), "the first win: %s" % _on_boards())
+	check(ALARM.saved(1).news == null, "told")
+	var rises: Dictionary[int, StringName] = {0: &"ALARM_UP_1", ALARM.cap() - 1: &"ALARM_UP_2"}
+	for level in rises:
+		_keep(1, level, true, ALARM.saved(1).to_next + ALARM.saved(1).wins - 1)
+		await _shelter()
+		await RunSteps.out_of_basement(_scene.director)
+		await _win()
+		check_eq(ALARM.saved(1).level, level + 1, "control: it rose")
+		check(_on_boards().contains(Strings.of(rises[level]) % 1), "to %d: %s" % [level + 1, _on_boards()])
+	return true
+
+
+func test_a_level_lost_is_told_at_the_door_once() -> bool:
+	_keep(1, 1, true, 0, AlarmChange.of(1, 2, 1, AlarmChange.Cause.FALL))
+	var down := Strings.of(&"ALARM_DOWN") % 1
+	await _shelter()
+	var plate := await _plate_at_the_door()
+	check(plate.begins_with(down), "before the levels: %s" % plate)
+	check(plate.contains(Strings.of(&"ALARM_DOOR") % [1, 1, ALARM.cap()]), "the level now: %s" % plate)
+	await _shelter()
+	plate = await _plate_at_the_door()
+	check(not plate.contains(down), "the next time the level alone: %s" % plate)
+	return true
+
+
+## A preset stands on its own levels: the plate has them, a change of the save's waits for a run on the save.
+func test_a_preset_s_run_tells_no_change() -> bool:
+	_keep(1, 1, true, 0, AlarmChange.of(1, 2, 1, AlarmChange.Cause.FALL))
+	Tuning.add_modifier(SOURCE, MetaPerks.START_PRESET, Tuning.Op.SET, float(META_PRESETS.RUNS_15_KNOB))
+	await _shelter()
+	var plate := await _plate_at_the_door()
+	check(not plate.contains(Strings.of(&"ALARM_DOWN") % 1), "no change: %s" % plate)
+	check(plate.contains(Strings.of(&"ALARM_DOOR") % [1, META_PRESETS.ALARMS[0], ALARM.cap()]), "the preset's level: %s" % plate)
+	check(ALARM.saved(1).news != null, "the save's change waits")
+	await RunSteps.out_of_basement(_scene.director)
+	await _win()
+	check(not _is_on_alarm(_on_boards()), "its win says nothing: %s" % _on_boards())
 	return true
 
 
@@ -48,3 +218,13 @@ func _check_entry(of_alarm: bool, told: String) -> void:
 	var said := ShelterTalks.entry()
 	var cond: StringName = said[0]["cond"] if not said.is_empty() else &""
 	check(cond != &"" and (cond == ShelterTalks.RISEN) == of_alarm, "%s: %s" % [told, said])
+
+
+## A sign no board has is a hole in the line.
+func test_the_boards_have_every_sign_of_the_lines() -> bool:
+	var keys: Array[StringName] = [&"ALARM_FIRST_WIN", &"ALARM_UP_1", &"ALARM_UP_2", &"ALARM_DOOR"]
+	keys.append_array(LedBoard.numbered("ALARM_ROOM_%d"))
+	for key in keys:
+		for sign_at in Strings.of(key).replace("%d", "0"):
+			check(LedBoard.DOTS.has(sign_at), "%s: «%s»" % [key, sign_at])
+	return true
