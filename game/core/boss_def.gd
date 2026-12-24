@@ -10,8 +10,14 @@ const KEYS: Array[String] = [
 	"id", "name_key", "role", "scene", "room", "arena", "intro", "track", "board", "sign_key", "trophies", "house_key",
 	"house_field", "house_line",
 ]
-## The keys a row may leave out: its body has no health of its own to grow (a stand-in's horde), no shares of its own.
-const OPTIONAL: Array[String] = ["hp_key", "hp_shares"]
+## The keys a row may leave out: its body has no health of its own to grow (a stand-in's horde), no shares of its own,
+## nothing to say of its last fight.
+const OPTIONAL: Array[String] = ["hp_key", "hp_shares", "lines"]
+## The moments of `lines` the run asks for: the boss greets the hero who lost to it the last time, who beat it then; it
+## stands over the hero it has just felled.
+const AFTER_LOSS := &"after_loss"
+const AFTER_WIN := &"after_win"
+const KILL := &"kill"
 
 ## Its id: its name in the summary, the log, the shelter's talks and the house's memory (&"kadrovik").
 var id: StringName
@@ -44,6 +50,9 @@ var trophies: Array[StringName] = []
 var house_key: String
 var house_field: String
 var house_line: StringName
+## Its words by what the save remembers of its last fight (§8ц.9): a moment above -> the pattern of its lines' keys
+## (LedBoard.numbered: "..._%d"), with "{mark}" the last fight's mark (BossRoom.mark). A moment left out - silence.
+var lines: Dictionary[StringName, String] = {}
 
 
 ## The boss of `row` (KEYS, each once, and what of OPTIONAL it has); null, with an error, for a row missing a key or holding one more.
@@ -69,6 +78,7 @@ static func from_row(row: Dictionary) -> BossDef:
 	out.house_line = row["house_line"]
 	out.hp_key = row.get("hp_key", &"")
 	out.hp_shares.assign(row.get("hp_shares", []) as Array)
+	out.lines.assign(row.get("lines", {}) as Dictionary)
 	return out
 
 
@@ -91,6 +101,7 @@ func with_track(p_track: StringName) -> BossDef:
 	out.house_line = house_line
 	out.hp_key = hp_key
 	out.hp_shares = hp_shares.duplicate()
+	out.lines = lines.duplicate()
 	return out
 
 

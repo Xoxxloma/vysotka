@@ -622,6 +622,7 @@ func summary() -> RunSummary:
 	out.rooms = ctx.plan.size() if ctx.plan != null else 0
 	out.run_seed = run.run_seed
 	out.killer = services.endings.killer
+	out.last_word_sec = services.bosses.last_word_sec
 	out.time_sec = elapsed
 	out.kills = run.kills
 	out.scrap = run.scrap
@@ -964,6 +965,7 @@ func _on_player_died(hit: HitInfo) -> void:
 	if state == State.DEAD or state == State.VICTORY or run == null:
 		return
 	services.endings.blame(hit)
+	services.bosses.hero_fell()
 	# §8яю.2: before the run closes - the summary and the log hear of a tier's alarm fallen.
 	services.alarm.death(run)
 	ctx.waves.stop()

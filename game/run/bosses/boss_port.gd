@@ -23,6 +23,7 @@ var on_watch_scrap: Callable
 var on_pay_scrap: Callable
 var on_floor_spot: Callable
 var on_house_answer: Callable
+var on_greeting: Callable
 var on_extras: Callable
 var on_raise_floor: Callable
 var on_update_drum: Callable
@@ -69,6 +70,12 @@ func floor_spot(at: Vector3) -> Vector3:
 ## "" none.
 func house_answer(kind: StringName, key: String) -> String:
 	return on_house_answer.call(kind, key)
+
+
+## §8ц.9: the key of the boss's line about its last fight with the hero, for a boss that greets him with no entrance
+## (an entrance's call carries it: StageCue.line); &"" - its usual greeting.
+func greeting() -> StringName:
+	return on_greeting.call()
 
 
 ## §8у.14: the room's enemies besides its boss's body - alive or still to come in.

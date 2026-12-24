@@ -21,6 +21,13 @@ const CAPTION_TIER_DONE := &"END_VICTORY"
 const STAGE_CUE := preload("res://core/stage_cue.gd")
 const BossesPort := preload("res://run/director/bosses_port.gd")
 const LIVE := BossesPort.LIVE
+const MEMORY := preload("res://run/bosses/boss_memory.gd")
+const TUNING: Dictionary[StringName, float] = {
+	## §8ц.9: the static over the dead hero waits this long for the boss's word.
+	&"bosses/last_word_sec": 1.2,
+}
+## Its word stays on under the static, till the screen is dark.
+const WORD_UNDER_STATIC := 1.5
 
 var port: BossesPort
 ## Rules §8б.17: the boss's phase its scrap is paid up to.
@@ -34,6 +41,8 @@ var _roof_end: StringName = &""
 var _end_ticket: int = 0
 ## The boss's room in progress (its BossDef's rules); null outside a boss's room.
 var _room: BossRoom
+## §8ц.9: the static waits this long over the hero a boss has just spoken to; 0 no word.
+var last_word_sec: float = 0.0
 
 
 func _init(p_port: BossesPort) -> void:
@@ -45,6 +54,7 @@ func _init(p_port: BossesPort) -> void:
 ## another room (`boss` false).
 func open_room(boss: bool) -> BossRoom:
 	_room = BossRoom.make(Tiers.def(port.live.run.level).boss, _port()) if boss else null
+	last_word_sec = 0.0
 	if _room != null:
 		roof_held = false
 		_roof_end = &""
@@ -82,6 +92,7 @@ func _port() -> BossRoom.BossPort:
 	room_port.on_pay_scrap = _pay_scrap
 	room_port.on_floor_spot = _floor_spot
 	room_port.on_house_answer = house_answer
+	room_port.on_greeting = _greeting
 	room_port.on_extras = extras
 	room_port.on_raise_floor = _raise_floor
 	room_port.on_update_drum = port.update_drum
@@ -107,6 +118,28 @@ func on_run_closed() -> void:
 		_room.on_run_closed()
 
 
+## §8ц.9: the boss's line about its last fight with the hero; &"" its usual greeting.
+func _greeting() -> StringName:
+	return MEMORY.greeting(_room.def)
+
+
+## The fight with the room's boss ended, by the hero's win (`by_hero`) or his death: the save keeps it.
+func _note_fight(by_hero: bool) -> void:
+	if _room != null:
+		MEMORY.note(port.live.run, _room.def, by_hero, _room.mark())
+
+
+## The hero died: in a boss's fight it is lost to the boss, who says its word over him.
+func hero_fell() -> void:
+	if _room == null or not _fighting():
+		return
+	_note_fight(false)
+	var pause := maxf(Tuning.f(&"bosses/last_word_sec", TUNING[&"bosses/last_word_sec"]), 0.0)
+	var key := MEMORY.line(_room.def, BossDef.KILL, _room.mark())
+	if key != &"" and _room.speak(Strings.of(key), pause + WORD_UNDER_STATIC):
+		last_word_sec = pause
+
+
 ## §8у.14: the room's enemies besides its boss's body - alive (under their mark too) or still to come in (everyone
 ## of the waves but the boss itself).
 func extras() -> int:
@@ -120,6 +153,9 @@ func extras() -> int:
 ## An entrance called for (§8о.4, §8у.7, §8ф.5): the hero its, up to the stage; nobody took it - it passed.
 func _call_entrance(cue: STAGE_CUE) -> void:
 	cue.hero = port.scene.hero()
+	cue.line = MEMORY.greeting(cue.boss)
+	if cue.line != &"":
+		cue.remembered = MEMORY.last(cue.boss.id).mark
 	_entrance = cue
 	stage_due.emit(cue)
 	if not cue.taken():
@@ -154,6 +190,7 @@ func _core_down(light: Vector3, hatch: Vector3) -> void:
 	var fall := RoofFall.new()
 	fall.passes = MetaStore.add_pass()
 	Upgrades.LEVELS.note_win(port.live.run.level, true)
+	_note_fight(true)
 	fall.breakthroughs = MetaStore.breakthroughs()
 	fall.light = light
 	fall.hatch = hatch
@@ -261,6 +298,7 @@ func win_tier() -> void:
 		MetaPerks.open_tier(run.level + 1)
 		# The win kept (the opening of the cards' levels), the run's bosses counted.
 		Upgrades.LEVELS.note_win(run.level)
+		_note_fight(true)
 		run.bosses_won += 1
 		tier_won.emit(run)
 	port.scene.waves().stop()

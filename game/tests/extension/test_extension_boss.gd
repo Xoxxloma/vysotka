@@ -12,7 +12,10 @@
 ##    past the fall - the director, the endings, the log, the music and the show name no boss (no enum Hall, no `boss
 ##    ==`, no `is` class check of it);
 ## 4. its room's call for its entrance (StageCue.entrance with its BossDef) is played by the stage (StageShows) as the
-##    script of its BossDef's `intro`: the hero still while it plays, over by itself, the fight on after it.
+##    script of its BossDef's `intro`: the hero still while it plays, over by itself, the fight on after it;
+## 5. its fight is remembered (rules §8ц.9): its row's sets of lines (BossDef.lines) and its room's mark and voice are
+##    enough - over the hero it felled it says its word, the next run's entrance is called with its line of the last
+##    fight; a run left for the menu and a run with no progress of its own change nothing.
 ## Owner: step 3 (BossDef in TierDef, BossRoom), step 5 (the entrance by BossDef.intro).
 extends TestCase
 
@@ -20,6 +23,7 @@ const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const PROBE_ROOM := preload("res://tests/extension/probe_boss_room.gd")
 const PROBE_INTRO := preload("res://tests/extension/probe_boss_intro.gd")
+const PROBE_TALKER := preload("res://tests/extension/probe_boss_talker_room.gd")
 const STAGE_SHOWS := preload("res://story/stage_shows.gd")
 const BOSS := &"probe_boss"
 const TIER := 2
@@ -29,6 +33,16 @@ const ROW := {
 	"intro": "res://tests/extension/probe_boss_intro.gd", "track": &"",
 	"board": &"BOSS2", "sign_key": &"ROUTE_T2_BOSS", "trophies": [&"coupling"], "house_key": "", "house_field": "",
 	"house_line": &"",
+}
+## The same boss with something to say of its last fight: its row's sets and its room's voice.
+const TALKER := {
+	"room": "res://tests/extension/probe_boss_talker_room.gd",
+	"lines": {
+		BossDef.AFTER_LOSS: "PROBE_LOSS_%d", BossDef.AFTER_WIN: "PROBE_WIN_{mark}_%d", BossDef.KILL: "PROBE_KILL_{mark}_%d",
+	},
+}
+const WORDS: Dictionary[StringName, String] = {
+	&"PROBE_LOSS_1": "loss one", &"PROBE_LOSS_2": "loss two", &"PROBE_WIN_LEFT_1": "win", &"PROBE_KILL_LEFT_1": "kill",
 }
 
 
@@ -45,9 +59,13 @@ const SOURCE := &"test_extension_boss"
 var _trophies: Array[Node3D] = []
 ## The stage beside the director (its calls for shows).
 var _shows: STAGE_SHOWS
+var _table: Translation
 
 
 func cleanup() -> void:
+	if _table != null:
+		TranslationServer.remove_translation(_table)
+		_table = null
 	TierDef.take_boss(TIER)
 	Tuning.remove_modifiers(SOURCE)
 	Tiers.clear_numbers()
@@ -107,6 +125,64 @@ func test_a_new_boss_takes_its_room_by_its_def_and_falls() -> bool:
 	TierDef.take_boss(TIER)
 	check_eq(Tiers.def(TIER).boss.id, before, "taken back: the tier's own boss again")
 	return true
+
+
+func test_a_new_boss_is_told_how_its_last_fight_ended() -> bool:
+	_table = Translation.new()
+	_table.locale = TranslationServer.get_locale()
+	for key: StringName in WORDS:
+		_table.add_message(key, WORDS[key])
+	TranslationServer.add_translation(_table)
+	for key: StringName in KNOBS:
+		Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, KNOBS[key])
+	Tuning.add_modifier(SOURCE, &"bosses/memory_share", Tuning.Op.SET, 1.0)
+	TierDef.give_boss(TIER, BossDef.from_row(ROW.merged(TALKER, true)))
+	var ends: Array[RunSummary] = []
+	# Its first fight: nothing to remember; it fells the hero and says its word over him.
+	var director := await _run_at_boss()
+	check(director.run.writes_progress, "control: the run counts")
+	check_eq(_called().line, &"", "no fight yet: its entrance has no line of one")
+	director.run_ended.connect(func(end: RunSummary) -> void: ends.append(end))
+	Events.player_died.emit(HitInfo.make(1.0, HitInfo.KIND_MELEE))
+	var room := director.services.bosses.room() as PROBE_TALKER
+	check_eq(room.said, "kill", "its word over the hero, by its mark")
+	var pause := Tuning.f(&"bosses/last_word_sec", 0.0)
+	check(pause > 0.0 and ends.size() == 1 and is_equal_approx(ends[0].last_word_sec, pause), "the static told to wait for it")
+	check(room.said_for > pause, "and it stays on past the wait")
+	# The hero lost: twice the same outcome, never the same line twice running; the menu changes nothing.
+	director = await _next_run(director)
+	var first := _called().line
+	check(String(first).begins_with("PROBE_LOSS_"), "the hero lost: its line of a fight it won (%s)" % first)
+	check_eq(_called().remembered, PROBE_TALKER.MARK, "with its mark")
+	check(director.quit_run(), "control: left for the menu")
+	director = await _next_run(director)
+	check(String(_called().line).begins_with("PROBE_LOSS_") and _called().line != first, "left for the menu: still that fight, the other line (%s)" % _called().line)
+	# A run with no progress of its own beats it: nothing kept.
+	director.run.writes_progress = false
+	director.services.bosses.win_tier()
+	director = await _next_run(director)
+	check(String(_called().line).begins_with("PROBE_LOSS_"), "a run that writes no progress leaves no trace")
+	director.services.bosses.win_tier()
+	director = await _next_run(director)
+	check_eq(_called().line, &"PROBE_WIN_LEFT_1", "the hero won: its line of a fight it lost, by its mark")
+	Tuning.add_modifier(SOURCE, &"bosses/memory_share", Tuning.Op.SET, 0.0)
+	director = await _next_run(director)
+	check_eq(_called().line, &"", "past the share of the entrances that remember: its usual greeting")
+	return true
+
+
+## The call its room made for its entrance.
+func _called() -> PROBE_INTRO.STAGE_CUE:
+	var intro := _shows.entrance() as PROBE_INTRO
+	return intro.cue if intro != null else PROBE_INTRO.STAGE_CUE.entrance(null)
+
+
+## `over`'s nodes gone, the next run at the same boss.
+func _next_run(over: RunDirector) -> RunDirector:
+	for node: Node in [over, over.ctx.waves, over.ctx.arena, over.ctx.hero, over.ctx.drum, _shows]:
+		node.queue_free()
+	await physics_frames(2)
+	return await _run_at_boss()
 
 
 ## A run of the director with stand-in enemies and the rewards' drum, begun - straight at tier 2's boss (KNOBS).

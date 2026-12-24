@@ -391,7 +391,11 @@ func _on_run_ended(summary: RunSummary) -> void:
 			return
 	# Rules §8яг.2: no breakthrough for a victory over a boss - the Trio's always
 	# leads on; a breakthrough is the roof core's fall (_on_core_fell). An end as a
-	# death's return.
+	# death's return - after the boss's word over him (§8ц.9).
+	if summary.last_word_sec > 0.0:
+		await get_tree().create_timer(summary.last_word_sec, false).timeout
+		if not is_inside_tree():
+			return
 	await noise.play()
 	if not is_inside_tree():
 		return

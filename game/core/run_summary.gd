@@ -11,6 +11,8 @@ var passed: bool = false
 var host: bool = false
 ## Who killed the hero (Endings: the killer's name as the death screen says it), "" none.
 var killer: String = ""
+## §8ц.9: the boss says its word over the hero - the static waits this long, s; 0 nobody speaks.
+var last_word_sec: float = 0.0
 
 # --- where (rules §8с.8) ---
 ## The run's level and room as it ended, the rooms of that level's plan.

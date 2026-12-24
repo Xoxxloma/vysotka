@@ -34,9 +34,10 @@ var boss: BossDef
 var actor: Node3D
 var waves: Node
 var board: Node
-## An entrance's whole show (the first meeting's, §8о.4); what the house remembers of the boss's last fight (§8ц.2,
-## &"" none).
+## An entrance's whole show (the first meeting's, §8о.4); the key of the boss's line about its last fight with the hero
+## (§8ц.9, &"" - the entrance says its own) and that fight's mark (BossRoom.mark, with the line only).
 var full: bool = true
+var line: StringName = &""
 var remembered: StringName = &""
 ## A talk: the resident's name, his portrait (&"" none), how it opens and what is said ({text, name, hero, heard,
 ## who} entries; {text, name, who} the line again).

@@ -87,6 +87,17 @@ func killer_kind(_hit: HitInfo, _its_tier: bool, _here: bool) -> String:
 	return ""
 
 
+## §8ц.9: what the save keeps of its fight beside who won it, asked as the fight ends (the Trio's head in front):
+## its lines about the fight are picked by it. &"" nothing.
+func mark() -> StringName:
+	return &""
+
+
+## §8ц.9: its boss says `text` for `seconds` over the hero it has just felled; false - nobody here to say it.
+func speak(_text: String, _seconds: float) -> bool:
+	return false
+
+
 ## Its boss's body while it stands (the roof's core); null none it keeps.
 func boss_body() -> Actor:
 	return null
