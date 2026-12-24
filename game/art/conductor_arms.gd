@@ -56,6 +56,10 @@ const BLOWS: Dictionary[Pose, Array] = {
 		[Vector3(0.18, 0.12, 0.42), Vector3.ZERO],
 		[Vector3(0.16, -0.08, 0.5), Vector3.ZERO],
 		[Vector3(0.22, -0.26, 0.38), Vector3.ZERO]],
+	Pose.CADENZA: [
+		[Vector3(0.6, -0.08, 0.5), Vector3(0.7, -0.15, 0.72)],
+		[Vector3(0.3, -0.08, 0.9), Vector3(0.08, -0.15, 1.0)],
+		[Vector3(0.7, -0.05, -0.6), Vector3(0.75, 0.0, -0.66)]],
 	Pose.FORTE: [
 		[Vector3(0.5, -0.22, 0.32), Vector3(0.6, -0.6, 0.5)],
 		[Vector3(0.36, -0.36, 0.3), Vector3(0.3, -0.8, 0.5)],
@@ -85,7 +89,7 @@ const POINT_DRAWN := Vector3(0.0, -0.1, 0.95)
 const POINT_THROWN := Vector3(0.0, -0.08, 1.1)
 ## His back over the clip: how far it leans ahead and turns to the wave's side (degrees): drawn, at the blow.
 const LEANS: Dictionary[Pose, Vector2] = {
-	Pose.LUNGE: Vector2(0.0, 10.0), Pose.CADENZA: Vector2(6.0, 10.0), Pose.FORTE: Vector2(-10.0, 24.0),
+	Pose.LUNGE: Vector2(0.0, 10.0), Pose.CADENZA: Vector2(12.0, 56.0), Pose.FORTE: Vector2(-10.0, 24.0),
 	Pose.WAVE: Vector2(0.0, 8.0), Pose.FANFARE: Vector2(-6.0, 16.0), Pose.TIMPANI: Vector2(-10.0, 30.0),
 	Pose.OPEN: Vector2(26.0, 26.0), Pose.BOW: Vector2(62.0, 62.0),
 }
