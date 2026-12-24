@@ -65,7 +65,10 @@ func _out_of_the_shelter() -> bool:
 	while _in_basement() and clock.now < until:
 		await physics_frames(1)
 	await physics_frames(3)
-	return not _in_basement()
+	var left := not _in_basement()
+	# §8яяв: a new game's class before the hall, skipped as the player skips it.
+	await RunSteps.past_the_class(director)
+	return left
 
 
 func _in_hall() -> bool:

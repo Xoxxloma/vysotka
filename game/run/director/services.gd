@@ -24,6 +24,7 @@ const F1Part := preload("res://run/director/f1.gd")
 const BossesPart := preload("res://run/director/bosses.gd")
 const EndingsPart := preload("res://run/director/endings.gd")
 const Alarm := preload("res://run/alarm.gd")
+const LessonsPart := preload("res://run/director/lessons.gd")
 
 ## The run's scene as the services see it.
 var scene: ScenePort
@@ -40,6 +41,7 @@ var bosses: BossesPart
 var endings: EndingsPart
 ## The tiers' alarms (§8яю.2): a tier's boss down reaches it from the bosses, a death from the director.
 var alarm: Alarm = Alarm.new()
+var lessons: LessonsPart
 
 
 ## `boss_role`: the tier boss's role among the run's enemies' scenes (her room's build, never warmed with the rest).
@@ -49,8 +51,9 @@ func _init(live: LIVE, ctx: RunContext, boss_role: StringName) -> void:
 	_link_course()
 	_link_giving()
 	_link_shelter()
+	_link_lessons()
 	_link_bosses()
-	for part: Node in [rooms, bosses, f1, doors, rewards, purchases, decrees, talks, events, fight]:
+	for part: Node in [rooms, bosses, f1, doors, rewards, purchases, decrees, talks, events, fight, lessons]:
 		live.add_child(part, false, Node.INTERNAL_MODE_BACK)
 
 
@@ -120,6 +123,10 @@ func _make(live: LIVE) -> void:
 	endings_port.live = live
 	endings_port.scene = scene
 	endings = EndingsPart.new(endings_port)
+	var lessons_port := LessonsPart.PORT.new()
+	lessons_port.live = live
+	lessons_port.scene = scene
+	lessons = LessonsPart.new(lessons_port)
 
 
 # --- the ports' answers the services give one another (the lambdas keep the services, never this) ---------------
@@ -180,8 +187,17 @@ func _link_course() -> void:
 	fight_port.on_host = f1.stage_host
 	rooms.event_room_reached.connect(events.start_event)
 	doors.start_pick_asked.connect(talks.offer_start_pick)
-	doors.hall_reached.connect(talks.start_hall)
 	doors.tour_reached.connect(f1.start_tour)
+
+
+## The class between the shelter and the hall (rules §8яяв): the rooms' info, the doors' dark, the fight's drum.
+func _link_lessons() -> void:
+	lessons.port.next_label = DoorsPart.LABEL_NEXT
+	lessons.port.on_set_info = rooms.set_info
+	lessons.port.on_through_dark = doors.through_dark
+	lessons.port.on_update_drum = fight.update_drum
+	doors.hall_reached.connect(lessons.start)
+	lessons.finished.connect(talks.start_hall)
 
 
 ## The easter rooms (the doors' own part): the rooms', the doors', the fight's and the decrees' steps, what a room left

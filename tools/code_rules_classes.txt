@@ -69,6 +69,7 @@ ChamberReorderScreen
 CharacterVisual
 ChiefOfDepartment
 ChiefRoom
+ClassRooms
 ClassicHall
 ClassicPlan
 Columns
@@ -206,6 +207,7 @@ LoadingScreen
 Lobby
 MachinePress
 MainMenu
+Mannequin
 MeatProxies
 MeatProxyLook
 MetaExit

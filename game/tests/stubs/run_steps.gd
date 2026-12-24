@@ -15,7 +15,7 @@ const SKIP_FRAMES := 600
 
 ## Rules §8з.3: a run begins in the basement (`run/basement` 1) and E at its way up takes the hero into the
 ## tier's first room (the purchases laid at the shelter's door, §8л.1); on a new game's first run (`story/intro`
-## 1, no return yet) the intro comic first and the hall between (§8н.7). Nothing when the run is not there.
+## 1, no return yet) the intro comic first, the class (§8яяв) and the hall (§8н.7) between. Nothing when the run is not there.
 static func out_of_basement(director: RunDirector) -> void:
 	await past_the_intro(director)
 	if not director.in_basement() or director.basement_talk() == null:
@@ -91,9 +91,20 @@ static func past_the_entrance(director: RunDirector, wait_sec: float = 2.0) -> v
 		await tree.physics_frame
 
 
+## Rules §8яяв: the class before the hall left out - what the held E asks of it (its line is main.gd's, a director
+## alone has none; the hold itself is test_practice_class's). Nothing outside the class.
+static func past_the_class(director: RunDirector) -> void:
+	if not is_instance_valid(director) or director.state != RunDirector.State.LESSON:
+		return
+	director.services.lessons.skip()
+	await room_built(director)
+
+
 ## Rules §8н.7: on a new game's first run the hall stands between the shelter and room 1; its way on, open at
-## once, entered as a fight room's door, then room 1 built. Nothing outside the hall.
+## once, entered as a fight room's door, then room 1 built; the class before it left
+## out. Nothing outside both.
 static func through_the_hall(director: RunDirector) -> void:
+	await past_the_class(director)
 	if not is_instance_valid(director) or director.state != RunDirector.State.HALL:
 		return
 	for door: Door in director.ctx.arena.get_doors():

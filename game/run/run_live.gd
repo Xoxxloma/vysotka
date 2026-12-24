@@ -31,7 +31,8 @@ signal alarm_changed(change: AlarmChange)
 ## lasting purchases (§8л.5).
 ## HALL (rules §8н.7): the hall between the shelter and room 1, a new game's first run - no fight, the way on opens
 ## when its board's line has passed.
-enum State { IDLE, FIGHT, CLEARED, INSTALL, DEAD, VICTORY, CHOOSE, BASEMENT, HALL }
+## LESSON (rules §8яяв): a room of the class before the hall - the hero acts as in a fight, no wave, no tier.
+enum State { IDLE, FIGHT, CLEARED, INSTALL, DEAD, VICTORY, CHOOSE, BASEMENT, HALL, LESSON }
 
 const STATE_DEF := preload("res://run/state_def.gd")
 ## What each state lets the hero and the drum do; one not here lets nothing (its screen has the game).
@@ -40,6 +41,7 @@ static var states_table: Dictionary[int, STATE_DEF] = {
 	State.CLEARED: STATE_DEF.new(true),
 	State.BASEMENT: STATE_DEF.new(true, true),
 	State.HALL: STATE_DEF.new(true, true),
+	State.LESSON: STATE_DEF.new(true, false, STATE_DEF.DrumWork.WITH_FOES),
 }
 
 var state: State = State.IDLE

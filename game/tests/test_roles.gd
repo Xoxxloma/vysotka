@@ -31,7 +31,12 @@ func test_a_tier_gives_out_its_roles_and_a_rooms_boss_apart() -> bool:
 		for role: StringName in Roles.of_tier(tier, true):
 			check(not seen.has(role), "%s on one tier" % role)
 			seen[role] = true
-	check_eq(seen.size(), Roles.TABLE.size(), "every role on a tier")
+	var of_none: Array[StringName] = []
+	for def in Roles.all():
+		if def.tier == 0:
+			of_none.append(def.id)
+	check_eq(of_none, [Roles.MANNEQUIN] as Array[StringName], "§8яяв the class's mannequin alone is of no tier")
+	check_eq(seen.size() + of_none.size(), Roles.TABLE.size(), "every other role on a tier")
 	check(Roles.of(&"no_such_role") == null and Roles.scene_of(&"no_such_role") == "", "an unknown role: none")
 	return true
 

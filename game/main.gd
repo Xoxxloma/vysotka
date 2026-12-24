@@ -11,6 +11,7 @@ const PLAYER_SCENE := preload("res://player/player.tscn")
 const CAMERA_SCENE := preload("res://camera/camera_rig.tscn")
 const HUD_SIGNS := preload("res://ui/hud_signs.gd")
 const STAGE_SHOWS := preload("res://story/stage_shows.gd")
+const LESSON_LINE := preload("res://ui/lesson_line.gd")
 
 ## Seed for the next scene load; 0 means "pick a random one". Static, so it
 ## survives reload_current_scene().
@@ -102,6 +103,7 @@ func _ready() -> void:
 	director.decree_started.connect(hints.on_decree_started)
 	director.style_rung.connect(hints.on_style_rung)
 	add_child(hints)
+	_add_class_line()
 
 	var audio := AudioDirector.new()
 	audio.name = "AudioDirector"
@@ -170,12 +172,28 @@ func _take_seed() -> int:
 	return run_seed
 
 
+## The class's lines on the screen (rules §8яяв), its rooms seen as the shelter is; its skip is the lessons' own.
+func _add_class_line() -> void:
+	var lessons := director.services.lessons
+	var line := LESSON_LINE.new()
+	line.setup(overlay.hud)
+	add_child(line)
+	lessons.room_opened.connect(line.on_room_opened)
+	lessons.room_opened.connect(_near_camera.unbind(1))
+	line.skip_asked.connect(lessons.skip)
+
+
 ## Rules §8з: in the basement, no fight - the camera nearer
 ## (CameraRig.close), its bounds the basement's, on the hero at once.
 func _on_director_state_changed(state: RunDirector.State) -> void:
 	# Rules §8н.7: the hall as the shelter - near, on its own bounds.
 	if state != RunDirector.State.BASEMENT and state != RunDirector.State.HALL or state == RunDirector.State.BASEMENT and camera_rig.close:
 		return
+	_near_camera()
+
+
+## A small room of no fight: the camera near, on the room's own bounds, on the hero at once.
+func _near_camera() -> void:
 	camera_rig.close = true
 	camera_rig.set_bounds(CAMERA_VIEW.bounds(arena.get_view_bounds()))
 	camera_rig.snap_to_target()

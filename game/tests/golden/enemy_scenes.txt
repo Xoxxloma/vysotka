@@ -211,6 +211,13 @@ loader.tscn ./Visual Node3D
 loader.tscn ./Visual/Look Node3D script=loader_look.gd
 loader.tscn ./Visual/Mesh MeshInstance3D
 loader.tscn ./Visual/Visor MeshInstance3D
+mannequin.tscn . CharacterBody3D script=mannequin.gd layer=4 mask=7
+mannequin.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
+mannequin.tscn ./Health Node script=health.gd
+mannequin.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+mannequin.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
+mannequin.tscn ./Visual Node3D
+mannequin.tscn ./Visual/Mesh MeshInstance3D
 nomenklatura.tscn . CharacterBody3D script=nomenklatura.gd layer=4 mask=7
 nomenklatura.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.800 h=2.100
 nomenklatura.tscn ./Health Node script=health.gd

@@ -248,6 +248,9 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 					_fight(frame, step, player, waves, arena, drum)
 			RunDirector.State.CLEARED, RunDirector.State.BASEMENT, RunDirector.State.HALL:
 				room_time += step if SOAK_STYLES.shut_note(_tree, frame) else _walk_out(frame, player, arena, director, run_seed, step)
+			RunDirector.State.LESSON:
+				# Rules §8яяв: the class skipped as a player does - E held, let go first (the shelter's door took one).
+				_set_action(&"interact", frame % 120 >= 6)
 			RunDirector.State.INSTALL:
 				_release_all()
 				_answer_install(director, drum)

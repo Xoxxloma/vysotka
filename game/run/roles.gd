@@ -37,6 +37,8 @@ const PIANO := &"piano"
 const TRUMPET := &"trumpeter"
 const BALLERINA := &"ballerina"
 const BELL := &"bell_singer"
+## The practice mannequin of the class (rules §8яяв): of no tier - no force gives it out, its lesson brings it.
+const MANNEQUIN := &"mannequin"
 
 ## The kinds of a role in TABLE: plain; may come elite; a room's boss (RoleDef.boss).
 const KIND_PLAIN := RoleDef.KIND_PLAIN
@@ -77,6 +79,7 @@ const TABLE: Dictionary[StringName, Array] = {
 	TRUMPET: ["res://enemies/trumpeter.tscn", "res://enemies/trumpeter.gd", 4, KIND_ELITE, {"slot": BLAST, "mix": &"t4/mix_trumpet", "most": &"t4/trumpet_max", "death": &"trumpet_death"}],
 	BALLERINA: ["res://enemies/ballerina.tscn", "res://enemies/ballerina.gd", 4, KIND_PLAIN, {"slot": RUNNER, "mix": &"t4/mix_ballerina", "most": &"t4/ballerina_max", "death": &"ballerina_death"}],
 	BELL: ["res://enemies/bell_singer.tscn", "res://enemies/bell_singer.gd", 4, KIND_PLAIN, {"death": &"bell_death"}],
+	MANNEQUIN: ["res://enemies/mannequin.tscn", "res://enemies/mannequin.gd", 0, KIND_PLAIN, {"traits": [Traits.HARMLESS]}],
 }
 ## Rules §7а: the Trio's scene, the tier boss's role (&"boss") - not in TABLE: no force gives her out, her room
 ## asks for her (the director's bosses part), the run's start preloads her (PropPreload).

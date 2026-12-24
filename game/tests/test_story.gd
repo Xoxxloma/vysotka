@@ -81,7 +81,8 @@ func test_a_new_game_empty_shelter_then_the_hall() -> bool:
 	check(director.hall_due(), "§8н.7 this run goes through the hall")
 	director.services.talks.on_exit_asked()
 	await RunSteps.room_built(director)
-	check_eq(director.state, RunDirector.State.HALL, "§8н.7 out of the shelter into the hall")
+	await RunSteps.past_the_class(director)
+	check_eq(director.state, RunDirector.State.HALL, "§8н.7 past the class into the hall")
 	check(director.is_mid_run(), "§8н.3 the hall is part of the run")
 	check_eq(director.room_info().template, RoomTemplates.LOBBY, "the hall's template")
 	var board := _hall_board(director)
@@ -112,23 +113,25 @@ func test_a_new_game_empty_shelter_then_the_hall() -> bool:
 	return true
 
 
-## A new game, the hall's board at its own speed (led/hall_speed 5): from E at the shelter's door to the
-## hall's way on open, and from the hall's start, in game seconds - it does not wait the board's line.
+## A new game, the hall's board at its own speed (led/hall_speed 5): from the class's last door to the hall's way on
+## open, and from the hall's start, in game seconds - it does not wait the board's line.
 func test_the_hall_s_way_on_open_at_once_64() -> bool:
 	var director := await _main(true, false)
 	var step := 1.0 / float(Engine.physics_ticks_per_second)
-	var since_e := 0.0
+	var since_out := 0.0
 	director.services.talks.on_exit_asked()
-	while director.state != RunDirector.State.HALL and since_e < 5.0:
+	await RunSteps.room_built(director)
+	director.services.lessons.skip()
+	while director.state != RunDirector.State.HALL and since_out < 5.0:
 		await physics_frames(1)
-		since_e += step
-	check_eq(director.state, RunDirector.State.HALL, "control: out of the shelter into the hall")
+		since_out += step
+	check_eq(director.state, RunDirector.State.HALL, "control: out of the class into the hall")
 	var in_hall := 0.0
 	while not director.hall_open() and in_hall < 20.0:
 		await physics_frames(1)
 		in_hall += step
 	var board := _hall_board(director)
-	print("test_story 64.1: the shelter's E -> the hall %.2f s, the hall -> its way on open %.2f s (the board's line %.2f s)" % [since_e, in_hall, board.goal_seconds() if board != null else -1.0])
+	print("test_story 64.1: out of the class -> the hall %.2f s, the hall -> its way on open %.2f s (the board's line %.2f s)" % [since_out, in_hall, board.goal_seconds() if board != null else -1.0])
 	check(director.hall_open(), "64.1 the hall's way on opens")
 	check(in_hall <= 0.1, "64.1 the hall's way on open as the hall starts: %.2f s after it (the board's line %.2f s)" % [in_hall, board.goal_seconds() if board != null else -1.0])
 	return true
@@ -138,6 +141,7 @@ func test_a_death_noise_then_the_three_and_the_summary() -> bool:
 	var director := await _main(true)
 	director.services.talks.on_exit_asked()
 	await RunSteps.room_built(director)
+	await RunSteps.past_the_class(director)
 	# Straight to the fight: the hall's way on at once.
 	director.services.talks.open_hall()
 	for door in (_scene.get(&"arena") as Arena).get_doors():
@@ -182,7 +186,7 @@ func test_quitting_mid_run_is_a_return() -> bool:
 	var director := await _main(true)
 	director.services.talks.on_exit_asked()
 	await RunSteps.room_built(director)
-	check(director.quit_run(), "control: quit from the hall")
+	check(director.quit_run(), "control: quit before room 1")
 	check_eq(MetaStore.story_returns(), 1, "§8н.9 quitting for the menu is a return")
 	check(StoryDirector.pending_summary == null, "R-87 no summary after a quit")
 	return true

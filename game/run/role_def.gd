@@ -29,7 +29,7 @@ const OWN_KEYS: Array[String] = ["slot", "traits", "card", "death", "mix", "most
 var id: StringName
 var scene: String
 var script_path: String
-## The tier whose force gives it out (rules §7-§8: tier 1's tables, §8т tier 2's workers, §8ях, §8яэ).
+## The tier whose force gives it out (rules §7-§8: tier 1's tables, §8т tier 2's workers, §8ях, §8яэ); 0 - no tier's (§8яяв).
 var tier: int
 ## A tier's force may give it out as an elite (§8ях.3 on tier 3; tier 4's the palace's three).
 var elite: bool

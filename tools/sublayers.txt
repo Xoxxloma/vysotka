@@ -125,6 +125,7 @@ run/easter/easter_rooms.gd | plan
 run/decrees/* | parts
 run/bosses/* | parts
 run/easter/* | parts
+run/lessons/* | parts
 run/shelter/shelter_talks.gd | rules
 run/shelter/* | parts
 run/house_voice.gd | parts

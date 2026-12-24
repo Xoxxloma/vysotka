@@ -28,6 +28,8 @@ kamikaze scaled=kamikaze/blast_damage,kamikaze/hp
 kamikaze scene=res://enemies/kamikaze.tscn script=res://enemies/kamikaze.gd tiers=[1] elite=0
 loader scaled=brute/charge_damage,brute/damage,brute/grab_damage_frac,brute/hp,brute/piston_damage,loader/damage,loader/hp,loader/lift_damage,loader/thrust_damage
 loader scene=res://enemies/loader.tscn script=res://enemies/loader.gd tiers=[2] elite=1
+mannequin scaled=
+mannequin scene=res://enemies/mannequin.tscn script=res://enemies/mannequin.gd tiers=[] elite=0
 nomenklatura scaled=brute/charge_damage,brute/damage,brute/grab_damage_frac,brute/hp,brute/piston_damage,loader/damage,loader/hp,loader/lift_damage,loader/thrust_damage,nomen/damage,nomen/hp,nomen/spin_damage
 nomenklatura scene=res://enemies/nomenklatura.tscn script=res://enemies/nomenklatura.gd tiers=[3] elite=1
 piano scaled=brute/charge_damage,brute/damage,brute/grab_damage_frac,brute/hp,brute/piston_damage,piano/bite_damage,piano/hp
