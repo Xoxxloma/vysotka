@@ -380,8 +380,12 @@ func _edit_of(after: int, path: StringName, rng: RandomNumberGenerator, augments
 		Tiers.FLATS:
 			# A skirmish or a fight next to no elite room (§8а.3 first), the rooms on
 			# both sides of the fork counted.
-			var turn := fighting.filter(func(index: int) -> bool:
-				return (rooms[index]["type"] == Tiers.SKIRMISH or rooms[index]["type"] == Tiers.FIGHT) and not _elites_around(index, false) and not SOFT_START.covers_index(self, index))
+			var turn := fighting.filter(_flats_turnable)
+			# §8ям.1 (Q-51): a decree's room stays a fight where another may turn - an elite takes no decree, and no
+			# room after the fork may be left to take it again.
+			var plain := turn.filter(func(index: int) -> bool: return rooms[index].get("decree", &"") == &"")
+			if not plain.is_empty():
+				turn = plain
 			if not turn.is_empty():
 				var index: int = turn[rng.randi_range(0, turn.size() - 1)]
 				edit["edit"] = EDIT_ELITE
@@ -392,6 +396,26 @@ func _edit_of(after: int, path: StringName, rng: RandomNumberGenerator, augments
 						before += 1
 				edit["augment"] = before < augments
 	return edit
+
+
+## §8б.18: room `index` the flats may turn into an elite room - a skirmish or a fight next to no elite room
+## (§8а.3), not a soft one (§8ят).
+func _flats_turnable(index: int) -> bool:
+	return (rooms[index]["type"] == Tiers.SKIRMISH or rooms[index]["type"] == Tiers.FIGHT) and not _elites_around(index, false) and not SOFT_START.covers_index(self, index)
+
+
+## §8ям.1 (Q-51): the rooms past the stretch after the fork behind room `after` that their fork's flats would
+## have to turn (the only one _flats_turnable of its stretch): a decree there that path loses, and no room after
+## that fork may be left to take it again.
+func _flats_bound(after: int) -> Array[int]:
+	var out: Array[int] = []
+	for fork in forks():
+		if fork <= after:
+			continue
+		var turn := segment(fork).filter(_flats_turnable)
+		if turn.size() == 1:
+			out.append(turn[0])
+	return out
 
 
 ## The skirmishes of `fighting` (indices) the vents may take out (§8б.18): while
@@ -509,16 +533,8 @@ func lay_decrees(run_seed: int, first_path: StringName = &"") -> void:
 	var open := Decree.open_on(number)
 	SHUFFLE.in_place(open, rng)
 	var vents: Array[int] = segment(0) if first_path == Tiers.VENT else ([] as Array[int])
-	var places := _early_first(decree_places(0).filter(func(index: int) -> bool: return not vents.has(index)), rng)
-	var wanted := mini(Decree.per_tier(number), open.size())
-	var put := 0
-	for index: int in places:
-		if put >= wanted:
-			break
-		if _decree_beside(index) and Decree.apart(number):
-			continue
-		rooms[index]["decree"] = Decree.take_fitting(open, rooms[index]["type"])
-		put += 1 if rooms[index]["decree"] != &"" else 0
+	var places := _early_first(decree_places(0).filter(func(index: int) -> bool: return not vents.has(index)), rng, 0)
+	_lay_most(places, open, mini(Decree.per_tier(number), open.size()))
 
 
 ## Rules §8ям.1 after the fork behind room `after` (from 1) sent the run on
@@ -554,15 +570,85 @@ func fix_decrees(after: int, run_seed: int, path: StringName = &"") -> void:
 			others.append(id)
 	SHUFFLE.in_place(others, rng)
 	spare.append_array(others)
-	var places := _early_first(decree_places(maxi(after, 0)).filter(func(index: int) -> bool: return not vents.has(index)), rng)
+	var places := _early_first(decree_places(maxi(after, 0)).filter(func(index: int) -> bool: return not vents.has(index)), rng, after)
+	# The kept ones after the fork and the ids to lay, before the rooms after it take more.
+	var kept: Array[int] = []
+	var ids: Array[StringName] = []
+	for index in range(maxi(after, 0), rooms.size()):
+		var id: StringName = rooms[index].get("decree", &"")
+		if id != &"":
+			kept.append(index)
+			ids.append(id)
+	ids.append_array(spare)
+	var put := _lay_in_order(places, spare, wanted - had.size())
+	var bound := _flats_bound(after)
+	var risky := _decrees_on(bound)
+	if had.size() + put >= wanted and risky == 0:
+		return
+	# Q-51: a kept one may stand where it leaves no room for the next (its neighbours the only places left), or
+	# where a later fork's flats would have to turn it (_flats_bound) - the rooms after the fork laid again in
+	# the places' order (_early_first: the last stretch's and the bound ones late), as many as fit (the rooms
+	# behind as they are). Taken when it lays more; as many - with fewer bound, then fewer in the last stretch
+	# (where a later stairs' skirmish would stand beside it).
+	var points := forks()
+	var last: Array[int] = segment(points[-1]) if not points.is_empty() else ([] as Array[int])
+	var before := _score(kept.size() + put, risky, _decrees_on(last))
+	var laid := rooms.slice(maxi(after, 0)).map(func(room: Dictionary) -> StringName: return room.get("decree", &""))
+	for index in range(maxi(after, 0), rooms.size()):
+		rooms[index]["decree"] = &""
+	var order: Array = places.duplicate()
+	order.append_array(kept.filter(func(index: int) -> bool: return not places.has(index)))
+	var count := _lay_most(order, ids, wanted - (had.size() - kept.size()))
+	if _score(count, _decrees_on(bound), _decrees_on(last)) <= before:
+		for index in range(maxi(after, 0), rooms.size()):
+			rooms[index]["decree"] = laid[index - maxi(after, 0)]
+
+
+## Lays up to `need` of `ids` (each by Decree.take_fitting, `ids` losing it) on the rooms `places` in their
+## order: a room with a decree skipped, none beside another where the tier keeps them apart. How many it laid.
+func _lay_in_order(places: Array, ids: Array[StringName], need: int) -> int:
+	var put := 0
 	for index: int in places:
-		if had.size() >= wanted or spare.is_empty():
+		if put >= need or ids.is_empty():
 			break
-		if StringName(rooms[index].get("decree", &"")) != &"" or (_decree_beside(index) and Decree.apart(number)):
+		if rooms[index].get("decree", &"") != &"" or (_decree_beside(index) and Decree.apart(number)):
 			continue
-		var id := Decree.take_fitting(spare, rooms[index]["type"])
+		var type: StringName = rooms[index]["type"]
+		var id := Decree.take_fitting(ids, type)
 		rooms[index]["decree"] = id
-		if id != &"": had.append(id)
+		put += 1 if id != &"" else 0
+	return put
+
+
+## §8ям.1 (Q-51): `need` of `ids` laid on the empty rooms `places` as many as fit - their order as it is when it
+## lays as many as any; else the first order with each place in turn put first that lays the most (two where
+## two fit apart: the order's first pick may stand between the only two). How many it laid; `ids` loses them.
+func _lay_most(places: Array, ids: Array[StringName], need: int) -> int:
+	var best_order := places
+	var best := -1
+	for first in places.size():
+		var order: Array = [places[first]]
+		order.append_array(places.filter(func(index: int) -> bool: return index != places[first]))
+		var trial := ids.duplicate()
+		var put := _lay_in_order(order, trial, need)
+		for index: int in order:
+			rooms[index]["decree"] = &""
+		if put > best:
+			best = put
+			best_order = order
+		if best >= need:
+			break
+	return _lay_in_order(best_order, ids, need)
+
+
+## A layout's score after a fork (higher better): more decrees laid, then fewer of them `bound`, then fewer `late`.
+static func _score(laid: int, bound: int, late: int) -> int:
+	return laid * 10000 - bound * 100 - late
+
+
+## How many of the rooms `indexes` hold a decree.
+func _decrees_on(indexes: Array[int]) -> int:
+	return indexes.filter(func(index: int) -> bool: return rooms[index].get("decree", &"") != &"").size()
 
 
 ## The decrees of the plan in its order (the path as it stands).
@@ -592,15 +678,18 @@ func decree_places(from: int) -> Array[int]:
 
 ## `places` shuffled by `rng`, those of the tier's last stretch (after its last
 ## fork) after the others: a decree there the vents' door of that fork would
-## take off the path for good, with no room after it to go to (§8ям.1).
-func _early_first(places: Array, rng: RandomNumberGenerator) -> Array:
+## take off the path for good, with no room after it to go to (§8ям.1). Last of all the rooms a later fork's
+## flats would have to turn (_flats_bound, past the fork behind room `after`; Q-51).
+func _early_first(places: Array, rng: RandomNumberGenerator, after: int) -> Array:
 	var points := forks()
 	var last: Array[int] = segment(points[-1]) if not points.is_empty() else ([] as Array[int])
 	var early := places.filter(func(index: int) -> bool: return not last.has(index))
 	var late := places.filter(func(index: int) -> bool: return last.has(index))
 	SHUFFLE.in_place(early, rng)
 	SHUFFLE.in_place(late, rng)
-	return early + late
+	var bound := _flats_bound(after)
+	var order := early + late
+	return order.filter(func(index: int) -> bool: return not bound.has(index)) + order.filter(func(index: int) -> bool: return bound.has(index))
 
 
 ## True when a room next to `index` holds a decree.

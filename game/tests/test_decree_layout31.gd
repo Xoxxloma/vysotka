@@ -96,11 +96,7 @@ static func _short(rooms: Array, tier: int, wanted: int) -> bool:
 ## it (the vents' door shows none) - rarely (`short`).
 func test_every_path_keeps_the_rules() -> bool:
 	_all_six()
-	# A finding: with the soft start the game lays one decree where §8ям.1 fits two (seed 31103) - the soft start off here.
-	_knob(&"tier/soft_rooms", 0.0)
-	# ДЕФЕКТ Q-51 till it is fixed: with the event room the game lays one decree where §8ям.1 fits two (seed 31106,
-	# tier 1, stairs-flats-flats-flats: places 1, 6, 7) - the event room off here.
-	_knob(&"tier/event_rooms", 0.0)
+	# On the game's soft start (§8ят.2) and event room (§8ш.1): as many as fit on every path (№20, Q-51).
 	_knob(&"decree/enabled", 1.0)
 	var paths := 0
 	var bad: Array[String] = []
@@ -132,8 +128,9 @@ func test_every_path_keeps_the_rules() -> bool:
 	check(bad.is_empty(), "§8ям.1 on every path: %s" % "\n".join(bad))
 	check(paths >= SEEDS * 2 * 3, "control: paths walked: %d" % paths)
 	# Every fork offering all three paths here (paths_of): the game offers the
-	# vents far less (tier 2's vent_offer) - the bound is loose.
-	check(short * 10 <= paths, "§8ям.1 a decree lost to the vents on few paths: %d of %d" % [short, paths])
+	# vents far less (tier 2's vent_offer) - the bound is loose. On the game's soft start (§8ят.2: three rooms
+	# more with none) about one path in ten (367 of 3600; 424 before Q-51's fix).
+	check(short * 8 <= paths, "§8ям.1 a decree lost to the vents on few paths: %d of %d" % [short, paths])
 	# §8ят: tier 1's soft rooms take none - two where two fit.
 	check(full * 4 >= fit_two * 3, "control: two on most paths where two fit: %d of %d" % [full, fit_two])
 	for id in Decree.in_order():
