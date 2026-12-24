@@ -49,10 +49,12 @@ var house_plate_on: bool = false
 var house_plate_low: bool = false
 var house_plate_left: float = 0.0
 var house_plate_seen: bool = false
-## §8яю.2: a level lost, told now; the levels of the run ahead; the seconds both have stood in the shelter.
+## §8яю.2: a level lost, told now; the levels of the run ahead; the seconds both have stood in the shelter; the change
+## the beaten boss made, for the plate after his words ("" none).
 var _plate_fallen: Array[String] = []
 var _plate_levels: Array[String] = []
 var _plate_read: float = 0.0
+var _plate_change: String = ""
 var _at_door: bool = false
 ## Rules §8у.13: «Стартовый выбор» - its choice open at the shelter's door, made this run, the door it waits at.
 var start_pick_open: bool = false
@@ -74,6 +76,8 @@ func _init(p_port: TalksPort) -> void:
 	port = p_port
 	name = "TalksPart"
 	Events.meta_changed.connect(_on_meta_changed)
+	port.live.alarm_changed.connect(_on_alarm_changed)
+	port.live.room_started.connect(_drop_change.unbind(1))
 
 
 ## A new run: no notes left, the house not told, its plate not seen, the start's pick not made.
@@ -85,6 +89,7 @@ func new_run() -> void:
 	_plate_fallen = []
 	_plate_levels = []
 	_plate_read = 0.0
+	_plate_change = ""
 	_at_door = false
 	start_pick_open = false
 	start_picked = false
@@ -158,9 +163,29 @@ func _light_plate() -> void:
 func _lines_on_plate(in_shelter: bool) -> Array[String]:
 	if in_shelter:
 		return _plate_fallen + _plate_levels + house_lines()
+	if _plate_change != "":
+		return [_plate_change]
 	if _plate_read < HOUSE_SUMMARY_SEC:
 		return _plate_fallen + house_lines()
 	return house_lines()
+
+
+## §8яю.2: `change` made by the run - its line kept for tell_alarm.
+func _on_alarm_changed(change: AlarmChange) -> void:
+	_plate_change = ALARM_WORDS.of_change(change)
+
+
+## A change is the beaten boss's room's: with it left, its line goes, told or not.
+func _drop_change() -> void:
+	if _plate_change != "":
+		_plate_change = ""
+		house_plate_left = 0.0
+
+
+## §8яю.2: the beaten boss's words are over - the change of the alarm on the plate, as on his room's boards.
+func tell_alarm() -> void:
+	if _plate_change != "":
+		house_plate_left = HOUSE_SUMMARY_SEC
 
 
 ## §8ц.8: the plate shown as the hero stands at the shelter's door (its

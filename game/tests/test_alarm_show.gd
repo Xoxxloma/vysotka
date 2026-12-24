@@ -14,6 +14,8 @@ const SOURCE := &"test_alarm_show"
 const RUN_SEED := 1131
 ## The word of every line of it.
 const WORD := "ТРЕВОГ"
+## The longest wait for the beaten boss's words, in physics frames.
+const WORDS_FRAMES := 1200
 
 var _scene: MAIN
 
@@ -210,6 +212,56 @@ func test_a_level_lost_goes_on_in_the_first_room_till_it_is_read() -> bool:
 	check(_scene.overlay.hud.house_text().contains(down), "it stands while he does")
 	await RunSteps.out_of_basement(_scene.director)
 	check_eq(_scene.overlay.hud.house_text(), "", "read in the shelter: not again")
+	return true
+
+
+## The beaten boss's words and «ЯРУС ПРОЙДЕН» to their end.
+func _words_over() -> void:
+	var over: Array[bool] = [false]
+	_scene.director.services.bosses.tier_done_told.connect(func() -> void: over[0] = true, CONNECT_ONE_SHOT)
+	for step in WORDS_FRAMES:
+		if over[0]:
+			break
+		await physics_frames(1)
+	check(over[0], "control: his words over")
+	await physics_frames(2)
+
+
+## The plate comes after the boss's words, with the line of his boards.
+func test_the_change_is_on_the_plate_after_the_boss_s_words() -> bool:
+	await _shelter()
+	await RunSteps.out_of_basement(_scene.director)
+	await _win()
+	check_eq(_scene.overlay.hud.house_text(), "", "not over his words")
+	await _words_over()
+	check_eq(_scene.overlay.hud.house_text(), Strings.of(&"ALARM_FIRST_WIN"), "after them")
+	await seconds(RunDirector.Services.TalksPart.HOUSE_SUMMARY_SEC + 0.5)
+	check_eq(_scene.overlay.hud.house_text(), "", "for its time")
+	return true
+
+
+func test_a_win_that_raises_nothing_lights_no_plate() -> bool:
+	_keep(1, 0, true, 0)
+	await _shelter()
+	await RunSteps.out_of_basement(_scene.director)
+	await _win()
+	check_eq(ALARM.saved(1).level, 0, "control: no rise yet")
+	await _words_over()
+	check_eq(_scene.overlay.hud.house_text(), "", "no change: no plate")
+	return true
+
+
+## He leaves the boss's room before the words are over: the line does not follow him, nor wait for the next boss.
+func test_the_change_is_gone_with_the_boss_s_room() -> bool:
+	await _shelter()
+	await RunSteps.out_of_basement(_scene.director)
+	await _win()
+	_scene.director.run.room = 1
+	_scene.director.start_room()
+	await physics_frames(3)
+	_scene.director.services.talks.tell_alarm()
+	await physics_frames(2)
+	check_eq(_scene.overlay.hud.house_text(), "", "none past his room")
 	return true
 
 
