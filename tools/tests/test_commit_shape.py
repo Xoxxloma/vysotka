@@ -62,6 +62,7 @@ class Commit(unittest.TestCase):
             head = commit(root, "a.txt", "one\n", "Task 1: one")
             new = commit(root, "a.txt", "two\n", "Task 1: two", head)
             self.assertEqual(commit_shape.commit_problems(root, new, head), [])
+        self.assertFalse(os.path.exists(root), "the scratch repository is gone with its read-only objects")
 
     def test_an_empty_commit_is_caught(self):
         with Scratch() as root:
