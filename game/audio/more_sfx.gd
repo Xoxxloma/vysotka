@@ -23,7 +23,6 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"hero_seized": ["hero", H, false, 0.8, &""],
 	&"strike_broken": ["hero", H, false, 0.7, &""],
 	&"hero_knocked": ["hero", H, false, 0.7, &""],
-	&"module_pick": ["hero", H, false, 0.7, &""],
 	&"casing_absorb": ["hero", H, false, 0.7, &""],
 	&"screen_block": ["hero", H, false, 0.7, &""],
 	# The drum and its augments.
@@ -44,7 +43,6 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"plan_full": ["drum", H, false, 0.8, &""],
 	&"smoke_break": ["drum", H, false, 0.6, &""],
 	&"cursed_unseal": ["drum", H, false, 0.8, &""],
-	&"module_install": ["drum", H, false, 0.8, &""],
 	&"aim_open": ["drum", H, false, 0.5, &""],
 	&"decoy_end": ["world", W, true, 0.6, &"blows"],
 	&"arson_fire": ["world", W, true, 0.5, &"blows"],
@@ -83,7 +81,6 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	# The interface.
 	&"scrap_pick": ["ui", U, false, 0.5, &""],
 	&"note_pick": ["ui", U, false, 0.6, &""],
-	&"module_scrap": ["ui", U, false, 0.6, &""],
 	&"chamber_swap": ["ui", U, false, 0.6, &""],
 	&"chamber_pick": ["ui", U, false, 0.6, &""],
 	&"card_hover": ["ui", U, false, 0.3, &""],

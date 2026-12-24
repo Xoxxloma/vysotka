@@ -6,7 +6,7 @@ extends TestCase
 const SOURCE := &"test_fight_mix49"
 ## The fight's classes and the others'.
 const FIGHT: Array[StringName] = [&"fist_hit", &"creep_death", &"shot_wave", &"q_spin", &"fist_swing", &"spawn_mark", &"step_concrete", &"fire_loop", &"brute_step"]
-const CALM: Array[StringName] = [&"menu_ok", &"card_hover", &"module_pick", &"rest_sigh", &"hero_heal", &"room_clear", &"lift_hum", &"amb_shelter_loop"]
+const CALM: Array[StringName] = [&"menu_ok", &"card_hover", &"casing_absorb", &"rest_sigh", &"hero_heal", &"room_clear", &"lift_hum", &"amb_shelter_loop"]
 
 
 func cleanup() -> void:
@@ -52,7 +52,7 @@ func test_a_fight_s_sound_2_db_under_its_level_hurt_and_the_interface_at_theirs(
 	check(not is_nan(hurt), "control: hurt played")
 	if not is_nan(hurt):
 		check_near(hurt, linear_to_db(files.level(&"hurt")), "49.P1 hurt at its level: over the music", 0.01)
-	for id: StringName in [&"menu_ok", &"module_pick"]:
+	for id: StringName in [&"menu_ok", &"casing_absorb"]:
 		var db: float = await _played_db(files, id)
 		if not is_nan(db):
 			check_near(db, linear_to_db(files.level(id)), "`%s` at its level, as it was" % id, 0.01)
