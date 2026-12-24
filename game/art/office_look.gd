@@ -40,6 +40,10 @@ func takes_hatches() -> bool:
 	return false
 
 
+func takes_chutes() -> bool:
+	return false
+
+
 func hazard_model(kind: StringName) -> String:
 	return HAZARDS.model_of(kind)
 

@@ -5,6 +5,22 @@
 class_name TierDress
 extends RefCounted
 
+
+## A tier's own door on the wall, frame and all.
+class WayDoor:
+	extends RefCounted
+
+	var model: String
+	var size: Vector3
+	## So much of its height is under the floor.
+	var sunk: float
+
+	func _init(p_model: String, p_size: Vector3, p_sunk: float = 0.0) -> void:
+		model = p_model
+		size = p_size
+		sunk = p_sunk
+
+
 ## The dresses made, by script path ("" the base): one each.
 static var _made: Dictionary[String, TierDress] = {}
 
@@ -104,6 +120,17 @@ func dress_exit_door(_door: Door) -> bool:
 ## Its ways in from the world are clean (EntryPoint.shop: no worn iron).
 func clean_ways_in() -> bool:
 	return false
+
+
+## A way in from the world may be a refuse chute's hatch in the wall (RoomLayout.ENTRY_CHUTE); false - a door in
+## its place (EntryPoints.chutes_to_doors).
+func takes_chutes() -> bool:
+	return true
+
+
+## The door its enemies come in by (RoomLayout.ENTRY_DOOR); null - the house's or the workshops'.
+func way_door() -> WayDoor:
+	return null
 
 
 # --- the hazards -------------------------------------------------------------

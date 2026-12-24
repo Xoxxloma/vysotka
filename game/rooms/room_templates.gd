@@ -120,8 +120,11 @@ static func make(id: StringName, mirrored: bool = false, picks: AssemblyPicks = 
 	layout.id = StringName(PlaceKit.prefix_of(id) + String(layout.id))
 	layout.dress = TierDef.dress_of_place(id)
 	layout.look = RoomForms.look_of(form)
-	if not TierDress.of(layout).takes_hatches():
+	var tier_dress := TierDress.of(layout)
+	if not tier_dress.takes_hatches():
 		EnvSpots.hatches_to_walls(layout)
+	if not tier_dress.takes_chutes():
+		EntryPoints.chutes_to_doors(layout)
 	var dresser: Callable = _dressers()[layout.dress]
 	dresser.call(layout, form, picks, seed, spread, RoomForms.is_fight_id(form))
 	return layout

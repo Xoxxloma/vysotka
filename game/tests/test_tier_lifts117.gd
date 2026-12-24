@@ -1,7 +1,7 @@
 ## The lifts of tiers 3 and 4 (docs/levels/tier3.md, tier4.md; design.md §2.12): the Institution's and the Palace's
 ## own in every place of theirs with a shaft - no yellow-black markings, no blinking lamp, no cargo; the floor's
 ## arrow says a lift is coming; the doors on the wall are never by a way out; the cabin goes by clear of them. And no
-## chute hatch in their floors, with as many places to throw into (§2.16).
+## chute hatch in their floors, with as many places to throw into (§2.16), no chute in their walls: enemies come in by doors.
 extends TestCase
 
 const PERIOD := 0.2
@@ -92,6 +92,42 @@ func test_no_chute_hatch_in_their_floors() -> bool:
 					check(layout.hatches.is_empty(), "%s: no chute hatch in its floor" % id)
 					var into := layout.panels.size() + layout.pipes.size() + layout.barrels.size() + layout.drops.size()
 					check(into >= 2, "%s: two places or more to throw into besides the shaft: %d" % [id, into])
+	return true
+
+
+func test_no_enemy_comes_out_of_a_chute() -> bool:
+	for tier: int in [3, 4]:
+		for path: StringName in [RoomTemplates.PATH_STAIRS, RoomTemplates.PATH_VENT, RoomTemplates.PATH_FLATS]:
+			for id in RoomTemplates.tier_pool(path, tier):
+				for mirrored: bool in [false, true]:
+					var layout := RoomTemplates.make(id, mirrored)
+					check(not layout.entry_kinds.has(RoomLayout.ENTRY_CHUTE), "%s: no chute in its walls" % id)
+					check(layout.entry_points.size() >= EntryPoints.ENTRIES_MIN, "%s: its ways in, four or more: %d" % [id, layout.entry_points.size()])
+	return true
+
+
+## A tier 4 room's door for its enemies: the staff's, clear of the ways on, of the lift's doors and of the things
+## beside it, on the floor.
+func test_the_palace_s_enemies_come_in_by_its_service_doors() -> bool:
+	for id: StringName in _places(4):
+		var arena := _arena(id, false)
+		await physics_frames(1)
+		var lift_doors := arena.find_child("Doors", true, false) as Node3D
+		for way in EntryPoint.all_of(arena):
+			if way.kind != RoomLayout.ENTRY_DOOR:
+				continue
+			var at := "%s %s" % [id, way.point]
+			check_eq(way.get_meta(DoorLook.LOOK_META, ""), "palace_service_door", "%s: the staff's door" % at)
+			var box := _box(way.get_node(^"Leaf") as Node3D)
+			var floor_plan := Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
+			check(box.position.y < 0.0 and box.end.y > 2.2, "%s: it stands on the floor, over a head: %s" % [at, box])
+			check(arena.layout.obstacles.all(func(thing: Rect2) -> bool: return not thing.intersects(floor_plan)), "%s: clear of the things" % at)
+			for door in arena.layout.doors:
+				check(door.distance_to(way.point) - (Door.WIDTH + maxf(box.size.x, box.size.z)) * 0.5 >= FROM_WAYS, "%s: off the way on at %s" % [at, door])
+			if lift_doors != null:
+				check(not _box(lift_doors).grow(FROM_WAYS).intersects(box), "%s: off the lift's doors" % at)
+		arena.queue_free()
+		await physics_frames(1)
 	return true
 
 

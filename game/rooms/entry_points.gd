@@ -78,6 +78,14 @@ static func place(layout: RoomLayout) -> void:
 		_take(layout, spot, taken, rng)
 
 
+## A tier with no refuse chute in its walls (TierDress.takes_chutes): each chute of `layout` is a door in its place,
+## as many ways in as before.
+static func chutes_to_doors(layout: RoomLayout) -> void:
+	for index in layout.entry_kinds.size():
+		if layout.entry_kinds[index] == RoomLayout.ENTRY_CHUTE:
+			layout.entry_kinds[index] = RoomLayout.ENTRY_DOOR
+
+
 ## How high the wall under `at` goes: a mass's cut, INF a room's wall or another.
 static func top_at(layout: RoomLayout, at: Vector2) -> float:
 	for index in layout.obstacles.size():

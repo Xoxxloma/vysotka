@@ -33,6 +33,8 @@ var top: float = INF
 ## breach's way in is a workshop's door - a steel frame, painted leaves (DoorLook.shop_leaves); its size and
 ## way unchanged.
 var shop: bool = false
+## A door's way in is its tier's own door (TierDress.way_door); null - the house's or the workshops'.
+var own_door: TierDress.WayDoor
 
 var _lit_left: float = 0.0
 var _glow: MeshInstance3D
@@ -111,10 +113,13 @@ func _build() -> void:
 		else:
 			lift = clampf(top - GRATE_UNDER_CUT - size.y - 0.1, 0.0, lift)
 	# §8яр.1: its look in the tree, as a neighbour's room's way on has it (DoorLook).
+	var own := kind == RoomLayout.ENTRY_DOOR and own_door != null and PropModels.scene_of(own_door.model) != null
 	if kind == RoomLayout.ENTRY_DOOR:
-		set_meta(DoorLook.LOOK_META, "shop" if shop else RoomKit.ENTRY_MODELS[kind])
+		set_meta(DoorLook.LOOK_META, own_door.model if own else ("shop" if shop else RoomKit.ENTRY_MODELS[kind]))
 		set_meta(DoorLook.SIZE_META, size)
-	if shop and SHOP_KINDS.has(kind):
+	if own:
+		_own_opening(own_door)
+	elif shop and SHOP_KINDS.has(kind):
 		_shop_opening(size)
 	elif kind == RoomLayout.ENTRY_BREACH:
 		_breach(size)
@@ -130,7 +135,7 @@ func _build() -> void:
 	_glow = MeshInstance3D.new()
 	_glow.name = "Glow"
 	_glow.mesh = plate
-	_glow.position = Vector3(0.0, lift + size.y * 0.5, 0.14)
+	_glow.position = Vector3(0.0, lift + size.y * 0.5, own_door.size.z + 0.02 if own else 0.14)
 	_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_glow.visible = false
 	add_child(_glow)
@@ -217,6 +222,17 @@ func _opening(size: Vector2, lift: float) -> void:
 		frame.add_child(piece)
 
 
+## Its tier's own door, its back on the wall.
+func _own_opening(door: TierDress.WayDoor) -> void:
+	var box := PropModels.bounds_of(door.model)
+	var fit := door.size / box.size.max(Vector3.ONE * 0.001)
+	var leaf := PropModels.scene_of(door.model).instantiate() as Node3D
+	leaf.name = "Leaf"
+	leaf.scale = fit
+	leaf.position = Vector3(-box.get_center().x * fit.x, -door.sunk - box.position.y * fit.y, -box.position.z * fit.z)
+	add_child(leaf)
+
+
 ## A workshop's door in the opening - its painted leaves, a steel frame round them (DoorLook's colours).
 func _shop_opening(size: Vector2) -> void:
 	var leaves := DoorLook.shop_leaves(size.x, size.y, 2 if size.x >= SHOP_TWO_FROM else 1)
@@ -287,10 +303,12 @@ func _leaf(size: Vector2) -> Node3D:
 ## One on a mass of the ducts stays under its cut (§8д.8).
 static func build_all(arena: ArenaFrame, geometry: Node3D, shops: bool) -> void:
 	var layout := arena.layout
+	var tier_door := TierDress.of(layout).way_door()
 	for index in layout.entry_points.size():
 		var at := layout.entry_points[index]
 		var entry := EntryPoint.new().setup(layout.entry_kinds[index], at, layout.inward_normal(at), EntryPoints.top_at(layout, at))
 		entry.shop = shops
+		entry.own_door = tier_door
 		geometry.add_child(entry)
 
 

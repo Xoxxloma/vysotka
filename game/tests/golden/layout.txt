@@ -2889,7 +2889,7 @@ t4_courtyard/m/s7 spare_junk=[] taken_tube=-1
 t4_courtyard/m/s7 spawn=(0.000,8.000) enemy_spawns=[(0.000,-8.500) (8.500,0.000) (-8.500,0.000) (2.500,-3.000) (-2.500,-3.000)]
 t4_courtyard/n/s1 belts=[] presses=[]
 t4_courtyard/n/s1 doors=[(0.000,-10.000) (-3.500,-10.000)] side_doors=[(-10.000,-1.000) (10.000,-0.500)]
-t4_courtyard/n/s1 entries=[(-10.000,-8.000) (10.000,8.500) (8.000,-10.000) (2.000,10.000)] kinds=[door chute vent front]
+t4_courtyard/n/s1 entries=[(-10.000,-8.000) (10.000,8.500) (8.000,-10.000) (2.000,10.000)] kinds=[door door vent front]
 t4_courtyard/n/s1 id=t4_courtyard size=(20.000,20.000) surface=tiles exit=door railings=1 neon=0 themes=[] ways_at_once=0
 t4_courtyard/n/s1 obstacle 00 [(-7.000,-7.000) (3.000,3.000)] pillar break=bearing
 t4_courtyard/n/s1 obstacle 01 [(4.000,-7.000) (3.000,3.000)] pillar break=bearing
@@ -2901,7 +2901,7 @@ t4_courtyard/n/s1 spare_junk=[] taken_tube=-1
 t4_courtyard/n/s1 spawn=(0.000,8.000) enemy_spawns=[(0.000,-8.500) (-8.500,0.000) (8.500,0.000) (-2.500,-3.000) (2.500,-3.000)]
 t4_courtyard/n/s7 belts=[] presses=[]
 t4_courtyard/n/s7 doors=[(0.000,-10.000) (-10.000,-1.000)] side_doors=[(-10.000,-1.000) (10.000,-0.500)]
-t4_courtyard/n/s7 entries=[(-10.000,-8.000) (10.000,8.500) (8.000,-10.000) (2.000,10.000)] kinds=[door chute vent front]
+t4_courtyard/n/s7 entries=[(-10.000,-8.000) (10.000,8.500) (8.000,-10.000) (2.000,10.000)] kinds=[door door vent front]
 t4_courtyard/n/s7 id=t4_courtyard size=(20.000,20.000) surface=tiles exit=door railings=1 neon=0 themes=[] ways_at_once=0
 t4_courtyard/n/s7 obstacle 00 [(-7.000,-7.000) (3.000,3.000)] pillar break=bearing
 t4_courtyard/n/s7 obstacle 01 [(4.000,-7.000) (3.000,3.000)] pillar break=bearing
@@ -2913,7 +2913,7 @@ t4_courtyard/n/s7 spare_junk=[] taken_tube=-1
 t4_courtyard/n/s7 spawn=(0.000,8.000) enemy_spawns=[(0.000,-8.500) (-8.500,0.000) (8.500,0.000) (-2.500,-3.000) (2.500,-3.000)]
 t4_gallery_v2/m/s1 belts=[] presses=[]
 t4_gallery_v2/m/s1 doors=[(0.000,-8.000) (3.500,-8.000) (9.500,-8.000)] side_doors=[]
-t4_gallery_v2/m/s1 entries=[(18.000,-3.000) (-18.000,-3.500) (-10.200,-8.000) (-18.000,3.000)] kinds=[door door vent chute]
+t4_gallery_v2/m/s1 entries=[(18.000,-3.000) (-18.000,-3.500) (-10.200,-8.000) (-18.000,3.000)] kinds=[door door vent door]
 t4_gallery_v2/m/s1 id=t4_gallery_v2_mirrored size=(36.000,16.000) surface=tiles exit=door railings=1 neon=0 themes=[] ways_at_once=0
 t4_gallery_v2/m/s1 obstacle 00 [(3.500,-2.650) (0.500,0.500)] kit:palace_floor_urn break=small
 t4_gallery_v2/m/s1 obstacle 01 [(-8.100,-1.350) (0.500,0.500)] kit:palace_floor_urn break=small
@@ -2935,7 +2935,7 @@ t4_gallery_v2/m/s1 spare_junk=[] taken_tube=-1
 t4_gallery_v2/m/s1 spawn=(0.000,4.500) enemy_spawns=[(10.500,-3.500) (4.000,-4.500) (-4.000,-3.500) (-16.000,-2.500) (-14.000,2.500) (15.000,2.000)]
 t4_gallery_v2/m/s7 belts=[] presses=[]
 t4_gallery_v2/m/s7 doors=[(0.000,-8.000) (3.500,-8.000) (9.500,-8.000)] side_doors=[]
-t4_gallery_v2/m/s7 entries=[(18.000,-3.000) (-18.000,-3.500) (-10.200,-8.000) (-18.000,3.000)] kinds=[door door vent chute]
+t4_gallery_v2/m/s7 entries=[(18.000,-3.000) (-18.000,-3.500) (-10.200,-8.000) (-18.000,3.000)] kinds=[door door vent door]
 t4_gallery_v2/m/s7 id=t4_gallery_v2_mirrored size=(36.000,16.000) surface=tiles exit=door railings=1 neon=0 themes=[] ways_at_once=0
 t4_gallery_v2/m/s7 obstacle 00 [(3.500,-2.650) (0.500,0.500)] kit:palace_floor_urn break=small
 t4_gallery_v2/m/s7 obstacle 01 [(-8.100,-1.350) (0.500,0.500)] kit:palace_floor_urn break=small
@@ -2958,7 +2958,7 @@ t4_gallery_v2/m/s7 spare_junk=[] taken_tube=-1
 t4_gallery_v2/m/s7 spawn=(0.000,4.500) enemy_spawns=[(10.500,-3.500) (4.000,-4.500) (-4.000,-3.500) (-16.000,-2.500) (-14.000,2.500) (15.000,2.000)]
 t4_gallery_v2/n/s1 belts=[] presses=[]
 t4_gallery_v2/n/s1 doors=[(0.000,-8.000) (-3.500,-8.000) (-9.500,-8.000)] side_doors=[]
-t4_gallery_v2/n/s1 entries=[(-18.000,-3.000) (18.000,-3.500) (10.200,-8.000) (18.000,3.000)] kinds=[door door vent chute]
+t4_gallery_v2/n/s1 entries=[(-18.000,-3.000) (18.000,-3.500) (10.200,-8.000) (18.000,3.000)] kinds=[door door vent door]
 t4_gallery_v2/n/s1 id=t4_gallery_v2 size=(36.000,16.000) surface=tiles exit=door railings=1 neon=0 themes=[] ways_at_once=0
 t4_gallery_v2/n/s1 obstacle 00 [(-6.500,-2.650) (0.500,0.500)] kit:palace_floor_urn break=small
 t4_gallery_v2/n/s1 obstacle 01 [(5.100,-1.350) (0.500,0.500)] kit:palace_floor_urn break=small
@@ -2980,7 +2980,7 @@ t4_gallery_v2/n/s1 spare_junk=[] taken_tube=-1
 t4_gallery_v2/n/s1 spawn=(0.000,4.500) enemy_spawns=[(-10.500,-3.500) (-4.000,-4.500) (4.000,-3.500) (16.000,-2.500) (14.000,2.500) (-15.000,2.000)]
 t4_gallery_v2/n/s7 belts=[] presses=[]
 t4_gallery_v2/n/s7 doors=[(0.000,-8.000) (-3.500,-8.000) (-9.500,-8.000)] side_doors=[]
-t4_gallery_v2/n/s7 entries=[(-18.000,-3.000) (18.000,-3.500) (10.200,-8.000) (18.000,3.000)] kinds=[door door vent chute]
+t4_gallery_v2/n/s7 entries=[(-18.000,-3.000) (18.000,-3.500) (10.200,-8.000) (18.000,3.000)] kinds=[door door vent door]
 t4_gallery_v2/n/s7 id=t4_gallery_v2 size=(36.000,16.000) surface=tiles exit=door railings=1 neon=0 themes=[] ways_at_once=0
 t4_gallery_v2/n/s7 obstacle 00 [(-6.500,-2.650) (0.500,0.500)] kit:palace_floor_urn break=small
 t4_gallery_v2/n/s7 obstacle 01 [(5.100,-1.350) (0.500,0.500)] kit:palace_floor_urn break=small

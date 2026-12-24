@@ -5,11 +5,13 @@
 ##    warning and the pass, calm after it, its light in the shaft, no cargo;
 ## 2. a clean drop of its rooms wears the same rim (PitEdge);
 ## 3. a dress without one keeps the freight lift;
-## 4. a room whose dress takes no hatches has as many things to throw into, none of them a hole.
+## 4. a room whose dress takes no hatches has as many things to throw into, none of them a hole;
+## 5. its enemies' doors are the dress's own, and a wall's chute gives way to a door in its place.
 extends TestCase
 
 const DRESS := "res://tests/extension/probe_lift_dress.gd"
 const ProbeLift := preload("res://tests/extension/probe_lift.gd")
+const ProbeDress := preload("res://tests/extension/probe_lift_dress.gd")
 const PERIOD := 0.2
 const WARN := 0.4
 const PASS := 0.4
@@ -73,6 +75,26 @@ func test_a_dress_without_one_keeps_the_freight_lift() -> bool:
 	await physics_frames(2)
 	check(_marks_in(arena) > 0, "the workshop band")
 	check_eq(_named(arena, ShaftLook.LAMP_NAME).size(), 1, "the amber lamp")
+	return true
+
+
+func test_a_dress_brings_its_own_door_to_come_in_by() -> bool:
+	var layout := RoomLayout.new()
+	layout.size = Vector2(16.0, 12.0)
+	layout.dress = DRESS
+	layout.entry_points = PackedVector2Array([Vector2(-8.0, 1.0), Vector2(8.0, 2.0), Vector2(0.0, -6.0)])
+	layout.entry_kinds = [RoomLayout.ENTRY_DOOR, RoomLayout.ENTRY_CHUTE, RoomLayout.ENTRY_VENT]
+	EntryPoints.chutes_to_doors(layout)
+	check_eq(layout.entry_kinds, [RoomLayout.ENTRY_DOOR, RoomLayout.ENTRY_DOOR, RoomLayout.ENTRY_VENT] as Array[StringName], "the chute a door, the others as they were")
+	var arena := Arena.new()
+	arena.layout = layout
+	add_node(arena)
+	await physics_frames(1)
+	var ways := EntryPoint.all_of(arena)
+	check_eq(ways.size(), 3, "control: its three ways in")
+	for way in ways:
+		var own: bool = way.get_meta(DoorLook.LOOK_META, "") == ProbeDress.DOOR
+		check_eq(own, way.kind == RoomLayout.ENTRY_DOOR, "its own door on its doors alone: %s" % way.kind)
 	return true
 
 

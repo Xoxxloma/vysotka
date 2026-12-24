@@ -34,6 +34,11 @@ const SCONCE_ENERGY := 1.6
 const SCONCE_RANGE := 1.85
 ## tier4.md §1.0, §3 № 10: its door - a double door of dark wood, steel handles, no gilt (one model across the doorway).
 const PALACE_DOOR := "palace_door"
+## § 3 № 58: the staff's door its enemies come in by, a grey leaf in the hall's panelling. Its model has a splinter
+## under its plinth: that much of its height is under the floor, 2.4 m over it.
+const SERVICE_DOOR := "palace_service_door"
+const SERVICE_DOOR_SIZE := Vector3(1.9, 2.65, 0.2)
+const SERVICE_DOOR_SUNK := 0.25
 ## tier4.md §1.0: the flats' cut its salons - its kits, its dark parquet, its silk walls, a cold white lamp.
 const CUT_THEME := &"salon"
 const CUT_KITS: Array = [["palace_sofa", "palace_holo_fireplace", "palace_display_case"], ["palace_console_table", "palace_banquette"]]
@@ -214,6 +219,14 @@ func dress_exit_door(door: Door) -> bool:
 ## No worn iron in it.
 func clean_ways_in() -> bool:
 	return true
+
+
+func takes_chutes() -> bool:
+	return false
+
+
+func way_door() -> WayDoor:
+	return WayDoor.new(SERVICE_DOOR, SERVICE_DOOR_SIZE, SERVICE_DOOR_SUNK)
 
 
 func hazard_model(kind: StringName) -> String:
