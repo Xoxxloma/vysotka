@@ -129,7 +129,7 @@ func _pool(shot: Shot, at: Vector3) -> void:
 	zone.global_transform = Transform3D(Basis.IDENTITY, zone.origin + Vector3(0.0, Shot.TRACES.TRACE_HEIGHT, 0.0))
 	ChamberFx.flames(zone, zone.origin, zone.radius, zone.life)
 	_zones.append(zone)
-	_burn_due(zone, true)
+	_burn_due(zone)
 
 
 func _advance_zones(delta: float) -> void:
@@ -139,7 +139,7 @@ func _advance_zones(delta: float) -> void:
 			_zones.remove_at(i)
 			continue
 		zone.age += delta
-		_burn_due(zone, false)
+		_burn_due(zone)
 		var left := zone.life - zone.age
 		if left <= EPSILON:
 			_zones.remove_at(i)
@@ -148,9 +148,9 @@ func _advance_zones(delta: float) -> void:
 			zone.look.fade(left, FADE_SEC)
 
 
-## Every tick that has come due by the zone's age: at 0, then every `tick_sec` while the zone lives. `laid`: the
-## pool is being laid now.
-func _burn_due(zone: FireZone, laid: bool) -> void:
+## Every tick that has come due by the zone's age: at 0 (the pool laid), then every `tick_sec` while the zone lives;
+## each the same burn (§3а: its tick_damage has the shot's scale once).
+func _burn_due(zone: FireZone) -> void:
 	var shot := zone.shot
 	while zone.next_tick_at <= zone.age + EPSILON and zone.next_tick_at < zone.life - EPSILON:
 		zone.next_tick_at += zone.tick_sec
@@ -158,12 +158,7 @@ func _burn_due(zone: FireZone, laid: bool) -> void:
 		for enemy: Actor in shot.targets():
 			if not zone.covers(enemy.global_position):
 				continue
-			if laid:
-				# Finding 112 #2 (docs/tasks/112_findings.md), fixed apart: the tick the pool is laid with takes the
-				# shot's scale twice (its tick_damage has it already); kept byte for byte (decision 4A of the plan).
-				shot.strike(enemy, zone.tick_damage, Vector3.ZERO, 0.0)
-			else:
-				_burn(shot, enemy, zone.tick_damage)
+			_burn(shot, enemy, zone.tick_damage)
 			if zone.afterburn_sec > 0.0 and not HouseGuard.against(enemy, shot.id):
 				var burn := Burn.new()
 				burn.enemy = enemy
