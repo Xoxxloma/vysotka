@@ -196,6 +196,7 @@ func _init() -> void:
 	services.rooms.first_room_built.connect(_on_first_room_built)
 	services.rooms.stairs_reached.connect(_on_stairs_reached)
 	services.fight.elite_down.connect(_on_elite_down)
+	services.purchases.left_shelter.connect(services.rooms.add_alarm_decrees)
 	services.purchases.left_shelter.connect(func() -> void: services.endings.mark_run(services.doors.rooms_before_tier))
 	upgrade_taken.connect(services.purchases.on_upgrade_taken)
 

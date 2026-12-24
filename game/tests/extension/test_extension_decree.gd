@@ -63,6 +63,8 @@ func test_a_new_decree_rules_a_room_by_its_file_and_the_tier_s_row() -> bool:
 	Tuning.remove_modifiers(SOURCE)
 	for type: StringName in Decree.ROOM_TYPES:
 		check_eq(Decree.fits_room(DECREE, type), type != Tiers.HORDE, "§8ям.1 with its file's NOT_ON: %s" % type)
+		check_eq(Decree.fits_room(DECREE, type, true), type != Tiers.HORDE, "§8яю.2: a full alarm's the same: %s" % type)
+	check(Decree.fits_room(DECREE, Tiers.ELITE, true) and not Decree.fits_room(DECREE, Tiers.ELITE), "§8яю.2: with an elite only as a full alarm's, its NOT_ON silent")
 	check(_laid_by_the_rules(), "§8ям.1: the plan lays it, by the rules")
 	var found := _a_run_with_it()
 	check(not found.is_empty(), "a run whose tier %d lays it after a fighting room with one door on" % TIER)

@@ -35,7 +35,7 @@ static func covers(tier: int, ordinal: int) -> bool:
 ## True when room `index` (from 0) of `plan` is soft: a fighting room of tier 1
 ## among its first rooms() fighting rooms as the plan stands (the rest, an event, the stairs
 ## not counted). A soft room: skirmishes and fights only (TierPlan.allowed), creeps in HARD's
-## places (the healer as it is), no decree (TierPlan.decree_places), a fall `tier/soft_fall`.
+## places (the healer as it is), no decree (TierPlan), a fall `tier/soft_fall`.
 static func covers_index(plan: TierPlan, index: int) -> bool:
 	if plan == null or not Tiers.def(plan.number).base or index < 0 or index >= plan.rooms.size():
 		return false

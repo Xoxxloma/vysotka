@@ -6,6 +6,8 @@ extends Decree
 
 ## §8ям.4: its place in the decrees' order (`decree/force` 8).
 const ORDER := 8
+## §8яю.2: it brings an elite of its own - never into a room that has one.
+const NOT_ON: Array[StringName] = [Tiers.ELITE]
 
 const KNOBS := {
 	&"decree/audit_hits": 3.0,

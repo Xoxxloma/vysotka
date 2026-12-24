@@ -5,6 +5,8 @@ extends Decree
 
 ## §8ям.4: its place in the decrees' order (`decree/force` 11).
 const ORDER := 11
+## §8яю.2: the player's own deal, never a full alarm's; the room's waves again would bring its elite twice.
+const NOT_ON: Array[StringName] = [Tiers.ELITE]
 
 const KNOBS := {
 	&"decree/overtime_reach": 2.0,

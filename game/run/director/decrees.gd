@@ -11,6 +11,7 @@ signal decree_ended(id: StringName)
 signal room_released
 
 const DecreesPort := preload("res://run/director/decrees_port.gd")
+const LAYOUT := preload("res://run/decree_layout.gd")
 const State := DecreesPort.LIVE.State
 
 var port: DecreesPort
@@ -44,7 +45,7 @@ func decree_for(slot: Dictionary, type: StringName) -> StringName:
 	if forced != &"":
 		return forced if Decree.exists(forced) else &""
 	var planned := StringName(slot.get("decree", &""))
-	if not Decree.enabled() or not Decree.fits_room(planned, type):
+	if not Decree.enabled() or not Decree.fits_room(planned, type, LAYOUT.is_added(slot)):
 		return &""
 	return planned if Decree.exists(planned) else &""
 

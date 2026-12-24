@@ -118,7 +118,7 @@ func enter_room(fight: bool) -> void:
 	# §8н.6: what the loader's threads have finished, held (PropPreload).
 	PropPreload.collect()
 	# §8яю.2: the tier's growth - laid before the room's enemies come.
-	ALARM.enter(port.live.run, fighting_ordinal())
+	ALARM.enter(port.live.run, fighting_ordinal(), port.scene.plan().added_decrees())
 	start_tier_room()
 
 
@@ -565,6 +565,14 @@ static func _template_const(name: StringName, fallback: StringName) -> StringNam
 	return StringName(str(constants[name])) if constants.has(name) else fallback
 
 
+## §8яю.2: a full alarm's decrees over the plan's own - as a tier begins; tier 1's at the shelter's door, where the
+## run's alarms are fixed.
+func add_alarm_decrees() -> void:
+	var plan := port.scene.plan()
+	if plan != null and port.live.run != null:
+		plan.add_decrees(port.live.run.run_seed, ALARM.decrees(port.live.run), port.live.run.path)
+
+
 ## Rules §8с.1-2: on to tier `tier` - its plan (TierPlan.build: tier 2's 8-9
 ## rooms, its fork), its places counted anew (the same forms, other places) and
 ## its augmentations (aug/per_tier: «the first elites of the tier»), its first
@@ -588,6 +596,7 @@ func enter_tier(tier: int, at_boss: bool = false) -> void:
 	port.draw_tier_paths(tier)
 	# §8ям.1: the tier's decrees with its plan and first path.
 	port.scene.plan().lay_decrees(run.run_seed, run.path, run.decrees_had)
+	add_alarm_decrees()
 	port.clear_forks()
 	Tiers.apply_numbers(tier)
 	# §8яю.2: the growth of the tier left goes with it; this one's rooms lay their own.
@@ -768,7 +777,7 @@ func tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, role
 	var specials := TierPlan.late_specials(type, second, rng)
 	# §8ж.3: the brute from the first fight on; the ramp (tier 2's late step with it off), the full elite, the ambush.
 	# wave/count_scale above 1 (the tier's growth, ALARM) - more in creeps' places; below 1 the cut at the end.
-	var scale := ALARM.count_scale(run, fighting_ordinal())
+	var scale := ALARM.count_scale(run, fighting_ordinal(), plan.added_decrees())
 	var rows := TierPlan.waves_of(type, second or TIER_WAVE.full_elite(type), true, run.path, elite_role, specials, run.level, TIER_WAVE.density(plan, fighting_ordinal(), late_density()) * density * maxf(scale, 1.0))
 	if TIER_WAVE.is_ambush(type):
 		rows = TIER_WAVE.ambush(rows, run.level)

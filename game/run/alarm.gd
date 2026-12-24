@@ -18,6 +18,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"alarm/count_step": 0.125,
 	&"alarm/overlap_step": 0.05,
 	&"alarm/boss_step": 0.1,
+	## The decrees a full alarm adds to its tier, in place of the crowd's last rung.
+	&"alarm/decrees_full": 1.0,
 	## The run's first fighting rooms that take the growth by parts (share()).
 	&"alarm/ramp_rooms": 3.0,
 	## -1 the save's; 0 and up every tier's level from the next run on.
@@ -196,10 +198,23 @@ static func _counted(run: RunState) -> TierAlarm:
 
 # --- the growth ---------------------------------------------------------------------------------------------------
 
-## The rungs level `def`'s enemies and waves stand on at its alarm. The full alarm's second rung is theirs until the
-## tier lays the decree the full alarm adds (§8яю.2): the decree comes in that rung's place, and here alone.
-static func crowd_rungs(def: TierDef, alarm: TierAlarm) -> int:
-	return def.alarm_base + alarm.level
+## The rungs level `def`'s enemies and waves stand on at its alarm. A full alarm's last one is the decree it adds:
+## with `added` of them on the way (TierPlan.added_decrees) that rung is off, with none it stays.
+static func crowd_rungs(def: TierDef, alarm: TierAlarm, added: int = 0) -> int:
+	return def.alarm_base + alarm.level - (1 if added > 0 and _is_full(alarm) else 0)
+
+
+## The decrees `run`'s alarm adds to the plan of its level (TierPlan.add_decrees): a full one's; a level that has none
+## open (the roof) - none.
+static func decrees(run: RunState) -> int:
+	var def := Tiers.def(run.level)
+	if def.decrees.is_empty() or not _is_full(now(run, def.alarm_tier)):
+		return 0
+	return maxi(roundi(tuned(&"alarm/decrees_full")), 0)
+
+
+static func _is_full(alarm: TierAlarm) -> bool:
+	return alarm.level > 0 and alarm.level >= alarm.cap
 
 
 ## The health multiplier of level `def`'s boss at its alarm: its own shares first (BossDef.hp_shares: before the first
@@ -232,20 +247,21 @@ static func share(def: TierDef, ordinal: int) -> float:
 
 
 ## The waves' scale of fighting room `ordinal` of `run`'s level: `wave/count_scale` with the rungs' gain (below 1 the
-## cut, WaveThinning; above 1 more in the creeps' places). Not a modifier on that knob: the waves made in code ask here.
-static func count_scale(run: RunState, ordinal: int) -> float:
+## cut, WaveThinning; above 1 more in the creeps' places), `added` as crowd_rungs. Not a modifier on that knob: the waves
+## made in code ask here.
+static func count_scale(run: RunState, ordinal: int, added: int = 0) -> float:
 	var def := Tiers.def(run.level)
-	var gain := maxf(tuned(&"alarm/count_step"), 0.0) * float(crowd_rungs(def, now(run, def.alarm_tier)))
+	var gain := maxf(tuned(&"alarm/count_step"), 0.0) * float(crowd_rungs(def, now(run, def.alarm_tier), added))
 	return Tuning.f(COUNT_KEY, WaveDirector.TUNING_DEFAULTS[COUNT_KEY]) + gain * share(def, ordinal)
 
 
 ## A room of `run` begins: the growth of its level's fighting room `ordinal` laid anew - the enemies' health, the next
-## wave sooner, the health of its boss and of the bosses in its rooms (Knob.BOSS_HP).
-static func enter(run: RunState, ordinal: int) -> void:
+## wave sooner (`added` as crowd_rungs), the health of its boss and of the bosses in its rooms (Knob.BOSS_HP).
+static func enter(run: RunState, ordinal: int, added: int = 0) -> void:
 	clear()
 	var def := Tiers.def(run.level)
 	var alarm := now(run, def.alarm_tier)
-	var rungs := crowd_rungs(def, alarm)
+	var rungs := crowd_rungs(def, alarm, added)
 	var part := share(def, ordinal)
 	_scale(Tiers.hp_keys(), hp_scale(rungs, part))
 	_scale(Tiers.boss_hp_keys(), _boss_ladder(def, alarm))

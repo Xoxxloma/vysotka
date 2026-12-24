@@ -13,7 +13,7 @@ signal waves_asked
 signal count_told(text: String)
 
 const RunLive := preload("res://run/run_live.gd")
-## §8ям.1: the ordinary fighting rooms - a decree's; never an elite room, a
+## §8ям.1: the ordinary fighting rooms - a decree's; never an elite room (but one a full alarm adds: fits_room), a
 ## rest, an event, a boss, the stairs or the vents' own rules.
 const ROOM_TYPES: Array[StringName] = [Tiers.SKIRMISH, Tiers.FIGHT, Tiers.HORDE]
 ## A decree's own file says (constants read by name, docs/engineering.md §14 П4): ORDER - its place in §8ям.4's order
@@ -180,10 +180,10 @@ static func fits(type: StringName) -> bool:
 	return ROOM_TYPES.has(type)
 
 
-## A room of `type` may have `decree` (§8ям.1, §8ян.6: fits(), and none of
-## its file's NOT_ON).
-static func fits_room(decree: StringName, type: StringName) -> bool:
-	return fits(type) and not _not_on(decree).has(type)
+## A room of `type` may have `decree` (§8ям.1, §8ян.6: fits(), and none of its file's NOT_ON); `added` - as one a full
+## alarm adds (§8яю.2): a room with an elite too.
+static func fits_room(decree: StringName, type: StringName, added: bool = false) -> bool:
+	return (fits(type) or added and type == Tiers.ELITE) and not _not_on(decree).has(type)
 
 
 ## §8ян.6, the plan's pick (TierPlan.lay_decrees, fix_decrees): out of `ids` the
