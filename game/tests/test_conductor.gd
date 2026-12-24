@@ -3,7 +3,7 @@ extends TestCase
 ## place of a sudden death; on the floor his blows warn, strike in their place and are walked away from, his forte is
 ## caught by a punch; on his podium every attack warns, strikes in its place and is walked away from, a punch puts a
 ## pair of batons out and its attack with it, three make him fall, a phrase played out makes him bow; his phases by his
-## health, their doubles, his end from any of them.
+## health, their doubles, his end from any of them; the waltz by the parts of his fight.
 
 const FIGHT := preload("res://tests/stubs/fight_room.gd")
 const SCENE := preload("res://enemies/conductor.tscn")
@@ -461,4 +461,45 @@ func test_the_fight_ends_from_phase_2() -> bool:
 
 func test_the_fight_ends_from_phase_3() -> bool:
 	await _ends_from(0.25)
+	return true
+
+
+# --- the waltz -----------------------------------------------------------------------------
+
+## His punched batons take the waltz away from the top down, his window is its dullest, on the podium it is whole.
+func test_the_waltz_goes_with_his_batons() -> bool:
+	var body := _fight()
+	await _on_podium(body, Vector3(0.0, 0.0, 5.0))
+	check_eq(body.music.hz, MusicLead.OPEN_HZ, "on the podium - whole")
+	var cuts: Array[float] = [body.music.hz]
+	for _pair in Conductor.LOOK.PAIRS:
+		_punch(body, 1.0)
+		cuts.append(body.music.hz)
+		await physics_frames(20)
+	for index in range(1, cuts.size()):
+		check(cuts[index] < cuts[index - 1], "each pair takes more: %s" % [cuts])
+	check_eq(body.state, Conductor.State.OPEN, "control: his window")
+	var shut := body.music.hz
+	check(await _until(func() -> bool: return body.state == Conductor.State.RISE), "he gets up")
+	check(body.music.hz > shut and body.music.hz < cuts[0], "it comes back, on the floor a little dull")
+	return true
+
+
+## The last phase jumps to the waltz's second part, his end breaks it off - each once.
+func test_the_waltz_jumps_and_breaks_off() -> bool:
+	var body := _fight()
+	var sought: Array[float] = []
+	var cuts: Array[bool] = []
+	body.music.sought.connect(func(at: float) -> void: sought.append(at))
+	body.music.cut.connect(func() -> void: cuts.append(true))
+	await _until(func() -> bool: return body.state == Conductor.State.DUEL)
+	_hurt_to(body, body.tune(&"conductor/phase_2") - 0.01)
+	await _until(func() -> bool: return body.state == Conductor.State.TURN, 60.0)
+	check(sought.is_empty(), "no jump at phase 2")
+	_hurt_to(body, body.tune(&"conductor/phase_3") - 0.01)
+	await _until(func() -> bool: return body.phase == 3, 60.0)
+	check_eq(sought, [body.tune(&"conductor/music_finale_at")] as Array[float], "to the second part")
+	check(_room.heard.has(&"conductor_crash"), "under a crash of the cymbals")
+	_punch(body, body.health.max_hp)
+	check_eq(cuts.size(), 1, "his end breaks it off")
 	return true

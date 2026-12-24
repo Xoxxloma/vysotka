@@ -20,6 +20,7 @@ func on_spawned(boss: Actor) -> void:
 	var podium := port.arena.to_global(Vector3(PalaceRooms.PODIUM.x, 0.0, PalaceRooms.PODIUM.y))
 	conductor.take_stage(Rect2(Vector2(middle.x, middle.z) - size * 0.5, size), podium)
 	conductor.greeting = _greeting()
+	conductor.music = music
 	port.watch_scrap(conductor)
 
 

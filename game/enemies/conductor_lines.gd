@@ -19,7 +19,6 @@ const BOW := &"CONDUCTOR_BOW_%d"
 const OUT: Array[StringName] = [&"CONDUCTOR_OUT_1_%d", &"CONDUCTOR_OUT_2_%d", &"CONDUCTOR_OUT_3_%d"]
 const PHASE: Dictionary[int, StringName] = {2: &"CONDUCTOR_ALLEGRO_%d", 3: &"CONDUCTOR_FINALE_%d"}
 const LESSER: Array[StringName] = [TO_PODIUM, FORTE, BOW, &"CONDUCTOR_OUT_1_%d", &"CONDUCTOR_OUT_2_%d"]
-const HEIGHT := 3.0
 
 var _label: Label3D
 var _rng: RandomNumberGenerator
@@ -28,8 +27,9 @@ var _left: float = 0.0
 var _said: Dictionary[StringName, StringName] = {}
 
 
-func _init(over: Node3D, rng: RandomNumberGenerator) -> void:
-	_label = LABEL.make(HEIGHT)
+## Said over `over`, `height` (m) above the floor.
+func _init(over: Node3D, rng: RandomNumberGenerator, height: float) -> void:
+	_label = LABEL.make(height)
 	over.add_child(_label)
 	_rng = rng
 

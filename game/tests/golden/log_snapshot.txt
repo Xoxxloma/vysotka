@@ -870,6 +870,7 @@ room1 info event StringName
 room1 info fight bool
 room1 info kind StringName
 room1 info layout StringName
+room1 info lead Nil
 room1 info level int
 room1 info levels int
 room1 info mirrored bool
@@ -902,6 +903,7 @@ room2 info event StringName
 room2 info fight bool
 room2 info kind StringName
 room2 info layout StringName
+room2 info lead Nil
 room2 info level int
 room2 info levels int
 room2 info mirrored bool
@@ -934,6 +936,7 @@ room3 info event StringName
 room3 info fight bool
 room3 info kind StringName
 room3 info layout StringName
+room3 info lead Nil
 room3 info level int
 room3 info levels int
 room3 info mirrored bool

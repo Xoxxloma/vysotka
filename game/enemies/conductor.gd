@@ -118,6 +118,20 @@ const TUNING: Dictionary[StringName, float] = {
 	## The finale, then his going away.
 	&"conductor/final_sec": 3.0,
 	&"conductor/vanish_sec": 0.4,
+	## The waltz as he fights (MusicLead): above so many Hz it is taken away, and how many dB it is off. On the floor,
+	## on the podium, with one, two and three pairs out (three - his window too).
+	&"conductor/music_floor_hz": 5000.0,
+	&"conductor/music_floor_db": -3.0,
+	&"conductor/music_podium_hz": 20000.0,
+	&"conductor/music_podium_db": 0.0,
+	&"conductor/music_out_1_hz": 3500.0,
+	&"conductor/music_out_1_db": -1.0,
+	&"conductor/music_out_2_hz": 1200.0,
+	&"conductor/music_out_2_db": -2.0,
+	&"conductor/music_out_3_hz": 350.0,
+	&"conductor/music_out_3_db": -3.0,
+	## The last phase begins the waltz's second part (its second in the track).
+	&"conductor/music_finale_at": 66.0,
 }
 ## His blows (Enemy.tune scales them by «Злые»).
 const DEALT: Array[StringName] = [
@@ -125,6 +139,9 @@ const DEALT: Array[StringName] = [
 	&"conductor/wave_damage", &"conductor/fanfare_damage", &"conductor/timpani_damage",
 ]
 const BAR := &"CONDUCTOR_BAR"
+const LAST_PHASE := 3
+## His line this far over his head (m).
+const LINE_OVER := 1.0
 ## The finale's shares: the false note the waltz ends on, the hall's claps after the silence.
 const FALSE_NOTE_AT := 0.12
 const CLAPS_AT := 0.6
@@ -138,6 +155,8 @@ var phase: int = 1
 var rng := RandomNumberGenerator.new()
 ## Which of his greetings he says as the hero comes in (LINES.MEET, MEET_LOST, MEET_WON): his room's to choose.
 var greeting: StringName = LINES.MEET
+## His hold on the fight's track: his room's (BossRoom.music).
+var music := MusicLead.new()
 ## His parts: where he goes, his blows under way, his series on the floor, his phrase on the podium, his lines.
 var steps: STEPS
 var blows: BLOWS
@@ -170,7 +189,7 @@ func _ready() -> void:
 	blows = BLOWS.new(self)
 	duel = DUEL.new(self, steps, blows, _look, rng)
 	score = SCORE.new(self, steps, blows, _look, rng)
-	lines = LINES.new(self, rng)
+	lines = LINES.new(self, rng, _head() + LINE_OVER)
 	duel.forte_warned.connect(func() -> void: _say(LINES.FORTE))
 	if health != null:
 		health.pre_hit = _pre_hit
@@ -201,6 +220,13 @@ func take_stage(stage: Rect2, podium: Vector3) -> void:
 ## His draws by the run's seed (the director's bosses part): the same seed, the same fight.
 func seed_with(value: int) -> void:
 	rng.seed = value
+
+
+## How high his head is (m): the top of his body's shape.
+func _head() -> float:
+	var shape := get_node(^"CollisionShape3D") as CollisionShape3D
+	var capsule := shape.shape as CapsuleShape3D
+	return shape.position.y + capsule.height * 0.5 if capsule != null else 2.0
 
 
 func _max_hp() -> float:
@@ -270,6 +296,7 @@ func _tick(delta: float) -> void:
 		State.WAIT:
 			steps.lay_if_bare()
 			_tap(State.INTRO, tune(&"conductor/intro_sec"))
+			_play(&"floor")
 			_say(greeting)
 		State.INTRO, State.TURN:
 			face(direction_to_target())
@@ -319,6 +346,7 @@ func _begin_duel() -> void:
 	_enter(State.DUEL)
 	_look.set_conducting(false)
 	_look.set_pairs(LOOK.PAIRS)
+	_play(&"floor")
 	duel.begin(_count(&"conductor/series"), phase)
 
 
@@ -327,6 +355,10 @@ func _next_part() -> void:
 	if _check_phase():
 		_tap(State.TURN, tune(&"conductor/turn_sec"))
 		Events.sfx.emit(&"conductor_crash", global_position)
+		_play(&"floor")
+		if phase == LAST_PHASE:
+			# Under the crash: the jump is not heard.
+			music.seek(tune(&"conductor/music_finale_at"))
 		_say(LINES.PHASE[phase])
 	else:
 		_go_on()
@@ -352,6 +384,7 @@ func _leap() -> void:
 func _begin_phrase() -> void:
 	_enter(State.CONDUCT)
 	face(Vector3.BACK)
+	_play(&"podium")
 	score.begin(_count(&"conductor/phrase"), phase)
 
 
@@ -365,6 +398,7 @@ func _bow() -> void:
 	_look.pose(LOOK.Pose.BOW, _left)
 	Events.sfx.emit(&"conductor_bow", global_position)
 	_claps()
+	_play(&"floor")
 	_say(LINES.BOW)
 
 
@@ -375,6 +409,7 @@ func _put_out() -> void:
 		return
 	Events.sfx.emit(&"conductor_baton_out", global_position)
 	_say(LINES.OUT[pair])
+	_play(StringName("out_%d" % (pair + 1)))
 	if score.lit > 0:
 		return
 	score.drop()
@@ -399,6 +434,12 @@ func _say(moment: StringName) -> void:
 	lines.say(moment, tune(&"conductor/line_sec"))
 
 
+## The waltz as it sounds in `part` of the fight (the knobs conductor/music_<part>_hz and _db).
+func _play(part: StringName) -> void:
+	music.hz = tune(StringName("conductor/music_%s_hz" % part))
+	music.gain_db = tune(StringName("conductor/music_%s_db" % part))
+
+
 ## How many of `what` this phase: drawn from its `_min_N` to its `_max_N`.
 func _count(what: StringName) -> int:
 	return rng.randi_range(roundi(tune(StringName("%s_min_%d" % [what, phase]))), roundi(tune(StringName("%s_max_%d" % [what, phase]))))
@@ -407,6 +448,7 @@ func _count(what: StringName) -> int:
 ## Every baton out, on his knees: the hero's window.
 func _open() -> void:
 	_enter(State.OPEN, tune(&"conductor/window_sec"))
+	_play(&"out_3")
 	_look.set_conducting(false)
 	_look.set_batons(0)
 	_look.pose(LOOK.Pose.OPEN, _left)
@@ -415,6 +457,7 @@ func _open() -> void:
 
 func _rise() -> void:
 	_enter(State.RISE, tune(&"conductor/rise_sec"))
+	_play(&"floor")
 	_look.rest()
 	_look.set_pairs(LOOK.PAIRS)
 	Events.sfx.emit(&"conductor_rise", global_position)
@@ -466,6 +509,7 @@ func _begin_final() -> void:
 	_say(LINES.FALL)
 	_look.set_conducting(false)
 	_look.break_last(tune(&"conductor/final_sec") * FALSE_NOTE_AT)
+	music.stop()
 	Events.sfx.emit(&"conductor_last_baton", global_position)
 
 

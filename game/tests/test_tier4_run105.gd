@@ -276,6 +276,8 @@ func test_the_conductor_leads_to_the_roof() -> bool:
 	check_eq(_director.board_set(), &"BOSS4", "his notices on the boards")
 	check_eq(MusicDirector.track_for(false, true, null, _director.room_info()), &"conductor_boss", "§13.11 its fight plays the Conductor's waltz")
 	check_eq(_director.services.rooms.room_waves, [[{"role": Conductor.ROLE, "elite": false}]], "one wave: he alone")
+	var room := _director.services.bosses.room()
+	check(room.music.hz < MusicLead.OPEN_HZ and _director.room_info().lead == room.music, "his room's track dulled as he comes in, told to the music")
 	check(not _director.is_last_boss(), "not the run's last boss")
 	await _clear_room()
 	await physics_frames(2)
