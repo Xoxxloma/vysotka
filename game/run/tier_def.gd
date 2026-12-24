@@ -25,8 +25,8 @@ const TUNING: Dictionary[StringName, float] = {
 ## Brigade's assembly hall, §8яэ.4 the Kadrovik's hall, tier4.md §1.19 the Conductor's stage, §8ф.2 the roof); the sign
 ## over a boss's door (§8с.1, §8яэ.2: "" the Trio's three lines), its room's notices' set (§8р.1), its room's own
 ## track (§13.11: MusicDirector's; &"" the tier's first; its room may play none: BossRoom.track), its trophies
-## (§8щ.1, ModuleDb.TROPHY_ROWS), the flag of its last fight the house keeps and answers with (§8ц.1-2: the Trio's
-## head, the Brigade's formation; "" none).
+## (§8щ.1, ModuleDb.TROPHY_ROWS), what the house answers its last fight with (§8ц.1-2: the Brigade's
+## formation, its flag; the Trio beaten, no flag - BossDef.house_key).
 const BOSSES: Dictionary[StringName, Dictionary] = {
 	TRIO: {
 		"id": TRIO, "name_key": &"NAME_TRIO", "role": &"boss", "hp_key": &"boss/hp", "scene": "res://enemies/boss.tscn",
@@ -34,7 +34,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"track": &"trio_boss", "board": &"BOSS1", "sign_key": &"",
 		"trophies": [&"thermo_loop", &"ram_drive", &"watch_code", &"desync"],
 		"hp_shares": [&"alarm/first_trio", &"alarm/second_trio", &"alarm/trio_1"],
-		"house_key": "", "house_field": "", "house_line": &"",
+		"house_key": "", "house_field": "head", "house_line": &"HOUSE_BOSS1",
 		"lines": {
 			BossDef.AFTER_LOSS: "BOSS_AFTER_LOSS_{mark}_%d", BossDef.AFTER_WIN: "BOSS_REMEMBER_{mark}_%d",
 			BossDef.KILL: "BOSS_KILL_{mark}_%d",

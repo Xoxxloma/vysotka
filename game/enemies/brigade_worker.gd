@@ -200,7 +200,7 @@ func _light_visor() -> void:
 		glow.albedo_color = colour
 
 
-## §8у.8: down - its death's pose, standing still (not dead: the Brigade waits
+## §8у.8: down - its death played to its last pose and held there (not dead: the Brigade waits
 ## for the next run).
 func fall_down() -> void:
 	speed = 0.0
@@ -208,13 +208,18 @@ func fall_down() -> void:
 	set_physics_process(false)
 	# Down, it stops nobody and takes no blow: five fallen bodies the room's paths know nothing of could wall the
 	# hero off the last Stakhanovite.
+	remove_from_group(Groups.ENEMIES)
 	collision_layer = 0
 	collision_mask = 0
 	if hurtbox != null:
 		hurtbox.collision_layer = 0
 	var look := visual.get_node_or_null(^"Look") as CharacterVisual if visual != null else null
 	if look != null and look.has_model() and not look.death_animation.is_empty():
-		look.play_action(look.death_animation)
+		var window := look.death_window
+		if window.is_finite():
+			look.play_action(look.death_animation, look.death_seconds(), window.x, window.y, INF)
+		else:
+			look.play_action(look.death_animation, -1.0, look.death_from, -1.0, INF)
 
 
 ## The bottle leaves its hand with the shooter's throw (arm up and through in ShooterLook.THROW_SEC). False with

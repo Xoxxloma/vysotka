@@ -22,9 +22,10 @@ const WIDTH := 1000.0
 const LESSER: Array[StringName] = [TO_PODIUM, FORTE, BOW, &"CONDUCTOR_OUT_1_%d", &"CONDUCTOR_OUT_2_%d"]
 
 var _label: Label3D
-## Whose lines, and how high over the floor (m).
-var _over: Node3D
-var _height: float
+## Whose lines, how high his head is and how far over it they stand (m).
+var _whose: Node3D
+var _head: float
+var _over: float
 ## The show's own chance: the fight's draws never hear of his lines.
 var _dice := SPOKEN.dice()
 var _left: float = 0.0
@@ -32,15 +33,16 @@ var _left: float = 0.0
 var _said: Dictionary[StringName, StringName] = {}
 
 
-## Said over `over`, `height` (m) above the floor.
-func _init(over: Node3D, height: float) -> void:
+## Said `over` (m) above the head of `whose`, `head` (m) up.
+func _init(whose: Node3D, head: float, over: float) -> void:
+	_whose = whose
+	_head = head
 	_over = over
-	_height = height
-	_label = LABEL.make(height)
+	_label = LABEL.make(head + over)
 	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_label.width = WIDTH
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	over.add_child(_label)
+	whose.add_child(_label)
 
 
 ## One of the moment's lines over his head for `seconds`, not the one it brought before in this fight.
@@ -72,6 +74,7 @@ func say_text(text_now: String, seconds: float) -> void:
 	_label.text = text_now
 	_label.visible = true
 	_left = seconds
+	_place()
 
 
 func text() -> String:
@@ -82,6 +85,13 @@ func tick(delta: float) -> void:
 	if _left <= 0.0:
 		return
 	_left -= delta
-	LABEL.place(_label, _over.global_position + Vector3.UP * _height)
+	_place()
 	if _left <= 0.0:
 		_label.visible = false
+
+
+## Over his head; on his podium by the far wall, with no room there, under his feet.
+func _place() -> void:
+	if _whose.is_inside_tree():
+		var feet := _whose.global_position
+		LABEL.place_clear(_label, feet + Vector3.UP * _head, _over, feet)

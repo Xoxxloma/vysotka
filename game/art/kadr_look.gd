@@ -17,7 +17,10 @@ const DESK := Vector3(2.8, 0.8, 0.9)
 const DESK_AT := Vector3(0.2, 0.4, 0.8)
 const DESK_SIDE := Vector3(0.9, 0.8, 2.0)
 const DESK_SIDE_AT := Vector3(-1.25, 0.4, -0.15)
-const LINE_HEIGHT := 4.1
+## His line's place: the free floor before the desk, this far from the hero's spot at it - over his head stand his
+## glass's sign and the HUD's row of the room.
+const LINE_BEFORE := 0.6
+const LINE_HEIGHT := 0.3
 const FLASH_SEC := 0.18
 
 var glass: MeshInstance3D

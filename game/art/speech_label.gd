@@ -5,6 +5,8 @@ extends RefCounted
 ## The view's margins a line keeps clear of, in shares of its size: the sides; the top - the HUD's row of the room.
 const SIDE := 0.02
 const TOP := 0.075
+## A line under the feet starts this far below them, in shares of its own height.
+const UNDER := 0.4
 
 
 static func make(height: float) -> Label3D:
@@ -27,18 +29,49 @@ static func place(line: Label3D, at: Vector3) -> void:
 	var camera := line.get_viewport().get_camera_3d()
 	if camera == null or camera.is_position_behind(at):
 		return
-	var view := line.get_viewport().get_visible_rect().size
-	var centre := camera.unproject_position(at)
-	var up := camera.global_basis.y
-	var px := centre.distance_to(camera.unproject_position(at + up))
-	var size := _size(line) * px
-	# Rows that end at its spot grow up off it, the others lie round it.
-	var up_from := size.y if line.vertical_alignment == VERTICAL_ALIGNMENT_BOTTOM else size.y * 0.5
-	var down := maxf(view.y * TOP - (centre.y - up_from), 0.0)
-	var aside := maxf(view.x * SIDE - (centre.x - size.x * 0.5), 0.0) - maxf(centre.x + size.x * 0.5 - view.x * (1.0 - SIDE), 0.0)
-	if down > 0.0 or aside != 0.0:
+	var box := _box(line, camera, at)
+	_shift(line, camera, at, Vector2(_aside(line, box), _down(line, box)))
+
+
+## `line` `over` (m) above a `head`; with no room there between the head and the view's top - under his `feet`: it
+## never lies across him.
+static func place_clear(line: Label3D, head: Vector3, over: float, feet: Vector3) -> void:
+	var at := head + Vector3.UP * over
+	var camera := line.get_viewport().get_camera_3d()
+	if camera != null and not camera.is_position_behind(at):
+		var box := _box(line, camera, at)
+		if box.end.y + _down(line, box) > camera.unproject_position(head).y:
+			line.global_position = feet
+			box = _box(line, camera, feet)
+			var below := camera.unproject_position(feet).y + box.size.y * UNDER - box.position.y
+			_shift(line, camera, feet, Vector2(_aside(line, box), below))
+			return
+	place(line, at)
+
+
+## How far down and aside (px) `box` moves to lie in the view.
+static func _down(line: Label3D, box: Rect2) -> float:
+	return maxf(line.get_viewport().get_visible_rect().size.y * TOP - box.position.y, 0.0)
+
+
+static func _aside(line: Label3D, box: Rect2) -> float:
+	var wide := line.get_viewport().get_visible_rect().size.x
+	return maxf(wide * SIDE - box.position.x, 0.0) - maxf(box.end.x - wide * (1.0 - SIDE), 0.0)
+
+
+static func _shift(line: Label3D, camera: Camera3D, at: Vector3, by: Vector2) -> void:
+	if by != Vector2.ZERO:
 		var depth := -(camera.global_transform.affine_inverse() * at).z
-		line.global_position = camera.project_position(centre + Vector2(aside, down), depth)
+		line.global_position = camera.project_position(camera.unproject_position(at) + by, depth)
+
+
+## The text's box on the screen (px) with the line at `at`: rows that end at its spot grow up off it, the others lie
+## round it.
+static func _box(line: Label3D, camera: Camera3D, at: Vector3) -> Rect2:
+	var centre := camera.unproject_position(at)
+	var size := _size(line) * centre.distance_to(camera.unproject_position(at + camera.global_basis.y))
+	var up_from := size.y if line.vertical_alignment == VERTICAL_ALIGNMENT_BOTTOM else size.y * 0.5
+	return Rect2(centre - Vector2(size.x * 0.5, up_from), size)
 
 
 ## The text's own size (m); the label's box is a ball round it, as it turns to the camera.

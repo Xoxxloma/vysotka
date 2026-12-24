@@ -355,8 +355,7 @@ func _physics_process(delta: float) -> void:
 	var step := WorldTime.delta(self, delta)
 	if look != null:
 		look.tick(step)
-		if look.line_text() != "":
-			SPEECH.place(look.line, global_position + Vector3.UP * LOOK.LINE_HEIGHT)
+		_place_line()
 	if moves != null and not _down:
 		moves.tick(step)
 	if fall != null:
@@ -621,6 +620,13 @@ func _die(_hit: HitInfo) -> void:
 func say(text: String, seconds: float) -> void:
 	if look != null:
 		look.say(text, seconds)
+		_place_line()
+
+
+## His line on the floor before his desk.
+func _place_line() -> void:
+	if line_text() != "" and is_inside_tree():
+		SPEECH.place(look.line, desk_front() + facing * LOOK.LINE_BEFORE + Vector3.UP * LOOK.LINE_HEIGHT)
 
 
 func line_text() -> String:

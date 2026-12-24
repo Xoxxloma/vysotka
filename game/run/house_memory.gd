@@ -4,6 +4,7 @@
 class_name HouseMemory
 extends Node
 
+const BOSS_MEMORY := preload("res://run/bosses/boss_memory.gd")
 const SECTION := "house"
 const RUNS_KEY := "runs"
 ## The answers' kinds (a boss's answer is of its id: BossDef.house_*).
@@ -159,11 +160,29 @@ static func answers(tiers: int, boss: BossDef) -> Array[Dictionary]:
 				if module != &"":
 					out.append({"kind": GUARD, "module": module, "line": StringName("HOUSE_GUARD_" + String(module).to_upper())})
 			BOSS:
-				# §8ц.8: the boss the last run reached - its answer, none without its flag.
-				var flag := boss_flag(boss.house_key) if boss != null and boss.house_key != "" else ""
-				if flag != "":
-					out.append({"kind": boss.id, boss.house_field: StringName(flag), "line": boss.house_line})
+				# §8ц.8: the boss the last run reached.
+				var answer := _boss_answer(boss)
+				if not answer.is_empty():
+					out.append(answer)
 	return out
+
+
+## The answer about `boss`: by the flag the house keeps of it, none without the flag; a boss with no flag of the
+## house's - by its last fight (§8ц.9), while the hero won it. {} none.
+static func _boss_answer(boss: BossDef) -> Dictionary:
+	if boss == null or boss.house_line == &"":
+		return {}
+	var flag := &""
+	if boss.house_key != "":
+		flag = StringName(boss_flag(boss.house_key))
+		if flag == &"":
+			return {}
+	else:
+		var fight := BOSS_MEMORY.last(boss.id)
+		if fight == null or not fight.won:
+			return {}
+		flag = fight.mark
+	return {"kind": boss.id, boss.house_field: flag, "line": boss.house_line}
 
 
 ## The summary's line of tier `tier`'s path `path` (HOUSE_PATH_*).

@@ -1,8 +1,10 @@
 ## Rules §8ц.1-2, §8ц.7: the house answers by the last fight with the Brigade: it opens with the formation that hurt
-## him most, its board «ОПЫТ УЧТЁН», and keeps this fight's worst one. How a fight ended: test_boss_memory.gd (§8ц.9).
+## him most, its board «ОПЫТ УЧТЁН», and keeps this fight's worst one; the Trio's line while he beat her
+## last. How a fight ended: test_boss_memory.gd (§8ц.9).
 extends TestCase
 
 const SOURCE := &"test_house_bosses"
+const MEMORY := preload("res://run/bosses/boss_memory.gd")
 ## §8ц.1: the Brigade's room keeps the formation that hurt most (BrigadeRoom.keep).
 const BRIGADE_ROOM := preload("res://run/bosses/brigade_room.gd")
 
@@ -54,6 +56,27 @@ func test_no_flag_or_the_house_off_no_answer() -> bool:
 	check_eq(_answers(2).size(), 1, "control: the flag answered")
 	_knob(&"house/enabled", 0.0)
 	check(_answers(2).is_empty(), "the house off: none")
+	return true
+
+
+func test_the_board_says_the_trio_remembers_while_the_hero_beat_her_last() -> bool:
+	_knob(&"house/enabled", 1.0)
+	HouseMemory.wipe()
+	MetaStore.wipe_section(MEMORY.SECTION)
+	var trio := TierDef.boss_def(TierDef.TRIO)
+	var run := RunState.new()
+	run.writes_progress = true
+	check(_answers(2).is_empty(), "§8ц.9 no fight with her yet: silence")
+	MEMORY.note(run, trio, true, &"cook")
+	var lines: Array = _answers(2).map(func(a: Dictionary) -> String: return Strings.of(StringName(a["line"])))
+	check_eq(lines, [Strings.of(&"HOUSE_BOSS1")], "he beat her last: the board says it")
+	MEMORY.note(run, trio, false, &"cook")
+	check(_answers(2).is_empty(), "she beat him last: silence")
+	MEMORY.note(run, trio, true, &"")
+	check_eq(_answers(2).size(), 1, "beaten again: said again")
+	_knob(&"house/enabled", 0.0)
+	check(_answers(2).is_empty(), "the house off: none")
+	MetaStore.wipe_section(MEMORY.SECTION)
 	return true
 
 

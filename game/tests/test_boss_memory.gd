@@ -203,6 +203,63 @@ func test_the_trio_speaks_by_the_head_that_ended_the_fight() -> bool:
 	return true
 
 
+func test_the_brigade_lies_while_its_foreman_speaks() -> bool:
+	var captions: Array[String] = []
+	var hear := func(text: String, _kind: StringName) -> void: captions.append(text)
+	await _start(TierDef.BRIGADE)
+	await _fight()
+	var brigade: Brigade = null
+	for enemy: Node3D in _director.ctx.waves.get_enemies():
+		if enemy is Brigade:
+			brigade = enemy as Brigade
+	check(brigade != null, "control: the Brigade")
+	if brigade == null:
+		return true
+	Events.caption_requested.connect(hear)
+	var its_id := brigade.get_instance_id()
+	var men := brigade.workers.duplicate()
+	var last := HitInfo.make(brigade.health.max_hp * 10.0, HitInfo.KIND_MELEE)
+	last.true_damage = true
+	brigade.workers[0].health.apply_hit(last)
+	var done := Strings.of(&"END_VICTORY")
+	var stood := 0.0
+	var won_at := -1.0
+	while is_instance_valid(brigade) and brigade.line_text() != "" and stood < 6.0:
+		var lying := men.all(func(man: Variant) -> bool: return is_instance_valid(man) and (man as BrigadeWorker).is_visible_in_tree())
+		if not lying or captions.has(done):
+			check(lying, "§8у.8 %.2f s: they lie while he speaks" % stood)
+			check(not captions.has(done), "§8с.1 %.2f s: no «ЯРУС ПРОЙДЕН» beside his words" % stood)
+			break
+		if won_at < 0.0 and _director.state == RunDirector.State.CLEARED:
+			won_at = stood
+			check(_director.services.bosses.trophy_pickup() != null, "its trophy as the tier is won, not after them")
+		await physics_frames(1)
+		stood += 1.0 / float(Engine.physics_ticks_per_second)
+	check(men.all(func(man: Variant) -> bool: return is_instance_valid(man)), "still there as he ends")
+	check(stood > 1.5 and won_at >= 0.0 and won_at < stood, "his word stood %.2f s, the tier won at %.2f" % [stood, won_at])
+	check(await _until(func() -> bool: return captions.has(done), 0.5), "his word over: «ЯРУС ПРОЙДЕН»")
+	check(await _until(func() -> bool: return not is_instance_id_valid(its_id), 1.0), "then they are gone")
+	Events.caption_requested.disconnect(hear)
+	return true
+
+
+func test_the_kadrovik_s_words_lie_under_the_room_s_row_and_his_sign() -> bool:
+	await _greeting(TierDef.KADROVIK)
+	var him: Kadrovik = null
+	for enemy: Node3D in _director.ctx.waves.get_enemies():
+		if enemy is Kadrovik:
+			him = enemy as Kadrovik
+	check(him != null, "control: he is at his desk")
+	if him == null:
+		return true
+	await physics_frames(2)
+	var camera := him.get_viewport().get_camera_3d()
+	var line := camera.unproject_position(him.look.line.global_position)
+	var desk := camera.unproject_position(him.desk_front())
+	check(line.y > desk.y and absf(line.x - desk.x) < 40.0, "§8яэ.4 on the floor before his desk: %s, the desk's front %s" % [line, desk])
+	return true
+
+
 func test_the_same_line_never_twice_running() -> bool:
 	for id: StringName in TIER_OF:
 		var boss := TierDef.boss_def(id)

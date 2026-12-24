@@ -59,6 +59,8 @@ const BAR_TITLE := &"HUD_BRIGADE"
 ## Its knobs' defaults (§8у.14: 3600 health; §8у.2-3).
 const TUNING: Dictionary[StringName, float] = {
 	&"t2boss/hp": 3600.0,
+	# §8у.8: its men down, they go away over this, the Brigade with them.
+	&"t2boss/vanish_sec": 0.4,
 	# §8у.14: a break lets in no Stakhanovite while this many stand (or come).
 	&"t2boss/extras_max": 3.0,
 	# Stakhanovites at every this-th break of phases 2-3.
@@ -224,6 +226,8 @@ var _line_left: float = 0.0
 var _said_any_break: bool = false
 var _fall_left: float = -1.0
 var _falling: bool = false
+## Its fall played through: what is left of its going away; -1 not yet.
+var _vanish_left: float = -1.0
 ## True once in the tree (_ready): before it, and freed without one, the bar is not its to tell.
 var _bar_told: bool = false
 var _left: float = 0.0
@@ -503,6 +507,9 @@ func _physics_process(delta: float) -> void:
 	_tick_line(delta)
 	if _falling:
 		_tick_fall(delta)
+		return
+	if _vanish_left >= 0.0:
+		_tick_vanish(delta)
 		return
 	if not is_active() or held:
 		return
@@ -1025,7 +1032,19 @@ func _tick_fall(delta: float) -> void:
 			chains[index].set_physics_process(false)
 	if _fall_left <= 0.0:
 		_falling = false
+		_vanish_left = maxf(tuned(&"t2boss/vanish_sec"), 0.0)
 		fell.emit()
+
+
+## Its men shrink away where they lie, as the other bosses go; then it is freed: nothing of it in the rooms after.
+func _tick_vanish(delta: float) -> void:
+	_vanish_left = maxf(_vanish_left - delta, 0.0)
+	var size := _vanish_left / maxf(tuned(&"t2boss/vanish_sec"), 0.01)
+	for worker: BrigadeWorker in workers:
+		if worker.visual != null:
+			worker.visual.scale = Vector3.ONE * clampf(size, 0.01, 1.0)
+	if _vanish_left <= 0.0:
+		queue_free()
 
 
 func _on_died(_hit: HitInfo) -> void:

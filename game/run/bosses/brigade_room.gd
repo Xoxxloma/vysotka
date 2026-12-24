@@ -95,6 +95,15 @@ func speak(text: String, seconds: float) -> Actor:
 	return _brigade
 
 
+## §8у.8: its men lie till its fall is played through.
+func fallen_body() -> Actor:
+	return _brigade if is_instance_valid(_brigade) and _brigade.health.is_dead() else null
+
+
+func says_last_word() -> bool:
+	return is_instance_valid(_brigade) and _brigade.is_falling() and _brigade.line_text() != ""
+
+
 ## §8у.13: its Stakhanovites (the role «shock»; creeps while there is none) let in by the ways in - §8у.14 no more
 ## than t2boss/extras_max of them alive or on their way in.
 func _call_in(count: int) -> void:

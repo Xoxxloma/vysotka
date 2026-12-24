@@ -131,6 +131,7 @@ func _take_model(scene: Node3D) -> void:
 		idle_animation = _named(IDLE_CLIP)
 	if library.has_animation(DEATH_CLIP):
 		death_animation = _named(DEATH_CLIP)
+		fit_death(DEATH_CLIP)
 	if library.has_animation(DEATH_CLIP) and library.has_animation(SAG_ARMS) and library.has_animation(IDLE_CLIP):
 		var key := "%s|%s" % [scene.scene_file_path, SAG_NAME]
 		if not _kept_clips.has(key):

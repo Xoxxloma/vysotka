@@ -189,7 +189,7 @@ func _ready() -> void:
 	blows = BLOWS.new(self)
 	duel = DUEL.new(self, steps, blows, _look, rng)
 	score = SCORE.new(self, steps, blows, _look, rng)
-	lines = LINES.new(self, _head() + LINE_OVER)
+	lines = LINES.new(self, _head(), LINE_OVER)
 	duel.forte_warned.connect(func() -> void: _say(LINES.FORTE))
 	if health != null:
 		health.pre_hit = _pre_hit

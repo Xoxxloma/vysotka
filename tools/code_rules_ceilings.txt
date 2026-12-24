@@ -2082,7 +2082,7 @@ test-only-api | game/enemies/inspector.gd | 3 | game-developer | step 6 | why: t
 test-only-api | game/enemies/jumper.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/enemies/kadr_circular.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/enemies/kadr_stamp.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
-test-only-api | game/enemies/kadrovik.gd | 2 | game-developer | step 6 | why: the tree's one row split per file, each at its count
+test-only-api | game/enemies/kadrovik.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/enemies/phantom.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/enemies/roof_beam.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/enemies/shooter.gd | 2 | game-developer | step 6 | why: the tree's one row split per file, each at its count

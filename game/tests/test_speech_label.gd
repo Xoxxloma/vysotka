@@ -31,6 +31,28 @@ func test_a_line_in_the_view_stays_over_him() -> bool:
 	return true
 
 
+## Rows of any number: over the head while there is room, else under the feet - across him never.
+func test_a_line_never_lies_across_him() -> bool:
+	await _spot(Vector3.ZERO)
+	var high := _camera.get_viewport().get_visible_rect().size.y
+	for feet: Vector3 in [Vector3.ZERO, Vector3(0.0, 0.0, -6.0), Vector3(0.0, 0.0, -9.0)]:
+		for text: String in [TEXT, TEXT + "\n" + TEXT]:
+			for tall: float in [2.0, 3.2, 4.5]:
+				var line := SPEECH.make(0.0)
+				add_node(line)
+				line.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+				line.text = text
+				var head := feet + Vector3.UP * tall
+				SPEECH.place_clear(line, head, 1.7, feet)
+				# The rows end at the line's spot and grow up off it.
+				var end := _camera.unproject_position(line.global_position).y
+				var over := end <= _camera.unproject_position(head).y
+				var under := end - _camera.unproject_position(feet).y > 0.0
+				check(over or under, "%s, %.1f m tall: clear of him" % [feet, tall])
+				check(end < high and end > high * SPEECH.TOP, "%s, %.1f m tall: in the view" % [feet, tall])
+	return true
+
+
 func test_a_line_past_the_view_s_edge_comes_in() -> bool:
 	var far := await _spot(Vector3(0.0, 4.0, -14.0))
 	check(far.y > SPEECH.TOP and far.y < 0.3, "by the far wall: under the room's row, near its top (%.2f)" % far.y)

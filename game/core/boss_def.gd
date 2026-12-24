@@ -46,7 +46,8 @@ var sign_key: StringName
 ## The trophies its fall gives (§8щ.1, ModuleDb's trophy rows' ids).
 var trophies: Array[StringName] = []
 ## §8ц.1-2: the flag of its last fight the house keeps - its key in the house's save (HouseMemory.keep_boss; "" none),
-## the field of the house's answer it fills and the answer's line.
+## the field of the house's answer it fills and the answer's line. A line with no key: the answer is its last fight won
+## (§8ц.9), the field - the fight's mark.
 var house_key: String
 var house_field: String
 var house_line: StringName
