@@ -368,6 +368,9 @@ const TROPHY_ROWS: Array[Dictionary] = [
 	{"id": &"mark", "title": "Метка", "short": "Метка", "boss": &"conductor",
 		"text": "Выстрел метит задетых на 3 с. По помеченным шанс крита выстрела и кулаков +25%.",
 		"effect": "res://drum/trophies/mark.gd"},
+	{"id": &"six_batons", "title": "Шесть палочек", "short": "Палочки", "boss": &"conductor",
+		"text": "Перепрошитый выстрел зажигает три палочки из шести: каждая даёт +4% урона, любой удар по тебе гасит все.",
+		"effect": "res://drum/trophies/six_batons.gd"},
 ]
 
 ## The modules and trophies given at run time (give(): the extension point of a new one, docs/engineering.md §14 П4),

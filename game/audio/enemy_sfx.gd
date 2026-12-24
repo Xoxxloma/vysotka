@@ -173,6 +173,7 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"trophy_arm": [1, W, 0.8, BLOWS, "brute_piston_hit"],
 	&"trophy_timpani": [3, W, 0.8, BLOWS, "brute_slam"],
 	&"trophy_mark": [3, W, 0.4, MARKS, "knife_hit"],
+	&"trophy_batons_out": [1, W, 0.8, BLOWS, "elite_shield_break"],
 	# Tier 4, the palace: each a broken instrument (docs/sound-bible.md).
 	&"corps_windup": [1, E, 0.8, BLOWS, ""],
 	&"corps_lunge": [1, E, 0.8, BLOWS, ""],

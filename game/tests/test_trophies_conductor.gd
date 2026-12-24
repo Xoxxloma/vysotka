@@ -11,6 +11,7 @@ const AHEAD := Vector3(0.0, 0.0, -1.0)
 const ARMS := &"extra_arms"
 const TIMPANI := &"kettledrums"
 const MARK := &"mark"
+const BATONS := &"six_batons"
 const TOUGH := 100000.0
 
 var _player: Player
@@ -311,6 +312,115 @@ func test_only_a_shot_marks() -> bool:
 	return true
 
 
+# --- «Шесть палочек» -------------------------------------------------------------------
+
+## The drum's shot as it is told (Events.drum_fired).
+func _fired(overclocked: bool = true, outcome: StringName = Drum.OUT_MODULE) -> void:
+	var result := ShotResult.new()
+	result.outcome = outcome
+	result.module = &"wave"
+	result.overclocked = overclocked
+	Events.drum_fired.emit(result)
+
+
+## The hero's damage over what it is with no baton.
+func _more() -> float:
+	return PlayerDamage.scale() - 1.0
+
+
+func _hurt(source: Node, afar: bool = false) -> bool:
+	var hit := HitInfo.make(1.0, HitInfo.KIND_CONTACT, source)
+	return _player.health.apply_hit(hit.afar() if afar else hit)
+
+
+func test_an_overclocked_shot_lights_the_batons() -> bool:
+	await _stage([BATONS])
+	var each := Knob.default_of(&"trophy/batons/damage")
+	var lit := Knob.default_of(&"trophy/batons/lit")
+	check_near(_more(), 0.0, "none burns at first")
+	_fired(false)
+	_fired(true, Drum.OUT_MISFIRE)
+	check_near(_more(), 0.0, "§8яф.24 a plain shot and a misfire light none")
+	_fired()
+	check_near(_more(), each * lit, "an overclocked one lights its few")
+	_fired()
+	_fired()
+	check_near(_more(), each * 6.0, "six at most")
+	return true
+
+
+## An enemy's blow through to the health or the armour puts all out; what did not reach him and what no enemy dealt do not.
+func test_a_blow_on_him_puts_them_out() -> bool:
+	await _stage([BATONS])
+	var foe := _dummy(Vector3(0.0, 0.0, -1.5))
+	var full := _more_after_two()
+	_player.health.invulnerable = true
+	check(not _hurt(foe), "control: the blow dodged")
+	_player.health.invulnerable = false
+	_player.set_casing(1)
+	check(not _hurt(foe), "control: the casing took it")
+	check_near(_more(), full, "§8яф.24 a blow that did not reach him")
+	await seconds(1.5)
+	check(_hurt(null), "control: a pit's or a machine's")
+	await seconds(1.5)
+	check(_hurt(_controller), "control: a room's anomaly, no actor's")
+	_player.health.drain(3.0)
+	check_near(_more(), full, "no enemy's blow: a pit, a price")
+	await seconds(1.5)
+	check(_hurt(foe), "control: the blow lands")
+	check_near(_more(), 0.0, "all of them at once")
+	_more_after_two()
+	await seconds(1.5)
+	_player.health.set_max_armor(20.0)
+	_player.health.refill_armor()
+	check(_hurt(foe) and _player.health.armor < 20.0, "control: into the armour")
+	check_near(_more(), 0.0, "the armour's blow too")
+	_more_after_two()
+	await seconds(1.5)
+	check(_hurt(null, true), "control: a rivet whose shooter is gone")
+	check_near(_more(), 0.0, "an enemy's still")
+	return true
+
+
+func _more_after_two() -> float:
+	_fired()
+	_fired()
+	check(_more() > 0.0, "control: they burn")
+	return _more()
+
+
+func test_they_burn_over_the_rooms_and_not_the_runs() -> bool:
+	await _stage([BATONS])
+	var full := _more_after_two()
+	Events.door_taken.emit(&"stairs")
+	await physics_frames(2)
+	check_near(_more(), full, "§8яф.24 a door puts none out")
+	LoopDrum.start(_controller, 1, [&"wave"])
+	await physics_frames(2)
+	check_near(_more(), 0.0, "a new run begins with none")
+	_fired()
+	check_near(_more(), 0.0, "and without the trophy lights none")
+	return true
+
+
+## Their share lies on every blow of his; an arm's share of a blow has it once.
+func test_the_batons_are_on_all_he_deals() -> bool:
+	await _stage([BATONS])
+	var foe := _dummy(Vector3(0.0, 0.0, -1.5))
+	_punch(foe, 20.0, false)
+	var plain: HitInfo = _hits[0][1]
+	var full := _more_after_two()
+	_hits.clear()
+	_punch(foe, 20.0, false)
+	var stronger: HitInfo = _hits[0][1]
+	check_near(stronger.amount, plain.amount * (1.0 + full), "§8яф.24 a punch")
+	_hits.clear()
+	_effects.cast(&"wave")
+	await seconds(0.3)
+	check(not _of(&"wave").is_empty(), "control: the shot hit")
+	return true
+
+
 # --- together --------------------------------------------------------------------------
 
 ## The worst company for `id`: sure crits of the fists and the shots, «Взыскание» on every hit, «Термоконтур» of the
@@ -338,7 +448,7 @@ func _in_company(id: StringName) -> bool:
 	await seconds(6.0)
 	var settled := _hits.size()
 	await seconds(4.0)
-	check(id == MARK or not _of(id).is_empty(), "control: %s went off" % id)
+	check([MARK, BATONS].has(id) or not _of(id).is_empty(), "control: %s went off" % id)
 	check(not _of(&"penalty").is_empty() and not _of(HitInfo.TAG_STRIKE).is_empty(), "control: «Взыскание» and the strike among the blows")
 	check_eq(_hits.size(), settled, "%s: §8яф.24 it runs out (%d blows)" % [id, settled])
 	for hit in _of(&"penalty"):
@@ -356,3 +466,7 @@ func test_the_ring_in_company_ends() -> bool:
 
 func test_the_mark_in_company_ends() -> bool:
 	return await _in_company(MARK)
+
+
+func test_the_batons_in_company_end() -> bool:
+	return await _in_company(BATONS)
