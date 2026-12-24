@@ -56,7 +56,7 @@ func test_a_new_set_plays_through_its_tier() -> bool:
 	check_eq(director.run.level, TIER, "control: the tier given the set")
 	var plain: StringName = director.run.music.get(NUMBER, &"")
 	check(given.plain.has(plain), "one of its ordinary tracks picked (`%s`)" % plain)
-	var met := {false: 0, true: 0}
+	var met: Dictionary[bool, int] = {false: 0, true: 0}
 	for _step: int in 8:
 		var info := director.room_info()
 		if director.state == RunDirector.State.FIGHT and not info.chief:

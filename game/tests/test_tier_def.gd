@@ -138,8 +138,8 @@ func test_the_scaled_keys_are_the_roles_own() -> bool:
 
 
 ## Outside the run a level reads its tier the same for run/tiers 2..4, the roof on: §13.11 its fights tier 1's,
-## tier 2's, tier 3's tracks (tier 4 tier 3's until its own), the roof's tier 2's; a boss room
-## the Triple-Faced's on tier 1, the Kadrovik's on tier 3, else the tier's first track; §8яп.2 the event
+## tier 2's, tier 3's, tier 4's tracks, the roof's tier 2's; a boss room its boss's own, the roof's the tier's
+## first track; §8яп.2 the event
 ## room the vestibule on tier 1, the checkpoint from tier 2, a neighbour's own room (§8яр.1) the workshops' from
 ## tier 2; the crowding's places tier 1's, the workshops' (t2_) from tier 2; §8яу.5 an augment overclocked by
 ## aug/overclock_t1 on tier 1, aug/overclock_t2 from tier 2.
@@ -152,9 +152,9 @@ func test_a_level_plays_and_dresses_as_its_tier() -> bool:
 		for level: int in range(1, tiers + 2):
 			var at := "run/tiers %d, level %d" % [tiers, level]
 			var roof := level > tiers
-			var first := &"tier1_fight" if level == 1 else &"tier2_fight" if level == 2 or roof else &"tier3_fight"
+			var first := &"tier2_fight" if roof else StringName("tier%d_fight" % level)
 			check_eq(MusicVariants.set_of(level).first(), first, at + ": its fights' tracks")
-			var boss := &"trio_boss" if level == 1 else &"brigade_boss" if level == 2 and not roof else &"kadrovik_boss" if level == 3 and not roof else first
+			var boss: StringName = first if roof else [&"trio_boss", &"brigade_boss", &"kadrovik_boss", &"conductor_boss"][level - 1]
 			# Its boss's room tells its track (BossRoom.track: its BossDef's).
 			var room := Contracts.room({"level": level, "type": Tiers.BOSS, "layout": &"boss_hall", "boss_track": Tiers.def(level).boss.track})
 			check_eq(MusicDirector.track_for(false, true, null, room), boss, at + ": its boss room's track")
@@ -182,8 +182,8 @@ func test_a_level_plays_and_dresses_as_its_tier() -> bool:
 func test_a_levels_music_rooms_and_overclock_are_its_def() -> bool:
 	Tuning.add_modifier(SOURCE, &"run/roof", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, &"run/tiers", Tuning.Op.SET, 4.0)
-	var music: Array[StringName] = [&"tier1_fight", &"tier2_fight", &"tier3_fight", &"tier3_fight", &"tier2_fight"]
-	var boss: Array[StringName] = [&"trio_boss", &"brigade_boss", &"kadrovik_boss", &"", &""]
+	var music: Array[StringName] = [&"tier1_fight", &"tier2_fight", &"tier3_fight", &"tier4_fight", &"tier2_fight"]
+	var boss: Array[StringName] = [&"trio_boss", &"brigade_boss", &"kadrovik_boss", &"conductor_boss", &""]
 	for level: int in range(1, 6):
 		var def := Tiers.def(level)
 		check_eq(def.music, music[level - 1], "level %d: its fights' tracks' set (its first)" % level)

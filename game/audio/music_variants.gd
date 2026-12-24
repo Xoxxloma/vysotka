@@ -24,6 +24,10 @@ const SETS: Dictionary[int, Dictionary] = {
 		"plain": [&"tier3_fight", &"tier3_fight_clockwork"], "crowd": &"tier3_fight_industrial",
 		"memory": MusicSet.Memory.NONE,
 	},
+	4: {
+		"plain": [&"tier4_fight", &"tier4_fight_aria"], "crowd": &"tier4_crowd",
+		"memory": MusicSet.Memory.OWN,
+	},
 }
 ## The set of a level whose TierDef.music begins none of SETS.
 const OTHER := 2

@@ -52,7 +52,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 	},
 	T4_STUB: {
 		"id": T4_STUB, "name_key": &"", "role": &"", "scene": "", "room": "res://run/bosses/stand_in_room.gd",
-		"arena": &"t4_pillar_hall", "intro": "", "track": &"", "board": &"T4_STUB", "sign_key": &"ROUTE_T4_BOSS",
+		"arena": &"t4_pillar_hall", "intro": "", "track": &"conductor_boss", "board": &"T4_STUB", "sign_key": &"ROUTE_T4_BOSS",
 		"trophies": [],
 		"house_key": "", "house_field": "", "house_line": &"",
 	},
@@ -162,7 +162,7 @@ const TABLE: Dictionary[int, Dictionary] = {
 		"decrees_own_count": true, "decrees_apart": false,
 		"auditor": Roles.VIOLIN, "house_paths": {&"stairs": "T4_THEATRE", &"vent": "T4_BACKSTAGE", &"flats": "T4_PARADE"},
 		"postal": false, "machines": false, "vent_roles": true,
-		"music": &"tier3_fight", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
+		"music": &"tier4_fight", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
 		"force": PALACE_FORCE, "vent_force": OFFICE_FORCE, "heavy": Roles.NOMENKLATURA, "heavy_cramped": Roles.DEPARTMENT, "mass": Roles.CORPS,
 		"boss_stage": Tiers.STAIRS,
 		"pools": {
@@ -241,8 +241,7 @@ var postal: bool
 var machines: bool
 ## Its vents' rooms get the room's roles (§8яэ.1: _workshop_roles); tier 2's vents tier 1's tables (§8яв.2г).
 var vent_roles: bool
-## The first track of the fights' tracks it plays (§13.11: MusicVariants' set of it; tier 4 tier 3's till its own
-## music, the roof tier 2's).
+## The first track of the fights' tracks it plays (§13.11: MusicVariants' set of it; the roof tier 2's).
 var music: StringName = &"tier1_fight"
 ## Its small rooms (the event room, the crowding's places) are the workshops' (§8с.4, t2_): from tier 2.
 var workshop_rooms: bool = false

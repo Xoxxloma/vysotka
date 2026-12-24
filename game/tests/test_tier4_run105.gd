@@ -217,7 +217,7 @@ func test_tier_4_places_and_texts() -> bool:
 	check_eq(HouseMemory.path_line(&"flats", 2), &"HOUSE_PATH_T2_STORE", "tier 2's as before")
 	for set_name: StringName in [&"T4_STAIRS", &"T4_HALL", &"T4_STUB"]:
 		check(not LedBoard.set_text(set_name).is_empty(), "the notices of %s" % set_name)
-	check_eq(MusicVariants.set_of(4).number, 3, "tier 4 plays tier 3's tracks till its own (105.17)")
+	check_eq(MusicVariants.set_of(4).first(), &"tier4_fight", "§13.11 tier 4 plays its own tracks")
 	check_eq(MusicVariants.set_of(5).number, 2, "the roof tier 2's as before")
 	var bosses: Array = SUMMARY.of({"rooms": [{"tier_type": "boss", "tier": 4, "template": "t4_pillar_hall"}]})["bosses"]
 	check_eq(str(bosses[0]["boss"]) if not bosses.is_empty() else "", "t4stub", "the record names tier 4's boss its stub")
@@ -276,6 +276,7 @@ func test_tier_4_stub_leads_to_the_roof() -> bool:
 	check_eq(_arena.layout.id, RoomTemplates.T4_BOSS, "the stand-in's palace hall")
 	check(tree.get_nodes_in_group(Brigade.GROUP).is_empty() and _director.host() == null, "no Brigade, no Host")
 	check_eq(_director.board_set(), &"T4_STUB", "«заглушка» on the boards")
+	check_eq(MusicDirector.track_for(false, true, null, _director.room_info()), &"conductor_boss", "§13.11 its fight plays the Conductor's waltz")
 	check(_director.services.rooms.room_waves.size() >= 3, "a horde's waves: %d" % _director.services.rooms.room_waves.size())
 	check(_low_roles_in(_director.services.rooms.room_waves).is_empty(), "no role of tiers 1-2: %s" % [_director.services.rooms.room_waves])
 	check(not _director.is_last_boss(), "not the run's last boss")
