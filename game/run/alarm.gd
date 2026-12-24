@@ -26,9 +26,11 @@ const TUNING: Dictionary[StringName, float] = {
 const FORCE := &"alarm/force"
 const COUNT_KEY := &"wave/count_scale"
 const NEXT_KEY := &"tier/wave_next_share"
-## The save's section (MetaStore.section_value): "t<tier>" -> [level, wins, deaths in a row, its boss won once].
+## The save's section (MetaStore.section_value): "t<tier>" -> [level, wins, deaths in a row, its boss won once, then
+## the change not told yet: the level it was, its cause (NO_NEWS none)].
 const SECTION := "alarm"
-const KEPT := 4
+const KEPT := 6
+const NO_NEWS := -1
 
 
 static func tuned(key: StringName) -> float:
@@ -55,12 +57,26 @@ static func saved(tier: int) -> TierAlarm:
 			out.wins = maxi(row[1], 0)
 			out.deaths = maxi(row[2], 0)
 			out.beaten = row[3] > 0
+			if row[5] != NO_NEWS:
+				out.news = AlarmChange.of(tier, row[4], out.level, row[5] as AlarmChange.Cause)
 	return _told(out)
 
 
 static func keep(alarm: TierAlarm) -> void:
-	MetaStore.set_section_value(SECTION, "t%d" % alarm.tier,
-		PackedInt32Array([alarm.level, alarm.wins, alarm.deaths, 1 if alarm.beaten else 0]))
+	var news := alarm.news
+	MetaStore.set_section_value(SECTION, "t%d" % alarm.tier, PackedInt32Array([
+		alarm.level, alarm.wins, alarm.deaths, 1 if alarm.beaten else 0,
+		news.was if news != null else alarm.level, int(news.cause) if news != null else NO_NEWS]))
+
+
+## The player was told of the changes (TierAlarm.news of saved()): none is left untold. A change waits in the save for
+## it - a fall comes with a death, the shelter that tells of it is another scene.
+static func shown() -> void:
+	for tier in range(1, Tiers.MOST + 1):
+		var alarm := saved(tier)
+		if alarm.news != null:
+			alarm.news = null
+			keep(alarm)
 
 
 # --- the levels ---------------------------------------------------------------------------------------------------
@@ -123,11 +139,12 @@ func win(run: RunState) -> void:
 		if alarm.wins >= _wins_per_level():
 			alarm.wins = 0
 			alarm.level += 1
-	keep(alarm)
 	if alarm.level > was:
-		changed.emit(AlarmChange.of(alarm.tier, was, alarm.level, AlarmChange.Cause.RISE))
+		_tell(alarm, AlarmChange.of(alarm.tier, was, alarm.level, AlarmChange.Cause.RISE))
 	elif first:
-		changed.emit(AlarmChange.of(alarm.tier, was, was, AlarmChange.Cause.FIRST_WIN))
+		_tell(alarm, AlarmChange.of(alarm.tier, was, was, AlarmChange.Cause.FIRST_WIN))
+	else:
+		keep(alarm)
 
 
 ## `run`'s hero died on its tier, in a room or at its boss's: `alarm/decay_deaths` in a row take a level off, never
@@ -143,9 +160,30 @@ func death(run: RunState) -> void:
 		alarm.level -= 1
 		alarm.wins = 0
 		alarm.deaths = 0
-	keep(alarm)
 	if alarm.level < was:
-		changed.emit(AlarmChange.of(alarm.tier, was, alarm.level, AlarmChange.Cause.FALL))
+		_tell(alarm, AlarmChange.of(alarm.tier, was, alarm.level, AlarmChange.Cause.FALL))
+	else:
+		keep(alarm)
+
+
+## `alarm` changed by `change`: kept with it till the player is told, and told of now.
+func _tell(alarm: TierAlarm, change: AlarmChange) -> void:
+	alarm.news = _with(alarm.news, change)
+	keep(alarm)
+	changed.emit(change)
+
+
+## The changes `before` (null none) and `change` after it as one: from the level the player knows to the one now; back
+## at it - only a first win is still news (null none).
+static func _with(before: AlarmChange, change: AlarmChange) -> AlarmChange:
+	if before == null:
+		return change
+	if change.now != before.was:
+		var cause := AlarmChange.Cause.RISE if change.now > before.was else AlarmChange.Cause.FALL
+		return AlarmChange.of(change.tier, before.was, change.now, cause)
+	if before.cause == AlarmChange.Cause.FIRST_WIN or change.cause == AlarmChange.Cause.FIRST_WIN:
+		return AlarmChange.of(change.tier, change.now, change.now, AlarmChange.Cause.FIRST_WIN)
+	return null
 
 
 ## The save's alarm a win or a death of `run` counts on; null - none: no progress of its own (RunState.writes_progress)

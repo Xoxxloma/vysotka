@@ -15,3 +15,5 @@ var deaths: int = 0
 var beaten: bool = false
 ## The wins over its boss left to the next level; 0 at the cap.
 var to_next: int = 0
+## What changed in it since the player was last told (run/alarm.gd shown()); null nothing.
+var news: AlarmChange = null

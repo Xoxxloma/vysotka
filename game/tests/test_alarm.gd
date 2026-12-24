@@ -125,6 +125,29 @@ func test_the_deaths_in_a_row_lower_it_never_below_the_base() -> bool:
 	return true
 
 
+## The change the player has not been told of yet waits in the save: a fall comes with a death, the shelter after it is
+## another scene. Several before he is told - from the level he knows to the one now.
+func test_a_change_waits_in_the_save_till_it_is_shown() -> bool:
+	var alarm := _alarm()
+	check(ALARM.saved(2).news == null, "a new game: nothing to tell")
+	_win(alarm, 2)
+	var news := ALARM.saved(2).news
+	check(news != null and news.cause == AlarmChange.Cause.FIRST_WIN, "the first win waits")
+	check(ALARM.saved(1).news == null, "of its own tier")
+	_win(alarm, 2, _per_level() * ALARM.cap() - 1)
+	news = ALARM.saved(2).news
+	check(news != null and news.was == 0 and news.now == ALARM.cap() and news.cause == AlarmChange.Cause.RISE, "two rises unseen: one, from the level he knows")
+	ALARM.shown()
+	check(ALARM.saved(2).news == null, "shown: nothing left to tell")
+	check_eq([ALARM.saved(2).level, ALARM.saved(2).beaten], [ALARM.cap(), true], "the alarm itself as it was")
+	_die(alarm, 2, _row())
+	news = ALARM.saved(2).news
+	check(news != null and news.was == ALARM.cap() and news.now == ALARM.cap() - 1 and news.cause == AlarmChange.Cause.FALL, "a fall waits for the shelter")
+	_win(alarm, 2, _per_level())
+	check(ALARM.saved(2).news == null, "back at the level he knows before he was told: nothing to tell")
+	return true
+
+
 ## The roof is no tier: its win and its deaths are nobody's; it stands on the top tier's alarm.
 func test_the_roof_counts_nothing() -> bool:
 	var alarm := _alarm()
