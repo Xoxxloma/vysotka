@@ -92,6 +92,8 @@ const HERO_WORLD := preload("res://audio/hero_world_sounds.gd")
 const HIT_SOUNDS: Dictionary[StringName, StringName] = {HitInfo.TAG_CHARGE: &"cleaner_charge_hit"}
 ## The 8-bit synth's stand-ins (§13.9) of a body's own sounds it asks by id (Events.sfx): a piston's hiss.
 const SYNTH_OF: Dictionary[StringName, StringName] = {&"brute_charge_windup": &"hiss", &"brute_piston_windup": &"hiss"}
+## A blow a rule from outside took a part of (HitInfo.muffled): the thud of a blow that does no harm, on the body.
+const DULL_BLOW := &"core_no_damage"
 ## §13.8: the strong strike's targets of this blow whose armour held - their steel rang; the strike's own
 ## sound for the rest only.
 var _strike_on_armour: int = 0
@@ -343,12 +345,15 @@ func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
 		# strong strike's other targets are its own sound (_on_struck).
 		var armour := (enemy as Enemy).guard_of(BruteArmor) as BruteArmor if is_instance_valid(enemy) and enemy is Enemy else null
 		var held := armour != null and armour.is_intact()
+		var dull := hit.muffled and not held
 		if held:
 			files.play(&"brute_armor_hit", enemy.global_position)
+		elif dull:
+			files.play(DULL_BLOW, enemy.global_position)
 		if hit.tag == Strike.TAG:
 			_strike_on_armour += 1 if held else 0
 			return
-		if not held:
+		if not held and not dull:
 			# The series' finishing blow its own, the fist's till its file.
 			if hit.tag != Fists.FINISHER_TAG or not files.play(&"finisher_hit"):
 				files.play(&"fist_hit")

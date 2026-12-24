@@ -57,6 +57,9 @@ var trophy: StringName = &""
 ## A blow from a distance - a beam, a projectile, a zone on the floor - not one from close by: «Колючка» never
 ## answers it (§8яо.3). Its maker says so (afar()).
 var from_afar: bool = false
+## A rule from outside (Health.add_hit_interceptor: a room's law) took a part of it: it lands dull - a thud in place
+## of the fist's ring (AudioDirector), no white flash on the body (Enemy). The rule that scales `amount` says so.
+var muffled: bool = false
 
 
 static func make(

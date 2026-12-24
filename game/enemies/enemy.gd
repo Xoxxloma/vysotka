@@ -1096,7 +1096,7 @@ func _on_damaged(hit: HitInfo) -> void:
 		_flight.blame(hit.kind, hit.source, hit.tag == HitInfo.TAG_STRIKE or hit.strike_push)
 	# The strong strike pushes with its own scale (rules §8в.1: the brute ×0.5).
 	_push(hit.direction * hit.knockback, _strike_knockback_scale() if hit.tag == HitInfo.TAG_STRIKE or hit.strike_push else push_scale())
-	if flash_mesh != null:
+	if flash_mesh != null and not hit.muffled:
 		flash_mesh.material_override = _flash_material
 		_flash_left = FLASH_SEC
 	_on_hit_taken(hit)

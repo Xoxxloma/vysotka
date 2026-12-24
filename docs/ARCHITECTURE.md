@@ -81,7 +81,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
      -> Health.damaged / Health.died   (+ Hurtbox.hit_received)
 ```
 
-- `HitInfo` (`game/core/hit_info.gd`): `amount`, `kind`, `source`, `direction`, `knockback`, `tag` (id каморы, `&"shaft"`, теги атак врагов), `true_damage`, `non_lethal`, `armor_taken`.
+- `HitInfo` (`game/core/hit_info.gd`): `amount`, `kind`, `source`, `direction`, `knockback`, `tag` (id каморы, `&"shaft"`, теги атак врагов), `true_damage`, `non_lethal`, `armor_taken`, `muffled` (часть урона снял перехват извне: удар звучит глухо, без вспышки; ставит сам перехват).
 - Виды: `KIND_MELEE` — кулаки, `KIND_THROW` — брошенное тело (аугментация «Чапаев»; бросок героя удалён, задание 111), `KIND_DRUM` — выстрел каморы, `KIND_GLITCH` — сбой, `KIND_CONTACT` и `KIND_AREA` — атаки врагов.
 - **Любой урон героя по врагам — через `PlayerDamage.hit(...)`** (`game/combat/player_damage.gd`): умножает на `player/damage_scale` и отброс на `player/knockback_scale`. Психоз и прочее меняют урон только модификаторами `Tuning`.
 - `Health` — единственное место, где меняется здоровье, и **броня** (`armor`, `max_armor`, `refill_armor`, сигнал `armor_changed`; удар, целиком принятый бронёй, всё равно «прошёл»). `Health.dodged` / `note_dodged` — уклонения.
