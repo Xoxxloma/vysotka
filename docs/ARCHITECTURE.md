@@ -175,6 +175,17 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 - `Door` — проём с подписью и зона входа; срабатывает толчком к стене (0.15 с), `Input` сама не читает.
 - Подвал как комната — `Basement` (геометрия, места троих); убежище — в `game/run/shelter/`.
 
+## Как добавить вещь (задание 112: одна строка на место, пробы расширения `game/tests/extension/`)
+
+- **Модуль барабана:** строка `ModuleDef` в `ModuleDb` (стиль, звук, прицел, уровни, оглушение 3-го уровня, свой каст, тексты карты) + файл эффекта `drum/effects/<id>.gd` от `ModuleEffect`; в рантайме — `ModuleDb.give/take`.
+- **Босс:** строка `BossDef` в `TierDef.BOSSES` (роль и сцена тела, комната, арена, вступление, трек, табло, знак, трофеи, ответ Дома) + тело (`Actor` с `Traits.BOSS_BODY`) + комната `run/bosses/<id>_room.gd` от `BossRoom` (хуки) + вступление от `BossEntrance` по `BossDef.intro`; в рантайме — `TierDef.give_boss/take_boss`.
+- **Враг (роль):** скрипт от `Enemy` со своими `TUNING`/`KNOB_TRAITS` (ярус масштабирует по свойству), сцена от `enemies/enemy_base.tscn`; одна строка в `Roles.TABLE` — сцена, скрипт, ярус, вид и `{slot, traits, card, death, mix, most, from}`; строки `CARD_<card>_*`, звуки смерти. В рантайме — `Roles.give/take`. Ярус 2 (цеха, `Workforce`) — данные яруса по §8яв.
+- **Постановление:** `run/decrees/<id>.gd` от `Decree` (хуки, `const ORDER`, при запрете `const NOT_ON`, `const KNOBS`) + id в `decrees` строки своего яруса `TierDef.TABLE`; строки `DECREE_<ID>_*`, две иконки. В рантайме — `TierDef.give_decree/take_decree`.
+- **Ручка:** строка в `TUNING*` владельца, чтение `Tuning.f(key, TUNING[key])`; если ярус масштабирует её как здоровье/удар врага — свойство в `KNOB_TRAITS*` скрипта роли. F1 и `Knob.default_of` найдут её сами; владелец вне игры — `Knob.give/take`.
+- **Комната/место:** описание формы в реестре форм комнат (`RoomForms.add/remove` в рантайме) — по пробе «новая комната».
+- **Экран выбора:** служба делает заявку `Offer` (или наследника) и шлёт `offer_due`; строка «вид → экран» в `ui/screens.gd`; экран — наследник `OfferScreen` (`show_offer`, `back`, `ModalHold`, свойства `covers/mutes_world/over_hint`). В рантайме — `screens.give/take`.
+- **Карта:** по пробе «новая карта» (`tests/extension/test_extension_card.gd`).
+
 ## Барабан и психоз (`game/drum/`)
 
 В коде «модуль», в тексте для игрока — «камора». Модели без узлов и без времени, тестируются напрямую:
