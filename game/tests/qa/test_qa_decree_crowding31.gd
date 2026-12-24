@@ -22,12 +22,6 @@ const SEEDS_TRIED := 8
 var _announced: Array = []
 
 
-## ДЕФЕКТ Q-48 до починки: засада (§8ж.1, `tier/ambush` 1) - одна волна, а жильцы «Уплотнения» (§8ям.7)
-## входят со второй и в засаде не входят вовсе; тест держит правило в стычке из двух волн.
-func pinned() -> Dictionary:
-	return super().merged({&"tier/ambush": 0.0})
-
-
 ## By the rule's text: each tier's small rooms by their path, ~60 % of that path's ordinary pool on that tier.
 func test_the_small_rooms_by_their_path_and_tier() -> bool:
 	var decree := Decree.make(&"crowding")
@@ -184,7 +178,8 @@ func _on_announced(at: Vector3, kind: StringName) -> void:
 ## The first fighting room of `tier` of `run_seed` (crowded: decree/force 2), its waves let come, each enemy
 ## killed as it comes (keep: a creep standing in a corner till the last resident is sent): {path, decree,
 ## template, small (the decree's templates for the path), area, due, total (the keeper not counted), wave2 (s
-## from the room's start), sends [{at, kind (of its way, "?" unknown), role, in (s, -1 never seen)}],
+## from the room's start; the ambush's: where its second would have come), sends [{at, kind (of its way, "?"
+## unknown), role, in (s, -1 never seen)}],
 ## door_ways, empty_waits (s from the room left empty with the waves over to a send), cleared_at, moved_in}.
 func _walk_room(run_seed: int, tier: int, crowded: bool, keep: bool, burst: bool = false) -> Dictionary:
 	var knobs := KNOBS.duplicate()
@@ -231,8 +226,6 @@ func _walk_room(run_seed: int, tier: int, crowded: bool, keep: bool, burst: bool
 		await physics_frames(1)
 		frames += 1
 		var now := clock.now - started
-		if float(out["wave2"]) < 0.0 and int(waves.wave_index) >= 1:
-			out["wave2"] = now
 		if decree != null and is_instance_valid(decree):
 			var sent := int(decree.get(&"sent"))
 			while last_sent < sent:
@@ -263,6 +256,7 @@ func _walk_room(run_seed: int, tier: int, crowded: bool, keep: bool, burst: bool
 		for enemy in waves.get_enemies():
 			if is_instance_valid(enemy) and enemy is Enemy and (enemy as Enemy).is_active() and enemy.get_instance_id() != keeper_id:
 				kill(enemy)
+		_note_wave2(out, now)
 	if director.state != RunDirector.State.FIGHT:
 		out["cleared_at"] = clock.now - started
 	out["total"] = seen.size()
@@ -271,6 +265,22 @@ func _walk_room(run_seed: int, tier: int, crowded: bool, keep: bool, burst: bool
 	out["moved_in"] = _moved_in(decree, crowded)
 	await finish()
 	return out
+
+
+## The second wave's moment (s from the room's start) into `out` once: its start; §8ж.1, the ambush has none - where
+## it would have come (§8ж.2). Asked after the frame's kills, before the next frame sends anyone.
+func _note_wave2(out: Dictionary, now: float) -> void:
+	if float(out["wave2"]) < 0.0 and (int(waves.wave_index) >= 1 or _ambush_due(now)):
+		out["wave2"] = now
+
+
+## §8ж.1-2: a room of one wave (the ambush) is where its second would have come - no more than 1 -
+## `tier/wave_next_share` of it alive (the ones still on their way counted), or `tier/wave_timeout` past.
+func _ambush_due(now: float) -> bool:
+	if int(waves.wave_count) != 1 or waves.wave_size() <= 0:
+		return false
+	var alive_share := 1.0 - game_knob(&"tier/wave_next_share")
+	return waves.wave_alive_count() <= alive_share * waves.wave_size() + 0.0001 or now >= game_knob(&"tier/wave_timeout")
 
 
 ## A creep standing in a corner of the room (no target): the room never empty while he lives.

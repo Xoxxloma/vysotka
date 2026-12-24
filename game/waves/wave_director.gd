@@ -403,6 +403,15 @@ func _thinned_enough() -> bool:
 	return wave_alive_count() <= share * _wave_size + 0.0001
 
 
+## §8ж.2: the current wave is where the next one would come - thinned to its share (`_thinned_enough`) or past its
+## timeout - asked of the room's last wave too, by a rule tied to «the second wave» in a room of one (the ambush's,
+## §8ж.1: the crowding's tenants, §8ям.7). The room's last wave only: before it the waves move on by themselves.
+func next_due() -> bool:
+	if _state != State.FIGHTING or wave_index < 0 or wave_index < wave_count - 1:
+		return false
+	return _thinned_enough() or _wave_time >= _timeout()
+
+
 ## True while an enemy of the current wave made from one of `scenes` is alive or still to come.
 func _any_alive_of(scenes: Array[PackedScene]) -> bool:
 	if scenes.is_empty():

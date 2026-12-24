@@ -1,6 +1,7 @@
 ## «Уплотнение» (rules §8ям.7), tier 1 on: a small room with an ordinary room's enemies, and while it fights
 ## `decree/crowding_extra` tenants of the tier's ordinary role are moved in through its doors - by default all
-## at once as the second wave comes (`decree/crowding_burst`). The room clears only once they are in and down.
+## at once as the second wave comes (`decree/crowding_burst`); in a room of one wave (the ambush) where the second would
+## come (§8ж.2: its share killed or its timeout). The room clears only once they are in and down.
 extends Decree
 
 ## §8ям.4: its place in the decrees' order (`decree/force` 2).
@@ -59,7 +60,7 @@ func all_sent() -> bool:
 	return sent >= due
 
 
-## The room's second wave comes: the first tenant now - all of them, crushing in (burst).
+## The room's second wave comes: the first tenant now - all of them, crushing in (burst). A room of one: tick().
 func _on_wave_started(index: int, _total: int) -> void:
 	if index >= 1 and not _moving:
 		_moving = true
@@ -77,8 +78,14 @@ func tick(delta: float) -> void:
 	delta *= WorldTime.of(self)  # §8яо.2: its tenants come in at the world's pace (Четвёртое измерение)
 	if sent >= due:
 		return
-	# The waves over and nobody in the room (nor on the way) - the next one at once;
-	# a room of one wave too.
+	# A room of one wave (the ambush, §8ж.1) has no second: they come where it would have come (§8ж.2).
+	if not _moving and _one_wave() and waves.next_due():
+		_moving = true
+		_gap_left = 0.0
+		if bursts():
+			_move_in_all()
+			return
+	# The waves over and nobody in the room (nor on the way) - the next one at once.
 	if _waves_over_and_empty():
 		_moving = true
 		_gap_left = 0.0
@@ -90,6 +97,10 @@ func tick(delta: float) -> void:
 	_gap_left -= delta
 	if _gap_left <= 0.0:
 		_move_in()
+
+
+func _one_wave() -> bool:
+	return is_instance_valid(waves) and waves.wave_count == 1
 
 
 func _waves_over_and_empty() -> bool:
