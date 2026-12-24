@@ -1,0 +1,16 @@
+{
+  "id": "01a29a4b-8d94-7006-aaeb-d972e9037cfe",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact character, his face, tailcoat, podium, style and colours unchanged. Give him EXACTLY SIX arms, three on each side, no more: on each side one upper mechanical arm raised high, his human arm in a tailcoat sleeve in the middle, and one lower mechanical arm pointing down. Like a six-armed deity, symmetrical. Every one of the six hands holds one long baton with a red glowing tip. Same high three-quarter view from above, plain dark background.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1797884973555,
+  "started_at": 1797884973564,
+  "finished_at": 1797884987139,
+  "expires_at": 1798144187139,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a29a4b-8d94-7006-aaeb-d972e9037cfe_0.png?Expires=1798144187&Signature=D7Q50aT9MqJKt67rP3C8~kl2qQ55p8EpMUy95V893~Z~pNKh6469Ls2QkxJhDjk2jxxH8CUFz8nBaBPcjagPe0z1rPSNkUUMyXbSESXOr4fY~00~Ntm0ognDGoy8m5-byKbSssJ4E7jwrFbkpTAOZsc5kX9B81mwrLADOkMphzWttMf1QqV2Cgfe4f3upwD1J8BdSqZYsR9fzYbD3Z16mOiVTOsVRH2oCZsmutaoeKW0ERPyMNxamCbLEdVPMRcPuK8UebNLzsm4Giqj4PFxM43rZPieKgRZ6UZHyzyKXs-gDqfyj7xpL0cmLA-Kn-7eaZqtk7Eal6Ehnz8JWl-KcA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

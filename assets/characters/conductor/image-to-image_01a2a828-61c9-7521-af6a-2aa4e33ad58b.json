@@ -1,0 +1,16 @@
+{
+  "id": "01a2a828-61c9-7521-af6a-2aa4e33ad58b",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact man, face, slicked hair, red eyes, earpiece and long black tailcoat with muted gold trim unchanged, but remove all four mechanical arms and all batons completely. He has exactly two arms: his own human arms in tailcoat sleeves with pale hands. Full body, straight front view at eye level, standing straight in an A-pose, both arms held about 40 degrees away from the body, legs slightly apart and visible, both hands half closed as if holding a thin stick, but empty. Plain flat light grey background, even soft lighting, no outline, no rim light.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1798117555535,
+  "started_at": 1798117555555,
+  "finished_at": 1798117569835,
+  "expires_at": 1798376769835,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a2a828-61c9-7521-af6a-2aa4e33ad58b_0.png?Expires=1798376769&Signature=nSju4I5SqfdMrovrYU9Xas6Qi64Y5FGnsWHmVqmnIuIU7CDGIUIIPdLEfeORxOVBboqydBQYf96ndOl~j-rRzko33sD~XXYxpPBsngdk3NQfYaNXqT8BreC248OWXnp~jSaT8T9bQAD6Nk9cpYwhgLy7EL0Oe93pHqNor-QISkK9PtnNb58ol-hy~yyMY~h7wxDU9k7oOZQak~E44MKrf4E~4zdM44KYP9T7OZKWKtEYbRhW~TKqGeBXLm-iEPEeO7o46WV6ifaqZTFI58DjzPfSt4Z-heE6gm4g6lwJytqc-l48Pb4G2rmHGZusqK5bgf4A5xj1AWzSkCXTnEkMUg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
