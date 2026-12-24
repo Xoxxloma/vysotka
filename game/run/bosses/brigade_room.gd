@@ -5,6 +5,8 @@
 extends BossRoom
 
 const BRIGADE_SOUNDS := preload("res://enemies/brigade_sounds.gd")
+## §8у: the Brigade once it is in; null before it and with the stand-in.
+var _brigade: Brigade
 ## §8с.1: the stand-in's wave the brigadier leads.
 const BRIGADIER_WAVE := 2
 
@@ -52,6 +54,7 @@ func on_spawned(boss: Actor) -> void:
 	var brigade := boss as Brigade
 	if brigade == null:
 		return
+	_brigade = brigade
 	# §8у.13: its breaks in phases 2-3 let in its Stakhanovites.
 	brigade.call_in = _call_in
 	# Its draws the run's: the same seed, the same fight.
@@ -83,6 +86,13 @@ func _stand_in(rng: RandomNumberGenerator) -> Array:
 
 func _keep(brigade: Brigade) -> void:
 	keep(brigade)
+
+
+func speak(text: String, seconds: float) -> Actor:
+	if not is_instance_valid(_brigade) or _brigade.is_falling():
+		return null
+	_brigade.say(text, seconds)
+	return _brigade
 
 
 ## §8у.13: its Stakhanovites (the role «shock»; creeps while there is none) let in by the ways in - §8у.14 no more

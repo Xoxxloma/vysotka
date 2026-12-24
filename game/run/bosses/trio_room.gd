@@ -1,10 +1,12 @@
 ## Tier 1's boss's room (§7а, §8о.4): the Trio alone at her lobby's spawn point, seeded by the run; her entrance
-## over the fight just begun; her fall paid in scrap, her trophy by her body (§8щ.1), her card, the head she fell
-## under kept by the house (§8ц.1).
+## over the fight just begun; her fall paid in scrap, her trophy by her body (§8щ.1), her card; the head in front marks
+## her fight for its next (§8ц.9).
 extends BossRoom
 
 ## §8о.4: whether she was met before this room (the first meeting reads her whole round of heads).
 var _met_before: bool = true
+## Her body: the lone one of its wave, kept past her fall.
+var _her: Boss
 ## §8щ.1: where her trophy lies, set as she falls; INF none yet.
 var _fell_at: Vector3 = Vector3.INF
 
@@ -23,19 +25,18 @@ func waves(_rng: RandomNumberGenerator) -> Array:
 
 
 ## She chooses her heads by the run's seed; her phases paid in scrap (§8б.17); §8о.4 her entrance - the full one at
-## the first meeting (or with boss/intro_full), the cook's one line after; §8ц.2 the head the house remembers.
+## the first meeting (or with boss/intro_full), one head's line after.
 func on_begun(_took: bool) -> void:
 	port.seed_bodies()
 	for enemy: Node3D in port.waves.get_enemies():
-		var her := enemy as Boss if is_instance_valid(enemy) else null
-		if her != null:
-			port.watch_scrap(her)
+		if is_instance_valid(enemy) and enemy is Boss:
+			_her = enemy as Boss
+			port.watch_scrap(_her)
 	if port.tuned(&"boss/intro") < 0.5:
 		return
 	var cue := STAGE_CUE.entrance(def)
 	cue.waves = port.waves
 	cue.full = not _met_before or port.tuned(&"boss/intro_full") >= 0.5
-	cue.remembered = StringName(port.house_answer(def.id, "head"))
 	port.entrance(cue)
 
 
@@ -50,9 +51,18 @@ func after_fall(boss: Actor) -> void:
 		_fell_at = her.trophy_spot(port.floor_spot)
 	# §8ч.2: her card.
 	Archive.open_card(def.role)
-	# §8ц.1: the head she fell under, the house's flag.
-	if HouseMemory.enabled() and her != null:
-		HouseMemory.keep_boss(def.house_key, String(her.persona))
+
+
+## The head in front (Boss.intro_head's names: cook, cleaner, warden).
+func mark() -> StringName:
+	return Boss.intro_head(_her.persona) if is_instance_valid(_her) else &""
+
+
+func speak(text: String, seconds: float) -> Actor:
+	if not is_instance_valid(_her) or _her.is_falling():
+		return null
+	_her.figure.say(text, seconds)
+	return _her
 
 
 ## Her blow on her tier (§8як.1 "trio").

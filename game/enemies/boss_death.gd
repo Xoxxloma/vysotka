@@ -14,7 +14,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/death_sec": 1.45,  # Her fall onto her back after the finale's glitch (the clip's own pace).
 	&"boss/fall_line_sec": 2.95,  # Her last words over her (BossDeath.last_words) - the glitch and the fall.
 }
-## Her heads in her lines' keys (BOSS_FALL_<HEAD>_<N> here, BOSS_REMEMBER_<HEAD>_<N> of her entrance).
+## Her heads in her lines' keys (BOSS_FALL_<HEAD>_<N> here, BOSS_SAYS_<HEAD>_<N> of her changes).
 const HEADS: Dictionary[StringName, String] = {Boss.COOK: "COOK", Boss.CLEANER: "CLEANER", Boss.CONCIERGE: "WARDEN"}
 const BODY_NAME := "TrioBody"
 ## Her lying body from the spot she stood on, m (measured on her figure, her death's
@@ -52,8 +52,8 @@ const LAND_SHAKE := 0.2
 ## The thud of her body on the floor as her hips land: EnemySfx's heavy body slammed into concrete (wall_slam), at
 ## a boss's level.
 const LAND_SOUND := &"trio_body_fall"
-## Her last words: each head's lines, and where the save keeps the one it said last.
-const FALL_LINES := 4
+const SPOKEN := preload("res://text/spoken.gd")
+## Her last words: where the save keeps the one each head said last.
 const SAVE_WHO := &"boss"
 const FALL_LAST := "fall_last_"
 ## Her line's width for them, px of its font: one long line ran past the frame by a side wall, so it wraps; the
@@ -137,24 +137,17 @@ func dismiss_creeps() -> void:
 		node.queue_free()
 
 
-## Her last words at her last blow: the head in front as the finale's drum stops (head_at_stop) says one of its
-## FALL_LINES (BOSS_FALL_<HEAD>_<N>) at random, never the one it said at her last death ([talks]
+## Her last words at her last blow: the head in front as the finale's drum stops (head_at_stop) says one of
+## its lines (BOSS_FALL_<HEAD>_<N>) at random, never the one it said at her last death ([talks]
 ## boss/fall_last_<head>); over her for boss/fall_line_sec - the glitch and her fall.
 func last_words() -> void:
 	var head := head_at_stop()
-	var key := FALL_LAST + String(head)
-	var last := MetaStore.talk_value(SAVE_WHO, key, 0)
-	var pool: Array[int] = []
-	for n in range(1, FALL_LINES + 1):
-		if n != last:
-			pool.append(n)
-	var line := pool[randi() % pool.size()]
-	MetaStore.set_talk_value(SAVE_WHO, key, line)
+	var line := SPOKEN.next(LedBoard.numbered("BOSS_FALL_%s_%%d" % HEADS[head]), SAVE_WHO, FALL_LAST + String(head))
 	if b.figure.line != null:
 		b.figure.line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.figure.line.width = FALL_LINE_WIDTH
 		b.figure.line.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	b.figure.say(Strings.of(StringName("BOSS_FALL_%s_%d" % [HEADS[head], line])), b.tune(&"boss/fall_line_sec"))
+	b.figure.say(Strings.of(line), b.tune(&"boss/fall_line_sec"))
 
 
 ## The head whose face looks forward as the finale's drum stops: its turn at her last blow and

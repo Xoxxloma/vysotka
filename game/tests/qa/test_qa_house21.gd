@@ -82,7 +82,6 @@ func test_the_impulse_never_counts_toward_a_guard() -> bool:
 func test_at_most_three_answers() -> bool:
 	_fresh()
 	_remember([{"paths": {"1": {"vent": 3}, "2": {"flats": 3}}, "shots": {"stun": 12}}])
-	MetaStore.set_section_value(HouseMemory.SECTION, "trio_head", "cook")
 	MetaStore.set_section_value(HouseMemory.SECTION, "brigade_form", "line")
 	var answers := _answers()
 	check_eq(answers.size(), MAX_ANSWERS, "§8ц.2 (M3) everything remembered: 3 answers, no more: %s" % [_kinds(answers)])

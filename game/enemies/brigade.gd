@@ -134,7 +134,7 @@ const REMEMBER_LINES: Dictionary = {Form.LINE: "BOSS2_REMEMBER_LINE_%d", Form.RI
 const EXPERIENCE_SHOWN := 3.0
 const PLAN_DONE_LINES := "BOSS2_PLAN_DONE_%d"
 const BREAK_LINES := "BOSS2_BREAK_%d"
-const FALL_LINE := &"BOSS2_FALL"
+const FALL_LINES := "BOSS2_FALL_%d"
 ## §8у.8: the fall - the chain bursts link by link, they go down, «ПЛАН СОРВАН».
 const FALL_TEXT := &"LED_PLAN_FAILED"
 const FALL_LINK_SEC := 0.18
@@ -278,6 +278,7 @@ const Ring := preload("res://enemies/brigade_ring.gd")
 const Bar := preload("res://enemies/brigade_bar.gd")
 const PlanBoards := preload("res://enemies/brigade_plan.gd")
 const SIGNS := preload("res://enemies/brigade_signs_look.gd")
+const SPOKEN := preload("res://text/spoken.gd")
 var open_floor: OpenFloor
 var ring: Ring
 var bar: Bar
@@ -969,20 +970,20 @@ static func form_of(form_name: String) -> Form:
 
 # --- the captions (§8у.13) ----------------------------------------------------------
 
-## Says `text` over the foreman for LINE_SEC.
-func say(text: String) -> void:
+## Says `text` over the foreman for `seconds`.
+func say(text: String, seconds: float = LINE_SEC) -> void:
 	if _line == null or text.is_empty():
 		return
 	_line.text = text
 	_line.visible = true
 	_line.modulate = COLOR_LINE
-	_line_left = LINE_SEC
+	_line_left = seconds
 	line_said.emit(text)
 
 
-## One of the lines `pattern` % 1, 2... at random.
+## One of the lines `pattern` % 1, 2... at random: a cry, it never cuts a longer word said now.
 func say_one(pattern: String) -> void:
-	if pattern.is_empty():
+	if pattern.is_empty() or _line_left > LINE_SEC:
 		return
 	var keys := LedBoard.numbered(pattern)
 	if not keys.is_empty():
@@ -997,13 +998,12 @@ func line_text() -> String:
 func _tick_line(delta: float) -> void:
 	var boss := foreman()
 	if _line != null and boss != null:
-		_line.global_position = boss.global_position + Vector3(0.0, LINE_HEIGHT, 0.0)
+		SIGNS.place_line(_line, boss.global_position + Vector3(0.0, LINE_HEIGHT, 0.0))
 	if _line_left <= 0.0:
 		return
 	_line_left -= delta
 	_line.modulate = Color(COLOR_LINE, clampf(_line_left / LINE_FADE, 0.0, 1.0))
-	if _line_left <= 0.0:
-		_line.visible = false
+	_line.visible = _line_left > 0.0
 
 
 # --- the fall (§8у.8) ---------------------------------------------------------------
@@ -1043,7 +1043,7 @@ func _on_died(_hit: HitInfo) -> void:
 		worker.goal = worker.global_position
 		worker.speed = 0.0
 		worker.fall_down()
-	say(Strings.of(FALL_LINE))
+	say(Strings.of(SPOKEN.next(LedBoard.numbered(FALL_LINES), ROLE, "fall")), FALL_SEC)
 	# The plan failed on the shift's board when the room has it.
 	plan_boards.failed()
 	_falling = true

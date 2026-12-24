@@ -1,6 +1,6 @@
 ## Rules §8о.4, §8ц.2: the Trio's entrance as her arena's fight begins - the full
-## round of three heads at the first meeting, a short line of one head after (her
-## «помню» line once the house remembers); she stands and the hero waits meanwhile.
+## round of three heads at the first meeting, a short line of one head after (§8ц.9:
+## about her last fight with him, by the head that ended it); she stands and the hero waits meanwhile.
 class_name BossIntro
 extends BossEntrance
 
@@ -12,6 +12,7 @@ const SHORT_SEC := 2.5
 const CHARS_PER_SEC := 60.0
 const CLICK := "res://audio/sfx/drum/q_spin_01.wav"
 const BAR := 0.11
+const SPOKEN := preload("res://text/spoken.gd")
 ## Under the game's interface (the window over it): the bars cover the room only.
 const LAYER := 5
 const COMMON := &"boss_all"
@@ -23,8 +24,6 @@ const NEXT_KEY := &"DLG_NEXT"
 ## never twice running.
 const LAST_KEY := "short_last"
 const SAVE_WHO := &"boss"
-## §8ц.2: the «помню» lines a head has.
-const REMEMBER_LINES := 2
 
 var full: bool = true
 var skipped: bool = false
@@ -35,7 +34,8 @@ var head: StringName = &""
 var _persona: StringName = &""
 var step: int = 0
 var boss: Boss
-## §8ц.2: the head the house remembers (&"" none).
+## §8ц.9: the key of her line about the last fight and the head of it (Boss.intro_head's names); &"" none.
+var _memory: StringName = &""
 var _remembered: StringName = &""
 var _waves: WaveDirector
 var _started: bool = false
@@ -62,12 +62,13 @@ func _ready() -> void:
 ## The run's call: her entrance over the fight just begun, she found among its waves as she stands (`hud` hidden
 ## under the full one).
 func play(cue: STAGE_CUE) -> void:
-	start(cue.hero, cue.waves as WaveDirector, cue.full, cue.remembered)
+	start(cue.hero, cue.waves as WaveDirector, cue.full, cue.line, cue.remembered)
 
 
-## Starts it over the fight just begun: `full` the whole round of heads; `remembered` the head the house
-## remembers (§8ц.2).
-func start(player: Node, waves: WaveDirector, p_full: bool, remembered: StringName = &"") -> void:
+## Starts it over the fight just begun: `full` the whole round of heads; `memory` her line about the last
+## fight, said by the head `remembered` (§8ц.9).
+func start(player: Node, waves: WaveDirector, p_full: bool, memory: StringName = &"", remembered: StringName = &"") -> void:
+	_memory = memory
 	_remembered = remembered
 	_player = player
 	_waves = waves
@@ -125,7 +126,7 @@ func _process(delta: float) -> void:
 			_skip()
 			return
 	if not full:
-		if _age >= SHORT_SEC or Input.is_action_just_pressed(&"punch"):
+		if _age >= _short_sec() or Input.is_action_just_pressed(&"punch"):
 			_end(false)
 
 
@@ -181,8 +182,8 @@ func _begin() -> void:
 		_hide_hud(true)
 		_say(Dialogues.boss_line(&"cook"))
 	else:
-		# §8ц.2: the house remembers the head she fell under - it speaks first.
-		var said := _remember_line(_remembered) if Boss.DEATH.HEADS.has(_remembered) else _short_line()
+		# §8ц.9: the head that ended the last fight speaks of it; else any.
+		var said := _memory_line() if _memory != &"" else _short_line()
 		# Her head on the one that speaks: the fight begins with it.
 		boss.intro_turn(_persona, 0.0)
 		_say(said)
@@ -210,11 +211,19 @@ func _short_line() -> StringName:
 	return Dialogues.boss_lines(head)[code % 10]
 
 
-## §8ц.2: the head `persona` and a line of its «помню» at random.
-func _remember_line(persona: StringName) -> StringName:
-	_persona = persona
-	head = Boss.intro_head(persona)
-	return StringName("BOSS_REMEMBER_%s_%d" % [Boss.DEATH.HEADS[persona], randi_range(1, REMEMBER_LINES)])
+## §8ц.9: her line about the last fight, the head of it in front.
+func _memory_line() -> StringName:
+	_persona = ORDER[0]
+	for persona: StringName in ORDER:
+		if Boss.intro_head(persona) == _remembered:
+			_persona = persona
+	head = Boss.intro_head(_persona)
+	return _memory
+
+
+## How long the short one lasts: a line about the last fight is read to its end.
+func _short_sec() -> float:
+	return SPOKEN.seconds(_text(), SHORT_SEC) if _memory != &"" else SHORT_SEC
 
 
 func _say(key: StringName) -> void:

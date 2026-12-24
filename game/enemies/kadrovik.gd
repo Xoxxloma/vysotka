@@ -22,7 +22,9 @@ const SCENE := "res://enemies/kadrovik.tscn"
 const DEFAULT_SEED := 7207
 const MOVES := preload("res://enemies/kadr_moves.gd")
 const LINES := preload("res://enemies/kadr_lines.gd")
+const SPOKEN := preload("res://text/spoken.gd")
 const LOOK := preload("res://art/kadr_look.gd")
+const SPEECH := preload("res://art/speech_label.gd")
 const WAVE := preload("res://enemies/kadr_wave.gd")
 const FALL := preload("res://enemies/kadr_fall.gd")
 const PAD := &"pad"
@@ -140,7 +142,7 @@ const TUNING: Dictionary[StringName, float] = {
 	## His lines over his head: the file's and the sections' this long, the attacks' this long.
 	&"kadr/read_sec": 2.5,
 	&"kadr/line_sec": 1.8,
-	## The finale: its lines' times from its start (KADR_END_1..4), his fall at its end; with kadr/vanish_sec about
+	## The finale: its lines (ENDINGS) from its start, his fall at its end; with kadr/vanish_sec about
 	## as long as the Trio's and the Brigade's falls.
 	&"kadr/final_sec": 2.5,
 	## His fall: his figure with his desk and the paw shrink away this long, then he is gone.
@@ -156,8 +158,15 @@ const DEALT: Array[StringName] = [
 	&"kadr/sign_damage",
 	&"kadr/stamp_damage",
 ]
-## The finale's lines at these shares of kadr/final_sec (the last one the longest, to his fall's end).
-const FINAL_AT: Array[float] = [0.0, 0.2, 0.4, 0.6]
+## The finale's endings, one a fight, never the last fight's again, and by the count of an ending's lines their shares
+## of kadr/final_sec (the last one the longest, to his fall's end).
+const ENDINGS: Array[Array] = [
+	[&"KADR_END_1", &"KADR_END_2", &"KADR_END_3", &"KADR_END_4"],
+	[&"KADR_FALL_1_A", &"KADR_FALL_1_B"], [&"KADR_FALL_2_A", &"KADR_FALL_2_B"], [&"KADR_FALL_3_A", &"KADR_FALL_3_B"],
+]
+const FINAL_AT: Dictionary[int, Array] = {4: [0.0, 0.2, 0.4, 0.6], 2: [0.0, 0.5]}
+## Whose lines said last the save keeps ([talks] kadrovik/...).
+const SAVE_WHO := &"kadrovik"
 const BAR := &"KADR_BAR"
 
 ## His section (0 «Анкета» .. 3 «Приказ»).
@@ -188,6 +197,8 @@ var rng := RandomNumberGenerator.new()
 ## «Дом помнит» (§8яэ.4, the hero's file): func() -> KadrLines.House, given by the run as he comes
 ## (engineering §1.1: up only by a Callable); none - nothing remembered (a test).
 var house: Callable = Callable()
+## The key of his line about the last fight with the hero (§8ц.9), given by the run as he comes; &"" none.
+var greeting: StringName = &""
 
 var _hold: float = 0.0
 var _intro_left: float = -1.0
@@ -198,6 +209,8 @@ var _chain_turn: int = 0
 var _turn_due: bool = false
 var _final_left: float = -1.0
 var _final_said: int = 0
+## The lines of this fight's ending (ENDINGS).
+var _ending: Array[StringName] = []
 var _down: bool = false
 var _told: Array = []
 var _hit_close_said: bool = false
@@ -342,6 +355,8 @@ func _physics_process(delta: float) -> void:
 	var step := WorldTime.delta(self, delta)
 	if look != null:
 		look.tick(step)
+		if look.line_text() != "":
+			SPEECH.place(look.line, global_position + Vector3.UP * LOOK.LINE_HEIGHT)
 	if moves != null and not _down:
 		moves.tick(step)
 	if fall != null:
@@ -362,7 +377,8 @@ func _tick(delta: float) -> void:
 		return
 	if _intro_left < 0.0:
 		_intro_left = tune(&"kadr/intro_sec")
-		say(LINES.one("KADR_OPEN_%d", rng), tune(&"kadr/read_sec"))
+		# §8ц.9: about the last fight, else one of his own; the show's chance - the fight's draws never hear of it.
+		say(LINES.of(greeting if greeting != &"" else SPOKEN.next(LedBoard.numbered("KADR_OPEN_%d"), SAVE_WHO, "open")), tune(&"kadr/read_sec"))
 	if _intro_left > 0.0:
 		_intro_left = maxf(_intro_left - delta, 0.0)
 		if _intro_left <= 0.0:
@@ -546,7 +562,18 @@ func _begin_final() -> void:
 	fall.put_out()
 	_final_left = tune(&"kadr/final_sec")
 	_final_said = 0
+	_ending = _choose_ending()
 	_set_glass(false)
+
+
+## An ending for this fight, never the last fight's again.
+func _choose_ending() -> Array[StringName]:
+	var firsts: Array[StringName] = []
+	for ending: Array in ENDINGS:
+		firsts.append(ending[0])
+	var out: Array[StringName] = []
+	out.assign(ENDINGS[firsts.find(SPOKEN.next(firsts, SAVE_WHO, "ending"))])
+	return out
 
 
 func is_final() -> bool:
@@ -557,11 +584,12 @@ func _tick_final(delta: float) -> void:
 	var total := tune(&"kadr/final_sec")
 	_final_left -= delta
 	var gone := total - _final_left
-	while _final_said < FINAL_AT.size() and gone >= FINAL_AT[_final_said] * total:
+	var times: Array = FINAL_AT[_ending.size()]
+	while _final_said < _ending.size() and gone >= float(times[_final_said]) * total:
 		_final_said += 1
-		# The last line stays on to his fall's end.
-		var final_line := _final_said == FINAL_AT.size()
-		say(LINES.of(StringName("KADR_END_%d" % _final_said)), total - gone + tune(&"kadr/vanish_sec") if final_line else total * 0.3)
+		# A line stays till the next one, the last to his fall's end.
+		var final_line := _final_said == _ending.size()
+		say(LINES.of(_ending[_final_said - 1]), total - gone + tune(&"kadr/vanish_sec") if final_line else total)
 		if final_line:
 			fall.slump(total - gone)
 	if _final_left <= 0.0:

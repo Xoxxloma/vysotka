@@ -34,7 +34,11 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"track": &"trio_boss", "board": &"BOSS1", "sign_key": &"",
 		"trophies": [&"thermo_loop", &"ram_drive", &"watch_code", &"desync"],
 		"hp_shares": [&"alarm/first_trio", &"alarm/second_trio", &"alarm/trio_1"],
-		"house_key": "trio_head", "house_field": "head", "house_line": &"HOUSE_BOSS1",
+		"house_key": "", "house_field": "", "house_line": &"",
+		"lines": {
+			BossDef.AFTER_LOSS: "BOSS_AFTER_LOSS_{mark}_%d", BossDef.AFTER_WIN: "BOSS_REMEMBER_{mark}_%d",
+			BossDef.KILL: "BOSS_KILL_{mark}_%d",
+		},
 	},
 	BRIGADE: {
 		"id": BRIGADE, "name_key": &"HUD_BRIGADE", "role": &"brigade", "hp_key": &"t2boss/hp", "scene": "res://enemies/brigade.tscn",
@@ -42,6 +46,9 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"track": &"brigade_boss", "board": &"BOSS2", "sign_key": &"ROUTE_T2_BOSS",
 		"trophies": [&"coupling", &"counter_plan", &"smoke_break", &"hot_shop"],
 		"house_key": "brigade_form", "house_field": "form", "house_line": &"HOUSE_BOSS2",
+		"lines": {
+			BossDef.AFTER_LOSS: "BOSS2_AFTER_LOSS_%d", BossDef.AFTER_WIN: "BOSS2_AFTER_WIN_%d", BossDef.KILL: "BOSS2_KILL_%d",
+		},
 	},
 	KADROVIK: {
 		"id": KADROVIK, "name_key": &"KADR_BAR", "role": &"kadr", "hp_key": &"kadr/hp", "scene": "res://enemies/kadrovik.tscn",
@@ -49,6 +56,9 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"board": &"BOSS3", "sign_key": &"ROUTE_T3_BOSS",
 		"trophies": [&"flourish", &"rubber_stamp", &"penalty", &"personal_file"],
 		"house_key": "", "house_field": "", "house_line": &"",
+		"lines": {
+			BossDef.AFTER_LOSS: "KADR_AFTER_LOSS_%d", BossDef.AFTER_WIN: "KADR_AFTER_WIN_%d", BossDef.KILL: "KADR_KILL_%d",
+		},
 	},
 	CONDUCTOR: {
 		"id": CONDUCTOR, "name_key": &"CONDUCTOR_BAR", "role": &"conductor", "hp_key": &"conductor/hp",
@@ -56,6 +66,10 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"arena": &"t4_boss_stage", "intro": "", "track": &"conductor_boss", "board": &"BOSS4",
 		"sign_key": &"ROUTE_T4_BOSS", "trophies": [],
 		"house_key": "", "house_field": "", "house_line": &"",
+		"lines": {
+			BossDef.AFTER_LOSS: "CONDUCTOR_MEET_LOST_%d", BossDef.AFTER_WIN: "CONDUCTOR_MEET_WON_%d",
+			BossDef.KILL: "CONDUCTOR_KILL_%d",
+		},
 	},
 	ROOF_BOSS: {
 		"id": ROOF_BOSS, "name_key": &"CARD_CORE_TITLE", "role": &"house_core", "hp_key": &"roof/core_hp",

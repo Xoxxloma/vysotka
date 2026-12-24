@@ -357,14 +357,15 @@ func test_his_fight_goes_on_without_pauses_and_his_fall_leads_to_the_roof() -> b
 		if not is_instance_valid(kadr) or not kadr.is_inside_tree() or kadr.is_queued_for_deletion():
 			gone_at = clock.now
 		await physics_frames(1)
-	var ends: Array[String] = []
-	for index in range(1, 5):
-		ends.append(ui_text(StringName("KADR_END_%d" % index)))
-	var heard: Array[String] = []
-	for line in said:
-		if ends.has(line):
-			heard.append(line)
-	check_eq(heard, ends, "§8яэ.4 the finale: KADR_END_1..4 in turn")
+	# §8ц.9: one of his endings - KADR_END_1..4 or a pair KADR_FALL_<N>_A, _B.
+	var endings: Array = [["KADR_END_1", "KADR_END_2", "KADR_END_3", "KADR_END_4"]]
+	for index in range(1, 4):
+		endings.append(["KADR_FALL_%d_A" % index, "KADR_FALL_%d_B" % index])
+	var whole := false
+	for ending: Array in endings:
+		var ends: Array = ending.map(func(key: String) -> String: return ui_text(StringName(key)))
+		whole = whole or said.filter(func(line: String) -> bool: return ends.has(line)) == ends
+	check(whole, "§8яэ.4, §8ц.9 the finale: one of his endings, its lines in turn: %s" % [said])
 	check(fell_at < INF and absf(fell_at - final_at - FINAL_SEC) <= 0.3, "§8яэ.4 he falls kadr/final_sec 2.5 s after (%.2f)" % (fell_at - final_at))
 	check(gone_at < INF and absf(gone_at - final_at - FINAL_SEC - VANISH_SEC) <= 0.3,
 		"§8яэ.4 (91) his blow to his being gone 2.9 s (%.2f)" % (gone_at - final_at))

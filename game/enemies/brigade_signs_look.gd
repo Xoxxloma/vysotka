@@ -13,6 +13,11 @@ static func line_label(color: Color) -> Label3D:
 	return line
 
 
+## `line` over `at` in the view.
+static func place_line(line: Label3D, at: Vector3) -> void:
+	SPEECH_LABEL.place(line, at)
+
+
 ## §8у.13: the star's telegraph - its circle of `radius` on the floor at the middle while the foreman walks there.
 static func star_telegraph(radius: float) -> MeshInstance3D:
 	var telegraph := MeshInstance3D.new()

@@ -13,6 +13,7 @@ const ENTRY := &"LED_BRIGADE_ENTRY"
 const FIRST_SEC := 6.0
 const SHORT_SEC := 2.5
 const HOLD_SEC := 1.0
+const SPOKEN := preload("res://text/spoken.gd")
 ## Typed as the talks (§8н.14).
 const CHARS_PER_SEC := 60.0
 
@@ -22,6 +23,8 @@ var first: bool = false
 ## The line said (a key).
 var key: StringName = &""
 var skipped: bool = false
+## §8ц.9: `key` is about the last fight.
+var _of_memory: bool = false
 var _age: float = 0.0
 var _typed: float = 0.0
 var _held_e: float = 0.0
@@ -36,14 +39,16 @@ static func lines() -> Array[StringName]:
 
 ## The run's call: its entrance as it comes in (its body the call's).
 func play(cue: STAGE_CUE) -> void:
-	start(cue.actor as Brigade, cue.hero)
+	start(cue.actor as Brigade, cue.hero, cue.line)
 
 
-func start(p_brigade: Brigade, player: Node) -> void:
+## Starts it for the hero `player`; `memory` - the foreman's line about the last fight (§8ц.9), &"" one of his own.
+func start(p_brigade: Brigade, player: Node, memory: StringName = &"") -> void:
 	brigade = p_brigade
 	_player = player
-	first = MetaStore.talk_value(WHO, MET_KEY) == 0
-	key = _choose()
+	_of_memory = memory != &""
+	first = MetaStore.talk_value(WHO, MET_KEY) == 0 and not _of_memory
+	key = memory if _of_memory else _choose()
 	MetaStore.set_talk_value(WHO, MET_KEY, 1)
 	_running = true
 	brigade.held = true
@@ -54,8 +59,10 @@ func start(p_brigade: Brigade, player: Node) -> void:
 	_show()
 
 
-## Its length: the first meeting's, the next ones'.
+## Its length: the first meeting's, the next ones'; a line about the last fight is read to its end.
 func seconds() -> float:
+	if _of_memory:
+		return SPOKEN.seconds(Strings.of(key), SHORT_SEC)
 	return FIRST_SEC if first else SHORT_SEC
 
 
@@ -72,16 +79,7 @@ func _choose() -> StringName:
 	if first or all.size() == 1:
 		MetaStore.set_talk_value(WHO, LAST_KEY, 0)
 		return all[0]
-	var last := MetaStore.talk_value(WHO, LAST_KEY, 0)
-	var pool: Array[int] = []
-	for index in range(1, all.size()):
-		if index != last:
-			pool.append(index)
-	var rng := RandomNumberGenerator.new()
-	rng.randomize()
-	var at := pool[rng.randi_range(0, pool.size() - 1)]
-	MetaStore.set_talk_value(WHO, LAST_KEY, at)
-	return all[at]
+	return SPOKEN.next(all.slice(1), WHO, LAST_KEY)
 
 
 func _process(delta: float) -> void:

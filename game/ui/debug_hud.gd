@@ -78,6 +78,7 @@ const META_HOUSE_TEXT := "сбросить память дома"
 ## §8яю.2.
 const META_ALARM_TEXT := "сбросить тревогу"
 const ALARM := preload("res://run/alarm.gd")
+const BOSS_MEMORY := preload("res://run/bosses/boss_memory.gd")
 ## The first meeting's hints new again.
 const META_HINTS_TEXT := "сбросить подсказки"
 const NOTE_META := "мета: лом %d · ярус %d · прорывы %d · концовка %s · покупки: %s"
@@ -268,6 +269,12 @@ func _meta_preset_actions() -> Array:
 		out.append([META_PRESET_TEXT % percent, func() -> void: META_PRESETS.apply(percent)])
 	out.append([META_RESTORE_TEXT, func() -> void: META_PRESETS.restore()])
 	return out
+
+
+## §8ц.5, §8ц.9: what the house and the bosses remember of the runs.
+func _wipe_memory() -> void:
+	HouseMemory.wipe()
+	MetaStore.wipe_section(BOSS_MEMORY.SECTION)
 
 
 ## §8х.7: `act` on the run's StoryDirector (none without a run).
@@ -624,7 +631,7 @@ func _build_meta(column: VBoxContainer) -> void:
 		[META_WAKE_TEXT, func() -> void: _story_call(func(story: StoryDirector) -> void: story.choose_wake_now())],
 		[META_BREAKS_TEXT, func() -> void: MetaStore.set_breakthroughs((MetaStore.breakthroughs() + 1) % (MetaStore.BREAKTHROUGHS_MAX + 1))],
 		[META_ENDING_TEXT, func() -> void: MetaStore.set_ending("")],
-		[META_HOUSE_TEXT, func() -> void: HouseMemory.wipe()],
+		[META_HOUSE_TEXT, _wipe_memory],
 		[META_ALARM_TEXT, func() -> void: MetaStore.wipe_section(ALARM.SECTION)],
 		[META_HINTS_TEXT, func() -> void: FirstHints.reset_seen()],
 		[TALK_RESET_TEXT, func() -> void: MetaStore.reset_talks()],

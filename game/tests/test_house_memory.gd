@@ -43,9 +43,9 @@ func test_the_window_keeps_the_last_runs_and_f1_wipes_it() -> bool:
 	var all := HouseMemory.runs()
 	check_eq(all.size(), 3, "§8ц.1 the window: the last 3")
 	check_eq(int(((all[0]["paths"] as Dictionary)["1"] as Dictionary)["vent"]), 2, "the oldest dropped")
-	HouseMemory.keep_boss(TierDef.boss_def(TierDef.TRIO).house_key, "cook")
+	HouseMemory.keep_boss(TierDef.boss_def(TierDef.BRIGADE).house_key, "ring")
 	HouseMemory.wipe()
-	check(HouseMemory.runs().is_empty() and HouseMemory.boss_flag(TierDef.boss_def(TierDef.TRIO).house_key) == "", "§8ц.5 F1: wiped")
+	check(HouseMemory.runs().is_empty() and HouseMemory.boss_flag(TierDef.boss_def(TierDef.BRIGADE).house_key) == "", "§8ц.5 F1: wiped")
 	return true
 
 

@@ -350,21 +350,55 @@ func test_three_punches_bring_him_down() -> bool:
 # --- his lines -----------------------------------------------------------------------------
 
 ## A moment with a line in the table is said; one with none leaves him silent.
-func test_he_says_the_lines_the_table_has() -> bool:
-	var table := Translation.new()
-	table.locale = TranslationServer.get_locale()
-	table.add_message(&"CONDUCTOR_KILL_1", &"kill")
-	TranslationServer.add_translation(table)
+## The texts of a moment's set.
+func _set_of(moment: StringName) -> Array[String]:
+	var out: Array[String] = []
+	for key: StringName in LedBoard.numbered(moment):
+		out.append(Strings.of(key))
+	return out
+
+
+func test_he_greets_by_the_line_given_else_by_his_own() -> bool:
 	var body := _fight()
-	body.greeting = &"NO_SUCH_LINE_%d"
 	await physics_frames(3)
+	check(_set_of(Conductor.LINES.MEET).has(body.lines.text()), "none given: his own «%s»" % body.lines.text())
+	_room.close()
+	Events.boss_bar_changed.disconnect(_hear_bar)
+	body = _fight()
+	body.greeting = &"CONDUCTOR_MEET_LOST_1"
+	await physics_frames(3)
+	check_eq(body.lines.text(), Strings.of(&"CONDUCTOR_MEET_LOST_1"), "his line about the last fight")
+	return true
+
+
+func test_a_moment_with_no_line_is_silent_and_a_set_never_repeats() -> bool:
+	var body := _fight()
+	await _until(func() -> bool: return body.lines.text() == "", 60.0)
+	body.lines.say(&"NO_SUCH_LINE_%d", 1.0)
 	check_eq(body.lines.text(), "", "no line - silent")
-	var blow := HitInfo.make(1000000.0, HitInfo.KIND_AREA, body)
-	blow.true_damage = true
-	_room.hero.health.apply_hit(blow)
-	await physics_frames(2)
-	check_eq(body.lines.text(), "kill", "the hero down")
-	TranslationServer.remove_translation(table)
+	var last := ""
+	for _i: int in 10:
+		body.lines.say(Conductor.LINES.OUT[2], 1.0)
+		check(body.lines.text() != last, "never the same twice running: «%s»" % last)
+		last = body.lines.text()
+	return true
+
+
+## His last words come into the silence: the false note before them, the claps after.
+func test_his_last_words_after_the_false_note_before_the_claps() -> bool:
+	var body := _fight()
+	await _until(func() -> bool: return body.state == Conductor.State.DUEL)
+	_room.heard.clear()
+	body.hurtbox.take_hit(HitInfo.make(body.health.max_hp * 2.0, HitInfo.KIND_DRUM, _room.hero))
+	check(body.is_final(), "control: his finale")
+	var words := _set_of(Conductor.LINES.FALL)
+	var at_note := false
+	while is_instance_valid(body) and body.state == Conductor.State.FINAL and not words.has(body.lines.text()):
+		at_note = _room.heard.has(&"conductor_false_note")
+		await physics_frames(1)
+	check(is_instance_valid(body) and words.has(body.lines.text()), "he says one of them")
+	check(not at_note and _room.heard.has(&"conductor_false_note"), "with the false note, not before it")
+	check(not _room.heard.has(&"conductor_applause"), "the hall has not clapped yet")
 	return true
 
 

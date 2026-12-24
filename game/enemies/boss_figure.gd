@@ -671,6 +671,7 @@ func tick_line(delta: float) -> void:
 	if _line_left <= 0.0:
 		return
 	_line_left -= delta
+	Boss.SIGNS.place_line(line, b.global_position)
 	line.modulate = Color(COLOR_LINE, clampf(_line_left / LINE_FADE, 0.0, 1.0))
 	if _line_left <= 0.0:
 		line.visible = false

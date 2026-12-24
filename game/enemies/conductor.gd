@@ -141,7 +141,7 @@ const DEALT: Array[StringName] = [
 const BAR := &"CONDUCTOR_BAR"
 const LAST_PHASE := 3
 ## His line this far over his head (m).
-const LINE_OVER := 1.0
+const LINE_OVER := 1.7
 ## The finale's shares: the false note the waltz ends on, the hall's claps after the silence.
 const FALSE_NOTE_AT := 0.12
 const CLAPS_AT := 0.6
@@ -153,8 +153,8 @@ const TAG_END := &"conductor_end"
 var state: State = State.WAIT
 var phase: int = 1
 var rng := RandomNumberGenerator.new()
-## Which of his greetings he says as the hero comes in (LINES.MEET, MEET_LOST, MEET_WON): his room's to choose.
-var greeting: StringName = LINES.MEET
+## The key of his line about the last fight with the hero (§8ц.9), his room's to give; &"" - his usual greeting.
+var greeting: StringName = &""
 ## His hold on the fight's track: his room's (BossRoom.music).
 var music := MusicLead.new()
 ## His parts: where he goes, his blows under way, his series on the floor, his phrase on the podium, his lines.
@@ -189,7 +189,7 @@ func _ready() -> void:
 	blows = BLOWS.new(self)
 	duel = DUEL.new(self, steps, blows, _look, rng)
 	score = SCORE.new(self, steps, blows, _look, rng)
-	lines = LINES.new(self, rng, _head() + LINE_OVER)
+	lines = LINES.new(self, _head() + LINE_OVER)
 	duel.forte_warned.connect(func() -> void: _say(LINES.FORTE))
 	if health != null:
 		health.pre_hit = _pre_hit
@@ -267,6 +267,10 @@ func stops_thrown() -> bool:
 	return true
 
 
+func is_final() -> bool:
+	return state == State.FINAL or state == State.DOWN
+
+
 func is_fallen() -> bool:
 	return state == State.DOWN
 
@@ -297,7 +301,7 @@ func _tick(delta: float) -> void:
 			steps.lay_if_bare()
 			_tap(State.INTRO, tune(&"conductor/intro_sec"))
 			_play(&"floor")
-			_say(greeting)
+			_greet()
 		State.INTRO, State.TURN:
 			face(direction_to_target())
 			if _left <= 0.0:
@@ -428,7 +432,13 @@ func _stand_over() -> void:
 	duel.drop()
 	score.drop()
 	_look.rest()
-	_say(LINES.KILL)
+
+
+func _greet() -> void:
+	if greeting != &"":
+		lines.say_read(Strings.of(greeting), tune(&"conductor/line_sec"))
+	else:
+		lines.say_once(LINES.MEET, "meet", tune(&"conductor/line_sec"))
 
 
 func _say(moment: StringName) -> void:
@@ -507,7 +517,6 @@ func _begin_final() -> void:
 	_final_said = 0
 	duel.drop()
 	score.drop()
-	_say(LINES.FALL)
 	_look.set_conducting(false)
 	_look.break_last(tune(&"conductor/final_sec") * FALSE_NOTE_AT)
 	music.stop()
@@ -519,6 +528,8 @@ func _tick_final() -> void:
 	if _final_said == 0 and gone >= FALSE_NOTE_AT:
 		_final_said = 1
 		Events.sfx.emit(&"conductor_false_note", global_position)
+		# Into the silence before the claps, on till he goes.
+		lines.say_once(LINES.FALL, "fall", _left)
 	if _final_said == 1 and gone >= CLAPS_AT:
 		_final_said = 2
 		_claps()

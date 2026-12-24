@@ -14,6 +14,10 @@ const KADR_TAGS: Array[StringName] = [
 ]
 
 
+## Him, once he is in.
+var _him: Kadrovik
+
+
 func waves(_rng: RandomNumberGenerator) -> Array:
 	return boss_waves()
 
@@ -22,7 +26,9 @@ func on_begun(_took: bool) -> void:
 	port.seed_bodies()
 	for enemy: Node3D in port.waves.get_enemies():
 		if is_instance_valid(enemy) and enemy is Kadrovik:
-			(enemy as Kadrovik).house = _house
+			_him = enemy as Kadrovik
+			_him.house = _house
+			_him.greeting = port.greeting()
 
 
 ## §8яэ.4: the hero's file as he reads it - the runs played, the house's window and this run so far (HouseMemory's
@@ -34,6 +40,13 @@ func _house() -> KADR_LINES.House:
 	file.now = port.house.counting if port.house != null else {}
 	file.path_min = roundi(HouseMemory.tuned(&"house/path_min"))
 	return file
+
+
+func speak(text: String, seconds: float) -> Actor:
+	if not is_instance_valid(_him) or _him.is_final():
+		return null
+	_him.say(text, seconds)
+	return _him
 
 
 ## He killed the hero (§8як.1 "kadrovik", as the Brigade with its men): his own blow (his stamps, sheets, lines and

@@ -4,13 +4,10 @@
 extends RefCounted
 
 const LABEL := preload("res://art/speech_label.gd")
+const SPOKEN := preload("res://text/spoken.gd")
 
-## His greeting: the first meeting, the last fight with him lost by the hero, won by him.
+## His usual greeting; he falls. (Of the last fight and over the hero he killed - his row's, TierDef.BOSSES.)
 const MEET := &"CONDUCTOR_MEET_%d"
-const MEET_LOST := &"CONDUCTOR_MEET_LOST_%d"
-const MEET_WON := &"CONDUCTOR_MEET_WON_%d"
-## He killed the hero; he falls himself.
-const KILL := &"CONDUCTOR_KILL_%d"
 const FALL := &"CONDUCTOR_FALL_%d"
 const TO_PODIUM := &"CONDUCTOR_PODIUM_%d"
 const FORTE := &"CONDUCTOR_FORTE_%d"
@@ -18,34 +15,61 @@ const BOW := &"CONDUCTOR_BOW_%d"
 ## A pair put out, by its number from the top; a phase begun, by its own.
 const OUT: Array[StringName] = [&"CONDUCTOR_OUT_1_%d", &"CONDUCTOR_OUT_2_%d", &"CONDUCTOR_OUT_3_%d"]
 const PHASE: Dictionary[int, StringName] = {2: &"CONDUCTOR_ALLEGRO_%d", 3: &"CONDUCTOR_FINALE_%d"}
+## Whose lines said last the save keeps ([talks] conductor/...).
+const SAVE_WHO := &"conductor"
+## A line is no wider than this (px of its font): a long one goes on to the next row up off his head.
+const WIDTH := 1000.0
 const LESSER: Array[StringName] = [TO_PODIUM, FORTE, BOW, &"CONDUCTOR_OUT_1_%d", &"CONDUCTOR_OUT_2_%d"]
 
 var _label: Label3D
-var _rng: RandomNumberGenerator
+## Whose lines, and how high over the floor (m).
+var _over: Node3D
+var _height: float
+## The show's own chance: the fight's draws never hear of his lines.
+var _dice := SPOKEN.dice()
 var _left: float = 0.0
 ## Each set's line said last: not the same one twice running.
 var _said: Dictionary[StringName, StringName] = {}
 
 
 ## Said over `over`, `height` (m) above the floor.
-func _init(over: Node3D, rng: RandomNumberGenerator, height: float) -> void:
+func _init(over: Node3D, height: float) -> void:
+	_over = over
+	_height = height
 	_label = LABEL.make(height)
+	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_label.width = WIDTH
+	_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	over.add_child(_label)
-	_rng = rng
 
 
-## One of the moment's lines over his head for `seconds`.
+## One of the moment's lines over his head for `seconds`, not the one it brought before in this fight.
 func say(moment: StringName, seconds: float) -> void:
 	if _left > 0.0 and LESSER.has(moment):
 		return
-	var keys := LedBoard.numbered(moment)
-	if keys.is_empty():
-		return
-	if keys.size() > 1:
-		keys.erase(_said.get(moment, &""))
-	var key := keys[_rng.randi_range(0, keys.size() - 1)]
-	_said[moment] = key
-	_label.text = Strings.of(key)
+	var last: StringName = _said.get(moment, &"")
+	var key := SPOKEN.other_than(last, LedBoard.numbered(moment), _dice)
+	if key != &"":
+		_said[moment] = key
+		say_text(Strings.of(key), seconds)
+
+
+## One of the moment's lines that comes once a fight, `what` in the save: not the last fight's. A long one stays till
+## it is read.
+func say_once(moment: StringName, what: String, seconds: float) -> void:
+	var key := SPOKEN.next(LedBoard.numbered(moment), SAVE_WHO, what)
+	if key != &"":
+		say_read(Strings.of(key), seconds)
+
+
+## `text` for `seconds` or as long as it takes to read.
+func say_read(text_now: String, seconds: float) -> void:
+	say_text(text_now, SPOKEN.seconds(text_now, seconds))
+
+
+## `text` over his head for `seconds`.
+func say_text(text_now: String, seconds: float) -> void:
+	_label.text = text_now
 	_label.visible = true
 	_left = seconds
 
@@ -58,5 +82,6 @@ func tick(delta: float) -> void:
 	if _left <= 0.0:
 		return
 	_left -= delta
+	LABEL.place(_label, _over.global_position + Vector3.UP * _height)
 	if _left <= 0.0:
 		_label.visible = false

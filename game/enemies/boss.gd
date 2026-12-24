@@ -71,6 +71,7 @@ const BOILING := preload("res://enemies/boss_boil.gd")
 ## Her figure - head-drum, tools, animation, lines, voice (boss_figure.gd).
 const FIGURE := preload("res://enemies/boss_figure.gd")
 const DEATH := preload("res://enemies/boss_death.gd")
+const SPOKEN := preload("res://text/spoken.gd")
 const COOK_MOVES := preload("res://enemies/boss_cook.gd")
 const GUARDS := preload("res://enemies/boss_guards.gd")
 const RUNS := preload("res://enemies/boss_runs.gd")
@@ -141,10 +142,8 @@ const KEYS_RECOVER := 0.5
 const LOOK_AGAIN_SEC := 0.25
 ## Her big blows: the pause after each is a window to punish her (§7а.2).
 const WINDOW_BLOWS: Array[StringName] = [SLAM, BOIL, MOP, COLLAPSE, LUNGE]
-## §7а.6, her lines at her change, when she calls creeps, when her shield is broken.
-const LINES_CHANGE: Dictionary[StringName, StringName] = {
-	COOK: &"BOSS_SAYS_COOK", CLEANER: &"BOSS_SAYS_CLEANER", CONCIERGE: &"BOSS_SAYS_CONCIERGE",
-}
+## §7а.6, her lines at her change (a head's set), when she calls creeps, when her shield is broken.
+const LINES_CHANGE := "BOSS_SAYS_%s_%%d"
 const LINE_CALL := &"BOSS_SAYS_CALL"
 ## The attempt her state begins (attack_tried): its word, and the blows whose hits carry another tag (the rest - their
 ## own name: boss_mop tried and boss_mop landed, RunLog.attack_of).
@@ -200,6 +199,8 @@ var held: bool = false
 var intro_said: Dictionary[StringName, StringName] = {}
 ## The key of her last phase-1 caption of a head's line (§8о.4; &"" for a stand-in).
 var line_key: StringName = &""
+## Each head's line said last at her change.
+var _change_said: Dictionary[StringName, StringName] = {}
 
 var _rng := RandomNumberGenerator.new()
 ## The way she faces and strikes along (flat, unit).
@@ -650,7 +651,12 @@ func _change_line(who: StringName) -> String:
 			line_key = pool[_line_rng.randi_range(0, pool.size() - 1)]
 			return tr(line_key)
 	line_key = &""
-	return tr(LINES_CHANGE[who]) if LINES_CHANGE.has(who) else ""
+	if not DEATH.HEADS.has(who):
+		return ""
+	var last: StringName = _change_said.get(who, &"")
+	var said := SPOKEN.other_than(last, LedBoard.numbered(LINES_CHANGE % DEATH.HEADS[who]), _line_rng)
+	_change_said[who] = said
+	return tr(said)
 
 
 ## Becomes persona `who` now, no glitch (for the tests and the F1 panel).
@@ -825,7 +831,9 @@ func _become(next: StringName, reason: StringName) -> void:
 		visual.rotation.x = 0.0
 	figure.sparks_off()
 	if reason != REASON_START:
-		figure.say(_change_line(persona))
+		# Nobody to say it to over a dead hero: her word over him (§8ц.9) stays.
+		if has_live_target():
+			figure.say(_change_line(persona))
 		figure.play_voice()
 	persona_changed.emit(persona, reason)
 
