@@ -168,8 +168,8 @@ func on_resident_talk() -> void:
 	cue.portrait = NeighbourTalks.portrait_of(id)
 	var rng := port.live.run.rng(RunState.STREAM_TIER + 17)
 	if who.deal != &"":
-		cue.again = NeighbourTalks.again(id, event_stray, rng)
-		if cue.again.is_empty():
+		cue.entries = NeighbourTalks.again(id, event_stray, rng)
+		if cue.entries.is_empty():
 			return
 		cue.say = STAGE_CUE.SAY_AGAIN
 	elif NeighbourTalks.is_neighbour(id):
@@ -322,7 +322,7 @@ func choose_event(choice: StringName) -> bool:
 			talk.end()
 		return true
 	if talk != null:
-		var after := Strings.of(ResidentEvents.key(event_id, "AFTER_" + String(choice).trim_prefix("opt_"), event_stray))
+		var after := NeighbourTalks.after(event_id, choice, event_stray)
 		# §8ш.7: the stray thing's line waits for the leak a moment (none once his room is left: the call dropped).
 		if event_id == ResidentEvents.STRAY_THING:
 			var cue := talk

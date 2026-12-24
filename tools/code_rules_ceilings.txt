@@ -109,7 +109,6 @@ boundary-type | game/run/house_voice.gd | 1 | game-developer | step 3
 boundary-type | game/run/meta_perks.gd | 2 | game-developer | step 3
 boundary-type | game/run/meta_presets.gd | 3 | game-developer | step 3
 boundary-type | game/run/meta_trail.gd | 1 | game-developer | step 3
-boundary-type | game/run/neighbour_talks.gd | 1 | game-developer | step 3
 boundary-type | game/run/playtest_export.gd | 4 | game-developer | step 3
 boundary-type | game/run/run_director.gd | 4 | game-developer | step 3
 boundary-type | game/run/run_live.gd | 2 | game-developer | step 3

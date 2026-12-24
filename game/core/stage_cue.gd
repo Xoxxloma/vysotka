@@ -12,15 +12,16 @@ signal finished(skipped: bool)
 signal lines_done
 ## A talk's line that makes it heard has passed (§8ш.2).
 signal heard
-## The run to a talk under way: the line after a deal (§8ш.3), the talk over, the talk gone with its room.
-signal after_asked(text: String)
+## The run to a talk under way: the lines after a deal (§8ш.3: `entries`), the talk over, the talk gone with its room.
+signal after_asked
 signal end_asked
 signal dropped
 
 ## What is called: a boss's entrance (its BossDef's `intro`: entrance()), a resident's talk (§8ш.2).
 const ENTRANCE := &"entrance"
 const TALK := &"talk"
-## How a talk opens: its lines in the title's voice, its entries each by its speaker, the short line after a deal.
+## How a talk opens: its lines in the title's voice, its entries each by its speaker, the short lines (the entries)
+## when the hero comes back after his deal.
 const SAY_LINES := &"lines"
 const SAY_ENTRIES := &"entries"
 const SAY_AGAIN := &"again"
@@ -40,13 +41,12 @@ var full: bool = true
 var line: StringName = &""
 var remembered: StringName = &""
 ## A talk: the resident's name, his portrait (&"" none), how it opens and what is said ({text, name, hero, heard,
-## who} entries; {text, name, who} the line again).
+## who} entries).
 var title: String = ""
 var portrait: StringName = &""
 var say: StringName = SAY_LINES
 var lines: Array[String] = []
 var entries: Array[Dictionary] = []
-var again: Dictionary = {}
 var _taken: bool = false
 var _running: Callable
 
@@ -102,9 +102,10 @@ func pass_by() -> void:
 	finished.emit(true)
 
 
-## The run to its talk: the line after a deal.
-func after(text: String) -> void:
-	after_asked.emit(text)
+## The run to its talk: the lines after a deal.
+func after(said: Array[Dictionary]) -> void:
+	entries = said
+	after_asked.emit()
 
 
 ## The run to its talk: over, nothing more said.

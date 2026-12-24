@@ -58,7 +58,7 @@ func play(cue: STAGE_CUE) -> void:
 	portrait = cue.portrait
 	match cue.say:
 		STAGE_CUE.SAY_AGAIN:
-			say_again(cue.title, cue.again, cue.hero)
+			say_again(cue.title, cue.entries, cue.hero)
 		STAGE_CUE.SAY_ENTRIES:
 			start_lines(cue.title, cue.entries, cue.hero)
 		_:
@@ -67,17 +67,22 @@ func play(cue: STAGE_CUE) -> void:
 
 func _bind(cue: STAGE_CUE) -> void:
 	if _cue != null:
-		_cue.after_asked.disconnect(after)
+		_cue.after_asked.disconnect(_cue_after)
 		_cue.end_asked.disconnect(end)
 	_cue = cue
 	if _cue != null:
-		_cue.after_asked.connect(after)
+		_cue.after_asked.connect(_cue_after)
 		_cue.end_asked.connect(end)
 
 
 ## The run's call let go (its room left): nothing more from it.
 func unbind() -> void:
 	_bind(null)
+
+
+## The run's lines after a deal, on its call.
+func _cue_after() -> void:
+	after(_cue.entries)
 
 
 ## What the talk did, told on the run's call.
@@ -97,75 +102,69 @@ func _cue_finished() -> void:
 
 
 func start(p_title: String, p_lines: Array[String], player: Node) -> void:
-	title = p_title
+	_take([])
 	lines = p_lines
-	names.clear()
-	heroes.clear()
-	whos.clear()
-	heard_at = -1
 	_player = player
-	index = 0
-	_typed = 0.0
-	_age = 0.0
-	_after = false
-	_running = true
-	_waiting = false
-	_hold_hero(true)
+	_begin(p_title)
+
+
+## `entries` ({text, name, hero, heard, who}: NeighbourTalks.opening) said in
+## turn, each by its speaker; then as start().
+func start_lines(p_title: String, entries: Array[Dictionary], player: Node) -> void:
+	_take(entries)
+	_player = player
+	_begin(p_title)
+
+
+## The lines after a deal, or his short ones when the hero comes back after it: each
+## shown till E or AFTER_SEC, after the last finished - no deals.
+func after(entries: Array[Dictionary]) -> void:
+	_take(entries)
+	_open(true)
+	_show()
+
+
+## The hero back after the deal - `entries` (NeighbourTalks.again) said as the
+## lines after a deal, no deals after them.
+func say_again(p_title: String, entries: Array[Dictionary], player: Node) -> void:
+	title = p_title
+	_player = player
+	after(entries)
+
+
+## The lines to say, their speakers, their portraits and the one that makes the talk heard.
+func _take(entries: Array[Dictionary]) -> void:
+	lines = []
+	names = []
+	heroes = []
+	whos = []
+	heard_at = -1
+	for k in entries.size():
+		lines.append(String(entries[k].get("text", "")))
+		names.append(String(entries[k].get("name", "")))
+		heroes.append(bool(entries[k].get("hero", false)))
+		whos.append(StringName(entries[k].get("who", &"")))
+		if bool(entries[k].get("heard", false)):
+			heard_at = k
+
+
+func _begin(p_title: String) -> void:
+	title = p_title
+	_open(false)
 	if lines.is_empty():
 		_lines_over()
 		return
 	_show()
 
 
-## `entries` ({text, name, hero, heard}: NeighbourTalks.opening) said in
-## turn, each by its speaker; then as start().
-func start_lines(p_title: String, entries: Array[Dictionary], player: Node) -> void:
-	var texts: Array[String] = []
-	var speakers: Array[String] = []
-	var hero_lines: Array[bool] = []
-	var voices: Array[StringName] = []
-	var last_heard := -1
-	for k in entries.size():
-		texts.append(String(entries[k].get("text", "")))
-		voices.append(StringName(entries[k].get("who", &"")))
-		speakers.append(String(entries[k].get("name", "")))
-		hero_lines.append(bool(entries[k].get("hero", false)))
-		if bool(entries[k].get("heard", false)):
-			last_heard = k
-	start(p_title, texts, player)
-	names = speakers
-	heroes = hero_lines
-	whos = voices
-	heard_at = last_heard
-	if _running:
-		_show()
-
-
-## The line after a deal, or his short line when the hero comes back after it:
-## shown, then finished; by `speaker` (his plate's name; "" the title's) with
-## `who`'s portrait (&"" the neighbour's).
-func after(text: String, speaker: String = "", who: StringName = &"") -> void:
-	names.assign([speaker])
-	heroes.clear()
-	whos.assign([who])
-	heard_at = -1
-	lines = [text] as Array[String]
+func _open(p_after: bool) -> void:
 	index = 0
 	_typed = 0.0
 	_age = 0.0
-	_after = true
+	_after = p_after
 	_running = true
 	_waiting = false
 	_hold_hero(true)
-	_show()
-
-
-## The hero back after the deal - `line` ({text, name, who}:
-## NeighbourTalks.again) said as the line after a deal, no deals after it.
-func say_again(p_title: String, line: Dictionary, player: Node) -> void:
-	title = p_title
-	_player = player
-	after(String(line.get("text", "")), String(line.get("name", "")), StringName(line.get("who", &"")))
 
 
 ## The talk over with nothing more said (the hero left).
@@ -203,7 +202,7 @@ func _process(delta: float) -> void:
 		return
 	var pressed := Input.is_action_just_pressed(&"interact")
 	if _after and (_age >= AFTER_SEC or pressed and not is_typing()):
-		end()
+		_after_next()
 		return
 	if not pressed:
 		return
@@ -219,6 +218,16 @@ func _process(delta: float) -> void:
 		talk_heard.emit()
 	if index >= lines.size():
 		_lines_over()
+
+
+## The next of the lines after a deal, over after the last.
+func _after_next() -> void:
+	if index + 1 >= lines.size():
+		end()
+		return
+	index += 1
+	_typed = 0.0
+	_age = 0.0
 
 
 func _lines_over() -> void:
