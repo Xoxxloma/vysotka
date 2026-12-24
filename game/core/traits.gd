@@ -52,8 +52,11 @@ const WAVE_HEAVY_PUSH := &"wave_heavy_push"
 ## its kin.
 const HALF_PULL := &"half_pull"
 
+## No danger to the hero: no red bar over its head (EnemyHealthBar).
+const HARMLESS := &"harmless"
+
 ## Every trait above, once (the contract's test checks a body's traits against it).
 const ALL: Array[StringName] = [
 	BOSS_BODY, SLOWTIME_BOSS, DAZE_PROOF, STANDS_FIRM, NO_PULL, DECOY_PROOF, TROPHY_BOSS, MARK_PROOF, HITS_HEAVY,
-	FIXED_BODY, NO_SQUEEZE, METAL, HEAVY, ROOTED, WAVE_HEAVY_PUSH, HALF_PULL,
+	FIXED_BODY, NO_SQUEEZE, METAL, HEAVY, ROOTED, WAVE_HEAVY_PUSH, HALF_PULL, HARMLESS,
 ]

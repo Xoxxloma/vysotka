@@ -29,8 +29,22 @@ signal offer_due(offer: Offer)
 ## when its board's line has passed.
 enum State { IDLE, FIGHT, CLEARED, INSTALL, DEAD, VICTORY, CHOOSE, BASEMENT, HALL }
 
+const STATE_DEF := preload("res://run/state_def.gd")
+## What each state lets the hero and the drum do; one not here lets nothing (its screen has the game).
+static var states_table: Dictionary[int, STATE_DEF] = {
+	State.FIGHT: STATE_DEF.new(true, false, STATE_DEF.DrumWork.ON),
+	State.CLEARED: STATE_DEF.new(true),
+	State.BASEMENT: STATE_DEF.new(true, true),
+	State.HALL: STATE_DEF.new(true, true),
+}
+
 var state: State = State.IDLE
 var run: RunState
+
+
+## What state `of_state` lets the hero and the drum do.
+static func state_def(of_state: int) -> STATE_DEF:
+	return states_table.get(of_state, STATE_DEF.new())
 
 
 # --- what the run's services ask of the live run (their ports read these); the heir answers -----------------------

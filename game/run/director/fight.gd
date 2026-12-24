@@ -101,7 +101,7 @@ func update_drum() -> void:
 	var waves := port.scene.waves()
 	if drum == null or waves == null:
 		return
-	var fighting := live.state == State.FIGHT
+	var fighting := FightPort.LIVE.state_def(live.state).drum_works(waves.alive_count())
 	# §8ш.7: the foreman's duel on fists - the drum off while it lasts.
 	if port.foreman_fight():
 		fighting = false

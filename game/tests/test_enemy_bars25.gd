@@ -79,6 +79,11 @@ func test_every_enemy_a_bar_by_its_kind() -> bool:
 	var boss := _enemy(BOSS_SCENE, Vector3(0.0, 0.0, 8.0))
 	await frames(3)
 	check(_bar(boss) == null, "section 10: a boss none over her (the HUD's big one)")
+	var harmless := CREEP_SCENE.instantiate() as Enemy
+	harmless.traits.append(Traits.HARMLESS)
+	add_node(harmless)
+	await frames(3)
+	check(_bar(harmless) == null, "a harmless body none: red is danger")
 	return true
 
 

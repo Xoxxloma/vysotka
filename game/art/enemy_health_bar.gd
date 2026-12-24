@@ -140,9 +140,9 @@ static func of(target: Node) -> EnemyHealthBar:
 	return target.get_node_or_null(NODE_NAME) as EnemyHealthBar if target != null else null
 
 
-## Every enemy has one but a boss's own body (its big bar is the HUD's).
+## Every enemy has one but a boss's own body (its big bar is the HUD's) and a harmless one (red is danger).
 static func wants_bar(target: Enemy) -> bool:
-	return not target.has_trait(Traits.BOSS_BODY)
+	return not target.has_trait(Traits.BOSS_BODY) and not target.has_trait(Traits.HARMLESS)
 
 
 ## The length's kind of `target` (section 10).

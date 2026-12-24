@@ -906,15 +906,14 @@ func set_state(new_state: State) -> void:
 	if state == new_state:
 		return
 	state = new_state
-	# The player acts in a room, fought or cleared; every screen takes control away.
+	# What the state lets him do is its row's (RunLive.state_def); every screen takes control away.
+	var def := state_def(state)
 	if is_instance_valid(ctx.hero):
 		var health := services.fight.player_health()
 		var alive := health == null or not health.is_dead()
-		# Rules §8з.3: the hero walks in the basement too; §8н.7, in the hall.
-		ctx.hero.control_enabled = alive and (state == State.FIGHT or state == State.CLEARED or state == State.BASEMENT or state == State.HALL)
-	# Rules §8к.7: calm in the shelter - no fight there; in a room by the state.
-	if is_instance_valid(ctx.hero):
-		ctx.hero.set_calm(in_basement() or state == State.HALL)
+		ctx.hero.control_enabled = alive and def.acts
+		# Rules §8к.7: calm in the shelter, its screens over it too - no fight there.
+		ctx.hero.set_calm(in_basement() or def.calm)
 	services.fight.update_drum()
 	state_changed.emit(state)
 
