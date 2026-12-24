@@ -152,14 +152,13 @@ func test_a_level_plays_and_dresses_as_its_tier() -> bool:
 		for level: int in range(1, tiers + 2):
 			var at := "run/tiers %d, level %d" % [tiers, level]
 			var roof := level > tiers
-			var tracks: Array[StringName] = []
-			tracks.assign(MusicVariants.TIER_1 if level == 1 else MusicVariants.TIER_2 if level == 2 or roof else MusicVariants.TIER_3)
-			check_eq(MusicVariants.of_tier(level), tracks, at + ": its fights' tracks")
-			var boss := &"trio_boss" if level == 1 else &"brigade_boss" if level == 2 and not roof else &"kadrovik_boss" if level == 3 and not roof else tracks[0]
+			var first := &"tier1_fight" if level == 1 else &"tier2_fight" if level == 2 or roof else &"tier3_fight"
+			check_eq(MusicVariants.set_of(level).first(), first, at + ": its fights' tracks")
+			var boss := &"trio_boss" if level == 1 else &"brigade_boss" if level == 2 and not roof else &"kadrovik_boss" if level == 3 and not roof else first
 			# Its boss's room tells its track (BossRoom.track: its BossDef's).
 			var room := Contracts.room({"level": level, "type": Tiers.BOSS, "layout": &"boss_hall", "boss_track": Tiers.def(level).boss.track})
 			check_eq(MusicDirector.track_for(false, true, null, room), boss, at + ": its boss room's track")
-			check_eq(MusicDirector.track_for(false, true, null, Contracts.room({"level": level, "type": Tiers.FIGHT})), tracks[0], at + ": a fight with no variant named")
+			check_eq(MusicDirector.track_for(false, true, null, Contracts.room({"level": level, "type": Tiers.FIGHT})), first, at + ": a fight with no variant named")
 			if roof:
 				continue
 			var workshops := level >= 2

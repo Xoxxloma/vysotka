@@ -51,12 +51,16 @@ func _run(seed: int, level: int = 1) -> RunState:
 	return run
 
 
+## Tiers 1-2's tracks, each tier's first of them first.
+func _tracks() -> Array[StringName]:
+	return MusicVariants.set_of(1).tracks() + MusicVariants.set_of(2).tracks()
+
+
 func test_the_new_tracks_are_there_looped_and_at_the_fight_s_loudness() -> bool:
 	var own: Dictionary = SfxPlayer.LEVEL_TABLE.MUSIC_LUFS
-	check_eq(MusicVariants.added().size(), 6, "§13.11 (52, 76, 76.2, 76.5) two more for tier 1, two for tier 2, two for tier 3 (its synth gone, «Картотека b» in)")
-	check_eq(MusicVariants.of_tier(1)[0], &"tier1_fight", "tier 1's first: tier1_fight")
-	check_eq(MusicVariants.of_tier(2)[0], &"tier2_fight", "tier 2's first: tier2_fight")
-	for id: StringName in MusicVariants.added():
+	check_eq(MusicVariants.set_of(1).first(), &"tier1_fight", "tier 1's first: tier1_fight")
+	check_eq(MusicVariants.set_of(2).first(), &"tier2_fight", "tier 2's first: tier2_fight")
+	for id: StringName in _tracks():
 		check(MusicDirector.is_there(id), "§13.11 (52) `%s`: its MP3" % id)
 		if not MusicDirector.is_there(id):
 			continue
@@ -78,7 +82,7 @@ func test_a_tier_s_track_is_one_of_its_three_by_the_seed() -> bool:
 			MusicVariants.forget()
 			var run := _run(seed, level)
 			var id := MusicVariants.enter(run)
-			check(MusicVariants.of_tier(level).has(id), "§13.11 (52) seed %d, tier %d: one of the tier's (%s)" % [seed, level, id])
+			check(MusicVariants.set_of(level).plain.has(id), "§13.11 (52) seed %d, tier %d: one of the tier's (%s)" % [seed, level, id])
 			met[level][id] = true
 			check_eq(MusicVariants.enter(run), id, "seed %d, tier %d: kept for the tier" % [seed, level])
 			MusicVariants.forget()
@@ -96,7 +100,7 @@ func test_no_kind_twice_in_a_row() -> bool:
 		var run := _run(seed)
 		for level: int in [1, 2]:
 			run.level = level
-			var kind := MusicVariants.of_tier(level).find(MusicVariants.enter(run))
+			var kind := MusicVariants.set_of(level).plain.find(MusicVariants.enter(run))
 			check(kind != last, "§13.11 (52) seed %d tier %d: not the kind before (%d)" % [seed, level, kind])
 			check(kind != int(last_of[level]), "seed %d tier %d: not this tier's of the run before (%d)" % [seed, level, kind])
 			last = kind
@@ -116,16 +120,16 @@ func test_the_knob_off_plays_the_tier_s_first() -> bool:
 	for seed in range(1, SEEDS + 1):
 		check_eq(MusicVariants.enter(_run(seed, 1)), &"tier1_fight", "§13.11 (52) `music/variants` 0, seed %d: tier1_fight" % seed)
 		check_eq(MusicVariants.enter(_run(seed, 2)), &"tier2_fight", "seed %d: tier2_fight" % seed)
-	var named := Contracts.room({"level": 1, "type": Tiers.FIGHT, "music": MusicVariants.TIER_1[2]})
+	var named := Contracts.room({"level": 1, "type": Tiers.FIGHT, "music": &"tier1_fight_synth"})
 	check_eq(MusicDirector.track_for(false, true, null, named), &"tier1_fight", "a room naming a variant: the first all the same")
 	Tuning.remove_modifiers(SOURCE)
-	check_eq(MusicDirector.track_for(false, true, null, named), MusicVariants.TIER_1[2], "control: on, the room's variant")
+	check_eq(MusicDirector.track_for(false, true, null, named), &"tier1_fight_synth", "control: on, the room's variant")
 	return true
 
 
 func test_the_track_by_the_room() -> bool:
-	var industrial_1 := MusicVariants.TIER_1[1]
-	var synth_2 := MusicVariants.TIER_2[2]
+	var industrial_1 := &"tier1_fight_industrial"
+	var synth_2 := &"tier2_fight_synth"
 	check_eq(MusicDirector.track_for(false, true, null, Contracts.room({"level": 1, "type": Tiers.FIGHT, "music": industrial_1})), industrial_1, "§13.11 (52) tier 1's fight: the room's variant")
 	check_eq(MusicDirector.track_for(false, true, null, Contracts.room({"level": 2, "type": Tiers.HORDE, "music": synth_2})), synth_2, "tier 2's the same")
 	check_eq(MusicDirector.track_for(false, true, null, Contracts.room({"level": 1, "type": Tiers.FIGHT})), &"tier1_fight", "a room naming none: the tier's first")
@@ -150,7 +154,7 @@ func test_the_track_by_the_room() -> bool:
 func test_a_fight_plays_the_room_s_variant_in_and_out() -> bool:
 	var music := _music()
 	await frames(1)
-	var synth := MusicVariants.TIER_1[2]
+	var synth := &"tier1_fight_synth"
 	Events.tier_room_started.emit(Contracts.room({"level": 1, "type": Tiers.FIGHT, "music": synth}))
 	_step(music, 0.1)
 	check_eq(music.playing(), &"", "before the waves: none")
@@ -186,7 +190,7 @@ func test_hurt_stands_over_the_variants_loud_part() -> bool:
 	check(table.CUE_PEAK.has(&"hurt"), "control: hurt measured")
 	var hurt := float(table.CUE_PEAK.get(&"hurt", 0.0)) + audio.files.heard_db(&"hurt")
 	var margins: Array[String] = []
-	for id: StringName in [&"tier1_fight", &"tier2_fight"] + MusicVariants.added():
+	for id: StringName in _tracks():
 		check(table.MUSIC_LOUD.has(id), "`%s`'s loud tenth measured" % id)
 		var loud := float(table.MUSIC_LOUD.get(id, 0.0)) + MusicDirector.level_db(id)
 		var over := hurt - (loud + MusicDirector.tuned(&"music/hurt_duck_db"))
@@ -244,7 +248,7 @@ func test_a_run_s_rooms_name_the_tier_s_track_and_the_record_keeps_it() -> bool:
 	await physics_frames(3)
 	await RunSteps.out_of_basement(_director)
 	var picked: StringName = _director.room_info().music
-	check(MusicVariants.TIER_1.has(picked), "§13.11 (52) tier 1's first room names one of its three: `%s`" % picked)
+	check(MusicVariants.set_of(1).plain.has(picked), "§13.11 (52) tier 1's first room names one of its three: `%s`" % picked)
 	check_eq(_director.run.music.get(1, &""), picked, "the run keeps it")
 	var fights := 0
 	while fights < 3 and _director.run.room <= _director.plan().size():
@@ -269,5 +273,5 @@ func test_a_run_s_rooms_name_the_tier_s_track_and_the_record_keeps_it() -> bool:
 	await physics_frames(3)
 	await RunSteps.out_of_basement(_director)
 	var next: StringName = _director.room_info().music
-	check(MusicVariants.TIER_1.has(next) and next != picked, "the next run's tier 1: another of the three (`%s` after `%s`)" % [next, picked])
+	check(MusicVariants.set_of(1).plain.has(next) and next != picked, "the next run's tier 1: another of the three (`%s` after `%s`)" % [next, picked])
 	return true

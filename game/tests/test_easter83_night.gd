@@ -356,7 +356,7 @@ func test_the_pixels_in_this_room_alone() -> bool:
 	return true
 
 
-## §8яяа.7.6: the room's music tier 3's heavy one, a crowded room's (MusicVariants.of_room: the industrial,
+## §8яяа.7.6: the room's music tier 3's heavy one, a crowded room's (its set's MusicSet.crowd: the industrial,
 ## its file there, the variants on) - from the room's start, the fight on.
 func test_the_music_a_crowded_rooms() -> bool:
 	_build()
@@ -367,9 +367,8 @@ func test_the_music_a_crowded_rooms() -> bool:
 	if night == null:
 		check(false, "control: the room")
 		return true
-	var crowded := MusicVariants.of_room(true, &"")
-	if MusicDirector.is_there(MusicVariants.TIER_3[MusicVariants.INDUSTRIAL]):
-		check_eq(crowded, MusicVariants.TIER_3[MusicVariants.INDUSTRIAL], "control: the industrial's file there, the knob on")
+	var crowded := MusicVariants.set_of(3).crowd
+	check(MusicDirector.is_there(crowded), "control: the crowd track's file there (`%s`)" % crowded)
 	check_eq(_music.wanted_track(), crowded, "§8яяа.7.6 the Night shift plays the crowded rooms' track")
 	return true
 

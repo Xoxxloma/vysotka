@@ -50,8 +50,8 @@ var decree: StringName = &""
 var event: StringName = &""
 ## §8ш.7: the stray thing's line first on its boards, "" none.
 var stray_board: String = ""
-## §13.11: its track and where in it the room enters (s; -1 none: a boss's room, no fight), a crowded room of
-## tier 3, the chief's room.
+## §13.11: its track and where in it the room enters (s; -1 none: a boss's room, no fight), a crowded room
+## (MusicVariants.crowded), the chief's room.
 var music: StringName = &""
 var music_at: float = -1.0
 var crowd: bool = false

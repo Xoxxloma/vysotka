@@ -77,10 +77,7 @@ func _fight(music: MusicDirector, id: StringName, seconds: float, level: int = 1
 
 
 func _tracks() -> Array[StringName]:
-	var out: Array[StringName] = []
-	out.append_array(MusicVariants.TIER_1)
-	out.append_array(MusicVariants.TIER_2)
-	return out
+	return MusicVariants.set_of(1).tracks() + MusicVariants.set_of(2).tracks()
 
 
 func test_the_knob_is_on_and_at_0_every_fight_begins_the_track_anew() -> bool:
@@ -98,7 +95,7 @@ func test_a_fight_goes_on_from_where_the_track_stopped() -> bool:
 	await frames(1)
 	for id: StringName in _tracks():
 		check(MusicDirector.is_there(id), "control: `%s`'s file" % id)
-		var level := 1 if MusicVariants.TIER_1.has(id) else 2
+		var level := 1 if MusicVariants.set_of(1).plain.has(id) else 2
 		check_near(_fight(music, id, 30.0, level), 0.0, "§13.11 (52.2) `%s`, its first fight: from the start" % id, 0.001)
 		var stopped := MusicEntry.place(id)
 		check_near(stopped, 30.0 + OUT, "`%s` stopped 30 s and its fade on" % id, 0.2)
@@ -111,8 +108,8 @@ func test_a_fight_goes_on_from_where_the_track_stopped() -> bool:
 func test_rooms_in_a_row_begin_apart_and_a_tier_sounds_the_whole_track() -> bool:
 	var music := _music()
 	await frames(1)
-	for id: StringName in [&"tier1_fight", MusicVariants.TIER_2[1]]:
-		var level := 1 if MusicVariants.TIER_1.has(id) else 2
+	for id: StringName in [&"tier1_fight", &"tier2_fight_industrial"]:
+		var level := 1 if MusicVariants.set_of(1).plain.has(id) else 2
 		var heard: Array[bool] = []
 		heard.resize(int(LENGTH))
 		heard.fill(false)
@@ -239,7 +236,7 @@ func test_a_run_s_rooms_name_the_second_and_the_record_keeps_it() -> bool:
 	await physics_frames(3)
 	await RunSteps.out_of_basement(_director)
 	var track: StringName = _director.room_info().music
-	check(MusicVariants.TIER_1.has(track), "control: tier 1's track (`%s`)" % track)
+	check(MusicVariants.set_of(1).plain.has(track), "control: tier 1's track (`%s`)" % track)
 	var named: Array[float] = []
 	var fights := 0
 	var others := 0

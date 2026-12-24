@@ -217,6 +217,7 @@ ModuleEffect
 ModuleEffects
 MusicDirector
 MusicEntry
+MusicSet
 MusicVariants
 NeighbourTalks
 NeighbourTour

@@ -187,6 +187,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 - **Комната/место:** описание формы в реестре форм комнат (`RoomForms.add/remove` в рантайме) — по пробе «новая комната».
 - **Экран выбора:** служба делает заявку `Offer` (или наследника) и шлёт `offer_due`; строка «вид → экран» в `ui/screens.gd`; экран — наследник `OfferScreen` (`show_offer`, `back`, `ModalHold`, свойства `covers/mutes_world/over_hint`). В рантайме — `screens.give/take`.
 - **Состояние забега:** имя в `RunLive.State` + строка `StateDef` в `RunLive.states_table` (герой действует, спокоен, барабан `OFF` / `ON` / `WITH_FOES`); проба — `tests/extension/test_extension_state.gd`.
+- **Музыка яруса:** строка `MusicVariants.SETS` — набор `MusicSet`: `plain` — треки обычных комнат (один на весь ярус по сиду), `crowd` — трек комнат с толпой (`&""` — играет обычный), `memory` — что выбор помнит между забегами (`NONE`, `OWN`, `SHARED`). Ярус называет набор его первым треком (`TierDef.music`), трек босса — `BossDef.track`. Файл — `game/audio/music/<id>.mp3` с импортом петлёй, громкость — `tools/audio/levels.py --write`. В рантайме — `MusicVariants.give/take`.
 - **Карта:** по пробе «новая карта» (`tests/extension/test_extension_card.gd`).
 
 ## Барабан и психоз (`game/drum/`)

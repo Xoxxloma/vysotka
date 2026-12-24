@@ -217,8 +217,8 @@ func test_tier_4_places_and_texts() -> bool:
 	check_eq(HouseMemory.path_line(&"flats", 2), &"HOUSE_PATH_T2_STORE", "tier 2's as before")
 	for set_name: StringName in [&"T4_STAIRS", &"T4_HALL", &"T4_STUB"]:
 		check(not LedBoard.set_text(set_name).is_empty(), "the notices of %s" % set_name)
-	check_eq(MusicVariants.tier_of(4), 3, "tier 4 plays tier 3's tracks till its own (105.17)")
-	check_eq(MusicVariants.tier_of(5), 2, "the roof tier 2's as before")
+	check_eq(MusicVariants.set_of(4).number, 3, "tier 4 plays tier 3's tracks till its own (105.17)")
+	check_eq(MusicVariants.set_of(5).number, 2, "the roof tier 2's as before")
 	var bosses: Array = SUMMARY.of({"rooms": [{"tier_type": "boss", "tier": 4, "template": "t4_pillar_hall"}]})["bosses"]
 	check_eq(str(bosses[0]["boss"]) if not bosses.is_empty() else "", "t4stub", "the record names tier 4's boss its stub")
 	check(SUMMARY.COLUMNS.has("tier4_sec"), "tier 4's time in runs.csv")

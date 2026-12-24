@@ -831,9 +831,9 @@ func _with_workshop_roles(rows: Array, roles: Dictionary) -> Array:
 
 
 ## §13.11: the room's music in its info - `music` its tier's fight
-## track (tier 3: the room's own, MusicVariants.enter), `music_at` the second its
+## track, a crowded room's its own (MusicVariants.enter), `music_at` the second its
 ## fight begins it at (MusicEntry; -1 a boss's, the chief's, a room with no fight),
-## `crowd` a crowded room of tier 3 (its waves composed as the typists' or the dense
+## `crowd` a crowded room (its waves composed as the typists' or the dense
 ## room, «Аврал» - MusicVariants.crowded), `chief` «Начальник отдела»'s (ChiefRoom).
 func _music_marks(told: RoomInfo, slot: Dictionary) -> void:
 	told.chief = ChiefRoom.is_chief(slot)

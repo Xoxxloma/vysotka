@@ -95,7 +95,7 @@ func begin(easter_part: EASTER) -> void:
 	part = easter_part
 	port = part.port
 	name = "NightShift"
-	# §8яяа.7.6: tier 3's industrial, a crowded room's (its info's `crowd`, MusicVariants.of_room); §8яяа.7 the camera
+	# §8яяа.7.6: tier 3's crowd track, a crowded room's (its info's `crowd`, MusicSet.crowd); §8яяа.7 the camera
 	# straight down (`camera_top`, CameraRig).
 	part.build_room(ROOM.make(), PLACE_KEY, {"crowd": true, "camera_top": true})
 	_health = port.player_health()

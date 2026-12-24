@@ -473,9 +473,8 @@ gd-warning | game/art_test/boss_view.gd | 10 | game-developer-3 | step 5
 gd-warning | game/art_test/palace_hazards_view.gd | 2 | game-developer-3 | step 5
 gd-warning | game/audio/audio_director.gd | 2 | game-developer | step 5
 gd-warning | game/audio/hero_world_sounds.gd | 4 | game-developer | step 5
-gd-warning | game/audio/music_director.gd | 11 | game-developer | step 5
+gd-warning | game/audio/music_director.gd | 7 | game-developer | step 5
 gd-warning | game/audio/music_entry.gd | 4 | game-developer | step 3
-gd-warning | game/audio/music_variants.gd | 5 | game-developer | step 3
 gd-warning | game/audio/sfx_player.gd | 22 | game-developer | step 5
 gd-warning | game/autoload/events.gd | 81 | game-developer | step 1
 gd-warning | game/autoload/settings.gd | 24 | game-developer | step 1
@@ -1131,8 +1130,8 @@ gd-warning | game/tests/test_module_levels67.gd | 9 | game-developer | step 6
 gd-warning | game/tests/test_more_sfx47.gd | 1 | game-developer | step 6
 gd-warning | game/tests/test_music47.gd | 3 | game-developer | step 6
 gd-warning | game/tests/test_music52.gd | 11 | game-developer | step 6
-gd-warning | game/tests/test_music76.gd | 27 | game-developer | step 6
-gd-warning | game/tests/test_music_rooms52.gd | 6 | game-developer | step 6
+gd-warning | game/tests/test_music76.gd | 22 | game-developer | step 6
+gd-warning | game/tests/test_music_rooms52.gd | 5 | game-developer | step 6
 gd-warning | game/tests/test_neighbour_caches46.gd | 1 | game-developer | step 6
 gd-warning | game/tests/test_neighbour_moves40.gd | 7 | game-developer | step 6
 gd-warning | game/tests/test_neighbour_portraits.gd | 9 | game-developer | step 6

@@ -25,8 +25,8 @@ var rests_taken: int = 0
 ## tier's plan is the director's.
 var path: StringName = &""
 var tier_used: Dictionary = {}
-## Rules §13.11: the fight track picked for each tier come to (1, 2 -> its
-## id; MusicVariants.enter).
+## Rules §13.11: the ordinary fight track picked on each tier come to (its set's
+## number, MusicSet, -> its id; MusicVariants.enter).
 var music: Dictionary[int, StringName] = {}
 ## Rules §8ж.5-6: the health «Нанорем» gave back this run.
 var nanorem_healed: float = 0.0

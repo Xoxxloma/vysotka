@@ -1,5 +1,5 @@
 ## §13.11: the game's music, game/audio/music/<id>.mp3 on the Music bus, not positional - the menu's theme, a fight's
-## track by tier, boss and room (MusicVariants' sets by the level's TierDef.music, its boss's BossDef.track,
+## track by tier, boss and room (MusicVariants' set of the level's TierDef.music, its boss's BossDef.track,
 ## MusicEntry), the shelter's calm, a comic's own track on its clock; each at its kind's loudness, dipped under the
 ## hero's hurt and in pause. One node for the whole run (ensure()).
 class_name MusicDirector
@@ -187,7 +187,7 @@ static func track_for(in_menu: bool, fight: bool, room: RoomLayout, info: RoomIn
 		return SHELTER
 	if not fight:
 		return SHELTER if info.type == Tiers.EVENT else &""
-	var tier: StringName = MusicVariants.of_tier(info.level)[MusicVariants.BASE]
+	var tier := MusicVariants.set_of(info.level).first()
 	if not is_there(tier):
 		tier = MusicVariants.FALLBACK
 	if info.type == Tiers.BOSS:
