@@ -24,6 +24,7 @@ const LINES: Dictionary[StringName, String] = {
 	# §8яф.24: the Conductor's.
 	&"extra_arms": "Крит кулаком — и рука из-за спины бьёт того же врага на 35% этого урона.",
 	&"kettledrums": "Через 0,6 с после сильного удара от места расходится кольцо: 80% урона поровну на всех в 5 м и отброс.",
+	&"mark": "Выстрел метит задетых на 3 с. По помеченным шанс крита выстрела и кулаков +25%.",
 }
 ## What a line says in numbers: [the words in it, the knob, the knob's value they stand for].
 const NUMBERS: Array[Array] = [
@@ -57,6 +58,8 @@ const NUMBERS: Array[Array] = [
 	[&"kettledrums", "Через 0,6 с", &"trophy/timpani/delay", 0.6],
 	[&"kettledrums", "80% урона", &"trophy/timpani/share", 0.8],
 	[&"kettledrums", "всех в 5 м", &"trophy/timpani/radius", 5.0],
+	[&"mark", "на 3 с", &"trophy/mark/sec", 3.0],
+	[&"mark", "+25%", &"trophy/mark/crit", 0.25],
 ]
 
 

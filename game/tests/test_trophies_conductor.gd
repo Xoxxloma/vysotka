@@ -10,6 +10,7 @@ const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
 const ARMS := &"extra_arms"
 const TIMPANI := &"kettledrums"
+const MARK := &"mark"
 const TOUGH := 100000.0
 
 var _player: Player
@@ -184,7 +185,7 @@ func test_a_ring_answers_a_strike_that_landed() -> bool:
 	var struck := _dummy(Vector3(0.0, 0.0, -1.5))
 	var near := _dummy(Vector3(radius - 0.5, 0.0, -1.5))
 	var behind := _dummy(Vector3(0.0, 0.0, 2.0))
-	var far := _dummy(Vector3(-radius - 0.5, 0.0, -1.5))
+	var far := _dummy(Vector3(-radius - 0.7, 0.0, -1.5))
 	await _strike_out()
 	var blows := _of(HitInfo.TAG_STRIKE)
 	check_eq(blows.size(), 1, "control: the strike took one")
@@ -247,3 +248,111 @@ func test_a_door_takes_the_ring_with_the_room() -> bool:
 	await seconds(1.0)
 	check(_of(TIMPANI).is_empty(), "gone with the room")
 	return true
+
+
+# --- «Метка» ---------------------------------------------------------------------------
+
+func test_a_shot_marks_for_a_time() -> bool:
+	await _stage([MARK])
+	var hit_one := _dummy(Vector3(0.0, 0.0, -1.5))
+	var other := _dummy(Vector3(0.0, 0.0, 9.0))
+	var least := Crit.chance(hit_one)
+	_effects.cast(&"wave")
+	await seconds(0.3)
+	check(not _of(&"wave").is_empty(), "control: the wave hit him")
+	var more := Knob.default_of(&"trophy/mark/crit")
+	check_near(Crit.chance(hit_one) - least, more, "§8яф.24 the fists' chance on a marked one")
+	check_near(Crit.on_target(other), 0.0, "nobody the shot missed")
+	var long := Knob.default_of(&"trophy/mark/sec")
+	await seconds(long - 0.6)
+	_effects.cast(&"wave")
+	await seconds(1.0)
+	check_near(Crit.on_target(hit_one), more, "a new shot begins the time anew, and adds nothing to it")
+	await seconds(long - 0.6)
+	check_near(Crit.on_target(hit_one), 0.0, "and it goes out by its time")
+	return true
+
+
+## By the trophy alone a shot may crit: the first one no, the next on the marked yes; the general limit holds.
+func test_the_mark_lets_a_shot_crit() -> bool:
+	await _stage([MARK])
+	_knob(&"trophy/mark/crit", 1.0)
+	_knob(&"crit/chance_max", 1.0)
+	var foe := _dummy(Vector3(0.0, 0.0, -1.5))
+	_effects.cast(&"wave")
+	await seconds(0.8)
+	_effects.cast(&"wave")
+	await seconds(0.5)
+	var waves := _of(&"wave")
+	check_eq(waves.size(), 2, "control: two shots")
+	check_near(waves[0].shot_crit, 1.0, "§8яф.24 the shot that marks is judged before its mark")
+	check_near(waves[1].amount, waves[0].amount * ShotCrit.tuned(&"shot_crit/mult"), "the next one's crit")
+	check_eq(_crits, 0, "no crit of the fists: «Искра» hears nothing")
+	_knob(&"crit/chance_max", 0.6)
+	check_near(Crit.chance(foe), 0.6, "never over the limit")
+	return true
+
+
+## What is no hit of a shot marks nobody: a punch, another trophy's blow, a module with no damage.
+func test_only_a_shot_marks() -> bool:
+	await _stage([MARK, &"penalty"])
+	var foe := _dummy(Vector3(0.0, 0.0, -1.5))
+	_punch(foe, 20.0)
+	for tag: StringName in [&"penalty", &"watch_code", TIMPANI]:
+		foe.hurtbox.take_hit(HitInfo.make(5.0, HitInfo.KIND_DRUM, _player, AHEAD, 0.0, tag))
+	_effects.cast(&"casing")
+	await seconds(0.3)
+	check_near(Crit.on_target(foe), 0.0, "§8яф.24 none of them")
+	foe.hurtbox.take_hit(HitInfo.make(5.0, HitInfo.KIND_DRUM, _player, AHEAD, 0.0, ShooterEffects.RICOCHET_TAG))
+	check(Crit.on_target(foe) > 0.0, "«Рикошет» is a shot's")
+	Events.door_taken.emit(&"stairs")
+	await physics_frames(2)
+	check_near(Crit.on_target(foe), 0.0, "a door takes the marks")
+	return true
+
+
+# --- together --------------------------------------------------------------------------
+
+## The worst company for `id`: sure crits of the fists and the shots, «Взыскание» on every hit, «Термоконтур» of the
+## first boss, «Искра», «Молот», «Дублёр» and «Рикошет» in the drum, enemies near that die of the first blow. A punch, a
+## shot and a strike - and it runs out.
+func _in_company(id: StringName) -> bool:
+	await _stage([])
+	LoopDrum.lay(_controller, [&"wave", ShooterEffects.DOUBLER, ShooterEffects.RICOCHET])
+	for held: StringName in [id, &"penalty", &"thermo_loop"]:
+		check(_controller.take_trophy(held) >= 0, "control: %s into its slot" % held)
+	for key: StringName in [&"crit/chance", &"crit/chance_max", &"shot_crit/chance", &"trophy/penalty/every", &"doubler/every"]:
+		_knob(key, 1.0)
+	_knob(&"style/spark", 0.4)
+	_knob(&"strike/hammer", 0.5)
+	for place: Vector3 in [Vector3(0.0, 0.0, -1.5), Vector3(1.0, 0.0, -1.8), Vector3(-1.0, 0.0, -1.8), Vector3(0.0, 0.0, 1.6)]:
+		_dummy(place)
+	var weak := _dummy(Vector3(0.0, 0.0, -2.4), 5.0)
+	_dummy(Vector3(1.8, 0.0, -2.6), 5.0)
+	# They stay for all of it: the strike throws nobody out of the ring.
+	_knob(&"strike/solo_knockback", 0.0)
+	_punch(weak, 20.0)
+	await _strike_out()
+	await seconds(0.6)
+	check(_controller.fire(), "control: the drum's shot")
+	await seconds(6.0)
+	var settled := _hits.size()
+	await seconds(4.0)
+	check(id == MARK or not _of(id).is_empty(), "control: %s went off" % id)
+	check(not _of(&"penalty").is_empty() and not _of(HitInfo.TAG_STRIKE).is_empty(), "control: «Взыскание» and the strike among the blows")
+	check_eq(_hits.size(), settled, "%s: §8яф.24 it runs out (%d blows)" % [id, settled])
+	for hit in _of(&"penalty"):
+		check(hit.shot_crit == 1.0 and not hit.crit, "«Взыскание»'s own blow no crit")
+	return true
+
+
+func test_the_arms_in_company_end() -> bool:
+	return await _in_company(ARMS)
+
+
+func test_the_ring_in_company_ends() -> bool:
+	return await _in_company(TIMPANI)
+
+
+func test_the_mark_in_company_ends() -> bool:
+	return await _in_company(MARK)

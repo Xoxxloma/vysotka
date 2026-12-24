@@ -161,12 +161,7 @@ func _on_wall_slammed(enemy: Actor, hit: HitInfo) -> void:
 ## True for a hit of a shot of the drum that counts: a module's blow (its repeat by
 ## «Дублёр» is the module's own), «Рикошет»'s - his; not a resident's, not a trophy's.
 func counts_as_shot(hit: HitInfo) -> bool:
-	if hit == null or hit.kind != HitInfo.KIND_DRUM or not is_instance_valid(_player) or hit.source != _player:
-		return false
-	if hit.tag == ShooterEffects.RICOCHET_TAG:
-		return true
-	# A resident's blow is «Код вахты»'s - a trophy's tag.
-	return ShooterEffects.is_module_tag(hit.tag) and not ModuleDb.is_trophy(hit.tag)
+	return ShooterEffects.is_shot(hit) and is_instance_valid(_player) and hit.source == _player
 
 
 ## A shot's hit on `enemy`: its count up; at `every`, `more` of the hit less its crit (§8яф.23) for the next step.

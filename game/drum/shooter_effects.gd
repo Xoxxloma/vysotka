@@ -109,6 +109,14 @@ static func is_module_tag(tag: StringName) -> bool:
 	return ModuleDb.module_ids().has(tag) or ModuleDb.is_trophy(tag)
 
 
+## A blow of a drum's shot: a module's own, «Дублёр»'s repeat of it (its tag the module's), «Рикошет»'s; no resident's,
+## no trophy's.
+static func is_shot(hit: HitInfo) -> bool:
+	if hit == null or hit.kind != HitInfo.KIND_DRUM:
+		return false
+	return hit.tag == RICOCHET_TAG or (is_module_tag(hit.tag) and not ModuleDb.is_trophy(hit.tag))
+
+
 ## «Дальнобой»: a module's knob `key` in metres times module/reach_scale; any other 1.
 static func reach_of(key: StringName) -> float:
 	return reach_scale() if is_reach(key) else 1.0

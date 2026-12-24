@@ -172,6 +172,7 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	# §8яф.24: the Conductor's trophies, on ready files.
 	&"trophy_arm": [1, W, 0.8, BLOWS, "brute_piston_hit"],
 	&"trophy_timpani": [3, W, 0.8, BLOWS, "brute_slam"],
+	&"trophy_mark": [3, W, 0.4, MARKS, "knife_hit"],
 	# Tier 4, the palace: each a broken instrument (docs/sound-bible.md).
 	&"corps_windup": [1, E, 0.8, BLOWS, ""],
 	&"corps_lunge": [1, E, 0.8, BLOWS, ""],

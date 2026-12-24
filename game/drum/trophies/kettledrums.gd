@@ -92,7 +92,8 @@ func _beat(ring: Ring) -> void:
 	var radius := tune(&"trophy/timpani/radius")
 	var taken: Array[Actor] = []
 	for enemy in port.targets():
-		if Flat.distance(enemy.global_position, ring.at) <= radius:
+		# To the body, as the strike's own reach: whom the strike threw stands at the ring's very edge by now.
+		if Flat.distance(enemy.global_position, ring.at) <= radius + enemy.body_radius:
 			taken.append(enemy)
 	if is_instance_valid(ring.look):
 		ring.look.beat(radius)

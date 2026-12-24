@@ -446,11 +446,7 @@ func plan() -> float:
 ## of «Код вахты». Not the fists, the strong strike, a puddle, a passive's, a
 ## hazard's, a wall's, another enemy's.
 static func by_shot(hit: HitInfo) -> bool:
-	if hit == null or hit.kind != HitInfo.KIND_DRUM:
-		return false
-	if hit.tag == WATCH_CODE or hit.tag == ShooterEffects.RICOCHET_TAG:
-		return true
-	return ShooterEffects.is_module_tag(hit.tag) and not ModuleDb.is_trophy(hit.tag)
+	return ShooterEffects.is_shot(hit) or (hit != null and hit.kind == HitInfo.KIND_DRUM and hit.tag == WATCH_CODE)
 
 
 func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
