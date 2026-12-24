@@ -43,8 +43,9 @@ func allowed() -> Dictionary[StringName, Array]:
 	(out[TEAL] as Array).append(&"health")
 	# §8б.7: the augmentation's container glows teal - into his drum.
 	(out[TEAL] as Array).append(&"find")
-	# ДЕФЕКТ Q-48 до починки: the cassette's model picture wears the gold of the three (§8и.6).
-	(out[GOLD] as Array).append(&"find")
+	# The cassette's model keeps its own picture, its core a sand gold; the game closes its window with dark glass
+	# (FindLook.GLASS_NAME), so that gold is never seen - read only while the glass is on it (owner_of).
+	(out[GOLD] as Array).append(&"find_glazed")
 	return out
 
 ## The look of a character (D-037), or null.
@@ -691,6 +692,13 @@ static func _in_talk_panel(node: Node) -> bool:
 	return false
 
 
+## True for a find's model under its window's glass (FindLook.model): its picture, not the glass or the core's band.
+static func _under_find_glass(walker: Node) -> bool:
+	var holder := walker.get_parent()
+	return holder != null and holder.has_meta(&"find") and holder.has_node(NodePath(FindLook.GLASS_NAME)) \
+			and walker.name != FindLook.GLASS_NAME and walker.name != &"Core"
+
+
 ## Who a node belongs to.
 func owner_of(node: Node) -> StringName:
 	var walker := node
@@ -737,6 +745,8 @@ func owner_of(node: Node) -> StringName:
 			return &"enemy" if walker.get_parent() == waves else &"hero"
 		if walker is Enemy:
 			return &"elite" if (walker as Enemy).is_elite else &"enemy"
+		if _under_find_glass(walker):
+			return &"find_glazed"
 		# §8б.7: a find on the floor (an augmentation's container, an upgrade's ration) is the hero's reward.
 		if walker is AugmentPickup or walker is UpgradePickup:
 			return &"find"

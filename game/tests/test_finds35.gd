@@ -215,6 +215,55 @@ func test_warmed_at_the_room_build() -> bool:
 	return true
 
 
+## Art bible §2 (the warm ochre is the three's alone): the cassette's window - its model's picture a sand gold - is
+## closed by dark glass in the game, on the floor and alone (the storekeeper's shelf): a sleeve round the window the
+## core's band rings and past the band's ends (the back slot is longer), under the band, over every point of the
+## model's body along it (the window and its core never show), dark and no signal colour.
+func test_the_cassettes_window_under_dark_glass() -> bool:
+	var holder := add_node(Node3D.new()) as Node3D
+	var pickup := AugmentPickup.new()
+	holder.add_child(pickup)
+	await physics_frames(2)
+	var core := pickup.find_child("Core", true, false) as MeshInstance3D
+	check(core != null, "control: the core's band on the floor")
+	var alone := FindLook.model(FindLook.Kind.CASSETTE)
+	check(alone != null, "control: the cassette alone")
+	if alone == null or core == null:
+		return true
+	add_node(alone)
+	var band := core.mesh as CylinderMesh
+	var models: Dictionary[String, Node3D] = {"on the floor": pickup.find_child("Model", true, false) as Node3D, "alone": alone}
+	for where: String in models:
+		var model := models[where]
+		var glass := model.get_node_or_null(NodePath(FindLook.GLASS_NAME)) as MeshInstance3D if model != null else null
+		check(glass != null, "the window %s closed by its glass" % where)
+		if glass == null:
+			continue
+		var sleeve := glass.mesh as CylinderMesh
+		check(sleeve.top_radius < band.top_radius, "%s: under the core's band (%.3f < %.3f m)" % [where, sleeve.top_radius, band.top_radius])
+		check(is_equal_approx(glass.position.x, core.position.x) and sleeve.height > band.height and sleeve.height <= band.height * 1.3, "%s: along the window the band rings and past its ends (%.3f m, the band %.3f m)" % [where, sleeve.height, band.height])
+		check(is_equal_approx(glass.position.y, core.position.y) and is_equal_approx(glass.rotation.z, core.rotation.z), "%s: round the body's axis, as the band" % where)
+		# Every point of the model along the glass (its ends' last centimetre aside - the frame's rings) under it.
+		var axis := Vector2(glass.position.y, glass.position.z)
+		var deepest := 0.0
+		var points := 0
+		for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			if mesh == glass or mesh.name == &"Core" or mesh.mesh == null:
+				continue
+			var to_model := model.global_transform.affine_inverse() * mesh.global_transform
+			for surface in mesh.mesh.get_surface_count():
+				for vertex: Vector3 in mesh.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
+					var at := to_model * vertex
+					if absf(at.x - glass.position.x) < sleeve.height * 0.5 - 0.01:
+						deepest = maxf(deepest, Vector2(at.y, at.z).distance_to(axis))
+						points += 1
+		check(points > 0, "control: %s - the model's points along the glass" % where)
+		check(deepest < sleeve.top_radius, "%s: the body along it under the glass: %.3f < %.3f m" % [where, deepest, sleeve.top_radius])
+		var paint := (sleeve.material as StandardMaterial3D).albedo_color
+		check(paint.v < 0.2 and paint.s < 0.35, "%s: dark glass, no signal colour: %s" % [where, paint])
+	return true
+
+
 ## For the stalls: each model alone, its longest side SIZES.
 func test_each_model_alone() -> bool:
 	for kind: FindLook.Kind in FindLook.MODELS:

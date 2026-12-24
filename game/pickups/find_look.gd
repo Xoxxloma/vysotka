@@ -33,13 +33,25 @@ const CARD_UP := 0.68
 ## a picture), in the model's share of its length.
 const CORE_AT := -0.06
 const CORE_LENGTH := 0.36
-const CORE_GROW := 1.04
+## Over the glass with a margin no depth test mistakes (GLASS_GROW).
+const CORE_GROW := 1.06
+## Its window closed by dark cold glass over the model (the model's own picture shows the core in a sand gold - the
+## three's ochre, art bible §2): a sleeve round its middle over the front pane (its corners 1.03 of the body's radius)
+## and the back slot (longer than the core's band: its core's ends showed past the band), under the band, so the
+## window shows no gold wherever the cassette lies (on the floor, on the storekeeper's shelf). No signal: grey-blue
+## under the teal's saturation, dark.
+const GLASS_NAME := &"Glass"
+const GLASS_COLOR := Color(0.07, 0.085, 0.1)
+const GLASS_GROW := 1.035
+const GLASS_LENGTH := 0.44
 ## The cards a find goes through, at most.
 const SHOWS := 6
 ## The letters a trophy's name may hold (warm).
 const ALPHABET := "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя-« »0123456789"
 
 static var _kept: Array[Material] = []
+## The cassette's glass, one for every cassette.
+static var _glass: StandardMaterial3D
 static var _ring: ImageTexture
 static var _frame: ImageTexture
 
@@ -102,6 +114,8 @@ static func model(kind: Kind) -> Node3D:
 	holder.name = "Model"
 	holder.set_meta(&"find", name)
 	holder.add_child(inner)
+	if kind == Kind.CASSETTE:
+		holder.add_child(_sleeve(GLASS_NAME, GLASS_GROW, GLASS_LENGTH, glass_material()))
 	return holder
 
 
@@ -266,7 +280,7 @@ static func warm(parent: Node, at: Vector3) -> void:
 			holder.add_child(body)
 	var dummy := Node3D.new()
 	var core := _core(dummy)
-	for material: Material in [holo_material(AMBER), core, card_material()]:
+	for material: Material in [holo_material(AMBER), core, card_material(), glass_material()]:
 		_kept.append(material)
 		var _shader := material.get_rid()
 		var shown := MeshInstance3D.new()
@@ -328,21 +342,37 @@ static func _core(body: Node3D) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.albedo_color = TEAL
+	body.add_child(_sleeve(&"Core", CORE_GROW, CORE_LENGTH, material))
+	return material
+
+
+## The cassette's dark glass over its window, one material for all.
+static func glass_material() -> StandardMaterial3D:
+	if _glass == null:
+		_glass = StandardMaterial3D.new()
+		_glass.albedo_color = GLASS_COLOR
+		_glass.metallic = 0.4
+		_glass.roughness = 0.15
+	return _glass
+
+
+## A sleeve round the cassette's window (its length on X, standing on the floor as model() stands it): `grow` x its
+## body's radius, `share` of its length, at CORE_AT.
+static func _sleeve(name: StringName, grow: float, share: float, material: Material) -> MeshInstance3D:
 	var length := SIZES[Kind.CASSETTE]
 	var box := PropModels.bounds_of(MODELS[Kind.CASSETTE])
 	var scale := length / maxf(maxf(box.size.x, box.size.z), 0.001)
 	var band := CylinderMesh.new()
-	band.top_radius = box.size.y * 0.5 * scale * CORE_GROW
+	band.top_radius = box.size.y * 0.5 * scale * grow
 	band.bottom_radius = band.top_radius
-	band.height = length * CORE_LENGTH
+	band.height = length * share
 	band.radial_segments = 16
 	band.rings = 1
 	band.material = material
-	var core := MeshInstance3D.new()
-	core.name = "Core"
-	core.mesh = band
-	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	core.rotation = Vector3(0.0, 0.0, PI * 0.5)
-	core.position = Vector3(length * CORE_AT, box.size.y * 0.5 * scale, 0.0)
-	body.add_child(core)
-	return material
+	var sleeve := MeshInstance3D.new()
+	sleeve.name = name
+	sleeve.mesh = band
+	sleeve.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sleeve.rotation = Vector3(0.0, 0.0, PI * 0.5)
+	sleeve.position = Vector3(length * CORE_AT, box.size.y * 0.5 * scale, 0.0)
+	return sleeve
