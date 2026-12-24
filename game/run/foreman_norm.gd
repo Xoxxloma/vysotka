@@ -1,6 +1,6 @@
-## Rules §8яц.3 «Норма»: the foreman's competition's elite alone (EventsPart puts it on him): health
+## Rules §8яц.3 «Норма»: the foreman's competition's elite alone (his deal puts it on him, run/residents/foreman.gd): health
 ## ×event/foreman/hp_scale, a front shield standing again event/foreman/shield_back after it broke,
-## a plan step every event/foreman/step_sec. record(): the fight's seconds, his blows, his shield.
+## a plan step every event/foreman/step_sec. record_into(): the fight's seconds, his blows, his shield.
 extends RefCounted
 
 const TUNING: Dictionary[StringName, float] = {
@@ -63,9 +63,14 @@ func _on_guard_broken(enemy: Actor, kind: StringName, _cause: StringName) -> voi
 		shield_broken += 1
 
 
-## The event's record of the fight (§8яц.3); the signals let go.
-func record() -> Dictionary:
-	for pair: Array in [[Events.player_hit, _on_player_hit], [Events.guard_broken, _on_guard_broken]]:
-		if (pair[0] as Signal).is_connected(pair[1]):
-			(pair[0] as Signal).disconnect(pair[1])
-	return {"fight_sec": fight_sec, "hits": hits, "hero_damage": snappedf(damage, 0.1), "shield_broken": shield_broken}
+## The fight's record into `deal` (§8яц.3); the signals let go.
+func record_into(deal: EventDeal) -> void:
+	if Events.player_hit.is_connected(_on_player_hit):
+		Events.player_hit.disconnect(_on_player_hit)
+	if Events.guard_broken.is_connected(_on_guard_broken):
+		Events.guard_broken.disconnect(_on_guard_broken)
+	deal.competed = true
+	deal.fight_sec = fight_sec
+	deal.hits = hits
+	deal.hero_damage = snappedf(damage, 0.1)
+	deal.shield_broken = shield_broken

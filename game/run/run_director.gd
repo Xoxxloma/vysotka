@@ -685,10 +685,10 @@ func end_room() -> void:
 	if room_type() == Tiers.BOSS:
 		services.bosses.win_tier()
 		return
-	# §8ш.3: the foreman's competition won.
+	# §8ш.3: a fight of the resident's deal won (the foreman's competition).
 	if room_type() == Tiers.EVENT:
-		if services.events.foreman_fight:
-			services.events.foreman_prize()
+		if services.events.deal_fight:
+			services.events.deal_fight_won()
 		else:
 			open_doors()
 		return
@@ -730,9 +730,9 @@ func _on_stairs_reached() -> void:
 
 ## Rules §8б.7, §8б.10: an elite of the tier down with the rewards on (the fight's elite_down) - the first elites of the
 ## tier give an augmentation, the ones after them an upgrade when the room is cleared. §8ш.3: the foreman's man gives
-## his event's prize (a card and an augmentation, the events' foreman_prize) and nothing else.
+## his event's prize (its deal's fight_won) and nothing else.
 func _on_elite_down(enemy: Actor, hit: HitInfo) -> void:
-	if services.events.foreman_fight:
+	if services.events.deal_fight:
 		return
 	if augment_due():
 		services.rewards.elite_drop(enemy, hit)

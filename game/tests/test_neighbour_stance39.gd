@@ -49,7 +49,7 @@ func _in_the_room(event: StringName) -> Resident:
 		await physics_frames(4)
 		_director = _scene.get(&"director")
 	for tier: int in [1, 2]:
-		var stops: Array = NeighbourTour.STOPS[tier]
+		var stops := NeighbourTour.stops(tier)
 		if stops.has(event):
 			_director.services.f1.start_tour(tier, 1)
 			await physics_frames(2)
@@ -271,7 +271,7 @@ func test_his_room_says_where_he_faces_and_his_things_stand() -> bool:
 	layout.set_meta(Resident.COMPANIONS_META, [Vector2(1.0, -1.0), Vector2(0.4, -0.2)] as Array[Vector2])
 	var room := Node3D.new()
 	add_node(room)
-	var who := Resident.new().setup(ResidentEvents.QUEUE, "queue_woman", ResidentEvents.THINGS[ResidentEvents.QUEUE], null)
+	var who := Resident.new().setup(ResidentEvents.QUEUE, "queue_woman", ResidentEvents.def(ResidentEvents.QUEUE).thing, null)
 	who.layout = layout
 	who.position = Vector3(1.5, 0.0, -1.5)
 	room.add_child(who)
@@ -290,7 +290,7 @@ func test_his_room_says_where_he_faces_and_his_things_stand() -> bool:
 	check(ahead.dot(want) > 0.99, "§8яр.1 he faces his room's point (the issue window): %s" % ahead)
 	var spots: Array[Vector2] = [Vector2(1.0, -1.0), Vector2(0.4, -0.2)]
 	for k in spots.size():
-		var with_him := who.get_node_or_null(NodePath("With_%s" % ResidentEvents.COMPANIONS[ResidentEvents.QUEUE][k])) as Node3D
+		var with_him := who.get_node_or_null(NodePath("With_%s" % ResidentEvents.def(ResidentEvents.QUEUE).companions[k])) as Node3D
 		check(with_him != null, "control: the queue's %d" % k)
 		if with_him == null:
 			continue
@@ -301,13 +301,13 @@ func test_his_room_says_where_he_faces_and_his_things_stand() -> bool:
 		check(faces.dot(to) > 0.99, "§8яр.1 the queue's %d faces the window: %s" % [k, faces])
 	# The room's own thing (Vector2.INF): none of his.
 	layout.set_meta(Resident.THING_META, Vector2.INF)
-	var other := Resident.new().setup(ResidentEvents.MOONSHINE, "moonshiner", ResidentEvents.THINGS[ResidentEvents.MOONSHINE], null)
+	var other := Resident.new().setup(ResidentEvents.MOONSHINE, "moonshiner", ResidentEvents.def(ResidentEvents.MOONSHINE).thing, null)
 	other.layout = layout
 	room.add_child(other)
 	await physics_frames(2)
 	check(other.thing_node() == null, "§8яр.1 Vector2.INF: the room's thing, none of his")
 	# No meta: as before - his thing at his right, THING_SIDE.
-	var plain := Resident.new().setup(ResidentEvents.MOONSHINE, "moonshiner", ResidentEvents.THINGS[ResidentEvents.MOONSHINE], null)
+	var plain := Resident.new().setup(ResidentEvents.MOONSHINE, "moonshiner", ResidentEvents.def(ResidentEvents.MOONSHINE).thing, null)
 	plain.position = Vector3(-1.0, 0.0, 0.0)
 	room.add_child(plain)
 	await physics_frames(2)

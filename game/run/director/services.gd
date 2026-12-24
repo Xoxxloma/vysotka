@@ -183,7 +183,7 @@ func _link_course() -> void:
 	var fight_port := fight.port
 	fight_port.on_heal = rooms.heal
 	fight_port.on_add_scrap = purchases.add_scrap
-	fight_port.on_foreman_fight = func() -> bool: return events_part.foreman_fight
+	fight_port.on_deal_fight = func() -> bool: return events_part.deal_fight
 	fight_port.on_host = f1.stage_host
 	rooms.event_room_reached.connect(events.start_event)
 	doors.start_pick_asked.connect(talks.offer_start_pick)
@@ -243,7 +243,7 @@ func _link_giving() -> void:
 	rewards_port.on_run_pool = func() -> Array[StringName]: return purchases_part.run_pool
 	rewards_port.on_rerolls_used = func() -> int: return purchases_part.rerolls_used
 	rewards_port.on_drop_point = purchases.drop_point
-	rewards_port.on_chambers_held = events.augment_chambers_held
+	rewards_port.on_chambers_held = _chambers_held
 	rewards_port.on_reroll_upgrades = purchases.reroll_upgrades
 	rewards_port.on_house_guard = talks.house_guard
 	var purchases_port := purchases.port
@@ -261,26 +261,38 @@ func _link_giving() -> void:
 	var events_port := events.port
 	events_port.on_open_doors = doors.open_doors
 	events_port.on_told_room = rooms.info
-	events_port.on_add_scrap = purchases.add_scrap
-	events_port.on_heal_told = rooms.heal_told
 	events_port.on_player_health = fight.player_health
-	events_port.on_refill_armor = fight.refill_armor
 	events_port.on_update_drum = fight.update_drum
-	events_port.on_add_psychosis_flat = fight.add_psychosis_flat
-	events_port.on_drop_reality_note = talks.drop_reality_note
-	events_port.on_grant_upgrade = purchases.grant_upgrade
-	events_port.on_swap_choices = purchases.swap_choices
-	events_port.on_next_upgrade_draw = rewards.next_upgrade_draw
-	events_port.on_next_augment_draw = rewards.next_augment_draw
-	events_port.on_roll_levels = rewards.roll_levels
-	events_port.on_open_upgrade_choice = rewards.open_upgrade_choice
-	events_port.on_open_augment_choice = rewards.open_augment_choice
-	events_port.on_overclock_chance = rewards.overclock_chance
-	events_port.on_apply_reward_modifiers = rewards.apply_reward_modifiers
 	events_port.on_run_perks = func() -> Array[StringName]: return purchases_part.run_perks
 	events_port.on_run_pool = func() -> Array[StringName]: return purchases_part.run_pool
-	events_port.on_open_moonshine_swap = purchases.open_moonshine_swap
-	events_port.on_set_free_reorder = purchases.set_free_reorder
+	_link_deals()
+
+
+## The drum's chambers the storekeeper takes an augmentation from (Augments.chambers_held).
+func _chambers_held() -> Array[int]:
+	var drum := scene.drum()
+	return Augments.chambers_held(drum.drum) if drum != null else ([] as Array[int])
+
+
+## What the residents' deals give, take and sell (ResidentPort).
+func _link_deals() -> void:
+	var deals := events.port.deals
+	deals.on_add_scrap = purchases.add_scrap
+	deals.on_heal = rooms.heal_told
+	deals.on_refill_armor = fight.refill_armor
+	deals.on_add_psychosis = fight.add_psychosis_flat
+	deals.on_drop_reality_note = talks.drop_reality_note
+	deals.on_grant_upgrade = purchases.grant_upgrade
+	deals.on_swap_choices = purchases.swap_choices
+	deals.on_open_swap = purchases.open_moonshine_swap
+	deals.on_set_free_reorder = purchases.set_free_reorder
+	deals.on_next_upgrade_draw = rewards.next_upgrade_draw
+	deals.on_next_augment_draw = rewards.next_augment_draw
+	deals.on_roll_levels = rewards.roll_levels
+	deals.on_open_upgrade_choice = rewards.open_upgrade_choice
+	deals.on_open_augment_choice = rewards.open_augment_choice
+	deals.on_overclock_chance = rewards.overclock_chance
+	deals.on_apply_rewards = rewards.apply_reward_modifiers
 
 
 ## The shelter's talks and F1's starts: the resident, the room's info, the doors' way out; a start's steps.

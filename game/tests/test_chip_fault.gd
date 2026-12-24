@@ -48,9 +48,11 @@ func _watch(patch: Sprite3D, long: float) -> Array[float]:
 
 func test_every_neighbour_wears_it_at_his_temple() -> bool:
 	var models: Array[String] = []
-	models.assign(ResidentEvents.MODELS.values())
-	for with_him: Array in ResidentEvents.COMPANIONS.values():
-		models.append_array(Array(with_him, TYPE_STRING, &"", null))
+	for id in ResidentEvents.ids():
+		var one := ResidentEvents.def(id)
+		for model: String in [one.model] + one.companions:
+			if model != "" and not models.has(model):
+				models.append(model)
 	for model in models:
 		var look := _neighbour(model)
 		await frames(2)

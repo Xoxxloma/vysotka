@@ -66,7 +66,7 @@ func test_the_tour_s_ten_rooms_feet_things_and_doors() -> bool:
 			break
 	var stops: Array[StringName] = []
 	for tier: int in [1, 2]:
-		for id in NeighbourTour.STOPS[tier]:
+		for id in NeighbourTour.stops(tier):
 			stops.append(id)
 	check_eq(seen, stops, "control: the tour's ten rooms in order")
 	await finish()

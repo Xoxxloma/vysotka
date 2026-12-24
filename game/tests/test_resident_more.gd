@@ -4,6 +4,7 @@
 extends TestCase
 
 const SOURCE := &"test_resident_more"
+const STRAY_DEAL := preload("res://run/residents/stray_thing.gd")
 const MAIN_SCENE := preload("res://main.tscn")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
 
@@ -243,7 +244,7 @@ func _the_thing(thing: StringName, seed: int) -> Resident:
 	_breakthroughs = MetaStore.breakthroughs()
 	MetaStore.set_breakthroughs(2)
 	var who := await _in_the_event(ResidentEvents.STRAY_THING, 1, seed)
-	_director.services.events.event_stray = thing
+	_director.services.events.deal.stray = thing
 	if not Events.caption_requested.is_connected(_on_caption):
 		Events.caption_requested.connect(_on_caption)
 	return who
@@ -269,8 +270,8 @@ func test_the_jacket_as_before_psychosis_10_said() -> bool:
 
 func test_the_drip_health_for_psychosis_both_said() -> bool:
 	check(await _the_thing(&"DRIP", 7912) != null, "control: the drip")
-	var heal := ResidentEvents.tuned(&"event/stray_thing/drip_heal")
-	var price := ResidentEvents.tuned(&"event/stray_thing/drip_psychosis")
+	var heal := STRAY_DEAL.tuned(&"event/stray_thing/drip_heal")
+	var price := STRAY_DEAL.tuned(&"event/stray_thing/drip_psychosis")
 	check(heal >= 20.0 and price > 0.0, "79.1 health for psychosis: +%d for +%d" % [heal, price])
 	var text := String(_row(&"opt_1").get("text", ""))
 	check(text.begins_with("Подключиться") and text.contains("+%d здоровья" % roundi(heal)) and text.contains("психоз +%d" % roundi(price)), "79.1 its numbers on its row: %s" % text)
@@ -302,12 +303,12 @@ func test_the_notebook_no_number_then_one_gift_said() -> bool:
 	check(_director.services.events.choose_event(&"opt_1"), "opened")
 	check_eq(given.size(), 1, "control: the record")
 	var gift := given[0].gift if not given.is_empty() else &""
-	check(ResidentEvents.NOTEBOOK_GIFTS.has(gift), "79.1 one of the four: %s" % gift)
-	var amount := ResidentEvents.notebook_amount(gift) if gift != &"" else 0.0
+	check(STRAY_DEAL.NOTEBOOK_GIFTS.has(gift), "79.1 one of the four: %s" % gift)
+	var amount := STRAY_DEAL.notebook_amount(gift) if gift != &"" else 0.0
 	var changed := [health.max_hp - most, health.max_armor - armor, drum.psychosis_accumulated() - psychosis, float(_director.run.scrap - scrap)]
-	var at := ResidentEvents.NOTEBOOK_GIFTS.find(gift)
+	var at := STRAY_DEAL.NOTEBOOK_GIFTS.find(gift)
 	for index in changed.size():
-		check_near(float(changed[index]), amount if index == at else 0.0, "79.1 the %s gift: %s by %.1f" % [gift, ResidentEvents.NOTEBOOK_GIFTS[index], changed[index]], 0.01)
+		check_near(float(changed[index]), amount if index == at else 0.0, "79.1 the %s gift: %s by %.1f" % [gift, STRAY_DEAL.NOTEBOOK_GIFTS[index], changed[index]], 0.01)
 	check(_captions.any(func(line: String) -> bool: return line.begins_with("ТЕТРАДЬ") and line.contains("+%d" % roundi(amount))), "79.1 what it gave said: %s" % [_captions])
 	var real := tree.get_nodes_in_group(Groups.NOTE_PICKUPS).filter(func(node: Node) -> bool: return Archive.is_real((node as NotePickup).note))
 	check_eq(real.size(), 1, "§8ш.3 a note from reality as before")
@@ -322,35 +323,35 @@ func test_the_notebook_s_four_gifts_each_its_own() -> bool:
 	for seed in 400:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed
-		var gift := ResidentEvents.notebook_gift(rng)
+		var gift := STRAY_DEAL.notebook_gift(rng)
 		counts[gift] = int(counts.get(gift, 0)) + 1
-	for gift: StringName in ResidentEvents.NOTEBOOK_GIFTS:
+	for gift: StringName in STRAY_DEAL.NOTEBOOK_GIFTS:
 		check(int(counts.get(gift, 0)) >= 60, "79.1 the %s about a quarter of 400 draws: %d" % [gift, int(counts.get(gift, 0))])
 	check(await _the_thing(&"NOTEBOOK", 7914) != null, "control: the notebook")
 	var health := (_scene.get(&"player") as Node).get(&"health") as Health
 	var drum := _scene.get(&"drum") as DrumController
 	var seen := {}
 	for room in range(1, 60):
-		if seen.size() == ResidentEvents.NOTEBOOK_GIFTS.size():
+		if seen.size() == STRAY_DEAL.NOTEBOOK_GIFTS.size():
 			break
 		_director.run.room = room
 		var before := [health.max_hp, health.max_armor, drum.psychosis_accumulated(), float(_director.run.scrap)]
 		_captions.clear()
 		var info := EventDeal.new()
-		_director.services.events._notebook_gift(info)
+		_director.services.events.deal.take(&"opt_1", info)
 		var gift := info.gift
 		if seen.has(gift):
 			continue
 		seen[gift] = true
-		var at := ResidentEvents.NOTEBOOK_GIFTS.find(gift)
-		var amount := ResidentEvents.notebook_amount(gift)
+		var at := STRAY_DEAL.NOTEBOOK_GIFTS.find(gift)
+		var amount := STRAY_DEAL.notebook_amount(gift)
 		var after := [health.max_hp, health.max_armor, drum.psychosis_accumulated(), float(_director.run.scrap)]
 		for index in after.size():
-			check_near(float(after[index]) - float(before[index]), amount if index == at else 0.0, "79.1 %s: %s" % [gift, ResidentEvents.NOTEBOOK_GIFTS[index]], 0.01)
+			check_near(float(after[index]) - float(before[index]), amount if index == at else 0.0, "79.1 %s: %s" % [gift, STRAY_DEAL.NOTEBOOK_GIFTS[index]], 0.01)
 		check(_captions.size() == 1 and _captions[0].begins_with("ТЕТРАДЬ") and _captions[0].contains("+%d" % roundi(amount)), "79.1 %s said: %s" % [gift, _captions])
 		if gift == &"armor":
 			check_near(health.armor, health.max_armor, "79.1 the armour full at once")
-	check_eq(seen.size(), ResidentEvents.NOTEBOOK_GIFTS.size(), "79.1 all four by the seed: %s" % [seen.keys()])
+	check_eq(seen.size(), STRAY_DEAL.NOTEBOOK_GIFTS.size(), "79.1 all four by the seed: %s" % [seen.keys()])
 	# The run's rewards laid anew (a reward taken): the armour and the health stay.
 	var armor := health.armor
 	var most := health.max_hp

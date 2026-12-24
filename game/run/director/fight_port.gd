@@ -13,7 +13,7 @@ var scene: SCENE
 ## The director's answers to the calls below (each the call of the same name).
 var on_add_scrap: Callable
 var on_heal: Callable
-var on_foreman_fight: Callable
+var on_deal_fight: Callable
 var on_host: Callable
 
 
@@ -41,6 +41,6 @@ func host() -> Host:
 	return on_host.call()
 
 
-## §8ш.7: the foreman's duel on fists under way.
-func foreman_fight() -> bool:
-	return on_foreman_fight.call()
+## §8ш.7: a fight of the resident's deal (the foreman's duel) under way: on fists.
+func deal_fight() -> bool:
+	return on_deal_fight.call()

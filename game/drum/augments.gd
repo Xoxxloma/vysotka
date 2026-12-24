@@ -191,6 +191,16 @@ static func draw_offer(drum: Drum, rng: RandomNumberGenerator, count: int = 3, a
 	return out
 
 
+## The chambers of `drum` holding an augmentation (§8ш.3: the storekeeper takes one).
+static func chambers_held(drum: Drum) -> Array[int]:
+	var out: Array[int] = []
+	for chamber in drum.chamber_count():
+		var id := drum.module_at(chamber)
+		if id != ModuleDb.NONE and (ModuleDb.augment_actives().has(id) or ModuleDb.passive_ids().has(id)):
+			out.append(chamber)
+	return out
+
+
 ## §8яу.19: «Эффект Неверова» with nothing overclocked to open it - another passive of `rest` in its place, or none.
 static func _drop_neverov(out: Array[StringName], rest: Array[StringName], rng: RandomNumberGenerator) -> void:
 	var spare := rest.filter(func(id: StringName) -> bool: return ModuleDb.is_passive(id) and id != NEVEROV_BREAK)

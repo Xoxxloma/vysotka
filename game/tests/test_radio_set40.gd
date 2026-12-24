@@ -37,7 +37,7 @@ func _in_his_room() -> Resident:
 	await physics_frames(4)
 	_director = _scene.get(&"director")
 	for tier: int in [1, 2]:
-		var stops: Array = NeighbourTour.STOPS[tier]
+		var stops := NeighbourTour.stops(tier)
 		if stops.has(ResidentEvents.RADIO):
 			_director.services.f1.start_tour(tier, 1)
 			await physics_frames(2)

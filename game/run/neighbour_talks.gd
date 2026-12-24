@@ -1,49 +1,16 @@
 ## What a neighbour says before his deal: his meeting talk the first time of all the runs (the
 ## save's [talks], MetaStore; F1 «сбросить услышанное» forgets it), a greeting each time after.
 ## event/meeting_talks 0: no talk, the greeting at once.
-## Someone by him may break in on his lines (ASIDES; a new one - a row there, or give()).
+## His lines' speakers, his portrait and a second voice breaking in on them are his row's (ResidentDef).
 class_name NeighbourTalks
 extends RefCounted
 
-## Who says a line: the key part of his plate's name (NAME the event's own) or HERO.
-const NAME := "NAME"
-const HERO := "HERO"
-const WOMAN := "NAME_WOMAN"
-const MAN := "NAME_MAN"
-## The granny's cat: his chip talks.
-const CAPTCHA := "CAPTCHA_NAME"
+const NAME := ResidentDef.NAME
+const HERO := ResidentDef.HERO
 const HERO_NAME := &"NAME_HERO"
-## The meeting talks, a speaker a line (the scriptwriter's tables; the queue three
-## interrupting each other: «Крайний» the old man with the can, NAME).
-const TALKS: Dictionary[StringName, Array] = {
-	ResidentEvents.MOONSHINE: [NAME, HERO, NAME, HERO, NAME],
-	ResidentEvents.QUEUE: [WOMAN, HERO, NAME, MAN, WOMAN, HERO, NAME],
-	ResidentEvents.SNITCH: [NAME, HERO, NAME],
-	ResidentEvents.RADIO: [NAME, HERO, NAME, HERO, NAME],
-	ResidentEvents.GRANNY: [NAME, HERO, NAME, NAME, HERO, NAME, NAME],
-	ResidentEvents.FOREMAN: [NAME, HERO, NAME, NAME, NAME],
-	ResidentEvents.STOREKEEPER: [NAME, HERO, NAME],
-	ResidentEvents.RED_CORNER: [NAME, HERO, NAME, HERO, NAME],
-	ResidentEvents.OFF_SHIFT: [NAME, HERO, NAME],
-}
-## The greetings, a speaker each: GREET_COUNT of his own; the queue's two each.
-const GREETS: Dictionary[StringName, Array] = {
-	ResidentEvents.QUEUE: [NAME, NAME, WOMAN, WOMAN, MAN, MAN],
-}
-const GREET_COUNT := 4
-## A second voice in a neighbour's talk: his event -> the part of his it comes after (a line's own part; GREET_ANY any
-## greeting; OPT_n his deal taken, before AFTER_n) -> [who says it (the key part of its plate's name), its lines'
-## parts]. Of more than one line one is said a time, in their order round and round: none twice till all are said.
-const ASIDES: Dictionary[StringName, Dictionary] = {
-	ResidentEvents.GRANNY: {
-		"TALK_4": [CAPTCHA, "CAPTCHA_TALK_1"],
-		"TALK_7": [CAPTCHA, "CAPTCHA_TALK_2"],
-		"LINE_2": [CAPTCHA, "CAPTCHA_DEAL"],
-		"OPT_1": [CAPTCHA, "CAPTCHA_TAKEN"],
-		GREET_ANY: [CAPTCHA, "CAPTCHA_GREET_1", "CAPTCHA_GREET_2", "CAPTCHA_GREET_3", "CAPTCHA_GREET_4", "CAPTCHA_GREET_5"],
-		"AGAIN": [CAPTCHA, "CAPTCHA_AGAIN"],
-	},
-}
+## The part of an aside that comes after any greeting (ResidentDef.asides; a line's own part, OPT_n his deal taken,
+## before AFTER_n, the others). Of more than one line one is said a time, in their order round and round: none twice
+## till all are said.
 const GREET_ANY := "GREET"
 ## The save's keys ([talks] neighbour_<id>/...): the talk heard, the greeting last said.
 const HEARD_KEY := "talk_heard"
@@ -57,24 +24,12 @@ const KNOB := &"event/meeting_talks"
 const AUTO := 0
 const TALK := 1
 const GREET := 2
-## The neighbours' portraits in the dialogue window (res://art/portraits/<who>/portrait_calm.png,
-## one each): each event's own voice, NAME; the queue's other two by their voices («Крайний»,
-## NAME, the old man). The foreman's «pacesetter»: «foreman» is the Brigade's brigadier's
-## (BrigadeIntro.WHO, no portrait).
-const PORTRAITS: Dictionary[StringName, StringName] = {
-	ResidentEvents.MOONSHINE: &"moonshiner", ResidentEvents.QUEUE: &"queue_oldman",
-	ResidentEvents.SNITCH: &"snitch", ResidentEvents.RADIO: &"radio_ham",
-	ResidentEvents.GRANNY: &"granny", ResidentEvents.FOREMAN: &"pacesetter",
-	ResidentEvents.STOREKEEPER: &"storekeeper", ResidentEvents.RED_CORNER: &"lecturer",
-	ResidentEvents.OFF_SHIFT: &"fixer",
-}
-const VOICES: Dictionary[String, StringName] = {WOMAN: &"queue_woman", MAN: &"queue_man", CAPTCHA: &"granny_cat"}
-
 ## The second voices give() added, by event.
 static var _aside_registry: Dictionary[StringName, Dictionary] = {}
 
 
-## The extension point of a second voice (docs/engineering.md §14 П4): `rows` as a row of ASIDES; take() takes it back.
+## The extension point of a second voice (docs/engineering.md §14 П4): `rows` in place of his row's
+## `asides`; take() takes it back.
 static func give(id: StringName, rows: Dictionary) -> void:
 	_aside_registry[id] = rows
 
@@ -84,17 +39,17 @@ static func take(id: StringName) -> void:
 
 
 static func is_neighbour(id: StringName) -> bool:
-	return TALKS.has(id)
+	var one := ResidentEvents.def(id)
+	return one != null and not one.talk.is_empty()
 
 
-## Whose portrait says `speaker`'s line of `id` (NAME, WOMAN, MAN; HERO the hero's):
+## Whose portrait says `speaker`'s line of `id` (NAME, another voice by him; HERO the hero's):
 ## &"" for a neighbour with none (the stray thing).
 static func portrait_of(id: StringName, speaker: String = NAME) -> StringName:
 	if speaker == HERO:
 		return Dialogues.HERO
-	if VOICES.has(speaker):
-		return VOICES[speaker]
-	return PORTRAITS.get(id, &"")
+	var one := ResidentEvents.def(id)
+	return one.voices.get(speaker, one.portrait) if one != null else &""
 
 
 ## His record in the save's [talks].
@@ -111,13 +66,8 @@ static func set_heard(id: StringName) -> void:
 
 
 ## The speakers of `id`'s greetings, in order.
-static func greet_speakers(id: StringName) -> Array:
-	if GREETS.has(id):
-		return GREETS[id]
-	var out: Array = []
-	out.resize(GREET_COUNT)
-	out.fill(NAME)
-	return out
+static func greet_speakers(id: StringName) -> Array[String]:
+	return ResidentEvents.def(id).greets
 
 
 ## The lines before `id`'s deal, each {text, name, hero, who (his portrait)} - the last of his meeting
@@ -126,14 +76,14 @@ static func greet_speakers(id: StringName) -> Array:
 ## all the runs - his talk (EVENT_<ID>_TALK_1..N), heard only once its last line is passed
 ## (left in the middle, it starts over); each one after - a greeting (EVENT_<ID>_GREET_n), never
 ## the one before. Then his LINE_2 (the deal). With F1 talk/hero_answers off the hero's lines go. The second
-## voice (ASIDES) after the lines it answers.
+## voice (its asides) after the lines it answers.
 static func opening(id: StringName, rng: RandomNumberGenerator, meeting: int = AUTO) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if not _has(id, "TALK_1"):
 		if _has(id, "LINE_1"):
 			_say(out, id, "LINE_1", NAME)
 	elif meeting == TALK or (meeting == AUTO and ResidentEvents.tuned(KNOB) >= 0.5 and not heard(id)):
-		var speakers: Array = TALKS[id]
+		var speakers := ResidentEvents.def(id).talk
 		for k in speakers.size():
 			if speakers[k] == HERO and not ShelterTalks.answers_on():
 				continue
@@ -221,7 +171,7 @@ static func _say(out: Array[Dictionary], id: StringName, part: String, speaker: 
 ## What the second voice of `id` says after `part` (nothing with none), the next of its lines there; the save keeps how
 ## many it has said.
 static func _add_aside(out: Array[Dictionary], id: StringName, part: String) -> void:
-	var rows: Dictionary = _aside_registry.get(id, ASIDES.get(id, {}))
+	var rows: Dictionary = _aside_registry.get(id, ResidentEvents.def(id).asides)
 	var row: Array = rows.get(part, [])
 	if row.is_empty():
 		return

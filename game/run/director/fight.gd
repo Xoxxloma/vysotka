@@ -102,8 +102,8 @@ func update_drum() -> void:
 	if drum == null or waves == null:
 		return
 	var fighting := FightPort.LIVE.state_def(live.state).drum_works(waves.alive_count())
-	# §8ш.7: the foreman's duel on fists - the drum off while it lasts.
-	if port.foreman_fight():
+	# §8ш.7: a resident's own fight (the foreman's duel) is on fists - the drum off while it lasts.
+	if port.deal_fight():
 		fighting = false
 	# Rules §8яе: in the studio the Host holds the room, not the fight - between the waves (the news) no live
 	# enemy for the drum.

@@ -60,7 +60,7 @@ func _room_now() -> Array:
 			enemies += 1
 	var doors := (_scene.get(&"arena") as Arena).get_doors()
 	var open := not doors.is_empty() and doors[0].is_open()
-	return [_director.run.level, _director.run.room, info.event, StringName(info.template), enemies, _director.state, open, _director.services.events.event_stray]
+	return [_director.run.level, _director.run.room, info.event, StringName(info.template), enemies, _director.state, open, _director.services.events.deal.stray]
 
 
 ## Out by «Дальше».
@@ -122,7 +122,7 @@ func test_the_first_lap_his_talk_whatever_the_save_the_next_greetings() -> bool:
 	NeighbourTalks.set_heard(ResidentEvents.MOONSHINE)
 	await _run(1.0, 3772)
 	var want: Array[String] = []
-	for k in NeighbourTalks.TALKS[ResidentEvents.MOONSHINE].size():
+	for k in ResidentEvents.def(ResidentEvents.MOONSHINE).talk.size():
 		want.append(_text(ResidentEvents.MOONSHINE, "TALK_%d" % (k + 1)))
 	want.append(_text(ResidentEvents.MOONSHINE, "LINE_2"))
 	check_eq(await _opening(), want, "lap 1: his meeting talk whatever his save's mark, then his deal")
@@ -191,7 +191,7 @@ func test_the_foreman_s_competition_its_prize_with_no_rival() -> bool:
 	check_eq(rivals, 0, "the tour: no shock-worker")
 	check_eq(_director.state, RunDirector.State.CHOOSE, "the tour: the prize's choice of an upgrade at once")
 	check_eq(offered.size(), Upgrades.choice_size(), "the prize's cards")
-	check(_director.run.scrap >= scrap + roundi(ResidentEvents.tuned(&"event/foreman/scrap")), "the prize's +scrap: %d from %d" % [_director.run.scrap, scrap])
+	check(_director.run.scrap >= scrap + roundi(Knob.default_of(&"event/foreman/scrap")), "the prize's +scrap: %d from %d" % [_director.run.scrap, scrap])
 	if not offered.is_empty():
 		_director.services.rewards.take_upgrade(offered[0])
 	await physics_frames(2)

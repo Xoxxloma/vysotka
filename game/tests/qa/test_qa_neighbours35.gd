@@ -60,12 +60,13 @@ func test_the_neighbours_warm_and_lighter_than_the_enemies() -> bool:
 	return true
 
 
-## The neighbours' models: each event's (ResidentEvents.MODELS - a stand-in shooter, if any, aside) and those
+## The neighbours' models: each event's (ResidentDef.model - a stand-in shooter, if any, aside) and those
 ## standing with them (the queue's man and old man).
 static func _models() -> Array[String]:
 	var out: Array[String] = []
-	for model: String in ResidentEvents.MODELS.values():
-		if model != "shooter" and not out.has(model):
+	for id in ResidentEvents.ids():
+		var model := ResidentEvents.def(id).model
+		if model != "" and model != "shooter" and not out.has(model):
 			out.append(model)
 	for model: String in ["queue_man", "queue_oldman"]:
 		if not out.has(model):

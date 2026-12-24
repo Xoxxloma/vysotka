@@ -1,15 +1,10 @@
 ## The neighbours' tour, F1 event/tour 1 from a new run: the residents' rooms alone, lap after lap
-## (tier 1's five, tier 2's four and the stray thing), the deals as in the game, the hero never
-## dying, psychosis short of its breakdown. RunDirector's F1Part starts each tier of it.
+## (each tier's own, the stray thing with tier 2's), the deals as in the game, the hero never dying,
+## psychosis short of its breakdown. RunDirector's F1Part starts each tier of it.
 class_name NeighbourTour
 extends RefCounted
 
 const KNOB := &"event/tour"
-## Each tier's stops, in order.
-const STOPS: Dictionary[int, Array] = {
-	1: [ResidentEvents.MOONSHINE, ResidentEvents.QUEUE, ResidentEvents.SNITCH, ResidentEvents.RADIO, ResidentEvents.GRANNY],
-	2: [ResidentEvents.FOREMAN, ResidentEvents.STOREKEEPER, ResidentEvents.RED_CORNER, ResidentEvents.OFF_SHIFT, ResidentEvents.STRAY_THING],
-}
 ## A tour room's plan slot keys: its event, its lap (from 1).
 const EVENT_KEY := "event"
 const LAP_KEY := "tour_lap"
@@ -21,11 +16,25 @@ static func on() -> bool:
 	return ResidentEvents.tuned(KNOB) >= 0.5
 
 
+## `tier`'s residents on the tour (ResidentDef.tour), in the registry's order.
+static func stops(tier: int) -> Array[StringName]:
+	return ResidentEvents.ids().filter(func(id: StringName) -> bool:
+		var one := ResidentEvents.def(id)
+		return one.ready and one.tour == tier)
+
+
+## The tiers the tour goes through.
+static func tiers() -> Array[int]:
+	var out: Array[int] = []
+	out.assign(range(1, Tiers.MOST + 1).filter(func(tier: int) -> bool: return not stops(tier).is_empty()))
+	return out
+
+
 ## `tier`'s rooms of lap `lap`: its stops, each an event room of its resident.
 static func plan(tier: int, lap: int) -> TierPlan:
 	var out := TierPlan.new()
 	out.number = tier
-	for id: StringName in STOPS.get(tier, []):
+	for id in stops(tier):
 		out.rooms.append({"type": Tiers.EVENT, "second_half": false, "fork_after": false, "ordinal": 0, "decree": &"", EVENT_KEY: id, LAP_KEY: lap})
 	return out
 
@@ -43,13 +52,15 @@ static func event_of(plan: TierPlan, room: int) -> StringName:
 
 
 ## Out of room `room` of `plan`: (tier, lap) of the tour's next tier when it is
-## the tour's tier's last room - tier 1 to tier 2 the same lap, tier 2 to tier 1
-## the next; (0, 0) when the way on is the plan's own next room.
+## the tour's tier's last room - the next of tiers() the same lap, after the last of them the first,
+## the next lap; (0, 0) when the way on is the plan's own next room.
 static func next_stop(plan: TierPlan, room: int) -> Vector2i:
 	var lap := lap_of(plan, room)
 	if lap <= 0 or room < plan.rooms.size():
 		return Vector2i.ZERO
-	return Vector2i(2, lap) if plan.number < 2 else Vector2i(1, lap + 1)
+	var through := tiers()
+	var next := through.find(plan.number) + 1
+	return Vector2i(through[next], lap) if next < through.size() else Vector2i(through[0], lap + 1)
 
 
 ## How a neighbour of room `room` opens (NeighbourTalks.opening): the first lap
@@ -63,4 +74,5 @@ static func meeting_of(plan: TierPlan, room: int) -> int:
 
 ## The stray thing of lap `lap`: the three in turn, one a lap.
 static func stray_of(lap: int) -> StringName:
-	return ResidentEvents.STRAYS[maxi(lap - 1, 0) % ResidentEvents.STRAYS.size()]
+	var things := ResidentEvents.def(ResidentEvents.STRAY_THING).strays.keys()
+	return things[maxi(lap - 1, 0) % things.size()]

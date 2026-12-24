@@ -269,6 +269,8 @@ PsychosisLive
 PsychosisLoop
 PunchMarks
 Resident
+ResidentDeal
+ResidentDef
 ResidentEvents
 ResidentTalk
 RestChoiceScreen

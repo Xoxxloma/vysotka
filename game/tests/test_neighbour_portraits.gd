@@ -8,15 +8,17 @@ const IDS: Array[StringName] = [&"moonshiner", &"snitch", &"radio_ham", &"granny
 func test_each_neighbour_s_portrait_is_there() -> bool:
 	for who: StringName in IDS:
 		check(Dialogues.portrait(who, Dialogues.CALM) != null, "«%s»'s portrait in res://art/portraits" % who)
-	for id: StringName in NeighbourTalks.TALKS:
+	for id in NeighbourTour.stops(1) + NeighbourTour.stops(2):
+		if not NeighbourTalks.is_neighbour(id):
+			continue
 		check(IDS.has(NeighbourTalks.portrait_of(id)), "%s speaks with a portrait: %s" % [id, NeighbourTalks.portrait_of(id)])
-	check_eq(NeighbourTalks.portrait_of(ResidentEvents.QUEUE, NeighbourTalks.WOMAN), &"queue_woman", "the queue's woman her own")
-	check_eq(NeighbourTalks.portrait_of(ResidentEvents.QUEUE, NeighbourTalks.MAN), &"queue_man", "the queue's man his own")
+	check_eq(NeighbourTalks.portrait_of(ResidentEvents.QUEUE, "NAME_WOMAN"), &"queue_woman", "the queue's woman her own")
+	check_eq(NeighbourTalks.portrait_of(ResidentEvents.QUEUE, "NAME_MAN"), &"queue_man", "the queue's man his own")
 	check_eq(NeighbourTalks.portrait_of(ResidentEvents.QUEUE), &"queue_oldman", "«Крайний» the old man with the can")
 	check_eq(NeighbourTalks.portrait_of(ResidentEvents.FOREMAN, NeighbourTalks.HERO), Dialogues.HERO, "the hero's lines his")
 	check_eq(NeighbourTalks.portrait_of(ResidentEvents.STRAY_THING), &"", "the stray thing none")
 	check(Dialogues.portrait(&"granny_cat", Dialogues.CALM) != null, "the cat's picture is there")
-	check_eq(NeighbourTalks.portrait_of(ResidentEvents.GRANNY, NeighbourTalks.CAPTCHA), &"granny_cat", "the cat's lines his own, not the granny's")
+	check_eq(NeighbourTalks.portrait_of(ResidentEvents.GRANNY, "CAPTCHA_NAME"), &"granny_cat", "the cat's lines his own, not the granny's")
 	check(Dialogues.portrait(&"foreman", Dialogues.CALM) == null, "the Brigade's foreman (BrigadeIntro.WHO) still none")
 	var line := NeighbourTalks.opening(ResidentEvents.MOONSHINE, RandomNumberGenerator.new(), NeighbourTalks.GREET)
 	check(not line.is_empty() and line[0].get("who", &"") == &"moonshiner", "each line says whose: %s" % [line])

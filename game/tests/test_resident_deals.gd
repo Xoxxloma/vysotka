@@ -215,7 +215,7 @@ func test_granny_25_health_for_a_choice_of_3_upgrades() -> bool:
 
 func test_storekeeper_an_augmentation_for_one_of_3_into_its_chamber() -> bool:
 	await _deals(ResidentEvents.STOREKEEPER, 2606)
-	var held := _director.services.events.augment_chambers_held() as Array
+	var held := Augments.chambers_held(_drum().drum) as Array
 	check(not held.is_empty(), "control: an augmentation in the drum")
 	check(bool(_row(&"opt_1").get("on", false)), "the exchange open")
 	var offered: Array[StringName] = []

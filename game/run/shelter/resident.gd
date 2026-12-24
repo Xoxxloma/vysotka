@@ -71,12 +71,14 @@ var deal: StringName = &""
 var quiet: bool = false
 var flinches: int = 0
 var _look: CharacterVisual
+## His row (ResidentEvents.def(id)): who and what stands by him.
+var _def: ResidentDef
 ## Those with him (silent figures).
 var _companions: Array[CharacterVisual] = []
 var _hint: Label3D
 var _name: Label3D
 var _thing: Node3D
-## The second thing by his first (ResidentEvents.BESIDE).
+## The second thing by his first (ResidentDef.beside).
 var _beside: Node3D
 var _step_left: float = 0.0
 var _step: Vector3 = Vector3.ZERO
@@ -91,6 +93,7 @@ var title: String = ""
 
 func setup(p_id: StringName, p_model: String, p_thing: Array, p_hero: Node3D) -> Resident:
 	id = p_id
+	_def = ResidentEvents.def(id)
 	model = p_model
 	thing = p_thing
 	hero = p_hero
@@ -142,7 +145,7 @@ func _ready() -> void:
 		_grey.call_deferred()
 	_look.name = "Look"
 	add_child(_look)
-	for other: String in ResidentEvents.COMPANIONS.get(id, []):
+	for other in _def.companions:
 		var with_him := NEIGHBOUR_LOOK.make(other)
 		with_him.name = "With_%s" % other
 		add_child(with_him)
@@ -156,8 +159,7 @@ func _ready() -> void:
 func _add_thing(at: Vector3) -> void:
 	if thing.size() < 2:
 		return
-	var goods: StringName = ResidentEvents.GOODS.get(id, &"")
-	_thing = FindLook.goods(goods) if goods != &"" else null
+	_thing = FindLook.goods(_def.goods) if _def.goods != &"" else null
 	if _thing == null:
 		_thing = EnvTarget._model(String(thing[0]), thing[1] as Vector3)
 	if _thing == null:
@@ -177,8 +179,8 @@ func _add_thing(at: Vector3) -> void:
 	_thing.rotation.y = deg_to_rad(-float(_room_meta(THING_YAW_META, 0.0)))
 	add_sibling.call_deferred(_thing)
 	# The epoch's overlays on it; a second thing beyond it.
-	Overlays.dress_thing(_thing, ResidentEvents.THING_OVERLAYS.get(id, []), hash([id, &"overlays"]), 2)
-	var beside: Array = ResidentEvents.BESIDE.get(id, [])
+	Overlays.dress_thing(_thing, _def.overlays, hash([id, &"overlays"]), 2)
+	var beside := _def.beside
 	var beside_spot: Vector2 = _room_meta(BESIDE_META, spot + Vector2(THING_SIDE, 0.0))
 	if beside.size() >= 2 and beside_spot.is_finite():
 		_beside = EnvTarget._model(String(beside[0]), beside[1] as Vector3)
@@ -260,13 +262,13 @@ func face(direction: Vector3) -> void:
 		with_him.position = spot
 		var toward := thing_at - spot
 		with_him.face(toward.normalized() if toward.length() > 0.05 else ahead)
-		# The event's name over the companion it is (ResidentEvents.NAMED).
-		if _name != null and String(with_him.name) == "With_%s" % ResidentEvents.NAMED.get(id, ""):
+		# The event's name over the companion it is (ResidentDef.named).
+		if _name != null and String(with_him.name) == "With_%s" % _def.named:
 			_name.position = spot + Vector3(0.0, NAME_HEIGHT, 0.0)
 
 
 ## Those with him at his room's `spots` (the room's floor), each facing
-## `toward` (the issue window); the event's name over the one it is (NAMED).
+## `toward` (the issue window); the event's name over the one it is (ResidentDef.named).
 func _line_up(spots: Array, toward: Vector2) -> void:
 	for k in _companions.size():
 		var with_him := _companions[k]
@@ -275,7 +277,7 @@ func _line_up(spots: Array, toward: Vector2) -> void:
 		var look := Vector3(toward.x - at.x, 0.0, toward.y - at.y)
 		if look.length() > 0.05:
 			with_him.face(look.normalized())
-		if _name != null and String(with_him.name) == "With_%s" % ResidentEvents.NAMED.get(id, ""):
+		if _name != null and String(with_him.name) == "With_%s" % _def.named:
 			_name.position = with_him.position + Vector3(0.0, NAME_HEIGHT, 0.0)
 
 

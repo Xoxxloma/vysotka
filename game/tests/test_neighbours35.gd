@@ -1,4 +1,4 @@
-## Each resident of an event room on his own model (ResidentEvents.MODELS), standing on his Mixamo clip, his picture
+## Each resident of an event room on his own model (ResidentDef.model), standing on his Mixamo clip, his picture
 ## lifted lighter than the enemies and warm (no enemy by the tone); the queue three in line by her on free floor off
 ## the doorways, facing their goods.
 extends TestCase
@@ -64,7 +64,7 @@ func _in_the_event(event: StringName, tier: int) -> Resident:
 
 func test_each_resident_his_own_model_standing_lifted() -> bool:
 	for event: StringName in OWN:
-		var tier := 1 if ResidentEvents.TIERS[event] == 1 else 2
+		var tier := 1 if ResidentEvents.def(event).tier == 1 else 2
 		var who := await _in_the_event(event, tier)
 		check(who != null, "control: %s's resident" % event)
 		if who == null:
@@ -128,7 +128,7 @@ func test_each_holds_his_things_by_his_hand() -> bool:
 	check(not holds.is_empty(), "35.7 the things they hold (HOLDS)")
 	for event: StringName in OWN:
 		var model := OWN[event]
-		var tier := 1 if ResidentEvents.TIERS[event] == 1 else 2
+		var tier := 1 if ResidentEvents.def(event).tier == 1 else 2
 		var who := await _in_the_event(event, tier)
 		var look := who.get_node_or_null(^"Look") as CharacterVisual if who != null else null
 		if look == null or not look.has_model():
@@ -196,7 +196,7 @@ const NEW_THINGS: Dictionary[StringName, String] = {
 
 func test_their_things_their_own_props_with_overlays() -> bool:
 	for event: StringName in NEW_THINGS:
-		var tier := 1 if ResidentEvents.TIERS[event] == 1 else 2
+		var tier := 1 if ResidentEvents.def(event).tier == 1 else 2
 		var who := await _in_the_event(event, tier)
 		var thing := who.thing_node() if who != null else null
 		check(thing != null, "control: %s's thing" % event)
@@ -326,7 +326,7 @@ func test_the_small_things_gone_their_hands_empty() -> bool:
 		if thing != null:
 			thing.free()
 	for event: StringName in [&"snitch", &"storekeeper", &"red_corner", &"foreman"]:
-		var who := await _in_the_event(event, 1 if ResidentEvents.TIERS[event] == 1 else 2)
+		var who := await _in_the_event(event, 1 if ResidentEvents.def(event).tier == 1 else 2)
 		var look := who.get_node_or_null(^"Look") as CharacterVisual if who != null else null
 		check(look != null and look.has_model(), "control: %s drawn" % event)
 		if look == null or not look.has_model():

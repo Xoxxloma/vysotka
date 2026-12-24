@@ -34,8 +34,8 @@ func _knob(key: StringName, value: float) -> void:
 ## Every neighbour's event and his tier: [tier, event].
 static func _neighbours() -> Array:
 	var out: Array = []
-	for tier: int in NeighbourTour.STOPS:
-		for event: StringName in NeighbourTour.STOPS[tier]:
+	for tier in NeighbourTour.tiers():
+		for event in NeighbourTour.stops(tier):
 			out.append([tier, event])
 	return out
 

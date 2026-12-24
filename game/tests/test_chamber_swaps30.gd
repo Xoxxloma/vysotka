@@ -82,7 +82,7 @@ func _load(count: int) -> Array[StringName]:
 
 
 func _held_augments() -> Array:
-	return _director.services.events.augment_chambers_held() as Array
+	return Augments.chambers_held(_drum().drum) as Array
 
 
 ## The event's row `choice` chosen on its screen, as the player does.

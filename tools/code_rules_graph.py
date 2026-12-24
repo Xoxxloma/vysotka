@@ -41,7 +41,8 @@ FOREIGN_REGISTRIES = ("game/run/roles.gd", "game/run/role_def.gd", "game/drum/mo
 # one row in the registry of its kind is the extension point). A script's path in a string anywhere else is an edge
 # the graph does not see: counted per file. A new registry joins this list in the commit that makes it.
 PATH_CATALOGS = ("game/run/roles.gd", "game/drum/module_db.gd", "game/run/tier_def.gd", "game/ui/screens.gd",
-                 "game/rooms/room_things.gd", "game/rooms/room_forms.gd", "game/run/easter/easter_rooms.gd")
+                 "game/rooms/room_things.gd", "game/rooms/room_forms.gd", "game/run/easter/easter_rooms.gd",
+                 "game/run/resident_events.gd")
 ROLES_FILE = "game/run/roles.gd"
 MODULES_FILE = "game/drum/module_db.gd"
 # A decree: a script of run/decrees/ from Decree, its id its file's name (its order and bans in it, its tiers in TierDef).

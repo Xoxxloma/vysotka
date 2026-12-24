@@ -98,8 +98,8 @@ static func _text(id: StringName, part: String) -> String:
 
 
 func test_the_first_meeting_his_talk_then_greetings() -> bool:
-	var talks: Dictionary = NeighbourTalks.TALKS
-	check_eq(talks.size(), 9, "37.1 the nine neighbours' talks")
+	for id in NeighbourTour.stops(1) + NeighbourTour.stops(2):
+		check_eq(NeighbourTalks.is_neighbour(id), id != ResidentEvents.STRAY_THING, "37.1 %s has his talk (a thing none)" % id)
 	check(Strings.of(&"EVENT_MOONSHINE_TALK_1") != "EVENT_MOONSHINE_TALK_1", "control: the scriptwriter's lines in the table")
 	var who := await _in_the_event(ResidentEvents.MOONSHINE, 3701)
 	check(who != null, "control: the moonshiner")

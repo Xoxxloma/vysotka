@@ -22,7 +22,7 @@ var swap: bool = false
 var upgrade: StringName = &""
 ## §8ш.6: the share the fists gained (the off-shift's).
 var fists: float = NAN
-## §8ш.3: the notebook's gift (ResidentEvents.NOTEBOOK_GIFTS) and the health or armour it raised the most by.
+## §8ш.3: the notebook's gift (run/residents/stray_thing.gd) and the health or armour it raised the most by.
 var gift: StringName = &""
 var hp_max: float = NAN
 var armor: float = NAN
