@@ -170,21 +170,18 @@ static func _sconce_fits(layout: RoomLayout, at: Vector2, offset: float, opening
 
 # --- its dress (TierDress) ---------------------------------------------------
 
-func hall_wall() -> StandardMaterial3D:
-	return silk()
-
-
-func hall_dado() -> StandardMaterial3D:
-	return dado()
-
-
-## Its frieze white marble (its walls silk), its rail gilt.
-func hall_frieze() -> StandardMaterial3D:
-	return ClassicHall.marble()
-
-
-func hall_rail() -> StandardMaterial3D:
-	return gilt()
+## Its walls silk, its frieze white marble, its rail gilt.
+func hall_paint(part: HallPart) -> StandardMaterial3D:
+	match part:
+		HallPart.WALL:
+			return silk()
+		HallPart.DADO:
+			return dado()
+		HallPart.FRIEZE:
+			return ClassicHall.marble()
+		HallPart.RAIL:
+			return gilt()
+	return null
 
 
 func cut_theme() -> StringName:

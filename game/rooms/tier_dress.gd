@@ -5,6 +5,9 @@
 class_name TierDress
 extends RefCounted
 
+## A classic hall's wall by its parts: the wall itself, its dado, its frieze's face, its rail.
+enum HallPart { WALL, DADO, FRIEZE, RAIL }
+
 
 ## A tier's own door on the wall, frame and all.
 class WayDoor:
@@ -43,20 +46,8 @@ func floor_in_order(_layout: RoomLayout) -> bool:
 
 # --- the background ----------------------------------------------------------
 
-## A classic hall's walls, its dado, its frieze's face, its rail (ClassicHall); null - the house's own.
-func hall_wall() -> StandardMaterial3D:
-	return null
-
-
-func hall_dado() -> StandardMaterial3D:
-	return null
-
-
-func hall_frieze() -> StandardMaterial3D:
-	return null
-
-
-func hall_rail() -> StandardMaterial3D:
+## The paint of `part` of a classic hall's wall (ClassicHall); null - the house's own.
+func hall_paint(_part: HallPart) -> StandardMaterial3D:
 	return null
 
 

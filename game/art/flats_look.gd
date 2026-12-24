@@ -143,7 +143,8 @@ static func _build(holder: Node3D, rect: Rect2, room: Rect2, seed: int, store: b
 		var kits: Array[String] = []
 		placed += _flat(holder, walls, flats[index], themes[index], communal.has(flats[index]), store, near, rng, index, kits)
 		kits_of.append(kits)
-	var face: StandardMaterial3D = _dress.hall_wall() if _dress.hall_wall() != null else ClassicHall.plaster()
+	var own_wall := _dress.hall_paint(TierDress.HallPart.WALL)
+	var face: StandardMaterial3D = own_wall if own_wall != null else ClassicHall.plaster()
 	holder.add_child(_walls(walls, face if _classic and plain != null else plain, "FlatWalls"))
 	holder.add_child(_cuts(walls))
 	return placed + 2

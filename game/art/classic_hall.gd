@@ -78,13 +78,13 @@ static func marble() -> StandardMaterial3D:
 
 ## The walls' face of `layout`'s room: the plaster, its tier's own (TierDress: the palace's silk, tier4.md §1.0).
 static func plaster_of(layout: RoomLayout) -> StandardMaterial3D:
-	var own := TierDress.of(layout).hall_wall()
+	var own := TierDress.of(layout).hall_paint(TierDress.HallPart.WALL)
 	return own if own != null else plaster()
 
 
 ## The dado of `layout`'s room: the dark stone, its tier's own (the palace's dark marble, tier4.md §1.0).
 static func dado_of(layout: RoomLayout) -> StandardMaterial3D:
-	var own := TierDress.of(layout).hall_dado()
+	var own := TierDress.of(layout).hall_paint(TierDress.HallPart.DADO)
 	return own if own != null else dado()
 
 
@@ -363,8 +363,10 @@ static func dress_walls(look: Node3D, layout: RoomLayout) -> int:
 	var windows := windows_of(layout)
 	# The frieze's face and the rail of its tier's own (TierDress: the palace's white marble, its gilt, tier4.md §1.0).
 	var dress := TierDress.of(layout)
-	var frieze_face: StandardMaterial3D = dress.hall_frieze() if dress.hall_frieze() != null else plaster()
-	var rail: StandardMaterial3D = dress.hall_rail() if dress.hall_rail() != null else marble()
+	var own_frieze := dress.hall_paint(TierDress.HallPart.FRIEZE)
+	var frieze_face: StandardMaterial3D = own_frieze if own_frieze != null else plaster()
+	var own_rail := dress.hall_paint(TierDress.HallPart.RAIL)
+	var rail: StandardMaterial3D = own_rail if own_rail != null else marble()
 	for wall: Array in walls:
 		var from: Vector2 = wall[1]
 		var to: Vector2 = wall[2]
