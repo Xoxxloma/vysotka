@@ -46,7 +46,7 @@ const HEAVY := &"heavy_body"
 ## Stands where it stands: a push never moves it (the fused, the roof's core and antennas).
 const ROOTED := &"rooted"
 ## «Импульс Гарина» throws it at its heavy push (`module/wave/brute_knockback`) whatever its weight, not at the
-## crowd's (§3а): the brute; its kin take it off for now.
+## crowd's (§3а): the brute and its kin (the loader, the nomenklatura man and his chief, the piano).
 const WAVE_HEAVY_PUSH := &"wave_heavy_push"
 ## The drum's pulls move it at half their speed - a core's draw, the harpoon's pull (§8яб.2, §8яу.32): the brute and
 ## its kin.

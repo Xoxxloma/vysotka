@@ -115,9 +115,8 @@ var hazards_met: int = 0
 func _init() -> void:
 	super()
 	role = ROLE
-	# Its traits (Traits) over the brute's: its body rings as metal; no wave's heavy push (the brute's).
+	# Its traits (Traits) over the brute's: its body rings as metal.
 	traits.append(Traits.METAL)
-	traits.erase(Traits.WAVE_HEAVY_PUSH)
 
 
 func _ready() -> void:

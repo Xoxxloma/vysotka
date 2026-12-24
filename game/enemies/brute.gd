@@ -171,7 +171,7 @@ func _init() -> void:
 	# the piano).
 	traits.append(Traits.HITS_HEAVY)
 	traits.append(Traits.HALF_PULL)
-	# The wave's heavy push (§3а): the brute's own - its kin take it off.
+	# The wave's heavy push (§3а): every heavy body's - the brute and its kin alike.
 	traits.append(Traits.WAVE_HEAVY_PUSH)
 
 

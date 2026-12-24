@@ -1,7 +1,8 @@
 ## «Импульс Гарина» (rules §3а, §8яд.5в): everyone within `module/wave/radius` of the hero is struck and thrown away at
-## `module/wave/knockback` m/s; a body of Traits.WAVE_HEAVY_PUSH (the brute) at `module/wave/brute_knockback` whatever
-## its weight. Its numbers: ModuleDb.PRESET_TUNING (a copy's casts read them too). Its look: no hero's teal - a white
-## ring of its reach, the fist's white flash, the air bent, the floor's dust, chips, cracks.
+## `module/wave/knockback` m/s; a body of Traits.WAVE_HEAVY_PUSH (the brute and its kin) at
+## `module/wave/brute_knockback` whatever its weight. Its numbers: ModuleDb.PRESET_TUNING (a copy's casts read them
+## too). Its look: no hero's teal - a white ring of its reach, the fist's white flash, the air bent, the floor's dust,
+## chips, cracks.
 extends ModuleEffect
 
 
