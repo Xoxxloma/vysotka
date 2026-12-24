@@ -2,7 +2,7 @@
 ## track, moves it and breaks it off through BossRoom.music alone. Green means, with no file of the game edited:
 ## 1. its tone comes to the Music bus and to its track's loudness while its fight goes, the bus's other effects as
 ##    they were;
-## 2. a seek moves its track; a stop breaks it off with no fade;
+## 2. a seek moves its track, the fight is told where it is now; a stop breaks it off with no fade;
 ## 3. every end of the fight lets the music go with no call of the room's: the hero down, the room cleared, the next
 ##    room, the main menu.
 extends TestCase
@@ -62,9 +62,13 @@ func test_a_seek_and_a_stop() -> bool:
 	var lead := await _fight()
 	lead.seek(66.0)
 	check_near(_music.place_of(TRACK), 66.0, "its track there", 0.01)
+	_step(0.5)
+	check_near(lead.place, _music.place_of(TRACK), "told where its track is", 0.01)
+	check(lead.place > 66.0, "and it goes on")
 	_dull(lead)
 	lead.stop()
 	_step(0.02)
+	check(lead.place < 0.0, "no track - no place")
 	check(_music.player_of(TRACK) == null and _music.playing() == &"", "broken off with no fade: silence")
 	_step(3.0)
 	check(is_inf(_cut_at()), "and let go")

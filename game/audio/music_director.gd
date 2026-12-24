@@ -127,6 +127,8 @@ func _process(delta: float) -> void:
 			player.stop()
 			player.queue_free()
 			_tracks.erase(id)
+	if _room.lead != null:
+		_room.lead.place = place_of(_room.boss_track) if _fight else -1.0
 	_follow(comic_playing())
 
 

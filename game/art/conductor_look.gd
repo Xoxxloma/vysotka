@@ -88,7 +88,7 @@ func pose(kind: Pose, seconds: float, side: int = 0) -> void:
 		return
 	_spin_left = 0.0
 	# The file's +X is his left.
-	arms.show_pose(kind, -1.0 if side > 0 else 1.0)
+	arms.show_pose(kind, -1.0 if side > 0 else 1.0, seconds)
 	if kind == Pose.LUNGE:
 		windup(seconds)
 	else:
@@ -114,10 +114,17 @@ func rest() -> void:
 	pose(Pose.IDLE, 0.0)
 
 
-## On his podium: his hands beat the time as he rests.
+## On his podium: his figures are the widest there.
 func set_conducting(on: bool) -> void:
 	if arms != null:
-		arms.conducting = on
+		arms.figures.conducting = on
+
+
+## The waltz his figures change to and his phase: the later, the quicker and the wider.
+func hear(lead: MusicLead, phase: int) -> void:
+	if arms != null:
+		arms.figures.lead = lead
+		arms.figures.phase = phase
 
 
 ## `count` pairs burn (3..0): they go out from the top down.
@@ -143,7 +150,7 @@ func break_last(seconds: float) -> void:
 ## The corpse: nothing holds his arms up.
 func _on_died(hit: HitInfo) -> void:
 	if arms != null:
-		arms.show_pose(Pose.OPEN, 1.0)
+		arms.show_pose(Pose.OPEN, 1.0, 0.0)
 		arms.advance(1.0)
 		arms.limp = true
 	super._on_died(hit)
@@ -184,6 +191,7 @@ func _drive(delta: float) -> void:
 	super._drive(delta)
 	if arms == null:
 		return
+	arms.figures.walking = _moving
 	arms.advance(delta)
 	feet.striding = _moving and current_action().is_empty()
 	feet.advance(delta)

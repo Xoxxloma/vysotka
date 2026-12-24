@@ -1,8 +1,11 @@
 ## The Conductor's six arms and his back over whatever his clip does (a SkeletonModifier3D runs after it): each
-## hand goes to its place of the pose (POSES, BLOWS), the arm bends to it. His own pair turns bones, the four
+## hand flows to its place of the pose (POSES, BLOWS) or, as he rests, of the figure (conductor_figures.gd), the arm
+## bends to it. His own pair turns bones, the four
 ## machine arms are nodes under his chest (tools/models/conductor_arms.py). No rule here: conductor_look.gd says
 ## which pose. Order of the six: top left, top right, middle left, middle right, bottom left, bottom right.
 extends SkeletonModifier3D
+
+const FIGURES := preload("res://art/conductor_figures.gd")
 
 enum Pose { IDLE, LUNGE, CADENZA, FORTE, WAVE, FANFARE, TIMPANI, OPEN, BOW }
 
@@ -14,10 +17,6 @@ const COUNT := 6
 ## A pose's pairs, top to bottom: the wrist's place from his chest and the baton's way - out to its side, up,
 ## ahead (m at his file's size). Every pose spreads the pairs: each is seen from above.
 const POSES: Dictionary[Pose, Array] = {
-	Pose.IDLE: [
-		[Vector3(0.58, 0.36, 0.0), Vector3(0.6, 0.8, 0.1)],
-		[Vector3(0.5, -0.12, 0.22), Vector3(0.75, 0.05, 0.65)],
-		[Vector3(0.64, -0.3, -0.12), Vector3(0.95, -0.3, -0.1)]],
 	Pose.LUNGE: [
 		[Vector3(0.36, 0.26, 0.06), Vector3.ZERO],
 		[Vector3(0.36, -0.12, 0.08), Vector3.ZERO],
@@ -94,13 +93,21 @@ const WAVE_TURN := Vector2(34.0, -28.0)
 ## The share of the lean his head gives back (he looks at the hero over a bent back, not in a bow or a stupor).
 const HEAD_BACK := 0.6
 const BACK_BONES: Array[String] = ["Spine", "Spine1", "Spine2"]
-## A share of the way left a second: into a pose, into a blow.
+## His back's share of the way left a second: into a pose, into a blow.
 const EASE := 9.0
 const EASE_BLOW := 30.0
-## On his podium his own two hands beat time: the way of each (m), the beats' pace (radians a second). The machine
-## arms never swing: they stand in their pose till the next one.
-const BEAT := Vector3(0.14, 0.18, 0.1)
-const BEAT_PACE := 5.2
+## A hand flows into a pose in this share of its warning and in no longer than so many seconds: the rest of the
+## warning it stands. Into a fall, an end or a hanging hand - quicker.
+const FLOW_SHARE := 0.6
+const FLOW_SEC := 0.45
+const DROP_SEC := 0.35
+## The baton goes this far ahead of the hand (s).
+const BATON_AHEAD := 0.07
+## How stiffly a hand keeps to its way (1/s): a flow, a blow. Its speed never breaks, whatever cuts the flow short.
+const STIFF := 26.0
+const STIFF_BLOW := 48.0
+## An elbow turns to where its pose has it at this pace (1/s).
+const ELBOW_EASE := 10.0
 ## As he rests his chest and his hands stand still over his step and his breath: how far the clip's chest goes
 ## (m, degrees) before it takes them along, how much of the turn past that is followed in a second (a new clip's
 ## lean, not its steps).
@@ -127,11 +134,21 @@ class Arm:
 	var baton_way: Vector3
 	var place: Vector3
 	var way: Vector3
+	var place_speed: Vector3
+	var way_speed: Vector3
+	## Its flow: from where to where, how long, how long it has gone (below 0 it waits its turn).
+	var from: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+	var goal: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
+	var sec: float = 0.0
+	var gone: float = 0.0
+	## Which way its elbow points off the line from the shoulder to the hand.
+	var bend: Vector3 = Vector3.ZERO
 
 var shown: Pose = Pose.IDLE
 ## His own +1 left, -1 right (the file's x): the side the wave is drawn on, the way a cadenza goes.
 var side: float = 1.0
-var conducting: bool = false
+## The dance between the blows.
+var figures: FIGURES = FIGURES.new()
 ## Which of the six burn: a hand whose light is out hangs, but in the forte that lights them.
 var lit: Array[bool] = [true, true, true, true, true, true]
 ## Fallen: his own arms are the clip's, the machine ones hang along his back however it lies.
@@ -139,7 +156,8 @@ var limp: bool = false
 var arms: Array[Arm] = []
 
 var _blow_left: float = 0.0
-var _beat: float = 0.0
+## The seconds the pose shown has to come (its warning).
+var _warn: float = 0.0
 ## The time told (s) and the share of the way made since his bones were last posed.
 var _told: float = 0.0
 var _share: float = 1.0
@@ -198,7 +216,11 @@ func build(model: Node3D, to_file: Transform3D, stand: Node3D) -> bool:
 			arm.upper = arm.elbow.position.length()
 			arm.fore = arm.wrist.position.length()
 		arms.append(arm)
-	_ease_to_pose(1.0)
+	_choose(0.0)
+	for arm in arms:
+		arm.place = arm.goal[0]
+		arm.way = arm.goal[1]
+		arm.gone = arm.sec
 	return true
 
 
@@ -211,7 +233,9 @@ func strike(seconds: float) -> void:
 	_blow_left = maxf(seconds, 0.05)
 
 
-func show_pose(kind: Pose, to_side: float) -> void:
+## `seconds`: its warning, the hands stand in it before that is over.
+func show_pose(kind: Pose, to_side: float, seconds: float) -> void:
+	_warn = seconds
 	shown = kind
 	side = to_side
 	_blow_left = 0.0
@@ -223,39 +247,75 @@ func is_striking() -> bool:
 
 ## One frame of his arms' way (his look's own time).
 func advance(delta: float) -> void:
-	_beat += delta * BEAT_PACE
+	_choose(delta)
+	for arm in arms:
+		_flow(arm, delta)
 	var share := 1.0 - exp(-(EASE_BLOW if is_striking() else EASE) * delta)
-	_ease_to_pose(share)
+	var lean: Vector2 = LEANS.get(shown, Vector2.ZERO)
+	_lean = lerpf(_lean, lean.y if is_striking() else lean.x, share)
+	var turn := (WAVE_TURN.y if is_striking() else WAVE_TURN.x) * side if shown == Pose.WAVE else 0.0
+	_turn = lerpf(_turn, turn, share)
 	_share = maxf(_share, share)
 	_told += delta
 	_blow_left = maxf(_blow_left - delta, 0.0)
 
 
-func _ease_to_pose(share: float) -> void:
+## Every hand told where it goes now; one told a new place sets off from where it is.
+func _choose(delta: float) -> void:
+	if shown == Pose.IDLE:
+		figures.advance(delta, lit.count(true) >> 1)
 	for index in arms.size():
 		var arm := arms[index]
-		var row := _row_of(arm, lit[index])
+		var row := _row_of(index)
 		var place: Vector3 = row[0]
 		var way: Vector3 = row[1]
 		if way == Vector3.ZERO:
-			var point := POINT_THROWN if is_striking() else POINT_DRAWN
-			way = point - place
-		if conducting and shown == Pose.IDLE and lit[index] and arm.pair == MIDDLE:
-			# A lying eight, the two hands mirrored.
-			var step := Vector3(sin(_beat), cos(_beat * 2.0), sin(_beat * 2.0)) * BEAT
-			place += step
-			way = way.normalized() + step * 1.5
-		arm.place = arm.place.lerp(place, share)
-		arm.way = arm.way.lerp(way.normalized(), share)
-	var lean: Vector2 = LEANS.get(shown, Vector2.ZERO)
-	_lean = lerpf(_lean, lean.y if is_striking() else lean.x, share)
-	var turn := (WAVE_TURN.y if is_striking() else WAVE_TURN.x) * side if shown == Pose.WAVE else 0.0
-	_turn = lerpf(_turn, turn, share)
+			way = (POINT_THROWN if is_striking() else POINT_DRAWN) - place
+		way = way.normalized()
+		if arm.goal[0] == place and arm.goal[1] == way:
+			continue
+		arm.from.assign([arm.place, arm.way])
+		arm.goal.assign([place, way])
+		arm.gone = 0.0
+		if shown == Pose.IDLE and lit[index]:
+			arm.sec = figures.flow_seconds()
+			arm.gone = -figures.lag_of(index)
+		elif shown in [Pose.IDLE, Pose.OPEN]:
+			arm.sec = DROP_SEC
+		else:
+			arm.sec = minf(_warn * FLOW_SHARE, FLOW_SEC)
 
 
-## [the wrist's place, the baton's way] of `arm` now; a light out - the hand hangs.
-func _row_of(arm: Arm, burns: bool) -> Array:
-	if not burns and shown != Pose.FORTE:
+## The hand on its way round him, off slowly and in slowly, the baton ahead of it; a blow goes straight there.
+func _flow(arm: Arm, delta: float) -> void:
+	arm.gone += delta
+	var place := arm.goal[0]
+	var way := arm.goal[1]
+	if not is_striking():
+		place = arm.from[0].slerp(place, _eased(arm.gone, arm.sec))
+		way = arm.from[1].slerp(way, _eased(arm.gone + BATON_AHEAD, arm.sec))
+	var stiff := STIFF_BLOW if is_striking() else STIFF
+	var left := exp(-stiff * delta)
+	var off := arm.place - place
+	var pull := arm.place_speed + off * stiff
+	arm.place = place + (off + pull * delta) * left
+	arm.place_speed = (arm.place_speed - pull * stiff * delta) * left
+	off = arm.way - way
+	pull = arm.way_speed + off * stiff
+	arm.way = way + (off + pull * delta) * left
+	arm.way_speed = (arm.way_speed - pull * stiff * delta) * left
+
+
+static func _eased(gone: float, sec: float) -> float:
+	return smoothstep(0.0, 1.0, clampf(gone / maxf(sec, 0.01), 0.0, 1.0))
+
+
+## [the wrist's place, the baton's way] of the arm `index` now; a light out - the hand hangs.
+func _row_of(index: int) -> Array:
+	var arm := arms[index]
+	if shown == Pose.IDLE and lit[index]:
+		return figures.row_of(index)
+	if shown == Pose.IDLE or (not lit[index] and shown != Pose.FORTE):
 		return POSES[Pose.OPEN][arm.pair]
 	if shown == Pose.WAVE and arm.side == side:
 		return SWEPT[arm.pair] if is_striking() else DRAWN[arm.pair]
@@ -272,6 +332,7 @@ func _process_modification() -> void:
 	var skeleton := get_skeleton()
 	if skeleton == null or arms.is_empty():
 		return
+	var told := _told
 	_bend_back(skeleton)
 	var chest := _held_chest(skeleton)
 	var axes := Basis.IDENTITY
@@ -284,9 +345,9 @@ func _process_modification() -> void:
 		var pole := ELBOWS[arm.pair]
 		pole = axes * Vector3(pole.x * arm.side, pole.y, pole.z)
 		if arm.pair != MIDDLE:
-			_turn_machine(arm, chest * _mount, target, way, pole)
+			_turn_machine(arm, chest * _mount, target, way, pole, told)
 		elif not limp:
-			_turn_own(skeleton, arm, target, way, pole)
+			_turn_own(skeleton, arm, target, way, pole, told)
 
 
 ## His chest (his file's space): turned by the clip as he acts, held still as he rests.
@@ -340,24 +401,27 @@ func _bend_back(skeleton: Skeleton3D) -> void:
 		skeleton.set_bone_global_pose(_head, Transform3D(up * pose.basis, pose.origin))
 
 
-## The elbow between `from` and `target` (the target no further than the limb reaches), bent to `pole`:
-## [the elbow, the wrist].
-static func bent(from: Vector3, target: Vector3, upper: float, fore: float, pole: Vector3) -> Array[Vector3]:
+## The elbow of `arm` between `from` and `target` (the target no further than the limb reaches), turning to `pole` in
+## the `told` seconds: [the elbow, the wrist].
+static func _bent(arm: Arm, from: Vector3, target: Vector3, pole: Vector3, told: float) -> Array[Vector3]:
 	var way := target - from
-	var far := clampf(way.length(), absf(upper - fore) + 0.01, (upper + fore) * REACH)
+	var far := clampf(way.length(), absf(arm.upper - arm.fore) + 0.01, (arm.upper + arm.fore) * REACH)
 	var along := way.normalized() if way.length() > 0.001 else Vector3.DOWN
-	var out := pole - along * pole.dot(along)
-	out = out.normalized() if out.length() > 0.001 else along.cross(Vector3.RIGHT).normalized()
-	var near := (upper * upper - fore * fore + far * far) / (2.0 * far)
-	var high := sqrt(maxf(upper * upper - near * near, 0.0))
+	if arm.bend == Vector3.ZERO:
+		arm.bend = pole
+	# Off the line, from where it was: a hand that passes through the pole's own way does not flip the elbow.
+	arm.bend = arm.bend.lerp(pole, 1.0 - exp(-ELBOW_EASE * told)).slide(along).normalized()
+	var out := arm.bend
+	var near := (arm.upper * arm.upper - arm.fore * arm.fore + far * far) / (2.0 * far)
+	var high := sqrt(maxf(arm.upper * arm.upper - near * near, 0.0))
 	return [from + along * near + out * high, from + along * far] as Array[Vector3]
 
 
-func _turn_machine(arm: Arm, mount: Transform3D, target: Vector3, way: Vector3, pole: Vector3) -> void:
+func _turn_machine(arm: Arm, mount: Transform3D, target: Vector3, way: Vector3, pole: Vector3, told: float) -> void:
 	var from := mount * arm.shoulder.position
-	var joints := bent(from, target, arm.upper, arm.fore, pole)
+	var joints := _bent(arm, from, target, pole, told)
 	# The hinge's axle across the plane the arm bends in.
-	var axle := (joints[0] - from).cross(pole).normalized() * arm.side
+	var axle := (joints[0] - from).cross(arm.bend).normalized() * arm.side
 	var upper := Transform3D(_limb(joints[0] - from, axle), from)
 	var fore := Transform3D(_limb(joints[1] - joints[0], axle), joints[0])
 	var hand := Transform3D(_aimed(fore.basis, arm.baton_way, way), joints[1])
@@ -378,9 +442,9 @@ static func _aimed(frame: Basis, own: Vector3, way: Vector3) -> Basis:
 	return Basis(Quaternion((frame * own).normalized(), way)) * frame
 
 
-func _turn_own(skeleton: Skeleton3D, arm: Arm, target: Vector3, way: Vector3, pole: Vector3) -> void:
+func _turn_own(skeleton: Skeleton3D, arm: Arm, target: Vector3, way: Vector3, pole: Vector3, told: float) -> void:
 	var from := (_to_file * skeleton.get_bone_global_pose(arm.bones[0])).origin
-	var joints := bent(from, target, arm.upper, arm.fore, pole)
+	var joints := _bent(arm, from, target, pole, told)
 	_point_bone(skeleton, arm.bones[0], arm.bones[1], joints[0])
 	_point_bone(skeleton, arm.bones[1], arm.bones[2], joints[1])
 	var from_file := _to_file.basis.orthonormalized().inverse()

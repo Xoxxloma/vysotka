@@ -26,6 +26,11 @@ func _stage() -> LOOK:
 	add_node(enemy)
 	await seconds(SETTLE)
 	var look := enemy.get_node(^"Visual/Look") as LOOK
+	# The waltz stands on one bar: he keeps one figure.
+	var lead := MusicLead.new()
+	lead.place = 1.0
+	look.hear(lead, 1)
+	await seconds(SETTLE)
 	_soles = _skin_under_the_knees(look)
 	return look
 

@@ -337,6 +337,7 @@ func _enter(next: State, seconds: float = 0.0) -> void:
 ## He taps for silence: his entrance, a new phase.
 func _tap(next: State, seconds: float) -> void:
 	_enter(next, seconds)
+	_look.hear(music, phase)
 	_look.rest()
 	_look.set_conducting(true)
 	Events.sfx.emit(&"conductor_tap", global_position)
