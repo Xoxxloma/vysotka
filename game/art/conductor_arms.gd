@@ -15,9 +15,9 @@ const COUNT := 6
 ## ahead (m at his file's size). Every pose spreads the pairs: each is seen from above.
 const POSES: Dictionary[Pose, Array] = {
 	Pose.IDLE: [
-		[Vector3(0.56, 0.2, 0.0), Vector3(0.45, 0.85, 0.25)],
-		[Vector3(0.42, -0.3, 0.3), Vector3(0.4, -0.35, 0.85)],
-		[Vector3(0.52, -0.46, -0.08), Vector3(0.75, -0.6, 0.05)]],
+		[Vector3(0.58, 0.36, 0.0), Vector3(0.6, 0.8, 0.1)],
+		[Vector3(0.5, -0.12, 0.22), Vector3(0.75, 0.05, 0.65)],
+		[Vector3(0.64, -0.3, -0.12), Vector3(0.95, -0.3, -0.1)]],
 	Pose.LUNGE: [
 		[Vector3(0.36, 0.26, 0.06), Vector3.ZERO],
 		[Vector3(0.36, -0.12, 0.08), Vector3.ZERO],
@@ -97,13 +97,16 @@ const BACK_BONES: Array[String] = ["Spine", "Spine1", "Spine2"]
 ## A share of the way left a second: into a pose, into a blow.
 const EASE := 9.0
 const EASE_BLOW := 30.0
-## The hands beat time: the way of each (m), the beats' pace (radians a second), a pair's lag behind the one
-## above it; at rest on the floor, and conducting on his podium.
-const BEAT := Vector3(0.09, 0.06, 0.02)
-const BEAT_PACE := 1.6
-const BEAT_CONDUCTING := Vector3(0.14, 0.18, 0.1)
-const BEAT_CONDUCTING_PACE := 5.2
-const BEAT_LAG := 1.1
+## On his podium his own two hands beat time: the way of each (m), the beats' pace (radians a second). The machine
+## arms never swing: they stand in their pose till the next one.
+const BEAT := Vector3(0.14, 0.18, 0.1)
+const BEAT_PACE := 5.2
+## As he rests his chest and his hands stand still over his step and his breath: how far the clip's chest goes
+## (m, degrees) before it takes them along, how much of the turn past that is followed in a second (a new clip's
+## lean, not its steps).
+const LEASH := 0.07
+const LEASH_TURN := 6.0
+const LEASH_TURN_RATE := 0.8
 ## Where each pair's elbows go: out, up, ahead.
 const ELBOWS: Array[Vector3] = [Vector3(0.3, -0.7, -0.4), Vector3(0.6, -0.6, -0.4), Vector3(0.6, 0.1, -0.8)]
 ## A limb never quite straightens (its knee would snap).
@@ -136,8 +139,10 @@ var limp: bool = false
 var arms: Array[Arm] = []
 
 var _blow_left: float = 0.0
-var _clock: float = 0.0
 var _beat: float = 0.0
+## The time told (s) and the share of the way made since his bones were last posed.
+var _told: float = 0.0
+var _share: float = 1.0
 var _lean: float = 0.0
 var _turn: float = 0.0
 var _chest: int = -1
@@ -145,14 +150,22 @@ var _head: int = -1
 var _back: Array[int] = []
 ## The skeleton's space in his file's (metres, +Z his front).
 var _to_file: Transform3D
+## His chest as the hands know it (his file's space, its height over the floor), and as it is held.
+var _anchor: Vector3
+var _held: Quaternion
+var _is_held: bool = false
+var _stand: Node3D
+var _model: Node3D
 ## The block on his back in the chest bone's space.
 var _mount: Transform3D
 
 
-## Its joints found in `model` (his scene) and its `to_file` (the skeleton's space in the model's); false without
-## the machine arms.
-func build(model: Node3D, to_file: Transform3D) -> bool:
+## Its joints found in `model` (his scene) and its `to_file` (the skeleton's space in the model's); `stand` is what
+## his feet move to the floor. False without the machine arms.
+func build(model: Node3D, to_file: Transform3D, stand: Node3D) -> bool:
 	var skeleton := get_skeleton()
+	_model = model
+	_stand = stand
 	_to_file = to_file
 	_chest = skeleton.find_bone(MixamoClip.BONE_PREFIX + "Spine2")
 	_head = skeleton.find_bone(MixamoClip.BONE_PREFIX + "Head")
@@ -210,10 +223,11 @@ func is_striking() -> bool:
 
 ## One frame of his arms' way (his look's own time).
 func advance(delta: float) -> void:
-	_clock += delta
-	_beat += delta * (BEAT_CONDUCTING_PACE if conducting else BEAT_PACE)
+	_beat += delta * BEAT_PACE
 	var share := 1.0 - exp(-(EASE_BLOW if is_striking() else EASE) * delta)
 	_ease_to_pose(share)
+	_share = maxf(_share, share)
+	_told += delta
 	_blow_left = maxf(_blow_left - delta, 0.0)
 
 
@@ -226,11 +240,9 @@ func _ease_to_pose(share: float) -> void:
 		if way == Vector3.ZERO:
 			var point := POINT_THROWN if is_striking() else POINT_DRAWN
 			way = point - place
-		if shown == Pose.IDLE and lit[index]:
-			var lag := _beat - float(arm.pair) * BEAT_LAG
-			var beat := BEAT_CONDUCTING if conducting else BEAT
+		if conducting and shown == Pose.IDLE and lit[index] and arm.pair == MIDDLE:
 			# A lying eight, the two hands mirrored.
-			var step := Vector3(sin(lag), cos(lag * 2.0), sin(lag * 2.0)) * beat
+			var step := Vector3(sin(_beat), cos(_beat * 2.0), sin(_beat * 2.0)) * BEAT
 			place += step
 			way = way.normalized() + step * 1.5
 		arm.place = arm.place.lerp(place, share)
@@ -261,12 +273,13 @@ func _process_modification() -> void:
 	if skeleton == null or arms.is_empty():
 		return
 	_bend_back(skeleton)
-	var chest := _to_file * skeleton.get_bone_global_pose(_chest)
+	var chest := _held_chest(skeleton)
 	var axes := Basis.IDENTITY
 	if limp:
 		axes = (chest.basis * (_to_file * skeleton.get_bone_global_rest(_chest)).basis.inverse()).orthonormalized()
+	var centre := chest.origin if limp else _hands_centre(chest.origin)
 	for arm in arms:
-		var target := chest.origin + axes * Vector3(arm.place.x * arm.side, arm.place.y, arm.place.z)
+		var target := centre + axes * Vector3(arm.place.x * arm.side, arm.place.y, arm.place.z)
 		var way := axes * Vector3(arm.way.x * arm.side, arm.way.y, arm.way.z).normalized()
 		var pole := ELBOWS[arm.pair]
 		pole = axes * Vector3(pole.x * arm.side, pole.y, pole.z)
@@ -274,6 +287,41 @@ func _process_modification() -> void:
 			_turn_machine(arm, chest * _mount, target, way, pole)
 		elif not limp:
 			_turn_own(skeleton, arm, target, way, pole)
+
+
+## His chest (his file's space): turned by the clip as he acts, held still as he rests.
+func _held_chest(skeleton: Skeleton3D) -> Transform3D:
+	var pose := skeleton.get_bone_global_pose(_chest)
+	var now := pose.basis.get_rotation_quaternion()
+	if not _is_held or limp:
+		_held = now
+		_is_held = true
+	var off := _held.angle_to(now)
+	if shown != Pose.IDLE:
+		_held = _held.slerp(now, _share)
+	elif off > deg_to_rad(LEASH_TURN):
+		_held = _held.slerp(now, (1.0 - deg_to_rad(LEASH_TURN) / off) * minf(_told * LEASH_TURN_RATE, 1.0))
+	if not limp:
+		pose.basis = Basis(_held).scaled_local(pose.basis.get_scale())
+		skeleton.set_bone_global_pose(_chest, pose)
+	return _to_file * pose
+
+
+## Where the hands' places are counted from: his chest `at`, left behind by a leash as he rests. Its height is over
+## the floor: the step that lifts him does not lift his hands.
+func _hands_centre(at: Vector3) -> Vector3:
+	var lifted := Vector3(0.0, _stand.position.y / _model.scale.y, 0.0)
+	var now := at + lifted
+	var off := now - _anchor
+	if _anchor == Vector3.ZERO:
+		_anchor = now
+	elif shown != Pose.IDLE:
+		_anchor += off * _share
+	elif off.length() > LEASH:
+		_anchor = now - off.normalized() * LEASH
+	_share = 0.0
+	_told = 0.0
+	return _anchor - lifted
 
 
 ## His back leaned ahead by _lean and turned by _turn, a third at each bone; his head gives part of it back.

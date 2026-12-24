@@ -27,8 +27,9 @@ SOCKETS = {"Upper": (0.085, 1.60), "Lower": (0.075, 1.455)}
 RESTS = {"Upper": (82.0, 78.0), "Lower": (140.0, 158.0)}
 SOCKET_BACK = 0.075
 HAND_TRIS = 420
-BATON_LEN = 0.52
-TIP_LEN = 0.075
+# The baton's upper third is the part that burns.
+BATON_LEN = 0.60
+TIP_LEN = 0.20
 Z = Vector((0, 0, 1))
 
 STEEL, BRASS, SHAFT, GRIP, GLOW = 0, 1, 2, 3, 4
@@ -135,11 +136,11 @@ part("Mount", bm)
 
 # --- the batons: a dark grip, a pale shaft, the light at its end apart ---
 bm = bmesh.new()
-tube(bm, [(-0.055, 0.007), (-0.045, 0.012), (0.01, 0.011), (0.05, 0.007)], GRIP, 8)
-blib.cylinder(bm, Z * 0.045, Z * (BATON_LEN - TIP_LEN), 0.0065, 0.0045, 6, SHAFT)
+tube(bm, [(-0.055, 0.009), (-0.045, 0.014), (0.01, 0.013), (0.05, 0.010)], GRIP, 8)
+blib.cylinder(bm, Z * 0.045, Z * (BATON_LEN - TIP_LEN), 0.0095, 0.0075, 8, SHAFT)
 part("Baton", bm)
 bm = bmesh.new()
-tube(bm, [(0.004, 0.0045), (TIP_LEN * 0.2, 0.0092), (TIP_LEN * 0.42, 0.0108), (TIP_LEN * 0.68, 0.0088), (TIP_LEN * 0.9, 0.0042)], GLOW, 10)
+tube(bm, [(0.0, 0.0075), (TIP_LEN * 0.2, 0.0073), (TIP_LEN * 0.4, 0.007), (TIP_LEN * 0.6, 0.0066), (TIP_LEN * 0.96, 0.0045)], GLOW, 8)
 part("Tip", bm)
 
 # --- the hands: his own, copied, lighter, in the wrist's frame ---

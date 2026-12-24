@@ -11,7 +11,10 @@ const BLOWS: Array[LOOK.Pose] = [
 ]
 const TOP_LEFT := 0
 const TOP_RIGHT := 1
-const HEIGHT := 2.0
+## As tall as he is in his scene: over the other bosses (the Trio 2.9 m).
+const HEIGHT := 3.2
+## The distances below are said at 2 m of height.
+const GROWN := HEIGHT / 2.0
 ## A pose is reached well inside the shortest warning (the lunge's 0.6 s).
 const WARNING := 0.6
 
@@ -36,8 +39,8 @@ func _ends(look: LOOK) -> Array[Vector3]:
 func _burning(look: LOOK) -> Array[bool]:
 	var out: Array[bool] = []
 	for tip in look.batons.tips:
-		var paint := tip.material_override as StandardMaterial3D
-		out.append(QA.signal_of(paint.albedo_color) == QA.RED)
+		var burning := tip.material_override as ShaderMaterial
+		out.append(burning != null and QA.signal_of(burning.get_shader_parameter(&"color") as Color) == QA.RED)
 	return out
 
 
@@ -74,7 +77,7 @@ func test_a_hand_with_its_light_out_hangs() -> bool:
 	await seconds(WARNING)
 	var after := _ends(look)
 	for index: int in [TOP_LEFT, TOP_RIGHT]:
-		check(after[index].y < before[index].y - 0.8, "the top baton %d down: %.2f from %.2f" % [index, after[index].y, before[index].y])
+		check(after[index].y < before[index].y - 0.8 * GROWN, "the top baton %d down: %.2f from %.2f" % [index, after[index].y, before[index].y])
 	return true
 
 
@@ -104,7 +107,7 @@ func test_each_blow_has_a_pose_of_its_own() -> bool:
 				var one: Vector3 = seen[BLOWS[index]][baton]
 				var two: Vector3 = seen[BLOWS[other]][baton]
 				apart = maxf(apart, one.distance_to(two))
-			check(apart > 0.5, "poses %d and %d differ: %.2f m" % [BLOWS[index], BLOWS[other], apart])
+			check(apart > 0.5 * GROWN, "poses %d and %d differ: %.2f m" % [BLOWS[index], BLOWS[other], apart])
 	return true
 
 
@@ -112,12 +115,12 @@ func test_a_wave_is_shown_by_the_hand_it_comes_from() -> bool:
 	var look := await _stage()
 	look.pose(LOOK.Pose.WAVE, 1.0, -1)
 	await seconds(WARNING)
-	check(_ends(look)[TOP_LEFT].x < -0.9, "from his left: the left hand out: %.2f" % _ends(look)[TOP_LEFT].x)
-	check(_ends(look)[TOP_RIGHT].x < 0.9, "the right one is not")
+	check(_ends(look)[TOP_LEFT].x < -0.9 * GROWN, "from his left: the left hand out: %.2f" % _ends(look)[TOP_LEFT].x)
+	check(_ends(look)[TOP_RIGHT].x < 0.9 * GROWN, "the right one is not")
 	look.pose(LOOK.Pose.WAVE, 1.0, 1)
 	await seconds(WARNING)
-	check(_ends(look)[TOP_RIGHT].x > 0.9, "from his right: the right hand out: %.2f" % _ends(look)[TOP_RIGHT].x)
-	check(_ends(look)[TOP_LEFT].x > -0.9, "the left one is not")
+	check(_ends(look)[TOP_RIGHT].x > 0.9 * GROWN, "from his right: the right hand out: %.2f" % _ends(look)[TOP_RIGHT].x)
+	check(_ends(look)[TOP_LEFT].x > -0.9 * GROWN, "the left one is not")
 	return true
 
 
@@ -131,9 +134,9 @@ func test_the_lunge_puts_every_baton_to_one_point_ahead() -> bool:
 	var middle := Vector3.ZERO
 	for end in ends:
 		middle += end / 6.0
-	check(middle.z < -0.6, "ahead of him: %.2f" % middle.z)
+	check(middle.z < -0.6 * GROWN, "ahead of him: %.2f" % middle.z)
 	for end in ends:
-		check(end.distance_to(middle) < 0.35, "to one point: %.2f m off" % end.distance_to(middle))
+		check(end.distance_to(middle) < 0.35 * GROWN, "to one point: %.2f m off" % end.distance_to(middle))
 	return true
 
 
@@ -181,5 +184,5 @@ func test_his_end_breaks_the_last_baton_and_he_sinks() -> bool:
 	check_eq(look.batons.tips.filter(func(tip: MeshInstance3D) -> bool: return not tip.visible).size(), 1, "one baton snapped")
 	await seconds(1.6)
 	var now := (look.skeleton.global_transform * look.skeleton.get_bone_global_pose(head)).origin.y
-	check(now < stood - 0.3, "he sinks: %.2f from %.2f" % [now, stood])
+	check(now < stood - 0.3 * GROWN, "he sinks: %.2f from %.2f" % [now, stood])
 	return true

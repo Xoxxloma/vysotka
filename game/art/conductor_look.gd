@@ -7,6 +7,7 @@ extends Tier4Look
 const ARMS := preload("res://art/conductor_arms.gd")
 const BATONS := preload("res://art/conductor_batons.gd")
 const COAT := preload("res://art/conductor_coat.gd")
+const FEET := preload("res://art/conductor_feet.gd")
 
 ## What he does: a blow's warning, or how he stands (OPEN broken off, BOW bent to the hall).
 const Pose := ARMS.Pose
@@ -27,6 +28,7 @@ const KNEEL_SEC := 1.2
 
 var arms: ARMS
 var batons: BATONS
+var feet: FEET
 var coat: SpringBoneSimulator3D
 var _spin_left: float = 0.0
 var _spin_sec: float = 1.0
@@ -35,6 +37,11 @@ var _spin_way: float = 1.0
 
 func _attack_path() -> String:
 	return LUNGE_CLIP
+
+
+## His feet are stood on the floor every frame (conductor_feet.gd), not clip by clip.
+func _grounds() -> bool:
+	return false
 
 
 func _clip_path(part: String) -> String:
@@ -50,10 +57,18 @@ func _take_model(scene: Node3D) -> void:
 	var made_batons := BATONS.new()
 	if made_batons.build(model, ARMS.PAIRS, 1 << (CHARACTER_LAYER - 1)):
 		batons = made_batons
+	feet = FEET.new()
+	feet.name = "Feet"
+	skeleton.add_child(feet)
+	if not feet.build(body_meshes(), _flinch):
+		push_warning("art: %s has no feet to stand on" % model_name)
+	elif animation_player.has_animation(run_animation):
+		feet.learn_stride(animation_player.get_animation(run_animation))
+	# After his feet: his hands keep their height over the floor.
 	var made_arms := ARMS.new()
 	made_arms.name = "Arms"
 	skeleton.add_child(made_arms)
-	if made_arms.build(model, ArtModel.to_root(skeleton, model)):
+	if made_arms.build(model, ArtModel.to_root(skeleton, model), _flinch):
 		arms = made_arms
 	else:
 		push_warning("art: %s has no machine arms" % model_name)
@@ -170,6 +185,8 @@ func _drive(delta: float) -> void:
 	if arms == null:
 		return
 	arms.advance(delta)
+	feet.striding = _moving and current_action().is_empty()
+	feet.advance(delta)
 	# A cadenza turns him once round: the arms stand in a wheel, wedge after wedge.
 	if _spin_left > 0.0:
 		_spin_left = maxf(_spin_left - delta, 0.0)

@@ -5,9 +5,9 @@ extends RefCounted
 const COLUMNS := 6
 const SEGMENTS := 3
 ## How hard the cloth goes back to its cut, how it loses its swing, its weight.
-const STIFFNESS := 6.0
+const STIFFNESS := 7.5
 const DRAG := 0.6
-const GRAVITY := 0.25
+const GRAVITY := 0.4
 ## The cloth stands this far off a leg (m).
 const CLOTH := 0.03
 ## His legs: the bone, the next one down it, its thickness (m).
