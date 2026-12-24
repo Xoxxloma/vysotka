@@ -2,7 +2,7 @@
 ## hero's blows and the drum do `decree/duty_share` of their damage to every other enemy, the whole of it to him. He
 ## falls: `decree/duty_gap` seconds of whole damage to all, then the next one is named - the one farthest from the hero.
 ## The first is named once the wave is in the room, no later than that gap into the fight.
-## Over for good in the last wave with `decree/duty_least` alive. Pits and the room's hazards ask no one. The record:
+## Over for good in the last wave with `decree/duty_least` alive. Once one was named, a line tells while nobody answers. Pits and the room's hazards ask no one. The record:
 ## `named`, `fell`, `halved` (the blows that landed dull).
 extends Decree
 
@@ -15,15 +15,17 @@ const KNOBS := {
 	&"decree/duty_least": 2.0,
 }
 const LOOK := preload("res://art/duty_look.gd")
-## §8ям.3: the boards as the next one is named; as he falls, the gap begun.
+## §8ям.3: the boards as the next one is named; by the decree's mark while the one named is gone and nobody answers.
 const NAMED_KEY := &"DECREE_DUTY_BOARD_1"
-const DOWN_KEY := &"DECREE_DUTY_DOWN"
+const OPEN_KEY := &"DECREE_DUTY_OPEN"
 ## The kinds of the hero's blows, whoever carries them on (an enemy he threw into another).
 const HERO_KINDS: Array[StringName] = [HitInfo.KIND_MELEE, HitInfo.KIND_THROW, HitInfo.KIND_DRUM]
 
 var _charged: Actor
 var _named := false
 var _over := false
+## OPEN_KEY's line is shown.
+var _told_open := false
 var _gap := 0.0
 ## The rule on each enemy's Health, by the Health's instance id.
 var _rules: Dictionary[int, Callable] = {}
@@ -53,6 +55,7 @@ func end() -> void:
 
 func cleared() -> void:
 	_stop()
+	_tell_open(false)
 
 
 func tick(delta: float) -> void:
@@ -64,6 +67,8 @@ func tick(delta: float) -> void:
 		_cover(enemy)
 	if _is_last_stand(living):
 		_stop()
+		var named: float = counters["named"]
+		_tell_open(named > 0.0)
 	elif _named:
 		if not _stands():
 			_fallen()
@@ -123,6 +128,7 @@ func _name_one(enemy: Actor) -> void:
 	_charged = enemy
 	_named = true
 	_mark.stand_over(enemy)
+	_tell_open(false)
 	# The first one's line is the decree's own, said as the hero comes in.
 	if counters["named"] > 0.0:
 		tell_event(Strings.of(NAMED_KEY))
@@ -135,7 +141,17 @@ func _fallen() -> void:
 	_gap = knob(&"decree/duty_gap")
 	_mark.leave()
 	count("fell")
-	tell_event(Strings.of(DOWN_KEY))
+	_tell_open(true)
+
+
+## The line that every blow is whole again, by the decree's mark alone: longer than a board, it would run on there
+## past the next one's naming.
+func _tell_open(open: bool) -> void:
+	if open == _told_open:
+		return
+	_told_open = open
+	if is_inside_tree():
+		count_told.emit(Strings.of(OPEN_KEY) if open else "")
 
 
 func _stop() -> void:

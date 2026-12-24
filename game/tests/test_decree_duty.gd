@@ -19,6 +19,9 @@ var _hero: HeroStub
 var _waves: WaveDirector
 var _board: LedBoard
 var _duty: DUTY
+## What the decree's mark on the HUD was told, in turn.
+var _told: Array[String] = []
+var _open_line: String = Strings.of(&"DECREE_DUTY_OPEN")
 
 
 ## A room of the decree: the hero at its middle, no wave of its own - the enemies are put in by _enemy(). The first of
@@ -39,6 +42,8 @@ func _room() -> void:
 	_duty.setup(DirectorStub.new(), arena, _hero, _waves, 1, scenes, null)
 	add_node(_duty.director)
 	add_node(_duty)
+	_told = []
+	_duty.count_told.connect(func(text: String) -> void: _told.append(text))
 	_duty.start()
 
 
@@ -150,12 +155,15 @@ func test_he_falls_and_the_next_is_named() -> bool:
 	check_near(_blow(near), BLOW, "he is down: in full at once")
 	_duty.tick(STEP)
 	check_eq(_marked(), null, "nobody answers in the gap")
-	check_eq(_board.reaction_waiting(), Strings.of(&"DECREE_DUTY_DOWN"), "the board says so")
+	check_eq(_told, [_open_line] as Array[String], "the line by the decree's mark at once, once")
+	check(_board.shown != _open_line, "not on the board, where it would run past the next one's naming")
 	_pass(_duty.knob(&"decree/duty_gap") - STEP * 2.0)
 	check_eq(_marked(), null, "decree/duty_gap not over")
+	check_eq(_told, [_open_line] as Array[String], "the line stays")
 	check_near(_blow(near), BLOW, "still in full")
 	_pass(STEP * 3.0)
 	check_eq(_marked(), middle, "the next: the farthest left")
+	check_eq(_told, [_open_line, ""] as Array[String], "the line gone with him named")
 	check_eq(_board.reaction_waiting(), Strings.of(&"DECREE_DUTY_BOARD_1"), "the board names him")
 	check_near(_blow(near), _share(), "halved again")
 	check_eq([_duty.counters["named"], _duty.counters["fell"]], [2.0, 1.0], "the record")
@@ -170,6 +178,7 @@ func test_the_first_is_named_with_the_wave_in() -> bool:
 	coming.on_its_way = true
 	_duty.tick(STEP)
 	check_eq(_marked(), null, "one still on his way in: nobody yet")
+	check_eq(_told, [] as Array[String], "before the first one no line")
 	coming.on_its_way = false
 	_duty.tick(STEP)
 	check_eq(_marked(), coming, "all in: the farthest of them")
@@ -191,10 +200,28 @@ func test_over_with_the_last_wave_s_last() -> bool:
 	check(_marked() != null, "control: more than decree/duty_least alive - named")
 	_kill(_marked())
 	_duty.tick(STEP)
-	check_eq(_board.reaction_waiting(), "", "decree/duty_least left: over, no line of a gap")
 	_pass(_duty.knob(&"decree/duty_gap") * 2.0)
+	check_eq(_told, [_open_line] as Array[String], "decree/duty_least left: over, the line stays to the fight's end")
 	check_eq(_marked(), null, "nobody named any more")
 	check_near(_blow(enemies[0]), BLOW, "the last ones in full")
+	_duty.cleared()
+	check_eq(_told, [_open_line, ""] as Array[String], "the room cleared: the line gone")
+	# He may be among the last two: the others are open all the same.
+	_room()
+	_enemy(3.0)
+	var dying := _enemy(4.0)
+	_enemy(9.0)
+	_last_wave()
+	_duty.tick(STEP)
+	_kill(dying)
+	_duty.tick(STEP)
+	check_eq(_told, [_open_line] as Array[String], "over with him alive: the line too")
+	# A room as small from its start never had anyone to answer.
+	_room()
+	_enemy(3.0)
+	_last_wave()
+	_pass(_duty.knob(&"decree/duty_gap") * 2.0)
+	check_eq(_told, [] as Array[String], "nobody was ever named: no line")
 	# The two of another wave than the last keep the rule.
 	_room()
 	_enemy(3.0)
