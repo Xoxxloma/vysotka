@@ -220,7 +220,9 @@ func test_the_spot_is_no_telegraph() -> bool:
 	check_near(hero_spot.size.x * 0.5, 0.7, "the hero's spot: 0.7 m of radius", 0.01)
 	check_near(hero_spot.albedo_mix, 0.6, "and denser than an enemy's", 0.001)
 	check(brute_spot.albedo_mix < hero_spot.albedo_mix, "the enemy's stays as it was")
-	check(brute_spot.size.x > hero_spot.size.x, "the brute's is wider, by his body: %.2f m" % (brute_spot.size.x * 0.5))
+	# His body is in his model: the capsule of a clone without Git LFS has a person's spot.
+	if ArtGlb.is_glb(ArtGlb.asset_path(BRUTE_FILE)):
+		check(brute_spot.size.x > hero_spot.size.x, "the brute's is wider, by his body: %.2f m" % (brute_spot.size.x * 0.5))
 	# The telegraph of an attack is an unshaded fill at 0.5-0.85 with a bright
 	# ring that grows; the spot tints the lit floor, weaker, and never changes.
 	check(brute_spot.albedo_mix < 0.5, "the spot tints the floor less than a telegraph covers it")
@@ -532,6 +534,18 @@ func _has_creep() -> bool:
 	return ArtGlb.is_glb(ArtGlb.asset_path(CREEP_FILE))
 
 
+## True when this clone has no model at `file` (no Git LFS): its character stands as a grey capsule -
+## that is checked - and a case that is all about the model has nothing more to check (the header).
+func _no_model(file: String) -> bool:
+	if ArtGlb.is_glb(ArtGlb.asset_path(file)):
+		return false
+	var actor := ArtActor.new()
+	actor.setup("Без модели", ArtGlb.asset_path(file), 1.8, Color.RED, Color.DARK_RED)
+	add_node(actor)
+	check(not actor.has_model(), "no %s in this clone (Git LFS): a grey capsule stands in" % file)
+	return true
+
+
 ## A creep standing alone, set up as the crowd sets one up.
 func _lone_creep(at: Vector3 = Vector3.ZERO) -> ArtActor:
 	var actor := ArtActor.new()
@@ -605,7 +619,7 @@ func test_nobody_of_the_crowd_stands_against_the_hero() -> bool:
 ## The creep's GLB has its armature turned upright (Z-up): the box of its mesh
 ## lies on its side, the model stands as its bones draw it.
 func test_the_creep_stands_upright_at_its_height() -> bool:
-	if not _has_creep():
+	if _no_model(CREEP_FILE):
 		return true
 	var creep := _lone_creep()
 	await physics_frames(2)
@@ -649,7 +663,7 @@ func test_bounds_measure_a_model_as_it_is_drawn() -> bool:
 
 
 func test_the_creep_walks_and_runs_in_place() -> bool:
-	if not _has_creep():
+	if _no_model(CREEP_FILE):
 		return true
 	var creep := _lone_creep(Vector3(2.0, 0.0, -1.0))
 	await physics_frames(1)
@@ -679,7 +693,7 @@ func test_the_creep_walks_and_runs_in_place() -> bool:
 
 
 func test_the_brutes_walk_as_before() -> bool:
-	if not ArtGlb.is_glb(ArtGlb.asset_path(BRUTE_FILE)):
+	if _no_model(BRUTE_FILE):
 		return true
 	var scene := _scene()
 	await physics_frames(1)
@@ -717,7 +731,7 @@ func test_creeps_sprint_from_afar_and_sneak_near() -> bool:
 
 
 func test_creeps_strike_one_after_another() -> bool:
-	if not _has_creep():
+	if _no_model(CREEP_FILE):
 		return true
 	var scene := _scene()
 	await physics_frames(1)
@@ -810,7 +824,7 @@ func test_p_throws_the_creep_in_focus_back() -> bool:
 
 
 func test_a_thrown_creep_stays_in_the_room() -> bool:
-	if not _has_creep():
+	if _no_model(CREEP_FILE):
 		return true
 	var scene := _scene(&"arena")
 	await physics_frames(1)
