@@ -5,6 +5,8 @@ extends RefCounted
 
 const GLASS_RADIUS := 2.05
 const GLASS_HEIGHT := 2.7
+## The sign's middle this high over the glass (m).
+const SIGN_OVER := 0.4
 ## Cold white, see-through; its flash at a refused blow.
 const COLOR_GLASS := Color(0.9, 0.91, 0.92, 0.16)
 const COLOR_GLASS_FLASH := Color(0.95, 0.95, 0.96, 0.5)
@@ -72,7 +74,7 @@ func build(visual: Node3D, owner: Node3D) -> void:
 	sign_label = _label("GlassSign", 48)
 	sign_label.text = _text(&"KADR_GLASS", "ПРИЁМ ЗАКРЫТ")
 	sign_label.modulate = Color(0.95, 0.95, 0.96)
-	sign_label.position = Vector3(0.0, GLASS_HEIGHT + 0.25, 0.0)
+	sign_label.position = Vector3(0.0, GLASS_HEIGHT + SIGN_OVER, 0.0)
 	owner.add_child(sign_label)
 	line = _label("KadrLine", 50)
 	line.modulate = COLOR_LINE

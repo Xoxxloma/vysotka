@@ -623,10 +623,15 @@ func say(text: String, seconds: float) -> void:
 		_place_line()
 
 
-## His line on the floor before his desk.
+## His line on the floor before his desk; the glass's sign over the glass, with no room there under the line.
 func _place_line() -> void:
-	if line_text() != "" and is_inside_tree():
+	if not is_inside_tree():
+		return
+	if line_text() != "":
 		SPEECH.place(look.line, desk_front() + facing * LOOK.LINE_BEFORE + Vector3.UP * LOOK.LINE_HEIGHT)
+	if glass_up:
+		var top := global_position + Vector3.UP * LOOK.GLASS_HEIGHT
+		SPEECH.place_clear(look.sign_label, top, LOOK.SIGN_OVER, desk_front(), look.line if look.line.visible else null)
 
 
 func line_text() -> String:

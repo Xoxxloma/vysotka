@@ -105,7 +105,8 @@ var tool_place: Dictionary[StringName, StringName] = {}
 ## The persona whose tool hangs from her fist now (&"": none), how long the shock of a stun lasts yet.
 var _dangling: StringName = &""
 var _shock_left: float = 0.0
-## Her line over her head (Boss makes it).
+## The word over her head - her persona's name, the glitch's - and her line over it (Boss makes them).
+var word: Label3D
 var line: Label3D
 ## The change now (begin_change): its phase, the head's extra whole turns in phase 3, where the tool going away
 ## was, the cues of its sounds played.
@@ -668,10 +669,10 @@ func say(text: String, seconds: float = -1.0) -> void:
 
 
 func tick_line(delta: float) -> void:
+	Boss.SIGNS.place_words(word, line, b.global_position)
 	if _line_left <= 0.0:
 		return
 	_line_left -= delta
-	Boss.SIGNS.place_line(line, b.global_position)
 	line.modulate = Color(COLOR_LINE, clampf(_line_left / LINE_FADE, 0.0, 1.0))
 	if _line_left <= 0.0:
 		line.visible = false

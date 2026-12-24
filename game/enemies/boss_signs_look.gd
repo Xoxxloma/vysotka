@@ -3,8 +3,9 @@
 extends RefCounted
 
 const SPEECH_LABEL := preload("res://art/speech_label.gd")
-## Her line this high over the floor (m).
-const LINE_HEIGHT := 4.8
+## Her head over the floor and her word over it (m).
+const HEAD := 2.9
+const WORD_OVER := 1.0
 
 
 ## The word over her head: her persona's name, the glitch's.
@@ -16,18 +17,22 @@ static func word_label() -> Label3D:
 	word.font_size = 64
 	word.outline_size = 12
 	word.pixel_size = 0.01
-	word.position = Vector3(0.0, 3.9, 0.0)
+	word.position = Vector3(0.0, HEAD + WORD_OVER, 0.0)
 	return word
 
 
 ## Her line over the word (§7а.6), hidden till she speaks.
 static func line_label() -> Label3D:
-	return SPEECH_LABEL.make(LINE_HEIGHT)
+	return SPEECH_LABEL.make(HEAD + WORD_OVER)
 
 
-## Her line over `at`, where she stands, in the view.
-static func place_line(line: Label3D, at: Vector3) -> void:
-	SPEECH_LABEL.place(line, at + Vector3.UP * LINE_HEIGHT)
+## Her word over her head and her line over it, `at` where she stands; with no room there both under her feet.
+static func place_words(word: Label3D, line: Label3D, at: Vector3) -> void:
+	var column: Array[Label3D] = []
+	for label: Label3D in [word, line]:
+		if label.visible:
+			column.append(label)
+	SPEECH_LABEL.place_column(column, at + Vector3.UP * HEAD, WORD_OVER, at)
 
 
 ## The amber band round a creep of her shield's wave.

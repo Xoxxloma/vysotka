@@ -157,7 +157,7 @@ func tick_dizzy(delta: float, shown: bool) -> void:
 	if not shown:
 		return
 	_dizzy_age += delta
-	_dizzy.global_position = c.global_position + Vector3(0.0, (ChiefOfDepartment.LINE_HEIGHT - STAR_BELOW_LINE) * c.body_size, 0.0)
+	_dizzy.global_position = c.global_position + Vector3(0.0, (ChiefOfDepartment.HEAD + ChiefOfDepartment.LINE_OVER - STAR_BELOW_LINE) * c.body_size, 0.0)
 	_dizzy.rotation.y = _dizzy_age * TAU * STAR_TURNS
 
 

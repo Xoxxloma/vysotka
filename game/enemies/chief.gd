@@ -112,12 +112,14 @@ const ATTACKS: Array[StringName] = [SLAM, FOLDERS, REPRIMAND, STACK]
 ## A chain's step to be drawn when it comes.
 const ANY := &"any"
 const MOVES := preload("res://enemies/chief_moves.gd")
+const SPEECH := preload("res://art/speech_label.gd")
 ## «Выговор» not nearer than this (m): up close the chain goes on.
 const SHORTEST_REPRIMAND := 1.5
 const BAR := &"CHIEF_BAR"
 const DEPARTMENT_SCENE_PATH := "res://enemies/department.tscn"
 ## Where his line hangs over the floor (metres, his body's scale 1) and how it looks.
-const LINE_HEIGHT := 3.4
+const HEAD := 2.4
+const LINE_OVER := 1.0
 const COLOR_LINE := Color(0.92, 0.93, 0.95)
 ## His draws' seed while the run has given him none (seed_with): never the clock or the
 ## instance, so a run and a test replay.
@@ -159,15 +161,9 @@ func _init() -> void:
 func _ready() -> void:
 	super._ready()
 	_rng.seed = DEFAULT_SEED
-	_line = Label3D.new()
+	_line = SPEECH.make(0.0)
 	_line.name = "ChiefLine"
-	_line.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_line.no_depth_test = true
-	_line.font_size = 52
-	_line.outline_size = 12
-	_line.pixel_size = 0.01
 	_line.modulate = COLOR_LINE
-	_line.visible = false
 	_line.top_level = true
 	add_child(_line)
 	# §8яд, §8н.6: a warm-up's build under the floor is no fight - no big bar from it, nor its going.
@@ -503,7 +499,7 @@ func _die(hit: HitInfo) -> void:
 		left.text = Strings.of(key)
 		left.visible = true
 		get_parent().add_child(left)
-		left.global_position = global_position + Vector3(0.0, LINE_HEIGHT * body_size, 0.0)
+		_place_line(left)
 		left.get_tree().create_timer(tune(&"chief/fall_sec"), false).timeout.connect(left.queue_free)
 	if _bar_told:
 		Events.boss_bar_changed.emit("", -1.0, false, PackedFloat32Array())
@@ -542,7 +538,11 @@ func _tick_line(delta: float) -> void:
 		_line_left -= delta
 		if _line_left <= 0.0:
 			_line.visible = false
-	_line.global_position = global_position + Vector3(0.0, LINE_HEIGHT * body_size, 0.0)
+	_place_line(_line)
+
+
+func _place_line(line: Label3D) -> void:
+	SPEECH.place_clear(line, global_position + Vector3.UP * HEAD * body_size, LINE_OVER * body_size, global_position)
 
 
 func _tell_bar() -> void:

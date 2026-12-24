@@ -223,7 +223,6 @@ var _intro_to: float = 0.0
 ## The captions' own draw: her fight's randomness (_rng, by the run's seed) untouched.
 var _line_rng := RandomNumberGenerator.new()
 var _body_material: StandardMaterial3D
-var _word: Label3D
 ## True once in the tree (_ready): before it, and freed without one, the bar is not its to tell.
 var _bar_told: bool = false
 static var _all_tuning: Dictionary[StringName, float] = {}
@@ -260,8 +259,8 @@ func _ready() -> void:
 		# After a hit flash Enemy puts back the material it found at its _ready:
 		# hers, so her paint (and the glitch's static) stays.
 		_normal_material = _body_material
-	_word = SIGNS.word_label()
-	add_child(_word)
+	figure.word = SIGNS.word_label()
+	add_child(figure.word)
 	figure.line = SIGNS.line_label()
 	figure.line.modulate = FIGURE.COLOR_LINE
 	add_child(figure.line)
@@ -820,7 +819,7 @@ func _become(next: StringName, reason: StringName) -> void:
 		tenants.begin_turn()
 	turns.start_timer()
 	_paint(false)
-	_word.text = tr(TITLES[persona])
+	figure.word.text = tr(TITLES[persona])
 	figure.hold_tool(persona)
 	figure.eyes_lit(persona)
 	if state != State.GLITCH:
@@ -883,15 +882,15 @@ func _paint(glitching: bool) -> void:
 		_body_material.emission_enabled = true
 		_body_material.emission = COLOR_GLITCH if glitching else Palette.DANGER.darkened(0.6)
 		_body_material.emission_energy_multiplier = 0.9 if glitching else 0.4
-	if _word != null:
-		_word.modulate = COLOR_GLITCH if glitching else COLOR_WORD
-		_word.text = tr(&"BOSS_GLITCH") if glitching else (tr(TITLES[persona]) if TITLES.has(persona) else "")
+	if figure.word != null:
+		figure.word.modulate = COLOR_GLITCH if glitching else COLOR_WORD
+		figure.word.text = tr(&"BOSS_GLITCH") if glitching else (tr(TITLES[persona]) if TITLES.has(persona) else "")
 
 
 ## Her fall begins (boss_death.gd): the red back on her body, her title over her head gone.
 func _title_off() -> void:
 	_paint(false)
-	_word.visible = false
+	figure.word.visible = false
 
 
 # --- the finale -----------------------------------------------------------------
@@ -906,7 +905,7 @@ func _begin_fall(final_blow: float = 0.0) -> void:
 	stop()
 	_enter_state(State.FALLING, tune(&"boss/fall_glitch"))
 	_paint(true)
-	_word.text = "%s · %s · %s" % [tr(TITLES[COOK]), tr(TITLES[CLEANER]), tr(TITLES[CONCIERGE])]
+	figure.word.text = "%s · %s · %s" % [tr(TITLES[COOK]), tr(TITLES[CLEANER]), tr(TITLES[CONCIERGE])]
 	death.begin()
 	_dry()
 	hazards.cut_falls()

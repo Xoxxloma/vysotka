@@ -16,7 +16,7 @@ extends Actor
 # stand, §8у.14).
 # §8у.14: the line's across is set once as it is laid; every place is kept on the open floor with its worker's body
 # round it (OpenFloor.open) - the line goes along a wall, the ring flattens on it. Its parts (no nodes): OpenFloor,
-# Ring (laid over the hall, its squeeze), Bar (one action takes its most once), PlanBoards (the plan on the boards).
+# Ring (laid over the hall, its squeeze), Bar (one action takes its most once), PlanBoards (the plan on the boards), Fall.
 # §8ял.8: one knob t2boss/speed on all its moves (pace()); a formation's warning never under t2boss/*_warn_min; a
 # gathering runs once nobody gets nearer (GATHER_STALL); a formation torn only by stuns within it; billets
 # (BrigadeBillet, §8яц.9) at a hero farther than t2boss/throw_from, by workers with no taut chain.
@@ -124,7 +124,6 @@ const PLAN_DONE_SHOWN := 2.5
 ## §8у.13: the captions over the foreman 1.5 s (as the Trio's, §7а.6).
 const LINE_SEC := 1.5
 const LINE_FADE := 0.3
-const LINE_HEIGHT := 3.9
 const COLOR_LINE := Color(0.92, 0.93, 0.95)
 const FORM_LINES: Dictionary = {Form.LINE: "BOSS2_FORM_LINE_%d", Form.RING: "BOSS2_FORM_RING_%d", Form.STAR: "BOSS2_FORM_STAR_%d", Form.PENDULUM: "BOSS2_FORM_PENDULUM_%d", Form.SCISSORS: "BOSS2_FORM_SCISSORS_%d"}
 ## §8ц.2: the formations' names in the house's memory; the board's line as the remembered one comes first,
@@ -137,10 +136,8 @@ const EXPERIENCE_SHOWN := 3.0
 const PLAN_DONE_LINES := "BOSS2_PLAN_DONE_%d"
 const BREAK_LINES := "BOSS2_BREAK_%d"
 const FALL_LINES := "BOSS2_FALL_%d"
-## §8у.8: the fall - the chain bursts link by link, they go down, «ПЛАН СОРВАН».
+## §8у.8: the board's line as they fall.
 const FALL_TEXT := &"LED_PLAN_FAILED"
-const FALL_LINK_SEC := 0.18
-const FALL_SEC := 2.5
 ## The phases by the bar's share (§8у.6): 2 from, 3 from.
 const PHASE_2_FROM := 0.66
 const PHASE_3_FROM := 0.33
@@ -224,10 +221,6 @@ var held: bool = false
 var _line: Label3D
 var _line_left: float = 0.0
 var _said_any_break: bool = false
-var _fall_left: float = -1.0
-var _falling: bool = false
-## Its fall played through: what is left of its going away; -1 not yet.
-var _vanish_left: float = -1.0
 ## True once in the tree (_ready): before it, and freed without one, the bar is not its to tell.
 var _bar_told: bool = false
 var _left: float = 0.0
@@ -281,12 +274,14 @@ const OpenFloor := preload("res://enemies/brigade_floor.gd")
 const Ring := preload("res://enemies/brigade_ring.gd")
 const Bar := preload("res://enemies/brigade_bar.gd")
 const PlanBoards := preload("res://enemies/brigade_plan.gd")
+const Fall := preload("res://enemies/brigade_fall.gd")
 const SIGNS := preload("res://enemies/brigade_signs_look.gd")
 const SPOKEN := preload("res://text/spoken.gd")
 var open_floor: OpenFloor
 var ring: Ring
 var bar: Bar
 var plan_boards: PlanBoards
+var fall := Fall.new()
 
 
 static func tuned(key: StringName) -> float:
@@ -312,6 +307,8 @@ func _init() -> void:
 	ring = Ring.new(self)
 	bar = Bar.new(self)
 	plan_boards = PlanBoards.new(self)
+	fall.ended.connect(fell.emit)
+	fall.gone.connect(queue_free)
 
 
 func _ready() -> void:
@@ -505,11 +502,7 @@ func _physics_process(delta: float) -> void:
 	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	bar.tick(delta)
 	_tick_line(delta)
-	if _falling:
-		_tick_fall(delta)
-		return
-	if _vanish_left >= 0.0:
-		_tick_vanish(delta)
+	if fall.tick(delta):
 		return
 	if not is_active() or held:
 		return
@@ -1005,7 +998,7 @@ func line_text() -> String:
 func _tick_line(delta: float) -> void:
 	var boss := foreman()
 	if _line != null and boss != null:
-		SIGNS.place_line(_line, boss.global_position + Vector3(0.0, LINE_HEIGHT, 0.0))
+		SIGNS.place_line(_line, boss.global_position)
 	if _line_left <= 0.0:
 		return
 	_line_left -= delta
@@ -1017,34 +1010,7 @@ func _tick_line(delta: float) -> void:
 
 ## True from its bar out to its fall played through.
 func is_falling() -> bool:
-	return _falling
-
-
-## The chain bursts link by link (a piece each FALL_LINK_SEC), they go down
-## (their death's pose, not dead: it waits for the next run), the board «ПЛАН
-## СОРВАН»; `fell` after FALL_SEC.
-func _tick_fall(delta: float) -> void:
-	_fall_left -= delta
-	var gone := int((FALL_SEC - _fall_left) / FALL_LINK_SEC)
-	for index: int in chains.size():
-		if index < gone and is_instance_valid(chains[index]) and chains[index].visible:
-			chains[index].visible = false
-			chains[index].set_physics_process(false)
-	if _fall_left <= 0.0:
-		_falling = false
-		_vanish_left = maxf(tuned(&"t2boss/vanish_sec"), 0.0)
-		fell.emit()
-
-
-## Its men shrink away where they lie, as the other bosses go; then it is freed: nothing of it in the rooms after.
-func _tick_vanish(delta: float) -> void:
-	_vanish_left = maxf(_vanish_left - delta, 0.0)
-	var size := _vanish_left / maxf(tuned(&"t2boss/vanish_sec"), 0.01)
-	for worker: BrigadeWorker in workers:
-		if worker.visual != null:
-			worker.visual.scale = Vector3.ONE * clampf(size, 0.01, 1.0)
-	if _vanish_left <= 0.0:
-		queue_free()
+	return fall.falling
 
 
 func _on_died(_hit: HitInfo) -> void:
@@ -1062,8 +1028,7 @@ func _on_died(_hit: HitInfo) -> void:
 		worker.goal = worker.global_position
 		worker.speed = 0.0
 		worker.fall_down()
-	say(Strings.of(SPOKEN.next(LedBoard.numbered(FALL_LINES), ROLE, "fall")), FALL_SEC)
+	say(Strings.of(SPOKEN.next(LedBoard.numbered(FALL_LINES), ROLE, "fall")), Fall.SEC)
 	# The plan failed on the shift's board when the room has it.
 	plan_boards.failed()
-	_falling = true
-	_fall_left = FALL_SEC
+	fall.begin(chains, workers.map(func(worker: BrigadeWorker) -> Node3D: return worker.visual), tuned(&"t2boss/vanish_sec"))
