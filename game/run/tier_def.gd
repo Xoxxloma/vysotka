@@ -158,7 +158,7 @@ const TABLE: Dictionary[int, Dictionary] = {
 		},
 		"first": T2_FIRST, "prefix": "t2_", "dress": WORKS_DRESS, "alarm_base": 1,
 		"reality": {
-			&"stairs": [&"real_wheel", &"real_tyre", &"real_days"],
+			&"stairs": [&"real_wheel", &"real_tyre", &"real_jacket"],
 			&"vent": [&"real_van_door", &"real_tyre"],
 			&"flats": [&"real_wheel", &"real_tyre", &"real_jacket", &"real_van_front"],
 		},

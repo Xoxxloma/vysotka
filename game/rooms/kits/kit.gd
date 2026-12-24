@@ -59,6 +59,8 @@ static var spill_swaps: Dictionary = {}
 ## Rules §8н.11: set only after breakthrough N (MetaStore.breakthroughs();
 ## docs/story.md, «Высотка меняется вместе с правдой»); 0: from the start.
 @export var after_breakthrough: int = 0
+## Its own colours tell it (a white leaf, a van's paint): never by a LED board, whose amber dyes the wall (LedBoard).
+@export var off_boards: bool = false
 
 const SIZE_SMALL := &"small"
 const SIZE_MEDIUM := &"medium"

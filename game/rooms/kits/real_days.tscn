@@ -8,11 +8,14 @@ script = ExtResource("1_kit")
 block = Vector2(0.0, 0.0)
 wall_in_frame = true
 after_breakthrough = 4
+off_boards = true
 
 [node name="Leaf" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(0.0, 1.05, 0.0)
+position = Vector3(0.0, 0.75, 0.0)
 rotation_degrees = Vector3(0.0, 0.0, -3.0)
 prop = "real_days"
-size = Vector3(0.62, 0.86, 0.02)
+size = Vector3(1.2, 1.5, 0.02)
+color = Color(1, 1, 1, 1)
+glow = 0.2
 flat = true

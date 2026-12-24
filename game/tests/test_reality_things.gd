@@ -97,6 +97,30 @@ func _check_body(layout: RoomLayout, solids: Array[Rect2], where: String) -> voi
 		check(not body.grow(WAY * 0.5).has_point(door), "%s - off the doors" % where)
 
 
+## The ones told by their own colours hang where no board's amber dyes them: whatever the look's seed hangs in the room.
+func test_the_plain_ones_off_the_boards() -> bool:
+	MetaStore.set_breakthroughs(LAST)
+	var met := 0
+	for name in _all():
+		if not Assemblies.info(name)["off_boards"]:
+			continue
+		var one: Array[StringName] = [name]
+		for tier in TIERS:
+			for path: StringName in Tiers.PATHS:
+				for id: StringName in RoomTemplates.tier_pool(path, tier) if _names(tier, path).has(name) else _none():
+					var layout := _room(tier, id, false)
+					if THINGS.lay(layout, one, _none(), 7) == &"":
+						continue
+					var at: Vector2 = layout.decor[layout.decor.size() - 1]["at"]
+					for look_seed in 4:
+						for board in LedBoard.dress(layout, add_node(Node3D.new()) as Node3D, look_seed):
+							met += 1
+							var off := at.distance_to(Vector2(board.position.x, board.position.z))
+							check(off >= THINGS.FROM_BOARD - 0.5, "tier %d %s: %s %.1f m off a board" % [tier, id, name, off])
+	check(met > 0, "control: rooms with a board and a plain thing")
+	return true
+
+
 ## The same room by the same seed takes the same thing at the same place.
 func test_the_seed_repeats_it() -> bool:
 	MetaStore.set_breakthroughs(FIRST)

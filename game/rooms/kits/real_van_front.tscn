@@ -8,11 +8,11 @@ script = ExtResource("1_kit")
 block = Vector2(0.0, 0.0)
 wall_in_frame = true
 after_breakthrough = 4
+off_boards = true
 
 [node name="Front" type="Node3D" parent="."]
 script = ExtResource("2_item")
-position = Vector3(0.0, 0.0, 0.2)
-rotation_degrees = Vector3(-9.0, 0.0, 0.0)
+position = Vector3(0.0, 0.0, 0.42)
+rotation_degrees = Vector3(-20.0, 0.0, 0.0)
 prop = "real_van_front"
-size = Vector3(1.66, 0.56, 0.19)
-tint = Color(0.72, 0.74, 0.76, 1)
+size = Vector3(1.8, 1.05, 0.31)

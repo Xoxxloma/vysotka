@@ -1,5 +1,5 @@
 """The teacher's papers among the things of the real world (design.md s8n.11): a notebook's spread with the plan of the
-house and a leaf with the days crossed out, on squared paper, in pencil; no words on them.
+house on squared paper and a white leaf with the days crossed out, in pencil; no words on them.
 
     .venv/Scripts/python.exe tools/models/props/reality_papers.py
 
@@ -16,6 +16,8 @@ from PIL import Image, ImageDraw, ImageFilter  # noqa: E402
 PROPS = os.path.join(ROOT, "game", "art", "props")
 # Before PropLight's lift (x1.8): the paper reads as cream, not as a lamp.
 PAPER, SQUARES, PENCIL = (128, 124, 110), (92, 101, 112), (38, 38, 42)
+# A flat picture has no lift: its paper white as it is.
+WHITE = (240, 238, 230)
 
 
 def squared(size, step):
@@ -59,25 +61,20 @@ def pages():
 
 
 def days():
+    """Five fours crossed by a fifth on a bare white leaf, thick: they are counted from the game's camera."""
     dice = random.Random(2091)
-    page = squared((520, 720), 26).convert("RGBA")
+    page = Image.new("RGBA", (480, 600), WHITE + (255,))
     pen = ImageDraw.Draw(page)
-    # Fours crossed by a fifth, row under row; the last one not full.
-    for row in range(8):
-        for group in range(4):
-            if row == 7 and group > 1:
-                continue
-            x, y = 48 + group * 112, 40 + row * 82
-            for tick in range(4 if row < 7 or group < 1 else 2):
-                stroke(pen, dice, [(x + tick * 19, y), (x + tick * 19 + dice.uniform(-4, 4), y + 54)], 5)
-            if row < 7 or group < 1:
-                stroke(pen, dice, [(x - 12, y + 46), (x + 70, y + 8)], 5)
-    # Torn along its left edge, out of the notebook.
+    for x, y in ((62, 50), (276, 40), (56, 238), (270, 230), (64, 424)):
+        for tick in range(4):
+            stroke(pen, dice, [(x + tick * 42, y), (x + tick * 42 + dice.uniform(-6, 6), y + 132)], 19)
+        stroke(pen, dice, [(x - 24, y + 112), (x + 152, y + 20)], 19)
+    # Torn along its left edge, a corner gone.
     mask = Image.new("L", page.size, 255)
     cut = ImageDraw.Draw(mask)
-    edge = [(0, 0)] + [(dice.randint(3, 20), y) for y in range(0, 721, 18)] + [(0, 720)]
+    edge = [(0, 0)] + [(dice.randint(2, 16), y) for y in range(0, 601, 20)] + [(0, 600)]
     cut.polygon(edge, fill=0)
-    cut.polygon([(520, 720), (520, 640), (440, 720)], fill=0)
+    cut.polygon([(480, 600), (480, 520), (390, 600)], fill=0)
     page.putalpha(mask.filter(ImageFilter.MinFilter(3)))
     page.save(os.path.join(PROPS, "real_days", "flat.png"))
 

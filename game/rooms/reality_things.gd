@@ -19,6 +19,9 @@ const FROM_DECOR := 1.0
 const SIGN_GAP := 0.1
 ## The floor before it free this far: seen whole, and no trap.
 const DEPTH := 2.0
+## One a board's amber would dye (Kit.off_boards) keeps this off a board: off the door it hangs over, and off what is
+## left of the wall for the second.
+const FROM_BOARD := 3.0
 ## Out of this share of the room by its south wall: the camera, held by the room's bounds, sees it last there.
 const SOUTH_OUT := 1.0 / 3.0
 ## Along its piece of wall it is looked for by this step.
@@ -81,6 +84,7 @@ static func lay(layout: RoomLayout, names: Array[StringName], had: Array[StringN
 static func _lay_one(layout: RoomLayout, name: StringName, rng: RandomNumberGenerator) -> bool:
 	var size := _size_of(name)
 	var framed: bool = Assemblies.info(name)["wall_in_frame"]
+	var plain: bool = Assemblies.info(name)["off_boards"]
 	var mounts := layout.mounts.filter(func(mount: Dictionary) -> bool:
 		return _takes(mount, size) and (not framed or mount["side"] == RoomMounts.NORTH))
 	SHUFFLE.in_place(mounts, rng)
@@ -96,10 +100,40 @@ static func _lay_one(layout: RoomLayout, name: StringName, rng: RandomNumberGene
 		SHUFFLE.in_place(offsets, rng)
 		for offset in offsets:
 			var at := middle + along * offset
-			if _fits(layout, name, at, inward, size):
+			if _fits(layout, name, at, inward, size) and not (plain and _by_a_door(layout, at, size.x)):
 				_put(layout, mount, name, at, inward, size)
+				if plain:
+					_clear_wall(layout, at, FROM_BOARD + size.x * 0.5)
 				return true
 	return false
+
+
+## A board hangs over a door of the north wall (LedBoard.dress) - none in the vents.
+static func _by_a_door(layout: RoomLayout, at: Vector2, width: float) -> bool:
+	if layout.themes.has(Kit.VENT):
+		return false
+	for door in layout.doors:
+		if layout.inward_normal(door).is_equal_approx(Vector2.DOWN) and door.distance_to(at) < FROM_BOARD + width * 0.5:
+			return true
+	return false
+
+
+## The north wall round `at`, `reach` each way, taken out of the room's free pieces: no board, sign or poster there.
+static func _clear_wall(layout: RoomLayout, at: Vector2, reach: float) -> void:
+	var left: Array[Dictionary] = []
+	for mount in layout.mounts:
+		var middle: Vector2 = mount["at"]
+		var half: float = mount["width"] * 0.5
+		if mount["side"] != RoomMounts.NORTH or absf(middle.y - at.y) > reach or absf(middle.x - at.x) >= half + reach:
+			left.append(mount)
+			continue
+		for piece: Vector2 in [Vector2(middle.x - half, at.x - reach), Vector2(at.x + reach, middle.x + half)]:
+			if piece.y - piece.x >= RoomMounts.MIN_WIDTH:
+				var rest := mount.duplicate()
+				rest["at"] = Vector2((piece.x + piece.y) * 0.5, middle.y)
+				rest["width"] = piece.y - piece.x
+				left.append(rest)
+	layout.mounts = left
 
 
 ## A piece of wall (RoomMounts) for a thing `size` large: nothing against it, no cold tube's, its top over the thing's

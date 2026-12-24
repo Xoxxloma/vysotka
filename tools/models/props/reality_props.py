@@ -3,8 +3,8 @@
     .tools/blender/blender.exe -b --factory-startup -P tools/models/props/reality_props.py -- [names...]
 
 game/art/props/van_half (its model and its picture as the shelter shows it, never changed) -> game/art/props/<name>/
-model.glb. The door and the front are cut out of the van's own flat pictures (its side, its face), so their paint, rust
-and white cross are the van's; the rest is built here of plain shapes. For every model: its face to -Y (glTF +Z), its
+model.glb. The door is cut out of the van's own flat picture (its side), so its paint, rust and white cross are the
+van's; the rest is built here of plain shapes. For every model: its face to -Y (glTF +Z), its
 foot on the floor, its size in metres.
 """
 import math
@@ -30,9 +30,8 @@ PAPER, COVER = (0.5, 0.49, 0.45), (0.16, 0.2, 0.24)
 # The front door on the picture of the van's side: its edge, its window (left out: the wall is seen through).
 DOOR = [(508, 878), (514, 1076), (560, 1100), (592, 1144), (647, 1284), (868, 1283), (873, 895), (868, 647), (650, 637)]
 WINDOW = [(570, 850), (580, 860), (830, 863), (838, 852), (838, 678), (826, 666), (690, 660), (676, 666)]
-# The face on the picture of its front: the panel with the lamps and the grille, the bumper before it.
-FACE = [(729, 1015), (728, 1204), (1500, 1204), (1492, 1013)]
-BUMPER = [(718, 1204), (720, 1280), (1506, 1280), (1510, 1204)]
+# The face's own: the door's paint and band, the mouth of its grille, a dead lamp and a dying one.
+PAINT, BLUE, DARK, DEAD, WARM = (0.5, 0.51, 0.5), (0.26, 0.31, 0.38), (0.05, 0.05, 0.055), (0.34, 0.36, 0.37), (0.55, 0.4, 0.2)
 
 
 def blank():
@@ -224,11 +223,34 @@ def van_door():
 
 
 def van_front():
-    place, uv = cut_from((-1, 0, 0), (710, 1005, 1520, 1290), "face")
-    material_of("iron", IRON)
+    """The van's face as the game's camera reads it: round lamps, a grille, a bumper, the door's paint and cross. Built,
+    not cut: from above its picture is one dark panel."""
+    blank()
+    for name, colour in (("paint", PAINT), ("blue", BLUE), ("iron", IRON), ("bumper", STEEL), ("dark", DARK), ("dead", DEAD), ("warm", WARM)):
+        material_of(name, colour)
+    lamp = bpy.data.materials["warm"].node_tree.nodes["Principled BSDF"]
+    lamp.inputs["Emission Color"].default_value = linear(WARM)
+    lamp.inputs["Emission Strength"].default_value = 0.7
     shape = Shape()
-    shape.slab(place(FACE), None, -0.05, 0.05, "face", "iron", uv)
-    shape.slab(place(BUMPER), None, -0.14, 0.05, "face", "iron", uv)
+    box = lambda left, low, right, high: [(left, low), (right, low), (right, high), (left, high)]
+    shape.slab([(-0.8, 0.2), (0.8, 0.2), (0.82, 0.75), (0.74, 0.98), (0.6, 1.05), (-0.6, 1.05), (-0.74, 0.98), (-0.82, 0.75)], None, -0.05, 0.06, "paint", "iron")
+    shape.slab(box(-0.795, 0.83, 0.795, 0.95), None, -0.058, -0.04, "blue", "blue")
+    for left, low, right, high in ((-0.05, 0.79, 0.05, 0.99), (-0.1, 0.84, 0.1, 0.94)):
+        shape.slab(box(left, low, right, high), None, -0.066, -0.05, "paint", "paint")
+    # The grille: a dark mouth with light bars.
+    shape.slab(box(-0.33, 0.34, 0.33, 0.7), None, -0.07, -0.04, "dark", "iron")
+    for bar in range(5):
+        x = -0.24 + bar * 0.12
+        shape.slab(box(x - 0.022, 0.37, x + 0.022, 0.67), None, -0.09, -0.06, "paint", "bumper")
+    # The lamps in their rims, the right one still a little warm.
+    for x, lens in ((-0.56, "dead"), (0.56, "warm")):
+        ring = lambda radius: [(x + radius * math.cos(math.tau * k / 20), 0.54 + radius * math.sin(math.tau * k / 20)) for k in range(20)]
+        shape.slab(ring(0.19), None, -0.09, -0.04, "dark", "iron")
+        shape.slab(ring(0.145), None, -0.11, -0.08, lens, "bumper")
+    # The bumper before it, its two horns.
+    shape.slab([(-0.88, 0.04), (0.88, 0.04), (0.9, 0.12), (0.88, 0.22), (-0.88, 0.22), (-0.9, 0.12)], None, -0.2, 0.04, "bumper", "bumper")
+    for x in (-0.36, 0.36):
+        shape.slab(box(x - 0.045, 0.0, x + 0.045, 0.31), None, -0.25, -0.16, "iron", "iron")
     shape.save("real_van_front")
 
 

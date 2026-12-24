@@ -72,7 +72,7 @@ static func info(name: String) -> Dictionary:
 			"theme": kit.theme, "size": kit.size_class, "at_wall": kit.at_wall,
 			"wall_in_frame": kit.wall_in_frame,
 			"cover": kit.cover, "story": kit.story, "only_in": kit.only_in.duplicate(),
-			"after_breakthrough": kit.after_breakthrough,
+			"after_breakthrough": kit.after_breakthrough, "off_boards": kit.off_boards,
 			"variants": kit.variants(), "block": kit.block,
 		}
 		kit.free()
