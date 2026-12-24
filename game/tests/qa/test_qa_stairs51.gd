@@ -7,7 +7,7 @@ const STAIRWAY := &"stairway"
 const STASH := &"stash"
 ## The stairs heal nothing: only the doctor's «Отдых» heals (none here).
 const RUN := {
-	&"run/tiers": 2.0, &"run/rewards": 1.0,
+	&"run/tiers": 2.0, 
 	&"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"creep/damage": 0.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"player/max_hp": 1000.0,
 }

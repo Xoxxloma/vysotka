@@ -9,7 +9,7 @@ const DRAWS := 400
 const KNOBS := {
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"t2/enemy_dmg": 0.0, &"wave/spawn_telegraph": 0.0,
 	&"decree/force": 5.0, &"run/tiers": 2.0, &"run/start_tier": 2.0,
-	&"creep/hp": 100000.0, &"run/rewards": 1.0,
+	&"creep/hp": 100000.0, 
 }
 
 var _keeper: Enemy

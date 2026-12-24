@@ -3,9 +3,8 @@
 class_name RunState
 extends RefCounted
 
-## Streams of rng(): spawn points and loot are drawn per room, the drum has one generator for the whole run.
+## Streams of rng(): spawn points are drawn per room, the drum has one generator for the whole run.
 const STREAM_SPAWNS := 2
-const STREAM_LOOT := 3
 const STREAM_TIER := 4
 const STREAM_DRUM := 10
 ## The choices of the upgrades of a room, one stream each (the first at this, the second at this + 1...).
@@ -53,16 +52,10 @@ var hp_fight4: float = -1.0
 var feed_healed: float = 0.0
 ## §8д.4: the assemblies the run's rooms were set with so far.
 var assembly_picks: AssemblyPicks = AssemblyPicks.new()
-## The run's rewards that last (rules §8а.9): the fists' bonus and the cut of the
-## drum's recharge, as shares.
-var punch: float = 0.0
-var drum_cut: float = 0.0
-## The hero's health the run's rewards added.
+## The hero's health the run's events added (§8ш).
 var max_hp: float = 0.0
 ## The hero's armour the run added (the notebook's gift, rules §8м.2's bar).
 var armor: float = 0.0
-## Modules picked up and carried to the rest before the boss (rules §8а.11).
-var carried: Array[StringName] = []
 ## Rules §8б: the upgrades taken (id -> its level, 1-3; a rung, a crossing, a teacher's
 ## perk 1), the fighting rooms of the tier cleared (an upgrade after every second), the
 ## augmentations of the elites taken (their containers opened, «В ЛОМ» too: §8б.7).
@@ -90,7 +83,7 @@ var vent_offer: bool = false
 var events_met: Dictionary = {}
 ## §8ш.3: the snitch's deals - the elites still to come with no shield, the
 ## waves more in the next fighting rooms; the off-shift's fists of this tier
-## (a share, within TierRewards.punch_cap() with `punch`; gone with the tier).
+## (a share, within TierRewards.punch_cap(); gone with the tier).
 var bare_elites: int = 0
 var extra_waves: int = 0
 var punch_tier: float = 0.0

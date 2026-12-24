@@ -110,7 +110,6 @@ func test_per_cents_glued() -> bool:
 ## a stun, one killed by the fists add nothing.
 func test_the_plan_counts_enemies_a_shot_killed_and_nothing_else() -> bool:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.add_modifier(&"test_trophy_words55", &"run/rewards", Tuning.Op.SET, 1.0)
 	var player := (load("res://player/player.tscn") as PackedScene).instantiate() as Player
 	add_node(player)
 	var holder := Node.new()

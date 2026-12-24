@@ -19,7 +19,7 @@ const STEP := 1.0 / 60.0
 
 func pinned() -> Dictionary:
 	# The comics on (TestCase pins them off), a new game's run into the basement.
-	return {&"run/basement": 1.0, &"story/intro": 1.0, &"story/comics": 1.0, &"meta/shop": 0.0}
+	return {&"run/basement": 1.0, &"story/intro": 1.0, &"story/comics": 1.0}
 
 
 func cleanup() -> void:

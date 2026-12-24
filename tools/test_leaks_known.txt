@@ -3,5 +3,3 @@
 # The list only shrinks: a line goes when its file cleans up after itself. Seen in the logs of 1-22 Dec 2026.
 
 test_enemy_sfx47.gd | game-developer | 2027-01-31 | drum/enabled waiting
-test_shared_mechanics81.gd | game-developer | 2027-01-31 | loot/module_chance waiting
-test_sound.gd | game-developer | 2027-01-31 | loot/module_chance waiting

@@ -21,13 +21,6 @@ const NEIGHBOURS: Dictionary[StringName, Array] = {
 ## Never in a run the fork guards: the vents' own places all used up, a fighting
 ## room still takes a place of these rather than none.
 const VENT_RESCUE: Array[StringName] = [Tiers.STAIRS, Tiers.FLATS]
-## Rules §8а.5: the hint over each way out at a fork.
-## Rules §8н.13: keys of the strings table (hint_of() the words).
-const HINTS: Dictionary[StringName, StringName] = {
-	Tiers.STAIRS: &"ROUTE_STAIRS",
-	Tiers.VENT: &"ROUTE_VENT",
-	Tiers.FLATS: &"ROUTE_FLATS",
-}
 ## Rules §8б.18-19: the hints with the rewards of §8б -
 ## each promises only what its path does to the run after the fork.
 const HINT_STAIRS_8B := &"ROUTE_STAIRS_8B"
@@ -54,11 +47,6 @@ const BOSS_SIGN := &"BOSS_SIGN"
 ## is knocked into her, not thrown.
 const CONCIERGE_GRAB := &"BOSS_CONCIERGE_GRAB"
 const CONCIERGE_STRIKE := &"BOSS_CONCIERGE_STRIKE"
-## The words over a way out at a fork (HINTS); on tier 2 its path's (§8с.3).
-static func hint_of(path: StringName, tier: int = 1) -> String:
-	return Strings.of(route_key(HINTS[path], tier)) if HINTS.has(path) else ""
-
-
 ## Rules §8с.3: a hint's key on `tier` (TierDef.routes) - tier 2's paths are the workshop
 ## (the stairs' rules), the cable tunnel (the vents') and the store (the flats'):
 ## ROUTE_STAIRS_8B -> ROUTE_T2_WORKSHOP_8B and so on; a key the strings table lacks

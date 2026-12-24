@@ -40,7 +40,6 @@ func _at_the_choice(seed: int) -> StoryDirector:
 	_knob(&"run/tiers", 2.0)
 	_knob(&"run/roof", 1.0)
 	_knob(&"run/start_tier", 3.0)
-	_knob(&"meta/shop", 0.0)
 	_knob(&"wave/spawn_telegraph", 0.0)
 	_knob(&"wave/clear_beat", 0.0)
 	_knob(&"roof/fall_sec", 0.2)

@@ -13,7 +13,6 @@ const SCALE := 0.75
 const CALM := {
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"module/lunge/speed": 1000.0, &"wave/spawn_telegraph": 0.0,
-	&"run/rewards": 1.0,
 	&"upgrade/power": POWER, &"drum/cooldown_scale": SCALE,
 }
 const COOLDOWN := 6.0
@@ -163,17 +162,12 @@ func test_the_caps_grow_with_the_power() -> bool:
 	return true
 
 
-## The caps' other readers at 1.5, one case each (§8ян.7's last point; each reads them its own way): a
-## tier's +10 % to the fists still offered at the run's +30 % (the cap +45 %); its -10 % to the recharge on -50 %
-## stops the base 6 s at 4 / 1.5 = 2.67 s; «Наладчик в отгуле» (§8ш.6) at the run's +30 %: +10 % to the fists, not
-## grey. The event room as test_resident_deals reaches it (tier 1's, the director's own start of a room).
-func test_the_tier_rewards_and_the_off_shift_by_the_power() -> bool:
+## The caps' other reader at 1.5 (§8ян.7's last point): «Наладчик в отгуле» (§8ш.6) with the tier's fists at
+## +30 % already: +10 % to the fists, not grey (the cap 0.3 x 1.5 = +45 %). The event room as test_resident_deals
+## reaches it (tier 1's, the director's own start of a room).
+func test_the_off_shift_by_the_power() -> bool:
 	if not await _setup(33806, {&"tier/event_rooms": 1.0}):
 		return true
-	check(TierRewards.candidates(0.0, 0.3, 0.0, COOLDOWN).has(TierRewards.PUNCH),
-			"§8ян.7 a tier's +10 % to the fists offered at the run's +30 % (the cap 0.3 x 1.5)")
-	var cut := TierRewards.drum_cut_after(0.5, 0.1, COOLDOWN)
-	check_near(COOLDOWN * (1.0 - cut), FLOOR / POWER, "§8ян.7 a tier's -10 % to the recharge on -50 %: 6 s stops at 4 / 1.5 = 2.67 s", 0.001)
 	var room := 0
 	for index in director.plan().size():
 		if director.plan().type_of(index + 1) == Tiers.EVENT:
@@ -184,13 +178,13 @@ func test_the_tier_rewards_and_the_off_shift_by_the_power() -> bool:
 	director.start_room()
 	await physics_frames(3)
 	check(director.resident() != null, "control: the off-shift's resident there")
-	director.run.punch = 0.3
+	director.run.punch_tier = 0.3
 	var row: Dictionary = {}
 	for each: Dictionary in director.services.events.event_rows():
 		if StringName(each["id"]) == &"opt_2":
 			row = each
 	check(bool(row.get("on", false)) and String(row.get("text", "")).contains("10"),
-			"§8ш.6 x §8ян.7 «Наладчик в отгуле» at the run's +30 %%: +10 %% to the fists, not grey: «%s»" % row.get("text", ""))
+			"§8ш.6 x §8ян.7 «Наладчик в отгуле» at the tier's +30 %%: +10 %% to the fists, not grey: «%s»" % row.get("text", ""))
 	tree.paused = false
 	await finish()
 	return true

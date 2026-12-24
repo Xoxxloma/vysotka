@@ -21,9 +21,8 @@ func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
 
 
-func _stage(rewards: float = 1.0) -> void:
+func _stage() -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, rewards)
 	Tuning.add_modifier(SOURCE, &"psychosis/start_accumulated", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"psychosis/gain_scale", Tuning.Op.SET, 1.0)
 	_player = PLAYER_SCENE.instantiate() as Player
@@ -206,13 +205,6 @@ func test_the_scrap_by_psychosis_as_the_room_is_cleared() -> bool:
 	check_near(_controller.scrap_scale(), 1.25, "§8яу.10 40+: x1.25", 0.0001)
 	_at(70.0)
 	check_near(_controller.scrap_scale(), 1.5, "§8яу.10 70+: x1.5", 0.0001)
-	return true
-
-
-func test_the_scrap_scale_only_with_the_rewards() -> bool:
-	_stage(0.0)
-	_controller.add_psychosis(80.0, false)
-	check_near(_controller.scrap_scale(), 1.0, "df8b51d: only with §8б", 0.0001)
 	return true
 
 

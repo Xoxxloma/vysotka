@@ -1,6 +1,6 @@
 ## Rules §8ян.7, §8б.15: upgrade/power - each run upgrade's gain × it, on its knob and its card;
 ## drum/cooldown_scale - the loop's recharge × it, outside the cap. The caps grow with the power (the fists' ×,
-## the drum's floor ÷) for upgrades, tier rewards and «Наладчик в отгуле». pinned() lays both at 1 and puts back
+## the drum's floor ÷) for upgrades and «Наладчик в отгуле». pinned() lays both at 1 and puts back
 ## what a test turns.
 extends TestCase
 
@@ -178,7 +178,6 @@ func test_the_caps_grow_with_the_power() -> bool:
 ## drum/cooldown 6 s; in a fight, charged.
 func _drum() -> DrumController:
 	_set_base(&"drum/enabled", 1.0, DrumController.TUNING[&"drum/enabled"])
-	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, &"drum/cooldown", Tuning.Op.SET, COOLDOWN)
 	var player := PLAYER_SCENE.instantiate() as Player
 	add_node(player)
@@ -208,43 +207,17 @@ func test_the_loop_s_recharge_times_the_scale() -> bool:
 	return true
 
 
-## Rules §8ян.7: the tier's rewards (+10 % fists, −10 % recharge) meet the same
-## grown caps - at 1.5 the fists to +45 %, the recharge to 2.67 s; at 1 the base caps.
-func test_the_tier_s_rewards_meet_the_grown_caps() -> bool:
-	_set_base(&"reward/punch_max", 0.3, TierRewards.TUNING[&"reward/punch_max"])
-	_set_base(&"reward/drum_cooldown_min", 4.0, TierRewards.TUNING[&"reward/drum_cooldown_min"])
-	Tuning.set_value(POWER, 1.5)
-	check(TierRewards.candidates(0.0, 0.3, 0.0, COOLDOWN).has(TierRewards.PUNCH), "§8ян.7 +30 % of +45 %: the fists offered still")
-	check(not TierRewards.candidates(0.0, 0.45, 0.0, COOLDOWN).has(TierRewards.PUNCH), "§8ян.7 at +45 %: not offered")
-	check_near(TierRewards.punch_after(0.3, 0.1), 0.4, "§8ян.7 +30 % and +10 %: +40 %")
-	check_near(TierRewards.punch_after(0.4, 0.1), 0.45, "§8ян.7 held at +45 %")
-	# 6 s cut by a third: 4 s - over 2.67 s, offered still; past it held.
-	check(TierRewards.candidates(0.0, 0.0, 1.0 / 3.0, COOLDOWN).has(TierRewards.DRUM), "§8ян.7 at 4 s: the recharge offered still")
-	check_near(TierRewards.drum_cut_after(0.5, 0.1, COOLDOWN), 1.0 - (4.0 / 1.5) / COOLDOWN, "§8ян.7 held at 2.67 s of 6")
-	Tuning.set_value(POWER, 1.0)
-	check(not TierRewards.candidates(0.0, 0.3, 0.0, COOLDOWN).has(TierRewards.PUNCH), "power 1: +30 % the cap")
-	check_near(TierRewards.punch_after(0.3, 0.1), 0.3, "power 1: held at +30 %")
-	check(not TierRewards.candidates(0.0, 0.0, 1.0 / 3.0, COOLDOWN).has(TierRewards.DRUM), "power 1: 4 s the floor")
-	check_near(TierRewards.drum_cut_after(0.5, 0.1, COOLDOWN), 1.0 - 4.0 / COOLDOWN, "power 1: held at 4 s of 6")
-	return true
-
-
 ## Rules §8ян.7 on what the director does: the off-shift's fists (§8ш.6) have room
-## under the grown cap, and a reward of the fists makes them give way only past it.
+## under the grown cap.
 ## (The loop's fists charge the drum outside the cap: «Рекуператор» meets no floor.)
 func test_the_director_meets_the_grown_caps() -> bool:
 	_set_base(&"reward/punch_max", 0.3, TierRewards.TUNING[&"reward/punch_max"])
 	Tuning.set_value(POWER, 1.5)
 	var director := RunDirector.new()
 	director.run = RunState.new()
-	director.run.punch = 0.3
+	director.run.punch_tier = 0.3
 	check_near(float(director.services.events.call(&"_fists_room")), 0.15, "§8ян.7 «Наладчик в отгуле»: +30 % of +45 %, room for 15 %")
-	director.run.punch = 0.2
-	director.run.punch_tier = 0.2
-	director.services.rewards.give(TierRewards.PUNCH, 0.1)
-	check_near(director.run.punch, 0.3, "control: the reward +10 %")
-	check_near(director.run.punch_tier, 0.15, "§8ян.7 the off-shift's fists give way to +45 %: 0.15 kept")
 	Tuning.set_value(POWER, 1.0)
-	check_near(float(director.services.events.call(&"_fists_room")), 0.0, "power 1: +30 % and +15 % - no room")
+	check_near(float(director.services.events.call(&"_fists_room")), 0.0, "power 1: +30 % - no room")
 	director.free()
 	return true

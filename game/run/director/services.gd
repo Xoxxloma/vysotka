@@ -129,7 +129,6 @@ func _link_course() -> void:
 	var decrees_part := decrees
 	var events_part := events
 	var talks_part := talks
-	var purchases_part := purchases
 	var rooms_port := rooms.port
 	rooms_port.on_decree = func() -> Decree: return decrees_part.decree if is_instance_valid(decrees_part.decree) else null
 	rooms_port.on_end_decree = decrees.end_decree
@@ -153,14 +152,12 @@ func _link_course() -> void:
 	rooms_port.on_event_room = events.event_room
 	rooms_port.on_event_id = func() -> StringName: return events_part.event_id
 	rooms_port.on_drop_pickups = purchases.drop_pickups
-	rooms_port.on_reseed_loot = purchases.reseed_loot
 	rooms_port.on_open_boss_room = bosses.open_room
 	var doors_port := doors.port
 	doors_port.on_enter_tier = rooms.enter_tier
 	doors_port.on_enter_room = rooms.enter_room
 	doors_port.on_trophy_pickup = bosses.trophy_pickup
 	doors_port.on_lay_meta = purchases.lay_meta
-	doors_port.on_bought_before_climb = func() -> Array[StringName]: return purchases_part.climb_bought.duplicate()
 	doors_port.on_house_path_due = talks.house_path_due
 	doors_port.on_close_favourite = talks.close_favourite
 	doors_port.on_drop_allies = talks.drop_allies
@@ -182,7 +179,6 @@ func _link_course() -> void:
 	doors.start_pick_asked.connect(talks.offer_start_pick)
 	doors.hall_reached.connect(talks.start_hall)
 	doors.tour_reached.connect(f1.start_tour)
-	fight.loot_due.connect(purchases.roll_loot)
 
 
 ## The easter rooms (the doors' own part): the rooms', the doors', the fight's and the decrees' steps, what a room left
@@ -200,7 +196,6 @@ func _link_easter() -> void:
 	port.on_end_decree = decrees.end_decree
 	port.on_drop_allies = talks.drop_allies
 	port.on_drop_pickups = purchases.drop_pickups
-	port.on_reseed_loot = purchases.reseed_loot
 	port.on_tier_scrap = rewards.tier_scrap
 	port.on_drop_rewards = rewards.drop_rewards
 	port.on_drop_upgrades = rewards.drop_upgrades
@@ -211,7 +206,7 @@ func _link_easter() -> void:
 	port.on_upgrade_pickup_taken = rewards.on_upgrade_pickup_taken
 	port.on_add_reward = rewards.add_reward
 	port.on_rewards = rewards.get_rewards
-	port.on_give = rewards.give
+	port.on_give_scrap = rewards.give_scrap
 
 
 ## What the run gives and sells: the rewards, the purchases, the residents' events - one another's answers, the
@@ -233,12 +228,10 @@ func _link_giving() -> void:
 	rewards_port.on_reroll_upgrades = purchases.reroll_upgrades
 	rewards_port.on_house_guard = talks.house_guard
 	var purchases_port := purchases.port
-	purchases_port.on_enter_room = rooms.enter_room
 	purchases_port.on_is_rest_room = doors.is_rest_room
 	purchases_port.on_player_health = fight.player_health
 	purchases_port.on_refill_armor = fight.refill_armor
 	purchases_port.on_off_machines = rooms.off_machines
-	purchases_port.on_refresh_offers = talks.refresh_offers
 	purchases_port.on_start_pick_open = func() -> bool: return talks_part.start_pick_open
 	purchases_port.on_take_start_pick = talks.take_start_pick
 	purchases_port.on_offered_upgrades = rewards.offered_upgrades
@@ -246,8 +239,6 @@ func _link_giving() -> void:
 	purchases_port.on_roll_levels = rewards.roll_levels
 	purchases_port.on_open_upgrade_choice = rewards.open_upgrade_choice
 	purchases_port.on_caption_overclocked = rewards.caption_overclocked
-	purchases_port.on_apply_reward_modifiers = rewards.apply_reward_modifiers
-	purchases_port.on_house_guard = talks.house_guard
 	var events_port := events.port
 	events_port.on_open_doors = doors.open_doors
 	events_port.on_told_room = rooms.info
@@ -273,21 +264,15 @@ func _link_giving() -> void:
 	events_port.on_set_free_reorder = purchases.set_free_reorder
 
 
-## The shelter's talks and F1's starts: the purchases at the shelter's bench and seat, the resident, the room's info,
-## the doors' way out; a start's steps.
+## The shelter's talks and F1's starts: the resident, the room's info, the doors' way out; a start's steps.
 func _link_shelter() -> void:
 	var doors_part := doors
-	var purchases_part := purchases
 	var events_part := events
 	var talks_port := talks.port
 	talks_port.next_label = DoorsPart.LABEL_NEXT
 	talks_port.machine_clear = RoomsPart.MACHINE_CLEAR
-	talks_port.on_buy_module = purchases.buy_module
-	talks_port.on_buy_hp = purchases.buy_hp
 	talks_port.on_resident = func() -> Resident: return events_part.resident if is_instance_valid(events_part.resident) else null
 	talks_port.on_covering = func() -> bool: return doors_part.fade != null and doors_part.fade.is_covering()
-	talks_port.on_climb_spent = func(key: StringName) -> bool: return purchases_part.climb_bought.has(PurchasesPart.CLIMB_THINGS[key])
-	talks_port.on_can_buy = purchases.can_buy
 	talks_port.on_set_info = rooms.set_info
 	talks_port.on_warm_scenes = rooms.warm_scenes
 	talks_port.on_update_drum = fight.update_drum
@@ -302,7 +287,6 @@ func _link_shelter() -> void:
 	f1_port.on_set_info = rooms.set_info
 	f1_port.on_enter_tier = rooms.enter_tier
 	f1_port.on_boss_room = rooms.boss_room
-	f1_port.on_reseed_loot = purchases.reseed_loot
 	f1_port.on_apply_reward_modifiers = rewards.apply_reward_modifiers
 	f1_port.on_draw_tier_paths = doors.draw_tier_paths
 
@@ -316,7 +300,7 @@ func _link_bosses() -> void:
 	port.on_upgrade_spot = rewards.upgrade_spot
 	port.on_augment_pickups = rewards.get_augment_pickups
 	port.on_tier_scrap = rewards.tier_scrap
-	port.on_give = rewards.give
+	port.on_give_scrap = rewards.give_scrap
 	port.on_pickup_taken = rewards.on_augment_pickup_taken
 	port.on_add_pickup = rewards.add_augment_pickup
 	port.on_trophy_dropped = doors.trophy_dropped

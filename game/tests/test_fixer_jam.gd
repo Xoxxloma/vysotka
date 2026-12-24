@@ -28,7 +28,7 @@ func _on_caption(text: String, _kind: StringName) -> void:
 
 func _stage() -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	for row: Array in [[&"run/rewards", 1.0], [&"psychosis/start_accumulated", 0.0], [&"drum/cooldown", COOLDOWN]]:
+	for row: Array in [[&"psychosis/start_accumulated", 0.0], [&"drum/cooldown", COOLDOWN]]:
 		Tuning.add_modifier(SOURCE, row[0], Tuning.Op.SET, row[1])
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)

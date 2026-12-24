@@ -29,7 +29,7 @@ const ROW: Array = [
 ## not the rules': modifiers of SOURCE, taken off after.
 const KNOBS: Dictionary[StringName, float] = {
 	&"run/basement": 0.0, &"story/intro": 0.0, &"story/comics": 0.0, &"run/start_tier": float(TIER),
-	&"meta/shop": 0.0, &"wave/spawn_telegraph": 0.0, &"wave/clear_beat": 0.0, &"room/fade": 0.0, &"lift/on": 0.0,
+	&"wave/spawn_telegraph": 0.0, &"wave/clear_beat": 0.0, &"room/fade": 0.0, &"lift/on": 0.0,
 }
 const SOURCE := &"test_extension_enemy"
 const LOG_DIR := "user://test_extension_enemy"

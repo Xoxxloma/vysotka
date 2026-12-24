@@ -235,7 +235,7 @@ func _still_running(frames: int, seconds: float) -> bool:
 
 ## No pick-up in the room (one taken opens its screen and pauses the game).
 func _drop_pickups() -> void:
-	for group: StringName in [Groups.MODULE_PICKUPS, Groups.AUGMENT_PICKUPS, Groups.UPGRADE_PICKUPS]:
+	for group: StringName in [Groups.AUGMENT_PICKUPS, Groups.UPGRADE_PICKUPS]:
 		for node in tree.get_nodes_in_group(group):
 			node.queue_free()
 

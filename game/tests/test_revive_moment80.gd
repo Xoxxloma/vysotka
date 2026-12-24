@@ -32,7 +32,6 @@ func cleanup() -> void:
 	Engine.time_scale = 1.0
 	MetaPerks.clear()
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"meta/perks", MetaPerks.TUNING[&"meta/perks"])
 	Tuning.set_value(&"meta/enabled", MetaPerks.TUNING[&"meta/enabled"])
 
 
@@ -41,7 +40,6 @@ func _run(lives: int) -> void:
 	MetaStore.set_steps(&"second_wind", lives)
 	for key: StringName in MOMENT:
 		Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, MOMENT[key])
-	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	_hud = GameHud.new()
 	add_node(_hud)

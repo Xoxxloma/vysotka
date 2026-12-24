@@ -197,7 +197,6 @@ func test_hurt_stands_over_the_variants_loud_part() -> bool:
 
 
 func _build() -> void:
-	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/clear_beat", Tuning.Op.SET, 0.0)
 	_arena = add_node(Arena.new()) as Arena

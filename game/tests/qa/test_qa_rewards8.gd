@@ -10,7 +10,6 @@ const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
 ## Rest rooms heal nothing by themselves: only the doctor's «Отдых» heals there.
 const REST_HEAL := 0.0
 const QUIET := {
-	&"run/rewards": 1.0,
 	&"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0,
 	&"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
 }

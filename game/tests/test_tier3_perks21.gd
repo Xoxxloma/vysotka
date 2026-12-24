@@ -88,7 +88,7 @@ func test_start_pick_scrap_or_esc_keeps_impulse() -> bool:
 	var before := drum.drum.module_ids()
 	director.services.doors.on_door_entered(&"next")
 	check(director.services.talks.start_pick_open, "control: the choice")
-	director.services.purchases.scrap_carried()
+	director.install_carried(&"", 0)
 	check(not director.services.talks.start_pick_open, "§8у.13 Esc / scrap: none chosen")
 	check_eq(drum.drum.module_ids(), before, "«Импульс Гарина» kept")
 	return true

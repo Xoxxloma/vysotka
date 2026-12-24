@@ -54,7 +54,6 @@ func _build(tiers: int = 2, open: bool = true) -> void:
 	_knob(&"run/tiers", float(tiers))
 	# §8ф.1 `run/roof` 0: the run ends with its last tier's boss (the roof past it: test_roof).
 	_knob(&"run/roof", 0.0)
-	_knob(&"meta/shop", 0.0)
 	_knob(&"wave/spawn_telegraph", 0.0)
 	_knob(&"wave/clear_beat", 0.0)
 	if open:
@@ -157,10 +156,8 @@ func test_tier_two_paths_have_their_places_and_hints() -> bool:
 		check_eq(places, RoomTemplates.tier_pool(path, 2), "%s: tier 2's places" % path)
 		check(not places.is_empty(), "%s: tier 2 has places" % path)
 		check_eq(TierPlan.pool(path), RoomTemplates.tier_pool(path), "%s: tier 1's as before" % path)
-	check_eq(TierPlan.hint_of(Tiers.STAIRS, 2), Strings.of(&"ROUTE_T2_WORKSHOP"), "§8с.3 the workshop")
-	check_eq(TierPlan.hint_of(Tiers.VENT, 2), Strings.of(&"ROUTE_T2_CABLE"), "§8с.3 the cable tunnel")
-	check_eq(TierPlan.hint_of(Tiers.FLATS, 2), Strings.of(&"ROUTE_T2_STORE"), "§8с.3 the store")
-	check_eq(TierPlan.hint_of(Tiers.FLATS), Strings.of(&"ROUTE_FLATS"), "tier 1's hint as before")
+	check_eq(TierPlan.hint_8b({"path": Tiers.STAIRS}, 2), Strings.of(&"ROUTE_T2_WORKSHOP_8B"), "§8с.3 the workshop")
+	check_eq(TierPlan.hint_8b({"path": Tiers.STAIRS}), Strings.of(&"ROUTE_STAIRS_8B"), "tier 1's hint as before")
 	check_eq(TierPlan.hint_8b({"path": Tiers.FLATS, "edit": TierPlan.EDIT_ELITE, "augment": true}, 2), Strings.of(&"ROUTE_T2_STORE_AUGMENT"), "§8б's hint on tier 2")
 	check_eq(TierPlan.hint_8b({"path": Tiers.VENT, "edit": TierPlan.EDIT_NONE}, 2), Strings.of(&"ROUTE_T2_CABLE_NOTHING"), "§8б's hint on tier 2")
 	for key: StringName in [&"ROUTE_T2_WORKSHOP_8B", &"ROUTE_T2_CABLE_8B", &"ROUTE_T2_STORE_UPGRADE", &"ROUTE_T2_STORE_NOTHING", &"ROUTE_T2_BOSS", &"TIER_NAME_2"]:

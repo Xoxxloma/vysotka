@@ -42,7 +42,6 @@ func _stage(ids: Array[StringName] = []) -> void:
 	body.add_child(shape)
 	add_node(body)
 	body.global_position = Vector3(0.0, -0.5, 0.0)
-	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	_player.global_position = Vector3.ZERO

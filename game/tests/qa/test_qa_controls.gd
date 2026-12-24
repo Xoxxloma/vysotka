@@ -114,7 +114,6 @@ func test_every_control_of_the_table_presses_its_own_action_and_no_other() -> bo
 
 func _setup(run_seed: int) -> void:
 	var knobs := {
-		&"loot/module_chance": 1.0,
 		&"creep/hp": 500.0, &"creep/damage": 0.0,
 	}
 	await start_main(run_seed, knobs)

@@ -5,7 +5,7 @@ extends "res://tests/qa/qa_base.gd"
 
 const PHASE_SCRAP := 25
 const FIGHT := {
-	&"run/start_at_boss": 1.0, &"run/rewards": 1.0,
+	&"run/start_at_boss": 1.0, 
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"creep/hp": 500.0, &"env/count_max": 0.0,
 	&"boss/switch_sec_1": 2.0, &"boss/switch_sec_2": 2.0,
 }

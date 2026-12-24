@@ -3,7 +3,7 @@
 ## Read by name at run time; PENDING until the code holds `func get_carried`.
 extends "res://tests/qa/qa_base.gd"
 
-## Rules §8б.18-19 (run/rewards 1 replaces §8а.5's), word for word.
+## Rules §8б.18-19, word for word.
 const HINTS: Array[String] = [
 	"Лестница: больше боёв — больше улучшений и лома",
 	"Вентиляция: быстро, мало боёв, меньше наград",

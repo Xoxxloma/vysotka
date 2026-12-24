@@ -267,7 +267,6 @@ func start_tier_room() -> void:
 	port.scene.waves().crowded = _crowd and Tiers.FIGHTING.has(type)
 	_info = _told_room(slot, pick, decree_id, layout, waves.size())
 	_info.boss_track = boss.track() if boss != null else &""
-	port.reseed_loot()
 	Events.tier_room_started.emit(_info.copy())
 	if not waves.is_empty():
 		_begin_fight(layout, waves, boss)
@@ -645,7 +644,6 @@ func _start_stairs() -> void:
 	_info.tier_room = 0
 	_info.template = RoomTemplates.STAIRWAY
 	_info.next_type = port.scene.plan().type_of(1)
-	port.reseed_loot()
 	Events.tier_room_started.emit(_info.copy())
 	port.to_state(State.CLEARED)
 	room_started.emit(_info.copy())

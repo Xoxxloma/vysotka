@@ -1,24 +1,13 @@
-## The run log's record of the tier's choices: doors and paths (§8а), rewards, the upgrades' and augments' choices
-## (§8б.13, §8б.7), modules picked and resolved, the meta's purchases and resets (§8л), the climb's, the teacher's
-## tasks, the fists' factors. RunLog holds it (RunLog._choices). No class_name: preload("res://run/run_log_choices.gd").
+## The run log's record of the tier's choices: doors and paths (§8а), the scrap taken, the upgrades' and augments'
+## choices (§8б.13, §8б.7), the meta's purchases and resets (§8л), the teacher's tasks, the fists' factors. RunLog holds it (RunLog._choices). No class_name: preload("res://run/run_log_choices.gd").
 extends RefCounted
 
 const MODULE_LEVELS := preload("res://drum/module_levels.gd")
 const HUNDREDTHS := preload("res://core/hundredths.gd")
 
 var l: RunLog
-## Game seconds at which each module of the tier fell (to its pick-up).
-var _dropped_at: Dictionary[StringName, float] = {}
-## Wall seconds when the install screen of the tier opened; -1 while it is not open.
+## Wall seconds when the tier's choice on the screen opened; -1 while none is open.
 var _choice_since: float = -1.0
-## The drum as the screen found it: what each chamber held, where the hammer was.
-var _chambers_before: Array[StringName] = []
-var _hammer_before: int = 0
-## A module bought before the climb: its screen comes next.
-var _climb_pending: bool = false
-## The modules dropped on the level; module id -> which drop of the level it was.
-var _drops_on_level: int = 0
-var _drop_numbers: Dictionary[StringName, int] = {}
 
 
 func _init(host: RunLog) -> void:
@@ -29,8 +18,7 @@ func _init(host: RunLog) -> void:
 ## Its signals of the director and of Events (RunLog.setup).
 func listen() -> void:
 	var by_director: Dictionary[StringName, Callable] = {
-		&"doors_opened": _on_doors_opened, &"rewards_offered": _on_rewards_offered,
-		&"climb_bought": _on_climb_bought, &"upgrade_taken": _on_upgrade_taken, &"augment_taken": _on_augment_taken,
+		&"doors_opened": _on_doors_opened, &"upgrade_taken": _on_upgrade_taken, &"augment_taken": _on_augment_taken,
 		&"augments_left": _on_augments_left, &"path_edited": _on_path_edited, &"event_done": _on_event_done,
 		# Rules §8л.9: the lasting purchases.
 		&"meta_laid": _on_meta_laid, &"head_start_given": _on_head_start_given,
@@ -40,7 +28,7 @@ func listen() -> void:
 	}
 	for signal_name: StringName in by_director:
 		l.connect_director(signal_name, by_director[signal_name])
-	# П11: a choice opened anew - an upgrade's, an augmentation's, a module's install (Offer.opens).
+	# П11: a choice opened anew - an upgrade's, an augmentation's (Offer.opens).
 	if l.director_node != null:
 		l.director_node.offer_due.connect(_on_offer_due)
 	Events.meta_bought.connect(_on_meta_bought)
@@ -48,8 +36,6 @@ func listen() -> void:
 	Events.teacher_task_done.connect(_on_teacher_task_done)
 	Events.path_chosen.connect(_on_path_chosen)
 	Events.reward_taken.connect(_on_reward_taken)
-	Events.module_picked.connect(_on_module_picked)
-	Events.module_resolved.connect(_on_module_resolved)
 
 
 ## Its sections of the tier's empty record.
@@ -57,7 +43,8 @@ func tier_section() -> Dictionary:
 	return {
 		"forks": [],
 		"rewards": [],
-		# Rules §8а.11: every module of the tier, its fate.
+		# Empty, the log's format (playtest_export, tools/playtests_to_csv.py read them): no module drops nor a climb's
+		# purchase in the game (§8б, §8л).
 		"modules": {"items": [], "first_install_room": 0},
 		"climb": {"bought": "", "price": 0, "scrap_before": 0},
 		# Rules §8б.24: every choice of the tier - an upgrade here, an augmentation - what was offered,
@@ -68,22 +55,6 @@ func tier_section() -> Dictionary:
 		"fists_at_boss_meta": {},
 		"fists_at_boss_all": {},
 	}
-
-
-## A new level: its drops counted anew.
-func new_level() -> void:
-	_drops_on_level = 0
-	_drop_numbers.clear()
-
-
-## An elite's module dropped (§8а.11): its item in the tier's record; which drop of the level it is.
-func module_dropped(id: StringName) -> int:
-	if not l.tier_record.is_empty():
-		_dropped_at[id] = l.clock_sec
-		(l.tier_record["modules"]["items"] as Array).append(_module_item(id, "elite"))
-	_drops_on_level += 1
-	_drop_numbers[id] = _drops_on_level
-	return _drops_on_level
 
 
 ## Rules §8б.24 (§8б.15): the fists' factors from the upgrades at her door; §8м.8: from what
@@ -116,33 +87,11 @@ func _on_path_chosen(path: StringName) -> void:
 		forks[-1]["taken"] = String(path)
 
 
-## The things of a choice laid in the room.
-func _on_rewards_offered(kinds: Array[StringName], amounts: Array[float]) -> void:
-	if l.tier_record.is_empty():
-		return
-	var offered: Array[String] = []
-	for kind in kinds:
-		offered.append(String(kind))
-	var rounded: Array[float] = []
-	for amount in amounts:
-		rounded.append(HUNDREDTHS.of(amount))
-	(l.tier_record["rewards"] as Array).append({
-		"room": l.room_number, "type": str(l.room_now.get("tier_type", "")), "path": str(l.room_now.get("path", "")),
-		"offered": offered, "amounts": rounded, "taken": "", "amount": 0.0,
-	}.merged(_when()))
-
-
-## A reward taken: the thing of this room's choice, or a skirmish's scrap.
+## A reward taken (a room's scrap, §8б.17; an easter's).
 func _on_reward_taken(reward: StringName, amount: float) -> void:
 	if l.tier_record.is_empty():
 		return
-	var rewards: Array = l.tier_record["rewards"]
-	if not rewards.is_empty() and int(rewards[-1]["room"]) == l.room_number and str(rewards[-1]["taken"]) == "" \
-			and (rewards[-1]["offered"] as Array).has(String(reward)):
-		rewards[-1]["taken"] = String(reward)
-		rewards[-1]["amount"] = HUNDREDTHS.of(amount)
-		return
-	rewards.append({
+	(l.tier_record["rewards"] as Array).append({
 		"room": l.room_number, "type": str(l.room_now.get("tier_type", "")), "path": str(l.room_now.get("path", "")),
 		"offered": [], "amounts": [], "taken": String(reward), "amount": HUNDREDTHS.of(amount),
 	}.merged(_when()))
@@ -155,8 +104,6 @@ func _on_offer_due(offer: Offer) -> void:
 			_on_upgrade_offered(offer.options())
 		Offer.AUGMENT_CHOICE:
 			_on_augment_offered(offer.options())
-		Offer.MODULE_CHOICE:
-			_on_module_choice_offered(offer.options())
 
 
 ## Rules §8б.13: the choice of an upgrade opens - what it offers, in which room.
@@ -329,34 +276,6 @@ static func _deal_record(deal: EventDeal) -> Dictionary:
 	return out
 
 
-## A module of the tier's record: where it came from, what became of it.
-func _module_item(id: StringName, source: String) -> Dictionary:
-	return {
-		"module": String(id), "source": source, "room": l.room_number,
-		"outcome": "not_picked", "chamber": 0, "replaced": "", "from_hammer": -1,
-		"pick_sec": -1.0, "screen_sec": -1.0,
-	}
-
-
-## The item of `id` still waiting for its fate; {} when there is none.
-func _open_item(id: StringName) -> Dictionary:
-	var items: Array = l.tier_record.get("modules", {}).get("items", [])
-	for index in range(items.size() - 1, -1, -1):
-		var item: Dictionary = items[index]
-		if item["module"] == String(id) and item["outcome"] == "not_picked":
-			return item
-	return {}
-
-
-func _on_module_picked(module_id: StringName) -> void:
-	if l.tier_record.is_empty():
-		return
-	var item := _open_item(module_id)
-	if not item.is_empty() and _dropped_at.has(module_id):
-		item["pick_sec"] = HUNDREDTHS.of(l.clock_sec - _dropped_at[module_id])
-		_dropped_at.erase(module_id)
-
-
 static func _names(ids: Array) -> Array[String]:
 	var out: Array[String] = []
 	for id in ids:
@@ -425,70 +344,3 @@ func _on_chambers_reordered(a: int, b: int, held_a: StringName, held_b: StringNa
 func _on_hammer_settled(left: int, now: int) -> void:
 	l.add_event_or_keep("reorder_hammer", {"from": left + 1, "to": now + 1})
 
-
-## Rules §8а.14а: what was bought before the climb, kept apart from the elites' modules.
-func _on_climb_bought(what: StringName, price: int, scrap_before: int) -> void:
-	l.open_tier()
-	var climb: Dictionary = l.tier_record.get("climb", {})
-	var before := String(climb.get("bought", ""))
-	if before != "" and before != "none" and what != &"none":
-		# Rules §8в.16в (`meta/purchases` 2): the second purchase joins the first:
-		# "module+hp", the prices summed, the scrap before the first.
-		climb["bought"] = before + "+" + String(what)
-		climb["price"] = int(climb.get("price", 0)) + price
-	else:
-		l.tier_record["climb"] = {"bought": String(what), "price": price, "scrap_before": scrap_before}
-	_climb_pending = what == &"module"
-
-
-## The install screen opens: the drum as it is now (to tell what a module replaced).
-func _on_module_choice_offered(module_ids: Array[StringName]) -> void:
-	if l.tier_record.is_empty() or module_ids.is_empty():
-		return
-	if _climb_pending:
-		_climb_pending = false
-		(l.tier_record["modules"]["items"] as Array).append(_module_item(module_ids[0], "climb"))
-	_chambers_before.clear()
-	_hammer_before = 0
-	if is_instance_valid(l.drum_controller):
-		for chamber in l.drum_controller.drum.chamber_count():
-			_chambers_before.append(l.drum_controller.drum.module_at(chamber))
-		_hammer_before = l.drum_controller.drum.hammer
-	_choice_since = l.wall_now()
-
-
-## Its fate on the install screen: put in (where, over what, how far from the
-## hammer for a drum fired in order) or scrap; the screen's seconds.
-func _resolve_item(module_id: StringName, action: StringName, chamber: int) -> void:
-	var item := _open_item(module_id)
-	if item.is_empty():
-		return
-	item["screen_sec"] = HUNDREDTHS.of(l.wall_now() - _choice_since)
-	if action == &"install":
-		item["outcome"] = "installed"
-		item["chamber"] = chamber + 1
-		var held: StringName = _chambers_before[chamber] if chamber >= 0 and chamber < _chambers_before.size() else ModuleDb.NONE
-		item["replaced"] = String(held) if held != ModuleDb.NONE else "empty"
-		if not _chambers_before.is_empty():
-			item["from_hammer"] = posmod(chamber - _hammer_before, _chambers_before.size())
-		if item["source"] == "elite" and int(l.tier_record["modules"]["first_install_room"]) == 0:
-			l.tier_record["modules"]["first_install_room"] = l.room_number
-	else:
-		item["outcome"] = "scrap"
-
-
-func _on_module_resolved(module_id: StringName, action: StringName, chamber: int) -> void:
-	if _choice_since >= 0.0 and (action == &"install" or action == &"scrap"):
-		# §8а.11: the module's fate on the install screen.
-		_resolve_item(module_id, action, chamber)
-		_choice_since = -1.0
-	var fields := {
-		"module": String(module_id),
-		"action": String(action),
-		# 1..6 as in the rules; 0 when the module went into no chamber.
-		"chamber": chamber + 1 if chamber >= 0 else 0,
-		"number_on_level": _drop_numbers.get(module_id, 0),
-	}
-	if RunLog.DECISIONS.has(action) and is_instance_valid(l.director_node):
-		fields["elites_ahead"] = l.director_node.elites_ahead()
-	l.add_event("module", fields)

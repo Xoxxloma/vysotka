@@ -27,7 +27,6 @@ func _voice() -> HouseVoice:
 	Tuning.set_value(&"led/reactions", 1.0)
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	_arena = Arena.new()
 	add_node(_arena)

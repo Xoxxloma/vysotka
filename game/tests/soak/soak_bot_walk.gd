@@ -59,14 +59,13 @@ func _walk_out(frame: int, player: Node3D, arena: Arena, director: RunDirector, 
 	return step
 
 
-## A cleared room: the module that lies there first, then a door.
+## A cleared room: what lies there first, then a door.
 func _leave(frame: int, player: Node3D, arena: Arena, director: RunDirector, run_seed: int) -> void:
 	_set_action(&"punch", false)
 	_set_action(&"dash", false)
 	_set_action(&"drum_fire", false)
 	_set_action(&"grab", false)
 	var pickups: Array[Node3D] = []
-	pickups.append_array(director.get_pickups())
 	# §8б.13 the upgrades, §8б.7 the augments' containers (a tier's rewards it leaves).
 	pickups.append_array(director.get_upgrade_pickups())
 	pickups.append_array(director.get_augment_pickups())
@@ -265,14 +264,6 @@ func _set_action(action: StringName, pressed: bool) -> void:
 			Input.action_press(action)
 	elif Input.is_action_pressed(action):
 		Input.action_release(action)
-
-
-## Before the climb (rules §8а.14а): the keys let go, «Ничего не брать» on its offer - the gate's bot buys nothing.
-func _skip_climb() -> void:
-	_release_all()
-	var climb := _open_offer(CLIMB_OFFER.KIND) as CLIMB_OFFER
-	if climb != null:
-		climb.buy(CLIMB_OFFER.START)
 
 
 func _release_all() -> void:

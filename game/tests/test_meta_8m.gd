@@ -22,7 +22,6 @@ func cleanup() -> void:
 	MetaPerks.clear()
 	Tuning.remove_modifiers(SOURCE)
 	# The knobs' own defaults: default_of() of a key nobody has read yet is 0.
-	Tuning.set_value(&"meta/perks", MetaPerks.TUNING[&"meta/perks"])
 	Tuning.set_value(&"meta/enabled", MetaPerks.TUNING[&"meta/enabled"])
 
 
@@ -171,7 +170,6 @@ func test_the_effects_of_8m() -> bool:
 func _run(steps: Dictionary) -> void:
 	for id: StringName in steps:
 		MetaStore.set_steps(id, int(steps[id]))
-	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	var arena := Arena.new()
 	add_node(arena)

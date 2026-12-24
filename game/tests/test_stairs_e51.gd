@@ -98,7 +98,7 @@ func _card_then_the_way_up(director: RunDirector, what: String) -> void:
 
 
 func test_two_runs_in_a_row_leave_the_stairs_by_e() -> bool:
-	for pair: Array in [[&"run/tiers", 2.0], [&"run/start_tier", 2.0], [&"run/rewards", 1.0], [&"player/max_hp", 100000.0]]:
+	for pair: Array in [[&"run/tiers", 2.0], [&"run/start_tier", 2.0], [&"player/max_hp", 100000.0]]:
 		Tuning.add_modifier(SOURCE, pair[0], Tuning.Op.SET, pair[1])
 	MetaPerks.open_tier(2)
 	# The first run: plain.

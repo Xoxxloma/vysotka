@@ -34,7 +34,6 @@ func _cursor_up() -> void:
 ## The hero, the loop's drum: «Импульс» in chamber 0, `ids` after it; in a fight, charged.
 func _stage(ids: Array[StringName]) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	var holder := Node.new()

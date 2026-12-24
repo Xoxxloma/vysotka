@@ -41,7 +41,6 @@ func cleanup() -> void:
 	super.cleanup()
 	MetaPerks.clear()
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.set_value(&"meta/perks", MetaPerks.TUNING[&"meta/perks"])
 	Tuning.set_value(&"meta/enabled", MetaPerks.TUNING[&"meta/enabled"])
 
 
@@ -50,7 +49,6 @@ func _run(steps: Dictionary) -> void:
 	for id: StringName in steps:
 		MetaStore.set_steps(id, int(steps[id]))
 	_pin_scene()
-	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	var arena := Arena.new()
 	add_node(arena)

@@ -48,7 +48,7 @@ func _listen() -> void:
 ## The loop's drum with the floor, as test_ampoule stages it.
 func _stage() -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	for row: Array in [[&"run/rewards", 1.0], [&"psychosis/start_accumulated", 0.0],
+	for row: Array in [[&"psychosis/start_accumulated", 0.0],
 			[&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0]]:
 		Tuning.add_modifier(SOURCE, row[0], Tuning.Op.SET, row[1])
 	_player = PLAYER_SCENE.instantiate() as Player

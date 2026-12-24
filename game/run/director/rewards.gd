@@ -1,16 +1,16 @@
-## A room's rewards: the things of a choice (rules §8а.9), the upgrades (§8б), the augmentations of an elite's container.
+## A room's rewards (rules §8б): the scrap, the upgrades, the augmentations of an elite's container; the things laid
+## on a room's floor by other parts (an easter's, RewardPickup) kept till the room is left.
 ## A service of the run (docs/engineering.md §14 П1, П6): its state its own; it sees its port (RewardsPort), names no
 ## director and no neighbour, tells by its own signals. The director lays pickups and opens choices of the others by
 ## its inputs (add_*, open_*_choice, next_*_draw). No class_name: preload("res://run/director/rewards.gd").
 extends Node
 
-## The director's signals of the same names (it passes them on): a style's rung come (§8яс.11), the things of a
-## choice laid (§8а.9), an upgrade taken (§8б.13), an augmentation's choice left (§8ш.3) and answered (§8б.9); a choice
+## The director's signals of the same names (it passes them on): a style's rung come (§8яс.11), an upgrade taken
+## (§8б.13), an augmentation's choice left (§8ш.3) and answered (§8б.9); a choice
 ## offered (П11: the director's offer_due - the cards of an upgrade's or an augmentation's choice, opened anew or shown
 ## again (Offer.opens), the circle of an augmentation's chamber).
 signal offer_due(offer: Offer)
 signal style_rung(style: StringName, rung: StringName)
-signal rewards_offered(kinds: Array[StringName], amounts: Array[float])
 signal upgrade_taken(id: StringName, offered: Array[StringName])
 signal augments_left(offered: Array[StringName])
 signal augment_taken(id: StringName, offered: Array[StringName], chamber: int, replaced: StringName)
@@ -21,11 +21,6 @@ const REWARD_CARDS := preload("res://run/director/reward_cards.gd")
 const CARD_OFFER := preload("res://run/director/card_offer.gd")
 const CHAMBER_OFFER := preload("res://run/director/chamber_offer.gd")
 
-## Rules §8а.9: a thing of a choice stands this far ahead of the hero, the
-## things of one choice this far apart.
-const REWARD_AHEAD := 2.2
-const REWARD_APART := 2.8
-const CAPTION_REWARD := &"RUN_CAPTION_REWARD"
 const CAPTION_SCRAP := &"RUN_CAPTION_SCRAP"
 ## §8в.12: the scrap of a room cleared at psychosis 40+ / 70+ in
 ## the loop says its multiplier: «ЛОМ ×2: +20», «ЛОМ ×1,5: +8».
@@ -56,7 +51,7 @@ const CAPTION_OVERCLOCKED := &"RUN_CAPTION_OVERCLOCKED"
 const OVERCLOCK := preload("res://drum/overclock.gd")
 
 var port: RewardsPort
-## The things of the room's choice (rules §8а.9).
+## The things laid on the room's floor by other parts (an easter's scrap and wish).
 var _rewards: Array[RewardPickup] = []
 ## Rules §8б.13: the upgrades lying in the room, the card whose choice is open (null for a choice no card opened)
 ## and what it offers; the draws of upgrades in this room so far, the elites of the room past the augmentations of
@@ -116,7 +111,7 @@ func caption_overclocked(chamber: int) -> void:
 	get_tree().create_timer(Events.CAPTION_SEC, false).timeout.connect(func() -> void: Events.caption_requested.emit(text, Drum.OUT_GLITCH))
 
 
-## The things of the room's choice lying there now.
+## The things laid on the room's floor lying there now.
 func get_rewards() -> Array[RewardPickup]:
 	var out: Array[RewardPickup] = []
 	for pickup in _rewards:
@@ -125,114 +120,22 @@ func get_rewards() -> Array[RewardPickup]:
 	return out
 
 
-## A room of the tier is cleared: a skirmish off the flats pays scrap or nothing,
-## as often; a choice of two (three on the stairs) after a fight and the horde,
-## of two after a skirmish on the flats; an elite room nothing but its module.
-func offer_rewards() -> void:
-	var type := port.room_type()
-	# §8а.8: the rewards go by the path chosen, whatever pool the place came from.
-	var path := port.live.run.path
-	var rng := port.live.run.rng(RunState.STREAM_TIER + 2)
-	var count := TierRewards.choice_size(type, path)
-	if count == 0:
-		if type == Tiers.SKIRMISH and TierRewards.skirmish_pays(rng):
-			give(TierRewards.SCRAP, tier_scrap(TierRewards.amount(TierRewards.SCRAP, path)))
-		return
-	var psychosis := port.drum().psychosis_total() if port.drum() != null else 0.0
-	var kinds := TierRewards.draw(TierRewards.candidates(psychosis, port.live.run.punch, port.live.run.drum_cut, _drum_base_cooldown()), count, rng)
-	var spots := _reward_spots(kinds.size())
-	var amounts: Array[float] = []
-	for index in kinds.size():
-		var pickup := RewardPickup.new()
-		pickup.name = "Reward%d" % index
-		pickup.reward = kinds[index]
-		pickup.amount = TierRewards.amount(kinds[index], path)
-		if kinds[index] == TierRewards.SCRAP:
-			pickup.amount = tier_scrap(pickup.amount)
-		pickup.caption = TierRewards.title(kinds[index], pickup.amount)
-		pickup.position = port.arena().to_local(spots[index])
-		port.arena().add_child(pickup)
-		pickup.taken.connect(on_reward_taken)
-		add_reward(pickup)
-		amounts.append(pickup.amount)
-	if not kinds.is_empty():
-		rewards_offered.emit(kinds, amounts)
+## The scrap `amount` on the hero and the run (rules §8б.17): «ЛОМ +N», Events.reward_taken.
+func give_scrap(amount: int) -> void:
+	port.add_scrap(amount)
+	Events.caption_requested.emit(Strings.of(CAPTION_SCRAP) % amount, Events.CAPTION_INFO)
+	Events.reward_taken.emit(TierRewards.SCRAP, float(amount))
 
 
-## Where the things of a choice stand: in a row across, ahead of the hero
-## towards the middle of the room, each on free floor (else where he stands).
-func _reward_spots(count: int) -> Array[Vector3]:
-	var here := Flat.of(port.hero().global_position)
-	var ahead := -here
-	ahead.y = 0.0
-	ahead = ahead.normalized() if ahead.length() > 0.5 else Vector3.FORWARD
-	var across := ahead.cross(Vector3.UP)
-	var layout := port.arena().layout
-	var out: Array[Vector3] = []
-	for index in count:
-		var side := across * (float(index) - float(count - 1) * 0.5) * REWARD_APART
-		var spot := here
-		for reach: float in [REWARD_AHEAD, REWARD_AHEAD * 0.5, 0.0]:
-			var tried := here + ahead * reach + side
-			# §8с.12: no thing of a choice on a belt or a press's plate.
-			if layout == null or layout.is_free(Vector2(tried.x, tried.z), 0.6) and not layout.on_machine(Vector2(tried.x, tried.z), port.machine_clear):
-				spot = tried
-				break
-		out.append(spot)
-	return out
-
-
-func on_reward_taken(pickup: RewardPickup) -> void:
-	if port.live.state != RewardsPort.LIVE.State.CLEARED or not _rewards.has(pickup):
-		return
-	give(pickup.reward, pickup.amount)
-	# Taken one, the others are gone (rules §8а.9).
-	drop_rewards()
-
-
-## The reward of `kind` worth `value` on the hero and the run.
-func give(kind: StringName, value: float) -> void:
-	var health := port.player_health()
-	var given := value
-	match kind:
-		TierRewards.HEAL:
-			port.heal(value)
-		TierRewards.SCRAP:
-			given = float(roundi(value))
-			port.add_scrap(roundi(value))
-		TierRewards.MAX_HP:
-			# On player/max_hp: the hero follows it and heals by the gain.
-			port.live.run.max_hp += value
-		TierRewards.PUNCH:
-			var before := port.live.run.punch
-			port.live.run.punch = TierRewards.punch_after(port.live.run.punch, value)
-			given = port.live.run.punch - before
-			# §8ш.6: the tier's fists give way: the cap is one for both.
-			port.live.run.punch_tier = minf(port.live.run.punch_tier, maxf(TierRewards.punch_cap() - port.live.run.punch, 0.0))
-		TierRewards.PSYCHOSIS:
-			given = port.drum().relieve(value) if port.drum() != null else 0.0
-		TierRewards.DRUM:
-			var before_cut := port.live.run.drum_cut
-			port.live.run.drum_cut = TierRewards.drum_cut_after(port.live.run.drum_cut, value, _drum_base_cooldown())
-			given = port.live.run.drum_cut - before_cut
-	apply_reward_modifiers()
-	var text := Strings.of(CAPTION_SCRAP) % roundi(given) if kind == TierRewards.SCRAP else Strings.of(CAPTION_REWARD) % TierRewards.title(kind, value)
-	Events.caption_requested.emit(text, Events.CAPTION_INFO)
-	Events.reward_taken.emit(kind, given)
-
-
-## The lasting rewards of the run on the knobs: the fists (fists/damage_scale), the drum's
-## recharge (drum/cooldown) and the armour (player/max_armor), as modifiers of TierRewards.SOURCE.
-## As Upgrades.apply, Tuning's changes are held through the clear and the add: player/max_hp
-## must not dip and come back (a heal of run.max_hp at every reward), nor the armour be cut.
+## The lasting gains of the run's events on the knobs (§8ш.6): the tier's fists (fists/damage_scale), the health
+## (player/max_hp) and the armour (player/max_armor), as modifiers of TierRewards.SOURCE. As Upgrades.apply, Tuning's
+## changes are held through the clear and the add: player/max_hp must not dip and come back, nor the armour be cut.
 func apply_reward_modifiers() -> void:
 	Tuning.hold_changes()
 	clear_reward_modifiers()
-	# §8ш.6: the off-shift's fists of this tier on top, within the same cap.
-	if port.live.run.punch + port.live.run.punch_tier > 0.0:
-		Tuning.add_modifier(TierRewards.SOURCE, &"fists/damage_scale", Tuning.Op.MUL, 1.0 + port.live.run.punch + port.live.run.punch_tier)
-	if port.live.run.drum_cut > 0.0:
-		Tuning.add_modifier(TierRewards.SOURCE, &"drum/cooldown", Tuning.Op.MUL, 1.0 - port.live.run.drum_cut)
+	# §8ш.6: the off-shift's fists of this tier, within the cap of §8б.15.
+	if port.live.run.punch_tier > 0.0:
+		Tuning.add_modifier(TierRewards.SOURCE, &"fists/damage_scale", Tuning.Op.MUL, 1.0 + port.live.run.punch_tier)
 	if port.live.run.max_hp > 0.0:
 		Tuning.add_modifier(TierRewards.SOURCE, &"player/max_hp", Tuning.Op.ADD, port.live.run.max_hp)
 	if port.live.run.armor > 0.0:
@@ -244,12 +147,7 @@ func clear_reward_modifiers() -> void:
 	Tuning.remove_modifiers(TierRewards.SOURCE)
 
 
-## The drum's recharge before the rewards, s.
-func _drum_base_cooldown() -> float:
-	return Tuning.base(&"drum/cooldown", DrumController.TUNING[&"drum/cooldown"])
-
-
-## The player leaves the room: the things of a choice not taken are gone.
+## The player leaves the room: the things on its floor not taken are gone.
 func drop_rewards() -> void:
 	for pickup in get_rewards():
 		pickup.queue_free()
@@ -270,7 +168,7 @@ func tier_room_rewards() -> void:
 	if scrap > 0 and scale > 1.0 + 0.0001:
 		_give_scaled_scrap(scrap, scale)
 	elif scrap > 0:
-		give(TierRewards.SCRAP, scrap)
+		give_scrap(scrap)
 	var every := maxi(roundi(Upgrades.tuned(&"reward/upgrade_every")), 1)
 	lay_upgrades((1 if port.live.run.fighting_cleared % every == 0 else 0) + _bonus_upgrades)
 	_bonus_upgrades = 0

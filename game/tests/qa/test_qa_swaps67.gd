@@ -14,7 +14,6 @@ const EVENT_OFFER := preload("res://run/director/event_offer.gd")
 const SWAP_OFFER := preload("res://run/director/swap_offer.gd")
 
 const LOOP := {
-	&"run/rewards": 1.0,
 	&"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"creep/damage": 0.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"player/max_hp": 1000.0,
 }

@@ -21,8 +21,6 @@ const CREEP_RADIUS := 0.4
 ## at the start too; §8л.15: «Манекен» bought; §8яу.32: «Гиперболоид» and «Гарпун» at the start; §8яу.21:
 ## «Белый шум» bought.
 const ACTIVES_AT_START: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"slowtime", &"rail", &"harpoon"]
-const ALL_ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"arson", &"casing", &"chain", &"decoy", &"slowtime",
-	&"rail", &"harpoon", &"white_noise"]
 ## §8ян.7: the catalog's numbers and lines are at power 1 (`upgrade/power` 1; the game's x1.5, the lines by
 ## the knob) - the test of the catalog's; the power itself - test_upgrade_power33, test_qa_power33.
 ## §8яс.14: step 1 (`upgrade/styles_step` 1; the game's is 2) - the test of step 1's caps, pool or chambers
@@ -191,7 +189,7 @@ func _run_pool() -> Array[String]:
 
 ## 10: the pool of actives at the start - the four; «Керогаз» bought joins the run's pool at
 ## the next exit (lay_meta), not in the run it was bought in; meta/enabled 0 - the four
-## though bought; meta/perks 0 - the seven as before 8л.
+## though bought.
 func test_the_pool_of_four_actives_at_the_start() -> bool:
 	_fresh(2000)
 	await _setup(17030)
@@ -207,9 +205,6 @@ func test_the_pool_of_four_actives_at_the_start() -> bool:
 	await finish()
 	await _setup(17032, {&"meta/enabled": 0.0})
 	check_eq(_run_pool(), at_start, "§8л.8 meta/enabled 0: the start's, «Керогаз» bought or not")
-	await finish()
-	await _setup(17033, {&"meta/perks": 0.0})
-	check_eq(_run_pool(), _names(_have(ALL_ACTIVES)), "§8л.4 meta/perks 0: all of them as before (and task 34's)")
 	await finish()
 	_gone()
 	return true
@@ -250,11 +245,10 @@ func _out() -> bool:
 
 # --- 3, 5, 6: buying and the reset ---------------------------------------------------------
 
-## 4 (meta/perks 1, the default): no screen «Перед подъёмом», the old lines of the one-run
-## buys gone. meta/perks 0: as before 8л - the old line at the engineer's.
+## 4: no screen «Перед подъёмом», no line of a one-run buy at the engineer's.
 func test_no_one_run_buys() -> bool:
 	_fresh(200)
-	await start_shelter(17090, SHELTER.merged({&"meta/shop": 1.0}, true))
+	await start_shelter(17090, SHELTER)
 	await physics_frames(10)
 	check(director.in_basement(), "§8л.4 the run opens in the shelter, not «Перед подъёмом»")
 	var place: Node = _places().get(&"engineer")
@@ -265,18 +259,6 @@ func test_no_one_run_buys() -> bool:
 		await game_seconds(0.5)
 		await to_the_choice()
 		check(not _offer().contains("купить"), "§8л.4 no module for 60: %s" % _offer())
-	await finish()
-	await start_shelter(17091, SHELTER.merged({&"meta/perks": 0.0, &"meta/module_price": 60.0}, true))
-	await physics_frames(10)
-	place = _places().get(&"engineer")
-	if place != null:
-		place_player(TRIO.ask_place(place, &"talk_from"))
-		await physics_frames(5)
-		await tap(&"interact")
-		await game_seconds(0.5)
-		await to_the_choice()
-		check(_offer().begins_with("E — купить"), "§8л.4 meta/perks 0: the one-run buy as before: %s" % _offer())
-		check(_screen() == null or not (_screen() as PerkShopScreen).is_open(), "§8л.4 and no screen of purchases")
 	await finish()
 	_gone()
 	return true

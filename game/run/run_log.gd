@@ -70,8 +70,6 @@ const CHOICE_DOORS: Array[StringName] = [&"fight", &"rest"]
 ## «Ярость» on the hero (kills_under_rage: ModuleEffects.acting).
 const RAGE := &"rage"
 const FISTS_PATH := ^"WeaponMount/Fists"
-## Module events whose decision has the number of elites ahead.
-const DECISIONS: Array[StringName] = [&"install", &"scrap", &"leave"]
 const OUTCOME_RUNNING := "running"
 const OUTCOME_VICTORY := "victory"
 const OUTCOME_DEATH := "death"
@@ -237,7 +235,6 @@ func setup(director: RunLive, drum: DrumController, player: Node3D, waves: Node 
 	Events.enemy_unstuck.connect(_on_enemy_unstuck)
 	Events.drum_fired.connect(_drum.on_drum_fired)
 	Events.door_taken.connect(_on_door_taken)
-	Events.module_dropped.connect(_on_module_dropped)
 	Events.wave_started.connect(_room.on_wave_started)
 	Events.thing_broken.connect(_room.on_thing_broken)
 	Events.guard_broken.connect(_room.on_guard_broken)
@@ -305,9 +302,7 @@ func file_path() -> String:
 ##     boss's door (§8м.8) fists_at_boss_meta, fists_at_boss_all beside fists_at_boss; psychosis_curve [[t,
 ##     psychosis, floor]] every PSYCHOSIS_EVERY s; (§8в.17) hp_exit {"<tier>": the health he left it with, up its
 ##     stairs or by the win}; level and t in forks, rewards, choices; boss2.throws
-##   events: [{type, time_sec, wall_time, level, room, ...}] with type "door" (choice, hp, psychosis),
-##     "module_dropped" (module, number_on_level), "module" (module, action: install / scrap / leave / limit,
-##     chamber, number_on_level, and elites_ahead for install / scrap / leave), "tuning"
+##   events: [{type, time_sec, wall_time, level, room, ...}] with type "door" (choice, hp, psychosis), "tuning"
 ##     (key, value), "revive" (killer, attack, tier, hp after, lives_left), "death" (killer, attack: of the last hit the hero took, as in damage_taken_by;
 ##     enemies_within_3m, hp_lost_3s)
 ##   result: outcome ("victory", "death", "restart", "session", "quit" - the window closed or, §8н.3, the menu
@@ -504,8 +499,6 @@ func _on_room_started(info: RoomInfo) -> void:
 	metrics.begin_room()
 	_ladder.begin_room()
 	var level := info.level
-	if level != level_now:
-		_choices.new_level()
 	level_now = level
 	# Rules §8с.9: a tier's rooms say their tier; a room with no type is counted as tier 1's.
 	var typed := info.type != &""
@@ -867,16 +860,10 @@ func _on_door_taken(kind: StringName) -> void:
 	})
 
 
-func _on_module_dropped(id: StringName) -> void:
-	var number := _choices.module_dropped(id)
-	add_event("module_dropped", {"module": String(id), "number_on_level": number})
-
-
 # --- the tier (rules §8а) ---------------------------------------------------------
 
 
-## The tier's record, begun now if there is none yet: by its first room, or by the
-## purchase before the climb that comes before it.
+## The tier's record, begun now if there is none yet (by its first room).
 func open_tier() -> Dictionary:
 	if tier_record.is_empty():
 		tier_record = new_tier()

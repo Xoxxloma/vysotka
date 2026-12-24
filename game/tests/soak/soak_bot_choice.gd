@@ -3,10 +3,9 @@
 extends "res://tests/soak/soak_bot_audit.gd"
 
 const SOAK_STYLES := preload("res://tests/soak/soak_styles.gd")
-## The offers it answers by (П11): a module's install, the circle of a carried module, the climb's, a resident's deals.
+## The offers it answers by (П11): a module's install (the start's pick), an augmentation's circle, a resident's deals.
 const INSTALL_OFFER := preload("res://run/director/install_offer.gd")
 const CHAMBER_OFFER := preload("res://run/director/chamber_offer.gd")
-const CLIMB_OFFER := preload("res://run/director/climb_offer.gd")
 const EVENT_OFFER := preload("res://run/director/event_offer.gd")
 const CHAMBERS := 6
 ## Rules §8б.13: the upgrades the bot took (the first card each time).
@@ -83,7 +82,7 @@ func _answer_install(director: RunDirector, drum: DrumController) -> void:
 	if install != null:
 		install.scrap()
 	else:
-		director.services.purchases.scrap()
+		director.install_carried(&"", 0)
 
 
 ## A resident's deals open (§8ш.2): «Уйти» on their offer - the bot takes no deal. True when it answered one.

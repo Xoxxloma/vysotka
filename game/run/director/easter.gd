@@ -344,7 +344,6 @@ func _build(layout: RoomLayout, type: StringName, place: StringName, more: Dicti
 	info.camera_top = more.get("camera_top", false)
 	info.wave_line = more.get(WAVE_LINE, true)
 	port.set_info(info)
-	port.reseed_loot()
 	Events.tier_room_started.emit(port.room_info())
 	port.to_state(State.CLEARED)
 	room_started.emit(port.room_info())
@@ -404,7 +403,7 @@ func _on_reward(pickup: RewardPickup) -> void:
 	if kind == WISH:
 		_grant_wish()
 	else:
-		port.give(kind, amount)
+		port.give_scrap(roundi(amount))
 	_log({"step": "reward", "easter": String(id), "reward": String(kind), "amount": HUNDREDTHS.of(amount)})
 
 

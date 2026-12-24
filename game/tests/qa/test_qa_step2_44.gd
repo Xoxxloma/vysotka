@@ -6,11 +6,11 @@ extends "res://tests/qa/qa_base.gd"
 const CALM := {
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0,
-	&"run/rewards": 1.0, &"upgrade/styles": 1.0,
+	&"upgrade/styles": 1.0,
 }
 const STEP_2 := {&"upgrade/styles_step": 2.0}
 ## The game's power and the loop's recharge (§8ян.7) for the maximal builds.
-const GAME := {&"upgrade/power": 1.5, &"drum/cooldown_scale": 0.75, &"meta/perks": 1.0, &"meta/enabled": 1.0}
+const GAME := {&"upgrade/power": 1.5, &"drum/cooldown_scale": 0.75, &"meta/enabled": 1.0}
 var META_PATH: String = qa_meta_path("step2_44")
 const FIRST_BLOW := 10.0
 const CREEP_RADIUS := 0.4

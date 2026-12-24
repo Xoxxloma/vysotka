@@ -323,7 +323,7 @@ func test_the_steps_come_on_at_20_40_60_80_and_pile_up_seen_and_heard() -> bool:
 ## arc's marks, the pause's table under «Прокачка» (Esc, the button).
 func test_threshold_twice_moves_all_four_steps_the_marks_and_the_table() -> bool:
 	MetaStore.set_steps(&"threshold", 2)
-	await _start(58203, {&"meta/perks": 1.0, &"meta/enabled": 1.0})
+	await _start(58203, {&"meta/enabled": 1.0})
 	await stage()
 	var keep := await _enemy(&"creep", _centre + Vector3(6.0, 0.0, 0.0))
 	var moved: Array[float] = []

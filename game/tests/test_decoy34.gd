@@ -22,7 +22,6 @@ func cleanup() -> void:
 
 func _stage() -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	_player.set_aim_override(Vector3(0.0, 0.0, -1.0))

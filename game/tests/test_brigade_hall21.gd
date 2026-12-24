@@ -48,7 +48,6 @@ func test_the_hall_22_by_16_its_middle_open_four_pilasters() -> bool:
 func test_tier_two_s_boss_room_the_hall_with_the_brigade() -> bool:
 	Tuning.add_modifier(SOURCE, &"t2boss/brigade", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, &"run/tiers", Tuning.Op.SET, 2.0)
-	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	MetaPerks.open_tier(2)
 	var arena := Arena.new()

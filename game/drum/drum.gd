@@ -23,8 +23,6 @@ const TROPHY_SLOTS := 4
 const EMPTY := &"empty"
 ## The drum of the rewards (rules §8б.2, §8яу.1): the wave in chamber 1, five empty.
 const REWARDS_CHAMBERS: Array[StringName] = [&"wave", EMPTY, EMPTY, EMPTY, EMPTY, EMPTY]
-## The loop with `run/rewards` 0 (rules §8в): six modules from the first run on.
-const PLAIN_CHAMBERS: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing"]
 
 ## What a shot did (`outcome` of fire_chamber()).
 const OUT_MODULE := &"module"

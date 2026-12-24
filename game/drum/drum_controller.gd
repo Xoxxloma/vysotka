@@ -55,9 +55,6 @@ const SETUP_MODULES: Array[StringName] = [&"stun", &"arson"]
 ## `drum/cooldown_scale` is never under this.
 const COOLDOWN_SCALE_LEAST := 0.05
 
-## The rewards' switch (TierRewards registers it; rules §8б).
-const REWARDS_KEY := &"run/rewards"
-
 ## Captions of a shot (rules, section 10.5): a misfire says why.
 const CAPTION_MISFIRE := &"SHOT_MISFIRE"
 ## Rules §8т.8: the misfire's reason in a fixer's field («помехи»).
@@ -81,8 +78,6 @@ var casting_overclocked: bool = false
 
 var _rng: RandomNumberGenerator
 var _started: bool = false
-## The drum of the rewards in this run (rules §8б), fixed at setup().
-var _rewards: bool = false
 ## Rules §8яа.3: the ampoules used this run, the hold of the action, its deaf time after a screen, a
 ## press let go since. §8яд: the ampoule pricks on a press - no hold.
 const AMPOULE_HOLD := 0.0
@@ -133,15 +128,11 @@ func _physics_process(delta: float) -> void:
 
 
 ## Starts a run: the starting drum, starting psychosis, the drum ready. All drum randomness comes from `rng`.
-## `run/rewards` 1: the wave alone (Drum.setup_augments), empty chambers skipped, a passive's chamber misfires, the
-## next chamber always lit (§8б.5); 0: six modules (Drum.PLAIN_CHAMBERS).
+## The wave alone (Drum.setup_augments), empty chambers skipped, a passive's chamber misfires, the next chamber
+## always lit (§8б.5).
 func setup(rng: RandomNumberGenerator) -> void:
 	_rng = rng
-	_rewards = rewards_on()
-	if _rewards:
-		drum.setup_augments(Drum.REWARDS_CHAMBERS)
-	else:
-		drum.setup_chambers(Drum.PLAIN_CHAMBERS)
+	drum.setup_augments(Drum.REWARDS_CHAMBERS)
 	psychosis.setup(drum.module_ids())
 	_ampoules_used = 0
 	_cooldown_left = 0.0
@@ -155,14 +146,9 @@ func setup(rng: RandomNumberGenerator) -> void:
 	started.emit()
 
 
-## The rewards work in this run (rules §8б): `run/rewards` 1. The same as TierRewards.rewards_on.
-static func rewards_on() -> bool:
-	return Tuning.f(REWARDS_KEY, 1.0) >= 0.5
-
-
-## The drum of this run is the rewards' one (rules §8б).
+## The drum of this run is set (setup): the rewards' one (rules §8б), its augmentations and trophies.
 func rewards() -> bool:
-	return _started and _rewards
+	return _started
 
 
 ## Rules §8в.6-8 with §8ящ: the loop's shot - F (`drum_fire`, the pad's RB), never the strong strike.

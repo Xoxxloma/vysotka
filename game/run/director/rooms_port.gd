@@ -30,7 +30,6 @@ var on_drop_augments: Callable
 var on_drop_resident: Callable
 var on_drop_pickups: Callable
 var on_new_room: Callable
-var on_reseed_loot: Callable
 var on_apply_reward_modifiers: Callable
 var on_open_boss_room: Callable
 var on_event_room: Callable
@@ -146,11 +145,6 @@ func drop_pickups() -> void:
 
 func new_room() -> void:
 	on_new_room.call()
-
-
-## The finds' draws of the room by its seed.
-func reseed_loot() -> void:
-	on_reseed_loot.call()
 
 
 ## §8ш.3: the lasting rewards' knobs laid again (the off-shift's fists gone).

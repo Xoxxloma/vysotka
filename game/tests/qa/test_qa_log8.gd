@@ -6,7 +6,6 @@ extends "res://tests/qa/qa_base.gd"
 var META_PATH: String = qa_meta_path("log8")
 const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
 const QUIET := {
-	&"run/rewards": 1.0,
 	&"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0,
 	&"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"player/max_hp": 1000.0,
 }
@@ -161,7 +160,7 @@ func test_the_boss_walks_off_the_hero_s_base_speed() -> bool:
 	for thrust in [0, 2]:
 		_use_test_meta()
 		await start_main(9302, {
-			&"run/start_at_boss": 1.0, &"run/rewards": 1.0,
+			&"run/start_at_boss": 1.0, 
 			&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"env/count_max": 0.0, &"boss/switch_sec_1": 1000.0,
 		})
 		no_hit_stop()

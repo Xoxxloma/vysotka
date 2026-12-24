@@ -54,8 +54,6 @@ signal tier_room_started(room: RoomInfo)
 signal path_chosen(path: StringName)
 ## A reward of the tier was taken (rules §8а.9): its id and how much it gave.
 signal reward_taken(reward: StringName, amount: float)
-## A module was picked up and carried (rules §8а.11).
-signal module_picked(module_id: StringName)
 ## The boss fell down the chute (rules §7а.5): the tier is won.
 signal boss_fell(boss: Actor)
 ## Rules §8б.17: a boss's phase crossed or its fall paid in scrap - `at`
@@ -116,11 +114,6 @@ signal player_seized(by: Actor)
 signal casing_changed(charges: int)
 ## «Заслон» (rules §8б.11) armed on the player, or spent.
 signal screen_changed(ready: bool)
-## A module of `module_id` lies on the floor.
-signal module_dropped(module_id: StringName)
-## The player dealt with a module: `action` is &"install", &"scrap", &"leave" or &"limit";
-## `chamber` is 0..5 for an install, otherwise -1.
-signal module_resolved(module_id: StringName, action: StringName, chamber: int)
 ## Big text in the middle of the screen for a second: `kind` is &"module", &"misfire",
 ## &"glitch", &"skip" or &"info".
 signal caption_requested(text: String, kind: StringName)

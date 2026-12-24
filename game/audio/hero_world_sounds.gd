@@ -42,7 +42,6 @@ func _ready() -> void:
 	Events.player_healed.connect(_play_flat.bind(&"hero_heal").unbind(1))
 	Events.player_fell.connect(_play_flat.bind(&"hero_fall").unbind(1))
 	Events.player_seized.connect(_play_flat.bind(&"hero_seized").unbind(1))
-	Events.module_picked.connect(_play_flat.bind(&"module_pick").unbind(1))
 	Events.room_cleared.connect(_play_flat.bind(&"room_clear"))
 	Events.wave_started.connect(_play_flat.bind(&"wave_start").unbind(2))
 	Events.card_shown.connect(_play_flat.bind(&"card_shown").unbind(2))
@@ -54,7 +53,6 @@ func _ready() -> void:
 	Events.lift_clanged.connect(_play_at.bind(&"lift_thud"))
 	Events.casing_changed.connect(_on_casing_changed)
 	Events.screen_changed.connect(_on_screen_changed)
-	Events.module_resolved.connect(_on_module_resolved)
 	Events.psychosis_changed.connect(_on_psychosis_changed)
 	Events.thing_broken.connect(_on_thing_broken)
 	Events.obstacle_broken.connect(_on_obstacle_broken)
@@ -101,14 +99,6 @@ func _on_casing_changed(charges: int) -> void:
 func _on_screen_changed(ready: bool) -> void:
 	if not ready:
 		files.play(&"screen_block")
-
-
-## A module installed or scrapped.
-func _on_module_resolved(_module: StringName, action: StringName, _chamber: int) -> void:
-	if action == &"install":
-		files.play(&"module_install")
-	elif action == &"scrap":
-		files.play(&"module_scrap")
 
 
 ## The psychosis crossed 40 or 70 upward; with the ladder (§8яу.44) its steps up and down are its own

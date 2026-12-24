@@ -24,7 +24,7 @@ func _knob(key: StringName, value: float, op: Tuning.Op = Tuning.Op.SET) -> void
 
 func _stage() -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	for row: Array in [[&"run/rewards", 1.0], [&"psychosis/start_accumulated", 0.0],
+	for row: Array in [[&"psychosis/start_accumulated", 0.0],
 			[&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0]]:
 		_knob(row[0], row[1])
 	_player = PLAYER_SCENE.instantiate() as Player
@@ -109,7 +109,6 @@ func test_deaf_the_first_fifth_of_a_second_after_a_screen() -> bool:
 func test_the_doctor_stabilizer_and_purge() -> bool:
 	MetaStore.set_steps(&"stabilizer", 2)
 	MetaStore.set_steps(&"purge", 1)
-	_knob(&"meta/shop", 1.0)
 	_stage()
 	MetaPerks.apply()
 	await physics_frames(3)

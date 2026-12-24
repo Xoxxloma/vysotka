@@ -104,7 +104,6 @@ func _fight() -> void:
 	_knob(&"run/tiers", 3.0)
 	_knob(&"run/roof", 1.0)
 	_knob(&"run/start_tier", 3.0)
-	_knob(&"meta/shop", 0.0)
 	_knob(&"wave/spawn_telegraph", 0.0)
 	_knob(&"wave/clear_beat", 0.0)
 	_arena = Arena.new()

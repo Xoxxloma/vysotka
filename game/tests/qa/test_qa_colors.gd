@@ -129,7 +129,7 @@ func _owners_scene(models: float) -> void:
 	_fresh_scan()
 	await start_main(2701, {
 		&"art/models": models,
-		&"loot/module_chance": 1.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
+		&"creep/damage": 0.0, &"brute/damage": 0.0,
 		&"creep/hp": 500.0, &"brute/hp": 2000.0,
 		# §7 «Громила задания 60.9» p. 1: its circle only with the hero at its back (head on it grabs); it stands, «Наскок» off, the circle held 5 s for the creep's windup.
 		&"brute/leap_from": 99.0, &"brute/speed": 0.0, &"brute/telegraph": 5.0,

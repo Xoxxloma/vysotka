@@ -2,8 +2,7 @@
 ## container of the first two elites, E after the fight, the choice of three
 ## (an active and a passive one at least, «Эффект Неверова» only with an
 ## overclocked chamber or this choice giving one, §8яу.19), the chamber on the drum's circle, a replaced one
-## and «В ЛОМ» for scrap, a container left behind not spent; the module bought
-## before the climb on the same circle. The director with stand-in enemies, as
+## and «В ЛОМ» for scrap, a container left behind not spent. The director with stand-in enemies, as
 ## test_tier_upgrades has it.
 extends TestCase
 
@@ -49,8 +48,6 @@ func _build() -> void:
 	DirAccess.remove_absolute(META)
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/clear_beat", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"aug/per_tier", Tuning.Op.SET, 2.0)
@@ -128,7 +125,6 @@ func test_the_first_elite_drops_a_container_opened_after_the_fight() -> bool:
 	await _enter(Tiers.ELITE)
 	await _kill(true)
 	check_eq(_director.get_augment_pickups().size(), 1, "§8б.7 the elite's container")
-	check(_director.get_pickups().is_empty(), "no module of §8а.10")
 	if _director.state == RunDirector.State.FIGHT:
 		await _open()
 		check(_captions.has(Strings.of(RunDirector.Services.RewardsPart.CAPTION_AUGMENT_AFTER_FIGHT)), "§8б.7 (e054673) «Аугментация — после боя»")
@@ -320,30 +316,14 @@ func test_the_cards_then_the_circle() -> bool:
 	check((overlay.screen(&"cards") as CardChoiceScreen).is_open() and _director.state == RunDirector.State.CHOOSE, "back to the same cards")
 	(overlay.screen(&"cards") as CardChoiceScreen).choose(1)
 	var id := (overlay.screen(&"chamber") as ChamberChoiceScreen).augment()
+	var def := ModuleDb.get_def(id)
+	check((overlay.screen(&"chamber") as ChamberChoiceScreen).get_text().contains("Куда поставить «%s»" % (def.title if def != null else String(id))), "the lead: «Куда поставить «Имя»»")
 	check(not (overlay.screen(&"chamber") as ChamberChoiceScreen).choose(0), "not the wave's")
 	check((overlay.screen(&"chamber") as ChamberChoiceScreen).choose(2), "chamber 3")
 	check_eq(_drum.drum.module_at(2), id, "put in")
 	check(not (overlay.screen(&"cards") as CardChoiceScreen).is_open() and not (overlay.screen(&"chamber") as ChamberChoiceScreen).is_open(), "both closed")
 	overlay._process(0.0)
 	check(not overlay.is_world_muted() and overlay.hud.shot_caption.visible, "the world's words back")
-	return true
-
-
-## Rules §8б.17: the module bought before the climb goes into a chamber on the circle.
-func test_the_module_before_the_climb_on_the_circle() -> bool:
-	await _build()
-	var overlay := RunOverlay.new()
-	add_node(overlay)
-	overlay.bind_director(_director)
-	overlay.bind_drum(_drum)
-	_director.run.carried = [&"stun"] as Array[StringName]
-	_director.services.purchases.offer_install(RunDirector.State.CLEARED)
-	check_eq(_director.state, RunDirector.State.INSTALL, "control: the install")
-	check((overlay.screen(&"chamber") as ChamberChoiceScreen).is_open(), "§8б.17 the circle")
-	check((overlay.screen(&"chamber") as ChamberChoiceScreen).get_text().contains("Куда поставить «Помеха»"), "the lead: «Куда поставить «Имя»»")
-	check(not (overlay.screen(&"chamber") as ChamberChoiceScreen).go_back(), "no way back")
-	check((overlay.screen(&"chamber") as ChamberChoiceScreen).choose(1), "chamber 2")
-	check_eq(_drum.drum.module_at(1), &"stun", "§8б.17 put in")
 	return true
 
 

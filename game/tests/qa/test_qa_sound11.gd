@@ -23,7 +23,6 @@ const RISING: Array[StringName] = [&"synth_shot", &"cleaner_charge_windup", &"lo
 ## 13.7: the enemies', the hazards' and the breaking's sounds by position.
 const POSITIONAL: Array[String] = ["spawn_mark", "creep_death", "shooter_burst", "brute_armor_hit", "brute_armor_break"]
 const LOOP := {
-	&"run/rewards": 1.0,
 	&"wave/spawn_telegraph": 0.0,
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"player/max_hp": 100000.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"brute/hp": 100000.0,

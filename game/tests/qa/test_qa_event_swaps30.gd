@@ -13,12 +13,11 @@ const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
 ## The drum of the rewards (§8б.2): the wave, five empty. The walk takes the
 ## upgrades offered.
 const KNOBS := {
-	&"tier/event_rooms": 1.0, &"wave/spawn_telegraph": 0.0, &"run/rewards": 1.0,
+	&"tier/event_rooms": 1.0, &"wave/spawn_telegraph": 0.0, 
 	&"creep/damage": 0.0, &"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"player/max_hp": 200.0,
 }
 ## As test_qa_augments' QUIET: the rewards on (the elite's container).
 const ELITE_KNOBS := {
-	&"run/rewards": 1.0,
 	&"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0,
 	&"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"player/max_hp": 1000.0,
 }

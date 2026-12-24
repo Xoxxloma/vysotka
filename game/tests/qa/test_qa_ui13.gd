@@ -21,7 +21,7 @@ var _misfire_share := RegEx.create_from_string("осечк\\S*\\s*\\d+\\s*%")
 ## 21: the defaults of the code, and the game with no config is in the loop.
 func test_the_drums_loop_is_the_codes_default() -> bool:
 	await start_main(13001)
-	for row: Array in [[&"run/rewards", 1.0]]:
+	for row: Array in []:
 		check_near(Tuning.f(row[0], -99.0), row[1], "§8d.21 %s %s in the game with no config" % row, 0.0001)
 	await finish()
 	return true

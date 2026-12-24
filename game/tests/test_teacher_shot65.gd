@@ -43,7 +43,7 @@ func _on_broken(enemy: Node3D, guard: StringName, cause: StringName) -> void:
 ## counted; `otlichnik` - the run has taken «Отличник».
 func _stage(otlichnik: bool) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	for knob: Array in [[&"run/rewards", 1.0], [&"drum/cooldown", COOLDOWN], [&"meta/perks", 1.0], [&"meta/enabled", 1.0]]:
+	for knob: Array in [[&"drum/cooldown", COOLDOWN], [&"meta/enabled", 1.0]]:
 		Tuning.add_modifier(SOURCE, knob[0], Tuning.Op.SET, knob[1])
 	MetaStore.set_steps(&"notebook", 1)
 	_player = PLAYER_SCENE.instantiate() as Player

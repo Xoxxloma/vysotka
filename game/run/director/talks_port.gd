@@ -1,6 +1,6 @@
 ## What the shelter's talks and the story's notes reach of the run (docs/engineering.md §14 П1): the live run, the
 ## scene's things (asked as they are: setup() and bind_drum() lay them after the director is made), the director's
-## answers and the neighbours' calls - the shelter's purchases, the room's info, the doors' way out, the resident. The
+## answers and the neighbours' calls - the room's info, the doors' way out, the resident. The
 ## run's assembly (services.gd) fills it as it makes the service; the service names no director and no neighbour.
 ## No class_name: preload("res://run/director/talks_port.gd").
 extends RefCounted
@@ -19,14 +19,9 @@ var machine_clear: float
 var on_story_on: Callable
 var on_three_in_shelter: Callable
 var on_on_stairs: Callable
-var on_climb_left: Callable
-var on_buy_module: Callable
-var on_buy_hp: Callable
 var on_resident: Callable
 ## the neighbours' calls (a door's `entered` connects to on_door_entered itself).
 var on_covering: Callable
-var on_climb_spent: Callable
-var on_can_buy: Callable
 var on_set_info: Callable
 var on_warm_scenes: Callable
 var on_update_drum: Callable
@@ -87,30 +82,6 @@ func on_stairs() -> bool:
 	return on_on_stairs.call()
 
 
-func has_drum() -> bool:
-	return live.has_drum()
-
-
-## Rules §8в.16в: the purchase's price of knob `key`.
-func price(key: StringName) -> int:
-	return live.price(key)
-
-
-## The purchases before the climb still to make.
-func climb_left() -> int:
-	return on_climb_left.call()
-
-
-## Rules §8и.5: the engineer's module bought.
-func buy_module() -> void:
-	on_buy_module.call()
-
-
-## Rules §8и.5: the doctor's health bought.
-func buy_hp() -> void:
-	on_buy_hp.call()
-
-
 ## The room's resident (null with none).
 func resident() -> Resident:
 	return on_resident.call()
@@ -119,16 +90,6 @@ func resident() -> Resident:
 ## The door's dark covers the start now.
 func covering() -> bool:
 	return on_covering.call()
-
-
-## The purchase of knob `key` made before this climb.
-func climb_spent(key: StringName) -> bool:
-	return on_climb_spent.call(key)
-
-
-## The purchase of knob `key` can be made now.
-func can_buy(key: StringName) -> bool:
-	return on_can_buy.call(key)
 
 
 ## The room's info as the director keeps it.

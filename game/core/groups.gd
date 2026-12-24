@@ -14,7 +14,6 @@ const ARENA := &"arena"
 const DRUM_CONTROLLER := &"drum_controller"
 ## The things on the floor the player takes with `interact`.
 const AUGMENT_PICKUPS := &"augment_pickups"
-const MODULE_PICKUPS := &"module_pickups"
 const NOTE_PICKUPS := &"note_pickups"
 const REWARD_PICKUPS := &"reward_pickups"
 const UPGRADE_PICKUPS := &"upgrade_pickups"

@@ -30,7 +30,7 @@ func cleanup() -> void:
 ## with `ids` put into chambers 2, 3 ...; in a fight, charged.
 func _stage(ids: Array[StringName] = []) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	for row: Array in [[&"run/rewards", 1.0], [&"psychosis/gain_scale", 1.0],
+	for row: Array in [[&"psychosis/gain_scale", 1.0],
 			[&"psychosis/start_accumulated", 0.0], [&"drum/cooldown", 6.0]]:
 		Tuning.add_modifier(SOURCE, row[0], Tuning.Op.SET, row[1])
 	_player = PLAYER_SCENE.instantiate() as Player

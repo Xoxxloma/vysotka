@@ -1,17 +1,12 @@
-## A talk in the basement in the game's own scene (rules §8и.3-5, §8н.14): E by the doctor opens the
-## window - her lines, then the purchase, «куплено», Esc ends it without the pause. Rules §8к.5, §8к.8:
-## in the shelter no game interface but «Убежище», the drum and psychosis in some talks, the door by E.
+## A talk in the basement in the game's own scene (rules §8и.3-4, §8н.14, §8л.5): E by the doctor opens the
+## window - her lines, then «E — улучшения · лом N», Esc ends it without the pause. Rules §8к.5, §8к.8: in the
+## shelter no game interface but «Убежище» (no drum in a talk either: nothing of it is bought there), the door by E.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const META := "user://test_basement_talk_meta.cfg"
 const SOURCE := &"test_basement_talk"
-
-
-## Rules §8л.4: the one-run purchases of §8и.5 are `meta/perks` 0's.
-func pinned() -> Dictionary:
-	return {&"run/basement": 1.0, &"meta/perks": 0.0}
 
 
 func cleanup() -> void:
@@ -28,9 +23,6 @@ func test_the_panel_of_a_talk() -> bool:
 	MetaStore.path = META
 	DirAccess.remove_absolute(META)
 	MetaStore.add_scrap(150)
-	Tuning.add_modifier(SOURCE, &"meta/hp_price", Tuning.Op.SET, 40.0)
-	Tuning.add_modifier(SOURCE, &"meta/hp_bonus", Tuning.Op.SET, 25.0)
-	Tuning.add_modifier(SOURCE, &"meta/purchases", Tuning.Op.SET, 2.0)
 	(load("res://main.gd") as GDScript).set(&"pending_seed", 7)
 	var scene := MAIN_SCENE.instantiate()
 	add_node(scene)
@@ -60,14 +52,11 @@ func test_the_panel_of_a_talk() -> bool:
 	check(not panel.line_text().is_empty(), "control: a line")
 	check_eq(panel.offer_text(), "", "§8н.14 no purchase in the lines")
 	await _to_choice(director.basement_talk())
-	check_eq(panel.offer_text(), "E — купить здоровье +25 · 40 лома", "§8и.5 the line of her purchase after the lines")
+	check_eq(panel.offer_text(), "E — улучшения · лом 150", "§8л.5 the line of her screen after the lines")
 	var box := panel.box_rect()
 	var screen := tree.root.get_visible_rect()
 	check(box.end.y <= screen.end.y and box.position.y > screen.size.y * 0.6, "at the bottom of the screen: %s in %s" % [box, screen.size])
 	check(absf(box.get_center().x - screen.get_center().x) < 2.0, "in its middle")
-	await _tap(&"interact")
-	check_eq(MetaStore.scrap(), 110, "E bought it")
-	check(panel.is_shown() and panel.offer_text() == "Здоровье +25 — куплено", "R-83 the talk goes on, the line says so: %s" % panel.offer_text())
 	# A real Esc: the talk takes it before the pause.
 	_key_event(&"pause", true)
 	await physics_frames(2)
@@ -107,7 +96,7 @@ func test_the_shelter_shows_none_of_the_game_hud() -> bool:
 		await _tap(&"interact")
 		check(director.talking_ally() == ally, "control: the talk to %s" % who)
 		await _to_choice(director.basement_talk())
-		_check_hud(hud, false, who != BasementAlly.TEACHER, "in the talk to %s" % who)
+		_check_hud(hud, false, false, "in the talk to %s" % who)
 		_key_event(&"pause", true)
 		await physics_frames(2)
 		_key_event(&"pause", false)

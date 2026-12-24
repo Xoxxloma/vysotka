@@ -1,6 +1,5 @@
 extends TestCase
-## The module table and the loot rule against docs/features/drum-brawl/design.md,
-## sections 3.1, 4 and 8.10.
+## The module table against docs/features/drum-brawl/design.md, sections 3.1 and 4.
 
 const LINES := preload("res://drum/module_lines.gd")
 
@@ -18,41 +17,12 @@ const RULES: Dictionary[StringName, Array] = {
 	&"rage": ["Ярость", "безумный", true, false],
 	&"rewind": ["Перемотка", "редкий", true, false],
 }
-const STARTERS: Array[StringName] = [&"wave", &"chain", &"stim"]
-## Drops per check. The 12 % band below is about five standard deviations for
-## the widest choice (eight modules) and more for the narrower ones.
-const DRAWS := 12000
 
 
 ## §8яс.14: step 1 (`upgrade/styles_step` 1; the game's is 2) - the test of step 1's caps, pool or chambers
 ## (§8яс.10: step 2 has no caps, its own cards and augments).
 func pinned() -> Dictionary:
 	return {&"upgrade/styles_step": 1.0}
-
-
-func _rng(seed_value: int) -> RandomNumberGenerator:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value
-	return rng
-
-
-## How often each module came out of DRAWS drops.
-func _drops(role: StringName, installed: Array[StringName], seed_value: int) -> Dictionary:
-	var rng := _rng(seed_value)
-	var counts: Dictionary[StringName, int] = {}
-	for i in DRAWS:
-		var id := ModuleDb.loot_for(role, installed, rng)
-		counts[id] = counts.get(id, 0) + 1
-	return counts
-
-
-func _check_even(counts: Dictionary, expected: Array[StringName], label: String) -> void:
-	check_eq(counts.size(), expected.size(), "%s: how many different modules drop" % label)
-	var share := float(DRAWS) / expected.size()
-	for id in expected:
-		var count: int = counts.get(id, 0)
-		check(absf(count - share) < share * 0.12, "%s: `%s` dropped %d of %d, expected about %d"
-			% [label, id, count, DRAWS, roundi(share)])
 
 
 func test_ten_modules_as_in_the_rules() -> bool:
@@ -88,60 +58,6 @@ func test_unknown_module() -> bool:
 	check(not ModuleDb.has(&"no_such_module"), "has() is false for an unknown id")
 	check(not ModuleDb.has(ModuleDb.NONE), "the empty id is not a module")
 	check(ModuleDb.has(&"wave"), "has() is true for a module")
-	return true
-
-
-func test_loot_follows_the_role() -> bool:
-	_check_even(_drops(&"brute", STARTERS, 11), [&"ram", &"uppercut"], "brute")
-	_check_even(_drops(&"support", STARTERS, 12), [&"casing", &"rewind"], "support")
-	_check_even(_drops(&"creep", STARTERS, 13), [&"arson", &"heartburst", &"rage"], "creep")
-	return true
-
-
-func test_loot_never_repeats_an_installed_module() -> bool:
-	var with_ram: Array[StringName] = [&"wave", &"chain", &"stim", &"ram"]
-	_check_even(_drops(&"brute", with_ram, 21), [&"uppercut"], "brute, ram installed")
-	var with_rage: Array[StringName] = [&"wave", &"rage", &"stim"]
-	_check_even(_drops(&"creep", with_rage, 22), [&"arson", &"heartburst"], "creep, rage installed")
-	var with_rewind: Array[StringName] = [&"rewind"]
-	_check_even(_drops(&"support", with_rewind, 23), [&"casing"], "support, rewind installed")
-	return true
-
-
-func test_loot_falls_back_to_any_missing_module() -> bool:
-	# The whole brute list is installed: anything the drum lacks, equally likely.
-	var brute_full: Array[StringName] = [&"wave", &"chain", &"stim", &"ram", &"uppercut"]
-	_check_even(_drops(&"brute", brute_full, 31),
-		[&"arson", &"casing", &"heartburst", &"rage", &"rewind"], "brute, list installed")
-	var creep_full: Array[StringName] = [&"arson", &"heartburst", &"rage", &"wave", &"chain", &"stim"]
-	_check_even(_drops(&"creep", creep_full, 32),
-		[&"ram", &"uppercut", &"casing", &"rewind"], "creep, list installed")
-	var support_full: Array[StringName] = [&"casing", &"rewind"]
-	_check_even(_drops(&"support", support_full, 33), [
-		&"wave", &"ram", &"uppercut", &"chain", &"arson", &"stim", &"heartburst", &"rage",
-	], "support, list installed")
-	return true
-
-
-func test_nothing_drops_when_every_module_is_installed() -> bool:
-	var rng := _rng(41)
-	for role: StringName in [&"creep", &"brute", &"support"]:
-		check_eq(ModuleDb.loot_for(role, ModuleDb.ids(), rng), ModuleDb.NONE,
-			"%s: all ten installed, nothing drops" % role)
-	check_eq(ModuleDb.NONE, &"", "the empty id means no module")
-	return true
-
-
-func test_loot_repeats_with_the_seed() -> bool:
-	var first: Array[StringName] = []
-	var second: Array[StringName] = []
-	var rng := _rng(51)
-	for i in 40:
-		first.append(ModuleDb.loot_for(&"creep", STARTERS, rng))
-	rng = _rng(51)
-	for i in 40:
-		second.append(ModuleDb.loot_for(&"creep", STARTERS, rng))
-	check_eq(first, second, "the same seed gives the same drops")
 	return true
 
 

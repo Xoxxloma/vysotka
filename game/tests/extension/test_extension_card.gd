@@ -31,8 +31,6 @@ func cleanup() -> void:
 
 ## A run director with the rewards on, its run begun, the hero a stub (as the cards' tests build it).
 func _build() -> void:
-	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	var arena := Arena.new()
 	add_node(arena)
 	var player := HeroStub.new()

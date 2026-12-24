@@ -67,7 +67,7 @@ func _level_of(index: int) -> Array:
 
 ## «Перемена» through the overlay: the rows, the pick, the choice's cards.
 func test_a_swap_s_cards_come_a_level_under() -> bool:
-	for pair: Array in [[&"run/tiers", 2.0], [&"run/start_tier", 2.0], [&"run/rewards", 1.0], [&"player/max_hp", 100000.0]]:
+	for pair: Array in [[&"run/tiers", 2.0], [&"run/start_tier", 2.0], [&"player/max_hp", 100000.0]]:
 		_knob(pair[0], pair[1])
 	MetaPerks.open_tier(2)
 	await _main(6741)
@@ -135,7 +135,6 @@ func test_the_moonshiner_s_cards_too() -> bool:
 
 ## An augmentations' choice: «Кинетик» held at 1 comes «ур. 1 → 2», a module not held «новая».
 func test_an_augment_s_card_says_its_level() -> bool:
-	_knob(&"run/rewards", 1.0)
 	await _main(6743)
 	var drum: DrumController = _scene.get(&"drum")
 	check(drum != null and drum.is_enabled(), "control: the rewards' drum")
@@ -159,7 +158,6 @@ func test_an_augment_s_card_says_its_level() -> bool:
 ## «Утилизатор» level 3: a creep the hero's blow sent into the shaft - the run's scrap +1;
 ## at level 2 none.
 func test_the_utilizer_s_scrap_goes_to_the_run() -> bool:
-	_knob(&"run/rewards", 1.0)
 	_knob(&"reward/scavenger", 0.0)
 	_knob(&"wave/spawn_telegraph", 0.0)
 	await _main(6744)

@@ -9,7 +9,7 @@ const CHUTE := &"trash_chute_fall"
 const LANDS_SEC := 2.4
 const LANDS_SLACK := 0.1
 const RUN := {
-	&"run/tiers": 2.0, &"run/rewards": 1.0,
+	&"run/tiers": 2.0, 
 	&"run/start_tier": 1.0, &"run/start_at_boss": 1.0, &"boss/intro": 0.0,
 	&"boss/own_moves": 0.0, &"boss/switch_sec_1": 1000.0,
 	&"wave/spawn_telegraph": 0.0,

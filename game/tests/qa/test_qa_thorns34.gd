@@ -4,7 +4,7 @@
 extends "res://tests/qa/qa_base.gd"
 
 const CALM := {
-	&"run/rewards": 1.0, &"player/max_hp": 100000.0,
+	&"player/max_hp": 100000.0,
 	&"brute/damage": 0.0, &"shooter/bottle_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
 	&"creep/hp": 100000.0, &"shooter/hp": 100000.0, &"module/lunge/speed": 1000.0,
 }

@@ -411,7 +411,6 @@ func test_the_pause_shows_the_steps_table() -> bool:
 	_root_size = tree.root.size
 	tree.root.size = Vector2i(1600, 900)
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	var controller := DrumController.new()
 	add_node(controller)
 	var rng := RandomNumberGenerator.new()

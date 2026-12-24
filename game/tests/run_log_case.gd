@@ -184,10 +184,5 @@ func _number(value: Variant) -> float:
 	return float(value) if value is float or value is int else NAN
 
 
-## A module of `id` falls in the room.
-func _drop(id: StringName) -> void:
-	Events.module_dropped.emit(id)
-
-
 func cleanup() -> void:
 	super.cleanup()

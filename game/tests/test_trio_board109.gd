@@ -7,7 +7,7 @@ const DOWN := &"LED_BOSS1_DOWN"
 const DOWN_TEXT := "ДЕЖУРНАЯ ПО ЯРУСУ ВЫБЫЛА · ПРИЁМ ОКОНЧЕН"
 const MAX_SIGNS := 60
 const RUN := {
-	&"run/tiers": 2.0, &"run/rewards": 1.0,
+	&"run/tiers": 2.0, 
 	&"run/start_tier": 1.0, &"run/start_at_boss": 1.0, &"boss/intro": 0.0,
 	&"boss/own_moves": 0.0, &"boss/switch_sec_1": 1000.0,
 	&"wave/spawn_telegraph": 0.0,

@@ -5,7 +5,6 @@ extends TestCase
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const COOLDOWN := 6.0
 const KNOBS: Dictionary[StringName, float] = {
-	&"run/rewards": 1.0,
 	&"drum/cooldown": COOLDOWN,
 	&"drum/cooldown_scale": 1.0,
 	&"drum/enabled": 1.0,
@@ -59,11 +58,10 @@ func _remember_bases() -> void:
 	for key in keys:
 		_bases_was[key] = Tuning.base(key, 0.0) if Tuning.has_key(key) else null
 
-func _drum(rewards: float = 1.0, seed_value: int = 1) -> DrumController:
+func _drum(seed_value: int = 1) -> DrumController:
 	_remember_bases()
 	for key: StringName in KNOBS:
 		Tuning.set_value(key, KNOBS[key])
-	Tuning.set_value(&"run/rewards", rewards)
 	var controller := DrumController.new()
 	add_node(controller)
 	LoopDrum.start(controller, seed_value)
@@ -81,7 +79,6 @@ func _shot(controller: DrumController) -> Dictionary:
 
 
 func _after() -> void:
-	Tuning.set_value(&"run/rewards", 1.0)
 	Tuning.set_value(&"psychosis/gain_scale", 1.0)
 
 
@@ -105,7 +102,7 @@ func test_the_run_starts_with_the_wave_alone_in_six() -> bool:
 	return true
 
 
-func test_no_tax_and_no_rewards_with_rewards_off() -> bool:
+func test_no_misfire_tax() -> bool:
 	# §8б.2: no misfire tax even with the knob up.
 	var controller := _drum()
 	Tuning.set_value(&"drum/misfire_per_strong", 1.0)
@@ -115,9 +112,6 @@ func test_no_tax_and_no_rewards_with_rewards_off() -> bool:
 		_shot(controller)
 	check_eq(recorder.modules.size(), 4, "§8б.2 no tax: every module went off")
 	Tuning.set_value(&"drum/misfire_per_strong", 0.0)
-	# `run/rewards` 0: no rewards' drum.
-	var old := _drum(0.0)
-	check(not old.rewards(), "rewards 0: not the rewards' drum")
 	_after()
 	return true
 

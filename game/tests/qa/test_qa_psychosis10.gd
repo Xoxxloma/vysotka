@@ -3,10 +3,7 @@
 ## the rests, her death, the scrap by psychosis (§8яу.10); the room's record (17, §8яу.33).
 extends "res://tests/qa/qa_base.gd"
 
-## §8а.14а «Перед подъёмом»: the one-run buy of meta/perks 0 (§8л.4), in a run with no basement (§8з: the buys moved there).
-const BEFORE_THE_CLIMB := {&"meta/shop": 1.0, &"meta/perks": 0.0, &"run/basement": 0.0}
 const LOOP := {
-	&"run/rewards": 1.0,
 	&"wave/spawn_telegraph": 0.0,
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"player/max_hp": 100000.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"brute/hp": 100000.0,
@@ -560,79 +557,4 @@ func test_the_record_of_the_loop() -> bool:
 	check_eq(int(tier.get("overclocked_shots", -1)), 1, "§8яу.33 the tier's overclocked shots: 1")
 	check_eq(int(tier.get("swings_hit", -1)), 3, "§8c.17 the tier's swings that hit: 3")
 	await finish()
-	return true
-
-
-var META_PATH: String = qa_meta_path("psychosis10")
-
-
-func _use_test_meta(scrap: int) -> void:
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
-	MetaStore.path = META_PATH
-	MetaStore.add_scrap(scrap)
-
-
-func _drop_test_meta() -> void:
-	MetaStore.path = ""
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
-
-
-## §8яу.5: the module bought before the climb is never overclocked - not even with every card of a choice
-## overclocked (aug/overclock_t1 1).
-func test_the_bought_module_is_never_overclocked() -> bool:
-	_use_test_meta(100)
-	await start_main(10577, LOOP.merged(BEFORE_THE_CLIMB.merged({&"aug/overclock_t1": 1.0, &"aug/overclock_t2": 1.0}), true))
-	no_hit_stop()
-	await physics_frames(3)
-	check(director.services.purchases.buy_module(), "control: a module bought before the climb")
-	await physics_frames(3)
-	if (overlay.screen(&"chamber") as ChamberChoiceScreen).is_open():
-		await press_key(KEY_2)
-		await physics_frames(3)
-	var ids: Array[StringName] = drum.drum.module_ids()
-	check_eq(ids.size(), 2, "control: the wave and the bought module in the drum: %s" % [ids])
-	for id in ids:
-		check(not drum.drum.is_overclocked(id) or ModuleDb.always_overclocked(id), "§8яу.5 %s: the start's and the bought one plain" % id)
-	await finish()
-	_drop_test_meta()
-	return true
-
-
-## 16v: `meta/purchases` 2 - before the climb both things, the
-## module at `meta/module_price` 60 and the health at `meta/hp_price` 40, 100 of scrap
-## spent; a second module not; the default 1 - one thing only.
-func test_both_things_before_the_climb_with_two_purchases() -> bool:
-	for purchases: float in [2.0, 1.0]:
-		# 200: after both (100) still enough for another module (60) - only the rule stops it.
-		_use_test_meta(200)
-		await start_main(10578, LOOP.merged(BEFORE_THE_CLIMB.merged({&"meta/purchases": purchases, &"meta/module_price": 60.0, &"meta/hp_price": 40.0}), true))
-		no_hit_stop()
-		await physics_frames(3)
-		var scrap := MetaStore.scrap()
-		check(director.services.purchases.buy_module(), "control: a module bought")
-		await physics_frames(3)
-		if (overlay.screen(&"chamber") as ChamberChoiceScreen).is_open():
-			await press_key(KEY_2)
-			await physics_frames(3)
-		check_eq(scrap - MetaStore.scrap(), 60, "§8c.16v the module for 60")
-		if purchases > 1.5:
-			# A purchase left and the scrap for it: a second module still not - each thing once.
-			check(not director.services.purchases.buy_module(), "§8c.16v each thing once: no second module")
-			await physics_frames(3)
-			if (overlay.screen(&"chamber") as ChamberChoiceScreen).is_open():
-				await press_key(KEY_3)
-				await physics_frames(3)
-			check_eq(scrap - MetaStore.scrap(), 60, "§8c.16v nothing spent on a second module")
-		# The bought health is an ADD on `player/max_hp`, which this suite SETs: the
-		# answer and the scrap spent show the purchase.
-		var second: bool = director.services.purchases.buy_hp()
-		await physics_frames(3)
-		if purchases > 1.5:
-			check(second, "§8c.16v meta/purchases 2: the health too")
-			check_eq(scrap - MetaStore.scrap(), 100, "§8c.16v the health for 40: 100 spent")
-		else:
-			check(not second, "§8a.14a meta/purchases 1: one thing only")
-			check_eq(scrap - MetaStore.scrap(), 60, "§8a.14a nothing more spent")
-		await finish()
-		_drop_test_meta()
 	return true

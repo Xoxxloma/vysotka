@@ -106,7 +106,6 @@ func run(
 	Events.player_fell.connect(_on_player_fell)
 	Events.player_swung.connect(_on_player_swung)
 	Events.drum_fired.connect(_on_drum_fired)
-	Events.module_resolved.connect(_on_module_resolved)
 	Events.door_taken.connect(_on_door_taken)
 	Events.enemy_died.connect(_on_enemy_died)
 	var main_script: GDScript = load("res://main.gd")
@@ -137,7 +136,6 @@ func run(
 	Events.player_fell.disconnect(_on_player_fell)
 	Events.player_swung.disconnect(_on_player_swung)
 	Events.drum_fired.disconnect(_on_drum_fired)
-	Events.module_resolved.disconnect(_on_module_resolved)
 	Events.door_taken.disconnect(_on_door_taken)
 	Events.enemy_died.disconnect(_on_enemy_died)
 	if _failures.is_empty() and _runs_won != seeds.size():
@@ -150,9 +148,9 @@ func run(
 	if _failures.is_empty() and not seeds.is_empty() and _doors_total.get(Door.KIND_NEXT, 0) == 0 and Tuning.f(&"run/start_at_host", 0.0) < 0.5:
 		_failures.append("no door was walked through")
 	if _failures.is_empty():
-		print("SOAK DONE healed=%d raw=%d runs_won=%d rooms=%d punches=%d dashes=%d shots=%d shaft_kills=%d env_kills=%d pickups=%d rests=%d upgrades=%d augments=%d strikes=%d" % [
+		print("SOAK DONE healed=%d raw=%d runs_won=%d rooms=%d punches=%d dashes=%d shots=%d shaft_kills=%d env_kills=%d rests=%d upgrades=%d augments=%d strikes=%d" % [
 			seeds.size(), raw_seeds.size(), _runs_won, _rooms_total, _punches, _dashes, _shots_total,
-			_shaft_kills_total, _env_kills_total, _pickups_total, _doors_total.get(Door.KIND_REST, 0),
+			_shaft_kills_total, _env_kills_total, _doors_total.get(Door.KIND_REST, 0),
 			_upgrades_taken, _augments_taken, _strikes_total,
 		])
 		return true
@@ -196,7 +194,6 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 	_hits = 0
 	_hits_by = {}
 	_shots = {}
-	_resolved = {}
 	_doors = {}
 	_strikes = 0
 	_stuck_notes = []
@@ -254,8 +251,6 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 			RunDirector.State.INSTALL:
 				_release_all()
 				_answer_install(director, drum)
-			RunDirector.State.PREPARE:
-				_skip_climb()
 			RunDirector.State.CHOOSE:
 				_release_all()
 				_take_cards(director)
@@ -267,10 +262,10 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 			_:
 				_release_all()
 		if outcome == "" and room_time > _limit(director):
-			_failures.append("seed %d (%s): room %s (%s) not finished in %d s, state %s; player at %s; alive: %s; modules: %s; doors: %s" % [
+			_failures.append("seed %d (%s): room %s (%s) not finished in %d s, state %s; player at %s; alive: %s; doors: %s" % [
 				run_seed, mode, place, director.room_info().layout, int(_limit(director)),
 				RunDirector.State.find_key(director.state), player.global_position.snappedf(0.1),
-				_describe_enemies(waves, player), _describe_pickups(director), _describe_doors(arena),
+				_describe_enemies(waves, player), _describe_doors(arena),
 			])
 			outcome = "stuck in %s" % place
 	if room_time > longest:
@@ -284,10 +279,10 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 		_runs_won += 1
 	elif healed and not outcome.begins_with("stuck"):
 		_failures.append("seed %d: the healed bot %s" % [run_seed, outcome])
-	print("seed %d (%s, %s): %s, rooms %d, fight time %.0f s, longest room %s %.0f s, hits taken %d %s, falls %d, hp left %d, kills %d (%s), creep windups met %d dodged %d, strikes %d, shots %d %s, modules %s, doors %s, scrap %d" % [
+	print("seed %d (%s, %s): %s, rooms %d, fight time %.0f s, longest room %s %.0f s, hits taken %d %s, falls %d, hp left %d, kills %d (%s), creep windups met %d dodged %d, strikes %d, shots %d %s, doors %s, scrap %d" % [
 		run_seed, mode, ("%s " % _style if _style != &"" else "") + "strike", outcome, rooms_done, run_time, longest_room, longest,
 		_hits, _hits_by, _falls, roundi(health.hp), _sum(_kills), _describe_kills(), _met, _dodged, _strikes, _sum(_shots), _shots,
-		_resolved, _doors, director.run.scrap,
+		_doors, director.run.scrap,
 	])
 
 

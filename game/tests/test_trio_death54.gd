@@ -12,7 +12,7 @@ const LYING_HEAD := 1.0
 const TROPHY_OFF := 0.8
 const TROPHY_NEAR := 4.0
 const RUN := {
-	&"run/tiers": 2.0, &"run/rewards": 1.0,
+	&"run/tiers": 2.0, 
 	&"run/start_tier": 1.0, &"run/start_at_boss": 1.0, &"boss/intro": 0.0,
 	&"boss/own_moves": 0.0, &"boss/switch_sec_1": 1000.0,
 	&"wave/spawn_telegraph": 0.0,

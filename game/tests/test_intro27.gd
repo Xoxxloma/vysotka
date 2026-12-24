@@ -8,7 +8,7 @@ const MAIN_SCENE := preload("res://main.tscn")
 
 func pinned() -> Dictionary:
 	# The comics on (TestCase pins them off: the old tests see no «Вступление»).
-	return {&"run/basement": 1.0, &"story/intro": 1.0, &"story/comics": 1.0, &"meta/shop": 0.0}
+	return {&"run/basement": 1.0, &"story/intro": 1.0, &"story/comics": 1.0}
 
 
 func cleanup() -> void:

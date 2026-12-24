@@ -9,7 +9,6 @@ const DIAL := preload("res://ui/dial_chamber.gd")
 const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
 const SOURCE := &"test_dial_chamber43"
 const KNOBS: Dictionary[StringName, float] = {
-	&"run/rewards": 1.0,
 	&"drum/cooldown": 6.0,
 	&"drum/enabled": 1.0,
 	&"drum/misfire_per_strong": 0.0,

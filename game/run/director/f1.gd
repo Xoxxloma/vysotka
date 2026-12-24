@@ -67,7 +67,6 @@ func _start_host() -> void:
 	info.tier_room = 1
 	info.tier_rooms = 1
 	port.set_info(info)
-	port.reseed_loot()
 	port.to_state(LIVE.State.FIGHT)
 	room_started.emit(port.room_info())
 	port.waves().start([wave] as Array[WaveDef], arena, hero, run.rng(RunState.STREAM_SPAWNS))

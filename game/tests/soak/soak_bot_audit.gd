@@ -1,5 +1,5 @@
 ## Soak bot, its audit: what the run did to the hero and what the hero did - hits, dashes, punches, shots,
-## kills by source, doors, modules - counted from the game's signals and told in the seed's line.
+## kills by source, doors - counted from the game's signals and told in the seed's line.
 extends RefCounted
 
 const KILL_KINDS: Array[StringName] = [HitInfo.KIND_MELEE, HitInfo.KIND_THROW, HitInfo.KIND_DRUM]
@@ -8,7 +8,6 @@ var _punches: int = 0
 ## Counters of the run in progress.
 var _hits: int = 0
 var _shots: Dictionary[StringName, int] = {}
-var _resolved: Dictionary[StringName, int] = {}
 var _doors: Dictionary[StringName, int] = {}
 var _doors_total: Dictionary[StringName, int] = {}
 ## Kills of the run in progress by the kind of the last hit, and those down the shaft.
@@ -24,7 +23,6 @@ var _env_kills_total: int = 0
 ## Falls of the hero over an edge this run (rules §2.13, D-040).
 var _falls: int = 0
 var _shots_total: int = 0
-var _pickups_total: int = 0
 ## Hits taken in the run in progress by the role of who dealt them.
 var _hits_by: Dictionary[StringName, int] = {}
 func _on_player_hit(hit: HitInfo) -> void:
@@ -51,11 +49,6 @@ func _on_drum_fired(result: ShotResult) -> void:
 	var outcome: StringName = result.outcome
 	_shots[outcome] = _shots.get(outcome, 0) + 1
 	_shots_total += 1
-
-
-func _on_module_resolved(_id: StringName, action: StringName, _chamber: int) -> void:
-	_resolved[action] = _resolved.get(action, 0) + 1
-	_pickups_total += 1
 
 
 ## A strong strike landed.
@@ -108,13 +101,6 @@ func _describe_enemies(waves: WaveDirector, player: Node3D) -> String:
 		parts.append("%s [%s, %s] at %s (%.1f m from the player, state %s, hp %s)" % [enemy.name, (enemy.get_script() as Script).resource_path.get_file() if enemy.get_script() != null else "?",
 			enemy.get(&"role"), enemy.global_position.snappedf(0.1), enemy.global_position.distance_to(player.global_position), enemy.get(&"state"),
 			"%.0f/%.0f" % [health.hp, health.max_hp] if health != null else "?"])
-	return "; ".join(parts) if not parts.is_empty() else "none"
-
-
-func _describe_pickups(director: RunDirector) -> String:
-	var parts := PackedStringArray()
-	for pickup in director.get_pickups():
-		parts.append("%s at %s" % [pickup.module_id, pickup.global_position.snappedf(0.1)])
 	return "; ".join(parts) if not parts.is_empty() else "none"
 
 

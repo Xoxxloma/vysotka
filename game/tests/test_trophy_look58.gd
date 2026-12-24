@@ -39,7 +39,6 @@ func _knob(key: StringName, value: float) -> void:
 ## `ids` in their slots; in a fight.
 func _stage(ids: Array[StringName]) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	_knob(&"run/rewards", 1.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	_player.set_aim_override(AHEAD)

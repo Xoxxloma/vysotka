@@ -64,7 +64,7 @@ func _stage(drum: bool = false) -> void:
 	_player.health.set_max_hp(100000.0)
 	if not drum:
 		return
-	for row: Array in [[&"drum/enabled", 1.0], [&"run/rewards", 1.0], [&"psychosis/start_accumulated", 0.0],
+	for row: Array in [[&"drum/enabled", 1.0], [&"psychosis/start_accumulated", 0.0],
 			[&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0]]:
 		_knob(row[0], row[1])
 	var holder := Node.new()

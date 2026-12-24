@@ -1,6 +1,6 @@
 ## Rules §8б.21: the shared screen of cards (an upgrade, an augmentation) - the frame by kind, the name in «ёлочки» on
 ## one line, an augmentation's «активная» / «пассивная — занимает камору, осечка»; 1-N choose, X the extra answer, Space
-## and Esc nothing. §8б: the rewards' drum of the loop with `run/rewards`.
+## and Esc nothing. §8б: the rewards' drum of the loop.
 extends TestCase
 
 const CARD_OFFER := preload("res://run/director/card_offer.gd")
@@ -169,16 +169,13 @@ func test_a_line_keeps_its_dash_unit_and_last_word_together() -> bool:
 	return true
 
 
-## Rules §8б: the loop's drum is the rewards' one with `run/rewards` 1 (the default); 0 switches the rewards off (§8а).
-func test_the_rewards_of_8b_hold_with_run_rewards_1() -> bool:
-	TierRewards.register()
-	var before := Tuning.base(&"run/rewards", 1.0)
-	for on: bool in [true, false]:
-		Tuning.set_value(&"run/rewards", 1.0 if on else 0.0)
-		var controller := DrumController.new()
-		add_node(controller)
-		LoopDrum.start(controller, 1)
-		check(controller.is_enabled(), "control: the loop")
-		check_eq(controller.rewards(), on, "§8б run/rewards %d: the rewards' drum %s" % [int(on), "on" if on else "off"])
-	Tuning.set_value(&"run/rewards", before)
+## Rules §8б: the loop's drum is the rewards' one once a run started it - the wave alone (§8б.5).
+func test_the_drum_of_a_run_is_the_rewards_one() -> bool:
+	var controller := DrumController.new()
+	add_node(controller)
+	check(not controller.rewards(), "not started: no drum of a run")
+	LoopDrum.start(controller, 1)
+	check(controller.is_enabled(), "control: the loop")
+	check(controller.rewards(), "§8б started: the rewards' drum")
+	check_eq(controller.drum.module_ids(), [&"wave"] as Array[StringName], "§8б.5 the wave alone")
 	return true

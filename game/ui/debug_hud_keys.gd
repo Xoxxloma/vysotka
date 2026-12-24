@@ -38,14 +38,10 @@ const MAIN_KEYS: Array = [
 		[&"tier/elites", "элиток"], [&"tier/forks", "развилок"], [&"tier/rest_heal", "отдых: лечение"],
 		[&"tier/count_scale", "крипов ×"], [&"path/stairs_enemies", "лестница: крипов ×"],
 		[&"path/vent_enemies", "вентиляция: крипов ×"], [&"run/start_tier", "старт: ярус"], [&"run/start_draws", "старт: карт сразу"], [&"run/start_augments", "старт: модулей сразу"],
-		[&"reward/heal", "награда: лечение"], [&"reward/scrap", "награда: лом"],
-		[&"reward/max_hp", "награда: +здоровье"], [&"reward/punch", "награда: +кулаки (доля)"],
-		[&"reward/psychosis", "награда: −психоз"], [&"reward/drum_cooldown", "награда: −перезарядка (доля)"],
 		# §8ян.7: the caps at upgrade/power 1 - in the run × and ÷ the power.
 		[&"reward/punch_max", "кулаки: потолок при силе 1"],
 		[&"reward/drum_cooldown_min", "перезарядка: не меньше при силе 1, с"],
-		[&"reward/psychosis_from", "−психоз в выборе от"], [&"reward/module_scrap", "лом за лишний модуль"],
-		[&"path/stairs_scrap", "лестница: лом ×"], [&"path/vent_rewards", "вентиляция: награды ×"],
+		[&"reward/module_scrap", "лом за лишний модуль"],
 	]],
 	["Разрушаемость", [
 		[&"break/cover_hits", "укрытие: тяжёлых ударов"], [&"break/throw_bonus", "бросок в укрытие: урон ×"],
@@ -54,7 +50,7 @@ const MAIN_KEYS: Array = [
 	]],
 	# §8л.8: the lasting purchases - the switches and the effects.
 	["Мета", [
-		[&"meta/perks", "постоянные покупки (0 — прежние)"], [&"meta/enabled", "купленное действует"],
+		[&"meta/enabled", "купленное действует"],
 		[&"meta/unlock_stage", "этап карт и дома (−1 — по сохранению)"], [&"level/risk_step", "риск и лестница: карта выше на"],
 		[&"meta/health/hp", "здоровье: + за ступень"], [&"meta/rest/heal", "отдых: + за ступень"],
 		[&"meta/guard/cut_1", "защита: ступень 1"], [&"meta/guard/cut_2", "защита: ступень 2"],

@@ -1,12 +1,8 @@
 ## Task 6, the playtest record of the tier (the lead's list): the run log's
 ## "tier" and PlaytestExport's tier summary - the tier's time and each room's
 ## type, the player's path and where its place came from (R-36); the forks
-## (offered, taken); the rewards (offered, taken); the scrap of the run and the
-## meta file; the modules (after the author's review and the critic's: each
-## one's fate - put in, scrap or not picked up - its chamber, what was there, how
-## far from the hammer; the seconds from its drop to E and on its screen; the
-## room of the first install), the purchase before the climb kept apart; each
-## room's share of the drum's misfires; the death (room, type, wave); the boss
+## (offered, taken); the rewards taken (a room's scrap, §8б.17); the scrap of the run and the
+## meta file; each room's share of the drum's misfires; the death (room, type, wave); the boss
 ## (time, damage to the hero by personality, changes; task 7, rules §7а.11: the
 ## seconds of each phase, her damage by turn, the hero's by her attack, the
 ## shield's breaks by cause, the windows for punishing and the hits in them, the
@@ -23,13 +19,12 @@ const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const HUNDREDTHS := preload("res://core/hundredths.gd")
 
 
-## Rules §8л.4: the screen before the climb and its purchases are `meta/perks` 0's.
 ## The record of §8ж.6 by the tables of §8ж.1 (its counts quote them): tier 1's
 ## brutes as the table has them (§8ям.12б's roles/brute_share 2 is test_brute_share31's).
 ## §8ян.7: the catalog's numbers and lines are at power 1 (`upgrade/power` 1; the game's x1.5, the lines by
 ## the knob) - the test of the catalog's; the power itself - test_upgrade_power33, test_qa_power33.
 func pinned() -> Dictionary:
-	return {&"meta/perks": 0.0, &"roles/brute_share": 1.0, &"upgrade/power": 1.0}
+	return {&"roles/brute_share": 1.0, &"upgrade/power": 1.0}
 
 var _director: RunDirector
 var _waves: WaveDirector
@@ -59,24 +54,15 @@ func cleanup() -> void:
 	Upgrades.clear()
 
 
-## `shop_scrap` 0 or more: the screen before the climb, with that much scrap. The game's
-## drum, the loop; `rewards`: the rewards of §8б (`run/rewards`), else §8а's.
-## `soft_start` false: §8ят off for a test whose tables or fork lie past it.
-func _build(shop_scrap: int = -1, rewards: bool = false, soft_start: bool = true) -> void:
+## The game's drum, the loop, the rewards of §8б. `soft_start` false: §8ят off for a test whose tables or fork lie
+## past it.
+func _build(soft_start: bool = true) -> void:
 	if not soft_start:
 		Tuning.add_modifier(SOURCE, &"tier/soft_rooms", Tuning.Op.SET, 0.0)
 	MetaStore.path = META
 	DirAccess.remove_absolute(META)
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0 if rewards else 0.0)
-	# No screen before the climb (§8а.14а): the run starts in room 1.
-	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
-	if shop_scrap >= 0:
-		MetaStore.add_scrap(shop_scrap)
-		Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 1.0)
-		# Rules §8з: a run with the basement buys there - the screen before the climb is a run's without it.
-		Tuning.add_modifier(SOURCE, &"run/basement", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/clear_beat", Tuning.Op.SET, 0.0)
 	_arena = Arena.new()
@@ -146,7 +132,7 @@ func test_the_tiers_waves_keep_the_knobs_of_pressure() -> bool:
 ## Rules §8в.15 (R-52): a fight of the second half brings 1-2 kamikazes or jumpers in its last wave - their own scenes.
 func test_the_late_specials_come_in_the_last_wave() -> bool:
 	# §8ят.2: the soft start puts creeps in the brutes' and the specials' places - these tables are past it.
-	await _build(-1, false, false)
+	await _build(false)
 	# §8ям: a decree changes its room's waves - these are the plain rooms' (the decrees: test_decree_*).
 	Tuning.add_modifier(SOURCE, &"decree/enabled", Tuning.Op.SET, 0.0)
 	var plan := _director.plan()
@@ -192,9 +178,9 @@ func test_the_record_of_the_guards_broken() -> bool:
 
 
 func test_the_record_of_a_tier() -> bool:
-	# §8ят.1: a fork changes no soft room - the record's first fork (the stairs' skirmish and its choice) as before it.
-	await _build(-1, false, false)
-	# A fight on the stairs, cleared: its choice of three, one taken; the fork after it.
+	# §8ят.1: a fork changes no soft room - the record's first fork as before it.
+	await _build(false)
+	# A fight on the stairs, cleared: its scrap; the fork after it.
 	var plan := _director.plan()
 	var fork_room := -1
 	for room in range(1, plan.size() + 1):
@@ -210,47 +196,11 @@ func test_the_record_of_a_tier() -> bool:
 	_director.start_room()
 	await physics_frames(3)
 	await _clear()
-	var rewards := _director.get_rewards()
-	var offered_count := rewards.size()
-	var taken_kind := &""
-	if not rewards.is_empty():
-		taken_kind = rewards[0].reward
-		rewards[0].taken.emit(rewards[0])
 	for door in _arena.get_doors():
 		if door.is_open() and door.kind == Tiers.VENT:
 			door.entered.emit(Tiers.VENT)
-	await physics_frames(3)
-	# Three elite rooms: a module put in over another (picked up 1 s on, its
-	# screen open a moment), one to scrap, one left lying.
-	var picked := &""
-	var chamber := -1
-	var replaced := &""
-	var hammer := 0
-	var install_room := 0
-	for fate: String in ["installed", "scrap", "not_picked"]:
-		await _enter(Tiers.ELITE)
-		await _clear()
-		await seconds(1.0)
-		if _director.get_pickups().is_empty() or fate == "not_picked":
-			continue
-		var pickup := _director.get_pickups()[0]
-		var id := pickup.module_id
-		pickup.picked.emit(pickup)
-		await physics_frames(1)
-		if fate == "installed":
-			picked = id
-			for index in _drum.drum.chamber_count():
-				if _drum.drum.module_at(index) != ModuleDb.NONE and _drum.can_install(index, id):
-					chamber = index
-					break
-			replaced = _drum.drum.module_at(chamber)
-			hammer = _drum.drum.hammer
-			install_room = int(_director.room_info().room)
-			OS.delay_msec(200)
-			_director.install_carried(id, chamber)
-		else:
-			_director.services.purchases.scrap_carried()
-		await physics_frames(2)
+	# The door's dark (§8ю.4) over and the vents' room built before the boss's room is entered.
+	await seconds(1.0)
 	# The boss: two blows as the cook, a change, one as the cleaner, her fall.
 	await _enter(Tiers.BOSS)
 	await physics_frames(5)
@@ -278,36 +228,12 @@ func test_the_record_of_a_tier() -> bool:
 			fork_record = room
 	check(fork_record.get("tier_type", "") == String(plan.type_of(fork_room)) and fork_record.get("path", "") == "stairs", "a room's type and the path chosen: %s" % [fork_record.get("tier_type", ""), ])
 	check(str(fork_record.get("place_path", "")) != "", "and where its place came from")
-	# The forks and the rewards.
+	# The forks and the room's scrap (§8б.17).
 	var forks: Array = tier.get("forks", [])
 	check(not forks.is_empty() and (forks[0]["offered"] as Array).size() >= 2 and forks[0]["taken"] == "vent", "the fork: what was offered, the vents taken: %s" % [forks])
 	var items: Array = tier.get("rewards", [])
-	var choice_item: Dictionary = {}
-	for item: Dictionary in items:
-		if not (item["offered"] as Array).is_empty():
-			choice_item = item
-	check((choice_item.get("offered", []) as Array).size() == offered_count and offered_count == 3, "the stairs' choice of three offered: %s" % [choice_item])
-	check(choice_item.get("taken", "") == String(taken_kind), "and the one taken")
+	check(items.any(func(item: Dictionary) -> bool: return item["taken"] == "scrap" and int(item["room"]) > 0), "§8б.17 the cleared room's scrap taken: %s" % [items])
 	check(tier.has("scrap_run") and tier.has("scrap_meta"), "the scrap of the run and the meta file")
-	# The modules: each one's fate (the critic's list after the author's review).
-	var modules: Dictionary = tier.get("modules", {})
-	var module_items: Array = modules.get("items", [])
-	check_eq(module_items.size(), 3, "three modules dropped: %s" % [module_items])
-	check(chamber >= 0, "control: one put in over another")
-	if module_items.size() == 3 and chamber >= 0:
-		var first: Dictionary = module_items[0]
-		check_eq(first["module"], String(picked), "the first: %s" % picked)
-		check_eq(first["source"], "elite", "of an elite")
-		check_eq(first["outcome"], "installed", "put in")
-		check_eq(int(first["chamber"]), chamber + 1, "into its chamber")
-		check_eq(first["replaced"], String(replaced), "over what was there")
-		check_eq(int(first["from_hammer"]), posmod(chamber - hammer, _drum.drum.chamber_count()), "chambers from the hammer (a drum fired in order)")
-		check(float(first["pick_sec"]) >= 0.9, "seconds from its drop to E: %s" % first["pick_sec"])
-		check(float(first["screen_sec"]) >= 0.15, "seconds on its screen: %s" % first["screen_sec"])
-		check_eq(module_items[1]["outcome"], "scrap", "the second to scrap")
-		check(float(module_items[1]["screen_sec"]) >= 0.0, "its screen's seconds too")
-		check_eq(module_items[2]["outcome"], "not_picked", "the third left lying")
-	check_eq(int(modules.get("first_install_room", 0)), install_room, "the room of the first install")
 	# The boss.
 	var boss_record: Dictionary = tier.get("boss", {})
 	check_near(float(boss_record["damage_by_persona"].get("cook", 0.0)), 20.0, "the cook's blows", 0.01)
@@ -318,30 +244,20 @@ func test_the_record_of_a_tier() -> bool:
 	var record := PlaytestExport.summary(snapshot)
 	var summary: Dictionary = record.get("tier", {})
 	check(summary.get("forks_taken", "") == "vent", "the record: the way taken")
-	var summed: Dictionary = summary.get("modules", {})
-	check_eq([summed.get("dropped"), summed.get("installed"), summed.get("scrapped"), summed.get("not_picked")], [3, 1, 1, 1], "the record: dropped, put in, scrap, left")
-	check(float(summed.get("pick_sec_mean", -1.0)) >= 0.9, "the record: the mean seconds to E")
-	check(float(summed.get("screen_sec_mean", -1.0)) >= 0.0, "the record: the mean seconds on the screen")
-	check_eq(int(summed.get("first_install_room", 0)), install_room, "the record: the first install's room")
-	var detail := "%s@%d<%s+%d" % [picked, chamber + 1, replaced, posmod(chamber - hammer, _drum.drum.chamber_count())]
-	check(str(summed.get("detail", "")).begins_with(detail), "the record: %s in the detail: %s" % [detail, summed.get("detail")])
 	check(record["rooms"][0].has("misfire_share"), "the record's rooms: the drum's misfire share")
 	check_eq(summary["boss"]["switches"], 1, "the record: the boss's changes")
 	check_near(float(summary["boss"]["damage_by_persona"]["concierge"]), 0.0, "every personality there, the concierge 0", 0.001)
-	check_eq(int(summary["rewards"]["offered"]), 1, "the record: one choice offered")
 	check_eq(str(record["rooms"][0].get("path", "-")) != "-", true, "the record's rooms: their path")
 	return true
 
 
-## Rules §8а.14а (the critic): what was bought before the climb, and the scrap
-## there was, apart from the elites' modules.
 ## Rules §8ж.6 (task 14): every room the hero's health as he came in and as he
 ## left (the room in progress: now), its kills by role; the tier its kills, all
 ## and by role, the room of the first brute and when; what «Нанорем» gave back,
 ## in the room and in the tier.
 func test_the_record_of_task_14() -> bool:
 	# §8ят.2: the soft start puts creeps in the brutes' and the specials' places - these tables are past it.
-	await _build(-1, false, false)
+	await _build(false)
 	# §8ям: a decree changes its room's waves - the record of §8ж.1's tables is the plain rooms'.
 	Tuning.add_modifier(SOURCE, &"decree/enabled", Tuning.Op.SET, 0.0)
 	# §8як.17: the record of the tables alone (the rare roles' shares off here).
@@ -390,48 +306,6 @@ func test_the_record_of_task_14() -> bool:
 	check_eq((short["tier"] as Dictionary).get("first_brute_room"), fight_room, "and its tier")
 	check_eq((short["tier"] as Dictionary).get("kills_total"), 38, "its kills")
 	_director.run.upgrades.erase(&"nanorem")
-	return true
-
-
-func test_the_purchase_before_the_climb_is_kept_apart() -> bool:
-	await _build(50)
-	check_eq(_director.state, RunDirector.State.PREPARE, "control: the screen before the climb")
-	check(_director.services.purchases.buy_module(), "a module bought")
-	var id := _director.services.purchases.carried_modules()[0]
-	var chamber := -1
-	for index in _drum.drum.chamber_count():
-		if _drum.can_install(index, id):
-			chamber = index
-			break
-	_director.install_carried(id, chamber)
-	await physics_frames(3)
-	var tier: Dictionary = _log.snapshot().get("tier", {})
-	check_eq(tier.get("climb", {}), {"bought": "module", "price": 40, "scrap_before": 50}, "the purchase and the scrap there was")
-	var summary: Dictionary = PlaytestExport.summary(_log.snapshot()).get("tier", {})
-	check_eq(int(summary["modules"]["dropped"]), 0, "not one of the elites' modules")
-	check_eq(int(summary["modules"]["first_install_room"]), 0, "nor their first install")
-	check_eq(summary["climb"].get("module", ""), String(id), "the climb's module apart")
-	check_eq(summary["climb"].get("outcome", ""), "installed", "put in")
-	await _build(10)
-	_director.services.purchases.skip_shop()
-	await physics_frames(2)
-	tier = _log.snapshot().get("tier", {})
-	check_eq(tier.get("climb", {}), {"bought": "none", "price": 0, "scrap_before": 10}, "nothing bought, and the scrap there was")
-	# Rules §8в.16в: two purchases - one record, "hp+module", the prices summed.
-	Tuning.add_modifier(SOURCE, &"meta/purchases", Tuning.Op.SET, 2.0)
-	await _build(100)
-	check(_director.services.purchases.buy_hp(), "the health")
-	check(_director.services.purchases.buy_module(), "and the module")
-	id = _director.services.purchases.carried_modules()[0]
-	for index in _drum.drum.chamber_count():
-		if _drum.can_install(index, id):
-			_director.install_carried(id, index)
-			break
-	await physics_frames(3)
-	tier = _log.snapshot().get("tier", {})
-	check_eq(tier.get("climb", {}), {"bought": "hp+module", "price": 65, "scrap_before": 100}, "§8в.16в both in one record")
-	summary = PlaytestExport.summary(_log.snapshot()).get("tier", {})
-	check_eq(summary["climb"].get("module", ""), String(id), "the climb's module")
 	return true
 
 
@@ -547,7 +421,7 @@ func test_her_last_turn_once_and_a_turn_in_the_phase_it_began() -> bool:
 ## it side by side); what the path taken at a fork did; the fists' factors from
 ## the upgrades at the boss's door. And the record's summary of them.
 func test_the_record_of_the_choices_of_8b() -> bool:
-	await _build(-1, true)
+	await _build()
 	check(_director.rewards_on(), "control: §8б")
 	_director.run.fighting_cleared = 1
 	await _enter(Tiers.FIGHT)
@@ -627,10 +501,13 @@ func test_the_health_each_tier_is_left_with() -> bool:
 	Events.boss_fell.emit(null)
 	await physics_frames(1)
 	var left_with := _player.health.hp
-	for door in _arena.get_doors():
-		if door.is_open():
-			door.entered.emit(door.kind)
-			break
+	# §8щ.1: her trophy lies - the first push into the door only says so (once), the second goes.
+	for push in 2:
+		for door in _arena.get_doors():
+			if door.is_open():
+				door.entered.emit(door.kind)
+				break
+		await physics_frames(1)
 	await RunSteps.room_built(_director)
 	check(_director.on_stairs(), "control: her door - the stairs")
 	check_eq(_log.tier_snapshot().get("hp_exit", {}), {"1": HUNDREDTHS.of(left_with)}, "§8в.17 up the stairs: tier 1 left with %.2f" % left_with)

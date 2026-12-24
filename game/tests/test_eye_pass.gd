@@ -31,7 +31,6 @@ func _scene() -> void:
 
 func test_the_fists_halo_and_its_flare() -> bool:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	await _scene()
 	var holder := Node.new()
 	add_node(holder)

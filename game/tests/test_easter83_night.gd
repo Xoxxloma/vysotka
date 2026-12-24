@@ -54,7 +54,7 @@ func _on_died(_hit: HitInfo) -> void:
 ## A run on tier 3 with the real hero; every role a stub but the office's three when
 ## `real_office` (their own scenes, their own health).
 func _build(real_office: bool = false) -> void:
-	for pair: Array in [[&"run/tiers", 3.0], [&"run/start_tier", 3.0], [&"run/rewards", 1.0], [&"meta/shop", 0.0], [&"wave/spawn_telegraph", 0.0], [&"wave/clear_beat", 0.0], [&"night/win_beat", 0.0]]:
+	for pair: Array in [[&"run/tiers", 3.0], [&"run/start_tier", 3.0], [&"wave/spawn_telegraph", 0.0], [&"wave/clear_beat", 0.0], [&"night/win_beat", 0.0]]:
 		_knob(pair[0], pair[1])
 	MetaStore.new_game()
 	MetaPerks.open_tier(3)

@@ -29,12 +29,6 @@ var _ended: Array[RunSummary] = []
 var _healed: Array[float] = []
 
 
-## Rules §8а: the tier's rooms, rewards and hints with no rewards of §8б (`run/rewards` 0), on the
-## game's drum.
-func pinned() -> Dictionary:
-	return {&"run/rewards": 0.0}
-
-
 func cleanup() -> void:
 	super.cleanup()
 	Tuning.remove_modifiers(SOURCE)
@@ -50,8 +44,6 @@ func cleanup() -> void:
 func _build(boss: PackedScene = null) -> void:
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	# No screen before the climb (§8а.14а): the run starts in room 1.
-	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/clear_beat", Tuning.Op.SET, 0.0)
 	_arena = Arena.new()
@@ -187,7 +179,7 @@ func test_the_tier_runs_from_its_first_room_to_the_boss() -> bool:
 			check(kinds.size() >= 2 and kinds.all(func(k: StringName) -> bool: return Tiers.PATHS.has(k)), "§8а.5 a fork after room %d: the ways of the building %s" % [room, kinds])
 			for door in _arena.get_doors():
 				if door.is_open():
-					check_eq(door.get_label(), TierPlan.hint_of(door.kind), "§8а.5 the hint over the %s" % door.kind)
+					check_eq(door.get_label(), TierPlan.hint_8b(_director.services.doors.fork_edits.get(door.kind, {})), "§8б.19 the hint over the %s" % door.kind)
 			path = kinds[room % kinds.size()]
 			await _take_door(path)
 			check(not _paths.is_empty() and _paths[-1] == path, "Events.path_chosen %s" % path)
@@ -258,17 +250,13 @@ func test_the_boss_falling_wins_the_tier() -> bool:
 
 
 ## The author's level of the boss alone (`run/start_at_boss` 1): the run starts
-## in her arena with her, no screen before the climb even when it is on; her fall
-## wins; a new run starts at her again.
+## in her arena with her; her fall wins; a new run starts at her again.
 func test_a_run_can_start_at_the_boss() -> bool:
 	_build()
 	# §8а.15 the tier won ends the run: its one tier, no roof (§8с.1, §8ф.1).
 	Tuning.add_modifier(SOURCE, &"run/tiers", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, &"run/roof", Tuning.Op.SET, 0.0)
-	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 1.0)
-	# Rules §8л.4: the screen before the climb is `meta/perks` 0's.
-	Tuning.add_modifier(SOURCE, &"meta/perks", Tuning.Op.SET, 0.0)
-	# Rules §8з: a run with the basement buys there - the screen before the climb is a run's without it.
+	# A run without the basement: the control below starts in the tier's room 1.
 	Tuning.add_modifier(SOURCE, &"run/basement", Tuning.Op.SET, 0.0)
 	Tuning.set_value(&"run/start_at_boss", 1.0)
 	for attempt in 2:
@@ -276,7 +264,7 @@ func test_a_run_can_start_at_the_boss() -> bool:
 		_director.begin(4242 + attempt)
 		await physics_frames(3)
 		await RunSteps.out_of_basement(_director)
-		check_eq(_director.state, RunDirector.State.FIGHT, "run %d: her fight at once, no screen before the climb" % attempt)
+		check_eq(_director.state, RunDirector.State.FIGHT, "run %d: her fight at once" % attempt)
 		check(not tree.paused, "not paused")
 		check_eq(_director.room_type(), Tiers.BOSS, "her room")
 		check_eq(_rooms.size(), 1, "the run's first room is hers")
@@ -289,7 +277,7 @@ func test_a_run_can_start_at_the_boss() -> bool:
 	Tuning.set_value(&"run/start_at_boss", 0.0)
 	_director.begin(4250)
 	await physics_frames(2)
-	check_eq(_director.state, RunDirector.State.PREPARE, "control: at 0 the tier as before")
+	check(_director.state == RunDirector.State.FIGHT and _director.room_type() != Tiers.BOSS, "control: at 0 the tier as before - its room 1")
 	return true
 
 

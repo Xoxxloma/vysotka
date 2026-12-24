@@ -184,15 +184,6 @@ static func fell(enemy: Node, by: Node) -> bool:
 	return true
 
 
-## The things of a choice lying in the room now (the director's).
-static func rewards_of(director: Node) -> Array:
-	var out: Array = []
-	for pickup: Variant in (director as RunDirector).get_rewards():
-		if pickup is Node3D and is_instance_valid(pickup):
-			out.append((pickup as Node3D).global_position)
-	return out
-
-
 ## Rules 8я-и for one way in of `arena` (Arena.entry_points()' dictionary): its problems for a body
 ## of `radius` (below 0: the widest plain one, grown - _walk_numbers()' radius); empty - the way
 ## holds the rule. Also for the runtime check of the way a wide one came by (tools/soak_many.gd:

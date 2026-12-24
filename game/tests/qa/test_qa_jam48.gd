@@ -20,7 +20,7 @@ const FAR_KILL_SEC := 4.0
 const ATTACKING: Array[String] = ["WINDUP", "LUNGE", "CIRCLE", "FEINT", "TELEGRAPH", "PISTON", "CHARGE_WINDUP", "CHARGE", "GRAB_WINDUP", "GRAB_HOLD", "AIM", "BURST", "RELOAD", "LEAP", "LIT", "SERIES", "RAM"]
 ## Bodies pressed into each other deeper than this: walked into.
 const PRESSED := 0.12
-const ROOM_KNOBS := {&"wave/spawn_telegraph": 0.0, &"decree/enabled": 0.0, &"house/enabled": 0.0, &"event/tour": 0.0, &"room/fade": 0.0, &"meta/shop": 0.0}
+const ROOM_KNOBS := {&"wave/spawn_telegraph": 0.0, &"decree/enabled": 0.0, &"house/enabled": 0.0, &"event/tour": 0.0, &"room/fade": 0.0}
 
 
 static func _state_name(enemy: Enemy) -> String:

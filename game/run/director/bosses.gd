@@ -237,7 +237,7 @@ func _pay_scrap(at: StringName) -> void:
 	var scrap := roundi(port.tier_scrap(TierRewards.tuned(&"reward/scrap_boss_phase")))
 	if scrap <= 0:
 		return
-	port.give(TierRewards.SCRAP, scrap)
+	port.give_scrap(scrap)
 	Events.boss_scrap.emit(at, scrap)
 
 

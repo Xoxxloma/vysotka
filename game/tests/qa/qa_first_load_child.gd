@@ -11,7 +11,7 @@ const OP_SET := 2
 ## The screens before a room off, as the tests pin them; no decree, no soft start, no spawn telegraph.
 const KNOBS := {
 	&"run/basement": 0.0, &"story/intro": 0.0, &"story/comics": 0.0, &"boss/intro": 0.0, &"run/tiers": 1.0,
-	&"room/fade": 0.0, &"meta/shop": 0.0, &"decree/enabled": 0.0, &"tier/soft_rooms": 0.0,
+	&"room/fade": 0.0, &"decree/enabled": 0.0, &"tier/soft_rooms": 0.0,
 	&"wave/spawn_telegraph": 0.0,
 }
 ## Frames (at 60) the room's waves are given to come in.

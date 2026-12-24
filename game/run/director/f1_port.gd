@@ -1,6 +1,6 @@
 ## What F1's starts of a run reach of the run (docs/engineering.md §14 П1): the live run, the scene's things (asked as
 ## they are: setup() lays them after the director is made), the director's answers and the neighbours' commands of a
-## start - the room's info, the tier entered, the loot reseeded, the drum's state. The run's assembly (services.gd)
+## start - the room's info, the tier entered, the drum's state. The run's assembly (services.gd)
 ## fills it as it makes the service; the service names no director and no neighbour.
 ## No class_name: preload("res://run/director/f1_port.gd").
 extends RefCounted
@@ -22,7 +22,6 @@ var on_update_drum: Callable
 var on_set_info: Callable
 var on_enter_tier: Callable
 var on_boss_room: Callable
-var on_reseed_loot: Callable
 var on_apply_reward_modifiers: Callable
 var on_draw_tier_paths: Callable
 
@@ -112,10 +111,6 @@ func enter_tier(tier: int, at_boss: bool) -> void:
 ## The boss's room of the tier's plan.
 func boss_room() -> int:
 	return on_boss_room.call()
-
-
-func reseed_loot() -> void:
-	on_reseed_loot.call()
 
 
 func apply_reward_modifiers() -> void:

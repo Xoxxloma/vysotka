@@ -178,7 +178,7 @@ func test_the_doors_show_the_decrees_behind_them() -> bool:
 	MetaStore.path = qa_meta_path(META)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
 	MetaStore.set_steps(&"scouting", 1)
-	await start_main(31302, KNOBS.merged({&"decree/enabled": 1.0, &"meta/perks": 1.0, &"meta/enabled": 1.0}, true))
+	await start_main(31302, KNOBS.merged({&"decree/enabled": 1.0, &"meta/enabled": 1.0}, true))
 	no_hit_stop()
 	await physics_frames(5)
 	var problems: Array[String] = []

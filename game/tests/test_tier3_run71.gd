@@ -39,7 +39,6 @@ func _build(start: int, tiers: int = 3) -> void:
 	_knob(&"run/roof", 1.0)
 	_knob(&"run/start_tier", float(start))
 	_knob(&"run/start_at_boss", 1.0)
-	_knob(&"meta/shop", 0.0)
 	_knob(&"wave/spawn_telegraph", 0.0)
 	_knob(&"wave/clear_beat", 0.0)
 	_knob(&"roof/fall_sec", 0.0)

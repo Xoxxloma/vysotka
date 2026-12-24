@@ -9,8 +9,6 @@ extends Node
 signal doors_opened(kinds: Array[StringName])
 ## Rules §8б.18: the path taken at a fork changed the run after it (the director's path_edited).
 signal path_edited(path: StringName, change: String)
-## Out of the shelter with nothing bought before the climb (the director's climb_bought).
-signal climb_bought(what: StringName, price: int, scrap_before: int)
 ## Rules §8у.13: the shelter's door with «Стартовый выбор» bought - the starting chamber chosen first, `door` after.
 signal start_pick_asked(door: StringName)
 ## Rules §8н.7: out of the shelter into the hall (after the door's dark).
@@ -109,13 +107,10 @@ func open_doors() -> void:
 	elif plan.rooms[run.room - 1]["fork_after"] and doors.size() >= 2:
 		kinds = fork_paths(doors.size(), port.house_path_due())
 		labels = []
-		fork_edits = {}
-		if port.rewards_on():
-			# Rules §8б.19: what each path does to the run after the fork first,
-			# then the hints - each promises only that.
-			fork_edits = plan.plan_fork(run.room, kinds, run.rng(RunState.STREAM_TIER + 6), roundi(Tuning.f(&"aug/per_tier", 2.0)))
+		# Rules §8б.19: what each path does to the run after the fork first, then the hints - each promises only that.
+		fork_edits = plan.plan_fork(run.room, kinds, run.rng(RunState.STREAM_TIER + 6), roundi(Tuning.f(&"aug/per_tier", 2.0)))
 		for path in kinds:
-			labels.append(TierPlan.hint_8b(fork_edits[path], run.level) if fork_edits.has(path) else TierPlan.hint_of(path, run.level))
+			labels.append(TierPlan.hint_8b(fork_edits[path], run.level))
 	if doors.size() < kinds.size():
 		push_error("RunDirector: the room `%s` has %d door places, %d needed" % [arena.layout.id, doors.size(), kinds.size()])
 		return
@@ -218,10 +213,7 @@ func on_door_entered(kind: StringName) -> void:
 		through_dark(hall_reached.emit)
 		return
 	if port.live.state == State.BASEMENT:
-		# Out of the basement (§8з.3; by E, §8к.5): what was bought before the
-		# climb is said, as «Начать» said it on the screen; the three stay behind.
-		if port.bought_before_climb().is_empty() and not MetaPerks.is_on():
-			climb_bought.emit(&"none", 0, MetaStore.scrap())
+		# Out of the basement (§8з.3; by E, §8к.5): the three stay behind.
 		port.drop_allies()
 		# Rules §8л.1: what was bought in the shelter acts from its door on.
 		port.lay_meta()

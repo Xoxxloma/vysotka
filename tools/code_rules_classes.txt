@@ -24,7 +24,6 @@ Basement
 BasementAlly
 BasementExit
 BasementTalk
-BeforeClimbScreen
 BeforeTheJob
 BellSinger
 BellTrio
@@ -214,7 +213,6 @@ ModuleDb
 ModuleDef
 ModuleEffect
 ModuleEffects
-ModulePickup
 MusicDirector
 MusicEntry
 MusicVariants

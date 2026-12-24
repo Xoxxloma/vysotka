@@ -255,10 +255,9 @@ func _moonshine_swap(deal: EventDeal) -> void:
 	port.open_moonshine_swap()
 
 
-## §8ш.6: what the fists may still gain (a share) under TierRewards.punch_cap() with the
-## run's and this tier's.
+## §8ш.6: what the fists may still gain (a share) under TierRewards.punch_cap() with this tier's.
 func _fists_room() -> float:
-	return maxf(TierRewards.punch_cap() - port.live.run.punch - port.live.run.punch_tier, 0.0)
+	return maxf(TierRewards.punch_cap() - port.live.run.punch_tier, 0.0)
 
 
 ## The drum's chambers holding an augmentation (the storekeeper takes one).

@@ -36,7 +36,6 @@ func cleanup() -> void:
 func _stage() -> void:
 	Input.action_release(&"grab")
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, &"drum/cooldown", Tuning.Op.SET, COOLDOWN)
 	Tuning.add_modifier(SOURCE, &"crit/chance", Tuning.Op.SET, 0.0)
 	_player = PLAYER_SCENE.instantiate() as Player

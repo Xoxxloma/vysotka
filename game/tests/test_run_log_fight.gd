@@ -580,36 +580,6 @@ func test_a_wave_director_without_a_reason_leaves_it_empty() -> bool:
 	return true
 
 
-func test_module_decisions_have_elites_ahead() -> bool:
-	_stage()
-	_begin()
-	_director.enter(1, 2, &"fight")
-	_director.elites = 2
-	_drop(&"rage")
-	Events.module_resolved.emit(&"rage", &"install", 1)
-	# The limit: no screen and no decision.
-	_drop(&"arson")
-	Events.module_resolved.emit(&"arson", &"limit", -1)
-	# Left on the floor when the player walked out; one elite ahead by then.
-	_director.elites = 1
-	_drop(&"uppercut")
-	Events.door_taken.emit(&"next")
-	Events.module_resolved.emit(&"uppercut", &"leave", -1)
-	_log.flush()
-	var modules: Array[Dictionary] = []
-	for event: Dictionary in _read().get("events", []):
-		if event.get("type") == "module":
-			modules.append(event)
-	check_eq(modules.size(), 3, "three module events")
-	if modules.size() == 3:
-		check_near(_number(modules[0].get("elites_ahead")), 2.0, "two elites ahead when it was installed")
-		check(not modules[0].has("offers") and not modules[0].has("screen_sec"), "the screen not counted per module")
-		check(not modules[1].has("elites_ahead"), "the limit: no decision to weigh")
-		check_near(_number(modules[2].get("elites_ahead")), 1.0, "one elite ahead when the uppercut was left")
-	_finish()
-	return true
-
-
 func test_choice_only_behind_a_chosen_door() -> bool:
 	_stage()
 	_begin()

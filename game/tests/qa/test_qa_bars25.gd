@@ -4,7 +4,6 @@
 extends "res://tests/qa/qa_base.gd"
 
 const LOOP := {
-	&"run/rewards": 1.0,
 	&"env/count_max": 0.0, &"wave/spawn_telegraph": 0.0,
 	&"creep/damage": 0.0, &"creep/hp": 40.0, &"player/max_hp": 100000.0,
 	&"shooter/rivet_damage": 0.0, &"shooter/hp": 5000.0, &"support/hp": 5000.0,

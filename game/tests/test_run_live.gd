@@ -1,5 +1,5 @@
 ## The live run as the run's services see it (RunLive): a stand-in's answers are its defaults - no room, no rewards, no
-## tier, no drum, no knob, no price; its state set is told once, the same state again not at all.
+## tier, no drum, no knob; its state set is told once, the same state again not at all.
 extends TestCase
 
 const RUN_LIVE := preload("res://run/run_live.gd")
@@ -12,7 +12,6 @@ func test_a_stand_in_answers_by_its_defaults() -> bool:
 	check_eq(live.tier_number(), 0, "no tier")
 	check_eq(live.last_tier(), 0, "no last tier")
 	check_eq(live.tuned(&"room/heal"), 0.0, "no knob of its own")
-	check_eq(live.price(&"meta/hp_price"), 0, "no price")
 	return true
 
 

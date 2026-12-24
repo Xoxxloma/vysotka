@@ -34,7 +34,6 @@ func _knob(key: StringName, value: float) -> void:
 ## its slot, §8яф.2); in a fight.
 func _stage(ids: Array[StringName]) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	_knob(&"run/rewards", 1.0)
 	_knob(&"drum/cooldown", 6.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
@@ -191,7 +190,6 @@ func test_the_throw_s_aim_mouse_ten_metres_stick_its_group_or_seven() -> bool:
 	_knob(&"mod/throw_reach", 3.0)
 	check_near(_flat(_effects.throw_point()).length(), 3.0, "§8яб.6 no farther than the reach (its knob)", 0.05)
 	Tuning.remove_modifiers(SOURCE)
-	_knob(&"run/rewards", 1.0)
 	# The stick: no enemy in its cone - 7 m along it. A gamepad button touched: the hero aims by the gamepad.
 	var press := InputEventJoypadButton.new()
 	press.button_index = JOY_BUTTON_X

@@ -82,8 +82,6 @@ func _ready() -> void:
 
 	Events.wave_started.connect(_on_wave_started)
 	Events.casing_changed.connect(_on_casing_changed)
-	Events.module_resolved.connect(_on_module_resolved)
-	Events.module_picked.connect(_on_module_picked)
 	add_to_group(Groups.RUN_OVERLAY)
 
 
@@ -296,10 +294,6 @@ func _on_casing_changed(charges: int) -> void:
 	hud.set_casing(charges)
 
 
-func _on_module_resolved(_module_id: StringName, _action: StringName, _chamber: int) -> void:
-	_refresh_carried()
-
-
 func _on_dash_charges_changed(current: int, maximum: int) -> void:
 	hud.set_dash_charges(current, maximum)
 
@@ -346,10 +340,6 @@ func _on_room_started(info: RoomInfo) -> void:
 	hud.set_controls_hint_visible(_rooms_entered <= HINT_ROOMS)
 
 
-func _on_module_picked(_module_id: StringName) -> void:
-	_refresh_carried()
-
-
 ## §8а.18: no corner «В РУКАХ» - a module is put in at once, never carried; the corner stays empty.
 func _refresh_carried() -> void:
 	hud.set_carried([] as Array[StringName])
@@ -394,8 +384,8 @@ func is_world_muted() -> bool:
 
 
 ## §8и.3-5: a talk in the basement - the ally's name, its line, its purchase; null closes the panel (and the ally's
-## screen with it). §8к.8: in a talk to the engineer or the doctor the drum and the psychosis show - only for the
-## one-run buys (`meta/perks` 0); §8л drops it, nothing of the drum is bought in a talk.
+## screen with it). §8к.8: the drum and the psychosis show in a talk to one who sells on the panel itself; §8л.5's
+## screens sell nothing of the drum in a talk.
 func _on_talk_changed(ally: BasementAlly) -> void:
 	if ally == null or not is_instance_valid(ally):
 		talk_panel.close()

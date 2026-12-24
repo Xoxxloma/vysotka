@@ -39,8 +39,6 @@ func _knob(key: StringName, value: float) -> void:
 
 ## A run director of «Шаг 3» with the rewards on, its run begun, the hero a stub.
 func _build() -> void:
-	_knob(&"run/rewards", 1.0)
-	_knob(&"meta/shop", 0.0)
 	var arena := Arena.new()
 	add_node(arena)
 	var player := HeroStub.new()
@@ -135,7 +133,7 @@ func test_the_caps_hold() -> bool:
 	Upgrades.clear()
 	# The psychosis' caps: the cards at 3, 60 over the floor (PsychEffects' live numbers).
 	Tuning.set_value(&"drum/enabled", 1.0)
-	for row: Array in [[&"run/rewards", 1.0], [&"psychosis/start_accumulated", 0.0],
+	for row: Array in [[&"psychosis/start_accumulated", 0.0],
 			[&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0]]:
 		_knob(row[0], row[1])
 	var player := PLAYER_SCENE.instantiate() as Player

@@ -37,7 +37,7 @@ func _knob(key: StringName, value: float) -> void:
 
 ## A director with stub enemies, two tiers open, the rewards of §8б on.
 func _build() -> void:
-	for pair: Array in [[&"run/tiers", 2.0], [&"run/rewards", 1.0], [&"meta/shop", 0.0], [&"wave/spawn_telegraph", 0.0], [&"wave/clear_beat", 0.0]]:
+	for pair: Array in [[&"run/tiers", 2.0], [&"wave/spawn_telegraph", 0.0], [&"wave/clear_beat", 0.0]]:
 		_knob(pair[0], pair[1])
 	MetaPerks.open_tier(2)
 	_arena = add_node(Arena.new()) as Arena
@@ -121,7 +121,7 @@ func test_after_the_boss_the_stairs_their_card_then_room_1() -> bool:
 ## The real scene (run/start_tier 2's stairs): the card taken by E's signal, the
 ## run's record keeps the choice with the place's type `stairway`.
 func test_the_record_keeps_the_stairs_choice() -> bool:
-	for pair: Array in [[&"run/tiers", 2.0], [&"run/start_tier", 2.0], [&"run/rewards", 1.0]]:
+	for pair: Array in [[&"run/tiers", 2.0], [&"run/start_tier", 2.0]]:
 		_knob(pair[0], pair[1])
 	MetaPerks.open_tier(2)
 	(load("res://main.gd") as GDScript).set(&"pending_seed", 5173)

@@ -1,16 +1,11 @@
 ## Acceptance, rules §8и: the talk with the three - E stops the work and turns them to the hero, walking
-## away ends the talk, the buys in talking to the engineer and the doctor (their places in test_qa_trio15).
+## away ends the talk (their places in test_qa_trio15).
 extends "res://tests/qa/qa_trio.gd"
 
 const NAMES: Dictionary[StringName, String] = {&"teacher": "Учитель", &"engineer": "Инженер", &"doctor": "Врач"}
 ## §8и.3.
 const REACH := 1.6
 const END_REACH := 2.5
-## §8в.16в (the playtest's numbers).
-const MODULE_PRICE := 60
-const HP_PRICE := 40
-const HP_GAIN := 25.0
-const BUYS := 2
 func _panel() -> TalkPanel:
 	for node in tree.get_nodes_in_group(TalkPanel.GROUP):
 		if main.is_ancestor_of(node):
@@ -170,29 +165,6 @@ func _steer(direction: Vector3) -> void:
 			release(action)
 
 
-## E by the ally the hero stands by; its turn given time; through the dialogue's lines to
-## its choice (§8н.14).
-func _talk_to() -> void:
-	await tap(&"interact")
-	await game_seconds(BLEND + 0.4)
-	await to_the_choice()
-
-
-func _use_test_meta(scrap: int) -> void:
-	var path := qa_meta_path("trio15")
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-	MetaStore.path = path
-	if scrap > 0:
-		MetaStore.add_scrap(scrap)
-
-
-func _drop_test_meta() -> void:
-	var path: String = MetaStore.path
-	MetaStore.path = ""
-	if not path.is_empty():
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
-
-
 # --- 1-2: the three at their places --------------------------------------------------------
 
 ## 3-4: from afar no hint; within reach «E — поговорить» over the ally; on E it stops work
@@ -311,13 +283,12 @@ func _the_window_holds_him(place: Node, who: StringName, from: Vector3, path: Pa
 
 
 ## 3: the talk goes on within ~2.5 m and ends past it, the ally back at work (with the dialogue's window,
-## §8н.14: he stands, the end by a teleport - _the_window_holds_him). At the teacher E ends the talk too
-## (meta/perks 0): §8л.5 has E open his notebook, test_qa_perks17.
-func test_walking_away_ends_the_talk_and_E_at_the_teacher() -> bool:
+## §8н.14: he stands, the end by a teleport - _the_window_holds_him). E at the teacher opens his notebook (§8л.5):
+## test_qa_perks17.
+func test_walking_away_ends_the_talk() -> bool:
 	if not _ready_for("rules 8i.3 (R-83): walking away"):
 		return true
-	# §8л.4-5: at meta/perks 0 E at the teacher ends the talk (at 1 it opens his notebook, test_qa_perks17).
-	await _open(16005, IN.merged({&"meta/perks": 0.0}, true))
+	await _open(16005, IN)
 	var places := _places()
 	for who in WHO:
 		var place: Node = places.get(who)
@@ -340,133 +311,7 @@ func test_walking_away_ends_the_talk_and_E_at_the_teacher() -> bool:
 		check(bool(ask_place(place, &"is_talking")), "control: talking to the %s" % who)
 		await _the_window_holds_him(place, who, from, path)
 		continue
-	# The teacher: E ends the talk, he sells nothing.
-	var teacher: Node = places.get(&"teacher")
-	if teacher != null and await _stand_by(teacher):
-		await tap(&"interact")
-		await game_seconds(BLEND + 0.2)
-		check(bool(ask_place(teacher, &"is_talking")), "control: talking to the teacher")
-		var panel := _panel()
-		check(panel != null and String(panel.offer_text()).strip_edges().is_empty(), "§8и.5 the teacher sells nothing: %s" % (panel.offer_text() if panel != null else ""))
-		# §8н.14: E steps the talk's lines (a line two presses, the hero's answer one); at its end (the choice)
-		# E ends the talk.
-		var steps := 0
-		while steps < 24:
-			var dialogue := tree.get_first_node_in_group(BasementTalk.GROUP) as BasementTalk
-			if dialogue == null or dialogue.at_choice():
-				break
-			await tap(&"interact")
-			await game_seconds(0.15)
-			steps += 1
-		await tap(&"interact")
-		await game_seconds(BLEND + 0.2)
-		check(not bool(ask_place(teacher, &"is_talking")) and _talking() == null, "§8и.3 (R-83) E at the teacher ends the talk")
 	await finish()
-	return true
-
-
-# --- 5: the buys --------------------------------------------------------------------------------
-
-## Esc, only while a talk is on (out of a talk Esc is the pause).
-func _end_talk() -> void:
-	if _talking() != null:
-		await press_key(KEY_ESCAPE)
-	await game_seconds(BLEND + 0.2)
-
-
-func _offer() -> String:
-	var panel := _panel()
-	return String(panel.offer_text()) if panel != null else ""
-
-
-## 5: the doctor's health and the engineer's module in talking - their line on the panel, E buys and the
-## talk goes on, the line «куплено»; the module's install screen ends the talk; two a run; at one a run the
-## other «покупок больше нет»; short of scrap «мало лома» and nothing; no rings of places left.
-func test_the_buys_in_talking_to_the_engineer_and_the_doctor() -> bool:
-	if not _ready_for("rules 8i.5 (R-83): the buys in talking"):
-		return true
-	_use_test_meta(200)
-	# §8и.5: the one-run buys in a talk are meta/perks 0's (§8л.4).
-	var knobs := IN.merged({&"meta/perks": 0.0, &"meta/module_price": float(MODULE_PRICE), &"meta/hp_price": float(HP_PRICE), &"meta/purchases": float(BUYS)}, true)
-	await _open(16006, knobs)
-	check(tree.get_nodes_in_group(&"basement_stalls").is_empty(), "§8и.5 no rings of the places left")
-	var places := _places()
-	var doctor: Node = places.get(&"doctor")
-	var engineer: Node = places.get(&"engineer")
-	if doctor == null or engineer == null:
-		check(false, "control: the doctor and the engineer")
-		await finish()
-		_drop_test_meta()
-		return true
-	# The doctor: health.
-	check(await _stand_by(doctor), "control: by the doctor")
-	await _talk_to()
-	var offer := _offer()
-	check(offer.begins_with("E — купить") and offer.to_lower().contains("здоровье") and offer.contains("+25") and offer.contains(str(HP_PRICE)), "§8и.5 the doctor's «E — купить здоровье +25 · 40 лома»: %s" % offer)
-	var most := player.health.max_hp
-	await tap(&"interact")
-	await physics_frames(5)
-	check_near(player.health.max_hp - most, HP_GAIN, "§8и.5 +25 health from the doctor", 0.01)
-	check_near(float(MetaStore.scrap()), 200.0 - HP_PRICE, "§8и.5 40 scrap for it", 0.01)
-	check(bool(ask_place(doctor, &"is_talking")), "§8и.5 (R-83) the talk goes on after the buy")
-	check(_offer().contains("куплено"), "§8и.5 the line «куплено»: %s" % _offer())
-	most = player.health.max_hp
-	await tap(&"interact")
-	await physics_frames(5)
-	check_near(player.health.max_hp, most, "§8и.5 bought once: no more", 0.01)
-	check(_talking() == null, "§8и.5 (4f51ebb) nothing left to buy: E ends the talk, as at the teacher")
-	await _end_talk()
-	# The engineer: a module; the install screen ends the talk.
-	check(await _stand_by(engineer), "control: by the engineer")
-	await _talk_to()
-	offer = _offer()
-	check(offer.begins_with("E — купить") and offer.to_lower().contains("модуль") and offer.contains(str(MODULE_PRICE)), "§8и.5 the engineer's «E — купить модуль · 60 лома»: %s" % offer)
-	await tap(&"interact")
-	await physics_frames(5)
-	check_eq(int(director.state), int(RunDirector.State.INSTALL), "§8и.5 the module's install screen")
-	check_near(float(MetaStore.scrap()), 200.0 - HP_PRICE - MODULE_PRICE, "§8и.5 60 scrap for it", 0.01)
-	check(_talking() == null and not bool(ask_place(engineer, &"is_talking")), "§8и.5 (R-83) the install screen ends the talk")
-	var id: StringName = director.services.purchases.carried_modules()[0]
-	check(bool(director.install_carried(id, 1)), "control: installed")
-	await physics_frames(5)
-	check(_in_basement(), "§8и.5 back in the basement after it")
-	await finish()
-	# One a run: after the health, the engineer «покупок больше нет».
-	_use_test_meta(200)
-	await _open(16007, knobs.merged({&"meta/purchases": 1.0}, true))
-	places = _places()
-	check(await _stand_by(places[&"doctor"]), "control: by the doctor")
-	await _talk_to()
-	await tap(&"interact")
-	await physics_frames(5)
-	await _end_talk()
-	var left := float(MetaStore.scrap())
-	check(await _stand_by(places[&"engineer"]), "control: by the engineer")
-	await _talk_to()
-	check(_offer().contains("покупок больше нет"), "§8и.5 the engineer «покупок больше нет»: %s" % _offer())
-	await tap(&"interact")
-	await physics_frames(5)
-	check(_in_basement() and is_equal_approx(float(MetaStore.scrap()), left), "§8и.5 the buys a run kept: no second")
-	check(_talking() == null, "§8и.5 (4f51ebb) «покупок больше нет»: E ends the talk")
-	await finish()
-	# Short of scrap: «мало лома», nothing.
-	_use_test_meta(30)
-	await _open(16008, knobs)
-	places = _places()
-	most = player.health.max_hp
-	for who: StringName in [&"doctor", &"engineer"]:
-		check(await _stand_by(places[who]), "control: by the %s" % who)
-		await _talk_to()
-		check(_offer().contains("мало лома"), "§8и.5 the %s «мало лома»: %s" % [who, _offer()])
-		await tap(&"interact")
-		await physics_frames(5)
-		check(_talking() == null, "§8и.5 (4f51ebb) «мало лома»: E at the %s ends the talk" % who)
-		await _end_talk()
-	check_near(player.health.max_hp, most, "§8и.5 30 scrap buys no health of 40", 0.01)
-	check(_in_basement(), "§8и.5 nor a module of 60")
-	check_near(float(MetaStore.scrap()), 30.0, "§8и.5 nothing spent", 0.01)
-	await finish()
-	_drop_test_meta()
 	return true
 
 

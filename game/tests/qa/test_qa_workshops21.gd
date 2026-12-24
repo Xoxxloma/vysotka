@@ -302,34 +302,30 @@ func test_an_enemy_knocked_into_its_zone_does_not_bring_the_blow() -> bool:
 	return true
 
 
-## 12: no thing lies on a machine - a module dropped by an enemy killed on the belt lies off
+## 12: no thing lies on a machine - the augmentation's container of an elite killed on the belt (§8б.7) lies off
 ## it; an upgrade aimed at the belt's middle lies off it.
 func test_nothing_lies_on_a_machine() -> bool:
 	_fresh_meta()
-	var knobs := {&"loot/module_chance": 1.0}
-	# An elite's module drop (§8а.9, loot/module_chance) is run/rewards 0's; at 1 its container (§8б.7).
-	check(await _to_a_room_with(Conveyor.GROUP, 21551, {&"run/rewards": 0.0}), "control: a room of tier 2 with a belt")
+	check(await _to_a_room_with(Conveyor.GROUP, 21551), "control: a room of tier 2 with a belt")
 	var belts := _machines(Conveyor.GROUP)
 	if belts.is_empty():
 		await _done()
 		return true
-	for key: StringName in knobs:
-		knob(key, knobs[key])
 	var belt := belts[0] as Conveyor
 	var rect: Rect2 = belt.get(&"rect")
 	var on_belt := _middle_of(belt)
 	place_player(on_belt + belt.direction().cross(Vector3.UP) * 3.0)
-	var before := director.get_pickups().size()
-	# An elite: its drop (a module, §8а) where it dies.
+	var before := director.get_augment_pickups().size()
+	# An elite: its drop (an augmentation's container, §8б.7) where it dies.
 	var creep := spawn(&"creep", on_belt, false, true)
 	await physics_frames(2)
 	kill(creep)
 	await physics_frames(10)
-	var pickups: Array = director.get_pickups()
-	check(pickups.size() > before, "control: a module dropped (loot/module_chance 1): %d" % pickups.size())
+	var pickups: Array = director.get_augment_pickups()
+	check(pickups.size() > before, "control: an elite's container dropped (§8б.7): %d" % pickups.size())
 	for i in range(before, pickups.size()):
 		var at := _flat((pickups[i] as Node3D).global_position)
-		check(not rect.grow(0.1).has_point(at), "§8с.12 a module dropped on the belt lies off it: %s, belt %s" % [at, rect])
+		check(not rect.grow(0.1).has_point(at), "§8с.12 a container dropped on the belt lies off it: %s, belt %s" % [at, rect])
 	var spot: Vector2 = director.upgrade_spot(rect.get_center())
 	check(not rect.grow(0.1).has_point(spot), "§8с.12 an upgrade aimed at the belt's middle lies off it: %s, belt %s" % [spot, rect])
 	await _done()

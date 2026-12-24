@@ -74,8 +74,7 @@ func begin() -> void:
 		own_tuned(key)
 	_build_look()
 	for pair: Array in [[Events.player_swung, _busy], [Events.player_dash_struck, _busy_one], [Events.drum_fired, _busy_one],
-			[Events.strike_struck, _busy_one],
-			[Events.module_picked, _busy_one], [Events.player_stunned, _busy_one]]:
+			[Events.strike_struck, _busy_one], [Events.player_stunned, _busy_one]]:
 		var heard: Signal = pair[0]
 		if not heard.is_connected(pair[1]):
 			heard.connect(pair[1])
@@ -83,8 +82,7 @@ func begin() -> void:
 
 func end() -> void:
 	for pair: Array in [[Events.player_swung, _busy], [Events.player_dash_struck, _busy_one], [Events.drum_fired, _busy_one],
-			[Events.strike_struck, _busy_one],
-			[Events.module_picked, _busy_one], [Events.player_stunned, _busy_one]]:
+			[Events.strike_struck, _busy_one], [Events.player_stunned, _busy_one]]:
 		var heard: Signal = pair[0]
 		if heard.is_connected(pair[1]):
 			heard.disconnect(pair[1])

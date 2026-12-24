@@ -97,11 +97,6 @@ func select(index: int) -> void:
 			button.button_pressed = child_index == _selected
 
 
-## The carried modules on offer.
-func carried() -> Array[StringName]:
-	return _carried.duplicate()
-
-
 ## The module chosen now.
 func selected() -> StringName:
 	return _carried[_selected] if not _carried.is_empty() else &""

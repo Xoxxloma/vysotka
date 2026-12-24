@@ -47,7 +47,6 @@ static func _slot(id: StringName, boss: StringName, ready: float = 1.0, plan: fl
 ## the HUD's widget of it.
 func _stage() -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	_controller = SaidController.new()
 	add_node(_controller)
 	var rng := RandomNumberGenerator.new()
@@ -101,7 +100,6 @@ func test_the_widget_shows_four_slots_as_the_controller_says_them() -> bool:
 ## every trophy, before it went off and after.
 func test_the_controller_says_every_slot_ready() -> bool:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	var player := (load("res://player/player.tscn") as PackedScene).instantiate() as Player
 	add_node(player)
 	var holder := Node.new()
@@ -169,21 +167,6 @@ func test_the_slots_stand_in_the_middle_outside_the_chambers() -> bool:
 	check_near((_widget.trophy_slot_rect(0).position.x + _widget.trophy_slot_rect(3).end.x) * 0.5, centre.x, "the row centred on the drum", 0.5)
 	# Outside the chambers: a trophy in a slot is no chamber of the drum's.
 	check(not _controller.drum.module_ids().has(&"thermo_loop"), "the chambers hold no trophy")
-	return true
-
-
-## No slots on a drum that is not the HUD's dial of the rewards (the old drum's
-## chances stand in that middle).
-func test_no_slots_without_the_rewards_drum() -> bool:
-	await _stage()
-	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 0.0)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 55
-	_controller.setup(rng)
-	_widget.refresh()
-	await frames(1)
-	check(not _controller.rewards(), "control: the old drum")
-	check(not _widget.trophy_slots_shown(), "no slots in the old drum's middle")
 	return true
 
 

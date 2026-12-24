@@ -386,14 +386,14 @@ func test_tier_2_s_plan_its_fork_its_scrap_and_record() -> bool:
 	return true
 
 
-## 6: a fighting room's scrap on tier 2 x1.5 (§8б.17's by its type; run/rewards 1, as the game
+## 6: a fighting room's scrap on tier 2 x1.5 (§8б.17's by its type, as the game
 ## comes) - room 1 of tier 2 of the first seed whose room 1 is a fight, a horde or an elite.
 func test_a_room_s_scrap_on_tier_2() -> bool:
 	_fresh_meta(2)
 	var measured := false
 	for run_seed in range(21130, 21140):
 		# §8б's rewards (its room scrap) with the presets that have them - the loop's, as the game comes.
-		check(await _to_tier_2_room_1(run_seed, {&"player/max_hp": 100000.0, &"run/rewards": 1.0}), "control: tier 2's room 1 (seed %d)" % run_seed)
+		check(await _to_tier_2_room_1(run_seed, {&"player/max_hp": 100000.0}), "control: tier 2's room 1 (seed %d)" % run_seed)
 		var type := StringName(director.room_info().type)
 		if ROOM_SCRAP.has(type) and drum.psychosis_total() < 40.0:
 			var scrap := int(director.run.scrap)

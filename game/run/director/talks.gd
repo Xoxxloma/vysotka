@@ -21,14 +21,6 @@ const NOTE_OFFER := preload("res://run/director/note_offer.gd")
 const INSTALL_OFFER := preload("res://run/director/install_offer.gd")
 const LIVE := TalksPort.LIVE
 
-## Rules §8и.5: the line of a purchase on the talk's panel - the
-## engineer's module, the doctor's health («E — купить модуль · 60 лома»;
-## spent, short, no more purchases).
-const OFFER_MODULE := &"RUN_OFFER_MODULE"
-const OFFER_SPENT := &"RUN_OFFER_SPENT"
-const OFFER_SHORT := &"RUN_OFFER_SHORT"
-const OFFER_NO_MORE := &"RUN_OFFER_NO_MORE"
-const OFFER_HP := &"RUN_OFFER_HP"
 ## Rules §8л.5: the talk's line with the purchases of §8л: «улучшения · лом N».
 const OFFER_META := &"RUN_OFFER_META"
 ## Rules §8у.13: the module «Стартовый выбор» stands for («Импульс Гарина»).
@@ -314,69 +306,25 @@ func _place_allies() -> void:
 	refresh_offers()
 
 
-## Rules §8и.5: what the engineer and the doctor sell - the price, spent, short,
-## no more; the engineer the module only with a drum; the teacher nothing.
-## Rules §8л.5 (`meta/perks` 1): «E — улучшения · лом N» at each of the three
-## (the teacher's «E — тетрадь · лом N», §8ч.3 «· новое K» with the archive's
-## unread), E opens the screen.
+## Rules §8л.5: «E — улучшения · лом N» at each of the three (the teacher's «E — тетрадь · лом N», §8ч.3 «· новое K»
+## with the archive's unread), E opens the screen.
 func refresh_offers() -> void:
-	if MetaPerks.is_on():
-		for ally in get_allies():
-			var line := Strings.of(OFFER_META) % [MetaPerks.TALK_LINE.get(ally.who, ""), MetaStore.scrap()]
-			# Rules §8ч.3: the teacher's - «E — тетрадь · лом N · новое K».
-			if ally.who == BasementAlly.TEACHER and not Archive.new_line().is_empty():
-				line += " · " + Archive.new_line()
-			ally.set_offer(line, true, true)
-		var screen_talk := basement_talk()
-		if screen_talk != null:
-			screen_talk.refresh()
-		return
 	for ally in get_allies():
-		var key := &""
-		var line := ""
-		if ally.who == BasementAlly.ENGINEER and port.has_drum():
-			key = &"meta/module_price"
-			line = Strings.of(OFFER_MODULE) % port.price(key)
-		elif ally.who == BasementAlly.DOCTOR:
-			key = &"meta/hp_price"
-			line = Strings.of(OFFER_HP) % [roundi(TierRewards.tuned(&"meta/hp_bonus")), port.price(key)]
-		if key.is_empty():
-			ally.set_offer("", false)
-			continue
-		var thing := _capitalized(line.get_slice(" ·", 0))
-		if port.climb_spent(key):
-			ally.set_offer(Strings.of(OFFER_SPENT) % thing, false)
-		elif port.climb_left() <= 0:
-			ally.set_offer(Strings.of(OFFER_NO_MORE) % thing, false)
-		elif MetaStore.scrap() < port.price(key):
-			ally.set_offer(Strings.of(OFFER_SHORT) % _capitalized(line), false)
-		else:
-			ally.set_offer(line, true)
-	var talk := basement_talk()
-	if talk != null:
-		talk.refresh()
+		var line := Strings.of(OFFER_META) % [MetaPerks.TALK_LINE.get(ally.who, ""), MetaStore.scrap()]
+		# Rules §8ч.3: the teacher's - «E — тетрадь · лом N · новое K».
+		if ally.who == BasementAlly.TEACHER and not Archive.new_line().is_empty():
+			line += " · " + Archive.new_line()
+		ally.set_offer(line, true, true)
+	var screen_talk := basement_talk()
+	if screen_talk != null:
+		screen_talk.refresh()
 
 
-static func _capitalized(text: String) -> String:
-	return text.left(1).to_upper() + text.substr(1)
-
-
-## E in a talk (§8и.5): the doctor's health - the talk goes on, its line
-## changes; the engineer's module - its install screen, the talk ends.
+## E in a talk (§8л.5): the screen of the three; the talk goes on.
 func _on_buy_asked(ally: BasementAlly) -> void:
 	if port.live.state != LIVE.State.BASEMENT:
 		return
-	if MetaPerks.is_on():
-		# Rules §8л.5: the screen of the three; the talk goes on.
-		_offer_ally(ally.who)
-		return
-	if ally.who == BasementAlly.ENGINEER:
-		if port.can_buy(&"meta/module_price") and port.has_drum():
-			_talk.end_talk()
-			port.buy_module()
-	elif ally.who == BasementAlly.DOCTOR:
-		port.buy_hp()
-	refresh_offers()
+	_offer_ally(ally.who)
 
 
 ## §8к.5: E at the shelter's door - out of it as through a door (_on_door_entered).

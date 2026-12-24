@@ -1,13 +1,11 @@
 ## The run director's fight bookkeeping: the drum's fight flag (§8в), psychosis added, swings that hit (§8б.16),
-## the hero hit, «Нанорем» (§8ж.5), an enemy down - told to the director (an elite's drop, the loot), «Подпитка»
+## the hero hit, «Нанорем» (§8ж.5), an enemy down - told to the director (an elite's drop), «Подпитка»
 ## (§8м.5), the armour's refill (§8м). A service of the run (docs/engineering.md §14 П1, П6): it sees its port
 ## (FightPort), names no director and no neighbour. No class_name: preload("res://run/director/fight.gd").
 extends Node
 
-## Rules §8б.7, §8б.10: an elite of the tier down with the rewards on (the director gives its drop).
+## Rules §8б.7, §8б.10: an elite of the tier down (the director gives its drop).
 signal elite_down(enemy: Actor, hit: HitInfo)
-## An enemy down that may leave a find (the director rolls its loot): no elite with the rewards on, no copy.
-signal loot_due(enemy: Actor, hit: HitInfo)
 
 ## Chance in a room from the run's seed too (ARCHITECTURE): the hero's crits (Crit), laid
 ## at each room's start; the own draws of an enemy that takes a seed, as it comes.
@@ -149,11 +147,6 @@ func _on_enemy_died(enemy: Actor, hit: HitInfo) -> void:
 	if port.rewards_on() and is_instance_valid(enemy) and enemy.is_elite:
 		# Rules §8б.7, §8б.10: its drop - the director's.
 		elite_down.emit(enemy, hit)
-		return
-	# §8ях.7: a copier's copy gives no scrap and no finds.
-	if is_instance_valid(enemy) and enemy is Actor and (enemy as Actor).copy_share > 0.0:
-		return
-	loot_due.emit(enemy, hit)
 
 
 ## «Утилизатор» level 3 (levels.csv: «10 и +1 лома»): its kill - a danger of the room took one the hero sent

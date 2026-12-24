@@ -1,6 +1,6 @@
 ## Rules §8б.7: an elite's container knocked into a pit, off the gallery's edge or over a hatch lies
 ## at the nearest walkable point by the rim; on the floor where the elite died; by the shaft in front
-## of its edge. The module of §8а (run/rewards 0) lies by the same rule.
+## of its edge.
 extends TestCase
 
 ## A room of 24 x 16 m: a pit of 2 x 2.5 m, the gallery's edge along the south
@@ -56,8 +56,7 @@ func test_a_reward_over_a_hole_lies_by_its_rim() -> bool:
 	return true
 
 
-## §8б.7 through the elite's own drop: its container by the pit's rim, and the
-## module of §8а (run/rewards 0) by the same _drop_point.
+## §8б.7 through the elite's own drop: its container by the pit's rim.
 func test_the_containers_of_an_elite_knocked_into_a_pit() -> bool:
 	var arena := _arena()
 	await physics_frames(2)

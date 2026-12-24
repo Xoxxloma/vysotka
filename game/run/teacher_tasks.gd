@@ -128,7 +128,7 @@ static func tasks() -> Array[Dictionary]:
 ## a preset (§8яс.24, §8яс.24а: its notebook is the preset's, the save's tasks untouched).
 static func active_ids() -> Array[StringName]:
 	var out: Array[StringName] = []
-	if not MetaPerks.is_on() or MetaStore.preset_on():
+	if MetaStore.preset_on():
 		return out
 	var bought := int(pages()["bought"])
 	var done := MetaStore.tasks_done()

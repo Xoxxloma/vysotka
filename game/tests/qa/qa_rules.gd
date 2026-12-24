@@ -12,7 +12,6 @@ const RULES: Dictionary[StringName, float] = {
 	## §8яу.1: no cursed chamber - psychosis/per_glitch and black_recharge_low/high gone.
 	&"psychosis/glitch_mid": 40.0,
 	&"psychosis/glitch_high": 70.0,
-	&"loot/module_chance": 0.0,
 	&"drum/enabled": 1.0,
 	&"player/max_hp": 120.0,  # §8в.15
 	&"player/speed": 7.0,
@@ -182,8 +181,8 @@ const RULES: Dictionary[StringName, float] = {
 	&"holo/chance": 0.6,
 	## led: §8н.15.
 	&"led/hall_speed": 5.0,
-	## meta: §8а.14а, §8яс.24а.
-	&"meta/hp_price": 25.0, &"meta/module_price": 40.0, &"meta/start_preset": 0.0,
+	## meta: §8яс.24а.
+	&"meta/start_preset": 0.0,
 	## meta prices: §8л.15, §8яс.24/24а, §8яс.24, §8л, §8яс.24а.
 	&"meta/aim/price_1": 55.0, &"meta/aim/price_2": 85.0, &"meta/aim/price_3": 195.0, &"meta/calibration/price_1": 75.0,
 	&"meta/calibration/price_2": 125.0, &"meta/cock/price_1": 85.0, &"meta/cock/price_2": 135.0,
@@ -217,8 +216,6 @@ const RULES: Dictionary[StringName, float] = {
 	&"night/count_max": 12.0, &"night/count_min": 8.0, &"night/pixel": 4.0, &"night/tries": 3.0,
 	## notebook: §8л.12.
 	&"notebook/active": 3.0,
-	## path: §8а, §8яв.
-	&"path/stairs_scrap": 1.5, &"path/vent_rewards": 0.7,
 	## perk/teacher: §8л, §стр. 1436).
 	&"perk/teacher/otlichnik_every": 4.0,
 	## player: §Числа.
@@ -226,11 +223,10 @@ const RULES: Dictionary[StringName, float] = {
 	&"player/dash_strike_window": 0.15,
 	## props: §8г.1.
 	&"props/scale": 1.3, &"props/scale_appliance": 1.0, &"props/scale_furniture": 1.0, &"props/scale_junk": 1.0,
-	## reward: §8а.9, §8а.
-	&"reward/drum_cooldown": 0.1, &"reward/heal": 30.0, &"reward/max_hp": 15.0, &"reward/module_scrap": 5.0,
-	&"reward/psychosis": 20.0, &"reward/punch": 0.1, &"reward/scrap": 10.0,
+	## reward: §8б.9.
+	&"reward/module_scrap": 5.0,
 	## run: §8а.
-	&"run/max_minutes": 12.0, &"run/rewards": 1.0,
+	&"run/max_minutes": 12.0, 
 	## slowtime: §8яо.2, §8яу.
 	&"slowtime/boss_share": 0.5, &"slowtime/sec": 1.0, &"slowtime/slow": 0.8,
 	## strike: §8в.1, §8ящ, §8яс, §3037).

@@ -247,8 +247,8 @@ func test_off_shift_reorder_free_and_the_fists_within_the_cap() -> bool:
 	screen.close()
 	check(not _director.services.purchases.reorder_open(), "shut with its screen")
 	tree.paused = false
-	# The fists, near the cap: what is left of it.
-	_director.run.punch = 0.25
+	# The fists, near the cap (the tier's +25 % already): what is left of it.
+	_director.run.punch_tier = 0.25
 	_director.run.events_met.erase(ResidentEvents.OFF_SHIFT)
 	_director.resident().deal = &""
 	var hp := _health().hp
@@ -256,7 +256,7 @@ func test_off_shift_reorder_free_and_the_fists_within_the_cap() -> bool:
 	check(bool(row.get("on", false)) and String(row.get("text", "")).contains("5"), "§8ш.6 +5 %% left of the cap: %s" % row.get("text"))
 	check(_director.services.events.choose_event(&"opt_2"), "the fists")
 	check_near(hp - _health().hp, 20.0, "§8ш.3 20 health", 0.01)
-	check_near(_director.run.punch_tier, 0.05, "§8ш.6 within the cap")
+	check_near(_director.run.punch_tier, 0.3, "§8ш.6 within the cap: +5 %% more")
 	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.3, "the fists at +30 %%", 0.001)
 	_director.resident().deal = &""
 	_director.run.events_met.erase(ResidentEvents.OFF_SHIFT)
@@ -267,5 +267,5 @@ func test_off_shift_reorder_free_and_the_fists_within_the_cap() -> bool:
 	_director.services.rooms.enter_tier(2)
 	await physics_frames(2)
 	check_near(_director.run.punch_tier, 0.0, "§8ш.3 to the tier's end")
-	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.25, "the run's own left", 0.001)
+	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.0, "the fists as they were before the tier's", 0.001)
 	return true

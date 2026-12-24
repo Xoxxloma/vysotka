@@ -87,24 +87,19 @@ func _chaos(run_seed: int, knobs: Dictionary) -> Dictionary:
 	await game_seconds(0.5)
 	if Engine.time_scale < 0.999:
 		_problem("time is still slowed half a second after the last press")
-	# The rewards taken (§8а.9) stay on the knobs till a new run (source tier_rewards): not into the next test.
+	# The run's lasting gains (§8ш.6) stay on the knobs till a new run (source tier_rewards): not into the next test.
 	Tuning.remove_modifiers(TierRewards.SOURCE)
 	await finish()
 	return summary
 
 
-## The install screen's answer at random: a chamber (scrap when it is refused), scrap, or leave (§8а.11: a module of
-## the tier is not carried - leaving it is its scrap) - the module's install service's answers past the screen.
+## The install screen (the start's pick, §8у.13) answered past it at random: «Импульс Гарина» kept or another of
+## its pool chosen.
 func _install_randomly(rng: RandomNumberGenerator) -> void:
 	var purchases := director.services.purchases
-	match rng.randi_range(0, 2):
-		0:
-			if not purchases.install(rng.randi_range(0, 5)):
-				purchases.scrap()
-		1:
-			purchases.scrap()
-		_:
-			purchases.scrap()
+	var pool := ModuleDb.augment_actives()
+	if rng.randi_range(0, 1) == 0 or not purchases.install_carried(pool[rng.randi_range(0, pool.size() - 1)], 0):
+		purchases.install_carried(&"", 0)
 
 
 ## A choice that E on a card or a container opened (§8б.13, §8б.7: CHOOSE, the game standing still), answered as a
@@ -228,10 +223,10 @@ func _check_invariants() -> void:
 		_problem("%s: the hero is out of the room at %s" % [where, at])
 	# Rules 2.13: a dash or a push may carry him over a pit (he falls and is put back if it ends there);
 	# walking, he never is. Q-14 (fixed): two ticks after the carrying ends at most.
-	var carried := player.is_dashing() or flat(player.velocity).length() > RULES[&"player/speed"] + 0.5
-	if carried:
+	var swept := player.is_dashing() or flat(player.velocity).length() > RULES[&"player/speed"] + 0.5
+	if swept:
 		_carried_at = clock.now
-	if arena.shaft_at(at) and not carried and clock.now - _carried_at > 2.0 * TICK + 0.001:
+	if arena.shaft_at(at) and not swept and clock.now - _carried_at > 2.0 * TICK + 0.001:
 		_problem("%s: the hero stands over the shaft" % where)
 	for node in waves.get_enemies():
 		var enemy := node as Enemy
@@ -276,12 +271,12 @@ func _report(label: String, summary: Dictionary, with_drum: bool = true) -> void
 
 
 func test_chaos_loop() -> bool:
-	_report("seed 21 the loop", await _chaos(21, {&"loot/module_chance": 1.0}))
+	_report("seed 21 the loop", await _chaos(21, {}))
 	return true
 
 
 func test_chaos_high_psychosis() -> bool:
-	var knobs := {&"psychosis/start_accumulated": 70.0, &"loot/module_chance": 1.0}
+	var knobs := {&"psychosis/start_accumulated": 70.0}
 	_report("seed 23 psychosis 70", await _chaos(23, knobs))
 	return true
 

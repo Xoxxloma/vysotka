@@ -23,7 +23,7 @@ const DATA := {
 
 
 func pinned() -> Dictionary:
-	return {&"run/basement": 1.0, &"meta/perks": 1.0, &"meta/shop": 0.0}
+	return {&"run/basement": 1.0}
 
 
 func cleanup() -> void:

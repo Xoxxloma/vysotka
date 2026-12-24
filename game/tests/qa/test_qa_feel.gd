@@ -176,7 +176,7 @@ func test_the_strong_strike_and_the_dash_strike_stop_time_for_100_ms() -> bool:
 
 ## The loop's F (§8ящ.2) fires the chamber under the hammer; a passive one misfires (§8б.4).
 func test_drum_shots_and_blows_on_the_hero_stop_time() -> bool:
-	await _setup(2504, {&"run/rewards": 1.0})
+	await _setup(2504, {})
 	spawn(&"creep", Vector3(10.0, 0.0, 5.0))
 	await frames(2)
 	LoopDrum.lay(drum, [&"wave", &"kinetic", &"chain", LoopDrum.EMPTY, &"stim"])

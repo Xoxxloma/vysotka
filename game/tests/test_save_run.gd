@@ -21,7 +21,6 @@ func _knob(key: StringName, value: float) -> void:
 
 func test_the_mark_set_kept_after_each_room_gone_at_the_end() -> bool:
 	_knob(&"run/tiers", 1.0)
-	_knob(&"meta/shop", 0.0)
 	_knob(&"wave/spawn_telegraph", 0.0)
 	_knob(&"wave/clear_beat", 0.0)
 	var arena := Arena.new()

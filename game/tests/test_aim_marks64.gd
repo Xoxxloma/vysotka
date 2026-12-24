@@ -33,7 +33,6 @@ func _on_fired(result: ShotResult) -> void:
 ## The loop's drum with `id` in chamber 1 under the hammer (the wheel holds it), charged.
 func _stage(id: StringName) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	var holder := Node.new()

@@ -90,7 +90,6 @@ var fell: Array = []
 var player_hits: Array[HitInfo] = []
 var doors_taken: PackedStringArray = []
 var healed: PackedFloat64Array = []
-var resolved: PackedStringArray = []
 var elites_spawned: Array = []
 
 var _base_saved: Dictionary[StringName, float] = {}
@@ -747,7 +746,6 @@ func _listen() -> void:
 	player_hits = []
 	doors_taken = PackedStringArray()
 	healed = PackedFloat64Array()
-	resolved = PackedStringArray()
 	elites_spawned = []
 	if _listening:
 		return
@@ -762,7 +760,6 @@ func _listen() -> void:
 	Events.player_hit.connect(_on_player_hit)
 	Events.door_taken.connect(_on_door_taken)
 	Events.player_healed.connect(_on_healed)
-	Events.module_resolved.connect(_on_resolved)
 	Events.elite_spawned.connect(_on_elite)
 
 
@@ -780,7 +777,6 @@ func _unlisten() -> void:
 	Events.player_hit.disconnect(_on_player_hit)
 	Events.door_taken.disconnect(_on_door_taken)
 	Events.player_healed.disconnect(_on_healed)
-	Events.module_resolved.disconnect(_on_resolved)
 	Events.elite_spawned.disconnect(_on_elite)
 
 
@@ -831,10 +827,6 @@ func _on_door_taken(kind: StringName) -> void:
 
 func _on_healed(amount: float) -> void:
 	healed.append(amount)
-
-
-func _on_resolved(id: StringName, action: StringName, chamber: int) -> void:
-	resolved.append("%s:%s:%d" % [id, action, chamber])
 
 
 func _on_elite(enemy: Node3D) -> void:

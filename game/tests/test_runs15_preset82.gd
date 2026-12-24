@@ -44,7 +44,6 @@ func _stage(start_preset: float) -> void:
 	Settings.path = SETTINGS_FILE
 	Settings.reload()
 	Settings.set_run_style(&"")
-	_knob(&"meta/shop", 0.0)
 	_knob(&"wave/spawn_telegraph", 0.0)
 	_knob(LEVELS.STAGE_KEY, -1.0)
 	_knob(KNOB, start_preset)

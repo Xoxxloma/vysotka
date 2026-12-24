@@ -543,7 +543,7 @@ func _open_spot(clear: float) -> Vector3:
 ## 17: the armour broken by the shot - in the room's record {guard armor, cause
 ## shot, role brute} and in the tier's counts guards.armor.shot.
 func test_the_record_says_what_broke_the_armour() -> bool:
-	await _setup(10306, {&"run/rewards": 1.0})
+	await _setup(10306, {})
 	# The narrow rooms of the vent (chambers of 6 x 6) have no 3.5 m round a spot: the brute stands
 	# within what is clear.
 	var spot := Vector3.INF

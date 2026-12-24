@@ -183,7 +183,6 @@ func test_no_leak_at_0_some_at_4_by_the_seed_with_a_glitch() -> bool:
 func _build() -> void:
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	_arena = Arena.new()
 	add_node(_arena)

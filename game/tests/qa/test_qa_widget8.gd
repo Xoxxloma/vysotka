@@ -5,7 +5,6 @@ extends "res://tests/qa/qa_base.gd"
 
 var META_PATH: String = qa_meta_path("widget8")
 const QUIET := {
-	&"run/rewards": 1.0,
 	&"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0,
 	&"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"player/max_hp": 1000.0, &"module/lunge/speed": 1000.0,
 }

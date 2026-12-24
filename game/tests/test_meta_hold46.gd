@@ -11,10 +11,6 @@ const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 const PROBE := "test_meta_hold46_probe"
 
 
-func pinned() -> Dictionary:
-	return {&"meta/perks": 0.0}
-
-
 func cleanup() -> void:
 	MetaStore.hold(null)
 	DirAccess.remove_absolute(META)
@@ -81,8 +77,6 @@ func test_the_director_holds_in_a_fight_and_its_clear() -> bool:
 	DirAccess.remove_absolute(META)
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/clear_beat", Tuning.Op.SET, 0.0)
 	var arena := add_node(Arena.new()) as Arena

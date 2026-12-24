@@ -13,10 +13,6 @@ const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 const Contracts := preload("res://tests/stubs/contracts.gd")
 
 
-## Rules §8л.4: the screen before the climb and its purchases are `meta/perks` 0's.
-func pinned() -> Dictionary:
-	return {&"meta/perks": 0.0}
-
 var _director: RunDirector
 var _waves: WaveDirector
 var _arena: Arena
@@ -44,14 +40,12 @@ func _on_caption(text: String, _kind: StringName) -> void:
 	_captions.append(text)
 
 
-func _build(shop: bool = false) -> void:
+func _build() -> void:
 	tree.paused = false
 	MetaStore.path = META
 	DirAccess.remove_absolute(META)
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 1.0 if shop else 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/clear_beat", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"psychosis/start_accumulated", Tuning.Op.SET, 0.0)

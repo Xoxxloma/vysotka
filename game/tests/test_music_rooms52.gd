@@ -191,7 +191,6 @@ func test_a_boss_the_stand_in_and_the_shelter_begin_at_the_start() -> bool:
 
 
 func _build() -> void:
-	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/clear_beat", Tuning.Op.SET, 0.0)
 	_arena = add_node(Arena.new()) as Arena

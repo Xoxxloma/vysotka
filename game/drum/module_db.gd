@@ -1,4 +1,4 @@
-## The table of drum modules and the loot rule. Adding a module is adding a row
+## The table of drum modules. Adding a module is adding a row
 ## to ROWS or PRESET_ROWS (a ModuleDef: everything about it in that row, its effect's script by path - "effect",
 ## drum/effects/), a preset's numbers to PRESET_TUNING; or, at run time, give() it.
 ## Rules: docs/features/drum-brawl/design.md, sections 3.1, 4 and 8.10.
@@ -360,14 +360,6 @@ const TROPHY_ROWS: Array[Dictionary] = [
 		"text": "Каждые 10 психоза в бою — лист в дело. Срыв или укол ампулы бросает все листы во врагов: 80 урона каждый."},
 ]
 
-## What an elite of each role drops (section 8.10).
-const LOOT_BY_ROLE: Dictionary[StringName, Array] = {
-	&"brute": [&"ram", &"uppercut"],
-	&"support": [&"casing", &"rewind"],
-	&"creep": [&"arson", &"heartburst", &"rage"],
-}
-
-
 ## The modules given at run time (give(): the extension point of a new module, docs/engineering.md §14 П4), rows as
 ## PRESET_ROWS': fired, known to get_def(), not in the loot.
 static var _given_registry: Array[Dictionary] = []
@@ -571,29 +563,6 @@ static func color_of(id: StringName) -> Color:
 	if def == null:
 		return Color.WHITE
 	return CATEGORY_COLORS.get(def.category, Color.WHITE)
-
-
-## The module an elite of `role` drops, given what is installed: equally likely
-## among the role's modules the drum lacks; when the drum has all of them, among
-## every module it lacks; NONE when it lacks nothing. The drop chance itself
-## (`loot/module_chance`) is rolled by the caller.
-static func loot_for(
-	role: StringName, installed_ids: Array[StringName], rng: RandomNumberGenerator
-) -> StringName:
-	if not LOOT_BY_ROLE.has(role):
-		push_error("no loot list for role `%s`" % role)
-		return NONE
-	var candidates: Array[StringName] = []
-	for id: StringName in LOOT_BY_ROLE[role]:
-		if not installed_ids.has(id):
-			candidates.append(id)
-	if candidates.is_empty():
-		for id in ids():
-			if not installed_ids.has(id):
-				candidates.append(id)
-	if candidates.is_empty():
-		return NONE
-	return candidates[rng.randi_range(0, candidates.size() - 1)]
 
 
 ## The rows of the modules that fire: ROWS, PRESET_ROWS, the given ones.

@@ -16,7 +16,6 @@ func cleanup() -> void:
 	super.cleanup()
 	MetaPerks.clear()
 	# The knobs' own defaults: default_of() of a key nobody has read yet is 0.
-	Tuning.set_value(&"meta/perks", MetaPerks.TUNING[&"meta/perks"])
 	Tuning.set_value(&"meta/enabled", MetaPerks.TUNING[&"meta/enabled"])
 	Tuning.set_value(&"meta/health/price_1", float(MetaPerks.PRICES[&"health"][0]))
 	Tuning.set_value(&"meta/price_scale", MetaPerks.TUNING[&"meta/price_scale"])
@@ -62,8 +61,6 @@ func test_buying_a_step_at_a_time() -> bool:
 	check_eq(MetaPerks.state(&"revive_hp"), MetaPerks.LOCKED, "tier 3 still locked at tier 2")
 	check(MetaPerks.buy(&"notebook") and MetaPerks.buy(&"notebook"), "the notebook's two pages")
 	check_eq(MetaPerks.state(&"notebook"), MetaPerks.SOON, "pages 3-5: soon")
-	Tuning.set_value(&"meta/perks", 0.0)
-	check(not MetaPerks.buy(&"health"), "meta/perks 0: nothing sold")
 	return true
 
 
@@ -207,7 +204,7 @@ func test_the_effects_laid_as_one_a_purchase() -> bool:
 
 
 ## §8л.10: four actives at the start (§8яо.1-2: and «Четвёртое измерение»; §8л.15:
-## «Манекен» bought); the engineer's modules join; meta/perks 0 all nine.
+## «Манекен» bought); the engineer's modules join.
 func test_the_pool_of_actives() -> bool:
 	check_eq(MetaPerks.augment_pool(), [&"wave", &"lunge", &"stun", &"heartburst", &"slowtime", &"rail", &"harpoon"] as Array[StringName], "five at the start and §8яу.32's two")
 	MetaStore.set_steps(&"mod_arson", 1)
@@ -219,8 +216,6 @@ func test_the_pool_of_actives() -> bool:
 	opening.assign(ModuleDb.augment_actives().filter(func(id: StringName) -> bool: return ModuleDb.get_def(id).starts_open))
 	check_eq(MetaPerks.augment_pool(), opening, "meta/enabled 0: the start's own (each row's starts_open)")
 	Tuning.set_value(&"meta/enabled", 1.0)
-	Tuning.set_value(&"meta/perks", 0.0)
-	check_eq(MetaPerks.augment_pool(), ModuleDb.augment_actives(), "meta/perks 0: every active augment (§8яу.19: «Белый шум» too)")
 	var drum := Drum.new()
 	var rng := RandomNumberGenerator.new()
 	for i in 30:

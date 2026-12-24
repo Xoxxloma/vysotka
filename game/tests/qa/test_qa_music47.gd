@@ -7,7 +7,7 @@ const BOOT := "res://boot.tscn"
 const STEP := 1.0 / 60.0
 ## The drum as the game has it (test_qa_loop10's): the loop, the rewards' drum («Волна» alone), no grab,
 ## no bonus of psychosis.
-const LOOP := {&"run/rewards": 1.0}
+const LOOP := {}
 const Contracts := preload("res://tests/stubs/contracts.gd")
 
 var _boot: Node

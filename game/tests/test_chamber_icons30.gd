@@ -7,7 +7,6 @@ const CARD_OFFER := preload("res://run/director/card_offer.gd")
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const SOURCE := &"test_chamber_icons30"
 const KNOBS: Dictionary[StringName, float] = {
-	&"run/rewards": 1.0,
 	&"drum/cooldown": 6.0,
 	&"drum/enabled": 1.0,
 	&"drum/cursed_always": 1.0,

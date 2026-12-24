@@ -20,7 +20,7 @@ var on_upgrade_spot: Callable
 var on_augment_pickups: Callable
 ## the neighbours' calls (a pickup's `taken` connects to on_pickup_taken itself).
 var on_tier_scrap: Callable
-var on_give: Callable
+var on_give_scrap: Callable
 var on_pickup_taken: Callable
 var on_add_pickup: Callable
 var on_trophy_dropped: Callable
@@ -76,9 +76,9 @@ func tier_scrap(value: float) -> float:
 	return on_tier_scrap.call(value)
 
 
-## A reward of `kind` given (TierRewards.*).
-func give(kind: StringName, value: float) -> void:
-	on_give.call(kind, value)
+## The scrap `amount` given (§8б.17: «ЛОМ +N»).
+func give_scrap(amount: int) -> void:
+	on_give_scrap.call(amount)
 
 
 ## A case laid in the room, kept with the room's finds.

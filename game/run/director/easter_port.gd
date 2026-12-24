@@ -24,7 +24,6 @@ var on_drop_upgrades: Callable
 var on_drop_augments: Callable
 var on_drop_waves: Callable
 var on_end_decree: Callable
-var on_reseed_loot: Callable
 var on_tier_scrap: Callable
 var on_make_upgrade_pickup: Callable
 var on_add_upgrade_pickup: Callable
@@ -32,7 +31,7 @@ var on_upgrade_pickups: Callable
 var on_upgrade_pickup_taken: Callable
 var on_add_reward: Callable
 var on_rewards: Callable
-var on_give: Callable
+var on_give_scrap: Callable
 ## The doors' own: a door of an easter's room entered (its `entered` connected to it).
 var on_door_entered: Callable
 
@@ -112,11 +111,6 @@ func end_decree() -> void:
 	on_end_decree.call()
 
 
-## The finds' draws of the room by its seed.
-func reseed_loot() -> void:
-	on_reseed_loot.call()
-
-
 ## Scrap `value` as the tier pays it.
 func tier_scrap(value: float) -> float:
 	return on_tier_scrap.call(value)
@@ -139,7 +133,7 @@ func upgrade_pickup_taken(pickup: UpgradePickup) -> void:
 	on_upgrade_pickup_taken.call(pickup)
 
 
-## The exit room's scrap and wish: a reward laid, the ones lying, `kind` given by `amount`.
+## The exit room's scrap and wish: a reward laid, the ones lying, the scrap `amount` given.
 func add_reward(pickup: RewardPickup) -> void:
 	on_add_reward.call(pickup)
 
@@ -148,5 +142,5 @@ func rewards() -> Array[RewardPickup]:
 	return on_rewards.call()
 
 
-func give(kind: StringName, amount: float) -> void:
-	on_give.call(kind, amount)
+func give_scrap(amount: int) -> void:
+	on_give_scrap.call(amount)

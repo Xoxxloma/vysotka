@@ -10,7 +10,7 @@ const PLAYER_SCENE := preload("res://player/player.tscn")
 const META := "user://test_tier_upgrades_meta.cfg"
 ## The knobs the tests set the base of (put back after each), with their owners' defaults.
 const BASES: Dictionary[StringName, float] = {
-	&"drum/cooldown": 10.0, &"run/rewards": 1.0, &"reward/punch_max": 0.3, &"aug/per_tier": 2.0,
+	&"drum/cooldown": 10.0, &"reward/punch_max": 0.3, &"aug/per_tier": 2.0,
 }
 
 var _director: RunDirector
@@ -78,8 +78,6 @@ func _build(fists: Fists = null) -> void:
 	DirAccess.remove_absolute(META)
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	_set_base(&"run/rewards", 1.0)
-	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/clear_beat", Tuning.Op.SET, 0.0)
 	_arena = Arena.new()
@@ -147,7 +145,7 @@ func _take_pickup(index: int = 0) -> void:
 
 func test_an_upgrade_after_every_second_fighting_room_and_the_scrap_of_each() -> bool:
 	await _build()
-	check(_director.rewards_on(), "control: «Шаг 3», run/rewards 1 - §8б")
+	check(_director.rewards_on(), "control: «Шаг 3», a run of a tier - §8б")
 	var rows: Array = []
 	for type: StringName in [Tiers.SKIRMISH, Tiers.FIGHT, Tiers.HORDE, Tiers.ELITE]:
 		var scrap_before := _director.run.scrap
@@ -548,20 +546,6 @@ func test_the_elites_past_the_augmentations_give_an_upgrade() -> bool:
 	return true
 
 
-## Rules §8б: with run/rewards 0 the rooms reward as §8а.9 did.
-func test_without_8b_the_rooms_reward_as_8a_did() -> bool:
-	await _build()
-	_set_base(&"run/rewards", 0.0)
-	check(not _director.rewards_on(), "control: §8а (run/rewards 0)")
-	_director.run.fighting_cleared = 1
-	await _enter(Tiers.FIGHT)
-	await _clear()
-	check(_director.get_upgrade_pickups().is_empty(), "no upgrade (run/rewards 0)")
-	check(not _director.get_rewards().is_empty(), "§8а.9 the choice after a fight (run/rewards 0)")
-	_director.services.rewards.drop_rewards()
-	return true
-
-
 ## Rules §8б.13: not taken before the player leaves the room - gone.
 func test_an_upgrade_not_taken_is_gone_with_the_room() -> bool:
 	await _build()
@@ -596,15 +580,6 @@ func test_the_pause_lists_the_upgrades_taken() -> bool:
 		"the drum's module in its chamber: %s" % [build.chambers()])
 	check_eq(build.chambers().size(), _drum.drum.chamber_count(), "every chamber")
 	pause.set_paused(false)
-	return true
-
-
-## Rules §8б.17: the module before the climb - an active augmentation, not the wave.
-func test_the_module_before_the_climb_is_not_the_wave() -> bool:
-	await _build()
-	for attempt in 30:
-		var id := _director.tier_module(_director.run.rng(RunState.STREAM_TIER + 3 + attempt), [&"wave"] as Array[StringName])
-		check(id != &"wave" and ModuleDb.augment_actives().has(id), "of the pool, not the wave: %s" % id)
 	return true
 
 

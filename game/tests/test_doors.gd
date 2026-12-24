@@ -1,8 +1,7 @@
-## Doors in the far wall and modules on the floor.
+## Doors in the far wall.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
-const PICKUP_SCENE := preload("res://pickups/module_pickup.tscn")
 
 
 func _arena(id: StringName, mirrored: bool = false) -> Arena:
@@ -123,68 +122,6 @@ func test_enemies_do_not_open_doors() -> bool:
 	return true
 
 
-func _pickup(id: StringName, at: Vector3) -> ModulePickup:
-	var pickup: ModulePickup = PICKUP_SCENE.instantiate()
-	pickup.module_id = id
-	pickup.position = at
-	add_node(pickup)
-	return pickup
-
-
-func test_module_pickup_shows_what_it_is() -> bool:
-	var pickup := _pickup(&"ram", Vector3.ZERO)
-	await physics_frames(2)
-	check(pickup.is_in_group(Groups.MODULE_PICKUPS), "in the group of module pickups")
-	check_eq(pickup.letter(), ModuleDb.get_def(&"ram").title.substr(0, 1), "the letter is the first of the module's name")
-	check_eq((pickup.get_node(^"Letter") as Label3D).text, pickup.letter(), "and it is written on the block")
-	var title := pickup.get_node(^"Title") as Label3D
-	check(title != null and title.visible, "the whole name stands above the block")
-	check_eq(title.text if title != null else "", ModuleDb.get_def(&"ram").title, "it is the module's name")
-	var letter := pickup.get_node(^"Letter") as Label3D
-	var hint := pickup.get_node(^"Hint") as Label3D
-	check(title != null and letter.position.y < title.position.y and title.position.y < hint.position.y,
-		"the letter, the name and the key hint stand one above the other")
-	var block := pickup.get_node(^"Block") as MeshInstance3D
-	var material := (block.mesh as BoxMesh).material as StandardMaterial3D
-	check(material.albedo_color.is_equal_approx(ModuleDb.color_of(&"ram")), "the block has the colour of the module's category")
-	var other := _pickup(&"stim", Vector3(5.0, 0.0, 0.0))
-	var other_material := ((other.get_node(^"Block") as MeshInstance3D).mesh as BoxMesh).material as StandardMaterial3D
-	check(not other_material.albedo_color.is_equal_approx(material.albedo_color), "another category, another colour")
-	return true
-
-
-func test_interact_within_reach_picks_the_module() -> bool:
-	var pickup := _pickup(&"ram", Vector3.ZERO)
-	var picked: Array[ModulePickup] = []
-	pickup.picked.connect(func(which: ModulePickup) -> void: picked.append(which))
-	var player := _player(Vector3(3.0, 0.0, 0.0))
-	await physics_frames(3)
-	check(not pickup.is_hint_visible(), "3 m away there is no hint")
-	Input.action_press(&"interact")
-	await physics_frames(3)
-	Input.action_release(&"interact")
-	await physics_frames(2)
-	check_eq(picked.size(), 0, "and the key does nothing")
-	# Rules: E beside the module. Reach: 1.6 m.
-	player.teleport(Vector3(1.5, 0.0, 0.0))
-	await physics_frames(3)
-	check(pickup.is_hint_visible(), "1.5 m away the hint shows")
-	check_eq((pickup.get_node(^"Hint") as Label3D).text, "E", "the hint names the key")
-	check_eq(picked.size(), 0, "standing near picks nothing up")
-	Input.action_press(&"interact")
-	await physics_frames(3)
-	Input.action_release(&"interact")
-	check_eq(picked, [pickup] as Array[ModulePickup], "interact picks it up, once")
-	player.control_enabled = false
-	await physics_frames(3)
-	check(not pickup.is_hint_visible(), "a player without control gets no hint")
-	Input.action_press(&"interact")
-	await physics_frames(3)
-	Input.action_release(&"interact")
-	check_eq(picked.size(), 1, "and picks nothing up")
-	return true
-
-
 func test_running_along_the_wall_through_the_doorway_does_not_leave() -> bool:
 	var arena := _arena(&"open")
 	var door := arena.get_doors()[0]
@@ -223,7 +160,7 @@ func test_sliding_along_the_wall_on_a_diagonal_key_does_not_leave() -> bool:
 	door.open(Door.KIND_NEXT, "ДАЛЬШЕ")
 	var entered := [0]
 	door.entered.connect(func(_kind: StringName) -> void: entered[0] += 1)
-	# On the way to a module beside the door: up and right, pressed into the far wall.
+	# On the way to a thing beside the door: up and right, pressed into the far wall.
 	var player := _player(Vector3(-4.0, 0.0, -6.0))
 	await physics_frames(3)
 	Input.action_press(&"move_up")
@@ -297,7 +234,9 @@ func test_a_stunned_player_does_not_go_through() -> bool:
 
 
 func test_pickup_hint_names_the_gamepad_button_in_gamepad_mode() -> bool:
-	var pickup := _pickup(&"ram", Vector3.ZERO)
+	# A find on the floor (§8б.13's upgrade) by the hero.
+	var pickup := UpgradePickup.new()
+	add_node(pickup)
 	var player := _player(Vector3(1.0, 0.0, 0.0))
 	await physics_frames(3)
 	check(not player.is_gamepad_mode(), "the mouse aims at first")

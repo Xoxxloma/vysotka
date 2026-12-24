@@ -144,7 +144,7 @@ class Watcher:
 		if events == null:
 			push_warning("soak_many: no Events autoload - progress only by rooms and states")
 			return
-		for name: StringName in [&"enemy_died", &"enemy_hit", &"wave_started", &"door_taken", &"module_resolved", &"boss_fell"]:
+		for name: StringName in [&"enemy_died", &"enemy_hit", &"wave_started", &"door_taken", &"boss_fell"]:
 			_listen(events, name)
 		# 0890207 (game-developer2): an enemy put back out of a wall or a pit's edge - a line each.
 		if events.has_signal(&"enemy_unstuck"):
@@ -524,15 +524,6 @@ class Watcher:
 		var rooted: Variant = body.get(&"rooted")
 		return rooted is bool and rooted
 
-	func _check_rewards() -> void:
-		if _scene == null or not is_instance_valid(_scene) or _director == null:
-			return
-		var arena: Variant = _scene.get(&"arena")
-		if arena == null:
-			return
-		for problem: Dictionary in audit.call(&"points", arena, audit.call(&"rewards_of", _director), "reward_blocked"):
-			_say("ROOMCHECK", _place, problem["what"], problem["at"], problem["by"])
-
 	func _trace(arena: Variant, waves: Variant) -> void:
 		_trace_frame += 1
 		if _trace_frame % 2 != 0 or not (waves is Object and (waves as Object).has_method(&"get_enemies")):
@@ -673,9 +664,6 @@ class Watcher:
 			if _director != null:
 				_listen(_director, &"state_changed")
 				_listen(_director, &"room_started")
-				# The things of a choice: where they lie (a frame later - in the tree by then).
-				if audit != null and _director.has_signal(&"rewards_offered"):
-					_director.connect(&"rewards_offered", func(_kinds: Array, _amounts: Array) -> void: _check_rewards.call_deferred())
 		var run: Variant = _director.get(&"run") if _director != null and is_instance_valid(_director) else null
 		if run == null:
 			# No run (the bot failed to start one, a script error): stuck too, not a hang.

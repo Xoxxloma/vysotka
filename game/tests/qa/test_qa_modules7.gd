@@ -1,11 +1,8 @@
-## Acceptance, rules 8a.11-14a: E on a module in a cleared room opens the install at once (any chamber, or scrap
-## `reward/module_scrap`), no carrying; the rest before the boss only heals, her door signed with three lines;
-## «Перед подъёмом» - one buy a run for scrap (a module `meta/module_price` or health `meta/hp_price`).
+## Acceptance, rule 8a.12: the rest before the boss only heals (no screen, the game goes on), her door signed with
+## three lines. (§8а.11's module drops and §8а.14а's «Перед подъёмом» are gone from the game: §8б, §8л.4.)
 extends "res://tests/qa/qa_base.gd"
 
 var META_PATH: String = qa_meta_path("test")
-## §8а.14а «Перед подъёмом»: the one-run buy of meta/perks 0 (§8л.4), in a run with no basement (§8з: the buys moved there).
-const BEFORE_THE_CLIMB := {&"meta/shop": 1.0, &"meta/perks": 0.0, &"run/basement": 0.0}
 const QUIET := {
 	&"player/max_hp": 1000.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
 	&"shooter/rivet_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
@@ -17,44 +14,18 @@ const BOSS_LINES: Array[String] = [
 	# §8c.4: the sign of the loop (no grab, §8д.21).
 	"Вахтёрша: крипы и щит — отбрось в неё крипа",
 ]
+## A whole tier 1 is walked at most this many rooms.
+const ROOMS_MAX := 20
 
 
-## §8а.11-12's module drops and their install are run/rewards 0's: at the default §8б replaces them (§8а).
-func pinned() -> Dictionary:
-	return {&"run/rewards": 0.0}
-
-
-func _use_test_meta(scrap: int) -> void:
+func _use_test_meta() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
 	MetaStore.path = META_PATH
-	if scrap > 0:
-		MetaStore.add_scrap(scrap)
 
 
 func _drop_test_meta() -> void:
 	MetaStore.path = ""
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(META_PATH))
-
-
-func _state(name: String) -> int:
-	return int((RunDirector.State as Dictionary).get(name, -100))
-
-
-## The modules lying in the room now.
-func _pickups() -> Array[Node3D]:
-	var out: Array[Node3D] = []
-	for node in main.find_children("*", "", true, false):
-		var script := node.get_script() as Script
-		if script != null and script.get_global_name() == &"ModulePickup" and (node as Node3D).is_visible_in_tree():
-			out.append(node as Node3D)
-	return out
-
-
-func _press_e_at(pickup: Node3D) -> void:
-	place_player(pickup.global_position + Vector3(0.6, 0.0, 0.0))
-	await physics_frames(2)
-	await tap(&"interact")
-	await physics_frames(3)
 
 
 func _a_door() -> StringName:
@@ -65,64 +36,22 @@ func _a_door() -> StringName:
 	return &""
 
 
-## 11, 12, 18: a whole tier. An elite's module: E in the fight does nothing; E in the
-## cleared room opens the install, which puts it in at once, the cursed chamber
-## refused; the next goes to scrap +5; no corner; the rest before the boss only heals,
-## its door to the boss signed with the three lines.
-func test_a_module_installs_at_once_after_the_fight_and_the_rest_only_heals() -> bool:
-	_use_test_meta(0)
+## 12: a whole tier on the game's defaults, every room cleared, nothing taken; the rest before the boss opens no
+## screen (the game goes on in the cleared room), its door to the boss signed with the three lines.
+func test_the_rest_before_the_boss_only_heals_and_signs_her_door() -> bool:
+	_use_test_meta()
 	await start_main(6901, QUIET)
 	no_hit_stop()
-	var install := _state("INSTALL")
-	var installs := 0
-	var scraps := 0
-	var fight_tried := false
 	var rest_boss_seen := false
-	for room in 12:
+	for room in ROOMS_MAX:
 		await physics_frames(3)
 		var info: RoomInfo = director.room_info()
-		# E while the room still fights: nothing.
 		if director.state == RunDirector.State.FIGHT:
-			var until := clock.now + 60.0
-			while clock.now < until and director.state == RunDirector.State.FIGHT and not fight_tried:
-				for enemy in waves.get_enemies():
-					if is_instance_valid(enemy) and enemy is Enemy and (enemy as Enemy).is_active():
-						kill(enemy)
-				await physics_frames(1)
-				var lying := _pickups()
-				if not lying.is_empty() and director.state == RunDirector.State.FIGHT:
-					await _press_e_at(lying[0])
-					check(int(director.state) != install and not tree.paused, "§8a.11 E in a room still fighting opens nothing")
-					fight_tried = true
 			await clear_room(90.0)
 		await physics_frames(5)
-		for pickup in _pickups():
-			if not is_instance_valid(pickup):
-				continue
-			await _press_e_at(pickup)
-			check_eq(int(director.state), install, "§8a.11 E in a cleared room opens the install at once")
-			check(tree.paused, "§8a.11 the game waits on it")
-			var id: StringName = director.services.purchases.carried_modules()[0]
-			if installs == 0:
-				# §8яу.1: no cursed chamber in the old drum either - six chambers, none past them.
-				check_eq(drum.drum.chamber_count(), 6, "§8яу.1 the old drum's six chambers")
-				check(not director.install_carried(id, 6), "§8a.11 no chamber 7 to install into")
-				check(director.install_carried(id, 1), "§8a.11 into chamber 1")
-				await physics_frames(2)
-				check_eq(drum.drum.module_at(1), id, "§8a.11 it replaces what chamber 1 held")
-				installs += 1
-			else:
-				var before := float(MetaStore.scrap())
-				check(director.services.purchases.scrap_carried(), "§8a.11 or to scrap")
-				await physics_frames(2)
-				check_near(float(MetaStore.scrap()) - before, 5.0, "§8a.11 +5 scrap, kept between launches")
-				scraps += 1
-			check(not tree.paused and director.state == RunDirector.State.CLEARED, "§8a.11 then back to the cleared room")
-			check(director.carried_modules().is_empty(), "§8a.11 nothing is carried")
-			check(overlay.hud.get_carried().is_empty(), "§8a.18 no corner of modules carried")
 		if info.type == &"rest_boss":
 			rest_boss_seen = true
-			check(int(director.state) != install, "§8a.12 the rest before the boss offers no install")
+			check(director.state == RunDirector.State.CLEARED and not tree.paused, "§8a.12 the rest before the boss opens no screen")
 			var sign := _boss_sign()
 			for line in BOSS_LINES:
 				check(sign.contains(line), "§8a.12 the door to the boss is signed «%s»: «%s»" % [line, sign])
@@ -130,8 +59,6 @@ func test_a_module_installs_at_once_after_the_fight_and_the_rest_only_heals() ->
 		var kind := _a_door()
 		if kind == &"" or not await walk_through(kind):
 			break
-	check(fight_tried, "control: a module was tried in a fighting room")
-	check(installs >= 1 and scraps >= 1, "control: one module installed, one scrapped (%d, %d)" % [installs, scraps])
 	check(rest_boss_seen, "control: the walk reached the rest before the boss")
 	await finish()
 	_drop_test_meta()
@@ -148,50 +75,3 @@ func _boss_sign() -> String:
 		if door != null and door.get_label().contains("БОСС"):
 			return door.get_label()
 	return ""
-
-
-## 14a: «Перед подъёмом» - a module for 40 or +25 health for 25, one buy a run;
-## short of scrap, no buy; then room 1.
-func test_before_the_climb_one_buy_for_scrap() -> bool:
-	var prepare := _state("PREPARE")
-	# Short of scrap: 30 - no module (40), health (25) yes.
-	_use_test_meta(30)
-	# No SET of player/max_hp here: a SET wins over the +25 the buy adds.
-	var shop := QUIET.duplicate()
-	shop.erase(&"player/max_hp")
-	shop.merge(BEFORE_THE_CLIMB, true)
-	await start_main(6902, shop)
-	await physics_frames(3)
-	check_eq(int(director.state), prepare, "§8a.14a the run opens on «Перед подъёмом»")
-	check(tree.paused, "§8a.14a the game waits on it")
-	check(not director.services.purchases.buy_module(), "§8a.14a 30 scrap buys no module of 40")
-	var max_hp := player.health.max_hp
-	check(director.services.purchases.buy_hp(), "§8a.14a 30 scrap buys +25 health")
-	await physics_frames(3)
-	check_near(player.health.max_hp - max_hp, 25.0, "§8a.14a +25 health for the run")
-	check_near(float(MetaStore.scrap()), 5.0, "§8a.14a 25 scrap spent")
-	check(not director.services.purchases.buy_hp() and not director.services.purchases.buy_module(), "§8a.14a one buy a run")
-	check(int(director.state) != prepare and not tree.paused, "§8a.14a then room 1")
-	await finish()
-	# Enough for a module: 40 - its install screen before room 1.
-	_use_test_meta(45)
-	await start_main(6903, QUIET.merged(BEFORE_THE_CLIMB, true))
-	await physics_frames(3)
-	check(director.services.purchases.buy_module(), "§8a.14a 45 scrap buys a module")
-	await physics_frames(3)
-	check_eq(int(director.state), _state("INSTALL"), "§8a.14a its install screen opens before room 1")
-	check_near(float(MetaStore.scrap()), 5.0, "§8a.14a 40 scrap spent")
-	var id: StringName = director.services.purchases.carried_modules()[0]
-	check(director.install_carried(id, 1), "§8a.14a it goes in like an elite's")
-	await finish()
-	# Nothing.
-	_use_test_meta(100)
-	await start_main(6904, QUIET.merged(BEFORE_THE_CLIMB, true))
-	await physics_frames(3)
-	check(director.services.purchases.skip_shop(), "§8a.14a or nothing")
-	await physics_frames(3)
-	check(int(director.state) != prepare and not tree.paused, "§8a.14a and room 1")
-	check_near(float(MetaStore.scrap()), 100.0, "§8a.14a nothing spent")
-	await finish()
-	_drop_test_meta()
-	return true

@@ -233,7 +233,6 @@ func test_any_style_as_before() -> bool:
 
 ## A real director with its room (rules §8л.1: the purchases laid at the shelter's door, before room 1).
 func _stage() -> void:
-	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	var arena := Arena.new()
 	add_node(arena)

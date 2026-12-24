@@ -13,11 +13,6 @@ signal run_ended(summary: RunSummary)
 ## Rules §8н.3: the run left mid-way for the menu (quit_run()) - a death, but no
 ## noise and no summary; the playtest record ends as "quit".
 signal run_quit(summary: RunSummary)
-## What was bought before the climb (&"module", &"hp" or &"none"), its price and
-## the scrap there was (the playtest record).
-signal climb_bought(what: StringName, price: int, scrap_before: int)
-## Rules §8а.9: the things of a choice laid in the room, and how much each gives (the playtest record).
-signal rewards_offered(kinds: Array[StringName], amounts: Array[float])
 ## Somebody asked for a new run: the scene that owns the run reloads itself with
 ## `run_seed` (0: a seed of its own choice).
 signal restart_requested(run_seed: int)
@@ -77,11 +72,6 @@ const Services := preload("res://run/director/services.gd")
 ## Rules §8л.12-13: the teacher's notebook in a run.
 const TEACHER_RUN := preload("res://run/teacher_run.gd")
 
-## The two things before the climb (rules §8а.14а), by the knob of their price - the purchases' (director/purchases.gd).
-const CLIMB_MODULE := Services.PurchasesPart.CLIMB_MODULE
-const CLIMB_HP := Services.PurchasesPart.CLIMB_HP
-const CLIMB_THINGS := Services.PurchasesPart.CLIMB_THINGS
-const CAPTION_CARRIED := &"RUN_CAPTION_CARRIED"
 ## The tier boss's role; with no boss scene the last room is an elite brute with its retinue.
 const BOSS := &"boss"
 const LABEL_BOSS := &"RUN_LABEL_BOSS"
@@ -95,10 +85,7 @@ const TUNING: Dictionary[StringName, float] = {
 	## Health given back when a fight room is cleared, in a rest room.
 	&"room/heal": 0.0,
 	&"rest/heal": 0.0,
-	## The chance that a dead elite drops a module: §8.10, 0 by §3а.
-	&"loot/module_chance": 0.0,
-	## Rules §8з.3: 1, a run of the tier begins in the basement (its door to the tier's first room, the purchases
-	## before the climb at its bench and seat); 0, the screen «Перед подъёмом» (meta/shop) or the first room.
+	## Rules §8з.3: 1, a run of the tier begins in the basement (its door to the tier's first room); 0, the first room.
 	&"run/basement": 1.0,
 	## Rules §8н.9: 1, a new game's story - the shelter empty and the hall till the first return, the three there
 	## after it; 0, the three there from the first start, no hall (tests that start in a clean user://).
@@ -214,19 +201,17 @@ func _init() -> void:
 
 
 ## The ports' answers that are the director's own past RunLive's: the story and the shelter's three, the stairs and the
-## roof, the starting choice and the hall due, the purchases and rerolls left, the teacher, the event F1 forced.
+## roof, the starting choice and the hall due, the rerolls left, the teacher, the event F1 forced.
 func _answer_ports() -> void:
 	var talks := services.talks.port
 	talks.on_story_on = story_on
 	talks.on_three_in_shelter = three_in_shelter
 	talks.on_on_stairs = on_stairs
-	talks.on_climb_left = climb_purchases_left
 	var doors := services.doors.port
 	doors.on_start_pick_due = start_pick_due
 	doors.on_hall_due = hall_due
 	var purchases := services.purchases.port
 	purchases.on_rerolls_left = rerolls_left
-	purchases.on_climb_purchases_left = climb_purchases_left
 	purchases.on_teacher = teacher
 	services.rewards.port.on_teacher = teacher
 	services.rewards.port.on_rerolls_left = rerolls_left
@@ -247,16 +232,13 @@ func _pass_on_word() -> void:
 	s.doors.doors_opened.connect(doors_opened.emit)
 	s.doors.easter.doors_opened.connect(doors_opened.emit)
 	s.doors.path_edited.connect(path_edited.emit)
-	s.doors.climb_bought.connect(climb_bought.emit)
 	s.decrees.decree_started.connect(decree_started.emit)
 	s.decrees.decree_ended.connect(decree_ended.emit)
 	s.rewards.style_rung.connect(style_rung.emit)
-	s.rewards.rewards_offered.connect(rewards_offered.emit)
 	s.rewards.upgrade_taken.connect(upgrade_taken.emit)
 	s.rewards.augments_left.connect(augments_left.emit)
 	s.rewards.augment_taken.connect(augment_taken.emit)
 	s.rewards.offer_due.connect(offer_due.emit)
-	s.purchases.bought.connect(climb_bought.emit)
 	s.purchases.meta_laid.connect(meta_laid.emit)
 	s.purchases.head_start_given.connect(head_start_given.emit)
 	s.purchases.upgrades_rerolled.connect(upgrades_rerolled.emit)
@@ -374,8 +356,7 @@ func setup(
 
 
 ## Gives the run its drum: the director starts it with the run, tells it when
-## there is a fight, takes psychosis off in a rest room and rolls loot against
-## what it holds. Call before begin(); null takes the drum away.
+## there is a fight, takes psychosis off in a rest room. Call before begin(); null takes the drum away.
 func bind_drum(controller: DrumController) -> void:
 	ctx.drum = controller
 	if _teacher != null:
@@ -446,13 +427,6 @@ func begin(run_seed: int) -> void:
 		basement_begun.emit()
 		return
 	lay_meta()
-	# Rules §8л.4: with the purchases of §8л no screen «Перед подъёмом».
-	if ctx.plan != null and TierRewards.tuned(&"meta/shop") >= 0.5 and not MetaPerks.is_on():
-		# Rules §8а.14а: before the first room, the screen «Перед подъёмом».
-		if ctx.waves != null:
-			ctx.waves.stop()
-		services.purchases.offer_climb()
-		return
 	enter_room(true)
 
 
@@ -466,7 +440,7 @@ func hall_open() -> bool:
 
 ## True while the run is in its basement (rules §8з).
 func in_basement() -> bool:
-	return state == State.BASEMENT or state == State.INSTALL and services.purchases.state_before_install == State.BASEMENT
+	return state == State.BASEMENT
 
 
 func get_allies() -> Array[BasementAlly]:
@@ -557,28 +531,14 @@ func _on_meta_changed() -> void:
 		services.talks.refresh_offers()
 
 
-# --- before the climb (rules §8а.14а) -----------------------------------------------
-
-## Rules §8в.16в: purchases left before the climb this run (`meta/purchases`, each thing once).
-func climb_purchases_left() -> int:
-	return maxi(maxi(roundi(TierRewards.tuned(&"meta/purchases")), 0) - services.purchases.climb_bought.size(), 0)
-
-
-## A price knob (TierRewards), whole and not below 0.
-func price(key: StringName) -> int:
-	return maxi(roundi(TierRewards.tuned(key)), 0)
-
-
 ## Rules §8а: the plan of the tier under way (its rooms, forks, decrees); null with no run, or a run with no tier.
 func plan() -> TierPlan:
 	return ctx.plan
 
 
-## True when the rewards of rules §8б hold for this run: a tier and `run/rewards` 1.
+## True when the rewards of rules §8б hold for this run: a run of a tier.
 func rewards_on() -> bool:
-	if run == null or ctx.plan == null:
-		return false
-	return TierRewards.rewards_on()
+	return run != null and ctx.plan != null
 
 
 ## The type of the room in progress in a tier (TierPlan.*; the stairs between the tiers
@@ -687,10 +647,6 @@ func has_drum() -> bool:
 	return ctx.drum != null and ctx.drum.is_enabled()
 
 
-func get_pickups() -> Array[ModulePickup]:
-	return services.purchases.get_pickups()
-
-
 # --- the install screen ----------------------------------------------------------
 
 func elites_ahead() -> int:
@@ -734,8 +690,6 @@ func end_room() -> void:
 		return
 	if rewards_on():
 		services.rewards.tier_room_rewards()
-	else:
-		services.rewards.offer_rewards()
 	# §8ч: the fused switched off here - their card; a note.
 	services.rooms.open_fused_cards()
 	services.talks.maybe_drop_note()
@@ -782,16 +736,10 @@ func _on_elite_down(enemy: Actor, hit: HitInfo) -> void:
 		services.rewards.add_bonus_upgrade()
 
 
-# --- the modules of the tier (rules §8а.10-12) --------------------------------------
+# --- the start's pick (rules §8у.13) ---------------------------------------------------
 
-func carried_modules() -> Array[StringName]:
-	return services.purchases.carried_modules()
-
-
-func tier_module(rng: RandomNumberGenerator, exclude: Array[StringName] = []) -> StringName:
-	return services.purchases.tier_module(rng, exclude)
-
-
+## The module screen's answer past it while the start's pick is open: `module_id` chosen, &"" none (purchases'
+## install_carried).
 func install_carried(module_id: StringName, chamber: int) -> bool:
 	return services.purchases.install_carried(module_id, chamber)
 
@@ -918,7 +866,7 @@ func augment_due() -> bool:
 	return run != null and run.augments_taken < roundi(Tuning.f(&"aug/per_tier", 2.0))
 
 
-# --- the drum, elites and loot ---------------------------------------------------
+# --- the drum and elites ---------------------------------------------------------
 
 
 func trophy_pickup() -> AugmentPickup:

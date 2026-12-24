@@ -52,7 +52,6 @@ func _knob(key: StringName, value: float) -> void:
 ## Stage.add_drum lays it, `ids` in their slots; in a fight; no crit.
 func _stage(ids: Array[StringName]) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	_knob(&"run/rewards", 1.0)
 	_knob(&"crit/chance", 0.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
@@ -300,8 +299,8 @@ func _kadrovik_here() -> bool:
 
 
 func test_his_case_only_once_he_is_gone_by_his_desk_his_four_in_the_third_slot() -> bool:
-	for pair: Array in [[&"run/rewards", 1.0], [&"run/tiers", 3.0], [&"run/roof", 1.0], [&"run/start_tier", 3.0],
-			[&"run/start_at_boss", 1.0], [&"meta/shop", 0.0], [&"wave/spawn_telegraph", 0.0], [&"wave/clear_beat", 0.0], [&"trophy/drop", 1.0]]:
+	for pair: Array in [[&"run/tiers", 3.0], [&"run/roof", 1.0], [&"run/start_tier", 3.0],
+			[&"run/start_at_boss", 1.0], [&"wave/spawn_telegraph", 0.0], [&"wave/clear_beat", 0.0], [&"trophy/drop", 1.0]]:
 		_knob(pair[0], pair[1])
 	MetaStore.reach_tier(3)
 	var arena := Arena.new()

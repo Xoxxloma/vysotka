@@ -51,7 +51,6 @@ func _build(roof: bool, reached: int) -> void:
 	_knob(&"run/roof", 1.0 if roof else 0.0)
 	_knob(&"run/start_tier", 2.0)
 	_knob(&"run/start_at_boss", 1.0)
-	_knob(&"meta/shop", 0.0)
 	_knob(&"wave/spawn_telegraph", 0.0)
 	_knob(&"wave/clear_beat", 0.0)
 	# §8ф.4: the run won as the core falls, not 3 s later.

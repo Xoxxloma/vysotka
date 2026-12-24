@@ -20,7 +20,6 @@ var on_house_path_due: Callable
 var on_close_favourite: Callable
 var on_drop_allies: Callable
 var on_cover_waits_warm: Callable
-var on_bought_before_climb: Callable
 var on_drop_pickups: Callable
 var on_drop_rewards: Callable
 var on_drop_upgrades: Callable
@@ -82,11 +81,6 @@ func drop_allies() -> void:
 ## The run's covered start still waits for the shelter's warm-up.
 func cover_waits_warm() -> bool:
 	return on_cover_waits_warm.call()
-
-
-## Rules §8а.14а: what this run bought before the climb, in order.
-func bought_before_climb() -> Array[StringName]:
-	return on_bought_before_climb.call()
 
 
 ## What the room left had lying goes with it: the finds, the rewards, the upgrades.

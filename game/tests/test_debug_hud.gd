@@ -426,7 +426,6 @@ func test_typing_a_preset_name_stops_the_game() -> bool:
 ## F1's «выдать карту» (rules §8б.13): a card of the cards' registry given to the run now, a level up each press, laid
 ## on its knobs as a choice's card is; no card's switch knob (*/on) is left to turn - the run holds its cards.
 func test_f1_gives_a_card_of_the_registry() -> bool:
-	Tuning.add_modifier(&"test_debug_hud", &"run/rewards", Tuning.Op.SET, 1.0)
 	var arena := Arena.new()
 	add_node(arena)
 	var player := HeroStub.new()

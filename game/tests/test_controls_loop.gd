@@ -6,12 +6,6 @@ extends TestCase
 const MAIN_SCENE := preload("res://main.tscn")
 
 
-func test_the_code_s_defaults_are_the_loop() -> bool:
-	check_near(TierRewards.TUNING[&"run/rewards"], 1.0, "§8д.21 run/rewards 1")
-	Tuning.reset_all()
-	return true
-
-
 func test_the_pause_names_the_loop_s_controls() -> bool:
 	# The code's defaults: whatever another test left changed goes.
 	Tuning.reset_all()

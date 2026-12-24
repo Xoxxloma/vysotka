@@ -141,7 +141,6 @@ func test_the_run_s_start_makes_its_shaders() -> bool:
 
 func test_desync_an_enemy_out_of_sync_wears_the_static_while_it_is() -> bool:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	var player := PLAYER_SCENE.instantiate() as Player
 	add_node(player)
 	player.set_aim_override(Vector3(0.0, 0.0, -1.0))

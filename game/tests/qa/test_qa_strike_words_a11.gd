@@ -52,7 +52,7 @@ func test_the_teacher_s_drum_talk_says_the_shot_is_apart() -> bool:
 		Dialogues.reload()
 		MetaStore.add_story_return()
 		MetaStore.set_talk_value(&"teacher", Dialogues.HEARD_MEET, 1)
-		await start_shelter(65112, {&"run/basement": 1.0, &"meta/perks": 1.0})
+		await start_shelter(65112, {&"run/basement": 1.0})
 		var teacher: BasementAlly = null
 		for wait in 120:
 			await physics_frames(1)

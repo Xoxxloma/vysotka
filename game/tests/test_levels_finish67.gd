@@ -36,7 +36,6 @@ func _knob(key: StringName, value: float) -> void:
 ## The hero at the origin aiming at -Z; the rewards' drum with `ids` in chambers 1, 2 ...
 func _stage(ids: Array[StringName]) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	_knob(&"run/rewards", 1.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	_player.set_aim_override(AHEAD)

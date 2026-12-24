@@ -35,7 +35,7 @@ func _knob(key: StringName, value: float) -> void:
 
 ## A run of the real scene on tier 2's stairs (a rest room).
 func _stairs(seed: int) -> RunDirector:
-	for pair: Array in [[&"run/tiers", 2.0], [&"run/start_tier", 2.0], [&"run/rewards", 1.0], [&"player/max_hp", 100000.0]]:
+	for pair: Array in [[&"run/tiers", 2.0], [&"run/start_tier", 2.0], [&"player/max_hp", 100000.0]]:
 		_knob(pair[0], pair[1])
 	MetaPerks.open_tier(2)
 	(load("res://main.gd") as GDScript).set(&"pending_seed", seed)
@@ -94,7 +94,6 @@ func test_the_level_after_a_swap() -> bool:
 
 func test_the_notebook_and_the_old_perk_one_more() -> bool:
 	MetaStore.path = META
-	_knob(&"meta/perks", 1.0)
 	_knob(&"meta/enabled", 1.0)
 	check_eq(TeacherTasks.swap_bonus(), 0, "control: the test not done - none")
 	MetaStore.add_task_done(TeacherTasks.TEST_BOSS70)

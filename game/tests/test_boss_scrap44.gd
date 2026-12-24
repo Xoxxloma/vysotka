@@ -13,9 +13,6 @@ const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 
-func pinned() -> Dictionary:
-	return {&"meta/perks": 0.0}
-
 var _director: RunDirector
 var _waves: WaveDirector
 var _drum: DrumController
@@ -52,9 +49,7 @@ func _build(tier: int = 1) -> void:
 	DirAccess.remove_absolute(META)
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	_knob(&"run/rewards", 1.0)
 	_knob(&"run/tiers", 2.0)
-	_knob(&"meta/shop", 0.0)
 	_knob(&"wave/spawn_telegraph", 0.0)
 	_knob(&"wave/clear_beat", 0.0)
 	_knob(&"boss/intro", 0.0)

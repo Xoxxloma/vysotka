@@ -31,13 +31,11 @@ func _start(draws: int, augments: int) -> void:
 	Tuning.remove_modifiers(SOURCE)
 	MetaStore.path = META
 	DirAccess.remove_absolute(META)
-	_knob(&"run/rewards", 1.0)
 	_knob(&"run/tiers", 3.0)
 	_knob(&"run/roof", 1.0)
 	_knob(&"run/start_tier", 3.0)
 	_knob(&"run/start_at_boss", 0.0)
 	_knob(&"run/basement", 0.0)
-	_knob(&"meta/shop", 0.0)
 	_knob(&"wave/spawn_telegraph", 0.0)
 	_knob(&"run/start_draws", float(draws))
 	_knob(&"run/start_augments", float(augments))

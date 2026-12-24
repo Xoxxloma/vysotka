@@ -10,7 +10,7 @@ const CATALOG := preload("res://tests/qa/catalog_table.gd")
 ## A run with its rewards (the drum's loop as the game comes), no harm;
 ## an upgrade after every fighting room (reward/upgrade_every 1: three choices in three rooms).
 const RUN := {
-	&"run/rewards": 1.0, &"upgrade/styles": 1.0,
+	&"upgrade/styles": 1.0,
 	&"reward/upgrade_every": 1.0,
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0,
 	&"shooter/bottle_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,

@@ -17,7 +17,7 @@ const EVENT_OFFER := preload("res://run/director/event_offer.gd")
 
 const EVENT_ROOM := {
 	&"tier/event_rooms": 1.0, &"wave/spawn_telegraph": 0.0, &"event/meeting_talks": 1.0,
-	&"run/rewards": 1.0, &"player/max_hp": 100000.0,
+	&"player/max_hp": 100000.0,
 }
 ## §8яц.3: his health x3 over the elite's; the rule's text says 420 (the elite's 140 x3), but on tier 2 an
 ## elite shock-worker has 70 x t2/enemy_hp 1.3 (§8с) x elite/hp_scale 2 = 182 - x3 = 546. The test holds

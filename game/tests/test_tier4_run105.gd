@@ -47,7 +47,6 @@ func _build(start: int, at_boss: bool = true, tiers: int = 4) -> void:
 	_knob(&"run/roof", 1.0)
 	_knob(&"run/start_tier", float(start))
 	_knob(&"run/start_at_boss", 1.0 if at_boss else 0.0)
-	_knob(&"meta/shop", 0.0)
 	_knob(&"wave/spawn_telegraph", 0.0)
 	_knob(&"wave/clear_beat", 0.0)
 	_arena = Arena.new()

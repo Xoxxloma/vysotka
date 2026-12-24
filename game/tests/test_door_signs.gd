@@ -21,8 +21,6 @@ func test_no_sign_goes_under_the_room_line() -> bool:
 	var before := tree.root.size
 	tree.root.size = SCREEN
 	(load("res://main.gd") as GDScript).set(&"pending_seed", 7)
-	# The tier's screen before the climb (rules §8а.14а) off: the first room at once.
-	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	var scene := MAIN_SCENE.instantiate()
 	add_node(scene)
 	await frames(5)
@@ -74,7 +72,6 @@ func test_a_sign_scrolling_up_fades_out_before_the_room_line() -> bool:
 	var before := tree.root.size
 	tree.root.size = SCREEN
 	(load("res://main.gd") as GDScript).set(&"pending_seed", 7)
-	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	var scene := MAIN_SCENE.instantiate()
 	add_node(scene)
 	await frames(5)
@@ -127,8 +124,6 @@ func test_the_gallery_s_edge_stays_above_the_panel_at_the_bottom() -> bool:
 	var before := tree.root.size
 	tree.root.size = SCREEN
 	(load("res://main.gd") as GDScript).set(&"pending_seed", 7)
-	# The tier's screen before the climb (rules §8а.14а) off: the first room at once.
-	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	var scene := MAIN_SCENE.instantiate()
 	add_node(scene)
 	await frames(5)

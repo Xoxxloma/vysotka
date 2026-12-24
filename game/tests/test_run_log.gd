@@ -106,45 +106,19 @@ func test_run_events() -> bool:
 	var types: Array[String] = []
 	for event: Dictionary in events:
 		types.append(event.get("type", ""))
-	var expected: Array[String] = [
-		"module_dropped", "module", "module_dropped", "module", "module_dropped", "tuning", "door", "module",
-		"module_dropped", "module",
-	]
+	var expected: Array[String] = ["tuning", "door"]
 	check_eq(types, expected, "the events of the run, in order")
 	if types != expected:
 		_finish()
 		return true
-	var dropped: Dictionary = events[0]
-	check_eq(dropped.get("module"), "rage", "the rage fell")
-	check_near(_number(dropped.get("number_on_level")), 1.0, "the first module of the level")
-	check_near(_number(dropped.get("level")), 1.0, "on level 1")
-	check_near(_number(dropped.get("room")), 3.0, "in room 3")
-	check_near(_number(dropped.get("time_sec")), 20.0, "20 s into the run")
-	var installed: Dictionary = events[1]
-	check_eq(installed.get("action"), "install", "it was installed")
-	check_near(_number(installed.get("chamber")), 2.0, "into chamber 2")
-	check_near(_number(installed.get("number_on_level")), 1.0, "the first module of the level")
-	var limit: Dictionary = events[3]
-	check_eq(limit.get("module"), "arson", "the arson")
-	check_eq(limit.get("action"), "limit", "hit the limit of the level")
-	check_near(_number(limit.get("chamber")), 0.0, "in no chamber")
-	check_near(_number(limit.get("number_on_level")), 2.0, "the second module of the level")
-	var knob: Dictionary = events[5]
+	var knob: Dictionary = events[0]
 	check_eq(knob.get("key"), "drum/cooldown", "the knob that was turned")
 	check_near(_number(knob.get("value")), 6.0, "its last value: one event for the three steps")
 	check_near(_number(knob.get("room")), 3.0, "in room 3")
-	var door: Dictionary = events[6]
+	var door: Dictionary = events[1]
 	check_eq(door.get("choice"), "rest", "the door to the rest was chosen")
 	check_near(_number(door.get("hp")), 62.0, "at 62 health")
 	check_near(_number(door.get("psychosis")), psychosis_at_door, "and its psychosis (%.0f)" % psychosis_at_door)
-	var left: Dictionary = events[7]
-	check_eq(left.get("module"), "uppercut", "the uppercut")
-	check_eq(left.get("action"), "leave", "was left in the room")
-	check_near(_number(left.get("number_on_level")), 3.0, "the third module of the level")
-	var scrapped: Dictionary = events[9]
-	check_eq(scrapped.get("action"), "scrap", "the rewind went to scrap")
-	check_near(_number(scrapped.get("number_on_level")), 1.0, "the first module of level 2")
-	check_near(_number(scrapped.get("level")), 2.0, "on level 2")
 	var rooms: Array = data.get("rooms", [])
 	check_eq(rooms.size(), 4, "four rooms so far")
 	if rooms.size() == 4:
@@ -156,26 +130,15 @@ func test_run_events() -> bool:
 	return true
 
 
-## The run of test_run_events: modules dropped and answered, a knob turned, the doors, a new level;
-## the psychosis at the door to the rest back.
+## The run of test_run_events: a knob turned, the doors, a new level; the psychosis at the door to the rest back.
 func _play_the_events() -> float:
 	_controller.combat_active = true
 	_log.advance(20.0)
-	# The order of the real director: the drop, the install screen, the answer.
-	# An elite drops the rage; the player installs it into chamber 2.
-	_drop(&"rage")
-	Events.module_resolved.emit(&"rage", &"install", 1)
-	# The install of the level is spent: the next one picked up is scrap at once.
-	_drop(&"arson")
-	Events.module_resolved.emit(&"arson", &"limit", -1)
-	# A third one is never picked up.
-	_drop(&"uppercut")
 	# A knob is turned in the middle of the room: three steps of the spin box.
 	Tuning.set_value(&"drum/cooldown", 9.0)
 	Tuning.set_value(&"drum/cooldown", 8.0)
 	Tuning.set_value(&"drum/cooldown", 6.0)
-	# The door to the rest, at 62 health and psychosis +30; what lies in the
-	# room is gone with it (the director announces the door first).
+	# The door to the rest, at 62 health and psychosis +30.
 	var wound := HitInfo.make(38.0, HitInfo.KIND_AREA)
 	# Past the psychosis defence, so the number is exact.
 	wound.true_damage = true
@@ -183,16 +146,12 @@ func _play_the_events() -> float:
 	_controller.add_psychosis(30.0)
 	var psychosis_at_door := _controller.psychosis_total()
 	Events.door_taken.emit(&"rest")
-	Events.module_resolved.emit(&"uppercut", &"leave", -1)
 	_director.enter(1, 4, &"rest", true)
 	_log.advance(4.0)
 	# A plain door is no choice.
 	Events.door_taken.emit(&"next")
 	_director.enter(1, 5, &"fight")
-	# A new level counts its modules anew. ОСТАВИТЬ once, then to scrap.
 	_director.enter(2, 1, &"fight")
-	_drop(&"rewind")
-	Events.module_resolved.emit(&"rewind", &"scrap", -1)
 	# The file is written at the door of every room: what happened since is asked for.
 	_log.flush()
 	return psychosis_at_door

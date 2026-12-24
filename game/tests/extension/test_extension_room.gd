@@ -58,7 +58,7 @@ static func _make(form: StringName, mirrored: bool) -> RoomLayout:
 
 
 func _build() -> void:
-	for key: StringName in [&"meta/shop", &"wave/spawn_telegraph", &"wave/clear_beat"]:
+	for key: StringName in [&"wave/spawn_telegraph", &"wave/clear_beat"]:
 		Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, 0.0)
 	_arena = add_node(Arena.new()) as Arena
 	var player := add_node(HeroStub.new(100000.0)) as HeroStub

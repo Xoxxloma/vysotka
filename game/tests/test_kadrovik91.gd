@@ -137,7 +137,6 @@ func test_his_fall_clears_his_hall_and_nothing_of_his_reaches_the_roof() -> bool
 	_knob(&"run/roof", 1.0)
 	_knob(&"run/start_tier", 3.0)
 	_knob(&"run/start_at_boss", 1.0)
-	_knob(&"meta/shop", 0.0)
 	_knob(&"wave/spawn_telegraph", 0.0)
 	_knob(&"roof/fall_sec", 0.0)
 	_arena = Arena.new()

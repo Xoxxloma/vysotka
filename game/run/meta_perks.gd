@@ -143,8 +143,6 @@ const PRICES: Dictionary[StringName, Array] = {
 }
 ## The effects (F1 «Мета»); per step where the steps differ (§8л: _1, _2, _3).
 const TUNING: Dictionary[StringName, float] = {
-	# 0: the world before §8л - the one-run purchases, the full pool, no effects (old tests only).
-	&"meta/perks": 1.0,
 	# 0: a run as if nothing were bought.
 	&"meta/enabled": 1.0,
 	# «Допуск» (the teacher's, §8л): a card of a choice a level higher by this chance a step.
@@ -306,14 +304,9 @@ static func register() -> void:
 			price_of(id, step + 1)
 
 
-## True with `meta/perks` 1: the purchases of §8л are sold (else the one-run ones).
-static func is_on() -> bool:
-	return tuned(&"meta/perks") >= 0.5
-
-
-## True when what is bought acts in a run: §8л on and `meta/enabled` 1.
+## True when what is bought acts in a run: `meta/enabled` 1.
 static func acts() -> bool:
-	return is_on() and tuned(&"meta/enabled") >= 0.5
+	return tuned(&"meta/enabled") >= 0.5
 
 
 ## The steps of `id` that act in a run now (0 with the purchases off).
@@ -400,7 +393,7 @@ static func rows(who: StringName) -> Array[Dictionary]:
 ## paid, the step kept, Events.meta_bought and meta_changed. It acts from the
 ## shelter's door on (begin_run). False when it cannot be bought now (state not BUY).
 static func buy(id: StringName) -> bool:
-	if not is_on() or not DEFS.has(id) or state(id) != BUY:
+	if not DEFS.has(id) or state(id) != BUY:
 		return false
 	var before := MetaStore.scrap()
 	var step := MetaStore.steps(id) + 1
@@ -415,8 +408,6 @@ static func buy(id: StringName) -> bool:
 ## gone, the scrap paid for them back (whatever the prices are now); the tasks
 ## done and their perks stay. The scrap given back.
 static func reset() -> int:
-	if not is_on():
-		return 0
 	var before := MetaStore.scrap()
 	var back := MetaStore.refund_all(KEPT_BY_RESET)
 	Events.meta_reset.emit(back, before)
@@ -611,8 +602,7 @@ static func _psych_line(id: StringName, at: int) -> String:
 
 ## Lays what is bought on the knobs as the hero's base (source SOURCE), the
 ## modifiers before gone: as the hero leaves the shelter (RunDirector.lay_meta),
-## at the start of a run without it. Nothing with the purchases off
-## (`meta/perks` 0, `meta/enabled` 0).
+## at the start of a run without it. Nothing with the purchases off (`meta/enabled` 0).
 static func apply() -> void:
 	clear()
 	if not acts():
@@ -799,11 +789,8 @@ static func feed_heal() -> float:
 
 
 ## The active augmentations a choice may offer now (§8л.10): the six of the
-## start and those the engineer sold; all nine with §8л off (`meta/perks` 0).
-## `meta/enabled` 0: the six.
+## start and those the engineer sold. `meta/enabled` 0: the six.
 static func augment_pool() -> Array[StringName]:
-	if not is_on():
-		return ModuleDb.augment_actives()
 	var out: Array[StringName] = []
 	for id in ModuleDb.augment_actives():
 		if ModuleDb.get_def(id).starts_open:

@@ -138,8 +138,6 @@ func _build(tiers: int = 2, roof: bool = false) -> void:
 	tree.paused = false
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
-	_knob(&"run/rewards", 1.0)
-	_knob(&"meta/shop", 0.0)
 	_knob(&"wave/spawn_telegraph", 0.0)
 	_knob(&"wave/clear_beat", 0.0)
 	_knob(&"run/tiers", float(tiers))
@@ -345,7 +343,6 @@ func test_none_at_the_run_s_last_boss_nor_with_the_knob_off() -> bool:
 ## its slot (§8яф.2); in a fight.
 func _stage(ids: Array[StringName]) -> void:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	_knob(&"run/rewards", 1.0)
 	_knob(&"drum/cooldown", 6.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)

@@ -32,7 +32,7 @@ func cleanup() -> void:
 ## The loop's rewards' drum (the wave in chamber 0) with `ids` put into chambers 1, 2 ...
 ## (EMPTY left empty); in a fight, charged; the wheel's Q `q_click`.
 func _stage(ids: Array[StringName], q_click: float = 0.0) -> void:
-	for pair: Array in [[&"drum/enabled", 1.0], [&"run/rewards", 1.0],
+	for pair: Array in [[&"drum/enabled", 1.0],
 			[&"psychosis/start_accumulated", 0.0], [&"drum/cooldown", COOLDOWN], [&"drum/wheel_q_click", q_click]]:
 		Tuning.add_modifier(SOURCE, pair[0], Tuning.Op.SET, pair[1])
 	_player = PLAYER_SCENE.instantiate() as Player

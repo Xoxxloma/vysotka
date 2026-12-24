@@ -152,7 +152,6 @@ func test_enemies_sound_where_they_are_heard_by_the_hero() -> bool:
 
 func test_the_events_of_13_8() -> bool:
 	Tuning.set_value(&"drum/enabled", 1.0)
-	Tuning.add_modifier(SOURCE, &"run/rewards", Tuning.Op.SET, 1.0)
 	var player := PLAYER_SCENE.instantiate() as Player
 	add_node(player)
 	var holder := Node.new()

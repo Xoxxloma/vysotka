@@ -22,7 +22,6 @@ const NOTE_ACTIVE := "активная"
 const NOTE_PASSIVE := "пассивная: занимает камору, выстрел из неё — осечка"
 const AFTER_FIGHT := "Аугментация — после боя"
 const QUIET := {
-	&"run/rewards": 1.0,
 	&"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0,
 	&"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"player/max_hp": 1000.0, &"module/lunge/speed": 1000.0,
 }
@@ -461,38 +460,6 @@ func test_a_full_drum_replaces_for_scrap() -> bool:
 		check_eq(director.run.scrap - scrap, 5, "§8b.9 the replaced wave: scrap +5")
 	await finish()
 	_drop_test_meta()
-	return true
-
-
-## 17: «Перед подъёмом» - the starting module is an active of the pool but the wave,
-## put in on the circle into an empty chamber; 24 seeds bring every one of the six.
-func test_the_module_before_the_climb_is_an_active_but_the_wave() -> bool:
-	var seen := {}
-	for run_seed in 24:
-		_use_test_meta(100)
-		# §8а.14а «Перед подъёмом»: the one-run buy of meta/perks 0 (§8л.4), in a run with no basement (§8з: the buys moved there).
-		await start_main(9500 + run_seed, QUIET.merged({&"meta/shop": 1.0, &"meta/perks": 0.0, &"run/basement": 0.0}, true))
-		no_hit_stop()
-		await physics_frames(3)
-		check(director.state == _state("PREPARE"), "control: «Перед подъёмом» is open")
-		var bought: bool = director.services.purchases.buy_module()
-		await physics_frames(3)
-		check(bought, "control: bought for 40 of 100")
-		if (overlay.screen(&"chamber") as ChamberChoiceScreen).is_open():
-			var id: StringName = (overlay.screen(&"chamber") as ChamberChoiceScreen).augment()
-			seen[id] = int(seen.get(id, 0)) + 1
-			check_eq((overlay.screen(&"chamber") as ChamberChoiceScreen).allowed(), [1, 2, 3, 4, 5] as Array[int], "§8b.17/9 into an empty chamber")
-			await press_key(CHAMBER_KEYS[1])
-			check_eq(drum.drum.module_ids(), [&"wave", id] as Array[StringName], "§8b.17 the wave and %s" % id)
-		else:
-			failures.append("§8b.17 seed %d: no circle for the bought module" % (9500 + run_seed))
-		await finish()
-		_drop_test_meta()
-	check(not seen.has(&"wave"), "§8b.17 never the wave: %s" % [seen])
-	# The pool grew with §8яу.32 (eleven actives but the wave): 24 runs bring many of them, not each one for sure.
-	check(seen.size() >= 6, "§8b.17 24 runs bring six different actives at least: %s" % [seen])
-	for id in seen:
-		check(ACTIVES.has(id), "§8b.17 %s is an active of the pool" % id)
 	return true
 
 

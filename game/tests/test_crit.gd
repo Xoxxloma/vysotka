@@ -33,7 +33,6 @@ func _build() -> void:
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
 	# The run straight into its first fight: no shelter, no screen before it (crits are a fight's).
 	Tuning.add_modifier(SOURCE, &"run/basement", Tuning.Op.SET, 0.0)
-	Tuning.add_modifier(SOURCE, &"meta/shop", Tuning.Op.SET, 0.0)
 	var arena := Arena.new()
 	add_node(arena)
 	var player := HeroStub.new()

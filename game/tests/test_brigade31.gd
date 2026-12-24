@@ -43,7 +43,6 @@ func _knob(key: StringName, value: float) -> void:
 func _enter() -> Brigade:
 	_knob(&"t2boss/brigade", 1.0)
 	_knob(&"run/tiers", 2.0)
-	_knob(&"meta/shop", 0.0)
 	_knob(&"wave/spawn_telegraph", 0.0)
 	_knob(&"t2boss/extras_max", 0.0)
 	MetaPerks.open_tier(2)
