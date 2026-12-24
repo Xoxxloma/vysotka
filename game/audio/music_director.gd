@@ -34,6 +34,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"music/intro_lufs": -18.0,
 	## The music this much lower while the hero's hurt sounds.
 	&"music/hurt_duck_db": -6.0,
+	## A fight that leads its track (MusicLead): its cut goes so many octaves a second, its loudness so many dB.
+	&"music/lead_octaves": 16.0,
+	&"music/lead_db": 12.0,
 }
 ## A fade at zero: the player's level.
 const SILENT_DB := -60.0
@@ -44,6 +47,9 @@ var _tracks: Dictionary[StringName, Dictionary] = {}
 var _fight: bool = false
 ## The run's room now (Events.tier_room_started's info: its level, type, layout); before the first, _no_room().
 var _room: RoomInfo = _no_room()
+## The fight's hold on the track as it sounds now, gliding to the room's MusicLead while its fight goes.
+var _lead_hz: float = MusicLead.OPEN_HZ
+var _lead_db: float = 0.0
 var _silent: bool = false
 ## Every track that may sound (all_tracks()).
 var _ids: Array[StringName] = all_tracks()
@@ -104,6 +110,7 @@ func _process(delta: float) -> void:
 	for id in _ids:
 		_want(id, id == wanted)
 	_step_duck(real)
+	_step_lead(real)
 	var dip := (tuned(&"music/pause_db") if is_paused() else 0.0) + duck_db()
 	for id: StringName in _tracks.keys():
 		var track: Dictionary = _tracks[id]
@@ -114,7 +121,7 @@ func _process(delta: float) -> void:
 			fade = 1.0
 		track["fade"] = fade
 		var player := track["player"] as AudioStreamPlayer
-		player.volume_db = dip + level_db(id) + (linear_to_db(fade) if fade > 0.001 else SILENT_DB)
+		player.volume_db = dip + (_lead_db if id == _room.boss_track else 0.0) + level_db(id) + (linear_to_db(fade) if fade > 0.001 else SILENT_DB)
 		_move(id, track, real)
 		if not on and fade <= 0.0:
 			player.stop()
@@ -142,6 +149,34 @@ func _step_duck(real: float) -> void:
 		_duck_hold -= held
 	if real > held:
 		_duck = maxf(_duck - (real - held) / DUCK_OUT_SEC, 0.0)
+
+
+## The track's cut and loudness `real` seconds nearer to what its fight asks; no fight - open.
+func _step_lead(real: float) -> void:
+	var lead := _room.lead if _fight else null
+	var hz := lead.hz if lead != null else MusicLead.OPEN_HZ
+	var octaves := move_toward(log(_lead_hz), log(hz), tuned(&"music/lead_octaves") * log(2.0) * real)
+	_lead_hz = exp(octaves)
+	_lead_db = move_toward(_lead_db, lead.gain_db if lead != null else 0.0, tuned(&"music/lead_db") * real)
+	AudioBuses.lead_muffle(_lead_hz if _lead_hz < MusicLead.OPEN_HZ - 1.0 else INF)
+
+
+## The room's fight moves its track to the second `at`.
+func _on_sought(at: float) -> void:
+	var id := _room.boss_track
+	if not _fight or not _tracks.has(id):
+		return
+	_tracks[id]["at"] = at
+	var player := player_of(id)
+	if player.playing:
+		player.seek(at)
+
+
+## The room's fight breaks its track off: silence, no fade.
+func _on_cut() -> void:
+	_fight = false
+	if _tracks.has(_room.boss_track):
+		_tracks[_room.boss_track]["fade"] = 0.0
 
 
 ## How long `id` takes to come in (`on`) or go out.
@@ -281,8 +316,21 @@ func _set_fight(on: bool) -> void:
 
 
 func _on_room(info: RoomInfo) -> void:
+	_hear_lead(false)
 	_room = info
 	_fight = false
+	_hear_lead(true)
+
+
+func _hear_lead(on: bool) -> void:
+	if _room.lead == null:
+		return
+	if on:
+		_room.lead.sought.connect(_on_sought)
+		_room.lead.cut.connect(_on_cut)
+	elif _room.lead.cut.is_connected(_on_cut):
+		_room.lead.sought.disconnect(_on_sought)
+		_room.lead.cut.disconnect(_on_cut)
 
 
 ## `id` wanted or not: a wanted one with no player starts from silence (its file

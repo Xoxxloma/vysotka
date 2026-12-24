@@ -29,6 +29,8 @@ const REVERB_ROOM := 0.55
 ## §8яо.2: the slow's low-pass on Master (its name among the bus's effects), its cut.
 const SLOWTIME_FX := "slowtime_lowpass"
 const SLOWTIME_HZ := 700.0
+## A fight's low-pass on Music (MusicLead), clear of psychosis' own there: 24 dB an octave.
+const LEAD_FX := "lead_lowpass"
 
 
 ## The buses psychosis' effects stand on: the effects' and the music's (§13.6, §13.11).
@@ -77,29 +79,44 @@ static func psychosis_effects() -> Array[bool]:
 ## §8яо.2: all the sound muffled while the world is slow - a low-pass of its own on Master, clear of
 ## psychosis' on SFX.
 static func slowtime_muffle(on: bool) -> void:
-	var master := AudioServer.get_bus_index(MASTER)
-	if master == -1:
-		return
-	var at := -1
-	for index in AudioServer.get_bus_effect_count(master):
-		if AudioServer.get_bus_effect(master, index).resource_name == SLOWTIME_FX:
-			at = index
-	if at == -1:
-		if not on:
-			return
-		var lowpass := AudioEffectLowPassFilter.new()
-		lowpass.resource_name = SLOWTIME_FX
-		AudioServer.add_bus_effect(master, lowpass)
-		at = AudioServer.get_bus_effect_count(master) - 1
-	(AudioServer.get_bus_effect(master, at) as AudioEffectLowPassFilter).cutoff_hz = maxf(Tuning.f(&"slowtime/lowpass_hz", SLOWTIME_HZ), 50.0)
-	AudioServer.set_bus_effect_enabled(master, at, on)
+	_muffle(MASTER, SLOWTIME_FX, maxf(Tuning.f(&"slowtime/lowpass_hz", SLOWTIME_HZ), 50.0) if on else INF, AudioEffectFilter.FILTER_6DB)
 
 
 ## The slow's low-pass on Master now (tests).
 static func slowtime_muffled() -> bool:
 	var master := AudioServer.get_bus_index(MASTER)
-	for index in AudioServer.get_bus_effect_count(master) if master != -1 else 0:
-		if AudioServer.get_bus_effect(master, index).resource_name == SLOWTIME_FX:
-			return AudioServer.is_bus_effect_enabled(master, index)
-	return false
+	var at := _effect_at(master, SLOWTIME_FX) if master != -1 else -1
+	return at != -1 and AudioServer.is_bus_effect_enabled(master, at)
+
+
+## The music's part above `hz` taken away while a fight leads it; INF lets it go.
+static func lead_muffle(hz: float) -> void:
+	_muffle(MUSIC, LEAD_FX, hz, AudioEffectFilter.FILTER_24DB)
+
+
+## The low-pass named `fx` on `bus_name` at `hz`, laid at its first use; INF - off.
+static func _muffle(bus_name: StringName, fx: String, hz: float, slope: AudioEffectFilter.FilterDB) -> void:
+	var bus := AudioServer.get_bus_index(bus_name)
+	if bus == -1:
+		return
+	var at := _effect_at(bus, fx)
+	if at == -1:
+		if not is_finite(hz):
+			return
+		var lowpass := AudioEffectLowPassFilter.new()
+		lowpass.resource_name = fx
+		lowpass.db = slope
+		AudioServer.add_bus_effect(bus, lowpass)
+		at = AudioServer.get_bus_effect_count(bus) - 1
+	if is_finite(hz):
+		(AudioServer.get_bus_effect(bus, at) as AudioEffectLowPassFilter).cutoff_hz = hz
+	AudioServer.set_bus_effect_enabled(bus, at, is_finite(hz))
+
+
+## Where the effect named `fx` stands on `bus`; -1 not there.
+static func _effect_at(bus: int, fx: String) -> int:
+	for index in AudioServer.get_bus_effect_count(bus):
+		if AudioServer.get_bus_effect(bus, index).resource_name == fx:
+			return index
+	return -1
 

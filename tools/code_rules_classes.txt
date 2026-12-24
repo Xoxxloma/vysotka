@@ -222,6 +222,7 @@ ModuleEffect
 ModuleEffects
 MusicDirector
 MusicEntry
+MusicLead
 MusicSet
 MusicVariants
 NeighbourTalks

@@ -11,6 +11,8 @@ const STREAM_BOSS := 5
 
 var def: BossDef
 var port: BossPort
+## Its fight's hold on its track: how dull, how loud, a jump, its end (RoomInfo.lead takes it to the music).
+var music := MusicLead.new()
 ## Its waves come by the room's ways in (a horde's, §8д A4), not at its arena's spawn point; each wave timed
 ## (§8в.15: tier/wave_timeout). Set by waves().
 var by_ways_in: bool = false
