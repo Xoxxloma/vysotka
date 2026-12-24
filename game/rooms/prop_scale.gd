@@ -101,6 +101,10 @@ const KITS: Dictionary[String, StringName] = {
 	"bureau_terminal": NONE, "bureau_screens": NONE, "bureau_dock": NONE, "bureau_wreck": NONE,
 	# Tier 3's postal things (rooms/postal_rooms.gd): laid to the metre in the places they take.
 	"bureau_capsules": NONE, "bureau_sorter": NONE, "bureau_cart": NONE, "bureau_locker": NONE,
+	# Tier 3's cyberpunk furniture (tools/models/props/bureau_props.py), one thing a kit.
+	"bureau_scan_bench": NONE, "bureau_chip_vault": NONE, "bureau_holo_table": NONE, "bureau_plug_chair": NONE,
+	"bureau_sedative": NONE, "bureau_tree": NONE, "bureau_chip_copier": NONE, "bureau_chip_catalogue": NONE,
+	"bureau_auto_typist": NONE, "bureau_ration_counter": NONE,
 	# Tier 4's props (tools/models/props/tier4_kits.py), one thing a kit sized by tier4.md §3.
 	"palace_armchair": NONE, "palace_ballet_barre": NONE, "palace_balustrade": NONE,
 	"palace_banquet_chair": NONE, "palace_banquet_table": NONE, "palace_banquette": NONE,

@@ -1,0 +1,22 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="BureauRationCounter" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(4.05, 0.75)
+break_class = &"cover"
+spill = "t3_tray"
+spill_size = 1.4
+at_wall = true
+
+[node name="Counter" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0, 0)
+prop = "ration_counter"
+size = Vector3(4, 2.29, 0.69)
+glow_map = 1.6
+color = Color(0.92, 0.94, 0.95, 1)
+light_energy = 0.15
+light_reach = 1.4
