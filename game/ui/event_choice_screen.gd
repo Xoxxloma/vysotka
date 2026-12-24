@@ -53,7 +53,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
-		choose(ResidentEvents.LEAVE)
+		back()
 		return
 	if event.is_action_pressed(&"interact") or event.is_action_pressed(&"ui_accept"):
 		get_viewport().set_input_as_handled()
@@ -86,6 +86,7 @@ func show_offer(offer: Offer) -> bool:
 	if not visible:
 		_frozen_before = get_tree().paused
 	_offer = deals
+	deals.chosen.connect(_on_answered.unbind(1))
 	_title.text = deals.title
 	for child in _list.get_children():
 		_list.remove_child(child)
@@ -150,6 +151,18 @@ func row_ids() -> Array[StringName]:
 	for child in _list.get_children():
 		out.append(StringName(String(child.name).trim_prefix("Row_")))
 	return out
+
+
+## Its deals answered past it (the gate's bot): shut, no card shown.
+func _on_answered() -> void:
+	if _offer != null and _offer.answered() and visible and not _showing:
+		_offer = null
+		_hide()
+
+
+## Esc: «Уйти» (§8ш.2); the card a deal gave taken.
+func back() -> void:
+	choose(ResidentEvents.LEAVE)
 
 
 ## Chooses row `id`: the screen shut, the offer's choice; a card the deal gave shown after it. False when shut, no

@@ -426,7 +426,7 @@ func test_the_buys_in_talking_to_the_engineer_and_the_doctor() -> bool:
 	check_eq(int(director.state), int(RunDirector.State.INSTALL), "§8и.5 the module's install screen")
 	check_near(float(MetaStore.scrap()), 200.0 - HP_PRICE - MODULE_PRICE, "§8и.5 60 scrap for it", 0.01)
 	check(_talking() == null and not bool(ask_place(engineer, &"is_talking")), "§8и.5 (R-83) the install screen ends the talk")
-	var id: StringName = director.offered_module()
+	var id: StringName = director.services.purchases.carried_modules()[0]
 	check(bool(director.install_carried(id, 1)), "control: installed")
 	await physics_frames(5)
 	check(_in_basement(), "§8и.5 back in the basement after it")

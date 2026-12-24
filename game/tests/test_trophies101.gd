@@ -326,7 +326,9 @@ func test_his_case_only_once_he_is_gone_by_his_desk_his_four_in_the_third_slot()
 	add_node(drum)
 	director.bind_drum(drum)
 	var offers: Array = []
-	director.augment_offered.connect(func(ids: Array[StringName]) -> void: offers.append(ids))
+	director.offer_due.connect(func(offer: Offer) -> void:
+		if offer.opens == Offer.AUGMENT_CHOICE:
+			offers.append(offer.options()))
 	director.begin(10101)
 	await physics_frames(3)
 	var kadr: Kadrovik = null

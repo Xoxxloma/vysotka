@@ -25,6 +25,12 @@ func is_open() -> bool:
 	return visible
 
 
+## Its key of going back (Esc, the pad's B) as pressed: it closes, declines its choice or steps back - or nothing, where
+## the choice is still to be made. Whatever shuts a window in one action (the bot, the chaos) asks this.
+func back() -> void:
+	pass
+
+
 ## True when, while it is up, what lies under it (the HUD, the talk's panel, the task's banner) is not seen.
 func covers() -> bool:
 	return true

@@ -395,7 +395,7 @@ func test_the_purchase_before_the_climb_is_kept_apart() -> bool:
 	await _build(50)
 	check_eq(_director.state, RunDirector.State.PREPARE, "control: the screen before the climb")
 	check(_director.services.purchases.buy_module(), "a module bought")
-	var id := _director.offered_module()
+	var id := _director.services.purchases.carried_modules()[0]
 	var chamber := -1
 	for index in _drum.drum.chamber_count():
 		if _drum.can_install(index, id):
@@ -411,7 +411,7 @@ func test_the_purchase_before_the_climb_is_kept_apart() -> bool:
 	check_eq(summary["climb"].get("module", ""), String(id), "the climb's module apart")
 	check_eq(summary["climb"].get("outcome", ""), "installed", "put in")
 	await _build(10)
-	_director.skip_shop()
+	_director.services.purchases.skip_shop()
 	await physics_frames(2)
 	tier = _log.snapshot().get("tier", {})
 	check_eq(tier.get("climb", {}), {"bought": "none", "price": 0, "scrap_before": 10}, "nothing bought, and the scrap there was")
@@ -420,7 +420,7 @@ func test_the_purchase_before_the_climb_is_kept_apart() -> bool:
 	await _build(100)
 	check(_director.services.purchases.buy_hp(), "the health")
 	check(_director.services.purchases.buy_module(), "and the module")
-	id = _director.offered_module()
+	id = _director.services.purchases.carried_modules()[0]
 	for index in _drum.drum.chamber_count():
 		if _drum.can_install(index, id):
 			_director.install_carried(id, index)

@@ -104,7 +104,9 @@ func _build(fists: Fists = null) -> void:
 	add_node(_drum)
 	_director.bind_drum(_drum)
 	_offers = []
-	_director.upgrade_offered.connect(func(ids: Array[StringName]) -> void: _offers.append(ids))
+	_director.offer_due.connect(func(offer: Offer) -> void:
+		if offer.opens == Offer.UPGRADE_CHOICE:
+			_offers.append(offer.options()))
 	_director.begin(8008)
 	await physics_frames(3)
 
@@ -212,7 +214,7 @@ func test_e_opens_the_choice_of_three_and_the_one_taken_lies_on_its_knobs() -> b
 	await _build()
 	var overlay := RunOverlay.new()
 	add_node(overlay)
-	overlay.bind(_director)
+	overlay.bind_director(_director)
 	_director.run.fighting_cleared = 1
 	await _enter(Tiers.FIGHT)
 	await _clear()

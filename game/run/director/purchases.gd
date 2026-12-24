@@ -7,19 +7,16 @@ extends Node
 ## The director's signals of the same names (it passes them on): what was bought before the climb (`bought`: the
 ## director's climb_bought), the purchases laid at the shelter's door (§8л.1, 9) and «Фора»'s upgrades, «Переброс»'s
 ## cards, «Перемена»'s swap (§8л.13), «Перестановка»'s chambers and the hammer after it (§8м.3); a choice offered (П11:
-## the director's offer_due - the screen before the climb, a module's install, «Перемена»'s list, the rest's choice of
-## two, «Перестановка»'s circle, the chamber of the module bought before the climb, §8б.17).
+## the director's offer_due - the screen before the climb, a module's install (Offer.MODULE_CHOICE), «Перемена»'s
+## list, the rest's choice of two, «Перестановка»'s circle, the chamber of the module bought before the climb, §8б.17).
 signal offer_due(offer: Offer)
 signal bought(what: StringName, price: int, scrap_before: int)
 signal meta_laid(laid: MetaExit)
 signal head_start_given(ids: Array[StringName])
 signal upgrades_rerolled(offered: Array[StringName], drawn: Array[StringName], left: int)
-signal upgrade_offered(ids: Array[StringName])
 signal upgrade_swapped(id: StringName, where: String, level: int, left: int)
 signal chambers_reordered(a: int, b: int, held_a: StringName, held_b: StringName)
 signal hammer_settled(left: int, now: int)
-## A module's install offered (offer_due), for the record: the director's of the same name.
-signal module_choice_offered(module_ids: Array[StringName])
 ## Rules §8ы.5: the run out of the shelter, a run on now (the director keeps its mark).
 signal left_shelter
 
@@ -309,7 +306,7 @@ func _debug_augment(rng: RandomNumberGenerator) -> StringName:
 ## «Перебросить» on the choice of an upgrade open now: three new cards, not
 ## those on it (fewer when fewer are left; false - nothing changes - without a
 ## reroll left, outside the choice or with nothing else to draw). The new cards
-## come by upgrade_offered, as the first ones did.
+## are offered by the choice's service, as the first ones were.
 func reroll_upgrades() -> bool:
 	var before := port.offered_upgrades()
 	if port.live.state != PurchasesPort.LIVE.State.CHOOSE or before.is_empty() or port.rerolls_left() <= 0:
@@ -321,7 +318,6 @@ func reroll_upgrades() -> bool:
 	port.offer_upgrades(ids)
 	port.roll_levels(ids)
 	upgrades_rerolled.emit(before, ids.duplicate(), port.rerolls_left())
-	upgrade_offered.emit(ids.duplicate())
 	return true
 
 
@@ -432,7 +428,7 @@ func swap_choices() -> Array[StringName]:
 
 
 ## Gives up `id` whole (swap_open, swap_choices; all its level) and opens
-## the choice of three in its place (upgrade_offered; take_upgrade answers it), the
+## the choice of three in its place (open_upgrade_choice; take_upgrade answers it), the
 ## one given up not on it; the card taken comes a level under it (REST_SWAPS.level_after).
 ## The moonshiner's open - his spent, else one of the run's. False - nothing changes -
 ## when it cannot be done now.
@@ -634,16 +630,8 @@ func get_pickups() -> Array[ModulePickup]:
 	return out
 
 
-## The module the screen of §8а.11 is about (a picked module, or the one bought before the
-## climb); empty outside State.INSTALL.
-func offered_module() -> StringName:
-	if port.live.state != PurchasesPort.LIVE.State.INSTALL or port.live.run == null or port.live.run.carried.is_empty():
-		return &""
-	return port.live.run.carried[0]
-
-
-## Puts the module on offer into `chamber` (0..5): install_carried of the first carried one
-## (the gate's bot answers so). False outside State.INSTALL.
+## The install's answers past its screen (the chaos, a test; the bot on a carried module's circle): the module on
+## offer into `chamber` (0..5), install_carried of the first carried one. False outside State.INSTALL.
 func install(chamber: int) -> bool:
 	if port.live.state != PurchasesPort.LIVE.State.INSTALL or port.drum() == null:
 		return false
@@ -742,7 +730,7 @@ func offer_install(back_to: PurchasesPort.LIVE.State) -> void:
 		return
 	_install_offer = INSTALL_OFFER.new(port.live.run.carried.duplicate(), port.drum().drum, install_carried, scrap_carried)
 	_install_offer.house_guard = port.house_guard()
-	module_choice_offered.emit(_install_offer.modules.duplicate())
+	_install_offer.opens = Offer.MODULE_CHOICE
 	_send(_install_offer)
 
 

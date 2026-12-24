@@ -18,20 +18,11 @@ signal run_quit(summary: RunSummary)
 signal climb_bought(what: StringName, price: int, scrap_before: int)
 ## Rules §8а.9: the things of a choice laid in the room, and how much each gives (the playtest record).
 signal rewards_offered(kinds: Array[StringName], amounts: Array[float])
-## Rules §8а.11, §8у.13: a module's install offered (offer_due), the modules on it - for the record (RunLog: the drum
-## as it was before it).
-signal module_choice_offered(module_ids: Array[StringName])
 ## Somebody asked for a new run: the scene that owns the run reloads itself with
 ## `run_seed` (0: a seed of its own choice).
 signal restart_requested(run_seed: int)
-## Rules §8б.13: the player took an upgrade lying in the room and the game stands still - the choice of these (up
-## to three; the playtest record). Its cards come as an offer (offer_due).
-signal upgrade_offered(ids: Array[StringName])
 ## The upgrade taken out of the choice of `offered` (the playtest record, §8б.24).
 signal upgrade_taken(id: StringName, offered: Array[StringName])
-## Rules §8б.7-8: the container of an elite opened - three augmentations to choose from (the playtest record; its
-## cards come as an offer, offer_due).
-signal augment_offered(ids: Array[StringName])
 ## §8ш.3: the storekeeper's exchange declined - nothing taken, nothing given.
 signal augments_left(offered: Array[StringName])
 ## Rules §8б.18: the path taken at a fork changed the run after it - `change`
@@ -262,9 +253,7 @@ func _pass_on_word() -> void:
 	s.decrees.decree_ended.connect(decree_ended.emit)
 	s.rewards.style_rung.connect(style_rung.emit)
 	s.rewards.rewards_offered.connect(rewards_offered.emit)
-	s.rewards.upgrade_offered.connect(upgrade_offered.emit)
 	s.rewards.upgrade_taken.connect(upgrade_taken.emit)
-	s.rewards.augment_offered.connect(augment_offered.emit)
 	s.rewards.augments_left.connect(augments_left.emit)
 	s.rewards.augment_taken.connect(augment_taken.emit)
 	s.rewards.offer_due.connect(offer_due.emit)
@@ -272,11 +261,9 @@ func _pass_on_word() -> void:
 	s.purchases.meta_laid.connect(meta_laid.emit)
 	s.purchases.head_start_given.connect(head_start_given.emit)
 	s.purchases.upgrades_rerolled.connect(upgrades_rerolled.emit)
-	s.purchases.upgrade_offered.connect(upgrade_offered.emit)
 	s.purchases.upgrade_swapped.connect(upgrade_swapped.emit)
 	s.purchases.chambers_reordered.connect(chambers_reordered.emit)
 	s.purchases.hammer_settled.connect(hammer_settled.emit)
-	s.purchases.module_choice_offered.connect(module_choice_offered.emit)
 	s.purchases.offer_due.connect(offer_due.emit)
 	s.events.stage_due.connect(stage_due.emit)
 	s.events.offer_due.connect(offer_due.emit)
@@ -284,7 +271,6 @@ func _pass_on_word() -> void:
 	s.talks.house_plate.connect(house_plate.emit)
 	s.talks.talk_changed.connect(talk_changed.emit)
 	s.talks.bark_changed.connect(bark_changed.emit)
-	s.talks.module_choice_offered.connect(module_choice_offered.emit)
 	s.talks.note_dropped.connect(note_dropped.emit)
 	s.talks.offer_due.connect(offer_due.emit)
 	s.bosses.stage_due.connect(stage_due.emit)
@@ -574,11 +560,6 @@ func _on_meta_changed() -> void:
 
 # --- before the climb (rules §8а.14а) -----------------------------------------------
 
-## «Начать» past the screen (the gate's bot, the bench): the climb begins.
-func skip_shop() -> bool:
-	return services.purchases.skip_shop()
-
-
 ## Rules §8в.16в: purchases left before the climb this run (`meta/purchases`, each thing once).
 func climb_purchases_left() -> int:
 	return maxi(maxi(roundi(TierRewards.tuned(&"meta/purchases")), 0) - services.purchases.climb_bought.size(), 0)
@@ -713,21 +694,8 @@ func get_pickups() -> Array[ModulePickup]:
 
 # --- the install screen ----------------------------------------------------------
 
-func offered_module() -> StringName:
-	return services.purchases.offered_module()
-
-
 func elites_ahead() -> int:
 	return services.rooms.elites_ahead()
-
-
-## The install's answers past the screen (the gate's bot): the module on offer into `chamber`, or to scrap.
-func install(chamber: int) -> bool:
-	return services.purchases.install(chamber)
-
-
-func scrap() -> bool:
-	return services.purchases.scrap()
 
 
 # --- rooms -------------------------------------------------------------------------

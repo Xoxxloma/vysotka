@@ -179,7 +179,9 @@ func test_snitch_told_on_plus_30_and_a_wave_more_in_the_next_fight() -> bool:
 func test_radio_wave_20_health_for_a_choice_of_2_passives() -> bool:
 	await _deals(ResidentEvents.RADIO, 2604)
 	var offered: Array[StringName] = []
-	_director.augment_offered.connect(func(ids: Array[StringName]) -> void: offered.assign(ids))
+	_director.offer_due.connect(func(offer: Offer) -> void:
+		if offer.opens == Offer.AUGMENT_CHOICE:
+			offered.assign(offer.options()))
 	var hp := _health().hp
 	check(_director.services.events.choose_event(&"opt_2"), "catch the wave")
 	check_near(hp - _health().hp, 20.0, "§8ш.6 20 health", 0.01)
@@ -197,7 +199,9 @@ func test_radio_wave_20_health_for_a_choice_of_2_passives() -> bool:
 func test_granny_25_health_for_a_choice_of_3_upgrades() -> bool:
 	await _deals(ResidentEvents.GRANNY, 2605)
 	var offered: Array[StringName] = []
-	_director.upgrade_offered.connect(func(ids: Array[StringName]) -> void: offered.assign(ids))
+	_director.offer_due.connect(func(offer: Offer) -> void:
+		if offer.opens == Offer.UPGRADE_CHOICE:
+			offered.assign(offer.options()))
 	var hp := _health().hp
 	check(_director.services.events.choose_event(&"opt_1"), "the cat down")
 	check_near(hp - _health().hp, 25.0, "§8ш.6 25 health", 0.01)
@@ -215,7 +219,9 @@ func test_storekeeper_an_augmentation_for_one_of_3_into_its_chamber() -> bool:
 	check(not held.is_empty(), "control: an augmentation in the drum")
 	check(bool(_row(&"opt_1").get("on", false)), "the exchange open")
 	var offered: Array[StringName] = []
-	_director.augment_offered.connect(func(ids: Array[StringName]) -> void: offered.assign(ids))
+	_director.offer_due.connect(func(offer: Offer) -> void:
+		if offer.opens == Offer.AUGMENT_CHOICE:
+			offered.assign(offer.options()))
 	var scrap := _director.run.scrap
 	check(_director.services.events.choose_event(&"opt_1"), "exchange")
 	check_eq(offered.size(), 3, "§8ш.3 a choice of 3")

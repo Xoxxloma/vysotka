@@ -66,7 +66,7 @@ func _input(event: InputEvent) -> void:
 	# §8э.1-2: B leaves it too, the pad's X scraps it.
 	if event.is_action_pressed(LEAVE_ACTION) or event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
-		leave()
+		back()
 		return
 	if event.is_action_pressed(&"ui_scrap"):
 		get_viewport().set_input_as_handled()
@@ -187,6 +187,11 @@ func scrap() -> void:
 	if _offer != null:
 		_offer.scrap()
 	close()
+
+
+## Esc, the pad's B: leave.
+func back() -> void:
+	leave()
 
 
 ## Leaves it: a module of the tier is not carried (§8а.11) - leaving it is its scrap.

@@ -61,7 +61,7 @@ func _build() -> void:
 	_director.bind_drum(_drum)
 	_overlay = RunOverlay.new()
 	add_node(_overlay)
-	_overlay.bind(_director)
+	_overlay.bind_director(_director)
 	_overlay.bind_drum(_drum)
 	_director.begin(8055)
 	await physics_frames(3)

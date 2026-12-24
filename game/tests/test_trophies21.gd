@@ -168,7 +168,9 @@ func _build(tiers: int = 2, roof: bool = false) -> void:
 	_director.bind_drum(_drum)
 	_offers = []
 	_captions = []
-	_director.augment_offered.connect(func(ids: Array[StringName]) -> void: _offers.append(ids))
+	_director.offer_due.connect(func(offer: Offer) -> void:
+		if offer.opens == Offer.AUGMENT_CHOICE:
+			_offers.append(offer.options()))
 	if not Events.caption_requested.is_connected(_on_caption):
 		Events.caption_requested.connect(_on_caption)
 	if _with_record:

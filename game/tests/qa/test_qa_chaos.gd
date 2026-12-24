@@ -1,8 +1,8 @@
 ## Acceptance: chaos. Random presses of every fight action on the real scene,
 ## a minute of game time per seed, with the hero healed so the minute is spent
 ## fighting. Every few seconds the room is helped along (what is alive is killed)
-## and a cleared room is left through a door, so rooms, waves, loot and the
-## install screen all come up. Every tick the run is checked for states that
+## and a cleared room is left through a door, so rooms, waves, loot, the
+## install screen and the choices of cards (§8б) all come up. Every tick the run is checked for states that
 ## must never happen; script and engine errors are caught by the gate's log scan.
 extends "res://tests/qa/qa_base.gd"
 
@@ -23,6 +23,8 @@ const NOTE_LOCK_SEC := 0.3
 ## Presses of its key before a window that stays up is a problem, and frames after each for the world to go on.
 const SHUT_PRESSES := 4
 const SHUT_FRAMES := 4
+## A choice's keys a player presses: a card, a chamber (§8б.13, §8б.9).
+const CHOICE_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3]
 
 var _problems: PackedStringArray = []
 var _slow_ticks: int = 0
@@ -49,6 +51,7 @@ func _chaos(run_seed: int, knobs: Dictionary) -> Dictionary:
 	var ticks := 0
 	var rooms := 1
 	var installs := 0
+	var choices := 0
 	var start_fired := fired.size()
 	while clock.now < GAME_SECONDS and ticks < TICK_LIMIT:
 		player.health.heal(1000.0)
@@ -61,6 +64,10 @@ func _chaos(run_seed: int, knobs: Dictionary) -> Dictionary:
 				release_all()
 				installs += 1
 				_install_randomly(rng)
+			RunDirector.State.CHOOSE:
+				release_all()
+				choices += 1
+				await _choose_randomly(rng)
 			_:
 				break
 		if clock.now >= next_assist:
@@ -73,7 +80,7 @@ func _chaos(run_seed: int, knobs: Dictionary) -> Dictionary:
 	release_all()
 	var summary := {
 		"ticks": ticks, "game_seconds": clock.now, "rooms": rooms, "shots": fired.size() - start_fired,
-		"swings": swings.size(), "installs": installs, "kills": deaths.size(),
+		"swings": swings.size(), "installs": installs, "choices": choices, "kills": deaths.size(),
 		"problems": _problems.duplicate(), "windows": _windows.duplicate(),
 	}
 	# Back to rest: no frozen time, no paused tree once the presses stop.
@@ -87,16 +94,30 @@ func _chaos(run_seed: int, knobs: Dictionary) -> Dictionary:
 
 
 ## The install screen's answer at random: a chamber (scrap when it is refused), scrap, or leave (§8а.11: a module of
-## the tier is not carried - leaving it is its scrap).
+## the tier is not carried - leaving it is its scrap) - the module's install service's answers past the screen.
 func _install_randomly(rng: RandomNumberGenerator) -> void:
+	var purchases := director.services.purchases
 	match rng.randi_range(0, 2):
 		0:
-			if not director.install(rng.randi_range(0, 5)):
-				director.scrap()
+			if not purchases.install(rng.randi_range(0, 5)):
+				purchases.scrap()
 		1:
-			director.scrap()
+			purchases.scrap()
 		_:
-			director.scrap()
+			purchases.scrap()
+
+
+## A choice that E on a card or a container opened (§8б.13, §8б.7: CHOOSE, the game standing still), answered as a
+## player answers it: a number key at random - a card, then a chamber when the card asks for one. One still open after
+## SHUT_PRESSES presses is a problem.
+func _choose_randomly(rng: RandomNumberGenerator) -> void:
+	await physics_frames(SHUT_FRAMES)
+	for _press in SHUT_PRESSES:
+		await press_key(CHOICE_KEYS[rng.randi_range(0, CHOICE_KEYS.size() - 1)])
+		await physics_frames(SHUT_FRAMES)
+		if director.state != RunDirector.State.CHOOSE:
+			return
+	_problem("%s t=%.1f: the choice stays open after %d presses" % [room_label(), clock.now, SHUT_PRESSES])
 
 
 ## The room helped along: in a fight most of what is alive is killed; a cleared room is left through an open door
@@ -126,9 +147,9 @@ func _assist(rng: RandomNumberGenerator) -> int:
 
 
 ## A window over the room that a press of the chaos opened (E on a note, a resident, a rest's offer): the tree stands
-## while the run fights or is cleared. Shut as a player shuts it - the keys let go, then its key as a key of the
-## keyboard (the windows take key events; the chaos holds actions, which never close one): E on a note once its 0.3 s
-## are up (rules 8ч.1: E, Esc or A, not before 0.3 s), Esc on the others (8ш.2 «Уйти», 8л.13 and 8м.3 no swap, 8л.5).
+## while the run fights or is cleared. Shut as a player shuts it - the keys let go, then the window's one action of
+## going back (OfferScreen.back: its Esc - 8ч.1 a note once its 0.3 s are up, 8ш.2 «Уйти», 8л.13 and 8м.3 no swap,
+## 8л.5), in the frame a key pressed then would reach it; the pause menu, no screen of the run's, by its key (Esc).
 ## True when one was up; one still up after SHUT_PRESSES presses is a problem.
 func _shut_window() -> bool:
 	var state := director.state
@@ -138,8 +159,14 @@ func _shut_window() -> bool:
 	var shown := _window_up()
 	_windows[shown] = (_windows[shown] if _windows.has(shown) else 0) + 1
 	await physics_frames(ceili(NOTE_LOCK_SEC / TICK) + 1)
+	var screen := overlay.screen(shown)
 	for _press in SHUT_PRESSES:
-		await press_key(KEY_E if shown == &"note" else KEY_ESCAPE)
+		if screen != null:
+			await frames(1)
+			screen.back()
+			await frames(1)
+		else:
+			await press_key(KEY_ESCAPE)
 		await physics_frames(SHUT_FRAMES)
 		if not tree.paused:
 			return true
@@ -152,7 +179,7 @@ func _window_up() -> StringName:
 	var open: Dictionary[StringName, bool] = {
 		&"pause menu": PauseOverlay.is_menu_open(tree),
 	}
-	for kind: StringName in SCREENS.TABLE:
+	for kind: StringName in SCREENS.kinds():
 		open[kind] = overlay.screen(kind).is_open()
 	for window: StringName in open:
 		if open[window]:
@@ -176,16 +203,19 @@ var _carried_at: float = -INF
 func _check_invariants() -> void:
 	var state := director.state
 	var where := "%s t=%.1f" % [room_label(), clock.now]
-	if state != RunDirector.State.FIGHT and state != RunDirector.State.CLEARED \
-			and state != RunDirector.State.INSTALL and state != RunDirector.State.VICTORY:
+	# A choice the tick's press opened (INSTALL, CHOOSE) is answered from the next tick on; one that stays is
+	# _choose_randomly's problem.
+	var choosing := state == RunDirector.State.INSTALL or state == RunDirector.State.CHOOSE
+	if state != RunDirector.State.FIGHT and state != RunDirector.State.CLEARED and not choosing \
+			and state != RunDirector.State.VICTORY:
 		_problem("%s: the run is in state %s" % [where, RunDirector.State.find_key(state)])
-	if tree.paused != (state == RunDirector.State.INSTALL):
+	if tree.paused != choosing:
 		_problem("%s: the tree is %s in state %s" % [where, "paused" if tree.paused else "running", RunDirector.State.find_key(state)])
 	# The run director sets the drum's flag once a tick, before the drum reads its
 	# keys: an enemy killed later in the tick leaves it stale to the end of the tick.
 	# That is no fault (test_qa_joints shows F does not fire on it); two ticks are.
 	var fighting := state == RunDirector.State.FIGHT and waves.alive_count() > 0
-	if drum.combat_active != fighting and state != RunDirector.State.INSTALL:
+	if drum.combat_active != fighting and not choosing:
 		_drum_wrong_ticks += 1
 		if _drum_wrong_ticks >= 2:
 			_problem("%s: the drum is %s with %d enemies in state %s for two ticks running" % [where, "live" if drum.combat_active else "asleep", waves.alive_count(), RunDirector.State.find_key(state)])
@@ -231,9 +261,9 @@ func _check_invariants() -> void:
 
 
 func _report(label: String, summary: Dictionary, with_drum: bool = true) -> void:
-	print("chaos %s: %d ticks, %.0f s, rooms %d, punches %d, shots %d, installs %d, kills %d" % [
+	print("chaos %s: %d ticks, %.0f s, rooms %d, punches %d, shots %d, installs %d, choices %d, kills %d" % [
 		label, summary["ticks"], summary["game_seconds"], summary["rooms"], summary["swings"],
-		summary["shots"], summary["installs"], summary["kills"],
+		summary["shots"], summary["installs"], summary["choices"], summary["kills"],
 	])
 	if not (summary["windows"] as Dictionary).is_empty():
 		print("chaos %s: windows shut %s" % [label, summary["windows"]])

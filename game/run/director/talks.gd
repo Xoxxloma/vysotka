@@ -9,8 +9,6 @@ signal house_plate(lines: Array[String], low: bool)
 ## Rules §8и.3: the talk's ally and a bark of the three (the director's talk_changed, bark_changed).
 signal talk_changed(ally: BasementAlly)
 signal bark_changed(who: StringName, text: StringName)
-## Rules §8у.13: the start's pick offered (offer_due), the same for the record (the director's module_choice_offered).
-signal module_choice_offered(module_ids: Array[StringName])
 ## Rules §8ч: a note laid (the director's note_dropped).
 signal note_dropped(note: int)
 ## A choice offered (П11: the director's offer_due) - the screen of one of the three (§8л.5), a note picked up (§8ч.1),
@@ -452,7 +450,7 @@ func offer_start_pick(door: StringName) -> void:
 		func() -> void: take_start_pick(&""))
 	_pick_offer.start_pick = true
 	_pick_offer.house_guard = house_guard()
-	module_choice_offered.emit(_pick_offer.modules.duplicate())
+	_pick_offer.opens = Offer.MODULE_CHOICE
 	offer_due.emit(_pick_offer)
 	_pick_offer.after_sent()
 

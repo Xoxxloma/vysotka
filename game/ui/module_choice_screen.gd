@@ -35,10 +35,10 @@ func _input(event: InputEvent) -> void:
 	if not visible:
 		return
 	# Rules §8э.2: the carried modules as tabs - LB/RB, Tab/Shift+Tab.
-	var back := event.is_action_pressed(&"ui_tab_left")
-	if back or event.is_action_pressed(&"ui_tab_right"):
+	var leftward := event.is_action_pressed(&"ui_tab_left")
+	if leftward or event.is_action_pressed(&"ui_tab_right"):
 		get_viewport().set_input_as_handled()
-		select(posmod(_selected + (-1 if back else 1), maxi(_carried.size(), 1)))
+		select(posmod(_selected + (-1 if leftward else 1), maxi(_carried.size(), 1)))
 		return
 	var key := event as InputEventKey
 	if key != null and key.pressed and not key.echo:

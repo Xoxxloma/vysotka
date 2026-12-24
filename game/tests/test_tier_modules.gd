@@ -49,8 +49,9 @@ func _show_on(screen: OfferScreen) -> void:
 			offer.take())
 
 
-func _on_offer(ids: Array[StringName]) -> void:
-	_offers.append(ids)
+func _on_offer(offer: Offer) -> void:
+	if offer.opens == Offer.MODULE_CHOICE:
+		_offers.append(offer.options())
 
 
 func _build() -> void:
@@ -82,7 +83,7 @@ func _build() -> void:
 	_director.bind_drum(_drum)
 	_offers = []
 	_picked = []
-	_director.module_choice_offered.connect(_on_offer)
+	_director.offer_due.connect(_on_offer)
 	if not Events.module_picked.is_connected(_on_picked):
 		Events.module_picked.connect(_on_picked)
 	_director.begin(6006)
@@ -180,9 +181,9 @@ func test_a_module_picked_up_goes_in_at_once() -> bool:
 	await physics_frames(1)
 	check_eq(_director.state, RunDirector.State.INSTALL, "§8а.11 the install screen at once")
 	check(tree.paused, "the game stands still")
-	check(_offers.size() == 1 and (_offers[0] as Array).size() == 1 and _offers[0][0] == id, "module_choice_offered with the one module: %s" % [_offers])
+	check(_offers.size() == 1 and (_offers[0] as Array).size() == 1 and _offers[0][0] == id, "a module's install offered with the one module: %s" % [_offers])
 	check_eq(_picked, [id] as Array[StringName], "Events.module_picked")
-	check_eq(_director.offered_module(), id, "offered_module(): it")
+	check_eq(_director.services.purchases.carried_modules()[0], id, "the module on offer: it")
 	# A chamber with a module in it: the new one takes its place.
 	var chamber := -1
 	for index in _drum.drum.chamber_count():
@@ -329,10 +330,10 @@ func test_the_old_answers_work_on_the_screen() -> bool:
 					if _drum.can_install(index, id):
 						chamber = index
 						break
-				check(_director.install(chamber), "install(chamber): the module on offer")
+				check(_director.services.purchases.install(chamber), "install(chamber): the module on offer")
 				check_eq(_drum.drum.module_at(chamber), id, "in the drum")
 			&"scrap":
-				check(_director.scrap(), "scrap()")
+				check(_director.services.purchases.scrap(), "scrap()")
 				check_eq(_director.run.scrap, 5, "+5")
 		check(_director.get_pickups().is_empty() and _director.state == RunDirector.State.CLEARED, "%s: the screen over, the floor empty" % answer)
 	return true
@@ -344,7 +345,7 @@ func test_the_corner_stays_empty() -> bool:
 	await _build()
 	var overlay := RunOverlay.new()
 	add_node(overlay)
-	overlay.bind(_director)
+	overlay.bind_director(_director)
 	await _enter(Tiers.ELITE)
 	await _clear()
 	var pickups := _director.get_pickups()
@@ -353,7 +354,7 @@ func test_the_corner_stays_empty() -> bool:
 		await frames(1)
 	check(overlay.hud.get_carried().is_empty(), "§8а.18 the corner empty with the screen open: %s" % [overlay.hud.get_carried()])
 	check(overlay.screen(INSTALL_OFFER.KIND).visible, "the install screen instead")
-	_director.scrap()
+	_director.services.purchases.scrap()
 	await frames(1)
 	check(overlay.hud.get_carried().is_empty(), "and after it")
 	return true
@@ -406,13 +407,13 @@ func test_before_the_climb_the_screen_stands_and_nothing_is_free() -> bool:
 	check_eq(_director.state, RunDirector.State.FIGHT, "the climb begins: room 1")
 	check(not tree.paused, "the game goes on")
 	MetaStore.add_scrap(100)
-	check(not _director.services.purchases.buy_hp() and not _director.services.purchases.buy_module() and not _director.skip_shop(), "§8а.14а one purchase a run, scrap or not")
+	check(not _director.services.purchases.buy_hp() and not _director.services.purchases.buy_module() and not _director.services.purchases.skip_shop(), "§8а.14а one purchase a run, scrap or not")
 	check_eq(MetaStore.scrap(), 105, "nothing more taken")
 	_director.begin(6009)
 	await physics_frames(2)
 	check(Tuning.f(&"player/max_hp", MAX_HP) == max_before, "a new run: the health of the last one gone")
 	check_eq(_director.state, RunDirector.State.PREPARE, "and its own screen")
-	check(_director.skip_shop(), "nothing bought")
+	check(_director.services.purchases.skip_shop(), "nothing bought")
 	check_eq(MetaStore.scrap(), 105, "no scrap spent")
 	check_eq(_bought[-1], [&"none", 0, 105], "climb_bought(none)")
 	check_eq(_director.state, RunDirector.State.FIGHT, "room 1")
@@ -430,7 +431,7 @@ func test_a_module_bought_before_the_climb_goes_in_as_an_elites_does() -> bool:
 	check_eq(_offers.size(), 1, "one module offered")
 	var id: StringName = _offers[0][0] if not _offers.is_empty() else ModuleDb.NONE
 	check(ModuleDb.augment_actives().has(id) and not _drum.drum.module_ids().has(id), "§8а.14а of the pool of §8а.10, not in the drum: %s" % id)
-	check_eq(_director.offered_module(), id, "offered_module(): it")
+	check_eq(_director.services.purchases.carried_modules()[0], id, "the module on offer: it")
 	var chamber := -1
 	for index in _drum.drum.chamber_count():
 		if _drum.can_install(index, id):
@@ -493,7 +494,7 @@ func test_the_screen_closes_when_nothing_more_can_be_bought() -> bool:
 			_director.install_carried(id, index)
 			break
 	check_eq(_director.state, RunDirector.State.PREPARE, "answered: the screen again (60 left, the health 25)")
-	check(_director.skip_shop(), "«Начать»")
+	check(_director.services.purchases.skip_shop(), "«Начать»")
 	check_eq(_director.state, RunDirector.State.FIGHT, "the climb")
 	check_eq(_bought, [[&"module", 40, 100]], "no «none» after a purchase")
 	return true
@@ -527,7 +528,7 @@ func test_the_screen_before_the_climb_greys_what_the_scrap_does_not_reach() -> b
 	_director.begin(6011)
 	await physics_frames(1)
 	check(screen.visible, "control: open again on a new run")
-	_director.skip_shop()
+	_director.services.purchases.skip_shop()
 	check(not screen.visible, "closed when the director leaves the screen's state")
 	# §8в.16в: two purchases - the bought one greyed, «Начать подъём», the keys say two.
 	Tuning.add_modifier(SOURCE, &"meta/purchases", Tuning.Op.SET, 2.0)

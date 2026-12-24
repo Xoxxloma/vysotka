@@ -120,6 +120,12 @@ func get_text() -> String:
 	return "%s\n%s" % [_title.text, _text.text] if is_open() else ""
 
 
+## Rules §8ч.1: any of its closing keys (Esc among them) shuts it once its LOCK_SEC are up.
+func back() -> void:
+	if is_open() and _age >= LOCK_SEC:
+		close()
+
+
 ## Shut: its offer closed (the note read); the world goes on HOLD_FRAMES later.
 func close() -> void:
 	if not is_open():
@@ -156,7 +162,7 @@ func _input(event: InputEvent) -> void:
 		return
 	for action in CLOSE_ACTIONS:
 		if event.is_action_pressed(action):
-			close()
+			back()
 			return
 
 

@@ -98,7 +98,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if _can_leave and (event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel")):
 		get_viewport().set_input_as_handled()
-		leave()
+		back()
 		return
 	if event.is_action_pressed(&"pause"):
 		# Esc: the choice is to be made, the screen stays.
@@ -192,6 +192,11 @@ func close() -> void:
 	_cards.clear()
 	_can_leave = false
 	_offer = null
+
+
+## Esc: the choice declined where it may be (leave); else the choice is to be made, the screen stays.
+func back() -> void:
+	leave()
 
 
 ## Declines the choice: the screen closes, its offer closed with no card. False when it is closed or the offer may not

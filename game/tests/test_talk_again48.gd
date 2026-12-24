@@ -282,7 +282,9 @@ func test_no_talk_with_the_foreman_while_his_man_fights() -> bool:
 	await _tap(&"interact")
 	check(_resident_talk() == null, "§48.8 E by him in the fight: nothing")
 	var offered: Array[StringName] = []
-	_director.upgrade_offered.connect(func(ids: Array[StringName]) -> void: offered.assign(ids))
+	_director.offer_due.connect(func(offer: Offer) -> void:
+		if offer.opens == Offer.UPGRADE_CHOICE:
+			offered.assign(offer.options()))
 	var waves := _scene.get(&"waves") as WaveDirector
 	for step in 200:
 		await physics_frames(2)

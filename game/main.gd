@@ -94,7 +94,7 @@ func _ready() -> void:
 	director.room_started.connect(_on_room_started)
 	director.state_changed.connect(_on_director_state_changed)
 	director.restart_requested.connect(restart)
-	overlay.bind(director)
+	overlay.bind_director(director)
 	overlay.bind_drum(drum)
 	# The first meeting's hints: they read the live run and the drum; the director's word they wait out comes here.
 	var hints := FirstHints.new().setup(director, drum)

@@ -210,6 +210,7 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 	_answers.clear()
 	_met = 0
 	_dodged = 0
+	_listen_to_offers(director)
 
 	while outcome == "":
 		await _tree.physics_frame
@@ -254,9 +255,7 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 				_release_all()
 				_answer_install(director, drum)
 			RunDirector.State.PREPARE:
-				# Before the climb (rules §8а.14а): the gate's bot buys nothing.
-				_release_all()
-				director.skip_shop()
+				_skip_climb()
 			RunDirector.State.CHOOSE:
 				_release_all()
 				_take_cards(director)

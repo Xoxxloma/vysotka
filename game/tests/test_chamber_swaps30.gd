@@ -139,7 +139,9 @@ func test_storekeeper_with_empty_chambers_left_ends_the_choice() -> bool:
 	check(not held.is_empty() and _drum().drum.has_empty(), "control: an augmentation and empty chambers (%s)" % [_drum().drum.module_ids()])
 	var scrap := _director.run.scrap
 	var offered: Array[StringName] = []
-	_director.augment_offered.connect(func(ids: Array[StringName]) -> void: offered.assign(ids))
+	_director.offer_due.connect(func(offer: Offer) -> void:
+		if offer.opens == Offer.AUGMENT_CHOICE:
+			offered.assign(offer.options()))
 	_choose_on_event_screen(&"opt_1")
 	check(not offered.is_empty() and tree.paused, "the exchange's cards, the game still")
 	if offered.is_empty():
@@ -206,7 +208,9 @@ func test_storekeeper_over_a_full_drum_ends_the_choice() -> bool:
 	check(not _drum().drum.has_empty(), "control: no empty chamber")
 	var held := _held_augments()
 	var offered: Array[StringName] = []
-	_director.augment_offered.connect(func(ids: Array[StringName]) -> void: offered.assign(ids))
+	_director.offer_due.connect(func(offer: Offer) -> void:
+		if offer.opens == Offer.AUGMENT_CHOICE:
+			offered.assign(offer.options()))
 	_choose_on_event_screen(&"opt_1")
 	check(not offered.is_empty(), "the exchange's cards")
 	if offered.is_empty():
@@ -231,7 +235,9 @@ func test_a_chamber_turned_down_brings_the_cards_back() -> bool:
 	if _held_augments().is_empty():
 		_load(1)
 	var offered: Array[StringName] = []
-	_director.augment_offered.connect(func(ids: Array[StringName]) -> void: offered.assign(ids))
+	_director.offer_due.connect(func(offer: Offer) -> void:
+		if offer.opens == Offer.AUGMENT_CHOICE:
+			offered.assign(offer.options()))
 	_choose_on_event_screen(&"opt_1")
 	if offered.is_empty():
 		check(false, "control: the exchange's cards")
@@ -283,7 +289,9 @@ func _radio(full: bool) -> void:
 	if full:
 		_load(99)
 	var offered: Array[StringName] = []
-	_director.augment_offered.connect(func(ids: Array[StringName]) -> void: offered.assign(ids))
+	_director.offer_due.connect(func(offer: Offer) -> void:
+		if offer.opens == Offer.AUGMENT_CHOICE:
+			offered.assign(offer.options()))
 	_choose_on_event_screen(&"opt_2")
 	var label := "the radio, %s" % ("full drum" if full else "empty chambers left")
 	check_eq(offered.size(), 2, "%s: 2 passives" % label)
@@ -316,7 +324,9 @@ func test_elite_augment_over_a_full_drum_through_the_screens() -> bool:
 	if pickups.is_empty():
 		return true
 	var offered: Array[StringName] = []
-	_director.augment_offered.connect(func(ids: Array[StringName]) -> void: offered.assign(ids))
+	_director.offer_due.connect(func(offer: Offer) -> void:
+		if offer.opens == Offer.AUGMENT_CHOICE:
+			offered.assign(offer.options()))
 	pickups[0].taken.emit(pickups[0])
 	check(not offered.is_empty() and tree.paused, "its cards, the game still")
 	if offered.is_empty():

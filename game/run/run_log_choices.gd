@@ -30,9 +30,7 @@ func _init(host: RunLog) -> void:
 func listen() -> void:
 	var by_director: Dictionary[StringName, Callable] = {
 		&"doors_opened": _on_doors_opened, &"rewards_offered": _on_rewards_offered,
-		&"module_choice_offered": _on_module_choice_offered, &"climb_bought": _on_climb_bought,
-		&"upgrade_offered": _on_upgrade_offered, &"upgrade_taken": _on_upgrade_taken,
-		&"augment_offered": _on_augment_offered, &"augment_taken": _on_augment_taken,
+		&"climb_bought": _on_climb_bought, &"upgrade_taken": _on_upgrade_taken, &"augment_taken": _on_augment_taken,
 		&"augments_left": _on_augments_left, &"path_edited": _on_path_edited, &"event_done": _on_event_done,
 		# Rules §8л.9: the lasting purchases.
 		&"meta_laid": _on_meta_laid, &"head_start_given": _on_head_start_given,
@@ -42,6 +40,9 @@ func listen() -> void:
 	}
 	for signal_name: StringName in by_director:
 		l.connect_director(signal_name, by_director[signal_name])
+	# П11: a choice opened anew - an upgrade's, an augmentation's, a module's install (Offer.opens).
+	if l.director_node != null:
+		l.director_node.offer_due.connect(_on_offer_due)
 	Events.meta_bought.connect(_on_meta_bought)
 	Events.meta_reset.connect(_on_meta_reset)
 	Events.teacher_task_done.connect(_on_teacher_task_done)
@@ -145,6 +146,17 @@ func _on_reward_taken(reward: StringName, amount: float) -> void:
 		"room": l.room_number, "type": str(l.room_now.get("tier_type", "")), "path": str(l.room_now.get("path", "")),
 		"offered": [], "amounts": [], "taken": String(reward), "amount": HUNDREDTHS.of(amount),
 	}.merged(_when()))
+
+
+## A choice offered: the one it opens anew in the tier's record (an offer shown again opens none).
+func _on_offer_due(offer: Offer) -> void:
+	match offer.opens:
+		Offer.UPGRADE_CHOICE:
+			_on_upgrade_offered(offer.options())
+		Offer.AUGMENT_CHOICE:
+			_on_augment_offered(offer.options())
+		Offer.MODULE_CHOICE:
+			_on_module_choice_offered(offer.options())
 
 
 ## Rules §8б.13: the choice of an upgrade opens - what it offers, in which room.

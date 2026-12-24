@@ -30,3 +30,11 @@ func _init(p_title: String, p_cards: Array[Dictionary], p_extra: StringName = &"
 		ids.append(card.get("id", &""))
 	if extra != &"":
 		ids.append(extra)
+
+
+## The cards' ids, the extra answer not among them.
+func options() -> Array[StringName]:
+	var out := ids.duplicate()
+	if extra != &"":
+		out.erase(extra)
+	return out

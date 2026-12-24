@@ -66,15 +66,14 @@ static func report(scene: Node, run_seed: int, style: StringName) -> String:
 
 ## Task 51 (seeds 1, 2 in one process: the second run stood in room 2.0 for ever): a
 ## note the bot's E picked up beside another thing opens its window (task 48.6: the
-## game stands under it) - shut by E's event, as a key's (the window reads no polled
-## action, the bot's E never reached it). True while the window is open.
+## game stands under it) - shut by the window's one action of going back (OfferScreen.back:
+## its E, Esc or A once its 0.3 s are up, rules §8ч.1), once a half-second. True while the
+## window is open.
 static func shut_note(tree: SceneTree, frame: int) -> bool:
 	var overlay := tree.root.find_child("RunOverlay", true, false) as RunOverlay
-	if overlay == null or overlay.screen(NOTE_OFFER.KIND) == null or not overlay.screen(NOTE_OFFER.KIND).is_open():
+	var note := overlay.screen(NOTE_OFFER.KIND) if overlay != null else null
+	if note == null or not note.is_open():
 		return false
-	if frame % 30 < 2:
-		var event := InputEventAction.new()
-		event.action = &"interact"
-		event.pressed = frame % 30 == 0
-		Input.parse_input_event(event)
-	return true
+	if frame % 30 == 1:
+		note.back()
+	return note.is_open()

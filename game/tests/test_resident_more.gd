@@ -132,7 +132,9 @@ func test_the_foreman_s_competition_and_its_prize() -> bool:
 			break
 	check(rival != null and rival.is_elite, "§8ш.3 one elite shock-worker")
 	var offered: Array[StringName] = []
-	_director.upgrade_offered.connect(func(ids: Array[StringName]) -> void: offered.assign(ids))
+	_director.offer_due.connect(func(offer: Offer) -> void:
+		if offer.opens == Offer.UPGRADE_CHOICE:
+			offered.assign(offer.options()))
 	if rival is Shock:
 		await _the_norm(rival as Shock)
 	var augments := _director.run.augments_taken

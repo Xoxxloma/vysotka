@@ -52,7 +52,7 @@ func _input(event: InputEvent) -> void:
 		_keys.text = UiFocus.keys_for(KEYS, _gamepad)
 	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
-		close()
+		back()
 		return
 	var key := event as InputEventKey
 	if key == null:
@@ -105,6 +105,11 @@ func _fill(cards: Array[Dictionary]) -> void:
 
 
 ## Shut with no swap: its offer closed.
+## Esc: shut with no swap.
+func back() -> void:
+	close()
+
+
 func close() -> void:
 	if not visible:
 		return

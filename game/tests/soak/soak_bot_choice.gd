@@ -3,12 +3,36 @@
 extends "res://tests/soak/soak_bot_audit.gd"
 
 const SOAK_STYLES := preload("res://tests/soak/soak_styles.gd")
+## The offers it answers by (П11): a module's install, the circle of a carried module, the climb's, a resident's deals.
+const INSTALL_OFFER := preload("res://run/director/install_offer.gd")
+const CHAMBER_OFFER := preload("res://run/director/chamber_offer.gd")
+const CLIMB_OFFER := preload("res://run/director/climb_offer.gd")
+const EVENT_OFFER := preload("res://run/director/event_offer.gd")
 const CHAMBERS := 6
 ## Rules §8б.13: the upgrades the bot took (the first card each time).
 var _upgrades_taken: int = 0
 var _style: StringName = &""
 ## Rules §8б.7: the containers of augmentations it opened.
 var _augments_taken: int = 0
+## The run's offers as they came (the run's one signal, offer_due), the latest of each kind.
+var _offers: Dictionary[StringName, Offer] = {}
+
+
+## A run's offers heard from its start (its one signal), none kept from the run before.
+func _listen_to_offers(director: RunDirector) -> void:
+	_offers.clear()
+	director.offer_due.connect(_on_offer_due)
+
+
+## An offer of the run: kept to be answered in the bot's next tick, as a player answers its screen.
+func _on_offer_due(offer: Offer) -> void:
+	_offers[offer.kind] = offer
+
+
+## The latest offer of `kind` not answered yet; null with none.
+func _open_offer(kind: StringName) -> Offer:
+	var offer: Offer = _offers.get(kind)
+	return offer if offer != null and not offer.answered() else null
 ## Rules §8б.13: the choice of an upgrade - the first card; §8б.7-9: an augmentation - the first card into its
 ## first chamber (§8яф.2: a trophy into its slot, no chamber). Both by the run's style, if any.
 func _take_cards(director: RunDirector) -> void:
@@ -40,13 +64,29 @@ func _pick_door(arena: Arena, run_seed: int) -> Door:
 	return any
 
 
-## The install screen, answered through the director: the first empty chamber,
-## and when there is none the module goes to scrap.
+## A module's install answered by its offer: the first empty chamber, and when there is none the module goes to scrap
+## (§8у.13: the start's pick kept as it is). The circle of a carried module has no scrap (§8б.17): that one by the
+## install's service, past the screen.
 func _answer_install(director: RunDirector, drum: DrumController) -> void:
-	var id := director.offered_module()
-	if drum != null:
+	var install := _open_offer(INSTALL_OFFER.KIND) as INSTALL_OFFER
+	var circle := _open_offer(CHAMBER_OFFER.KIND) as CHAMBER_OFFER
+	var id := ModuleDb.NONE
+	if install != null and not install.start_pick and not install.modules.is_empty():
+		id = install.modules[0]
+	elif circle != null:
+		id = circle.module
+	if drum != null and id != ModuleDb.NONE:
 		for chamber in CHAMBERS:
 			if drum.drum.module_at(chamber) == ModuleDb.NONE and drum.can_install(chamber, id):
-				if director.install(chamber):
+				if (install != null and install.install(id, chamber)) or (install == null and circle.put_in(chamber)):
 					return
-	director.scrap()
+	if install != null:
+		install.scrap()
+	else:
+		director.services.purchases.scrap()
+
+
+## A resident's deals open (§8ш.2): «Уйти» on their offer - the bot takes no deal. True when it answered one.
+func _leave_deals() -> bool:
+	var deals := _open_offer(EVENT_OFFER.KIND) as EVENT_OFFER
+	return deals != null and deals.choose(ResidentEvents.LEAVE)

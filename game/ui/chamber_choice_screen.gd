@@ -84,8 +84,7 @@ func _input(event: InputEvent) -> void:
 	# §8э.2: B goes back too.
 	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
-		if _can_back:
-			go_back()
+		back()
 		return
 	var key := event as InputEventKey
 	if key != null and key.physical_keycode == KEY_SPACE:
@@ -198,6 +197,11 @@ func choose(chamber: int) -> bool:
 
 
 ## Back to the cards (Esc): the screen closes, its offer closed. False when not allowed.
+## Esc: back to the cards where it may (go_back); else the chamber is to be chosen, the circle stays.
+func back() -> void:
+	go_back()
+
+
 func go_back() -> bool:
 	if not visible or not _can_back:
 		return false

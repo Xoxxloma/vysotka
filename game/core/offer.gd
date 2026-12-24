@@ -10,8 +10,18 @@ signal chosen(id: StringName)
 ## The offer went with no choice (closed, or passed by with no fallback); it is answered.
 signal closed
 
+## The rule's choices the run's record keeps (opens): an upgrade's (§8б.13), an augmentation's (§8б.7), a module's
+## install (§8а.11, §8у.13).
+const UPGRADE_CHOICE := &"upgrade"
+const AUGMENT_CHOICE := &"augment"
+const MODULE_CHOICE := &"module"
+
 ## What is offered: the key of the interface's registry of screens.
 var kind: StringName
+## The rule's choice it opens anew (UPGRADE_CHOICE, AUGMENT_CHOICE, MODULE_CHOICE: the run's record writes it as it is
+## sent); &"" - none new: a choice open already shown again (a card turned down, back from the circle), or one the
+## record does not keep.
+var opens: StringName = &""
 ## Its title ("" none) and its options: ids, a line each, a price each (0 free), an amount each (a reward's).
 var title: String = ""
 var ids: Array[StringName] = []
@@ -26,6 +36,12 @@ var _answered: bool = false
 
 func _init(p_kind: StringName) -> void:
 	kind = p_kind
+
+
+## What it offers - the rule's options, in order: its ids (a kind with an extra answer of its screen's, or with options
+## of its own, says so).
+func options() -> Array[StringName]:
+	return ids.duplicate()
 
 
 ## A screen shows it: it answers the offer later.

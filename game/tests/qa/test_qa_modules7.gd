@@ -102,7 +102,7 @@ func test_a_module_installs_at_once_after_the_fight_and_the_rest_only_heals() ->
 			await _press_e_at(pickup)
 			check_eq(int(director.state), install, "§8a.11 E in a cleared room opens the install at once")
 			check(tree.paused, "§8a.11 the game waits on it")
-			var id: StringName = director.offered_module()
+			var id: StringName = director.services.purchases.carried_modules()[0]
 			if installs == 0:
 				# §8яу.1: no cursed chamber in the old drum either - six chambers, none past them.
 				check_eq(drum.drum.chamber_count(), 6, "§8яу.1 the old drum's six chambers")
@@ -181,14 +181,14 @@ func test_before_the_climb_one_buy_for_scrap() -> bool:
 	await physics_frames(3)
 	check_eq(int(director.state), _state("INSTALL"), "§8a.14a its install screen opens before room 1")
 	check_near(float(MetaStore.scrap()), 5.0, "§8a.14a 40 scrap spent")
-	var id: StringName = director.offered_module()
+	var id: StringName = director.services.purchases.carried_modules()[0]
 	check(director.install_carried(id, 1), "§8a.14a it goes in like an elite's")
 	await finish()
 	# Nothing.
 	_use_test_meta(100)
 	await start_main(6904, QUIET.merged(BEFORE_THE_CLIMB, true))
 	await physics_frames(3)
-	check(director.skip_shop(), "§8a.14a or nothing")
+	check(director.services.purchases.skip_shop(), "§8a.14a or nothing")
 	await physics_frames(3)
 	check(int(director.state) != prepare and not tree.paused, "§8a.14a and room 1")
 	check_near(float(MetaStore.scrap()), 100.0, "§8a.14a nothing spent")

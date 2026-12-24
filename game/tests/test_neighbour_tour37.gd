@@ -171,7 +171,9 @@ func test_the_foreman_s_competition_its_prize_with_no_rival() -> bool:
 	await physics_frames(4)
 	check_eq(StringName(_director.room_info().event), ResidentEvents.FOREMAN, "control: the foreman's room")
 	var offered: Array[StringName] = []
-	_director.upgrade_offered.connect(func(ids: Array[StringName]) -> void: offered.assign(ids))
+	_director.offer_due.connect(func(offer: Offer) -> void:
+		if offer.opens == Offer.UPGRADE_CHOICE:
+			offered.assign(offer.options()))
 	var scrap := _director.run.scrap
 	await _opening()
 	check(_director.services.events.choose_event(&"opt_1"), "control: the competition taken")

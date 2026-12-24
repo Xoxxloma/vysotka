@@ -61,7 +61,7 @@ func test_health_bar_and_dash_follow_the_player() -> bool:
 	add_node(player)
 	var overlay := _overlay()
 	var director := _director()
-	overlay.bind(director)
+	overlay.bind_director(director)
 	var bar := overlay.hud.get_health_bar()
 	check_eq(overlay.hud.get_health_text(), "100 / 100", "full health is written as a number")
 	check_near(bar.value, 100.0, "the bar is full")
@@ -121,7 +121,7 @@ func test_the_glitch_shakes_the_hud_and_lets_it_go() -> bool:
 func test_room_line_comes_from_the_director_and_the_waves() -> bool:
 	var overlay := _overlay()
 	var director := _director()
-	overlay.bind(director)
+	overlay.bind_director(director)
 	director.room_started.emit(_room(1, 3, 6))
 	check_eq(overlay.hud.get_room_text(), "Ярус 1 · комната 3/6", "level and room from room_started")
 	Events.wave_started.emit(0, 2)
@@ -196,7 +196,7 @@ func test_hud_never_blocks_the_mouse() -> bool:
 func test_controls_hint_through_the_first_two_rooms() -> bool:
 	var overlay := _overlay()
 	var director := _director()
-	overlay.bind(director)
+	overlay.bind_director(director)
 	check(not overlay.hud.is_controls_hint_visible(), "hidden before the run starts")
 	director.room_started.emit(_room(1, 1, 6))
 	check(overlay.hud.is_controls_hint_visible(), "shown in the first room")
@@ -226,7 +226,7 @@ func test_controls_hint_through_the_first_two_rooms() -> bool:
 	check(overlay.hud.is_controls_hint_visible(), "for its first two rooms")
 	# A run started on the second level: its own first two rooms.
 	var second := _overlay()
-	second.bind(director)
+	second.bind_director(director)
 	director.room_started.emit(_room(2, 1, 6))
 	check(second.hud.is_controls_hint_visible(), "a run from the second level shows it in its first room")
 	return true
@@ -257,7 +257,7 @@ func _pad_stick(value: float) -> InputEventJoypadMotion:
 func test_controls_hint_names_the_gamepad_buttons() -> bool:
 	var overlay := _overlay()
 	var director := _director()
-	overlay.bind(director)
+	overlay.bind_director(director)
 	director.room_started.emit(_room(1, 1, 6))
 	check(not overlay.hud.is_gamepad(), "the keys at first")
 	overlay._input(_pad_stick(0.2))

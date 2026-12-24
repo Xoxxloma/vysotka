@@ -39,3 +39,8 @@ func install(module: StringName, chamber: int) -> bool:
 func scrap() -> void:
 	if not answered():
 		_scrap.call()
+
+
+## The modules on offer.
+func options() -> Array[StringName]:
+	return modules.duplicate()

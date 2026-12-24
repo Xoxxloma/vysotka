@@ -1894,10 +1894,10 @@ pub-size | game/enemies/enemy.gd | 60 | game-developer | step 1
 pub-size | game/player/player.gd | 50 | game-developer | step 1
 pub-size | game/run/decree.gd | 47 | game-developer | step 3
 pub-size | game/run/director/events_port.gd | 31 | game-developer | step 3
-pub-size | game/run/director/purchases.gd | 45 | game-developer | step 3
-pub-size | game/run/director/rewards.gd | 56 | game-developer | step 3
+pub-size | game/run/director/purchases.gd | 42 | game-developer | step 3
+pub-size | game/run/director/rewards.gd | 54 | game-developer | step 3
 pub-size | game/run/meta_perks.gd | 35 | game-developer | step 3
-pub-size | game/run/run_director.gd | 120 | game-developer | step 3
+pub-size | game/run/run_director.gd | 113 | game-developer | step 3
 pub-size | game/run/run_log.gd | 33 | game-developer | step 3
 pub-size | game/run/shelter/basement_talk.gd | 38 | game-developer | step 3
 pub-size | game/run/tier_plan.gd | 42 | game-developer | step 3
@@ -2061,7 +2061,6 @@ test-skip | game/tests/extension/test_extension_card.gd | 1 | game-developer | s
 test-skip | game/tests/extension/test_extension_decree.gd | 1 | game-developer | step 3
 test-skip | game/tests/extension/test_extension_enemy.gd | 1 | game-developer | step 3
 test-skip | game/tests/extension/test_extension_knob.gd | 1 | game-developer | step 3
-test-skip | game/tests/extension/test_extension_screen.gd | 1 | game-developer-3 | step 5
 test-skip | game/tests/qa/test_qa_boss.gd | 1 | game-qa-setup | step 6
 test-skip | game/tests/qa/test_qa_colors_rooms.gd | 2 | game-qa-setup | step 6
 test-skip | game/tests/qa/test_qa_count33.gd | 2 | game-qa-setup | step 6
@@ -2115,7 +2114,6 @@ tick-reach | game/drum/trophies.gd | 1 | game-developer | step 5
 tick-reach | game/enemies/enemy.gd | 1 | game-developer | step 5
 tick-reach | game/env/breakables.gd | 1 | game-developer | step 5
 tick-reach | game/ui/debug_hud.gd | 1 | game-developer-3 | step 5
-tick-reach | game/ui/run_overlay.gd | 1 | game-developer-3 | step 5
 tick-reach | game/ui/shot_caption.gd | 1 | game-developer-3 | step 5
 tick-reach | game/waves/wave_director.gd | 1 | game-developer | step 5
 tier-compare | game/audio/audio_director.gd | 2 | game-developer | step 5

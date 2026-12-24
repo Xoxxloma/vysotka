@@ -29,7 +29,7 @@ func _room(type: StringName, next_type: StringName, fight: bool = true) -> RoomI
 
 func test_the_room_line_names_this_room_s_type_and_the_next() -> bool:
 	var overlay := _overlay()
-	overlay.bind(_director())
+	overlay.bind_director(_director())
 	var director: RunDirector = overlay.get(&"_director")
 	director.room_started.emit(_room(Tiers.FIGHT, Tiers.ELITE))
 	check_eq(overlay.hud.get_room_text(), "Ярус 1 · комната 4/11 · бой · дальше: элитка", "§8а.16 the room of all, its type, the next one's")
@@ -52,7 +52,7 @@ func test_the_room_line_names_this_room_s_type_and_the_next() -> bool:
 func test_there_is_no_corner_of_the_modules_carried() -> bool:
 	var overlay := _overlay()
 	var director := _director()
-	overlay.bind(director)
+	overlay.bind_director(director)
 	director.run.carried = [&"arson"] as Array[StringName]
 	Events.module_picked.emit(&"arson")
 	check(overlay.hud.get_carried().is_empty(), "§8а.18 picked up: no corner")
@@ -65,7 +65,7 @@ func test_there_is_no_corner_of_the_modules_carried() -> bool:
 func test_the_screen_before_the_climb_is_on_the_overlay() -> bool:
 	var overlay := _overlay()
 	var director := _director()
-	overlay.bind(director)
+	overlay.bind_director(director)
 	var screen := overlay.screen(CLIMB_OFFER.KIND) as BeforeClimbScreen
 	check(screen != null and not screen.visible, "there, closed")
 	var none := func(_id: StringName) -> bool: return false

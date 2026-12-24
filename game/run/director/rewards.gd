@@ -5,15 +5,13 @@
 extends Node
 
 ## The director's signals of the same names (it passes them on): a style's rung come (§8яс.11), the things of a
-## choice laid (§8а.9), an upgrade's choice open and taken (§8б.13), an augmentation's choice open, left (§8ш.3) and
-## answered (§8б.9); a choice offered (П11: the director's offer_due - the cards of an upgrade's or an augmentation's
-## choice, the circle of an augmentation's chamber).
+## choice laid (§8а.9), an upgrade taken (§8б.13), an augmentation's choice left (§8ш.3) and answered (§8б.9); a choice
+## offered (П11: the director's offer_due - the cards of an upgrade's or an augmentation's choice, opened anew or shown
+## again (Offer.opens), the circle of an augmentation's chamber).
 signal offer_due(offer: Offer)
 signal style_rung(style: StringName, rung: StringName)
 signal rewards_offered(kinds: Array[StringName], amounts: Array[float])
-signal upgrade_offered(ids: Array[StringName])
 signal upgrade_taken(id: StringName, offered: Array[StringName])
-signal augment_offered(ids: Array[StringName])
 signal augments_left(offered: Array[StringName])
 signal augment_taken(id: StringName, offered: Array[StringName], chamber: int, replaced: StringName)
 
@@ -759,8 +757,7 @@ func open_upgrade_choice(ids: Array[StringName], pickup: UpgradePickup = null) -
 	_upgrade_offer = ids
 	port.to_state(RewardsPort.LIVE.State.CHOOSE)
 	get_tree().paused = true
-	upgrade_offered.emit(ids.duplicate())
-	_offer_upgrades()
+	_offer_upgrades(true)
 
 
 ## The open choice's cards are `ids` now («Перебросить»); their levels are set apart (roll_levels).
@@ -778,8 +775,7 @@ func open_augment_choice(ids: Array[StringName], hot: Array[StringName], swap: b
 	_augment_overclocked = hot
 	port.to_state(RewardsPort.LIVE.State.CHOOSE)
 	get_tree().paused = true
-	augment_offered.emit(ids.duplicate())
-	_offer_augments()
+	_offer_augments(true)
 
 
 ## True while the augmentations on offer are the storekeeper's exchange (§8ш.3).
@@ -825,9 +821,11 @@ func _drum_model() -> Drum:
 	return port.drum().drum if is_instance_valid(port.drum()) else null
 
 
-## §8б.13: the upgrades on offer as cards; «Перебросить (N)» under them while the run has a reroll left (§8л).
-func _offer_upgrades() -> void:
+## §8б.13: the upgrades on offer as cards; «Перебросить (N)» under them while the run has a reroll left (§8л). `opens`:
+## they are a choice opened anew (its first cards, a reroll's), not the same shown again.
+func _offer_upgrades(opens: bool) -> void:
 	var offer := REWARD_CARDS.upgrades(port.live.run, _drum_model(), _upgrade_offer, port.rerolls_left())
+	offer.opens = Offer.UPGRADE_CHOICE if opens else &""
 	if _sent(offer):
 		offer.chosen.connect(_on_upgrade_card)
 
@@ -838,15 +836,16 @@ func _on_upgrade_card(id: StringName) -> void:
 	if not _answered_now():
 		return
 	if id == CARD_OFFER.REROLL:
-		port.reroll_upgrades()
-		_offer_upgrades()
+		_offer_upgrades(port.reroll_upgrades())
 		return
 	take_upgrade(id)
 
 
 ## Rules §8б.7-8: the augmentations on offer as cards («В ЛОМ» under them; the storekeeper's exchange: Esc declines).
-func _offer_augments() -> void:
+## `opens`: the container just opened, not the same cards shown again.
+func _offer_augments(opens: bool = false) -> void:
 	var offer := REWARD_CARDS.augments(port.live.run, _drum_model(), _augment_offer, offered_overclocked(), port.house_guard(), _exchange_open())
+	offer.opens = Offer.AUGMENT_CHOICE if opens else &""
 	if _sent(offer):
 		offer.chosen.connect(_on_augment_card)
 		offer.closed.connect(_on_augments_left)

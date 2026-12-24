@@ -1,6 +1,8 @@
 ## Run UI: the in-fight HUD, the choice screens and the end screens. Owns no rules: listens to game events by
-## signals (nothing polled per frame), shows them, and asks the RunDirector for a new run. Keeps running while the
-## tree is paused; the HUD inside stops with the game. session_text() is the playtest host's line (design §9).
+## signals (nothing polled per frame), shows them, and asks the RunDirector for a new run. The run's offers, rooms,
+## state and rest by the live run's contract (RunLive, bind); the director's own words - the talk, the plates, the
+## doors' scouting, the run's end - by bind_director. Keeps running while the tree is paused; the HUD inside stops
+## with the game. session_text() is the playtest host's line (design §9).
 class_name RunOverlay
 extends CanvasLayer
 
@@ -27,6 +29,8 @@ var decree_hud: Control
 const DECREE_HUD := preload("res://ui/decree_hud.gd")
 ## The registry of the screens the run's offers open (П11).
 const SCREENS := preload("res://ui/screens.gd")
+## The live run's contract (bind).
+const RUN_LIVE := preload("res://run/run_live.gd")
 ## §8л.5: the kind of the screen of one of the three (closed with its talk).
 const ALLY_OFFER := preload("res://run/director/ally_offer.gd")
 ## A screen of the registry that mutes the world is up (the cards, the circle; OfferScreen.mutes_world): the world's
@@ -49,6 +53,7 @@ var _covered: bool = false
 ## The last device touched was a gamepad: the hint names its button.
 var _gamepad: bool = false
 
+var _live: RUN_LIVE
 var _director: RunDirector
 ## The controls hint taken off under a screen whose keys' line stands there (OfferScreen.over_hint; _refresh_cover).
 var _hint_under: bool = false
@@ -101,12 +106,14 @@ func _add_shop() -> void:
 	Events.teacher_task_done.connect(_on_teacher_task_done)
 
 
-## The screens of the registry (П11): each by its script, the offers of its kind shown on it (_on_offer_due).
+## The screens of the registry (П11): each by its script, the offers of its kind shown on it (_on_offer_due); the
+## world's words asked again as one is shown or shut (_refresh_muting).
 func _add_screens() -> void:
-	for kind: StringName in SCREENS.TABLE:
-		var made := (load(SCREENS.TABLE[kind]) as GDScript).new() as OfferScreen
+	for kind: StringName in SCREENS.kinds():
+		var made := (load(SCREENS.path_of(kind)) as GDScript).new() as OfferScreen
 		add_child(made)
 		_screens[kind] = made
+		made.visibility_changed.connect(_refresh_muting)
 
 
 ## The registry's screen of offers of `kind`; null for a kind it has none of.
@@ -165,13 +172,23 @@ func _add_rest_screens() -> void:
 	add_child(_rest_hint)
 
 
-## Call once, after the player is in the tree and before the director begins a run.
-func bind(director: RunDirector) -> void:
+## Call once, after the player is in the tree and before the run begins: the live run's offers, rooms and state.
+func bind(live: RUN_LIVE) -> void:
+	_live = live
+	live.room_started.connect(_on_room_started)
+	live.offer_due.connect(_on_offer_due)
+	live.state_changed.connect(_on_director_state_changed)
+	var player := get_tree().get_first_node_in_group(Groups.PLAYER)
+	if player != null:
+		bind_player(player)
+
+
+## Call once in place of bind (the scene's run): the live run's contract, and the director's own words - the talk in
+## the basement, the shelter's lines, the house's plate, the decree's, the doors' scouting, the run's end.
+func bind_director(director: RunDirector) -> void:
 	_director = director
-	director.room_started.connect(_on_room_started)
+	bind(director)
 	director.run_ended.connect(_on_run_ended)
-	director.offer_due.connect(_on_offer_due)
-	director.state_changed.connect(_on_director_state_changed)
 	director.talk_changed.connect(_on_talk_changed)
 	director.bark_changed.connect(_on_bark_changed)
 	director.doors_opened.connect(_on_doors_opened)
@@ -183,9 +200,6 @@ func bind(director: RunDirector) -> void:
 		hud.add_child(decree_hud)
 	director.decree_started.connect(decree_hud.begin)
 	director.decree_ended.connect(func(_id: StringName) -> void: decree_hud.end())
-	var player := get_tree().get_first_node_in_group(Groups.PLAYER)
-	if player != null:
-		bind_player(player)
 
 
 ## The drum widget and the psychosis scale show this controller; the loop's psychosis
@@ -222,14 +236,11 @@ func _process(_delta: float) -> void:
 		var talk := _director.basement_talk() if _director != null else null
 		if talk == null or not talk.barking():
 			talk_panel.close()
-	var choosing := _muting_up()
-	if choosing != _choosing:
-		_mute_world(choosing)
 	_refresh_rest_hint()
 	if _rest_hint.visible and Input.is_action_just_pressed(&"interact"):
 		# Rules §8л.13, §8м.3: E in a rest room - the run offers «Перемена»'s list, the drum's circle, or which of the
 		# two. Read as the pickups and the talk read it (the action, not an event: a held key, the bot's press).
-		_director.ask_rest()
+		_live.ask_rest()
 	_refresh_cover()
 
 
@@ -337,9 +348,16 @@ func _refresh_carried() -> void:
 
 func _on_wave_started(index: int, total: int) -> void:
 	# §8ф.9: on the roof the core's waves counted, no «из»; §8яяа.5: the Corridor's one endless wave none.
-	var room := _director.room_info() if _director != null else null
+	var room := _live.room_info() if _live != null else null
 	var shown := 0 if room != null and not room.wave_line else total
 	hud.set_wave(index, -1 if _director != null and _director.on_roof() else shown)
+
+
+## A screen shown or shut: the world's words hidden while one that mutes the world is up, shown again as the last goes.
+func _refresh_muting() -> void:
+	var choosing := _muting_up()
+	if choosing != _choosing:
+		_mute_world(choosing)
 
 
 ## While a screen that mutes the world is up (the cards, the circle), nothing of the world reads as a part of it - the
@@ -396,7 +414,7 @@ func _on_bark_changed(who: StringName, text: StringName) -> void:
 ## §8л.13 («Перемена»), §8м.3 («Перестановка»): the hint while the director offers either and no screen or pause
 ## is over the room; not where E belongs to something else (RestChoiceScreen.e_taken: the stairs' way up, a thing).
 func _refresh_rest_hint() -> void:
-	var open: Array[StringName] = _director.rest_open() if _director != null else ([] as Array[StringName])
+	var open: Array[StringName] = _live.rest_open() if _live != null else ([] as Array[StringName])
 	var swap := open.has(RestChoiceScreen.REST_OFFER.SWAP)
 	var shuffle := open.has(RestChoiceScreen.REST_OFFER.REORDER)
 	var shown := (swap or shuffle) and not _screen_up() \
@@ -470,19 +488,19 @@ var _left_rest: bool = false
 const ROOF_STAIRS_KEY := &"HUD_ROOF_STAIRS"
 
 
-func _on_director_state_changed(state: RunDirector.State) -> void:
-	if state == RunDirector.State.BASEMENT:
+func _on_director_state_changed(state: RUN_LIVE.State) -> void:
+	if state == RUN_LIVE.State.BASEMENT:
 		# Rules §8з: the run begins in the basement - its name on the room's line.
 		hud.set_basement()
-	elif state == RunDirector.State.HALL:
+	elif state == RUN_LIVE.State.HALL:
 		# §8н.7: the hall as the shelter, its own name.
 		hud.set_place(tr(HALL_KEY))
 	# Rules §8к.8: in the shelter (its install screen too) none of the game's
 	# interface; out of it, in room 1, all as it was. §8н.7: the hall as it.
-	hud.set_shelter(_director != null and (_director.in_basement() or state == RunDirector.State.HALL))
+	hud.set_shelter(_live != null and (_live.in_basement() or state == RUN_LIVE.State.HALL))
 	# §8ям.3: the decree's mark by the wave counter only while the fight lasts.
 	if decree_hud != null:
-		decree_hud.set_fighting(state == RunDirector.State.FIGHT)
+		decree_hud.set_fighting(state == RUN_LIVE.State.FIGHT)
 
 
 func _on_run_ended(summary: RunSummary) -> void:

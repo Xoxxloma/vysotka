@@ -53,7 +53,9 @@ func test_start_pick_the_starting_chamber_the_player_s_of_the_pool() -> bool:
 	await physics_frames(3)
 	check_eq(director.state, RunDirector.State.BASEMENT, "control: the shelter")
 	var offered: Array = []
-	director.module_choice_offered.connect(func(ids: Array[StringName]) -> void: offered.append(ids))
+	director.offer_due.connect(func(offer: Offer) -> void:
+		if offer.opens == Offer.MODULE_CHOICE:
+			offered.append(offer.options()))
 	check(director.start_pick_due(), "§8у.13 «Стартовый выбор» bought: due")
 	director.services.doors.on_door_entered(&"next")
 	check(director.services.talks.start_pick_open and director.state == RunDirector.State.INSTALL, "§8у.13 at the shelter's door: the choice")

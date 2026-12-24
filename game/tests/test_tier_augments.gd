@@ -77,7 +77,9 @@ func _build() -> void:
 	_offers = []
 	_taken = []
 	_captions = []
-	_director.augment_offered.connect(func(ids: Array[StringName]) -> void: _offers.append(ids))
+	_director.offer_due.connect(func(offer: Offer) -> void:
+		if offer.opens == Offer.AUGMENT_CHOICE:
+			_offers.append(offer.options()))
 	_director.augment_taken.connect(func(id: StringName, offered: Array[StringName], chamber: int, replaced: StringName) -> void:
 		_taken.append([id, offered, chamber, replaced]))
 	if not Events.caption_requested.is_connected(_on_caption):
@@ -290,7 +292,7 @@ func test_the_cards_then_the_circle() -> bool:
 	await _build()
 	var overlay := RunOverlay.new()
 	add_node(overlay)
-	overlay.bind(_director)
+	overlay.bind_director(_director)
 	overlay.bind_drum(_drum)
 	await _enter(Tiers.ELITE)
 	await _kill()
@@ -332,7 +334,7 @@ func test_the_module_before_the_climb_on_the_circle() -> bool:
 	await _build()
 	var overlay := RunOverlay.new()
 	add_node(overlay)
-	overlay.bind(_director)
+	overlay.bind_director(_director)
 	overlay.bind_drum(_drum)
 	_director.run.carried = [&"stun"] as Array[StringName]
 	_director.services.purchases.offer_install(RunDirector.State.CLEARED)

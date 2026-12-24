@@ -77,10 +77,8 @@ func _leave(frame: int, player: Node3D, arena: Arena, director: RunDirector, run
 	# «Уйти» on his deals (the bot takes no deal); then the room as any.
 	var who := director.resident()
 	if who != null and not who.talked and _detour_left <= 0.0:
-		var screen := _tree.get_first_node_in_group(EventChoiceScreen.GROUP) as EventChoiceScreen
-		if screen != null and screen.is_open():
+		if _leave_deals():
 			_set_move(Vector3.ZERO)
-			screen.choose(ResidentEvents.LEAVE)
 			return
 		var to_him := _flat(who.global_position - player.global_position)
 		if _resident_talk() == null and to_him.length() > Resident.TALK_REACH - 0.4:
@@ -267,6 +265,14 @@ func _set_action(action: StringName, pressed: bool) -> void:
 			Input.action_press(action)
 	elif Input.is_action_pressed(action):
 		Input.action_release(action)
+
+
+## Before the climb (rules §8а.14а): the keys let go, «Ничего не брать» on its offer - the gate's bot buys nothing.
+func _skip_climb() -> void:
+	_release_all()
+	var climb := _open_offer(CLIMB_OFFER.KIND) as CLIMB_OFFER
+	if climb != null:
+		climb.buy(CLIMB_OFFER.START)
 
 
 func _release_all() -> void:
