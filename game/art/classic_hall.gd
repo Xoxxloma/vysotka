@@ -352,7 +352,7 @@ static func dress_walls(look: Node3D, layout: RoomLayout) -> int:
 	holder.name = "ClassicWalls"
 	look.add_child(holder)
 	var half := layout.size * 0.5
-	var openings := PlaceKit.doorways(layout)
+	var openings := _openings(layout)
 	var placed := 0
 	# [wall's name, from, to, the way into the room]
 	var walls: Array = [
@@ -361,11 +361,8 @@ static func dress_walls(look: Node3D, layout: RoomLayout) -> int:
 		["east", Vector2(half.x, -half.y), Vector2(half.x, half.y), Vector2.LEFT],
 	]
 	var windows := windows_of(layout)
-	var dress := TierDress.of(layout)
-	# Off what its tier's own lift hangs on the far wall over its shaft (LiftLook).
-	if dress.lift_look() != null and layout.has_shaft():
-		openings.append(dress.lift_look().on_wall(layout, layout.shaft))
 	# The frieze's face and the rail of its tier's own (TierDress: the palace's white marble, its gilt, tier4.md §1.0).
+	var dress := TierDress.of(layout)
 	var frieze_face: StandardMaterial3D = dress.hall_frieze() if dress.hall_frieze() != null else plaster()
 	var rail: StandardMaterial3D = dress.hall_rail() if dress.hall_rail() != null else marble()
 	for wall: Array in walls:
@@ -416,6 +413,16 @@ static func dress_walls(look: Node3D, layout: RoomLayout) -> int:
 	for at in upper_windows(layout):
 		placed += _upper_window(holder, layout, at)
 	return placed
+
+
+## What the walls' relief keeps off: the doorways, and what the tier's own lift hangs on the far wall over its
+## shaft (LiftLook.on_wall).
+static func _openings(layout: RoomLayout) -> Array[AABB]:
+	var out := PlaceKit.doorways(layout)
+	var lift := TierDress.of(layout).lift_look()
+	if lift != null and layout.has_shaft():
+		out.append(lift.on_wall(layout, layout.shaft))
+	return out
 
 
 ## The upper row's windows of `layout`'s far wall (their middles):
