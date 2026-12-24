@@ -1,0 +1,23 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="RealNotebook" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0.0, 0.0)
+after_breakthrough = 3
+
+[node name="Stool" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.27)
+prop = "stool"
+size = Vector3(0.36, 0.46, 0.36)
+yaw_jitter = 10.0
+
+[node name="Notebook" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.462, 0.27)
+rotation_degrees = Vector3(0.0, 9.0, 0.0)
+prop = "real_notebook"
+size = Vector3(0.44, 0.05, 0.31)

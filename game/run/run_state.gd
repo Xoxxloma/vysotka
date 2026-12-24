@@ -100,6 +100,8 @@ var pair_laid: bool = false
 ## Rules §8ям.1: the decrees whose rooms the run has been in, each once: the plan of a tier draws none of them again
 ## while its set has others (TierPlan.lay_decrees).
 var decrees_had: Array[StringName] = []
+## Rules §8н.11: the things of the real world its rooms took: a kit -> the tier it stood on (each once a run).
+var reality: Dictionary[StringName, int] = {}
 ## Rules §8яяа.1: the run's easter - {id, tier, room} once its door showed
 ## (at most one a run), "entered" once the hero went in; empty none yet.
 var easter: Dictionary = {}

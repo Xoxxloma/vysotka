@@ -29,6 +29,8 @@ const ALARM := preload("res://run/alarm.gd")
 const COUPLING_LOOK := preload("res://drum/coupling_look.gd")
 ## Tier 3's «Пневмопочта» rooms take the post's things.
 const POSTAL_ROOMS := preload("res://rooms/postal_rooms.gd")
+## The things of the real world the rooms take after the third breakthrough.
+const REALITY_THINGS := preload("res://rooms/reality_things.gd")
 const RoomsPort := preload("res://run/director/rooms_port.gd")
 const State := RoomsPort.LIVE.State
 ## Rules §8с.12: a thing lies this far off a belt or a press's plate at least (the director's MACHINE_CLEAR).
@@ -53,6 +55,7 @@ func _init(p_port: RoomsPort) -> void:
 	name = "RoomsPart"
 	TIER_WAVE.register()
 	ALARM.register()
+	REALITY_THINGS.register()
 
 
 ## The room in progress's info as it is, null before the first (the director's room_info() hands out a copy): a part
@@ -262,6 +265,7 @@ func start_tier_room() -> void:
 		boss.on_entered()
 	var layout := _lay_out(slot, pick, def)
 	var roles := _room_roles(slot, type, layout, def)
+	_lay_reality(type, layout, def)
 	_build_room(layout)
 	var waves := _room_wave_defs(type, _table_waves(slot, type, rng, def, roles, boss), boss)
 	port.scene.waves().crowded = _crowd and Tiers.FIGHTING.has(type)
@@ -386,6 +390,19 @@ func _room_roles(slot: Dictionary, type: StringName, layout: RoomLayout, def: Ti
 	var roles := workshop_roles(type, layout, run.rng(RunState.STREAM_TIER + 9), bool(slot["second_half"]))
 	layout.fused_spots = roles["fused_spots"]
 	return roles
+
+
+## §8н.11: a thing of the real world in the room when the tier's next is due, its machines laid already; none in a
+## decree's room (it lays its own).
+func _lay_reality(type: StringName, layout: RoomLayout, def: TierDef) -> void:
+	var run := port.live.run
+	if port.decree() != null or not REALITY_THINGS.due(run, type, boss_room() - 1):
+		return
+	var names: Array[StringName] = []
+	names.assign(def.reality.get(run.path, []) as Array)
+	var thing := REALITY_THINGS.lay(layout, names, run.reality.keys(), hash([run.run_seed, run.level, run.room, &"reality"]))
+	if thing != &"":
+		run.reality[thing] = run.level
 
 
 ## The room built from its layout with its decree in it, the hero at its spawn; the house told what it knows.

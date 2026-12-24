@@ -1,0 +1,18 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="RealVanFront" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0.0, 0.0)
+wall_in_frame = true
+after_breakthrough = 4
+
+[node name="Front" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 0.0, 0.2)
+rotation_degrees = Vector3(-9.0, 0.0, 0.0)
+prop = "real_van_front"
+size = Vector3(1.66, 0.56, 0.19)
+tint = Color(0.72, 0.74, 0.76, 1)

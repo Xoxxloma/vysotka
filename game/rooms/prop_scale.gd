@@ -79,6 +79,9 @@ const KITS: Dictionary[String, StringName] = {
 	"battery_rack": NONE, "turnstiles": NONE, "soda_machine": NONE, "honor_empty": NONE,
 	"locker_row": NONE, "soda_corner": NONE,
 	"bunk_bed": NONE, "punch_clock": NONE, "sewing_row_fallen": NONE, "shop_stand": NONE, "house_camera": NONE,
+	# The things of the real world (§8н.11): the van's parts and what the three left by it, at their size.
+	"real_van_door": NONE, "real_van_front": NONE, "real_wheel": NONE, "real_tyre": NONE, "real_seat": NONE,
+	"real_drip": NONE, "real_jacket": NONE, "real_notebook": NONE, "real_days": NONE,
 	# The scanning gate's posts flush with the turnstiles.
 	"steam_press": NONE, "scrap_basket": NONE, "sand_box": NONE, "scan_gate": NONE, "scan_gate_post": NONE,
 	# The lathe hall's and the foundry's: laid flush with their neighbours and walls - no gap of a trap.

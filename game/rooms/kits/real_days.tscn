@@ -1,0 +1,18 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="RealDays" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0.0, 0.0)
+wall_in_frame = true
+after_breakthrough = 4
+
+[node name="Leaf" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.0, 1.05, 0.0)
+rotation_degrees = Vector3(0.0, 0.0, -3.0)
+prop = "real_days"
+size = Vector3(0.62, 0.86, 0.02)
+flat = true

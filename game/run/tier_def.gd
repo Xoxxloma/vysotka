@@ -112,7 +112,7 @@ const KEYS: Array[String] = [
 	"name_key", "source", "routes", "base", "boss", "board_stairs", "board_rooms", "board_noise", "board_more", "reach",
 	"killer", "notes", "decrees", "decrees_own_count", "decrees_apart", "auditor", "house_paths", "postal", "machines",
 	"vent_roles", "music", "workshop_rooms", "overclock_chance", "force", "vent_force", "heavy", "heavy_cramped", "mass",
-	"pools", "first", "prefix", "dress", "alarm_base",
+	"pools", "first", "prefix", "dress", "alarm_base", "reality",
 ]
 ## The keys the roof takes from the top tier's row (TABLE's last), none of its own (ROOF has all the others): it stands
 ## on that tier's floor - its places, the first of them, their prefix and dress, its alarm's base (§8яю.2) - and a run
@@ -135,6 +135,11 @@ const TABLE: Dictionary[int, Dictionary] = {
 			&"flats": [&"kitchen_v2", &"pillar_hall_v2", &"corridor_kitchen"],
 		},
 		"first": {&"vent": &"vent_ducts"}, "prefix": "", "dress": "", "alarm_base": 0,
+		"reality": {
+			&"stairs": [&"real_drip", &"real_jacket", &"real_days"],
+			&"vent": [&"real_van_door", &"real_notebook", &"real_days"],
+			&"flats": [&"real_drip", &"real_seat", &"real_jacket", &"real_days"],
+		},
 	},
 	2: {
 		"name_key": &"TIER_NAME_2", "source": &"tier:2", "routes": T2_ROUTES, "base": false, "boss": BRIGADE,
@@ -152,6 +157,11 @@ const TABLE: Dictionary[int, Dictionary] = {
 			&"flats": [&"t2_corridor_t", &"t2_corridor_l", &"t2_cable_corridor", &"t2_gallery_v2", &"t2_dormitory", &"t2_sewing_hall"],
 		},
 		"first": T2_FIRST, "prefix": "t2_", "dress": WORKS_DRESS, "alarm_base": 1,
+		"reality": {
+			&"stairs": [&"real_wheel", &"real_tyre", &"real_days"],
+			&"vent": [&"real_van_door", &"real_tyre"],
+			&"flats": [&"real_wheel", &"real_tyre", &"real_jacket", &"real_van_front"],
+		},
 	},
 	3: {
 		"name_key": &"TIER_NAME_3", "source": &"tier:3", "base": false, "boss": KADROVIK,
@@ -168,6 +178,11 @@ const TABLE: Dictionary[int, Dictionary] = {
 			&"flats": [&"t3_archive", &"t3_corridor_t", &"t3_corridor_l"],
 		},
 		"first": T2_FIRST, "prefix": "t3_", "dress": OFFICE_DRESS, "alarm_base": 2,
+		"reality": {
+			&"stairs": [&"real_seat", &"real_notebook", &"real_days"],
+			&"vent": [&"real_van_door", &"real_tyre"],
+			&"flats": [&"real_notebook", &"real_drip", &"real_days"],
+		},
 	},
 	4: {
 		"name_key": &"TIER_NAME_4", "source": &"tier:4", "base": false, "boss": CONDUCTOR,
@@ -185,6 +200,11 @@ const TABLE: Dictionary[int, Dictionary] = {
 			&"flats": [&"t4_gallery_v2", &"t4_corridor_t", &"t4_corridor_l"],
 		},
 		"first": T2_FIRST, "prefix": "t4_", "dress": PALACE_DRESS, "alarm_base": 3,
+		"reality": {
+			&"stairs": [&"real_seat", &"real_jacket", &"real_van_front"],
+			&"vent": [&"real_van_door", &"real_wheel"],
+			&"flats": [&"real_drip", &"real_tyre", &"real_van_front"],
+		},
 	},
 }
 ## The roof's row (§8ф): tier 2's balance, paths' keys, sign and music (§13.11: a level past the tiers plays tier 2's
@@ -198,6 +218,7 @@ const ROOF: Dictionary = {
 	"auditor": Roles.NOMENKLATURA, "house_paths": T2_HOUSE_PATHS, "postal": false, "machines": false, "vent_roles": true,
 	"music": &"tier2_fight", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
 	"force": "", "vent_force": "", "heavy": Roles.LOADER, "heavy_cramped": Roles.LOADER, "mass": Roles.SHOCK,
+	"reality": {},
 }
 
 ## The registry of the bosses given levels at run time (give_boss), by level: a level given one has it in place of
@@ -279,6 +300,8 @@ var heavy: StringName = Roles.BRUTE
 var heavy_cramped: StringName = Roles.BRUTE
 ## Its mass (Уплотнение's tenants, the ones «Тишина в зале» calls).
 var mass: StringName = Roles.CREEP
+## §8н.11: the things of the real world its rooms may take by path (kits, REALITY_THINGS); {} none.
+var reality: Dictionary[StringName, Array] = {}
 ## §8яю.2: the rungs of the enemies' growth it stands on with no alarm of its own (the roof the top tier's).
 var alarm_base: int = 0
 ## The tier whose alarm it stands on (its own; the roof's the top tier's).
@@ -340,6 +363,7 @@ static func from_row(at: int, is_roof: bool, row: Dictionary) -> TierDef:
 	out.first.assign(full["first"] as Dictionary)
 	out.prefix = full["prefix"]
 	out.dress = full["dress"]
+	out.reality.assign(full["reality"] as Dictionary)
 	out.alarm_base = full["alarm_base"]
 	out.alarm_tier = Tiers.MOST if is_roof else at
 	return out
