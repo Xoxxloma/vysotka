@@ -15,6 +15,13 @@ class JoinsInReady:
 		add_to_group(Groups.PLAYER)
 
 
+class EnemyJoinsInReady:
+	extends Node
+
+	func _ready() -> void:
+		add_to_group(Groups.ENEMIES)
+
+
 func _same(list: GroupList, group: StringName, label: String) -> void:
 	check_eq(list.nodes(), tree.get_nodes_in_group(group), label)
 
@@ -85,4 +92,41 @@ func test_a_member_joining_after_its_ready() -> bool:
 	room.add_child(third)
 	third.add_to_group(Decree.GROUP)
 	_same(decrees, Decree.GROUP, "one out and one in: the same count, other members")
+	return true
+
+
+## One leaving its group and freed as another joins after its _ready, in the same frame (an enemy dying at the
+## boss as the boss's call comes in): the same count, so only the members tell - never a freed one in the answer.
+func test_one_gone_and_one_come_in_the_same_frame() -> bool:
+	var enemies := GroupList.new(tree, Groups.ENEMIES)
+	var room := add_node(Node3D.new())
+	var dying := Node.new()
+	var staying := Node.new()
+	room.add_child(dying)
+	room.add_child(staying)
+	dying.add_to_group(Groups.ENEMIES)
+	staying.add_to_group(Groups.ENEMIES)
+	_same(enemies, Groups.ENEMIES, "two")
+	dying.remove_from_group(Groups.ENEMIES)
+	room.add_child(EnemyJoinsInReady.new())
+	check_eq(tree.get_node_count_in_group(Groups.ENEMIES), 2, "control: the same count")
+	_same(enemies, Groups.ENEMIES, "one out of its group alive, one joined in its _ready: not the one out")
+	staying.remove_from_group(Groups.ENEMIES)
+	staying.free()
+	room.add_child(EnemyJoinsInReady.new())
+	check_eq(tree.get_node_count_in_group(Groups.ENEMIES), 2, "control: the same count again")
+	_same(enemies, Groups.ENEMIES, "one out of its group and freed, one joined in its _ready: the tree's members")
+	dying.queue_free()
+	var wanderer := Node.new()
+	room.add_child(wanderer)
+	wanderer.add_to_group(Groups.ENEMIES)
+	_same(enemies, Groups.ENEMIES, "three")
+	wanderer.remove_from_group(Groups.ENEMIES)
+	room.remove_child(wanderer)
+	wanderer.add_to_group(Groups.ENEMIES)
+	var late := Node.new()
+	room.add_child(late)
+	late.add_to_group(Groups.ENEMIES)
+	_same(enemies, Groups.ENEMIES, "one out of the tree with its group again, one joined: not the one outside")
+	wanderer.free()
 	return true

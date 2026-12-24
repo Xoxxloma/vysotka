@@ -50,3 +50,25 @@ func test_a_holder_coming_into_the_tree_with_new_ones() -> bool:
 	add_node(holder)
 	_same(list, holder, "made under it out of the tree: seen once it comes in")
 	return true
+
+
+## Gone and come between two reads: one freed as another comes, one moved away and back - those alive, in the
+## tree's order.
+func test_changes_between_two_reads() -> bool:
+	var holder := add_node(Node3D.new()) as Node3D
+	var a := _mesh("A")
+	var b := _mesh("B")
+	var c := _mesh("C")
+	holder.add_child(a)
+	holder.add_child(b)
+	holder.add_child(c)
+	var list := DescendantList.new(holder, MeshInstance3D)
+	_same(list, holder, "three")
+	b.free()
+	holder.add_child(_mesh("D"))
+	_same(list, holder, "one freed as another came: the same count, not the freed one")
+	var other := add_node(Node3D.new()) as Node3D
+	a.reparent(other)
+	a.reparent(holder)
+	_same(list, holder, "one moved away and back with no read between: last, as in the tree")
+	return true

@@ -2,8 +2,9 @@
 ## of the tree in a tick) - GroupList's kin for a model's meshes or skeletons. Found once (find_children), then
 ## kept by the tree's node_added: a node comes under a holder standing in the tree only by coming into it. So
 ## nodes() is holder.find_children("*", <class>, true, false) at that moment: those alive and under the holder,
-## in the tree's order. Not seen: a node put under the holder while the holder is out of the tree (seen once they
-## come in), siblings put in another order by move_child (till the next one comes). Dropping the list ends it.
+## in the tree's order, never a freed one (each read drops those gone). Not seen: a node put under the holder while
+## the holder is out of the tree (seen once they come in), siblings put in another order by move_child (till the
+## next one comes). Dropping the list ends it.
 class_name DescendantList
 extends RefCounted
 
@@ -50,7 +51,9 @@ func first() -> Node:
 	return all[0] if not all.is_empty() else null
 
 
+# One already kept and come back (moved away and back before a read) may stand elsewhere now: sorted again too.
 func _on_added(node: Node) -> void:
-	if is_instance_of(node, _kind) and is_instance_valid(_holder) and _holder.is_ancestor_of(node) and not _nodes.has(node):
-		_nodes.append(node)
+	if is_instance_of(node, _kind) and is_instance_valid(_holder) and _holder.is_ancestor_of(node):
+		if not _nodes.has(node):
+			_nodes.append(node)
 		_unsorted = true
