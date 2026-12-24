@@ -64,7 +64,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"id": CONDUCTOR, "name_key": &"CONDUCTOR_BAR", "role": &"conductor", "hp_key": &"conductor/hp",
 		"scene": "res://enemies/conductor.tscn", "room": "res://run/bosses/conductor_room.gd",
 		"arena": &"t4_boss_stage", "intro": "", "track": &"conductor_boss", "board": &"BOSS4",
-		"sign_key": &"ROUTE_T4_BOSS", "trophies": [&"extra_arms"],
+		"sign_key": &"ROUTE_T4_BOSS", "trophies": [&"extra_arms", &"kettledrums"],
 		"house_key": "", "house_field": "", "house_line": &"",
 		"lines": {
 			BossDef.AFTER_LOSS: "CONDUCTOR_MEET_LOST_%d", BossDef.AFTER_WIN: "CONDUCTOR_MEET_WON_%d",

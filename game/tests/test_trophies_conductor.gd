@@ -9,6 +9,7 @@ const DUMMY_SCENE := preload("res://enemies/dummy.tscn")
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
 const ARMS := &"extra_arms"
+const TIMPANI := &"kettledrums"
 const TOUGH := 100000.0
 
 var _player: Player
@@ -160,4 +161,89 @@ func test_no_arm_for_a_shot_s_crit_nor_past_a_door() -> bool:
 	_punch(foe, 20.0)
 	await seconds(0.4)
 	check(_of(ARMS).is_empty(), "a new run: its slot empty")
+	return true
+
+
+# --- «Литавры» -------------------------------------------------------------------------
+
+func _strike() -> Strike:
+	return _player.get_node(^"WeaponMount/Strike") as Strike
+
+
+## The strike's blow out, its ring's time not over.
+func _strike_out() -> void:
+	check(_strike().try_strike(), "control: the strike starts")
+	await seconds(0.35)
+
+
+func test_a_ring_answers_a_strike_that_landed() -> bool:
+	await _stage([TIMPANI])
+	_knob(&"player/damage_scale", 1.5)
+	_knob(&"crit/chance", 0.0)
+	var radius := Knob.default_of(&"trophy/timpani/radius")
+	var struck := _dummy(Vector3(0.0, 0.0, -1.5))
+	var near := _dummy(Vector3(radius - 0.5, 0.0, -1.5))
+	var behind := _dummy(Vector3(0.0, 0.0, 2.0))
+	var far := _dummy(Vector3(-radius - 0.5, 0.0, -1.5))
+	await _strike_out()
+	var blows := _of(HitInfo.TAG_STRIKE)
+	check_eq(blows.size(), 1, "control: the strike took one")
+	check(_of(TIMPANI).is_empty(), "§8яф.24 not at once")
+	await seconds(1.6)
+	var taken := _struck_by(TIMPANI)
+	check_eq(taken.size(), 3, "one ring, and it calls no second")
+	check(taken.has(struck) and taken.has(near) and taken.has(behind) and not taken.has(far), "all within its radius of where the strike landed")
+	var whole := 0.0
+	for hit in _of(TIMPANI):
+		whole += hit.amount
+		check_near(hit.amount, _of(TIMPANI)[0].amount, "an equal part each")
+		check(not hit.crit and hit.knockback > 0.0, "no crit, a push")
+	check_near(whole, blows[0].amount * Knob.default_of(&"trophy/timpani/share"), "its share of the strike's damage, divided", 0.01)
+	for pair in _hits:
+		var hit: HitInfo = pair[1]
+		if hit.tag == TIMPANI and pair[0] == near:
+			check(hit.direction.x > 0.9, "the push away from its middle")
+	return true
+
+
+## One alone takes it whole; «Молот» and «Торсион» hear nothing of it: the strike's own blow with them is as it was.
+func test_a_ring_is_no_strike() -> bool:
+	await _stage([TIMPANI])
+	_knob(&"crit/chance", 0.0)
+	_knob(&"strike/hammer", 0.5)
+	var foe := _dummy(Vector3(0.0, 0.0, -1.5))
+	await _strike_out()
+	var before := _strike().blows
+	var own := _hits.size()
+	var blow := _of(HitInfo.TAG_STRIKE)[0].amount
+	await seconds(1.6)
+	check_eq(_hits.size(), own + 1, "the ring's one blow, no «Молот» round it")
+	check_near(_of(TIMPANI)[0].amount, blow * Knob.default_of(&"trophy/timpani/share"), "§8яф.24 one alone - the whole of it")
+	check_eq(_struck_by(TIMPANI), [foe] as Array[Node3D], "him")
+	check_eq(_strike().blows, before, "no blow of the strike's")
+	return true
+
+
+func test_no_ring_for_the_air_nor_for_the_hammer_alone() -> bool:
+	await _stage([TIMPANI])
+	var far := _dummy(Vector3(0.0, 0.0, 4.0))
+	await _strike_out()
+	await seconds(0.9)
+	check(_hits.is_empty() and far.health.hp == far.health.max_hp, "§8яф.24 a strike into the air: no ring")
+	_knob(&"strike/hammer", 0.5)
+	_dummy(Vector3(0.0, 0.0, 1.4))
+	await _strike_out()
+	var hammered := _hits.size()
+	await seconds(0.9)
+	check(hammered > 0 and _of(TIMPANI).is_empty(), "«Молот» behind his back alone: the arc hit nobody, no ring")
+	return true
+
+
+func test_a_door_takes_the_ring_with_the_room() -> bool:
+	await _stage([TIMPANI])
+	_dummy(Vector3(0.0, 0.0, -1.5))
+	await _strike_out()
+	Events.door_taken.emit(&"stairs")
+	await seconds(1.0)
+	check(_of(TIMPANI).is_empty(), "gone with the room")
 	return true
