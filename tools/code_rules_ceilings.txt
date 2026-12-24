@@ -274,7 +274,7 @@ foreign-id | game/art/poster_look.gd | 1 | game-developer-3 | step 4
 foreign-id | game/art/room_look.gd | 3 | game-developer-3 | step 4
 foreign-id | game/art/shock_look.gd | 7 | game-developer-3 | step 1
 foreign-id | game/audio/audio_director.gd | 2 | game-developer | step 5
-foreign-id | game/audio/enemy_sfx.gd | 12 | game-developer | step 5
+foreign-id | game/audio/enemy_sfx.gd | 1 | game-developer | step 5
 foreign-id | game/audio/hero_world_sounds.gd | 2 | game-developer | step 5
 foreign-id | game/audio/more_sfx.gd | 2 | game-developer | step 5
 foreign-id | game/audio/music_variants.gd | 1 | game-developer | step 3
@@ -337,7 +337,7 @@ foreign-id | game/rooms/kits/kit.gd | 1 | game-developer | step 4
 foreign-id | game/rooms/room_layout.gd | 1 | game-developer | step 4
 foreign-id | game/rooms/room_templates.gd | 1 | game-developer | step 4
 foreign-id | game/rooms/wide_corridors.gd | 2 | game-developer | step 4
-foreign-id | game/run/archive.gd | 32 | game-developer | step 3
+foreign-id | game/run/archive.gd | 20 | game-developer | step 3
 foreign-id | game/run/bosses/roof_room.gd | 9 | game-developer-3 | step 3
 foreign-id | game/run/bosses/brigade_room.gd | 4 | game-developer-3 | step 3
 foreign-id | game/run/brute_share.gd | 2 | game-developer | step 3
@@ -364,8 +364,8 @@ foreign-id | game/run/foreman_norm.gd | 1 | game-developer | step 3
 foreign-id | game/run/house_memory.gd | 8 | game-developer | step 3
 foreign-id | game/run/meta_perks.gd | 6 | game-developer | step 3
 foreign-id | game/run/neighbour_talks.gd | 1 | game-developer | step 3
-foreign-id | game/run/office_force.gd | 66 | game-developer | step 3
-foreign-id | game/run/palace_force.gd | 46 | game-developer | step 3
+foreign-id | game/run/office_force.gd | 28 | game-developer | step 3
+foreign-id | game/run/palace_force.gd | 11 | game-developer | step 3
 foreign-id | game/run/run_director.gd | 4 | game-developer | step 3
 foreign-id | game/run/run_log.gd | 12 | game-developer | step 3
 foreign-id | game/run/run_log_bosses.gd | 6 | game-developer | step 3
@@ -1916,7 +1916,7 @@ pub-surface | game/enemies/host_copy.gd | 3 | game-developer | step 1
 pub-surface | game/enemies/kadrovik.gd | 4 | game-developer | step 1
 pub-surface | game/enemies/welder.gd | 2 | game-developer | step 1
 pub-surface | game/pickups/find_look.gd | 3 | game-developer | step 2
-pub-surface | game/run/run_log.gd | 16 | game-developer | step 3
+pub-surface | game/run/run_log.gd | 15 | game-developer | step 3
 pub-surface | game/run/shelter/basement_ally.gd | 4 | game-developer | step 3
 pub-surface | game/story/comic_book.gd | 1 | game-developer-3 | step 5
 pub-surface | game/ui/drum_widget.gd | 6 | game-developer-3 | step 5
@@ -2057,7 +2057,6 @@ test-only-api | game | 354 | game-developer | step 6
 test-reads | game/tests/qa/qa_base.gd | 10 | game-qa-setup | step 6
 test-reads | game/tests/test_menu19.gd | 1 | game-developer | step 6
 test-skip | game/tests/extension/test_extension_card.gd | 1 | game-developer | step 2
-test-skip | game/tests/extension/test_extension_enemy.gd | 1 | game-developer | step 3
 test-skip | game/tests/extension/test_extension_knob.gd | 1 | game-developer | step 3
 test-skip | game/tests/qa/test_qa_boss.gd | 1 | game-qa-setup | step 6
 test-skip | game/tests/qa/test_qa_colors_rooms.gd | 2 | game-qa-setup | step 6

@@ -79,5 +79,5 @@ static func _page_of(p_who: StringName) -> Dictionary:
 		built["notes"] = Archive.notes_page()
 		built["notes_total"] = Archive.notes_total()
 		built["cards"] = Archive.cards_page()
-		built["cards_total"] = Archive.CARDS.size()
+		built["cards_total"] = Archive.cards().size()
 	return built

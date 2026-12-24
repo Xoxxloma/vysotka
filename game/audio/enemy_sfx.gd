@@ -224,10 +224,6 @@ static func priority_of(id: StringName, group: StringName) -> int:
 	return PRIORITY_OF_GROUP.get(group, 3)
 
 
-## The deaths by the enemy's role (§13.8; the creep's and the phantom's in SfxPlayer.SOUNDS).
-const DEATHS_BY_ROLE: Dictionary[StringName, StringName] = {
-	&"creep": &"creep_death", &"shock": &"creep_death", &"brute": &"brute_death",
-	&"loader": &"loader_death", &"jumper": &"jumper_death", &"shooter": &"shooter_death",
-	&"welder": &"welder_death", &"support": &"support_death", &"inspector": &"inspector_death",
-	&"fixer": &"fixer_death", &"fused": &"fused_death", &"antenna": &"antenna_fall", &"house_core": &"core_fall",
-}
+## The deaths of the bodies that are no role of the registry, by their Actor.role (§13.8: the roof's core and its
+## antennas); a role's death is its row's (RoleDef.death; the creep's and the phantom's in SfxPlayer.SOUNDS).
+const DEATHS_BY_ROLE: Dictionary[StringName, StringName] = {&"antenna": &"antenna_fall", &"house_core": &"core_fall"}

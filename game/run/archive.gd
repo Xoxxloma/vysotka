@@ -19,19 +19,18 @@ const REAL_FROM_PSYCHOSIS := 40.0
 const REAL_PSYCHOSIS := 70.0
 const REAL_WEIGHT := 2.0
 ## The cards in the archive's order: the stranger first, tier 1's six, the
-## workshops' three, the elite, the phantom, the bosses, the core. Role -> its
-## strings' name (CARD_<NAME>_TITLE).
+## workshops' three, the elite, the phantom, the bosses, the core (cards(): a role's card not here comes before
+## the elite's). A role's strings' name (CARD_<NAME>_TITLE) is its row's (RoleDef.card).
 const CARDS: Array[StringName] = [
 	&"hero", &"creep", &"shooter", &"support", &"brute", &"jumper", &"kamikaze",
 	&"fixer", &"fused", &"shock", &"loader", &"welder", &"inspector", &"elite", &"phantom", &"boss", &"brigade", &"house_core",
 ]
-const CARD_NAMES: Dictionary[StringName, String] = {
-	&"hero": "HERO", &"creep": "CREEP", &"shooter": "SHOOTER", &"support": "HEALER",
-	&"brute": "BRUTE", &"jumper": "JUMPER", &"kamikaze": "KAMIKAZE", &"fixer": "FIXER",
-	&"fused": "FUSED", &"shock": "SHOCK", &"loader": "LOADER", &"welder": "WELDER", &"inspector": "INSPECTOR",
-	&"elite": "ELITE", &"phantom": "PHANTOM",
-	&"boss": "TRIO", &"brigade": "BRIGADE", &"house_core": "CORE",
+## The strings' names of the cards that are no role's of the registry.
+const OWN_CARDS: Dictionary[StringName, String] = {
+	&"hero": "HERO", &"elite": "ELITE", &"phantom": "PHANTOM", &"boss": "TRIO", &"brigade": "BRIGADE", &"house_core": "CORE",
 }
+## A role's card not in CARDS comes before this one.
+const ROLES_END := &"elite"
 ## Open from the first (§8ч.2): the stranger - Рыжий himself.
 const OPEN_AT_ONCE: Array[StringName] = [&"hero"]
 ## A card not met yet - its title (its picture a dark silhouette, no text).
@@ -129,11 +128,30 @@ static func is_note_read(note: int) -> bool:
 	return MetaStore.archive_list("notes_read").has(str(note))
 
 
+## Every card in the archive's order: CARDS with the registry's roles' cards it has not got before ROLES_END.
+static func cards() -> Array[StringName]:
+	var out: Array[StringName] = CARDS.duplicate()
+	var at := out.find(ROLES_END)
+	for def: RoleDef in Roles.all():
+		if def.card != "" and not out.has(def.id):
+			out.insert(at, def.id)
+			at += 1
+	return out
+
+
+## The strings' name of card `role` (OWN_CARDS, else its role's row); "" for none.
+static func card_name(role: StringName) -> String:
+	if OWN_CARDS.has(role):
+		return OWN_CARDS[role]
+	var def := Roles.of(role)
+	return def.card if def != null else ""
+
+
 ## The roles whose cards are open, in the archive's order.
 static func cards_open() -> Array[StringName]:
 	var opened := MetaStore.archive_list("cards")
 	var out: Array[StringName] = []
-	for role in CARDS:
+	for role in cards():
 		if OPEN_AT_ONCE.has(role) or opened.has(String(role)):
 			out.append(role)
 	return out
@@ -141,7 +159,7 @@ static func cards_open() -> Array[StringName]:
 
 ## Role `role`'s card opened (once); false when it was, or it has none.
 static func open_card(role: StringName) -> bool:
-	if not CARD_NAMES.has(role) or OPEN_AT_ONCE.has(role):
+	if card_name(role) == "" or OPEN_AT_ONCE.has(role):
 		return false
 	return MetaStore.archive_add("cards", String(role))
 
@@ -158,11 +176,11 @@ static func is_card_read(role: StringName) -> bool:
 
 
 static func card_title(role: StringName) -> String:
-	return Strings.of(StringName("CARD_%s_TITLE" % CARD_NAMES.get(role, "")))
+	return Strings.of(StringName("CARD_%s_TITLE" % card_name(role)))
 
 
 static func card_text(role: StringName) -> String:
-	return Strings.of(StringName("CARD_%s_TEXT" % CARD_NAMES.get(role, "")))
+	return Strings.of(StringName("CARD_%s_TEXT" % card_name(role)))
 
 
 ## The cards an enemy switched off opens: its role's, the elite's if it was
@@ -175,7 +193,7 @@ static func roles_of(enemy: Node) -> Array[StringName]:
 		out.append(&"phantom")
 		return out
 	var role: Variant = enemy.get(&"role")
-	if role is StringName and CARD_NAMES.has(role):
+	if role is StringName and card_name(role as StringName) != "":
 		out.append(role)
 	var elite: Variant = enemy.get(&"is_elite")
 	if elite is bool and elite:
@@ -242,7 +260,7 @@ static func cards_page() -> Array[Dictionary]:
 	var read := MetaStore.archive_list("cards_read")
 	var open := cards_open()
 	var out: Array[Dictionary] = []
-	for role in CARDS:
+	for role in cards():
 		if open.has(role):
 			out.append({"id": String(role), "title": card_title(role), "text": card_text(role),
 				"read": OPEN_AT_ONCE.has(role) or read.has(String(role)), "met": true})

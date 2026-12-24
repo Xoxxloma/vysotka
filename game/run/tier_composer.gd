@@ -23,14 +23,14 @@ var line_share: StringName
 var line_cap: StringName
 ## True when an elite of the line role counts in its wave's cap.
 var line_elites: bool = false
-## The roles of the tiers below an elite's slot reads as (its own role when Roles.may_be_elite says so).
-var swaps: Dictionary[StringName, StringName] = {}
-## The specials drawn by weight: role -> its weight's knob.
+## The specials drawn by weight, in the registry's order: role -> its weight's knob (its row's: RoleDef.mix).
 var mix: Dictionary[StringName, StringName] = {}
-## The most of a special in a room: role -> its knob.
+## The most of a special in a room: role -> its knob (RoleDef.most).
 var caps: Dictionary[StringName, StringName] = {}
-## The fighting room from which a role comes (1 for a role not named).
+## The fighting room from which a role comes (RoleDef.from_room; 1 for a role not of the tier).
 var from_room: Dictionary[StringName, int] = {}
+## True once mix, caps and from_room are read from the tier's rows (_read_roles).
+var _rows_read: bool = false
 ## The heavy one of the tier: FIRST_MET of him in the room he is met first.
 var first_one: StringName
 ## The knob of how many kinds of specials a room's first draws go to.
@@ -62,6 +62,7 @@ func compose(rows: Array, p_ordinal: int, p_second_half: bool, path: StringName,
 	ordinal = p_ordinal
 	second_half = p_second_half
 	layout = p_layout
+	_read_roles()
 	_begin(decree)
 	line_max = maxi(roundi(tuned(_line_cap())), 0)
 	var waves := WaveSlot.of_rows(rows)
@@ -86,6 +87,7 @@ func add(role: StringName) -> void:
 
 ## True when `role` may come by now (from_room, _from).
 func met(role: StringName) -> bool:
+	_read_roles()
 	return ordinal >= _from(role)
 
 
@@ -102,6 +104,7 @@ func fits(role: StringName, elite: bool = false) -> bool:
 
 ## How many of `role` a room `at` may have.
 func most(role: StringName, at: int) -> int:
+	_read_roles()
 	if role == first_one and at <= from_room[first_one]:
 		return FIRST_MET
 	return roundi(tuned(caps[role])) if caps.has(role) else NO_CAP
@@ -109,14 +112,32 @@ func most(role: StringName, at: int) -> int:
 
 ## The weight of a special in the draw (its mix knob, times _weight_scale).
 func weight(role: StringName) -> float:
+	_read_roles()
 	if not mix.has(role):
 		return 0.0
 	return maxf(tuned(mix[role]), 0.0) * _weight_scale(role)
 
 
-## The tier's knob `key`.
+## The tier's knob `key` - its own, or one a role's row names (its default its owner's: Knob).
 func tuned(key: StringName) -> float:
-	return Tuning.f(key, tuning[key])
+	return Tuning.f(key, tuning[key] if tuning.has(key) else Knob.default_of(key))
+
+
+## The tier's roles' draw from their rows (Roles): the specials, their caps, the rooms they come from - once.
+func _read_roles() -> void:
+	if _rows_read:
+		return
+	_rows_read = true
+	mix = {}
+	caps = {}
+	from_room = {}
+	for role: StringName in Roles.of_tier(tier):
+		var def := Roles.of(role)
+		from_room[role] = def.from_room
+		if def.mix != &"":
+			mix[role] = def.mix
+		if def.most != &"":
+			caps[role] = def.most
 
 
 ## The room's roles by shares - the elites first, then the mass, the line, the specials.
@@ -127,8 +148,7 @@ func _give_out(waves: Array[Array]) -> void:
 		var own: Array[WaveSlot] = []
 		for slot: WaveSlot in wave:
 			if slot.elite:
-				var wanted: StringName = swaps.get(slot.role, slot.role)
-				slot.role = _elite_role(wanted)
+				slot.role = _elite_role(Roles.in_place_of(slot.role, tier))
 				add(slot.role)
 			else:
 				slot.role = &""
@@ -344,3 +364,4 @@ static func roles_of(rows: Array) -> Array[StringName]:
 			if not out.has(enemy["role"]):
 				out.append(enemy["role"])
 	return out
+

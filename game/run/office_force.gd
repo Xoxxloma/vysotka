@@ -33,27 +33,6 @@ const TUNING: Dictionary[StringName, float] = {
 }
 ## The open floor the Nomenklatura man needs (§8ях.3), metres.
 const OPEN_FLOOR := Vector2(10.0, 8.0)
-## The roles of tiers 1-2 an elite's slot reads as (its own role when Roles.may_be_elite says so).
-const SWAPS: Dictionary[StringName, StringName] = {
-	Roles.CREEP: Roles.DEPARTMENT, Roles.SHOCK: Roles.DEPARTMENT,
-	Roles.SHOOTER: Roles.TYPIST, Roles.WELDER: Roles.TYPIST,
-	Roles.BRUTE: Roles.NOMENKLATURA, Roles.LOADER: Roles.NOMENKLATURA,
-	Roles.SUPPORT: Roles.COPIER, Roles.INSPECTOR: Roles.COPIER,
-	Roles.JUMPER: Roles.COURIER,
-	Roles.KAMIKAZE: Roles.SHREDDER, Roles.FIXER: Roles.SHREDDER, Roles.FUSED: Roles.SHREDDER,
-}
-## The fighting room from which a role comes: each met in rooms 1-2.
-const FROM_ROOM: Dictionary[StringName, int] = {
-	Roles.DEPARTMENT: 1, Roles.TYPIST: 1, Roles.COURIER: 1, Roles.SHREDDER: 1, Roles.NOMENKLATURA: 2, Roles.COPIER: 2,
-}
-## The specials and their weights' knobs.
-const MIX: Dictionary[StringName, StringName] = {
-	Roles.NOMENKLATURA: &"t3/mix_nomen", Roles.SHREDDER: &"t3/mix_shredder", Roles.COURIER: &"t3/mix_courier", Roles.COPIER: &"t3/mix_copier",
-}
-## The most of a role in a room, by its knob.
-const MOST: Dictionary[StringName, StringName] = {
-	Roles.NOMENKLATURA: &"t3/nomen_max", Roles.SHREDDER: &"t3/shredder_max", Roles.COURIER: &"t3/courier_max", Roles.COPIER: &"t3/copier_max",
-}
 ## The typists' and the dense room not before this fighting room.
 const TYPIST_ROOM_FROM := 2
 ## The kind of a room (room_kind()).
@@ -77,10 +56,6 @@ func _init() -> void:
 	line_share = &"t3/typist_share"
 	line_cap = &"t3/typist_max"
 	line_elites = true
-	swaps = SWAPS
-	mix = MIX
-	caps = MOST
-	from_room = FROM_ROOM
 	first_one = Roles.NOMENKLATURA
 	kinds_min = &"t3/kinds_min"
 	tuning = TUNING

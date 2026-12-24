@@ -362,13 +362,20 @@ func _on_enemy_died(enemy: Actor, _hit: HitInfo) -> void:
 	play(&"enemy_death")
 	if not is_instance_valid(enemy):
 		return
-	# §13.8: each role its own death (the shock worker's the creep's); a phantom's its own, the creep's till
-	# its file comes.
-	var death: StringName = &"phantom_death" if Phantom.is_phantom(enemy) else SfxPlayer.ENEMY.DEATHS_BY_ROLE.get(enemy.role, &"")
+	var death := death_of(enemy)
 	if death != &"":
 		files.play(death, enemy.global_position)
 	# Its loops (an aura, a beam) end with it.
 	files.stop_loop(&"", enemy)
+
+
+## §13.8: the death's own sound of `enemy` - its role's (its row's, RoleDef.death: the shock worker's the creep's),
+## a body's of no role its own (EnemySfx.DEATHS_BY_ROLE); a phantom's its own, the creep's till its file comes.
+static func death_of(enemy: Actor) -> StringName:
+	if Phantom.is_phantom(enemy):
+		return &"phantom_death"
+	var def := Roles.of(enemy.role)
+	return def.death if def != null else SfxPlayer.ENEMY.DEATHS_BY_ROLE.get(enemy.role, &"")
 
 
 func _play_file(id: StringName) -> void:

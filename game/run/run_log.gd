@@ -726,9 +726,9 @@ static func attack_parts(attack: String) -> Array[String]:
 		return [WHO_BRIGADE, attack]
 	if ATTACK_BY_HAZARD.values().has(attack) or attack == "fall":
 		return [attack, ""]
-	# The longest role the attack begins with (house_core, brigade_worker, roof_antenna).
+	# The longest role the attack begins with (a role of the registry, corps_ballet; house_core, brigade_worker).
 	var cut := -1
-	for role: String in WHO_ROLES:
+	for role: String in _who_roles():
 		if attack.begins_with(role + "_") and role.length() > cut:
 			cut = role.length()
 	if cut < 0:
@@ -740,8 +740,18 @@ static func attack_parts(attack: String) -> Array[String]:
 
 ## Rules §8яж: the summary's who for the Brigade (its chain).
 const WHO_BRIGADE := "brigade"
-## The roles whose names hold "_" (attack_parts cuts the longest one off).
+## The bodies of no role of the registry whose names hold "_" (the bosses' and the roof's: attack_parts cuts the
+## longest one off).
 const WHO_ROLES: Array[String] = ["house_core", "brigade_worker", "roof_antenna"]
+
+
+## The names attack_parts may cut off whole: WHO_ROLES and the registry's roles that hold "_".
+static func _who_roles() -> Array[String]:
+	var out: Array[String] = WHO_ROLES.duplicate()
+	for def: RoleDef in Roles.all():
+		if String(def.id).contains("_"):
+			out.append(String(def.id))
+	return out
 
 
 ## Rules §8яж: the name of its role; §8ж.6: the first brute of the tier.

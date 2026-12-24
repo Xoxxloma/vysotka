@@ -32,23 +32,6 @@ const PIANO_FLOOR := Vector2(8.0, 8.0)
 const BELL_FLOOR := Vector2(10.0, 10.0)
 ## The rehearsal hall's form (tier4.md §1.9).
 const REHEARSAL_FORM := &"rehearsal_hall"
-## The roles of tiers 1-3 an elite's slot reads as (its own role when Roles.may_be_elite says so).
-const SWAPS: Dictionary[StringName, StringName] = {
-	Roles.SHOOTER: Roles.VIOLIN, Roles.WELDER: Roles.VIOLIN, Roles.TYPIST: Roles.VIOLIN,
-	Roles.BRUTE: Roles.PIANO, Roles.LOADER: Roles.PIANO, Roles.NOMENKLATURA: Roles.PIANO,
-	Roles.KAMIKAZE: Roles.TRUMPET, Roles.FIXER: Roles.TRUMPET, Roles.FUSED: Roles.TRUMPET, Roles.SHREDDER: Roles.TRUMPET,
-	Roles.JUMPER: Roles.BALLERINA, Roles.COURIER: Roles.BALLERINA,
-}
-## The fighting room from which a role comes («Колокол»: `t4/bell_from`).
-const FROM_ROOM: Dictionary[StringName, int] = {Roles.CORPS: 1, Roles.VIOLIN: 1, Roles.TRUMPET: 1, Roles.BALLERINA: 1, Roles.PIANO: 2}
-## The specials and their weights' knobs.
-const MIX: Dictionary[StringName, StringName] = {
-	Roles.PIANO: &"t4/mix_piano", Roles.TRUMPET: &"t4/mix_trumpet", Roles.BALLERINA: &"t4/mix_ballerina",
-}
-## The most of a role in a room, by its knob.
-const MOST: Dictionary[StringName, StringName] = {
-	Roles.PIANO: &"t4/piano_max", Roles.TRUMPET: &"t4/trumpet_max", Roles.BALLERINA: &"t4/ballerina_max",
-}
 ## The room's kinds (room_kind()).
 const PLAIN := &"plain"
 const REHEARSAL := &"rehearsal"
@@ -62,10 +45,6 @@ func _init() -> void:
 	line = Roles.VIOLIN
 	line_share = &"t4/violin_share"
 	line_cap = &"t4/violin_max"
-	swaps = SWAPS
-	mix = MIX
-	caps = MOST
-	from_room = FROM_ROOM
 	first_one = Roles.PIANO
 	kinds_min = &"t4/kinds_min"
 	tuning = TUNING

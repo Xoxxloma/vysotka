@@ -190,6 +190,7 @@ static var _search_metres: float = 0.0
 
 func _ready() -> void:
 	add_to_group(Groups.ENEMIES)
+	Roles.give_traits(self)  # its role's row's traits beside its script's own (RoleDef.traits)
 	collision_layer = Layers.ENEMY_BODY
 	collision_mask = BODY_MASK
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING

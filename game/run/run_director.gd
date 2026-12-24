@@ -341,11 +341,13 @@ func setup(
 	ctx.arena = arena
 	ctx.hero = player as Hero
 	ctx.waves = waves
-	# The registry's scenes, loaded once a process (the warm-up of the roles).
-	if _default_scenes.is_empty():
-		for def: RoleDef in Roles.all():
+	# The registry's scenes, each loaded once a process (the warm-up of the roles; a role given at run time too).
+	var scenes: Dictionary[StringName, PackedScene] = {}
+	for def: RoleDef in Roles.all():
+		if not _default_scenes.has(def.id):
 			_default_scenes[def.id] = load(def.scene) as PackedScene
-	ctx.enemy_scenes = _default_scenes.duplicate()
+		scenes[def.id] = _default_scenes[def.id]
+	ctx.enemy_scenes = scenes
 	ctx.enemy_scenes.merge(enemy_scenes, true)
 	ctx.waves.cleared.connect(end_room)
 	ctx.waves.enemy_spawned.connect(_on_wave_enemy_spawned)
