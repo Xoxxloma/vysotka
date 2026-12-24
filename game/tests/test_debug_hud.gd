@@ -2,6 +2,12 @@ extends TestCase
 
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
+## Scripts whose tables the panel does not list from the start, and why: the player's settings (not knobs);
+## the root's scripts (KNOB_SKIP's reason); the decrees, built from their id; «Неваляшка», put under the hero
+## by its card.
+const UNLISTED: Array[String] = [
+	"res://autoload/settings.gd", "res://playground.gd", "res://range.gd", "res://run/decrees/", "res://player/tumbler.gd",
+]
 
 
 func _make_hud() -> DebugHud:
@@ -23,32 +29,50 @@ func test_lists_registered_keys_and_new_ones() -> bool:
 	return true
 
 
-## «Все ручки» lists the knobs of later tiers from the start (KNOB_TABLES): a table of a script a class
-## preloads counts (the typists' cap of tier 3, waves/typist_gate.gd under WaveDirector), and the psychosis
-## knobs of the buses (AudioDirector.PSYCHOSIS_TUNING). Read off the tables: registering them would leave
-## the keys to the next tests.
-func test_every_knob_table_reaches_the_panel_through_a_preload_too() -> bool:
-	var wave_keys := _keys_of(DebugHud.knob_tables_of(WaveDirector))
-	var cap := wave_keys.has(&"t3/typist_alive_max") and wave_keys.has(&"t3/typist_alive_room")
+## «Все ручки» lists the knobs of later tiers from the start (KNOB_TABLES): every knob table of a game script
+## reaches the panel, however far from a class - a preload (the typists' cap of tier 3, waves/typist_gate.gd
+## under WaveDirector), a bus's table (AudioDirector.PSYCHOSIS_TUNING), a registry's row by path (ModuleDb's
+## effects, TierDef's dress and the palace's hazards behind it), the run's services behind the director (the
+## easter rooms, the Zone's field). Read off the tables: registering them would leave the keys to the next tests.
+func test_every_knob_table_of_the_game_reaches_the_panel() -> bool:
+	var keys := _keys_of(DebugHud.knob_tables())
+	var cap := keys.has(&"t3/typist_alive_max") and keys.has(&"t3/typist_alive_room")
 	check(cap, "the typists' cap through WaveDirector's preload")
-	check(wave_keys.has(&"wave/timeout"), "WaveDirector's own table still in")
-	var audio_keys := _keys_of(DebugHud.knob_tables_of(AudioDirector))
-	var psy := audio_keys.has(&"audio/psy_reverb_wet") and audio_keys.has(&"audio/psy_lowpass_hz")
-	check(psy, "the psychosis knobs of the buses")
-	var aug_keys := _keys_of(DebugHud.knob_tables_of(Augments))
-	check(aug_keys.has(&"aug/kinetic/damage"), "the augments' knobs")
+	check(keys.has(&"wave/timeout"), "WaveDirector's own table still in")
+	check(keys.has(&"audio/psy_reverb_wet") and keys.has(&"audio/psy_lowpass_hz"), "the psychosis knobs of the buses")
+	check(keys.has(&"aug/kinetic/damage"), "the augments' knobs")
+	check(keys.has(&"mod/ram_damage"), "the ram's knobs through ModuleDb's row")
+	check(keys.has(&"module/harpoon/damage"), "the harpoon's knobs through ModuleDb's row")
+	check(keys.has(&"t4/chandelier_damage"), "the palace's hazards through its dress")
+	check(keys.has(&"easter/chance") and keys.has(&"zone/damage"), "the easter rooms behind the run's services")
+	var missed: Array[String] = []
+	for file in _game_scripts("res://"):
+		if UNLISTED.any(func(skip: String) -> bool: return file.begins_with(skip)):
+			continue
+		var constants := (load(file) as Script).get_script_constant_map()
+		for table_name in DebugHud.KNOB_TABLES:
+			var table: Variant = constants.get(table_name)
+			if table is Dictionary:
+				for key: Variant in table:
+					if not keys.has(StringName(key)):
+						missed.append("%s %s" % [file, key])
+	check(missed.is_empty(), "every knob table reaches the panel, missed: %s" % ", ".join(missed))
 	return true
 
 
-## A registry's row names its script by path (ModuleDb's effects, TierDef's dress): their tables reach the panel
-## too, and the scripts those preload (the palace's dress -> its hazards).
-func test_a_script_named_by_path_in_a_row_reaches_the_panel() -> bool:
-	var module_keys := _keys_of(DebugHud.knob_tables_of(ModuleDb))
-	check(module_keys.has(&"mod/ram_damage"), "the ram's knobs through ModuleDb's row")
-	check(module_keys.has(&"module/harpoon/damage"), "the harpoon's knobs through ModuleDb's row")
-	var tier_keys := _keys_of(DebugHud.knob_tables_of(TierDef))
-	check(tier_keys.has(&"t4/chandelier_damage"), "the palace's hazards through its dress")
-	return true
+func _game_scripts(dir: String) -> Array[String]:
+	var out: Array[String] = []
+	if DebugHud.KNOB_SKIP.has(dir) or dir == "res://addons/" or dir == "res://.godot/":
+		return out
+	var access := DirAccess.open(dir)
+	if access == null:
+		return out
+	for sub in access.get_directories():
+		out.append_array(_game_scripts(dir.path_join(sub) + "/"))
+	for file in access.get_files():
+		if file.ends_with(".gd"):
+			out.append(dir.path_join(file))
+	return out
 
 
 func _keys_of(tables: Array[Dictionary]) -> Array[StringName]:

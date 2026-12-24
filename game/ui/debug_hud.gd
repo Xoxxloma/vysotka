@@ -100,8 +100,6 @@ const KNOB_TABLES: Array[String] = [
 ]
 ## Not the root's scripts (the playground's, the range's) nor the art tests'.
 const KNOB_SKIP: Array[String] = ["res://tests/", "res://art_test/"]
-## How many scripts deep knob_tables_of follows the constants: a class -> its tier's dress -> the dress's hazards.
-const KNOB_HOPS := 3
 static var _every_knob_registered: bool = false
 
 ## The groups «ГЛАВНОЕ» shows: MAIN_KEYS (a test gives a list of its own).
@@ -211,36 +209,44 @@ func is_panel_visible() -> bool:
 static func register_every_knob() -> int:
 	_every_knob_registered = true
 	var before := Tuning.keys().size()
+	for table: Dictionary in knob_tables():
+		for key: Variant in table:
+			var value: Variant = table[key]
+			if (key is StringName or key is String) and String(key).contains("/") and (value is float or value is int):
+				Tuning.f(StringName(key), float(value))
+	return Tuning.keys().size() - before
+
+
+## The knob tables (KNOB_TABLES) the panel registers: those of every global class but KNOB_SKIP's and the root's,
+## and of every script their constants name, however deep - a preload, or a script's path in a registry's row
+## (ModuleDb's effects, RoomThings, TierDef's dress, EasterRooms' rooms).
+static func knob_tables() -> Array[Dictionary]:
+	var roots: Array[Script] = []
 	for entry: Dictionary in ProjectSettings.get_global_class_list():
 		var path := String(entry.get("path", ""))
 		if path.is_empty() or path.get_base_dir() == "res://" or KNOB_SKIP.any(func(skip: String) -> bool: return path.begins_with(skip)):
 			continue
 		var script := load(path) as Script
-		if script == null:
-			continue
-		for table: Dictionary in knob_tables_of(script):
-			for key: Variant in table:
-				var value: Variant = table[key]
-				if (key is StringName or key is String) and String(key).contains("/") and (value is float or value is int):
-					Tuning.f(StringName(key), float(value))
-	return Tuning.keys().size() - before
+		if script != null:
+			roots.append(script)
+	return _knob_tables_reached(roots)
 
 
-## The knob tables (KNOB_TABLES) of `script` and of the scripts its constants name, up to KNOB_HOPS scripts deep:
-## a preload, or a script's path in a registry's row (ModuleDb's effects, RoomThings, TierDef's dress).
-static func knob_tables_of(script: Script) -> Array[Dictionary]:
-	var scripts: Array[Script] = [script]
-	var next: Array[Script] = [script]
-	for _hop: int in KNOB_HOPS:
+## The knob tables of `roots` and of every script they name, each script once.
+static func _knob_tables_reached(roots: Array[Script]) -> Array[Dictionary]:
+	var seen: Dictionary[Script, bool] = {}
+	var scripts: Array[Script] = []
+	var next: Array[Script] = roots.duplicate()
+	while not next.is_empty():
 		var found: Array[Script] = []
 		for each: Script in next:
+			if seen.has(each):
+				continue
+			seen[each] = true
+			scripts.append(each)
 			for value: Variant in each.get_script_constant_map().values():
 				_scripts_named(value, found)
-		next = []
-		for each: Script in found:
-			if not scripts.has(each):
-				scripts.append(each)
-				next.append(each)
+		next = found
 	var out: Array[Dictionary] = []
 	for each: Script in scripts:
 		var constants := each.get_script_constant_map()
