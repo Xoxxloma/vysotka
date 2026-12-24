@@ -727,7 +727,7 @@ func mix_roles(type: StringName, layout: RoomLayout, ordinal: int, left: int, as
 ## table (TierPlan.waves_of); on tier 2 but the vents with its workers and the
 ## roles of `roles` (workshop_roles) - the director's and the tests' (the
 ## guarantee's 500 seeds) one way. `density`: the room's decree's
-## (Decree.wave_density), times tier 2's late one; its compose() last (§8ям.12а).
+## (Decree.wave_density), times tier 2's late one; its compose() last, after §8ян.9's cut (§8ям.12а).
 func tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, roles: Dictionary, density: float = 1.0) -> Array:
 	var decree := port.decree()
 	var run := port.live.run
@@ -756,13 +756,15 @@ func tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, role
 		rows = TierPlan.SOFT_START.creeps_only(rows)
 	if workers:
 		rows = _with_workshop_roles(rows, roles)
-	# §8ям.12а: the room's decree's own waves in their place (Тяжёлое решение's heavies).
-	if decree != null:
-		rows = decree.compose(rows, run.level)
 	# §8ян.9: wave/count_scale of each wave, off its mass, by the room's own draw.
 	var thin := RandomNumberGenerator.new()
 	thin.seed = hash([run.run_seed, run.level, run.room, &"count_scale"])
-	return WAVE_THINNING.apply(rows, scale, thin)
+	rows = WAVE_THINNING.apply(rows, scale, thin)
+	# §8ям.12а: the room's decree's own waves in place of the room's as the cut left them (Тяжёлое решение's
+	# heavies counted by the wave after the cut).
+	if decree != null:
+		rows = decree.compose(rows, run.level)
+	return rows
 
 
 ## §8ял.6: the

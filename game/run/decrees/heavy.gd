@@ -1,5 +1,5 @@
-## «Тяжёлое решение» (rules §8ям.12а), tier 1 on: every enemy of the room is its tier's heavy, a wave of N
-## coming as max(HEAVIES_LEAST, round(N / `decree/heavy_weight`)) of them, as many elite as the wave had.
+## «Тяжёлое решение» (rules §8ям.12а), tier 1 on: every enemy of the room is its tier's heavy, a wave of N (as
+## §8ян.9's cut left it) coming as max(HEAVIES_LEAST, round(N / `decree/heavy_weight`)) of them, as many elite as it had.
 ## No fused on tier 2 (they stand at their spots); the heavies' front armour by the brutes' rule (§8ям.12б).
 extends Decree
 

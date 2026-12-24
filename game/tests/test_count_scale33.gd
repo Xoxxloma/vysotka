@@ -13,6 +13,8 @@ const MASS: Array[StringName] = [&"creep", &"shock"]
 
 var _scene: Node
 var _director: RunDirector
+## [tier, seed, the fighting room's index] -> its decree (&"" none), as _rooms() met them.
+var _decrees: Dictionary = {}
 
 
 func cleanup() -> void:
@@ -52,7 +54,9 @@ func test_the_waves_fifteen_percent_fewer_the_roles_kept() -> bool:
 				var now: Array = after[index]
 				var label := "tier %d seed %d room %d" % [tier, seed, index + 1]
 				check_eq(now.size(), was.size(), "%s: as many waves" % label)
-				check_eq(_others(now), _others(was), "§8ян.9 %s: every role but the mass as it was" % label)
+				# §8ям.12а: «Тяжёлое решение»'s heavies are counted by the wave as the cut left it - its own rule.
+				if _decrees[[tier, seed, index]] != &"heavy":
+					check_eq(_others(now), _others(was), "§8ян.9 %s: every role but the mass as it was" % label)
 				for wave_index in mini(was.size(), now.size()):
 					var old_wave: Array = was[wave_index]
 					var new_wave: Array = now[wave_index]
@@ -92,6 +96,7 @@ func _rooms(tier: int, seed: int, scale: float) -> Array:
 		_director.run.room = room
 		_director.start_room()
 		await physics_frames(2)
+		_decrees[[tier, seed, out.size()]] = _director.decree_id()
 		out.append((_director.services.rooms.room_waves as Array).duplicate(true))
 		(_director.ctx.waves as WaveDirector).stop()
 	_close()
