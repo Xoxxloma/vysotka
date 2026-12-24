@@ -26,6 +26,11 @@ const SETTLE := 1.4
 var _body: Conductor
 var _look: LOOK
 var _lead: MusicLead
+## The hands a frame ago, the longest step of one since, what he did then and does now.
+var _was: Array[Vector3] = []
+var _longest: float = 0.0
+var _longest_in: String = ""
+var _now: String = ""
 
 
 func _stage() -> void:
@@ -156,21 +161,16 @@ func _in_time(warnings: Dictionary[LOOK.Pose, StringName], kind: LOOK.Pose, draw
 
 func test_no_hand_jumps() -> bool:
 	await _stage()
-	var state := {"was": _hands(), "worst": 0.0, "what": "", "now": ""}
-	var watch := func() -> void:
-		var now := _hands()
-		var step := _furthest(now, state["was"] as Array[Vector3])
-		if step > float(state["worst"]):
-			state["worst"] = step
-			state["what"] = state["now"]
-		state["was"] = now
-	tree.process_frame.connect(watch)
-	var warnings := DUEL.merged(PODIUM)
+	_was = _hands()
+	_longest = 0.0
+	tree.process_frame.connect(_watch)
+	var warnings: Dictionary[LOOK.Pose, StringName] = {}
+	warnings.assign(DUEL.merged(PODIUM))
 	for pairs: int in [3, 2, 1]:
 		_look.set_pairs(pairs)
 		for kind: LOOK.Pose in warnings:
 			# The next figure cut short half way by the blow, the blow by the next figure.
-			state["now"] = "%d pairs, pose %d" % [pairs, kind]
+			_now = "%d pairs, pose %d" % [pairs, kind]
 			_lead.place += FIGURES.BAR * FIGURES.BARS[1].x
 			await seconds(0.3)
 			_look.pose(kind, _body.tune(warnings[kind]), 1)
@@ -180,6 +180,15 @@ func test_no_hand_jumps() -> bool:
 		_look.pose(LOOK.Pose.OPEN, 1.0)
 		await seconds(0.3)
 		_look.rest()
-	tree.process_frame.disconnect(watch)
-	check(float(state["worst"]) < STEP, "the longest step of a hand in a frame: %.3f m (%s)" % [state["worst"], state["what"]])
+	tree.process_frame.disconnect(_watch)
+	check(_longest < STEP, "the longest step of a hand in a frame: %.3f m (%s)" % [_longest, _longest_in])
 	return true
+
+
+func _watch() -> void:
+	var hands := _hands()
+	var step := _furthest(hands, _was)
+	if step > _longest:
+		_longest = step
+		_longest_in = _now
+	_was = hands
