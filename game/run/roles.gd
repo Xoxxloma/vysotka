@@ -86,6 +86,8 @@ const BOSS_SCENE := "res://enemies/boss.tscn"
 static var _built: Dictionary[StringName, RoleDef] = {}
 ## The roles give() added (a test's own), taken out by take().
 static var _given_registered: Array[StringName] = []
+## The roles' scenes loaded (packed_scene_of), each once a process.
+static var _scenes: Dictionary[StringName, PackedScene] = {}
 
 
 ## Role `role`'s entry; null for a name the registry has not got.
@@ -104,6 +106,17 @@ static func all() -> Array[RoleDef]:
 static func scene_of(role: StringName) -> String:
 	var def := of(role)
 	return def.scene if def != null else ""
+
+
+## The scene of role `role`, loaded once a process - the warm-up of the roles, a role given at run time too; null
+## for one the registry has not got.
+static func packed_scene_of(role: StringName) -> PackedScene:
+	if not _scenes.has(role):
+		var path := scene_of(role)
+		if path == "":
+			return null
+		_scenes[role] = load(path) as PackedScene
+	return _scenes[role]
 
 
 ## The roles tier `tier`'s force gives out (its room's boss with `bosses`), in TABLE's order.

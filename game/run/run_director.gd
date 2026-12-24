@@ -77,7 +77,6 @@ const Services := preload("res://run/director/services.gd")
 ## Rules §8л.12-13: the teacher's notebook in a run.
 const TEACHER_RUN := preload("res://run/teacher_run.gd")
 
-static var _default_scenes: Dictionary[StringName, PackedScene] = {}
 ## The two things before the climb (rules §8а.14а), by the knob of their price - the purchases' (director/purchases.gd).
 const CLIMB_MODULE := Services.PurchasesPart.CLIMB_MODULE
 const CLIMB_HP := Services.PurchasesPart.CLIMB_HP
@@ -341,12 +340,10 @@ func setup(
 	ctx.arena = arena
 	ctx.hero = player as Hero
 	ctx.waves = waves
-	# The registry's scenes, each loaded once a process (the warm-up of the roles; a role given at run time too).
+	# The registry's scenes, each loaded once a process (Roles.packed_scene_of).
 	var scenes: Dictionary[StringName, PackedScene] = {}
 	for def: RoleDef in Roles.all():
-		if not _default_scenes.has(def.id):
-			_default_scenes[def.id] = load(def.scene) as PackedScene
-		scenes[def.id] = _default_scenes[def.id]
+		scenes[def.id] = Roles.packed_scene_of(def.id)
 	ctx.enemy_scenes = scenes
 	ctx.enemy_scenes.merge(enemy_scenes, true)
 	ctx.waves.cleared.connect(end_room)
