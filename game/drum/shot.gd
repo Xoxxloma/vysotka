@@ -69,9 +69,10 @@ func from() -> Vector3:
 	return flat(hero.global_position)
 
 
-## The hero's aim: flat, unit, never zero.
+## The hero's aim: flat, unit, never zero. A gamepad's - at the enemies its throw would take (§8яб.7а): a stick is
+## no cursor, and a narrow blow along it goes past.
 func aim() -> Vector3:
-	return flat_aim(hero)
+	return toward_aim_point() if hero.is_gamepad_mode() and _aim_point.is_valid() else flat_aim(hero)
 
 
 ## Rules §8яб.6, §8яб.7а: where a throw lands - the cursor's point, a stick's group (the effects' throws).
@@ -82,7 +83,7 @@ func aim_point() -> Vector3:
 ## The way to aim_point() from the hero (the strong strike's aim, §8яб.7а): flat, unit; his aim when it is under him.
 func toward_aim_point() -> Vector3:
 	var to := flat(aim_point()) - from()
-	return to.normalized() if to.length() > POINT_BLANK else aim()
+	return to.normalized() if to.length() > POINT_BLANK else flat_aim(hero)
 
 
 ## The knob `key` (its default `default`) for this shot: a metres' one ×far ×reach.

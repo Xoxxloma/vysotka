@@ -20,6 +20,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"strike/windup": 0.25,
 	&"strike/range": 2.4,
 	&"strike/arc_deg": 110.0,
+	## §9: on a gamepad a blow with nobody in its arc turns to the nearest enemy within this cone about the stick.
+	&"strike/pad_cone_deg": 150.0,
 	## §8ящ: the solo blow, no shot: its damage, push (m/s), the pause after it.
 	&"strike/solo_damage": 30.0,
 	&"strike/solo_knockback": 17.0,
@@ -358,16 +360,40 @@ func _blow() -> void:
 	_since_blow = 0.0
 	_arc_sec = ARC_FLASH_SEC * (TORSION_ARC if heavy else 1.0)
 	# §8яф.13: a sweep - the trophy's reach and arc; the blow whole on those its own arc takes, × `far` on the rest.
+	var aim := _blow_aim(sweep)
 	if not sweep.is_empty():
-		sweeping.emit(aim_direction())
+		sweeping.emit(aim)
 	var guard := tune(&"strike/solo_guard") >= 0.5
-	var landed := _hit_arc(aim_direction(), damage * (1.0 + gain * share), push, sweep, guard)
+	var landed := _hit_arc(aim, damage * (1.0 + gain * share), push, sweep, guard)
 	if heavy and landed.x > 0:
 		Events.hit_stop_requested.emit(Crit.tuned(&"crit/stop"))
 	# «Молот» (§8яс.11): the ring round him - its share of this blow's damage without «Торсион»'s gain, no push.
 	if tune(&"strike/hammer") > 0.0:
-		landed += _hit_ring(aim_direction(), damage * tune(&"strike/hammer"))
+		landed += _hit_ring(aim, damage * tune(&"strike/hammer"))
 	struck.emit(landed.x, landed.y)
+
+
+## The way the blow goes: his aim. §9: a gamepad's with nobody in the blow's arc - the nearest enemy's within
+## `strike/pad_cone_deg` about it and the blow's reach; the mouse's never turns.
+func _blow_aim(sweep: Dictionary) -> Vector3:
+	var aim := aim_direction()
+	if not is_instance_valid(aimer) or not aimer.is_gamepad_mode():
+		return aim
+	var origin := attack_origin()
+	var arc_deg: float = sweep.get("arc_deg", tune(&"strike/arc_deg"))
+	var reach: float = sweep.get("reach", tune(&"strike/range"))
+	var half_cone := deg_to_rad(tune(&"strike/pad_cone_deg")) * 0.5
+	var turned := aim
+	var best := INF
+	for hurtbox in _boxes_within(origin, reach):
+		var to := Vector3(hurtbox.global_position.x - origin.x, 0.0, hurtbox.global_position.z - origin.z)
+		var off := aim.angle_to(to) if to.length() > POINT_BLANK else 0.0
+		if off <= deg_to_rad(arc_deg) * 0.5:
+			return aim
+		if off <= half_cone and to.length() < best:
+			best = to.length()
+			turned = to.normalized()
+	return turned
 
 
 ## Damages every enemy Hurtbox in the strike's arc along `aim`, once each, as

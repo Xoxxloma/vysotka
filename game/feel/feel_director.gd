@@ -1,5 +1,5 @@
-## Turns gameplay events into hit-stop and camera shake (rules §11): hit-stop scales time on a timer
-## that ignores the time scale and the pause; shake is a request the camera rig answers.
+## Turns gameplay events into hit-stop, camera shake (rules §11) and the gamepad's rumble (§9): hit-stop scales
+## time on a timer that ignores the time scale and the pause; shake is a request the camera rig answers.
 class_name FeelDirector
 extends Node
 
@@ -32,6 +32,14 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"feel/hit_stop_scale": HIT_STOP.SCALE,
 	## Longest unbroken freeze, however many hits overlap.
 	&"feel/hit_stop_max": 0.2,
+	## §9: the gamepad's rumble, 0..1 of its motors and for how long - light for a blow of the hero's that landed,
+	## stronger for a shot of the drum, the strongest for a blow on him.
+	&"feel/rumble_hit": 0.25,
+	&"feel/rumble_hit_sec": 0.08,
+	&"feel/rumble_shot": 0.6,
+	&"feel/rumble_shot_sec": 0.18,
+	&"feel/rumble_hurt": 0.85,
+	&"feel/rumble_hurt_sec": 0.25,
 }
 
 var _stop_active: bool = false
@@ -42,6 +50,9 @@ var _stop_timer_wait: float = 0.0
 var _stop_elapsed: float = 0.0
 ## Runs from a felt blow on the hero for feel/player_hit_gap (ignores the time scale and the pause).
 var _hit_gap_timer: SceneTreeTimer
+## The rumble running now and its strength.
+var _rumble_timer: SceneTreeTimer
+var _rumble_power: float = 0.0
 
 
 func _ready() -> void:
@@ -117,6 +128,22 @@ func _shake(trauma: float) -> void:
 		Events.camera_shake_requested.emit(trauma)
 
 
+## The gamepad in hand rumbles by the knobs `key` (its strength) and `key`_sec; a weaker one never cuts a stronger
+## short. Nothing on the keyboard, or with the vibration off in the settings.
+func _rumble(key: StringName) -> void:
+	var power := clampf(_tuned(key), 0.0, 1.0)
+	var sec := _tuned(StringName(String(key) + "_sec"))
+	if power <= 0.0 or sec <= 0.0 or not Settings.vibration() or not Settings.is_gamepad() or not is_inside_tree():
+		return
+	if _rumble_timer != null and _rumble_timer.time_left > 0.0 and _rumble_power > power:
+		return
+	_rumble_power = power
+	_rumble_timer = get_tree().create_timer(sec, true, false, true)
+	# The light motor alone for a light one, the heavy one under it for the rest.
+	var heavy := 0.0 if key == &"feel/rumble_hit" else power
+	Input.start_joy_vibration(Settings.pad, power, heavy, sec)
+
+
 ## A lethal hit reports enemy_hit and then enemy_died; the kill feedback replaces the hit one.
 func _is_lethal(enemy: Node3D) -> bool:
 	if not is_instance_valid(enemy):
@@ -126,6 +153,8 @@ func _is_lethal(enemy: Node3D) -> bool:
 
 
 func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
+	if hit.kind == HitInfo.KIND_MELEE:
+		_rumble(&"feel/rumble_hit")
 	if _is_lethal(enemy):
 		return
 	if hit.kind != HitInfo.KIND_MELEE:
@@ -156,6 +185,7 @@ func _on_player_hit(_hit: HitInfo) -> void:
 	if gap > 0.0 and _hit_gap_timer != null and _hit_gap_timer.time_left > 0.0:
 		return
 	_hit_gap_timer = get_tree().create_timer(gap, true, false, true) if gap > 0.0 and is_inside_tree() else null
+	_rumble(&"feel/rumble_hurt")
 	request_hit_stop(_tuned(&"feel/player_hit_stop"))
 	_shake(_tuned(&"feel/player_hit_shake"))
 
@@ -174,8 +204,10 @@ func _on_wall_slammed(_enemy: Actor, _hit: HitInfo) -> void:
 func _on_drum_fired(result: ShotResult) -> void:
 	match result.outcome:
 		&"module":
+			_rumble(&"feel/rumble_shot")
 			request_hit_stop(_tuned(&"feel/drum_stop"))
 			_shake(_tuned(&"feel/drum_shake"))
 		&"glitch":
+			_rumble(&"feel/rumble_shot")
 			request_hit_stop(_tuned(&"feel/drum_stop"))
 			_shake(_tuned(&"feel/glitch_shake"))
