@@ -1,6 +1,7 @@
-## The freight lift through a shaft on tiers 1-2: background, no body, no mechanics. A warning
-## (hum, trembling cables, amber lamp, a growing light), then the pass up or down with a load;
-## over `lift/cut_from` it dissolves (lift_cut.gdshader). High psychosis: now and then a real thing.
+## The lift through a shaft: background, no body, no mechanics. A warning (hum, trembling cables, amber lamp, a
+## growing light), then the pass up or down with a load; over `lift/cut_from` it dissolves (lift_cut.gdshader).
+## The house's is a freight one; a tier's own (LiftLook) has its cabin, its landing's sign in the lamp's place, its
+## light, no cargo. High psychosis: now and then a real thing.
 class_name FreightLift
 extends Node3D
 
@@ -124,6 +125,9 @@ var _clanged: bool = false
 var _cut_key: Vector2 = Vector2(-1.0, -1.0)
 ## The workshops' loads (its place's tier's: TierDress.lift_works), else the flats'.
 var works: bool = false
+## Its tier's own look (TierDress.lift_look), null the freight lift's; what tells of it by the shaft (its landing()).
+var look: LiftLook
+var landing: Node3D
 ## What the cabin carries this pass (the props' names; empty: nothing).
 var loaded: Array[String] = []
 ## The cabin's load (LOAD_NAME), made by load_cabin only: kept, not looked for in the tick (§11.2).
@@ -155,8 +159,8 @@ static func runs_in(layout: RoomLayout) -> bool:
 	return not PARKED.any(func(id: String) -> bool: return String(layout.id).begins_with(id))
 
 
-## A lift for the shaft `hole` of `layout` whose floor is at `top`.
-static func make(layout: RoomLayout, shaft: Rect2, floor_top: float) -> FreightLift:
+## A lift for the shaft `shaft` of `layout` whose floor is at `floor_top`; `shaft_landing` what tells of it there.
+static func make(layout: RoomLayout, shaft: Rect2, floor_top: float, shaft_landing: Node3D = null) -> FreightLift:
 	var lift := FreightLift.new()
 	lift.name = NAME
 	lift.hole = shaft
@@ -165,7 +169,10 @@ static func make(layout: RoomLayout, shaft: Rect2, floor_top: float) -> FreightL
 	# a test and a bot's seed see the same lift.
 	lift._seed_base = hash([layout.dress_seed, String(layout.id), shaft])
 	lift._rng.seed = lift._seed_base
-	lift.works = TierDress.of(layout).lift_works()
+	var dress := TierDress.of(layout)
+	lift.works = dress.lift_works()
+	lift.look = dress.lift_look()
+	lift.landing = shaft_landing
 	return lift
 
 
@@ -220,6 +227,7 @@ func _process(delta: float) -> void:
 		Phase.WARN:
 			var t := 1.0 - clampf(_left / maxf(tuned(&"lift/warn"), 0.01), 0.0, 1.0)
 			_blink()
+			_tell(_left)
 			_tremble(t)
 			if _glow != null:
 				var from := GLOW_DEEP if up else GLOW_HIGH
@@ -246,6 +254,7 @@ func _process(delta: float) -> void:
 				_clanged = true
 				Events.lift_clanged.emit(floor_point())
 			_blink()
+			_tell(_left)
 			_tremble(1.0 - t)
 			if _left <= 0.0:
 				_end()
@@ -264,14 +273,14 @@ func _warn() -> void:
 	_lamp(true)
 	# Its cabin and load first: a thing of the real world brings warm light.
 	if cabin == null:
-		cabin = build_cabin(hole)
+		cabin = look.cabin(hole.size) if look != null else build_cabin(hole)
 		add_child(cabin)
 		cut(cabin)
 	cabin.visible = false
 	load_cabin()
 	_glow = OmniLight3D.new()
 	_glow.name = "LiftGlow"
-	_glow.light_color = REALITY_WARM if reality else GLOW_COLOR
+	_glow.light_color = _light_color()
 	_glow.light_energy = 0.0
 	_glow.omni_range = GLOW_REACH
 	_glow.shadow_enabled = false
@@ -299,6 +308,8 @@ func _end() -> void:
 	if cabin != null:
 		cabin.visible = false
 	_lamp(false)
+	if look != null:
+		look.calm(landing)
 	if _glow != null:
 		_glow.queue_free()
 		_glow = null
@@ -308,6 +319,25 @@ func _end() -> void:
 		_cables[index].rotation.z = _cable_turns[index]
 	passes += 1
 	_left = next_wait()
+
+
+## The landing's sign of its tier's own lift, `left` seconds before the end of this phase: half its way till the
+## cabin's floor passes this one (the middle of the pass), half after.
+func _tell(left: float) -> void:
+	if look == null:
+		return
+	var half := maxf(tuned(&"lift/pass"), 0.01) * 0.5
+	var ahead := left + (half if phase == Phase.WARN else -half)
+	var before := maxf(tuned(&"lift/warn"), 0.01) + half
+	var along := 0.5 - 0.5 * (ahead / before if ahead > 0.0 else ahead / half)
+	look.tell(landing, clampf(along, 0.0, 1.0), up)
+
+
+## The light of this pass: reality's warm one, the tier's own lift's, the freight lift's cold one.
+func _light_color() -> Color:
+	if reality:
+		return REALITY_WARM
+	return look.light() if look != null else GLOW_COLOR
 
 
 ## The lamp lit (its lens amber, its light) or dark.
@@ -531,11 +561,14 @@ func load_cabin() -> void:
 	reality = false
 	var load := Node3D.new()
 	load.name = LOAD_NAME
-	load.position = Vector3(0.0, cabin_height(cabin) * PLATFORM, 0.0)
+	load.position = Vector3(0.0, look.cabin_floor(cabin) if look != null else cabin_height(cabin) * PLATFORM, 0.0)
 	cabin.add_child(load)
 	_load = load
 	if _reality_due():
 		_load_reality(load)
+		return
+	# A lift for people carries no cargo.
+	if look != null:
 		return
 	if _rng.randf() < tuned(&"lift/empty_chance"):
 		return
@@ -646,7 +679,7 @@ func _band_at(y: float, strength: float) -> void:
 			_band.add_child(wall)
 	_band.visible = strength > 0.01
 	_band.position = Vector3(0.0, top + y, 0.0)
-	var c := (REALITY_WARM if reality else GLOW_COLOR) * clampf(strength, 0.0, 1.0) * tuned(&"lift/band")
+	var c := _light_color() * clampf(strength, 0.0, 1.0) * tuned(&"lift/band")
 	_band_paint.albedo_color = Color(c.r, c.g, c.b, 1.0)
 
 

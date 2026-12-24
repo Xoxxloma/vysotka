@@ -59,7 +59,7 @@ static func build(arena: ArenaFrame, geometry: Node3D) -> void:
 			# The well under it as «Капремонт»'s falls have it (CapitalPit, no broken lip).
 			geometry.add_child(CapitalPit.make(rect, false))
 		if clean:
-			PIT_EDGE.build(rect, geometry, ShaftLook.open_sides(layout, rect), true)
+			PIT_EDGE.build(rect, geometry, ShaftLook.open_sides(layout, rect), true, dress.lift_look())
 	for at in layout.barrels:
 		# Its front to the player's way in.
 		var facing := (layout.player_spawn - at).normalized() if layout.player_spawn != at else Vector2(0.0, 1.0)

@@ -89,6 +89,27 @@ static func place(layout: RoomLayout) -> void:
 			break
 
 
+## A tier that takes no hatches (TierDress.takes_hatches): each hatch of `layout` gives way to a thing on the wall it
+## lay against - the kind of the two the room has fewer of, a pipe first - or, by no wall, to a barrel in its place:
+## as many surroundings to throw into as before (§2.16). After the ways in are laid: they keep where they were.
+static func hatches_to_walls(layout: RoomLayout) -> void:
+	for rect in layout.hatches:
+		var on_wall := false
+		for side: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+			var at := rect.get_center() + side * rect.size * 0.5
+			if layout.inward_normal(at) != -side:
+				continue
+			if layout.panels.size() < layout.pipes.size():
+				layout.panels.append(at)
+			else:
+				layout.pipes.append(at)
+			on_wall = true
+			break
+		if not on_wall:
+			layout.barrels.append(rect.get_center())
+	layout.hatches = []
+
+
 ## Every place along the west, east and far walls, with the way into the room,
 ## that keeps clear of the doors, the shaft, the obstacles and the spawns.
 static func _candidates(layout: RoomLayout) -> Array:

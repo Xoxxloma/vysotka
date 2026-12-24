@@ -72,6 +72,11 @@ func lift_works() -> bool:
 	return false
 
 
+## Its own lift in the shaft's place - the edge, the landing, the cabin (LiftLook); null - the house's freight lift.
+func lift_look() -> LiftLook:
+	return null
+
+
 ## A collapse's edge gets the fence and its rebar (CollapseFence); not where the edge is a trench.
 func fences_collapse() -> bool:
 	return true
@@ -121,6 +126,11 @@ func hazard_stand_in(_model: String, _size: Vector3) -> Node3D:
 ## Its own on a hazard just made (`hazard`: the EnvTarget, its model_override set).
 func dress_hazard(_hazard: Node3D) -> void:
 	pass
+
+
+## The surroundings laid in its rooms may be chute hatches (EnvSpots); false - each gives way to a thing on the wall.
+func takes_hatches() -> bool:
+	return true
 
 
 ## Its own on a chute hatch (`hatch` its body, its pit `rect`, `inward` away from the wall).

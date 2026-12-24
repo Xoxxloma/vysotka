@@ -88,6 +88,7 @@ art/holo_product_look.gd | world
 art/holo_projector_look.gd | world
 art/holo_ads.gd | world
 art/led_board.gd | world
+art/lift_look.gd | world
 art/light_poster.gd | world
 art/meat_proxies.gd | world
 art/obstacle_look.gd | world

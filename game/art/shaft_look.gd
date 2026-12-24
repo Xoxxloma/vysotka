@@ -1,6 +1,6 @@
 ## The lift shaft's look (D-037): a dark well down through a hole in the floor, the floor drawn round it in
-## thin slabs; on tiers 1-2 the freight lift's frame, band, railing and lamp (_steel), in the ventilation a
-## torn hole with no railings (§8г.20, _torn). It only draws: the body, the edge and the fall are the Arena's.
+## thin slabs; the freight lift's frame, band, railing and lamp (_steel) or the tier's own lift (LiftLook), in
+## the ventilation a torn hole with no railings (§8г.20, _torn). It only draws: the body, the edge and the fall are the Arena's.
 class_name ShaftLook
 extends RefCounted
 
@@ -322,31 +322,22 @@ static func _sparks(hole: Rect2, low: float) -> GPUParticles3D:
 ## side walls, the lift's cables into the dark, its amber lamp on the well's far
 ## wall under the floor (dark till a lift comes: FreightLift), the cold light
 ## from below. It only draws: a body knocked over shaft/min_speed goes over the
-## railing and falls by the Arena's rules, a walker is held by the edge.
+## railing and falls by the Arena's rules, a walker is held by the edge. A tier with a
+## lift of its own (TierDress.lift_look) has its edge and landing in place of the frame,
+## the band, the railing and the lamp.
 static func _steel(layout: RoomLayout, hole: Rect2, top: float) -> Node3D:
 	if not layout.railings:
 		return _torn(hole, top)
 	var edge := Node3D.new()
 	edge.name = EDGE_NAME
 	var steel := _steel_material()
-	var half := hole.size * 0.5
 	var centre := hole.get_center()
-	for side: Vector2 in SIDES:
-		var along_x := side.y != 0.0
-		var length := hole.size.x if along_x else hole.size.y
-		var angle := BoxMesh.new()
-		angle.size = Vector3(length + ANGLE_WIDTH * 2.0, ANGLE_HEIGHT, ANGLE_WIDTH) if along_x else Vector3(ANGLE_WIDTH, ANGLE_HEIGHT, length + ANGLE_WIDTH * 2.0)
-		angle.material = steel
-		var bar := MeshInstance3D.new()
-		bar.mesh = angle
-		var at := centre + side * (half + Vector2(ANGLE_WIDTH, ANGLE_WIDTH) * 0.5)
-		bar.position = Vector3(at.x, top + ANGLE_HEIGHT * 0.5, at.y)
-		edge.add_child(bar)
 	var open := open_sides(layout, hole)
-	_band(edge, hole, top, open)
-	var railing := _railing(hole, top, open, steel)
-	if railing.get_child_count() > 0:
-		edge.add_child(railing)
+	var own := TierDress.of(layout).lift_look()
+	if own != null:
+		own.rim(edge, hole, top, open, true)
+	else:
+		_freight_frame(edge, hole, top, open, steel)
 	for guide in _guides(hole, top, steel):
 		edge.add_child(guide)
 	edge.add_child(_cable(hole, top, steel))
@@ -356,11 +347,13 @@ static func _steel(layout: RoomLayout, hole: Rect2, top: float) -> Node3D:
 		more.position.x += CABLE_APART * float(index)
 		more.rotation.z = -0.02 * float(index)
 		edge.add_child(more)
-	edge.add_child(_lamp(layout, hole, top, open))
+	var landing := own.landing(layout, hole, top, open) if own != null else _lamp(layout, hole, top, open)
+	if landing != null:
+		edge.add_child(landing)
 	var glow := OmniLight3D.new()
 	glow.name = "Glow"
 	glow.position = Vector3(centre.x, top - PIT_DEPTH * 0.6, centre.y)
-	glow.light_color = COLOR_GLOW
+	glow.light_color = own.light() if own != null else COLOR_GLOW
 	glow.light_energy = GLOW_ENERGY
 	glow.omni_range = GLOW_REACH
 	glow.shadow_enabled = false
@@ -368,8 +361,29 @@ static func _steel(layout: RoomLayout, hole: Rect2, top: float) -> Node3D:
 	# The freight lift through it now and then (not the shaft room's, whose cabin
 	# hangs still).
 	if FreightLift.runs_in(layout):
-		edge.add_child(FreightLift.make(layout, hole, top))
+		edge.add_child(FreightLift.make(layout, hole, top, landing))
 	return edge
+
+
+## The freight lift's frame under `edge`: the angle iron round the whole hole, the band and the railing on its
+## `open` sides.
+static func _freight_frame(edge: Node3D, hole: Rect2, top: float, open: Array[Vector2], steel: Material) -> void:
+	var half := hole.size * 0.5
+	for side: Vector2 in SIDES:
+		var along_x := side.y != 0.0
+		var length := hole.size.x if along_x else hole.size.y
+		var angle := BoxMesh.new()
+		angle.size = Vector3(length + ANGLE_WIDTH * 2.0, ANGLE_HEIGHT, ANGLE_WIDTH) if along_x else Vector3(ANGLE_WIDTH, ANGLE_HEIGHT, length + ANGLE_WIDTH * 2.0)
+		angle.material = steel
+		var bar := MeshInstance3D.new()
+		bar.mesh = angle
+		var at := hole.get_center() + side * (half + Vector2(ANGLE_WIDTH, ANGLE_WIDTH) * 0.5)
+		bar.position = Vector3(at.x, top + ANGLE_HEIGHT * 0.5, at.y)
+		edge.add_child(bar)
+	_band(edge, hole, top, open)
+	var railing := _railing(hole, top, open, steel)
+	if railing.get_child_count() > 0:
+		edge.add_child(railing)
 
 
 ## The sides of `hole` (of SIDES) that face the room: past them is floor, not a
