@@ -1,6 +1,7 @@
 ## «Приём по записи» (rules §8яэ.6), tiers 3-4, never on a horde: the room holds `decree/appointment_sec`
 ## whatever is killed, the next wave of its table coming in while fewer than `decree/appointment_floor` stand;
 ## at its end every one standing dies by the decree's blow (no kill, scrap or find) and the room is cleared.
+## A room's elite comes once and is let go by nobody: the ordinary ones leave, the room is over when he is down.
 extends Decree
 
 ## §8ям.4: its place in the decrees' order (`decree/force` 7).
@@ -72,7 +73,7 @@ func tick(delta: float) -> void:
 		_send_next()
 
 
-## The table's next wave in through the room's ways.
+## The table's next wave in through the room's ways, all ordinary: its elites come with the table itself, once.
 func _send_next() -> void:
 	if rows.is_empty():
 		return
@@ -80,37 +81,40 @@ func _send_next() -> void:
 	var wave: Array = rows[_next % rows.size()]
 	_next += 1
 	var scenes: Array[PackedScene] = []
-	var elite: Array[bool] = []
 	for enemy: Dictionary in wave:
 		var scene: PackedScene = scenes_of.get(StringName(enemy.get("role", &"")))
 		if scene != null:
 			scenes.append(scene)
-			elite.append(bool(enemy.get("elite", false)))
 	if scenes.is_empty():
 		return
-	waves.send_in(scenes, [], false, elite)
+	waves.send_in(scenes)
 	count("sent")
 
 
-## Its time out: the rest sent away - the standing die, the coming never come; the room let go.
+## Its time out: the rest sent away - the standing die, the coming never come; the room let go, or left to its elites.
 func _close() -> void:
 	_over = true
+	var fights_on := false
 	if is_instance_valid(waves):
-		counters["sent_away"] = float(waves.alive_count() + waves.pending_count())
+		var there := waves.alive_count() + waves.pending_count()
 		for enemy in waves.get_enemies():
 			_dismiss(enemy)
-		waves.stop()
+		fights_on = waves.leave_the_elites()
+		counters["sent_away"] = float(there - waves.alive_count() - waves.pending_count())
+		if not fights_on:
+			waves.stop()
 	tell_event(Strings.of(OVER_KEY))
 	if is_inside_tree():
 		count_told.emit("")
-	release()
+	if not fights_on:
+		release()
 
 
 ## `enemy` dies as a kill lays him down (his death, his body) by the decree's blow - no
 ## kill of the hero's (fight.gd). A kamikaze (his death a blast) and one that cannot be
-## hurt now are left to WaveDirector.stop().
+## hurt now are left to the waves' own end (WaveDirector.leave_the_elites()); an elite stays.
 func _dismiss(enemy: Node3D) -> void:
-	if not is_instance_valid(enemy) or enemy.is_queued_for_deletion() or enemy is Kamikaze:
+	if not is_instance_valid(enemy) or enemy.is_queued_for_deletion() or enemy is Kamikaze or (enemy as Actor).is_elite:
 		return
 	var health := enemy.get_node_or_null(^"Health") as Health
 	if health == null or health.is_dead() or health.invulnerable:

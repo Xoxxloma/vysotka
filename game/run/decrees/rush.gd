@@ -1,6 +1,6 @@
 ## «Аврал» (rules §8яэ.3), tiers 3-4, never on a horde (twice a horde runs into the floor's count of the
-## living): the waves twice as large (the copies never elite) and every enemy with `decree/rush_hp` of its
-## health. The room's scrap as its type pays (§8б).
+## living): the waves twice as large (the copies never elite) and every ordinary enemy with `decree/rush_hp` of its
+## health; the room's elite whole. The room's scrap as its type pays (§8б).
 extends Decree
 
 ## §8ям.4: its place in the decrees' order (`decree/force` 10).
@@ -48,9 +48,9 @@ func end() -> void:
 	super()
 
 
-## `enemy`'s health decree/rush_hp of its own, once.
+## `enemy`'s health decree/rush_hp of its own, once; an elite's its own: he comes once, not twice.
 func _halve(enemy: Node3D) -> void:
-	if not is_begun() or not is_instance_valid(enemy) or enemy.has_meta(HALVED):
+	if not is_begun() or not is_instance_valid(enemy) or enemy.has_meta(HALVED) or (enemy as Actor).is_elite:
 		return
 	var health := enemy.get_node_or_null(^"Health") as Health
 	if health == null or health.is_dead():

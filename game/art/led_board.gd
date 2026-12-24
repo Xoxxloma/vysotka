@@ -365,6 +365,15 @@ func _ready() -> void:
 	screen.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	screen.position.z = screen_z
 	add_child(screen)
+	_hang_pool(face)
+	add_to_group(GROUP)
+	Events.drum_fired.connect(_on_drum_fired)
+	_scroll = -START_EMPTY * chars_per_sec * float(GLYPH_COLS + GLYPH_GAP)
+	material.set_shader_parameter(&"message_cols", 0.0)
+
+
+## The amber light it throws on the floor under `face`.
+func _hang_pool(face: Vector2) -> void:
 	pool = SpotLight3D.new()
 	pool.name = "Pool"
 	pool.light_color = NeonLook.AMBER
@@ -380,10 +389,6 @@ func _ready() -> void:
 	pool.position = Vector3(0.0, -face.y * 0.5 - 0.1, 0.9)
 	pool.rotation.x = -deg_to_rad(80.0)
 	add_child(pool)
-	add_to_group(GROUP)
-	Events.drum_fired.connect(_on_drum_fired)
-	_scroll = -START_EMPTY * chars_per_sec * float(GLYPH_COLS + GLYPH_GAP)
-	material.set_shader_parameter(&"message_cols", 0.0)
 
 
 ## Its face's corners in the world.

@@ -165,6 +165,30 @@ func stop() -> void:
 	crowded = false
 
 
+## The room's table over with its elites left (§8яэ.6, «Приём по записи»): the waves not begun never come, nor those on
+## their way but an elite; the ordinary ones still standing are gone. The room fights on till the elites are down, then
+## clears as ever. False with no elite standing or on his way: nothing to fight on for.
+func leave_the_elites() -> bool:
+	if _state != State.FIGHTING:
+		return false
+	var coming: Array[Dictionary] = []
+	for entry in _pending:
+		var elite: bool = entry["elite"]
+		if elite:
+			coming.append(entry)
+	_pending.assign(coming)
+	var staying: Array[Node3D] = []
+	for body in _alive:
+		var enemy := body as Actor
+		if enemy != null and enemy.is_elite:
+			staying.append(body)
+		else:
+			body.queue_free()
+	_alive.assign(staying)
+	wave_count = wave_index + 1
+	return not (_alive.is_empty() and _pending.is_empty())
+
+
 ## stop() but the marks the director set for the room (start() takes them).
 func _forget() -> void:
 	_drop_freed_enemies()

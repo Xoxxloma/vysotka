@@ -1,6 +1,6 @@
 ## Rules §8ям.12а «Тяжёлое решение» (decree/force 6, tier 1 on): each wave as max(2, round(N / decree/heavy_weight))
-## heavies of its tier (tier 1's brutes, tier 2's loaders), as many elite as the wave's; every enemy that comes
-## is one of them, no fused stands on tier 2; the room clears; its record keeps the heavies.
+## heavies of its tier (tier 1's brutes, tier 2's loaders), N the wave's ordinary ones, its elite himself; every other
+## enemy that comes is one of them, no fused stands on tier 2; the room clears; its record keeps the heavies.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
@@ -80,8 +80,12 @@ func _waves_of(seed: int, tier: int, heavy: bool, last: bool) -> Array:
 	return rows
 
 
+static func _is_elite(enemy: Dictionary) -> bool:
+	return bool(enemy.get("elite", false))
+
+
 static func _elites(wave: Array) -> int:
-	return wave.filter(func(enemy: Dictionary) -> bool: return bool(enemy.get("elite", false))).size()
+	return wave.filter(_is_elite).size()
 
 
 func test_the_sixth_heavy_from_tier_1() -> bool:
@@ -92,23 +96,23 @@ func test_the_sixth_heavy_from_tier_1() -> bool:
 	check_eq(HEAVY.heavy_of(2), Roles.LOADER, "§8ям.12а tier 2's the loader")
 	for pair: Array in [[1, 2], [4, 2], [6, 2], [7, 2], [8, 3], [12, 4], [20, 7]]:
 		check_eq(HEAVY.heavies_for(pair[0], 3.0), pair[1], "§8ям.12а a wave of %d: %d heavies" % pair)
-	# A wave's elite a heavy elite (the ordinary fighting rooms' tables have
-	# none - TierPlan's elite is the elite rooms', no decree's - so by hand).
+	# An elite stays himself (test_decree_elite_room has the real rooms), the ordinary ones round him are weighed.
 	var decree := Decree.make(&"heavy")
-	var wave: Array = [{"role": Roles.BRUTE, "elite": true}]
+	var wave: Array = [{"role": Roles.SUPPORT, "elite": true}]
+	var lone := {"role": Roles.CREEP, "elite": true}
 	for n in 8:
 		wave.append({"role": Roles.CREEP, "elite": false})
 	for tier: int in [1, 2]:
-		var rows: Array = decree.compose([wave, [{"role": Roles.CREEP, "elite": true}], []], tier)
+		var rows: Array = decree.compose([wave, [lone], []], tier)
 		check_eq(rows.size(), 3, "§8ям.12а tier %d: the waves kept" % tier)
-		check_eq((rows[0] as Array).size(), 3, "§8ям.12а tier %d: 9 enemies, 3 heavies" % tier)
-		check_eq(_elites(rows[0]), 1, "§8ям.12а tier %d: its elite a heavy elite" % tier)
-		check(bool((rows[1] as Array)[-1]["elite"]) and (rows[1] as Array).size() == 2, "§8ям.12а tier %d: a lone elite - 2 heavies, one elite" % tier)
+		check_eq((rows[0] as Array).filter(_is_elite), [wave[0]], "§8ям.12а tier %d: the elite as the table has him" % tier)
+		check_eq(rows[0].size(), 4, "§8ям.12а tier %d: 8 ordinary ones, 3 heavies, the elite" % tier)
+		check_eq(rows[1], [lone], "§8ям.12а tier %d: a lone elite comes alone" % tier)
 		check((rows[2] as Array).is_empty(), "§8ям.12а tier %d: an empty wave empty" % tier)
 		for heavy: Array in rows:
 			for enemy: Dictionary in heavy:
-				check_eq(enemy["role"], HEAVY.heavy_of(tier), "§8ям.12а tier %d: the tier's heavy" % tier)
-	check_near(float(decree.record().get("heavies", -1.0)), 5.0, "§8ям.12а its record: the heavies of its table")
+				check(_is_elite(enemy) or enemy["role"] == HEAVY.heavy_of(tier), "§8ям.12а tier %d: the tier's heavy, not %s" % [tier, enemy["role"]])
+	check_near(float(decree.record().get("heavies", -1.0)), 3.0, "§8ям.12а its record: the heavies of its table")
 	decree.free()
 	return true
 

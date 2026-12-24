@@ -1,5 +1,5 @@
-## «Тяжёлое решение» (rules §8ям.12а), tiers 1-2: every enemy of the room is its tier's heavy, a wave of N (as
-## §8ян.9's cut left it) coming as max(HEAVIES_LEAST, round(N / `decree/heavy_weight`)) of them, as many elite as it had.
+## «Тяжёлое решение» (rules §8ям.12а), tiers 1-2: every ordinary enemy of the room is its tier's heavy, a wave's N of
+## them (as §8ян.9's cut left it) coming as max(HEAVIES_LEAST, round(N / `decree/heavy_weight`)); its elite comes himself.
 ## No fused on tier 2 (they stand at their spots); the heavies' front armour by the brutes' rule (§8ям.12б).
 extends Decree
 
@@ -25,8 +25,7 @@ static func heavies_for(count: int, weight: float) -> int:
 	return maxi(HEAVIES_LEAST, roundi(float(count) / maxf(weight, 0.01)))
 
 
-## The room's waves, each as its heavies (the last ones elite, as many as the
-## wave's elite); on tier 2 the run has met the loader.
+## The room's waves, each its elites as they were, then its heavies; on tier 2 the run has met the loader.
 func compose(rows: Array, tier: int) -> Array:
 	var role := heavy_of(tier, layout)
 	var weight := knob(&"decree/heavy_weight")
@@ -36,11 +35,11 @@ func compose(rows: Array, tier: int) -> Array:
 		if wave.is_empty():
 			out.append([])
 			continue
-		var heavies := heavies_for(wave.size(), weight)
-		var elites := mini(wave.filter(func(enemy: Dictionary) -> bool: return bool(enemy.get("elite", false))).size(), heavies)
-		var heavy: Array = []
+		var heavy := wave.filter(func(enemy: Dictionary) -> bool: return bool(enemy.get("elite", false)))
+		var ordinary := wave.size() - heavy.size()
+		var heavies := heavies_for(ordinary, weight) if ordinary > 0 else 0
 		for index in heavies:
-			heavy.append({"role": role, "elite": index >= heavies - elites})
+			heavy.append({"role": role, "elite": false})
 		out.append(heavy)
 		total += heavies
 	counters["heavies"] = float(total)
