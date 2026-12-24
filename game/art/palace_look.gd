@@ -40,10 +40,14 @@ const CUT_KITS: Array = [["palace_sofa", "palace_holo_fireplace", "palace_displa
 const CUT_FLOOR := "palace_parquet"
 ## Its hazards' looks (palace_hazards.gd).
 const HAZARDS := preload("res://rooms/palace/palace_hazards.gd")
+## Its grand lift: dark marble, its gilt, mirrors.
+const LIFT := preload("res://art/palace_lift.gd")
 
 static var _silk: StandardMaterial3D
 static var _dado: StandardMaterial3D
 static var _gilt: StandardMaterial3D
+
+var _lift: LiftLook = LIFT.new(gilt())
 
 
 ## The burgundy silk of the walls: matte, its bands of a damask; made once.
@@ -193,6 +197,10 @@ func cut_floor() -> String:
 ## The cold white of the offices' lamps (Offices.LAMP_COLOR).
 func cut_lamp(_own: Color) -> Color:
 	return PlaceLook.LAMP_COLORS[Offices.LAMP_COLOR]
+
+
+func lift_look() -> LiftLook:
+	return _lift
 
 
 func light(look: Node3D, _geometry: Node3D, layout: RoomLayout) -> void:

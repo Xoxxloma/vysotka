@@ -4,10 +4,14 @@
 extends TierDress
 
 const HAZARDS := preload("res://rooms/office_hazards.gd")
+## Its lift for people: stone, dull brass, dark wood.
+const LIFT := preload("res://art/office_lift.gd")
 ## tier3.md §2 «кабинеты за стеклом»: the cut's offices (Offices' kits), no kitchen.
 const CUT_THEME := &"office"
 const CUT_KITS: Array = [["office_desk_triple", "office_servers", "office_cabinets"], ["office_cabinets", "office_bench"]]
 const CUT_FLOOR := "parquet"
+
+var _lift: LiftLook = LIFT.new()
 
 
 func cut_theme() -> StringName:
@@ -25,6 +29,10 @@ func cut_floor() -> String:
 ## The offices' cold white (Offices.LAMP_COLOR).
 func cut_lamp(_own: Color) -> Color:
 	return PlaceLook.LAMP_COLORS[Offices.LAMP_COLOR]
+
+
+func lift_look() -> LiftLook:
+	return _lift
 
 
 func hazard_model(kind: StringName) -> String:

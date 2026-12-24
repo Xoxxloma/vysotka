@@ -324,7 +324,7 @@ static func _sparks(hole: Rect2, low: float) -> GPUParticles3D:
 ## from below. It only draws: a body knocked over shaft/min_speed goes over the
 ## railing and falls by the Arena's rules, a walker is held by the edge. A tier with a
 ## lift of its own (TierDress.lift_look) has its edge and landing in place of the frame,
-## the band, the railing and the lamp.
+## the band, the railing, the cables and the lamp.
 static func _steel(layout: RoomLayout, hole: Rect2, top: float) -> Node3D:
 	if not layout.railings:
 		return _torn(hole, top)
@@ -340,13 +340,14 @@ static func _steel(layout: RoomLayout, hole: Rect2, top: float) -> Node3D:
 		_freight_frame(edge, hole, top, open, steel)
 	for guide in _guides(hole, top, steel):
 		edge.add_child(guide)
-	edge.add_child(_cable(hole, top, steel))
-	for index in range(1, CABLES):
-		var more := _cable(hole, top, steel)
-		more.name = "Cable%d" % (index + 1)
-		more.position.x += CABLE_APART * float(index)
-		more.rotation.z = -0.02 * float(index)
-		edge.add_child(more)
+	# (Its cables hang in sight over the floor: a freight lift's.)
+	for index in (0 if own != null else CABLES):
+		var cable := _cable(hole, top, steel)
+		if index > 0:
+			cable.name = "Cable%d" % (index + 1)
+			cable.position.x += CABLE_APART * float(index)
+			cable.rotation.z = -0.02 * float(index)
+		edge.add_child(cable)
 	var landing := own.landing(layout, hole, top, open) if own != null else _lamp(layout, hole, top, open)
 	if landing != null:
 		edge.add_child(landing)

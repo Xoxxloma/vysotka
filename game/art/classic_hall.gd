@@ -361,8 +361,11 @@ static func dress_walls(look: Node3D, layout: RoomLayout) -> int:
 		["east", Vector2(half.x, -half.y), Vector2(half.x, half.y), Vector2.LEFT],
 	]
 	var windows := windows_of(layout)
-	# The frieze's face and the rail of its tier's own (TierDress: the palace's white marble, its gilt, tier4.md §1.0).
 	var dress := TierDress.of(layout)
+	# Off what its tier's own lift hangs on the far wall over its shaft (LiftLook).
+	if dress.lift_look() != null and layout.has_shaft():
+		openings.append(dress.lift_look().on_wall(layout, layout.shaft))
+	# The frieze's face and the rail of its tier's own (TierDress: the palace's white marble, its gilt, tier4.md §1.0).
 	var frieze_face: StandardMaterial3D = dress.hall_frieze() if dress.hall_frieze() != null else plaster()
 	var rail: StandardMaterial3D = dress.hall_rail() if dress.hall_rail() != null else marble()
 	for wall: Array in walls:

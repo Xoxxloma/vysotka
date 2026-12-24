@@ -17,6 +17,12 @@ func landing(_layout: RoomLayout, _hole: Rect2, _top: float, _open: Array[Vector
 	return null
 
 
+## The box of the far wall landing() takes in `layout` (the room's coordinates): the wall's own relief - pilasters, a
+## rail - keeps off it; an empty one - none of it.
+func on_wall(_layout: RoomLayout, _hole: Rect2) -> AABB:
+	return AABB()
+
+
 ## The lift comes: `along` its way 0..1 from the warning's start to the pass's end, 0.5 as its floor passes this one,
 ## `up` or down; on what landing() gave (`at`, null without one). Every tick.
 func tell(_at: Node3D, _along: float, _up: bool) -> void:

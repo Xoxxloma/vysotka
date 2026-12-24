@@ -23,7 +23,11 @@ Every pixel of the copy's base colour picture, in HSV (v the brightest channel):
   value over 0.6, saturation over 0.15) a cold neutral white (saturation 0.03): the
   tier's screens and lights are cold white without blue;
 - violet (hue 0.66-0.92, saturation over 0.3) grey (saturation 0.1): there is no violet;
-- the flight case (23), its light grey a dark wood (the asset's notes).
+- the flight case (23), its light grey a dark wood (the asset's notes);
+- the lifts' brass (LIFTS: tier 4's own and tier 3's, game/art/props/office_lift_*) is
+  muted further, drawn up to about 0.5: it never argues with the elites' and the
+  three's gold; its wood an even dark brown (near the red band the greying left it
+  blotched), its stone, glass and mirrors darker, or PropLight draws them white.
 The encoded picture is read again; any pixel a test still reads as a signal (red, teal,
 violet by test_qa_colors and test_palette, the three's gold) is greyed and it is
 encoded anew, till none is left beyond specks.
@@ -43,6 +47,21 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 SRC = os.path.join(ROOT, "assets", "props", "tier4")
 DST = os.path.join(ROOT, "game", "art", "props")
 PREFIX = "palace_"
+# The lifts of tiers 3 and 4: the source's folder under assets/props -> the game's copy.
+LIFTS = {
+    "tier3/lift_cabin_office": "office_lift_cabin", "tier3/lift_portal_office": "office_lift_portal",
+    "tier4/61_lift_cabin": "palace_lift_cabin", "tier4/62_lift_portal": "palace_lift_portal",
+}
+# A lift's brass: any warm light metal of its picture (hue, saturation and value from), to this.
+BRASS_HUE = (0.04, 0.17)
+BRASS_SEEN = (0.18, 0.34)
+BRASS_H = 0.105
+BRASS_S = (0.3, 0.4)
+BRASS_V = (0.42, 0.3)
+LIFT_WOOD_S = (0.25, 0.42)
+# How much of it stays: a cabin rides in its own light, the doors stand on a dark wall with none.
+LIFT_PALE = {"cabin": 0.58, "portal": 0.95}
+LIFT_BRASS = {"tier3/lift_portal_office": 1.35, "tier4/62_lift_portal": 1.8}
 VELVET = {"07_banquette", "13_box_parapet", "27_seat_row", "50_sofa"}
 BURGUNDY_H = 0.975
 BURGUNDY_S = (0.2, 0.26)
@@ -118,6 +137,17 @@ def recolour(rgb, name):
         h2 = np.where(grey, WOOD_H, h2)
         s2 = np.where(grey, 0.42, s2)
         v2 = np.where(grey, 0.07 + 0.28 * v, v2)
+        h, s, v = h2.copy(), s2.copy(), v2.copy()
+    if name in LIFTS:
+        kind = "cabin" if "cabin" in name else "portal"
+        brass = (h >= BRASS_HUE[0]) & (h <= BRASS_HUE[1]) & (s > BRASS_SEEN[0]) & (v > BRASS_SEEN[1])
+        h2 = np.where(brass, BRASS_H, h2)
+        s2 = np.where(brass, np.clip(s, *BRASS_S), s2)
+        v2 = np.where(brass, np.minimum(v * BRASS_V[0], BRASS_V[1]) * LIFT_BRASS.get(name, 1.0), v2)
+        wood = ~brass & ((h < 0.1) | (h > 0.94)) & (s > 0.3)
+        h2 = np.where(wood, WOOD_H + 0.01, h2)
+        s2 = np.where(wood, np.clip(s * 0.6, *LIFT_WOOD_S), s2)
+        v2 = np.where(~brass & ~wood & (v > 0.25), v * LIFT_PALE[kind], v2)
         h, s, v = h2.copy(), s2.copy(), v2.copy()
     red = ((h < 0.045) | (h > 0.94)) & (s > 0.25)
     if name in VELVET:
@@ -242,14 +272,52 @@ def write_glb(path, js, chunks):
     open(path, "wb").write(out)
 
 
+def flat(js, chunks):
+    """The one mesh's faces each with its own normal: Meshy's shared ones lie across a panel's
+    edge and drew black wedges on the lifts' floors and walls."""
+    part = js["meshes"][0]["primitives"][0]
+    kinds = {5121: np.uint8, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
+    wide = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
+
+    def read(index):
+        info = js["accessors"][index]
+        got = np.frombuffer(chunks[info["bufferView"]], kinds[info["componentType"]], info["count"] * wide[info["type"]], info.get("byteOffset", 0))
+        return got.reshape(info["count"], -1)
+
+    order = read(part["indices"]).ravel()
+    at = read(part["attributes"]["POSITION"])[order]
+    uv = read(part["attributes"]["TEXCOORD_0"])[order]
+    face = np.cross(at[1::3] - at[0::3], at[2::3] - at[0::3])
+    face = face / np.maximum(np.linalg.norm(face, axis=1, keepdims=True), 1e-9)
+    images = [chunks[info["bufferView"]] for info in js.get("images", [])]
+    js["bufferViews"], js["accessors"] = [], []
+    chunks.clear()
+    part.pop("indices")
+    part["attributes"] = {}
+    for key, kind, rows in (("POSITION", "VEC3", at), ("NORMAL", "VEC3", np.repeat(face, 3, 0)), ("TEXCOORD_0", "VEC2", uv)):
+        part["attributes"][key] = len(js["accessors"])
+        info = {"bufferView": len(chunks), "componentType": 5126, "count": len(rows), "type": kind}
+        if key == "POSITION":
+            info["min"], info["max"] = rows.min(0).tolist(), rows.max(0).tolist()
+        js["accessors"].append(info)
+        js["bufferViews"].append({"buffer": 0, "target": 34962})
+        chunks.append(rows.astype(np.float32).tobytes())
+    for info, data in zip(js.get("images", []), images):
+        info["bufferView"] = len(chunks)
+        js["bufferViews"].append({"buffer": 0})
+        chunks.append(data)
+
+
 def game_name(folder):
+    if folder in LIFTS:
+        return LIFTS[folder]
     name = folder.split("_", 1)[1]
     return name if name.startswith(PREFIX) else PREFIX + name
 
 
 def copy(folder, check):
     target = os.path.join(DST, game_name(folder), "model.glb")
-    js, chunks = read_glb(target if check else os.path.join(SRC, folder, "model.glb"))
+    js, chunks = read_glb(target if check else os.path.join(SRC, "..", folder, "model.glb") if folder in LIFTS else os.path.join(SRC, folder, "model.glb"))
     for info in js.get("images", []):
         view = info["bufferView"]
         mime = info.get("mimeType", "image/jpeg")
@@ -261,6 +329,8 @@ def copy(folder, check):
         after = shares(decode(chunks[view]))
         print("%-24s %s" % (folder, "  ".join("%s %.3f%%->%.3f%%" % (k, before[k] * 100, after[k] * 100) for k in after)))
     if not check:
+        if folder in LIFTS:
+            flat(js, chunks)
         write_glb(target, js, chunks)
 
 
@@ -268,7 +338,8 @@ def main():
     args = sys.argv[1:]
     check = "--check" in args
     names = [a for a in args if a != "--check"]
-    folders = sorted(f for f in os.listdir(SRC) if f[:2].isdigit() and os.path.isfile(os.path.join(SRC, f, "model.glb")))
+    folders = sorted(f for f in os.listdir(SRC) if f[:2].isdigit() and "tier4/" + f not in LIFTS and os.path.isfile(os.path.join(SRC, f, "model.glb")))
+    folders += sorted(LIFTS)
     for folder in folders:
         if names and folder not in names and game_name(folder) not in names:
             continue
