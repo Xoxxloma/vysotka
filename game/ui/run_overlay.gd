@@ -162,7 +162,8 @@ func _on_offer_due(offer: Offer) -> void:
 
 ## Rules §8л.13, §8м.3: «Перемена» and «Перестановка» - the hint at the bottom (their screens the registry's).
 func _add_rest_screens() -> void:
-	_rest_hint = UiStyle.chip(Strings.hint(SWAP_HINT, false), Palette.ALLY, UiStyle.FONT_BODY)
+	# The interface's ochre: the three's gold is theirs alone (art bible §2).
+	_rest_hint = UiStyle.chip(Strings.hint(SWAP_HINT, false), Palette.UI_HEAD, UiStyle.FONT_BODY)
 	_rest_hint.name = "RestHint"
 	_rest_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_rest_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH

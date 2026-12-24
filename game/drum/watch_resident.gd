@@ -68,8 +68,8 @@ func _ready() -> void:
 	look.run_animation = "Lean_Forward_Sprint"
 	look.run_from = 3.0
 	look.turn_self = true
-	look.spot_strength = 0.0
-	look.spot_radius = 0.0
+	# One of ours: no spot under him (§10.8: the spot's decal is the enemies' red, even at strength 0).
+	look.spot_kind = CharacterVisual.SpotKind.NONE
 	look.pinned_animations = PackedStringArray([ATTACK])
 	add_child(look)
 	if look.has_model():

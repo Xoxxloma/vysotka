@@ -218,6 +218,26 @@ func test_the_rests_screens_wear_the_interfaces_ochre_not_the_threes_gold() -> b
 	return true
 
 
+## Art bible §2, §10.8: the rest room's hint (E - the rest's screens) is the interface's ochre, its letters and its
+## chip's frame; the three's gold not.
+func test_the_rest_rooms_hint_wears_the_interfaces_ochre() -> bool:
+	var overlay := add_node(RunOverlay.new()) as RunOverlay
+	await frames(1)
+	var hint := overlay.find_child("RestHint", true, false) as Label
+	check(hint != null, "control: the rest room's hint")
+	if hint == null:
+		return true
+	var box := hint.get_theme_stylebox(&"normal") as StyleBoxFlat
+	var paints: Dictionary[String, Color] = {"its letters": hint.get_theme_color(&"font_color")}
+	if box != null:
+		paints["its chip's frame"] = box.border_color
+	check(box != null, "control: its chip")
+	for what: String in paints:
+		check_eq(paints[what], Palette.UI_HEAD, "the rest hint's %s: the interface's ochre" % what)
+		check(not paints[what].is_equal_approx(Palette.ALLY), "the rest hint's %s: not the three's gold" % what)
+	return true
+
+
 ## Art bible §2.7: the world's technology lights amber - the neon, the plan's screens and the
 ## coolant's liquid.
 ## Amber is no signal (no red, no teal, no violet) and not the three's gold: its hue under
