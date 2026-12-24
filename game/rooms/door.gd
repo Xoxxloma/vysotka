@@ -246,6 +246,14 @@ func get_scout() -> String:
 	return _scout_text if _open else ""
 
 
+## The floor its painted sign takes, in the room's plane: the pictogram and its word, painted by now or not.
+func sign_floor() -> Rect2:
+	var far := STENCIL.FROM_WALL + STENCIL.SIZE + STENCIL.WORD_GAP + STENCIL.WORD_HEIGHT
+	var a := transform * Vector3(-STENCIL.SIZE * 0.5, 0.0, STENCIL.FROM_WALL)
+	var b := transform * Vector3(STENCIL.SIZE * 0.5, 0.0, far)
+	return Rect2(Vector2(a.x, a.z), Vector2.ZERO).expand(Vector2(b.x, b.z))
+
+
 func is_open() -> bool:
 	return _open
 

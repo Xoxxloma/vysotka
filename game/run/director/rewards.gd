@@ -304,8 +304,8 @@ func make_upgrade_pickup() -> UpgradePickup:
 ## point nearest it that the camera sees - no wall or cover in the way south of
 ## it, where the camera looks from (the centre of a kitchen is its partition: the
 ## point north of it was hidden behind it); without one, the free point of the nav
-## nearest it.
-func upgrade_spot(aim: Vector2) -> Vector2:
+## nearest it. `signs`: the floor a case laid there must not hide (the doors' signs, §8б.19).
+func upgrade_spot(aim: Vector2, signs: Array[Rect2] = []) -> Vector2:
 	var layout := port.arena().layout
 	if layout == null:
 		return aim
@@ -316,6 +316,9 @@ func upgrade_spot(aim: Vector2) -> Vector2:
 			var point := aim + Vector2(column, row) * UPGRADE_STEP
 			# §8с.12: no upgrade on a belt or a press's plate.
 			if not layout.is_free(point, UPGRADE_CLEAR) or not seen(layout, point) or layout.on_machine(point, port.machine_clear):
+				continue
+			var hidden := Rect2(point + AugmentPickup.HIDES.position, AugmentPickup.HIDES.size)
+			if signs.any(func(sign_floor: Rect2) -> bool: return hidden.intersects(sign_floor)):
 				continue
 			var nearer := point.distance_squared_to(aim) < best.distance_squared_to(aim) - 0.0001
 			var as_near := absf(point.distance_squared_to(aim) - best.distance_squared_to(aim)) <= 0.0001 and point.y > best.y

@@ -16,6 +16,9 @@ const SPIN := 0.8
 const BOB := 0.06
 const COLOR := Palette.HERO
 const TROPHY_TITLE := &"PICKUP_TROPHY"
+## The floor its case and its words hide on the screen, about its place: the camera looks from the south, so a word
+## over it lies on the floor behind it (the key, 2.3 m high, near 2.8 m back) and, off the screen's middle, aside.
+const HIDES := Rect2(-1.6, -2.8, 3.2, 4.2)
 
 ## A boss's trophy (set before add_child).
 var trophy: bool = false

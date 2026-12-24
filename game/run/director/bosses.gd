@@ -264,11 +264,15 @@ func on_boss_fell(boss: Actor) -> void:
 		win_tier()
 
 
-## The free floor nearest `at` a find may lie on (the world; upgrade_spot's).
+## The free floor nearest `at` the trophy may lie on (the world; upgrade_spot's): its case and its words off every
+## door's painted sign as the camera shows them (§8щ.1, §8б.19).
 func _floor_spot(at: Vector3) -> Vector3:
 	var arena := port.scene.arena()
 	var local := arena.to_local(at)
-	var spot := port.upgrade_spot(Vector2(local.x, local.z))
+	var signs: Array[Rect2] = []
+	for door in arena.get_doors():
+		signs.append(door.sign_floor())
+	var spot := port.upgrade_spot(Vector2(local.x, local.z), signs)
 	return arena.to_global(Vector3(spot.x, 0.0, spot.y))
 
 
@@ -385,12 +389,10 @@ func _lay_trophy_after(arena: Node3D, spot: Vector3) -> void:
 ## The trophy's case on free floor by `fell`.
 func _lay_trophy(fell: Vector3) -> void:
 	var arena := port.scene.arena()
-	var local := arena.to_local(fell)
-	var spot := port.upgrade_spot(Vector2(local.x, local.z))
 	var pickup := AugmentPickup.new()
 	pickup.trophy = true
 	pickup.name = "Trophy"
-	pickup.position = Vector3(spot.x, 0.0, spot.y)
+	pickup.position = arena.to_local(_floor_spot(fell))
 	arena.add_child(pickup)
 	pickup.taken.connect(port.on_pickup_taken)
 	port.add_pickup(pickup)

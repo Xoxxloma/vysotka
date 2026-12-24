@@ -61,9 +61,9 @@ func open_doors() -> void:
 	on_open_doors.call()
 
 
-## The free floor (the room's local plane) nearest `aim` a find may lie on.
-func upgrade_spot(aim: Vector2) -> Vector2:
-	return on_upgrade_spot.call(aim)
+## The free floor (the room's local plane) nearest `aim` a find may lie on, hiding none of `signs` (the doors').
+func upgrade_spot(aim: Vector2, signs: Array[Rect2]) -> Vector2:
+	return on_upgrade_spot.call(aim, signs)
 
 
 ## The augmentations' cases lying in the room.
