@@ -92,12 +92,15 @@ func _to_a_board() -> bool:
 	return false
 
 
-## The boss's room, its boss won.
-func _win() -> void:
+## The boss's room, its boss won - its last word on the boards by then with `word`.
+func _win(word: bool = false) -> void:
 	_scene.director.run.room = _scene.director.plan().size()
 	_scene.director.start_room()
 	await physics_frames(3)
 	check(not _on_boards().is_empty(), "control: his room has a board")
+	if word:
+		for board: LedBoard in _scene.arena.find_children("*", "LedBoard", true, false):
+			board.last_word("ПРИЁМ ОКОНЧЕН", 0.0)
 	_scene.director.services.bosses.win_tier()
 
 
@@ -194,6 +197,31 @@ func test_the_plate_leaves_the_levels_in_the_shelter() -> bool:
 	await RunSteps.out_of_basement(_scene.director)
 	check_eq(_scene.overlay.hud.house_text(), "", "none in the first room")
 	check(_card() != "", "the card there")
+	return true
+
+
+## He leaves while the boss's last word stands: the rise is the door's level - and the level lost after it is said.
+func test_a_rise_left_unseen_is_the_door_s_level() -> bool:
+	_keep(1, 0, true, ALARM.saved(1).to_next - 1)
+	await _shelter()
+	await RunSteps.out_of_basement(_scene.director)
+	await _win(true)
+	check_eq(ALARM.saved(1).level, 1, "control: it rose")
+	check(not _on_boards().contains(Strings.of(&"ALARM_UP_1") % 1), "the last word stands: %s" % _on_boards())
+	check(ALARM.saved(1).news != null, "not seen: not told")
+	await _shelter()
+	check(ALARM.saved(1).news != null, "nor in the shelter before its door")
+	var plate := await _plate_at_the_door()
+	check(plate.contains(Strings.of(&"ALARM_DOOR") % [1, 1, ALARM.cap()]), "the door has the level: %s" % plate)
+	check(ALARM.saved(1).news == null, "told there")
+	var run := RunState.new()
+	run.writes_progress = true
+	for death in roundi(ALARM.tuned(&"alarm/decay_deaths")):
+		ALARM.new().death(run)
+	check_eq(ALARM.saved(1).level, 0, "control: lost again")
+	await _shelter()
+	plate = await _plate_at_the_door()
+	check(plate.contains(Strings.of(&"ALARM_DOWN") % 1), "the loss is said: %s" % plate)
 	return true
 
 

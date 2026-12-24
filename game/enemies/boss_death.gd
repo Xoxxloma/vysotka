@@ -198,8 +198,8 @@ func tick(delta: float) -> bool:
 	return down
 
 
-## Every board of her room: its notices (LED_BOSS1_*) stopped, BOARD_TEXT still on it till the room goes, its
-## light flashing.
+## Every board of her room: its notices (LED_BOSS1_*) stopped, BOARD_TEXT still on it, its light flashing - till the
+## room goes or the line that waits for its end (LedBoard.last_word).
 func boards_answer() -> void:
 	var arena := b.get_tree().get_first_node_in_group(Groups.ARENA)
 	if arena == null:
@@ -207,8 +207,7 @@ func boards_answer() -> void:
 	for node in b.get_tree().get_nodes_in_group(LedBoard.GROUP):
 		var board := node as LedBoard
 		if board != null and arena.is_ancestor_of(board):
-			board.show_still(Strings.of(BOARD_TEXT))
-			board.flash(BOARD_FLASH)
+			board.last_word(Strings.of(BOARD_TEXT), BOARD_FLASH)
 
 
 func _start() -> void:

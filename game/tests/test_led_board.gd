@@ -40,6 +40,45 @@ func test_the_reaction_first_and_its_glitch() -> bool:
 	return true
 
 
+## Rules §8яю.2: a beaten boss's last word is read before the line that waits for its end, whichever came first.
+func test_a_last_word_is_read_before_the_line_after_it() -> bool:
+	for word_first: bool in [true, false]:
+		var board := LedBoard.new()
+		add_node(board)
+		var came: Array[bool] = []
+		board.after_shown.connect(func() -> void: came.append(true))
+		if word_first:
+			board.last_word("ПЛАН", 0.1)
+			board.show_after("ТРЕВОГА", 0.1)
+			check(came.is_empty(), "the line waits")
+		else:
+			board.show_after("ТРЕВОГА", 0.1)
+			check(came.size() == 1 and board.shown == "ТРЕВОГА", "with no last word: at once")
+			board.last_word("ПЛАН", 0.1)
+		await seconds(LedBoard.tuned(&"led/last_word_sec") - 0.3)
+		check_eq(board.shown, "ПЛАН", "the last word stands its time")
+		await seconds(0.6)
+		check(board.shown == "ТРЕВОГА" and board.still, "then the line after it, still: %s" % board.shown)
+		await seconds(LedBoard.tuned(&"led/last_word_sec"))
+		check_eq(board.shown, "ТРЕВОГА", "and it stays")
+		board.queue_free()
+	return true
+
+
+func test_a_last_word_wider_than_the_board_runs_to_its_last_sign() -> bool:
+	var board := LedBoard.new()
+	add_node(board)
+	var word := "ПРИЁМ ".repeat(5)
+	board.last_word(word, 0.1)
+	board.show_after("ТРЕВОГА", 0.1)
+	check(board.still_runs(), "control: it runs")
+	await seconds(word.length() / LedBoard.CHARS_PER_SEC - 0.3)
+	check_eq(board.shown, word, "its last sign not in yet")
+	await seconds(0.6)
+	check_eq(board.shown, "ТРЕВОГА", "all of it was on the board")
+	return true
+
+
 func test_a_rooms_boards_and_its_light() -> bool:
 	if not RoomLook.available():
 		check(not RoomLook.available(), "no art in this clone: the rooms are grey")

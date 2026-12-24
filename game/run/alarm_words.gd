@@ -36,26 +36,22 @@ static func _risen(change: AlarmChange) -> String:
 ## The levels lost and not told yet, a line each; none for `run` that does not count (its levels are not the save's).
 static func fallen(run: RunState) -> Array[String]:
 	var out: Array[String] = []
-	for tier in _fallen_tiers(run):
-		out.append(Strings.of(&"ALARM_DOWN") % tier)
-	return out
-
-
-## The player has read fallen(): not said again.
-static func tell_fallen(run: RunState) -> void:
-	for tier in _fallen_tiers(run):
-		ALARM.shown(tier)
-
-
-static func _fallen_tiers(run: RunState) -> Array[int]:
-	var out: Array[int] = []
 	if not run.writes_progress or not ALARM.known():
 		return out
 	for tier in range(1, Tiers.MOST + 1):
 		var news := ALARM.saved(tier).news
 		if news != null and news.cause == AlarmChange.Cause.FALL:
-			out.append(tier)
+			out.append(Strings.of(&"ALARM_DOWN") % tier)
 	return out
+
+
+## The player has read fallen() and the levels of at_door(): no change is news any more - a rise he left the boss's
+## room without seeing either, so that a later fall from it is.
+static func tell_levels(run: RunState) -> void:
+	if not run.writes_progress or not ALARM.known():
+		return
+	for tier in range(1, Tiers.MOST + 1):
+		ALARM.shown(tier)
 
 
 ## The tiers' alarms `run` stands on, DOOR_ROW a row.

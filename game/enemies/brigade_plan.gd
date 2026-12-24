@@ -96,8 +96,7 @@ func experience() -> void:
 func failed() -> void:
 	var board := plan_board()
 	if board != null:
-		board.show_still(Strings.of(Brigade.FALL_TEXT))
-		board.flash(Brigade.PLAN_DONE_FLASH)
+		board.last_word(Strings.of(Brigade.FALL_TEXT), Brigade.PLAN_DONE_FLASH)
 
 
 ## The wall's board: «ПЛАН СМЕНЫ: N %», still (not after «досрочно» a moment). With the shift's board in the room

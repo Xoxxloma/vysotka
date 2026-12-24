@@ -6,6 +6,8 @@ extends Node3D
 
 ## A message has passed out at the left edge (the hall's board, §8н.15б).
 signal message_passed(text: String)
+## The line that waited for the last word (show_after) stands on the board now.
+signal after_shown
 
 ## The distance between two LEDs; the line's rows and a margin row above and below.
 const PITCH := 0.025
@@ -52,6 +54,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"led/react_cooldown": 8.0,
 	&"led/leak_chance": 0.06,
 	&"led/reactions": 1.0,
+	## §8яю.2: a beaten boss's last word stands at least this long before the line waiting for its end.
+	&"led/last_word_sec": 4.0,
 	## §8яу.37 «Шум» (the psychosis ladder's): every this-th change of a board's line a line of LED_PSY_*, this long.
 	&"ladder/noise_every": 3.0,
 	&"ladder/noise_sec": 1.5,
@@ -311,6 +315,10 @@ var still: bool = false
 ## fits).
 var _still_runs: bool = false
 var _flash_left: float = 0.0
+## §8яю.2: the last word's seconds left; the line after it ("" none) and its flash.
+var _word_left: float = 0.0
+var _after: String = ""
+var _after_flash: float = 0.0
 ## §8яу.37 «Шум»: its lines changed while the noise is on; the false line's
 ## seconds left and the true line that comes back after it.
 var _noise_changes: int = 0
@@ -479,6 +487,44 @@ func flash(seconds: float) -> void:
 
 func is_flashing() -> bool:
 	return _flash_left > 0.0
+
+
+## §8яю.2: a beaten boss's last word - still, its light flashing `flash_sec`; no line of show_after's cuts it before
+## it is read: `led/last_word_sec`, one wider than the board till its last sign is in.
+func last_word(text: String, flash_sec: float) -> void:
+	_stand(text, flash_sec)
+	_word_left = tuned(&"led/last_word_sec")
+	if not fits(text):
+		_word_left = maxf(_word_left, float(text.length()) / maxf(chars_per_sec, 0.01))
+
+
+## §8яю.2: `text` still on the board from now on, its light flashing `flash_sec` as it comes; with a last word on it -
+## after that, whichever of the two was told first.
+func show_after(text: String, flash_sec: float) -> void:
+	_after = text
+	_after_flash = flash_sec
+	if _word_left <= 0.0:
+		_take_after()
+
+
+func _take_after() -> void:
+	_stand(_after, _after_flash)
+	after_shown.emit()
+
+
+## A still line from its own start: one running now does not lend it its place.
+func _stand(text: String, flash_sec: float) -> void:
+	still = false
+	show_still(text)
+	flash(flash_sec)
+
+
+func _tick_word(delta: float) -> void:
+	if _word_left <= 0.0:
+		return
+	_word_left -= delta
+	if _word_left <= 0.0 and not _after.is_empty():
+		_take_after()
 
 
 ## §8р.2: a reaction to the intruder - first in its queue once a reaction may run
@@ -718,6 +764,7 @@ func _process(delta: float) -> void:
 	_tick_noise(delta)
 	_react_left = maxf(_react_left - delta, 0.0)
 	_flash_left = maxf(_flash_left - delta, 0.0)
+	_tick_word(delta)
 	if pool != null:
 		pool.light_energy = POOL_ENERGY * pool_share * (3.0 if _flash_left > 0.0 else 1.0)
 	if still:

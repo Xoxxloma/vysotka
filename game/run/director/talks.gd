@@ -153,7 +153,7 @@ func _light_plate() -> void:
 	_plate_fallen = ALARM_WORDS.fallen(ahead)
 	_plate_levels = ALARM_WORDS.at_door(ahead)
 	_plate_read = 0.0
-	ALARM_WORDS.tell_fallen(ahead)
+	ALARM_WORDS.tell_levels(ahead)
 	if not _lines_on_plate(port.live.state == LIVE.State.BASEMENT).is_empty():
 		house_plate_left = HOUSE_SUMMARY_SEC
 

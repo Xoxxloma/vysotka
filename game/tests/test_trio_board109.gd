@@ -1,8 +1,9 @@
 ## The Trio's room's boards answer her death (§8р.4-5), in the real game: alive - her notices (LED_BOSS1_*);
-## down - every board of her room stands still on «ДЕЖУРНАЯ ПО ЯРУСУ ВЫБЫЛА · ПРИЁМ ОКОНЧЕН», flashing,
-## the line in the table and in the board's signs (LedBoard.DOTS), 60 at most.
+## down - every board of her room stands still on «ДЕЖУРНАЯ ПО ЯРУСУ ВЫБЫЛА · ПРИЁМ ОКОНЧЕН», flashing, till it is
+## read; the tier's alarm (§8яю.2) after it. The line in the table and in the board's signs (LedBoard.DOTS), 60 at most.
 extends "res://tests/qa/qa_base.gd"
 
+const ALARM := preload("res://run/alarm.gd")
 const DOWN := &"LED_BOSS1_DOWN"
 const DOWN_TEXT := "ДЕЖУРНАЯ ПО ЯРУСУ ВЫБЫЛА · ПРИЁМ ОКОНЧЕН"
 const MAX_SIGNS := 60
@@ -85,5 +86,11 @@ func test_her_room_board_answers_her_death() -> bool:
 	await game_seconds(6.0)
 	for board in _boards():
 		check(board.still and board.shown == DOWN_TEXT, "task 109 the line stays over her body: «%s»" % board.shown)
+	check(ALARM.saved(1).news != null, "§8яю.2 the alarm waits for it, not told yet")
+	await game_seconds(DOWN_TEXT.length() / LedBoard.CHARS_PER_SEC - 6.0)
+	for board in _boards():
+		check_eq(board.shown, Strings.of(&"ALARM_FIRST_WIN"), "§8яю.2 her line read: the alarm's")
+		check(board.still and board.is_flashing(), "§8яю.2 still, flashing as it comes")
+	check(ALARM.saved(1).news == null, "§8яю.2 shown: told")
 	await _done()
 	return true

@@ -100,16 +100,16 @@ func _boards() -> Array[LedBoard]:
 	return out
 
 
-## §8яю.2: the alarm changed by the win - still on the boards till the room goes, and told by it.
+## §8яю.2: the alarm changed by the win - still on the boards till the room goes, on each after the beaten boss's last
+## word there; told once a board has shown it.
 func _on_alarm_changed(change: AlarmChange) -> void:
 	var text := ALARM_WORDS.of_change(change)
 	var boards := _boards()
 	if text == "" or boards.is_empty():
 		return
 	for board in boards:
-		board.show_still(text)
-		board.flash(ALARM_FLASH)
-	ALARM.shown(change.tier)
+		board.after_shown.connect(ALARM.shown.bind(change.tier), CONNECT_ONE_SHOT)
+		board.show_after(text, ALARM_FLASH)
 
 
 ## §8яю.2: a tier on alarm says so in each fighting room, after the lines the room came with; a boss's boards and
