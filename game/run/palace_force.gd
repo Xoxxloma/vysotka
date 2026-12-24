@@ -1,6 +1,6 @@
 ## Tier 4's roles on «Театр» and «Парадные» for the one composer (TierComposer; docs/levels/tier4.md §2.2-2.3):
 ## the corps de ballet the mass, the violinist the line, the piano, the trumpeter and the ballerina the specials;
-## the palace's own rules are hooks: «Колокол», the piano's floor, the rehearsal hall (tier4.md §1.9).
+## the palace's own rules are hooks: «Колокол», the piano's floor, the rehearsal hall (tier4.md §1.9), its crowd.
 class_name PalaceForce
 extends TierComposer
 
@@ -24,6 +24,8 @@ const TUNING: Dictionary[StringName, float] = {
 	## The rooms that may take «Колокол» (from t4/bell_from, its floor) that do: ~2 singers a fight on mean.
 	&"t4/bell_room": 0.7,
 	&"t4/rehearsal": 2.0,
+	## A room of this many enemies in its waves and more is a crowded one (the horde always).
+	&"t4/crowd_from": 38.0,
 }
 ## «Колокол»'s three singers.
 const TRIO := 3
@@ -105,3 +107,11 @@ func _before_cap(waves: Array[Array], _path: StringName) -> void:
 	for index in TRIO:
 		(plain[index] as WaveSlot).role = Roles.BELL
 		add(Roles.BELL)
+
+
+## A crowded room (the music's: MusicVariants.crowded): the rehearsal hall, and one of `t4/crowd_from` enemies.
+func _after_cap(waves: Array[Array]) -> void:
+	var enemies := 0
+	for wave: Array in waves:
+		enemies += wave.size()
+	crowded = kind == REHEARSAL or enemies >= roundi(knob(&"t4/crowd_from"))

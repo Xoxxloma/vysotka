@@ -51,6 +51,7 @@ func test_the_caps_by_the_tier_and_the_room() -> bool:
 	check_eq(GATE.most(_room(3), false), 5, "tier 3: five")
 	check_eq(GATE.most(_room(3), true), 10, "the crowded room: ten")
 	check_eq(GATE.most(_room(2), true), 0, "tier 2: no gate")
+	check_eq(GATE.most(_room(4), true), 0, "tier 4: no gate, its crowded rooms (§13.11) as they were composed")
 	check_eq(GATE.most(add_node(Node.new()), false), 0, "no run's director: no gate")
 	return true
 

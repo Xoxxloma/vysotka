@@ -37,8 +37,8 @@ const MACHINE_CLEAR := 0.5
 var port: RoomsPort
 ## The rest's refill made the hero's armour fuller (the rest's caption says it).
 var _armor_filled: bool = false
-## §13.11: the room's waves were composed as a crowded one of tier 3
-## (TierComposer.crowded: the typists' or the dense room) - its music's and TypistGate's cap (WaveDirector.crowded).
+## §13.11: the room's waves were composed as a crowded one (TierComposer.crowded: tier 3's typists' or dense room,
+## tier 4's by its count) - its music's and TypistGate's cap (WaveDirector.crowded).
 var _crowd: bool = false
 ## The room in progress as room_started told it (the director's room_info(), the run's log): its type, place,
 ## waves, marks; null before the first. A room the rooms part does not start sets it whole (set_info), a part adds

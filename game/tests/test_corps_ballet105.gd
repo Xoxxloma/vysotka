@@ -14,6 +14,7 @@ const CORPS_MAX := 9
 const VIOLIN_MAX := 4
 const PIANO_MAX := 2
 const BELL_FROM := 3
+const CROWD_FROM := 38
 
 
 ## Stand-in for the player: a body with Health and a Hurtbox the creep attacks.
@@ -288,4 +289,77 @@ func test_the_rehearsal_hall_doubles_the_corps() -> bool:
 		rehearsal += _count(_compose_all(Tiers.FIGHT, 4, hall, 10800 + n), Roles.CORPS)
 		hall.id = &"t4_pillar_hall_v2"
 	check(float(rehearsal) > float(plain) * 1.3, "more corps in the rehearsal hall: %d against %d" % [rehearsal, plain])
+	return true
+
+
+## `count` enemies in waves of eight.
+static func _rows_of(count: int) -> Array:
+	var rows: Array = []
+	for index: int in count:
+		if index % 8 == 0:
+			rows.append([])
+		(rows[-1] as Array).append({"role": Roles.SHOCK, "elite": false})
+	return rows
+
+
+## §13.11: the room of `count` enemies in the place `layout` is a crowded one.
+static func _is_crowd(count: int, layout: RoomLayout) -> bool:
+	var composer := PalaceForce.new()
+	composer.compose(_rows_of(count), 4, true, Tiers.STAIRS, layout, 10900)
+	return composer.crowded
+
+
+func test_a_crowded_room_by_its_count_and_the_rehearsal_hall() -> bool:
+	var hall := RoomTemplates.make(&"t4_pillar_hall_v2")
+	check(_is_crowd(CROWD_FROM, hall), "§13.11 38 enemies in all its waves: a crowded room")
+	check(not _is_crowd(CROWD_FROM - 1, hall), "37: an ordinary one")
+	_knob(&"t4/crowd_from", 20.0)
+	check(_is_crowd(20, hall), "by the knob")
+	Tuning.remove_modifiers(SOURCE)
+	hall.id = &"t4_rehearsal_hall"
+	check(_is_crowd(8, hall), "the rehearsal hall always")
+	return true
+
+
+## Tier 4 of the run `run_seed` walked by `path` alone: which of its fighting rooms are crowded, by their number.
+func _crowds_on(path: StringName, run_seed: int) -> Array[int]:
+	var director := RunDirector.new()
+	director.run = RunState.start(run_seed)
+	director.run.level = 4
+	director.run.path = path
+	director.ctx.plan = TierPlan.build(run_seed, 4)
+	var out: Array[int] = []
+	for room: int in range(1, director.plan().size() + 1):
+		director.run.room = room
+		var slot: Dictionary = director.plan().rooms[room - 1]
+		var type: StringName = slot["type"]
+		if Tiers.FIGHTING.has(type):
+			var second: bool = slot["second_half"]
+			var rng := director.run.rng(RunState.STREAM_TIER)
+			var pick := TierPlan.pick_room(path, director.run.tier_used, rng, 4)
+			var template: StringName = pick["template"]
+			var mirrored: bool = pick["mirrored"]
+			director.run.tier_used[TierPlan.room_key(template, mirrored)] = true
+			var layout := RoomTemplates.make(template, mirrored)
+			var ordinal := director.services.rooms.fighting_ordinal()
+			var roles := director.services.rooms.workshop_roles(type, layout, director.run.rng(RunState.STREAM_TIER + 9), second)
+			var composer := PalaceForce.new()
+			composer.compose(director.services.rooms.tier_waves(type, second, rng, roles), ordinal, second, path, layout)
+			if composer.crowded:
+				out.append(ordinal)
+		if slot["fork_after"]:
+			var edits := director.plan().plan_fork(room, [path] as Array[StringName], director.run.rng(RunState.STREAM_TIER + 6), 4)
+			director.plan().apply_edit(edits[path])
+	director.free()
+	return out
+
+
+## Every way through «Театр» or «Парадные» has its crowd: a room or two of the tier, never the first.
+func test_each_path_of_the_palace_has_its_crowd() -> bool:
+	_knob(&"run/tiers", 4.0)
+	for path: StringName in [Tiers.STAIRS, Tiers.FLATS]:
+		for run_seed: int in range(1, 21):
+			var crowds := _crowds_on(path, run_seed)
+			check(crowds.size() >= 1 and crowds.size() <= 2, "§13.11 seed %d, %s: a crowded room or two (%s)" % [run_seed, path, crowds])
+			check(not crowds.has(1), "seed %d, %s: not the tier's first" % [run_seed, path])
 	return true

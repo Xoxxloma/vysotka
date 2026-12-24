@@ -228,8 +228,8 @@ func advance(delta: float) -> void:
 ## Rules §8ш.3: the elites still to come with no shield (the snitch's;
 ## RunDirector sets it at a room's start).
 var bare_elites: int = 0
-## The room is a crowded one (TierComposer.crowded: tier 3's typists' or dense room; RunDirector sets it
-## at a room's start) - TypistGate's room cap.
+## The room is a crowded one (TierComposer.crowded; RunDirector sets it at a room's start) - TypistGate's room
+## cap, on tier 3 alone.
 var crowded: bool = false
 ## Rules §8ц.3: the house's guard (a module, &"" none) on
 ## house/guard_share of the creeps, shooters and shock-workers that come.
