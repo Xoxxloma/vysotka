@@ -186,6 +186,8 @@ func _play(scene: Node) -> void:
 	var health: Node = player.get_node(^"Health")
 	var bot: Object = (load("res://tests/soak/soak_bot.gd") as GDScript).new()
 	bot.set(&"_tree", self)
+	# The run's offers (a module's install, its circle) answered as the bot answers them.
+	bot.call(&"_listen_to_offers", director)
 	var states: Dictionary = RUN_LIVE.State
 	if _situation == "route":
 		await _play_route(director, player, waves, arena, drum, health, bot, states)
@@ -208,7 +210,7 @@ func _play(scene: Node) -> void:
 				started = Time.get_ticks_msec()
 			if WORST.has(_situation):
 				_worsen(waves)
-			bot.call(&"_fight", frame, 1.0 / 60.0, player, waves, arena, drum, false)
+			bot.call(&"_fight", frame, 1.0 / 60.0, player, waves, arena, drum)
 		elif fighting and state == "INSTALL":
 			bot.call(&"_release_all")
 			bot.call(&"_answer_install", director, drum)
@@ -217,12 +219,7 @@ func _play(scene: Node) -> void:
 			bot.call(&"_leave", frame, player, arena, director, _seed)
 		elif fighting and state == "CHOOSE":
 			bot.call(&"_release_all")
-			var offered: Array = director.call(&"offered_upgrades")
-			if not offered.is_empty():
-				director.call(&"take_upgrade", offered[0])
-			var augments: Array = director.call(&"offered_augments")
-			if not augments.is_empty():
-				director.call(&"scrap_augments")
+			_choose(director)
 		elif not fighting:
 			if started < 0:
 				started = Time.get_ticks_msec()
@@ -256,7 +253,7 @@ func _play(scene: Node) -> void:
 	_monitors["casts"] = _casts
 	bot.call(&"_release_all")
 	_monitors["fight_state_at_end"] = String(states.find_key(director.get(&"state")))
-	_monitors["layout"] = str((director.call(&"room_info") as Dictionary).get("layout", ""))
+	_monitors["layout"] = str(director.call(&"room_info").get(&"layout"))
 	_monitors["holograms"] = get_nodes_in_group(&"hologram").size() + _count_class(scene, "Hologram")
 	_monitors["breakables"] = get_nodes_in_group(&"breakables").size() + get_nodes_in_group(&"breakable").size()
 
@@ -282,7 +279,7 @@ func _play_route(director: Node, player: Node3D, waves: Node, arena: Node, drum:
 			_rooms.append({
 				"place": place, "t": snappedf(float(Time.get_ticks_usec() - _scene_usec) / 1000000.0, 0.01),
 				"preload": "%d/%d" % [int(preloads.call(&"held")), int(preloads.call(&"asked"))],
-				"layout": str((director.call(&"room_info") as Dictionary).get("layout", "")),
+				"layout": str(director.call(&"room_info").get(&"layout")),
 			})
 		_place_now = place
 		if place == ROUTE_END:
@@ -291,7 +288,7 @@ func _play_route(director: Node, player: Node3D, waves: Node, arena: Node, drum:
 		_state_now = state
 		match state:
 			"FIGHT":
-				bot.call(&"_fight", frame, 1.0 / 60.0, player, waves, arena, drum, false)
+				bot.call(&"_fight", frame, 1.0 / 60.0, player, waves, arena, drum)
 			"INSTALL":
 				bot.call(&"_release_all")
 				bot.call(&"_answer_install", director, drum)
@@ -304,21 +301,28 @@ func _play_route(director: Node, player: Node3D, waves: Node, arena: Node, drum:
 					bot.call(&"_leave", frame, player, arena, director, _seed)
 			"PREPARE":
 				bot.call(&"_release_all")
-				director.call(&"skip_shop")
+				director.get(&"services").get(&"purchases").call(&"skip_shop")
 			"CHOOSE":
 				bot.call(&"_release_all")
-				var offered: Array = director.call(&"offered_upgrades")
-				if not offered.is_empty():
-					director.call(&"take_upgrade", offered[0])
-				var augments: Array = director.call(&"offered_augments")
-				if not augments.is_empty():
-					director.call(&"scrap_augments")
+				_choose(director)
 			_:
 				bot.call(&"_release_all")
 		if _measured_sec >= _seconds or frame > 60 * 60 * 10:
 			printerr("BENCH: the route not done in time (%s, %s)" % [place, state])
 			break
 	_measuring = false
+
+
+## A choice of cards (§8б.13, §8б.7) by the rewards' service: the first upgrade, the
+## augmentations to scrap (the storekeeper's exchange, with no «В ЛОМ», left).
+func _choose(director: Node) -> void:
+	var rewards: Object = director.get(&"services").get(&"rewards")
+	var offered: Array = rewards.call(&"offered_upgrades")
+	if not offered.is_empty():
+		rewards.call(&"take_upgrade", offered[0])
+	var augments: Array = rewards.call(&"offered_augments")
+	if not augments.is_empty() and not rewards.call(&"scrap_augments"):
+		rewards.call(&"leave_augments")
 
 
 ## Plan 26, А7: the worst case's frame - one enemy made an elite once, a chamber
