@@ -34,6 +34,9 @@ chief.tscn role=chief loader/lift_damage own=0 tier=1
 chief.tscn role=chief loader/thrust_damage own=0 tier=1
 chief.tscn role=chief nomen/damage own=0 tier=1
 chief.tscn role=chief nomen/spin_damage own=0 tier=1
+conductor.tscn role=conductor conductor/cadence_damage own=1 tier=0
+conductor.tscn role=conductor conductor/forte_damage own=1 tier=0
+conductor.tscn role=conductor conductor/lunge_damage own=1 tier=0
 corps_ballet.tscn role=corps_ballet corps/damage own=0 tier=1
 corps_ballet.tscn role=corps_ballet creep/damage own=0 tier=1
 courier.tscn role=courier courier/damage own=1 tier=1

@@ -12,8 +12,14 @@ func on_begun(_took: bool) -> void:
 
 
 func on_spawned(boss: Actor) -> void:
-	if boss is Conductor:
-		port.watch_scrap(boss)
+	var conductor := boss as Conductor
+	if conductor == null:
+		return
+	var size := port.arena.layout.size
+	var middle := port.arena.global_position
+	var podium := port.arena.to_global(Vector3(PalaceRooms.PODIUM.x, 0.0, PalaceRooms.PODIUM.y))
+	conductor.take_stage(Rect2(Vector2(middle.x, middle.z) - size * 0.5, size), podium)
+	port.watch_scrap(conductor)
 
 
 ## His blow wherever it lands: each carries him as its source, one that outlived him its tag.
