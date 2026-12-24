@@ -75,8 +75,10 @@ func test_a_levels_rows_name_what_the_game_has() -> bool:
 			var first: StringName = def.first.get(path, &"")
 			check(not pool.is_empty(), "%s: places on %s" % [at, path])
 			check(first == &"" or pool.has(first), "%s: the first place on %s one of its pool" % [at, path])
-	check_eq(Tiers.def(3).decrees_apart, false, "§8яэ.3: tier 3's decrees any ordinary room")
-	check_eq(Tiers.def(2).decrees_apart and Tiers.def(4).decrees_apart, true, "§8ям.1: apart elsewhere")
+	for level: int in [3, 4]:
+		check_eq(Tiers.def(level).decrees_apart, false, "§8яэ.3: tier %d's decrees any ordinary room" % level)
+	for level: int in [1, 2]:
+		check_eq(Tiers.def(level).decrees_apart, true, "§8ям.1: tier %d's apart" % level)
 	return true
 
 

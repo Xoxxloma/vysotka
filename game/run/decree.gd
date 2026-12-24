@@ -170,7 +170,7 @@ static func per_tier(tier: int) -> int:
 
 
 ## §8ям.1: no two decrees in a row, never the tier's first fighting room - but on
-## tier 3 (§8яэ.3: «почти каждая комната» - every ordinary fighting room may: TierDef.decrees_apart).
+## tiers 3-4 (§8яэ.3: «почти каждая комната» - every ordinary fighting room may: TierDef.decrees_apart).
 static func apart(tier: int) -> bool:
 	return Tiers.def(tier).decrees_apart
 

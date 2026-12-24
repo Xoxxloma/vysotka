@@ -76,6 +76,20 @@ func test_a_run_repeats_none_till_the_set_is_out() -> bool:
 	return true
 
 
+## §8яэ.3: the institution's number is the rule of its tiers, not their luck: nine ways in ten through tier 4 have it
+## whole, whatever tier 3 took of the set.
+func test_the_last_tier_has_its_number() -> bool:
+	var whole := 0
+	var ways := 0
+	for n in SEEDS:
+		var before := TierPlan.paths_of(SEED_BASE + n, 3)
+		for way in TierPlan.paths_of(SEED_BASE + n, 4, true, 2, _ids(before[n % before.size()])):
+			ways += 1
+			whole += 1 if _ids(way).size() == Decree.per_tier(4) else 0
+	check(ways > 0 and whole * 10 >= ways * 9, "%d of %d ways through tier 4 with its whole number" % [whole, ways])
+	return true
+
+
 ## A set all but out: the tier takes what is left of it first, then the ones the run had.
 func test_a_set_out_begins_again() -> bool:
 	var ids := Decree.open_on(2)
