@@ -156,9 +156,13 @@ func set_room(arena: Arena, target: Node3D = null) -> void:
 		_target = target
 
 
-## Removes living enemies and forgets the room (restart, next room), its crowded mark too. Emits nothing.
-func stop() -> void:
+## Removes living enemies but `staying` (it goes with the next _forget) and forgets the room (restart, next room), its
+## crowded mark too. Emits nothing.
+func stop(staying: Actor = null) -> void:
+	_alive.erase(staying)
 	_forget()
+	if staying != null:
+		_out_of_count.append(staying)
 	crowded = false
 
 

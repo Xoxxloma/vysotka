@@ -149,6 +149,8 @@ func test_a_new_boss_is_told_how_its_last_fight_ended() -> bool:
 	var pause := Tuning.f(&"bosses/last_word_sec", 0.0)
 	check(pause > 0.0 and ends.size() == 1 and is_equal_approx(ends[0].last_word_sec, pause), "the static told to wait for it")
 	check(room.said_for > pause, "and it stays on past the wait")
+	check(is_instance_valid(room.speaker) and not room.speaker.is_queued_for_deletion(), "the one speaking stays by him")
+	check(director.ctx.waves.get_enemies().is_empty(), "the waves are over")
 	# The hero lost: twice the same outcome, never the same line twice running; the menu changes nothing.
 	director = await _next_run(director)
 	var first := _called().line

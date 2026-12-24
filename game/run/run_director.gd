@@ -966,10 +966,10 @@ func _on_player_died(hit: HitInfo) -> void:
 	if state == State.DEAD or state == State.VICTORY or run == null:
 		return
 	services.endings.blame(hit)
-	services.bosses.hero_fell()
+	var speaker := services.bosses.hero_fell()
 	# §8яю.2: before the run closes - the summary and the log hear of a tier's alarm fallen.
 	services.alarm.death(run)
-	ctx.waves.stop()
+	ctx.waves.stop(speaker)
 	_end_run(false)
 
 

@@ -129,15 +129,17 @@ func _note_fight(by_hero: bool) -> void:
 		MEMORY.note(port.live.run, _room.def, by_hero, _room.mark())
 
 
-## The hero died: in a boss's fight it is lost to the boss, who says its word over him.
-func hero_fell() -> void:
+## The hero died: in a boss's fight it is lost to the boss, who says its word over him - the one speaking (null none).
+func hero_fell() -> Actor:
 	if _room == null or not _fighting():
-		return
+		return null
 	_note_fight(false)
 	var pause := maxf(Tuning.f(&"bosses/last_word_sec", TUNING[&"bosses/last_word_sec"]), 0.0)
 	var key := MEMORY.line(_room.def, BossDef.KILL, _room.mark())
-	if key != &"" and _room.speak(Strings.of(key), pause + WORD_UNDER_STATIC):
+	var speaker := _room.speak(Strings.of(key), pause + WORD_UNDER_STATIC) if key != &"" else null
+	if speaker != null:
 		last_word_sec = pause
+	return speaker
 
 
 ## §8у.14: the room's enemies besides its boss's body - alive (under their mark too) or still to come in (everyone

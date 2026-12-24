@@ -95,9 +95,10 @@ func mark() -> StringName:
 	return &""
 
 
-## §8ц.9: its boss says `text` for `seconds` over the hero it has just felled; false - nobody here to say it.
-func speak(_text: String, _seconds: float) -> bool:
-	return false
+## §8ц.9: its boss says `text` for `seconds` over the hero it has just felled: its body, that stays in the room
+## while the rest of it goes; null - nobody here to say it.
+func speak(_text: String, _seconds: float) -> Actor:
+	return null
 
 
 ## Its boss's body while it stands (the roof's core); null none it keeps.

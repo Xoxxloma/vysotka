@@ -7,13 +7,16 @@ const MARK := &"left"
 ## What it said over the hero it felled, and for how long.
 var said: String = ""
 var said_for: float = 0.0
+## Its body as it said it.
+var speaker: Actor
 
 
 func mark() -> StringName:
 	return MARK
 
 
-func speak(text: String, seconds: float) -> bool:
+func speak(text: String, seconds: float) -> Actor:
 	said = text
 	said_for = seconds
-	return true
+	speaker = port.waves.get_enemies()[0] as Actor
+	return speaker
