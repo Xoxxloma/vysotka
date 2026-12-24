@@ -108,7 +108,7 @@ func boss_waves() -> Array:
 	return [[{"role": def.role, "elite": false}]]
 
 
-## A stand-in's horde where no boss fights (§8с.1, §8с.12): the tier's horde waves (its second half, the path's
+## A stand-in's horde where no boss fights (§8с.1): the tier's horde waves (its second half, the path's
 ## creeps, its density) by the ways in, timed - as tier 1's tables make them (stand_in_roles gives them the tier's).
 func stand_in_rows(rng: RandomNumberGenerator) -> Array:
 	by_ways_in = true
@@ -116,10 +116,6 @@ func stand_in_rows(rng: RandomNumberGenerator) -> Array:
 	return TierPlan.waves_of(Tiers.HORDE, true, true, port.run.path, TierPlan.elite_role(true, rng), [], port.run.level)
 
 
-## The stand-in's `rows` with the tier's roles: its own (TierForce), or tier 2's workers (§8яв.2) past tier 1.
+## The stand-in's `rows` with the tier's roles: tier 2's workers (§8яв.2) past tier 1.
 func stand_in_roles(rows: Array) -> Array:
-	var level := port.run.level
-	var path := port.run.path
-	if TierForce.own(level, path):
-		return TierForce.stand_in(rows, level, path, port.arena.layout if port.arena != null else null)
-	return rows if Tiers.def(level).base else Workforce.swap(rows)
+	return rows if Tiers.def(port.run.level).base else Workforce.swap(rows)

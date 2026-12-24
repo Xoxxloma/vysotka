@@ -16,6 +16,8 @@ const FIGHT_IDS: Array[StringName] = HOUSE.FIGHT_IDS + CORRIDOR + PlaceRooms.IDS
 const OWN_FIGHT_IDS: Array[StringName] = WorkshopRooms.IDS + OfficeRooms.IDS + PalaceRooms.IDS
 ## The auditorium's own look (RoomLayout.look: its stage, curtain and hall).
 const AUDITORIUM_LOOK := "res://art/auditorium_look.gd"
+## The Conductor's stage's own look (its podium, the line, the backdrop, the footlights and the hall).
+const BOSS_STAGE_LOOK := "res://art/boss_stage_look.gd"
 
 ## Families added at run time (add(): a test's own form), taken out by remove() - each a row of _families(), and
 ## whether its forms are fight forms.
@@ -34,6 +36,7 @@ static func _families() -> Array[Array]:
 		[WorkshopRooms.IDS, WorkshopRooms.make, ""],
 		[OfficeRooms.IDS + [OfficeRooms.BOSS_HALL], OfficeRooms.make, ""],
 		[PalaceRooms.IDS, PalaceRooms.make, AUDITORIUM_LOOK],
+		[[PalaceRooms.BOSS_STAGE], PalaceRooms.make_stage, BOSS_STAGE_LOOK],
 	]
 	out.append_array(_registered)
 	return out

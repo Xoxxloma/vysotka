@@ -22,7 +22,7 @@ const GILT_VALUE := 0.55
 
 
 func _places() -> Array[StringName]:
-	var out: Array[StringName] = [RoomTemplates.T4_BOSS]
+	var out: Array[StringName] = []
 	for path: StringName in [RoomTemplates.PATH_STAIRS, RoomTemplates.PATH_FLATS]:
 		for id: StringName in RoomTemplates.tier_pool(path, 4):
 			# The forms of tier 1's (a room of its own lays its own).

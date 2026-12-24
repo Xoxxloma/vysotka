@@ -517,7 +517,7 @@ static func _layout_ids() -> Array[StringName]:
 			for id in RoomTemplates.tier_pool(path, tier):
 				if not out.has(id):
 					out.append(id)
-	for id: StringName in [PlaceKit.TIER_REST, RoomTemplates.TIER_BOSS, RoomTemplates.T4_BOSS, RoomTemplates.T3_CHIEF_ROOM, RoomTemplates.BASEMENT, RoomTemplates.LOBBY, RoomTemplates.STAIRWAY, RoomTemplates.ROOF]:
+	for id: StringName in [PlaceKit.TIER_REST, RoomTemplates.TIER_BOSS, TierDef.boss_def(TierDef.CONDUCTOR).arena, RoomTemplates.T3_CHIEF_ROOM, RoomTemplates.BASEMENT, RoomTemplates.LOBBY, RoomTemplates.STAIRWAY, RoomTemplates.ROOF]:
 		if not out.has(id):
 			out.append(id)
 	return out

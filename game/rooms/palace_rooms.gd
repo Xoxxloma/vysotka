@@ -6,6 +6,18 @@ extends RefCounted
 
 const AUDITORIUM := &"auditorium"
 const IDS: Array[StringName] = [AUDITORIUM]
+## The Conductor's stage «t4_boss_stage» (tier4.md §1.19): his room only, never in IDS (no fight of the tier's there).
+const BOSS_STAGE := &"boss_stage"
+## The rooms whose doors stay where they are laid (Palace.dress).
+const OWN_WAYS_OUT: Array[StringName] = [AUDITORIUM, BOSS_STAGE]
+## His stage's floor, the hero's place by the near wall; the podium (a flat marble round, walked on): its middle and
+## its radius; the chandeliers, hung for good, off the middle line.
+const BOSS_STAGE_SIZE := Vector2(24.0, 18.0)
+const BOSS_STAGE_SPAWN := Vector2(0.0, 7.2)
+const PODIUM := Vector2(0.0, -5.0)
+const PODIUM_RADIUS := 1.3
+const BOSS_STAGE_CHANDELIERS: Array[Vector2] = [Vector2(-6.5, 1.0), Vector2(6.5, 1.0)]
+const BOSS_STAGE_DOORS: Array[Vector2] = [Vector2(-12.0, 4.0), Vector2(12.0, 4.0)]
 const SIZE := Vector2(28.0, 20.0)
 const SPAWN := Vector2(0.0, 8.6)
 ## The stage's obstacle (no fight on it; the look's) and its rect: a strip by the far wall.
@@ -69,6 +81,21 @@ static func make(form: StringName, mirrored: bool = false) -> RoomLayout:
 	layout.add_thing(RoomThings.FOOTLIGHTS, {"from": lights[0], "to": lights[1], "inward": lights[2], "live": lights[3]})
 	for spot in chandeliers(layout):
 		layout.add_thing(RoomThings.CHANDELIER, {"at": spot["at"], "order": spot["order"]})
+	return layout
+
+
+## A fresh layout of the Conductor's stage (its one form, given by RoomForms): an even marble floor with nothing on
+## it, one spawn point - the podium, two ways out in the side walls; no shaft, no pit, no hazard.
+static func make_stage(form: StringName, mirrored: bool = false) -> RoomLayout:
+	var layout := PlaceKit.blank(BOSS_STAGE_SIZE, BOSS_STAGE_SPAWN, [PODIUM] as Array[Vector2])
+	layout.id = form
+	layout.calm_floor = true
+	layout.doors = PackedVector2Array(BOSS_STAGE_DOORS)
+	layout.floor_patches = [{"rect": layout.bounds(), "surface": "palace_marble", "whole": true}] as Array[Dictionary]
+	layout.neon = false
+	if mirrored:
+		PlaceKit.mirror(layout)
+	PropScale.grow(layout)
 	return layout
 
 

@@ -23,8 +23,8 @@ static func dress(layout: RoomLayout, form: StringName, _picks: AssemblyPicks, s
 		DRESS.redress(layout)
 	else:
 		DRESS.redress_own(layout)
-	# The palace's own rooms keep their own ways out (the auditorium: no door on its far wall, the stage).
-	if not PalaceRooms.IDS.has(form):
+	# The palace's own rooms keep their own ways out (no door on the far wall: the auditorium's stage, the backdrop).
+	if not PalaceRooms.OWN_WAYS_OUT.has(form):
 		DOOR_SPREAD.spread_doors(layout, spread)
 	if on_form:
 		DRESS.fill_places(layout, seed)

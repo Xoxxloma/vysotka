@@ -51,6 +51,14 @@ chief.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.80
 chief.tscn ./Visual Node3D
 chief.tscn ./Visual/Look Node3D script=nomenklatura_look.gd
 chief.tscn ./Visual/Mesh MeshInstance3D
+conductor.tscn . CharacterBody3D script=conductor.gd layer=4 mask=7
+conductor.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=2.000
+conductor.tscn ./Health Node script=health.gd
+conductor.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+conductor.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=2.000
+conductor.tscn ./Visual Node3D
+conductor.tscn ./Visual/Look Node3D script=conductor_look.gd
+conductor.tscn ./Visual/Mesh MeshInstance3D
 copier.tscn . CharacterBody3D script=copier.gd layer=4 mask=7
 copier.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.450 h=1.900
 copier.tscn ./Health Node script=health.gd

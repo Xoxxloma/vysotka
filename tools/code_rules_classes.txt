@@ -74,6 +74,7 @@ ClassicPlan
 Columns
 ComicBook
 ComicPlayer
+Conductor
 Conveyor
 Copier
 CopierLook

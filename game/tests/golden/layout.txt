@@ -2697,6 +2697,38 @@ t4_auditorium/n/s7 panels=[] pipes=[] barrels=[] gas=[]
 t4_auditorium/n/s7 shaft=[(9.000,-10.000) (3.000,3.000)] pit= hatches=[] drops=[[(-9.000,-7.500) (4.000,2.000)] [(5.000,-7.500) (4.000,2.000)]]
 t4_auditorium/n/s7 spare_junk=[] taken_tube=-1
 t4_auditorium/n/s7 spawn=(0.000,8.600) enemy_spawns=[(-5.500,-3.500) (5.500,-3.500) (-11.000,1.750) (11.000,1.750) (-3.000,3.500) (3.000,3.500)]
+t4_boss_stage/m/s1 belts=[] presses=[]
+t4_boss_stage/m/s1 doors=[(12.000,4.000) (-12.000,4.000)] side_doors=[]
+t4_boss_stage/m/s1 entries=[] kinds=[]
+t4_boss_stage/m/s1 id=t4_boss_stage_mirrored size=(24.000,18.000) surface=tiles exit=door railings=1 neon=0 themes=[] ways_at_once=0
+t4_boss_stage/m/s1 panels=[] pipes=[] barrels=[] gas=[]
+t4_boss_stage/m/s1 shaft=[(0.000,0.000) (0.000,0.000)] pit= hatches=[] drops=[]
+t4_boss_stage/m/s1 spare_junk=[] taken_tube=-1
+t4_boss_stage/m/s1 spawn=(0.000,7.200) enemy_spawns=[(0.000,-5.000)]
+t4_boss_stage/m/s7 belts=[] presses=[]
+t4_boss_stage/m/s7 doors=[(12.000,4.000) (-12.000,4.000)] side_doors=[]
+t4_boss_stage/m/s7 entries=[] kinds=[]
+t4_boss_stage/m/s7 id=t4_boss_stage_mirrored size=(24.000,18.000) surface=tiles exit=door railings=1 neon=0 themes=[] ways_at_once=0
+t4_boss_stage/m/s7 panels=[] pipes=[] barrels=[] gas=[]
+t4_boss_stage/m/s7 shaft=[(0.000,0.000) (0.000,0.000)] pit= hatches=[] drops=[]
+t4_boss_stage/m/s7 spare_junk=[] taken_tube=-1
+t4_boss_stage/m/s7 spawn=(0.000,7.200) enemy_spawns=[(0.000,-5.000)]
+t4_boss_stage/n/s1 belts=[] presses=[]
+t4_boss_stage/n/s1 doors=[(-12.000,4.000) (12.000,4.000)] side_doors=[]
+t4_boss_stage/n/s1 entries=[] kinds=[]
+t4_boss_stage/n/s1 id=t4_boss_stage size=(24.000,18.000) surface=tiles exit=door railings=1 neon=0 themes=[] ways_at_once=0
+t4_boss_stage/n/s1 panels=[] pipes=[] barrels=[] gas=[]
+t4_boss_stage/n/s1 shaft=[(0.000,0.000) (0.000,0.000)] pit= hatches=[] drops=[]
+t4_boss_stage/n/s1 spare_junk=[] taken_tube=-1
+t4_boss_stage/n/s1 spawn=(0.000,7.200) enemy_spawns=[(0.000,-5.000)]
+t4_boss_stage/n/s7 belts=[] presses=[]
+t4_boss_stage/n/s7 doors=[(-12.000,4.000) (12.000,4.000)] side_doors=[]
+t4_boss_stage/n/s7 entries=[] kinds=[]
+t4_boss_stage/n/s7 id=t4_boss_stage size=(24.000,18.000) surface=tiles exit=door railings=1 neon=0 themes=[] ways_at_once=0
+t4_boss_stage/n/s7 panels=[] pipes=[] barrels=[] gas=[]
+t4_boss_stage/n/s7 shaft=[(0.000,0.000) (0.000,0.000)] pit= hatches=[] drops=[]
+t4_boss_stage/n/s7 spare_junk=[] taken_tube=-1
+t4_boss_stage/n/s7 spawn=(0.000,7.200) enemy_spawns=[(0.000,-5.000)]
 t4_corridor_l/m/s1 belts=[] presses=[]
 t4_corridor_l/m/s1 doors=[(0.000,-12.000) (3.500,-12.000) (12.500,-12.000)] side_doors=[(15.000,-10.000)]
 t4_corridor_l/m/s1 entries=[(15.000,6.000) (7.000,2.500) (6.500,-12.000) (-15.000,-7.000)] kinds=[door door vent door]
@@ -2969,62 +3001,6 @@ t4_gallery_v2/n/s7 panels=[(-7.000,-8.000)] pipes=[] barrels=[] gas=[]
 t4_gallery_v2/n/s7 shaft=[(12.000,-8.000) (3.000,3.000)] pit= hatches=[] drops=[[(-18.000,6.000) (36.000,2.000)] [(-6.500,3.000) (3.000,3.000)] [(8.500,3.500) (2.000,2.500)]]
 t4_gallery_v2/n/s7 spare_junk=[] taken_tube=-1
 t4_gallery_v2/n/s7 spawn=(0.000,4.500) enemy_spawns=[(-10.500,-3.500) (-4.000,-4.500) (4.000,-3.500) (16.000,-2.500) (14.000,2.500) (-15.000,2.000)]
-t4_pillar_hall/m/s1 belts=[] presses=[]
-t4_pillar_hall/m/s1 doors=[(0.000,-10.000) (3.500,-10.000)] side_doors=[]
-t4_pillar_hall/m/s1 entries=[(-15.000,6.500) (15.000,-7.500) (10.500,-10.000) (-8.000,10.000)] kinds=[chute door vent front]
-t4_pillar_hall/m/s1 id=t4_pillar_hall_mirrored size=(30.000,20.000) surface=tiles exit=door railings=1 neon=0 themes=[] ways_at_once=0
-t4_pillar_hall/m/s1 obstacle 00 [(10.500,-5.000) (2.500,2.500)] pillar break=bearing
-t4_pillar_hall/m/s1 obstacle 01 [(-13.000,-5.000) (2.500,2.500)] pillar break=bearing
-t4_pillar_hall/m/s1 obstacle 02 [(10.500,2.500) (2.500,2.500)] pillar break=bearing
-t4_pillar_hall/m/s1 obstacle 03 [(-13.000,2.500) (2.500,2.500)] pillar break=bearing
-t4_pillar_hall/m/s1 obstacle 04 [(5.000,-7.500) (2.500,2.500)] pillar break=bearing
-t4_pillar_hall/m/s1 obstacle 05 [(-7.500,-7.500) (2.500,2.500)] pillar break=bearing
-t4_pillar_hall/m/s1 panels=[] pipes=[(-5.000,-10.000)] barrels=[] gas=[]
-t4_pillar_hall/m/s1 shaft=[(-13.350,-10.000) (3.000,3.000)] pit= hatches=[[(-15.000,-0.750) (1.500,1.500)]] drops=[]
-t4_pillar_hall/m/s1 spare_junk=[] taken_tube=-1
-t4_pillar_hall/m/s1 spawn=(0.000,8.000) enemy_spawns=[(0.000,-6.500) (9.000,-1.000) (-9.000,-1.000) (4.000,2.000) (-4.000,2.000) (11.000,-8.500) (-12.000,8.000)]
-t4_pillar_hall/m/s7 belts=[] presses=[]
-t4_pillar_hall/m/s7 doors=[(0.000,-10.000) (3.500,-10.000)] side_doors=[]
-t4_pillar_hall/m/s7 entries=[(-15.000,6.500) (15.000,-7.500) (10.500,-10.000) (-8.000,10.000)] kinds=[chute door vent front]
-t4_pillar_hall/m/s7 id=t4_pillar_hall_mirrored size=(30.000,20.000) surface=tiles exit=door railings=1 neon=0 themes=[] ways_at_once=0
-t4_pillar_hall/m/s7 obstacle 00 [(10.500,-5.000) (2.500,2.500)] pillar break=bearing
-t4_pillar_hall/m/s7 obstacle 01 [(-13.000,-5.000) (2.500,2.500)] pillar break=bearing
-t4_pillar_hall/m/s7 obstacle 02 [(10.500,2.500) (2.500,2.500)] pillar break=bearing
-t4_pillar_hall/m/s7 obstacle 03 [(-13.000,2.500) (2.500,2.500)] pillar break=bearing
-t4_pillar_hall/m/s7 obstacle 04 [(5.000,-7.500) (2.500,2.500)] pillar break=bearing
-t4_pillar_hall/m/s7 obstacle 05 [(-7.500,-7.500) (2.500,2.500)] pillar break=bearing
-t4_pillar_hall/m/s7 panels=[] pipes=[(-5.000,-10.000)] barrels=[] gas=[]
-t4_pillar_hall/m/s7 shaft=[(-13.350,-10.000) (3.000,3.000)] pit= hatches=[[(-15.000,-0.750) (1.500,1.500)]] drops=[]
-t4_pillar_hall/m/s7 spare_junk=[] taken_tube=-1
-t4_pillar_hall/m/s7 spawn=(0.000,8.000) enemy_spawns=[(0.000,-6.500) (9.000,-1.000) (-9.000,-1.000) (4.000,2.000) (-4.000,2.000) (11.000,-8.500) (-12.000,8.000)]
-t4_pillar_hall/n/s1 belts=[] presses=[]
-t4_pillar_hall/n/s1 doors=[(0.000,-10.000) (-3.500,-10.000)] side_doors=[]
-t4_pillar_hall/n/s1 entries=[(-15.000,6.500) (15.000,7.500) (-12.000,-10.000) (-13.000,10.000) (4.500,10.000)] kinds=[chute door vent front front]
-t4_pillar_hall/n/s1 id=t4_pillar_hall size=(30.000,20.000) surface=tiles exit=door railings=1 neon=0 themes=[] ways_at_once=0
-t4_pillar_hall/n/s1 obstacle 00 [(-13.000,-5.000) (2.500,2.500)] pillar break=bearing
-t4_pillar_hall/n/s1 obstacle 01 [(10.500,-5.000) (2.500,2.500)] pillar break=bearing
-t4_pillar_hall/n/s1 obstacle 02 [(-13.000,2.500) (2.500,2.500)] pillar break=bearing
-t4_pillar_hall/n/s1 obstacle 03 [(10.500,2.500) (2.500,2.500)] pillar break=bearing
-t4_pillar_hall/n/s1 obstacle 04 [(-7.500,-7.500) (2.500,2.500)] pillar break=bearing
-t4_pillar_hall/n/s1 obstacle 05 [(5.000,-7.500) (2.500,2.500)] pillar break=bearing
-t4_pillar_hall/n/s1 panels=[(15.000,0.500)] pipes=[(3.500,-10.000)] barrels=[] gas=[]
-t4_pillar_hall/n/s1 shaft=[(10.350,-10.000) (3.000,3.000)] pit= hatches=[[(-15.000,-1.250) (1.500,1.500)]] drops=[]
-t4_pillar_hall/n/s1 spare_junk=[] taken_tube=-1
-t4_pillar_hall/n/s1 spawn=(0.000,8.000) enemy_spawns=[(0.000,-6.500) (-9.000,-1.000) (9.000,-1.000) (-4.000,2.000) (4.000,2.000) (-11.000,-8.500) (12.000,8.000)]
-t4_pillar_hall/n/s7 belts=[] presses=[]
-t4_pillar_hall/n/s7 doors=[(0.000,-10.000) (-3.500,-10.000)] side_doors=[]
-t4_pillar_hall/n/s7 entries=[(-15.000,6.500) (15.000,7.500) (-12.000,-10.000) (-13.000,10.000) (4.500,10.000)] kinds=[chute door vent front front]
-t4_pillar_hall/n/s7 id=t4_pillar_hall size=(30.000,20.000) surface=tiles exit=door railings=1 neon=0 themes=[] ways_at_once=0
-t4_pillar_hall/n/s7 obstacle 00 [(-13.000,-5.000) (2.500,2.500)] pillar break=bearing
-t4_pillar_hall/n/s7 obstacle 01 [(10.500,-5.000) (2.500,2.500)] pillar break=bearing
-t4_pillar_hall/n/s7 obstacle 02 [(-13.000,2.500) (2.500,2.500)] pillar break=bearing
-t4_pillar_hall/n/s7 obstacle 03 [(10.500,2.500) (2.500,2.500)] pillar break=bearing
-t4_pillar_hall/n/s7 obstacle 04 [(-7.500,-7.500) (2.500,2.500)] pillar break=bearing
-t4_pillar_hall/n/s7 obstacle 05 [(5.000,-7.500) (2.500,2.500)] pillar break=bearing
-t4_pillar_hall/n/s7 panels=[(15.000,0.500)] pipes=[(3.500,-10.000)] barrels=[] gas=[]
-t4_pillar_hall/n/s7 shaft=[(10.350,-10.000) (3.000,3.000)] pit= hatches=[[(-15.000,-1.250) (1.500,1.500)]] drops=[]
-t4_pillar_hall/n/s7 spare_junk=[] taken_tube=-1
-t4_pillar_hall/n/s7 spawn=(0.000,8.000) enemy_spawns=[(0.000,-6.500) (-9.000,-1.000) (9.000,-1.000) (-4.000,2.000) (4.000,2.000) (-11.000,-8.500) (12.000,8.000)]
 t4_pillar_hall_v2/m/s1 belts=[] presses=[]
 t4_pillar_hall_v2/m/s1 doors=[(0.000,-10.000) (3.500,-10.000) (-3.500,-10.000)] side_doors=[(-14.000,-3.500)]
 t4_pillar_hall_v2/m/s1 entries=[(14.000,4.000) (11.000,-10.000) (-14.000,6.000) (-8.000,10.000)] kinds=[door vent door front]

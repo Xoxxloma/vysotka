@@ -72,6 +72,8 @@ art/house_guard_mark.gd | enemy
 enemies/brigade_worker.gd | bosses
 enemies/house_core.gd | bosses
 enemies/roof_*.gd | bosses
+# tier 4's boss the Conductor and his parts
+enemies/conductor.gd enemies/conductor_*.gd | bosses | module Conductor
 # tier 3's Host and his studio: his antennas, the hero's copies and their drum and casts
 enemies/host.gd enemies/host_*.gd enemies/copy_drum.gd enemies/copy_casts.gd | bosses
 * | kinds

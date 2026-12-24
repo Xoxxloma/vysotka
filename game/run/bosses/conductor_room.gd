@@ -1,0 +1,39 @@
+## Tier 4's boss's room (tier4.md §1.19): the Conductor alone on his stage, his draws the run's, his phases paid in
+## scrap as they come.
+extends BossRoom
+
+
+func waves(_rng: RandomNumberGenerator) -> Array:
+	return boss_waves()
+
+
+func on_begun(_took: bool) -> void:
+	port.seed_bodies()
+
+
+func on_spawned(boss: Actor) -> void:
+	if boss is Conductor:
+		port.watch_scrap(boss)
+
+
+## His blow wherever it lands: each carries him as its source, one that outlived him its tag.
+func killer_kind(hit: HitInfo, _its_tier: bool, _here: bool) -> String:
+	var his := is_instance_valid(hit.source) and hit.source is Conductor
+	return String(def.id) if his or String(hit.tag).begins_with("conductor") else ""
+
+
+## He goes away where he fell: his trophy waits for it.
+func trophy_waits_for() -> Node:
+	return _falling()
+
+
+func trophy_spot() -> Vector3:
+	var falling := _falling()
+	return Flat.of(falling.global_position) if falling != null else super()
+
+
+func _falling() -> Conductor:
+	for node: Node in port.waves.get_children() if port.waves != null else []:
+		if node is Conductor and not node.is_queued_for_deletion():
+			return node as Conductor
+	return null

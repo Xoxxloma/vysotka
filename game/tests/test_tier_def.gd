@@ -68,7 +68,7 @@ func test_a_levels_rows_name_what_the_game_has() -> bool:
 			var line := StringName("HOUSE_PATH_" + str(def.house_paths[path]))
 			check(Strings.of(line) != String(line), "%s: the house's line %s" % [at, line])
 		check(Roles.of(def.auditor) != null and Roles.of(def.heavy) != null, at + ": its auditor and its heavy roles")
-		check([TierDef.TRIO, TierDef.BRIGADE, TierDef.KADROVIK, TierDef.T4_STUB, TierDef.ROOF_BOSS].has(def.boss.id), at + ": its boss")
+		check([TierDef.TRIO, TierDef.BRIGADE, TierDef.KADROVIK, TierDef.CONDUCTOR, TierDef.ROOF_BOSS].has(def.boss.id), at + ": its boss")
 		check(def.prefix == "" if def.base else ["t2_", "t3_", "t4_"].has(def.prefix), at + ": its places' prefix")
 		for path: StringName in Tiers.PATHS:
 			var pool: Array = def.pools.get(path, [])
@@ -83,7 +83,7 @@ func test_a_levels_rows_name_what_the_game_has() -> bool:
 
 
 ## Each boss is one BossDef row (docs/engineering.md §14 П4, П11): its keys checked, its room's rules a BossRoom
-## script, its body's scene there (the stand-in's none), its trophies the drum's trophies of that boss (§8щ.1).
+## script, its body's scene there its trophies the drum's trophies of that boss (§8щ.1).
 func test_each_boss_is_a_def_with_its_room() -> bool:
 	for id: StringName in TierDef.BOSSES:
 		var row: Dictionary = TierDef.BOSSES[id]

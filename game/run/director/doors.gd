@@ -323,7 +323,7 @@ func announce_intruder() -> void:
 
 ## Rules §8р.1: the notices' set of the room in progress (TierDef.board_*) - the stairs between
 ## the tiers (room 0 from tier 2 on), the boss's room (BossDef.board), a tier's rooms (tier 1's with no run). §8яэ.1-4
-## tier 3's (the Kadrovik's BOSS3), tier 4's (its stub's, «заглушка» on every line),
+## tier 3's (the Kadrovik's BOSS3), tier 4's (the Conductor's BOSS4),
 ## §8ф.3 the spire's on the roof past its stairs.
 func board_set() -> StringName:
 	var run := port.live.run

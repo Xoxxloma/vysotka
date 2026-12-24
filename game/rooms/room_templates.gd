@@ -49,8 +49,6 @@ const ONCE_A_TIER: Array[StringName] = [&"t2_shaft_room", &"t2_sewing_hall"]
 const NO_MACHINES: Array[StringName] = [&"t2_sewing_hall"]
 ## The room of «Начальник отдела» - the meeting hall (the open floor of its pinball).
 const T3_CHIEF_ROOM := &"t3_meeting_hall"
-## Tier 4's boss's room: tier 1's pillar hall set as the palace (tier 2's boss room's form).
-const T4_BOSS := &"t4_pillar_hall"
 
 
 ## The place `path` gives first on `tier` while it is free (TierDef.first); &"" for none.

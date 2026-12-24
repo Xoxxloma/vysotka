@@ -172,7 +172,7 @@ static func _cell(text: String) -> String:
 	return text
 
 
-## The bosses' rooms in order: {tier, boss ("trio" / "brigade" / "kadrovik" / "t3stub" / "t4stub" / "roof"),
+## The bosses' rooms in order: {tier, boss ("trio" / "brigade" / "kadrovik" / "t3stub" / "conductor" / "roof"),
 ## hp_enter, psychosis_enter, fight_sec, won}.
 static func _bosses(rooms: Array) -> Array:
 	var out: Array = []
@@ -193,7 +193,7 @@ static func _bosses(rooms: Array) -> Array:
 
 
 ## The boss of `tier`'s room by its template (TierDef.boss): the Trio, the Brigade, tier 3's Kadrovik or
-## its studio stub, tier 4's stub.
+## its studio stub, tier 4's Conductor.
 static func _boss_name(tier: int, template: String) -> String:
 	var boss := Tiers.def(tier).boss.id
 	return "t3stub" if boss == TierDef.KADROVIK and template == "studio" else String(boss)

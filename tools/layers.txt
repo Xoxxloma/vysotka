@@ -96,6 +96,7 @@ art/palace_look.gd | world
 art/works_look.gd | world
 art/office_look.gd | world
 art/auditorium_look.gd | world
+art/boss_stage_look.gd | world
 art/pit_edge.gd | world
 art/place_look.gd | world
 art/place_floor.gd | world

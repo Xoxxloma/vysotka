@@ -7,11 +7,11 @@ class_name TierDef
 extends RefCounted
 
 ## The bosses of the levels (`boss`, a row of BOSSES): the Trio (§8а.12), the Brigade (§8у), the Kadrovik (§8яэ.4),
-## tier 4's stand-in («Генеральная репетиция»), the roof's core (§8ф); the run's summary names them so.
+## the Conductor (docs/tasks/115_conductor_fight.md), the roof's core (§8ф); the run's summary names them so.
 const TRIO := &"trio"
 const BRIGADE := &"brigade"
 const KADROVIK := &"kadrovik"
-const T4_STUB := &"t4stub"
+const CONDUCTOR := &"conductor"
 const ROOF_BOSS := &"roof"
 ## The Trio's shares of her health (§8яю.2): before the first win over her, after it, at her tier's alarm 1.
 const TUNING: Dictionary[StringName, float] = {
@@ -22,7 +22,7 @@ const TUNING: Dictionary[StringName, float] = {
 ## The bosses as data (BossDef.from_row, docs/engineering.md §14 П4, П11), by id: a level's row names its boss's.
 ## `hp_key` the knob of its health, grown with its level, `hp_shares` its own first steps of it (§8яю.2: the Trio's).
 ## Their scripts and scenes by path (BossDef); the arenas are RoomTemplates' ids (§8а.12 her lobby, §8у.9 the
-## Brigade's assembly hall, §8яэ.4 the Kadrovik's hall, §8с.12 tier 4's pillar hall, §8ф.2 the roof); the sign
+## Brigade's assembly hall, §8яэ.4 the Kadrovik's hall, tier4.md §1.19 the Conductor's stage, §8ф.2 the roof); the sign
 ## over a boss's door (§8с.1, §8яэ.2: "" the Trio's three lines), its room's notices' set (§8р.1), its room's own
 ## track (§13.11: MusicDirector's; &"" the tier's first; its room may play none: BossRoom.track), its trophies
 ## (§8щ.1, ModuleDb.TROPHY_ROWS), the flag of its last fight the house keeps and answers with (§8ц.1-2: the Trio's
@@ -50,10 +50,11 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"trophies": [&"flourish", &"rubber_stamp", &"penalty", &"personal_file"],
 		"house_key": "", "house_field": "", "house_line": &"",
 	},
-	T4_STUB: {
-		"id": T4_STUB, "name_key": &"", "role": &"", "scene": "", "room": "res://run/bosses/stand_in_room.gd",
-		"arena": &"t4_pillar_hall", "intro": "", "track": &"conductor_boss", "board": &"T4_STUB", "sign_key": &"ROUTE_T4_BOSS",
-		"trophies": [],
+	CONDUCTOR: {
+		"id": CONDUCTOR, "name_key": &"CONDUCTOR_BAR", "role": &"conductor", "hp_key": &"conductor/hp",
+		"scene": "res://enemies/conductor.tscn", "room": "res://run/bosses/conductor_room.gd",
+		"arena": &"t4_boss_stage", "intro": "", "track": &"conductor_boss", "board": &"BOSS4",
+		"sign_key": &"ROUTE_T4_BOSS", "trophies": [],
 		"house_key": "", "house_field": "", "house_line": &"",
 	},
 	ROOF_BOSS: {
@@ -97,7 +98,7 @@ const KEYS: Array[String] = [
 	"name_key", "source", "routes", "base", "boss", "board_stairs", "board_rooms", "board_noise", "board_more", "reach",
 	"killer", "notes", "decrees", "decrees_own_count", "decrees_apart", "auditor", "house_paths", "postal", "machines",
 	"vent_roles", "music", "workshop_rooms", "overclock_chance", "force", "vent_force", "heavy", "heavy_cramped", "mass",
-	"boss_stage", "pools", "first", "prefix", "dress", "alarm_base",
+	"pools", "first", "prefix", "dress", "alarm_base",
 ]
 ## The keys the roof takes from the top tier's row (TABLE's last), none of its own (ROOF has all the others): it stands
 ## on that tier's floor - its places, the first of them, their prefix and dress, its alarm's base (§8яю.2) - and a run
@@ -113,7 +114,7 @@ const TABLE: Dictionary[int, Dictionary] = {
 		"decrees_apart": true, "auditor": Roles.BRUTE, "house_paths": {},
 		"postal": false, "machines": false, "vent_roles": false,
 		"music": &"tier1_fight", "workshop_rooms": false, "overclock_chance": &"aug/overclock_t1",
-		"force": "", "vent_force": "", "heavy": Roles.BRUTE, "heavy_cramped": Roles.BRUTE, "mass": Roles.CREEP, "boss_stage": &"",
+		"force": "", "vent_force": "", "heavy": Roles.BRUTE, "heavy_cramped": Roles.BRUTE, "mass": Roles.CREEP,
 		"pools": {
 			&"stairs": [&"corridor_t", &"gallery_v2", &"corridor_l", &"wide_corridor"],
 			&"vent": [&"vent_ducts", &"vent_box", &"tech_floor"],
@@ -130,7 +131,7 @@ const TABLE: Dictionary[int, Dictionary] = {
 		"decrees_apart": true, "auditor": Roles.LOADER,
 		"house_paths": T2_HOUSE_PATHS, "postal": false, "machines": true, "vent_roles": false,
 		"music": &"tier2_fight", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
-		"force": "", "vent_force": "", "heavy": Roles.LOADER, "heavy_cramped": Roles.LOADER, "mass": Roles.SHOCK, "boss_stage": &"",
+		"force": "", "vent_force": "", "heavy": Roles.LOADER, "heavy_cramped": Roles.LOADER, "mass": Roles.SHOCK,
 		"pools": {
 			&"stairs": [&"t2_lathe_hall", &"t2_foundry", &"t2_shaft_room"],
 			&"vent": T2_VENTS,
@@ -146,7 +147,7 @@ const TABLE: Dictionary[int, Dictionary] = {
 		"decrees_own_count": true, "decrees_apart": false,
 		"auditor": Roles.NOMENKLATURA, "house_paths": T2_HOUSE_PATHS, "postal": true, "machines": false, "vent_roles": true,
 		"music": &"tier3_fight", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
-		"force": OFFICE_FORCE, "vent_force": "", "heavy": Roles.LOADER, "heavy_cramped": Roles.LOADER, "mass": Roles.DEPARTMENT, "boss_stage": &"",
+		"force": OFFICE_FORCE, "vent_force": "", "heavy": Roles.LOADER, "heavy_cramped": Roles.LOADER, "mass": Roles.DEPARTMENT,
 		"pools": {
 			&"stairs": [&"t3_dept_hall", &"t3_reception", &"t3_meeting_hall"],
 			&"vent": T2_VENTS,
@@ -155,7 +156,7 @@ const TABLE: Dictionary[int, Dictionary] = {
 		"first": T2_FIRST, "prefix": "t3_", "dress": OFFICE_DRESS, "alarm_base": 2,
 	},
 	4: {
-		"name_key": &"TIER_NAME_4", "source": &"tier:4", "base": false, "boss": T4_STUB,
+		"name_key": &"TIER_NAME_4", "source": &"tier:4", "base": false, "boss": CONDUCTOR,
 		"routes": {"ROUTE_STAIRS": "ROUTE_T4_THEATRE", "ROUTE_VENT": "ROUTE_T4_BACKSTAGE", "ROUTE_FLATS": "ROUTE_T4_PARADE"},
 		"board_stairs": &"T4_STAIRS", "board_rooms": &"T4_HALL", "board_noise": {}, "board_more": {}, "reach": "t4", "killer": "",
 		"notes": WORKS_NOTES, "decrees": OFFICE_DECREES,
@@ -164,7 +165,6 @@ const TABLE: Dictionary[int, Dictionary] = {
 		"postal": false, "machines": false, "vent_roles": true,
 		"music": &"tier4_fight", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
 		"force": PALACE_FORCE, "vent_force": OFFICE_FORCE, "heavy": Roles.NOMENKLATURA, "heavy_cramped": Roles.DEPARTMENT, "mass": Roles.CORPS,
-		"boss_stage": Tiers.STAIRS,
 		"pools": {
 			&"stairs": [&"t4_pillar_hall_v2", &"t4_auditorium", &"t4_courtyard"],
 			&"vent": T2_VENTS,
@@ -184,7 +184,6 @@ const ROOF: Dictionary = {
 	"auditor": Roles.NOMENKLATURA, "house_paths": T2_HOUSE_PATHS, "postal": false, "machines": false, "vent_roles": true,
 	"music": &"tier2_fight", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
 	"force": "", "vent_force": "", "heavy": Roles.LOADER, "heavy_cramped": Roles.LOADER, "mass": Roles.SHOCK,
-	"boss_stage": Tiers.STAIRS,
 }
 
 ## The registry of the bosses given levels at run time (give_boss), by level: a level given one has it in place of
@@ -266,8 +265,6 @@ var heavy: StringName = Roles.BRUTE
 var heavy_cramped: StringName = Roles.BRUTE
 ## Its mass (Уплотнение's tenants, the ones «Тишина в зале» calls).
 var mass: StringName = Roles.CREEP
-## The path its boss's stand-in horde is composed on, whatever path led there; &"" - the run's.
-var boss_stage: StringName = &""
 ## §8яю.2: the rungs of the enemies' growth it stands on with no alarm of its own (the roof the top tier's).
 var alarm_base: int = 0
 ## The tier whose alarm it stands on (its own; the roof's the top tier's).
@@ -325,7 +322,6 @@ static func from_row(at: int, is_roof: bool, row: Dictionary) -> TierDef:
 	out.heavy = full["heavy"]
 	out.heavy_cramped = full["heavy_cramped"]
 	out.mass = full["mass"]
-	out.boss_stage = full["boss_stage"]
 	out.pools.assign(full["pools"] as Dictionary)
 	out.first.assign(full["first"] as Dictionary)
 	out.prefix = full["prefix"]
