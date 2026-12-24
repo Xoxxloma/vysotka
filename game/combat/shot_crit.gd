@@ -6,6 +6,10 @@
 class_name ShotCrit
 extends RefCounted
 
+## The shot is judged: false at its first blow when that one is no crit, true once at the first that is. A shot that
+## touches nobody says nothing, nor does a repeat of one judged already.
+signal judged(crit: bool)
+
 const TUNING: Dictionary[StringName, float] = {
 	## The chance of a shot's crit on any enemy.
 	&"shot_crit/chance": 0.0,
@@ -19,6 +23,8 @@ var _rng: RandomNumberGenerator
 var _draw: float = UNDRAWN
 ## The cards' chance as it was drawn: what the shot itself changes is the next one's.
 var _own: float = 0.0
+## judged(true) said.
+var _crit: bool = false
 ## The enemies touched (instance id) -> a crit on him.
 var _on: Dictionary[int, bool] = {}
 
@@ -39,4 +45,13 @@ func factor(target: Actor) -> float:
 			_draw = _rng.randf()
 			_own = tuned(&"shot_crit/chance")
 		_on[id] = _draw < Crit.capped(_own + Crit.on_target(target))
+		_judge(_on[id])
 	return maxf(tuned(&"shot_crit/mult"), 1.0) if _on[id] else 1.0
+
+
+func _judge(crit: bool) -> void:
+	if crit and not _crit:
+		_crit = true
+		judged.emit(true)
+	elif not crit and _on.size() == 1:
+		judged.emit(false)

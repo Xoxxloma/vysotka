@@ -69,7 +69,7 @@ func test_no_caps_at_step_two() -> bool:
 
 ## §8яс.11: the new cards in the pool at step 2 only; neither a rung nor a crossing there.
 func test_the_new_cards_in_the_pool_at_step_two() -> bool:
-	var fresh: Array[StringName] = [&"hammer", &"payback", &"keen_eye", &"opening", &"caliber", &"clip", &"bolt", &"long_range", &"recoil", &"cover", &"scavenger"]
+	var fresh: Array[StringName] = [&"hammer", &"payback", &"keen_eye", &"opening", &"caliber", &"clip", &"bolt", &"long_range", &"recoil", &"cover", &"zeroing", &"scavenger"]
 	for id in fresh:
 		check(not Upgrades.candidates({}).has(id), "§8яс.14 step 1: no «%s»" % id)
 	_step(2)
@@ -190,6 +190,10 @@ func test_the_new_cards_with_their_posters_fit() -> bool:
 		await frames(3)
 		for index in some.size():
 			var button := screen.card_button(index)
+			# A card whose picture is not ordered yet stands in the upgrade's frame with its name.
+			if CardChoiceScreen.poster_of(some[index]) == null:
+				check(screen.card_frame(index) != null, "no picture - the frame: %s" % some[index])
+				continue
 			check(screen.card_poster(index) != null and screen.card_frame(index) == null, "task 53: its poster, no frame: %s" % some[index])
 			check(view.encloses(button.get_global_rect()), "%s's card on the screen: %s" % [some[index], button.get_global_rect()])
 			var title := Upgrades.title_of(some[index])

@@ -42,6 +42,7 @@ const TROPHY := preload("res://ui/trophy_slots.gd")
 const WHEEL_RING := preload("res://ui/wheel_ring.gd")  # The wheel's «до щелчка» ring.
 ## The dial's drawing and the levels' marks.
 const DIAL := preload("res://ui/drum_dial_look.gd")
+const CRIT_MARK := preload("res://ui/crit_mark.gd")
 const LEVEL := preload("res://ui/card_level.gd")
 const DIAL_UNIT := 82.1
 const SLOT_TOP := 4.5
@@ -152,6 +153,8 @@ var _was_jammed: bool = false
 var _seal_stamp: Control
 ## The wheel's ring flashes this long still after a click (s).
 var _wheel_flash: float = 0.0
+## §8яф.23: the chance of a shot's crit by the chamber under the hammer.
+var _crit_mark := CRIT_MARK.new()
 ## The side of the middle's square as _layout() lays it.
 var _misfire_side: float = 0.0
 
@@ -204,6 +207,7 @@ func _ready() -> void:
 	_plan.visible = false
 	add_child(_plan)
 	add_child(preload("res://ui/spare_mark.gd").new())  # §8яс.11: «Конденсатор»'s «×2» while its spare is ready.
+	add_child(_crit_mark)
 	resized.connect(_layout)
 	Events.drum_changed.connect(refresh)
 	Events.drum_ready.connect(_on_drum_ready)
@@ -731,6 +735,7 @@ func _layout() -> void:
 	_place_chambers()
 	var orbit := _orbit()
 	var dot := _dot
+	_crit_mark.place(_center + Vector2.UP * orbit, dot * 0.5)
 	var inner := (orbit - dot / 2.0) * 2.0
 	_misfire_side = inner
 	_misfire.position = _center - Vector2(inner, inner) / 2.0

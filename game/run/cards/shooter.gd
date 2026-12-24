@@ -1,7 +1,7 @@
 ## The shooter's cards (rules §8б.16, §8яс.11, docs/catalog.md): the first step's and step 2's; a CardTable.
 ## The rung ("rung": true) is never offered: it comes on the stairs after the run's first boss.
 ## A system's knob at a level (clip/charges, bolt/stacks, recoil/radius ...) is laid on it (SET) by the card; a card
-## whose effect is a behaviour (bolt, recoil, cover, belt) ShooterEffects asks the run about. «Рекуператор» lays no
+## whose effect is a behaviour (bolt, recoil, cover, belt) ShooterEffects asks the run about, «Пристрелка» run/zeroing.gd. «Рекуператор» lays no
 ## knob: the director cuts the drum's recharge by its number.
 extends CardTable
 
@@ -20,6 +20,8 @@ const ROWS: Array[Dictionary] = [
 		"text": "Выстрел отталкивает всех в 2 м от героя."},
 	{"id": &"cover", "title": "Периметр", "style": &"shooter",
 		"text": "Пока в 4 м нет врагов, входящий урон −40%. Оглушённые не в счёт."},
+	{"id": &"zeroing", "title": "Пристрелка", "style": &"shooter",
+		"text": "Каждый выстрел прибавляет 5% к шансу крита выстрела. Крит — двойной урон, и счёт сначала."},
 	{"id": &"belt", "title": "Пулемётная лента", "style": &"shooter", "rung": true,
 		"text": "Перезарядка барабана −10%. Вертушка щёлкает вдвое чаще."},
 ]
@@ -58,6 +60,10 @@ const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/cover": 1.0 - 0.4 / 1.5,
 	&"upgrade/cover_l2": 1.0 - 0.46 / 1.5,
 	&"upgrade/cover_l3": 1.0 - 0.5 / 1.5,
+	## «Пристрелка» (run/zeroing.gd): +5 / +8 / +16 % a shot.
+	&"upgrade/zeroing": 0.05 / 1.5,
+	&"upgrade/zeroing_l2": 0.08 / 1.5,
+	&"upgrade/zeroing_l3": 0.16 / 1.5,
 	## «Конденсатор»: its charges (1 / 1 / 2) and how fast one fills (half / whole / whole:
 	## clip/spare_rate).
 	&"clip/charges": 1.0,
@@ -82,7 +88,7 @@ const TUNING: Dictionary[StringName, float] = {
 const KNOB_TRAITS: Dictionary[StringName, StringName] = {
 	&"upgrade/tsiatim": Knob.CARD_DOWN, &"upgrade/recuperator": Knob.CARD_ADD,
 	&"upgrade/caliber": Knob.CARD_ADD, &"upgrade/long_range": Knob.CARD_ADD, &"upgrade/long_range_slow": Knob.CARD_ADD,
-	&"upgrade/bolt": Knob.CARD_DOWN, &"upgrade/cover": Knob.CARD_DOWN,
+	&"upgrade/bolt": Knob.CARD_DOWN, &"upgrade/cover": Knob.CARD_DOWN, &"upgrade/zeroing": Knob.CARD_ADD,
 }
 ## «Барабанная дробь», «Периметр»: their factor (upgrade/<id> at the card's level, by the
 ## power) laid on ShooterEffects' knob, which it reads in the fight.
@@ -125,6 +131,8 @@ func line(id: StringName, at: Dictionary) -> String:
 		&"cover":
 			return "Пока в %s м нет врагов, входящий урон −%d%%. Оглушённые не в счёт." % [
 				Strings.decimal(Upgrades.leveled(&"cover/distance", at, &"cover")), Strings.percent(1.0 - Upgrades.powered(&"upgrade/cover", at))]
+		&"zeroing":
+			return "Каждый выстрел прибавляет %d%% к шансу крита выстрела. Крит — двойной урон, и счёт сначала." % Strings.percent(Upgrades.powered(&"upgrade/zeroing", at))
 		&"belt":
 			# The wheel's clicks come oftener (the wheel holds F's chamber).
 			return "Перезарядка барабана −%d%%. Вертушка щёлкает %s чаще." % [

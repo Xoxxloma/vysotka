@@ -9,6 +9,7 @@ const COLOR_AMBIENT := Color(0.42, 0.46, 0.54)
 const DASH_UPGRADES := preload("res://run/dash_upgrades.gd")
 const STYLE_EFFECTS := preload("res://run/style_effects.gd")
 const PSYCH_EFFECTS := preload("res://run/psych_effects.gd")
+const ZEROING := preload("res://run/zeroing.gd")
 
 
 ## The drum of a scene: the controller and the two nodes that perform what it fires.
@@ -86,6 +87,11 @@ static func add_drum(parent: Node, player: Hero, run_of: Callable = Callable()) 
 	rig.shooter.name = "ShooterEffects"
 	parent.add_child(rig.shooter)
 	rig.shooter.setup(rig.drum, rig.effects, player, run_of)
+	# Rules §8яф.23: «Пристрелка» - the crit of a shot that grows.
+	var zeroing := ZEROING.new()
+	zeroing.name = "Zeroing"
+	zeroing.setup(rig.effects, run_of)
+	parent.add_child(zeroing)
 	# Rules §3а: the drum on the hero's forearm turns with every shot.
 	if player != null:
 		DrumArm.attach(player, rig.drum)

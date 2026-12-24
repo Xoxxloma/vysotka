@@ -15,6 +15,8 @@ signal core_blasted(at: Vector3)
 ## A module's shot has gone off - `shot` its port with its scales as cast (its level, its overclock, «Калибровка»):
 ## a blow that comes with it strikes through it (§8ям.9 «Затопление»: the water takes a link of «Разрядник»).
 signal shot_cast(shot: Shot)
+## §8яф.23: a shot is judged at its first blow - a crit or none (ShotCrit.judged).
+signal shot_judged(crit: bool)
 
 ## The one place where the defaults of the module keys live.
 const TUNING: Dictionary[StringName, float] = {
@@ -137,7 +139,7 @@ func cast(id: StringName) -> void:
 	_cast_reach = OVERCLOCK.scale(&"overclock/area", id) if _cast_overclocked else 1.0
 	_shot_scale = _cast_scale
 	next_scale = 1.0
-	_cast_crit = next_crit if next_crit != null else ShotCrit.new(_crit_rng)
+	_cast_crit = next_crit if next_crit != null else _new_crit()
 	_shot_crit = _cast_crit
 	next_crit = null
 	if _player_alive():
@@ -312,6 +314,12 @@ func shot_scale() -> float:
 ## The crit of the last shot, kept past its cast («Дублёр»'s repeat goes by it).
 func shot_crit() -> ShotCrit:
 	return _shot_crit
+
+
+func _new_crit() -> ShotCrit:
+	var crit := ShotCrit.new(_crit_rng)
+	crit.judged.connect(shot_judged.emit)
+	return crit
 
 
 ## A room begins: its shots' crits from the run's seed.
