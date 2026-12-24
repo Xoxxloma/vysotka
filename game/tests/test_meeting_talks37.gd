@@ -6,6 +6,8 @@ extends TestCase
 const SOURCE := &"test_meeting_talks37"
 const MAIN_SCENE := preload("res://main.tscn")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
+## The name on the granny's cat's plate.
+const CAT := "Капча"
 
 var _scene: Node
 var _director: RunDirector
@@ -170,14 +172,75 @@ func test_the_hero_s_answers_off_his_lines_skipped() -> bool:
 	if talk == null:
 		return true
 	var want: Array[String] = []
-	for k in [1, 3, 4, 6, 7]:
-		want.append(_text(ResidentEvents.GRANNY, "TALK_%d" % k))
-	want.append(_text(ResidentEvents.GRANNY, "LINE_2"))
+	for part: String in ["TALK_1", "TALK_3", "TALK_4", "CAPTCHA_TALK_1", "TALK_6", "TALK_7", "CAPTCHA_TALK_2", "LINE_2", "CAPTCHA_DEAL"]:
+		want.append(_text(ResidentEvents.GRANNY, part))
 	check_eq(talk.lines, want, "37.1 the hero's TALK_2 and TALK_5 skipped, hers read on")
 	check(not talk.heroes.has(true), "37.1 no line of his")
 	await _through(talk)
 	check(NeighbourTalks.heard(ResidentEvents.GRANNY), "37.1 heard all the same")
 	check(_text(ResidentEvents.GRANNY, "OPT_1").begins_with("Подержать Капчу"), "37.1 her deal «Подержать Капчу» (the scriptwriter's line)")
+	return true
+
+
+## The granny's cat (rules §8ш): his chip talks, on his own plate beside her - after her word of the lights, last in
+## the meeting talk, before the choice, as the deal is taken before her line, at every return, after the deal.
+func test_the_granny_s_cat_speaks_on_his_own_plate() -> bool:
+	var granny := _text(ResidentEvents.GRANNY, "NAME")
+	var hero := Strings.of(&"NAME_HERO")
+	var who := await _in_the_event(ResidentEvents.GRANNY, 3761)
+	var talk := await _open(who) if who != null else null
+	check(talk != null, "control: the granny's talk")
+	if talk == null:
+		return true
+	var seen := await _through(talk)
+	var said: Array[Array] = []
+	for line in seen:
+		said.append([line[0], line[1]])
+	var want: Array[Array] = []
+	for row: Array in [[granny, "TALK_1"], [hero, "TALK_2"], [granny, "TALK_3"], [granny, "TALK_4"], [CAT, "CAPTCHA_TALK_1"],
+			[hero, "TALK_5"], [granny, "TALK_6"], [granny, "TALK_7"], [CAT, "CAPTCHA_TALK_2"], [granny, "LINE_2"], [CAT, "CAPTCHA_DEAL"]]:
+		var part: String = row[1]
+		want.append([row[0], _text(ResidentEvents.GRANNY, part)])
+	check_eq(said, want, "the meeting: each line on its speaker's plate, the cat before the choice")
+	check(talk.is_waiting() and NeighbourTalks.heard(ResidentEvents.GRANNY), "the choice after him, the talk heard")
+	# The deal: his word, then hers.
+	check(_director.services.events.choose_event(&"opt_1"), "control: held")
+	check_eq(talk.lines, [_text(ResidentEvents.GRANNY, "CAPTCHA_TAKEN"), _text(ResidentEvents.GRANNY, "AFTER_1")] as Array[String], "as he is held: his word, then hers")
+	check_eq(talk.names, [CAT, granny] as Array[String], "by their plates")
+	talk.end()
+	tree.paused = false
+	await physics_frames(3)
+	# Back after the deal: her short line, then his.
+	talk = await _open(who)
+	check(talk != null, "control: back after the deal")
+	if talk != null:
+		check_eq(talk.lines, [_text(ResidentEvents.GRANNY, "AGAIN"), _text(ResidentEvents.GRANNY, "CAPTCHA_AGAIN")] as Array[String], "after the deal: her short line, then his")
+		check_eq(talk.names, [granny, CAT] as Array[String], "by their plates")
+	return true
+
+
+## At every return after the meeting one line of the cat's by her greeting, none twice till all five are said.
+func test_the_cat_s_five_at_the_returns() -> bool:
+	MetaStore.reset_talks()
+	NeighbourTalks.set_heard(ResidentEvents.GRANNY)
+	var five: Array[String] = []
+	for n in 5:
+		five.append(_text(ResidentEvents.GRANNY, "CAPTCHA_GREET_%d" % (n + 1)))
+	var greets: Array[String] = []
+	for n in 4:
+		greets.append(_text(ResidentEvents.GRANNY, "GREET_%d" % (n + 1)))
+	var heard: Array[String] = []
+	for run_seed: int in [3771, 3772, 3773, 3774, 3775]:
+		var who := await _in_the_event(ResidentEvents.GRANNY, run_seed)
+		var talk := await _open(who) if who != null else null
+		check(talk != null and talk.lines.size() == 4, "a return: her greeting, his line, her deal, his word on it")
+		if talk == null or talk.lines.size() != 4:
+			continue
+		check(greets.has(talk.lines[0]), "her greeting: %s" % talk.lines[0])
+		check(five.has(talk.lines[1]) and not heard.has(talk.lines[1]), "one of his five not said yet: %s" % talk.lines[1])
+		check_eq(talk.names[1], CAT, "on his plate")
+		heard.append(talk.lines[1])
+	check_eq(heard.size(), five.size(), "all five in five returns")
 	return true
 
 

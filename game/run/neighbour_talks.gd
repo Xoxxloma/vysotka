@@ -10,6 +10,8 @@ const NAME := "NAME"
 const HERO := "HERO"
 const WOMAN := "NAME_WOMAN"
 const MAN := "NAME_MAN"
+## The granny's cat (his chip talks); no portrait of his own in VOICES: he sits by her, hers.
+const CAPTCHA := "CAPTCHA_NAME"
 const HERO_NAME := &"NAME_HERO"
 ## The meeting talks, a speaker a line (the scriptwriter's tables; the queue three
 ## interrupting each other: «Крайний» the old man with the can, NAME).
@@ -32,7 +34,16 @@ const GREET_COUNT := 4
 ## A second voice in a neighbour's talk: his event -> the part of his it comes after (a line's own part; GREET_ANY any
 ## greeting; OPT_n his deal taken, before AFTER_n) -> [who says it (the key part of its plate's name), its lines'
 ## parts]. Of more than one line one is said a time, in their order round and round: none twice till all are said.
-const ASIDES: Dictionary[StringName, Dictionary] = {}
+const ASIDES: Dictionary[StringName, Dictionary] = {
+	ResidentEvents.GRANNY: {
+		"TALK_4": [CAPTCHA, "CAPTCHA_TALK_1"],
+		"TALK_7": [CAPTCHA, "CAPTCHA_TALK_2"],
+		"LINE_2": [CAPTCHA, "CAPTCHA_DEAL"],
+		"OPT_1": [CAPTCHA, "CAPTCHA_TAKEN"],
+		GREET_ANY: [CAPTCHA, "CAPTCHA_GREET_1", "CAPTCHA_GREET_2", "CAPTCHA_GREET_3", "CAPTCHA_GREET_4", "CAPTCHA_GREET_5"],
+		"AGAIN": [CAPTCHA, "CAPTCHA_AGAIN"],
+	},
+}
 const GREET_ANY := "GREET"
 ## The save's keys ([talks] neighbour_<id>/...): the talk heard, the greeting last said.
 const HEARD_KEY := "talk_heard"
