@@ -311,7 +311,9 @@ func _pick_place(type: StringName, rng: RandomNumberGenerator, def: TierDef, dec
 		# §8с.13: a room with no machines (the sewing hall) only on an even fighting
 		# place - the odd ones keep their machines.
 		var machines := not def.base and Workshops.machine_room(fighting_ordinal())
-		var drawn := TierPlan.pick_room(run.path, run.tier_used, rng, port.scene.plan().number, machines, decree_places)
+		# §8с.13 (Q-54): the sure pair's last chance on the tier - a place it fits in.
+		var fits: Callable = _fits_pair if machines and _pair_last_chance(def) else Callable()
+		var drawn := TierPlan.pick_room(run.path, run.tier_used, rng, port.scene.plan().number, machines, decree_places, fits)
 		if String(drawn["template"]) != "":
 			pick = drawn
 		run.tier_used[TierPlan.room_key(pick["template"], pick["mirrored"])] = true
@@ -324,6 +326,29 @@ func _pick_place(type: StringName, rng: RandomNumberGenerator, def: TierDef, dec
 		# institution (RoomTemplates.tier_prefix: "" on tier 1).
 		pick["template"] = StringName(RoomTemplates.tier_prefix(run.level) + String(_template_const(&"TIER_REST", PlaceKit.TIER_REST)))
 	return pick
+
+
+## §8с.13 (Q-54): the tier's sure pair («лента + пресс») not laid yet and the room in progress its plan's last
+## room with machines (the last odd fighting room, the plan as it stands) - the pair's last chance before the boss.
+func _pair_last_chance(def: TierDef) -> bool:
+	var ordinal := fighting_ordinal()
+	if not def.machines or port.live.run.pair_laid or ordinal < 3:
+		return false
+	var total := 0
+	for room: Dictionary in port.scene.plan().rooms:
+		total += 1 if Tiers.FIGHTING.has(room["type"]) else 0
+	return ordinal == (total if total % 2 == 1 else total - 1)
+
+
+## §8с.13 (Q-54): the sure pair fits the place `item` ({template, mirrored}) - laid as the room would lay it (its
+## assemblies on a copy of the run's picks, its seeds), Workshops.lay with the pair due.
+func _fits_pair(item: Dictionary) -> bool:
+	var run := port.live.run
+	var template: StringName = item["template"]
+	var mirrored: bool = item["mirrored"]
+	var layout := RoomTemplates.make(template, mirrored, run.assembly_picks.copy(), hash([run.run_seed, run.level, run.room, &"assemblies"]), fork_spread())
+	var laid := Workshops.lay(layout, fighting_ordinal(), hash([run.run_seed, run.level, run.room, &"machines"]), true)
+	return laid.get("pair", false) == true
 
 
 ## The room's layout from its place: its assemblies by the run's picks and the room's seed (§8д.3-4),

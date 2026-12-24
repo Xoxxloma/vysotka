@@ -812,8 +812,9 @@ static func room_key(template: StringName, mirrored: bool) -> String:
 ## no room without them (RoomTemplates.NO_MACHINES) is picked for it.
 ## `only` (rules §8ям: a decree's own templates, Decree.templates()):
 ## the place is one of these not had yet, its path `path`; every one had - the
-## path's own as without it.
-static func pick_room(path: StringName, used: Dictionary, rng: RandomNumberGenerator, tier: int = 1, machines: bool = false, only: Array[StringName] = []) -> Dictionary:
+## path's own as without it. `fits` (a place {template, mirrored, path} -> bool; §8с.13 the sure pair's last
+## chance): of a path's free places only those it passes, while one does.
+static func pick_room(path: StringName, used: Dictionary, rng: RandomNumberGenerator, tier: int = 1, machines: bool = false, only: Array[StringName] = [], fits: Callable = Callable()) -> Dictionary:
 	if not only.is_empty():
 		var own: Array[Dictionary] = []
 		for template in only:
@@ -839,6 +840,11 @@ static func pick_room(path: StringName, used: Dictionary, rng: RandomNumberGener
 			for mirrored: bool in [false, true]:
 				if not used.has(room_key(template, mirrored)):
 					free.append({"template": template, "mirrored": mirrored, "path": from})
+		if fits.is_valid():
+			var passed: Array[Dictionary] = []
+			passed.assign(free.filter(fits))
+			if not passed.is_empty():
+				free = passed
 		if not free.is_empty():
 			# The path gives its first place (the vents' net of ducts) while
 			# neither of its versions came yet.

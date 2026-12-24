@@ -21,6 +21,15 @@ static func key(id: StringName, place: int) -> String:
 	return "%s|%d" % [String(id).trim_suffix(MIRRORED), place]
 
 
+## A copy that records apart (a place tried before it is laid, the director's §8с.13 pair).
+func copy() -> AssemblyPicks:
+	var out := AssemblyPicks.new()
+	out.used = used.duplicate()
+	out.variants = variants.duplicate(true)
+	out.stood = stood.duplicate(true)
+	return out
+
+
 func count(name: StringName) -> int:
 	return used.get(name, 0)
 
