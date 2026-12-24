@@ -13,7 +13,7 @@ dest_files=["res://.godot/imported/conductor_boss.mp3-a2469d929606ca7526431a25b8
 [params]
 
 loop=true
-loop_offset=0
+loop_offset=12.413792
 bpm=0
 beat_count=0
 bar_beats=4
