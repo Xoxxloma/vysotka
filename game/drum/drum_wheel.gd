@@ -39,10 +39,10 @@ static func q_clicks() -> bool:
 	return tuned(&"drum/wheel_q_click") >= 0.5
 
 
-## A chamber the wheel stops on: a module that fires (not a passive one, not empty).
+## A chamber the wheel stops on: a module that fires (not a passive one, not empty, not silent).
 static func fires(drum: Drum, chamber: int) -> bool:
 	var id := drum.module_at(chamber)
-	return id != ModuleDb.NONE and not ModuleDb.is_passive(id)
+	return id != ModuleDb.NONE and not ModuleDb.is_passive(id) and not drum.is_skipped(chamber)
 
 
 ## The firing chambers of `drum`, in order.

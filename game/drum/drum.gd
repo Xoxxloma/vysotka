@@ -62,6 +62,9 @@ var _trophies: Array[StringName] = []
 ## The levels above 1 of the augments held, by id (no entry: level 1). A level is the module's,
 ## not its chamber's: a reorder moves it with the module; it leaves with the module.
 var _levels: Dictionary[StringName, int] = {}
+## The module that is silent now, wherever it stands (§8ш.9: the Tuner's felt): the hammer passes its chamber by;
+## ModuleDb.NONE none.
+var muted: StringName = ModuleDb.NONE
 
 
 func _init() -> void:
@@ -80,6 +83,7 @@ func setup_chambers(layout: Array[StringName]) -> void:
 	_overclocked.clear()
 	_trophies.fill(ModuleDb.NONE)
 	_levels.clear()
+	muted = ModuleDb.NONE
 	hammer = 0
 	augments = false
 
@@ -100,9 +104,9 @@ func is_empty_chamber(chamber: int) -> bool:
 	return chamber >= 0 and chamber < _layout.size() and _layout[chamber] == EMPTY
 
 
-## A chamber the hammer jumps over when the empty ones are skipped: an empty one.
+## A chamber the hammer jumps over: an empty one, the silent one (muted).
 func is_skipped(chamber: int) -> bool:
-	return is_empty_chamber(chamber)
+	return is_empty_chamber(chamber) or muted != ModuleDb.NONE and module_at(chamber) == muted
 
 
 ## The chamber holds a passive augment (rules §8б.1).

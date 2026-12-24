@@ -118,6 +118,31 @@ const TABLE: Dictionary[StringName, Dictionary] = {
 		"thing": ["parcel_locker", Vector3(1.6, 1.9, 0.6)],
 		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME"],
 	},
+	&"lightman": {
+		"tier": 4, "ready": false, "deal": "res://run/residents/lightman.gd", "model": "radio_ham", "portrait": &"",
+		"thing": ["palace_holo_projector", Vector3(0.8, 1.4, 0.8)],
+		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME"],
+	},
+	&"prompter": {
+		"tier": 4, "ready": false, "deal": "res://run/residents/prompter.gd", "model": "snitch", "portrait": &"",
+		"thing": ["palace_prompter_box", Vector3(1.4, 1.0, 1.0)],
+		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME", "NAME"],
+	},
+	&"tuner": {
+		"tier": 4, "ready": false, "deal": "res://run/residents/tuner.gd", "model": "lecturer", "portrait": &"",
+		"thing": ["palace_music_stands", Vector3(1.4, 1.3, 0.8)],
+		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME", "NAME"],
+	},
+	&"fifth_left": {
+		"tier": 4, "ready": false, "deal": "res://run/residents/fifth_left.gd", "model": "queue_woman", "portrait": &"",
+		"thing": ["palace_ballet_barre", Vector3(1.8, 1.1, 0.4)],
+		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME", "NAME"],
+	},
+	&"guest": {
+		"tier": 4, "ready": false, "deal": "res://run/residents/guest.gd", "model": "foreman", "portrait": &"",
+		"thing": ["dive_chair", Vector3(1.0, 1.2, 1.4)], "beside": ["dive_chair", Vector3(1.0, 1.2, 1.4)],
+		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME"],
+	},
 }
 const TUNING: Dictionary[StringName, float] = {
 	## Rules §8ш.1: event rooms a tier (0: none; TestCase 0).

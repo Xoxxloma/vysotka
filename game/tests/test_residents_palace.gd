@@ -1,0 +1,170 @@
+## The residents of tier 4 (rules §8ш.9): what each one's deal takes, what it gives, till when, and when it is grey.
+extends "res://tests/resident_case.gd"
+
+const ALARM := preload("res://run/alarm.gd")
+const WHEEL := preload("res://drum/drum_wheel.gd")
+const DASHES := &"player/dash_charges"
+const DAMAGE := &"module/damage_scale"
+
+
+func _tier() -> int:
+	return 4
+
+
+## The Lightman: scrap for a rung off the tier's crowd till its end; grey with too little scrap and with nothing to take
+## off.
+func test_the_lightman_leads_the_beam_away() -> bool:
+	await _meet(&"lightman", 118401)
+	var run := _director.run
+	var price := roundi(Knob.default_of(&"event/lightman/price"))
+	run.scrap = price - 1
+	check(not bool(_row()["on"]), "short of the price: grey")
+	run.scrap = price
+	var rungs := ALARM.rungs(run)
+	check(rungs > 0, "control: something to take off")
+	run.alarm_shift = -rungs
+	check_eq(ALARM.rungs(run), 0, "no rung left")
+	check(not bool(_row()["on"]), "nothing to take off: grey")
+	run.alarm_shift = 0
+	var kept := ALARM.saved(_tier()).level
+	_take()
+	check_eq(run.scrap, 0, "paid")
+	check_eq(rungs - ALARM.rungs(run), roundi(Knob.default_of(&"event/lightman/alarm")), "the tier's alarm down")
+	check_eq(ALARM.saved(_tier()).level, kept, "the save's alarm as it was")
+	run.alarm_shift = -100
+	check_eq(ALARM.rungs(run), 0, "never under none")
+	run.alarm_shift = -1
+	await _leave_tier()
+	check_eq(run.alarm_shift, 0, "gone with the tier")
+	return true
+
+
+## The Prompter: the prize named now comes with the next fight's own rewards, once; psychosis for it.
+func test_the_prompter_names_the_next_prize() -> bool:
+	await _meet(&"prompter", 118402)
+	var run := _director.run
+	var psychosis := _drum().psychosis_total()
+	_take()
+	check_near(_drum().psychosis_total() - psychosis, Knob.default_of(&"event/prompter/psychosis"), "psychosis up")
+	check_eq(_offer.options().size() if _offer != null else 0, 3, "three prizes")
+	_pick(&"upgrade")
+	run.fighting_cleared = 0  # The first of two: the room's own rewards have no upgrade.
+	await _next_fight()
+	await _win()
+	check_eq(_director.services.rewards.get_upgrade_pickups().size(), 1, "an upgrade lies in the room")
+	run.fighting_cleared = 0
+	await _next_fight()
+	await _win()
+	check_eq(_director.services.rewards.get_upgrade_pickups().size(), 0, "once")
+	for prize: StringName in [&"scrap", &"health"]:
+		await _enter_his_room(&"prompter")
+		_take()
+		_pick(prize)
+		await _next_fight()
+		_health().hp = 10.0
+		_told.clear()
+		await _win()
+		check_eq(_told.size(), 1, "%s: paid with the room" % prize)
+		var deal := _told[0] if not _told.is_empty() else EventDeal.new()
+		check(deal.choice == ResidentDeal.PAID and deal.gift == prize, "%s: told" % prize)
+		var gave := float(deal.scrap) if prize == &"scrap" else deal.hp_gained
+		check_near(gave, Knob.default_of(StringName("event/prompter/%s" % prize)), "%s: its measure" % prize)
+	return true
+
+
+## The Tuner: the chosen chamber never fires till the tier's end, the others hit harder; one firing chamber - grey.
+func test_the_tuner_stops_a_chamber() -> bool:
+	await _meet(&"tuner", 118403)
+	var controller := _drum()
+	var drum := controller.drum
+	check_eq(WHEEL.firing(drum).size(), 1, "control: the run's first chamber alone fires")
+	check(not bool(_row()["on"]), "one to fire: grey")
+	for id in ModuleDb.augment_actives().filter(func(each: StringName) -> bool: return not drum.module_ids().has(each)).slice(0, 2):
+		for chamber in drum.chamber_count():
+			if controller.can_install(chamber, id):
+				controller.install(chamber, id)
+				break
+	for id in ModuleDb.passive_ids().slice(0, 1):
+		for chamber in drum.chamber_count():
+			if controller.can_install(chamber, id):
+				controller.install(chamber, id)
+				break
+	var firing := WHEEL.firing(drum)
+	check_eq(firing.size(), 3, "control: three fire, one is passive")
+	var damage := Tuning.f(DAMAGE, Knob.default_of(DAMAGE))
+	_take()
+	check_eq(_offer.options() if _offer != null else [], firing.map(func(at: int) -> StringName: return drum.module_at(at)), "the ones that fire, no passive")
+	for card in _offer.cards:
+		check_eq(card.get("level", 1), drum.level_of(card["id"]), "%s: the card at the level held, no rise promised" % card["id"])
+	var id := drum.module_at(drum.hammer)
+	_pick(id)
+	check(not WHEEL.firing(drum).map(drum.module_at).has(id), "the chosen one is silent")
+	check_eq(WHEEL.firing(drum).size(), 2, "it alone")
+	check(drum.module_at(drum.shot_chamber()) != id, "the hammer off it at once")
+	for shot in 4:
+		check(drum.fire_chamber(RandomNumberGenerator.new()).module != id, "passed by")
+	check_near(Tuning.f(DAMAGE, 1.0), damage * (1.0 + Knob.default_of(&"event/tuner/damage")), "the others harder")
+	await _leave_tier()
+	check_eq(WHEEL.firing(drum).size(), 3, "the tier over: it fires again")
+	check_near(Tuning.f(DAMAGE, 1.0), damage, "the damage as it was")
+	return true
+
+
+## The Fifth from the Left: a dash more till the tier's end, the most of the health down till the run's.
+func test_the_fifth_from_the_left_teaches_a_step() -> bool:
+	await _meet(&"fifth_left", 118404)
+	var hero := _scene.player
+	var most := _health().max_hp
+	var dashes := hero.get_max_dash_charges()
+	_health().hp = most
+	var deal := _take()
+	await physics_frames(2)
+	check_eq(hero.get_max_dash_charges() - dashes, roundi(Knob.default_of(&"event/fifth_left/dashes")), "a dash more")
+	var less := Knob.default_of(&"event/fifth_left/hp_max")
+	check_near(most - _health().max_hp, less, "the most of the health down")
+	check(_health().hp > 0.0 and _health().hp <= _health().max_hp, "alive, within it")
+	check_near(deal.hp_max, -less, "told")
+	await _leave_tier()
+	await physics_frames(2)
+	check_eq(hero.get_max_dash_charges(), dashes, "the tier over: the dash gone")
+	check_near(most - _health().max_hp, less, "the health stays down")
+	return true
+
+
+## The Guest: nothing adds psychosis till the tier's end, a rest still takes it off; the debt comes on the stairs after
+## their rest, all at once, short of the breakdown.
+func test_the_guest_puts_psychosis_off() -> bool:
+	await _meet(&"guest", 118405)
+	var drum := _drum()
+	drum.set_psychosis_total(50.0)
+	_take()
+	drum.add_psychosis(20.0)
+	drum.add_psychosis(20.0, false)
+	check_near(drum.psychosis_total(), 50.0, "no growth of any kind")
+	drum.relieve(10.0)
+	check_near(drum.psychosis_total(), 40.0, "it still goes down")
+	_told.clear()
+	await _leave_tier()
+	var debt := Knob.default_of(&"event/guest/debt")
+	check(_director.on_stairs(), "control: the calm of the stairs")
+	check_near(drum.psychosis_total(), minf(drum.psychosis_floor() + debt, Psychosis.MAX - 1.0), "all at once, after the rest")
+	check(_told.size() == 1 and _told[0].choice == ResidentDeal.PAID, "told")
+	drum.add_psychosis(5.0, false)
+	check(drum.psychosis_total() > drum.psychosis_floor() + debt - 1.0, "and it grows again")
+	return true
+
+
+## A term cut by the run's end leaves nothing on the next run.
+func test_a_new_run_has_none_of_it() -> bool:
+	await _meet(&"guest", 118406)
+	_take()
+	await _enter_his_room(&"fifth_left")
+	_take()
+	var dashes := Tuning.f(DASHES, Knob.default_of(DASHES))
+	_director.begin(118407)
+	check(Tuning.f(DASHES, Knob.default_of(DASHES)) < dashes, "the dash gone")
+	check(is_zero_approx(_director.run.max_hp), "the health's most the run's own")
+	var before := _drum().psychosis_total()
+	_drum().add_psychosis(5.0, false)
+	check(_drum().psychosis_total() > before, "psychosis grows")
+	return true

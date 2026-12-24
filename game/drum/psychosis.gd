@@ -48,6 +48,8 @@ const DEFAULTS: Dictionary[StringName, float] = {
 var accumulated: float = 0.0
 ## Rules §8яа.1: the floor - the accumulated part never below it; only up in a run.
 var floor_level: float = 0.0
+## True while it does not grow (hold): add() puts nothing on; the floor still lifts it.
+var _held: bool = false
 
 
 ## Reads every key once so that the debug HUD lists them before they are used.
@@ -130,6 +132,7 @@ static func accumulated_cap(module_ids: Array[StringName]) -> float:
 func setup(module_ids: Array[StringName]) -> void:
 	# §8яа.1: a new run (a death's too) - the floor 0.
 	floor_level = 0.0
+	_held = false
 	accumulated = clampf(_t(&"psychosis/start_accumulated"), 0.0, accumulated_cap(module_ids))
 
 
@@ -145,12 +148,19 @@ func total(module_ids: Array[StringName]) -> float:
 
 ## Adds accumulated psychosis up to the cap, `amount` times
 ## `psychosis/gain_scale` (`scaled` false: `amount` as it is). Returns how much
-## was really added.
+## was really added (none while held).
 func add(amount: float, module_ids: Array[StringName], scaled: bool = true) -> float:
+	if _held:
+		return 0.0
 	var gain := maxf(_t(&"psychosis/gain_scale"), 0.0) if scaled else 1.0
 	var before := minf(accumulated, accumulated_cap(module_ids))
 	accumulated = clampf(before + maxf(amount, 0.0) * gain, 0.0, accumulated_cap(module_ids))
 	return accumulated - before
+
+
+## Psychosis does not grow while `on` (§8ш.9: the Guest's immersion).
+func hold(on: bool) -> void:
+	_held = on
 
 
 ## Takes accumulated psychosis away, not below zero. Returns how much was taken.

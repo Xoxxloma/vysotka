@@ -136,7 +136,7 @@ func apply_reward_modifiers() -> void:
 	# §8ш.6: the off-shift's fists of this tier, within the cap of §8б.15.
 	if port.live.run.punch_tier > 0.0:
 		Tuning.add_modifier(TierRewards.SOURCE, &"fists/damage_scale", Tuning.Op.MUL, 1.0 + port.live.run.punch_tier)
-	if port.live.run.max_hp > 0.0:
+	if not is_zero_approx(port.live.run.max_hp):
 		Tuning.add_modifier(TierRewards.SOURCE, &"player/max_hp", Tuning.Op.ADD, port.live.run.max_hp)
 	if port.live.run.armor > 0.0:
 		Tuning.add_modifier(TierRewards.SOURCE, &"player/max_armor", Tuning.Op.ADD, port.live.run.armor)
