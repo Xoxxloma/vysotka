@@ -27,7 +27,10 @@ Every pixel of the copy's base colour picture, in HSV (v the brightest channel):
 - the lifts' brass (LIFTS: tier 4's own and tier 3's, game/art/props/office_lift_*) is
   muted further, drawn up to about 0.5: it never argues with the elites' and the
   three's gold; its wood an even dark brown (near the red band the greying left it
-  blotched), its stone, glass and mirrors darker, or PropLight draws them white.
+  blotched), its stone, glass and mirrors darker, or PropLight draws them white; the
+  Palace's portal stands in the shade of its wall: its dark stone lighter (LIFT_DARK), the panels behind the rays as dark;
+- the service door (SERVICE) takes the lifts' brass and wood; its leaf is a middle grey, seen
+  on the dark wall from the game's camera, the casing round it dark.
 The encoded picture is read again; any pixel a test still reads as a signal (red, teal,
 violet by test_qa_colors and test_palette, the three's gold) is greyed and it is
 encoded anew, till none is left beyond specks.
@@ -41,7 +44,7 @@ import struct
 import sys
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
 SRC = os.path.join(ROOT, "assets", "props", "tier4")
@@ -62,6 +65,14 @@ LIFT_WOOD_S = (0.25, 0.42)
 # How much of it stays: a cabin rides in its own light, the doors stand on a dark wall with none.
 LIFT_PALE = {"cabin": 0.58, "portal": 0.95}
 LIFT_BRASS = {"tier3/lift_portal_office": 1.35, "tier4/62_lift_portal": 1.8}
+# So many times lighter the dark stone and the wood round the doors of a portal that stands in the shade.
+LIFT_DARK = {"tier4/62_lift_portal": (2.2, 1.35)}
+# A door's leaves are the faces in this box of the model (|x|, y up to): in the picture they and
+# what is round them have one colour.
+SERVICE = "58_service_door"
+LEAF_BOX = {SERVICE: (0.18, 0.365), "tier4/62_lift_portal": (0.185, 0.225)}
+SERVICE_LEAF_V = 1.45
+SERVICE_CASING_V = 0.4
 VELVET = {"07_banquette", "13_box_parapet", "27_seat_row", "50_sofa"}
 BURGUNDY_H = 0.975
 BURGUNDY_S = (0.2, 0.26)
@@ -129,7 +140,20 @@ def signals(rgb):
     return {"red": red | p_red, "teal": teal | p_teal, "violet": violet | p_violet, "gold": gold}
 
 
-def recolour(rgb, name):
+def leaf_of(js, chunks, side, box):
+    """The pixels of a door's leaves in its picture of `side` pixels: the faces in `box` (LEAF_BOX)."""
+    part = js["meshes"][0]["primitives"][0]
+    at, uv = read(js, chunks, part["attributes"]["POSITION"]), read(js, chunks, part["attributes"]["TEXCOORD_0"])
+    inside = (np.abs(at[:, 0]) < box[0]) & (at[:, 1] < box[1])
+    image = Image.new("L", (side, side))
+    pen = ImageDraw.Draw(image)
+    for face in read(js, chunks, part["indices"]).reshape(-1, 3):
+        if inside[face].all():
+            pen.polygon([tuple(p) for p in (uv[face] * side).tolist()], fill=1, outline=1)
+    return grown(np.asarray(image, dtype=bool))
+
+
+def recolour(rgb, name, leaf=None):
     h, s, v = to_hsv(rgb)
     h2, s2, v2 = h.copy(), s.copy(), v.copy()
     if name == "23_flight_case":
@@ -138,8 +162,7 @@ def recolour(rgb, name):
         s2 = np.where(grey, 0.42, s2)
         v2 = np.where(grey, 0.07 + 0.28 * v, v2)
         h, s, v = h2.copy(), s2.copy(), v2.copy()
-    if name in LIFTS:
-        kind = "cabin" if "cabin" in name else "portal"
+    if name in LIFTS or name == SERVICE:
         brass = (h >= BRASS_HUE[0]) & (h <= BRASS_HUE[1]) & (s > BRASS_SEEN[0]) & (v > BRASS_SEEN[1])
         h2 = np.where(brass, BRASS_H, h2)
         s2 = np.where(brass, np.clip(s, *BRASS_S), s2)
@@ -147,7 +170,14 @@ def recolour(rgb, name):
         wood = ~brass & ((h < 0.1) | (h > 0.94)) & (s > 0.3)
         h2 = np.where(wood, WOOD_H + 0.01, h2)
         s2 = np.where(wood, np.clip(s * 0.6, *LIFT_WOOD_S), s2)
-        v2 = np.where(~brass & ~wood & (v > 0.25), v * LIFT_PALE[kind], v2)
+        if name == SERVICE:
+            grey = ~brass & ~wood & (v > 0.2)
+            v2 = np.where(grey, v * np.where(leaf, SERVICE_LEAF_V, SERVICE_CASING_V), v2)
+        else:
+            v2 = np.where(~brass & ~wood & (v > 0.25), v * LIFT_PALE["cabin" if "cabin" in name else "portal"], v2)
+            if name in LIFT_DARK:
+                stone, timber = LIFT_DARK[name]
+                v2 = np.where(~brass & ~leaf & (v <= 0.25), v * np.where(wood, timber, stone), v2)
         h, s, v = h2.copy(), s2.copy(), v2.copy()
     red = ((h < 0.045) | (h > 0.94)) & (s > 0.25)
     if name in VELVET:
@@ -219,12 +249,12 @@ def gilt_over(rgb):
     return (h >= 0.095) & (h <= 0.16) & (s > GILT_CHECK) & (v >= GILT_SEEN)
 
 
-def settled(data, mime, name):
+def settled(data, mime, name, leaf=None):
     """Recoloured, then encoded till the encoded picture holds no signal beyond specks
     and no gilt over GILT_CHECK: each round the pixels still read as one (and a ring
     round them) are greyed in the working picture - never in the decoded one, so the
     JPEG's loss is not stacked."""
-    rgb = recolour(decode(data, SIDE), name)
+    rgb = recolour(decode(data, SIDE), name, leaf)
     out = encode(rgb, mime)
     for _ in range(16):
         again = decode(out)
@@ -272,21 +302,22 @@ def write_glb(path, js, chunks):
     open(path, "wb").write(out)
 
 
+def read(js, chunks, index):
+    """An accessor's rows."""
+    kinds = {5121: np.uint8, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
+    wide = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
+    info = js["accessors"][index]
+    got = np.frombuffer(chunks[info["bufferView"]], kinds[info["componentType"]], info["count"] * wide[info["type"]], info.get("byteOffset", 0))
+    return got.reshape(info["count"], -1)
+
+
 def flat(js, chunks):
     """The one mesh's faces each with its own normal: Meshy's shared ones lie across a panel's
     edge and drew black wedges on the lifts' floors and walls."""
     part = js["meshes"][0]["primitives"][0]
-    kinds = {5121: np.uint8, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
-    wide = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
-
-    def read(index):
-        info = js["accessors"][index]
-        got = np.frombuffer(chunks[info["bufferView"]], kinds[info["componentType"]], info["count"] * wide[info["type"]], info.get("byteOffset", 0))
-        return got.reshape(info["count"], -1)
-
-    order = read(part["indices"]).ravel()
-    at = read(part["attributes"]["POSITION"])[order]
-    uv = read(part["attributes"]["TEXCOORD_0"])[order]
+    order = read(js, chunks, part["indices"]).ravel()
+    at = read(js, chunks, part["attributes"]["POSITION"])[order]
+    uv = read(js, chunks, part["attributes"]["TEXCOORD_0"])[order]
     face = np.cross(at[1::3] - at[0::3], at[2::3] - at[0::3])
     face = face / np.maximum(np.linalg.norm(face, axis=1, keepdims=True), 1e-9)
     images = [chunks[info["bufferView"]] for info in js.get("images", [])]
@@ -324,7 +355,7 @@ def copy(folder, check):
         before = shares(decode(chunks[view]))
         if not check:
             mime = MIME_VELVET if folder in VELVET else MIME
-            chunks[view] = settled(chunks[view], mime, folder)
+            chunks[view] = settled(chunks[view], mime, folder, leaf_of(js, chunks, SIDE, LEAF_BOX[folder]) if folder in LEAF_BOX else None)
             info["mimeType"] = mime
         after = shares(decode(chunks[view]))
         print("%-24s %s" % (folder, "  ".join("%s %.3f%%->%.3f%%" % (k, before[k] * 100, after[k] * 100) for k in after)))

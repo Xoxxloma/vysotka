@@ -230,6 +230,7 @@ func _own_opening(door: TierDress.WayDoor) -> void:
 	leaf.name = "Leaf"
 	leaf.scale = fit
 	leaf.position = Vector3(-box.get_center().x * fit.x, -door.sunk - box.position.y * fit.y, -box.position.z * fit.z)
+	PropLight.lift(leaf)
 	add_child(leaf)
 
 
