@@ -19,6 +19,12 @@ const FRONT_ARC := 140.0
 ## «Архив кольцом»: a pile laid on his desk slides along the ring by this step (degrees).
 const RING_SLIDE_DEG := 5.0
 
+## His blows' tags -> his attacks.
+const ATTACK_TAGS: Dictionary[StringName, StringName] = {
+	STAMP.TAG: &"stamp", STAMP.REFUSAL_TAG: &"stamp", RESOLUTION.TAG: &"resolution", CIRCULAR.TAG: &"circular",
+	Rivet.TAG: &"sheets", FallingChunk.TAG: &"archive",
+}
+
 enum Sign { NONE, WINDUP, PULL, WINDOW }
 
 var k: Kadrovik
@@ -44,6 +50,14 @@ var _sign_mark: Telegraph
 
 func _init(kadrovik: Kadrovik) -> void:
 	k = kadrovik
+
+
+## §8ц.1: his attack the blow `hit` in his hall was of, by its step's first word (KadrWave.attack_of): his stamp and
+## its «ОТКАЗАНО», his sheets, lines, rings, piles; the clerks' blows his call's. &"" none of his.
+static func attack_of(hit: HitInfo) -> StringName:
+	if is_instance_valid(hit.source) and hit.source is Enemy and hit.source is not Kadrovik:
+		return &"call"
+	return ATTACK_TAGS.get(hit.tag, &"")
 
 
 ## The stamps' and the sheets' materials made as the fight is built (engineering §11.1).

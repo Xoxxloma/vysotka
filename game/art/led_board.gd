@@ -319,6 +319,8 @@ var _flash_left: float = 0.0
 var _word_left: float = 0.0
 var _after: String = ""
 var _after_flash: float = 0.0
+## §8ц.2: the seconds left of a line cut in (show_still).
+var _cut_left: float = 0.0
 ## §8яу.37 «Шум»: its lines changed while the noise is on; the false line's
 ## seconds left and the true line that comes back after it.
 var _noise_changes: int = 0
@@ -449,10 +451,14 @@ func intruder(floor: int, room: int, attempt: int = 0) -> void:
 ## §8у.13: the board still, `text` standing in its middle (no notices, no queue) until shown again or let
 ## run (still false). Wider than the board it runs instead, round and round; a line shown again while one
 ## runs (the plan's per cent, the roof's typed signs) runs on from where it was.
-func show_still(text: String) -> void:
+## §8ц.2: with `seconds` it is cut into the notices for so long, then they run on; a board still by itself keeps its line.
+func show_still(text: String, seconds: float = 0.0) -> void:
+	if still and seconds > 0.0 and _cut_left <= 0.0:
+		return
 	if text != shown and is_inside_tree():
 		Events.sfx.emit(&"board_tick", global_position)  # A new line.
 	var running := still and _still_runs
+	_cut_left = seconds
 	still = true
 	shown = text
 	if material == null:
@@ -467,6 +473,15 @@ func show_still(text: String) -> void:
 	elif not running:
 		_scroll = 0.0
 	material.set_shader_parameter(&"scroll", _scroll)
+
+
+func _tick_cut(delta: float) -> void:
+	if _cut_left <= 0.0:
+		return
+	_cut_left -= delta
+	if _cut_left <= 0.0:
+		still = false
+		_next()
 
 
 ## True when `text` stands whole on the board (its signs' dots
@@ -765,6 +780,7 @@ func _process(delta: float) -> void:
 	_react_left = maxf(_react_left - delta, 0.0)
 	_flash_left = maxf(_flash_left - delta, 0.0)
 	_tick_word(delta)
+	_tick_cut(delta)
 	if pool != null:
 		pool.light_energy = POOL_ENERGY * pool_share * (3.0 if _flash_left > 0.0 else 1.0)
 	if still:

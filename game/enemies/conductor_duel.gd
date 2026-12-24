@@ -4,6 +4,8 @@
 extends RefCounted
 
 signal forte_warned
+## §8ц.2: the blow the house remembered begins.
+signal recalled
 
 const BLOWS := preload("res://enemies/conductor_blows.gd")
 const STEPS := preload("res://enemies/conductor_steps.gd")
@@ -23,6 +25,8 @@ const LAST_PHASE := 3
 var step: Step = Step.OVER
 ## The blow under way.
 var blow: StringName = &""
+## §8ц.2: the blow a series begins with, till he has begun it once; &"" none. The forte is always the last.
+var remembered: StringName = &""
 
 var _body: Enemy
 var _steps: STEPS
@@ -55,7 +59,7 @@ func begin(count: int, phase: int) -> void:
 	_phase = phase
 	_pace = _body.tune(&"conductor/tempo_final") if phase >= LAST_PHASE else 1.0
 	var lunges := ceili(count * 0.5)
-	_queue = SHUFFLE.bag({LUNGE: lunges, CADENCE: count - lunges} as Dictionary[StringName, int], _last, _rng)
+	_queue = SHUFFLE.bag_from(remembered, {LUNGE: lunges, CADENCE: count - lunges} as Dictionary[StringName, int], _last, _rng)
 	if not _queue.is_empty():
 		_last = _queue.back()
 	_queue.append(FORTE)
@@ -135,6 +139,9 @@ func _come(delta: float) -> void:
 		return
 	if blow == CADENCE and away > _body.tune(&"conductor/cadence_m"):
 		blow = LUNGE
+	if blow == remembered:
+		remembered = &""
+		recalled.emit()
 	match blow:
 		LUNGE:
 			_warn_lunge()

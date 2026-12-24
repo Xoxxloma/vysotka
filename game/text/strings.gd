@@ -10,6 +10,11 @@ static func of(key: StringName) -> String:
 	return String(TranslationServer.translate(key))
 
 
+## True when the table has `key`: a line not written yet is left out, never shown as its key.
+static func known(key: StringName) -> bool:
+	return of(key) != String(key)
+
+
 ## The text of `key` with each "{action}" the key it has now (Settings.hint).
 static func hint(key: StringName, gamepad: bool) -> String:
 	return Settings.hint(of(key), gamepad)

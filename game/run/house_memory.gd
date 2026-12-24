@@ -61,8 +61,8 @@ static func runs() -> Array:
 	return MetaStore.section_value(SECTION, RUNS_KEY, []) as Array
 
 
-## §8ц.1: a boss's flag of its last fight under its room's key (the Trio's head she fell under, the Brigade's
-## formation that hurt most); "" none.
+## §8ц.1: a boss's flag of its last fight under its room's key (the Trio's head she fell under, the attack
+## that hurt most: the Brigade's formation, the Kadrovik's step, the Conductor's blow); "" none.
 static func boss_flag(key: String) -> String:
 	return String(MetaStore.section_value(SECTION, key, ""))
 
@@ -183,6 +183,14 @@ static func _boss_answer(boss: BossDef) -> Dictionary:
 			return {}
 		flag = fight.mark
 	return {"kind": boss.id, boss.house_field: flag, "line": boss.house_line}
+
+
+## What `answer` (answers()) is about - its path, its module, its boss's flag; "" nothing.
+static func what_of(answer: Dictionary) -> String:
+	for key: String in answer:
+		if key not in ["kind", "tier", "line"]:
+			return str(answer[key])
+	return ""
 
 
 ## The summary's line of tier `tier`'s path `path` (HOUSE_PATH_*).

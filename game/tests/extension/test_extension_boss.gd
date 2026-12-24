@@ -15,7 +15,10 @@
 ##    script of its BossDef's `intro`: the hero still while it plays, over by itself, the fight on after it;
 ## 5. its fight is remembered (rules §8ц.9): its row's sets of lines (BossDef.lines) and its room's mark and voice are
 ##    enough - over the hero it felled it says its word, the next run's entrance is called with its line of the last
-##    fight; a run left for the menu and a run with no progress of its own change nothing.
+##    fight; a run left for the menu and a run with no progress of its own change nothing;
+## 6. the house remembers it (rules §8ц.1-2): its row's `house_*` and its room's attack_of() are enough - the attack
+##    that hurt the hero most is the next run's answer and its room's remembered(), its death a condition of the
+##    shelter's talks (ShelterTalks.levels).
 ## Owner: step 3 (BossDef in TierDef, BossRoom), step 5 (the entrance by BossDef.intro).
 extends TestCase
 
@@ -170,6 +173,27 @@ func test_a_new_boss_is_told_how_its_last_fight_ended() -> bool:
 	Tuning.add_modifier(SOURCE, &"bosses/memory_share", Tuning.Op.SET, 0.0)
 	director = await _next_run(director)
 	check_eq(_called().line, &"", "past the share of the entrances that remember: its usual greeting")
+	return true
+
+
+func test_the_house_remembers_a_new_boss() -> bool:
+	for key: StringName in KNOBS:
+		Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, KNOBS[key])
+	HouseMemory.wipe()
+	var house := {"house_key": "probe_attack", "house_field": "attack", "house_line": &"PROBE_HOUSE"}
+	TierDef.give_boss(TIER, BossDef.from_row(ROW.merged(TALKER, true).merged(house, true)))
+	check(ShelterTalks.killers().has(String(BOSS)), "killed by it: a condition of the talks")
+	var director := await _run_at_boss()
+	check_eq(director.services.bosses.room().remembered(), &"", "its first fight: nothing remembered")
+	for tag: StringName in [&"probe_kick", &"probe_spit", &"probe_spit"]:
+		var amount := 10.0 if tag == &"probe_kick" else 8.0
+		Events.player_hit.emit(HitInfo.make(amount, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, tag))
+	Events.player_died.emit(HitInfo.make(1.0, HitInfo.KIND_AREA))
+	director = await _next_run(director)
+	check_eq(director.house_answers(), ["probe_boss:probe_spit"] as Array[String], "the next run's answer: the attack that hurt most")
+	check_eq(director.services.bosses.room().remembered(), &"probe_spit", "its room begins with it")
+	check(director.house_lines().is_empty(), "its line not in the table: silence")
+	HouseMemory.wipe()
 	return true
 
 

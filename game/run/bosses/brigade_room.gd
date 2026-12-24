@@ -11,16 +11,6 @@ var _brigade: Brigade
 const BRIGADIER_WAVE := 2
 
 
-## §8ц.1: the formation that hurt the hero most in its fight, the house's flag (as it falls, or as the run ends in
-## its fight).
-static func keep(brigade: Brigade) -> void:
-	if not HouseMemory.enabled() or not is_instance_valid(brigade):
-		return
-	var worst := brigade.worst_form()
-	if worst != "":
-		HouseMemory.keep_boss(TierDef.boss_def(TierDef.BRIGADE).house_key, worst)
-
-
 ## §8у (§8яэ.2): the Brigade fights with t2boss/brigade on; its stand-in else.
 func _brigade_on() -> bool:
 	return port.tuned(&"t2boss/brigade") >= 0.5
@@ -34,12 +24,6 @@ func arena() -> StringName:
 ## §13.11: its hall plays its own track; the stand-in's the tier's.
 func track() -> StringName:
 	return def.track if _brigade_on() else &""
-
-
-## §8ц.8: the run reached the Brigade's hall - the boss the house will answer next.
-func on_entered() -> void:
-	if port.house != null:
-		port.house.reach(def.id)
 
 
 ## §8у: one wave of one, at the hall's spawn point, timed (§8в.15); the stand-in's horde with the brigadier else.
@@ -59,9 +43,8 @@ func on_spawned(boss: Actor) -> void:
 	brigade.call_in = _call_in
 	# Its draws the run's: the same seed, the same fight.
 	brigade.seed_rng(hash([port.run.run_seed, Brigade.ROLE]))
-	# §8ц.2: the house remembers the formation that hurt most; §8ц.1 the one that hurts most this time kept as it falls.
-	brigade.remembered = Brigade.form_of(port.house_answer(def.id, "form"))
-	brigade.fell.connect(_keep.bind(brigade))
+	# §8ц.2: the house remembers the formation that hurt most.
+	brigade.remembered = Brigade.form_of(remembered())
 	# §8ч.2: its card at its fall.
 	brigade.fell.connect(func() -> void: Archive.open_card(Brigade.ROLE))
 	# §8б.17: its phases and its fall paid in scrap.
@@ -84,8 +67,11 @@ func _stand_in(rng: RandomNumberGenerator) -> Array:
 	return stand_in_roles(rows)
 
 
-func _keep(brigade: Brigade) -> void:
-	keep(brigade)
+## §8ц.1: whatever hurts the hero is its formation's of the moment.
+func attack_of(_hit: HitInfo) -> StringName:
+	if not is_instance_valid(_brigade) or not _brigade.is_active():
+		return &""
+	return Brigade.name_of(_brigade.form)
 
 
 func speak(text: String, seconds: float) -> Actor:
@@ -137,10 +123,3 @@ func killer_kind(hit: HitInfo, _its_tier: bool, _here: bool) -> String:
 		return String(def.id)
 	return ""
 
-
-## §8ц.1: the run ends in its fight - the formation that hurt most kept.
-func on_run_closed() -> void:
-	for node: Node in port.arena.get_tree().get_nodes_in_group(Brigade.GROUP):
-		var brigade := node as Brigade
-		if brigade != null and is_instance_valid(brigade) and brigade.is_active():
-			keep(brigade)

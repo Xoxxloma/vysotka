@@ -30,6 +30,17 @@ static func bag(counts: Dictionary[StringName, int], gone: StringName, rng: Rand
 	return out
 
 
+## bag() with one `first` ahead of the rest, the counts the same; none of it in `counts` - bag() as ever.
+static func bag_from(first: StringName, counts: Dictionary[StringName, int], gone: StringName, rng: RandomNumberGenerator) -> Array[StringName]:
+	if counts.get(first, 0) <= 0:
+		return bag(counts, gone, rng)
+	var left := counts.duplicate()
+	left[first] -= 1
+	var out := bag(left, first, rng)
+	out.push_front(first)
+	return out
+
+
 static func _next_of(left: Dictionary[StringName, int], gone: StringName, total: int, rng: RandomNumberGenerator) -> StringName:
 	var most: StringName = &""
 	for id: StringName in left:

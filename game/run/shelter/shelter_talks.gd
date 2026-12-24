@@ -5,7 +5,7 @@ class_name ShelterTalks
 extends RefCounted
 
 # Entry: one of the three speaks a set of his (2-3 lines on one thing) of the first
-# condition of the run that ended (conditions(), LEVELS' order) any of them has a set
+# condition of the run that ended (conditions(), levels()' order) any of them has a set
 # for; never the set said last, another speaker than the last when there is one. With
 # nothing special (or how far he went) a scene of the three plays instead, each once.
 # Talks: the first meeting's, then «after breakthrough N», then the open ones in order,
@@ -24,21 +24,13 @@ const GENERAL := &"general"
 ## A scene of the three said at entry (entry()'s cond).
 const SCENE := &"scene"
 const AFTERS: Array[StringName] = [&"after1", &"after2", &"after3", &"after4"]
-## What killed him (the save's killer, the run's endings part: kind_of_killer); the Kadrovik
-## his own, no fallback to the works' («цеха» are tier 2's).
-const KILLERS: Array[String] = ["creep", "brute", "shooter", "trio", "brigade", "works", "kadrovik", "breakdown", "fall"]
-## The conditions' order: each level's rank alike.
-const LEVELS: Array = [
-	[&"after4", &"after3", &"after2", &"after1"],
-	[FIRST],
-	[RISEN],
-	[RECORD],
-	[STREAK],
-	[&"death_creep", &"death_brute", &"death_shooter", &"death_trio", &"death_brigade", &"death_works", &"death_kadrovik", &"death_breakdown", &"death_fall"],
-	[&"psy_break", &"psy_high", &"psy_low"],
-	[&"reach_t2", &"reach_trio", &"reach_t1"],
-	[GENERAL],
-]
+## The conditions of a death, of the highest psychosis and of how far he went: these and the save's word for it.
+const DEATH := "death_"
+const PSY := "psy_"
+const REACH := "reach_"
+## What kills him besides the levels' own killers and bosses (killers()): tier 1's enemies by their roles, the
+## breakdown, a fall.
+const COMMON_KILLERS: Array[String] = ["creep", "brute", "shooter", "breakdown", "fall"]
 ## Deaths in a row at one place that make a streak.
 const STREAK_FROM := 3
 ## What the room as a whole keeps ([talks] shelter/...): the first meeting said,
@@ -68,6 +60,33 @@ static var _seeded: bool = false
 static func seed_with(value: int) -> void:
 	_rng.seed = value
 	_seeded = true
+
+
+## What killed him (the save's killer: the endings' kind_of_killer) that is a condition: COMMON_KILLERS, each level's
+## boss and its other enemies' one word (TierDef.killer) - a new boss is one by its level's row.
+static func killers() -> Array[String]:
+	var out := COMMON_KILLERS.duplicate()
+	for boss: BossDef in TierDef.bosses():
+		out.append(String(boss.id))
+	for tier in range(1, Tiers.MOST + 1):
+		var word := Tiers.def(tier).killer
+		if word != "":
+			out.append(word)
+	return out
+
+
+## The conditions' order: each level's rank alike.
+static func levels() -> Array[Array]:
+	var deaths: Array[StringName] = []
+	for killer in killers():
+		deaths.append(StringName(DEATH + killer))
+	var reached: Array[StringName] = []
+	for reach in MetaStore.REACHES:
+		reached.push_front(StringName(REACH + reach))
+	return [
+		[&"after4", &"after3", &"after2", &"after1"], [FIRST], [RISEN], [RECORD], [STREAK], deaths,
+		[&"psy_break", &"psy_high", &"psy_low"], reached, [GENERAL],
+	]
 
 
 static func answers_on() -> bool:
@@ -129,27 +148,46 @@ static func conditions(story: Dictionary) -> Array[StringName]:
 	if int(story.get("streak", 0)) >= STREAK_FROM:
 		out.append(STREAK)
 	var killer := str(story.get("killer", ""))
-	if str(story.get("end", "")) == "death" and KILLERS.has(killer):
-		out.append(StringName("death_" + killer))
-		# The Brigade is of tier 2's works: its sets first, then theirs.
-		if killer == "brigade":
-			out.append(&"death_works")
+	if str(story.get("end", "")) == "death" and killers().has(killer):
+		out.append(StringName(DEATH + killer))
+		# A boss's sets first, then its tier's other enemies' (the Brigade is of tier 2's works).
+		var word := _tier_word(killer)
+		if word != "":
+			out.append(StringName(DEATH + word))
 	var psy := str(story.get("psy", ""))
 	if not psy.is_empty():
-		out.append(StringName("psy_" + psy))
+		out.append(StringName(PSY + psy))
 	var reach := str(story.get("reach", ""))
 	if not reach.is_empty():
-		out.append(StringName("reach_" + reach))
+		out.append(StringName(REACH + reach))
 	out.append(GENERAL)
 	return out
 
 
-## The rank of `cond` in LEVELS (0 the first); LEVELS.size() unknown.
+## The word for the other enemies of the tier whose boss `killer` is (TierDef.killer); "" none, or no boss.
+static func _tier_word(killer: String) -> String:
+	for tier in range(1, Tiers.MOST + 1):
+		var def := Tiers.def(tier)
+		if String(def.boss.id) == killer:
+			return def.killer
+	return ""
+
+
+## The rank of `cond` in levels() (0 the first); their count - unknown.
 static func rank_of(cond: StringName) -> int:
-	for level in LEVELS.size():
-		if (LEVELS[level] as Array).has(cond):
+	var order := levels()
+	for level in order.size():
+		if order[level].has(cond):
 			return level
-	return LEVELS.size()
+	return order.size()
+
+
+## The first of `conds` one of the three has a set for: one with no lines written yet is as if it were not true.
+static func _first_told(conds: Array[StringName], story: Dictionary) -> StringName:
+	for cond in conds:
+		if WHO.any(func(who: StringName) -> bool: return not entry_sets(who, cond, story).is_empty()):
+			return cond
+	return GENERAL
 
 
 ## §8як.1: the lines said as the hero comes in now - one speaker's set,
@@ -169,7 +207,7 @@ static func entry() -> Array[Dictionary]:
 	if int(story["after"]) > 0:
 		MetaStore.set_talk_value(ROOM, SAID_AFTER, int(story["after"]))
 	_know_alarm(false)
-	if rank_of(conds[0]) >= rank_of(&"reach_t1"):
+	if rank_of(_first_told(conds, story)) >= rank_of(&"reach_t1"):
 		var scene := _next_scene(story)
 		if not scene.is_empty():
 			for line: Variant in scene.get("lines", []):
@@ -239,7 +277,7 @@ static func _old_cond_fits(when: Variant, cond: StringName) -> bool:
 	if asks.get("more_rooms", null) == true:
 		return cond == RECORD
 	if str(asks.get("end", "")) == "death":
-		return String(cond).begins_with("death_")
+		return String(cond).begins_with(DEATH)
 	return cond == GENERAL
 
 
@@ -462,12 +500,12 @@ static func pose(cond: StringName) -> void:
 		MetaStore.set_last_run_fact("rooms_before", 1)
 	elif cond == STREAK:
 		MetaStore.set_last_run_fact("streak", STREAK_FROM)
-	elif name.begins_with("death_"):
-		MetaStore.set_last_run_fact("killer", name.trim_prefix("death_"))
-	elif name.begins_with("psy_"):
-		MetaStore.set_last_run_fact("psy", name.trim_prefix("psy_"))
-	elif name.begins_with("reach_"):
-		MetaStore.set_last_run_fact("reach", name.trim_prefix("reach_"))
+	elif name.begins_with(DEATH):
+		MetaStore.set_last_run_fact("killer", name.trim_prefix(DEATH))
+	elif name.begins_with(PSY):
+		MetaStore.set_last_run_fact("psy", name.trim_prefix(PSY))
+	elif name.begins_with(REACH):
+		MetaStore.set_last_run_fact("reach", name.trim_prefix(REACH))
 
 
 ## The first tier on alarm, its boss won, and nobody has spoken of it.

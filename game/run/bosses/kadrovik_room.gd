@@ -29,6 +29,12 @@ func on_begun(_took: bool) -> void:
 			_him = enemy as Kadrovik
 			_him.house = _house
 			_him.greeting = port.greeting()
+			_him.wave.remembered = remembered()
+			_him.wave.recalled.connect(tell_experience)
+
+
+func attack_of(hit: HitInfo) -> StringName:
+	return Kadrovik.MOVES.attack_of(hit)
 
 
 ## §8яэ.4: the hero's file as he reads it - the runs played, the house's window and this run so far (HouseMemory's

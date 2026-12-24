@@ -66,6 +66,11 @@ func open_room(boss: bool) -> BossRoom:
 		_end_ticket += 1
 	if _room != null and not port.scene.waves().enemy_spawned.is_connected(_on_spawned):
 		port.scene.waves().enemy_spawned.connect(_on_spawned)
+	# §8ц.8: the run has reached this boss - the one the house answers next, when it has an answer about it.
+	if _room != null and port.scene.house() != null and _room.def.house_line != &"":
+		port.scene.house().reach(_room.def.id)
+	if _room != null and not Events.player_hit.is_connected(_on_player_hit):
+		Events.player_hit.connect(_on_player_hit)
 	return _room
 
 
@@ -73,6 +78,12 @@ func open_room(boss: bool) -> BossRoom:
 func _on_spawned(body: Node3D) -> void:
 	if _room != null:
 		_room.on_spawned(body as Actor)
+
+
+## §8ц.1: a blow on the hero in the boss's fight, told to its room.
+func _on_player_hit(hit: HitInfo) -> void:
+	if _room != null and port.live.run != null and _fighting():
+		_room.on_hero_hit(hit)
 
 
 ## The boss's room in progress; null outside one.
@@ -128,9 +139,11 @@ func _greeting() -> StringName:
 	return MEMORY.greeting(_room.def)
 
 
-## The fight with the room's boss ended, by the hero's win (`by_hero`) or his death: the save keeps it.
+## The fight with the room's boss ended, by the hero's win (`by_hero`) or his death: the save keeps it, and what of it
+## hurt him most (§8ц.1).
 func _note_fight(by_hero: bool) -> void:
 	if _room != null:
+		_room.keep_worst()
 		MEMORY.note(port.live.run, _room.def, by_hero, _room.mark())
 
 

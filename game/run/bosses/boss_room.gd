@@ -8,6 +8,9 @@ const BossPort := preload("res://run/bosses/boss_port.gd")
 const STAGE_CUE := preload("res://core/stage_cue.gd")
 ## The run's stream of the bosses' own choices (Boss.seed_with and the like).
 const STREAM_BOSS := 5
+## §8ц.2: «ОПЫТ УЧТЁН» stands on its boards this long.
+const EXPERIENCE_TEXT := &"LED_EXPERIENCE"
+const EXPERIENCE_SEC := 3.0
 
 var def: BossDef
 var port: BossPort
@@ -17,6 +20,8 @@ var music := MusicLead.new()
 ## (§8в.15: tier/wave_timeout). Set by waves().
 var by_ways_in: bool = false
 var timed: bool = false
+## §8ц.1: the hero's damage in this fight by its boss's attacks (attack_of's names).
+var _hurt_by: Dictionary[StringName, float] = {}
 
 
 ## The room of `boss` (its BossDef.room script) on `p_port`; a plain one, with an error, when the script is none.
@@ -79,7 +84,45 @@ func after_fall(_boss: Actor) -> void:
 
 ## The run ends in its room (won, died, left): what it keeps of the fight.
 func on_run_closed() -> void:
-	pass
+	keep_worst()
+
+
+## §8ц.1: its boss's attack the blow `hit` on the hero was of, by the name the house keeps (BossDef.house_key); &""
+## one it keeps nothing of.
+func attack_of(_hit: HitInfo) -> StringName:
+	return &""
+
+
+## The hero took `hit` in its fight.
+func on_hero_hit(hit: HitInfo) -> void:
+	var attack := attack_of(hit)
+	if attack != &"":
+		_hurt_by[attack] = _hurt_by.get(attack, 0.0) + hit.amount
+
+
+## §8ц.1: the attack that hurt the hero most in its fight kept by the house for the next one; the fight hurt him with
+## none - the last one's stays.
+func keep_worst() -> void:
+	if def.house_key == "" or not HouseMemory.enabled() or not port.run.writes_progress:
+		return
+	var worst: StringName = &""
+	for attack: StringName in _hurt_by:
+		if worst == &"" or _hurt_by[attack] > _hurt_by[worst]:
+			worst = attack
+	if worst != &"":
+		HouseMemory.keep_boss(def.house_key, String(worst))
+
+
+## §8ц.2: the attack the house answers this run with: its boss begins with it; &"" none.
+func remembered() -> StringName:
+	return StringName(port.house_answer(def.id, def.house_field))
+
+
+## §8ц.2: its boss begins with it now - «ОПЫТ УЧТЁН» on the boards over the fight.
+func tell_experience() -> void:
+	for node: Node in port.arena.get_tree().get_nodes_in_group(LedBoard.GROUP):
+		if node is LedBoard and port.arena.is_ancestor_of(node):
+			(node as LedBoard).show_still(Strings.of(EXPERIENCE_TEXT), EXPERIENCE_SEC)
 
 
 ## Who killed the hero, asked of every level's boss (the run's endings): its BossDef.id when the blow `hit` is its

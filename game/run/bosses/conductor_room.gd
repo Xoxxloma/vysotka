@@ -2,6 +2,12 @@
 ## scrap as they come.
 extends BossRoom
 
+## §8ц.1: his attacks the house keeps - each may begin its part of the fight; his forte ends every series of his, so
+## it is not one of them. A blow's tag is its attack.
+const KEPT: Array[StringName] = [
+	Conductor.DUEL.LUNGE, Conductor.DUEL.CADENCE,
+	Conductor.SCORE.WAVE, Conductor.SCORE.FANFARE, Conductor.SCORE.TIMPANI,
+]
 ## Him, once he is in.
 var _him: Conductor
 
@@ -25,7 +31,15 @@ func on_spawned(boss: Actor) -> void:
 	_him = conductor
 	conductor.greeting = port.greeting()
 	conductor.music = music
+	conductor.duel.remembered = remembered()
+	conductor.score.remembered = remembered()
+	conductor.duel.recalled.connect(tell_experience)
+	conductor.score.recalled.connect(tell_experience)
 	port.watch_scrap(conductor)
+
+
+func attack_of(hit: HitInfo) -> StringName:
+	return hit.tag if KEPT.has(hit.tag) else &""
 
 
 func speak(text: String, seconds: float) -> Actor:

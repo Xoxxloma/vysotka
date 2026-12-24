@@ -13,6 +13,11 @@ var speaker: Actor
 var last_word: bool = false
 
 
+## Every blow of a tag is its attack of that name (§8ц.1).
+func attack_of(hit: HitInfo) -> StringName:
+	return hit.tag
+
+
 func mark() -> StringName:
 	return MARK
 

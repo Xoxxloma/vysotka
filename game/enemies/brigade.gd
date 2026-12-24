@@ -201,10 +201,8 @@ var hurry: float = 1.0
 var call_in: Callable = Callable()
 ## Tests: the next formation forced (Form.BREAK: none).
 var next_override: Form = Form.BREAK
-## §8ц.2: the formation that hurt the hero most last time - the first one (RunDirector sets it; BREAK none). The
-## hero's damage by formation.
+## §8ц.2: the formation that hurt the hero most last time - the first one (its room sets it; BREAK none).
 var remembered: Form = Form.BREAK
-var hurt_by: Dictionary = {}
 ## §8ц.8: the formation begun now is the remembered one (its line the foreman's own).
 var _remembered_now: bool = false
 ## §8у.4: the plan (%), its top this fight, how many times done ahead of time.
@@ -940,27 +938,17 @@ func wall_board() -> LedBoard:
 	return plan_boards.wall_board()
 
 
-func _on_player_hit(hit: HitInfo) -> void:
+func _on_player_hit(_hit: HitInfo) -> void:
 	if is_active() and is_inside_tree():
 		add_plan(tuned(&"t2boss/plan_hit"))
-		# §8ц.1: the hero's damage by formation, for the house's memory.
-		if form != Form.BREAK and hit != null:
-			hurt_by[form] = float(hurt_by.get(form, 0.0)) + hit.amount
 
 
-## §8ц.1: the formation that hurt the hero most this fight ("line", "ring",
-## "star"; "" none).
-func worst_form() -> String:
-	var worst := ""
-	var most := 0.0
-	for which: Form in hurt_by:
-		if float(hurt_by[which]) > most:
-			most = float(hurt_by[which])
-			worst = String(FORM_NAMES.get(which, ""))
-	return worst
+## §8ц.1: the formation's name in the house's memory (FORM_NAMES; &"" a break's).
+static func name_of(which: Form) -> StringName:
+	return StringName(str(FORM_NAMES.get(which, "")))
 
 
-## §8ц.2: the formation of `name` (FORM_NAMES; BREAK none).
+## §8ц.2: the formation of `form_name` (FORM_NAMES; BREAK none).
 static func form_of(form_name: String) -> Form:
 	for which: Form in FORM_NAMES:
 		if FORM_NAMES[which] == form_name:

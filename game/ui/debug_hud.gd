@@ -57,6 +57,9 @@ const TALK_CONDITIONS: Array = [
 	[&"reach_t1", "дошёл: ярус 1"], [&"reach_trio", "дошёл: Трёхликая"], [&"reach_t2", "дошёл: ярус 2"],
 	[&"general", "ничего особенного"],
 ]
+## The titles of the conditions a level's row brings (_talk_conditions).
+const TALK_DEATH := "умер: %s"
+const TALK_REACH := "дошёл: %s"
 ## The knobs a host turns most, by group, in this order: [group, [[key, caption], ...]].
 const MAIN_KEYS: Array = preload("res://ui/debug_hud_keys.gd").MAIN_KEYS
 ## Rules §8л.8: the actions of F1 «Мета».
@@ -645,6 +648,30 @@ func _build_meta(column: VBoxContainer) -> void:
 		meta.add_child(button)
 
 
+## Every condition F1 poses: TALK_CONDITIONS, then the ones the levels' rows bring (ShelterTalks.levels) by the names
+## of their bosses and tiers, the last «ничего особенного».
+static func _talk_conditions() -> Array:
+	var out := TALK_CONDITIONS.duplicate()
+	var last: Array = out.pop_back()
+	var listed := TALK_CONDITIONS.map(func(pair: Array) -> StringName: return pair[0])
+	for level in ShelterTalks.levels():
+		for cond: StringName in level:
+			if not listed.has(cond):
+				out.append([cond, _talk_title(String(cond))])
+	out.append(last)
+	return out
+
+
+static func _talk_title(cond: String) -> String:
+	for boss: BossDef in TierDef.bosses():
+		if cond == ShelterTalks.DEATH + String(boss.id):
+			return TALK_DEATH % Strings.of(boss.name_key)
+	for tier in range(1, Tiers.MOST + 1):
+		if cond == ShelterTalks.REACH + Tiers.def(tier).reach:
+			return TALK_REACH % Strings.of(Tiers.def(tier).name_key)
+	return cond
+
+
 ## «Разговоры»: a condition and into the shelter with it.
 func _build_talks(column: VBoxContainer) -> void:
 	var talks := HBoxContainer.new()
@@ -654,13 +681,14 @@ func _build_talks(column: VBoxContainer) -> void:
 	_talk_condition.name = "TalkCondition"
 	_talk_condition.focus_mode = Control.FOCUS_NONE
 	_talk_condition.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for pair: Array in TALK_CONDITIONS:
+	var conditions := _talk_conditions()
+	for pair: Array in conditions:
 		_talk_condition.add_item(pair[1])
-	_talk_condition.select(TALK_CONDITIONS.size() - 1)
+	_talk_condition.select(conditions.size() - 1)
 	talks.add_child(_talk_condition)
 	var enter := _plain_button(TALK_ENTER_TEXT)
 	enter.name = "EnterShelter"
-	enter.pressed.connect(func() -> void: enter_shelter_with(TALK_CONDITIONS[maxi(_talk_condition.selected, 0)][0]))
+	enter.pressed.connect(func() -> void: enter_shelter_with(conditions[maxi(_talk_condition.selected, 0)][0]))
 	talks.add_child(enter)
 
 

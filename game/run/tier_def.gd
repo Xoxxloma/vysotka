@@ -25,8 +25,8 @@ const TUNING: Dictionary[StringName, float] = {
 ## Brigade's assembly hall, §8яэ.4 the Kadrovik's hall, tier4.md §1.19 the Conductor's stage, §8ф.2 the roof); the sign
 ## over a boss's door (§8с.1, §8яэ.2: "" the Trio's three lines), its room's notices' set (§8р.1), its room's own
 ## track (§13.11: MusicDirector's; &"" the tier's first; its room may play none: BossRoom.track), its trophies
-## (§8щ.1, ModuleDb.TROPHY_ROWS), what the house answers its last fight with (§8ц.1-2: the Brigade's
-## formation, its flag; the Trio beaten, no flag - BossDef.house_key).
+## (§8щ.1, ModuleDb.TROPHY_ROWS), what the house answers its last fight with (§8ц.1-2: the attack
+## that hurt him most, its flag; the Trio beaten, no flag - BossDef.house_key).
 const BOSSES: Dictionary[StringName, Dictionary] = {
 	TRIO: {
 		"id": TRIO, "name_key": &"NAME_TRIO", "role": &"boss", "hp_key": &"boss/hp", "scene": "res://enemies/boss.tscn",
@@ -55,7 +55,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"room": "res://run/bosses/kadrovik_room.gd", "arena": &"t3_boss_hall", "intro": "", "track": &"kadrovik_boss",
 		"board": &"BOSS3", "sign_key": &"ROUTE_T3_BOSS",
 		"trophies": [&"flourish", &"rubber_stamp", &"penalty", &"personal_file"],
-		"house_key": "", "house_field": "", "house_line": &"",
+		"house_key": "kadrovik_attack", "house_field": "attack", "house_line": &"HOUSE_BOSS3",
 		"lines": {
 			BossDef.AFTER_LOSS: "KADR_AFTER_LOSS_%d", BossDef.AFTER_WIN: "KADR_AFTER_WIN_%d", BossDef.KILL: "KADR_KILL_%d",
 		},
@@ -65,7 +65,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"scene": "res://enemies/conductor.tscn", "room": "res://run/bosses/conductor_room.gd",
 		"arena": &"t4_boss_stage", "intro": "", "track": &"conductor_boss", "board": &"BOSS4",
 		"sign_key": &"ROUTE_T4_BOSS", "trophies": [&"extra_arms", &"kettledrums", &"mark", &"six_batons"],
-		"house_key": "", "house_field": "", "house_line": &"",
+		"house_key": "conductor_attack", "house_field": "attack", "house_line": &"HOUSE_BOSS4",
 		"lines": {
 			BossDef.AFTER_LOSS: "CONDUCTOR_MEET_LOST_%d", BossDef.AFTER_WIN: "CONDUCTOR_MEET_WON_%d",
 			BossDef.KILL: "CONDUCTOR_KILL_%d",

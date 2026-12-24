@@ -3,6 +3,9 @@
 ## bags per kind, never repeating the last slot (paper doubles kadr/paper_weight, late stamps kadr/stamp_late_share).
 extends RefCounted
 
+## §8ц.2: a wave begins with the attack the house remembered.
+signal recalled
+
 const SHUFFLE := preload("res://core/shuffle.gd")
 const SINGLE := &"single"
 const DOUBLE := &"double"
@@ -38,6 +41,9 @@ var k: Kadrovik
 var bags: Dictionary = {SINGLE: [], DOUBLE: []}
 var last: Dictionary = {SINGLE: &"", DOUBLE: &""}
 var made: Dictionary = {SINGLE: 0, DOUBLE: 0}
+## §8ц.2: the attack (attack_of) the first wave of the first section that has it begins with, given by his room; its
+## place in the order is all it changes. &"" none, or begun with already.
+var remembered: StringName = &""
 
 
 func _init(kadrovik: Kadrovik) -> void:
@@ -54,6 +60,12 @@ func reset() -> void:
 
 static func kind_of(slot: StringName) -> StringName:
 	return DOUBLE if String(slot).contains("+") else SINGLE
+
+
+## §8ц.1: a step's attack as the hero takes it - its first word; «Визирование» is stamps in a row.
+static func attack_of(step: String) -> StringName:
+	var word := step.get_slice("_", 0)
+	return &"stamp" if word == "visa" else StringName(word)
 
 
 ## Every slot the section may send (tests: the bags' ids).
@@ -78,6 +90,7 @@ func plan() -> Array[StringName]:
 		gaps.append(i)
 	SHUFFLE.in_place(gaps, k.rng)
 	var taken := gaps.slice(0, singles)
+	_begin_remembered(taken, gaps)
 	var out: Array[StringName] = []
 	for i in doubles + 1:
 		if taken.has(i):
@@ -85,6 +98,43 @@ func plan() -> Array[StringName]:
 		if i < doubles:
 			out.append(draw(DOUBLE))
 	return out
+
+
+## §8ц.2: the wave about to be drawn begins with the remembered attack, alone if the section has it so, else in a
+## double: `taken` (the singles' gaps, out of `gaps`) has the first gap or not by it, the kind's new bag that slot first.
+func _begin_remembered(taken: Array[int], gaps: Array[int]) -> void:
+	if remembered == &"":
+		return
+	for kind: StringName in [SINGLE, DOUBLE]:
+		var slot := _slot_of(kind, remembered)
+		if slot == &"" or not (bags[kind] as Array).is_empty():
+			continue
+		if kind == SINGLE and not taken.has(0):
+			if taken.is_empty():
+				continue
+			taken[0] = 0
+		elif kind == DOUBLE and taken.has(0):
+			if taken.size() == gaps.size():
+				continue
+			taken[taken.find(0)] = gaps[taken.size()]
+		_fill(kind, slot)
+		remembered = &""
+		recalled.emit()
+		return
+
+
+## The section's first slot of `kind` with `attack` in it; &"" none.
+func _slot_of(kind: StringName, attack: StringName) -> StringName:
+	for slot: StringName in _pool(kind):
+		for part: String in String(slot).split("+"):
+			if attack_of(part) == attack:
+				return slot
+	return &""
+
+
+## The section's slots of `kind`.
+func _pool(kind: StringName) -> Array:
+	return (SINGLES if kind == SINGLE else DOUBLES)[clampi(k.section, 0, SINGLES.size() - 1)]
 
 
 ## A count out of the knobs' range (`low`..`high`, both kept), by his rng.
@@ -99,20 +149,25 @@ func _count(low: StringName, high: StringName) -> int:
 func draw(kind: StringName) -> StringName:
 	var bag: Array = bags[kind]
 	if bag.is_empty():
-		var counts: Dictionary[StringName, int] = {}
-		var pool: Array = (SINGLES if kind == SINGLE else DOUBLES)[clampi(k.section, 0, SINGLES.size() - 1)]
-		for id: StringName in pool:
-			var weight := _weight(kind, id)
-			if weight > 0:
-				counts[id] = weight
-		if counts.is_empty():
-			counts[pool[0]] = 1
-		made[kind] = int(made[kind]) + 1
-		var gone: StringName = last[kind]
-		bag.append_array(SHUFFLE.bag(counts, gone, k.rng))
+		_fill(kind)
 	var slot: StringName = bag.pop_front()
 	last[kind] = slot
 	return slot
+
+
+## A new bag of `kind`, `first` ahead of the rest (&"" - as they fall).
+func _fill(kind: StringName, first: StringName = &"") -> void:
+	var counts: Dictionary[StringName, int] = {}
+	var pool := _pool(kind)
+	for id: StringName in pool:
+		var weight := _weight(kind, id)
+		if weight > 0:
+			counts[id] = weight
+	if counts.is_empty():
+		counts[pool[0]] = 1
+	made[kind] = int(made[kind]) + 1
+	var gone: StringName = last[kind]
+	(bags[kind] as Array).append_array(SHUFFLE.bag_from(first, counts, gone, k.rng))
 
 
 ## A slot's copies in the bag about to be made: a paper double kadr/paper_weight, another double 1; a single 1, the

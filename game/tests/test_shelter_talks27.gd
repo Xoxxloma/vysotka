@@ -86,6 +86,31 @@ func test_the_conditions_in_the_lead_s_order() -> bool:
 	return true
 
 
+## The conditions come from the levels' rows: every tier's boss and every reach is one, in its own rank.
+func test_every_boss_and_every_tier_is_a_condition() -> bool:
+	for tier in range(1, Tiers.MOST + 1):
+		var def := Tiers.def(tier)
+		var got := ShelterTalks.conditions({"end": "death", "killer": String(def.boss.id), "reach": def.reach})
+		check_eq(got[0], StringName("death_%s" % def.boss.id), "tier %d: killed by its boss" % tier)
+		check_eq(ShelterTalks.rank_of(got[0]), ShelterTalks.rank_of(&"death_fall"), "of the deaths' rank")
+		check(got.has(StringName("reach_" + def.reach)), "tier %d: how far he went: %s" % [tier, got])
+		check_eq(ShelterTalks.rank_of(StringName("reach_" + def.reach)), ShelterTalks.rank_of(&"reach_t1"), "of the reaches' rank")
+	return true
+
+
+## A condition with no lines yet is as if it were not true: a scene or a common line, never silence.
+func test_a_condition_with_no_lines_yet_leaves_the_common_ones() -> bool:
+	Dialogues.use_data(DATA)
+	ShelterTalks.seed_with(5)
+	for cond: StringName in [&"death_conductor", &"reach_t3", &"reach_t4"]:
+		MetaStore.reset_talks()
+		ShelterTalks.pose(cond)
+		check_eq(ShelterTalks.conditions(ShelterTalks.facts())[0], cond, "control: %s posed" % cond)
+		check_eq(ShelterTalks.entry()[0]["cond"], ShelterTalks.SCENE, "%s: the three's scene, as with nothing to say of" % cond)
+		check_eq(ShelterTalks.entry()[0]["cond"], ShelterTalks.GENERAL, "%s: the scenes heard - a common line" % cond)
+	return true
+
+
 func test_each_condition_s_line_wins_by_the_order() -> bool:
 	Dialogues.use_data(DATA)
 	ShelterTalks.seed_with(7)

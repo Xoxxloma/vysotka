@@ -3,6 +3,9 @@
 ## No class_name: preload("res://enemies/conductor_score.gd").
 extends RefCounted
 
+## §8ц.2: the attack the house remembered begins.
+signal recalled
+
 const BLOWS := preload("res://enemies/conductor_blows.gd")
 const STEPS := preload("res://enemies/conductor_steps.gd")
 const LOOK := preload("res://art/conductor_look.gd")
@@ -33,6 +36,8 @@ var lit: int = PAIRS
 var half: int = 0
 ## The attacks begun in this phrase, in their order (the tests').
 var played: Array[StringName] = []
+## §8ц.2: the attack he begins with as soon as he may (a fanfare - the hero near), once; &"" none.
+var remembered: StringName = &""
 
 var _body: Enemy
 var _steps: STEPS
@@ -158,8 +163,13 @@ func _tick_pose(delta: float) -> void:
 	_look.strike(_pose_left)
 
 
-## The bag's next attack he may play now.
+## The bag's next attack he may play now; the remembered one before any.
 func _pick() -> StringName:
+	if remembered != &"" and _may(remembered):
+		if _bag.is_empty():
+			_bag = SHUFFLE.bag_from(remembered, BAG, _last, _rng)
+		_bag.erase(remembered)
+		return remembered
 	for _try in 2:
 		for index in _bag.size():
 			if _may(_bag[index]):
@@ -182,6 +192,9 @@ func _may(attack: StringName) -> bool:
 func _play(attack: StringName) -> void:
 	_last = attack
 	played.append(attack)
+	if attack == remembered:
+		remembered = &""
+		recalled.emit()
 	_wait = _gap()
 	match attack:
 		WAVE:

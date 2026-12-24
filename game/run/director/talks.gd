@@ -123,13 +123,15 @@ func house_guard() -> StringName:
 	return &""
 
 
-## §8ц.4: the summary's lines of the run's answers.
+## §8ц.4: the summary's lines of the run's answers; one whose line is not written is silent.
 func house_lines() -> Array[String]:
 	var out: Array[String] = []
 	if port.live.run == null:
 		return out
 	for answer in port.live.run.house_answers:
-		out.append(Strings.of(StringName(answer["line"])))
+		var line: StringName = answer["line"]
+		if Strings.known(line):
+			out.append(Strings.of(line))
 	return out
 
 
@@ -139,8 +141,7 @@ func house_answers() -> Array[String]:
 	if port.live.run == null:
 		return out
 	for answer in port.live.run.house_answers:
-		var what: Variant = answer.get("path", answer.get("module", answer.get("head", answer.get("form", ""))))
-		out.append("%s:%s" % [answer["kind"], what])
+		out.append("%s:%s" % [answer["kind"], HouseMemory.what_of(answer)])
 	return out
 
 

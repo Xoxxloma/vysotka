@@ -8,14 +8,21 @@ func test_f1_talks() -> bool:
 	var hud := DebugHud.new()
 	add_node(hud)
 	await frames(2)
+	var picker := hud.find_child("TalkCondition", true, false) as OptionButton
 	var listed: Array[StringName] = []
 	for pair: Array in DebugHud.TALK_CONDITIONS:
 		listed.append(pair[0])
-	for level: Array in ShelterTalks.LEVELS:
-		for cond: StringName in level:
-			check(listed.has(cond), "§3 F1: «%s» to pick" % cond)
-	var picker := hud.find_child("TalkCondition", true, false) as OptionButton
-	check(picker != null and picker.item_count == listed.size(), "the conditions in F1's list")
+	# The levels' rows bring the rest (a boss's death, a tier reached) by their names; «ничего особенного» last.
+	var titles := range(picker.item_count).map(func(index: int) -> String: return picker.get_item_text(index))
+	var all: Array[StringName] = []
+	for level: Array in ShelterTalks.levels():
+		all.append_array(level)
+	check_eq(picker.item_count, all.size(), "§3 F1: every condition to pick")
+	for cond: StringName in all:
+		check(not titles.has(String(cond)), "«%s» by its words" % cond)
+	for boss: BossDef in TierDef.bosses():
+		if not listed.has(StringName("death_%s" % boss.id)):
+			check(titles.has(DebugHud.TALK_DEATH % Strings.of(boss.name_key)), "killed by %s: to pick" % boss.id)
 	var restarted := [0]
 	hud.shelter_restart = func() -> void: restarted[0] += 1
 	check(not MetaStore.has_returned(), "control: a save with no return")
