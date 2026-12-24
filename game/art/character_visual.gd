@@ -563,20 +563,29 @@ func face(direction: Vector3) -> void:
 func _drive(_delta: float) -> void:
 	if not _action.is_empty() or host == null:
 		return
-	# §8яо.2: its pace as if the world ran as ever (the clip slowed by _world_speed).
-	var flat := Vector2(host.velocity.x, host.velocity.z) / maxf(WorldTime.of(host), 0.01)
-	var speed := flat.length()
-	var moving := speed > MOVE_FROM
-	var running := moving and speed > run_from
-	if moving != _moving or running != _running:
-		_moving = moving
-		_running = running
+	if _read_step():
 		_apply_movement(false)
 	if _moving:
 		var natural := natural_run_speed if _running else natural_walk_speed
-		animation_player.speed_scale = clampf(speed / natural, 0.5, _clip_speed_max())
-	if turn_self and moving:
+		animation_player.speed_scale = clampf(_step_speed() / natural, 0.5, _clip_speed_max())
+	if turn_self and _moving:
 		face(host.velocity)
+
+
+## §8яо.2: its host's pace as if the world ran as ever (the clip slowed by _world_speed).
+func _step_speed() -> float:
+	return Vector2(host.velocity.x, host.velocity.z).length() / maxf(WorldTime.of(host), 0.01)
+
+
+## Its legs by its host's step now: standing, walking or running; true when that changed.
+func _read_step() -> bool:
+	var speed := _step_speed()
+	var moving := speed > MOVE_FROM
+	var running := moving and speed > run_from
+	var changed := moving != _moving or running != _running
+	_moving = moving
+	_running = running
+	return changed
 
 
 ## How much faster than its own pace a run or walk clip may play (feet slide past it).

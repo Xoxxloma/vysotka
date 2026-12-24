@@ -115,6 +115,9 @@ var bar_glitch: Callable
 
 ## Velocity the AI wants this tick (XZ only). Separation and knockback are added on top.
 var move_velocity: Vector3 = Vector3.ZERO
+## True while its step is a walk along its route (walk_to), not a blow's own move (a lunge, a run, a ram set
+## move_velocity themselves): its look goes on its legs then (Tier3Look).
+var walking: bool = false
 ## Multiplier of every incoming knockback.
 var knockback_scale: float = 1.0
 ## False while the enemy must stay exactly where it is (attack states).
@@ -251,6 +254,7 @@ func _physics_process(delta: float) -> void:
 	if _spawn_left > 0.0:
 		_tick_spawn(delta)
 		return
+	walking = false
 	var own := daze.own()  # A stun or a freeze is never stretched by its slow.
 	daze.tick(delta)
 	_tick_aura(delta)
@@ -775,7 +779,8 @@ func walk_to(goal: Vector3, speed: float, delta: float) -> void:
 	var reach := maxf(WAYPOINT_RADIUS, speed * delta)
 	while _path_index < _path.size() and here.distance_to(Flat.of(_path[_path_index])) <= reach:
 		_path_index += 1
-	if _path_index >= _path.size():
+	walking = _path_index < _path.size()
+	if not walking:
 		move_velocity = Vector3.ZERO
 		return
 	var along := (Flat.of(_path[_path_index]) - here).normalized()

@@ -384,10 +384,12 @@ func _drive(delta: float) -> void:
 	super._drive(delta)
 
 
+## An attack is played out standing, or on the blow's own move; an enemy that walks (Enemy.walking) goes on its
+## legs: what is left of a blow, a windup broken off never slides with it.
 func _mode_of(enemy: Enemy) -> Mode:
 	if enemy.is_stunned():
 		return Mode.STUN
-	if mode == Mode.ATTACK and _attack_left > 0.0:
+	if mode == Mode.ATTACK and _attack_left > 0.0 and not enemy.walking:
 		return Mode.ATTACK
 	return Mode.MOVE
 
@@ -399,6 +401,8 @@ func _enter() -> void:
 			if not sway.begin():
 				play_action(_named(HURT), HURT_SEC, 0.0, _length(HURT) * HURT_BY, INF)
 		_:
+			# Straight into the clip of its step now: no frame of the stand between a blow and the run.
+			_read_step()
 			end_action()
 
 

@@ -128,6 +128,9 @@ func _enter(next: State) -> void:
 			AttackTokens.release(self)
 			stop()
 			telegraph.clear()
+			# A warning broken off: nothing else lets go of the pose it holds.
+			if was == State.WARN and _look() != null:
+				_look().stop_attack()
 		State.WARN:
 			stop()
 			_aim = direction_to_target()

@@ -131,6 +131,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 - `make_elite()` до `add_child`: размер ×1.2, здоровье ×2, урон ×1.3, ярче красный, объявление «ЭЛИТА» (золота нет с D-043). `give_shield`, `add_guard` / `guard_of` — стражи (`BruteArmor`, `EliteShield`, `Guards`).
 - `apply_knockback`, `stun` / `is_stunned`, `enrage`, `slow`, `pace`, `pull`, `walk_to`, `has_clear_line`, `make_telegraph`. Захвата врага героем и огня по своим нет (задание 111).
 - `walking` — его шаг сейчас ходьба по маршруту (`walk_to`); свой ход удара (выпад, пробег, таран) ставит `move_velocity` сам, и `walking` тогда нет. Облик от `Tier3Look` по нему решает, чьи ноги: идёт — бежит, остаток удара и сорванный замах отпущены.
+- `walking` — его шаг сейчас ходьба по маршруту (`walk_to`); свой ход удара (выпад, пробег, таран) ставит `move_velocity` сам, и `walking` тогда нет. Облик от `Tier3Look` по нему решает, чьи ноги: идёт — бежит, остаток удара и сорванный замах отпущены.
 - Шахта и провалы: враг сам проверяет `Arena.shaft_at` / `Arena.drop_at`; отброшенный падает на скорости от `shaft/min_speed`.
 - Навигация: `Arena.nav` (`RoomNav`) — `find_path`, `is_walkable_line`, `with_radius`, `nearest_open`.
 

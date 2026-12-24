@@ -132,6 +132,8 @@ func _stop() -> void:
 		return
 	swaying = false
 	look.idle_animation = _idle_was
+	# Its stand's clip anew: one that stands where it was would sway on till its next step.
+	look.replay_movement()
 
 
 ## A flung body's hit (KIND_THROW, «Чапаев») or a hard push's marks it knocked down; a
