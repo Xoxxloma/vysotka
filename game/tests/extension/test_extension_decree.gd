@@ -56,9 +56,10 @@ func test_a_new_decree_rules_a_room_by_its_file_and_the_tier_s_row() -> bool:
 	check(Tiers.def(TIER).decrees.has(DECREE), "tier %d's row given it by the tiers' own entry" % TIER)
 	check(Decree.exists(DECREE) and Decree.open_on(TIER).has(DECREE), "open on tier %d" % TIER)
 	check(not Decree.open_on(TIER + 1).has(DECREE), "on no other tier (its row only)")
-	check_eq(Decree.in_order(), game_ones + ([DECREE] as Array[StringName]), "its file's ORDER 12: after the game's eleven")
-	Tuning.add_modifier(SOURCE, &"decree/force", Tuning.Op.SET, float(PROBE.ORDER))
-	check_eq(Decree.forced(), DECREE, "F1's decree/force %d is it" % PROBE.ORDER)
+	check_eq(Decree.in_order(), game_ones + ([DECREE] as Array[StringName]), "its file's ORDER: after the game's own")
+	var place := Decree.in_order().find(DECREE) + 1
+	Tuning.add_modifier(SOURCE, &"decree/force", Tuning.Op.SET, float(place))
+	check_eq(Decree.forced(), DECREE, "F1's decree/force %d is it" % place)
 	Tuning.remove_modifiers(SOURCE)
 	for type: StringName in Decree.ROOM_TYPES:
 		check_eq(Decree.fits_room(DECREE, type), type != Tiers.HORDE, "§8ям.1 with its file's NOT_ON: %s" % type)

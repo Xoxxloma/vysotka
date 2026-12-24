@@ -3,8 +3,8 @@
 ## them, in order. No class_name: a level is given it by its path (TierDef.give_decree).
 extends Decree
 
-## §8ям.4: after the game's eleven (`decree/force` 12).
-const ORDER := 12
+## §8ям.4: past every decree of the game, however many they are.
+const ORDER := 999
 ## §8ян.6: never on a horde, as «Русская рулетка».
 const NOT_ON: Array[StringName] = [Tiers.HORDE]
 
