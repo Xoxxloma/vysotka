@@ -29,12 +29,14 @@ func _on_node_added(node: Node) -> void:
 		node.ready.connect(_adopt.bind(node), CONNECT_ONE_SHOT)
 
 
-## After the enemy's own ready (its Health, its guards): its bar, next frame's start.
+## After the enemy's own ready (its Health, its guards): its bar, next frame's start. By its id: one freed in the
+## same frame is no argument a deferred call can carry.
 func _adopt(node: Node) -> void:
-	_attach.call_deferred(node)
+	_attach.call_deferred(node.get_instance_id())
 
 
-func _attach(node: Node) -> void:
-	if is_instance_valid(node) and node.is_inside_tree() and node is Enemy and not EnemyWarmup.is_warmup(node):
-		EnemyHealthBar.attach(node as Enemy)
-		STUN_MARK.attach(node as Enemy)
+func _attach(id: int) -> void:
+	var enemy := instance_from_id(id) as Enemy
+	if enemy != null and enemy.is_inside_tree() and not EnemyWarmup.is_warmup(enemy):
+		EnemyHealthBar.attach(enemy)
+		STUN_MARK.attach(enemy)

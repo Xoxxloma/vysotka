@@ -99,7 +99,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
   - Дефолт ключа живёт в одном месте — словарь `const TUNING` / `TUNING_OWN` скрипта-владельца; каждый скрипт в `_ready()` один раз читает свои ключи. F1 (`DebugHud`) показывает и меняет все.
   - `add_modifier(source, key, op, value)`, `remove_modifiers(source)`, `remove_modifiers_with_prefix` — временные изменения. `set_value` для ключа, который ещё никто не читал, не регистрирует его: значение ждёт первого `f()`; `default_of()` до первого чтения — 0.
   - `load_config`, `save_config(path, exclude)`, `reset_config`, `reset_all(keep)`, `changed_values()`; сигналы `registered`, `value_changed`, `base_changed`. Файл `tuning.cfg` — рядом с exe или в `.logs\` из исходников (`storage_dir()`), без окна не читается.
-- **`Settings`** — `user://settings.cfg`: громкость, окно, тряска, мерцание, сбои, полоски здоровья, язык, переназначение клавиш (`rebind`, `REBINDABLE`), подсказки по устройству (`hint`, `is_gamepad`). Числа игры меняет только модификаторами `Tuning` с источником `&"settings"`.
+- **`Settings`** — `user://settings.cfg`: громкость, окно, тряска, мерцание, сбои, полоски здоровья, язык, переназначение клавиш (`rebind`, `REBINDABLE`), вибрация, подсказки по устройству (`hint`). Устройство в руках знает только он: `last_device`, `is_gamepad`, сигнал `device_changed` (читает `window_input` окна раньше всех экранов); экран перерисовывает подсказки по сигналу и своего признака не держит. Числа игры меняет только модификаторами `Tuning` с источником `&"settings"`.
 
 ## Ввод
 
@@ -220,7 +220,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 
 ## Сюжет (`game/story/`)
 
-- Контракты для слоёв ниже сюжета и экранов (`game/core/`, через `preload`): `story_live.gd` — что идёт сцена (от него наследуется `StoryDirector`), `input_device.gd` — каким устройством играют, `modal_hold.gd` — компонент окна, держащего ввод (лавка, разговор жильца).
+- Контракты для слоёв ниже сюжета и экранов (`game/core/`, через `preload`): `story_live.gd` — что идёт сцена (от него наследуется `StoryDirector`), `input_device.gd` — от какого устройства событие, имя клавиши и нажатие, которое пришлось уже на мир, а не на закрытый экран (`pressed_in_world`), `modal_hold.gd` — компонент окна, держащего ввод (лавка, разговор жильца).
 - **`StageCue`** (`core/stage_cue.gd`, через `preload`) — заявка забега на показ: вступление босса (`StageCue.entrance(def)`, сцена — скрипт `BossDef.intro` от `BossEntrance`), разговор жильца. Директор шлёт `RunDirector.stage_due(cue)` и идёт дальше по её сигналам (`finished`, у разговора `lines_done`, `heard`); играет её `story/stage_shows.gd` (сцена показа), которую вместе со `StoryDirector` создаёт корень сцены (`main.gd`). Заявку никто не взял — она проходит сразу: бой начинается, сделки предлагаются (так в `playground`, `range` и тестах с голым директором — намеренно). Вступительный комикс `StoryDirector` решает сам по `RunDirector.basement_begun`. `ModalHold.shut_now_in(tree)` — окно закрылось в этом же кадре.
 - `StoryDirector` (создаёт `main.gd`) — `setup(director)`, `count_pass`, `play_breakthrough(n)`, `play_wake`, `play_credits`; сигналы `scene_started`, `pass_counted`, `choice_due`.
 - Сцены прорывов на движке (`Cutscene`; `BreakthroughScenes.BY_BREAKTHROUGH`): 1 `BeforeTheJob`, 2 `JobScene`, 3 `VanScene`, 4 `TimeScene`; пробуждение `WakeScene`, титры `CreditsRoll`. Пропуск удержанием везде один — `HoldSkip` (`game/ui/hold_skip.gd`: строка по ключу, клавиши или кнопки геймпада, кольцо, `HOLD_SEC`, `held_out`): сцены, комиксы, титры, класс. По плану автора 26 их заменяют комиксы (`docs/features/comics/storyboards.md`).
@@ -238,7 +238,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 ## Вид, звук, камера
 
 - `game/art/`: `CharacterVisual` и виды ролей (`HeroLook`, `BruteLook`, …, `AllyLook`), виды мест (`RoomLook`, `ShaftLook`, `DoorLook`, `RoofLook`, `FlatsLook`, `PosterLook`, …), тун-шейдер (`ArtToon`, `toon.gdshader` — его `key_energy` и есть свет фигуры), неон, табло (`LedBoard`), голограммы (`Hologram`, `HoloFace`), `MixamoClip` (клипы Mixamo на наших скелетах). Ассеты — `art/characters`, `props`, `portraits`, `textures`.
-- `game/audio/` — `AudioDirector` (и наложение психоза на шины), `SfxPlayer`, `SfxSynth`; имена шин и `ensure()` — `AudioBuses` в `core/audio_buses.gd`; `game/feel/` — `FeelDirector` (хит-стоп, тряска); `game/camera/` — `CameraRig` (`top` — по метке `camera_top` в сведениях комнаты, `Events.tier_room_started`). Число в логе с двумя знаками — `core/hundredths.gd` (`preload`, `HUNDREDTHS.of`).
+- `game/audio/` — `AudioDirector` (и наложение психоза на шины), `SfxPlayer`, `SfxSynth`; имена шин и `ensure()` — `AudioBuses` в `core/audio_buses.gd`; `game/feel/` — `FeelDirector` (хит-стоп, тряска, вибрация геймпада); `game/camera/` — `CameraRig` (`top` — по метке `camera_top` в сведениях комнаты, `Events.tier_room_started`). Число в логе с двумя знаками — `core/hundredths.gd` (`preload`, `HUNDREDTHS.of`).
 
 ## Инструменты (`tools/`)
 

@@ -7,6 +7,7 @@ const SOURCE := &"test_roof_choice21"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
+const Pad := preload("res://tests/stubs/pad.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
@@ -163,6 +164,23 @@ func test_down_the_hatch_the_dark_the_shelter_the_ending() -> bool:
 	check(StoryDirector.pending_summary != null, "back in the shelter with the summary over it")
 	check_eq(StoryDirector.next_pass(), StoryDirector.PASS_NONE, "§8х.6 no light any more, no breakthroughs")
 	StoryDirector.pending_summary = null
+	return true
+
+
+func test_the_way_chosen_and_the_credits_passed_by_the_gamepad() -> bool:
+	var story := await _at_the_choice(2104)
+	var choice := story.roof_choice
+	var pad := Pad.new(tree)
+	await _go_to(story, RoofChoice.WAKE)
+	check(not choice.hint_text().contains("Y"), "control: the keyboard's prompt: %s" % choice.hint_text())
+	await pad.tap(JOY_BUTTON_Y)
+	check(choice.hint_text().contains("Y"), "§8э.3 a touch of the gamepad: its prompt: %s" % choice.hint_text())
+	var lit: bool = choice.lit.get(RoofChoice.WAKE, false)
+	check(choice.is_open() and lit, "§8х.10 a short Y lights the path only")
+	await pad.hold(JOY_BUTTON_Y, 15.0, func() -> bool: return story.credits != null and not story.credits.is_running())
+	check_eq(MetaStore.ending(), MetaStore.ENDING_WAKE, "§8х.5 Y held: into the light")
+	check(story.credits != null and not story.credits.is_running(), "§8х.5 and held on: the wake and the credits passed")
+	Settings.last_device = &"keyboard"
 	return true
 
 
