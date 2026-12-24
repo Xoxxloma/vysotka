@@ -21,6 +21,8 @@ const LINES: Dictionary[StringName, String] = {
 	&"rubber_stamp": "Враг, впечатанный в стену или в другого врага, получает сверху печать: 40% урона удара всем на плите и оглушение на 0,5 с.",
 	&"penalty": "Каждое третье попадание выстрела по одному врагу бьёт вдвое.",
 	&"personal_file": "Каждые 10 психоза в бою — лист в дело. Срыв или укол ампулы бросает все листы во врагов: 80 урона каждый.",
+	# §8яф.24: the Conductor's.
+	&"extra_arms": "Крит кулаком — и рука из-за спины бьёт того же врага на 35% этого урона.",
 }
 ## What a line says in numbers: [the words in it, the knob, the knob's value they stand for].
 const NUMBERS: Array[Array] = [
@@ -50,12 +52,13 @@ const NUMBERS: Array[Array] = [
 	[&"penalty", "бьёт вдвое", &"trophy/penalty/more", 1.0],
 	[&"personal_file", "Каждые 10 психоза", &"trophy/case/per", 10.0],
 	[&"personal_file", "80 урона каждый", &"trophy/case/damage", 80.0],
+	[&"extra_arms", "на 35% этого урона", &"trophy/arms/share", 0.35],
 ]
 
 
 func test_the_cards_say_their_lines() -> bool:
-	check_eq(ModuleDb.TROPHY_ROWS.size(), LINES.size(), "twelve trophies, a line each")
-	check_eq(LINES.size(), 12, "§8яф.18 four a boss, §8яф.22 the Kadrovik's too")
+	for row: Dictionary in ModuleDb.TROPHY_ROWS:
+		check(LINES.has(row["id"]), "%s: its line stands here" % row["id"])
 	for id: StringName in LINES:
 		var def := ModuleDb.get_def(id)
 		check(def != null, "%s known" % id)
@@ -83,8 +86,8 @@ func test_a_line_s_numbers_are_its_knobs() -> bool:
 	for row: Array in NUMBERS:
 		var line := LINES[StringName(row[0])]
 		check(line.contains(String(row[1])), "«%s» is in %s's line" % [row[1], row[0]])
-		check(Trophies.TUNING.has(StringName(row[2])), "the knob %s" % row[2])
-		check_near(float(Trophies.TUNING.get(StringName(row[2]), -1.0)), float(row[3]), "«%s» stands for %s" % [row[1], row[2]], 0.0001)
+		var held := Knob.default_of(StringName(row[2]))
+		check_near(float(row[3]), held, "«%s» stands for %s" % [row[1], row[2]], 0.0001)
 	return true
 
 

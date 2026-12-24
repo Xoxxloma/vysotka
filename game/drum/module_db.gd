@@ -358,6 +358,10 @@ const TROPHY_ROWS: Array[Dictionary] = [
 		"text": "Каждое третье попадание выстрела по одному врагу бьёт вдвое."},
 	{"id": &"personal_file", "title": "Личное дело", "short": "Дело", "boss": &"kadrovik",
 		"text": "Каждые 10 психоза в бою — лист в дело. Срыв или укол ампулы бросает все листы во врагов: 80 урона каждый."},
+	# §8яф.24: the Conductor's trophies, each its effect in a file of its own.
+	{"id": &"extra_arms", "title": "Лишние руки", "short": "Руки", "boss": &"conductor",
+		"text": "Крит кулаком — и рука из-за спины бьёт того же врага на 35% этого урона.",
+		"effect": "res://drum/trophies/extra_arms.gd"},
 ]
 
 ## The modules and trophies given at run time (give(): the extension point of a new one, docs/engineering.md §14 П4),

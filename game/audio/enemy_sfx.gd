@@ -169,6 +169,8 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	# (its landing hot_bar_land); desync putting an enemy out of sync - the stunned worker's stutter.
 	&"hot_shop_throw": [3, W, 0.8, BLOWS, "bar_toss"],
 	&"desync_hit": [2, W, 0.8, BLOWS, "robot_power_down"],
+	# §8яф.24: the Conductor's trophies, on ready files.
+	&"trophy_arm": [1, W, 0.8, BLOWS, "brute_piston_hit"],
 	# Tier 4, the palace: each a broken instrument (docs/sound-bible.md).
 	&"corps_windup": [1, E, 0.8, BLOWS, ""],
 	&"corps_lunge": [1, E, 0.8, BLOWS, ""],

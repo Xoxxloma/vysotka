@@ -126,8 +126,9 @@ func test_what_the_widget_reads_of_a_slot() -> bool:
 	# §8яф.22: the Kadrovik's trophies open the third.
 	check_eq(_controller.trophy_slot(2)["boss"], &"kadrovik", "slot 3 the Kadrovik's")
 	check(not bool(_controller.trophy_slot(2)["locked"]), "§8яф.22 the third slot open")
-	check(bool(_controller.trophy_slot(3)["locked"]), "§8яф.3 tier 4 has no boss yet: its slot closed")
-	check_eq(_controller.trophy_slot(3)["boss"], &"", "nobody's yet")
+	# §8яф.24: the Conductor's open the fourth.
+	check_eq(_controller.trophy_slot(3)["boss"], &"conductor", "slot 4 the Conductor's")
+	check(not bool(_controller.trophy_slot(3)["locked"]), "§8яф.24 the fourth slot open")
 	check(bool(_controller.trophy_slot(7)["locked"]) and _controller.trophy_slot(-1)["id"] == &"", "an index outside the four: an empty closed one")
 	_controller.take_trophy(&"thermo_loop")
 	var taken := _controller.trophy_slot(0)

@@ -279,8 +279,8 @@ func test_the_summary_shows_the_run_s_trophies() -> bool:
 		var socket := row.get_node_or_null("Slot_%d" % index)
 		sockets += 1 if socket != null else 0
 		if socket != null:
-			# §8яф.22: the Kadrovik's third slot open - empty; the fourth closed.
-			var want: StringName = TROPHY.HELD if index == 1 else (TROPHY.LOCKED if index == 3 else TROPHY.EMPTY)
+			# §8яф.22, §8яф.24: the Kadrovik's and the Conductor's slots open - empty.
+			var want: StringName = TROPHY.HELD if index == 1 else TROPHY.EMPTY
 			check_eq(TROPHY.state_of(socket.get(&"info")), want, "slot %d as the run ended" % (index + 1))
 	check_eq(sockets, 4, "four sockets")
 	# The summary takes them off the drum as the run ends.

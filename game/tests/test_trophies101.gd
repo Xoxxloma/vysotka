@@ -114,7 +114,7 @@ func test_the_rule_s_numbers() -> bool:
 			[&"trophy/penalty/every", 3.0], [&"trophy/penalty/more", 1.0], [&"trophy/case/per", 10.0], [&"trophy/case/damage", 80.0]]:
 		check_near(float(Trophies.TUNING.get(StringName(pair[0]), -1.0)), pair[1], "§8яф.22 `%s` %s" % [pair[0], pair[1]])
 	check_eq(ModuleDb.slot_boss(2), &"kadrovik", "§8яф.22 the third slot the Kadrovik's")
-	check_eq(ModuleDb.slot_boss(3), &"", "§8яф.3 the fourth closed still")
+	check_eq(ModuleDb.slot_boss(3), &"conductor", "§8яф.24 the fourth the Conductor's")
 	check_eq(PLATE.text(), "ИСПОЛНЕНО", "the lead: «ИСПОЛНЕНО» on the print (strings.csv)")
 	return true
 

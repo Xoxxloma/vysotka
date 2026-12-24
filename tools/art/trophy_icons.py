@@ -1,6 +1,6 @@
 """Task 55 (rules §8яф.6): the icons of the bosses' trophies (task 58: the fourth
 ones too, «Рассинхрон» and «Горячий цех», §8яф.18; task 101: the Kadrovik's four,
-§8яф.22), drawn by hand in
+§8яф.22; task 115: the Conductor's four, §8яф.24), drawn by hand in
 the vector of tools/art/chamber_icons.py (its fitted / svg_of / png_of, as
 tools/art/new_icons.py draws the chambers' new ones): white lines on transparent,
 the colour the engine's (the trophies' cold white). For each trophy <id>.svg,
@@ -189,10 +189,50 @@ def personal_file():
     return {"lines": [sheet_a, sheet_b, folder], "dots": []}
 
 
+def extra_arms():
+    """«Лишние руки» (the Conductor's four machine arms): a back, two bent arms rising from behind it, fists on them."""
+    half = [curve([(38, 62), (20, 56), (10, 40), (22, 20)]), arc(26, 14, 9, 0, 360, 24)]
+    other = [[(100 - x, y) for x, y in line] for line in half]
+    body = [arc(50, 42, 10, 0, 360, 28), curve([(22, 92), (28, 70), (50, 62), (72, 70), (78, 92)])]
+    return {"lines": body + half + other, "dots": []}
+
+
+def kettledrums():
+    """«Литавры» (his timpani): the kettle, its skin, two beaters over it."""
+    lines = [
+        arc(50, 42, 36, 0, 360, 48, 11),
+        arc(50, 42, 36, 0, 180, 40, 42),
+        [(30, 94), (70, 94)],
+        [(20, 6), (42, 30)],
+        [(80, 6), (58, 30)],
+    ]
+    return {"lines": lines, "dots": []}
+
+
+def mark():
+    """«Метка» (his lit baton pointing one out): a figure in a ring on the floor, the ring run down by a part."""
+    lines = [
+        arc(50, 20, 11, 0, 360, 28),
+        curve([(34, 66), (36, 44), (50, 37), (64, 44), (66, 66)]),
+        arc(50, 70, 42, -40, 220, 44, 20),
+    ]
+    return {"lines": lines, "dots": []}
+
+
+def six_batons():
+    """«Шесть палочек» (his six batons): a fan of six over a shoulder's line."""
+    lines = [arc(50, 96, 22, 200, 340, 20)]
+    for i in range(6):
+        a = math.radians(-168 + i * 31.2)
+        lines.append([(50 + math.cos(a) * r, 92 + math.sin(a) * r) for r in (34, 84)])
+    return {"lines": lines, "dots": []}
+
+
 ICONS = (("thermo_loop", thermo_loop), ("ram_drive", ram_drive), ("watch_code", watch_code),
          ("coupling", coupling), ("counter_plan", counter_plan), ("smoke_break", smoke_break),
          ("desync", desync), ("hot_shop", hot_shop),
-         ("flourish", flourish), ("rubber_stamp", rubber_stamp), ("penalty", penalty), ("personal_file", personal_file))
+         ("flourish", flourish), ("rubber_stamp", rubber_stamp), ("penalty", penalty), ("personal_file", personal_file),
+         ("extra_arms", extra_arms), ("kettledrums", kettledrums), ("mark", mark), ("six_batons", six_batons))
 
 
 def main():

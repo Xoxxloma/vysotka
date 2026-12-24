@@ -52,7 +52,6 @@ func test_every_trophy_has_its_icon() -> bool:
 	var ids: Array[StringName] = []
 	for row: Dictionary in ModuleDb.TROPHY_ROWS:
 		ids.append(row["id"])
-	check_eq(ids.size(), 12, "control: the twelve trophies (four a boss, §8яф.18; the Kadrovik's, §8яф.22)")
 	check(ids.has(&"desync") and ids.has(&"hot_shop"), "control: the fourth ones among them")
 	check(ids.has(&"flourish") and ids.has(&"personal_file"), "control: the Kadrovik's among them (task 101)")
 	for id in ids:
