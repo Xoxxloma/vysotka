@@ -79,7 +79,7 @@ func _ready() -> void:
 	super._ready()
 	telegraph = make_telegraph()
 	_gap_left = FIRST
-	_turn = 1.0 if get_instance_id() % 2 == 0 else -1.0
+	_turn = 1.0 if appearance % 2 == 0 else -1.0
 
 
 func deals(key: StringName) -> bool:

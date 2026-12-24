@@ -171,8 +171,9 @@ func _ready() -> void:
 	for key in ArtModel.TUNING_DEFAULTS:
 		Tuning.f(key, ArtModel.TUNING_DEFAULTS[key])
 	host = _find_host()
-	# Not the global generator: the look is no part of the run's chance.
-	anim_phase = fposmod(float(get_instance_id() % 9973) * 0.6180339, 1.0)
+	# By its body's order of coming (Actor.appearance), not the global generator: the look is no part of the
+	# run's chance, and the same fight starts its clips alike.
+	anim_phase = fposmod(float((host as Actor).appearance % 9973) * 0.6180339, 1.0) if host is Actor else 0.0
 	if ArtModel.models_on() and not model_name.is_empty():
 		_take_model(ArtModel.load_scene(ArtModel.character_path(model_name)))
 		_ground()

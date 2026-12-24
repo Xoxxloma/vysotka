@@ -315,9 +315,9 @@ func _pressed_into_walls() -> bool:
 	return not _body.get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
 
 
-## The way across the floor this enemy steps off a body at its very centre: fixed by its id.
+## The way across the floor this enemy steps off a body at its very centre: fixed by its order of coming.
 func _unstack_direction() -> Vector3:
-	var angle := fposmod(float(_body.get_instance_id() % 7919) * 2.39996, TAU)
+	var angle := fposmod(float(_body.appearance % 7919) * 2.39996, TAU)
 	return Vector3(cos(angle), 0.0, sin(angle))
 
 

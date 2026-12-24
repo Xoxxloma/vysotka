@@ -188,6 +188,20 @@ var body_size: float = 1.0
 static var _search_tick: int = -1
 static var _search_metres: float = 0.0
 
+func _enter_tree() -> void:
+	if appearance == 0:
+		appearance = _next_appearance()
+
+
+## Actor.appearance for this one coming: one past the highest of the enemies in the tree now (1 the first).
+func _next_appearance() -> int:
+	var most := 0
+	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
+		if node != self and node is Actor:
+			most = maxi(most, (node as Actor).appearance)
+	return most + 1
+
+
 func _ready() -> void:
 	add_to_group(Groups.ENEMIES)
 	Roles.give_traits(self)  # its role's row's traits beside its script's own (RoleDef.traits)
@@ -1101,7 +1115,7 @@ func _on_died(hit: HitInfo) -> void:
 ## True when put back.
 func _out_of_walls() -> bool:
 	if _wall_check < 0:
-		_wall_check = get_instance_id() % WALL_CHECK_FRAMES
+		_wall_check = appearance % WALL_CHECK_FRAMES
 	_wall_check += 1
 	if _wall_check < WALL_CHECK_FRAMES:
 		return false

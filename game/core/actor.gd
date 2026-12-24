@@ -36,6 +36,11 @@ var wave_scene: PackedScene = null
 var copy_share: float = 0.0
 ## A warm-up's build (EnemyWarmup, the bestiary's figure): built, stopped, never fighting - no bar, nothing over it.
 var warmup: bool = false
+## Its place in the order the bodies came into the fight: an enemy sets it entering the tree, one past the highest of
+## the enemies there (1 the first); 0 none (the hero, an ally). What spreads bodies of a kind (a creep's place round
+## the hero, the frame of its wall check, its clip's phase) reads it, no part of the run's chance: the same fight
+## gives the same numbers whatever else the process made (an object's instance id does not).
+var appearance: int = 0
 
 
 ## True when `node` (a hit's source, perhaps freed) is a body the house guards against `module` (§8ц.3).

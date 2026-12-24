@@ -64,7 +64,7 @@ func _ready() -> void:
 	telegraph = make_telegraph()
 	_cooldown_left = tune(&"trumpet/first")
 	# Not all of a room's trumpeters look for their places on one frame (no chance: no rng).
-	_spot_in = float(get_instance_id() % 10) * 0.1 * SPOT_EVERY
+	_spot_in = float(appearance % 10) * 0.1 * SPOT_EVERY
 
 
 func deals(key: StringName) -> bool:

@@ -84,7 +84,7 @@ func _ready() -> void:
 	telegraph = make_telegraph()
 	_gap_left = tune(&"courier/first")
 	_patience_left = tune(&"courier/patience")
-	var seed_value := float(get_instance_id() % 7919)
+	var seed_value := float(appearance % 7919)
 	_ring_share = fposmod(seed_value * 0.414214, 1.0)
 	_turn = 1.0 if int(seed_value) % 2 == 0 else -1.0
 

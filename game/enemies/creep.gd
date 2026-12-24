@@ -107,8 +107,8 @@ func _ready() -> void:
 	telegraph = make_telegraph()
 	for key: StringName in AttackTokens.TUNING:
 		AttackTokens.tune(key)
-	# Its own place round the hero, from its id: no part of the run's chance.
-	var seed_value := float(get_instance_id() % 7919)
+	# Its own place round the hero, from its order of coming (Actor.appearance): no part of the run's chance.
+	var seed_value := float(appearance % 7919)
 	_back_slot = (fposmod(seed_value * 0.618034, 1.0) - 0.5) * 2.0 * BACK_SPREAD * 2.0
 	_ring_share = fposmod(seed_value * 0.414214, 1.0)
 	_feint_in = FEINT_EVERY + fposmod(seed_value * 0.732051, 1.0) * FEINT_SPREAD

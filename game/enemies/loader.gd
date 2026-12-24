@@ -343,7 +343,7 @@ func _strike_hero() -> bool:
 func _ram_hit(at: Vector3) -> HitInfo:
 	var right := _charge_direction.cross(Vector3.UP)
 	var side := (Flat.of(at) - Flat.of(global_position)).dot(right)
-	var sign := 1.0 if side > 0.05 else (-1.0 if side < -0.05 else (1.0 if get_instance_id() % 2 == 0 else -1.0))
+	var sign := 1.0 if side > 0.05 else (-1.0 if side < -0.05 else (1.0 if appearance % 2 == 0 else -1.0))
 	var direction := (_charge_direction + right * sign).normalized()
 	return HitInfo.make(tune(&"loader/damage"), HitInfo.KIND_AREA, self, direction, knock_speed(), RAM_TAG)
 

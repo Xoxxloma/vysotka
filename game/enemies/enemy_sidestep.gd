@@ -89,7 +89,7 @@ func steered(along: Vector3, speed: float, delta: float, in_way: Array[Actor], n
 			_side = -signf(aside)
 		else:
 			# Head-on: a side that is the same every time for this enemy.
-			_side = 1.0 if _body.get_instance_id() % 2 == 0 else -1.0
+			_side = 1.0 if _body.appearance % 2 == 0 else -1.0
 	if next_turn != Vector3.INF and next_turn.distance_to(here + _blocker_to) < _blocker_room:
 		# The next turn of the route is where the other one stands: it cannot be
 		# reached. The route is looked at again as often as near a goal, and

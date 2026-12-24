@@ -66,7 +66,7 @@ func _ready() -> void:
 	telegraph = make_telegraph()
 	for key: StringName in AttackTokens.TUNING:
 		AttackTokens.tune(key)
-	_side = 1.0 if get_instance_id() % 2 == 0 else -1.0
+	_side = 1.0 if appearance % 2 == 0 else -1.0
 	_cooldown_left = FIRST_LEAP_SEC
 	if visual != null:
 		_visual_home = visual.position
@@ -218,7 +218,7 @@ func _roam(delta: float) -> void:
 func _ring_spot(hero: Vector3) -> Vector3:
 	var offset := Flat.of(global_position) - hero
 	var at := atan2(offset.z, offset.x) if offset.length() > 0.05 else 0.0
-	var wobble := fposmod(_clock * 0.618034 + float(get_instance_id() % 97) * 0.1, 1.0)
+	var wobble := fposmod(_clock * 0.618034 + float(appearance % 97) * 0.1, 1.0)
 	if wobble < 0.3:
 		_side = -_side
 	var radius := lerpf(tune(&"jumper/keep_min"), tune(&"jumper/keep_max"), fposmod(wobble * 1.7, 1.0))

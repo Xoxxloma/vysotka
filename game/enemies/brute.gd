@@ -934,7 +934,7 @@ func _charge_hit(at: Vector3) -> HitInfo:
 	Events.sfx.emit(&"brute_charge_hit", at)
 	var right := _charge_direction.cross(Vector3.UP)
 	var side := (Flat.of(at) - Flat.of(global_position)).dot(right)
-	var sign := 1.0 if side > 0.05 else (-1.0 if side < -0.05 else (1.0 if get_instance_id() % 2 == 0 else -1.0))
+	var sign := 1.0 if side > 0.05 else (-1.0 if side < -0.05 else (1.0 if appearance % 2 == 0 else -1.0))
 	var direction := (_charge_direction + right * sign).normalized()
 	return HitInfo.make(
 		tune(&"brute/charge_damage"), HitInfo.KIND_AREA, self, direction, tune(&"brute/charge_knockback"), HitInfo.TAG_CHARGE
