@@ -139,7 +139,7 @@ func _row(id: StringName, title: String, line: String) -> Button:
 	button.add_theme_font_size_override(&"font_size", UiStyle.FONT_BODY)
 	button.focus_mode = Control.FOCUS_ALL
 	button.custom_minimum_size = Vector2(0.0, ROW_HEIGHT)
-	UiStyle.row_button(button, Palette.ALLY)
+	UiStyle.row_button(button, Palette.UI_HEAD)
 	button.pressed.connect(choose.bind(id))
 	# Rules §8э.2: the mouse never steals the focus from the stick.
 	UiFocus.hover(button)
@@ -158,7 +158,7 @@ func _build_ui() -> void:
 	var centre := UiStyle.modal_centre(self)
 	var panel := PanelContainer.new()
 	panel.name = "Panel"
-	panel.add_theme_stylebox_override(&"panel", UiStyle.panel_box(Color(Palette.ALLY, 0.55)))
+	panel.add_theme_stylebox_override(&"panel", UiStyle.panel_box(Color(Palette.UI_HEAD, 0.55)))
 	panel.custom_minimum_size.x = WIDTH
 	centre.add_child(panel)
 	var margin := UiStyle.margin(24)
@@ -167,7 +167,7 @@ func _build_ui() -> void:
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_theme_constant_override(&"separation", 12)
 	margin.add_child(column)
-	var title := UiStyle.label(Strings.of(TITLE), UiStyle.FONT_TITLE, Palette.ALLY)
+	var title := UiStyle.label(Strings.of(TITLE), UiStyle.FONT_TITLE, Palette.UI_HEAD)
 	title.name = "Title"
 	column.add_child(title)
 	_list = VBoxContainer.new()

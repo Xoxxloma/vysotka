@@ -183,6 +183,41 @@ func test_a_choice_rows_focus_is_the_interfaces_ochre_not_the_threes_gold() -> b
 	return true
 
 
+## Art bible §2, §10.8: the rest's two screens - the choice of two (§8м.3) and «Перестановка» -
+## wear the interface's ochre: their headings, the choice's frame and focused row, the chamber picked first; the
+## three's gold nowhere on them.
+func test_the_rests_screens_wear_the_interfaces_ochre_not_the_threes_gold() -> bool:
+	var rest := add_node(RestChoiceScreen.new()) as RestChoiceScreen
+	var reorder := add_node(ChamberReorderScreen.new()) as ChamberReorderScreen
+	await frames(1)
+	var paints: Dictionary[String, Color] = {"«Перестановка»'s chamber picked first": ChamberReorderScreen.COLOR_PICKED}
+	for screen: Control in [rest, reorder]:
+		var title := screen.find_child("Title", true, false) as Label
+		check(title != null, "control: %s has its heading" % screen.name)
+		if title != null:
+			paints["%s's heading" % screen.name] = title.get_theme_color(&"font_color")
+	var panel := rest.find_child("Panel", true, false) as PanelContainer
+	var frame: StyleBoxFlat = null
+	if panel != null:
+		frame = panel.get_theme_stylebox(&"panel") as StyleBoxFlat
+	check(frame != null, "control: the choice of two has its frame")
+	if frame != null:
+		paints["the choice of two's frame"] = Color(frame.border_color, 1.0)
+	for id: StringName in [&"swap", &"reorder"]:
+		var button := rest.row(id)
+		var focus: StyleBoxFlat = null
+		if button != null:
+			focus = button.get_theme_stylebox(&"focus") as StyleBoxFlat
+		check(focus != null, "control: the choice's row %s has a framed focus" % id)
+		if focus != null:
+			paints["the choice's focused row %s" % id] = focus.border_color
+	for what: String in paints:
+		var paint := paints[what]
+		check_eq(paint, Palette.UI_HEAD, "%s is the interface's ochre" % what)
+		check(not paint.is_equal_approx(Palette.ALLY), "%s is not the three's gold" % what)
+	return true
+
+
 ## Art bible §2.7: the world's technology lights amber - the neon, the plan's screens and the
 ## coolant's liquid.
 ## Amber is no signal (no red, no teal, no violet) and not the three's gold: its hue under

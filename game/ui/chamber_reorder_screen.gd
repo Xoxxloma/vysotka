@@ -26,8 +26,8 @@ const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
 const COLOR_DIM := Color(0.0, 0.0, 0.0, 0.55)
 ## The cursor's ring: white, as the choice of a chamber rings what may be chosen.
 const COLOR_CURSOR := Color(1.0, 1.0, 1.0)
-## The chamber picked first: the ochre of our own, since the purchase is the engineer's.
-const COLOR_PICKED := Palette.ALLY
+## The chamber picked first: the interface's ochre (art bible §2: the three's gold is theirs alone).
+const COLOR_PICKED := Palette.UI_HEAD
 const COLOR_HAMMER := Color(1.0, 1.0, 1.0)
 const HAMMER_SIZE := 16.0
 
@@ -333,7 +333,7 @@ func _build_ui() -> void:
 	column.add_theme_constant_override(&"separation", 10)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	centre.add_child(column)
-	var title := UiStyle.label(Strings.of(TITLE), UiStyle.FONT_TITLE, Palette.ALLY)
+	var title := UiStyle.label(Strings.of(TITLE), UiStyle.FONT_TITLE, Palette.UI_HEAD)
 	title.name = "Title"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
