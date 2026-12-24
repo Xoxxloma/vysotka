@@ -330,6 +330,44 @@ func test_the_chief_s_room_never_right_after_an_elite() -> bool:
 	return true
 
 
+## §8ях (R-113) on every path (S3b): the stairs' skirmishes (§8б.18) never come between the chief's room and the
+## middle rest - a draw of the rest's place puts them right before his room. t3/forks 2: a fork before the chief,
+## his room and the rest in its stretch (the one fork of the defaults comes after the rest).
+func test_the_stairs_add_no_room_between_the_chief_and_his_rest() -> bool:
+	_knob(&"run/tiers", 3.0)
+	_knob(&"run/roof", 1.0)
+	_knob(&"t3/forks", 2.0)
+	var before_him := 0
+	var rng := RandomNumberGenerator.new()
+	for n in 8:
+		var run_seed := 7130 + n
+		var plan := TierPlan.build(run_seed, 3)
+		var chief := _chief_of(plan.rooms)
+		var fork := -1
+		for after in plan.forks():
+			if plan.segment(after).has(chief):
+				fork = after
+		check(fork >= 0, "seed %d: his room in a fork's stretch" % run_seed)
+		if fork < 0:
+			continue
+		for draw in 24:
+			rng.seed = run_seed * 100 + draw
+			var edit: Dictionary = plan.plan_fork(fork, [Tiers.STAIRS] as Array[StringName], rng)[Tiers.STAIRS]
+			var next := TierPlan.new()
+			next.number = 3
+			next.rooms = plan.rooms.duplicate(true)
+			next.apply_edit(edit)
+			var at := _chief_of(next.rooms)
+			check_eq(next.rooms[at + 1]["type"], Tiers.REST, "seed %d draw %d: the rest right after his room" % [run_seed, draw])
+			var index: int = edit["index"]
+			before_him += 1 if index == chief else 0
+		for walk: Dictionary in TierPlan.paths_of(run_seed, 3):
+			var on_it := _types_of(walk)
+			var rest := on_it.find(Tiers.REST)
+			check(rest >= 1 and on_it[rest - 1] == Tiers.ELITE, "seed %d %s: his elite room right before the rest" % [run_seed, walk["doors"]])
+	check(before_him > 0, "control: some draws put the stairs' skirmishes right before his room")
+	return true
+
 
 ## §8яэ.1: tier 3's ways' hints are its own (ROUTE_T3_*); tier 2's
 ## and the roof's as before. Tier 3's roles have their scenes by default.

@@ -353,7 +353,12 @@ func _edit_of(after: int, path: StringName, rng: RandomNumberGenerator, augments
 			# run (never past its last: the fork after it stays where it is).
 			edit["edit"] = EDIT_ADD
 			edit["count"] = maxi(STAIRS_FIGHTING - fighting.size(), 1)
-			edit["index"] = run[rng.randi_range(0, run.size() - 1)]
+			var at: int = run[rng.randi_range(0, run.size() - 1)]
+			# §8ях (R-113, S3b): nothing between the chief's room and the middle rest - the rest's draw puts them
+			# right before his room (the same draw: the fork's other picks stay).
+			if at > 0 and ChiefRoom.is_chief(rooms[at - 1]) and run.has(at - 1):
+				at -= 1
+			edit["index"] = at
 		Tiers.VENT:
 			# A skirmish out while a fighting room is left, never two elites brought together.
 			var out := _vent_removable(fighting)
