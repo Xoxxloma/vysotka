@@ -824,7 +824,7 @@ log tier fists_at_boss_all Dictionary
 log tier fists_at_boss_meta Dictionary
 log tier forks Array
 log tier guards Dictionary
-log tier hp_exit float
+log tier hp_exit Dictionary
 log tier kills_by_role Dictionary
 log tier kills_by_role. creep int
 log tier kills_by_role. shooter int

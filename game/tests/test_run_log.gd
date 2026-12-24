@@ -16,7 +16,7 @@ func test_header() -> bool:
 	_director.enter(1, 1, &"fight")
 	var data := _read()
 	var header: Dictionary = data.get("header", {})
-	check_near(_number(header.get("format_version")), 2.0, "the version of the format is in the header")
+	check_near(_number(header.get("format_version")), 3.0, "the version of the format is in the header (3: the tier's hp_exit by tier)")
 	check_near(_number(header.get("seed")), 424242.0, "the seed")
 	check_eq(header.get("player_label"), "Игрок 3", "the label of the player")
 	check_eq(header.get("drum_enabled"), true, "the drum is on")

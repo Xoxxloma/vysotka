@@ -19,7 +19,12 @@ const COLUMNS: Array[String] = [
 	"decrees", "upgrades", "augments", "chambers",
 	# Tier 4's time last: a runs.csv begun before it keeps its columns.
 	"tier4_sec",
+	# §8в.17: the health he left each tier with, after the columns before them.
+	"tier1_hp_exit", "tier2_hp_exit", "tier3_hp_exit", "tier4_hp_exit",
 ]
+
+## The columns by tier ("tier<N><part>"): the summary's key of each part, by tier ("1": number).
+const TIER_PARTS: Dictionary[String, String] = {"_sec": "tier_sec", "_hp_exit": "tier_hp_exit"}
 
 ## A test's (or a bot's) own folder; "" - FOLDER, nothing headless.
 static var directory: String = ""
@@ -33,9 +38,10 @@ static func folder() -> String:
 
 
 ## The summary of a RunLog record (RunLog.snapshot()): the meta's preset and the seed; the outcome,
-## the tier it ended on, each tier's seconds; each boss's room (health and psychosis coming in, the
-## fight's seconds, won or not); the death (where, by what; the top three damage dealers with their
-## two worst attacks); the decrees, the upgrades and augments taken, the chambers at the end.
+## the tier it ended on, each tier's seconds and the health he left it with (§8в.17); each boss's room
+## (health and psychosis coming in, the fight's seconds, won or not); the death (where, by what; the top
+## three damage dealers with their two worst attacks); the decrees, the upgrades and augments taken, the
+## chambers at the end.
 static func of(record: Dictionary) -> Dictionary:
 	var header: Dictionary = record.get("header", {})
 	var result: Dictionary = record.get("result", {})
@@ -51,6 +57,7 @@ static func of(record: Dictionary) -> Dictionary:
 		"tier": int(result.get("tier", 0)),
 		"run_sec": float(result.get("run_time_sec", 0.0)),
 		"tier_sec": result.get("tier_sec", {}),
+		"tier_hp_exit": tier.get("hp_exit", {}),
 		"bosses": _bosses(rooms),
 		"death": _death(record.get("events", []), result),
 		"damage_total": float(stats.get("damage_total", 0.0)),
@@ -115,11 +122,12 @@ static func _append_line(path: String, summary: Dictionary) -> void:
 
 
 static func _column(summary: Dictionary, column: String) -> String:
-	var tier_sec: Dictionary = summary.get("tier_sec", {})
 	var bosses: Array = summary.get("bosses", [])
-	if column.begins_with("tier") and column.ends_with("_sec"):
-		var at := column.trim_prefix("tier").trim_suffix("_sec")
-		return _number(tier_sec.get(at, "")) if tier_sec.has(at) else ""
+	for part: String in TIER_PARTS:
+		if column.begins_with("tier") and column.ends_with(part):
+			var by_tier: Dictionary = summary.get(TIER_PARTS[part], {})
+			var at := column.trim_prefix("tier").trim_suffix(part)
+			return _number(by_tier[at]) if by_tier.has(at) else ""
 	if column.begins_with("boss"):
 		var index := int(column.substr(4, 1)) - 1
 		if index >= bosses.size():

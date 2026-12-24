@@ -54,6 +54,7 @@ static func _record(run_seed: int, started: String) -> Dictionary:
 		"tier": {
 			"choices": [{"kind": "upgrade", "taken": "fists_1"}, {"kind": "upgrade", "taken": ""}, {"kind": "augment", "taken": "slowtime"}],
 			"chambers": ["wave", "slowtime"],
+			"hp_exit": {"1": 72.5},
 		},
 		"events": [
 			{"type": "door", "hp": 90.0},
@@ -77,6 +78,7 @@ func test_the_summary_of_a_record() -> bool:
 	check_eq(int(summary["seed"]), 990099, "the seed")
 	check_eq(summary["outcome"], "death", "the outcome")
 	check_eq(summary["tier_sec"], {"1": 250.0, "2": 150.0}, "the seconds of each tier")
+	check_eq(summary["tier_hp_exit"], {"1": 72.5}, "§8в.17 the health he left each tier with (tier 2 he died on: none)")
 	var bosses: Array = summary["bosses"]
 	check_eq(bosses.size(), 2, "36.1б each boss's room")
 	if bosses.size() == 2:
@@ -117,6 +119,7 @@ func test_two_runs_two_files_two_lines() -> bool:
 		check(lines[1].contains(",11,") and lines[2].contains(",22,"), "each run's seed")
 		check(lines[1].contains("2.10 boss w2") and lines[1].contains("brigade brigade_chain"), "where and by what he died")
 		check(lines[1].contains("\"creep 120 (lunge 100, bite 15); brigade 90 (chain 90); shooter 60 ()\""), "the damage's top, quoted: %s" % lines[1])
+		check(lines[1].ends_with(",72.5,,,"), "§8в.17 the health each tier was left with - tier 1's, the rest none: %s" % lines[1].right(30))
 	SUMMARY.directory = ""
 	check_eq(SUMMARY.folder(), "", "headless, no folder: none written")
 	return true

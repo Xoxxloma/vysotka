@@ -36,7 +36,7 @@ RECORD = {
         "fists_at_boss": {"damage": 1.3, "tempo": 1.2, "product": 1.56},
         "guards": {"armor": {"shot": 3, "hazard": 2}, "shield": {"behind": 1, "knocked": 1}},
         "kills_total": 43, "kills_by_role": {"brute": 3, "creep": 40}, "first_brute_room": 2, "first_brute_sec": 61.5,
-        "nanorem_healed": 12.0,
+        "nanorem_healed": 12.0, "hp_exit": {"1": 63.5},
     },
 }
 RUNS_COLUMNS = [
@@ -50,6 +50,7 @@ RUNS_COLUMNS = [
     "upgrades_taken", "augments_taken", "choice_screen_sec_mean", "choices_detail", "forks_changes",
     "fists_at_boss_damage", "fists_at_boss_tempo", "fists_at_boss_product",
     "kills_total", "kills_by_role", "first_brute_room", "first_brute_sec", "nanorem_healed",
+    "tier1_hp_exit", "tier2_hp_exit", "tier3_hp_exit", "tier4_hp_exit",
     "armor_broken_by_shot", "armor_broken_by_hazard", "shields_broken",
 ]
 ROOMS_COLUMNS = ["tier_type", "path", "place_path", "misfire_share", "hp_enter", "hp_exit", "kills_by_role", "nanorem_healed"]
@@ -88,6 +89,9 @@ class TierColumns(unittest.TestCase):
             self.assertIn(column, header(rooms), "the rooms' table")
         self.assertIn("creep:40 brute:3", runs, "§8ж.6 the kills by role in one cell, most first")
         self.assertIn("creep:20 brute:1", rooms)
+        columns = header(runs)
+        cells = dict(zip(columns[-7:], values[-7:]))
+        self.assertEqual([cells["tier1_hp_exit"], cells["tier2_hp_exit"]], ["63.5", ""], "§8в.17 tier 1 left with 63.5, tier 2 not")
 
 
 if __name__ == "__main__":

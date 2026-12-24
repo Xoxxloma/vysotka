@@ -94,7 +94,7 @@ func test_header_rooms_waves_and_knob_events() -> bool:
 	catch_restarts()
 	var log := _read()
 	var header: Dictionary = log.get("header", {})
-	check_eq(header.get("format_version"), 2.0, "§12.2 the format version is 2")
+	check_eq(header.get("format_version"), 3.0, "§12.2 the format version is 3 (§8в.17: the tier's hp_exit by tier)")
 	check(RegEx.create_from_string(ISO).search(str(header.get("started_at", ""))) != null, "§12.2 the start time: %s" % header.get("started_at"))
 	check_eq(header.get("player_label"), "Иван", "§12.2 the label of the player")
 	check_eq(header.get("seed"), 2401.0, "§12.2 the seed")

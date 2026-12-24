@@ -505,8 +505,8 @@ func test_her_death_clears_psychosis_and_the_record_takes_the_exit() -> bool:
 		await game_seconds(0.5)
 		check_near(_accumulated(), 0.0, "§8c.12 (R-51) her death: what was piled up is gone", 0.001)
 		check_near(drum.psychosis_total(), base, "§8c.12 (R-51) the base of the modules stays", 0.001)
-		var hp_exit: Variant = (main.get(&"run_log") as RunLog).tier_snapshot().get("hp_exit", -1)
-		check_near(float(hp_exit), player.health.hp, "§8c.17 health at the tier's exit written", 0.5)
+		var hp_exit: Dictionary = (main.get(&"run_log") as RunLog).tier_snapshot().get("hp_exit", {})
+		check_near(float(hp_exit.get("1", -1.0)), player.health.hp, "§8c.17 health at the tier's exit written (by tier: %s)" % [hp_exit], 0.5)
 	await finish()
 	return true
 

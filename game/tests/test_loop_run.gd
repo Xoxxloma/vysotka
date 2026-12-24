@@ -210,10 +210,11 @@ func test_the_loop_s_record() -> bool:
 		var gap := float(curve[i][0]) - float(curve[i - 1][0])
 		check(gap >= 4.99 and gap <= 5.3, "every 5 s (± a tick): %.2f" % gap)
 	check_near(float(curve.back()[1]), 100.0, "the value: base + accumulated then", 0.01)
-	check_near(float(tier.get("hp_exit", 0.0)), -1.0, "no exit yet", 0.001)
+	check((tier.get("hp_exit", {}) as Dictionary).is_empty(), "no exit yet")
 	await _enter(Tiers.BOSS)
 	(_player.get_node(^"Health") as Health).apply_hit(HitInfo.make(30.0, HitInfo.KIND_MELEE))
 	Events.boss_fell.emit(null)
 	await physics_frames(2)
-	check_near(float(log.tier_snapshot().get("hp_exit", -1.0)), 70.0, "§8в.17 the health at the exit", 0.01)
+	var left: Dictionary = log.tier_snapshot().get("hp_exit", {})
+	check_near(float(left.get(str(log.tier_now), -1.0)), 70.0, "§8в.17 the health at the exit of the tier won: %s" % [left], 0.01)
 	return true

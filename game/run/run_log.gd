@@ -4,7 +4,7 @@
 class_name RunLog
 extends Node
 
-const FORMAT_VERSION := 2  # Goes up whenever a key of the file changes its meaning or goes away.
+const FORMAT_VERSION := 3  # Goes up whenever a key of the file changes its meaning or goes away.
 const META_PRESETS := preload("res://run/meta_presets.gd")  # The meta's presets (no class_name),
 const RUN_SUMMARY := preload("res://run/run_summary.gd")  # the run's summary.
 const BOSSES := preload("res://run/run_log_bosses.gd")  # its parts: the bosses' record,
@@ -305,7 +305,8 @@ func file_path() -> String:
 ##   tier (rules §8а): time_sec, forks, rewards, ...; (§8ж.6) kills_total, kills_by_role,
 ##     first_brute_room (0: none yet), first_brute_sec (-1), nanorem_healed; feed_healed and at the
 ##     boss's door (§8м.8) fists_at_boss_meta, fists_at_boss_all beside fists_at_boss; psychosis_curve [[t,
-##     psychosis, floor]] every PSYCHOSIS_EVERY s; level and t in forks, rewards, choices; boss2.throws
+##     psychosis, floor]] every PSYCHOSIS_EVERY s; (§8в.17) hp_exit {"<tier>": the health he left it with, up its
+##     stairs or by the win}; level and t in forks, rewards, choices; boss2.throws
 ##   events: [{type, time_sec, wall_time, level, room, ...}] with type "door" (choice, hp, psychosis),
 ##     "module_dropped" (module, number_on_level), "module" (module, action: install / scrap / leave / limit,
 ##     chamber, number_on_level, and elites_ahead for install / scrap / leave), "tuning"
@@ -513,6 +514,9 @@ func _on_room_started(info: RoomInfo) -> void:
 	var tier: int = level if typed else 1
 	if tier != tier_now:
 		_tier_sec[str(tier_now)] = HUNDREDTHS.of(clock_sec - _tier_from)
+		if hero_health != null:
+			# Rules §8в.17: up the stairs - the health he left the tier with (the stairs heal after this).
+			_tier.leave(tier_now, hero_health.hp)
 		tier_now = tier
 		_tier_from = clock_sec
 	room_number = info.room
@@ -575,9 +579,9 @@ func _on_run_ended(summary: RunSummary) -> void:
 	# §8ф, §8х: how the roof ended (finish_roof's; "" by the time).
 	if not tier_record.is_empty() and _bosses.on_roof() and director_node != null:
 		tier_record["roof"]["end"] = String(director_node.roof_end())
-	if victory and not tier_record.is_empty() and hero_health != null:
-		# Rules §8в.17: the hero's health as he leaves the tier.
-		tier_record["hp_exit"] = HUNDREDTHS.of(hero_health.hp)
+	if victory and hero_health != null:
+		# Rules §8в.17: the hero's health as he leaves the last tier.
+		_tier.leave(tier_now, hero_health.hp)
 	if not victory:
 		var death := {"killer": summary.killer, "attack": _last_attack}
 		death.merge(metrics.death_record())

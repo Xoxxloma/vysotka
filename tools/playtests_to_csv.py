@@ -38,6 +38,8 @@ BREAK_COUNTS = ["throws_through_cover", "hazards_set_off", "covers_by_brute", "c
 SOURCES = ["punch", "throw", "drum", "other"]
 # Task 6: the boss's personalities (game/run/playtest_export.gd, tier.boss).
 PERSONAS = ["cook", "cleaner", "concierge"]
+# Rules 8v.17: the tiers whose exit health gets a column of its own (4 tiers and the roof).
+TIERS = 4
 
 
 def tier_columns(tier: dict, death: dict) -> dict:
@@ -118,6 +120,11 @@ def tier_columns(tier: dict, death: dict) -> dict:
     row["first_brute_room"] = tier.get("first_brute_room", 0)
     row["first_brute_sec"] = tier.get("first_brute_sec", -1)
     row["nanorem_healed"] = tier.get("nanorem_healed", 0)
+    # Rules 8v.17: the health he left each tier with, up its stairs too ("": not left).
+    hp_exit = tier.get("hp_exit")
+    hp_exit = hp_exit if isinstance(hp_exit, dict) else {}
+    for number in range(1, TIERS + 1):
+        row[f"tier{number}_hp_exit"] = hp_exit.get(str(number), "")
     # Rules 8c.17 (task 10): what broke the brutes' armour, and the elites' shields.
     guards = tier.get("guards") or {}
     armor = guards.get("armor") or {}

@@ -19,6 +19,8 @@ const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const BossStub := preload("res://tests/stubs/stub_seeded_boss.gd")
 const META := "user://test_tier_log_meta.cfg"
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
+const HUNDREDTHS := preload("res://core/hundredths.gd")
 
 
 ## Rules §8л.4: the screen before the climb and its purchases are `meta/perks` 0's.
@@ -611,6 +613,32 @@ func test_a_death_says_its_room_type_and_wave() -> bool:
 	check_eq(int(death.get("tier_room", 0)), _director.run.room, "the room of the tier")
 	check_eq(death.get("tier_type", ""), "fight", "its type")
 	check(int(death.get("wave", 0)) >= 1, "its wave: %s" % death.get("wave"))
+	return true
+
+
+## Rules §8в.17: the health he leaves each tier with - up its stairs too, not by the
+## run's win alone; the tier he died on left with none. The playtest record carries it.
+func test_the_health_each_tier_is_left_with() -> bool:
+	MetaPerks.open_tier(2)
+	await _build()
+	await _enter(Tiers.BOSS)
+	check((_log.tier_snapshot().get("hp_exit", {}) as Dictionary).is_empty(), "control: no tier left yet")
+	_player.health.apply_hit(HitInfo.make(30.0, HitInfo.KIND_MELEE))
+	Events.boss_fell.emit(null)
+	await physics_frames(1)
+	var left_with := _player.health.hp
+	for door in _arena.get_doors():
+		if door.is_open():
+			door.entered.emit(door.kind)
+			break
+	await RunSteps.room_built(_director)
+	check(_director.on_stairs(), "control: her door - the stairs")
+	check_eq(_log.tier_snapshot().get("hp_exit", {}), {"1": HUNDREDTHS.of(left_with)}, "§8в.17 up the stairs: tier 1 left with %.2f" % left_with)
+	check_eq((PlaytestExport.summary(_log.snapshot())["tier"] as Dictionary).get("hp_exit"), {"1": HUNDREDTHS.of(left_with)}, "the playtest record's tier carries it")
+	Events.player_died.emit(HitInfo.make(999999.0, HitInfo.KIND_MELEE))
+	await physics_frames(3)
+	check_eq(_director.state, RunDirector.State.DEAD, "control: the run ended in a death on tier 2")
+	check(not (_log.tier_snapshot().get("hp_exit", {}) as Dictionary).has("2"), "the tier he died on: not left")
 	return true
 
 

@@ -88,6 +88,24 @@ def table(title: str, columns: list[str], rows: list[list[str]], note: str = "")
     return "\n".join(out)
 
 
+# Rules 8v.17: the tiers of the exit health's table (4 tiers and the roof).
+TIERS = 4
+
+
+def tier_exits(group: list[dict]) -> list[str]:
+    """The health each tier was left with over a group's runs (up its stairs or by the win, rules 8v.17):
+    per tier the median and how many runs left it; a log before format 3 (one number, the win's) none."""
+    cells = []
+    for number in range(1, TIERS + 1):
+        left = []
+        for run in group:
+            by_tier = (run.get("tier") or {}).get("hp_exit")
+            if isinstance(by_tier, dict) and str(number) in by_tier:
+                left.append(float(by_tier[str(number)]))
+        cells.append("—" if not left else f"{median(left)} ({len(left)})")
+    return cells
+
+
 def attack_name(attack: str) -> str:
     return ATTACK_NAMES.get(attack, attack)
 
@@ -471,6 +489,16 @@ def summarise(runs: list[dict]) -> str:
         rows,
         "Итог «session» — забег прервала смена сессии ведущим, «restart» — перезапуск, «quit» — выход из игры. "
         "Волна по таймауту приходит, пока предыдущая ещё жива: если их много, игроку тяжело.",
+    ))
+
+    # Rules 8v.17: on which tier the health goes.
+    rows = [[key[0], key[1]] + tier_exits(groups[key]) for key in keys]
+    parts.append(table(
+        "Здоровье на выходе с яруса",
+        ["Сессия", "Игрок"] + [f"Ярус {number}" for number in range(1, TIERS + 1)],
+        rows,
+        "Медиана здоровья, с которым герой ушёл с яруса (по лестнице или победой), в скобках — сколько забегов "
+        "дошли до этого выхода. Логи до формата 3 этого поля не знают.",
     ))
 
     # Question 1 and 2: who kills.

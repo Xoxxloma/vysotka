@@ -88,6 +88,8 @@ static func tier_summary(tier: Dictionary) -> Dictionary:
 		"nanorem_healed": HUNDREDTHS.of(float(tier.get("nanorem_healed", 0.0))),
 		# Rules §8м.5: the heal of «Подпитка».
 		"feed_healed": HUNDREDTHS.of(float(tier.get("feed_healed", 0.0))),
+		# Rules §8в.17: the health he left each tier with ({"1": hp}).
+		"hp_exit": (tier.get("hp_exit", {}) as Dictionary).duplicate(),
 		"boss": _boss(tier.get("boss", {}) as Dictionary),
 	}
 

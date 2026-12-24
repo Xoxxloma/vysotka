@@ -32,11 +32,11 @@ func section() -> Dictionary:
 		"guards": {},
 		# Rules §8в.17: the loop's tier - swings of the fists that hit, charged strikes and Q's shots that
 		# fired, the overclocked ones (§8яу.33), phantoms killed, breakdowns; psychosis every
-		# PSYCHOSIS_EVERY s of the game [[t, psychosis, floor]]; the hero's health as he leaves the tier
-		# (-1 till then).
+		# PSYCHOSIS_EVERY s of the game [[t, psychosis, floor]]; the hero's health as he leaves each tier,
+		# up its stairs or by the run's win ({"1": hp}, a tier not left yet none: leave()).
 		"loop": {"swings_hit": 0, "shots": 0, "overclocked_shots": 0, "phantoms_killed": 0, "breakdowns": 0},
 		"psychosis_curve": [],
-		"hp_exit": -1.0,
+		"hp_exit": {},
 		# Rules §8ж.6: the kills of the tier, all and by role (as the rooms' kills_by_role); the room of
 		# the first brute and when it came (0 and -1 till one does).
 		"kills_total": 0,
@@ -44,6 +44,14 @@ func section() -> Dictionary:
 		"first_brute_room": 0,
 		"first_brute_sec": -1.0,
 	}
+
+
+## Rules §8в.17: the hero left `tier` with `hp` - up its stairs or by the run's win.
+func leave(tier: int, hp: float) -> void:
+	if l.tier_record.is_empty():
+		return
+	var by_tier: Dictionary = l.tier_record.get_or_add("hp_exit", {})
+	by_tier[str(tier)] = HUNDREDTHS.of(hp)
 
 
 ## Rules §8в.17: `by` more of the tier's loop count `key`.
