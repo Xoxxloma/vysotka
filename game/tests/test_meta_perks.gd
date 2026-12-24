@@ -41,10 +41,10 @@ func test_and_the_next_has_none_of_it() -> bool:
 
 ## §8л.5: a step at a time, in order, for its price; short - nothing; locked - nothing.
 func test_buying_a_step_at_a_time() -> bool:
-	MetaStore.add_scrap(100)
+	MetaStore.add_scrap(80)
 	check_eq(MetaPerks.state(&"health"), MetaPerks.BUY, "«Здоровье»: buy")
 	check(MetaPerks.buy(&"health"), "step 1 bought")
-	check_eq(MetaStore.scrap(), 60, "for 40")
+	check_eq(MetaStore.scrap(), 60, "for 20")
 	check(MetaPerks.buy(&"health"), "step 2 bought")
 	check_eq(MetaStore.scrap(), 5, "for 55")
 	check_eq(MetaPerks.state(&"health"), MetaPerks.SHORT, "step 3 of 90: short")
@@ -70,11 +70,11 @@ func test_the_reset_keeps_the_notebook() -> bool:
 	for id: StringName in [&"health", &"fists", &"notebook", &"health"]:
 		check(MetaPerks.buy(id), "control: «%s» bought" % id)
 	# §8л.15: «Кулаки» 1 for 50.
-	check_eq(MetaStore.scrap(), 500 - 40 - 50 - 40 - 55, "control: paid")
-	check_eq(MetaPerks.spent(), 40 + 50 + 55, "spent() is what the reset gives: not the notebook's 40")
-	check_eq(MetaStore.spent(), 40 + 50 + 40 + 55, "MetaStore.spent(): all paid")
+	check_eq(MetaStore.scrap(), 500 - 20 - 50 - 40 - 55, "control: paid")
+	check_eq(MetaPerks.spent(), 20 + 50 + 55, "spent() is what the reset gives: not the notebook's 40")
+	check_eq(MetaStore.spent(), 20 + 50 + 40 + 55, "MetaStore.spent(): all paid")
 	Tuning.set_value(&"meta/health/price_1", 999.0)
-	check_eq(MetaPerks.reset(), 145, "the reset gives back 145, a price changed or not")
+	check_eq(MetaPerks.reset(), 125, "the reset gives back 125, a price changed or not")
 	check_eq(MetaStore.scrap(), 460, "the scrap less the notebook's page")
 	check_eq(MetaStore.steps(&"health"), 0, "«Здоровье» gone")
 	check_eq(MetaStore.steps(&"notebook"), 1, "the page stays open")
@@ -97,7 +97,7 @@ func test_the_rows_of_the_three() -> bool:
 	var health: Dictionary = doctor[0]
 	check_eq(health["title"], "Здоровье", "its title")
 	check_eq(health["line"], "+10 к максимуму здоровья", "the next step's line")
-	check_eq([health["bought"], health["steps"], health["price"], health["state"]], [0, 5, 40, MetaPerks.BUY], "0 of 5, 40, buy")
+	check_eq([health["bought"], health["steps"], health["price"], health["state"]], [0, 5, 20, MetaPerks.BUY], "0 of 5, 20, buy")
 	check_eq((doctor[1] as Dictionary)["state"], MetaPerks.SHORT, "«Отдых» 60 of 50: short")
 	check_eq([(doctor[4] as Dictionary)["state"], (doctor[4] as Dictionary)["tier"]], [MetaPerks.LOCKED, 2], "«Сброс»: locked, tier 2")
 	check_eq([(doctor[8] as Dictionary)["tier"], (doctor[9] as Dictionary)["tier"]], [2, 3], "task 80.2: «Вторая попытка» tier 2, «Живучесть» tier 3")
@@ -151,7 +151,7 @@ func test_the_seven_rows_of_8m() -> bool:
 ## paid, whatever the scale is then.
 func test_the_price_scale() -> bool:
 	Tuning.set_value(&"meta/price_scale", 0.9)
-	check_eq(MetaPerks.price_of(&"health", 1), 36, "«Здоровье» 1: 40 × 0.9")
+	check_eq(MetaPerks.price_of(&"health", 1), 18, "«Здоровье» 1: 20 × 0.9")
 	check_eq(MetaPerks.price_of(&"armor", 1), 90, "«Броня» 1: 100 × 0.9")
 	check_eq(MetaPerks.price_of(&"servo", 1), 59, "«Сервопривод» 1: 65 × 0.9 rounded")
 	check_eq(MetaPerks.price_of(&"health", 3), 81, "«Здоровье» 3: 90 × 0.9")
@@ -160,12 +160,12 @@ func test_the_price_scale() -> bool:
 	check_eq(MetaPerks.price_of(&"rest", 2), 143, "«Отдых» 2: 130 × 1.1")
 	Tuning.set_value(&"meta/price_scale", 0.9)
 	MetaStore.add_scrap(100)
-	check_eq((MetaPerks.rows(MetaPerks.DOCTOR)[0] as Dictionary)["price"], 36, "the row shows the scaled price")
+	check_eq((MetaPerks.rows(MetaPerks.DOCTOR)[0] as Dictionary)["price"], 18, "the row shows the scaled price")
 	check(MetaPerks.buy(&"health"), "«Здоровье» 1 bought")
-	check_eq(MetaStore.scrap(), 64, "for 36")
+	check_eq(MetaStore.scrap(), 82, "for 18")
 	Tuning.set_value(&"meta/price_scale", 1.0)
-	check_eq(MetaPerks.spent(), 36, "the reset would give back the 36 paid")
-	check_eq(MetaPerks.reset(), 36, "and does")
+	check_eq(MetaPerks.spent(), 18, "the reset would give back the 18 paid")
+	check_eq(MetaPerks.reset(), 18, "and does")
 	check_eq(MetaStore.scrap(), 100, "all the scrap back")
 	return true
 
@@ -174,7 +174,7 @@ func test_the_price_scale() -> bool:
 ## lays nothing, and the shop sells and resets as ever.
 func test_a_save_with_a_perk_that_is_gone() -> bool:
 	const GONE := &"ratchet"
-	MetaStore.add_scrap(180 + 40)
+	MetaStore.add_scrap(180 + 20)
 	MetaStore.buy_step(GONE, 180)
 	MetaPerks.open_tier(2)
 	check_eq(MetaStore.steps(GONE), 1, "control: the save holds it")

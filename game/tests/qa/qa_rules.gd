@@ -190,7 +190,7 @@ const RULES: Dictionary[StringName, float] = {
 	&"meta/drive/price_3": 160.0, &"meta/fists/price_1": 50.0, &"meta/fists/price_2": 80.0,
 	&"meta/fists/price_3": 180.0, &"meta/guard/price_1": 80.0, &"meta/guard/price_2": 120.0,
 	&"meta/guard/price_3": 260.0, &"meta/head_start/price_1": 480.0, &"meta/head_start/price_2": 1140.0,
-	&"meta/health/price_1": 40.0, &"meta/health/price_2": 55.0, &"meta/health/price_3": 90.0,
+	&"meta/health/price_1": 20.0, &"meta/health/price_2": 55.0, &"meta/health/price_3": 90.0,
 	&"meta/health/price_4": 150.0, &"meta/health/price_5": 240.0, &"meta/long_dash/price_1": 65.0,
 	&"meta/long_dash/price_2": 105.0, &"meta/mod_arson/price_1": 150.0, &"meta/mod_casing/price_1": 200.0,
 	&"meta/mod_chain/price_1": 150.0, &"meta/mod_decoy/price_1": 150.0, &"meta/notebook/price_1": 40.0,

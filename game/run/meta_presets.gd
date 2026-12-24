@@ -8,7 +8,7 @@ const CUSTOM := "свой"
 ## Rules §8яс.24: a run of one style buys these, not the save's (MetaStore.lay_preset), one set
 ## for the four styles - tier 1's rows at about half their steps, the hero's survival higher,
 ## each style's module open; no notebook (no teacher's task counts in such a run); of tier 2
-## only «Вторая попытка» 1 (one life, standing up with 25 %). 3590 scrap at the rules' prices.
+## only «Вторая попытка» 1 (one life, standing up with 25 %). 3570 scrap at the rules' prices.
 const STYLE_RUN: Dictionary = {
 	&"health": 4, &"rest": 2, &"guard": 2, &"stabilizer": 2,
 	&"armor": 2, &"fists": 2, &"drive": 2, &"cock": 2, &"long_dash": 1, &"booster": 2, &"aim": 2,
@@ -23,7 +23,7 @@ const STYLE_RUN_NAME := "средняя"
 ## (MetaStore.lay_preset, as STYLE_RUN). One entry a step, in the order bought: the rows of
 ## tier 1 first (the notebook's two pages, «Разведка путей», the four modules, then a greedy
 ## buyer by power a scrap), then tier 2's in the same order, «Вторая попытка» 1 and «Переброс» 1
-## last; no row of tier 3 fits. 6180 scrap at the prices of the rules.
+## last; no row of tier 3 fits. 6160 scrap at the prices of the rules.
 const RUNS_15: Array[StringName] = [
 	&"notebook", &"notebook", &"scouting", &"mod_arson", &"mod_decoy", &"mod_chain", &"mod_white_noise",
 	&"rest", &"armor", &"rest", &"fists", &"aim", &"guard", &"booster", &"drive", &"servo", &"rest",

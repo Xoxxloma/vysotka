@@ -96,7 +96,7 @@ const DEFS: Dictionary[StringName, Array] = {
 }
 ## The prices of the steps (each a knob meta/<id>/price_<n>).
 const PRICES: Dictionary[StringName, Array] = {
-	&"health": [40, 55, 90, 150, 240],
+	&"health": [20, 55, 90, 150, 240],
 	&"rest": [60, 130, 280],
 	&"guard": [80, 120, 260],
 	&"stabilizer": [70, 100],

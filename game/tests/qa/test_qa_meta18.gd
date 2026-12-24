@@ -127,7 +127,7 @@ func test_the_seven_sold_and_given_back() -> bool:
 
 
 ## 6: every step's price is its knob x meta/price_scale, rounded - 0.9: «Броня» 90 and 126,
-## «Здоровье» 36; 1.07: «Здоровье» 2 58.85 -> 59, «Броня» 3 288.9 -> 289, its knob 300 ->
+## «Здоровье» 18; 1.07: «Здоровье» 2 58.85 -> 59, «Броня» 3 288.9 -> 289, its knob 300 ->
 ## 321; the screens' rows show it; the reset gives back what was paid, not today's prices.
 func test_the_price_scale() -> bool:
 	_fresh(5000)
@@ -138,7 +138,7 @@ func test_the_price_scale() -> bool:
 	check_eq(int(_row(&"engineer", &"servo").get("price", -1)), 59, "§8м.6 «Сервопривод» 65 -> 58.5 -> 59, rounded")
 	var scrap := MetaStore.scrap()
 	check(_buy(&"armor") and _buy(&"armor") and _buy(&"health"), "control: «Броня» 2 and «Здоровье» 1 bought")
-	check_eq(scrap - MetaStore.scrap(), 90 + 126 + 36, "§8м.6 paid 90 + 126 + 36 (140 and 40 x 0.9)")
+	check_eq(scrap - MetaStore.scrap(), 90 + 126 + 18, "§8м.6 paid 90 + 126 + 18 (140 and 20 x 0.9)")
 	edit_base(&"meta/price_scale", 1.07)
 	check_eq(_price(&"health", 2), 59, "§8м.6 1.07: «Здоровье» 2 55 x 1.07 = 58.85 -> 59, rounded")
 	check_eq(_price(&"armor", 3), 289, "§8м.6 «Броня» 3 270 x 1.07 = 288.9 -> 289")
@@ -146,7 +146,7 @@ func test_the_price_scale() -> bool:
 	check_eq(_price(&"armor", 3), 321, "§8м.6 the knob of the price times the scale: 300 x 1.07 = 321")
 	check_eq(int(_row(&"engineer", &"armor").get("price", -1)), 321, "§8м.6 its row shows 321")
 	var back := MetaPerks.reset()
-	check_eq(back, 90 + 126 + 36, "§8м.6 the reset gives back what was paid (252), whatever the scale is now")
+	check_eq(back, 90 + 126 + 18, "§8м.6 the reset gives back what was paid (234), whatever the scale is now")
 	await finish()
 	_gone()
 	return true

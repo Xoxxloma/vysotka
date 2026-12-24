@@ -4,7 +4,7 @@ extends "res://tests/qa/qa_perks.gd"
 
 ## The prices of each step, in order (the rules' tables).
 const PRICES := {
-	&"health": [40, 55, 90, 150, 240],
+	&"health": [20, 55, 90, 150, 240],
 	&"rest": [60, 130, 280],
 	&"guard": [80, 120, 260],
 	&"stabilizer": [70, 100, 230],
@@ -159,7 +159,7 @@ func test_steps_bought_in_order_for_their_price() -> bool:
 	check(not _buy(&"health"), "§8л «Здоровье» has five steps, no sixth")
 	check_eq(MetaStore.scrap(), scrap, "§8л nothing taken for it")
 	check_eq(_spent(), _cost(&"health", 5), "§8л spent: %d" % _cost(&"health", 5))
-	# Short of scrap: 700 - 575 = 125 left; «Отдых» 1 for 60, then 65 short of its 130.
+	# Short of scrap: 700 - 555 = 145 left; «Отдых» 1 for 60, then 85 short of its 130.
 	check(_buy(&"rest"), "control: «Отдых» 1 bought")
 	var left := MetaStore.scrap()
 	check(left < int(PRICES[&"rest"][1]), "control: short of scrap for «Отдых» 2: %d" % left)
@@ -443,7 +443,7 @@ func test_the_three_sell_on_their_screens() -> bool:
 		check(director.talking_ally() != null, "§8л.5 and the talk goes on")
 		await press_key(KEY_ESCAPE)
 		await physics_frames(10)
-	# Buying at the doctor's: 150 of scrap - «Здоровье» 40, 55, then 90 short.
+	# Buying at the doctor's: 150 of scrap - «Здоровье» 20, 55, then 90 short.
 	check(await _open_shop(&"doctor"), "control: the doctor's screen")
 	var screen := _shop()
 	if screen != null and screen.is_open():
@@ -454,17 +454,17 @@ func test_the_three_sell_on_their_screens() -> bool:
 		check_eq(_steps(&"health"), 0, "§8л.5 the space does not buy")
 		await _press_row(&"health")
 		check_eq(_steps(&"health"), 1, "§8л.5 Enter on the row buys a step")
-		check_eq(MetaStore.scrap(), 110, "§8л.5 for 40")
+		check_eq(MetaStore.scrap(), 130, "§8л.5 for 20")
 		check_eq(screen.pips_text(&"health"), "●○○○○", "§8л.5 its steps ●○○○○")
 		check_eq(int(_row(&"health").get("price", -1)), 55, "§8л.5 the next step 55")
-		check_eq(screen.scrap_text(), "Лом: 110", "§8л.5 the scrap on the screen")
+		check_eq(screen.scrap_text(), "Лом: 130", "§8л.5 the scrap on the screen")
 		await _press_row(&"health")
 		check_eq(_steps(&"health"), 2, "§8л.5 the second step")
-		check_eq(String(_row(&"health").get("state", "")), "short", "§8л.5 55 left for 90: «мало лома»")
+		check_eq(String(_row(&"health").get("state", "")), "short", "§8л.5 75 left for 90: «мало лома»")
 		check_eq(String(_row(&"health").get("state_text", "")), "мало лома", "§8л.5 its text")
 		await _press_row(&"health")
 		check_eq(_steps(&"health"), 2, "§8л.5 short of scrap: Enter buys nothing")
-		check_eq(MetaStore.scrap(), 55, "§8л.5 and takes nothing")
+		check_eq(MetaStore.scrap(), 75, "§8л.5 and takes nothing")
 		# All bought.
 		MetaStore.add_scrap(1000)
 		screen.buy(&"health")

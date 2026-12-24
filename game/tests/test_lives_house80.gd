@@ -7,7 +7,7 @@ const SOURCE := &"test_lives_house80"
 const LEVELS := preload("res://run/card_levels.gd")
 const META_PRESETS := preload("res://run/meta_presets.gd")
 ## The expected numbers.
-const HEALTH_PRICES: Array[int] = [40, 55, 90, 150, 240]
+const HEALTH_PRICES: Array[int] = [20, 55, 90, 150, 240]
 const HEALTH_STEP := 10.0
 const LIVES_PRICES: Array[int] = [410, 1020, 2040]
 const REVIVE_PRICES: Array[int] = [300, 600, 1200]
@@ -50,11 +50,11 @@ func test_the_prices_and_the_tiers() -> bool:
 		check_eq(MetaPerks.price_of(&"revive_hp", step + 1), REVIVE_PRICES[step], "80.2 «Живучесть» %d: %d" % [step + 1, REVIVE_PRICES[step]])
 		check_near(MetaPerks.revive_share(step + 1), REVIVE_SHARES[step], "80.2 «Живучесть» %d: %d %%" % [step + 1, roundi(REVIVE_SHARES[step] * 100.0)])
 	check_eq([MetaPerks.opens_on(&"second_wind"), MetaPerks.opens_on(&"revive_hp")], [2, 3], "80.2 the lives on tier 2, «Живучесть» on 3")
-	# Bought the way a player buys: «Здоровье» 5 for 575 in all, «Вторая попытка» after the Trio.
-	MetaStore.add_scrap(575 + LIVES_PRICES[0])
+	# Bought the way a player buys: «Здоровье» 5 for 555 in all, «Вторая попытка» after the Trio.
+	MetaStore.add_scrap(555 + LIVES_PRICES[0])
 	for step in 5:
 		check(MetaPerks.buy(&"health"), "«Здоровье» %d bought" % (step + 1))
-	check_eq(MetaStore.scrap(), LIVES_PRICES[0], "the five steps took 575")
+	check_eq(MetaStore.scrap(), LIVES_PRICES[0], "the five steps took 555")
 	check_eq(MetaPerks.state(&"second_wind"), MetaPerks.LOCKED, "«Вторая попытка» locked before the first win over the Trio")
 	MetaPerks.open_tier(2)
 	check(MetaPerks.buy(&"second_wind"), "80.2 «Вторая попытка» sold at tier 2")
