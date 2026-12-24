@@ -144,9 +144,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t3/vent_offer": 0.25,
 	## The shredders and the Nomenklatura men of a room together (OfficeForce).
 	&"t3/red_max": 6.0,
-	## §8яэ.3: decrees on any path through tier 3 - its own
-	## only (TierDef.decrees), any ordinary fighting room (TierDef.decrees_apart).
-	&"t3/decrees": 4.0,
+	## §8яэ.3: decrees on any path through tier 3, on any ordinary fighting room
+	## (TierDef.decrees_apart).
+	&"t3/decrees": 3.0,
 	## Tier 4 «Дворец» - the ladder's next step (+0.25 health, +0.15 damage). knob()
 	## reads t4/, then t3/, then t2/: a number tier 4 has none of is tier 3's.
 	&"t4/enemy_hp": 1.8,
@@ -164,8 +164,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t4/forks": 1.0,
 	&"t4/stair_heal": 0.0,
 	&"t4/vent_offer": 0.25,
-	## Two of the old six on any path (TierDef.decrees; the palace has none of its own yet).
-	&"t4/decrees": 2.0,
+	&"t4/decrees": 3.0,
 }
 
 static func tuned(key: StringName) -> float:

@@ -586,7 +586,7 @@ func enter_tier(tier: int, at_boss: bool = false) -> void:
 		port.apply_reward_modifiers()
 	port.draw_tier_paths(tier)
 	# §8ям.1: the tier's decrees with its plan and first path.
-	port.scene.plan().lay_decrees(run.run_seed, run.path)
+	port.scene.plan().lay_decrees(run.run_seed, run.path, run.decrees_had)
 	port.clear_forks()
 	Tiers.apply_numbers(tier)
 	# §8яа.5: the tier's floor - raised to as it begins.

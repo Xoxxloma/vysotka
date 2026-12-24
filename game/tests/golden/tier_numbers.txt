@@ -83,7 +83,7 @@ t2 scale welder/hp 1.300
 t3 knob belt_speed 4.000
 t3 knob creep_hp 1.150
 t3 knob death_sec 1.050
-t3 knob decrees 4.000
+t3 knob decrees 3.000
 t3 knob density 0.900
 t3 knob elites 2.000
 t3 knob enemy_dmg 1.350
@@ -164,7 +164,7 @@ t3 scale welder/hp 1.550
 t4 knob belt_speed 4.000
 t4 knob creep_hp 1.150
 t4 knob death_sec 1.050
-t4 knob decrees 2.000
+t4 knob decrees 3.000
 t4 knob density 0.900
 t4 knob elites 2.000
 t4 knob enemy_dmg 1.500
@@ -353,7 +353,7 @@ tuned t2/skirmishes 1.000
 tuned t2/stair_heal 0.000
 tuned t2/vent_offer 0.250
 tuned t3/creep_hp 1.150
-tuned t3/decrees 4.000
+tuned t3/decrees 3.000
 tuned t3/density 0.900
 tuned t3/elites 2.000
 tuned t3/enemy_dmg 1.350
@@ -368,7 +368,7 @@ tuned t3/skirmishes 2.000
 tuned t3/stair_heal 0.000
 tuned t3/vent_offer 0.250
 tuned t4/creep_hp 1.150
-tuned t4/decrees 2.000
+tuned t4/decrees 3.000
 tuned t4/density 0.900
 tuned t4/elites 2.000
 tuned t4/enemy_dmg 1.500

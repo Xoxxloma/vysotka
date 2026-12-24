@@ -342,12 +342,11 @@ foreign-id | game/run/brute_share.gd | 2 | game-developer | step 3
 foreign-id | game/run/card_marks.gd | 2 | game-developer | step 3
 foreign-id | game/run/cards/crossings.gd | 12 | game-developer | step 3
 foreign-id | game/run/decrees/appointment.gd | 1 | game-developer | step 3
-foreign-id | game/run/decrees/audit.gd | 5 | game-developer | step 3
+foreign-id | game/run/decrees/audit.gd | 2 | game-developer | step 3
 foreign-id | game/run/decrees/capital.gd | 1 | game-developer | step 3
 foreign-id | game/run/decrees/crowding.gd | 1 | game-developer | step 3
 foreign-id | game/run/decrees/flood.gd | 1 | game-developer | step 3
 foreign-id | game/run/decrees/heavy.gd | 2 | game-developer | step 3
-foreign-id | game/run/decrees/silence.gd | 3 | game-developer | step 3
 foreign-id | game/run/director/events.gd | 2 | game-developer | step 3
 foreign-id | game/run/director/f1.gd | 10 | game-developer | step 3
 foreign-id | game/run/director/fight.gd | 5 | game-developer | step 3

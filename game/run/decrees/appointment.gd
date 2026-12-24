@@ -1,4 +1,4 @@
-## «Приём по записи» (rules §8яэ.6), tier 3 only, never on a horde: the room holds `decree/appointment_sec`
+## «Приём по записи» (rules §8яэ.6), tiers 3-4, never on a horde: the room holds `decree/appointment_sec`
 ## whatever is killed, the next wave of its table coming in while fewer than `decree/appointment_floor` stand;
 ## at its end every one standing dies by the decree's blow (no kill, scrap or find) and the room is cleared.
 extends Decree

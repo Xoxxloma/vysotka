@@ -1,4 +1,4 @@
-## «Русская рулетка» (rules §8ям.10), tier 2 on: while the room fights the drum recharges faster and the fists
+## «Русская рулетка» (rules §8ям.10), tiers 1-2: while the room fights the drum recharges faster and the fists
 ## hit softer; every shot's chamber is drawn from the firing ones (an overclocked one weighs
 ## `decree/roulette_overclock_weight`), «?» over the hero till the shot. Record (§8ям.5): shots, misfires.
 extends Decree

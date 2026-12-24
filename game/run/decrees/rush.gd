@@ -1,4 +1,4 @@
-## «Аврал» (rules §8яэ.3), tier 3 only, never on a horde (twice a horde runs into the floor's count of the
+## «Аврал» (rules §8яэ.3), tiers 3-4, never on a horde (twice a horde runs into the floor's count of the
 ## living): the waves twice as large (the copies never elite) and every enemy with `decree/rush_hp` of its
 ## health. The room's scrap as its type pays (§8б).
 extends Decree

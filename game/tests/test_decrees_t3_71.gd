@@ -1,4 +1,4 @@
-## Rules §8яэ.3-5, tier 3's decrees: only its own (Tiers.def(3).decrees), `t3/decrees` a path;
+## Rules §8яэ.3-5, the institution's decrees (tiers 3-4, §8ям.1) as tier 3 has them: `t3/decrees` a path;
 ## «Аврал», «Тишина в зале», «Внеплановая проверка», «Приём», «Сверхурочные» in a room.
 ## «Аврал», «Тишина» and «Приём» never on a horde.
 extends TestCase
@@ -40,9 +40,7 @@ func test_tier_3_takes_its_own_only() -> bool:
 		check(open.has(id), "§8яэ.3 %s open on tier 3" % id)
 		check(not Decree.open_on(2).has(id) and not Decree.open_on(1).has(id), "%s never below tier 3" % id)
 	for id in open:
-		check(Tiers.def(3).decrees.has(id), "the lead: tier 3 only its own - not %s" % id)
-	check_eq(Decree.per_tier(3), 4, "t3/decrees 4")
-	check_eq(Decree.per_tier(2), roundi(Decree.tuned(&"decree/per_tier")), "tiers 1-2 decree/per_tier as before")
+		check(Tiers.def(3).decrees.has(id), "tier 3 only its set - not %s" % id)
 	for id in [&"rush", &"silence", &"appointment"]:
 		check(not Decree.fits_room(id, Tiers.HORDE), "%s never on a horde" % id)
 		check(Decree.fits_room(id, Tiers.FIGHT) and Decree.fits_room(id, Tiers.SKIRMISH), "%s on a fight and a skirmish" % id)
@@ -73,6 +71,8 @@ func test_tier_3_paths() -> bool:
 				laid.append(id)
 			least = mini(least, laid.size())
 			counts[laid.size()] = int(counts.get(laid.size(), 0)) + 1
+			if laid.size() > Decree.per_tier(3):
+				bad.append("seed %d: %d of them" % [7160 + n, laid.size()])
 	print("NOTE §8яэ.3 tier 3's decrees a path (count: paths): %s of %d" % [counts, paths])
 	check(paths >= SEEDS * 3, "control: paths walked: %d" % paths)
 	check(bad.is_empty(), "§8яэ.3 the rules on every path: %s" % "; ".join(bad))

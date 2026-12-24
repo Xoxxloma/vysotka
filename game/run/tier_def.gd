@@ -80,6 +80,11 @@ const PALACE_FORCE := "res://run/palace_force.gd"
 const HOUSE_NOTES: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 const WORKS_NOTES: Array[int] = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
 
+## §8ям.1: the two sets of decrees, each shared by two tiers - the house's (1-2) and the institution's (3-4). A run
+## draws none of a set again till all of it has been (TierPlan.lay_decrees, RunState.decrees_had).
+const HOUSE_DECREES: Array[StringName] = [&"capital", &"crowding", &"flood", &"roulette", &"jog", &"heavy"]
+const OFFICE_DECREES: Array[StringName] = [&"appointment", &"audit", &"silence", &"rush", &"overtime"]
+
 ## The keys of a level's row, each once (from_row; the fields below).
 const KEYS: Array[String] = [
 	"name_key", "source", "routes", "base", "boss", "board_stairs", "board_rooms", "board_noise", "board_more", "reach",
@@ -97,7 +102,7 @@ const TABLE: Dictionary[int, Dictionary] = {
 	1: {
 		"name_key": &"", "source": &"", "routes": {}, "base": true, "boss": TRIO,
 		"board_stairs": &"", "board_rooms": &"T1", "board_noise": {}, "board_more": {}, "reach": "t1", "killer": "",
-		"notes": HOUSE_NOTES, "decrees": [&"capital", &"crowding", &"heavy"], "decrees_own_count": false,
+		"notes": HOUSE_NOTES, "decrees": HOUSE_DECREES, "decrees_own_count": false,
 		"decrees_apart": true, "auditor": Roles.BRUTE, "house_paths": {},
 		"postal": false, "machines": false, "vent_roles": false,
 		"music": &"tier1_fight", "workshop_rooms": false, "overclock_chance": &"aug/overclock_t1",
@@ -114,7 +119,7 @@ const TABLE: Dictionary[int, Dictionary] = {
 		"board_stairs": &"STAIRS", "board_rooms": &"T2",
 		"board_noise": {&"T2": &"T2", &"BOSS2": &"T2"}, "board_more": {&"T2": "BOARD_PLAN_%d"},
 		"reach": "t2", "killer": "works", "notes": WORKS_NOTES,
-		"decrees": [&"capital", &"crowding", &"flood", &"roulette", &"jog", &"heavy"], "decrees_own_count": false,
+		"decrees": HOUSE_DECREES, "decrees_own_count": false,
 		"decrees_apart": true, "auditor": Roles.LOADER,
 		"house_paths": T2_HOUSE_PATHS, "postal": false, "machines": true, "vent_roles": false,
 		"music": &"tier2_fight", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
@@ -130,11 +135,11 @@ const TABLE: Dictionary[int, Dictionary] = {
 		"name_key": &"TIER_NAME_3", "source": &"tier:3", "base": false, "boss": KADROVIK,
 		"routes": {"ROUTE_STAIRS": "ROUTE_T3_DEPT", "ROUTE_VENT": "ROUTE_T3_TUBE", "ROUTE_FLATS": "ROUTE_T3_ARCHIVE"},
 		"board_stairs": &"T3_STAIRS", "board_rooms": &"T3_OFFICE", "board_noise": {}, "board_more": {}, "reach": "t3", "killer": "",
-		"notes": WORKS_NOTES, "decrees": [&"appointment", &"audit", &"silence", &"rush", &"overtime"],
+		"notes": WORKS_NOTES, "decrees": OFFICE_DECREES,
 		"decrees_own_count": true, "decrees_apart": false,
 		"auditor": Roles.NOMENKLATURA, "house_paths": T2_HOUSE_PATHS, "postal": true, "machines": false, "vent_roles": true,
 		"music": &"tier3_fight", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
-		"force": OFFICE_FORCE, "vent_force": "", "heavy": Roles.LOADER, "heavy_cramped": Roles.LOADER, "mass": Roles.SHOCK, "boss_stage": &"",
+		"force": OFFICE_FORCE, "vent_force": "", "heavy": Roles.LOADER, "heavy_cramped": Roles.LOADER, "mass": Roles.DEPARTMENT, "boss_stage": &"",
 		"pools": {
 			&"stairs": [&"t3_dept_hall", &"t3_reception", &"t3_meeting_hall"],
 			&"vent": T2_VENTS,
@@ -146,9 +151,9 @@ const TABLE: Dictionary[int, Dictionary] = {
 		"name_key": &"TIER_NAME_4", "source": &"tier:4", "base": false, "boss": T4_STUB,
 		"routes": {"ROUTE_STAIRS": "ROUTE_T4_THEATRE", "ROUTE_VENT": "ROUTE_T4_BACKSTAGE", "ROUTE_FLATS": "ROUTE_T4_PARADE"},
 		"board_stairs": &"T4_STAIRS", "board_rooms": &"T4_HALL", "board_noise": {}, "board_more": {}, "reach": "t4", "killer": "",
-		"notes": WORKS_NOTES, "decrees": [&"capital", &"crowding", &"flood", &"roulette", &"jog", &"heavy"],
+		"notes": WORKS_NOTES, "decrees": OFFICE_DECREES,
 		"decrees_own_count": true, "decrees_apart": true,
-		"auditor": Roles.NOMENKLATURA, "house_paths": {&"stairs": "T4_THEATRE", &"vent": "T4_BACKSTAGE", &"flats": "T4_PARADE"},
+		"auditor": Roles.VIOLIN, "house_paths": {&"stairs": "T4_THEATRE", &"vent": "T4_BACKSTAGE", &"flats": "T4_PARADE"},
 		"postal": false, "machines": false, "vent_roles": true,
 		"music": &"tier3_fight", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
 		"force": PALACE_FORCE, "vent_force": OFFICE_FORCE, "heavy": Roles.NOMENKLATURA, "heavy_cramped": Roles.DEPARTMENT, "mass": Roles.CORPS,
@@ -213,14 +218,13 @@ var reach: String
 var killer: String
 ## The archive's notes its cleared rooms give (§8ч.1: the house's on tier 1, tier 2's from tier 2; Archive.next_note).
 var notes: Array[int] = []
-## The decrees open on it - the plan lays them, Decree.open_on (§8ям.1: tier 1's three, tier 2's six; §8яэ.3 tier 3's
-## five, never below it; tier 4's the old six, their roles the palace's: TierForce.heavy, TierForce.mass); [] none.
+## The decrees open on it - the plan lays them, Decree.open_on (§8ям.1: HOUSE_DECREES or OFFICE_DECREES); [] none.
 var decrees: Array[StringName] = []
 ## The plan lays its own number of them, t<N>/decrees (Tiers.knob; §8яэ.3 tier 3, tier 4); false decree/per_tier.
 var decrees_own_count: bool = false
 ## §8ям.1: no two decrees in a row, never its first fighting room; false on tier 3 (§8яэ.3: any ordinary room).
 var decrees_apart: bool
-## The heavy an audit calls when the room has none of its own (§8яэ); the Nomenklatura man's the office's.
+## The elite an audit calls when the room has none of its own (§8яэ); the Nomenklatura man's the office's.
 var auditor: StringName
 ## §8ц.8: the house's keys' tails of its paths (HOUSE_PATH_*); a path not in it its own name.
 var house_paths: Dictionary
@@ -254,7 +258,7 @@ var vent_force: String = ""
 ## Its heavy (Тяжёлое решение, §8ям.12а) and the heavy where the floor is not open (OfficeForce.open_floor).
 var heavy: StringName = Roles.BRUTE
 var heavy_cramped: StringName = Roles.BRUTE
-## Its mass (Уплотнение's tenants).
+## Its mass (Уплотнение's tenants, the ones «Тишина в зале» calls).
 var mass: StringName = Roles.CREEP
 ## The path its boss's stand-in horde is composed on, whatever path led there; &"" - the run's.
 var boss_stage: StringName = &""

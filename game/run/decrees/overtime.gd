@@ -1,4 +1,4 @@
-## «Сверхурочные» (rules §8яэ.7), tier 3 only: the room cleared, E at the spot under its board brings every
+## «Сверхурочные» (rules §8яэ.7), tiers 3-4: the room cleared, E at the spot under its board brings every
 ## wave of the room again (RoomsPart.restart_waves) and its reward once more as it clears. Once a room;
 ## leaving by a door - no.
 extends Decree

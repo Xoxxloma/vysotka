@@ -17,7 +17,7 @@ const RunLive := preload("res://run/run_live.gd")
 ## rest, an event, a boss, the stairs or the vents' own rules.
 const ROOM_TYPES: Array[StringName] = [Tiers.SKIRMISH, Tiers.FIGHT, Tiers.HORDE]
 ## A decree's own file says (constants read by name, docs/engineering.md §14 П4): ORDER - its place in §8ям.4's order
-## (`decree/force` N, 1 the first: §8ям.6-12а, then §8яэ's 7-11); NOT_ON - the room types it never takes beside
+## (`decree/force` N, 1 the first: §8ям.6-12а, then §8яэ.3's); NOT_ON - the room types it never takes beside
 ## §8ям.1's (§8ян.6); KNOBS - its own knobs. Which tiers it is open on lives only in TierDef.decrees.
 const OWN_ORDER := "ORDER"
 const OWN_NOT_ON := "NOT_ON"
@@ -41,7 +41,7 @@ const DISMISS_TAG := &"decree_dismiss"
 const TUNING: Dictionary[StringName, float] = {
 	## 0: the plan lays none (the tests' default); F1's force still works.
 	&"decree/enabled": 1.0,
-	## 1-11: that decree (in_order) in every fighting room from now on, this one too; 0 none.
+	## From 1: that decree (in_order) in every fighting room from now on, this one too; 0 none.
 	&"decree/force": 0.0,
 	## §8ям.1: decrees on any path through a tier.
 	&"decree/per_tier": 2.0,
@@ -148,15 +148,15 @@ static func enabled() -> bool:
 	return tuned(&"decree/enabled") >= 0.5
 
 
-## F1's decree (`decree/force` 1-11), &"" for none.
+## F1's decree (`decree/force`, from 1), &"" for none.
 static func forced() -> StringName:
 	var index := roundi(tuned(&"decree/force"))
 	var all := in_order() if index >= 1 else ([] as Array[StringName])
 	return all[index - 1] if index >= 1 and index <= all.size() else &""
 
 
-## The decrees open on `tier` whose scripts are there, in their order (in_order) - the plan's (TierDef.decrees: §8ям.1 tier 1's three,
-## tier 2's six; §8яэ.3 tier 3's five, never below it; tier 4's the old six).
+## The decrees open on `tier` whose scripts are there, in their order (in_order) - the plan's (TierDef.decrees: §8ям.1,
+## one set for tiers 1-2, another for tiers 3-4).
 static func open_on(tier: int) -> Array[StringName]:
 	var own := Tiers.def(tier).decrees
 	return in_order().filter(func(decree: StringName) -> bool: return own.has(decree))

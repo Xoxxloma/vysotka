@@ -136,6 +136,8 @@ var rooms: Array[Dictionary] = []
 var number: int = 1
 ## Skirmishes taken out for the length.
 var removed_skirmishes: int = 0
+## §8ям.1: the decrees the run had on the tiers before (lay_decrees): none of them here while the tier's set has others.
+var had_before: Array[StringName] = []
 
 
 static func tuned(key: StringName) -> float:
@@ -322,6 +324,15 @@ func apply_edit(edit: Dictionary) -> void:
 		EDIT_ELITE:
 			rooms[index]["type"] = Tiers.ELITE
 			rooms[index]["by_path"] = String(edit["path"])
+
+
+## This plan again, its rooms its own: what a path would make of it is tried on a copy.
+func _copy() -> TierPlan:
+	var out := TierPlan.new()
+	out.number = number
+	out.rooms = rooms.duplicate(true)
+	out.had_before = had_before.duplicate()
+	return out
 
 
 ## A short line of what `edit` did, for the record: "+2 skirmish", "-skirmish",
@@ -517,21 +528,31 @@ static func _fork_points(total: int, count: int) -> Array[int]:
 ## `decree/per_tier` of them on the ordinary fighting rooms (Decree.fits), never
 ## the tier's first fighting room, never two rooms in a row, never in the vents
 ## (a stretch on that path), each a different one of the decrees open on the
-## tier (Decree.open_on: their scripts there). None with `decree/enabled` 0. A
+## tier (Decree.open_on: their scripts there), none of `had` - the run's so far
+## (RunState.decrees_had) - till the tier's set is out. None with `decree/enabled` 0. A
 ## fork's path and its edit are followed by fix_decrees, so the rules hold on
 ## whatever path is taken.
-func lay_decrees(run_seed: int, first_path: StringName = &"") -> void:
+func lay_decrees(run_seed: int, first_path: StringName = &"", had: Array[StringName] = []) -> void:
+	had_before = had.duplicate()
 	for room in rooms:
 		room["decree"] = &""
 	if not Decree.enabled():
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([run_seed, &"decrees", number])
-	var open := Decree.open_on(number)
-	SHUFFLE.in_place(open, rng)
+	var need := Decree.per_tier(number)
+	var open := _draw_order(Decree.open_on(number), need, rng)
 	var vents: Array[int] = segment(0) if first_path == Tiers.VENT else ([] as Array[int])
 	var places := _early_first(decree_places(0).filter(func(index: int) -> bool: return not vents.has(index)), rng, 0)
-	_lay_most(places, open, mini(Decree.per_tier(number), open.size()))
+	_lay_most(places, open, need)
+
+
+## `ids` in the order the plan takes them (by `rng`), without the ones the run had on the tiers before (had_before)
+## - fewer than `need` left, those after them: the tier's set is out.
+func _draw_order(ids: Array[StringName], need: int, rng: RandomNumberGenerator) -> Array[StringName]:
+	SHUFFLE.in_place(ids, rng)
+	var fresh := ids.filter(func(id: StringName) -> bool: return not had_before.has(id))
+	return fresh if fresh.size() >= need else fresh + ids.filter(func(id: StringName) -> bool: return had_before.has(id))
 
 
 ## Rules §8ям.1 after the fork behind room `after` (from 1) sent the run on
@@ -565,8 +586,7 @@ func fix_decrees(after: int, run_seed: int, path: StringName = &"") -> void:
 	for id in Decree.open_on(number):
 		if not had.has(id) and not spare.has(id):
 			others.append(id)
-	SHUFFLE.in_place(others, rng)
-	spare.append_array(others)
+	spare.append_array(_draw_order(others, wanted - had.size() - spare.size(), rng))
 	var places := _early_first(decree_places(maxi(after, 0)).filter(func(index: int) -> bool: return not vents.has(index)), rng, after)
 	# The kept ones after the fork and the ids to lay, before the rooms after it take more.
 	var kept: Array[int] = []
@@ -697,20 +717,17 @@ func _decree_beside(index: int) -> bool:
 	return false
 
 
-## The decrees in the run after the fork behind room `after` as `path` would
-## make it (`edit`: its plan_fork, {} for none): the door's sign (§8ям.2).
+## The decrees of the rooms after the fork behind room `after` as `path` would
+## make them (`edit`: its plan_fork, {} for none), in the rooms' order, &"" none: the door's sign, «Разведка путей»
+## (§8ям.2).
 func decrees_after(after: int, path: StringName, edit: Dictionary, run_seed: int) -> Array[StringName]:
-	var plan := TierPlan.new()
-	plan.number = number
-	plan.rooms = rooms.duplicate(true)
+	var plan := _copy()
 	if not edit.is_empty():
 		plan.apply_edit(edit)
 	plan.fix_decrees(after, run_seed, path)
 	var out: Array[StringName] = []
 	for index in plan.segment(after):
-		var id := StringName(plan.rooms[index].get("decree", &""))
-		if id != &"":
-			out.append(id)
+		out.append(plan.decree_of(index + 1))
 	return out
 
 
@@ -722,11 +739,11 @@ func decrees_after(after: int, path: StringName, edit: Dictionary, run_seed: int
 ## none (the rewards of §8б off). [{doors: [the first path, then the paths
 ## taken], rooms: [{type, decree, path}]}]. The director offers a fork 2-3 of
 ## the paths (fork_paths), so its draws may differ from these; §8ям.1 holds for
-## any edit.
-static func paths_of(run_seed: int, tier: int = 1, edits: bool = true, augments: int = 2) -> Array[Dictionary]:
+## any edit. `had`: the run's decrees on the tiers before (lay_decrees).
+static func paths_of(run_seed: int, tier: int = 1, edits: bool = true, augments: int = 2, had: Array[StringName] = []) -> Array[Dictionary]:
 	var plan := build(run_seed, tier)
 	var first := first_path(run_seed, tier)
-	plan.lay_decrees(run_seed, first)
+	plan.lay_decrees(run_seed, first, had)
 	var out: Array[Dictionary] = []
 	var on: Array[StringName] = []
 	for index in plan.segment(0):
@@ -763,9 +780,7 @@ func _walk_paths(run_seed: int, from: int, doors: Array[StringName], on: Array[S
 		out.append({"doors": doors.duplicate(), "rooms": list})
 		return
 	for path in Tiers.PATHS:
-		var next := TierPlan.new()
-		next.number = number
-		next.rooms = rooms.duplicate(true)
+		var next := _copy()
 		if edits:
 			var rng := RandomNumberGenerator.new()
 			rng.seed = hash([run_seed, number, fork, RunState.STREAM_TIER + 6])

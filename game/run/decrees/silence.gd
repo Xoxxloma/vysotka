@@ -1,4 +1,4 @@
-## «Тишина в зале» (rules §8яэ.4), tier 3 only, never on a horde: a shot of the drum calls
+## «Тишина в зале» (rules §8яэ.4), tiers 3-4, never on a horde: a shot of the drum calls
 ## `decree/silence_count` enemies of the tier in through the room's ways, at most `decree/silence_max` a room,
 ## never two within `decree/silence_gap`, only while the room fights. Record: shots, calls.
 extends Decree
@@ -14,8 +14,6 @@ const KNOBS := {
 	## How many a call brings (the clerk a single, a quarter stronger than tier 2's shock-worker).
 	&"decree/silence_count": 2.0,
 }
-## The roles a call brings, the first the director has a scene of.
-const ROLES: Array[StringName] = [&"department", &"shock", &"creep"]
 const CALLED_KEY := &"DECREE_SILENCE_CALLED"
 
 var _since := INF
@@ -38,15 +36,11 @@ func tick(delta: float) -> void:
 	_since += delta
 
 
-## The scene a call brings (ROLES' first the director has), null none.
+## The scene a call brings - the tier's mass (TierDef.mass: «Отдел»'s clerk, the corps de ballet); null none.
 func call_scene() -> PackedScene:
-	var scenes: Dictionary = {}
-	if is_instance_valid(director):
-		scenes = enemy_scenes
-	for role in ROLES:
-		if scenes.has(role) and scenes[role] != null:
-			return scenes[role]
-	return null
+	if not is_instance_valid(director) or director.run == null:
+		return null
+	return enemy_scenes.get(TierForce.mass(director.run.level))
 
 
 func _on_drum_fired(_result: ShotResult) -> void:

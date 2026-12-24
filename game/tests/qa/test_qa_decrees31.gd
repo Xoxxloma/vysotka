@@ -5,10 +5,9 @@ extends "res://tests/qa/qa_base.gd"
 
 ## §8ям.6-11, 12а in order: decree/force 1-7.
 const ORDER: Array[StringName] = [&"capital", &"crowding", &"queue", &"flood", &"roulette", &"jog", &"heavy", &"appointment", &"audit", &"silence", &"rush", &"overtime"]
-## §8яэ.3: tier 3's own, open from tier 3 only.
-const TIER_3: Array[StringName] = [&"appointment", &"audit", &"silence", &"rush", &"overtime"]
+## §8ям.1: the institution's set (tiers 3-4); the others the house's (tiers 1-2).
+const OFFICE: Array[StringName] = [&"appointment", &"audit", &"silence", &"rush", &"overtime"]
 const NAMES: Array[String] = ["Капремонт", "Уплотнение", "Очередь", "Затопление", "Русская рулетка", "Бег трусцой", "Тяжёлое решение", "Приём по записи", "Внеплановая проверка", "Тишина в зале", "Аврал", "Сверхурочные"]
-const TIER_1: Array[StringName] = [&"capital", &"crowding", &"queue", &"heavy"]
 const FITS: Array[StringName] = [&"skirmish", &"fight", &"horde"]
 const NOT_FITS: Array[StringName] = [&"elite", &"rest", &"rest_boss", &"event", &"boss", &"stairway"]
 
@@ -26,14 +25,10 @@ func test_the_decrees_knobs_order_and_tiers() -> bool:
 		var want: StringName = order[n - 1] if n >= 1 and n <= order.size() else &""
 		check_eq(Decree.forced(), want, "§8ям.4 decree/force %d: %s" % [n, want if want != &"" else "none"])
 	unknob(&"decree/force")
-	# Open on tier 1: four (three before the seventh); from tier 2: all (tier 3 only its own, §8яэ.3; tier 4 the old
-	# six) - the tiers' rows (TierDef.decrees).
+	# §8ям.1: two sets - the house's on tiers 1-2, the institution's on tiers 3-4.
 	for decree in order:
-		check_eq(Decree.open_on(1).has(decree), TIER_1.has(decree), "§8ям.1 %s open on tier 1: %s" % [decree, TIER_1.has(decree)])
-		if TIER_3.has(decree):
-			check(not Decree.open_on(2).has(decree) and Decree.open_on(3).has(decree), "§8яэ.3 %s open from tier 3" % decree)
-			continue
-		check(Decree.open_on(2).has(decree) and Decree.open_on(4).has(decree), "§8ям.1 %s open from tier 2" % decree)
+		for tier: int in [1, 2, 3, 4]:
+			check_eq(Decree.open_on(tier).has(decree), OFFICE.has(decree) == (tier >= 3), "§8ям.1 %s on tier %d" % [decree, tier])
 	# Only the ordinary fighting rooms take a decree.
 	for type in FITS:
 		check(Decree.fits(type), "§8ям.1 a %s takes a decree" % type)

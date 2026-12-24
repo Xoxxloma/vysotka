@@ -75,19 +75,9 @@ func scouted_rooms(path: StringName) -> Array[StringName]:
 ## §8ям.2 with «Разведка путей»: the decrees of the rooms scouted_rooms(`path`)
 ## gives, in its order (&"" none) - the path's edit and its vents applied.
 func scouted_decrees(path: StringName) -> Array[StringName]:
-	var run := port.live.run
-	var out: Array[StringName] = []
 	if scouted_rooms(path).is_empty():
-		return out
-	var plan := TierPlan.new()
-	plan.number = port.scene.plan().number
-	plan.rooms = port.scene.plan().rooms.duplicate(true)
-	if fork_edits.has(path):
-		plan.apply_edit(fork_edits[path])
-	plan.fix_decrees(run.room, run.run_seed, path)
-	for index in plan.segment(run.room):
-		out.append(StringName(plan.rooms[index].get("decree", &"")))
-	return out
+		return []
+	return _decrees_behind(path)
 
 
 ## One door further; at a fork (rules §8а.5) the ways of the building, a hint over each.
@@ -156,12 +146,18 @@ func door_decrees(kind: StringName) -> Array[StringName]:
 	if run == null or plan == null or not Decree.enabled():
 		return out
 	if Tiers.PATHS.has(kind):
-		var edit: Dictionary = fork_edits.get(kind, {})
-		return plan.decrees_after(run.room, kind, edit, run.run_seed)
+		return _decrees_behind(kind).filter(func(id: StringName) -> bool: return id != &"")
 	var next := plan.decree_of(run.room + 1)
 	if next != &"":
 		out.append(next)
 	return out
+
+
+## The decrees of the rooms after the fork here as `path` would make them (TierPlan.decrees_after), its edit with it.
+func _decrees_behind(path: StringName) -> Array[StringName]:
+	var run := port.live.run
+	var edit: Dictionary = fork_edits.get(path, {})
+	return port.scene.plan().decrees_after(run.room, path, edit, run.run_seed)
 
 
 ## The easter's exit room (§8яяа): `door` open on to the next room, its label and sign the next room's.

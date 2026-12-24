@@ -78,7 +78,7 @@ func test_the_numbers() -> bool:
 	check_near(ROULETTE.TUNING_OWN[&"decree/roulette_fists"], 0.5, "§8ям.10 the fists half as hard")
 	check_near(ShooterEffects.TUNING[&"decree/roulette_overclock_weight"], 1.0, "§8яу.1 an overclocked one weighs 1")
 	check(Decree.exists(&"roulette"), "its script there")
-	check(not Decree.open_on(1).has(&"roulette") and Decree.open_on(2).has(&"roulette"), "from tier 2")
+	check(Decree.open_on(1).has(&"roulette") and Decree.open_on(2).has(&"roulette"), "§8ям.1 the house's: tiers 1-2")
 	return true
 
 

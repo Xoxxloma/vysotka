@@ -1,6 +1,6 @@
 ## Rules §8ям.1, §8яп.1, the decrees' layout: `decree/per_tier` on every path through a tier, never
 ## two rooms in a row or the first fighting room, only the tier's open decrees, none twice, by the
-## run's seed; a fork's edit keeps it all. A test decree stands for each of the six.
+## run's seed; a fork's edit keeps it all. A test decree stands for each of the game's.
 extends TestCase
 
 const PROBE := preload("res://tests/stubs/decree_probe.gd")
@@ -134,8 +134,7 @@ func test_every_path_keeps_the_rules() -> bool:
 	# §8ят: tier 1's soft rooms take none - two where two fit.
 	check(full * 4 >= fit_two * 3, "control: two on most paths where two fit: %d of %d" % [full, fit_two])
 	for id in Decree.in_order():
-		# §8яэ.3: tier 3's own are never laid on tiers 1-2 (test_decrees_t3_71).
-		check(used.has(id) or Tiers.def(3).decrees.has(id), "control: %s laid somewhere" % id)
+		check_eq(used.has(id), Tiers.def(1).decrees.has(id), "§8ям.1 the house's set on its tiers, all of it, and none other: %s" % id)
 	return true
 
 
@@ -166,17 +165,6 @@ func test_no_roulette_on_a_horde() -> bool:
 	check_eq(on_horde, 0, "33.4 the roulette laid on a horde")
 	check(roulette >= SEEDS / 4, "control: the roulette still laid on tier 2: %d" % roulette)
 	check(horde_others >= SEEDS / 4, "control: the hordes still take the others: %d" % horde_others)
-	return true
-
-
-func test_tier_1_has_its_three_only() -> bool:
-	_all_six()
-	_knob(&"decree/enabled", 1.0)
-	for n in 60:
-		var plan := TierPlan.build(31300 + n, 1)
-		plan.lay_decrees(31300 + n)
-		for id in plan.decrees():
-			check([&"capital", &"crowding", &"heavy"].has(id), "§8ям tier 1: capital, crowding, heavy (§8ям.12а; §8яп.1 no queue) - not %s" % id)
 	return true
 
 

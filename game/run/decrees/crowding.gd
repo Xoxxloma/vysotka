@@ -1,4 +1,4 @@
-## «Уплотнение» (rules §8ям.7), tier 1 on: a small room with an ordinary room's enemies, and while it fights
+## «Уплотнение» (rules §8ям.7), tiers 1-2: a small room with an ordinary room's enemies, and while it fights
 ## `decree/crowding_extra` tenants of the tier's ordinary role are moved in through its doors - by default all
 ## at once as the second wave comes (`decree/crowding_burst`); in a room of one wave (the ambush) where the second would
 ## come (§8ж.2: its share killed or its timeout). The room clears only once they are in and down.

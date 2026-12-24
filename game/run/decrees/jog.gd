@@ -1,4 +1,4 @@
-## «Бег трусцой» (rules §8ям.11), tier 2 on: while the room fights the hero idle past `decree/jog_grace`
+## «Бег трусцой» (rules §8ям.11), tiers 1-2: while the room fights the hero idle past `decree/jog_grace`
 ## takes a hazard's harm, the floor under him heating first, and where he stood burning burns on behind
 ## him (`decree/jog_trail_sec`). Record (§8ям.5): idle_damage, trail_damage.
 extends Decree

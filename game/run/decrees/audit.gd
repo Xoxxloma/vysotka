@@ -1,6 +1,7 @@
-## «Внеплановая проверка» (rules §8яэ.5), tier 3 only: every blow an enemy lands on the hero (never a hazard,
+## «Внеплановая проверка» (rules §8яэ.5), tiers 3-4: every blow an enemy lands on the hero (never a hazard,
 ## a pit, a machine) counts; at `decree/audit_hits` one elite comes in through the room's ways, once a room.
-## On tier 3 an elite is only the typist, the Nomenklatura man (where he fits) or the shredder (§8яэ.3, §8ях.3).
+## An elite is one of the tier's roles that may come elite (Roles.may_be_elite: §8яэ.3, §8ях.3), the Nomenklatura man
+## where he fits.
 extends Decree
 
 ## §8ям.4: its place in the decrees' order (`decree/force` 8).
@@ -11,8 +12,6 @@ const KNOBS := {
 }
 const COUNT_KEY := &"DECREE_AUDIT_COUNT"
 const CAME_KEY := &"DECREE_AUDIT_CAME"
-## The roles never sent as the auditor (an elite of theirs is none).
-const NEVER: Array[StringName] = [&"fused", &"department", &"phantom"]
 
 ## The roles of the room's waves (compose's), in their order.
 var _roles: Array[StringName] = []
@@ -23,7 +22,7 @@ func compose(rows: Array, _tier: int) -> Array:
 	for wave: Array in rows:
 		for enemy: Dictionary in wave:
 			var role := StringName(enemy.get("role", &""))
-			if role != &"" and not _roles.has(role) and not NEVER.has(role):
+			if role != &"" and not _roles.has(role):
 				_roles.append(role)
 	return rows
 
@@ -40,27 +39,24 @@ func end() -> void:
 	super()
 
 
-## The auditor's role: the room's roles' first with a scene, else the tier's heavy (TierDef.auditor). The
-## office's (its heavy the Nomenklatura man): one of tier 3's elites, the typist where the floor is shut.
+## The auditor's role: the first of the room's roles that is an elite of the tier and has a scene, else the tier's own
+## (TierDef.auditor); the typist in place of the Nomenklatura man where the floor is shut.
 func auditor_role() -> StringName:
-	var scenes: Dictionary = {}
-	if is_instance_valid(director):
-		scenes = enemy_scenes
-	var level: int = director.run.level if is_instance_valid(director) and director.run != null else 1
+	if not is_instance_valid(director) or director.run == null:
+		return &""
 	var room: RoomLayout = layout if layout != null else (arena.layout if is_instance_valid(arena) else null)
-	var heavy := Tiers.def(level).auditor
-	var office := heavy == Roles.NOMENKLATURA
 	for role in _roles:
-		if scenes.has(role) and (not office or _tier3_elite(role, room)):
+		if Roles.may_be_elite(role, director.run.level) and enemy_scenes.has(role) and _stands(role, room):
 			return role
-	if office and not OfficeForce.open_floor(room):
-		heavy = Roles.TYPIST
-	return heavy if scenes.has(heavy) else &""
+	var sent := Tiers.def(director.run.level).auditor
+	if not _stands(sent, room):
+		sent = Roles.TYPIST
+	return sent if enemy_scenes.has(sent) else &""
 
 
-## §8яэ.3: tier 3's auditor - one of its elites, the Nomenklatura man where he fits.
-static func _tier3_elite(role: StringName, room: RoomLayout) -> bool:
-	return Roles.may_be_elite(role, OfficeForce.TIER) and (role != Roles.NOMENKLATURA or OfficeForce.open_floor(room))
+## The Nomenklatura man has a floor to charge over in `room` (§8ях.6); the others stand anywhere.
+static func _stands(role: StringName, room: RoomLayout) -> bool:
+	return role != Roles.NOMENKLATURA or OfficeForce.open_floor(room)
 
 
 func _on_player_hit(hit: HitInfo) -> void:

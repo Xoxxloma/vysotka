@@ -95,12 +95,11 @@ func test_the_six_their_order_and_tiers() -> bool:
 	var in_rows := range(1, Tiers.MOST + 1).any(func(tier: int) -> bool: return Tiers.def(tier).decrees.has(&"queue"))
 	check(not Decree.in_order().has(&"queue") and not in_rows and not Decree.exists(&"queue"), "§8яп.1 «Очередь» in no list, its script gone")
 	check_eq(Strings.of(&"DECREE_QUEUE_NAME"), "DECREE_QUEUE_NAME", "§8яп.1 its strings gone")
-	var from := {&"capital": 1, &"crowding": 1, &"flood": 2, &"roulette": 2, &"jog": 2, &"heavy": 1}
-	for id: StringName in from:
-		var first: int = from[id]
-		check_eq(_from_tier(id), first, "the table of tasks/31: %s from tier %d" % [id, first])
-		check(first == 1 or not Decree.open_on(first - 1).has(id), "%s shut below" % id)
-		check(Decree.open_on(first).has(id) and Decree.open_on(4).has(id), "%s open from it on (tier 3 its own, §8яэ.3)" % id)
+	var house: Array[StringName] = [&"capital", &"crowding", &"flood", &"roulette", &"jog", &"heavy"]
+	for tier in [1, 2]:
+		check_eq(Decree.open_on(tier), house, "§8ям.1 the house's set on tier %d" % tier)
+	for tier in [3, 4]:
+		check(Decree.open_on(tier).all(func(id: StringName) -> bool: return not house.has(id)), "none of it on tier %d" % tier)
 	for index in range(0, 9):
 		_knob(&"decree/force", float(index))
 		var wanted := Decree.in_order()[index - 1] if index >= 1 and index <= Decree.in_order().size() else &""
@@ -297,11 +296,3 @@ func test_its_own_places_through_the_director() -> bool:
 ## F1's number of `id` (§8ям.4: its place in Decree.in_order(), from 1).
 static func _force(id: StringName) -> float:
 	return float(Decree.in_order().find(id) + 1)
-
-
-## The first tier whose row opens `id` (TierDef.decrees); 0 none.
-static func _from_tier(id: StringName) -> int:
-	for tier in range(1, Tiers.MOST + 1):
-		if Decree.open_on(tier).has(id):
-			return tier
-	return 0

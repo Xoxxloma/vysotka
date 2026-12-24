@@ -86,6 +86,9 @@ func begin_decree() -> void:
 		return
 	decree.room_waves = port.room_waves()
 	decree.start()
+	var had := port.live.run.decrees_had
+	if not had.has(decree.id):
+		had.append(decree.id)
 	# §8ям.3: the Housekeeper's line on the room's boards, first in their queue.
 	_announce_decree(decree.id)
 	decree_started.emit(decree.id)

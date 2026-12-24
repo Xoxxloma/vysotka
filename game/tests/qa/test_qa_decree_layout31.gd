@@ -5,9 +5,8 @@ extends "res://tests/qa/qa_base.gd"
 
 const ORDINARY: Array[StringName] = [&"skirmish", &"fight", &"horde"]
 const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
-## 8yam.6-11, 12a (the seventh, heavy, open from tier 1: in once the game gives it for decree/force 7).
+## 8yam.1, 8yam.6-11, 12a: the house's set, tiers 1-2.
 const ALL: Array[StringName] = [&"capital", &"crowding", &"queue", &"flood", &"roulette", &"jog", &"heavy"]
-const TIER_1: Array[StringName] = [&"capital", &"crowding", &"queue", &"heavy"]
 const VENT := &"vent"
 ## «Русская рулетка» never on a horde - in the tier's layout and after a fork's edit; F1's force
 ## as it was.
@@ -38,8 +37,6 @@ static func _roulette_off_hordes() -> bool:
 func test_the_decrees_lie_by_8yam_1_on_every_path() -> bool:
 	var all := _all()
 	var off_hordes := _roulette_off_hordes()
-	var tier_1: Array[StringName] = TIER_1.duplicate()
-	tier_1.assign(TIER_1.filter(func(id: StringName) -> bool: return all.has(id)))
 	knob(&"decree/enabled", 1.0)
 	var stub := GDScript.new()
 	stub.source_code = "extends Decree\n"
@@ -53,7 +50,6 @@ func test_the_decrees_lie_by_8yam_1_on_every_path() -> bool:
 	var vents_short := 0
 	var laid := 0
 	for tier: int in [1, 2]:
-		var open := tier_1.size() if tier == 1 else all.size()
 		for s in SEEDS:
 			var run_seed := FROM_SEED + s
 			var paths: Array = TierPlan.paths_of(run_seed, tier)
@@ -90,7 +86,7 @@ func test_the_decrees_lie_by_8yam_1_on_every_path() -> bool:
 						problems.append("%s: %s on a horde (room %d) - 33.4" % [tag, decree, i])
 					if first:
 						problems.append("%s: %s in the tier's first fighting room or a soft one (room %d)" % [tag, decree, i])
-					if not Decree.open_on(tier).has(decree) or (tier == 1 and not tier_1.has(decree)):
+					if not Decree.open_on(tier).has(decree) or not all.has(decree):
 						problems.append("%s: %s not open on tier %d" % [tag, decree, tier])
 					if i > 0 and StringName((rooms[i - 1] as Dictionary).get("decree", &"")) != &"":
 						problems.append("%s: two in a row - rooms %d and %d" % [tag, i - 1, i])
@@ -98,7 +94,7 @@ func test_the_decrees_lie_by_8yam_1_on_every_path() -> bool:
 					if decrees.find(decrees[n]) != n:
 						problems.append("%s: %s twice on the path" % [tag, decrees[n]])
 				laid += decrees.size()
-				var want := mini(PER_TIER, mini(_most_apart(places), open))
+				var want := mini(PER_TIER, mini(_most_apart(places), all.size()))
 				if vented:
 					through_vents += 1
 					if decrees.size() > PER_TIER:
