@@ -47,7 +47,7 @@ static func add_drum(parent: Node, player: Hero, run_of: Callable = Callable()) 
 	rig.effects = ModuleEffects.new()
 	rig.effects.name = "ModuleEffects"
 	parent.add_child(rig.effects)
-	rig.effects.setup(rig.drum, player)
+	rig.effects.setup(rig.drum, player, run_of)
 	# Rules §8б.11: the passive augments of the rewards' drum.
 	rig.augments = Augments.new()
 	rig.augments.name = "Augments"

@@ -169,7 +169,7 @@ func counts_as_shot(hit: HitInfo) -> bool:
 	return ShooterEffects.is_module_tag(hit.tag) and not ModuleDb.is_trophy(hit.tag)
 
 
-## A shot's hit on `enemy`: its count up; at `every`, `more` of the hit for the next step.
+## A shot's hit on `enemy`: its count up; at `every`, `more` of the hit less its crit (§8яф.23) for the next step.
 func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
 	if not has(Trophies.PENALTY) or not counts_as_shot(hit) or not is_instance_valid(enemy):
 		return
@@ -177,7 +177,7 @@ func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
 	var count := int(_counts.get(id, 0)) + 1
 	if count >= maxi(roundi(tune(&"trophy/penalty/every")), 1):
 		count = 0
-		var more := maxf(tune(&"trophy/penalty/more"), 0.0) * hit.amount
+		var more := maxf(tune(&"trophy/penalty/more"), 0.0) * hit.amount / hit.shot_crit
 		if more > 0.0:
 			_penalties.append({"id": id, "amount": more})
 			Events.trophy_worked.emit(Trophies.PENALTY, Trophies.PROC, 1.0)

@@ -45,6 +45,8 @@ const LEVELS := preload("res://drum/module_levels.gd")  # The modules' levels
 const SLOWTIME_WATCH := preload("res://drum/slowtime_watch.gd")
 ## Where the hero's strong strike is (its aim, §8яд).
 const STRIKE_PATH := ^"WeaponMount/Strike"
+## The run's stream of the shots' crits (RunState.rng), a room's row of its own beside the fists'.
+const STREAM_SHOT_CRIT := 8002
 
 
 var _controller: DrumController
@@ -71,6 +73,14 @@ var _cast_reach: float = 1.0
 var _cast_overclocked: bool = false
 ## The scale of the shot last cast, kept (Trophies reads it after the cast: «Код вахты»).
 var _shot_scale: float = 1.0
+## §8яф.23: the crit the next cast goes by («Дублёр»: its shot's, read as next_scale is), the cast's own while it is
+## cast, the last one's kept; the draws' generator - the room's, by the run's seed.
+var next_crit: ShotCrit
+var _cast_crit: ShotCrit
+var _shot_crit: ShotCrit
+var _crit_rng := RandomNumberGenerator.new()
+## () -> RunState: the run whose seed the crits are drawn by (setup; none - a scene with no run).
+var _run_of: Callable
 
 
 func _ready() -> void:
@@ -81,7 +91,10 @@ func _ready() -> void:
 		_preset_tune(key)
 	ModuleEffect.register_all()
 	OVERCLOCK.register()
+	for key: StringName in ShotCrit.TUNING:
+		ShotCrit.tuned(key)
 	Events.player_died.connect(_on_player_died)
+	Events.tier_room_started.connect(_on_room_started)
 
 
 func _exit_tree() -> void:
@@ -95,8 +108,9 @@ func _physics_process(delta: float) -> void:
 
 
 ## Whose modules these are: the hero (the Hero contract: his aim, flight, teleport,
-## casing) with a Health child.
-func setup(controller: DrumController, player: Hero) -> void:
+## casing) with a Health child; `run_of` () -> RunState: the run whose seed draws the shots' crits.
+func setup(controller: DrumController, player: Hero, run_of: Callable = Callable()) -> void:
+	_run_of = run_of
 	if is_instance_valid(_controller) and _controller.module_cast.is_connected(cast):
 		_controller.module_cast.disconnect(cast)
 	if is_instance_valid(_controller) and _controller.injected.is_connected(_on_injected):
@@ -123,6 +137,9 @@ func cast(id: StringName) -> void:
 	_cast_reach = OVERCLOCK.scale(&"overclock/area", id) if _cast_overclocked else 1.0
 	_shot_scale = _cast_scale
 	next_scale = 1.0
+	_cast_crit = next_crit if next_crit != null else ShotCrit.new(_crit_rng)
+	_shot_crit = _cast_crit
+	next_crit = null
 	if _player_alive():
 		_echo(id)  # Where an aimed shot went, a moment (Q has no aim before it).
 		_cast_module(id)
@@ -130,6 +147,7 @@ func cast(id: StringName) -> void:
 	# §8яу.60а: the scale is the shot's own (its Shot keeps it while the shot flies; a zone's is set as it is laid).
 	_cast_scale = 1.0
 	_cast_reach = 1.0
+	_cast_crit = null
 
 
 func _cast_module(id: StringName) -> void:
@@ -163,6 +181,7 @@ func _shot(id: StringName) -> Shot:
 	shot.overclocked = _cast_overclocked
 	shot.far = ShooterEffects.reach_scale()
 	shot.damage = ShooterEffects.damage_scale(id)
+	shot.crit = _cast_crit
 	for key in ShooterEffects.reach_keys():
 		shot.metres[key] = true
 	shot.traces = _trace_look
@@ -288,6 +307,18 @@ func cast_scale() -> float:
 ## The scale of the last shot, kept past its cast (Trophies: «Код вахты»'s residents strike with it).
 func shot_scale() -> float:
 	return _shot_scale
+
+
+## The crit of the last shot, kept past its cast («Дублёр»'s repeat goes by it).
+func shot_crit() -> ShotCrit:
+	return _shot_crit
+
+
+## A room begins: its shots' crits from the run's seed.
+func _on_room_started(_info: RoomInfo) -> void:
+	var run: RunState = _run_of.call() if _run_of.is_valid() else null
+	if run != null:
+		_crit_rng = run.rng(STREAM_SHOT_CRIT)
 
 
 ## The enemies a module may strike now (alive, past their spawn).

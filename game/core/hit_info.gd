@@ -47,6 +47,8 @@ var non_lethal: bool = false
 var armor_taken: float = 0.0
 ## Rules §8яс.11 (Crit.apply): a crit of the hero's fists - its amount already times crit/mult.
 var crit: bool = false
+## Rules §8яф.23 (ShotCrit): what a crit of the drum's shot has multiplied `amount` by; 1 - no crit in it.
+var shot_crit: float = 1.0
 ## «Пробой» (§8яс.11): a fist's blow that breaks armour and a shield as a shot does (Guards.is_shot).
 var as_shot: bool = false
 ## «Наскок» (§8яс.11): a strike out of a dash that pushes as the strong strike (Enemy.is_knocked).

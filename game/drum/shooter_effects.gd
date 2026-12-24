@@ -370,7 +370,7 @@ func _on_module_cast(id: StringName) -> void:
 		return
 	_fired_modules += 1
 	if _fired_modules % maxi(roundi(tuned(&"doubler/every")), 1) == 0:
-		_repeats.append({"id": id, "left": tuned(&"doubler/delay")})
+		_repeats.append({"id": id, "left": tuned(&"doubler/delay"), "crit": _effects.shot_crit() if is_instance_valid(_effects) else null})
 
 
 func _tick_repeats(delta: float) -> void:
@@ -382,6 +382,7 @@ func _tick_repeats(delta: float) -> void:
 		if is_instance_valid(_effects):
 			var before := _effects.next_scale
 			_effects.next_scale = maxf(tuned(&"doubler/scale"), 0.0)
+			_effects.next_crit = repeat["crit"]
 			_effects.cast(repeat["id"])
 			Events.module_echoed.emit(repeat["id"])
 			_effects.next_scale = before
@@ -397,7 +398,7 @@ func _on_enemy_died(enemy: Actor, hit: HitInfo) -> void:
 		return
 	var next := _nearest(enemy)
 	if next != null:
-		_ricochet.call_deferred(_flat(enemy.global_position), next, hit.amount * maxf(tuned(&"ricochet/scale"), 0.0))
+		_ricochet.call_deferred(_flat(enemy.global_position), next, hit.amount * maxf(tuned(&"ricochet/scale"), 0.0), hit.shot_crit)
 		Events.module_echoed.emit(hit.tag)
 
 
@@ -415,7 +416,8 @@ func _nearest(dead: Node3D) -> Node3D:
 	return out
 
 
-func _ricochet(from: Vector3, enemy: Node3D, amount: float) -> void:
+## Its blow on `enemy`; `by` - the crit in the blow that killed, half of it in this one's amount too.
+func _ricochet(from: Vector3, enemy: Node3D, amount: float, by: float) -> void:
 	if not is_instance_valid(enemy) or not is_instance_valid(_player):
 		return
 	var hurtbox := enemy.get_node_or_null(^"Hurtbox") as Hurtbox
@@ -425,7 +427,9 @@ func _ricochet(from: Vector3, enemy: Node3D, amount: float) -> void:
 	if is_instance_valid(_effects):
 		ChamberFx.discharge(_effects, from, to, RICOCHET_SEC, TRACES.BOLT_HEIGHT)
 	var way := (to - from).normalized() if to.distance_to(from) > 0.05 else Vector3.FORWARD
-	hurtbox.take_hit(HitInfo.make(amount, HitInfo.KIND_DRUM, _player, way, 0.0, RICOCHET_TAG))
+	var hit := HitInfo.make(amount, HitInfo.KIND_DRUM, _player, way, 0.0, RICOCHET_TAG)
+	hit.shot_crit = by
+	hurtbox.take_hit(hit)
 
 
 static func _flat(point: Vector3) -> Vector3:

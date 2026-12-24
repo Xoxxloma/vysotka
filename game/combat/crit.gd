@@ -32,6 +32,8 @@ const HELD_LEFT := &"crit_held_left"
 ## func(hit: HitInfo) -> bool - lays «Пробой»'s as_shot on `hit`, true for «Выпад»'s sure crit.
 static var style: Callable
 static var _heard: bool = false
+## What things of the run add to the chance against one enemy: source -> func(target: Actor) -> float (give).
+static var _target_registry: Dictionary[StringName, Callable] = {}
 
 
 static func tuned(key: StringName) -> float:
@@ -50,7 +52,7 @@ static func apply(hit: HitInfo, hurtbox: Hurtbox) -> void:
 	if dazed(target):
 		hit.amount *= 1.0 + maxf(tuned(&"crit/held_bonus"), 0.0)
 		sure = held_due(target) or sure
-	if not sure and not rolls(chance()):
+	if not sure and not rolls(chance(target)):
 		return
 	hit.amount *= maxf(tuned(&"crit/mult"), 1.0)
 	hit.crit = true
@@ -85,9 +87,37 @@ static func held_due(target: Actor) -> bool:
 	return left > 0
 
 
-## The hero's crit chance now: crit/chance of all sources, never over crit/chance_max.
-static func chance() -> float:
-	return clampf(tuned(&"crit/chance"), 0.0, clampf(tuned(&"crit/chance_max"), 0.0, 1.0))
+## The hero's crit chance now - against `target` when there is one: crit/chance of all sources and what is given
+## against him, never over crit/chance_max.
+static func chance(target: Actor = null) -> float:
+	return capped(tuned(&"crit/chance") + on_target(target))
+
+
+## `share` as a crit's chance, the fists' or a shot's: never over crit/chance_max.
+static func capped(share: float) -> float:
+	return clampf(share, 0.0, clampf(tuned(&"crit/chance_max"), 0.0, 1.0))
+
+
+## `source` adds `say` (target: Actor) -> float to the chance of the fists' and the shots' crits against one enemy,
+## until take().
+static func give(source: StringName, say: Callable) -> void:
+	_target_registry[source] = say
+
+
+static func take(source: StringName) -> void:
+	_target_registry.erase(source)
+
+
+## What the given sources add to the chance against `target` together (0 with none).
+static func on_target(target: Actor) -> float:
+	var all := 0.0
+	if not is_instance_valid(target):
+		return all
+	for say: Callable in _target_registry.values():
+		if say.is_valid():
+			var share: float = say.call(target)
+			all += maxf(share, 0.0)
+	return all
 
 
 ## The crits that landed: their numbers, Events.player_crit (heard once a game).

@@ -197,7 +197,7 @@ func _advance_afterburn(delta: float) -> void:
 
 ## A burn of `amount` (its pool's scale in it already) on `enemy`: the shot's blow without the shot's scale again.
 func _burn(shot: Shot, enemy: Actor, amount: float) -> void:
-	Shot.land_blow(shot.hero, enemy, amount * shot.damage, Vector3.ZERO, 0.0, shot.id)
+	shot.strike_scaled(enemy, amount)
 
 
 func _preset(shot: Shot, key: StringName) -> float:

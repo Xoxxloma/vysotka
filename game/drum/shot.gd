@@ -29,6 +29,8 @@ var overclocked: bool = false
 ## (module/damage_scale) - both read as it is cast.
 var far: float = 1.0
 var damage: float = 1.0
+## §8яф.23: the crit of the cast this shot goes off by (its repeat's too); null - no cast: an aim, a discharge with no shot.
+var crit: ShotCrit
 ## The knobs in metres (a reach, a range, a radius, a width; no angle) - the ones `far` and `reach` lengthen.
 var metres: Dictionary[StringName, bool] = {}
 ## The floor's marks of the hero's effects: rings, lanes, bolts, arcs.
@@ -38,6 +40,8 @@ var traces: TRACES
 var _aim_point: Callable
 var _psychosis: Callable
 var _discharge: Callable
+## The enemies whose crit's number this shot has shown (instance ids): a pool says it once, not every tick.
+var _told: Dictionary[int, bool] = {}
 
 
 ## Everything a shot needs from its maker at once.
@@ -104,7 +108,17 @@ func on_screen() -> Array[Actor]:
 ## One blow of the shot on `enemy`: `amount` ×scale ×damage, by the hero, tagged by its module. True when it went
 ## through.
 func strike(enemy: Actor, amount: float, direction: Vector3, knockback: float) -> bool:
-	return land_blow(hero, enemy, amount * (scale * damage), direction, knockback, id)
+	return strike_scaled(enemy, amount * scale, direction, knockback)
+
+
+## strike() for an `amount` that has the shot's scale in it already (a pool's, its numbers laid with the shot).
+func strike_scaled(enemy: Actor, amount: float, direction: Vector3 = Vector3.ZERO, knockback: float = 0.0) -> bool:
+	var by := crit.factor(enemy) if crit != null and enemy != null and amount > 0.0 else 1.0
+	var landed := land_blow(hero, enemy, amount * damage * by, direction, knockback, id, by)
+	if landed and by > 1.0 and not _told.has(enemy.get_instance_id()):
+		_told[enemy.get_instance_id()] = true
+		Crit.show_number(enemy, by)
+	return landed
 
 
 ## `enemy` stunned for `seconds` (not one the house guards against it).
@@ -159,9 +173,9 @@ static func live_targets(tree: SceneTree) -> Array[Actor]:
 
 
 ## One blow of module `tag` by `p_hero` on `enemy`, `amount` all its scales taken: the house's guard against the
-## module answers as the module's row says (§8ц.3: ModuleDef.guard), then the hero's damage (PlayerDamage). True
-## when damage went through.
-static func land_blow(p_hero: Hero, enemy: Actor, amount: float, direction: Vector3, knockback: float, tag: StringName) -> bool:
+## module answers as the module's row says (§8ц.3: ModuleDef.guard), then the hero's damage (PlayerDamage); `by` -
+## the shot's crit in the amount. True when damage went through.
+static func land_blow(p_hero: Hero, enemy: Actor, amount: float, direction: Vector3, knockback: float, tag: StringName, by: float = 1.0) -> bool:
 	var hurtbox := enemy.get_node_or_null(^"Hurtbox") as Hurtbox if enemy != null else null
 	if hurtbox == null:
 		return false
@@ -175,7 +189,9 @@ static func land_blow(p_hero: Hero, enemy: Actor, amount: float, direction: Vect
 				knockback = 0.0
 			ModuleDef.GUARD_HALF:
 				amount *= HouseGuard.HALF
-	return hurtbox.take_hit(PlayerDamage.hit(amount, HitInfo.KIND_DRUM, p_hero, direction, knockback, tag))
+	var hit := PlayerDamage.hit(amount, HitInfo.KIND_DRUM, p_hero, direction, knockback, tag)
+	hit.shot_crit = by
+	return hurtbox.take_hit(hit)
 
 
 ## `enemy` stunned for `seconds`: an enemy alive whose guard does not keep stuns off (§8ц.3: ModuleDef.guard_stun -

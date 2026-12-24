@@ -321,6 +321,7 @@ ShooterLook
 ShootingRange
 Shot
 ShotCaption
+ShotCrit
 ShotResult
 Shredder
 ShredderLook
