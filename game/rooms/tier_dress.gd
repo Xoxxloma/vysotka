@@ -89,6 +89,7 @@ func lift_works() -> bool:
 
 
 ## Its own lift in the shaft's place - the edge, the landing, the cabin (LiftLook); null - the house's freight lift.
+## A shaft with no railings (the ways behind the walls: no lift runs there) has its edge alone, else a torn hole.
 func lift_look() -> LiftLook:
 	return null
 
@@ -103,6 +104,29 @@ func takes_overlays() -> bool:
 	return false
 
 
+# --- the place itself --------------------------------------------------------
+
+## The paint of its walls where the room is no classic hall (RoomLook.wall_material_of); null - the house's.
+func wall() -> StandardMaterial3D:
+	return null
+
+
+## The floor of `layout` (RoomLook.floor_material, in its floor_tint); null - its surface's.
+func floor_of(_layout: RoomLayout) -> StandardMaterial3D:
+	return null
+
+
+## Its own look of obstacle `index` of `layout` (a column, a duct, the mains) under `holder`, in the room's
+## coordinates; the grey block hidden, its body as ever. False, nothing added - the house's.
+func build_obstacle(_holder: Node3D, _layout: RoomLayout, _index: int) -> bool:
+	return false
+
+
+## Its things of the walls and the floor with no body, under `look` once the room is dressed.
+func furnish(_look: Node3D, _layout: RoomLayout) -> void:
+	pass
+
+
 # --- the light ---------------------------------------------------------------
 
 ## Its light in `look` after the house's lamps are up (RoomLook.dress).
@@ -115,6 +139,17 @@ func light(_look: Node3D, _geometry: Node3D, _layout: RoomLayout) -> void:
 ## A door of its own on `door` (an exit door, RoomLayout.EXIT_DOOR); false, nothing added - the house's.
 func dress_exit_door(_door: Door) -> bool:
 	return false
+
+
+## A door of its own on `door` where the way out is a duct's grate (RoomLayout.EXIT_GRATE); false - the grate.
+func dress_exit_grate(_door: Door) -> bool:
+	return false
+
+
+## Its own opening of a way in of `kind` (RoomLayout.ENTRY_*) of `size`: its foot at 0, its back on the wall, +Z
+## into the room, under EntryPoint.GLOW_OUT deep; null - the house's (a door: way_door).
+func way_look(_kind: StringName, _size: Vector2) -> Node3D:
+	return null
 
 
 ## Its ways in from the world are clean (EntryPoint.shop: no worn iron).

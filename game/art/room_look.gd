@@ -315,6 +315,7 @@ static func _dress_things(geometry: Node3D, look: Node3D, layout: RoomLayout) ->
 	ShaftLook.dress(layout, geometry, look)
 	# Tier 2's overlays (H1-H12) on its kits' props, the room's seed's.
 	Overlays.dress_room(layout, look)
+	TierDress.of(layout).furnish(look, layout)
 
 
 ## The doors of `arena`'s room in its look (DoorLook); an exit door of the place's tier's own (TierDress: the
@@ -323,6 +324,8 @@ static func _dress_doors(doors: Array[Door], layout: RoomLayout) -> void:
 	var tier_dress := TierDress.of(layout)
 	for index in doors.size():
 		if layout.exit_look == RoomLayout.EXIT_DOOR and tier_dress.dress_exit_door(doors[index]):
+			continue
+		if layout.exit_look == RoomLayout.EXIT_GRATE and tier_dress.dress_exit_grate(doors[index]):
 			continue
 		DoorLook.dress(doors[index], index, layout.exit_look, ClassicPlan.door_text(layout, index))
 
@@ -719,13 +722,18 @@ static func wall_material_of(layout: RoomLayout) -> StandardMaterial3D:
 	# The classic hall's clean plaster - no cracks, no holes.
 	if ClassicPlan.on(layout):
 		return ClassicHall.plaster_of(layout)
+	var own := TierDress.of(layout).wall()
+	if own != null:
+		return own
 	return DuctSurfaces.duct_wall() if layout != null and layout.surface == RoomLayout.SURFACE_DUCT else _wall()
 
 
 ## The floor's material of `layout` (RoomLayout.surface): the tiles, bare
 ## concrete or a duct's steel; rules §8с.4: in the shade of its floor_tint.
 static func floor_material(layout: RoomLayout) -> StandardMaterial3D:
-	var material: StandardMaterial3D
+	var material := TierDress.of(layout).floor_of(layout)
+	if material != null:
+		return _tinted(material, layout.floor_tint)
 	match layout.surface:
 		RoomLayout.SURFACE_DUCT:
 			material = DuctSurfaces.duct_floor()

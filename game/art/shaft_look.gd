@@ -326,16 +326,16 @@ static func _sparks(hole: Rect2, low: float) -> GPUParticles3D:
 ## lift of its own (TierDress.lift_look) has its edge and landing in place of the frame,
 ## the band, the railing, the cables and the lamp.
 static func _steel(layout: RoomLayout, hole: Rect2, top: float) -> Node3D:
-	if not layout.railings:
+	var own := TierDress.of(layout).lift_look()
+	if own == null and not layout.railings:
 		return _torn(hole, top)
 	var edge := Node3D.new()
 	edge.name = EDGE_NAME
 	var steel := _steel_material()
 	var centre := hole.get_center()
 	var open := open_sides(layout, hole)
-	var own := TierDress.of(layout).lift_look()
 	if own != null:
-		own.rim(edge, hole, top, open, true)
+		own.rim(edge, hole, top, open, layout.railings)
 	else:
 		_freight_frame(edge, hole, top, open, steel)
 	for guide in _guides(hole, top, steel):
@@ -348,7 +348,10 @@ static func _steel(layout: RoomLayout, hole: Rect2, top: float) -> Node3D:
 			cable.position.x += CABLE_APART * float(index)
 			cable.rotation.z = -0.02 * float(index)
 		edge.add_child(cable)
-	var landing := own.landing(layout, hole, top, open) if own != null else _lamp(layout, hole, top, open)
+	# (No lift runs where there are no railings: no landing tells of one.)
+	var landing: Node3D = null
+	if layout.railings:
+		landing = own.landing(layout, hole, top, open) if own != null else _lamp(layout, hole, top, open)
 	if landing != null:
 		edge.add_child(landing)
 	var glow := OmniLight3D.new()

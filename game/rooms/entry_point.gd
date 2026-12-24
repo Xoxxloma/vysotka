@@ -22,6 +22,8 @@ const COLOR_GLOW := Color(Palette.DANGER, 0.75)
 const SHOP_KINDS: Array[StringName] = [RoomLayout.ENTRY_DOOR, RoomLayout.ENTRY_FRONT, RoomLayout.ENTRY_BREACH]
 const SHOP_TWO_FROM := 1.8
 const GLOW_HZ := 4.0
+## The red of a coming enemy this far off the wall, over the opening.
+const GLOW_OUT := 0.14
 
 var kind: StringName = RoomLayout.ENTRY_DOOR
 ## A point on the inner face of the wall and the way into the room.
@@ -35,6 +37,8 @@ var top: float = INF
 var shop: bool = false
 ## A door's way in is its tier's own door (TierDress.way_door); null - the house's or the workshops'.
 var own_door: TierDress.WayDoor
+## The dress of its place, asked for its own opening (TierDress.way_look); null - the house's.
+var tier_dress: TierDress
 
 var _lit_left: float = 0.0
 var _glow: MeshInstance3D
@@ -117,8 +121,13 @@ func _build() -> void:
 	if kind == RoomLayout.ENTRY_DOOR:
 		set_meta(DoorLook.LOOK_META, own_door.model if own else ("shop" if shop else RoomKit.ENTRY_MODELS[kind]))
 		set_meta(DoorLook.SIZE_META, size)
+	var look := tier_dress.way_look(kind, size) if tier_dress != null and not own else null
 	if own:
 		_own_opening(own_door)
+	elif look != null:
+		look.name = "Leaf"
+		look.position.y = lift
+		add_child(look)
 	elif shop and SHOP_KINDS.has(kind):
 		_shop_opening(size)
 	elif kind == RoomLayout.ENTRY_BREACH:
@@ -135,7 +144,7 @@ func _build() -> void:
 	_glow = MeshInstance3D.new()
 	_glow.name = "Glow"
 	_glow.mesh = plate
-	_glow.position = Vector3(0.0, lift + size.y * 0.5, own_door.size.z + 0.02 if own else 0.14)
+	_glow.position = Vector3(0.0, lift + size.y * 0.5, own_door.size.z + 0.02 if own else GLOW_OUT)
 	_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_glow.visible = false
 	add_child(_glow)
@@ -304,12 +313,14 @@ func _leaf(size: Vector2) -> Node3D:
 ## One on a mass of the ducts stays under its cut (§8д.8).
 static func build_all(arena: ArenaFrame, geometry: Node3D, shops: bool) -> void:
 	var layout := arena.layout
-	var tier_door := TierDress.of(layout).way_door()
+	var tier_dress := TierDress.of(layout)
+	var tier_door := tier_dress.way_door()
 	for index in layout.entry_points.size():
 		var at := layout.entry_points[index]
 		var entry := EntryPoint.new().setup(layout.entry_kinds[index], at, layout.inward_normal(at), EntryPoints.top_at(layout, at))
 		entry.shop = shops
 		entry.own_door = tier_door
+		entry.tier_dress = tier_dress
 		geometry.add_child(entry)
 
 

@@ -100,6 +100,9 @@ static func _dress_obstacle(layout: RoomLayout, index: int, body: Node3D, holder
 	if String(kind).begins_with(PropScale.KIT_PREFIX):
 		_hide_box(body)
 		return _kit_obstacle(holder, layout, index)
+	if TierDress.of(layout).build_obstacle(holder, layout, index):
+		_hide_box(body)
+		return 1
 	if String(kind).begins_with(PropScale.THINGS_PREFIX) or kind == PlaceKit.SCAFFOLD:
 		# The obstacle is a thing of the place (or the scaffolding), no plinth.
 		_hide_box(body)

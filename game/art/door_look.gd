@@ -141,6 +141,19 @@ static func dress_whole(door: Door, model: String, leaf_name: String) -> bool:
 	var scene := PropModels.scene_of(model)
 	if scene == null:
 		return false
+	var box := PropModels.bounds_of(model)
+	var size := Vector3(Door.WIDTH / maxf(box.size.x, 0.001), Door.HEIGHT / maxf(box.size.y, 0.001), LEAF_DEPTH / maxf(box.size.z, 0.001))
+	var leaf := scene.instantiate() as Node3D
+	leaf.name = leaf_name
+	leaf.scale = size
+	leaf.position = Vector3(-box.get_center().x * size.x, -box.position.y * size.y, LEAF_FRONT + LEAF_DEPTH * 0.5 - box.get_center().z * size.z)
+	hang(door, leaf, model)
+	return true
+
+
+## `leaf` (its foot at 0, its face to +Z) across the whole doorway of `door`: open, gone as tier 1's; the look's meta
+## is `mark`.
+static func hang(door: Door, leaf: Node3D, mark: String) -> void:
 	var look := DoorLook.new()
 	look.name = NAME
 	look.door = door
@@ -149,17 +162,10 @@ static func dress_whole(door: Door, model: String, leaf_name: String) -> bool:
 	look.add_child(look._leaves)
 	look._dark = _dark_doorway()
 	look.add_child(look._dark)
-	var box := PropModels.bounds_of(model)
-	var size := Vector3(Door.WIDTH / maxf(box.size.x, 0.001), Door.HEIGHT / maxf(box.size.y, 0.001), LEAF_DEPTH / maxf(box.size.z, 0.001))
-	var leaf := scene.instantiate() as Node3D
-	leaf.name = leaf_name
-	leaf.scale = size
-	leaf.position = Vector3(-box.get_center().x * size.x, -box.position.y * size.y, LEAF_FRONT + LEAF_DEPTH * 0.5 - box.get_center().z * size.z)
 	look._leaves.add_child(leaf)
-	look.set_meta(LOOK_META, model)
+	look.set_meta(LOOK_META, mark)
 	door.add_child(look)
 	look._update()
-	return true
 
 
 ## §8к.5: the blast door in the wall (false, nothing added, without its model).
