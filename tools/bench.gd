@@ -3,7 +3,10 @@
 # bot for `seconds` of wall clock; every frame's time by the clock
 # (Time.get_ticks_usec), written as one JSON line.
 #
-#   godot --path game --script <abs>/tools/bench.gd -- situation=horde_psy75 seed=7 seconds=60 out=<abs file.jsonl> [label=run1]
+#   godot --audio-driver Dummy --path game --script <abs>/tools/bench.gd -- situation=horde_psy75 seed=7 seconds=60 out=<abs file.jsonl> [label=run1]
+#
+# Silent by default (Godot runs without sound, .claude/roles/_common.md: tools/bench.ps1 passes --audio-driver Dummy,
+# its -Audio switch the sound on for the full measure); the line says which driver played ("audio").
 #
 # Situations: fight (a fight room), horde (the horde), horde_psy75 (the horde at
 # psychosis 75: phantoms, the screen's glitches - its seed one whose room has the
@@ -448,6 +451,8 @@ func _write() -> void:
 	var line := {
 		"situation": _situation, "seed": _seed, "label": _label, "seconds": _seconds,
 		"window": "%dx%d" % [DisplayServer.window_get_size().x, DisplayServer.window_get_size().y],
+		# Its sound (tools/bench.ps1: Dummy - none - unless -Audio): the sound takes the processor too.
+		"audio": AudioServer.get_driver_name(),
 		"frames": count,
 	}
 	if count > 0:
