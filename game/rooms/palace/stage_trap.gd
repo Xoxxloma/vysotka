@@ -5,14 +5,18 @@ extends Node3D
 
 const GROUP := &"palace_traps"
 enum State { SHUT, WARNING, OPEN }
-const FRAME := 0.08
 const OUTLINE := 0.1
-const LEAF_SEC := 0.25
-const LIFT_MODEL := "palace_stage_lift"
-const COLOR_LEAF := Color(0.24, 0.2, 0.17)
-const COLOR_SEAM := Color(0.1, 0.09, 0.08)
-const COLOR_PIT := Color(0.025, 0.025, 0.03)
-const COLOR_WELL := Color(0.09, 0.09, 0.1)
+## The brass let into the floor round it and along its seam: how wide, how far its top stands over the floor
+## (over a covering's 8-11 mm, no step to the eye).
+const INLAY := 0.06
+const SEAM := 0.02
+const INLAY_TOP := 0.016
+const INLAY_DEEP := 0.03
+## A lift's second line, this far within the first: it is told from a trap.
+const LIFT_INNER := 0.2
+## The opening over the floor's covering, under the brass.
+const WELL_OVER := 0.007
+const PART_SEC := 0.25
 const PH := preload("res://rooms/palace/palace_hazards.gd")
 const PF := preload("res://rooms/palace/palace_floor.gd")
 const STAND_INS := preload("res://rooms/palace/palace_stand_ins.gd")
@@ -31,9 +35,12 @@ var _edge_shape: CollisionShape3D
 var _rail_shape: CollisionShape3D
 var _mark: Telegraph
 var _pit: Node3D
-var _cover: Node3D
-var _leaves: Array[Node3D] = []
+var _well: PlaneMesh
+var _seams: Array[Node3D] = []
+var _inner: Node3D
 var _since_change: float = 99.0
+## How far it is parted now, 0..1 (its look moves only as this does).
+var _parted: float = -1.0
 ## Who may stand on it (engineering §11.2: no search of the tree in a tick); made at the first read.
 var _heroes: GroupList
 var _enemies: GroupList
@@ -204,69 +211,53 @@ func outline() -> Array[PackedVector3Array]:
 	return [starts, ends]
 
 
-## Shut: its leaves (or the lift's platform) flush with the floor, their seams;
-## open: the dark well in its frame, the leaves swung down out of sight (the
-## platform sunk), in LEAF_SEC.
+## Shut: the room's own floor, its brass alone; open: the floor parts from its seam to its edges in PART_SEC,
+## the clean opening between.
 func _move_look() -> void:
-	var swing := clampf(_since_change / LEAF_SEC, 0.0, 1.0)
+	var swing := clampf(_since_change / PART_SEC, 0.0, 1.0)
 	var open := swing if state == State.OPEN else 1.0 - swing
-	if state != State.OPEN and _since_change >= LEAF_SEC:
-		open = 0.0
-	_pit.visible = open > 0.01
-	if lift:
-		_cover.position.y = -open * 0.6
-		_cover.visible = open < 0.99
+	if is_equal_approx(open, _parted):
 		return
-	for index: int in _leaves.size():
-		var leaf := _leaves[index]
-		leaf.rotation.z = (1.0 if index == 0 else -1.0) * -open * PI * 0.5
-		leaf.visible = open < 0.99
+	_parted = open
+	_pit.visible = open > 0.01
+	_well.size = Vector2(maxf(rect.size.x * open, 0.01), rect.size.y)
+	for index: int in _seams.size():
+		_seams[index].position.x = (-0.5 if index == 0 else 0.5) * rect.size.x * open
+	if _inner != null:
+		_inner.visible = open < 0.01
 
 
 func _build_look(local_rect: Rect2) -> void:
-	var size := local_rect.size
-	_pit = Node3D.new()
+	_pit = CapitalPit.make(local_rect, false)
 	_pit.name = "Pit"
-	_pit.visible = false
-	_pit.add_child(_plate("Well", Vector3(size.x, 0.01, size.y), Vector3(0.0, 0.008, 0.0), COLOR_WELL, true))
-	_pit.add_child(_plate("Dark", Vector3(size.x - 0.5, 0.01, size.y - 0.5), Vector3(0.0, 0.012, 0.0), COLOR_PIT, true))
+	_pit.position.y = WELL_OVER
+	_well = (_pit.get_node(^"Well") as MeshInstance3D).mesh as PlaneMesh
 	add_child(_pit)
-	# The steel frame round it, always (it reads as a trap shut too).
-	for bar: Array in [
-		[Vector3(size.x + FRAME * 2.0, 0.03, FRAME), Vector3(0.0, 0.015, -size.y * 0.5 - FRAME * 0.5)],
-		[Vector3(size.x + FRAME * 2.0, 0.03, FRAME), Vector3(0.0, 0.015, size.y * 0.5 + FRAME * 0.5)],
-		[Vector3(FRAME, 0.03, size.y), Vector3(-size.x * 0.5 - FRAME * 0.5, 0.015, 0.0)],
-		[Vector3(FRAME, 0.03, size.y), Vector3(size.x * 0.5 + FRAME * 0.5, 0.015, 0.0)],
-	]:
-		add_child(_plate("Frame", bar[0], bar[1], STAND_INS.COLOR_STEEL, false))
+	# Round it, outside its red edge.
+	add_child(_inlay("Inlay", local_rect.grow(INLAY)))
+	for side: int in 2:
+		var seam := _brass(Vector2(SEAM, rect.size.y), Vector2.ZERO)
+		seam.name = "Seam%d" % side
+		add_child(seam)
+		_seams.append(seam)
 	if lift:
-		_cover = Node3D.new()
-		_cover.name = "Platform"
-		var model := EnvTarget._model(LIFT_MODEL, Vector3(size.x, 0.4, size.y))
-		if model != null:
-			model.position.y = -0.4 + 0.02
-			PropLight.lift(model)
-			_cover.add_child(model)
-		else:
-			_cover.add_child(_plate("Deck", Vector3(size.x, 0.03, size.y), Vector3(0.0, 0.015, 0.0), STAND_INS.COLOR_STEEL, false))
-			_cover.add_child(_plate("Seam", Vector3(size.x - 0.2, 0.032, 0.04), Vector3(0.0, 0.016, 0.0), COLOR_SEAM, false))
-		add_child(_cover)
-		return
-	# Two leaves hinged on the frame's sides along X, meeting in its middle.
+		_inner = _inlay("Inner", local_rect.grow(-LIFT_INNER))
+		add_child(_inner)
+	_move_look()
+
+
+## Four lines of brass within `border`.
+static func _inlay(node_name: String, border: Rect2) -> Node3D:
+	var holder := Node3D.new()
+	holder.name = node_name
+	var half := border.size * 0.5 - Vector2.ONE * INLAY * 0.5
 	for side: float in [-1.0, 1.0]:
-		var hinge := Node3D.new()
-		hinge.name = "Leaf%d" % (0 if side < 0.0 else 1)
-		hinge.position = Vector3(side * size.x * 0.5, 0.0, 0.0)
-		var plank := _plate("Plank", Vector3(size.x * 0.5 - 0.01, 0.03, size.y), Vector3(-side * size.x * 0.25, 0.015, 0.0), COLOR_LEAF, false)
-		hinge.add_child(plank)
-		hinge.add_child(_plate("Seam", Vector3(0.03, 0.032, size.y), Vector3(-side * (size.x * 0.5 - 0.02), 0.016, 0.0), COLOR_SEAM, false))
-		add_child(hinge)
-		_leaves.append(hinge)
+		holder.add_child(_brass(Vector2(border.size.x, INLAY), Vector2(0.0, side * half.y)))
+		holder.add_child(_brass(Vector2(INLAY, border.size.y - INLAY * 2.0), Vector2(side * half.x, 0.0)))
+	return holder
 
 
-static func _plate(node_name: String, size: Vector3, at: Vector3, color: Color, glow: bool) -> MeshInstance3D:
-	var mesh := STAND_INS.box(node_name, size, at, color)
-	if glow:
-		mesh.material_override = STAND_INS.glow(color)
+static func _brass(size: Vector2, at: Vector2) -> MeshInstance3D:
+	var mesh := STAND_INS.box("Brass", Vector3(size.x, INLAY_DEEP, size.y), Vector3(at.x, INLAY_TOP - INLAY_DEEP * 0.5, at.y), STAND_INS.COLOR_GILT)
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mesh

@@ -198,6 +198,30 @@ func test_the_trap_s_cycle_and_its_pit() -> bool:
 	return true
 
 
+## tier4.md «Облик»: shut it is the room's own floor within a thin line of brass flush with it, open a clean
+## opening as wide as itself.
+func test_shut_it_is_the_room_s_floor_open_a_clean_opening() -> bool:
+	_stage()
+	for lift: bool in [false, true]:
+		var at := Rect2(3.0, -3.0, 3.0, 2.0) if lift else Rect2(-1.0, -3.0, 2.0, 2.0)
+		var trap := TRAP.new().setup(at, lift) as TRAP
+		_arena.add_child(trap)
+		await physics_frames(3)
+		var well := trap.get_node(^"Pit/Well") as MeshInstance3D
+		check(not well.is_visible_in_tree(), "shut: no opening")
+		for mesh: MeshInstance3D in trap.find_children("*", "MeshInstance3D", true, false):
+			var box := mesh.global_transform * mesh.get_aabb()
+			if mesh.is_visible_in_tree():
+				check(box.end.y < 0.02, "flush with the floor: %s %.3f" % [mesh.name, box.end.y])
+				check(minf(box.size.x, box.size.z) <= 0.1, "nothing over the floor but thin lines: %s" % mesh.name)
+		trap.set(&"clock", TRAP.warn_sec() - 0.01)
+		trap.set(&"state", TRAP.State.WARNING)
+		await seconds(0.5)
+		check(trap.is_open() and well.is_visible_in_tree(), "control: open")
+		check((well.mesh as PlaneMesh).size.is_equal_approx(at.size), "open over the whole of it: %s" % (well.mesh as PlaneMesh).size)
+	return true
+
+
 func test_open_it_is_a_wall_to_the_hero() -> bool:
 	_stage()
 	var trap := TRAP.new().setup(Rect2(-1.0, -3.0, 2.0, 2.0)) as TRAP

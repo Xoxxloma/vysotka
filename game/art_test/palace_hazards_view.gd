@@ -68,6 +68,8 @@ func _exit_tree() -> void:
 func _build_hall() -> void:
 	var layout := RoomLayout.new()
 	layout.id = &"t4_hazards_view"
+	layout.dress = TierDef.PALACE_DRESS
+	layout.floor_patches = [{"rect": Rect2(-14.0, -10.0, 28.0, 20.0), "surface": "palace_marble", "whole": true}] as Array[Dictionary]
 	layout.size = Vector2(28.0, 20.0)
 	layout.player_spawn = Vector2(0.0, 7.5)
 	layout.panels = PackedVector2Array([Vector2(-14.0, -4.0)])
@@ -171,17 +173,19 @@ func _shoot() -> void:
 	await _save("10_batten_down")
 	await _wait(BATTEN.down_sec() + 0.3)
 	await _save("11_batten_rising")
-	_look_at(3)
+	await _shot(3, "12_traps_shut")
 	for trap: TRAP in _traps:
 		trap.clock = TRAP.shut_sec()
 	await _wait(TRAP.warn_sec() * 0.5)
-	await _save("12_traps_warning")
-	await _wait(TRAP.warn_sec() * 0.5 + 0.4)
-	await _save("13_traps_open")
+	await _save("13_traps_warning")
+	while not _traps.all(func(trap: TRAP) -> bool: return trap.is_open()):
+		await get_tree().physics_frame
+	await _wait(0.6)
+	await _save("14_traps_open")
 	_focus.position = Vector3(8.0, 0.0, 1.0)
 	_rig.snap_to_target()
 	await _wait(0.1)
-	await _save("14_lift_open")
+	await _save("15_lift_open")
 	get_tree().quit()
 
 
