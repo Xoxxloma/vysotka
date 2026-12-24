@@ -56,7 +56,6 @@ var id: StringName = &""
 var field: Node3D
 var _entry_hp: float = 0.0
 var _entered_ms: int = 0
-var _death_before: Callable = Callable()
 var _leaving: bool = false
 ## The run the easter under way is of (a new run leaves it behind: reset()).
 var _run: RunState
@@ -104,9 +103,8 @@ func reset() -> void:
 		field.queue_free()
 	field = null
 	var health := port.player_health() if is_instance_valid(port.live) else null
-	if health != null and health.before_death == Callable(self, &"_caught"):
-		health.before_death = _death_before
-	_death_before = Callable()
+	if health != null:
+		health.remove_death_interceptor(_caught)
 	active = &""
 	id = &""
 	_leaving = false
@@ -193,8 +191,7 @@ func enter(easter: StringName) -> void:
 	var health := port.player_health()
 	_entry_hp = health.hp if health != null else 0.0
 	if health != null:
-		_death_before = health.before_death
-		health.before_death = _caught
+		health.add_death_interceptor(_caught)
 	_entered_ms = Time.get_ticks_msec()
 	_leaving = false
 	active = type_of(easter)
@@ -253,8 +250,8 @@ func _start_zone() -> void:
 	port.update_drum()
 
 
-## Health.before_death in the easter: no death - the hero up with his health of the way
-## in, into the exit room (no reward).
+## His health's death interceptor in the easter (Health.add_death_interceptor): no death -
+## the hero up with his health of the way in, into the exit room (no reward).
 func _caught(hit: HitInfo) -> bool:
 	if not in_easter():
 		return false
@@ -273,9 +270,8 @@ func _caught(hit: HitInfo) -> bool:
 func _start_exit(won: bool) -> void:
 	var health := port.player_health()
 	if health != null:
-		health.before_death = _death_before
+		health.remove_death_interceptor(_caught)
 		_restore_entry_hp(health)
-	_death_before = Callable()
 	var back: Variant = field.get(&"back_key") if is_instance_valid(field) else null
 	if is_instance_valid(field):
 		field.queue_free()

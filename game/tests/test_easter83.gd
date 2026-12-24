@@ -227,7 +227,6 @@ func _two_hits_and_back(lives: int) -> void:
 	check_eq((_player as Player).revive.lives, lives, "§8яяа.1 no life spent")
 	check_eq(_director.state, RunDirector.State.CLEARED, "the run on")
 	check(_director.get_rewards().is_empty() and _director.get_upgrade_pickups().is_empty(), "no reward after a death")
-	check(health.before_death.get_object() != _easter(), "his say at death his own again (the revive's)")
 	var open := _arena.get_doors().filter(func(door: Door) -> bool: return door.is_open())
 	check_eq(open.size(), 1, "its one way on")
 	if not open.is_empty():
@@ -242,6 +241,22 @@ func _two_hits_and_back(lives: int) -> void:
 	if not ends.is_empty():
 		check_eq(String(ends[0].get("outcome", "")), "death", "its outcome")
 		check(float(ends[0].get("sec", -1.0)) >= 0.0, "its seconds")
+	if lives > 0:
+		_own_death_again(health)
+
+
+## Out of the easter his say at death his own again: a killing blow spends a life of his (the revive's say), the
+## easter catches nothing (its interceptor off his health, Health.add_death_interceptor).
+func _own_death_again(health: Health) -> void:
+	var revive := (_player as Player).revive
+	var lives := revive.lives
+	(_player as Player).invulnerable_for(0.0)
+	health.invulnerable = false
+	var blow := HitInfo.make(health.hp + health.armor + 1.0, HitInfo.KIND_MELEE)
+	blow.true_damage = true
+	health.apply_hit(blow)
+	check_eq(revive.lives, lives - 1, "his say at death his own again (the revive's): a life spent")
+	revive.stop()
 
 
 # --- the win and the rewards -----------------------------------------------------------

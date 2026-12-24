@@ -65,8 +65,8 @@ const BOOST_GLOW := Vector2(0.25, 0.95)
 
 
 ## The mark «БРАК» on the hero: a node beside him (in the room, not in his
-## tree: his teal stays his own), following him, his health's pre_hit while it
-## lasts (the one there before asked first). One at a time: a second stamp renews it.
+## tree: his teal stays his own), following him, an interceptor of his health while it
+## lasts (Health.add_hit_interceptor). One at a time: a second stamp renews it.
 ## §8ял.3: seen over his head - the red seal «БРАК» (WORD_NAME) above the
 ## chamber's mark (§8яд.5б), its ring (RING_NAME) the seconds left going round.
 class Mark:
@@ -98,7 +98,6 @@ class Mark:
 	var told_on: bool = false
 	var word: Label3D
 	var ring: MeshInstance3D
-	var _previous: Callable = Callable()
 	var _ring_mesh: ImmediateMesh
 	var _pop: float = 0.0
 
@@ -112,8 +111,7 @@ class Mark:
 	func hook() -> void:
 		if hero == null or hero.health == null:
 			return
-		_previous = hero.health.pre_hit
-		hero.health.pre_hit = _boost
+		hero.health.add_hit_interceptor(_boost)
 		# His room gone (a test's cleanup, the run's end): the mark with him at
 		# once - never left alone out of his tree (it hangs beside him, not in him).
 		if not hero.tree_exiting.is_connected(take_off):
@@ -148,12 +146,12 @@ class Mark:
 	func share_left() -> float:
 		return clampf(left / maxf(Inspector.tuned(&"inspector/mark_sec"), 0.001), 0.0, 1.0)
 
-	## The mark gone: his health's pre_hit back as it was.
+	## The mark gone: its interceptor off his health (whatever else is on it stays).
 	func take_off() -> void:
 		if hero != null and is_instance_valid(hero) and hero.tree_exiting.is_connected(take_off):
 			hero.tree_exiting.disconnect(take_off)
-		if hero != null and is_instance_valid(hero) and hero.health != null and hero.health.pre_hit == _boost:
-			hero.health.pre_hit = _previous
+		if hero != null and is_instance_valid(hero) and hero.health != null:
+			hero.health.remove_hit_interceptor(_boost)
 		left = 0.0
 		if current == self:
 			current = null
@@ -178,12 +176,10 @@ class Mark:
 	func text() -> String:
 		return Strings.of(STAMP_KEY)
 
+	## Its interceptor: an enemy's blow from near him harder (never one another rule made
+	## true damage - its amount that rule's last word).
 	func _boost(hit: HitInfo) -> bool:
-		if _previous.is_valid():
-			var passed: Variant = _previous.call(hit)
-			if passed is bool and not passed:
-				return false
-		if Inspector.boosts(hit, hero):
+		if not hit.true_damage and Inspector.boosts(hit, hero):
 			hit.amount *= 1.0 + Inspector.tuned(&"inspector/boost")
 		return true
 

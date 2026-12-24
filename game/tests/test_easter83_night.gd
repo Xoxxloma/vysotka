@@ -98,6 +98,15 @@ func _hit_hero(source: Node) -> bool:
 	return _player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, source))
 
 
+## Out of the room his health's say his own (the room's interceptor off it): a blow of 1 from no one of his - in
+## the room a lethal one - leaves him standing.
+func _blow_is_his_own() -> bool:
+	_player.invulnerable_for(0.0)
+	_health().invulnerable = false
+	_health().apply_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE))
+	return not _health().is_dead() and _health().hp > 0.0
+
+
 ## A blow of the hero on `enemy`.
 func _hit_enemy(enemy: Node3D) -> void:
 	(enemy.get_node(^"Health") as Health).apply_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, _player))
@@ -257,8 +266,7 @@ func test_the_third_death_leads_out_bare() -> bool:
 	check_eq(_player.revive.lives, lives, "no life spent")
 	check(_director.get_rewards().is_empty() and _director.get_upgrade_pickups().is_empty(), "§8яяа.7 no reward")
 	check(_waves.alive_count() == 0, "its enemies gone")
-	check(_health().before_death.get_object() != _easter(), "his say at death his own again")
-	check(_health().pre_hit.get_object() == _player, "his pre_hit his own again")
+	check(_blow_is_his_own(), "his health's say his own again: an enemy's blow no longer lethal")
 	check_eq(_events("try").size(), TRIES, "the log: three tries")
 	var ends := _events("end")
 	check_eq(ends.size(), 1, "the log: the end")
@@ -385,7 +393,9 @@ func test_no_dash_line_over_the_restart() -> bool:
 	await physics_frames(2)
 	var line := vanish.line_node()
 	check(line.visible, "control: his dash's line drawn")
-	_health().before_death.call(HitInfo.make(1.0, HitInfo.KIND_MELEE))
+	# A death in the dash (his i-frames off for the blow): the room's restart.
+	_health().invulnerable = false
+	_health().apply_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE))
 	for frame in 4:
 		await physics_frames(1)
 		check(not line.visible, "frame %d: no line over the restart" % frame)
@@ -412,5 +422,5 @@ func test_a_new_run_drops_the_easter() -> bool:
 	check(_easter().field == null, "the part holds none")
 	check(tree.get_nodes_in_group(LOOK.PIXEL_GROUP).is_empty(), "no pixels")
 	check(not rig.top, "the camera tilted again")
-	check(_health().before_death.get_object() != _easter(), "his say at death his own")
+	check(_blow_is_his_own(), "his health's say his own: an enemy's blow no longer lethal")
 	return true

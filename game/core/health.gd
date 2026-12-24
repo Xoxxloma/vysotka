@@ -40,13 +40,20 @@ var invulnerable: bool = false
 var never_dies: bool = false
 ## The owner's say before damage: `func(hit: HitInfo) -> bool`. It may change
 ## `hit.amount`; false means the hit is absorbed. Not asked when `hit.true_damage`.
+## The owner's alone (its script sets it once): a rule from outside is an interceptor
+## (add_hit_interceptor), never a swap of this one (docs/engineering.md §14 П2).
 var pre_hit: Callable = Callable()
 ## The owner's say before death: `func(hit: HitInfo) -> bool`; true - he lives on (it
-## has given hp back: the hero's extra lives) and `died` does not come.
+## has given hp back: the hero's extra lives) and `died` does not come. The owner's
+## alone, as pre_hit: from outside - add_death_interceptor.
 var before_death: Callable = Callable()
 
 var _hp: float = 0.0
 var _dead: bool = false
+## The rules from outside on a hit and on a death (a mark, a room's law), each its own
+## system's: added and taken off by it, never another's (add_hit_interceptor).
+var _hit_interceptors: Array[Callable] = []
+var _death_interceptors: Array[Callable] = []
 
 
 func _ready() -> void:
@@ -55,6 +62,36 @@ func _ready() -> void:
 
 func is_dead() -> bool:
 	return _dead
+
+
+## A rule from outside on every hit that is not true damage (the inspector's mark, a
+## room's law): `func(hit: HitInfo) -> bool`, asked before the owner's pre_hit while
+## its system holds it - added and taken off by that system alone, whatever the others
+## did meanwhile. In no order that matters: a rule scales `hit.amount`, refuses the hit
+## (false: absorbed), or makes it true damage with its last amount (`hit.true_damage`:
+## the owner's pre_hit is not asked; a rule that scales leaves such a hit alone).
+## The same rule twice - once.
+func add_hit_interceptor(rule: Callable) -> void:
+	if rule.is_valid() and not _hit_interceptors.has(rule):
+		_hit_interceptors.append(rule)
+
+
+## Takes off `rule` (add_hit_interceptor); the others stay as they are.
+func remove_hit_interceptor(rule: Callable) -> void:
+	_hit_interceptors.erase(rule)
+
+
+## A rule from outside on a blow that leaves no hp (an easter's room: no death there):
+## `func(hit: HitInfo) -> bool`, true - he lives on (it gave hp back), asked before the
+## owner's before_death, which is not asked then. Held as add_hit_interceptor's.
+func add_death_interceptor(rule: Callable) -> void:
+	if rule.is_valid() and not _death_interceptors.has(rule):
+		_death_interceptors.append(rule)
+
+
+## Takes off `rule` (add_death_interceptor); the others stay as they are.
+func remove_death_interceptor(rule: Callable) -> void:
+	_death_interceptors.erase(rule)
 
 
 ## Restores full hp and armour and clears the dead flag.
@@ -67,8 +104,10 @@ func reset() -> void:
 
 ## Returns true when the hit dealt damage. Emits `died` exactly once.
 ##
-## `pre_hit` is asked first (never for a hit with `true_damage`): it may change
-## `hit.amount` or return false, and then the hit is absorbed. What lands takes
+## The interceptors from outside are asked first, then `pre_hit` (neither for a hit
+## with `true_damage`): each may change `hit.amount` or return false, and then the
+## hit is absorbed (add_hit_interceptor: an interceptor may make it true damage, and
+## then pre_hit is not asked). What lands takes
 ## the armour first (`hit.armor_taken`), the rest hp (rules §8м.2): a hit all
 ## into the armour still lands - `damaged`, true. A `non_lethal` hit leaves at
 ## least NON_LETHAL_FLOOR hp; at that floor already, with no armour, it does nothing.
@@ -77,6 +116,8 @@ func apply_hit(hit: HitInfo) -> bool:
 		return false
 	if invulnerable:
 		dodged.emit(hit)
+		return false
+	if not hit.true_damage and not _intercepted(hit):
 		return false
 	if pre_hit.is_valid() and not hit.true_damage:
 		var passed: Variant = pre_hit.call(hit)
@@ -94,12 +135,38 @@ func apply_hit(hit: HitInfo) -> bool:
 	_hp = maxf(left, 0.0)
 	changed.emit(_hp, max_hp)
 	damaged.emit(hit)
-	if _hp <= 0.0 and before_death.is_valid() and before_death.call(hit) and _hp > 0.0:
+	if _hp <= 0.0 and _spared(hit):
 		return true
 	if _hp <= 0.0:
 		_dead = true
 		died.emit(hit)
 	return true
+
+
+## Every interceptor from outside asked of `hit` (a copy of the list: one may take
+## itself off as it answers); false - one of them absorbed it.
+func _intercepted(hit: HitInfo) -> bool:
+	var landed := true
+	for rule: Callable in _hit_interceptors.duplicate():
+		if not rule.is_valid():
+			_hit_interceptors.erase(rule)
+			continue
+		var passed: Variant = rule.call(hit)
+		if passed is bool and not passed:
+			landed = false
+	return landed and hit.amount > 0.0
+
+
+## At 0 hp: an interceptor from outside, else the owner's before_death, kept him (it
+## gave hp back).
+func _spared(hit: HitInfo) -> bool:
+	for rule: Callable in _death_interceptors.duplicate():
+		if not rule.is_valid():
+			_death_interceptors.erase(rule)
+			continue
+		if rule.call(hit) and _hp > 0.0:
+			return true
+	return before_death.is_valid() and before_death.call(hit) and _hp > 0.0
 
 
 ## Changes the maximum. A higher maximum also heals by the gain when `heal_gain`

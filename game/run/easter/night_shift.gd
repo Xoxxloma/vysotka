@@ -40,7 +40,6 @@ var part: EASTER
 var port: EASTER_PORT
 var _asleep: Dictionary[Node3D, bool] = {}
 var _health: Health
-var _hero_pre_hit: Callable = Callable()
 var _entry_hp: float = 0.0
 var _restarting: bool = false
 var _won_left: float = -1.0
@@ -102,8 +101,7 @@ func begin(easter_part: EASTER) -> void:
 	_health = port.player_health()
 	if _health != null:
 		_entry_hp = _health.hp
-		_hero_pre_hit = _health.pre_hit
-		_health.pre_hit = _hero_hit
+		_health.add_hit_interceptor(_hero_hit)
 		_health.damaged.connect(_on_hero_damaged)
 	plan = plan_of(hash([port.live.run.run_seed, port.live.run.level, &"night"]))
 	look = LOOK.new()
@@ -179,22 +177,23 @@ func _exit_tree() -> void:
 	stopped = true
 	_clear_enemies()
 	if _health != null and is_instance_valid(_health):
-		if _health.pre_hit == Callable(self, &"_hero_hit"):
-			_health.pre_hit = _hero_pre_hit
+		_health.remove_hit_interceptor(_hero_hit)
 		if _health.damaged.is_connected(_on_hero_damaged):
 			_health.damaged.disconnect(_on_hero_damaged)
 
 
 # --- the hero ----------------------------------------------------------------------
 
-## His pre_hit in the room: an enemy's blow that lands is lethal (past the armour, the
-## casing, «Заслон», «Защита»); his own (the drum's) as anywhere.
+## His health's interceptor in the room: an enemy's blow that lands is lethal - true
+## damage past the armour, the casing, «Заслон», «Защита» (Health.add_hit_interceptor);
+## his own (the drum's) as anywhere.
 func _hero_hit(hit: HitInfo) -> bool:
 	if _restarting:
 		return false
 	if stopped or (hit.source != null and hit.source == port.scene.hero()):
-		return not _hero_pre_hit.is_valid() or bool(_hero_pre_hit.call(hit))
+		return true
 	hit.non_lethal = false
+	hit.true_damage = true
 	hit.amount = _health.hp + _health.armor + 1.0
 	return true
 
