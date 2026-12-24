@@ -387,34 +387,42 @@ static func dress_walls(look: Node3D, layout: RoomLayout) -> int:
 			placed += _band(holder, from.lerp(to, run.x), from.lerp(to, run.y), inward, DADO_HIGH, DADO_HIGH + RAIL_HIGH, RAIL_OUT, rail)
 		# The pilasters (engaged columns): every PILASTER_EVERY and either side of each window.
 		var engaged: bool = wall[0] == "north" and ClassicPlan.raised(layout)
-		var size: Vector2 = ClassicPlan.window_size(wall[0], layout)
-		var length := from.distance_to(to)
-		var along := (to - from) / length
-		var spots: Array[float] = []
-		# (On the double far wall the windows stand in its bays, its columns on their grid.)
-		for at: float in ([] if engaged else windows.get(wall[0], [])):
-			spots.append(at - size.x * 0.5 - (0.5 if engaged else 0.45))
-			spots.append(at + size.x * 0.5 + (0.5 if engaged else 0.45))
-		var t := ClassicPlan.PILASTER_EVERY * 0.5
-		while t < length:
-			spots.append(t - length * 0.5)
-			t += ClassicPlan.PILASTER_EVERY
-		var kept: Array[float] = []
-		for s in spots:
+		var along := (to - from).normalized()
+		for s in _pilaster_spots(layout, wall, openings, windows.get(wall[0], [])):
 			var at := (from + to) * 0.5 + along * s
-			if absf(s) > length * 0.5 - 0.6 or kept.any(func(k: float) -> bool: return absf(k - s) < 0.9):
-				continue
-			if not _pilaster_fits(layout, at, inward, openings, windows.get(wall[0], []), s, size.x):
-				continue
-			kept.append(s)
-			if engaged:
-				placed += _engaged(holder, at, inward, frieze.x)
-			else:
-				placed += _pilaster(holder, at, inward, frieze.x)
+			placed += _engaged(holder, at, inward, frieze.x) if engaged else _pilaster(holder, at, inward, frieze.x)
 	# The double far wall's upper row, every bay.
 	for at in upper_windows(layout):
 		placed += _upper_window(holder, layout, at)
 	return placed
+
+
+## Where the pilasters of `wall` ([its name, from, to, the way into the room]) stand, from its middle along it: every
+## PILASTER_EVERY and either side of each of its `windows`, off the `openings` and each other. (On the double far wall
+## the windows stand in its bays, its engaged columns on their grid.)
+static func _pilaster_spots(layout: RoomLayout, wall: Array, openings: Array[AABB], windows: Array) -> Array[float]:
+	var from: Vector2 = wall[1]
+	var to: Vector2 = wall[2]
+	var engaged: bool = wall[0] == "north" and ClassicPlan.raised(layout)
+	var wide: float = ClassicPlan.window_size(wall[0], layout).x
+	var length := from.distance_to(to)
+	var spots: Array[float] = []
+	if not engaged:
+		for at: float in windows:
+			spots.append(at - wide * 0.5 - 0.45)
+			spots.append(at + wide * 0.5 + 0.45)
+	var t := ClassicPlan.PILASTER_EVERY * 0.5
+	while t < length:
+		spots.append(t - length * 0.5)
+		t += ClassicPlan.PILASTER_EVERY
+	var kept: Array[float] = []
+	for s in spots:
+		var at := (from + to) * 0.5 + (to - from) / length * s
+		if absf(s) > length * 0.5 - 0.6 or kept.any(func(k: float) -> bool: return absf(k - s) < 0.9):
+			continue
+		if _pilaster_fits(layout, at, wall[3], openings, windows, s, wide):
+			kept.append(s)
+	return kept
 
 
 ## What the walls' relief keeps off: the doorways, and what the tier's own lift hangs on the far wall over its
