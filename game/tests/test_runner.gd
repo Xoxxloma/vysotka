@@ -2,7 +2,9 @@
 #   godot --headless --path game --fixed-fps 60 --script res://tests/test_runner.gd
 # Optional filter: append `-- <substring>` to run only matching files; several,
 # comma-separated (`-- test_islands,test_vent_`), run the files matching any.
-# Exit code: 0 all passed, 1 anything failed or no tests found.
+# Exit code: 0 all passed, 1 anything failed or no tests found, 2 user:// is not under a .logs folder.
+# The tests write into user:// (logs, presets, saves): Godot puts it under %APPDATA%, the played game's own folder
+# unless APPDATA is set - set it to an absolute folder under the root .logs\<role>\ (tools\check.ps1 does).
 extends SceneTree
 
 const TEST_DIR := "res://tests"
@@ -54,6 +56,12 @@ var _release_above: float = RELEASE_ABOVE_MB
 
 func _initialize() -> void:
 	await process_frame
+	# engineering §9.4, §8.5: never the played game's user:// (its saves, run logs and settings beside the tests' files).
+	if not private_user_dir(OS.get_user_data_dir()):
+		printerr("FAIL user:// is %s, not under a .logs folder: the tests would write into the played game's own folder"
+				% OS.get_user_data_dir() + " - set APPDATA to an absolute folder under .logs\\<role>\\ (tools\\check.ps1 does)")
+		quit(2)
+		return
 	var filter := ""
 	var user_args := OS.get_cmdline_user_args()
 	if not user_args.is_empty():
@@ -97,6 +105,12 @@ func _initialize() -> void:
 	if WorldClock.current() != null:
 		WorldClock.current().leave()
 	quit(1 if _failed > 0 else 0)
+
+
+## True when `path` (user://, OS.get_user_data_dir()) is a folder under a .logs folder - a run's own, not the
+## played game's (%APPDATA%\Godot\app_userdata\<project>, ~/Library/Application Support/... on a Mac).
+static func private_user_dir(path: String) -> bool:
+	return ("/" + path.replace("\\", "/") + "/").contains("/.logs/")
 
 
 ## One line a file - Godot's own memory, its objects, resources, nodes and orphan nodes, the file's seconds -
