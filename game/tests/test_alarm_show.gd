@@ -1,5 +1,5 @@
 ## Rules §8яю.2, the tiers' alarms as the player sees them, on the game's own scene and defaults: nowhere before the
-## first win over the first tier's boss; after it on the plate at the shelter's door, the rooms' boards,
+## first win over the first tier's boss; after it on the plate at the shelter's door, the tier's card, the rooms' boards,
 ## the boss's boards, the run's summary and in one talk after a rise; a level lost is told once; a preset's run tells no
 ## change. The rule itself: test_alarm.gd.
 extends TestCase
@@ -8,6 +8,7 @@ const ALARM := preload("res://run/alarm.gd")
 const META_PRESETS := preload("res://run/meta_presets.gd")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const MAIN := preload("res://main.gd")
+const TIER_CARD := preload("res://ui/tier_card.gd")
 const MAIN_SCENE := preload("res://main.tscn")
 const SOURCE := &"test_alarm_show"
 const RUN_SEED := 1131
@@ -63,6 +64,10 @@ func _plate_at_the_door() -> String:
 	return _scene.overlay.hud.house_text()
 
 
+func _card() -> String:
+	return (_scene.overlay.hud.get_node(^"TierCard") as TIER_CARD).text()
+
+
 ## Every line the room's boards have shown or will.
 func _on_boards() -> String:
 	var lines := PackedStringArray()
@@ -115,6 +120,7 @@ func test_no_word_of_it_before_the_first_win() -> bool:
 	check(not _is_on_alarm(_summary_shown()), "the summary")
 	check(not _is_on_alarm(await _plate_at_the_door()), "the plate at the door")
 	await RunSteps.out_of_basement(_scene.director)
+	check_eq(_card(), "", "the tier's card, its empty marks too")
 	check(await _to_a_board(), "control: a room with a board")
 	check(not _is_on_alarm(_on_boards()), "the rooms' boards: %s" % _on_boards())
 	return true
@@ -126,6 +132,7 @@ func test_after_the_first_win_every_place_says_the_level() -> bool:
 	check_eq(_summary_shown().split("\n")[1], Strings.of(&"ALARM_SUMMARY") % [1, 1, ALARM.cap(), ALARM.saved(1).to_next], "the summary: the level, the wins to the next")
 	check_eq(await _plate_at_the_door(), Strings.of(&"ALARM_DOOR") % [1, 1, ALARM.cap()], "the plate: the first tier alone, no other was won")
 	await RunSteps.out_of_basement(_scene.director)
+	check(_card().ends_with("●" + "○".repeat(ALARM.cap() - 1)), "the card: %s" % _card())
 	check(await _to_a_board(), "control: a room with a board")
 	check(_is_on_alarm(_on_boards()), "a room's boards: %s" % _on_boards())
 	return true
@@ -141,6 +148,7 @@ func test_a_known_alarm_of_no_level() -> bool:
 	check(plate.contains(Strings.of(&"ALARM_DOOR") % [2, ALARM.cap(), ALARM.cap()]), "a won tier's: %s" % plate)
 	check(_summary_shown().contains(Strings.of(&"ALARM_SUMMARY_FULL") % 2), "the whole alarm: no wins to the next")
 	await RunSteps.out_of_basement(_scene.director)
+	check(_card().ends_with("○".repeat(ALARM.cap())), "the card: empty marks")
 	check(await _to_a_board(), "control: a room with a board")
 	check(not _is_on_alarm(_on_boards()), "no alarm on the tier: %s" % _on_boards())
 	return true
