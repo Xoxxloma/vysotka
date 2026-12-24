@@ -35,6 +35,10 @@ const TUNING: Dictionary[StringName, float] = {
 	## A new phase: he taps for silence this long.
 	&"conductor/turn_sec": 1.5,
 	&"conductor/speed": 6.5,
+	## The last phase's pace: his steps and breaths go by it, his warnings by their own `_final` values.
+	&"conductor/tempo_final": 1.15,
+	## From phase 2 his lunges come this many running.
+	&"conductor/lunges_running": 2.0,
 	## Down on the floor: the blows of a series before its forte, by the phase.
 	&"conductor/series_min_1": 2.0,
 	&"conductor/series_max_1": 3.0,
@@ -61,6 +65,8 @@ const TUNING: Dictionary[StringName, float] = {
 	## The forte: a punch in its first forte_catch catches it.
 	&"conductor/forte_warn": 1.4,
 	&"conductor/forte_catch": 1.0,
+	&"conductor/forte_warn_final": 1.2,
+	&"conductor/forte_catch_final": 0.8,
 	&"conductor/forte_m": 4.5,
 	&"conductor/forte_damage": 32.0,
 	## To the podium; the attacks of a phrase by the phase, the first one's breath, one's start to the next's.
@@ -76,6 +82,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"conductor/gap_max": 2.3,
 	&"conductor/strike_sec": 0.35,
 	&"conductor/wave_warn": 1.0,
+	&"conductor/wave_warn_final": 0.9,
 	&"conductor/wave_m": 10.0,
 	&"conductor/wave_speed": 6.0,
 	&"conductor/wave_width": 0.8,
@@ -89,10 +96,17 @@ const TUNING: Dictionary[StringName, float] = {
 	&"conductor/fanfare_push": 24.0,
 	&"conductor/fanfare_after": 1.2,
 	&"conductor/timpani_warn": 0.8,
+	&"conductor/timpani_warn_final": 0.7,
 	&"conductor/timpani_gap": 0.6,
 	&"conductor/timpani_in_m": 2.0,
 	&"conductor/timpani_out_m": 5.0,
 	&"conductor/timpani_damage": 20.0,
+	## From phase 2 this share of the attacks bring a second one, counted from the first's warning (not by the pace:
+	## what is left to walk away in).
+	&"conductor/double_share": 0.5,
+	&"conductor/wave_after_timpani": 1.4,
+	&"conductor/wave_after_wave": 1.2,
+	&"conductor/timpani_after_wave": 1.0,
 	## The bow after a phrase played out; the fall off the podium after one broken.
 	&"conductor/bow_sec": 3.0,
 	&"conductor/fall_m": 2.2,
@@ -305,13 +319,14 @@ func _begin_duel() -> void:
 	_enter(State.DUEL)
 	_look.set_conducting(false)
 	_look.set_pairs(LOOK.PAIRS)
-	duel.begin(_count(&"conductor/series"))
+	duel.begin(_count(&"conductor/series"), phase)
 
 
 ## On to `_then`; a new phase first taps for silence.
 func _next_part() -> void:
 	if _check_phase():
 		_tap(State.TURN, tune(&"conductor/turn_sec"))
+		Events.sfx.emit(&"conductor_crash", global_position)
 		_say(LINES.PHASE[phase])
 	else:
 		_go_on()
@@ -337,7 +352,7 @@ func _leap() -> void:
 func _begin_phrase() -> void:
 	_enter(State.CONDUCT)
 	face(Vector3.BACK)
-	score.begin(_count(&"conductor/phrase"))
+	score.begin(_count(&"conductor/phrase"), phase)
 
 
 ## The phrase played out: he bows to the hall, the hall claps.

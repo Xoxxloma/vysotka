@@ -20,6 +20,13 @@ const PODIUM_RADIUS := 1.3
 ## A bag of the phrase: each attack so many times.
 const BAG: Dictionary[StringName, int] = {WAVE: 2, TIMPANI: 2, FANFARE: 2}
 
+const LAST_PHASE := 3
+## From phase 2 an attack may bring a second: [the first, the second, the knob of the time between their warnings].
+const DOUBLES: Array[Array] = [
+	[TIMPANI, WAVE, &"conductor/wave_after_timpani"], [WAVE, WAVE, &"conductor/wave_after_wave"],
+	[WAVE, TIMPANI, &"conductor/timpani_after_wave"],
+]
+
 ## The pairs that burn: they go out from the top down.
 var lit: int = PAIRS
 ## The half of the stage the last wave went over: -1 west, +1 east; 0 none yet.
@@ -32,7 +39,10 @@ var _steps: STEPS
 var _blows: BLOWS
 var _look: LOOK
 var _rng: RandomNumberGenerator
+var _phase: int = 1
 var _to_come: int = 0
+## The second attack of a double on its way; &"" none.
+var _second: StringName = &""
 var _bag: Array[StringName] = []
 var _last: StringName = &""
 var _wait: float = 0.0
@@ -51,8 +61,10 @@ func _init(body: Enemy, steps: STEPS, blows: BLOWS, look: LOOK, rng: RandomNumbe
 	_blows.landed.connect(_on_landed)
 
 
-## A phrase of `count` attacks begins, every pair burning.
-func begin(count: int) -> void:
+## A phrase of `phase` of `count` attacks begins, every pair burning.
+func begin(count: int, phase: int) -> void:
+	_phase = phase
+	_second = &""
 	lit = PAIRS
 	played.clear()
 	_to_come = count
@@ -103,8 +115,33 @@ func tick(delta: float) -> void:
 	_tick_pose(delta)
 	if _wait > 0.0 or _to_come <= 0:
 		return
+	var follows := _second != &""
+	if follows and not burns(_second):
+		# Its pair is out: no other in its place at a double's short time.
+		_second = &""
+		_wait = _gap()
+		return
 	_to_come -= 1
-	_play(_pick())
+	_play(_second if follows else _pick())
+	_second = &""
+	if _phase >= 2 and not follows and _to_come > 0 and _rng.randf() < _body.tune(&"conductor/double_share"):
+		_double()
+
+
+## The time to the next attack from this one's warning.
+func _gap() -> float:
+	var gap := _rng.randf_range(_body.tune(&"conductor/gap_min"), _body.tune(&"conductor/gap_max"))
+	return gap / _body.tune(&"conductor/tempo_final") if _phase >= LAST_PHASE else gap
+
+
+## The attack begun brings a second one, its pair burning, at its own time after it.
+func _double() -> void:
+	var rows := DOUBLES.filter(func(pair: Array) -> bool: return pair[0] == _last and burns(pair[1] as StringName))
+	if rows.is_empty():
+		return
+	var row: Array = rows[_rng.randi_range(0, rows.size() - 1)]
+	_second = row[1]
+	_wait = _body.tune(row[2] as StringName)
 
 
 func _tick_pose(delta: float) -> void:
@@ -145,7 +182,7 @@ func _may(attack: StringName) -> bool:
 func _play(attack: StringName) -> void:
 	_last = attack
 	played.append(attack)
-	_wait = _rng.randf_range(_body.tune(&"conductor/gap_min"), _body.tune(&"conductor/gap_max"))
+	_wait = _gap()
 	match attack:
 		WAVE:
 			half = _next_half()
@@ -155,6 +192,11 @@ func _play(attack: StringName) -> void:
 			_wait = maxf(_wait, _body.tune(&"conductor/fanfare_warn") + _body.tune(&"conductor/fanfare_after"))
 		TIMPANI:
 			_warn_timpani()
+
+
+## A warning the last phase shortens.
+func _warn_sec(key: StringName) -> float:
+	return _body.tune(StringName("%s_final" % key) if _phase >= LAST_PHASE else key)
 
 
 func _pose(kind: LOOK.Pose, warn: float, side: int = 0) -> void:
@@ -172,7 +214,7 @@ func _next_half() -> int:
 
 ## He faces the hall, so the wave rolls from the hand he drew aside: his left one is the east.
 func _warn_wave() -> void:
-	var warn := _body.tune(&"conductor/wave_warn")
+	var warn := _warn_sec(&"conductor/wave_warn")
 	var blow := BLOWS.Blow.new(WAVE, BlowArea.sector(_steps.podium, Vector3.RIGHT * half, 180.0, _body.tune(&"conductor/wave_m")), warn, 0.0)
 	blow.pair = PAIR_OF[WAVE]
 	blow.sound = &"conductor_wave"
@@ -199,7 +241,7 @@ func _warn_fanfare() -> void:
 
 ## Under the hero, then the ring round it: where it has struck is safe.
 func _warn_timpani() -> void:
-	var warn := _body.tune(&"conductor/timpani_warn")
+	var warn := _warn_sec(&"conductor/timpani_warn")
 	var at := Flat.of(_body.target.global_position)
 	var near := _body.tune(&"conductor/timpani_in_m")
 	var damage := _body.tune(&"conductor/timpani_damage")

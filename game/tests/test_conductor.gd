@@ -2,7 +2,8 @@ extends TestCase
 ## The Conductor, tier 4's boss (docs/tasks/115_conductor_fight.md): his entrance, his bar by phases, his finale in
 ## place of a sudden death; on the floor his blows warn, strike in their place and are walked away from, his forte is
 ## caught by a punch; on his podium every attack warns, strikes in its place and is walked away from, a punch puts a
-## pair of batons out and its attack with it, three make him fall, a phrase played out makes him bow.
+## pair of batons out and its attack with it, three make him fall, a phrase played out makes him bow; his phases by his
+## health, their doubles, his end from any of them.
 
 const FIGHT := preload("res://tests/stubs/fight_room.gd")
 const SCENE := preload("res://enemies/conductor.tscn")
@@ -364,4 +365,100 @@ func test_he_says_the_lines_the_table_has() -> bool:
 	await physics_frames(2)
 	check_eq(body.lines.text(), "kill", "the hero down")
 	TranslationServer.remove_translation(table)
+	return true
+
+
+# --- the phases ----------------------------------------------------------------------------
+
+## His health brought to `share` of the whole (no blow of the hero's: nothing caught, no pair out).
+func _hurt_to(body: Conductor, share: float) -> void:
+	body.hurtbox.take_hit(HitInfo.make(body.health.hp - body.health.max_hp * share, HitInfo.KIND_DRUM, _room.hero))
+
+
+func test_his_phases_come_by_his_health() -> bool:
+	var body := _fight()
+	var phases: Array[int] = []
+	body.phase_changed.connect(func(phase: int) -> void: phases.append(phase))
+	await _until(func() -> bool: return body.state == Conductor.State.DUEL)
+	_hurt_to(body, body.tune(&"conductor/phase_2") - 0.01)
+	check(await _until(func() -> bool: return body.state == Conductor.State.TURN, 60.0), "he taps for silence")
+	check_eq(phases, [2] as Array[int], "phase 2")
+	_hurt_to(body, body.tune(&"conductor/phase_3") - 0.01)
+	check(await _until(func() -> bool: return phases.size() == 2, 60.0), "then the last")
+	check_eq(phases, [2, 3] as Array[int], "phase 3")
+	check(str(_titles.back()).contains(Strings.of(&"CONDUCTOR_PHASE_3")), "his bar says so")
+	return true
+
+
+## From phase 2 he lunges twice running before his hop.
+func test_he_lunges_twice_from_phase_2() -> bool:
+	var body := _fight()
+	await _until(func() -> bool: return body.state == Conductor.State.DUEL)
+	_hurt_to(body, body.tune(&"conductor/phase_2") - 0.01)
+	await _until(func() -> bool: return body.state == Conductor.State.TURN, 60.0)
+	await _until(func() -> bool: return body.duel.blow == Conductor.DUEL.LUNGE and body.duel.step == Conductor.DUEL.Step.COME, 60.0)
+	_room.heard.clear()
+	await _until(func() -> bool: return body.duel.step == Conductor.DUEL.Step.HOP)
+	check_eq(_room.heard.count(&"conductor_lunge"), roundi(body.tune(&"conductor/lunges_running")), "running")
+	return true
+
+
+## A double's second attack comes at its own time, never sooner: what is left to walk away in.
+func test_a_double_keeps_its_time() -> bool:
+	Tuning.add_modifier(SOURCE, &"conductor/double_share", Tuning.Op.SET, 1.0)  # every attack that can: to see them
+	var body := _fight()
+	await _until(func() -> bool: return body.state == Conductor.State.DUEL)
+	_hurt_to(body, body.tune(&"conductor/phase_3") - 0.01)
+	var least: Dictionary[StringName, float] = {}
+	for row: Array in Conductor.SCORE.DOUBLES:
+		least[StringName("%s>%s" % [row[0], row[1]])] = body.tune(row[2] as StringName)
+	var doubles := 0
+	for _phrase in 3:
+		await _on_podium(body, Vector3(6.0, 0.0, 5.0))
+		var seen := 0
+		var since := 0.0
+		while body.state == Conductor.State.CONDUCT:
+			if body.score.played.size() > seen:
+				if seen > 0:
+					var link := StringName("%s>%s" % [body.score.played[seen - 1], body.score.played[seen]])
+					if least.has(link):
+						doubles += 1
+						check(since >= least[link] - 0.04, "%s after %.2f" % [link, since])
+				seen = body.score.played.size()
+				since = 0.0
+			since += 1.0 / Engine.physics_ticks_per_second
+			await physics_frames(1)
+	check(doubles > 0, "doubles there are")
+	return true
+
+
+## Punched now and then, his health at `share` as his first series begins, he comes to his end.
+func _ends_from(share: float) -> void:
+	var body := _fight()
+	var ended: Array[bool] = [false]
+	body.health.died.connect(func(_hit: HitInfo) -> void: ended[0] = true)
+	await _until(func() -> bool: return body.state == Conductor.State.DUEL)
+	if share < 1.0:
+		_hurt_to(body, share)
+	for step in 200 * Engine.physics_ticks_per_second:
+		if ended[0]:
+			break
+		if step % 60 == 0:
+			_punch(body, body.health.max_hp * 0.02)
+		await physics_frames(1)
+	check(ended[0], "from %.2f to the end" % share)
+
+
+func test_the_fight_ends_from_phase_1() -> bool:
+	await _ends_from(1.0)
+	return true
+
+
+func test_the_fight_ends_from_phase_2() -> bool:
+	await _ends_from(0.6)
+	return true
+
+
+func test_the_fight_ends_from_phase_3() -> bool:
+	await _ends_from(0.25)
 	return true

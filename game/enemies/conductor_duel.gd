@@ -18,6 +18,7 @@ const FORTE := &"conductor_forte"
 ## The cadence's wedges round the circle; the batons the forte lights.
 const WEDGES := 6
 const BATONS := 6
+const LAST_PHASE := 3
 
 var step: Step = Step.OVER
 ## The blow under way.
@@ -35,6 +36,10 @@ var _left: float = 0.0
 var _gone: float = 0.0
 var _aim: Vector3 = Vector3.FORWARD
 var _lit: int = 0
+var _phase: int = 1
+var _pace: float = 1.0
+## The lunges of this blow still to come after the one under way.
+var _lunges: int = 0
 
 
 func _init(body: Enemy, steps: STEPS, blows: BLOWS, look: LOOK, rng: RandomNumberGenerator) -> void:
@@ -45,8 +50,10 @@ func _init(body: Enemy, steps: STEPS, blows: BLOWS, look: LOOK, rng: RandomNumbe
 	_rng = rng
 
 
-## A series begins: `count` blows, then the forte.
-func begin(count: int) -> void:
+## A series of `phase` begins: `count` blows, then the forte.
+func begin(count: int, phase: int) -> void:
+	_phase = phase
+	_pace = _body.tune(&"conductor/tempo_final") if phase >= LAST_PHASE else 1.0
 	var lunges := ceili(count * 0.5)
 	_queue = SHUFFLE.bag({LUNGE: lunges, CADENCE: count - lunges} as Dictionary[StringName, int], _last, _rng)
 	if not _queue.is_empty():
@@ -70,7 +77,7 @@ func is_over() -> bool:
 
 ## A punch lands: true when it caught the forte before all its batons burned - the series is dropped.
 func try_catch() -> bool:
-	if blow != FORTE or step != Step.WARN or _gone >= _body.tune(&"conductor/forte_catch"):
+	if blow != FORTE or step != Step.WARN or _gone >= _forte_knob(&"conductor/forte_catch"):
 		return false
 	drop()
 	return true
@@ -91,10 +98,10 @@ func tick(delta: float) -> void:
 				_strike()
 		Step.DASH:
 			if not _steps.is_gliding():
-				_hop()
+				_after_lunge()
 		Step.HOP, Step.ROUND:
 			if _left <= 0.0:
-				_enter(Step.REST, _body.tune(&"conductor/rest_sec"))
+				_enter(Step.REST, _body.tune(&"conductor/rest_sec") / _pace)
 		Step.REST:
 			_body.face(_to_hero())
 			if _left <= 0.0:
@@ -113,7 +120,8 @@ func _next() -> void:
 		return
 	blow = _queue.pop_front()
 	_look.rest()
-	_enter(Step.COME, _body.tune(&"conductor/come_sec"))
+	_lunges = maxi(roundi(_body.tune(&"conductor/lunges_running")), 1) - 1 if _phase >= 2 else 0
+	_enter(Step.COME, _body.tune(&"conductor/come_sec") / _pace)
 
 
 ## Up to the hero as near as the blow wants, no longer than conductor/come_sec; a cadence he did not reach the hero
@@ -123,7 +131,7 @@ func _come(delta: float) -> void:
 	var away := _body.distance_to_target()
 	_body.face(_to_hero())
 	if away > near and _left > 0.0:
-		_body.walk_to(_body.target.global_position, _body.tune(&"conductor/speed"), delta)
+		_body.walk_to(_body.target.global_position, _body.tune(&"conductor/speed") * _pace, delta)
 		return
 	if blow == CADENCE and away > _body.tune(&"conductor/cadence_m"):
 		blow = LUNGE
@@ -172,8 +180,13 @@ func _warn_cadence() -> void:
 	_enter(Step.WARN, warn)
 
 
+## The forte's warning or its catch: the last phase's are its own.
+func _forte_knob(key: StringName) -> float:
+	return _body.tune(StringName("%s_final" % key) if _phase >= LAST_PHASE else key)
+
+
 func _warn_forte() -> void:
-	var warn := _body.tune(&"conductor/forte_warn")
+	var warn := _forte_knob(&"conductor/forte_warn")
 	var forte := BLOWS.Blow.new(FORTE, BlowArea.circle(_here(), _body.tune(&"conductor/forte_m")), warn, _body.tune(&"conductor/forte_damage"))
 	forte.sound = &"conductor_forte_hit"
 	_blows.add(forte)
@@ -186,7 +199,7 @@ func _warn_forte() -> void:
 
 ## The forte's batons light one by one while it may be caught: all of them burn - too late.
 func _light() -> void:
-	var lit := clampi(floori(_gone / maxf(_body.tune(&"conductor/forte_catch"), 0.01) * BATONS) + 1, 1, BATONS)
+	var lit := clampi(floori(_gone / maxf(_forte_knob(&"conductor/forte_catch"), 0.01) * BATONS) + 1, 1, BATONS)
 	if lit == _lit:
 		return
 	_lit = lit
@@ -211,9 +224,18 @@ func _strike() -> void:
 			_enter(Step.ROUND, _body.tune(&"conductor/rest_sec"))
 
 
+## From phase 2 he turns and lunges again; then he hops back.
+func _after_lunge() -> void:
+	if _lunges > 0:
+		_lunges -= 1
+		_warn_lunge()
+	else:
+		_hop()
+
+
 ## Off the hero at once: his back is not to be had for free.
 func _hop() -> void:
-	var sec := _body.tune(&"conductor/hop_sec")
+	var sec := _body.tune(&"conductor/hop_sec") / _pace
 	Events.sfx.emit(&"conductor_hop", _here())
 	_look.rest()
 	_body.face(_to_hero())
