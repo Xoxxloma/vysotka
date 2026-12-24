@@ -90,7 +90,9 @@ func _over_doors() -> Array:
 
 ## The open doors of the run that are wrong: one cut through the wall not showing its
 ## way beyond, or dark (§8б.19); one with no doorway cut not dark - the doors of the
-## ways up (the stairs, the vent, the flats) show their way beyond the doorway (8a.5).
+## ways up (the stairs, the vent, the flats) show their way beyond the doorway (8a.5); a neighbour's room's way
+## on (§8яр.1, 39.5: drawn as its way in, «без чёрной пустоты над проёмом») its leaf ajar and the landing's light
+## beyond it, no dark (Q-52).
 func _white_doors() -> Array:
 	var out: Array = []
 	for door in arena.get_doors():
@@ -106,6 +108,11 @@ func _white_doors() -> Array:
 				out.append("%s through the wall (beyond %s, dark %s)" % [door.kind, door_look.shows_beyond(), door_look.is_dark()])
 			continue
 		if Door.PATHS.has(door.kind):
+			continue
+		if arena.layout.exit_look == RoomLayout.EXIT_ENTRANCE:
+			var beyond := look.get_node_or_null(^"Beyond") as MeshInstance3D
+			if beyond == null or not beyond.is_visible_in_tree() or door_look.is_shut() or door_look.is_dark():
+				out.append("%s a neighbour's way on with no light beyond (dark %s)" % [door.kind, door_look.is_dark()])
 			continue
 		var dark := look.get_node_or_null(^"Dark") as MeshInstance3D
 		var lum := 1.0
@@ -130,9 +137,8 @@ func test_the_rooms_of_a_tier_keep_their_holes_doorways_and_dark_doors() -> bool
 	var holes := 0
 	var doors := 0
 	for run_seed: int in [10601, 10602]:
-		# ДЕФЕКТ Q-52 till it is fixed: an event room's door «next» (open at once, §8ш.1) stands lit with no doorway
-		# cut (room 1·13 event_snitch, 1·6 event_moonshine) - the event room off here.
-		await start_main(run_seed, TIER.merged({&"tier/event_rooms": 0.0}))
+		# Seeds 10601/10602 meet the event rooms (1·13 event_snitch, 1·6 event_moonshine; Q-52).
+		await start_main(run_seed, TIER)
 		no_hit_stop()
 		for room in 14:
 			await physics_frames(3)

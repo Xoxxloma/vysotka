@@ -19,11 +19,6 @@ const NORTH := Vector2(0.0, 1.0)
 var _met: Array[Dictionary] = []
 
 
-## ДЕФЕКТ Q-49 до починки: on the walks of run/rewards 1 (seed 13701) an assembly is set early with no need (R-68).
-func pinned() -> Dictionary:
-	return {&"run/rewards": 0.0}
-
-
 func _info(name: String) -> Dictionary:
 	return Assemblies.info(name)
 
