@@ -83,7 +83,7 @@ const WORKS_NOTES: Array[int] = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
 ## §8ям.1: the two sets of decrees, each shared by two tiers - the house's (1-2) and the institution's (3-4). A run
 ## draws none of a set again till all of it has been (TierPlan.lay_decrees, RunState.decrees_had).
 const HOUSE_DECREES: Array[StringName] = [&"capital", &"crowding", &"flood", &"roulette", &"jog", &"heavy"]
-const OFFICE_DECREES: Array[StringName] = [&"appointment", &"audit", &"silence", &"rush", &"overtime"]
+const OFFICE_DECREES: Array[StringName] = [&"appointment", &"audit", &"silence", &"rush", &"overtime", &"duty"]
 
 ## The keys of a level's row, each once (from_row; the fields below).
 const KEYS: Array[String] = [

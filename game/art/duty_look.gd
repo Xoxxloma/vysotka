@@ -1,0 +1,125 @@
+## The mark of the one who answers for the room («Ответственное лицо», rules §8яэ.3): the decree's sign, the
+## Housekeeper's amber on a dark disc in its rim, over his health bar and through the walls; it leaps as he is named and beats at
+## every blow he answers for. Three materials of the health bars' kind (StunMark), made as the room's decree begins - a
+## naming compiles nothing (engineering §11.1). No class_name: preload it.
+extends Node3D
+
+const DECREE_LOOK := preload("res://rooms/decree_look.gd")
+const DECREE := &"duty"
+const BACK := Color(0.03, 0.03, 0.04)
+## The disc's radius and the sign's side, metres.
+const RADIUS := 0.5
+const SIGN := 0.68
+## The amber rim's width.
+const RIM := 0.05
+const SIDES := 32
+## Its middle over the top of his bar (a guard's word stands between them, Guards.word_height); over a body with none.
+const OVER_BAR := 0.85
+const PLAIN_HEIGHT := 2.6
+## Over the health bars and the stun's stars.
+const PRIORITY := 1
+## The leap of a naming and the beat of a blow: from this big to its size, over this long (s).
+const NAMED := Vector2(2.0, 0.3)
+const BEAT := Vector2(1.3, 0.16)
+
+var _body: Actor
+var _from: float = 1.0
+var _sec: float = 1.0
+var _left: float = 0.0
+
+
+func _ready() -> void:
+	top_level = true
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	visible = false
+	add_child(_part("Rim", _disc(RADIUS), _material(DECREE_LOOK.AMBER, null, PRIORITY)))
+	add_child(_part("Back", _disc(RADIUS - RIM), _material(BACK, null, PRIORITY + 1)))
+	var plate := QuadMesh.new()
+	plate.size = Vector2.ONE * SIGN
+	add_child(_part("Sign", plate, _material(DECREE_LOOK.AMBER, DECREE_LOOK.icon(DECREE), PRIORITY + 2)))
+
+
+## Over `body` from now on, with a leap.
+func stand_over(body: Actor) -> void:
+	_body = body
+	visible = true
+	_leap(NAMED)
+	_place()
+
+
+## Nobody answers.
+func leave() -> void:
+	_body = null
+	visible = false
+
+
+## A blow he answered for: one beat.
+func answer() -> void:
+	if visible and _left <= 0.0:
+		_leap(BEAT)
+
+
+func _process(delta: float) -> void:
+	if not visible:
+		return
+	_left = maxf(_left - delta, 0.0)
+	if not is_instance_valid(_body) or not _body.is_inside_tree():
+		leave()
+		return
+	_place()
+
+
+func _leap(way: Vector2) -> void:
+	_from = way.x
+	_sec = way.y
+	_left = way.y
+
+
+func _place() -> void:
+	var enemy := _body as Enemy
+	var height := EnemyHealthBar.top_over(enemy) + OVER_BAR if enemy != null else PLAIN_HEIGHT
+	var camera := get_viewport().get_camera_3d()
+	var facing := camera.global_basis.orthonormalized() if camera != null else Basis(Vector3.RIGHT, -PI * 0.25)
+	var size := lerpf(1.0, _from, _left / _sec)
+	global_transform = Transform3D(facing.scaled(Vector3.ONE * size), _body.global_position + Vector3.UP * height)
+
+
+static func _part(part_name: String, mesh: Mesh, material: Material) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.name = part_name
+	part.mesh = mesh
+	part.material_override = material
+	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	part.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	return part
+
+
+static func _material(color: Color, picture: Texture2D, priority: int) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.no_depth_test = true
+	material.render_priority = priority
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.albedo_color = color
+	material.albedo_texture = picture
+	return material
+
+
+## A flat disc in its XY plane (+Z its face).
+static func _disc(radius: float) -> ArrayMesh:
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	for side in SIDES:
+		for angle: float in [TAU * float(side) / SIDES, TAU * float(side + 1) / SIDES]:
+			verts.append(Vector3(cos(angle), sin(angle), 0.0) * radius)
+			normals.append(Vector3.BACK)
+		verts.append(Vector3.ZERO)
+		normals.append(Vector3.BACK)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh

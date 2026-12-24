@@ -1571,9 +1571,9 @@ t3 s01 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=event}
 t3 s01 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s01 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s01 size=11 forks=[5] skirmishes_out=0 first=flats mean=547.500
-t3 s01 walk [flats flats] : fight/silence/flats skirmish/audit/flats fight/overtime/flats elite//flats rest//flats horde//flats elite//flats fight//flats event//flats rest_boss//flats boss//flats
-t3 s01 walk [flats stairs] : fight/silence/flats skirmish/audit/flats fight/overtime/flats elite//flats rest//flats horde//stairs elite//stairs skirmish//stairs fight//stairs event//stairs rest_boss//stairs boss//stairs
-t3 s01 walk [flats vent] : fight/silence/flats skirmish/audit/flats fight/overtime/flats elite//flats rest//flats horde//vent elite//vent skirmish//vent event//vent rest_boss//vent boss//vent
+t3 s01 walk [flats flats] : fight/rush/flats skirmish/silence/flats fight/overtime/flats elite//flats rest//flats horde//flats elite//flats fight//flats event//flats rest_boss//flats boss//flats
+t3 s01 walk [flats stairs] : fight/rush/flats skirmish/silence/flats fight/overtime/flats elite//flats rest//flats horde//stairs elite//stairs skirmish//stairs fight//stairs event//stairs rest_boss//stairs boss//stairs
+t3 s01 walk [flats vent] : fight/rush/flats skirmish/silence/flats fight/overtime/flats elite//flats rest//flats horde//vent elite//vent skirmish//vent event//vent rest_boss//vent boss//vent
 t3 s02 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t3 s02 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=elite}
 t3 s02 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -1586,9 +1586,9 @@ t3 s02 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=elite}
 t3 s02 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s02 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s02 size=11 forks=[5] skirmishes_out=0 first=stairs mean=547.500
-t3 s02 walk [stairs flats] : skirmish/silence/stairs elite//stairs fight/overtime/stairs elite//stairs rest//stairs horde/audit/flats event//flats fight//flats elite//flats rest_boss//flats boss//flats
-t3 s02 walk [stairs stairs] : skirmish/silence/stairs elite//stairs fight/overtime/stairs elite//stairs rest//stairs horde/audit/stairs event//stairs fight//stairs skirmish//stairs elite//stairs rest_boss//stairs boss//stairs
-t3 s02 walk [stairs vent] : skirmish/silence/stairs elite//stairs fight/overtime/stairs elite//stairs rest//stairs horde//vent event//vent skirmish//vent elite//vent rest_boss//vent boss//vent
+t3 s02 walk [stairs flats] : skirmish/overtime/stairs elite//stairs fight/audit/stairs elite//stairs rest//stairs horde//flats event//flats fight/duty/flats elite//flats rest_boss//flats boss//flats
+t3 s02 walk [stairs stairs] : skirmish/overtime/stairs elite//stairs fight/audit/stairs elite//stairs rest//stairs horde//stairs event//stairs fight/duty/stairs skirmish//stairs elite//stairs rest_boss//stairs boss//stairs
+t3 s02 walk [stairs vent] : skirmish/overtime/stairs elite//stairs fight/audit/stairs elite//stairs rest//stairs horde//vent event//vent skirmish//vent elite//vent rest_boss//vent boss//vent
 t3 s03 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t3 s03 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=elite}
 t3 s03 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -1601,9 +1601,9 @@ t3 s03 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=horde}
 t3 s03 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s03 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s03 size=11 forks=[5] skirmishes_out=0 first=stairs mean=547.500
-t3 s03 walk [stairs flats] : skirmish/audit/stairs elite//stairs fight/rush/stairs elite//stairs rest//stairs elite//flats event//flats elite//flats horde/overtime/flats rest_boss//flats boss//flats
-t3 s03 walk [stairs stairs] : skirmish/audit/stairs elite//stairs fight/rush/stairs elite//stairs rest//stairs fight//stairs event//stairs skirmish//stairs elite//stairs horde/overtime/stairs rest_boss//stairs boss//stairs
-t3 s03 walk [stairs vent] : skirmish/audit/stairs elite//stairs fight/rush/stairs elite//stairs rest//stairs skirmish//vent event//vent elite//vent horde//vent rest_boss//vent boss//vent
+t3 s03 walk [stairs flats] : skirmish/rush/stairs elite//stairs fight/overtime/stairs elite//stairs rest//stairs elite//flats event//flats elite//flats horde/audit/flats rest_boss//flats boss//flats
+t3 s03 walk [stairs stairs] : skirmish/rush/stairs elite//stairs fight/overtime/stairs elite//stairs rest//stairs fight//stairs event//stairs skirmish//stairs elite//stairs horde/audit/stairs rest_boss//stairs boss//stairs
+t3 s03 walk [stairs vent] : skirmish/rush/stairs elite//stairs fight/overtime/stairs elite//stairs rest//stairs skirmish//vent event//vent elite//vent horde//vent rest_boss//vent boss//vent
 t3 s04 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t3 s04 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=elite}
 t3 s04 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
@@ -1616,9 +1616,9 @@ t3 s04 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=elite}
 t3 s04 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s04 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s04 size=11 forks=[5] skirmishes_out=0 first=stairs mean=547.500
-t3 s04 walk [stairs flats] : fight/rush/stairs elite//stairs skirmish/audit/stairs elite//stairs rest//stairs event//flats horde//flats fight/silence/flats elite//flats rest_boss//flats boss//flats
-t3 s04 walk [stairs stairs] : fight/rush/stairs elite//stairs skirmish/audit/stairs elite//stairs rest//stairs event//stairs horde//stairs skirmish//stairs fight/silence/stairs elite//stairs rest_boss//stairs boss//stairs
-t3 s04 walk [stairs vent] : fight/rush/stairs elite//stairs skirmish/audit/stairs elite//stairs rest//stairs event//vent horde//vent skirmish//vent elite//vent rest_boss//vent boss//vent
+t3 s04 walk [stairs flats] : fight/duty/stairs elite//stairs skirmish/overtime/stairs elite//stairs rest//stairs event//flats horde//flats fight/silence/flats elite//flats rest_boss//flats boss//flats
+t3 s04 walk [stairs stairs] : fight/duty/stairs elite//stairs skirmish/overtime/stairs elite//stairs rest//stairs event//stairs horde//stairs skirmish//stairs fight/silence/stairs elite//stairs rest_boss//stairs boss//stairs
+t3 s04 walk [stairs vent] : fight/duty/stairs elite//stairs skirmish/overtime/stairs elite//stairs rest//stairs event//vent horde//vent skirmish//vent elite//vent rest_boss//vent boss//vent
 t3 s05 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t3 s05 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=elite}
 t3 s05 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -1631,9 +1631,9 @@ t3 s05 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=horde}
 t3 s05 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s05 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s05 size=11 forks=[5] skirmishes_out=0 first=stairs mean=547.500
-t3 s05 walk [stairs flats] : fight/appointment/stairs elite//stairs fight/rush/stairs elite//stairs rest//stairs event//flats elite//flats fight//flats horde/overtime/flats rest_boss//flats boss//flats
-t3 s05 walk [stairs stairs] : fight/appointment/stairs elite//stairs fight/rush/stairs elite//stairs rest//stairs skirmish//stairs event//stairs skirmish//stairs fight//stairs horde/overtime/stairs rest_boss//stairs boss//stairs
-t3 s05 walk [stairs vent] : fight/appointment/stairs elite//stairs fight/rush/stairs elite//stairs rest//stairs event//vent fight//vent horde//vent rest_boss//vent boss//vent
+t3 s05 walk [stairs flats] : fight/audit/stairs elite//stairs fight/appointment/stairs elite//stairs rest//stairs event//flats skirmish/duty/flats elite//flats horde//flats rest_boss//flats boss//flats
+t3 s05 walk [stairs stairs] : fight/audit/stairs elite//stairs fight/appointment/stairs elite//stairs rest//stairs skirmish//stairs event//stairs skirmish/duty/stairs fight//stairs horde//stairs rest_boss//stairs boss//stairs
+t3 s05 walk [stairs vent] : fight/audit/stairs elite//stairs fight/appointment/stairs elite//stairs rest//stairs event//vent fight//vent horde//vent rest_boss//vent boss//vent
 t3 s06 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t3 s06 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=elite}
 t3 s06 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
@@ -1646,9 +1646,9 @@ t3 s06 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=fight}
 t3 s06 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s06 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s06 size=11 forks=[5] skirmishes_out=0 first=flats mean=547.500
-t3 s06 walk [flats flats] : fight/appointment/flats elite//flats skirmish/overtime/flats elite//flats rest//flats horde/audit/flats elite//flats event//flats elite//flats rest_boss//flats boss//flats
-t3 s06 walk [flats stairs] : fight/appointment/flats elite//flats skirmish/overtime/flats elite//flats rest//flats horde/audit/stairs elite//stairs event//stairs skirmish//stairs fight//stairs rest_boss//stairs boss//stairs
-t3 s06 walk [flats vent] : fight/appointment/flats elite//flats skirmish/overtime/flats elite//flats rest//flats horde//vent elite//vent event//vent skirmish//vent rest_boss//vent boss//vent
+t3 s06 walk [flats flats] : fight/silence/flats elite//flats skirmish/audit/flats elite//flats rest//flats horde/overtime/flats elite//flats event//flats elite//flats rest_boss//flats boss//flats
+t3 s06 walk [flats stairs] : fight/silence/flats elite//flats skirmish/audit/flats elite//flats rest//flats horde/overtime/stairs elite//stairs event//stairs skirmish//stairs fight//stairs rest_boss//stairs boss//stairs
+t3 s06 walk [flats vent] : fight/silence/flats elite//flats skirmish/audit/flats elite//flats rest//flats horde//vent elite//vent event//vent skirmish//vent rest_boss//vent boss//vent
 t3 s07 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t3 s07 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=elite}
 t3 s07 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -1661,9 +1661,9 @@ t3 s07 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=fight}
 t3 s07 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s07 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s07 size=11 forks=[5] skirmishes_out=0 first=flats mean=547.500
-t3 s07 walk [flats flats] : skirmish/overtime/flats elite//flats fight/rush/flats elite//flats rest//flats event//flats horde//flats elite//flats fight/silence/flats rest_boss//flats boss//flats
-t3 s07 walk [flats stairs] : skirmish/overtime/flats elite//flats fight/rush/flats elite//flats rest//flats skirmish//stairs event//stairs horde//stairs elite//stairs fight/silence/stairs rest_boss//stairs boss//stairs
-t3 s07 walk [flats vent] : skirmish/overtime/flats elite//flats fight/rush/flats elite//flats rest//flats event//vent horde//vent elite//vent skirmish//vent rest_boss//vent boss//vent
+t3 s07 walk [flats flats] : skirmish/rush/flats elite//flats fight/appointment/flats elite//flats rest//flats event//flats horde/duty/flats elite//flats fight//flats rest_boss//flats boss//flats
+t3 s07 walk [flats stairs] : skirmish/rush/flats elite//flats fight/appointment/flats elite//flats rest//flats skirmish//stairs event//stairs horde/duty/stairs elite//stairs fight//stairs rest_boss//stairs boss//stairs
+t3 s07 walk [flats vent] : skirmish/rush/flats elite//flats fight/appointment/flats elite//flats rest//flats event//vent horde//vent elite//vent skirmish//vent rest_boss//vent boss//vent
 t3 s08 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t3 s08 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=fight}
 t3 s08 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
@@ -1676,9 +1676,9 @@ t3 s08 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=horde}
 t3 s08 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s08 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s08 size=11 forks=[5] skirmishes_out=0 first=stairs mean=547.500
-t3 s08 walk [stairs flats] : fight/overtime/stairs fight/rush/stairs skirmish/silence/stairs elite//stairs rest//stairs elite//flats event//flats elite//flats horde//flats rest_boss//flats boss//flats
-t3 s08 walk [stairs stairs] : fight/overtime/stairs fight/rush/stairs skirmish/silence/stairs elite//stairs rest//stairs elite//stairs event//stairs elite//stairs skirmish//stairs horde//stairs rest_boss//stairs boss//stairs
-t3 s08 walk [stairs vent] : fight/overtime/stairs fight/rush/stairs skirmish/silence/stairs elite//stairs rest//stairs elite//vent event//vent elite//vent horde//vent rest_boss//vent boss//vent
+t3 s08 walk [stairs flats] : fight/silence/stairs fight/overtime/stairs skirmish/audit/stairs elite//stairs rest//stairs elite//flats event//flats elite//flats horde//flats rest_boss//flats boss//flats
+t3 s08 walk [stairs stairs] : fight/silence/stairs fight/overtime/stairs skirmish/audit/stairs elite//stairs rest//stairs elite//stairs event//stairs elite//stairs skirmish//stairs horde//stairs rest_boss//stairs boss//stairs
+t3 s08 walk [stairs vent] : fight/silence/stairs fight/overtime/stairs skirmish/audit/stairs elite//stairs rest//stairs elite//vent event//vent elite//vent horde//vent rest_boss//vent boss//vent
 t3 s09 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t3 s09 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=skirmish}
 t3 s09 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
@@ -1691,9 +1691,9 @@ t3 s09 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=fight}
 t3 s09 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s09 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s09 size=11 forks=[5] skirmishes_out=0 first=stairs mean=510.000
-t3 s09 walk [stairs flats] : fight/appointment/stairs skirmish/rush/stairs skirmish/overtime/stairs elite//stairs rest//stairs elite//flats event//flats horde//flats elite//flats rest_boss//flats boss//flats
-t3 s09 walk [stairs stairs] : fight/appointment/stairs skirmish/rush/stairs skirmish/overtime/stairs elite//stairs rest//stairs elite//stairs event//stairs horde//stairs skirmish//stairs fight//stairs rest_boss//stairs boss//stairs
-t3 s09 walk [stairs vent] : fight/appointment/stairs skirmish/rush/stairs skirmish/overtime/stairs elite//stairs rest//stairs elite//vent event//vent horde//vent skirmish//vent rest_boss//vent boss//vent
+t3 s09 walk [stairs flats] : fight/audit/stairs skirmish/appointment/stairs skirmish/rush/stairs elite//stairs rest//stairs elite//flats event//flats horde//flats elite//flats rest_boss//flats boss//flats
+t3 s09 walk [stairs stairs] : fight/audit/stairs skirmish/appointment/stairs skirmish/rush/stairs elite//stairs rest//stairs elite//stairs event//stairs horde//stairs skirmish//stairs fight//stairs rest_boss//stairs boss//stairs
+t3 s09 walk [stairs vent] : fight/audit/stairs skirmish/appointment/stairs skirmish/rush/stairs elite//stairs rest//stairs elite//vent event//vent horde//vent skirmish//vent rest_boss//vent boss//vent
 t3 s10 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t3 s10 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=elite}
 t3 s10 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -1706,9 +1706,9 @@ t3 s10 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=event}
 t3 s10 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s10 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s10 size=11 forks=[5] skirmishes_out=0 first=stairs mean=585.000
-t3 s10 walk [stairs flats] : fight/appointment/stairs elite//stairs fight/rush/stairs elite//stairs rest//stairs fight//flats elite//flats horde/overtime/flats event//flats rest_boss//flats boss//flats
-t3 s10 walk [stairs stairs] : fight/appointment/stairs elite//stairs fight/rush/stairs elite//stairs rest//stairs skirmish//stairs fight//stairs elite//stairs horde/overtime/stairs event//stairs rest_boss//stairs boss//stairs
-t3 s10 walk [stairs vent] : fight/appointment/stairs elite//stairs fight/rush/stairs elite//stairs rest//stairs skirmish//vent elite//vent horde//vent event//vent rest_boss//vent boss//vent
+t3 s10 walk [stairs flats] : fight/rush/stairs elite//stairs fight/audit/stairs elite//stairs rest//stairs fight//flats elite//flats horde/overtime/flats event//flats rest_boss//flats boss//flats
+t3 s10 walk [stairs stairs] : fight/rush/stairs elite//stairs fight/audit/stairs elite//stairs rest//stairs skirmish//stairs fight//stairs elite//stairs horde/overtime/stairs event//stairs rest_boss//stairs boss//stairs
+t3 s10 walk [stairs vent] : fight/rush/stairs elite//stairs fight/audit/stairs elite//stairs rest//stairs skirmish//vent elite//vent horde//vent event//vent rest_boss//vent boss//vent
 t3 s11 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t3 s11 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=skirmish}
 t3 s11 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -1736,9 +1736,9 @@ t3 s12 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=elite}
 t3 s12 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s12 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s12 size=11 forks=[5] skirmishes_out=0 first=stairs mean=585.000
-t3 s12 walk [stairs flats] : fight/overtime/stairs elite//stairs fight/rush/stairs elite//stairs rest//stairs event//flats elite//flats horde/audit/flats elite//flats rest_boss//flats boss//flats
-t3 s12 walk [stairs stairs] : fight/overtime/stairs elite//stairs fight/rush/stairs elite//stairs rest//stairs skirmish//stairs event//stairs fight//stairs horde/audit/stairs elite//stairs rest_boss//stairs boss//stairs
-t3 s12 walk [stairs vent] : fight/overtime/stairs elite//stairs fight/rush/stairs elite//stairs rest//stairs event//vent skirmish//vent horde//vent elite//vent rest_boss//vent boss//vent
+t3 s12 walk [stairs flats] : fight/appointment/stairs elite//stairs fight/audit/stairs elite//stairs rest//stairs event//flats elite//flats horde/duty/flats elite//flats rest_boss//flats boss//flats
+t3 s12 walk [stairs stairs] : fight/appointment/stairs elite//stairs fight/audit/stairs elite//stairs rest//stairs skirmish//stairs event//stairs fight//stairs horde/duty/stairs elite//stairs rest_boss//stairs boss//stairs
+t3 s12 walk [stairs vent] : fight/appointment/stairs elite//stairs fight/audit/stairs elite//stairs rest//stairs event//vent skirmish//vent horde//vent elite//vent rest_boss//vent boss//vent
 t3 s13 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t3 s13 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=fight}
 t3 s13 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
@@ -1751,9 +1751,9 @@ t3 s13 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=fight}
 t3 s13 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s13 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s13 size=11 forks=[5] skirmishes_out=0 first=stairs mean=547.500
-t3 s13 walk [stairs flats] : fight/rush/stairs fight/appointment/stairs skirmish/audit/stairs elite//stairs rest//stairs horde//flats event//flats elite//flats fight//flats rest_boss//flats boss//flats
-t3 s13 walk [stairs stairs] : fight/rush/stairs fight/appointment/stairs skirmish/audit/stairs elite//stairs rest//stairs horde//stairs skirmish//stairs event//stairs elite//stairs fight//stairs rest_boss//stairs boss//stairs
-t3 s13 walk [stairs vent] : fight/rush/stairs fight/appointment/stairs skirmish/audit/stairs elite//stairs rest//stairs horde//vent event//vent elite//vent skirmish//vent rest_boss//vent boss//vent
+t3 s13 walk [stairs flats] : fight/appointment/stairs fight/duty/stairs skirmish/rush/stairs elite//stairs rest//stairs horde//flats event//flats elite//flats fight//flats rest_boss//flats boss//flats
+t3 s13 walk [stairs stairs] : fight/appointment/stairs fight/duty/stairs skirmish/rush/stairs elite//stairs rest//stairs horde//stairs skirmish//stairs event//stairs elite//stairs fight//stairs rest_boss//stairs boss//stairs
+t3 s13 walk [stairs vent] : fight/appointment/stairs fight/duty/stairs skirmish/rush/stairs elite//stairs rest//stairs horde//vent event//vent elite//vent skirmish//vent rest_boss//vent boss//vent
 t3 s14 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t3 s14 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=skirmish}
 t3 s14 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -1766,9 +1766,9 @@ t3 s14 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=fight}
 t3 s14 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s14 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s14 size=11 forks=[5] skirmishes_out=0 first=stairs mean=510.000
-t3 s14 walk [stairs flats] : skirmish/audit/stairs skirmish/appointment/stairs fight/overtime/stairs elite//stairs rest//stairs elite//flats event//flats horde//flats elite//flats rest_boss//flats boss//flats
-t3 s14 walk [stairs stairs] : skirmish/audit/stairs skirmish/appointment/stairs fight/overtime/stairs elite//stairs rest//stairs elite//stairs skirmish//stairs event//stairs horde//stairs fight//stairs rest_boss//stairs boss//stairs
-t3 s14 walk [stairs vent] : skirmish/audit/stairs skirmish/appointment/stairs fight/overtime/stairs elite//stairs rest//stairs elite//vent event//vent horde//vent skirmish//vent rest_boss//vent boss//vent
+t3 s14 walk [stairs flats] : skirmish/audit/stairs skirmish/appointment/stairs fight/duty/stairs elite//stairs rest//stairs elite//flats event//flats horde//flats elite//flats rest_boss//flats boss//flats
+t3 s14 walk [stairs stairs] : skirmish/audit/stairs skirmish/appointment/stairs fight/duty/stairs elite//stairs rest//stairs elite//stairs skirmish//stairs event//stairs horde//stairs fight//stairs rest_boss//stairs boss//stairs
+t3 s14 walk [stairs vent] : skirmish/audit/stairs skirmish/appointment/stairs fight/duty/stairs elite//stairs rest//stairs elite//vent event//vent horde//vent skirmish//vent rest_boss//vent boss//vent
 t3 s15 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t3 s15 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=fight}
 t3 s15 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
@@ -1781,9 +1781,9 @@ t3 s15 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=elite}
 t3 s15 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s15 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s15 size=11 forks=[5] skirmishes_out=0 first=stairs mean=547.500
-t3 s15 walk [stairs flats] : fight/audit/stairs fight/rush/stairs skirmish/overtime/stairs elite//stairs rest//stairs elite//flats horde//flats event//flats elite//flats rest_boss//flats boss//flats
-t3 s15 walk [stairs stairs] : fight/audit/stairs fight/rush/stairs skirmish/overtime/stairs elite//stairs rest//stairs skirmish//stairs fight//stairs horde//stairs event//stairs elite//stairs rest_boss//stairs boss//stairs
-t3 s15 walk [stairs vent] : fight/audit/stairs fight/rush/stairs skirmish/overtime/stairs elite//stairs rest//stairs skirmish//vent horde//vent event//vent elite//vent rest_boss//vent boss//vent
+t3 s15 walk [stairs flats] : fight/rush/stairs fight/overtime/stairs skirmish/appointment/stairs elite//stairs rest//stairs elite//flats horde//flats event//flats elite//flats rest_boss//flats boss//flats
+t3 s15 walk [stairs stairs] : fight/rush/stairs fight/overtime/stairs skirmish/appointment/stairs elite//stairs rest//stairs skirmish//stairs fight//stairs horde//stairs event//stairs elite//stairs rest_boss//stairs boss//stairs
+t3 s15 walk [stairs vent] : fight/rush/stairs fight/overtime/stairs skirmish/appointment/stairs elite//stairs rest//stairs skirmish//vent horde//vent event//vent elite//vent rest_boss//vent boss//vent
 t3 s16 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t3 s16 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=elite}
 t3 s16 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -1796,9 +1796,9 @@ t3 s16 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=elite}
 t3 s16 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s16 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s16 size=11 forks=[5] skirmishes_out=0 first=flats mean=547.500
-t3 s16 walk [flats flats] : skirmish/overtime/flats elite//flats fight/silence/flats elite//flats rest//flats elite//flats horde/audit/flats event//flats elite//flats rest_boss//flats boss//flats
-t3 s16 walk [flats stairs] : skirmish/overtime/flats elite//flats fight/silence/flats elite//flats rest//flats fight//stairs skirmish//stairs horde/audit/stairs event//stairs elite//stairs rest_boss//stairs boss//stairs
-t3 s16 walk [flats vent] : skirmish/overtime/flats elite//flats fight/silence/flats elite//flats rest//flats skirmish//vent horde//vent event//vent elite//vent rest_boss//vent boss//vent
+t3 s16 walk [flats flats] : skirmish/overtime/flats elite//flats fight/appointment/flats elite//flats rest//flats elite//flats horde/audit/flats event//flats elite//flats rest_boss//flats boss//flats
+t3 s16 walk [flats stairs] : skirmish/overtime/flats elite//flats fight/appointment/flats elite//flats rest//flats fight//stairs skirmish//stairs horde/audit/stairs event//stairs elite//stairs rest_boss//stairs boss//stairs
+t3 s16 walk [flats vent] : skirmish/overtime/flats elite//flats fight/appointment/flats elite//flats rest//flats skirmish//vent horde//vent event//vent elite//vent rest_boss//vent boss//vent
 t3 s17 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t3 s17 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=fight}
 t3 s17 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -1811,9 +1811,9 @@ t3 s17 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=elite}
 t3 s17 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s17 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s17 size=11 forks=[5] skirmishes_out=0 first=flats mean=547.500
-t3 s17 walk [flats flats] : skirmish/silence/flats fight/audit/flats fight/rush/flats elite//flats rest//flats elite//flats horde//flats event//flats elite//flats rest_boss//flats boss//flats
-t3 s17 walk [flats stairs] : skirmish/silence/flats fight/audit/flats fight/rush/flats elite//flats rest//flats skirmish//stairs elite//stairs horde//stairs event//stairs elite//stairs rest_boss//stairs boss//stairs
-t3 s17 walk [flats vent] : skirmish/silence/flats fight/audit/flats fight/rush/flats elite//flats rest//flats elite//vent horde//vent event//vent elite//vent rest_boss//vent boss//vent
+t3 s17 walk [flats flats] : skirmish/silence/flats fight/rush/flats fight/duty/flats elite//flats rest//flats elite//flats horde//flats event//flats elite//flats rest_boss//flats boss//flats
+t3 s17 walk [flats stairs] : skirmish/silence/flats fight/rush/flats fight/duty/flats elite//flats rest//flats skirmish//stairs elite//stairs horde//stairs event//stairs elite//stairs rest_boss//stairs boss//stairs
+t3 s17 walk [flats vent] : skirmish/silence/flats fight/rush/flats fight/duty/flats elite//flats rest//flats elite//vent horde//vent event//vent elite//vent rest_boss//vent boss//vent
 t3 s18 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t3 s18 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=elite}
 t3 s18 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
@@ -1826,9 +1826,9 @@ t3 s18 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=fight}
 t3 s18 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s18 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s18 size=11 forks=[5] skirmishes_out=0 first=stairs mean=510.000
-t3 s18 walk [stairs flats] : skirmish/overtime/stairs elite//stairs skirmish/appointment/stairs elite//stairs rest//stairs event//flats elite//flats horde/audit/flats elite//flats rest_boss//flats boss//flats
-t3 s18 walk [stairs stairs] : skirmish/overtime/stairs elite//stairs skirmish/appointment/stairs elite//stairs rest//stairs skirmish//stairs event//stairs elite//stairs horde/audit/stairs fight//stairs rest_boss//stairs boss//stairs
-t3 s18 walk [stairs vent] : skirmish/overtime/stairs elite//stairs skirmish/appointment/stairs elite//stairs rest//stairs event//vent elite//vent horde//vent skirmish//vent rest_boss//vent boss//vent
+t3 s18 walk [stairs flats] : skirmish/audit/stairs elite//stairs skirmish/rush/stairs elite//stairs rest//stairs event//flats elite//flats horde/duty/flats elite//flats rest_boss//flats boss//flats
+t3 s18 walk [stairs stairs] : skirmish/audit/stairs elite//stairs skirmish/rush/stairs elite//stairs rest//stairs skirmish//stairs event//stairs elite//stairs horde/duty/stairs fight//stairs rest_boss//stairs boss//stairs
+t3 s18 walk [stairs vent] : skirmish/audit/stairs elite//stairs skirmish/rush/stairs elite//stairs rest//stairs event//vent elite//vent horde//vent skirmish//vent rest_boss//vent boss//vent
 t3 s19 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t3 s19 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=elite}
 t3 s19 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
@@ -1841,9 +1841,9 @@ t3 s19 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=event}
 t3 s19 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s19 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s19 size=11 forks=[5] skirmishes_out=0 first=stairs mean=547.500
-t3 s19 walk [stairs flats] : fight/audit/stairs elite//stairs skirmish/rush/stairs elite//stairs rest//stairs fight//flats elite//flats horde/overtime/flats event//flats rest_boss//flats boss//flats
-t3 s19 walk [stairs stairs] : fight/audit/stairs elite//stairs skirmish/rush/stairs elite//stairs rest//stairs fight//stairs elite//stairs skirmish//stairs horde/overtime/stairs event//stairs rest_boss//stairs boss//stairs
-t3 s19 walk [stairs vent] : fight/audit/stairs elite//stairs skirmish/rush/stairs elite//stairs rest//stairs skirmish//vent elite//vent horde//vent event//vent rest_boss//vent boss//vent
+t3 s19 walk [stairs flats] : fight/duty/stairs elite//stairs skirmish/overtime/stairs elite//stairs rest//stairs fight//flats elite//flats horde/audit/flats event//flats rest_boss//flats boss//flats
+t3 s19 walk [stairs stairs] : fight/duty/stairs elite//stairs skirmish/overtime/stairs elite//stairs rest//stairs fight//stairs elite//stairs skirmish//stairs horde/audit/stairs event//stairs rest_boss//stairs boss//stairs
+t3 s19 walk [stairs vent] : fight/duty/stairs elite//stairs skirmish/overtime/stairs elite//stairs rest//stairs skirmish//vent elite//vent horde//vent event//vent rest_boss//vent boss//vent
 t3 s20 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t3 s20 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=elite}
 t3 s20 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -1856,9 +1856,9 @@ t3 s20 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=fight}
 t3 s20 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s20 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s20 size=11 forks=[5] skirmishes_out=0 first=stairs mean=547.500
-t3 s20 walk [stairs flats] : skirmish/overtime/stairs elite//stairs fight/rush/stairs elite//stairs rest//stairs horde//flats event//flats elite//flats fight/appointment/flats rest_boss//flats boss//flats
-t3 s20 walk [stairs stairs] : skirmish/overtime/stairs elite//stairs fight/rush/stairs elite//stairs rest//stairs horde//stairs skirmish//stairs event//stairs elite//stairs fight/appointment/stairs rest_boss//stairs boss//stairs
-t3 s20 walk [stairs vent] : skirmish/overtime/stairs elite//stairs fight/rush/stairs elite//stairs rest//stairs horde//vent event//vent elite//vent skirmish//vent rest_boss//vent boss//vent
+t3 s20 walk [stairs flats] : skirmish/rush/stairs elite//stairs fight/duty/stairs elite//stairs rest//stairs horde//flats event//flats elite//flats fight/silence/flats rest_boss//flats boss//flats
+t3 s20 walk [stairs stairs] : skirmish/rush/stairs elite//stairs fight/duty/stairs elite//stairs rest//stairs horde//stairs skirmish//stairs event//stairs elite//stairs fight/silence/stairs rest_boss//stairs boss//stairs
+t3 s20 walk [stairs vent] : skirmish/rush/stairs elite//stairs fight/duty/stairs elite//stairs rest//stairs horde//vent event//vent elite//vent skirmish//vent rest_boss//vent boss//vent
 t3 s21 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t3 s21 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=fight}
 t3 s21 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
@@ -1871,9 +1871,9 @@ t3 s21 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=fight}
 t3 s21 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s21 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s21 size=11 forks=[5] skirmishes_out=0 first=flats mean=510.000
-t3 s21 walk [flats flats] : skirmish/appointment/flats fight/audit/flats skirmish/overtime/flats elite//flats rest//flats elite//flats horde//flats event//flats elite//flats rest_boss//flats boss//flats
-t3 s21 walk [flats stairs] : skirmish/appointment/flats fight/audit/flats skirmish/overtime/flats elite//flats rest//flats elite//stairs horde//stairs skirmish//stairs event//stairs fight//stairs rest_boss//stairs boss//stairs
-t3 s21 walk [flats vent] : skirmish/appointment/flats fight/audit/flats skirmish/overtime/flats elite//flats rest//flats elite//vent horde//vent event//vent skirmish//vent rest_boss//vent boss//vent
+t3 s21 walk [flats flats] : skirmish/silence/flats fight/appointment/flats skirmish/overtime/flats elite//flats rest//flats elite//flats horde//flats event//flats elite//flats rest_boss//flats boss//flats
+t3 s21 walk [flats stairs] : skirmish/silence/flats fight/appointment/flats skirmish/overtime/flats elite//flats rest//flats elite//stairs horde//stairs skirmish//stairs event//stairs fight//stairs rest_boss//stairs boss//stairs
+t3 s21 walk [flats vent] : skirmish/silence/flats fight/appointment/flats skirmish/overtime/flats elite//flats rest//flats elite//vent horde//vent event//vent skirmish//vent rest_boss//vent boss//vent
 t3 s22 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t3 s22 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=skirmish}
 t3 s22 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
@@ -1886,9 +1886,9 @@ t3 s22 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=elite}
 t3 s22 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s22 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s22 size=11 forks=[5] skirmishes_out=0 first=stairs mean=510.000
-t3 s22 walk [stairs flats] : fight/overtime/stairs skirmish/rush/stairs skirmish/audit/stairs elite//stairs rest//stairs horde//flats elite//flats event//flats elite//flats rest_boss//flats boss//flats
-t3 s22 walk [stairs stairs] : fight/overtime/stairs skirmish/rush/stairs skirmish/audit/stairs elite//stairs rest//stairs horde//stairs elite//stairs event//stairs skirmish//stairs elite//stairs rest_boss//stairs boss//stairs
-t3 s22 walk [stairs vent] : fight/overtime/stairs skirmish/rush/stairs skirmish/audit/stairs elite//stairs rest//stairs horde//vent elite//vent event//vent elite//vent rest_boss//vent boss//vent
+t3 s22 walk [stairs flats] : fight/appointment/stairs skirmish/overtime/stairs skirmish/silence/stairs elite//stairs rest//stairs horde//flats elite//flats event//flats elite//flats rest_boss//flats boss//flats
+t3 s22 walk [stairs stairs] : fight/appointment/stairs skirmish/overtime/stairs skirmish/silence/stairs elite//stairs rest//stairs horde//stairs elite//stairs event//stairs skirmish//stairs elite//stairs rest_boss//stairs boss//stairs
+t3 s22 walk [stairs vent] : fight/appointment/stairs skirmish/overtime/stairs skirmish/silence/stairs elite//stairs rest//stairs horde//vent elite//vent event//vent elite//vent rest_boss//vent boss//vent
 t3 s23 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t3 s23 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=skirmish}
 t3 s23 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -1901,9 +1901,9 @@ t3 s23 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=fight}
 t3 s23 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s23 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s23 size=11 forks=[5] skirmishes_out=0 first=flats mean=510.000
-t3 s23 walk [flats flats] : skirmish/appointment/flats skirmish/audit/flats fight/rush/flats elite//flats rest//flats horde//flats elite//flats event//flats elite//flats rest_boss//flats boss//flats
-t3 s23 walk [flats stairs] : skirmish/appointment/flats skirmish/audit/flats fight/rush/flats elite//flats rest//flats horde//stairs elite//stairs event//stairs skirmish//stairs fight//stairs rest_boss//stairs boss//stairs
-t3 s23 walk [flats vent] : skirmish/appointment/flats skirmish/audit/flats fight/rush/flats elite//flats rest//flats horde//vent elite//vent event//vent skirmish//vent rest_boss//vent boss//vent
+t3 s23 walk [flats flats] : skirmish/silence/flats skirmish/overtime/flats fight/rush/flats elite//flats rest//flats horde//flats elite//flats event//flats elite//flats rest_boss//flats boss//flats
+t3 s23 walk [flats stairs] : skirmish/silence/flats skirmish/overtime/flats fight/rush/flats elite//flats rest//flats horde//stairs elite//stairs event//stairs skirmish//stairs fight//stairs rest_boss//stairs boss//stairs
+t3 s23 walk [flats vent] : skirmish/silence/flats skirmish/overtime/flats fight/rush/flats elite//flats rest//flats horde//vent elite//vent event//vent skirmish//vent rest_boss//vent boss//vent
 t3 s24 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t3 s24 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=elite}
 t3 s24 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -1916,9 +1916,9 @@ t3 s24 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=horde}
 t3 s24 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s24 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s24 size=11 forks=[5] skirmishes_out=0 first=stairs mean=547.500
-t3 s24 walk [stairs flats] : skirmish/audit/stairs elite//stairs fight/appointment/stairs elite//stairs rest//stairs elite//flats fight//flats event//flats horde/overtime/flats rest_boss//flats boss//flats
-t3 s24 walk [stairs stairs] : skirmish/audit/stairs elite//stairs fight/appointment/stairs elite//stairs rest//stairs elite//stairs skirmish//stairs fight//stairs event//stairs horde/overtime/stairs rest_boss//stairs boss//stairs
-t3 s24 walk [stairs vent] : skirmish/audit/stairs elite//stairs fight/appointment/stairs elite//stairs rest//stairs elite//vent skirmish//vent event//vent horde//vent rest_boss//vent boss//vent
+t3 s24 walk [stairs flats] : skirmish/rush/stairs elite//stairs fight/appointment/stairs elite//stairs rest//stairs elite//flats fight/duty/flats event//flats horde//flats rest_boss//flats boss//flats
+t3 s24 walk [stairs stairs] : skirmish/rush/stairs elite//stairs fight/appointment/stairs elite//stairs rest//stairs elite//stairs skirmish//stairs fight/duty/stairs event//stairs horde//stairs rest_boss//stairs boss//stairs
+t3 s24 walk [stairs vent] : skirmish/rush/stairs elite//stairs fight/appointment/stairs elite//stairs rest//stairs elite//vent skirmish//vent event//vent horde//vent rest_boss//vent boss//vent
 t3 s25 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t3 s25 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=elite}
 t3 s25 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -1931,9 +1931,9 @@ t3 s25 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=horde}
 t3 s25 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s25 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s25 size=11 forks=[5] skirmishes_out=0 first=stairs mean=547.500
-t3 s25 walk [stairs flats] : skirmish/audit/stairs elite//stairs fight/overtime/stairs elite//stairs rest//stairs elite//flats fight/appointment/flats event//flats horde//flats rest_boss//flats boss//flats
-t3 s25 walk [stairs stairs] : skirmish/audit/stairs elite//stairs fight/overtime/stairs elite//stairs rest//stairs elite//stairs skirmish//stairs fight/appointment/stairs event//stairs horde//stairs rest_boss//stairs boss//stairs
-t3 s25 walk [stairs vent] : skirmish/audit/stairs elite//stairs fight/overtime/stairs elite//stairs rest//stairs elite//vent skirmish//vent event//vent horde//vent rest_boss//vent boss//vent
+t3 s25 walk [stairs flats] : skirmish/appointment/stairs elite//stairs fight/duty/stairs elite//stairs rest//stairs elite//flats fight//flats event//flats horde/overtime/flats rest_boss//flats boss//flats
+t3 s25 walk [stairs stairs] : skirmish/appointment/stairs elite//stairs fight/duty/stairs elite//stairs rest//stairs elite//stairs skirmish//stairs fight//stairs event//stairs horde/overtime/stairs rest_boss//stairs boss//stairs
+t3 s25 walk [stairs vent] : skirmish/appointment/stairs elite//stairs fight/duty/stairs elite//stairs rest//stairs elite//vent skirmish//vent event//vent horde//vent rest_boss//vent boss//vent
 t3 s26 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t3 s26 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=fight}
 t3 s26 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -1946,9 +1946,9 @@ t3 s26 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=fight}
 t3 s26 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s26 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s26 size=11 forks=[5] skirmishes_out=0 first=flats mean=547.500
-t3 s26 walk [flats flats] : skirmish/overtime/flats fight/silence/flats fight/audit/flats elite//flats rest//flats elite//flats horde//flats event//flats elite//flats rest_boss//flats boss//flats
-t3 s26 walk [flats stairs] : skirmish/overtime/flats fight/silence/flats fight/audit/flats elite//flats rest//flats elite//stairs horde//stairs event//stairs skirmish//stairs fight//stairs rest_boss//stairs boss//stairs
-t3 s26 walk [flats vent] : skirmish/overtime/flats fight/silence/flats fight/audit/flats elite//flats rest//flats elite//vent horde//vent event//vent skirmish//vent rest_boss//vent boss//vent
+t3 s26 walk [flats flats] : skirmish/duty/flats fight/audit/flats fight/appointment/flats elite//flats rest//flats elite//flats horde//flats event//flats elite//flats rest_boss//flats boss//flats
+t3 s26 walk [flats stairs] : skirmish/duty/flats fight/audit/flats fight/appointment/flats elite//flats rest//flats elite//stairs horde//stairs event//stairs skirmish//stairs fight//stairs rest_boss//stairs boss//stairs
+t3 s26 walk [flats vent] : skirmish/duty/flats fight/audit/flats fight/appointment/flats elite//flats rest//flats elite//vent horde//vent event//vent skirmish//vent rest_boss//vent boss//vent
 t3 s27 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t3 s27 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=skirmish}
 t3 s27 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -1961,9 +1961,9 @@ t3 s27 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=fight}
 t3 s27 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s27 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s27 size=11 forks=[5] skirmishes_out=0 first=flats mean=547.500
-t3 s27 walk [flats flats] : fight/overtime/flats skirmish/silence/flats fight/rush/flats elite//flats rest//flats elite//flats horde//flats event//flats elite//flats rest_boss//flats boss//flats
-t3 s27 walk [flats stairs] : fight/overtime/flats skirmish/silence/flats fight/rush/flats elite//flats rest//flats elite//stairs skirmish//stairs horde//stairs event//stairs fight//stairs rest_boss//stairs boss//stairs
-t3 s27 walk [flats vent] : fight/overtime/flats skirmish/silence/flats fight/rush/flats elite//flats rest//flats elite//vent horde//vent event//vent skirmish//vent rest_boss//vent boss//vent
+t3 s27 walk [flats flats] : fight/audit/flats skirmish/duty/flats fight/silence/flats elite//flats rest//flats elite//flats horde//flats event//flats elite//flats rest_boss//flats boss//flats
+t3 s27 walk [flats stairs] : fight/audit/flats skirmish/duty/flats fight/silence/flats elite//flats rest//flats elite//stairs skirmish//stairs horde//stairs event//stairs fight//stairs rest_boss//stairs boss//stairs
+t3 s27 walk [flats vent] : fight/audit/flats skirmish/duty/flats fight/silence/flats elite//flats rest//flats elite//vent horde//vent event//vent skirmish//vent rest_boss//vent boss//vent
 t3 s28 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t3 s28 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=fight}
 t3 s28 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
@@ -1976,9 +1976,9 @@ t3 s28 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=event}
 t3 s28 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s28 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s28 size=11 forks=[5] skirmishes_out=0 first=stairs mean=547.500
-t3 s28 walk [stairs flats] : fight/silence/stairs fight/overtime/stairs skirmish/appointment/stairs elite//stairs rest//stairs elite//flats horde//flats elite//flats event//flats rest_boss//flats boss//flats
-t3 s28 walk [stairs stairs] : fight/silence/stairs fight/overtime/stairs skirmish/appointment/stairs elite//stairs rest//stairs elite//stairs horde//stairs elite//stairs skirmish//stairs event//stairs rest_boss//stairs boss//stairs
-t3 s28 walk [stairs vent] : fight/silence/stairs fight/overtime/stairs skirmish/appointment/stairs elite//stairs rest//stairs elite//vent horde//vent elite//vent event//vent rest_boss//vent boss//vent
+t3 s28 walk [stairs flats] : fight/silence/stairs fight/duty/stairs skirmish/overtime/stairs elite//stairs rest//stairs elite//flats horde//flats elite//flats event//flats rest_boss//flats boss//flats
+t3 s28 walk [stairs stairs] : fight/silence/stairs fight/duty/stairs skirmish/overtime/stairs elite//stairs rest//stairs elite//stairs horde//stairs elite//stairs skirmish//stairs event//stairs rest_boss//stairs boss//stairs
+t3 s28 walk [stairs vent] : fight/silence/stairs fight/duty/stairs skirmish/overtime/stairs elite//stairs rest//stairs elite//vent horde//vent elite//vent event//vent rest_boss//vent boss//vent
 t3 s29 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t3 s29 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=elite}
 t3 s29 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
@@ -1991,9 +1991,9 @@ t3 s29 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=elite}
 t3 s29 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s29 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s29 size=11 forks=[5] skirmishes_out=0 first=flats mean=547.500
-t3 s29 walk [flats flats] : fight/audit/flats elite//flats skirmish/appointment/flats elite//flats rest//flats event//flats elite//flats horde/overtime/flats elite//flats rest_boss//flats boss//flats
-t3 s29 walk [flats stairs] : fight/audit/flats elite//flats skirmish/appointment/flats elite//flats rest//flats skirmish//stairs event//stairs fight//stairs horde/overtime/stairs elite//stairs rest_boss//stairs boss//stairs
-t3 s29 walk [flats vent] : fight/audit/flats elite//flats skirmish/appointment/flats elite//flats rest//flats event//vent skirmish//vent horde//vent elite//vent rest_boss//vent boss//vent
+t3 s29 walk [flats flats] : fight/silence/flats elite//flats skirmish/duty/flats elite//flats rest//flats event//flats elite//flats horde/overtime/flats elite//flats rest_boss//flats boss//flats
+t3 s29 walk [flats stairs] : fight/silence/flats elite//flats skirmish/duty/flats elite//flats rest//flats skirmish//stairs event//stairs fight//stairs horde/overtime/stairs elite//stairs rest_boss//stairs boss//stairs
+t3 s29 walk [flats vent] : fight/silence/flats elite//flats skirmish/duty/flats elite//flats rest//flats event//vent skirmish//vent horde//vent elite//vent rest_boss//vent boss//vent
 t3 s30 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t3 s30 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=elite}
 t3 s30 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -2006,9 +2006,9 @@ t3 s30 r09 {decree= fork_after=0 ordinal=8 second_half=1 type=fight}
 t3 s30 r10 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t3 s30 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t3 s30 size=11 forks=[5] skirmishes_out=0 first=flats mean=547.500
-t3 s30 walk [flats flats] : skirmish/overtime/flats elite//flats fight/silence/flats elite//flats rest//flats event//flats horde//flats elite//flats fight/audit/flats rest_boss//flats boss//flats
-t3 s30 walk [flats stairs] : skirmish/overtime/flats elite//flats fight/silence/flats elite//flats rest//flats event//stairs horde//stairs skirmish//stairs elite//stairs fight/audit/stairs rest_boss//stairs boss//stairs
-t3 s30 walk [flats vent] : skirmish/overtime/flats elite//flats fight/silence/flats elite//flats rest//flats event//vent horde//vent elite//vent skirmish//vent rest_boss//vent boss//vent
+t3 s30 walk [flats flats] : skirmish/appointment/flats elite//flats fight/duty/flats elite//flats rest//flats event//flats horde//flats elite//flats fight/silence/flats rest_boss//flats boss//flats
+t3 s30 walk [flats stairs] : skirmish/appointment/flats elite//flats fight/duty/flats elite//flats rest//flats event//stairs horde//stairs skirmish//stairs elite//stairs fight/silence/stairs rest_boss//stairs boss//stairs
+t3 s30 walk [flats vent] : skirmish/appointment/flats elite//flats fight/duty/flats elite//flats rest//flats event//vent horde//vent elite//vent skirmish//vent rest_boss//vent boss//vent
 t4 s01 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t4 s01 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=fight}
 t4 s01 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -2022,8 +2022,8 @@ t4 s01 r10 {decree= fork_after=0 ordinal=9 second_half=1 type=elite}
 t4 s01 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t4 s01 r12 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t4 s01 size=12 forks=[6] skirmishes_out=0 first=stairs mean=622.500
-t4 s01 walk [stairs flats] : skirmish//stairs fight//stairs fight/rush/stairs event//stairs fight/silence/stairs rest//stairs fight/audit/flats elite//flats horde//flats elite//flats rest_boss//flats boss//flats
-t4 s01 walk [stairs stairs] : skirmish//stairs fight//stairs fight/rush/stairs event//stairs fight/silence/stairs rest//stairs skirmish//stairs fight/audit/stairs elite//stairs horde//stairs elite//stairs rest_boss//stairs boss//stairs
+t4 s01 walk [stairs flats] : skirmish//stairs fight//stairs fight/rush/stairs event//stairs fight/silence/stairs rest//stairs fight//flats elite//flats horde/audit/flats elite//flats rest_boss//flats boss//flats
+t4 s01 walk [stairs stairs] : skirmish//stairs fight//stairs fight/rush/stairs event//stairs fight/silence/stairs rest//stairs skirmish//stairs fight//stairs elite//stairs horde/audit/stairs elite//stairs rest_boss//stairs boss//stairs
 t4 s01 walk [stairs vent] : skirmish//stairs fight//stairs fight/rush/stairs event//stairs fight/silence/stairs rest//stairs skirmish//vent elite//vent horde//vent elite//vent rest_boss//vent boss//vent
 t4 s02 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t4 s02 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=skirmish}
@@ -2038,9 +2038,9 @@ t4 s02 r10 {decree= fork_after=0 ordinal=9 second_half=1 type=elite}
 t4 s02 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t4 s02 r12 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t4 s02 size=12 forks=[6] skirmishes_out=0 first=stairs mean=622.500
-t4 s02 walk [stairs flats] : fight//stairs skirmish/audit/stairs fight//stairs elite//stairs fight/rush/stairs rest//stairs horde/overtime/flats event//flats fight//flats elite//flats rest_boss//flats boss//flats
-t4 s02 walk [stairs stairs] : fight//stairs skirmish/audit/stairs fight//stairs elite//stairs fight/rush/stairs rest//stairs skirmish//stairs horde/overtime/stairs event//stairs fight//stairs elite//stairs rest_boss//stairs boss//stairs
-t4 s02 walk [stairs vent] : fight//stairs skirmish/audit/stairs fight//stairs elite//stairs fight/rush/stairs rest//stairs horde//vent event//vent skirmish//vent elite//vent rest_boss//vent boss//vent
+t4 s02 walk [stairs flats] : fight//stairs skirmish//stairs fight/silence/stairs elite//stairs fight/appointment/stairs rest//stairs horde//flats event//flats fight/overtime/flats elite//flats rest_boss//flats boss//flats
+t4 s02 walk [stairs stairs] : fight//stairs skirmish//stairs fight/silence/stairs elite//stairs fight/appointment/stairs rest//stairs skirmish//stairs horde//stairs event//stairs fight/overtime/stairs elite//stairs rest_boss//stairs boss//stairs
+t4 s02 walk [stairs vent] : fight//stairs skirmish//stairs fight/silence/stairs elite//stairs fight/appointment/stairs rest//stairs horde//vent event//vent skirmish//vent elite//vent rest_boss//vent boss//vent
 t4 s03 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t4 s03 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=fight}
 t4 s03 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=elite}
@@ -2054,9 +2054,9 @@ t4 s03 r10 {decree= fork_after=0 ordinal=9 second_half=1 type=skirmish}
 t4 s03 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t4 s03 r12 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t4 s03 size=12 forks=[6] skirmishes_out=0 first=flats mean=622.500
-t4 s03 walk [flats flats] : fight//flats fight/overtime/flats elite//flats fight/silence/flats elite//flats rest//flats event//flats elite//flats horde//flats skirmish/audit/flats rest_boss//flats boss//flats
-t4 s03 walk [flats stairs] : fight//flats fight/overtime/flats elite//flats fight/silence/flats elite//flats rest//flats event//stairs fight//stairs skirmish//stairs horde//stairs skirmish/audit/stairs rest_boss//stairs boss//stairs
-t4 s03 walk [flats vent] : fight//flats fight/overtime/flats elite//flats fight/silence/flats elite//flats rest//flats event//vent fight//vent horde//vent rest_boss//vent boss//vent
+t4 s03 walk [flats flats] : fight//flats fight/silence/flats elite//flats fight/duty/flats elite//flats rest//flats event//flats fight//flats horde/audit/flats elite//flats rest_boss//flats boss//flats
+t4 s03 walk [flats stairs] : fight//flats fight/silence/flats elite//flats fight/duty/flats elite//flats rest//flats event//stairs fight//stairs skirmish//stairs horde/audit/stairs skirmish//stairs rest_boss//stairs boss//stairs
+t4 s03 walk [flats vent] : fight//flats fight/silence/flats elite//flats fight/duty/flats elite//flats rest//flats event//vent fight//vent horde//vent rest_boss//vent boss//vent
 t4 s04 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t4 s04 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=elite}
 t4 s04 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
@@ -2070,9 +2070,9 @@ t4 s04 r10 {decree= fork_after=0 ordinal=9 second_half=1 type=horde}
 t4 s04 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t4 s04 r12 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t4 s04 size=12 forks=[6] skirmishes_out=0 first=stairs mean=622.500
-t4 s04 walk [stairs flats] : fight//stairs elite//stairs skirmish//stairs fight/overtime/stairs event//stairs rest//stairs fight/appointment/flats elite//flats fight/rush/flats horde//flats rest_boss//flats boss//flats
-t4 s04 walk [stairs stairs] : fight//stairs elite//stairs skirmish//stairs fight/overtime/stairs event//stairs rest//stairs fight/appointment/stairs elite//stairs skirmish//stairs fight/rush/stairs horde//stairs rest_boss//stairs boss//stairs
-t4 s04 walk [stairs vent] : fight//stairs elite//stairs skirmish//stairs fight/overtime/stairs event//stairs rest//stairs fight//vent elite//vent skirmish//vent horde//vent rest_boss//vent boss//vent
+t4 s04 walk [stairs flats] : fight//stairs elite//stairs skirmish//stairs fight/rush/stairs event//stairs rest//stairs fight/appointment/flats elite//flats fight//flats horde/audit/flats rest_boss//flats boss//flats
+t4 s04 walk [stairs stairs] : fight//stairs elite//stairs skirmish//stairs fight/rush/stairs event//stairs rest//stairs fight/appointment/stairs elite//stairs skirmish//stairs fight//stairs horde/audit/stairs rest_boss//stairs boss//stairs
+t4 s04 walk [stairs vent] : fight//stairs elite//stairs skirmish//stairs fight/rush/stairs event//stairs rest//stairs fight//vent elite//vent skirmish//vent horde//vent rest_boss//vent boss//vent
 t4 s05 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t4 s05 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=skirmish}
 t4 s05 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -2086,9 +2086,9 @@ t4 s05 r10 {decree= fork_after=0 ordinal=9 second_half=1 type=fight}
 t4 s05 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t4 s05 r12 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t4 s05 size=12 forks=[6] skirmishes_out=0 first=flats mean=585.000
-t4 s05 walk [flats flats] : skirmish//flats skirmish//flats fight/silence/flats event//flats elite//flats rest//flats horde//flats fight/audit/flats elite//flats fight/overtime/flats rest_boss//flats boss//flats
-t4 s05 walk [flats stairs] : skirmish//flats skirmish//flats fight/silence/flats event//flats elite//flats rest//flats horde//stairs fight/audit/stairs elite//stairs skirmish//stairs fight/overtime/stairs rest_boss//stairs boss//stairs
-t4 s05 walk [flats vent] : skirmish//flats skirmish//flats fight/silence/flats event//flats elite//flats rest//flats horde//vent skirmish//vent elite//vent fight//vent rest_boss//vent boss//vent
+t4 s05 walk [flats flats] : skirmish//flats skirmish/audit/flats fight//flats event//flats elite//flats rest//flats horde//flats fight/appointment/flats elite//flats fight/silence/flats rest_boss//flats boss//flats
+t4 s05 walk [flats stairs] : skirmish//flats skirmish/audit/flats fight//flats event//flats elite//flats rest//flats horde//stairs fight/appointment/stairs elite//stairs skirmish//stairs fight/silence/stairs rest_boss//stairs boss//stairs
+t4 s05 walk [flats vent] : skirmish//flats skirmish/audit/flats fight//flats event//flats elite//flats rest//flats horde//vent skirmish//vent elite//vent fight//vent rest_boss//vent boss//vent
 t4 s06 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t4 s06 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=elite}
 t4 s06 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
@@ -2102,9 +2102,9 @@ t4 s06 r10 {decree= fork_after=0 ordinal=9 second_half=1 type=horde}
 t4 s06 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t4 s06 r12 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t4 s06 size=12 forks=[6] skirmishes_out=0 first=stairs mean=585.000
-t4 s06 walk [stairs flats] : skirmish//stairs elite//stairs skirmish/overtime/stairs event//stairs fight/appointment/stairs rest//stairs elite//flats fight/audit/flats elite//flats horde//flats rest_boss//flats boss//flats
-t4 s06 walk [stairs stairs] : skirmish//stairs elite//stairs skirmish/overtime/stairs event//stairs fight/appointment/stairs rest//stairs skirmish//stairs elite//stairs fight/audit/stairs fight//stairs horde//stairs rest_boss//stairs boss//stairs
-t4 s06 walk [stairs vent] : skirmish//stairs elite//stairs skirmish/overtime/stairs event//stairs fight/appointment/stairs rest//stairs elite//vent fight//vent skirmish//vent horde//vent rest_boss//vent boss//vent
+t4 s06 walk [stairs flats] : skirmish//stairs elite//stairs skirmish/appointment/stairs event//stairs fight/duty/stairs rest//stairs elite//flats fight//flats elite//flats horde/audit/flats rest_boss//flats boss//flats
+t4 s06 walk [stairs stairs] : skirmish//stairs elite//stairs skirmish/appointment/stairs event//stairs fight/duty/stairs rest//stairs skirmish//stairs elite//stairs fight//stairs fight//stairs horde/audit/stairs rest_boss//stairs boss//stairs
+t4 s06 walk [stairs vent] : skirmish//stairs elite//stairs skirmish/appointment/stairs event//stairs fight/duty/stairs rest//stairs elite//vent fight//vent skirmish//vent horde//vent rest_boss//vent boss//vent
 t4 s07 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t4 s07 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=elite}
 t4 s07 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -2118,9 +2118,9 @@ t4 s07 r10 {decree= fork_after=0 ordinal=9 second_half=1 type=horde}
 t4 s07 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t4 s07 r12 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t4 s07 size=12 forks=[6] skirmishes_out=0 first=stairs mean=622.500
-t4 s07 walk [stairs flats] : fight//stairs elite//stairs fight/overtime/stairs fight//stairs fight/appointment/stairs rest//stairs event//flats elite//flats skirmish//flats horde/audit/flats rest_boss//flats boss//flats
-t4 s07 walk [stairs stairs] : fight//stairs elite//stairs fight/overtime/stairs fight//stairs fight/appointment/stairs rest//stairs skirmish//stairs event//stairs elite//stairs skirmish//stairs horde/audit/stairs rest_boss//stairs boss//stairs
-t4 s07 walk [stairs vent] : fight//stairs elite//stairs fight/overtime/stairs fight//stairs fight/appointment/stairs rest//stairs event//vent elite//vent horde//vent rest_boss//vent boss//vent
+t4 s07 walk [stairs flats] : fight//stairs elite//stairs fight/rush/stairs fight//stairs fight/duty/stairs rest//stairs event//flats elite//flats skirmish/overtime/flats horde//flats rest_boss//flats boss//flats
+t4 s07 walk [stairs stairs] : fight//stairs elite//stairs fight/rush/stairs fight//stairs fight/duty/stairs rest//stairs skirmish//stairs event//stairs elite//stairs skirmish/overtime/stairs horde//stairs rest_boss//stairs boss//stairs
+t4 s07 walk [stairs vent] : fight//stairs elite//stairs fight/rush/stairs fight//stairs fight/duty/stairs rest//stairs event//vent elite//vent horde//vent rest_boss//vent boss//vent
 t4 s08 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t4 s08 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=fight}
 t4 s08 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -2134,9 +2134,9 @@ t4 s08 r10 {decree= fork_after=0 ordinal=9 second_half=1 type=fight}
 t4 s08 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t4 s08 r12 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t4 s08 size=12 forks=[6] skirmishes_out=0 first=stairs mean=622.500
-t4 s08 walk [stairs flats] : skirmish//stairs fight//stairs fight/rush/stairs elite//stairs fight/appointment/stairs rest//stairs elite//flats horde/overtime/flats event//flats elite//flats rest_boss//flats boss//flats
-t4 s08 walk [stairs stairs] : skirmish//stairs fight//stairs fight/rush/stairs elite//stairs fight/appointment/stairs rest//stairs elite//stairs skirmish//stairs horde/overtime/stairs event//stairs fight//stairs rest_boss//stairs boss//stairs
-t4 s08 walk [stairs vent] : skirmish//stairs fight//stairs fight/rush/stairs elite//stairs fight/appointment/stairs rest//stairs elite//vent horde//vent event//vent skirmish//vent rest_boss//vent boss//vent
+t4 s08 walk [stairs flats] : skirmish//stairs fight/silence/stairs fight//stairs elite//stairs fight/appointment/stairs rest//stairs elite//flats horde/audit/flats event//flats elite//flats rest_boss//flats boss//flats
+t4 s08 walk [stairs stairs] : skirmish//stairs fight/silence/stairs fight//stairs elite//stairs fight/appointment/stairs rest//stairs elite//stairs skirmish//stairs horde/audit/stairs event//stairs fight//stairs rest_boss//stairs boss//stairs
+t4 s08 walk [stairs vent] : skirmish//stairs fight/silence/stairs fight//stairs elite//stairs fight/appointment/stairs rest//stairs elite//vent horde//vent event//vent skirmish//vent rest_boss//vent boss//vent
 t4 s09 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t4 s09 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=fight}
 t4 s09 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
@@ -2150,9 +2150,9 @@ t4 s09 r10 {decree= fork_after=0 ordinal=9 second_half=1 type=event}
 t4 s09 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t4 s09 r12 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t4 s09 size=12 forks=[6] skirmishes_out=0 first=flats mean=622.500
-t4 s09 walk [flats flats] : fight//flats fight//flats skirmish/audit/flats elite//flats fight/silence/flats rest//flats horde/overtime/flats fight//flats elite//flats event//flats rest_boss//flats boss//flats
-t4 s09 walk [flats stairs] : fight//flats fight//flats skirmish/audit/flats elite//flats fight/silence/flats rest//flats horde/overtime/stairs fight//stairs elite//stairs skirmish//stairs event//stairs rest_boss//stairs boss//stairs
-t4 s09 walk [flats vent] : fight//flats fight//flats skirmish/audit/flats elite//flats fight/silence/flats rest//flats horde//vent skirmish//vent elite//vent event//vent rest_boss//vent boss//vent
+t4 s09 walk [flats flats] : fight//flats fight//flats skirmish/appointment/flats elite//flats fight/audit/flats rest//flats horde//flats fight/rush/flats elite//flats event//flats rest_boss//flats boss//flats
+t4 s09 walk [flats stairs] : fight//flats fight//flats skirmish/appointment/flats elite//flats fight/audit/flats rest//flats horde//stairs fight/rush/stairs elite//stairs skirmish//stairs event//stairs rest_boss//stairs boss//stairs
+t4 s09 walk [flats vent] : fight//flats fight//flats skirmish/appointment/flats elite//flats fight/audit/flats rest//flats horde//vent skirmish//vent elite//vent event//vent rest_boss//vent boss//vent
 t4 s10 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t4 s10 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=fight}
 t4 s10 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
@@ -2166,9 +2166,9 @@ t4 s10 r10 {decree= fork_after=0 ordinal=9 second_half=1 type=elite}
 t4 s10 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t4 s10 r12 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t4 s10 size=12 forks=[6] skirmishes_out=0 first=flats mean=622.500
-t4 s10 walk [flats flats] : fight//flats fight//flats skirmish/appointment/flats event//flats fight/audit/flats rest//flats elite//flats fight//flats horde/overtime/flats elite//flats rest_boss//flats boss//flats
-t4 s10 walk [flats stairs] : fight//flats fight//flats skirmish/appointment/flats event//flats fight/audit/flats rest//flats elite//stairs fight//stairs skirmish//stairs horde/overtime/stairs elite//stairs rest_boss//stairs boss//stairs
-t4 s10 walk [flats vent] : fight//flats fight//flats skirmish/appointment/flats event//flats fight/audit/flats rest//flats elite//vent skirmish//vent horde//vent elite//vent rest_boss//vent boss//vent
+t4 s10 walk [flats flats] : fight//flats fight//flats skirmish/audit/flats event//flats fight/appointment/flats rest//flats elite//flats fight//flats horde/overtime/flats elite//flats rest_boss//flats boss//flats
+t4 s10 walk [flats stairs] : fight//flats fight//flats skirmish/audit/flats event//flats fight/appointment/flats rest//flats elite//stairs fight//stairs skirmish//stairs horde/overtime/stairs elite//stairs rest_boss//stairs boss//stairs
+t4 s10 walk [flats vent] : fight//flats fight//flats skirmish/audit/flats event//flats fight/appointment/flats rest//flats elite//vent skirmish//vent horde//vent elite//vent rest_boss//vent boss//vent
 t4 s11 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t4 s11 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=elite}
 t4 s11 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
@@ -2182,9 +2182,9 @@ t4 s11 r10 {decree= fork_after=0 ordinal=9 second_half=1 type=elite}
 t4 s11 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t4 s11 r12 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t4 s11 size=12 forks=[6] skirmishes_out=0 first=flats mean=622.500
-t4 s11 walk [flats flats] : fight//flats elite//flats skirmish//flats fight/audit/flats fight//flats rest//flats horde/overtime/flats event//flats fight/rush/flats elite//flats rest_boss//flats boss//flats
-t4 s11 walk [flats stairs] : fight//flats elite//flats skirmish//flats fight/audit/flats fight//flats rest//flats horde/overtime/stairs skirmish//stairs event//stairs fight/rush/stairs elite//stairs rest_boss//stairs boss//stairs
-t4 s11 walk [flats vent] : fight//flats elite//flats skirmish//flats fight/audit/flats fight//flats rest//flats horde//vent event//vent skirmish//vent elite//vent rest_boss//vent boss//vent
+t4 s11 walk [flats flats] : fight//flats elite//flats skirmish/audit/flats fight//flats fight/appointment/flats rest//flats horde/duty/flats event//flats fight//flats elite//flats rest_boss//flats boss//flats
+t4 s11 walk [flats stairs] : fight//flats elite//flats skirmish/audit/flats fight//flats fight/appointment/flats rest//flats horde/duty/stairs skirmish//stairs event//stairs fight//stairs elite//stairs rest_boss//stairs boss//stairs
+t4 s11 walk [flats vent] : fight//flats elite//flats skirmish/audit/flats fight//flats fight/appointment/flats rest//flats horde//vent event//vent skirmish//vent elite//vent rest_boss//vent boss//vent
 t4 s12 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t4 s12 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=skirmish}
 t4 s12 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -2198,9 +2198,9 @@ t4 s12 r10 {decree= fork_after=0 ordinal=9 second_half=1 type=horde}
 t4 s12 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t4 s12 r12 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t4 s12 size=12 forks=[6] skirmishes_out=0 first=stairs mean=622.500
-t4 s12 walk [stairs flats] : fight//stairs skirmish/appointment/stairs fight//stairs elite//stairs event//stairs rest//stairs fight/silence/flats elite//flats fight//flats horde/audit/flats rest_boss//flats boss//flats
-t4 s12 walk [stairs stairs] : fight//stairs skirmish/appointment/stairs fight//stairs elite//stairs event//stairs rest//stairs fight/silence/stairs elite//stairs skirmish//stairs fight//stairs horde/audit/stairs rest_boss//stairs boss//stairs
-t4 s12 walk [stairs vent] : fight//stairs skirmish/appointment/stairs fight//stairs elite//stairs event//stairs rest//stairs skirmish//vent elite//vent fight//vent horde//vent rest_boss//vent boss//vent
+t4 s12 walk [stairs flats] : fight//stairs skirmish//stairs fight/appointment/stairs elite//stairs event//stairs rest//stairs fight/silence/flats elite//flats fight//flats horde/overtime/flats rest_boss//flats boss//flats
+t4 s12 walk [stairs stairs] : fight//stairs skirmish//stairs fight/appointment/stairs elite//stairs event//stairs rest//stairs fight/silence/stairs elite//stairs skirmish//stairs fight//stairs horde/overtime/stairs rest_boss//stairs boss//stairs
+t4 s12 walk [stairs vent] : fight//stairs skirmish//stairs fight/appointment/stairs elite//stairs event//stairs rest//stairs skirmish//vent elite//vent fight//vent horde//vent rest_boss//vent boss//vent
 t4 s13 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t4 s13 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=skirmish}
 t4 s13 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -2214,9 +2214,9 @@ t4 s13 r10 {decree= fork_after=0 ordinal=9 second_half=1 type=horde}
 t4 s13 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t4 s13 r12 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t4 s13 size=12 forks=[6] skirmishes_out=0 first=flats mean=622.500
-t4 s13 walk [flats flats] : fight//flats skirmish/appointment/flats fight//flats fight//flats fight/silence/flats rest//flats elite//flats event//flats elite//flats horde/audit/flats rest_boss//flats boss//flats
-t4 s13 walk [flats stairs] : fight//flats skirmish/appointment/flats fight//flats fight//flats fight/silence/flats rest//flats elite//stairs skirmish//stairs event//stairs elite//stairs horde/audit/stairs rest_boss//stairs boss//stairs
-t4 s13 walk [flats vent] : fight//flats skirmish/appointment/flats fight//flats fight//flats fight/silence/flats rest//flats elite//vent event//vent elite//vent horde//vent rest_boss//vent boss//vent
+t4 s13 walk [flats flats] : fight//flats skirmish//flats fight/audit/flats fight//flats fight/overtime/flats rest//flats elite//flats event//flats elite//flats horde/duty/flats rest_boss//flats boss//flats
+t4 s13 walk [flats stairs] : fight//flats skirmish//flats fight/audit/flats fight//flats fight/overtime/flats rest//flats elite//stairs skirmish//stairs event//stairs elite//stairs horde/duty/stairs rest_boss//stairs boss//stairs
+t4 s13 walk [flats vent] : fight//flats skirmish//flats fight/audit/flats fight//flats fight/overtime/flats rest//flats elite//vent event//vent elite//vent horde//vent rest_boss//vent boss//vent
 t4 s14 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t4 s14 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=fight}
 t4 s14 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -2230,9 +2230,9 @@ t4 s14 r10 {decree= fork_after=0 ordinal=9 second_half=1 type=fight}
 t4 s14 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t4 s14 r12 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t4 s14 size=12 forks=[6] skirmishes_out=0 first=stairs mean=622.500
-t4 s14 walk [stairs flats] : skirmish//stairs fight//stairs fight/appointment/stairs elite//stairs fight/rush/stairs rest//stairs event//flats elite//flats horde/overtime/flats elite//flats rest_boss//flats boss//flats
-t4 s14 walk [stairs stairs] : skirmish//stairs fight//stairs fight/appointment/stairs elite//stairs fight/rush/stairs rest//stairs event//stairs elite//stairs horde/overtime/stairs skirmish//stairs fight//stairs rest_boss//stairs boss//stairs
-t4 s14 walk [stairs vent] : skirmish//stairs fight//stairs fight/appointment/stairs elite//stairs fight/rush/stairs rest//stairs event//vent elite//vent horde//vent skirmish//vent rest_boss//vent boss//vent
+t4 s14 walk [stairs flats] : skirmish//stairs fight//stairs fight/appointment/stairs elite//stairs fight/duty/stairs rest//stairs event//flats elite//flats horde/overtime/flats elite//flats rest_boss//flats boss//flats
+t4 s14 walk [stairs stairs] : skirmish//stairs fight//stairs fight/appointment/stairs elite//stairs fight/duty/stairs rest//stairs event//stairs elite//stairs horde/overtime/stairs skirmish//stairs fight//stairs rest_boss//stairs boss//stairs
+t4 s14 walk [stairs vent] : skirmish//stairs fight//stairs fight/appointment/stairs elite//stairs fight/duty/stairs rest//stairs event//vent elite//vent horde//vent skirmish//vent rest_boss//vent boss//vent
 t4 s15 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t4 s15 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=fight}
 t4 s15 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -2246,9 +2246,9 @@ t4 s15 r10 {decree= fork_after=0 ordinal=9 second_half=1 type=elite}
 t4 s15 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t4 s15 r12 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t4 s15 size=12 forks=[6] skirmishes_out=0 first=stairs mean=622.500
-t4 s15 walk [stairs flats] : skirmish//stairs fight//stairs fight/silence/stairs event//stairs elite//stairs rest//stairs elite//flats horde//flats fight/audit/flats elite//flats rest_boss//flats boss//flats
-t4 s15 walk [stairs stairs] : skirmish//stairs fight//stairs fight/silence/stairs event//stairs elite//stairs rest//stairs skirmish//stairs fight/overtime/stairs horde//stairs fight/audit/stairs elite//stairs rest_boss//stairs boss//stairs
-t4 s15 walk [stairs vent] : skirmish//stairs fight//stairs fight/silence/stairs event//stairs elite//stairs rest//stairs skirmish//vent horde//vent fight//vent elite//vent rest_boss//vent boss//vent
+t4 s15 walk [stairs flats] : skirmish//stairs fight/audit/stairs fight//stairs event//stairs elite//stairs rest//stairs elite//flats horde//flats fight/duty/flats elite//flats rest_boss//flats boss//flats
+t4 s15 walk [stairs stairs] : skirmish//stairs fight/audit/stairs fight//stairs event//stairs elite//stairs rest//stairs skirmish//stairs fight/rush/stairs horde//stairs fight/duty/stairs elite//stairs rest_boss//stairs boss//stairs
+t4 s15 walk [stairs vent] : skirmish//stairs fight/audit/stairs fight//stairs event//stairs elite//stairs rest//stairs skirmish//vent horde//vent fight//vent elite//vent rest_boss//vent boss//vent
 t4 s16 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t4 s16 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=fight}
 t4 s16 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
@@ -2262,9 +2262,9 @@ t4 s16 r10 {decree= fork_after=0 ordinal=9 second_half=1 type=fight}
 t4 s16 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t4 s16 r12 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t4 s16 size=12 forks=[6] skirmishes_out=0 first=flats mean=585.000
-t4 s16 walk [flats flats] : skirmish//flats fight/silence/flats skirmish//flats event//flats elite//flats rest//flats elite//flats fight/audit/flats horde//flats elite//flats rest_boss//flats boss//flats
-t4 s16 walk [flats stairs] : skirmish//flats fight/silence/flats skirmish//flats event//flats elite//flats rest//flats elite//stairs fight/audit/stairs skirmish//stairs horde//stairs fight/overtime/stairs rest_boss//stairs boss//stairs
-t4 s16 walk [flats vent] : skirmish//flats fight/silence/flats skirmish//flats event//flats elite//flats rest//flats elite//vent fight//vent horde//vent skirmish//vent rest_boss//vent boss//vent
+t4 s16 walk [flats flats] : skirmish//flats fight/rush/flats skirmish//flats event//flats elite//flats rest//flats elite//flats fight/audit/flats horde//flats elite//flats rest_boss//flats boss//flats
+t4 s16 walk [flats stairs] : skirmish//flats fight/rush/flats skirmish//flats event//flats elite//flats rest//flats elite//stairs fight/audit/stairs skirmish//stairs horde//stairs fight/overtime/stairs rest_boss//stairs boss//stairs
+t4 s16 walk [flats vent] : skirmish//flats fight/rush/flats skirmish//flats event//flats elite//flats rest//flats elite//vent fight//vent horde//vent skirmish//vent rest_boss//vent boss//vent
 t4 s17 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t4 s17 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=fight}
 t4 s17 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=elite}
@@ -2278,9 +2278,9 @@ t4 s17 r10 {decree= fork_after=0 ordinal=9 second_half=1 type=fight}
 t4 s17 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t4 s17 r12 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t4 s17 size=12 forks=[6] skirmishes_out=0 first=flats mean=622.500
-t4 s17 walk [flats flats] : skirmish//flats fight/audit/flats elite//flats fight/appointment/flats elite//flats rest//flats event//flats elite//flats horde//flats fight/silence/flats rest_boss//flats boss//flats
-t4 s17 walk [flats stairs] : skirmish//flats fight/audit/flats elite//flats fight/appointment/flats elite//flats rest//flats event//stairs fight//stairs horde//stairs skirmish//stairs fight/silence/stairs rest_boss//stairs boss//stairs
-t4 s17 walk [flats vent] : skirmish//flats fight/audit/flats elite//flats fight/appointment/flats elite//flats rest//flats event//vent skirmish//vent horde//vent fight//vent rest_boss//vent boss//vent
+t4 s17 walk [flats flats] : skirmish//flats fight/appointment/flats elite//flats fight/audit/flats elite//flats rest//flats event//flats elite//flats horde/duty/flats fight//flats rest_boss//flats boss//flats
+t4 s17 walk [flats stairs] : skirmish//flats fight/appointment/flats elite//flats fight/audit/flats elite//flats rest//flats event//stairs fight//stairs horde/duty/stairs skirmish//stairs fight//stairs rest_boss//stairs boss//stairs
+t4 s17 walk [flats vent] : skirmish//flats fight/appointment/flats elite//flats fight/audit/flats elite//flats rest//flats event//vent skirmish//vent horde//vent fight//vent rest_boss//vent boss//vent
 t4 s18 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t4 s18 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=fight}
 t4 s18 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
@@ -2294,9 +2294,9 @@ t4 s18 r10 {decree= fork_after=0 ordinal=9 second_half=1 type=fight}
 t4 s18 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t4 s18 r12 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t4 s18 size=12 forks=[6] skirmishes_out=0 first=stairs mean=622.500
-t4 s18 walk [stairs flats] : fight//stairs fight/audit/stairs skirmish//stairs elite//stairs event//stairs rest//stairs elite//flats fight/overtime/flats horde//flats elite//flats rest_boss//flats boss//flats
-t4 s18 walk [stairs stairs] : fight//stairs fight/audit/stairs skirmish//stairs elite//stairs event//stairs rest//stairs elite//stairs fight/overtime/stairs skirmish//stairs horde//stairs fight/appointment/stairs rest_boss//stairs boss//stairs
-t4 s18 walk [stairs vent] : fight//stairs fight/audit/stairs skirmish//stairs elite//stairs event//stairs rest//stairs elite//vent fight//vent horde//vent skirmish//vent rest_boss//vent boss//vent
+t4 s18 walk [stairs flats] : fight//stairs fight//stairs skirmish/overtime/stairs elite//stairs event//stairs rest//stairs elite//flats fight/rush/flats horde//flats elite//flats rest_boss//flats boss//flats
+t4 s18 walk [stairs stairs] : fight//stairs fight//stairs skirmish/overtime/stairs elite//stairs event//stairs rest//stairs elite//stairs fight/rush/stairs skirmish//stairs horde//stairs fight/audit/stairs rest_boss//stairs boss//stairs
+t4 s18 walk [stairs vent] : fight//stairs fight//stairs skirmish/overtime/stairs elite//stairs event//stairs rest//stairs elite//vent fight//vent horde//vent skirmish//vent rest_boss//vent boss//vent
 t4 s19 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t4 s19 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=elite}
 t4 s19 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -2310,9 +2310,9 @@ t4 s19 r10 {decree= fork_after=0 ordinal=9 second_half=1 type=fight}
 t4 s19 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t4 s19 r12 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t4 s19 size=12 forks=[6] skirmishes_out=0 first=flats mean=622.500
-t4 s19 walk [flats flats] : skirmish//flats elite//flats fight/appointment/flats elite//flats fight/rush/flats rest//flats elite//flats event//flats horde/overtime/flats fight//flats rest_boss//flats boss//flats
-t4 s19 walk [flats stairs] : skirmish//flats elite//flats fight/appointment/flats elite//flats fight/rush/flats rest//flats fight//stairs event//stairs skirmish//stairs horde/overtime/stairs fight//stairs rest_boss//stairs boss//stairs
-t4 s19 walk [flats vent] : skirmish//flats elite//flats fight/appointment/flats elite//flats fight/rush/flats rest//flats fight//vent event//vent horde//vent skirmish//vent rest_boss//vent boss//vent
+t4 s19 walk [flats flats] : skirmish//flats elite//flats fight/silence/flats elite//flats fight/rush/flats rest//flats elite//flats event//flats horde/duty/flats fight//flats rest_boss//flats boss//flats
+t4 s19 walk [flats stairs] : skirmish//flats elite//flats fight/silence/flats elite//flats fight/rush/flats rest//flats fight//stairs event//stairs skirmish//stairs horde/duty/stairs fight//stairs rest_boss//stairs boss//stairs
+t4 s19 walk [flats vent] : skirmish//flats elite//flats fight/silence/flats elite//flats fight/rush/flats rest//flats fight//vent event//vent horde//vent skirmish//vent rest_boss//vent boss//vent
 t4 s20 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t4 s20 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=fight}
 t4 s20 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=elite}
@@ -2326,9 +2326,9 @@ t4 s20 r10 {decree= fork_after=0 ordinal=9 second_half=1 type=event}
 t4 s20 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t4 s20 r12 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t4 s20 size=12 forks=[6] skirmishes_out=0 first=stairs mean=622.500
-t4 s20 walk [stairs flats] : skirmish//stairs fight/silence/stairs elite//stairs fight//stairs fight/rush/stairs rest//stairs elite//flats horde/overtime/flats elite//flats event//flats rest_boss//flats boss//flats
-t4 s20 walk [stairs stairs] : skirmish//stairs fight/silence/stairs elite//stairs fight//stairs fight/rush/stairs rest//stairs elite//stairs skirmish//stairs horde/overtime/stairs fight//stairs event//stairs rest_boss//stairs boss//stairs
-t4 s20 walk [stairs vent] : skirmish//stairs fight/silence/stairs elite//stairs fight//stairs fight/rush/stairs rest//stairs elite//vent horde//vent skirmish//vent event//vent rest_boss//vent boss//vent
+t4 s20 walk [stairs flats] : skirmish//stairs fight/silence/stairs elite//stairs fight/audit/stairs fight//stairs rest//stairs elite//flats horde/duty/flats elite//flats event//flats rest_boss//flats boss//flats
+t4 s20 walk [stairs stairs] : skirmish//stairs fight/silence/stairs elite//stairs fight/audit/stairs fight//stairs rest//stairs elite//stairs skirmish//stairs horde/duty/stairs fight//stairs event//stairs rest_boss//stairs boss//stairs
+t4 s20 walk [stairs vent] : skirmish//stairs fight/silence/stairs elite//stairs fight/audit/stairs fight//stairs rest//stairs elite//vent horde//vent skirmish//vent event//vent rest_boss//vent boss//vent
 t4 s21 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t4 s21 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=fight}
 t4 s21 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=elite}
@@ -2342,9 +2342,9 @@ t4 s21 r10 {decree= fork_after=0 ordinal=9 second_half=1 type=event}
 t4 s21 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t4 s21 r12 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t4 s21 size=12 forks=[6] skirmishes_out=0 first=flats mean=622.500
-t4 s21 walk [flats flats] : skirmish//flats fight/appointment/flats elite//flats fight/rush/flats horde//flats rest//flats elite//flats fight/silence/flats elite//flats event//flats rest_boss//flats boss//flats
-t4 s21 walk [flats stairs] : skirmish//flats fight/appointment/flats elite//flats fight/rush/flats horde//flats rest//flats fight//stairs fight/silence/stairs elite//stairs skirmish//stairs event//stairs rest_boss//stairs boss//stairs
-t4 s21 walk [flats vent] : skirmish//flats fight/appointment/flats elite//flats fight/rush/flats horde//flats rest//flats fight//vent skirmish//vent elite//vent event//vent rest_boss//vent boss//vent
+t4 s21 walk [flats flats] : skirmish//flats fight/audit/flats elite//flats fight//flats horde/overtime/flats rest//flats elite//flats fight/appointment/flats elite//flats event//flats rest_boss//flats boss//flats
+t4 s21 walk [flats stairs] : skirmish//flats fight/audit/flats elite//flats fight//flats horde/overtime/flats rest//flats fight//stairs fight/appointment/stairs elite//stairs skirmish//stairs event//stairs rest_boss//stairs boss//stairs
+t4 s21 walk [flats vent] : skirmish//flats fight/audit/flats elite//flats fight//flats horde/overtime/flats rest//flats fight//vent skirmish//vent elite//vent event//vent rest_boss//vent boss//vent
 t4 s22 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t4 s22 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=skirmish}
 t4 s22 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -2374,9 +2374,9 @@ t4 s23 r10 {decree= fork_after=0 ordinal=9 second_half=1 type=elite}
 t4 s23 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t4 s23 r12 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t4 s23 size=12 forks=[6] skirmishes_out=0 first=flats mean=622.500
-t4 s23 walk [flats flats] : fight//flats skirmish/appointment/flats elite//flats fight//flats horde/overtime/flats rest//flats elite//flats event//flats fight/silence/flats elite//flats rest_boss//flats boss//flats
-t4 s23 walk [flats stairs] : fight//flats skirmish/appointment/flats elite//flats fight//flats horde/overtime/flats rest//flats fight//stairs event//stairs fight/silence/stairs skirmish//stairs elite//stairs rest_boss//stairs boss//stairs
-t4 s23 walk [flats vent] : fight//flats skirmish/appointment/flats elite//flats fight//flats horde/overtime/flats rest//flats fight//vent event//vent skirmish//vent elite//vent rest_boss//vent boss//vent
+t4 s23 walk [flats flats] : fight//flats skirmish/audit/flats elite//flats fight//flats horde/overtime/flats rest//flats elite//flats event//flats fight/appointment/flats elite//flats rest_boss//flats boss//flats
+t4 s23 walk [flats stairs] : fight//flats skirmish/audit/flats elite//flats fight//flats horde/overtime/flats rest//flats fight//stairs event//stairs fight/appointment/stairs skirmish//stairs elite//stairs rest_boss//stairs boss//stairs
+t4 s23 walk [flats vent] : fight//flats skirmish/audit/flats elite//flats fight//flats horde/overtime/flats rest//flats fight//vent event//vent skirmish//vent elite//vent rest_boss//vent boss//vent
 t4 s24 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t4 s24 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=fight}
 t4 s24 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=skirmish}
@@ -2390,9 +2390,9 @@ t4 s24 r10 {decree= fork_after=0 ordinal=9 second_half=1 type=event}
 t4 s24 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t4 s24 r12 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t4 s24 size=12 forks=[6] skirmishes_out=0 first=stairs mean=622.500
-t4 s24 walk [stairs flats] : fight//stairs fight/rush/stairs skirmish//stairs fight/overtime/stairs elite//stairs rest//stairs fight/silence/flats elite//flats horde//flats event//flats rest_boss//flats boss//flats
-t4 s24 walk [stairs stairs] : fight//stairs fight/rush/stairs skirmish//stairs fight/overtime/stairs elite//stairs rest//stairs fight/silence/stairs skirmish//stairs elite//stairs horde//stairs event//stairs rest_boss//stairs boss//stairs
-t4 s24 walk [stairs vent] : fight//stairs fight/rush/stairs skirmish//stairs fight/overtime/stairs elite//stairs rest//stairs skirmish//vent elite//vent horde//vent event//vent rest_boss//vent boss//vent
+t4 s24 walk [stairs flats] : fight//stairs fight/silence/stairs skirmish//stairs fight/overtime/stairs elite//stairs rest//stairs fight//flats elite//flats horde/duty/flats event//flats rest_boss//flats boss//flats
+t4 s24 walk [stairs stairs] : fight//stairs fight/silence/stairs skirmish//stairs fight/overtime/stairs elite//stairs rest//stairs fight//stairs skirmish//stairs elite//stairs horde/duty/stairs event//stairs rest_boss//stairs boss//stairs
+t4 s24 walk [stairs vent] : fight//stairs fight/silence/stairs skirmish//stairs fight/overtime/stairs elite//stairs rest//stairs skirmish//vent elite//vent horde//vent event//vent rest_boss//vent boss//vent
 t4 s25 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t4 s25 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=fight}
 t4 s25 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=elite}
@@ -2406,9 +2406,9 @@ t4 s25 r10 {decree= fork_after=0 ordinal=9 second_half=1 type=elite}
 t4 s25 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t4 s25 r12 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t4 s25 size=12 forks=[6] skirmishes_out=0 first=stairs mean=622.500
-t4 s25 walk [stairs flats] : fight//stairs fight/appointment/stairs elite//stairs event//stairs fight/overtime/stairs rest//stairs skirmish/silence/flats elite//flats horde//flats elite//flats rest_boss//flats boss//flats
-t4 s25 walk [stairs stairs] : fight//stairs fight/appointment/stairs elite//stairs event//stairs fight/overtime/stairs rest//stairs skirmish/silence/stairs skirmish//stairs fight//stairs horde//stairs elite//stairs rest_boss//stairs boss//stairs
-t4 s25 walk [stairs vent] : fight//stairs fight/appointment/stairs elite//stairs event//stairs fight/overtime/stairs rest//stairs fight//vent horde//vent elite//vent rest_boss//vent boss//vent
+t4 s25 walk [stairs flats] : fight//stairs fight/appointment/stairs elite//stairs event//stairs fight/audit/stairs rest//stairs elite//flats fight//flats horde/overtime/flats elite//flats rest_boss//flats boss//flats
+t4 s25 walk [stairs stairs] : fight//stairs fight/appointment/stairs elite//stairs event//stairs fight/audit/stairs rest//stairs skirmish//stairs skirmish//stairs fight//stairs horde/overtime/stairs elite//stairs rest_boss//stairs boss//stairs
+t4 s25 walk [stairs vent] : fight//stairs fight/appointment/stairs elite//stairs event//stairs fight/audit/stairs rest//stairs fight//vent horde//vent elite//vent rest_boss//vent boss//vent
 t4 s26 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t4 s26 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=elite}
 t4 s26 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -2422,9 +2422,9 @@ t4 s26 r10 {decree= fork_after=0 ordinal=9 second_half=1 type=skirmish}
 t4 s26 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t4 s26 r12 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t4 s26 size=12 forks=[6] skirmishes_out=0 first=stairs mean=622.500
-t4 s26 walk [stairs flats] : fight//stairs elite//stairs fight/silence/stairs elite//stairs event//stairs rest//stairs elite//flats fight/appointment/flats horde//flats skirmish/overtime/flats rest_boss//flats boss//flats
-t4 s26 walk [stairs stairs] : fight//stairs elite//stairs fight/silence/stairs elite//stairs event//stairs rest//stairs fight//stairs fight/appointment/stairs horde//stairs skirmish//stairs skirmish/overtime/stairs rest_boss//stairs boss//stairs
-t4 s26 walk [stairs vent] : fight//stairs elite//stairs fight/silence/stairs elite//stairs event//stairs rest//stairs fight//vent fight//vent horde//vent rest_boss//vent boss//vent
+t4 s26 walk [stairs flats] : fight//stairs elite//stairs fight/overtime/stairs elite//stairs event//stairs rest//stairs elite//flats fight/silence/flats horde//flats skirmish/appointment/flats rest_boss//flats boss//flats
+t4 s26 walk [stairs stairs] : fight//stairs elite//stairs fight/overtime/stairs elite//stairs event//stairs rest//stairs fight//stairs fight/silence/stairs horde//stairs skirmish//stairs skirmish/appointment/stairs rest_boss//stairs boss//stairs
+t4 s26 walk [stairs vent] : fight//stairs elite//stairs fight/overtime/stairs elite//stairs event//stairs rest//stairs fight//vent fight//vent horde//vent rest_boss//vent boss//vent
 t4 s27 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t4 s27 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=fight}
 t4 s27 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -2438,9 +2438,9 @@ t4 s27 r10 {decree= fork_after=0 ordinal=9 second_half=1 type=elite}
 t4 s27 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t4 s27 r12 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t4 s27 size=12 forks=[6] skirmishes_out=0 first=flats mean=622.500
-t4 s27 walk [flats flats] : fight//flats fight/overtime/flats fight//flats elite//flats event//flats rest//flats elite//flats horde//flats skirmish/rush/flats elite//flats rest_boss//flats boss//flats
-t4 s27 walk [flats stairs] : fight//flats fight/overtime/flats fight//flats elite//flats event//flats rest//flats fight/silence/stairs horde//stairs skirmish/rush/stairs skirmish//stairs elite//stairs rest_boss//stairs boss//stairs
-t4 s27 walk [flats vent] : fight//flats fight/overtime/flats fight//flats elite//flats event//flats rest//flats fight//vent horde//vent elite//vent rest_boss//vent boss//vent
+t4 s27 walk [flats flats] : fight//flats fight//flats fight/appointment/flats elite//flats event//flats rest//flats elite//flats horde//flats skirmish/rush/flats elite//flats rest_boss//flats boss//flats
+t4 s27 walk [flats stairs] : fight//flats fight//flats fight/appointment/flats elite//flats event//flats rest//flats fight/audit/stairs horde//stairs skirmish/rush/stairs skirmish//stairs elite//stairs rest_boss//stairs boss//stairs
+t4 s27 walk [flats vent] : fight//flats fight//flats fight/appointment/flats elite//flats event//flats rest//flats fight//vent horde//vent elite//vent rest_boss//vent boss//vent
 t4 s28 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t4 s28 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=fight}
 t4 s28 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=elite}
@@ -2454,9 +2454,9 @@ t4 s28 r10 {decree= fork_after=0 ordinal=9 second_half=1 type=fight}
 t4 s28 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t4 s28 r12 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t4 s28 size=12 forks=[6] skirmishes_out=0 first=flats mean=622.500
-t4 s28 walk [flats flats] : fight//flats fight/rush/flats elite//flats event//flats fight/overtime/flats rest//flats elite//flats skirmish//flats horde/audit/flats elite//flats rest_boss//flats boss//flats
-t4 s28 walk [flats stairs] : fight//flats fight/rush/flats elite//flats event//flats fight/overtime/flats rest//flats elite//stairs skirmish//stairs skirmish//stairs horde/audit/stairs fight//stairs rest_boss//stairs boss//stairs
-t4 s28 walk [flats vent] : fight//flats fight/rush/flats elite//flats event//flats fight/overtime/flats rest//flats elite//vent horde//vent fight//vent rest_boss//vent boss//vent
+t4 s28 walk [flats flats] : fight//flats fight/audit/flats elite//flats event//flats fight/duty/flats rest//flats elite//flats skirmish//flats horde/overtime/flats elite//flats rest_boss//flats boss//flats
+t4 s28 walk [flats stairs] : fight//flats fight/audit/flats elite//flats event//flats fight/duty/flats rest//flats elite//stairs skirmish//stairs skirmish//stairs horde/overtime/stairs fight//stairs rest_boss//stairs boss//stairs
+t4 s28 walk [flats vent] : fight//flats fight/audit/flats elite//flats event//flats fight/duty/flats rest//flats elite//vent horde//vent fight//vent rest_boss//vent boss//vent
 t4 s29 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=fight}
 t4 s29 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=skirmish}
 t4 s29 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=fight}
@@ -2470,9 +2470,9 @@ t4 s29 r10 {decree= fork_after=0 ordinal=9 second_half=1 type=fight}
 t4 s29 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t4 s29 r12 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t4 s29 size=12 forks=[6] skirmishes_out=0 first=stairs mean=622.500
-t4 s29 walk [stairs flats] : fight//stairs skirmish//stairs fight/silence/stairs event//stairs elite//stairs rest//stairs elite//flats fight/overtime/flats horde//flats elite//flats rest_boss//flats boss//flats
-t4 s29 walk [stairs stairs] : fight//stairs skirmish//stairs fight/silence/stairs event//stairs elite//stairs rest//stairs elite//stairs skirmish//stairs fight/overtime/stairs horde//stairs fight/rush/stairs rest_boss//stairs boss//stairs
-t4 s29 walk [stairs vent] : fight//stairs skirmish//stairs fight/silence/stairs event//stairs elite//stairs rest//stairs elite//vent skirmish//vent horde//vent fight//vent rest_boss//vent boss//vent
+t4 s29 walk [stairs flats] : fight//stairs skirmish//stairs fight/rush/stairs event//stairs elite//stairs rest//stairs elite//flats fight/audit/flats horde//flats elite//flats rest_boss//flats boss//flats
+t4 s29 walk [stairs stairs] : fight//stairs skirmish//stairs fight/rush/stairs event//stairs elite//stairs rest//stairs elite//stairs skirmish//stairs fight/audit/stairs horde//stairs fight/silence/stairs rest_boss//stairs boss//stairs
+t4 s29 walk [stairs vent] : fight//stairs skirmish//stairs fight/rush/stairs event//stairs elite//stairs rest//stairs elite//vent skirmish//vent horde//vent fight//vent rest_boss//vent boss//vent
 t4 s30 r01 {decree= fork_after=0 ordinal=1 second_half=0 type=skirmish}
 t4 s30 r02 {decree= fork_after=0 ordinal=2 second_half=0 type=fight}
 t4 s30 r03 {decree= fork_after=0 ordinal=3 second_half=0 type=elite}
@@ -2486,9 +2486,9 @@ t4 s30 r10 {decree= fork_after=0 ordinal=9 second_half=1 type=fight}
 t4 s30 r11 {decree= fork_after=0 ordinal=0 second_half=1 type=rest_boss}
 t4 s30 r12 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t4 s30 size=12 forks=[6] skirmishes_out=0 first=stairs mean=622.500
-t4 s30 walk [stairs flats] : skirmish//stairs fight/appointment/stairs elite//stairs fight//stairs fight/rush/stairs rest//stairs elite//flats horde/audit/flats event//flats elite//flats rest_boss//flats boss//flats
-t4 s30 walk [stairs stairs] : skirmish//stairs fight/appointment/stairs elite//stairs fight//stairs fight/rush/stairs rest//stairs skirmish//stairs elite//stairs horde/audit/stairs event//stairs fight//stairs rest_boss//stairs boss//stairs
-t4 s30 walk [stairs vent] : skirmish//stairs fight/appointment/stairs elite//stairs fight//stairs fight/rush/stairs rest//stairs elite//vent horde//vent event//vent skirmish//vent rest_boss//vent boss//vent
+t4 s30 walk [stairs flats] : skirmish//stairs fight/duty/stairs elite//stairs fight//stairs fight/overtime/stairs rest//stairs elite//flats horde/audit/flats event//flats elite//flats rest_boss//flats boss//flats
+t4 s30 walk [stairs stairs] : skirmish//stairs fight/duty/stairs elite//stairs fight//stairs fight/overtime/stairs rest//stairs skirmish//stairs elite//stairs horde/audit/stairs event//stairs fight//stairs rest_boss//stairs boss//stairs
+t4 s30 walk [stairs vent] : skirmish//stairs fight/duty/stairs elite//stairs fight//stairs fight/overtime/stairs rest//stairs elite//vent horde//vent event//vent skirmish//vent rest_boss//vent boss//vent
 t5 s01 r01 {decree= fork_after=0 ordinal=0 second_half=1 type=boss}
 t5 s01 size=1 forks=[] skirmishes_out=0 first=stairs mean=0.000
 t5 s01 walk [stairs] : boss//stairs

@@ -6,6 +6,8 @@ extends Actor
 var target: Node3D
 var nav: RoomNav
 var spawn_duration: float = -1.0
+## Still coming in (an enemy on its way is not active yet).
+var on_its_way: bool = false
 
 
 func _init() -> void:
@@ -37,7 +39,7 @@ func spawn_in(duration: float) -> void:
 
 
 func is_active() -> bool:
-	return not health.is_dead()
+	return not health.is_dead() and not on_its_way
 
 
 ## A scene that instantiates one stub enemy of `p_role`.

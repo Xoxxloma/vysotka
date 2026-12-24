@@ -4,10 +4,10 @@
 extends "res://tests/qa/qa_base.gd"
 
 ## §8ям.6-11, 12а in order: decree/force 1-7.
-const ORDER: Array[StringName] = [&"capital", &"crowding", &"queue", &"flood", &"roulette", &"jog", &"heavy", &"appointment", &"audit", &"silence", &"rush", &"overtime"]
+const ORDER: Array[StringName] = [&"capital", &"crowding", &"queue", &"flood", &"roulette", &"jog", &"heavy", &"appointment", &"audit", &"silence", &"rush", &"overtime", &"duty"]
 ## §8ям.1: the institution's set (tiers 3-4); the others the house's (tiers 1-2).
-const OFFICE: Array[StringName] = [&"appointment", &"audit", &"silence", &"rush", &"overtime"]
-const NAMES: Array[String] = ["Капремонт", "Уплотнение", "Очередь", "Затопление", "Русская рулетка", "Бег трусцой", "Тяжёлое решение", "Приём по записи", "Внеплановая проверка", "Тишина в зале", "Аврал", "Сверхурочные"]
+const OFFICE: Array[StringName] = [&"appointment", &"audit", &"silence", &"rush", &"overtime", &"duty"]
+const NAMES: Array[String] = ["Капремонт", "Уплотнение", "Очередь", "Затопление", "Русская рулетка", "Бег трусцой", "Тяжёлое решение", "Приём по записи", "Внеплановая проверка", "Тишина в зале", "Аврал", "Сверхурочные", "Ответственное лицо"]
 const FITS: Array[StringName] = [&"skirmish", &"fight", &"horde"]
 const NOT_FITS: Array[StringName] = [&"elite", &"rest", &"rest_boss", &"event", &"boss", &"stairway"]
 

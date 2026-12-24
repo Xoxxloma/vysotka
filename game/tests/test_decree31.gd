@@ -90,7 +90,7 @@ func test_the_knobs_and_their_defaults() -> bool:
 
 
 func test_the_six_their_order_and_tiers() -> bool:
-	check_eq(Decree.in_order(), [&"capital", &"crowding", &"flood", &"roulette", &"jog", &"heavy", &"appointment", &"audit", &"silence", &"rush", &"overtime"] as Array[StringName], "§8ям.4 force's order - §8ям.6-12а, §8яэ (7-11)")
+	check_eq(Decree.in_order(), [&"capital", &"crowding", &"flood", &"roulette", &"jog", &"heavy", &"appointment", &"audit", &"silence", &"rush", &"overtime", &"duty"] as Array[StringName], "§8ям.4 force's order - §8ям.6-12а, §8яэ.3")
 	# §8яп.1: «Очередь» gone.
 	var in_rows := range(1, Tiers.MOST + 1).any(func(tier: int) -> bool: return Tiers.def(tier).decrees.has(&"queue"))
 	check(not Decree.in_order().has(&"queue") and not in_rows and not Decree.exists(&"queue"), "§8яп.1 «Очередь» in no list, its script gone")
