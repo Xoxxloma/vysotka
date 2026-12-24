@@ -3,6 +3,8 @@
 ## No class_name: preload("res://enemies/conductor_duel.gd").
 extends RefCounted
 
+signal forte_warned
+
 const BLOWS := preload("res://enemies/conductor_blows.gd")
 const STEPS := preload("res://enemies/conductor_steps.gd")
 const LOOK := preload("res://art/conductor_look.gd")
@@ -79,7 +81,6 @@ func tick(delta: float) -> void:
 		return
 	_left -= delta
 	_gone += delta
-	_steps.tick(delta)
 	match step:
 		Step.COME:
 			_come(delta)
@@ -180,6 +181,7 @@ func _warn_forte() -> void:
 	_look.pose(LOOK.Pose.FORTE, warn)
 	_look.set_batons(0)
 	_enter(Step.WARN, warn)
+	forte_warned.emit()
 
 
 ## The forte's batons light one by one while it may be caught: all of them burn - too late.

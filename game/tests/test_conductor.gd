@@ -1,7 +1,8 @@
 extends TestCase
 ## The Conductor, tier 4's boss (docs/tasks/115_conductor_fight.md): his entrance, his bar by phases, his finale in
 ## place of a sudden death; on the floor his blows warn, strike in their place and are walked away from, his forte is
-## caught by a punch.
+## caught by a punch; on his podium every attack warns, strikes in its place and is walked away from, a punch puts a
+## pair of batons out and its attack with it, three make him fall, a phrase played out makes him bow.
 
 const FIGHT := preload("res://tests/stubs/fight_room.gd")
 const SCENE := preload("res://enemies/conductor.tscn")
@@ -53,6 +54,28 @@ func _fight(hero: Vector3 = Vector3(0.0, 0.0, 5.0)) -> Conductor:
 ## Till the duel's `blow` is warned of; false when it never was.
 func _warned(body: Conductor, blow: StringName) -> bool:
 	return await _until(func() -> bool: return body.duel.blow == blow and body.duel.step == Conductor.DUEL.Step.WARN, 60.0)
+
+
+## On to the podium: his phrase begins, the hero at `hero` (the world).
+func _on_podium(body: Conductor, hero: Vector3) -> void:
+	await _until(func() -> bool: return body.state == Conductor.State.LEAP, 60.0)
+	_room.hero.global_position = hero
+	await _until(func() -> bool: return body.state == Conductor.State.CONDUCT)
+	_taken.clear()
+
+
+## Till the phrase plays `attack`, the hero held at `hero` meanwhile (a new phrase when one ended without it).
+func _plays(body: Conductor, attack: StringName, hero: Vector3) -> bool:
+	var begun := body.score.played.size()
+	for _step in 120 * Engine.physics_ticks_per_second:
+		if body.score.played.size() < begun:
+			begun = 0
+		if body.state == Conductor.State.CONDUCT and body.score.played.size() > begun and body.score.played.back() == attack:
+			_taken.clear()
+			return true
+		_room.hero.global_position = hero
+		await physics_frames(1)
+	return false
 
 
 ## The hero goes along `way` as fast as he runs, `sec` long.
@@ -199,4 +222,146 @@ func test_a_late_punch_catches_nothing() -> bool:
 	check_eq(body.state, Conductor.State.DUEL, "all its batons burn: too late")
 	await _until(func() -> bool: return not _taken.is_empty(), 2.0)
 	check_eq(_taken, [Conductor.DUEL.FORTE] as Array[StringName], "it strikes")
+	return true
+
+
+# --- on the podium -----------------------------------------------------------------------
+
+## The place each attack catches a hero who stands still: a wave far off, the others near.
+func test_each_attack_of_the_podium_strikes_who_stands_in_it() -> bool:
+	var body := _fight()
+	await _on_podium(body, Vector3(4.0, 0.0, 0.0))
+	var warns: Dictionary[StringName, StringName] = {
+		Conductor.SCORE.WAVE: &"conductor/wave_warn", Conductor.SCORE.FANFARE: &"conductor/fanfare_warn",
+		Conductor.SCORE.TIMPANI: &"conductor/timpani_warn",
+	}
+	for attack: StringName in warns:
+		check(await _plays(body, attack, Vector3(3.0, 0.0, -2.0)), "%s played" % attack)
+		if attack == Conductor.SCORE.WAVE:
+			_room.hero.global_position.x = absf(_room.hero.global_position.x) * _wave_side(body)
+		await physics_frames(floori(body.tune(warns[attack]) * Engine.physics_ticks_per_second) - 3)
+		check(not _taken.has(attack), "%s: no hurt before its warning ends" % attack)
+		await physics_frames(75)
+		check(_taken.has(attack), "%s strikes: %s" % [attack, _taken])
+	return true
+
+
+## The half a wave goes over now, by the hand he drew aside: +1 the east.
+func _wave_side(body: Conductor) -> float:
+	return float(body.score.half)
+
+
+func test_a_wave_leaves_the_other_half() -> bool:
+	var body := _fight()
+	await _on_podium(body, Vector3(1.0, 0.0, 2.0))
+	check(await _plays(body, Conductor.SCORE.WAVE, Vector3(1.0, 0.0, 2.0)), "a wave")
+	await _run(Vector3.LEFT * _wave_side(body), 0.4)
+	await physics_frames(ceili((body.tune(&"conductor/wave_warn") + body.tune(&"conductor/wave_m") / body.tune(&"conductor/wave_speed")) * Engine.physics_ticks_per_second))
+	check(not _taken.has(Conductor.SCORE.WAVE), "over the line - untouched: %s" % [_taken])
+	return true
+
+
+## Out of the timpani's circle, then back into it as the ring comes.
+func test_the_timpani_is_stepped_out_of_and_back() -> bool:
+	var body := _fight()
+	var at := Vector3(0.0, 0.0, 4.0)
+	await _on_podium(body, at)
+	check(await _plays(body, Conductor.SCORE.TIMPANI, at), "the timpani")
+	await _run(Vector3.RIGHT, 0.35)
+	await physics_frames(ceili((body.tune(&"conductor/timpani_warn") - 0.35) * Engine.physics_ticks_per_second) + 2)
+	await _run(Vector3.LEFT, 0.35)
+	await physics_frames(30)
+	check(not _taken.has(Conductor.SCORE.TIMPANI), "neither struck: %s" % [_taken])
+	return true
+
+
+func test_a_fanfare_blows_the_hero_off_and_is_stepped_round() -> bool:
+	var body := _fight()
+	var at := Vector3(0.0, 0.0, -1.5)
+	await _on_podium(body, at)
+	check(await _plays(body, Conductor.SCORE.FANFARE, at), "a fanfare to one near")
+	await _run(Vector3.RIGHT, 0.5)
+	await physics_frames(30)
+	check(not _taken.has(Conductor.SCORE.FANFARE), "round its wedge")
+	check(await _plays(body, Conductor.SCORE.FANFARE, at), "another")
+	_room.hero.velocity = Vector3.ZERO
+	await _until(func() -> bool: return _taken.has(Conductor.SCORE.FANFARE), 2.0)
+	await physics_frames(60)
+	var gone := Flat.distance(_room.hero.global_position, at)
+	check(gone > 4.0 and gone < 6.0, "blown about five metres: %.1f" % gone)
+	return true
+
+
+func test_no_fanfare_to_a_hero_far_off_nor_two_running() -> bool:
+	var body := _fight()
+	for hero: Vector3 in [Vector3(0.0, 0.0, 6.0), Vector3(0.0, 0.0, -3.0)]:
+		for _phrase in 3:
+			await _on_podium(body, hero)
+			await _until(func() -> bool:
+				_room.hero.global_position = hero
+				return body.state != Conductor.State.CONDUCT, 40.0)
+			var last: StringName = &""
+			for attack in body.score.played:
+				check(attack != Conductor.SCORE.FANFARE or (last != attack and hero.z < 0.0), "%s: %s" % [hero, body.score.played])
+				last = attack
+			check_eq(body.state, Conductor.State.BOW, "a phrase played out: he bows")
+	return true
+
+
+## Each punch puts out the next pair from the top; its attack plays no more, its waves go; the third - he falls.
+func test_a_punch_puts_out_a_pair_for_the_phrase() -> bool:
+	var body := _fight()
+	await _on_podium(body, Vector3(2.0, 0.0, -3.0))
+	body.hurtbox.take_hit(HitInfo.make(10.0, HitInfo.KIND_DRUM, _room.hero))
+	check_eq(body.score.lit, 3, "the drum hurts, it puts none out")
+	_punch(body, 10.0)
+	check_eq(body.score.lit, 2, "a punch - a pair")
+	check(not body.score.burns(Conductor.SCORE.WAVE) and body.score.burns(Conductor.SCORE.FANFARE), "the top one: the strings")
+	check(_room.heard.has(&"conductor_baton_out"), "heard")
+	_punch(body, 10.0)
+	check(not body.score.burns(Conductor.SCORE.FANFARE) and body.score.burns(Conductor.SCORE.TIMPANI), "then the brass")
+	var before := body.score.played.size()
+	await _until(func() -> bool: return body.state != Conductor.State.CONDUCT)
+	for attack: StringName in body.score.played.slice(before):
+		check_eq(attack, Conductor.SCORE.TIMPANI, "only the last pair's plays")
+	check_eq(body.state, Conductor.State.BOW, "the phrase goes on to its end")
+	await _on_podium(body, Vector3(2.0, 0.0, -3.0))
+	check_eq(body.score.lit, 3, "a new phrase: they all burn again")
+	return true
+
+
+func test_three_punches_bring_him_down() -> bool:
+	var body := _fight()
+	await _on_podium(body, Vector3(2.0, 0.0, 4.0))
+	await _until(func() -> bool: return not body.score.played.is_empty())
+	for _punch_no in 3:
+		_punch(body, 10.0)
+	check_eq(body.state, Conductor.State.OPEN, "he is open")
+	_taken.clear()
+	await physics_frames(floori(body.tune(&"conductor/window_sec") * Engine.physics_ticks_per_second) - 5)
+	check_eq(body.state, Conductor.State.OPEN, "the whole window")
+	check(Flat.distance(body.global_position, body.steps.podium) > 1.5, "off his podium")
+	check(_taken.is_empty(), "nothing of his strikes any more: %s" % [_taken])
+	check(await _until(func() -> bool: return body.state == Conductor.State.DUEL), "then down on the floor again")
+	return true
+
+
+# --- his lines -----------------------------------------------------------------------------
+
+## A moment with a line in the table is said; one with none leaves him silent.
+func test_he_says_the_lines_the_table_has() -> bool:
+	var table := Translation.new()
+	table.locale = TranslationServer.get_locale()
+	table.add_message(&"CONDUCTOR_KILL_1", &"kill")
+	TranslationServer.add_translation(table)
+	var body := _fight()
+	body.greeting = &"NO_SUCH_LINE_%d"
+	await physics_frames(3)
+	check_eq(body.lines.text(), "", "no line - silent")
+	var blow := HitInfo.make(1000000.0, HitInfo.KIND_AREA, body)
+	blow.true_damage = true
+	_room.hero.health.apply_hit(blow)
+	await physics_frames(2)
+	check_eq(body.lines.text(), "kill", "the hero down")
+	TranslationServer.remove_translation(table)
 	return true

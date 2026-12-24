@@ -19,7 +19,14 @@ func on_spawned(boss: Actor) -> void:
 	var middle := port.arena.global_position
 	var podium := port.arena.to_global(Vector3(PalaceRooms.PODIUM.x, 0.0, PalaceRooms.PODIUM.y))
 	conductor.take_stage(Rect2(Vector2(middle.x, middle.z) - size * 0.5, size), podium)
+	conductor.greeting = _greeting()
 	port.watch_scrap(conductor)
+
+
+## Which greeting he says: the only place that picks it. How the last fight with a boss ended is not kept by the save
+## yet, so it is the first meeting's each time.
+func _greeting() -> StringName:
+	return Conductor.LINES.MEET
 
 
 ## His blow wherever it lands: each carries him as its source, one that outlived him its tag.

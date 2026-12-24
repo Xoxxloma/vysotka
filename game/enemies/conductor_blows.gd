@@ -53,6 +53,10 @@ func add(blow: Blow) -> void:
 	_on.append(blow)
 
 
+func is_busy() -> bool:
+	return not _on.is_empty()
+
+
 func tick(delta: float) -> void:
 	for blow: Blow in _on.duplicate():
 		if blow.wait > 0.0:

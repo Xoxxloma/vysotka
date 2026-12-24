@@ -197,6 +197,31 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"bell_piano_windup": [1, E, 0.8, BLOWS, ""],
 	&"bell_piano": [1, E, 0.8, BLOWS, ""],
 	&"bell_death": [1, E, 0.8, DEATHS, ""],
+	# Tier 4's boss, the Conductor: stand-ins till his own files (STAND_INS).
+	&"conductor_tap": [2, E, 0.9, BOSSES, ""],
+	&"conductor_step": [3, E, 0.9, BOSSES, ""],
+	&"conductor_lunge_windup": [2, E, 0.9, BOSSES, ""],
+	&"conductor_lunge": [3, E, 0.9, BOSSES, ""],
+	&"conductor_hop": [2, E, 0.9, BOSSES, ""],
+	&"conductor_cadence": [3, E, 0.9, BOSSES, ""],
+	&"conductor_baton_lit": [2, E, 0.9, BOSSES, ""],
+	&"conductor_forte_hit": [2, E, 0.9, BOSSES, ""],
+	&"conductor_wave_windup": [2, E, 0.9, BOSSES, ""],
+	&"conductor_wave": [2, E, 0.9, BOSSES, ""],
+	&"conductor_brass_windup": [2, E, 0.9, BOSSES, ""],
+	&"conductor_brass": [2, E, 0.9, BOSSES, ""],
+	&"conductor_timpani_roll": [2, E, 0.9, BOSSES, ""],
+	&"conductor_timpani_in": [2, E, 0.9, BOSSES, ""],
+	&"conductor_timpani_out": [2, E, 0.9, BOSSES, ""],
+	&"conductor_baton_out": [3, E, 1.0, BOSSES, ""],
+	&"conductor_break": [2, E, 0.9, BOSSES, ""],
+	&"conductor_fall": [2, E, 0.9, BOSSES, ""],
+	&"conductor_rise": [2, E, 0.9, BOSSES, ""],
+	&"conductor_bow": [1, E, 0.9, BOSSES, ""],
+	&"conductor_applause": [2, W, 0.9, BOSSES, ""],
+	&"conductor_crash": [2, W, 0.9, BOSSES, ""],
+	&"conductor_last_baton": [1, E, 0.9, BOSSES, ""],
+	&"conductor_false_note": [2, E, 0.9, BOSSES, ""],
 }
 ## §13.4: a windup or a step sounds under its blow by its class's level (SfxLevels), so no dip of its own
 ## (WINDUP_DB 0); farther than `audio/far_m` from the hero it is not played at all.
@@ -211,6 +236,8 @@ const WINDUP_OF: Dictionary[StringName, StringName] = {
 	&"corps_windup": &"corps_hit", &"ballerina_aim": &"ballerina_cut", &"violin_aim": &"violin_stroke",
 	&"piano_windup": &"piano_bite", &"piano_step": &"piano_bite", &"trumpet_windup": &"trumpet_blast",
 	&"bell_forte_windup": &"bell_forte", &"bell_piano_windup": &"bell_piano",
+	&"conductor_lunge_windup": &"conductor_lunge", &"conductor_wave_windup": &"conductor_wave",
+	&"conductor_brass_windup": &"conductor_brass", &"conductor_timpani_roll": &"conductor_timpani_in",
 }
 ## §13.4: who gives way when the voices are short - the
 ## bosses' (5), the hits on the hero and the deaths (4), the enemies' blows (3), the
@@ -232,6 +259,7 @@ const RISING: Array[StringName] = [
 	&"enemy_rise", &"entry_knock", &"elite_spawn", &"phantom_appear", &"whistle",
 	&"corps_windup", &"ballerina_aim", &"violin_aim", &"piano_windup", &"trumpet_windup", &"bell_forte_windup",
 	&"bell_piano_windup", &"chandelier_warn", &"batten_warn", &"trap_warn",
+	&"conductor_lunge_windup", &"conductor_wave_windup", &"conductor_brass_windup", &"conductor_timpani_roll",
 ]
 
 
@@ -240,6 +268,30 @@ const STAND_INS: Dictionary[StringName, StringName] = {
 	&"wall_slam": &"copy_hit",
 	&"elite_shield_break": &"brute_armor_break",
 	&"phantom_death": &"creep_death",
+	&"conductor_tap": &"shield_block",
+	&"conductor_step": &"jumper_leap",
+	&"conductor_lunge_windup": &"corps_windup",
+	&"conductor_lunge": &"violin_stroke",
+	&"conductor_hop": &"corps_lunge",
+	&"conductor_cadence": &"ballerina_cut",
+	&"conductor_baton_lit": &"welder_ignite",
+	&"conductor_forte_hit": &"bell_forte",
+	&"conductor_wave_windup": &"bell_forte_windup",
+	&"conductor_wave": &"violin_break",
+	&"conductor_brass_windup": &"trumpet_windup",
+	&"conductor_brass": &"trumpet_blast",
+	&"conductor_timpani_roll": &"bell_piano_windup",
+	&"conductor_timpani_in": &"brute_slam",
+	&"conductor_timpani_out": &"fused_strike",
+	&"conductor_baton_out": &"elite_shield_break",
+	&"conductor_break": &"robot_power_down",
+	&"conductor_fall": &"brigade_collapse",
+	&"conductor_rise": &"antenna_rise",
+	&"conductor_bow": &"brigade_regroup",
+	&"conductor_applause": &"host_applause",
+	&"conductor_crash": &"shift_bell",
+	&"conductor_last_baton": &"bar_toss",
+	&"conductor_false_note": &"violin_death",
 }
 ## §13.4: the priority of sound `id` of voice group `group` (PRIORITY_OF_GROUP,
 ## HERO_HITS, WINDUP_OF, SMALL).

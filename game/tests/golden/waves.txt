@@ -2189,7 +2189,7 @@ t4 s01 stairs r08 elite o6 t4_auditorium crowd=0
 t4 s01 stairs r08 elite o6 t4_auditorium w1 piano* corps_ballet corps_ballet violinist ballerina trumpeter
 t4 s01 stairs r08 elite o6 t4_auditorium w2 bell_singer bell_singer bell_singer violinist ballerina trumpeter
 t4 s01 stairs r08 elite o6 t4_auditorium w3 corps_ballet corps_ballet violinist trumpeter piano ballerina
-t4 s01 stairs r09 horde o7 t4_courtyard crowd=0
+t4 s01 stairs r09 horde o7 t4_courtyard crowd=1
 t4 s01 stairs r09 horde o7 t4_courtyard w1 corps_ballet corps_ballet corps_ballet corps_ballet violinist violinist ballerina trumpeter piano
 t4 s01 stairs r09 horde o7 t4_courtyard w2 bell_singer bell_singer bell_singer violinist violinist trumpeter trumpeter piano trumpeter
 t4 s01 stairs r09 horde o7 t4_courtyard w3 corps_ballet corps_ballet corps_ballet violinist violinist ballerina ballerina ballerina corps_ballet
@@ -2279,7 +2279,7 @@ t4 s02 stairs r05 fight o5 t4_auditorium crowd=0
 t4 s02 stairs r05 fight o5 t4_auditorium w1 corps_ballet corps_ballet corps_ballet violinist violinist piano ballerina
 t4 s02 stairs r05 fight o5 t4_auditorium w2 corps_ballet corps_ballet corps_ballet violinist trumpeter piano ballerina
 t4 s02 stairs r05 fight o5 t4_auditorium w3 corps_ballet corps_ballet violinist trumpeter ballerina ballerina trumpeter
-t4 s02 stairs r07 horde o6 t4_pillar_hall_v2 crowd=0
+t4 s02 stairs r07 horde o6 t4_pillar_hall_v2 crowd=1
 t4 s02 stairs r07 horde o6 t4_pillar_hall_v2 w1 corps_ballet corps_ballet corps_ballet corps_ballet violinist violinist ballerina trumpeter piano
 t4 s02 stairs r07 horde o6 t4_pillar_hall_v2 w2 bell_singer bell_singer bell_singer violinist violinist piano trumpeter trumpeter ballerina
 t4 s02 stairs r07 horde o6 t4_pillar_hall_v2 w3 corps_ballet corps_ballet corps_ballet violinist violinist ballerina trumpeter ballerina corps_ballet
@@ -2377,7 +2377,7 @@ t4 s03 stairs r08 fight o6 t4_auditorium crowd=0
 t4 s03 stairs r08 fight o6 t4_auditorium w1 corps_ballet corps_ballet corps_ballet violinist violinist trumpeter ballerina
 t4 s03 stairs r08 fight o6 t4_auditorium w2 bell_singer bell_singer bell_singer violinist piano ballerina ballerina
 t4 s03 stairs r08 fight o6 t4_auditorium w3 corps_ballet corps_ballet violinist trumpeter trumpeter piano trumpeter
-t4 s03 stairs r09 horde o7 t4_courtyard crowd=0
+t4 s03 stairs r09 horde o7 t4_courtyard crowd=1
 t4 s03 stairs r09 horde o7 t4_courtyard w1 corps_ballet corps_ballet corps_ballet corps_ballet violinist violinist piano trumpeter ballerina
 t4 s03 stairs r09 horde o7 t4_courtyard w2 corps_ballet corps_ballet corps_ballet violinist violinist ballerina trumpeter trumpeter piano
 t4 s03 stairs r09 horde o7 t4_courtyard w3 corps_ballet corps_ballet corps_ballet violinist violinist ballerina trumpeter ballerina corps_ballet
@@ -2473,7 +2473,7 @@ t4 s04 stairs r09 fight o7 t4_courtyard crowd=0
 t4 s04 stairs r09 fight o7 t4_courtyard w1 corps_ballet corps_ballet corps_ballet violinist violinist piano ballerina
 t4 s04 stairs r09 fight o7 t4_courtyard w2 bell_singer bell_singer bell_singer violinist trumpeter ballerina ballerina
 t4 s04 stairs r09 fight o7 t4_courtyard w3 corps_ballet corps_ballet corps_ballet violinist ballerina piano trumpeter trumpeter
-t4 s04 stairs r10 horde o8 t4_pillar_hall_v2 crowd=0
+t4 s04 stairs r10 horde o8 t4_pillar_hall_v2 crowd=1
 t4 s04 stairs r10 horde o8 t4_pillar_hall_v2 w1 corps_ballet corps_ballet corps_ballet corps_ballet violinist violinist trumpeter piano ballerina
 t4 s04 stairs r10 horde o8 t4_pillar_hall_v2 w2 bell_singer bell_singer bell_singer violinist violinist piano trumpeter trumpeter trumpeter
 t4 s04 stairs r10 horde o8 t4_pillar_hall_v2 w3 corps_ballet corps_ballet corps_ballet violinist violinist ballerina ballerina ballerina corps_ballet
@@ -2554,7 +2554,7 @@ t4 s05 stairs r05 elite o4 t4_auditorium crowd=0
 t4 s05 stairs r05 elite o4 t4_auditorium w1 trumpeter* corps_ballet corps_ballet violinist piano ballerina
 t4 s05 stairs r05 elite o4 t4_auditorium w2 corps_ballet corps_ballet corps_ballet violinist ballerina trumpeter
 t4 s05 stairs r05 elite o4 t4_auditorium w3 corps_ballet corps_ballet violinist ballerina trumpeter piano
-t4 s05 stairs r07 horde o5 t4_pillar_hall_v2 crowd=0
+t4 s05 stairs r07 horde o5 t4_pillar_hall_v2 crowd=1
 t4 s05 stairs r07 horde o5 t4_pillar_hall_v2 w1 corps_ballet corps_ballet corps_ballet corps_ballet violinist violinist ballerina piano trumpeter
 t4 s05 stairs r07 horde o5 t4_pillar_hall_v2 w2 bell_singer bell_singer bell_singer violinist violinist ballerina ballerina piano trumpeter
 t4 s05 stairs r07 horde o5 t4_pillar_hall_v2 w3 corps_ballet corps_ballet corps_ballet violinist violinist ballerina trumpeter trumpeter corps_ballet
@@ -2657,7 +2657,7 @@ t4 s06 stairs r09 fight o7 t4_courtyard crowd=0
 t4 s06 stairs r09 fight o7 t4_courtyard w1 corps_ballet corps_ballet corps_ballet violinist violinist piano ballerina
 t4 s06 stairs r09 fight o7 t4_courtyard w2 bell_singer bell_singer bell_singer violinist trumpeter ballerina ballerina
 t4 s06 stairs r09 fight o7 t4_courtyard w3 corps_ballet corps_ballet violinist trumpeter ballerina trumpeter trumpeter
-t4 s06 stairs r10 horde o8 t4_pillar_hall_v2 crowd=0
+t4 s06 stairs r10 horde o8 t4_pillar_hall_v2 crowd=1
 t4 s06 stairs r10 horde o8 t4_pillar_hall_v2 w1 corps_ballet corps_ballet corps_ballet corps_ballet violinist violinist ballerina trumpeter piano
 t4 s06 stairs r10 horde o8 t4_pillar_hall_v2 w2 corps_ballet corps_ballet corps_ballet violinist violinist ballerina ballerina ballerina piano
 t4 s06 stairs r10 horde o8 t4_pillar_hall_v2 w3 corps_ballet corps_ballet corps_ballet violinist violinist trumpeter trumpeter trumpeter corps_ballet
@@ -2749,7 +2749,7 @@ t4 s07 stairs r08 elite o6 t4_auditorium w3 corps_ballet corps_ballet violinist 
 t4 s07 stairs r09 skirmish o7 t4_courtyard crowd=0
 t4 s07 stairs r09 skirmish o7 t4_courtyard w1 corps_ballet corps_ballet corps_ballet violinist violinist piano trumpeter
 t4 s07 stairs r09 skirmish o7 t4_courtyard w2 bell_singer bell_singer bell_singer ballerina piano trumpeter
-t4 s07 stairs r10 horde o8 t4_pillar_hall_v2 crowd=0
+t4 s07 stairs r10 horde o8 t4_pillar_hall_v2 crowd=1
 t4 s07 stairs r10 horde o8 t4_pillar_hall_v2 w1 corps_ballet corps_ballet corps_ballet corps_ballet violinist violinist trumpeter ballerina piano
 t4 s07 stairs r10 horde o8 t4_pillar_hall_v2 w2 corps_ballet corps_ballet corps_ballet violinist violinist piano ballerina trumpeter ballerina
 t4 s07 stairs r10 horde o8 t4_pillar_hall_v2 w3 corps_ballet corps_ballet corps_ballet violinist violinist ballerina trumpeter trumpeter corps_ballet
@@ -2838,7 +2838,7 @@ t4 s08 stairs r07 elite o6 t4_pillar_hall_v2 crowd=0
 t4 s08 stairs r07 elite o6 t4_pillar_hall_v2 w1 trumpeter* corps_ballet corps_ballet violinist piano ballerina
 t4 s08 stairs r07 elite o6 t4_pillar_hall_v2 w2 bell_singer bell_singer bell_singer violinist trumpeter trumpeter
 t4 s08 stairs r07 elite o6 t4_pillar_hall_v2 w3 corps_ballet corps_ballet violinist piano trumpeter ballerina
-t4 s08 stairs r08 horde o7 t4_auditorium crowd=0
+t4 s08 stairs r08 horde o7 t4_auditorium crowd=1
 t4 s08 stairs r08 horde o7 t4_auditorium w1 corps_ballet corps_ballet corps_ballet corps_ballet violinist violinist trumpeter piano ballerina
 t4 s08 stairs r08 horde o7 t4_auditorium w2 bell_singer bell_singer bell_singer violinist violinist trumpeter ballerina piano ballerina
 t4 s08 stairs r08 horde o7 t4_auditorium w3 corps_ballet corps_ballet corps_ballet violinist violinist trumpeter trumpeter ballerina corps_ballet
@@ -2927,7 +2927,7 @@ t4 s09 stairs r05 fight o5 t4_auditorium crowd=0
 t4 s09 stairs r05 fight o5 t4_auditorium w1 corps_ballet corps_ballet corps_ballet violinist violinist piano ballerina
 t4 s09 stairs r05 fight o5 t4_auditorium w2 corps_ballet corps_ballet corps_ballet violinist trumpeter ballerina trumpeter
 t4 s09 stairs r05 fight o5 t4_auditorium w3 corps_ballet corps_ballet corps_ballet violinist trumpeter piano ballerina ballerina
-t4 s09 stairs r07 horde o6 t4_pillar_hall_v2 crowd=0
+t4 s09 stairs r07 horde o6 t4_pillar_hall_v2 crowd=1
 t4 s09 stairs r07 horde o6 t4_pillar_hall_v2 w1 corps_ballet corps_ballet corps_ballet corps_ballet violinist violinist trumpeter ballerina piano
 t4 s09 stairs r07 horde o6 t4_pillar_hall_v2 w2 bell_singer bell_singer bell_singer violinist violinist trumpeter piano trumpeter ballerina
 t4 s09 stairs r07 horde o6 t4_pillar_hall_v2 w3 corps_ballet corps_ballet corps_ballet violinist violinist ballerina ballerina trumpeter corps_ballet
@@ -3026,7 +3026,7 @@ t4 s10 stairs r08 fight o6 t4_auditorium crowd=0
 t4 s10 stairs r08 fight o6 t4_auditorium w1 corps_ballet corps_ballet corps_ballet violinist violinist ballerina piano
 t4 s10 stairs r08 fight o6 t4_auditorium w2 corps_ballet corps_ballet corps_ballet violinist trumpeter ballerina trumpeter
 t4 s10 stairs r08 fight o6 t4_auditorium w3 corps_ballet corps_ballet violinist trumpeter ballerina trumpeter ballerina
-t4 s10 stairs r09 horde o7 t4_courtyard crowd=0
+t4 s10 stairs r09 horde o7 t4_courtyard crowd=1
 t4 s10 stairs r09 horde o7 t4_courtyard w1 corps_ballet corps_ballet corps_ballet corps_ballet violinist violinist piano ballerina trumpeter
 t4 s10 stairs r09 horde o7 t4_courtyard w2 bell_singer bell_singer bell_singer violinist violinist piano trumpeter trumpeter ballerina
 t4 s10 stairs r09 horde o7 t4_courtyard w3 corps_ballet corps_ballet corps_ballet violinist violinist trumpeter ballerina ballerina corps_ballet

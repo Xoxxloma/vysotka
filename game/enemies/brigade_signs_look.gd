@@ -2,18 +2,13 @@
 ## through a column too, §8як.11).
 extends RefCounted
 
+const SPEECH_LABEL := preload("res://art/speech_label.gd")
+
 
 ## The caption, hidden till the foreman speaks; it follows him on its own (top level).
 static func line_label(color: Color) -> Label3D:
-	var line := Label3D.new()
-	line.name = "Line"
-	line.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	line.no_depth_test = true
-	line.font_size = 52
-	line.outline_size = 12
-	line.pixel_size = 0.01
+	var line := SPEECH_LABEL.make(0.0)
 	line.modulate = color
-	line.visible = false
 	line.top_level = true
 	return line
 

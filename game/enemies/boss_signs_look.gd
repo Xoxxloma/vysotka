@@ -2,6 +2,9 @@
 ## the concierge's shield, on her shield's wave (an armband) and on her keys while it stands - no signal colour.
 extends RefCounted
 
+const SPEECH_LABEL := preload("res://art/speech_label.gd")
+
+
 ## The word over her head: her persona's name, the glitch's.
 static func word_label() -> Label3D:
 	var word := Label3D.new()
@@ -17,16 +20,7 @@ static func word_label() -> Label3D:
 
 ## Her line over the word (§7а.6), hidden till she speaks.
 static func line_label() -> Label3D:
-	var line := Label3D.new()
-	line.name = "Line"
-	line.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	line.no_depth_test = true
-	line.font_size = 52
-	line.outline_size = 12
-	line.pixel_size = 0.01
-	line.position = Vector3(0.0, 4.8, 0.0)
-	line.visible = false
-	return line
+	return SPEECH_LABEL.make(4.8)
 
 
 ## The amber band round a creep of her shield's wave.

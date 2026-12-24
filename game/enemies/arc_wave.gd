@@ -15,6 +15,9 @@ const BAND_LINES := 3
 ## Where it starts: this far out from the violinist's centre (past his body and bow).
 const START := 0.6
 
+## Another sender's own (set before setup()): its blow's tag, where it starts.
+var tag: StringName = TAG
+var start: float = START
 var source: Node3D
 var centre: Vector3 = Vector3.ZERO
 ## The way it goes (flat, unit) and the sector's half (radians).
@@ -50,7 +53,7 @@ func setup(p_source: Node3D, p_centre: Vector3, p_direction: Vector3, degrees: f
 	direction = flat_way.normalized() if flat_way.length_squared() > 0.0001 else Vector3.FORWARD
 	half = deg_to_rad(clampf(degrees, 1.0, 359.0)) * 0.5
 	speed = maxf(p_speed, 0.1)
-	reach_max = maxf(p_range, START + 0.1)
+	reach_max = maxf(p_range, start + 0.1)
 	width = maxf(p_width, 0.05)
 	damage = p_damage
 	hero = p_hero
@@ -72,7 +75,7 @@ func _ready() -> void:
 
 ## Its radius now (from the violinist's centre).
 func reach() -> float:
-	return START + speed * _time
+	return start + speed * _time
 
 
 ## The angle of piece `index`'s middle off `direction` (radians, -half..half).
@@ -153,7 +156,7 @@ func _strike(before: float, now: float) -> void:
 	var box := _hero_box
 	var way := (at_point - centre).normalized() if at > 0.01 else direction
 	var by: Node = source if is_instance_valid(source) else self
-	var hit := HitInfo.make(damage, HitInfo.KIND_CONTACT, by, way, 0.0, TAG)
+	var hit := HitInfo.make(damage, HitInfo.KIND_CONTACT, by, way, 0.0, tag)
 	if box.health != null and box.health.invulnerable:
 		# Once an arc: one dodge, not one a tick of his dash in the band.
 		if dodged == 0:

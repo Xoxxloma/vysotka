@@ -1,6 +1,7 @@
 ## The Conductor, tier 4's boss (docs/tasks/115_conductor_fight.md): he stands on his podium as the hero comes in,
-## fences on the floor (conductor_duel.gd) and stands open a while after a forte caught. Three phases by his health; at
-## 0 his finale - his last baton breaks, silence, the hall claps.
+## fences on the floor (conductor_duel.gd), then leaps to his podium and conducts (conductor_score.gd): a punch there
+## puts a pair of batons out, three - he falls and is open; a phrase played to its end - he bows. Three phases by his
+## health; at 0 his finale - his last baton breaks, silence, the hall claps.
 ## His look is `Visual/Look` (art/conductor_look.gd), called by its commands only.
 class_name Conductor
 extends Enemy
@@ -8,13 +9,15 @@ extends Enemy
 ## Phase 2 or 3 begun.
 signal phase_changed(phase: int)
 
-enum State { WAIT, INTRO, TURN, DUEL, OPEN, RISE, FINAL, DOWN }
+enum State { WAIT, INTRO, TURN, DUEL, LEAP, CONDUCT, BOW, OPEN, RISE, FINAL, DOWN }
 
 const ROLE := &"conductor"
 const LOOK := preload("res://art/conductor_look.gd")
 const STEPS := preload("res://enemies/conductor_steps.gd")
 const BLOWS := preload("res://enemies/conductor_blows.gd")
 const DUEL := preload("res://enemies/conductor_duel.gd")
+const SCORE := preload("res://enemies/conductor_score.gd")
+const LINES := preload("res://enemies/conductor_lines.gd")
 ## His traits (Traits): a boss's whole body, moved by his own steps alone.
 const TRAITS: Array[StringName] = [
 	Traits.BOSS_BODY, Traits.SLOWTIME_BOSS, Traits.DAZE_PROOF, Traits.NO_PULL, Traits.DECOY_PROOF, Traits.TROPHY_BOSS,
@@ -60,7 +63,42 @@ const TUNING: Dictionary[StringName, float] = {
 	&"conductor/forte_catch": 1.0,
 	&"conductor/forte_m": 4.5,
 	&"conductor/forte_damage": 32.0,
-	## His window after a forte caught, then getting up.
+	## To the podium; the attacks of a phrase by the phase, the first one's breath, one's start to the next's.
+	&"conductor/leap_sec": 1.2,
+	&"conductor/phrase_min_1": 3.0,
+	&"conductor/phrase_max_1": 4.0,
+	&"conductor/phrase_min_2": 4.0,
+	&"conductor/phrase_max_2": 5.0,
+	&"conductor/phrase_min_3": 4.0,
+	&"conductor/phrase_max_3": 6.0,
+	&"conductor/first_sec": 0.5,
+	&"conductor/gap_min": 1.6,
+	&"conductor/gap_max": 2.3,
+	&"conductor/strike_sec": 0.35,
+	&"conductor/wave_warn": 1.0,
+	&"conductor/wave_m": 10.0,
+	&"conductor/wave_speed": 6.0,
+	&"conductor/wave_width": 0.8,
+	&"conductor/wave_damage": 18.0,
+	## The fanfare: to a hero this near the podium; its push (m/s); nothing begins so long after it.
+	&"conductor/fanfare_near": 6.0,
+	&"conductor/fanfare_warn": 0.9,
+	&"conductor/fanfare_deg": 60.0,
+	&"conductor/fanfare_m": 7.0,
+	&"conductor/fanfare_damage": 8.0,
+	&"conductor/fanfare_push": 24.0,
+	&"conductor/fanfare_after": 1.2,
+	&"conductor/timpani_warn": 0.8,
+	&"conductor/timpani_gap": 0.6,
+	&"conductor/timpani_in_m": 2.0,
+	&"conductor/timpani_out_m": 5.0,
+	&"conductor/timpani_damage": 20.0,
+	## The bow after a phrase played out; the fall off the podium after one broken.
+	&"conductor/bow_sec": 3.0,
+	&"conductor/fall_m": 2.2,
+	&"conductor/fall_sec": 0.3,
+	&"conductor/line_sec": 2.5,
+	## His window after a forte caught or a phrase broken, then getting up.
 	&"conductor/window_sec": 4.0,
 	&"conductor/rise_sec": 0.6,
 	## The finale, then his going away.
@@ -70,24 +108,34 @@ const TUNING: Dictionary[StringName, float] = {
 ## His blows (Enemy.tune scales them by «Злые»).
 const DEALT: Array[StringName] = [
 	&"conductor/lunge_damage", &"conductor/cadence_damage", &"conductor/forte_damage",
+	&"conductor/wave_damage", &"conductor/fanfare_damage", &"conductor/timpani_damage",
 ]
 const BAR := &"CONDUCTOR_BAR"
 ## The finale's shares: the false note the waltz ends on, the hall's claps after the silence.
 const FALSE_NOTE_AT := 0.12
 const CLAPS_AT := 0.6
+## How high his leap to the podium goes (m).
+const LEAP_HIGH := 1.2
 ## Its last blow's tag.
 const TAG_END := &"conductor_end"
 
 var state: State = State.WAIT
 var phase: int = 1
 var rng := RandomNumberGenerator.new()
-## His parts: where he goes, his blows under way, his series on the floor.
+## Which of his greetings he says as the hero comes in (LINES.MEET, MEET_LOST, MEET_WON): his room's to choose.
+var greeting: StringName = LINES.MEET
+## His parts: where he goes, his blows under way, his series on the floor, his phrase on the podium, his lines.
 var steps: STEPS
 var blows: BLOWS
 var duel: DUEL
+var score: SCORE
+var lines: LINES
 
 var _look: LOOK
 var _left: float = 0.0
+## Where he goes once he is up: DUEL or LEAP.
+var _then: State = State.DUEL
+var _killed: bool = false
 var _final_said: int = 0
 ## True once in the tree (_ready): before it, and freed without one, the bar is not its to tell.
 var _bar_told: bool = false
@@ -107,6 +155,9 @@ func _ready() -> void:
 	steps = STEPS.new(self)
 	blows = BLOWS.new(self)
 	duel = DUEL.new(self, steps, blows, _look, rng)
+	score = SCORE.new(self, steps, blows, _look, rng)
+	lines = LINES.new(self, rng)
+	duel.forte_warned.connect(func() -> void: _say(LINES.FORTE))
 	if health != null:
 		health.pre_hit = _pre_hit
 		health.changed.connect(func(_hp: float, _max: float) -> void: _tell_bar())
@@ -195,28 +246,43 @@ func _physics_process(delta: float) -> void:
 func _tick(delta: float) -> void:
 	move_velocity = Vector3.ZERO
 	_left -= delta
+	steps.tick(delta)
 	blows.tick(delta)
+	lines.tick(delta)
 	if not has_live_target() and state != State.FINAL:
-		blows.cancel()
+		_stand_over()
 		return
 	match state:
 		State.WAIT:
 			steps.lay_if_bare()
 			_tap(State.INTRO, tune(&"conductor/intro_sec"))
+			_say(greeting)
 		State.INTRO, State.TURN:
 			face(direction_to_target())
 			if _left <= 0.0:
-				_begin_duel()
+				_go_on()
 		State.DUEL:
 			duel.tick(delta)
 			if duel.is_over():
-				_end_duel()
+				_then = State.LEAP
+				_next_part()
+		State.LEAP:
+			visual.position.y = LEAP_HIGH * sin(PI * clampf(1.0 - _left / maxf(tune(&"conductor/leap_sec"), 0.01), 0.0, 1.0))
+			if not steps.is_gliding():
+				_begin_phrase()
+		State.CONDUCT:
+			score.tick(delta)
+			if score.is_over():
+				_bow()
+		State.BOW:
+			if _left <= 0.0:
+				_next_part()
 		State.OPEN:
 			if _left <= 0.0:
 				_rise()
 		State.RISE:
 			if _left <= 0.0:
-				_end_duel()
+				_next_part()
 		State.FINAL:
 			_tick_final()
 
@@ -224,6 +290,7 @@ func _tick(delta: float) -> void:
 func _enter(next: State, seconds: float = 0.0) -> void:
 	state = next
 	_left = seconds
+	visual.position.y = 0.0
 
 
 ## He taps for silence: his entrance, a new phase.
@@ -241,11 +308,80 @@ func _begin_duel() -> void:
 	duel.begin(_count(&"conductor/series"))
 
 
-func _end_duel() -> void:
+## On to `_then`; a new phase first taps for silence.
+func _next_part() -> void:
 	if _check_phase():
 		_tap(State.TURN, tune(&"conductor/turn_sec"))
+		_say(LINES.PHASE[phase])
+	else:
+		_go_on()
+
+
+func _go_on() -> void:
+	if _then == State.LEAP:
+		_leap()
 	else:
 		_begin_duel()
+
+
+func _leap() -> void:
+	_enter(State.LEAP, tune(&"conductor/leap_sec"))
+	_look.rest()
+	_look.set_pairs(LOOK.PAIRS)
+	face(steps.podium - Flat.of(global_position))
+	steps.glide(steps.podium, _left)
+	Events.sfx.emit(&"conductor_step", global_position)
+	_say(LINES.TO_PODIUM)
+
+
+func _begin_phrase() -> void:
+	_enter(State.CONDUCT)
+	face(Vector3.BACK)
+	score.begin(_count(&"conductor/phrase"))
+
+
+## The phrase played out: he bows to the hall, the hall claps.
+func _bow() -> void:
+	_then = State.DUEL
+	_enter(State.BOW, tune(&"conductor/bow_sec"))
+	face(Vector3.BACK)
+	_look.set_conducting(false)
+	_look.set_batons(0)
+	_look.pose(LOOK.Pose.BOW, _left)
+	Events.sfx.emit(&"conductor_bow", global_position)
+	_claps()
+	_say(LINES.BOW)
+
+
+## A punch on the podium: a pair goes out; the third - he falls off it.
+func _put_out() -> void:
+	var pair := score.put_out()
+	if pair < 0:
+		return
+	Events.sfx.emit(&"conductor_baton_out", global_position)
+	_say(LINES.OUT[pair])
+	if score.lit > 0:
+		return
+	score.drop()
+	_then = State.DUEL
+	_open()
+	Events.sfx.emit(&"conductor_fall", global_position)
+	steps.glide(steps.podium + Vector3.BACK * tune(&"conductor/fall_m"), tune(&"conductor/fall_sec"))
+
+
+## The hero down: he stops where he stands.
+func _stand_over() -> void:
+	if _killed or state == State.WAIT:
+		return
+	_killed = true
+	duel.drop()
+	score.drop()
+	_look.rest()
+	_say(LINES.KILL)
+
+
+func _say(moment: StringName) -> void:
+	lines.say(moment, tune(&"conductor/line_sec"))
 
 
 ## How many of `what` this phase: drawn from its `_min_N` to its `_max_N`.
@@ -254,12 +390,11 @@ func _count(what: StringName) -> int:
 
 
 ## Every baton out, on his knees: the hero's window.
-func _open(seconds: float) -> void:
-	blows.cancel()
-	_enter(State.OPEN, seconds)
+func _open() -> void:
+	_enter(State.OPEN, tune(&"conductor/window_sec"))
 	_look.set_conducting(false)
 	_look.set_batons(0)
-	_look.pose(LOOK.Pose.OPEN, seconds)
+	_look.pose(LOOK.Pose.OPEN, _left)
 	Events.sfx.emit(&"conductor_break", global_position)
 
 
@@ -297,8 +432,13 @@ func _pre_hit(hit: HitInfo) -> bool:
 func _on_hit_taken(hit: HitInfo) -> void:
 	if not hit.muffled:
 		_look.flash()
-	if hit.kind == HitInfo.KIND_MELEE and state == State.DUEL and duel.try_catch():
-		_open(tune(&"conductor/window_sec"))
+	if hit.kind != HitInfo.KIND_MELEE:
+		return
+	if state == State.CONDUCT:
+		_put_out()
+	elif state == State.DUEL and duel.try_catch():
+		_then = State.LEAP
+		_open()
 
 
 # --- the finale -------------------------------------------------------------------------
@@ -307,6 +447,8 @@ func _begin_final() -> void:
 	_enter(State.FINAL, tune(&"conductor/final_sec"))
 	_final_said = 0
 	duel.drop()
+	score.drop()
+	_say(LINES.FALL)
 	_look.set_conducting(false)
 	_look.break_last(tune(&"conductor/final_sec") * FALSE_NOTE_AT)
 	Events.sfx.emit(&"conductor_last_baton", global_position)
@@ -334,6 +476,7 @@ func _claps() -> void:
 ## Out of the enemies, the bar gone; he goes away over conductor/vanish_sec, then is freed.
 func _die(_hit: HitInfo) -> void:
 	duel.drop()
+	score.drop()
 	_enter(State.DOWN, tune(&"conductor/vanish_sec"))
 	remove_from_group(Groups.ENEMIES)
 	collision_layer = 0
