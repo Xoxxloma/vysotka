@@ -51,9 +51,6 @@ const ENTRY_STAGGER := 0.4
 const WAY_MOUTH := preload("res://waves/way_mouth.gd")
 ## Tier 3's typists alive at once (TYPIST_GATE.most).
 const TYPIST_GATE := preload("res://waves/typist_gate.gd")
-const OPPOSITE_WALLS: Dictionary[StringName, StringName] = {
-	&"north": &"south", &"south": &"north", &"east": &"west", &"west": &"east",
-}
 
 ## Where enemies are added. Empty: they become children of the director.
 @export var spawn_parent: Node
@@ -692,7 +689,7 @@ func _send_through_ways_in(scenes: Array[PackedScene], elites: Array[bool], apar
 		ways = [ways[0]] as Array[Dictionary]
 	if ways.is_empty():
 		return false
-	var opposite := _opposite_pair(ways)
+	var opposite := EntryPoints.opposite_pair(ways)
 	var warning := _tuned(&"wave/entry_warning")
 	var used: Dictionary[int, int] = {}
 	var next_way := 0
@@ -747,32 +744,13 @@ func _delay_late_ones_by_their_queue() -> void:
 			pending["time"] += first_out[pending["scene"]] - on_time
 
 
-## Two ways in on opposite walls, as far apart as there are; with no such pair,
-## the two farthest apart (the one twice when alone).
-static func _opposite_pair(ways: Array[Dictionary]) -> Array[Dictionary]:
-	var best: Array[Dictionary] = [ways[0], ways[0]]
-	var best_distance := -1.0
-	var any_opposite := false
-	for a in ways.size():
-		for b in range(a + 1, ways.size()):
-			var opposite: bool = OPPOSITE_WALLS.get(ways[a].get("wall", &""), &"-") == ways[b].get("wall", &"")
-			if any_opposite and not opposite:
-				continue
-			var distance := (ways[a]["at"] as Vector3).distance_squared_to(ways[b]["at"])
-			if (opposite and not any_opposite) or distance > best_distance:
-				any_opposite = any_opposite or opposite
-				best_distance = distance
-				best = [ways[a], ways[b]]
-	return best
-
-
 ## Puts the enemies on the spawn points in turn, the ones that share a point
 ## spread round it; the `apart` ones go to the two points farthest apart.
 func _place(scenes: Array[PackedScene], elites: Array[bool], apart: Array[bool]) -> void:
 	if scenes.is_empty():
 		return
 	var points := _pick_spawn_points()
-	var far_pair := _farthest_pair(points)
+	var far_pair := EntryPoints.farthest_pair(points)
 	var used_per_point: Dictionary[int, int] = {}
 	var placed: Array[Vector3] = []
 	var next_slot := 0
@@ -813,19 +791,6 @@ func _mouth_waits(pending: Dictionary) -> bool:
 		pending["held"] = _room_time
 		_arena.announce_entry(int((pending["way"] as Dictionary).get("index", -1)), WAY_MOUTH.WAIT_MAX)
 	return _room_time - float(pending["held"]) < WAY_MOUTH.WAIT_MAX
-
-
-## The two of `points` farthest from each other (the one point twice when alone).
-static func _farthest_pair(points: Array[Vector3]) -> Array[Vector3]:
-	var best: Array[Vector3] = [points[0], points[0]]
-	var best_distance := -1.0
-	for a in points.size():
-		for b in range(a + 1, points.size()):
-			var distance := points[a].distance_squared_to(points[b])
-			if distance > best_distance:
-				best_distance = distance
-				best = [points[a], points[b]]
-	return best
 
 
 ## Enemies of a wave that come later: each when its time in the wave is up -

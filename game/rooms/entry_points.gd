@@ -38,6 +38,10 @@ const WALK := 1.2
 const VENT_HEIGHT := 2.0
 const SPREAD_MAX := 1.5
 const CLEAR := 0.05
+## Each wall's one across the room (a way in's "wall").
+const OPPOSITE_WALLS: Dictionary[StringName, StringName] = {
+	&"north": &"south", &"south": &"north", &"east": &"west", &"west": &"east",
+}
 
 
 ## Lays the entries into `layout` (entry_points, entry_kinds) by its seed.
@@ -176,3 +180,37 @@ static func line_end() -> float:
 ## Where the walk of the way in at `at` ends.
 static func walk_end(at: Vector2, inward: Vector2) -> Vector2:
 	return at + inward * (EntryPoints.DEPTH + EntryPoints.WALK)
+
+
+## Two ways in on opposite walls, as far apart as there are; with no such pair,
+## the two farthest apart (the one twice when alone).
+static func opposite_pair(ways: Array[Dictionary]) -> Array[Dictionary]:
+	var best: Array[Dictionary] = [ways[0], ways[0]]
+	var best_distance := -1.0
+	var any_opposite := false
+	for a in ways.size():
+		for b in range(a + 1, ways.size()):
+			var opposite: bool = OPPOSITE_WALLS.get(ways[a].get("wall", &""), &"-") == ways[b].get("wall", &"")
+			if any_opposite and not opposite:
+				continue
+			var from: Vector3 = ways[a]["at"]
+			var to: Vector3 = ways[b]["at"]
+			var distance := from.distance_squared_to(to)
+			if (opposite and not any_opposite) or distance > best_distance:
+				any_opposite = any_opposite or opposite
+				best_distance = distance
+				best = [ways[a], ways[b]]
+	return best
+
+
+## The two of `points` farthest from each other (the one point twice when alone).
+static func farthest_pair(points: Array[Vector3]) -> Array[Vector3]:
+	var best: Array[Vector3] = [points[0], points[0]]
+	var best_distance := -1.0
+	for a in points.size():
+		for b in range(a + 1, points.size()):
+			var distance := points[a].distance_squared_to(points[b])
+			if distance > best_distance:
+				best_distance = distance
+				best = [points[a], points[b]]
+	return best

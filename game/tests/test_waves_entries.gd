@@ -261,7 +261,7 @@ func test_the_apart_ones_from_the_world_come_from_opposite_walls() -> bool:
 				shooter_walls.append(stub.entered_from["wall"])
 		check_eq(shooter_walls.size(), 2, "seed %d: two shooters stepped in" % seed_value)
 		if shooter_walls.size() == 2:
-			check_eq(WaveDirector.OPPOSITE_WALLS.get(shooter_walls[0], &""), shooter_walls[1],
+			check_eq(EntryPoints.OPPOSITE_WALLS.get(shooter_walls[0], &""), shooter_walls[1],
 				"seed %d: from opposite walls (%s, %s)" % [seed_value, shooter_walls[0], shooter_walls[1]])
 	return true
 
