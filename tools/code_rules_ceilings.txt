@@ -1966,7 +1966,6 @@ string-access | game/enemies/enemy.gd | 1 | game-developer | step 1
 string-access | game/enemies/piano_bite.gd | 1 | game-developer | step 1
 string-access | game/enemies/rivet.gd | 2 | game-developer | step 1
 string-access | game/enemies/shooter.gd | 1 | game-developer | step 1
-string-access | game/enemies/trumpeter.gd | 1 | game-developer | step 1
 string-access | game/enemies/welder.gd | 1 | game-developer | step 1
 string-access | game/env/breakable.gd | 3 | game-developer | step 4
 string-access | game/rooms/arena.gd | 1 | game-developer | step 4

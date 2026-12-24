@@ -64,6 +64,8 @@ art/screen_word.gd | enemy
 # archive) and the once-in-a-while bite on the hero (the Brigade's chain, the Kadrovik's resolution)
 enemies/falling_chunk.gd | enemy
 enemies/hero_bite.gd | enemy
+# where an area blow lands: its shape, who is hit and the red drawn
+enemies/blow_area.gd | enemy
 # the house's guard a coming enemy wears (§8ц.3) and its mark on the body
 enemies/house_guard.gd | enemy
 art/house_guard_mark.gd | enemy

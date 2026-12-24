@@ -109,40 +109,10 @@ func draw(kind: StringName) -> StringName:
 			counts[pool[0]] = 1
 		made[kind] = int(made[kind]) + 1
 		var gone: StringName = last[kind]
-		var total := 0
-		for id in counts:
-			total += counts[id]
-		while total > 0:
-			var pick := _pick(counts, gone, total)
-			bag.append(pick)
-			counts[pick] -= 1
-			total -= 1
-			gone = pick
+		bag.append_array(SHUFFLE.bag(counts, gone, k.rng))
 	var slot: StringName = bag.pop_front()
 	last[kind] = slot
 	return slot
-
-
-func _pick(counts: Dictionary[StringName, int], gone: StringName, total: int) -> StringName:
-	var most: StringName = &""
-	for id in counts:
-		if most == &"" or counts[id] > counts[most]:
-			most = id
-	if counts[most] * 2 > total and most != gone:
-		return most
-	var weight := 0
-	for id in counts:
-		weight += counts[id] if id != gone else 0
-	if weight <= 0:
-		return gone
-	var roll := k.rng.randi_range(1, weight)
-	for id in counts:
-		if id == gone:
-			continue
-		roll -= counts[id]
-		if roll <= 0:
-			return id
-	return most
 
 
 ## A slot's copies in the bag about to be made: a paper double kadr/paper_weight, another double 1; a single 1, the

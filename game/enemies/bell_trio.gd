@@ -317,10 +317,7 @@ func _forte(singers: Array[Enemy]) -> void:
 	Events.sfx.emit(&"bell_forte", centre)
 	var source := singers[0]
 	var peak := peak_radius()
-	var inner := peak - knob(&"bell/forte_band")
-	for found in source.player_hurtboxes_near(centre, peak):
-		if Flat.distance(found.global_position, centre) < inner:
-			continue
+	for found in BlowArea.ring(centre, peak - knob(&"bell/forte_band"), peak).victims(source):
 		found.take_hit(_hit(source, &"bell/forte_damage", TAG_FORTE, found.global_position))
 	_sing(singers, true)
 
@@ -330,7 +327,7 @@ func _piano(singers: Array[Enemy]) -> void:
 	pianos += 1
 	Events.sfx.emit(&"bell_piano", centre)
 	var source := singers[0]
-	for found in source.player_hurtboxes_near(centre, knob(&"bell/piano_r")):
+	for found in BlowArea.circle(centre, knob(&"bell/piano_r")).victims(source):
 		found.take_hit(_hit(source, &"bell/piano_damage", TAG_PIANO, found.global_position))
 	_sing(singers, true)
 

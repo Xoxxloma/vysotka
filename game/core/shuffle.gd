@@ -13,6 +13,45 @@ static func in_place(items: Array, rng: RandomNumberGenerator) -> void:
 		items[j] = keep
 
 
+## A bag of ids to be sent one after another: each id of `counts` that many times, drawn by `rng`, no id twice
+## running while another is left (nor `gone`, the last one sent, first); one left more than half the bag comes next.
+static func bag(counts: Dictionary[StringName, int], gone: StringName, rng: RandomNumberGenerator) -> Array[StringName]:
+	var left := counts.duplicate()
+	var total := 0
+	for id: StringName in left:
+		total += left[id]
+	var out: Array[StringName] = []
+	var last := gone
+	while total > 0:
+		last = _next_of(left, last, total, rng)
+		out.append(last)
+		left[last] -= 1
+		total -= 1
+	return out
+
+
+static func _next_of(left: Dictionary[StringName, int], gone: StringName, total: int, rng: RandomNumberGenerator) -> StringName:
+	var most: StringName = &""
+	for id: StringName in left:
+		if most == &"" or left[id] > left[most]:
+			most = id
+	if left[most] * 2 > total and most != gone:
+		return most
+	var weight := 0
+	for id: StringName in left:
+		weight += left[id] if id != gone else 0
+	if weight <= 0:
+		return gone
+	var roll := rng.randi_range(1, weight)
+	for id: StringName in left:
+		if id == gone:
+			continue
+		roll -= left[id]
+		if roll <= 0:
+			return id
+	return most
+
+
 ## A shuffled copy of `items` by `rng` (of the same type); `items` stays as it was.
 static func copied(items: Array, rng: RandomNumberGenerator) -> Array:
 	var out := items.duplicate()

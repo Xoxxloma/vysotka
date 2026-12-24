@@ -161,45 +161,46 @@ static func strip(from: Vector3, to: Vector3, width: float) -> PackedVector3Arra
 
 ## A ring round `centre`, `radius` out, HAZARD_RING_WIDTH wide, at ALPHA_STRONG.
 func _add_ring(centre: Vector3, radius: float) -> void:
-	var outer := circle_points(centre, radius)
-	var inner := circle_points(centre, maxf(radius - HAZARD_RING_WIDTH, 0.0))
-	var ring := PackedVector3Array()
-	for i in outer.size():
-		var next := (i + 1) % outer.size()
-		if not (_in_room(outer[i]) and _in_room(outer[next])):
-			continue
-		ring.append_array([outer[i], outer[next], inner[next], outer[i], inner[next], inner[i]])
-	if ring.is_empty():
-		return
-	_shape.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	_shape.surface_set_color(Color(DANGER, ALPHA_STRONG))
-	for point in ring:
-		_vertex(point)
-	_shape.surface_end()
+	_add_band(centre, maxf(radius - HAZARD_RING_WIDTH, 0.0), radius, ALPHA_STRONG)
 
 
 ## Full-size ring (the zone) and a disc that grows with `fill` 0..1 (the timer).
 func show_circle(centre: Vector3, radius: float, fill: float) -> void:
 	_shape.clear_surfaces()
-	var outer := circle_points(centre, radius)
-	var inner := circle_points(centre, maxf(radius - ring_width, 0.0))
-	# The ring is many short pieces: a piece that leaves the room is simply skipped.
-	var ring := PackedVector3Array()
-	for i in outer.size():
-		var next := (i + 1) % outer.size()
-		if not (_in_room(outer[i]) and _in_room(outer[next])):
-			continue
-		ring.append_array([outer[i], outer[next], inner[next], outer[i], inner[next], inner[i]])
-	if not ring.is_empty():
-		_shape.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-		_shape.surface_set_color(Color(DANGER, ALPHA_STRONG))
-		for point in ring:
-			_vertex(point)
-		_shape.surface_end()
+	_add_band(centre, maxf(radius - ring_width, 0.0), radius, ALPHA_STRONG)
 	var grown := radius * clampf(fill, 0.0, 1.0)
 	if grown > 0.01:
 		_add_fan(circle_points(centre, grown), fill_alpha())
 	visible = true
+
+
+## A ring round `centre` from `inner` to `outer` m: both its edges; its part grown outwards so far (`fill` 0..1) filled.
+func show_ring(centre: Vector3, inner: float, outer: float, fill: float) -> void:
+	_shape.clear_surfaces()
+	_add_band(centre, maxf(outer - ring_width, inner), outer, ALPHA_STRONG)
+	_add_band(centre, inner, minf(inner + ring_width, outer), ALPHA_STRONG)
+	_add_band(centre, inner, lerpf(inner, outer, clampf(fill, 0.0, 1.0)), fill_alpha())
+	visible = true
+
+
+## A band of the danger's red round `centre` between two radii; its pieces out of the room are left out.
+func _add_band(centre: Vector3, from_m: float, to_m: float, alpha: float) -> void:
+	if to_m - from_m < 0.01:
+		return
+	var outer := circle_points(centre, to_m)
+	var inner := circle_points(centre, from_m)
+	var band := PackedVector3Array()
+	for i in outer.size():
+		var next := (i + 1) % outer.size()
+		if _in_room(outer[i]) and _in_room(outer[next]):
+			band.append_array([outer[i], outer[next], inner[next], outer[i], inner[next], inner[i]])
+	if band.is_empty():
+		return
+	_shape.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	_shape.surface_set_color(Color(DANGER, alpha))
+	for point in band:
+		_vertex(point)
+	_shape.surface_end()
 
 
 ## A zone seen from `centre`, such as a blast cut by walls: `outline` holds where

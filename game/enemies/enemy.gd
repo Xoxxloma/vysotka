@@ -46,6 +46,7 @@ const WAYPOINT_RADIUS := 0.15
 const MAX_ATTACK_TARGETS := 8
 ## Directions a blast is traced in to find where walls cut it (blast_outline()).
 const BLAST_SEGMENTS := 96
+const SECTOR_SEGMENTS := 24
 ## A traced blast ends this far before the wall, so its drawing stays on the floor.
 const BLAST_WALL_GAP := 0.03
 ## The mark of an enemy about to appear: red, a danger coming.
@@ -928,22 +929,23 @@ func player_hurtboxes_near(centre: Vector3, radius: float) -> Array[Hurtbox]:
 	return out
 
 
-## What a blast of `radius` at `centre` reaches: the circle, cut where a `world`
-## body stands in the way. Points in order around the centre; the shape is seen
-## from the centre, not convex. The same rays decide who is hit
-## (player_hurtboxes_near()), so drawing this outline shows the real damage zone.
-func blast_outline(centre: Vector3, radius: float) -> PackedVector3Array:
+## What a blast of `radius` at `centre` reaches: the circle - or its sector `half` rad to each side of `way`, its
+## apex first - cut where a `world` body stands in the way. Points in order; the shape is seen from the centre, not
+## convex. The same rays decide who is hit (player_hurtboxes_near()), so this outline shows the real damage zone.
+func blast_outline(centre: Vector3, radius: float, way: Vector3 = Vector3.RIGHT, half: float = PI) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	var from := Flat.of(centre)
-	for i in BLAST_SEGMENTS:
-		var angle := TAU * float(i) / BLAST_SEGMENTS
-		var direction := Vector3(cos(angle), 0.0, sin(angle))
+	var whole := half >= PI
+	var rays := BLAST_SEGMENTS if whole else SECTOR_SEGMENTS
+	if not whole:
+		out.append(from)
+	for i in rays if whole else rays + 1:
+		var angle := TAU * float(i) / rays if whole else lerpf(half, -half, float(i) / rays)
+		var direction := way.rotated(Vector3.UP, -angle)
 		var reach := radius
-		var hit := _world_hit(from, from + direction * radius)
-		var hit_point: Variant = hit.get("position")
-		if hit_point is Vector3:
-			var wall: Vector3 = hit_point
-			reach = maxf(Flat.distance(wall, from) - BLAST_WALL_GAP, 0.0)
+		var wall: Variant = _world_hit(from, from + direction * radius).get("position")
+		if wall is Vector3:
+			reach = maxf(Flat.distance(wall as Vector3, from) - BLAST_WALL_GAP, 0.0)
 		out.append(from + direction * reach)
 	return out
 

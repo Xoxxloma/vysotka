@@ -36,8 +36,7 @@ const TAG := &"trumpet"
 ## His place is looked for again this often (s), and he is there within this (m).
 const SPOT_EVERY := 1.0
 const AT_SPOT := 0.4
-## The cone's rays (a wall cuts each), the hero's body past its edge.
-const CONE_RAYS := 12
+## The hero's body past the cone's edge.
 const HERO_MARGIN := 0.3
 const TIMER_EPSILON := 0.00001
 
@@ -50,7 +49,8 @@ var _state_left: float = 0.0
 var _cooldown_left: float = 0.0
 var _blasts_left: int = 0
 var _aim: Vector3 = Vector3.FORWARD
-var _cone: PackedVector3Array = PackedVector3Array()
+var _cone: BlowArea
+var _cone_edge: PackedVector3Array = PackedVector3Array()
 var _spot: Vector3 = Vector3.INF
 var _spot_in: float = 0.0
 
@@ -132,7 +132,8 @@ func _enter(next: State) -> void:
 			stop()
 			_aim = direction_to_target()
 			face(_aim)
-			_cone = _cone_outline(Flat.of(global_position), _aim)
+			_cone = BlowArea.sector(global_position, _aim, tune(&"trumpet/cone_deg"), tune(&"trumpet/cone_m"))
+			_cone_edge = _cone.outline(self)
 			_state_left = tune(&"trumpet/warn")
 			_draw_cone()
 			var look := _look()
@@ -190,15 +191,11 @@ func _sees_from(point: Vector3) -> bool:
 func _blast() -> void:
 	_blasts_left -= 1
 	blasts += 1
-	var origin := Flat.of(global_position)
-	var half := deg_to_rad(tune(&"trumpet/cone_deg")) * 0.5
 	var push := tune(&"trumpet/push")
 	var hit_hero := false
-	for found in player_hurtboxes_near(origin, tune(&"trumpet/cone_m") + HERO_MARGIN):
-		var offset := Flat.of(found.global_position) - origin
+	for found in _cone.victims(self, HERO_MARGIN):
+		var offset := Flat.of(found.global_position) - _cone.centre
 		var away := offset.normalized() if offset.length() > 0.05 else _aim
-		if _aim.angle_to(away) > half:
-			continue
 		# «Злые» (§8яу.39) and an elite's scale, said here: Enemy.tune scales by the role's prefix only.
 		found.take_hit(HitInfo.make(tune(&"trumpet/damage"), HitInfo.KIND_AREA, self, away, push, TAG))
 		hit_hero = true
@@ -214,28 +211,12 @@ func _blast() -> void:
 	blasted.emit(hit_hero)
 
 
-## The cone from `origin` along `aim`: its apex, then its arc, each ray cut by a wall.
-func _cone_outline(origin: Vector3, aim: Vector3) -> PackedVector3Array:
-	var reach := tune(&"trumpet/cone_m")
-	var half := deg_to_rad(tune(&"trumpet/cone_deg")) * 0.5
-	var out := PackedVector3Array([origin])
-	for index in CONE_RAYS + 1:
-		var direction := aim.rotated(Vector3.UP, lerpf(-half, half, float(index) / CONE_RAYS))
-		var length := reach
-		var hit: Variant = _world_hit(origin, origin + direction * reach).get("position")
-		if hit is Vector3:
-			var wall: Vector3 = hit
-			length = maxf(Flat.distance(wall, origin) - BLAST_WALL_GAP, 0.0)
-		out.append(origin + direction * length)
-	return out
-
-
 ## The warning: the cone's edge, its fill growing from him over `trumpet/warn`.
 func _draw_cone() -> void:
-	if _cone.size() < 3:
+	if _cone == null:
 		return
 	var done := 1.0 - clampf(_state_left / maxf(tune(&"trumpet/warn"), 0.001), 0.0, 1.0)
-	telegraph.show_blast(_cone[0], _cone, tune(&"trumpet/cone_m"), done)
+	_cone.draw(telegraph, _cone_edge, done)
 
 
 func _interrupt() -> void:
