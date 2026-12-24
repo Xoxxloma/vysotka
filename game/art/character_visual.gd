@@ -119,6 +119,8 @@ var natural_run_speed: float = LIBRARY_RUN_SPEED
 var anim_phase: float = 0.0
 
 var _meshes: Array[MeshInstance3D] = []
+## The model's own materials, taken when this node goes (_notification): they go after the model.
+var _paint_held: Array[Material] = []
 var _action: String = ""
 var _action_left: float = 0.0
 ## Seconds of the action's part still to play, and where that part ends in its clip.
@@ -190,6 +192,25 @@ func _ready() -> void:
 		# The character adds parts of its capsule in its own _ready (the bar of an elite).
 		_hide_capsule.call_deferred()
 	set_process(has_model())
+
+
+## Going: a mesh lets go of its own materials (a warm copy, a rim on it) before its render instance, and an
+## instance changed since the last draw (headless draws none) reads them when it is freed - the engine's
+## «Parameter "material" is null». Held here, they outlive the model: this node's fields go after its children.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_PREDELETE:
+		return
+	for node: Variant in _meshes:
+		if not is_instance_valid(node):
+			continue
+		var mesh := node as MeshInstance3D
+		for material: Material in [mesh.material_override, mesh.material_overlay]:
+			if material != null:
+				_paint_held.append(material)
+		for surface in mesh.get_surface_override_material_count():
+			var material := mesh.get_surface_override_material(surface)
+			if material != null:
+				_paint_held.append(material)
 
 
 func _process(delta: float) -> void:
