@@ -98,6 +98,7 @@ func _ready() -> void:
 	_rect = _footprint(_arena)
 	_blocked = _arena.layout if _arena != null else null
 	PF.block(_arena, _rect)
+	Events.sfx_loop.emit(&"footlights_loop", self, true)
 
 
 func _exit_tree() -> void:
@@ -172,6 +173,7 @@ func _build() -> void:
 			continue
 		var target := EnvTarget.new().setup(RoomLayout.HAZARD_PANEL, Vector2(x, 0.0), Vector2(0.0, 1.0))
 		target.bare = true
+		target.shock_sound = &"footlights_shock"
 		target.span = each
 		target.reach = DEEP * 0.5 + SHOCK_REACH
 		add_child(target)

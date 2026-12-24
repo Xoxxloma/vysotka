@@ -174,7 +174,7 @@ func _warn() -> void:
 	state = State.WARNING
 	_warn_left = warn_sec()
 	_held.clear()
-	Events.sfx.emit(&"press_hiss", global_position)
+	Events.sfx.emit(&"chandelier_warn", global_position)
 	if _warn_left <= 0.0:
 		_fall()
 
@@ -188,7 +188,7 @@ func _fall() -> void:
 	fell_index = _falls
 	_falls += 1
 	_held.clear()
-	Events.sfx.emit(&"press_slam", global_position)
+	Events.sfx.emit(&"chandelier_fall", global_position)
 	Events.camera_shake_requested.emit(SHAKE)
 	PF.strike(PF.hurtboxes(self, global_position, RADIUS + 0.6, covers), damage(), TAG)
 	PF.set_out_of_circle(self, global_position, RADIUS)
@@ -216,6 +216,7 @@ func _lie() -> void:
 	PF.block(_arena, _rect)
 	_panel = EnvTarget.new().setup(RoomLayout.HAZARD_PANEL, Vector2.ZERO, Vector2(0.0, 1.0))
 	_panel.bare = true
+	_panel.shock_sound = &"footlights_shock"
 	_panel.reach = RADIUS + SHOCK_REACH
 	_panel.name = "Shock"
 	add_child(_panel)

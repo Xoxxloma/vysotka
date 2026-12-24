@@ -25,6 +25,8 @@ const START_SHARE := 0.25
 const NONE := 0
 const FORTE := 1
 const PIANO := 2
+## The song that warns of each.
+const WARN_SOUNDS: Dictionary[int, StringName] = {FORTE: &"bell_forte_windup", PIANO: &"bell_piano_windup"}
 const TAG_FORTE := &"bell_forte"
 const TAG_PIANO := &"bell_piano"
 
@@ -312,6 +314,7 @@ func _heal(delta: float, frame: int) -> void:
 ## «Форте»: at the peak the band `bell/forte_band` inside the edge hits the hero.
 func _forte(singers: Array[Enemy]) -> void:
 	fortes += 1
+	Events.sfx.emit(&"bell_forte", centre)
 	var source := singers[0]
 	var peak := peak_radius()
 	var inner := peak - knob(&"bell/forte_band")
@@ -325,6 +328,7 @@ func _forte(singers: Array[Enemy]) -> void:
 ## «Пиано»: squeezed, the small circle `bell/piano_r` at the knot's feet hits the hero.
 func _piano(singers: Array[Enemy]) -> void:
 	pianos += 1
+	Events.sfx.emit(&"bell_piano", centre)
 	var source := singers[0]
 	for found in source.player_hurtboxes_near(centre, knob(&"bell/piano_r")):
 		found.take_hit(_hit(source, &"bell/piano_damage", TAG_PIANO, found.global_position))
@@ -370,6 +374,7 @@ func _show(sounding: bool) -> void:
 	var now := singing()
 	if now != NONE and was != now:
 		_sing(voices(), false)
+		Events.sfx.emit(WARN_SOUNDS[now], centre)
 	_look.place(centre, radius(), squeeze(), now, warned(), peak_radius(), knob(&"bell/forte_band"), knob(&"bell/piano_r"))
 
 

@@ -169,10 +169,34 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	# (its landing hot_bar_land); desync putting an enemy out of sync - the stunned worker's stutter.
 	&"hot_shop_throw": [3, W, 0.8, BLOWS, "bar_toss"],
 	&"desync_hit": [2, W, 0.8, BLOWS, "robot_power_down"],
-	# The trumpeter (tier 4) till his own files: the brute's windup (his breath in) and the
-	# Brigade's klaxon (a horn: the brass wave), at an enemy's blow's level.
-	&"trumpet_windup": [3, E, 0.8, BLOWS, "brute_slam_windup"],
-	&"trumpet_blast": [3, E, 0.9, BLOWS, "brigade_klaxon"],
+	# Tier 4, the palace: each a broken instrument (docs/sound-bible.md).
+	&"corps_windup": [1, E, 0.8, BLOWS, ""],
+	&"corps_lunge": [1, E, 0.8, BLOWS, ""],
+	&"corps_hit": [2, E, 0.8, BLOWS, ""],
+	&"corps_death": [2, E, 0.8, DEATHS, ""],
+	&"ballerina_aim": [1, E, 0.8, BLOWS, ""],
+	&"ballerina_run_loop": [1, E, 0.5, LOOPS, ""],
+	&"ballerina_cut": [1, E, 0.8, BLOWS, ""],
+	&"ballerina_crash": [1, E, 0.8, BLOWS, ""],
+	&"ballerina_death": [1, E, 0.8, DEATHS, ""],
+	&"violin_aim": [1, E, 0.8, BLOWS, ""],
+	&"violin_stroke": [4, E, 0.8, BLOWS, ""],
+	&"violin_hit": [2, E, 0.8, BLOWS, ""],
+	&"violin_break": [1, E, 0.8, BLOWS, ""],
+	&"violin_death": [1, E, 0.8, DEATHS, ""],
+	&"piano_windup": [1, E, 0.8, BLOWS, ""],
+	&"piano_bite": [1, E, 0.8, BLOWS, ""],
+	&"piano_step": [3, E, 0.8, BLOWS, ""],
+	&"piano_death": [1, E, 0.8, DEATHS, ""],
+	&"trumpet_windup": [1, E, 0.8, BLOWS, ""],
+	&"trumpet_blast": [3, E, 0.8, BLOWS, ""],
+	&"trumpet_death": [1, E, 0.8, DEATHS, ""],
+	&"bell_dome_loop": [1, E, 0.5, LOOPS, ""],
+	&"bell_forte_windup": [1, E, 0.8, BLOWS, ""],
+	&"bell_forte": [1, E, 0.8, BLOWS, ""],
+	&"bell_piano_windup": [1, E, 0.8, BLOWS, ""],
+	&"bell_piano": [1, E, 0.8, BLOWS, ""],
+	&"bell_death": [1, E, 0.8, DEATHS, ""],
 }
 ## §13.4: a windup or a step sounds under its blow by its class's level (SfxLevels), so no dip of its own
 ## (WINDUP_DB 0); farther than `audio/far_m` from the hero it is not played at all.
@@ -184,7 +208,9 @@ const WINDUP_OF: Dictionary[StringName, StringName] = {
 	&"bottle_wick": &"bottle_throw", &"welder_ignite": &"welder_sizzle", &"inspector_raise": &"inspector_seal",
 	&"fused_windup": &"fused_strike", &"boss_windup": &"cook_ladle", &"cleaner_charge_windup": &"cleaner_charge_hit",
 	&"core_beam_charge": &"beam_hit",
-	&"trumpet_windup": &"trumpet_blast",
+	&"corps_windup": &"corps_hit", &"ballerina_aim": &"ballerina_cut", &"violin_aim": &"violin_stroke",
+	&"piano_windup": &"piano_bite", &"piano_step": &"piano_bite", &"trumpet_windup": &"trumpet_blast",
+	&"bell_forte_windup": &"bell_forte", &"bell_piano_windup": &"bell_piano",
 }
 ## §13.4: who gives way when the voices are short - the
 ## bosses' (5), the hits on the hero and the deaths (4), the enemies' blows (3), the
@@ -193,16 +219,19 @@ const PRIORITY_OF_GROUP: Dictionary[StringName, int] = {BOSSES: 5, DEATHS: 4, BL
 const HERO_HITS: Array[StringName] = [
 	&"creep_hit", &"shock_hit", &"brute_charge_hit", &"brute_throw_down", &"loader_hit", &"loader_drop",
 	&"rivet_hit", &"inspector_seal", &"welder_sizzle", &"jumper_land",
+	&"corps_hit", &"ballerina_cut", &"violin_hit", &"bell_forte",
 ]
 const SMALL: Array[StringName] = [
 	&"brute_step", &"metal_knock", &"shock_plan", &"creep_feint", &"billet_cool", &"chunk_crumble", &"wet_steps",
-	&"shooter_reload", &"enemy_rise",
+	&"shooter_reload", &"enemy_rise", &"piano_step",
 ]
 ## §13.1: the sounds that swell to their end and may begin with no attack (every MARKS id among them), over the
 ## three tables (SfxPlayer.entry() knows each).
 const RISING: Array[StringName] = [
 	&"synth_shot", &"cleaner_charge_windup", &"loader_aim", &"keys_flight", &"brute_charge_run", &"psy_breakdown",
 	&"enemy_rise", &"entry_knock", &"elite_spawn", &"phantom_appear", &"whistle",
+	&"corps_windup", &"ballerina_aim", &"violin_aim", &"piano_windup", &"trumpet_windup", &"bell_forte_windup",
+	&"bell_piano_windup", &"chandelier_warn", &"batten_warn", &"trap_warn",
 ]
 
 

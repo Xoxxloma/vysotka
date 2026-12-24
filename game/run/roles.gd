@@ -71,12 +71,12 @@ const TABLE: Dictionary[StringName, Array] = {
 	SHREDDER: ["res://enemies/shredder.tscn", "res://enemies/shredder.gd", 3, KIND_ELITE, {"slot": BLAST, "mix": &"t3/mix_shredder", "most": &"t3/shredder_max"}],
 	COURIER: ["res://enemies/courier.tscn", "res://enemies/courier.gd", 3, KIND_PLAIN, {"slot": RUNNER, "mix": &"t3/mix_courier", "most": &"t3/courier_max"}],
 	COPIER: ["res://enemies/copier.tscn", "res://enemies/copier.gd", 3, KIND_PLAIN, {"slot": HEALER, "mix": &"t3/mix_copier", "most": &"t3/copier_max", "from": 2}],
-	CORPS: ["res://enemies/corps_ballet.tscn", "res://enemies/corps_ballet.gd", 4, KIND_PLAIN, {"slot": MASS}],
-	VIOLIN: ["res://enemies/violinist.tscn", "res://enemies/violinist.gd", 4, KIND_ELITE, {"slot": LINE}],
-	PIANO: ["res://enemies/piano.tscn", "res://enemies/piano.gd", 4, KIND_ELITE, {"slot": HEAVY, "mix": &"t4/mix_piano", "most": &"t4/piano_max", "from": 2}],
-	TRUMPET: ["res://enemies/trumpeter.tscn", "res://enemies/trumpeter.gd", 4, KIND_ELITE, {"slot": BLAST, "mix": &"t4/mix_trumpet", "most": &"t4/trumpet_max"}],
-	BALLERINA: ["res://enemies/ballerina.tscn", "res://enemies/ballerina.gd", 4, KIND_PLAIN, {"slot": RUNNER, "mix": &"t4/mix_ballerina", "most": &"t4/ballerina_max"}],
-	BELL: ["res://enemies/bell_singer.tscn", "res://enemies/bell_singer.gd", 4, KIND_PLAIN],
+	CORPS: ["res://enemies/corps_ballet.tscn", "res://enemies/corps_ballet.gd", 4, KIND_PLAIN, {"slot": MASS, "death": &"corps_death"}],
+	VIOLIN: ["res://enemies/violinist.tscn", "res://enemies/violinist.gd", 4, KIND_ELITE, {"slot": LINE, "death": &"violin_death"}],
+	PIANO: ["res://enemies/piano.tscn", "res://enemies/piano.gd", 4, KIND_ELITE, {"slot": HEAVY, "mix": &"t4/mix_piano", "most": &"t4/piano_max", "from": 2, "death": &"piano_death"}],
+	TRUMPET: ["res://enemies/trumpeter.tscn", "res://enemies/trumpeter.gd", 4, KIND_ELITE, {"slot": BLAST, "mix": &"t4/mix_trumpet", "most": &"t4/trumpet_max", "death": &"trumpet_death"}],
+	BALLERINA: ["res://enemies/ballerina.tscn", "res://enemies/ballerina.gd", 4, KIND_PLAIN, {"slot": RUNNER, "mix": &"t4/mix_ballerina", "most": &"t4/ballerina_max", "death": &"ballerina_death"}],
+	BELL: ["res://enemies/bell_singer.tscn", "res://enemies/bell_singer.gd", 4, KIND_PLAIN, {"death": &"bell_death"}],
 }
 ## Rules §7а: the Trio's scene, the tier boss's role (&"boss") - not in TABLE: no force gives her out, her room
 ## asks for her (the director's bosses part), the run's start preloads her (PropPreload).

@@ -132,7 +132,7 @@ func _physics_process(delta: float) -> void:
 			if clock >= shut_sec():
 				clock -= shut_sec()
 				state = State.WARNING
-				Events.sfx.emit(&"pipe_hiss", global_position)
+				Events.sfx.emit(&"trap_warn", global_position)
 		State.WARNING:
 			# Its warning holds while somebody stands on it - t4/trap_hold at most,
 			# then this cycle is skipped: shut anew, its edge out.
@@ -159,7 +159,7 @@ func _open() -> void:
 	state = State.OPEN
 	opened += 1
 	_since_change = 0.0
-	Events.sfx.emit(&"press_slam", global_position)
+	Events.sfx.emit(&"trap_open", global_position)
 	_edge_shape.set_deferred(&"disabled", false)
 	_rail_shape.set_deferred(&"disabled", false)
 	if _layout != null and not _layout.hatches.has(rect):

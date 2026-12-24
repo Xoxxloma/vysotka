@@ -163,7 +163,7 @@ func _strike(before: float, now: float) -> void:
 	_done = true
 	if box.take_hit(hit):
 		hits += 1
-		Events.sfx.emit(&"rivet_hit", hero.global_position)
+		Events.sfx.emit(&"violin_hit", hero.global_position)
 
 
 ## The band: BAND_LINES lanes along the sector's pieces still short of their ends.

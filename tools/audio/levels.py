@@ -37,10 +37,10 @@ TARGETS = {
     "steps": -31.0,    # steps
     "loops": -24.0,    # a looped thing burning, humming, an aura
 }
-# The lead's own targets for some (11 Dec): the creep's lunge a whoosh, its windup the
+# The lead's own targets for some (11 Dec): the creep's lunge a whoosh (the corps de ballet's too), its windup the
 # most frequent windup; the clicks that came out louder; the signals that matter.
 OWN = {
-    "creep_lunge": -25.0, "creep_windup": -27.0, "charge_tick": -34.0, "dash_appear": -34.0,
+    "creep_lunge": -25.0, "corps_lunge": -25.0, "trap_warn": -22.0, "creep_windup": -27.0, "charge_tick": -34.0, "dash_appear": -34.0,
     "hero_heal": -22.0, "psy_threshold": -20.0, "rest_sigh": -26.0, "whistle": -16.0, "keys_flight": -20.0,
 }
 # Task 49.P1 (the author: «эффекты боя чуть тише»; the lead): the fight's sounds -
@@ -172,7 +172,7 @@ def short_blocks(path: Path, seconds: float = 0.1) -> np.ndarray:
 
 def classify(sound: str, row_group: str, groups: dict[str, set[str]]) -> tuple[str, bool]:
     """Its class and whether that was a judgement call (shown to the lead)."""
-    if sound.startswith("step_") or sound in ("brute_step", "wet_steps"):
+    if sound.startswith("step_") or sound in ("brute_step", "piano_step", "wet_steps"):
         return "steps", False
     if sound in groups["clicks"]:
         return "clicks", False
@@ -181,7 +181,7 @@ def classify(sound: str, row_group: str, groups: dict[str, set[str]]) -> tuple[s
     if row_group == "loops":
         return "loops", True
     # A windup is a windup, a boss's too (rules 13.4: under its blow).
-    if sound in groups["windups"] or sound.endswith(("_windup", "_aim", "_wick")):
+    if sound in groups["windups"] or sound.endswith(("_windup", "_aim", "_wick", "_warn")):
         return "windups", sound in groups["windups_disputed"]
     if sound in groups["big"] or "blast" in sound or row_group == "bosses":
         return "big", row_group == "bosses" and sound in groups["boss_soft"]

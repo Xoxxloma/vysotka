@@ -71,7 +71,7 @@ var _piano_tuning: Dictionary[StringName, float] = {}
 func _init() -> void:
 	super()  # the brute's traits (heavy blows): a parent's _init runs only when called
 	role = ROLE
-	step_sound = &""
+	step_sound = &"piano_step"
 
 
 func _ready() -> void:
@@ -201,7 +201,7 @@ func _enter_move(next: Move) -> void:
 			_left = _total
 			bite.begin()
 			bite.draw(0.0)
-			Events.sfx.emit(&"brute_slam_windup", global_position)  # Its own sound is still to come.
+			Events.sfx.emit(&"piano_windup", global_position)
 			var look := _look()
 			if look != null:
 				look.windup(_total)

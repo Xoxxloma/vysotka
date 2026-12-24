@@ -60,6 +60,7 @@ const LIMITS: Dictionary[StringName, int] = {
 	&"creep_windup": 2, &"creep_lunge": 2, &"creep_hit": 3, &"enemy_rise": 3, &"metal_knock": 2,
 	&"brute_step": 2, &"rivet_hit": 3, &"chain_lash": 2, &"wet_steps": 1, &"knife_hit": 3,
 	&"entry_knock": 2, &"phantom_appear": 2, &"enemy_stun": 3, &"copy_hit": 3,
+	&"corps_windup": 2, &"corps_lunge": 2, &"corps_hit": 3, &"corps_death": 4, &"violin_hit": 3, &"piano_step": 2,
 }
 ## The enemies' sounds waiting for their files (EnemySfx).
 const ENEMY := preload("res://audio/enemy_sfx.gd")

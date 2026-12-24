@@ -33,6 +33,11 @@ const KEY_MAP: Dictionary[StringName, StringName] = {
 	&"creep/recovery": &"corps/recovery",
 }
 
+## Its own sounds of its states (its feint the creep's).
+const STATE_SOUNDS_OWN: Dictionary[State, StringName] = {
+	State.WINDUP: &"corps_windup", State.LUNGE: &"corps_lunge", State.FEINT: &"creep_feint",
+}
+
 ## Its hops and its falls so far (the tests', the record's).
 var hops: int = 0
 var caught_count: int = 0
@@ -42,6 +47,7 @@ var _hop_left: float = 0.0
 func _init() -> void:
 	super()
 	role = ROLE
+	hit_sound = &"corps_hit"
 
 
 func deals(key: StringName) -> bool:
@@ -90,6 +96,10 @@ func _tick(delta: float) -> void:
 		var look := visual.get_node_or_null(^"Look") as Tier3Look if visual != null else null
 		if look != null:
 			look.strike(tune(&"creep/lunge_duration"))
+
+
+func _state_sounds() -> Dictionary[State, StringName]:
+	return STATE_SOUNDS_OWN
 
 
 func _enter(next: State) -> void:

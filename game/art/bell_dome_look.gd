@@ -111,6 +111,10 @@ func setup(full: float, source: Enemy) -> void:
 	var room := source.get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	if room != null and room.layout != null:
 		AuraLook.clip(ring, room.layout, room.global_position)
+	# The three's voices hum while it is seen.
+	var hum := func() -> void: Events.sfx_loop.emit(&"bell_dome_loop", self, visible)
+	visibility_changed.connect(hum)
+	hum.call()
 
 
 ## The dome at `centre`, `radius` now, squeezed `squeeze` (0 its peak, 1 its least); the blow

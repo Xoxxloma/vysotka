@@ -132,7 +132,7 @@ func _physics_process(delta: float) -> void:
 		if is_warning():
 			if not _hissed:
 				_hissed = true
-				Events.sfx.emit(&"press_hiss", global_position)
+				Events.sfx.emit(&"batten_warn", global_position)
 			PF.hold_the_thrown(self, covers, time_to_fall(), _held)
 			_mark.show_polygon(strip(), Telegraph.ALPHA_ZONE)
 		if clock >= period():
@@ -147,7 +147,7 @@ func _fall() -> void:
 	falls += 1
 	_hissed = false
 	_held.clear()
-	Events.sfx.emit(&"press_slam", global_position)
+	Events.sfx.emit(&"batten_fall", global_position)
 	Events.camera_shake_requested.emit(SHAKE)
 	PF.strike(PF.hurtboxes(self, global_position, LENGTH * 0.5 + 1.0, covers), damage(), TAG)
 	_down_left = down_sec()

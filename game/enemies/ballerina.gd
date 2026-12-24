@@ -155,6 +155,7 @@ func _enter(next: State) -> void:
 	if state == State.RUN and next != State.RUN:
 		collision_mask |= Layers.PLAYER_BODY | Layers.ENEMY_BODY
 	state = next
+	Events.sfx_loop.emit(&"ballerina_run_loop", self, next == State.RUN)
 	match next:
 		State.IDLE, State.APPROACH:
 			telegraph.clear()
@@ -170,7 +171,7 @@ func _enter(next: State) -> void:
 			_aim_left = tune(&"ballerina/aim")
 			_cut.clear()
 			face(_way)
-			Events.sfx.emit(&"creep_windup", global_position)
+			Events.sfx.emit(&"ballerina_aim", global_position)
 			var look := _look()
 			if look != null:
 				look.windup(_aim_left)
@@ -276,7 +277,7 @@ func _cut_around(here: Vector3) -> void:
 		_cut[id] = true
 		heroes_cut += 1
 		found.take_hit(HitInfo.make(tune(&"ballerina/damage"), HitInfo.KIND_CONTACT, self, _way, 0.0, CUT_TAG))
-		Events.sfx.emit(&"creep_hit", found.global_position)
+		Events.sfx.emit(&"ballerina_cut", found.global_position)
 
 
 ## Her last step met a wall or a thing head on.
@@ -313,6 +314,7 @@ func _free_run(from: Vector3, way: Vector3, limit: float) -> float:
 ## Into a wall: down for ballerina/fall.
 func _fall_down() -> void:
 	falls += 1
+	Events.sfx.emit(&"ballerina_crash", global_position)
 	_gap_left = tune(&"ballerina/gap")
 	DustCloud.puff(global_position, get_parent())
 	stop()

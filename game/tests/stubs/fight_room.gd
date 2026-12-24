@@ -1,5 +1,5 @@
 ## A bare room with the real hero (he only stands, never dies) and the enemies a test puts in; it keeps every sound
-## asked on the bus (Events.sfx) and every loop on now (Events.sfx_loop).
+## asked on the bus (Events.sfx).
 extends RefCounted
 
 const PLAYER_SCENE := preload("res://player/player.tscn")

@@ -90,7 +90,7 @@ func draw(done: float) -> void:
 ## The lid bites: the hero in the zone (never its own). The hurtboxes it hit (tests).
 func land() -> Array[Node]:
 	var struck: Array[Node] = []
-	Events.sfx.emit(&"brute_slam", b.global_position)  # Its own sound is still to come.
+	Events.sfx.emit(&"piano_bite", b.global_position)
 	for found in b.player_hurtboxes_near(centre, radius()):
 		if covers(found.global_position):
 			found.take_hit(_hit(found.global_position))

@@ -48,6 +48,9 @@ const BREAKING: Array[StringName] = [HitInfo.KIND_MELEE, HitInfo.KIND_THROW, Hit
 const WARN_RADIUS := 1.2
 const WARN_WIDTH := 0.16
 
+## His own sounds of his states; each arc's stroke is _fire()'s.
+const STATE_SOUNDS_OWN: Dictionary[State, StringName] = {State.AIM: &"violin_aim"}
+
 ## Phrases begun, arcs sent, phrases broken (tests, the record).
 var phrases: int = 0
 var arcs_sent: int = 0
@@ -114,6 +117,10 @@ func _tick(delta: float) -> void:
 			look.windup(maxf(_state_left, 0.05))
 
 
+func _state_sounds() -> Dictionary[State, StringName]:
+	return STATE_SOUNDS_OWN
+
+
 func _enter(next: State) -> void:
 	var was := state
 	if next == State.AIM:
@@ -129,6 +136,7 @@ func _on_hit_taken(hit: HitInfo) -> void:
 	super._on_hit_taken(hit)
 	if is_playing() and BREAKING.has(hit.kind):
 		phrases_broken += 1
+		Events.sfx.emit(&"violin_break", global_position)
 		_enter(State.RELOAD)
 
 
@@ -169,6 +177,7 @@ func _fire() -> void:
 	_shots_left -= 1
 	arcs_sent += 1
 	_drawing_bow = false
+	Events.sfx.emit(&"violin_stroke", global_position)
 	var arc := ARC_WAVE.new()
 	arc.setup(self, global_position, _aim_direction, tune(&"violin/arc_deg"), tune(&"violin/arc_speed"),
 		tune(&"violin/arc_range"), tune(&"violin/arc_width"), tune(&"violin/arc_damage"), target)
