@@ -123,6 +123,7 @@ const CAT_BELOW := 0.03
 const CAT_AHEAD := 0.04
 const HELD_THINGS := preload("res://art/held_things.gd")
 const GRANNY_CAT := preload("res://art/granny_cat.gd")
+const CHIP_FAULT := preload("res://art/chip_fault.gd")
 
 ## His held things: [thing, bones (1 or 2), its FistGrip or null].
 var held: Array[Array] = []
@@ -177,6 +178,7 @@ func _take_model(scene: Node3D) -> void:
 		return
 	_lift(model, OWN_LIFTS.get(String(model_name), LIFT))
 	_hold()
+	CHIP_FAULT.wear(skeleton)
 	var stand: String = STANDS.get(String(model_name), DEFAULT_CLIP)
 	var clip := _held_still(_clip(stand), stand)
 	if clip == null and stand != DEFAULT_CLIP:

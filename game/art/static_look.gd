@@ -223,20 +223,25 @@ static func wears(canvas: CanvasItem) -> bool:
 static func picture_material(texture: Texture2D) -> ShaderMaterial:
 	if texture == null:
 		return null
-	if _pictures.has(texture):
-		return _pictures[texture]
+	if not _pictures.has(texture):
+		_pictures[texture] = own_picture_material(texture, _power)
+	return _pictures[texture]
+
+
+## The world's static of `texture`'s shape at a power of its own: psychosis never turns it (a neighbour's chip); the
+## caller keeps it.
+static func own_picture_material(texture: Texture2D, own_power: float) -> ShaderMaterial:
 	if _picture_shader == null:
 		_picture_shader = Shader.new()
 		_picture_shader.code = PICTURE_CODE
 	var made := ShaderMaterial.new()
 	made.shader = _picture_shader
 	made.set_shader_parameter(&"picture", texture)
-	made.set_shader_parameter(&"power", _power)
+	made.set_shader_parameter(&"power", own_power)
 	made.set_shader_parameter(&"cell", CELL)
 	made.set_shader_parameter(&"backing", BACKING)
 	made.set_shader_parameter(&"white", WHITE)
 	made.set_shader_parameter(&"black", BLACK)
-	_pictures[texture] = made
 	return made
 
 
