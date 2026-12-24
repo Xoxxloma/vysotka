@@ -9,7 +9,7 @@ extends RefCounted
 const DARK_LIMIT := 3.0
 ## The build's own deferred calls after the room is in.
 const SETTLE_FRAMES := 3
-## The longest hold of E on a comic, in frames: its skip is Cutscene.HOLD_SEC held.
+## The longest hold of E on a comic, in frames: its skip is HoldSkip.HOLD_SEC held.
 const SKIP_FRAMES := 600
 
 

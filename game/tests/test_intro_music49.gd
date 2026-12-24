@@ -137,7 +137,7 @@ func test_held_e_takes_it_out_in_1_5_s_then_the_basement_s() -> bool:
 	check_eq(music.playing(), MusicDirector.INTRO, "49 the prologue's track over the shelter")
 	var comic := story.comic
 	Input.action_press(&"interact")
-	check(await _until(func() -> bool: return not is_instance_valid(comic) or comic.skipped, Cutscene.HOLD_SEC + 1.0), "control: held E skips it")
+	check(await _until(func() -> bool: return not is_instance_valid(comic) or comic.skipped, HoldSkip.HOLD_SEC + 1.0), "control: held E skips it")
 	Input.action_release(&"interact")
 	_step(music, 0.75)
 	check(music.playing() != MusicDirector.INTRO, "49 skipped: the track going")

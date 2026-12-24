@@ -1,5 +1,5 @@
 ## Rules §8н.10: a short scene on the engine played from data steps, black bars,
-## the tree paused under it; holding E or Esc HOLD_SEC skips it.
+## the tree paused under it; holding E or Esc skips it (HoldSkip).
 class_name Cutscene
 extends CanvasLayer
 
@@ -20,9 +20,7 @@ signal camera_on
 
 const LAYER := 80
 const BAR := 0.11
-const HOLD_SEC := 1.0
-const SKIP_KEY := "CUTSCENE_SKIP"
-const SKIP_TEXT := "удерживай {interact} — пропустить"
+const SKIP_KEY := &"CUTSCENE_SKIP"
 const GROUP := &"cutscenes"
 const SKIP_ACTIONS: Array[StringName] = [&"interact", &"pause"]
 
@@ -33,13 +31,10 @@ var skipped: bool = false
 var camera: Camera3D
 var actors: Dictionary[StringName, Node] = {}
 var subtitle: Label
-var skip_label: Label
-var ring: Control
+var skip_label: HoldSkip
 var dark: ColorRect
 var noise: DeathNoise
 var _running: bool = false
-var _held: float = 0.0
-var _gamepad: bool = false
 var _was_paused: bool = false
 
 
@@ -71,37 +66,16 @@ func _ready() -> void:
 	subtitle.anchor_bottom = 1.0 - BAR - 0.02
 	subtitle.add_theme_font_size_override(&"font_size", 30)
 	add_child(subtitle)
-	skip_label = Label.new()
-	skip_label.name = "Skip"
-	skip_label.anchor_left = 0.72
-	skip_label.anchor_right = 0.97
-	skip_label.anchor_top = 1.0 - BAR * 0.75
-	skip_label.anchor_bottom = 1.0 - BAR * 0.2
-	skip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	skip_label.add_theme_font_size_override(&"font_size", 20)
-	skip_label.add_theme_color_override(&"font_color", Color(0.75, 0.77, 0.8))
+	skip_label = HoldSkip.new(SKIP_KEY, SKIP_ACTIONS)
+	skip_label.place(Vector2(0.72, 1.0 - BAR * 0.75), Vector2(0.97, 1.0 - BAR * 0.2))
+	skip_label.held_out.connect(func() -> void: skipped = true)
 	add_child(skip_label)
-	ring = Control.new()
-	ring.name = "Ring"
-	ring.custom_minimum_size = Vector2(28, 28)
-	ring.anchor_left = 0.975
-	ring.anchor_right = 0.975
-	ring.anchor_top = 1.0 - BAR * 0.62
-	ring.anchor_bottom = 1.0 - BAR * 0.62
-	ring.draw.connect(_draw_ring)
-	add_child(ring)
 	noise = DeathNoise.new()
 	add_child(noise)
-	_refresh_skip()
 
 
 func is_running() -> bool:
 	return _running
-
-
-## How far the hold to skip has come (0..1).
-func hold_share() -> float:
-	return clampf(_held / HOLD_SEC, 0.0, 1.0)
 
 
 ## Plays `scene_steps` with `eye` as its camera and `cast` its actors; returns
@@ -112,6 +86,7 @@ func play(scene_steps: Array[Dictionary], eye: Camera3D, cast: Dictionary[String
 	actors = cast
 	skipped = false
 	_running = true
+	skip_label.start()
 	_was_paused = get_tree().paused
 	get_tree().paused = true
 	for index in steps.size():
@@ -128,6 +103,7 @@ func play(scene_steps: Array[Dictionary], eye: Camera3D, cast: Dictionary[String
 		camera.make_current()
 		camera_on.emit()
 	_running = false
+	skip_label.stop()
 	get_tree().paused = _was_paused
 	subtitle.text = ""
 	finished.emit(skipped)
@@ -189,40 +165,3 @@ func _over(sec: float, each: Callable) -> void:
 			each.call(clampf(t / sec, 0.0, 1.0))
 	if each.is_valid() and not skipped:
 		each.call(1.0)
-
-
-func _process(delta: float) -> void:
-	if not _running:
-		_held = 0.0
-		return
-	var holding := false
-	for action in SKIP_ACTIONS:
-		holding = holding or Input.is_action_pressed(action)
-	_held = _held + delta if holding else 0.0
-	if _held >= HOLD_SEC:
-		skipped = true
-	ring.queue_redraw()
-
-
-func _input(event: InputEvent) -> void:
-	var pad := event is InputEventJoypadButton or event is InputEventJoypadMotion
-	if pad != _gamepad and (pad or event is InputEventKey or event is InputEventMouseButton):
-		_gamepad = pad
-		_refresh_skip()
-	if _running and (event.is_action(&"pause") or event.is_action(&"interact")):
-		# The hold is the scene's: no pause, no talk under it.
-		get_viewport().set_input_as_handled()
-
-
-func _refresh_skip() -> void:
-	var text := String(TranslationServer.translate(SKIP_KEY))
-	if text == SKIP_KEY or text.is_empty():
-		text = SKIP_TEXT
-	skip_label.text = Settings.hint(text, _gamepad)
-
-
-func _draw_ring() -> void:
-	var centre := ring.size * 0.5
-	ring.draw_arc(centre, 11.0, 0.0, TAU, 32, Color(1, 1, 1, 0.25), 2.0)
-	if _held > 0.0:
-		ring.draw_arc(centre, 11.0, -PI * 0.5, -PI * 0.5 + TAU * hold_share(), 32, Color(0.9, 0.92, 0.95), 3.0)

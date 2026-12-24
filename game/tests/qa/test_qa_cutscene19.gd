@@ -220,7 +220,7 @@ func test_holding_e_one_second_skips_the_scene() -> bool:
 	check(" ".join(visible_texts(scene)).contains(SKIP_WORDS) or " ".join(visible_texts(main)).contains(SKIP_WORDS), "§8н.10 «%s» shown" % SKIP_WORDS)
 	hold(&"interact")
 	await _steps(0.5)
-	var share := scene.hold_share()
+	var share := scene.skip_label.share()
 	release(&"interact")
 	await physics_frames(3)
 	check(share >= 0.35 and share <= 0.65, "§8н.10 the ring half full after 0.5 s: %.2f" % share)

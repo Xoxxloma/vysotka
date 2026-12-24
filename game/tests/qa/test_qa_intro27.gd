@@ -15,7 +15,7 @@ const LENGTH := Vector2(100.0, 140.0)
 const FILM_END := 121.5
 ## A new game with the story on, the comics on, the run opening in the basement (the knob at its default).
 const NEW_GAME := {&"story/intro": 1.0, &"story/comics": 1.0, &"run/basement": 1.0}
-## The comics' skip held (Cutscene.HOLD_SEC 1 s) and a little more.
+## The comics' skip held (HoldSkip.HOLD_SEC 1 s) and a little more.
 const HOLD := 1.4
 
 
