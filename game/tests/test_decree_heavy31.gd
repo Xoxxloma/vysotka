@@ -77,8 +77,8 @@ func _room(seed: int, tier: int, force: float, last: bool = false) -> Decree:
 ## The room's waves of `seed` on `tier` (lists of {role, elite}), plain or
 ## heavy; a scene of its own, gone after (the same draws each time).
 func _waves_of(seed: int, tier: int, heavy: bool, last: bool) -> Array:
-	var decree := await _room(seed, tier, float(Decree.ORDER.find(Decree.HEAVY) + 1) if heavy else 0.0, last)
-	check((decree != null and decree.id == Decree.HEAVY) == heavy, "control: seed %d tier %d %s" % [seed, tier, "heavy" if heavy else "plain"])
+	var decree := await _room(seed, tier, float(Decree.in_order().find(&"heavy") + 1) if heavy else 0.0, last)
+	check((decree != null and decree.id == &"heavy") == heavy, "control: seed %d tier %d %s" % [seed, tier, "heavy" if heavy else "plain"])
 	var rows: Array = (_director.services.rooms.room_waves as Array).duplicate(true)
 	_drop_scene()
 	Tuning.remove_modifiers(SOURCE)
@@ -92,8 +92,8 @@ static func _elites(wave: Array) -> int:
 
 
 func test_the_sixth_heavy_from_tier_1() -> bool:
-	check_eq(Decree.ORDER.find(Decree.HEAVY), 5, "§8ям.12а the last, the sixth (decree/force 6; §8яп.1 no queue)")
-	check(Decree.open_on(1).has(Decree.HEAVY) and Decree.exists(Decree.HEAVY), "§8ям.12а heavy from tier 1, its script there")
+	check_eq(Decree.in_order().find(&"heavy"), 5, "§8ям.12а the last, the sixth (decree/force 6; §8яп.1 no queue)")
+	check(Decree.open_on(1).has(&"heavy") and Decree.exists(&"heavy"), "§8ям.12а heavy from tier 1, its script there")
 	check_near(float(HEAVY.KNOBS[&"decree/heavy_weight"]), 3.0, "§8ям.12а decree/heavy_weight 3 by default")
 	check_eq(HEAVY.heavy_of(1), Roles.BRUTE, "§8ям.12а tier 1's heavy the brute")
 	check_eq(HEAVY.heavy_of(2), Roles.LOADER, "§8ям.12а tier 2's the loader")
@@ -101,7 +101,7 @@ func test_the_sixth_heavy_from_tier_1() -> bool:
 		check_eq(HEAVY.heavies_for(pair[0], 3.0), pair[1], "§8ям.12а a wave of %d: %d heavies" % pair)
 	# A wave's elite a heavy elite (the ordinary fighting rooms' tables have
 	# none - TierPlan's elite is the elite rooms', no decree's - so by hand).
-	var decree := Decree.make(Decree.HEAVY)
+	var decree := Decree.make(&"heavy")
 	var wave: Array = [{"role": Roles.BRUTE, "elite": true}]
 	for n in 8:
 		wave.append({"role": Roles.CREEP, "elite": false})
@@ -153,8 +153,8 @@ func test_the_room_only_heavies_and_it_clears() -> bool:
 			Tuning.remove_modifiers(SOURCE)
 			Tiers.clear_numbers()
 			await physics_frames(2)
-		var decree := await _room(seed, tier, float(Decree.ORDER.find(Decree.HEAVY) + 1), tier >= 2)
-		check(decree != null and decree.id == Decree.HEAVY, "control: tier %d the heavy decree in its room" % tier)
+		var decree := await _room(seed, tier, float(Decree.in_order().find(&"heavy") + 1), tier >= 2)
+		check(decree != null and decree.id == &"heavy", "control: tier %d the heavy decree in its room" % tier)
 		if decree == null:
 			_drop_scene()
 			continue

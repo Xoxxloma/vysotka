@@ -39,7 +39,8 @@ WORD = re.compile(r"\b([A-Za-z_]\w*)\b")
 FOREIGN_REGISTRIES = ("game/run/roles.gd", "game/run/role_def.gd", "game/drum/module_db.gd", "game/run/tier_def.gd")
 ROLES_FILE = "game/run/roles.gd"
 MODULES_FILE = "game/drum/module_db.gd"
-DECREES_FILE = "game/run/decree.gd"
+# A decree: a script of run/decrees/ from Decree, its id its file's name (its order and bans in it, its tiers in TierDef).
+DECREE_SCRIPT = re.compile(r"^game/run/decrees/(\w+)\.gd$")
 TIERDEF_FILE = "game/run/tier_def.gd"
 
 
@@ -181,8 +182,9 @@ def boss_rows(text):
 
 def content_catalog(texts, classes, sublayers, layers, scenes=None):
     """The content foreign-id counts: the roles of Roles.TABLE, the bosses (TierDef's boss ids, the classes of the
-    actors' sublayer «bosses»), the drum modules of ModuleDb, the decrees with a file of run/decrees/. `scenes`: the
-    texts of the scenes the registries name, by res:// path (a row's scene owns its root script for its content)."""
+    actors' sublayer «bosses»), the drum modules of ModuleDb, the decrees (the scripts of run/decrees/ from Decree).
+    `scenes`: the texts of the scenes the registries name, by res:// path (a row's scene owns its root script for its
+    content)."""
     out = Catalog()
     scenes = scenes or {}
     roles = texts.get(ROLES_FILE, "")
@@ -227,9 +229,10 @@ def content_catalog(texts, classes, sublayers, layers, scenes=None):
             effects[mid].add("game/" + effect.group(1))
     for mid in sorted(set(re.findall(r'"id": &"(\w+)"', texts.get(MODULES_FILE, "")))):
         out.add(Content("module", mid, (mid,), effects[mid]), [mid])
-    for const, did in re.findall(r'^const (\w+) := &"(\w+)"', texts.get(DECREES_FILE, ""), re.M):
-        if "game/run/decrees/%s.gd" % did in texts:
-            out.add(Content("decree", did, (did,), ["game/run/decrees/%s.gd" % did]), [did], ["Decree." + const])
+    for path in sorted(texts):
+        m = DECREE_SCRIPT.match(path)
+        if m and re.search(r"^extends Decree\b", texts[path], re.M):
+            out.add(Content("decree", m.group(1), (m.group(1),), [path]), [m.group(1)], ["Decree." + m.group(1).upper()])
     return out
 
 

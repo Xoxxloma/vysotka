@@ -247,7 +247,7 @@ func _show_edge(on: bool, alpha: float) -> void:
 
 ## The roulette's sign with a large «?» over him, bright all the fight (a refused press blinks it as any).
 func _show_drawn() -> void:
-	var texture := DECREE_LOOK.icon(Decree.ROULETTE)
+	var texture := DECREE_LOOK.icon(&"roulette")
 	var alpha := 1.0 if _blink_left <= 0.0 else Drum.MARK_DIM
 	_icon.texture = texture
 	_icon.visible = texture != null
@@ -259,7 +259,7 @@ func _show_drawn() -> void:
 	_label.modulate = Color(DRAWN_MARK, alpha)
 	_stroke.visible = false
 	_show_edge(false, alpha)
-	shown = {"visible": true, "text": DRAWN_TEXT, "icon": &"", "sign": Decree.ROULETTE if texture != null else &"", "color": DECREE_LOOK.AMBER, "bright": alpha >= 1.0, "crossed": false, "edge": false}
+	shown = {"visible": true, "text": DRAWN_TEXT, "icon": &"", "sign": &"roulette" if texture != null else &"", "color": DECREE_LOOK.AMBER, "bright": alpha >= 1.0, "crossed": false, "edge": false}
 
 
 ## A press of the ampoule that pricked nothing: why, beside him (§8яд, section 4).

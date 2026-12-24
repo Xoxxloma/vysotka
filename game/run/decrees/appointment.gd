@@ -3,6 +3,11 @@
 ## at its end every one standing dies by the decree's blow (no kill, scrap or find) and the room is cleared.
 extends Decree
 
+## §8ям.4: its place in the decrees' order (`decree/force` 7).
+const ORDER := 7
+## §8яэ: never on a horde - its count runs into the floor's limit of the living.
+const NOT_ON: Array[StringName] = [Tiers.HORDE]
+
 const KNOBS := {
 	&"decree/appointment_sec": 30.0,
 	&"decree/appointment_floor": 5.0,

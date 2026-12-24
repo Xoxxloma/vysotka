@@ -272,4 +272,4 @@ func _up_the_stairs() -> bool:
 
 ## F1's decree/force for `id`: its place in the game's own order (8yap.1 took «Очередь» out of it).
 static func _force_of(id: StringName) -> float:
-	return float(Decree.ORDER.find(id) + 1)
+	return float(Decree.in_order().find(id) + 1)

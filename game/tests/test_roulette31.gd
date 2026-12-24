@@ -77,8 +77,8 @@ func test_the_numbers() -> bool:
 	check_near(ROULETTE.TUNING_OWN[&"decree/roulette_reload"], 0.5, "§8ям.10 the recharge in half the time")
 	check_near(ROULETTE.TUNING_OWN[&"decree/roulette_fists"], 0.5, "§8ям.10 the fists half as hard")
 	check_near(ShooterEffects.TUNING[&"decree/roulette_overclock_weight"], 1.0, "§8яу.1 an overclocked one weighs 1")
-	check(Decree.exists(Decree.ROULETTE), "its script there")
-	check(not Decree.open_on(1).has(Decree.ROULETTE) and Decree.open_on(2).has(Decree.ROULETTE), "from tier 2")
+	check(Decree.exists(&"roulette"), "its script there")
+	check(not Decree.open_on(1).has(&"roulette") and Decree.open_on(2).has(&"roulette"), "from tier 2")
 	return true
 
 
@@ -148,7 +148,7 @@ func test_its_shots_never_on_a_passive() -> bool:
 	await _fight()
 	var controller := _controller()
 	check(controller.combat_active and controller.is_enabled(), "control: the loop's drum in the fight")
-	var decree := _director.start_decree(Decree.ROULETTE)
+	var decree := _director.start_decree(&"roulette")
 	check(decree != null and decree.is_begun(), "control: started")
 	await physics_frames(2)
 	controller.drum.setup_augments([&"lunge", &"kinetic", &"wave", &"screen", &"nozzle", &"chain"] as Array[StringName])
@@ -194,7 +194,7 @@ func test_in_its_room() -> bool:
 	var before := {}
 	for key in keys:
 		before[key] = Tuning.f(key, 0.0)
-	var decree := _director.start_decree(Decree.ROULETTE)
+	var decree := _director.start_decree(&"roulette")
 	check(decree != null and decree.is_begun(), "control: started")
 	await physics_frames(2)
 	check_near(Tuning.f(&"drum/cooldown", 0.0), float(before[&"drum/cooldown"]) * 0.5, "§8ям.10 the recharge in half the time", 0.001)
@@ -218,7 +218,7 @@ func test_in_its_room() -> bool:
 		await frames(2)
 		check_eq(String(mark.shown.get("text", "")), ChamberMark.DRAWN_TEXT, "§8ям.10 over him «?» before the shot")
 		# On the roulette's own sign, amber, bright: the player must see it was the roulette.
-		check_eq(StringName(mark.shown.get("sign", &"")), Decree.ROULETTE, "33.9 over him the roulette's drum")
+		check_eq(StringName(mark.shown.get("sign", &"")), &"roulette", "33.9 over him the roulette's drum")
 		check(Color(mark.shown.get("color", Color.BLACK)).is_equal_approx(DECREE_LOOK.AMBER) and bool(mark.shown.get("bright", false)), "33.9 in the Housekeeper's amber, bright: %s" % [mark.shown])
 	var chambers := {}
 	var counts := {"shots": 0, "misfires": 0, "overclocked": 0}
@@ -243,7 +243,7 @@ func test_in_its_room() -> bool:
 		# The drum recharging after the shots, the drawn one's NAME_SEC gone - its sign still bright.
 		await seconds(ChamberMark.NAME_SEC + 0.1)
 		check(not controller.can_act(), "control: the drum recharging")
-		check(StringName(mark.shown.get("sign", &"")) == Decree.ROULETTE and bool(mark.shown.get("bright", false)), "33.9 its sign bright while the drum recharges: %s" % [mark.shown])
+		check(StringName(mark.shown.get("sign", &"")) == &"roulette" and bool(mark.shown.get("bright", false)), "33.9 its sign bright while the drum recharges: %s" % [mark.shown])
 	for what: String in counts:
 		check_near(float(decree.counters.get(what, -1.0)), float(counts[what]), "§8ям.10 its record: %s" % what, 0.001)
 	check_eq(decree.record().get("id", ""), "roulette", "its record's id")

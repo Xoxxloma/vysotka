@@ -132,7 +132,7 @@ func _fight(frame: int, step: float, player: Node3D, waves: WaveDirector, arena:
 		_set_action(&"punch", false)
 		_set_action(&"grab", false)
 		# §8ям.11: never idle in «Бег трусцой» - a pace to and fro.
-		if _decree_now(Decree.JOG) != null:
+		if _decree_now(&"jog") != null:
 			if frame % 45 == 0:
 				_jog_side = -_jog_side
 			_set_move(_keep_out(player, Vector3(_jog_side, 0.0, 0.0)))

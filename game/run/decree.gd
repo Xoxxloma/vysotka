@@ -1,5 +1,6 @@
 ## A decree (rules §8ям): a fighting room with a condition - it changes how the fight goes, not what it gives.
-## Each is its own script res://run/decrees/<id>.gd (SCRIPT_PATH, no class_name); the director calls, in order:
+## Each is its own script res://run/decrees/<id>.gd (SCRIPT_PATH, no class_name; or one given a level:
+## TierDef.give_decree), its order and bans in it (OWN_ORDER, OWN_NOT_ON); the director calls, in order:
 ## templates(), shape(), compose(), begin(), tick(), holds_clear(), cleared(), end() (an override calls super()).
 class_name Decree
 extends Node
@@ -10,34 +11,16 @@ signal released
 signal waves_asked
 
 const RunLive := preload("res://run/run_live.gd")
-const CAPITAL := &"capital"
-const CROWDING := &"crowding"
-const FLOOD := &"flood"
-const ROULETTE := &"roulette"
-const JOG := &"jog"
-## §8ям.12а: «Тяжёлое решение».
-const HEAVY := &"heavy"
-## Rules §8яэ.3-6: tier 3's five - «Приём по записи», «Внеплановая проверка»,
-## «Тишина в зале», «Аврал», «Сверхурочные».
-const APPOINTMENT := &"appointment"
-const AUDIT := &"audit"
-const OVERTIME := &"overtime"
-const SILENCE := &"silence"
-const RUSH := &"rush"
-## §8ям.4: the order of `decree/force` (1 the first) - the order of §8ям.6-12а,
-## then §8яэ's (7-11).
-const ORDER: Array[StringName] = [CAPITAL, CROWDING, FLOOD, ROULETTE, JOG, HEAVY, APPOINTMENT, AUDIT, SILENCE, RUSH, OVERTIME]
 ## §8ям.1: the ordinary fighting rooms - a decree's; never an elite room, a
 ## rest, an event, a boss, the stairs or the vents' own rules.
 const ROOM_TYPES: Array[StringName] = [Tiers.SKIRMISH, Tiers.FIGHT, Tiers.HORDE]
-## Rules §8ян.6: the room types a decree never takes, beside §8ям.1's («Русская рулетка»
-## on a horde: minutes of fists x0.5 - wearing, not dangerous). The plan's; F1's force as ever.
-## §8яэ: «Аврал», «Тишина в зале», «Приём по записи» never on a horde - a horde's
-## count runs into the floor's limit of the living.
-const NOT_ON: Dictionary[StringName, Array] = {
-	ROULETTE: [Tiers.HORDE],
-	RUSH: [Tiers.HORDE], SILENCE: [Tiers.HORDE], APPOINTMENT: [Tiers.HORDE],
-}
+## A decree's own file says (constants read by name, docs/engineering.md §14 П4): ORDER - its place in §8ям.4's order
+## (`decree/force` N, 1 the first: §8ям.6-12а, then §8яэ's 7-11); NOT_ON - the room types it never takes beside
+## §8ям.1's (§8ян.6); KNOBS - its own knobs. Which tiers it is open on lives only in TierDef.decrees.
+const OWN_ORDER := "ORDER"
+const OWN_NOT_ON := "NOT_ON"
+## The place of a decree whose file says none: after every one that does.
+const ORDER_NONE := 1000
 const SCRIPT_PATH := "res://run/decrees/%s.gd"
 ## §8ям.3: keys of the strings table: the plate's name and
 ## one-line rule, the boards' lines as the hero comes in (N from 1 while the
@@ -58,7 +41,7 @@ const DISMISS_TAG := &"decree_dismiss"
 const TUNING: Dictionary[StringName, float] = {
 	## 0: the plan lays none (the tests' default); F1's force still works.
 	&"decree/enabled": 1.0,
-	## 1-11: that decree (ORDER) in every fighting room from now on, this one too; 0 none.
+	## 1-11: that decree (in_order) in every fighting room from now on, this one too; 0 none.
 	&"decree/force": 0.0,
 	## §8ям.1: decrees on any path through a tier.
 	&"decree/per_tier": 2.0,
@@ -99,23 +82,65 @@ static func tuned(key: StringName) -> float:
 static func register() -> void:
 	for key: StringName in TUNING:
 		tuned(key)
-	for decree in ORDER:
+	for decree in in_order():
 		var knobs := knobs_of(decree)
 		for key: StringName in knobs:
 			Tuning.f(key, float(knobs[key]))
 
 
 ## `decree`'s script (a test's own first), null when it is not there.
-static func script_of(decree: StringName) -> Script:
+static func _script_of(decree: StringName) -> Script:
 	if not exists(decree):
 		return null
-	return scripts[decree] if scripts.has(decree) else load(SCRIPT_PATH % decree) as Script
+	return scripts[decree] if scripts.has(decree) else load(_own_path(decree)) as Script
+
+
+## The game's decrees - every one open on a level (TierDef.decree_ids: its rows' and the ones given at run time)
+## whose script is there - in §8ям.4's order (each one's ORDER in its file; ties by id).
+static func in_order() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for decree in TierDef.decree_ids():
+		if exists(decree):
+			out.append(decree)
+	out.sort_custom(func(a: StringName, b: StringName) -> bool:
+		return _order_of(a) < _order_of(b) or (_order_of(a) == _order_of(b) and String(a) < String(b)))
+	return out
+
+
+## §8ям.4: `decree`'s place in the order - its file's ORDER (ORDER_NONE for none).
+static func _order_of(decree: StringName) -> int:
+	return _own(decree, OWN_ORDER, ORDER_NONE) as int
+
+
+## §8ян.6: the room types `decree` never takes beside §8ям.1's - its file's NOT_ON ([] for none).
+static func _not_on(decree: StringName) -> Array:
+	return _own(decree, OWN_NOT_ON, []) as Array
+
+
+## A constant `what` of `decree`'s own file (its folder's or the one given a level), `none` without it - never a
+## test's stand-in script (scripts) in its place: the order and the bans are the decree's.
+static func _own(decree: StringName, what: String, none: Variant) -> Variant:
+	var path := _own_path(decree)
+	if decree == &"" or not ResourceLoader.exists(path):
+		return none
+	return _constants_of(load(path) as Script).get(what, none)
+
+
+## The constants a decree's script says of itself (ORDER, NOT_ON, KNOBS), by their names; {} for no script.
+static func _constants_of(script: Script) -> Dictionary:
+	return script.get_script_constant_map() if script != null else {}
+
+
+## The path of `decree`'s own file: the one given a level (TierDef.give_decree), else SCRIPT_PATH's.
+static func _own_path(decree: StringName) -> String:
+	var given := TierDef.given_decree_path(decree)
+	return given if given != "" else SCRIPT_PATH % decree
 
 
 ## `decree`'s own knobs and their defaults ({} for none).
 static func knobs_of(decree: StringName) -> Dictionary:
-	var script := script_of(decree)
-	return (script.get_script_constant_map().get("KNOBS", {}) as Dictionary) if script != null else {}
+	var script := _script_of(decree)
+	return _constants_of(script).get("KNOBS", {}) as Dictionary
 
 
 ## The plan lays decrees (`decree/enabled`).
@@ -126,18 +151,15 @@ static func enabled() -> bool:
 ## F1's decree (`decree/force` 1-11), &"" for none.
 static func forced() -> StringName:
 	var index := roundi(tuned(&"decree/force"))
-	return ORDER[index - 1] if index >= 1 and index <= ORDER.size() else &""
+	var all := in_order() if index >= 1 else ([] as Array[StringName])
+	return all[index - 1] if index >= 1 and index <= all.size() else &""
 
 
-## The decrees open on `tier` whose scripts are there, in ORDER - the plan's (TierDef.decrees: §8ям.1 tier 1's three,
+## The decrees open on `tier` whose scripts are there, in their order (in_order) - the plan's (TierDef.decrees: §8ям.1 tier 1's three,
 ## tier 2's six; §8яэ.3 tier 3's five, never below it; tier 4's the old six).
 static func open_on(tier: int) -> Array[StringName]:
 	var own := Tiers.def(tier).decrees
-	var out: Array[StringName] = []
-	for decree in ORDER:
-		if own.has(decree) and exists(decree):
-			out.append(decree)
-	return out
+	return in_order().filter(func(decree: StringName) -> bool: return own.has(decree))
 
 
 ## §8ям.1 with §8яэ.3: the decrees the plan lays on any path through `tier` -
@@ -159,9 +181,9 @@ static func fits(type: StringName) -> bool:
 
 
 ## A room of `type` may have `decree` (§8ям.1, §8ян.6: fits(), and none of
-## its NOT_ON).
+## its file's NOT_ON).
 static func fits_room(decree: StringName, type: StringName) -> bool:
-	return fits(type) and not (NOT_ON.get(decree, []) as Array).has(type)
+	return fits(type) and not _not_on(decree).has(type)
 
 
 ## §8ян.6, the plan's pick (TierPlan.lay_decrees, fix_decrees): out of `ids` the
@@ -174,18 +196,18 @@ static func take_fitting(ids: Array[StringName], type: StringName) -> StringName
 	return &""
 
 
-## `decree`'s script is there (a test's own, or SCRIPT_PATH's).
+## `decree` is open on a level (TierDef.decree_ids) and its script is there (a test's own, or its own file).
 static func exists(decree: StringName) -> bool:
-	if decree == &"" or not ORDER.has(decree):
+	if decree == &"" or not TierDef.decree_ids().has(decree):
 		return false
-	return scripts.has(decree) or ResourceLoader.exists(SCRIPT_PATH % decree)
+	return scripts.has(decree) or ResourceLoader.exists(_own_path(decree))
 
 
 ## A new decree of `decree` (not in the tree yet); null when its script is not there.
 static func make(decree: StringName) -> Decree:
 	if not exists(decree):
 		return null
-	var script := script_of(decree)
+	var script := _script_of(decree)
 	var made := (script as GDScript).new() as Decree if script is GDScript else null
 	if made == null:
 		return null
@@ -323,7 +345,7 @@ func record() -> Dictionary:
 
 ## One of this decree's own knobs (its script's KNOBS) as F1 has it now.
 func knob(key: StringName) -> float:
-	var knobs: Dictionary = (get_script() as Script).get_script_constant_map().get("KNOBS", {})
+	var knobs: Dictionary = _constants_of(get_script() as Script).get("KNOBS", {})
 	return Tuning.f(key, float(knobs.get(key, 0.0)))
 
 

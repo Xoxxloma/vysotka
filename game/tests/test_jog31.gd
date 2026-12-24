@@ -47,7 +47,7 @@ func _jog() -> JOG:
 	while _director.state != RunDirector.State.FIGHT and waited < 600:
 		await physics_frames(1)
 		waited += 1
-	return _director.start_decree(Decree.JOG) as JOG
+	return _director.start_decree(&"jog") as JOG
 
 
 func _hero() -> Player:
@@ -62,7 +62,7 @@ func test_the_numbers() -> bool:
 	check_near(JOG.IDLE_SPEED, 0.5, "§8ям.11 idle under 0.5 m/s")
 	check_near(JOG.BUSY_AFTER, 0.3, "§8ям.11 0.3 s after an act")
 	check_near(JOG.HEAT_SHARE, 0.5, "the floor warms from half the grace")
-	check(Decree.exists(Decree.JOG), "its script there")
+	check(Decree.exists(&"jog"), "its script there")
 	return true
 
 

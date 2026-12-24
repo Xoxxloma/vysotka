@@ -105,7 +105,7 @@ func test_its_rooms_and_their_sections() -> bool:
 	for tier: int in [1, 2]:
 		await _run(tier)
 		var decree := await _fight()
-		check(decree != null and decree.id == Decree.CAPITAL, "control: tier %d's fight «Капремонт»" % tier)
+		check(decree != null and decree.id == &"capital", "control: tier %d's fight «Капремонт»" % tier)
 		if decree == null:
 			_close()
 			continue
@@ -132,7 +132,7 @@ func test_its_rooms_and_their_sections() -> bool:
 				check(not obstacle.intersects(sections[index]), "§8ям.6 none falls under a thing or a column")
 		var due := int(decree.falls_due)
 		check(due >= 4, "control: falls due %d of %d (%d may)" % [due, sections.size(), can_fall.count(true)])
-		check(float(sections.size() - due) / float(sections.size()) >= Decree.knobs_of(Decree.CAPITAL)[&"decree/capital_keep"] - 0.05, "§8ям.6 ~40 %% of the floor kept: %d of %d" % [sections.size() - due, sections.size()])
+		check(float(sections.size() - due) / float(sections.size()) >= Decree.knobs_of(&"capital")[&"decree/capital_keep"] - 0.05, "§8ям.6 ~40 %% of the floor kept: %d of %d" % [sections.size() - due, sections.size()])
 		check(float(sections.size() - due) / float(sections.size()) <= 0.5, "§8ям.6 down to ~40 %%, not far over: %d of %d kept" % [sections.size() - due, sections.size()])
 		_close()
 	# A size's rest goes to its edge cells.
@@ -297,7 +297,7 @@ func test_one_standing_mid_section_walks_off_in_time() -> bool:
 func test_a_fall_takes_a_line_the_room_comes_in_part_fallen() -> bool:
 	_knob(&"decree/capital_period", 60.0)
 	_knob(&"decree/capital_period_spread", 0.0)
-	var knobs := Decree.knobs_of(Decree.CAPITAL)
+	var knobs := Decree.knobs_of(&"capital")
 	var group := int(knobs[&"decree/capital_group"])
 	var first := float(knobs[&"decree/capital_first"])
 	await _run(1)
@@ -589,7 +589,7 @@ func test_every_fall_leaves_the_floor_walkable_from_the_door() -> bool:
 				_director.start_room()
 				await physics_frames(2)
 				var decree := _director.decree()
-				if decree == null or decree.id != Decree.CAPITAL:
+				if decree == null or decree.id != &"capital":
 					continue
 				var template := StringName(_director.room_info().template)
 				seen[template] = true

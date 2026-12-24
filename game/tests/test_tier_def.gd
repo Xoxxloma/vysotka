@@ -60,7 +60,7 @@ func test_a_levels_rows_name_what_the_game_has() -> bool:
 			check(not LedBoard.set_keys(set_name).is_empty(), "%s: the board's set %s" % [at, set_name])
 		check(def.board_stairs == &"" if def.base else not LedBoard.set_keys(def.board_stairs).is_empty(), at + ": its stairs' set")
 		for decree: StringName in def.decrees:
-			check(Decree.ORDER.has(decree) and Decree.open_on(level).has(decree), "%s: decree %s open on it" % [at, decree])
+			check(Decree.in_order().has(decree) and Decree.open_on(level).has(decree), "%s: decree %s open on it" % [at, decree])
 		var sign_key := def.boss.sign_key
 		check(sign_key == &"" if def.base else Strings.of(sign_key) != String(sign_key), at + ": its boss's sign")
 		for path: StringName in def.house_paths:

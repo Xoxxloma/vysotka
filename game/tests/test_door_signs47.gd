@@ -37,7 +37,7 @@ func test_a_fork_s_sign_is_painted_on_the_floor() -> bool:
 	var hints: Array[String] = [Strings.of(&"ROUTE_STAIRS"), Strings.of(&"ROUTE_VENT"), Strings.of(&"ROUTE_FLATS")]
 	for index in 3:
 		doors[index].open(Door.PATHS[index], hints[index])
-	doors[0].set_decrees([Decree.CROWDING])
+	doors[0].set_decrees([&"crowding"])
 	hero.global_position = Vector3(0.0, 0.0, 30.0)
 	await frames(2)
 	for index in 3:
@@ -57,8 +57,8 @@ func test_a_fork_s_sign_is_painted_on_the_floor() -> bool:
 		var ochre := Vector2(paint.g / paint.r, paint.b / paint.r).is_equal_approx(Vector2(Palette.UI_HEAD.g / Palette.UI_HEAD.r, Palette.UI_HEAD.b / Palette.UI_HEAD.r))
 		check(ochre and not paint.is_equal_approx(Palette.WHITE), "the interface's ochre, lit - not white")
 		check(not door.is_hint_shown(), "§8б.19 the hero far off: no line")
-	check(doors[0].get_node(NodePath(STENCIL.NAME)).get_node_or_null(NodePath("Decree_%s" % Decree.CROWDING)) != null, "§8б.19 the decree on the same sign")
-	check_eq(doors[0].get_decrees(), [Decree.CROWDING] as Array[StringName], "the decree kept")
+	check(doors[0].get_node(NodePath(STENCIL.NAME)).get_node_or_null(NodePath("Decree_%s" % &"crowding")) != null, "§8б.19 the decree on the same sign")
+	check_eq(doors[0].get_decrees(), [&"crowding"] as Array[StringName], "the decree kept")
 	# The hero at the stairs' door: its line, in our own ochre; the others' not.
 	hero.global_position = doors[0].get_entry_point()
 	await frames(2)

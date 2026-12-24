@@ -30,7 +30,7 @@ func pinned() -> Dictionary:
 
 ## By the rule's text: each tier's small rooms by their path, ~60 % of that path's ordinary pool on that tier.
 func test_the_small_rooms_by_their_path_and_tier() -> bool:
-	var decree := Decree.make(Decree.CROWDING)
+	var decree := Decree.make(&"crowding")
 	if decree == null:
 		check(false, "control: the crowding's decree")
 		return true
@@ -188,7 +188,7 @@ func _on_announced(at: Vector3, kind: StringName) -> void:
 ## door_ways, empty_waits (s from the room left empty with the waves over to a send), cleared_at, moved_in}.
 func _walk_room(run_seed: int, tier: int, crowded: bool, keep: bool, burst: bool = false) -> Dictionary:
 	var knobs := KNOBS.duplicate()
-	knobs[&"decree/force"] = float(Decree.ORDER.find(Decree.CROWDING) + 1) if crowded else 0.0
+	knobs[&"decree/force"] = float(Decree.in_order().find(&"crowding") + 1) if crowded else 0.0
 	if burst:
 		knobs.erase(&"decree/crowding_burst")
 	if tier >= 2:

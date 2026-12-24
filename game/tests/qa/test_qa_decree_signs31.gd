@@ -36,7 +36,7 @@ func _stubs() -> void:
 func test_a_decree_announces_itself_and_is_recorded() -> bool:
 	_stubs()
 	# The tier's plan (run/structure 1): a decree takes an ordinary fighting room of it.
-	await start_main(31301, KNOBS.merged({&"decree/force": float(Decree.ORDER.find(&"crowding") + 1)}, true))
+	await start_main(31301, KNOBS.merged({&"decree/force": float(Decree.in_order().find(&"crowding") + 1)}, true))
 	no_hit_stop()
 	await physics_frames(3)
 	var hud := overlay.decree_hud as DecreeHud

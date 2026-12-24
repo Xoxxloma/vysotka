@@ -107,9 +107,9 @@ func test_tier_3_never_plays_the_synth() -> bool:
 
 func test_a_crowded_room_plays_the_industrial_a_plain_one_tier3_fight() -> bool:
 	check(MusicVariants.crowded(true, &""), "§13.11 (76.2) the typists' or the dense room: crowded")
-	check(MusicVariants.crowded(false, Decree.RUSH), "«Аврал»: crowded")
+	check(MusicVariants.crowded(false, &"rush"), "«Аврал»: crowded")
 	check(not MusicVariants.crowded(false, &""), "a plain room: not")
-	check(not MusicVariants.crowded(false, Decree.AUDIT), "another decree: not")
+	check(not MusicVariants.crowded(false, &"audit"), "another decree: not")
 	for seed in range(1, 21):
 		var run := _run(seed, 3)
 		check_eq(MusicVariants.enter(run, true), INDUSTRIAL, "§13.11 (76.2) seed %d, a crowded room: the industrial" % seed)

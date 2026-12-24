@@ -3,6 +3,9 @@
 ## leaving by a door - no.
 extends Decree
 
+## §8ям.4: its place in the decrees' order (`decree/force` 11).
+const ORDER := 11
+
 const KNOBS := {
 	&"decree/overtime_reach": 2.0,
 }

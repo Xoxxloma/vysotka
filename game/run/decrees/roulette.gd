@@ -3,6 +3,11 @@
 ## `decree/roulette_overclock_weight`), «?» over the hero till the shot. Record (§8ям.5): shots, misfires.
 extends Decree
 
+## §8ям.4: its place in the decrees' order (`decree/force` 4).
+const ORDER := 4
+## §8ян.6: never on a horde - minutes of fists x0.5 there: wearing, not dangerous.
+const NOT_ON: Array[StringName] = [Tiers.HORDE]
+
 const TUNING_OWN: Dictionary[StringName, float] = {
 	&"decree/roulette_reload": 0.5,
 	&"decree/roulette_fists": 0.5,

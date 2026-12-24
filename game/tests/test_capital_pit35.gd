@@ -94,7 +94,7 @@ func _rods_at(decree: Decree, index: int, side: int, reach: float) -> int:
 
 func test_neighbours_fallen_one_hole() -> bool:
 	var decree := await _capital()
-	check(decree != null and decree.id == Decree.CAPITAL, "control: «Капремонт» on tier 1, room 3")
+	check(decree != null and decree.id == &"capital", "control: «Капремонт» on tier 1, room 3")
 	if decree == null:
 		return true
 	var sections: Array[Rect2] = decree.sections
@@ -145,7 +145,7 @@ func test_neighbours_fallen_one_hole() -> bool:
 
 func test_a_fall_on_tier_two_torn_over_the_painted_lines() -> bool:
 	var decree := await _capital(2)
-	check(decree != null and decree.id == Decree.CAPITAL, "control: «Капремонт» on tier 2")
+	check(decree != null and decree.id == &"capital", "control: «Капремонт» on tier 2")
 	if decree == null:
 		return true
 	var place := String(decree.layout.id)

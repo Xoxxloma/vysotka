@@ -176,7 +176,7 @@ func _roles(seen: Array) -> Dictionary:
 ## knobs of these rules.
 func _walk_room(run_seed: int, tier: int, heavy: bool, extra: Dictionary) -> Dictionary:
 	var knobs := KNOBS.merged(extra, true)
-	knobs[&"decree/force"] = float(Decree.ORDER.find(HEAVY) + 1) if heavy else 0.0
+	knobs[&"decree/force"] = float(Decree.in_order().find(HEAVY) + 1) if heavy else 0.0
 	if tier >= 2:
 		MetaStore.reach_tier(2)
 		knobs.merge({&"run/tiers": 2.0, &"run/start_tier": 2.0}, true)

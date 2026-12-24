@@ -64,7 +64,7 @@ func _fight(run_seed: int) -> void:
 
 
 func _start() -> Node:
-	var decree := _director.services.decrees.start_decree(Decree.APPOINTMENT)
+	var decree := _director.services.decrees.start_decree(&"appointment")
 	check(decree != null, "control: «Приём по записи» on")
 	decree.set(&"rows", [[{"role": &"creep", "elite": false}, {"role": &"creep", "elite": false}, {"role": &"creep", "elite": false}]])
 	return decree
@@ -98,8 +98,8 @@ func _trial(sec: float, floor_count: float) -> int:
 
 
 func test_the_numbers() -> bool:
-	check_near(float(Decree.knobs_of(Decree.APPOINTMENT).get(&"decree/appointment_sec", 0.0)), 30.0, "77.3 decree/appointment_sec 30 (was 45)")
-	check_near(float(Decree.knobs_of(Decree.APPOINTMENT).get(&"decree/appointment_floor", 0.0)), 5.0, "77.3 decree/appointment_floor 5 (was 3): 3 x 45/30, up")
+	check_near(float(Decree.knobs_of(&"appointment").get(&"decree/appointment_sec", 0.0)), 30.0, "77.3 decree/appointment_sec 30 (was 45)")
+	check_near(float(Decree.knobs_of(&"appointment").get(&"decree/appointment_floor", 0.0)), 5.0, "77.3 decree/appointment_floor 5 (was 3): 3 x 45/30, up")
 	return true
 
 
@@ -107,7 +107,7 @@ func test_the_numbers() -> bool:
 func test_the_same_enemies_in_30_s() -> bool:
 	var old := await _trial(OLD_SEC, OLD_FLOOR)
 	_spawned = []
-	var now := await _trial(float(Decree.knobs_of(Decree.APPOINTMENT)[&"decree/appointment_sec"]), float(Decree.knobs_of(Decree.APPOINTMENT)[&"decree/appointment_floor"]))
+	var now := await _trial(float(Decree.knobs_of(&"appointment")[&"decree/appointment_sec"]), float(Decree.knobs_of(&"appointment")[&"decree/appointment_floor"]))
 	print("NOTE 77.3 enemies in the trial: 45 s / floor 3 - %d, 30 s / floor 5 - %d" % [old, now])
 	check(old > 0, "control: the old trial threw %d" % old)
 	check(now >= old, "30 s throw no fewer than 45 s did: %d (was %d)" % [now, old])

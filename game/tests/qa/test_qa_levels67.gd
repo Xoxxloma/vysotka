@@ -343,7 +343,7 @@ func _check_choice(offered: Array, step: int, where: String) -> Array:
 func test_a_risky_room_brings_a_level_more() -> bool:
 	MetaStore.reach_tier(2)
 	await start_main(67305, RUN.merged({&"run/tiers": 2.0, &"run/start_tier": 2.0, &"t2/enemy_dmg": 0.0,
-		&"decree/force": float(Decree.ORDER.find(&"jog") + 1)}, true))
+		&"decree/force": float(Decree.in_order().find(&"jog") + 1)}, true))
 	no_hit_stop()
 	keyboard_device()
 	await physics_frames(5)

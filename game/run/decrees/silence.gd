@@ -3,6 +3,11 @@
 ## never two within `decree/silence_gap`, only while the room fights. Record: shots, calls.
 extends Decree
 
+## §8ям.4: its place in the decrees' order (`decree/force` 9).
+const ORDER := 9
+## §8яэ: never on a horde - its count runs into the floor's limit of the living.
+const NOT_ON: Array[StringName] = [Tiers.HORDE]
+
 const KNOBS := {
 	&"decree/silence_max": 3.0,
 	&"decree/silence_gap": 4.0,

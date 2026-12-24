@@ -152,9 +152,9 @@ static func plain_of(run: RunState) -> StringName:
 
 
 ## The room is a crowded one of tier 3 - `office_crowd` (OfficeForce's typists' or dense room: its waves composed
-## as one, TierComposer.crowded) or its rush decree (`decree`, Decree.RUSH).
+## as one, TierComposer.crowded) or its rush decree (`decree`, &"rush").
 static func crowded(office_crowd: bool, decree: StringName) -> bool:
-	return office_crowd or decree == Decree.RUSH
+	return office_crowd or decree == &"rush"
 
 
 ## Tier 3's track of a room - tier3_fight_industrial when `crowd` (both knobs on, its file there), else `plain`

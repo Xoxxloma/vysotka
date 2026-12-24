@@ -64,7 +64,7 @@ func _capital(tier: int, seed_value: int) -> Decree:
 			_director.start_room()
 			await physics_frames(3)
 			var decree := _director.decree()
-			return decree if decree != null and decree.id == Decree.CAPITAL else null
+			return decree if decree != null and decree.id == &"capital" else null
 	return null
 
 

@@ -3,6 +3,9 @@
 ## at once as the second wave comes (`decree/crowding_burst`). The room clears only once they are in and down.
 extends Decree
 
+## §8ям.4: its place in the decrees' order (`decree/force` 2).
+const ORDER := 2
+
 const TUNING_OWN: Dictionary[StringName, float] = {
 	## The most moved in (the least one fewer: «2-3»).
 	&"decree/crowding_extra": 3.0,

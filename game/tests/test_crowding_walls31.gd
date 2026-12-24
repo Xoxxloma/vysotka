@@ -119,7 +119,7 @@ func _enemy(arena: Arena, scene: PackedScene, at: Vector3) -> Enemy:
 
 
 func test_the_crush_in_the_small_rooms_leaves_no_one_in_a_wall() -> bool:
-	_knob(&"decree/force", float(Decree.ORDER.find(Decree.CROWDING) + 1))
+	_knob(&"decree/force", float(Decree.in_order().find(&"crowding") + 1))
 	_knob(&"wave/spawn_telegraph", 0.0)
 	_knob(&"player/max_hp", 100000.0)
 	var seen := {}
@@ -141,7 +141,7 @@ func test_the_crush_in_the_small_rooms_leaves_no_one_in_a_wall() -> bool:
 					_director.start_room()
 					await physics_frames(3)
 					var decree := _director.decree()
-					if decree == null or decree.id != Decree.CROWDING:
+					if decree == null or decree.id != &"crowding":
 						continue
 					var info := _director.room_info()
 					var name := "%s %s" % [info.template, "mirrored" if info.mirrored else "plain"]

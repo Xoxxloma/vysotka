@@ -343,7 +343,6 @@ foreign-id | game/run/bosses/brigade_room.gd | 4 | game-developer-3 | step 3
 foreign-id | game/run/brute_share.gd | 2 | game-developer | step 3
 foreign-id | game/run/card_marks.gd | 2 | game-developer | step 3
 foreign-id | game/run/cards/crossings.gd | 12 | game-developer | step 3
-foreign-id | game/run/decree.gd | 11 | game-developer | step 3
 foreign-id | game/run/decrees/appointment.gd | 1 | game-developer | step 3
 foreign-id | game/run/decrees/audit.gd | 5 | game-developer | step 3
 foreign-id | game/run/decrees/capital.gd | 1 | game-developer | step 3
@@ -2020,7 +2019,7 @@ string-access | game/rooms/event_room.gd | 2 | game-developer | step 4
 string-access | game/rooms/kits/kit_item.gd | 2 | game-developer | step 4
 string-access | game/run/archive.gd | 2 | game-developer | step 3
 string-access | game/run/cards/style_cards.gd | 1 | game-developer | step 3
-string-access | game/run/decree.gd | 2 | game-developer | step 3
+string-access | game/run/decree.gd | 1 | game-developer | step 3
 string-access | game/run/decrees/capital.gd | 1 | game-developer | step 3
 string-access | game/run/director/bosses.gd | 2 | game-developer | step 3
 string-access | game/run/director/easter.gd | 1 | game-developer | step 3
@@ -2058,7 +2057,6 @@ test-only-api | game | 354 | game-developer | step 6
 test-reads | game/tests/qa/qa_base.gd | 10 | game-qa-setup | step 6
 test-reads | game/tests/test_menu19.gd | 1 | game-developer | step 6
 test-skip | game/tests/extension/test_extension_card.gd | 1 | game-developer | step 2
-test-skip | game/tests/extension/test_extension_decree.gd | 1 | game-developer | step 3
 test-skip | game/tests/extension/test_extension_enemy.gd | 1 | game-developer | step 3
 test-skip | game/tests/extension/test_extension_knob.gd | 1 | game-developer | step 3
 test-skip | game/tests/qa/test_qa_boss.gd | 1 | game-qa-setup | step 6

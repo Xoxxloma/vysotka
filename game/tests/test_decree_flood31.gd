@@ -51,7 +51,7 @@ func _flood_room(seed: int = 31400) -> FLOOD:
 	for index in range(1, _director.plan().size()):
 		if room == 0 and Decree.fits(_director.plan().type_of(index + 1)):
 			room = index + 1
-	_knob(&"decree/force", float(Decree.ORDER.find(Decree.FLOOD) + 1))
+	_knob(&"decree/force", float(Decree.in_order().find(&"flood") + 1))
 	_director.run.room = room
 	_director.start_room()
 	await physics_frames(3)
@@ -153,7 +153,7 @@ func test_the_spawn_points_by_the_islands_stand_free() -> bool:
 
 func test_the_water_slows_the_run() -> bool:
 	var decree := await _flood_room()
-	check(decree != null and decree.id == Decree.FLOOD, "control: the flood")
+	check(decree != null and decree.id == &"flood", "control: the flood")
 	if decree == null:
 		return true
 	var islands: Array[Rect2] = decree.islands
@@ -191,7 +191,7 @@ func test_the_water_slows_the_run() -> bool:
 func test_the_water_recharges_at_a_quarter() -> bool:
 	_knob(&"player/dash_charges", 2.0)
 	var decree := await _flood_room()
-	check(decree != null and decree.id == Decree.FLOOD, "control: the flood")
+	check(decree != null and decree.id == &"flood", "control: the flood")
 	if decree == null:
 		return true
 	check_near(float(FLOOD.KNOBS[&"decree/flood_water_recharge"]), 0.25, "§8ям.9 (45) the water's pace ×0.25 by default")
@@ -221,7 +221,7 @@ func test_the_water_recharges_at_a_quarter() -> bool:
 	_director.run.room += 1
 	_director.start_room()
 	await physics_frames(3)
-	check(_director.decree() == null or _director.decree().id != Decree.FLOOD, "control: no flood in the next room")
+	check(_director.decree() == null or _director.decree().id != &"flood", "control: no flood in the next room")
 	_spend(player)
 	await physics_frames(roundi(cooldown / tick) + 3)
 	check_eq(player.get_dash_charges(), 1, "ended: a charge back after %.1f s as always" % cooldown)

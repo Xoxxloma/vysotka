@@ -46,8 +46,8 @@ func test_the_numbers_and_the_places() -> bool:
 	check_near(CROWDING.TUNING_OWN[&"decree/crowding_extra"], 3.0, "§8ям.7 2-3 moved in (the most 3)")
 	check_near(CROWDING.TUNING_OWN[&"decree/crowding_gap"], 6.0, "§8ям.7 every 6 s")
 	check_near(CROWDING.TUNING_OWN[&"decree/crowding_burst"], 1.0, "§8ям.7 (31.12d, question 48) the crush by default")
-	check(Decree.exists(Decree.CROWDING), "its script there")
-	var decree := Decree.make(Decree.CROWDING)
+	check(Decree.exists(&"crowding"), "its script there")
+	var decree := Decree.make(&"crowding")
 	check_eq(decree.templates(RoomTemplates.PATH_FLATS, 1), [&"small_kitchen"] as Array[StringName], "the flats: the small kitchen")
 	check_eq(decree.templates(RoomTemplates.PATH_STAIRS, 1), [&"small_landing"] as Array[StringName], "the stairs: the small landing")
 	check_eq(decree.templates(RoomTemplates.PATH_FLATS, 2), [&"t2_small_kitchen"] as Array[StringName], "tier 2's «Склад»: the kitchen as the workshops")
@@ -250,12 +250,12 @@ func _crowded_room() -> Decree:
 			room = index + 1
 			break
 	check(room > 0, "control: an ordinary fighting room")
-	_knob(&"decree/force", float(Decree.ORDER.find(Decree.CROWDING) + 1))
+	_knob(&"decree/force", float(Decree.in_order().find(&"crowding") + 1))
 	_director.run.room = room
 	_director.start_room()
 	await physics_frames(3)
 	var decree := _director.decree()
-	check(decree != null and decree.id == Decree.CROWDING, "control: its decree")
+	check(decree != null and decree.id == &"crowding", "control: its decree")
 	return decree
 
 

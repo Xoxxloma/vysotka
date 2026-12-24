@@ -85,8 +85,8 @@ func _ticks(decree: Decree, frames: int, until: Callable = Callable()) -> Array[
 func test_a_floor_with_no_line_left_costs_no_frame() -> bool:
 	for tier in [1, 2]:
 		var decree := await _capital(tier)
-		check(decree != null and decree.id == Decree.CAPITAL, "control: «Капремонт» on tier %d" % tier)
-		if decree == null or decree.id != Decree.CAPITAL:
+		check(decree != null and decree.id == &"capital", "control: «Капремонт» on tier %d" % tier)
+		if decree == null or decree.id != &"capital":
 			_close()
 			continue
 		var place := String(decree.layout.id)
@@ -116,8 +116,8 @@ func test_a_floor_with_no_line_left_costs_no_frame() -> bool:
 func test_the_next_fall_the_same_line_within_the_frame() -> bool:
 	for tier in [1, 2]:
 		var decree := await _capital(tier)
-		check(decree != null and decree.id == Decree.CAPITAL, "control: «Капремонт» on tier %d" % tier)
-		if decree == null or decree.id != Decree.CAPITAL:
+		check(decree != null and decree.id == &"capital", "control: «Капремонт» on tier %d" % tier)
+		if decree == null or decree.id != &"capital":
 			_close()
 			continue
 		var place := String(decree.layout.id)
@@ -163,10 +163,10 @@ const SEEK_LOOKS := 12
 
 
 func test_lines_waiting_for_ways_looked_at_a_few_a_frame() -> bool:
-	Decree.scripts[Decree.CAPITAL] = WaitingCapital
+	Decree.scripts[&"capital"] = WaitingCapital
 	for tier in [1, 2]:
 		var decree := await _capital(tier)
-		check(decree != null and decree.id == Decree.CAPITAL and decree is WaitingCapital, "control: the waiting «Капремонт» on tier %d" % tier)
+		check(decree != null and decree.id == &"capital" and decree is WaitingCapital, "control: the waiting «Капремонт» on tier %d" % tier)
 		if decree == null or not (decree is WaitingCapital):
 			_close()
 			continue
@@ -208,7 +208,7 @@ func test_cracks_keep_their_shaders_past_a_fall() -> bool:
 	_knob(&"decree/capital_first", -1.0)
 	_knob(&"decree/capital_period", 1000.0)
 	var decree := await _capital(1)
-	check(decree != null and decree.id == Decree.CAPITAL, "control: «Капремонт» on tier 1")
+	check(decree != null and decree.id == &"capital", "control: «Капремонт» on tier 1")
 	if decree == null:
 		return true
 	var place := String(decree.layout.id)

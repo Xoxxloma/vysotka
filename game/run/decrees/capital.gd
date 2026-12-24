@@ -3,6 +3,9 @@
 ## The record (§8ям.5): `sections`, `fell` (enemies down its pits), `edge_damage` (within EDGE_NEAR of a pit).
 extends Decree
 
+## §8ям.4: its place in the decrees' order (`decree/force` 1).
+const ORDER := 1
+
 # The enemies keep off a warned section and walk off it ([РЕШЕНИЕ]: else every fall kills a crowd for
 # free); one stunned, flung, held or in its swing stays and falls. A room's size not a multiple of the
 # cell goes to the edge sections, so no thin strip is left between a pit and a wall.

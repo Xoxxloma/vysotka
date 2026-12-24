@@ -48,7 +48,7 @@ func _the_author_s_room() -> Decree:
 	add_node(_scene)
 	await physics_frames(4)
 	_director = _scene.get(&"director")
-	check_eq(_director.plan().decree_of(ROOM), Decree.FLOOD, "control: seed %d lays the flood in tier 2's room %d" % [SEED, ROOM])
+	check_eq(_director.plan().decree_of(ROOM), &"flood", "control: seed %d lays the flood in tier 2's room %d" % [SEED, ROOM])
 	for path: StringName in Tiers.PATHS:
 		for template in TierPlan.pool(path, 2):
 			for mirrored: bool in [false, true]:
@@ -59,7 +59,7 @@ func _the_author_s_room() -> Decree:
 	await physics_frames(3)
 	check_eq((_scene.get(&"arena") as Arena).layout.id, PLACE, "control: the author's place")
 	var decree := _director.decree()
-	check(decree != null and decree.id == Decree.FLOOD and decree.is_begun(), "§8ям.9 the plan's flood begun in the room")
+	check(decree != null and decree.id == &"flood" and decree.is_begun(), "§8ям.9 the plan's flood begun in the room")
 	# The enemies stood still: none pushes him while the test waits.
 	_waves().process_mode = Node.PROCESS_MODE_DISABLED
 	for node in _waves().get_enemies():
@@ -202,7 +202,7 @@ func test_the_water_s_loop_goes_with_the_room() -> bool:
 	_director.run.room += 1
 	_director.start_room()
 	await physics_frames(3)
-	check(_director.decree() == null or _director.decree().id != Decree.FLOOD, "control: no flood in the next room")
+	check(_director.decree() == null or _director.decree().id != &"flood", "control: no flood in the next room")
 	check_eq(files.looping(&"flood_loop"), 0, "task 51.5: no water's loop in the room after the flood's")
 	for node in (_scene.get(&"arena") as Arena).find_children("Loop_flood_loop*", "AudioStreamPlayer3D", true, false):
 		check(node.is_queued_for_deletion(), "task 51.5: no player of it left on the arena: %s" % node.get_path())

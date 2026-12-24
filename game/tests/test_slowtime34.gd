@@ -400,7 +400,7 @@ func test_the_world_grey_the_hero_in_colour() -> bool:
 ## off it x0.05) and falls in the time it had left after. («Уплотнение»'s
 ## tenants: test_world_time_coverage34.)
 func test_the_capital_s_crack() -> bool:
-	_knob(&"decree/force", float(Decree.ORDER.find(Decree.CAPITAL) + 1))
+	_knob(&"decree/force", float(Decree.in_order().find(&"capital") + 1))
 	for knob: StringName in [&"run/tiers", &"run/start_tier", &"decree/capital_group", &"decree/capital_gap"]:
 		_knob(knob, 1.0)
 	for knob: StringName in [&"wave/spawn_telegraph", &"decree/capital_start", &"decree/capital_period_spread"]:
@@ -425,8 +425,8 @@ func test_the_capital_s_crack() -> bool:
 			await physics_frames(3)
 			decree = director.decree()
 			break
-	check(decree != null and decree.id == Decree.CAPITAL, "control: «Капремонт» in the fight")
-	if decree == null or decree.id != Decree.CAPITAL:
+	check(decree != null and decree.id == &"capital", "control: «Капремонт» in the fight")
+	if decree == null or decree.id != &"capital":
 		return true
 	_player = _scene.get(&"player") as Player
 	_player.health.invulnerable = true

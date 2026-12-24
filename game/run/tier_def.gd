@@ -176,6 +176,9 @@ const ROOF: Dictionary = {
 ## The registry of the bosses given levels at run time (give_boss), by level: a level given one has it in place of
 ## its row's.
 static var _boss_registry: Dictionary[int, BossDef] = {}
+## The registry of the decrees given levels at run time (give_decree), by level: their scripts' paths (a decree's id
+## its file's name), open beside the row's own.
+static var _decree_registry: Dictionary[int, PackedStringArray] = {}
 
 ## The level: a tier 1..Tiers.MOST, or the roof's (Tiers.roof_level).
 var level: int
@@ -287,6 +290,10 @@ static func from_row(at: int, is_roof: bool, row: Dictionary) -> TierDef:
 	out.killer = full["killer"]
 	out.notes.assign(full["notes"] as Array)
 	out.decrees.assign(full["decrees"] as Array)
+	var given: PackedStringArray = _decree_registry.get(at, PackedStringArray())
+	for path in given:
+		if not out.decrees.has(_decree_id(path)):
+			out.decrees.append(_decree_id(path))
 	out.decrees_own_count = full["decrees_own_count"]
 	out.decrees_apart = full["decrees_apart"]
 	out.auditor = full["auditor"]
@@ -375,6 +382,52 @@ static func give_boss(at: int, given: BossDef) -> void:
 
 static func take_boss(at: int) -> void:
 	_boss_registry.erase(at)
+
+
+## The extension point of a new decree (docs/engineering.md §14 П4): level `at` (Tiers.def's level) has the decree of
+## the script `path` open beside its row's from now on - its id the file's name, its order and bans in its file;
+## take_decree takes it back.
+static func give_decree(at: int, path: String) -> void:
+	var given: PackedStringArray = _decree_registry.get(at, PackedStringArray())
+	if not given.has(path):
+		given.append(path)
+	_decree_registry[at] = given
+
+
+static func take_decree(at: int, path: String) -> void:
+	var given: PackedStringArray = _decree_registry.get(at, PackedStringArray())
+	given.erase(path)
+	if given.is_empty():
+		_decree_registry.erase(at)
+	else:
+		_decree_registry[at] = given
+
+
+## The decrees of the game: every one open on a level (the rows' and the ones given: give_decree), each once.
+static func decree_ids() -> Array[StringName]:
+	var out: Array[StringName] = []
+	for row: Dictionary in TABLE.values() + [ROOF]:
+		for id: StringName in row["decrees"]:
+			if not out.has(id):
+				out.append(id)
+	for given: PackedStringArray in _decree_registry.values():
+		for path in given:
+			if not out.has(_decree_id(path)):
+				out.append(_decree_id(path))
+	return out
+
+
+## The script's path of decree `id` given a level (give_decree); "" for one of the rows (its folder's file).
+static func given_decree_path(id: StringName) -> String:
+	for given: PackedStringArray in _decree_registry.values():
+		for path in given:
+			if _decree_id(path) == id:
+				return path
+	return ""
+
+
+static func _decree_id(path: String) -> StringName:
+	return StringName(path.get_file().get_basename())
 
 
 ## The false lines' set of the boards of `board_set` (board_noise of the level it is a set of); &"" the house's.

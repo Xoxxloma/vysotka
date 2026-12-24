@@ -3,6 +3,9 @@
 ## On tier 3 an elite is only the typist, the Nomenklatura man (where he fits) or the shredder (§8яэ.3, §8ях.3).
 extends Decree
 
+## §8ям.4: its place in the decrees' order (`decree/force` 8).
+const ORDER := 8
+
 const KNOBS := {
 	&"decree/audit_hits": 3.0,
 }

@@ -167,7 +167,7 @@ func _a_room_on_is_dry() -> bool:
 ## out by its door: in the two rooms after it no water's loop and no water's step.
 func test_the_water_acts_past_the_fight_and_its_loop_goes_with_the_room() -> bool:
 	_fresh_meta()
-	await start_main(51401, KNOBS.merged(NO_HAZARDS, true).merged({&"decree/force": float(Decree.ORDER.find(&"flood") + 1)}, true))
+	await start_main(51401, KNOBS.merged(NO_HAZARDS, true).merged({&"decree/force": float(Decree.in_order().find(&"flood") + 1)}, true))
 	no_hit_stop()
 	keyboard_device()
 	await physics_frames(5)

@@ -28,7 +28,7 @@ func _knob(key: StringName, value: float) -> void:
 
 
 func _all_six() -> void:
-	for id in Decree.ORDER:
+	for id in Decree.in_order():
 		Decree.scripts[id] = PROBE
 
 
@@ -133,7 +133,7 @@ func test_every_path_keeps_the_rules() -> bool:
 	check(short * 10 <= paths, "§8ям.1 a decree lost to the vents on few paths: %d of %d" % [short, paths])
 	# §8ят: tier 1's soft rooms take none - two where two fit.
 	check(full * 4 >= fit_two * 3, "control: two on most paths where two fit: %d of %d" % [full, fit_two])
-	for id in Decree.ORDER:
+	for id in Decree.in_order():
 		# §8яэ.3: tier 3's own are never laid on tiers 1-2 (test_decrees_t3_71).
 		check(used.has(id) or Tiers.def(3).decrees.has(id), "control: %s laid somewhere" % id)
 	return true
@@ -144,11 +144,12 @@ func test_every_path_keeps_the_rules() -> bool:
 func test_no_roulette_on_a_horde() -> bool:
 	_all_six()
 	_knob(&"decree/enabled", 1.0)
-	check(not Decree.fits_room(Decree.ROULETTE, Tiers.HORDE), "33.4 the roulette never on a horde")
-	check(Decree.fits_room(Decree.ROULETTE, Tiers.SKIRMISH) and Decree.fits_room(Decree.ROULETTE, Tiers.FIGHT), "on a skirmish and a fight as before")
-	for id in Decree.ORDER:
-		if not Decree.NOT_ON.has(id):
-			check(Decree.fits_room(id, Tiers.HORDE), "33.4 %s on a horde as before" % id)
+	check(not Decree.fits_room(&"roulette", Tiers.HORDE), "33.4 the roulette never on a horde")
+	check(Decree.fits_room(&"roulette", Tiers.SKIRMISH) and Decree.fits_room(&"roulette", Tiers.FIGHT), "on a skirmish and a fight as before")
+	# §8ян.6: the roulette; §8яэ: «Аврал», «Тишина в зале», «Приём по записи» - never on a horde.
+	var off_hordes: Array[StringName] = [&"roulette", &"rush", &"silence", &"appointment"]
+	for id in Decree.in_order():
+		check_eq(Decree.fits_room(id, Tiers.HORDE), not off_hordes.has(id), "33.4 %s on a horde: as §8ян.6/§8яэ say" % id)
 		check(not Decree.fits_room(id, Tiers.ELITE), "§8ям.1 %s never on an elite room" % id)
 	var on_horde := 0
 	var roulette := 0
@@ -156,7 +157,7 @@ func test_no_roulette_on_a_horde() -> bool:
 	for n in SEEDS:
 		for path: Dictionary in TierPlan.paths_of(33400 + n, 2):
 			for room: Dictionary in path["rooms"]:
-				if room["decree"] == Decree.ROULETTE:
+				if room["decree"] == &"roulette":
 					roulette += 1
 					if room["type"] == Tiers.HORDE:
 						on_horde += 1
@@ -175,7 +176,7 @@ func test_tier_1_has_its_three_only() -> bool:
 		var plan := TierPlan.build(31300 + n, 1)
 		plan.lay_decrees(31300 + n)
 		for id in plan.decrees():
-			check([Decree.CAPITAL, Decree.CROWDING, Decree.HEAVY].has(id), "§8ям tier 1: capital, crowding, heavy (§8ям.12а; §8яп.1 no queue) - not %s" % id)
+			check([&"capital", &"crowding", &"heavy"].has(id), "§8ям tier 1: capital, crowding, heavy (§8ям.12а; §8яп.1 no queue) - not %s" % id)
 	return true
 
 
@@ -207,12 +208,12 @@ func test_none_when_off_or_with_no_scripts() -> bool:
 			check_eq(room["decree"], &"", "decree/enabled 0: none laid")
 	_knob(&"decree/enabled", 1.0)
 	Decree.scripts.clear()
-	Decree.scripts[Decree.CROWDING] = PROBE
+	Decree.scripts[&"crowding"] = PROBE
 	var only := TierPlan.build(31501, 1)
 	only.lay_decrees(31501)
 	for id in only.decrees():
-		check(id == Decree.CROWDING or Decree.exists(id), "only the decrees whose scripts are there: %s" % id)
-	check(only.decrees().count(Decree.CROWDING) <= 1, "the crowding once on a path")
+		check(id == &"crowding" or Decree.exists(id), "only the decrees whose scripts are there: %s" % id)
+	check(only.decrees().count(&"crowding") <= 1, "the crowding once on a path")
 	return true
 
 

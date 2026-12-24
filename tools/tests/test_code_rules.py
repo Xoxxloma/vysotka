@@ -578,8 +578,9 @@ class ForeignIdRule(unittest.TestCase):
         )),
         "run/tier_def.gd": "class_name TierDef\nconst BRIGADE := &\"brigade\"\nconst TABLE := {}\n",
         "drum/module_db.gd": "class_name ModuleDb\nconst ROWS := [{\"id\": &\"harpoon\"}]\n",
-        "run/decree.gd": "class_name Decree\nconst JOG := &\"jog\"\n",
+        "run/decree.gd": "class_name Decree\n",
         "run/decrees/jog.gd": "extends Decree\n",
+        "run/decrees/jog_floor.gd": "extends RefCounted\n",
         "enemies/welder.gd": "class_name Welder\nextends Node\nconst ROLE := &\"welder\"\n",
     }
 
@@ -596,10 +597,15 @@ class ForeignIdRule(unittest.TestCase):
             "\tif r == Roles.WELDER: pass",
             "\tif boss == TierDef.BRIGADE: pass",
             "\tvar m := &\"harpoon\"",
-            "\tvar d := Decree.JOG",
+            "\tvar d := &\"jog\"",
             "\tvar n := Welder.ROLE",
         ))
         self.assertEqual(rule_lines(text, "foreign-id", "game/audio/x.gd", self.world()), [2, 3, 4, 5, 6, 7, 8])
+
+    def test_a_decree_is_a_script_of_its_folder_from_decree(self):
+        text = "func f() -> void:\n\tvar d := &\"jog\"\n\tvar h := &\"jog_floor\"\n"
+        self.assertEqual(rule_lines(text, "foreign-id", "game/audio/x.gd", self.world()), [2])
+        self.assertEqual(rule_lines(text, "foreign-id", "game/run/decrees/jog_floor.gd", self.world()), [])
 
     def test_lets_by_own_files_registries_and_tests(self):
         text = "func f() -> void:\n\tvar r := &\"welder\"\n\tvar m := &\"harpoon\"\n\tvar d := &\"jog\"\n"

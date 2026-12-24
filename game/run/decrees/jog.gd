@@ -3,6 +3,9 @@
 ## him (`decree/jog_trail_sec`). Record (§8ям.5): idle_damage, trail_damage.
 extends Decree
 
+## §8ям.4: its place in the decrees' order (`decree/force` 5).
+const ORDER := 5
+
 const TUNING_OWN: Dictionary[StringName, float] = {
 	&"decree/jog_grace": 0.5,
 	&"decree/jog_dps": 3.0,

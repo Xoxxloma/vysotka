@@ -3,6 +3,9 @@
 ## room does. The record: `island_share` (his time on the islands in the fight), `dashes` (all of the room's).
 extends Decree
 
+## §8ям.4: its place in the decrees' order (`decree/force` 3).
+const ORDER := 3
+
 const KNOBS := {
 	&"decree/flood_slow": 0.8,
 	&"decree/flood_water_recharge": 0.25,

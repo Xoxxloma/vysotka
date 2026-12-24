@@ -3,6 +3,9 @@
 ## No fused on tier 2 (they stand at their spots); the heavies' front armour by the brutes' rule (§8ям.12б).
 extends Decree
 
+## §8ям.4: its place in the decrees' order (`decree/force` 6).
+const ORDER := 6
+
 const KNOBS := {
 	## §8ям.12а: one heavy in place of this many of a wave's enemies.
 	&"decree/heavy_weight": 3.0,

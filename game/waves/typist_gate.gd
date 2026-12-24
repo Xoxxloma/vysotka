@@ -10,7 +10,7 @@ const RUN_LIVE := preload("res://run/run_live.gd")
 ## A queue entry's marks: let go (counts as alive), held once (its way lights again).
 const GO := "typist_go"
 const HELD := "typist_held"
-## The decree whose room takes the room's cap (Decree.RUSH, its group Decree.GROUP).
+## The decree whose room takes the room's cap (&"rush", its group Decree.GROUP).
 const RUSH := &"rush"
 const DECREES := &"decrees"
 ## The typists alive at once at most: in a room, and in the typists' room, a crowded one and under «Аврал».

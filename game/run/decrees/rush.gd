@@ -3,6 +3,11 @@
 ## health. The room's scrap as its type pays (§8б).
 extends Decree
 
+## §8ям.4: its place in the decrees' order (`decree/force` 10).
+const ORDER := 10
+## §8яэ: never on a horde - its count runs into the floor's limit of the living.
+const NOT_ON: Array[StringName] = [Tiers.HORDE]
+
 const KNOBS := {
 	## §8яэ.3: the waves this many times larger (whole copies of a wave).
 	&"decree/rush_count": 2.0,

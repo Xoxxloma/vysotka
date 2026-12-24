@@ -36,17 +36,17 @@ func test_tier_3_takes_its_own_only() -> bool:
 	_knob(&"run/tiers", 3.0)
 	_knob(&"run/roof", 1.0)
 	var open := Decree.open_on(3)
-	for id in [Decree.APPOINTMENT, Decree.AUDIT, Decree.SILENCE, Decree.RUSH, Decree.OVERTIME]:
+	for id in [&"appointment", &"audit", &"silence", &"rush", &"overtime"]:
 		check(open.has(id), "§8яэ.3 %s open on tier 3" % id)
 		check(not Decree.open_on(2).has(id) and not Decree.open_on(1).has(id), "%s never below tier 3" % id)
 	for id in open:
 		check(Tiers.def(3).decrees.has(id), "the lead: tier 3 only its own - not %s" % id)
 	check_eq(Decree.per_tier(3), 4, "t3/decrees 4")
 	check_eq(Decree.per_tier(2), roundi(Decree.tuned(&"decree/per_tier")), "tiers 1-2 decree/per_tier as before")
-	for id in [Decree.RUSH, Decree.SILENCE, Decree.APPOINTMENT]:
+	for id in [&"rush", &"silence", &"appointment"]:
 		check(not Decree.fits_room(id, Tiers.HORDE), "%s never on a horde" % id)
 		check(Decree.fits_room(id, Tiers.FIGHT) and Decree.fits_room(id, Tiers.SKIRMISH), "%s on a fight and a skirmish" % id)
-	check(Decree.fits_room(Decree.AUDIT, Tiers.HORDE), "the audit on a horde too")
+	check(Decree.fits_room(&"audit", Tiers.HORDE), "the audit on a horde too")
 	return true
 
 
@@ -139,7 +139,7 @@ func _hp_of(enemy: Node3D) -> float:
 
 
 func test_rush_twice_the_enemies_half_their_health() -> bool:
-	var rush := Decree.make(Decree.RUSH)
+	var rush := Decree.make(&"rush")
 	var rows := [[{"role": &"creep", "elite": false}, {"role": &"brute", "elite": true}], [{"role": &"shooter", "elite": false}]]
 	var out := rush.compose(rows, 3)
 	check_eq((out[0] as Array).size(), 4, "§8яэ.3 a wave twice as large")
@@ -151,7 +151,7 @@ func test_rush_twice_the_enemies_half_their_health() -> bool:
 	for enemy in _waves.get_enemies():
 		before[enemy] = _hp_of(enemy)
 	check(not before.is_empty(), "control: enemies in the room")
-	var decree := _director.services.decrees.start_decree(Decree.RUSH)
+	var decree := _director.services.decrees.start_decree(&"rush")
 	check(decree != null, "control: «Аврал» on")
 	for enemy: Node3D in before:
 		check_near(_hp_of(enemy), float(before[enemy]) * 0.5, "half its health (decree/rush_hp 0.5)")
@@ -166,7 +166,7 @@ func test_rush_twice_the_enemies_half_their_health() -> bool:
 
 func test_silence_a_shot_calls_two() -> bool:
 	await _fight()
-	var decree := _director.services.decrees.start_decree(Decree.SILENCE)
+	var decree := _director.services.decrees.start_decree(&"silence")
 	check(decree != null, "control: «Тишина в зале» on")
 	var count := func() -> int: return _waves.alive_count() + _waves.pending_count()
 	var at_first: int = count.call()
@@ -190,7 +190,7 @@ func test_silence_a_shot_calls_two() -> bool:
 
 func test_audit_the_third_blow_brings_an_elite() -> bool:
 	await _fight()
-	var decree := _director.services.decrees.start_decree(Decree.AUDIT)
+	var decree := _director.services.decrees.start_decree(&"audit")
 	check(decree != null, "control: «Внеплановая проверка» on")
 	var enemy: Node3D = _waves.get_enemies()[0] if not _waves.get_enemies().is_empty() else null
 	var hazard := HitInfo.make(5.0, HitInfo.KIND_AREA)
@@ -221,7 +221,7 @@ func test_audit_the_third_blow_brings_an_elite() -> bool:
 ## corridor, under 10 x 8 m of floor) the typist. Never the loader.
 func test_audit_on_tier_3_sends_the_tiers_elite() -> bool:
 	await _fight()
-	var decree := _director.services.decrees.start_decree(Decree.AUDIT) as AUDIT
+	var decree := _director.services.decrees.start_decree(&"audit") as AUDIT
 	check(decree != null, "control: «Внеплановая проверка» on")
 	if decree == null:
 		return true
@@ -260,15 +260,15 @@ func _layout(id: StringName, size: Vector2) -> RoomLayout:
 ## §8яэ.6: «Приём по записи» - the room holds its time whatever is killed, the waves
 ## come round and round; at the end the rest go and the room is cleared.
 func test_appointment_holds_then_lets_go() -> bool:
-	check_near(float(Decree.knobs_of(Decree.APPOINTMENT).get(&"decree/appointment_sec", 0.0)), 30.0, "§8яэ.6 decree/appointment_sec 30 (77.3; was 45)")
-	check_near(float(Decree.knobs_of(Decree.APPOINTMENT).get(&"decree/appointment_floor", 0.0)), 5.0, "decree/appointment_floor 5 (77.3; was 3)")
-	check(not Decree.fits_room(Decree.APPOINTMENT, Tiers.HORDE), "never on a horde")
+	check_near(float(Decree.knobs_of(&"appointment").get(&"decree/appointment_sec", 0.0)), 30.0, "§8яэ.6 decree/appointment_sec 30 (77.3; was 45)")
+	check_near(float(Decree.knobs_of(&"appointment").get(&"decree/appointment_floor", 0.0)), 5.0, "decree/appointment_floor 5 (77.3; was 3)")
+	check(not Decree.fits_room(&"appointment", Tiers.HORDE), "never on a horde")
 	_knob(&"decree/appointment_sec", 4.0)
 	# The table's own waves drain by their ways' stagger for seconds: a floor this
 	# high sends the next wave at once, the rule seen in the test's few seconds.
 	_knob(&"decree/appointment_floor", 40.0)
 	await _fight()
-	var decree := _director.services.decrees.start_decree(Decree.APPOINTMENT)
+	var decree := _director.services.decrees.start_decree(&"appointment")
 	check(decree != null, "control: «Приём по записи» on")
 	decree.set(&"rows", [[{"role": &"creep", "elite": false}, {"role": &"creep", "elite": false}]])
 	for round in 3:
@@ -302,10 +302,10 @@ func _clear_the_room() -> void:
 ## then E at the board's spot: the doors shut, every wave of the room again, its
 ## reward paid again as it clears again; once a room.
 func test_overtime_all_the_waves_again_for_the_reward_again() -> bool:
-	check(Decree.ORDER.has(Decree.OVERTIME) and Tiers.def(3).decrees.has(Decree.OVERTIME), "§8яэ.3 «Сверхурочные» in the lists (decree/force 11)")
-	check_near(float(Decree.knobs_of(Decree.OVERTIME).get(&"decree/overtime_reach", 0.0)), 2.0, "decree/overtime_reach 2")
+	check(Decree.in_order().has(&"overtime") and Tiers.def(3).decrees.has(&"overtime"), "§8яэ.3 «Сверхурочные» in the lists (decree/force 11)")
+	check_near(float(Decree.knobs_of(&"overtime").get(&"decree/overtime_reach", 0.0)), 2.0, "decree/overtime_reach 2")
 	await _fight()
-	var decree := _director.services.decrees.start_decree(Decree.OVERTIME) as OVERTIME
+	var decree := _director.services.decrees.start_decree(&"overtime") as OVERTIME
 	check(decree != null, "control: «Сверхурочные» on")
 	var waves := _director.room_info().waves as int
 	var scrap_start := _director.run.scrap

@@ -34,7 +34,7 @@ func _knob(key: StringName, value: float) -> void:
 
 
 func test_a_dash_at_every_wall_and_way_of_the_small_rooms_stays_inside() -> bool:
-	_knob(&"decree/force", float(Decree.ORDER.find(Decree.CROWDING) + 1))
+	_knob(&"decree/force", float(Decree.in_order().find(&"crowding") + 1))
 	_knob(&"wave/spawn_telegraph", 0.0)
 	_knob(&"player/dash_cooldown", 0.0)
 	_knob(&"player/max_hp", 100000.0)
@@ -56,7 +56,7 @@ func test_a_dash_at_every_wall_and_way_of_the_small_rooms_stays_inside() -> bool
 					_director.start_room()
 					await physics_frames(3)
 					var decree := _director.decree()
-					if decree == null or decree.id != Decree.CROWDING:
+					if decree == null or decree.id != &"crowding":
 						continue
 					var info := _director.room_info()
 					var name := "%s %s" % [info.template, "mirrored" if info.mirrored else "plain"]
