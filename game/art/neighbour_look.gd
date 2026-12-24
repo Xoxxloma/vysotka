@@ -161,8 +161,8 @@ static func make(model: String) -> CharacterVisual:
 	var look: CharacterVisual = (load(LOOKS.get(model, "res://art/neighbour_look.gd")) as GDScript).new()
 	look.model_name = StringName(model)
 	look.height = HEIGHTS.get(model, 1.75)
-	look.spot_strength = 0.0
-	look.spot_glow = 0.0
+	# Not an enemy: no spot under him (§10.8: the spot's decal is the enemies' red, even at strength 0).
+	look.spot_kind = CharacterVisual.SpotKind.NONE
 	look.turn_self = true
 	# His stand from the first frame (none of the base's «Walking» meanwhile).
 	look.idle_animation = "%s/%s" % [LIBRARY, STANDS.get(model, DEFAULT_CLIP)]

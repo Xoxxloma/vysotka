@@ -133,8 +133,8 @@ func _ready() -> void:
 		_look = CharacterVisual.new()
 		_look.model_name = StringName(model)
 		_look.height = 2.3 if model == "brute" else 1.8
-		_look.spot_strength = 0.0
-		_look.spot_glow = 0.0
+		# Not an enemy: no spot under him (§10.8: the spot's decal is the enemies' red, even at strength 0).
+		_look.spot_kind = CharacterVisual.SpotKind.NONE
 		_look.turn_self = true
 		if CLIPS.has(model):
 			_look.walk_animation = CLIPS[model][0]
