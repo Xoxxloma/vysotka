@@ -259,8 +259,9 @@ func test_the_press_strikes_on_its_timer_everyone_in_its_zone() -> bool:
 ## after the last.
 func test_an_enemy_knocked_into_its_zone_does_not_bring_the_blow() -> bool:
 	_fresh_meta()
-	# ДЕФЕКТ Q-50 до починки: on the brute x1.2's walk (§8ж.4) the press room's creep and hero are put out 2 m aside.
-	check(await _to_a_room_with(MachinePress.GROUP, 21531, {&"brute/scale": 1.0, &"elite/brute_scale": 1.2}), "control: a room of tier 2 with a press")
+	# No decree: in «Капремонт»'s press room (§8ям.6) the creep set on a cracked section walks off it and the hero on
+	# a falling one is set out beside it, 2 m aside - its floor's rule, not the press's timer this test is about.
+	check(await _to_a_room_with(MachinePress.GROUP, 21531, {&"decree/enabled": 0.0}), "control: a room of tier 2 with a press")
 	var presses := _machines(MachinePress.GROUP)
 	if presses.is_empty():
 		await _done()
