@@ -32,5 +32,4 @@ func | game/tests/soak/soak_bot_fight.gd::_danger | game-developer | step 6 | ma
 func | game/tests/test_boss_faces.gd::test_the_cleaner_s_sweep_collapse_and_charge | game-developer | step 6 | max 100; line 103, 100 lines of code
 func | game/tests/test_room_look.gd::test_the_obstacles_are_junk_on_a_plinth | game-developer | step 6 | max 97; line 180, 97 lines of code
 func | game/tests/test_tier_log.gd::test_the_record_of_a_tier | game-developer | step 6 | max 130; line 182, 130 lines of code
-knob-by-name | game/run/house_stage.gd | game-developer | step 3 | max 1; 1 places, first line 68
 knob-by-name | game/ui/debug_hud.gd | game-developer-3 | step 5 | max 1; 1 places, first line 212
