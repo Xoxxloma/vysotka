@@ -317,6 +317,7 @@ var _noise_changes: int = 0
 var _noise_lines: int = 0
 var _noise_left: float = 0.0
 var _noise_true: String = ""
+var _face := Rect2()
 
 
 func _ready() -> void:
@@ -341,6 +342,7 @@ func _ready() -> void:
 		screen_z = (PLAN_FRONT - PLAN_BACK) * plan_scale + 0.003
 	var rows := ROWS + 2 * margin
 	var face := Vector2(columns, rows) * PITCH
+	_face = Rect2(-face * 0.5, face)
 	if plan != null:
 		add_child(plan)
 	else:
@@ -382,6 +384,14 @@ func _ready() -> void:
 	Events.drum_fired.connect(_on_drum_fired)
 	_scroll = -START_EMPTY * chars_per_sec * float(GLYPH_COLS + GLYPH_GAP)
 	material.set_shader_parameter(&"message_cols", 0.0)
+
+
+## Its face's corners in the world.
+func corners() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for corner: Vector2 in [_face.position, Vector2(_face.end.x, _face.position.y), _face.end, Vector2(_face.position.x, _face.end.y)]:
+		out.append(global_transform * Vector3(corner.x, corner.y, CASE_DEPTH))
+	return out
 
 
 ## Its black case round `face` (tier 1's; tier 2's workshops' without the model).

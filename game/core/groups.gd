@@ -23,6 +23,8 @@ const RUN_DIRECTOR := &"run_director"
 const STORY_DIRECTOR := &"story_director"
 ## The HUD a boss tells its bar (§8у.13).
 const GAME_HUD := &"game_hud"
+## The HUD's panels a mark by the screen's edge keeps off (art/edge_pointer.gd).
+const KEEP_CLEAR := &"keep_clear"
 ## The run's overlay: the debug HUD calls start_new_run() through it.
 const RUN_OVERLAY := &"run_overlay"
 ## The room's waves (§8яу.40: the ladder finds them by it, spawn_at).

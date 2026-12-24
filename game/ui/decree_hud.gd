@@ -42,6 +42,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build()
+	for panel: Control in [_plate, _mark]:
+		panel.add_to_group(Groups.KEEP_CLEAR)
 	_refresh()
 
 

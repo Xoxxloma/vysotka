@@ -147,6 +147,8 @@ func _ready() -> void:
 	_build_controls_hint()
 	_build_glitch_layers()
 	_build_enemy_bars()
+	for panel: Control in [_resources_corner, _drum_corner, _room_label, _house_plate, _carried_box, _controls_label]:
+		panel.add_to_group(Groups.KEEP_CLEAR)
 	Events.drum_changed.connect(_refresh_controls)
 	# §8м.2: Health tells the armour (the room's start, a hit, the maximum).
 	Events.armor_changed.connect(set_armor)
@@ -777,6 +779,7 @@ func _build_boss_bar() -> void:
 	_plan_bar.add_theme_stylebox_override(&"background", plan_back)
 	_boss_box.add_child(_plan_bar)
 	add_child(_boss_box)
+	_boss_box.add_to_group(Groups.KEEP_CLEAR)
 
 
 func _build_room_line() -> void:

@@ -108,6 +108,7 @@ func _ready() -> void:
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_theme_stylebox_override(&"panel", _style())
 	card.visible = false
+	card.add_to_group(Groups.KEEP_CLEAR)
 	add_child(card)
 	var column := VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
