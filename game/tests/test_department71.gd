@@ -56,7 +56,7 @@ func test_the_numbers() -> bool:
 		check_near(Department.TUNING_OWN[key], float(numbers[key]), "94 %s" % key)
 	for gone: StringName in [&"dept/ring", &"dept/strike_from", &"dept/cooldown", &"dept/offset", &"dept/gather"]:
 		check(not Department.TUNING_OWN.has(gone), "94: no squad, no %s" % gone)
-	check(not Tiers.ONE_SERIES_HP.has(&"dept/hp"), "94: not a one-series role - ×t3/enemy_hp")
+	check_eq(Tiers.trait_of(&"dept/hp"), Knob.TIER_HP, "94: not a one-series role - ×t3/enemy_hp")
 	var hero := _hero()
 	var clerk := _clerks(1, 6.0, hero)[0]
 	await physics_frames(1)

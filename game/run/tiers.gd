@@ -36,28 +36,13 @@ const TITLES: Dictionary[StringName, StringName] = {
 const MOST := 4
 ## Places added to a level's pools at run time (add_place: a test's own room), level -> ids; taken out by remove_place.
 static var _places_registered: Dictionary[int, Array] = {}
-## The roles a series of fists kills on every tier (§8с.12, §8ях.2, §8ях.9): the creep
-## and the courier - their health ×<tier>/creep_hp; the other roles' ×<tier>/enemy_hp.
-## Not «Отдел» (a single a quarter stronger than tier 2's shock-worker: ×t3/enemy_hp as he is).
-const ONE_SERIES_HP: Array[StringName] = [&"creep/hp", &"courier/hp"]
-## The keys a tier scales (§8с.6, §8ях.2): the health and the blows of the roles a tier's force gives out
-## (Roles; not a room's boss: the chief's numbers his own), named one by one (docs/engineering.md §5.5). Not
-## scaled: the brute's leap (brute/leap_damage lives in its helper's table, no role's own).
-const SCALED_HP: Array[StringName] = [
-	&"creep/hp", &"brute/hp", &"support/hp", &"shooter/hp", &"jumper/hp", &"kamikaze/hp", &"fixer/hp",
-	&"fused/hp", &"shock/hp", &"loader/hp", &"welder/hp", &"inspector/hp", &"dept/hp", &"nomen/hp",
-	&"typist/hp", &"copier/hp", &"courier/hp", &"shredder/hp", &"corps/hp", &"ballerina/hp", &"bell/hp",
-	&"violin/hp", &"trumpet/hp", &"piano/hp",
-]
-const SCALED_DAMAGE: Array[StringName] = [
-	&"creep/damage", &"brute/charge_damage", &"brute/damage", &"brute/grab_damage_frac", &"brute/piston_damage",
-	&"shooter/bottle_damage", &"shooter/puddle_damage", &"shooter/rivet_damage", &"jumper/damage",
-	&"kamikaze/blast_damage", &"fused/damage", &"shock/damage", &"loader/damage", &"loader/lift_damage",
-	&"loader/thrust_damage", &"welder/damage", &"inspector/blow_damage", &"dept/damage", &"nomen/damage",
-	&"nomen/spin_damage", &"typist/letter_damage", &"courier/damage", &"shredder/chew_damage", &"corps/damage",
-	&"ballerina/damage", &"bell/forte_damage", &"bell/piano_damage", &"violin/arc_damage", &"trumpet/damage",
-	&"piano/bite_damage",
-]
+## The traits by which a tier scales an enemy's knob (§8с.6, §8с.12, §8ях.2): the health (Knob.TIER_HP, ×<tier>/enemy_hp;
+## Knob.TIER_SERIES_HP, ×<tier>/creep_hp - a role a series of fists kills on every tier) and the blows
+## (Knob.TIER_DAMAGE, ×<tier>/enemy_dmg). The keys are the roles' (Roles: each row's script's trait tables; not a
+## room's boss: the chief's numbers his own) and a given owner's (Knob.give).
+const HP_TRAITS: Array[StringName] = [Knob.TIER_HP, Knob.TIER_SERIES_HP]
+const DAMAGE_TRAITS: Array[StringName] = [Knob.TIER_DAMAGE]
+const TRAITS: Array[StringName] = [Knob.TIER_HP, Knob.TIER_SERIES_HP, Knob.TIER_DAMAGE]
 ## §8с.3, §8с.9: the paths of tier 2 are the tier's three by their rules (the
 ## stairs, the vents, the flats), named as the record writes them.
 const RECORD_PATHS: Dictionary[StringName, String] = {
@@ -271,11 +256,15 @@ static func apply_numbers(tier: int) -> void:
 		Tuning.add_modifier(source, key, Tuning.Op.MUL, scale_of(key, tier))
 
 
-## What tier `tier` (2 to 4) multiplies enemy key `key` (one of enemy_keys()) by.
+## What tier `tier` (2 to 4) multiplies enemy key `key` (one of enemy_keys()) by, by its trait.
 static func scale_of(key: StringName, tier: int = 2) -> float:
-	if ONE_SERIES_HP.has(key):
+	return _scale_by(trait_of(key), tier)
+
+
+static func _scale_by(knob_trait: StringName, tier: int) -> float:
+	if knob_trait == Knob.TIER_SERIES_HP:
 		return knob("creep_hp", tier)
-	if SCALED_HP.has(key):
+	if knob_trait == Knob.TIER_HP:
 		return knob("enemy_hp", tier)
 	return knob("enemy_dmg", tier)
 
@@ -287,10 +276,47 @@ static func clear_numbers() -> void:
 			Tuning.remove_modifiers(source)
 
 
-## The keys a tier scales (SCALED_HP, SCALED_DAMAGE).
+## The keys a tier scales: the health ones (HP_TRAITS), then the blows (DAMAGE_TRAITS), each in the roles' order.
 static func enemy_keys() -> Array[StringName]:
-	var out: Array[StringName] = SCALED_HP.duplicate()
-	out.append_array(SCALED_DAMAGE)
+	var owners := _owners()
+	var out := _keys_by(owners, HP_TRAITS)
+	out.append_array(_keys_by(owners, DAMAGE_TRAITS))
+	return out
+
+
+## The enemies' health keys a tier scales (HP_TRAITS; the house's stage grows them too).
+static func hp_keys() -> Array[StringName]:
+	return _keys_by(_owners(), HP_TRAITS)
+
+
+## How a tier scales key `key`: its trait (TRAITS); Knob.NONE for a key no tier scales.
+static func trait_of(key: StringName) -> StringName:
+	for owner: Script in _owners():
+		var knob_trait := Knob.trait_in(owner, key)
+		if TRAITS.has(knob_trait):
+			return knob_trait
+	return Knob.NONE
+
+
+## The owners of the keys a tier scales: every role's script (Roles, in its order), then every given owner
+## (Knob.given()).
+static func _owners() -> Array[Script]:
+	var out: Array[Script] = []
+	for role: RoleDef in Roles.all():
+		var script := load(role.script_path) as Script
+		if script != null:
+			out.append(script)
+	out.append_array(Knob.given())
+	return out
+
+
+## The keys of `owners` whose trait is one of `wanted`, owner by owner, each once.
+static func _keys_by(owners: Array[Script], wanted: Array[StringName]) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for owner: Script in owners:
+		for key: StringName in Knob.keys_with(owner, wanted):
+			if not out.has(key):
+				out.append(key)
 	return out
 
 

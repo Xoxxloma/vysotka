@@ -18,6 +18,11 @@ const TUNING: Dictionary[StringName, float] = {
 	&"jumper/damage": 15.0,
 	&"jumper/stuck": 1.0,
 }
+## How a tier scales its knobs (Knob, Tiers): the health and the blows.
+const KNOB_TRAITS: Dictionary[StringName, StringName] = {
+	&"jumper/hp": Knob.TIER_HP,
+	&"jumper/damage": Knob.TIER_DAMAGE,
+}
 ## Its blows (rules §7, §8яу.39: Enemy.tune scales them by the elite and «Злые»).
 const DEALT: Array[StringName] = [&"jumper/damage"]
 ## It hops about: a new spot of the ring every HOP_SEC (and as it reaches one),

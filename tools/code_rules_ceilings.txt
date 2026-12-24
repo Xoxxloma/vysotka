@@ -2001,6 +2001,7 @@ string-access | game/art/scaffold_look.gd | 1 | game-developer-3 | step 4
 string-access | game/art/shredder_look.gd | 4 | game-developer-3 | step 1
 string-access | game/art/swap_look.gd | 4 | game-developer-3 | step 1
 string-access | game/audio/hero_world_sounds.gd | 2 | game-developer | step 5
+string-access | game/core/knob.gd | 1 | game-developer | step 6
 string-access | game/drum/desync_look.gd | 1 | game-developer | step 2
 string-access | game/drum/thorns_look.gd | 1 | game-developer | step 2
 string-access | game/enemies/boss.gd | 1 | game-developer | step 1
@@ -2041,7 +2042,6 @@ string-access | game/story/breakthrough_scenes.gd | 1 | game-developer-3 | step 
 string-access | game/story/job_scene.gd | 2 | game-developer-3 | step 5
 string-access | game/story/story_director.gd | 1 | game-developer-3 | step 5
 string-access | game/ui/card_choice_screen.gd | 5 | game-developer-3 | step 5
-string-access | game/ui/debug_hud.gd | 2 | game-developer-3 | step 5
 string-access | game/ui/psychosis_bar.gd | 3 | game-developer-3 | step 5
 string-access | game/waves/typist_gate.gd | 2 | game-developer | step 2
 test-default-literal | game/tests/qa/test_qa_dash34.gd | 1 | game-qa-setup | step 6

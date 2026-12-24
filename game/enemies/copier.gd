@@ -17,6 +17,10 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	&"copier/reach": 10.0,
 	&"copier/room_max": 10.0,
 }
+## How a tier scales its knobs (Knob, Tiers): the health and the blows.
+const KNOB_TRAITS_OWN: Dictionary[StringName, StringName] = {
+	&"copier/hp": Knob.TIER_HP,
+}
 const KEY_MAP: Dictionary[StringName, StringName] = {&"support/hp": &"copier/hp", &"support/speed": &"copier/speed"}
 ## A copy stands up this far from its original (metres past both bodies).
 const BESIDE := 0.6

@@ -36,6 +36,12 @@ const TUNING: Dictionary[StringName, float] = {
 	&"creep/cut_share": 0.5,
 	&"creep/lit_fill": 0.6,
 }
+## How a tier scales its knobs (Knob, Tiers): the health and the blows; its health ×<tier>/creep_hp: a series of fists
+## kills it on every tier (§8с.12).
+const KNOB_TRAITS: Dictionary[StringName, StringName] = {
+	&"creep/hp": Knob.TIER_SERIES_HP,
+	&"creep/damage": Knob.TIER_DAMAGE,
+}
 ## Its blows (rules §7, §8яу.39: Enemy.tune scales them by the elite and «Злые»).
 const DEALT: Array[StringName] = [&"creep/damage"]
 ## The blows that cut the attack whatever the share (a «Наскок»'s strike_push too).

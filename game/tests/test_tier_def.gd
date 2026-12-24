@@ -123,8 +123,8 @@ func test_the_scaled_keys_are_the_roles_own() -> bool:
 					own[StringName(str(key))] = true
 	for key: StringName in Tiers.enemy_keys():
 		check(own.has(key), "%s: a role's own key" % key)
-	for key: StringName in Tiers.SCALED_HP:
-		check(not Tiers.SCALED_DAMAGE.has(key), "%s: health, not a blow" % key)
+	for key: StringName in Tiers.hp_keys():
+		check(Tiers.trait_of(key) != Knob.TIER_DAMAGE, "%s: health, not a blow" % key)
 	var once := {}
 	for key: StringName in Tiers.enemy_keys():
 		check(not once.has(key), "%s: on the list once" % key)

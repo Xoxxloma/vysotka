@@ -19,6 +19,10 @@ const TUNING: Dictionary[StringName, float] = {
 	## The first zone this long after it came (not the whole period).
 	&"fixer/first_zone": 3.0,
 }
+## How a tier scales its knobs (Knob, Tiers): the health and the blows.
+const KNOB_TRAITS: Dictionary[StringName, StringName] = {
+	&"fixer/hp": Knob.TIER_HP,
+}
 const ARRIVED := 0.6
 const ROOM_MARGIN := 1.0
 ## Its robe's grey-blue (no signal colour) over the model, and its pack.

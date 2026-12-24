@@ -24,6 +24,10 @@ const TUNING: Dictionary[StringName, float] = {
 	&"support/aura_pulse": 1.2,
 	&"support/death_stun": 0.5,
 }
+## How a tier scales its knobs (Knob, Tiers): the health and the blows.
+const KNOB_TRAITS: Dictionary[StringName, StringName] = {
+	&"support/hp": Knob.TIER_HP,
+}
 ## How far behind its shield (the ally between it and the hero) it stands (the inspector's).
 const BEHIND := 2.0
 ## Closer than this to where it wants to be, it stands.

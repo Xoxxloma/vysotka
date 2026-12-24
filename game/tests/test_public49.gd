@@ -60,13 +60,13 @@ static func _game_knobs() -> Dictionary:
 	var knobs := {}
 	for entry: Dictionary in ProjectSettings.get_global_class_list():
 		var path := String(entry.get("path", ""))
-		if path.is_empty() or path.get_base_dir() == "res://" or DebugHud.KNOB_SKIP.any(func(skip: String) -> bool: return path.begins_with(skip)):
+		if path.is_empty() or path.get_base_dir() == "res://" or Knob.SKIP.any(func(skip: String) -> bool: return path.begins_with(skip)):
 			continue
 		var script := load(path) as Script
 		if script == null:
 			continue
 		var constants := script.get_script_constant_map()
-		for table_name in DebugHud.KNOB_TABLES:
+		for table_name in Knob.TABLES:
 			var table: Variant = constants.get(table_name)
 			if not table is Dictionary:
 				continue

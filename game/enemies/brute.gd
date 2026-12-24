@@ -77,6 +77,15 @@ const TUNING: Dictionary[StringName, float] = {
 	&"brute/scale": 1.2,
 	&"elite/brute_scale": 1.15,
 }
+## How a tier scales its knobs (Knob, Tiers): the health and the blows; not its leap: brute/leap_damage is its
+## helper's (BruteLeap), no tier scales it.
+const KNOB_TRAITS: Dictionary[StringName, StringName] = {
+	&"brute/hp": Knob.TIER_HP,
+	&"brute/charge_damage": Knob.TIER_DAMAGE,
+	&"brute/damage": Knob.TIER_DAMAGE,
+	&"brute/grab_damage_frac": Knob.TIER_DAMAGE,
+	&"brute/piston_damage": Knob.TIER_DAMAGE,
+}
 ## Its blows (rules §7, §8яу.39: Enemy.tune scales them by the elite and «Злые»).
 const DEALT: Array[StringName] = [
 	&"brute/charge_damage",

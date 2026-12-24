@@ -61,12 +61,9 @@ static func count_scale(level: int, ordinal: int) -> float:
 	return Tuning.f(COUNT_KEY, WaveDirector.TUNING_DEFAULTS[COUNT_KEY]) + count_gain(stage(), share(level, ordinal))
 
 
-## The keys of health it grows: the roles' (Tiers.enemy_keys' <role>/hp) and the bosses'.
+## The keys of health it grows: the enemies' a tier scales as health (Tiers.hp_keys: by their traits) and the bosses'.
 static func hp_keys() -> Array[StringName]:
-	var out: Array[StringName] = []
-	for key: StringName in Tiers.enemy_keys():
-		if String(key).ends_with("/hp"):
-			out.append(key)
+	var out := Tiers.hp_keys()
 	out.append_array(BOSS_HP)
 	return out
 

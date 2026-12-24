@@ -92,14 +92,8 @@ static var all_open: bool = false
 ## Where the presets live (a test points it elsewhere).
 static var presets_dir: String = "user://presets"
 ## «Все ручки» lists a knob only once code has read it, so knobs of later tiers would be missing early. As
-## the panel first opens every knob table of the game's classes (KNOB_TABLES) is registered with the
-## default the code reads it with, and those of the scripts a class preloads (no class_name of their own:
-## waves/typist_gate.gd, drum/augment_knobs.gd). Not headless: the tests keep their keys unread.
-const KNOB_TABLES: Array[String] = [
-	"TUNING", "DEFAULTS", "TUNING_DEFAULTS", "PRESET_TUNING", "TUNING_OWN", "BASE_TUNING", "PSYCHOSIS_TUNING",
-]
-## Not the root's scripts (the playground's, the range's) nor the art tests'.
-const KNOB_SKIP: Array[String] = ["res://tests/", "res://art_test/"]
+## the panel first opens every knob table of the owners (Knob.tables()) is registered with the default the code
+## reads it with. Not headless: the tests keep their keys unread.
 static var _every_knob_registered: bool = false
 
 ## The groups «ГЛАВНОЕ» shows: MAIN_KEYS (a test gives a list of its own).
@@ -204,8 +198,7 @@ func is_panel_visible() -> bool:
 	return _panel.visible
 
 
-## Registers every knob of the game's classes (KNOB_TABLES) with its default;
-## returns how many were new.
+## Registers every knob of the owners (Knob.tables()) with its default; returns how many were new.
 static func register_every_knob() -> int:
 	_every_knob_registered = true
 	var before := Tuning.keys().size()
@@ -217,63 +210,10 @@ static func register_every_knob() -> int:
 	return Tuning.keys().size() - before
 
 
-## The knob tables (KNOB_TABLES) the panel registers: those of every global class but KNOB_SKIP's and the root's,
-## and of every script their constants name, however deep - a preload, or a script's path in a registry's row
-## (ModuleDb's effects, RoomThings, TierDef's dress, EasterRooms' rooms).
+## The knob tables the panel registers: the owners' (Knob.tables(): the game's classes and every script they name,
+## however deep, and a given owner's).
 static func knob_tables() -> Array[Dictionary]:
-	var roots: Array[Script] = []
-	for entry: Dictionary in ProjectSettings.get_global_class_list():
-		var path := String(entry.get("path", ""))
-		if path.is_empty() or path.get_base_dir() == "res://" or KNOB_SKIP.any(func(skip: String) -> bool: return path.begins_with(skip)):
-			continue
-		var script := load(path) as Script
-		if script != null:
-			roots.append(script)
-	return _knob_tables_reached(roots)
-
-
-## The knob tables of `roots` and of every script they name, each script once.
-static func _knob_tables_reached(roots: Array[Script]) -> Array[Dictionary]:
-	var seen: Dictionary[Script, bool] = {}
-	var scripts: Array[Script] = []
-	var next: Array[Script] = roots.duplicate()
-	while not next.is_empty():
-		var found: Array[Script] = []
-		for each: Script in next:
-			if seen.has(each):
-				continue
-			seen[each] = true
-			scripts.append(each)
-			for value: Variant in each.get_script_constant_map().values():
-				_scripts_named(value, found)
-		next = found
-	var out: Array[Dictionary] = []
-	for each: Script in scripts:
-		var constants := each.get_script_constant_map()
-		for table_name: String in KNOB_TABLES:
-			var table: Variant = constants.get(table_name)
-			if table is Dictionary:
-				out.append(table)
-	return out
-
-
-## The scripts `value` names into `into`: a script, a res:// path of one, or those in an Array's items or a
-## Dictionary's values.
-static func _scripts_named(value: Variant, into: Array[Script]) -> void:
-	if value is Script:
-		into.append(value)
-	elif value is String or value is StringName:
-		var path := str(value)
-		if path.begins_with("res://") and path.ends_with(".gd") and ResourceLoader.exists(path):
-			var script := load(path) as Script
-			if script != null:
-				into.append(script)
-	elif value is Array:
-		for each: Variant in value:
-			_scripts_named(each, into)
-	elif value is Dictionary:
-		for each: Variant in (value as Dictionary).values():
-			_scripts_named(each, into)
+	return Knob.tables()
 
 
 ## True while the mouse is over the open panel.

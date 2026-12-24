@@ -43,6 +43,13 @@ const TUNING: Dictionary[StringName, float] = {
 	&"shooter/puddle_damage": 4.0,
 	&"shooter/puddle_tick": 0.5,
 }
+## How a tier scales its knobs (Knob, Tiers): the health and the blows.
+const KNOB_TRAITS: Dictionary[StringName, StringName] = {
+	&"shooter/hp": Knob.TIER_HP,
+	&"shooter/bottle_damage": Knob.TIER_DAMAGE,
+	&"shooter/puddle_damage": Knob.TIER_DAMAGE,
+	&"shooter/rivet_damage": Knob.TIER_DAMAGE,
+}
 ## Its blows (rules §7, §8яу.39: Enemy.tune scales them by the elite and «Злые»).
 const DEALT: Array[StringName] = [&"shooter/bottle_damage", &"shooter/puddle_damage", &"shooter/rivet_damage"]
 ## `shooter/attack_mode`: rivets only, turns, the bottle only.

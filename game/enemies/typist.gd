@@ -23,6 +23,11 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	&"typist/elite_burst": 12.0,
 	&"typist/elite_reload": 2.0,
 }
+## How a tier scales its knobs (Knob, Tiers): the health and the blows.
+const KNOB_TRAITS_OWN: Dictionary[StringName, StringName] = {
+	&"typist/hp": Knob.TIER_HP,
+	&"typist/letter_damage": Knob.TIER_DAMAGE,
+}
 ## Its blows (rules §7, §8яу.39: Enemy.tune scales them) - its own; its base's besides (deals).
 const DEALT_OWN: Array[StringName] = [&"typist/letter_damage"]
 ## The shooter's keys its machinery reads, read as the typist's.

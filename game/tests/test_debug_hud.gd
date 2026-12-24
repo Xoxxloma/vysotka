@@ -3,7 +3,7 @@ extends TestCase
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 ## Scripts whose tables the panel does not list from the start, and why: the player's settings (not knobs);
-## the root's scripts (KNOB_SKIP's reason); the decrees, built from their id; «Неваляшка», put under the hero
+## the root's scripts (Knob.SKIP's reason); the decrees, built from their id; «Неваляшка», put under the hero
 ## by its card.
 const UNLISTED: Array[String] = [
 	"res://autoload/settings.gd", "res://playground.gd", "res://range.gd", "res://run/decrees/", "res://player/tumbler.gd",
@@ -29,7 +29,7 @@ func test_lists_registered_keys_and_new_ones() -> bool:
 	return true
 
 
-## «Все ручки» lists the knobs of later tiers from the start (KNOB_TABLES): every knob table of a game script
+## «Все ручки» lists the knobs of later tiers from the start (Knob.TABLES): every knob table of a game script
 ## reaches the panel, however far from a class - a preload (the typists' cap of tier 3, waves/typist_gate.gd
 ## under WaveDirector), a bus's table (AudioDirector.PSYCHOSIS_TUNING), a registry's row by path (ModuleDb's
 ## effects, TierDef's dress and the palace's hazards behind it), the run's services behind the director (the
@@ -50,7 +50,7 @@ func test_every_knob_table_of_the_game_reaches_the_panel() -> bool:
 		if UNLISTED.any(func(skip: String) -> bool: return file.begins_with(skip)):
 			continue
 		var constants := (load(file) as Script).get_script_constant_map()
-		for table_name in DebugHud.KNOB_TABLES:
+		for table_name in Knob.TABLES:
 			var table: Variant = constants.get(table_name)
 			if table is Dictionary:
 				for key: Variant in table:
@@ -62,7 +62,7 @@ func test_every_knob_table_of_the_game_reaches_the_panel() -> bool:
 
 func _game_scripts(dir: String) -> Array[String]:
 	var out: Array[String] = []
-	if DebugHud.KNOB_SKIP.has(dir) or dir == "res://addons/" or dir == "res://.godot/":
+	if Knob.SKIP.has(dir) or dir == "res://addons/" or dir == "res://.godot/":
 		return out
 	var access := DirAccess.open(dir)
 	if access == null:

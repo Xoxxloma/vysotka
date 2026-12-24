@@ -15,6 +15,11 @@ const TUNING: Dictionary[StringName, float] = {
 	&"kamikaze/blast_damage": 30.0,
 	&"kamikaze/blast_knockback": 14.0,
 }
+## How a tier scales its knobs (Knob, Tiers): the health and the blows.
+const KNOB_TRAITS: Dictionary[StringName, StringName] = {
+	&"kamikaze/hp": Knob.TIER_HP,
+	&"kamikaze/blast_damage": Knob.TIER_DAMAGE,
+}
 ## Its blows (rules §7, §8яу.39: Enemy.tune scales them by the elite and «Злые»).
 const DEALT: Array[StringName] = [&"kamikaze/blast_damage"]
 const BLAST_SHAKE := 0.6

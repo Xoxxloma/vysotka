@@ -24,6 +24,11 @@ const TUNING: Dictionary[StringName, float] = {
 	&"trumpet/push": 12.0,
 	&"trumpet/elite_blasts": 2.0,
 }
+## How a tier scales its knobs (Knob, Tiers): the health and the blows.
+const KNOB_TRAITS: Dictionary[StringName, StringName] = {
+	&"trumpet/hp": Knob.TIER_HP,
+	&"trumpet/damage": Knob.TIER_DAMAGE,
+}
 ## Its blows (rules §7, §8яу.39: Enemy.tune scales them by the elite and «Злые»).
 const DEALT: Array[StringName] = [&"trumpet/damage"]
 const SPOT := preload("res://enemies/trumpet_spot.gd")

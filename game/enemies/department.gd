@@ -15,6 +15,12 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	&"dept/lead": 0.5,
 	&"dept/track": 0.25,
 }
+## How a tier scales its knobs (Knob, Tiers): the health and the blows; its health ×<tier>/enemy_hp, not the creep's:
+## a single a quarter stronger than tier 2's shock-worker.
+const KNOB_TRAITS_OWN: Dictionary[StringName, StringName] = {
+	&"dept/hp": Knob.TIER_HP,
+	&"dept/damage": Knob.TIER_DAMAGE,
+}
 ## Its blows (rules §7, §8яу.39: Enemy.tune scales them) - its own; its base's besides (deals).
 const DEALT_OWN: Array[StringName] = [&"dept/damage"]
 ## The creep's keys read as these (its body, its blow).

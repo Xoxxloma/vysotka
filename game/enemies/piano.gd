@@ -26,6 +26,11 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	&"piano/elite_bites": 2.0,
 	&"piano/elite_rebite": 0.5,
 }
+## How a tier scales its knobs (Knob, Tiers): the health and the blows.
+const KNOB_TRAITS_OWN: Dictionary[StringName, StringName] = {
+	&"piano/hp": Knob.TIER_HP,
+	&"piano/bite_damage": Knob.TIER_DAMAGE,
+}
 ## Its blows (rules §7, §8яу.39: Enemy.tune scales them) - its own; its base's besides (deals).
 const DEALT_OWN: Array[StringName] = [&"piano/bite_damage"]
 const TIMER_EPS := 0.00001

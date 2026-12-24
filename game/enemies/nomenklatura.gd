@@ -31,6 +31,12 @@ const TUNING_N: Dictionary[StringName, float] = {
 	# Tier 3's elites: an elite's chair bounces as the chief's.
 	&"nomen/elite_bounces": 5.0,
 }
+## How a tier scales its knobs (Knob, Tiers): the health and the blows.
+const KNOB_TRAITS_N: Dictionary[StringName, StringName] = {
+	&"nomen/hp": Knob.TIER_HP,
+	&"nomen/damage": Knob.TIER_DAMAGE,
+	&"nomen/spin_damage": Knob.TIER_DAMAGE,
+}
 ## Its blows (rules §7, §8яу.39: Enemy.tune scales them) - its own; its base's besides (deals).
 const DEALT_N: Array[StringName] = [&"nomen/damage", &"nomen/spin_damage"]
 ## The loader's and the brute's keys read as its own.

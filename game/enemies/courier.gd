@@ -30,6 +30,12 @@ const TUNING: Dictionary[StringName, float] = {
 	&"courier/patience": 1.5,
 	&"courier/stuck_sec": 3.0,
 }
+## How a tier scales its knobs (Knob, Tiers): the health and the blows; its health ×<tier>/creep_hp: a series of fists
+## kills it on every tier (§8ях.9).
+const KNOB_TRAITS: Dictionary[StringName, StringName] = {
+	&"courier/hp": Knob.TIER_SERIES_HP,
+	&"courier/damage": Knob.TIER_DAMAGE,
+}
 ## Its blows (rules §7, §8яу.39: Enemy.tune scales them by the elite and «Злые»).
 const DEALT: Array[StringName] = [&"courier/damage"]
 ## Round his circle this far ahead at a time (radians).

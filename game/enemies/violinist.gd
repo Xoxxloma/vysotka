@@ -25,6 +25,11 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	&"violin/arc_range": 11.0,
 	&"violin/elite_arcs": 5.0,
 }
+## How a tier scales its knobs (Knob, Tiers): the health and the blows.
+const KNOB_TRAITS_OWN: Dictionary[StringName, StringName] = {
+	&"violin/hp": Knob.TIER_HP,
+	&"violin/arc_damage": Knob.TIER_DAMAGE,
+}
 ## Its blows (rules §7, §8яу.39: Enemy.tune scales them) - its own; its base's besides (deals).
 const DEALT_OWN: Array[StringName] = [&"violin/arc_damage"]
 ## The shooter's keys its machinery reads, read as the violinist's.

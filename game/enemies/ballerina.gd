@@ -21,6 +21,11 @@ const TUNING: Dictionary[StringName, float] = {
 	&"ballerina/stagger": 0.5,
 	&"ballerina/shot_stun": 1.0,
 }
+## How a tier scales its knobs (Knob, Tiers): the health and the blows.
+const KNOB_TRAITS: Dictionary[StringName, StringName] = {
+	&"ballerina/hp": Knob.TIER_HP,
+	&"ballerina/damage": Knob.TIER_DAMAGE,
+}
 ## Its blows (rules §7, §8яу.39: Enemy.tune scales them by the elite and «Злые»).
 const DEALT: Array[StringName] = [&"ballerina/damage"]
 ## Her ring round the hero while she waits (m): within RING_MAX she circles, farther she comes.
