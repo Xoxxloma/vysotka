@@ -69,6 +69,8 @@ const TUNING_C: Dictionary[StringName, float] = {
 	&"chief/line_sec": 2.0,
 	&"chief/fall_sec": 3.0,
 }
+## Its knobs' traits (Knob): his health grows as his tier's boss's (§8яю.2).
+const KNOB_TRAITS_C: Dictionary[StringName, StringName] = {&"chief/hp": Knob.BOSS_HP}
 ## Its blows (rules §7, §8яу.39: Enemy.tune scales them) - its own; its base's besides (deals).
 const DEALT_C: Array[StringName] = [
 	&"chief/folder_damage",

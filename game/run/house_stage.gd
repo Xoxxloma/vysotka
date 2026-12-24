@@ -10,8 +10,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"stage/overlap_step": 0.05,
 	&"stage/ramp_rooms": 3.0,
 }
-## The bosses' health (the Trio, the Brigade, the Kadrovik, the chief of «Отдел», the roof's core).
-const BOSS_HP: Array[StringName] = [&"boss/hp", &"t2boss/hp", &"kadr/hp", &"chief/hp", &"roof/core_hp"]
 const COUNT_KEY := &"wave/count_scale"
 const NEXT_KEY := &"tier/wave_next_share"
 
@@ -61,10 +59,14 @@ static func count_scale(level: int, ordinal: int) -> float:
 	return Tuning.f(COUNT_KEY, WaveDirector.TUNING_DEFAULTS[COUNT_KEY]) + count_gain(stage(), share(level, ordinal))
 
 
-## The keys of health it grows: the enemies' a tier scales as health (Tiers.hp_keys: by their traits) and the bosses'.
+## The keys of health it grows: the enemies' a tier scales as health (Tiers.hp_keys: by their traits), the bosses' in
+## the tiers' rooms (Tiers.boss_hp_keys) and the levels' own (BossDef.hp_key).
 static func hp_keys() -> Array[StringName]:
 	var out := Tiers.hp_keys()
-	out.append_array(BOSS_HP)
+	out.append_array(Tiers.boss_hp_keys())
+	for boss: BossDef in TierDef.bosses():
+		if boss.hp_key != &"" and not out.has(boss.hp_key):
+			out.append(boss.hp_key)
 	return out
 
 

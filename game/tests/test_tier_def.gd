@@ -90,6 +90,7 @@ func test_each_boss_is_a_def_with_its_room() -> bool:
 		if boss == null:
 			continue
 		check_eq(boss.id, id, "%s: its id" % id)
+		check_eq(boss.hp_key == &"", boss.role == &"", "%s: a body has a health its level grows (§8яю.2)" % id)
 		var script := load(boss.room) as GDScript if ResourceLoader.exists(boss.room) else null
 		check(script != null and script.new() is BossRoom, "%s: its room's rules a BossRoom (%s)" % [id, boss.room])
 		check(boss.scene == "" if boss.role == &"" else ResourceLoader.exists(boss.scene), "%s: its body's scene" % id)

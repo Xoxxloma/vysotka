@@ -16,7 +16,8 @@ const TIER_DAMAGE := &"tier_damage"
 ## A tier scales it as the health of a role a series of fists kills on every tier (§8с.12, §8ях.2, §8ях.9: the creep,
 ## the courier): ×<tier>/creep_hp.
 const TIER_SERIES_HP := &"tier_series_hp"
-## A boss's health: the house's stage grows it (§8яю, HouseStage).
+## The health of a boss in a room of its tier that is no level's boss (§8ях.2, the chief): no tier scales it, it grows
+## as the level's boss does (§8яю.2; a level's own boss - BossDef.hp_key).
 const BOSS_HP := &"boss_hp"
 ## A module's metres - a reach, a range, a radius, a width (no angle): «Дальнобой» lengthens it (ShooterEffects).
 const REACH := &"reach"
@@ -41,7 +42,7 @@ const TABLES: Array[String] = [
 	"TUNING", "DEFAULTS", "TUNING_DEFAULTS", "PRESET_TUNING", "TUNING_OWN", "BASE_TUNING", "PSYCHOSIS_TUNING",
 ]
 ## The names of an owner's trait tables, the same way.
-const TRAIT_TABLES: Array[String] = ["KNOB_TRAITS", "KNOB_TRAITS_OWN", "KNOB_TRAITS_N"]
+const TRAIT_TABLES: Array[String] = ["KNOB_TRAITS", "KNOB_TRAITS_OWN", "KNOB_TRAITS_N", "KNOB_TRAITS_C"]
 ## Not owners from the start: the tests' scripts and the art tests' (the root's are skipped besides: the playground's,
 ## the range's).
 const SKIP: Array[String] = ["res://tests/", "res://art_test/"]

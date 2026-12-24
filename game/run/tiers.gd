@@ -289,6 +289,11 @@ static func hp_keys() -> Array[StringName]:
 	return _keys_by(_owners(), HP_TRAITS)
 
 
+## The health keys of the bosses inside the tiers' rooms (Knob.BOSS_HP: the chief); a level's own - BossDef.hp_key.
+static func boss_hp_keys() -> Array[StringName]:
+	return _keys_by(_owners(), [Knob.BOSS_HP])
+
+
 ## How a tier scales key `key`: its trait (TRAITS); Knob.NONE for a key no tier scales.
 static func trait_of(key: StringName) -> StringName:
 	for owner: Script in _owners():

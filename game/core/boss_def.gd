@@ -10,6 +10,8 @@ const KEYS: Array[String] = [
 	"id", "name_key", "role", "scene", "room", "arena", "intro", "track", "board", "sign_key", "trophies", "house_key",
 	"house_field", "house_line",
 ]
+## The keys a row may leave out: its body has no health of its own to grow (a stand-in's horde).
+const OPTIONAL: Array[String] = ["hp_key"]
 
 ## Its id: its name in the summary, the log, the shelter's talks and the house's memory (&"kadrovik").
 var id: StringName
@@ -21,6 +23,8 @@ var role: StringName
 var scene: String
 ## The rules of its room (res://...gd): its waves, what it does as the boss stands and falls, where its trophy lies.
 var room: String
+## The knob of its body's health: what grows the bosses of a level grows it (§8яю.2); &"" none.
+var hp_key: StringName
 ## Its arena's room template.
 var arena: StringName
 ## Its entrance's scene (res://...); "" none.
@@ -39,7 +43,7 @@ var house_field: String
 var house_line: StringName
 
 
-## The boss of `row` (KEYS, each once); null, with an error, for a row missing a key or holding one more.
+## The boss of `row` (KEYS, each once, and what of OPTIONAL it has); null, with an error, for a row missing a key or holding one more.
 static func from_row(row: Dictionary) -> BossDef:
 	var wrong := row_errors(row)
 	if not wrong.is_empty():
@@ -60,6 +64,7 @@ static func from_row(row: Dictionary) -> BossDef:
 	out.house_key = row["house_key"]
 	out.house_field = row["house_field"]
 	out.house_line = row["house_line"]
+	out.hp_key = row.get("hp_key", &"")
 	return out
 
 
@@ -80,6 +85,7 @@ func with_track(p_track: StringName) -> BossDef:
 	out.house_key = house_key
 	out.house_field = house_field
 	out.house_line = house_line
+	out.hp_key = hp_key
 	return out
 
 
@@ -90,6 +96,6 @@ static func row_errors(row: Dictionary) -> PackedStringArray:
 		if not row.has(key):
 			wrong.append("missing %s" % key)
 	for key: Variant in row:
-		if not KEYS.has(str(key)):
+		if not KEYS.has(str(key)) and not OPTIONAL.has(str(key)):
 			wrong.append("unknown %s" % key)
 	return wrong

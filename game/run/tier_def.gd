@@ -14,6 +14,7 @@ const KADROVIK := &"kadrovik"
 const T4_STUB := &"t4stub"
 const ROOF_BOSS := &"roof"
 ## The bosses as data (BossDef.from_row, docs/engineering.md §14 П4, П11), by id: a level's row names its boss's.
+## `hp_key` the knob of its health, grown with its level (§8яю.2).
 ## Their scripts and scenes by path (BossDef); the arenas are RoomTemplates' ids (§8а.12 her lobby, §8у.9 the
 ## Brigade's assembly hall, §8яэ.4 the Kadrovik's hall, §8с.12 tier 4's pillar hall, §8ф.2 the roof); the sign
 ## over a boss's door (§8с.1, §8яэ.2: "" the Trio's three lines), its room's notices' set (§8р.1), its room's own
@@ -22,21 +23,21 @@ const ROOF_BOSS := &"roof"
 ## head, the Brigade's formation; "" none).
 const BOSSES: Dictionary[StringName, Dictionary] = {
 	TRIO: {
-		"id": TRIO, "name_key": &"NAME_TRIO", "role": &"boss", "scene": "res://enemies/boss.tscn",
+		"id": TRIO, "name_key": &"NAME_TRIO", "role": &"boss", "hp_key": &"boss/hp", "scene": "res://enemies/boss.tscn",
 		"room": "res://run/bosses/trio_room.gd", "arena": &"boss_lobby", "intro": "res://story/boss_intro.gd",
 		"track": &"trio_boss", "board": &"BOSS1", "sign_key": &"",
 		"trophies": [&"thermo_loop", &"ram_drive", &"watch_code", &"desync"],
 		"house_key": "trio_head", "house_field": "head", "house_line": &"HOUSE_BOSS1",
 	},
 	BRIGADE: {
-		"id": BRIGADE, "name_key": &"HUD_BRIGADE", "role": &"brigade", "scene": "res://enemies/brigade.tscn",
+		"id": BRIGADE, "name_key": &"HUD_BRIGADE", "role": &"brigade", "hp_key": &"t2boss/hp", "scene": "res://enemies/brigade.tscn",
 		"room": "res://run/bosses/brigade_room.gd", "arena": &"brigade_hall", "intro": "res://story/brigade_intro.gd",
 		"track": &"brigade_boss", "board": &"BOSS2", "sign_key": &"ROUTE_T2_BOSS",
 		"trophies": [&"coupling", &"counter_plan", &"smoke_break", &"hot_shop"],
 		"house_key": "brigade_form", "house_field": "form", "house_line": &"HOUSE_BOSS2",
 	},
 	KADROVIK: {
-		"id": KADROVIK, "name_key": &"KADR_BAR", "role": &"kadr", "scene": "res://enemies/kadrovik.tscn",
+		"id": KADROVIK, "name_key": &"KADR_BAR", "role": &"kadr", "hp_key": &"kadr/hp", "scene": "res://enemies/kadrovik.tscn",
 		"room": "res://run/bosses/kadrovik_room.gd", "arena": &"t3_boss_hall", "intro": "", "track": &"kadrovik_boss",
 		"board": &"BOSS3", "sign_key": &"ROUTE_T3_BOSS",
 		"trophies": [&"flourish", &"rubber_stamp", &"penalty", &"personal_file"],
@@ -49,7 +50,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"house_key": "", "house_field": "", "house_line": &"",
 	},
 	ROOF_BOSS: {
-		"id": ROOF_BOSS, "name_key": &"CARD_CORE_TITLE", "role": &"house_core",
+		"id": ROOF_BOSS, "name_key": &"CARD_CORE_TITLE", "role": &"house_core", "hp_key": &"roof/core_hp",
 		"scene": "res://enemies/house_core.tscn",
 		"room": "res://run/bosses/roof_room.gd", "arena": &"roof", "intro": "res://story/roof_intro.gd", "track": &"",
 		"board": &"ROOF", "sign_key": &"ROUTE_T2_BOSS", "trophies": [],
@@ -84,11 +85,12 @@ const KEYS: Array[String] = [
 	"name_key", "source", "routes", "base", "boss", "board_stairs", "board_rooms", "board_noise", "board_more", "reach",
 	"killer", "notes", "decrees", "decrees_own_count", "decrees_apart", "auditor", "house_paths", "postal", "machines",
 	"vent_roles", "music", "workshop_rooms", "overclock_chance", "force", "vent_force", "heavy", "heavy_cramped", "mass",
-	"boss_stage", "pools", "first", "prefix", "dress",
+	"boss_stage", "pools", "first", "prefix", "dress", "alarm_base",
 ]
 ## The keys the roof takes from the top tier's row (TABLE's last), none of its own (ROOF has all the others): it stands
-## on that tier's floor - its places, the first of them, their prefix and dress - and a run ended there reached it.
-const FROM_TOP: Array[String] = ["reach", "pools", "first", "prefix", "dress"]
+## on that tier's floor - its places, the first of them, their prefix and dress, its alarm's base (§8яю.2) - and a run
+## ended there reached it.
+const FROM_TOP: Array[String] = ["reach", "pools", "first", "prefix", "dress", "alarm_base"]
 
 ## The levels' rows by tier; the keys are the fields below.
 const TABLE: Dictionary[int, Dictionary] = {
@@ -105,7 +107,7 @@ const TABLE: Dictionary[int, Dictionary] = {
 			&"vent": [&"vent_ducts", &"vent_box", &"tech_floor"],
 			&"flats": [&"kitchen_v2", &"pillar_hall_v2", &"corridor_kitchen"],
 		},
-		"first": {&"vent": &"vent_ducts"}, "prefix": "", "dress": "",
+		"first": {&"vent": &"vent_ducts"}, "prefix": "", "dress": "", "alarm_base": 0,
 	},
 	2: {
 		"name_key": &"TIER_NAME_2", "source": &"tier:2", "routes": T2_ROUTES, "base": false, "boss": BRIGADE,
@@ -122,7 +124,7 @@ const TABLE: Dictionary[int, Dictionary] = {
 			&"vent": T2_VENTS,
 			&"flats": [&"t2_corridor_t", &"t2_corridor_l", &"t2_cable_corridor", &"t2_gallery_v2", &"t2_dormitory", &"t2_sewing_hall"],
 		},
-		"first": T2_FIRST, "prefix": "t2_", "dress": WORKS_DRESS,
+		"first": T2_FIRST, "prefix": "t2_", "dress": WORKS_DRESS, "alarm_base": 1,
 	},
 	3: {
 		"name_key": &"TIER_NAME_3", "source": &"tier:3", "base": false, "boss": KADROVIK,
@@ -138,7 +140,7 @@ const TABLE: Dictionary[int, Dictionary] = {
 			&"vent": T2_VENTS,
 			&"flats": [&"t3_archive", &"t3_corridor_t", &"t3_corridor_l"],
 		},
-		"first": T2_FIRST, "prefix": "t3_", "dress": OFFICE_DRESS,
+		"first": T2_FIRST, "prefix": "t3_", "dress": OFFICE_DRESS, "alarm_base": 2,
 	},
 	4: {
 		"name_key": &"TIER_NAME_4", "source": &"tier:4", "base": false, "boss": T4_STUB,
@@ -156,7 +158,7 @@ const TABLE: Dictionary[int, Dictionary] = {
 			&"vent": T2_VENTS,
 			&"flats": [&"t4_gallery_v2", &"t4_corridor_t", &"t4_corridor_l"],
 		},
-		"first": T2_FIRST, "prefix": "t4_", "dress": PALACE_DRESS,
+		"first": T2_FIRST, "prefix": "t4_", "dress": PALACE_DRESS, "alarm_base": 3,
 	},
 }
 ## The roof's row (§8ф): tier 2's balance, paths' keys, sign and music (§13.11: a level past the tiers plays tier 2's
@@ -256,6 +258,8 @@ var heavy_cramped: StringName = Roles.BRUTE
 var mass: StringName = Roles.CREEP
 ## The path its boss's stand-in horde is composed on, whatever path led there; &"" - the run's.
 var boss_stage: StringName = &""
+## §8яю.2: the rungs of the enemies' growth it stands on with no alarm of its own (the roof the top tier's).
+var alarm_base: int = 0
 
 
 ## Level `at` from `row` (TABLE's, or ROOF with `is_roof`: the top tier's FROM_TOP keys under it); null, with an
@@ -314,6 +318,7 @@ static func from_row(at: int, is_roof: bool, row: Dictionary) -> TierDef:
 	out.first.assign(full["first"] as Dictionary)
 	out.prefix = full["prefix"]
 	out.dress = full["dress"]
+	out.alarm_base = full["alarm_base"]
 	return out
 
 
