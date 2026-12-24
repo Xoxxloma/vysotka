@@ -1,5 +1,5 @@
 ## The neighbours' portraits in their talks: the speaker's picture bright on the left, the listener's dimmed,
-## as the three's in the basement; the stray thing and the Brigade's foreman have none, the cat's is there.
+## as the three's in the basement; the stray thing and the Brigade's foreman have none.
 extends TestCase
 
 const IDS: Array[StringName] = [&"moonshiner", &"snitch", &"radio_ham", &"granny", &"pacesetter", &"storekeeper", &"lecturer", &"fixer", &"queue_oldman", &"queue_woman", &"queue_man"]
@@ -16,7 +16,7 @@ func test_each_neighbour_s_portrait_is_there() -> bool:
 	check_eq(NeighbourTalks.portrait_of(ResidentEvents.FOREMAN, NeighbourTalks.HERO), Dialogues.HERO, "the hero's lines his")
 	check_eq(NeighbourTalks.portrait_of(ResidentEvents.STRAY_THING), &"", "the stray thing none")
 	check(Dialogues.portrait(&"granny_cat", Dialogues.CALM) != null, "the cat's picture is there")
-	check(not NeighbourTalks.PORTRAITS.values().has(&"granny_cat") and not NeighbourTalks.VOICES.values().has(&"granny_cat"), "said by nobody yet (the author says where)")
+	check_eq(NeighbourTalks.portrait_of(ResidentEvents.GRANNY, NeighbourTalks.CAPTCHA), &"granny_cat", "the cat's lines his own, not the granny's")
 	check(Dialogues.portrait(&"foreman", Dialogues.CALM) == null, "the Brigade's foreman (BrigadeIntro.WHO) still none")
 	var line := NeighbourTalks.opening(ResidentEvents.MOONSHINE, RandomNumberGenerator.new(), NeighbourTalks.GREET)
 	check(not line.is_empty() and line[0].get("who", &"") == &"moonshiner", "each line says whose: %s" % [line])

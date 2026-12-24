@@ -10,7 +10,7 @@ const NAME := "NAME"
 const HERO := "HERO"
 const WOMAN := "NAME_WOMAN"
 const MAN := "NAME_MAN"
-## The granny's cat (his chip talks); no portrait of his own in VOICES: he sits by her, hers.
+## The granny's cat: his chip talks.
 const CAPTCHA := "CAPTCHA_NAME"
 const HERO_NAME := &"NAME_HERO"
 ## The meeting talks, a speaker a line (the scriptwriter's tables; the queue three
@@ -68,7 +68,7 @@ const PORTRAITS: Dictionary[StringName, StringName] = {
 	ResidentEvents.STOREKEEPER: &"storekeeper", ResidentEvents.RED_CORNER: &"lecturer",
 	ResidentEvents.OFF_SHIFT: &"fixer",
 }
-const VOICES: Dictionary[String, StringName] = {WOMAN: &"queue_woman", MAN: &"queue_man"}
+const VOICES: Dictionary[String, StringName] = {WOMAN: &"queue_woman", MAN: &"queue_man", CAPTCHA: &"granny_cat"}
 
 ## The second voices give() added, by event.
 static var _aside_registry: Dictionary[StringName, Dictionary] = {}
