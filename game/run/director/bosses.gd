@@ -9,6 +9,9 @@ extends Node
 signal won
 ## The boss of `run`'s tier down, the roof's not (the tier's alarm counts it).
 signal tier_won(run: RunState)
+## «ЯРУС ПРОЙДЕН» stood its time, after the boss's last word: the next caption's turn. None at the run's last boss, nor
+## when the hero has left the room by then.
+signal tier_done_told
 ## An entrance called for (the director's stage_due): the stage takes it or it passes.
 signal stage_due(cue: STAGE_CUE)
 ## Rules §8ф.4: the roof's core fell (the director's core_fell).
@@ -28,6 +31,8 @@ const TUNING: Dictionary[StringName, float] = {
 }
 ## Its word stays on under the static, till the screen is dark.
 const WORD_UNDER_STATIC := 1.5
+## How often the tier's caption asks whether the boss's last word is over.
+const WORD_CHECK_SEC := 0.05
 
 var port: BossesPort
 ## Rules §8б.17: the boss's phase its scrap is paid up to.
@@ -303,11 +308,12 @@ func win_tier() -> void:
 		_note_fight(true)
 		run.bosses_won += 1
 		tier_won.emit(run)
-	port.scene.waves().stop()
-	_drop_strays()
+	var fallen := _room.fallen_body() if _room != null else null
+	port.scene.waves().stop(fallen)
+	_drop_strays(fallen)
 	if not last and port.room_type() == Tiers.BOSS:
 		port.to_state(LIVE.State.CLEARED)
-		Events.caption_requested.emit(Strings.of(CAPTION_TIER_DONE), Events.CAPTION_INFO)
+		_tell_tier_done(_room)
 		# Rules §8щ.1: the run goes on - the boss's trophy.
 		_drop_trophy()
 		port.open_doors()
@@ -315,13 +321,26 @@ func win_tier() -> void:
 	won.emit()
 
 
+## Rules §8с.1: «ЯРУС ПРОЙДЕН» in `room` once its boss's last word is over: the two never read as one line.
+func _tell_tier_done(room_won: BossRoom) -> void:
+	if room_won != _room:
+		return
+	if room_won != null and room_won.says_last_word():
+		get_tree().create_timer(WORD_CHECK_SEC, false).timeout.connect(_tell_tier_done.bind(room_won))
+		return
+	Events.caption_requested.emit(Strings.of(CAPTION_TIER_DONE), Events.CAPTION_INFO)
+	get_tree().create_timer(Events.CAPTION_SEC, false).timeout.connect(func() -> void:
+		if room_won == _room:
+			tier_done_told.emit())
+
+
 ## The enemies of the room no wave brought (the Trio's own: her whistle's and
 ## her check's creeps, the phantoms with them - Boss._call_creeps): they go with
 ## the boss. The run goes on after her fall (§8с); left there, they would pin the
-## hero by the door to the stairs.
-func _drop_strays() -> void:
+## hero by the door to the stairs. `fallen` falls by itself.
+func _drop_strays(fallen: Actor) -> void:
 	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
-		if node is Boss or not is_instance_valid(node) or node.is_queued_for_deletion():
+		if node == fallen or not is_instance_valid(node) or node.is_queued_for_deletion():
 			continue
 		node.queue_free()
 

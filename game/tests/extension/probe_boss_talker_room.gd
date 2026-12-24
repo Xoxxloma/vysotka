@@ -9,10 +9,20 @@ var said: String = ""
 var said_for: float = 0.0
 ## Its body as it said it.
 var speaker: Actor
+## Its last word as its tier is won is still on.
+var last_word: bool = false
 
 
 func mark() -> StringName:
 	return MARK
+
+
+func fallen_body() -> Actor:
+	return body
+
+
+func says_last_word() -> bool:
+	return last_word
 
 
 func speak(text: String, seconds: float) -> Actor:

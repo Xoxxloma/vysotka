@@ -65,6 +65,11 @@ func speak(text: String, seconds: float) -> Actor:
 	return _her
 
 
+## Told down as she lies, she leaves her figure for her body herself (Boss._die).
+func fallen_body() -> Actor:
+	return _her if is_instance_valid(_her) and _her.is_falling() else null
+
+
 ## Her blow on her tier (§8як.1 "trio").
 func killer_kind(hit: HitInfo, its_tier: bool, _here: bool) -> String:
 	return String(def.id) if its_tier and is_instance_valid(hit.source) and hit.source is Boss else ""

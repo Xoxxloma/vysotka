@@ -173,6 +173,37 @@ func test_a_new_boss_is_told_how_its_last_fight_ended() -> bool:
 	return true
 
 
+func test_a_new_boss_falls_by_itself_and_the_caption_waits_for_its_word() -> bool:
+	for key: StringName in KNOBS:
+		Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, KNOBS[key])
+	TierDef.give_boss(TIER, BossDef.from_row(ROW.merged(TALKER, true)))
+	var director := await _run_at_boss()
+	var captions: Array[String] = []
+	var told: Array[bool] = []
+	var hear := func(text: String, _kind: StringName) -> void: captions.append(text)
+	Events.caption_requested.connect(hear)
+	director.services.bosses.tier_done_told.connect(func() -> void: told.append(true))
+	var done := Strings.of(&"END_VICTORY")
+	var room := director.services.bosses.room() as PROBE_TALKER
+	var body := room.body
+	room.last_word = true
+	director.services.bosses.win_tier()
+	check_eq(director.state, RunDirector.State.CLEARED, "the tier won at once: the doors and the trophy do not wait")
+	check(is_instance_valid(body) and not body.is_queued_for_deletion(), "its fallen body is left to its fall")
+	await seconds(0.3)
+	check(not captions.has(done), "its word still stands: no caption over it")
+	room.last_word = false
+	await seconds(0.4)
+	check(captions.has(done), "its word over: the tier's caption")
+	check(told.is_empty(), "the next caption's turn not yet")
+	await seconds(Events.CAPTION_SEC)
+	check_eq(told.size(), 1, "the caption stood its time: told once")
+	director.ctx.waves.stop()
+	check(body.is_queued_for_deletion(), "the room goes, its body with it")
+	Events.caption_requested.disconnect(hear)
+	return true
+
+
 ## The call its room made for its entrance.
 func _called() -> PROBE_INTRO.STAGE_CUE:
 	var intro := _shows.entrance() as PROBE_INTRO

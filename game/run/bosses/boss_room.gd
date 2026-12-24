@@ -101,6 +101,17 @@ func speak(_text: String, _seconds: float) -> Actor:
 	return null
 
 
+## Its boss's body still falling as its tier is won (never one that stands): the room's end of the enemies leaves it to its fall, and it goes with
+## the room at the latest; null - nothing of it is left by then.
+func fallen_body() -> Actor:
+	return null
+
+
+## Its fallen boss still says its last word: the tier's caption waits for it.
+func says_last_word() -> bool:
+	return false
+
+
 ## Its boss's body while it stands (the roof's core); null none it keeps.
 func boss_body() -> Actor:
 	return null
