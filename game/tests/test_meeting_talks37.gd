@@ -177,7 +177,7 @@ func test_the_hero_s_answers_off_his_lines_skipped() -> bool:
 	check(not talk.heroes.has(true), "37.1 no line of his")
 	await _through(talk)
 	check(NeighbourTalks.heard(ResidentEvents.GRANNY), "37.1 heard all the same")
-	check(_text(ResidentEvents.GRANNY, "OPT_1").begins_with("Подержать Барсика"), "37.1 her deal «Подержать Барсика» (the scriptwriter's line)")
+	check(_text(ResidentEvents.GRANNY, "OPT_1").begins_with("Подержать Капчу"), "37.1 her deal «Подержать Капчу» (the scriptwriter's line)")
 	return true
 
 
