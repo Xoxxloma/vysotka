@@ -184,6 +184,35 @@ func test_a_level_lost_is_told_at_the_door_once() -> bool:
 	return true
 
 
+## The levels are the shelter's: in the run the tier's card has them.
+func test_the_plate_leaves_the_levels_in_the_shelter() -> bool:
+	_keep(1, 1)
+	await _shelter()
+	check(_is_on_alarm(await _plate_at_the_door()), "control: the plate at the door")
+	await RunSteps.out_of_basement(_scene.director)
+	check_eq(_scene.overlay.hud.house_text(), "", "none in the first room")
+	check(_card() != "", "the card there")
+	return true
+
+
+func test_a_level_lost_goes_on_in_the_first_room_till_it_is_read() -> bool:
+	var down := Strings.of(&"ALARM_DOWN") % 1
+	var fall := AlarmChange.of(1, 2, 1, AlarmChange.Cause.FALL)
+	_keep(1, 1, true, 0, fall)
+	await _shelter()
+	await _plate_at_the_door()
+	await RunSteps.out_of_basement(_scene.director)
+	check_eq(_scene.overlay.hud.house_text(), down, "left at once: it alone, no levels")
+	_keep(1, 1, true, 0, fall)
+	await _shelter()
+	await _plate_at_the_door()
+	await seconds(RunDirector.Services.TalksPart.HOUSE_SUMMARY_SEC + 0.5)
+	check(_scene.overlay.hud.house_text().contains(down), "it stands while he does")
+	await RunSteps.out_of_basement(_scene.director)
+	check_eq(_scene.overlay.hud.house_text(), "", "read in the shelter: not again")
+	return true
+
+
 ## A preset stands on its own levels: the plate has them, a change of the save's waits for a run on the save.
 func test_a_preset_s_run_tells_no_change() -> bool:
 	_keep(1, 1, true, 0, AlarmChange.of(1, 2, 1, AlarmChange.Cause.FALL))

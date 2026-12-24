@@ -49,8 +49,10 @@ var house_plate_on: bool = false
 var house_plate_low: bool = false
 var house_plate_left: float = 0.0
 var house_plate_seen: bool = false
-## The plate's lines, taken as it lights; the hero at the shelter's door now.
-var _plate_lines: Array[String] = []
+## §8яю.2: a level lost, told now; the levels of the run ahead; the seconds both have stood in the shelter.
+var _plate_fallen: Array[String] = []
+var _plate_levels: Array[String] = []
+var _plate_read: float = 0.0
 var _at_door: bool = false
 ## Rules §8у.13: «Стартовый выбор» - its choice open at the shelter's door, made this run, the door it waits at.
 var start_pick_open: bool = false
@@ -80,7 +82,9 @@ func new_run() -> void:
 	house_told = false
 	house_plate_left = 0.0
 	house_plate_seen = false
-	_plate_lines = []
+	_plate_fallen = []
+	_plate_levels = []
+	_plate_read = 0.0
 	_at_door = false
 	start_pick_open = false
 	start_picked = false
@@ -141,10 +145,22 @@ func _light_plate() -> void:
 	var ahead := RunState.new()
 	ahead.style_only = Styles.chosen()
 	META_PRESETS.fix_alarms(ahead)
-	_plate_lines = ALARM_WORDS.fallen(ahead) + ALARM_WORDS.at_door(ahead) + house_lines()
+	_plate_fallen = ALARM_WORDS.fallen(ahead)
+	_plate_levels = ALARM_WORDS.at_door(ahead)
+	_plate_read = 0.0
 	ALARM_WORDS.tell_fallen(ahead)
-	if not _plate_lines.is_empty():
+	if not _lines_on_plate(port.live.state == LIVE.State.BASEMENT).is_empty():
 		house_plate_left = HOUSE_SUMMARY_SEC
+
+
+## The plate's lines in the shelter; in the run the levels are the tier's card's (tier_card.gd), a level lost stays
+## there only if he left before he could read it.
+func _lines_on_plate(in_shelter: bool) -> Array[String]:
+	if in_shelter:
+		return _plate_fallen + _plate_levels + house_lines()
+	if _plate_read < HOUSE_SUMMARY_SEC:
+		return _plate_fallen + house_lines()
+	return house_lines()
 
 
 ## §8ц.8: the plate shown as the hero stands at the shelter's door (its
@@ -159,12 +175,14 @@ func tick_house_plate(delta: float) -> void:
 		if hinted and not _at_door and house_plate_left <= 0.0:
 			_light_plate()
 		_at_door = hinted
-		if hinted and not _plate_lines.is_empty():
+		if house_plate_left > 0.0:
+			_plate_read += delta
+		if hinted and not _lines_on_plate(low).is_empty():
 			house_plate_seen = true
 			house_plate_left = HOUSE_SUMMARY_SEC
 	var want := house_plate_left > 0.0
 	house_plate_left = maxf(house_plate_left - delta, 0.0)
-	var lines: Array[String] = _plate_lines if want else ([] as Array[String])
+	var lines: Array[String] = _lines_on_plate(low) if want else ([] as Array[String])
 	var on := not lines.is_empty()
 	if on != house_plate_on or (on and low != house_plate_low):
 		house_plate_on = on
