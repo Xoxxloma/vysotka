@@ -130,7 +130,6 @@ run/lessons/* | parts
 run/shelter/shelter_talks.gd | rules
 run/shelter/* | parts
 run/house_voice.gd | parts
-run/alarm.gd | parts
 run/teacher_run.gd | parts
 run/rest_swaps.gd | parts
 run/room_fade.gd | parts

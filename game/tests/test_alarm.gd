@@ -137,7 +137,7 @@ func test_a_change_waits_in_the_save_till_it_is_shown() -> bool:
 	_win(alarm, 2, _per_level() * ALARM.cap() - 1)
 	news = ALARM.saved(2).news
 	check(news != null and news.was == 0 and news.now == ALARM.cap() and news.cause == AlarmChange.Cause.RISE, "two rises unseen: one, from the level he knows")
-	ALARM.shown()
+	ALARM.shown(2)
 	check(ALARM.saved(2).news == null, "shown: nothing left to tell")
 	check_eq([ALARM.saved(2).level, ALARM.saved(2).beaten], [ALARM.cap(), true], "the alarm itself as it was")
 	_die(alarm, 2, _row())

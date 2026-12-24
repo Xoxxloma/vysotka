@@ -71,14 +71,26 @@ static func keep(alarm: TierAlarm) -> void:
 		news.was if news != null else alarm.level, int(news.cause) if news != null else NO_NEWS]))
 
 
-## The player was told of the changes (TierAlarm.news of saved()): none is left untold. A change waits in the save for
-## it - a fall comes with a death, the shelter that tells of it is another scene.
-static func shown() -> void:
+## The player was told of tier `tier`'s change (TierAlarm.news of saved()): nothing is left untold. A change waits in
+## the save for it - a fall comes with a death, the shelter that tells of it is another scene.
+static func shown(tier: int) -> void:
+	var alarm := saved(tier)
+	if alarm.news != null:
+		alarm.news = null
+		keep(alarm)
+
+
+## The player knows of the alarm: the boss of the first tier (TierDef.base) was won once. Before it no place names it.
+static func known() -> bool:
+	return saved(first_tier()).beaten
+
+
+## The tier a run begins on (TierDef.base).
+static func first_tier() -> int:
 	for tier in range(1, Tiers.MOST + 1):
-		var alarm := saved(tier)
-		if alarm.news != null:
-			alarm.news = null
-			keep(alarm)
+		if Tiers.def(tier).base:
+			return tier
+	return 1
 
 
 # --- the levels ---------------------------------------------------------------------------------------------------

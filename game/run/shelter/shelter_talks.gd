@@ -13,8 +13,11 @@ extends RefCounted
 # it again. The lines: game/text/dialogues.json (in, conv, after_conv per ally, scenes);
 # the old groups (meet, return, after<N>) when a speaker has none.
 
+const ALARM := preload("res://run/alarm.gd")
 const WHO: Array[StringName] = [&"teacher", &"engineer", &"doctor"]
 const FIRST := &"first"
+## §8яю.2: a tier's alarm rose since they last spoke of it.
+const RISEN := &"alarm"
 const RECORD := &"record"
 const STREAK := &"streak"
 const GENERAL := &"general"
@@ -28,6 +31,7 @@ const KILLERS: Array[String] = ["creep", "brute", "shooter", "trio", "brigade", 
 const LEVELS: Array = [
 	[&"after4", &"after3", &"after2", &"after1"],
 	[FIRST],
+	[RISEN],
 	[RECORD],
 	[STREAK],
 	[&"death_creep", &"death_brute", &"death_shooter", &"death_trio", &"death_brigade", &"death_works", &"death_kadrovik", &"death_breakdown", &"death_fall"],
@@ -43,6 +47,8 @@ const ROOM := &"shelter"
 const SAID_FIRST := "in_first"
 const SAID_AFTER := "in_after"
 const SCENE_HEARD := "scene_"
+## By tier: the level of its alarm they spoke of.
+const SAID_ALARM := "in_alarm_"
 ## §8як.1: the entry set said last («who:id», hashed) and its speaker (hashed).
 const IN_SET_LAST := "in_set_last"
 const IN_WHO_LAST := "in_who_last"
@@ -86,7 +92,26 @@ static func facts() -> Dictionary:
 	var reached := clampi(int(out["breakthroughs"]), 0, AFTERS.size())
 	out["after"] = reached if reached > greeted else 0
 	out["first"] = MetaStore.talk_value(ROOM, SAID_FIRST) == 0
+	out["alarm"] = _alarm_risen()
 	return out
+
+
+static func _alarm_risen() -> bool:
+	if not ALARM.known():
+		return false
+	for tier in range(1, Tiers.MOST + 1):
+		if ALARM.saved(tier).level > MetaStore.talk_value(ROOM, SAID_ALARM + str(tier)):
+			return true
+	return false
+
+
+## The tiers' alarms as they are now are what the three know; not `all` - only those that fell, so that the next rise
+## is news again while one they have not spoken of still waits.
+static func _know_alarm(all: bool) -> void:
+	for tier in range(1, Tiers.MOST + 1):
+		var level := ALARM.saved(tier).level
+		if all or level < MetaStore.talk_value(ROOM, SAID_ALARM + str(tier)):
+			MetaStore.set_talk_value(ROOM, SAID_ALARM + str(tier), level)
 
 
 ## The conditions true of `story` (facts()), the first ranking first.
@@ -97,6 +122,8 @@ static func conditions(story: Dictionary) -> Array[StringName]:
 		out.append(AFTERS[after - 1])
 	if bool(story.get("first", false)):
 		out.append(FIRST)
+	if story.get("alarm") == true:
+		out.append(RISEN)
 	if bool(story.get("record", false)):
 		out.append(RECORD)
 	if int(story.get("streak", 0)) >= STREAK_FROM:
@@ -141,6 +168,7 @@ static func entry() -> Array[Dictionary]:
 		MetaStore.set_talk_value(ROOM, SAID_FIRST, 1)
 	if int(story["after"]) > 0:
 		MetaStore.set_talk_value(ROOM, SAID_AFTER, int(story["after"]))
+	_know_alarm(false)
 	if rank_of(conds[0]) >= rank_of(&"reach_t1"):
 		var scene := _next_scene(story)
 		if not scene.is_empty():
@@ -167,6 +195,8 @@ static func entry() -> Array[Dictionary]:
 			out.append({"who": who, "text": text, "cond": cond, "set": chosen["id"]})
 		MetaStore.set_talk_value(ROOM, IN_SET_LAST, _hash(StringName("%s:%s" % [who, chosen["id"]])))
 		MetaStore.set_talk_value(ROOM, IN_WHO_LAST, _hash(who))
+		if cond == RISEN:
+			_know_alarm(true)
 		return out
 	return out
 
@@ -412,8 +442,9 @@ static func pose(cond: StringName) -> void:
 	MetaStore.set_last_run_fact("rooms", 0)
 	MetaStore.set_last_run_fact("rooms_before", 0)
 	var name := String(cond)
-	# A breakthrough reached before is greeted (only after<N> poses one).
+	# A breakthrough reached before is greeted (only after<N> poses one), a rise of the alarm too.
 	MetaStore.set_talk_value(ROOM, SAID_AFTER, clampi(MetaStore.breakthroughs(), 0, AFTERS.size()))
+	_know_alarm(true)
 	if cond == FIRST:
 		MetaStore.set_talk_value(ROOM, SAID_FIRST, 0)
 		return
@@ -423,6 +454,8 @@ static func pose(cond: StringName) -> void:
 		if MetaStore.breakthroughs() < n:
 			MetaStore.set_breakthroughs(n)
 		MetaStore.set_talk_value(ROOM, SAID_AFTER, n - 1)
+	elif cond == RISEN:
+		_pose_risen()
 	elif cond == RECORD:
 		MetaStore.set_last_run_fact("record", true)
 		MetaStore.set_last_run_fact("rooms", 2)
@@ -435,6 +468,15 @@ static func pose(cond: StringName) -> void:
 		MetaStore.set_last_run_fact("psy", name.trim_prefix("psy_"))
 	elif name.begins_with("reach_"):
 		MetaStore.set_last_run_fact("reach", name.trim_prefix("reach_"))
+
+
+## The first tier on alarm, its boss won, and nobody has spoken of it.
+static func _pose_risen() -> void:
+	var alarm := ALARM.saved(ALARM.first_tier())
+	alarm.beaten = true
+	alarm.level = maxi(alarm.level, 1)
+	ALARM.keep(alarm)
+	MetaStore.set_talk_value(ROOM, SAID_ALARM + str(alarm.tier), alarm.level - 1)
 
 
 static func _hash(text: StringName) -> int:

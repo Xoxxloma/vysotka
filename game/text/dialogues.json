@@ -138,6 +138,14 @@
 				]
 			},
 			{
+				"id": "alarm_1",
+				"cond": "alarm",
+				"lines": [
+					"TALK_TEACHER_IN_ALARM_1",
+					"TALK_TEACHER_IN_ALARM_2"
+				]
+			},
+			{
 				"id": "record_1",
 				"cond": "record",
 				"lines": [
@@ -792,6 +800,14 @@
 				]
 			},
 			{
+				"id": "alarm_1",
+				"cond": "alarm",
+				"lines": [
+					"TALK_ENGINEER_IN_ALARM_1",
+					"TALK_ENGINEER_IN_ALARM_2"
+				]
+			},
+			{
 				"id": "record_1",
 				"cond": "record",
 				"lines": [
@@ -1439,6 +1455,14 @@
 				"lines": [
 					"TALK_DOCTOR_IN_AFTER4_1",
 					"TALK_DOCTOR_IN_AFTER4_2"
+				]
+			},
+			{
+				"id": "alarm_1",
+				"cond": "alarm",
+				"lines": [
+					"TALK_DOCTOR_IN_ALARM_1",
+					"TALK_DOCTOR_IN_ALARM_2"
 				]
 			},
 			{

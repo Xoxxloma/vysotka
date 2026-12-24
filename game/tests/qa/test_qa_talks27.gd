@@ -8,6 +8,8 @@ const WHO: Array[StringName] = [&"teacher", &"engineer", &"doctor"]
 const ORDER: Array = [
 	["after1", "after2", "after3", "after4"],
 	["first"],
+	# §8яю.2: a tier's alarm rose and nobody spoke of it yet.
+	["alarm"],
 	["record"],
 	["streak"],
 	# §8як.2: the Brigade its own condition beside the works'; the Kadrovik's death_kadrovik in the same row,
