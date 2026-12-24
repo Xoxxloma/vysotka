@@ -149,9 +149,10 @@ static func register() -> void:
 
 
 ## The tier of `rng_seed` (§8а.3): the counts of the types are knobs (tier/*; t2/* on tier 2, §8с.3, §8с.12);
-## the horde in the second half, never two elites in a row, one rest in the middle and one before the boss,
-## the boss last; `tier/forks` forks cut the fighting rooms into near-equal runs of 2-3. Longer than
-## `run/max_minutes` by the mean lengths of the fighting types - skirmishes go first.
+## the horde in the second half, never two elites in a row (tier 3's chief's room one of them, ChiefRoom), one
+## rest in the middle and one before the boss, the boss last; `tier/forks` forks cut the fighting rooms into
+## near-equal runs of 2-3. Longer than `run/max_minutes` by the mean lengths of the fighting types - skirmishes
+## go first.
 static func build(rng_seed: int, tier: int = 1) -> TierPlan:
 	var plan := TierPlan.new()
 	plan.number = tier
@@ -175,7 +176,7 @@ static func build(rng_seed: int, tier: int = 1) -> TierPlan:
 	while counts[Tiers.SKIRMISH] > 0 and fighting_sec(counts) > limit:
 		counts[Tiers.SKIRMISH] -= 1
 		plan.removed_skirmishes += 1
-	var order := _order(counts, rng, mini(SOFT_START.rooms(), counts[Tiers.SKIRMISH] + counts[Tiers.FIGHT]) if def.base else 0)
+	var order := _order(counts, rng, mini(SOFT_START.rooms(), counts[Tiers.SKIRMISH] + counts[Tiers.FIGHT]) if def.base else 0, ChiefRoom.marks(tier))
 	var total := order.size()
 	var middle := ceili(total / 2.0)
 	var forks := _fork_points(total, knob.call("forks"))
@@ -439,8 +440,9 @@ func _elites_around(index: int, removed: bool) -> bool:
 
 
 ## The fighting rooms in an order the rules allow: not an elite or the horde
-## first, the horde in the second half, no two elites one after the other; §8ят: none in the first `soft`.
-static func _order(counts: Dictionary[StringName, int], rng: RandomNumberGenerator, soft: int = 0) -> Array[StringName]:
+## first, the horde in the second half, no two elites one after the other; §8ят: none in the first `soft`;
+## `chief`: the room before the middle rest turns the chief's elite one (ChiefRoom.mark).
+static func _order(counts: Dictionary[StringName, int], rng: RandomNumberGenerator, soft: int = 0, chief: bool = false) -> Array[StringName]:
 	var bag: Array[StringName] = []
 	for type: StringName in Tiers.FIGHTING:
 		for i in counts[type]:
@@ -448,19 +450,21 @@ static func _order(counts: Dictionary[StringName, int], rng: RandomNumberGenerat
 	for attempt in TRIES:
 		var order := bag.duplicate()
 		SHUFFLE.in_place(order, rng)
-		if allowed(order, soft):
+		if allowed(order, soft, chief):
 			return order
 	return _example(counts)
 
 
 ## True when `order` (the fighting rooms) keeps the rules of §8а.3: it starts with a skirmish or a fight when
 ## there is one; the horde is in the second half; no elite comes right after an elite (the middle rest between
-## two is enough); §8ят: the first `soft` (tier 1's soft rooms) skirmishes and fights only.
-static func allowed(order: Array[StringName], soft: int = 0) -> bool:
+## two is enough); §8ят: the first `soft` (tier 1's soft rooms) skirmishes and fights only; `chief` (§8ях, S3b):
+## the last room before the middle rest counts as an elite - ChiefRoom.mark turns it the chief's.
+static func allowed(order: Array[StringName], soft: int = 0, chief: bool = false) -> bool:
 	var total := order.size()
 	if total == 0:
 		return true
 	var middle := ceili(total / 2.0)
+	var chief_at := middle - 1 if chief and total > 1 else -1
 	var mild := order.has(Tiers.SKIRMISH) or order.has(Tiers.FIGHT)
 	if mild and order[0] != Tiers.SKIRMISH and order[0] != Tiers.FIGHT:
 		return false
@@ -468,7 +472,7 @@ static func allowed(order: Array[StringName], soft: int = 0) -> bool:
 		var type := order[index]
 		if (type == Tiers.HORDE and index < total / 2) or (index < soft and type != Tiers.SKIRMISH and type != Tiers.FIGHT):
 			return false
-		if type == Tiers.ELITE and index > 0 and order[index - 1] == Tiers.ELITE and index != middle:
+		if (type == Tiers.ELITE or index == chief_at) and index > 0 and order[index - 1] == Tiers.ELITE and index != middle:
 			return false
 	return true
 

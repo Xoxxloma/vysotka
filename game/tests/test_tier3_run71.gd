@@ -289,6 +289,48 @@ func test_the_chief_s_room_in_tier_3_s_plan() -> bool:
 	return true
 
 
+## The chief's room in `rooms` (ChiefRoom.is_chief), -1 none.
+func _chief_of(rooms: Array[Dictionary]) -> int:
+	for index in rooms.size():
+		if ChiefRoom.is_chief(rooms[index]):
+			return index
+	return -1
+
+
+## The rooms' types of `walk` (TierPlan.paths_of).
+func _types_of(walk: Dictionary) -> Array[StringName]:
+	var rooms: Array = walk["rooms"]
+	var out: Array[StringName] = []
+	out.assign(rooms.map(func(room: Dictionary) -> StringName: return room["type"]))
+	return out
+
+
+## §8а.3 for the chief too (S3b): his room is an elite one (§8ях), so no elite room stands right before it - the
+## plan's order keeps his place for an elite (TierPlan.allowed); on every way through the tier no two elites in a row.
+func test_the_chief_s_room_never_right_after_an_elite() -> bool:
+	_knob(&"run/tiers", 3.0)
+	_knob(&"run/roof", 1.0)
+	var turned := 0
+	for n in 40:
+		var run_seed := 7110 + n
+		var plan := TierPlan.build(run_seed, 3)
+		var chief := _chief_of(plan.rooms)
+		check(chief >= 1, "seed %d: his room after another" % run_seed)
+		if chief < 1:
+			continue
+		var before: StringName = plan.rooms[chief - 1]["type"]
+		check(before != Tiers.ELITE, "seed %d: no elite room right before his" % run_seed)
+		var types: Array = plan.rooms.map(func(room: Dictionary) -> StringName: return room["type"])
+		turned += 1 if types.count(Tiers.ELITE) > roundi(Tiers.knob("elites", 3)) else 0
+		for walk: Dictionary in TierPlan.paths_of(run_seed, 3):
+			var on_it := _types_of(walk)
+			for index in range(1, on_it.size()):
+				check(not (on_it[index] == Tiers.ELITE and on_it[index - 1] == Tiers.ELITE), "seed %d %s: no two elites in a row (room %d)" % [run_seed, walk["doors"], index + 1])
+	check(turned > 0, "control: on some plans his room was a skirmish or a fight turned elite")
+	return true
+
+
+
 ## §8яэ.1: tier 3's ways' hints are its own (ROUTE_T3_*); tier 2's
 ## and the roof's as before. Tier 3's roles have their scenes by default.
 func test_tier_3_routes_and_scenes() -> bool:

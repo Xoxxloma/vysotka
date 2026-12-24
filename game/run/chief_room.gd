@@ -16,10 +16,15 @@ static func on() -> bool:
 	return Tuning.f(&"t3/chief", TUNING[&"t3/chief"]) > 0.0
 
 
+## True when tier `tier`'s plan gets his room (mark): TierPlan's order keeps its place for an elite (§8а.3).
+static func marks(tier: int) -> bool:
+	return tier == TIER and on()
+
+
 ## Tier 3's plan: the last fighting room before the middle rest becomes the chief's. It keeps
 ## an elite room's reward; no decree on it (two chiefs under «Аврал»).
 static func mark(plan: TierPlan) -> void:
-	if plan == null or plan.number != TIER or not on():
+	if plan == null or not marks(plan.number):
 		return
 	for index in plan.rooms.size():
 		if plan.rooms[index]["type"] != Tiers.REST:
