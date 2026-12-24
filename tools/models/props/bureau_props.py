@@ -113,6 +113,15 @@ class Model:
         for face in faces:
             face.material_index = slot
 
+    def lighten(self, faces, times, most):
+        """The picture under `faces` this many times lighter, up to `most`."""
+        mask = np.zeros((SIDE, SIDE), bool)
+        for face in faces:
+            spots = np.array([loop[self.uv].uv for loop in face.loops]) * (SIDE - 1)
+            for k in range(1, len(spots) - 1):
+                cover(mask, spots[[0, k, k + 1]])
+        self.picture[mask] = np.minimum(self.picture[mask] * times, most)
+
     def box(self, low, high, spot, turn=None, slot=0):
         """A box between two corners, turned by the matrix `turn`."""
         low, high = Vector(low), Vector(high)
@@ -389,7 +398,20 @@ def chip_vault(model):
     # Its bare wall gets the panels of the other side.
     for x0, x1 in ((-0.03, 0.09), (0.12, 0.24), (0.27, 0.35)):
         model.box((x0, 0.178, -0.27), (x1, 0.186, 0.13), wood if x0 == 0.12 else iron)
+    vault_arm(model, white_spot, chip)
     return []
+
+
+def vault_arm(model, white_spot, chip):
+    """The arm on the lid read from above: paler than the lid, swung off the camera's line, a lit chip in its grip."""
+    arm = [f for i in model.islands() if min(v.co.z for f in i for v in f.verts) > 0.23 for f in i]
+    model.lighten(arm, 1.6, 0.65)
+    middle = Vector((0.155, -0.025, 0.0))
+    swing = Matrix.Translation(middle) @ Matrix.Rotation(math.radians(32), 4, "Z") @ Matrix.Translation(-middle)
+    bmesh.ops.transform(model.bm, matrix=swing, verts=list({v for f in arm for v in f.verts}))
+    grip = swing @ Matrix.Translation((-0.142, -0.022, 0.222)) @ Matrix.Rotation(math.radians(35), 4, "Y")
+    model.box((-0.007, -0.042, -0.03), (0.007, 0.042, 0.03), white_spot, grip)
+    model.box((-0.011, -0.031, -0.02), (0.011, 0.031, 0.02), chip, grip)
 
 
 def in_door(island):
@@ -452,6 +474,9 @@ def tree_capsule(model):
         middles = [f.calc_center_median() for f in island]
         if island is islands[22] or max(away(m) for m in middles) > 0.15 or min(m.z for m in middles) < -0.245 or max(m.z for m in middles) > 0.32:
             continue
+        if min(m.z for m in middles) > 0.19 and max(m.y for m in middles) < -0.045:
+            # The left manipulator's hand with its cable, inside the glass.
+            continue
         if max(m.z for m in middles) > 0.02:
             torn += island
         else:
@@ -496,7 +521,7 @@ def leaf(model, at, grow, length, spot, roll):
 FIX = {"chip_vault": chip_vault, "sedative_dispenser": sedative_dispenser, "holo_table": holo_table, "ration_counter": ration_counter, "tree_capsule": tree_capsule}
 # The light parts where white alone does not tell them: paper, jars and needles are white too.
 LIT = {
-    "chip_vault": lambda at, colour: white(at, colour) and at.x < -0.06 and at.z < 0.2,
+    "chip_vault": lambda at, colour: white(at, colour) and at.x < -0.06 and at.z < 0.25 and not (colour.min() < 0.9 and at.z > 0.2),
     "sedative_dispenser": lambda at, colour: False,
     "tree_capsule": lambda at, colour: white(at, colour) and at.z > 0.38,
     "auto_typist": lambda at, colour: white(at, colour) and at.x > 0.2,
