@@ -171,8 +171,9 @@ func test_its_look_its_slogans_and_no_body() -> bool:
 	if material != null:
 		var alpha: Variant = COLORS.shader_value(material, &"alpha")
 		check(alpha != null and float(alpha) >= 0.4 and float(alpha) <= 0.6, "§8d.16 40-60 %% see-through: alpha %s" % [alpha])
-	# Its figure 1.4 times the hero - by their drawn skeletons (a skinned mesh's box is
-	# its rest's, blind to a skeleton's scale), both standing: their rest poses (his fighting stance crouches him).
+	# Its figure 1.4 times the hero's height - by their drawn skeletons (a skinned mesh's box is
+	# its rest's, blind to a skeleton's scale), both standing: their rest poses. The rule's «роста» is his height
+	# standing; his fighting stance crouches him 0.18 m, beside it the figure looks x1.56 - not the measure.
 	var tall := _bones_height(holo.get(&"skeleton") as Skeleton3D, true)
 	var heroes := player.find_children("*", "Skeleton3D", true, false)
 	var hero := _bones_height(heroes[0] as Skeleton3D, true) if not heroes.is_empty() else 0.0

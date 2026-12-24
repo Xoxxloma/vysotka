@@ -6,7 +6,7 @@ extends Node3D
 
 const CHANCE_KEY := &"holo/chance"
 const CHANCE := 0.6
-## The figure 1.4 times the hero's height.
+## §8д.16: the figure 1.4 times the hero's height - his height standing (his rest pose), not his fighting stance.
 const HERO_HEIGHT := 1.8
 const FIGURE_SCALE := 1.4
 const PROJECTOR_HEIGHT := 0.55
