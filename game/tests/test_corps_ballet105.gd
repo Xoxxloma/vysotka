@@ -349,7 +349,8 @@ func _crowds_on(path: StringName, run_seed: int) -> Array[int]:
 				out.append(ordinal)
 		if slot["fork_after"]:
 			var edits := director.plan().plan_fork(room, [path] as Array[StringName], director.run.rng(RunState.STREAM_TIER + 6), 4)
-			director.plan().apply_edit(edits[path])
+			var edit: Dictionary = edits[path]
+			director.plan().apply_edit(edit)
 	director.free()
 	return out
 
