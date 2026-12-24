@@ -257,6 +257,8 @@ func test_the_order_of_choice_over_a_run() -> bool:
 			var themes: Array = (passport.get("themes", []) as Array).map(func(s: Variant) -> StringName: return StringName(s))
 			var also: Array = (passport.get("also", []) as Array).map(func(s: Variant) -> String: return String(s))
 			var places: Array = row["places"]
+			# A decree's room is a room of its own (_plain): counted for the rooms after it, its order not judged.
+			var judged: bool = row["decree"] == &""
 			var in_room := {}
 			for a: Dictionary in row["assemblies"]:
 				var name := String(a.get("name", ""))
@@ -307,12 +309,12 @@ func test_the_order_of_choice_over_a_run() -> bool:
 				var early_ok := not needs.is_empty() and not rivals.any(func(o: String) -> bool:
 					var theirs := _needs_met(o, themes)
 					return float(used.get(o, 0)) < float(mine) and needs.all(func(need: String) -> bool: return theirs.has(need)))
-				check(float(mine) <= least or early_ok, "§8d.4 (R-68) %s: %s set the %d-th time while %s were set %d times (it meets %s; none of them does)" % [label, name, mine + 1, rivals.filter(func(o: String) -> bool: return float(used.get(o, 0)) == least).slice(0, 4), int(least), needs])
+				check(not judged or float(mine) <= least or early_ok, "§8d.4 (R-68) %s: %s set the %d-th time while %s were set %d times (it meets %s; none of them does)" % [label, name, mine + 1, rivals.filter(func(o: String) -> bool: return float(used.get(o, 0)) == least).slice(0, 4), int(least), needs])
 				# A variant unseen in the run, while one is left.
 				var seen_variants: Array = variants.get(name, [])
 				var left := int(_info(name).get("variants", 0)) - seen_variants.size()
 				if mine >= 2 and left > 0:
-					check(not seen_variants.has(variant), "§8d.4 (R-68) %s: %s the %d-th time by a variant unseen in the run: %d, seen %s" % [label, name, mine + 1, variant, seen_variants])
+					check(not judged or not seen_variants.has(variant), "§8d.4 (R-68) %s: %s the %d-th time by a variant unseen in the run: %d, seen %s" % [label, name, mine + 1, variant, seen_variants])
 				# The mirrored twin (whichever of the two comes second): not the same in the
 				# same place - but where only that one fits the place, or only it meets a
 				# requirement of the room (the cover, the first theme, two breakables, a thing
@@ -321,11 +323,11 @@ func test_the_order_of_choice_over_a_run() -> bool:
 					var others := could.filter(func(o: String) -> bool: return o != name and not twin_had.has(o))
 					var must_only: Array = needs.filter(func(need: String) -> bool: return not others.any(func(o: String) -> bool: return _needs_met(o, themes).has(need)))
 					var alone := could.size() <= 1 or not must_only.is_empty()
-					check(alone, "§8d.23 (R-68, R-74) %s: the mirrored twin's place %d %s again though %s fit it (it alone meets none of the room's requirements: %s)" % [label, index, name, could, needs])
+					check(not judged or alone, "§8d.23 (R-68, R-74) %s: the mirrored twin's place %d %s again though %s fit it (it alone meets none of the room's requirements: %s)" % [label, index, name, could, needs])
 					if alone:
 						var seen_now: Array = variants.get(name, [])
 						if seen_now.size() < int(_info(name).get("variants", 0)):
-							check(not seen_now.has(variant), "§8d.23 (R-74) %s: the twin's %s by a variant unseen in the run: %d, seen %s" % [label, name, variant, seen_now])
+							check(not judged or not seen_now.has(variant), "§8d.23 (R-74) %s: the twin's %s by a variant unseen in the run: %d, seen %s" % [label, name, variant, seen_now])
 				before.append([name, bool(row["mirrored"])])
 				stood[key] = before
 				used[name] = mine + 1
