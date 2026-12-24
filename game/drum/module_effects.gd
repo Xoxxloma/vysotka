@@ -12,10 +12,12 @@ signal screen_discharged
 signal throw_landed(kind: StringName, at: Vector3)
 ## Rules §8яб.8: a module's delayed blast went off at `at` («Синтез»'s core; ModuleEffect.blasted).
 signal core_blasted(at: Vector3)
+## A module's shot has gone off - `shot` its port with its scales as cast (its level, its overclock, «Калибровка»):
+## a blow that comes with it strikes through it (§8ям.9 «Затопление»: the water takes a link of «Разрядник»).
+signal shot_cast(shot: Shot)
 
 ## The one place where the defaults of the module keys live.
 const TUNING: Dictionary[StringName, float] = {
-	&"mod/chain_damage": 35.0,
 	## Rules §8яб.6-7а: the throws' aim point (throw_point) - the mouse no farther than throw_reach; the stick: the
 	## nearest group in its cone, throw_pad_reach without one. What is thrown: its effect's (drum/effects/).
 	&"mod/throw_reach": 10.0,
@@ -135,7 +137,9 @@ func cast(id: StringName) -> void:
 
 func _cast_module(id: StringName) -> void:
 	Breakables.module_blast(self, _player.global_position, Breakables.MODULE_REACH)  # Rules §2а: it breaks the small things by him.
-	_effect(id).cast(_shot(id))
+	var shot := _shot(id)
+	_effect(id).cast(shot)
+	shot_cast.emit(shot)
 
 
 ## The effect of module `id` for this hero: its row's script, made once (no module of that id: one that does nothing,
@@ -206,6 +210,22 @@ func reset_history() -> void:
 func acting(id: StringName) -> bool:
 	var effect := effect_of(id)
 	return effect != null and effect.is_on()
+
+
+## The hero's effects bound to `controller` (Stage.add_drum's); null none.
+static func of(controller: DrumController) -> ModuleEffects:
+	if not is_instance_valid(controller) or not controller.is_inside_tree():
+		return null
+	for node in controller.get_tree().get_nodes_in_group(GROUP):
+		var effects := node as ModuleEffects
+		if effects != null and effects.bound_to(controller):
+			return effects
+	return null
+
+
+## Its drum's controller is `controller` (setup's).
+func bound_to(controller: DrumController) -> bool:
+	return _controller == controller
 
 
 ## Module `id` fired now (its chamber `overclocked`) would change nothing on the hero (ModuleEffect.changes_nothing,

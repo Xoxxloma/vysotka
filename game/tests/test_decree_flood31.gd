@@ -7,7 +7,7 @@ const MAIN_SCENE := preload("res://main.tscn")
 const FLOOD := preload("res://run/decrees/flood.gd")
 ## The room audit: a body at a point by the arena's own physics.
 const AUDIT := preload("res://tests/qa/qa_room_audit.gd")
-const Contracts := preload("res://tests/stubs/contracts.gd")
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const SOURCE := &"test_decree_flood31"
 const HARMLESS := {
 	&"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0,
@@ -228,11 +228,15 @@ func test_the_water_recharges_at_a_quarter() -> bool:
 	return true
 
 
+## §8ям.9 (§8ям «Потоп»: «урон звена цепи»): «Разрядник» strikes every enemy in the water by a
+## link of its chain - its module's number with all its factors: its level's ×module/level_damage_l3 at level 3.
+## Its bolt itself reaches nobody here (module/chain/first_range 0): what they lose is the water's.
 func test_the_arrester_hits_the_water() -> bool:
 	var decree := await _flood_room(31401)
 	if decree == null:
 		check(false, "control: the flood")
 		return true
+	_knob(&"module/chain/first_range", 0.0)
 	await seconds(1.5)
 	var wet: Array[Enemy] = []
 	var dry: Array[Enemy] = []
@@ -241,6 +245,9 @@ func test_the_arrester_hits_the_water() -> bool:
 		if enemy == null or enemy.health == null:
 			continue
 		enemy.process_mode = Node.PROCESS_MODE_DISABLED
+		# Never killed by the casts here: each loss whole.
+		enemy.health.max_hp = 100000.0
+		enemy.health.hp = 100000.0
 		if decree.in_water(enemy.global_position):
 			wet.append(enemy)
 		else:
@@ -252,19 +259,38 @@ func test_the_arrester_hits_the_water() -> bool:
 		moved.global_position = Vector3(islands[0].get_center().x, 0.0, islands[0].get_center().y)
 		dry.append(moved)
 	check(not wet.is_empty(), "control: enemies in the water")
-	var before := {}
-	for enemy in wet + dry:
-		before[enemy] = enemy.health.hp
-	Events.drum_fired.emit(Contracts.shot({"outcome": &"module", "module": &"chain", "chamber": 0}))
-	await physics_frames(1)
+	var effects := _scene.get(&"effects") as ModuleEffects
+	var drum := _scene.get(&"drum") as DrumController
+	LoopDrum.lay(drum, [&"chain"])
+	var link := Tuning.f(&"module/chain/damage", ModuleDb.PRESET_TUNING[&"module/chain/damage"]) * PlayerDamage.scale() * ShooterEffects.damage_scale(&"chain")
+	var all: Array[Enemy] = []
+	all.append_array(wet)
+	all.append_array(dry)
+	var losses := _cast_chain(effects, all)
 	for enemy in wet:
-		if is_instance_valid(enemy):
-			check(enemy.health.hp < float(before[enemy]) or enemy.health.is_dead(), "§8ям.9 «Разрядник»: %s in the water hit" % enemy.name)
+		check_near(float(losses[enemy]), link, "§8ям «Потоп» level 1: %s in the water takes a link of the chain" % enemy.name, 0.01)
 	for enemy in dry:
-		if is_instance_valid(enemy):
-			check_near(enemy.health.hp, float(before[enemy]), "§8ям.9 %s on an island: not by the water" % enemy.name)
+		check_near(float(losses[enemy]), 0.0, "§8ям.9 %s on an island: not by the water" % enemy.name)
 	check(float(decree.counters.get("chain_hits", 0.0)) >= wet.size(), "the record: its hits")
+	while drum.drum.level_of(&"chain") < 3:
+		check(drum.drum.raise_level(&"chain", 3), "control: «Разрядник» a level up")
+	losses = _cast_chain(effects, wet)
+	var top: float = ModuleEffects.LEVELS.tuned(&"module/level_damage_l3")
+	for enemy in wet:
+		check_near(float(losses[enemy]), link * top, "§8яу.56 level 3: %s takes the link ×%.2f" % [enemy.name, top], 0.01)
 	return true
+
+
+## «Разрядник» cast by the hero's effects as the drum casts it: what each of `enemies` lost.
+func _cast_chain(effects: ModuleEffects, enemies: Array[Enemy]) -> Dictionary:
+	var before := {}
+	for enemy in enemies:
+		before[enemy] = enemy.health.hp
+	effects.cast(&"chain")
+	var losses := {}
+	for enemy in enemies:
+		losses[enemy] = float(before[enemy]) - enemy.health.hp
+	return losses
 
 
 func test_part_of_the_waves_come_by_the_islands() -> bool:

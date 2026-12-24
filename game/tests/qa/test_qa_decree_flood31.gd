@@ -1,16 +1,18 @@
 ## Acceptance, rules 8yam.9 «Затопление»: water over the floor but the islands slows everyone (decree/flood_slow), the
 ## dashes recharge slower in it; «Разрядник» strikes every enemy in the water; the record. By F1 (decree/force at
-## the flood's place in the game's order) in tier 2's first fighting room; the chain stood for by Events.drum_fired.
+## the flood's place in the game's order) in tier 2's first fighting room; the chain cast by the hero's effects as the
+## drum casts it, its bolt reaching nobody (module/chain/first_range 0): what is struck is the water's.
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
-const Contracts := preload("res://tests/stubs/contracts.gd")
 const FLOOD := preload("res://run/decrees/flood.gd")
 const SLOW := 0.8
 const ISLAND := 2.5
 const KNOBS := {
 	&"player/max_hp": 100000.0, &"creep/damage": 0.0, &"t2/enemy_dmg": 0.0, &"wave/spawn_telegraph": 0.0,
 	&"decree/force": 4.0, &"run/tiers": 2.0, &"run/start_tier": 2.0,
+	# The chain's own bolt reaches nobody: the blows on the enemies are the water's (§8ям.9).
+	&"module/chain/first_range": 0.0,
 }
 
 
@@ -153,7 +155,7 @@ func test_the_flood_slows_the_enemies_and_carries_the_chain() -> bool:
 	var wet := in_water.pace()
 	check(dry > 0.0 and absf(wet / dry - SLOW) <= 0.02, "§8ям.9 an enemy's run in the water x0.8 (one water for all): %.3f against %.3f" % [wet, dry])
 	var from := enemy_hits.size()
-	Events.drum_fired.emit(Contracts.shot({"outcome": &"module", "module": &"chain", "chamber": 0}))
+	(main.get(&"effects") as ModuleEffects).cast(&"chain")
 	await physics_frames(5)
 	var struck: Dictionary = {}
 	for n in range(from, enemy_hits.size()):

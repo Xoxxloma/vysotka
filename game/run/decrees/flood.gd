@@ -52,6 +52,8 @@ var _splash_small: CPUParticles3D
 var _splash_big: CPUParticles3D
 ## The water's node (Arena/Geometry/Flood): its loop's owner.
 var _root: Node3D
+## The hero's effects: «Разрядник»'s shots (shot_cast).
+var _effects: ModuleEffects
 
 
 func begin() -> void:
@@ -62,8 +64,9 @@ func begin() -> void:
 	if is_instance_valid(_root) and _root.is_inside_tree():
 		Events.sfx_loop.emit(&"flood_loop", _root, true)
 	_spawns_by_islands()
-	if not Events.drum_fired.is_connected(_on_drum_fired):
-		Events.drum_fired.connect(_on_drum_fired)
+	_effects = ModuleEffects.of(drum)
+	if _effects != null and not _effects.shot_cast.is_connected(_on_shot_cast):
+		_effects.shot_cast.connect(_on_shot_cast)
 	counters["dashes"] = 0.0
 	counters["island_share"] = 0.0
 
@@ -115,8 +118,8 @@ func end() -> void:
 			if is_instance_valid(node) and node is Enemy:
 				(node as Enemy).floor_pace = 1.0
 		waves.spawn_points = []
-	if Events.drum_fired.is_connected(_on_drum_fired):
-		Events.drum_fired.disconnect(_on_drum_fired)
+	if is_instance_valid(_effects) and _effects.shot_cast.is_connected(_on_shot_cast):
+		_effects.shot_cast.disconnect(_on_shot_cast)
 	super()
 
 
@@ -229,23 +232,20 @@ func _free_spot(at: Vector2) -> bool:
 	return true
 
 
-## «Разрядник» shot: every enemy in the water takes a link of its chain.
-func _on_drum_fired(result: ShotResult) -> void:
-	if result.outcome != &"module" or result.module != CHAIN or not is_instance_valid(waves):
+## «Разрядник» shot: every enemy in the water takes a link of its chain - through the shot, as its links strike (its
+## level, its overclock, «Калибровка»; a grounded one as the chain spares it, §8ц.3).
+func _on_shot_cast(shot: Shot) -> void:
+	if shot.id != CHAIN or not is_instance_valid(waves):
 		return
-	var damage := Tuning.f(&"mod/chain_damage", 35.0)
+	var damage := shot.tune(&"module/chain/damage", ModuleDb.PRESET_TUNING[&"module/chain/damage"])
 	var hit_count := 0
 	for node in waves.get_enemies():
 		var enemy := node as Enemy
 		if enemy == null or enemy.health == null or enemy.health.is_dead() or not in_water(enemy.global_position):
 			continue
-		var hit := HitInfo.new()
-		hit.amount = damage
-		hit.kind = HitInfo.KIND_DRUM
-		hit.source = player
-		hit.tag = &"flood_chain"
-		enemy.health.apply_hit(hit)
-		hit_count += 1
+		var away := Shot.flat(enemy.global_position) - shot.from()
+		if shot.strike(enemy, damage, away.normalized() if away.length() >= Shot.POINT_BLANK else shot.aim(), 0.0):
+			hit_count += 1
 	count("chain_hits", hit_count)
 
 
