@@ -169,6 +169,35 @@ func test_it_lasts_5_s_then_all_as_it_was() -> bool:
 	return true
 
 
+## §8ял.3: the mark never makes a boss's blow harder - every boss's body (the
+## Trio, the Brigade and its workers, the Host, the Kadrovik, the roof's core), from within 8 m as a creep's.
+func test_the_mark_never_boosts_a_boss() -> bool:
+	_begin(Vector3(0.0, 0.0, 0.0))
+	var bodies: Dictionary[String, Array] = {
+		"the Kadrovik": Kadrovik.TRAITS, "the Host": Host.TRAITS, "the roof's core": HouseCore.TRAITS,
+		"a Brigade's worker": BrigadeWorker.TRAITS,
+	}
+	for script: GDScript in [Boss, Brigade]:
+		var body := script.new() as Actor
+		bodies[script.get_global_name()] = body.traits.duplicate()
+		body.free()
+	var control := _creep(Vector3(0.0, 0.0, 4.0))
+	var bosses: Dictionary[String, Enemy] = {}
+	for who: String in bodies:
+		var boss := _creep(Vector3(0.0, 0.0, 4.0))
+		boss.traits.assign(bodies[who])
+		check(boss.has_trait(Traits.BOSS_BODY), "control: %s a boss's body" % who)
+		bosses[who] = boss
+	await physics_frames(2)
+	Inspector.stamp(_player)
+	await physics_frames(1)
+	check_near(_blow(control), 12.5, "control: a creep's blow +25 %", 0.01)
+	for who: String in bosses:
+		check_near(_blow(bosses[who]), 10.0, "§8ял.3 %s's blow as it was" % who, 0.01)
+		check(not Inspector.boosted(bosses[who]), "§8ял.3 %s never pulses red" % who)
+	return true
+
+
 func test_a_blow_of_the_hero_s_on_it_takes_the_mark_off() -> bool:
 	_begin(Vector3(0.0, 0.0, 0.0))
 	var inspector := _inspector(Vector3(0.0, 0.0, 9.0))

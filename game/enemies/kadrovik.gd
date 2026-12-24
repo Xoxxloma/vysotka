@@ -11,9 +11,10 @@ signal step_started(step: StringName, chain: StringName)
 
 const ROLE := &"kadr"
 ## Its traits (Traits): what the rules of the fight read of its body - a boss's whole: the world's slow by half, the
-## psychosis ladder's «Злые» only, no decoy, no pull.
+## psychosis ladder's «Злые» only, no decoy, no pull, no mark's boost.
 const TRAITS: Array[StringName] = [
 	Traits.BOSS_BODY, Traits.SLOWTIME_BOSS, Traits.DAZE_PROOF, Traits.NO_PULL, Traits.DECOY_PROOF, Traits.TROPHY_BOSS,
+	Traits.MARK_PROOF,
 ]
 const SCENE := "res://enemies/kadrovik.tscn"
 ## His draws' seed while the run has given him none (seed_with): never the clock or the

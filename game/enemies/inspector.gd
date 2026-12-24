@@ -363,7 +363,7 @@ static func boost_share() -> float:
 
 
 ## True when `hit` on `hero` is a blow the mark makes harder: an enemy's (no
-## phantom, no boss, the Brigade's men too), from within inspector/near of him.
+## phantom, no boss's body - Traits.MARK_PROOF), from within inspector/near of him.
 static func boosts(hit: HitInfo, hero: Node3D) -> bool:
 	var enemy := hit.source as Enemy
 	if enemy == null or not is_instance_valid(enemy) or hero == null:

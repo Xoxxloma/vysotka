@@ -11,7 +11,7 @@ signal wave_called(index: int, copies: Array)
 const ROLE := &"host"
 ## Its traits (Traits): what the rules of the fight read of its body.
 const TRAITS: Array[StringName] = [
-	Traits.BOSS_BODY, Traits.DAZE_PROOF, Traits.STANDS_FIRM, Traits.DECOY_PROOF, Traits.TROPHY_BOSS,
+	Traits.BOSS_BODY, Traits.DAZE_PROOF, Traits.STANDS_FIRM, Traits.DECOY_PROOF, Traits.TROPHY_BOSS, Traits.MARK_PROOF,
 ]
 const SCENE := "res://enemies/host.tscn"
 const TUNING: Dictionary[StringName, float] = {

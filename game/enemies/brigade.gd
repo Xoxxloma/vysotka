@@ -302,7 +302,7 @@ static func chord(radius: float, count: int) -> float:
 
 func _init() -> void:
 	role = ROLE
-	traits.assign([Traits.BOSS_BODY, Traits.SLOWTIME_BOSS])
+	traits.assign([Traits.BOSS_BODY, Traits.SLOWTIME_BOSS, Traits.MARK_PROOF])
 	open_floor = OpenFloor.new(self)
 	ring = Ring.new(self)
 	bar = Bar.new(self)
