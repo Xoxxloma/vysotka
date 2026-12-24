@@ -23,6 +23,7 @@ const TalksPart := preload("res://run/director/talks.gd")
 const F1Part := preload("res://run/director/f1.gd")
 const BossesPart := preload("res://run/director/bosses.gd")
 const EndingsPart := preload("res://run/director/endings.gd")
+const Alarm := preload("res://run/alarm.gd")
 
 ## The run's scene as the services see it.
 var scene: ScenePort
@@ -37,6 +38,8 @@ var talks: TalksPart
 var f1: F1Part
 var bosses: BossesPart
 var endings: EndingsPart
+## The tiers' alarms (§8яю.2): a tier's boss down reaches it from the bosses, a death from the director.
+var alarm: Alarm = Alarm.new()
 
 
 ## `boss_role`: the tier boss's role among the run's enemies' scenes (her room's build, never warmed with the rest).
@@ -304,4 +307,5 @@ func _link_bosses() -> void:
 	port.on_pickup_taken = rewards.on_augment_pickup_taken
 	port.on_add_pickup = rewards.add_augment_pickup
 	port.on_trophy_dropped = doors.trophy_dropped
+	bosses.tier_won.connect(alarm.win)
 	port.on_update_drum = fight.update_drum

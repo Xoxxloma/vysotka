@@ -141,7 +141,8 @@ static func _game_default() -> float:
 
 
 func _start(run_seed: int, tier: int, scale: float) -> void:
-	var knobs := KNOBS.merged({&"wave/count_scale": scale}, true)
+	# The cut alone: a tier's base adds its rungs to the same scale (§8яю.2).
+	var knobs := KNOBS.merged({&"wave/count_scale": scale, &"alarm/count_step": 0.0}, true)
 	if tier >= 2:
 		MetaStore.reach_tier(2)
 		knobs.merge({&"run/tiers": 2.0, &"run/start_tier": 2.0}, true)

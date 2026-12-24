@@ -81,6 +81,8 @@ func test_the_waves_fifteen_percent_fewer_the_roles_kept() -> bool:
 func _rooms(tier: int, seed: int, scale: float) -> Array:
 	Tuning.remove_modifiers(SOURCE)
 	_knob(&"wave/count_scale", scale)
+	# The cut alone: a tier's base adds its rungs to the same scale (§8яю.2, test_alarm's rule).
+	_knob(&"alarm/count_step", 0.0)
 	_knob(&"run/tiers", float(tier))
 	_knob(&"run/start_tier", float(tier))
 	(load("res://main.gd") as GDScript).set(&"pending_seed", seed)

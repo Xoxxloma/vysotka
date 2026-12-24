@@ -23,8 +23,8 @@ const CAPTION_ARMOR := &"RUN_CAPTION_ARMOR"
 const WAVE_THINNING := preload("res://run/wave_thinning.gd")
 ## The tier's wave: the ramp, the ambush, the full elite.
 const TIER_WAVE := preload("res://run/tier_wave.gd")
-## The house grows with the stage of the opening.
-const HOUSE_STAGE := preload("res://run/house_stage.gd")
+## The tier's base and its alarm: the room's growth.
+const ALARM := preload("res://run/alarm.gd")
 ## «Сцепка»'s look, warmed with the room (engineering §7).
 const COUPLING_LOOK := preload("res://drum/coupling_look.gd")
 ## Tier 3's «Пневмопочта» rooms take the post's things.
@@ -52,7 +52,7 @@ func _init(p_port: RoomsPort) -> void:
 	port = p_port
 	name = "RoomsPart"
 	TIER_WAVE.register()
-	HOUSE_STAGE.register()
+	ALARM.register()
 
 
 ## The room in progress's info as it is, null before the first (the director's room_info() hands out a copy): a part
@@ -117,8 +117,8 @@ func enter_room(fight: bool) -> void:
 		warm_enemies.call_deferred()
 	# §8н.6: what the loader's threads have finished, held (PropPreload).
 	PropPreload.collect()
-	# The house's growth by the stage - laid before the room's enemies come.
-	HOUSE_STAGE.enter(port.live.run.level, fighting_ordinal())
+	# §8яю.2: the tier's growth - laid before the room's enemies come.
+	ALARM.enter(port.live.run, fighting_ordinal())
 	start_tier_room()
 
 
@@ -589,6 +589,8 @@ func enter_tier(tier: int, at_boss: bool = false) -> void:
 	port.scene.plan().lay_decrees(run.run_seed, run.path, run.decrees_had)
 	port.clear_forks()
 	Tiers.apply_numbers(tier)
+	# §8яю.2: the growth of the tier left goes with it; this one's rooms lay their own.
+	ALARM.clear()
 	# §8яа.5: the tier's floor - raised to as it begins.
 	if drum != null:
 		drum.raise_floor_to(PsychosisLoop.tuned(StringName("psychosis/floor_t%d" % clampi(tier, 1, 5))))
@@ -764,8 +766,8 @@ func tier_waves(type: StringName, second: bool, rng: RandomNumberGenerator, role
 	# §8в.15: 1-2 kamikazes or jumpers in the last wave, drawn only with the knob on.
 	var specials := TierPlan.late_specials(type, second, rng)
 	# §8ж.3: the brute from the first fight on; the ramp (tier 2's late step with it off), the full elite, the ambush.
-	# wave/count_scale above 1 (the house's growth, HOUSE_STAGE) - more in creeps' places; below 1 the cut at the end.
-	var scale := HOUSE_STAGE.count_scale(run.level, fighting_ordinal())
+	# wave/count_scale above 1 (the tier's growth, ALARM) - more in creeps' places; below 1 the cut at the end.
+	var scale := ALARM.count_scale(run, fighting_ordinal())
 	var rows := TierPlan.waves_of(type, second or TIER_WAVE.full_elite(type), true, run.path, elite_role, specials, run.level, TIER_WAVE.density(plan, fighting_ordinal(), late_density()) * density * maxf(scale, 1.0))
 	if TIER_WAVE.is_ambush(type):
 		rows = TIER_WAVE.ambush(rows, run.level)

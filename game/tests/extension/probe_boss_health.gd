@@ -5,9 +5,12 @@ extends RefCounted
 
 const LEVEL_BOSS := &"probe_level_boss/hp"
 const ROOM_BOSS := &"probe_room_boss/hp"
+## The share of the level's boss's health before the first win over it (BossDef.hp_shares).
+const FIRST_SHARE := &"probe_level_boss/first"
 const TUNING: Dictionary[StringName, float] = {
 	LEVEL_BOSS: 400.0,
 	ROOM_BOSS: 150.0,
+	FIRST_SHARE: 0.5,
 }
 const KNOB_TRAITS: Dictionary[StringName, StringName] = {ROOM_BOSS: Knob.BOSS_HP}
 

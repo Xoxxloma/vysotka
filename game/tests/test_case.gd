@@ -92,8 +92,8 @@ func _clean_meta() -> void:
 		tuning.call(&"remove_modifiers", &"tier:3")  # §8яэ.1 tier 3's (Tiers.SOURCE_T3).
 		tuning.call(&"remove_modifiers", &"tier:4")  # tier 4's (Tiers.SOURCE_T4).
 		tuning.call(&"remove_modifiers", &"fixer_zone")
-		# A room's growth by the house's stage (HouseStage.SOURCE) and a soft room's fall (SoftStart.SOURCE).
-		tuning.call(&"remove_modifiers", &"house:stage")
+		# A room's growth by its tier's alarm (run/alarm.gd SOURCE) and a soft room's fall (SoftStart.SOURCE).
+		tuning.call(&"remove_modifiers", &"alarm")
 		tuning.call(&"remove_modifiers", &"soft_start")
 
 

@@ -1,11 +1,10 @@
 ## Extra lives and the house: «Вторая попытка» opens on tier 2, «Живучесть» on tier 3, the presets
-## order rows by meta/<id>/tier; «Здоровье»'s steps; the house grows by boss wins alone.
+## order rows by meta/<id>/tier; «Здоровье»'s steps; the runs and the wins open the cards' stage.
 ## «Средняя» gives a life: test_style_runs63.
 extends TestCase
 
 const SOURCE := &"test_lives_house80"
 const LEVELS := preload("res://run/card_levels.gd")
-const HOUSE_STAGE := preload("res://run/house_stage.gd")
 const META_PRESETS := preload("res://run/meta_presets.gd")
 ## The expected numbers.
 const HEALTH_PRICES: Array[int] = [40, 55, 90, 150, 240]
@@ -17,7 +16,6 @@ const REVIVE_SHARES: Array[float] = [0.40, 0.50, 0.60]
 
 func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
-	HOUSE_STAGE.clear()
 	MetaStore.lay_preset(null, {})
 	super()
 
@@ -26,13 +24,10 @@ func _knob(key: StringName, value: float) -> void:
 	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
 
 
-## A new save, the knob off (the save's stage), the house's steps at their defaults
-## (TestCase pins them 0 and the stage 4).
+## A new save, the knob off (the save's stage).
 func _fresh() -> void:
 	MetaStore.new_game()
 	_knob(LEVELS.STAGE_KEY, -1.0)
-	for key: StringName in HOUSE_STAGE.TUNING:
-		_knob(key, HOUSE_STAGE.TUNING[key])
 
 
 ## `runs` runs begun before this one; this one's door: its RunState.
@@ -105,58 +100,48 @@ func _first_above(steps: Array, tier: int) -> int:
 	return steps.size()
 
 
-## 15 runs, no win - the house at stage 0, the cards at 3; no health grows.
-func test_runs_alone_open_the_cards_not_the_house() -> bool:
+## 15 runs, no win: the cards at 3; 20 - at 4.
+func test_runs_alone_open_the_cards() -> bool:
 	_fresh()
 	var run := _door(14)
 	check_eq(MetaStore.count(LEVELS.RUNS), 15, "control: the 15th run")
 	check_eq([run.unlock_stage, LEVELS.stage()], [3, 3], "the cards: stage 3 by the 15th run")
-	check_eq([run.house_stage, HOUSE_STAGE.stage()], [0, 0], "80.4 the house: stage 0, no boss won")
-	HOUSE_STAGE.enter(2, 3)
-	for key: StringName in [&"creep/hp", &"boss/hp", &"kadr/hp"]:
-		check(not Tuning.has_modifiers(key), "80.4 stage 0: %s grows not" % key)
-	var base: float = Tuning.f(HOUSE_STAGE.COUNT_KEY, WaveDirector.TUNING_DEFAULTS[HOUSE_STAGE.COUNT_KEY])
-	check_near(HOUSE_STAGE.count_scale(2, 3), base, "80.4 stage 0: the waves as they were")
-	# 20 runs: the cards at 4, the house still 0.
+	check_eq(LEVELS.wins_stage(), 0, "no boss won")
 	_door(4)
-	check_eq([LEVELS.stage(), HOUSE_STAGE.stage()], [4, 0], "80.4 the 20th run: the cards 4, the house 0")
+	check_eq(LEVELS.stage(), 4, "the 20th run: the cards 4")
 	return true
 
 
-## The house's stage is the highest boss ever won; fixed at the run's door.
-func test_the_wins_grow_the_house() -> bool:
+## The cards' stage by the wins is the highest boss ever won; fixed at the run's door.
+func test_the_wins_open_the_cards() -> bool:
 	_fresh()
 	check_eq(LEVELS.wins_stage(), 0, "a new save: 0")
-	var rows := [[1, 1, "the Trio"], [2, 2, "the Brigade"], [3, 3, "the Kadrovik"], [4, 4, "tier 4's boss"]]
+	var rows := [[1, "the Trio"], [2, "the Brigade"], [3, "the Kadrovik"], [4, "tier 4's boss"]]
 	for row: Array in rows:
 		LEVELS.note_win(int(row[0]))
 		var run := _door(0)
-		check_eq([run.house_stage, HOUSE_STAGE.stage()], [int(row[1]), int(row[1])], "80.4 %s won: the house at %d" % [row[2], row[1]])
-		check_eq(run.unlock_stage, int(row[1]), "the cards at %d too (few runs)" % row[1])
+		check_eq([run.unlock_stage, LEVELS.stage()], [int(row[0]), int(row[0])], "%s won: the cards at %d (few runs)" % [row[1], row[0]])
 	LEVELS.note_win(4, true)
 	check_eq(LEVELS.wins_stage(), 4, "the roof adds no stage")
-	# A win in the run changes not its house.
 	MetaStore.new_game()
 	var run := _door(0)
 	LEVELS.note_win(1)
-	check_eq(HOUSE_STAGE.stage(), 0, "80.4 the Trio won mid-run: the run's house as at its door")
+	check_eq(LEVELS.stage(), 0, "the Trio won mid-run: the run's cards as at its door")
 	check_eq(LEVELS.wins_stage(), 1, "the next run's: 1")
 	check(run != null, "control: the run held")
 	return true
 
 
-## A run of one style - stage 2 for both, whatever the save; `meta/unlock_stage` over both
-## (F1's «play as stage N»).
+## A run of one style - stage 2, whatever the save; `meta/unlock_stage` over it (F1's «play as stage N»).
 func test_a_style_run_and_the_knob() -> bool:
 	_fresh()
 	var alone := _door(0, Styles.AGILE)
-	check_eq([alone.unlock_stage, alone.house_stage], [LEVELS.STYLE_RUN_STAGE, LEVELS.STYLE_RUN_STAGE], "§8яс.24 a run of one style: stage 2 for the cards and the house")
-	check_eq([LEVELS.stage(), HOUSE_STAGE.stage()], [2, 2], "both read 2 in it")
+	check_eq([alone.unlock_stage, LEVELS.stage()], [LEVELS.STYLE_RUN_STAGE, LEVELS.STYLE_RUN_STAGE], "§8яс.24 a run of one style: the cards at stage 2")
 	for stage in 5:
 		_knob(LEVELS.STAGE_KEY, float(stage))
-		check_eq([LEVELS.stage(), HOUSE_STAGE.stage()], [stage, stage], "meta/unlock_stage %d over both" % stage)
+		check_eq(LEVELS.stage(), stage, "meta/unlock_stage %d over it" % stage)
 	_knob(LEVELS.STAGE_KEY, -1.0)
 	var run := _door(14)
-	check_eq([LEVELS.stage(), HOUSE_STAGE.stage()], [3, 0], "-1: the run's own again (the cards 3, the house 0)")
+	check_eq(LEVELS.stage(), 3, "-1: the run's own again")
 	check(run != null, "control: the run held")
 	return true

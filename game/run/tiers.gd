@@ -283,7 +283,7 @@ static func enemy_keys() -> Array[StringName]:
 	return out
 
 
-## The enemies' health keys a tier scales (HP_TRAITS; the house's stage grows them too).
+## The enemies' health keys a tier scales (HP_TRAITS; its alarm grows them too).
 static func hp_keys() -> Array[StringName]:
 	return _keys_by(_owners(), HP_TRAITS)
 

@@ -35,6 +35,8 @@ func _exit_tree() -> void:
 ## A new run - the studio again, as run/start_at_boss is the Trio's room again.
 func _start_host() -> void:
 	host_arena = true
+	# §8яю.2: his arena is no tier's room - a death in it counts nowhere.
+	port.live.run.writes_progress = false
 	port.refill_armor()
 	for zone in get_tree().get_nodes_in_group(FixerZone.GROUP):
 		(zone as FixerZone).cancel()

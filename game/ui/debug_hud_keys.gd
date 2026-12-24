@@ -43,6 +43,15 @@ const MAIN_KEYS: Array = [
 		[&"reward/drum_cooldown_min", "перезарядка: не меньше при силе 1, с"],
 		[&"reward/module_scrap", "лом за лишний модуль"],
 	]],
+	["Тревога", [
+		[&"alarm/force", "тревога всем ярусам со следующего забега: 0–2 (−1 — по сохранению)"],
+		[&"alarm/cap", "потолок"], [&"alarm/wins_per_level", "побед над боссом на уровень"],
+		[&"alarm/decay_deaths", "смертей подряд до отката (0 — без отката)"],
+		[&"alarm/hp_step", "ступень: здоровье врагов +"], [&"alarm/count_step", "ступень: волны +"],
+		[&"alarm/overlap_step", "ступень: следующая волна раньше на"], [&"alarm/boss_step", "ступень: здоровье босса +"],
+		[&"alarm/first_trio", "Трёхликая до первой победы ×"], [&"alarm/second_trio", "Трёхликая после первой победы ×"],
+		[&"alarm/trio_1", "Трёхликая на тревоге 1 ×"], [&"alarm/ramp_rooms", "плавный вход, комнат"],
+	]],
 	["Разрушаемость", [
 		[&"break/cover_hits", "укрытие: тяжёлых ударов"], [&"break/throw_bonus", "бросок в укрытие: урон ×"],
 		[&"break/throw_stun", "бросок в укрытие: оглушение"], [&"break/debris_sec", "обломки: секунд"],
@@ -51,7 +60,7 @@ const MAIN_KEYS: Array = [
 	# §8л.8: the lasting purchases - the switches and the effects.
 	["Мета", [
 		[&"meta/enabled", "купленное действует"],
-		[&"meta/unlock_stage", "этап карт и дома (−1 — по сохранению)"], [&"level/risk_step", "риск и лестница: карта выше на"],
+		[&"meta/unlock_stage", "этап карт (−1 — по сохранению)"], [&"level/risk_step", "риск и лестница: карта выше на"],
 		[&"meta/health/hp", "здоровье: + за ступень"], [&"meta/rest/heal", "отдых: + за ступень"],
 		[&"meta/guard/cut_1", "защита: ступень 1"], [&"meta/guard/cut_2", "защита: ступень 2"],
 		[&"meta/guard/cut_3", "защита: ступень 3"], [&"meta/threshold/shift", "порог: + за ступень"],

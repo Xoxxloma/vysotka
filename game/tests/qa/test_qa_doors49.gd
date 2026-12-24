@@ -162,7 +162,7 @@ func _check_the_doors(label: String) -> Vector2i:
 func test_an_open_door_lit_ochre_a_shut_one_not() -> bool:
 	MetaStore.path = qa_meta_path("doors49")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
-	MetaStore.set_house_value("runs", [{"paths": {"1": {"vent": 3}}}])
+	MetaStore.set_section_value(HouseMemory.SECTION, "runs", [{"paths": {"1": {"vent": 3}}}])
 	await start_main(22001, KNOBS)
 	no_hit_stop()
 	var fights := 0

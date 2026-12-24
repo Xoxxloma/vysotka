@@ -1,0 +1,230 @@
+## Rules §8яю.2: a tier's alarm - each tier stands on its own base (TierDef.alarm_base), the wins over its boss raise
+## its alarm over it, the deaths on it in a row lower it. A rung (the base's or the alarm's): the enemies' health, the
+## waves' count, the next wave sooner, the boss's health. Between the runs the save keeps it (SECTION), a run
+## keeps the levels it left the shelter with (RunState.alarms). The run's services hold one: a win and a death reach
+## it, it tells of a change. No class_name: preload("res://run/alarm.gd").
+extends RefCounted
+
+## A tier's alarm changed in the save (the director's alarm_changed).
+signal changed(change: AlarmChange)
+
+const SOURCE := &"alarm"
+const TUNING: Dictionary[StringName, float] = {
+	&"alarm/cap": 2.0,
+	&"alarm/wins_per_level": 2.0,
+	## The deaths in a row that take a level off; 0 none do.
+	&"alarm/decay_deaths": 3.0,
+	&"alarm/hp_step": 0.1,
+	&"alarm/count_step": 0.125,
+	&"alarm/overlap_step": 0.05,
+	&"alarm/boss_step": 0.1,
+	## The run's first fighting rooms that take the growth by parts (share()).
+	&"alarm/ramp_rooms": 3.0,
+	## -1 the save's; 0 and up every tier's level from the next run on.
+	FORCE: -1.0,
+}
+const FORCE := &"alarm/force"
+const COUNT_KEY := &"wave/count_scale"
+const NEXT_KEY := &"tier/wave_next_share"
+## The save's section (MetaStore.section_value): "t<tier>" -> [level, wins, deaths in a row, its boss won once].
+const SECTION := "alarm"
+const KEPT := 4
+
+
+static func tuned(key: StringName) -> float:
+	return Tuning.f(key, TUNING[key])
+
+
+static func register() -> void:
+	for key: StringName in TUNING:
+		tuned(key)
+
+
+# --- the save -----------------------------------------------------------------------------------------------------
+
+## Tier `tier`'s alarm as the player is told it: the save's (none kept - level 0, its boss not won), its level under
+## the cap, the wins to the next.
+static func saved(tier: int) -> TierAlarm:
+	var out := TierAlarm.new()
+	out.tier = tier
+	var kept: Variant = MetaStore.section_value(SECTION, "t%d" % tier, PackedInt32Array())
+	if kept is PackedInt32Array:
+		var row: PackedInt32Array = kept
+		if row.size() == KEPT:
+			out.level = row[0]
+			out.wins = maxi(row[1], 0)
+			out.deaths = maxi(row[2], 0)
+			out.beaten = row[3] > 0
+	return _told(out)
+
+
+static func keep(alarm: TierAlarm) -> void:
+	MetaStore.set_section_value(SECTION, "t%d" % alarm.tier,
+		PackedInt32Array([alarm.level, alarm.wins, alarm.deaths, 1 if alarm.beaten else 0]))
+
+
+# --- the levels ---------------------------------------------------------------------------------------------------
+
+static func cap() -> int:
+	return maxi(roundi(tuned(&"alarm/cap")), 0)
+
+
+## `alarm/force` holds every tier's level.
+static func forced() -> bool:
+	return roundi(tuned(FORCE)) >= 0
+
+
+## Tier `tier`'s alarm in `run`: as fixed at its door; before it the forced level, else the save's.
+static func now(run: RunState, tier: int) -> TierAlarm:
+	if run != null and run.alarms.has(tier):
+		return run.alarms[tier]
+	var out := saved(tier)
+	if forced():
+		out.level = roundi(tuned(FORCE))
+		out = _told(out)
+	return out
+
+
+static func _told(alarm: TierAlarm) -> TierAlarm:
+	alarm.cap = cap()
+	alarm.level = clampi(alarm.level, 0, alarm.cap)
+	alarm.to_next = maxi(_wins_per_level() - alarm.wins, 1) if alarm.level < alarm.cap else 0
+	return alarm
+
+
+static func _wins_per_level() -> int:
+	return maxi(roundi(tuned(&"alarm/wins_per_level")), 1)
+
+
+## `run`'s levels fixed: as it begins (the shelter shows them), anew at its door for all of it - forced, else `levels`
+## by tier (a preset's, its bosses won; [] none), else the save's.
+static func begin_run(run: RunState, levels: Array[int] = []) -> void:
+	run.alarms.clear()
+	for tier in range(1, Tiers.MOST + 1):
+		var alarm := now(run, tier)
+		if not forced() and tier <= levels.size():
+			alarm.level = levels[tier - 1]
+			alarm.beaten = true
+			alarm = _told(alarm)
+		run.alarms[tier] = alarm
+
+
+## The boss of `run`'s tier is down: a win towards the next level, the deaths in a row forgotten.
+func win(run: RunState) -> void:
+	var alarm := _counted(run)
+	if alarm == null:
+		return
+	var was := alarm.level
+	var first := not alarm.beaten
+	alarm.beaten = true
+	alarm.deaths = 0
+	if alarm.level < alarm.cap:
+		alarm.wins += 1
+		if alarm.wins >= _wins_per_level():
+			alarm.wins = 0
+			alarm.level += 1
+	keep(alarm)
+	if alarm.level > was:
+		changed.emit(AlarmChange.of(alarm.tier, was, alarm.level, AlarmChange.Cause.RISE))
+	elif first:
+		changed.emit(AlarmChange.of(alarm.tier, was, was, AlarmChange.Cause.FIRST_WIN))
+
+
+## `run`'s hero died on its tier, in a room or at its boss's: `alarm/decay_deaths` in a row take a level off, never
+## below the base; the level begins with no win counted.
+func death(run: RunState) -> void:
+	var alarm := _counted(run)
+	if alarm == null:
+		return
+	var was := alarm.level
+	alarm.deaths += 1
+	var enough := roundi(tuned(&"alarm/decay_deaths"))
+	if enough > 0 and alarm.deaths >= enough and was > 0:
+		alarm.level -= 1
+		alarm.wins = 0
+		alarm.deaths = 0
+	keep(alarm)
+	if alarm.level < was:
+		changed.emit(AlarmChange.of(alarm.tier, was, alarm.level, AlarmChange.Cause.FALL))
+
+
+## The save's alarm a win or a death of `run` counts on; null - none: no progress of its own (RunState.writes_progress)
+## or the roof, which is no tier (it borrows the top tier's alarm).
+static func _counted(run: RunState) -> TierAlarm:
+	if run == null or not run.writes_progress or Tiers.is_roof(run.level):
+		return null
+	return saved(run.level)
+
+
+# --- the growth ---------------------------------------------------------------------------------------------------
+
+## The rungs level `def`'s enemies and waves stand on at its alarm. The full alarm's second rung is theirs until the
+## tier lays the decree the full alarm adds (§8яю.2): the decree comes in that rung's place, and here alone.
+static func crowd_rungs(def: TierDef, alarm: TierAlarm) -> int:
+	return def.alarm_base + alarm.level
+
+
+## The health multiplier of level `def`'s boss at its alarm: its own shares first (BossDef.hp_shares: before the first
+## win, after it, at alarm 1...), past them the rungs' of the base and the whole alarm.
+static func boss_scale(def: TierDef, alarm: TierAlarm) -> float:
+	var shares := def.boss.hp_shares
+	var at := alarm.level + 1 if alarm.beaten or alarm.level > 0 else 0
+	if at < shares.size():
+		return Tuning.f(shares[at], Knob.default_of(shares[at], 1.0))
+	return _boss_ladder(def, alarm)
+
+
+static func _boss_ladder(def: TierDef, alarm: TierAlarm) -> float:
+	return 1.0 + maxf(tuned(&"alarm/boss_step"), 0.0) * float(def.alarm_base + alarm.level)
+
+
+## The enemies' health multiplier on `rungs` with `part` of the growth.
+static func hp_scale(rungs: int, part: float = 1.0) -> float:
+	return 1.0 + maxf(tuned(&"alarm/hp_step"), 0.0) * float(rungs) * part
+
+
+## The share of the growth fighting room `ordinal` (from 1; 0 a rest, a boss, the stairs) of level `def` takes: the
+## run's first tier's (TierDef.base) first `alarm/ramp_rooms` (k - 1) / that, the rest 1 - no jump at the soft
+## start's end nor at a tier's door.
+static func share(def: TierDef, ordinal: int) -> float:
+	var rooms := roundi(tuned(&"alarm/ramp_rooms"))
+	if ordinal <= 0 or rooms <= 0 or ordinal > rooms or not def.base:
+		return 1.0
+	return float(ordinal - 1) / float(rooms)
+
+
+## The waves' scale of fighting room `ordinal` of `run`'s level: `wave/count_scale` with the rungs' gain (below 1 the
+## cut, WaveThinning; above 1 more in the creeps' places). Not a modifier on that knob: the waves made in code ask here.
+static func count_scale(run: RunState, ordinal: int) -> float:
+	var def := Tiers.def(run.level)
+	var gain := maxf(tuned(&"alarm/count_step"), 0.0) * float(crowd_rungs(def, now(run, def.alarm_tier)))
+	return Tuning.f(COUNT_KEY, WaveDirector.TUNING_DEFAULTS[COUNT_KEY]) + gain * share(def, ordinal)
+
+
+## A room of `run` begins: the growth of its level's fighting room `ordinal` laid anew - the enemies' health, the next
+## wave sooner, the health of its boss and of the bosses in its rooms (Knob.BOSS_HP).
+static func enter(run: RunState, ordinal: int) -> void:
+	clear()
+	var def := Tiers.def(run.level)
+	var alarm := now(run, def.alarm_tier)
+	var rungs := crowd_rungs(def, alarm)
+	var part := share(def, ordinal)
+	_scale(Tiers.hp_keys(), hp_scale(rungs, part))
+	_scale(Tiers.boss_hp_keys(), _boss_ladder(def, alarm))
+	if def.boss != null and def.boss.hp_key != &"":
+		_scale([def.boss.hp_key], boss_scale(def, alarm))
+	var sooner := maxf(tuned(&"alarm/overlap_step"), 0.0) * float(rungs) * part
+	if sooner > 0.0:
+		Tuning.add_modifier(SOURCE, NEXT_KEY, Tuning.Op.ADD, -sooner)
+
+
+static func _scale(keys: Array[StringName], by: float) -> void:
+	if is_equal_approx(by, 1.0):
+		return
+	for key: StringName in keys:
+		Tuning.add_modifier(SOURCE, key, Tuning.Op.MUL, by)
+
+
+## The growth off.
+static func clear() -> void:
+	Tuning.remove_modifiers(SOURCE)

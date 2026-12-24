@@ -9,7 +9,7 @@ const PILE_RADIUS := 0.9
 const WARN := 0.65
 ## §1: the hero's body (0.4 m across the rules' «герой (0,8 м)»).
 const HERO_BODY := 0.4
-const HOUSE_STAGE := preload("res://run/house_stage.gd")
+const ALARM := preload("res://run/alarm.gd")
 const T3_BOSS := {
 	&"run/tiers": 3.0, &"run/roof": 1.0, &"player/max_hp": 100000.0,
 	&"wave/spawn_telegraph": 0.0, &"roof/intro": 0.0, &"boss2/intro": 0.0,
@@ -34,7 +34,7 @@ func _start(run_seed: int) -> Kadrovik:
 
 func _done() -> void:
 	await finish()
-	Tuning.remove_modifiers(HOUSE_STAGE.SOURCE)
+	Tuning.remove_modifiers(ALARM.SOURCE)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(MetaStore.path))
 	MetaStore.path = ""
 

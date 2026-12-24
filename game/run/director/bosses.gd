@@ -7,6 +7,8 @@ extends Node
 
 ## The run's last boss down - the run won (the director ends it).
 signal won
+## The boss of `run`'s tier down, the roof's not (the tier's alarm counts it).
+signal tier_won(run: RunState)
 ## An entrance called for (the director's stage_due): the stage takes it or it passes.
 signal stage_due(cue: STAGE_CUE)
 ## Rules §8ф.4: the roof's core fell (the director's core_fell).
@@ -260,6 +262,7 @@ func win_tier() -> void:
 		# The win kept (the opening of the cards' levels), the run's bosses counted.
 		Upgrades.LEVELS.note_win(run.level)
 		run.bosses_won += 1
+		tier_won.emit(run)
 	port.scene.waves().stop()
 	_drop_strays()
 	if not last and port.room_type() == Tiers.BOSS:

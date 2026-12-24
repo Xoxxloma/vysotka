@@ -35,10 +35,10 @@ const RUNS_15: Array[StringName] = [
 const RUNS_15_NAME := "15 забегов"
 ## `meta/start_preset`'s value that lays RUNS_15 (0: none, the save's purchases).
 const RUNS_15_KNOB := 15
-## The stages such a run fixes at the door (§8яс.24а): the cards' 3 (the 15th run
-## opens it, §8яь.5), the house's 2 (the Trio and the Brigade won, §8яю.2).
+## The cards' stage such a run fixes at the door (§8яс.24а): 3, the 15th run opens it (§8яь.5).
 const RUNS_15_STAGE := 3
-const RUNS_15_HOUSE_STAGE := 2
+## The tiers' alarms by tier a run on a preset fixes at the door (§8яю.2), a run of one style too.
+const ALARMS: Array[int] = [2, 1, 0, 0]
 ## The copy of the meta file before the first preset, beside it: meta.cfg's
 ## meta_preset_backup.cfg (a test's meta file its own copy).
 const BACKUP_SUFFIX := "_preset_backup.cfg"
@@ -154,12 +154,12 @@ static func preset_for(run: RunState) -> Dictionary:
 	return {}
 
 
-## The stages [cards', house's] `run` fixes at its door on RUNS_15; [] - the usual
-## (CardLevels.begin_run: the save's, a run of one style its own).
-static func stages_for(run: RunState) -> Array[int]:
+## The cards' stage `run` fixes at its door on RUNS_15; -1 - the usual (CardLevels.begin_run: the save's, a run of
+## one style its own).
+static func stage_for(run: RunState) -> int:
 	if run != null and run.style_only == &"" and start_preset() == RUNS_15_KNOB:
-		return [RUNS_15_STAGE, RUNS_15_HOUSE_STAGE]
-	return []
+		return RUNS_15_STAGE
+	return -1
 
 
 ## What is bought now for a record: id -> steps (String keys).

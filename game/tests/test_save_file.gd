@@ -146,8 +146,8 @@ func _sample_v1(path: String) -> ConfigFile:
 	sample.set_value(MetaStore.STORY_SECTION, MetaStore.BREAKTHROUGHS_KEY, 2)
 	sample.set_value(MetaStore.STORY_SECTION, MetaStore.PASSES_KEY, 1)
 	sample.set_value(MetaStore.STORY_SECTION, MetaStore.ENDING_KEY, MetaStore.ENDING_WAKE)
-	sample.set_value(MetaStore.HOUSE_SECTION, "runs", [{"paths": {"1": {"vent": 2}}, "shots": {"chain": 12}}])
-	sample.set_value(MetaStore.HOUSE_SECTION, "trio_head", "cook")
+	sample.set_value(HouseMemory.SECTION, "runs", [{"paths": {"1": {"vent": 2}}, "shots": {"chain": 12}}])
+	sample.set_value(HouseMemory.SECTION, "trio_head", "cook")
 	sample.set_value(MetaStore.TALKS_SECTION, "boss/short_last", 12)
 	sample.set_value(MetaStore.LAST_RUN_SECTION, "outcome", "death")
 	sample.set_value(MetaStore.LAST_RUN_SECTION, "rooms", 4)
@@ -180,12 +180,12 @@ func test_version_1_brought_to_2_every_key_as_it_was() -> bool:
 	check_eq(MetaStore.breakthroughs(), 1, "§8яг.4 the breakthroughs recounted: min(passes 1, 4)")
 	_every_key_as_it_was(sample, SaveFile.read(path), "read", recounted)
 	check_eq(FileAccess.get_file_as_string(path), bytes, "a read writes nothing (the version with the next write)")
-	MetaStore.set_house_value("probe", 1)
+	MetaStore.set_section_value(HouseMemory.SECTION, "probe", 1)
 	var written := _raw(path)
 	check_eq(SaveFile.version_of(written), SaveFile.VERSION, "§8ы.3 written as the version now")
 	check_eq(int(written.get_value(MetaStore.STORY_SECTION, MetaStore.BREAKTHROUGHS_KEY, -1)), 1, "§8яг.4 written recounted")
 	_every_key_as_it_was(sample, written, "written", recounted)
-	check_eq(int(written.get_value(MetaStore.HOUSE_SECTION, "probe", 0)), 1, "control: the write's own key")
+	check_eq(int(written.get_value(HouseMemory.SECTION, "probe", 0)), 1, "control: the write's own key")
 	return true
 
 

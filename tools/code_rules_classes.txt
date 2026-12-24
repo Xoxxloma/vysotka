@@ -1,6 +1,7 @@
 # docs/engineering.md §5.2: every class_name of the game - a new one is added here in its own commit.
 
 Actor
+AlarmChange
 AllyFigure
 AllyLook
 AllyMenu
@@ -338,6 +339,7 @@ Telegraph
 TestCase
 Tier3Look
 Tier4Look
+TierAlarm
 TierComposer
 TierDef
 TierDress

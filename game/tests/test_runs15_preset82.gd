@@ -1,5 +1,5 @@
 ## Rules §8яс.24а: `meta/start_preset` 15 - the run takes the purchases «15 забегов» (about 6200 scrap, the
-## rows of a winner of the Trio and the Brigade, stages 3 / 2) at the shelter's door, the save untouched and
+## rows of a winner of the Trio and the Brigade, the cards' stage 3) at the shelter's door, the save untouched and
 ## not acting, no teacher's task counted; 0 - the save's.
 extends TestCase
 
@@ -16,7 +16,6 @@ const BUDGET_MAX := 6300
 const BUDGET_MIN := 5800
 const NAME := "15 забегов"
 const CARDS_STAGE := 3
-const HOUSE_STAGE := 2
 ## A player who has won the Trio and the Brigade sees the rows of tiers 1-3.
 const TIER_SEEN := 3
 ## The save the preset run must not touch.
@@ -96,7 +95,7 @@ func test_the_list() -> bool:
 	return true
 
 
-## The knob 15: the door lays the list over any save, fixes stages 3 / 2, counts no
+## The knob 15: the door lays the list over any save, fixes the cards' stage 3, counts no
 ## teacher's task; the save's purchases, scrap and tasks untouched; the shelter the save's.
 func test_the_door_takes_the_preset() -> bool:
 	_stage(15.0)
@@ -110,9 +109,8 @@ func test_the_door_takes_the_preset() -> bool:
 	check_eq(MetaPerks.steps_acting(&"dash_charge"), 0, "the save's «Второй заряд рывка» does not act")
 	check_eq(MetaPerks.steps_acting(&"second_wind"), 1, "«Вторая попытка» 1 acts")
 	check_eq((_director.ctx.hero as Player).revive.lives, 1, "the hero leaves with one life")
-	check_eq([_director.run.unlock_stage, _director.run.house_stage], [CARDS_STAGE, HOUSE_STAGE], "§8яс.24а stages: the cards' 3, the house's 2")
+	check_eq(_director.run.unlock_stage, CARDS_STAGE, "§8яс.24а the cards' stage 3")
 	check_eq(Upgrades.LEVELS.stage(), CARDS_STAGE, "the run's cards at stage 3")
-	check_eq(Upgrades.LEVELS.house_stage(), HOUSE_STAGE, "the house at stage 2")
 	check_eq(META_PRESETS.name_now(), NAME, "§8яс.24а the header's meta_preset «15 забегов»")
 	check(_director.teacher() == null or _director.teacher().counted().is_empty(), "no teacher's task counts in such a run")
 	check_eq(MetaStore.scrap(), SAVE_SCRAP, "the save's scrap as it was")
@@ -138,6 +136,6 @@ func test_off_is_the_save() -> bool:
 	await RunSteps.out_of_basement(_director)
 	check(not MetaStore.preset_on(), "§8яс.24а the knob 0: no preset")
 	check_eq(MetaStore.all_steps(), SAVE_STEPS, "the save's purchases act")
-	check_eq([_director.run.unlock_stage, _director.run.house_stage], [0, 0], "the save's stages: a new save, no win")
+	check_eq(_director.run.unlock_stage, 0, "the save's stage: a new save, no win")
 	check(META_PRESETS.name_now() != NAME, "the header's meta_preset not «15 забегов»")
 	return true

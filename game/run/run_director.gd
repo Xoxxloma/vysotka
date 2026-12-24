@@ -257,6 +257,7 @@ func _pass_on_word() -> void:
 	s.bosses.stage_due.connect(stage_due.emit)
 	s.bosses.core_fell.connect(core_fell.emit)
 	s.bosses.trophy_dropped.connect(trophy_dropped.emit)
+	s.alarm.changed.connect(alarm_changed.emit)
 
 
 func _ready() -> void:
@@ -368,6 +369,7 @@ func begin(run_seed: int) -> void:
 	services.doors.cover_start()
 	services.events.drop_resident()
 	run = RunState.start(run_seed)
+	Services.Alarm.begin_run(run)
 	# A new run: no tier's plan till it is laid below.
 	ctx.plan = null
 	services.talks.new_run()
@@ -660,7 +662,7 @@ func tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
 
 
-## The step into the next room: a rest's armour, the warm-up before a fight, the house's stage, then start_room().
+## The step into the next room: a rest's armour, the warm-up before a fight, the tier's growth, then start_room().
 func enter_room(fight: bool) -> void:
 	services.rooms.enter_room(fight)
 
@@ -962,6 +964,8 @@ func _on_player_died(hit: HitInfo) -> void:
 	if state == State.DEAD or state == State.VICTORY or run == null:
 		return
 	services.endings.blame(hit)
+	# §8яю.2: before the run closes - the summary and the log hear of a tier's alarm fallen.
+	services.alarm.death(run)
 	ctx.waves.stop()
 	_end_run(false)
 

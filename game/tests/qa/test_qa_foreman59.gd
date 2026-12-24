@@ -34,9 +34,9 @@ const TASK58_FIGHT := 4.8
 var _broken: Array[float] = []
 
 
-## §8яю.2: the house's stage s grows every enemy's health x(1 + `stage/hp_step` x s) (beyond tier 1's first rooms).
-static func _house_growth() -> float:
-	return 1.0 + Tuning.f(&"stage/hp_step", 0.1) * float(preload("res://run/house_stage.gd").stage())
+## §8яю.2: what tier 2's base (and its alarm, none on a new save) grows every enemy's health by.
+static func _tier_growth() -> float:
+	return preload("res://tests/stubs/tier_growth.gd").enemies_hp(2)
 
 
 func _on_guard_broken(_enemy: Node, kind: StringName, _cause: StringName) -> void:
@@ -155,7 +155,7 @@ func test_his_man_in_the_norm_a_longer_fight_and_the_prize_alone() -> bool:
 	_broken = []
 	Events.guard_broken.connect(_on_guard_broken)
 	var since := clock.now
-	check_near(rival.health.max_hp, HEALTH * _house_growth(), "§8яц.3 (x the house's stage, §8яю.2) his health x3 over a tier-2 elite's 182: 546 (R-98: the rule's text 420)", 0.5)
+	check_near(rival.health.max_hp, HEALTH * _tier_growth(), "§8яц.3 (x the tier's rungs, §8яю.2) his health x3 over a tier-2 elite's 182: 546 (R-98: the rule's text 420)", 0.5)
 	var shield := _shield(rival)
 	check(shield != null and shield.is_intact(), "§8яц.3 a shield in front from the start (always, not by elite/shield_share)")
 	# A punch from the front: nothing, «ЩИТ».

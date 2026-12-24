@@ -20,7 +20,7 @@ func _done() -> void:
 
 ## The window's runs as `records` (each {"paths": {"1": {...}}, "shots": {...}}).
 func _remember(records: Array) -> void:
-	MetaStore.set_house_value("runs", records)
+	MetaStore.set_section_value(HouseMemory.SECTION, "runs", records)
 
 
 func _answers(tiers: int = 2) -> Array:
@@ -82,11 +82,11 @@ func test_the_impulse_never_counts_toward_a_guard() -> bool:
 func test_at_most_three_answers() -> bool:
 	_fresh()
 	_remember([{"paths": {"1": {"vent": 3}, "2": {"flats": 3}}, "shots": {"stun": 12}}])
-	MetaStore.set_house_value("trio_head", "cook")
-	MetaStore.set_house_value("brigade_form", "line")
+	MetaStore.set_section_value(HouseMemory.SECTION, "trio_head", "cook")
+	MetaStore.set_section_value(HouseMemory.SECTION, "brigade_form", "line")
 	var answers := _answers()
 	check_eq(answers.size(), MAX_ANSWERS, "§8ц.2 (M3) everything remembered: 3 answers, no more: %s" % [_kinds(answers)])
-	MetaStore.house_wipe()
+	MetaStore.wipe_section(HouseMemory.SECTION)
 	check(_answers().is_empty(), "§8ц.2 no memory: no answer")
 	_remember([{"paths": {"1": {"vent": 3}}}])
 	knob(&"house/enabled", 0.0)

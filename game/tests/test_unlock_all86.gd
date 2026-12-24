@@ -65,11 +65,9 @@ func _check_all_open(scrap: int) -> void:
 	check_eq(TeacherTasks.perks_open().size(), TeacherTasks.PERKS.size(), "86 the teacher's tasks done: every perk of theirs open")
 	check_eq(MetaStore.breakthroughs(), BREAKTHROUGHS, "86 the breakthroughs at their most")
 	check_eq(LEVELS.stage(), TOP_STAGE, "86 the cards' stage the top, from the save")
-	check_eq(LEVELS.house_stage(), TOP_STAGE, "86 the house's stage the top, from the save")
 	var run := RunState.new()
 	LEVELS.begin_run(run)
 	check_eq(run.unlock_stage, TOP_STAGE, "86 the next run's door fixes the cards' top")
-	check_eq(run.house_stage, TOP_STAGE, "and the house's")
 	check(UNLOCK.is_done(), "the save holds it all")
 
 

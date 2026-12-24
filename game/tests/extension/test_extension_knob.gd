@@ -5,14 +5,14 @@
 ##    health, Knob.TIER_HP) - no X.register() call from another module, no list of knob names anywhere;
 ## 2. F1 finds the knob by itself (its value, its default) and a change in F1 reaches the owner's reading;
 ## 3. on the game's defaults a tier above the first scales it by its trait as every enemy's health (Tiers' scale of the
-##    tier), the house's stage the same; its default read in a test by Tuning.default_of, never a literal.
+##    tier), the tier's alarm the same; its default read in a test by Tuning.default_of, never a literal.
 ## Owner: step 3 (the tiers read Knob traits in place of SCALED_HP/SCALED_DAMAGE; F1 finds knobs with no register()).
 ## The owner joins the knobs' owners by their own entry (Knob.give: the game names it nowhere, as F1 skips tests/)
 ## and leaves by Knob.take.
 extends TestCase
 
 const OWNER := preload("res://tests/extension/probe_knob_owner.gd")
-const HOUSE_STAGE := preload("res://run/house_stage.gd")
+const ALARM := preload("res://run/alarm.gd")
 const KEY := &"probe_knob/hp"
 const SOURCE := &"test_extension_knob"
 ## A real enemy's health the tiers scale as health (its own trait, Knob.TIER_HP), to compare with.
@@ -21,7 +21,7 @@ const PEER := &"brute/hp"
 
 func cleanup() -> void:
 	Tiers.clear_numbers()
-	HOUSE_STAGE.clear()
+	ALARM.clear()
 	Tuning.remove_modifiers(SOURCE)
 	if Tuning.has_key(KEY):
 		Tuning.set_value(KEY, Tuning.default_of(KEY))
@@ -36,7 +36,7 @@ func test_a_new_knob_is_found_and_scaled_by_its_trait() -> bool:
 	check(Knob.given().has(OWNER), "given by the owners' own entry")
 	await _found_and_set_in_f1()
 	_scaled_by_its_trait()
-	_grown_by_the_house_s_stage()
+	_grown_by_the_tier_s_alarm()
 	Knob.take(OWNER)
 	check(not _in_f1() and not Tiers.enemy_keys().has(KEY), "taken out: F1 and the tiers have it no more")
 	return true
@@ -83,19 +83,14 @@ func _scaled_by_its_trait() -> void:
 	Tiers.clear_numbers()
 
 
-## Part 3: the house's stage grows it as every enemy's health (HouseStage.hp_keys by the trait).
-func _grown_by_the_house_s_stage() -> void:
-	check(HOUSE_STAGE.hp_keys().has(KEY), "the house's stage grows it")
-	for key: StringName in HOUSE_STAGE.TUNING:
-		Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, HOUSE_STAGE.TUNING[key])
-	var stage := 2
-	Tuning.add_modifier(SOURCE, &"meta/unlock_stage", Tuning.Op.SET, float(stage))
-	HOUSE_STAGE.enter(2, 3)
-	var grown := HOUSE_STAGE.hp_scale(stage)
-	check(grown > 1.0, "stage %d grows health" % stage)
-	check_near(OWNER.hp(), Tuning.default_of(KEY) * grown, "stage %d: ×%s" % [stage, grown])
-	HOUSE_STAGE.clear()
-	Tuning.remove_modifiers(SOURCE)
+## Part 3: a tier's alarm grows it as every enemy's health (Tiers.hp_keys by the trait).
+func _grown_by_the_tier_s_alarm() -> void:
+	var run := RunState.start(1)
+	run.level = 2
+	ALARM.enter(run, 0)
+	check(OWNER.hp() > Tuning.default_of(KEY), "a tier's rungs grow it")
+	check_near(OWNER.hp() / Tuning.default_of(KEY), Tuning.f(PEER, Knob.default_of(PEER)) / Knob.default_of(PEER), "as %s" % PEER)
+	ALARM.clear()
 
 
 func _f1_table() -> Dictionary:

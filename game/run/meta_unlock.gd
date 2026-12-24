@@ -38,7 +38,7 @@ static func top_tier() -> int:
 ## row made and sold (MetaPresets 100, its file copy kept as for F1's presets); the tier reached
 ## up to top_tier(), so the rows of the tiers below stand bought, not locked; the teacher's tasks
 ## of the pages sold done; the breakthroughs at MetaStore.BREAKTHROUGHS_MAX; a win over every
-## tier's boss counted (CardLevels.WINS: both stages the top). The scrap, the knobs, the story's
+## tier's boss counted (CardLevels.WINS: the cards' stage the top; the tiers' alarms as they were). The scrap, the knobs, the story's
 ## other keys stay.
 static func apply() -> void:
 	PRESETS.apply(100)

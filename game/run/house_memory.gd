@@ -57,18 +57,18 @@ static func enabled() -> bool:
 
 ## The window's runs (oldest first), each {"paths": {tier: {path: n}}, "shots": {module: n}}.
 static func runs() -> Array:
-	return MetaStore.house_value(RUNS_KEY, []) as Array
+	return MetaStore.section_value(SECTION, RUNS_KEY, []) as Array
 
 
 ## §8ц.1: a boss's flag of its last fight under its room's key (the Trio's head she fell under, the Brigade's
 ## formation that hurt most); "" none.
 static func boss_flag(key: String) -> String:
-	return String(MetaStore.house_value(key, ""))
+	return String(MetaStore.section_value(SECTION, key, ""))
 
 
 ## F1 «сбросить память дома».
 static func wipe() -> void:
-	MetaStore.house_wipe()
+	MetaStore.wipe_section(SECTION)
 
 
 ## A run's counters kept: the window's last `house/window`.
@@ -78,11 +78,11 @@ static func keep_run(record: Dictionary) -> void:
 	var window := maxi(roundi(tuned(&"house/window")), 1)
 	while all.size() > window:
 		all.pop_front()
-	MetaStore.set_house_value(RUNS_KEY, all)
+	MetaStore.set_section_value(SECTION, RUNS_KEY, all)
 
 
 static func keep_boss(key: String, flag: String) -> void:
-	MetaStore.set_house_value(key, flag)
+	MetaStore.set_section_value(SECTION, key, flag)
 
 
 # --- the answers -----------------------------------------------------------------------

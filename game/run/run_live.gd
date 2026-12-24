@@ -22,6 +22,10 @@ signal augment_taken(id: StringName, offered: Array[StringName], chamber: int, r
 @warning_ignore("unused_signal")
 signal offer_due(offer: Offer)
 
+## Rules §8яю.2: a tier's alarm changed in the save - by a win over its boss, by a death (AlarmChange).
+@warning_ignore("unused_signal")
+signal alarm_changed(change: AlarmChange)
+
 ## CHOOSE (§8б.13): a screen of cards, the game standing still.
 ## BASEMENT (rules §8з): the run's start in the basement, its door to the tier's first room, the three's screens of the
 ## lasting purchases (§8л.5).
@@ -96,6 +100,15 @@ func in_basement() -> bool:
 ## purchases); empty - none fixed, all of them (the finds' cards, FindLook).
 func run_augment_pool() -> Array[StringName]:
 	return []
+
+
+## §8яю.2: tier `tier`'s alarm this run is on - fixed at the shelter's door, before it the save's; none with no run.
+func tier_alarm(tier: int) -> TierAlarm:
+	if run != null and run.alarms.has(tier):
+		return run.alarms[tier]
+	var out := TierAlarm.new()
+	out.tier = tier
+	return out
 
 
 # --- what the run's log reads (RunLog); the heir answers --------------------------------------------------------

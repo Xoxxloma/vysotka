@@ -224,6 +224,8 @@ func setup(director: RunLive, drum: DrumController, player: Node3D, waves: Node 
 	# Rules §8ям.5: the room's decree (a stand-in director may have none).
 	if director_node != null and director_node.has_signal(&"decree_started"):
 		director_node.connect(&"decree_started", _on_decree_started)
+	if director != null:
+		director.alarm_changed.connect(_on_alarm_changed)
 	_choices.listen()
 	_bosses.listen()
 	Events.enemy_died.connect(_on_enemy_died)
@@ -272,7 +274,8 @@ func file_path() -> String:
 ##     empty), seed, drum_enabled, tuning_changed [{key, value,
 ##     default}] (a value loaded from tuning.cfg joins when its key is first read), settings {shake (0-100),
 ##     glitches ("full" / "weak" / "off"), flicker, hit_stop} and input_device ("keyboard" / "gamepad", the last
-##     touched) - the player's settings (§8н.15б)
+##     touched) - the player's settings (§8н.15б);
+##     alarms (§8яю.2: the levels of the tiers' alarms, tier 1's first), writes_progress (its wins and deaths count)
 ##   rooms: [{level, room, kind ("fight" / "rest"), choice (entered by a door chosen out of two), finished,
 ##     time_sec, wall_time, duration_sec, wall_duration_sec, kills {punch, throw, drum, other}, shaft_kills
 ##     {same keys, a part of kills}, kills_under_rage (punch kills while the rage acted), damage_dealt {same
@@ -303,7 +306,7 @@ func file_path() -> String:
 ##     psychosis, floor]] every PSYCHOSIS_EVERY s; (§8в.17) hp_exit {"<tier>": the health he left it with, up its
 ##     stairs or by the win}; level and t in forks, rewards, choices; boss2.throws
 ##   events: [{type, time_sec, wall_time, level, room, ...}] with type "door" (choice, hp, psychosis), "tuning"
-##     (key, value), "revive" (killer, attack, tier, hp after, lives_left), "death" (killer, attack: of the last hit the hero took, as in damage_taken_by;
+##     (key, value), "alarm" (tier, was, now, cause: rise, fall, first_win - §8яю.2), "revive" (killer, attack, tier, hp after, lives_left), "death" (killer, attack: of the last hit the hero took, as in damage_taken_by;
 ##     enemies_within_3m, hp_lost_3s)
 ##   result: outcome ("victory", "death", "restart", "session", "quit" - the window closed or, §8н.3, the menu
 ##     mid-run; "running" while the run goes on), level, room, run_time_sec, wall_time and what the director's
@@ -452,7 +455,8 @@ func _begin_run() -> void:
 		"seed": run_seed, "meta_preset": META_PRESETS.name_now(), "meta_bought": META_PRESETS.bought_record(),  # The meta it starts with.
 		"run_style": String(run.style_only) if run != null else "",  # §8яс.21: a run of one style, "" any.
 		"unlock_stage": Upgrades.LEVELS.stage(),  # The stage of the cards' levels opened (0-4).
-		"house_stage": Upgrades.LEVELS.house_stage(),  # The house's growth, by the wins alone (0-4).
+		"alarms": _alarms(),  # §8яю.2: the tiers' alarms of the run, tier 1's first.
+		"writes_progress": run != null and run.writes_progress,  # Its wins and deaths count between the runs.
 		"drum_enabled": drum_controller != null and drum_controller.is_enabled(),
 		# Rules §8ц.5: the house's answers to the run (kind:what).
 		"house": director_node.house_answers() if director_node != null else [],
@@ -552,6 +556,23 @@ func _room_records() -> Array[Dictionary]:
 	if not room_now.is_empty():
 		rooms.append(room_record(false))
 	return rooms
+
+
+## §8яю.2: the levels of the tiers' alarms the run is on, tier 1's first; [] with no director.
+func _alarms() -> Array[int]:
+	var out: Array[int] = []
+	if director_node != null:
+		for tier in range(1, Tiers.MOST + 1):
+			out.append(director_node.tier_alarm(tier).level)
+	return out
+
+
+## §8яю.2: a tier's alarm changed for the runs to come.
+func _on_alarm_changed(change: AlarmChange) -> void:
+	add_event("alarm", {
+		"tier": change.tier, "was": change.was, "now": change.now,
+		"cause": String(AlarmChange.Cause.find_key(change.cause)).to_lower(),
+	})
 
 
 ## §8ям.5: a decree began in the room in progress (as it came in, or by F1):

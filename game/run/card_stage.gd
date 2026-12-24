@@ -1,5 +1,5 @@
-## Rules §8яь.5, §8яю.2: the opening's stage 0-4 - how high the cards and the drum's modules
-## may grow (stage()) and how strong the house is (house_stage()), from the save's wins and runs
+## Rules §8яь.5: the opening's stage 0-4 - how high the cards and the drum's modules may grow (stage()), from the
+## save's wins and runs
 ## (user://meta.cfg [meta], §8л.7). A model under the drum (module_cap). No class_name: preload.
 extends RefCounted
 
@@ -50,18 +50,6 @@ static func stage() -> int:
 	return saved_stage()
 
 
-## The house's stage now (house_stage.gd): `meta/unlock_stage` when set (0-4), else the
-## run's fixed at its door, else the save's wins (wins_stage()).
-static func house_stage() -> int:
-	var forced := roundi(_stage_knob(STAGE_KEY))
-	if forced >= 0:
-		return mini(forced, STAGE_TOP)
-	var run: RunState = _run.get_ref() if _run != null else null
-	if run != null and run.house_stage >= 0:
-		return run.house_stage
-	return wins_stage()
-
-
 ## (§8яь.5): a save of before the counters - no `runs`, no wins - counts the bosses
 ## below the tier it reached as won: tier 2 the Trio (wins_t1 1), tier 3 the Brigade too
 ## (wins_t2 1). Written once (then the keys are there); the runs from 0. True when it wrote.
@@ -88,8 +76,7 @@ static func saved_stage(runs: int = -1) -> int:
 	return out
 
 
-## The stage the save's wins alone have opened (the house's, §8яю.2): the highest tier whose
-## boss was ever won - the Trio 1, the Brigade 2, the Kadrovik 3, tier 4's 4.
+## The stage the save's wins alone have opened: the highest tier whose boss was ever won - the Trio 1, the Brigade 2, the Kadrovik 3, tier 4's 4.
 static func wins_stage() -> int:
 	carry_old_save()
 	var out := 0
@@ -100,17 +87,15 @@ static func wins_stage() -> int:
 
 
 ## The shelter's door of `run` (once a run): one more run counted, its stage fixed;
-## `stages` [cards', house's] in place of the save's - §8яс.24а's preset «15 забегов».
-static func begin_run(run: RunState, stages: Array[int] = []) -> void:
+## `preset` (0-4) in place of the save's - §8яс.24а's «15 забегов»; -1 none.
+static func begin_run(run: RunState, preset: int = -1) -> void:
 	if run == null:
 		return
 	carry_old_save()
 	MetaStore.add_count(RUNS)
 	run.unlock_stage = STYLE_RUN_STAGE if run.style_only != &"" else saved_stage()
-	run.house_stage = STYLE_RUN_STAGE if run.style_only != &"" else wins_stage()
-	if stages.size() == 2:
-		run.unlock_stage = stages[0]
-		run.house_stage = stages[1]
+	if preset >= 0:
+		run.unlock_stage = preset
 	_run = weakref(run)
 
 

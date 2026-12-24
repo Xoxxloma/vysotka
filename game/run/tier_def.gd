@@ -13,8 +13,14 @@ const BRIGADE := &"brigade"
 const KADROVIK := &"kadrovik"
 const T4_STUB := &"t4stub"
 const ROOF_BOSS := &"roof"
+## The Trio's shares of her health (§8яю.2): before the first win over her, after it, at her tier's alarm 1.
+const TUNING: Dictionary[StringName, float] = {
+	&"alarm/first_trio": 0.7,
+	&"alarm/second_trio": 0.85,
+	&"alarm/trio_1": 1.0,
+}
 ## The bosses as data (BossDef.from_row, docs/engineering.md §14 П4, П11), by id: a level's row names its boss's.
-## `hp_key` the knob of its health, grown with its level (§8яю.2).
+## `hp_key` the knob of its health, grown with its level, `hp_shares` its own first steps of it (§8яю.2: the Trio's).
 ## Their scripts and scenes by path (BossDef); the arenas are RoomTemplates' ids (§8а.12 her lobby, §8у.9 the
 ## Brigade's assembly hall, §8яэ.4 the Kadrovik's hall, §8с.12 tier 4's pillar hall, §8ф.2 the roof); the sign
 ## over a boss's door (§8с.1, §8яэ.2: "" the Trio's three lines), its room's notices' set (§8р.1), its room's own
@@ -27,6 +33,7 @@ const BOSSES: Dictionary[StringName, Dictionary] = {
 		"room": "res://run/bosses/trio_room.gd", "arena": &"boss_lobby", "intro": "res://story/boss_intro.gd",
 		"track": &"trio_boss", "board": &"BOSS1", "sign_key": &"",
 		"trophies": [&"thermo_loop", &"ram_drive", &"watch_code", &"desync"],
+		"hp_shares": [&"alarm/first_trio", &"alarm/second_trio", &"alarm/trio_1"],
 		"house_key": "trio_head", "house_field": "head", "house_line": &"HOUSE_BOSS1",
 	},
 	BRIGADE: {
@@ -264,6 +271,8 @@ var mass: StringName = Roles.CREEP
 var boss_stage: StringName = &""
 ## §8яю.2: the rungs of the enemies' growth it stands on with no alarm of its own (the roof the top tier's).
 var alarm_base: int = 0
+## The tier whose alarm it stands on (its own; the roof's the top tier's).
+var alarm_tier: int = 0
 
 
 ## Level `at` from `row` (TABLE's, or ROOF with `is_roof`: the top tier's FROM_TOP keys under it); null, with an
@@ -323,6 +332,7 @@ static func from_row(at: int, is_roof: bool, row: Dictionary) -> TierDef:
 	out.prefix = full["prefix"]
 	out.dress = full["dress"]
 	out.alarm_base = full["alarm_base"]
+	out.alarm_tier = Tiers.MOST if is_roof else at
 	return out
 
 

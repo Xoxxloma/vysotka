@@ -629,7 +629,7 @@ gd-warning | game/run/director/doors.gd | 7 | game-developer | step 3
 gd-warning | game/run/director/easter.gd | 5 | game-developer | step 3
 gd-warning | game/run/director/endings.gd | 1 | game-developer | step 3
 gd-warning | game/run/director/events.gd | 2 | game-developer | step 3
-gd-warning | game/run/director/purchases.gd | 6 | game-developer | step 3
+gd-warning | game/run/director/purchases.gd | 4 | game-developer | step 3
 gd-warning | game/run/director/rewards.gd | 5 | game-developer | step 3
 gd-warning | game/run/director/rooms.gd | 21 | game-developer | step 3
 gd-warning | game/run/director/talks.gd | 8 | game-developer | step 3
@@ -643,7 +643,7 @@ gd-warning | game/run/easter/zone_look.gd | 2 | game-developer | step 3
 gd-warning | game/run/easter/zone_plan.gd | 6 | game-developer | step 3
 gd-warning | game/run/fight_metrics.gd | 30 | game-developer | step 3
 gd-warning | game/run/foreman_norm.gd | 2 | game-developer | step 3
-gd-warning | game/run/house_memory.gd | 16 | game-developer | step 3
+gd-warning | game/run/house_memory.gd | 13 | game-developer | step 3
 gd-warning | game/run/house_voice.gd | 2 | game-developer | step 3
 gd-warning | game/run/level_table.gd | 3 | game-developer | step 3
 gd-warning | game/run/meta_perks.gd | 7 | game-developer | step 3
@@ -657,7 +657,7 @@ gd-warning | game/run/playtest_export.gd | 100 | game-developer | step 3
 gd-warning | game/run/resident_events.gd | 3 | game-developer | step 3
 gd-warning | game/run/rest_swaps.gd | 1 | game-developer | step 3
 gd-warning | game/run/room_fade.gd | 2 | game-developer | step 3
-gd-warning | game/run/run_log.gd | 22 | game-developer | step 3
+gd-warning | game/run/run_log.gd | 17 | game-developer | step 3
 gd-warning | game/run/run_log_bosses.gd | 10 | game-developer | step 3
 gd-warning | game/run/run_log_choices.gd | 23 | game-developer | step 3
 gd-warning | game/run/run_log_ladder.gd | 6 | game-developer | step 3
@@ -709,7 +709,7 @@ gd-warning | game/tests/qa/test_qa_basement15.gd | 16 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_blast51.gd | 1 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_board13.gd | 35 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_boot19.gd | 26 | game-qa-setup | step 6
-gd-warning | game/tests/qa/test_qa_boss.gd | 59 | game-qa-setup | step 6
+gd-warning | game/tests/qa/test_qa_boss.gd | 38 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_boss_cleaner.gd | 37 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_boss_concierge.gd | 22 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_boss_intro20.gd | 46 | game-qa-setup | step 6
@@ -777,7 +777,7 @@ gd-warning | game/tests/qa/test_qa_hero.gd | 5 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_holo13.gd | 20 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_holo27.gd | 14 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_host.gd | 5 | game-qa-setup | step 6
-gd-warning | game/tests/qa/test_qa_house21.gd | 8 | game-qa-setup | step 6
+gd-warning | game/tests/qa/test_qa_house21.gd | 7 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_hud.gd | 5 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_intro27.gd | 11 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_islands12.gd | 1 | game-qa-setup | step 6
@@ -882,8 +882,8 @@ gd-warning | game/tests/qa/test_qa_task64.gd | 4 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_teacher17.gd | 33 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_thorns34.gd | 2 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_tier.gd | 6 | game-qa-setup | step 6
-gd-warning | game/tests/qa/test_qa_tier2_21.gd | 28 | game-qa-setup | step 6
-gd-warning | game/tests/qa/test_qa_tier3_71.gd | 18 | game-qa-setup | step 6
+gd-warning | game/tests/qa/test_qa_tier2_21.gd | 19 | game-qa-setup | step 6
+gd-warning | game/tests/qa/test_qa_tier3_71.gd | 16 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_tier_ui.gd | 6 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_tokens.gd | 1 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_tour39.gd | 16 | game-qa-setup | step 6
@@ -1079,7 +1079,6 @@ gd-warning | game/tests/test_hot_billet89.gd | 2 | game-developer | step 6
 gd-warning | game/tests/test_house_bosses.gd | 4 | game-developer | step 6
 gd-warning | game/tests/test_house_guards.gd | 4 | game-developer | step 6
 gd-warning | game/tests/test_house_memory.gd | 7 | game-developer | step 6
-gd-warning | game/tests/test_house_stage78.gd | 23 | game-developer | step 6
 gd-warning | game/tests/test_house_voice21.gd | 4 | game-developer | step 6
 gd-warning | game/tests/test_hud_plate60.gd | 4 | game-developer | step 6
 gd-warning | game/tests/test_inspector24.gd | 1 | game-developer | step 6
@@ -1108,7 +1107,7 @@ gd-warning | game/tests/test_levels_finish67.gd | 7 | game-developer | step 6
 gd-warning | game/tests/test_levels_ui67.gd | 12 | game-developer | step 6
 gd-warning | game/tests/test_levels_wired67.gd | 14 | game-developer | step 6
 gd-warning | game/tests/test_lit_poster_flat65.gd | 2 | game-developer | step 6
-gd-warning | game/tests/test_lives_house80.gd | 6 | game-developer | step 6
+gd-warning | game/tests/test_lives_house80.gd | 5 | game-developer | step 6
 gd-warning | game/tests/test_loader24.gd | 1 | game-developer | step 6
 gd-warning | game/tests/test_loader_armor64.gd | 1 | game-developer | step 6
 gd-warning | game/tests/test_loader_forks30.gd | 2 | game-developer | step 6
@@ -1336,7 +1335,7 @@ gd-warning | game/ui/card_level.gd | 11 | game-developer-3 | step 5
 gd-warning | game/ui/chamber_choice_screen.gd | 1 | game-developer-3 | step 5
 gd-warning | game/ui/chamber_icon.gd | 4 | game-developer-3 | step 5
 gd-warning | game/ui/chamber_mark.gd | 8 | game-developer-3 | step 5
-gd-warning | game/ui/debug_hud.gd | 11 | game-developer-3 | step 5
+gd-warning | game/ui/debug_hud.gd | 10 | game-developer-3 | step 5
 gd-warning | game/ui/decree_hud.gd | 1 | game-developer-3 | step 5
 gd-warning | game/ui/drum_widget.gd | 7 | game-developer-3 | step 5
 gd-warning | game/ui/edge_noise.gd | 1 | game-developer-3 | step 5

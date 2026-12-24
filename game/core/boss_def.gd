@@ -10,8 +10,8 @@ const KEYS: Array[String] = [
 	"id", "name_key", "role", "scene", "room", "arena", "intro", "track", "board", "sign_key", "trophies", "house_key",
 	"house_field", "house_line",
 ]
-## The keys a row may leave out: its body has no health of its own to grow (a stand-in's horde).
-const OPTIONAL: Array[String] = ["hp_key"]
+## The keys a row may leave out: its body has no health of its own to grow (a stand-in's horde), no shares of its own.
+const OPTIONAL: Array[String] = ["hp_key", "hp_shares"]
 
 ## Its id: its name in the summary, the log, the shelter's talks and the house's memory (&"kadrovik").
 var id: StringName
@@ -25,6 +25,9 @@ var scene: String
 var room: String
 ## The knob of its body's health: what grows the bosses of a level grows it (§8яю.2); &"" none.
 var hp_key: StringName
+## The knobs of its health's own multipliers in place of its level's rungs (§8яю.2), in their order: before the first
+## win over it, after it, at the alarm's level 1 and so on; past the last one the rungs. [] the rungs from the start.
+var hp_shares: Array[StringName] = []
 ## Its arena's room template.
 var arena: StringName
 ## Its entrance's scene (res://...); "" none.
@@ -65,6 +68,7 @@ static func from_row(row: Dictionary) -> BossDef:
 	out.house_field = row["house_field"]
 	out.house_line = row["house_line"]
 	out.hp_key = row.get("hp_key", &"")
+	out.hp_shares.assign(row.get("hp_shares", []) as Array)
 	return out
 
 
@@ -86,6 +90,7 @@ func with_track(p_track: StringName) -> BossDef:
 	out.house_field = house_field
 	out.house_line = house_line
 	out.hp_key = hp_key
+	out.hp_shares = hp_shares.duplicate()
 	return out
 
 

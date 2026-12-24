@@ -27,15 +27,15 @@ func cleanup() -> void:
 func _holds() -> bool:
 	for attempt in 5:
 		var at := MetaStore.file()
-		var seen: int = MetaStore.house_value(PROBE, 0)
+		var seen: int = MetaStore.section_value(HouseMemory.SECTION, PROBE, 0)
 		var mark := FileAccess.get_modified_time(at) if FileAccess.file_exists(at) else -1
 		var config := ConfigFile.new()
 		config.load(at)
-		config.set_value(MetaStore.HOUSE_SECTION, PROBE, seen + 1)
+		config.set_value(HouseMemory.SECTION, PROBE, seen + 1)
 		config.save(at)
 		if FileAccess.get_modified_time(at) != mark:
 			continue
-		var now: int = MetaStore.house_value(PROBE, 0)
+		var now: int = MetaStore.section_value(HouseMemory.SECTION, PROBE, 0)
 		return now == seen
 	failures.append("control: the file's mark never stood still over a write")
 	return false

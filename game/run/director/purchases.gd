@@ -37,6 +37,8 @@ const RIM_GAP := 0.9
 ## §8яс.24: «средняя прокачка» of a run of one style; §8яс.24а «15 забегов» of a
 ## general one (no class_name).
 const META_PRESETS := preload("res://run/meta_presets.gd")
+## The tiers' alarms, fixed at the door (§8яю.2).
+const ALARM := preload("res://run/alarm.gd")
 ## «Перемена» - a rest's action N times a run (its count, the level after).
 const REST_SWAPS := preload("res://run/rest_swaps.gd")
 const WHERE_REST := "rest"
@@ -113,9 +115,14 @@ func lay_meta() -> void:
 	port.refill_armor()
 	var first := not _meta_laid
 	_meta_laid = true
-	# The run counted, its stage of the cards' levels fixed (CardLevels).
+	# The run counted, its stage of the cards' levels fixed (CardLevels), its tiers' alarms (§8яю.2).
 	if first:
-		Upgrades.LEVELS.begin_run(port.live.run, META_PRESETS.stages_for(port.live.run))
+		Upgrades.LEVELS.begin_run(port.live.run, META_PRESETS.stage_for(port.live.run))
+		port.live.run.writes_progress = preset.is_empty() and not ALARM.forced()
+		var levels: Array[int] = []
+		if not preset.is_empty():
+			levels = META_PRESETS.ALARMS
+		ALARM.begin_run(port.live.run, levels)
 		# «Вторая попытка»'s extra lives for the run (player_revive.gd).
 		if port.hero() is Player:
 			(port.hero() as Player).revive.give(MetaPerks.lives(), MetaPerks.revive_share_now)

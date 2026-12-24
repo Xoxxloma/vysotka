@@ -366,25 +366,22 @@ const PASSES_KEY := "passes"
 const BREAKTHROUGHS_MAX := 4
 
 
-## The house's memory (§8ц): its section of the save.
-const HOUSE_SECTION := "house"
+## A system's own section of the save: its name and its keys the system's (HouseMemory.SECTION, run/alarm.gd's).
+static func section_value(section: String, key: String, fallback: Variant) -> Variant:
+	return _read().get_value(section, key, fallback)
 
 
-static func house_value(key: String, fallback: Variant) -> Variant:
-	return _read().get_value(HOUSE_SECTION, key, fallback)
-
-
-static func set_house_value(key: String, value: Variant) -> void:
+static func set_section_value(section: String, key: String, value: Variant) -> void:
 	var config := _read()
-	config.set_value(HOUSE_SECTION, key, value)
+	config.set_value(section, key, value)
 	_write(config)
 
 
-## F1 «сбросить память дома»: the section gone.
-static func house_wipe() -> void:
+## The section gone (F1's resets).
+static func wipe_section(section: String) -> void:
 	var config := _read()
-	if config.has_section(HOUSE_SECTION):
-		config.erase_section(HOUSE_SECTION)
+	if config.has_section(section):
+		config.erase_section(section)
 		_write(config)
 
 

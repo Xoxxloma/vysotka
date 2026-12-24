@@ -15,6 +15,7 @@ const ProbeEnemy := preload("res://tests/extension/probe_enemy.gd")
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
+const TierGrowth := preload("res://tests/stubs/tier_growth.gd")
 const ROLE := &"probe_enemy"
 const TIER := 3
 const SCENE := "res://tests/extension/probe_enemy.tscn"
@@ -130,9 +131,10 @@ func _check_its_card() -> void:
 	check_eq(Archive.card_name(ROLE), "PROBE", "its card's strings name its row's")
 
 
-## Its numbers on tier 3: its health and its blow its owner's defaults times the tier's (its knobs' traits).
+## Its numbers on tier 3: its health and its blow its owner's defaults times the tier's (its knobs' traits), the
+## health the tier's rungs too (§8яю.2).
 func _check_its_numbers(body: Enemy) -> void:
-	var hp := Knob.default_of(&"probe_enemy/hp") * Tiers.knob("enemy_hp", TIER)
+	var hp := Knob.default_of(&"probe_enemy/hp") * Tiers.knob("enemy_hp", TIER) * TierGrowth.enemies_hp(TIER)
 	check_near(body.health.max_hp, hp, "its health ×tier %d's by its trait (Knob.TIER_HP)" % TIER, 0.01)
 	var blow := Knob.default_of(&"probe_enemy/damage") * Tiers.knob("enemy_dmg", TIER) * Enemy.damage_scale_of(body)
 	check_near(body.tune(&"probe_enemy/damage"), blow, "its blow ×tier %d's by its trait (Knob.TIER_DAMAGE)" % TIER, 0.01)

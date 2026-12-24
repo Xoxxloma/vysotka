@@ -88,8 +88,8 @@ func _has_phase(phase: int) -> bool:
 ## 15 s a turn; then phase 2 - another persona, every 20 s, never the same twice.
 func test_phase_1_one_turn_each_in_order_15_s_then_phase_2_every_20_s() -> bool:
 	_b = await _setup(6801)
-	# §7a.1 as §8яу.11 has it: 2700.
-	check_near(_b.health.max_hp, 2700.0, "§8яу.11 she has 2700")
+	# §7a.1 as §8яу.11 has it: 2700; §8яю.2: before the first win over her x0.70.
+	check_near(_b.health.max_hp, 2700.0 * 0.70, "§8яу.11, §8яю.2 she has 1890 at the first meeting")
 	check_eq(_b.get(&"persona"), &"cook", "§7a.5 the fight starts as the cook")
 	var started := clock.now
 	var first := await _next_change(0, 20.0)
