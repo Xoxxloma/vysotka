@@ -12,7 +12,7 @@ var _director: RunDirector
 
 
 func pinned() -> Dictionary:
-	# The residents' event rooms in the tiers' plans (TestCase pins them off).
+	# The residents' event rooms in the tiers' plans (§8ш.1, the game's 1).
 	return {&"tier/event_rooms": 1.0}
 
 

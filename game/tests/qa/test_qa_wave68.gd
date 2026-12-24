@@ -154,8 +154,10 @@ static func _flat2(at: Vector3) -> Vector2:
 func test_the_ambush_both_waves_at_once_a_shooter_and_a_brute_more() -> bool:
 	var room := 0
 	for run_seed in SEEDS:
-		# One variable: the ambush (the ramp's ends both 1 - the count exactly the table's).
-		await _start(run_seed, WAVE_ON.merged({&"tier/ramp_to": 1.0}, true))
+		# One variable: the ambush (the ramp's ends both 1 - the count exactly the table's). §8ш.7: the event room
+		# takes the first skirmish from room 4 - with it no seed of 40 had a first-half one past the soft rooms; the
+		# event room off here.
+		await _start(run_seed, WAVE_ON.merged({&"tier/ramp_to": 1.0, &"tier/event_rooms": 0.0}, true))
 		room = _room_of(Tiers.SKIRMISH)
 		if room > 0:
 			break

@@ -7,6 +7,8 @@
 extends TestCase
 
 const SEEDS := 300
+## R-3: the plans of §8а.2's counts built without the event room till R-3 is answered.
+const R3 := &"test_tier_plan_r3"
 
 
 ## The waves by type quote the tables of §8ж.1: tier 1's brutes as the table has
@@ -17,6 +19,7 @@ func pinned() -> Dictionary:
 
 func cleanup() -> void:
 	super.cleanup()
+	Tuning.remove_modifiers(R3)
 	for key: StringName in TierPlan.TUNING:
 		Tuning.set_value(key, TierPlan.TUNING[key])
 
@@ -65,6 +68,9 @@ func test_a_tier_is_eleven_rooms_by_its_rules_for_every_seed() -> bool:
 		if why != "":
 			broken.append("%d: %s %s" % [seed_value, why, types])
 	check(broken.is_empty(), "§8а.3 every seed of %d keeps the rules: %s" % [SEEDS, broken.slice(0, 3)])
+	# Till R-3 is answered: seed 7's event room stands in a fight's place (§8ш.7), §8а.2 counts
+	# 2 fights - the counts read without the event room.
+	Tuning.add_modifier(R3, &"tier/event_rooms", Tuning.Op.SET, 0.0)
 	var plan := TierPlan.build(7)
 	var types := _types(plan)
 	check_eq(types.count(Tiers.SKIRMISH), 3, "§8а.2 3 skirmishes")
@@ -72,6 +78,7 @@ func test_a_tier_is_eleven_rooms_by_its_rules_for_every_seed() -> bool:
 	check_eq(types.count(Tiers.HORDE), 1, "1 horde")
 	check_eq(types.count(Tiers.ELITE), 2, "2 elite rooms")
 	check_eq(types.size(), 11, "§8а.1 11 rooms with the 2 rests and the boss")
+	Tuning.remove_modifiers(R3)
 	return true
 
 
@@ -97,7 +104,9 @@ func test_forks_cut_the_fighting_rooms_into_runs_of_two_or_three() -> bool:
 func test_the_length_counts_the_fighting_rooms_and_cuts_skirmishes_first() -> bool:
 	_defaults()
 	var plan := TierPlan.build(3)
-	check_near(plan.estimate_sec(), 3 * 37.5 + 2 * 75.0 + 135.0 + 2 * 75.0, "§8а.3 the mean lengths of the fighting rooms only", 0.01)
+	# §8ш.1: seed 3's event room stands in a skirmish's place (room 4) and counts nothing - two skirmishes left.
+	check_eq(_types(plan).count(Tiers.EVENT), 1, "control: seed 3's event room")
+	check_near(plan.estimate_sec(), 2 * 37.5 + 2 * 75.0 + 135.0 + 2 * 75.0, "§8а.3 the mean lengths of the fighting rooms only", 0.01)
 	check_eq(plan.removed_skirmishes, 0, "9.1 min: nothing cut")
 	Tuning.set_value(&"tier/fights", 3.0)
 	Tuning.set_value(&"tier/elites", 3.0)

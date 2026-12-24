@@ -197,7 +197,7 @@ func _next_door() -> StringName:
 # --- §8яэ.1: the Brigade - tier 3 ------------------------------------------------------------------
 
 func test_after_the_brigade_the_run_goes_up_to_tier_3() -> bool:
-	# t2boss/brigade 1: the game's own (TestCase pins the stand-in).
+	# t2boss/brigade 1: the game's own (§8у, the Brigade).
 	await _start(7101, {&"run/start_tier": 2.0, &"run/start_at_boss": 1.0, &"t2boss/brigade": 1.0}, "tier3_71a")
 	var brigade: Node = null
 	var until := clock.now + 8.0

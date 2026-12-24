@@ -268,6 +268,8 @@ func test_her_own_creeps_go_with_her_when_the_run_goes_on() -> bool:
 
 func test_tier_two_boss_stand_in_is_a_horde_with_the_brigadier_in_wave_three() -> bool:
 	_build(2, true)
+	# §8у: the stand-in's test - t2boss/brigade 0 (the game's 1 is the Brigade).
+	_knob(&"t2boss/brigade", 0.0)
 	_knob(&"run/start_tier", 2.0)
 	_knob(&"run/start_at_boss", 1.0)
 	_director.begin(2104)

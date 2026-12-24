@@ -66,9 +66,7 @@ Game code (game/ but tests/):
 Tests (game/tests/):
   private, comment-history; test-reads (a source's text, ../docs) (§8.1); test-skip (pending, check(true)) (§8.6);
   call, has-method - but the runner (TEST_RUNNERS) (§3.1);
-  test-default-literal  `check*(default_of(…), <number>)` - a default pinned by its literal (§8.4);
-  legacy-pins      the test files of game/tests/legacy_pins.txt: the list only shrinks (§8.2);
-  legacy-knobs     the knobs of TestCase.LEGACY_PINS, one row each (target the knob).
+  test-default-literal  `check*(default_of(…), <number>)` - a default pinned by its literal (§8.4).
 Errors without a list:
   cycle            a preload of a scene or a resource on a load cycle (tools/scene_cycles.py);
   class            a class_name not in tools/code_rules_classes.txt (§9.2);
@@ -77,7 +75,9 @@ Errors without a list:
   appdata          any file under game/.logs or a game/**/appdata folder (§9.4);
   sublayer         tools/sublayers.txt: a row of an unknown layer or sublayer, a module in two rows, a script of a
                    layer with sublayers that no row of its layer matches;
-  ceiling          a row of the ceilings without its owner (a role) and its step.
+  ceiling          a row of the ceilings without its owner (a role) and its step;
+  legacy-pins      shared pins of the tests back: game/tests/legacy_pins.txt, or TestCase naming LEGACY_PINS or
+                   reading a file (a list of test files) - a test names its own knobs in pinned() (§8.2).
 A WARN: a script in git without its .uid in git (§9.3).
 A WARN: a scene of game/enemies/ not in ENEMY_OLD_SCENES that inherits no enemies/enemy_base.tscn (itself or
 through a scene that does) (§2.6); a NOTE: a name of ENEMY_OLD_SCENES with no scene - take it out.
@@ -118,6 +118,8 @@ VARIANTS = "knob_variants.txt"
 LAYERS = "layers.txt"
 SUBLAYERS = "sublayers.txt"
 LEGACY_PINS = "game/tests/legacy_pins.txt"
+# TestCase's text that brings the shared pins back: their name, or a file read by the base of every test.
+LEGACY_IN_CASE = re.compile(r"\bLEGACY_PINS\b|\bLEGACY_LIST\b|FileAccess\.(get_file_as_string|open)\b")
 ENEMY_BASE = "res://enemies/enemy_base.tscn"
 # The scenes of game/enemies/ made before ENEMY_BASE: they keep its build on their own (tests/qa/test_qa_enemy_scenes.gd).
 # The list only shrinks: a scene moved onto the base or deleted goes out of it.
@@ -132,7 +134,7 @@ STEP = re.compile(r"^step [1-6]$")
 # The plan's step that brings a row to 0 (docs/tasks/112_target_plan.md §4): by the rule when the plan names it,
 # else by the file's layer (tools/layers.txt), the shared layer by its folder; tests - step 6.
 RULE_STEP = {"health-write": 1, "foreign-emit": 1, "extends-chain": 1, "init-super": 1, "tuning-flag": 3, "cycle-files": 4,
-             "tick-reach": 5, "legacy-pins": 6, "legacy-knobs": 6, "test-default-literal": 6, "test-only-api": 6}
+             "tick-reach": 5, "test-default-literal": 6, "test-only-api": 6}
 LAYER_STEP = {"core": 1, "actors": 1, "systems": 2, "run": 3, "world": 4, "present": 5, "app": 5}
 SHARED_STEP = {"drum": 2, "waves": 2, "run": 3, "rooms": 4, "enemies": 1, "combat": 1, "player": 1}
 # The test runner and its base: they compile before the autoloads and reach them by name (§3.1).
@@ -652,24 +654,6 @@ def scene_methods(root):
     return out
 
 
-def legacy_knobs(root):
-    """{knob: [line]} of TestCase.LEGACY_PINS."""
-    path = os.path.join(root, TEST_CASE)
-    if not os.path.exists(path):
-        return {}
-    out = {}
-    inside = False
-    for lineno, line in enumerate(read(path).splitlines(), 1):
-        if re.match(r"^const LEGACY_PINS\b", line):
-            inside = True
-        if inside:
-            for key in KEY.findall(line.split("#")[0]):
-                out[key] = [lineno]
-            if line.startswith("}"):
-                break
-    return out
-
-
 def registry_scenes(root, texts):
     """The texts of the scenes foreign-id's registries name ({res:// path: text}): a row's scene's root script is
     its content's own file."""
@@ -726,11 +710,6 @@ def scan(root, layers, sublayers=None, only=None):
     ratchets.update({k: v for k, v in edges.items() if only is None or k[1] in only})
     whole = tree_rules(tree, sublayers, scene_methods(root), fast=only is not None)
     ratchets.update({k: v for k, v in whole.items() if only is None or k[1] in only})
-    legacy = legacy_pins(root)
-    if legacy:
-        ratchets[("legacy-pins", LEGACY_PINS)] = [lineno for lineno, _path in legacy]
-    for key, where in legacy_knobs(root).items():
-        ratchets[("legacy-knobs", key)] = where
     for n in code:
         if only is not None and n not in only:
             continue
@@ -825,8 +804,6 @@ def step_of(rule, target, layers):
 
 
 def owner_of(rule, target):
-    if rule in ("legacy-pins", "legacy-knobs"):
-        return "game-qa-setup"
     return owner_by_folder(target) if target.startswith("game/") else "game-developer"
 
 
@@ -1007,26 +984,19 @@ def judge_enemy_scenes(root, out):
         notes.append("RULE NOTE enemy-scene %s.tscn: in ENEMY_OLD_SCENES, no such scene - take it out" % name)
 
 
-def legacy_pins(root):
-    """The lines of LEGACY_PINS: [(line number, path under game/tests/)], comments and blanks skipped."""
-    path = os.path.join(root, LEGACY_PINS)
-    if not os.path.exists(path):
-        return []
-    out = []
-    for lineno, line in enumerate(read(path).splitlines(), 1):
-        line = line.strip()
-        if line and not line.startswith("#"):
-            out.append((lineno, line))
-    return out
-
-
 def judge_legacy_pins(root, out):
-    """A line of LEGACY_PINS naming no test file: a new file of that name would run under the old pins."""
+    """The shared pins of the tests gone for good (s8.2): no list of files under them, no set of them in TestCase."""
     errors, _warnings, _notes = out
-    for lineno, path in legacy_pins(root):
-        name = os.path.basename(path)
-        if not (name.startswith("test_") and name.endswith(".gd")) or not os.path.isfile(os.path.join(root, "game", "tests", path)):
-            errors.append("RULE ERROR legacy-pins %s:%d: %s is no test file - take the line out (s8.2)" % (LEGACY_PINS, lineno, path))
+    if os.path.exists(os.path.join(root, LEGACY_PINS)):
+        errors.append("RULE ERROR legacy-pins %s: a list of test files under shared pins - every test runs on the"
+                      " game's defaults, its own knobs in its pinned() (s8.2)" % LEGACY_PINS)
+    path = os.path.join(root, TEST_CASE)
+    if not os.path.exists(path):
+        return
+    for lineno, line in enumerate(read(path).splitlines(), 1):
+        if not line.lstrip().startswith("#") and LEGACY_IN_CASE.search(line):
+            errors.append("RULE ERROR legacy-pins %s:%d: shared pins or a file read by every test's base - a test"
+                          " names its own knobs in its pinned() (s8.2)" % (TEST_CASE, lineno))
 
 
 def git_files(root):
@@ -1182,7 +1152,7 @@ def check_warnings(lists, logs, do_lower):
 
 
 COUNTED = ("call", "has-method", "private", "tier-compare", "object-field", "look", "static-state", "comment-history",
-           "test-reads", "test-skip", "layer-up", "layer-frame", "sublayer-up", "legacy-pins", "legacy-knobs",
+           "test-reads", "test-skip", "layer-up", "layer-frame", "sublayer-up",
            "string-access", "boundary-type", "health-write", "foreign-emit", "tuning-flag", "tick-search", "tick-reach",
            "foreign-id", "part-host", "pub-surface", "pub-size", "extends-chain", "init-super", "module-cycle",
            "cycle-files", "test-only-api", "test-default-literal")

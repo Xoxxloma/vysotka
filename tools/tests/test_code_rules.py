@@ -550,19 +550,36 @@ class TestsRules(unittest.TestCase):
         ))
         self.assertEqual(rule_lines(text, "test-default-literal", "game/tests/test_x.gd"), [])
 
-    def test_legacy_knobs_one_row_each(self):
-        case = "\n".join((
-            "extends RefCounted",
-            "const LEGACY_PINS := {",
-            "\t&\"stage/hp_step\": 0.0, &\"run/basement\": 0.0,",
-            "\t&\"drum/wheel\": 0.0,",
-            "}",
-            "const OTHER := {&\"a/b\": 1.0}",
+    def test_the_shared_pins_do_not_come_back(self):
+        clean = "\n".join((
+            "class_name TestCase",
+            "const OLD_HERO := {&\"player/max_hp\": 100.0}",
+            "func pinned() -> Dictionary:",
+            "\treturn {}",
+            "func _clean_meta() -> void:",
+            "\tif FileAccess.file_exists(meta_test_path()):",
+            "\t\tpass",
+        ))
+        back = "\n".join((
+            "class_name TestCase",
+            "const LEGACY_PINS := {&\"t2boss/brigade\": 0.0}",
+            "# LEGACY_PINS in a comment is no pin",
+            "func listed() -> String:",
+            "\treturn FileAccess.get_file_as_string(\"res://tests/old.txt\")",
         ))
         with Scratch() as root:
-            plant(root, code_rules.TEST_CASE, case)
-            found = code_rules.legacy_knobs(root)
-        self.assertEqual(found, {"stage/hp_step": [3], "run/basement": [3], "drum/wheel": [4]})
+            plant(root, code_rules.TEST_CASE, clean)
+            out = ([], [], [])
+            code_rules.judge_legacy_pins(root, out)
+            self.assertEqual(out[0], [])
+            plant(root, code_rules.TEST_CASE, back)
+            plant(root, code_rules.LEGACY_PINS, "tests/qa/test_qa_x.gd\n")
+            out = ([], [], [])
+            code_rules.judge_legacy_pins(root, out)
+        self.assertEqual(len(out[0]), 3, out[0])
+        self.assertIn(code_rules.LEGACY_PINS, out[0][0])
+        self.assertIn("%s:2:" % code_rules.TEST_CASE, out[0][1])
+        self.assertIn("%s:5:" % code_rules.TEST_CASE, out[0][2])
 
 
 class ForeignIdRule(unittest.TestCase):

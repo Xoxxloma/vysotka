@@ -273,7 +273,16 @@ func test_the_chief_s_room_in_tier_3_s_plan() -> bool:
 		check_eq(chiefs.size(), 1, "seed %d: one chief's room" % (7110 + n))
 		if chiefs.size() == 1:
 			check_eq(plan.rooms[chiefs[0]]["type"], Tiers.ELITE, "an elite room")
-			check_eq(plan.rooms[chiefs[0] + 1]["type"], Tiers.REST, "right before the middle rest")
+			# §8ях «перед средним отдыхом» (R-113): no fighting room between his room and the middle rest - §8ш.1's
+			# event room may stand there.
+			var rest := -1
+			for index in range(chiefs[0] + 1, plan.rooms.size()):
+				if plan.rooms[index]["type"] == Tiers.REST:
+					rest = index
+					break
+			check(rest > chiefs[0], "the middle rest after his room")
+			for index in range(chiefs[0] + 1, maxi(rest, chiefs[0] + 1)):
+				check(not Tiers.FIGHTING.has(plan.rooms[index]["type"]), "seed %d: no fight between him and the middle rest: %s" % [7110 + n, plan.rooms[index]["type"]])
 		for tier in [1, 2]:
 			for room: Dictionary in TierPlan.build(7110 + n, tier).rooms:
 				check(not ChiefRoom.is_chief(room), "tier %d: none" % tier)

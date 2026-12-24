@@ -62,46 +62,16 @@ func seconds(duration: float) -> void:
 ## Files whose numbers assume a hero of 100 health (the default is 120) pin it.
 const OLD_HERO := {&"player/max_hp": 100.0}
 
-## The shared pins of the test files written before the defaults rule (docs/engineering.md §8.2): set as
-## the knobs' base values before each test of a file listed in LEGACY_LIST (so a test's own set_value,
-## modifier or pinned() still wins), their bases put back after it. A file not listed - every new one -
-## runs on the game's defaults and names its own knobs in pinned(). The list only shrinks (code_rules.py).
-##
-##
-## Each pin turns off what the old files did not know; a test of that system names its own value, and a
-## file that needs a knob not listed here names it in its pinned(). The pins:
-## §8у tier 2's stand-in boss (t2boss/brigade 0); §8ш.1 no event rooms (tier/event_rooms 0).
-const LEGACY_PINS := {
-	&"t2boss/brigade": 0.0, &"tier/event_rooms": 0.0,
-}
-const LEGACY_LIST := "res://tests/legacy_pins.txt"
-
-## LEGACY_LIST's paths under res://tests/ (path -> true), read once a process.
-static var _legacy_files: Dictionary[String, bool] = {}
-static var _legacy_read: bool = false
-
 ## key -> its base before the pin (null: nobody had read the knob yet).
 var _pinned_was: Dictionary = {}
 ## The test's world clock (П2), in the slot from pin() till unpin().
 var _world_clock: WorldClock = null
 
 
+## docs/engineering.md §8.2: every test runs on the game's defaults; a test names the knobs its rule needs
+## here, each with its reason - set as their bases before each of its tests, the bases it found put back after.
 func pinned() -> Dictionary:
 	return {}
-
-
-## Whether this file runs under LEGACY_PINS: its path listed in LEGACY_LIST.
-func is_legacy() -> bool:
-	if not _legacy_read:
-		_legacy_read = true
-		if not FileAccess.file_exists(LEGACY_LIST):
-			push_error("TestCase: %s missing - every file runs on the game's defaults" % LEGACY_LIST)
-		for line in FileAccess.get_file_as_string(LEGACY_LIST).split("\n"):
-			var path := line.strip_edges()
-			if not path.is_empty() and not path.begins_with("#"):
-				_legacy_files[path] = true
-	var own := get_script() as Script
-	return own != null and _legacy_files.has(own.resource_path.trim_prefix("res://tests/"))
 
 
 ## §8л.7: every test starts with an empty meta file of its own - nothing carried over from the test before.
@@ -141,10 +111,7 @@ func pin() -> void:
 		settings.set(&"path", "")
 		settings.call(&"reload")
 	_pinned_was.clear()
-	var knobs := {}
-	if is_legacy():
-		knobs.merge(LEGACY_PINS)
-	knobs.merge(pinned(), true)
+	var knobs := pinned()
 	var tuning := tree.root.get_node_or_null(^"Tuning")
 	if knobs.is_empty() or tuning == null:
 		return

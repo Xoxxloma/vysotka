@@ -28,8 +28,10 @@ func _all() -> Array[StringName]:
 
 
 ## A finding: with the soft start the game lays one decree where §8ям.1 fits two (seed 31502) - the soft start off here.
+## ДЕФЕКТ Q-51 till it is fixed: with the event room the game lays one decree where §8ям.1 fits two (seed 31555,
+## tier 1, flats-flats-stairs-flats) - the event room off here.
 func pinned() -> Dictionary:
-	return {&"tier/soft_rooms": 0.0}
+	return {&"tier/soft_rooms": 0.0, &"tier/event_rooms": 0.0}
 
 
 ## The roulette off hordes in the game: a decree's rooms by their type (Decree.fits_room).

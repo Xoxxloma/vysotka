@@ -1,6 +1,6 @@
 ## Acceptance, rules §8s: tier 2 «Цеха», the run through two tiers - the Trio's win leads on, the stairs (no fight,
-## a rest), tier 2's rooms and numbers, what is carried over, the HUD, the summary and the record, the boss's
-## stand-in. run/tiers 1 keeps the old way.
+## a rest), tier 2's rooms and numbers, what is carried over, the HUD, the summary and the record, its boss (§8у the
+## Brigade; the stand-in's test names t2boss/brigade 0). run/tiers 1 keeps the old way.
 extends "res://tests/qa/qa_base.gd"
 
 ## Tier 2 the run's last (§8с.1, §8ф.1 `run/roof` 0: no roof past its boss), as these tests walk it.
@@ -157,6 +157,21 @@ func _up_the_stairs() -> bool:
 		await physics_frames(1)
 	await room_built()
 	return int(director.run.level) == 2 and int(director.run.room) == 1
+
+
+## §8у: in tier 2's boss room the Brigade's entrance is skipped as the player skips it and the Brigade falls as an
+## enemy falls; no Brigade in the room - nothing done.
+func _down_the_brigade() -> void:
+	if StringName(director.room_info().type) != Tiers.BOSS:
+		return
+	await past_the_entrance()
+	var until := clock.now + 10.0
+	while clock.now < until:
+		var brigades := tree.get_nodes_in_group(Brigade.GROUP)
+		if not brigades.is_empty():
+			kill(brigades[0] as Node3D)
+			return
+		await physics_frames(1)
 
 
 ## On the stairs before tier 2 (run/start_tier 2), then up to its room 1.
@@ -323,7 +338,7 @@ func _a_creep_s_hit() -> float:
 	return player_hits[from].amount if player_hits.size() > from else 0.0
 
 
-## 3 with 12, 6, 9: tier 2 walked from the stairs to its boss's stand-in - 8-9 rooms, one
+## 3 with 12, 6, 9: tier 2 walked from the stairs to its boss (§8у the Brigade) - 8-9 rooms, one
 ## fork; room 1's scrap x1.5; the record: each room's tier 2, the paths workshop / cable /
 ## store.
 func test_tier_2_s_plan_its_fork_its_scrap_and_record() -> bool:
@@ -342,6 +357,7 @@ func test_tier_2_s_plan_its_fork_its_scrap_and_record() -> bool:
 		if now != null:
 			total = int(now.get_string(2))
 		if director.state == RunDirector.State.FIGHT:
+			await _down_the_brigade()
 			await clear_room(150.0)
 		await physics_frames(5)
 		if _path_doors().size() >= 2:
@@ -401,7 +417,8 @@ func test_a_room_s_scrap_on_tier_2() -> bool:
 ## screen, the summary's tier 2 and «Цеха», the record's tier 2 and its time.
 func test_the_stand_in_ends_when_all_are_down() -> bool:
 	_fresh_meta(2)
-	await _start(21106, {&"run/start_tier": 2.0, &"run/start_at_boss": 1.0, &"player/max_hp": 100000.0})
+	# §8у: the stand-in's test - t2boss/brigade 0 (the game's 1 is the Brigade).
+	await _start(21106, {&"run/start_tier": 2.0, &"run/start_at_boss": 1.0, &"player/max_hp": 100000.0, &"t2boss/brigade": 0.0})
 	await physics_frames(5)
 	var elites: Array = []
 	var brigadier: Node3D = null

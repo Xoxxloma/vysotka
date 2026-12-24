@@ -145,7 +145,8 @@ func test_every_fighting_room_has_its_cover() -> bool:
 	var fights := 0
 	for row: Dictionary in _plain():
 		var template: StringName = row["template"]
-		if template == PlaceKit.TIER_REST or template == RoomTemplates.TIER_BOSS or template == &"vent_ducts" or String(row["type"]).begins_with("rest"):
+		# §8ш.1: an event room has no fight.
+		if template == PlaceKit.TIER_REST or template == RoomTemplates.TIER_BOSS or template == &"vent_ducts" or String(row["type"]).begins_with("rest") or row["type"] == Tiers.EVENT:
 			continue
 		fights += 1
 		check(bool(row["cover"]), "§8d.4 (R-67) %s: a cover assembly hides the hero from a shooter whole" % _room_label(row))
@@ -379,7 +380,8 @@ func test_what_the_islands_held() -> bool:
 		var template: StringName = row["template"]
 		var layout: RoomLayout = row["layout"]
 		var names: Array = (row["assemblies"] as Array).map(func(a: Dictionary) -> String: return String(a.get("name", "")))
-		var fight := template != PlaceKit.TIER_REST and template != RoomTemplates.TIER_BOSS and not String(row["type"]).begins_with("rest")
+		# §8ш.1: an event room has no fight.
+		var fight: bool = template != PlaceKit.TIER_REST and template != RoomTemplates.TIER_BOSS and not String(row["type"]).begins_with("rest") and row["type"] != Tiers.EVENT
 		var piles: Array[int] = []
 		for o in layout.obstacles.size():
 			var kind := String(layout.obstacle_kind(o))

@@ -145,7 +145,10 @@ func test_the_room_only_heavies_and_it_clears() -> bool:
 	for tier: int in [1, 2]:
 		var seed := SEEDS[0] + tier * 10
 		if tier >= 2:
-			# Control: the same room plain has its fused standing.
+			# Control: the same room plain has its fused standing. The test walks into tier 2's last ordinary room
+			# with nobody met, where §8т.2's guarantee brings the fused; with §8ш.7's event room it is the horde
+			# (seeds 31740-31759), the guarantee's fused not in its waves - the event room off here.
+			_knob(&"tier/event_rooms", 0.0)
 			await _room(seed, tier, 0.0, true)
 			var fused := (_director.ctx.arena as Arena).layout.fused_spots.size()
 			check(fused >= 1, "control: tier 2's plain room has its fused: %d" % fused)
@@ -153,6 +156,7 @@ func test_the_room_only_heavies_and_it_clears() -> bool:
 			Tuning.remove_modifiers(SOURCE)
 			Tiers.clear_numbers()
 			await physics_frames(2)
+			_knob(&"tier/event_rooms", 0.0)
 		var decree := await _room(seed, tier, float(Decree.in_order().find(&"heavy") + 1), tier >= 2)
 		check(decree != null and decree.id == &"heavy", "control: tier %d the heavy decree in its room" % tier)
 		if decree == null:

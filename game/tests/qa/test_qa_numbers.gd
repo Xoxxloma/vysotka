@@ -61,7 +61,7 @@ func test_every_knob_of_the_rules_starts_at_its_number() -> bool:
 			continue
 		var wanted: float = rules[key]
 		check_near(Tuning.default_of(key), wanted, "Numbers: the default of `%s`" % key, 0.0001)
-		# A pin of the old world (LEGACY_PINS, start_main's legacy bases) lays its own base: the default is the game's still.
+		# A test's own pin (its pinned()) lays its own base: the default is the game's still.
 		if not _pinned_was.has(key) and not _base_saved.has(key):
 			check_near(Tuning.base(key, 0.0), wanted, "Numbers: the value of `%s` at the start" % key, 0.0001)
 	# §8яу.11, 15: the Three-Faced's 2700 and the «Лента»'s ×0.9, by the tables their knobs come from.

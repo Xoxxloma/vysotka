@@ -125,7 +125,8 @@ func test_tier_1_s_shares_in_the_creeps_places() -> bool:
 		var row: Array = by[ordinal]
 		print("ROLE SHARES tier 1 room %d: %d rooms - healer in %.0f %% (%.1f a room), jumper %.0f %% (%.1f), kamikaze %.0f %%" % [ordinal, row[0], 100.0 * row[1] / row[0], float(row[4]) / row[0], 100.0 * row[2] / row[0], float(row[5]) / row[0], 100.0 * row[3] / row[0]])
 	print("ROLE SHARES tier 1, %d runs, %d fighting rooms: healer %.0f %%, jumper %.0f %%, kamikaze %.0f %%" % [SEEDS, rooms, 100.0 * with[Roles.SUPPORT] / rooms, 100.0 * with[Roles.JUMPER] / rooms, 100.0 * with[Roles.KAMIKAZE] / rooms])
-	check(with[Roles.SUPPORT] > rooms / 4 and with[Roles.JUMPER] > rooms / 4 and with[Roles.KAMIKAZE] > 0, "the rare roles met now: %s of %d" % [with, rooms])
+	# §8ш.1: the event room takes a fighting room's place - the rule's jumper rooms a fifth of the rooms and more.
+	check(with[Roles.SUPPORT] > rooms / 4 and with[Roles.JUMPER] > rooms / 5 and with[Roles.KAMIKAZE] > 0, "the rare roles met now: %s of %d" % [with, rooms])
 	return true
 
 
