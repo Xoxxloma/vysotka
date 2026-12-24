@@ -1069,6 +1069,16 @@ def git_files(root):
     return set(done.stdout.splitlines()) if done.returncode == 0 else None
 
 
+def head_of(path, default):
+    """The comment lines a list starts with, as they stand in it; `default` for a list that has none."""
+    head = []
+    for line in read(path).splitlines() if os.path.exists(path) else []:
+        if not line.startswith("#"):
+            break
+        head.append(line)
+    return head or default
+
+
 def write_list(path, head, lines):
     with open(path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write("\n".join(head + [""] + lines) + "\n")
@@ -1183,12 +1193,14 @@ def lower(lists, items, counts, rules, layers=None, only=None):
         mine = only is None or target.split("::")[0] in only
         if (rule, target) not in items and mine:
             continue
-        size, where = items.get((rule, target), (0, ""))
-        if item["max"] is None or not mine:
+        size = items.get((rule, target), (0, ""))[0]
+        if item["max"] is None or not mine or size >= item["max"]:
             lines.append("%s | %s | %s | %s | %s" % (rule, target, item["owner"], item["until"], item["note"]))
         else:
-            lines.append(item_line(rule, target, item["owner"], item["until"], min(size, item["max"]), where))
-    write_list(path, EXCEPTIONS_HEAD, lines)
+            # The reason («why: …») stays: only the number goes down.
+            note = re.sub(r"\bmax\s+\d+", "max %d" % size, item["note"], count=1)
+            lines.append("%s | %s | %s | %s | %s" % (rule, target, item["owner"], item["until"], note))
+    write_list(path, head_of(path, EXCEPTIONS_HEAD), lines)
     print("lowered %d ceilings, %d exceptions" % (len(kept), len(lines)))
 
 
@@ -1254,11 +1266,16 @@ def scorecard(items, ratchets, sizes, warnings=None):
 
 
 def read_scorecard(path):
-    """{row: count} of a scorecard saved before (its lines «row | count | files»)."""
+    """{row: count} of a scorecard saved before (its lines «row | count | files»). No file, or none of its rows, is
+    an error: against an empty base every row is «new» and nothing ever grows."""
     out = {}
     for parts in rows(path, 3):
         if parts[1].isdigit():
             out[parts[0]] = int(parts[1])
+    if not out:
+        raise SystemExit("ERROR scorecard: --base takes a FILE with a scorecard saved before, not a commit: %s\n"
+                         "      python tools/code_rules.py --scorecard > before.txt   on the old code, then --base before.txt"
+                         % path)
     return out
 
 

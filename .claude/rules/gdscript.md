@@ -116,4 +116,4 @@ const HUD_SCRIPT := "res://ui/game_hud.gd"                # нельзя: зав
 
 ## 6. Перед коммитом
 
-`python tools/code_rules.py --fast` по своим файлам — 0 ошибок; вся таблица `--scorecard --base <до>` — ни одна строка не выросла (§0.5); протокол коммита — `.claude/rules/process.md`.
+`python tools/code_rules.py --fast` по своим файлам — 0 ошибок; вся таблица `--scorecard --base <файл таблицы «до»>` — ни одна строка не выросла (§0.5); протокол коммита — `.claude/rules/process.md`.

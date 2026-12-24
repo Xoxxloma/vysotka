@@ -1044,6 +1044,21 @@ class Ceilings(unittest.TestCase):
             self.assertEqual({k[1]: r["max"] for k, r in code_rules.load_ceiling_rows(path)[0].items()},
                              {"game/run/a.gd": 2, "game/run/b.gd": 1})
 
+    def test_lower_keeps_the_exceptions_head_and_the_reasons(self):
+        head = "# the lead's own words\n# the second line\n"
+        with Scratch() as folder:
+            plant(folder, "code_rules_ceilings.txt", "step-done | plan | 0\n")
+            path = plant(folder, "code_rules_exceptions.txt", head + "\n"
+                         "file | game/run/a.gd | lead | step 6 | max 1200; why: one duty\n"
+                         "file | game/run/b.gd | lead | step 6 | max 1300; why: another\n")
+            items = {("file", "game/run/a.gd"): (1100, "now"), ("file", "game/run/b.gd"): (1250, "now")}
+            with contextlib.redirect_stdout(io.StringIO()):
+                code_rules.lower(folder, items, {}, {"file"}, [], {"game/run/a.gd"})
+            text = code_rules.read(path)
+            self.assertTrue(text.startswith(head), text)
+            self.assertIn("game/run/a.gd | lead | step 6 | max 1100; why: one duty", text)
+            self.assertIn("game/run/b.gd | lead | step 6 | max 1300; why: another", text)
+
     def test_every_step_is_of_the_plan(self):
         layers = [("enemies/*", 3), ("drum/*", 4), ("run/*", 5), ("rooms/*", 2), ("ui/*", 6)]
         self.assertEqual([code_rules.step_of("private", "game/%s/x.gd" % f, layers)
@@ -1062,6 +1077,13 @@ class Scorecard(unittest.TestCase):
             base = plant(folder, "base.txt", "private | 6 | 2\ncall | 3 | 1\n")
             self.assertEqual(code_rules.print_scorecard(table, code_rules.read_scorecard(base)), 0)
         self.assertIn("private | 5 | 2 | 4 | +1 GREW", printed.getvalue())
+
+    def test_a_commit_or_an_empty_file_for_a_base_is_an_error(self):
+        with Scratch() as folder:
+            for base in ("53be2978", plant(folder, "empty.txt", "nothing here\n")):
+                with self.assertRaises(SystemExit) as stopped:
+                    code_rules.read_scorecard(base)
+                self.assertIn("--base takes a FILE", str(stopped.exception))
 
     def test_every_rule_has_a_row(self):
         rows_of = [row for row, _c, _f in code_rules.scorecard({}, {}, [])]
