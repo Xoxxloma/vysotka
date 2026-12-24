@@ -37,7 +37,6 @@ func cleared() -> void:
 	_spot = spot()
 	_hint = Label3D.new()
 	_hint.name = "OvertimeHint"
-	_hint.text = Strings.hint(PROMPT_KEY, false)
 	_hint.font_size = 40
 	_hint.outline_size = 18
 	_hint.pixel_size = 0.008
@@ -71,6 +70,7 @@ func _physics_process(_delta: float) -> void:
 	var near := Vector2(player.global_position.x - _spot.x, player.global_position.z - _spot.z).length() <= knob(&"decree/overtime_reach")
 	if is_instance_valid(_hint):
 		_hint.visible = near
+		_hint.text = Strings.hint(PROMPT_KEY, Settings.is_gamepad())
 	if near and InputMap.has_action(&"interact") and Input.is_action_just_pressed(&"interact"):
 		take()
 

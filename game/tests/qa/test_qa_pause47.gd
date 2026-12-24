@@ -253,7 +253,7 @@ func test_the_controls_screen() -> bool:
 	await press_pad(JOY_BUTTON_DPAD_DOWN)
 	await frames(2)
 	var pad_text := pause.get_controls_text()
-	check(pause.is_gamepad(), "control: the pause knows the gamepad now")
+	check(Settings.is_gamepad(), "control: the game knows the gamepad now")
 	check(pad_text.contains("B или Start — продолжить"), "§10.9 (47.3) on a gamepad «B или Start — продолжить»: %s" % pad_text)
 	check(not pad_text.contains("Esc") and not pad_text.contains("F11"), "§10.9 (47.3) on a gamepad no Esc, no F11: %s" % pad_text)
 	await finish()

@@ -6,8 +6,6 @@
 class_name RunOverlay
 extends CanvasLayer
 
-## §8э.3: the device of an input event (the keys' line follows it).
-const INPUT_DEVICE := preload("res://core/input_device.gd")
 const SESSION_LINE := "%s · %s"
 const NO_LABEL := "без метки"
 ## The controls hint stays on the screen through this many rooms of a run.
@@ -50,8 +48,6 @@ var _rest_hint: Label
 ## A screen of the purchases or of the rest is up: what lies under it - the HUD, the talk's panel, the task's
 ## banner - is not seen through it.
 var _covered: bool = false
-## The last device touched was a gamepad: the hint names its button.
-var _gamepad: bool = false
 
 var _live: RUN_LIVE
 var _director: RunDirector
@@ -102,6 +98,7 @@ func _add_shop() -> void:
 	task_banner = TaskBanner.new()
 	add_child(task_banner)
 	Events.teacher_task_done.connect(_on_teacher_task_done)
+	Settings.device_changed.connect(_on_device_changed.unbind(1))
 
 
 ## The screens of the registry (П11): each by its script, the offers of its kind shown on it (_on_offer_due); the
@@ -265,15 +262,10 @@ static func session_text() -> String:
 	return SESSION_LINE % [label, UiStyle.clock_text(seconds)]
 
 
-## The last device touched: the hint names its keys or buttons.
-func _input(event: InputEvent) -> void:
-	var device := INPUT_DEVICE.device_of(event)
-	if device != INPUT_DEVICE.DEVICE_NONE:
-		hud.set_gamepad(device == INPUT_DEVICE.DEVICE_GAMEPAD)
-		_gamepad = device == INPUT_DEVICE.DEVICE_GAMEPAD
-		if talk_panel.is_shown() and _director != null:
-			# The key in the purchase's line: the device's.
-			_on_talk_changed.call_deferred(_director.talking_ally())
+## §8э.3: the other device touched - the key in the open talk's purchase line is its.
+func _on_device_changed() -> void:
+	if talk_panel.is_shown() and _director != null:
+		_on_talk_changed(_director.talking_ally())
 
 
 ## §8в.12: the HUD shaken by `by` px, back where it stood at zero.
@@ -421,11 +413,11 @@ func _refresh_rest_hint() -> void:
 		and not RestChoiceScreen.e_taken(get_tree())
 	if shown:
 		if swap and shuffle:
-			_rest_hint.text = Strings.hint(REST_BOTH_HINT, _gamepad)
+			_rest_hint.text = Strings.hint(REST_BOTH_HINT, Settings.is_gamepad())
 		elif swap:
-			_rest_hint.text = Strings.hint(SWAP_HINT, _gamepad)
+			_rest_hint.text = Strings.hint(SWAP_HINT, Settings.is_gamepad())
 		else:
-			_rest_hint.text = Strings.hint(REORDER_HINT, _gamepad)
+			_rest_hint.text = Strings.hint(REORDER_HINT, Settings.is_gamepad())
 	_rest_hint.visible = shown
 
 

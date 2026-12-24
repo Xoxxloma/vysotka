@@ -17,6 +17,7 @@ signal charged(seconds: float)
 
 ## The wheel (drum/drum_wheel.gd).
 const WHEEL := preload("res://drum/drum_wheel.gd")
+const INPUT_DEVICE := preload("res://core/input_device.gd")
 ## The wheel's knobs listed among the drum's (DebugHud.KNOB_TABLES and tuning.cfg read the classes'
 ## tables); their defaults stay drum_wheel.gd's.
 const TUNING_OWN := WHEEL.TUNING
@@ -83,6 +84,8 @@ const FLOOR_CAPTION_SEC := 2.0
 var _ampoules_used: int = 0
 var _ampoule_hold: float = 0.0
 var _ampoule_deaf: float = 0.0
+## The physics frame the tree unpaused on: the press that shut a screen is no shot (§8э.1).
+var _unpaused_at: int = -1
 var _ampoule_fresh: bool = true
 var _cooldown_left: float = 0.0
 var _cooldown_total: float = 0.0
@@ -117,9 +120,9 @@ func _physics_process(delta: float) -> void:
 	_tick_ampoule(delta)
 	if not input_enabled:
 		return
-	if Input.is_action_just_pressed(&"drum_fire"):
+	if INPUT_DEVICE.pressed_in_world(&"drum_fire", _unpaused_at):
 		fire()
-	if Input.is_action_just_pressed(&"drum_click"):
+	if INPUT_DEVICE.pressed_in_world(&"drum_click", _unpaused_at):
 		dry_click()
 
 
@@ -696,6 +699,7 @@ func _tick_ampoule(delta: float) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_UNPAUSED:
+		_unpaused_at = Engine.get_physics_frames()
 		_ampoule_deaf = AMPOULE_DEAF
 		_ampoule_hold = 0.0
 

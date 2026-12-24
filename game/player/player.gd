@@ -10,6 +10,7 @@ signal teleported
 ## His aim (player/player_aim.gd), his body among the others (player_body.gd), his extra lives
 ## (player_revive.gd): parts that see him as a Hero (engineering §14, П1).
 const AIM := preload("res://player/player_aim.gd")
+const INPUT_DEVICE := preload("res://core/input_device.gd")
 const BODY := preload("res://player/player_body.gd")
 const REVIVE := preload("res://player/player_revive.gd")
 ## A push this strong (m/s) is heard - knocked back.
@@ -94,6 +95,8 @@ var _safe_point: Vector3 = Vector3.INF
 var _held_by: Node3D = null
 
 var _dash_pressed_at: float = -INF
+## The physics frame the tree unpaused on: the press that shut a screen is no dash (§8э.1).
+var _unpaused_at: int = -1
 var _dashing: bool = false
 var _dash_time_left: float = 0.0
 var _dash_direction: Vector3 = Vector3.FORWARD
@@ -187,6 +190,11 @@ func _ready() -> void:
 	_aim.apply()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_UNPAUSED:
+		_unpaused_at = Engine.get_physics_frames()
+
+
 func _process(_delta: float) -> void:
 	_update_hurt_visual()
 
@@ -228,7 +236,7 @@ func _physics_process(delta: float) -> void:
 	if _seated and not input_direction.is_zero_approx():
 		stand()
 	if _in_control():
-		if Input.is_action_just_pressed(&"dash"):
+		if INPUT_DEVICE.pressed_in_world(&"dash", _unpaused_at):
 			_dash_pressed_at = _clock
 	else:
 		_dash_pressed_at = -INF
@@ -275,11 +283,6 @@ func _still_held() -> bool:
 		return false
 	velocity = Vector3.ZERO
 	return true
-
-
-## Which device aims: the last one touched (player_aim.gd).
-func _input(event: InputEvent) -> void:
-	_aim.read_device(event)
 
 
 ## Seized by `by` (a brute's grab) for `seconds` at most: no control
@@ -464,7 +467,7 @@ func time_since_dash_end() -> float:
 
 ## True while the gamepad aims (it was touched last); false while the mouse does.
 func is_gamepad_mode() -> bool:
-	return _aim.is_gamepad()
+	return Settings.is_gamepad()
 
 
 ## The walk the player asks for now: flat, at most 1 long. Zero while his input is

@@ -45,10 +45,10 @@ static func with_count(text: String, count: int) -> String:
 
 static func keys_for(key: StringName, gamepad: bool) -> String:
 	var text := Strings.of(key)
-	if gamepad and not text.contains("{"):
-		# The KEY / KEY_PAD pair, for lines without substitutions.
+	if gamepad:
+		# The KEY / KEY_PAD pair, where the keys' names alone do not make the pad's line.
 		var pad_key := StringName(String(key) + "_PAD")
 		var pad_text := Strings.of(pad_key)
 		if not pad_text.is_empty() and pad_text != String(pad_key):
-			return pad_text
+			text = pad_text
 	return Settings.hint(text, gamepad)

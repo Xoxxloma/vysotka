@@ -7,7 +7,6 @@ extends Node3D
 signal talk_asked
 
 ## §8э.3: the device of an input event (the keys' line follows it).
-const INPUT_DEVICE := preload("res://core/input_device.gd")
 const GROUP := &"residents"
 ## The hero this near: the hint and E (as the shelter's allies, ≤ 1.9 m).
 const TALK_REACH := 1.9
@@ -82,7 +81,6 @@ var _thing: Node3D
 var _beside: Node3D
 var _step_left: float = 0.0
 var _step: Vector3 = Vector3.ZERO
-var _gamepad: bool = false
 ## §8ш.7: his spot, the layout his steps keep to free floor of, the time to go back.
 var _home: Vector3 = Vector3.ZERO
 var _back_left: float = -1.0
@@ -325,18 +323,12 @@ func _process(delta: float) -> void:
 		_hint.visible = shown and not yields
 		if shown:
 			# §8ш.7: the stray thing is looked at, a resident talked to.
-			_hint.text = Strings.hint(&"HINT_EXAMINE" if model.is_empty() else BasementTalk.TALK_HINT, _gamepad)
+			_hint.text = Strings.hint(&"HINT_EXAMINE" if model.is_empty() else BasementTalk.TALK_HINT, Settings.is_gamepad())
 	if _name != null:
 		_name.visible = shown and not title.is_empty()
 		_name.text = title
 	if near and not yields and Input.is_action_just_pressed(&"interact"):
 		talk_asked.emit()
-
-
-func _input(event: InputEvent) -> void:
-	var device := INPUT_DEVICE.device_of(event)
-	if device != INPUT_DEVICE.DEVICE_NONE:
-		_gamepad = device == INPUT_DEVICE.DEVICE_GAMEPAD
 
 
 ## §8ш.6: a swing of the hero's at him - no harm; he flinches and steps back.

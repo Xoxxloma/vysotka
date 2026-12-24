@@ -8,8 +8,6 @@ signal taken(pickup: RewardPickup)
 
 const REACH := 1.4
 const REACH_OF := preload("res://pickups/pickup_reach.gd")
-const HINT_TEXT := "E"
-const HINT_TEXT_GAMEPAD := "Y"
 const BLOCK_SIZE := Vector3(0.55, 0.55, 0.55)
 const SPIN := 0.9
 ## Warm white: a thing to take, not a signal.
@@ -29,13 +27,10 @@ var _block: MeshInstance3D
 var _spin: Node3D
 var _title: Label3D
 var _hint: Label3D
-## The hero, for the hint (engineering §11.2: no search of the tree in a tick).
-var _heroes: GroupList
 
 
 func _ready() -> void:
 	add_to_group(Groups.REWARD_PICKUPS)
-	_heroes = GroupList.new(get_tree(), Groups.PLAYER)
 	if parcel:
 		var shows: Array[String] = [FindLook.HOLO.TEXT + "+%d" % roundi(amount)]
 		var tints: Array[Color] = [FindLook.AMBER]
@@ -43,7 +38,7 @@ func _ready() -> void:
 		if _spin != null:
 			_spin.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		_title = _label("Title", title(), 32, 1.55, Color.WHITE)
-		_hint = _label("Hint", HINT_TEXT, 64, 2.15, UpgradePickup.COLOR)
+		_hint = _label("Hint", _hint_text(), 64, 2.15, UpgradePickup.COLOR)
 		_hint.visible = false
 		return
 	var material := StandardMaterial3D.new()
@@ -62,7 +57,7 @@ func _ready() -> void:
 	add_child(_block)
 	_spin = _block
 	_title = _label("Title", title(), 30, 1.5, Color.WHITE)
-	_hint = _label("Hint", HINT_TEXT, 64, 2.1, COLOR)
+	_hint = _label("Hint", _hint_text(), 64, 2.1, COLOR)
 	_hint.visible = false
 
 
@@ -87,11 +82,9 @@ func is_hint_visible() -> bool:
 	return _hint.visible
 
 
+## The key of taking it, the device's touched last.
 func _hint_text() -> String:
-	var player := _heroes.first() as Hero
-	if player != null and player.is_gamepad_mode():
-		return HINT_TEXT_GAMEPAD
-	return HINT_TEXT
+	return Settings.key_name(&"interact", Settings.is_gamepad())
 
 
 func _label(label_name: String, text: String, font_size: int, height: float, color: Color) -> Label3D:

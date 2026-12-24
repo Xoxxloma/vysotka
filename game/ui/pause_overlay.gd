@@ -7,8 +7,6 @@ extends CanvasLayer
 ## The way to the main menu was taken (after quit_run() mid-run).
 signal menu_requested
 
-## §8э.3: the device of an input event (the keys' line follows it).
-const INPUT_DEVICE := preload("res://core/input_device.gd")
 ## A decree's name, sign and amber (§8ям.2-3).
 const DECREE_LOOK := preload("res://rooms/decree_look.gd")
 ## The pause menu is in this group: other screens ask it whether it is open.
@@ -44,8 +42,6 @@ var _help: HelpScreen
 var _style: RunStyleButton
 ## The tree was already paused by somebody else when the menu opened.
 var _frozen_before: bool = false
-## The last device touched was a gamepad: the menu names its buttons.
-var _gamepad: bool = false
 ## The room's decree - its sign, name and rule (DECREE_<ID>_RULE) in the Housekeeper's amber - while its
 ## room lasts, since its HUD plate shows only briefly; hidden with none.
 var _decree: PanelContainer
@@ -74,6 +70,7 @@ func _ready() -> void:
 	_build_question(centre)
 	_add_screens()
 	Settings.controls_changed.connect(_refresh_text)
+	Settings.device_changed.connect(_refresh_text.unbind(1))
 	_refresh_text()
 
 
@@ -141,13 +138,6 @@ func _add_screens() -> void:
 func _exit_tree() -> void:
 	# A scene change while paused must not leave the next scene frozen.
 	get_tree().paused = false
-
-
-func _input(event: InputEvent) -> void:
-	var device := INPUT_DEVICE.device_of(event)
-	if device != INPUT_DEVICE.DEVICE_NONE and (device == INPUT_DEVICE.DEVICE_GAMEPAD) != _gamepad:
-		_gamepad = device == INPUT_DEVICE.DEVICE_GAMEPAD
-		_refresh_text()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -393,15 +383,12 @@ static func controls_text(drum_on: bool, gamepad: bool = false) -> String:
 	return "\n".join(lines)
 
 
-func is_gamepad() -> bool:
-	return _gamepad
-
-
 func _refresh_text() -> void:
 	var drum_on := Tuning.f(ENABLED_KEY, DrumController.TUNING[ENABLED_KEY]) > 0.5
 	# The title is the menu's own: the controls' words start under it.
-	var text := controls_text(drum_on, _gamepad)
-	_controls.show_controls(control_groups(drum_on, _gamepad), text.substr(text.find("\n") + 2))
+	var gamepad := Settings.is_gamepad()
+	var text := controls_text(drum_on, gamepad)
+	_controls.show_controls(control_groups(drum_on, gamepad), text.substr(text.find("\n") + 2))
 
 
 ## §8яс.17: «Стиль забега» - mid-run against the run's own.

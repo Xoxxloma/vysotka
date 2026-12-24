@@ -58,6 +58,7 @@ func _ready() -> void:
 	layer = LAYER
 	name = "SummaryPlate"
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	Settings.device_changed.connect(_write_close.unbind(1))
 	panel = PanelContainer.new()
 	panel.name = "Panel"
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -162,6 +163,11 @@ static func split_line(line: String) -> Array:
 	return [PART_SEP.join(place), out]
 
 
+## How to shut it, by the device touched last (§8э.3).
+func _write_close() -> void:
+	close_hint.text = Strings.hint(CLOSE_KEY, Settings.is_gamepad())
+
+
 func show_summary(summary: RunSummary) -> void:
 	_line = line_of(summary)
 	var parts := split_line(_line)
@@ -175,7 +181,7 @@ func show_summary(summary: RunSummary) -> void:
 	stats.show_stats(summary, RunStatsView.Mode.SHORT)
 	_held = stats.visible
 	close_hint.visible = _held
-	close_hint.text = Strings.hint(CLOSE_KEY, Settings.is_gamepad())
+	_write_close()
 	panel.visible = true
 	# A Label never shrinks below its text: centred again on it.
 	panel.reset_size()

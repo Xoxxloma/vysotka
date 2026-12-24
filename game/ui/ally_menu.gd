@@ -11,8 +11,6 @@ signal chosen(what: StringName)
 const STORY_LIVE := preload("res://core/story_live.gd")
 ## §8л.5: a modal window's key is no key of what is under it.
 const MODAL_HOLD := preload("res://core/modal_hold.gd")
-## §8э.3: the device of an input event (the keys' line follows it).
-const INPUT_DEVICE := preload("res://core/input_device.gd")
 const GROUP := &"ally_menu"
 const BOTTOM := 140.0
 const WIDTH := 340.0
@@ -21,7 +19,6 @@ const FONT := 26
 var _box: PanelContainer
 var _title: Label
 var _buttons: Dictionary[StringName, Button] = {}
-var _gamepad: bool = false
 ## The basement's talk (BasementTalk.GROUP): read once and again on a change, not searched in the tick (§11.2).
 var _talks: GroupList
 
@@ -35,12 +32,6 @@ func _ready() -> void:
 	visible = false
 
 
-func _input(event: InputEvent) -> void:
-	var device := INPUT_DEVICE.device_of(event)
-	if device != INPUT_DEVICE.DEVICE_NONE:
-		_gamepad = device == INPUT_DEVICE.DEVICE_GAMEPAD
-
-
 func _process(_delta: float) -> void:
 	var talk := _talk()
 	var ally := talk.menu_ally() if talk != null else null
@@ -49,7 +40,7 @@ func _process(_delta: float) -> void:
 		return
 	_title.text = ally.title()
 	var items := talk.menu_items(ally)
-	var key := Settings.key_name(&"interact", _gamepad)
+	var key := Settings.key_name(&"interact", Settings.is_gamepad())
 	for what: StringName in _buttons:
 		var button := _buttons[what]
 		button.visible = items.has(what)

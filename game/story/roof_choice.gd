@@ -8,8 +8,6 @@ signal decided(end: StringName)
 ## The first touch of E at a way lit its path.
 signal path_lit(end: StringName)
 
-## §8э.3: the device of an input event (the keys' line follows it).
-const INPUT_DEVICE := preload("res://core/input_device.gd")
 ## Where the soak bot (and a test) finds it.
 const GROUP := &"roof_choices"
 const WAKE := &"wake"
@@ -73,7 +71,6 @@ var _layer: CanvasLayer
 var _hint: Label
 var _ring: Control
 var _flood: ColorRect
-var _gamepad: bool = false
 
 
 func _ready() -> void:
@@ -106,13 +103,7 @@ func _ready() -> void:
 	_ring.visible = false
 	_ring.draw.connect(_draw_ring)
 	_layer.add_child(_ring)
-
-
-func _input(event: InputEvent) -> void:
-	var device := INPUT_DEVICE.device_of(event)
-	if device != INPUT_DEVICE.DEVICE_NONE and (device == INPUT_DEVICE.DEVICE_GAMEPAD) != _gamepad:
-		_gamepad = device == INPUT_DEVICE.DEVICE_GAMEPAD
-		_show_hint()
+	Settings.device_changed.connect(_show_hint.unbind(1))
 
 
 ## Opens the two ways on the roof of `arena` for `p_hero`: `roof_spots`
@@ -205,7 +196,7 @@ func _show_hint() -> void:
 	var text := String(TranslationServer.translate(PROMPTS[at]))
 	if text == String(PROMPTS[at]) or text.is_empty():
 		text = PROMPT_TEXTS[at]
-	_hint.text = Settings.hint(text, _gamepad)
+	_hint.text = Settings.hint(text, Settings.is_gamepad())
 	_hint.visible = true
 	_ring.visible = true
 

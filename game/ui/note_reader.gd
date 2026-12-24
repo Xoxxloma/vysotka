@@ -78,6 +78,12 @@ func _ready() -> void:
 	_hint.name = "Close"
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_hint)
+	Settings.device_changed.connect(_write_close.unbind(1))
+
+
+## How to shut it, by the device touched last (§8э.3).
+func _write_close() -> void:
+	_hint.text = Strings.hint(CLOSE_KEY, Settings.is_gamepad())
 
 
 ## The note offer's note open: its title and text, the world paused; another kind is not this screen's.
@@ -90,7 +96,7 @@ func show_offer(offer: Offer) -> bool:
 	_note = note
 	_title.text = Strings.of(TITLE_KEY) % Archive.note_title(note)
 	_text.text = Archive.note_text(note)
-	_hint.text = Strings.hint(CLOSE_KEY, Settings.is_gamepad())
+	_write_close()
 	_age = 0.0
 	if _resume_in < 0:
 		_frozen_before = get_tree().paused

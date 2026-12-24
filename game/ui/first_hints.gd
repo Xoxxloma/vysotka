@@ -72,7 +72,6 @@ var left: float = 0.0
 var queue: Array[StringName] = []
 var _gap: float = 0.0
 var _poll: float = 0.0
-var _gamepad: bool = false
 ## The house's plate up at the top (on_house_plate).
 var _plate_up: bool = false
 ## In an easter's room (not its exit room): no card.
@@ -128,6 +127,7 @@ func _ready() -> void:
 	Events.tier_room_started.connect(_on_room_started)
 	Events.player_hit.connect(_on_player_hit)
 	get_viewport().size_changed.connect(_place)
+	Settings.device_changed.connect(_on_device_changed.unbind(1))
 
 
 ## True when the hints are on (the setting).
@@ -172,7 +172,7 @@ func notice(id: StringName) -> bool:
 
 ## The words of `id`'s card (its key's, the game's keys in it).
 func words_of(id: StringName) -> String:
-	return Settings.hint(Strings.of(text_key(id)), _gamepad)
+	return UiFocus.keys(text_key(id))
 
 
 ## `id`'s key: the drum's card names Q when Q clicks the wheel (GameHud.loop_hint_key's choice).
@@ -182,12 +182,10 @@ static func text_key(id: StringName) -> StringName:
 	return TEXT_KEYS[id]
 
 
-func _input(event: InputEvent) -> void:
-	var pad := event is InputEventJoypadButton or event is InputEventJoypadMotion
-	if pad != _gamepad and (pad or event is InputEventKey or event is InputEventMouseButton):
-		_gamepad = pad
-		if current != &"":
-			text.text = words_of(current)
+## §8э.3: the card shown names the keys of the device touched last.
+func _on_device_changed() -> void:
+	if current != &"":
+		text.text = words_of(current)
 
 
 func _process(delta: float) -> void:

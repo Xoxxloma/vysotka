@@ -18,8 +18,6 @@ var _aim_point: Vector3 = Vector3.ZERO
 var _has_aim_point: bool = false
 ## Non-zero: the aim comes from here instead of the mouse (bots).
 var _aim_override: Vector3 = Vector3.ZERO
-## The gamepad was touched last: the aim follows the sticks, not the mouse.
-var _gamepad: bool = false
 
 
 func _init(body: Hero) -> void:
@@ -62,23 +60,6 @@ func has_aim_override() -> bool:
 	return not _aim_override.is_zero_approx()
 
 
-## True while the gamepad aims (it was touched last); false while the mouse does.
-func is_gamepad() -> bool:
-	return _gamepad
-
-
-## Which device aims: the last one touched.
-func read_device(event: InputEvent) -> void:
-	if event is InputEventMouseMotion or event is InputEventMouseButton:
-		_gamepad = false
-	elif event is InputEventJoypadButton:
-		_gamepad = true
-	elif event is InputEventJoypadMotion:
-		var motion: InputEventJoypadMotion = event
-		if absf(motion.axis_value) >= STICK_MIN:
-			_gamepad = true
-
-
 ## The aim now: nothing while `in_control` is off, else the override, the gamepad or the mouse's ray cut at
 ## the height `plane_y` (`player/aim_plane_height`); then put on the nodes.
 func update(in_control: bool, plane_y: float) -> void:
@@ -117,13 +98,11 @@ static func ray_to_floor(origin: Vector3, direction_of: Vector3, floor_y: float 
 
 
 ## Gamepad aim (rules, section 9): the right stick when it is deflected, otherwise
-## the direction of movement. False: the mouse aims.
+## the direction of movement. Which device aims is the one touched last (Settings).
+## False: the mouse aims.
 func _aim_by_gamepad() -> bool:
 	var stick := Input.get_vector(&"aim_left", &"aim_right", &"aim_up", &"aim_down")
-	if stick.length() >= STICK_MIN:
-		# Only the stick is bound to these actions: it has been touched.
-		_gamepad = true
-	if not _gamepad:
+	if stick.length() < STICK_MIN and not Settings.is_gamepad():
 		return false
 	var wanted := Vector3(stick.x, 0.0, stick.y)
 	if stick.length() < STICK_MIN:

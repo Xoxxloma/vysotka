@@ -8,7 +8,6 @@ class_name PerkShopScreen
 extends OfferScreen
 
 ## §8э.3: the device of an input event (the keys' line follows it).
-const INPUT_DEVICE := preload("res://core/input_device.gd")
 ## The parts' kit: the words of the data, the sizes, our colours, the widgets (the parts know it, not the screen).
 const KIT := preload("res://ui/perk_shop_kit.gd")
 const GROUP := &"perk_shop"
@@ -67,7 +66,6 @@ var _rows: Dictionary[StringName, Dictionary] = {}
 ## What can take the focus, in the order W/S walk it.
 var _focusables: Array[Control] = []
 var _frozen_before: bool = false
-var _gamepad: bool = false
 ## The offer shown (null while shut): its page, its asks.
 var _offer: ALLY_OFFER
 var _reading_id: StringName = &""
@@ -110,23 +108,12 @@ func _ready() -> void:
 	visible = false
 	_build_ui()
 	# §8э.3: its keys' line by the device of the last input.
-	Settings.device_changed.connect(_on_device_changed)
-
-
-func _on_device_changed(gamepad: bool) -> void:
-	if gamepad != _gamepad:
-		_gamepad = gamepad
-		if visible:
-			_refresh_keys()
+	Settings.device_changed.connect(_refresh_keys.unbind(1))
 
 
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-	var device := INPUT_DEVICE.device_of(event)
-	if device != INPUT_DEVICE.DEVICE_NONE and (device == INPUT_DEVICE.DEVICE_GAMEPAD) != _gamepad:
-		_gamepad = device == INPUT_DEVICE.DEVICE_GAMEPAD
-		_refresh_keys()
 	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		back()
@@ -193,7 +180,6 @@ func _open(page: Dictionary) -> void:
 		_frozen_before = get_tree().paused
 	# §8ч.3: the notebook opens on «Задания».
 	_tab = KIT.TAB_TASKS
-	_gamepad = Settings.is_gamepad()
 	_fill(page)
 	# §8о.2: his line of «задания и покупки», another each time it opens.
 	_said.text = Dialogues.shop_line(_who, Dialogues.OPEN)
@@ -691,15 +677,15 @@ func _step_focus(step: int) -> void:
 
 func _refresh_keys() -> void:
 	if _reading.visible:
-		_keys.text = UiFocus.keys_for(KEYS_PAGE, _gamepad)
+		_keys.text = UiFocus.keys(KEYS_PAGE)
 	elif _question.visible:
-		_keys.text = UiFocus.keys_for(KEYS_RESET, _gamepad)
+		_keys.text = UiFocus.keys(KEYS_RESET)
 	elif _who == TEACHER and _tab != KIT.TAB_TASKS:
-		_keys.text = UiFocus.keys_for(KEYS_ARCHIVE, _gamepad)
+		_keys.text = UiFocus.keys(KEYS_ARCHIVE)
 	elif _who == TEACHER:
-		_keys.text = UiFocus.keys_for(KEYS_TEACHER, _gamepad)
+		_keys.text = UiFocus.keys(KEYS_TEACHER)
 	else:
-		_keys.text = UiFocus.keys_for(KEYS, _gamepad)
+		_keys.text = UiFocus.keys(KEYS)
 
 
 ## The screen's blocks top to bottom: the frame, the head, the teacher's tabs, the list, the reset's question, the

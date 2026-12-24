@@ -9,7 +9,6 @@ extends OfferScreen
 signal card_closed
 
 ## §8э.3: the device of an input event (the keys' line follows it).
-const INPUT_DEVICE := preload("res://core/input_device.gd")
 const GROUP := &"event_choice"
 const KEYS := &"EVENT_KEYS"
 ## The row that closes a card given.
@@ -21,7 +20,6 @@ const COLOR_OFF := Color(0.5, 0.5, 0.52)
 const EVENT_OFFER := preload("res://run/director/event_offer.gd")
 
 var _frozen_before: bool = false
-var _gamepad: bool = false
 var _title: Label
 var _list: VBoxContainer
 var _keys: Label
@@ -41,14 +39,15 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
 	_build_ui()
+	Settings.device_changed.connect(_refresh_keys.unbind(1))
+
+
+## §8э.3: the keys' line by the device of the last input.
+func _refresh_keys() -> void:
+	_keys.text = UiFocus.keys(KEYS)
 
 
 func _input(event: InputEvent) -> void:
-	# §8ш.7: the device is tracked while shut too, so the keys' line is right as it opens.
-	var device := INPUT_DEVICE.device_of(event)
-	if device != INPUT_DEVICE.DEVICE_NONE and (device == INPUT_DEVICE.DEVICE_GAMEPAD) != _gamepad:
-		_gamepad = device == INPUT_DEVICE.DEVICE_GAMEPAD
-		_keys.text = UiFocus.keys_for(KEYS, _gamepad)
 	if not visible:
 		return
 	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
@@ -95,7 +94,7 @@ func show_offer(offer: Offer) -> bool:
 	_clear_card()
 	for i in deals.ids.size():
 		_list.add_child(_row(deals.ids[i], deals.lines[i], deals.open[i]))
-	_keys.text = UiFocus.keys_for(KEYS, _gamepad)
+	_refresh_keys()
 	visible = true
 	get_tree().paused = true
 	_focus_first()
@@ -125,7 +124,7 @@ func show_card(title: String, card: Dictionary) -> void:
 	_card_slot.add_child(view)
 	_card_slot.visible = true
 	_list.add_child(_row(TAKE, Strings.of(TAKE_KEY), true))
-	_keys.text = UiFocus.keys_for(KEYS, _gamepad)
+	_refresh_keys()
 	visible = true
 	get_tree().paused = true
 	_focus_first()

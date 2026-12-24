@@ -10,8 +10,6 @@ signal taken(pickup: UpgradePickup)
 const REACH := 1.5
 const REACH_OF := preload("res://pickups/pickup_reach.gd")
 const TITLE := &"PICKUP_UPGRADE"
-const HINT_TEXT := "E"
-const HINT_TEXT_GAMEPAD := "Y"
 ## Its parcel turning slowly (rad/s).
 const SPIN := 0.45
 const COLOR := Palette.STEEL
@@ -23,13 +21,10 @@ var poster_ids: Array[StringName] = []
 var _model: Node3D
 var _title: Label3D
 var _hint: Label3D
-## The hero, for the hint (engineering §11.2: no search of the tree in a tick).
-var _heroes: GroupList
 
 
 func _ready() -> void:
 	add_to_group(Groups.UPGRADE_PICKUPS)
-	_heroes = GroupList.new(get_tree(), Groups.PLAYER)
 	var shows: Array[String] = []
 	var tints: Array[Color] = []
 	FindLook.upgrade_shows(poster_ids, shows, tints)
@@ -38,7 +33,7 @@ func _ready() -> void:
 	if _model != null:
 		_model.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_title = _label("Title", Strings.of(TITLE), 32, 1.55, Color.WHITE)
-	_hint = _label("Hint", HINT_TEXT, 64, 2.15, COLOR)
+	_hint = _label("Hint", _hint_text(), 64, 2.15, COLOR)
 	_hint.visible = false
 
 
@@ -57,11 +52,9 @@ func is_hint_visible() -> bool:
 	return _hint.visible
 
 
+## The key of taking it, the device's touched last.
 func _hint_text() -> String:
-	var player := _heroes.first() as Hero
-	if player != null and player.is_gamepad_mode():
-		return HINT_TEXT_GAMEPAD
-	return HINT_TEXT
+	return Settings.key_name(&"interact", Settings.is_gamepad())
 
 
 func _label(label_name: String, text: String, font_size: int, height: float, color: Color) -> Label3D:

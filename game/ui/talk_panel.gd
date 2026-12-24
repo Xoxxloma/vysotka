@@ -4,8 +4,6 @@
 class_name TalkPanel
 extends Control
 
-## §8э.3: the device of an input event (the keys' line follows it).
-const INPUT_DEVICE := preload("res://core/input_device.gd")
 const GROUP := &"talk_panel"
 ## Long lore lines (~200 signs) fit whole: the text column 896 px wide (1360: 756).
 const WIDTH := 1500.0
@@ -41,7 +39,6 @@ var _talk: BasementTalk
 var _ally: BasementAlly
 var _offer_text: String = ""
 var _offer_open: bool = false
-var _gamepad: bool = false
 ## An entry line shown (show_bark), not a talk; its speaker.
 var _bark: bool = false
 var _bark_who: StringName = &""
@@ -54,12 +51,6 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build()
 	visible = false
-
-
-func _input(event: InputEvent) -> void:
-	var device := INPUT_DEVICE.device_of(event)
-	if device != INPUT_DEVICE.DEVICE_NONE:
-		_gamepad = device == INPUT_DEVICE.DEVICE_GAMEPAD
 
 
 func _process(_delta: float) -> void:
@@ -225,7 +216,7 @@ func _show_talk() -> void:
 		_set_speaker(who, false, Dialogues.CALM)
 		_line.text = ""
 		_set_offer(_offer_text, _offer_open)
-		_keys.text = UiFocus.keys_for(&"DLG_LEAVE", _gamepad)
+		_keys.text = UiFocus.keys(&"DLG_LEAVE")
 		_answers.visible = false
 		return
 	var speaker_who := StringName(line.get("who", who))
@@ -236,7 +227,7 @@ func _show_talk() -> void:
 		_line.text = text
 	_line.visible_characters = _talk.typed() if _talk.is_typing() else -1
 	_offer.visible = false
-	_keys.text = Settings.hint(tr(&"DLG_NEXT"), _gamepad) + "   ·   " + UiFocus.keys_for(&"DLG_LEAVE", _gamepad)
+	_keys.text = UiFocus.keys(&"DLG_NEXT") + "   ·   " + UiFocus.keys(&"DLG_LEAVE")
 	_show_answers()
 
 
@@ -254,7 +245,7 @@ func _show_answers() -> void:
 		button.text = ("▸ " if focused else "   ") + words
 		button.add_theme_color_override(&"font_color", HERO_COLOR if focused else UiStyle.COLOR_TEXT_DIM)
 	if not given.is_empty():
-		_keys.text = Settings.hint(tr(&"DLG_ANSWER"), _gamepad) + "   ·   " + UiFocus.keys_for(&"DLG_LEAVE", _gamepad)
+		_keys.text = UiFocus.keys(&"DLG_ANSWER") + "   ·   " + UiFocus.keys(&"DLG_LEAVE")
 
 
 ## The answers shown now (their words), the one E picks (the tests).

@@ -45,7 +45,6 @@ var _held_e: float = 0.0
 var _held_esc: float = 0.0
 var _esc_down: bool = false
 var _age: float = 0.0
-var _gamepad: bool = false
 var _bars: CanvasLayer
 var _click: AudioStreamPlayer
 var _frozen: Array[Node] = []
@@ -131,9 +130,6 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	var pad := event is InputEventJoypadButton or event is InputEventJoypadMotion
-	if pad or event is InputEventKey or event is InputEventMouseButton:
-		_gamepad = pad
 	if not _running or not _started:
 		return
 	# Esc / Start / B: held - the fight; a short one - the pause (it waits).
@@ -297,7 +293,7 @@ func _end(was_skipped: bool) -> void:
 func _show() -> void:
 	for panel in _talk_panels():
 		var who := COMMON if _key.is_empty() else StringName("boss_%s" % head)
-		var keys := Settings.hint(tr(NEXT_KEY), _gamepad) if full else ""
+		var keys := Settings.hint(tr(NEXT_KEY), Settings.is_gamepad()) if full else ""
 		(panel as TalkPanel).show_speaker(who, tr(TITLE_KEYS.get(_persona, &"")), _text(), typed() if is_typing() else -1, keys, Palette.DANGER)
 
 

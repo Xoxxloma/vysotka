@@ -22,7 +22,6 @@ var _counts: bool = false
 var _held: float = 0.0
 ## This hold counts no more till it is let go: it has said so already, or it began before start().
 var _spent: bool = false
-var _gamepad: bool = false
 
 
 ## `key`: the strings key of its words; `actions`: any of them held counts.
@@ -38,7 +37,7 @@ func _init(key: StringName, actions: Array[StringName], colour: Color = COLOUR) 
 
 
 func _ready() -> void:
-	_gamepad = Settings.is_gamepad()
+	Settings.device_changed.connect(_write.unbind(1))
 	_write()
 
 
@@ -86,16 +85,12 @@ func _is_held() -> bool:
 
 
 func _input(event: InputEvent) -> void:
-	var pad := event is InputEventJoypadButton or event is InputEventJoypadMotion
-	if pad != _gamepad and (pad or event is InputEventKey or event is InputEventMouseButton):
-		_gamepad = pad
-		_write()
 	if _counts and _actions.any(func(action: StringName) -> bool: return event.is_action(action)):
 		get_viewport().set_input_as_handled()
 
 
 func _write() -> void:
-	text = Strings.hint(_key, _gamepad)
+	text = Strings.hint(_key, Settings.is_gamepad())
 
 
 func _draw() -> void:

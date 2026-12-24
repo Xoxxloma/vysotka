@@ -213,6 +213,7 @@ func _mouse_over(target: Vector3) -> void:
 	var motion := InputEventMouseMotion.new()
 	motion.position = at
 	motion.global_position = at
+	motion.relative = Vector2(1.0, 0.0)  # A moved mouse tells how far; one told of its place only is at rest.
 	Input.parse_input_event(motion)
 	Input.flush_buffered_events()
 	await physics_frames(2)

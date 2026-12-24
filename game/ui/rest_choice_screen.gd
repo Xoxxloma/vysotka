@@ -5,7 +5,6 @@ class_name RestChoiceScreen
 extends OfferScreen
 
 ## §8э.3: the device of an input event (the keys' line follows it).
-const INPUT_DEVICE := preload("res://core/input_device.gd")
 const REST_OFFER := preload("res://run/director/rest_offer.gd")
 const GROUP := &"rest_choice"
 const TITLE := &"REST_TITLE"
@@ -25,7 +24,6 @@ const SHOP_KIT := preload("res://ui/perk_shop_kit.gd")
 ## The offer shown (null while shut).
 var _offer: REST_OFFER
 var _frozen_before: bool = false
-var _gamepad: bool = false
 var _list: VBoxContainer
 var _keys: Label
 
@@ -38,15 +36,17 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
 	_build_ui()
+	Settings.device_changed.connect(_refresh_keys.unbind(1))
+
+
+## §8э.3: the keys' line by the device of the last input.
+func _refresh_keys() -> void:
+	_keys.text = UiFocus.keys(KEYS)
 
 
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-	var device := INPUT_DEVICE.device_of(event)
-	if device != INPUT_DEVICE.DEVICE_NONE and (device == INPUT_DEVICE.DEVICE_GAMEPAD) != _gamepad:
-		_gamepad = device == INPUT_DEVICE.DEVICE_GAMEPAD
-		_keys.text = UiFocus.keys_for(KEYS, _gamepad)
 	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		back()
@@ -83,7 +83,7 @@ func show_offer(offer: Offer) -> bool:
 	_offer = rest
 	if not visible:
 		_frozen_before = get_tree().paused
-	_keys.text = UiFocus.keys_for(KEYS, _gamepad)
+	_refresh_keys()
 	visible = true
 	get_tree().paused = true
 	(_list.get_child(0) as Control).grab_focus()

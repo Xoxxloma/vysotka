@@ -187,9 +187,12 @@ func test_the_controls_name_the_device_s_keys() -> bool:
 	check(not keys.has("Q"), "§8яу.52 Q under the wheel names nothing: %s" % [keys])
 	check((screen.find_child("Back", true, false) as Button).has_focus(), "the stick's focus on «Назад»")
 	var button := InputEventJoypadButton.new()
-	button.button_index = JOY_BUTTON_START
+	button.button_index = JOY_BUTTON_LEFT_STICK
 	button.pressed = true
-	pause._input(button)
+	Input.parse_input_event(button)
+	await frames(1)
+	button.pressed = false
+	Input.parse_input_event(button)
 	await frames(1)
 	keys = screen.key_names()
 	for key: String in ["X", "RT", "A", "RB"]:

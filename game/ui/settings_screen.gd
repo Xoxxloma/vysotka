@@ -8,8 +8,6 @@ signal closed
 
 ## The pause's inks and plates (§8н.3).
 const PAUSE_KIT := preload("res://ui/pause_kit.gd")
-## §8э.3: the device of an input event (the keys' line follows it).
-const INPUT_DEVICE := preload("res://core/input_device.gd")
 const GROUP := &"settings_screen"
 const AUDIO := &"audio"
 const SCREEN := &"screen"
@@ -60,7 +58,6 @@ var _pages: Dictionary[StringName, Control] = {}
 var _section: StringName = AUDIO
 var _keys: Label
 var _note: Label
-var _gamepad: bool = false
 ## The control of each row by its id (a bus, "Mode", "Shake"...).
 var _controls: Dictionary[String, Control] = {}
 var _bind_rows: Dictionary[StringName, HBoxContainer] = {}
@@ -81,6 +78,7 @@ func _ready() -> void:
 	_build_ui()
 	_root.visible = false
 	Settings.controls_changed.connect(_refresh_binds)
+	Settings.device_changed.connect(_refresh_keys.unbind(1))
 
 
 func _notification(what: int) -> void:
@@ -93,10 +91,6 @@ func _input(event: InputEvent) -> void:
 		return
 	if _warning != null and _warning.is_open():
 		return
-	var device := INPUT_DEVICE.device_of(event)
-	if device != INPUT_DEVICE.DEVICE_NONE and (device == INPUT_DEVICE.DEVICE_GAMEPAD) != _gamepad:
-		_gamepad = device == INPUT_DEVICE.DEVICE_GAMEPAD
-		_refresh_keys()
 	if is_listening():
 		_listen_input(event)
 		return
@@ -172,7 +166,7 @@ func show_section(id: StringName) -> void:
 
 
 ## The control of row `id`: a bus's slider ("Master", "Music", "SFX", "Ambience", "UI"), "Mode", "Resolution",
-## "Vsync", "FpsCap", "Shake", "Flicker", "Glitches", "HitStop", "HealthBars" (§8яд), "CursorSize" (§8яд.5г),
+## "Vsync", "FpsCap", "Shake", "Flicker", "Glitches", "HitStop", "Vibration", "HealthBars" (§8яд), "CursorSize" (§8яд.5г),
 ## "ShowWarning", "Language", "ResetControls", "Back".
 func control(id: String) -> Control:
 	return _controls.get(id)
@@ -251,9 +245,11 @@ func _listen_input(event: InputEvent) -> void:
 	if key != null and (not key.pressed or key.echo):
 		get_viewport().set_input_as_handled()
 		return
-	if key != null and key.physical_keycode == KEY_ESCAPE:
+	# Esc and Start are nobody's to take (the pause's): either lets the cell go as it was.
+	if event.is_action(&"pause"):
 		get_viewport().set_input_as_handled()
-		_stop_listening()
+		if event.is_pressed():
+			_stop_listening()
 		return
 	var take := false
 	if _listen_pad:
@@ -314,6 +310,7 @@ func _refresh_all() -> void:
 	(control("Flicker") as Choice).set_options(_on_off(), 0 if Settings.flicker() else 1)
 	(control("Glitches") as Choice).set_options(PackedStringArray([tr(&"SET_GLITCH_FULL"), tr(&"SET_GLITCH_WEAK"), tr(&"SET_GLITCH_OFF")]), Settings.glitches())
 	(control("HitStop") as Choice).set_options(_on_off(), 0 if Settings.hit_stop() else 1)
+	(control("Vibration") as Choice).set_options(_on_off(), 0 if Settings.vibration() else 1)
 	(control("HealthBars") as Choice).set_options(PackedStringArray([tr(&"SET_HEALTH_BARS_ALWAYS"), tr(&"SET_HEALTH_BARS_HURT"), tr(&"SET_HEALTH_BARS_OFF")]), Settings.health_bars())
 	(control("CursorSize") as Choice).set_options(PackedStringArray([tr(&"SET_CURSOR_SMALL"), tr(&"SET_CURSOR_MEDIUM"), tr(&"SET_CURSOR_LARGE")]), Settings.cursor_size())
 	(control("Hints") as Choice).set_options(_on_off(), 0 if Settings.hints() else 1)
@@ -344,9 +341,9 @@ func _refresh_binds() -> void:
 
 
 func _refresh_keys() -> void:
-	_keys.text = UiFocus.keys_for(&"SET_KEYS", _gamepad)
-	if _section == CONTROLS and not _gamepad:
-		_keys.text += "   ·   " + UiFocus.keys_for(&"SET_CONTROLS_KEYS", _gamepad)
+	_keys.text = UiFocus.keys(&"SET_KEYS")
+	if _section == CONTROLS:
+		_keys.text += "   ·   " + UiFocus.keys(&"SET_CONTROLS_KEYS")
 
 
 func _retext() -> void:
@@ -610,6 +607,10 @@ func _access_page() -> VBoxContainer:
 	var hit_stop := _choice()
 	hit_stop.picked.connect(func(index: int) -> void: Settings.set_hit_stop(index == 0))
 	_row(page, "HitStop", &"SET_HIT_STOP", hit_stop)
+	# §9: the gamepad's rumble - on, off.
+	var vibration := _choice()
+	vibration.picked.connect(func(index: int) -> void: Settings.set_vibration(index == 0))
+	_row(page, "Vibration", &"SET_VIBRATION", vibration)
 	# §8яд: the enemies' bars - always, after a hit, off.
 	var bars := _choice()
 	bars.picked.connect(func(index: int) -> void: Settings.set_health_bars(index))

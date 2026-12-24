@@ -11,8 +11,6 @@ signal quit_requested
 
 ## The pause's inks and plates (§8н.3).
 const PAUSE_KIT := preload("res://ui/pause_kit.gd")
-## §8э.3: the device of an input event (the keys' line follows it).
-const INPUT_DEVICE := preload("res://core/input_device.gd")
 const GROUP := &"main_menu"
 const TITLE_SIZE := 120
 ## The name's top and the buttons' column (base 1600 x 900): the key art's city between them.
@@ -38,7 +36,6 @@ var _root: Control
 var _list: VBoxContainer
 var _question: VBoxContainer
 var _keys: Label
-var _gamepad: bool = false
 ## §8ы.2-3: the save's line under the buttons and its key.
 var _note: Label
 var _note_key: StringName = &""
@@ -53,6 +50,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_ui()
 	_unlock = _unlock_corner()
+	Settings.device_changed.connect(_refresh_keys.unbind(1))
 	show_menu()
 
 
@@ -64,10 +62,6 @@ func _notification(what: int) -> void:
 func _input(event: InputEvent) -> void:
 	if not is_shown():
 		return
-	var device := INPUT_DEVICE.device_of(event)
-	if device != INPUT_DEVICE.DEVICE_NONE and (device == INPUT_DEVICE.DEVICE_GAMEPAD) != _gamepad:
-		_gamepad = device == INPUT_DEVICE.DEVICE_GAMEPAD
-		_keys.text = UiFocus.keys_for(&"MENU_KEYS", _gamepad)
 	if is_confirming() and (event.is_action_pressed(&"ui_cancel") or event.is_action_pressed(&"pause")):
 		get_viewport().set_input_as_handled()
 		cancel_new_game()
@@ -271,9 +265,14 @@ func _retext() -> void:
 	(_question.get_node(^"Ask") as Label).text = tr(&"MENU_NEW_GAME_ASK")
 	(_question.get_node(^"Answers/Yes") as Button).text = tr(&"MENU_NEW_GAME_YES")
 	(_question.get_node(^"Answers/No") as Button).text = tr(&"MENU_NEW_GAME_NO")
-	_keys.text = UiFocus.keys_for(&"MENU_KEYS", _gamepad)
+	_refresh_keys()
 	if _note != null and _note_key != &"":
 		_place_note()
+
+
+## §8э.3: the keys' line by the device of the last input.
+func _refresh_keys() -> void:
+	_keys.text = UiFocus.keys(&"MENU_KEYS")
 
 
 func _build_ui() -> void:

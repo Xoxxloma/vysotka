@@ -131,7 +131,7 @@ func is_holding() -> bool:
 
 ## The line of the ally's purchase on the panel, the key of the device in it.
 func offer_text(ally: BasementAlly) -> String:
-	return ally.offer_text(_gamepad()) if ally != null else ""
+	return ally.offer_text(Settings.is_gamepad()) if ally != null else ""
 
 
 # --- §8н.14: the dialogue -----------------------------------------------------
@@ -403,7 +403,7 @@ func _physics_process(_delta: float) -> void:
 	var items := menu_items(near)
 	if near != _hint_ally or not items.has(menu_focus):
 		menu_focus = MENU_TALK
-	elif near != null and (Input.is_action_just_pressed(&"ui_up") or Input.is_action_just_pressed(&"ui_down")):
+	elif near != null and _menu_turned(player):
 		menu_focus = items[(items.find(menu_focus) + 1) % items.size()]
 	_show_reach(near, player)
 	if not Input.is_action_just_pressed(&"interact") or plate_e:
@@ -513,7 +513,7 @@ func _release() -> void:
 
 func _show_reach(ally: BasementAlly, player: Node3D) -> void:
 	_hint_ally = ally if talking_ally() == null else null
-	var gamepad := _gamepad(player)
+	var gamepad := Settings.is_gamepad()
 	var text := Strings.hint(TALK_HINT, gamepad)
 	# The hint names what E picks in the menu now.
 	if menu_focus != MENU_TALK and _hint_ally != null:
@@ -581,6 +581,10 @@ func _dead(player: Node) -> bool:
 	return health != null and health.is_dead()
 
 
-func _gamepad(player: Node = null) -> bool:
-	var hero := (player if player != null else _hero()) as Hero
-	return hero != null and hero.is_gamepad_mode()
+## The menu turned now: the arrows or the d-pad. The left stick is ui_up / ui_down as well, but a hero who may
+## walk walks by it, and his steps turn nothing.
+func _menu_turned(player: Node3D) -> bool:
+	if not Input.is_action_just_pressed(&"ui_up") and not Input.is_action_just_pressed(&"ui_down"):
+		return false
+	var hero := player as Hero
+	return not Settings.is_gamepad() or hero == null or hero.get_move_input().is_zero_approx()

@@ -88,7 +88,6 @@ var _house_plate: PanelContainer
 var _house_label: Label
 var _controls_label: Label
 var _controller: DrumLive
-var _gamepad: bool = false
 var _room_text: String = ""
 var _wave_text: String = ""
 ## §8к.8: the corners of the health and the dash, of the drum and the psychosis.
@@ -154,6 +153,7 @@ func _ready() -> void:
 	Events.armor_changed.connect(set_armor)
 	# §8н.4: a key bound anew is named at once.
 	Settings.controls_changed.connect(_refresh_controls)
+	Settings.device_changed.connect(_refresh_controls.unbind(1))
 	# §8яд, §8у.13: the boss tells its bar and the Brigade its plan; §8яв.3а: the inspector its mark.
 	Events.boss_bar_changed.connect(set_boss_bar)
 	Events.boss_plan_changed.connect(set_boss_plan)
@@ -456,18 +456,6 @@ func get_controls_text() -> String:
 	return _controls_label.text
 
 
-## The hint names the buttons of a gamepad (true) or the keys (false).
-func set_gamepad(gamepad: bool) -> void:
-	if gamepad == _gamepad:
-		return
-	_gamepad = gamepad
-	_refresh_controls()
-
-
-func is_gamepad() -> bool:
-	return _gamepad
-
-
 ## The hint as the drum stands now: no drum keys without a drum; the loop's
 ## otherwise (§8в); the gamepad's buttons for a gamepad.
 static func controls_text(has_drum: bool, gamepad: bool = false) -> String:
@@ -488,7 +476,7 @@ func _refresh_controls() -> void:
 	if _controls_label == null:
 		return
 	var has_drum := is_instance_valid(_controller) and _controller.is_enabled()
-	_controls_label.text = controls_text(has_drum, _gamepad)
+	_controls_label.text = controls_text(has_drum, Settings.is_gamepad())
 
 
 func _refresh_room_line() -> void:

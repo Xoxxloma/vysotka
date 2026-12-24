@@ -487,7 +487,7 @@ gd-warning | game/drum/augments.gd | 5 | game-developer | step 2
 gd-warning | game/drum/coupling_look.gd | 3 | game-developer | step 2
 gd-warning | game/drum/desync_look.gd | 4 | game-developer | step 2
 gd-warning | game/drum/drum.gd | 2 | game-developer | step 2
-gd-warning | game/drum/drum_controller.gd | 3 | game-developer | step 2
+gd-warning | game/drum/drum_controller.gd | 1 | game-developer | step 2
 gd-warning | game/drum/drum_loop.gd | 4 | game-developer | step 2
 gd-warning | game/drum/drum_turn.gd | 2 | game-developer | step 2
 gd-warning | game/drum/harpoon_look.gd | 2 | game-developer | step 2
@@ -559,7 +559,7 @@ gd-warning | game/env/breakable.gd | 1 | game-developer | step 4
 gd-warning | game/env/breakables.gd | 1 | game-developer | step 4
 gd-warning | game/env/dust_cloud_look.gd | 4 | game-developer | step 4
 gd-warning | game/player/dash_check.gd | 7 | game-developer | step 1
-gd-warning | game/player/player.gd | 7 | game-developer | step 1
+gd-warning | game/player/player.gd | 2 | game-developer | step 1
 gd-warning | game/range.gd | 9 | game-developer | step 5
 gd-warning | game/rooms/arena.gd | 3 | game-developer | step 4
 gd-warning | game/rooms/barrel_blast.gd | 3 | game-developer | step 4
@@ -658,7 +658,7 @@ gd-warning | game/run/run_log_ladder.gd | 6 | game-developer | step 3
 gd-warning | game/run/run_log_profile.gd | 43 | game-developer | step 3
 gd-warning | game/run/run_summary.gd | 20 | game-developer | step 3
 gd-warning | game/run/shelter/basement_ally.gd | 1 | game-developer | step 3
-gd-warning | game/run/shelter/basement_talk.gd | 13 | game-developer | step 3
+gd-warning | game/run/shelter/basement_talk.gd | 11 | game-developer | step 3
 gd-warning | game/run/shelter/resident.gd | 6 | game-developer | step 3
 gd-warning | game/run/shelter/shelter_talks.gd | 23 | game-developer | step 3
 gd-warning | game/run/styles.gd | 9 | game-developer | step 3
@@ -668,7 +668,7 @@ gd-warning | game/run/tier_wave.gd | 2 | game-developer | step 3
 gd-warning | game/run/upgrades.gd | 17 | game-developer | step 3
 gd-warning | game/run/workforce.gd | 1 | game-developer | step 3
 gd-warning | game/story/before_the_job.gd | 6 | game-developer-3 | step 5
-gd-warning | game/story/boss_intro.gd | 4 | game-developer-3 | step 5
+gd-warning | game/story/boss_intro.gd | 3 | game-developer-3 | step 5
 gd-warning | game/story/comic_book.gd | 17 | game-developer-3 | step 5
 gd-warning | game/story/comic_film.gd | 13 | game-developer-3 | step 5
 gd-warning | game/story/comic_player.gd | 30 | game-developer-3 | step 5
@@ -678,7 +678,7 @@ gd-warning | game/story/job_scene.gd | 1 | game-developer-3 | step 5
 gd-warning | game/story/resident_talk.gd | 9 | game-developer-3 | step 5
 gd-warning | game/story/roof_choice.gd | 1 | game-developer-3 | step 5
 gd-warning | game/story/story_director.gd | 3 | game-developer-3 | step 5
-gd-warning | game/story/summary_plate.gd | 14 | game-developer-3 | step 5
+gd-warning | game/story/summary_plate.gd | 5 | game-developer-3 | step 5
 gd-warning | game/tests/boss_case.gd | 2 | game-developer | step 6
 gd-warning | game/tests/qa/qa_base.gd | 13 | game-qa-setup | step 6
 gd-warning | game/tests/qa/qa_colors.gd | 35 | game-qa-setup | step 6
@@ -725,7 +725,7 @@ gd-warning | game/tests/qa/test_qa_charge.gd | 9 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_colors.gd | 16 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_colors_rooms.gd | 8 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_columns27.gd | 2 | game-qa-setup | step 6
-gd-warning | game/tests/qa/test_qa_controls.gd | 13 | game-qa-setup | step 6
+gd-warning | game/tests/qa/test_qa_controls.gd | 11 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_cost.gd | 1 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_count33.gd | 17 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_courier71.gd | 3 | game-qa-setup | step 6
@@ -816,7 +816,7 @@ gd-warning | game/tests/qa/test_qa_office73.gd | 9 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_passives.gd | 18 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_paths8.gd | 20 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_pause19.gd | 14 | game-qa-setup | step 6
-gd-warning | game/tests/qa/test_qa_pause47.gd | 12 | game-qa-setup | step 6
+gd-warning | game/tests/qa/test_qa_pause47.gd | 11 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_perks17.gd | 10 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_perks17_shop.gd | 38 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_place10.gd | 5 | game-qa-setup | step 6
@@ -887,7 +887,7 @@ gd-warning | game/tests/qa/test_qa_trio33.gd | 5 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_trio59.gd | 50 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_trio60.gd | 13 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_trophy21.gd | 3 | game-qa-setup | step 6
-gd-warning | game/tests/qa/test_qa_ui13.gd | 4 | game-qa-setup | step 6
+gd-warning | game/tests/qa/test_qa_ui13.gd | 2 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_upgrades.gd | 27 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_vents10.gd | 3 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_visible.gd | 7 | game-qa-setup | step 6
@@ -1151,8 +1151,7 @@ gd-warning | game/tests/test_palace_rooms105.gd | 7 | game-developer | step 6
 gd-warning | game/tests/test_palace_stage_hazards.gd | 27 | game-developer | step 6
 gd-warning | game/tests/test_paper_ring77.gd | 3 | game-developer | step 6
 gd-warning | game/tests/test_passes21.gd | 10 | game-developer | step 6
-gd-warning | game/tests/test_pause_overlay.gd | 2 | game-developer | step 6
-gd-warning | game/tests/test_pause_screens47.gd | 3 | game-developer | step 6
+gd-warning | game/tests/test_pause_screens47.gd | 2 | game-developer | step 6
 gd-warning | game/tests/test_perk_shop.gd | 12 | game-developer | step 6
 gd-warning | game/tests/test_piano105.gd | 11 | game-developer | step 6
 gd-warning | game/tests/test_place_rooms.gd | 2 | game-developer | step 6
@@ -1335,7 +1334,7 @@ gd-warning | game/ui/drum_widget.gd | 7 | game-developer-3 | step 5
 gd-warning | game/ui/edge_noise.gd | 1 | game-developer-3 | step 5
 gd-warning | game/ui/end_screen.gd | 7 | game-developer-3 | step 5
 gd-warning | game/ui/fight_cursor.gd | 11 | game-developer-3 | step 5
-gd-warning | game/ui/first_hints.gd | 7 | game-developer-3 | step 5
+gd-warning | game/ui/first_hints.gd | 4 | game-developer-3 | step 5
 gd-warning | game/ui/flash_warning.gd | 3 | game-developer-3 | step 5
 gd-warning | game/ui/game_hud.gd | 3 | game-developer-3 | step 5
 gd-warning | game/ui/help_view.gd | 1 | game-developer-3 | step 5
@@ -1354,7 +1353,7 @@ gd-warning | game/ui/psychosis_arc.gd | 2 | game-developer-3 | step 5
 gd-warning | game/ui/psychosis_bar.gd | 3 | game-developer-3 | step 5
 gd-warning | game/ui/rest_choice_screen.gd | 2 | game-developer-3 | step 5
 gd-warning | game/ui/run_cards.gd | 16 | game-developer-3 | step 5
-gd-warning | game/ui/run_overlay.gd | 6 | game-developer-3 | step 5
+gd-warning | game/ui/run_overlay.gd | 5 | game-developer-3 | step 5
 gd-warning | game/ui/run_stats_view.gd | 29 | game-developer-3 | step 5
 gd-warning | game/ui/settings_screen.gd | 5 | game-developer-3 | step 5
 gd-warning | game/ui/talk_panel.gd | 3 | game-developer-3 | step 5
@@ -1834,7 +1833,7 @@ private | game/tests/test_workshop_enemies.gd | 2 | game-developer | step 6
 private | game/ui/chamber_mark.gd | 8 | game-developer-3 | step 5
 private | game/ui/drum_dial_look.gd | 20 | game-developer-3 | step 5
 pub-size | game/autoload/events.gd | 71 | game-developer | step 1
-pub-size | game/autoload/settings.gd | 60 | game-developer | step 1
+pub-size | game/autoload/settings.gd | 59 | game-developer | step 1
 pub-size | game/core/save/meta_store.gd | 59 | game-developer | step 1
 pub-size | game/drum/drum.gd | 35 | game-developer | step 2
 pub-size | game/drum/drum_controller.gd | 57 | game-developer | step 2
@@ -1853,7 +1852,7 @@ pub-size | game/run/tier_plan.gd | 41 | game-developer | step 3
 pub-size | game/run/upgrades.gd | 31 | game-developer | step 3
 pub-size | game/ui/debug_hud.gd | 32 | game-developer-3 | step 5
 pub-size | game/ui/drum_widget.gd | 45 | game-developer-3 | step 5
-pub-size | game/ui/game_hud.gd | 48 | game-developer-3 | step 5
+pub-size | game/ui/game_hud.gd | 46 | game-developer-3 | step 5
 pub-size | game/ui/perk_shop_screen.gd | 37 | game-developer-3 | step 5
 pub-surface | game/art/hero_look.gd | 2 | game-developer-3 | step 1
 pub-surface | game/drum/drum_controller.gd | 4 | game-developer | step 2

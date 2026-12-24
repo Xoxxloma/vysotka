@@ -23,8 +23,6 @@ const TITLE_SEC := 2.0
 ## The note it is (its number, Archive's); set before it enters the tree.
 var note: int = 0
 var _hint: Label3D
-## The hero, for the hint (engineering §11.2: no search of the tree in a tick).
-var _heroes: GroupList
 var _light: OmniLight3D
 var _title: Label3D
 var _age: float = 0.0
@@ -32,7 +30,6 @@ var _age: float = 0.0
 
 func _ready() -> void:
 	add_to_group(Groups.NOTE_PICKUPS)
-	_heroes = GroupList.new(get_tree(), Groups.PLAYER)
 	var paper := StandardMaterial3D.new()
 	paper.albedo_color = PAPER
 	paper.emission_enabled = true
@@ -113,6 +110,4 @@ func _hint_text() -> String:
 	var text := String(TranslationServer.translate(HINT))
 	if text == String(HINT) or text.is_empty():
 		text = HINT_TEXT
-	var player := _heroes.first() as Hero
-	var gamepad := player != null and player.is_gamepad_mode()
-	return Settings.hint(text, gamepad)
+	return Settings.hint(text, Settings.is_gamepad())

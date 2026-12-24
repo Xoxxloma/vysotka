@@ -6,7 +6,6 @@ class_name ChamberReorderScreen
 extends OfferScreen
 
 ## §8э.3: the device of an input event (the keys' line follows it).
-const INPUT_DEVICE := preload("res://core/input_device.gd")
 const GROUP := &"chamber_reorder"
 const TITLE := &"REORDER_TITLE"
 const SUBTITLE := &"REORDER_SUBTITLE"
@@ -37,7 +36,6 @@ var _offer: REORDER_OFFER
 var _cursor: int = -1
 var _picked: int = -1
 var _frozen_before: bool = false
-var _gamepad: bool = false
 var _circle: Circle
 var _keys: Label
 var _names: Array[Label] = []
@@ -69,15 +67,12 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	visible = false
 	_build_ui()
+	Settings.device_changed.connect(_refresh_keys.unbind(1))
 
 
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-	var device := INPUT_DEVICE.device_of(event)
-	if device != INPUT_DEVICE.DEVICE_NONE and (device == INPUT_DEVICE.DEVICE_GAMEPAD) != _gamepad:
-		_gamepad = device == INPUT_DEVICE.DEVICE_GAMEPAD
-		_refresh_keys()
 	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		back()
@@ -307,10 +302,7 @@ func _step_cursor(step: int) -> void:
 
 func _refresh_keys() -> void:
 	var count := _drum.chamber_count() if _drum != null else Drum.CHAMBERS
-	if _gamepad:
-		_keys.text = UiFocus.with_count(UiFocus.keys_for(KEYS_PICKED if _picked >= 0 else KEYS, true), count)
-	else:
-		_keys.text = UiFocus.with_count(UiFocus.keys_for(KEYS_PICKED if _picked >= 0 else KEYS, false), count)
+	_keys.text = UiFocus.with_count(UiFocus.keys(KEYS_PICKED if _picked >= 0 else KEYS), count)
 
 
 func _layout_names() -> void:

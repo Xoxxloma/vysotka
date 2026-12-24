@@ -3,6 +3,7 @@
 class_name WeaponBase
 extends Node3D
 
+const INPUT_DEVICE := preload("res://core/input_device.gd")
 ## World height attacks are cast at: the middle of a standing actor (floor is y = 0).
 const ATTACK_HEIGHT := 1.0
 ## §8г.15: a swing's arc is a thin edge at its reach (a filled fan hid the hit's flash), this wide,
@@ -27,6 +28,13 @@ var enabled: bool = true:
 			_cancel()
 
 var _buffer_left: float = 0.0
+## The physics frame the tree unpaused on: the press that shut a screen is no blow (§8э.1).
+var _unpaused_at: int = -1
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_UNPAUSED:
+		_unpaused_at = Engine.get_physics_frames()
 
 
 func _ready() -> void:
@@ -39,7 +47,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_advance(delta)
-	if Input.is_action_just_pressed(_action()) and not _pointer_on_interface():
+	if INPUT_DEVICE.pressed_in_world(_action(), _unpaused_at) and not _pointer_on_interface():
 		press()
 	if not owner_in_control():
 		_buffer_left = 0.0

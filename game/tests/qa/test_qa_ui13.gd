@@ -64,7 +64,7 @@ func test_the_hints_name_no_grab_and_no_misfire_share() -> bool:
 			# L3: a button of the pad that does nothing in a fight.
 			await press_pad(JOY_BUTTON_LEFT_STICK)
 			await frames(2)
-		check_eq(overlay.hud.is_gamepad(), pad, "control: the HUD names %s" % device)
+		check_eq(Settings.is_gamepad(), pad, "control: in hand - %s" % device)
 		check(overlay.hud.is_controls_hint_visible(), "control: the hint is up in room 1·1")
 		_judge("\n".join(visible_texts(main)), pad, "the HUD, %s" % device)
 		if pad:

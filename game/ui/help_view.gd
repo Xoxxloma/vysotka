@@ -19,7 +19,6 @@ var _list: VBoxContainer
 var _heading: Label
 var _text: Label
 var _picked: int = 0
-var _gamepad: bool = false
 
 
 ## The view `height` px tall (its list scrolls within it).
@@ -31,10 +30,7 @@ func _init(height: float = 520.0) -> void:
 
 
 func _ready() -> void:
-	_gamepad = Settings.is_gamepad()
-	Settings.device_changed.connect(func(gamepad: bool) -> void:
-		_gamepad = gamepad
-		pick(_picked))
+	Settings.device_changed.connect(func(_gamepad: bool) -> void: pick(_picked))
 	pick(0)
 
 
@@ -48,7 +44,7 @@ static func text_key(id: StringName) -> StringName:
 
 ## The words of section `id` as shown (its keys by the device now).
 func words_of(id: StringName) -> String:
-	return Settings.hint(Strings.of(text_key(id)), _gamepad)
+	return Settings.hint(Strings.of(text_key(id)), Settings.is_gamepad())
 
 
 ## Section `index` shown: its title lit in the list, its text on the right.

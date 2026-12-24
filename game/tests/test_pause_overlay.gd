@@ -123,13 +123,14 @@ func test_pause_names_the_gamepad_buttons() -> bool:
 	var overlay := PauseOverlay.new()
 	add_node(overlay)
 	overlay.set_paused(true)
-	check(not overlay.is_gamepad(), "the keys at first")
+	check(not Settings.is_gamepad(), "the keys at first")
 	check(overlay.get_controls_text().contains("ЛКМ — удар"), "the keys are named")
 	var button := InputEventJoypadButton.new()
-	button.button_index = JOY_BUTTON_START
+	button.button_index = JOY_BUTTON_LEFT_STICK
 	button.pressed = true
-	overlay._input(button)
-	check(overlay.is_gamepad(), "a button of the gamepad")
+	Input.parse_input_event(button)
+	await frames(1)
+	check(Settings.is_gamepad(), "a button of the gamepad")
 	var text := overlay.get_controls_text()
 	# The loop's buttons (§8д.20 with §8ящ: RT the strong strike, RB the shot; §8яу.52: LB nothing).
 	for key: String in ["левый стик — движение", "правый стик — прицел", "X — удар", "RT — сильный удар", "A — рывок",
@@ -140,8 +141,14 @@ func test_pause_names_the_gamepad_buttons() -> bool:
 	var key := InputEventKey.new()
 	key.physical_keycode = KEY_A
 	key.pressed = true
-	overlay._input(key)
-	check(not overlay.is_gamepad() and overlay.get_controls_text().contains("ЛКМ — удар"), "a key: the keys again")
+	Input.parse_input_event(key)
+	await frames(1)
+	check(not Settings.is_gamepad() and overlay.get_controls_text().contains("ЛКМ — удар"), "a key: the keys again")
+	button.pressed = false
+	key.pressed = false
+	Input.parse_input_event(button)
+	Input.parse_input_event(key)
+	await frames(1)
 	overlay.set_paused(false)
 	Tuning.set_value(&"drum/enabled", Tuning.default_of(&"drum/enabled"))
 	return true
