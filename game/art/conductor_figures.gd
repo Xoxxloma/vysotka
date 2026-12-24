@@ -67,7 +67,7 @@ const WIDER: Dictionary[int, float] = {1: 1.0, 2: 1.05, 3: 1.1}
 const PODIUM := 1.1
 const WALK := 0.85
 ## The share of a bar a figure flows into the next in; the setting off of a hand after the one before it (s).
-const FLOW := 0.62
+const FLOW := 0.435
 const LAG := 0.07
 
 var phase: int = 1
