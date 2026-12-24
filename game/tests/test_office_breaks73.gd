@@ -57,7 +57,7 @@ func test_the_kadrovik_s_hall_keeps_its() -> bool:
 	return true
 
 
-## The old furniture only: the author's word of 25 Dec (task 117, more things and groups) goes before 73.3's quarter.
+## Counts the old furniture only: the groups of hall_sets.gd are set on top of it.
 func test_a_quarter_fewer_things() -> bool:
 	var before := 0
 	var now := 0
@@ -76,7 +76,8 @@ func _groups(layout: RoomLayout) -> int:
 	var names: Dictionary[StringName, bool] = {}
 	for id: StringName in HALL_SETS.SETS:
 		for kit: Array in HALL_SETS.SETS[id]:
-			names[StringName(PropScale.KIT_PREFIX + String(kit[0]))] = true
+			var kit_id: StringName = kit[0]
+			names[StringName(PropScale.KIT_PREFIX + kit_id)] = true
 	return layout.obstacle_kinds.filter(func(kind: StringName) -> bool: return names.has(kind)).size()
 
 

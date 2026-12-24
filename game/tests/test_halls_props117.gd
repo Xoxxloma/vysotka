@@ -66,7 +66,9 @@ func test_every_place_has_groups_of_its_own() -> bool:
 		var want := GROUPS_CORRIDOR if CORRIDORS.has(id) else GROUPS_HALL
 		check(groups.size() >= want, "%s: %d groups (want %d): %s" % [id, groups.size(), want, groups])
 		for group in groups:
-			rooms.get_or_add(group, []).append(id)
+			if not rooms.has(group):
+				rooms[group] = []
+			rooms[group].append(id)
 	for group in rooms:
 		check(rooms[group].size() <= GROUP_ROOMS, "%s stands in %s (want %d rooms at most)" % [group, rooms[group], GROUP_ROOMS])
 	return true
