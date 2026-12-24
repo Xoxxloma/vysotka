@@ -13,3 +13,8 @@ func _init() -> void:
 func cast(shot: Shot) -> void:
 	shot.health.heal(shot.tune(&"mod/stim_heal", TUNING[&"mod/stim_heal"]))
 	shot.traces.self_ring(shot.from())
+
+
+## His health full: nothing to heal.
+func changes_nothing(shot: Shot) -> bool:
+	return shot.health.hp >= shot.health.max_hp - 0.001

@@ -67,8 +67,6 @@ const ATTACK_BY_HAZARD: Dictionary[StringName, String] = {
 const GLITCH_NAMES: Array[String] = ["full", "weak", "off"]
 ## Door kinds that are a choice of the player (Events.door_taken).
 const CHOICE_DOORS: Array[StringName] = [&"fight", &"rest"]
-const STIM := &"stim"
-const CASING := &"casing"
 ## «Ярость» on the hero (kills_under_rage: ModuleEffects.acting).
 const RAGE := &"rage"
 const FISTS_PATH := ^"WeaponMount/Fists"
@@ -940,19 +938,10 @@ static func misfire_reason(result: ShotResult) -> String:
 	return "tax"
 
 
-## A module that would change nothing if it went off now: the stim at full
-## health, the casing with its charges full.
-func useless_now(module: StringName) -> bool:
-	match module:
-		STIM:
-			return is_instance_valid(hero_health) and hero_health.hp >= hero_health.max_hp - 0.001
-		CASING:
-			var hero := player_node as Hero if is_instance_valid(player_node) else null
-			if hero == null:
-				return false
-			var full := Tuning.f(&"mod/casing_hits", ModuleEffects.TUNING[&"mod/casing_hits"])
-			return hero.get_casing() >= roundi(full)
-	return false
+## A module that would change nothing if it went off now (its chamber `overclocked`): the stim at full health, the
+## casing with as many charges as its shot gives (its level, its overclock) - each effect's own (ModuleEffect).
+func useless_now(module: StringName, overclocked: bool) -> bool:
+	return is_instance_valid(_effects) and _effects.changes_nothing(module, overclocked)
 
 
 func _raging() -> bool:

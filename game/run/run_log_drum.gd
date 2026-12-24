@@ -88,8 +88,8 @@ func on_drum_fired(result: ShotResult) -> void:
 		"targets": {},
 		"damage": 0.0,
 		"kills": 0,
-		# Fired before the module acts: a stim at full health, a casing already full.
-		"useless_at_cast": outcome == Drum.OUT_MODULE and l.useless_now(module),
+		# Fired before the module acts: a stim at full health, a casing already full (§8яу.33).
+		"useless_at_cast": outcome == Drum.OUT_MODULE and l.useless_now(module, result.overclocked),
 	})
 	if outcome == Drum.OUT_MODULE:
 		_last_shot_of[module] = shots.size() - 1

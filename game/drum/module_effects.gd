@@ -16,7 +16,6 @@ signal core_blasted(at: Vector3)
 ## The one place where the defaults of the module keys live.
 const TUNING: Dictionary[StringName, float] = {
 	&"mod/chain_damage": 35.0,
-	&"mod/casing_hits": 2.0,
 	## Rules §8яб.6-7а: the throws' aim point (throw_point) - the mouse no farther than throw_reach; the stick: the
 	## nearest group in its cone, throw_pad_reach without one. What is thrown: its effect's (drum/effects/).
 	&"mod/throw_reach": 10.0,
@@ -207,6 +206,16 @@ func reset_history() -> void:
 func acting(id: StringName) -> bool:
 	var effect := effect_of(id)
 	return effect != null and effect.is_on()
+
+
+## Module `id` fired now (its chamber `overclocked`) would change nothing on the hero (ModuleEffect.changes_nothing,
+## §8яу.33: the run's log's shot wasted as it is cast); a dead hero's shot - false.
+func changes_nothing(id: StringName, overclocked: bool) -> bool:
+	if not _player_alive():
+		return false
+	var shot := _shot(id)
+	shot.overclocked = overclocked and not ModuleDb.always_overclocked(id)
+	return _effect(id).changes_nothing(shot)
 
 
 ## The effect of module `id` this hero has (ModuleEffect: its own state - a rage's time, a rewind's history);

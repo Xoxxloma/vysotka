@@ -115,6 +115,12 @@ func watch(_shot: Shot) -> void:
 	pass
 
 
+## A shot of it now would change nothing on the hero (§8яу.33: the run's log's shot wasted as it is cast) - `shot`
+## as its cast would be built (its level's knobs, its chamber overclocked or not).
+func changes_nothing(_shot: Shot) -> bool:
+	return false
+
+
 ## What it does on the hero still lasts (a rage on him; the run's log asks).
 func is_on() -> bool:
 	return false

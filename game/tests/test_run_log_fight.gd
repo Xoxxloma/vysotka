@@ -467,6 +467,46 @@ func test_arson_and_rage_count_over_their_time() -> bool:
 	return true
 
 
+## §8яу.33 with §8яу.56: «Панцирь» is wasted as it is cast only when his charges are as many as the
+## shot gives - its level's (module/casing/hits_l2) and an overclocked chamber's ×overclock/duration, not the old
+## drum's two. The game's drum and its effects (Stage.add_drum) under the log.
+func test_a_casing_is_wasted_only_when_full_by_its_level() -> bool:
+	_stage()
+	_director.begin(777)
+	var holder := add_node(Node.new())
+	var rig := Stage.add_drum(holder, _player, func() -> RunState: return _director.run)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 777
+	rig.drum.setup(rng)
+	rig.drum.combat_active = true
+	_log.setup(_director, rig.drum, _player, _waves, rig.effects)
+	_director.enter(1, 1, &"fight")
+	LoopDrum.lay(rig.drum, [&"casing"] as Array[StringName])
+	while rig.drum.drum.level_of(&"casing") < 2:
+		check(rig.drum.drum.raise_level(&"casing", 3), "control: «Панцирь» a level up")
+	Events.drum_changed.emit()
+	var full := roundi(Tuning.f(&"module/casing/hits", ModuleDb.PRESET_TUNING[&"module/casing/hits"]))
+	check(full > 2, "control: level 2 gives more than the old two charges: %d" % full)
+	# Its shots as the log sees them before the module acts (the charges stay as set).
+	_casing_shot(full - 1, false)
+	_casing_shot(full, false)
+	_casing_shot(full, true)
+	var shots: Array = _log.room_record(false).get("shots", [])
+	check_eq(shots.size(), 3, "control: three shots")
+	if shots.size() == 3:
+		check_eq((shots[0] as Dictionary).get("wasted"), false, "§8яу.33 %d charges of level 2's %d: the shot tops them up" % [full - 1, full])
+		check_eq((shots[1] as Dictionary).get("wasted"), true, "%d of %d: full, wasted" % [full, full])
+		check_eq((shots[2] as Dictionary).get("wasted"), false, "§8яу.3 overclocked it gives more than %d: not wasted" % full)
+	_finish()
+	return true
+
+
+## «Панцирь» fired from chamber 1 (`overclocked` or not) with `charges` on him, as the log sees the shot.
+func _casing_shot(charges: int, overclocked: bool) -> void:
+	_player.set_casing(charges)
+	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MODULE, "module": &"casing", "chamber": 0, "overclocked": overclocked}))
+
+
 func test_ready_time_with_no_shot_is_unused() -> bool:
 	_stage()
 	_begin()
