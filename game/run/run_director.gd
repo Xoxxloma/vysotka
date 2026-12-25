@@ -504,9 +504,9 @@ func head_start_ids() -> Array[StringName]:
 	return services.purchases.head_start.duplicate()
 
 
-## «Переброс» (§8л): rerolls of the choice of an upgrade left this run.
+## «Переброс» (§8л): rerolls of the choice of an upgrade left this run, the open choice's free ones (§8яь.3) with them.
 func rerolls_left() -> int:
-	return maxi(MetaPerks.steps_acting(&"reroll") - services.purchases.rerolls_used, 0)
+	return maxi(MetaPerks.steps_acting(&"reroll") - services.purchases.rerolls_used, 0) + services.purchases.rerolls_free
 
 
 func is_rest_room() -> bool:

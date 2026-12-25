@@ -51,6 +51,9 @@ var run_perks: Array[StringName] = []
 var _meta_laid: bool = false
 var head_start: Array[StringName] = []
 var rerolls_used: int = 0
+## The free ones of the choice open now (§8яь.3), spent before the run's own; those spent this run.
+var rerolls_free: int = 0
+var _free_spent: int = 0
 var _swaps_used: int = 0
 ## The moonshiner's swap open in this room of this tier ("" none); the
 ## level the card a swap draws comes at (0: no swap's choice open) and its cards.
@@ -77,6 +80,8 @@ func new_run() -> void:
 	run_perks.clear()
 	head_start.clear()
 	rerolls_used = 0
+	rerolls_free = 0
+	_free_spent = 0
 	_swaps_used = 0
 
 
@@ -225,7 +230,7 @@ func _debug_augment(rng: RandomNumberGenerator) -> StringName:
 	return ModuleDb.NONE
 
 
-## «Перебросить» on the choice of an upgrade open now: three new cards, not
+## «Перебросить» on the choice of an upgrade open now: as many new cards, not
 ## those on it (fewer when fewer are left; false - nothing changes - without a
 ## reroll left, outside the choice or with nothing else to draw). The new cards
 ## are offered by the choice's service, as the first ones were.
@@ -233,10 +238,14 @@ func reroll_upgrades() -> bool:
 	var before := port.offered_upgrades()
 	if port.live.state != PurchasesPort.LIVE.State.CHOOSE or before.is_empty() or port.rerolls_left() <= 0:
 		return false
-	var ids := Styles.draw_upgrades(port.live.run, port.live.run.rng(STREAM_REROLL + rerolls_used), run_perks, before)
+	var ids := Styles.draw_upgrades(port.live.run, port.live.run.rng(STREAM_REROLL + rerolls_used + _free_spent), run_perks, before, maxi(before.size(), Upgrades.choice_size()))
 	if ids.is_empty():
 		return false
-	rerolls_used += 1
+	if rerolls_free > 0:
+		rerolls_free -= 1
+		_free_spent += 1
+	else:
+		rerolls_used += 1
 	port.offer_upgrades(ids)
 	port.roll_levels(ids)
 	upgrades_rerolled.emit(before, ids.duplicate(), port.rerolls_left())

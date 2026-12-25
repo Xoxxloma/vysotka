@@ -243,6 +243,7 @@ func _link_giving() -> void:
 	rewards_port.on_run_perks = func() -> Array[StringName]: return purchases_part.run_perks
 	rewards_port.on_run_pool = func() -> Array[StringName]: return purchases_part.run_pool
 	rewards_port.on_rerolls_used = func() -> int: return purchases_part.rerolls_used
+	rewards_port.on_give_free_rerolls = func(count: int) -> void: purchases_part.rerolls_free = count
 	rewards_port.on_drop_point = purchases.drop_point
 	rewards_port.on_chambers_held = _chambers_held
 	rewards_port.on_reroll_upgrades = purchases.reroll_upgrades

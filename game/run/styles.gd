@@ -182,14 +182,15 @@ static func held_back(run: RunState, _gift: bool = false) -> Array[StringName]:
 
 ## A choice of upgrades in `run` by `rng` (Upgrades.draw with all the styles have):
 ## the teacher's perks `perks` and the open crossings in the bag, the leading
-## style's places, a due crossing's place (marked shown), `exclude` and held_back out.
-static func draw_upgrades(run: RunState, rng: RandomNumberGenerator, perks: Array[StringName] = [], exclude: Array[StringName] = []) -> Array[StringName]:
+## style's places, a due crossing's place (marked shown), `exclude` and held_back out; `count` cards, 0 - a choice's
+## (Upgrades.choice_size).
+static func draw_upgrades(run: RunState, rng: RandomNumberGenerator, perks: Array[StringName] = [], exclude: Array[StringName] = [], count: int = 0) -> Array[StringName]:
 	var extras: Array[StringName] = perks.duplicate()
 	extras.append_array(open_crossings(run))
 	var due := crossing_due(run)
 	var out := exclude.duplicate()
 	out.append_array(held_back(run))
-	var ids := Upgrades.draw(run.upgrades, rng, extras, out, leading(run), due)
+	var ids := Upgrades.draw(run.upgrades, rng, extras, out, leading(run), due, count)
 	if due != &"" and ids.has(due):
 		run.crossings_shown.append(due)
 	return ids

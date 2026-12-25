@@ -19,6 +19,8 @@ const TUNING: Dictionary[StringName, float] = {
 const SOURCE := &"upgrades"
 ## The cards of a choice.
 const CHOICE := 3
+## The most cards the choice's screen has room for.
+const CHOICE_MOST := 4
 const DRUM_KEY := &"drum/cooldown"
 const EPS := 0.0001
 ## A factor upgrade/power brings under 1 (Knob.CARD_DOWN) never under this.
@@ -264,7 +266,7 @@ static func choice_size() -> int:
 	return CHOICE + (1 if MetaPerks.steps_acting(&"choice_four") > 0 else 0)
 
 
-## choice_size() different upgrades of candidates(taken, teacher_perks), drawn by
+## `count` (0 - choice_size()) different upgrades of candidates(taken, teacher_perks), drawn by
 ## `rng`; fewer when fewer are left. Those in `exclude` not drawn (the reroll's
 ## cards before, §8л). Rules §8яс.4: `leading` (Styles.leading: &"" off or before the
 ## first card of a style) - one card of it first while the bag holds one, the rest
@@ -273,7 +275,8 @@ static func choice_size() -> int:
 ## Styles.draw_upgrades). §8яс.25: no card beside one that covers it
 ## (covers()) - each card drawn takes those out of the bag, another comes in their
 ## stead; the due crossing goes first, so what it covers never comes.
-static func draw(taken: Dictionary, rng: RandomNumberGenerator, teacher_perks: Array[StringName] = [], exclude: Array[StringName] = [], leading: StringName = &"", due: StringName = &"") -> Array[StringName]:
+static func draw(taken: Dictionary, rng: RandomNumberGenerator, teacher_perks: Array[StringName] = [], exclude: Array[StringName] = [], leading: StringName = &"", due: StringName = &"", count: int = 0) -> Array[StringName]:
+	var size := count if count > 0 else choice_size()
 	var bag := candidates(taken, teacher_perks)
 	for id in exclude:
 		bag.erase(id)
@@ -290,7 +293,7 @@ static func draw(taken: Dictionary, rng: RandomNumberGenerator, teacher_perks: A
 	if crossing:
 		placed.append(due)
 	var out: Array[StringName] = []
-	while out.size() < choice_size() - placed.size() and not bag.is_empty():
+	while out.size() < size - placed.size() and not bag.is_empty():
 		var id: StringName = bag.pop_at(rng.randi_range(0, bag.size() - 1))
 		_part(bag, id, known)
 		out.append(id)

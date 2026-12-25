@@ -350,14 +350,16 @@ static func seen(layout: RoomLayout, point: Vector2) -> bool:
 func on_upgrade_pickup_taken(pickup: UpgradePickup) -> void:
 	if port.live.state != RewardsPort.LIVE.State.CLEARED or not _upgrade_pickups.has(pickup):
 		return
+	# §8яь.3: where the tier brings no card at a higher level, a risky room pays by more cards.
+	var size := Upgrades.choice_size() + (Upgrades.LEVELS.risk_cards(port.live.run) if risky_room() else 0)
 	# Rules §8л.12: the teacher's perks of the run's pool join the draw.
-	var ids := Styles.draw_upgrades(port.live.run, port.live.run.rng(RunState.STREAM_UPGRADE + next_upgrade_draw()), port.run_perks())
+	var ids := Styles.draw_upgrades(port.live.run, port.live.run.rng(RunState.STREAM_UPGRADE + next_upgrade_draw()), port.run_perks(), [], mini(size, Upgrades.CHOICE_MOST))
 	if ids.is_empty():
 		_upgrade_pickups.erase(pickup)
 		pickup.queue_free()
 		return
 	roll_levels(ids)
-	open_upgrade_choice(ids, pickup)
+	open_upgrade_choice(ids, pickup, maxi(size - Upgrades.CHOICE_MOST, 0))
 
 
 ## The player leaves the room: the upgrades not taken are gone.
@@ -668,7 +670,9 @@ func new_room() -> void:
 
 ## Rules §8б.13: the choice of upgrades `ids` opened, the game standing still (CHOOSE); `pickup` the card that opened
 ## it (gone once one is taken), null for a deal's or a swap's. Its levels are set before (roll_levels, a swap's own).
-func open_upgrade_choice(ids: Array[StringName], pickup: UpgradePickup = null) -> void:
+## `free` rerolls are this choice's alone (§8яь.3: the cards the screen has no room for).
+func open_upgrade_choice(ids: Array[StringName], pickup: UpgradePickup = null, free: int = 0) -> void:
+	port.give_free_rerolls(free)
 	_choosing = pickup
 	_upgrade_offer = ids
 	port.to_state(RewardsPort.LIVE.State.CHOOSE)

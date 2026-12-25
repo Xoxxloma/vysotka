@@ -12,6 +12,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"level/risk_step": 1.0,
 	## The first tier's choices bring no card higher (TierDef.card_cap): a taken one comes no more, nothing raises it.
 	&"level/tier1_cap": 1.0,
+	## The cards more a risky room's choice has there: no level to give (TierDef.risk_cards).
+	&"level/tier1_risk_cards": 1.0,
 	## The fists' damage the cards add for good («Карепин»; «Неваляшка»'s stand adds none) -
 	## at most this share (the game's, the power in it). The psychosis' own is psy/fists_max.
 	&"upgrade/fists_max": 0.7,
@@ -74,8 +76,20 @@ static func crossings_open(at: int = -1) -> bool:
 static func tier_cap(run: RunState) -> int:
 	if run == null:
 		return TOP
-	var knob := Tiers.def(maxi(run.level, Tiers.start_tier())).card_cap
+	var knob := _tier(run).card_cap
 	return clampi(roundi(tuned(knob)), 1, TOP) if knob != &"" else TOP
+
+
+## §8яь.3: the cards more a risky room's choice has in `run`'s tier (its TierDef.risk_cards; 0 where it has none).
+static func risk_cards(run: RunState) -> int:
+	if run == null:
+		return 0
+	var knob := _tier(run).risk_cards
+	return maxi(roundi(tuned(knob)), 0) if knob != &"" else 0
+
+
+static func _tier(run: RunState) -> TierDef:
+	return Tiers.def(maxi(run.level, Tiers.start_tier()))
 
 
 ## The level card `id` held at `held` (0 new) comes at in a choice - one up and

@@ -30,6 +30,7 @@ var on_drop_point: Callable
 var on_chambers_held: Callable
 var on_reroll_upgrades: Callable
 var on_rerolls_left: Callable
+var on_give_free_rerolls: Callable
 var on_house_guard: Callable
 
 
@@ -115,6 +116,11 @@ func chambers_held() -> Array[int]:
 ## «Перебросить» on the choice of an upgrade open now (§8л): three new cards on it; false - nothing changed.
 func reroll_upgrades() -> bool:
 	return on_reroll_upgrades.call()
+
+
+## The choice of an upgrade opened now has `count` rerolls for nothing, the one before none.
+func give_free_rerolls(count: int) -> void:
+	on_give_free_rerolls.call(count)
 
 
 ## «Переброс» (§8л): rerolls of the choice of an upgrade left this run.
