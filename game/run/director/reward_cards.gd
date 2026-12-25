@@ -40,15 +40,10 @@ static func augments(run: RunState, drum: Drum, ids: Array[StringName], hot: Arr
 	var shown: Array[Dictionary] = []
 	var trophies := false
 	for id: StringName in ids:
-		var def := ModuleDb.get_def(id)
-		var passive := def != null and def.passive
-		var card := {
-			"id": id, "kind": CardKind.PASSIVE if passive else CardKind.ACTIVE,
-			"title": def.title if def != null else String(id), "line": LINES.augment_line(id),
-			"guard": guard_line(id, guard),
-			"overclocked": hot.has(id),
-		}
-		LINES.card_level(card, drum, id)
+		var card := {}
+		LINES.offered_card(card, drum, id)
+		card["guard"] = guard_line(id, guard)
+		card["overclocked"] = hot.has(id)
 		if ModuleDb.is_trophy(id):
 			trophies = true
 			card["kind"] = CardKind.ELITE

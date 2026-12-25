@@ -76,9 +76,10 @@ func test_the_chip_keeper_takes_a_module_for_a_level() -> bool:
 	for card in _offer.cards:
 		var id: StringName = card["id"]
 		check_eq([card["level_from"], card["level"]], [drum.level_of(id), drum.level_of(id)], "%s as it stands" % id)
+		check_eq(card["place"], ids.find(id) + 1, "%s: the chamber it stands in" % id)
 	check(_offer.choose(active), "one given")
 	check_eq(_offer.options(), [first, passive] as Array[StringName], "then one of the others to raise")
-	check(_offer.cards.all(func(card: Dictionary) -> bool: return card["level_from"] == 1 and card["level"] == 2), "each with its rise")
+	check(_offer.cards.all(func(card: Dictionary) -> bool: return card["level_from"] == 1 and card["level"] == 2 and card["place"] == ids.find(card["id"]) + 1), "each with its rise and its chamber")
 	check_eq(_held(), before, "nothing gone before the second choice")
 	var deal := _pick(passive)
 	check_eq(_held(), [[first, 1], [ModuleDb.NONE, 0], [passive, 2]] + before.slice(3), "the given one's chamber empty, the other a level up")

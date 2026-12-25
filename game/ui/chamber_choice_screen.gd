@@ -26,6 +26,14 @@ const COLOR_ALLOWED := Color(1.0, 1.0, 1.0)
 ## The HUD dial's chamber, drawn large.
 const DialChamber := preload("res://ui/dial_chamber.gd")
 const CHAMBER_OFFER := preload("res://run/director/chamber_offer.gd")
+## The modules in words by the circle; the room between the two (the circle's names reach over its side).
+const MODULE_ROWS := preload("res://ui/module_rows.gd")
+const LINES := preload("res://drum/module_lines.gd")
+const SIDE_GAP := 70
+const WORDS_GAP := 18
+## The tags of the module being put in and of the one its place is taken from.
+const TAKE := &"CHAMBER_TAKE"
+const GIVE := &"CHAMBER_GIVE"
 
 ## The offer shown (null while shut).
 var _offer: CHAMBER_OFFER
@@ -39,6 +47,9 @@ var _title: Label
 var _note: Label
 var _keys: Label
 var _names: Array[Label] = []
+## The drum's modules in words, the one being put in over them.
+var _rows: MODULE_ROWS
+var _taken: VBoxContainer
 
 
 ## The circle itself, drawn: the frames, the rings of the allowed, the dim of the rest.
@@ -57,6 +68,8 @@ class Circle:
 			if chamber >= 0:
 				accept_event()
 				screen.choose(chamber)
+		elif event is InputEventMouseMotion:
+			screen.point_at(screen.chamber_at((event as InputEventMouseMotion).position))
 
 
 ## §8э.3: the keys' line by the device of the last input.
@@ -124,11 +137,7 @@ func show_offer(offer: Offer) -> bool:
 	return true
 
 
-## The circle hides nothing under it (the HUD stays seen); the world's words are hidden for its choice.
-func covers() -> bool:
-	return false
-
-
+## The world's words are hidden for its choice; the HUD too (covers): its own drum would lie under the circle.
 func mutes_world() -> bool:
 	return true
 
@@ -159,9 +168,16 @@ func _open(id: StringName, drum: Drum, allowed: Array[int], can_back: bool, scra
 		_names[chamber].visible = chamber < drum.chamber_count()
 		if chamber < drum.chamber_count():
 			_names[chamber].text = name_of(chamber)
+	for child in _taken.get_children():
+		_taken.remove_child(child)
+		child.queue_free()
+	var card := {}
+	LINES.offered_card(card, drum, id)
+	_taken.add_child(MODULE_ROWS.alone(card, Strings.of(TAKE)))
+	_rows.show_drum(drum)
 	visible = true
 	_layout_names()
-	_circle.queue_redraw()
+	_light()
 
 
 ## Shuts the screen; its offer stays as it is (unanswered).
@@ -217,6 +233,10 @@ func get_text() -> String:
 	for label in _names:
 		if label.visible:
 			parts.append(label.text)
+	for row in _taken.get_children():
+		parts.append((row as MODULE_ROWS.Row).said())
+	for chamber in _names.size():
+		parts.append(_rows.said(chamber))
 	return "\n".join(parts)
 
 
@@ -274,6 +294,20 @@ func _step_selection(step: int) -> void:
 		return
 	var at := _allowed.find(_selected)
 	_selected = _allowed[posmod(at + step, _allowed.size())]
+	_light()
+
+
+## The mouse over `chamber`, on the circle or its row: selected where the module may go, as the stick selects it.
+func point_at(chamber: int) -> void:
+	if visible and _allowed.has(chamber) and chamber != _selected:
+		_selected = chamber
+		_light()
+
+
+## The selected chamber on the circle and its row, tagged when its module goes.
+func _light() -> void:
+	var goes := _drum != null and _selected >= 0 and _drum.module_at(_selected) != ModuleDb.NONE
+	_rows.light(_selected, -1, Strings.of(GIVE) if goes else "", _allowed)
 	_circle.queue_redraw()
 
 
@@ -294,6 +328,10 @@ func _layout_names() -> void:
 
 func _build_ui() -> void:
 	var centre := UiStyle.modal_centre(self)
+	var sides := HBoxContainer.new()
+	sides.name = "Sides"
+	sides.add_theme_constant_override(&"separation", SIDE_GAP)
+	sides.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var column := VBoxContainer.new()
 	column.name = "Column"
 	column.add_theme_constant_override(&"separation", 14)
@@ -313,7 +351,23 @@ func _build_ui() -> void:
 	var side := (CIRCLE_RADIUS + CHAMBER_RADIUS + 70.0) * 2.0
 	_circle.custom_minimum_size = Vector2(side, side)
 	_circle.mouse_filter = Control.MOUSE_FILTER_STOP
-	column.add_child(_circle)
+	column.add_child(sides)
+	sides.add_child(_circle)
+	var words := VBoxContainer.new()
+	words.name = "Words"
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	words.add_theme_constant_override(&"separation", WORDS_GAP)
+	sides.add_child(words)
+	_taken = VBoxContainer.new()
+	_taken.name = "Taken"
+	_taken.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	words.add_child(_taken)
+	_rows = MODULE_ROWS.new()
+	_rows.name = "Rows"
+	_rows.pointed.connect(point_at)
+	_rows.picked.connect(choose)
+	words.add_child(_rows)
 	for chamber in Drum.CHAMBERS:
 		var label := UiStyle.label("", NAME_FONT)
 		label.name = "Chamber%d" % (chamber + 1)

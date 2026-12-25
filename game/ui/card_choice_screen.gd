@@ -9,6 +9,7 @@ const NOTE_ACTIVE := &"CARD_ACTIVE"
 const NOTE_PASSIVE := &"CARD_PASSIVE"
 ## §8л.12: an upgrade a task of the teacher's opened ("teacher": true).
 const NOTE_TEACHER := &"CARD_TEACHER"
+const PLACE := &"CARD_PLACE"
 const KEYS_TEXT := &"CARD_KEYS"
 const KEYS_EXTRA_TEXT := "X — %s"
 const KEYS_LEAVE_TEXT := &"CARD_KEYS_LEAVE"
@@ -420,6 +421,9 @@ static func _card_line(column: VBoxContainer, card: Dictionary, has_poster: bool
 		column.add_child(block)
 		# The block a row (4 lines of effect under it), with its ceiling's own line 3.
 		level_lines = 2 if level_takes_a_line(block) else 1
+	# A module of the drum's: the chamber it stands in ("place", from 1).
+	if card.has("place"):
+		column.add_child(_card_label("Place", Strings.of(PLACE) % int(card["place"]), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM))
 	var line := _card_label("Line", LEVEL.line_of(card), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT)
 	if has_poster:
 		_fit_poster_line(line, bool(card.get("note_overclock", false)), level_lines)

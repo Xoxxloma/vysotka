@@ -31,6 +31,27 @@ static func card_level(card: Dictionary, drum: Drum, id: StringName) -> void:
 		card["line_from"] = augment_line(id, held)
 
 
+## `card` filled as module `id`'s (CardChoiceScreen's form) as a choice of `drum`'s brings it: a new one, or the next
+## level of one it holds, «было → станет» (card_level).
+static func offered_card(card: Dictionary, drum: Drum, id: StringName) -> void:
+	var def := ModuleDb.get_def(id)
+	card["id"] = id
+	card["kind"] = CardKind.PASSIVE if def != null and def.passive else CardKind.ACTIVE
+	card["title"] = def.title if def != null else String(id)
+	card["line"] = augment_line(id)
+	card["overclocked"] = drum != null and drum.is_overclocked(id)
+	card_level(card, drum, id)
+
+
+## `card` filled as module `id`'s as `drum` holds it: its level held, its line with that level's numbers, no rise in it.
+static func held_card(card: Dictionary, drum: Drum, id: StringName) -> void:
+	offered_card(card, drum, id)
+	if card.has("level"):
+		card["level"] = card["level_from"]
+		card["line"] = augment_line(id, drum.level_of(id))
+		card.erase("line_from")
+
+
 ## `words` (ModuleDb's line of `id`) with `level`'s numbers (`level` 0: the words alone).
 static func line(id: StringName, words: String, level: int) -> String:
 	var def := ModuleDb.get_def(id)

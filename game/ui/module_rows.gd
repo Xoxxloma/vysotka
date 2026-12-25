@@ -1,0 +1,177 @@
+## The drum's modules in words beside its circle (the choice of a chamber, «Перестановка»): a row a chamber, in their
+## order - its number, its module's name and level, its line of effect with that level's numbers (module_lines.gd, the
+## card's own); a row stands lit by the circle's cursor. The mouse on a row points at its chamber, a click picks it.
+## No class_name: preload("res://ui/module_rows.gd").
+extends VBoxContainer
+
+## The mouse came over a row's chamber; it was clicked there.
+signal pointed(chamber: int)
+signal picked(chamber: int)
+
+const LINES := preload("res://drum/module_lines.gd")
+const LEVEL := preload("res://ui/card_level.gd")
+const PIPS := preload("res://ui/level_pips.gd")
+const POSTER := preload("res://ui/card_poster.gd")
+const EMPTY := &"CHAMBER_EMPTY"
+const WIDTH := 800.0
+const NUMBER_WIDTH := 26.0
+const PAD := Vector2(14.0, 5.0)
+const GAP := 6
+## Between an effect's two lines: closer than the font's own, for a drum full of long ones to stand on the screen.
+const LINE_GAP := -5
+## A row's ground, close to solid: the room under it does not come through its words; lit; a shut chamber's words.
+const GROUND := UiStyle.COLOR_PANEL
+const GROUND_LIT := Color(0.11, 0.13, 0.18, 0.97)
+const PALE := 0.45
+## A line of effect in this many lines, its letters down by LINE_SHRINK for it.
+const LINE_ROWS := 2
+const LINE_SHRINK := 2
+
+
+## One row. `card` {}: an empty chamber's.
+class Row:
+	extends PanelContainer
+
+	var chamber: int = -1
+	var tag: Label
+	var _line: HBoxContainer
+	var _words: Label
+
+	func _init(card: Dictionary, p_chamber: int, wide: float) -> void:
+		chamber = p_chamber
+		custom_minimum_size.x = wide
+		_line = HBoxContainer.new()
+		_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_line.add_theme_constant_override(&"separation", 10)
+		add_child(_line)
+		var room := wide - PAD.x * 2.0
+		if chamber >= 0:
+			var number := UiStyle.label(str(chamber + 1), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT_DIM)
+			number.custom_minimum_size.x = NUMBER_WIDTH
+			_line.add_child(number)
+			room -= NUMBER_WIDTH + 10.0
+		var column := VBoxContainer.new()
+		column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		column.add_theme_constant_override(&"separation", 0)
+		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_line.add_child(column)
+		column.add_child(_head(card))
+		if not card.is_empty():
+			_words = UiStyle.label(LEVEL.line_of(card), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+			_words.name = "Line"
+			_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_words.custom_minimum_size.x = room
+			_words.add_theme_constant_override(&"line_spacing", LINE_GAP)
+			POSTER.fit_lines(_words, room, LINE_ROWS, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - LINE_SHRINK)
+			column.add_child(_words)
+		light(false, false)
+
+	## Its name, its level's marks and words, its tag at the end.
+	func _head(card: Dictionary) -> HBoxContainer:
+		var head := HBoxContainer.new()
+		head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		head.add_theme_constant_override(&"separation", 10)
+		var title := UiStyle.label(Strings.of(EMPTY) if card.is_empty() else str(card["title"]), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT_DIM if card.is_empty() else UiStyle.COLOR_TEXT)
+		title.name = "Title"
+		head.add_child(title)
+		var level_info: Dictionary[String, int] = {}
+		if card.has("level"):
+			level_info.assign(LEVEL.info(card))
+		if not level_info.is_empty():
+			var pips: PIPS = PIPS.new()
+			pips.top = level_info["top"]
+			pips.held = level_info["from"]
+			pips.level = level_info["level"]
+			pips.cap = level_info["cap"]
+			pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			head.add_child(pips)
+			var word := UiStyle.label(LEVEL.caption(level_info), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+			word.name = "Level"
+			head.add_child(word)
+		tag = UiStyle.label("", UiStyle.FONT_SMALL, Palette.UI_HEAD)
+		tag.name = "Tag"
+		tag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		head.add_child(tag)
+		return head
+
+	## Under the cursor (its frame white, as its chamber's ring), marked first (the interface's ochre).
+	func light(under: bool, marked: bool) -> void:
+		var rim := Palette.UI_HEAD if marked else (Color.WHITE if under else Color.TRANSPARENT)
+		var box := UiStyle.panel_box(rim, GROUND_LIT if under or marked else GROUND)
+		box.content_margin_left = PAD.x
+		box.content_margin_right = PAD.x
+		box.content_margin_top = PAD.y
+		box.content_margin_bottom = PAD.y
+		add_theme_stylebox_override(&"panel", box)
+		if _words != null:
+			_words.add_theme_color_override(&"font_color", UiStyle.COLOR_TEXT if under or marked else UiStyle.COLOR_TEXT_DIM)
+
+	## Its words pale: a chamber the module may not go into.
+	func pale(is_pale: bool) -> void:
+		_line.modulate.a = PALE if is_pale else 1.0
+
+	## All it says, a line a label.
+	func said() -> String:
+		var parts := PackedStringArray()
+		for node in find_children("*", "Label", true, false):
+			if not (node as Label).text.is_empty():
+				parts.append((node as Label).text)
+		return "\n".join(parts)
+
+
+var _rows: Array[Row] = []
+
+
+func _init() -> void:
+	custom_minimum_size.x = WIDTH
+	alignment = BoxContainer.ALIGNMENT_CENTER
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_theme_constant_override(&"separation", GAP)
+
+
+## A row for `drum`'s every chamber as it holds now.
+func show_drum(drum: Drum) -> void:
+	for row in _rows:
+		remove_child(row)
+		row.queue_free()
+	_rows.clear()
+	for chamber in drum.chamber_count():
+		var id := drum.module_at(chamber)
+		var card := {}
+		if id != ModuleDb.NONE:
+			LINES.held_card(card, drum, id)
+		var row := Row.new(card, chamber, WIDTH)
+		row.mouse_entered.connect(pointed.emit.bind(chamber))
+		row.gui_input.connect(_on_row_input.bind(chamber))
+		add_child(row)
+		_rows.append(row)
+
+
+## The row of `cursor` lit with `tag` at its end, `marked`'s in the ochre (-1 none of them); the rows out of `open`
+## pale (all of them open with none given).
+func light(cursor: int, marked: int = -1, tag: String = "", open: Array[int] = []) -> void:
+	for row in _rows:
+		row.light(row.chamber == cursor, row.chamber == marked)
+		row.tag.text = tag if row.chamber == cursor else ""
+		row.pale(not open.is_empty() and not open.has(row.chamber))
+
+
+## What the row of `chamber` says; "" with none.
+func said(chamber: int) -> String:
+	return _rows[chamber].said() if chamber >= 0 and chamber < _rows.size() else ""
+
+
+## A row of `card` by itself, with `tag` at its end: the module being put in.
+static func alone(card: Dictionary, tag: String) -> Row:
+	var row := Row.new(card, -1, WIDTH)
+	row.tag.text = tag
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return row
+
+
+func _on_row_input(event: InputEvent, chamber: int) -> void:
+	var click := event as InputEventMouseButton
+	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+		accept_event()
+		picked.emit(chamber)

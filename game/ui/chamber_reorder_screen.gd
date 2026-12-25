@@ -23,6 +23,8 @@ const CHAMBER_PAD_KEYS := ChamberChoiceScreen.CHAMBER_PAD_KEYS
 ## The HUD dial's chamber, drawn large.
 const DialChamber := preload("res://ui/dial_chamber.gd")
 const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
+## The modules in words by the circle, as the choice of a chamber has them.
+const MODULE_ROWS := preload("res://ui/module_rows.gd")
 const COLOR_DIM := Color(0.0, 0.0, 0.0, 0.55)
 ## The cursor's ring: white, as the choice of a chamber rings what may be chosen.
 const COLOR_CURSOR := Color(1.0, 1.0, 1.0)
@@ -40,6 +42,7 @@ var _frozen_before: bool = false
 var _circle: Circle
 var _keys: Label
 var _names: Array[Label] = []
+var _rows: MODULE_ROWS
 
 
 ## The circle itself, drawn: the frames, the cursor, the mark, the hammer.
@@ -58,6 +61,8 @@ class Circle:
 			if chamber >= 0:
 				accept_event()
 				screen.pick(chamber)
+		elif event is InputEventMouseMotion:
+			screen.point_at(screen.chamber_at((event as InputEventMouseMotion).position))
 
 
 func _ready() -> void:
@@ -145,7 +150,8 @@ func refresh() -> void:
 			label.add_theme_color_override(&"font_color", UiStyle.COLOR_TEXT if can_pick(chamber) else UiStyle.COLOR_TEXT_DIM)
 	_refresh_keys()
 	_layout_names()
-	_circle.queue_redraw()
+	_rows.show_drum(_drum)
+	_light()
 
 
 ## Shuts the screen: its offer closed (the run settles the hammer, §8м.3).
@@ -230,6 +236,8 @@ func get_text() -> String:
 	for label in _names:
 		if label.visible:
 			parts.append(label.text)
+	for chamber in _names.size():
+		parts.append(_rows.said(chamber))
 	return "\n".join(parts)
 
 
@@ -298,6 +306,19 @@ func _step_cursor(step: int) -> void:
 		if can_pick(at):
 			_cursor = at
 			break
+	_light()
+
+
+## The mouse over `chamber`, on the circle or its row: the cursor there, as the stick brings it.
+func point_at(chamber: int) -> void:
+	if visible and can_pick(chamber) and chamber != _cursor:
+		_cursor = chamber
+		_light()
+
+
+## The cursor and the chamber picked first, on the circle and their rows.
+func _light() -> void:
+	_rows.light(_cursor, _picked)
 	_circle.queue_redraw()
 
 
@@ -348,7 +369,17 @@ func _build_ui() -> void:
 	var side := (CIRCLE_RADIUS + CHAMBER_RADIUS + 48.0) * 2.0
 	_circle.custom_minimum_size = Vector2(side, side)
 	_circle.mouse_filter = Control.MOUSE_FILTER_STOP
-	column.add_child(_circle)
+	var sides := HBoxContainer.new()
+	sides.name = "Sides"
+	sides.add_theme_constant_override(&"separation", ChamberChoiceScreen.SIDE_GAP)
+	sides.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(sides)
+	sides.add_child(_circle)
+	_rows = MODULE_ROWS.new()
+	_rows.name = "Rows"
+	_rows.pointed.connect(point_at)
+	_rows.picked.connect(pick)
+	sides.add_child(_rows)
 	for chamber in Drum.CHAMBERS:
 		var label := UiStyle.label("", NAME_FONT)
 		label.name = "Chamber%d" % (chamber + 1)
