@@ -21,6 +21,8 @@ const WALTZ_BARS := 136
 const WALTZ_FROM_BAR := 12
 ## No hole at its seam: every 20 ms within this of the two seconds around it (dB).
 const HOLE_DB := 12.0
+## A track so far under itself is out (dB).
+const QUIET_DB := 16.0
 
 
 func cleanup() -> void:
@@ -86,6 +88,32 @@ func test_tier_4_s_loops_begin_out_of_silence() -> bool:
 		for frame: Vector2 in playback.mix_audio(1.0, int(0.1 * AudioServer.get_mix_rate())):
 			peak = maxf(peak, maxf(absf(frame.x), absf(frame.y)))
 		check(peak < SEAM, "§13.11 `%s`: its last 0.1 s silent (peak %.3f)" % [id, peak])
+	return true
+
+
+## No fight's track leaves the fight without music as it goes round: over its seam no second and a half this far
+## (QUIET_DB) under the track. Tier 4's own go out before their end by the rule above.
+func test_a_fight_s_track_goes_round_with_no_hole() -> bool:
+	var rate := AudioServer.get_mix_rate()
+	var span := int(0.5 * rate)
+	for id: StringName in MusicDirector.all_tracks():
+		if id in [OVERTURE, ARIA, CROWD, MusicDirector.MENU, MusicDirector.SHELTER, MusicDirector.INTRO]:
+			continue
+		var stream := load(MusicDirector.DIR % id) as AudioStreamMP3
+		var playback := stream.instantiate_playback()
+		playback.start(MusicDirector.round_of(stream) - 10.0)
+		var heard := playback.mix_audio(1.0, int(14.0 * rate))
+		check_eq(playback.get_loop_count(), 1, "control: `%s` round once" % id)
+		var quiet := 0.0
+		var longest := 0.0
+		for from: int in range(0, heard.size() - span + 1, span):
+			var power := 0.0
+			for frame: Vector2 in heard.slice(from, from + span):
+				power += frame.length_squared()
+			var level := 10.0 * log(maxf(power / span, 1e-12)) / log(10.0)
+			quiet = quiet + 0.5 if level < float(SfxPlayer.LEVEL_TABLE.MUSIC_LUFS[id]) - QUIET_DB else 0.0
+			longest = maxf(longest, quiet)
+		check(longest <= 1.5, "§13.4 `%s`: %.1f s of silence as it goes round" % [id, longest])
 	return true
 
 

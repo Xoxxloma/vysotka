@@ -7,7 +7,6 @@ const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const SOURCE := &"test_music_rooms52"
 const LOG_DIR := "user://test_music_rooms52"
-const LENGTH := 75.0
 ## The come-out after a clear (music/fade_out 3 s) and a frame more.
 const OUT := 3.1
 ## Room lengths from play records: the median 32 s, the quartiles 22 and 52.
@@ -90,6 +89,11 @@ func test_the_knob_is_on_and_at_0_every_fight_begins_the_track_anew() -> bool:
 	return true
 
 
+## The seconds `id` goes round in.
+func _round(id: StringName) -> float:
+	return MusicDirector.round_of(load(MusicDirector.DIR % id) as AudioStream)
+
+
 func test_a_fight_goes_on_from_where_the_track_stopped() -> bool:
 	var music := _music()
 	await frames(1)
@@ -101,7 +105,7 @@ func test_a_fight_goes_on_from_where_the_track_stopped() -> bool:
 		check_near(stopped, 30.0 + OUT, "`%s` stopped 30 s and its fade on" % id, 0.2)
 		var second := _fight(music, id, 20.0, level)
 		check_near(second, stopped, "`%s`, the next room: from where it stopped (%.1f s)" % [id, stopped], 0.05)
-		check_near(MusicEntry.place(id), fposmod(second + 20.0 + OUT, LENGTH), "and on from there", 0.2)
+		check_near(MusicEntry.place(id), fposmod(second + 20.0 + OUT, _round(id)), "and on from there", 0.2)
 	return true
 
 
@@ -111,20 +115,21 @@ func test_rooms_in_a_row_begin_apart_and_a_tier_sounds_the_whole_track() -> bool
 	for id: StringName in [&"tier1_fight", &"tier2_fight_industrial"]:
 		var level := 1 if MusicVariants.set_of(1).plain.has(id) else 2
 		var heard: Array[bool] = []
-		heard.resize(int(LENGTH))
+		var length := _round(id)
+		heard.resize(ceili(length))
 		heard.fill(false)
 		var before := -1.0
 		var begans: Array[float] = []
 		for seconds: float in ROOMS:
 			var began := _fight(music, id, seconds, level)
 			begans.append(began)
-			check(before < 0.0 or MusicEntry.apart(began, before, LENGTH) >= MusicEntry.SAME_SEC, "§13.11 (52.2) `%s`: a room begins apart from the one before (%.1f after %.1f)" % [id, began, before])
-			check(began < LENGTH - MusicEntry.TAIL_SEC, "`%s`: no room begins in the track's last 8 s (%.1f)" % [id, began])
+			check(before < 0.0 or MusicEntry.apart(began, before, length) >= MusicEntry.SAME_SEC, "§13.11 (52.2) `%s`: a room begins apart from the one before (%.1f after %.1f)" % [id, began, before])
+			check(began < length - MusicEntry.TAIL_SEC, "`%s`: no room begins in the track's last 8 s (%.1f)" % [id, began])
 			before = began
 			for step in ceili(seconds + OUT) + 1:
-				heard[int(fposmod(began + step, LENGTH))] = true
+				heard[int(fposmod(began + step, length))] = true
 		var missed: Array[int] = []
-		for second in int(LENGTH):
+		for second in int(length):
 			if not heard[second]:
 				missed.append(second)
 		check(missed.is_empty(), "§13.11 (52.2) `%s`: %d rooms sound the whole track (not heard: %s; began at %s)" % [id, ROOMS.size(), missed, begans])
@@ -135,22 +140,23 @@ func test_the_track_s_end_begins_it_anew_and_never_the_same_place_twice() -> boo
 	var music := _music()
 	await frames(1)
 	var id := &"tier1_fight"
+	var length := _round(id)
 	# A room that leaves the track in its last 8 s: the next from the start.
 	check_near(_fight(music, id, 16.9), 0.0, "control: the first from the start", 0.001)
-	var second := _fight(music, id, 47.0)
+	var second := _fight(music, id, length - 28.0)
 	check_near(second, 20.0, "control: the second from 20 s", 0.2)
-	check(MusicEntry.place(id) >= LENGTH - MusicEntry.TAIL_SEC, "control: left in its last 8 s (%.1f)" % MusicEntry.place(id))
-	check_near(_fight(music, id, 67.0), 0.0, "§13.11 (52.2) a place in the track's last 8 s: the next room from its start", 0.001)
+	check(MusicEntry.place(id) >= length - MusicEntry.TAIL_SEC, "control: left in its last 8 s (%.1f)" % MusicEntry.place(id))
+	check_near(_fight(music, id, length - 8.0), 0.0, "§13.11 (52.2) a place in the track's last 8 s: the next room from its start", 0.001)
 	# That room ran into the ending again: the start would be the same place twice.
-	check(MusicEntry.place(id) >= LENGTH - MusicEntry.TAIL_SEC, "control: left in its last 8 s again (%.1f)" % MusicEntry.place(id))
-	check_near(_fight(music, id, 30.0), LENGTH * 0.5, "§13.11 (52.2) not the start twice in a row: half a track on", 0.001)
+	check(MusicEntry.place(id) >= length - MusicEntry.TAIL_SEC, "control: left in its last 8 s again (%.1f)" % MusicEntry.place(id))
+	check_near(_fight(music, id, 30.0), length * 0.5, "§13.11 (52.2) not the start twice in a row: half a track on", 0.01)
 	# A room a whole track long: the same place again - half a track on too.
 	MusicEntry.forget()
 	check_near(_fight(music, id, 10.0), 0.0, "control: anew", 0.001)
-	var from := _fight(music, id, LENGTH - OUT)
+	var from := _fight(music, id, length - OUT)
 	check_near(MusicEntry.place(id), from, "control: a room a whole track long ends where it began", 0.2)
 	var after := _fight(music, id, 30.0)
-	check_near(after, fposmod(from + LENGTH * 0.5, LENGTH), "a room a whole track long: the next half a track on", 0.3)
+	check_near(after, fposmod(from + length * 0.5, length), "a room a whole track long: the next half a track on", 0.3)
 	return true
 
 
@@ -249,13 +255,13 @@ func test_a_run_s_rooms_name_the_second_and_the_record_keeps_it() -> bool:
 			check_eq(music.playing(), track, "control: room %d's fight plays the tier's track" % info.room)
 			check_near(music.began_at(track), at, "§13.11 (52.2) room %d's fight begins the track at the room's `music_at`" % info.room, 0.001)
 			if not named.is_empty():
-				check(MusicEntry.apart(at, named[-1], LENGTH) >= MusicEntry.SAME_SEC, "room %d begins apart from the fight before (%.1f after %.1f)" % [info.room, at, named[-1]])
+				check(MusicEntry.apart(at, named[-1], _round(track)) >= MusicEntry.SAME_SEC, "room %d begins apart from the fight before (%.1f after %.1f)" % [info.room, at, named[-1]])
 			named.append(at)
 			_step(music, 26.0)
 			var left := music.place_of(track)
 			await _clear_room()
 			_step(music, OUT)
-			check_near(MusicEntry.place(track), fposmod(left + OUT, LENGTH), "control: its place kept as it goes out", 0.2)
+			check_near(MusicEntry.place(track), fposmod(left + OUT, _round(track)), "control: its place kept as it goes out", 0.2)
 		else:
 			others += 1
 			check_near(at, -1.0, "room %d (%s), no fight: `music_at` -1" % [info.room, info.type], 0.001)

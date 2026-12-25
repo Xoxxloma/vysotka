@@ -261,11 +261,20 @@ static func is_there(id: StringName) -> bool:
 	return MusicVariants.is_there(id)
 
 
+## How long a track goes round (s): its import's whole bars (`beat_count` at `bpm`), its dying tail left out; else
+## the file's length.
+static func round_of(stream: AudioStream) -> float:
+	var bars := stream as AudioStreamMP3
+	if bars != null and bars.beat_count > 0 and bars.bpm > 0.0:
+		return bars.beat_count * 60.0 / bars.bpm
+	return stream.get_length() if stream != null else 0.0
+
+
 ## `id`'s place `real` seconds on - the player's own when it sounds, else
 ## counted (no sound device); a tier's fight track's kept for its next room (MusicEntry).
 func _move(id: StringName, track: Dictionary, real: float) -> void:
 	var player := track["player"] as AudioStreamPlayer
-	var length := player.stream.get_length() if player.stream != null else 0.0
+	var length := round_of(player.stream)
 	var at := float(track["at"]) + real
 	if not _silent and player.playing:
 		at = player.get_playback_position() + AudioServer.get_time_since_last_mix()

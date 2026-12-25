@@ -14,6 +14,6 @@ dest_files=["res://.godot/imported/tier2_fight.mp3-85966a1787e72e01a80347082dcc7
 
 loop=true
 loop_offset=0
-bpm=0
-beat_count=0
+bpm=100
+beat_count=116
 bar_beats=4
