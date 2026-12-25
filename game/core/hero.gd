@@ -8,6 +8,12 @@ extends Actor
 
 ## His body's radius, m (the room's hazards set him out by it).
 const BODY_RADIUS := 0.4
+## His dash charges now, whatever gave them (cards, purchases, deals), and the most he may have of them all together.
+const DASH_CHARGES := &"player/dash_charges"
+const TUNING_DASHES: Dictionary[StringName, float] = {
+	DASH_CHARGES: 1.0,
+	&"player/dash_charges_max": 3.0,
+}
 
 ## The number of dash charges or its maximum changed (HUD pips); Player emits it.
 @warning_ignore("unused_signal")
@@ -53,6 +59,16 @@ func get_aim_point() -> Vector3:
 ## «Заслон»: `ready` - the next hit is taken whole as a charge of the casing is.
 func set_screen(_ready_now: bool) -> void:
 	pass
+
+
+## The most dash charges he may have, all their givers together (rules §8б.15).
+static func dash_charges_cap() -> int:
+	return maxi(roundi(Tuning.f(&"player/dash_charges_max", TUNING_DASHES[&"player/dash_charges_max"])), 1)
+
+
+## He has them all: one more charge gives nothing, so no card and no deal offers it.
+static func dashes_full() -> bool:
+	return roundi(Tuning.f(DASH_CHARGES, TUNING_DASHES[DASH_CHARGES])) >= dash_charges_cap()
 
 
 func get_dash_charges() -> int:

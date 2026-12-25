@@ -234,6 +234,8 @@ static func candidates(taken: Dictionary, teacher_perks: Array[StringName] = [])
 			continue
 		if level > 0 and _at_cap(id, level):
 			continue
+		if _only_a_dash_too_many(id, level):
+			continue
 		out.append(id)
 	return out
 
@@ -247,6 +249,13 @@ static func _at_cap(id: StringName, level: int) -> bool:
 		&"drum":
 			return drum_factor(level) * drum_base() <= TierRewards.drum_floor() + EPS
 	return false
+
+
+## §8б.15: the next level of card `id` is a dash charge and nothing more, and the hero has the most of them.
+static func _only_a_dash_too_many(id: StringName, level: int) -> bool:
+	if StyleCards.row(id).get("cap", &"") != &"dash" or not Hero.dashes_full():
+		return false
+	return is_equal_approx(leveled(&"upgrade/synapse_cooldown", {&"synapse": level + 1}), 1.0)
 
 
 ## Rules §8у.13: the cards of a choice now - CHOICE, one more with

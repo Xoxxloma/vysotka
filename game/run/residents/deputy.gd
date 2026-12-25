@@ -17,7 +17,7 @@ static func tuned(key: StringName) -> float:
 func rows() -> Array[Row]:
 	if _raisable().is_empty():
 		return [row(&"opt_1", {}, false, "OPT_1_NONE")]
-	return [row(&"opt_1", {"floor": roundi(tuned(&"event/deputy/floor"))})]
+	return [row(&"opt_1", {"floor": roundi(_cobalt())})]
 
 
 func take(_choice: StringName, _deal: EventDeal) -> void:
@@ -42,8 +42,16 @@ func _raise(id: StringName) -> void:
 	deal.upgrade = id
 	if port.drum != null:
 		var before := port.drum.psychosis_floor()
-		deal.cobalt = port.drum.raise_floor_to(before + tuned(&"event/deputy/floor")) - before
+		deal.cobalt = port.drum.raise_floor_to(before + _cobalt()) - before
 	port.told(deal)
+
+
+## The cobalt he takes: event/deputy/floor, no more than there is room for under the floor's most (§8яу.8).
+func _cobalt() -> float:
+	var price := tuned(&"event/deputy/floor")
+	if port.drum == null:
+		return price
+	return clampf(PsychosisLoop.tuned(&"psychosis/floor_max") - port.drum.psychosis_floor(), 0.0, price)
 
 
 ## The upgrades taken that may still grow in this run.

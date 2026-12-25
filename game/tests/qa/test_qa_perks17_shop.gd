@@ -310,7 +310,7 @@ func test_the_engineer_s_steps() -> bool:
 	check_near(Tuning.f(&"player/dash_charges", 0.0) - charges, 1.0, "§8л «Второй заряд рывка»: +1")
 	check(not _buy(&"dash_charge"), "§8л «Второй заряд рывка» has one step, no second")
 	_apply({&"synapse": 2})
-	check_near(Tuning.f(&"player/dash_charges", 0.0), charges + 3.0, "§8л with two «Синапс» up to 4: %.0f" % Tuning.f(&"player/dash_charges", 0.0))
+	check_near(Tuning.f(&"player/dash_charges", 0.0), charges + 3.0, "§8л with two «Синапс» 4 on the knob, the hero has 3 (task 119): %.0f" % Tuning.f(&"player/dash_charges", 0.0))
 	_clear()
 	await finish()
 	# The shelter's walk as it was, «Привод» 3 laid.

@@ -561,7 +561,7 @@ func _max_armor() -> float:
 
 
 func _max_dash_charges() -> int:
-	return maxi(roundi(_tuned(&"player/dash_charges")), 1)
+	return clampi(roundi(_tuned(&"player/dash_charges")), 1, dash_charges_cap())
 
 
 ## True while the player's input is obeyed.

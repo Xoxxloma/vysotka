@@ -132,6 +132,27 @@ func test_the_fifth_from_the_left_teaches_a_step() -> bool:
 	return true
 
 
+## The Fifth from the Left and a hero with every dash he may have (§8б.15): no fourth, they come back sooner till the
+## tier's end, at the same price.
+func test_the_fifth_from_the_left_with_the_dashes_full() -> bool:
+	await _meet(&"fifth_left", 118406)
+	var hero := _scene.player
+	Tuning.add_modifier(&"test_full", DASHES, Tuning.Op.ADD, 2.0)
+	await physics_frames(2)
+	check(Hero.dashes_full(), "control: the dashes full")
+	var most := _health().max_hp
+	var cooldown := Tuning.f(&"player/dash_cooldown", 0.0)
+	_take()
+	await physics_frames(2)
+	check_eq(hero.get_max_dash_charges(), Hero.dash_charges_cap(), "no dash past the most")
+	check_near(Tuning.f(&"player/dash_cooldown", 0.0), cooldown * (1.0 - Knob.default_of(&"event/fifth_left/sooner")), "the dashes back sooner")
+	check_near(most - _health().max_hp, Knob.default_of(&"event/fifth_left/hp_max"), "the same price")
+	await _leave_tier()
+	check_near(Tuning.f(&"player/dash_cooldown", 0.0), cooldown, "the tier over: as it was")
+	Tuning.remove_modifiers(&"test_full")
+	return true
+
+
 ## The Guest: nothing adds psychosis till the tier's end, a rest still takes it off; the debt comes on the stairs after
 ## their rest, all at once, short of the breakdown.
 func test_the_guest_puts_psychosis_off() -> bool:

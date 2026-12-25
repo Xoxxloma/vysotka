@@ -5,7 +5,7 @@ extends CardTable
 
 const ROWS: Array[Dictionary] = [
 	{"id": &"dash_ram", "style": &"", "pair": [&"heavy", &"agile"]},
-	{"id": &"armored", "style": &"", "pair": [&"heavy", &"agile"]},
+	{"id": &"armored", "style": &"", "pair": [&"heavy", &"agile"], "cap": &"dash"},
 	{"id": &"spark", "style": &"", "pair": [&"agile", &"shooter"]},
 	{"id": &"execute", "style": &"", "pair": [&"agile", &"shooter"]},
 	{"id": &"buckshot", "style": &"", "pair": [&"heavy", &"shooter"]},
