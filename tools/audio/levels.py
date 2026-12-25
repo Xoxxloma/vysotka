@@ -44,7 +44,7 @@ TARGETS = {
 OWN = {
     # The drum's stages against each other: «Синтез»'s throw, pull and blast (each over the last), «Керогаз»'s pool,
     # what tells that a module's time is out.
-    "synth_throw": -18.0, "synth_shot": -16.0, "synth_blast": -13.0, "arson_fire": -22.0, "decoy_end": -21.0,
+    "synth_throw": -16.0, "synth_shot": -13.5, "synth_blast": -11.5, "arson_fire": -22.0, "decoy_end": -21.0,
     "slowtime_end": -21.0,
     # Tier 4's long brass and bell: as loud as the others by the whole of the sound.
     "trumpet_windup": -20.0, "trumpet_blast": -21.0, "trumpet_death": -21.0, "bell_forte": -21.0,
@@ -62,7 +62,7 @@ OWN = {
     "kadr_glass_down": -21.0, "kadr_glass_up": -21.0, "kadr_page": -18.0,
     "conductor_applause": -22.0, "conductor_baton_out": -19.0, "conductor_last_baton": -19.0,
     "host_applause": -22.0, "host_silence": -26.0, "smoke_lit": -26.0, "nozzle_boost": -22.0,
-    "creep_lunge": -25.0, "corps_lunge": -25.0, "fist_swing": -29.0, "creep_windup": -23.0, "corps_windup": -20.0, "trap_warn": -17.0, "clerk_windup": -23.0, "charge_tick": -34.0, "dash_appear": -34.0,
+    "creep_lunge": -25.0, "corps_lunge": -25.0, "fist_swing": -29.0, "finisher_hit": -17.0, "creep_windup": -23.0, "corps_windup": -20.0, "trap_warn": -17.0, "clerk_windup": -23.0, "charge_tick": -34.0, "dash_appear": -34.0,
     "hero_heal": -22.0, "psy_threshold": -20.0, "rest_sigh": -26.0, "whistle": -16.0, "keys_flight": -20.0,
 }
 # Task 49.P1 (the author: «эффекты боя чуть тише»; the lead): the fight's sounds -
