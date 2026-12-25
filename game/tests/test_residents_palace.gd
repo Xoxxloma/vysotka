@@ -74,28 +74,20 @@ func test_the_prompter_names_the_next_prize() -> bool:
 
 
 ## No fight ahead: psychosis at once, the prize past the boss - on the stairs, once, by the card that lies there anyway.
-func test_the_prompter_before_the_boss_names_a_card() -> bool:
-	await _before_the_boss(&"upgrade")
-	return true
-
-
-func test_the_prompter_before_the_boss_names_scrap() -> bool:
-	await _before_the_boss(&"scrap")
-	return true
-
-
-func _before_the_boss(prize: StringName) -> void:
+## An upgrade alone, nothing to choose: health is whole after the rest there, scrap buys nothing on the roof.
+func test_the_prompter_before_the_boss_gives_an_upgrade() -> bool:
 	await _meet(&"prompter", 118402)
 	var run := _director.run
 	for room: Dictionary in _director.plan().rooms.slice(run.room):
 		if Tiers.FIGHTING.has(room["type"]):
 			room["type"] = Tiers.REST
 	var text: String = _row()["text"]
-	check(text.contains("после победы над боссом"), "says when: «%s»" % text)
+	check(text.contains("после победы над боссом") and text.contains("улучшение"), "says when and what: «%s»" % text)
 	var psychosis := _drum().psychosis_total()
+	_offer = null
 	_take()
 	check_near(_drum().psychosis_total() - psychosis, Knob.default_of(&"event/prompter/psychosis"), "psychosis at once")
-	_pick(prize)
+	check(_offer == null, "no choice of prizes")
 	run.room = _director.plan().size()
 	_director.start_room()
 	await physics_frames(3)
@@ -105,14 +97,13 @@ func _before_the_boss(prize: StringName) -> void:
 	_told.clear()
 	await _leave_tier()
 	check(_director.on_stairs() and _director.on_roof(), "control: the stairs to the roof")
-	check_eq(_told.size(), 1, "%s: paid on the stairs" % prize)
-	check(not _told.is_empty() and _told[0].choice == ResidentDeal.PAID and _told[0].gift == prize, "%s: told" % prize)
-	var given := roundi(Knob.default_of(&"event/prompter/scrap")) if prize == &"scrap" else 0
-	check_eq(run.scrap - scrap, given, "%s: its measure" % prize)
-	check_eq(_director.services.rewards.get_upgrade_pickups().size(), 2 if prize == &"upgrade" else 1, "%s: the cards on the stairs" % prize)
+	check(_told.size() == 1 and _told[0].choice == ResidentDeal.PAID and _told[0].gift == &"upgrade", "paid on the stairs")
+	check_eq(run.scrap, scrap, "no scrap")
+	check_eq(_director.services.rewards.get_upgrade_pickups().size(), 2, "it lies by the card of the stairs")
 	_told.clear()
 	_director.services.events.end_terms(true)
-	check(_told.is_empty(), "%s: once" % prize)
+	check(_told.is_empty(), "once")
+	return true
 
 
 ## The Tuner: the chosen chamber never fires till the tier's end, the others hit harder; one firing chamber - it hits

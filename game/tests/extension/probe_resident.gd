@@ -8,6 +8,8 @@ const TUNING: Dictionary[StringName, float] = {
 }
 
 var calls: Array[StringName] = []
+## Other rows after his own (test_a_grey_row_...).
+var more: Array[Row] = []
 
 
 static func tuned(key: StringName) -> float:
@@ -20,7 +22,10 @@ func entered() -> void:
 
 func rows() -> Array[Row]:
 	var price := roundi(tuned(PRICE))
-	return [row(&"opt_1", {"price": price}, port.run.scrap >= price)]
+	var out: Array[Row] = [row(&"opt_1", {"price": price}, port.run.scrap >= price)]
+	out[0].short = not out[0].on
+	out.append_array(more)
+	return out
 
 
 func take(choice: StringName, deal: EventDeal) -> void:

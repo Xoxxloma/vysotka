@@ -3,6 +3,8 @@
 ## one that fires is tuned whole, none of it silent.
 extends ResidentDeal
 
+## The damage of the drum's modules.
+const DAMAGE := &"module/damage_scale"
 const TUNING: Dictionary[StringName, float] = {
 	## The damage of the other chambers' modules, the share more.
 	&"event/tuner/damage": 0.25,
@@ -38,7 +40,7 @@ func _mute(id: StringName) -> void:
 
 
 func _tune() -> void:
-	knob(MODULE_DAMAGE, Tuning.Op.MUL, 1.0 + tuned(&"event/tuner/damage"))
+	knob(DAMAGE, Tuning.Op.MUL, 1.0 + tuned(&"event/tuner/damage"))
 	last_till_tier_end()
 
 

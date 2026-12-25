@@ -194,6 +194,25 @@ func test_radio_wave_20_health_for_a_choice_of_2_passives() -> bool:
 	return true
 
 
+## §8ш.11: a row that gives nothing is not shown while another is open - the wave with no passive module left for the
+## run (a run of one style, the style's passives in the drum).
+func test_radio_no_wave_with_no_passive_left() -> bool:
+	await _deals(ResidentEvents.RADIO, 2604)
+	_director.run.style_only = Styles.AGILE
+	var passives := ModuleDb.passive_ids().filter(func(id: StringName) -> bool: return Styles.style_of(id) in [&"", Styles.AGILE] and id != Augments.NEVEROV_BREAK)
+	check(passives.size() < _drum().drum.chamber_count(), "control: room for them all: %s" % [passives])
+	var last: StringName = passives.pop_back()
+	for index in passives.size():
+		_drum().drum.install(index + 1, passives[index])
+	var one: String = _row(&"opt_2").get("text", "")
+	check(one.contains("из 1"), "one left: said so: «%s»" % one)
+	_drum().drum.install(passives.size() + 1, last)
+	check(_row(&"opt_2").is_empty(), "none left: no row of the wave: %s" % _row(&"opt_2"))
+	check(bool(_row(&"opt_1").get("on", false)), "the other one there, open")
+	check(not _director.services.events.choose_event(&"opt_2"), "the wave not taken")
+	return true
+
+
 func test_granny_25_health_for_a_choice_of_3_upgrades() -> bool:
 	await _deals(ResidentEvents.GRANNY, 2605)
 	var offered: Array[StringName] = []
@@ -300,19 +319,11 @@ func test_off_shift_reorder_free_and_the_fists_within_the_cap() -> bool:
 	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.3, "the fists at +30 %%", 0.001)
 	_director.resident().deal = &""
 	_director.run.events_met.erase(ResidentEvents.OFF_SHIFT)
-	var capped := _row(&"opt_2")
-	_director.run.scrap = 50
-	capped = _row(&"opt_2")
-	check(bool(capped.get("on", false)) and String(capped.get("text", "")).contains("Подкрутить барабан (−40 лома"), "§8ш.10 at the cap: the drum instead, for scrap: %s" % capped.get("text"))
-	hp = _health().hp
-	check(_director.services.events.choose_event(&"opt_2"), "the drum")
-	check_near(Tuning.f(&"module/damage_scale", 1.0), 1.1, "§8ш.10 the modules' damage +10 %%", 0.001)
-	check_eq(_director.run.scrap, 10, "for 40 scrap")
-	check(is_equal_approx(_health().hp, hp) and is_equal_approx(_director.run.punch_tier, 0.3), "no health, the fists as they were")
+	check(_row(&"opt_2").is_empty() and not _row(&"opt_1").is_empty(), "§8ш.11 at the cap: no row of the fists, the reorder's there")
+	check(not _director.services.events.choose_event(&"opt_2"), "nor taken")
 	# To the tier's end: gone with it.
 	_director.services.rooms.enter_tier(2)
 	await physics_frames(2)
 	check_near(_director.run.punch_tier, 0.0, "§8ш.3 to the tier's end")
 	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.0, "the fists as they were before the tier's", 0.001)
-	check_near(Tuning.f(&"module/damage_scale", 1.0), 1.0, "and the modules", 0.001)
 	return true

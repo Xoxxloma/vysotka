@@ -24,10 +24,8 @@ func rows() -> Array[Row]:
 	var tune := row(&"opt_1", {"health": roundi(tuned(&"event/radio/tune_hp")), "psychosis": roundi(tuned(&"event/radio/tune_psychosis"))})
 	if not can_relieve():
 		tune = scrap_row(&"opt_1", roundi(tuned(&"event/radio/bare_price")), {}, "BARE")
-	return [
-		tune,
-		row(&"opt_2", {"health": roundi(tuned(&"event/radio/wave_hp")), "choice": roundi(tuned(&"event/radio/wave_choice"))}, not _passives_free().is_empty()),
-	]
+	var free := mini(_passives_free().size(), roundi(tuned(&"event/radio/wave_choice")))
+	return [tune, row(&"opt_2", {"health": roundi(tuned(&"event/radio/wave_hp")), "choice": free}, free > 0)]
 
 
 func take(choice: StringName, deal: EventDeal) -> void:

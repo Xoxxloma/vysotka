@@ -1,6 +1,6 @@
 ## The Prompter's deal (§8ш.9): what the next fighting room gives is said beforehand - one of three prizes, by choice,
-## over what the room gives anyway; psychosis for it at once. With no fight ahead the prize comes past the tier's boss, on
-## the stairs.
+## over what the room gives anyway; psychosis for it at once. With no fight ahead it comes past the tier's boss, on the
+## stairs to the roof - an upgrade alone: the rest there has healed him, and the roof has nothing to buy.
 extends ResidentDeal
 
 const SCRAP := &"scrap"
@@ -23,16 +23,25 @@ static func tuned(key: StringName) -> float:
 
 
 func rows() -> Array[Row]:
-	return [row(&"opt_1", {"psychosis": roundi(tuned(&"event/prompter/psychosis"))}, true, "LATER" if port.fights_ahead().is_empty() else "")]
+	return [row(&"opt_1", {"psychosis": roundi(tuned(&"event/prompter/psychosis"))}, true, "LATER" if _late() else "")]
 
 
 func take(_choice: StringName, deal: EventDeal) -> void:
 	psychosis(tuned(&"event/prompter/psychosis"), deal)
+	if _late():
+		_prize = UPGRADE
+		deal.gift = UPGRADE
+		return
 	port.choose([
 		_card(UPGRADE, {"choice": Upgrades.choice_size()}),
 		_card(SCRAP, {"scrap": roundi(tuned(&"event/prompter/scrap"))}),
 		_card(HEALTH, {"health": roundi(tuned(&"event/prompter/health"))}),
 	], _name_prize)
+
+
+## No fight of the tier is left before its boss.
+func _late() -> bool:
+	return port.fights_ahead().is_empty()
 
 
 func _card(prize: StringName, numbers: Dictionary) -> Dictionary:

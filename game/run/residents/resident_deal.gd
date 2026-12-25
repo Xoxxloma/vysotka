@@ -16,8 +16,6 @@ const PICKED := &"picked"
 const PAID := &"paid"
 ## The source of the knobs a deal turns till the tier's end (knob()); the run takes them all off as the term is over.
 const SOURCE := &"resident_deal"
-## The damage of the drum's modules, the factor a deal lays on it.
-const MODULE_DAMAGE := &"module/damage_scale"
 
 ## The common price of a row paid in scrap (scrap_row's {pay}): the whole of it, all the run has, nothing.
 const PAY := &"EVENT_PAY_SCRAP"
@@ -29,7 +27,8 @@ const FREE := "FREE"
 const ARMOR_ALONE := "ARMOR"
 
 ## A row of his deals on the screen: the choice it is (opt_n), its text, open or grey; `instead` - which of his other
-## offers it is, in place of the ordinary one that would give nothing here (§8ш.10), "" the ordinary.
+## offers it is, in place of the ordinary one that would give nothing here (§8ш.10), "" the ordinary; `short` - grey for
+## its price alone: the deal says so, the hero sees what to save for (offered).
 class Row:
 	extends RefCounted
 
@@ -37,6 +36,7 @@ class Row:
 	var text: String
 	var on: bool
 	var instead: String
+	var short: bool = false
 
 	func _init(p_id: StringName, p_text: String, p_on: bool, p_instead: String) -> void:
 		id = p_id
@@ -127,6 +127,15 @@ func term_over(_goes_on: bool) -> void:
 	port.run.alarm_shift -= _rungs
 	_rungs = 0
 	_lasts = false
+
+
+## His rows as they are shown (§8ш.11): a grey one gives nothing now and is left out while another is open - but for one
+## short of its price alone.
+func offered() -> Array[Row]:
+	var all := rows()
+	if not all.any(func(each: Row) -> bool: return each.on):
+		return all
+	return all.filter(func(each: Row) -> bool: return each.on or each.short)
 
 
 # --- for the deals ------------------------------------------------------------------------------------------------

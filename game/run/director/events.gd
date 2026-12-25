@@ -270,12 +270,12 @@ func on_resident_talk() -> void:
 		cue.pass_by()
 
 
-## §8ш.3 with §8ш.6: the rows of the event of the room - [{id, text, on, instead}] (its
-## options' texts with their numbers, ResidentDeal.Row; «Уйти» the screen's own).
+## §8ш.3 with §8ш.6: the rows of the event of the room - [{id, text, on, instead}] (its options' texts with their
+## numbers, ResidentDeal.offered; «Уйти» the screen's own).
 func event_rows() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if deal != null:
-		for row in deal.rows():
+		for row in deal.offered():
 			out.append({"id": row.id, "text": row.text, "on": row.on, "instead": row.instead})
 	return out
 
@@ -283,7 +283,7 @@ func event_rows() -> Array[Dictionary]:
 ## Which other offer his deals hold in place of an ordinary one now (ResidentDeal.Row.instead), "" none: his line before
 ## them speaks of it.
 func _offers_instead() -> String:
-	for row in deal.rows():
+	for row in deal.offered():
 		if row.instead != "":
 			return row.instead
 	return ""

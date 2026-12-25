@@ -5,7 +5,8 @@
 ##    is as it was;
 ## 2. in his room he stands by his row's model and thing, says his row's talk, offers his script's rows with their
 ##    numbers (its own knob), his deal is done and written, his hooks heard in order to the room's end;
-## 3. taken back, nothing of him is left.
+## 3. a row short of its price stays to be seen, grey; one that gives nothing is left out while another is open;
+## 4. taken back, nothing of him is left.
 extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
@@ -104,6 +105,30 @@ func test_his_room_his_talk_his_deal() -> bool:
 	_director.services.events.drop_resident()
 	check_eq(deal.calls, [&"entered", &"opt_1", &"talked", &"left"] as Array[StringName], "his hooks in order")
 	return true
+
+
+func test_a_grey_row_is_seen_for_its_price_alone() -> bool:
+	check(ResidentEvents.give(WHO, _row(true)), "control: given")
+	_give_words()
+	await _enter_his_room()
+	var events := _director.services.events
+	var deal := events.deal as PROBE
+	_director.run.scrap = 0
+	deal.more = [deal.row(&"opt_2", {}, false)]
+	check_eq(_shown(), {&"opt_1": false, &"opt_2": false} as Dictionary[StringName, bool], "none open: both seen")
+	deal.more.append(deal.row(&"opt_3", {}))
+	check_eq(_shown(), {&"opt_1": false, &"opt_3": true} as Dictionary[StringName, bool], "one open: the empty one gone, the dear one grey")
+	check(not events.choose_event(&"opt_1") and not events.choose_event(&"opt_2"), "neither taken")
+	return true
+
+
+## His rows on the screen: which, open or grey.
+func _shown() -> Dictionary[StringName, bool]:
+	var out: Dictionary[StringName, bool] = {}
+	for row in _director.services.events.event_rows():
+		var id: StringName = row["id"]
+		out[id] = row["on"]
+	return out
 
 
 ## The real scene on the game's defaults, tier 1's event room with him in it.
