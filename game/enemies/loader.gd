@@ -177,6 +177,11 @@ func _state_sounds() -> Dictionary:
 	return STATE_SOUNDS_OWN
 
 
+## Its lift is no grab of the brute's hands.
+func _own_sound(id: StringName) -> StringName:
+	return &"loader_lift" if id == &"brute_grab" else id
+
+
 ## Its charge's windup begins the ram (the rest as the brute's).
 func attack_tried() -> String:
 	return "ram" if state == State.CHARGE_WINDUP else super()
@@ -333,7 +338,7 @@ func _strike_hero() -> bool:
 			continue
 		_charge_struck[id] = true
 		found.take_hit(_ram_hit(found.global_position))
-		Events.sfx.emit(&"loader_hit", found.global_position)
+		Events.sfx.emit(_own_sound(&"loader_hit"), found.global_position)
 		Events.camera_shake_requested.emit(CHARGE_SHAKE)
 		return true
 	return false
@@ -431,7 +436,7 @@ func _throw_down() -> void:
 	var hero := _release_hold()
 	if hero == null or not is_instance_valid(hero):
 		return
-	Events.sfx.emit(&"loader_drop", hero.global_position)
+	Events.sfx.emit(_own_sound(&"loader_drop"), hero.global_position)
 	var at := Flat.of(_toss_point())
 	hero.release_seized(at)
 	hero.hurtbox.take_hit(HitInfo.make(tune(&"loader/lift_damage"), HitInfo.KIND_AREA, self, -_grab_direction, 0.0, HitInfo.TAG_GRAB))
@@ -479,7 +484,7 @@ func _hazard_met() -> bool:
 
 ## Into a wall head on: the brute's crash, stunned loader/stun, open to ×2.
 func _crash(at: Vector3) -> void:
-	Events.sfx.emit(&"loader_crash", at)
+	Events.sfx.emit(_own_sound(&"loader_crash"), at)
 	stop()
 	_enter(State.IDLE)
 	DustCloud.puff(at, get_parent())
@@ -489,7 +494,7 @@ func _crash(at: Vector3) -> void:
 
 ## Its ram run out on the open floor (§8яв.3а): a skid and dust, stunned loader/skid, its back open - no ×2.
 func _skid() -> void:
-	Events.sfx.emit(&"loader_skid", global_position)
+	Events.sfx.emit(_own_sound(&"loader_skid"), global_position)
 	stop()
 	_enter(State.IDLE)
 	DustCloud.puff(global_position, get_parent())

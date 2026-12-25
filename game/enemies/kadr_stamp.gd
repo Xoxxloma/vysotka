@@ -10,6 +10,8 @@ const REFUSAL_TAG := &"kadr_refusal"
 const HEAD_REST := 3.0
 const FALL_SEC := 0.08
 const RISE_SEC := 0.35
+## The rising sound of its head lasts this long and ends with the blow.
+const WINDUP_SOUND_SEC := 0.55
 const HEAD_THICK := 0.35
 const MAX_VICTIMS := 16
 const COLOR_HEAD := Color(0.2, 0.2, 0.22)
@@ -127,9 +129,14 @@ func _physics_process(delta: float) -> void:
 	if _room != null and (_room.get_ref() == null or (_room.get_ref() as Node).is_queued_for_deletion()):
 		queue_free()
 		return
+	var was := _time
 	_time += delta
 	match phase:
 		Phase.WARN:
+			# The head goes up its rail just before it falls, however long its outline has been lit.
+			var raised := maxf(warn - WINDUP_SOUND_SEC, 0.0)
+			if _time > raised and was <= raised:
+				Events.sfx.emit(&"kadr_stamp_windup", global_position)
 			_telegraph.show_polygon(corners(), lerpf(Telegraph.ALPHA_ZONE * 0.6, Telegraph.ALPHA_STRONG, clampf(_time / maxf(warn, 0.01), 0.0, 1.0)))
 			if _time >= maxf(warn - FALL_SEC, 0.0):
 				_head.position.y = lerpf(HEAD_REST, 0.05, clampf((_time - (warn - FALL_SEC)) / FALL_SEC, 0.0, 1.0))
@@ -150,7 +157,7 @@ func _blow() -> void:
 	phase = Phase.FALLEN
 	_time = 0.0
 	_telegraph.clear()
-	Events.sfx.emit(&"press_slam", global_position)
+	Events.sfx.emit(&"kadr_stamp", global_position)
 	Events.camera_shake_requested.emit(0.25)
 	for box in _hurtboxes(Layers.PLAYER_HURTBOX):
 		var owner := box.get_parent() as Node3D

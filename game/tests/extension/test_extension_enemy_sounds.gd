@@ -5,6 +5,7 @@ extends TestCase
 
 const FightRoom := preload("res://tests/stubs/fight_room.gd")
 const LOUD := preload("res://tests/extension/probe_loud_enemy.tscn")
+const LOUD_HEAVY := preload("res://tests/extension/probe_loud_heavy.tscn")
 const HERO_AT := Vector3(0.0, 0.0, 6.0)
 const ROOM := Vector2(24.0, 24.0)
 
@@ -73,4 +74,14 @@ func test_a_heavy_one_s_steps_are_its_own_data() -> bool:
 	var missing: Array[StringName] = await _room.missing_after([&"probe_step"], 12.0)
 	check(missing.is_empty(), "a brute's kind says its own step")
 	check(not _room.heard.has(&"brute_step"), "and not the brute's")
+	return true
+
+
+## The brute's moments (its slam's windup and blow) by a kind's own data: the game's heavy ones say theirs so.
+func test_a_heavy_one_s_blows_are_its_own_data() -> bool:
+	_room = FightRoom.new(self, HERO_AT, ROOM)
+	_room.enemy(LOUD_HEAVY, HERO_AT - Vector3(0.0, 0.0, 1.6))
+	var missing: Array[StringName] = await _room.missing_after([&"probe_slam_windup", &"probe_slam"], 12.0)
+	check(missing.is_empty(), "a brute's kind says its slam (not heard: %s)" % [missing])
+	check(not _room.heard.has(&"brute_slam_windup") and not _room.heard.has(&"brute_slam"), "and none of the brute's: %s" % [_room.heard])
 	return true

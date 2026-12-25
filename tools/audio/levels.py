@@ -46,6 +46,12 @@ OWN = {
     "chunk_crumble": -25.0, "brigade_break": -22.0, "door_locked": -26.0, "hero_knocked": -22.0, "decoy_end": -25.0,
     "conductor_tap": -19.0, "conductor_hop": -27.0, "conductor_cadence": -19.0,
     "conductor_fall": -19.0, "conductor_rise": -22.0, "conductor_bow": -26.0,
+    # Tier 3's office: what comes often or is no blow under the blows; the clerk's windup the most frequent there.
+    "clerk_windup": -26.0, "clerk_lunge": -25.0, "clerk_feint": -27.0, "courier_run": -25.0, "courier_wall": -21.0,
+    "nomen_skid": -21.0, "typist_key": -23.0, "typist_ribbon": -26.0, "letter_hit": -19.0, "copier_copy": -22.0, "copier_cut": -21.0,
+    "chief_folders": -21.0, "folder_hit": -19.0, "chief_reprimand": -21.0, "chief_seize": -19.0, "files_fall": -19.0, "office_call": -23.0,
+    "kadr_sheets": -21.0, "kadr_sheet_hit": -19.0, "kadr_ring": -19.0, "kadr_seal": -19.0, "kadr_glass_hit": -22.0,
+    "kadr_glass_down": -21.0, "kadr_glass_up": -21.0, "kadr_page": -18.0,
     "conductor_applause": -22.0, "conductor_baton_out": -19.0, "conductor_last_baton": -19.0,
     "host_applause": -22.0, "host_silence": -26.0, "smoke_lit": -26.0, "nozzle_boost": -22.0,
     "creep_lunge": -25.0, "corps_lunge": -25.0, "trap_warn": -22.0, "creep_windup": -27.0, "charge_tick": -34.0, "dash_appear": -34.0,
@@ -178,6 +184,17 @@ def short_blocks(path: Path, seconds: float = 0.1) -> np.ndarray:
     return -0.691 + 10.0 * np.log10(np.maximum(blocks, 1e-12))
 
 
+def folded(entries, width: int = 112) -> list[str]:
+    """A table's entries, as many to a line as `width` holds: a row an id kept the file over the size rule."""
+    out: list[str] = []
+    for entry in entries:
+        if out and len(out[-1]) + len(entry) < width:
+            out[-1] += " " + entry
+        else:
+            out.append("\t" + entry)
+    return out
+
+
 def classify(sound: str, row_group: str, groups: dict[str, set[str]]) -> tuple[str, bool]:
     """Its class and whether that was a judgement call (shown to the lead)."""
     if sound.startswith("step_") or sound in ("brute_step", "piano_step", "conductor_step", "wet_steps"):
@@ -304,16 +321,14 @@ def main() -> int:
             lines.append('\t&"%s": %.3f,' % (sound, 10.0 ** (new_db / 20.0)))
         lines.append("}")
         lines.append("const TARGET: Dictionary[StringName, float] = {")
-        for sound, _kind, _disputed, _count, _measured, _old_db, _new_db, _flag, target in out:
-            lines.append('\t&"%s": %.1f,' % (sound, target))
+        lines += folded('&"%s": %.1f,' % (row[0], row[8]) for row in out)
         lines.append("}")
         lines.append("const MUSIC_LUFS: Dictionary[StringName, float] = {")
         for name, value in music.items():
             lines.append('\t&"%s": %.1f,' % (name, value))
         lines.append("}")
         lines.append("const FIGHT: Dictionary[StringName, bool] = {")
-        for sound in fight:
-            lines.append('\t&"%s": true,' % sound)
+        lines += folded('&"%s": true,' % sound for sound in fight)
         lines.append("}")
         lines.append("const MUSIC_LOUD: Dictionary[StringName, float] = {")
         for name, value in music_loud.items():

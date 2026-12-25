@@ -172,6 +172,69 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"shredder_death": [2, E, 0.8, DEATHS, ""],
 	&"nomenklatura_death": [2, E, 0.9, DEATHS, ""],
 	&"typist_burst": [3, E, 0.8, BLOWS, ""],
+	# Each of them an office thing: a stapler, small wheels and a case, blades, a heavy chair, a typewriter, a copier.
+	&"clerk_windup": [2, E, 0.8, BLOWS, ""],
+	&"clerk_lunge": [3, E, 0.8, BLOWS, ""],
+	&"clerk_feint": [2, E, 0.8, BLOWS, ""],
+	&"clerk_hit": [4, E, 0.8, BLOWS, ""],
+	&"courier_windup": [3, E, 0.8, BLOWS, ""],
+	&"courier_run": [3, E, 0.8, BLOWS, ""],
+	&"courier_hit": [4, E, 0.8, BLOWS, ""],
+	&"courier_wall": [2, E, 0.8, BLOWS, ""],
+	&"shredder_pull_windup": [3, E, 0.8, BLOWS, ""],
+	&"shredder_pull_loop": [1, E, 0.5, LOOPS, ""],
+	&"shredder_chew_windup": [3, E, 0.8, BLOWS, ""],
+	&"shredder_chew": [4, E, 0.9, BLOWS, ""],
+	&"nomen_spin_windup": [2, E, 0.8, BLOWS, ""],
+	&"nomen_roll_loop": [1, E, 0.5, LOOPS, ""],
+	&"nomen_bounce": [4, E, 0.9, BLOWS, ""],
+	&"nomen_crash": [3, E, 0.9, BLOWS, ""],
+	&"nomen_hit": [3, E, 0.9, BLOWS, ""],
+	&"nomen_slam_windup": [2, E, 0.9, BLOWS, ""],
+	&"nomen_slam": [3, E, 0.9, BLOWS, ""],
+	&"nomen_skid": [2, E, 0.9, BLOWS, ""],
+	&"typist_aim": [2, E, 0.8, BLOWS, ""],
+	&"typist_key": [4, E, 0.8, BLOWS, ""],
+	&"letter_hit": [4, E, 0.8, BLOWS, ""],
+	&"typist_ribbon": [2, E, 0.8, BLOWS, ""],
+	&"copier_scan_loop": [1, E, 0.5, LOOPS, ""],
+	&"copier_copy": [3, E, 0.8, BLOWS, ""],
+	&"copier_cut": [2, E, 0.8, BLOWS, ""],
+	# The head of the department: his desk, his folders, his hands; his chair's roll, bounce and crash the Nomenklatura's.
+	&"chief_spin_windup": [2, E, 0.9, BOSSES, ""],
+	&"chief_slam_windup": [2, E, 0.9, BOSSES, ""],
+	&"chief_slam": [3, E, 0.9, BOSSES, ""],
+	&"chief_folders_windup": [2, E, 0.9, BOSSES, ""],
+	&"chief_folders": [3, E, 0.9, BOSSES, ""],
+	&"folder_hit": [3, E, 0.9, BOSSES, ""],
+	&"chief_reprimand_windup": [2, E, 0.9, BOSSES, ""],
+	&"chief_reprimand": [2, E, 0.9, BOSSES, ""],
+	&"chief_seize": [2, E, 0.9, BOSSES, ""],
+	&"chief_throw": [3, E, 0.9, BOSSES, ""],
+	&"files_fall": [4, E, 0.9, BOSSES, ""],
+	&"office_call": [2, E, 0.9, BOSSES, ""],
+	# The Kadrovik: his stamp, his sheets, his glass. His hall is wide and he sits by its far wall, so his warnings are
+	# in no WINDUP_OF: it would cut them past audio/far_m.
+	&"kadr_stamp_windup": [2, E, 0.9, BOSSES, ""],
+	&"kadr_stamp": [4, E, 0.9, BOSSES, ""],
+	&"kadr_sheets_windup": [2, E, 0.9, BOSSES, ""],
+	&"kadr_sheets": [3, E, 0.9, BOSSES, ""],
+	&"kadr_sheet_hit": [4, E, 0.9, BOSSES, ""],
+	&"kadr_ring_windup": [2, E, 0.9, BOSSES, ""],
+	&"kadr_ring": [3, E, 0.9, BOSSES, ""],
+	&"kadr_resolution_windup": [2, E, 0.9, BOSSES, ""],
+	&"kadr_resolution_loop": [1, E, 0.5, LOOPS, ""],
+	&"kadr_resolution_hit": [3, E, 0.9, BOSSES, ""],
+	&"kadr_sign_windup": [2, E, 0.9, BOSSES, ""],
+	&"kadr_sign_loop": [1, E, 0.5, LOOPS, ""],
+	&"kadr_seal_windup": [2, E, 0.9, BOSSES, ""],
+	&"kadr_seal": [3, E, 0.9, BOSSES, ""],
+	&"kadr_archive_windup": [2, E, 0.9, BOSSES, ""],
+	&"kadr_glass_hit": [4, E, 0.9, BOSSES, ""],
+	&"kadr_glass_down": [2, E, 0.9, BOSSES, ""],
+	&"kadr_glass_up": [2, E, 0.9, BOSSES, ""],
+	&"kadr_page": [3, E, 0.9, BOSSES, ""],
+	&"kadr_fall": [2, E, 0.9, BOSSES, ""],
 	# The bosses' fourth trophies on borrowed files, the world's bus: the hot shop's billet - the Brigade's toss
 	# (its landing hot_bar_land); desync putting an enemy out of sync - the stunned worker's stutter.
 	&"hot_shop_throw": [3, W, 0.8, BLOWS, "bar_toss"],
@@ -179,11 +242,12 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	# The Kadrovik's trophies: the flourish's blow back, the personal file's sheets thrown.
 	&"trophy_sign": [1, W, 0.8, BLOWS, ""],
 	&"trophy_case": [1, W, 0.8, BLOWS, ""],
-	# §8яф.24: the Conductor's trophies, on ready files.
-	&"trophy_arm": [1, W, 0.8, BLOWS, "brute_piston_hit"],
-	&"trophy_timpani": [3, W, 0.8, BLOWS, "brute_slam"],
-	&"trophy_mark": [3, W, 0.4, MARKS, "knife_hit"],
-	&"trophy_batons_out": [1, W, 0.8, BLOWS, "elite_shield_break"],
+	&"trophy_stamp": [4, W, 0.8, BLOWS, "kadr_stamp"],
+	# §8яф.24: the Conductor's trophies, on his own files; the arms their own.
+	&"trophy_arm": [3, W, 0.8, BLOWS, ""],
+	&"trophy_timpani": [2, W, 0.8, BLOWS, "conductor_timpani_in"],
+	&"trophy_mark": [2, W, 0.4, MARKS, "conductor_tap"],
+	&"trophy_batons_out": [3, W, 0.8, BLOWS, "conductor_baton_out"],
 	# Tier 4, the palace: each a broken instrument (docs/sound-bible.md).
 	&"corps_windup": [1, E, 0.8, BLOWS, ""],
 	&"corps_lunge": [1, E, 0.8, BLOWS, ""],
@@ -256,6 +320,9 @@ const WINDUP_OF: Dictionary[StringName, StringName] = {
 	&"conductor_lunge_windup": &"conductor_lunge", &"conductor_wave_windup": &"conductor_wave",
 	&"conductor_brass_windup": &"conductor_brass", &"conductor_timpani_roll": &"conductor_timpani_in",
 	&"conductor_cadence_windup": &"conductor_cadence", &"conductor_baton_lit": &"conductor_forte_hit",
+	&"clerk_windup": &"clerk_hit", &"courier_windup": &"courier_hit", &"shredder_pull_windup": &"shredder_chew",
+	&"shredder_chew_windup": &"shredder_chew", &"nomen_spin_windup": &"nomen_hit", &"nomen_slam_windup": &"nomen_slam",
+	&"typist_aim": &"typist_burst",
 }
 ## §13.4: who gives way when the voices are short - the
 ## bosses' (5), the hits on the hero and the deaths (4), the enemies' blows (3), the
@@ -265,10 +332,12 @@ const HERO_HITS: Array[StringName] = [
 	&"creep_hit", &"shock_hit", &"brute_charge_hit", &"brute_throw_down", &"loader_hit", &"loader_drop",
 	&"rivet_hit", &"inspector_seal", &"welder_sizzle", &"jumper_land",
 	&"corps_hit", &"ballerina_cut", &"violin_hit", &"bell_forte",
+	&"clerk_hit", &"courier_hit", &"nomen_hit", &"letter_hit",
 ]
 const SMALL: Array[StringName] = [
 	&"brute_step", &"metal_knock", &"shock_plan", &"creep_feint", &"corps_feint", &"billet_cool", &"chunk_crumble", &"wet_steps",
 	&"shooter_reload", &"enemy_rise", &"piano_step",
+	&"clerk_feint", &"courier_run", &"typist_key", &"typist_ribbon",
 ]
 ## §13.1: the sounds that swell to their end and may begin with no attack (every MARKS id among them), over the
 ## three tables (SfxPlayer.entry() knows each).
@@ -279,6 +348,11 @@ const RISING: Array[StringName] = [
 	&"bell_piano_windup", &"chandelier_warn", &"batten_warn", &"trap_warn",
 	&"conductor_lunge_windup", &"conductor_wave_windup", &"conductor_brass_windup", &"conductor_timpani_roll",
 	&"conductor_cadence_windup", &"trophy_mark",
+	&"clerk_windup", &"courier_windup", &"shredder_pull_windup", &"shredder_chew_windup", &"nomen_spin_windup",
+	&"chief_spin_windup", &"nomen_slam_windup", &"chief_slam_windup", &"chief_folders_windup",
+	&"chief_reprimand_windup", &"kadr_stamp_windup", &"kadr_sheets_windup", &"kadr_ring_windup",
+	&"kadr_resolution_windup", &"kadr_sign_windup", &"kadr_seal_windup", &"kadr_archive_windup", &"typist_aim",
+	&"courier_run", &"chief_reprimand",
 ]
 
 

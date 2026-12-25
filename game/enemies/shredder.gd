@@ -140,6 +140,8 @@ func _tick(delta: float) -> void:
 func _enter(next: State) -> void:
 	var was := state
 	state = next
+	# Its blades run as long as it pulls, so the pull is heard with the ring out of sight.
+	Events.sfx_loop.emit(&"shredder_pull_loop", self, next == State.PULL)
 	if was == State.PULL and next != State.PULL:
 		_let_go()
 		pull_ended.emit()
@@ -158,7 +160,7 @@ func _enter(next: State) -> void:
 			var look := _look()
 			if look != null:
 				look.windup(tune(&"shredder/pull_windup") + tune(&"shredder/pull_sec") + tune(&"shredder/chew_windup"))
-			Events.sfx.emit(&"brute_slam_windup", global_position)
+			Events.sfx.emit(&"shredder_pull_windup", global_position)
 		State.PULL:
 			_puller = get_instance_id()
 			_state_left = tune(&"shredder/pull_sec")
@@ -171,6 +173,7 @@ func _enter(next: State) -> void:
 			_zone = outline
 			telegraph.show_polygon(outline)
 			_state_left = tune(&"shredder/chew_windup")
+			Events.sfx.emit(&"shredder_chew_windup", global_position)
 		State.REST:
 			stop()
 			telegraph.clear()
@@ -229,7 +232,7 @@ func _chew() -> void:
 	var look := _look()
 	if look != null:
 		look.strike()
-	Events.sfx.emit(&"brute_slam", global_position)
+	Events.sfx.emit(&"shredder_chew", global_position)
 	var half := deg_to_rad(tune(&"shredder/chew_arc")) * 0.5
 	for found in player_hurtboxes_near(global_position, tune(&"shredder/chew_reach") + 0.4):
 		var offset := Flat.of(found.global_position) - Flat.of(global_position)

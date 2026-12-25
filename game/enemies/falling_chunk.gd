@@ -135,7 +135,7 @@ func call_off() -> void:
 
 
 func _land() -> void:
-	Events.sfx.emit(&"chunk_land", global_position)
+	Events.sfx.emit(_land_sound(), global_position)
 	_phase = Phase.LYING
 	_time = 0.0
 	_piece.position.y = 0.0
@@ -149,6 +149,11 @@ func _land() -> void:
 	_strike()
 	_set_out()
 	_block()
+
+
+## What is heard as it lands (a kind of it says its own).
+func _land_sound() -> StringName:
+	return &"chunk_land"
 
 
 ## §8ян.8: its time up - no body, no block, out of the chunks; dust off it as

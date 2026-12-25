@@ -502,6 +502,7 @@ func _turn_page() -> void:
 		window = &""
 	section = mini(section + 1, WAVE.SINGLES.size() - 1)
 	section_changed.emit(section)
+	Events.sfx.emit(&"kadr_page", global_position)
 	say(LINES.one("KADR_CLOSED_%d", rng), tune(&"kadr/line_sec"))
 	open_window(PAGE, tune(&"kadr/page_sec"))
 	_tell_bar()
@@ -520,7 +521,7 @@ func _pre_hit(hit: HitInfo) -> bool:
 	if glass_up:
 		refused += 1
 		look.flash_glass()
-		Events.sfx.emit(&"rivet_hit", global_position + Vector3(0.0, 1.2, 0.0))
+		Events.sfx.emit(&"kadr_glass_hit", global_position + Vector3(0.0, 1.2, 0.0))
 		return false
 	var floor := floor_hp()
 	if section < 3 and health.hp - hit.amount <= floor:
@@ -543,6 +544,8 @@ func _is_heros(hit: HitInfo) -> bool:
 
 
 func _set_glass(up: bool) -> void:
+	if up != glass_up:
+		Events.sfx.emit(&"kadr_glass_up" if up else &"kadr_glass_down", global_position)
 	glass_up = up
 	look.set_glass(up)
 	_tell_bar()
@@ -610,6 +613,7 @@ func _die(_hit: HitInfo) -> void:
 		hurtbox.collision_layer = 0
 	fall.put_out()
 	fall.begin(tune(&"kadr/vanish_sec"))
+	Events.sfx.emit(&"kadr_fall", global_position)
 	if _bar_told:
 		Events.boss_bar_changed.emit("", -1.0, false, PackedFloat32Array())
 

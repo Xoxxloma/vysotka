@@ -43,9 +43,9 @@ const KEYS: Dictionary[StringName, StringName] = {
 ## Her model's Typing clip (tools/models/typist.py, 48 frames at 24): the keys are
 ## pressed fully up to this second, then the hands lift and the carriage goes back.
 const TYPING_END := 1.2
-## Her own sounds of her states: her volley is paper, no rivets.
+## Her own sounds of her states: her carriage, her volley of paper, her ribbon; a key for each letter (_fire()).
 const STATE_SOUNDS_OWN: Dictionary[State, StringName] = {
-	State.AIM: &"shooter_aim", State.BURST: &"typist_burst", State.RELOAD: &"shooter_reload",
+	State.AIM: &"typist_aim", State.BURST: &"typist_burst", State.RELOAD: &"typist_ribbon",
 }
 
 ## Bursts she began (tests, the record).
@@ -143,6 +143,7 @@ func _look() -> TypistLook:
 ## One letter along the line as it points now (a typewriter: no flash at the muzzle).
 func _fire() -> void:
 	_shots_left -= 1
+	Events.sfx.emit(&"typist_key", global_position)
 	var exclude: Array[RID] = [get_rid()]
 	if hurtbox != null:
 		exclude.append(hurtbox.get_rid())

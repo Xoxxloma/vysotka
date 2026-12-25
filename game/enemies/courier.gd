@@ -158,12 +158,13 @@ func _enter(next: State) -> void:
 			_run = 0.0
 			_struck = false
 			_warn_left = tune(&"courier/warn")
-			Events.sfx.emit(&"creep_windup", global_position)
+			Events.sfx.emit(&"courier_windup", global_position)
 			_draw()
 		State.RUN:
 			# He runs through bodies: the hero's and his own (as the brute's charge).
 			collision_mask &= ~(Layers.PLAYER_BODY | Layers.ENEMY_BODY)
 			move_velocity = _way * tune(&"courier/raid_speed")
+			Events.sfx.emit(&"courier_run", global_position)
 
 
 ## Round the hero at his ring, towards his back, never standing; a raid from
@@ -275,13 +276,14 @@ func _raid(_delta: float) -> void:
 			var friction := Tuning.f(&"player/friction", HERO_FRICTION)
 			var push := sqrt(2.0 * friction * maxf(tune(&"courier/knock"), 0.0))
 			found.take_hit(HitInfo.make(tune(&"courier/damage"), HitInfo.KIND_CONTACT, self, _way, push, RAID_TAG))
-			Events.sfx.emit(&"creep_hit", found.global_position)
+			Events.sfx.emit(&"courier_hit", found.global_position)
 			var look := visual.get_node_or_null(^"Look") as Tier3Look if visual != null else null
 			if look != null:
 				look.strike()
 			break
 	if _wall_hit():
 		walls_met += 1
+		Events.sfx.emit(&"courier_wall", global_position)
 		_gap_left = tune(&"courier/gap")
 		_enter(State.CIRCLE)
 		DustCloud.puff(global_position, get_parent())

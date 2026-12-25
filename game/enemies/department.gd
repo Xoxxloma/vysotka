@@ -23,6 +23,10 @@ const KNOB_TRAITS_OWN: Dictionary[StringName, StringName] = {
 }
 ## Its blows (rules §7, §8яу.39: Enemy.tune scales them) - its own; its base's besides (deals).
 const DEALT_OWN: Array[StringName] = [&"dept/damage"]
+## Its own sounds of its states: a stapler cocked, its folders swung (docs/sound-bible.md §2).
+const STATE_SOUNDS_OWN: Dictionary[State, StringName] = {
+	State.WINDUP: &"clerk_windup", State.LUNGE: &"clerk_lunge", State.FEINT: &"clerk_feint",
+}
 ## The creep's keys read as these (its body, its blow).
 const KEY_MAP: Dictionary[StringName, StringName] = {
 	&"creep/hp": &"dept/hp",
@@ -37,6 +41,7 @@ const KEY_MAP: Dictionary[StringName, StringName] = {
 func _init() -> void:
 	super()
 	role = ROLE
+	hit_sound = &"clerk_hit"
 
 
 func deals(key: StringName) -> bool:
@@ -87,6 +92,10 @@ func _windup_direction() -> Vector3:
 		here += going * ahead * clampf(tune(&"dept/lead"), 0.0, 1.5)
 	var way := here - Flat.of(global_position)
 	return way.normalized() if way.length() > 0.05 else direction_to_target()
+
+
+func _state_sounds() -> Dictionary[State, StringName]:
+	return STATE_SOUNDS_OWN
 
 
 func _look() -> Tier3Look:

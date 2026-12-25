@@ -469,7 +469,8 @@ func _tick_hold(delta: float) -> void:
 func _enter(next: State) -> void:
 	var was := state
 	state = next
-	Events.sfx.emit(_state_sounds().get(next, &""), global_position)  # &"": none.
+	var moment: StringName = _state_sounds().get(next, &"")  # &"": none.
+	Events.sfx.emit(_own_sound(moment), global_position)
 	if was == State.GRAB_HOLD and next != State.GRAB_HOLD:
 		# Out of the hold by any way but its slam (its target lost, a crash): a hero still in its hands is let go
 		# on the floor where he is, never left hanging for the rest of the room. After the slam or a hold already
@@ -639,7 +640,7 @@ func _seize() -> bool:
 		return false
 	if not hero.seize(self, tune(&"brute/grab_hold")):
 		return false
-	Events.sfx.emit(&"brute_grab" if role == &"brute" else &"loader_lift", global_position)
+	Events.sfx.emit(_own_sound(&"brute_grab"), global_position)
 	_held = hero
 	# Held in its hands, close to its chest: their bodies do not push apart.
 	add_collision_exception_with(hero)
@@ -717,12 +718,17 @@ func _state_sounds() -> Dictionary:
 	return STATE_SOUNDS
 
 
+## The brute's or the loader's sound `id` as its kind says it, as tune() reads their keys.
+func _own_sound(id: StringName) -> StringName:
+	return id
+
+
 func attack_tried() -> String:
 	return STATE_ATTACKS.get(state, "")
 
 
 func _slam() -> void:
-	Events.sfx.emit(&"brute_slam", _slam_centre)
+	Events.sfx.emit(_own_sound(&"brute_slam"), _slam_centre)
 	for found in player_hurtboxes_near(_slam_centre, _zone(&"brute/slam_radius")):
 		found.take_hit(_slam_hit(found.global_position))
 	# The ground shakes whether or not anyone was hit.
@@ -910,7 +916,7 @@ func _wall_met() -> Vector3:
 
 ## Into a wall: the dust, the shake, and it is stunned for brute/charge_stun.
 func _crash(at: Vector3) -> void:
-	Events.sfx.emit(&"brute_wall_crash", at)
+	Events.sfx.emit(_own_sound(&"brute_wall_crash"), at)
 	stop()
 	_enter(State.IDLE)
 	DustCloud.puff(at, get_parent())

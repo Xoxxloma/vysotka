@@ -100,6 +100,14 @@ const CHIEF_MAP: Dictionary[StringName, StringName] = {
 	&"loader/lift_width": &"chief/reprimand_width",
 	&"loader/lift_damage": &"chief/reprimand_damage",
 }
+## His hands' and his desk's sounds, the rest his chair's (the Nomenklatura's); his chair spins up sooner than theirs.
+const CHIEF_SOUNDS: Dictionary[StringName, StringName] = {
+	&"nomen_spin_windup": &"chief_spin_windup",
+	&"nomen_slam_windup": &"chief_slam_windup",
+	&"brute_slam": &"chief_slam",
+	&"brute_grab": &"chief_seize",
+	&"loader_drop": &"chief_throw",
+}
 ## His moves a chain draws from (chief/link between them), then PINBALL. A move that cannot be now (SLAM: the hero
 ## out of the slam's circle; REPRIMAND: no line for the dash, nearer than SHORTEST_REPRIMAND or further than its
 ## dash) is not drawn; none can - his pinball comes.
@@ -195,6 +203,10 @@ func tune(key: StringName) -> float:
 	if own == &"nomen/bounces":
 		return float(_series_bounces) if _series_bounces > 0 else super.tune(&"chief/bounces_max")
 	return super.tune(own)
+
+
+func _own_sound(id: StringName) -> StringName:
+	return CHIEF_SOUNDS.get(id, super._own_sound(id))
 
 
 func grown_scale() -> float:
@@ -370,7 +382,7 @@ func _enter(next: State) -> void:
 func _stand(here: Vector3) -> void:
 	rams_stood += 1
 	DustCloud.puff(here, get_parent())
-	Events.sfx.emit(&"loader_crash", here)
+	Events.sfx.emit(_own_sound(&"loader_crash"), here)
 	stop()
 	_enter(State.IDLE)
 	_stun_open()
@@ -417,6 +429,7 @@ func _call() -> void:
 	for i in roundi(tune(&"chief/call_count")):
 		scenes.append(scene)
 	calls += 1
+	Events.sfx.emit(&"office_call", global_position)
 	_say_one("CHIEF_CALL_%d", tune(&"chief/line_sec"), true)
 	var waves := RoomWaves.running(get_tree() if is_inside_tree() else null)
 	if waves != null:

@@ -55,6 +55,17 @@ const NOMEN_MAP: Dictionary[StringName, StringName] = {
 	&"brute/slam_radius": &"nomen/spin_reach",
 	&"brute/damage": &"nomen/spin_damage",
 }
+## Its spin-up and its turn as it enters them; its roll is heard all its way (ROLL_LOOP), not as it starts.
+const NOMEN_STATE_SOUNDS := {State.CHARGE_WINDUP: &"nomen_spin_windup", State.TELEGRAPH: &"nomen_slam_windup"}
+## The loader's and the brute's blows said as its own.
+const NOMEN_SOUNDS: Dictionary[StringName, StringName] = {
+	&"loader_hit": &"nomen_hit",
+	&"loader_crash": &"nomen_crash",
+	&"loader_skid": &"nomen_skid",
+	&"brute_wall_crash": &"nomen_bounce",
+	&"brute_slam": &"nomen_slam",
+}
+const ROLL_LOOP := &"nomen_roll_loop"
 ## Short of the leg's end by this much counts as at its end (metres).
 const LEG_EPS := 0.05
 ## A bounce's stub flashes this long in the roll (§8ях.6).
@@ -110,6 +121,14 @@ func tune(key: StringName) -> float:
 	if own == &"nomen/bounces" and is_elite:
 		own = &"nomen/elite_bounces"
 	return super.tune(own)
+
+
+func _state_sounds() -> Dictionary:
+	return NOMEN_STATE_SOUNDS
+
+
+func _own_sound(id: StringName) -> StringName:
+	return NOMEN_SOUNDS.get(id, super._own_sound(id))
 
 
 func _zone(key: StringName) -> float:
@@ -168,6 +187,7 @@ func _choose() -> bool:
 func _enter(next: State) -> void:
 	var was := state
 	super._enter(next)
+	Events.sfx_loop.emit(ROLL_LOOP, self, next == State.CHARGE)
 	var look := _look()
 	match next:
 		State.CHARGE_WINDUP:
@@ -258,12 +278,12 @@ func _leg_end(here: Vector3) -> void:
 	DustCloud.puff(here, get_parent())
 	if bounces_done >= roundi(tune(&"nomen/bounces")):
 		rams_opened += 1
-		Events.sfx.emit(&"loader_crash", here)
+		Events.sfx.emit(_own_sound(&"loader_crash"), here)
 		stop()
 		_enter(State.IDLE)
 		_stun_open()
 		return
-	Events.sfx.emit(&"brute_wall_crash", here)
+	Events.sfx.emit(_own_sound(&"brute_wall_crash"), here)
 	_bounced()
 	var out := reflect(_charge_direction, _leg_normal)
 	_new_leg(here, out)
@@ -290,7 +310,7 @@ func _strike_hero() -> bool:
 		_charge_struck[id] = true
 		_hero_struck_id = id
 		found.take_hit(_ram_hit(found.global_position))
-		Events.sfx.emit(&"loader_hit", found.global_position)
+		Events.sfx.emit(_own_sound(&"loader_hit"), found.global_position)
 		Events.camera_shake_requested.emit(CHARGE_SHAKE)
 		return true
 	return false

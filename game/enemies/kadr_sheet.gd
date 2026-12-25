@@ -49,4 +49,4 @@ func _physics_process(delta: float) -> void:
 
 
 func _hit_sound() -> StringName:
-	return &"rivet_hit"
+	return &"kadr_sheet_hit"

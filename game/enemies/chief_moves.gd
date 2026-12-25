@@ -172,6 +172,7 @@ func begin_folders() -> void:
 	_volleys_left = maxi(roundi(c.tune(&"chief/folder_volleys")), 1)
 	_aim_fan(0)
 	_left = c.tune(&"chief/folder_warn")
+	Events.sfx.emit(&"chief_folders_windup", c.global_position)
 
 
 ## Where the hero will be in `seconds`, `lead` of his move (flat).
@@ -228,7 +229,7 @@ func _fling() -> void:
 			folder.folder_material = _folder_material
 			room.add_child(folder)
 			folders += 1
-		Events.sfx.emit(&"typist_burst", c.global_position)
+		Events.sfx.emit(&"chief_folders", c.global_position)
 	_volleys_left -= 1
 	if _volleys_left <= 0:
 		move = Move.NONE
@@ -246,7 +247,7 @@ func begin_reprimand() -> void:
 	_aim()
 	_left = c.tune(&"chief/reprimand_windup")
 	_draw_strip()
-	Events.sfx.emit(&"brute_piston_windup", c.global_position)
+	Events.sfx.emit(&"chief_reprimand_windup", c.global_position)
 
 
 func _aim() -> void:
@@ -275,6 +276,7 @@ func _dash() -> void:
 	c.collision_mask &= ~THROUGH
 	c.face(_direction)
 	c.move_velocity = _direction * (_length / maxf(c.tune(&"chief/reprimand_sec"), 0.05))
+	Events.sfx.emit(&"chief_reprimand", c.global_position)
 
 
 func _fly(delta: float) -> void:
@@ -315,7 +317,7 @@ func _fling_stack() -> void:
 		slot["left"] = warn
 		slot["lie"] = -1.0
 		stacks += 1
-		Events.sfx.emit(&"typist_burst", c.global_position)
+		Events.sfx.emit(&"chief_folders", c.global_position)
 	_stacks_left -= 1
 	if _stacks_left <= 0:
 		move = Move.NONE
@@ -368,7 +370,7 @@ func _land_stack(drop: Dictionary) -> void:
 	drop["lie"] = STACK_LIE_SEC
 	(drop["mark"] as Telegraph).clear()
 	(drop["box"] as MeshInstance3D).global_position = at + Vector3(0.0, STACK_SIZE.y * 0.5, 0.0)
-	Events.sfx.emit(&"loader_crash", at)
+	Events.sfx.emit(&"files_fall", at)
 	Events.camera_shake_requested.emit(0.15)
 	if c.get_parent() != null:
 		DustCloud.puff(at, c.get_parent())

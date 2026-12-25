@@ -109,6 +109,7 @@ func _tick(delta: float) -> void:
 		return
 	_scanned = picked
 	_scan_left = tune(&"copier/scan")
+	Events.sfx_loop.emit(&"copier_scan_loop", self, true)
 
 
 func _scan(delta: float) -> void:
@@ -129,6 +130,7 @@ func _scan(delta: float) -> void:
 
 func _end_scan() -> void:
 	_scanned = null
+	Events.sfx_loop.emit(&"copier_scan_loop", self, false)
 	_scan_left = 0.0
 	_period_left = tune(&"copier/period")
 	if _line != null:
@@ -140,6 +142,7 @@ func _on_hit(_hit: HitInfo) -> void:
 	if health.is_dead() or _scanned == null:
 		return
 	scans_cut += 1
+	Events.sfx.emit(&"copier_cut", global_position)
 	_end_scan()
 	stun(tune(&"copier/cut"))
 
@@ -209,6 +212,7 @@ func make_copy(original: Enemy) -> Enemy:
 	copy.health.restore_to(1.0)
 	copy.spawn_in(RoomWaves.spawn_mark())
 	CopyStamp.put(copy)
+	Events.sfx.emit(&"copier_copy", copy.global_position)
 	var waves := RoomWaves.running(get_tree())
 	if waves != null:
 		waves.adopt(copy)

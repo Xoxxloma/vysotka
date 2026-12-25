@@ -1414,7 +1414,6 @@ look | game/enemies/brigade_chain.gd | 5 | game-developer | step 1
 look | game/enemies/brigade_form.gd | 2 | game-developer | step 1
 look | game/enemies/brigade_worker.gd | 3 | game-developer | step 1
 look | game/enemies/brute_armor.gd | 9 | game-developer | step 1
-look | game/enemies/chief.gd | 1 | game-developer | step 1
 look | game/enemies/chief_folder.gd | 3 | game-developer | step 1
 look | game/enemies/chief_moves.gd | 5 | game-developer | step 1
 look | game/enemies/copy_stamp.gd | 2 | game-developer | step 1

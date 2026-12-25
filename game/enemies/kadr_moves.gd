@@ -7,6 +7,7 @@ const STAMP := preload("res://enemies/kadr_stamp.gd")
 const SHEET := preload("res://enemies/kadr_sheet.gd")
 const RESOLUTION := preload("res://enemies/kadr_resolution.gd")
 const CIRCULAR := preload("res://enemies/kadr_circular.gd")
+const PILE := preload("res://enemies/kadr_pile.gd")
 const LINES := preload("res://enemies/kadr_lines.gd")
 const DEPARTMENT_SCENE_PATH := "res://enemies/department.tscn"
 const COURIER_SCENE_PATH := "res://enemies/courier.tscn"
@@ -80,6 +81,7 @@ func busy() -> bool:
 ## what is in the air falls as it would.
 func cancel() -> void:
 	sign_stage = Sign.NONE
+	_winch(false)
 	_later.clear()
 	if _fan_mark != null:
 		_fan_mark.clear()
@@ -165,7 +167,10 @@ func _sheets(cross: bool) -> float:
 ## The seal read out, then laid after its windup.
 func _seal() -> float:
 	k.say(LINES.seal_line(k.rng, LINES.file_of(k.house)), k.tune(&"kadr/read_sec"))
-	_after(k.quick(&"kadr/seal_windup"), func() -> void: KadrSeal.seal(k, k.tune(&"kadr/seal_sec")))
+	Events.sfx.emit(&"kadr_seal_windup", k.global_position)
+	_after(k.quick(&"kadr/seal_windup"), func() -> void:
+		KadrSeal.seal(k, k.tune(&"kadr/seal_sec"))
+		Events.sfx.emit(&"kadr_seal", _hero_spot()))
 	return k.quick(&"kadr/seal_windup")
 
 
@@ -368,6 +373,7 @@ func _fan(origins: Array[Vector3]) -> void:
 			ends.append(origin + way * FAN_LENGTH + Vector3(0.0, Telegraph.FLOOR_Y, 0.0))
 			shots.append([origin, way])
 	_fan_mark.show_lines(starts, ends, 0.12, Telegraph.ALPHA_ZONE)
+	Events.sfx.emit(&"kadr_sheets_windup", k.global_position)
 	_after(k.quick(&"kadr/sheet_warn"), func() -> void: _fling(shots))
 
 
@@ -384,7 +390,7 @@ func _fling(shots: Array[Array]) -> void:
 		sheet.setup(k, from + Vector3(0.0, SHEET_HEIGHT, 0.0), shot[1] as Vector3, k.tune(&"kadr/sheet_speed"), k.tune(&"kadr/sheet_damage"), exclude, Rivet.room_of(k))
 		sheet.paper_material = _paper
 		_room().add_child(sheet)
-	Events.sfx.emit(&"typist_burst", k.global_position)
+	Events.sfx.emit(&"kadr_sheets", k.global_position)
 
 
 # --- «Подпишите здесь» ---------------------------------------------------------------------
@@ -394,6 +400,7 @@ func _begin_sign() -> void:
 	escaped = false
 	sign_stage = Sign.WINDUP
 	sign_left = k.quick(&"kadr/sign_windup")
+	Events.sfx.emit(&"kadr_sign_windup", k.global_position)
 	k.say(LINES.one("KADR_SIGN_%d", k.rng), k.tune(&"kadr/line_sec"))
 
 
@@ -409,6 +416,7 @@ func _tick_sign(delta: float) -> void:
 			if sign_left <= 0.0:
 				sign_stage = Sign.PULL
 				sign_left = k.tune(&"kadr/sign_sec")
+				_winch(true)
 		Sign.PULL:
 			_pull(delta)
 			if sign_stage == Sign.PULL and (sign_left <= 0.0 or _at_desk()):
@@ -432,6 +440,11 @@ func _pull(delta: float) -> void:
 		hero.move_and_collide(offset.normalized() * step)
 
 
+## The winch heard as long as he pulls.
+func _winch(on: bool) -> void:
+	Events.sfx_loop.emit(&"kadr_sign_loop", k, on)
+
+
 func _at_desk() -> bool:
 	return k.has_live_target() and Flat.distance(k.target.global_position, k.desk_front()) <= 0.35
 
@@ -439,6 +452,7 @@ func _at_desk() -> bool:
 ## The pull over: at the desk - the window and the stamp on him at its end; broke
 ## free (or held off) - the stamp at the desk, the chain on at once.
 func _end_pull() -> void:
+	_winch(false)
 	_sign_mark.clear()
 	var near := k.has_live_target() and k.distance_to_target() <= k.tune(&"kadr/sign_near") and not escaped
 	if near:
@@ -468,6 +482,7 @@ func _call() -> void:
 	if courier and not _alive(Courier).is_empty():
 		return
 	k.say(LINES.of(&"KADR_CALL_COURIER") if courier else LINES.one("KADR_CALL_%d", k.rng), k.tune(&"kadr/line_sec"))
+	Events.sfx.emit(&"office_call", k.global_position)
 	var scene := load(COURIER_SCENE_PATH if courier else DEPARTMENT_SCENE_PATH) as PackedScene
 	var scenes: Array[PackedScene] = []
 	for i in (1 if courier else maxi(roundi(k.tune(&"kadr/call_count")), 1)):
@@ -559,8 +574,9 @@ func _ring_spot_off_desk(hero: Vector3, radius: float, angle: float) -> Vector3:
 func _archive(spots: Array[Vector3]) -> void:
 	k.say(LINES.one("KADR_ARCHIVE_%d", k.rng), k.tune(&"kadr/line_sec"))
 	var room := _room()
+	Events.sfx.emit(&"kadr_archive_windup", _in_hall(spots[0]) if not spots.is_empty() else k.global_position)
 	for at in spots:
-		var pile := FallingChunk.new().setup(k, _in_hall(at), k.quick(&"kadr/archive_warn"), k.tune(&"kadr/archive_damage"),
+		var pile := PILE.new().setup(k, _in_hall(at), k.quick(&"kadr/archive_warn"), k.tune(&"kadr/archive_damage"),
 			k.tune(&"kadr/archive_radius"), k.tune(&"kadr/archive_block"))
 		room.add_child(pile)
 
@@ -584,7 +600,7 @@ func _circular(delay: float, gapped: bool = false) -> void:
 		ring.paper_material = _paper
 		_room().add_child(ring)
 		circulars.append(ring)
-		Events.sfx.emit(&"typist_burst", k.global_position)
+		Events.sfx.emit(&"kadr_ring_windup", k.global_position)
 	if delay <= 0.0:
 		send.call()
 	else:

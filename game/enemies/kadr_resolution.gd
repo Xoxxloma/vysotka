@@ -90,6 +90,7 @@ func _ready() -> void:
 	_label.outline_modulate = Color(0.12, 0.0, 0.0)
 	add_child(_label)
 	_draw()
+	Events.sfx.emit(&"kadr_resolution_windup", _label.global_position)
 
 
 ## True while it moves (its warning over).
@@ -108,6 +109,9 @@ func _physics_process(delta: float) -> void:
 	if _room != null and (_room.get_ref() == null or (_room.get_ref() as Node).is_queued_for_deletion()):
 		queue_free()
 		return
+	if _time <= warn and _time + delta >= warn:
+		# On its order, which goes along the hall with it.
+		Events.sfx_loop.emit(&"kadr_resolution_loop", _label, true)
 	_time += delta
 	if _time >= warn:
 		front += sign_way * speed * delta
@@ -164,4 +168,4 @@ func _touch(player: Node3D) -> void:
 	var hit := HitInfo.make(damage, HitInfo.KIND_CONTACT, source if is_instance_valid(source) else self, way, sqrt(2.0 * friction * maxf(knock, 0.0)), TAG)
 	if HeroBite.bite(box, hit, self):
 		hits += 1
-		Events.sfx.emit(&"chain_lash", at)
+		Events.sfx.emit(&"kadr_resolution_hit", at)

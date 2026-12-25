@@ -33,6 +33,10 @@ func _ready() -> void:
 	add_child(make_label(glyph_of(glyph_index)))
 
 
+func _hit_sound() -> StringName:
+	return &"letter_hit"
+
+
 ## The letter `index` of a burst types.
 static func glyph_of(index: int) -> String:
 	return GLYPHS[posmod(index, GLYPHS.length())]

@@ -137,7 +137,7 @@ func _blow() -> void:
 			struck.append(enemy)
 		if stun > 0.0 and TrophyDesync.alive_of(enemy.get_instance_id()) != null and enemy is Enemy:
 			(enemy as Enemy).stun(stun)
-	Events.sfx.emit(&"press_slam", centre)
+	Events.sfx.emit(&"trophy_stamp", centre)
 	if is_inside_tree() and get_parent() != null:
 		ChamberFx.sparks_burst(get_parent(), centre + Vector3(0.0, 0.1, 0.0), SPARKS, 3.0, 0.35)
 	_word = word(rect.size)
