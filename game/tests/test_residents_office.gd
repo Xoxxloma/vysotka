@@ -168,16 +168,19 @@ func test_window_seven_with_no_room_for_a_decree() -> bool:
 	return true
 
 
-## The Overtime Sleeper: health full; the tier's crowd a rung heavier till its end, the save's alarm as it was.
+## The Overtime Sleeper: health back, no more than he is short of; the tier's crowd a rung heavier till its end, the save's alarm as it was.
 func test_the_sleeper_heals_and_wakes_the_alarm() -> bool:
 	await _meet(&"overtime_sleeper", 118305)
 	var health := _health()
+	var slept := Knob.default_of(&"event/overtime_sleeper/hp")
+	check(slept < health.max_hp - 20.0, "control: less than the whole")
 	health.hp = 20.0
 	var rungs := ALARM.rungs(_director.run)
 	var waves := ALARM.count_scale(_director.run, 5)
 	var kept := ALARM.saved(_tier()).level
 	var deal := _take()
-	check_near(health.hp, health.max_hp, "health full")
+	check_near(health.hp, 20.0 + slept, "health back")
+	check_near(deal.hp_gained, slept, "and told")
 	var up := roundi(Knob.default_of(&"event/overtime_sleeper/alarm"))
 	check_eq(ALARM.rungs(_director.run) - rungs, up, "the tier's alarm up")
 	check_eq(deal.alarm, up, "and told")
@@ -187,6 +190,17 @@ func test_the_sleeper_heals_and_wakes_the_alarm() -> bool:
 	check_eq(ALARM.rungs(_director.run) - rungs, up, "in the rooms after")
 	await _leave_tier()
 	check_eq(_director.run.alarm_shift, 0, "gone with the tier")
+	return true
+
+
+## Short of less than a sleep gives he is full, no more.
+func test_the_sleeper_heals_no_higher_than_full() -> bool:
+	await _meet(&"overtime_sleeper", 118305)
+	var health := _health()
+	health.hp = health.max_hp - 5.0
+	check(_open(), "his deal open all the same")
+	check_near(_take().hp_gained, 5.0, "what he was short of")
+	check_near(health.hp, health.max_hp, "full")
 	return true
 
 
