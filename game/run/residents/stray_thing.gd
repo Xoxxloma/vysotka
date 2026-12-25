@@ -46,11 +46,11 @@ func entered() -> void:
 
 
 func rows() -> Array[Row]:
-	var numbers: Array = [roundi(tuned(&"event/stray_thing/psychosis"))]
+	var numbers := {"psychosis": roundi(tuned(&"event/stray_thing/psychosis"))}
 	if stray == NOTEBOOK:
-		numbers = []
+		numbers = {}
 	elif stray == DRIP:
-		numbers = [roundi(tuned(&"event/stray_thing/drip_heal")), roundi(tuned(&"event/stray_thing/drip_psychosis"))]
+		numbers = {"health": roundi(tuned(&"event/stray_thing/drip_heal")), "psychosis": roundi(tuned(&"event/stray_thing/drip_psychosis"))}
 	return [row(&"opt_1", numbers)]
 
 
@@ -90,7 +90,7 @@ func _open_notebook(deal: EventDeal) -> void:
 			psychosis(amount, deal)
 		&"scrap":
 			give_scrap(roundi(amount), deal)
-	Events.caption_requested.emit(Strings.of(StringName("EVENT_STRAY_NOTEBOOK_GOT_" + String(gift).to_upper())) % roundi(amount), Events.CAPTION_INFO)
+	Events.caption_requested.emit(Strings.fill(StringName("EVENT_STRAY_NOTEBOOK_GOT_" + String(gift).to_upper()), {"amount": roundi(amount)}), Events.CAPTION_INFO)
 
 
 ## §8ш.3: a note from reality (§8ч; §8ч.6: at the thing, at once), the boards' line cut by a leak.

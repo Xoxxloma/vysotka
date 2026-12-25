@@ -83,7 +83,7 @@ func _ready() -> void:
 
 ## How to shut it, by the device touched last (§8э.3).
 func _write_close() -> void:
-	_hint.text = Strings.hint(CLOSE_KEY, Settings.is_gamepad())
+	_hint.text = Settings.hint(Strings.of(CLOSE_KEY), Settings.is_gamepad())
 
 
 ## The note offer's note open: its title and text, the world paused; another kind is not this screen's.

@@ -188,7 +188,7 @@ func _give_scaled_scrap(scrap: int, scale: float) -> void:
 	var amount := floori(float(scrap) * scale + 0.5)
 	port.add_scrap(amount)
 	# §8яу.10: two decimal places for ×1,25 (×1,5 and ×2 read the same).
-	Events.caption_requested.emit(Strings.of(CAPTION_SCRAP_SCALED) % [Strings.decimal(scale, 0.01), amount], Events.CAPTION_INFO)
+	Events.caption_requested.emit(Strings.fill(CAPTION_SCRAP_SCALED, {"scale": snappedf(scale, 0.01), "scrap": amount}), Events.CAPTION_INFO)
 	Events.reward_taken.emit(TierRewards.SCRAP, float(amount))
 
 
@@ -240,7 +240,7 @@ func augments_text() -> String:
 		var def := ModuleDb.get_def(id)
 		if def == null:
 			continue
-		names.append("«%s»%s" % [def.title, tr(&"RUN_TAKEN_PASSIVE") if def.passive else ""])
+		names.append(def.listed())
 	return " · ".join(names)
 
 
@@ -518,7 +518,7 @@ func _raise_augment(id: StringName) -> bool:
 	if not port.drum().drum.raise_level(id, LEVELS.cap(id)):
 		return false
 	var def := ModuleDb.get_def(id)
-	Events.caption_requested.emit(Strings.of(CAPTION_AUGMENT_LEVEL) % [def.title if def != null else String(id), port.drum().drum.level_of(id)], Events.CAPTION_INFO)
+	Events.caption_requested.emit(Strings.fill(CAPTION_AUGMENT_LEVEL, {"module": def.title if def != null else String(id), "level": port.drum().drum.level_of(id)}), Events.CAPTION_INFO)
 	Events.drum_changed.emit()
 	_end_augment_choice()
 	augment_taken.emit(id, offered, -1, ModuleDb.NONE)

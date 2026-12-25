@@ -207,11 +207,11 @@ func chamber_text(chamber: int) -> String:
 	var current := _drum.module_at(chamber)
 	if not _drum.can_install(chamber, _module):
 		var held := ModuleDb.get_def(current)
-		return Strings.of(TAKEN_TEXT) % [chamber + 1, held.title if held != null else tr(&"CHAMBER_EMPTY")]
+		return Strings.fill(TAKEN_TEXT, {"chamber": chamber + 1, "module": held.title if held != null else tr(&"CHAMBER_EMPTY")})
 	var head := Strings.of(EMPTY_TEXT) % (chamber + 1)
 	var held_def := ModuleDb.get_def(current)
 	if held_def != null:
-		head = Strings.of(REPLACE_TEXT) % [chamber + 1, held_def.title]
+		head = Strings.fill(REPLACE_TEXT, {"chamber": chamber + 1, "module": held_def.title})
 	# §8яа.8а: no base with the floor - no line of it.
 	return head
 

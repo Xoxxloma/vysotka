@@ -227,7 +227,7 @@ func test_held_e_skips_it_a_tap_does_not() -> bool:
 func test_the_gamepad_skips_it() -> bool:
 	for button: int in [JOY_BUTTON_Y, JOY_BUTTON_START, JOY_BUTTON_B]:
 		var player := add_node(ComicPlayer.new()) as ComicPlayer
-		var keyboard := Strings.hint(Cutscene.SKIP_KEY, false)
+		var keyboard := Settings.hint(Strings.of(Cutscene.SKIP_KEY), false)
 		player.play(ComicBook.from_data(_short(3, 10.0)))
 		await frames(2)
 		var press := InputEventJoypadButton.new()

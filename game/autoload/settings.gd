@@ -38,8 +38,7 @@ const BARS_OFF := 2
 const CURSOR_SMALL := 0
 const CURSOR_MEDIUM := 1
 const CURSOR_LARGE := 2
-## The languages offered (the strings table's columns that are filled).
-const LOCALES: Array[String] = ["ru"]
+const LANGUAGES := preload("res://text/languages.gd")
 
 ## The knobs the accessibility settings lie on.
 const SHAKE_KEYS: Array[StringName] = [&"camera/shake_max_offset", &"camera/shake_max_roll_deg"]
@@ -102,7 +101,7 @@ const DEFAULTS: Dictionary[StringName, Variant] = {
 	&"access/cursor_size": CURSOR_MEDIUM,
 	# The first meeting's hints (FirstHints).
 	&"access/hints": true,
-	&"language/locale": "ru",
+	&"language/locale": LANGUAGES.SOURCE,
 	&"boot/flash_seen": false,
 	# Rules §8яс.17: «Стиль забега» - a style's code (Styles), "" any.
 	&"run/style": "",
@@ -462,8 +461,8 @@ func locale() -> String:
 
 
 func set_locale(code: String) -> void:
-	_store(&"language/locale", code if LOCALES.has(code) else LOCALES[0])
-	TranslationServer.set_locale(locale())
+	_store(&"language/locale", code if LANGUAGES.offered().has(code) else LANGUAGES.SOURCE)
+	LANGUAGES.turn_on(locale())
 
 
 ## The flash warning has been shown (§8н.5): not again at a start.
@@ -674,7 +673,7 @@ func _apply_all() -> void:
 	_apply_access()
 	# The cap is the engine's, not the window's: a test's own goes with the defaults.
 	Engine.max_fps = fps_cap()
-	TranslationServer.set_locale(locale())
+	LANGUAGES.turn_on(locale())
 	# The strings stretched by the knob ui/strings_stretch.
 	StringsStretch.apply_knob()
 

@@ -16,8 +16,8 @@ static func tuned(key: StringName) -> float:
 
 func rows() -> Array[Row]:
 	if not port.fights_ahead().any(func(room: Dictionary) -> bool: return room.get("decree", &"") == &""):
-		return [row(&"opt_1", [], false, "OPT_1_NONE")]
-	return [row(&"opt_1", [Upgrades.choice_size()])]
+		return [row(&"opt_1", {}, false, "OPT_1_NONE")]
+	return [row(&"opt_1", {"choice": Upgrades.choice_size()})]
 
 
 func take(_choice: StringName, _deal: EventDeal) -> void:

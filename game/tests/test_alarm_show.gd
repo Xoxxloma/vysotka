@@ -134,8 +134,8 @@ func test_no_word_of_it_before_the_first_win() -> bool:
 func test_after_the_first_win_every_place_says_the_level() -> bool:
 	_keep(1, 1)
 	await _shelter()
-	check_eq(_summary_shown().split("\n")[1], Strings.of(&"ALARM_SUMMARY") % [1, 1, ALARM.cap(), ALARM.saved(1).to_next], "the summary: the level, the wins to the next")
-	check_eq(await _plate_at_the_door(), Strings.of(&"ALARM_DOOR") % [1, 1, ALARM.cap()], "the plate: the first tier alone, no other was won")
+	check_eq(_summary_shown().split("\n")[1], Strings.fill(&"ALARM_SUMMARY", {"tier": 1, "level": 1, "top": ALARM.cap(), "wins": ALARM.saved(1).to_next}), "the summary: the level, the wins to the next")
+	check_eq(await _plate_at_the_door(), Strings.fill(&"ALARM_DOOR", {"tier": 1, "level": 1, "top": ALARM.cap()}), "the plate: the first tier alone, no other was won")
 	await RunSteps.out_of_basement(_scene.director)
 	check(_card().ends_with("●" + "○".repeat(ALARM.cap() - 1)), "the card: %s" % _card())
 	check(await _to_a_board(), "control: a room with a board")
@@ -149,8 +149,8 @@ func test_a_known_alarm_of_no_level() -> bool:
 	_keep(2, ALARM.cap())
 	await _shelter()
 	var plate := await _plate_at_the_door()
-	check(plate.contains(Strings.of(&"ALARM_DOOR") % [1, 0, ALARM.cap()]), "the first tier's: %s" % plate)
-	check(plate.contains(Strings.of(&"ALARM_DOOR") % [2, ALARM.cap(), ALARM.cap()]), "a won tier's: %s" % plate)
+	check(plate.contains(Strings.fill(&"ALARM_DOOR", {"tier": 1, "level": 0, "top": ALARM.cap()})), "the first tier's: %s" % plate)
+	check(plate.contains(Strings.fill(&"ALARM_DOOR", {"tier": 2, "level": ALARM.cap(), "top": ALARM.cap()})), "a won tier's: %s" % plate)
 	check(_summary_shown().contains(Strings.of(&"ALARM_SUMMARY_FULL") % 2), "the whole alarm: no wins to the next")
 	await RunSteps.out_of_basement(_scene.director)
 	check(_card().ends_with("○".repeat(ALARM.cap())), "the card: empty marks")
@@ -182,7 +182,7 @@ func test_a_level_lost_is_told_at_the_door_once() -> bool:
 	await _shelter()
 	var plate := await _plate_at_the_door()
 	check(plate.begins_with(down), "before the levels: %s" % plate)
-	check(plate.contains(Strings.of(&"ALARM_DOOR") % [1, 1, ALARM.cap()]), "the level now: %s" % plate)
+	check(plate.contains(Strings.fill(&"ALARM_DOOR", {"tier": 1, "level": 1, "top": ALARM.cap()})), "the level now: %s" % plate)
 	await _shelter()
 	plate = await _plate_at_the_door()
 	check(not plate.contains(down), "the next time the level alone: %s" % plate)
@@ -212,7 +212,7 @@ func test_a_rise_left_unseen_is_the_door_s_level() -> bool:
 	await _shelter()
 	check(ALARM.saved(1).news != null, "nor in the shelter before its door")
 	var plate := await _plate_at_the_door()
-	check(plate.contains(Strings.of(&"ALARM_DOOR") % [1, 1, ALARM.cap()]), "the door has the level: %s" % plate)
+	check(plate.contains(Strings.fill(&"ALARM_DOOR", {"tier": 1, "level": 1, "top": ALARM.cap()})), "the door has the level: %s" % plate)
 	check(ALARM.saved(1).news == null, "told there")
 	var run := RunState.new()
 	run.writes_progress = true
@@ -300,7 +300,7 @@ func test_a_preset_s_run_tells_no_change() -> bool:
 	await _shelter()
 	var plate := await _plate_at_the_door()
 	check(not plate.contains(Strings.of(&"ALARM_DOWN") % 1), "no change: %s" % plate)
-	check(plate.contains(Strings.of(&"ALARM_DOOR") % [1, META_PRESETS.ALARMS[0], ALARM.cap()]), "the preset's level: %s" % plate)
+	check(plate.contains(Strings.fill(&"ALARM_DOOR", {"tier": 1, "level": META_PRESETS.ALARMS[0], "top": ALARM.cap()})), "the preset's level: %s" % plate)
 	check(ALARM.saved(1).news != null, "the save's change waits")
 	await RunSteps.out_of_basement(_scene.director)
 	await _win()
@@ -342,6 +342,6 @@ func test_the_boards_have_every_sign_of_the_lines() -> bool:
 	var keys: Array[StringName] = [&"ALARM_FIRST_WIN", &"ALARM_UP_1", &"ALARM_UP_2", &"ALARM_DOOR"]
 	keys.append_array(LedBoard.numbered("ALARM_ROOM_%d"))
 	for key in keys:
-		for sign_at in Strings.of(key).replace("%d", "0"):
+		for sign_at in Strings.fill(key, {"tier": 1, "level": 0, "top": ALARM.cap()}).replace("%d", "0"):
 			check(LedBoard.DOTS.has(sign_at), "%s: «%s»" % [key, sign_at])
 	return true

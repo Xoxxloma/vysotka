@@ -10,6 +10,7 @@ const GROUP := &"chamber_reorder"
 const TITLE := &"REORDER_TITLE"
 const SUBTITLE := &"REORDER_SUBTITLE"
 const NOTE := &"REORDER_NOTE"
+const NOTE_WIDTH := 1400.0
 const KEYS := &"REORDER_KEYS"
 const KEYS_PICKED := &"REORDER_KEYS_PICKED"
 const HAMMER_TEXT := &"REORDER_HAMMER"
@@ -336,6 +337,8 @@ func _build_ui() -> void:
 	var note := UiStyle.label(Strings.of(NOTE), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 	note.name = "Note"
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size.x = NOTE_WIDTH
 	column.add_child(note)
 	_circle = Circle.new()
 	_circle.name = "Circle"

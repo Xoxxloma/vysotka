@@ -445,7 +445,7 @@ func intruder(floor: int, room: int, attempt: int = 0) -> void:
 	if attempt > 0:
 		queue.push_front(Strings.world(INTRUDER_RUN) % attempt)
 	else:
-		queue.push_front(Strings.world(INTRUDER) % [floor, room])
+		queue.push_front(Strings.put(Strings.world(INTRUDER), {"floor": floor, "room": room}, Strings.LANGUAGES.SOURCE))
 
 
 ## §8у.13: the board still, `text` standing in its middle (no notices, no queue) until shown again or let

@@ -45,6 +45,7 @@ const PLAN_TEXT := &"DRUM_TROPHY_PLAN"
 ## §8б.20: the middle of the rewards' drum.
 const NEXT_TEXT := &"DRUM_NEXT_TEXT"
 const NEXT_MISFIRE_TEXT := &"DRUM_NEXT_MISFIRE_TEXT"
+const NEXT_NONE_TEXT := &"DRUM_NEXT_NONE"
 ## Letters of a short name on a chamber of the rewards' drum.
 ## The size of those letters, a share of the chamber's width.
 const LETTERS_SHARE := 0.4
@@ -620,14 +621,15 @@ func misfire_text() -> String:
 	return Strings.of(MISFIRE_TEXT) % roundi(float(forecast["chance"]) * 100.0)
 
 
-## §8б.20: what the next shot of the rewards' drum is - «дальше: «Имя»»
-## (the short name) or «дальше: осечка» (a passive one, the silent one alone in the drum).
-func next_text() -> String:
+## §8б.20: what the next shot of the rewards' drum is - «дальше: «Имя»» (the short name) or «дальше: осечка» (a
+## passive one, the silent one alone in the drum); `name_alone` - «Имя» or «осечка» (the dial's middle).
+func next_text(name_alone: bool = false) -> String:
 	var drum := _controller.drum
 	var next := drum.shot_chamber()
-	if drum.is_passive_chamber(next) or drum.is_skipped(next):
-		return Strings.of(NEXT_MISFIRE_TEXT)
-	var def := ModuleDb.get_def(drum.module_at(next))
+	var misfires := drum.is_passive_chamber(next) or drum.is_skipped(next)
+	var def := ModuleDb.get_def(drum.module_at(next)) if not misfires else null
+	if name_alone:
+		return def.short if def != null else Strings.of(NEXT_NONE_TEXT)
 	return Strings.of(NEXT_TEXT) % def.short if def != null else Strings.of(NEXT_MISFIRE_TEXT)
 
 

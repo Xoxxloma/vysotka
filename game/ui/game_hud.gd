@@ -47,7 +47,7 @@ const SHELTER_TEXT := &"HUD_SHELTER"
 const WAVE_TEXT := &"HUD_WAVE"
 const REST_TEXT := &"HUD_REST"
 ## §8а.16: the type of the room in a tier, and of the next one.
-const TYPE_TEXT := " · %s"
+const ROOM_SEP := " · "
 const NEXT_TEXT := &"HUD_NEXT"
 ## §8а.18: the modules carried, in the top right corner till they are put in.
 const CARRIED_TITLE := &"HUD_CARRIED"
@@ -329,11 +329,11 @@ func get_dash_charges() -> Vector2i:
 ## waves; `tier_name`: the tier's name (§8с.8), "" for none.
 func set_room(level: int, room: int, rooms: int, rest: bool = false, tier_name: String = "") -> void:
 	if tier_name.is_empty():
-		_room_text = tr(ROOM_TEXT) % [level, room, rooms]
+		_room_text = Strings.fill(ROOM_TEXT, {"tier": level, "room": room, "rooms": rooms})
 	else:
-		_room_text = tr(ROOM_NAMED_TEXT) % [level, tier_name, room, rooms]
+		_room_text = Strings.fill(ROOM_NAMED_TEXT, {"tier": level, "name": tier_name, "room": room, "rooms": rooms})
 	if rest:
-		_room_text += tr(REST_TEXT)
+		_room_text += ROOM_SEP + tr(REST_TEXT)
 	_wave_text = ""
 	_next_text = ""
 	_refresh_room_line()
@@ -401,9 +401,9 @@ func _show_boss_bar() -> void:
 
 ## A room of the tier (§8а.16): its type after its number, the next room's at the end ("" for the boss's).
 func set_tier_types(type_title: String, next_title: String) -> void:
-	if not type_title.is_empty() and not _room_text.ends_with(TYPE_TEXT % type_title) and not _room_text.ends_with(tr(REST_TEXT)):
-		_room_text += TYPE_TEXT % type_title
-	_next_text = tr(NEXT_TEXT) % next_title if not next_title.is_empty() else ""
+	if not type_title.is_empty() and not _room_text.ends_with(ROOM_SEP + type_title) and not _room_text.ends_with(ROOM_SEP + tr(REST_TEXT)):
+		_room_text += ROOM_SEP + type_title
+	_next_text = Strings.fill(NEXT_TEXT, {"room": next_title}) if not next_title.is_empty() else ""
 	_refresh_room_line()
 
 
@@ -432,10 +432,10 @@ func get_carried() -> PackedStringArray:
 
 ## `index` starts at 0. `total` 0 shows no wave (a room of rest).
 func set_wave(index: int, total: int) -> void:
-	_wave_text = tr(WAVE_TEXT) % [index + 1, total] if total > 0 else ""
+	_wave_text = Strings.fill(WAVE_TEXT, {"wave": index + 1, "waves": total}) if total > 0 else ""
 	# §8ф.9: a total below 0 - the waves counted, no «из» (the roof's core calls them).
 	if total < 0:
-		_wave_text = tr(WAVE_N_TEXT) % [index + 1]
+		_wave_text = Strings.fill(WAVE_N_TEXT, {"wave": index + 1})
 	_refresh_room_line()
 
 
@@ -464,7 +464,7 @@ static func controls_text(has_drum: bool, gamepad: bool = false) -> String:
 		second.append(Strings.of(loop_hint_key()))
 	second.append(Strings.of(HINT_PAUSE))
 	# §8в.1: «сильный удар» on the grab's button with the grab off.
-	return Settings.hint("%s\n%s" % [Strike.controls(Strings.of(HINT_FIGHT)), HINT_SEPARATOR.join(second)], gamepad)
+	return Settings.hint("%s\n%s" % [Strings.of(HINT_FIGHT), HINT_SEPARATOR.join(second)], gamepad)
 
 
 ## The loop's line: HINT_LOOP_WHEEL (Q nothing) or HINT_LOOP_WHEEL_Q (Q clicks the wheel on).
@@ -480,7 +480,11 @@ func _refresh_controls() -> void:
 
 
 func _refresh_room_line() -> void:
-	_room_label.text = _room_text + _wave_text + _next_text
+	var parts := PackedStringArray([_room_text])
+	for part: String in [_wave_text, _next_text]:
+		if not part.is_empty():
+			parts.append(part)
+	_room_label.text = ROOM_SEP.join(parts)
 
 
 ## §8як.8: the bottom-left corner - the dial (disc, health arc, armour plates, dash arcs), the plate of

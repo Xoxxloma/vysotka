@@ -12,7 +12,7 @@ static func tuned(key: StringName) -> float:
 
 func rows() -> Array[Row]:
 	# The choice as many as it really is («Выбор из четырёх», §8у.13).
-	return [row(&"opt_1", [roundi(tuned(&"event/granny/hp")), Upgrades.choice_size()])]
+	return [row(&"opt_1", {"health": roundi(tuned(&"event/granny/hp")), "choice": Upgrades.choice_size()})]
 
 
 func take(_choice: StringName, deal: EventDeal) -> void:

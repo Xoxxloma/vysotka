@@ -44,10 +44,6 @@ const STAIRS_FIGHTING := 3
 ## the door to her room.
 const BOSS_LINES: Array[StringName] = [&"BOSS_LINE_COOK", &"BOSS_LINE_CLEANER", &"BOSS_LINE_CONCIERGE"]
 const BOSS_SIGN := &"BOSS_SIGN"
-## Rules §8в.4: with the strong strike instead of the grab the concierge's creep
-## is knocked into her, not thrown.
-const CONCIERGE_GRAB := &"BOSS_CONCIERGE_GRAB"
-const CONCIERGE_STRIKE := &"BOSS_CONCIERGE_STRIKE"
 ## Rules §8с.3: a hint's key on `tier` (TierDef.routes) - tier 2's paths are the workshop
 ## (the stairs' rules), the cable tunnel (the vents') and the store (the flats'):
 ## ROUTE_STAIRS_8B -> ROUTE_T2_WORKSHOP_8B and so on; a key the strings table lacks
@@ -68,12 +64,6 @@ static func boss_lines() -> Array[String]:
 	for key in BOSS_LINES:
 		out.append(Strings.of(key))
 	return out
-
-
-## The boss's lines as the hero fights now (rules §8в.4): `text` (Strings.of(BOSS_SIGN) or a
-## line of it) with «отбрось» for «швырни» when the strike has the grab's button.
-static func boss_text(text: String, read: Callable = Strings.of) -> String:
-	return text.replace(read.call(CONCIERGE_GRAB), read.call(CONCIERGE_STRIKE))
 
 
 ## Mean lengths, s (rules §8а.2): only the fighting types count toward the run's length.

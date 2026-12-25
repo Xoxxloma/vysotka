@@ -16,8 +16,8 @@ static func tuned(key: StringName) -> float:
 
 func rows() -> Array[Row]:
 	if _raisable().is_empty():
-		return [row(&"opt_1", [], false, "OPT_1_NONE")]
-	return [row(&"opt_1", [roundi(tuned(&"event/deputy/floor"))])]
+		return [row(&"opt_1", {}, false, "OPT_1_NONE")]
+	return [row(&"opt_1", {"floor": roundi(tuned(&"event/deputy/floor"))})]
 
 
 func take(_choice: StringName, _deal: EventDeal) -> void:

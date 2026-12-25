@@ -200,6 +200,7 @@ ampoule={
 
 [internationalization]
 
+locale/include_text_server_data=true
 locale/translations=PackedStringArray("res://text/strings.ru.translation", "res://text/strings.en.translation", "res://text/strings.zh_CN.translation", "res://text/strings.es_ES.translation", "res://text/strings.es.translation")
 locale/fallback="ru"
 

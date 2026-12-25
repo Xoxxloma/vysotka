@@ -383,11 +383,11 @@ func count(what: String, by: float = 1.0) -> void:
 
 ## §8яэ: a decree's live count ("" none) - still on the room's boards (a running line at 2.5 signs a second
 ## would not tell it) and by its mark on the HUD (count_told): the text of `key` with `values` in it.
-func tell_count(key: StringName, values: Array) -> void:
+func tell_count(key: StringName, values: Dictionary) -> void:
 	for board in _boards():
-		board.show_still(Strings.world(key) % values)
+		board.show_still(Strings.put(Strings.world(key), values, Strings.LANGUAGES.SOURCE))
 	if is_inside_tree():
-		count_told.emit(Strings.of(key) % values)
+		count_told.emit(Strings.fill(key, values))
 
 
 ## §8яэ: an event of the decree - the boards run again, the line first as a reaction (the text of `key`).

@@ -65,7 +65,7 @@ var _keys_count: int = 0
 
 func _redraw_keys() -> void:
 	if _keys != null:
-		_keys.text = UiFocus.with_count(UiFocus.keys(KEYS_TEXT), _keys_count) + (UiFocus.keys(KEYS_BACK_TEXT) if _can_back else "")
+		_keys.text = UiFocus.in_row([UiFocus.with_count(UiFocus.keys(KEYS_TEXT), _keys_count), UiFocus.keys(KEYS_BACK_TEXT) if _can_back else ""])
 
 
 func _ready() -> void:

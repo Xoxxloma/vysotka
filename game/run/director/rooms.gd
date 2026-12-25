@@ -192,7 +192,7 @@ func _rest_caption(healed: float, taken: float) -> void:
 	var psychosis := roundi(taken)
 	var text := Strings.of(CAPTION_REST_PLAIN)
 	if health > 0 and psychosis > 0:
-		text = Strings.of(CAPTION_REST_BOTH) % [health, psychosis]
+		text = Strings.fill(CAPTION_REST_BOTH, {"health": health, "psychosis": psychosis})
 	elif health > 0:
 		text = Strings.of(CAPTION_REST_HEAL) % health
 	elif psychosis > 0:

@@ -290,7 +290,7 @@ func test_a_mannequin_is_no_enemy_of_a_tier() -> bool:
 func test_the_words_of_the_class() -> bool:
 	for key: StringName in [&"CLASS_HINT_PUNCH", &"CLASS_HINT_DASH", &"CLASS_HINT_STRIKE", &"CLASS_HINT_CHARGE", &"CLASS_HINT_FIRE", &"CLASS_SKIP"]:
 		for gamepad: bool in [false, true]:
-			var line := Strings.hint(key, gamepad)
+			var line := Settings.hint(Strings.of(key), gamepad)
 			check(line != String(key) and not line.contains("{") and line.length() <= 60, "%s: «%s»" % [key, line])
 	for place: StringName in [&"CLASS_PLACE_STORE", &"CLASS_PLACE_DUMMIES", &"CLASS_PLACE_ALARM"]:
 		check(Strings.of(place) != String(place), "%s has its words" % place)

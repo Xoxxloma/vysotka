@@ -31,6 +31,8 @@ const FONT_SMALL := 18
 const FONT_BODY := 20
 const FONT_HEADING := 28
 const FONT_TITLE := 46
+## words_of: a Chinese sign with the stops after it, or signs up to a space or such a sign.
+const WORD := "[\\x{2e80}-\\x{9fff}\\x{f900}-\\x{faff}\\x{ff00}-\\x{ffef}][\\x{3001}\\x{3002}\\x{ff01}\\x{ff0c}\\x{ff1a}\\x{ff1b}\\x{ff1f}]*|[^ \\x{2e80}-\\x{9fff}\\x{f900}-\\x{faff}\\x{ff00}-\\x{ffef}]+"
 
 
 static func panel_box(border: Color, background: Color = COLOR_PANEL, border_width: int = 2) -> StyleBoxFlat:
@@ -127,6 +129,37 @@ static func row_button(button: Button, accent: Color) -> void:
 	for colour: StringName in [&"font_color", &"font_focus_color", &"font_hover_color", &"font_pressed_color"]:
 		button.add_theme_color_override(colour, COLOR_TEXT)
 	button.add_theme_color_override(&"font_disabled_color", COLOR_LOCKED)
+
+
+## One line in `width`: its letters `most` high, smaller down to `least` while it is wider.
+static func fit_line(line: Label, width: float, most: int, least: int) -> void:
+	var font := line.get_theme_font(&"font")
+	var px := most
+	while px > least and font != null and font.get_string_size(line.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
+		px -= 1
+	line.add_theme_font_size_override(&"font_size", px)
+
+
+## No word of `of` wider than `width` - its letters smaller till each fits (`least` at least); the words wrap
+## between them, with `at_hyphens` at their hyphens too.
+static func fit_words(of: Label, width: float, least: int, at_hyphens: bool = false) -> void:
+	var font := of.get_theme_font(&"font")
+	if font == null:
+		font = ThemeDB.fallback_font
+	var size := of.get_theme_font_size(&"font_size")
+	for word in words_of(of.text.replace("-", "- ") if at_hyphens else of.text):
+		while size > least and font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width:
+			size -= 1
+	of.add_theme_font_size_override(&"font_size", size)
+
+
+## The parts of `text` a line is not broken inside: its words, and each Chinese sign by itself - that text has no
+## spaces.
+static func words_of(text: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for found in RegEx.create_from_string(WORD).search_all(text):
+		out.append(found.get_string())
+	return out
 
 
 ## Minutes and seconds: 65.4 -> "1:05".

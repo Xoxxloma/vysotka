@@ -20,7 +20,7 @@ func entered() -> void:
 
 func rows() -> Array[Row]:
 	var price := roundi(tuned(PRICE))
-	return [row(&"opt_1", [price], port.run.scrap >= price)]
+	return [row(&"opt_1", {"price": price}, port.run.scrap >= price)]
 
 
 func take(choice: StringName, deal: EventDeal) -> void:

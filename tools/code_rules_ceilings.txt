@@ -1844,7 +1844,7 @@ pub-size | game/run/meta_perks.gd | 34 | game-developer | step 3
 pub-size | game/run/run_director.gd | 106 | game-developer | step 3
 pub-size | game/run/run_log.gd | 33 | game-developer | step 3
 pub-size | game/run/shelter/basement_talk.gd | 38 | game-developer | step 3
-pub-size | game/run/tier_plan.gd | 41 | game-developer | step 3
+pub-size | game/run/tier_plan.gd | 40 | game-developer | step 3
 pub-size | game/run/upgrades.gd | 31 | game-developer | step 3
 pub-size | game/ui/debug_hud.gd | 32 | game-developer-3 | step 5
 pub-size | game/ui/drum_widget.gd | 45 | game-developer-3 | step 5

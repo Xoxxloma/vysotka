@@ -3,13 +3,13 @@
 ## strings table, the hints with the keys bound and F1's restarts.
 extends TestCase
 
-## The hint lines with the default keys (the grab's words through Strike.controls()).
-const OLD_FIGHT := "WASD — движение  ·  ЛКМ — удар  ·  ПКМ — захват / бросок  ·  пробел — рывок"
-const OLD_FIGHT_PAD := "левый стик — движение  ·  X — удар  ·  RT — захват / бросок  ·  A — рывок"
+## The hint lines with the default keys.
+const OLD_FIGHT := "WASD — движение  ·  ЛКМ — удар  ·  ПКМ — сильный удар  ·  пробел — рывок"
+const OLD_FIGHT_PAD := "левый стик — движение  ·  X — удар  ·  RT — сильный удар  ·  A — рывок"
 ## §8ящ: the loop's line names F's shot first; §8яу.52: Q under the wheel nothing.
 const OLD_LOOP := "F — выстрел  ·  E — подобрать  ·  Esc — пауза"
 const OLD_LOOP_PAD := "RB — выстрел  ·  Y — подобрать  ·  Start — пауза"
-const OLD_PAUSE_FIGHT := "ЛКМ — удар        ПКМ — захват / бросок        пробел — рывок"
+const OLD_PAUSE_FIGHT := "ЛКМ — удар        ПКМ — сильный удар        пробел — рывок"
 
 
 
@@ -219,13 +219,13 @@ func test_a_file_with_the_shot_s_button_on_the_strike_is_not_taken() -> bool:
 
 
 func test_the_hints_name_the_keys_bound_and_are_the_old_text_at_the_defaults() -> bool:
-	check_eq(GameHud.controls_text(true), Strike.controls(OLD_FIGHT) + "\n" + OLD_LOOP, "§8н.15б the HUD's hint at the defaults as it was")
-	check_eq(GameHud.controls_text(true, true), Strike.controls(OLD_FIGHT_PAD) + "\n" + OLD_LOOP_PAD, "the gamepad's too")
+	check_eq(GameHud.controls_text(true), OLD_FIGHT + "\n" + OLD_LOOP, "§8н.15б the HUD's hint at the defaults as it was")
+	check_eq(GameHud.controls_text(true, true), OLD_FIGHT_PAD + "\n" + OLD_LOOP_PAD, "the gamepad's too")
 	check_eq(Settings.hint("{interact} — подобрать", false), "E — подобрать", "§8н.15б {interact}")
 	check_eq(Settings.hint("{interact} — подобрать", true), "Y — подобрать", "by the device")
 	var pause := PauseOverlay.controls_text(true)
 	var drum_line := "F — выстрел        E — подобрать"
-	for line: String in ["WASD — движение        мышь — прицел", Strike.controls(OLD_PAUSE_FIGHT), drum_line]:
+	for line: String in ["WASD — движение        мышь — прицел", OLD_PAUSE_FIGHT, drum_line]:
 		check(pause.contains(line), "the pause's controls as they were: %s" % line)
 	Settings.rebind(&"interact", _key_event(KEY_G))
 	check(GameHud.controls_text(true).contains("G — подобрать"), "§8н.4 the key bound named in the HUD")
@@ -252,7 +252,9 @@ func test_the_strings_table_gives_every_key_its_russian() -> bool:
 	if file == null:
 		return true
 	var head := file.get_csv_line()
-	check_eq(head, PackedStringArray(["keys", "ru", "en"]), "§8н.13 Godot's format: keys, ru, en")
+	check_eq(head.slice(0, 2), PackedStringArray(["keys", Strings.LANGUAGES.SOURCE]), "§8н.13 Godot's format: the key, its Russian")
+	for language: String in Strings.LANGUAGES.TABLE:
+		check(head.has(language), "§8н.13 a column of %s" % language)
 	var count := 0
 	while not file.eof_reached():
 		var row := file.get_csv_line()
@@ -262,12 +264,6 @@ func test_the_strings_table_gives_every_key_its_russian() -> bool:
 		# The importer unescapes the cells (a "\n" is a new line).
 		check_eq(tr(row[0]), row[1].c_unescape(), "§8н.13 %s" % row[0])
 	check(count > 50, "the slice's keys: %d" % count)
-	# An English Windows: the empty English column falls back to Russian.
-	TranslationServer.set_locale("en")
-	check_eq(tr(&"MENU_CONTINUE"), "Продолжить", "§8н.15б the fallback ru, never the key")
-	Settings.set_locale("en")
-	check_eq(Settings.locale(), "ru", "only Russian is offered")
-	check_eq(TranslationServer.get_locale(), "ru", "and set")
 	return true
 
 

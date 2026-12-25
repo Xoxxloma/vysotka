@@ -72,7 +72,7 @@ func _on_player_hit(hit: HitInfo) -> void:
 	var most := roundi(knob(&"decree/audit_hits"))
 	var hits := int(counters["hits"])
 	if hits < most:
-		tell_count(COUNT_KEY, [hits, most])
+		tell_count(COUNT_KEY, {"count": hits, "most": most})
 		return
 	var role := auditor_role()
 	var scenes: Dictionary = enemy_scenes
@@ -82,5 +82,5 @@ func _on_player_hit(hit: HitInfo) -> void:
 	var elite: Array[bool] = [true]
 	waves.send_in(sent, [], false, elite)
 	count("came")
-	tell_count(COUNT_KEY, [hits, most])
+	tell_count(COUNT_KEY, {"count": hits, "most": most})
 	tell_event(CAME_KEY)

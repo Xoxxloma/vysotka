@@ -229,7 +229,7 @@ func _restart() -> void:
 	_spawn_all()
 	_restarting = false
 	look.set_try(deaths + 1)
-	Events.caption_requested_for.emit(Strings.of(TRY_KEY) % [deaths + 1, tries()], Events.CAPTION_INFO, TRY_CAPTION_SEC)
+	Events.caption_requested_for.emit(Strings.fill(TRY_KEY, {"try": deaths + 1, "tries": tries()}), Events.CAPTION_INFO, TRY_CAPTION_SEC)
 
 
 ## A dash or a throw cut short by the restart draws no teal line from the death's place

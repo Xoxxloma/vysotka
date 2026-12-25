@@ -360,8 +360,7 @@ const LOOP_CONTROLS: Dictionary[StringName, StringName] = {
 ## the grab's button, §8в.1), the drum's keys only with a drum, the pause's own (no Esc or F11 on a gamepad). Each
 ## key the one its action has now (Settings.hint).
 static func control_groups(drum_on: bool, gamepad: bool = false) -> Array[Array]:
-	var fight := Strike.controls(_tr(&"PAUSE_CONTROLS_MOVE") + "\n" + _tr(&"PAUSE_CONTROLS_FIGHT")).split("\n")
-	var groups: Array[Array] = [[ControlsScreen.GROUP_MOVE, fight[0]], [ControlsScreen.GROUP_FIGHT, fight[1]]]
+	var groups: Array[Array] = [[ControlsScreen.GROUP_MOVE, _tr(&"PAUSE_CONTROLS_MOVE")], [ControlsScreen.GROUP_FIGHT, _tr(&"PAUSE_CONTROLS_FIGHT")]]
 	if drum_on:
 		# GameHud.loop_hint_key's choice.
 		groups.append([ControlsScreen.GROUP_DRUM, _tr(LOOP_CONTROLS[GameHud.loop_hint_key()])])

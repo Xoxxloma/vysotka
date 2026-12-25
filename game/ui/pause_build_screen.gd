@@ -80,7 +80,6 @@ const LADDER := preload("res://drum/psychosis_ladder.gd")
 const STEP_COLUMNS := 2
 const STEP_FONT := UiStyle.FONT_SMALL - 3
 const STEPS_GRID_ROWS := 1
-const TIMES := "×%d"
 const MARGIN := Vector2(40.0, 30.0)
 const PAD := 24
 ## A small card: its art's box (a poster's top over its band: 2:3 less the band),
@@ -189,14 +188,14 @@ func refresh(live: RunLive, drum: DrumController) -> void:
 			_items.append({"what": &"chamber", "id": id, "kind": kind, "card": card, "poster": null})
 			var def := ModuleDb.get_def(id)
 			if drum.rewards() and def != null:
-				_augments.append("«%s»%s" % [def.title, Strings.of(&"RUN_TAKEN_PASSIVE") if def.passive else ""])
+				_augments.append(def.listed())
 	var shows_slots := shows_drum and drum.rewards()
 	if shows_slots:
 		for index in drum.trophy_slots().size():
 			_items.append(_slot_item(drum.trophy_slot(index), index))
 			var trophy := ModuleDb.get_def(_items[-1]["id"])
 			if trophy != null:
-				_trophies.append("«%s»" % trophy.title)
+				_trophies.append(Strings.quoted(trophy.title))
 	_fill_styles(run)
 	_fill_cards()
 	_drum_title.visible = shows_drum
@@ -235,7 +234,7 @@ func taken_text() -> String:
 	for item in _items:
 		if item["what"] == &"upgrade":
 			var times := int(item["times"])
-			names.append("«%s»%s" % [item["card"]["title"], " " + TIMES % times if times > 1 else ""])
+			names.append(Strings.fill(&"LIST_TIMES", {"card": item["card"]["title"], "times": times}))
 	var lines := PackedStringArray()
 	if not names.is_empty():
 		lines.append(Strings.of(&"RUN_TAKEN_UPGRADES") % " · ".join(names))
@@ -441,7 +440,7 @@ func _small_card(item: Dictionary) -> Button:
 	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	name_label.max_lines_visible = NAME_LINES
 	name_label.custom_minimum_size.x = ART_SIZE.x
-	CardChoiceScreen.fit_words(name_label, ART_SIZE.x - NAME_SLACK)
+	UiStyle.fit_words(name_label, ART_SIZE.x - NAME_SLACK, CardChoiceScreen.NAME_FONT_MIN)
 	column.add_child(name_label)
 	return button
 
@@ -519,7 +518,7 @@ func _chamber_cell(item: Dictionary) -> Button:
 	words.max_lines_visible = NAME_LINES
 	words.custom_minimum_size.x = CHAMBER_WIDTH - 8.0
 	# No word broken (task 50: «Гиперболоид» was «Гиперболои / д»): its letters smaller.
-	CardChoiceScreen.fit_words(words, CHAMBER_WIDTH - 12.0)
+	UiStyle.fit_words(words, CHAMBER_WIDTH - 12.0, CardChoiceScreen.NAME_FONT_MIN)
 	column.add_child(words)
 	return button
 
@@ -546,20 +545,9 @@ func _slot_cell(item: Dictionary) -> Button:
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	words.max_lines_visible = NAME_LINES
 	words.custom_minimum_size.x = SLOT_WIDTH - 4.0
-	fit_slot_name(words, SLOT_WIDTH - 8.0)
+	UiStyle.fit_words(words, SLOT_WIDTH - 8.0, SLOT_FONT_MIN, true)
 	column.add_child(words)
 	return button
-
-
-## No word of a slot's name wider than `width`: its letters smaller, down to
-## SLOT_FONT_MIN («Термоконтур» in a slot's narrow cell).
-static func fit_slot_name(label: Label, width: float) -> void:
-	var font := label.get_theme_font(&"font")
-	var size := label.get_theme_font_size(&"font_size")
-	for word in label.text.replace("-", "- ").split(" ", false):
-		while size > SLOT_FONT_MIN and font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width:
-			size -= 1
-	label.add_theme_font_size_override(&"font_size", size)
 
 
 ## Task 55: a slot large - a held one its trophy's card (the gear, its icon in it,
@@ -567,6 +555,7 @@ static func fit_slot_name(label: Label, width: float) -> void:
 ## what it waits for.
 func _show_slot(item: Dictionary) -> void:
 	var card: Dictionary = item["card"]
+	var title: String = card["title"]
 	var holder := _detail_holder()
 	var art := TROPHY.texture_of(item["id"], "")
 	var held := ModuleDb.get_def(item["id"]) != null
@@ -579,7 +568,7 @@ func _show_slot(item: Dictionary) -> void:
 		view.info = item["info"]
 		view.custom_minimum_size = Vector2.ONE * DETAIL_FRAME * 0.6
 		holder.add_child(view)
-	_detail.add_child(_words(CardChoiceScreen.TITLE_FORMAT % card["title"] if held else String(card["title"]), UiStyle.FONT_HEADING - 4, KIT.INK_HEAD))
+	_detail.add_child(_words(Strings.quoted(title) if held else title, UiStyle.FONT_HEADING - 4, KIT.INK_HEAD))
 	_detail_line(card)
 	_detail.add_child(_words(str(card.get("note", "")), UiStyle.FONT_SMALL, KIT.PAPER_DIM))
 
@@ -664,10 +653,11 @@ func _show_detail(index: int) -> void:
 		_show_slot(item)
 		return
 	var card: Dictionary = item["card"]
+	var title: String = card["title"]
 	var holder := _detail_holder()
 	var poster: Texture2D = item["poster"]
 	if poster != null:
-		holder.add_child(CARD_POSTER.poster(poster, CardChoiceScreen.TITLE_FORMAT % card["title"], CardChoiceScreen.slogan_of(item["id"])))
+		holder.add_child(CARD_POSTER.poster(poster, Strings.quoted(title), CardChoiceScreen.slogan_of(item["id"])))
 	else:
 		var frame := _detail_frame(holder, card["kind"])
 		frame.overclocked = bool(card.get("overclocked", false))
@@ -682,12 +672,13 @@ func _show_detail(index: int) -> void:
 
 ## As the choice of cards: an upgrade with no poster its name in its frame.
 func _detail_title(frame: CardFrame, card: Dictionary) -> void:
-	var inside := KIT.ink_label(CardChoiceScreen.TITLE_FORMAT % card["title"], UiStyle.FONT_BODY, KIT.PAPER)
+	var title: String = card["title"]
+	var inside := KIT.ink_label(Strings.quoted(title), UiStyle.FONT_BODY, KIT.PAPER)
 	inside.name = "Title"
 	inside.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	inside.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	inside.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	CardChoiceScreen.fit_words(inside, CardChoiceScreen.NAME_WIDTH)
+	UiStyle.fit_words(inside, CardChoiceScreen.NAME_WIDTH, CardChoiceScreen.NAME_FONT_MIN)
 	inside.size = Vector2(CardChoiceScreen.NAME_WIDTH, DETAIL_FRAME * 0.6)
 	inside.position = (frame.size - inside.size) * 0.5
 	frame.add_child(inside)
@@ -696,6 +687,7 @@ func _detail_title(frame: CardFrame, card: Dictionary) -> void:
 ## A chamber: its icon in the frame; a module's name under it in «», an empty one's words plain.
 func _detail_chamber(frame: CardFrame, item: Dictionary) -> void:
 	var card: Dictionary = item["card"]
+	var title: String = card["title"]
 	var kind: StringName = item["kind"]
 	var icon_id := ChamberIcon.icon_of(kind, item["id"])
 	if icon_id != &"":
@@ -709,7 +701,7 @@ func _detail_chamber(frame: CardFrame, item: Dictionary) -> void:
 		if card.has("muted"):
 			MUTE.cover(icon)
 	var named := ModuleDb.get_def(item["id"]) != null
-	_detail.add_child(_words(CardChoiceScreen.TITLE_FORMAT % card["title"] if named else String(card["title"]), UiStyle.FONT_HEADING - 4, KIT.INK_HEAD))
+	_detail.add_child(_words(Strings.quoted(title) if named else title, UiStyle.FONT_HEADING - 4, KIT.INK_HEAD))
 
 
 ## Under the line: «перепрошит», the note (a chamber's, a teacher's perk's) and the style.

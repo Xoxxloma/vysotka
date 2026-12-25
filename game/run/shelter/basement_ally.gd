@@ -201,7 +201,7 @@ func bark_text() -> String:
 func show_hint(on: bool, text: String = "") -> void:
 	_hint.visible = on and not _talking
 	if on:
-		var line := text if not text.is_empty() else Strings.hint(BasementTalk.TALK_HINT, false)
+		var line := text if not text.is_empty() else Settings.hint(Strings.of(BasementTalk.TALK_HINT), false)
 		if who == TEACHER and not Archive.new_line().is_empty():
 			line += " · " + Archive.new_line()
 		_hint.text = line
@@ -268,7 +268,7 @@ func offer_text(gamepad: bool = false) -> String:
 	if _offer_open and _offer_screen:
 		return OFFER_SCREEN % [key, _offer]
 	if _offer_open:
-		return Strings.of(Events.OFFER_BUY) % [key, _offer]
+		return Strings.fill(Events.OFFER_BUY, {"key": key, "thing": _offer})
 	return _offer
 
 

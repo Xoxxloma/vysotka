@@ -79,7 +79,7 @@ static func _read_one(kind: StringName, house: House) -> String:
 			var trio := MetaStore.count("wins_t1")
 			var brigade := MetaStore.count("wins_t2")
 			var line := of(&"KADR_READ_BOSSES")
-			return line % [trio, brigade] if trio >= 1 and brigade >= 1 and line != "" else ""
+			return Strings.put(line, {"trio": trio, "brigade": brigade}, Strings.LANGUAGES.SOURCE) if trio >= 1 and brigade >= 1 and line != "" else ""
 		&"streak":
 			var streak := int(MetaStore.last_run().get("streak", 0))
 			var line := of(&"KADR_READ_STREAK")

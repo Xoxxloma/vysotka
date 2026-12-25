@@ -382,7 +382,7 @@ func _place_allies() -> void:
 ## with the archive's unread), E opens the screen.
 func refresh_offers() -> void:
 	for ally in get_allies():
-		var line := Strings.of(OFFER_META) % [Strings.word(Strings.key_of(&"SHOP_TALK", ally.who)), MetaStore.scrap()]
+		var line := Strings.fill(OFFER_META, {"talk": Strings.word(Strings.key_of(&"SHOP_TALK", ally.who)), "scrap": MetaStore.scrap()})
 		# Rules §8ч.3: the teacher's - «E — тетрадь · лом N · новое K».
 		if ally.who == BasementAlly.TEACHER and not Archive.new_line().is_empty():
 			line += " · " + Archive.new_line()

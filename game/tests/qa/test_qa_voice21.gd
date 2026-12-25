@@ -81,7 +81,7 @@ func test_the_table_of_the_board_s_lines() -> bool:
 		check(_leak_from(leak) > 0, "§8р.3 the leak «%s» has its breakthrough in the rules' table" % leak)
 	var run_line := _words("LED_INTRUDER_RUN")
 	check(run_line.begins_with("ПОСТОРОННИЙ · ПОПЫТКА №"), "§8р.2 «ПОСТОРОННИЙ · ПОПЫТКА №N»: «%s»" % run_line)
-	lines["intruder"] = [run_line.replace("%d", "12"), _words("LED_INTRUDER").replace("%d", "12")]
+	lines["intruder"] = [run_line.replace("%d", "12"), Strings.fill(&"LED_INTRUDER", {"floor": 12, "room": 12})]
 	var bad_signs: Array[String] = []
 	var long: Array[String] = []
 	var todo: Array[String] = []

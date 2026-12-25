@@ -17,6 +17,7 @@ signal exit_asked
 const STORY_LIVE := preload("res://core/story_live.gd")
 ## §8л.5: a modal window's key is no key of what is under it.
 const MODAL_HOLD := preload("res://core/modal_hold.gd")
+const SPOKEN := preload("res://text/spoken.gd")
 const GROUP := &"basement_talk"
 ## §8и.3: near as a place of purchase was, ~1.6 m; the talk ends past ~2.5 m.
 const REACH := 1.6
@@ -303,7 +304,7 @@ func entry_lines() -> Array[Dictionary]:
 
 ## Seconds an entry line of `text` (a key) stays.
 static func bark_seconds(text: String) -> float:
-	return clampf(BARK_BASE + float(text.length()) / BARK_READ, BARK_MIN, BARK_MAX)
+	return clampf(BARK_BASE + SPOKEN.reading(text, BARK_READ), BARK_MIN, BARK_MAX)
 
 
 ## The next entry line (the one said now off); past the last, over.
@@ -514,7 +515,7 @@ func _release() -> void:
 func _show_reach(ally: BasementAlly, player: Node3D) -> void:
 	_hint_ally = ally if talking_ally() == null else null
 	var gamepad := Settings.is_gamepad()
-	var text := Strings.hint(TALK_HINT, gamepad)
+	var text := Settings.hint(Strings.of(TALK_HINT), gamepad)
 	# The hint names what E picks in the menu now.
 	if menu_focus != MENU_TALK and _hint_ally != null:
 		text = "%s — %s" % [Settings.key_name(&"interact", gamepad), menu_word(_hint_ally, menu_focus).to_lower()]
@@ -523,7 +524,7 @@ func _show_reach(ally: BasementAlly, player: Node3D) -> void:
 		each.show_hint(each == _hint_ally, text)
 	var way := exit()
 	if way != null:
-		way.show_hint(_exit_hinted and talking_ally() == null and player != null, Strings.hint(BasementExit.HINT, gamepad))
+		way.show_hint(_exit_hinted and talking_ally() == null and player != null, Settings.hint(Strings.of(BasementExit.HINT), gamepad))
 
 
 ## The nearest ally within REACH of a hero who has his control (not mid-dash,

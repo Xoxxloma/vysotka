@@ -17,6 +17,8 @@ const COLUMN_GAP := 14
 const MARK_WIDTH := 250.0
 const STATUS_GAP := 8
 const LOCK_WIDTH := 14.0
+## The price in one line: a longer word of a language in smaller letters.
+const PRICE_FONT_MIN := 12
 
 
 ## The row `id` of the owner's `info` (MetaPerks.rows) laid over `button`, the screen's own; `said` its state's
@@ -66,6 +68,8 @@ static func _add_cells(line: HBoxContainer, info: Dictionary) -> void:
 		price_text = Strings.of(PRICE_TEXT) % cost
 	var price := KIT.cell(price_text, UiStyle.FONT_SMALL, dim if locked or state == KIT.STATE_SHORT else UiStyle.COLOR_TEXT, COLUMNS[3])
 	price.name = "Price"
+	price.autowrap_mode = TextServer.AUTOWRAP_OFF
+	UiStyle.fit_line(price, COLUMNS[3], UiStyle.FONT_SMALL, PRICE_FONT_MIN)
 	price.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	line.add_child(price)
 

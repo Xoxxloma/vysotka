@@ -110,15 +110,14 @@ func term_over(_goes_on: bool) -> void:
 
 # --- for the deals ------------------------------------------------------------------------------------------------
 
-## The row `choice` with `numbers` in its text - EVENT_<ID>_<CHOICE>, or `part`'s in its place (why it is grey).
-func row(choice: StringName, numbers: Array, on: bool = true, part: String = "") -> Row:
+## The row `choice` with `numbers` (name -> number, Strings.fill) in its text - EVENT_<ID>_<CHOICE>, or `part`'s in its place (why it is grey).
+func row(choice: StringName, numbers: Dictionary, on: bool = true, part: String = "") -> Row:
 	return Row.new(choice, words(part if part != "" else String(choice).to_upper(), numbers), on)
 
 
 ## His text `part` with `numbers` in it.
-func words(part: String, numbers: Array = []) -> String:
-	var text := Strings.of(def.key(part, stray))
-	return text % numbers if text.count("%d") == numbers.size() and not numbers.is_empty() else text
+func words(part: String, numbers: Dictionary = {}) -> String:
+	return Strings.fill(def.key(part, stray), numbers)
 
 
 ## A record of the deal's own past the row taken (port.told): a card chosen after it.

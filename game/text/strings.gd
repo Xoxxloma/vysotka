@@ -1,8 +1,9 @@
 ## The player's texts by key (rules §8н.13): game/text/strings.csv as Godot's translation in
-## Settings.locale(). A Node says tr(key); static code says Strings.of(key); a hint with actions in it
-## by the device - Strings.hint(key, gamepad); one with numbers in it - Strings.fill(key, {name: value}); a sign of
-## the world itself, Russian in every language - Strings.world(key). A thing's texts go by its id (key_of): a new
-## card, module, enemy or purchase is its rows of the table and no second list.
+## Settings.locale(). A Node says tr(key); static code says Strings.of(key); one with numbers in it -
+## Strings.fill(key, {name: value}); a sign of the world itself, Russian in every language - Strings.world(key). The
+## keys in a hint are put by the one who shows it: Settings.hint(Strings.of(key), gamepad) - this layer names no
+## autoload, a script that loads before them has its texts. A thing's texts go by its id (key_of): a new card, module,
+## enemy or purchase is its rows of the table and no second list.
 class_name Strings
 extends RefCounted
 
@@ -11,6 +12,9 @@ const LANGUAGES := preload("res://text/languages.gd")
 ## form «=2 вдвое» for 2 alone (it goes first), the rest the language's own (LANGUAGES.Plural).
 const SLOT := "\\{(\\w+)(?::([^{}]*))?\\}"
 const EXACT := "^=(-?\\d+(?:\\.\\d+)?) ?"
+
+## A name in quotes («Карепин»), whole: each language has its own.
+const QUOTED := &"LIST_QUOTED"
 
 static var _slot_cache: RegEx = RegEx.create_from_string(SLOT)
 static var _exact_cache: RegEx = RegEx.create_from_string(EXACT)
@@ -79,14 +83,14 @@ static func _said(value: Variant, forms: String, language: String) -> String:
 	return plain[LANGUAGES.form_of(language, number, plain.size())].replace("#", written) if not plain.is_empty() else written
 
 
+## A thing's name in the language's quotes.
+static func quoted(name: String) -> String:
+	return fill(QUOTED, {"name": name})
+
+
 ## Whole sentences one after another.
 static func sentences(parts: PackedStringArray) -> String:
 	return LANGUAGES.gap(LANGUAGES.now()).join(parts)
-
-
-## The text of `key` with each "{action}" the key it has now (Settings.hint).
-static func hint(key: StringName, gamepad: bool) -> String:
-	return Settings.hint(of(key), gamepad)
 
 
 ## A number as the language writes it, a decimal comma in Russian: 2.8 -> "2,8"; 3.0 -> "3";

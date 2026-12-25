@@ -51,7 +51,7 @@ func _give_words() -> void:
 	_table.locale = TranslationServer.get_locale()
 	for part: String in ["NAME", "TALK_1", "TALK_2", "LINE_2", "AFTER_1", "AGAIN"]:
 		_table.add_message(ResidentEvents.key(WHO, part), "Слова %s." % part)
-	_table.add_message(ResidentEvents.key(WHO, "OPT_1"), "Отдать %d")
+	_table.add_message(ResidentEvents.key(WHO, "OPT_1"), "Отдать {price}")
 	TranslationServer.add_translation(_table)
 
 

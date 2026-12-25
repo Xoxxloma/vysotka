@@ -158,7 +158,7 @@ func _on_offer_due(offer: Offer) -> void:
 ## Rules §8л.13, §8м.3: «Перемена» and «Перестановка» - the hint at the bottom (their screens the registry's).
 func _add_rest_screens() -> void:
 	# The interface's ochre: the three's gold is theirs alone (art bible §2).
-	_rest_hint = UiStyle.chip(Strings.hint(SWAP_HINT, false), Palette.UI_HEAD, UiStyle.FONT_BODY)
+	_rest_hint = UiStyle.chip(Settings.hint(Strings.of(SWAP_HINT), false), Palette.UI_HEAD, UiStyle.FONT_BODY)
 	_rest_hint.name = "RestHint"
 	_rest_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_rest_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -304,7 +304,7 @@ func _on_room_started(info: RoomInfo) -> void:
 		_refresh_carried()
 		return
 	if info.type == Tiers.STAIRWAY:
-		hud.set_place(tr(STAIRS_KEY) % [info.level, tier_name])
+		hud.set_place(Strings.fill(STAIRS_KEY, {"tier": info.level, "name": tier_name}))
 		_refresh_carried()
 		return
 	# §8яяа: an easter's rooms by their name alone.
@@ -413,11 +413,11 @@ func _refresh_rest_hint() -> void:
 		and not RestChoiceScreen.e_taken(get_tree())
 	if shown:
 		if swap and shuffle:
-			_rest_hint.text = Strings.hint(REST_BOTH_HINT, Settings.is_gamepad())
+			_rest_hint.text = Settings.hint(Strings.of(REST_BOTH_HINT), Settings.is_gamepad())
 		elif swap:
-			_rest_hint.text = Strings.hint(SWAP_HINT, Settings.is_gamepad())
+			_rest_hint.text = Settings.hint(Strings.of(SWAP_HINT), Settings.is_gamepad())
 		else:
-			_rest_hint.text = Strings.hint(REORDER_HINT, Settings.is_gamepad())
+			_rest_hint.text = Settings.hint(Strings.of(REORDER_HINT), Settings.is_gamepad())
 	_rest_hint.visible = shown
 
 

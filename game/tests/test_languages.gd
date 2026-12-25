@@ -3,6 +3,7 @@
 extends TestCase
 
 const LANGUAGES := preload("res://text/languages.gd")
+const SPOKEN := preload("res://text/spoken.gd")
 const Words := preload("res://tests/stubs/words.gd")
 const ROW := &"PROBE_WORDS_ROW"
 const COUNT := &"PROBE_WORDS_COUNT"
@@ -20,7 +21,7 @@ func pin() -> void:
 func cleanup() -> void:
 	_words.drop()
 	_more.drop()
-	TranslationServer.set_locale(_was)
+	LANGUAGES.turn_on(_was)
 	super()
 
 
@@ -164,19 +165,89 @@ func test_the_decimal_sign_is_the_language_s() -> bool:
 	return true
 
 
+## Texts enough for the settings to offer their language.
+func _enough() -> Dictionary[StringName, String]:
+	var all := LANGUAGES.keys(LANGUAGES.SOURCE)
+	var out: Dictionary[StringName, String] = {}
+	for index in ceili(all.size() * LANGUAGES.OFFERED_SHARE):
+		out[all[index]] = "a"
+	return out
+
+
+func test_two_numbers_of_a_text_have_names() -> bool:
+	# A translation puts them in its own order; a bare "%d" is one a text.
+	var format := RegEx.create_from_string("%[-+ 0#]*\\d*(?:\\.\\d+)?[sdf]")
+	var wrong := LANGUAGES.keys(LANGUAGES.SOURCE).filter(func(key: StringName) -> bool: return format.search_all(Strings.world(key)).size() > 1)
+	check(wrong.is_empty(), "«{name}» in place of the second «%%d» on: %s" % [wrong])
+	return true
+
+
 func test_a_language_is_offered_once_enough_of_it_is_written() -> bool:
 	check_eq(LANGUAGES.offered()[0], LANGUAGES.SOURCE, "the source first, always")
-	var all := LANGUAGES.keys(LANGUAGES.SOURCE)
-	_words.put({ROW: "a"}, "en")
-	check(LANGUAGES.filled("en") < 1.0, "control: English not written whole")
-	var some: Dictionary[StringName, String] = {}
-	for index in ceili(all.size() * LANGUAGES.OFFERED_SHARE):
-		some[all[index]] = "a"
+	var some := _enough()
 	_words.put(some, "en")
 	check(LANGUAGES.offered().has("en"), "its share written: offered")
-	check(not LANGUAGES.offered().has("zh_CN"), "another one no nearer for it")
+	for code in LANGUAGES.offered():
+		check(LANGUAGES.filled(code) >= LANGUAGES.OFFERED_SHARE, "%s: no less than the share" % code)
 	_more.put(some, "es_ES")
 	check(LANGUAGES.offered().has("es_419"), "the Latin American one with Spain's texts under it")
+	return true
+
+
+func test_the_settings_list_the_languages_offered_by_their_own_names() -> bool:
+	_words.put(_enough(), "zh_CN")
+	var screen := SettingsScreen.new()
+	add_node(screen)
+	await frames(2)
+	screen.open(SettingsScreen.ACCESS)
+	await frames(2)
+	var list := screen.control("Language") as OptionButton
+	var shown := range(list.item_count).map(func(index: int) -> String: return list.get_item_text(index))
+	var named := LANGUAGES.offered().map(func(code: String) -> String: return LANGUAGES.text_in(code, LANGUAGES.NAME))
+	check_eq(shown, named, "a line a language offered")
+	check(shown.size() > 1, "control: Chinese among them")
+	Settings.set_locale("zh_CN")
+	check_eq(Settings.locale(), "zh_CN", "chosen")
+	check_eq(LANGUAGES.now(), "zh_CN", "and on")
+	Settings.reset_all()
+	check_eq(LANGUAGES.now(), LANGUAGES.SOURCE, "the settings reset: the source's")
+	return true
+
+
+func test_a_language_not_written_yet_is_not_turned_on() -> bool:
+	var unwritten: Array[String] = ["xx"]
+	unwritten.append_array(LANGUAGES.TABLE.keys().filter(func(code: String) -> bool: return not LANGUAGES.offered().has(code)))
+	for code: String in unwritten:
+		LANGUAGES.turn_on(code)
+		check_eq(LANGUAGES.now(), LANGUAGES.SOURCE, "%s of another build's settings: Russian" % code)
+		Settings.set_locale(code)
+		check_eq(Settings.locale(), LANGUAGES.SOURCE, "%s is not chosen" % code)
+	return true
+
+
+func test_chinese_has_its_signs_and_no_other_language_s_lines_grow() -> bool:
+	var face := ThemeDB.fallback_font
+	var height := face.get_height(UiStyle.FONT_BODY)
+	check(not face.has_char(0x6C49), "control: the game's face has none")
+	_words.put(_enough(), "zh_CN")
+	LANGUAGES.turn_on("zh_CN")
+	check(face.has_char(0x6C49), "Chinese on: its signs")
+	LANGUAGES.turn_on(LANGUAGES.SOURCE)
+	check_near(face.get_height(UiStyle.FONT_BODY), height, "Russian on again: a line's height as it was", 0.01)
+	return true
+
+
+func test_a_chinese_line_breaks_with_no_spaces() -> bool:
+	check_eq(Array(UiStyle.words_of("Таран-привод и всё")), ["Таран-привод", "и", "всё"], "words by the spaces")
+	check_eq(Array(UiStyle.words_of("双倍伤害。Q")), ["双", "倍", "伤", "害。", "Q"], "Chinese: any sign, its stop with it")
+	return true
+
+
+func test_a_line_stays_by_its_language_s_pace() -> bool:
+	var text := "a".repeat(200)
+	var russian := SPOKEN.reading(text)
+	TranslationServer.set_locale("zh_CN")
+	check(SPOKEN.reading(text) > russian, "a Chinese sign is read longer than a letter")
 	return true
 
 

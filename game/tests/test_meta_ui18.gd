@@ -210,9 +210,9 @@ func test_nothing_seen_through_a_screen() -> bool:
 
 
 func test_the_hints_words() -> bool:
-	check_eq(Strings.hint(RunOverlay.REORDER_HINT, false), "E — переставить каморы", "§8м.3 the hint (§8н.13 from the table)")
-	check_eq(Strings.hint(RunOverlay.REORDER_HINT, true), "Y — переставить каморы", "a gamepad's")
-	var both := Strings.hint(RunOverlay.REST_BOTH_HINT, false)
+	check_eq(Settings.hint(Strings.of(RunOverlay.REORDER_HINT), false), "E — переставить каморы", "§8м.3 the hint (§8н.13 from the table)")
+	check_eq(Settings.hint(Strings.of(RunOverlay.REORDER_HINT), true), "Y — переставить каморы", "a gamepad's")
+	var both := Settings.hint(Strings.of(RunOverlay.REST_BOTH_HINT), false)
 	check(both.contains("обменять улучшение") and both.contains("переставить каморы"), "both: both named")
 	return true
 

@@ -178,7 +178,7 @@ func _give_head_start() -> void:
 		grant_upgrade(ids[0])
 		head_start.append(ids[0])
 	if not head_start.is_empty():
-		Events.caption_requested.emit(Strings.of(CAPTION_HEAD_START) % " · ".join(head_start.map(func(id: StringName) -> String: return "«%s»" % Upgrades.title_of(id))), Events.CAPTION_INFO)
+		Events.caption_requested.emit(Strings.of(CAPTION_HEAD_START) % " · ".join(head_start.map(func(id: StringName) -> String: return Strings.quoted(Upgrades.title_of(id)))), Events.CAPTION_INFO)
 		head_start_given.emit(head_start.duplicate())
 
 
@@ -196,14 +196,14 @@ func _give_debug_start() -> void:
 		if ids.is_empty():
 			break
 		grant_upgrade(ids[0])
-		given.append("«%s»" % Upgrades.title_of(ids[0]))
+		given.append(Strings.quoted(Upgrades.title_of(ids[0])))
 	if port.has_drum():
 		for index in maxi(roundi(Tiers.tuned(&"run/start_augments")), 0):
 			var id := _debug_augment(port.live.run.rng(STREAM_START_AUGMENTS + index))
 			if id == ModuleDb.NONE:
 				break
 			var def := ModuleDb.get_def(id)
-			given.append("«%s»" % (def.title if def != null else String(id)))
+			given.append(Strings.quoted(def.title if def != null else String(id)))
 	if not given.is_empty():
 		Events.caption_requested.emit(Strings.of(CAPTION_HEAD_START) % " · ".join(given), Events.CAPTION_INFO)
 

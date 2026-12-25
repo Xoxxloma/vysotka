@@ -192,7 +192,7 @@ func _show_hint() -> void:
 		_hint.visible = false
 		_ring.visible = false
 		return
-	_hint.text = Strings.hint(PROMPTS[at], Settings.is_gamepad())
+	_hint.text = Settings.hint(Strings.of(PROMPTS[at]), Settings.is_gamepad())
 	_hint.visible = true
 	_ring.visible = true
 

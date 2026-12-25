@@ -14,7 +14,7 @@ static func tuned(key: StringName) -> float:
 
 func rows() -> Array[Row]:
 	var price := roundi(tuned(&"event/snitch/price"))
-	return [row(&"opt_1", [price], port.run.scrap >= price), row(&"opt_2", [roundi(tuned(&"event/snitch/reward"))])]
+	return [row(&"opt_1", {"price": price}, port.run.scrap >= price), row(&"opt_2", {"scrap": roundi(tuned(&"event/snitch/reward"))})]
 
 
 func take(choice: StringName, deal: EventDeal) -> void:

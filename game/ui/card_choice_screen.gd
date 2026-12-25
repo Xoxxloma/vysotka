@@ -9,9 +9,8 @@ const NOTE_ACTIVE := &"CARD_ACTIVE"
 const NOTE_PASSIVE := &"CARD_PASSIVE"
 ## §8л.12: an upgrade a task of the teacher's opened ("teacher": true).
 const NOTE_TEACHER := &"CARD_TEACHER"
-const TITLE_FORMAT := "«%s»"
 const KEYS_TEXT := &"CARD_KEYS"
-const KEYS_EXTRA_TEXT := "  ·  X — %s"
+const KEYS_EXTRA_TEXT := "X — %s"
 const KEYS_LEAVE_TEXT := &"CARD_KEYS_LEAVE"
 ## Tall enough for the longest card: five lines of effect («Рекуператор»), or two of effect and two of the
 ## kind under them («Встречный»), plus an overclocked card's price; no taller than a poster's card.
@@ -79,8 +78,8 @@ var _can_leave: bool = false
 
 func _redraw_keys() -> void:
 	if _keys != null:
-		_keys.text = UiFocus.with_count(UiFocus.keys(KEYS_TEXT), _cards.size()) + (KEYS_EXTRA_TEXT % _extra_text if _extra != null and _extra.visible else "") \
-			+ (UiFocus.keys(KEYS_LEAVE_TEXT) if _can_leave else "")
+		_keys.text = UiFocus.in_row([UiFocus.with_count(UiFocus.keys(KEYS_TEXT), _cards.size()),
+			KEYS_EXTRA_TEXT % _extra_text if _extra != null and _extra.visible else "", UiFocus.keys(KEYS_LEAVE_TEXT) if _can_leave else ""])
 
 
 func _ready() -> void:
@@ -327,25 +326,12 @@ static func note_of(card: Dictionary) -> String:
 	return ""
 
 
-## No word of `label` wider than `width` - its letters smaller till each fits (NAME_FONT_MIN at least); the
-## words wrap between them.
-static func fit_words(label: Label, width: float) -> void:
-	var font := label.get_theme_font(&"font")
-	if font == null:
-		font = ThemeDB.fallback_font
-	var size := label.get_theme_font_size(&"font_size")
-	for word in label.text.split(" ", false):
-		while size > NAME_FONT_MIN and font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width:
-			size -= 1
-	label.add_theme_font_size_override(&"font_size", size)
-
-
 ## A card's line as it is printed: a dash keeps to the word before it, a number
 ## to its unit («0,3 с», «2,8 м»), a short last word to the one before it - no
 ## «—», «с» or «10» alone on a line. The words stay the catalog's.
 static func typeset(text: String) -> String:
 	var out := text.replace(" — ", NBSP + "— ")
-	var units := RegEx.create_from_string("(\\d) ([см])(?=[\\s),.]|$)")
+	var units := RegEx.create_from_string("(\\d) ([смsm])(?=[\\s),.]|$)")
 	out = units.sub(out, "$1" + NBSP + "$2", true)
 	var last := out.rfind(" ")
 	if last > 0 and out.length() - last - 1 <= SHORT_LAST:
@@ -524,21 +510,21 @@ static func _card_art(button: Button, column: VBoxContainer, holder: CenterConta
 	if poster != null:
 		# The upgrade's poster, its name and its slogan in its cream band; its line of effect under it.
 		button.custom_minimum_size = CARD_SIZE_POSTER
-		holder.add_child(CARD_POSTER.poster(poster, TITLE_FORMAT % str(card.get("title", "")), slogan_of(id)))
+		holder.add_child(CARD_POSTER.poster(poster, Strings.quoted(str(card.get("title", ""))), slogan_of(id)))
 	else:
 		var frame := CardFrame.new()
 		frame.name = "Frame"
 		frame.kind = kind
 		frame.custom_minimum_size = Vector2(EMBLEM_SIZE, EMBLEM_SIZE)
 		holder.add_child(frame)
-		var title := UiStyle.label(TITLE_FORMAT % str(card.get("title", "")), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT)
+		var title := UiStyle.label(Strings.quoted(str(card.get("title", ""))), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT)
 		title.name = "Title"
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		var trophy_art := TROPHY.texture_of(id, "") if kind == CardKind.ELITE else null
 		var name_width := NAME_WIDTH_GEAR if kind == CardKind.ELITE and trophy_art == null else NAME_WIDTH
-		fit_words(title, name_width)
+		UiStyle.fit_words(title, name_width, NAME_FONT_MIN)
 		title.custom_minimum_size.x = name_width
 		var augment := kind == CardKind.ACTIVE or kind == CardKind.PASSIVE
 		if trophy_art != null:

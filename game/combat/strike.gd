@@ -60,10 +60,6 @@ const BREAK_HIT := &"hit"
 const BREAK_STUN := &"stun"
 const BREAK_DEATH := &"death"
 const REFUSE_PAUSE := &"pause"
-## What the hints of the controls call the button (controls()).
-const GRAB_HINT := &"HINT_GRAB_WORDS"
-## §8в.16г, §8д.20, §8ящ: the button's words in the loop.
-const LOOP_HINT := &"HINT_LOOP_WORDS"
 const MAX_TARGETS := 32
 const ARC_SEGMENTS := 12
 const ARC_FLASH_SEC := 0.12
@@ -118,12 +114,6 @@ static func push() -> float:
 ## push()'s pair.
 static func blow_damage() -> float:
 	return Tuning.f(&"strike/solo_damage", TUNING[&"strike/solo_damage"])
-
-
-## A hint of the controls as the button is now: «сильный удар» in place of «захват /
-## бросок» (§8д.20; HINT_LOOP_WORDS - §8ящ: no shot on it).
-static func controls(text: String) -> String:
-	return text.replace(Strings.of(GRAB_HINT), Strings.of(LOOP_HINT))
 
 
 func _ready() -> void:

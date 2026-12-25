@@ -31,7 +31,12 @@ static func dice() -> RandomNumberGenerator:
 
 ## How long `text` stays to be read: `least` seconds, a long one longer.
 static func seconds(text: String, least: float) -> float:
-	return maxf(least, float(text.length()) / READ_RATE)
+	return maxf(least, reading(text))
+
+
+## Seconds `text` is read in at `rate` signs a second of the source's: by the language's own pace.
+static func reading(text: String, rate: float = READ_RATE) -> float:
+	return float(text.length()) / (rate * Strings.LANGUAGES.pace(Strings.LANGUAGES.now()))
 
 
 ## A number 1..`count` other than `last` (0 none).

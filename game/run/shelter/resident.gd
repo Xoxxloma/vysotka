@@ -323,7 +323,7 @@ func _process(delta: float) -> void:
 		_hint.visible = shown and not yields
 		if shown:
 			# §8ш.7: the stray thing is looked at, a resident talked to.
-			_hint.text = Strings.hint(&"HINT_EXAMINE" if model.is_empty() else BasementTalk.TALK_HINT, Settings.is_gamepad())
+			_hint.text = Settings.hint(Strings.of(&"HINT_EXAMINE" if model.is_empty() else BasementTalk.TALK_HINT), Settings.is_gamepad())
 	if _name != null:
 		_name.visible = shown and not title.is_empty()
 		_name.text = title

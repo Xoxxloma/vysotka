@@ -33,6 +33,8 @@ static func apply_knob() -> void:
 ## The strings of the game in `p_mode`; the keys changed (0 for NONE).
 static func apply(p_mode: int) -> int:
 	if p_mode == mode:
+		if p_mode != NONE:
+			TranslationServer.set_locale(LOCALE)
 		return 0
 	if _made != null:
 		TranslationServer.remove_translation(_made)

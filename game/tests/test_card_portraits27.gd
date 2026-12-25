@@ -97,7 +97,7 @@ func test_the_card_tab_shows_a_picture_a_silhouette_when_unmet() -> bool:
 	await frames(1)
 	screen.show_tab(KIT.TAB_CARDS)
 	await frames(1)
-	check(screen.get_text().contains(Strings.of(&"ARCHIVE_CARDS_COUNT") % [2, 18]), "§9 the count the met ones': %s" % screen.get_text())
+	check(screen.get_text().contains(Strings.fill(&"ARCHIVE_CARDS_COUNT", {"met": 2, "all": 18})), "§9 the count the met ones': %s" % screen.get_text())
 	screen.archive_button("hero").grab_focus()
 	await frames(1)
 	var picture := screen.find_child("ItemPicture", true, false) as Control

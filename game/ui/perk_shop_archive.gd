@@ -113,7 +113,7 @@ func fill(kind: StringName, items: Array, total: int) -> void:
 	_picture.visible = false
 	# The cards not met yet are listed too - the count the met ones'.
 	var met := items.filter(func(item: Dictionary) -> bool: return item.get("met", true)).size()
-	_count.text = Strings.of(COUNT_TEXT[kind]) % [met, total]
+	_count.text = Strings.fill(COUNT_TEXT[kind], {"met": met, "all": total})
 	if items.is_empty():
 		_columns.add_child(KIT.wrapped(Strings.of(NO_NOTES), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM, ITEM_WIDTH * 2.0))
 		return

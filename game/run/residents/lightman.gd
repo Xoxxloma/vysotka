@@ -15,9 +15,9 @@ static func tuned(key: StringName) -> float:
 
 func rows() -> Array[Row]:
 	if ALARM.rungs(port.run, port.plan.added_decrees()) <= 0:
-		return [row(&"opt_1", [], false, "OPT_1_NONE")]
+		return [row(&"opt_1", {}, false, "OPT_1_NONE")]
 	var price := roundi(tuned(&"event/lightman/price"))
-	return [row(&"opt_1", [price, roundi(tuned(&"event/lightman/alarm"))], port.run.scrap >= price)]
+	return [row(&"opt_1", {"price": price, "alarm": roundi(tuned(&"event/lightman/alarm"))}, port.run.scrap >= price)]
 
 
 func take(_choice: StringName, deal: EventDeal) -> void:

@@ -12,7 +12,7 @@ static func tuned(key: StringName) -> float:
 
 func rows() -> Array[Row]:
 	var holds := port.drum != null and not Augments.chambers_held(port.drum.drum).is_empty()
-	return [row(&"opt_1", [roundi(tuned(&"event/storekeeper/choice"))], holds)]
+	return [row(&"opt_1", {"choice": roundi(tuned(&"event/storekeeper/choice"))}, holds)]
 
 
 func take(_choice: StringName, _deal: EventDeal) -> void:

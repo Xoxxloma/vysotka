@@ -199,6 +199,6 @@ func test_the_language_s_list() -> bool:
 	await _pad.tap(JOY_BUTTON_DPAD_DOWN)
 	await _pad.tap(JOY_BUTTON_A)
 	check(not language.get_popup().visible, "A on a line: the list shut")
-	check(Settings.locale() != was or Settings.LOCALES.size() < 2, "and another language on: %s" % Settings.locale())
+	check(Settings.locale() != was or Settings.LANGUAGES.offered().size() < 2, "and another language on: %s" % Settings.locale())
 	Settings.reset_all()
 	return true

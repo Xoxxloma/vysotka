@@ -84,10 +84,10 @@ func test_the_rest_before_the_boss_heals_nothing_and_signs_her_door() -> bool:
 		if door.visible:
 			labels.append(door.get_label())
 	# §8в.4: her lines as the hero fights - the strong strike knocks her creep into her («отбрось»).
-	var her_sign := TierPlan.boss_text(Strings.of(TierPlan.BOSS_SIGN))
+	var her_sign := Strings.of(TierPlan.BOSS_SIGN)
 	check(labels.has(her_sign), "§8а.12 the sign over the door to the boss: %s" % [labels])
 	for line in TierPlan.boss_lines():
-		check(her_sign.contains(TierPlan.boss_text(line)), "the sign holds «%s»" % TierPlan.boss_text(line))
+		check(her_sign.contains(line), "the sign holds «%s»" % line)
 	return true
 
 

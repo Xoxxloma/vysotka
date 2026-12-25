@@ -28,7 +28,7 @@ const LEVEL_PIP := 3.5
 const ART_SIZE := Vector2(72.0, 90.0)
 const FRAME_SIZE := 64.0
 ## A name's box (wider than the art) and lines; a word wider still - its letters
-## smaller down to NAME_FONT_MIN (fit_name), never cut («Сервошарнир», «Туполинский»).
+## smaller down to NAME_FONT_MIN (UiStyle.fit_words), never cut («Сервошарнир», «Туполинский»).
 const NAME_WIDTH := 96.0
 const NAME_FONT := UiStyle.FONT_SMALL - 3
 const NAME_FONT_MIN := 12
@@ -145,7 +145,7 @@ func _names_view() -> Control:
 	if width > NAMES_WIDTH:
 		var titles := PackedStringArray()
 		for id in _slot_ids:
-			titles.append("«%s»" % ModuleDb.get_def(id).title)
+			titles.append(Strings.quoted(ModuleDb.get_def(id).title))
 		var px := NAMES_FONT_LINES
 		var lines := names_lines(titles, font, px, NAMES_WIDTH)
 		# A name wider than the box by itself: its letters smaller, never below the cards' smallest.
@@ -202,7 +202,7 @@ func trophies() -> Array[StringName]:
 func trophies_text() -> String:
 	var names := PackedStringArray()
 	for id in _slot_ids:
-		names.append("«%s»" % ModuleDb.get_def(id).title)
+		names.append(Strings.quoted(ModuleDb.get_def(id).title))
 	return " · ".join(names)
 
 
@@ -240,7 +240,7 @@ static func card_view(id: StringName, times: int) -> Control:
 	column.name = "Card_%s" % id
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_theme_constant_override(&"separation", 4)
-	column.set_meta(&"words", "«%s»%s" % [title, " " + TIMES % times if times > 1 else ""])
+	column.set_meta(&"words", Strings.fill(&"LIST_TIMES", {"card": title, "times": times}))
 	var art_box := Control.new()
 	art_box.custom_minimum_size = ART_SIZE
 	art_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -271,7 +271,7 @@ static func card_view(id: StringName, times: int) -> Control:
 	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	name_label.max_lines_visible = NAME_LINES
 	name_label.custom_minimum_size = Vector2(NAME_WIDTH, NAME_HEIGHT)
-	fit_name(name_label)
+	UiStyle.fit_words(name_label, NAME_WIDTH - NAME_SLACK, NAME_FONT_MIN)
 	column.add_child(name_label)
 	return column
 
@@ -297,19 +297,6 @@ static func _level_plate(level_info: Dictionary) -> PanelContainer:
 	plate.size = Vector2(PIPS.width_of(int(level_info["top"]), LEVEL_PIP) + 2.0, LEVEL_PIP * 2.0 + 2.0) + Vector2.ONE * 4.0
 	plate.position = Vector2(3.0, ART_SIZE.y - plate.size.y - 3.0)
 	return plate
-
-
-## No word of a card's name wider than its box: the letters smaller till each fits
-## (NAME_FONT_MIN at least); the words wrap between them.
-static func fit_name(label: Label) -> void:
-	var font := label.get_theme_font(&"font")
-	if font == null:
-		font = ThemeDB.fallback_font
-	var px := NAME_FONT
-	for word in label.text.split(" ", false):
-		while px > NAME_FONT_MIN and font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > NAME_WIDTH - NAME_SLACK:
-			px -= 1
-	label.add_theme_font_size_override(&"font_size", px)
 
 
 ## A card's frame (CardFrame) of `kind` centred in the art's box, `letters` in it.

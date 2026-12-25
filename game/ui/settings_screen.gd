@@ -316,9 +316,9 @@ func _refresh_all() -> void:
 	(control("Hints") as Choice).set_options(_on_off(), 0 if Settings.hints() else 1)
 	var language := control("Language") as OptionButton
 	language.clear()
-	for code in Settings.LOCALES:
-		language.add_item(tr(StringName("LANG_" + code.to_upper())))
-	language.select(maxi(Settings.LOCALES.find(Settings.locale()), 0))
+	for code in Settings.LANGUAGES.offered():
+		language.add_item(Settings.LANGUAGES.text_in(code, Settings.LANGUAGES.NAME))
+	language.select(maxi(Settings.LANGUAGES.offered().find(Settings.locale()), 0))
 	_refresh_binds()
 
 
@@ -641,7 +641,10 @@ func _language_page() -> VBoxContainer:
 	var list := OptionButton.new()
 	list.focus_mode = Control.FOCUS_ALL
 	PAUSE_KIT.style_button(list, UiStyle.FONT_BODY)
-	list.item_selected.connect(func(index: int) -> void: Settings.set_locale(Settings.LOCALES[index]))
+	if Settings.LANGUAGES.offered().size() > 1:
+		list.add_theme_font_override(&"font", Settings.LANGUAGES.names_face())
+		list.get_popup().add_theme_font_override(&"font", Settings.LANGUAGES.names_face())
+	list.item_selected.connect(func(index: int) -> void: Settings.set_locale(Settings.LANGUAGES.offered()[index]))
 	_row(page, "Language", &"SET_LANGUAGE", list)
 	return page
 

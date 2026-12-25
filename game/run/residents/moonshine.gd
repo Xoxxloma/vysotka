@@ -16,8 +16,8 @@ static func tuned(key: StringName) -> float:
 
 func rows() -> Array[Row]:
 	if _swaps():
-		return [row(&"opt_2", [])]
-	return [row(&"opt_1", [roundi(tuned(&"event/moonshine/heal")), roundi(tuned(&"event/moonshine/psychosis"))])]
+		return [row(&"opt_2", {})]
+	return [row(&"opt_1", {"health": roundi(tuned(&"event/moonshine/heal")), "psychosis": roundi(tuned(&"event/moonshine/psychosis"))})]
 
 
 func take(choice: StringName, deal: EventDeal) -> void:

@@ -23,20 +23,20 @@ static func tuned(key: StringName) -> float:
 
 func rows() -> Array[Row]:
 	if port.fights_ahead().is_empty():
-		return [row(&"opt_1", [], false, "OPT_1_NONE")]
-	return [row(&"opt_1", [roundi(tuned(&"event/prompter/psychosis"))])]
+		return [row(&"opt_1", {}, false, "OPT_1_NONE")]
+	return [row(&"opt_1", {"psychosis": roundi(tuned(&"event/prompter/psychosis"))})]
 
 
 func take(_choice: StringName, deal: EventDeal) -> void:
 	psychosis(tuned(&"event/prompter/psychosis"), deal)
 	port.choose([
-		_card(UPGRADE, []),
-		_card(SCRAP, [roundi(tuned(&"event/prompter/scrap"))]),
-		_card(HEALTH, [roundi(tuned(&"event/prompter/health"))]),
+		_card(UPGRADE, {}),
+		_card(SCRAP, {"scrap": roundi(tuned(&"event/prompter/scrap"))}),
+		_card(HEALTH, {"health": roundi(tuned(&"event/prompter/health"))}),
 	], _name_prize)
 
 
-func _card(prize: StringName, numbers: Array) -> Dictionary:
+func _card(prize: StringName, numbers: Dictionary) -> Dictionary:
 	var part := "PRIZE_%s" % String(prize).to_upper()
 	return {"id": prize, "kind": CardKind.UPGRADE, "title": words(part), "line": words(part + "_LINE", numbers), "level": -1}
 

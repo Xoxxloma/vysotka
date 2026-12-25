@@ -13,11 +13,11 @@ static func tuned(key: StringName) -> float:
 
 
 func rows() -> Array[Row]:
-	var reorder := row(&"opt_1", [], port.drum != null and port.drum.is_enabled())
+	var reorder := row(&"opt_1", {}, port.drum != null and port.drum.is_enabled())
 	var gain := _gain()
 	if gain <= 0.0001:
-		return [reorder, row(&"opt_2", [], false, "OPT_2_CAP")]
-	return [reorder, row(&"opt_2", [roundi(tuned(&"event/off_shift/hp")), roundi(gain * 100.0)])]
+		return [reorder, row(&"opt_2", {}, false, "OPT_2_CAP")]
+	return [reorder, row(&"opt_2", {"health": roundi(tuned(&"event/off_shift/hp")), "damage": roundi(gain * 100.0)})]
 
 
 func take(choice: StringName, deal: EventDeal) -> void:

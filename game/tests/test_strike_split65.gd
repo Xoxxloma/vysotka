@@ -224,7 +224,7 @@ func test_the_hints_name_f() -> bool:
 	check(Strings.of(FirstHints.text_key(FirstHints.DRUM_FULL)).contains("{drum_fire}"), "the first hint of a full drum names F")
 	check(Strings.of(&"FIRST_AIM_CHAMBER").contains("{drum_fire}") and not Strings.of(&"FIRST_AIM_CHAMBER").contains("{grab}"), "an aim chamber: F at the cursor, no aim on RMB")
 	check(Strings.of(&"WORD_ARMOR_FIRST").contains("сильный удар") and Strings.of(&"WORD_SHIELD_FIRST").contains("сильный удар"), "the guards' first words name the strike")
-	for key: StringName in [&"HINT_LOOP_WORDS", &"HELP_DRUM_TEXT", &"CARD_HERO_TEXT", &"TALK_TEACHER_HOW_1_2"]:
+	for key: StringName in [&"HELP_DRUM_TEXT", &"CARD_HERO_TEXT", &"TALK_TEACHER_HOW_1_2"]:
 		check_eq(Strings.of(StringName(String(key) + "_SPLIT")), String(key) + "_SPLIT", "no `%s_SPLIT` left (its words are the key's)" % key)
 		check_eq(Strings.of(StringName(String(key) + "_HOLD")), String(key) + "_HOLD", "no `%s_HOLD` left" % key)
 	return true

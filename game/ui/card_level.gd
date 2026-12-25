@@ -61,7 +61,7 @@ static func caption(level_info: Dictionary) -> String:
 		return Strings.of(SHORT_KEY) % level
 	if from <= 0:
 		return Strings.of(NEW_KEY) if level <= 1 else Strings.of(NEW_AT_KEY) % level
-	return Strings.of(UP_KEY) % [from, level]
+	return Strings.fill(UP_KEY, {"from": from, "to": level})
 
 
 ## «ур. 3 откроется позже» when the card reaches this run's ceiling under its top;

@@ -15,7 +15,7 @@ static func tuned(key: StringName) -> float:
 
 
 func rows() -> Array[Row]:
-	return [row(&"opt_1", [roundi(tuned(&"event/guest/debt"))], port.drum != null and port.drum.floor_on())]
+	return [row(&"opt_1", {"debt": roundi(tuned(&"event/guest/debt"))}, port.drum != null and port.drum.floor_on())]
 
 
 func take(_choice: StringName, _deal: EventDeal) -> void:
@@ -34,5 +34,5 @@ func term_over(goes_on: bool) -> void:
 	deal.event = def.id
 	deal.choice = PAID
 	psychosis(minf(tuned(&"event/guest/debt"), maxf(Psychosis.MAX - SHORT_OF_BREAK - port.drum.psychosis_total(), 0.0)), deal)
-	Events.caption_requested.emit(words("DEBT", [roundi(deal.psychosis)]), Drum.OUT_GLITCH)
+	Events.caption_requested.emit(words("DEBT", {"psychosis": roundi(deal.psychosis)}), Drum.OUT_GLITCH)
 	port.told(deal)

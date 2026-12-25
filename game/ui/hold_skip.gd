@@ -30,6 +30,8 @@ func _init(key: StringName, actions: Array[StringName], colour: Color = COLOUR) 
 	_key = key
 	_actions = actions
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Words longer than their box go left, away from the ring and the screen's edge.
+	grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_theme_font_size_override(&"font_size", FONT)
@@ -90,7 +92,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _write() -> void:
-	text = Strings.hint(_key, Settings.is_gamepad())
+	text = Settings.hint(Strings.of(_key), Settings.is_gamepad())
 
 
 func _draw() -> void:

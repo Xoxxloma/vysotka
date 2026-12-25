@@ -106,4 +106,4 @@ func light_energy() -> float:
 
 
 func _hint_text() -> String:
-	return Strings.hint(HINT, Settings.is_gamepad())
+	return Settings.hint(Strings.of(HINT), Settings.is_gamepad())

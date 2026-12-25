@@ -164,7 +164,7 @@ func _row(id: StringName, card: Dictionary) -> Button:
 	line.offset_right = -16.0
 	line.add_theme_constant_override(&"separation", 16)
 	button.add_child(line)
-	var title := UiStyle.label(CardChoiceScreen.TITLE_FORMAT % str(card.get("title", "")), UiStyle.FONT_BODY)
+	var title := UiStyle.label(Strings.quoted(str(card.get("title", ""))), UiStyle.FONT_BODY)
 	title.custom_minimum_size.x = 260.0
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.size_flags_vertical = Control.SIZE_FILL

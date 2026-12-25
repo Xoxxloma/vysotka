@@ -14,7 +14,7 @@ static func tuned(key: StringName) -> float:
 
 
 func rows() -> Array[Row]:
-	return [row(&"opt_1", [roundi(tuned(&"event/fifth_left/dashes")), roundi(tuned(&"event/fifth_left/hp_max"))])]
+	return [row(&"opt_1", {"dashes": roundi(tuned(&"event/fifth_left/dashes")), "health": roundi(tuned(&"event/fifth_left/hp_max"))})]
 
 
 func take(_choice: StringName, deal: EventDeal) -> void:

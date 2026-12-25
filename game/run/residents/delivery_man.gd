@@ -14,8 +14,8 @@ static func tuned(key: StringName) -> float:
 
 func rows() -> Array[Row]:
 	if _room_past() < 0:
-		return [row(&"opt_1", [], false, "OPT_1_NONE")]
-	return [row(&"opt_1", [roundi(tuned(&"event/delivery_man/hp"))])]
+		return [row(&"opt_1", {}, false, "OPT_1_NONE")]
+	return [row(&"opt_1", {"health": roundi(tuned(&"event/delivery_man/hp"))})]
 
 
 func take(_choice: StringName, deal: EventDeal) -> void:

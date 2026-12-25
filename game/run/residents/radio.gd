@@ -18,8 +18,8 @@ static func tuned(key: StringName) -> float:
 
 func rows() -> Array[Row]:
 	return [
-		row(&"opt_1", [roundi(tuned(&"event/radio/tune_hp")), roundi(tuned(&"event/radio/tune_psychosis"))]),
-		row(&"opt_2", [roundi(tuned(&"event/radio/wave_hp")), roundi(tuned(&"event/radio/wave_choice"))], not _passives_free().is_empty()),
+		row(&"opt_1", {"health": roundi(tuned(&"event/radio/tune_hp")), "psychosis": roundi(tuned(&"event/radio/tune_psychosis"))}),
+		row(&"opt_2", {"health": roundi(tuned(&"event/radio/wave_hp")), "choice": roundi(tuned(&"event/radio/wave_choice"))}, not _passives_free().is_empty()),
 	]
 
 

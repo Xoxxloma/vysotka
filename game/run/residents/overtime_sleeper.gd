@@ -12,7 +12,7 @@ static func tuned(key: StringName) -> float:
 
 
 func rows() -> Array[Row]:
-	return [row(&"opt_1", [roundi(tuned(&"event/overtime_sleeper/alarm"))])]
+	return [row(&"opt_1", {"alarm": roundi(tuned(&"event/overtime_sleeper/alarm"))})]
 
 
 func take(_choice: StringName, deal: EventDeal) -> void:

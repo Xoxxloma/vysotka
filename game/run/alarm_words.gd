@@ -63,7 +63,7 @@ static func at_door(run: RunState) -> Array[String]:
 		levels.append(ALARM.now(run, tier))
 	var told := PackedStringArray()
 	for alarm in _told_of(levels):
-		told.append(Strings.of(&"ALARM_DOOR") % [alarm.tier, alarm.level, alarm.cap])
+		told.append(Strings.fill(&"ALARM_DOOR", {"tier": alarm.tier, "level": alarm.level, "top": alarm.cap}))
 	var out: Array[String] = []
 	for at in range(0, told.size(), DOOR_ROW):
 		out.append(SEP.join(told.slice(at, at + DOOR_ROW)))
@@ -88,7 +88,7 @@ static func in_summary() -> Array[String]:
 		if alarm.level >= alarm.cap:
 			out.append(Strings.of(&"ALARM_SUMMARY_FULL") % alarm.tier)
 		else:
-			out.append(Strings.of(&"ALARM_SUMMARY") % [alarm.tier, alarm.level, alarm.cap, alarm.to_next])
+			out.append(Strings.fill(&"ALARM_SUMMARY", {"tier": alarm.tier, "level": alarm.level, "top": alarm.cap, "wins": alarm.to_next}))
 	return out
 
 

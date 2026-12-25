@@ -223,7 +223,7 @@ func test_one_hit_restarts_the_room() -> bool:
 		check(after[index].global_position.distance_to(before[index]) < 0.05, "§8яяа.7 on their places: %s" % after[index].get(&"role"))
 	check(after.all(func(enemy: Node3D) -> bool: return night.is_asleep(enemy)), "asleep again")
 	var look: Node = night.get(&"look")
-	check_eq((look.get(&"counter") as Label).text, Strings.of(LOOK.COUNTER_KEY) % [2, TRIES], "§8яяа.7 the counter: the second try")
+	check_eq((look.get(&"counter") as Label).text, Strings.fill(LOOK.COUNTER_KEY, {"try": 2, "tries": TRIES}), "§8яяа.7 the counter: the second try")
 	check_eq(_events("try").size(), 1, "the log: the try")
 	return true
 

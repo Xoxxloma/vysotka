@@ -12,6 +12,7 @@ const INK_SOFT := Color(0.33, 0.24, 0.15)
 const NAME_FONT := 21
 const NAME_MIN := 15
 const SLOGAN_FONT := 16
+const SLOGAN_MIN := 10
 const PAD := 10.0
 
 
@@ -41,25 +42,16 @@ static func poster(texture: Texture2D, title_text: String, slogan_text: String) 
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_override(&"font", HudDial.plate_font(true, false))
 	title.add_theme_constant_override(&"outline_size", 0)
-	fit_line(title, SIZE.x - PAD * 2.0, NAME_FONT, NAME_MIN)
+	UiStyle.fit_line(title, SIZE.x - PAD * 2.0, NAME_FONT, NAME_MIN)
 	band.add_child(title)
 	var slogan := UiStyle.label(slogan_text, SLOGAN_FONT, INK_SOFT)
 	slogan.name = "Slogan"
 	slogan.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	slogan.add_theme_constant_override(&"outline_size", 0)
 	slogan.visible = not slogan_text.is_empty()
-	fit_line(slogan, SIZE.x - PAD * 2.0, SLOGAN_FONT, NAME_MIN - 2)
+	UiStyle.fit_line(slogan, SIZE.x - PAD * 2.0, SLOGAN_FONT, SLOGAN_MIN)
 	band.add_child(slogan)
 	return art
-
-
-## One line in `width`: its font smaller down to `least` while it is wider.
-static func fit_line(label: Label, width: float, most: int, least: int) -> void:
-	var font := label.get_theme_font(&"font")
-	var px := most
-	while px > least and font != null and font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
-		px -= 1
-	label.add_theme_font_size_override(&"font_size", px)
 
 
 ## Wrapped in `width`: its font smaller down to `least` while it takes more than `lines` lines.

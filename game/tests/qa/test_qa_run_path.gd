@@ -134,7 +134,7 @@ func test_the_trio_beaten_then_lost_on_tier_2() -> bool:
 	check(director.in_basement(), "in the shelter")
 	player.teleport(director.basement_talk().exit().exit_from())
 	await physics_frames(6)
-	check(overlay.hud.house_text().contains(Strings.of(&"ALARM_DOOR") % [1, 0, 2]), "the plate: tier 1's alarm 0 of 2")
+	check(overlay.hud.house_text().contains(Strings.fill(&"ALARM_DOOR", {"tier": 1, "level": 0, "top": 2})), "the plate: tier 1's alarm 0 of 2")
 	check(not overlay.hud.house_text().contains("ЯРУС 2"), "tier 2's not told before the Brigade's fall")
 	await _out_of_the_shelter()
 	director.run.room = director.plan().size()

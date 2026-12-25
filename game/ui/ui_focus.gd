@@ -38,6 +38,12 @@ static func keys(key: StringName) -> String:
 	return keys_for(key, Settings.is_gamepad())
 
 
+## The parts of a keys' line in a row, the empty ones out: wider apart on a gamepad's.
+static func in_row(parts: PackedStringArray) -> String:
+	var said := Array(parts).filter(func(part: String) -> bool: return not part.is_empty())
+	return ("   ·   " if Settings.is_gamepad() else "  ·  ").join(PackedStringArray(said))
+
+
 ## `text` with its count when it has a «%d» (a KEY_PAD line may not).
 static func with_count(text: String, count: int) -> String:
 	return text % count if text.contains("%d") else text

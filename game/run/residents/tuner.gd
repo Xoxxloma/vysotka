@@ -17,8 +17,8 @@ static func tuned(key: StringName) -> float:
 
 func rows() -> Array[Row]:
 	if _firing().size() < 2:
-		return [row(&"opt_1", [], false, "OPT_1_NONE")]
-	return [row(&"opt_1", [roundi(tuned(&"event/tuner/damage") * 100.0)])]
+		return [row(&"opt_1", {}, false, "OPT_1_NONE")]
+	return [row(&"opt_1", {"damage": roundi(tuned(&"event/tuner/damage") * 100.0)})]
 
 
 func take(_choice: StringName, _deal: EventDeal) -> void:

@@ -130,7 +130,7 @@ func open_doors() -> void:
 ## `read` - Strings.of the hint, Strings.world the stencil.
 static func boss_sign(tier: int, read: Callable = Strings.of) -> String:
 	var key := Tiers.def(tier).boss.sign_key
-	return read.call(key) if key != &"" else TierPlan.boss_text(read.call(TierPlan.BOSS_SIGN), read)
+	return read.call(key if key != &"" else TierPlan.BOSS_SIGN)
 
 
 ## Rules §8б.19: the pictogram painted before a door of `kind` - tier 2's

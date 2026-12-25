@@ -11,11 +11,11 @@ const SOURCE := "ru"
 enum Plural { ONE_FEW_MANY, ONE_OTHER, SAME }
 ## `plural`; `decimal` - the sign before the tenths; `pace` - how fast its signs are read beside SOURCE's (a Chinese
 ## sign says as much as two or three letters); `gap` - what stands between two sentences; `base` - whose text an empty
-## cell shows first.
+## cell shows first; `face` - the font with the signs the game's own face (ThemeDB.fallback_font) has not.
 const TABLE: Dictionary[String, Dictionary] = {
 	"ru": {"plural": Plural.ONE_FEW_MANY, "decimal": ",", "pace": 1.0},
 	"en": {"plural": Plural.ONE_OTHER, "decimal": ".", "pace": 1.0},
-	"zh_CN": {"plural": Plural.SAME, "decimal": ".", "pace": 0.4, "gap": ""},
+	"zh_CN": {"plural": Plural.SAME, "decimal": ".", "pace": 0.4, "gap": "", "face": "res://text/fonts/NotoSansSC-Medium.otf"},
 	"es_ES": {"plural": Plural.ONE_OTHER, "decimal": ",", "pace": 1.0},
 	"es_419": {"plural": Plural.ONE_OTHER, "decimal": ".", "pace": 1.0, "base": "es_ES"},
 }
@@ -23,6 +23,22 @@ const TABLE: Dictionary[String, Dictionary] = {
 const NAME := &"LANG_NAME"
 ## The settings offer a language with at least this share of SOURCE's texts (its base's counted).
 const OFFERED_SHARE := 0.5
+
+
+## `code` on (SOURCE in place of one not offered yet). Its face stands behind the game's own only while it is on: a
+## face behind another makes every line higher, and SOURCE's screens stay as they were.
+static func turn_on(code: String) -> void:
+	var on := code if offered().has(code) else SOURCE
+	ThemeDB.fallback_font.fallbacks = _faces([on])
+	TranslationServer.set_locale(on)
+
+
+## A face for a list of the languages' own names, each in its own signs.
+static func names_face() -> Font:
+	var out := FontVariation.new()
+	out.base_font = ThemeDB.fallback_font
+	out.fallbacks = _faces(offered())
+	return out
 
 
 ## The language on now (SOURCE for one the game has not).
@@ -115,6 +131,15 @@ static func pace(code: String) -> float:
 
 static func _value(code: String, what: String, none: Variant) -> Variant:
 	return (TABLE.get(code, {}) as Dictionary).get(what, none)
+
+
+static func _faces(codes: Array[String]) -> Array[Font]:
+	var out: Array[Font] = []
+	for code in codes:
+		var path: String = _value(code, "face", "")
+		if not path.is_empty():
+			out.append(load(path) as Font)
+	return out
 
 
 ## The keys with a text in the column `code`.

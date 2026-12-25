@@ -110,7 +110,7 @@ func _show() -> void:
 
 
 func _write() -> void:
-	_text.text = Strings.hint(_key, Settings.is_gamepad()) if _key != &"" else ""
+	_text.text = Settings.hint(Strings.of(_key), Settings.is_gamepad()) if _key != &"" else ""
 
 
 static func _style(bar: Color) -> StyleBoxFlat:

@@ -246,7 +246,7 @@ func _start_zone() -> void:
 		if not door.entered.is_connected(port.on_door_entered):
 			door.entered.connect(port.on_door_entered)
 		door.open(KIND_OUT, Strings.of(OUT_KEY), Door.KIND_NEXT, Strings.world(OUT_KEY))
-	Events.caption_requested.emit(Strings.hint(HINT_KEY, Settings.is_gamepad()), Events.CAPTION_INFO)
+	Events.caption_requested.emit(Settings.hint(Strings.of(HINT_KEY), Settings.is_gamepad()), Events.CAPTION_INFO)
 	port.update_drum()
 
 

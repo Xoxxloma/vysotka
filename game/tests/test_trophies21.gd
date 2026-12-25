@@ -678,7 +678,7 @@ func test_a_trophy_s_name_fits_its_gear() -> bool:
 	for title: String in ["«Термоконтур»", "«Таран-привод»", "«Встречный план»"]:
 		var label := UiStyle.label(title, UiStyle.FONT_BODY)
 		add_node(label)
-		CardChoiceScreen.fit_words(label, CardChoiceScreen.NAME_WIDTH_GEAR)
+		UiStyle.fit_words(label, CardChoiceScreen.NAME_WIDTH_GEAR, CardChoiceScreen.NAME_FONT_MIN)
 		var size := label.get_theme_font_size(&"font_size")
 		var font := label.get_theme_font(&"font")
 		for word in title.split(" ", false):

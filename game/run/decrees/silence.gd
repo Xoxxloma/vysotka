@@ -59,4 +59,4 @@ func _on_drum_fired(_result: ShotResult) -> void:
 	waves.send_in(scenes)
 	_since = 0.0
 	count("calls")
-	tell_count(CALLED_KEY, [int(counters["calls"]), most])
+	tell_count(CALLED_KEY, {"count": int(counters["calls"]), "most": most})

@@ -16,8 +16,8 @@ static func tuned(key: StringName) -> float:
 
 func rows() -> Array[Row]:
 	if port.swap_choices().is_empty():
-		return [row(&"opt_1", [], false, "OPT_1_NONE")]
-	return [row(&"opt_1", [roundi(tuned(&"event/chip_keeper/scrap"))])]
+		return [row(&"opt_1", {}, false, "OPT_1_NONE")]
+	return [row(&"opt_1", {"scrap": roundi(tuned(&"event/chip_keeper/scrap"))})]
 
 
 func take(_choice: StringName, _deal: EventDeal) -> void:

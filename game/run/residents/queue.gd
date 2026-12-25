@@ -12,7 +12,7 @@ static func tuned(key: StringName) -> float:
 
 func rows() -> Array[Row]:
 	var price := roundi(tuned(&"event/queue/price"))
-	return [row(&"opt_1", [price], port.run.scrap >= price)]
+	return [row(&"opt_1", {"price": price}, port.run.scrap >= price)]
 
 
 func take(_choice: StringName, deal: EventDeal) -> void:

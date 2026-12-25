@@ -18,6 +18,8 @@ const NOTCH_THIN := 1.6
 const LEVEL_INK := Color(0.9, 0.92, 0.96)
 const OPEN_INK := Color(0.62, 0.68, 0.76, 0.8)
 const LOCKED_INK := Color(0.5, 0.54, 0.6, 0.7)
+## The word over the next one's name in the middle.
+const NEXT_WORD := &"DRUM_NEXT_WORD"
 
 
 ## §8як.8: the halo of the chamber under the hammer, the middle's lines (the
@@ -112,12 +114,8 @@ static func draw_middle(w: DrumWidget) -> void:
 		dial_line(w, w.misfire_text(), 0.0, 9.0 * k, font, DrumWidget.DIAL_WORD)
 		return
 	if w.is_framed():
-		var text := w.next_text()
-		var parts := text.split(":", true, 1)
-		var word := parts[0].strip_edges() if parts.size() > 1 else ""
-		var name := (parts[1] if parts.size() > 1 else text).strip_edges().replace("«", "").replace("»", "")
-		dial_line(w, word, -17.0 * k, 8.5 * k, font, DrumWidget.DIAL_WORD)
-		dial_line(w, name, -3.0 * k, 12.0 * k, bold, DrumWidget.DIAL_NAME)
+		dial_line(w, Strings.of(NEXT_WORD), -17.0 * k, 8.5 * k, font, DrumWidget.DIAL_WORD)
+		dial_line(w, w.next_text(true), -3.0 * k, 12.0 * k, bold, DrumWidget.DIAL_NAME)
 		return
 	var lines := w.misfire_text().split(DrumWidget.FORECAST_SEPARATOR)
 	for i in lines.size():

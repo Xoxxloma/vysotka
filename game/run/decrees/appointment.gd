@@ -65,7 +65,7 @@ func tick(delta: float) -> void:
 	var shown := ceili(left())
 	if shown != _told:
 		_told = shown
-		tell_count(LEFT_KEY, [shown])
+		tell_count(LEFT_KEY, {"seconds": shown})
 	if left() <= 0.0:
 		_close()
 		return
