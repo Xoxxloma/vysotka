@@ -86,7 +86,7 @@ const VARIANTS_MAX := 6
 ## The drum's shots: the others dip under them (§13.5).
 const SHOTS: Array[StringName] = [
 	&"shot_wave", &"cursed_shot", &"lunge_shot", &"jam_shot", &"bolt_shot", &"casing_shot",
-	&"synth_shot", &"synth_blast", &"canister_shot", &"ram_shot", &"coupling_shot",
+	&"synth_throw", &"synth_shot", &"synth_blast", &"canister_shot", &"ram_shot", &"coupling_shot",
 	&"rail_shot", &"harpoon_shot", &"harpoon_pull",
 ]
 const FLAT_VOICES := 12

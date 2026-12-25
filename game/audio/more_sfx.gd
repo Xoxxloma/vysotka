@@ -27,6 +27,7 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"screen_block": ["hero", H, false, 0.7, &""],
 	# The drum and its augments.
 	&"drum_denied": ["drum", H, false, 0.5, &""],
+	&"synth_throw": ["drum", H, false, 0.9, &""],
 	&"ram_cast": ["drum", H, false, 1.0, &""],
 	&"stim_cast": ["drum", H, false, 0.9, &""],
 	&"uppercut_cast": ["drum", H, false, 0.9, &""],

@@ -17,6 +17,8 @@ const TUNING: Dictionary[StringName, float] = {
 const KNOB_TRAITS: Dictionary[StringName, StringName] = {&"mod/canister_radius": Knob.REACH}
 ## What it throws (its landing's kind, ModuleEffect.landed).
 const THROW_KIND := &"canister"
+## Its pool burning (SfxPlayer).
+const BURN_SOUND := &"arson_fire"
 ## The pool fades out over its last this many seconds.
 const FADE_SEC := 0.3
 ## Ticks and times meet within this.
@@ -126,6 +128,7 @@ func _pool(shot: Shot, at: Vector3) -> void:
 	zone.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	zone.look = POOL_LOOK.Pool.dress(zone, zone.radius)
 	shot.stage.add_child(zone)
+	Events.sfx_loop.emit(BURN_SOUND, zone, true)  # Gone with it.
 	zone.global_transform = Transform3D(Basis.IDENTITY, zone.origin + Vector3(0.0, Shot.TRACES.TRACE_HEIGHT, 0.0))
 	ChamberFx.flames(zone, zone.origin, zone.radius, zone.life)
 	_zones.append(zone)

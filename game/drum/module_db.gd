@@ -98,7 +98,7 @@ const ROWS: Array[Dictionary] = [
 	{
 		"id": &"heartburst", "category": MAD,
 		"strong": true, "handmade": true, "guard": ModuleDef.GUARD_HALF, "effect": "res://drum/effects/heartburst.gd",
-		"style": &"psych", "thrown": true, "always_overclocked": true, "augment": 7, "starts_open": true,
+		"style": &"psych", "sound": &"synth_throw", "thrown": true, "always_overclocked": true, "augment": 7, "starts_open": true,
 		"levels": [&"mod/synth_radius"],
 		"numbers": {"radius": [&"mod/synth_radius", ModuleDef.DECIMAL], "damage": [&"mod/synth_damage", ModuleDef.DAMAGE]},
 	},

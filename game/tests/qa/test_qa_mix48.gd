@@ -20,6 +20,7 @@ const LOOPS := -24.0
 const OWN := {
 	&"hurt": -16.0, &"whistle": -16.0, &"creep_windup": -27.0, &"creep_lunge": -25.0, &"charge_tick": -34.0,
 	&"dash_appear": -34.0, &"hero_heal": -22.0, &"psy_threshold": -20.0, &"keys_flight": -20.0, &"rest_sigh": -26.0,
+	&"synth_throw": -18.0, &"synth_shot": -16.0, &"synth_blast": -13.5,
 }
 const BOOST_MAX := 6.0
 ## How near my measure must land on the target (the tool's and mine: one recipe).

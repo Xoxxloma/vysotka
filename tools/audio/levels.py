@@ -40,10 +40,14 @@ TARGETS = {
 # The lead's own targets for some (11 Dec): the creep's lunge a whoosh (the corps de ballet's too), its windup the
 # most frequent windup; the clicks that came out louder; the signals that matter.
 OWN = {
+    # The drum's stages against each other: «Синтез»'s throw, pull and blast (each over the last), «Керогаз»'s pool,
+    # what tells that a module's time is out.
+    "synth_throw": -18.0, "synth_shot": -16.0, "synth_blast": -13.5, "arson_fire": -22.0, "decoy_end": -21.0,
+    "slowtime_end": -21.0,
     # Small moments of the fight that are no blow; the Conductor's: his tap, his hop, what is under his blows.
     "enemy_stun": -25.0, "creep_broken": -25.0, "metal_knock": -25.0, "creep_feint": -27.0, "corps_feint": -27.0,
     "shock_plan": -30.0, "shooter_reload": -26.0, "welder_cutout": -22.0, "fixer_cut": -22.0, "fused_regroup": -25.0,
-    "chunk_crumble": -25.0, "brigade_break": -22.0, "door_locked": -26.0, "hero_knocked": -22.0, "decoy_end": -25.0,
+    "chunk_crumble": -25.0, "brigade_break": -22.0, "door_locked": -26.0, "hero_knocked": -22.0,
     "conductor_tap": -19.0, "conductor_hop": -27.0, "conductor_cadence": -19.0,
     "conductor_fall": -19.0, "conductor_rise": -22.0, "conductor_bow": -26.0,
     # Tier 3's office: what comes often or is no blow under the blows; the clerk's windup the most frequent there.

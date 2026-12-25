@@ -278,7 +278,7 @@ func test_the_synthesis_core_pulls_from_its_landing_into_its_blast() -> bool:
 	await frames(3)
 	var files := audio.files
 	check(not files.streams_of(&"synth_shot").is_empty() and not files.streams_of(&"synth_blast").is_empty(), "control: both files there")
-	check_eq(audio.shot_sound(&"heartburst"), &"shot_wave", "its shot the wave's")
+	check_eq(audio.shot_sound(&"heartburst"), &"synth_throw", "its shot the throw's")
 	var pulls := files.play_count(&"synth_shot")
 	var blasts := files.play_count(&"synth_blast")
 	rig.effects.cast(&"heartburst")
