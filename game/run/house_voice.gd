@@ -82,7 +82,7 @@ func react(kind: StringName) -> void:
 	var keys := LedBoard.react_keys(kind)
 	if keys.is_empty():
 		return
-	var text := Strings.of(keys[_rng.randi_range(0, keys.size() - 1)])
+	var text := Strings.world(keys[_rng.randi_range(0, keys.size() - 1)])
 	said.append(kind)
 	for board in _boards():
 		board.react(text)
@@ -103,7 +103,7 @@ func _boards() -> Array[LedBoard]:
 ## §8яю.2: the alarm changed by the win - still on the boards till the room goes, on each after the beaten boss's last
 ## word there; told once a board has shown it.
 func _on_alarm_changed(change: AlarmChange) -> void:
-	var text := ALARM_WORDS.of_change(change)
+	var text := ALARM_WORDS.of_change(change, Strings.world)
 	var boards := _boards()
 	if text == "" or boards.is_empty():
 		return

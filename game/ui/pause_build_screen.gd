@@ -319,7 +319,7 @@ static func chamber_kind(drum: Drum, chamber: int) -> StringName:
 ## (Upgrades.list_text's).
 static func _upgrade_order(taken: Dictionary) -> Array[StringName]:
 	var out: Array[StringName] = []
-	for id: StringName in StyleCards.all_ids() + TeacherTasks.PERKS.keys():
+	for id: StringName in StyleCards.all_ids() + TeacherTasks.PERKS:
 		if int(taken.get(id, 0)) > 0 and not out.has(id):
 			out.append(id)
 	return out
@@ -347,7 +347,7 @@ func _fill_styles(run: RunState) -> void:
 	var lead := Styles.leading(run)
 	for style in Styles.ORDER:
 		var taken := int(counts.get(style, 0))
-		var text := "%s %d" % [Styles.NAMES[style], taken] if taken >= Styles.STEP else "%s %d/%d" % [Styles.NAMES[style], taken, Styles.STEP]
+		var text := "%s %d" % [Styles.name_of(style), taken] if taken >= Styles.STEP else "%s %d/%d" % [Styles.name_of(style), taken, Styles.STEP]
 		var rung := StyleCards.rung_of(style) if CardMarks.step() >= 2 else &""
 		if rung != &"" and int(run.upgrades.get(rung, 0)) > 0:
 			text += "  ·  " + Strings.of(RUNG_KEY) % Upgrades.title_of(rung)
@@ -717,7 +717,7 @@ func _detail_notes(item: Dictionary) -> void:
 	if not note.is_empty():
 		under.append(note)
 	if Styles.on() and style != &"":
-		under.append(Styles.NAMES[style])
+		under.append(Styles.name_of(style))
 	if not under.is_empty():
 		_detail.add_child(_words("  ·  ".join(under), UiStyle.FONT_SMALL, Palette.ALLY if card.get("teacher", false) else KIT.PAPER_DIM))
 

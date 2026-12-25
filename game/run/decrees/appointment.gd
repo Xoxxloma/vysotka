@@ -65,7 +65,7 @@ func tick(delta: float) -> void:
 	var shown := ceili(left())
 	if shown != _told:
 		_told = shown
-		tell_count(Strings.of(LEFT_KEY) % shown)
+		tell_count(LEFT_KEY, [shown])
 	if left() <= 0.0:
 		_close()
 		return
@@ -103,7 +103,7 @@ func _close() -> void:
 		counters["sent_away"] = float(there - waves.alive_count() - waves.pending_count())
 		if not fights_on:
 			waves.stop()
-	tell_event(Strings.of(OVER_KEY))
+	tell_event(OVER_KEY)
 	if is_inside_tree():
 		count_told.emit("")
 	if not fights_on:

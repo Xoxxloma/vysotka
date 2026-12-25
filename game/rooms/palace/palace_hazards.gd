@@ -79,7 +79,7 @@ static func stencil(target: EnvTarget) -> void:
 	var size: Vector3 = look_of(CRATE)[0]
 	var label := Label3D.new()
 	label.name = "Stencil"
-	label.text = Strings.of(STENCIL_KEY)
+	label.text = Strings.world(STENCIL_KEY)
 	label.font_size = 32
 	label.pixel_size = STENCIL_PIXEL
 	label.modulate = STENCIL_COLOR

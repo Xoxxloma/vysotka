@@ -5,4 +5,3 @@
 
 [node name="Chief" instance=ExtResource("1_base")]
 script = ExtResource("2_script")
-display_name = "Начальник отдела"

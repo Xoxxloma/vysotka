@@ -9,7 +9,6 @@ const TITLE_KEY := &"UNLOCK_TITLE"
 ## Each stage's opening: 1 the Three-faced one - level 2; 2 the Brigade - the rungs; 3 tier 3's boss - level 3
 ## of the verbs and the neutral cards; 4 tier 4's boss or the roof - the crossings and all the madness.
 const STAGE_KEYS: Array[StringName] = [&"", &"UNLOCK_STAGE_1", &"UNLOCK_STAGE_2", &"UNLOCK_STAGE_3", &"UNLOCK_STAGE_4"]
-const STAGE_WORDS: Array[String] = ["", "ур. 2 у всех карт и модулей", "ступени стилей", "ур. 3 у глаголов и нейтральных карт", "пересечения и всё безумие"]
 const SEP := "  ·  "
 
 var _title: Label
@@ -31,7 +30,7 @@ func _init() -> void:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override(&"separation", 14)
 	add_child(row)
-	_title = PAUSE_KIT.ink_label(_word(TITLE_KEY, "ОТКРЫТО"), UiStyle.FONT_BODY, Palette.UI_HEAD, true)
+	_title = PAUSE_KIT.ink_label(Strings.of(TITLE_KEY), UiStyle.FONT_BODY, Palette.UI_HEAD, true)
 	_title.name = "Title"
 	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(_title)
@@ -60,10 +59,5 @@ static func lines_of(summary: RunSummary) -> PackedStringArray:
 	var from := clampi(summary.unlock_from, 0, STAGE_KEYS.size() - 1)
 	var to := clampi(summary.unlock_to, 0, STAGE_KEYS.size() - 1)
 	for stage in range(from + 1, to + 1):
-		out.append(_word(STAGE_KEYS[stage], STAGE_WORDS[stage]))
+		out.append(Strings.of(STAGE_KEYS[stage]))
 	return out
-
-
-static func _word(key: StringName, fallback: String) -> String:
-	var text := Strings.of(key)
-	return fallback if text == String(key) else text

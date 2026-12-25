@@ -443,9 +443,9 @@ func _plan_case() -> Node3D:
 ## §8р.2 `attempt` over 0 (room 1 of a tier): «ПОСТОРОННИЙ · ПОПЫТКА №<attempt>».
 func intruder(floor: int, room: int, attempt: int = 0) -> void:
 	if attempt > 0:
-		queue.push_front(Strings.of(INTRUDER_RUN) % attempt)
+		queue.push_front(Strings.world(INTRUDER_RUN) % attempt)
 	else:
-		queue.push_front(Strings.of(INTRUDER) % [floor, room])
+		queue.push_front(Strings.world(INTRUDER) % [floor, room])
 
 
 ## §8у.13: the board still, `text` standing in its middle (no notices, no queue) until shown again or let
@@ -563,11 +563,11 @@ func use_set(set_name: StringName) -> void:
 	_notice = _rng.randi_range(0, notices.size() - 1)
 
 
-## The Housekeeper's notices in the language now.
+## The Housekeeper's notices (every line of a board is Strings.world: Russian in every language).
 static func notices_text() -> Array[String]:
 	var out: Array[String] = []
 	for key in NOTICES:
-		out.append(Strings.of(key))
+		out.append(Strings.world(key))
 	return out
 
 
@@ -584,11 +584,11 @@ static func set_keys(set_name: StringName) -> Array[StringName]:
 	return out
 
 
-## The words of the set `set_name` in the language now.
+## The words of the set `set_name`.
 static func set_text(set_name: StringName) -> Array[String]:
 	var out: Array[String] = []
 	for key in set_keys(set_name):
-		out.append(Strings.of(key))
+		out.append(Strings.world(key))
 	return out
 
 
@@ -665,8 +665,8 @@ static func noise_line(board_set: StringName, index: int) -> String:
 	if keys.is_empty():
 		keys = numbered("LED_PSY_T1_%d")
 	if keys.is_empty():
-		return Strings.of(&"LED_PSY_T1_1")
-	return Strings.of(keys[posmod(index, keys.size())])
+		return Strings.world(&"LED_PSY_T1_1")
+	return Strings.world(keys[posmod(index, keys.size())])
 
 
 ## `text` as a row-major mask of lit dots: [Image (columns x ROWS, R8), columns].
@@ -736,7 +736,7 @@ func _leak() -> String:
 	var open := leaks_at(breakthroughs)
 	if open.is_empty() or _rng.randf() >= tuned(&"led/leak_chance") * float(breakthroughs):
 		return ""
-	return Strings.of(open[_rng.randi_range(0, open.size() - 1)])
+	return Strings.world(open[_rng.randi_range(0, open.size() - 1)])
 
 
 ## §8яу.37 «Шум» (psychosis 20+, the ladder's): each line stutters once

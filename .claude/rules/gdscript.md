@@ -37,6 +37,7 @@ paths:
 - Зависимости идут только вниз: core → shared → world → actors → systems → run → present → app (`tools/layers.txt`, подслои — `tools/sublayers.txt`). Вверх — свой сигнал, `Callable` из `setup()`, реестр, заявка `Offer`.
 - Базовый класс (`Enemy`, `Player`, `WeaponBase`, `CharacterVisual`, `Actor`) наследников и частные системы не знает.
 - Игра интерфейсом не управляет: она шлёт сигнал, интерфейс подписывается сам и держит `RunLive` и `DrumLive`.
+- Слова игрока — строки `game/text/strings.csv` с ключом по id вещи (`Strings.key_of`), числа в них — `Strings.fill`; надпись мира — `Strings.world` (русская на любом языке). Русская буква в строке кода — ошибка автомата (`russian-text`).
 - Вид (меши, материалы, `Label3D`, телеграфы) — в `art/` или `*_look.gd`. Числа, урон и тайминги — в скрипте поведения.
 - Случай в геймплее — только `RunState.rng(stream)`. Время — только через `WorldTime`.
 - Задание, которое добавляет ярус, систему, автозагрузку или реестр, правит `docs/ARCHITECTURE.md` тем же коммитом. Новый `class_name` — в `tools/code_rules_classes.txt` тем же коммитом, `.uid` вместе с `.gd`.

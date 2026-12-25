@@ -6,24 +6,16 @@
 extends CardTable
 
 const ROWS: Array[Dictionary] = [
-	{"id": &"tsiatim", "title": "Циатим-46", "style": &"shooter", "catalog": 10, "verb": true, "cap": &"drum"},
-	{"id": &"recuperator", "title": "Рекуператор", "style": &"shooter", "catalog": 11},
-	{"id": &"caliber", "title": "Накал Корчатова", "style": &"shooter",
-		"text": "Урон выстрелов барабана +15%."},
-	{"id": &"clip", "title": "Конденсатор", "style": &"shooter", "verb": true,
-		"text": "+1 заряд барабана: два выстрела подряд. Запасной копится вдвое дольше."},
-	{"id": &"long_range", "title": "Дальнобой", "style": &"shooter",
-		"text": "Выстрелы барабана бьют на 15% дальше и шире. Задетые выстрелом замедлены на 30% на 2 с."},
-	{"id": &"bolt", "title": "Барабанная дробь", "style": &"shooter",
-		"text": "Каждый выстрел подряд — перезарядка −5%, до 3 раз. 8 с без выстрела — сброс."},
-	{"id": &"recoil", "title": "Отдача", "style": &"shooter",
-		"text": "Выстрел отталкивает всех в 2 м от героя."},
-	{"id": &"cover", "title": "Периметр", "style": &"shooter",
-		"text": "Пока в 4 м нет врагов, входящий урон −40%. Оглушённые не в счёт."},
-	{"id": &"zeroing", "title": "Пристрелка", "style": &"shooter",
-		"text": "Каждый выстрел прибавляет 5% к шансу крита выстрела. Крит — двойной урон, и счёт сначала."},
-	{"id": &"belt", "title": "Пулемётная лента", "style": &"shooter", "rung": true,
-		"text": "Перезарядка барабана −10%. Вертушка щёлкает вдвое чаще."},
+	{"id": &"tsiatim", "style": &"shooter", "catalog": 10, "verb": true, "cap": &"drum"},
+	{"id": &"recuperator", "style": &"shooter", "catalog": 11},
+	{"id": &"caliber", "style": &"shooter"},
+	{"id": &"clip", "style": &"shooter", "verb": true},
+	{"id": &"long_range", "style": &"shooter"},
+	{"id": &"bolt", "style": &"shooter"},
+	{"id": &"recoil", "style": &"shooter"},
+	{"id": &"cover", "style": &"shooter"},
+	{"id": &"zeroing", "style": &"shooter"},
+	{"id": &"belt", "style": &"shooter", "rung": true},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column: the matrix's ÷ 1.5 by
 ## the gain, KNOB_TRAITS); the whole ones (charges, stacks) and the rung's never grow.
@@ -104,46 +96,35 @@ func _init() -> void:
 	super(ROWS, TUNING, KNOB_TRAITS)
 
 
-## The card's line by its knobs at its level (`at`; the catalog's word for word: at power
-## 1.5 its «в игре», at 1 its «сила 1»).
-func line(id: StringName, at: Dictionary) -> String:
+## The numbers in the card's line (UPGRADE_<ID>_LINE), by its knobs at its level (`at`).
+func _numbers(id: StringName, at: Dictionary) -> Dictionary:
 	match id:
 		&"tsiatim":
-			return "Перезарядка барабана −%d%%." % Strings.percent(1.0 - Upgrades.powered(&"upgrade/tsiatim", at))
+			return {"cut": Strings.percent(1.0 - Upgrades.powered(&"upgrade/tsiatim", at))}
 		&"recuperator":
-			return "Каждый попавший взмах кулака снимает с перезарядки барабана ещё %s с." % Strings.decimal(Upgrades.powered(&"upgrade/recuperator", at))
+			return {"sec": Upgrades.powered(&"upgrade/recuperator", at)}
 		&"caliber":
-			return "Урон выстрелов барабана +%d%%." % Strings.percent(Upgrades.powered(&"upgrade/caliber", at))
+			return {"more": Strings.percent(Upgrades.powered(&"upgrade/caliber", at))}
 		&"clip":
 			var charges := roundi(Upgrades.leveled(&"clip/charges", at, &"clip"))
 			var slow := Upgrades.leveled(&"clip/spare_rate", at, &"clip") < 1.0 - Upgrades.EPS
-			return "+%d %s барабана: %s выстрела подряд.%s" % [charges, "заряд" if charges == 1 else "заряда",
-				"два" if charges <= 1 else "три", " Запасной копится вдвое дольше." if slow else ""]
+			return {"charges": charges, "shots": charges + 1, "slow": 1 if slow else 0}
 		&"long_range":
-			return "Выстрелы барабана бьют на %d%% дальше и шире. Задетые выстрелом замедлены на %d%% на %s с." % [Strings.percent(Upgrades.powered(&"upgrade/long_range", at)),
-				Strings.percent(Upgrades.powered(&"upgrade/long_range_slow", at)), Strings.decimal(Upgrades.leveled(&"long_range/slow_sec", at, &"long_range"))]
+			return {"more": Strings.percent(Upgrades.powered(&"upgrade/long_range", at)), "slow": Strings.percent(Upgrades.powered(&"upgrade/long_range_slow", at)),
+				"sec": Upgrades.leveled(&"long_range/slow_sec", at, &"long_range")}
 		&"bolt":
-			return "Каждый выстрел подряд — перезарядка −%d%%, до %d раз. %s с без выстрела — сброс." % [
-				Strings.percent(1.0 - Upgrades.powered(&"upgrade/bolt", at)), roundi(Upgrades.leveled(&"bolt/stacks", at, &"bolt")),
-				Strings.decimal(Upgrades.leveled(&"bolt/reset_sec", at, &"bolt"))]
+			return {"cut": Strings.percent(1.0 - Upgrades.powered(&"upgrade/bolt", at)), "shots": roundi(Upgrades.leveled(&"bolt/stacks", at, &"bolt")),
+				"sec": Upgrades.leveled(&"bolt/reset_sec", at, &"bolt")}
 		&"recoil":
-			return "Выстрел отталкивает всех в %s м от героя." % Strings.decimal(Upgrades.leveled(&"recoil/radius", at, &"recoil"))
+			return {"radius": Upgrades.leveled(&"recoil/radius", at, &"recoil")}
 		&"cover":
-			return "Пока в %s м нет врагов, входящий урон −%d%%. Оглушённые не в счёт." % [
-				Strings.decimal(Upgrades.leveled(&"cover/distance", at, &"cover")), Strings.percent(1.0 - Upgrades.powered(&"upgrade/cover", at))]
+			return {"radius": Upgrades.leveled(&"cover/distance", at, &"cover"), "cut": Strings.percent(1.0 - Upgrades.powered(&"upgrade/cover", at))}
 		&"zeroing":
-			return "Каждый выстрел прибавляет %d%% к шансу крита выстрела. Крит — двойной урон, и счёт сначала." % Strings.percent(Upgrades.powered(&"upgrade/zeroing", at))
+			return {"more": Strings.percent(Upgrades.powered(&"upgrade/zeroing", at))}
 		&"belt":
 			# The wheel's clicks come oftener (the wheel holds F's chamber).
-			return "Перезарядка барабана −%d%%. Вертушка щёлкает %s чаще." % [
-				Strings.percent(1.0 - Upgrades.tuned(&"belt/reload")),
-				times_word(1.0 / maxf(Upgrades.tuned(&"belt/wheel_wait"), 0.01))]
-	return ""
-
-
-## «вдвое», «в 3 раза», «в 1,5 раза» - `times` as a card says it.
-static func times_word(times: float) -> String:
-	return "вдвое" if is_equal_approx(times, 2.0) else "в %s раза" % Strings.decimal(snappedf(times, 0.1))
+			return {"cut": Strings.percent(1.0 - Upgrades.tuned(&"belt/reload")), "times": snappedf(1.0 / maxf(Upgrades.tuned(&"belt/wheel_wait"), 0.01), 0.1)}
+	return {}
 
 
 ## Its cards' modifiers (Upgrades.apply's `add`), read at the levels of `taken`: «Циатим-46» on the drum's recharge

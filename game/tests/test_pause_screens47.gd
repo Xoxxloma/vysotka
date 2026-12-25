@@ -59,7 +59,7 @@ func _director(upgrades: Dictionary) -> DirectorStub:
 
 
 func _perk() -> StringName:
-	return TeacherTasks.PERKS.keys()[0]
+	return TeacherTasks.PERKS[0]
 
 
 func _labels_seen(root: Node) -> Array[Label]:

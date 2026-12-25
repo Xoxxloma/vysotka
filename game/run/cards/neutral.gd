@@ -5,12 +5,11 @@
 extends CardTable
 
 const ROWS: Array[Dictionary] = [
-	{"id": &"serum", "title": "Сыворотка Неверова", "style": &"", "catalog": 1},
-	{"id": &"servo", "title": "Сервошарнир", "style": &"", "catalog": 3},
-	{"id": &"thrust", "title": "Тяга Кораблева", "style": &"", "catalog": 6},
-	{"id": &"nanorem", "title": "Нанорем", "style": &"", "catalog": 13},
-	{"id": &"scavenger", "title": "Старьёвщик", "style": &"",
-		"text": "Весь лом за забег +20%."},
+	{"id": &"serum", "style": &"", "catalog": 1},
+	{"id": &"servo", "style": &"", "catalog": 3},
+	{"id": &"thrust", "style": &"", "catalog": 6},
+	{"id": &"nanorem", "style": &"", "catalog": 13},
+	{"id": &"scavenger", "style": &""},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column; the first step's: the game's number at 1.5 ÷ 1.5 by
 ## the gain); KNOB_TRAITS: how the power grows each (a whole one - charges, blows - none, or WHOLE).
@@ -56,24 +55,22 @@ func _init() -> void:
 	super(ROWS, TUNING, KNOB_TRAITS)
 
 
-## The card's line by its knobs at its level (`at`): the catalog's «в игре» at power 1.5, «сила 1» at 1.
-func line(id: StringName, at: Dictionary) -> String:
+## The numbers in the card's line (UPGRADE_<ID>_LINE), by its knobs at its level (`at`).
+func _numbers(id: StringName, at: Dictionary) -> Dictionary:
 	match id:
 		&"serum":
 			# §8яд: one rule - +25 to the maximum, those 25 full at once.
-			return "Максимум здоровья +%d. Столько же лечит сразу." % roundi(Upgrades.powered(&"upgrade/serum_hp", at))
+			return {"hp": roundi(Upgrades.powered(&"upgrade/serum_hp", at))}
 		&"servo":
-			return "Кулак достаёт на %s м вместо %s." % [Strings.decimal(Upgrades.powered(&"upgrade/servo_range", at)), Strings.decimal(Tuning.base(&"fists/range", Fists.TUNING[&"fists/range"]))]
+			return {"reach": Upgrades.powered(&"upgrade/servo_range", at), "before": Tuning.base(&"fists/range", Fists.TUNING[&"fists/range"])}
 		&"thrust":
-			return "Скорость бега +%d%%." % Strings.percent(Upgrades.powered(&"upgrade/thrust", at) - 1.0)
+			return {"more": Strings.percent(Upgrades.powered(&"upgrade/thrust", at) - 1.0)}
 		&"nanorem":
-			return "Ниже %d%% здоровья лечит %s в секунду, до %d за комнату. После удара — пауза %s с." % [
-				roundi(Upgrades.leveled(&"upgrade/nanorem_below", at) * 100.0), Strings.decimal(Upgrades.powered(&"upgrade/nanorem_rate", at)),
-				roundi(Upgrades.leveled(&"upgrade/nanorem_room_cap", at)), Strings.decimal(Upgrades.tuned(&"upgrade/nanorem_pause")),
-			]
+			return {"below": roundi(Upgrades.leveled(&"upgrade/nanorem_below", at) * 100.0), "heal": Upgrades.powered(&"upgrade/nanorem_rate", at),
+				"cap": roundi(Upgrades.leveled(&"upgrade/nanorem_room_cap", at)), "pause": Upgrades.tuned(&"upgrade/nanorem_pause")}
 		&"scavenger":
-			return "Весь лом за забег +%d%%." % Strings.percent(Upgrades.powered(&"upgrade/scavenger", at))
-	return ""
+			return {"more": Strings.percent(Upgrades.powered(&"upgrade/scavenger", at))}
+	return {}
 
 
 ## Its cards' modifiers on the knobs (Upgrades.apply's `add`: key, op, value), read at the levels of `taken`.

@@ -5,22 +5,15 @@ extends CardTable
 
 const PSYCH := &"psych"
 const ROWS: Array[Dictionary] = [
-	{"id": &"n7", "title": "Препарат Н-7", "style": PSYCH, "catalog": 14},
-	{"id": &"nobrakes", "title": "Без тормозов", "style": PSYCH, "catalog": 15, "verb": true},
-	{"id": &"overload", "title": "Перепрошивка", "style": PSYCH, "verb": true,
-		"text": "Перепрошивает модуль под курком. Каждый новый уровень — ещё один."},
-	{"id": &"sweep", "title": "Амплитуда", "style": PSYCH,
-		"text": "Чем выше психоз, тем дальше и шире бьёт кулак и дальше отбрасывает: +1% за единицу над кобальтом."},
-	{"id": &"comedown", "title": "Аварийный режим", "style": PSYCH,
-		"text": "Урон кулака +100%, входящий урон −50%. 6 с после срыва или укола ампулы."},
-	{"id": &"haze", "title": "Под напряжением", "style": PSYCH,
-		"text": "Враг, ударивший героя, оглушён на 1 с. При психозе от 40, не чаще раза в 3 с."},
-	{"id": &"numb", "title": "Нейроблок", "style": PSYCH,
-		"text": "Чем выше психоз, тем меньше входящий урон: −3% за каждые 4 над кобальтом, до −60%."},
-	{"id": &"on_demand", "title": "Замыкание", "style": PSYCH,
-		"text": "Срыв бьёт каждого врага на экране на 100, не чаще раза в 30 с."},
-	{"id": &"resonance", "title": "Резонанс", "style": PSYCH, "rung": true,
-		"text": "«Без тормозов», «Препарат Н-7», «Амплитуда» и «Нейроблок» сильнее в 1,3 раза."},
+	{"id": &"n7", "style": PSYCH, "catalog": 14},
+	{"id": &"nobrakes", "style": PSYCH, "catalog": 15, "verb": true},
+	{"id": &"overload", "style": PSYCH, "verb": true},
+	{"id": &"sweep", "style": PSYCH},
+	{"id": &"comedown", "style": PSYCH},
+	{"id": &"haze", "style": PSYCH},
+	{"id": &"numb", "style": PSYCH},
+	{"id": &"on_demand", "style": PSYCH},
+	{"id": &"resonance", "style": PSYCH, "rung": true},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1»: the rules' number ÷ 1.5 by
 ## the gain, KNOB_TRAITS); the thresholds, the seconds and the rung's ×1.3 never grow.
@@ -91,30 +84,28 @@ func _init() -> void:
 	super(ROWS, TUNING, KNOB_TRAITS)
 
 
-## The card's line by its knobs at its level (`at`; the catalog's word for word: at power
-## 1.5 its «в игре», at 1 its «сила 1»).
-func line(id: StringName, at: Dictionary) -> String:
+## The numbers in the card's line (UPGRADE_<ID>_LINE), by its knobs at its level (`at`).
+func _numbers(id: StringName, at: Dictionary) -> Dictionary:
 	match id:
 		&"n7":
-			return "Чем выше психоз, тем сильнее удар по оглушённому и замедленному: +%s, до +%d%%." % [per_units(Upgrades.powered(&"upgrade/n7_per", at) * ladder(), 1), Strings.percent(held_max())]
+			return _per_units(Upgrades.powered(&"upgrade/n7_per", at) * ladder(), 1).merged({"most": Strings.percent(held_max())})
 		&"nobrakes":
-			return "Чем выше психоз, тем сильнее кулак: +%s." % per_units(Upgrades.powered(&"upgrade/nobrakes_per", at) * ladder(), 4)
+			return _per_units(Upgrades.powered(&"upgrade/nobrakes_per", at) * ladder(), 4)
 		&"sweep":
-			return "Чем выше психоз, тем дальше и шире бьёт кулак и дальше отбрасывает: +%s." % per_units(Upgrades.powered(&"upgrade/sweep_per", at) * ladder(), 1)
+			return _per_units(Upgrades.powered(&"upgrade/sweep_per", at) * ladder(), 1)
 		&"comedown":
-			return "Урон кулака +%d%%, входящий урон −%d%%. %s с после срыва или укола ампулы." % [
-				Strings.percent(Upgrades.powered(&"upgrade/comedown_fists", at) * ladder()), Strings.percent((1.0 - Upgrades.powered(&"upgrade/comedown_taken", at)) * ladder()),
-				Strings.decimal(Upgrades.leveled(&"comedown/sec", at, &"comedown"), 0.1)]
+			return {"more": Strings.percent(Upgrades.powered(&"upgrade/comedown_fists", at) * ladder()), "cut": Strings.percent((1.0 - Upgrades.powered(&"upgrade/comedown_taken", at)) * ladder()),
+				"sec": snappedf(Upgrades.leveled(&"comedown/sec", at, &"comedown"), 0.1)}
 		&"haze":
-			return "Враг, ударивший героя, оглушён на %s с. При психозе от %d, не чаще раза в %s с." % [
-				Strings.decimal(Upgrades.powered(&"upgrade/haze_stun", at) * ladder(), 0.1), roundi(Upgrades.leveled(&"haze/from", at, &"haze")), Strings.decimal(Upgrades.leveled(&"haze/every", at, &"haze"), 0.1)]
+			return {"stun": snappedf(Upgrades.powered(&"upgrade/haze_stun", at) * ladder(), 0.1), "from": roundi(Upgrades.leveled(&"haze/from", at, &"haze")),
+				"every": snappedf(Upgrades.leveled(&"haze/every", at, &"haze"), 0.1)}
 		&"numb":
-			return "Чем выше психоз, тем меньше входящий урон: −%s, до −%d%%." % [per_units(Upgrades.powered(&"upgrade/numb_per", at) * ladder(), 4), Strings.percent(Upgrades.leveled(&"numb/max", at, &"numb"))]
+			return _per_units(Upgrades.powered(&"upgrade/numb_per", at) * ladder(), 4).merged({"most": Strings.percent(Upgrades.leveled(&"numb/max", at, &"numb"))})
 		&"on_demand":
-			return "Срыв бьёт каждого врага на экране на %d, не чаще раза в %s с." % [roundi(Upgrades.powered(&"upgrade/on_demand", at) * ladder()), Strings.decimal(Upgrades.leveled(&"on_demand/every", at, &"on_demand"), 0.1)]
+			return {"damage": roundi(Upgrades.powered(&"upgrade/on_demand", at) * ladder()), "every": snappedf(Upgrades.leveled(&"on_demand/every", at, &"on_demand"), 0.1)}
 		&"resonance":
-			return "«Без тормозов», «Препарат Н-7», «Амплитуда» и «Нейроблок» сильнее в %s раза." % Strings.decimal(Upgrades.tuned(&"psy/rung"), 0.1)
-	return ""
+			return {"times": snappedf(Upgrades.tuned(&"psy/rung"), 0.1)}
+	return {}
 
 
 ## §8яу.45: with the psychosis ladder on, its cards' numbers × `ladder/psych_cards`
@@ -130,15 +121,15 @@ static func held_max() -> float:
 
 ## «3% за каждые 4 над кобальтом» («за единицу» at one) of a share `rate` a unit: by
 ## `base` units when that gives a whole percent, else by the fewest that do (one formula
-## for all the psychosis' cards).
-static func per_units(rate: float, base: int) -> String:
+## for all the psychosis' cards) - {"share" (percent), "units"}.
+static func _per_units(rate: float, base: int) -> Dictionary:
 	var units := base
 	if absf(rate * units * 100.0 - roundf(rate * units * 100.0)) > WHOLE:
 		for each in range(1, 11):
 			if absf(rate * each * 100.0 - roundf(rate * each * 100.0)) <= WHOLE:
 				units = each
 				break
-	return "%d%% за %s над кобальтом" % [roundi(rate * units * 100.0), "единицу" if units == 1 else "каждые %d" % units]
+	return {"share": roundi(rate * units * 100.0), "units": units}
 
 
 ## Its cards' knobs for PsychEffects (Upgrades.apply's `add`), read at the levels of `taken`: the rates a unit over

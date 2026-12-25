@@ -66,6 +66,9 @@ Game code (game/ but tests/):
                    an edge neither the layers nor the cycles see. Not counted in the catalogs (PATH_CATALOGS: the
                    registries whose rows are the extension points, §14) - their paths as edges are the NOTE
                    path-catalog: the cycle and the edges up with them and without;
+  russian-text     a Russian letter in a string of the code: the player's words are rows of game/text/strings.csv by
+                   the thing's id (Strings.key_of), the world's signs too (Strings.world). Not counted in the files of
+                   tools/code_rules_russian.txt «path (or folder/) | why» - F1, letters drawn as glyphs, stamps (§13);
   comment-history  a comment naming a task, the author, the lead, the critic, a role or .logs/ (§7.1);
   gd-warning       GDScript warnings of a script (--warnings: step 3-compile's log, run with -d) (§3.4);
   layer-up         the scripts of a higher layer (tools/layers.txt) a script names by class_name or preload (§1.1);
@@ -128,6 +131,8 @@ EXCEPTIONS = "code_rules_exceptions.txt"
 CEILINGS = "code_rules_ceilings.txt"
 CLASSES = "code_rules_classes.txt"
 VARIANTS = "knob_variants.txt"
+RUSSIAN_KEPT = "code_rules_russian.txt"
+RUSSIAN = re.compile("[\u0400-\u04ff]")
 LAYERS = "layers.txt"
 SUBLAYERS = "sublayers.txt"
 LEGACY_PINS = "game/tests/legacy_pins.txt"
@@ -584,7 +589,7 @@ def counter_rules(path):
     if test:
         rules += ["test-reads", "test-skip"]
         return rules
-    rules += ["call", "has-method", "object-field"]
+    rules += ["call", "has-method", "object-field", "russian-text"]
     if not re.match(r"^game/run/tiers[^/]*\.gd$", path):
         rules.append("tier-compare")
     if folder not in VIEW and not path.endswith("_look.gd"):
@@ -616,6 +621,8 @@ def count_line(rule, code, bare, comment, callables=frozenset()):
         return mine + len(PRIVATE_BY_NAME.findall(code))
     if rule == "tier-compare":
         return len(TIER.findall(bare))
+    if rule == "russian-text":
+        return sum(1 for literal in STRING_LITERAL.findall(code) if RUSSIAN.search(literal))
     if rule == "object-field":
         return 1 if FIELD.match(bare) else 0
     if rule == "look":
@@ -860,6 +867,24 @@ def owner_of(rule, target):
 
 def load_variants(path):
     return {parts[0]: {"what": parts[1], "owner": parts[2], "until": parts[3]} for parts in rows(path, 4)}
+
+
+def load_russian(path):
+    """The files and folders («…/») whose strings may be Russian: {path: why} of the rows «path | why»."""
+    return {parts[0]: parts[1] for parts in rows(path, 2)}
+
+
+def drop_russian(ratchets, kept):
+    """`ratchets` less the russian-text counts of the files `kept` names; the rows of `kept` nothing is counted for."""
+    used = set()
+    out = {}
+    for (rule, path), where in ratchets.items():
+        by = next((k for k in kept if path == k or (k.endswith("/") and path.startswith(k))), None) if rule == "russian-text" else None
+        if by is None:
+            out[(rule, path)] = where
+        elif where:
+            used.add(by)
+    return out, sorted(set(kept) - used)
 
 
 def load_classes(path):
@@ -1239,7 +1264,7 @@ COUNTED = ("call", "has-method", "private", "tier-compare", "object-field", "loo
            "test-reads", "test-skip", "layer-up", "layer-frame", "sublayer-up",
            "string-access", "boundary-type", "health-write", "foreign-emit", "tuning-flag", "tick-search", "tick-reach",
            "foreign-id", "part-host", "pub-surface", "pub-size", "extends-chain", "init-super", "module-cycle",
-           "cycle-files", "test-only-api", "test-default-literal", "path-edge")
+           "cycle-files", "test-only-api", "test-default-literal", "path-edge", "russian-text")
 
 
 # The rules only the full run decides: the cycles, the public surface.
@@ -1332,6 +1357,7 @@ def main(argv):
     touched = set(paths_of(argv, "--touched")) | (only or set())
     facts = {}
     items, ratchets, classes, declared, sizes = scan(root, layers, subs, only, facts)
+    ratchets, unused = drop_russian(ratchets, load_russian(os.path.join(lists, RUSSIAN_KEPT)))
     if "--scorecard" in argv:
         warned = parse_warnings([p for group in logs for p in group])[0] if logs else None
         base = option(argv, "--base")
@@ -1368,6 +1394,8 @@ def main(argv):
             notes.append("RULE NOTE path-catalog: %d scripts the catalogs' rows name by a path - as edges they make"
                          " %d files in cycles of three and more and %d edges up the layers (the rules count %d"
                          " and %d without them)" % facts["path-catalog"])
+        for path in unused:
+            notes.append("RULE NOTE russian-text %s: no Russian string there - take it out of %s" % (path, RUSSIAN_KEPT))
         judge_variants(declared, load_variants(os.path.join(lists, VARIANTS)), known, today, out)
         judge_files(root, out)
         judge_legacy_pins(root, out)

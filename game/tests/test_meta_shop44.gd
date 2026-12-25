@@ -23,8 +23,8 @@ func test_the_catalog_s_prices_lines_and_tiers() -> bool:
 	for id: StringName in PRICES:
 		var prices: Array = PRICES[id]
 		for step in prices.size():
-			check_eq(MetaPerks.price_of(id, step + 1), int(prices[step]), "§8л.15 «%s» step %d: %d" % [MetaPerks.DEFS[id][0], step + 1, prices[step]])
-		check_eq(int(MetaPerks.DEFS[id][3]), prices.size(), "«%s» its steps" % MetaPerks.DEFS[id][0])
+			check_eq(MetaPerks.price_of(id, step + 1), int(prices[step]), "§8л.15 «%s» step %d: %d" % [MetaPerks.title(id), step + 1, prices[step]])
+		check_eq(int(MetaPerks.DEFS[id][2]), prices.size(), "«%s» its steps" % MetaPerks.title(id))
 	check_eq(MetaPerks.line(&"aim", 1), "шанс крита кулаком +10 %", "«Прицел» 1")
 	check_eq(MetaPerks.line(&"aim", 2), "шанс крита кулаком +5 %", "«Прицел» 2")
 	check_eq(MetaPerks.line(&"calibration", 1), "урон модулей барабана +10 %", "«Калибровка» 1")
@@ -34,17 +34,18 @@ func test_the_catalog_s_prices_lines_and_tiers() -> bool:
 	check_eq(MetaPerks.line(&"armor", 2), "броня +4: серая полоска над здоровьем, полная на отдыхе", "§8яц.5 «Броня» 2: +4")
 	MetaStore.add_scrap(5000)
 	for id: StringName in [&"mod_chain", &"mod_decoy", &"aim", &"calibration"]:
-		check_eq(MetaPerks.state(id), MetaPerks.BUY, "«%s» sold at once" % MetaPerks.DEFS[id][0])
+		check_eq(MetaPerks.state(id), MetaPerks.BUY, "«%s» sold at once" % MetaPerks.title(id))
 	check_eq(MetaPerks.state(&"sight_bar"), MetaPerks.LOCKED, "«Прицельная планка» from tier 2")
 	MetaPerks.open_tier(2)
 	check_eq(MetaPerks.state(&"sight_bar"), MetaPerks.BUY, "and sold there")
-	var ids: Array = MetaPerks.ROWS[MetaPerks.ENGINEER]
+	var ids: Array[StringName] = []
+	ids.assign(MetaPerks.ROWS[MetaPerks.ENGINEER] as Array)
 	var last_now := -1
 	for index in ids.size():
-		if int(MetaPerks.DEFS[ids[index]][2]) == 1:
+		if int(MetaPerks.DEFS[ids[index]][1]) == 1:
 			last_now = index
 	for index in last_now + 1:
-		check_eq(int(MetaPerks.DEFS[ids[index]][2]), 1, "§8м.1 the rows sold at once first: «%s»" % MetaPerks.DEFS[ids[index]][0])
+		check_eq(int(MetaPerks.DEFS[ids[index]][1]), 1, "§8м.1 the rows sold at once first: «%s»" % MetaPerks.title(ids[index]))
 	return true
 
 

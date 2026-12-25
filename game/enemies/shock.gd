@@ -124,7 +124,7 @@ func growth_share() -> float:
 
 ## «ПЛАН N %» (an elite's line): 100 + its growth.
 func plan_text() -> String:
-	return Strings.of(PLAN_KEY) % roundi(100.0 + growth() * 100.0)
+	return Strings.world(PLAN_KEY) % roundi(100.0 + growth() * 100.0)
 
 
 func _show_growth() -> void:

@@ -96,7 +96,7 @@ func _kill_by_shot(enemy: Enemy, module: StringName) -> void:
 
 func test_the_lesson_and_the_perk() -> bool:
 	var lesson := TeacherTasks.task(TeacherTasks.LESSON_ARMOR)
-	check_eq(lesson.get("text", ""), "Убей двоих врагов одним выстрелом барабана", "65 the lesson's words")
+	check_eq(TeacherTasks.text_of(TeacherTasks.LESSON_ARMOR), "Убей двоих врагов одним выстрелом барабана", "65 the lesson's words")
 	check_eq(lesson.get("perk", &""), TeacherTasks.OTLICHNIK, "its perk «Отличник»")
 	check_eq(TeacherTasks.perk_title(TeacherTasks.OTLICHNIK), "Отличник", "its title")
 	check(TeacherTasks.perk_line(TeacherTasks.OTLICHNIK).contains("двоих") and TeacherTasks.perk_line(TeacherTasks.OTLICHNIK).contains("4 с"), "its line: two kills, once in 4 s - %s" % TeacherTasks.perk_line(TeacherTasks.OTLICHNIK))

@@ -96,7 +96,7 @@ func _titles() -> Dictionary:
 	for id: StringName in ModuleDb.augment_actives() + ModuleDb.passive_ids():
 		out[ModuleDb.get_def(id).title] = id
 	for row: Dictionary in ModuleDb.TROPHY_ROWS:
-		out[String(row["title"])] = row["id"]
+		out[ModuleDb.get_def(row["id"]).title] = row["id"]
 	for id: StringName in TeacherTasks.PERKS:
 		out[TeacherTasks.perk_title(id)] = id
 	return out

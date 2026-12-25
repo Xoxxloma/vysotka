@@ -20,32 +20,27 @@ const KONSPEKT := &"konspekt"
 const SHPARGALKA := &"shpargalka"
 const DEZHURNY := &"dezhurny"
 
-const LESSON := "урок"
-const DRILL := "упражнение"
-const TEST := "контрольная"
+const LESSON := &"lesson"
+const DRILL := &"drill"
+const TEST := &"test"
 
-## The tasks of pages 1-2 in order (§8л.12): {id, page, kind, text, perk}.
+## The tasks of pages 1-2 in order (§8л.12): {id, page, kind, perk}.
 const TASKS: Array[Dictionary] = [
-	{"id": LESSON_ARMOR, "page": 1, "kind": LESSON, "text": "Убей двоих врагов одним выстрелом барабана", "perk": OTLICHNIK},
-	{"id": LESSON_CURSED, "page": 1, "kind": LESSON, "text": "Выстрели перепрошитой каморой", "perk": KONSPEKT},
-	{"id": LESSON_PSY40, "page": 1, "kind": LESSON, "text": "Поставь перепрошитый модуль", "perk": &""},
-	{"id": DRILL_HAZARDS, "page": 2, "kind": DRILL, "text": "Отбрось трёх врагов в опасность за одну комнату", "perk": SHPARGALKA},
-	{"id": DRILL_VENT, "page": 2, "kind": DRILL, "text": "Пройди вентиляцию без урона", "perk": DEZHURNY},
-	{"id": TEST_BOSS70, "page": 2, "kind": TEST, "text": "Зачисти три комнаты подряд на психозе 60+", "perk": &""},
+	{"id": LESSON_ARMOR, "page": 1, "kind": LESSON, "perk": OTLICHNIK},
+	{"id": LESSON_CURSED, "page": 1, "kind": LESSON, "perk": KONSPEKT},
+	{"id": LESSON_PSY40, "page": 1, "kind": LESSON, "perk": &""},
+	{"id": DRILL_HAZARDS, "page": 2, "kind": DRILL, "perk": SHPARGALKA},
+	{"id": DRILL_VENT, "page": 2, "kind": DRILL, "perk": DEZHURNY},
+	{"id": TEST_BOSS70, "page": 2, "kind": TEST, "perk": &""},
 ]
 ## The tests whose «done» gives +1 swap in a rest room a run (run/rest_swaps.gd)
 ## (page 3's test «Пройди ярус, не взяв ни одного улучшения здоровья», §8л.14, joins
 ## when its page is sold).
 const SWAP_TESTS: Array[StringName] = [TEST_BOSS70]
 ## What such a test gives, where a task shows its perk (tasks()).
-const SWAP_LINE := "+1 обмен улучшения на отдыхе"
-## The perks (working names, §8л.13): title and the line of its card.
-const PERKS: Dictionary[StringName, Array] = {
-	OTLICHNIK: ["Отличник", "Выстрел, убивший двоих, сразу перезаряжает барабан. Не чаще раза в 4 с."],
-	KONSPEKT: ["Конспект", "Перепрошитый выстрел замедляет врагов в 5 м вдвое на 3 с."],
-	SHPARGALKA: ["Техника безопасности", "Враг, отброшенный в опасность, возвращает заряд рывка."],
-	DEZHURNY: ["Разминка", "Входящий урон −50% первые 10 с каждой боевой комнаты."],
-}
+const SWAP_LINE := &"TASK_GIVES_SWAP"
+## The perks (§8л.13); their words the cards' (CardTable.TEXTS).
+const PERKS: Array[StringName] = [OTLICHNIK, KONSPEKT, SHPARGALKA, DEZHURNY]
 ## The pages there are (§8л: 3-5 later) and those sold now.
 const PAGES_ALL := 5
 const PAGES_SOLD := 2
@@ -68,13 +63,10 @@ const TUNING: Dictionary[StringName, float] = {
 	## «Отличник» charges the drum no oftener than once in this many seconds.
 	&"perk/teacher/otlichnik_every": 4.0,
 }
-## The lore page of each task (a stub, as the lines are, §8и.4).
-## A page of lore whose words are not in the strings table yet (the fallback).
-const LORE_TITLE := "Страница: %s"
-const LORE_STUB := "…текст страницы о мире до катастрофы — скоро…"
-## The strings of a task `<ID>` (its id
-## in capitals) - the teacher's note on it (§8н.3: his observation of the house,
-## shown over the task) and its page of lore.
+## The strings of a task `<ID>` (its id in capitals) - its words, its kind's (Strings.key_of), the teacher's note on it
+## (§8н.3: his observation of the house, shown over the task) and its page of lore.
+const TEXT_KEY := "TASK_%s_TEXT"
+const KIND_TEXTS := &"TASK_KIND"
 const NOTE_KEY := "TASK_NOTE_%s"
 const LORE_TITLE_KEY := "LORE_%s_TITLE"
 const LORE_TEXT_KEY := "LORE_%s_TEXT"
@@ -116,9 +108,10 @@ static func tasks() -> Array[Dictionary]:
 			continue
 		var id: StringName = row["id"]
 		var perk: StringName = row["perk"]
+		var kind: StringName = row["kind"]
 		out.append({
-			"id": id, "page": row["page"], "kind": row["kind"], "text": row["text"], "note": note_of(id),
-			"perk": SWAP_LINE if SWAP_TESTS.has(id) else perk_title(perk), "perk_id": perk,
+			"id": id, "page": row["page"], "kind": Strings.word(Strings.key_of(KIND_TEXTS, kind)), "text": text_of(id), "note": note_of(id),
+			"perk": Strings.of(SWAP_LINE) if SWAP_TESTS.has(id) else perk_title(perk), "perk_id": perk,
 			"state": &"done" if done.has(id) else (&"active" if active.has(id) else &"queued"),
 		})
 	return out
@@ -151,8 +144,7 @@ static func active() -> Array[Dictionary]:
 
 
 ## The lore pages, one a task of pages 1-2: {id, open, title, text}; open once
-## the task is done. Their words the strings table's (LORE_<ID>_TITLE, _TEXT);
-## without them LORE_TITLE and LORE_STUB.
+## the task is done. Their words the strings table's (LORE_<ID>_TITLE, _TEXT).
 static func lore() -> Array[Dictionary]:
 	var done := MetaStore.tasks_done()
 	var out: Array[Dictionary] = []
@@ -161,21 +153,20 @@ static func lore() -> Array[Dictionary]:
 		var upper := String(id).to_upper()
 		out.append({
 			"id": id, "open": done.has(id),
-			"title": _string_or(LORE_TITLE_KEY % upper, LORE_TITLE % row["text"]),
-			"text": _string_or(LORE_TEXT_KEY % upper, LORE_STUB),
+			"title": Strings.of(StringName(LORE_TITLE_KEY % upper)),
+			"text": Strings.of(StringName(LORE_TEXT_KEY % upper)),
 		})
 	return out
 
 
+## What task `id` asks (TASK_<ID>_TEXT).
+static func text_of(id: StringName) -> String:
+	return Strings.word(StringName(TEXT_KEY % String(id).to_upper()))
+
+
 ## The teacher's note on task `id` (TASK_NOTE_<ID>); "" for none.
 static func note_of(id: StringName) -> String:
-	return _string_or(NOTE_KEY % String(id).to_upper(), "")
-
-
-## The words of `key` in the strings table, `fallback` when it has none.
-static func _string_or(key: String, fallback: String) -> String:
-	var words := Strings.of(StringName(key))
-	return fallback if words.is_empty() or words == key else words
+	return Strings.word(StringName(NOTE_KEY % String(id).to_upper()))
 
 
 ## The teacher's perks open now (their tasks done), in the order of the
@@ -209,8 +200,8 @@ static func is_perk(id: StringName) -> bool:
 
 
 static func perk_title(id: StringName) -> String:
-	return PERKS[id][0] if PERKS.has(id) else ""
+	return Strings.word(Strings.key_of(CardTable.TEXTS, id, "TITLE")) if PERKS.has(id) else ""
 
 
 static func perk_line(id: StringName) -> String:
-	return PERKS[id][1] if PERKS.has(id) else ""
+	return Strings.word(Strings.key_of(CardTable.TEXTS, id, "LINE")) if PERKS.has(id) else ""

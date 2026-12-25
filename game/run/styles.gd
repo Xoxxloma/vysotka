@@ -10,8 +10,6 @@ const SHOOTER := &"shooter"
 ## Rules §8яу.17: the fourth, its strength the psychosis over the floor.
 const PSYCH := &"psych"
 const ORDER: Array[StringName] = [HEAVY, AGILE, SHOOTER, PSYCH]
-## The player's names, one place (the codes and the rules' working words stay).
-const NAMES: Dictionary[StringName, String] = {HEAVY: "Тяжеловес", AGILE: "Проныра", SHOOTER: "Стрелок", PSYCH: "Любитель хрома"}
 ## The cards of a style its path counts to: the label's «Стрелок 2/3»; its rung comes
 ## to a leading style of this many cards.
 const STEP := 3
@@ -23,6 +21,11 @@ const ONLY_MODULES_KEY := &"styles/only_modules"
 const TUNING: Dictionary[StringName, float] = {KEY: 1.0, ONLY_MODULES_KEY: 1.0}
 ## The record's word for a crossing taken (§8яс: it counts to no style).
 const CROSSING := &"crossing"
+
+
+## The player's name of `style`, STYLE_<ID> of the strings table (the codes and the rules' working words stay).
+static func name_of(style: StringName) -> String:
+	return Strings.word(Strings.key_of(&"STYLE", style))
 
 
 static func on() -> bool:
@@ -192,8 +195,8 @@ static func label(id: StringName, run: RunState) -> String:
 		return ""
 	var taken := int(count(run.cards_taken)[style])
 	if taken >= STEP:
-		return "%s %d" % [NAMES[style], taken]
-	return "%s %d/%d" % [NAMES[style], taken, STEP]
+		return "%s %d" % [name_of(style), taken]
+	return "%s %d/%d" % [name_of(style), taken, STEP]
 
 
 ## `card` (CardChoiceScreen's dictionary) with its «style» line in `run` when it has one.

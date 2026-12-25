@@ -4,9 +4,9 @@
 extends Button
 
 const CHOICES: Array[StringName] = [&"", Styles.HEAVY, Styles.AGILE, Styles.SHOOTER, Styles.PSYCH]
-const TEXT := "Стиль забега: %s"
-const ANY := "любой"
-const NEXT_RUN := " (со следующего забега)"
+const TEXT := &"RUN_STYLE"
+const TEXT_NEXT := &"RUN_STYLE_NEXT"
+const ANY := &"RUN_STYLE_ANY"
 const NAME := "RunStyle"
 
 ## The run going on (its style fixed), null in the menu or the shelter.
@@ -36,5 +36,5 @@ func refresh() -> void:
 
 ## «Стиль забега: Стрелок»; `now` the run's own when it differs.
 static func label(style: StringName, now: StringName) -> String:
-	var words := TEXT % (Styles.NAMES[style] if Styles.NAMES.has(style) else ANY)
-	return words + (NEXT_RUN if now != style else "")
+	var named := Styles.name_of(style)
+	return Strings.fill(TEXT_NEXT if now != style else TEXT, {"style": named if not named.is_empty() else Strings.of(ANY)})

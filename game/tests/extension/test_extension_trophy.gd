@@ -14,10 +14,15 @@ const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const TROPHY := &"probe_trophy"
 const SHARE := &"trophy/probe/share"
 const ROW := {
-	"id": TROPHY, "title": "Пробный трофей", "short": "Проба", "boss": TierDef.TRIO, "text": "Удар кулаком бьёт ещё раз.",
+	"id": TROPHY, "boss": TierDef.TRIO,
 	"effect": "res://tests/extension/probe_trophy_effect.gd",
 }
+const WORDS: Dictionary[StringName, String] = {
+	&"MOD_PROBE_TROPHY_TITLE": "Пробный трофей", &"MOD_PROBE_TROPHY_SHORT": "Проба", &"MOD_PROBE_TROPHY_TEXT": "Удар кулаком бьёт ещё раз.",
+}
+const Words := preload("res://tests/stubs/words.gd")
 
+var _words := Words.new()
 var _player: Player
 var _controller: DrumController
 ## Its blows landed: the amounts; the record's words of it.
@@ -27,6 +32,7 @@ var _worked: int = 0
 
 func cleanup() -> void:
 	ModuleDb.take(TROPHY)
+	_words.drop()
 	if Events.enemy_hit.is_connected(_on_enemy_hit):
 		Events.enemy_hit.disconnect(_on_enemy_hit)
 		Events.trophy_worked.disconnect(_on_worked)
@@ -69,12 +75,13 @@ func _punch(enemy: Enemy) -> void:
 
 
 func test_a_new_trophy_by_its_row() -> bool:
+	_words.put(WORDS)
 	check(ModuleDb.give(ROW), "the registry takes its row")
 	# Its row: the boss's choice, his slot, its card.
 	check(ModuleDb.is_trophy(TROPHY) and ModuleDb.trophies_of_tier(1).has(TROPHY), "in the choice after its boss")
 	check(not ModuleDb.module_ids().has(TROPHY), "no module that fires")
 	check_eq(ModuleDb.trophy_slot(TROPHY), ModuleDb.trophy_slot(Trophies.THERMO_LOOP), "its boss's slot")
-	check_eq(CARD_LINES.augment_line(TROPHY), String(ROW["text"]), "its card's line")
+	check_eq(CARD_LINES.augment_line(TROPHY), WORDS[&"MOD_PROBE_TROPHY_TEXT"], "its card's line by its id")
 	_stage()
 	var enemy := _creep()
 	await physics_frames(2)

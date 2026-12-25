@@ -23,6 +23,8 @@ const DRUM_KEY := &"drum/cooldown"
 const EPS := 0.0001
 ## A factor upgrade/power brings under 1 (Knob.CARD_DOWN) never under this.
 const DOWN_LEAST := 0.05
+## A card taken among the others (list_text): «Карепин» ур. 2.
+const LISTED := &"LIST_CARD"
 ## Caches: a knob's card (its id: «upgrade/<id>…»), a knob at a level - good while StyleCards' registry stays the
 ## one they were found in.
 static var _owner_cache: Dictionary[StringName, StringName] = {}
@@ -441,9 +443,9 @@ static func list_text(taken: Dictionary) -> String:
 		var level: int = taken.get(id, 0)
 		if level <= 0:
 			continue
-		parts.append("«%s»%s" % [title_of(id), " ур. %d" % level if level > 1 else ""])
+		parts.append(Strings.fill(LISTED, {"card": title_of(id), "level": level}))
 	# The teacher's perks after them (rules §8л.12), once each.
 	for perk: StringName in TeacherTasks.PERKS:
 		if int(taken.get(perk, 0)) > 0:
-			parts.append("«%s»" % TeacherTasks.perk_title(perk))
+			parts.append(Strings.fill(LISTED, {"card": title_of(perk), "level": 1}))
 	return " · ".join(parts)

@@ -216,8 +216,8 @@ func test_the_build_shows_every_taken_card() -> bool:
 		var counts := Styles.count((director.get(&"run") as RunState).cards_taken)
 		var text := build.get_text()
 		for style: StringName in Styles.ORDER:
-			var said := "%s %d" % [Styles.NAMES[style], int(counts.get(style, 0))]
-			check(text.contains(said), "§8н.3 (47.3) the style «%s» and its count: «%s» in %s" % [Styles.NAMES[style], said, text.split("\n").slice(0, 6)])
+			var said := "%s %d" % [Styles.name_of(style), int(counts.get(style, 0))]
+			check(text.contains(said), "§8н.3 (47.3) the style «%s» and its count: «%s» in %s" % [Styles.name_of(style), said, text.split("\n").slice(0, 6)])
 	# Esc: back to the pause, the focus on «Прокачка».
 	await press_key(KEY_ESCAPE)
 	await frames(2)

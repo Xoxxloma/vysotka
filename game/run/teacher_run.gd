@@ -125,7 +125,7 @@ func _done(id: StringName) -> void:
 	_active.erase(id)
 	if not MetaStore.add_task_done(id):
 		return
-	Events.teacher_task_done.emit(id, TeacherTasks.task(id).get("text", "") as String)
+	Events.teacher_task_done.emit(id, TeacherTasks.text_of(id))
 	Events.meta_changed.emit()
 
 

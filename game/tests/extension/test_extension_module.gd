@@ -1,9 +1,9 @@
 ## Extension probe «a new drum module» (docs/tasks/112_target_plan.md §1.3; docs/engineering.md §14 П4, П5, П8, П9): a
 ## stand-in module goes into the drum through the extension point alone and its shot hits. Green means, with no file of
 ## the game edited:
-## 1. the module is one ModuleDef row (title, category, style, its effect's script by path, its sound and its own cast,
+## 1. the module is one ModuleDef row (category, style, its effect's script by path, its sound and its own cast,
 ##    directed or not, an augment or not, open from the start or not, its levels' knobs and level 3's stun, its card's
-##    words), given at run time through the modules' registry's own entry (ModuleDb.give) and taken out after; its
+##    numbers), its words the strings table's rows by its id (MOD_<ID>_…), given at run time through the modules' registry's own entry (ModuleDb.give) and taken out after; its
 ##    effect a script from ModuleEffect under tests/extension/ with its own aim (aim_form()) and its own knobs (TUNING,
 ##    its reach a Knob.REACH);
 ## 2. installed in a chamber on the game's defaults, its shot builds the Shot port and calls its cast(): the enemy on its
@@ -23,15 +23,23 @@ const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
 const MODULE := &"probe_module"
 const ROW := {
-	"id": MODULE, "title": "Проба", "category": ModuleDb.IMPACT, "strong": false, "handmade": false,
-	"effect": "res://tests/extension/probe_module_effect.gd", "text": "Линия по прицелу: первому на ней — удар.",
+	"id": MODULE, "category": ModuleDb.IMPACT, "strong": false, "handmade": false,
+	"effect": "res://tests/extension/probe_module_effect.gd",
 	"style": &"shooter", "sound": &"rail_shot", "cast_sound": &"ram_cast", "directed": true, "augment": 99, "starts_open": true,
 	"level_stun": true,
-	"line": "Линия по прицелу бьёт первого.", "levels": [&"probe_module/width"],
-	"numbers": ["Линия %s м, урон %s.", [[&"probe_module/reach", ModuleDef.DECIMAL], [&"probe_module/damage", ModuleDef.DAMAGE]]],
+	"levels": [&"probe_module/width"],
+	"numbers": {"reach": [&"probe_module/reach", ModuleDef.DECIMAL], "damage": [&"probe_module/damage", ModuleDef.DAMAGE]},
 }
+## Its words, the strings table's rows by its id.
+const WORDS: Dictionary[StringName, String] = {
+	&"MOD_PROBE_MODULE_TITLE": "Проба", &"MOD_PROBE_MODULE_TEXT": "Линия по прицелу: первому на ней — удар.",
+	&"MOD_PROBE_MODULE_LINE": "Линия по прицелу бьёт первого.", &"MOD_PROBE_MODULE_NUM": "Линия {reach} м, урон {damage}.",
+	&"MOD_PROBE_MODULE_LETTERS": "ПРБ",
+}
+const Words := preload("res://tests/stubs/words.gd")
 const SOURCE := &"test_extension_module"
 
+var _words := Words.new()
 var _player: Player
 var _controller: DrumController
 var _effects: ModuleEffects
@@ -41,6 +49,7 @@ var _fired: Array[ShotResult] = []
 
 func cleanup() -> void:
 	ModuleDb.take(MODULE)
+	_words.drop()
 	Tuning.remove_modifiers(SOURCE)
 	if Events.drum_fired.is_connected(_on_fired):
 		Events.drum_fired.disconnect(_on_fired)
@@ -50,9 +59,11 @@ func cleanup() -> void:
 func test_a_new_module_fires_by_its_row_and_its_effect() -> bool:
 	check(ModuleDef.row_errors(ROW).is_empty(), "its row a ModuleDef's: %s" % [ModuleDef.row_errors(ROW)])
 	check(not ModuleDb.has(MODULE), "control: no such module before")
+	_words.put(WORDS)
 	check(ModuleDb.give(ROW), "given by the modules' own entry")
 	var def := ModuleDb.get_def(MODULE)
-	check(def != null and def.title == "Проба" and not def.passive, "its ModuleDef from its row")
+	check(def != null and def.title == "Проба" and not def.passive, "its ModuleDef from its row, its words by its id")
+	check_eq(def.letters(), "ПРБ", "its dial's letters by its id")
 	check(ModuleDb.module_ids().has(MODULE) and not ModuleDb.ids().has(MODULE), "it fires; not in the loot of the old drum")
 	var effect := ModuleEffect.of(MODULE)
 	check(effect != null and effect.id == MODULE, "its row's script makes its effect")

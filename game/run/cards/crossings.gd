@@ -4,31 +4,19 @@
 extends CardTable
 
 const ROWS: Array[Dictionary] = [
-	{"id": &"dash_ram", "title": "Наскок", "style": &"", "pair": [&"heavy", &"agile"],
-		"text": "Удар из рывка отбрасывает, как сильный удар: 17 м/с — во врагов и в опасности."},
-	{"id": &"armored", "title": "Вездеход", "style": &"", "pair": [&"heavy", &"agile"],
-		"text": "+1 заряд рывка. Максимум здоровья +25."},
-	{"id": &"spark", "title": "Искра", "style": &"", "pair": [&"agile", &"shooter"],
-		"text": "Крит снимает 0,4 с перезарядки барабана."},
-	{"id": &"execute", "title": "Добивание", "style": &"", "pair": [&"agile", &"shooter"],
-		"text": "Удар по оглушённому — всегда крит."},
-	{"id": &"buckshot", "title": "Картечь", "style": &"", "pair": [&"heavy", &"shooter"],
-		"text": "Выстрел бьёт и всех в 3 м вокруг: 30 урона, отброс 17 м/с. Если враг ближе 2 м."},
-	{"id": &"breach", "title": "Пробой", "style": &"", "pair": [&"heavy", &"shooter"],
-		"text": "Кулак ломает броню и щит, как выстрел. 2 с после выстрела."},
+	{"id": &"dash_ram", "style": &"", "pair": [&"heavy", &"agile"]},
+	{"id": &"armored", "style": &"", "pair": [&"heavy", &"agile"]},
+	{"id": &"spark", "style": &"", "pair": [&"agile", &"shooter"]},
+	{"id": &"execute", "style": &"", "pair": [&"agile", &"shooter"]},
+	{"id": &"buckshot", "style": &"", "pair": [&"heavy", &"shooter"]},
+	{"id": &"breach", "style": &"", "pair": [&"heavy", &"shooter"]},
 	# Rules §8яу.20: the fourth style's six (PsychEffects acts).
-	{"id": &"berserk", "title": "Инерция", "style": &"", "pair": [&"heavy", &"psych"],
-		"text": "Удар по герою не сбивает замах сильного удара. При психозе от 60."},
-	{"id": &"straitjacket", "title": "Центрифуга", "style": &"", "pair": [&"heavy", &"psych"],
-		"text": "Срыв отбрасывает всех в 5 м на 16 м/с — во врагов и в опасности."},
-	{"id": &"tremor", "title": "Тремор", "style": &"", "pair": [&"agile", &"psych"],
-		"text": "Чем выше психоз, тем чаще крит: +1% за каждые 4 над кобальтом."},
-	{"id": &"mania", "title": "Вечный двигатель", "style": &"", "pair": [&"agile", &"psych"],
-		"text": "Рывок ранит всех на пути на 15 и заряжается вдвое быстрее. При психозе от 60."},
-	{"id": &"overheat", "title": "Шунт", "style": &"", "pair": [&"shooter", &"psych"],
-		"text": "Барабан стреляет и в срыве, только заряжается там вдвое медленнее."},
-	{"id": &"double_count", "title": "Больше хрома", "style": &"", "pair": [&"shooter", &"psych"],
-		"text": "С «Пулемётной лентой» вертушка стоит на перепрошитой каморе вдвое дольше."},
+	{"id": &"berserk", "style": &"", "pair": [&"heavy", &"psych"]},
+	{"id": &"straitjacket", "style": &"", "pair": [&"heavy", &"psych"]},
+	{"id": &"tremor", "style": &"", "pair": [&"agile", &"psych"]},
+	{"id": &"mania", "style": &"", "pair": [&"agile", &"psych"]},
+	{"id": &"overheat", "style": &"", "pair": [&"shooter", &"psych"]},
+	{"id": &"double_count", "style": &"", "pair": [&"shooter", &"psych"]},
 ]
 ## Its knobs (the power never grows a crossing's: no KNOB_TRAITS).
 ## «Вездеход»: its dash charge and health; «Искра»: the drum's seconds a crit cuts.
@@ -41,7 +29,6 @@ const TUNING: Dictionary[StringName, float] = {
 	## «Больше хрома»: the overclocked chambers' weight in the belt's draw × this.
 	&"upgrade/double_count": 2.0,
 }
-const SHOOTER := preload("res://run/cards/shooter.gd")
 const STYLE_EFFECTS := preload("res://run/style_effects.gd")
 
 
@@ -49,20 +36,20 @@ func _init() -> void:
 	super(ROWS, TUNING)
 
 
-## The card's line by its knobs ("": the row's text - StyleCards.line); a crossing has no levels.
-func line(id: StringName, _at: Dictionary) -> String:
-	if id == &"dash_ram":
-		# The strong strike's push as it is (Strike.push).
-		return "Удар из рывка отбрасывает, как сильный удар: %d м/с — во врагов и в опасности." % roundi(Strike.push())
-	if id == &"double_count":
-		# Its deed is the wheel's: an overclocked chamber stands longer.
-		return "С «Пулемётной лентой» вертушка стоит на перепрошитой каморе %s дольше." % SHOOTER.times_word(Upgrades.tuned(&"upgrade/double_count"))
-	if id == &"buckshot":
-		# The strong strike's blow as it is (the loop's solo one, the fists' scale in it).
-		return "Выстрел бьёт и всех в %s м вокруг: %d урона, отброс %d м/с. Если враг ближе %s м." % [
-			Strings.decimal(STYLE_EFFECTS.tuned(&"style/buckshot_radius")), roundi(STYLE_EFFECTS.buckshot_damage()),
-			roundi(Strike.push()), Strings.decimal(STYLE_EFFECTS.tuned(&"style/buckshot_near"))]
-	return ""
+## The numbers in the card's line (UPGRADE_<ID>_LINE), by its knobs; a crossing has no levels.
+func _numbers(id: StringName, _at: Dictionary) -> Dictionary:
+	match id:
+		&"dash_ram":
+			# The strong strike's push as it is (Strike.push).
+			return {"push": roundi(Strike.push())}
+		&"double_count":
+			# Its deed is the wheel's: an overclocked chamber stands longer.
+			return {"times": snappedf(Upgrades.tuned(&"upgrade/double_count"), 0.1)}
+		&"buckshot":
+			# The strong strike's blow as it is (the loop's solo one, the fists' scale in it).
+			return {"radius": STYLE_EFFECTS.tuned(&"style/buckshot_radius"), "damage": roundi(STYLE_EFFECTS.buckshot_damage()),
+				"push": roundi(Strike.push()), "near": STYLE_EFFECTS.tuned(&"style/buckshot_near")}
+	return {}
 
 
 ## Its cards' modifiers on the knobs (Upgrades.apply's `add`: key, op, value): the

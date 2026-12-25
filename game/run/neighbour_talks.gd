@@ -150,7 +150,7 @@ static func stray_board_line(rng: RandomNumberGenerator) -> String:
 	var lines: Array[String] = []
 	for n in range(1, 10):
 		var key := StringName("EVENT_STRAY_BOARD_%d" % n)
-		var text := Strings.of(key)
+		var text := Strings.world(key)
 		if text == String(key):
 			break
 		lines.append(text)

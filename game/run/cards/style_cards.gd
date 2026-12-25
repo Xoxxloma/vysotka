@@ -105,7 +105,8 @@ static func offered_ids(step: int) -> Array[StringName]:
 
 
 static func title(id: StringName) -> String:
-	return str(row(id).get("title", id))
+	var word := Strings.word(Strings.key_of(CardTable.TEXTS, id, "TITLE"))
+	return word if not word.is_empty() else String(id)
 
 
 ## A card's style (&"" neutral, a crossing, a rung's own style in `style`); a
@@ -150,12 +151,11 @@ static func is_rung(id: StringName) -> bool:
 	return bool(row(id).get("rung", false))
 
 
-## The card's line with its knobs at `level`: its table's, else the row's text.
+## The card's line with its knobs at `level`.
 static func line(id: StringName, level: int) -> String:
 	if not has(id):
 		return ""
-	var written := _built().table_of[id].line(id, {id: level})
-	return written if not written.is_empty() else str(row(id).get("text", ""))
+	return _built().table_of[id].line(id, {id: level})
 
 
 ## Its tables' modifiers for `taken` (id -> level).

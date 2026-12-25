@@ -136,7 +136,7 @@ func begin(seconds: float) -> void:
 	var boss := brigade.foreman()
 	Events.sfx.emit(START_SOUND, boss.global_position if is_instance_valid(boss) else brigade.global_position)
 	brigade.say_one(LINES)
-	brigade.show_on_wall(Strings.of(BOARD_TEXT), seconds, true)
+	brigade.show_on_wall(Strings.world(BOARD_TEXT), seconds, true)
 
 
 func _physics_process(delta: float) -> void:

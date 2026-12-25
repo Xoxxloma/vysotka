@@ -17,8 +17,8 @@ static func _made() -> Dictionary[StringName, int]:
 	var out: Dictionary[StringName, int] = {}
 	for id: StringName in MetaPerks.DEFS:
 		var def: Array = MetaPerks.DEFS[id]
-		if bool(def[5]) and int(def[3]) > 0:
-			out[id] = int(def[3])
+		if bool(def[4]) and int(def[2]) > 0:
+			out[id] = int(def[2])
 	return out
 
 

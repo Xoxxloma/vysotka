@@ -1,13 +1,15 @@
 ## One drum module as data (docs/engineering.md §14 П4): everything a module differs by from the others, in its one row
-## of ModuleDb - its name, how it weighs on the drum, its effect's script, its style, its sound, its aim, its place
-## among the augments, its levels' knobs and its card's words. What the module does lives in its effect's script
+## of ModuleDb - how it weighs on the drum, its effect's script, its style, its sound, its aim, its place among the
+## augments, its levels' knobs. Its words are the strings table's, by its id (TEXTS). What it does lives in its script
 ## (`effect`, a ModuleEffect); rules are in docs/features/drum-brawl/design.md, section 4. from_row() checks a row's
 ## keys: one missing or one more is no module.
 class_name ModuleDef
 extends RefCounted
 
-## Its letters on a mark (the hero's ChamberMark, a copy's), as many as the widget's framed ones.
-const LETTERS := 3
+## Its texts in the strings table, MOD_<ID>_<part>: its TITLE; its SHORT name (none: the title); its LETTERS on a
+## mark or a chamber; its TEXT, one line about the effect; its card's LINE where it is not the text; its card's NUM and
+## LEVEL<n>, the words of `numbers` and `extras` by the numbers' names.
+const TEXTS := &"MOD"
 ## A mark's letters for no module.
 const NO_LETTERS := "—"
 ## §8ц.3: what the house's guard against a module does to its blow (`guard`): none of these - nothing; STOP - no blow;
@@ -32,22 +34,25 @@ const TROPHY := &"trophy"
 ## The keys of a row of each kind: KEYS each once, OPTIONAL at most once (left out: the field's default). Any other
 ## key, or one of KEYS missing, is an error (row_errors).
 const KEYS: Dictionary[StringName, Array] = {
-	FIRED: ["id", "title", "category", "strong", "handmade", "effect", "text"],
-	PASSIVE: ["id", "title", "short", "text"],
-	TROPHY: ["id", "title", "short", "boss", "text"],
+	FIRED: ["id", "category", "strong", "handmade", "effect"],
+	PASSIVE: ["id"],
+	TROPHY: ["id", "boss"],
 }
 const OPTIONAL: Dictionary[StringName, Array] = {
 	FIRED: [
-		"short", "guard", "guard_stun", "reach_look", "style", "sound", "cast_sound", "directed", "thrown",
-		"always_overclocked", "augment", "line", "starts_open", "levels", "level_stun", "numbers", "extras",
+		"guard", "guard_stun", "reach_look", "style", "sound", "cast_sound", "directed", "thrown",
+		"always_overclocked", "augment", "starts_open", "levels", "level_stun", "numbers", "extras",
 	],
 	PASSIVE: ["step", "style", "levels", "numbers", "extras"],
 	TROPHY: ["effect"],
 }
 
 var id: StringName
-## Name shown to the player.
-var title: String
+## Name shown to the player (a stand-in's of no table: its id).
+var title: String:
+	get:
+		var word := _word("TITLE")
+		return word if not word.is_empty() else String(id)
 ## One of ModuleDb.CATEGORIES: &"impact", &"elemental", &"body", &"mad", &"rare"; a passive one's ModuleDb.PASSIVE,
 ## a trophy's ModuleDb.TROPHY.
 var category: StringName
@@ -56,12 +61,17 @@ var strong: bool
 ## A handmade module gives the larger psychosis base.
 var handmade: bool
 ## One line about the effect for the install screen.
-var text: String
+var text: String:
+	get:
+		return _word("TEXT")
 ## A passive augment (rules §8б.1, 11): its effect is on while it is in the
 ## drum; a shot from its chamber is a misfire.
 var passive: bool
 ## The name on the drum widget's chamber (rules §8б.20); the title when none.
-var short: String
+var short: String:
+	get:
+		var word := _word("SHORT")
+		return word if not word.is_empty() else title
 ## Its effect by path: a fired one's a script from ModuleEffect (docs/engineering.md §14 П5), a trophy's one from
 ## TrophyEffect; "" - a passive one's, a trophy's whose rule the hero's trophies keep themselves.
 var effect: String = ""
@@ -87,17 +97,19 @@ var always_overclocked: bool = false
 ## §8б.8: its place among the active augments a choice offers (1 the first; the order the draws go by); 0 none.
 var augment: int = 0
 ## §8б.21: its augment card's words (the catalog's effect) where they are not its text.
-var line: String = ""
+var line: String:
+	get:
+		return _word("LINE")
 ## §8л.10: in the choice of augments from the start of the game (the others as the engineer sells them).
 var starts_open: bool = false
 ## §8б: the keys its level moves (their `_l2`, `_l3` knobs, drum/module_levels.gd).
 var levels: Array[StringName] = []
 ## Level 3's stun: its hit stuns `module/<id>/stun` seconds (ModuleLevels; «Импульс», «Стриж»).
 var level_stun: bool = false
-## Its card's numbers by level (drum/module_lines.gd): [its words with %s, [[key, kind(, key2)], ...]]; [] none.
-var numbers: Array = []
-## A level's new thing on its card: [[from level, its words, [[key, kind], ...]], ...].
-var extras: Array = []
+## Its card's numbers by level (drum/module_lines.gd): the name in its NUM -> [key, kind(, key2)]; {} none.
+var numbers: Dictionary = {}
+## A level's new thing on its card: from level -> the numbers of its LEVEL<n>, as `numbers`.
+var extras: Dictionary = {}
 ## §8яс.11: the styles' step a passive one is offered from (CardMarks.step).
 var step: int = 1
 
@@ -115,9 +127,6 @@ static func from_row(row: Dictionary, kind: StringName = FIRED) -> ModuleDef:
 		return null
 	var def := ModuleDef.new()
 	def.id = row["id"]
-	def.title = row["title"]
-	def.text = row["text"]
-	def.short = row.get("short", row["title"])
 	def.passive = kind != FIRED
 	def.category = row["category"] if kind == FIRED else kind
 	def.strong = row["strong"] if kind == FIRED else false
@@ -133,12 +142,11 @@ static func from_row(row: Dictionary, kind: StringName = FIRED) -> ModuleDef:
 	def.thrown = row.get("thrown", def.thrown)
 	def.always_overclocked = row.get("always_overclocked", def.always_overclocked)
 	def.augment = row.get("augment", def.augment)
-	def.line = row.get("line", def.line)
 	def.starts_open = row.get("starts_open", def.starts_open)
 	def.levels.assign(row.get("levels", []) as Array)
 	def.level_stun = row.get("level_stun", def.level_stun)
-	def.numbers = row.get("numbers", [])
-	def.extras = row.get("extras", [])
+	def.numbers = row.get("numbers", def.numbers)
+	def.extras = row.get("extras", def.extras)
 	def.step = row.get("step", def.step)
 	return def
 
@@ -160,9 +168,19 @@ static func row_errors(row: Dictionary, kind: StringName = FIRED) -> PackedStrin
 	return wrong
 
 
-## Its letters on a mark: the short name's first LETTERS, else the title's, upper case.
+## Its letters on a mark or a chamber.
 func letters() -> String:
-	return (short if not short.is_empty() else title).left(LETTERS).to_upper()
+	var word := _word("LETTERS")
+	return word if not word.is_empty() else NO_LETTERS
+
+
+## The key of its text `part` (TEXTS).
+func text_key(part: String) -> StringName:
+	return Strings.key_of(TEXTS, id, part)
+
+
+func _word(part: String) -> String:
+	return Strings.word(text_key(part))
 
 
 ## §8ящ: F fires it at the cursor at once - a throw or a chamber with a direction.

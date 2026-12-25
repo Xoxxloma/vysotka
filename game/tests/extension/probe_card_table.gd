@@ -1,11 +1,11 @@
 ## Extension probe «a new card» (test_extension_card.gd): a stand-in card's table - one row of the agile style, its
-## knob by level with its trait, its line and its modifier. Joins StyleCards' registry at run time (register_table).
+## knob by level with its trait, its line's number and its modifier (its words are the test's own: tests/stubs/words.gd). Joins StyleCards' registry at run time (register_table).
 extends CardTable
 
 const ID := &"probe_card"
 const KEY := &"upgrade/probe_card"
 const ROWS: Array[Dictionary] = [
-	{"id": ID, "title": "Пробная карта", "style": &"agile"},
+	{"id": ID, "style": &"agile"},
 ]
 ## Its share of a crit's chance at upgrade/power 1: 10 / 20 / 30 % (15 / 30 / 45 % at the game's 1.5).
 const TUNING: Dictionary[StringName, float] = {
@@ -20,10 +20,8 @@ func _init() -> void:
 	super(ROWS, TUNING, KNOB_TRAITS)
 
 
-func line(id: StringName, at: Dictionary) -> String:
-	if id == ID:
-		return "Шанс крита +%d%%." % Strings.percent(Upgrades.powered(KEY, at))
-	return ""
+func _numbers(id: StringName, at: Dictionary) -> Dictionary:
+	return {"share": Strings.percent(Upgrades.powered(KEY, at))} if id == ID else {}
 
 
 func apply(taken: Dictionary, add: Callable) -> void:

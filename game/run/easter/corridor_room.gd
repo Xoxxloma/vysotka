@@ -96,7 +96,7 @@ func begin(easter_part: EASTER) -> void:
 	for door in port.scene.arena().get_doors():
 		if not door.entered.is_connected(port.on_door_entered):
 			door.entered.connect(port.on_door_entered)
-		door.open(KIND_OUT, Strings.of(OUT_KEY), Door.KIND_NEXT)
+		door.open(KIND_OUT, Strings.of(OUT_KEY), Door.KIND_NEXT, Strings.world(OUT_KEY))
 	view = VIEW.new()
 	view.name = "SideView"
 	add_child(view)

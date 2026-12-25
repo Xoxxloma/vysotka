@@ -1,5 +1,5 @@
 ## The agile style's cards (rules §8б.16, §8яо.4-5, §8яс.11, docs/catalog.md): the first step's and step 2's; a
-## CardTable. A row's text is the catalog's line in the game, word for word, till line() builds it from the knobs.
+## CardTable. A card's line is the catalog's in the game, its numbers the knobs'.
 ## The rung ("rung": true) is never offered: it comes on the stairs after the run's first boss. The dash's two
 ## («Хронослед», «Жёсткая посадка») act in dash_upgrades.gd, which asks the run whether it holds them.
 extends CardTable
@@ -7,19 +7,15 @@ extends CardTable
 const DASH_UPS := preload("res://run/dash_upgrades.gd")
 
 const ROWS: Array[Dictionary] = [
-	{"id": &"synapse", "title": "Синапс", "style": &"agile", "catalog": 4},
-	{"id": &"reflex", "title": "Рефлекс Палова", "style": &"agile", "catalog": 5},
-	{"id": &"tupolin", "title": "Туполинский разгон", "style": &"agile", "catalog": 7},
-	{"id": &"chronotrail", "title": "Хронослед", "style": &"agile", "catalog": 16},
-	{"id": &"hard_landing", "title": "Жёсткая посадка", "style": &"agile", "catalog": 17},
-	{"id": &"keen_eye", "title": "Глазомер", "style": &"agile", "verb": true,
-		"text": "Шанс крита +20%. Крит — двойной урон."},
-	{"id": &"opening", "title": "Выпад", "style": &"agile", "verb": true,
-		"text": "Первый удар после рывка — крит, не чаще раза в 2 с."},
-	{"id": &"dodge", "title": "Уклон", "style": &"agile",
-		"text": "Первый удар по оглушённому или замедленному врагу — крит."},
-	{"id": &"second_wind", "title": "Болевая точка", "style": &"agile", "rung": true,
-		"text": "Крит — тройной урон вместо двойного."},
+	{"id": &"synapse", "style": &"agile", "catalog": 4},
+	{"id": &"reflex", "style": &"agile", "catalog": 5},
+	{"id": &"tupolin", "style": &"agile", "catalog": 7},
+	{"id": &"chronotrail", "style": &"agile", "catalog": 16},
+	{"id": &"hard_landing", "style": &"agile", "catalog": 17},
+	{"id": &"keen_eye", "style": &"agile", "verb": true},
+	{"id": &"opening", "style": &"agile", "verb": true},
+	{"id": &"dodge", "style": &"agile"},
+	{"id": &"second_wind", "style": &"agile", "rung": true},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column; the first step's: the game's number at 1.5 ÷ 1.5 by
 ## the gain); KNOB_TRAITS: how the power grows each (a whole one - charges, blows - none, or WHOLE).
@@ -89,39 +85,29 @@ func _init() -> void:
 	super(ROWS, TUNING, KNOB_TRAITS)
 
 
-## The card's line by its knobs at its level (`at`; "": the row's text - StyleCards.line).
-func line(id: StringName, at: Dictionary) -> String:
+## The numbers in the card's line (UPGRADE_<ID>_LINE), by its knobs at its level (`at`).
+func _numbers(id: StringName, at: Dictionary) -> Dictionary:
 	match id:
 		&"synapse":
-			var charges := roundi(Upgrades.leveled(&"upgrade/synapse", at))
-			var cut := 1.0 - Upgrades.leveled(&"upgrade/synapse_cooldown", at)
-			return "+%d %s рывка.%s" % [charges, "заряд" if charges == 1 else "заряда", " Перезарядка рывка −%d%%." % Strings.percent(cut) if cut > Upgrades.EPS else ""]
+			return {"charges": roundi(Upgrades.leveled(&"upgrade/synapse", at)), "cut": Strings.percent(1.0 - Upgrades.leveled(&"upgrade/synapse_cooldown", at))}
 		&"reflex":
-			return "Кулак бьёт на %d%% чаще." % Strings.percent(Upgrades.powered(&"upgrade/reflex", at) - 1.0)
+			return {"more": Strings.percent(Upgrades.powered(&"upgrade/reflex", at) - 1.0)}
 		&"tupolin":
-			var longer := Upgrades.powered(&"upgrade/tupolin", at) - 1.0
-			return "Рывок на %d%% длиннее и бьёт всех на пути: %d%% урона кулака." % [Strings.percent(longer), Strings.percent(Upgrades.powered(&"upgrade/tupolin_hit", at))]
+			return {"longer": Strings.percent(Upgrades.powered(&"upgrade/tupolin", at) - 1.0), "share": Strings.percent(Upgrades.powered(&"upgrade/tupolin_hit", at))}
 		&"chronotrail":
-			var slow := Upgrades.leveled(&"chronotrail/slow", at, &"chronotrail")
-			return "Рывок оставляет след на %s с: враги в нём получают %d урона в секунду%s." % [
-				Strings.decimal(Upgrades.leveled(&"chronotrail/sec", at, &"chronotrail")), roundi(Upgrades.leveled(&"chronotrail/dps", at, &"chronotrail") * DASH_UPS.power_share()),
-				" и замедлены на %d%%" % Strings.percent(slow) if slow > Upgrades.EPS else ""]
+			return {"sec": Upgrades.leveled(&"chronotrail/sec", at, &"chronotrail"), "damage": roundi(Upgrades.leveled(&"chronotrail/dps", at, &"chronotrail") * DASH_UPS.power_share()),
+				"slow": Strings.percent(Upgrades.leveled(&"chronotrail/slow", at, &"chronotrail"))}
 		&"hard_landing":
-			var share := Upgrades.leveled(&"hard_landing/share", at, &"hard_landing") * DASH_UPS.power_share()
-			var part := "половина" if is_equal_approx(share, 0.5) else ("треть" if absf(share - 1.0 / 3.0) < 0.005 else "%d%%" % Strings.percent(share))
-			var stun := Upgrades.leveled(&"hard_landing/stun", at, &"hard_landing")
-			return "В конце рывка удар вокруг на %s м: %s урона кулака и отброс.%s" % [
-				Strings.decimal(Upgrades.leveled(&"hard_landing/radius", at, &"hard_landing")), part, " Пол трескается: оглушение %s с." % Strings.decimal(stun) if stun > Upgrades.EPS else ""]
+			return {"radius": Upgrades.leveled(&"hard_landing/radius", at, &"hard_landing"), "share": Strings.percent(Upgrades.leveled(&"hard_landing/share", at, &"hard_landing") * DASH_UPS.power_share()),
+				"stun": Upgrades.leveled(&"hard_landing/stun", at, &"hard_landing")}
 		&"keen_eye":
-			return "Шанс крита +%d%%. Крит — двойной урон." % roundi(snappedf(Upgrades.powered(&"upgrade/keen_eye", at) * 100.0, 0.001))
+			return {"more": Strings.percent(Upgrades.powered(&"upgrade/keen_eye", at))}
 		&"opening":
-			var blows := roundi(Upgrades.leveled(&"upgrade/opening_blows", at))
 			var every := Tuning.base(&"style/lunge_every", 2.0) * maxf(Upgrades.leveled(&"upgrade/opening_every", at), 0.0)
-			return "%s после рывка — крит, не чаще раза в %s с." % ["Первый удар" if blows <= 1 else "Первые %d удара" % blows, Strings.decimal(every, 0.1)]
+			return {"blows": roundi(Upgrades.leveled(&"upgrade/opening_blows", at)), "every": snappedf(every, 0.1)}
 		&"dodge":
-			var held := roundi(Upgrades.leveled(&"upgrade/dodge_blows", at))
-			return "%s по оглушённому или замедленному врагу — крит." % ["Первый удар" if held <= 1 else "Первые %d удара" % held]
-	return ""
+			return {"blows": roundi(Upgrades.leveled(&"upgrade/dodge_blows", at))}
+	return {}
 
 
 ## Its cards' modifiers on the knobs (Upgrades.apply's `add`: key, op, value), read at the levels of `taken`: the

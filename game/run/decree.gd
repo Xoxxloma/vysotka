@@ -234,7 +234,7 @@ static func board_keys(decree: StringName) -> Array[StringName]:
 ## §8ям.3: one of the boards' lines of `decree` by `rng`; "" with none.
 static func board_line(decree: StringName, rng: RandomNumberGenerator) -> String:
 	var keys := board_keys(decree)
-	return Strings.of(keys[rng.randi_range(0, keys.size() - 1)]) if not keys.is_empty() else ""
+	return Strings.world(keys[rng.randi_range(0, keys.size() - 1)]) if not keys.is_empty() else ""
 
 
 ## Keys `pattern` % N (one "%d" in it), N from 1 while the strings table has it
@@ -382,19 +382,19 @@ func count(what: String, by: float = 1.0) -> void:
 
 
 ## §8яэ: a decree's live count ("" none) - still on the room's boards (a running line at 2.5 signs a second
-## would not tell it) and by its mark on the HUD (count_told).
-func tell_count(text: String) -> void:
+## would not tell it) and by its mark on the HUD (count_told): the text of `key` with `values` in it.
+func tell_count(key: StringName, values: Array) -> void:
 	for board in _boards():
-		board.show_still(text)
+		board.show_still(Strings.world(key) % values)
 	if is_inside_tree():
-		count_told.emit(text)
+		count_told.emit(Strings.of(key) % values)
 
 
-## §8яэ: an event of the decree - the boards run again, the line first as a reaction.
-func tell_event(text: String) -> void:
+## §8яэ: an event of the decree - the boards run again, the line first as a reaction (the text of `key`).
+func tell_event(key: StringName) -> void:
 	for board in _boards():
 		board.still = false
-		board.react(text)
+		board.react(Strings.world(key))
 
 
 ## The room's LED boards.

@@ -209,7 +209,7 @@ static func _own(id: StringName) -> RoomLayout:
 	layout.exit_look = RoomLayout.EXIT_ENTRANCE
 	PlaceKit.add_decor(layout, room.get("walls", []))
 	for words: Array in room.get("stencils", []):
-		layout.decor.append({"kind": "stencil", "text": Strings.of(words[0]), "at": words[1], "lift": words[2], "height": words[3]})
+		layout.decor.append({"kind": "stencil", "text": Strings.world(words[0]), "at": words[1], "lift": words[2], "height": words[3]})
 	PlaceKit.set_ways(layout, [[Vector2(ENTRANCE_X, SIZE.y * 0.5), RoomLayout.ENTRY_DOOR]])
 	layout.decor.append(_lamp(room.get("lamp", Vector2(-1.3, -0.8)), room.get("light", "cold")))
 	layout.floor_patches = [] as Array[Dictionary]

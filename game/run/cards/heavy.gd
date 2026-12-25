@@ -13,20 +13,15 @@ extends CardTable
 # «Тяжёлая рука» - the third punch's damage and push (`fists/heavy_hand`, `fists/heavy_hand_push`;
 #   the strike out of a dash keeps its own).
 const ROWS: Array[Dictionary] = [
-	{"id": &"karepin", "title": "Карепин", "style": &"heavy", "catalog": 2, "cap": &"punch"},
-	{"id": &"windup", "title": "Разгон", "style": &"heavy", "catalog": 8},
-	{"id": &"hydraulics", "title": "Гидравлика", "style": &"heavy", "catalog": 9},
-	{"id": &"damper", "title": "Демпфер", "style": &"heavy", "catalog": 12},
-	{"id": &"torsion", "title": "Торсион", "style": &"heavy", "verb": true,
-		"text": "Сильный удар копит урон, пока им не бьют: за 4 с — до +60%. По оглушённому — ×1,5."},
-	{"id": &"hammer", "title": "Молот", "style": &"heavy", "verb": true,
-		"text": "Сильный удар задевает и всех в 3 м вокруг: 25% урона, без отброса."},
-	{"id": &"payback", "title": "Ответка", "style": &"heavy",
-		"text": "После удара по герою 4 следующих взмаха кулаком — урон +100%."},
-	{"id": &"tumbler", "title": "Неваляшка", "style": &"heavy",
-		"text": "Герой простоял 0,5 с: его не сдвинуть, входящий урон −20%, враги в 3 м замедлены на 30%."},
-	{"id": &"heavy_hand", "title": "Тяжёлая рука", "style": &"heavy", "rung": true,
-		"text": "Третий удар серии бьёт вдвое и отбрасывает, как сильный удар: 17 м/с."},
+	{"id": &"karepin", "style": &"heavy", "catalog": 2, "cap": &"punch"},
+	{"id": &"windup", "style": &"heavy", "catalog": 8},
+	{"id": &"hydraulics", "style": &"heavy", "catalog": 9},
+	{"id": &"damper", "style": &"heavy", "catalog": 12},
+	{"id": &"torsion", "style": &"heavy", "verb": true},
+	{"id": &"hammer", "style": &"heavy", "verb": true},
+	{"id": &"payback", "style": &"heavy"},
+	{"id": &"tumbler", "style": &"heavy"},
+	{"id": &"heavy_hand", "style": &"heavy", "rung": true},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column; the first step's: the game's number at 1.5 ÷ 1.5 by
 ## the gain); KNOB_TRAITS: how the power grows each (a whole one - charges, blows, seconds, metres - none, or WHOLE).
@@ -109,34 +104,31 @@ func _init() -> void:
 	super(ROWS, TUNING, KNOB_TRAITS)
 
 
-## The card's line by its knobs at its level (`at`): the catalog's «в игре» at power 1.5, «сила 1» at 1.
-func line(id: StringName, at: Dictionary) -> String:
+## The numbers in the card's line (UPGRADE_<ID>_LINE), by its knobs at its level (`at`).
+func _numbers(id: StringName, at: Dictionary) -> Dictionary:
 	match id:
 		&"karepin":
-			return "Урон кулака и сильного удара +%d%%." % Strings.percent(Upgrades.powered(&"upgrade/karepin", at))
+			return {"more": Strings.percent(Upgrades.powered(&"upgrade/karepin", at))}
 		&"windup":
-			return "Пауза после третьего удара серии короче на %d%%." % Strings.percent(1.0 - Upgrades.powered(&"upgrade/windup_recovery", at))
+			return {"cut": Strings.percent(1.0 - Upgrades.powered(&"upgrade/windup_recovery", at))}
 		&"hydraulics":
 			# The catalog's «вдвое» of ×1.4: under the enemy's friction the way goes as its square.
-			var farther := pow(Upgrades.powered(&"upgrade/hydraulics", at), 2.0)
-			return "Отброшенный враг летит вдвое дальше." if absf(farther - 2.0) < 0.05 else "Отброшенный враг летит в %s раза дальше." % Strings.decimal(snappedf(farther, 0.1))
+			return {"times": snappedf(pow(Upgrades.powered(&"upgrade/hydraulics", at), 2.0), 0.1)}
 		&"damper":
-			return "Входящий урон −%d%%." % Strings.percent(1.0 - Upgrades.powered(&"upgrade/damper", at))
+			return {"cut": Strings.percent(1.0 - Upgrades.powered(&"upgrade/damper", at))}
 		&"torsion":
-			return "Сильный удар копит урон, пока им не бьют: за %s с — до +%d%%. По оглушённому — ×%s." % [Strings.decimal(Upgrades.leveled(&"upgrade/torsion_sec", at)), Strings.percent(Upgrades.powered(&"upgrade/torsion", at)),
-				Strings.decimal(snappedf(Upgrades.powered(&"upgrade/torsion_stunned", at), 0.01))]
+			return {"sec": Upgrades.leveled(&"upgrade/torsion_sec", at), "more": Strings.percent(Upgrades.powered(&"upgrade/torsion", at)),
+				"stunned": snappedf(Upgrades.powered(&"upgrade/torsion_stunned", at), 0.01)}
 		&"hammer":
-			return "Сильный удар задевает и всех в %s м вокруг: %d%% урона, без отброса." % [Strings.decimal(Upgrades.leveled(&"upgrade/hammer_radius", at)), Strings.percent(Upgrades.powered(&"upgrade/hammer", at))]
+			return {"radius": Upgrades.leveled(&"upgrade/hammer_radius", at), "share": Strings.percent(Upgrades.powered(&"upgrade/hammer", at))}
 		&"payback":
-			var blows := roundi(Upgrades.leveled(&"upgrade/payback_blows", at))
-			return "После удара по герою %d следующих %s кулаком — урон +%d%%." % [blows, "взмаха" if blows % 10 >= 2 and blows % 10 <= 4 and (blows % 100 < 12 or blows % 100 > 14) else "взмахов", Strings.percent(Upgrades.powered(&"upgrade/payback", at))]
+			return {"blows": roundi(Upgrades.leveled(&"upgrade/payback_blows", at)), "more": Strings.percent(Upgrades.powered(&"upgrade/payback", at))}
 		&"tumbler":
-			return "Герой простоял %s с: его не сдвинуть, входящий урон −%d%%, враги в %s м замедлены на %d%%." % [Strings.decimal(Upgrades.leveled(&"upgrade/tumbler_still", at)), Strings.percent(1.0 - Upgrades.powered(&"upgrade/tumbler_taken", at)),
-				Strings.decimal(Upgrades.leveled(&"upgrade/tumbler_radius", at)), Strings.percent(Upgrades.powered(&"upgrade/tumbler_slow", at))]
+			return {"still": Upgrades.leveled(&"upgrade/tumbler_still", at), "cut": Strings.percent(1.0 - Upgrades.powered(&"upgrade/tumbler_taken", at)),
+				"radius": Upgrades.leveled(&"upgrade/tumbler_radius", at), "slow": Strings.percent(Upgrades.powered(&"upgrade/tumbler_slow", at))}
 		&"heavy_hand":
-			var twice := is_equal_approx(Upgrades.tuned(&"upgrade/heavy_hand"), 2.0)
-			return "Третий удар серии бьёт %s и отбрасывает, как сильный удар: %d м/с." % ["вдвое" if twice else "×%s" % Strings.decimal(Upgrades.tuned(&"upgrade/heavy_hand")), roundi(_strike_push())]
-	return ""
+			return {"times": Upgrades.tuned(&"upgrade/heavy_hand"), "push": roundi(_strike_push())}
+	return {}
 
 
 ## Its cards' modifiers on the knobs (Upgrades.apply's `add`: key, op, value), read at the levels of `taken`.

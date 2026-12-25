@@ -199,8 +199,9 @@ static func path_line(path: StringName, tier: int) -> StringName:
 
 
 ## §8ц.8: the door's sign of a path closed, short («ЛЕСТНИЦА: НА ПРОФИЛАКТИКЕ», HOUSE_DOOR_*).
-static func closed_sign(path: StringName, tier: int) -> String:
-	return Strings.of(StringName("HOUSE_DOOR_" + _path_tail(path, tier)))
+## `read` - Strings.of the hint over it, Strings.world its stencil.
+static func closed_sign(path: StringName, tier: int, read: Callable = Strings.of) -> String:
+	return read.call(StringName("HOUSE_DOOR_" + _path_tail(path, tier)))
 
 
 ## The keys' tail of `path` on `tier` (TierDef.house_paths): tier 1's its own name, tiers 2-3 and the roof

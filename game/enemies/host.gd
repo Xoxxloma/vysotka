@@ -291,7 +291,7 @@ func _on_player_hit(hit: HitInfo) -> void:
 func _applause(key: StringName) -> void:
 	# The studio's audience: its applause, its silence.
 	Events.sfx.emit(&"host_applause" if key == APPLAUSE else &"host_silence", global_position)
-	_board(StudioLook.applause_of(_arena_node()), Strings.of(key))
+	_board(StudioLook.applause_of(_arena_node()), Strings.world(key))
 	_applause_left = tuned(&"host/applause_sec")
 
 
@@ -303,10 +303,10 @@ func _tell_news() -> void:
 		return
 	var pick := keys[_news_rng.randi_range(0, keys.size() - 1)]
 	for i in keys.size():
-		if not news_shown.has(Strings.of(pick)):
+		if not news_shown.has(Strings.world(pick)):
 			break
 		pick = keys[(keys.find(pick) + 1) % keys.size()]
-	var text := Strings.of(pick)
+	var text := Strings.world(pick)
 	news_shown.append(text)
 	_board(StudioLook.news_of(_arena_node()), text)
 

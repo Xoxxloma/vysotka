@@ -8,9 +8,7 @@ signal goal_passed
 
 const SPEED_KEY := &"led/hall_speed"
 const SPEED := 5.0
-const GOAL_KEY := "LED_HALL_GOAL"
-## The line when the strings' table has no such key.
-const GOAL_TEXT := "ВЫХОДЫ ИЗ ЗДАНИЯ ЗАКРЫТЫ · ЭВАКУАЦИЯ — ЧЕРЕЗ КРЫШУ"
+const GOAL_KEY := &"LED_HALL_GOAL"
 const HALL_GROUP := Groups.HALL_BOARDS
 ## Over the way on, its length as seen (m).
 const HALL_LENGTH := 4.0
@@ -24,8 +22,7 @@ var passes: int = 0
 
 
 static func goal() -> String:
-	var text := String(TranslationServer.translate(GOAL_KEY))
-	return GOAL_TEXT if text == GOAL_KEY or text.is_empty() else text
+	return Strings.world(GOAL_KEY)
 
 
 ## Hangs the hall's board over `door` (a point of the north wall) under `look`.

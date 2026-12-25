@@ -57,7 +57,7 @@ func start(p_core: HouseCore, p_board: LedBoard, player: Node) -> void:
 	core.held = true
 	_hold_hero(true)
 	if board != null and is_instance_valid(board):
-		board.show_still(Strings.of(ENTRY))
+		board.show_still(Strings.world(ENTRY))
 	_show()
 
 

@@ -12,8 +12,16 @@ signal machine_blow
 ## Radius of the body capsule, m: an enemy's sizes its spawn mark and picks its route grid (its scene's); the
 ## hero's is Hero.BODY_RADIUS, the same.
 @export var body_radius: float = 0.4
-## Its name on the death screen as the killer's, in the log and the summary (an enemy's scene sets it).
-@export var display_name: String = ""
+## Its name on the death screen as the killer's, in the log and the summary: one of its own (own_name), else its role's
+## of the strings table (ENEMY_<ROLE>); "" for a role with none.
+var display_name: String:
+	get:
+		return own_name if not own_name.is_empty() else Strings.word(Strings.key_of(&"ENEMY", role))
+	set(value):
+		own_name = value
+## The name of a body that goes by another than its role's. Apart from display_name: a scene inherited with another
+## script carries the exported values over, and a role's word read there would stay as the heir's own.
+@export var own_name: String = ""
 
 ## Its role in the registry of roles (Roles: &"creep", &"brute", ...; &"" the hero's): the loot, the run's log and the
 ## waves read it. An enemy sets it in _init(). Not stored with a scene: a scene that swaps its base's script (the

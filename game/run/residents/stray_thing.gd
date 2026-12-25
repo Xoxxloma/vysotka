@@ -100,6 +100,6 @@ func _leak(deal: EventDeal) -> void:
 	var leaks := LedBoard.leaks_at(MetaStore.breakthroughs())
 	if leaks.is_empty():
 		return
-	var text := Strings.of(leaks[port.run.rng(RunState.STREAM_TIER + 13).randi_range(0, leaks.size() - 1)])
+	var text := Strings.world(leaks[port.run.rng(RunState.STREAM_TIER + 13).randi_range(0, leaks.size() - 1)])
 	port.board_leak(text)
 	deal.leak = text

@@ -115,7 +115,7 @@ func _info() -> RoomInfo:
 
 func _on_passed() -> void:
 	for door in port.scene.arena().get_doors():
-		door.open(Door.KIND_NEXT, Strings.of(port.next_label))
+		door.open(Door.KIND_NEXT, Strings.of(port.next_label), &"", Strings.world(port.next_label))
 
 
 func _leave() -> void:

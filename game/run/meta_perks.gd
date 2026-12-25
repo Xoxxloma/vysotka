@@ -24,12 +24,9 @@ const DEEDS := preload("res://run/deeds.gd")
 const POWER := &"power"
 const OPTION := &"option"
 
-## The line of the talk (§8л.5): «E — улучшения», the teacher's «E — тетрадь».
-const TALK_LINE: Dictionary[StringName, String] = {
-	DOCTOR: "улучшения",
-	ENGINEER: "улучшения",
-	TEACHER: "тетрадь",
-}
+## A row's texts in the strings table, META_<ID>_<part>: its TITLE, its LINE - what a step gives, its numbers' names in
+## it.
+const TEXTS := &"META"
 
 ## The rows of each (§8м.1): by when they are sold - at once, tier 2, tiers
 ## 3-4 - and within that in the rules' order.
@@ -38,63 +35,62 @@ const ROWS: Dictionary[StringName, Array] = {
 	ENGINEER: [&"fists", &"aim", &"calibration", &"drive", &"cock", &"mod_arson", &"mod_decoy", &"mod_chain", &"reorder", &"long_dash", &"armor", &"servo", &"pneumo", &"mod_white_noise", &"booster", &"clock", &"mod_casing", &"dash_charge", &"series", &"sight_bar", &"trail", &"unfold", &"start_pick", &"second_module"],
 	TEACHER: [&"notebook", &"scouting", &"reroll", &"head_start", &"blat", &"tier_map", &"choice_four"],
 }
-## id -> [title, kind, tier it opens on, steps sold now, steps in all, made in
-## this pass]. The notebook sells 2 pages of 5 (§8л: pages 3-5 later); the rows
+## id -> [kind, tier it opens on, steps sold now, steps in all, made in this pass]. The notebook sells 2 pages of 5 (§8л: pages 3-5 later); the rows
 ## of tiers 3 and 4 stand locked, not made (§8л.3, §8л.14).
 const DEFS: Dictionary[StringName, Array] = {
-	&"health": ["Здоровье", POWER, 1, 5, 5, true],
-	&"rest": ["Отдых", POWER, 1, 3, 3, true],
-	&"guard": ["Защита", POWER, 1, 3, 3, true],
+	&"health": [POWER, 1, 5, 5, true],
+	&"rest": [POWER, 1, 3, 3, true],
+	&"guard": [POWER, 1, 3, 3, true],
 	# Rules §8яа.7: two steps - the ampoule's floor +5 -> +4 -> +3.
-	&"stabilizer": ["Стабилизатор", POWER, 1, 2, 2, true],
-	&"purge": ["Сброс", POWER, 2, 1, 1, true],
-	&"threshold": ["Порог", POWER, 2, 2, 2, true],
-	&"profit": ["Навар", OPTION, 2, 2, 2, true],
+	&"stabilizer": [POWER, 1, 2, 2, true],
+	&"purge": [POWER, 2, 1, 1, true],
+	&"threshold": [POWER, 2, 2, 2, true],
+	&"profit": [OPTION, 2, 2, 2, true],
 	# §8л «Возрождение»: the extra lives a run, the health they stand up with - two
 	# rows; the tier they open on a knob each (meta/<id>/tier, opens_on: the knob's
 	# default rules, the tier here only mirrors it).
-	&"second_wind": ["Вторая попытка", POWER, 2, 3, 3, true],
-	&"revive_hp": ["Живучесть", POWER, 3, 3, 3, true],
-	&"feed": ["Подпитка", POWER, 2, 2, 2, true],
-	&"fists": ["Кулаки", POWER, 1, 3, 3, true],
-	&"drive": ["Привод", POWER, 1, 3, 3, true],
-	&"cock": ["Взвод", POWER, 1, 3, 3, true],
-	&"mod_arson": ["Модуль «Керогаз»", OPTION, 1, 1, 1, true],
-	&"long_dash": ["Длинный рывок", POWER, 1, 2, 2, true],
-	&"mod_casing": ["Модуль «Панцирь»", OPTION, 2, 1, 1, true],
+	&"second_wind": [POWER, 2, 3, 3, true],
+	&"revive_hp": [POWER, 3, 3, 3, true],
+	&"feed": [POWER, 2, 2, 2, true],
+	&"fists": [POWER, 1, 3, 3, true],
+	&"drive": [POWER, 1, 3, 3, true],
+	&"cock": [POWER, 1, 3, 3, true],
+	&"mod_arson": [OPTION, 1, 1, 1, true],
+	&"long_dash": [POWER, 1, 2, 2, true],
+	&"mod_casing": [OPTION, 2, 1, 1, true],
 	# Rules §8л.15: sold at once.
-	&"mod_chain": ["Модуль «Разрядник»", OPTION, 1, 1, 1, true],
+	&"mod_chain": [OPTION, 1, 1, 1, true],
 	# §8л.15: «Манекен» out of the start's pool, sold at once.
-	&"mod_decoy": ["Модуль «Манекен»", OPTION, 1, 1, 1, true],
+	&"mod_decoy": [OPTION, 1, 1, 1, true],
 	# Rules §8яу.21: the fourth style's - its chamber, its damage, its tempo, its reach (tier 2).
-	&"mod_white_noise": ["Модуль «Белый шум»", OPTION, 1, 1, 1, true],
-	&"booster": ["Усилитель", POWER, 1, 3, 3, true],
-	&"clock": ["Тактовая частота", POWER, 1, 3, 3, true],
-	&"unfold": ["Развёртка", POWER, 2, 1, 1, true],
+	&"mod_white_noise": [OPTION, 1, 1, 1, true],
+	&"booster": [POWER, 1, 3, 3, true],
+	&"clock": [POWER, 1, 3, 3, true],
+	&"unfold": [POWER, 2, 1, 1, true],
 	# §8л.15: the agile's damage, the shooter's damage and reach.
-	&"aim": ["Прицел", POWER, 1, 3, 3, true],
-	&"calibration": ["Калибровка", POWER, 1, 3, 3, true],
-	&"sight_bar": ["Прицельная планка", POWER, 2, 1, 1, true],
-	&"dash_charge": ["Второй заряд рывка", POWER, 2, 1, 1, true],
+	&"aim": [POWER, 1, 3, 3, true],
+	&"calibration": [POWER, 1, 3, 3, true],
+	&"sight_bar": [POWER, 2, 1, 1, true],
+	&"dash_charge": [POWER, 2, 1, 1, true],
 	# Rules §8у.13: made with the Brigade's victory's tier 3.
-	&"start_pick": ["Стартовый выбор", OPTION, 3, 1, 1, true],
-	&"second_module": ["Второй модуль на старте", POWER, 4, 1, 1, false],
-	&"armor": ["Броня", POWER, 1, 4, 4, true],
-	&"servo": ["Сервопривод", POWER, 1, 3, 3, true],
-	&"pneumo": ["Пневмоудар", POWER, 1, 2, 2, true],
-	&"reorder": ["Перестановка", OPTION, 1, 1, 1, true],
-	&"series": ["Серия", POWER, 2, 1, 1, true],
-	&"trail": ["Шлейф", POWER, 2, 1, 1, true],
-	&"notebook": ["Тетрадь", OPTION, 1, 2, 5, true],
-	&"scouting": ["Разведка путей", OPTION, 1, 1, 1, true],
-	&"reroll": ["Переброс", POWER, 2, 2, 2, true],
-	&"head_start": ["Фора", POWER, 2, 2, 2, true],
+	&"start_pick": [OPTION, 3, 1, 1, true],
+	&"second_module": [POWER, 4, 1, 1, false],
+	&"armor": [POWER, 1, 4, 4, true],
+	&"servo": [POWER, 1, 3, 3, true],
+	&"pneumo": [POWER, 1, 2, 2, true],
+	&"reorder": [OPTION, 1, 1, 1, true],
+	&"series": [POWER, 2, 1, 1, true],
+	&"trail": [POWER, 2, 1, 1, true],
+	&"notebook": [OPTION, 1, 2, 5, true],
+	&"scouting": [OPTION, 1, 1, 1, true],
+	&"reroll": [POWER, 2, 2, 2, true],
+	&"head_start": [POWER, 2, 2, 2, true],
 	# Rules §8яу.28: a card of a choice a level higher by level/blat_step a step
 	# (director/rewards.gd roll_levels).
-	&"blat": ["Допуск", POWER, 2, 2, 2, true],
-	&"tier_map": ["Карта яруса", OPTION, 3, 1, 1, false],
+	&"blat": [POWER, 2, 2, 2, true],
+	&"tier_map": [OPTION, 3, 1, 1, false],
 	# Rules §8у.13: made with the Brigade's victory's tier 3.
-	&"choice_four": ["Выбор из четырёх", POWER, 3, 1, 1, true],
+	&"choice_four": [POWER, 3, 1, 1, true],
 }
 ## The rows that act only under a condition: the words a row sold says it in, by its string's key.
 const MARKS: Dictionary[StringName, StringName] = {
@@ -336,7 +332,8 @@ static func tier_reached() -> int:
 
 
 static func title(id: StringName) -> String:
-	return DEFS[id][0] if DEFS.has(id) else String(id)
+	var word := Strings.word(Strings.key_of(TEXTS, id, "TITLE"))
+	return word if not word.is_empty() else String(id)
 
 
 ## The price of step `step` (1..) of `id`: its knob meta/<id>/price_<step> ×
@@ -352,19 +349,19 @@ static func price_of(id: StringName, step: int) -> int:
 ## The tier `id` opens on (§8л.3): its knob meta/<id>/tier where it has one, else DEFS'.
 static func opens_on(id: StringName) -> int:
 	var key := StringName("meta/%s/tier" % id)
-	return roundi(tuned(key)) if TUNING.has(key) else int(DEFS[id][2])
+	return roundi(tuned(key)) if TUNING.has(key) else int(DEFS[id][1])
 
 
 ## The state of `id` for the screen now (§8л.5): BUY, SHORT, DONE, LOCKED, SOON.
 static func state(id: StringName) -> StringName:
 	var def: Array = DEFS[id]
 	var bought := MetaStore.steps(id)
-	if not def[5] or opens_on(id) > MetaStore.tier_reached():
+	if not def[4] or opens_on(id) > MetaStore.tier_reached():
 		return LOCKED
 	if bought == 0 and DEEDS.waiting(id) != null:
 		return LOCKED
-	if bought >= int(def[3]):
-		return SOON if bought < int(def[4]) else DONE
+	if bought >= int(def[2]):
+		return SOON if bought < int(def[3]) else DONE
 	return SHORT if MetaStore.scrap() < price_of(id, bought + 1) else BUY
 
 
@@ -380,20 +377,20 @@ static func rows(who: StringName) -> Array[Dictionary]:
 		var def: Array = DEFS[id]
 		var bought := MetaStore.steps(id)
 		var now := state(id)
-		var next := mini(bought + 1, int(def[4]))
+		var next := mini(bought + 1, int(def[3]))
 		var deed := DEEDS.waiting(id) if now == LOCKED and opens_on(id) <= MetaStore.tier_reached() else null
 		out.append({
 			"id": id,
-			"title": def[0],
+			"title": title(id),
 			"line": line(id, next),
 			"bought": bought,
-			"steps": int(def[4]),
+			"steps": int(def[3]),
 			"price": price_of(id, bought + 1) if now != DONE and now != SOON else 0,
 			"state": now,
 			"tier": opens_on(id) if now == LOCKED else 0,
 			"note": DEEDS.words(deed) if deed != null else "",
 			"mark": Strings.of(MARKS[id]) if MARKS.has(id) else "",
-			"kind": def[1],
+			"kind": def[0],
 		})
 	return out
 
@@ -453,156 +450,129 @@ static func zero_scrap() -> void:
 
 ## The line of step `step` (1..) of `id`: what that step gives.
 static func line(id: StringName, step: int) -> String:
-	var at := clampi(step, 1, maxi(int(DEFS[id][4]) if DEFS.has(id) else 1, 1))
-	var text := _body_line(id, at)
-	if text.is_empty():
-		text = _loop_line(id, at)
-	if text.is_empty():
-		text = _fight_line(id, at)
-	if text.is_empty():
-		text = _run_line(id, at)
-	return text if not text.is_empty() else _psych_line(id, at)
+	if not DEFS.has(id):
+		return ""
+	var at := clampi(step, 1, maxi(int(DEFS[id][3]), 1))
+	if id == &"threshold" and not Psychosis.ladder_on():
+		return Strings.fill(Strings.key_of(TEXTS, id, "LINE_LEVELS"), _threshold_numbers(at))
+	return Strings.fill(Strings.key_of(TEXTS, id, "LINE"), _numbers(id, at))
 
 
-## The body's: health, its rest, the blows taken and armour. Empty for another's.
-static func _body_line(id: StringName, at: int) -> String:
+## The numbers in `id`'s line at step `at`, name -> number: the body's, else the psychosis loop's, the fight's, the
+## run's; {} - none.
+static func _numbers(id: StringName, at: int) -> Dictionary:
+	for part: Callable in [_body_numbers, _loop_numbers, _fight_numbers, _run_numbers]:
+		var out: Dictionary = part.call(id, at)
+		if not out.is_empty():
+			return out
+	return {}
+
+
+## The body's: health, its rest, the blows taken, armour and the lives.
+static func _body_numbers(id: StringName, at: int) -> Dictionary:
 	match id:
 		&"health":
-			return "+%d к максимуму здоровья" % roundi(tuned(&"meta/health/hp"))
+			return {"hp": roundi(tuned(&"meta/health/hp"))}
 		&"rest":
 			# The rest and the stairs heal only by it - its step's whole sum, no «ещё».
-			return "отдых и лестница лечат %d" % roundi(tuned(&"meta/rest/heal") * at)
+			return {"heal": roundi(tuned(&"meta/rest/heal") * at)}
 		&"guard":
-			return "входящий урон −%d %%" % roundi(tuned(StringName("meta/guard/cut_%d" % at)) * 100.0)
+			return {"cut": _share(StringName("meta/guard/cut_%d" % at))}
 		&"feed":
-			return "каждый %d-й враг за забег — +%d здоровья" % [roundi(tuned(&"meta/feed/kills")), roundi(tuned(&"meta/feed/heal"))]
+			return {"kills": roundi(tuned(&"meta/feed/kills")), "heal": roundi(tuned(&"meta/feed/heal"))}
 		&"armor":
-			return "броня +%d: серая полоска над здоровьем, полная на отдыхе" % roundi(tuned(StringName("meta/armor/points_%d" % at)))
-	return ""
+			return {"points": roundi(tuned(StringName("meta/armor/points_%d" % at)))}
+		&"second_wind":
+			return {"lives": roundi(tuned(&"meta/second_wind/lives") * at), "share": roundi(revive_share(steps(&"revive_hp")) * 100.0)}
+		&"revive_hp":
+			# One line of the shop's column (test_perk_shop): what it gives and that it needs the other.
+			return {"share": roundi(revive_share(at) * 100.0)}
+	return {}
 
 
-## The psychosis loop's: the ampoule, its thresholds and the scrap it pays. Empty for another's.
-static func _loop_line(id: StringName, at: int) -> String:
+## The psychosis loop's: the ampoule, its thresholds, the scrap it pays; §8яу.21 the fourth style's three, by the
+## psychosis over the floor.
+static func _loop_numbers(id: StringName, at: int) -> Dictionary:
 	match id:
 		&"stabilizer":
 			var full := roundi(PsychosisLoop.TUNING[&"psychosis/ampoule_floor"])
-			return "от ампулы кобальт +%d вместо +%d" % [full - at, full]
+			return {"floor": full - at, "before": full}
 		&"purge":
-			return "+%d ампула на забег" % 1
+			return {"ampoules": 1}
 		&"threshold":
-			return _threshold_line(at)
+			return _threshold_numbers(at)
 		&"profit":
 			var forty: float = PsychosisLoop.TUNING[SCRAP_40] + _steps_sum("meta/profit/add40_%d", at)
 			var seventy: float = PsychosisLoop.TUNING[SCRAP_70] + _steps_sum("meta/profit/add70_%d", at)
-			return "лом за психоз ×%s и ×%s" % [Strings.decimal(forty, 0.01), Strings.decimal(seventy, 0.01)]
-	return ""
+			return {"forty": snappedf(forty, 0.01), "seventy": snappedf(seventy, 0.01)}
+		&"booster":
+			return {"more": snappedf(tuned(StringName("meta/booster/damage_%d" % at)) * 100.0, 0.01), "units": roundi(tuned(&"meta/booster/units"))}
+		&"clock":
+			return {"more": snappedf(tuned(&"meta/clock/speed") * 100.0, 0.01), "units": roundi(tuned(&"meta/clock/units"))}
+		&"unfold":
+			return {"from": roundi(tuned(&"meta/unfold/from")), "arc": roundi(tuned(&"meta/unfold/arc"))}
+	return {}
 
 
-## The fists', the drum's and the moves'. Empty for another's.
-static func _fight_line(id: StringName, at: int) -> String:
+## The fists', the drum's and the moves'.
+static func _fight_numbers(id: StringName, at: int) -> Dictionary:
 	match id:
 		&"fists":
-			return "урон кулаков +%d %%" % roundi(tuned(StringName("meta/fists/damage_%d" % at)) * 100.0)
+			return {"more": _share(StringName("meta/fists/damage_%d" % at))}
 		&"drive":
-			return "скорость бега +%d %%" % roundi(tuned(StringName("meta/drive/speed_%d" % at)) * 100.0)
+			return {"more": _share(StringName("meta/drive/speed_%d" % at))}
 		&"cock":
-			return "перезарядка барабана −%s с" % Strings.decimal(tuned(StringName("meta/cock/cut_%d" % at)), 0.01)
-		&"mod_arson", &"mod_casing", &"mod_chain", &"mod_decoy", &"mod_white_noise":
-			return "модуль в выборе аугментаций"
+			return {"cut": snappedf(tuned(StringName("meta/cock/cut_%d" % at)), 0.01)}
 		&"aim":
-			return "шанс крита кулаком +%d %%" % roundi(tuned(StringName("meta/aim/chance_%d" % at)) * 100.0)
+			return {"more": _share(StringName("meta/aim/chance_%d" % at))}
 		&"calibration":
-			return "урон модулей барабана +%d %%" % roundi(tuned(StringName("meta/calibration/damage_%d" % at)) * 100.0)
+			return {"more": _share(StringName("meta/calibration/damage_%d" % at))}
 		&"sight_bar":
-			return "дальность и ширина модулей +%d %%" % roundi(tuned(&"meta/sight_bar/reach") * 100.0)
+			return {"more": _share(&"meta/sight_bar/reach")}
 		&"long_dash":
-			return "рывок длиннее на %d %%" % roundi(tuned(&"meta/long_dash/length") * 100.0)
+			return {"more": _share(&"meta/long_dash/length")}
 		&"dash_charge":
-			return "+%d заряд рывка" % roundi(tuned(&"meta/dash_charge/charges"))
+			return {"charges": roundi(tuned(&"meta/dash_charge/charges"))}
 		&"servo":
-			return "скорость атаки +%d %%" % roundi(tuned(&"meta/servo/speed") * 100.0)
+			return {"more": _share(&"meta/servo/speed")}
 		&"pneumo":
-			return "сильный удар: пауза −%s с, урон +%d %%" % [Strings.decimal(tuned(&"meta/pneumo/pause"), 0.01), roundi(tuned(&"meta/pneumo/damage") * 100.0)]
+			return {"pause": snappedf(tuned(&"meta/pneumo/pause"), 0.01), "more": _share(&"meta/pneumo/damage")}
 		&"series":
-			return "третий удар серии — дугой %d°" % roundi(tuned(&"meta/series/arc"))
+			return {"arc": roundi(tuned(&"meta/series/arc"))}
 		&"trail":
-			return "рывок оставляет шлейф: враги в нём замедлены на %s с" % Strings.decimal(tuned(&"meta/trail/sec"), 0.01)
-	return ""
+			return {"sec": snappedf(tuned(&"meta/trail/sec"), 0.01)}
+	return {}
 
 
-## The run's: its start, its choices, its map and its tasks. Empty for another's.
-static func _run_line(id: StringName, at: int) -> String:
+## The run's: its start, its choices and its tasks.
+static func _run_numbers(id: StringName, at: int) -> Dictionary:
 	match id:
-		&"start_pick":
-			return "перед забегом выбрать стартовый модуль из открытых"
-		&"second_module":
-			return "забег начинается со вторым случайным модулем"
-		&"reorder":
-			return "на отдыхе переставить каморы барабана"
 		&"notebook":
-			return "страница заданий %d — три задания" % at
-		&"scouting":
-			return "на развилке видны комнаты пути"
+			return {"page": at}
 		&"reroll":
-			return "переброс выбора улучшения — %s за забег" % ("раз" if at == 1 else "два раза")
+			return {"times": at}
 		&"head_start":
-			return "забег начинается %s" % ("со случайным улучшением" if at == 1 else "с двумя случайными улучшениями")
-		&"tier_map":
-			return "в начале яруса видна вся его схема"
-		&"choice_four":
-			return "выбор улучшения из 4, а не из 3"
-	return ""
-
-## «+1 жизнь», «+2 жизни», «+5 жизней».
-static func _lives_word(count: int) -> String:
-	var tail := count % 100
-	var word := "жизней"
-	if tail < 11 or tail > 14:
-		word = "жизнь" if count % 10 == 1 else ("жизни" if count % 10 >= 2 and count % 10 <= 4 else "жизней")
-	return "+%d %s" % [count, word]
-
-
-## «Порог»'s line of step `at`: with the ladder (§8яу.36) its four steps, all
-## moved; `psychosis/ladder` 0 - the two levels of §8в.12.
-static func _threshold_line(at: int) -> String:
-	var each := roundi(tuned(&"meta/threshold/shift"))
-	var shift := tuned(&"meta/threshold/shift") * at
-	if Psychosis.ladder_on():
-		var marks := PackedStringArray()
-		for key: StringName in Psychosis.STEP_KEYS:
-			marks.append(str(roundi(Tuning.f(key, Psychosis.DEFAULTS[key]) + shift)))
-		return "пороги психоза +%d: ступени с %s и %s" % [each, ", ".join(marks.slice(0, 3)), marks[3]]
-	return "пороги психоза +%d: фантомы и глюки с %d и %d" % [each, roundi(MID_DEFAULT + shift), roundi(HIGH_DEFAULT + shift)]
-
-
-## «3 единицы», «5 единиц» - the psychosis' units with no «каждые» (to fit a line at 18 px
-## in the shop's column).
-static func _units(units: int) -> String:
-	if units == 1:
-		return "единицу"
-	if units % 10 >= 2 and units % 10 <= 4 and (units % 100 < 12 or units % 100 > 14):
-		return "%d единицы" % units
-	return "%d единиц" % units
-
-
-## §8яу.21: the fourth style's three, by the psychosis over the floor; «Допуск»;
-## «Вторая попытка», «Живучесть».
-static func _psych_line(id: StringName, at: int) -> String:
-	match id:
-		&"second_wind":
-			return "%s за забег: при 0 здоровья встать с %d %%" % [_lives_word(roundi(tuned(&"meta/second_wind/lives") * at)), roundi(revive_share(steps(&"revive_hp")) * 100.0)]
-		&"revive_hp":
-			# One line of the shop's column (test_perk_shop): what it gives and that it needs the other.
-			return "только со «Второй попыткой»: встать с %d %%" % roundi(revive_share(at) * 100.0)
-		&"booster":
-			return "урон кулаков +%s %% за %s психоза выше кобальта" % [Strings.decimal(tuned(StringName("meta/booster/damage_%d" % at)) * 100.0, 0.01), _units(roundi(tuned(&"meta/booster/units")))]
-		&"clock":
-			return "скорость атаки +%s %% за %s психоза выше кобальта" % [Strings.decimal(tuned(&"meta/clock/speed") * 100.0, 0.01), _units(roundi(tuned(&"meta/clock/units")))]
-		&"unfold":
-			return "на психозе %d и выше третий удар серии — дугой %d°" % [roundi(tuned(&"meta/unfold/from")), roundi(tuned(&"meta/unfold/arc"))]
+			return {"cards": at}
 		&"blat":
-			return "карта в выборе на уровень выше: %s+%d %%" % ["ещё " if at > 1 else "", roundi(tuned(&"level/blat_step") * 100.0)]
-	return ""
+			# The second step on: «ещё +N %».
+			return {"step": at, "more": _share(&"level/blat_step")}
+	return {}
+
+
+## Knob `key`, a share, as whole per cent.
+static func _share(key: StringName) -> int:
+	return roundi(tuned(key) * 100.0)
+
+
+## «Порог»'s of step `at`: with the ladder (§8яу.36) its four steps, all moved; `psychosis/ladder` 0 - the two levels
+## of §8в.12 (its LINE_LEVELS).
+static func _threshold_numbers(at: int) -> Dictionary:
+	var shift := tuned(&"meta/threshold/shift") * at
+	var out := {"more": roundi(tuned(&"meta/threshold/shift")), "mid": roundi(MID_DEFAULT + shift), "high": roundi(HIGH_DEFAULT + shift)}
+	for index in Psychosis.STEP_KEYS.size():
+		var key := Psychosis.STEP_KEYS[index]
+		out["step%d" % (index + 1)] = roundi(Tuning.f(key, Psychosis.DEFAULTS[key]) + shift)
+	return out
 
 
 # --- the effects (§8л.1, 1а) ----------------------------------------------------------

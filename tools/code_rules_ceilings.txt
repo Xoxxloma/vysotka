@@ -373,7 +373,6 @@ foreign-id | game/run/wave_thinning.gd | 2 | game-developer | step 3
 foreign-id | game/run/workforce.gd | 64 | game-developer | step 3
 foreign-id | game/text/dialogues.gd | 1 | game-developer | step 1
 foreign-id | game/ui/chamber_mark.gd | 2 | game-developer-3 | step 5
-foreign-id | game/ui/drum_widget.gd | 12 | game-developer-3 | step 5
 foreign-id | game/ui/first_hints.gd | 6 | game-developer-3 | step 5
 foreign-id | game/ui/game_hud.gd | 5 | game-developer-3 | step 5
 foreign-id | game/ui/run_overlay.gd | 1 | game-developer-3 | step 5
@@ -1557,7 +1556,7 @@ module-cycle | game/pickups/find_look.gd | 1 | game-developer | step 2
 module-cycle | game/player/player.gd | 1 | game-developer | step 1
 module-cycle | game/run/card_levels.gd | 2 | game-developer | step 3
 module-cycle | game/run/cards/agile.gd | 1 | game-developer | step 3
-module-cycle | game/run/cards/crossings.gd | 2 | game-developer | step 3
+module-cycle | game/run/cards/crossings.gd | 1 | game-developer | step 3
 module-cycle | game/run/cards/heavy.gd | 1 | game-developer | step 3
 module-cycle | game/run/cards/neutral.gd | 1 | game-developer | step 3
 module-cycle | game/run/cards/psych.gd | 3 | game-developer | step 3
@@ -2201,5 +2200,5 @@ tick-reach | game/waves/wave_director.gd | 1 | game-developer | step 5
 tier-compare | game/audio/audio_director.gd | 2 | game-developer | step 5
 tier-compare | game/drum/module_levels.gd | 2 | game-developer | step 2
 tier-compare | game/run/run_log_choices.gd | 1 | game-developer | step 3
-tier-compare | game/run/upgrades.gd | 3 | game-developer | step 3
+tier-compare | game/run/upgrades.gd | 2 | game-developer | step 3
 tier-compare | game/ui/card_level.gd | 2 | game-developer-3 | step 5

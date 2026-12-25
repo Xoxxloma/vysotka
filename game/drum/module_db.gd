@@ -1,6 +1,7 @@
 ## The table of drum modules. Adding a module is adding a row
 ## to ROWS or PRESET_ROWS (a ModuleDef: everything about it in that row, its effect's script by path - "effect",
-## drum/effects/), a preset's numbers to PRESET_TUNING; or, at run time, give() it.
+## drum/effects/), a preset's numbers to PRESET_TUNING, its words to the strings table (ModuleDef.TEXTS); or, at run
+## time, give() it.
 ## Rules: docs/features/drum-brawl/design.md, sections 3.1, 4 and 8.10.
 class_name ModuleDb
 extends RefCounted
@@ -26,15 +27,6 @@ const TROPHY_COLOR := Color(0.82, 0.9, 1.0)
 const MARKS := preload("res://run/card_marks.gd")
 
 const CATEGORIES: Array[StringName] = [IMPACT, ELEMENTAL, BODY, MAD, RARE]
-const CATEGORY_TITLES: Dictionary[StringName, String] = {
-	IMPACT: "ударный",
-	ELEMENTAL: "стихийный",
-	BODY: "телесный",
-	MAD: "безумный",
-	RARE: "редкий",
-	PASSIVE: "пассивная",
-	TROPHY: "трофей",
-}
 
 ## The colour of a category: the rim and the letters of its chamber on the widget (the chamber itself is the
 ## hero's teal), the block of a module on the floor, its name on the install screen. Neutral colours only (art
@@ -52,85 +44,73 @@ const CATEGORY_COLORS: Dictionary[StringName, Color] = {
 ## Names: the catalog (docs/catalog.md, rules §8б.23) for the seven modules it
 ## has; the rest (ram, uppercut, stim, rage, rewind) only in the old drum. Each row a ModuleDef (from_row: its keys
 ## checked) - its style (§8яс, the catalog's «Стили»), its sound (§8яб.8), its aim (§8ящ), its place among the active
-## augments (§8б.8) and in the start's choice (§8л.10), its card's line (§8б.21) and its levels' knobs and numbers
+## augments (§8б.8) and in the start's choice (§8л.10), and its levels' knobs and numbers
 ## (§8б, drum/module_levels.gd, drum/module_lines.gd).
 const ROWS: Array[Dictionary] = [
 	{
-		"id": &"wave", "title": "Импульс Гарина", "short": "Импульс", "category": IMPACT,
+		"id": &"wave", "category": IMPACT,
 		"level_stun": true,
 		"strong": false, "handmade": false, "effect": "res://drum/effects/wave.gd",
-		"text": "Ранит и отбрасывает всех вокруг героя.",
-		"style": &"heavy", "augment": 1, "starts_open": true, "line": "Волна вокруг героя отбрасывает толпу.",
+		"style": &"heavy", "augment": 1, "starts_open": true,
 		"levels": [&"module/wave/radius", &"module/wave/stun"],
-		"numbers": ["Радиус %s м, урон %s.", [[&"module/wave/radius", ModuleDef.DECIMAL], [&"module/wave/damage", ModuleDef.DAMAGE]]],
-		"extras": [[3, "Попадание оглушает на %s с.", [[&"module/wave/stun", ModuleDef.DECIMAL]]]],
+		"numbers": {"radius": [&"module/wave/radius", ModuleDef.DECIMAL], "damage": [&"module/wave/damage", ModuleDef.DAMAGE]},
+		"extras": {3: {"stun": [&"module/wave/stun", ModuleDef.DECIMAL]}},
 	},
 	{
-		"id": &"ram", "title": "Таран", "category": IMPACT,
+		"id": &"ram", "category": IMPACT,
 		"cast_sound": &"ram_cast",
 		"strong": false, "handmade": true, "effect": "res://drum/effects/ram.gd",
-		"text": "Рывок по прицелу, герой неуязвим в полёте; ранит и разбрасывает всех на пути.",
 	},
 	{
-		"id": &"uppercut", "title": "Апперкот", "category": IMPACT,
+		"id": &"uppercut", "category": IMPACT,
 		"cast_sound": &"uppercut_cast",
 		"strong": true, "handmade": false, "effect": "res://drum/effects/uppercut.gd",
-		"text": "Подбрасывает врагов в дуге перед героем: они не действуют.",
 	},
 	{
-		"id": &"chain", "title": "Разрядник", "category": ELEMENTAL,
+		"id": &"chain", "category": ELEMENTAL,
 		"strong": false, "handmade": false, "guard": ModuleDef.GUARD_STOP, "guard_stun": true,
 		"effect": "res://drum/effects/chain.gd",
-		"text": "Бьёт ближайшего врага и перескакивает на следующего ближайшего.",
-		"style": &"shooter", "sound": &"bolt_shot", "augment": 4, "line": "Молния прыгает с врага на врага и оглушает каждого.",
+		"style": &"shooter", "sound": &"bolt_shot", "augment": 4,
 		"levels": [&"module/chain/targets"],
-		"numbers": ["До %s врагов, урон %s каждому.", [[&"module/chain/targets", ModuleDef.WHOLE], [&"module/chain/damage", ModuleDef.DAMAGE]]],
+		"numbers": {"targets": [&"module/chain/targets", ModuleDef.WHOLE], "damage": [&"module/chain/damage", ModuleDef.DAMAGE]},
 	},
 	{
-		"id": &"arson", "title": "Керогаз", "category": ELEMENTAL,
+		"id": &"arson", "category": ELEMENTAL,
 		"strong": false, "handmade": true, "guard": ModuleDef.GUARD_STOP, "effect": "res://drum/effects/arson.gd",
-		"text": "Огненная зона перед героем; героя не жжёт.",
 		"style": &"heavy", "sound": &"canister_shot", "thrown": true, "augment": 5,
-		"line": "Канистра в точку прицела: лужа огня, враги в ней догорают.",
 		"levels": [&"module/arson/sec", &"mod/canister_radius"],
-		"numbers": ["Лужа горит %s с, %s урона в секунду.", [[&"module/arson/sec", ModuleDef.DECIMAL], [&"module/arson/tick_damage", ModuleDef.PER_SECOND, &"module/arson/tick_sec"]]],
-		"extras": [[3, "Лужа шире: %s м.", [[&"mod/canister_radius", ModuleDef.DECIMAL]]]],
+		"numbers": {"sec": [&"module/arson/sec", ModuleDef.DECIMAL], "damage": [&"module/arson/tick_damage", ModuleDef.PER_SECOND, &"module/arson/tick_sec"]},
+		"extras": {3: {"radius": [&"mod/canister_radius", ModuleDef.DECIMAL]}},
 	},
 	{
-		"id": &"stim", "title": "Стимулятор", "category": BODY,
+		"id": &"stim", "category": BODY,
 		"cast_sound": &"stim_cast",
 		"strong": false, "handmade": false, "effect": "res://drum/effects/stim.gd",
-		"text": "Мгновенно лечит.",
 	},
 	{
-		"id": &"casing", "title": "Панцирь", "category": BODY,
+		"id": &"casing", "category": BODY,
 		"strong": false, "handmade": false, "effect": "res://drum/effects/casing.gd",
-		"text": "Поглощает следующие удары целиком.",
-		"sound": &"casing_shot", "augment": 6, "line": "Несколько следующих ударов по герою не проходят.",
+		"sound": &"casing_shot", "augment": 6,
 		"levels": [&"module/casing/hits", &"module/casing/push"],
-		"numbers": ["Ударов: %s.", [[&"module/casing/hits", ModuleDef.WHOLE]]],
-		"extras": [[3, "Поглощённый удар отбрасывает ударившего на %s м/с.", [[&"module/casing/push", ModuleDef.WHOLE]]]],
+		"numbers": {"hits": [&"module/casing/hits", ModuleDef.WHOLE]},
+		"extras": {3: {"push": [&"module/casing/push", ModuleDef.WHOLE]}},
 	},
 	{
-		"id": &"heartburst", "title": "Синтез Корчатова", "short": "Синтез", "category": MAD,
+		"id": &"heartburst", "category": MAD,
 		"strong": true, "handmade": true, "guard": ModuleDef.GUARD_HALF, "effect": "res://drum/effects/heartburst.gd",
-		"text": "Огромный взрыв вокруг героя; добавляет психоз.",
 		"style": &"psych", "thrown": true, "always_overclocked": true, "augment": 7, "starts_open": true,
-		"line": "Ядро в точке прицела 1,5 с стягивает врагов и взрывается. Всегда перепрошит: +10 психоза за выстрел.",
 		"levels": [&"mod/synth_radius"],
-		"numbers": ["Взрыв %s м, урон %s.", [[&"mod/synth_radius", ModuleDef.DECIMAL], [&"mod/synth_damage", ModuleDef.DAMAGE]]],
+		"numbers": {"radius": [&"mod/synth_radius", ModuleDef.DECIMAL], "damage": [&"mod/synth_damage", ModuleDef.DAMAGE]},
 	},
 	{
-		"id": &"rage", "title": "Ярость", "category": MAD,
+		"id": &"rage", "category": MAD,
 		"cast_sound": &"rage_cast",
 		"strong": true, "handmade": false, "effect": "res://drum/effects/rage.gd",
-		"text": "Удвоенный урон кулаков на несколько секунд; добавляет психоз.",
 	},
 	{
-		"id": &"rewind", "title": "Перемотка", "category": RARE,
+		"id": &"rewind", "category": RARE,
 		"cast_sound": &"rewind_cast",
 		"strong": true, "handmade": false, "effect": "res://drum/effects/rewind.gd",
-		"text": "Возвращает героя туда, где он был несколько секунд назад, со здоровьем того момента.",
 	},
 ]
 
@@ -138,76 +118,62 @@ const ROWS: Array[Dictionary] = [
 ## drum (ids(), the loot), but known to get_def() and has().
 const PRESET_ROWS: Array[Dictionary] = [
 	{
-		"id": &"lunge", "title": "Стриж", "category": IMPACT,
+		"id": &"lunge", "category": IMPACT,
 		"level_stun": true,
 		"strong": false, "handmade": false, "guard": ModuleDef.GUARD_HALF_STILL, "effect": "res://drum/effects/lunge.gd",
-		"text": "Герой пролетает 9 м по прицелу, неуязвим; полоса за ним взрывается — 30 каждому, в конце взрыв 30 в 2,5 м.",
 		"style": &"agile", "sound": &"lunge_shot", "directed": true, "augment": 2, "starts_open": true,
-		"line": "Герой пролетает 9 м по прицелу. Полоса за ним и место посадки взрываются.",
 		"levels": [&"module/lunge/stun"],
-		"numbers": ["Полоса — %s урона, взрыв — %s в %s м.", [[&"module/lunge/lane_damage", ModuleDef.DAMAGE], [&"module/lunge/splash_damage", ModuleDef.DAMAGE], [&"module/lunge/splash_radius", ModuleDef.DECIMAL]]],
-		"extras": [[3, "Попадание оглушает на %s с.", [[&"module/lunge/stun", ModuleDef.DECIMAL]]]],
+		"numbers": {"lane": [&"module/lunge/lane_damage", ModuleDef.DAMAGE], "blast": [&"module/lunge/splash_damage", ModuleDef.DAMAGE], "radius": [&"module/lunge/splash_radius", ModuleDef.DECIMAL]},
+		"extras": {3: {"stun": [&"module/lunge/stun", ModuleDef.DECIMAL]}},
 	},
 	{
-		"id": &"stun", "title": "Помеха", "category": ELEMENTAL,
+		"id": &"stun", "category": ELEMENTAL,
 		"strong": true, "handmade": false, "effect": "res://drum/effects/stun.gd", "guard_stun": true,
-		"text": "Конус по прицелу: все в нём оглушены, начатые атаки сорваны.",
 		"style": &"shooter", "sound": &"jam_shot", "directed": true, "augment": 3, "starts_open": true,
-		"line": "Конус по прицелу: все в нём оглушены, их замахи сорваны.",
 		"levels": [&"module/stun/cone_deg", &"module/stun/range", &"module/stun/seconds"],
-		"numbers": ["Конус %s°, %s м, оглушение %s с, урон %s.", [[&"module/stun/cone_deg", ModuleDef.WHOLE], [&"module/stun/range", ModuleDef.DECIMAL], [&"module/stun/seconds", ModuleDef.DECIMAL], [&"module/stun/damage", ModuleDef.DAMAGE]]],
+		"numbers": {"cone": [&"module/stun/cone_deg", ModuleDef.WHOLE], "range": [&"module/stun/range", ModuleDef.DECIMAL], "sec": [&"module/stun/seconds", ModuleDef.DECIMAL], "damage": [&"module/stun/damage", ModuleDef.DAMAGE]},
 	},
 	# Rules §8яо.1: the hero's grey projection at the aim (Decoy).
 	{
-		"id": &"decoy", "title": "Манекен", "category": BODY,
+		"id": &"decoy", "category": BODY,
 		"cast_sound": &"decoy_cast",
 		"strong": false, "handmade": false, "effect": "res://drum/effects/decoy.gd",
-		"text": "Серая проекция героя в точке прицела: 4 с враги в 8 м бьют её, а не героя.",
 		"style": &"agile", "thrown": true, "augment": 8,
-		"line": "Серая копия героя в точке прицела: враги в 8 м бьют её, пока она стоит.",
 		"levels": [&"decoy/sec", &"decoy/burst"],
-		"numbers": ["Стоит %s с.", [[&"decoy/sec", ModuleDef.DECIMAL]]],
-		"extras": [[3, "Уходя, бьёт %s в %s м.", [[&"decoy/burst", ModuleDef.WHOLE], [&"decoy/burst_radius", ModuleDef.DECIMAL]]]],
+		"numbers": {"sec": [&"decoy/sec", ModuleDef.DECIMAL]},
+		"extras": {3: {"damage": [&"decoy/burst", ModuleDef.WHOLE], "radius": [&"decoy/burst_radius", ModuleDef.DECIMAL]}},
 	},
 	# Rules §8яо.2: the world slower, the hero as ever (drum/slowtime.gd, WorldTime).
 	{
-		"id": &"slowtime", "title": "Четвёртое измерение", "short": "Измерение", "category": RARE,
+		"id": &"slowtime", "category": RARE,
 		"cast_sound": &"slowtime_cast",
 		"strong": true, "handmade": false, "effect": "res://drum/effects/slowtime.gd",
-		"text": "1 с всё вокруг медленнее на 80 %: враги, снаряды, лучи, опасности. Герой — как был; с боссом — вдвое короче.",
 		"augment": 9, "starts_open": true,
-		"line": "Всё вокруг ненадолго почти замирает, герой — нет. С боссом в комнате — вдвое короче.",
 		"levels": [&"slowtime/sec", &"slowtime/slow"],
-		"numbers": ["%s с, медленнее на %s.", [[&"slowtime/sec", ModuleDef.DECIMAL], [&"slowtime/slow", ModuleDef.PERCENT]]],
+		"numbers": {"sec": [&"slowtime/sec", ModuleDef.DECIMAL], "slow": [&"slowtime/slow", ModuleDef.PERCENT]},
 	},
 	# Rules §8яу.32: the long-range two (drum/effects/), amber - the technics' (reach_fx.gd).
 	{
-		"id": &"rail", "title": "Гиперболоид", "short": "Гиперболоид", "category": IMPACT,
+		"id": &"rail", "category": IMPACT,
 		"strong": false, "handmade": false, "effect": "res://drum/effects/rail.gd", "reach_look": true,
-		"text": "Луч по прицелу на 18 м сквозь всех и сквозь стены: 40 каждому на линии.",
 		"style": &"shooter", "sound": &"rail_shot", "directed": true, "augment": 10, "starts_open": true,
-		"line": "Луч по прицелу на 18 м бьёт всех на линии, сквозь стены.",
 		"levels": [&"module/rail/width"],
-		"numbers": ["Урон %s каждому, ширина %s м.", [[&"module/rail/damage", ModuleDef.DAMAGE], [&"module/rail/width", ModuleDef.DECIMAL]]],
+		"numbers": {"damage": [&"module/rail/damage", ModuleDef.DAMAGE], "width": [&"module/rail/width", ModuleDef.DECIMAL]},
 	},
 	{
-		"id": &"harpoon", "title": "Гарпун", "short": "Гарпун", "category": IMPACT,
+		"id": &"harpoon", "category": IMPACT,
 		"strong": false, "handmade": false, "effect": "res://drum/effects/harpoon.gd", "reach_look": true,
-		"text": "Крюк по прицелу до 14 м: первого врага на линии — 30 и к герою, оглушён 1,5 с; у героя — 15 и отброс всем в 2 м.",
 		"style": &"heavy", "sound": &"harpoon_shot", "directed": true, "augment": 11, "starts_open": true,
-		"line": "Крюк по прицелу до 14 м тянет врага к герою и оглушает. Всех рядом с ним бьёт и отбрасывает.",
 		"levels": [&"module/harpoon/splash", &"module/harpoon/hooks"],
-		"numbers": ["Первому %s, всем рядом %s.", [[&"module/harpoon/damage", ModuleDef.DAMAGE], [&"module/harpoon/splash", ModuleDef.DAMAGE]]],
-		"extras": [[3, "Тянет двух первых.", []]],
+		"numbers": {"damage": [&"module/harpoon/damage", ModuleDef.DAMAGE], "splash": [&"module/harpoon/splash", ModuleDef.DAMAGE]},
+		"extras": {3: {}},
 	},
 	# Rules §8яу.19: the fourth style's chamber, bought from the engineer (a screen's discharge, Shot.discharge).
 	{
-		"id": &"white_noise", "title": "Белый шум", "short": "Шум", "category": MAD,
+		"id": &"white_noise", "category": MAD,
 		"strong": false, "handmade": false, "effect": "res://drum/effects/white_noise.gd",
-		"text": "Разряд помех по каждому врагу на экране: 15; перепрошит всегда: +10 психоза.",
 		"style": &"psych", "always_overclocked": true, "augment": 12,
-		"line": "Бьёт каждого врага на экране. Всегда перепрошит: +10 психоза за выстрел.",
-		"numbers": ["Урон %s каждому.", [[&"mod/white_noise_damage", ModuleDef.DAMAGE]]],
+		"numbers": {"damage": [&"mod/white_noise_damage", ModuleDef.DAMAGE]},
 	},
 ]
 
@@ -264,112 +230,83 @@ const PRESET_KNOB_TRAITS: Dictionary[StringName, StringName] = {
 ## psychosis base as an ordinary module (§8б.6). Not in the loot pool (ids()). Each row a ModuleDef of the PASSIVE
 ## kind: its style, its levels' knobs and its card's numbers as the fired ones'.
 const PASSIVE_ROWS: Array[Dictionary] = [
-	{"id": &"kinetic", "title": "Кинетик", "short": "Кинетик",
-		"text": "Рывок оставляет ударную волну в точке старта.",
+	{"id": &"kinetic",
 		"style": &"agile", "levels": [&"aug/kinetic/radius", &"aug/kinetic/damage"],
-		"numbers": ["Волна %s м, урон %s.", [[&"aug/kinetic/radius", ModuleDef.DECIMAL], [&"aug/kinetic/damage", ModuleDef.WHOLE]]]},
-	{"id": &"nozzle", "title": "Сопло Кораблева", "short": "Сопло",
-		"text": "После рывка герой ненадолго бегает и бьёт быстрее.",
+		"numbers": {"radius": [&"aug/kinetic/radius", ModuleDef.DECIMAL], "damage": [&"aug/kinetic/damage", ModuleDef.WHOLE]}},
+	{"id": &"nozzle",
 		"style": &"agile", "levels": [&"aug/nozzle/boost", &"aug/nozzle/sec"],
-		"numbers": ["%s с, +%s.", [[&"aug/nozzle/sec", ModuleDef.DECIMAL], [&"aug/nozzle/boost", ModuleDef.PERCENT]]]},
-	{"id": &"chapaev", "title": "Чапаев", "short": "Чапаев",
-		"text": "Отброшенный враг сбивает тех, в кого врезался.",
+		"numbers": {"sec": [&"aug/nozzle/sec", ModuleDef.DECIMAL], "boost": [&"aug/nozzle/boost", ModuleDef.PERCENT]}},
+	{"id": &"chapaev",
 		"style": &"heavy", "levels": [&"aug/chapaev/damage", &"aug/chapaev/push"],
-		"numbers": ["Урон %s, отброс %s м/с.", [[&"aug/chapaev/damage", ModuleDef.WHOLE], [&"aug/chapaev/push", ModuleDef.WHOLE]]]},
-	{"id": &"utilizer", "title": "Утилизатор", "short": "Утилизатор",
-		"text": "Враг, отброшенный в опасность и погибший там, лечит героя.",
+		"numbers": {"damage": [&"aug/chapaev/damage", ModuleDef.WHOLE], "push": [&"aug/chapaev/push", ModuleDef.WHOLE]}},
+	{"id": &"utilizer",
 		"style": &"heavy", "levels": [&"aug/utilizer/heal", &"aug/utilizer/scrap"],
-		"numbers": ["Лечит %s.", [[&"aug/utilizer/heal", ModuleDef.WHOLE]]],
-		"extras": [[3, "И +%s лома.", [[&"aug/utilizer/scrap", ModuleDef.WHOLE]]]]},
-	{"id": &"neverov_break", "title": "Эффект Неверова", "short": "Неверов",
-		"text": "После перепрошитого выстрела несколько следующих ударов — двойной урон. Потом перерыв.",
+		"numbers": {"heal": [&"aug/utilizer/heal", ModuleDef.WHOLE]},
+		"extras": {3: {"scrap": [&"aug/utilizer/scrap", ModuleDef.WHOLE]}}},
+	{"id": &"neverov_break",
 		"style": &"psych", "levels": [&"aug/neverov_break/blows", &"aug/neverov_break/cooldown"],
-		"numbers": ["Ударов: %s, раз в %s с.", [[&"aug/neverov_break/blows", ModuleDef.WHOLE], [&"aug/neverov_break/cooldown", ModuleDef.DECIMAL]]]},
-	{"id": &"counter", "title": "Встречный", "short": "Встречный",
-		"text": "Рывок впритирку мимо врага в замахе оглушает его.",
+		"numbers": {"blows": [&"aug/neverov_break/blows", ModuleDef.WHOLE], "cooldown": [&"aug/neverov_break/cooldown", ModuleDef.DECIMAL]}},
+	{"id": &"counter",
 		"style": &"agile", "levels": [&"aug/counter/stun", &"aug/counter/pass", &"aug/counter/radius"],
-		"numbers": ["Оглушение %s с, впритирку — до %s м.", [[&"aug/counter/stun", ModuleDef.DECIMAL], [&"aug/counter/pass", ModuleDef.DECIMAL]]],
-		"extras": [[3, "Оглушены и все в %s м от него.", [[&"aug/counter/radius", ModuleDef.DECIMAL]]]]},
-	{"id": &"screen", "title": "Заслон", "short": "Заслон",
-		"text": "Щелчок вертушки ставит заслон: он гасит удар по герою.",
+		"numbers": {"stun": [&"aug/counter/stun", ModuleDef.DECIMAL], "pass": [&"aug/counter/pass", ModuleDef.DECIMAL]},
+		"extras": {3: {"radius": [&"aug/counter/radius", ModuleDef.DECIMAL]}}},
+	{"id": &"screen",
 		"levels": [&"aug/screen/push", &"aug/screen/hits"],
-		"numbers": ["Ударов: %s.", [[&"aug/screen/hits", ModuleDef.WHOLE]]],
-		"extras": [[2, "Ударивший отброшен на %s м/с.", [[&"aug/screen/push", ModuleDef.WHOLE]]]]},
-	{"id": &"five_year", "title": "Пятилетка", "short": "Пятилетка",
-		"text": "Удар врага о стену или о другого врага снимает время с перезарядки барабана.",
+		"numbers": {"hits": [&"aug/screen/hits", ModuleDef.WHOLE]},
+		"extras": {2: {"push": [&"aug/screen/push", ModuleDef.WHOLE]}}},
+	{"id": &"five_year",
 		"style": &"shooter", "levels": [&"aug/five_year/cut"],
-		"numbers": ["−%s с за удар, до %s с за действие.", [[&"aug/five_year/cut", ModuleDef.DECIMAL], [&"aug/five_year/most", ModuleDef.DECIMAL]]]},
+		"numbers": {"cut": [&"aug/five_year/cut", ModuleDef.DECIMAL], "most": [&"aug/five_year/most", ModuleDef.DECIMAL]}},
 	# Rules §8яо.3: Augments._on_hero_hit.
-	{"id": &"thorns", "title": "Колючка", "short": "Колючка",
-		"text": "Кто бьёт героя вблизи, получает часть урона обратно и отлетает.",
+	{"id": &"thorns",
 		"style": &"heavy", "levels": [&"thorns/share", &"thorns/push"],
-		"numbers": ["Назад %s, отброс %s м/с.", [[&"thorns/share", ModuleDef.PERCENT], [&"thorns/push", ModuleDef.WHOLE]]]},
+		"numbers": {"share": [&"thorns/share", ModuleDef.PERCENT], "push": [&"thorns/push", ModuleDef.WHOLE]}},
 	# Rules §8яс.11 (step 2: the shooter's, StyleCards' shooter.gd): offered at upgrade/styles_step 2 only
 	# (passive_ids); no icon of their own yet (the dial's letters), as the new cards' posters.
-	{"id": &"doubler", "title": "Дублёр", "short": "Дублёр", "step": 2,
-		"text": "Время от времени выстрел повторяется сам через 0,5 с, слабее.",
+	{"id": &"doubler", "step": 2,
 		"style": &"shooter", "levels": [&"doubler/every", &"doubler/scale"],
-		"numbers": ["Каждый %s-й выстрел, %s силы.", [[&"doubler/every", ModuleDef.WHOLE], [&"doubler/scale", ModuleDef.PERCENT]]]},
-	{"id": &"ricochet", "title": "Рикошет", "short": "Рикошет", "step": 2,
-		"text": "Выстрел, убивший врага, перескакивает на ближайшего соседа, слабее. Один раз.",
+		"numbers": {"every": [&"doubler/every", ModuleDef.WHOLE], "scale": [&"doubler/scale", ModuleDef.PERCENT]}},
+	{"id": &"ricochet", "step": 2,
 		"style": &"shooter", "levels": [&"ricochet/scale", &"ricochet/radius"],
-		"numbers": ["%s силы, до %s м.", [[&"ricochet/scale", ModuleDef.PERCENT], [&"ricochet/radius", ModuleDef.DECIMAL]]]},
+		"numbers": {"scale": [&"ricochet/scale", ModuleDef.PERCENT], "radius": [&"ricochet/radius", ModuleDef.DECIMAL]}},
 	# Rules §8яу.19: the fourth style's two (Augments), step 2 as its cards.
-	{"id": &"vent", "title": "Инжектор", "short": "Инжектор", "step": 2,
-		"text": "После укола ампулы герой не открыт, кобальт растёт меньше обычного.",
+	{"id": &"vent", "step": 2,
 		"style": &"psych", "levels": [&"aug/vent/floor", &"aug/vent/heal"],
-		"numbers": ["Кобальт от ампулы +%s.", [[&"aug/vent/floor", ModuleDef.WHOLE]]],
-		"extras": [[3, "Укол лечит %s.", [[&"aug/vent/heal", ModuleDef.WHOLE]]]]},
-	{"id": &"whisper", "title": "Обратная связь", "short": "Связь", "step": 2,
-		"text": "Каждый фантом, убитый героем, поднимает психоз.",
+		"numbers": {"floor": [&"aug/vent/floor", ModuleDef.WHOLE]},
+		"extras": {3: {"heal": [&"aug/vent/heal", ModuleDef.WHOLE]}}},
+	{"id": &"whisper", "step": 2,
 		"style": &"psych", "levels": [&"aug/whisper/psychosis", &"aug/whisper/burst"],
-		"numbers": ["+%s психоза.", [[&"aug/whisper/psychosis", ModuleDef.WHOLE]]],
-		"extras": [[3, "Фантом лопается: %s урона.", [[&"aug/whisper/burst", ModuleDef.WHOLE]]]]},
+		"numbers": {"psychosis": [&"aug/whisper/psychosis", ModuleDef.WHOLE]},
+		"extras": {3: {"damage": [&"aug/whisper/burst", ModuleDef.WHOLE]}}},
 ]
 
-## Rules §8щ, §8яф (§8яф.12-17, §8яф.14; §8яф.18: a fourth trophy a boss): the bosses' trophies (docs/catalog.md, its lines word for word) -
+## Rules §8щ, §8яф (§8яф.12-17, §8яф.14; §8яф.18: a fourth trophy a boss): the bosses' trophies (docs/catalog.md) -
 ## all passive (is_passive), each in its boss's slot of the drum outside the chambers (Drum.take_trophy), at
 ## work while it is there (Trophies); none fires, none misfires. Never in an elite's offer or the loot; a
 ## boss's four after its fall (trophies_of_tier: all four shown), one taken.
 ## "boss": whose - its id (BossDef.id; a tier's boss: TierDef.tier_boss).
 const TROPHY_ROWS: Array[Dictionary] = [
-	{"id": &"thermo_loop", "title": "Термоконтур", "short": "Термоконтур", "boss": &"trio",
-		"text": "Шанс крита +5%. Крит оставляет кипяток: 3 с лужа жжёт на 30% урона удара, поровну на всех в ней."},
-	{"id": &"ram_drive", "title": "Таран-привод", "short": "Таран-привод", "boss": &"trio",
-		"text": "Сильный удар бьёт шире, до 4 м: дальним — 50% урона, полный отброс. 5 с пол скользкий: отброс в 1,5 раза дальше."},
-	{"id": &"watch_code", "title": "Код вахты", "short": "Вахта", "boss": &"trio",
-		"text": "Каждый выстрел барабана зовёт жильца: 5 с он дерётся за героя."},
-	{"id": &"desync", "title": "Рассинхрон", "short": "Рассинхрон", "boss": &"trio",
-		"text": "Перепрошитый выстрел сбивает задетых врагов с такта: 6 с они получают на 25% больше урона."},
-	{"id": &"coupling", "title": "Сцепка", "short": "Сцепка", "boss": &"brigade",
-		"text": "Рывок сквозь врагов сцепляет их на 4 с: 25% урона по одному делится поровну на остальных."},
-	{"id": &"counter_plan", "title": "Встречный план", "short": "План", "boss": &"brigade",
-		"text": "Убийство выстрелом — +10% плана. На 100% выстрел бьёт вдвое, без перезарядки, и тратит 100%. Излишек копится."},
-	{"id": &"smoke_break", "title": "Перекур", "short": "Перекур", "boss": &"brigade",
-		"text": "После удара по герою: если за 4 с в 4 м вокруг не останется врагов, вернётся 25% урона. Только в бою."},
-	{"id": &"hot_shop", "title": "Горячий цех", "short": "Цех", "boss": &"brigade",
-		"text": "Убитый героем фантом швыряет раскалённую заготовку в ближайшего врага: 70 урона и отброс всем в 2 м."},
+	{"id": &"thermo_loop", "boss": &"trio"},
+	{"id": &"ram_drive", "boss": &"trio"},
+	{"id": &"watch_code", "boss": &"trio"},
+	{"id": &"desync", "boss": &"trio"},
+	{"id": &"coupling", "boss": &"brigade"},
+	{"id": &"counter_plan", "boss": &"brigade"},
+	{"id": &"smoke_break", "boss": &"brigade"},
+	{"id": &"hot_shop", "boss": &"brigade"},
 	# §8яф.22: the Kadrovik's trophies, a style's branch each.
-	{"id": &"flourish", "title": "Росчерк", "short": "Росчерк", "boss": &"kadrovik",
-		"text": "Ушёл рывком от удара — ударившему ответный росчерк: 60 урона и оглушение на 0,5 с."},
-	{"id": &"rubber_stamp", "title": "Штемпель", "short": "Штемпель", "boss": &"kadrovik",
-		"text": "Враг, впечатанный в стену или в другого врага, получает сверху печать: 40% урона удара всем на плите и оглушение на 0,5 с."},
-	{"id": &"penalty", "title": "Взыскание", "short": "Взыскание", "boss": &"kadrovik",
-		"text": "Каждое третье попадание выстрела по одному врагу бьёт вдвое."},
-	{"id": &"personal_file", "title": "Личное дело", "short": "Дело", "boss": &"kadrovik",
-		"text": "Каждые 10 психоза в бою — лист в дело. Срыв или укол ампулы бросает все листы во врагов: 80 урона каждый."},
+	{"id": &"flourish", "boss": &"kadrovik"},
+	{"id": &"rubber_stamp", "boss": &"kadrovik"},
+	{"id": &"penalty", "boss": &"kadrovik"},
+	{"id": &"personal_file", "boss": &"kadrovik"},
 	# §8яф.24: the Conductor's trophies, each its effect in a file of its own.
-	{"id": &"extra_arms", "title": "Лишние руки", "short": "Руки", "boss": &"conductor",
-		"text": "Крит кулаком — и рука из-за спины бьёт того же врага на 35% этого урона.",
+	{"id": &"extra_arms", "boss": &"conductor",
 		"effect": "res://drum/trophies/extra_arms.gd"},
-	{"id": &"kettledrums", "title": "Литавры", "short": "Литавры", "boss": &"conductor",
-		"text": "Через 0,6 с после сильного удара от места расходится кольцо: 80% урона поровну на всех в 5 м и отброс.",
+	{"id": &"kettledrums", "boss": &"conductor",
 		"effect": "res://drum/trophies/kettledrums.gd"},
-	{"id": &"mark", "title": "Метка", "short": "Метка", "boss": &"conductor",
-		"text": "Выстрел метит задетых на 3 с. По помеченным шанс крита выстрела и кулаков +25%.",
+	{"id": &"mark", "boss": &"conductor",
 		"effect": "res://drum/trophies/mark.gd"},
-	{"id": &"six_batons", "title": "Шесть палочек", "short": "Палочки", "boss": &"conductor",
-		"text": "Перепрошитый выстрел зажигает три палочки из шести: каждая даёт +4% урона, любой удар по тебе гасит все.",
+	{"id": &"six_batons", "boss": &"conductor",
 		"effect": "res://drum/trophies/six_batons.gd"},
 ]
 
@@ -575,7 +512,7 @@ static func levels_of(id: StringName) -> Array[StringName]:
 
 ## The category name shown to the player; empty for an unknown category.
 static func category_title(category: StringName) -> String:
-	return CATEGORY_TITLES.get(category, "")
+	return Strings.word(Strings.key_of(&"MODULE_CATEGORY", category))
 
 
 ## The colour of the module's category; white for an unknown module.

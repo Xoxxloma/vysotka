@@ -78,7 +78,7 @@ func setup(arena: Arena, count: int) -> void:
 ## The counter: try `index` of the tries.
 func set_try(index: int) -> void:
 	if counter != null:
-		counter.text = Strings.of(COUNTER_KEY) % [index, tries]
+		counter.text = Strings.world(COUNTER_KEY) % [index, tries]
 
 
 func _exit_tree() -> void:

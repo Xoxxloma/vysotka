@@ -63,8 +63,8 @@ func _creep(at: Vector3) -> Enemy:
 
 func test_the_fourth_style_and_its_marks() -> bool:
 	check(Styles.ORDER.has(Styles.PSYCH), "§8яу.17 the fourth style")
-	check_eq(Styles.NAMES[Styles.PSYCH], "Любитель хрома", "the author's name (task 50, «Имена стилей»)")
-	check_eq(Styles.NAMES[Styles.AGILE], "Проныра", "«Ловкач» is «Проныра» for the player")
+	check_eq(Styles.name_of(Styles.PSYCH), "Любитель хрома", "the author's name (task 50, «Имена стилей»)")
+	check_eq(Styles.name_of(Styles.AGILE), "Проныра", "«Ловкач» is «Проныра» for the player")
 	for id: StringName in [&"nobrakes", &"n7", &"overload", &"sweep", &"comedown", &"haze", &"numb", &"on_demand",
 			&"heartburst", &"white_noise", &"neverov_break", &"vent", &"whisper", &"konspekt"]:
 		check_eq(Styles.style_of(id), Styles.PSYCH, "§8яу.17 `%s` the fourth style's" % id)

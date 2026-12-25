@@ -29,7 +29,7 @@ static func shown() -> bool:
 static func top_tier() -> int:
 	var out := TOP_TIER
 	for id: StringName in MetaPerks.DEFS:
-		if bool(MetaPerks.DEFS[id][5]):
+		if bool(MetaPerks.DEFS[id][4]):
 			out = maxi(out, MetaPerks.opens_on(id))
 	return out
 

@@ -150,7 +150,7 @@ func test_through_the_run_log() -> bool:
 	await physics_frames(2)
 	var record: Dictionary = run_log.snapshot()
 	check_eq(str(record["header"].get("meta_preset", "")), "100", "36.1б the log's header: the meta's preset")
-	check_eq(int((record["header"].get("meta_bought", {}) as Dictionary).get("health", 0)), int(MetaPerks.DEFS[&"health"][3]), "and what is bought")
+	check_eq(int((record["header"].get("meta_bought", {}) as Dictionary).get("health", 0)), int(MetaPerks.DEFS[&"health"][2]), "and what is bought")
 	check((record["rooms"] as Array).size() == 1 and (record["rooms"][0] as Dictionary).has("psychosis_enter"), "36.1б a room's psychosis coming in")
 	director.run_ended.emit(director.summary())
 	var files := DirAccess.get_files_at(_dir)

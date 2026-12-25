@@ -174,7 +174,7 @@ class Mark:
 
 	## Its word (at the health bar, GameHud; over his head).
 	func text() -> String:
-		return Strings.of(STAMP_KEY)
+		return Strings.world(STAMP_KEY)
 
 	## Its interceptor: an enemy's blow from near him harder (never one another rule made
 	## true damage - its amount that rule's last word).

@@ -47,7 +47,6 @@ script = ExtResource("1_script")
 flash_mesh = NodePath("Visual/Mesh")
 visual = NodePath("Visual")
 body_radius = 0.35
-display_name = "Прыгун"
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)

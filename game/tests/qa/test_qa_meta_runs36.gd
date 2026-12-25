@@ -26,13 +26,13 @@ func test_the_presets_and_the_way_back() -> bool:
 	PRESETS.apply(100)
 	var full := true
 	for id: StringName in _sold():
-		full = full and MetaStore.steps(id) == int(MetaPerks.DEFS[id][3])
+		full = full and MetaStore.steps(id) == int(MetaPerks.DEFS[id][2])
 	check(full, "36.1a «Мета 100 %%»: every row at its steps: %s" % [MetaStore.all_steps()])
 	PRESETS.apply(50)
 	var total := 0
 	var dearest := 0
 	for id: StringName in _sold():
-		for step in range(1, int(MetaPerks.DEFS[id][3]) + 1):
+		for step in range(1, int(MetaPerks.DEFS[id][2]) + 1):
 			total += MetaPerks.price_of(id, step)
 			dearest = maxi(dearest, MetaPerks.price_of(id, step))
 	var paid := 0

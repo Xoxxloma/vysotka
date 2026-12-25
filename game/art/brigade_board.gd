@@ -85,7 +85,7 @@ func _ready() -> void:
 	if brigade != null:
 		_last_plan = brigade.plan
 		brigade.plan_changed.connect(_on_plan)
-		brigade.plan_done.connect(func() -> void: _say_text(Strings.of(DONE_TEXT), Weight.DONE, Brigade.PLAN_DONE_SHOWN, true))
+		brigade.plan_done.connect(func() -> void: _say_text(Strings.world(DONE_TEXT), Weight.DONE, Brigade.PLAN_DONE_SHOWN, true))
 		brigade.formation_started.connect(func(form: Brigade.Form) -> void: _say(FORM_SLOGANS.get(form, ""), Weight.SLOGAN))
 		brigade.break_started.connect(_on_break)
 		brigade.formation_torn.connect(func() -> void: _say_key(LINE_TORN, Weight.FAIL))
@@ -104,7 +104,7 @@ func _ready() -> void:
 ## The plan's text as the boss bar has it.
 func plan_text() -> String:
 	var percent := brigade.plan if brigade != null else 0.0
-	return Strings.of(PLAN_KEY) % roundi(clampf(percent, 0.0, 100.0))
+	return Strings.world(PLAN_KEY) % roundi(clampf(percent, 0.0, 100.0))
 
 
 ## What it shows now.
@@ -139,7 +139,7 @@ func _say_key(key: StringName, weight: Weight) -> void:
 ## `key`'s text on the arena's wall board: its full form, its lines
 ## joined by WALL_JOIN, its %d the share standing.
 static func wall_of(key: StringName, share: int = 100) -> String:
-	var text := Strings.of(key)
+	var text := Strings.world(key)
 	if text == String(key):
 		return ""
 	text = text.replace("\\n", WALL_JOIN).replace("\n", WALL_JOIN)
@@ -151,7 +151,7 @@ static func wall_of(key: StringName, share: int = 100) -> String:
 ## break); "" when they have neither.
 static func line_of(key: StringName) -> String:
 	for each: StringName in [StringName(String(key) + SHORT), key]:
-		var text := Strings.of(each)
+		var text := Strings.world(each)
 		if text != String(each):
 			return text.replace("\\n", "\n")
 	return ""
@@ -206,7 +206,7 @@ func _show() -> void:
 		return
 	label.visible = true
 	if _failed:
-		_put(Strings.of(FAIL_TEXT))
+		_put(Strings.world(FAIL_TEXT))
 	elif _moment_left > 0.0 and not _moment.is_empty():
 		_put(_moment)
 	else:

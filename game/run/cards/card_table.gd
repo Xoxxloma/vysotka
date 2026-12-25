@@ -1,17 +1,21 @@
 ## One table of the run's cards (rules §8б.13-16, §8яс.10-15; engineering §14 П5): its rows, its knobs and their
-## traits, the cards' lines and modifiers. A table is one file under run/cards/ (a style's, the neutral ones, the
+## traits, the numbers of the cards' lines and their modifiers. A table is one file under run/cards/ (a style's, the neutral ones, the
 ## crossings) and one entry of StyleCards' registry; the heirs give their data to _init and answer the hooks, the
 ## cards' readers (Upgrades, CardLevels, Styles) ask StyleCards, never a table by name.
 class_name CardTable
 extends RefCounted
 
-# A row: {id, title, style (Styles.HEAVY... or &"" neutral), text (the catalog's line till line() writes one)};
+# A row: {id, style (Styles.HEAVY... or &"" neutral)}, its words the strings table's (TEXTS);
 #   "catalog": n - a card of the first step (offered from upgrade/styles_step 1 on), its place in the catalog's
 #   order; "verb": true - its style's verb (open to 2 from the first run, CardLevels.cap); "cap": &"punch" / &"drum" -
 #   no level more once it gives its cap's whole (§8б.15, Upgrades.candidates); a crossing's "pair" [style, style]; a
 #   rung's "rung" true.
 # Knobs: TUNING at upgrade/power 1, a level's `<knob>_l2`, `<knob>_l3` (Upgrades.leveled); KNOB_TRAITS: a knob the
 #   power grows (Knob.CARD_*: the card says the game's number, Upgrades.powered); whole things (charges, blows) none.
+
+## A card's texts in the strings table, UPGRADE_<ID>_<part> (a teacher's perk's too): its TITLE, its LINE with its
+## numbers' names in it, its poster's SLOGAN.
+const TEXTS := &"UPGRADE"
 
 var _rows: Array[Dictionary] = []
 var _tuning: Dictionary[StringName, float] = {}
@@ -57,9 +61,14 @@ static func holds(taken: Dictionary, id: StringName) -> bool:
 	return level > 0
 
 
-## Card `id`'s line with its knobs read at the levels `at` (id -> level; Upgrades.leveled); "" - the row's text.
-func line(_id: StringName, _at: Dictionary) -> String:
-	return ""
+## Card `id`'s line with its knobs read at the levels `at` (id -> level; Upgrades.leveled).
+func line(id: StringName, at: Dictionary) -> String:
+	return Strings.fill(Strings.key_of(TEXTS, id, "LINE"), _numbers(id, at))
+
+
+## The numbers in card `id`'s line, name -> number, at the levels `at`; {} - none.
+func _numbers(_id: StringName, _at: Dictionary) -> Dictionary:
+	return {}
 
 
 ## The modifiers of its cards in `taken` (id -> level, the levels the knobs are read at), each through `add`

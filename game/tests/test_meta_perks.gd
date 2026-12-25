@@ -110,7 +110,7 @@ func test_the_rows_of_the_three() -> bool:
 	check_eq((engineer[4] as Dictionary)["line"], "перезарядка барабана −0,6 с", "«Взвод» 1: −0,6 с")
 	var teacher := MetaPerks.rows(MetaPerks.TEACHER)
 	check_eq([(teacher[0] as Dictionary)["id"], (teacher[0] as Dictionary)["steps"]], [&"notebook", 5], "the notebook: five pages in all")
-	check_eq(MetaPerks.TALK_LINE[MetaPerks.TEACHER], "тетрадь", "the teacher's talk: «тетрадь»")
+	check_eq(Strings.of(Strings.key_of(&"SHOP_TALK", MetaPerks.TEACHER)), "тетрадь", "the teacher's talk: «тетрадь»")
 	return true
 
 

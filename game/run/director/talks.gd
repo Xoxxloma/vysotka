@@ -102,7 +102,7 @@ func tell_house() -> void:
 	# §8ц.8: on its plate - at the shelter's door; with no shelter, over room 1.
 	if not house_plate_seen:
 		_light_plate()
-	var lines := house_lines()
+	var lines := _house_said(Strings.world)
 	if lines.is_empty():
 		return
 	var arena := port.arena()
@@ -125,13 +125,18 @@ func house_guard() -> StringName:
 
 ## §8ц.4: the summary's lines of the run's answers; one whose line is not written is silent.
 func house_lines() -> Array[String]:
+	return _house_said(Strings.of)
+
+
+## The same by `read`: Strings.of the screen's, Strings.world the boards'.
+func _house_said(read: Callable) -> Array[String]:
 	var out: Array[String] = []
 	if port.live.run == null:
 		return out
 	for answer in port.live.run.house_answers:
 		var line: StringName = answer["line"]
 		if Strings.known(line):
-			out.append(Strings.of(line))
+			out.append(read.call(line))
 	return out
 
 
@@ -240,8 +245,8 @@ func close_favourite(doors: Array[Door], kinds: Array[StringName]) -> void:
 	run.house_closed[run.level] = true
 	var index := kinds.find(path)
 	if index >= 0 and index < doors.size():
-		doors[index].lock(path, HouseMemory.closed_sign(path, run.level))
-	var line := Strings.of(HouseMemory.path_line(path, run.level))
+		doors[index].lock(path, HouseMemory.closed_sign(path, run.level), HouseMemory.closed_sign(path, run.level, Strings.world))
+	var line := Strings.world(HouseMemory.path_line(path, run.level))
 	var arena := port.arena()
 	for board in get_tree().get_nodes_in_group(LedBoard.GROUP):
 		if arena.is_ancestor_of(board) and board is LedBoard:
@@ -330,7 +335,7 @@ func open_hall() -> void:
 	if port.live.state != LIVE.State.HALL:
 		return
 	for door in port.arena().get_doors():
-		door.open(Door.KIND_NEXT, Strings.of(port.next_label))
+		door.open(Door.KIND_NEXT, Strings.of(port.next_label), &"", Strings.world(port.next_label))
 
 
 ## The three in the basement (rules §8и): the teacher, the engineer, the doctor.
@@ -377,7 +382,7 @@ func _place_allies() -> void:
 ## with the archive's unread), E opens the screen.
 func refresh_offers() -> void:
 	for ally in get_allies():
-		var line := Strings.of(OFFER_META) % [MetaPerks.TALK_LINE.get(ally.who, ""), MetaStore.scrap()]
+		var line := Strings.of(OFFER_META) % [Strings.word(Strings.key_of(&"SHOP_TALK", ally.who)), MetaStore.scrap()]
 		# Rules §8ч.3: the teacher's - «E — тетрадь · лом N · новое K».
 		if ally.who == BasementAlly.TEACHER and not Archive.new_line().is_empty():
 			line += " · " + Archive.new_line()

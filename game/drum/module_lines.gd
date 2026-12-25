@@ -1,5 +1,5 @@
-## An augment's card line at its level: ModuleDb's words with that level's numbers from the knobs (its row's
-## `numbers` and `extras`, ModuleDef: the number's kind; ModuleLevels: the key's own at 1, `_l2`/`_l3` above). The
+## An augment's card line at its level: ModuleDb's words with that level's numbers from the knobs (its texts NUM and
+## LEVEL<n> with its row's `numbers` and `extras`, ModuleDef; ModuleLevels: the key's own at 1, `_l2`/`_l3` above). The
 ## same words at every level, so a rise reads as a change (ui/card_level.gd rise_line). No class_name: preload it (augment_line, card_level).
 extends RefCounted
 
@@ -34,38 +34,37 @@ static func card_level(card: Dictionary, drum: Drum, id: StringName) -> void:
 ## `words` (ModuleDb's line of `id`) with `level`'s numbers (`level` 0: the words alone).
 static func line(id: StringName, words: String, level: int) -> String:
 	var def := ModuleDb.get_def(id)
-	var out := words
 	if level <= 0 or def == null or def.numbers.is_empty():
-		return out
-	out += " " + _say(id, def.numbers[0], def.numbers[1], level)
-	for extra: Array in def.extras:
-		if level >= int(extra[0]):
-			out += " " + _say(id, extra[1], extra[2], level)
-	return out
-
-
-static func _say(id: StringName, words: String, numbers: Array, level: int) -> String:
-	if numbers.is_empty():
 		return words
-	var values := []
-	for spec: Array in numbers:
-		values.append(_number(id, spec, level))
-	return words % values
+	var out := PackedStringArray([words, _say(def, "NUM", def.numbers, level)])
+	for from: int in def.extras:
+		if level >= from:
+			out.append(_say(def, "LEVEL%d" % from, def.extras[from] as Dictionary, level))
+	return Strings.sentences(out)
 
 
-static func _number(id: StringName, spec: Array, level: int) -> String:
+## `def`'s text `part` with `numbers` (name -> [key, kind(, key2)]) at `level`.
+static func _say(def: ModuleDef, part: String, numbers: Dictionary, level: int) -> String:
+	var values := {}
+	for name: String in numbers:
+		values[name] = _number(def.id, numbers[name] as Array, level)
+	return Strings.fill(def.text_key(part), values)
+
+
+## A number of a card as its kind writes it: whole ones whole, metres and seconds by the hundredths (a level's 1.25 s
+## must not read 1.3).
+static func _number(id: StringName, spec: Array, level: int) -> float:
 	var value := value_at(spec[0], level)
-	var kind := StringName(spec[1])
-	if kind == ModuleDef.WHOLE:
-		return str(roundi(value))
-	if kind == ModuleDef.PERCENT:
-		return "%d%%" % roundi(value * 100.0)
-	if kind == ModuleDef.DAMAGE:
-		return str(roundi(value * damage_factor(id, level)))
-	if kind == ModuleDef.PER_SECOND:
-		return str(roundi(value / maxf(value_at(spec[2], level), 0.01) * damage_factor(id, level)))
-	# Hundredths kept: a level's 1.25 s must not read 1.3 (Strings.decimal writes «1,25»).
-	return Strings.decimal(snappedf(value, 0.01))
+	match StringName(spec[1]):
+		ModuleDef.WHOLE:
+			return roundf(value)
+		ModuleDef.PERCENT:
+			return roundf(value * 100.0)
+		ModuleDef.DAMAGE:
+			return roundf(value * damage_factor(id, level))
+		ModuleDef.PER_SECOND:
+			return roundf(value / maxf(value_at(spec[2], level), 0.01) * damage_factor(id, level))
+	return snappedf(value, 0.01)
 
 
 ## Knob `key` at `level`: its own number (no modifier) at 1, its `_l2`/`_l3` above.

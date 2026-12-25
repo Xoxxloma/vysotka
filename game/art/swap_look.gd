@@ -169,10 +169,10 @@ static func slogans_of(file: String) -> Array[String]:
 	var out: Array[String] = []
 	for n in range(1, SLOGANS_MAX + 1):
 		var key := SLOGAN_KEY % [stem.to_upper(), n]
-		var text := TranslationServer.translate(key)
+		var text := Strings.world(key)
 		if text == key:
 			break
-		out.append(String(text).replace("\\n", "\n"))
+		out.append(text.replace("\\n", "\n"))
 	return out
 
 

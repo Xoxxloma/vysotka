@@ -77,8 +77,6 @@ func test_the_cards_lines_at_both_powers() -> bool:
 		for id: StringName in LINES:
 			var expected: String = LINES[id][0 if power > 1.0 else 1]
 			check_eq(Upgrades.line(id), expected, "§8яс.11 «%s» at power %s: the catalog's line" % [StyleCards.title(id), power])
-			if power > 1.0:
-				check_eq(Upgrades.line(id), str(StyleCards.row(id).get("text", "")), "and its row's text")
 		Tuning.remove_modifiers(SOURCE)
 	check(StyleCards.is_rung(&"heavy_hand") and StyleCards.style_of(&"heavy_hand") == Styles.HEAVY, "«Тяжёлая рука» the heavyweight's rung")
 	for id: StringName in [&"torsion", &"hammer", &"payback", &"tumbler"]:

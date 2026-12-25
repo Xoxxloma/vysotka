@@ -272,11 +272,11 @@ func _hologram_material(layer: float) -> ShaderMaterial:
 	return made
 
 
-## Its slogans in the language now, two lines each.
+## Its slogans, two lines each (a hologram of the house: Russian in every language).
 static func slogans() -> Array[String]:
 	var out: Array[String] = []
 	for key: StringName in SLOGANS:
-		out.append(Strings.of(key))
+		out.append(Strings.world(key))
 	return out
 
 
@@ -343,7 +343,7 @@ func _build_slogan() -> void:
 	slogan = Node3D.new()
 	slogan.name = "Slogan"
 	_slogan_at = _rng.randi_range(0, _slogans.size() - 1)
-	_text = slogan_mesh(Strings.of(_slogans[_slogan_at]))
+	_text = slogan_mesh(Strings.world(_slogans[_slogan_at]))
 	# In his plane, leaned back to the camera, its foot over the projector, facing +Z (and up).
 	slogan.position = Vector3(0.0, PROJECTOR_HEIGHT + SLOGAN_OVER_PROJECTOR + slogan_height() * 0.5, 0.0)
 	slogan.rotation.x = -deg_to_rad(SLOGAN_LEAN_DEG)
@@ -492,7 +492,7 @@ func _next_gesture(blend: bool = true) -> void:
 ## product but the glasses in the slogan's place: its foot (the worst of its turn) on the slogan's foot.
 func _build_product(kind: String) -> void:
 	var brand := BRAND if kind == HoloAds.GLASSES else StringName(HoloAds.of(ad_id)["brand"])
-	glasses = PRODUCT.build(kind, Strings.of(brand), _hologram_material)
+	glasses = PRODUCT.build(kind, Strings.world(brand), _hologram_material)
 	glasses.position = Vector3(0.0, feet_height() + HERO_HEIGHT * FIGURE_SCALE * GLASSES_UP, 0.0)
 	glasses.visible = false
 	projection.add_child(glasses)
@@ -612,7 +612,7 @@ func is_rippling() -> bool:
 
 
 func _tick_slogan(_delta: float, glitch: int) -> void:
-	var shown: String = Strings.of(_slogans[_slogan_at])
+	var shown: String = Strings.world(_slogans[_slogan_at])
 	var torn := false
 	# 70+: torn on its glitch, the same signs while it lasts.
 	if glitch >= 2 and _glitch_left > 0.0:

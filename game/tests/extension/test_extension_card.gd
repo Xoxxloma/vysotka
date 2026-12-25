@@ -1,7 +1,8 @@
 ## Extension probe «a new card» (docs/tasks/112_target_plan.md §1.3; docs/engineering.md §14 П2, П5, П8): a stand-in
 ## card is offered, taken and levelled through the extension point alone. Green means, with no file of the game edited:
-## 1. the card is one row of its style (title, style, line, its knobs' modifiers by level), added at run time through
-##    the cards' registry's own entry and taken out after; a knob it grows by level carries a Knob.CARD_* trait, no list
+## 1. the card is one row of its style (its style, its line's numbers, its knobs' modifiers by level), added at run time
+##    through the cards' registry's own entry and taken out after, and its words two rows of the strings table by its
+##    id (UPGRADE_<ID>_TITLE and _LINE); a knob it grows by level carries a Knob.CARD_* trait, no list
 ##    of names in the cards' levels;
 ## 2. on the game's defaults a room's choice of cards may offer it; taken, the run holds it (RunState: run.has_card(),
 ##    its level), its modifiers lie on its knobs (Tuning) and come off when the run ends; taken again, the level's;
@@ -14,10 +15,15 @@ const TABLE := preload("res://tests/extension/probe_card_table.gd")
 const RULE := preload("res://tests/extension/probe_card_rule.gd")
 const CARD := TABLE.ID
 const SOURCE := &"test_extension_card"
+const WORDS: Dictionary[StringName, String] = {
+	&"UPGRADE_PROBE_CARD_TITLE": "Пробная карта", &"UPGRADE_PROBE_CARD_LINE": "Шанс крита +{share}%.",
+}
+const Words := preload("res://tests/stubs/words.gd")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _table: CardTable
+var _words := Words.new()
 var _director: RunDirector
 
 
@@ -26,6 +32,7 @@ func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	if _table != null:
 		StyleCards.register_table(_table, false)
+	_words.drop()
 	super()
 
 
@@ -60,11 +67,12 @@ func _take(id: StringName) -> bool:
 
 
 func test_a_new_card_is_offered_taken_and_levelled_by_its_row() -> bool:
+	_words.put(WORDS)
 	_table = TABLE.new()
 	StyleCards.register_table(_table)
 	# 1. One row of its style, its knob's trait, its line by level - through the registry alone.
 	check(StyleCards.has(CARD), "the registry holds the stand-in card")
-	check_eq(Upgrades.title_of(CARD), "Пробная карта", "its title from its row")
+	check_eq(Upgrades.title_of(CARD), "Пробная карта", "its title by its id")
 	check_eq(Styles.style_of(CARD), Styles.AGILE, "its style from its row")
 	check_eq(StyleCards.trait_of(TABLE.KEY), Knob.CARD_ADD, "its knob grows with the power by its trait")
 	check(Upgrades.LEVELS.has_levels(CARD), "a card with levels, no list names it")

@@ -356,7 +356,7 @@ static func go_dark(arena: Node, seconds: float) -> Node:
 	dark.bands = root.get_meta(BANDS_META, [])
 	dark.seconds = maxf(seconds, 0.1)
 	dark.board = board_of(arena)
-	var text := Strings.of(ORDER_KEY)
+	var text := Strings.world(ORDER_KEY)
 	var first := text.find(" ")
 	dark.line = text.substr(0, (first if first > 0 else text.length()) + ORDER_CUT)
 	for slit in root.find_children("SpireSlit*", "MeshInstance3D", false, false):

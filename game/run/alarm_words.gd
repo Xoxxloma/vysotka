@@ -10,27 +10,29 @@ const DOOR_ROW := 2
 
 
 ## `change` as the boss's room's boards say it: the first tier's first win, a level risen; "" nothing - a fall is the
-## door's (fallen()), another boss's first win changes nothing he meets.
-static func of_change(change: AlarmChange) -> String:
+## door's (fallen()), another boss's first win changes nothing he meets. `read` - how: Strings.world on the boards, the
+## screen's plate Strings.of.
+static func of_change(change: AlarmChange, read: Callable = Strings.of) -> String:
 	if not ALARM.known():
 		return ""
 	match change.cause:
 		AlarmChange.Cause.FIRST_WIN:
-			return Strings.of(&"ALARM_FIRST_WIN") if Tiers.def(change.tier).base else ""
+			return read.call(&"ALARM_FIRST_WIN") if Tiers.def(change.tier).base else ""
 		AlarmChange.Cause.RISE:
-			return _risen(change)
+			return _risen(change, read)
 		AlarmChange.Cause.FALL:
 			return ""
 	return ""
 
 
 ## The whole alarm by its own line, the first level by its; the levels between (`alarm/cap` over 2) as the door does.
-static func _risen(change: AlarmChange) -> String:
-	if change.now >= ALARM.cap():
-		return Strings.of(&"ALARM_UP_2") % change.tier
-	if change.now == 1:
-		return Strings.of(&"ALARM_UP_1") % change.tier
-	return Strings.of(&"ALARM_DOOR") % [change.tier, change.now, ALARM.cap()]
+static func _risen(change: AlarmChange, read: Callable) -> String:
+	var whole := change.now >= ALARM.cap()
+	if whole or change.now == 1:
+		var line: String = read.call(&"ALARM_UP_2" if whole else &"ALARM_UP_1")
+		return line % change.tier
+	var level: String = read.call(&"ALARM_DOOR")
+	return level % [change.tier, change.now, ALARM.cap()]
 
 
 ## The levels lost and not told yet, a line each; none for `run` that does not count (its levels are not the save's).
@@ -73,7 +75,7 @@ static func in_room(alarm: TierAlarm, room: int) -> String:
 	if alarm.level <= 0 or not ALARM.known():
 		return ""
 	var keys := LedBoard.numbered("ALARM_ROOM_%d")
-	return "" if keys.is_empty() else Strings.of(keys[posmod(room - 1, keys.size())])
+	return "" if keys.is_empty() else Strings.world(keys[posmod(room - 1, keys.size())])
 
 
 ## The save's alarms after a run: each one's level and the wins to the next.

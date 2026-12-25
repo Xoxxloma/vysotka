@@ -94,7 +94,7 @@ static func all_slogans() -> Array[String]:
 	var out: Array[String] = []
 	for ad in all():
 		for key in slogan_keys(String(ad["id"])):
-			out.append(Strings.of(key))
+			out.append(Strings.world(key))
 	return out
 
 

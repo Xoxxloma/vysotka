@@ -149,7 +149,7 @@ func open_door(doors: Array[Door]) -> void:
 	var door := doors[1]
 	if not door.entered.is_connected(port.on_door_entered):
 		door.entered.connect(port.on_door_entered)
-	door.open(KIND_DOOR, Strings.of(DOOR_KEY), SIGN)
+	door.open(KIND_DOOR, Strings.of(DOOR_KEY), SIGN, Strings.world(DOOR_KEY))
 	_log({"step": "door", "easter": String(easter)})
 
 
@@ -245,7 +245,7 @@ func _start_zone() -> void:
 	for door in arena.get_doors():
 		if not door.entered.is_connected(port.on_door_entered):
 			door.entered.connect(port.on_door_entered)
-		door.open(KIND_OUT, Strings.of(OUT_KEY), Door.KIND_NEXT)
+		door.open(KIND_OUT, Strings.of(OUT_KEY), Door.KIND_NEXT, Strings.world(OUT_KEY))
 	Events.caption_requested.emit(Strings.hint(HINT_KEY, Settings.is_gamepad()), Events.CAPTION_INFO)
 	port.update_drum()
 

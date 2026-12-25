@@ -72,8 +72,8 @@ static func boss_lines() -> Array[String]:
 
 ## The boss's lines as the hero fights now (rules §8в.4): `text` (Strings.of(BOSS_SIGN) or a
 ## line of it) with «отбрось» for «швырни» when the strike has the grab's button.
-static func boss_text(text: String) -> String:
-	return text.replace(Strings.of(CONCIERGE_GRAB), Strings.of(CONCIERGE_STRIKE))
+static func boss_text(text: String, read: Callable = Strings.of) -> String:
+	return text.replace(read.call(CONCIERGE_GRAB), read.call(CONCIERGE_STRIKE))
 
 
 ## Mean lengths, s (rules §8а.2): only the fighting types count toward the run's length.
@@ -293,7 +293,7 @@ func plan_fork(after: int, paths: Array[StringName], rng: RandomNumberGenerator,
 
 
 ## The hint over the way out of `edit`'s path (plan_fork); on tier 2 its path's.
-static func hint_8b(edit: Dictionary, tier: int = 1) -> String:
+static func hint_8b(edit: Dictionary, tier: int = 1, read: Callable = Strings.of) -> String:
 	var key := &""
 	match edit.get("path", &""):
 		Tiers.STAIRS:
@@ -305,7 +305,7 @@ static func hint_8b(edit: Dictionary, tier: int = 1) -> String:
 				key = HINT_FLATS_NOTHING
 			else:
 				key = HINT_FLATS_AUGMENT if edit.get("augment", false) else HINT_FLATS_UPGRADE
-	return Strings.of(route_key(key, tier)) if key != &"" else ""
+	return read.call(route_key(key, tier)) if key != &"" else ""
 
 
 ## Does `edit` (plan_fork) to the rooms: the plan of the tier changes from the fork on.

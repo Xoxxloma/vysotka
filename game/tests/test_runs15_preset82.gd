@@ -78,10 +78,10 @@ func test_the_list() -> bool:
 	var seen: Dictionary[StringName, int] = {}
 	var last_tier := 1
 	for id: StringName in META_PRESETS.RUNS_15:
-		check(MetaPerks.DEFS.has(id) and bool(MetaPerks.DEFS[id][5]), "«%s» a row made" % id)
+		check(MetaPerks.DEFS.has(id) and bool(MetaPerks.DEFS[id][4]), "«%s» a row made" % id)
 		var step := int(seen.get(id, 0)) + 1
 		seen[id] = step
-		check(step <= int(MetaPerks.DEFS[id][3]), "«%s» %d: a step sold now" % [id, step])
+		check(step <= int(MetaPerks.DEFS[id][2]), "«%s» %d: a step sold now" % [id, step])
 		total += MetaPerks.price_of(id, step)
 		var tier := MetaPerks.opens_on(id)
 		check(tier <= TIER_SEEN, "«%s»: tier %d, open to a winner of the Trio and the Brigade" % [id, tier])

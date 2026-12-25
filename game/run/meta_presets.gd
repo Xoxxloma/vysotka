@@ -194,9 +194,9 @@ static func _all_steps() -> Array:
 	var all: Array = []
 	for id in order:
 		var def: Array = MetaPerks.DEFS[id]
-		if not bool(def[5]):
+		if not bool(def[4]):
 			continue
-		for step in range(1, int(def[3]) + 1):
+		for step in range(1, int(def[2]) + 1):
 			all.append([String(id), step, MetaPerks.price_of(id, step), MetaPerks.opens_on(id), order.find(id)])
 	all.sort_custom(func(a: Array, b: Array) -> bool:
 		if a[3] != b[3]:

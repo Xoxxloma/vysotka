@@ -14,11 +14,9 @@ const ALARM_NOTE := preload("res://ui/alarm_note.gd")
 const SHOW_SEC := 6.0
 const LOCK_SEC := 1.0
 const LAYER := 40
-const LINE_KEY := "SUMMARY_LINE"
-const LINE := "Ярус %d · комнат %d · лом +%d · психоз %d"
+const LINE_KEY := &"SUMMARY_LINE"
 ## Rules §8с.8: the line of a tier with a name (SUMMARY_LINE_NAMED).
-const NAMED_KEY := "SUMMARY_LINE_NAMED"
-const NAMED := "Ярус %d · %s · комнат %d · лом +%d · психоз %d"
+const NAMED_KEY := &"SUMMARY_LINE_NAMED"
 const CLOSE_ACTIONS: Array[StringName] = [&"interact", &"punch", &"pause"]
 ## §8яж: its last line, how to shut it (the key by the device).
 const CLOSE_KEY := &"STATS_CLOSE"
@@ -134,16 +132,10 @@ func _rule() -> ColorRect:
 
 ## The line of `summary` (RunDirector.summary()).
 static func line_of(summary: RunSummary) -> String:
-	var text := String(TranslationServer.translate(LINE_KEY))
-	if text == LINE_KEY or text.is_empty():
-		text = LINE
 	# Rules §8с.8: a tier with a name - «Ярус 2 · Цеха · комнат N ...» (tier 1 has none).
 	if Tiers.def(summary.tier).name_key != &"" and not summary.tier_name.is_empty():
-		var named := String(TranslationServer.translate(NAMED_KEY))
-		if named.is_empty() or named == String(NAMED_KEY):
-			named = NAMED
-		return named % [summary.level, summary.tier_name, summary.rooms_done, summary.scrap, roundi(summary.psychosis)]
-	return text % [summary.level, summary.rooms_done, summary.scrap, roundi(summary.psychosis)]
+		return Strings.of(NAMED_KEY) % [summary.level, summary.tier_name, summary.rooms_done, summary.scrap, roundi(summary.psychosis)]
+	return Strings.of(LINE_KEY) % [summary.level, summary.rooms_done, summary.scrap, roundi(summary.psychosis)]
 
 
 ## `line` cut into its place and its tiles - [place, [[word, number], ...]]:

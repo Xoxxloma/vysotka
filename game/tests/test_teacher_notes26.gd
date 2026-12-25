@@ -16,7 +16,7 @@ func test_every_task_has_its_note_and_its_page() -> bool:
 		var page: Dictionary = lore[index]
 		check_eq(String(page["title"]), Strings.of(StringName("LORE_%s_TITLE" % upper)), "%s: its page's title" % id)
 		check_eq(String(page["text"]), Strings.of(StringName("LORE_%s_TEXT" % upper)), "%s: its page's words" % id)
-		check(String(page["text"]) != TeacherTasks.LORE_STUB and not String(page["title"]).begins_with("Страница:"), "%s: no stand-in" % id)
+		check(not String(page["text"]).is_empty() and not String(page["text"]).begins_with("LORE_"), "%s: the page is written" % id)
 	return true
 
 
@@ -37,7 +37,7 @@ func test_the_note_over_the_task_in_his_notebook() -> bool:
 	var seen := row.find_child("Observation", true, false) as Label
 	var words := row.find_child("Text", true, false) as Label
 	check(seen != null and seen.text == TeacherTasks.note_of(id), "his observation in the row")
-	check(words != null and words.text == TeacherTasks.task(id)["text"], "the task's words kept")
+	check(words != null and words.text == TeacherTasks.text_of(id), "the task's words kept")
 	if seen != null and words != null:
 		check(seen.is_visible_in_tree() and seen.get_global_rect().end.y <= words.get_global_rect().position.y + 1.0, "over the task: %s, %s" % [seen.get_global_rect(), words.get_global_rect()])
 	# An active task's only - the notebook fits the screen as written.

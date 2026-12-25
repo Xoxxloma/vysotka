@@ -154,7 +154,7 @@ func test_the_level_under_a_card_s_name() -> bool:
 	var rise := add_node(CardChoiceScreen.card_view(_upgrade(&"karepin", 2, 1), 0)) as Button
 	var line := (rise.find_child("Line", true, false) as Label).text
 	check(line.contains("88") and line.contains("→"), "a rise's line: «было → станет»: %s" % line)
-	var perk := add_node(CardChoiceScreen.card_view(Upgrades.card(null, TeacherTasks.PERKS.keys()[0]), 0)) as Button
+	var perk := add_node(CardChoiceScreen.card_view(Upgrades.card(null, TeacherTasks.PERKS[0]), 0)) as Button
 	check(perk.find_child("Level", true, false) == null, "a teacher's perk: no level")
 	var augment := _augment(&"chain", false)
 	augment["level"] = 2

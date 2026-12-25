@@ -1,0 +1,25 @@
+# docs/engineering.md §13: the game's files whose strings may be Russian - «path (or folder/) | why». Everything the
+# player reads is a row of game/text/strings.csv; a file here holds letters as shapes, a stamp's own word or a tool's.
+
+game/art_test/ | the art check's screen, no player sees it
+game/range.gd | the drill hall of the developers
+game/player/dash_check.gd | F1: the dash's self-test, its report
+game/ui/debug_hud.gd | F1
+game/ui/debug_hud_keys.gd | F1
+game/run/meta_unlock.gd | F1: the name of its button
+game/run/meta_presets.gd | F1 and the run log: the names of the shop's presets
+game/ui/run_overlay.gd | the playtest build's mark of a run without a label
+game/art/led_board.gd | the board's glyphs, a dot matrix a letter
+game/art/neon_look.gd | the neon's glyphs and its signs drawn with them
+game/art/kadr_look.gd | the house's stamp, a mesh of its letters
+game/art/t2_materials.gd | the letters of the workshops' gauges
+game/enemies/copy_stamp.gd | the house's stamp
+game/enemies/kadr_resolution.gd | the house's stamp
+game/enemies/kadr_stamp.gd | the house's stamp
+game/enemies/typist_letter.gd | the keys of the typist's machine
+game/ui/seal_stamp.gd | the house's stamp
+game/pickups/find_look.gd | the letters of a page seen from above
+game/rooms/classic_plan.gd | the numbers of rooms on their doors
+game/rooms/workshops.gd | the shops' numbers on their walls
+game/text/strings_stretch.gd | the pattern of a word, the tool of the length check
+game/ui/card_choice_screen.gd | the pattern of a unit after a number

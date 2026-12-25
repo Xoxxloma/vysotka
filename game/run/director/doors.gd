@@ -88,19 +88,24 @@ func open_doors() -> void:
 	var doors := arena.get_doors()
 	var kinds: Array[StringName] = [Door.KIND_NEXT]
 	var labels: Array[String] = [Strings.of(LABEL_NEXT)]
+	# What their stencils say: the same texts as the house writes them.
+	var words: Array[String] = [Strings.world(LABEL_NEXT)]
 	var boss := false
 	if plan.type_of(run.room + 1) == Tiers.BOSS:
 		boss = true
 		# Rules §8а.12: the sign over the door to the boss, her three lines;
 		# §8с.1: tier 2's, its stand-in's.
 		labels = [boss_sign(run.level)]
+		words = [boss_sign(run.level, Strings.world)]
 	elif plan.rooms[run.room - 1]["fork_after"] and doors.size() >= 2:
 		kinds = fork_paths(doors.size(), port.house_path_due())
 		labels = []
+		words = []
 		# Rules §8б.19: what each path does to the run after the fork first, then the hints - each promises only that.
 		fork_edits = plan.plan_fork(run.room, kinds, run.rng(RunState.STREAM_TIER + 6), roundi(Tuning.f(&"aug/per_tier", 2.0)))
 		for path in kinds:
 			labels.append(TierPlan.hint_8b(fork_edits[path], run.level))
+			words.append(TierPlan.hint_8b(fork_edits[path], run.level, Strings.world))
 	if doors.size() < kinds.size():
 		push_error("RunDirector: the room `%s` has %d door places, %d needed" % [arena.layout.id, doors.size(), kinds.size()])
 		return
@@ -108,7 +113,7 @@ func open_doors() -> void:
 		var door := doors[index]
 		if not door.entered.is_connected(on_door_entered):
 			door.entered.connect(on_door_entered)
-		door.open(kinds[index], labels[index], Door.SIGN_BOSS if boss else sign_of(kinds[index]))
+		door.open(kinds[index], labels[index], Door.SIGN_BOSS if boss else sign_of(kinds[index]), words[index])
 		# Rules §8ям.2: the decrees of the way behind it, on its sign.
 		door.set_decrees(door_decrees(kinds[index]))
 	# §8яяа.1: one way on - the easter's door may show in the second place.
@@ -122,9 +127,10 @@ func open_doors() -> void:
 
 ## The sign over the door to tier `tier`'s boss (BossDef.sign_key): the Trio's three lines (§8а.12),
 ## tier 2's stand-in's (§8с.1), tier 3's stub's (§8яэ.2), tier 4's; the roof's as tier 2's.
-static func boss_sign(tier: int) -> String:
+## `read` - Strings.of the hint, Strings.world the stencil.
+static func boss_sign(tier: int, read: Callable = Strings.of) -> String:
 	var key := Tiers.def(tier).boss.sign_key
-	return Strings.of(key) if key != &"" else TierPlan.boss_text(Strings.of(TierPlan.BOSS_SIGN))
+	return read.call(key) if key != &"" else TierPlan.boss_text(read.call(TierPlan.BOSS_SIGN), read)
 
 
 ## Rules §8б.19: the pictogram painted before a door of `kind` - tier 2's
@@ -164,14 +170,14 @@ func _decrees_behind(path: StringName) -> Array[StringName]:
 func open_next(door: Door) -> void:
 	if not door.entered.is_connected(on_door_entered):
 		door.entered.connect(on_door_entered)
-	door.open(Door.KIND_NEXT, Strings.of(LABEL_NEXT), sign_of(Door.KIND_NEXT))
+	door.open(Door.KIND_NEXT, Strings.of(LABEL_NEXT), sign_of(Door.KIND_NEXT), Strings.world(LABEL_NEXT))
 
 
 ## The door of `kind` that let nobody through open again, its words kept.
 func _reopen_door(kind: StringName) -> void:
 	for door in port.scene.arena().get_doors():
 		if door.kind == kind and not door.is_open() and not door.is_locked():
-			door.open(kind, door.get_label(), sign_of(kind))
+			door.open(kind, door.get_label(), sign_of(kind), door.get_word())
 			return
 
 

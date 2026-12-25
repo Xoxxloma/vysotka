@@ -880,6 +880,26 @@ class PathEdgeRule(unittest.TestCase):
             self.assertEqual(rule_lines(self.TEXT, "path-edge", catalog), [])
         self.assertIn("path-edge", code_rules.COUNTED)
 
+    def test_a_russian_string_is_a_row_of_the_table(self):
+        text = "\n".join((
+            "## Комментарий по-русски не считается.",
+            "const KEY := &\"UPGRADE_KAREPIN_TITLE\"",
+            "const TITLE := \"Карепин\"  # «Карепин»",
+            "func f() -> Array:",
+            "\treturn [\"лом\", 'Ё', \"scrap\"]",
+        ))
+        self.assertEqual(rule_lines(text, "russian-text", "game/run/cards/agile.gd"), [3, 5, 5])
+        self.assertEqual(rule_lines(text, "russian-text", "game/tests/test_cards.gd"), [])
+        self.assertIn("russian-text", code_rules.COUNTED)
+
+    def test_a_file_kept_russian_is_named_with_its_reason(self):
+        found = {("russian-text", "game/ui/debug_hud.gd"): [1, 2], ("russian-text", "game/art_test/a.gd"): [3],
+                 ("russian-text", "game/ui/perk.gd"): [4], ("look", "game/ui/debug_hud.gd"): [5]}
+        kept = {"game/ui/debug_hud.gd": "F1", "game/art_test/": "a tool", "game/range.gd": "a tool"}
+        left, unused = code_rules.drop_russian(found, kept)
+        self.assertEqual(sorted(left), [("look", "game/ui/debug_hud.gd"), ("russian-text", "game/ui/perk.gd")])
+        self.assertEqual(unused, ["game/range.gd"])
+
     def test_the_catalogs_paths_as_edges_show_the_knot_they_hide(self):
         tree = tree_of({
             "run/roles.gd": "class_name Roles\nextends RefCounted\nconst TABLE := {\n"

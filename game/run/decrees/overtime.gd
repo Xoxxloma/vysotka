@@ -46,7 +46,7 @@ func cleared() -> void:
 	_hint.no_depth_test = true
 	own(_hint)
 	_hint.global_position = _spot + Vector3.UP * HINT_HEIGHT
-	tell_event(Strings.of(ASK_KEY))
+	tell_event(ASK_KEY)
 
 
 ## The floor under the room's first board, IN_FROM_WALL into the room; the room's
@@ -83,5 +83,5 @@ func take() -> void:
 	count("taken")
 	if is_instance_valid(_hint):
 		_hint.queue_free()
-	tell_event(Strings.of(TAKEN_KEY))
+	tell_event(TAKEN_KEY)
 	ask_waves_again()

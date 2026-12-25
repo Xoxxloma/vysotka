@@ -72,7 +72,7 @@ func build(visual: Node3D, owner: Node3D) -> void:
 	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	owner.add_child(glass)
 	sign_label = _label("GlassSign", 48)
-	sign_label.text = _text(&"KADR_GLASS", "ПРИЁМ ЗАКРЫТ")
+	sign_label.text = Strings.world(&"KADR_GLASS")
 	sign_label.modulate = Color(0.95, 0.95, 0.96)
 	sign_label.position = Vector3(0.0, GLASS_HEIGHT + SIGN_OVER, 0.0)
 	owner.add_child(sign_label)
@@ -119,11 +119,6 @@ func tick(delta: float) -> void:
 		_line_left -= delta
 		if _line_left <= 0.0 and line != null:
 			line.visible = false
-
-
-static func _text(key: StringName, fallback: String) -> String:
-	var text := Strings.of(key)
-	return fallback if text == String(key) else text
 
 
 static func _label(label_name: String, size: int) -> Label3D:

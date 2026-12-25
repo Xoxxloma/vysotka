@@ -205,7 +205,7 @@ static func word(size: Vector2) -> Label3D:
 
 ## The print's word (strings.csv: one line to change it).
 static func text() -> String:
-	return Strings.of(WORD_KEY)
+	return Strings.world(WORD_KEY)
 
 
 ## The word's pixel_size for a plate of `size`: its letters, turned WORD_TILT, inside the

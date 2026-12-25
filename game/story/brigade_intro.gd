@@ -55,7 +55,7 @@ func start(p_brigade: Brigade, player: Node, memory: StringName = &"") -> void:
 	_hold_hero(true)
 	var board := brigade.wall_board()
 	if board != null:
-		board.show_still(Strings.of(ENTRY))
+		board.show_still(Strings.world(ENTRY))
 	_show()
 
 

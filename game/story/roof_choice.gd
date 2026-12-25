@@ -16,7 +16,6 @@ const HOLD_SEC := 1.5
 ## Its prompt within this of a way's spot (flat, m).
 const NEAR := 1.8
 const PROMPTS: Dictionary[StringName, StringName] = {WAKE: &"CHOICE_LIGHT", STAY: &"CHOICE_DOWN"}
-const PROMPT_TEXTS: Dictionary[StringName, String] = {WAKE: "удерживай {interact} — в свет", STAY: "удерживай {interact} — вниз"}
 const WARM := Headlights.WARM
 ## The column: its beams from this far under the roof, this long, this apart.
 const COLUMN_BELOW := -7.0
@@ -193,10 +192,7 @@ func _show_hint() -> void:
 		_hint.visible = false
 		_ring.visible = false
 		return
-	var text := String(TranslationServer.translate(PROMPTS[at]))
-	if text == String(PROMPTS[at]) or text.is_empty():
-		text = PROMPT_TEXTS[at]
-	_hint.text = Settings.hint(text, Settings.is_gamepad())
+	_hint.text = Strings.hint(PROMPTS[at], Settings.is_gamepad())
 	_hint.visible = true
 	_ring.visible = true
 

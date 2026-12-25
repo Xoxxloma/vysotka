@@ -207,7 +207,7 @@ func boards_answer() -> void:
 	for node in b.get_tree().get_nodes_in_group(LedBoard.GROUP):
 		var board := node as LedBoard
 		if board != null and arena.is_ancestor_of(board):
-			board.last_word(Strings.of(BOARD_TEXT), BOARD_FLASH)
+			board.last_word(Strings.world(BOARD_TEXT), BOARD_FLASH)
 
 
 func _start() -> void:

@@ -131,7 +131,7 @@ func _name_one(enemy: Actor) -> void:
 	_tell_open(false)
 	# The first one's line is the decree's own, said as the hero comes in.
 	if counters["named"] > 0.0:
-		tell_event(Strings.of(NAMED_KEY))
+		tell_event(NAMED_KEY)
 	count("named")
 
 

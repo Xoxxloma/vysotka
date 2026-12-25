@@ -116,6 +116,8 @@ var _panel_material: StandardMaterial3D
 var _label: Label3D
 ## The sign's words as open() got them (the label shows them with no-break spaces).
 var _text: String = ""
+## The text its stencil's head is of (open).
+var _word: String = ""
 ## §8л: the scouting's line under a fork's hint; "" for none.
 var _scout: Label3D
 var _scout_text: String = ""
@@ -138,13 +140,16 @@ func _ready() -> void:
 
 ## Opens the doorway: `p_kind` says where it leads, `label` is its line; `sign` the
 ## pictogram painted before it (§8б.19; its kind's by default).
-func open(p_kind: StringName, label: String, sign: StringName = &"") -> void:
+## `word` - the head of the stencil painted before it, the house's own (Strings.world: Russian in every language);
+## with none the label's.
+func open(p_kind: StringName, label: String, sign: StringName = &"", word: String = "") -> void:
 	kind = p_kind
 	_sign = sign if sign != &"" else p_kind
 	_open = true
 	_locked = false
 	_pushed = 0.0
 	_text = label
+	_word = word if not word.is_empty() else label
 	# A dash keeps to the word before it (the long hints of §8б.18 wrap on a narrow sign).
 	_label.text = label.replace(" — ", NBSP + "— ")
 	var long := label.contains("\n")
@@ -167,15 +172,20 @@ func close() -> void:
 	_show()
 
 
-## §8ц.7: shut, its sign `label` shown grey - the way of `p_kind` closed for maintenance.
-func lock(p_kind: StringName, label: String) -> void:
-	open(p_kind, label)
+## §8ц.7: shut, its sign `label` shown grey - the way of `p_kind` closed for maintenance; `word` its stencil's (open).
+func lock(p_kind: StringName, label: String, word: String = "") -> void:
+	open(p_kind, label, &"", word)
 	_open = false
 	_locked = true
 	_paint()
 	_label.modulate = COLOR_LOCKED
 	_show()
 	_label.modulate = COLOR_LOCKED
+
+
+## The text its stencil's head is of (open).
+func get_word() -> String:
+	return _word
 
 
 func is_locked() -> bool:
@@ -230,7 +240,7 @@ func _paint() -> void:
 	if not (_open or _locked) or _sign == &"":
 		_stencil.visible = false
 		return
-	var head := _text.split("\n")[0].split(":")[0].strip_edges().to_upper()
+	var head := _word.split("\n")[0].split(":")[0].strip_edges().to_upper()
 	var small := not sign_spot.is_equal_approx(Vector3(0.0, SIGN_HEIGHT, SIGN_OUT))
 	var aside := STENCIL.LEAF_SIDE if _sign == KIND_FLATS and not through else 0.0
 	_stencil.paint(String(_sign if not _locked else kind), head, _decree_ids, STENCIL.SMALL if small else STENCIL.SIZE, _locked, aside)

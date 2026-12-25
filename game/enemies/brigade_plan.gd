@@ -77,7 +77,7 @@ func _plan_done() -> void:
 		_board_own = true
 		_board_text = ""
 	if board != null:
-		board.show_still(Strings.of(Brigade.PLAN_DONE_TEXT))
+		board.show_still(Strings.world(Brigade.PLAN_DONE_TEXT))
 		board.flash(Brigade.PLAN_DONE_FLASH)
 	_sound(Brigade.PLAN_DONE_SOUND)
 
@@ -88,7 +88,7 @@ func experience() -> void:
 	_board_own = true
 	var board := wall_board()
 	if board != null:
-		board.show_still(Strings.of(Brigade.EXPERIENCE_TEXT))
+		board.show_still(Strings.world(Brigade.EXPERIENCE_TEXT))
 		_board_text = ""
 
 
@@ -96,7 +96,7 @@ func experience() -> void:
 func failed() -> void:
 	var board := plan_board()
 	if board != null:
-		board.last_word(Strings.of(Brigade.FALL_TEXT), Brigade.PLAN_DONE_FLASH)
+		board.last_word(Strings.world(Brigade.FALL_TEXT), Brigade.PLAN_DONE_FLASH)
 
 
 ## The wall's board: «ПЛАН СМЕНЫ: N %», still (not after «досрочно» a moment). With the shift's board in the room
@@ -105,7 +105,7 @@ func _tell_board() -> void:
 	var shift := shift_board()
 	if shift != null:
 		if _shift_hold <= 0.0:
-			var line := Strings.of(Brigade.SHIFT_PLAN) % roundi(brigade.plan)
+			var line := Strings.world(Brigade.SHIFT_PLAN) % roundi(brigade.plan)
 			if line != _shift_text:
 				_shift_text = line
 				shift.show_still(line)
@@ -118,7 +118,7 @@ func _tell_board() -> void:
 	var board := wall_board()
 	if board == null:
 		return
-	var text := Strings.of(Brigade.PLAN_SHIFT) % roundi(brigade.plan)
+	var text := Strings.world(Brigade.PLAN_SHIFT) % roundi(brigade.plan)
 	if text != _board_text:
 		_board_text = text
 		board.show_still(text)

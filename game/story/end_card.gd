@@ -8,8 +8,7 @@ signal closed
 const SHOW_SEC := 5.0
 const LOCK_SEC := 1.0
 const LAYER := 95
-const TEXT_KEY := "SLICE_TO_BE_CONTINUED"
-const TEXT := "Продолжение следует"
+const TEXT_KEY := &"SLICE_TO_BE_CONTINUED"
 const CLOSE_ACTIONS: Array[StringName] = [&"interact", &"punch", &"pause"]
 
 var label: Label
@@ -32,8 +31,7 @@ func _ready() -> void:
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override(&"font_size", 44)
 	label.add_theme_color_override(&"font_color", Color(0.85, 0.87, 0.9))
-	var text := String(TranslationServer.translate(TEXT_KEY))
-	label.text = TEXT if text == TEXT_KEY or text.is_empty() else text
+	label.text = Strings.of(TEXT_KEY)
 	add_child(label)
 	_open = true
 

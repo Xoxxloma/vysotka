@@ -9,7 +9,6 @@ signal taken(pickup: NotePickup)
 const REACH := 1.4
 const REACH_OF := preload("res://pickups/pickup_reach.gd")
 const HINT := &"NOTE_HINT"
-const HINT_TEXT := "{interact} — подобрать"
 const SHEET := Vector3(0.24, 0.012, 0.32)
 const PAPER := Color(0.92, 0.88, 0.76)
 const WARM := Color(1.0, 0.82, 0.58)
@@ -107,7 +106,4 @@ func light_energy() -> float:
 
 
 func _hint_text() -> String:
-	var text := String(TranslationServer.translate(HINT))
-	if text == String(HINT) or text.is_empty():
-		text = HINT_TEXT
-	return Settings.hint(text, Settings.is_gamepad())
+	return Strings.hint(HINT, Settings.is_gamepad())

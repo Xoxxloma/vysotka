@@ -58,10 +58,10 @@ static func caption(level_info: Dictionary) -> String:
 	var level := int(level_info["level"])
 	var from := int(level_info["from"])
 	if from >= level:
-		return _word(SHORT_KEY, "ур. %d") % level
+		return Strings.of(SHORT_KEY) % level
 	if from <= 0:
-		return _word(NEW_KEY, "новая") if level <= 1 else _word(NEW_AT_KEY, "новая, сразу ур. %d") % level
-	return _word(UP_KEY, "ур. %d → %d") % [from, level]
+		return Strings.of(NEW_KEY) if level <= 1 else Strings.of(NEW_AT_KEY) % level
+	return Strings.of(UP_KEY) % [from, level]
 
 
 ## «ур. 3 откроется позже» when the card reaches this run's ceiling under its top;
@@ -72,7 +72,7 @@ static func locked_caption(level_info: Dictionary) -> String:
 	var cap := int(level_info["cap"])
 	if int(level_info["level"]) < cap or cap >= int(level_info["top"]):
 		return ""
-	return _word(LOCKED_KEY, "ур. %d откроется позже") % (cap + 1)
+	return Strings.of(LOCKED_KEY) % (cap + 1)
 
 
 ## A rise's line: where `before` and `after` differ only in numbers, the growing numbers read
@@ -115,8 +115,3 @@ static func chamber_level(drum: Drum, chamber: int) -> int:
 ## This run's ceiling of the module in `drum`'s `chamber` (Drum.level_cap_at), the top with no drum.
 static func chamber_level_cap(drum: Drum, chamber: int) -> int:
 	return clampi(drum.level_cap_at(chamber), 1, PIPS.TOP) if drum != null else PIPS.TOP
-
-
-static func _word(key: StringName, fallback: String) -> String:
-	var text := Strings.of(key)
-	return fallback if text == String(key) else text

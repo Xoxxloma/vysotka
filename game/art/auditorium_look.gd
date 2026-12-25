@@ -111,7 +111,7 @@ func _curtain() -> void:
 	add_child(curtain)
 	var program := Label3D.new()
 	program.name = "Programme"
-	program.text = Strings.of(PROGRAM_KEY)
+	program.text = Strings.world(PROGRAM_KEY)
 	program.font_size = PROGRAM_FONT
 	program.pixel_size = PROGRAM_PIXEL
 	program.modulate = COLOR_PROGRAM

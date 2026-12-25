@@ -7,21 +7,6 @@ extends Control
 ## Art bible §2: the chambers are the hero's, so a loaded one is his teal; its category is told by the colour
 ## of its letters and of a thin rim (ModuleDb.CATEGORY_COLORS, neutral colours). An empty one is grey.
 const CATEGORY_COLORS := ModuleDb.CATEGORY_COLORS
-## One or two letters on a chamber by module id.
-const ICONS: Dictionary[StringName, String] = {
-	&"wave": "УВ",
-	&"ram": "Т",
-	&"uppercut": "А",
-	&"chain": "ЦР",
-	&"arson": "П",
-	&"stim": "С",
-	&"casing": "К",
-	&"heartburst": "ВС",
-	&"rage": "Я",
-	&"rewind": "ПМ",
-	&"lunge": "БК",
-	&"stun": "ОГ",
-}
 ## §8яэ.4: the seal on F, its stamp over the drum.
 const SEAL_STAMP := preload("res://ui/seal_stamp.gd")
 const COLOR_EMPTY := Color(0.42, 0.45, 0.5)
@@ -61,7 +46,6 @@ const PLAN_TEXT := &"DRUM_TROPHY_PLAN"
 const NEXT_TEXT := &"DRUM_NEXT_TEXT"
 const NEXT_MISFIRE_TEXT := &"DRUM_NEXT_MISFIRE_TEXT"
 ## Letters of a short name on a chamber of the rewards' drum.
-const SHORT_LETTERS := 3
 ## The size of those letters, a share of the chamber's width.
 const LETTERS_SHARE := 0.4
 ## §8т.8: the drum jammed in a fixer's field - its circle grey (no psychosis), «ПОМЕХИ» in its middle.
@@ -528,21 +512,15 @@ func chamber_count() -> int:
 	return _shown_count()
 
 
-## The letters on a chamber: the module's icon, nothing for an empty one; in
-## the rewards' drum the first letters of the short name (§8б.20).
+## The letters on a chamber: its module's (ModuleDef.letters, §8б.20), nothing for an empty one.
 func chamber_text(chamber: int) -> String:
 	if not is_instance_valid(_controller):
 		return ""
 	var id := _controller.drum.module_at(chamber)
 	if id == ModuleDb.NONE:
 		return ""
-	if is_framed():
-		var short := ModuleDb.get_def(id)
-		return short.short.left(SHORT_LETTERS).to_upper() if short != null else "?"
-	if ICONS.has(id):
-		return ICONS[id]
 	var def := ModuleDb.get_def(id)
-	return def.title.left(1).to_upper() if def != null else "?"
+	return def.letters() if def != null else ModuleDef.NO_LETTERS
 
 
 ## The icon a chamber wears (ChamberIcon's id: the module's, or &"empty"); &"" for the letters (a module with

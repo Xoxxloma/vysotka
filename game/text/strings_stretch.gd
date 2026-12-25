@@ -1,6 +1,6 @@
-## A test tool: stretches the game's strings (knob `ui/strings_stretch`) to see the interface hold them -
-## LONG every one LONG_SHARE longer, SHORT cut to SHORT_LETTERS letters; keys, formats, tags and breaks kept.
-## It reads the keys from strings.csv, which a build has not: there it does nothing.
+## A test tool: stretches the game's strings (knob `ui/strings_stretch`) to see the interface hold a translation -
+## LONG every one LONG_SHARE longer, SHORT cut to SHORT_LETTERS letters; places, formats, tags and breaks kept. A
+## language of its own (LOCALE) made of the source's texts: the world's signs stay as written (Strings.world).
 class_name StringsStretch
 extends RefCounted
 
@@ -10,14 +10,16 @@ const LONG := 1
 const SHORT := 2
 const LONG_SHARE := 0.4
 const SHORT_LETTERS := 3
-const CSV := "res://text/strings.csv"
-## What is never changed: the game's keys, formats, tags, line breaks.
-const TOKEN := "\\{[A-Za-z_]+\\}|%[-+ 0#]*\\d*(?:\\.\\d+)?[sdfiexXc%]|\\[[^\\]]*\\]|\\\\n|\\n"
+## A language the game has not.
+const LOCALE := "eo"
+## What is never changed: the texts' places (Strings.SLOT), formats, tags, line breaks.
+const TOKEN := "\\{\\w+(?::[^{}]*)?\\}|%[-+ 0#]*\\d*(?:\\.\\d+)?[sdfiexXc%]|\\[[^\\]]*\\]|\\\\n|\\n"
 const WORD := "[A-Za-zА-Яа-яЁё]+"
 
 ## The mode applied now.
 static var mode: int = NONE
-static var _original: Translation
+## The language on before it.
+static var _was: String = ""
 static var _made: Translation
 static var _token: RegEx
 static var _word: RegEx
@@ -28,56 +30,26 @@ static func apply_knob() -> void:
 	apply(clampi(roundi(Tuning.f(KEY, 0.0)), NONE, SHORT))
 
 
-## The strings of the game in `p_mode`; the keys changed (0 for NONE or nothing
-## to read them from).
+## The strings of the game in `p_mode`; the keys changed (0 for NONE).
 static func apply(p_mode: int) -> int:
 	if p_mode == mode:
 		return 0
 	if _made != null:
 		TranslationServer.remove_translation(_made)
 		_made = null
-		if _original != null:
-			TranslationServer.add_translation(_original)
-	mode = NONE
+		TranslationServer.set_locale(_was)
+	mode = p_mode
 	if p_mode == NONE:
 		return 0
-	var source := _original if _original != null else TranslationServer.get_translation_object(TranslationServer.get_locale())
-	var keys := keys_of(source)
-	if source == null or keys.is_empty():
-		return 0
-	_original = source
-	var made := Translation.new()
-	made.locale = source.locale
+	_made = Translation.new()
+	_made.locale = LOCALE
+	var keys := Strings.LANGUAGES.keys(Strings.LANGUAGES.SOURCE)
 	for key in keys:
-		var text := String(source.get_message(key))
-		if not text.is_empty():
-			made.add_message(key, stretched(text, p_mode))
-	TranslationServer.remove_translation(source)
-	TranslationServer.add_translation(made)
-	_made = made
-	mode = p_mode
+		_made.add_message(key, stretched(Strings.world(key), p_mode))
+	TranslationServer.add_translation(_made)
+	_was = TranslationServer.get_locale()
+	TranslationServer.set_locale(LOCALE)
 	return keys.size()
-
-
-## The table's keys: its file's first column (a build has no file: its
-## translation's list, empty for a packed one).
-static func keys_of(source: Translation) -> PackedStringArray:
-	var out := PackedStringArray()
-	if FileAccess.file_exists(CSV):
-		var file := FileAccess.open(CSV, FileAccess.READ)
-		var first := true
-		while file != null and not file.eof_reached():
-			var row := file.get_csv_line()
-			if first:
-				first = false
-				continue
-			if row.size() > 0 and not row[0].strip_edges().is_empty():
-				out.append(row[0].strip_edges())
-		return out
-	if source != null:
-		for key in source.get_message_list():
-			out.append(String(key))
-	return out
 
 
 ## `text` in `p_mode` (NONE: as it is).

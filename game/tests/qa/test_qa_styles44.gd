@@ -89,7 +89,7 @@ func _titles() -> Dictionary:
 	for id: StringName in ModuleDb.augment_actives() + ModuleDb.passive_ids():
 		out[String(ModuleDb.get_def(id).title)] = id
 	for row: Dictionary in ModuleDb.TROPHY_ROWS:
-		out[String(row["title"])] = StringName(row["id"])
+		out[ModuleDb.get_def(row["id"]).title] = StringName(row["id"])
 	for id: StringName in TeacherTasks.PERKS:
 		out[String(TeacherTasks.perk_title(id))] = id
 	return out
@@ -209,7 +209,7 @@ func _check_labels(cards: Array[Dictionary], run: RunState) -> void:
 			check(said.is_empty(), "§8яс.2 «%s», of no style, says none: «%s»" % [id, said])
 			continue
 		var n := run.cards_taken.filter(func(t: StringName) -> bool: return Styles.style_of(t) == style).size()
-		var name := String(Styles.NAMES[style])
+		var name := String(Styles.name_of(style))
 		var want := "%s %d" % [name, n] if n >= STEP else "%s %d/%d" % [name, n, STEP]
 		check(said.ends_with(want), "§8яс.2 «%s» says «%s»: «%s»" % [id, want, said])
 
