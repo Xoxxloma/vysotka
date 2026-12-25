@@ -1,6 +1,6 @@
 ## Rules §8н.6: at a run's start (once a run of the game) every prop's model and picture, the
-## posters, the floors and the hologram's figure are asked of the loader's threads and held, so a
-## room's build does not freeze reading them from disk. Nothing headless: no test timing changes.
+## posters, the floors, the hologram's figure and the cards' pictures are asked of the loader's threads and
+## held, so neither a room's build nor a choice of cards freezes reading them from disk. Nothing headless: no test timing changes.
 class_name PropPreload
 extends RefCounted
 
@@ -13,6 +13,8 @@ const CHARACTERS_DIR := "res://art/characters"
 const MODELS: PackedStringArray = ["glb", "fbx"]
 ## Folders deep under a character's (anims/mixamo, brute/armor).
 const CHARACTER_DEPTH := 3
+## The cards' pictures: a choice shows three at once, each some 9 ms from the disk.
+const CARD_DIRS: PackedStringArray = [CardKind.POSTER_DIR, CardKind.ICON_DIR]
 const PICTURES: PackedStringArray = ["png", "jpg", "webp"]
 
 ## The paths asked for, and the resources held once loaded.
@@ -71,8 +73,8 @@ static func held() -> int:
 	return _held.size()
 
 
-## What a room's build reads: each prop's model and pictures, the posters, the
-## floors, the hologram's figure.
+## What a room's build and a choice of cards read: each prop's model and pictures, the posters, the
+## floors, the hologram's figure, the cards' pictures.
 static func paths() -> PackedStringArray:
 	var out := PackedStringArray()
 	for entry in ResourceLoader.list_directory(PROPS_DIR):
@@ -82,9 +84,10 @@ static func paths() -> PackedStringArray:
 		for file in ResourceLoader.list_directory(dir):
 			if file == "model.glb" or PICTURES.has(file.get_extension().to_lower()):
 				out.append(dir.path_join(file))
-	for file in ResourceLoader.list_directory(FLOOR_DIR):
-		if PICTURES.has(file.get_extension().to_lower()):
-			out.append(FLOOR_DIR.path_join(file))
+	for dir: String in [FLOOR_DIR] + Array(CARD_DIRS):
+		for file in ResourceLoader.list_directory(dir):
+			if PICTURES.has(file.get_extension().to_lower()):
+				out.append(dir.path_join(file))
 	_models_under(CHARACTERS_DIR, out, CHARACTER_DEPTH + 1)
 	if not out.has(HOLOGRAM):
 		out.append(HOLOGRAM)

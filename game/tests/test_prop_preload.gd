@@ -19,6 +19,21 @@ func test_the_paths_are_what_a_room_reads() -> bool:
 	return true
 
 
+## A choice of cards reads nothing from the disk as it opens: every picture a card may show is among the paths.
+func test_the_cards_pictures_are_loaded_before_a_choice() -> bool:
+	var paths := PropPreload.paths()
+	var pictures: Array[String] = []
+	for id: StringName in Upgrades.pool():
+		pictures.append(CardKind.poster_path(id))
+	for id: StringName in ModuleDb.augment_actives() + ModuleDb.passive_ids():
+		pictures.append(CardKind.icon_path(id))
+	pictures.assign(pictures.filter(func(path: String) -> bool: return ResourceLoader.exists(path)))
+	check(not pictures.is_empty(), "control: the cards have pictures")
+	var late := pictures.filter(func(path: String) -> bool: return not paths.has(path))
+	check(late.is_empty(), "read from the disk as the choice opens: %s" % [late])
+	return true
+
+
 func test_headless_asks_nothing_and_a_request_is_held() -> bool:
 	var before := PropPreload.asked()
 	check_eq(PropPreload.start(), 0, "headless: nothing asked (the tests' timing as it was)")
