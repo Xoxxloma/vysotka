@@ -1,6 +1,8 @@
 ## A puff of dust where a body was struck, ran into a wall (D-040) or a thing broke: soft round light-grey
 ## clouds, PUFFS_MIN to PUFFS_MAX, each swelling, drifting apart and up, fading over LIFE_SEC. No signal colour:
-## dust is the room's. Soft gradients, since square plates read as boxes.
+## dust is the room's. Soft gradients, since square plates read as boxes. One quad and one material a colour for every
+## puff of the game, each fading by its instance's transparency: nothing is made or compiled in a fight (engineering
+## §11.1) - a crowd pushed into itself raises a dozen clouds in one tick.
 class_name DustCloud
 extends Node3D
 
@@ -20,10 +22,12 @@ const COLOR := Color(0.78, 0.76, 0.72)
 const TEXTURE_SIZE := 64
 
 static var _soft: GradientTexture2D
+static var _quad: QuadMesh
+static var _looks: Dictionary[Color, StandardMaterial3D] = {}
 
 var _left: float = SEC
 var _puffs: Array[MeshInstance3D] = []
-## Per puff: [life, start size, swell, way out (flat), rise, alpha].
+## Per puff: [life, start size, swell, way out (flat), rise, its share of the look's alpha].
 var _ways: Array[Array] = []
 var _rng := RandomNumberGenerator.new()
 
@@ -56,21 +60,33 @@ static func soft_texture() -> GradientTexture2D:
 	return _soft
 
 
-func _ready() -> void:
-	var count := _rng.randi_range(PUFFS_MIN, PUFFS_MAX)
-	for index in count:
+## The one material of the puffs of `color` (its alpha a fresh puff's).
+static func look(color: Color = Color(COLOR, ALPHA)) -> StandardMaterial3D:
+	if not _looks.has(color):
 		var material := StandardMaterial3D.new()
 		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 		material.albedo_texture = soft_texture()
-		material.albedo_color = Color(COLOR, ALPHA)
+		material.albedo_color = color
 		material.disable_receive_shadows = true
-		var quad := QuadMesh.new()
-		quad.size = Vector2.ONE
+		_looks[color] = material
+	return _looks[color]
+
+
+static func quad() -> QuadMesh:
+	if _quad == null:
+		_quad = QuadMesh.new()
+		_quad.size = Vector2.ONE
+	return _quad
+
+
+func _ready() -> void:
+	var count := _rng.randi_range(PUFFS_MIN, PUFFS_MAX)
+	for index in count:
 		var mesh := MeshInstance3D.new()
-		mesh.mesh = quad
-		mesh.material_override = material
+		mesh.mesh = quad()
+		mesh.material_override = look()
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mesh)
 		_puffs.append(mesh)
@@ -81,7 +97,7 @@ func _ready() -> void:
 			_rng.randf_range(SWELL.x, SWELL.y),
 			Vector3(cos(angle), 0.0, sin(angle)) * _rng.randf_range(DRIFT.x, DRIFT.y),
 			_rng.randf_range(RISE.x, RISE.y),
-			ALPHA * _rng.randf_range(0.7, 1.0),
+			_rng.randf_range(0.7, 1.0),
 		])
 	_show(0.0)
 
@@ -114,4 +130,4 @@ func _show(age: float) -> void:
 		mesh.visible = done < 1.0
 		mesh.scale = Vector3.ONE * float(way[1]) * lerpf(1.0, float(way[2]), out)
 		mesh.position = (way[3] as Vector3) * out + Vector3.UP * (0.3 + float(way[4]) * out)
-		(mesh.material_override as StandardMaterial3D).albedo_color.a = float(way[5]) * pow(1.0 - done, 1.5)
+		mesh.transparency = 1.0 - float(way[5]) * pow(1.0 - done, 1.5)

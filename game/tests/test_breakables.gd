@@ -3,6 +3,7 @@
 ## a splinter decal, Events.thing_broken; a bearing obstacle never breaks.
 extends TestCase
 
+const WALL_SLAM := preload("res://art/wall_slam_look.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const HERO := Vector3(0.0, 0.0, 6.0)
 ## A table across the room ahead of the hero (-Z), a stool by it, a column.
@@ -302,4 +303,28 @@ func test_the_dust_is_soft_round_clouds_and_dark_chips_fly() -> bool:
 	check(Breakables.debris_count(_arena) <= 4, "and are no debris")
 	await seconds(Breakables.CHIP_SEC.y + 0.1)
 	check(_arena.get_tree().get_nodes_in_group(Breakables.CHIPS_GROUP).is_empty(), "gone within 1.4 s")
+	return true
+
+
+## Engineering §11.1: a crowd pushed into itself raises a dozen clouds in one tick, so no puff brings a material or a
+## mesh of its own; each fades by itself all the same.
+func test_a_dozen_clouds_make_no_look_of_their_own() -> bool:
+	_begin()
+	await physics_frames(2)
+	var looks: Dictionary[Material, bool] = {}
+	var meshes: Dictionary[Mesh, bool] = {}
+	for index in 12:
+		var cloud := WALL_SLAM.dust(Vector3(float(index) * 0.5, 0.0, 5.0), _arena)
+		for mesh: MeshInstance3D in cloud.find_children("*", "MeshInstance3D", false, false):
+			looks[mesh.material_override] = true
+			meshes[mesh.mesh] = true
+	check_eq(looks.size(), 2, "the light grey and the dark one, no more")
+	check_eq(meshes.size(), 1, "one quad")
+	var older := DustCloud.puff(Vector3(2.0, 0.0, 2.0), _arena)
+	await seconds(DustCloud.SEC * 0.4)
+	var younger := DustCloud.puff(Vector3(4.0, 0.0, 2.0), _arena)
+	var faded: Array[float] = []
+	for cloud: DustCloud in [older, younger]:
+		faded.append((cloud.find_children("*", "MeshInstance3D", false, false)[0] as MeshInstance3D).transparency)
+	check(faded[0] > faded[1] + 0.2, "the older the fainter, each by itself: %s" % [faded])
 	return true

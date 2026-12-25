@@ -111,9 +111,8 @@ static func dust(at: Vector3, body: Node3D) -> DustCloud:
 	var dark := false
 	for puff in cloud.get_children():
 		var mesh := puff as MeshInstance3D
-		var look: StandardMaterial3D = mesh.material_override as StandardMaterial3D if mesh != null else null
-		if look != null and dark:
-			look.albedo_color = Color(DUST_DARK, look.albedo_color.a)
+		if mesh != null and dark:
+			mesh.material_override = DustCloud.look(Color(DUST_DARK, DustCloud.ALPHA))
 		dark = not dark
 	return cloud
 
