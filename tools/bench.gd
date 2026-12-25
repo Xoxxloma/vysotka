@@ -29,8 +29,9 @@ extends SceneTree
 ## Its user:// only under .logs (engineering §9.4): the runner's check.
 const RUNNER := preload("res://tests/test_runner.gd")
 
-## The run's states (RunDirector extends it).
-const RUN_LIVE := preload("res://run/run_live.gd")
+## The run's states (RunDirector extends it), loaded where they are read: a preload
+## would compile the game's scripts before its autoloads (the header's rule).
+const RUN_LIVE := "res://run/run_live.gd"
 const SITUATIONS := ["fight", "horde", "horde_psy75", "boss", "shelter", "workshop", "brigade", "roof", "flats", "worst", "brigade_worst", "route"]
 ## Plan 26, А7 (the night bot's SPIKE lines: the first loads): route - a run from
 ## its first frame, the shelter, the hall and the rooms by the bot, till ROUTE_END
@@ -196,7 +197,7 @@ func _play(scene: Node) -> void:
 	bot.set(&"_tree", self)
 	# The run's offers (a module's install, its circle) answered as the bot answers them.
 	bot.call(&"_listen_to_offers", director)
-	var states: Dictionary = RUN_LIVE.State
+	var states: Dictionary = (load(RUN_LIVE) as GDScript).get_script_constant_map()["State"]
 	if _situation == "route":
 		await _play_route(director, player, waves, arena, drum, health, bot, states)
 		bot.call(&"_release_all")

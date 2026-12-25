@@ -40,8 +40,9 @@ extends SceneTree
 const RUNNER := preload("res://tests/test_runner.gd")
 
 const EXIT_STUCK := 3
-## The run's states (RunDirector extends it): their names for the log.
-const RUN_LIVE := preload("res://run/run_live.gd")
+## The run's states (RunDirector extends it): their names for the log, loaded where they are read: a preload
+## would compile the game's scripts before its autoloads (the header's rule).
+const RUN_LIVE := "res://run/run_live.gd"
 ## QA's audit of each room as built (task 26, A3-A4): its doors, spawns, routes.
 const AUDIT := "res://tests/qa/qa_room_audit.gd"
 ## The rooms with a fight (TierPlan's and the boss's): their enemies' spawns and ways in checked.
@@ -287,7 +288,8 @@ class Watcher:
 	func _state_name() -> String:
 		var state: Variant = _director.get(&"state")
 		if state != null:
-			var key: Variant = RUN_LIVE.State.find_key(int(state))
+			var states: Dictionary = (load(RUN_LIVE) as GDScript).get_script_constant_map()["State"]
+			var key: Variant = states.find_key(int(state))
 			if key != null:
 				return String(key)
 		return str(state)
