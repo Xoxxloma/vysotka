@@ -1,0 +1,166 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[sub_resource type="StandardMaterial3D" id="beam"]
+transparency = 1
+blend_mode = 1
+cull_mode = 0
+shading_mode = 0
+disable_receive_shadows = true
+albedo_color = Color(1, 0.98, 0.94, 0.055)
+
+[sub_resource type="CylinderMesh" id="cone"]
+material = SubResource("beam")
+top_radius = 0.2
+bottom_radius = 0.66
+height = 2.8503
+radial_segments = 40
+rings = 1
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="Gradient" id="fade"]
+offsets = PackedFloat32Array(0, 0.8, 1)
+colors = PackedColorArray(1, 0.98, 0.94, 0.34, 1, 0.98, 0.94, 0.24, 1, 0.98, 0.94, 0)
+
+[sub_resource type="GradientTexture2D" id="disc"]
+gradient = SubResource("fade")
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="StandardMaterial3D" id="pool"]
+transparency = 1
+shading_mode = 0
+albedo_texture = SubResource("disc")
+
+[sub_resource type="PlaneMesh" id="floor"]
+material = SubResource("pool")
+size = Vector2(1.7, 1.7)
+
+[node name="NbSpotlight" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1, 1)
+break_class = &"bearing"
+at_wall = true
+
+[node name="Leg" type="Node3D" parent="."]
+transform = Transform3D(0.2113, -0.4532, -0.866, 0.9063, 0.4226, 0, 0.366, -0.7849, 0.5, 0.1, 0.42, 0.1732)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.95, 0.05, 0.05)
+color = Color(0.55, 0.57, 0.6, 1)
+roll = true
+part = true
+
+[node name="Leg2" type="Node3D" parent="."]
+transform = Transform3D(0.2113, -0.4532, 0.866, 0.9063, 0.4226, 0, -0.366, 0.7849, 0.5, 0.1, 0.42, -0.1732)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.95, 0.05, 0.05)
+color = Color(0.55, 0.57, 0.6, 1)
+roll = true
+part = true
+
+[node name="Leg3" type="Node3D" parent="."]
+transform = Transform3D(-0.4226, 0.9063, 0, 0.9063, 0.4226, 0, 0, 0, -1, -0.2, 0.42, 0)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.95, 0.05, 0.05)
+color = Color(0.55, 0.57, 0.6, 1)
+roll = true
+part = true
+
+[node name="Pole" type="Node3D" parent="."]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 1.17, 0)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.9, 0.07, 0.07)
+color = Color(0.55, 0.57, 0.6, 1)
+roll = true
+
+[node name="Head" type="Node3D" parent="."]
+transform = Transform3D(0.5362, 0.3463, -0.7698, -0.5425, 0.84, 0, 0.6466, 0.4176, 0.6383, -0.103, 1.5623, -0.0742)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.62, 0.44, 0.44)
+roll = true
+color = Color(0.1, 0.1, 0.11, 1)
+
+[node name="HeadBack" type="Node3D" parent="."]
+transform = Transform3D(0.5362, 0.3463, -0.7698, -0.5425, 0.84, 0, 0.6466, 0.4176, 0.6383, -0.2734, 1.7942, -0.2796)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.12, 0.34, 0.34)
+roll = true
+color = Color(0.4, 0.42, 0.45, 1)
+
+[node name="Rim" type="Node3D" parent="."]
+transform = Transform3D(0.5362, 0.3463, -0.7698, -0.5425, 0.84, 0, 0.6466, 0.4176, 0.6383, 0.0582, 1.3635, 0.1202)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.05, 0.5, 0.5)
+roll = true
+color = Color(0.55, 0.57, 0.6, 1)
+
+[node name="Lens" type="Node3D" parent="."]
+transform = Transform3D(0.5362, 0.3463, -0.7698, -0.5425, 0.84, 0, 0.6466, 0.4176, 0.6383, 0.0916, 1.3892, 0.1605)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.02, 0.4, 0.4)
+roll = true
+color = Color(1, 0.98, 0.94, 1)
+glow = 3.0
+
+[node name="Desk" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.9511, -0.309, 0, 0.309, 0.9511, 0.36, 0.95, -0.12)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.34, 0.1, 0.26)
+color = Color(0.1, 0.1, 0.11, 1)
+
+[node name="Fader" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.27, 1.06, -0.1)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.03, 0.04, 0.05)
+color = Color(0.92, 0.94, 0.95, 1)
+glow = 1.0
+
+[node name="Fader2" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.36, 1.06, -0.1)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.03, 0.04, 0.05)
+color = Color(0.92, 0.94, 0.95, 1)
+glow = 1.0
+
+[node name="Fader3" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 1.06, -0.1)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.03, 0.04, 0.05)
+color = Color(0.92, 0.94, 0.95, 1)
+glow = 1.0
+
+[node name="Beam" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.7698, -0.5362, 0.3463, 0, 0.5425, 0.84, -0.6383, -0.6466, 0.4176, 0.9358, 0.7732, 1.1785)
+layers = 1
+cast_shadow = 0
+mesh = SubResource("cone")
+
+[node name="Pool" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.7, 0.03, 2.1)
+cast_shadow = 0
+mesh = SubResource("floor")
+
+[node name="Light" type="SpotLight3D" parent="."]
+transform = Transform3D(-0.7698, 0.3463, -0.5362, 0, 0.84, 0.5425, 0.6383, 0.4176, -0.6466, 0.1877, 1.5301, 0.2763)
+light_color = Color(1, 0.98, 0.94, 1)
+light_energy = 6.0
+light_specular = 0.1
+spot_range = 4.1703
+spot_angle = 16.0
+spot_angle_attenuation = 0.4

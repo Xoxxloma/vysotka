@@ -1,0 +1,32 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="NbGuestTable" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0.55, 0.5)
+break_class = &"bearing"
+at_wall = true
+
+[node name="Table" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("2_item")
+prop = "palace_bust_pedestal"
+size = Vector3(0.5, 0.8, 0.42)
+
+[node name="Top" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.72, 0)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.54, 0.04, 0.48)
+color = Color(0.13, 0.13, 0.14, 1)
+
+[node name="Crystal" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.76, 0)
+script = ExtResource("2_item")
+prop = "palace_centerpiece"
+size = Vector3(0.42, 0.5, 0.3)
+color = Color(0.96, 0.96, 0.95, 1)
+light_energy = 0.5
+light_reach = 1.5

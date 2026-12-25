@@ -94,6 +94,11 @@ const KITS: Dictionary[String, StringName] = {
 	"nb_wardrobe": NONE, "nb_window": NONE, "nb_radiator": NONE, "nb_wall_clock": NONE,
 	"nb_storeroom": NONE, "nb_store_shelves": NONE, "nb_store_counter": NONE, "nb_tribune": NONE,
 	"nb_chair_row": NONE, "nb_thing": NONE, "nb_window_mast": NONE,
+	"nb_twin_desks": NONE, "nb_twin_coats": NONE, "nb_keeper_tea": NONE, "nb_keeper_chair": NONE, "nb_shawl_stool": NONE,
+	"nb_wait_row": NONE, "nb_bicycle": NONE, "nb_sleeper_desk": NONE, "nb_slippers": NONE, "nb_parcels": NONE,
+	"nb_walk_belt": NONE, "nb_strap": NONE, "nb_spotlight": NONE, "nb_singer_chair": NONE, "nb_scripts": NONE,
+	"nb_prompt_glass": NONE, "nb_script_lines": NONE, "nb_piano": NONE, "nb_tuning_forks": NONE, "nb_felt": NONE,
+	"nb_barre": NONE, "nb_ballet_chair": NONE, "nb_dive_pair": NONE, "nb_guest_table": NONE,
 	# Tier 3's office kits: the narrow ways round them are measured on them, so none grows.
 	"office_desk_triple": NONE, "office_cabin": NONE, "office_tribune": NONE, "office_plan": NONE,
 	"office_shelf": NONE, "office_shelf_short": NONE,

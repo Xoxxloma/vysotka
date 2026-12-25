@@ -1,0 +1,23 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="NbStrap" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0, 0)
+break_class = &"bearing"
+
+[node name="Strap" type="Node3D" parent="."]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, 0.36, 0.98, 0.36)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.05, 0.11, 1.0182)
+color = Color(0.55, 0.42, 0.24, 1)
+
+[node name="Hook" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.94, 0)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.13, 0.17, 0.06)
+color = Color(0.55, 0.57, 0.6, 1)

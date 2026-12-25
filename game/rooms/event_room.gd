@@ -15,10 +15,11 @@ const SIGNS: Array = [[Vector3(0.0, 1.2, 1.0), 2.4, 34], [Vector3(0.0, 0.8, 0.6)
 
 const VESTIBULE := &"event_vestibule"
 const CHECKPOINT := &"t2_event_checkpoint"
-## §8яр.1: each neighbour's own room (NeighbourRooms), the two above where the room has no event.
-const IDS: Array[StringName] = [VESTIBULE, CHECKPOINT,
-	&"event_moonshine", &"event_queue", &"event_snitch", &"event_radio", &"event_granny", &"event_stray_thing",
-	&"t2_event_foreman", &"t2_event_storekeeper", &"t2_event_red_corner", &"t2_event_off_shift", &"t2_event_stray_thing"]
+## The tiers' rooms of no one's own, by their places' prefix (TierDef.prefix): no event, or one whose own room is
+## another tier's.
+const COMMON: Dictionary[String, StringName] = {
+	"": VESTIBULE, "t2_": CHECKPOINT, "t3_": &"t3_event_reception", "t4_": &"t4_event_foyer",
+}
 const NEIGHBOUR_ROOMS := preload("res://rooms/neighbour_rooms.gd")
 ## §8яр.1: what the neighbour's room tells his Resident: the point he faces, his thing's spot and yaw
 ## (Vector2.INF: the room has it), the second thing's, those with him (in the room's flat x, z).
@@ -75,9 +76,18 @@ const SHOP_WALLS: Array = [
 ]
 
 
-## True for a room of this size: a resident's (IDS) - its camera, its light, no posters.
+## Every event room: the tiers' common ones and each neighbour's own (§8яр.1, NeighbourRooms).
+static func ids() -> Array[StringName]:
+	var out: Array[StringName] = COMMON.values()
+	for id: StringName in NEIGHBOUR_ROOMS.ROOMS:
+		if not out.has(id):
+			out.append(id)
+	return out
+
+
+## True for a room of this size: a resident's (ids) - its camera, its light, no posters.
 static func is_small(id: StringName) -> bool:
-	return IDS.has(id)
+	return NEIGHBOUR_ROOMS.ROOMS.has(id) or COMMON.values().has(id)
 
 
 ## The camera's share of its distance in `layout` (this room's knob; 1 in any other).
@@ -95,26 +105,26 @@ static func light_share(layout: RoomLayout) -> float:
 	return Tuning.f(&"room/event_light", TUNING[&"room/event_light"])
 
 
-## §8яр.1: its own lamp over `at`, of the room's `color`.
-static func _lamp(at: Vector2, color: String) -> Dictionary:
-	var energy := Tuning.f(&"room/event_lamp", TUNING[&"room/event_lamp"])
+## §8яр.1: its own lamp over `at`, of the room's `color`, `share` of its light.
+static func _lamp(at: Vector2, color: String, share: float = 1.0) -> Dictionary:
+	var energy := Tuning.f(&"room/event_lamp", TUNING[&"room/event_lamp"]) * share
 	return {"kind": "lamp", "name": "Lamp_Event", "at": at, "height": 2.6, "energy": energy, "angle": 75.0, "soft": 1.5, "color": color, "bulb": true}
 
 
 ## The event room's template on tier `level`: §8яр.1 its neighbour's own room
-## (`event`'s), the tier's old one where it has none.
+## (`event`'s), the tier's common one where it has none.
 static func template(level: int, event: StringName = &"") -> StringName:
 	var own := room_of(level, event)
 	if own != &"":
 		return own
-	return CHECKPOINT if Tiers.def(level).workshop_rooms else VESTIBULE
+	return COMMON.get(Tiers.def(level).prefix, VESTIBULE)
 
 
 ## §8яр.1: the room of `event`'s neighbour on tier `level`; &"" none.
 static func room_of(level: int, event: StringName) -> StringName:
 	if event == &"":
 		return &""
-	var id := StringName(("t2_event_" if Tiers.def(level).workshop_rooms else "event_") + String(event))
+	var id := StringName(Tiers.def(level).prefix + "event_" + String(event))
 	return id if NEIGHBOUR_ROOMS.ROOMS.has(id) else &""
 
 
@@ -141,7 +151,7 @@ static func mark_things(arena: ArenaFrame) -> int:
 	return marked
 
 
-## A fresh layout of `id` (one of IDS).
+## A fresh layout of `id` (one of ids()).
 static func make(id: StringName) -> RoomLayout:
 	if NEIGHBOUR_ROOMS.ROOMS.has(id):
 		return _own(id)
@@ -176,7 +186,6 @@ static func make(id: StringName) -> RoomLayout:
 ## §8яр.1: `id`'s neighbour's own room (NeighbourRooms.ROOMS).
 static func _own(id: StringName) -> RoomLayout:
 	var room: Dictionary = NEIGHBOUR_ROOMS.ROOMS[id]
-	var shop := String(id).begins_with(PlaceKit.T2_PREFIX)
 	var layout := PlaceKit.blank(SIZE, SPAWN, [room.get("enemy", ENEMY_SPAWN)] as Array[Vector2])
 	layout.id = id
 	layout.calm_floor = true
@@ -202,6 +211,9 @@ static func _own(id: StringName) -> RoomLayout:
 			layout.set_meta(pair[1], spot[0])
 			layout.set_meta(pair[2], float(spot[1]))
 			_body(layout, spot[0], float(spot[1]), spot[2])
+	# His thing among the room's own kits: Resident draws none of his row's.
+	if room.has("event") and not room.has("thing"):
+		layout.set_meta(THING_META, Vector2.INF)
 	if room.has("stray"):
 		_body(layout, room["resident"], 0.0, room["stray"])
 	layout.doors = PackedVector2Array([EXIT, DOORS[1]])
@@ -211,18 +223,34 @@ static func _own(id: StringName) -> RoomLayout:
 	for words: Array in room.get("stencils", []):
 		layout.decor.append({"kind": "stencil", "text": Strings.world(words[0]), "at": words[1], "lift": words[2], "height": words[3]})
 	PlaceKit.set_ways(layout, [[Vector2(ENTRANCE_X, SIZE.y * 0.5), RoomLayout.ENTRY_DOOR]])
-	layout.decor.append(_lamp(room.get("lamp", Vector2(-1.3, -0.8)), room.get("light", "cold")))
-	layout.floor_patches = [] as Array[Dictionary]
-	if shop:
-		layout.surface = RoomLayout.SURFACE_CONCRETE
-		layout.floor_tint = Workshops.FLOOR_TINT
-		layout.decor.append({"kind": "wainscot"})
-	elif String(room.get("floor", "")) != "":
-		layout.floor_patches = [{"rect": Rect2(-SIZE * 0.5, SIZE), "surface": room["floor"], "whole": true}] as Array[Dictionary]
+	var lamp_at: Vector2 = room.get("lamp", Vector2(-1.3, -0.8))
+	var light: String = room.get("light", "cold")
+	var dim: float = room.get("dim", 1.0)
+	layout.decor.append(_lamp(lamp_at, light, dim))
+	var covering: String = room.get("floor", "")
+	_lay_ground(layout, covering)
 	layout.decals = [] as Array[Dictionary]
 	layout.neon = false
 	PropScale.grow(layout)
 	return layout
+
+
+## Its tier's ground under `layout` (NeighbourRooms.GROUNDS), its covering `wanted` where the room names one.
+static func _lay_ground(layout: RoomLayout, wanted: String) -> void:
+	var ground: Dictionary = NEIGHBOUR_ROOMS.GROUNDS.get(PlaceKit.prefix_of(layout.id), {})
+	layout.surface = ground.get("surface", layout.surface)
+	layout.floor_tint = ground.get("tint", layout.floor_tint)
+	if ground.has("wainscot"):
+		layout.decor.append({"kind": "wainscot"})
+	layout.floor_patches = [] as Array[Dictionary]
+	var covering: String = wanted if not wanted.is_empty() else ground.get("floor", "")
+	if covering.is_empty():
+		return
+	var patch := {"rect": layout.bounds(), "surface": covering, "whole": true}
+	var lifts: Dictionary = ground.get("lifts", {})
+	if lifts.has(covering):
+		patch["lift"] = lifts[covering]
+	layout.floor_patches.append(patch)
 
 
 ## A body of `foot` (x by z at yaw 0) at `at`, turned by `yaw` to the nearest quarter: a thing the Resident

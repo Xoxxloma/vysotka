@@ -42,7 +42,6 @@ func _run(tour: float, seed: int) -> void:
 	_close()
 	_knob(&"event/tour", tour)
 	_knob(&"tier/event_rooms", 1.0)
-	_knob(&"run/tiers", 1.0)
 	# The loop's psychosis whatever preset a test before left.
 	(load("res://main.gd") as GDScript).set(&"pending_seed", seed)
 	_scene = MAIN_SCENE.instantiate()
@@ -107,7 +106,8 @@ func test_the_tour_the_residents_alone_lap_after_lap() -> bool:
 		var where := "lap %d, tier %d, room %d" % [lap + 1, tier, room]
 		check_eq([row[0], row[1]], [tier, room], "the tour's order: %s" % where)
 		check_eq(StringName(row[2]), stops[room - 1], "the resident of %s" % where)
-		check_eq(StringName(row[3]), EventRoom.room_of(tier, stops[room - 1]), "§8яр.1 his own room: %s" % where)
+		var own := EventRoom.room_of(tier, stops[room - 1])
+		check(own != &"" and StringName(row[3]) == own, "§8яр.1 his own room: %s: expected %s, got %s" % [where, own, row[3]])
 		check_eq(int(row[4]), 0, "no enemy: %s" % where)
 		check_eq(int(row[5]), RunDirector.State.CLEARED, "no fight: %s" % where)
 		check(bool(row[6]), "«Дальше» open: %s" % where)

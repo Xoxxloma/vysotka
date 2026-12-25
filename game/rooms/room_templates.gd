@@ -88,7 +88,7 @@ static func _own_rooms() -> Dictionary[StringName, Callable]:
 		AssemblyHall.ID: func(_mirrored: bool) -> RoomLayout: return AssemblyHall.make(),
 		StudioRoom.ID: func(_mirrored: bool) -> RoomLayout: return StudioRoom.make(),
 	}
-	for id: StringName in EventRoom.IDS:
+	for id: StringName in EventRoom.ids():
 		out[id] = func(_mirrored: bool) -> RoomLayout: return EventRoom.make(id)
 	for id: StringName in ClassRooms.IDS:
 		out[id] = func(_mirrored: bool) -> RoomLayout: return ClassRooms.make(id)

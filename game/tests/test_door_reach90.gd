@@ -44,7 +44,7 @@ func _ids(tier: int) -> Array[StringName]:
 		for id in RoomForms.FIGHT_IDS:
 			if not out.has(id):
 				out.append(id)
-		for id in EventRoom.IDS:
+		for id in EventRoom.ids():
 			out.append(id)
 	return out
 

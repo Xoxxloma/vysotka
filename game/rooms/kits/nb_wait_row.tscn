@@ -1,0 +1,67 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="NbWaitRow" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(2.2, 0.55)
+break_class = &"bearing"
+at_wall = true
+
+[node name="Chair" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.82, 0, 0)
+script = ExtResource("2_item")
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)
+
+[node name="Chair2" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.27, 0, 0)
+script = ExtResource("2_item")
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)
+
+[node name="Chair3" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.27, 0, 0)
+script = ExtResource("2_item")
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)
+
+[node name="Chair4" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.82, 0, 0)
+script = ExtResource("2_item")
+prop = "chair"
+size = Vector3(0.45, 0.9, 0.5)
+
+[node name="Bag" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.82, 0.45, 0.04)
+script = ExtResource("2_item")
+prop = "held_string_bag"
+size = Vector3(0.26, 0.42, 0.26)
+
+[node name="Case" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.27, 0.45, 0.02)
+script = ExtResource("2_item")
+prop = "held_briefcase"
+size = Vector3(0.4, 0.34, 0.13)
+
+[node name="Ticket" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0.46, 0.06)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.09, 0.01, 0.14)
+color = Color(0.92, 0.94, 0.95, 1)
+
+[node name="Ticket2" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.8, 0.46, 0.06)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.09, 0.01, 0.14)
+color = Color(0.92, 0.94, 0.95, 1)
+
+[node name="Ticket3" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.86, 0.46, 0.06)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.09, 0.01, 0.14)
+color = Color(0.92, 0.94, 0.95, 1)

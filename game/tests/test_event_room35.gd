@@ -28,9 +28,9 @@ func _knob(key: StringName, value: float) -> void:
 	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
 
 
-func test_the_two_rooms() -> bool:
-	for id: StringName in EventRoom.IDS:
-		var own := id != EventRoom.VESTIBULE and id != EventRoom.CHECKPOINT
+func test_the_rooms() -> bool:
+	for id in EventRoom.ids():
+		var own := not EventRoom.COMMON.values().has(id)
 		var layout := RoomTemplates.make(id)
 		check_eq(layout.id, id, "control: %s made" % id)
 		check(layout.size.x <= 7.0 and layout.size.y <= 5.5 and layout.size.x * layout.size.y >= 25.0, "§8яп.2 %s about 6 x 5: %s" % [id, layout.size])
@@ -78,7 +78,7 @@ func test_the_two_rooms() -> bool:
 ## would stand over the walls' cut, seen by the nearer camera. A flat's room has its spot (the control).
 func test_no_hologram_in_it() -> bool:
 	_knob(Hologram.CHANCE_KEY, 1.0)
-	for id: StringName in EventRoom.IDS:
+	for id in EventRoom.ids():
 		var arena := Arena.new()
 		arena.layout = RoomTemplates.make(id)
 		add_node(arena)

@@ -327,7 +327,7 @@ static func _dress_doors(doors: Array[Door], layout: RoomLayout) -> void:
 			continue
 		if layout.exit_look == RoomLayout.EXIT_GRATE and tier_dress.dress_exit_grate(doors[index]):
 			continue
-		DoorLook.dress(doors[index], index, layout.exit_look, ClassicPlan.door_text(layout, index))
+		DoorLook.dress(doors[index], index, layout.exit_look, ClassicPlan.door_text(layout, index), tier_dress.way_door())
 
 
 ## Rules §8е.5: two plain lamps over the arena's middle - hung from the unseen

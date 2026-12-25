@@ -3,16 +3,18 @@
 ## against the walls and all have bodies, so nobody runs through them.
 extends RefCounted
 
-## A room: "event" (ResidentEvents' id), "floor" (a flat's covering: "linoleum",
-## "parquet"; "" its tiles; tier 2 its concrete), "kits" (his things, obstacles:
+const PALACE_DRESS := preload("res://rooms/palace/palace_dress.gd")
+
+## A room, by its id - its tier's prefix, "event_", its event: "event" (ResidentEvents' id; none: the tier's room of no
+## one's own, EventRoom.COMMON), "floor" (its covering, PlaceLook's; none: its tier's, GROUNDS), "kits" (his things, obstacles:
 ## [kit, centre, yaw]; yaw the front turned from +Z, south: -90 faces east, 90
 ## west, 180 north), "furniture" (obstacles not his - off the walls), "walls"
 ## (no body: [kit, at, yaw]), "resident" (his spot), "face" (the point he faces;
 ## none: the hero's spot), "thing" / "beside" (his THINGS / BESIDE prop: [spot,
 ## yaw, its foot x by z as it stands at yaw 0] - Resident draws it there, the room
-## gives it its body), "companions" (those with him), "stencils" (painted words:
+## gives it its body; none: his things are the kits), "companions" (those with him), "stencils" (painted words:
 ## [text key, at by the wall, height of their middle, letter height]), "lamp",
-## "enemy" (§8ш.3), "meta" (more for his figure: the radio ham's desk_top, the height he works at).
+## "light" (its colour), "dim" (its share of the light; 1), "enemy" (§8ш.3), "meta" (more for his figure: the radio ham's desk_top, the height he works at).
 ## The stray thing stands at "resident", its body "stray" wide. A blow steps a
 ## neighbour back onto free floor only (§8ш.7): by his things he mostly flinches.
 const ROOMS: Dictionary[StringName, Dictionary] = {
@@ -125,4 +127,137 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 		"resident": Vector2(-0.9, -2.15), "stray": Vector2(0.6, 0.6),
 		"lamp": Vector2(-0.9, -0.8), "light": "cold",
 	},
+	# Tier 3, the Institution. The deputy - the copier of chips he is off, a chair in the scanner's ring; two of
+	# everything he has, the second paler: the desks, the coats, the clocks.
+	&"t3_event_deputy": {
+		"event": &"deputy",
+		"kits": [["bureau_chip_copier", Vector2(-2.6, -1.375), 0.0], ["nb_twin_desks", Vector2(-0.86, -1.9), 0.0], ["nb_twin_coats", Vector2(-2.97, 0.5), -90.0]],
+		"walls": [["nb_wall_clock", Vector2(-1.5, -2.47), 0.0, 0.15], ["nb_wall_clock", Vector2(-0.95, -2.47), 0.0, 0.15], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
+		"resident": Vector2(-1.2, -0.75),
+		"lamp": Vector2(-1.3, -0.8), "light": "office",
+	},
+	# The keeper of the chips - the store of the gone ones': the catalogue, the vault with its lit cells, her chair
+	# with the earphones by it, the kettle and the one warm lamp.
+	&"t3_event_chip_keeper": {
+		"event": &"chip_keeper",
+		"kits": [["bureau_chip_catalogue", Vector2(-1.82, -1.92), 0.0], ["bureau_chip_vault", Vector2(-2.62, -0.6), -90.0], ["nb_keeper_tea", Vector2(-0.08, -2.22), 0.0], ["nb_keeper_chair", Vector2(-2.83, 0.6), -90.0]],
+		"walls": [["bureau_dock", Vector2(3.23, -2.0), 90.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
+		"resident": Vector2(-1.35, -0.6),
+		"lamp": Vector2(-1.3, -0.7), "light": "warm",
+	},
+	# Window No. 7 - her young face on the screen, her own stool with the shawl by it; the numbers' kiosk, the row of
+	# those told to come tomorrow - their things left on it, the calming dispenser.
+	&"t3_event_window_seven": {
+		"event": &"window_seven", "floor": "linoleum",
+		"kits": [["office_window", Vector2(-1.6, -2.15), 0.0], ["nb_shawl_stool", Vector2(-2.93, -2.2), 0.0], ["bureau_kiosk", Vector2(-0.3, -2.2), 0.0], ["nb_wait_row", Vector2(-2.97, -0.35), -90.0], ["bureau_sedative", Vector2(-2.69, 1.1), -90.0]],
+		"walls": [["wall_stand", Vector2(3.23, -2.0), 90.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
+		"resident": Vector2(-1.6, -1.2),
+		"lamp": Vector2(-1.5, -0.9), "light": "office",
+	},
+	# The overtime sleeper - the three pods, his slippers before the last; the bicycle he teaches a child on in his
+	# sleep; his desk, its calls the chip answers.
+	&"t3_event_overtime_sleeper": {
+		"event": &"overtime_sleeper",
+		"kits": [["bureau_pods", Vector2(-1.8, -1.79), 0.0], ["nb_sleeper_desk", Vector2(-2.84, -0.4), -90.0], ["nb_bicycle", Vector2(-2.2, 2.2), 180.0]],
+		"walls": [["nb_slippers", Vector2(-0.55, -0.85), 0.0], ["bureau_dock", Vector2(3.23, -2.0), 90.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
+		"resident": Vector2(-1.15, -0.65),
+		"lamp": Vector2(-1.5, -0.6), "light": "office",
+	},
+	# The courier - the parcel locker he is strapped to, the belt under him he walks on the spot on; his cart, the
+	# parcels to a house no register has, a drone that tried before him.
+	&"t3_event_delivery_man": {
+		"event": &"delivery_man", "floor": "concrete",
+		"kits": [["bureau_locker", Vector2(-1.9, -2.14), 0.0], ["bureau_cart", Vector2(-2.74, -0.7), -90.0], ["nb_parcels", Vector2(-0.46, -2.14), 0.0]],
+		"walls": [["nb_walk_belt", Vector2(-1.15, -0.85), 0.0], ["nb_strap", Vector2(-1.9, -1.78), 0.0], ["bureau_wreck", Vector2(-2.6, 0.95), -40.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
+		"resident": Vector2(-1.15, -1.0),
+		"lamp": Vector2(-1.4, -0.7), "light": "office",
+	},
+	# Tier 3's room of no one's own: a reception - the servers, the numbers' kiosk, a bench, the terminal.
+	&"t3_event_reception": {
+		"kits": [["office_servers", Vector2(-2.04, -2.2), 0.0], ["bureau_kiosk", Vector2(-0.5, -2.2), 0.0], ["bureau_terminal", Vector2(-2.84, 1.4), -90.0], ["office_bench", Vector2(-2.03, 2.18), 180.0]],
+		"walls": [["wall_stand", Vector2(-3.23, -0.6), -90.0], ["bureau_dock", Vector2(3.23, -2.0), 90.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
+		"resident": Vector2(-1.9, -0.8),
+		"lamp": Vector2(-1.2, -0.6), "light": "office",
+	},
+	# The stray thing on tier 3 - an archive's back corner: the cabinets, the paper.
+	&"t3_event_stray_thing": {
+		"event": &"stray_thing",
+		"furniture": [["office_cabinets", Vector2(-2.24, -2.19), 0.0], ["office_paper", Vector2(-2.84, -1.0), -90.0]],
+		"walls": [["bureau_dock", Vector2(3.23, -2.0), 90.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
+		"resident": Vector2(-0.75, -2.15), "stray": Vector2(0.6, 0.6),
+		"lamp": Vector2(-0.9, -0.8), "light": "office",
+	},
+	# Tier 4, the Palace. The lightman - a dark stage: his spotlight, its beam on the empty boards, her chair, shoes and
+	# microphone; the stage's switches.
+	&"t4_event_lightman": {
+		"event": &"lightman", "floor": "palace_parquet",
+		"kits": [["nb_spotlight", Vector2(-2.72, -1.98), 0.0], ["nb_singer_chair", Vector2(-1.38, -2.12), 0.0], ["palace_panel_switch", Vector2(-0.34, -2.1), 0.0], ["palace_flight_case", Vector2(-2.91, -0.9), -90.0]],
+		"walls": [["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
+		"resident": Vector2(-1.8, -1.1),
+		"lamp": Vector2(-1.3, -0.8), "light": "office", "dim": 0.3,
+	},
+	# The prompter - his box and its console, the words running ahead on their glass, the plays in piles, their pages on
+	# a line.
+	&"t4_event_prompter": {
+		"event": &"prompter", "floor": "palace_parquet",
+		"kits": [["palace_sm_console", Vector2(-2.54, -2.12), 0.0], ["palace_prompter_box", Vector2(-1.4, -2.13), 0.0], ["nb_scripts", Vector2(-0.4, -2.2), 0.0], ["nb_prompt_glass", Vector2(-3.02, -0.8), -90.0], ["palace_banquette", Vector2(-3.0, 0.75), -90.0]],
+		"walls": [["nb_script_lines", Vector2(-1.5, -2.48), 0.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
+		"resident": Vector2(-1.4, -1.2),
+		"lamp": Vector2(-1.4, -0.8), "light": "warm",
+	},
+	# The tuner - the piano no one plays, its lid up, the forks by their pitch, his felt and the scope that hears it.
+	&"t4_event_tuner": {
+		"event": &"tuner",
+		"kits": [["nb_piano", Vector2(-2.45, -1.73), 0.0], ["nb_tuning_forks", Vector2(-0.68, -2.22), 0.0], ["nb_felt", Vector2(-2.97, -0.35), -90.0]],
+		"walls": [["palace_portrait_screen", Vector2(-3.23, 1.0), -90.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
+		"resident": Vector2(-1.25, -0.75),
+		"lamp": Vector2(-1.3, -0.8), "light": "office",
+	},
+	# The fifth from the left - the barre at the mirrors, twelve pairs under it and twelve lights over it, the fifth
+	# late; the chair she sat down on, the tutus.
+	&"t4_event_fifth_left": {
+		"event": &"fifth_left", "floor": "palace_parquet",
+		"kits": [["nb_barre", Vector2(-1.62, -2.26), 0.0], ["nb_ballet_chair", Vector2(-2.9, -1.27), -90.0], ["palace_costume_rail", Vector2(-2.94, 0.1), -90.0]],
+		"walls": [["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
+		"resident": Vector2(-1.1, -1.05),
+		"lamp": Vector2(-1.5, -0.8), "light": "office",
+	},
+	# The guest - his seat of the dive lit, the lady's at his right dark, her glove and fan on it; the crystal the seats
+	# show him, the urn, the evening's portrait.
+	&"t4_event_guest": {
+		"event": &"guest",
+		"kits": [["nb_dive_pair", Vector2(-1.79, -1.7), 0.0], ["nb_guest_table", Vector2(-0.05, -2.22), 0.0], ["palace_floor_urn", Vector2(-2.98, -0.55), 0.0]],
+		"walls": [["palace_portrait_screen", Vector2(-3.23, 0.8), -90.0], ["palace_sconce", Vector2(-1.8, -2.48), 0.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
+		"resident": Vector2(-1.8, -0.6),
+		"lamp": Vector2(-1.4, -0.7), "light": "warm",
+	},
+	# Tier 4's room of no one's own: a foyer's corner - a banquette between the columns of light.
+	&"t4_event_foyer": {
+		"kits": [["palace_hydro_column", Vector2(-2.87, -2.12), 0.0], ["palace_banquette", Vector2(-1.65, -2.27), 0.0], ["palace_hydro_column", Vector2(-0.43, -2.12), 0.0], ["palace_console_table", Vector2(-2.4, 2.32), 180.0]],
+		"walls": [["palace_portrait_screen", Vector2(-3.23, 0.9), -90.0], ["palace_sconce", Vector2(-1.65, -2.48), 0.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
+		"resident": Vector2(-1.9, -0.55),
+		"lamp": Vector2(-1.2, -0.6), "light": "office",
+	},
+	# The stray thing on tier 4 - the cloakroom's back: the costumes, a travelling case.
+	&"t4_event_stray_thing": {
+		"event": &"stray_thing", "floor": "palace_parquet",
+		"furniture": [["palace_costume_rail", Vector2(-2.33, -2.18), 0.0], ["palace_flight_case", Vector2(-2.9, -1.15), -90.0]],
+		"walls": [["palace_sconce", Vector2(-3.23, 0.6), -90.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
+		"resident": Vector2(-0.75, -2.15), "stray": Vector2(0.6, 0.6),
+		"lamp": Vector2(-0.9, -0.8), "light": "office",
+	},
+}
+
+## What lies under a tier's rooms, by its places' prefix (TierDef.prefix); a prefix not here: the house's tiles.
+## "floor" its rooms' covering where a room names none, "lifts" a covering's shade (RoomLayout.floor_patches' "lift"),
+## "surface" and "tint" the layout's own, "wainscot" the dado along its walls. The Institution's floor lifted over its
+## halls' (Offices.FLOOR_LIFT): one lamp lights the small room.
+const OFFICE_LIFT := Color(1.35, 1.3, 1.25)
+const GROUNDS: Dictionary[String, Dictionary] = {
+	"t2_": {"surface": RoomLayout.SURFACE_CONCRETE, "tint": Workshops.FLOOR_TINT, "wainscot": true},
+	"t3_": {
+		"floor": Offices.FLOOR_DEFAULT, "tint": Offices.FLOOR_TINT, "wainscot": true,
+		"lifts": {"parquet": OFFICE_LIFT, "linoleum": Color(1.45, 1.22, 1.08), "concrete": OFFICE_LIFT},
+	},
+	"t4_": {"floor": PALACE_DRESS.FLOOR_DEFAULT, "lifts": PALACE_DRESS.FLOOR_LIFTS, "wainscot": true},
 }

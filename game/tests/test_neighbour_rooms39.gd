@@ -31,11 +31,15 @@ func _knob(key: StringName, value: float) -> void:
 	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
 
 
-## Every neighbour's event and his tier: [tier, event].
+## Every neighbour's event and his tier, those not in a run yet too; the stray thing's on every tier: [tier, event].
 static func _neighbours() -> Array:
 	var out: Array = []
-	for tier in NeighbourTour.tiers():
-		for event in NeighbourTour.stops(tier):
+	for event in ResidentEvents.ids():
+		var one := ResidentEvents.def(event)
+		if one.tier > 0:
+			out.append([one.tier, event])
+			continue
+		for tier in range(1, Tiers.MOST + 1):
 			out.append([tier, event])
 	return out
 
@@ -66,7 +70,7 @@ static func _his(layout: RoomLayout) -> Array[Rect2]:
 	for meta: StringName in [EventRoom.THING_META, EventRoom.BESIDE_META]:
 		if layout.has_meta(meta):
 			var at: Vector2 = layout.get_meta(meta)
-			for rect in layout.obstacles:
+			for rect: Rect2 in layout.obstacles:
 				if rect.has_point(at):
 					out.append(rect)
 	return out
@@ -83,11 +87,20 @@ func test_each_neighbour_his_own_room() -> bool:
 		check_eq(layout.id, id, "control: %s made" % id)
 		check(layout.size.x <= 7.0 and layout.size.y <= 5.5 and layout.size.x * layout.size.y >= 25.0, "§8яр.1 %s: the old size: %s" % [id, layout.size])
 		check(not _his(layout).is_empty() or row[1] == ResidentEvents.STRAY_THING, "§8яр.1 %s: things of his sense in it: %d" % [id, _his(layout).size()])
-		check(String(id).begins_with(PlaceKit.T2_PREFIX) == (int(row[0]) >= 2), "%s: tier %d's" % [id, row[0]])
-	# The stray thing's room on either tier.
-	check(EventRoom.template(1, ResidentEvents.STRAY_THING) != EventRoom.template(2, ResidentEvents.STRAY_THING), "the stray thing: tier 1's back room and tier 2's")
-	# No event (every one met): the tier's old room.
-	check_eq(EventRoom.template(1, &""), EventRoom.VESTIBULE, "control: no event, tier 1's old room")
+		var tier: int = row[0]
+		check_eq(PlaceKit.prefix_of(id), Tiers.def(tier).prefix, "%s: tier %d's" % [id, tier])
+		check_eq(layout.dress, Tiers.def(tier).dress, "%s: in its tier's dress" % id)
+	return true
+
+
+## §8яр.1: no event (every one met), or a neighbour from another tier: a room of the tier he is met on, its own look.
+func test_a_tier_s_common_room_is_its_own() -> bool:
+	for tier in range(1, Tiers.MOST + 1):
+		var none := EventRoom.template(tier, &"")
+		check_eq(PlaceKit.prefix_of(none), Tiers.def(tier).prefix, "tier %d: no event, a room of its own: %s" % [tier, none])
+		var guest := ResidentEvents.FOREMAN if tier != 2 else ResidentEvents.MOONSHINE
+		check_eq(EventRoom.template(tier, guest), none, "tier %d: %s met there, the same room" % [tier, guest])
+		check_eq(RoomTemplates.make(none).dress, Tiers.def(tier).dress, "tier %d: in its dress" % tier)
 	return true
 
 
@@ -103,6 +116,8 @@ func test_his_things_by_the_walls_and_solid() -> bool:
 		for meta: StringName in [EventRoom.THING_META, EventRoom.BESIDE_META]:
 			if layout.has_meta(meta):
 				var at: Vector2 = layout.get_meta(meta)
+				if not at.is_finite():
+					continue  # the room's kits are his things: no other of his.
 				check(not layout.is_free(at, 0.05), "39.4 %s: a body under his thing at %s" % [id, at])
 		var spot: Vector2 = layout.get_meta(EventRoom.RESIDENT_META, Vector2.INF)
 		if row[1] == ResidentEvents.STRAY_THING:

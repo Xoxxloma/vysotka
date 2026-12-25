@@ -36,7 +36,7 @@ func test_a_neighbour_s_room_lit_at_its_share() -> bool:
 	for id: StringName in [&"event_snitch", &"t2_event_foreman", &"corridor_t"]:
 		var arena := _arena(id)
 		await physics_frames(2)
-		var own := EventRoom.IDS.has(id)
+		var own := EventRoom.is_small(id)
 		var share := 0.25 if own else 1.0
 		var look := _look(arena)
 		var lamps := look.find_children("CentreLamp*", "SpotLight3D", false, false)
@@ -75,7 +75,7 @@ func test_an_event_room_s_near_curb_low_and_dark() -> bool:
 		var high := (mesh.mesh as BoxMesh).size.y
 		var top := mesh.position.y + high * 0.5 + Arena.WALL_HEIGHT * 0.5
 		var material := mesh.material_override as StandardMaterial3D
-		if EventRoom.IDS.has(id):
+		if EventRoom.is_small(id):
 			check_near(top, RoomLook.LOW_CURB, "40.13 %s: its near curb %.2f m high (the door whole over it)" % [id, RoomLook.LOW_CURB])
 			check(material.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED and material.albedo_color.get_luminance() < 0.1, "40.13 %s: and dark as the house's cut: %s" % [id, material.albedo_color])
 		else:

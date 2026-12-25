@@ -1,0 +1,94 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="NbScriptLines" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(0, 0)
+break_class = &"bearing"
+at_wall = true
+
+[node name="Rope" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.18, 0.12)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(3, 0.015, 0.015)
+color = Color(0.4, 0.42, 0.45, 1)
+
+[node name="Page" type="Node3D" parent="."]
+transform = Transform3D(0.9945, 0.0073, -0.1043, 0, 0.9976, 0.0698, 0.1045, -0.0694, 0.9921, -1.36, 1.86, 0.12)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.2, 0.3, 0.012)
+color = Color(0.6, 0.58, 0.55, 1)
+
+[node name="Page2" type="Node3D" parent="."]
+transform = Transform3D(0.9994, 0.0012, -0.0349, 0, 0.9994, 0.0349, 0.0349, -0.0349, 0.9988, -1.028, 1.82, 0.12)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.2, 0.3, 0.012)
+color = Color(0.8, 0.78, 0.72, 1)
+
+[node name="Page3" type="Node3D" parent="."]
+transform = Transform3D(0.9994, 0, 0.0349, 0, 1, 0, -0.0349, 0, 0.9994, -0.776, 1.84, 0.12)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.2, 0.3, 0.012)
+color = Color(0.8, 0.78, 0.72, 1)
+
+[node name="Page4" type="Node3D" parent="."]
+transform = Transform3D(0.9945, 0.0036, 0.1045, 0, 0.9994, -0.0349, -0.1045, 0.0347, 0.9939, -0.524, 1.86, 0.12)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.2, 0.3, 0.012)
+color = Color(0.6, 0.58, 0.55, 1)
+
+[node name="Page5" type="Node3D" parent="."]
+transform = Transform3D(0.9986, -0.0037, -0.0522, 0, 0.9976, -0.0698, 0.0523, 0.0697, 0.9962, -0.272, 1.82, 0.12)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.2, 0.3, 0.012)
+color = Color(0.8, 0.78, 0.72, 1)
+
+[node name="Page6" type="Node3D" parent="."]
+transform = Transform3D(0.9998, -0.0009, 0.0174, 0, 0.9986, 0.0523, -0.0175, -0.0523, 0.9985, 0.06, 1.84, 0.12)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.2, 0.3, 0.012)
+color = Color(0.8, 0.78, 0.72, 1)
+
+[node name="Page7" type="Node3D" parent="."]
+transform = Transform3D(0.9962, -0.0015, 0.0871, 0, 0.9998, 0.0175, -0.0872, -0.0174, 0.996, 0.312, 1.86, 0.12)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.2, 0.3, 0.012)
+color = Color(0.6, 0.58, 0.55, 1)
+
+[node name="Page8" type="Node3D" parent="."]
+transform = Transform3D(0.9976, -0.0012, -0.0697, 0, 0.9998, -0.0175, 0.0698, 0.0174, 0.9974, 0.564, 1.82, 0.12)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.2, 0.3, 0.012)
+color = Color(0.8, 0.78, 0.72, 1)
+
+[node name="Page9" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.9986, -0.0523, 0, 0.0523, 0.9986, 0.816, 1.84, 0.12)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.2, 0.3, 0.012)
+color = Color(0.8, 0.78, 0.72, 1)
+
+[node name="Page10" type="Node3D" parent="."]
+transform = Transform3D(0.9976, -0.0049, 0.0696, 0, 0.9976, 0.0698, -0.0698, -0.0696, 0.9951, 1.148, 1.86, 0.12)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.2, 0.3, 0.012)
+color = Color(0.6, 0.58, 0.55, 1)
+
+[node name="Page11" type="Node3D" parent="."]
+transform = Transform3D(0.9962, 0.003, -0.0871, 0, 0.9994, 0.0349, 0.0872, -0.0348, 0.9956, 1.4, 1.82, 0.12)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.2, 0.3, 0.012)
+color = Color(0.8, 0.78, 0.72, 1)

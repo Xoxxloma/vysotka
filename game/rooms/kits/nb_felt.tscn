@@ -1,0 +1,40 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="NbFelt" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1, 0.5)
+break_class = &"bearing"
+at_wall = true
+
+[node name="Roll" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.05, 0, -0.11)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.82, 0.2, 0.2)
+color = Color(0.27, 0.33, 0.27, 1)
+roll = true
+
+[node name="Roll2" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.05, 0, 0.11)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.82, 0.2, 0.2)
+color = Color(0.27, 0.33, 0.27, 1)
+roll = true
+
+[node name="Roll3" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.05, 0.17, 0)
+script = ExtResource("2_item")
+prop = ""
+size = Vector3(0.82, 0.2, 0.2)
+color = Color(0.42, 0.36, 0.27, 1)
+roll = true
+
+[node name="Scope" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.1, 0.4, 0)
+script = ExtResource("2_item")
+prop = "oscilloscope"
+size = Vector3(0.4, 0.34, 0.34)

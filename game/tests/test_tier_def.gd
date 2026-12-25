@@ -162,9 +162,9 @@ func test_a_level_plays_and_dresses_as_its_tier() -> bool:
 			if roof:
 				continue
 			var workshops := level >= 2
-			check_eq(EventRoom.template(level), EventRoom.CHECKPOINT if workshops else EventRoom.VESTIBULE, at + ": the event room")
+			check_eq(PlaceKit.prefix_of(EventRoom.template(level)), Tiers.def(level).prefix, at + ": the event room")
 			check_eq(EventRoom.room_of(level, &"moonshine"), &"" if workshops else &"event_moonshine", at + ": the moonshiner's room")
-			check_eq(EventRoom.room_of(level, &"foreman"), &"t2_event_foreman" if workshops else &"", at + ": the foreman's room")
+			check_eq(EventRoom.room_of(level, &"foreman"), &"t2_event_foreman" if level == 2 else &"", at + ": the foreman's room")
 			var flats: Array[StringName] = [&"t2_small_kitchen" if workshops else SMALL.KITCHEN]
 			var stairs: Array[StringName] = [&"t2_small_shop" if workshops else SMALL.LANDING]
 			check_eq(SMALL.places(Tiers.FLATS, level), flats, at + ": the crowding's place on the flats")

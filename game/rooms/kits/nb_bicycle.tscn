@@ -1,0 +1,16 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="NbBicycle" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.2, 0.5)
+break_class = &"bearing"
+at_wall = true
+
+[node name="Bicycle" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.02)
+script = ExtResource("2_item")
+prop = "bicycle"
+size = Vector3(1.15, 0.78, 0.44)
