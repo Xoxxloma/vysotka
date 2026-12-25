@@ -37,15 +37,24 @@ const LEAF_SIDE := 0.75
 static var _paints: Dictionary[String, StandardMaterial3D] = {}
 static var _letters: StandardMaterial3D
 static var _lit_letters: StandardMaterial3D
+static var _edge: StandardMaterial3D
 
 var icon: String = ""
 var word: String = ""
+## What is painted now (paint()'s arguments); empty before the first.
+var _painted: Array = []
 
 
 ## Paints `p_icon` (a file of PATH), `p_word` under it, a cross over it when
 ## `crossed` (§8ц.7), the decrees `decrees` beside it; `size` its side, `aside` m
-## to the side.
+## to the side. The same sign again only shows it: a door says its sign anew at each of its words (its line, its
+## decrees, its scouting), and letters, glow and light built four times over held the frame a room is won in.
 func paint(p_icon: String, p_word: String, decrees: Array[StringName], size: float = SIZE, crossed: bool = false, aside: float = 0.0) -> void:
+	visible = true
+	var wanted: Array = [p_icon, p_word, decrees.duplicate(), size, crossed, aside]
+	if _painted == wanted:
+		return
+	_painted = wanted
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
@@ -74,7 +83,6 @@ func paint(p_icon: String, p_word: String, decrees: Array[StringName], size: flo
 			continue
 		var at := Vector3(aside + size * 0.5 + DECREE_GAP + DECREE_SIZE * 0.5, LIFT, FROM_WALL + DECREE_SIZE * 0.5 + float(index) * (DECREE_SIZE + DECREE_GAP))
 		_quad("Decree_%s" % decrees[index], "", DECREE_SIZE, at, texture, DECREE_LOOK.AMBER)
-	visible = true
 
 
 func _quad(quad_name: String, file: String, size: float, at: Vector3, texture: Texture2D = null, colour: Color = PAINT, lit: bool = false) -> void:
@@ -123,24 +131,29 @@ static func _lit() -> Color:
 	return ochre
 
 
+static func _edge_paint() -> StandardMaterial3D:
+	if _edge == null:
+		_edge = StandardMaterial3D.new()
+		_edge.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_edge.albedo_color = Palette.UI_HEAD
+		_edge.emission_enabled = true
+		_edge.emission = Palette.UI_HEAD
+		_edge.emission_energy_multiplier = EDGE_ENERGY
+	return _edge
+
+
 ## The doorway's edge glowing (its jambs and head, just before its frame) and a warm
 ## light at it over the painted sign.
 func _glow() -> void:
 	var glow := Node3D.new()
 	glow.name = GLOW_NAME
-	var edge := StandardMaterial3D.new()
-	edge.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	edge.albedo_color = Palette.UI_HEAD
-	edge.emission_enabled = true
-	edge.emission = Palette.UI_HEAD
-	edge.emission_energy_multiplier = EDGE_ENERGY
 	var half := DOORWAY.x * 0.5 + EDGE * 0.5
 	for part: Array in [[Vector3(EDGE, DOORWAY.y, EDGE), Vector3(-half, DOORWAY.y * 0.5, 0.14)],
 			[Vector3(EDGE, DOORWAY.y, EDGE), Vector3(half, DOORWAY.y * 0.5, 0.14)],
 			[Vector3(DOORWAY.x + EDGE * 2.0, EDGE, EDGE), Vector3(0.0, DOORWAY.y + EDGE * 0.5, 0.14)]]:
 		var bar := BoxMesh.new()
 		bar.size = part[0]
-		bar.material = edge
+		bar.material = _edge_paint()
 		var node := MeshInstance3D.new()
 		node.mesh = bar
 		node.position = part[1]

@@ -74,6 +74,33 @@ func test_a_fork_s_sign_is_painted_on_the_floor() -> bool:
 	return true
 
 
+## Engineering §11: the frame a room is won in opens every door - each sign built once in it, however many times the
+## door says it (its line, its decrees, its scouting); a sign that changed is painted anew.
+func test_a_sign_is_painted_once_till_it_changes() -> bool:
+	var arena := _arena(&"kitchen_v2")
+	await physics_frames(2)
+	var door := arena.get_doors()[0]
+	var added: Array[Node] = []
+	var note := func(node: Node) -> void: added.append(node)
+	tree.node_added.connect(note)
+	door.open(Door.PATHS[0], Strings.of(&"ROUTE_STAIRS"))
+	door.set_scout([Tiers.SKIRMISH, Tiers.FIGHT])
+	door.set_decrees([])
+	tree.node_added.disconnect(note)
+	check_eq(added.filter(func(node: Node) -> bool: return node.name == "Icon").size(), 1, "one pictogram made")
+	check_eq(added.filter(func(node: Node) -> bool: return node is OmniLight3D).size(), 1, "one light made")
+	var stencil := door.get_node(NodePath(STENCIL.NAME))
+	var icon := stencil.get_node(^"Icon")
+	door.close()
+	door.open(Door.PATHS[0], Strings.of(&"ROUTE_STAIRS"))
+	check((stencil as Node3D).visible and stencil.get_node(^"Icon") == icon, "shut and open again: the same paint shown")
+	door.set_decrees([&"crowding"])
+	check(stencil.get_node_or_null(NodePath("Decree_%s" % &"crowding")) != null, "a decree more: painted anew")
+	door.lock(Door.PATHS[0], Strings.of(&"ROUTE_STAIRS"))
+	check(stencil.get_node_or_null(^"Cross") != null and stencil.get_node_or_null(NodePath(STENCIL.GLOW_NAME)) == null, "shut for maintenance: crossed, no glow")
+	return true
+
+
 func test_a_way_shut_for_maintenance_is_crossed() -> bool:
 	var arena := _arena(&"kitchen_v2")
 	await physics_frames(2)
