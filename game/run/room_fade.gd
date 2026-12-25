@@ -33,7 +33,7 @@ var _tween: Tween
 ## Frames left in the full dark after the build (-1: not holding).
 var _hold: int = -1
 var _lift_sec: float = 0.0
-## The next room's build put off in the full dark till what it is made of is loaded (`ready` of through()), at most
+## The next room's build put off in the full dark till what it is made of is loaded (`loaded` of through()), at most
 ## the seconds of WAIT_MAX_SEC.
 var _due := Callable()
 var _due_ready := Callable()
@@ -70,8 +70,8 @@ func _ready() -> void:
 ## Calls `then` (the next room's build) in the dark of `total` seconds; with 0
 ## at the end of this frame, nothing shown. A door taken while
 ## the last dark still lifts: the dark comes back from where it is. The full dark waits, its bar at the bottom,
-## while `ready` is false; the new room's holds past its drawn frames while `settled` is, SETTLE_MAX_SEC at most.
-func through(then: Callable, total: float, ready := Callable(), settled := Callable()) -> void:
+## while `loaded` is false; the new room's holds past its drawn frames while `settled` is, SETTLE_MAX_SEC at most.
+func through(then: Callable, total: float, loaded := Callable(), settled := Callable()) -> void:
 	if _tween != null:
 		_tween.kill()
 		_tween = null
@@ -90,14 +90,14 @@ func through(then: Callable, total: float, ready := Callable(), settled := Calla
 	_lift_sec = total * 0.5
 	_tween = create_tween()
 	_tween.tween_property(dark, ^"color:a", 1.0, total * 0.5 * (1.0 - dark.color.a))
-	_tween.tween_callback(_in_the_dark.bind(then, ready))
+	_tween.tween_callback(_in_the_dark.bind(then, loaded))
 
 
-## The full dark at once, held while `ready` is false and then
+## The full dark at once, held while `settled` is false and then
 ## SETTLED_FRAMES smooth frames, at most `max_sec`; then it lifts over `lift`. A run's start under
 ## it: the scene built and the shelter's enemies warmed in the dark, the first frames' shaders and
 ## loads not seen. Nothing paused, no input waited for.
-func cover(ready: Callable, lift: float, max_sec: float) -> void:
+func cover(settled: Callable, lift: float, max_sec: float) -> void:
 	if _tween != null:
 		_tween.kill()
 		_tween = null
@@ -108,7 +108,7 @@ func cover(ready: Callable, lift: float, max_sec: float) -> void:
 	_lift_sec = lift
 	_due = Callable()
 	_room_settled = Callable()
-	_ready_check = ready
+	_ready_check = settled
 	_cover_left = max_sec
 	_settled = 0
 	bar.visible = true
@@ -129,11 +129,11 @@ func is_on() -> bool:
 	return visible
 
 
-func _in_the_dark(then: Callable, ready: Callable) -> void:
+func _in_the_dark(then: Callable, loaded: Callable) -> void:
 	_tween = null
-	if ready.is_valid() and not bool(ready.call()):
+	if loaded.is_valid() and not _says(loaded):
 		_due = then
-		_due_ready = ready
+		_due_ready = loaded
 		_wait_left = WAIT_MAX_SEC
 		bar.visible = true
 		return
@@ -151,7 +151,7 @@ func _process(delta: float) -> void:
 		_age += delta
 		_place_bar()
 		_wait_left -= delta
-		if _wait_left > 0.0 and not bool(_due_ready.call()):
+		if _wait_left > 0.0 and not _says(_due_ready):
 			return
 		var then := _due
 		_due = Callable()
@@ -163,7 +163,7 @@ func _process(delta: float) -> void:
 		_place_bar()
 		_cover_left -= delta
 		if _cover_left > 0.0:
-			if not bool(_ready_check.call()):
+			if not _says(_ready_check):
 				_settled = 0
 				return
 			_settled = _settled + 1 if delta < SETTLED_SEC else 0
@@ -177,7 +177,7 @@ func _process(delta: float) -> void:
 	_hold -= 1
 	if _hold > 0:
 		return
-	if _room_settled.is_valid() and _settle_left > 0.0 and not bool(_room_settled.call()):
+	if _room_settled.is_valid() and _settle_left > 0.0 and not _says(_room_settled):
 		_settle_left -= delta
 		_hold = 1
 		return
@@ -186,6 +186,12 @@ func _process(delta: float) -> void:
 	_tween = create_tween()
 	_tween.tween_property(dark, ^"color:a", 0.0, _lift_sec)
 	_tween.tween_callback(_clear)
+
+
+## What `check` (a func() -> bool) answers.
+static func _says(check: Callable) -> bool:
+	var answer: bool = check.call()
+	return answer
 
 
 func _clear() -> void:

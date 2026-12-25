@@ -218,6 +218,17 @@ static func signal_of(color: Color) -> StringName:
 	return &""
 
 
+## The least difference of a picture's point's channels (saturation by value) the eye reads as a hue.
+const PICTURE_CHROMA := 0.15
+
+
+## The signal a point of a model's picture shows: signal_of, but &"" for a point next to black or grey - the pictures
+## lie compressed (engineering.md §11.5), a point off by up to 0.04 a channel: a near-black brown's hue turns red or
+## teal with no eye to see it.
+static func signal_in_picture(color: Color) -> StringName:
+	return signal_of(color) if color.s * color.v >= PICTURE_CHROMA else &""
+
+
 ## Collects the colours of the scene, checks every signal against its owner and returns them.
 func _scan(state: String) -> Array[Dictionary]:
 	var found := samples(main)

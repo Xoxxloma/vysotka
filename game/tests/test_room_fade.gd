@@ -197,7 +197,8 @@ func test_the_dark_holds_till_the_room_is_settled_but_not_for_ever() -> bool:
 	var build := func() -> void: seen["built"] += 1
 	fade.through(build, 0.1, Callable(), func() -> bool: return seen["settled"])
 	await frames(20)
-	check(seen["built"] == 1 and fade.is_dark(), "built, still dark: its warm-up goes on")
+	check_eq(seen["built"], 1, "built once")
+	check(fade.is_dark(), "built, still dark: its warm-up goes on")
 	seen["settled"] = true
 	await frames(20)
 	check(not fade.is_on(), "warmed: the dark lifted")

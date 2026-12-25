@@ -342,7 +342,8 @@ func warm_up() -> void:
 		return
 	var clips := _gaits()
 	for named: Callable in warm_clips:
-		clips.append(String(named.call()))
+		var more: String = named.call()
+		clips.append(more)
 	for clip in clips:
 		if not clip.is_empty() and animation_player.has_animation(clip):
 			lift_of(clip)

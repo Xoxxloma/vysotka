@@ -72,7 +72,7 @@ func _reads(texture: Texture2D, tint: Color) -> Dictionary:
 			out["total"] += 1
 			var pixel := image.get_pixel(x, y)
 			var drawn := Color(pixel.r * lift.r, pixel.g * lift.g, pixel.b * lift.b, pixel.a)
-			var signal_name := QA.signal_of(drawn)
+			var signal_name := QA.signal_in_picture(drawn)
 			if signal_name != &"":
 				out[signal_name] = int(out.get(signal_name, 0)) + 1
 			if pixel.h >= 0.1 and pixel.h <= 0.145 and pixel.s > GILT_S and pixel.v >= GILT_SEEN:
@@ -105,6 +105,14 @@ func test_the_props_wear_no_signal_and_a_muted_gilt() -> bool:
 				check(gilt <= SPECKS * 4.0, "%s: its gilt muted (saturation up to %.2f): %.3f %% over" % [prop, GILT_S, gilt * 100.0])
 		model.free()
 		check(pictures > 0, "control: %s's pictures read" % prop)
+	return true
+
+
+func test_a_picture_s_signal_is_a_hue_the_eye_reads() -> bool:
+	for dim: float in [1.0, 0.5]:
+		check_eq(QA.signal_in_picture(Palette.DANGER * Color(dim, dim, dim)), QA.RED, "the danger's red at %.1f of its light" % dim)
+		check_eq(QA.signal_in_picture(Palette.HERO * Color(dim, dim, dim)), QA.TEAL, "the hero's teal at %.1f of its light" % dim)
+	check_eq(QA.signal_in_picture(Color8(36, 17, 12)), &"", "a leather's near-black brown is none")
 	return true
 
 

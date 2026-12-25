@@ -8,6 +8,7 @@ const MAIN_SCENE := preload("res://main.tscn")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const NEIGHBOUR_LOOK := "res://art/neighbour_look.gd"
 const HELD_THINGS := preload("res://art/held_things.gd")
+const QA := preload("res://tests/qa/qa_colors.gd")
 ## Each event's neighbour (the fixer off shift on his enemy's model).
 const OWN: Dictionary[StringName, String] = {
 	&"moonshine": "moonshiner", &"queue": "queue_woman", &"snitch": "snitch", &"radio": "radio_ham",
@@ -408,7 +409,7 @@ func test_the_big_ones_on_the_lead_s_models() -> bool:
 			check(box.get_center().length() < 0.01, "38.9 %s held by its middle" % kind)
 		else:
 			check_near(box.end.y, 0.0, "38.9 %s hung by its top" % kind, 0.01)
-		var signals := {"red": 0, "teal": 0, "violet": 0}
+		var signals := {QA.RED: 0, QA.TEAL: 0, QA.VIOLET: 0}
 		var points := 0
 		for node in meshes:
 			var paint := (node as MeshInstance3D).mesh.surface_get_material(0) as BaseMaterial3D
@@ -421,16 +422,11 @@ func test_the_big_ones_on_the_lead_s_models() -> bool:
 				for x in 64:
 					var drawn := image.get_pixel(x * image.get_width() / 64, y * image.get_height() / 64)
 					points += 1
-					if drawn.s < 0.35 or drawn.v < 0.12:
-						continue
-					if drawn.h < 0.04 or drawn.h > 0.96:
-						signals["red"] += 1
-					elif drawn.h >= 0.42 and drawn.h <= 0.56:
-						signals["teal"] += 1
-					elif drawn.h >= 0.68 and drawn.h <= 0.9:
-						signals["violet"] += 1
+					var shown := QA.signal_in_picture(drawn)
+					if signals.has(shown):
+						signals[shown] += 1
 		check(points > 0, "control: %s's picture read" % kind)
-		for name: String in signals:
+		for name: StringName in signals:
 			check(float(signals[name]) <= points * 0.0005, "38.9 %s's picture no %s: %d of %d points" % [kind, name, signals[name], points])
 	# The radio ham's set on his table, a prop of his room (test_radio_set40).
 	for pair: Array in [[&"moonshine", "jug"], [&"queue", "string_bag"]]:
