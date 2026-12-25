@@ -176,7 +176,7 @@ func test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second() -> bool:
 					await physics_frames(3)
 					check(director.state == _state("CHOOSE") and (overlay.screen(&"cards") as CardChoiceScreen).is_open(), "§8b.21 Space does nothing on the screen")
 					# §8яь.3: the first tier brings level 1 alone, a risky room too, and a taken one no more.
-					check(not offered.any(taken.has), "§8яь.3 no taken card comes on the first tier: %s" % [offered])
+					check(not offered.any(func(each: StringName) -> bool: return taken.has(each)), "§8яь.3 no taken card comes on the first tier: %s" % [offered])
 					taken[await _pick()] = 1
 					check(director.state == _state("CLEARED") and not tree.paused, "§8b.13 a card taken - the game goes on")
 					check_eq(director.taken_upgrades(), taken, "§8b.14 the run holds what was taken")
