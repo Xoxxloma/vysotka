@@ -26,18 +26,55 @@ func _knob(key: StringName, value: float) -> void:
 	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
 
 
+## Every tier: its own notes, each once till all of them are found, then they come again.
 func test_the_next_note_the_tier_s_no_repeat_till_all() -> bool:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
-	var got: Array[int] = []
-	for i in 10:
-		var note := Archive.next_note(1, rng)
-		check(TierDef.HOUSE_NOTES.has(note), "§8ч.1 tier 1's: %d" % note)
-		check(not got.has(note), "§8ч.1 no repeat till all are found: %d" % note)
-		got.append(note)
+	for tier in range(1, Tiers.MOST + 1):
+		var own := Archive.notes_of_tier(tier)
+		var got: Array[int] = []
+		for i in own.size():
+			var note := Archive.next_note(tier, rng)
+			check(own.has(note), "§8ч.1 tier %d's: %d" % [tier, note])
+			check(not got.has(note), "§8ч.1 no repeat till all are found: %d" % note)
+			got.append(note)
+			Archive.find_note(note)
+		check(own.has(Archive.next_note(tier, rng)), "all of tier %d's found: they come again" % tier)
+	return true
+
+
+## A note is one tier's (or a real one), with its title and its text; the count of all is the sum of them.
+func test_a_note_is_one_tier_s_with_its_words() -> bool:
+	var all: Array[int] = Archive.NOTES_REAL.duplicate()
+	for tier in range(1, Tiers.MOST + 1):
+		var own := Archive.notes_of_tier(tier)
+		check(not own.is_empty(), "§8ч.1 tier %d has notes of its own" % tier)
+		for note in own:
+			check(not all.has(note), "§8ч.1 note %d of tier %d is nobody else's" % [note, tier])
+			all.append(note)
+	for note in all:
+		check(Archive.note_title(note) != Archive.NOTE_TITLE % note, "§8ч.1 note %d has a title" % note)
+		check(Archive.note_text(note) != Archive.NOTE_TEXT % note, "§8ч.1 note %d has a text" % note)
+	check_eq(Archive.notes_total(), all.size(), "§8ч.3 the notebook's count: all of them, each once")
+	return true
+
+
+## A save of before the notes of tiers 3 and 4 (tier 2's were given there): what it found stays found and read, and
+## the new ones come.
+func test_an_old_save_gets_the_new_notes() -> bool:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for note in TierDef.HOUSE_NOTES + TierDef.WORKS_NOTES:
 		Archive.find_note(note)
-	check(TierDef.HOUSE_NOTES.has(Archive.next_note(1, rng)), "all of them found: they come again")
-	check(TierDef.WORKS_NOTES.has(Archive.next_note(2, rng)), "tier 2's in tier 2")
+		Archive.read_note(note)
+	var found := Archive.notes_found()
+	check_eq(Archive.unread(), 0, "nothing new in it")
+	for tier: int in [3, 4]:
+		var note := Archive.next_note(tier, rng)
+		check(Archive.notes_of_tier(tier).has(note) and not found.has(note), "§8ч.1 tier %d gives one not found: %d" % [tier, note])
+		Archive.find_note(note)
+	check_eq(Archive.notes_found().slice(0, found.size()), found, "the old ones where they were")
+	check_eq(Archive.unread(), 2, "§8ч.3 the two new ones unread")
 	return true
 
 
@@ -57,10 +94,12 @@ func test_the_real_ones_after_breakthrough_two_by_psychosis() -> bool:
 		calm += 1 if Archive.is_real(Archive.next_note(1, rng, false, 39.0)) else 0
 		mid += 1 if Archive.is_real(Archive.next_note(1, rng, false, 55.0)) else 0
 		mad += 1 if Archive.is_real(Archive.next_note(1, rng, false, 75.0)) else 0
-	# §8ч.6: none under 40; 4 of 14 (0.29) at 40-70; 8 of 18 (0.44) at 70+.
+	# §8ч.6: none under 40; as heavy as the tier's at 40-70; twice as heavy from 70.
+	var own := float(Archive.notes_of_tier(1).size())
+	var reals := float(Archive.NOTES_REAL.size())
 	check_eq(calm, 0, "§8ч.6 under psychosis 40: no real one")
-	check(mid > 450 and mid < 700, "§8ч.6 at 40-70 the real ones weigh as the others: %d of 2000" % mid)
-	check(mad > 780 and mad < 1000, "§8ч.6 twice the weight at psychosis 70+: %d of 2000" % mad)
+	check_near(mid / 2000.0, reals / (own + reals), "§8ч.6 at 40-70 the real ones weigh as the others", 0.05)
+	check_near(mad / 2000.0, reals * 2.0 / (own + reals * 2.0), "§8ч.6 twice the weight at psychosis 70+", 0.05)
 	MetaStore.set_breakthroughs(0)
 	check(Archive.is_real(Archive.real_note(rng)), "§8ч.6 the stray thing's: a real one whatever the breakthroughs")
 	return true

@@ -5,6 +5,8 @@ extends TestCase
 
 const SOURCE := &"test_note_read48"
 const NoteReader := preload("res://ui/note_reader.gd")
+const NOTE_OFFER := preload("res://run/director/note_offer.gd")
+const SCREEN := Vector2i(1600, 900)
 
 var _scene: Node
 var _director: RunDirector
@@ -68,6 +70,28 @@ func _pick() -> void:
 	await physics_frames(2)
 	Input.action_release(&"interact")
 	await frames(1)
+
+
+## Every note whole in its window: nothing off the screen, no «[TODO]», nothing to scroll.
+func test_every_note_fits_the_window() -> bool:
+	var port := SubViewport.new()
+	port.size = SCREEN
+	add_node(port)
+	var reader := NoteReader.new()
+	port.add_child(reader)
+	await frames(1)
+	var notes: Array[int] = Archive.NOTES_REAL.duplicate()
+	for tier in range(1, Tiers.MOST + 1):
+		notes.append_array(Archive.notes_of_tier(tier))
+	for note in notes:
+		check(reader.show_offer(NOTE_OFFER.new(note)), "note %d opens" % note)
+		await frames(2)
+		var plate := (reader.find_child("Panel", true, false) as Control).get_global_rect()
+		check(Rect2(Vector2.ZERO, Vector2(SCREEN)).encloses(plate), "§8ч.1 note %d whole in %s: %s" % [note, SCREEN, plate])
+		check(not reader.get_text().contains("[TODO]"), "§8ч.5 note %d: no [TODO]" % note)
+		reader.close()
+		await frames(NoteReader.HOLD_FRAMES + 2)
+	return true
 
 
 func test_a_note_read_at_once_the_world_still() -> bool:

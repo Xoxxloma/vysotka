@@ -37,7 +37,7 @@ const OPEN_AT_ONCE: Array[StringName] = [&"hero"]
 const UNKNOWN_TITLE := &"CARD_UNKNOWN_TITLE"
 
 
-## The notes the cleared rooms of `tier` give (its TierDef.notes: the house's ten on tier 1, tier 2's from tier 2).
+## The notes the cleared rooms of `tier` give (its TierDef.notes).
 static func notes_of_tier(tier: int) -> Array[int]:
 	return Tiers.def(tier).notes
 
@@ -65,8 +65,7 @@ static func notes_found() -> Array[int]:
 ## The next note of a cleared room of tier `tier` (0: none left to give - never
 ## happens: a tier's all found, they come again): the tier's not found yet (all
 ## of them once they are all found); the real ones after breakthrough REAL_FROM,
-## each weighing real_weight(`psychosis`); `real_due` - a real one. Notes: 10 of tier 1
-## (1-10), 10 of tier 2 (11-20), 4 «things from the reality» (21-24).
+## each weighing real_weight(`psychosis`); `real_due` - a real one.
 static func next_note(tier: int, rng: RandomNumberGenerator, real_due: bool = false, psychosis: float = 0.0) -> int:
 	var found := notes_found()
 	var own: Array[int] = []
@@ -229,7 +228,7 @@ static func new_line() -> String:
 	return Strings.of(NEW_TEXT) % count if count > 0 else ""
 
 
-## All the notes there are (24): the tiers' (TierDef.notes) and the real ones.
+## All the notes there are: the tiers' (TierDef.notes) and the real ones.
 static func notes_total() -> int:
 	var all: Array[int] = NOTES_REAL.duplicate()
 	for tier in range(1, Tiers.MOST + 1):

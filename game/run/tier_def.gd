@@ -97,9 +97,12 @@ const BACKSTAGE_DRESS := "res://art/backstage_look.gd"
 ## The composers of tier 3's and 4's fighting rooms (TierComposer's scripts: TierForce.composer_of).
 const OFFICE_FORCE := "res://run/office_force.gd"
 const PALACE_FORCE := "res://run/palace_force.gd"
-## The archive's notes a level's cleared rooms give (§8ч.1, Archive.next_note): the house's ten, tier 2's ten.
+## The archive's notes a level's cleared rooms give (§8ч.1, Archive.next_note), a tier's its own: a new note is its
+## number in its tier's list and its rows NOTE_<N>_TITLE and _TEXT in strings.csv - the archive counts them by these.
 const HOUSE_NOTES: Array[int] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 const WORKS_NOTES: Array[int] = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+const OFFICE_NOTES: Array[int] = [25, 26, 27, 28, 29, 30, 31, 32, 33, 34]
+const PALACE_NOTES: Array[int] = [35, 36, 37, 38, 39, 40, 41, 42, 43, 44]
 
 ## §8ям.1: the two sets of decrees, each shared by two tiers - the house's (1-2) and the institution's (3-4). A run
 ## draws none of a set again till all of it has been (TierPlan.lay_decrees, RunState.decrees_had).
@@ -114,9 +117,9 @@ const KEYS: Array[String] = [
 	"pools", "first", "prefix", "dress", "path_dress", "alarm_base", "reality",
 ]
 ## The keys the roof takes from the top tier's row (TABLE's last), none of its own (ROOF has all the others): it stands
-## on that tier's floor - its places, the first of them, their prefix and dress, its alarm's base (§8яю.2) - and a run
-## ended there reached it.
-const FROM_TOP: Array[String] = ["reach", "pools", "first", "prefix", "dress", "path_dress", "alarm_base"]
+## on that tier's floor - its places, the first of them, their prefix and dress, its notes, its alarm's base (§8яю.2) -
+## and a run ended there reached it.
+const FROM_TOP: Array[String] = ["reach", "notes", "pools", "first", "prefix", "dress", "path_dress", "alarm_base"]
 
 ## The levels' rows by tier; the keys are the fields below.
 const TABLE: Dictionary[int, Dictionary] = {
@@ -166,7 +169,7 @@ const TABLE: Dictionary[int, Dictionary] = {
 		"name_key": &"TIER_NAME_3", "source": &"tier:3", "base": false, "boss": KADROVIK,
 		"routes": {"ROUTE_STAIRS": "ROUTE_T3_DEPT", "ROUTE_VENT": "ROUTE_T3_TUBE", "ROUTE_FLATS": "ROUTE_T3_ARCHIVE"},
 		"board_stairs": &"T3_STAIRS", "board_rooms": &"T3_OFFICE", "board_noise": {}, "board_more": {}, "reach": "t3", "killer": "",
-		"notes": WORKS_NOTES, "decrees": OFFICE_DECREES,
+		"notes": OFFICE_NOTES, "decrees": OFFICE_DECREES,
 		"decrees_own_count": true, "decrees_apart": false,
 		"auditor": Roles.NOMENKLATURA, "house_paths": T2_HOUSE_PATHS, "machines": false, "vent_roles": true,
 		"music": &"tier3_fight", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
@@ -187,7 +190,7 @@ const TABLE: Dictionary[int, Dictionary] = {
 		"name_key": &"TIER_NAME_4", "source": &"tier:4", "base": false, "boss": CONDUCTOR,
 		"routes": {"ROUTE_STAIRS": "ROUTE_T4_THEATRE", "ROUTE_VENT": "ROUTE_T4_BACKSTAGE", "ROUTE_FLATS": "ROUTE_T4_PARADE"},
 		"board_stairs": &"T4_STAIRS", "board_rooms": &"T4_HALL", "board_noise": {}, "board_more": {}, "reach": "t4", "killer": "",
-		"notes": WORKS_NOTES, "decrees": OFFICE_DECREES,
+		"notes": PALACE_NOTES, "decrees": OFFICE_DECREES,
 		"decrees_own_count": true, "decrees_apart": false,
 		"auditor": Roles.VIOLIN, "house_paths": {&"stairs": "T4_THEATRE", &"vent": "T4_BACKSTAGE", &"flats": "T4_PARADE"},
 		"machines": false, "vent_roles": true,
@@ -213,7 +216,7 @@ const ROOF: Dictionary = {
 	"name_key": &"TIER_NAME_ROOF", "source": &"tier:2", "routes": T2_ROUTES, "base": false, "boss": ROOF_BOSS,
 	"board_stairs": &"STAIRS", "board_rooms": &"ROOF",
 	"board_noise": {&"ROOF": &"ROOF"}, "board_more": {},
-	"killer": "", "notes": WORKS_NOTES, "decrees": [], "decrees_own_count": false, "decrees_apart": true,
+	"killer": "", "decrees": [], "decrees_own_count": false, "decrees_apart": true,
 	"auditor": Roles.NOMENKLATURA, "house_paths": T2_HOUSE_PATHS, "machines": false, "vent_roles": true,
 	"music": &"tier2_fight", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
 	"force": "", "vent_force": "", "heavy": Roles.LOADER, "heavy_cramped": Roles.LOADER, "mass": Roles.SHOCK,
@@ -256,7 +259,7 @@ var reach: String
 ## The killer's kind for an enemy of its own (ShelterTalks): "works" tier 2's; "" nobody; tier 1 (base) names the
 ## role.
 var killer: String
-## The archive's notes its cleared rooms give (§8ч.1: the house's on tier 1, tier 2's from tier 2; Archive.next_note).
+## The archive's notes its cleared rooms give (§8ч.1, Archive.next_note).
 var notes: Array[int] = []
 ## The decrees open on it - the plan lays them, Decree.open_on (§8ям.1: HOUSE_DECREES or OFFICE_DECREES); [] none.
 var decrees: Array[StringName] = []

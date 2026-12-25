@@ -351,12 +351,15 @@ func test_the_notebook_s_tabs() -> bool:
 	return true
 
 
-## §8ч.3 with §8м.1: all 24 notes and all the cards,
+## §8ч.3 with §8м.1: all the notes and all the cards,
 ## each shown in turn - the panel on 1600 x 900, every word inside it, nothing
 ## scrolls.
 func test_the_archive_fits_the_screen() -> bool:
-	for note in TierDef.HOUSE_NOTES + TierDef.WORKS_NOTES + Archive.NOTES_REAL:
+	for note in Archive.NOTES_REAL:
 		Archive.find_note(note)
+	for tier in range(1, Tiers.MOST + 1):
+		for note in Archive.notes_of_tier(tier):
+			Archive.find_note(note)
 	for role in Archive.CARDS:
 		Archive.open_card(role)
 	var screen := _screen()
@@ -364,7 +367,7 @@ func test_the_archive_fits_the_screen() -> bool:
 	screen.show_offer(ALLY_OFFER.of(PerkShopScreen.TEACHER))
 	await frames(2)
 	var panel := screen.find_child("Panel", true, false) as Control
-	var counts := {KIT.TAB_NOTES: 24, KIT.TAB_CARDS: Archive.CARDS.size()}
+	var counts := {KIT.TAB_NOTES: Archive.notes_total(), KIT.TAB_CARDS: Archive.CARDS.size()}
 	check_eq(Archive.CARDS.size(), 18, "§8яв.3 the cards with the loader's, the welder's and the inspector's")
 	for tab_id: StringName in counts:
 		check(screen.show_tab(tab_id), "the tab %s" % tab_id)
@@ -385,6 +388,9 @@ func test_the_archive_fits_the_screen() -> bool:
 			var button := node as Button
 			if button.is_visible_in_tree():
 				check(panel.get_global_rect().grow(1.0).encloses(button.get_global_rect()), "«%s» inside the panel" % button.text)
+				var font := button.get_theme_font(&"font")
+				var words := font.get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, button.get_theme_font_size(&"font_size")).x
+				check(not button.clip_text or words <= button.size.x, "«%s» not cut: %.0f of %.0f px" % [button.text, words, button.size.x])
 		print("  %s: the tallest panel %.0f px" % [tab_id, tallest])
 	# A list scrolls only with longer words - as written nothing does.
 	check(not screen.list_scrolls(), "§8м.1 nothing scrolls")
