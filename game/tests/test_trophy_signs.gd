@@ -105,13 +105,14 @@ func _over(trophy: AugmentPickup) -> PackedStringArray:
 ## The trophy at the place the room gives a fall at `at`: read with the hero far off, by the case, on his way to the door.
 func _check_place(trophy: AugmentPickup, door: Door, at: Vector3, label: String, seen: Dictionary[String, int]) -> void:
 	trophy.global_position = director.services.bosses.room().port.floor_spot(at)
+	var rig := main.get(&"camera_rig") as CameraRig
 	var way := door.get_entry_point() - trophy.global_position
 	for hero: Vector3 in [arena.get_player_spawn(), trophy.global_position + way.normalized() * 1.2, trophy.global_position + Vector3(0.0, 0.0, 1.2)]:
 		player.teleport(hero)
-		main.camera_rig.snap_to_target()
+		rig.snap_to_target()
 		await physics_frames(1)
 		await frames(1)
-		main.camera_rig.snap_to_target()
+		rig.snap_to_target()
 		for what: String in _over(trophy):
 			seen["%s: %s" % [label, what]] = seen.get("%s: %s" % [label, what], 0) + 1
 
