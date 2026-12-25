@@ -347,5 +347,7 @@ func _link_bosses() -> void:
 	port.on_add_pickup = rewards.add_augment_pickup
 	port.on_trophy_dropped = doors.trophy_dropped
 	bosses.tier_won.connect(alarm.win)
+	bosses.tier_won.connect(events.boss_beaten.unbind(1))
 	bosses.tier_done_told.connect(talks.tell_alarm)
+	bosses.tier_done_told.connect(events.say_word)
 	port.on_update_drum = fight.update_drum

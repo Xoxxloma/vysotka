@@ -33,6 +33,8 @@ var _acting: Array[ResidentDeal] = []
 var _deals: EVENT_OFFER
 ## True while a row of it chosen is being done.
 var _answering: bool = false
+## A deal's caption waiting for the cleared room's own to be said (say_word); "" none.
+var _word: String = ""
 
 
 func _init(p_port: EventsPort) -> void:
@@ -49,6 +51,7 @@ func _init(p_port: EventsPort) -> void:
 	deals.on_show_card = _show_card
 	deals.on_choose = _choose
 	deals.on_board_line = _board_line
+	deals.on_say_after_room = _say_after_room
 	deals.on_board_leak = func(text: String) -> void:
 		for board in _boards():
 			board.leak_now(text)
@@ -188,12 +191,33 @@ func fight_cleared() -> void:
 	_forget_done()
 
 
+## The tier's boss down, the run going on (the bosses' tier_won).
+func boss_beaten() -> void:
+	for each: ResidentDeal in _acting.duplicate():
+		each.boss_beaten()
+	_forget_done()
+
+
+## A deal's caption after a fight's scrap; after a boss it waits for «ЯРУС ПРОЙДЕН» (the bosses' tier_done_told).
+func _say_after_room(text: String) -> void:
+	_word = text
+	if port.room_type() != Tiers.BOSS:
+		get_tree().create_timer(Events.CAPTION_SEC, false).timeout.connect(say_word)
+
+
+func say_word() -> void:
+	if _word != "":
+		Events.caption_requested.emit(_word, Events.CAPTION_INFO)
+		_word = ""
+
+
 ## The tier is over, its stairs' rest done (`goes_on`), or the run is: the deals' terms end, their knobs go; what a deal
 ## still owes for the next fight goes with the run alone.
 func end_terms(goes_on: bool) -> void:
 	for each: ResidentDeal in _acting.duplicate():
 		each.term_over(goes_on)
 	Tuning.remove_modifiers(ResidentDeal.SOURCE)
+	_word = ""
 	_forget_done()
 	if not goes_on:
 		_acting.clear()

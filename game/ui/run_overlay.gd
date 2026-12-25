@@ -17,6 +17,7 @@ const SWAP_HINT := &"HINT_REST_SWAP"
 const REORDER_HINT := &"HINT_REST_REORDER"
 const REST_BOTH_HINT := &"HINT_REST_BOTH"
 const REST_HINT_BOTTOM := 130.0
+const RUSH_KEY := &"HUD_RUSH"
 
 ## Engine milliseconds when the host's session began: the start of the game.
 static var session_started_msec: int = 0
@@ -188,6 +189,10 @@ func bind_director(director: RunDirector) -> void:
 	director.talk_changed.connect(_on_talk_changed)
 	director.bark_changed.connect(_on_bark_changed)
 	director.doors_opened.connect(_on_doors_opened)
+	# §8ш.10: the delivery's count - taken, a fight of it over (its doors open after the count), a new run.
+	director.event_done.connect(_refresh_run_note.unbind(1))
+	director.doors_opened.connect(_refresh_run_note.unbind(1))
+	director.room_started.connect(_refresh_run_note.unbind(1))
 	# Rules §8ц.8: the house's summary on its own plate.
 	director.house_plate.connect(hud.show_house)
 	# §8ям.3: the decree's plate as it begins, its mark while the fight lasts.
@@ -335,6 +340,13 @@ func _on_room_started(info: RoomInfo) -> void:
 ## §8а.18: no corner «В РУКАХ» - a module is put in at once, never carried; the corner stays empty.
 func _refresh_carried() -> void:
 	hud.set_carried([] as Array[StringName])
+
+
+## §8ш.10: the fights the delivery's rush still lasts, on the room's line.
+func _refresh_run_note() -> void:
+	var run := _live.run if _live != null else null
+	var fights := run.rush_fights if run != null else 0
+	hud.run_note = Strings.fill(RUSH_KEY, {"fights": fights}) if fights > 0 else ""
 
 
 func _on_wave_started(index: int, total: int) -> void:

@@ -90,6 +90,8 @@ const BASE_TUNING: Dictionary[StringName, float] = {
 	## The psychosis ladder's steps on every enemy (§8яу.38-40): its walk, its damage, its pauses
 	## after an attack. 1 here; the ladder multiplies them by Tuning modifiers while a step holds.
 	&"enemy/haste_scale": 1.0,
+	## §8ш.10: its walk while the Delivery Man's rush lasts (RunState.rush_fights); 1 here, a modifier in those rooms.
+	&"enemy/rush_scale": 1.0,
 	&"enemy/angry_scale": 1.0,
 	&"enemy/rest_scale": 1.0,
 }
@@ -540,10 +542,14 @@ func daze_stretch() -> int:
 
 
 ## Multiplier of the walking speed: more than 1 while raged in a healer's aura
-## (§8як.18: ×(1 + support/aura_rage)); «Резвые» (§8яу.38); a slow its whole time (daze).
+## (§8як.18: ×(1 + support/aura_rage)); «Резвые» (§8яу.38); a slow its whole time (daze). The delivery's rush
+## (§8ш.10) adds nothing to those two: the larger is taken. A boss knows neither the ladder's step nor the rush.
 func pace() -> float:
 	var raged := 1.0 + _aura_rage if in_aura() else 1.0
-	return raged * floor_pace * (1.0 if has_trait(Traits.BOSS_BODY) else Tuning.f(&"enemy/haste_scale", BASE_TUNING[&"enemy/haste_scale"]))
+	if has_trait(Traits.BOSS_BODY):
+		return raged * floor_pace
+	raged *= Tuning.f(&"enemy/haste_scale", BASE_TUNING[&"enemy/haste_scale"])
+	return maxf(raged, Tuning.f(&"enemy/rush_scale", BASE_TUNING[&"enemy/rush_scale"])) * floor_pace
 
 
 ## Multiplier of the pause after an attack: less than 1 in a healer's aura

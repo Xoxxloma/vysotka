@@ -216,33 +216,3 @@ func test_the_sleeper_heals_no_higher_than_full() -> bool:
 	check_near(_take().hp_gained, 5.0, "what he was short of")
 	check_near(health.hp, health.max_hp, "full")
 	return true
-
-
-## The Delivery Man: the nearest ordinary fight ahead passed by with its reward; the ride never kills.
-func test_the_delivery_man_leads_round_a_fight() -> bool:
-	await _meet(&"delivery_man", 118306)
-	var plan := _director.plan()
-	var types := func() -> Array: return plan.rooms.map(func(room: Dictionary) -> StringName: return room["type"])
-	var before: Array = types.call()
-	var cleared := _director.run.fighting_cleared
-	_health().hp = 5.0
-	var deal := _take()
-	var after: Array = types.call()
-	check_eq(after.size(), before.size() - 1, "a room fewer")
-	for type: StringName in [Tiers.ELITE, Tiers.REST, Tiers.REST_BOSS, Tiers.BOSS]:
-		check_eq(after.count(type), before.count(type), "none of %s passed by" % type)
-	check(Tiers.FIGHTING.has(deal.gift) and deal.gift != Tiers.ELITE, "an ordinary fight: %s" % deal.gift)
-	check_eq(_director.run.fighting_cleared, cleared, "the upgrade due there comes in the next fight")
-	check_near(_health().hp, 1.0, "the ride never kills")
-	check(_director.ctx.arena.get_doors()[0].is_open(), "the way on open")
-	return true
-
-
-## His row is grey when only an elite, a rest and the boss are ahead.
-func test_the_delivery_man_with_no_way_round() -> bool:
-	await _meet(&"delivery_man", 118307)
-	for at in range(_director.run.room, _director.plan().size()):
-		if Tiers.FIGHTING.has(_director.plan().type_of(at + 1)):
-			_director.plan().rooms[at]["type"] = Tiers.ELITE
-	check(not _open(), "grey")
-	return true

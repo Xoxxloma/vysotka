@@ -34,6 +34,8 @@ var fists: float = NAN
 var gift: StringName = &""
 var hp_max: float = NAN
 var armor: float = NAN
+## §8ш.10: the share the hero's run gained (the delivery's).
+var speed: float = NAN
 ## §8ш.3: the stray thing touched - a note from reality dropped, the board's leak ("" none).
 var reality_note: bool = false
 var leak: String = ""

@@ -44,6 +44,7 @@ var on_overclock_chance: Callable
 var on_apply_rewards: Callable
 var on_choose: Callable
 var on_lay_upgrade: Callable
+var on_say_after_room: Callable
 
 
 ## The resident's room with no fight in it (his deals may start one).
@@ -126,6 +127,12 @@ func choose(cards: Array[Dictionary], then: Callable, title: String = "") -> voi
 ## One upgrade more on the floor with the rewards of the fighting room being cleared (ResidentDeal.fight_cleared).
 func lay_upgrade() -> void:
 	on_lay_upgrade.call()
+
+
+## `text` as a caption once the cleared room has said its own (a fight's scrap, «ЯРУС ПРОЙДЕН» of a boss's): the last
+## one asked for replaces the others on the screen.
+func say_after_room(text: String) -> void:
+	on_say_after_room.call(text)
 
 
 ## The tier's fighting rooms after this one, as the plan has them now.

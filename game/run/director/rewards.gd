@@ -128,7 +128,8 @@ func give_scrap(amount: int) -> void:
 
 
 ## The lasting gains of the run's events on the knobs (§8ш.6): the tier's fists (fists/damage_scale), the health
-## (player/max_hp) and the armour (player/max_armor), as modifiers of TierRewards.SOURCE. As Upgrades.apply, Tuning's
+## (player/max_hp), the armour (player/max_armor) and the run (player/speed), and the enemies' rush while the delivery
+## lasts (enemy/rush_scale), as modifiers of TierRewards.SOURCE. As Upgrades.apply, Tuning's
 ## changes are held through the clear and the add: player/max_hp must not dip and come back, nor the armour be cut.
 func apply_reward_modifiers() -> void:
 	Tuning.hold_changes()
@@ -140,6 +141,10 @@ func apply_reward_modifiers() -> void:
 		Tuning.add_modifier(TierRewards.SOURCE, &"player/max_hp", Tuning.Op.ADD, port.live.run.max_hp)
 	if port.live.run.armor > 0.0:
 		Tuning.add_modifier(TierRewards.SOURCE, &"player/max_armor", Tuning.Op.ADD, port.live.run.armor)
+	if port.live.run.run_speed > 0.0:
+		Tuning.add_modifier(TierRewards.SOURCE, &"player/speed", Tuning.Op.MUL, 1.0 + port.live.run.run_speed)
+	if port.live.run.rush_fights > 0:
+		Tuning.add_modifier(TierRewards.SOURCE, &"enemy/rush_scale", Tuning.Op.MUL, 1.0 + port.live.run.enemy_rush)
 	Tuning.release_changes()
 
 

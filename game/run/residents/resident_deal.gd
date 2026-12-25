@@ -2,8 +2,8 @@
 ## res://run/residents/<id>.gd named by his row (ResidentDef.deal), its numbers event/<id>/* in its own TUNING. The
 ## run's events service makes it as his room begins and calls the hooks, in order: entered(), rows() as often as his
 ## deals are shown, take() once, fight_won() if it started a fight, left(). A deal that is still acting() as his room is
-## left goes on past it: the next rooms ask it decree_on() and fight_cleared(), and term_over() ends it. It sees the run
-## by its port alone.
+## left goes on past it: the next rooms ask it decree_on(), fight_cleared() and boss_beaten(), and term_over() ends it.
+## It sees the run by its port alone.
 class_name ResidentDeal
 extends RefCounted
 
@@ -98,6 +98,11 @@ func decree_on(_type: StringName) -> StringName:
 
 ## A fighting room of the tier cleared: before the room's own rewards.
 func fight_cleared() -> void:
+	pass
+
+
+## The tier's boss down, the run going on.
+func boss_beaten() -> void:
 	pass
 
 

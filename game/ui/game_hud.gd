@@ -55,6 +55,12 @@ const CARRIED_TITLE := &"HUD_CARRIED"
 var drum_widget: DrumWidget
 var psychosis_bar: PsychosisBar
 var shot_caption: ShotCaption
+## What the run brings into its rooms (the delivery's fights to come), in the next room's place: the line holds no more
+## on the screen's width, and the doors say where they lead. "" none.
+var run_note: String = "":
+	set(text):
+		run_note = text
+		_refresh_room_line()
 
 var _health_bar: ProgressBar
 ## §8як.8: the dial, its dash arcs, the plate's cells.
@@ -481,7 +487,7 @@ func _refresh_controls() -> void:
 
 func _refresh_room_line() -> void:
 	var parts := PackedStringArray([_room_text])
-	for part: String in [_wave_text, _next_text]:
+	for part: String in [_wave_text, run_note if not run_note.is_empty() else _next_text]:
 		if not part.is_empty():
 			parts.append(part)
 	_room_label.text = ROOM_SEP.join(parts)

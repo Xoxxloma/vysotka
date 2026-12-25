@@ -265,6 +265,8 @@ static func _deal_record(deal: EventDeal) -> Dictionary:
 		out["hp_max"] = deal.hp_max
 	if not is_nan(deal.armor):
 		out["armor"] = deal.armor
+	if not is_nan(deal.speed):
+		out["speed"] = deal.speed
 	if deal.reality_note:
 		out["reality_note"] = true
 	if deal.leak != "":

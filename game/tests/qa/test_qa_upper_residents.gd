@@ -17,7 +17,7 @@ const MOVES_BY: Dictionary[StringName, Dictionary] = {
 	&"chip_keeper": {"modules": -1, "levels": 0, "firing": -1},
 	&"window_seven": {"cards": 1},
 	&"overtime_sleeper": {"alarm": 1},
-	&"delivery_man": {"hp": -15.0, "fights": -1},
+	&"delivery_man": {},
 	&"lightman": {"scrap": -40, "alarm": -1},
 	&"prompter": {"psychosis": 15.0},
 	&"tuner": {"firing": -1, "damage": 0.25},
