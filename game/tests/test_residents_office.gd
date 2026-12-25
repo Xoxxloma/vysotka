@@ -16,13 +16,13 @@ static func _growing() -> StringName:
 func test_the_deputy_raises_an_upgrade_for_cobalt() -> bool:
 	await _meet(&"deputy", 118301)
 	_director.run.upgrades.clear()
-	check(not bool(_row()["on"]), "nothing taken: seen, grey")
+	check(not _open(), "nothing taken: seen, grey")
 	check(not _director.services.events.choose_event(OPT), "and not taken")
 	var id := _growing()
 	check(id != &"", "control: a card that may grow")
 	_director.run.upgrades[id] = 1
 	Upgrades.apply(_director.run.upgrades)
-	check(bool(_row()["on"]), "one to raise: open")
+	check(_open(), "one to raise: open")
 	var floor_before := _drum().psychosis_floor()
 	_take()
 	check_eq(_offer.options() if _offer != null else [], [id] as Array[StringName], "the ones that may grow")
@@ -38,9 +38,9 @@ func test_the_deputy_raises_an_upgrade_for_cobalt() -> bool:
 func test_the_chip_keeper_takes_an_upgrade() -> bool:
 	await _meet(&"chip_keeper", 118302)
 	_director.run.upgrades.clear()
-	check(not bool(_row()["on"]), "nothing to give up: grey")
+	check(not _open(), "nothing to give up: grey")
 	var held := Upgrades.pool().slice(0, 6)
-	for id in held:
+	for id: StringName in held:
 		_director.run.upgrades[id] = 1
 	Upgrades.apply(_director.run.upgrades)
 	_drum().set_psychosis_total(75.0)
@@ -82,7 +82,7 @@ func test_window_seven_with_no_room_for_a_decree() -> bool:
 	await _meet(&"window_seven", 118304)
 	for room in _director.plan().rooms:
 		room["decree"] = Decree.open_on(_tier())[0]
-	check(not bool(_row()["on"]), "grey")
+	check(not _open(), "grey")
 	return true
 
 
@@ -134,5 +134,5 @@ func test_the_delivery_man_with_no_way_round() -> bool:
 	for at in range(_director.run.room, _director.plan().size()):
 		if Tiers.FIGHTING.has(_director.plan().type_of(at + 1)):
 			_director.plan().rooms[at]["type"] = Tiers.ELITE
-	check(not bool(_row()["on"]), "grey")
+	check(not _open(), "grey")
 	return true

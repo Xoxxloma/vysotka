@@ -88,12 +88,14 @@ func test_his_room_his_talk_his_deal() -> bool:
 	check_eq(said.map(func(entry: Dictionary) -> bool: return entry["hero"]), [false, true, false], "his row's speakers, then his deal's line")
 	var price := roundi(PROBE.tuned(PROBE.PRICE))
 	_director.run.scrap = price - 1
-	check(not bool(_director.services.events.event_rows()[0]["on"]), "short of the price: his row grey")
+	var open: bool = _director.services.events.event_rows()[0]["on"]
+	check(not open, "short of the price: his row grey")
 	check(not _director.services.events.choose_event(&"opt_1"), "and not chosen")
 	_director.run.scrap = price + 3
 	var row := _director.services.events.event_rows()[0]
 	check_eq(row["text"], "Отдать %d" % price, "his row with its number")
-	check(bool(row["on"]), "open with the scrap")
+	open = row["on"]
+	check(open, "open with the scrap")
 	check(_director.services.events.choose_event(&"opt_1"), "taken")
 	await physics_frames(2)
 	check_eq(_director.run.scrap, 3, "its price paid")

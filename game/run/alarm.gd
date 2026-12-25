@@ -249,9 +249,9 @@ static func _boss_ladder(def: TierDef, alarm: TierAlarm) -> float:
 	return 1.0 + maxf(tuned(&"alarm/boss_step"), 0.0) * float(def.alarm_base + alarm.level)
 
 
-## The enemies' health multiplier on `rungs` with `part` of the growth.
-static func hp_scale(rungs: int, part: float = 1.0) -> float:
-	return 1.0 + maxf(tuned(&"alarm/hp_step"), 0.0) * float(rungs) * part
+## The enemies' health multiplier on `steps` rungs with `part` of the growth.
+static func hp_scale(steps: int, part: float = 1.0) -> float:
+	return 1.0 + maxf(tuned(&"alarm/hp_step"), 0.0) * float(steps) * part
 
 
 ## The share of the growth fighting room `ordinal` (from 1; 0 a rest, a boss, the stairs) of level `def` takes: the

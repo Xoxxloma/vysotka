@@ -183,16 +183,16 @@ func lay_decree(type: StringName) -> StringName:
 
 ## A fighting room of the tier cleared, its rewards not laid yet: a deal's prize for it.
 func fight_cleared() -> void:
-	for each in _acting.duplicate():
-		(each as ResidentDeal).fight_cleared()
+	for each: ResidentDeal in _acting.duplicate():
+		each.fight_cleared()
 	_forget_done()
 
 
 ## The tier is over, its stairs' rest done (`goes_on`), or the run is: the deals' terms end, their knobs go; what a deal
 ## still owes for the next fight goes with the run alone.
 func end_terms(goes_on: bool) -> void:
-	for each in _acting.duplicate():
-		(each as ResidentDeal).term_over(goes_on)
+	for each: ResidentDeal in _acting.duplicate():
+		each.term_over(goes_on)
 	Tuning.remove_modifiers(ResidentDeal.SOURCE)
 	_forget_done()
 	if not goes_on:

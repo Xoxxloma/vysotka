@@ -91,6 +91,12 @@ func _row() -> Dictionary:
 	return _director.services.events.event_rows()[0]
 
 
+## His first row can be taken; false - grey.
+func _open() -> bool:
+	var on: bool = _row()["on"]
+	return on
+
+
 ## The row taken; the record of it.
 func _take() -> EventDeal:
 	_told.clear()

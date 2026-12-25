@@ -18,13 +18,13 @@ func test_the_lightman_leads_the_beam_away() -> bool:
 	var run := _director.run
 	var price := roundi(Knob.default_of(&"event/lightman/price"))
 	run.scrap = price - 1
-	check(not bool(_row()["on"]), "short of the price: grey")
+	check(not _open(), "short of the price: grey")
 	run.scrap = price
 	var rungs := ALARM.rungs(run)
 	check(rungs > 0, "control: something to take off")
 	run.alarm_shift = -rungs
 	check_eq(ALARM.rungs(run), 0, "no rung left")
-	check(not bool(_row()["on"]), "nothing to take off: grey")
+	check(not _open(), "nothing to take off: grey")
 	run.alarm_shift = 0
 	var kept := ALARM.saved(_tier()).level
 	_take()
@@ -78,13 +78,13 @@ func test_the_tuner_stops_a_chamber() -> bool:
 	var controller := _drum()
 	var drum := controller.drum
 	check_eq(WHEEL.firing(drum).size(), 1, "control: the run's first chamber alone fires")
-	check(not bool(_row()["on"]), "one to fire: grey")
-	for id in ModuleDb.augment_actives().filter(func(each: StringName) -> bool: return not drum.module_ids().has(each)).slice(0, 2):
+	check(not _open(), "one to fire: grey")
+	for id: StringName in ModuleDb.augment_actives().filter(func(each: StringName) -> bool: return not drum.module_ids().has(each)).slice(0, 2):
 		for chamber in drum.chamber_count():
 			if controller.can_install(chamber, id):
 				controller.install(chamber, id)
 				break
-	for id in ModuleDb.passive_ids().slice(0, 1):
+	for id: StringName in ModuleDb.passive_ids().slice(0, 1):
 		for chamber in drum.chamber_count():
 			if controller.can_install(chamber, id):
 				controller.install(chamber, id)
@@ -95,7 +95,8 @@ func test_the_tuner_stops_a_chamber() -> bool:
 	_take()
 	check_eq(_offer.options() if _offer != null else [], firing.map(func(at: int) -> StringName: return drum.module_at(at)), "the ones that fire, no passive")
 	for card in _offer.cards:
-		check_eq(card.get("level", 1), drum.level_of(card["id"]), "%s: the card at the level held, no rise promised" % card["id"])
+		var held: StringName = card["id"]
+		check_eq(card.get("level", 1), drum.level_of(held), "%s: the card at the level held, no rise promised" % held)
 	var id := drum.module_at(drum.hammer)
 	_pick(id)
 	check(not WHEEL.firing(drum).map(drum.module_at).has(id), "the chosen one is silent")
