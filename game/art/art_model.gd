@@ -50,6 +50,11 @@ static func load_scene(path: String) -> Node3D:
 	return scene
 
 
+## The model at `path` held no more: the next to ask loads it again.
+static func let_go(path: String) -> void:
+	_scenes.erase(path)
+
+
 static func _load_packed(path: String) -> PackedScene:
 	if not ResourceLoader.exists(path):
 		push_warning("art: no model at %s (missing, or a Git LFS pointer: run `git lfs pull`)" % path)

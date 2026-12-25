@@ -163,6 +163,7 @@ func _link_course() -> void:
 	rooms_port.on_event_id = func() -> StringName: return events_part.event_id
 	rooms_port.on_drop_pickups = purchases.drop_pickups
 	rooms_port.on_open_boss_room = bosses.open_room
+	rooms_port.on_in_the_dark = func() -> bool: return doors_part.fade != null and doors_part.fade.is_dark()
 	var doors_port := doors.port
 	doors_port.on_enter_tier = rooms.enter_tier
 	doors_port.on_enter_room = rooms.enter_room
@@ -171,7 +172,7 @@ func _link_course() -> void:
 	doors_port.on_house_path_due = talks.house_path_due
 	doors_port.on_close_favourite = talks.close_favourite
 	doors_port.on_drop_allies = talks.drop_allies
-	doors_port.on_cover_waits_warm = func() -> bool: return talks_part.cover_waits_warm
+	doors_port.on_cover_waits_warm = func() -> bool: return talks_part.cover_waits_warm or rooms_part.warming
 	doors_port.on_drop_pickups = purchases.drop_pickups
 	doors_port.on_drop_rewards = rewards.drop_rewards
 	doors_port.on_drop_upgrades = rewards.drop_upgrades

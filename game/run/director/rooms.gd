@@ -46,6 +46,8 @@ var _crowd: bool = false
 ## waves, marks; null before the first. A room the rooms part does not start sets it whole (set_info), a part adds
 ## its mark on info().
 var _info: RoomInfo
+## The stairs' warm-up is on (_warm_on_stairs): their dark waits for it.
+var warming: bool = false
 ## The waves of the room in progress as the tier's plan made them: each a list of {role, elite}. Empty in a rest room.
 var room_waves: Array = []
 
@@ -148,12 +150,34 @@ func warm_enemies() -> void:
 	Trophies.warm(under, hero.global_position)
 
 
-## Every kind of enemy a fight warms (EnemyWarmup), the phantoms too.
+## On the stairs, once the tier's art is loaded: a kind's body a frame while their dark holds, then while the hero
+## stands; what is left the first fight room's dark warms. Not headless, so the tests' frames stay as they are.
+func _warm_on_stairs() -> void:
+	var run := port.live.run
+	var level := run.level
+	var body := port.scene.hero() as CharacterBody3D
+	if body == null or not body.is_inside_tree() or DisplayServer.get_name() == "headless":
+		return
+	warming = true
+	await EnemyWarmup.warm_idle(port.live, warm_scenes(), body,
+		func() -> bool: return PropPreload.is_done() and (port.in_the_dark() or body.velocity.length() < 0.1),
+		func() -> bool: return port.live.run == run and run.level == level and run.room == 0)
+	warming = false
+
+
+## Every kind of enemy the tier's fights warm (EnemyWarmup), the kinds of the room in progress and the phantoms too.
 func warm_scenes() -> Array[PackedScene]:
+	var here: Dictionary[StringName, bool] = {}
+	for wave: Array in room_waves:
+		for enemy: Dictionary in wave:
+			here[enemy["role"]] = true
 	var scenes: Array[PackedScene] = []
 	for role: StringName in port.scene.enemy_scenes:
 		# The bosses have their rooms' builds (the Brigade's workers are brutes, warmed).
-		if role != port.scene.boss_role and role != Brigade.ROLE:
+		if role == port.scene.boss_role or role == Brigade.ROLE:
+			continue
+		var def := Roles.of(role)
+		if here.has(role) or def == null or PropPreload.TIER_ART.brings(def.tier, port.live.run.level):
 			scenes.append(port.scene.enemy_scenes[role])
 	scenes.append(Phantom.scene(false))
 	scenes.append(Phantom.scene(true))
@@ -601,6 +625,9 @@ func enter_tier(tier: int, at_boss: bool = false) -> void:
 	if run == null:
 		return
 	run.level = tier
+	# §8н.6: the tier's art asked of the threads, the tiers' before let go - and with it their enemies' warm-ups.
+	PropPreload.enter(tier)
+	EnemyWarmup.forget()
 	if port.scene.house() != null:
 		port.scene.house().tier_now = tier
 	port.scene.set_plan(TierPlan.build(run.run_seed, tier))
@@ -676,6 +703,7 @@ func _start_stairs() -> void:
 	Events.tier_room_started.emit(_info.copy())
 	port.to_state(State.CLEARED)
 	room_started.emit(_info.copy())
+	_warm_on_stairs.call_deferred()
 	run.rests_taken += 1
 	# As the middle rest (§8с.2): psychosis to the floor.
 	var taken := drum.relieve_rest() if drum != null else 0.0

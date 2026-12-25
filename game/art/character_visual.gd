@@ -167,6 +167,8 @@ const GROUND_SAMPLES := 12
 ## The lift's limits: a model off by more is wrong some other way.
 const GROUND_LIFT_MAX := 0.3
 var _flinch_way: Vector3 = Vector3.ZERO
+## What names one more clip its movement may play (StunSway's dizzy idle), "" none now: warm_up() measures it too.
+var warm_clips: Array[Callable] = []
 
 
 func _ready() -> void:
@@ -331,6 +333,33 @@ func lift_of(clip: String) -> float:
 			_lifts[key] = _clip_lift(clip)
 		ground_lifts[clip] = float(_lifts[key])
 	return float(ground_lifts[clip])
+
+
+## The work of a first of its kind done ahead of a fight (EnemyWarmup): the lifts of its movement's clips, each a
+## skinning by hand of tens of ms the first time a body of the kind takes a step.
+func warm_up() -> void:
+	if not has_model() or _flinch == null or not _grounds():
+		return
+	var clips := _gaits()
+	for named: Callable in warm_clips:
+		clips.append(String(named.call()))
+	for clip in clips:
+		if not clip.is_empty() and animation_player.has_animation(clip):
+			lift_of(clip)
+
+
+## Every clip its movement may play: a look that picks among several adds them.
+func _gaits() -> Array[String]:
+	return [idle_animation, walk_animation, run_animation]
+
+
+## How many models its kind comes on, one drawn for each body; take_model_of_kind() picks one before it loads.
+func models_of_kind() -> int:
+	return 1
+
+
+func take_model_of_kind(_which: int) -> void:
+	pass
 
 
 ## The lift of the clip the movement plays now (the run's, the walk's, the

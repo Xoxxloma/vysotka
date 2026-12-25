@@ -320,6 +320,11 @@ func _tinted(model: Node3D) -> void:
 			mesh.set_surface_override_material(surface, copy)
 
 
+## The flat picture at `path` held no more: the next to ask loads it again.
+static func let_go(path: String) -> void:
+	_flats.erase(path)
+
+
 func _flat(name_now: String) -> Node3D:
 	var path := PropModels.PROPS_DIR.path_join(name_now).path_join(FLAT_FILE)
 	if not _flats.has(path):

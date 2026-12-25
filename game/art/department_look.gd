@@ -20,6 +20,14 @@ func _ready() -> void:
 	super._ready()
 
 
+func models_of_kind() -> int:
+	return CLERKS.size()
+
+
+func take_model_of_kind(which: int) -> void:
+	clerk = which
+
+
 func _run_path() -> String:
 	return RUN_FAST
 

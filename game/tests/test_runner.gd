@@ -38,7 +38,7 @@ const CACHES: Array = [
 	["res://art/hero_look.gd", ["_retargeted"]], ["res://art/hologram.gd", ["_projector_picture", "_gestures", "_meshes"]],
 	["res://art/inspector_look.gd", ["_built"]], ["res://art/loader_look.gd", ["_made"]], ["res://art/neon_look.gd", ["_words"]],
 	["res://art/obstacle_look.gd", ["_plinths", "_scenes", "_bounds"]], ["res://art/overlays.gd", ["_shapes"]],
-	["res://art/plan_screen.gd", ["_pictures"]], ["res://art/poster_look.gd", ["_pictures", "_baked"]],
+	["res://art/plan_screen.gd", ["_pictures"]], ["res://art/poster_look.gd", ["_pictures", "_baked", "_baking"]],
 	["res://art/prop_light.gd", ["_lifted", "_dimmed"]], ["res://art/roof_look.gd", ["_windows"]],
 	["res://art/room_look.gd", ["_tints"]], ["res://art/see_through.gd", ["_shaders"]],
 	["res://art/shock_look.gd", ["_made"]], ["res://art/t2_materials.gd", ["_letters", "_paints"]],

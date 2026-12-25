@@ -60,6 +60,14 @@ static func _key(mesh: MeshInstance3D, surface: int, material: Material) -> Vari
 	return material.get_instance_id()
 
 
+## The copies of the materials of the model at `path` held no more (their pictures with them).
+static func let_go(path: String) -> void:
+	for copies: Dictionary in [_lifted, _dimmed]:
+		for key: Variant in copies.keys():
+			if key is String and (key as String).begins_with(path + ":"):
+				copies.erase(key)
+
+
 static func _lifted_of(material: StandardMaterial3D, key: Variant = null) -> StandardMaterial3D:
 	if key == null:
 		key = material.get_instance_id()

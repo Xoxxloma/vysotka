@@ -115,6 +115,13 @@ static func runs() -> Array[String]:
 	return RUNS.duplicate() if MIXAMO_ON else [OWN_RUN] as Array[String]
 
 
+func _gaits() -> Array[String]:
+	var out := super._gaits()
+	for move in runs():
+		out.append(move if move == OWN_RUN else _run_clip(move))
+	return out
+
+
 ## The Mixamo run `move` on this creep's skeleton ("" without its file).
 func _run_clip(move: String) -> String:
 	var path := RUNS_DIR.path_join(move + ".fbx")

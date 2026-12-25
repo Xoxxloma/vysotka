@@ -175,6 +175,9 @@ static var _slogan_narrow: float = 1.0
 ## each slogan made once a run of the game, by its text, and shared (a torn slogan keeps a mesh
 ## of its own).
 static var _meshes: Dictionary[String, TextMesh] = {}
+## The torn slogans' meshes no hologram holds now. A TextMesh keeps the letters it once cut: the first is the one that
+## measured every slogan, so a torn one of its letters costs under 1 ms, not 10-20 in a fight.
+static var _torn_free: Array[TextMesh] = []
 
 var seed: int = 0
 ## The ad it shows (HoloAds; a room's dressing picks it by the seed, none another of the room
@@ -259,6 +262,13 @@ func _ready() -> void:
 	_glitch_wait = _rng.randf_range(GLITCH_EVERY.x, GLITCH_EVERY.y)
 
 
+func _exit_tree() -> void:
+	if _torn_mesh != null:
+		_show_slogan(Strings.world(_slogans[_slogan_at]), false)
+		_torn_free.append(_torn_mesh)
+		_torn_mesh = null
+
+
 func _hologram_material(layer: float) -> ShaderMaterial:
 	var made := ShaderMaterial.new()
 	made.shader = _shader
@@ -292,6 +302,9 @@ static func slogan_pixel_size() -> float:
 	for i: int in words.size():
 		probe.text = words[i]
 		_slogan_box = probe.get_aabb() if i == 0 else _slogan_box.merge(probe.get_aabb())
+	probe.text = GLITCH_SIGNS
+	probe.get_aabb()
+	_torn_free.append(probe)
 	_slogan_narrow = minf(1.0, WIDTH / _slogan_box.size.x)
 	_slogan_box.position.x *= _slogan_narrow
 	_slogan_box.size.x *= _slogan_narrow
@@ -329,7 +342,7 @@ static func slogan_mesh(text: String) -> TextMesh:
 func _show_slogan(text: String, torn: bool) -> void:
 	if torn:
 		if _torn_mesh == null:
-			_torn_mesh = _text_mesh()
+			_torn_mesh = _torn_free.pop_back() if not _torn_free.is_empty() else _text_mesh()
 		_torn_mesh.text = text
 		_text = _torn_mesh
 	else:
@@ -344,6 +357,9 @@ func _build_slogan() -> void:
 	slogan.name = "Slogan"
 	_slogan_at = _rng.randi_range(0, _slogans.size() - 1)
 	_text = slogan_mesh(Strings.world(_slogans[_slogan_at]))
+	# Its other slogans' letters cut as its room is built, not as each first shows in the fight.
+	for key: StringName in _slogans:
+		slogan_mesh(Strings.world(key)).get_aabb()
 	# In his plane, leaned back to the camera, its foot over the projector, facing +Z (and up).
 	slogan.position = Vector3(0.0, PROJECTOR_HEIGHT + SLOGAN_OVER_PROJECTOR + slogan_height() * 0.5, 0.0)
 	slogan.rotation.x = -deg_to_rad(SLOGAN_LEAN_DEG)

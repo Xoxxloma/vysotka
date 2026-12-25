@@ -258,7 +258,9 @@ func through_dark(then: Callable) -> void:
 	if dark <= 0.0 and fade == null:
 		then.call_deferred()
 		return
-	fade_node().through(then, dark)
+	# A tier's art may still load as its stairs are left (PropPreload.enter), and its enemies wait for their
+	# warm-up as the stairs begin.
+	fade_node().through(then, dark, PropPreload.is_done, func() -> bool: return not port.cover_waits_warm())
 
 
 ## The dark of §8ю.4, made at its first use.

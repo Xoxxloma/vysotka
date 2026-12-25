@@ -8,6 +8,9 @@ extends CanvasLayer
 const LAYER := 80
 ## The new room's frames drawn in the full dark after its build's own.
 const DRAWN_FRAMES := 2
+const WAIT_MAX_SEC := 10.0
+## The new room's dark holds this long at most while `settled` of through() is false.
+const SETTLE_MAX_SEC := 0.8
 ## A covered start lifts after this many smooth frames in a row.
 const SETTLED_FRAMES := 3
 const SETTLED_SEC := 0.034
@@ -30,6 +33,14 @@ var _tween: Tween
 ## Frames left in the full dark after the build (-1: not holding).
 var _hold: int = -1
 var _lift_sec: float = 0.0
+## The next room's build put off in the full dark till what it is made of is loaded (`ready` of through()), at most
+## the seconds of WAIT_MAX_SEC.
+var _due := Callable()
+var _due_ready := Callable()
+var _wait_left: float = 0.0
+## What says the room just built may be seen (empty: its drawn frames are enough), the seconds it may still hold.
+var _room_settled := Callable()
+var _settle_left: float = 0.0
 ## A covered start - what says the scene is ready (empty: none),
 ## the seconds it may still hold, the smooth frames in a row since it was ready.
 var _ready_check := Callable()
@@ -58,13 +69,15 @@ func _ready() -> void:
 
 ## Calls `then` (the next room's build) in the dark of `total` seconds; with 0
 ## at the end of this frame, nothing shown. A door taken while
-## the last dark still lifts: the dark comes back from where it is.
-func through(then: Callable, total: float) -> void:
+## the last dark still lifts: the dark comes back from where it is. The full dark waits, its bar at the bottom,
+## while `ready` is false; the new room's holds past its drawn frames while `settled` is, SETTLE_MAX_SEC at most.
+func through(then: Callable, total: float, ready := Callable(), settled := Callable()) -> void:
 	if _tween != null:
 		_tween.kill()
 		_tween = null
 	_hold = -1
 	_ready_check = Callable()
+	_due = Callable()
 	bar.visible = false
 	if total <= 0.0:
 		_clear()
@@ -72,10 +85,12 @@ func through(then: Callable, total: float) -> void:
 		return
 	visible = true
 	coming = true
+	_room_settled = settled
+	_settle_left = SETTLE_MAX_SEC
 	_lift_sec = total * 0.5
 	_tween = create_tween()
 	_tween.tween_property(dark, ^"color:a", 1.0, total * 0.5 * (1.0 - dark.color.a))
-	_tween.tween_callback(_in_the_dark.bind(then))
+	_tween.tween_callback(_in_the_dark.bind(then, ready))
 
 
 ## The full dark at once, held while `ready` is false and then
@@ -91,6 +106,8 @@ func cover(ready: Callable, lift: float, max_sec: float) -> void:
 	dark.color.a = 1.0
 	_hold = -1
 	_lift_sec = lift
+	_due = Callable()
+	_room_settled = Callable()
 	_ready_check = ready
 	_cover_left = max_sec
 	_settled = 0
@@ -102,19 +119,45 @@ func is_covering() -> bool:
 	return _ready_check.is_valid()
 
 
+## True while the dark is full.
+func is_dark() -> bool:
+	return visible and is_equal_approx(dark.color.a, 1.0)
+
+
 ## True from a door to the dark lifted.
 func is_on() -> bool:
 	return visible
 
 
-func _in_the_dark(then: Callable) -> void:
+func _in_the_dark(then: Callable, ready: Callable) -> void:
 	_tween = null
+	if ready.is_valid() and not bool(ready.call()):
+		_due = then
+		_due_ready = ready
+		_wait_left = WAIT_MAX_SEC
+		bar.visible = true
+		return
+	_build(then)
+
+
+func _build(then: Callable) -> void:
 	coming = false
 	then.call()
 	_hold = DRAWN_FRAMES + 1
 
 
 func _process(delta: float) -> void:
+	if _due.is_valid():
+		_age += delta
+		_place_bar()
+		_wait_left -= delta
+		if _wait_left > 0.0 and not bool(_due_ready.call()):
+			return
+		var then := _due
+		_due = Callable()
+		bar.visible = false
+		_build(then)
+		return
 	if _ready_check.is_valid():
 		_age += delta
 		_place_bar()
@@ -134,6 +177,11 @@ func _process(delta: float) -> void:
 	_hold -= 1
 	if _hold > 0:
 		return
+	if _room_settled.is_valid() and _settle_left > 0.0 and not bool(_room_settled.call()):
+		_settle_left -= delta
+		_hold = 1
+		return
+	_room_settled = Callable()
 	_hold = -1
 	_tween = create_tween()
 	_tween.tween_property(dark, ^"color:a", 0.0, _lift_sec)
@@ -146,6 +194,7 @@ func _clear() -> void:
 		_tween = null
 	_hold = -1
 	_ready_check = Callable()
+	_due = Callable()
 	bar.visible = false
 	dark.color.a = 0.0
 	visible = false

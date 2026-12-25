@@ -52,6 +52,12 @@ static func scene_of(name: String) -> PackedScene:
 	return scene
 
 
+## The model at `path` held no more, if it is a prop's of here: the next to ask loads it again. Its box stays.
+static func let_go(path: String) -> void:
+	if path.begins_with(PROPS_DIR) and path.get_file() == MODEL_FILE:
+		_scenes.erase(path.get_base_dir().get_file())
+
+
 ## The box of prop `name` as it is drawn, in the space of its root (the model
 ## must load: scene_of() is not null).
 static func bounds_of(name: String) -> AABB:

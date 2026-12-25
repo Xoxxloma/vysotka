@@ -129,6 +129,12 @@ static func _handover(slow: float, fast: float) -> float:
 	return (slow * 1.4 + fast * 0.8) * 0.5
 
 
+func _gaits() -> Array[String]:
+	var out := super._gaits()
+	out.append_array(["%s/%s" % [RUN_LIBRARY, JOG_NAME], "%s/%s" % [RUN_LIBRARY, RUN_NAME]] as Array[String])
+	return out
+
+
 ## The jog or the run (with a moving body over the jog's bound), by the speed.
 func _pick_gait() -> void:
 	if _jog == null or host == null or run_over == INF:

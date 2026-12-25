@@ -163,3 +163,46 @@ func test_room_fade_0_builds_the_room_at_once_and_makes_no_dark() -> bool:
 func test_room_fade_defaults_to_0_35_seconds() -> bool:
 	check_eq(RunDirector.TUNING[&"room/fade"], 0.35, "§8ю.4 room/fade 0.35 s")
 	return true
+
+
+## A tier's art still loading as its stairs are left: the full dark waits with its bar, then the room is built.
+func test_the_dark_waits_for_the_loads_before_the_build() -> bool:
+	var fade := RoomFade.new()
+	add_node(fade)
+	var seen := {"ready": false, "built": 0}
+	fade.through(func() -> void: seen["built"] += 1, 0.1, func() -> bool: return seen["ready"])
+	for i in 30:
+		await frames(1)
+	check_eq(seen["built"], 0, "nothing built before the loads are done")
+	check(is_equal_approx(fade.dark.color.a, 1.0) and fade.bar.visible, "the full dark, its bar shown")
+	check(not fade.is_covering(), "no covered start of a run")
+	seen["ready"] = true
+	await frames(2)
+	check_eq(seen["built"], 1, "built once they are")
+	check(not fade.bar.visible, "the bar gone")
+	for i in 60:
+		if not fade.is_on():
+			break
+		await frames(1)
+	check(not fade.is_on(), "and the dark lifted")
+	check_eq(seen["built"], 1, "built once")
+	return true
+
+
+## The stairs' dark waits for their warm-up, never longer than its most.
+func test_the_dark_holds_till_the_room_is_settled_but_not_for_ever() -> bool:
+	var fade := RoomFade.new()
+	add_node(fade)
+	var seen := {"settled": false, "built": 0}
+	var build := func() -> void: seen["built"] += 1
+	fade.through(build, 0.1, Callable(), func() -> bool: return seen["settled"])
+	await frames(20)
+	check(seen["built"] == 1 and fade.is_dark(), "built, still dark: its warm-up goes on")
+	seen["settled"] = true
+	await frames(20)
+	check(not fade.is_on(), "warmed: the dark lifted")
+	seen["settled"] = false
+	fade.through(build, 0.1, Callable(), func() -> bool: return seen["settled"])
+	await frames(ceili((RoomFade.SETTLE_MAX_SEC + 0.5) * 60.0))
+	check(not fade.is_on(), "a warm-up without end: the dark lifts all the same")
+	return true

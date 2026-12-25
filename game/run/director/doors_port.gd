@@ -78,7 +78,7 @@ func drop_allies() -> void:
 	on_drop_allies.call()
 
 
-## The run's covered start still waits for the shelter's warm-up.
+## The dark still waits for a warm-up: the shelter's under a run's covered start, a tier's on its stairs.
 func cover_waits_warm() -> bool:
 	return on_cover_waits_warm.call()
 

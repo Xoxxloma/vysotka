@@ -35,6 +35,8 @@ var _tried: bool = false
 
 func _init(owner: CharacterVisual) -> void:
 	look = owner
+	if owner != null:
+		owner.warm_clips.append(func() -> String: return clip if ready_clip() else "")
 
 
 ## The look's model has its clip (made once a model); false without.

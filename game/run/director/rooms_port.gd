@@ -34,6 +34,7 @@ var on_apply_reward_modifiers: Callable
 var on_open_boss_room: Callable
 var on_event_room: Callable
 var on_event_id: Callable
+var on_in_the_dark: Callable
 
 
 ## The run's state now (the director's set_state: the hero's control, the drum's flag, state_changed).
@@ -64,6 +65,11 @@ func last_tier() -> int:
 ## §8ц.3: the house's guard of the run (a role, &"" none).
 func house_guard() -> StringName:
 	return on_house_guard.call()
+
+
+## The screen is dark: nothing done now is seen (RoomFade).
+func in_the_dark() -> bool:
+	return on_in_the_dark.call()
 
 
 ## The cleared room's doors open, each with where it leads.
