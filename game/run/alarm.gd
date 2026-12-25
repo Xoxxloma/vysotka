@@ -236,17 +236,18 @@ static func _is_full(alarm: TierAlarm) -> bool:
 
 
 ## The health multiplier of level `def`'s boss at its alarm: its own shares first (BossDef.hp_shares: before the first
-## win, after it, at alarm 1...), past them the rungs' of the base and the whole alarm.
-static func boss_scale(def: TierDef, alarm: TierAlarm) -> float:
+## win, after it, at alarm 1...), past them the rungs' of the base and the whole alarm, `shift` of a resident's deal on
+## them (§8ш.10).
+static func boss_scale(def: TierDef, alarm: TierAlarm, shift: int = 0) -> float:
 	var shares := def.boss.hp_shares
 	var at := alarm.level + 1 if alarm.beaten or alarm.level > 0 else 0
 	if at < shares.size():
 		return Tuning.f(shares[at], Knob.default_of(shares[at], 1.0))
-	return _boss_ladder(def, alarm)
+	return _boss_ladder(def, alarm, shift)
 
 
-static func _boss_ladder(def: TierDef, alarm: TierAlarm) -> float:
-	return 1.0 + maxf(tuned(&"alarm/boss_step"), 0.0) * float(def.alarm_base + alarm.level)
+static func _boss_ladder(def: TierDef, alarm: TierAlarm, shift: int) -> float:
+	return 1.0 + maxf(tuned(&"alarm/boss_step"), 0.0) * float(maxi(def.alarm_base + alarm.level + shift, 0))
 
 
 ## The enemies' health multiplier on `steps` rungs with `part` of the growth.
@@ -282,9 +283,9 @@ static func enter(run: RunState, ordinal: int, added: int = 0) -> void:
 	var on := rungs(run, added)
 	var part := share(def, ordinal)
 	_scale(Tiers.hp_keys(), hp_scale(on, part))
-	_scale(Tiers.boss_hp_keys(), _boss_ladder(def, alarm))
+	_scale(Tiers.boss_hp_keys(), _boss_ladder(def, alarm, run.alarm_shift))
 	if def.boss != null and def.boss.hp_key != &"":
-		_scale([def.boss.hp_key], boss_scale(def, alarm))
+		_scale([def.boss.hp_key], boss_scale(def, alarm, run.alarm_shift))
 	var sooner := maxf(tuned(&"alarm/overlap_step"), 0.0) * float(on) * part
 	if sooner > 0.0:
 		Tuning.add_modifier(SOURCE, NEXT_KEY, Tuning.Op.ADD, -sooner)

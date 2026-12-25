@@ -1,6 +1,6 @@
 ## The Delivery Man's deal (§8ш.9): a way round by the post's pipe - the nearest ordinary fighting room ahead is out of
-## the tier's plan, counted as cleared, its reward with it; the ride costs health. An elite's room, a rest, the boss's
-## are never passed by.
+## the tier's plan, its own reward with it; the ride costs health. The count to the next upgrade stands still, so an
+## upgrade due there comes in the next fight. An elite's room, a rest, the boss's are never passed by.
 extends ResidentDeal
 
 const TUNING: Dictionary[StringName, float] = {
@@ -22,7 +22,6 @@ func take(_choice: StringName, deal: EventDeal) -> void:
 	var at := _room_past()
 	deal.gift = port.plan.type_of(at + 1)
 	port.plan.apply_edit({"edit": TierPlan.EDIT_REMOVE, "index": at})
-	port.run.fighting_cleared += 1
 	pay_hp(tuned(&"event/delivery_man/hp"), deal)
 	# The ways on lead elsewhere now: their signs, a fork's words.
 	port.open_doors()

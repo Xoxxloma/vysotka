@@ -4,7 +4,7 @@ extends ResidentDeal
 
 const SHUFFLE := preload("res://core/shuffle.gd")
 const TUNING: Dictionary[StringName, float] = {
-	&"event/deputy/floor": 10.0,
+	&"event/deputy/floor": 20.0,
 	## The upgrades he shows to choose from, at most.
 	&"event/deputy/choice": 4.0,
 }

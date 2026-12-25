@@ -193,6 +193,20 @@ func test_the_sleeper_heals_and_wakes_the_alarm() -> bool:
 	return true
 
 
+## The rung he wakes is the tier's boss's too: his health a step of the alarm up from the next room on.
+func test_the_sleeper_wakes_the_boss_too() -> bool:
+	await _meet(&"overtime_sleeper", 118305)
+	var key := Tiers.def(_tier()).boss.hp_key
+	ALARM.enter(_director.run, 0)
+	var before := Tuning.f(key, Knob.default_of(key))
+	_take()
+	ALARM.enter(_director.run, 0)
+	var step := Knob.default_of(&"alarm/boss_step") * Knob.default_of(&"event/overtime_sleeper/alarm")
+	check_near(Tuning.f(key, Knob.default_of(key)) - before, Knob.default_of(key) * step, "a rung heavier")
+	ALARM.clear()
+	return true
+
+
 ## Short of less than a sleep gives he is full, no more.
 func test_the_sleeper_heals_no_higher_than_full() -> bool:
 	await _meet(&"overtime_sleeper", 118305)
@@ -218,7 +232,7 @@ func test_the_delivery_man_leads_round_a_fight() -> bool:
 	for type: StringName in [Tiers.ELITE, Tiers.REST, Tiers.REST_BOSS, Tiers.BOSS]:
 		check_eq(after.count(type), before.count(type), "none of %s passed by" % type)
 	check(Tiers.FIGHTING.has(deal.gift) and deal.gift != Tiers.ELITE, "an ordinary fight: %s" % deal.gift)
-	check_eq(_director.run.fighting_cleared, cleared + 1, "counted as cleared")
+	check_eq(_director.run.fighting_cleared, cleared, "the upgrade due there comes in the next fight")
 	check_near(_health().hp, 1.0, "the ride never kills")
 	check(_director.ctx.arena.get_doors()[0].is_open(), "the way on open")
 	return true
