@@ -1,4 +1,4 @@
-## Acceptance of tiers 3 and 4: their own residents stay out of a run while they are not ready (rules §8ш.10), and the
+## Acceptance of tiers 3 and 4: their own residents are met in a run, nobody from below (rules §8ш.10), and the
 ## things of the real world stand in their rooms from breakthrough 3 on, in nobody's way (§8н.11).
 extends "res://tests/qa/qa_base.gd"
 
@@ -32,14 +32,14 @@ func _up_the_stairs() -> void:
 	check_eq(director.run.room, 1, "control: tier %d's first room" % director.run.level)
 
 
-## §8ш.10 «в забеге их нет»: neither drawn nor met.
-func test_the_upper_residents_are_in_no_run() -> bool:
+## §8ш.10: a tier's own drawn and met, a thing of no tier beside them (§8ш.5).
+func test_the_upper_residents_are_met_on_their_own_tiers() -> bool:
 	for tier: int in [1, 2, 3, 4]:
 		for breakthroughs: int in BREAKTHROUGHS_MOST + 1:
 			var pool := ResidentEvents.pool(tier, {}, breakthroughs)
 			check(not pool.is_empty(), "tier %d, %d breakthroughs: somebody to meet" % [tier, breakthroughs])
 			for id in pool:
-				check(not UPPER.has(ResidentEvents.def(id).tier), "§8ш.10 tier %d, %d breakthroughs: «%s» is not in a run" % [tier, breakthroughs, id])
+				check([tier, 0].has(ResidentEvents.def(id).tier), "§8ш.10 tier %d, %d breakthroughs: «%s» lives elsewhere" % [tier, breakthroughs, id])
 	for tier in UPPER:
 		await _on_tier(tier, BREAKTHROUGHS_MOST)
 		for index: int in director.plan().size():
@@ -47,7 +47,7 @@ func test_the_upper_residents_are_in_no_run() -> bool:
 				director.start_room(index + 1)
 				await room_built()
 				var deal := director.services.events.deal
-				check(deal != null and not UPPER.has(deal.def.tier), "§8ш.10 tier %d's event room: %s" % [tier, deal.def.id if deal != null else &"empty"])
+				check(deal != null and [tier, 0].has(deal.def.tier), "§8ш.10 tier %d's event room: %s" % [tier, deal.def.id if deal != null else &"empty"])
 		await finish()
 	return true
 
