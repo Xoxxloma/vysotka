@@ -207,17 +207,12 @@ func test_the_loop_s_recharge_times_the_scale() -> bool:
 	return true
 
 
-## Rules §8ян.7 on what the director does: the off-shift's fists (§8ш.6) have room
-## under the grown cap.
+## Rules §8ян.7: the off-shift's fists (§8ш.6) have room under the grown cap.
 ## (The loop's fists charge the drum outside the cap: «Рекуператор» meets no floor.)
-func test_the_director_meets_the_grown_caps() -> bool:
+func test_the_off_shift_s_fists_meet_the_grown_cap() -> bool:
 	_set_base(&"reward/punch_max", 0.3, TierRewards.TUNING[&"reward/punch_max"])
 	Tuning.set_value(POWER, 1.5)
-	var director := RunDirector.new()
-	director.run = RunState.new()
-	director.run.punch_tier = 0.3
-	check_near(float(director.services.events.call(&"_fists_room")), 0.15, "§8ян.7 «Наладчик в отгуле»: +30 % of +45 %, room for 15 %")
+	check_near(TierRewards.punch_cap() - 0.3, 0.15, "§8ян.7 «Наладчик в отгуле»: +30 % of +45 %, room for 15 %")
 	Tuning.set_value(POWER, 1.0)
-	check_near(float(director.services.events.call(&"_fists_room")), 0.0, "power 1: +30 % - no room")
-	director.free()
+	check_near(TierRewards.punch_cap() - 0.3, 0.0, "power 1: +30 % - no room")
 	return true

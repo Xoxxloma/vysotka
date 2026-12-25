@@ -164,8 +164,9 @@ func test_the_build_shows_every_taken_card() -> bool:
 			with_poster.append(id)
 		elif not _has_poster(id) and without.size() < 2:
 			without.append(id)
-	# Every card of the catalog has its poster - the card with no picture is checked while the catalog has one.
-	check(with_poster.size() == 2 and (without.size() == 2 or _cards().all(func(id: StringName) -> bool: return _has_poster(id))), "control: cards with posters %s and without %s" % [with_poster, without])
+	# The cards with no picture are checked while the catalog has any: two of them, or the one it has.
+	var undrawn := _cards().filter(func(id: StringName) -> bool: return not _has_poster(id)).size()
+	check(with_poster.size() == 2 and without.size() == mini(undrawn, 2), "control: cards with posters %s and without %s" % [with_poster, without])
 	var taken := {}
 	for id in with_poster + without:
 		taken[id] = 1

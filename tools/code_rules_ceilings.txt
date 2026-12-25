@@ -208,7 +208,6 @@ call | game/tests/test_slowtime34.gd | 1 | game-developer | step 6
 call | game/tests/test_specials.gd | 1 | game-developer | step 6
 call | game/tests/test_tier3_looks71.gd | 1 | game-developer | step 6
 call | game/tests/test_trophies55.gd | 1 | game-developer | step 6
-call | game/tests/test_upgrade_power33.gd | 2 | game-developer | step 6
 call | game/tests/test_water47.gd | 1 | game-developer | step 6
 call | game/tests/test_welder31.gd | 1 | game-developer | step 6
 call | game/ui/psychosis_bar.gd | 1 | game-developer-3 | step 5
@@ -1817,7 +1816,6 @@ private | game/tests/test_tier_wave68.gd | 1 | game-developer | step 6
 private | game/tests/test_trophies55.gd | 1 | game-developer | step 6
 private | game/tests/test_ui_fit26.gd | 3 | game-developer | step 6
 private | game/tests/test_ui_wired50.gd | 1 | game-developer | step 6
-private | game/tests/test_upgrade_power33.gd | 2 | game-developer | step 6
 private | game/tests/test_wall_slam64.gd | 2 | game-developer | step 6
 private | game/tests/test_walls26.gd | 4 | game-developer | step 6
 private | game/tests/test_water47.gd | 2 | game-developer | step 6

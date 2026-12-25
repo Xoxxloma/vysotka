@@ -204,7 +204,10 @@ func test_tier_4_places_and_texts() -> bool:
 			check_eq(layout.id, id, "%s made as tier 4's" % id)
 			check(Palace.on(layout) and RoomForms.is_fight_id(id), "%s a fight's place of the palace" % id)
 			check(not layout.neon, "%s: no house's neon" % id)
-	check_eq(RoomTemplates.tier_pool(Tiers.VENT, 4), RoomTemplates.tier_pool(Tiers.VENT, 3), "«Изнанка» the ducts")
+	var backstage := RoomTemplates.tier_pool(Tiers.VENT, 4)
+	check(not backstage.is_empty(), "«Изнанка»: a pool")
+	for id in backstage:
+		check(String(id).begins_with(RoomTemplates.tier_prefix(4)), "«Изнанка»: %s a palace's place" % id)
 	check_eq(RoomTemplates.tier_prefix(4), "t4_", "its prefix")
 	check_eq(TierPlan.route_key(&"ROUTE_STAIRS_8B", 4), &"ROUTE_T4_THEATRE_8B", "«Театр»")
 	check_eq(TierPlan.route_key(&"ROUTE_VENT_NOTHING", 4), &"ROUTE_T4_BACKSTAGE_NOTHING", "«Изнанка»")
