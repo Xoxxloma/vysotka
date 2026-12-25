@@ -91,9 +91,9 @@ const COLOR_SHOP_VISION := Color(0.1, 0.11, 0.12)
 ## (RoomLayout.EXIT_*). False, and nothing added, without the models (a grate
 ## needs none).
 ## `shop_text` (ClassicPlan.door_text): a workshop's door of tier 2 with it
-## stencilled, "" tier 1's; `way_in` the tier's own door in (TierDress.way_door), for the way on drawn as it.
-static func dress(door: Door, index: int, exit_look: StringName = RoomLayout.EXIT_DOOR, shop_text: String = "", way_in: TierDress.WayDoor = null) -> bool:
-	if exit_look == RoomLayout.EXIT_ENTRANCE and _dress_entrance(door, not shop_text.is_empty(), way_in):
+## stencilled, "" tier 1's.
+static func dress(door: Door, index: int, exit_look: StringName = RoomLayout.EXIT_DOOR, shop_text: String = "") -> bool:
+	if exit_look == RoomLayout.EXIT_ENTRANCE and _dress_entrance(door, not shop_text.is_empty()):
 		return true
 	if exit_look == RoomLayout.EXIT_GRATE:
 		_dress_grate(door)
@@ -151,12 +151,12 @@ static func dress_whole(door: Door, model: String, leaf_name: String) -> bool:
 	return true
 
 
-## `leaf` (its foot at 0, its face to +Z) across the whole doorway of `door`: open, gone as tier 1's; the look's meta
+## `leaf` (its foot at 0, its face to +Z) across the whole doorway of `leaf_door`: open, gone as tier 1's; the look's meta
 ## is `mark`.
-static func hang(door: Door, leaf: Node3D, mark: String) -> void:
+static func hang(leaf_door: Door, leaf: Node3D, mark: String) -> void:
 	var look := DoorLook.new()
 	look.name = NAME
-	look.door = door
+	look.door = leaf_door
 	look._leaves = Node3D.new()
 	look._leaves.name = "Leaves"
 	look.add_child(look._leaves)
@@ -164,7 +164,7 @@ static func hang(door: Door, leaf: Node3D, mark: String) -> void:
 	look.add_child(look._dark)
 	look._leaves.add_child(leaf)
 	look.set_meta(LOOK_META, mark)
-	door.add_child(look)
+	leaf_door.add_child(look)
 	look._update()
 
 
@@ -222,10 +222,9 @@ static func _dress_blast(door: Door) -> bool:
 ## iron leaf, tier 2's painted steel one); open, the leaf ajar on its hinge and the landing's light beyond it -
 ## no dark in the doorway. The door's own frame and panel hidden. False, nothing added, without the model.
 ## LOOK_META (the leaf's model, "shop" tier 2's) and SIZE_META match the way in's (EntryPoint).
-static func _dress_entrance(door: Door, shop: bool, way_in: TierDress.WayDoor) -> bool:
+static func _dress_entrance(door: Door, shop: bool) -> bool:
 	var size: Vector2 = RoomLayout.ENTRY_SIZES[RoomLayout.ENTRY_DOOR]
-	var model: String = way_in.model if way_in != null else RoomKit.ENTRY_MODELS[RoomLayout.ENTRY_DOOR]
-	shop = shop and way_in == null
+	var model: String = RoomKit.ENTRY_MODELS[RoomLayout.ENTRY_DOOR]
 	var leaf: Node3D
 	if shop:
 		leaf = shop_leaves(size.x, size.y, 1)
