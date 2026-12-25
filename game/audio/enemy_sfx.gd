@@ -16,7 +16,6 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"enemy_rise": [3, E, 0.6, MARKS, ""],
 	&"metal_knock": [3, E, 0.6, BLOWS, ""],
 	&"enemy_stun": [2, E, 0.7, BLOWS, ""],
-	# Till its own file, the fist's hit where the body hit the wall.
 	&"wall_slam": [3, E, 0.8, BLOWS, ""],
 	&"enemy_fall": [2, W, 0.8, DEATHS, ""],
 	&"bodies_collide": [3, E, 0.8, BLOWS, ""],
@@ -92,11 +91,11 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"fused_strike": [2, E, 0.9, BLOWS, ""],
 	&"fused_regroup": [1, E, 0.7, BLOWS, ""],
 	&"fused_death": [1, E, 0.9, DEATHS, ""],
-	# Elites: the shield's break, till its own file, the armour's.
+	# Elites.
 	&"elite_spawn": [1, E, 0.8, MARKS, ""],
 	&"shield_block": [2, E, 0.7, BLOWS, ""],
 	&"elite_shield_break": [1, E, 0.9, DEATHS, ""],
-	# The phantom: its death, till its own file, the creep's.
+	# The phantom.
 	&"phantom_appear": [2, E, 0.6, MARKS, ""],
 	&"phantom_death": [2, E, 0.8, DEATHS, ""],
 	# The Three-faced.
@@ -165,10 +164,21 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"copy_ram": [1, E, 0.9, BOSSES, "ram_shot"],
 	&"host_applause": [2, W, 0.8, BOSSES, ""],
 	&"host_silence": [1, W, 0.6, BOSSES, ""],
+	# Tier 3, the institution: its clerks' deaths, the paper flung in volleys (the typist, the Chief, the Kadrovik).
+	&"department_death": [3, E, 0.8, DEATHS, ""],
+	&"typist_death": [2, E, 0.8, DEATHS, ""],
+	&"courier_death": [2, E, 0.8, DEATHS, ""],
+	&"copier_death": [2, E, 0.8, DEATHS, ""],
+	&"shredder_death": [2, E, 0.8, DEATHS, ""],
+	&"nomenklatura_death": [2, E, 0.9, DEATHS, ""],
+	&"typist_burst": [3, E, 0.8, BLOWS, ""],
 	# The bosses' fourth trophies on borrowed files, the world's bus: the hot shop's billet - the Brigade's toss
 	# (its landing hot_bar_land); desync putting an enemy out of sync - the stunned worker's stutter.
 	&"hot_shop_throw": [3, W, 0.8, BLOWS, "bar_toss"],
 	&"desync_hit": [2, W, 0.8, BLOWS, "robot_power_down"],
+	# The Kadrovik's trophies: the flourish's blow back, the personal file's sheets thrown.
+	&"trophy_sign": [1, W, 0.8, BLOWS, ""],
+	&"trophy_case": [1, W, 0.8, BLOWS, ""],
 	# §8яф.24: the Conductor's trophies, on ready files.
 	&"trophy_arm": [1, W, 0.8, BLOWS, "brute_piston_hit"],
 	&"trophy_timpani": [3, W, 0.8, BLOWS, "brute_slam"],
@@ -177,6 +187,7 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	# Tier 4, the palace: each a broken instrument (docs/sound-bible.md).
 	&"corps_windup": [1, E, 0.8, BLOWS, ""],
 	&"corps_lunge": [1, E, 0.8, BLOWS, ""],
+	&"corps_feint": [2, E, 0.5, BLOWS, ""],
 	&"corps_hit": [2, E, 0.8, BLOWS, ""],
 	&"corps_death": [2, E, 0.8, DEATHS, ""],
 	&"ballerina_aim": [1, E, 0.8, BLOWS, ""],
@@ -202,12 +213,13 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"bell_piano_windup": [1, E, 0.8, BLOWS, ""],
 	&"bell_piano": [1, E, 0.8, BLOWS, ""],
 	&"bell_death": [1, E, 0.8, DEATHS, ""],
-	# Tier 4's boss, the Conductor: stand-ins till his own files (STAND_INS).
+	# Tier 4's boss, the Conductor: his baton, his orchestra, its hologram failing.
 	&"conductor_tap": [2, E, 0.9, BOSSES, ""],
 	&"conductor_step": [3, E, 0.9, BOSSES, ""],
 	&"conductor_lunge_windup": [2, E, 0.9, BOSSES, ""],
 	&"conductor_lunge": [3, E, 0.9, BOSSES, ""],
 	&"conductor_hop": [2, E, 0.9, BOSSES, ""],
+	&"conductor_cadence_windup": [2, E, 0.9, BOSSES, ""],
 	&"conductor_cadence": [3, E, 0.9, BOSSES, ""],
 	&"conductor_baton_lit": [2, E, 0.9, BOSSES, ""],
 	&"conductor_forte_hit": [2, E, 0.9, BOSSES, ""],
@@ -243,6 +255,7 @@ const WINDUP_OF: Dictionary[StringName, StringName] = {
 	&"bell_forte_windup": &"bell_forte", &"bell_piano_windup": &"bell_piano",
 	&"conductor_lunge_windup": &"conductor_lunge", &"conductor_wave_windup": &"conductor_wave",
 	&"conductor_brass_windup": &"conductor_brass", &"conductor_timpani_roll": &"conductor_timpani_in",
+	&"conductor_cadence_windup": &"conductor_cadence", &"conductor_baton_lit": &"conductor_forte_hit",
 }
 ## §13.4: who gives way when the voices are short - the
 ## bosses' (5), the hits on the hero and the deaths (4), the enemies' blows (3), the
@@ -254,7 +267,7 @@ const HERO_HITS: Array[StringName] = [
 	&"corps_hit", &"ballerina_cut", &"violin_hit", &"bell_forte",
 ]
 const SMALL: Array[StringName] = [
-	&"brute_step", &"metal_knock", &"shock_plan", &"creep_feint", &"billet_cool", &"chunk_crumble", &"wet_steps",
+	&"brute_step", &"metal_knock", &"shock_plan", &"creep_feint", &"corps_feint", &"billet_cool", &"chunk_crumble", &"wet_steps",
 	&"shooter_reload", &"enemy_rise", &"piano_step",
 ]
 ## §13.1: the sounds that swell to their end and may begin with no attack (every MARKS id among them), over the
@@ -265,39 +278,10 @@ const RISING: Array[StringName] = [
 	&"corps_windup", &"ballerina_aim", &"violin_aim", &"piano_windup", &"trumpet_windup", &"bell_forte_windup",
 	&"bell_piano_windup", &"chandelier_warn", &"batten_warn", &"trap_warn",
 	&"conductor_lunge_windup", &"conductor_wave_windup", &"conductor_brass_windup", &"conductor_timpani_roll",
+	&"conductor_cadence_windup", &"trophy_mark",
 ]
 
 
-## Till its own file comes, an id sounds as another one that is there.
-const STAND_INS: Dictionary[StringName, StringName] = {
-	&"wall_slam": &"copy_hit",
-	&"elite_shield_break": &"brute_armor_break",
-	&"phantom_death": &"creep_death",
-	&"conductor_tap": &"shield_block",
-	&"conductor_step": &"jumper_leap",
-	&"conductor_lunge_windup": &"corps_windup",
-	&"conductor_lunge": &"violin_stroke",
-	&"conductor_hop": &"corps_lunge",
-	&"conductor_cadence": &"ballerina_cut",
-	&"conductor_baton_lit": &"welder_ignite",
-	&"conductor_forte_hit": &"bell_forte",
-	&"conductor_wave_windup": &"bell_forte_windup",
-	&"conductor_wave": &"violin_break",
-	&"conductor_brass_windup": &"trumpet_windup",
-	&"conductor_brass": &"trumpet_blast",
-	&"conductor_timpani_roll": &"bell_piano_windup",
-	&"conductor_timpani_in": &"brute_slam",
-	&"conductor_timpani_out": &"fused_strike",
-	&"conductor_baton_out": &"elite_shield_break",
-	&"conductor_break": &"robot_power_down",
-	&"conductor_fall": &"brigade_collapse",
-	&"conductor_rise": &"antenna_rise",
-	&"conductor_bow": &"brigade_regroup",
-	&"conductor_applause": &"host_applause",
-	&"conductor_crash": &"shift_bell",
-	&"conductor_last_baton": &"bar_toss",
-	&"conductor_false_note": &"violin_death",
-}
 ## §13.4: the priority of sound `id` of voice group `group` (PRIORITY_OF_GROUP,
 ## HERO_HITS, WINDUP_OF, SMALL).
 static func priority_of(id: StringName, group: StringName) -> int:

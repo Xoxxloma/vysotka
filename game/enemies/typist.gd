@@ -43,6 +43,10 @@ const KEYS: Dictionary[StringName, StringName] = {
 ## Her model's Typing clip (tools/models/typist.py, 48 frames at 24): the keys are
 ## pressed fully up to this second, then the hands lift and the carriage goes back.
 const TYPING_END := 1.2
+## Her own sounds of her states: her volley is paper, no rivets.
+const STATE_SOUNDS_OWN: Dictionary[State, StringName] = {
+	State.AIM: &"shooter_aim", State.BURST: &"typist_burst", State.RELOAD: &"shooter_reload",
+}
 
 ## Bursts she began (tests, the record).
 var bursts: int = 0
@@ -100,6 +104,10 @@ func _hide(_delta: float) -> void:
 	stop()
 	if has_live_target():
 		face(direction_to_target())
+
+
+func _state_sounds() -> Dictionary[State, StringName]:
+	return STATE_SOUNDS_OWN
 
 
 func _enter(next: State) -> void:

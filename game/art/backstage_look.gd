@@ -68,6 +68,11 @@ func _init() -> void:
 	super(HALLS.new(), PARTS.paint(COLOR_STEEL, 0.3, 0.6), AMBER, 0.8, COLOR_LAMP)
 
 
+## A dead stage behind the wall: ropes, timber, an orchestra tuning far off.
+func ambience() -> StringName:
+	return &"amb_backstage_loop"
+
+
 # --- the background ----------------------------------------------------------
 
 func wall() -> StandardMaterial3D:

@@ -33,9 +33,9 @@ const KEY_MAP: Dictionary[StringName, StringName] = {
 	&"creep/recovery": &"corps/recovery",
 }
 
-## Its own sounds of its states (its feint the creep's).
+## Its own sounds of its states.
 const STATE_SOUNDS_OWN: Dictionary[State, StringName] = {
-	State.WINDUP: &"corps_windup", State.LUNGE: &"corps_lunge", State.FEINT: &"creep_feint",
+	State.WINDUP: &"corps_windup", State.LUNGE: &"corps_lunge", State.FEINT: &"corps_feint",
 }
 
 ## Its hops and its falls so far (the tests', the record's).

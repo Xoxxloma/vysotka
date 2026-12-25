@@ -40,6 +40,14 @@ TARGETS = {
 # The lead's own targets for some (11 Dec): the creep's lunge a whoosh (the corps de ballet's too), its windup the
 # most frequent windup; the clicks that came out louder; the signals that matter.
 OWN = {
+    # Small moments of the fight that are no blow; the Conductor's: his tap, his hop, what is under his blows.
+    "enemy_stun": -25.0, "creep_broken": -25.0, "metal_knock": -25.0, "creep_feint": -27.0, "corps_feint": -27.0,
+    "shock_plan": -30.0, "shooter_reload": -26.0, "welder_cutout": -22.0, "fixer_cut": -22.0, "fused_regroup": -25.0,
+    "chunk_crumble": -25.0, "brigade_break": -22.0, "door_locked": -26.0, "hero_knocked": -22.0, "decoy_end": -25.0,
+    "conductor_tap": -19.0, "conductor_hop": -27.0, "conductor_cadence": -19.0,
+    "conductor_fall": -19.0, "conductor_rise": -22.0, "conductor_bow": -26.0,
+    "conductor_applause": -22.0, "conductor_baton_out": -19.0, "conductor_last_baton": -19.0,
+    "host_applause": -22.0, "host_silence": -26.0, "smoke_lit": -26.0, "nozzle_boost": -22.0,
     "creep_lunge": -25.0, "corps_lunge": -25.0, "trap_warn": -22.0, "creep_windup": -27.0, "charge_tick": -34.0, "dash_appear": -34.0,
     "hero_heal": -22.0, "psy_threshold": -20.0, "rest_sigh": -26.0, "whistle": -16.0, "keys_flight": -20.0,
 }
@@ -48,7 +56,7 @@ OWN = {
 # loops), not the interface's (its folder) nor the freight lift going by (the
 # place's); SfxPlayer plays them `audio/fight_db` under their level (FIGHT).
 FIGHT_CLASSES = {"big", "blows", "windups", "steps", "loops", "clicks"}
-NOT_FIGHT = {"lift_hum", "lift_pass", "lift_thud"}
+NOT_FIGHT = {"lift_hum", "lift_pass", "lift_thud", "door_locked"}
 # Task 49.P1: the cues the music dips under (MusicDirector, music/hurt_duck_db) - their
 # loudest 100 ms (CUE_PEAK) against each track's loud tenth (MUSIC_LOUD).
 CUES = {"hurt": "hero"}
@@ -172,7 +180,7 @@ def short_blocks(path: Path, seconds: float = 0.1) -> np.ndarray:
 
 def classify(sound: str, row_group: str, groups: dict[str, set[str]]) -> tuple[str, bool]:
     """Its class and whether that was a judgement call (shown to the lead)."""
-    if sound.startswith("step_") or sound in ("brute_step", "piano_step", "wet_steps"):
+    if sound.startswith("step_") or sound in ("brute_step", "piano_step", "conductor_step", "wet_steps"):
         return "steps", False
     if sound in groups["clicks"]:
         return "clicks", False

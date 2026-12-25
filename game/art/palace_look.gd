@@ -184,6 +184,11 @@ func hall_paint(part: HallPart) -> StandardMaterial3D:
 	return null
 
 
+## An empty marble foyer, its crystal ringing.
+func ambience() -> StringName:
+	return &"amb_palace_loop"
+
+
 func cut_theme() -> StringName:
 	return CUT_THEME
 

@@ -401,7 +401,7 @@ func _smoke(delta: float) -> void:
 		_owed.clear()
 		var before := _health.hp
 		_health.heal(back)
-		Events.sfx.emit(&"smoke_break", Vector3.INF)
+		Events.sfx.emit(&"smoke_lit", Vector3.INF)
 		for i in hits:
 			Events.trophy_worked.emit(SMOKE_BREAK, PROC, 1.0)
 		if _health.hp > before:

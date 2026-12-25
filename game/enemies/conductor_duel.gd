@@ -184,6 +184,7 @@ func _warn_cadence() -> void:
 		wedge.sound = &"conductor_cadence"
 		_blows.add(wedge)
 	_look.pose(LOOK.Pose.CADENZA, warn, side)
+	Events.sfx.emit(&"conductor_cadence_windup", _here())
 	_enter(Step.WARN, warn)
 
 

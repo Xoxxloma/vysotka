@@ -28,10 +28,10 @@ func _enemy(scene: PackedScene, at: Vector3) -> Enemy:
 	return enemy
 
 
-## An enemy's id with no file yet and no stand-in (&"" when every one has its files).
+## An enemy's id with no file yet (&"" when every one has its files).
 func _missing(files: SfxPlayer) -> StringName:
 	for id: StringName in SfxPlayer.ENEMY.SOUNDS:
-		if files.streams_of(id).is_empty() and not SfxPlayer.ENEMY.STAND_INS.has(id):
+		if files.streams_of(id).is_empty():
 			return id
 	return &""
 

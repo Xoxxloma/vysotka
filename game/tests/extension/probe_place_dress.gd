@@ -1,5 +1,5 @@
 ## The stand-in dress of the extension probe «a place's own look» (test_extension_place_dress.gd): its wall, floor,
-## column, way in, exit and a thing of its own; its hole's edge the probe lift's, with no lift to run.
+## column, way in, exit, a loop to hear and a thing of its own; its hole's edge the probe lift's, with no lift to run.
 extends TierDress
 
 const PROBE_LIFT := preload("res://tests/extension/probe_lift.gd")
@@ -7,6 +7,7 @@ const COLUMN := "ProbeColumn"
 const WAY := "ProbeWay"
 const EXIT := "ProbeExit"
 const THING := "ProbeThing"
+const AMBIENCE := &"amb_probe_loop"
 
 var wall_paint := StandardMaterial3D.new()
 var floor_paint := StandardMaterial3D.new()
@@ -16,6 +17,10 @@ var _lift: LiftLook = PROBE_LIFT.new()
 
 func lift_look() -> LiftLook:
 	return _lift
+
+
+func ambience() -> StringName:
+	return AMBIENCE
 
 
 func wall() -> StandardMaterial3D:

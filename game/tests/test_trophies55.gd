@@ -620,7 +620,7 @@ func test_smoke_break_a_quarter_back_once_nobody_is_within_four_metres() -> bool
 	_trophies.advance(0.1)
 	check_near(health.hp, hurt + 5.0, "§8яф.17 the hit, then nobody within 4 m: a quarter back")
 	check_near(_trophies.owed(), 0.0, "paid once")
-	check_eq(_sounds.count(&"smoke_break"), 1, "its sound")
+	check_eq(_sounds.count(&"smoke_lit"), 1, "its sound")
 	_trophies.advance(5.0)
 	check_near(health.hp, hurt + 5.0, "no more: no rate, no store")
 	# An enemy near all the 4 s: nothing.

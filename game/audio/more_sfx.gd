@@ -41,7 +41,7 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"counter_stun": ["drum", H, false, 0.7, &""],
 	&"five_year_stack": ["drum", H, false, 0.5, &""],
 	&"plan_full": ["drum", H, false, 0.8, &""],
-	&"smoke_break": ["drum", H, false, 0.6, &""],
+	&"smoke_lit": ["drum", H, false, 0.6, &""],
 	&"cursed_unseal": ["drum", H, false, 0.8, &""],
 	&"aim_open": ["drum", H, false, 0.5, &""],
 	&"decoy_end": ["world", W, true, 0.6, &"blows"],
@@ -103,10 +103,15 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"menu_move": ["ui", U, false, 0.3, &""],
 	&"menu_ok": ["ui", U, false, 0.5, &""],
 	&"run_end": ["ui", U, false, 0.8, &""],
-	# The ambience: a place's loop and the house's hum over tiers 1-2.
+	# The ambience: a place's loop and the house's hum.
 	&"amb_house_hum_loop": ["ambience", A, false, 0.5, &""],
 	&"amb_stairwell_loop": ["ambience", A, false, 0.6, &""],
 	&"amb_vent_loop": ["ambience", A, false, 0.6, &""],
+	# Tiers 3-4: their dresses' (TierDress.ambience).
+	&"amb_postal_loop": ["ambience", A, false, 0.6, &""],
+	&"amb_backstage_loop": ["ambience", A, false, 0.6, &""],
+	&"amb_office_loop": ["ambience", A, false, 0.6, &""],
+	&"amb_palace_loop": ["ambience", A, false, 0.6, &""],
 	&"amb_flats_loop": ["ambience", A, false, 0.6, &""],
 	&"amb_workshops_loop": ["ambience", A, false, 0.6, &""],
 	&"amb_roof_loop": ["ambience", A, false, 0.6, &""],

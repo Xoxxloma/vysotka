@@ -14,6 +14,11 @@ const CUT_FLOOR := "parquet"
 var _lift: LiftLook = LIFT.new()
 
 
+## An empty institution at night.
+func ambience() -> StringName:
+	return &"amb_office_loop"
+
+
 func cut_theme() -> StringName:
 	return CUT_THEME
 

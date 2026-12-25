@@ -6,12 +6,14 @@
 ## 4. an exit's grate is its door;
 ## 5. a shaft without railings wears its lift's edge - no torn hole, no landing (no lift runs there);
 ## 6. its things of no body are there once the room is dressed;
-## 7. a dress with none of it leaves all to the house.
+## 7. its loop is heard there under the house's hum;
+## 8. a dress with none of it leaves all to the house.
 extends TestCase
 
 const DRESS := "res://tests/extension/probe_place_dress.gd"
 const ProbeDress := preload("res://tests/extension/probe_place_dress.gd")
 const ProbeLift := preload("res://tests/extension/probe_lift.gd")
+const HERO_WORLD := preload("res://audio/hero_world_sounds.gd")
 const PILLAR := Rect2(-6.0, -1.0, 1.2, 1.2)
 const MASS := Rect2(3.0, 2.0, 4.0, 1.6)
 
@@ -45,6 +47,7 @@ func test_a_dress_draws_a_place_of_its_own() -> bool:
 	var own := TierDress.of(arena.layout) as ProbeDress
 	check(RoomLook.wall_material_of(arena.layout) == own.wall_paint, "its wall")
 	check(RoomLook.floor_material(arena.layout) == own.floor_paint, "its floor")
+	check_eq(HERO_WORLD.ambience_of(arena.layout)[0], ProbeDress.AMBIENCE, "its loop")
 	check_eq(_named(arena, ProbeDress.COLUMN), 1, "its column, once: the mass is the house's")
 	check_eq(_named(arena, "DuctWall*"), 1, "control: the mass the house's")
 	check_eq(_named(arena, ProbeDress.THING), 1, "its thing")
@@ -69,4 +72,5 @@ func test_a_dress_with_none_leaves_the_place_to_the_house() -> bool:
 	await physics_frames(2)
 	check_eq(_named(arena, ProbeDress.COLUMN) + _named(arena, ProbeDress.THING) + _named(arena, ProbeLift.RIM), 0, "nothing of the probe's")
 	check_eq(_named(arena, ShaftLook.EDGE_NAME), 1, "the edge of the shaft the house's")
+	check(not HERO_WORLD.ambience_of(arena.layout).has(ProbeDress.AMBIENCE), "the loop the house's")
 	return true

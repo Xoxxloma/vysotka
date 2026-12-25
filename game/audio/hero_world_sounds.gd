@@ -207,10 +207,9 @@ static func step_of(layout: RoomLayout, at: Vector3, decrees: Array[Node], puddl
 	return &"step_concrete"
 
 
-## The ambience of a room: the basement's own (no house there); the roof's; the
-## place's loop - the stairs (the hall, the stairway between the tiers), the vent, the
-## flats, tier 2's workshops - with the house's hum over it on tiers 1-2; a room of
-## no place the hum alone; the studio none.
+## The ambience of a room: the basement's own (no house there); the roof's; the place's loop - its dress's
+## (TierDress.ambience), else the stairs (the hall, the stairway between the tiers), the vent, the flats, tier 2's
+## workshops - with the house's hum over it; a room of no place the hum alone; the studio none.
 static func ambience_of(layout: RoomLayout) -> Array[StringName]:
 	var out: Array[StringName] = []
 	if layout == null or layout.id == StudioRoom.ID:
@@ -226,13 +225,13 @@ static func ambience_of(layout: RoomLayout) -> Array[StringName]:
 		out.append(&"amb_roof_loop")
 		return out
 	var tier_2 := layout.surface == RoomLayout.SURFACE_FACTORY or String(layout.id).begins_with(PlaceKit.T2_PREFIX) or layout.id == AssemblyHall.ID
-	if layout.themes.has(&"vent") or layout.surface == RoomLayout.SURFACE_DUCT:
+	var own := TierDress.of(layout).ambience()
+	if own != &"":
+		out.append(own)
+	elif layout.themes.has(&"vent") or layout.surface == RoomLayout.SURFACE_DUCT:
 		out.append(&"amb_vent_loop")
 	elif tier_2:
 		out.append(&"amb_workshops_loop")
-	elif layout.path == Tiers.VENT:
-		# The ways behind the walls over the workshops: the tubes' air, the palace's fans.
-		out.append(&"amb_vent_loop")
 	elif layout.id == Lobby.ID or layout.id == Stairway.ID or layout.path == Tiers.STAIRS:
 		out.append(&"amb_stairwell_loop")
 	elif layout.path == Tiers.FLATS:

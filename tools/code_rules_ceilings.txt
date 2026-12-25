@@ -271,7 +271,7 @@ foreign-id | game/art/shock_look.gd | 7 | game-developer-3 | step 1
 foreign-id | game/audio/audio_director.gd | 2 | game-developer | step 5
 foreign-id | game/audio/enemy_sfx.gd | 1 | game-developer | step 5
 foreign-id | game/audio/hero_world_sounds.gd | 2 | game-developer | step 5
-foreign-id | game/audio/more_sfx.gd | 2 | game-developer | step 5
+foreign-id | game/audio/more_sfx.gd | 1 | game-developer | step 5
 foreign-id | game/audio/music_variants.gd | 1 | game-developer | step 3
 foreign-id | game/audio/sfx_synth.gd | 2 | game-developer | step 5
 foreign-id | game/combat/strike.gd | 1 | game-developer | step 1
@@ -284,7 +284,7 @@ foreign-id | game/drum/module_levels.gd | 4 | game-developer | step 2
 foreign-id | game/drum/next_shot.gd | 3 | game-developer | step 2
 foreign-id | game/drum/psychosis_loop.gd | 1 | game-developer | step 2
 foreign-id | game/drum/shooter_effects.gd | 3 | game-developer | step 2
-foreign-id | game/drum/trophies.gd | 13 | game-developer | step 2
+foreign-id | game/drum/trophies.gd | 12 | game-developer | step 2
 foreign-id | game/drum/watch_resident.gd | 1 | game-developer | step 2
 foreign-id | game/enemies/bell_singer.gd | 1 | game-developer | step 1
 foreign-id | game/enemies/boss.gd | 1 | game-developer | step 1

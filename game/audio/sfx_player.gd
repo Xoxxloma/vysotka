@@ -60,7 +60,7 @@ const LIMITS: Dictionary[StringName, int] = {
 	&"creep_windup": 2, &"creep_lunge": 2, &"creep_hit": 3, &"enemy_rise": 3, &"metal_knock": 2,
 	&"brute_step": 2, &"rivet_hit": 3, &"chain_lash": 2, &"wet_steps": 1, &"knife_hit": 3,
 	&"entry_knock": 2, &"phantom_appear": 2, &"enemy_stun": 3, &"copy_hit": 3,
-	&"corps_windup": 2, &"corps_lunge": 2, &"corps_hit": 3, &"corps_death": 4, &"violin_hit": 3, &"piano_step": 2,
+	&"corps_windup": 2, &"corps_lunge": 2, &"corps_hit": 3, &"corps_death": 4, &"department_death": 4, &"violin_hit": 3, &"piano_step": 2,
 }
 ## The enemies' sounds waiting for their files (EnemySfx).
 const ENEMY := preload("res://audio/enemy_sfx.gd")
@@ -307,12 +307,11 @@ func is_ducking() -> bool:
 
 ## Plays `id`: a variant of it, at `at` for a positional one (where it is
 ## heard from); the others dip under a shot of the drum. False when it has no
-## file (its stand-in played, if it has one), is muted or is at its limit.
+## file, is muted or is at its limit.
 func play(id: StringName, at: Vector3 = Vector3.INF) -> bool:
 	var streams := streams_of(id)
 	if streams.is_empty():
-		var stand_in: StringName = ENEMY.STAND_INS.get(id, &"")
-		return play(stand_in, at) if stand_in != &"" else false
+		return false
 	var row := entry(id)
 	var placed: bool = row[3]
 	var group: StringName = row[5]

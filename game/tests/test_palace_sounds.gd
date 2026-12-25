@@ -14,7 +14,7 @@ const ROOM := Vector2(24.0, 24.0)
 ## The lower tiers' sounds its enemies and things once borrowed.
 const STRANGERS: Array[StringName] = [
 	&"creep_windup", &"creep_lunge", &"creep_hit", &"shooter_aim", &"shooter_burst", &"shooter_reload", &"rivet_hit",
-	&"brute_slam_windup", &"brute_slam", &"brute_step", &"press_hiss", &"press_slam", &"pipe_hiss", &"panel_shock",
+	&"creep_feint", &"brute_slam_windup", &"brute_slam", &"brute_step", &"press_hiss", &"press_slam", &"pipe_hiss", &"panel_shock",
 ]
 
 var _room: FightRoom

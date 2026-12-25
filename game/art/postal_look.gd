@@ -52,6 +52,11 @@ func _init() -> void:
 	super(HALLS.new(), PARTS.paint(Color(0.34, 0.35, 0.35), 0.3, 0.6), COLD, 0.95, COLD)
 
 
+## The air in its tubes, a capsule going by now and then.
+func ambience() -> StringName:
+	return &"amb_postal_loop"
+
+
 # --- the background ----------------------------------------------------------
 
 func wall() -> StandardMaterial3D:

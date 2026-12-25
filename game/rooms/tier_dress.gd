@@ -118,6 +118,13 @@ func furnish(_look: Node3D, _layout: RoomLayout) -> void:
 	pass
 
 
+# --- its sound ---------------------------------------------------------------
+
+## The loop heard in its rooms (MoreSfx's ambience, an id); &"" - the house's by the room's path (HeroWorldSounds).
+func ambience() -> StringName:
+	return &""
+
+
 # --- the light ---------------------------------------------------------------
 
 ## Its light in `look` after the house's lamps are up (RoomLook.dress).

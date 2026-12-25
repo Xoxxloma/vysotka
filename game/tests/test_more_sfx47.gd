@@ -163,6 +163,27 @@ func test_the_ambience_by_the_place() -> bool:
 	return true
 
 
+## Tiers 3-4 sound as themselves: a place's loop is its look's, with files; the ways behind the walls neither the
+## halls' nor the house's vent's.
+func test_the_upper_tiers_have_their_own_ambience() -> bool:
+	var files := SfxPlayer.new()
+	add_node(files)
+	await frames(1)
+	var behind: Array[StringName] = []
+	for tier: int in [3, 4]:
+		var loops: Dictionary[StringName, StringName] = {}
+		for path: StringName in Tiers.PATHS:
+			for place: StringName in RoomTemplates.tier_pool(path, tier):
+				var layout := _layout(place, RoomLayout.SURFACE_TILES, path)
+				layout.dress = TierDef.dress_of_place(place)
+				loops[path] = HERO_WORLD.ambience_of(layout)[0]
+				check(not files.streams_of(loops[path]).is_empty(), "%s: its loop has files (%s)" % [place, loops[path]])
+		check(loops[Tiers.VENT] != loops[Tiers.STAIRS], "tier %d: another air behind the walls" % tier)
+		behind.append(loops[Tiers.VENT])
+	check(behind[0] != behind[1] and not behind.has(&"amb_vent_loop"), "each tier its own (%s)" % [behind])
+	return true
+
+
 func test_the_ambience_crossfades_and_dips_under_a_fight() -> bool:
 	# The player alone: AudioDirector would set the fight by the drum it has not.
 	var files := SfxPlayer.new()
