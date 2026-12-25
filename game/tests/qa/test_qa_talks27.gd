@@ -343,8 +343,8 @@ func test_f1_sets_any_condition_and_enters_the_shelter() -> bool:
 	for pair: Variant in consts.get("TALK_CONDITIONS", []):
 		listed.append(String((pair as Array)[0]))
 	# The levels' rows bring the rest (§8як.2): a boss, a tier.
-	for level in ShelterTalks.levels():
-		for condition in level:
+	for level: Array in ShelterTalks.levels():
+		for condition: StringName in level:
 			if not listed.has(String(condition)):
 				listed.append(String(condition))
 	for kind: Array in ORDER:
