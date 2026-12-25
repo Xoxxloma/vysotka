@@ -6,8 +6,6 @@ extends TestCase
 const SOURCE := &"test_neighbour_tour37"
 const MAIN_SCENE := preload("res://main.tscn")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
-const TIER_1: Array[StringName] = [ResidentEvents.MOONSHINE, ResidentEvents.QUEUE, ResidentEvents.SNITCH, ResidentEvents.RADIO, ResidentEvents.GRANNY]
-const TIER_2: Array[StringName] = [ResidentEvents.FOREMAN, ResidentEvents.STOREKEEPER, ResidentEvents.RED_CORNER, ResidentEvents.OFF_SHIFT, ResidentEvents.STRAY_THING]
 
 var _scene: Node
 var _director: RunDirector
@@ -91,29 +89,35 @@ func test_the_tour_the_residents_alone_lap_after_lap() -> bool:
 	check_eq(_director.plan().size(), 5, "the tour: tier 1's five rooms")
 	for room in range(1, 6):
 		check_eq(_director.plan().type_of(room), Tiers.EVENT, "the tour: room %d a resident's" % room)
+	# The tour's way of two laps: every tier with residents, its own in their order.
+	var way: Array[Array] = []
+	for lap in 2:
+		for tier in NeighbourTour.tiers():
+			for id in NeighbourTour.stops(tier):
+				way.append([lap, tier, NeighbourTour.stops(tier).find(id) + 1, id])
 	var seen: Array[Array] = []
-	for step in 20:
+	for step in way.size():
 		seen.append(_room_now())
 		await _next()
 	seen.append(_room_now())
 	var want_stray: Array[StringName] = [&"DRIP", &"JACKET"]
-	for step in 20:
-		var lap := step / 10
-		var tier := 1 if step % 10 < 5 else 2
-		var room := step % 5 + 1
+	for step in way.size():
+		var lap: int = way[step][0]
+		var tier: int = way[step][1]
+		var room: int = way[step][2]
+		var who: StringName = way[step][3]
 		var row: Array = seen[step]
-		var stops := TIER_1 if tier == 1 else TIER_2
 		var where := "lap %d, tier %d, room %d" % [lap + 1, tier, room]
 		check_eq([row[0], row[1]], [tier, room], "the tour's order: %s" % where)
-		check_eq(StringName(row[2]), stops[room - 1], "the resident of %s" % where)
-		var own := EventRoom.room_of(tier, stops[room - 1])
+		check_eq(StringName(row[2]), who, "the resident of %s" % where)
+		var own := EventRoom.room_of(tier, who)
 		check(own != &"" and StringName(row[3]) == own, "§8яр.1 his own room: %s: expected %s, got %s" % [where, own, row[3]])
 		check_eq(int(row[4]), 0, "no enemy: %s" % where)
 		check_eq(int(row[5]), RunDirector.State.CLEARED, "no fight: %s" % where)
 		check(bool(row[6]), "«Дальше» open: %s" % where)
 		if StringName(row[2]) == ResidentEvents.STRAY_THING:
 			check_eq(StringName(row[7]), want_stray[lap], "the stray thing of lap %d" % (lap + 1))
-	check_eq([seen[20][0], seen[20][1], StringName(seen[20][2])], [1, 1, ResidentEvents.MOONSHINE], "the third lap as the first")
+	check_eq([seen[-1][0], seen[-1][1], StringName(seen[-1][2])], [1, 1, ResidentEvents.MOONSHINE], "the third lap as the first")
 	return true
 
 
