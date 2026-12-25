@@ -588,7 +588,8 @@ class RawTextures(unittest.TestCase):
     """s11.5: the 3D world's pictures are compressed for the video card; the screens' pictures are not asked."""
 
     RAW = "\n".join(("[remap]", "", "importer=\"texture\"", "", "[params]", "", "compress/mode=0",
-                     "compress/high_quality=false", "mipmaps/generate=true", ""))
+                     "compress/high_quality=false", "mipmaps/generate=true", "process/size_limit=0", ""))
+    SET = RAW.replace("mode=0", "mode=2").replace("quality=false", "quality=true")
 
     def test_a_raw_picture_of_the_world_is_an_error_until_it_is_set(self):
         with Scratch() as root:
@@ -605,6 +606,19 @@ class RawTextures(unittest.TestCase):
             kept = code_rules.read(os.path.join(root, "game", "art", "ui", "icon.png.import"))
         self.assertEqual(out[0], [])
         self.assertIn("compress/mode=0", kept)
+
+    def test_a_prop_s_picture_is_held_to_1024_but_what_is_seen_close_is_whole(self):
+        with Scratch() as root:
+            plant(root, "tools/texture_full.txt", "# note\nprops/desk | the basement\n")
+            for path in ("props/lamp", "props/desk", "textures/floor"):
+                plant(root, "game/art/%s/model_0.jpg.import" % path, self.SET)
+            out = ([], [], [])
+            code_rules.judge_textures(root, out)
+            self.assertEqual(len(out[0]), 1, out[0])
+            self.assertIn("props/lamp/model_0.jpg.import: process/size_limit=1024", out[0][0])
+            self.assertEqual(texture_import.fix(root), ["game/art/props/lamp/model_0.jpg.import"])
+            plant(root, "game/art/props/desk/model_0.jpg.import", self.SET.replace("limit=0", "limit=1024"))
+            self.assertEqual(texture_import.fix(root), ["game/art/props/desk/model_0.jpg.import"], "listed: whole again")
 
 
 class ForeignIdRule(unittest.TestCase):

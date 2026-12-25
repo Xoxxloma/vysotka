@@ -91,7 +91,8 @@ Errors without a list:
                    reading a file (a list of test files) - a test names its own knobs in pinned() (§8.2).
   texture-raw      a picture of the 3D world (game/art/ TEXTURE_FOLDERS) whose .import is not compressed for the
                    card - compress/mode 2, compress/high_quality, mipmaps: raw, a 2048 one takes 21 MB of video
-                   memory, compressed 5 (§11.5); `python tools/art/texture_import.py` sets it.
+                   memory, compressed 5; a prop's or a character's over 1024 but for the folders of
+                   tools/texture_full.txt (process/size_limit) (§11.5); `python tools/art/texture_import.py` sets it.
 A WARN: a script in git without its .uid in git (§9.3).
 A WARN: a scene of game/enemies/ not in ENEMY_OLD_SCENES that inherits no enemies/enemy_base.tscn (itself or
 through a scene that does) (§2.6); a NOTE: a name of ENEMY_OLD_SCENES with no scene - take it out.
@@ -145,6 +146,10 @@ ENEMY_BASE = "res://enemies/enemy_base.tscn"
 # s11.5: the pictures the 3D world wears - and the import each has.
 TEXTURE_FOLDERS = ("game/art/characters", "game/art/props", "game/art/textures")
 TEXTURE_IMPORT = (("compress/mode", "2"), ("compress/high_quality", "true"), ("mipmaps/generate", "true"))
+# Their longest side: TEXTURE_SIZE at most in TEXTURE_SIZED, the folders of TEXTURE_FULL (seen close) in full.
+TEXTURE_SIZED = ("game/art/characters", "game/art/props")
+TEXTURE_FULL = "tools/texture_full.txt"
+TEXTURE_SIZE = "1024"
 # The scenes of game/enemies/ made before ENEMY_BASE: they keep its build on their own (tests/qa/test_qa_enemy_scenes.gd).
 # The list only shrinks: a scene moved onto the base or deleted goes out of it.
 ENEMY_OLD_SCENES = frozenset((
@@ -1077,8 +1082,20 @@ def judge_enemy_scenes(root, out):
         notes.append("RULE NOTE enemy-scene %s.tscn: in ENEMY_OLD_SCENES, no such scene - take it out" % name)
 
 
+def texture_size(path, full):
+    """The setting of the longest side a picture of `path` (from the root) should have; () - none of TEXTURE_SIZED."""
+    parts = path.split("/")
+    if "/".join(parts[:3]) not in TEXTURE_SIZED:
+        return ()
+    return (("process/size_limit", "0" if "/".join(parts[2:4]) in full else TEXTURE_SIZE),)
+
+
 def raw_textures(root):
-    """(path of the .import, the settings of TEXTURE_IMPORT it lacks) of each picture of TEXTURE_FOLDERS."""
+    """(path of the .import, the (setting, value)s it lacks) of each picture of TEXTURE_FOLDERS: TEXTURE_IMPORT's and
+    its size (texture_size)."""
+    listed = os.path.join(root, *TEXTURE_FULL.split("/"))
+    full = {line.split("|")[0].strip() for line in read(listed).splitlines()
+            if line and not line.startswith("#")} if os.path.exists(listed) else set()
     found = []
     for folder in TEXTURE_FOLDERS:
         for at, _dirs, names in os.walk(os.path.join(root, *folder.split("/"))):
@@ -1089,17 +1106,18 @@ def raw_textures(root):
                 kept = read(path).splitlines()
                 if 'importer="texture"' not in kept:
                     continue
-                lacks = ["%s=%s" % pair for pair in TEXTURE_IMPORT if "%s=%s" % pair not in kept]
+                at_root = os.path.relpath(path, root).replace("\\", "/")
+                lacks = [pair for pair in TEXTURE_IMPORT + texture_size(at_root, full) if "%s=%s" % pair not in kept]
                 if lacks:
-                    found.append((os.path.relpath(path, root).replace("\\", "/"), lacks))
+                    found.append((at_root, lacks))
     return found
 
 
 def judge_textures(root, out):
-    """A picture of the 3D world imported raw (s11.5): an ERROR."""
+    """A picture of the 3D world imported raw or bigger than the camera shows (s11.5): an ERROR."""
     for path, lacks in raw_textures(root):
         out[0].append("RULE ERROR texture-raw %s: %s - the 3D world's pictures lie compressed in the video memory"
-                      " (python tools/art/texture_import.py; s11.5)" % (path, ", ".join(lacks)))
+                      " (python tools/art/texture_import.py; s11.5)" % (path, ", ".join("%s=%s" % pair for pair in lacks)))
 
 
 def judge_legacy_pins(root, out):
