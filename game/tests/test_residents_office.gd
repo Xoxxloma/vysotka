@@ -172,7 +172,7 @@ func test_window_seven_with_no_room_for_a_decree() -> bool:
 func test_the_sleeper_heals_and_wakes_the_alarm() -> bool:
 	await _meet(&"overtime_sleeper", 118305)
 	var health := _health()
-	var slept := Knob.default_of(&"event/overtime_sleeper/hp")
+	var slept := health.max_hp * Knob.default_of(&"event/overtime_sleeper/hp_share")
 	check(slept < health.max_hp - 20.0, "control: less than the whole")
 	health.hp = 20.0
 	var rungs := ALARM.rungs(_director.run)
