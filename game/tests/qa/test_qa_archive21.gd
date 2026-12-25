@@ -30,16 +30,19 @@ func _real_share(psychosis: float, seed: int) -> float:
 
 
 ## 1, 6: after breakthrough 2 - none at psychosis 0 and 39, some at 40-69, twice the weight at
-## 70+ (of 10 notes of the tier and 4 real ones: 4/14 = 0.29, then 8/18 = 0.44); before
-## breakthrough 2 none even at 80.
+## 70+ (a real one as heavy as one of the tier's, then as heavy as two); before breakthrough 2 none
+## even at 80.
 func test_reality_notes_by_breakthrough_and_psychosis() -> bool:
 	_fresh(2)
 	for psychosis: float in [0.0, 39.0]:
 		check_near(_real_share(psychosis, 9101), 0.0, "§8ч.6 (M) psychosis %.0f (under 40): no note from reality" % psychosis, 0.0001)
+	var own := float(Archive.notes_of_tier(1).size())
+	var real := float(REAL.size())
+	check(own > 0.0, "control: the tier has notes")
 	var mid := _real_share(50.0, 9102)
 	var high := _real_share(80.0, 9103)
-	check_near(mid, 4.0 / 14.0, "§8ч.6 psychosis 50: weight x1 (4 of 14): %.3f" % mid, 0.06)
-	check_near(high, 8.0 / 18.0, "§8ч.6 psychosis 80: weight x2 (8 of 18): %.3f" % high, 0.06)
+	check_near(mid, real / (own + real), "§8ч.6 psychosis 50: weight x1: %.3f" % mid, 0.06)
+	check_near(high, real * 2.0 / (own + real * 2.0), "§8ч.6 psychosis 80: weight x2: %.3f" % high, 0.06)
 	_done()
 	_fresh(1)
 	check_near(_real_share(80.0, 9104), 0.0, "§8ч.1 before breakthrough 2 none, even at psychosis 80", 0.0001)
