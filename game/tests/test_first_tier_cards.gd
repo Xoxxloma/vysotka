@@ -122,7 +122,7 @@ func test_nothing_raises_a_card_on_the_first_tier() -> bool:
 func test_a_container_raises_nothing_on_the_first_tier() -> bool:
 	await _build()
 	var rewards := _director.services.rewards
-	var raised := {1: 0, 2: 0}
+	var raised: Dictionary[int, int] = {1: 0, 2: 0}
 	for level: int in [1, 2]:
 		if level == 2:
 			_director.services.rooms.enter_tier(2)

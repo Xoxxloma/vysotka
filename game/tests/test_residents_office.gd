@@ -166,7 +166,8 @@ func test_window_seven_with_no_room_for_a_decree() -> bool:
 	for room in _director.plan().rooms:
 		room["decree"] = Decree.open_on(_tier())[0]
 	check(_open(), "open")
-	check(String(_row()["text"]).contains("следующего яруса"), "says when: «%s»" % _row()["text"])
+	var text: String = _row()["text"]
+	check(text.contains("следующего яруса"), "says when: «%s»" % text)
 	_take()
 	check_eq(_upgrades.size(), Upgrades.choice_size(), "the choice of upgrades at once")
 	check(not _upgrades.is_empty() and _director.services.rewards.take_upgrade(_upgrades[0]), "one taken")
