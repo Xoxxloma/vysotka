@@ -151,17 +151,17 @@ func warm_enemies() -> void:
 
 
 ## On the stairs, once the tier's art is loaded: a kind's body a frame while their dark holds, then while the hero
-## stands; what is left the first fight room's dark warms. Not headless, so the tests' frames stay as they are.
+## stands, then in the next door's dark, which waits for the last (DoorsPart.through_dark). Not headless, so the tests' frames stay as they are.
 func _warm_on_stairs() -> void:
 	var run := port.live.run
-	var level := run.level
+	var stairs := port.scene.arena().layout
 	var body := port.scene.hero() as CharacterBody3D
 	if body == null or not body.is_inside_tree() or DisplayServer.get_name() == "headless":
 		return
 	warming = true
 	await EnemyWarmup.warm_idle(port.live, warm_scenes(), body,
 		func() -> bool: return PropPreload.is_done() and (port.in_the_dark() or body.velocity.length() < 0.1),
-		func() -> bool: return port.live.run == run and run.level == level and run.room == 0)
+		func() -> bool: return port.live.run == run and port.scene.arena().layout == stairs)
 	warming = false
 
 
