@@ -1,5 +1,5 @@
 ## Window No. 7's deal (§8ш.9): a good paper now - a choice of upgrades; and one of the tier's decrees, drawn, on the
-## next fighting room that has none of its own.
+## next fighting room that has none of its own - on the next tier's first where this one has no such room left.
 extends ResidentDeal
 
 const TUNING: Dictionary[StringName, float] = {
@@ -15,9 +15,8 @@ static func tuned(key: StringName) -> float:
 
 
 func rows() -> Array[Row]:
-	if not port.fights_ahead().any(func(room: Dictionary) -> bool: return room.get("decree", &"") == &""):
-		return [row(&"opt_1", {}, false, "OPT_1_NONE")]
-	return [row(&"opt_1", {"choice": Upgrades.choice_size()})]
+	var here := port.fights_ahead().any(func(room: Dictionary) -> bool: return room.get("decree", &"") == &"")
+	return [row(&"opt_1", {"choice": Upgrades.choice_size()}, true, "OPT_1" if here else "OPT_1_LATER")]
 
 
 func take(_choice: StringName, _deal: EventDeal) -> void:

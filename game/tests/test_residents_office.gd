@@ -160,11 +160,25 @@ func test_window_seven_gives_a_paper_and_a_decree() -> bool:
 
 
 ## With every fighting room ahead under a decree already, the paper would cost nothing: grey.
+## No fight ahead that could have a decree: the paper at once all the same, the decree on the next tier's first fight.
 func test_window_seven_with_no_room_for_a_decree() -> bool:
 	await _meet(&"window_seven", 118304)
 	for room in _director.plan().rooms:
 		room["decree"] = Decree.open_on(_tier())[0]
-	check(not _open(), "grey")
+	check(_open(), "open")
+	check(String(_row()["text"]).contains("следующего яруса"), "says when: «%s»" % _row()["text"])
+	_take()
+	check_eq(_upgrades.size(), Upgrades.choice_size(), "the choice of upgrades at once")
+	check(not _upgrades.is_empty() and _director.services.rewards.take_upgrade(_upgrades[0]), "one taken")
+	await _leave_tier()
+	for room in _director.plan().rooms:
+		room["decree"] = &""
+	await _next_fight()
+	var id := _director.decree_id()
+	check(Decree.open_on(_tier() + 1).has(id), "the next tier's first fight under a decree of its: «%s»" % id)
+	await _win()
+	await _next_fight()
+	check_eq(_director.decree_id(), &"", "one room only")
 	return true
 
 
