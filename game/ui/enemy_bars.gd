@@ -10,6 +10,7 @@ const STUN_MARK := preload("res://art/stun_mark.gd")
 
 func _ready() -> void:
 	STUN_MARK.tuned(&"fx/stun_mark")  # in F1 from the fight's start
+	EnemyHealthBar.warm()
 	get_tree().node_added.connect(_on_node_added)
 	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
 		_adopt(node)

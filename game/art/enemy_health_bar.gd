@@ -89,6 +89,9 @@ const HEIGHT_EVERY := 0.5
 const HEIGHT_DEFAULT := 2.2
 
 static var _shield_texture: ImageTexture
+## One paint of the bars' kind, held for good (engineering §11.1): their shader goes with the last bar's
+## paint, and the next enemy to come in had it compiled anew, some 8 ms of that frame.
+static var _paint_kept: StandardMaterial3D
 
 var enemy: Enemy
 var kind: StringName = KIND_MIDDLE
@@ -133,6 +136,14 @@ static func attach(target: Enemy) -> EnemyHealthBar:
 	bar.enemy = target
 	target.add_child(bar)
 	return bar
+
+
+## The bars' shader built and held, before the first enemy (EnemyBars, as the HUD comes); the paint that holds it.
+static func warm() -> StandardMaterial3D:
+	if _paint_kept == null:
+		_paint_kept = _material(RED)
+		_paint_kept.get_rid()  # asked for its RID, a material builds its shader at once
+	return _paint_kept
 
 
 ## The bar of `target`, null when none.
@@ -459,7 +470,7 @@ static func _top_of(target: Enemy) -> float:
 	return top if top > 0.0 else HEIGHT_DEFAULT
 
 
-func _material(color: Color) -> StandardMaterial3D:
+static func _material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

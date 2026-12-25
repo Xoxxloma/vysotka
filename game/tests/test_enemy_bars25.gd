@@ -384,6 +384,30 @@ func test_a_warm_up_s_boss_leaves_the_boss_s_bar_alone() -> bool:
 	return true
 
 
+## Engineering §11.1: a StandardMaterial3D's shader goes with the last material of its kind, so a paint of the bars'
+## kind outlives the last bar - an enemy coming into an empty room compiles none.
+func test_the_bars_paint_is_kept_past_the_last_bar() -> bool:
+	_begin()
+	var creep := _enemy(CREEP_SCENE, Vector3.ZERO)
+	await frames(2)
+	var bar := _bar(creep)
+	check(bar != null, "control: a bar")
+	if bar == null:
+		return true
+	var kept: WeakRef = weakref(EnemyHealthBar.warm())
+	for part_name: String in ["Back", "Trail", "Fill"]:
+		var part: MeshInstance3D = bar.get_node(part_name)
+		var paint: StandardMaterial3D = part.material_override
+		# What makes a StandardMaterial3D's shader, as far as the bars set it.
+		for key: String in ["shading_mode", "transparency", "no_depth_test", "cull_mode", "blend_mode", "billboard_mode"]:
+			check_eq(paint.get(key), (kept.get_ref() as StandardMaterial3D).get(key), "%s: the kept paint's kind (%s)" % [part_name, key])
+	creep.queue_free()
+	await frames(3)
+	check(tree.get_nodes_in_group(EnemyHealthBar.GROUP).is_empty(), "control: the last bar gone")
+	check(kept.get_ref() != null, "the bars' paint kept past the last bar (its shader not compiled anew at the next enemy)")
+	return true
+
+
 ## The setting's row in the settings screen.
 func test_the_setting_s_row() -> bool:
 	var screen := SettingsScreen.new()
