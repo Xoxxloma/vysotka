@@ -189,13 +189,13 @@ func _falls(tier: int, places: Array[Vector2], near: float) -> void:
 		if boss == null:
 			await finish()
 			continue
-		var fell: Array[Vector3] = []
-		boss.health.died.connect(func(_hit: HitInfo) -> void: fell.append(_stands_at(boss)))
+		var fell_at: Array[Vector3] = []
+		boss.health.died.connect(func(_hit: HitInfo) -> void: fell_at.append(_stands_at(boss)))
 		var trophy := await _trophy_of(boss, arena.to_global(Vector3(place.x, 0.0, place.y)))
-		check(trophy != null and fell.size() == 1, "control: %s: down, its trophy lies" % label)
-		if trophy != null and fell.size() == 1:
+		check(trophy != null and fell_at.size() == 1, "control: %s: down, its trophy lies" % label)
+		if trophy != null and fell_at.size() == 1:
 			var at := Flat.of(trophy.global_position)
-			check(Flat.distance(at, fell[0]) <= near, "§8щ.1 %s: it lies where the boss fell (%s, the boss at %s)" % [label, at, fell[0]])
+			check(Flat.distance(at, fell_at[0]) <= near, "§8щ.1 %s: it lies where the boss fell (%s, the boss at %s)" % [label, at, fell_at[0]])
 			var local := arena.to_local(at)
 			var spot := Vector2(local.x, local.z)
 			check(arena.layout.is_free(spot, 0.4), "§8щ.1 %s: on free floor (%s)" % [label, spot])
