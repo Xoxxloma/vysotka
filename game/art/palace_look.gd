@@ -128,17 +128,17 @@ static func sconces(look: Node3D, layout: RoomLayout) -> int:
 	var windows := ClassicHall.windows_of(layout)
 	var placed := 0
 	# [wall, its middle, along it, the way into the room]
-	for wall: Array in [["north", Vector2(0.0, -half.y), Vector2.RIGHT, Vector2.DOWN],
+	for side: Array in [["north", Vector2(0.0, -half.y), Vector2.RIGHT, Vector2.DOWN],
 			["west", Vector2(-half.x, 0.0), Vector2.DOWN, Vector2.RIGHT], ["east", Vector2(half.x, 0.0), Vector2.DOWN, Vector2.LEFT]]:
-		var middle: Vector2 = wall[1]
-		var along: Vector2 = wall[2]
-		var inward: Vector2 = wall[3]
-		var length := layout.size.x if wall[0] == "north" else layout.size.y
+		var middle: Vector2 = side[1]
+		var along: Vector2 = side[2]
+		var inward: Vector2 = side[3]
+		var length := layout.size.x if side[0] == "north" else layout.size.y
 		var count := maxi(floori(length / SCONCE_EVERY), 1)
 		for k in count:
 			var offset := -length * 0.5 + length * (float(k) + 0.5) / count
 			var at := middle + along * offset
-			if not _sconce_fits(layout, at, offset, openings, windows.get(wall[0], [])):
+			if not _sconce_fits(layout, at, offset, openings, windows.get(side[0], [])):
 				continue
 			placed += PlaceLook.dress_kit(look, {"kit": SCONCE, "at": at, "yaw": -rad_to_deg(atan2(inward.x, inward.y))}, 9000 + placed)
 			var lamp := OmniLight3D.new()

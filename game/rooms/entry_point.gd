@@ -313,14 +313,14 @@ func _leaf(size: Vector2) -> Node3D:
 ## One on a mass of the ducts stays under its cut (§8д.8).
 static func build_all(arena: ArenaFrame, geometry: Node3D, shops: bool) -> void:
 	var layout := arena.layout
-	var tier_dress := TierDress.of(layout)
-	var tier_door := tier_dress.way_door()
+	var own_dress := TierDress.of(layout)
+	var tier_door := own_dress.way_door()
 	for index in layout.entry_points.size():
 		var at := layout.entry_points[index]
 		var entry := EntryPoint.new().setup(layout.entry_kinds[index], at, layout.inward_normal(at), EntryPoints.top_at(layout, at))
 		entry.shop = shops
 		entry.own_door = tier_door
-		entry.tier_dress = tier_dress
+		entry.tier_dress = own_dress
 		geometry.add_child(entry)
 
 
