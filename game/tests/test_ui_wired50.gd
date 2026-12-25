@@ -18,7 +18,7 @@ const SOURCE := &"test_ui_wired50"
 const WORDS := {
 	&"OVERCLOCK_TAG_SHOT": "перепрошит: +10 психоза за выстрел",
 	&"LEVEL_NEW": "новая",
-	&"LEVEL_UP": "ур. %d → %d",
+	&"LEVEL_UP": "ур. {from} → {to}",
 	&"LEVEL_LOCKED": "ур. %d откроется позже",
 	&"LEVEL_SHORT": "ур. %d",
 }

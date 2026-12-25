@@ -68,7 +68,7 @@ static func _all_lines() -> Dictionary:
 	for key: StringName in LedBoard.LEAKS:
 		out[key] = Strings.of(key)
 	out[LedBoard.INTRUDER_RUN] = Strings.of(LedBoard.INTRUDER_RUN) % 41
-	out[LedBoard.INTRUDER] = Strings.of(LedBoard.INTRUDER) % [2, 12]
+	out[LedBoard.INTRUDER] = Strings.fill(LedBoard.INTRUDER, {"floor": 2, "room": 12})
 	return out
 
 
@@ -273,7 +273,7 @@ func test_the_place_s_set_and_the_attempt_in_room_1() -> bool:
 	run.room = 2
 	board.queue.clear()
 	_director.services.doors.announce_intruder()
-	check(not board.queue.is_empty() and board.queue[0] == Strings.of(LedBoard.INTRUDER) % [1, 2], "the other rooms: as before")
+	check(not board.queue.is_empty() and board.queue[0] == Strings.fill(LedBoard.INTRUDER, {"floor": 1, "room": 2}), "the other rooms: as before")
 	run.room = _director.plan().size()
 	check_eq(_director.plan().type_of(run.room), Tiers.BOSS, "control: the last room the boss's")
 	check_eq(_director.board_set(), &"BOSS1", "§8р.1 the Trio's room: BOSS1")

@@ -255,7 +255,7 @@ func test_the_intruder_first_once_an_entry() -> bool:
 		var want := ""
 		var head := INTRUDER_HEAD
 		if run != null:
-			want = ui_text((load(BOARD) as GDScript).get_script_constant_map().get("INTRUDER", "")) % [int(run.get(&"level")), int(run.get(&"room"))]
+			want = "%s%d · КОМНАТА %d" % [INTRUDER_HEAD, int(run.get(&"level")), int(run.get(&"room"))]
 			if int(run.get(&"room")) == 1:
 				head = RUN_LINE.get_slice("№", 0)
 				want = RUN_LINE % (MetaStore.story_returns() + 1)
