@@ -22,7 +22,7 @@ const RING_SLIDE_DEG := 5.0
 
 ## His blows' tags -> his attacks.
 const ATTACK_TAGS: Dictionary[StringName, StringName] = {
-	STAMP.TAG: &"stamp", STAMP.REFUSAL_TAG: &"stamp", RESOLUTION.TAG: &"resolution", CIRCULAR.TAG: &"circular",
+	STAMP.TAG: &"stamp", RESOLUTION.TAG: &"resolution", CIRCULAR.TAG: &"circular",
 	Rivet.TAG: &"sheets", FallingChunk.TAG: &"archive",
 }
 
@@ -53,8 +53,8 @@ func _init(kadrovik: Kadrovik) -> void:
 	k = kadrovik
 
 
-## §8ц.1: his attack the blow `hit` in his hall was of, by its step's first word (KadrWave.attack_of): his stamp and
-## its «ОТКАЗАНО», his sheets, lines, rings, piles; the clerks' blows his call's. &"" none of his.
+## §8ц.1: his attack the blow `hit` in his hall was of, by its step's first word (KadrWave.attack_of): his stamp,
+## his sheets, lines, rings, piles; the clerks' blows his call's. &"" none of his.
 static func attack_of(hit: HitInfo) -> StringName:
 	if is_instance_valid(hit.source) and hit.source is Enemy and hit.source is not Kadrovik:
 		return &"call"
@@ -295,7 +295,7 @@ func stamp_at(at: Vector3, warn: float = -1.0, damage: float = -1.0) -> Node3D:
 	var size := k.tune(&"kadr/stamp_size")
 	at = off_gaps(at)
 	var stamp: STAMP = STAMP.new().setup(k, at, Vector2(size, size), stamp_warn() if warn < 0.0 else warn,
-		k.tune(&"kadr/stamp_damage") if damage < 0.0 else damage, k.tune(&"kadr/refusal_sec"), k.tune(&"kadr/refusal_damage"), k.tune(&"kadr/refusal_tick")) as STAMP
+		k.tune(&"kadr/stamp_damage") if damage < 0.0 else damage, k.tune(&"kadr/refusal_sec")) as STAMP
 	if _stamp_materials.size() == 2:
 		stamp.head_material = _stamp_materials[0]
 		stamp.ink_material = _stamp_materials[1]

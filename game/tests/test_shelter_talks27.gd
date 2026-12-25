@@ -309,7 +309,6 @@ func test_a_death_by_the_kadrovik_his_own_set() -> bool:
 	# Out of the tree: only its being his kind of attack counts.
 	var stamp := KADR_STAMP.new() as Node3D
 	check_eq(endings.kind_of_killer(HitInfo.make(10.0, HitInfo.KIND_AREA, stamp, Vector3.ZERO, 0.0, KADR_STAMP.TAG)), "kadrovik", "his stamp that outlived him (its source itself)")
-	check_eq(endings.kind_of_killer(HitInfo.make(10.0, HitInfo.KIND_AREA, stamp, Vector3.ZERO, 0.0, KADR_STAMP.REFUSAL_TAG)), "kadrovik", "its «ОТКАЗАНО»")
 	stamp.free()
 	var clerk := _an_enemy("res://enemies/department.tscn")
 	check_eq(endings.kind_of_killer(HitInfo.make(10.0, HitInfo.KIND_MELEE, clerk)), "kadrovik", "the lead: a clerk of his call in his hall")

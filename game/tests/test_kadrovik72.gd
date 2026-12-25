@@ -1,5 +1,5 @@
 ## Rules §8яэ.4: «Кадровик», tier 3's boss, never leaves his desk; his glass («ПРИЁМ ЗАКРЫТ») holds
-## all but his windows (the pad, «Подпишите здесь», «Раздел закрыт»); «ОТКАЗАНО» only hurts, «Опечатать»
+## all but his windows (the pad, «Подпишите здесь», «Раздел закрыт»); «ОТКАЗАНО» is a trace, «Опечатать»
 ## silences F; chains with no pause but a window; four sections, his finale and his fall.
 extends TestCase
 
@@ -168,9 +168,9 @@ func test_a_dash_out_of_the_pull_gives_no_window() -> bool:
 	return true
 
 
-## «ОТКАЗАНО» only hurts: the blow and the print take the hero's health, nothing
-## of his grows (no heal, no knob of his touched).
-func test_the_refusal_only_hurts() -> bool:
+## The stamp gives him nothing: its blow takes his health, its «ОТКАЗАНО» neither harms nor helps (no heal, no knob
+## of his touched).
+func test_the_stamp_gives_him_nothing() -> bool:
 	_knob(&"player/max_hp", 1000.0)
 	_begin(Vector3(6.0, 0.0, 5.0))
 	await physics_frames(2)
@@ -180,7 +180,7 @@ func test_the_refusal_only_hurts() -> bool:
 	var before := knobs.keys().map(func(key: StringName) -> float: return Tuning.f(key, knobs[key]))
 	var health := _player.health
 	var hp := health.hp
-	var stamp: Node3D = STAMP.new().setup(null, _player.global_position, Vector2(2.2, 2.2), 0.1, 10.0, 1.0, 5.0, 0.2)
+	var stamp: Node3D = STAMP.new().setup(null, _player.global_position, Vector2(2.2, 2.2), 0.1, 10.0, 1.0)
 	_arena.add_child(stamp)
 	var lowest := hp
 	var rose := false
@@ -189,7 +189,7 @@ func test_the_refusal_only_hurts() -> bool:
 		rose = rose or health.hp > lowest + 0.001
 		lowest = minf(lowest, health.hp)
 	check(bool(stamp.get(&"struck_hero")) if is_instance_valid(stamp) else true, "the blow struck")
-	check(lowest <= hp - 10.0 - 5.0 + 0.01, "the blow and the print burnt: %s of %s" % [lowest, hp])
+	check_near(lowest, hp - 10.0, "the blow alone took his health: %s of %s" % [lowest, hp], 0.01)
 	check(not rose, "never healed")
 	check_eq(knobs.keys().map(func(key: StringName) -> float: return Tuning.f(key, knobs[key])), before, "nothing of his touched")
 	return true

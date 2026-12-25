@@ -1,9 +1,9 @@
 ## Acceptance, rules §8яэ.4 «Кадровик», in the real game (main.tscn, tier 3's last room as the director builds it, the
-## hero's real keys): the glass holds blows but in the pad's windows after a wave; «ОТКАЗАНО» only hurts; «Опечатать»
+## hero's real keys): the glass holds blows but in the pad's windows after a wave; «ОТКАЗАНО» neither harms nor helps; «Опечатать»
 ## silences F; the chains go on without pauses; his finale and fall lead up the roof's stairs.
 extends "res://tests/qa/qa_base.gd"
 
-## §8яэ.4: the wave 5-15 s (kadr/wave_most 15 but its last step); kadr/pad_sec 5, kadr/seal_sec 5, kadr/refusal_damage 5, kadr/refusal_tick 0.5,
+## §8яэ.4: the wave 5-15 s (kadr/wave_most 15 but its last step); kadr/pad_sec 5, kadr/seal_sec 5,
 ## kadr/final_sec 2.5, kadr/link 0.15; sections at 70 / 40 / 15 %.
 const PAD_SEC := 5.0
 const WAVE_SEC := 5.0
@@ -11,7 +11,6 @@ const WAVE_MOST := 15.0
 ## A wave's last step may begin before kadr/wave_most and run its own (a series of rings under stamps the longest).
 const LAST_STEP := 3.5
 const SEAL_SEC := 5.0
-const REFUSAL_DAMAGE := 5.0
 const FINAL_SEC := 2.5
 ## §8яэ.4: kadr/vanish_sec 0.4 - «от удара до исчезновения 2,9 с»; his clerks go «как подручные Трёхликой»
 ## (§7а: in 2 s).
@@ -20,7 +19,7 @@ const HELPERS_GO := 2.0
 ## «Без пауз» (§8яэ.4): no gap longer than 1 s between his steps but a window.
 const MOST_PAUSE := 1.0
 const SECTIONS: Array[float] = [0.7, 0.4, 0.15]
-const REFUSAL_TAG := &"kadr_refusal"
+const STAMP_TAG := &"kadr_stamp"
 const T3_BOSS := {
 	&"run/tiers": 3.0, &"run/roof": 1.0, &"player/max_hp": 100000.0,
 	&"wave/spawn_telegraph": 0.0, &"roof/intro": 0.0, &"boss2/intro": 0.0,
@@ -206,7 +205,7 @@ func _last_row(kind: StringName) -> Array:
 
 # --- «ОТКАЗАНО» -----------------------------------------------------------------------------
 
-func test_the_refusal_print_only_hurts() -> bool:
+func test_the_refusal_print_is_a_trace() -> bool:
 	var kadr := await _start(7202, "kadr72b")
 	if kadr == null:
 		await _done()
@@ -226,16 +225,17 @@ func test_the_refusal_print_only_hurts() -> bool:
 		await physics_frames(1)
 		rose = maxf(rose, health.hp - lowest)
 		lowest = minf(lowest, health.hp)
-	var burns: Array[HitInfo] = []
+	# One blow a stamp, nothing after it: the hits of his stamps no more than the stamps that fell on him.
+	var blows := 0
 	for index in range(hits_from, player_hits.size()):
 		var hit := player_hits[index]
-		if hit != null and hit.tag == REFUSAL_TAG:
-			burns.append(hit)
-	check(burns.size() >= 2, "control: the hero burnt in «ОТКАЗАНО» (%d)" % burns.size())
-	for hit in burns:
-		check_near(hit.amount, REFUSAL_DAMAGE, "§8яэ.4 «ОТКАЗАНО» burns kadr/refusal_damage 5", 0.01)
-	check_near(rose, 0.0, "§8яэ.4 «ОТКАЗАНО» only hurts: the hero's health never rose", 0.001)
-	check_eq(healed.size(), healed_from, "§8яэ.4 «ОТКАЗАНО» only hurts: no heal")
+		if hit == null:
+			continue
+		blows += int(hit.tag == STAMP_TAG)
+		check(hit.tag != &"kadr_refusal", "§8яэ.4 (task 119) «ОТКАЗАНО» hurts nobody")
+	check(blows >= 1, "control: his stamps hit the hero (%d)" % blows)
+	check_near(rose, 0.0, "§8яэ.4 «ОТКАЗАНО» gives nothing: the hero's health never rose", 0.001)
+	check_eq(healed.size(), healed_from, "§8яэ.4 «ОТКАЗАНО» gives nothing: no heal")
 	var after: Array[float] = []
 	for key in HERO_KNOBS:
 		after.append(Tuning.f(key, -1.0))

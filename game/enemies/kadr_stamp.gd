@@ -1,11 +1,10 @@
 ## One blow of the Kadrovik's stamp on a floor plate (§8яэ.4, «Печать»; base MachinePress): a red outline and the
 ## hanging head for `warn`, then `damage` to the hero on the plate (never an enemy, §7.4). The «ОТКАЗАНО» print
-## stays `refusal_sec`, burning the hero in it every `refusal_tick`; it never helps him. Goes with the room.
+## stays `refusal_sec` as a trace alone: dark ink fading out, no harm, no slow, no red. Goes with the room.
 extends Node3D
 
 const GROUP := &"kadr_stamps"
 const TAG := &"kadr_stamp"
-const REFUSAL_TAG := &"kadr_refusal"
 ## The head over the plate, its fall, its rise (as the press's).
 const HEAD_REST := 3.0
 const FALL_SEC := 0.08
@@ -15,15 +14,17 @@ const WINDUP_SOUND_SEC := 0.55
 const HEAD_THICK := 0.35
 const MAX_VICTIMS := 16
 const COLOR_HEAD := Color(0.2, 0.2, 0.22)
-const COLOR_INK := Color(0.7, 0.06, 0.05, 0.55)
+## The print's ink: near black, never the danger's red.
+const COLOR_INK := Color(0.05, 0.055, 0.07, 0.45)
 const REFUSAL_TEXT := "ОТКАЗАНО"
 ## The word lies inside the plate, centred and tilted WORD_TILT, with this share of the plate's side free on each
 ## edge (the font box with its outline; the shaped label leaves about 10 %); letters scaled to the plate.
 const WORD_MARGIN := 0.085
 const WORD_TILT := -14.0
 const WORD_FONT := 72
-## Dark ink on the red plate (read on a small one too): a dark red, its outline the same.
-const COLOR_WORD := Color(0.16, 0.0, 0.0)
+## The word pressed out of the ink: a dull grey, its outline the ink's own.
+const COLOR_WORD := Color(0.42, 0.44, 0.48)
+const COLOR_WORD_EDGE := Color(0.05, 0.055, 0.07)
 const WORD_OUTLINE := 10
 
 enum Phase { WARN, FALLEN, PRINT, GONE }
@@ -34,15 +35,11 @@ var rect: Rect2 = Rect2()
 var warn: float = 0.8
 var damage: float = 20.0
 var refusal_sec: float = 5.0
-var refusal_damage: float = 6.0
-var refusal_tick: float = 0.5
-## The record (tests): the blow struck the hero; the print burnt him this often.
+## The record (tests): the blow struck the hero.
 var struck_hero: bool = false
-var burns: int = 0
 
 var phase: Phase = Phase.WARN
 var _time: float = 0.0
-var _tick_left: float = 0.0
 var _telegraph: Telegraph
 var _head: MeshInstance3D
 var _print: Node3D
@@ -54,14 +51,12 @@ var ink_material: StandardMaterial3D
 
 
 ## Call before add_child(): a stamp on the plate of `size` centred on `centre`.
-func setup(p_source: Node3D, centre: Vector3, size: Vector2, p_warn: float, p_damage: float, p_refusal_sec: float, p_refusal_damage: float, p_tick: float) -> Node3D:
+func setup(p_source: Node3D, centre: Vector3, size: Vector2, p_warn: float, p_damage: float, p_refusal_sec: float) -> Node3D:
 	source = p_source
 	rect = Rect2(Vector2(centre.x, centre.z) - size * 0.5, size)
 	warn = maxf(p_warn, 0.0)
 	damage = p_damage
 	refusal_sec = p_refusal_sec
-	refusal_damage = p_refusal_damage
-	refusal_tick = maxf(p_tick, 0.05)
 	return self
 
 
@@ -147,7 +142,7 @@ func _physics_process(delta: float) -> void:
 			_head.visible = _time < RISE_SEC
 			if phase == Phase.FALLEN and _time >= RISE_SEC * 0.5:
 				phase = Phase.PRINT
-			_burn(delta)
+			_fade_print()
 			if _time >= refusal_sec:
 				phase = Phase.GONE
 				queue_free()
@@ -167,21 +162,15 @@ func _blow() -> void:
 			struck_hero = true
 	if refusal_sec > 0.0:
 		_lay_print()
-		_tick_left = refusal_tick
 
 
-## «ОТКАЗАНО» burns the hero standing in it, every refusal_tick.
-func _burn(delta: float) -> void:
-	if refusal_sec <= 0.0 or refusal_damage <= 0.0:
+## «ОТКАЗАНО» goes pale from the blow on, gone at refusal_sec.
+func _fade_print() -> void:
+	if _print == null:
 		return
-	_tick_left -= delta
-	if _tick_left > 0.0:
-		return
-	_tick_left += refusal_tick
-	for box in _hurtboxes(Layers.PLAYER_HURTBOX):
-		var hit := HitInfo.make(refusal_damage, HitInfo.KIND_AREA, source if is_instance_valid(source) else self, Vector3.ZERO, 0.0, REFUSAL_TAG)
-		if box.take_hit(hit):
-			burns += 1
+	var gone := clampf(_time / maxf(refusal_sec, 0.01), 0.0, 1.0)
+	for part: Node in _print.get_children():
+		(part as GeometryInstance3D).transparency = gone
 
 
 ## The hurtboxes of `mask` whose owners stand on the plate (not the stamp's own Kadrovik).
@@ -212,7 +201,7 @@ func _hurtboxes(mask: int) -> Array[Hurtbox]:
 	return out
 
 
-## The print: the ink's red plate and the word, flat on the floor.
+## The print: the ink's dark plate and the word, flat on the floor.
 func _lay_print() -> void:
 	_print = Node3D.new()
 	_print.name = "Refusal"
@@ -233,7 +222,7 @@ func _lay_print() -> void:
 	word.outline_size = WORD_OUTLINE
 	word.pixel_size = word_pixel_size(rect.size, word.font)
 	word.modulate = COLOR_WORD
-	word.outline_modulate = COLOR_WORD
+	word.outline_modulate = COLOR_WORD_EDGE
 	word.rotation_degrees = Vector3(-90.0, 0.0, WORD_TILT)
 	word.position.y = Telegraph.FLOOR_Y + 0.03
 	word.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

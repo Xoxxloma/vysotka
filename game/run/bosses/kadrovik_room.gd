@@ -4,11 +4,11 @@ extends BossRoom
 
 const KADR_LINES := preload("res://enemies/kadr_lines.gd")
 const CARD_LEVELS := preload("res://run/card_levels.gd")
-## The tags of his own attacks - a stamp's blow and its «ОТКАЗАНО», a line, a ring; one that outlived him carries
+## The tags of his own attacks - a stamp's blow, a line, a ring; one that outlived him carries
 ## itself as its source (kadr_stamp.gd and the rest).
 const KADR_TAGS: Array[StringName] = [
-	preload("res://enemies/kadr_stamp.gd").TAG, preload("res://enemies/kadr_stamp.gd").REFUSAL_TAG,
-	preload("res://enemies/kadr_resolution.gd").TAG, preload("res://enemies/kadr_circular.gd").TAG,
+	preload("res://enemies/kadr_stamp.gd").TAG, preload("res://enemies/kadr_resolution.gd").TAG,
+	preload("res://enemies/kadr_circular.gd").TAG,
 ]
 
 

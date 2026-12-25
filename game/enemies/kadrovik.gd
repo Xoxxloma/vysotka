@@ -55,7 +55,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"kadr/tempo_step": 0.1,
 	## A step to the next (no pause: the chain's breath).
 	&"kadr/link": 0.1,
-	## The stamp: its plate, its red outline, its blow; «ОТКАЗАНО» after it.
+	## The stamp: its plate, its red outline, its blow; the trace of it, «ОТКАЗАНО», lies refusal_sec.
 	&"kadr/stamp_size": 2.2,
 	## The tempo never cuts a stamp's red below the run out of a plate centred on the hero - its half-diagonal and his
 	## body at his base run - plus kadr/stamp_react (KadrMoves.stamp_warn).
@@ -63,8 +63,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"kadr/stamp_react": 0.3,
 	&"kadr/stamp_damage": 22.0,
 	&"kadr/refusal_sec": 5.0,
-	&"kadr/refusal_damage": 5.0,
-	&"kadr/refusal_tick": 0.5,
 	## «Печать» a volley: this many plates at once (late from «Взыскания»), aimed where the hero will be (his run x the
 	## red's time x stamp_lead, kadr/stamp_lead_max metres at most).
 	&"kadr/stamp_volley": 3.0,
@@ -151,7 +149,6 @@ const TUNING: Dictionary[StringName, float] = {
 ## Its blows (rules §7, §8яу.39: Enemy.tune scales them by the elite and «Злые»).
 const DEALT: Array[StringName] = [
 	&"kadr/archive_damage",
-	&"kadr/refusal_damage",
 	&"kadr/res_damage",
 	&"kadr/ring_damage",
 	&"kadr/sheet_damage",

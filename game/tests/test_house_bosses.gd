@@ -4,10 +4,9 @@
 extends TestCase
 
 const SOURCE := &"test_house_bosses"
-## The tags of the Kadrovik's blows: a stamp's, a ring's, a stamp's «ОТКАЗАНО».
+## The tags of the Kadrovik's blows: a stamp's, a ring's.
 const WAVE_TAGS: Array[StringName] = [
 	preload("res://enemies/kadr_stamp.gd").TAG, preload("res://enemies/kadr_circular.gd").TAG,
-	preload("res://enemies/kadr_stamp.gd").REFUSAL_TAG,
 ]
 const MEMORY := preload("res://run/bosses/boss_memory.gd")
 const FIGHT := preload("res://tests/stubs/fight_room.gd")
@@ -200,9 +199,9 @@ func test_the_brigade_s_formation_that_hurt_most_kept() -> bool:
 func test_the_kadrovik_s_worst_attack_answers_the_next_run() -> bool:
 	HouseMemory.wipe()
 	var worst := await _next_answer(3, TierDef.KADROVIK, [
-		[10.0, WAVE_TAGS[0]], [16.0, WAVE_TAGS[1]], [9.0, WAVE_TAGS[2]],
+		[10.0, WAVE_TAGS[0]], [16.0, WAVE_TAGS[1]], [9.0, WAVE_TAGS[0]],
 	])
-	check_eq(worst, "stamp", "§8ц.1 a stamp and its «ОТКАЗАНО» are one attack: 19 against the ring's 16")
+	check_eq(worst, "stamp", "§8ц.1 his stamps' blows are one attack: 19 against the ring's 16")
 	worst = await _next_answer(3, TierDef.KADROVIK, [])
 	check_eq(worst, "stamp", "a fight that hurt him with nothing keeps the last one's")
 	return true

@@ -1,6 +1,6 @@
 ## The «ОТКАЗАНО» print after a stamp's blow lies inside its plate: its tilted box within the plate less
 ## a margin on each edge (the tighter side filled to it), centred, for any kadr/stamp_size and in a
-## volley; its damage zone stays the plate.
+## volley; the blow's zone stays the plate. The print is a trace: no harm, no slow, no red, going pale.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -80,6 +80,37 @@ func _check_prints(label: String) -> void:
 		check(absf(word.global_basis.z.normalized().dot(Vector3.UP)) > 0.999, "%s: flat on the floor" % label)
 		var corner := Vector3(plate.end.x - 0.01, 0.0, plate.end.y - 0.01)
 		check(stamp.covers(corner) and not stamp.covers(corner + Vector3(0.05, 0.0, 0.05)), "%s: its zone the plate as before" % label)
+
+
+## §8яэ.4: the blow hurts, what it leaves does not - the hero stands in it, walks as fast, and it goes pale.
+func test_the_print_is_a_trace() -> bool:
+	var kadr := _begin()
+	_player.control_enabled = false
+	Tuning.remove_modifiers(SOURCE)
+	Tuning.add_modifier(SOURCE, &"kadr/intro_sec", Tuning.Op.SET, 1000.0)
+	await physics_frames(2)
+	var speed := Tuning.f(&"player/speed", Player.TUNING_DEFAULTS[&"player/speed"])
+	var hits: Array[StringName] = []
+	_player.health.damaged.connect(func(hit: HitInfo) -> void: hits.append(hit.tag))
+	kadr.moves.stamp_at(_player.global_position, 0.05)
+	var stamp := tree.get_nodes_in_group(STAMP.GROUP)[0] as STAMP
+	for i in 60:
+		if stamp.is_print():
+			break
+		await physics_frames(1)
+	check(stamp.is_print() and stamp.covers(_player.global_position), "control: the hero in its «ОТКАЗАНО»")
+	check_eq(hits, [STAMP.TAG] as Array[StringName], "the blow hurt him")
+	check_near(Tuning.f(&"player/speed", Player.TUNING_DEFAULTS[&"player/speed"]), speed, "§8яэ.4 no slow in it")
+	var parts := stamp.get_node(^"Refusal").get_children()
+	for part: Node in parts:
+		var colour := (part as Label3D).modulate if part is Label3D else (((part as MeshInstance3D).mesh as PrimitiveMesh).material as StandardMaterial3D).albedo_color
+		check(maxf(colour.r, maxf(colour.g, colour.b)) - minf(colour.r, minf(colour.g, colour.b)) < 0.1, "§8яэ.4 %s no signal colour: %s" % [part.name, colour])
+	var pale := (parts[0] as GeometryInstance3D).transparency
+	await seconds(2.5)
+	check(is_instance_valid(stamp) and stamp.is_print(), "control: it lies there still")
+	check_eq(hits.size(), 1, "§8яэ.4 2.5 s in the print: no harm")
+	check((parts[0] as GeometryInstance3D).transparency > pale + 0.2, "§8яэ.4 it goes pale")
+	return true
 
 
 ## One stamp alone, at each plate size.

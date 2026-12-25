@@ -51,7 +51,6 @@ house_core.tscn role=house_core roof/beam_damage own=0 tier=0
 inspector.tscn role=inspector inspector/blow_damage own=1 tier=1
 jumper.tscn role=jumper jumper/damage own=1 tier=1
 kadrovik.tscn role=kadr kadr/archive_damage own=1 tier=0
-kadrovik.tscn role=kadr kadr/refusal_damage own=1 tier=0
 kadrovik.tscn role=kadr kadr/res_damage own=1 tier=0
 kadrovik.tscn role=kadr kadr/ring_damage own=1 tier=0
 kadrovik.tscn role=kadr kadr/sheet_damage own=1 tier=0
