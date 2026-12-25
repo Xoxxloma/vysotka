@@ -76,11 +76,8 @@ func _drum() -> DrumController:
 	return _scene.get(&"drum")
 
 
-func test_queue_40_scrap_for_a_random_upgrade_grey_with_less() -> bool:
+func test_queue_40_scrap_for_a_random_upgrade() -> bool:
 	await _deals(ResidentEvents.QUEUE, 2601)
-	_director.run.scrap = 30
-	check(not bool(_row(&"opt_1").get("on", true)), "§8ш.6 30 of 40: grey")
-	check(not _director.services.events.choose_event(&"opt_1"), "not taken")
 	_director.run.scrap = 50
 	var taken := 0
 	for id in _director.run.upgrades:
@@ -304,11 +301,18 @@ func test_off_shift_reorder_free_and_the_fists_within_the_cap() -> bool:
 	_director.resident().deal = &""
 	_director.run.events_met.erase(ResidentEvents.OFF_SHIFT)
 	var capped := _row(&"opt_2")
-	check(not bool(capped.get("on", true)), "§8ш.6 at the cap: grey")
-	check_eq(String(capped.get("text", "")), Strings.of(&"EVENT_OFF_SHIFT_OPT_2_CAP"), "its line")
+	_director.run.scrap = 50
+	capped = _row(&"opt_2")
+	check(bool(capped.get("on", false)) and String(capped.get("text", "")).contains("Подкрутить барабан (−40 лома"), "§8ш.10 at the cap: the drum instead, for scrap: %s" % capped.get("text"))
+	hp = _health().hp
+	check(_director.services.events.choose_event(&"opt_2"), "the drum")
+	check_near(Tuning.f(&"module/damage_scale", 1.0), 1.1, "§8ш.10 the modules' damage +10 %%", 0.001)
+	check_eq(_director.run.scrap, 10, "for 40 scrap")
+	check(is_equal_approx(_health().hp, hp) and is_equal_approx(_director.run.punch_tier, 0.3), "no health, the fists as they were")
 	# To the tier's end: gone with it.
 	_director.services.rooms.enter_tier(2)
 	await physics_frames(2)
 	check_near(_director.run.punch_tier, 0.0, "§8ш.3 to the tier's end")
 	check_near(Tuning.f(&"fists/damage_scale", 1.0), 1.0, "the fists as they were before the tier's", 0.001)
+	check_near(Tuning.f(&"module/damage_scale", 1.0), 1.0, "and the modules", 0.001)
 	return true

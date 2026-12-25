@@ -11,11 +11,9 @@ static func tuned(key: StringName) -> float:
 
 
 func rows() -> Array[Row]:
-	var holds := port.drum != null and not Augments.chambers_held(port.drum.drum).is_empty()
-	return [row(&"opt_1", {"choice": roundi(tuned(&"event/storekeeper/choice"))}, holds)]
+	# The drum is never without one: the run's first module is an augmentation too, and no deal takes the last.
+	return [row(&"opt_1", {"choice": roundi(tuned(&"event/storekeeper/choice"))}, port.drum != null)]
 
 
 func take(_choice: StringName, _deal: EventDeal) -> void:
-	var hot: Array[StringName] = []
-	var ids := Augments.draw_offer(port.drum.drum, port.augment_rng(), roundi(tuned(&"event/storekeeper/choice")), port.pool, Styles.leading(port.run), 1, port.overclock_chance(), hot, Styles.modules_only(port.run), false)
-	port.offer_augments(ids, hot, true)
+	offer_exchange(roundi(tuned(&"event/storekeeper/choice")))

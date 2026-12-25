@@ -17,7 +17,7 @@ static func tuned(key: StringName) -> float:
 func rows() -> Array[Row]:
 	var health := roundi(tuned(&"event/fifth_left/hp_max"))
 	if Hero.dashes_full():
-		return [row(&"opt_1", {"cut": Strings.percent(tuned(&"event/fifth_left/sooner")), "health": health}, true, "OPT_1_FULL")]
+		return [row(&"opt_1", {"cut": Strings.percent(tuned(&"event/fifth_left/sooner")), "health": health}, true, "FULL")]
 	return [row(&"opt_1", {"dashes": roundi(tuned(&"event/fifth_left/dashes")), "health": health})]
 
 
@@ -27,6 +27,4 @@ func take(_choice: StringName, deal: EventDeal) -> void:
 	else:
 		knob(Hero.DASH_CHARGES, Tuning.Op.ADD, tuned(&"event/fifth_left/dashes"))
 	last_till_tier_end()
-	port.run.max_hp -= tuned(&"event/fifth_left/hp_max")
-	port.apply_rewards()
-	deal.hp_max = -tuned(&"event/fifth_left/hp_max")
+	raise_health(-tuned(&"event/fifth_left/hp_max"), deal)

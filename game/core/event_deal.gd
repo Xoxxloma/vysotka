@@ -7,6 +7,8 @@ var event: StringName = &""
 ## The row taken (its id; ResidentEvents.LEAVE gone away; &"won" the foreman's competition won;
 ## ResidentDeal.PICKED a card chosen after the row, PAID a prize or a debt come later).
 var choice: StringName = &""
+## The row was his other offer, in place of the ordinary one (ResidentDeal.Row.instead); "" the ordinary.
+var instead: String = ""
 
 # --- what it cost (or gave back) ---
 ## The health paid (never fatal), the psychosis changed (up +, down -), the scrap paid (-) or given (+).

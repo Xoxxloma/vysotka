@@ -16,6 +16,8 @@ var _told: Array[EventDeal] = []
 var _offer: CARD_OFFER
 ## The upgrades of the choice opened last (granny's, the window's).
 var _upgrades: Array[StringName] = []
+## The augmentations of the choice opened last (the storekeeper's, the accountant's).
+var _augments: Array[StringName] = []
 
 
 func cleanup() -> void:
@@ -28,6 +30,7 @@ func cleanup() -> void:
 	_offer = null
 	_told.clear()
 	_upgrades.clear()
+	_augments.clear()
 	Tuning.remove_modifiers(ResidentDeal.SOURCE)
 	Tuning.remove_modifiers(TierRewards.SOURCE)
 	Upgrades.clear()
@@ -63,7 +66,9 @@ func _meet(id: StringName, run_seed: int) -> ResidentDeal:
 		if offer is CARD_OFFER:
 			_offer = offer as CARD_OFFER
 		if offer.opens == Offer.UPGRADE_CHOICE:
-			_upgrades.assign(offer.options()))
+			_upgrades.assign(offer.options())
+		if offer.opens == Offer.AUGMENT_CHOICE:
+			_augments.assign(offer.options()))
 	check_eq(_director.run.level, _tier(), "control: the tier")
 	return await _enter_his_room(id)
 

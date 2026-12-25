@@ -1,19 +1,29 @@
 ## The Accountant's deal (§8ш.10): a module of the drum handed over, any one - its level gone with it, its chamber
 ## empty; for it another module a level up. Two choices in a row; the drum changes after the second alone, so a deal cut
-## short takes nothing.
+## short takes nothing. With no such pair - a module out of the drum for a new one of a choice.
 extends ResidentDeal
 
-const WHEEL := preload("res://drum/drum_wheel.gd")
 const LEVELS := preload("res://drum/module_levels.gd")
+const TUNING: Dictionary[StringName, float] = {
+	## The new modules to choose from when none of the drum's may grow.
+	&"event/chip_keeper/choice": 3.0,
+}
+
+
+static func tuned(key: StringName) -> float:
+	return Tuning.f(key, TUNING[key])
 
 
 func rows() -> Array[Row]:
 	if _for_her().is_empty():
-		return [row(&"opt_1", {}, false, "OPT_1_NONE")]
+		return [row(&"opt_1", {"choice": roundi(tuned(&"event/chip_keeper/choice"))}, port.drum != null, "NEW")]
 	return [row(&"opt_1", {})]
 
 
 func take(_choice: StringName, _deal: EventDeal) -> void:
+	if _for_her().is_empty():
+		offer_exchange(roundi(tuned(&"event/chip_keeper/choice")))
+		return
 	var cards: Array[Dictionary] = []
 	for id in _for_her():
 		cards.append(_module_card(id))

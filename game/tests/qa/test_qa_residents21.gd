@@ -118,24 +118,21 @@ func test_a_health_price_never_kills() -> bool:
 	return true
 
 
-## 6: the queue's fixed 40 - with 39 its row grey and not taken; with 40 it is on.
-func test_the_queue_s_row_grey_under_40() -> bool:
+## 6 with 11: the queue's fixed 40 - with 40 it is paid, with 39 it is on trust: a wave more, the scrap untouched.
+func test_the_queue_under_40_is_on_trust() -> bool:
 	check(await _to_the_event(21952, &"queue"), "control: the queue's event room")
 	if director.resident() == null:
 		await finish()
 		return true
-	director.run.scrap = QUEUE_PRICE - 1
-	var rows: Array = director.services.events.event_rows()
-	check(not rows.is_empty(), "control: the queue's rows")
-	if not rows.is_empty():
-		check(not bool((rows[0] as Dictionary).get("on", true)), "§8ш.6 (M4) 39 of the run's scrap: the queue's row grey")
-		var scrap := int(director.run.scrap)
-		director.services.events.choose_event(&"opt_1")
-		await physics_frames(3)
-		check_eq(int(director.run.scrap), scrap, "§8ш.6 a grey row takes nothing")
 	director.run.scrap = QUEUE_PRICE
-	rows = director.services.events.event_rows()
-	if not rows.is_empty():
-		check(bool((rows[0] as Dictionary).get("on", false)), "§8ш.6 with 40 the queue's row on")
+	var paid: String = director.services.events.event_rows()[0]["text"]
+	check(paid.contains("−%d лома" % QUEUE_PRICE), "§8ш.6 with 40 the place is bought: «%s»" % paid)
+	director.run.scrap = QUEUE_PRICE - 1
+	var row := director.services.events.event_rows()[0]
+	var owed: String = row["text"]
+	check(row["on"] and owed.contains("в долг"), "§8ш.11 (M4) 39 of the run's scrap: on trust: «%s»" % owed)
+	check(director.services.events.choose_event(&"opt_1"), "taken")
+	await physics_frames(3)
+	check_eq([director.run.scrap, director.run.extra_waves], [QUEUE_PRICE - 1, 1], "§8ш.11 no scrap for it, a wave more due")
 	await finish()
 	return true

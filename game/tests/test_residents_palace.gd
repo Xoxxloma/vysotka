@@ -1,9 +1,10 @@
-## The residents of tier 4 (rules §8ш.9): what each one's deal takes, what it gives, till when, and when it is grey.
+## The residents of tier 4 (rules §8ш.9): what each one's deal takes, what it gives, till when.
 extends "res://tests/resident_case.gd"
 
 const ALARM := preload("res://run/alarm.gd")
 const WHEEL := preload("res://drum/drum_wheel.gd")
 const DASHES := &"player/dash_charges"
+const ARMOR := &"player/max_armor"
 const DAMAGE := &"module/damage_scale"
 
 
@@ -11,21 +12,21 @@ func _tier() -> int:
 	return 4
 
 
-## The Lightman: scrap for a rung off the tier's crowd till its end; grey with too little scrap and with nothing to take
-## off.
+## The Lightman: scrap for a rung off the tier's crowd till its end; with less than his price he takes what
+## there is.
 func test_the_lightman_leads_the_beam_away() -> bool:
 	await _meet(&"lightman", 118401)
 	var run := _director.run
 	var price := roundi(Knob.default_of(&"event/lightman/price"))
 	run.scrap = price - 1
-	check(not _open(), "short of the price: grey")
+	var text: String = _row()["text"]
+	check(text.contains("−%d лома, всё, что есть" % (price - 1)), "short of the price: all there is: «%s»" % text)
+	run.scrap = 0
+	text = _row()["text"]
+	check(text.contains("(бесплатно:"), "with none: for nothing: «%s»" % text)
 	run.scrap = price
 	var rungs := ALARM.rungs(run)
 	check(rungs > 0, "control: something to take off")
-	run.alarm_shift = -rungs
-	check_eq(ALARM.rungs(run), 0, "no rung left")
-	check(not _open(), "nothing to take off: grey")
-	run.alarm_shift = 0
 	var kept := ALARM.saved(_tier()).level
 	_take()
 	check_eq(run.scrap, 0, "paid")
@@ -72,13 +73,62 @@ func test_the_prompter_names_the_next_prize() -> bool:
 	return true
 
 
-## The Tuner: the chosen chamber never fires till the tier's end, the others hit harder; one firing chamber - grey.
+## No fight ahead: psychosis at once, the prize past the boss - on the stairs, once, by the card that lies there anyway.
+func test_the_prompter_before_the_boss_names_a_card() -> bool:
+	await _before_the_boss(&"upgrade")
+	return true
+
+
+func test_the_prompter_before_the_boss_names_scrap() -> bool:
+	await _before_the_boss(&"scrap")
+	return true
+
+
+func _before_the_boss(prize: StringName) -> void:
+	await _meet(&"prompter", 118402)
+	var run := _director.run
+	for room: Dictionary in _director.plan().rooms.slice(run.room):
+		if Tiers.FIGHTING.has(room["type"]):
+			room["type"] = Tiers.REST
+	var text: String = _row()["text"]
+	check(text.contains("после победы над боссом"), "says when: «%s»" % text)
+	var psychosis := _drum().psychosis_total()
+	_take()
+	check_near(_drum().psychosis_total() - psychosis, Knob.default_of(&"event/prompter/psychosis"), "psychosis at once")
+	_pick(prize)
+	run.room = _director.plan().size()
+	_director.start_room()
+	await physics_frames(3)
+	check_eq(_director.room_type(), Tiers.BOSS, "control: the boss's room")
+	var scrap := run.scrap
+	check(_told.filter(func(deal: EventDeal) -> bool: return deal.choice == ResidentDeal.PAID).is_empty(), "nothing before the stairs")
+	_told.clear()
+	await _leave_tier()
+	check(_director.on_stairs() and _director.on_roof(), "control: the stairs to the roof")
+	check_eq(_told.size(), 1, "%s: paid on the stairs" % prize)
+	check(not _told.is_empty() and _told[0].choice == ResidentDeal.PAID and _told[0].gift == prize, "%s: told" % prize)
+	var given := roundi(Knob.default_of(&"event/prompter/scrap")) if prize == &"scrap" else 0
+	check_eq(run.scrap - scrap, given, "%s: its measure" % prize)
+	check_eq(_director.services.rewards.get_upgrade_pickups().size(), 2 if prize == &"upgrade" else 1, "%s: the cards on the stairs" % prize)
+	_told.clear()
+	_director.services.events.end_terms(true)
+	check(_told.is_empty(), "%s: once" % prize)
+
+
+## The Tuner: the chosen chamber never fires till the tier's end, the others hit harder; one firing chamber - it hits
+## harder itself, nothing silent.
 func test_the_tuner_stops_a_chamber() -> bool:
 	await _meet(&"tuner", 118403)
 	var controller := _drum()
 	var drum := controller.drum
 	check_eq(WHEEL.firing(drum).size(), 1, "control: the run's first chamber alone fires")
-	check(not _open(), "one to fire: grey")
+	var alone := Tuning.f(DAMAGE, Knob.default_of(DAMAGE))
+	_offer = null
+	_take()
+	check(_offer == null and drum.muted == ModuleDb.NONE and WHEEL.firing(drum).size() == 1, "one to fire: no choice, none silent")
+	check_near(Tuning.f(DAMAGE, 1.0), alone * (1.0 + Knob.default_of(&"event/tuner/damage")), "it hits harder")
+	Tuning.remove_modifiers(ResidentDeal.SOURCE)
+	await _enter_his_room(&"tuner")
 	for id: StringName in ModuleDb.augment_actives().filter(func(each: StringName) -> bool: return not drum.module_ids().has(each)).slice(0, 2):
 		for chamber in drum.chamber_count():
 			if controller.can_install(chamber, id):
@@ -153,10 +203,41 @@ func test_the_fifth_from_the_left_with_the_dashes_full() -> bool:
 	return true
 
 
+## The Guest lends his armour till the tier's end; with nothing in the drum that psychosis grows by it is his only row.
+func test_the_guest_lends_his_armour() -> bool:
+	await _meet(&"guest", 118405)
+	check(not _drum().drum.has_overclocked(), "control: nothing overclocked")
+	var rows := _director.services.events.event_rows()
+	check_eq(rows.map(func(row: Dictionary) -> StringName: return row["id"]), [&"opt_2"], "one row")
+	var most := Tuning.f(ARMOR, Knob.default_of(ARMOR))
+	var psychosis := _drum().psychosis_total()
+	check(_director.services.events.choose_event(&"opt_2"), "taken")
+	var lent := Knob.default_of(&"event/guest/armor")
+	check_near(_health().max_armor - most, lent, "armour")
+	check_near(_health().armor, _health().max_armor, "full at once")
+	_drum().add_psychosis(5.0, false)
+	check_near(_drum().psychosis_total() - psychosis, 5.0, "psychosis his own")
+	_drum().psychosis.to_floor()
+	await _leave_tier()
+	check_near(_health().max_armor, most, "gone with the tier")
+	check_near(_drum().psychosis_total(), _drum().psychosis_floor(), "no debt for it")
+	return true
+
+
+## An overclocked module into the drum: psychosis has what to grow by.
+func _overclock_one() -> void:
+	var id: StringName = ModuleDb.augment_actives().filter(func(each: StringName) -> bool: return not _drum().drum.module_ids().has(each))[0]
+	for chamber in _drum().drum.chamber_count():
+		if _drum().can_install(chamber, id):
+			_drum().install(chamber, id, true)
+			return
+
+
 ## The Guest: nothing adds psychosis till the tier's end, a rest still takes it off; the debt comes on the stairs after
 ## their rest, all at once, short of the breakdown.
 func test_the_guest_puts_psychosis_off() -> bool:
 	await _meet(&"guest", 118405)
+	_overclock_one()
 	var drum := _drum()
 	drum.set_psychosis_total(50.0)
 	_take()
@@ -184,6 +265,7 @@ func test_the_guest_puts_psychosis_off() -> bool:
 ## A term cut by the run's end leaves nothing on the next run.
 func test_a_new_run_has_none_of_it() -> bool:
 	await _meet(&"guest", 118406)
+	_overclock_one()
 	_take()
 	await _enter_his_room(&"fifth_left")
 	_take()

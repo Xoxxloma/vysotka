@@ -1,13 +1,18 @@
-## The Guest's deal (§8ш.9): a chair in the immersion beside his - psychosis does not grow till the tier's end; then all
-## of it at once. It comes on the stairs after the tier's boss, once their rest is over: no enemy near, and never the
+## The Guest's deals (§8ш.9): a chair in the immersion beside his - psychosis does not grow till the tier's end, while the
+## drum has something it grows by; or his armour lent as long, for nothing. The immersion's debt is all at once: it comes on the stairs after the tier's boss, once their rest is over: no enemy near, and never the
 ## breakdown.
 extends ResidentDeal
 
 const TUNING: Dictionary[StringName, float] = {
 	&"event/guest/debt": 40.0,
+	&"event/guest/armor": 15.0,
 }
 ## The debt stops this far short of the breakdown.
 const SHORT_OF_BREAK := 1.0
+const ARMOR := &"player/max_armor"
+
+## His immersion is on: the debt is owed.
+var _immersed: bool = false
 
 
 static func tuned(key: StringName) -> float:
@@ -15,18 +20,36 @@ static func tuned(key: StringName) -> float:
 
 
 func rows() -> Array[Row]:
-	return [row(&"opt_1", {"debt": roundi(tuned(&"event/guest/debt"))}, port.drum != null and port.drum.floor_on())]
+	var out: Array[Row] = []
+	if _psychosis_grows():
+		out.append(row(&"opt_1", {"debt": roundi(tuned(&"event/guest/debt"))}))
+	out.append(row(&"opt_2", {"armor": roundi(tuned(&"event/guest/armor"))}))
+	return out
 
 
-func take(_choice: StringName, _deal: EventDeal) -> void:
-	port.drum.psychosis.hold(true)
+func take(choice: StringName, deal: EventDeal) -> void:
 	last_till_tier_end()
+	if choice == &"opt_1":
+		_immersed = true
+		port.drum.psychosis.hold(true)
+		return
+	knob(ARMOR, Tuning.Op.ADD, tuned(&"event/guest/armor"))
+	port.refill_armor()
+	deal.armor = tuned(&"event/guest/armor")
+
+
+## The drum holds what psychosis grows by: an overclocked chamber (its shots, §8яу.4) or «Обратная связь» (§8яу.19).
+func _psychosis_grows() -> bool:
+	if port.drum == null or not port.drum.floor_on():
+		return false
+	return port.drum.drum.has_overclocked() or port.drum.drum.module_ids().has(Augments.WHISPER)
 
 
 func term_over(goes_on: bool) -> void:
 	super(goes_on)
-	if port.drum == null:
+	if not _immersed:
 		return
+	_immersed = false
 	port.drum.psychosis.hold(false)
 	if not goes_on:
 		return

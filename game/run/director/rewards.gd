@@ -175,8 +175,7 @@ func tier_room_rewards() -> void:
 	elif scrap > 0:
 		give_scrap(scrap)
 	var every := maxi(roundi(Upgrades.tuned(&"reward/upgrade_every")), 1)
-	lay_upgrades((1 if port.live.run.fighting_cleared % every == 0 else 0) + _bonus_upgrades)
-	_bonus_upgrades = 0
+	lay_upgrades(1 if port.live.run.fighting_cleared % every == 0 else 0)
 
 
 ## Rules §8с.6: a room's scrap on tier 2 t2/scrap times (rounded half up), tier 3
@@ -279,12 +278,14 @@ func take_upgrade(id: StringName) -> bool:
 	return true
 
 
-## Lays `count` upgrades at the free point of the room nearest its centre
+## Lays `count` upgrades, and the ones owed (add_bonus_upgrade), at the free point of the room nearest its centre
 ## (§8б.13): the centre may be a kitchen's island or a bearing cover; nearest `centre`
 ## where given.
 func lay_upgrades(count: int, centre: Vector2 = Vector2.ZERO) -> void:
-	for index in count:
-		var aim := centre + Vector2((float(index) - float(count - 1) * 0.5) * UPGRADE_APART, 0.0)
+	var all := count + _bonus_upgrades
+	_bonus_upgrades = 0
+	for index in all:
+		var aim := centre + Vector2((float(index) - float(all - 1) * 0.5) * UPGRADE_APART, 0.0)
 		var at := upgrade_spot(aim)
 		var pickup := make_upgrade_pickup()
 		pickup.name = "Upgrade%d" % index
@@ -653,7 +654,8 @@ func next_augment_draw() -> int:
 	return _augments_drawn - 1
 
 
-## An elite of the room past the augmentations of the tier (§8б.10): one more upgrade when the room is cleared.
+## An elite of the room past the augmentations of the tier (§8б.10), a prize a deal owes (§8ш.9): one more upgrade with
+## the next ones laid.
 func add_bonus_upgrade() -> void:
 	_bonus_upgrades += 1
 

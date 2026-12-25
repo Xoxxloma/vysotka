@@ -9,25 +9,38 @@ extends RefCounted
 
 const PORT := preload("res://run/residents/resident_port.gd")
 const LINES := preload("res://drum/module_lines.gd")
+const WHEEL := preload("res://drum/drum_wheel.gd")
 
 ## EventDeal.choice past the row taken: a card chosen after it (port.choose), a debt or a prize paid later.
 const PICKED := &"picked"
 const PAID := &"paid"
 ## The source of the knobs a deal turns till the tier's end (knob()); the run takes them all off as the term is over.
 const SOURCE := &"resident_deal"
+## The damage of the drum's modules, the factor a deal lays on it.
+const MODULE_DAMAGE := &"module/damage_scale"
 
-## A row of his deals on the screen: the choice it is (opt_n), its text, open or grey.
+## The common price of a row paid in scrap (scrap_row's {pay}): the whole of it, all the run has, nothing.
+const PAY := &"EVENT_PAY_SCRAP"
+const PAY_ALL := &"EVENT_PAY_SCRAP_ALL"
+const PAY_FREE := &"EVENT_PAY_FREE"
+## Row.instead of a row that costs scrap and is taken with none.
+const FREE := "FREE"
+
+## A row of his deals on the screen: the choice it is (opt_n), its text, open or grey; `instead` - which of his other
+## offers it is, in place of the ordinary one that would give nothing here (§8ш.10), "" the ordinary.
 class Row:
 	extends RefCounted
 
 	var id: StringName
 	var text: String
 	var on: bool
+	var instead: String
 
-	func _init(p_id: StringName, p_text: String, p_on: bool) -> void:
+	func _init(p_id: StringName, p_text: String, p_on: bool, p_instead: String) -> void:
 		id = p_id
 		text = p_text
 		on = p_on
+		instead = p_instead
 
 
 var def: ResidentDef
@@ -116,9 +129,22 @@ func term_over(_goes_on: bool) -> void:
 
 # --- for the deals ------------------------------------------------------------------------------------------------
 
-## The row `choice` with `numbers` (name -> number, Strings.fill) in its text - EVENT_<ID>_<CHOICE>, or `part`'s in its place (why it is grey).
-func row(choice: StringName, numbers: Dictionary, on: bool = true, part: String = "") -> Row:
-	return Row.new(choice, words(part if part != "" else String(choice).to_upper(), numbers), on)
+## The row `choice` with `numbers` (name -> a number or a String, Strings.fill) in its text - EVENT_<ID>_<CHOICE>, with
+## `instead` EVENT_<ID>_<CHOICE>_<INSTEAD> (Row.instead).
+func row(choice: StringName, numbers: Dictionary, on: bool = true, instead: String = "") -> Row:
+	var part := String(choice).to_upper()
+	return Row.new(choice, words(part if instead == "" else "%s_%s" % [part, instead], numbers), on, instead)
+
+
+## The row `choice` paid in scrap that no purse shuts (§8ш.10): `price` of it, all the run has when that is less, nothing
+## with none - said in its {pay}. Taken, it is paid by pay_scrap(price).
+func scrap_row(choice: StringName, price: int, numbers: Dictionary, instead: String = "") -> Row:
+	var has := mini(price, port.run.scrap)
+	var pay := Strings.of(PAY_FREE) if has <= 0 else Strings.fill(PAY if has == price else PAY_ALL, {"price": has})
+	var out := row(choice, numbers.merged({"pay": pay}), true, instead)
+	if has <= 0 and instead == "":
+		out.instead = FREE
+	return out
 
 
 ## His text `part` with `numbers` in it.
@@ -172,6 +198,45 @@ func pay_scrap(amount: int, deal: EventDeal) -> void:
 	port.run.scrap -= cut
 	MetaStore.add_scrap(-cut)
 	deal.scrap -= cut
+
+
+## The most of the health `amount` up (down with a minus) till the run's end; the hero is healed by the gain.
+func raise_health(amount: float, deal: EventDeal) -> void:
+	port.run.max_hp += amount
+	port.apply_rewards()
+	deal.hp_max = amount
+
+
+## The most of the armour `amount` up till the run's end, full at once.
+func raise_armor(amount: float, deal: EventDeal) -> void:
+	port.run.armor += amount
+	port.apply_rewards()
+	port.refill_armor()
+	deal.armor = amount
+
+
+## The hero's health this `share` of its most or more: healing him gives next to nothing.
+func hale(share: float) -> bool:
+	var health := port.health
+	return health != null and health.max_hp > 0.0 and health.hp >= health.max_hp * share - 0.001
+
+
+## Psychosis stands over its floor by a point or more: there is something to take off.
+func can_relieve() -> bool:
+	return port.drum != null and roundi(port.drum.psychosis_over_floor()) >= 1
+
+
+## An augmentation of the drum given for one of `count` it has not. While a single one fires, the new ones fire too: a
+## passive one in its place would leave the drum dumb.
+func offer_exchange(count: int) -> void:
+	var drum := port.drum.drum
+	var alone := WHEEL.firing(drum).size() < 2
+	var drawn := count if not alone else ModuleDb.augment_actives().size() + ModuleDb.passive_ids().size()
+	var hot: Array[StringName] = []
+	var ids := Augments.draw_offer(drum, port.augment_rng(), drawn, port.pool, Styles.leading(port.run), 1, port.overclock_chance(), hot, Styles.modules_only(port.run), false)
+	if alone:
+		ids = ids.filter(func(id: StringName) -> bool: return not ModuleDb.is_passive(id)).slice(0, count)
+	port.offer_augments(ids, hot, true)
 
 
 ## Scrap given.

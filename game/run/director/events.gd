@@ -258,7 +258,7 @@ func on_resident_talk() -> void:
 		cue.say = STAGE_CUE.SAY_AGAIN
 	elif NeighbourTalks.is_neighbour(id):
 		var meeting := NeighbourTalks.GREET if who.talked else NeighbourTour.meeting_of(port.plan(), port.live.run.room)
-		cue.entries = NeighbourTalks.opening(id, rng, meeting)
+		cue.entries = NeighbourTalks.opening(id, rng, meeting, _offers_instead())
 		cue.say = STAGE_CUE.SAY_ENTRIES
 	else:
 		cue.lines = ResidentEvents.lines(id, deal.stray)
@@ -270,14 +270,23 @@ func on_resident_talk() -> void:
 		cue.pass_by()
 
 
-## §8ш.3 with §8ш.6: the rows of the event of the room - [{id, text, on}] (its
-## options' texts with their numbers; «Уйти» the screen's own).
+## §8ш.3 with §8ш.6: the rows of the event of the room - [{id, text, on, instead}] (its
+## options' texts with their numbers, ResidentDeal.Row; «Уйти» the screen's own).
 func event_rows() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if deal != null:
 		for row in deal.rows():
-			out.append({"id": row.id, "text": row.text, "on": row.on})
+			out.append({"id": row.id, "text": row.text, "on": row.on, "instead": row.instead})
 	return out
+
+
+## Which other offer his deals hold in place of an ordinary one now (ResidentDeal.Row.instead), "" none: his line before
+## them speaks of it.
+func _offers_instead() -> String:
+	for row in deal.rows():
+		if row.instead != "":
+			return row.instead
+	return ""
 
 
 ## §8ш.3: the choice `choice` of the event of the room (the screen's, the bot's,
@@ -301,6 +310,7 @@ func choose_event(choice: StringName) -> bool:
 	var made := EventDeal.new()
 	made.event = event_id
 	made.choice = choice
+	made.instead = str(row.get("instead", ""))
 	if choice != ResidentEvents.LEAVE:
 		deal.take(choice, made)
 	event_done.emit(made)
@@ -309,7 +319,7 @@ func choose_event(choice: StringName) -> bool:
 			talk.end()
 		return true
 	if talk != null:
-		_say_after(NeighbourTalks.after(event_id, choice, deal.stray), deal.after_wait())
+		_say_after(NeighbourTalks.after(event_id, choice, deal.stray, made.instead), deal.after_wait())
 	return true
 
 

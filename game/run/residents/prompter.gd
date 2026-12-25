@@ -1,5 +1,6 @@
 ## The Prompter's deal (§8ш.9): what the next fighting room gives is said beforehand - one of three prizes, by choice,
-## over what the room gives anyway; psychosis for it.
+## over what the room gives anyway; psychosis for it at once. With no fight ahead the prize comes past the tier's boss, on
+## the stairs.
 extends ResidentDeal
 
 const SCRAP := &"scrap"
@@ -22,9 +23,7 @@ static func tuned(key: StringName) -> float:
 
 
 func rows() -> Array[Row]:
-	if port.fights_ahead().is_empty():
-		return [row(&"opt_1", {}, false, "OPT_1_NONE")]
-	return [row(&"opt_1", {"psychosis": roundi(tuned(&"event/prompter/psychosis"))})]
+	return [row(&"opt_1", {"psychosis": roundi(tuned(&"event/prompter/psychosis"))}, true, "LATER" if port.fights_ahead().is_empty() else "")]
 
 
 func take(_choice: StringName, deal: EventDeal) -> void:
@@ -52,7 +51,17 @@ func acting() -> bool:
 	return _prize != &""
 
 
+func term_over(goes_on: bool) -> void:
+	super(goes_on)
+	if goes_on and _prize != &"":
+		_give_prize()
+
+
 func fight_cleared() -> void:
+	_give_prize()
+
+
+func _give_prize() -> void:
 	var prize := _prize
 	_prize = &""
 	var deal := EventDeal.new()

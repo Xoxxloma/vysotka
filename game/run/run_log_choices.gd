@@ -251,6 +251,8 @@ func _on_event_done(deal: EventDeal) -> void:
 ## The deal's line of the record: what it cost, then each gift it gave in the order a deal gives them.
 static func _deal_record(deal: EventDeal) -> Dictionary:
 	var out := {"event": String(deal.event), "choice": String(deal.choice), "hp_paid": deal.hp_paid, "psychosis": deal.psychosis, "scrap": deal.scrap}
+	if deal.instead != "":
+		out["instead"] = deal.instead
 	if not is_nan(deal.hp_gained):
 		out["hp_gained"] = deal.hp_gained
 	if deal.swap:

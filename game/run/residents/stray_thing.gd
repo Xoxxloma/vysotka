@@ -77,15 +77,9 @@ func _open_notebook(deal: EventDeal) -> void:
 	deal.gift = gift
 	match gift:
 		&"hp":
-			# On player/max_hp: the hero follows it and heals by the gain.
-			port.run.max_hp += amount
-			port.apply_rewards()
-			deal.hp_max = amount
+			raise_health(amount, deal)
 		&"armor":
-			port.run.armor += amount
-			port.apply_rewards()
-			port.refill_armor()
-			deal.armor = amount
+			raise_armor(amount, deal)
 		&"psychosis":
 			psychosis(amount, deal)
 		&"scrap":

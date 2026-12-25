@@ -1,4 +1,4 @@
-## The residents of tier 3 (rules §8ш.9): what each one's deal takes, what it gives, till when, and when it is grey.
+## The residents of tier 3 (rules §8ш.9): what each one's deal takes, what it gives, till when.
 extends "res://tests/resident_case.gd"
 
 const ALARM := preload("res://run/alarm.gd")
@@ -12,12 +12,19 @@ static func _growing() -> StringName:
 	return &""
 
 
-## The Deputy: one of the upgrades taken a level up, the cobalt up; with nothing to raise his row is grey.
+## The Deputy: one of the upgrades taken a level up, the cobalt up; with nothing to raise - a new one
+## for the same.
 func test_the_deputy_raises_an_upgrade_for_cobalt() -> bool:
 	await _meet(&"deputy", 118301)
 	_director.run.upgrades.clear()
-	check(not _open(), "nothing taken: seen, grey")
-	check(not _director.services.events.choose_event(OPT), "and not taken")
+	var cobalt := _drum().psychosis_floor()
+	var paid := _take()
+	check_eq(_upgrades.size(), Upgrades.choice_size(), "nothing taken: another's copy, new ones to choose from")
+	check(_director.services.rewards.take_upgrade(_upgrades[0]) and _director.run.card_level(_upgrades[0]) >= 1, "one of them his")
+	check_near(_drum().psychosis_floor() - cobalt, Knob.default_of(&"event/deputy/floor"), "the same cobalt")
+	check_near(paid.cobalt, Knob.default_of(&"event/deputy/floor"), "and told")
+	_director.run.upgrades.clear()
+	await _enter_his_room(&"deputy")
 	var id := _growing()
 	check(id != &"", "control: a card that may grow")
 	_director.run.upgrades[id] = 1
@@ -90,10 +97,22 @@ func test_the_chip_keeper_takes_a_module_for_a_level() -> bool:
 	return true
 
 
-## She takes only what leaves one that fires and one to raise; with no such pair her row is grey.
+## She takes only what leaves one that fires and one to raise; with no such pair - a module of the
+## drum for a new one, the drum's own first one too, and what comes in its place fires.
 func test_the_chip_keeper_leaves_one_that_fires_and_one_to_raise() -> bool:
 	await _meet(&"chip_keeper", 118302)
-	check(not _open(), "one module: grey")
+	var alone := _drum().drum.module_ids()[0]
+	for seed_value in 20:
+		_director.resident().deal = &""
+		_take()
+		check(_augments.size() == 3 and not _augments.any(ModuleDb.is_passive), "one module: three that fire for it: %s" % [_augments])
+		if seed_value < 19:
+			_director.services.rewards.leave_augments()
+	check_eq(_director.services.rewards.augment_chambers(_augments[0]), [0] as Array[int], "into its chamber alone")
+	check(_director.services.rewards.take_augment(_augments[0], 0), "taken")
+	check_eq(_drum().drum.module_ids(), [_augments[0]] as Array[StringName], "one for one")
+	_drum().exchange(0, alone)
+	await _enter_his_room(&"chip_keeper")
 	var passive := _spare(true)
 	var first := _load_drum([passive])[0]
 	var drum := _drum().drum
@@ -106,7 +125,8 @@ func test_the_chip_keeper_leaves_one_that_fires_and_one_to_raise() -> bool:
 	return true
 
 
-## The one module below its ceiling is not hers to take; with every one at it her row is grey.
+## The one module below its ceiling is not hers to take; with every one at it she trades one for a
+## new one.
 func test_the_chip_keeper_with_nothing_to_raise() -> bool:
 	await _meet(&"chip_keeper", 118302)
 	var active := _spare(false)
@@ -117,7 +137,10 @@ func test_the_chip_keeper_with_nothing_to_raise() -> bool:
 	check(_drum().drum.raise_level(first, 2), "control: the last one at the ceiling")
 	tree.paused = false
 	await _enter_his_room(&"chip_keeper")
-	check(not _open(), "every module at the ceiling: grey")
+	_take()
+	check_eq(_augments.size(), roundi(Knob.default_of(&"event/chip_keeper/choice")), "every module at the ceiling: new ones to choose from")
+	check(_director.services.rewards.take_augment(_augments[0], 1), "taken")
+	check_eq(_drum().drum.module_ids(), [first, _augments[0]] as Array[StringName], "the old one gone")
 	return true
 
 
@@ -223,12 +246,21 @@ func test_the_sleeper_wakes_the_boss_too() -> bool:
 	return true
 
 
-## Short of less than a sleep gives he is full, no more.
+## Short of less than a sleep gives he is full, no more; all but whole he sleeps ahead - the most of it up for the run.
 func test_the_sleeper_heals_no_higher_than_full() -> bool:
 	await _meet(&"overtime_sleeper", 118305)
 	var health := _health()
-	health.hp = health.max_hp - 5.0
-	check(_open(), "his deal open all the same")
-	check_near(_take().hp_gained, 5.0, "what he was short of")
+	var short := health.max_hp * (1.0 - Knob.default_of(&"event/overtime_sleeper/full_from")) + 1.0
+	health.hp = health.max_hp - short
+	check_near(_take().hp_gained, short, "what he was short of")
 	check_near(health.hp, health.max_hp, "full")
+	await _enter_his_room(&"overtime_sleeper")
+	var most := health.max_hp
+	health.hp = most
+	var more := Knob.default_of(&"event/overtime_sleeper/hp_max")
+	check_near(_take().hp_max, more, "whole: told")
+	check_near(health.max_hp - most, more, "the most of it up")
+	check_near(health.hp, health.max_hp, "and full")
+	await _leave_tier()
+	check_near(health.max_hp - most, more, "past the tier too")
 	return true

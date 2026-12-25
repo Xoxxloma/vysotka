@@ -3,6 +3,8 @@
 ## deal in the run's record. A tier whose own residents are all ready is theirs.
 extends "res://tests/resident_case.gd"
 
+const STAGE_CUE := preload("res://core/stage_cue.gd")
+
 
 static func _neighbours(tier: int = 0) -> Array[StringName]:
 	return ResidentEvents.ids().filter(func(id: StringName) -> bool: return NeighbourTalks.is_neighbour(id) and (tier == 0 or ResidentEvents.def(id).tier == tier))
@@ -60,3 +62,37 @@ func test_a_tier_of_ready_residents_is_theirs_alone() -> bool:
 func test_the_residents_of_tier_3_are_remembered() -> bool:
 	await _each_is_remembered(_neighbours(3))
 	return true
+
+
+## §8ш.11: a row in place of the ordinary one has its own words before and after it once they are in the table, the
+## ordinary ones till then.
+func test_the_other_offer_has_its_own_words() -> bool:
+	await _meet(&"chip_keeper", 119005)
+	NeighbourTalks.set_heard(&"chip_keeper")
+	var one := ResidentEvents.def(&"chip_keeper")
+	check_eq(await _before_and_after(), [Strings.of(one.key("LINE_2")), Strings.of(one.key("AFTER_1"))] as Array[String], "none of his own: the ordinary")
+	var table := Translation.new()
+	table.locale = TranslationServer.get_locale()
+	table.add_message(one.key("LINE_2_NEW"), "Слова перед заменой.")
+	table.add_message(one.key("AFTER_1_NEW"), "Слова после замены.")
+	TranslationServer.add_translation(table)
+	var said: Array[String] = await _before_and_after()
+	TranslationServer.remove_translation(table)
+	check_eq(said, ["Слова перед заменой.", "Слова после замены."] as Array[String], "his own")
+	return true
+
+
+## The last line before his deals and the one after his first row, as the stage has them.
+func _before_and_after() -> Array[String]:
+	await _enter_his_room(&"chip_keeper")
+	var cues: Array[STAGE_CUE] = []
+	var due := func(cue: STAGE_CUE) -> void: cues.append(cue)
+	_director.stage_due.connect(due)
+	_director.resident().talk_asked.emit()
+	_director.stage_due.disconnect(due)
+	check_eq(cues.size(), 1, "control: a talk")
+	var before: String = cues[0].entries[-1]["text"]
+	_take()
+	var after: String = cues[0].entries[-1]["text"]
+	_director.services.rewards.leave_augments()
+	return [before, after]

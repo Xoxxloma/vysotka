@@ -1,5 +1,5 @@
 ## The Deputy's deal (§8ш.9): a copy taken in the scanner's ring - one of the upgrades taken a level up, by choice, for
-## cobalt in the blood (the floor of psychosis).
+## cobalt in the blood (the floor of psychosis); none of them to raise - another's copy, a choice of new upgrades.
 extends ResidentDeal
 
 const SHUFFLE := preload("res://core/shuffle.gd")
@@ -16,12 +16,16 @@ static func tuned(key: StringName) -> float:
 
 func rows() -> Array[Row]:
 	if _raisable().is_empty():
-		return [row(&"opt_1", {}, false, "OPT_1_NONE")]
+		return [row(&"opt_1", {"choice": Upgrades.choice_size(), "floor": roundi(_cobalt())}, true, "NEW")]
 	return [row(&"opt_1", {"floor": roundi(_cobalt())})]
 
 
-func take(_choice: StringName, _deal: EventDeal) -> void:
+func take(_choice: StringName, deal: EventDeal) -> void:
 	var ids := _raisable()
+	if ids.is_empty():
+		_poison(deal)
+		port.offer_upgrades(Styles.draw_upgrades(port.run, port.upgrade_rng(), port.perks))
+		return
 	SHUFFLE.in_place(ids, port.upgrade_rng())
 	ids.resize(mini(ids.size(), maxi(roundi(tuned(&"event/deputy/choice")), 1)))
 	# Each card as it will be: its level now and the next one.
@@ -40,10 +44,15 @@ func _raise(id: StringName) -> void:
 	var deal := picked()
 	port.grant_upgrade(id)
 	deal.upgrade = id
+	_poison(deal)
+	port.told(deal)
+
+
+## His price, into the blood.
+func _poison(deal: EventDeal) -> void:
 	if port.drum != null:
 		var before := port.drum.psychosis_floor()
 		deal.cobalt = port.drum.raise_floor_to(before + _cobalt()) - before
-	port.told(deal)
 
 
 ## The cobalt he takes: event/deputy/floor, no more than there is room for under the floor's most (§8яу.8).

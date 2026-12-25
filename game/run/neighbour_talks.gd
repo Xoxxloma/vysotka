@@ -76,8 +76,9 @@ static func greet_speakers(id: StringName) -> Array[String]:
 ## all the runs - his talk (EVENT_<ID>_TALK_1..N), heard only once its last line is passed
 ## (left in the middle, it starts over); each one after - a greeting (EVENT_<ID>_GREET_n), never
 ## the one before. Then his LINE_2 (the deal). With F1 talk/hero_answers off the hero's lines go. The second
-## voice (its asides) after the lines it answers.
-static func opening(id: StringName, rng: RandomNumberGenerator, meeting: int = AUTO) -> Array[Dictionary]:
+## voice (its asides) after the lines it answers. `instead`: his deals hold another offer in place of the ordinary one
+## (ResidentDeal.Row.instead) - LINE_2_<INSTEAD> where he has it.
+static func opening(id: StringName, rng: RandomNumberGenerator, meeting: int = AUTO, instead: String = "") -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if not _has(id, "TALK_1"):
 		if _has(id, "LINE_1"):
@@ -91,18 +92,22 @@ static func opening(id: StringName, rng: RandomNumberGenerator, meeting: int = A
 		out[-1]["heard"] = true
 	else:
 		_greet(out, id, rng)
-	if _has(id, "LINE_2"):
-		_say(out, id, "LINE_2", NAME)
+	var offer := _written(id, ["LINE_2_" + instead, "LINE_2"])
+	if offer != "":
+		_say(out, id, offer, NAME)
 	return out
 
 
 ## What is said after `id`'s deal `choice` (opt_n) - his line after it (EVENT_<ID>_AFTER_n; the stray thing's
-## EVENT_STRAY_<THING>_AFTER_n), the second voice before it.
-static func after(id: StringName, choice: StringName, stray: StringName) -> Array[Dictionary]:
+## EVENT_STRAY_<THING>_AFTER_n), the second voice before it. A row taken in place of the ordinary one (`instead`) has its
+## own, AFTER_n_<INSTEAD>; a row with no line yet - his first one's.
+static func after(id: StringName, choice: StringName, stray: StringName, instead: String = "") -> Array[Dictionary]:
 	var n := String(choice).trim_prefix("opt_")
 	var out: Array[Dictionary] = []
 	_add_aside(out, id, "OPT_" + n)
-	_say(out, id, "AFTER_" + n, NAME, stray)
+	var said := _written(id, ["AFTER_%s_%s" % [n, instead], "AFTER_" + n, "AFTER_1"], stray)
+	if said != "":
+		_say(out, id, said, NAME, stray)
 	return out
 
 
@@ -155,6 +160,14 @@ static func stray_board_line(rng: RandomNumberGenerator) -> String:
 			break
 		lines.append(text)
 	return "" if lines.is_empty() else lines[rng.randi_range(0, lines.size() - 1)]
+
+
+## The first of `parts` that `id` has in the table; "" none.
+static func _written(id: StringName, parts: Array[String], stray: StringName = &"") -> String:
+	for part in parts:
+		if _has(id, part, stray):
+			return part
+	return ""
 
 
 static func _has(id: StringName, part: String, stray: StringName = &"") -> bool:

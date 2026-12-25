@@ -55,7 +55,8 @@ func _furnish() -> void:
 	for id: StringName in ModuleDb.augment_actives().filter(func(each: StringName) -> bool: return not held.has(each)).slice(0, 2) + ModuleDb.passive_ids().slice(0, 1):
 		for chamber: int in drum.drum.chamber_count():
 			if drum.can_install(chamber, id):
-				drum.install(chamber, id)
+				# One of them overclocked: psychosis has what to grow by (the Guest's first row).
+				drum.install(chamber, id, not drum.drum.has_overclocked())
 				break
 	check_eq(drum.drum.module_ids().size(), 4, "control: four modules")
 
@@ -300,7 +301,7 @@ func test_the_prompter_at_the_edge_of_the_breakdown() -> bool:
 	return true
 
 
-## §8ш.10 «боевых впереди нет»: the Prompter's row on the screen is grey and says why, E leaves it alone.
+## §8ш.10 «боёв впереди нет»: the Prompter's row on the screen says his prize comes past the boss, E takes it.
 func test_the_prompter_with_no_fight_ahead() -> bool:
 	await _begin(4)
 	await _to_him(&"prompter")
@@ -310,9 +311,11 @@ func test_the_prompter_with_no_fight_ahead() -> bool:
 	var before := _state()
 	await _talk()
 	check(_screen().visible, "control: his deals")
-	check(visible_texts(_screen()).has("Подсказывать нечего: впереди нет боя"), "§8ш.10 why: %s" % [visible_texts(_screen())])
+	var said := " ".join(visible_texts(_screen()))
+	check(said.contains("после победы над боссом"), "§8ш.10 when: %s" % said)
 	await press_key(KEY_E)
-	await frames(3)
-	_moved(before, _state(), {}, "the grey row")
+	await _pick_cards()
+	await physics_frames(3)
+	_moved(before, _state(), MOVES_BY[&"prompter"], "the prize promised")
 	await finish()
 	return true

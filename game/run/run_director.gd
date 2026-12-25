@@ -724,12 +724,13 @@ func _on_first_room_built() -> void:
 ## rewards on the card after a boss, the choice of three, lies on them and the leading style's rung comes; the way
 ## up shut, E at it.
 func _on_stairs_reached() -> void:
+	# §8ш.9: what the residents' deals put on till the tier's end is over, on the calm of the stairs - before the card is
+	# laid: a prize they owed lies by it.
+	services.events.end_terms(true)
 	if rewards_on():
 		services.rewards.lay_upgrades(1, Services.RoomsPart.STAIRS_CARD)
 		services.rewards.grant_stairs_rung()
 	services.talks.open_way_up()
-	# §8ш.9: what the residents' deals put on till the tier's end is over, on the calm of the stairs.
-	services.events.end_terms(true)
 
 
 ## Rules §8б.7, §8б.10: an elite of the tier down with the rewards on (the fight's elite_down) - the first elites of the
