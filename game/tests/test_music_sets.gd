@@ -12,7 +12,15 @@ const CROWD := &"tier4_crowd"
 const WALTZ := &"conductor_boss"
 const SEEDS := 40
 ## §13.4: hurt's loudest 100 ms at least this far over a track's loud tenth, the dip on (dB).
-const HURT_OVER := 7.0
+const HURT_OVER := 5.0
+## §13.4: with no dip at all it stands out by its own band - in its best third octave this far over the loud tenth (dB).
+const BAND_OVER := 1.5
+## The tracks that begin quietly: the second each goes on from at its later turns, on a whole bar.
+const QUIET_STARTS: Dictionary[StringName, float] = {
+	&"tier3_fight_clockwork": 32 * 60.0 / 146.0, &"chief_boss": 64 * 60.0 / 168.0, &"kadrovik_boss": 32 * 60.0 / 124.0,
+}
+## A turn never goes on this far under the track (dB).
+const QUIET_START_DB := 4.5
 ## A loop's seam with no click: its last tenth of a second under this peak (linear).
 const SEAM := 0.02
 ## The waltz's bar (174 beats a minute, three a bar), the bars it plays before its first wrap and the bar it wraps to.
@@ -74,6 +82,49 @@ func test_every_track_is_there_looped_measured_and_under_hurt() -> bool:
 		check(over >= HURT_OVER, "§13.4 hurt %.1f dB over `%s`'s loud tenth" % [over, id])
 		margins.append("%s %+.1f" % [id, over])
 	print("NOTE hurt over the tracks with the dip: %s" % ", ".join(margins))
+	return true
+
+
+## A blow on him that comes with no dip (one more in a series) is heard over the music by its own band.
+func test_hurt_stands_out_of_every_track_by_its_own_band() -> bool:
+	var band: Dictionary[StringName, float] = SfxPlayer.LEVEL_TABLE.CUE_BAND
+	var audio := add_node(AudioDirector.new()) as AudioDirector
+	await frames(1)
+	var margins: PackedStringArray = []
+	for id: StringName in _tracks() + [MusicDirector.CHIEF] as Array[StringName]:
+		check(band.has(id), "`%s` measured (tools/audio/levels.py --write)" % id)
+		if not band.has(id):
+			continue
+		var over := band[id] + audio.files.heard_db(&"hurt") - MusicDirector.level_db(id)
+		check(over >= BAND_OVER, "§13.4 hurt's own band %.1f dB over `%s`'s loud tenth, no dip" % [over, id])
+		margins.append("%s %+.1f" % [id, over])
+	print("NOTE hurt's own band over the tracks, no dip: %s" % ", ".join(margins))
+	return true
+
+
+## A quiet beginning plays once: at each later turn the track goes on from the bar its fight's part begins at, and
+## the room after one that left it in its last seconds begins there too.
+func test_a_quiet_beginning_plays_once() -> bool:
+	var rate := AudioServer.get_mix_rate()
+	for id: StringName in QUIET_STARTS:
+		var stream := load(MusicDirector.DIR % id) as AudioStreamMP3
+		var turn := MusicDirector.turn_of(stream)
+		var length := MusicDirector.round_of(stream)
+		check_near(turn, QUIET_STARTS[id], "§13.11 `%s` goes on from its fight's part" % id, 0.001)
+		check_near(fposmod((length - turn) * stream.bpm / 60.0 + 0.5, stream.bar_beats), 0.5, "whole bars from there to its turn", 0.01)
+		var playback := stream.instantiate_playback()
+		playback.start(length - 2.0)
+		playback.mix_audio(1.0, int(2.0 * rate))
+		var power := 0.0
+		for frame: Vector2 in playback.mix_audio(1.0, int(6.0 * rate)):
+			power += frame.length_squared()
+		check_eq(playback.get_loop_count(), 1, "control: `%s` round once" % id)
+		check_near(playback.get_playback_position(), turn + 6.0, "the engine goes on from there", 0.1)
+		var under := float(SfxPlayer.LEVEL_TABLE.MUSIC_LUFS[id]) - 10.0 * log(power / (6.0 * rate)) / log(10.0)
+		check(under < QUIET_START_DB, "§13.11 `%s`: its later turn begins %.1f dB under the track" % [id, under])
+		MusicEntry.forget()
+		MusicEntry.keep(id, length - 3.0, Vector2(turn, length), 30.0)
+		check_near(MusicEntry.enter(id), turn, "a room after the last seconds: from there", 0.01)
 	return true
 
 

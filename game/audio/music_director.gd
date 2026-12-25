@@ -19,9 +19,12 @@ const MENU_OUT_SEC := 1.5
 const COMIC_OUT_SEC := 1.5
 ## A comic's track this far off its clock is played from the clock again.
 const SYNC_SEC := 0.1
-## The dip under hurt comes in and goes out over these (in fast: hurt is loudest in its first 0.1 s).
+## The dip under hurt: down over DUCK_IN_SEC (hurt is loudest in its first 0.1 s), back over DUCK_OUT_SEC, DUCK_SEC
+## in all; the next no sooner than DUCK_EVERY_SEC after it began, so no series of blows holds the music down.
 const DUCK_IN_SEC := 0.03
-const DUCK_OUT_SEC := 0.5
+const DUCK_OUT_SEC := 0.2
+const DUCK_SEC := 0.4
+const DUCK_EVERY_SEC := 1.6
 const TUNING: Dictionary[StringName, float] = {
 	&"music/fade_in": 1.5,
 	&"music/fade_out": 3.0,
@@ -32,8 +35,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"music/menu_lufs": -18.0,
 	## The prologue's track as loud as the menu's theme.
 	&"music/intro_lufs": -18.0,
-	## The music this much lower while the hero's hurt sounds.
-	&"music/hurt_duck_db": -9.0,
+	## The music this much lower as the hero's hurt begins.
+	&"music/hurt_duck_db": -6.0,
 	## A fight that leads its track (MusicLead): its cut goes so many octaves a second, its loudness so many dB.
 	&"music/lead_octaves": 16.0,
 	&"music/lead_db": 12.0,
@@ -53,9 +56,8 @@ var _lead_db: float = 0.0
 var _silent: bool = false
 ## Every track that may sound (all_tracks()).
 var _ids: Array[StringName] = all_tracks()
-## The dip under hurt: seconds it still holds, how far in it is (0..1).
-var _duck_hold: float = 0.0
-var _duck: float = 0.0
+## The seconds since the last dip under hurt began.
+var _duck_age: float = INF
 ## The menu, the room, the comics, the pause menu (their groups kept for the tick's reads: engineering §11.2).
 var _menus: GroupList
 var _arenas: GroupList
@@ -109,7 +111,7 @@ func _process(delta: float) -> void:
 	var wanted := wanted_track()
 	for id in _ids:
 		_want(id, id == wanted)
-	_step_duck(real)
+	_duck_age += real
 	_step_lead(real)
 	var dip := (tuned(&"music/pause_db") if is_paused() else 0.0) + duck_db()
 	for id: StringName in _tracks.keys():
@@ -132,25 +134,15 @@ func _process(delta: float) -> void:
 	_follow(comic_playing())
 
 
-## The music dips under a cue `seconds` long (the hero's hurt) - held
-## so long, a cue during it holds it longer.
-func duck(seconds: float) -> void:
-	_duck_hold = maxf(_duck_hold, seconds)
+## The music dips under the hero's hurt; a hurt sooner than DUCK_EVERY_SEC after the last dip began dips nothing.
+func duck() -> void:
+	if _duck_age >= DUCK_EVERY_SEC:
+		_duck_age = 0.0
 
 
 ## The dip under hurt now (dB, 0 none).
 func duck_db() -> float:
-	return tuned(&"music/hurt_duck_db") * _duck
-
-
-## The dip `real` seconds on: in while it holds, out with the time past that.
-func _step_duck(real: float) -> void:
-	var held := minf(real, _duck_hold)
-	if held > 0.0:
-		_duck = minf(_duck + held / DUCK_IN_SEC, 1.0)
-		_duck_hold -= held
-	if real > held:
-		_duck = maxf(_duck - (real - held) / DUCK_OUT_SEC, 0.0)
+	return tuned(&"music/hurt_duck_db") * clampf(minf(_duck_age / DUCK_IN_SEC, (DUCK_SEC - _duck_age) / DUCK_OUT_SEC), 0.0, 1.0)
 
 
 ## The track's cut and loudness `real` seconds nearer to what its fight asks; no fight - open.
@@ -261,13 +253,19 @@ static func is_there(id: StringName) -> bool:
 	return MusicVariants.is_there(id)
 
 
-## How long a track goes round (s): its import's whole bars (`beat_count` at `bpm`), its dying tail left out; else
-## the file's length.
+## The second a track turns back at: its import's whole bars (`beat_count` at `bpm`), its dying tail left out; else
+## the file's length. It goes on from turn_of(), its quiet beginning played once.
 static func round_of(stream: AudioStream) -> float:
 	var bars := stream as AudioStreamMP3
 	if bars != null and bars.beat_count > 0 and bars.bpm > 0.0:
 		return bars.beat_count * 60.0 / bars.bpm
 	return stream.get_length() if stream != null else 0.0
+
+
+## The second a track goes on from at each turn: its import's `loop_offset` (0 - from its start).
+static func turn_of(stream: AudioStream) -> float:
+	var track := stream as AudioStreamMP3
+	return track.loop_offset if track != null else 0.0
 
 
 ## `id`'s place `real` seconds on - the player's own when it sounds, else
@@ -278,9 +276,10 @@ func _move(id: StringName, track: Dictionary, real: float) -> void:
 	var at := float(track["at"]) + real
 	if not _silent and player.playing:
 		at = player.get_playback_position() + AudioServer.get_time_since_last_mix()
-	track["at"] = fposmod(at, length) if length > 0.0 else at
+	var turn := turn_of(player.stream)
+	track["at"] = turn + fposmod(at - turn, length - turn) if at >= length and length > turn else at
 	if MusicEntry.follows(id):
-		MusicEntry.keep(id, track["at"], length, real)
+		MusicEntry.keep(id, track["at"], Vector2(turn, length), real)
 
 
 ## The second `id` begins at now - the room's (`music_at`) for the track the

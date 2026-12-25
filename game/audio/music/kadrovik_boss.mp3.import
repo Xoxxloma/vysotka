@@ -13,7 +13,7 @@ dest_files=["res://.godot/imported/kadrovik_boss.mp3-cdff40e63db420346fb31b60553
 [params]
 
 loop=true
-loop_offset=0
-bpm=0
-beat_count=0
+loop_offset=15.483871
+bpm=124
+beat_count=144
 bar_beats=4

@@ -13,7 +13,7 @@ dest_files=["res://.godot/imported/tier3_fight_clockwork.mp3-33ef5996737facda2c5
 [params]
 
 loop=true
-loop_offset=0
+loop_offset=13.150685
 bpm=146
 beat_count=176
 bar_beats=4

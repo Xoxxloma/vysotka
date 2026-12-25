@@ -4,9 +4,8 @@
 class_name SfxPlayer
 extends Node
 
-## A KEPT sound (the hero's hurt) started, `seconds` long - the music dips
-## under it (AudioDirector -> MusicDirector.duck).
-signal kept_played(id: StringName, seconds: float)
+## A KEPT sound (the hero's hurt) started - the music dips under it (AudioDirector -> MusicDirector.duck).
+signal kept_played(id: StringName)
 
 const DIR := "res://audio/sfx"
 ## id -> [group folder, bus, positional, level (linear, the `sfx/<id>` knob's default)];
@@ -356,7 +355,7 @@ func play(id: StringName, at: Vector3 = Vector3.INF) -> bool:
 	if ducked:
 		_apply_duck(true)
 	if KEPT.has(id):
-		kept_played.emit(id, stream.get_length() / pitch)
+		kept_played.emit(id)
 	return true
 
 
@@ -376,10 +375,10 @@ func _set_space_db(voice: AudioStreamPlayer3D, db: float) -> void:
 	voice.max_db = db
 
 
-## The same enemy's or thing's sound again within `audio/repeat_sec`: `audio/repeat_db` for each in a row. None for
-## a boss's, a hit on the hero and a warning (their priority): those are never many.
+## The same enemy's, boss's or thing's sound again within `audio/repeat_sec`: `audio/repeat_db` for each in a row.
+## None for a warning and a hit on the hero: each of them is heard.
 func _repeat_db(id: StringName, group: StringName, priority: int) -> float:
-	if group == &"" or group == ENEMY.BOSSES or priority >= ENEMY.TOLD:
+	if group == &"" or priority == ENEMY.TOLD or ENEMY.is_warning(id):
 		return 0.0
 	var since: float = _clock - _last_at.get(id, -INF)
 	_repeats[id] = _repeats.get(id, 0) + 1 if since < tune(&"audio/repeat_sec") else 0

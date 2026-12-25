@@ -300,7 +300,7 @@ func test_tiers_1_and_2_as_they_were() -> bool:
 
 
 ## Hurt's loudest 100 ms over tier 3's and its bosses' loud tenths at the fight's
-## loudness with the dip: no less than over the tracks before (test_fight_mix49: 7 dB).
+## loudness with the dip: no less than over the tracks before (test_fight_mix49: 5 dB).
 func test_hurt_stands_over_tier_3_s_loud_part() -> bool:
 	var table := SfxPlayer.LEVEL_TABLE
 	var audio := add_node(AudioDirector.new()) as AudioDirector
@@ -312,7 +312,7 @@ func test_hurt_stands_over_tier_3_s_loud_part() -> bool:
 		var loud := float(table.MUSIC_LOUD.get(id, 0.0)) + MusicDirector.level_db(id)
 		var over := hurt - (loud + MusicDirector.tuned(&"music/hurt_duck_db"))
 		margins.append("%s %+.1f" % [id, over])
-		check(over >= 7.0, "§13.4 (49.P1) hurt %.1f dB over `%s`'s loud tenth with the dip" % [over, id])
+		check(over >= 5.0, "§13.4 (49.P1) hurt %.1f dB over `%s`'s loud tenth with the dip" % [over, id])
 	print("NOTE 76 hurt over tier 3's tracks with the dip: %s" % ", ".join(margins))
 	return true
 

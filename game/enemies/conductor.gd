@@ -121,7 +121,7 @@ const TUNING: Dictionary[StringName, float] = {
 	## The waltz as he fights (MusicLead): above so many Hz it is taken away, and how many dB it is off. On the floor,
 	## on the podium, with one, two and three pairs out (three - his window too).
 	&"conductor/music_floor_hz": 5000.0,
-	&"conductor/music_floor_db": -3.0,
+	&"conductor/music_floor_db": 0.0,
 	&"conductor/music_podium_hz": 20000.0,
 	&"conductor/music_podium_db": 0.0,
 	&"conductor/music_out_1_hz": 3500.0,

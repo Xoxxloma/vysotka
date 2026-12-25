@@ -322,9 +322,9 @@ func _ensure_bus() -> void:
 
 
 ## The music dips under the hero's hurt (SfxPlayer.kept_played).
-func _on_kept_played(_id: StringName, seconds: float) -> void:
+func _on_kept_played(_id: StringName) -> void:
 	if is_inside_tree():
-		MusicDirector.ensure(get_tree()).duck(seconds)
+		MusicDirector.ensure(get_tree()).duck()
 
 
 ## A silent voice if there is one, otherwise the one that has played the longest.

@@ -18,7 +18,7 @@ const WARNINGS := -19.0
 const THINGS := -23.0
 const FIGHT_MUSIC := -15.0
 const FIGHT_SHIFT := -4.0
-const HURT_DIP := -9.0
+const HURT_DIP := -6.0
 const STEPS := -31.0
 const LOOPS := -24.0
 ## §13.4's own targets by name.
@@ -240,7 +240,7 @@ func test_the_mix_knobs() -> bool:
 	check_near(float(music.get(&"music/shelter_lufs", 0.0)), -27.0, "§13.4 music/shelter_lufs -27", 0.0001)
 	check_near(float(music.get(&"music/menu_lufs", 0.0)), -18.0, "§13.4 music/menu_lufs -18", 0.0001)
 	check_near(float(tuning.get(&"audio/fight_db", 0.0)), FIGHT_SHIFT, "§13.4 (119) audio/fight_db -4 dB", 0.0001)
-	check_near(float(music.get(&"music/hurt_duck_db", 0.0)), HURT_DIP, "§13.4 (119) music/hurt_duck_db -9 dB", 0.0001)
+	check_near(float(music.get(&"music/hurt_duck_db", 0.0)), HURT_DIP, "§13.4 (119) music/hurt_duck_db -6 dB", 0.0001)
 	return true
 
 
@@ -672,8 +672,8 @@ func _dips_after_two_blows(music: MusicDirector, track: StringName, base: float,
 	return out
 
 
-## 12: the hero's hurt dips the fight's music 9 dB while it sounds - in over 0.03 s, held its
-## length, out over 0.5 s after it; a second blow during the dip holds it longer.
+## 12: the hero's hurt dips the fight's music 6 dB as it begins - in over 0.03 s, 0.4 s in all, the last 0.2 of
+## them out; a second blow while hurt sounds neither holds it nor dips it again.
 func test_hurt_dips_the_fight_s_music_while_it_sounds() -> bool:
 	await _setup(49103, {&"audio/variant_pitch": 0.0})
 	var music := tree.root.get_node_or_null(^"MusicDirector") as MusicDirector
@@ -691,7 +691,7 @@ func test_hurt_dips_the_fight_s_music_while_it_sounds() -> bool:
 	var hits := player_hits.size()
 	var hurts := files.play_count(&"hurt")
 	var short: float = lengths.min()
-	var dips := await _dips_after_two_blows(music, track, base, short * 0.8)
+	var dips := await _dips_after_two_blows(music, track, base, short * 0.4)
 	check(player_hits.size() - hits == 2 and files.play_count(&"hurt") - hurts == 2, "control: two blows, two hurts")
 	var first: float = dips[0][1]
 	var full_at := INF
@@ -702,17 +702,18 @@ func test_hurt_dips_the_fight_s_music_while_it_sounds() -> bool:
 			held_to = maxf(held_to, row[0])
 	print("NOTE 49.P1 the dip: first frame %.2f dB, full at %.3f s, held to %.3f s (hurt %.3f-%.3f s)" % [first, full_at, held_to, short, lengths.max()])
 	check(first < -0.1 and first > HURT_DIP + 0.1, "§13.4 (49.P1) in soft, not at once: the first frame %.2f dB" % first)
-	check(full_at <= 0.06, "§13.4 (49.P1) -9 dB within 0.03 s: full at %.3f s" % full_at)
+	check(full_at <= 0.06, "§13.4 (49.P1) -6 dB within 0.03 s: full at %.3f s" % full_at)
 	var gaps := dips.filter(func(row: Array) -> bool: return row[0] >= full_at and row[0] <= held_to and row[1] > HURT_DIP + 0.1)
 	check(gaps.is_empty(), "§13.4 (49.P1) held all along: %s" % [gaps])
-	# The second blow at 0.8 of the shortest: held to its end - past where the first's would have let go.
-	check(held_to >= short * 1.8 - 0.03 and held_to <= short * 0.8 + float(lengths.max()) + 0.03, "§13.4 (49.P1) a blow during it holds it: to %.3f s" % held_to)
+	check(absf(held_to - 0.2) <= 0.04, "§13.4 (119) held 0.2 s, a second blow holds it no longer: to %.3f s" % held_to)
+	var again := dips.filter(func(row: Array) -> bool: return row[0] > 0.45 and row[1] < -0.05)
+	check(again.is_empty(), "§13.4 (119) nor dips it again: %s" % [again])
 	_check_the_dip_out(dips, held_to)
 	await finish()
 	return true
 
 
-## The dip out over 0.5 s from `held_to`: halfway at 0.25 s, none at 0.5, no frame's step past 0.5 dB.
+## The dip out over 0.2 s from `held_to`: halfway at 0.1 s, none at 0.2, no frame's step past 0.7 dB.
 func _check_the_dip_out(dips: Array, held_to: float) -> void:
 	var half := NAN
 	var gone_at := INF
@@ -723,19 +724,19 @@ func _check_the_dip_out(dips: Array, held_to: float) -> void:
 			continue
 		step = maxf(step, absf(row[1] - last))
 		last = row[1]
-		if is_nan(half) and row[0] >= held_to + 0.25:
+		if is_nan(half) and row[0] >= held_to + 0.1:
 			half = row[1]
 		if row[1] >= -0.05:
 			gone_at = minf(gone_at, row[0])
-	check(not is_nan(half) and absf(half - HURT_DIP * 0.5) <= 0.4, "§13.4 (49.P1) out over 0.5 s: halfway %.2f dB" % half)
-	check(absf(gone_at - held_to - 0.5) <= 0.05, "§13.4 (49.P1) gone 0.5 s after: %.3f s" % (gone_at - held_to))
-	check(step <= 0.5, "§13.4 (49.P1) out soft: a frame's step %.2f dB at most" % step)
+	check(not is_nan(half) and absf(half - HURT_DIP * 0.5) <= 0.8, "§13.4 (119) out over 0.2 s: halfway %.2f dB" % half)
+	check(absf(gone_at - held_to - 0.2) <= 0.04, "§13.4 (119) gone 0.2 s after: %.3f s" % (gone_at - held_to))
+	check(step <= 0.7, "§13.4 (119) out soft: a frame's step %.2f dB at most" % step)
 	check(absf(float(dips[-1][1])) <= 0.05, "§13.4 (49.P1) back to its level: %.2f dB" % float(dips[-1][1]))
 
 
 ## 13: hurt (its loudest 100 ms, measured here, at its level) over each fight track's loud
-## tenth (the levels' table: an mp3 is not read here) at -15 LUFS with the dip: 8-10 dB.
-func test_hurt_8_to_10_db_over_the_fight_s_loud_part() -> bool:
+## tenth (the levels' table: an mp3 is not read here) at -15 LUFS with the dip: 5-7 dB.
+func test_hurt_5_to_7_db_over_the_fight_s_loud_part() -> bool:
 	await _setup(49104)
 	var peak := _measured(&"hurt", 0.1) + linear_to_db(maxf(files.level(&"hurt"), 1e-6))
 	var loud: Dictionary = SfxPlayer.LEVEL_TABLE.MUSIC_LOUD
@@ -748,7 +749,7 @@ func test_hurt_8_to_10_db_over_the_fight_s_loud_part() -> bool:
 		var heard := float(loud[track]) + (FIGHT_MUSIC - float(own[track])) + float(MusicDirector.TUNING[&"music/hurt_duck_db"])
 		var margin := peak - heard
 		over.append("%s %+.1f" % [track, margin])
-		check(margin >= 7.5 and margin <= 10.5, "§13.4 (49.P1) hurt 8-10 dB over %s's loud part with the dip: %+.1f" % [track, margin])
+		check(margin >= 4.5 and margin <= 7.5, "§13.4 (119) hurt 5-7 dB over %s's loud part with the dip: %+.1f" % [track, margin])
 	print("NOTE 49.P1 hurt at its level %.1f dB (loudest 100 ms); over the fight's loud parts: %s" % [peak, over])
 	await finish()
 	return true

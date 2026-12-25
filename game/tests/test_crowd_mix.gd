@@ -122,6 +122,23 @@ func test_the_same_sound_again_is_quieter() -> bool:
 	return true
 
 
+## A boss's volley fades like a crowd's; the windups before his blows do not.
+func test_a_boss_s_volley_is_quieter_his_warnings_are_not() -> bool:
+	var files := _files()
+	await frames(1)
+	var each := files.tune(&"audio/repeat_db")
+	for id: StringName in [&"folder_hit", &"kadr_stamp"]:
+		for i in 3:
+			check(files.play(id, Vector3(2.0, 0.0, 0.0)), "control: `%s` played (%d)" % [id, i])
+			check_near(_last_db(files) - files.heard_db(id), each * i, "§13.4 `%s`, the %d. in a row" % [id, i + 1], 0.01)
+			await seconds(0.2)
+	for i in 3:
+		check(files.play(&"kadr_stamp_windup", Vector3(2.0, 0.0, 0.0)), "control: the windup played (%d)" % i)
+		check_near(_last_db(files), files.heard_db(&"kadr_stamp_windup"), "§13.4 a boss's windup never quieter", 0.01)
+		await seconds(0.2)
+	return true
+
+
 ## The energy of all the crowd's sounds against the music's loudness: each sound for its loudest 0.4 s (what its level
 ## is measured by), its voice as the engine plays it.
 func test_a_dense_crowd_s_sum_is_under_the_music() -> bool:

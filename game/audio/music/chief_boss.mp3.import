@@ -13,7 +13,7 @@ dest_files=["res://.godot/imported/chief_boss.mp3-ca7372f7eab195d1d1ecc63f0dd67c
 [params]
 
 loop=true
-loop_offset=0
+loop_offset=22.857143
 bpm=168
 beat_count=192
 bar_beats=4
