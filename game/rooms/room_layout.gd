@@ -105,6 +105,9 @@ var blocks: Array[Rect2] = []
 ## Of `blocks`, the floor one may stand on - «Капремонт»'s cracked sections: off the nav and the ways,
 ## but no wall (Enemy's guard puts nobody off).
 var cracks: Array[Rect2] = []
+## Raised rounds one walks and fights on where no find is laid (the Conductor's podium): the middle (x, y), the
+## radius (z). Not saved.
+var stands: Array[Vector3] = []
 @export var floor_patches: Array[Dictionary] = []
 @export var decals: Array[Dictionary] = []
 @export var decor: Array[Dictionary] = []
@@ -227,6 +230,11 @@ func on_machine(point: Vector2, radius: float = 0.0) -> bool:
 		if press.grow(radius).has_point(point):
 			return true
 	return false
+
+
+## True when `point` (`radius` round it) is on a stand.
+func on_stand(point: Vector2, radius: float = 0.0) -> bool:
+	return stands.any(func(stand: Vector3) -> bool: return point.distance_to(Vector2(stand.x, stand.y)) < stand.z + radius)
 
 
 ## Unit vector from the wall under `point` into the room; zero when `point` is

@@ -20,6 +20,8 @@ var music := MusicLead.new()
 ## (§8в.15: tier/wave_timeout). Set by waves().
 var by_ways_in: bool = false
 var timed: bool = false
+## Where its boss fell (felled(), the world): its body may be gone by the time its trophy is laid; INF not yet.
+var _fell_at: Vector3 = Vector3.INF
 ## §8ц.1: the hero's damage in this fight by its boss's attacks (attack_of's names).
 var _hurt_by: Dictionary[StringName, float] = {}
 
@@ -70,6 +72,19 @@ func begin(_due: Array[WaveDef]) -> bool:
 ## Its fight begun: its waves on their way (`took` false) or its own start under way (`took` true).
 func on_begun(_took: bool) -> void:
 	pass
+
+
+## A body of its waves has come in (null - no Actor): its boss's fall is told by its death (felled).
+func watch(body: Actor) -> void:
+	if body != null and body.role == def.role:
+		body.health.died.connect(func(_hit: HitInfo) -> void: felled(body), CONNECT_ONE_SHOT)
+
+
+## Its boss's body `boss` is falling where it stands now: told by its death, or by itself before that
+## (Events.boss_fell) - the first counts.
+func felled(boss: Actor) -> void:
+	if _fell_at == Vector3.INF and is_instance_valid(boss) and boss.is_inside_tree():
+		_fell_at = boss.trophy_spot(port.floor_spot)
 
 
 ## A body of its waves has come in (WaveDirector.enemy_spawned): its boss, the ones it calls; null - no Actor.
@@ -165,9 +180,10 @@ func trophy_waits_for() -> Node:
 	return null
 
 
-## Where its trophy lies (the world), its boss down: the room's middle unless the room knows better.
+## Where its trophy lies (the world), its boss down: by its body as it fell (Actor.trophy_spot); the room's middle
+## where no boss fell (a stand-in's horde).
 func trophy_spot() -> Vector3:
-	return port.arena.global_position
+	return _fell_at if _fell_at != Vector3.INF else port.arena.global_position
 
 
 ## Its boss alone (its BossDef's role, its scene loaded once), one wave of one - at the arena's spawn point.

@@ -314,8 +314,8 @@ func upgrade_spot(aim: Vector2, signs: Array[Rect2] = []) -> Vector2:
 	for row in range(-steps, steps + 1):
 		for column in range(-steps, steps + 1):
 			var point := aim + Vector2(column, row) * UPGRADE_STEP
-			# §8с.12: no upgrade on a belt or a press's plate.
-			if not layout.is_free(point, UPGRADE_CLEAR) or not seen(layout, point) or layout.on_machine(point, port.machine_clear):
+			# §8с.12: no upgrade on a belt or a press's plate; none on a stand.
+			if not layout.is_free(point, UPGRADE_CLEAR) or not seen(layout, point) or layout.on_machine(point, port.machine_clear) or layout.on_stand(point, UPGRADE_CLEAR):
 				continue
 			var hidden := Rect2(point + AugmentPickup.HIDES.position, AugmentPickup.HIDES.size)
 			if signs.any(func(sign_floor: Rect2) -> bool: return hidden.intersects(sign_floor)):

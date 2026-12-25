@@ -145,6 +145,12 @@ func undress_model(_model: Node3D) -> void:
 	pass
 
 
+## A boss's: where the trophy of its fall lies (the world), asked as it falls (BossRoom.felled); `_spot_of` gives the
+## free floor nearest a point. Where it stands.
+func trophy_spot(_spot_of: Callable) -> Vector3:
+	return Flat.of(global_position)
+
+
 ## The attack its state now begins - the second word of the run log's "<role>_<attack>" (its tried attacks,
 ## §8яж; the hit of it is named the same); "" when its state begins none. The log asks it as the state changes.
 func attack_tried() -> String:

@@ -77,6 +77,7 @@ func open_room(boss: bool) -> BossRoom:
 ## A body of the room's waves has come in: the boss's room's word on it.
 func _on_spawned(body: Node3D) -> void:
 	if _room != null:
+		_room.watch(body as Actor)
 		_room.on_spawned(body as Actor)
 
 
@@ -259,6 +260,7 @@ func seed_bodies() -> void:
 ## Events.boss_fell: its room's word on the fall (BossRoom.after_fall); the tier won when its fight is on.
 func on_boss_fell(boss: Actor) -> void:
 	if _room != null:
+		_room.felled(boss)
 		_room.after_fall(boss)
 	if port.live.run != null and port.scene.plan() != null and port.room_type() == Tiers.BOSS and port.live.state == LIVE.State.FIGHT:
 		win_tier()
@@ -363,8 +365,8 @@ func _drop_strays(fallen: Actor) -> void:
 
 
 ## Rules §8щ.1: the boss down and the run going on - its trophy (AugmentPickup.trophy, cold white, «ТРОФЕЙ») where
-## its room says (BossRoom.trophy_spot: the Trio's by her body, the Brigade's by its foreman, the Kadrovik's before
-## his desk once he is gone); on a spot of free floor the camera sees, off the machines (upgrade_spot). E - one of
+## its room says (BossRoom.trophy_spot: where its boss fell); on a spot of free floor the camera sees, off the
+## machines and the stands (upgrade_spot). E - one of
 ## its trophies (BossDef.trophies) into its boss's slot of the drum, no chamber chosen (§8яф.2).
 func _drop_trophy() -> void:
 	port.trophy_dropped()

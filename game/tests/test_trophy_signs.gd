@@ -1,6 +1,7 @@
 ## Rules §8щ.1, §8б.19: a boss's trophy laid by an open door keeps its case and its words («ТРОФЕЙ», its key) off the
 ## door's painted sign and the door's line on the screen, wherever the boss fell - before the door too - and wherever
-## the hero stands; each tier's boss, in its hall and in the hall's mirror.
+## the hero stands; each tier's boss, in its hall and in the hall's mirror. §8щ.1: it lies where the boss fell, on
+## free floor - out in the hall, by a wall, on the podium's edge.
 extends "res://tests/qa/qa_base.gd"
 
 const STENCIL := preload("res://rooms/door_stencil.gd")
@@ -28,11 +29,16 @@ func _at_boss(tier: int, mirrored: bool) -> Actor:
 	return null
 
 
-## The boss down before the first door; its trophy as it lies (null: none came).
-func _trophy_of(boss: Actor) -> AugmentPickup:
+## Before the first door, on the way in.
+func _before_the_door() -> Vector3:
+	return arena.get_doors()[0].get_entry_point() + arena.get_doors()[0].global_basis.z * 1.5
+
+
+## The boss down at `at` (the Kadrovik - at his desk); its trophy as it lies (null: none came).
+func _trophy_of(boss: Actor, at: Vector3) -> AugmentPickup:
 	var him := boss as Kadrovik
 	if him == null:
-		boss.global_position = arena.get_doors()[0].get_entry_point() + arena.get_doors()[0].global_basis.z * 1.5
+		boss.global_position = at
 		kill(boss, HitInfo.KIND_AREA)
 	else:
 		for _i: int in 400:
@@ -124,7 +130,7 @@ func _reads(tier: int, mirrored: bool) -> void:
 	if boss == null:
 		await finish()
 		return
-	var trophy := await _trophy_of(boss)
+	var trophy := await _trophy_of(boss, _before_the_door())
 	check(trophy != null and open_doors().size() > 0, "control: %s: its trophy lies, the way on open" % label)
 	if trophy == null:
 		await finish()
@@ -164,4 +170,55 @@ func test_the_kadrovik_s_trophy_reads_apart_from_the_way_on() -> bool:
 func test_the_conductor_s_trophy_reads_apart_from_the_way_on() -> bool:
 	for mirrored: bool in [false, true]:
 		await _reads(4, mirrored)
+	return true
+
+
+## Where `boss` stands: the Brigade - its foreman.
+func _stands_at(boss: Actor) -> Vector3:
+	var brigade := boss as Brigade
+	return Flat.of(brigade.foreman().global_position if brigade != null else boss.global_position)
+
+
+## Tier `tier`'s boss felled at each of `places` (the arena's; none - where it stands): its trophy within `near` m of
+## where it was as it died, on free floor, off the stage's podium.
+func _falls(tier: int, places: Array[Vector2], near: float) -> void:
+	for place: Vector2 in places:
+		var boss := await _at_boss(tier, false)
+		var label := "tier %d, felled at %s" % [tier, place]
+		check(boss != null, "control: %s: its boss in" % label)
+		if boss == null:
+			await finish()
+			continue
+		var fell: Array[Vector3] = []
+		boss.health.died.connect(func(_hit: HitInfo) -> void: fell.append(_stands_at(boss)))
+		var trophy := await _trophy_of(boss, arena.to_global(Vector3(place.x, 0.0, place.y)))
+		check(trophy != null and fell.size() == 1, "control: %s: down, its trophy lies" % label)
+		if trophy != null and fell.size() == 1:
+			var at := Flat.of(trophy.global_position)
+			check(Flat.distance(at, fell[0]) <= near, "§8щ.1 %s: it lies where the boss fell (%s, the boss at %s)" % [label, at, fell[0]])
+			var local := arena.to_local(at)
+			var spot := Vector2(local.x, local.z)
+			check(arena.layout.is_free(spot, 0.4), "§8щ.1 %s: on free floor (%s)" % [label, spot])
+			var off := spot.distance_to(PalaceRooms.PODIUM) - PalaceRooms.PODIUM_RADIUS
+			check(tier != 4 or off >= 0.3, "§8щ.1 %s: off the podium (%.2f m from its edge)" % [label, off])
+		await finish()
+
+
+func test_the_trio_s_trophy_lies_where_she_fell() -> bool:
+	await _falls(1, [Vector2(-5.0, 2.0)], 4.5)
+	return true
+
+
+func test_the_brigade_s_trophy_lies_where_its_foreman_fell() -> bool:
+	await _falls(2, [Vector2(-5.0, 2.0), Vector2(5.0, 3.0)], 2.5)
+	return true
+
+
+func test_the_kadrovik_s_trophy_lies_before_his_desk() -> bool:
+	await _falls(3, [Vector2.ZERO], 5.0)
+	return true
+
+
+func test_the_conductor_s_trophy_lies_where_he_fell() -> bool:
+	await _falls(4, [Vector2(-6.0, 3.0), Vector2(7.0, 5.0), PalaceRooms.PODIUM], 2.5)
 	return true

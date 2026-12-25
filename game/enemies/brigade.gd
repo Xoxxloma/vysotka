@@ -411,6 +411,11 @@ func share() -> float:
 	return health.hp / health.max_hp if health != null and health.max_hp > 0.0 else 0.0
 
 
+## Where its trophy lies: by its foreman.
+func trophy_spot(_spot_of: Callable) -> Vector3:
+	return Flat.of(foreman().global_position)
+
+
 ## The foreman.
 func foreman() -> BrigadeWorker:
 	return workers[FOREMAN_AT] if workers.size() > FOREMAN_AT else null

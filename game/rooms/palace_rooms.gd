@@ -119,6 +119,7 @@ static func make_stage(form: StringName, mirrored: bool = false) -> RoomLayout:
 	var layout := PlaceKit.blank(BOSS_STAGE_SIZE, BOSS_STAGE_SPAWN, [PODIUM] as Array[Vector2])
 	layout.id = form
 	layout.calm_floor = true
+	layout.stands = [Vector3(PODIUM.x, PODIUM.y, PODIUM_RADIUS)] as Array[Vector3]
 	layout.doors = PackedVector2Array(BOSS_STAGE_DOORS)
 	layout.floor_patches = [{"rect": layout.bounds(), "surface": "palace_marble", "whole": true}] as Array[Dictionary]
 	layout.neon = false

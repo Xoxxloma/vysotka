@@ -443,6 +443,10 @@ static func mirror(layout: RoomLayout) -> void:
 	for rect in layout.hatches:
 		hatches.append(_flip_rect(rect))
 	layout.hatches = hatches
+	var stands: Array[Vector3] = []
+	for stand in layout.stands:
+		stands.append(Vector3(-stand.x, stand.y, stand.z))
+	layout.stands = stands
 	layout.panels = _flipped(layout.panels)
 	layout.pipes = _flipped(layout.pipes)
 	layout.barrels = _flipped(layout.barrels)

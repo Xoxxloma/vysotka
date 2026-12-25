@@ -349,6 +349,11 @@ func desk_front() -> Vector3:
 	return Flat.of(global_position) + facing * (body_radius + 0.8)
 
 
+## Where his trophy lies: before his desk - on its spot itself it would hide the door's «ДАЛЬШЕ».
+func trophy_spot(_spot_of: Callable) -> Vector3:
+	return desk_front()
+
+
 # --- the fight ------------------------------------------------------------------------
 
 func _physics_process(delta: float) -> void:

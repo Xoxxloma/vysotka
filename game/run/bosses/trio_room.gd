@@ -7,8 +7,6 @@ extends BossRoom
 var _met_before: bool = true
 ## Her body: the lone one of its wave, kept past her fall.
 var _her: Boss
-## §8щ.1: where her trophy lies, set as she falls; INF none yet.
-var _fell_at: Vector3 = Vector3.INF
 
 
 ## §8о.4: met once, her lines stand on the install screen from then on (§8а.12); §7а.11: the fights with her counted
@@ -45,10 +43,6 @@ func after_fall(boss: Actor) -> void:
 	# §8б.17: her fall paid in scrap, as she sinks.
 	if her != null:
 		port.pay_scrap(&"fall")
-	# §8щ.1: her trophy where she fell - by her body, not in it.
-	_fell_at = boss.global_position if is_instance_valid(boss) else Vector3.INF
-	if her != null and port.arena != null:
-		_fell_at = her.trophy_spot(port.floor_spot)
 	# §8ч.2: her card.
 	Archive.open_card(def.role)
 
@@ -73,7 +67,3 @@ func fallen_body() -> Actor:
 ## Her blow on her tier (§8як.1 "trio").
 func killer_kind(hit: HitInfo, its_tier: bool, _here: bool) -> String:
 	return String(def.id) if its_tier and is_instance_valid(hit.source) and hit.source is Boss else ""
-
-
-func trophy_spot() -> Vector3:
-	return _fell_at if _fell_at != Vector3.INF else super()

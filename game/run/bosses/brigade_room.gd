@@ -103,19 +103,6 @@ func _call_in(count: int) -> void:
 	port.waves.send_in(scenes)
 
 
-## §8щ.1: where the Brigade fell - its foreman (the room's middle without it).
-func trophy_spot() -> Vector3:
-	for node: Node in port.arena.get_tree().get_nodes_in_group(Brigade.GROUP):
-		var brigade := node as Brigade
-		if brigade == null or not port.arena.is_ancestor_of(brigade):
-			continue
-		for worker: BrigadeWorker in brigade.workers:
-			if is_instance_valid(worker) and worker.foreman:
-				return worker.global_position
-		return brigade.global_position
-	return super()
-
-
 ## Its blow wherever it lands (§8як.1 "brigade"): its chain or one of its men.
 func killer_kind(hit: HitInfo, _its_tier: bool, _here: bool) -> String:
 	var source := hit.source

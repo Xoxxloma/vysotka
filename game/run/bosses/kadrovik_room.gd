@@ -4,8 +4,6 @@ extends BossRoom
 
 const KADR_LINES := preload("res://enemies/kadr_lines.gd")
 const CARD_LEVELS := preload("res://run/card_levels.gd")
-## §8яф.22: his trophy's case this far before his desk's spot (his body and the step to it: Kadrovik.desk_front).
-const DESK_FRONT := 2.2
 ## The tags of his own attacks - a stamp's blow and its «ОТКАЗАНО», a line, a ring; one that outlived him carries
 ## itself as its source (kadr_stamp.gd and the rest).
 const KADR_TAGS: Array[StringName] = [
@@ -68,17 +66,9 @@ func killer_kind(hit: HitInfo, _its_tier: bool, here: bool) -> String:
 	return ""
 
 
-## His fall (kadr_fall.gd) takes everything of his with him: his trophy waits till he is gone (where the hero stood
-## to strike him; on his desk's spot itself it would hide the door's «ДАЛЬШЕ»).
+## His fall (kadr_fall.gd) takes everything of his with him: his trophy waits till he is gone.
 func trophy_waits_for() -> Node:
 	return _falling()
-
-
-func trophy_spot() -> Vector3:
-	var falling := _falling()
-	if falling != null:
-		return falling.desk_front()
-	return port.arena.to_global(Vector3(OfficeRooms.BOSS_DESK.x, 0.0, OfficeRooms.BOSS_DESK.y + DESK_FRONT))
 
 
 ## He still falling (shrinking away in his seat) in this room; null none.

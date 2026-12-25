@@ -60,11 +60,6 @@ func trophy_waits_for() -> Node:
 	return _falling()
 
 
-func trophy_spot() -> Vector3:
-	var falling := _falling()
-	return Flat.of(falling.global_position) if falling != null else super()
-
-
 func _falling() -> Conductor:
 	for node: Node in port.waves.get_children() if port.waves != null else []:
 		if node is Conductor and not node.is_queued_for_deletion():
