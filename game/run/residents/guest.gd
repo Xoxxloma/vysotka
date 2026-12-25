@@ -23,7 +23,10 @@ func rows() -> Array[Row]:
 	var out: Array[Row] = []
 	if _psychosis_grows():
 		out.append(row(&"opt_1", {"debt": roundi(tuned(&"event/guest/debt"))}))
-	out.append(row(&"opt_2", {"armor": roundi(tuned(&"event/guest/armor"))}))
+	var lent := row(&"opt_2", {"armor": roundi(tuned(&"event/guest/armor"))})
+	if out.is_empty():
+		lent.instead = ARMOR_ALONE
+	out.append(lent)
 	return out
 
 

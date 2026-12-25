@@ -17,7 +17,10 @@ func rows() -> Array[Row]:
 	var out: Array[Row] = []
 	if can_relieve():
 		out.append(row(&"opt_1", {"psychosis": roundi(tuned(&"event/red_corner/psychosis")), "share": roundi(tuned(&"event/red_corner/scrap_share"))}))
-	out.append(scrap_row(&"opt_2", _dues(), {"armor": roundi(tuned(&"event/red_corner/armor"))}))
+	var dues := scrap_row(&"opt_2", _dues(), {"armor": roundi(tuned(&"event/red_corner/armor"))})
+	if out.is_empty():
+		dues.instead = ARMOR_ALONE
+	out.append(dues)
 	return out
 
 

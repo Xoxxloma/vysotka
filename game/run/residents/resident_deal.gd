@@ -25,6 +25,8 @@ const PAY_ALL := &"EVENT_PAY_SCRAP_ALL"
 const PAY_FREE := &"EVENT_PAY_FREE"
 ## Row.instead of a row that costs scrap and is taken with none.
 const FREE := "FREE"
+## Row.instead of the armour with no row of psychosis over it: his words before it are of the armour alone.
+const ARMOR_ALONE := "ARMOR"
 
 ## A row of his deals on the screen: the choice it is (opt_n), its text, open or grey; `instead` - which of his other
 ## offers it is, in place of the ordinary one that would give nothing here (§8ш.10), "" the ordinary.

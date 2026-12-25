@@ -209,6 +209,7 @@ func test_the_guest_lends_his_armour() -> bool:
 	check(not _drum().drum.has_overclocked(), "control: nothing overclocked")
 	var rows := _director.services.events.event_rows()
 	check_eq(rows.map(func(row: Dictionary) -> StringName: return row["id"]), [&"opt_2"], "one row")
+	check_eq(rows[0]["instead"], "ARMOR", "his words of it alone (LINE_2_ARMOR)")
 	var most := Tuning.f(ARMOR, Knob.default_of(ARMOR))
 	var psychosis := _drum().psychosis_total()
 	check(_director.services.events.choose_event(&"opt_2"), "taken")
