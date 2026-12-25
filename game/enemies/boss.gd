@@ -958,5 +958,5 @@ func _die(_hit: HitInfo) -> void:
 
 
 ## Where her trophy lies - by her body, not in it (BossDeath.trophy_spot).
-func trophy_spot(spot_of: Callable) -> Vector3:
+func _trophy_spot(spot_of: Callable) -> Vector3:
 	return death.trophy_spot(spot_of)

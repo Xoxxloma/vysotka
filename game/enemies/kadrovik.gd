@@ -274,12 +274,6 @@ func seed_with(value: int) -> void:
 		wave.reset()
 
 
-## What the house remembers as he reads the hero's file now (house's); nothing without it.
-func house_file() -> LINES.House:
-	var file: LINES.House = house.call() if house.is_valid() else null
-	return file if file != null else LINES.House.new()
-
-
 static func tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
 
@@ -350,7 +344,7 @@ func desk_front() -> Vector3:
 
 
 ## Where his trophy lies: before his desk - on its spot itself it would hide the door's «ДАЛЬШЕ».
-func trophy_spot(_spot_of: Callable) -> Vector3:
+func _trophy_spot(_spot_of: Callable) -> Vector3:
 	return desk_front()
 
 
@@ -442,7 +436,7 @@ func _next_step() -> void:
 	_chain_turn += 1
 	# One line of the file a section, at its second slot.
 	if _chain_turn == 2:
-		var read := LINES.read(section, _told, rng, house_file())
+		var read := LINES.read(section, _told, rng, LINES.file_of(house))
 		if read != "":
 			say(read, tune(&"kadr/read_sec"))
 	var kind: StringName = WAVE.kind_of(chain)

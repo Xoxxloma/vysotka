@@ -146,8 +146,13 @@ func undress_model(_model: Node3D) -> void:
 
 
 ## A boss's: where the trophy of its fall lies (the world), asked as it falls (BossRoom.felled); `_spot_of` gives the
-## free floor nearest a point. Where it stands.
-func trophy_spot(_spot_of: Callable) -> Vector3:
+## free floor nearest a point.
+func trophy_spot(spot_of: Callable) -> Vector3:
+	return _trophy_spot(spot_of)
+
+
+## A boss's own answer to trophy_spot(): where it stands, unless it knows better.
+func _trophy_spot(_spot_of: Callable) -> Vector3:
 	return Flat.of(global_position)
 
 

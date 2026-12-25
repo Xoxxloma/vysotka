@@ -38,6 +38,12 @@ static func of(key: StringName) -> String:
 	return "" if text == String(key) else text
 
 
+## What the house remembers as he reads the hero's file now: `house` asked (Kadrovik.house); nothing without it.
+static func file_of(house: Callable) -> House:
+	var file: House = house.call() if house.is_valid() else null
+	return file if file != null else House.new()
+
+
 ## The file's line of `section` (0..3) not yet in `told` (its kinds), drawn by
 ## `rng` among the section's that have their data; "" none. `told` gets the kind
 ## read. `house` - what the house remembers.

@@ -164,7 +164,7 @@ func _sheets(cross: bool) -> float:
 
 ## The seal read out, then laid after its windup.
 func _seal() -> float:
-	k.say(LINES.seal_line(k.rng, k.house_file()), k.tune(&"kadr/read_sec"))
+	k.say(LINES.seal_line(k.rng, LINES.file_of(k.house)), k.tune(&"kadr/read_sec"))
 	_after(k.quick(&"kadr/seal_windup"), func() -> void: KadrSeal.seal(k, k.tune(&"kadr/seal_sec")))
 	return k.quick(&"kadr/seal_windup")
 

@@ -412,7 +412,7 @@ func share() -> float:
 
 
 ## Where its trophy lies: by its foreman.
-func trophy_spot(_spot_of: Callable) -> Vector3:
+func _trophy_spot(_spot_of: Callable) -> Vector3:
 	return Flat.of(foreman().global_position)
 
 
