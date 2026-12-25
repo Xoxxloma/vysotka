@@ -14,9 +14,9 @@ const ORDER: Array = [
 	["streak"],
 	# §8як.2: the Brigade its own condition beside the works'; the Kadrovik's death_kadrovik in the same row,
 	# after the works' (ShelterTalks.LEVELS), no fall back to them.
-	["death_creep", "death_brute", "death_shooter", "death_trio", "death_breakdown", "death_fall", "death_brigade", "death_works", "death_kadrovik"],
+	["death_creep", "death_brute", "death_shooter", "death_trio", "death_breakdown", "death_fall", "death_brigade", "death_works", "death_kadrovik", "death_conductor"],
 	["psy_break", "psy_high", "psy_low"],
-	["reach_t1", "reach_trio", "reach_t2"],
+	["reach_t1", "reach_trio", "reach_t2", "reach_t3", "reach_t4"],
 	["general"],
 ]
 ## A run that holds a condition of every kind at once.
@@ -30,8 +30,8 @@ const SCENE := "scene"
 const SETS := "const IN_SET_LAST"
 ## F1's talks.
 const F1 := "func enter_shelter_with("
-## The volume, each of the three; lines on a return 25-35.
-const IN_LINES := Vector2i(25, 35)
+## The volume, each of the three: lines on a return, at least: each tier and boss adds its own.
+const IN_LINES_LEAST := 25
 const TALKS_EACH := Vector2i(6, 8)
 const SCENES := Vector2i(2, 3)
 
@@ -256,10 +256,10 @@ func test_the_three_s_lines_in_the_volume_of_section_2() -> bool:
 				for key: Variant in keys:
 					if String(key).begins_with(prefix):
 						check(String(key).begins_with(prefix + cond.to_upper() + "_"), "§8як.4 %s: the key %s as TALK_<WHO>_IN_<COND>_<N> of its set's %s" % [who, key, cond])
-			check(count >= IN_LINES.x and count <= IN_LINES.y, "§2 %s: %d lines on a return in its sets, 25-35" % [who, count])
+			check(count >= IN_LINES_LEAST, "§2 %s: %d lines on a return in its sets, 25 or more" % [who, count])
 			continue
 		var lines := _count(in_group) + _count(ally.get("return", []))
-		check(lines >= IN_LINES.x and lines <= IN_LINES.y, "§2 %s: %d lines on a return (new and task 20's), 25-35" % [who, lines])
+		check(lines >= IN_LINES_LEAST, "§2 %s: %d lines on a return (new and task 20's), 25 or more" % [who, lines])
 		for line: Variant in in_group:
 			var key := String((line as Dictionary).get("text", "")) if line is Dictionary else String(line)
 			var cond := String((line as Dictionary).get("cond", "")) if line is Dictionary else ""
@@ -342,6 +342,11 @@ func test_f1_sets_any_condition_and_enters_the_shelter() -> bool:
 	var listed: Array[String] = []
 	for pair: Variant in consts.get("TALK_CONDITIONS", []):
 		listed.append(String((pair as Array)[0]))
+	# The levels' rows bring the rest (§8як.2): a boss, a tier.
+	for level in ShelterTalks.levels():
+		for condition in level:
+			if not listed.has(String(condition)):
+				listed.append(String(condition))
 	for kind: Array in ORDER:
 		for condition: String in kind:
 			check(listed.has(condition), "§3 F1 offers the condition %s: %s" % [condition, listed])
@@ -358,6 +363,8 @@ func test_f1_sets_any_condition_and_enters_the_shelter() -> bool:
 	ShelterTalks.entry()
 	panel.set_panel_open(true)
 	await frames(2)
+	var menu := panel.find_child("TalkCondition", true, false) as OptionButton
+	check(menu != null and menu.item_count == listed.size(), "§3 F1's list has every condition: %d" % listed.size())
 	var reset: Button = null
 	for node: Node in panel.find_children("*", "Button", true, false):
 		if (node as Button).text == String(consts.get("TALK_RESET_TEXT", "")):

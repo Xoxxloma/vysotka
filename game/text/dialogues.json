@@ -226,6 +226,78 @@
 					"TALK_TEACHER_IN_DEATH_KADROVIK_1",
 					"TALK_TEACHER_IN_DEATH_KADROVIK_2"
 				]
+			},
+			{
+				"id": "death_conductor_1",
+				"cond": "death_conductor",
+				"lines": [
+					"TALK_TEACHER_IN_DEATH_CONDUCTOR_1A",
+					"TALK_TEACHER_IN_DEATH_CONDUCTOR_1B"
+				]
+			},
+			{
+				"id": "death_conductor_2",
+				"cond": "death_conductor",
+				"lines": [
+					"TALK_TEACHER_IN_DEATH_CONDUCTOR_2A",
+					"TALK_TEACHER_IN_DEATH_CONDUCTOR_2B"
+				]
+			},
+			{
+				"id": "death_conductor_3",
+				"cond": "death_conductor",
+				"lines": [
+					"TALK_TEACHER_IN_DEATH_CONDUCTOR_3A",
+					"TALK_TEACHER_IN_DEATH_CONDUCTOR_3B"
+				]
+			},
+			{
+				"id": "reach_t3_1",
+				"cond": "reach_t3",
+				"lines": [
+					"TALK_TEACHER_IN_REACH_T3_1A",
+					"TALK_TEACHER_IN_REACH_T3_1B"
+				]
+			},
+			{
+				"id": "reach_t3_2",
+				"cond": "reach_t3",
+				"lines": [
+					"TALK_TEACHER_IN_REACH_T3_2A",
+					"TALK_TEACHER_IN_REACH_T3_2B"
+				]
+			},
+			{
+				"id": "reach_t3_3",
+				"cond": "reach_t3",
+				"lines": [
+					"TALK_TEACHER_IN_REACH_T3_3A",
+					"TALK_TEACHER_IN_REACH_T3_3B"
+				]
+			},
+			{
+				"id": "reach_t4_1",
+				"cond": "reach_t4",
+				"lines": [
+					"TALK_TEACHER_IN_REACH_T4_1A",
+					"TALK_TEACHER_IN_REACH_T4_1B"
+				]
+			},
+			{
+				"id": "reach_t4_2",
+				"cond": "reach_t4",
+				"lines": [
+					"TALK_TEACHER_IN_REACH_T4_2A",
+					"TALK_TEACHER_IN_REACH_T4_2B"
+				]
+			},
+			{
+				"id": "reach_t4_3",
+				"cond": "reach_t4",
+				"lines": [
+					"TALK_TEACHER_IN_REACH_T4_3A",
+					"TALK_TEACHER_IN_REACH_T4_3B"
+				]
 			}
 		],
 		"conv": [
@@ -920,6 +992,78 @@
 					"TALK_ENGINEER_IN_FIRST_1",
 					"TALK_ENGINEER_IN_FIRST_2"
 				]
+			},
+			{
+				"id": "death_conductor_1",
+				"cond": "death_conductor",
+				"lines": [
+					"TALK_ENGINEER_IN_DEATH_CONDUCTOR_1A",
+					"TALK_ENGINEER_IN_DEATH_CONDUCTOR_1B"
+				]
+			},
+			{
+				"id": "death_conductor_2",
+				"cond": "death_conductor",
+				"lines": [
+					"TALK_ENGINEER_IN_DEATH_CONDUCTOR_2A",
+					"TALK_ENGINEER_IN_DEATH_CONDUCTOR_2B"
+				]
+			},
+			{
+				"id": "death_conductor_3",
+				"cond": "death_conductor",
+				"lines": [
+					"TALK_ENGINEER_IN_DEATH_CONDUCTOR_3A",
+					"TALK_ENGINEER_IN_DEATH_CONDUCTOR_3B"
+				]
+			},
+			{
+				"id": "reach_t3_1",
+				"cond": "reach_t3",
+				"lines": [
+					"TALK_ENGINEER_IN_REACH_T3_1A",
+					"TALK_ENGINEER_IN_REACH_T3_1B"
+				]
+			},
+			{
+				"id": "reach_t3_2",
+				"cond": "reach_t3",
+				"lines": [
+					"TALK_ENGINEER_IN_REACH_T3_2A",
+					"TALK_ENGINEER_IN_REACH_T3_2B"
+				]
+			},
+			{
+				"id": "reach_t3_3",
+				"cond": "reach_t3",
+				"lines": [
+					"TALK_ENGINEER_IN_REACH_T3_3A",
+					"TALK_ENGINEER_IN_REACH_T3_3B"
+				]
+			},
+			{
+				"id": "reach_t4_1",
+				"cond": "reach_t4",
+				"lines": [
+					"TALK_ENGINEER_IN_REACH_T4_1A",
+					"TALK_ENGINEER_IN_REACH_T4_1B"
+				]
+			},
+			{
+				"id": "reach_t4_2",
+				"cond": "reach_t4",
+				"lines": [
+					"TALK_ENGINEER_IN_REACH_T4_2A",
+					"TALK_ENGINEER_IN_REACH_T4_2B"
+				]
+			},
+			{
+				"id": "reach_t4_3",
+				"cond": "reach_t4",
+				"lines": [
+					"TALK_ENGINEER_IN_REACH_T4_3A",
+					"TALK_ENGINEER_IN_REACH_T4_3B"
+				]
 			}
 		],
 		"conv": [
@@ -1563,6 +1707,78 @@
 				"lines": [
 					"TALK_DOCTOR_IN_PSY_HIGH_1",
 					"TALK_DOCTOR_IN_PSY_HIGH_2"
+				]
+			},
+			{
+				"id": "death_conductor_1",
+				"cond": "death_conductor",
+				"lines": [
+					"TALK_DOCTOR_IN_DEATH_CONDUCTOR_1A",
+					"TALK_DOCTOR_IN_DEATH_CONDUCTOR_1B"
+				]
+			},
+			{
+				"id": "death_conductor_2",
+				"cond": "death_conductor",
+				"lines": [
+					"TALK_DOCTOR_IN_DEATH_CONDUCTOR_2A",
+					"TALK_DOCTOR_IN_DEATH_CONDUCTOR_2B"
+				]
+			},
+			{
+				"id": "death_conductor_3",
+				"cond": "death_conductor",
+				"lines": [
+					"TALK_DOCTOR_IN_DEATH_CONDUCTOR_3A",
+					"TALK_DOCTOR_IN_DEATH_CONDUCTOR_3B"
+				]
+			},
+			{
+				"id": "reach_t3_1",
+				"cond": "reach_t3",
+				"lines": [
+					"TALK_DOCTOR_IN_REACH_T3_1A",
+					"TALK_DOCTOR_IN_REACH_T3_1B"
+				]
+			},
+			{
+				"id": "reach_t3_2",
+				"cond": "reach_t3",
+				"lines": [
+					"TALK_DOCTOR_IN_REACH_T3_2A",
+					"TALK_DOCTOR_IN_REACH_T3_2B"
+				]
+			},
+			{
+				"id": "reach_t3_3",
+				"cond": "reach_t3",
+				"lines": [
+					"TALK_DOCTOR_IN_REACH_T3_3A",
+					"TALK_DOCTOR_IN_REACH_T3_3B"
+				]
+			},
+			{
+				"id": "reach_t4_1",
+				"cond": "reach_t4",
+				"lines": [
+					"TALK_DOCTOR_IN_REACH_T4_1A",
+					"TALK_DOCTOR_IN_REACH_T4_1B"
+				]
+			},
+			{
+				"id": "reach_t4_2",
+				"cond": "reach_t4",
+				"lines": [
+					"TALK_DOCTOR_IN_REACH_T4_2A",
+					"TALK_DOCTOR_IN_REACH_T4_2B"
+				]
+			},
+			{
+				"id": "reach_t4_3",
+				"cond": "reach_t4",
+				"lines": [
+					"TALK_DOCTOR_IN_REACH_T4_3A",
+					"TALK_DOCTOR_IN_REACH_T4_3B"
 				]
 			}
 		],
