@@ -14,7 +14,7 @@ var hp_paid: float = 0.0
 var psychosis: float = 0.0
 var scrap: int = 0
 
-## The module given up (the Chip Keeper's), the floor of psychosis raised (NAN: none), the rungs of the tier's alarm
+## The module given up (the Accountant's), the floor of psychosis raised (NAN: none), the rungs of the tier's alarm
 ## moved (up +, down -; 0 none).
 var given_up: StringName = &""
 var cobalt: float = NAN
@@ -30,7 +30,7 @@ var upgrade: StringName = &""
 ## §8ш.6: the share the fists gained (the off-shift's).
 var fists: float = NAN
 ## §8ш.3: the notebook's gift (run/residents/stray_thing.gd) and the health or armour it raised the most by; the module
-## a deal silenced or raised (the Tuner's, the Chip Keeper's).
+## a deal silenced or raised (the Tuner's, the Accountant's).
 var gift: StringName = &""
 var hp_max: float = NAN
 var armor: float = NAN

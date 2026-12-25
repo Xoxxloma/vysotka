@@ -76,7 +76,7 @@ func test_a_card_shows_its_frame_its_name_in_quotes_one_line_and_its_kind() -> b
 	return true
 
 
-## §8ш.10: a drum's worth of cards (the Chip Keeper's) - the row drawn smaller, whole on the screen, each with its key;
+## §8ш.10: a drum's worth of cards (the Accountant's) - the row drawn smaller, whole on the screen, each with its key;
 ## three stand at their own size.
 func test_a_full_drum_s_cards_fit_the_screen() -> bool:
 	var screen := _screen()

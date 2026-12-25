@@ -262,7 +262,7 @@ func install(chamber: int, id: StringName, overclocked: bool = false) -> StringN
 
 ## Rules §8ш.3 (the storekeeper's exchange): `id` may go into `chamber` in place
 ## of what it holds - a loaded chamber, never an empty one,
-## never an id the drum has; EMPTY - nothing for it, the chamber stays empty (§8ш.10, the Chip Keeper's).
+## never an id the drum has; EMPTY - nothing for it, the chamber stays empty (§8ш.10, the Accountant's).
 ## §8б.9's «empty ones first» binds an install, not this: the old one is
 ## given up (with an empty chamber left the exchange would have no chamber at all).
 func can_exchange(chamber: int, id: StringName) -> bool:

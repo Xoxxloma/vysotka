@@ -57,7 +57,7 @@ func _held() -> Array:
 	return range(drum.chamber_count()).map(func(at: int) -> Array: return [drum.module_at(at), drum.level_at(at)])
 
 
-## The Chip Keeper: any module out of the drum with its level, its chamber empty; another one a level up. A trophy is
+## The Accountant: any module out of the drum with its level, its chamber empty; another one a level up. A trophy is
 ## neither given nor raised.
 func test_the_chip_keeper_takes_a_module_for_a_level() -> bool:
 	await _meet(&"chip_keeper", 118302)

@@ -57,7 +57,7 @@ const PIPS := preload("res://ui/level_pips.gd")
 const LEVEL := preload("res://ui/card_level.gd")
 const LEVEL_GAP := 6
 const LOCKED_SHRINK := 4
-## A key a card: a drum's worth of them at most (§8ш.10, the Chip Keeper's).
+## A key a card: a drum's worth of them at most (§8ш.10, the Accountant's).
 const CARD_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6]
 const CARD_PAD_KEYS: Array[Key] = [KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5, KEY_KP_6]
 ## The gap between the cards; a row wider than the screen less this at each side is drawn smaller, whole.

@@ -1,4 +1,4 @@
-## The Chip Keeper's deal (§8ш.10): a module of the drum handed over, any one - its level gone with it, its chamber
+## The Accountant's deal (§8ш.10): a module of the drum handed over, any one - its level gone with it, its chamber
 ## empty; for it another module a level up. Two choices in a row; the drum changes after the second alone, so a deal cut
 ## short takes nothing.
 extends ResidentDeal
