@@ -322,6 +322,8 @@ func test_the_card_a_level_higher() -> bool:
 	_director.begin(83302)
 	await physics_frames(3)
 	await RunSteps.out_of_basement(_director)
+	# The Zone is the second tier's: the first one's choices raise nothing (§8яь.3).
+	_director.run.level = 2
 	_easter().enter(RULES.ZONE)
 	await RunSteps.room_built(_director)
 	_easter().on_door(EASTER.KIND_OUT)

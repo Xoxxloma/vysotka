@@ -118,7 +118,7 @@ const OFFICE_DECREES: Array[StringName] = [&"appointment", &"audit", &"silence",
 const KEYS: Array[String] = [
 	"name_key", "source", "routes", "base", "boss", "board_stairs", "board_rooms", "board_noise", "board_more", "reach",
 	"killer", "notes", "decrees", "decrees_own_count", "decrees_apart", "auditor", "house_paths", "machines",
-	"vent_roles", "music", "workshop_rooms", "overclock_chance", "force", "vent_force", "heavy", "heavy_cramped", "mass",
+	"vent_roles", "music", "workshop_rooms", "overclock_chance", "card_cap", "force", "vent_force", "heavy", "heavy_cramped", "mass",
 	"pools", "first", "prefix", "dress", "path_dress", "alarm_base", "reality",
 ]
 ## The keys the roof takes from the top tier's row (TABLE's last), none of its own (ROOF has all the others): it stands
@@ -134,7 +134,7 @@ const TABLE: Dictionary[int, Dictionary] = {
 		"notes": HOUSE_NOTES, "decrees": HOUSE_DECREES, "decrees_own_count": false,
 		"decrees_apart": true, "auditor": Roles.BRUTE, "house_paths": {},
 		"machines": false, "vent_roles": false,
-		"music": &"tier1_fight", "workshop_rooms": false, "overclock_chance": &"aug/overclock_t1",
+		"music": &"tier1_fight", "workshop_rooms": false, "overclock_chance": &"aug/overclock_t1", "card_cap": &"level/tier1_cap",
 		"force": "", "vent_force": "", "heavy": Roles.BRUTE, "heavy_cramped": Roles.BRUTE, "mass": Roles.CREEP,
 		"pools": {
 			&"stairs": [&"corridor_t", &"gallery_v2", &"corridor_l", &"wide_corridor"],
@@ -156,7 +156,7 @@ const TABLE: Dictionary[int, Dictionary] = {
 		"decrees": HOUSE_DECREES, "decrees_own_count": false,
 		"decrees_apart": true, "auditor": Roles.LOADER,
 		"house_paths": T2_HOUSE_PATHS, "machines": true, "vent_roles": false,
-		"music": &"tier2_fight", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
+		"music": &"tier2_fight", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2", "card_cap": &"",
 		"force": "", "vent_force": "", "heavy": Roles.LOADER, "heavy_cramped": Roles.LOADER, "mass": Roles.SHOCK,
 		"pools": {
 			&"stairs": [&"t2_lathe_hall", &"t2_foundry", &"t2_shaft_room"],
@@ -177,7 +177,7 @@ const TABLE: Dictionary[int, Dictionary] = {
 		"notes": OFFICE_NOTES, "decrees": OFFICE_DECREES,
 		"decrees_own_count": true, "decrees_apart": false,
 		"auditor": Roles.NOMENKLATURA, "house_paths": T2_HOUSE_PATHS, "machines": false, "vent_roles": true,
-		"music": &"tier3_fight", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
+		"music": &"tier3_fight", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2", "card_cap": &"",
 		"force": OFFICE_FORCE, "vent_force": "", "heavy": Roles.LOADER, "heavy_cramped": Roles.LOADER, "mass": Roles.DEPARTMENT,
 		"pools": {
 			&"stairs": [&"t3_dept_hall", &"t3_reception", &"t3_meeting_hall"],
@@ -199,7 +199,7 @@ const TABLE: Dictionary[int, Dictionary] = {
 		"decrees_own_count": true, "decrees_apart": false,
 		"auditor": Roles.VIOLIN, "house_paths": {&"stairs": "T4_THEATRE", &"vent": "T4_BACKSTAGE", &"flats": "T4_PARADE"},
 		"machines": false, "vent_roles": true,
-		"music": &"tier4_fight", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
+		"music": &"tier4_fight", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2", "card_cap": &"",
 		"force": PALACE_FORCE, "vent_force": OFFICE_FORCE, "heavy": Roles.NOMENKLATURA, "heavy_cramped": Roles.DEPARTMENT, "mass": Roles.CORPS,
 		"pools": {
 			&"stairs": [&"t4_pillar_hall_v2", &"t4_auditorium", &"t4_courtyard"],
@@ -223,7 +223,7 @@ const ROOF: Dictionary = {
 	"board_noise": {&"ROOF": &"ROOF"}, "board_more": {},
 	"killer": "", "decrees": [], "decrees_own_count": false, "decrees_apart": true,
 	"auditor": Roles.NOMENKLATURA, "house_paths": T2_HOUSE_PATHS, "machines": false, "vent_roles": true,
-	"music": &"tier2_fight", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
+	"music": &"tier2_fight", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2", "card_cap": &"",
 	"force": "", "vent_force": "", "heavy": Roles.LOADER, "heavy_cramped": Roles.LOADER, "mass": Roles.SHOCK,
 	"reality": {},
 }
@@ -286,6 +286,9 @@ var music: StringName = &"tier1_fight"
 var workshop_rooms: bool = false
 ## The knob of the chance an augment of its choice comes overclocked (§8яу.5).
 var overclock_chance: StringName = &"aug/overclock_t1"
+## §8яь.3: the knob of the level its choices bring a card or an augment to at most (CardLevels.tier_cap); &"" no limit
+## of its own.
+var card_cap: StringName = &""
 ## §8а.7, §8с.3, §8яэ.1: its fighting rooms' places by path (ids of RoomTemplates; RoomTemplates.tier_pool).
 var pools: Dictionary[StringName, Array] = {}
 ## The place a path gives first while it is free (RoomTemplates.tier_first); a path not in it none.
@@ -362,6 +365,7 @@ static func from_row(at: int, is_roof: bool, row: Dictionary) -> TierDef:
 	out.music = full["music"]
 	out.workshop_rooms = full["workshop_rooms"]
 	out.overclock_chance = full["overclock_chance"]
+	out.card_cap = full["card_cap"]
 	out.force = full["force"]
 	out.vent_force = full["vent_force"]
 	out.heavy = full["heavy"]

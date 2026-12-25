@@ -25,8 +25,10 @@ const CARD_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3]
 ## (§8яс.10: step 2 has no caps, its own cards and augments).
 ## §8яь.5: the cards' and the modules' levels grow up to the opening's stage - the test's levels 1-3 and
 ## crossings at stage 4, every one open.
+## §8яь.3: the first tier's choices raise nothing - its rooms stand here for any tier's, so its limit is off
+## (level/tier1_cap 3); the limit itself - test_first_tier_cards.
 func pinned() -> Dictionary:
-	return super().merged({&"upgrade/styles_step": 1.0}).merged({&"meta/unlock_stage": 4.0})
+	return super().merged({&"upgrade/styles_step": 1.0}).merged({&"meta/unlock_stage": 4.0, &"level/tier1_cap": 3.0})
 
 
 func _meta(name: String, counts: Dictionary = {}) -> void:

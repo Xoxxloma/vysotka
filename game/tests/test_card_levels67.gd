@@ -267,8 +267,10 @@ func test_the_knob_over_the_save() -> bool:
 	return true
 
 
+## From the second tier on (§8яь.3; the first tier's own limit - test_first_tier_cards).
 func test_a_risky_room_and_the_stairs_bring_a_level_more() -> bool:
 	await _build()
+	_director.run.level = 2
 	var plan := _director.plan()
 	_director.run.room = 1
 	check(not _director.services.rewards.risky_room(), "control: a plain room")

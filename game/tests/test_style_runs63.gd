@@ -220,6 +220,7 @@ func test_any_style_as_before() -> bool:
 	_take(run, &"synapse")
 	check(Styles.open_crossings(run).has(&"dash_ram"), "§8яс.11 2 + 2: «Наскок» open")
 	check(not Styles.open_crossings(run).has(&"spark"), "§8яс.11 not a pair without two shooter's")
+	run.level = 2  # The first tier holds the taken ones back (§8яь.3, test_first_tier_cards).
 	check(Styles.held_back(run).is_empty(), "nothing held back with a style leading")
 	var drum := Drum.new()
 	for seed_value in 30:

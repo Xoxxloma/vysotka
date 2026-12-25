@@ -10,6 +10,8 @@ const TUNING: Dictionary[StringName, float] = {
 	## room (the flats' extra elite, a decree's room) and on the stairs after a boss
 	## brings its cards this many levels higher (a held card +2, a new one at 2).
 	&"level/risk_step": 1.0,
+	## The first tier's choices bring no card higher (TierDef.card_cap): a taken one comes no more, nothing raises it.
+	&"level/tier1_cap": 1.0,
 	## The fists' damage the cards add for good («Карепин»; «Неваляшка»'s stand adds none) -
 	## at most this share (the game's, the power in it). The psychosis' own is psy/fists_max.
 	&"upgrade/fists_max": 0.7,
@@ -67,9 +69,18 @@ static func crossings_open(at: int = -1) -> bool:
 	return (stage() if at < 0 else at) >= STAGE_TOP
 
 
+## §8яь.3: the level the choices of `run`'s tier bring a card to at most (its TierDef.card_cap; TOP where it has none).
+## A run the debug start lays on a later tier is read as there already.
+static func tier_cap(run: RunState) -> int:
+	if run == null:
+		return TOP
+	var knob := Tiers.def(maxi(run.level, Tiers.start_tier())).card_cap
+	return clampi(roundi(tuned(knob)), 1, TOP) if knob != &"" else TOP
+
+
 ## The level card `id` held at `held` (0 new) comes at in a choice - one up and
-## `step` more, never past its cap; a card with no levels 1.
-static func offer_level(id: StringName, held: int, step: int = 0) -> int:
+## `step` more, never past its cap nor `most` (the tier's, tier_cap); a card with no levels 1.
+static func offer_level(id: StringName, held: int, step: int = 0, most: int = TOP) -> int:
 	if not has_levels(id):
 		return 1
-	return clampi(held + 1 + maxi(step, 0), 1, maxi(cap(id), held + 1))
+	return clampi(held + 1 + maxi(step, 0), 1, maxi(mini(cap(id), most), held + 1))

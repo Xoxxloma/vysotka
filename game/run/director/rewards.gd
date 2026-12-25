@@ -295,13 +295,14 @@ func lay_upgrades(count: int, centre: Vector2 = Vector2.ZERO) -> void:
 
 
 ## An upgrade's ration (§8б.13), not in the tree yet: its hologram's posters those of the upgrades the run may still
-## draw, the teacher's perks of its pool among them (Upgrades.candidates).
+## draw, the teacher's perks of its pool among them (Upgrades.candidates without Styles.held_back).
 func make_upgrade_pickup() -> UpgradePickup:
 	var taken: Dictionary = {}
 	if port.live.run != null:
 		taken = port.live.run.upgrades
 	var pickup := UpgradePickup.new()
-	pickup.poster_ids = Upgrades.candidates(taken, port.run_perks().duplicate())
+	var held := Styles.held_back(port.live.run)
+	pickup.poster_ids = Upgrades.candidates(taken, port.run_perks().duplicate()).filter(func(id: StringName) -> bool: return not held.has(id))
 	return pickup
 
 
@@ -431,21 +432,26 @@ func risky_room() -> bool:
 	return risky
 
 
+## A choice of upgrades that pays more (§8яь.3): in a risky room, on the stairs after a boss (§8с.14), after an
+## easter (§8яяа.2).
+func _better_choice() -> bool:
+	return risky_room() or [Tiers.STAIRWAY, port.easter_exit].has(port.room_type())
+
+
 ## The open choice's levels, each card's (Upgrades.offer_levels) - a held one a level up,
-## a new one at 1; a choice in a risky room, on the stairs after a boss (§8с.14) and after an
-## easter (§8яяа.2) `level/risk_step` higher; «Допуск» a level higher by `level/blat_step` a
-## step (its draw the run's); never past a card's cap (CardLevels.offer_level).
+## a new one at 1; a better choice (_better_choice) `level/risk_step` higher; «Допуск» a level higher by
+## `level/blat_step` a step (its draw the run's); never past a card's cap nor the tier's (CardLevels.offer_level).
 func roll_levels(ids: Array[StringName]) -> void:
 	var levels := {}
 	if port.live.run == null:
 		return
 	var rng := port.live.run.rng(RunState.STREAM_UPGRADE + 500 + _upgrades_drawn + port.rerolls_used() * 7)
-	var risk := risky_room() or [Tiers.STAIRWAY, port.easter_exit].has(port.room_type())
-	var step := roundi(Upgrades.LEVELS.tuned(&"level/risk_step")) if risk else 0
+	var step := roundi(Upgrades.LEVELS.tuned(&"level/risk_step")) if _better_choice() else 0
+	var most := Upgrades.LEVELS.tier_cap(port.live.run)
 	var blat := MetaPerks.tuned(&"level/blat_step") * MetaPerks.steps_acting(&"blat")
 	for id in ids:
 		var more := 1 if blat > 0.0 and rng.randf() < blat else 0
-		levels[id] = Upgrades.LEVELS.offer_level(id, int(port.live.run.upgrades.get(id, 0)), step + more)
+		levels[id] = Upgrades.LEVELS.offer_level(id, int(port.live.run.upgrades.get(id, 0)), step + more, most)
 	Upgrades.offer_levels(port.live.run, levels)
 
 
@@ -581,10 +587,12 @@ func on_augment_pickup_taken(pickup: AugmentPickup) -> void:
 		# §8яу.5: a boss's trophies never overclocked.
 		open_augment_choice(trophies, [] as Array[StringName], false, pickup)
 		return
-	# Rules §8л.10: the active ones of the run's pool (fixed at the shelter's door).
+	# Rules §8л.10: the active ones of the run's pool (fixed at the shelter's door); §8яь.3: no held one's next level
+	# on a tier whose choices raise nothing.
+	var raises := Upgrades.LEVELS.tier_cap(port.live.run) > 1
 	var hot: Array[StringName] = []
 	var ids := Augments.draw_offer(port.drum().drum, port.live.run.rng(RunState.STREAM_AUGMENT + next_augment_draw()), 3,
-		port.run_pool(), Styles.leading(port.live.run), 1, overclock_chance(), hot, Styles.modules_only(port.live.run))
+		port.run_pool(), Styles.leading(port.live.run), 1, overclock_chance(), hot, Styles.modules_only(port.live.run), raises)
 	count_augment_taken()
 	if ids.is_empty():
 		_augment_pickups.erase(pickup)

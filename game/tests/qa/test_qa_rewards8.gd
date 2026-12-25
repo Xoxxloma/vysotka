@@ -175,11 +175,11 @@ func test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second() -> bool:
 					await press_key(KEY_SPACE)
 					await physics_frames(3)
 					check(director.state == _state("CHOOSE") and (overlay.screen(&"cards") as CardChoiceScreen).is_open(), "§8b.21 Space does nothing on the screen")
-					var id := await _pick()
-					# §8яь.3: a choice in a decree's room (a risky one) brings its card a level more.
-					taken[id] = int(taken.get(id, 0)) + (2 if director.room_info().decree != &"" else 1)
+					# §8яь.3: the first tier brings level 1 alone, a risky room too, and a taken one no more.
+					check(not offered.any(taken.has), "§8яь.3 no taken card comes on the first tier: %s" % [offered])
+					taken[await _pick()] = 1
 					check(director.state == _state("CLEARED") and not tree.paused, "§8b.13 a card taken - the game goes on")
-					check_eq(director.taken_upgrades(), taken, "§8b.14 the run holds what was taken, stacked")
+					check_eq(director.taken_upgrades(), taken, "§8b.14 the run holds what was taken")
 		elif type == &"rest":
 			rests += 1
 		var kind := _a_door()
@@ -243,7 +243,8 @@ func test_the_serum_heals_to_100_of_125_and_nobrakes_adds_15() -> bool:
 			var offered: Array = director.services.rewards.offered_upgrades()
 			var sorted := offered.map(func(id: StringName) -> String: return String(id))
 			sorted.sort()
-			check_eq(sorted, ["nobrakes", "serum"], "§8b.14 the rest at their top level (task 67): the serum and «Без тормозов» only")
+			# §8яь.3: the serum once taken comes no more on the first tier.
+			check_eq(sorted, ["nobrakes", "serum"] if choices == 0 else ["nobrakes"], "§8b.14 the rest at their top level (task 67): the serum and «Без тормозов» only")
 			if choices == 0:
 				player.health.hp = 50.0
 				var max_before := player.health.max_hp
