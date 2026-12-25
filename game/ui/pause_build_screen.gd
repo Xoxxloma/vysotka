@@ -44,6 +44,8 @@ const RUNG_KEY := &"BUILD_RUNG"
 const KEYS_KEY := &"BUILD_KEYS"
 const TASKS_KEY := &"PAUSE_TASKS_TITLE"
 const EMPTY_KEY := &"BUILD_CHAMBER_EMPTY"
+## §8ш.9: under a silent chamber's card, till when it is silent.
+const MUTED_KEY := &"BUILD_CHAMBER_MUTED"
 ## Task 55: the trophies' slots - their heading («Трофеи», TrophySlots.heading),
 ## an empty and a closed one's word under its socket («пусто», «закрыто»), their
 ## large view's title («Отсек яруса %d») and line; a trophy's note. The
@@ -64,6 +66,7 @@ const SLOT_WIDTH := 84.0
 const SLOT_FONT_MIN := 11
 const SLOTS_GAP := 16
 const OVERCLOCK := preload("res://ui/overclock_look.gd")
+const MUTE := preload("res://ui/mute_look.gd")
 ## Task 67: the level's marks; a small card's (their radius, their plate's inset), a
 ## chamber's under its icon.
 const PIPS := preload("res://ui/level_pips.gd")
@@ -179,6 +182,8 @@ func refresh(live: RunLive, drum: DrumController) -> void:
 			var level := LEVEL.chamber_level(drum.drum, chamber)
 			var card := _module_card(id, kind, level)
 			card["overclocked"] = drum.drum.is_overclocked_chamber(chamber)
+			if MUTE.is_mute(drum.drum, chamber):
+				card["muted"] = true
 			if level > 0:
 				card["level"] = level
 			_items.append({"what": &"chamber", "id": id, "kind": kind, "card": card, "poster": null})
@@ -497,6 +502,8 @@ func _chamber_cell(item: Dictionary) -> Button:
 		edge.name = "Overclock"
 		edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		icon.add_child(edge)
+	if (item["card"] as Dictionary).has("muted"):
+		MUTE.cover(icon)
 	# Task 67: its module's level - the marks at the icon's foot, on the chamber's own dark.
 	var level_info := LEVEL.info(item["card"])
 	if not level_info.is_empty():
@@ -699,6 +706,8 @@ func _detail_chamber(frame: CardFrame, item: Dictionary) -> void:
 		icon.size = Vector2.ONE * DETAIL_FRAME * CardChoiceScreen.ICON_SHARE
 		icon.position = (frame.size - icon.size) * 0.5
 		frame.add_child(icon)
+		if card.has("muted"):
+			MUTE.cover(icon)
 	var named := ModuleDb.get_def(item["id"]) != null
 	_detail.add_child(_words(CardChoiceScreen.TITLE_FORMAT % card["title"] if named else String(card["title"]), UiStyle.FONT_HEADING - 4, KIT.INK_HEAD))
 
@@ -712,6 +721,8 @@ func _detail_notes(item: Dictionary) -> void:
 		var tag := _words(CardChoiceScreen.typeset(OVERCLOCK.note()), UiStyle.FONT_SMALL, OVERCLOCK.NOTE_COLOR)
 		tag.name = "Overclock"
 		_detail.add_child(tag)
+	if card.has("muted"):
+		_detail.add_child(_words(Strings.of(MUTED_KEY), UiStyle.FONT_SMALL, KIT.PAPER))
 	var style := Styles.style_of(item["id"])
 	var under := PackedStringArray()
 	if not note.is_empty():

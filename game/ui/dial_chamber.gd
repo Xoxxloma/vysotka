@@ -1,9 +1,10 @@
 ## A drum chamber drawn the way the HUD dial draws it (DrumWidget.dial_look, §8як.8) on the screens that show
 ## the drum large: chamber choice and reorder. Category from its card; rims and halo scaled from DIAL_RADIUS;
-## an overclocked one wears the static edge (§8яу.6). No class_name: preload("res://ui/dial_chamber.gd").
+## an overclocked one wears the static edge (§8яу.6), a silent one its felt (§8ш.9). No class_name: preload("res://ui/dial_chamber.gd").
 extends RefCounted
 
 const OVERCLOCK := preload("res://ui/overclock_look.gd")
+const MUTE := preload("res://ui/mute_look.gd")
 ## The dial chamber's radius the rims and halo are measured on.
 const DIAL_RADIUS := 15.0
 ## The ring's share of the dial's pale (the screens' chambers' names cross it).
@@ -49,6 +50,9 @@ static func draw(canvas: CanvasItem, drum: Drum, chamber: int, centre: Vector2, 
 	if drum.is_overclocked_chamber(chamber):
 		OVERCLOCK.draw_edge(canvas, centre, r)
 	var module := drum.module_at(chamber)
+	if MUTE.is_mute(drum, chamber):
+		MUTE.draw(canvas, module, centre, r)
+		return
 	var size := 2.0 * r * (DrumWidget.ICON_SHARE_SPECIAL if kind == &"empty" else DrumWidget.ICON_SHARE)
 	var glow := DrumWidget.ICON_GLOW_HAMMER if hammer else DrumWidget.ICON_GLOW
 	ChamberIcon.draw_chamber(canvas, kind, module, centre, size, glow, kind == &"active")

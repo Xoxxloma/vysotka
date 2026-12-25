@@ -37,6 +37,8 @@ const REASON_EMPTY := "empty"
 const REASON_PASSIVE := "passive"
 ## Rules §8т.8: a shot in a fixer's field - a misfire («ОСЕЧКА · помехи»).
 const REASON_JAMMED := "jammed"
+## §8ш.9: the silent chamber (muted), the hammer with nowhere else to go.
+const REASON_MUTED := "muted"
 
 ## What a chamber holds (`content` of chamber_info()).
 const HOLDS_MODULE := &"module"
@@ -201,6 +203,8 @@ func fire_chamber(rng: RandomNumberGenerator) -> ShotResult:
 	result.overclocked = is_overclocked_chamber(chamber)
 	if is_empty_chamber(chamber):
 		result.misfire_reason = REASON_EMPTY
+	elif is_skipped(chamber):
+		result.misfire_reason = REASON_MUTED
 	elif is_passive_chamber(chamber):
 		# A passive augment: its effect is always on, its shot a misfire (§8б.1).
 		result.misfire_reason = REASON_PASSIVE
@@ -387,11 +391,11 @@ func chamber_info(chamber: int) -> Dictionary:
 	return {"chamber": chamber, "content": content, "module": module, "overclocked": is_overclocked(module)}
 
 
-## The chance that a shot from `chamber` is a misfire: 1 for an empty chamber
-## and a passive one, 0 for a module.
+## The chance that a shot from `chamber` is a misfire: 1 for an empty chamber,
+## a passive and a silent one, 0 for a module.
 func _chamber_misfire_chance(chamber: int) -> float:
 	if chamber_info(chamber)["content"] == HOLDS_MODULE:
-		return 1.0 if is_passive_chamber(chamber) else 0.0
+		return 1.0 if is_passive_chamber(chamber) or is_skipped(chamber) else 0.0
 	return 1.0
 
 

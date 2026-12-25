@@ -39,7 +39,7 @@ static func of_chamber(controller: DrumLive, chamber: int) -> Dictionary:
 		return shot
 	var hot := drum.is_overclocked_chamber(chamber)
 	shot["edge"] = hot
-	if not passive and not empty:
+	if not passive and not drum.is_skipped(chamber) and not empty:
 		shot["crossed"] = false
 		shot["overclocked"] = hot
 	return shot

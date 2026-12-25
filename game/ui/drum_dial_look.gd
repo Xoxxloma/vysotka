@@ -5,6 +5,7 @@ extends RefCounted
 
 const PIPS := preload("res://ui/level_pips.gd")
 const LEVEL := preload("res://ui/card_level.gd")
+const MUTE := preload("res://ui/mute_look.gd")
 ## A chamber's level notches: each this long round the rim (degrees), the gap
 ## between two; a held one's width and a dim one's in the dial's pixels (its radius
 ## DrumWidget.DIAL_UNIT).
@@ -81,10 +82,14 @@ static func draw_chamber(w: DrumWidget, chamber: int) -> void:
 
 
 ## The icon of `chamber` on `canvas` at `centre`, its chamber `diameter`
-## across; false when it wears none. Grey in a fixer's field (§8т.8).
+## across; false when it wears none. Grey in a fixer's field (§8т.8); a silent one under its felt (§8ш.9).
 static func draw_icon_of(w: DrumWidget, canvas: CanvasItem, chamber: int, centre: Vector2, diameter: float, on_teal: bool) -> bool:
 	if w.chamber_icon(chamber) == &"":
 		return false
+	var drum := w._controller.drum
+	if MUTE.is_mute(drum, chamber):
+		MUTE.draw(canvas, drum.module_at(chamber), centre, diameter * 0.5)
+		return true
 	var kind := w.dial_kind(chamber)
 	var size := diameter * (DrumWidget.ICON_SHARE_SPECIAL if kind == ChamberIcon.EMPTY else DrumWidget.ICON_SHARE)
 	if w.is_jammed():
@@ -92,7 +97,7 @@ static func draw_icon_of(w: DrumWidget, canvas: CanvasItem, chamber: int, centre
 		ChamberIcon.draw_icon(canvas, texture, centre, size, DrumWidget.COLOR_JAMMED_RIM)
 		return texture != null
 	var glow := DrumWidget.ICON_GLOW_HAMMER if chamber == w.highlighted_chamber() else DrumWidget.ICON_GLOW
-	return ChamberIcon.draw_chamber(canvas, kind, w._controller.drum.module_at(chamber), centre, size, glow, on_teal)
+	return ChamberIcon.draw_chamber(canvas, kind, drum.module_at(chamber), centre, size, glow, on_teal)
 
 
 ## The middle as the mock-up's: «дальше» over the next's name (the rewards'

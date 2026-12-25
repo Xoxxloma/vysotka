@@ -621,11 +621,11 @@ func misfire_text() -> String:
 
 
 ## §8б.20: what the next shot of the rewards' drum is - «дальше: «Имя»»
-## (the short name) or «дальше: осечка» (a passive one).
+## (the short name) or «дальше: осечка» (a passive one, the silent one alone in the drum).
 func next_text() -> String:
 	var drum := _controller.drum
 	var next := drum.shot_chamber()
-	if drum.is_passive_chamber(next):
+	if drum.is_passive_chamber(next) or drum.is_skipped(next):
 		return Strings.of(NEXT_MISFIRE_TEXT)
 	var def := ModuleDb.get_def(drum.module_at(next))
 	return Strings.of(NEXT_TEXT) % def.short if def != null else Strings.of(NEXT_MISFIRE_TEXT)
