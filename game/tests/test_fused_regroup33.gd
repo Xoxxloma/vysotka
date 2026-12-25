@@ -186,9 +186,9 @@ func test_the_hero_walks_up_to_every_spot_of_his() -> bool:
 	var seen := 0
 	for path: StringName in [RoomTemplates.PATH_STAIRS, RoomTemplates.PATH_VENT, RoomTemplates.PATH_FLATS]:
 		for id: StringName in RoomTemplates.tier_pool(path, 2):
-			for seed in 2:
-				var layout := RoomTemplates.make(id, seed == 1, null, seed)
-				Workshops.lay(layout, 3, seed, false)
+			for turn in 2:
+				var layout := RoomTemplates.make(id, turn == 1, null, turn)
+				Workshops.lay(layout, 3, turn, false)
 				var nav := RoomNav.new(layout, HERO_RADIUS)
 				var from := Vector3(layout.player_spawn.x, 0.0, layout.player_spawn.y)
 				var spots := fused.regroup.spots(layout)
@@ -199,7 +199,7 @@ func test_the_hero_walks_up_to_every_spot_of_his() -> bool:
 					var way := nav.find_path(from, Vector3(spot.x, 0.0, spot.y))
 					if way.is_empty() or Vector2(way[-1].x, way[-1].z).distance_to(spot) > near:
 						out.append(spot)
-				check(out.is_empty(), "§8т.7 %s seed %d: out of his reach %s" % [id, seed, out])
+				check(out.is_empty(), "§8т.7 %s seed %d: out of his reach %s" % [id, turn, out])
 	check(rooms >= 10 and seen >= 100, "control: %d rooms, %d spots" % [rooms, seen])
 	return true
 
