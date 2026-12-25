@@ -1,5 +1,4 @@
-## No machines on tier 3: its «Пневмопочта» rooms reuse tier 2's forms, yet lay no belts or presses, as its
-## own t3_* rooms; tier 2 keeps them.
+## No machines on tier 3: its «Пневмопочта» rooms (t3_*) lay no belts or presses; tier 2 keeps them.
 extends TestCase
 
 const SOURCE := &"test_t3_no_machines77"
@@ -57,7 +56,7 @@ func _vent_rooms(seed: int) -> Vector2i:
 		_director.run.room = index + 1
 		_director.start_room()
 		await physics_frames(2)
-		if not String(_arena.layout.id).begins_with(PlaceKit.T2_PREFIX):
+		if not String(_arena.layout.id).begins_with(RoomTemplates.tier_prefix(_director.run.level)):
 			continue
 		rooms += 1
 		machines += 1 if not (_arena.layout.belts.is_empty() and _arena.layout.presses.is_empty()) else 0
@@ -70,7 +69,7 @@ func test_tier_3_lays_no_machines() -> bool:
 	for seed: int in [7701, 7702]:
 		seen += await _vent_rooms(seed)
 	check_eq(_director.run.level, 3, "control: tier 3")
-	check(seen.x >= 4, "control: «Пневмопочта»'s rooms (tier 2's forms) looked at: %d" % seen.x)
+	check(seen.x >= 4, "control: «Пневмопочта»'s own rooms looked at: %d" % seen.x)
 	check_eq(seen.y, 0, "none with a belt or a press")
 	return true
 
