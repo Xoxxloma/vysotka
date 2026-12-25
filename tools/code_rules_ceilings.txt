@@ -1156,7 +1156,6 @@ gd-warning | game/tests/test_place_rooms.gd | 2 | game-developer | step 6
 gd-warning | game/tests/test_player.gd | 3 | game-developer | step 6
 gd-warning | game/tests/test_player_states.gd | 1 | game-developer | step 6
 gd-warning | game/tests/test_playtest_export.gd | 1 | game-developer | step 6
-gd-warning | game/tests/test_postal_rooms77.gd | 2 | game-developer | step 6
 gd-warning | game/tests/test_poster_look.gd | 8 | game-developer | step 6
 gd-warning | game/tests/test_posters53.gd | 3 | game-developer | step 6
 gd-warning | game/tests/test_prop_preload.gd | 2 | game-developer | step 6
