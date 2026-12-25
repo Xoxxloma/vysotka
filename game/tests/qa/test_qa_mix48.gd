@@ -559,7 +559,7 @@ static func _fight_by_rule(id: StringName) -> int:
 	if id == &"keys_flight":
 		return -1
 	# A warning and a boss's big blow at their class.
-	if _is_warning(id) or (is_equal_approx(_rule_target(id), BIG) and String(ENEMY.SOUNDS.get(id, ["", "", "", ""])[3]) == "bosses"):
+	if _is_warning(id) or (is_equal_approx(_rule_target(id), BIG) and ENEMY.SOUNDS.has(id) and ENEMY.SOUNDS[id][3] == ENEMY.BOSSES):
 		return 0
 	if not is_nan(_rule_target(id)) or name.begins_with("drum_"):
 		return 1

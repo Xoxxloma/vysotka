@@ -34,10 +34,22 @@ static func _heard(voice: AudioStreamPlayer3D, metres: float) -> float:
 	return minf(voice.volume_db + 20.0 * log(voice.unit_size / metres) / log(10.0), voice.max_db)
 
 
+## The last sound started: its own level (dB) and its voice.
+func _last_db(files: SfxPlayer) -> float:
+	var db: float = files.last_played()["db"]
+	return db
+
+
+func _last_voice(files: SfxPlayer) -> AudioStreamPlayer3D:
+	var index: int = files.last_played()["voice"]
+	return files.voice(index) as AudioStreamPlayer3D
+
+
 func _placed(files: SfxPlayer) -> Array[StringName]:
 	var out: Array[StringName] = []
 	for id: StringName in SfxPlayer.SOUNDS.keys() + SfxPlayer.ENEMY.SOUNDS.keys() + SfxPlayer.MORE.SOUNDS.keys():
-		if bool(SfxPlayer.entry(id)[3]) and not files.streams_of(id).is_empty():
+		var is_placed: bool = SfxPlayer.entry(id)[3]
+		if is_placed and not files.streams_of(id).is_empty():
 			out.append(id)
 	return out
 
@@ -55,7 +67,7 @@ func test_a_near_enemy_is_no_louder_than_its_level() -> bool:
 		if files.last_played().get("id", &"") != id:
 			loud.append("%s: not played" % id)
 			continue
-		var voice := files.voice(files.last_played()["voice"]) as AudioStreamPlayer3D
+		var voice := _last_voice(files)
 		var over := _heard(voice, 1.0) - files.heard_db(id)
 		if over > 0.01:
 			loud.append("%s +%.1f dB" % [id, over])
@@ -75,7 +87,8 @@ func test_the_crowd_within_its_voices_a_boss_apart() -> bool:
 	var ids := _placed(files)
 	var played: Array[StringName] = []
 	for id in ids:
-		if SfxPlayer.entry(id)[5] != SfxPlayer.ENEMY.BOSSES and SfxPlayer.ENEMY.priority_of(id, SfxPlayer.entry(id)[5]) < SfxPlayer.ENEMY.TOLD:
+		var group: StringName = SfxPlayer.entry(id)[5]
+		if group != SfxPlayer.ENEMY.BOSSES and SfxPlayer.ENEMY.priority_of(id, group) < SfxPlayer.ENEMY.TOLD:
 			files.play(id, Vector3(3.0, 0.0, 0.0))
 			played.append(id)
 	var sounding := 0
@@ -95,16 +108,16 @@ func test_the_same_sound_again_is_quieter() -> bool:
 	var heard: Array[float] = []
 	for i in 5:
 		check(files.play(&"break_wood", Vector3(2.0, 0.0, 0.0)), "control: played (%d)" % i)
-		heard.append(float(files.last_played()["db"]) - files.heard_db(&"break_wood"))
+		heard.append(_last_db(files) - files.heard_db(&"break_wood"))
 		await seconds(0.2)
 	for i in heard.size():
 		check_near(heard[i], maxf(each * i, most), "§13.4 the %d. in a row %.0f dB under" % [i + 1, -maxf(each * i, most)], 0.01)
 	await seconds(files.tune(&"audio/repeat_sec") + 0.1)
 	check(files.play(&"break_wood", Vector3(2.0, 0.0, 0.0)), "control: a pause, again")
-	check_near(float(files.last_played()["db"]), files.heard_db(&"break_wood"), "after a pause at its level", 0.01)
+	check_near(_last_db(files), files.heard_db(&"break_wood"), "after a pause at its level", 0.01)
 	for i in 3:
 		files.play(&"creep_hit", Vector3(2.0, 0.0, 0.0))
-		check_near(float(files.last_played()["db"]), files.heard_db(&"creep_hit"), "§13.4 a hit on the hero never quieter", 0.01)
+		check_near(_last_db(files), files.heard_db(&"creep_hit"), "§13.4 a hit on the hero never quieter", 0.01)
 		await seconds(0.2)
 	return true
 
@@ -129,7 +142,7 @@ func test_a_dense_crowd_s_sum_is_under_the_music() -> bool:
 			if not files.play(id, Vector3(metres, 0.0, 0.0)):
 				continue
 			played += 1
-			var voice := files.voice(files.last_played()["voice"]) as AudioStreamPlayer3D
+			var voice := _last_voice(files)
 			var loudness := float(table.TARGET[id]) - linear_to_db(files.level(id)) + _heard(voice, metres)
 			energy += pow(10.0, loudness / 10.0) * 0.4
 		await seconds(0.05)

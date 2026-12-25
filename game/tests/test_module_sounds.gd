@@ -44,7 +44,7 @@ func _heard(id: StringName) -> float:
 ## The loudness (RMS, dB) of `id`'s first file between `from` and `to` of its length.
 func _part_db(id: StringName, from: float, to: float) -> float:
 	var wav := AudioStreamWAV.load_from_file((_files.streams_of(id)[0] as AudioStream).resource_path)
-	var count := wav.data.size() / 2
+	var count := wav.data.size() >> 1
 	var first := int(count * from)
 	var last := int(count * to)
 	var sum := 0.0
