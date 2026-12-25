@@ -16,7 +16,6 @@ const DRESS_SEEDS: Array[int] = [1, 7]
 ## Draws sampled for the roles an elite may be.
 const ELITE_DRAWS := 64
 const ENEMIES_DIR := "res://enemies/"
-const POSTAL := preload("res://rooms/postal_rooms.gd")
 
 ## The room _compose() made last is a crowded one (TierComposer.crowded).
 var _crowd: bool = false
@@ -95,8 +94,7 @@ func test_plan() -> bool:
 
 
 ## RoomTemplates.make of every place of the tiers' pools (plain and mirrored) and of the tiers'
-## own rooms: size, doors, spawns, obstacles, kits, hazards, ways in; the tier 3 post's things
-## (PostalRooms.lay) and tier 2's machines (Workshops.lay) on the rooms that take them.
+## own rooms: size, doors, spawns, obstacles, kits, hazards, ways in; tier 2's machines (Workshops.lay) on the rooms that take them.
 func test_layout() -> bool:
 	var lines := PackedStringArray()
 	for id in _layout_ids():
@@ -107,10 +105,6 @@ func test_layout() -> bool:
 				var key := "%s/%s/s%d" % [id, "m" if mirrored else "n", dress]
 				var layout := RoomTemplates.make(id, mirrored, AssemblyPicks.new(), dress, dress == DRESS_SEEDS[-1])
 				_layout_lines(key, layout, lines)
-				if POSTAL.ROOMS.has(id):
-					var post := RoomTemplates.make(id, mirrored, AssemblyPicks.new(), dress)
-					lines.append("%s post laid=%d" % [key, POSTAL.lay(post)])
-					_kit_lines(key + " post", post, lines)
 				if String(id).begins_with(PlaceKit.T2_PREFIX):
 					var shop := RoomTemplates.make(id, mirrored, AssemblyPicks.new(), dress)
 					lines.append("%s machines %s" % [key, _val(Workshops.lay(shop, 3, hash([dress, id, &"machines"]), true))])

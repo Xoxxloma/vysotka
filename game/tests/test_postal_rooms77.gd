@@ -1,164 +1,25 @@
-## Tier 3's «Пневмопочта» rooms (tier 2's forms t2_cable_tunnel, t2_vent_box, t2_tech_floor) and its reception hold
-## the post's things in place of some workshop kits by the walls; tier 2's rooms keep theirs. Each is a cover that
-## breaks, keeps the ways (a touch or 2.5 m), and a wall unit shows the camera its face, never its back.
+## The post's things of tier 3's halls (tier3.md §3.12): the reception's parcel locker, the models of the pneumatic post.
+## The way behind the walls - test_service_ways.
 extends TestCase
 
-const SOURCE := &"test_postal_rooms77"
-const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
-const POSTAL := ["bureau_capsules", "bureau_sorter", "bureau_cart", "bureau_locker"]
-const WALL_UNITS := ["bureau_capsules", "bureau_sorter", "bureau_locker"]
-## What each room of the path holds on tier 3.
-const WANTED: Dictionary = {
-	&"t2_cable_tunnel": ["bureau_capsules", "bureau_cart"],
-	&"t2_vent_box": ["bureau_sorter"],
-	&"t2_tech_floor": ["bureau_capsules", "bureau_cart", "bureau_locker"],
-}
-const HeroStub := preload("res://tests/stubs/hero_stub.gd")
-
-var _director: RunDirector
-var _arena: Arena
-
-
-func cleanup() -> void:
-	Tuning.remove_modifiers(SOURCE)
-	Tiers.clear_numbers()
-	super()
-
-
-func _knob(key: StringName, value: float) -> void:
-	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
-
-
-## A director with stub enemies, `tiers` tiers and the roof, the run begun on tier `start`.
-func _build(start: int, tiers: int = 3) -> void:
-	for pair: Array in [[&"run/tiers", float(tiers)], [&"run/roof", 1.0], [&"run/start_tier", float(start)],
-			[&"wave/spawn_telegraph", 0.0], [&"decree/force", 0.0], [&"t3/chief", 0.0]]:
-		_knob(pair[0], pair[1])
-	_arena = Arena.new()
-	add_node(_arena)
-	var stub := HeroStub.new(100000.0)
-	add_node(stub)
-	var waves := WaveDirector.new()
-	add_node(waves)
-	_director = RunDirector.new()
-	add_node(_director)
-	var scenes: Dictionary[StringName, PackedScene] = {}
-	for role: StringName in [Roles.CREEP, Roles.BRUTE, Roles.SUPPORT, Roles.SHOOTER, Roles.JUMPER, Roles.KAMIKAZE,
-			Roles.SHOCK, Roles.LOADER, Roles.WELDER, Roles.INSPECTOR, Roles.FIXER, Roles.FUSED]:
-		scenes[role] = StubEnemy.make_scene(role, String(role))
-	_director.setup(_arena, stub, waves, scenes)
-
-
-## The postal kits of `layout`: obstacle index -> kit name.
-static func _postal(layout: RoomLayout) -> Dictionary:
-	var out := {}
-	for index in layout.obstacles.size():
-		var kind := String(layout.obstacle_kind(index)).trim_prefix("kit:")
-		if POSTAL.has(kind):
-			out[index] = kind
-	return out
-
-
-## Room `id` of the vents' path started by the director as the first fighting room of the
-## tier (the path's other places used up, either version), `mirrored` or not.
-func _start(id: StringName, mirrored: bool) -> RoomLayout:
-	var plan: TierPlan = _director.plan()
-	for index in plan.size():
-		if not Tiers.FIGHTING.has(plan.type_of(index + 1)):
-			continue
-		_director.run.path = Tiers.VENT
-		var used := {}
-		for other: StringName in RoomTemplates.tier_pool(Tiers.VENT, _director.run.level):
-			used[TierPlan.room_key(other, not mirrored)] = true
-			if other != id:
-				used[TierPlan.room_key(other, mirrored)] = true
-		_director.run.tier_used = used
-		_director.run.room = index + 1
-		_director.start_room()
-		await physics_frames(2)
-		return _arena.layout
-	return null
-
-
-## As Assemblies keeps the ways: obstacle `index` of `layout` a touch or a full way off every other
-## solid and wall.
-static func _keeps_ways(layout: RoomLayout, index: int) -> bool:
-	var solids := Assemblies.solids_of(layout)
-	solids.remove_at(index)
-	return Assemblies.keeps_the_ways(layout.obstacles[index], layout, solids)
-
-
-func test_tier_3_s_vent_rooms_hold_the_post_s_things() -> bool:
-	_build(3)
-	_director.begin(7761)
-	await physics_frames(3)
-	check_eq(_director.run.level, 3, "control: tier 3")
-	for id: StringName in WANTED:
-		for mirrored: bool in [false, true]:
-			var layout: RoomLayout = await _start(id, mirrored)
-			check_eq(layout.id, StringName(String(id) + (AssemblyPicks.MIRRORED if mirrored else "")), "control: the room started")
-			var held := _postal(layout)
-			var names: Array = held.values()
-			for name: String in WANTED[id]:
-				check(names.has(name), "%s%s holds %s (it holds %s)" % [id, " mirrored" if mirrored else "", name, names])
-			for index: int in held:
-				var name: String = held[index]
-				var what := "%s%s: %s" % [id, " mirrored" if mirrored else "", name]
-				check_eq(layout.obstacle_break(index), RoomLayout.BREAK_COVER, what + " breaks as a cover")
-				check(_keeps_ways(layout, index), what + " keeps the ways (R-55) at %s" % layout.obstacles[index])
-				var yaw := deg_to_rad(layout.obstacle_yaw(index))
-				if WALL_UNITS.has(name):
-					check(cos(yaw) > -0.5, what + " faces the camera (south or a side), yaw %.0f" % layout.obstacle_yaw(index))
-				var holder := _arena.get_node_or_null("Geometry/%s/Obstacle%d" % [RoomKit.LOOK_NAME, index])
-				var drawn := holder != null and holder.get_child_count() > 0 and holder.get_child(0) is Kit
-				check(drawn, what + " is drawn as its kit")
-	return true
-
-
-func test_tier_2_s_vent_rooms_keep_the_workshop() -> bool:
-	_build(2)
-	_director.begin(7762)
-	await physics_frames(3)
-	check_eq(_director.run.level, 2, "control: tier 2")
-	for id: StringName in WANTED:
-		var layout: RoomLayout = await _start(id, false)
-		check_eq(layout.id, id, "control: the room started")
-		check(_postal(layout).is_empty(), "%s on tier 2 holds nothing of the post's: %s" % [id, _postal(layout).values()])
-	return true
-
-
-## The post is tier 3's: tier 4's «Изнанка» walks the same forms (Tiers.def(4).pools)
-## and holds none of its things - the workshop kits by its walls stay.
-func test_tier_4_s_backstage_holds_nothing_of_the_post_s() -> bool:
-	_build(4, 4)
-	_director.begin(7764)
-	await physics_frames(3)
-	check_eq(_director.run.level, 4, "control: tier 4")
-	check(not _director.on_roof(), "control: not the roof")
-	for id: StringName in WANTED:
-		for mirrored: bool in [false, true]:
-			var layout: RoomLayout = await _start(id, mirrored)
-			var what := "%s%s on tier 4" % [id, " mirrored" if mirrored else ""]
-			check_eq(layout.id, StringName(String(id) + (AssemblyPicks.MIRRORED if mirrored else "")), "control: the room started")
-			check(_postal(layout).is_empty(), what + " holds nothing of the post's: %s" % [_postal(layout).values()])
-			var workshop := 0
-			for index: int in layout.obstacles.size():
-				var kind := String(layout.obstacle_kind(index))
-				workshop += 1 if kind.begins_with("kit:") and not POSTAL.has(kind.trim_prefix("kit:")) else 0
-			check(workshop > 0, what + " keeps its workshop kits")
-	return true
+const LOCKER := &"kit:bureau_locker"
 
 
 func test_the_reception_has_a_parcel_locker_by_a_wall() -> bool:
 	var layout := RoomTemplates.make(&"t3_reception")
-	var held := _postal(layout)
-	check_eq(held.values(), ["bureau_locker"], "the reception's postal thing: the parcel locker")
-	for index: int in held:
+	var held: Array[int] = []
+	for index in layout.obstacles.size():
+		if layout.obstacle_kind(index) == LOCKER:
+			held.append(index)
+	check_eq(held.size(), 1, "the reception's postal thing: the parcel locker")
+	for index in held:
 		var rect := layout.obstacles[index]
 		var half := layout.size * 0.5
 		var off_wall := minf(minf(rect.position.x + half.x, half.x - rect.end.x), minf(rect.position.y + half.y, half.y - rect.end.y))
 		check(off_wall < 0.01, "flush with a wall (%.2f m off)" % off_wall)
-		check(_keeps_ways(layout, index), "keeps the ways (R-55) at %s" % rect)
+		var solids := Assemblies.solids_of(layout)
+		solids.remove_at(index)
+		check(Assemblies.keeps_the_ways(rect, layout, solids), "keeps the ways (R-55) at %s" % rect)
 		check_eq(layout.obstacle_break(index), RoomLayout.BREAK_COVER, "breaks as the tier's furniture")
 	return true
 

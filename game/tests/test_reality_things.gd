@@ -3,7 +3,6 @@
 extends TestCase
 
 const THINGS := preload("res://rooms/reality_things.gd")
-const POSTAL_ROOMS := preload("res://rooms/postal_rooms.gd")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
@@ -235,13 +234,10 @@ func test_the_run_lays_it() -> bool:
 # --- helpers -----------------------------------------------------------------------------------
 
 
-## Room `id` of tier `tier` laid as the run lays it: its assemblies, tier 2's machines, tier 3's post.
+## Room `id` of tier `tier` laid as the run lays it: its assemblies, tier 2's machines.
 func _room(tier: int, id: StringName, mirrored: bool) -> RoomLayout:
 	var layout := RoomTemplates.make(id, mirrored, null, hash([id, mirrored]))
-	var def := Tiers.def(tier)
-	if def.postal:
-		POSTAL_ROOMS.lay(layout)
-	if def.machines:
+	if Tiers.def(tier).machines:
 		Workshops.lay(layout, 1, hash([id, mirrored]), false)
 	return layout
 

@@ -230,6 +230,9 @@ static func ambience_of(layout: RoomLayout) -> Array[StringName]:
 		out.append(&"amb_vent_loop")
 	elif tier_2:
 		out.append(&"amb_workshops_loop")
+	elif layout.path == Tiers.VENT:
+		# The ways behind the walls over the workshops: the tubes' air, the palace's fans.
+		out.append(&"amb_vent_loop")
 	elif layout.id == Lobby.ID or layout.id == Stairway.ID or layout.path == Tiers.STAIRS:
 		out.append(&"amb_stairwell_loop")
 	elif layout.path == Tiers.FLATS:

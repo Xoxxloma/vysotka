@@ -589,7 +589,6 @@ gd-warning | game/rooms/palace/palace_stand_ins.gd | 2 | game-developer | step 4
 gd-warning | game/rooms/palace/stage_trap.gd | 2 | game-developer | step 4
 gd-warning | game/rooms/palace_rooms.gd | 4 | game-developer | step 4
 gd-warning | game/rooms/place_rooms.gd | 8 | game-developer | step 4
-gd-warning | game/rooms/postal_rooms.gd | 10 | game-developer | step 4
 gd-warning | game/rooms/prop_scale.gd | 2 | game-developer | step 4
 gd-warning | game/rooms/room_mounts.gd | 19 | game-developer | step 4
 gd-warning | game/rooms/room_nav.gd | 2 | game-developer | step 4
@@ -1688,7 +1687,6 @@ private | game/rooms/machine_press.gd | 3 | game-developer | step 4
 private | game/rooms/palace/chandelier_look.gd | 1 | game-developer | step 4
 private | game/rooms/palace/fly_batten.gd | 1 | game-developer | step 4
 private | game/rooms/palace/footlights.gd | 1 | game-developer | step 4
-private | game/rooms/postal_rooms.gd | 3 | game-developer | step 4
 private | game/rooms/wall_dress.gd | 9 | game-developer | step 4
 private | game/rooms/zone_room.gd | 1 | game-developer | step 4
 private | game/run/decrees/capital.gd | 1 | game-developer | step 3

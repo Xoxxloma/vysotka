@@ -37,9 +37,12 @@ func cleanup() -> void:
 	super()
 
 
+## The halls' places: not those of a path with a dress of its own (TierDef.path_dress: test_service_ways).
 func _places() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for path: StringName in Tiers.def(3).pools:
+		if Tiers.def(3).path_dress.has(path):
+			continue
 		for id: StringName in RoomTemplates.tier_pool(path, 3):
 			if String(id).begins_with(RoomTemplates.tier_prefix(3)):
 				out.append(id)

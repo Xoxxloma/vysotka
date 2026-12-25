@@ -28,7 +28,6 @@ const ALARM := preload("res://run/alarm.gd")
 ## «Сцепка»'s look, warmed with the room (engineering §7).
 const COUPLING_LOOK := preload("res://drum/coupling_look.gd")
 ## Tier 3's «Пневмопочта» rooms take the post's things.
-const POSTAL_ROOMS := preload("res://rooms/postal_rooms.gd")
 ## The things of the real world the rooms take after the third breakthrough.
 const REALITY_THINGS := preload("res://rooms/reality_things.gd")
 const RoomsPort := preload("res://run/director/rooms_port.gd")
@@ -263,7 +262,7 @@ func start_tier_room() -> void:
 	var pick := _pick_place(type, rng, def, _decree_places(slot), boss)
 	if boss != null:
 		boss.on_entered()
-	var layout := _lay_out(slot, pick, def)
+	var layout := _lay_out(slot, pick)
 	var roles := _room_roles(slot, type, layout, def)
 	_lay_reality(type, layout, def)
 	_build_room(layout)
@@ -356,14 +355,12 @@ func _fits_pair(item: Dictionary) -> bool:
 
 
 ## The room's layout from its place: its assemblies by the run's picks and the room's seed (§8д.3-4),
-## its ways on, the post's things, its neon by the run's path and seed (§8д.12).
-func _lay_out(slot: Dictionary, pick: Dictionary, def: TierDef) -> RoomLayout:
+## its ways on, its neon by the run's path and seed (§8д.12).
+func _lay_out(slot: Dictionary, pick: Dictionary) -> RoomLayout:
 	var run := port.live.run
 	var layout := RoomTemplates.make(pick["template"], pick["mirrored"], run.assembly_picks, hash([run.run_seed, run.level, run.room, &"assemblies"]), fork_spread())
 	if not ChiefRoom.is_chief(slot): PlaceKit.lay_fight_kits(layout)
 	EventRoom.ways_on(layout, bool(slot["fork_after"]))  # §8яр.1: a second way on only before a fork.
-	# Tier 3's «Пневмопочта» alone (TierDef.postal): tier 4's «Изнанка» walks the same t2_* forms without the post.
-	if def.postal: POSTAL_ROOMS.lay(layout)
 	layout.path = run.path
 	layout.dress_seed = hash([run.run_seed, run.level, run.room, &"neon"])
 	return layout
@@ -379,8 +376,7 @@ func _room_roles(slot: Dictionary, type: StringName, layout: RoomLayout, def: Ti
 		return {}
 	var ordinal := fighting_ordinal()
 	# §8с.13: the sure pair from the second machine room on, till one is laid.
-	# Tier 2 alone lays machines (TierDef.machines): tier 3's «Пневмопочта» rooms (tier 2's
-	# forms, t2_*) lay as its own (t3_*, Workshops.lay).
+	# Tier 2 alone lays machines (TierDef.machines).
 	var laid := Workshops.lay(layout, ordinal, hash([run.run_seed, run.level, run.room, &"machines"]), ordinal >= 3 and not run.pair_laid) if def.machines else {}
 	if laid.get("pair", false):
 		run.pair_laid = true

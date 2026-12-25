@@ -3,7 +3,6 @@
 ## every tier's pools plain and mirrored, rest and residents' rooms, the easter's door opened.
 extends TestCase
 
-const POSTAL_ROOMS := preload("res://rooms/postal_rooms.gd")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
 ## The hero's half-width (Player's capsule 0.4 and a margin) - the floor before a door
 ## is free for a body of it, the route found for it.
@@ -94,9 +93,7 @@ func test_every_door_place_of_every_room_is_free_and_reached() -> bool:
 					continue
 				for spread: bool in [false, true]:
 					var layout := RoomTemplates.make(id, mirrored, null, 90 + tier, spread)
-					if tier >= 3:
-						POSTAL_ROOMS.lay(layout)  # as the director lays tier 3's post.
-					elif tier == 2:
+					if tier == 2:
 						Workshops.lay(layout, 3 if spread else 1, 90, spread)  # §8с.5: its machines.
 					if layout.doors.size() < 2:
 						continue

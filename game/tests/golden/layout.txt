@@ -1001,8 +1001,6 @@ t2_cable_tunnel/m/s1 obstacle 07 [(1.590,3.200) (1.820,1.300)] kit:charge_post b
 t2_cable_tunnel/m/s1 obstacle 08 [(-4.975,-0.845) (1.950,1.690)] kit:store_crates break=cover
 t2_cable_tunnel/m/s1 obstacle 09 [(10.525,-0.845) (1.950,1.690)] kit:scrap_pile break=cover
 t2_cable_tunnel/m/s1 panels=[(13.000,4.500)] pipes=[(-6.000,-4.500)] barrels=[] gas=[]
-t2_cable_tunnel/m/s1 post laid=2
-t2_cable_tunnel/m/s1 post spare_junk=[] taken_tube=-1
 t2_cable_tunnel/m/s1 shaft=[(-11.000,-4.500) (3.000,3.000)] pit= hatches=[] drops=[]
 t2_cable_tunnel/m/s1 spare_junk=[] taken_tube=-1
 t2_cable_tunnel/m/s1 spawn=(15.500,0.000) enemy_spawns=[(4.000,-1.500) (-3.000,2.000) (-8.000,1.500) (-12.000,-0.500) (8.000,1.500) (-15.000,2.500)]
@@ -1025,8 +1023,6 @@ t2_cable_tunnel/m/s7 obstacle 07 [(1.590,3.200) (1.820,1.300)] kit:charge_post b
 t2_cable_tunnel/m/s7 obstacle 08 [(-4.975,-0.845) (1.950,1.690)] kit:store_crates break=cover
 t2_cable_tunnel/m/s7 obstacle 09 [(10.525,-0.845) (1.950,1.690)] kit:scrap_pile break=cover
 t2_cable_tunnel/m/s7 panels=[(13.000,4.500)] pipes=[(-6.000,-4.500)] barrels=[] gas=[]
-t2_cable_tunnel/m/s7 post laid=2
-t2_cable_tunnel/m/s7 post spare_junk=[] taken_tube=-1
 t2_cable_tunnel/m/s7 shaft=[(-11.000,-4.500) (3.000,3.000)] pit= hatches=[] drops=[]
 t2_cable_tunnel/m/s7 spare_junk=[] taken_tube=-1
 t2_cable_tunnel/m/s7 spawn=(15.500,0.000) enemy_spawns=[(4.000,-1.500) (-3.000,2.000) (-8.000,1.500) (-12.000,-0.500) (8.000,1.500) (-15.000,2.500)]
@@ -1049,8 +1045,6 @@ t2_cable_tunnel/n/s1 obstacle 07 [(-3.410,3.200) (1.820,1.300)] kit:charge_post 
 t2_cable_tunnel/n/s1 obstacle 08 [(3.025,-0.845) (1.950,1.690)] kit:store_crates break=cover
 t2_cable_tunnel/n/s1 obstacle 09 [(-12.475,-0.845) (1.950,1.690)] kit:scrap_pile break=cover
 t2_cable_tunnel/n/s1 panels=[(-13.000,4.500)] pipes=[(6.000,-4.500)] barrels=[] gas=[]
-t2_cable_tunnel/n/s1 post laid=2
-t2_cable_tunnel/n/s1 post spare_junk=[] taken_tube=-1
 t2_cable_tunnel/n/s1 shaft=[(8.000,-4.500) (3.000,3.000)] pit= hatches=[] drops=[]
 t2_cable_tunnel/n/s1 spare_junk=[] taken_tube=-1
 t2_cable_tunnel/n/s1 spawn=(-15.500,0.000) enemy_spawns=[(-4.000,-1.500) (3.000,2.000) (8.000,1.500) (12.000,-0.500) (-8.000,1.500) (15.000,2.500)]
@@ -1073,8 +1067,6 @@ t2_cable_tunnel/n/s7 obstacle 07 [(-3.410,3.200) (1.820,1.300)] kit:charge_post 
 t2_cable_tunnel/n/s7 obstacle 08 [(3.025,-0.845) (1.950,1.690)] kit:store_crates break=cover
 t2_cable_tunnel/n/s7 obstacle 09 [(-12.475,-0.845) (1.950,1.690)] kit:scrap_pile break=cover
 t2_cable_tunnel/n/s7 panels=[(-13.000,4.500)] pipes=[(6.000,-4.500)] barrels=[] gas=[]
-t2_cable_tunnel/n/s7 post laid=2
-t2_cable_tunnel/n/s7 post spare_junk=[] taken_tube=-1
 t2_cable_tunnel/n/s7 shaft=[(8.000,-4.500) (3.000,3.000)] pit= hatches=[] drops=[]
 t2_cable_tunnel/n/s7 spare_junk=[] taken_tube=-1
 t2_cable_tunnel/n/s7 spawn=(-15.500,0.000) enemy_spawns=[(-4.000,-1.500) (3.000,2.000) (8.000,1.500) (12.000,-0.500) (-8.000,1.500) (15.000,2.500)]
@@ -1986,8 +1978,6 @@ t2_tech_floor/m/s1 obstacle 07 [(7.960,-9.000) (5.590,3.120)] kit:boiler_room br
 t2_tech_floor/m/s1 obstacle 08 [(7.520,0.500) (3.380,2.860)] kit:scrap_bay break=cover
 t2_tech_floor/m/s1 obstacle 09 [(1.920,7.960) (2.080,1.040)] kit:junk break=cover
 t2_tech_floor/m/s1 panels=[(-14.000,1.800)] pipes=[(14.000,-7.500)] barrels=[(6.500,6.000)] gas=[]
-t2_tech_floor/m/s1 post laid=3
-t2_tech_floor/m/s1 post spare_junk=[{at=(2.960,8.480) yaw=-180.000} {at=(-3.040,8.480) yaw=-180.000}] taken_tube=-1
 t2_tech_floor/m/s1 shaft=[(-12.000,-9.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t2_tech_floor/m/s1 spare_junk=[{at=(2.960,8.480) yaw=-180.000} {at=(-3.040,8.480) yaw=-180.000}] taken_tube=-1
 t2_tech_floor/m/s1 spawn=(0.000,7.500) enemy_spawns=[(6.600,-6.800) (-3.000,-7.500) (8.000,-2.500) (-8.500,-2.500) (12.500,4.600) (-9.500,2.000)]
@@ -2012,8 +2002,6 @@ t2_tech_floor/m/s7 obstacle 07 [(7.960,-9.000) (5.590,3.120)] kit:boiler_room br
 t2_tech_floor/m/s7 obstacle 08 [(6.400,0.500) (3.380,2.860)] kit:scrap_bay break=cover
 t2_tech_floor/m/s7 obstacle 09 [(1.920,7.960) (2.080,1.040)] kit:junk break=cover
 t2_tech_floor/m/s7 panels=[(-14.000,1.800)] pipes=[(14.000,-7.500)] barrels=[(6.500,6.000)] gas=[]
-t2_tech_floor/m/s7 post laid=3
-t2_tech_floor/m/s7 post spare_junk=[{at=(2.960,8.480) yaw=-180.000} {at=(-3.040,8.480) yaw=-180.000}] taken_tube=-1
 t2_tech_floor/m/s7 shaft=[(-12.000,-9.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t2_tech_floor/m/s7 spare_junk=[{at=(2.960,8.480) yaw=-180.000} {at=(-3.040,8.480) yaw=-180.000}] taken_tube=-1
 t2_tech_floor/m/s7 spawn=(0.000,7.500) enemy_spawns=[(6.600,-6.800) (-3.000,-7.500) (8.000,-2.500) (-8.500,-2.500) (12.500,4.600) (-9.500,2.000)]
@@ -2038,8 +2026,6 @@ t2_tech_floor/n/s1 obstacle 07 [(-13.540,-9.000) (5.590,3.120)] kit:boiler_room 
 t2_tech_floor/n/s1 obstacle 08 [(-9.780,0.500) (3.380,2.860)] kit:scrap_bay break=cover
 t2_tech_floor/n/s1 obstacle 09 [(-4.000,7.960) (2.080,1.040)] kit:junk break=cover
 t2_tech_floor/n/s1 panels=[(14.000,1.800)] pipes=[(-14.000,-7.500)] barrels=[(-6.500,6.000)] gas=[]
-t2_tech_floor/n/s1 post laid=3
-t2_tech_floor/n/s1 post spare_junk=[{at=(-2.960,8.480) yaw=180.000} {at=(3.040,8.480) yaw=180.000}] taken_tube=-1
 t2_tech_floor/n/s1 shaft=[(9.000,-9.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t2_tech_floor/n/s1 spare_junk=[{at=(-2.960,8.480) yaw=180.000} {at=(3.040,8.480) yaw=180.000}] taken_tube=-1
 t2_tech_floor/n/s1 spawn=(0.000,7.500) enemy_spawns=[(-6.600,-6.800) (3.000,-7.500) (-8.000,-2.500) (8.500,-2.500) (-12.500,4.600) (9.500,2.000)]
@@ -2064,8 +2050,6 @@ t2_tech_floor/n/s7 obstacle 07 [(-13.540,-9.000) (5.590,3.120)] kit:boiler_room 
 t2_tech_floor/n/s7 obstacle 08 [(-10.900,0.500) (3.380,2.860)] kit:scrap_bay break=cover
 t2_tech_floor/n/s7 obstacle 09 [(-4.000,7.960) (2.080,1.040)] kit:junk break=cover
 t2_tech_floor/n/s7 panels=[(14.000,1.800)] pipes=[(-14.000,-7.500)] barrels=[(-6.500,6.000)] gas=[]
-t2_tech_floor/n/s7 post laid=3
-t2_tech_floor/n/s7 post spare_junk=[{at=(-2.960,8.480) yaw=180.000} {at=(3.040,8.480) yaw=180.000}] taken_tube=-1
 t2_tech_floor/n/s7 shaft=[(9.000,-9.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t2_tech_floor/n/s7 spare_junk=[{at=(-2.960,8.480) yaw=180.000} {at=(3.040,8.480) yaw=180.000}] taken_tube=-1
 t2_tech_floor/n/s7 spawn=(0.000,7.500) enemy_spawns=[(-6.600,-6.800) (3.000,-7.500) (-8.000,-2.500) (8.500,-2.500) (-12.500,4.600) (9.500,2.000)]
@@ -2089,9 +2073,6 @@ t2_vent_box/m/s1 obstacle 06 [(-13.000,6.100) (5.590,3.900)] kit:scrap_yard brea
 t2_vent_box/m/s1 obstacle 07 [(10.140,-3.300) (2.860,3.380)] kit:scrap_bay break=cover
 t2_vent_box/m/s1 obstacle 08 [(6.360,-5.640) (2.080,1.040)] kit:junk break=cover
 t2_vent_box/m/s1 panels=[(-13.000,-5.000)] pipes=[] barrels=[(-7.000,1.500)] gas=[]
-t2_vent_box/m/s1 post kit 00 {name=scrap_yard obstacle=6 place=0 rect=[(-13.000,6.100) (5.590,3.900)] theme=scrapyard variant=0 yaw=0.000}
-t2_vent_box/m/s1 post laid=1
-t2_vent_box/m/s1 post spare_junk=[{at=(7.400,-5.120) yaw=-180.000} {at=(-11.960,-0.680) yaw=0.000}] taken_tube=-1
 t2_vent_box/m/s1 shaft=[(-11.000,-10.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t2_vent_box/m/s1 spare_junk=[{at=(7.400,-5.120) yaw=-180.000} {at=(-11.960,-0.680) yaw=0.000}] taken_tube=-1
 t2_vent_box/m/s1 spawn=(0.000,8.000) enemy_spawns=[(9.500,-7.500) (0.000,-6.500) (-10.000,-4.500) (8.500,0.500) (-9.500,2.000) (4.000,1.000)]
@@ -2115,9 +2096,6 @@ t2_vent_box/m/s7 obstacle 06 [(-12.990,6.100) (5.590,3.900)] kit:scrap_yard brea
 t2_vent_box/m/s7 obstacle 07 [(10.140,-3.300) (2.860,3.380)] kit:scrap_bay break=cover
 t2_vent_box/m/s7 obstacle 08 [(6.360,-5.640) (2.080,1.040)] kit:junk break=cover
 t2_vent_box/m/s7 panels=[(-13.000,-5.000)] pipes=[] barrels=[(-7.000,1.500)] gas=[]
-t2_vent_box/m/s7 post kit 00 {name=scrap_yard obstacle=6 place=0 rect=[(-12.990,6.100) (5.590,3.900)] theme=scrapyard variant=2 yaw=0.000}
-t2_vent_box/m/s7 post laid=1
-t2_vent_box/m/s7 post spare_junk=[{at=(7.400,-5.120) yaw=-180.000} {at=(-11.960,-0.680) yaw=0.000}] taken_tube=-1
 t2_vent_box/m/s7 shaft=[(-11.000,-10.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t2_vent_box/m/s7 spare_junk=[{at=(7.400,-5.120) yaw=-180.000} {at=(-11.960,-0.680) yaw=0.000}] taken_tube=-1
 t2_vent_box/m/s7 spawn=(0.000,8.000) enemy_spawns=[(9.500,-7.500) (0.000,-6.500) (-10.000,-4.500) (8.500,0.500) (-9.500,2.000) (4.000,1.000)]
@@ -2141,9 +2119,6 @@ t2_vent_box/n/s1 obstacle 06 [(7.400,6.100) (5.590,3.900)] kit:scrap_yard break=
 t2_vent_box/n/s1 obstacle 07 [(-13.000,-3.300) (2.860,3.380)] kit:scrap_bay break=cover
 t2_vent_box/n/s1 obstacle 08 [(-8.440,-5.640) (2.080,1.040)] kit:junk break=cover
 t2_vent_box/n/s1 panels=[(13.000,-5.000)] pipes=[] barrels=[(7.000,1.500)] gas=[]
-t2_vent_box/n/s1 post kit 00 {name=scrap_yard obstacle=6 place=0 rect=[(7.400,6.100) (5.590,3.900)] theme=scrapyard variant=0 yaw=0.000}
-t2_vent_box/n/s1 post laid=1
-t2_vent_box/n/s1 post spare_junk=[{at=(-7.400,-5.120) yaw=180.000} {at=(11.960,-0.680) yaw=0.000}] taken_tube=-1
 t2_vent_box/n/s1 shaft=[(8.000,-10.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t2_vent_box/n/s1 spare_junk=[{at=(-7.400,-5.120) yaw=180.000} {at=(11.960,-0.680) yaw=0.000}] taken_tube=-1
 t2_vent_box/n/s1 spawn=(0.000,8.000) enemy_spawns=[(-9.500,-7.500) (0.000,-6.500) (10.000,-4.500) (-8.500,0.500) (9.500,2.000) (-4.000,1.000)]
@@ -2167,9 +2142,6 @@ t2_vent_box/n/s7 obstacle 06 [(7.410,6.100) (5.590,3.900)] kit:scrap_yard break=
 t2_vent_box/n/s7 obstacle 07 [(-13.000,-3.300) (2.860,3.380)] kit:scrap_bay break=cover
 t2_vent_box/n/s7 obstacle 08 [(-8.440,-5.640) (2.080,1.040)] kit:junk break=cover
 t2_vent_box/n/s7 panels=[(13.000,-5.000)] pipes=[] barrels=[(7.000,1.500)] gas=[]
-t2_vent_box/n/s7 post kit 00 {name=scrap_yard obstacle=6 place=0 rect=[(7.410,6.100) (5.590,3.900)] theme=scrapyard variant=2 yaw=0.000}
-t2_vent_box/n/s7 post laid=1
-t2_vent_box/n/s7 post spare_junk=[{at=(-7.400,-5.120) yaw=180.000} {at=(11.960,-0.680) yaw=0.000}] taken_tube=-1
 t2_vent_box/n/s7 shaft=[(8.000,-10.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t2_vent_box/n/s7 spare_junk=[{at=(-7.400,-5.120) yaw=180.000} {at=(11.960,-0.680) yaw=0.000}] taken_tube=-1
 t2_vent_box/n/s7 spawn=(0.000,8.000) enemy_spawns=[(-9.500,-7.500) (0.000,-6.500) (10.000,-4.500) (-8.500,0.500) (9.500,2.000) (-4.000,1.000)]
@@ -2281,6 +2253,78 @@ t3_archive/n/s7 panels=[(-10.600,-9.000)] pipes=[(9.000,9.000)] barrels=[(11.200
 t3_archive/n/s7 shaft=[(6.500,-9.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t3_archive/n/s7 spare_junk=[] taken_tube=-1
 t3_archive/n/s7 spawn=(0.000,7.600) enemy_spawns=[(-7.650,-3.000) (7.650,2.000) (-11.350,3.000) (11.350,-3.000) (-3.000,0.000) (3.000,-7.400)]
+t3_cable_tunnel/m/s1 belts=[] presses=[]
+t3_cable_tunnel/m/s1 doors=[(-17.000,0.000) (-17.000,-3.500) (-2.000,-4.500)] side_doors=[]
+t3_cable_tunnel/m/s1 entries=[(0.500,-4.500) (-5.000,4.500) (-12.000,4.500) (9.000,4.500) (-11.800,-4.500)] kinds=[vent vent breach breach vent]
+t3_cable_tunnel/m/s1 id=t3_cable_tunnel_mirrored size=(34.000,9.000) surface=concrete exit=grate railings=0 neon=0 themes=[boiler charging scrapyard] ways_at_once=0
+t3_cable_tunnel/m/s1 obstacle 00 [(13.000,-4.500) (1.200,1.200)] pillar break=bearing
+t3_cable_tunnel/m/s1 obstacle 01 [(13.000,3.300) (1.200,1.200)] pillar break=bearing
+t3_cable_tunnel/m/s1 obstacle 02 [(3.900,-4.500) (1.200,1.200)] pillar break=bearing
+t3_cable_tunnel/m/s1 obstacle 03 [(3.900,3.300) (1.200,1.200)] pillar break=bearing
+t3_cable_tunnel/m/s1 obstacle 04 [(-7.750,-4.500) (1.200,1.200)] pillar break=bearing
+t3_cable_tunnel/m/s1 obstacle 05 [(-7.750,3.300) (1.200,1.200)] pillar break=bearing
+t3_cable_tunnel/m/s1 obstacle 06 [(5.590,-4.500) (1.820,1.300)] kit:post_rack break=bearing
+t3_cable_tunnel/m/s1 obstacle 07 [(1.590,3.200) (1.820,1.300)] kit:post_cart break=bearing
+t3_cable_tunnel/m/s1 obstacle 08 [(-4.975,-0.845) (1.950,1.690)] kit:post_parcels break=cover
+t3_cable_tunnel/m/s1 obstacle 09 [(10.525,-0.845) (1.950,1.690)] kit:post_dock break=cover
+t3_cable_tunnel/m/s1 panels=[(13.000,4.500)] pipes=[(-6.000,-4.500)] barrels=[] gas=[]
+t3_cable_tunnel/m/s1 shaft=[(-11.000,-4.500) (3.000,3.000)] pit= hatches=[] drops=[]
+t3_cable_tunnel/m/s1 spare_junk=[] taken_tube=-1
+t3_cable_tunnel/m/s1 spawn=(15.500,0.000) enemy_spawns=[(4.000,-1.500) (-3.000,2.000) (-8.000,1.500) (-12.000,-0.500) (8.000,1.500) (-15.000,2.500)]
+t3_cable_tunnel/m/s7 belts=[] presses=[]
+t3_cable_tunnel/m/s7 doors=[(-17.000,0.000) (-17.000,-3.500) (-2.000,-4.500)] side_doors=[]
+t3_cable_tunnel/m/s7 entries=[(0.500,-4.500) (-5.000,4.500) (-12.000,4.500) (9.000,4.500) (-11.800,-4.500)] kinds=[vent vent breach breach vent]
+t3_cable_tunnel/m/s7 id=t3_cable_tunnel_mirrored size=(34.000,9.000) surface=concrete exit=grate railings=0 neon=0 themes=[boiler charging scrapyard] ways_at_once=0
+t3_cable_tunnel/m/s7 obstacle 00 [(13.000,-4.500) (1.200,1.200)] pillar break=bearing
+t3_cable_tunnel/m/s7 obstacle 01 [(13.000,3.300) (1.200,1.200)] pillar break=bearing
+t3_cable_tunnel/m/s7 obstacle 02 [(3.900,-4.500) (1.200,1.200)] pillar break=bearing
+t3_cable_tunnel/m/s7 obstacle 03 [(3.900,3.300) (1.200,1.200)] pillar break=bearing
+t3_cable_tunnel/m/s7 obstacle 04 [(-7.750,-4.500) (1.200,1.200)] pillar break=bearing
+t3_cable_tunnel/m/s7 obstacle 05 [(-7.750,3.300) (1.200,1.200)] pillar break=bearing
+t3_cable_tunnel/m/s7 obstacle 06 [(5.590,-4.500) (1.820,1.300)] kit:post_rack break=bearing
+t3_cable_tunnel/m/s7 obstacle 07 [(1.590,3.200) (1.820,1.300)] kit:post_cart break=bearing
+t3_cable_tunnel/m/s7 obstacle 08 [(-4.975,-0.845) (1.950,1.690)] kit:post_parcels break=cover
+t3_cable_tunnel/m/s7 obstacle 09 [(10.525,-0.845) (1.950,1.690)] kit:post_dock break=cover
+t3_cable_tunnel/m/s7 panels=[(13.000,4.500)] pipes=[(-6.000,-4.500)] barrels=[] gas=[]
+t3_cable_tunnel/m/s7 shaft=[(-11.000,-4.500) (3.000,3.000)] pit= hatches=[] drops=[]
+t3_cable_tunnel/m/s7 spare_junk=[] taken_tube=-1
+t3_cable_tunnel/m/s7 spawn=(15.500,0.000) enemy_spawns=[(4.000,-1.500) (-3.000,2.000) (-8.000,1.500) (-12.000,-0.500) (8.000,1.500) (-15.000,2.500)]
+t3_cable_tunnel/n/s1 belts=[] presses=[]
+t3_cable_tunnel/n/s1 doors=[(17.000,0.000) (17.000,-3.500) (2.000,-4.500)] side_doors=[]
+t3_cable_tunnel/n/s1 entries=[(-0.500,-4.500) (5.000,4.500) (12.000,4.500) (-9.000,4.500) (11.800,-4.500)] kinds=[vent vent breach breach vent]
+t3_cable_tunnel/n/s1 id=t3_cable_tunnel size=(34.000,9.000) surface=concrete exit=grate railings=0 neon=0 themes=[boiler charging scrapyard] ways_at_once=0
+t3_cable_tunnel/n/s1 obstacle 00 [(-14.200,-4.500) (1.200,1.200)] pillar break=bearing
+t3_cable_tunnel/n/s1 obstacle 01 [(-14.200,3.300) (1.200,1.200)] pillar break=bearing
+t3_cable_tunnel/n/s1 obstacle 02 [(-5.100,-4.500) (1.200,1.200)] pillar break=bearing
+t3_cable_tunnel/n/s1 obstacle 03 [(-5.100,3.300) (1.200,1.200)] pillar break=bearing
+t3_cable_tunnel/n/s1 obstacle 04 [(6.550,-4.500) (1.200,1.200)] pillar break=bearing
+t3_cable_tunnel/n/s1 obstacle 05 [(6.550,3.300) (1.200,1.200)] pillar break=bearing
+t3_cable_tunnel/n/s1 obstacle 06 [(-7.410,-4.500) (1.820,1.300)] kit:post_rack break=bearing
+t3_cable_tunnel/n/s1 obstacle 07 [(-3.410,3.200) (1.820,1.300)] kit:post_cart break=bearing
+t3_cable_tunnel/n/s1 obstacle 08 [(3.025,-0.845) (1.950,1.690)] kit:post_parcels break=cover
+t3_cable_tunnel/n/s1 obstacle 09 [(-12.475,-0.845) (1.950,1.690)] kit:post_dock break=cover
+t3_cable_tunnel/n/s1 panels=[(-13.000,4.500)] pipes=[(6.000,-4.500)] barrels=[] gas=[]
+t3_cable_tunnel/n/s1 shaft=[(8.000,-4.500) (3.000,3.000)] pit= hatches=[] drops=[]
+t3_cable_tunnel/n/s1 spare_junk=[] taken_tube=-1
+t3_cable_tunnel/n/s1 spawn=(-15.500,0.000) enemy_spawns=[(-4.000,-1.500) (3.000,2.000) (8.000,1.500) (12.000,-0.500) (-8.000,1.500) (15.000,2.500)]
+t3_cable_tunnel/n/s7 belts=[] presses=[]
+t3_cable_tunnel/n/s7 doors=[(17.000,0.000) (17.000,-3.500) (2.000,-4.500)] side_doors=[]
+t3_cable_tunnel/n/s7 entries=[(-0.500,-4.500) (5.000,4.500) (12.000,4.500) (-9.000,4.500) (11.800,-4.500)] kinds=[vent vent breach breach vent]
+t3_cable_tunnel/n/s7 id=t3_cable_tunnel size=(34.000,9.000) surface=concrete exit=grate railings=0 neon=0 themes=[boiler charging scrapyard] ways_at_once=0
+t3_cable_tunnel/n/s7 obstacle 00 [(-14.200,-4.500) (1.200,1.200)] pillar break=bearing
+t3_cable_tunnel/n/s7 obstacle 01 [(-14.200,3.300) (1.200,1.200)] pillar break=bearing
+t3_cable_tunnel/n/s7 obstacle 02 [(-5.100,-4.500) (1.200,1.200)] pillar break=bearing
+t3_cable_tunnel/n/s7 obstacle 03 [(-5.100,3.300) (1.200,1.200)] pillar break=bearing
+t3_cable_tunnel/n/s7 obstacle 04 [(6.550,-4.500) (1.200,1.200)] pillar break=bearing
+t3_cable_tunnel/n/s7 obstacle 05 [(6.550,3.300) (1.200,1.200)] pillar break=bearing
+t3_cable_tunnel/n/s7 obstacle 06 [(-7.410,-4.500) (1.820,1.300)] kit:post_rack break=bearing
+t3_cable_tunnel/n/s7 obstacle 07 [(-3.410,3.200) (1.820,1.300)] kit:post_cart break=bearing
+t3_cable_tunnel/n/s7 obstacle 08 [(3.025,-0.845) (1.950,1.690)] kit:post_parcels break=cover
+t3_cable_tunnel/n/s7 obstacle 09 [(-12.475,-0.845) (1.950,1.690)] kit:post_dock break=cover
+t3_cable_tunnel/n/s7 panels=[(-13.000,4.500)] pipes=[(6.000,-4.500)] barrels=[] gas=[]
+t3_cable_tunnel/n/s7 shaft=[(8.000,-4.500) (3.000,3.000)] pit= hatches=[] drops=[]
+t3_cable_tunnel/n/s7 spare_junk=[] taken_tube=-1
+t3_cable_tunnel/n/s7 spawn=(-15.500,0.000) enemy_spawns=[(-4.000,-1.500) (3.000,2.000) (8.000,1.500) (12.000,-0.500) (-8.000,1.500) (15.000,2.500)]
 t3_corridor_l/m/s1 belts=[] presses=[]
 t3_corridor_l/m/s1 doors=[(0.000,-12.000) (3.500,-12.000) (12.500,-12.000)] side_doors=[(15.000,-10.000)]
 t3_corridor_l/m/s1 entries=[(15.000,6.000) (7.000,2.500) (6.500,-12.000) (-15.000,-7.000)] kinds=[door door vent door]
@@ -2689,6 +2733,162 @@ t3_reception/n/s7 panels=[(-12.000,-6.400)] pipes=[(12.000,1.600)] barrels=[(-6.
 t3_reception/n/s7 shaft=[(6.500,-8.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t3_reception/n/s7 spare_junk=[] taken_tube=-1
 t3_reception/n/s7 spawn=(0.000,6.600) enemy_spawns=[(-2.000,-5.500) (2.500,-6.000) (-10.500,-2.000) (10.500,-2.000) (-10.000,3.000) (9.500,3.500)]
+t3_tech_floor/m/s1 belts=[] presses=[]
+t3_tech_floor/m/s1 doors=[(0.000,-9.000) (3.500,-9.000) (-3.500,-9.000)] side_doors=[]
+t3_tech_floor/m/s1 entries=[(6.200,-9.000) (0.000,0.600) (14.000,2.500) (-14.000,-2.500)] kinds=[vent vent breach breach]
+t3_tech_floor/m/s1 id=t3_tech_floor_mirrored size=(28.000,18.000) surface=concrete exit=grate railings=0 neon=0 themes=[boiler charging scrapyard] ways_at_once=0
+t3_tech_floor/m/s1 kit 00 {name=post_exchange obstacle=7 place=0 rect=[(7.960,-9.000) (5.590,3.120)] theme=boiler variant=1 yaw=0.000}
+t3_tech_floor/m/s1 kit 01 {name=post_sorter obstacle=8 place=1 rect=[(7.520,0.500) (3.380,2.860)] theme=scrapyard variant=1 yaw=0.000}
+t3_tech_floor/m/s1 obstacle 00 [(3.500,-5.500) (10.500,1.000)] mains break=bearing
+t3_tech_floor/m/s1 obstacle 01 [(-6.000,-5.500) (6.000,1.000)] mains break=bearing
+t3_tech_floor/m/s1 obstacle 02 [(5.000,-0.500) (6.500,1.000)] mains break=bearing
+t3_tech_floor/m/s1 obstacle 03 [(-11.500,-0.500) (6.500,1.000)] mains break=bearing
+t3_tech_floor/m/s1 obstacle 04 [(-14.000,4.000) (8.000,1.000)] mains break=bearing
+t3_tech_floor/m/s1 obstacle 05 [(-1.400,-0.600) (2.800,1.200)] duct break=bearing
+t3_tech_floor/m/s1 obstacle 06 [(8.850,7.050) (1.300,1.950)] kit:post_operator break=bearing
+t3_tech_floor/m/s1 obstacle 07 [(7.960,-9.000) (5.590,3.120)] kit:post_exchange break=bearing
+t3_tech_floor/m/s1 obstacle 08 [(7.520,0.500) (3.380,2.860)] kit:post_sorter break=cover
+t3_tech_floor/m/s1 obstacle 09 [(1.920,7.960) (2.080,1.040)] kit:post_tray break=cover
+t3_tech_floor/m/s1 panels=[(-14.000,1.800)] pipes=[(14.000,-7.500)] barrels=[(6.500,6.000)] gas=[]
+t3_tech_floor/m/s1 shaft=[(-12.000,-9.000) (3.000,3.000)] pit= hatches=[] drops=[]
+t3_tech_floor/m/s1 spare_junk=[{at=(2.960,8.480) yaw=-180.000} {at=(-3.040,8.480) yaw=-180.000}] taken_tube=-1
+t3_tech_floor/m/s1 spawn=(0.000,7.500) enemy_spawns=[(6.600,-6.800) (-3.000,-7.500) (8.000,-2.500) (-8.500,-2.500) (12.500,4.600) (-9.500,2.000)]
+t3_tech_floor/m/s7 belts=[] presses=[]
+t3_tech_floor/m/s7 doors=[(0.000,-9.000) (3.500,-9.000) (-3.500,-9.000)] side_doors=[]
+t3_tech_floor/m/s7 entries=[(6.200,-9.000) (0.000,0.600) (14.000,2.500) (-14.000,-2.500)] kinds=[vent vent breach breach]
+t3_tech_floor/m/s7 id=t3_tech_floor_mirrored size=(28.000,18.000) surface=concrete exit=grate railings=0 neon=0 themes=[boiler charging scrapyard] ways_at_once=0
+t3_tech_floor/m/s7 kit 00 {name=post_exchange obstacle=7 place=0 rect=[(7.960,-9.000) (5.590,3.120)] theme=boiler variant=1 yaw=0.000}
+t3_tech_floor/m/s7 kit 01 {name=post_sorter obstacle=8 place=1 rect=[(6.400,0.500) (3.380,2.860)] theme=scrapyard variant=0 yaw=0.000}
+t3_tech_floor/m/s7 obstacle 00 [(3.500,-5.500) (10.500,1.000)] mains break=bearing
+t3_tech_floor/m/s7 obstacle 01 [(-6.000,-5.500) (6.000,1.000)] mains break=bearing
+t3_tech_floor/m/s7 obstacle 02 [(5.000,-0.500) (6.500,1.000)] mains break=bearing
+t3_tech_floor/m/s7 obstacle 03 [(-11.500,-0.500) (6.500,1.000)] mains break=bearing
+t3_tech_floor/m/s7 obstacle 04 [(-14.000,4.000) (8.000,1.000)] mains break=bearing
+t3_tech_floor/m/s7 obstacle 05 [(-1.400,-0.600) (2.800,1.200)] duct break=bearing
+t3_tech_floor/m/s7 obstacle 06 [(8.850,7.050) (1.300,1.950)] kit:post_operator break=bearing
+t3_tech_floor/m/s7 obstacle 07 [(7.960,-9.000) (5.590,3.120)] kit:post_exchange break=bearing
+t3_tech_floor/m/s7 obstacle 08 [(6.400,0.500) (3.380,2.860)] kit:post_sorter break=cover
+t3_tech_floor/m/s7 obstacle 09 [(1.920,7.960) (2.080,1.040)] kit:post_tray break=cover
+t3_tech_floor/m/s7 panels=[(-14.000,1.800)] pipes=[(14.000,-7.500)] barrels=[(6.500,6.000)] gas=[]
+t3_tech_floor/m/s7 shaft=[(-12.000,-9.000) (3.000,3.000)] pit= hatches=[] drops=[]
+t3_tech_floor/m/s7 spare_junk=[{at=(2.960,8.480) yaw=-180.000} {at=(-3.040,8.480) yaw=-180.000}] taken_tube=-1
+t3_tech_floor/m/s7 spawn=(0.000,7.500) enemy_spawns=[(6.600,-6.800) (-3.000,-7.500) (8.000,-2.500) (-8.500,-2.500) (12.500,4.600) (-9.500,2.000)]
+t3_tech_floor/n/s1 belts=[] presses=[]
+t3_tech_floor/n/s1 doors=[(0.000,-9.000) (-3.500,-9.000) (3.500,-9.000)] side_doors=[]
+t3_tech_floor/n/s1 entries=[(-6.200,-9.000) (0.000,0.600) (-14.000,2.500) (14.000,-2.500)] kinds=[vent vent breach breach]
+t3_tech_floor/n/s1 id=t3_tech_floor size=(28.000,18.000) surface=concrete exit=grate railings=0 neon=0 themes=[boiler charging scrapyard] ways_at_once=0
+t3_tech_floor/n/s1 kit 00 {name=post_exchange obstacle=7 place=0 rect=[(-13.540,-9.000) (5.590,3.120)] theme=boiler variant=1 yaw=0.000}
+t3_tech_floor/n/s1 kit 01 {name=post_sorter obstacle=8 place=1 rect=[(-9.780,0.500) (3.380,2.860)] theme=scrapyard variant=1 yaw=0.000}
+t3_tech_floor/n/s1 obstacle 00 [(-14.000,-5.500) (10.500,1.000)] mains break=bearing
+t3_tech_floor/n/s1 obstacle 01 [(0.000,-5.500) (6.000,1.000)] mains break=bearing
+t3_tech_floor/n/s1 obstacle 02 [(-11.500,-0.500) (6.500,1.000)] mains break=bearing
+t3_tech_floor/n/s1 obstacle 03 [(5.000,-0.500) (6.500,1.000)] mains break=bearing
+t3_tech_floor/n/s1 obstacle 04 [(6.000,4.000) (8.000,1.000)] mains break=bearing
+t3_tech_floor/n/s1 obstacle 05 [(-1.400,-0.600) (2.800,1.200)] duct break=bearing
+t3_tech_floor/n/s1 obstacle 06 [(-10.150,7.050) (1.300,1.950)] kit:post_operator break=bearing
+t3_tech_floor/n/s1 obstacle 07 [(-13.540,-9.000) (5.590,3.120)] kit:post_exchange break=bearing
+t3_tech_floor/n/s1 obstacle 08 [(-9.780,0.500) (3.380,2.860)] kit:post_sorter break=cover
+t3_tech_floor/n/s1 obstacle 09 [(-4.000,7.960) (2.080,1.040)] kit:post_tray break=cover
+t3_tech_floor/n/s1 panels=[(14.000,1.800)] pipes=[(-14.000,-7.500)] barrels=[(-6.500,6.000)] gas=[]
+t3_tech_floor/n/s1 shaft=[(9.000,-9.000) (3.000,3.000)] pit= hatches=[] drops=[]
+t3_tech_floor/n/s1 spare_junk=[{at=(-2.960,8.480) yaw=180.000} {at=(3.040,8.480) yaw=180.000}] taken_tube=-1
+t3_tech_floor/n/s1 spawn=(0.000,7.500) enemy_spawns=[(-6.600,-6.800) (3.000,-7.500) (-8.000,-2.500) (8.500,-2.500) (-12.500,4.600) (9.500,2.000)]
+t3_tech_floor/n/s7 belts=[] presses=[]
+t3_tech_floor/n/s7 doors=[(0.000,-9.000) (-3.500,-9.000) (3.500,-9.000)] side_doors=[]
+t3_tech_floor/n/s7 entries=[(-6.200,-9.000) (0.000,0.600) (-14.000,2.500) (14.000,-2.500)] kinds=[vent vent breach breach]
+t3_tech_floor/n/s7 id=t3_tech_floor size=(28.000,18.000) surface=concrete exit=grate railings=0 neon=0 themes=[boiler charging scrapyard] ways_at_once=0
+t3_tech_floor/n/s7 kit 00 {name=post_exchange obstacle=7 place=0 rect=[(-13.540,-9.000) (5.590,3.120)] theme=boiler variant=1 yaw=0.000}
+t3_tech_floor/n/s7 kit 01 {name=post_sorter obstacle=8 place=1 rect=[(-10.900,0.500) (3.380,2.860)] theme=scrapyard variant=0 yaw=0.000}
+t3_tech_floor/n/s7 obstacle 00 [(-14.000,-5.500) (10.500,1.000)] mains break=bearing
+t3_tech_floor/n/s7 obstacle 01 [(0.000,-5.500) (6.000,1.000)] mains break=bearing
+t3_tech_floor/n/s7 obstacle 02 [(-11.500,-0.500) (6.500,1.000)] mains break=bearing
+t3_tech_floor/n/s7 obstacle 03 [(5.000,-0.500) (6.500,1.000)] mains break=bearing
+t3_tech_floor/n/s7 obstacle 04 [(6.000,4.000) (8.000,1.000)] mains break=bearing
+t3_tech_floor/n/s7 obstacle 05 [(-1.400,-0.600) (2.800,1.200)] duct break=bearing
+t3_tech_floor/n/s7 obstacle 06 [(-10.150,7.050) (1.300,1.950)] kit:post_operator break=bearing
+t3_tech_floor/n/s7 obstacle 07 [(-13.540,-9.000) (5.590,3.120)] kit:post_exchange break=bearing
+t3_tech_floor/n/s7 obstacle 08 [(-10.900,0.500) (3.380,2.860)] kit:post_sorter break=cover
+t3_tech_floor/n/s7 obstacle 09 [(-4.000,7.960) (2.080,1.040)] kit:post_tray break=cover
+t3_tech_floor/n/s7 panels=[(14.000,1.800)] pipes=[(-14.000,-7.500)] barrels=[(-6.500,6.000)] gas=[]
+t3_tech_floor/n/s7 shaft=[(9.000,-9.000) (3.000,3.000)] pit= hatches=[] drops=[]
+t3_tech_floor/n/s7 spare_junk=[{at=(-2.960,8.480) yaw=180.000} {at=(3.040,8.480) yaw=180.000}] taken_tube=-1
+t3_tech_floor/n/s7 spawn=(0.000,7.500) enemy_spawns=[(-6.600,-6.800) (3.000,-7.500) (-8.000,-2.500) (8.500,-2.500) (-12.500,4.600) (9.500,2.000)]
+t3_vent_box/m/s1 belts=[] presses=[]
+t3_vent_box/m/s1 doors=[(0.000,-10.000) (3.500,-10.000) (-3.500,-10.000)] side_doors=[]
+t3_vent_box/m/s1 entries=[(9.500,-10.000) (9.500,-3.400) (-8.500,-1.200) (13.000,6.500) (-13.000,4.500)] kinds=[vent vent vent breach breach]
+t3_vent_box/m/s1 id=t3_vent_box_mirrored size=(26.000,20.000) surface=concrete exit=grate railings=0 neon=0 themes=[boiler charging scrapyard] ways_at_once=0
+t3_vent_box/m/s1 kit 00 {name=post_station obstacle=6 place=0 rect=[(-13.000,6.100) (5.590,3.900)] theme=scrapyard variant=0 yaw=0.000}
+t3_vent_box/m/s1 kit 01 {name=post_sorter obstacle=7 place=1 rect=[(10.140,-3.300) (2.860,3.380)] theme=scrapyard variant=2 yaw=90.000}
+t3_vent_box/m/s1 obstacle 00 [(5.600,-4.600) (7.400,1.200)] duct break=bearing
+t3_vent_box/m/s1 obstacle 01 [(-2.000,-4.600) (4.000,2.800)] duct break=bearing
+t3_vent_box/m/s1 obstacle 02 [(-13.000,-2.400) (7.400,1.200)] duct break=bearing
+t3_vent_box/m/s1 obstacle 03 [(7.000,2.600) (6.000,1.200)] duct break=bearing
+t3_vent_box/m/s1 obstacle 04 [(3.600,4.700) (1.200,1.200)] pillar break=bearing
+t3_vent_box/m/s1 obstacle 05 [(-4.800,4.700) (1.200,1.200)] pillar break=bearing
+t3_vent_box/m/s1 obstacle 06 [(-13.000,6.100) (5.590,3.900)] kit:post_station break=bearing
+t3_vent_box/m/s1 obstacle 07 [(10.140,-3.300) (2.860,3.380)] kit:post_sorter break=cover
+t3_vent_box/m/s1 obstacle 08 [(6.360,-5.640) (2.080,1.040)] kit:post_tray break=cover
+t3_vent_box/m/s1 panels=[(-13.000,-5.000)] pipes=[] barrels=[(-7.000,1.500)] gas=[]
+t3_vent_box/m/s1 shaft=[(-11.000,-10.000) (3.000,3.000)] pit= hatches=[] drops=[]
+t3_vent_box/m/s1 spare_junk=[{at=(7.400,-5.120) yaw=-180.000} {at=(-11.960,-0.680) yaw=0.000}] taken_tube=-1
+t3_vent_box/m/s1 spawn=(0.000,8.000) enemy_spawns=[(9.500,-7.500) (0.000,-6.500) (-10.000,-4.500) (8.500,0.500) (-9.500,2.000) (4.000,1.000)]
+t3_vent_box/m/s7 belts=[] presses=[]
+t3_vent_box/m/s7 doors=[(0.000,-10.000) (3.500,-10.000) (-3.500,-10.000)] side_doors=[]
+t3_vent_box/m/s7 entries=[(9.500,-10.000) (9.500,-3.400) (-8.500,-1.200) (13.000,6.500) (-13.000,4.500)] kinds=[vent vent vent breach breach]
+t3_vent_box/m/s7 id=t3_vent_box_mirrored size=(26.000,20.000) surface=concrete exit=grate railings=0 neon=0 themes=[boiler charging scrapyard] ways_at_once=0
+t3_vent_box/m/s7 kit 00 {name=post_station obstacle=6 place=0 rect=[(-12.990,6.100) (5.590,3.900)] theme=scrapyard variant=2 yaw=0.000}
+t3_vent_box/m/s7 kit 01 {name=post_sorter obstacle=7 place=1 rect=[(10.140,-3.300) (2.860,3.380)] theme=scrapyard variant=0 yaw=90.000}
+t3_vent_box/m/s7 obstacle 00 [(5.600,-4.600) (7.400,1.200)] duct break=bearing
+t3_vent_box/m/s7 obstacle 01 [(-2.000,-4.600) (4.000,2.800)] duct break=bearing
+t3_vent_box/m/s7 obstacle 02 [(-13.000,-2.400) (7.400,1.200)] duct break=bearing
+t3_vent_box/m/s7 obstacle 03 [(7.000,2.600) (6.000,1.200)] duct break=bearing
+t3_vent_box/m/s7 obstacle 04 [(3.600,4.700) (1.200,1.200)] pillar break=bearing
+t3_vent_box/m/s7 obstacle 05 [(-4.800,4.700) (1.200,1.200)] pillar break=bearing
+t3_vent_box/m/s7 obstacle 06 [(-12.990,6.100) (5.590,3.900)] kit:post_station break=bearing
+t3_vent_box/m/s7 obstacle 07 [(10.140,-3.300) (2.860,3.380)] kit:post_sorter break=cover
+t3_vent_box/m/s7 obstacle 08 [(6.360,-5.640) (2.080,1.040)] kit:post_tray break=cover
+t3_vent_box/m/s7 panels=[(-13.000,-5.000)] pipes=[] barrels=[(-7.000,1.500)] gas=[]
+t3_vent_box/m/s7 shaft=[(-11.000,-10.000) (3.000,3.000)] pit= hatches=[] drops=[]
+t3_vent_box/m/s7 spare_junk=[{at=(7.400,-5.120) yaw=-180.000} {at=(-11.960,-0.680) yaw=0.000}] taken_tube=-1
+t3_vent_box/m/s7 spawn=(0.000,8.000) enemy_spawns=[(9.500,-7.500) (0.000,-6.500) (-10.000,-4.500) (8.500,0.500) (-9.500,2.000) (4.000,1.000)]
+t3_vent_box/n/s1 belts=[] presses=[]
+t3_vent_box/n/s1 doors=[(0.000,-10.000) (-3.500,-10.000) (3.500,-10.000)] side_doors=[]
+t3_vent_box/n/s1 entries=[(-9.500,-10.000) (-9.500,-3.400) (8.500,-1.200) (-13.000,6.500) (13.000,4.500)] kinds=[vent vent vent breach breach]
+t3_vent_box/n/s1 id=t3_vent_box size=(26.000,20.000) surface=concrete exit=grate railings=0 neon=0 themes=[boiler charging scrapyard] ways_at_once=0
+t3_vent_box/n/s1 kit 00 {name=post_station obstacle=6 place=0 rect=[(7.400,6.100) (5.590,3.900)] theme=scrapyard variant=0 yaw=0.000}
+t3_vent_box/n/s1 kit 01 {name=post_sorter obstacle=7 place=1 rect=[(-13.000,-3.300) (2.860,3.380)] theme=scrapyard variant=2 yaw=-90.000}
+t3_vent_box/n/s1 obstacle 00 [(-13.000,-4.600) (7.400,1.200)] duct break=bearing
+t3_vent_box/n/s1 obstacle 01 [(-2.000,-4.600) (4.000,2.800)] duct break=bearing
+t3_vent_box/n/s1 obstacle 02 [(5.600,-2.400) (7.400,1.200)] duct break=bearing
+t3_vent_box/n/s1 obstacle 03 [(-13.000,2.600) (6.000,1.200)] duct break=bearing
+t3_vent_box/n/s1 obstacle 04 [(-4.800,4.700) (1.200,1.200)] pillar break=bearing
+t3_vent_box/n/s1 obstacle 05 [(3.600,4.700) (1.200,1.200)] pillar break=bearing
+t3_vent_box/n/s1 obstacle 06 [(7.400,6.100) (5.590,3.900)] kit:post_station break=bearing
+t3_vent_box/n/s1 obstacle 07 [(-13.000,-3.300) (2.860,3.380)] kit:post_sorter break=cover
+t3_vent_box/n/s1 obstacle 08 [(-8.440,-5.640) (2.080,1.040)] kit:post_tray break=cover
+t3_vent_box/n/s1 panels=[(13.000,-5.000)] pipes=[] barrels=[(7.000,1.500)] gas=[]
+t3_vent_box/n/s1 shaft=[(8.000,-10.000) (3.000,3.000)] pit= hatches=[] drops=[]
+t3_vent_box/n/s1 spare_junk=[{at=(-7.400,-5.120) yaw=180.000} {at=(11.960,-0.680) yaw=0.000}] taken_tube=-1
+t3_vent_box/n/s1 spawn=(0.000,8.000) enemy_spawns=[(-9.500,-7.500) (0.000,-6.500) (10.000,-4.500) (-8.500,0.500) (9.500,2.000) (-4.000,1.000)]
+t3_vent_box/n/s7 belts=[] presses=[]
+t3_vent_box/n/s7 doors=[(0.000,-10.000) (-3.500,-10.000) (3.500,-10.000)] side_doors=[]
+t3_vent_box/n/s7 entries=[(-9.500,-10.000) (-9.500,-3.400) (8.500,-1.200) (-13.000,6.500) (13.000,4.500)] kinds=[vent vent vent breach breach]
+t3_vent_box/n/s7 id=t3_vent_box size=(26.000,20.000) surface=concrete exit=grate railings=0 neon=0 themes=[boiler charging scrapyard] ways_at_once=0
+t3_vent_box/n/s7 kit 00 {name=post_station obstacle=6 place=0 rect=[(7.410,6.100) (5.590,3.900)] theme=scrapyard variant=2 yaw=0.000}
+t3_vent_box/n/s7 kit 01 {name=post_sorter obstacle=7 place=1 rect=[(-13.000,-3.300) (2.860,3.380)] theme=scrapyard variant=0 yaw=-90.000}
+t3_vent_box/n/s7 obstacle 00 [(-13.000,-4.600) (7.400,1.200)] duct break=bearing
+t3_vent_box/n/s7 obstacle 01 [(-2.000,-4.600) (4.000,2.800)] duct break=bearing
+t3_vent_box/n/s7 obstacle 02 [(5.600,-2.400) (7.400,1.200)] duct break=bearing
+t3_vent_box/n/s7 obstacle 03 [(-13.000,2.600) (6.000,1.200)] duct break=bearing
+t3_vent_box/n/s7 obstacle 04 [(-4.800,4.700) (1.200,1.200)] pillar break=bearing
+t3_vent_box/n/s7 obstacle 05 [(3.600,4.700) (1.200,1.200)] pillar break=bearing
+t3_vent_box/n/s7 obstacle 06 [(7.410,6.100) (5.590,3.900)] kit:post_station break=bearing
+t3_vent_box/n/s7 obstacle 07 [(-13.000,-3.300) (2.860,3.380)] kit:post_sorter break=cover
+t3_vent_box/n/s7 obstacle 08 [(-8.440,-5.640) (2.080,1.040)] kit:post_tray break=cover
+t3_vent_box/n/s7 panels=[(13.000,-5.000)] pipes=[] barrels=[(7.000,1.500)] gas=[]
+t3_vent_box/n/s7 shaft=[(8.000,-10.000) (3.000,3.000)] pit= hatches=[] drops=[]
+t3_vent_box/n/s7 spare_junk=[{at=(-7.400,-5.120) yaw=180.000} {at=(11.960,-0.680) yaw=0.000}] taken_tube=-1
+t3_vent_box/n/s7 spawn=(0.000,8.000) enemy_spawns=[(-9.500,-7.500) (0.000,-6.500) (10.000,-4.500) (-8.500,0.500) (9.500,2.000) (-4.000,1.000)]
 t4_auditorium/m/s1 belts=[] presses=[]
 t4_auditorium/m/s1 doors=[(14.000,-4.500) (-14.000,-4.500) (14.000,8.000)] side_doors=[]
 t4_auditorium/m/s1 entries=[(11.500,-10.000) (14.000,1.750) (-14.000,1.750) (8.000,10.000) (-8.000,10.000)] kinds=[door door door door door]
@@ -2945,6 +3145,78 @@ t4_boss_stage/n/s7 panels=[] pipes=[] barrels=[] gas=[]
 t4_boss_stage/n/s7 shaft=[(0.000,0.000) (0.000,0.000)] pit= hatches=[] drops=[]
 t4_boss_stage/n/s7 spare_junk=[] taken_tube=-1
 t4_boss_stage/n/s7 spawn=(0.000,7.200) enemy_spawns=[(0.000,-5.000)]
+t4_cable_tunnel/m/s1 belts=[] presses=[]
+t4_cable_tunnel/m/s1 doors=[(-17.000,0.000) (-17.000,-3.500) (-2.000,-4.500)] side_doors=[]
+t4_cable_tunnel/m/s1 entries=[(0.500,-4.500) (-5.000,4.500) (-12.000,4.500) (9.000,4.500) (-11.800,-4.500)] kinds=[vent vent breach breach vent]
+t4_cable_tunnel/m/s1 id=t4_cable_tunnel_mirrored size=(34.000,9.000) surface=concrete exit=grate railings=0 neon=0 themes=[boiler charging scrapyard] ways_at_once=0
+t4_cable_tunnel/m/s1 obstacle 00 [(13.000,-4.500) (1.200,1.200)] pillar break=bearing
+t4_cable_tunnel/m/s1 obstacle 01 [(13.000,3.300) (1.200,1.200)] pillar break=bearing
+t4_cable_tunnel/m/s1 obstacle 02 [(3.900,-4.500) (1.200,1.200)] pillar break=bearing
+t4_cable_tunnel/m/s1 obstacle 03 [(3.900,3.300) (1.200,1.200)] pillar break=bearing
+t4_cable_tunnel/m/s1 obstacle 04 [(-7.750,-4.500) (1.200,1.200)] pillar break=bearing
+t4_cable_tunnel/m/s1 obstacle 05 [(-7.750,3.300) (1.200,1.200)] pillar break=bearing
+t4_cable_tunnel/m/s1 obstacle 06 [(5.590,-4.500) (1.820,1.300)] kit:backstage_weights break=bearing
+t4_cable_tunnel/m/s1 obstacle 07 [(1.590,3.200) (1.820,1.300)] kit:backstage_cases break=bearing
+t4_cable_tunnel/m/s1 obstacle 08 [(-4.975,-0.845) (1.950,1.690)] kit:backstage_flats break=cover
+t4_cable_tunnel/m/s1 obstacle 09 [(10.525,-0.845) (1.950,1.690)] kit:backstage_projector break=cover
+t4_cable_tunnel/m/s1 panels=[(13.000,4.500)] pipes=[(-6.000,-4.500)] barrels=[] gas=[]
+t4_cable_tunnel/m/s1 shaft=[(-11.000,-4.500) (3.000,3.000)] pit= hatches=[] drops=[]
+t4_cable_tunnel/m/s1 spare_junk=[] taken_tube=-1
+t4_cable_tunnel/m/s1 spawn=(15.500,0.000) enemy_spawns=[(4.000,-1.500) (-3.000,2.000) (-8.000,1.500) (-12.000,-0.500) (8.000,1.500) (-15.000,2.500)]
+t4_cable_tunnel/m/s7 belts=[] presses=[]
+t4_cable_tunnel/m/s7 doors=[(-17.000,0.000) (-17.000,-3.500) (-2.000,-4.500)] side_doors=[]
+t4_cable_tunnel/m/s7 entries=[(0.500,-4.500) (-5.000,4.500) (-12.000,4.500) (9.000,4.500) (-11.800,-4.500)] kinds=[vent vent breach breach vent]
+t4_cable_tunnel/m/s7 id=t4_cable_tunnel_mirrored size=(34.000,9.000) surface=concrete exit=grate railings=0 neon=0 themes=[boiler charging scrapyard] ways_at_once=0
+t4_cable_tunnel/m/s7 obstacle 00 [(13.000,-4.500) (1.200,1.200)] pillar break=bearing
+t4_cable_tunnel/m/s7 obstacle 01 [(13.000,3.300) (1.200,1.200)] pillar break=bearing
+t4_cable_tunnel/m/s7 obstacle 02 [(3.900,-4.500) (1.200,1.200)] pillar break=bearing
+t4_cable_tunnel/m/s7 obstacle 03 [(3.900,3.300) (1.200,1.200)] pillar break=bearing
+t4_cable_tunnel/m/s7 obstacle 04 [(-7.750,-4.500) (1.200,1.200)] pillar break=bearing
+t4_cable_tunnel/m/s7 obstacle 05 [(-7.750,3.300) (1.200,1.200)] pillar break=bearing
+t4_cable_tunnel/m/s7 obstacle 06 [(5.590,-4.500) (1.820,1.300)] kit:backstage_weights break=bearing
+t4_cable_tunnel/m/s7 obstacle 07 [(1.590,3.200) (1.820,1.300)] kit:backstage_cases break=bearing
+t4_cable_tunnel/m/s7 obstacle 08 [(-4.975,-0.845) (1.950,1.690)] kit:backstage_flats break=cover
+t4_cable_tunnel/m/s7 obstacle 09 [(10.525,-0.845) (1.950,1.690)] kit:backstage_projector break=cover
+t4_cable_tunnel/m/s7 panels=[(13.000,4.500)] pipes=[(-6.000,-4.500)] barrels=[] gas=[]
+t4_cable_tunnel/m/s7 shaft=[(-11.000,-4.500) (3.000,3.000)] pit= hatches=[] drops=[]
+t4_cable_tunnel/m/s7 spare_junk=[] taken_tube=-1
+t4_cable_tunnel/m/s7 spawn=(15.500,0.000) enemy_spawns=[(4.000,-1.500) (-3.000,2.000) (-8.000,1.500) (-12.000,-0.500) (8.000,1.500) (-15.000,2.500)]
+t4_cable_tunnel/n/s1 belts=[] presses=[]
+t4_cable_tunnel/n/s1 doors=[(17.000,0.000) (17.000,-3.500) (2.000,-4.500)] side_doors=[]
+t4_cable_tunnel/n/s1 entries=[(-0.500,-4.500) (5.000,4.500) (12.000,4.500) (-9.000,4.500) (11.800,-4.500)] kinds=[vent vent breach breach vent]
+t4_cable_tunnel/n/s1 id=t4_cable_tunnel size=(34.000,9.000) surface=concrete exit=grate railings=0 neon=0 themes=[boiler charging scrapyard] ways_at_once=0
+t4_cable_tunnel/n/s1 obstacle 00 [(-14.200,-4.500) (1.200,1.200)] pillar break=bearing
+t4_cable_tunnel/n/s1 obstacle 01 [(-14.200,3.300) (1.200,1.200)] pillar break=bearing
+t4_cable_tunnel/n/s1 obstacle 02 [(-5.100,-4.500) (1.200,1.200)] pillar break=bearing
+t4_cable_tunnel/n/s1 obstacle 03 [(-5.100,3.300) (1.200,1.200)] pillar break=bearing
+t4_cable_tunnel/n/s1 obstacle 04 [(6.550,-4.500) (1.200,1.200)] pillar break=bearing
+t4_cable_tunnel/n/s1 obstacle 05 [(6.550,3.300) (1.200,1.200)] pillar break=bearing
+t4_cable_tunnel/n/s1 obstacle 06 [(-7.410,-4.500) (1.820,1.300)] kit:backstage_weights break=bearing
+t4_cable_tunnel/n/s1 obstacle 07 [(-3.410,3.200) (1.820,1.300)] kit:backstage_cases break=bearing
+t4_cable_tunnel/n/s1 obstacle 08 [(3.025,-0.845) (1.950,1.690)] kit:backstage_flats break=cover
+t4_cable_tunnel/n/s1 obstacle 09 [(-12.475,-0.845) (1.950,1.690)] kit:backstage_projector break=cover
+t4_cable_tunnel/n/s1 panels=[(-13.000,4.500)] pipes=[(6.000,-4.500)] barrels=[] gas=[]
+t4_cable_tunnel/n/s1 shaft=[(8.000,-4.500) (3.000,3.000)] pit= hatches=[] drops=[]
+t4_cable_tunnel/n/s1 spare_junk=[] taken_tube=-1
+t4_cable_tunnel/n/s1 spawn=(-15.500,0.000) enemy_spawns=[(-4.000,-1.500) (3.000,2.000) (8.000,1.500) (12.000,-0.500) (-8.000,1.500) (15.000,2.500)]
+t4_cable_tunnel/n/s7 belts=[] presses=[]
+t4_cable_tunnel/n/s7 doors=[(17.000,0.000) (17.000,-3.500) (2.000,-4.500)] side_doors=[]
+t4_cable_tunnel/n/s7 entries=[(-0.500,-4.500) (5.000,4.500) (12.000,4.500) (-9.000,4.500) (11.800,-4.500)] kinds=[vent vent breach breach vent]
+t4_cable_tunnel/n/s7 id=t4_cable_tunnel size=(34.000,9.000) surface=concrete exit=grate railings=0 neon=0 themes=[boiler charging scrapyard] ways_at_once=0
+t4_cable_tunnel/n/s7 obstacle 00 [(-14.200,-4.500) (1.200,1.200)] pillar break=bearing
+t4_cable_tunnel/n/s7 obstacle 01 [(-14.200,3.300) (1.200,1.200)] pillar break=bearing
+t4_cable_tunnel/n/s7 obstacle 02 [(-5.100,-4.500) (1.200,1.200)] pillar break=bearing
+t4_cable_tunnel/n/s7 obstacle 03 [(-5.100,3.300) (1.200,1.200)] pillar break=bearing
+t4_cable_tunnel/n/s7 obstacle 04 [(6.550,-4.500) (1.200,1.200)] pillar break=bearing
+t4_cable_tunnel/n/s7 obstacle 05 [(6.550,3.300) (1.200,1.200)] pillar break=bearing
+t4_cable_tunnel/n/s7 obstacle 06 [(-7.410,-4.500) (1.820,1.300)] kit:backstage_weights break=bearing
+t4_cable_tunnel/n/s7 obstacle 07 [(-3.410,3.200) (1.820,1.300)] kit:backstage_cases break=bearing
+t4_cable_tunnel/n/s7 obstacle 08 [(3.025,-0.845) (1.950,1.690)] kit:backstage_flats break=cover
+t4_cable_tunnel/n/s7 obstacle 09 [(-12.475,-0.845) (1.950,1.690)] kit:backstage_projector break=cover
+t4_cable_tunnel/n/s7 panels=[(-13.000,4.500)] pipes=[(6.000,-4.500)] barrels=[] gas=[]
+t4_cable_tunnel/n/s7 shaft=[(8.000,-4.500) (3.000,3.000)] pit= hatches=[] drops=[]
+t4_cable_tunnel/n/s7 spare_junk=[] taken_tube=-1
+t4_cable_tunnel/n/s7 spawn=(-15.500,0.000) enemy_spawns=[(-4.000,-1.500) (3.000,2.000) (8.000,1.500) (12.000,-0.500) (-8.000,1.500) (15.000,2.500)]
 t4_corridor_l/m/s1 belts=[] presses=[]
 t4_corridor_l/m/s1 doors=[(0.000,-12.000) (3.500,-12.000) (12.500,-12.000)] side_doors=[(15.000,-10.000)]
 t4_corridor_l/m/s1 entries=[(15.000,6.000) (7.000,2.500) (6.500,-12.000) (-15.000,-7.000)] kinds=[door door vent door]
@@ -3391,6 +3663,162 @@ t4_pillar_hall_v2/n/s7 panels=[(-8.000,-10.000)] pipes=[(14.000,3.000)] barrels=
 t4_pillar_hall_v2/n/s7 shaft=[(9.000,-10.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t4_pillar_hall_v2/n/s7 spare_junk=[] taken_tube=-1
 t4_pillar_hall_v2/n/s7 spawn=(-6.000,8.000) enemy_spawns=[(-6.000,-7.500) (2.500,-7.000) (11.500,-1.500) (-2.000,4.500) (10.000,7.000) (-9.500,1.500)]
+t4_tech_floor/m/s1 belts=[] presses=[]
+t4_tech_floor/m/s1 doors=[(0.000,-9.000) (3.500,-9.000) (-3.500,-9.000)] side_doors=[]
+t4_tech_floor/m/s1 entries=[(6.200,-9.000) (0.000,0.600) (14.000,2.500) (-14.000,-2.500)] kinds=[vent vent breach breach]
+t4_tech_floor/m/s1 id=t4_tech_floor_mirrored size=(28.000,18.000) surface=concrete exit=grate railings=0 neon=0 themes=[boiler charging scrapyard] ways_at_once=0
+t4_tech_floor/m/s1 kit 00 {name=backstage_power obstacle=7 place=0 rect=[(7.960,-9.000) (5.590,3.120)] theme=boiler variant=1 yaw=0.000}
+t4_tech_floor/m/s1 kit 01 {name=backstage_winch obstacle=8 place=1 rect=[(7.520,0.500) (3.380,2.860)] theme=scrapyard variant=1 yaw=0.000}
+t4_tech_floor/m/s1 obstacle 00 [(3.500,-5.500) (10.500,1.000)] mains break=bearing
+t4_tech_floor/m/s1 obstacle 01 [(-6.000,-5.500) (6.000,1.000)] mains break=bearing
+t4_tech_floor/m/s1 obstacle 02 [(5.000,-0.500) (6.500,1.000)] mains break=bearing
+t4_tech_floor/m/s1 obstacle 03 [(-11.500,-0.500) (6.500,1.000)] mains break=bearing
+t4_tech_floor/m/s1 obstacle 04 [(-14.000,4.000) (8.000,1.000)] mains break=bearing
+t4_tech_floor/m/s1 obstacle 05 [(-1.400,-0.600) (2.800,1.200)] duct break=bearing
+t4_tech_floor/m/s1 obstacle 06 [(8.850,7.050) (1.300,1.950)] kit:backstage_watch break=bearing
+t4_tech_floor/m/s1 obstacle 07 [(7.960,-9.000) (5.590,3.120)] kit:backstage_power break=bearing
+t4_tech_floor/m/s1 obstacle 08 [(7.520,0.500) (3.380,2.860)] kit:backstage_winch break=cover
+t4_tech_floor/m/s1 obstacle 09 [(1.920,7.960) (2.080,1.040)] kit:backstage_rail break=cover
+t4_tech_floor/m/s1 panels=[(-14.000,1.800)] pipes=[(14.000,-7.500)] barrels=[(6.500,6.000)] gas=[]
+t4_tech_floor/m/s1 shaft=[(-12.000,-9.000) (3.000,3.000)] pit= hatches=[] drops=[]
+t4_tech_floor/m/s1 spare_junk=[{at=(2.960,8.480) yaw=-180.000} {at=(-3.040,8.480) yaw=-180.000}] taken_tube=-1
+t4_tech_floor/m/s1 spawn=(0.000,7.500) enemy_spawns=[(6.600,-6.800) (-3.000,-7.500) (8.000,-2.500) (-8.500,-2.500) (12.500,4.600) (-9.500,2.000)]
+t4_tech_floor/m/s7 belts=[] presses=[]
+t4_tech_floor/m/s7 doors=[(0.000,-9.000) (3.500,-9.000) (-3.500,-9.000)] side_doors=[]
+t4_tech_floor/m/s7 entries=[(6.200,-9.000) (0.000,0.600) (14.000,2.500) (-14.000,-2.500)] kinds=[vent vent breach breach]
+t4_tech_floor/m/s7 id=t4_tech_floor_mirrored size=(28.000,18.000) surface=concrete exit=grate railings=0 neon=0 themes=[boiler charging scrapyard] ways_at_once=0
+t4_tech_floor/m/s7 kit 00 {name=backstage_power obstacle=7 place=0 rect=[(7.960,-9.000) (5.590,3.120)] theme=boiler variant=1 yaw=0.000}
+t4_tech_floor/m/s7 kit 01 {name=backstage_winch obstacle=8 place=1 rect=[(6.400,0.500) (3.380,2.860)] theme=scrapyard variant=0 yaw=0.000}
+t4_tech_floor/m/s7 obstacle 00 [(3.500,-5.500) (10.500,1.000)] mains break=bearing
+t4_tech_floor/m/s7 obstacle 01 [(-6.000,-5.500) (6.000,1.000)] mains break=bearing
+t4_tech_floor/m/s7 obstacle 02 [(5.000,-0.500) (6.500,1.000)] mains break=bearing
+t4_tech_floor/m/s7 obstacle 03 [(-11.500,-0.500) (6.500,1.000)] mains break=bearing
+t4_tech_floor/m/s7 obstacle 04 [(-14.000,4.000) (8.000,1.000)] mains break=bearing
+t4_tech_floor/m/s7 obstacle 05 [(-1.400,-0.600) (2.800,1.200)] duct break=bearing
+t4_tech_floor/m/s7 obstacle 06 [(8.850,7.050) (1.300,1.950)] kit:backstage_watch break=bearing
+t4_tech_floor/m/s7 obstacle 07 [(7.960,-9.000) (5.590,3.120)] kit:backstage_power break=bearing
+t4_tech_floor/m/s7 obstacle 08 [(6.400,0.500) (3.380,2.860)] kit:backstage_winch break=cover
+t4_tech_floor/m/s7 obstacle 09 [(1.920,7.960) (2.080,1.040)] kit:backstage_rail break=cover
+t4_tech_floor/m/s7 panels=[(-14.000,1.800)] pipes=[(14.000,-7.500)] barrels=[(6.500,6.000)] gas=[]
+t4_tech_floor/m/s7 shaft=[(-12.000,-9.000) (3.000,3.000)] pit= hatches=[] drops=[]
+t4_tech_floor/m/s7 spare_junk=[{at=(2.960,8.480) yaw=-180.000} {at=(-3.040,8.480) yaw=-180.000}] taken_tube=-1
+t4_tech_floor/m/s7 spawn=(0.000,7.500) enemy_spawns=[(6.600,-6.800) (-3.000,-7.500) (8.000,-2.500) (-8.500,-2.500) (12.500,4.600) (-9.500,2.000)]
+t4_tech_floor/n/s1 belts=[] presses=[]
+t4_tech_floor/n/s1 doors=[(0.000,-9.000) (-3.500,-9.000) (3.500,-9.000)] side_doors=[]
+t4_tech_floor/n/s1 entries=[(-6.200,-9.000) (0.000,0.600) (-14.000,2.500) (14.000,-2.500)] kinds=[vent vent breach breach]
+t4_tech_floor/n/s1 id=t4_tech_floor size=(28.000,18.000) surface=concrete exit=grate railings=0 neon=0 themes=[boiler charging scrapyard] ways_at_once=0
+t4_tech_floor/n/s1 kit 00 {name=backstage_power obstacle=7 place=0 rect=[(-13.540,-9.000) (5.590,3.120)] theme=boiler variant=1 yaw=0.000}
+t4_tech_floor/n/s1 kit 01 {name=backstage_winch obstacle=8 place=1 rect=[(-9.780,0.500) (3.380,2.860)] theme=scrapyard variant=1 yaw=0.000}
+t4_tech_floor/n/s1 obstacle 00 [(-14.000,-5.500) (10.500,1.000)] mains break=bearing
+t4_tech_floor/n/s1 obstacle 01 [(0.000,-5.500) (6.000,1.000)] mains break=bearing
+t4_tech_floor/n/s1 obstacle 02 [(-11.500,-0.500) (6.500,1.000)] mains break=bearing
+t4_tech_floor/n/s1 obstacle 03 [(5.000,-0.500) (6.500,1.000)] mains break=bearing
+t4_tech_floor/n/s1 obstacle 04 [(6.000,4.000) (8.000,1.000)] mains break=bearing
+t4_tech_floor/n/s1 obstacle 05 [(-1.400,-0.600) (2.800,1.200)] duct break=bearing
+t4_tech_floor/n/s1 obstacle 06 [(-10.150,7.050) (1.300,1.950)] kit:backstage_watch break=bearing
+t4_tech_floor/n/s1 obstacle 07 [(-13.540,-9.000) (5.590,3.120)] kit:backstage_power break=bearing
+t4_tech_floor/n/s1 obstacle 08 [(-9.780,0.500) (3.380,2.860)] kit:backstage_winch break=cover
+t4_tech_floor/n/s1 obstacle 09 [(-4.000,7.960) (2.080,1.040)] kit:backstage_rail break=cover
+t4_tech_floor/n/s1 panels=[(14.000,1.800)] pipes=[(-14.000,-7.500)] barrels=[(-6.500,6.000)] gas=[]
+t4_tech_floor/n/s1 shaft=[(9.000,-9.000) (3.000,3.000)] pit= hatches=[] drops=[]
+t4_tech_floor/n/s1 spare_junk=[{at=(-2.960,8.480) yaw=180.000} {at=(3.040,8.480) yaw=180.000}] taken_tube=-1
+t4_tech_floor/n/s1 spawn=(0.000,7.500) enemy_spawns=[(-6.600,-6.800) (3.000,-7.500) (-8.000,-2.500) (8.500,-2.500) (-12.500,4.600) (9.500,2.000)]
+t4_tech_floor/n/s7 belts=[] presses=[]
+t4_tech_floor/n/s7 doors=[(0.000,-9.000) (-3.500,-9.000) (3.500,-9.000)] side_doors=[]
+t4_tech_floor/n/s7 entries=[(-6.200,-9.000) (0.000,0.600) (-14.000,2.500) (14.000,-2.500)] kinds=[vent vent breach breach]
+t4_tech_floor/n/s7 id=t4_tech_floor size=(28.000,18.000) surface=concrete exit=grate railings=0 neon=0 themes=[boiler charging scrapyard] ways_at_once=0
+t4_tech_floor/n/s7 kit 00 {name=backstage_power obstacle=7 place=0 rect=[(-13.540,-9.000) (5.590,3.120)] theme=boiler variant=1 yaw=0.000}
+t4_tech_floor/n/s7 kit 01 {name=backstage_winch obstacle=8 place=1 rect=[(-10.900,0.500) (3.380,2.860)] theme=scrapyard variant=0 yaw=0.000}
+t4_tech_floor/n/s7 obstacle 00 [(-14.000,-5.500) (10.500,1.000)] mains break=bearing
+t4_tech_floor/n/s7 obstacle 01 [(0.000,-5.500) (6.000,1.000)] mains break=bearing
+t4_tech_floor/n/s7 obstacle 02 [(-11.500,-0.500) (6.500,1.000)] mains break=bearing
+t4_tech_floor/n/s7 obstacle 03 [(5.000,-0.500) (6.500,1.000)] mains break=bearing
+t4_tech_floor/n/s7 obstacle 04 [(6.000,4.000) (8.000,1.000)] mains break=bearing
+t4_tech_floor/n/s7 obstacle 05 [(-1.400,-0.600) (2.800,1.200)] duct break=bearing
+t4_tech_floor/n/s7 obstacle 06 [(-10.150,7.050) (1.300,1.950)] kit:backstage_watch break=bearing
+t4_tech_floor/n/s7 obstacle 07 [(-13.540,-9.000) (5.590,3.120)] kit:backstage_power break=bearing
+t4_tech_floor/n/s7 obstacle 08 [(-10.900,0.500) (3.380,2.860)] kit:backstage_winch break=cover
+t4_tech_floor/n/s7 obstacle 09 [(-4.000,7.960) (2.080,1.040)] kit:backstage_rail break=cover
+t4_tech_floor/n/s7 panels=[(14.000,1.800)] pipes=[(-14.000,-7.500)] barrels=[(-6.500,6.000)] gas=[]
+t4_tech_floor/n/s7 shaft=[(9.000,-9.000) (3.000,3.000)] pit= hatches=[] drops=[]
+t4_tech_floor/n/s7 spare_junk=[{at=(-2.960,8.480) yaw=180.000} {at=(3.040,8.480) yaw=180.000}] taken_tube=-1
+t4_tech_floor/n/s7 spawn=(0.000,7.500) enemy_spawns=[(-6.600,-6.800) (3.000,-7.500) (-8.000,-2.500) (8.500,-2.500) (-12.500,4.600) (9.500,2.000)]
+t4_vent_box/m/s1 belts=[] presses=[]
+t4_vent_box/m/s1 doors=[(0.000,-10.000) (3.500,-10.000) (-3.500,-10.000)] side_doors=[]
+t4_vent_box/m/s1 entries=[(9.500,-10.000) (9.500,-3.400) (-8.500,-1.200) (13.000,6.500) (-13.000,4.500)] kinds=[vent vent vent breach breach]
+t4_vent_box/m/s1 id=t4_vent_box_mirrored size=(26.000,20.000) surface=concrete exit=grate railings=0 neon=0 themes=[boiler charging scrapyard] ways_at_once=0
+t4_vent_box/m/s1 kit 00 {name=backstage_deck obstacle=6 place=0 rect=[(-13.000,6.100) (5.590,3.900)] theme=scrapyard variant=0 yaw=0.000}
+t4_vent_box/m/s1 kit 01 {name=backstage_winch obstacle=7 place=1 rect=[(10.140,-3.300) (2.860,3.380)] theme=scrapyard variant=2 yaw=90.000}
+t4_vent_box/m/s1 obstacle 00 [(5.600,-4.600) (7.400,1.200)] duct break=bearing
+t4_vent_box/m/s1 obstacle 01 [(-2.000,-4.600) (4.000,2.800)] duct break=bearing
+t4_vent_box/m/s1 obstacle 02 [(-13.000,-2.400) (7.400,1.200)] duct break=bearing
+t4_vent_box/m/s1 obstacle 03 [(7.000,2.600) (6.000,1.200)] duct break=bearing
+t4_vent_box/m/s1 obstacle 04 [(3.600,4.700) (1.200,1.200)] pillar break=bearing
+t4_vent_box/m/s1 obstacle 05 [(-4.800,4.700) (1.200,1.200)] pillar break=bearing
+t4_vent_box/m/s1 obstacle 06 [(-13.000,6.100) (5.590,3.900)] kit:backstage_deck break=bearing
+t4_vent_box/m/s1 obstacle 07 [(10.140,-3.300) (2.860,3.380)] kit:backstage_winch break=cover
+t4_vent_box/m/s1 obstacle 08 [(6.360,-5.640) (2.080,1.040)] kit:backstage_rail break=cover
+t4_vent_box/m/s1 panels=[(-13.000,-5.000)] pipes=[] barrels=[(-7.000,1.500)] gas=[]
+t4_vent_box/m/s1 shaft=[(-11.000,-10.000) (3.000,3.000)] pit= hatches=[] drops=[]
+t4_vent_box/m/s1 spare_junk=[{at=(7.400,-5.120) yaw=-180.000} {at=(-11.960,-0.680) yaw=0.000}] taken_tube=-1
+t4_vent_box/m/s1 spawn=(0.000,8.000) enemy_spawns=[(9.500,-7.500) (0.000,-6.500) (-10.000,-4.500) (8.500,0.500) (-9.500,2.000) (4.000,1.000)]
+t4_vent_box/m/s7 belts=[] presses=[]
+t4_vent_box/m/s7 doors=[(0.000,-10.000) (3.500,-10.000) (-3.500,-10.000)] side_doors=[]
+t4_vent_box/m/s7 entries=[(9.500,-10.000) (9.500,-3.400) (-8.500,-1.200) (13.000,6.500) (-13.000,4.500)] kinds=[vent vent vent breach breach]
+t4_vent_box/m/s7 id=t4_vent_box_mirrored size=(26.000,20.000) surface=concrete exit=grate railings=0 neon=0 themes=[boiler charging scrapyard] ways_at_once=0
+t4_vent_box/m/s7 kit 00 {name=backstage_deck obstacle=6 place=0 rect=[(-12.990,6.100) (5.590,3.900)] theme=scrapyard variant=2 yaw=0.000}
+t4_vent_box/m/s7 kit 01 {name=backstage_winch obstacle=7 place=1 rect=[(10.140,-3.300) (2.860,3.380)] theme=scrapyard variant=0 yaw=90.000}
+t4_vent_box/m/s7 obstacle 00 [(5.600,-4.600) (7.400,1.200)] duct break=bearing
+t4_vent_box/m/s7 obstacle 01 [(-2.000,-4.600) (4.000,2.800)] duct break=bearing
+t4_vent_box/m/s7 obstacle 02 [(-13.000,-2.400) (7.400,1.200)] duct break=bearing
+t4_vent_box/m/s7 obstacle 03 [(7.000,2.600) (6.000,1.200)] duct break=bearing
+t4_vent_box/m/s7 obstacle 04 [(3.600,4.700) (1.200,1.200)] pillar break=bearing
+t4_vent_box/m/s7 obstacle 05 [(-4.800,4.700) (1.200,1.200)] pillar break=bearing
+t4_vent_box/m/s7 obstacle 06 [(-12.990,6.100) (5.590,3.900)] kit:backstage_deck break=bearing
+t4_vent_box/m/s7 obstacle 07 [(10.140,-3.300) (2.860,3.380)] kit:backstage_winch break=cover
+t4_vent_box/m/s7 obstacle 08 [(6.360,-5.640) (2.080,1.040)] kit:backstage_rail break=cover
+t4_vent_box/m/s7 panels=[(-13.000,-5.000)] pipes=[] barrels=[(-7.000,1.500)] gas=[]
+t4_vent_box/m/s7 shaft=[(-11.000,-10.000) (3.000,3.000)] pit= hatches=[] drops=[]
+t4_vent_box/m/s7 spare_junk=[{at=(7.400,-5.120) yaw=-180.000} {at=(-11.960,-0.680) yaw=0.000}] taken_tube=-1
+t4_vent_box/m/s7 spawn=(0.000,8.000) enemy_spawns=[(9.500,-7.500) (0.000,-6.500) (-10.000,-4.500) (8.500,0.500) (-9.500,2.000) (4.000,1.000)]
+t4_vent_box/n/s1 belts=[] presses=[]
+t4_vent_box/n/s1 doors=[(0.000,-10.000) (-3.500,-10.000) (3.500,-10.000)] side_doors=[]
+t4_vent_box/n/s1 entries=[(-9.500,-10.000) (-9.500,-3.400) (8.500,-1.200) (-13.000,6.500) (13.000,4.500)] kinds=[vent vent vent breach breach]
+t4_vent_box/n/s1 id=t4_vent_box size=(26.000,20.000) surface=concrete exit=grate railings=0 neon=0 themes=[boiler charging scrapyard] ways_at_once=0
+t4_vent_box/n/s1 kit 00 {name=backstage_deck obstacle=6 place=0 rect=[(7.400,6.100) (5.590,3.900)] theme=scrapyard variant=0 yaw=0.000}
+t4_vent_box/n/s1 kit 01 {name=backstage_winch obstacle=7 place=1 rect=[(-13.000,-3.300) (2.860,3.380)] theme=scrapyard variant=2 yaw=-90.000}
+t4_vent_box/n/s1 obstacle 00 [(-13.000,-4.600) (7.400,1.200)] duct break=bearing
+t4_vent_box/n/s1 obstacle 01 [(-2.000,-4.600) (4.000,2.800)] duct break=bearing
+t4_vent_box/n/s1 obstacle 02 [(5.600,-2.400) (7.400,1.200)] duct break=bearing
+t4_vent_box/n/s1 obstacle 03 [(-13.000,2.600) (6.000,1.200)] duct break=bearing
+t4_vent_box/n/s1 obstacle 04 [(-4.800,4.700) (1.200,1.200)] pillar break=bearing
+t4_vent_box/n/s1 obstacle 05 [(3.600,4.700) (1.200,1.200)] pillar break=bearing
+t4_vent_box/n/s1 obstacle 06 [(7.400,6.100) (5.590,3.900)] kit:backstage_deck break=bearing
+t4_vent_box/n/s1 obstacle 07 [(-13.000,-3.300) (2.860,3.380)] kit:backstage_winch break=cover
+t4_vent_box/n/s1 obstacle 08 [(-8.440,-5.640) (2.080,1.040)] kit:backstage_rail break=cover
+t4_vent_box/n/s1 panels=[(13.000,-5.000)] pipes=[] barrels=[(7.000,1.500)] gas=[]
+t4_vent_box/n/s1 shaft=[(8.000,-10.000) (3.000,3.000)] pit= hatches=[] drops=[]
+t4_vent_box/n/s1 spare_junk=[{at=(-7.400,-5.120) yaw=180.000} {at=(11.960,-0.680) yaw=0.000}] taken_tube=-1
+t4_vent_box/n/s1 spawn=(0.000,8.000) enemy_spawns=[(-9.500,-7.500) (0.000,-6.500) (10.000,-4.500) (-8.500,0.500) (9.500,2.000) (-4.000,1.000)]
+t4_vent_box/n/s7 belts=[] presses=[]
+t4_vent_box/n/s7 doors=[(0.000,-10.000) (-3.500,-10.000) (3.500,-10.000)] side_doors=[]
+t4_vent_box/n/s7 entries=[(-9.500,-10.000) (-9.500,-3.400) (8.500,-1.200) (-13.000,6.500) (13.000,4.500)] kinds=[vent vent vent breach breach]
+t4_vent_box/n/s7 id=t4_vent_box size=(26.000,20.000) surface=concrete exit=grate railings=0 neon=0 themes=[boiler charging scrapyard] ways_at_once=0
+t4_vent_box/n/s7 kit 00 {name=backstage_deck obstacle=6 place=0 rect=[(7.410,6.100) (5.590,3.900)] theme=scrapyard variant=2 yaw=0.000}
+t4_vent_box/n/s7 kit 01 {name=backstage_winch obstacle=7 place=1 rect=[(-13.000,-3.300) (2.860,3.380)] theme=scrapyard variant=0 yaw=-90.000}
+t4_vent_box/n/s7 obstacle 00 [(-13.000,-4.600) (7.400,1.200)] duct break=bearing
+t4_vent_box/n/s7 obstacle 01 [(-2.000,-4.600) (4.000,2.800)] duct break=bearing
+t4_vent_box/n/s7 obstacle 02 [(5.600,-2.400) (7.400,1.200)] duct break=bearing
+t4_vent_box/n/s7 obstacle 03 [(-13.000,2.600) (6.000,1.200)] duct break=bearing
+t4_vent_box/n/s7 obstacle 04 [(-4.800,4.700) (1.200,1.200)] pillar break=bearing
+t4_vent_box/n/s7 obstacle 05 [(3.600,4.700) (1.200,1.200)] pillar break=bearing
+t4_vent_box/n/s7 obstacle 06 [(7.410,6.100) (5.590,3.900)] kit:backstage_deck break=bearing
+t4_vent_box/n/s7 obstacle 07 [(-13.000,-3.300) (2.860,3.380)] kit:backstage_winch break=cover
+t4_vent_box/n/s7 obstacle 08 [(-8.440,-5.640) (2.080,1.040)] kit:backstage_rail break=cover
+t4_vent_box/n/s7 panels=[(13.000,-5.000)] pipes=[] barrels=[(7.000,1.500)] gas=[]
+t4_vent_box/n/s7 shaft=[(8.000,-10.000) (3.000,3.000)] pit= hatches=[] drops=[]
+t4_vent_box/n/s7 spare_junk=[{at=(-7.400,-5.120) yaw=180.000} {at=(11.960,-0.680) yaw=0.000}] taken_tube=-1
+t4_vent_box/n/s7 spawn=(0.000,8.000) enemy_spawns=[(-9.500,-7.500) (0.000,-6.500) (10.000,-4.500) (-8.500,0.500) (9.500,2.000) (-4.000,1.000)]
 tech_floor/m/s1 belts=[] presses=[]
 tech_floor/m/s1 doors=[(0.000,-9.000) (3.500,-9.000) (-3.500,-9.000)] side_doors=[]
 tech_floor/m/s1 entries=[(6.200,-9.000) (0.000,0.600) (14.000,2.500) (-14.000,-2.500)] kinds=[vent vent breach breach]

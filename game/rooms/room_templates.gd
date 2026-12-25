@@ -27,6 +27,7 @@ const IDS: Array[StringName] = [
 const TIER_BOSS := PlaceRooms.BOSS
 ## Tier 1's places' dress (the house's: its passport, assemblies, walls, floor) and the forks' spread (§8б.19).
 const HOUSE_DRESS := preload("res://rooms/house_dress.gd")
+const SERVICE_WAYS := preload("res://rooms/service_ways.gd")
 const DOOR_SPREAD := preload("res://rooms/door_spread.gd")
 ## The basement, where a run begins (§8з, Basement).
 const BASEMENT := Basement.ID
@@ -102,6 +103,8 @@ static func _dressers() -> Dictionary[String, Callable]:
 		TierDef.WORKS_DRESS: Workshops.dress,
 		TierDef.OFFICE_DRESS: Offices.dress,
 		TierDef.PALACE_DRESS: Palace.dress,
+		TierDef.POSTAL_DRESS: SERVICE_WAYS.dress,
+		TierDef.BACKSTAGE_DRESS: SERVICE_WAYS.dress,
 	}
 
 

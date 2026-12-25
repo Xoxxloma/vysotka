@@ -86,15 +86,14 @@ const T2_ROUTES: Dictionary = {"ROUTE_STAIRS": "ROUTE_T2_WORKSHOP", "ROUTE_VENT"
 ## tier 3's and the roof's too; tier 4's its own.
 const T2_HOUSE_PATHS: Dictionary = {&"stairs": "T2_WORKSHOP", &"vent": "T2_CABLE", &"flats": "T2_STORE"}
 
-## §8яв.4, §8яэ.1, tier4.md §1.0: «Вентиляция», «Пневмопочта» and «Изнанка» walk tier 2's ducts, its cable tunnel first
-## (§8с.12, as tier 1's vents their net of ducts).
-const T2_VENTS: Array = [&"t2_cable_tunnel", &"t2_vent_box", &"t2_tech_floor"]
-const T2_FIRST: Dictionary = {&"vent": &"t2_cable_tunnel"}
 
 ## The dresses of tier 2's, 3's and 4's places (TierDress: their floor, doors, hazards, light, background).
 const WORKS_DRESS := "res://art/works_look.gd"
 const OFFICE_DRESS := "res://art/office_look.gd"
 const PALACE_DRESS := "res://art/palace_look.gd"
+## The dresses of tier 3's and 4's ways behind the walls (path_dress): tier 2's forms, laid by rooms/service_ways.gd.
+const POSTAL_DRESS := "res://art/postal_look.gd"
+const BACKSTAGE_DRESS := "res://art/backstage_look.gd"
 ## The composers of tier 3's and 4's fighting rooms (TierComposer's scripts: TierForce.composer_of).
 const OFFICE_FORCE := "res://run/office_force.gd"
 const PALACE_FORCE := "res://run/palace_force.gd"
@@ -110,14 +109,14 @@ const OFFICE_DECREES: Array[StringName] = [&"appointment", &"audit", &"silence",
 ## The keys of a level's row, each once (from_row; the fields below).
 const KEYS: Array[String] = [
 	"name_key", "source", "routes", "base", "boss", "board_stairs", "board_rooms", "board_noise", "board_more", "reach",
-	"killer", "notes", "decrees", "decrees_own_count", "decrees_apart", "auditor", "house_paths", "postal", "machines",
+	"killer", "notes", "decrees", "decrees_own_count", "decrees_apart", "auditor", "house_paths", "machines",
 	"vent_roles", "music", "workshop_rooms", "overclock_chance", "force", "vent_force", "heavy", "heavy_cramped", "mass",
-	"pools", "first", "prefix", "dress", "alarm_base", "reality",
+	"pools", "first", "prefix", "dress", "path_dress", "alarm_base", "reality",
 ]
 ## The keys the roof takes from the top tier's row (TABLE's last), none of its own (ROOF has all the others): it stands
 ## on that tier's floor - its places, the first of them, their prefix and dress, its alarm's base (§8яю.2) - and a run
 ## ended there reached it.
-const FROM_TOP: Array[String] = ["reach", "pools", "first", "prefix", "dress", "alarm_base"]
+const FROM_TOP: Array[String] = ["reach", "pools", "first", "prefix", "dress", "path_dress", "alarm_base"]
 
 ## The levels' rows by tier; the keys are the fields below.
 const TABLE: Dictionary[int, Dictionary] = {
@@ -126,7 +125,7 @@ const TABLE: Dictionary[int, Dictionary] = {
 		"board_stairs": &"", "board_rooms": &"T1", "board_noise": {}, "board_more": {}, "reach": "t1", "killer": "",
 		"notes": HOUSE_NOTES, "decrees": HOUSE_DECREES, "decrees_own_count": false,
 		"decrees_apart": true, "auditor": Roles.BRUTE, "house_paths": {},
-		"postal": false, "machines": false, "vent_roles": false,
+		"machines": false, "vent_roles": false,
 		"music": &"tier1_fight", "workshop_rooms": false, "overclock_chance": &"aug/overclock_t1",
 		"force": "", "vent_force": "", "heavy": Roles.BRUTE, "heavy_cramped": Roles.BRUTE, "mass": Roles.CREEP,
 		"pools": {
@@ -134,7 +133,7 @@ const TABLE: Dictionary[int, Dictionary] = {
 			&"vent": [&"vent_ducts", &"vent_box", &"tech_floor"],
 			&"flats": [&"kitchen_v2", &"pillar_hall_v2", &"corridor_kitchen"],
 		},
-		"first": {&"vent": &"vent_ducts"}, "prefix": "", "dress": "", "alarm_base": 0,
+		"first": {&"vent": &"vent_ducts"}, "prefix": "", "dress": "", "path_dress": {}, "alarm_base": 0,
 		"reality": {
 			&"stairs": [&"real_drip", &"real_jacket", &"real_days"],
 			&"vent": [&"real_van_door", &"real_notebook", &"real_days"],
@@ -148,15 +147,15 @@ const TABLE: Dictionary[int, Dictionary] = {
 		"reach": "t2", "killer": "works", "notes": WORKS_NOTES,
 		"decrees": HOUSE_DECREES, "decrees_own_count": false,
 		"decrees_apart": true, "auditor": Roles.LOADER,
-		"house_paths": T2_HOUSE_PATHS, "postal": false, "machines": true, "vent_roles": false,
+		"house_paths": T2_HOUSE_PATHS, "machines": true, "vent_roles": false,
 		"music": &"tier2_fight", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
 		"force": "", "vent_force": "", "heavy": Roles.LOADER, "heavy_cramped": Roles.LOADER, "mass": Roles.SHOCK,
 		"pools": {
 			&"stairs": [&"t2_lathe_hall", &"t2_foundry", &"t2_shaft_room"],
-			&"vent": T2_VENTS,
+			&"vent": [&"t2_cable_tunnel", &"t2_vent_box", &"t2_tech_floor"],
 			&"flats": [&"t2_corridor_t", &"t2_corridor_l", &"t2_cable_corridor", &"t2_gallery_v2", &"t2_dormitory", &"t2_sewing_hall"],
 		},
-		"first": T2_FIRST, "prefix": "t2_", "dress": WORKS_DRESS, "alarm_base": 1,
+		"first": {&"vent": &"t2_cable_tunnel"}, "prefix": "t2_", "dress": WORKS_DRESS, "path_dress": {}, "alarm_base": 1,
 		"reality": {
 			&"stairs": [&"real_wheel", &"real_tyre", &"real_jacket"],
 			&"vent": [&"real_van_door", &"real_tyre"],
@@ -169,15 +168,15 @@ const TABLE: Dictionary[int, Dictionary] = {
 		"board_stairs": &"T3_STAIRS", "board_rooms": &"T3_OFFICE", "board_noise": {}, "board_more": {}, "reach": "t3", "killer": "",
 		"notes": WORKS_NOTES, "decrees": OFFICE_DECREES,
 		"decrees_own_count": true, "decrees_apart": false,
-		"auditor": Roles.NOMENKLATURA, "house_paths": T2_HOUSE_PATHS, "postal": true, "machines": false, "vent_roles": true,
+		"auditor": Roles.NOMENKLATURA, "house_paths": T2_HOUSE_PATHS, "machines": false, "vent_roles": true,
 		"music": &"tier3_fight", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
 		"force": OFFICE_FORCE, "vent_force": "", "heavy": Roles.LOADER, "heavy_cramped": Roles.LOADER, "mass": Roles.DEPARTMENT,
 		"pools": {
 			&"stairs": [&"t3_dept_hall", &"t3_reception", &"t3_meeting_hall"],
-			&"vent": T2_VENTS,
+			&"vent": [&"t3_cable_tunnel", &"t3_vent_box", &"t3_tech_floor"],
 			&"flats": [&"t3_archive", &"t3_corridor_t", &"t3_corridor_l"],
 		},
-		"first": T2_FIRST, "prefix": "t3_", "dress": OFFICE_DRESS, "alarm_base": 2,
+		"first": {&"vent": &"t3_cable_tunnel"}, "prefix": "t3_", "dress": OFFICE_DRESS, "path_dress": {&"vent": POSTAL_DRESS}, "alarm_base": 2,
 		"reality": {
 			&"stairs": [&"real_seat", &"real_notebook", &"real_days"],
 			&"vent": [&"real_van_door", &"real_tyre"],
@@ -191,15 +190,15 @@ const TABLE: Dictionary[int, Dictionary] = {
 		"notes": WORKS_NOTES, "decrees": OFFICE_DECREES,
 		"decrees_own_count": true, "decrees_apart": false,
 		"auditor": Roles.VIOLIN, "house_paths": {&"stairs": "T4_THEATRE", &"vent": "T4_BACKSTAGE", &"flats": "T4_PARADE"},
-		"postal": false, "machines": false, "vent_roles": true,
+		"machines": false, "vent_roles": true,
 		"music": &"tier4_fight", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
 		"force": PALACE_FORCE, "vent_force": OFFICE_FORCE, "heavy": Roles.NOMENKLATURA, "heavy_cramped": Roles.DEPARTMENT, "mass": Roles.CORPS,
 		"pools": {
 			&"stairs": [&"t4_pillar_hall_v2", &"t4_auditorium", &"t4_courtyard"],
-			&"vent": T2_VENTS,
+			&"vent": [&"t4_cable_tunnel", &"t4_vent_box", &"t4_tech_floor"],
 			&"flats": [&"t4_gallery_v2", &"t4_corridor_t", &"t4_corridor_l"],
 		},
-		"first": T2_FIRST, "prefix": "t4_", "dress": PALACE_DRESS, "alarm_base": 3,
+		"first": {&"vent": &"t4_cable_tunnel"}, "prefix": "t4_", "dress": PALACE_DRESS, "path_dress": {&"vent": BACKSTAGE_DRESS}, "alarm_base": 3,
 		"reality": {
 			&"stairs": [&"real_seat", &"real_jacket", &"real_van_front"],
 			&"vent": [&"real_van_door", &"real_wheel"],
@@ -215,7 +214,7 @@ const ROOF: Dictionary = {
 	"board_stairs": &"STAIRS", "board_rooms": &"ROOF",
 	"board_noise": {&"ROOF": &"ROOF"}, "board_more": {},
 	"killer": "", "notes": WORKS_NOTES, "decrees": [], "decrees_own_count": false, "decrees_apart": true,
-	"auditor": Roles.NOMENKLATURA, "house_paths": T2_HOUSE_PATHS, "postal": false, "machines": false, "vent_roles": true,
+	"auditor": Roles.NOMENKLATURA, "house_paths": T2_HOUSE_PATHS, "machines": false, "vent_roles": true,
 	"music": &"tier2_fight", "workshop_rooms": true, "overclock_chance": &"aug/overclock_t2",
 	"force": "", "vent_force": "", "heavy": Roles.LOADER, "heavy_cramped": Roles.LOADER, "mass": Roles.SHOCK,
 	"reality": {},
@@ -269,8 +268,6 @@ var decrees_apart: bool
 var auditor: StringName
 ## §8ц.8: the house's keys' tails of its paths (HOUSE_PATH_*); a path not in it its own name.
 var house_paths: Dictionary
-## Tier 3's «Пневмопочта»: its rooms take the post's things (PostalRooms.lay).
-var postal: bool
 ## §8с.5, §8т.2: its fighting rooms lay the machines (Workshops.lay) and stand the fused by them.
 var machines: bool
 ## Its vents' rooms get the room's roles (§8яэ.1: _workshop_roles); tier 2's vents tier 1's tables (§8яв.2г).
@@ -288,8 +285,10 @@ var first: Dictionary[StringName, StringName] = {}
 ## The prefix of its places' ids (§8с.4 "t2_", "t3_", "t4_"; RoomTemplates.T*_PREFIX); "" tier 1.
 var prefix: String = ""
 ## The script of its places' dress (TierDress: their floor, doors, hazards, light, background); "" the house's own.
-## A place is dressed by the tier its id is of (dress_of_place): tier 2's ducts on tier 4 as tier 2's.
+## A place is dressed by the tier its id is of (dress_of_place).
 var dress: String = ""
+## By path: the dress of the places of its pool in place of the tier's (the ways behind the walls); {} - none.
+var path_dress: Dictionary = {}
 ## The script of the composer (TierComposer: OFFICE_FORCE, PALACE_FORCE) that gives its fighting rooms their roles,
 ## on its paths but the vents and on the vents (§8ях.3: tier 3's «Пневмопочта» keeps tier 2's workers; tier 4's
 ## «Изнанка» the institution's residents); "" - the rows as tier 1's tables and tier 2's workers made them.
@@ -348,7 +347,6 @@ static func from_row(at: int, is_roof: bool, row: Dictionary) -> TierDef:
 	out.decrees_apart = full["decrees_apart"]
 	out.auditor = full["auditor"]
 	out.house_paths = full["house_paths"]
-	out.postal = full["postal"]
 	out.machines = full["machines"]
 	out.vent_roles = full["vent_roles"]
 	out.music = full["music"]
@@ -362,6 +360,7 @@ static func from_row(at: int, is_roof: bool, row: Dictionary) -> TierDef:
 	out.pools.assign(full["pools"] as Dictionary)
 	out.first.assign(full["first"] as Dictionary)
 	out.prefix = full["prefix"]
+	out.path_dress = full["path_dress"]
 	out.dress = full["dress"]
 	out.reality.assign(full["reality"] as Dictionary)
 	out.alarm_base = full["alarm_base"]
@@ -500,11 +499,16 @@ static func more_of(board_set: StringName) -> String:
 	return ""
 
 
-## The dress of the place `id` (TierDress): of the tier whose places' prefix its id begins with, else tier 1's.
+## The dress of the place `id` (TierDress), its mirrored version's too: of the tier whose places' prefix its id begins
+## with - its path's own when it is in that path's pool (path_dress) - else tier 1's.
 static func dress_of_place(id: StringName) -> String:
 	for at: int in TABLE:
 		var place_prefix: String = TABLE[at]["prefix"]
 		if not place_prefix.is_empty() and String(id).begins_with(place_prefix):
+			var own: Dictionary = TABLE[at]["path_dress"]
+			for path: StringName in own:
+				if (TABLE[at]["pools"][path] as Array).any(func(place: StringName) -> bool: return String(id).begins_with(place)):
+					return own[path]
 			return TABLE[at]["dress"]
 	return TABLE[1]["dress"]
 

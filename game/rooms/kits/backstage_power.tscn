@@ -1,0 +1,42 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="BackstagePower" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(5.59, 3.12)
+break_class = &"bearing"
+at_wall = true
+lamps = PackedVector3Array(0, 2.7, 0)
+
+[node name="PalaceSwitchCabinets1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-0.65, 0, -1.27)
+prop = "palace_switch_cabinets"
+size = Vector3(4.19, 2.4, 0.54)
+
+[node name="ServerCabinet2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.95, 0, -1.24)
+prop = "server_cabinet"
+size = Vector3(0.8, 2, 0.6)
+
+[node name="PalaceRiggingWinch3" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(-1.45, 0, 0.25)
+prop = "palace_rigging_winch"
+size = Vector3(2, 1.44, 0.58)
+
+[node name="PalaceProjectionConsole4" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(1.7, 0, 0.3)
+prop = "palace_projection_console"
+size = Vector3(1.6, 1.41, 1.08)
+
+[node name="PalaceFlightCase5" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.2, 0, 0.45)
+rotation_degrees = Vector3(0, 90, 0)
+prop = "palace_flight_case"
+size = Vector3(1, 0.58, 0.65)

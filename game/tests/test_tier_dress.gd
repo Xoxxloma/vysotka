@@ -1,5 +1,5 @@
 ## A tier's places' dress (TierDress, TierDef.dress, RoomLayout.dress; docs/engineering.md §14 П4): a place wears the dress of the tier
-## it is of - every place of a tier's pools its tier's own, tier 2's ducts in tier 3's and tier 4's pools tier 2's,
+## it is of - every place of a tier's pools its tier's own, its path's where the path has one (TierDef.path_dress),
 ## the house's rooms (no tier's prefix) the base; one dress a script.
 extends TestCase
 
@@ -19,8 +19,9 @@ func test_a_place_wears_its_tier_s_dress() -> bool:
 				var layout := RoomTemplates.make(id)
 				var dress := TierDress.of(layout)
 				var script := dress.get_script() as Script
-				check_eq(script.resource_path if not of_tier.dress.is_empty() else "", of_tier.dress, "tier %d, %s: the dress of tier %d" % [tier, id, of_tier.level])
+				var wanted: String = of_tier.path_dress.get(path, of_tier.dress)
+				check_eq(script.resource_path if not wanted.is_empty() else "", wanted, "tier %d, %s: the dress of tier %d" % [tier, id, of_tier.level])
 				check(TierDress.of(RoomTemplates.make(id)) == dress, "%s: one dress a script" % id)
-	var ducts := TierDress.of(RoomTemplates.make(&"t2_cable_tunnel")).get_script() as Script
-	check(ducts != (TierDress.of(RoomTemplates.make(&"t4_auditorium")).get_script() as Script), "tier 2's ducts on tier 4 tier 2's, not the palace's")
+	var ducts := TierDress.of(RoomTemplates.make(&"t4_cable_tunnel")).get_script() as Script
+	check(ducts != (TierDress.of(RoomTemplates.make(&"t4_auditorium")).get_script() as Script), "tier 4's way behind the walls its own, not the halls'")
 	return true

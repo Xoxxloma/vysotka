@@ -103,7 +103,14 @@ const KITS: Dictionary[String, StringName] = {
 	"office_cartridges": NONE, "office_memory": NONE, "bureau_pods": NONE, "bureau_coolant": NONE,
 	"bureau_neural": NONE, "bureau_stamp": NONE, "bureau_disposer": NONE, "bureau_kiosk": NONE,
 	"bureau_terminal": NONE, "bureau_screens": NONE, "bureau_dock": NONE, "bureau_wreck": NONE,
-	# Tier 3's postal things (rooms/postal_rooms.gd): laid to the metre in the places they take.
+	# Tier 3's and 4's ways behind the walls (rooms/service_ways.gd): each as big as the workshop kit it stands for.
+	"post_rack": NONE, "post_cart": NONE, "post_parcels": NONE, "post_dock": NONE, "post_sorter": NONE,
+	"post_lockers": NONE, "post_office": NONE, "post_station": NONE, "post_exchange": NONE, "post_tray": NONE,
+	"post_operator": NONE,
+	"backstage_weights": NONE, "backstage_cases": NONE, "backstage_flats": NONE, "backstage_projector": NONE,
+	"backstage_winch": NONE, "backstage_console": NONE, "backstage_desk": NONE, "backstage_deck": NONE,
+	"backstage_power": NONE, "backstage_rail": NONE, "backstage_watch": NONE,
+	# Tier 3's postal things one a kit: laid to the metre.
 	"bureau_capsules": NONE, "bureau_sorter": NONE, "bureau_cart": NONE, "bureau_locker": NONE,
 	# Tier 3's cyberpunk furniture (tools/models/props/bureau_props.py), one thing a kit.
 	"bureau_scan_bench": NONE, "bureau_chip_vault": NONE, "bureau_holo_table": NONE, "bureau_plug_chair": NONE,

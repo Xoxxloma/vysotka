@@ -1,0 +1,22 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://rooms/kits/kit.gd" id="1_kit"]
+[ext_resource type="Script" path="res://rooms/kits/kit_item.gd" id="2_item"]
+
+[node name="BackstageFlats" type="Node3D"]
+script = ExtResource("1_kit")
+block = Vector2(1.95, 1.69)
+break_class = &"cover"
+
+[node name="PalaceSceneryFlat1" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0, 0, -0.2)
+prop = "palace_scenery_flat"
+size = Vector3(1.85, 2.2, 1.12)
+
+[node name="PalaceFlightCase2" type="Node3D" parent="."]
+script = ExtResource("2_item")
+position = Vector3(0.35, 0, 0.52)
+rotation_degrees = Vector3(0, -5, 0)
+prop = "palace_flight_case"
+size = Vector3(0.9, 0.5, 0.55)
