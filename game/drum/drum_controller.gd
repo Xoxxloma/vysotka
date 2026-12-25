@@ -423,7 +423,7 @@ func install(chamber: int, id: StringName, overclocked: bool = false) -> StringN
 	return replaced
 
 
-## Rules §8ш.3: the storekeeper's exchange - `id` into `chamber` in place of the
+## Rules §8ш.3: the storekeeper's exchange - `id` (Drum.EMPTY: nothing) into `chamber` in place of the
 ## one it holds (Drum.exchange), psychosis refit as after an install. Returns
 ## the one given up; ModuleDb.NONE, nothing changed, when it may not be done.
 func exchange(chamber: int, id: StringName, overclocked: bool = false) -> StringName:

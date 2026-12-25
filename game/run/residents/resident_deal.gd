@@ -8,6 +8,7 @@ class_name ResidentDeal
 extends RefCounted
 
 const PORT := preload("res://run/residents/resident_port.gd")
+const LINES := preload("res://drum/module_lines.gd")
 
 ## EventDeal.choice past the row taken: a card chosen after it (port.choose), a debt or a prize paid later.
 const PICKED := &"picked"
@@ -126,6 +127,24 @@ func picked() -> EventDeal:
 	out.event = def.id
 	out.choice = PICKED
 	return out
+
+
+## The card of module `id` of the drum (port.choose) as it stands there: its level held, no rise in it. `rise`: as a
+## level up would make it, «было → станет».
+func _module_card(id: StringName, rise: bool = false) -> Dictionary:
+	var drum := port.drum.drum
+	var module := ModuleDb.get_def(id)
+	var card := {
+		"id": id, "kind": CardKind.PASSIVE if module.passive else CardKind.ACTIVE, "title": module.title, "line": LINES.augment_line(id),
+		"overclocked": drum.is_overclocked(id),
+	}
+	LINES.card_level(card, drum, id)
+	if not rise and card.has("level"):
+		var held := drum.level_of(id)
+		card["level"] = held
+		card["line"] = LINES.augment_line(id, held)
+		card.erase("line_from")
+	return card
 
 
 ## Knob `key` turned till the term is over.

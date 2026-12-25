@@ -4,7 +4,6 @@ extends ResidentDeal
 
 const DAMAGE := &"module/damage_scale"
 const WHEEL := preload("res://drum/drum_wheel.gd")
-const LINES := preload("res://drum/module_lines.gd")
 const TUNING: Dictionary[StringName, float] = {
 	## The damage of the other chambers' modules, the share more.
 	&"event/tuner/damage": 0.25,
@@ -24,21 +23,8 @@ func rows() -> Array[Row]:
 func take(_choice: StringName, _deal: EventDeal) -> void:
 	var cards: Array[Dictionary] = []
 	for id in _firing():
-		cards.append(_card(id))
+		cards.append(_module_card(id))
 	port.choose(cards, _mute)
-
-
-## Module `id`'s card as it stands in the drum: at the level held, no rise in it.
-func _card(id: StringName) -> Dictionary:
-	var card := {"id": id, "kind": CardKind.ACTIVE, "title": ModuleDb.get_def(id).title, "line": LINES.augment_line(id)}
-	LINES.card_level(card, port.drum.drum, id)
-	if card.has("level"):
-		var held := port.drum.drum.level_of(id)
-		card["level"] = held
-		card["level_from"] = held
-		card["line"] = LINES.augment_line(id, held)
-		card.erase("line_from")
-	return card
 
 
 func _mute(id: StringName) -> void:

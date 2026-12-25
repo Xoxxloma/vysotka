@@ -57,14 +57,20 @@ const PIPS := preload("res://ui/level_pips.gd")
 const LEVEL := preload("res://ui/card_level.gd")
 const LEVEL_GAP := 6
 const LOCKED_SHRINK := 4
-const CARD_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5]
-const CARD_PAD_KEYS: Array[Key] = [KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5]
+## A key a card: a drum's worth of them at most (§8ш.10, the Chip Keeper's).
+const CARD_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6]
+const CARD_PAD_KEYS: Array[Key] = [KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5, KEY_KP_6]
+## The gap between the cards; a row wider than the screen less this at each side is drawn smaller, whole.
+const ROW_GAP := 24
+const ROW_SIDE := 24.0
 const EXTRA_KEY := KEY_X
 const CARD_OFFER := preload("res://run/director/card_offer.gd")
 
 var _cards: Array[Dictionary] = []
 var _title: Label
 var _row: HBoxContainer
+## The row's room in the column: a plain Control, so the row keeps its own scale (_fit_row).
+var _row_room: Control
 var _extra: Button
 var _keys: Label
 ## The offer shown (null while shut): its cards, its extra answer.
@@ -174,6 +180,7 @@ func _open(title: String, cards: Array[Dictionary], extra_text: String, can_leav
 		child.queue_free()
 	for index in _cards.size():
 		_row.add_child(_with_style(_card(index, _cards[index]), _cards[index]))
+	_fit_row()
 	_extra.text = extra_text
 	_extra.visible = not extra_text.is_empty()
 	_extra_text = extra_text
@@ -181,6 +188,15 @@ func _open(title: String, cards: Array[Dictionary], extra_text: String, can_leav
 	visible = true
 	if not _cards.is_empty():
 		card_button(0).grab_focus()
+
+
+## The row at its own size, or smaller when it is wider than the screen; its room in the column as it is drawn.
+func _fit_row() -> void:
+	var full := _row.get_combined_minimum_size()
+	var share := minf(1.0, (get_viewport_rect().size.x - ROW_SIDE * 2.0) / maxf(full.x, 1.0))
+	_row.size = full
+	_row.scale = Vector2.ONE * share
+	_row_room.custom_minimum_size = full * share
 
 
 ## Shuts the screen; its offer stays as it is (unanswered: the choice is still to be made).
@@ -600,9 +616,14 @@ func _build_ui() -> void:
 	_row = HBoxContainer.new()
 	_row.name = "Cards"
 	_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_row.add_theme_constant_override(&"separation", 24)
+	_row.add_theme_constant_override(&"separation", ROW_GAP)
 	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(_row)
+	_row_room = Control.new()
+	_row_room.name = "Room"
+	_row_room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_row_room.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	column.add_child(_row_room)
+	_row_room.add_child(_row)
 	_extra = Button.new()
 	_extra.name = "Extra"
 	_extra.custom_minimum_size = Vector2(340.0, 56.0)

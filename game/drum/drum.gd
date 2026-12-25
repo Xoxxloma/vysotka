@@ -262,17 +262,18 @@ func install(chamber: int, id: StringName, overclocked: bool = false) -> StringN
 
 ## Rules §8ш.3 (the storekeeper's exchange): `id` may go into `chamber` in place
 ## of what it holds - a loaded chamber, never an empty one,
-## never an id the drum has. §8б.9's «empty ones first» binds an install, not this: the old one is
+## never an id the drum has; EMPTY - nothing for it, the chamber stays empty (§8ш.10, the Chip Keeper's).
+## §8б.9's «empty ones first» binds an install, not this: the old one is
 ## given up (with an empty chamber left the exchange would have no chamber at all).
 func can_exchange(chamber: int, id: StringName) -> bool:
 	if chamber < 0 or chamber >= _layout.size() or ModuleDb.is_trophy(id):
 		return false
-	return _layout[chamber] != EMPTY and ModuleDb.has(id) and not _layout.has(id)
+	return _layout[chamber] != EMPTY and (id == EMPTY or ModuleDb.has(id) and not _layout.has(id))
 
 
 ## Puts `id` into `chamber` in place of what it holds (can_exchange), overclocked
-## with `overclocked`. Returns the one given up; a call can_exchange() rejects
-## is an error and changes nothing.
+## with `overclocked`; the hammer goes on from a chamber left empty. Returns the one given up; a call
+## can_exchange() rejects is an error and changes nothing.
 func exchange(chamber: int, id: StringName, overclocked: bool = false) -> StringName:
 	if not can_exchange(chamber, id):
 		push_error("cannot exchange chamber %d for module `%s`" % [chamber, id])
@@ -281,7 +282,9 @@ func exchange(chamber: int, id: StringName, overclocked: bool = false) -> String
 	_layout[chamber] = id
 	_overclocked.erase(held)
 	_levels.erase(held)
-	if overclocked:
+	if id == EMPTY:
+		settle_hammer()
+	elif overclocked:
 		overclock(id)
 	return held
 

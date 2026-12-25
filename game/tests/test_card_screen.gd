@@ -76,6 +76,29 @@ func test_a_card_shows_its_frame_its_name_in_quotes_one_line_and_its_kind() -> b
 	return true
 
 
+## §8ш.10: a drum's worth of cards (the Chip Keeper's) - the row drawn smaller, whole on the screen, each with its key;
+## three stand at their own size.
+func test_a_full_drum_s_cards_fit_the_screen() -> bool:
+	var screen := _screen()
+	var cards: Array[Dictionary] = []
+	for id: StringName in ModuleDb.augment_actives().slice(0, Drum.MODULE_CHAMBERS):
+		cards.append({"id": id, "kind": CardKind.ACTIVE, "title": ModuleDb.get_def(id).title, "line": "урон"})
+	var chosen: Array[StringName] = []
+	var offer := CARD_OFFER.new("СДАТЬ", cards)
+	offer.chosen.connect(func(id: StringName) -> void: chosen.append(id))
+	screen.show_offer(offer)
+	await frames(2)
+	var room := screen.get_viewport_rect()
+	for index in cards.size():
+		check(room.encloses(screen.card_button(index).get_global_rect()), "card %d on the screen" % (index + 1))
+	await _press(KEY_6)
+	check_eq(chosen, [cards[5]["id"]] as Array[StringName], "the sixth by its key")
+	screen.show_offer(CARD_OFFER.new("УЛУЧШЕНИЕ", CARDS))
+	await frames(2)
+	check_near(screen.card_button(0).get_global_rect().size.x, CardChoiceScreen.CARD_SIZE.x, "three at their own size", 0.5)
+	return true
+
+
 ## The frames' colours (the catalog: amber and red never): the upgrade steel, the active the hero's teal, the passive
 ## teal muted (§8яу.1: no cursed frame; violet is the overclock's ring, §8яу.6 - test_ui_wired50).
 func test_the_frames_wear_the_colours_of_their_kinds() -> bool:

@@ -43,7 +43,6 @@ var on_open_augment_choice: Callable
 var on_overclock_chance: Callable
 var on_apply_rewards: Callable
 var on_choose: Callable
-var on_give_up_upgrade: Callable
 var on_lay_upgrade: Callable
 
 
@@ -117,14 +116,11 @@ func grant_upgrade(id: StringName) -> void:
 	on_grant_upgrade.call(id)
 
 
-## One of `cards` (CardOffer's form, an id each) to be chosen, the game standing still: `then` with its id.
-func choose(cards: Array[Dictionary], then: Callable) -> void:
-	on_choose.call(cards, then)
-
-
-## Upgrade `id` gone from the run, all its levels.
-func give_up_upgrade(id: StringName) -> void:
-	on_give_up_upgrade.call(id)
+## One of `cards` (CardOffer's form, an id each) to be chosen under `title` ("": his name), the game standing still:
+## `then` with its id. It is not to be left (Esc does nothing); withdrawn with the room or the run it says nothing.
+## `then` may ask for one more choice: what the deal changes, it changes after its last.
+func choose(cards: Array[Dictionary], then: Callable, title: String = "") -> void:
+	on_choose.call(cards, then, title)
 
 
 ## One upgrade more on the floor with the rewards of the fighting room being cleared (ResidentDeal.fight_cleared).

@@ -330,11 +330,12 @@ func deal_fight_won() -> void:
 		deal.fight_won()
 
 
-## One of `cards` chosen on the cards' screen, the game standing still; `then` with its id. With no screen the first.
-func _choose(cards: Array[Dictionary], then: Callable) -> void:
+## One of `cards` chosen on the cards' screen under `title` ("": his name), the game standing still; `then` with its id.
+## With no screen the first.
+func _choose(cards: Array[Dictionary], then: Callable, title: String) -> void:
 	if cards.is_empty():
 		return
-	var offer := CARD_OFFER.new(_title(), cards)
+	var offer := CARD_OFFER.new(title if title != "" else _title(), cards)
 	offer.fallback = offer.ids[0]
 	offer.chosen.connect(func(id: StringName) -> void:
 		get_tree().paused = false

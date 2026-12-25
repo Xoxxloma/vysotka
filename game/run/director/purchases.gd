@@ -349,12 +349,6 @@ func swap_choices() -> Array[StringName]:
 	return out
 
 
-## Upgrade `id` gone from the run, all its levels, nothing in its place.
-func give_up_upgrade(id: StringName) -> void:
-	port.live.run.upgrades.erase(id)
-	Upgrades.apply(port.live.run.upgrades)
-
-
 ## Gives up `id` whole (swap_open, swap_choices; all its level) and opens
 ## the choice of three in its place (open_upgrade_choice; take_upgrade answers it), the
 ## one given up not on it; the card taken comes a level under it (REST_SWAPS.level_after).
@@ -364,7 +358,8 @@ func swap_upgrade(id: StringName) -> bool:
 	if not swap_open() or not swap_choices().has(id):
 		return false
 	var given_level := int(port.live.run.upgrades.get(id, 0))
-	give_up_upgrade(id)
+	port.live.run.upgrades.erase(id)
+	Upgrades.apply(port.live.run.upgrades)
 	var where := WHERE_MOONSHINER if _moonshine_open() else WHERE_REST
 	if where == WHERE_MOONSHINER:
 		_moonshine_room = ""

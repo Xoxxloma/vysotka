@@ -1,39 +1,61 @@
-## The Chip Keeper's deal (§8ш.9): one of the upgrades taken given up for good, by choice - scrap for it, and psychosis
-## down to the cobalt (the floor itself stays).
+## The Chip Keeper's deal (§8ш.10): a module of the drum handed over, any one - its level gone with it, its chamber
+## empty; for it another module a level up. Two choices in a row; the drum changes after the second alone, so a deal cut
+## short takes nothing.
 extends ResidentDeal
 
-const SHUFFLE := preload("res://core/shuffle.gd")
-const TUNING: Dictionary[StringName, float] = {
-	&"event/chip_keeper/scrap": 50.0,
-	## The upgrades she would take, at most.
-	&"event/chip_keeper/choice": 4.0,
-}
-
-
-static func tuned(key: StringName) -> float:
-	return Tuning.f(key, TUNING[key])
+const WHEEL := preload("res://drum/drum_wheel.gd")
+const LEVELS := preload("res://drum/module_levels.gd")
 
 
 func rows() -> Array[Row]:
-	if port.swap_choices().is_empty():
+	if _for_her().is_empty():
 		return [row(&"opt_1", {}, false, "OPT_1_NONE")]
-	return [row(&"opt_1", {"scrap": roundi(tuned(&"event/chip_keeper/scrap"))})]
+	return [row(&"opt_1", {})]
 
 
 func take(_choice: StringName, _deal: EventDeal) -> void:
-	var ids := port.swap_choices()
-	SHUFFLE.in_place(ids, port.upgrade_rng())
-	ids.resize(mini(ids.size(), maxi(roundi(tuned(&"event/chip_keeper/choice")), 1)))
 	var cards: Array[Dictionary] = []
-	for id in ids:
-		cards.append(Upgrades.card(port.run, id))
-	port.choose(cards, _hand_over)
+	for id in _for_her():
+		cards.append(_module_card(id))
+	port.choose(cards, _ask_raise, words("OPT_1_GIVE"))
 
 
-func _hand_over(id: StringName) -> void:
+## `given` chosen to go: which of the others grows.
+func _ask_raise(given: StringName) -> void:
+	var cards: Array[Dictionary] = []
+	for id in _raisable(given):
+		cards.append(_module_card(id, true))
+	port.choose(cards, _swap.bind(given), words("OPT_1_RAISE"))
+
+
+## `raised` a level up, `given` out of its chamber (the exchange tells the drum changed, the rise with it).
+func _swap(raised: StringName, given: StringName) -> void:
+	var drum := port.drum.drum
+	drum.raise_level(raised, LEVELS.cap(raised))
+	for chamber in drum.chamber_count():
+		if drum.module_at(chamber) == given:
+			port.drum.exchange(chamber, Drum.EMPTY)
+			break
 	var deal := picked()
-	port.give_up_upgrade(id)
-	deal.given_up = id
-	give_scrap(roundi(tuned(&"event/chip_keeper/scrap")), deal)
-	psychosis(-Psychosis.MAX, deal)
+	deal.given_up = given
+	deal.gift = raised
 	port.told(deal)
+
+
+## The modules she takes: without one there is another to raise and another that fires. The trophies are in no chamber.
+func _for_her() -> Array[StringName]:
+	var out: Array[StringName] = []
+	if port.drum == null or not port.drum.is_enabled():
+		return out
+	var drum := port.drum.drum
+	var firing := WHEEL.firing(drum).map(drum.module_at)
+	for id in drum.module_ids():
+		if firing.any(func(other: StringName) -> bool: return other != id) and not _raisable(id).is_empty():
+			out.append(id)
+	return out
+
+
+## The drum's modules below their ceiling, `given` not among them.
+func _raisable(given: StringName) -> Array[StringName]:
+	var drum := port.drum.drum
+	return drum.module_ids().filter(func(id: StringName) -> bool: return id != given and LEVELS.can_raise(drum, id))

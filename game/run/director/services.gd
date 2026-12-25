@@ -302,7 +302,6 @@ func _link_deals() -> void:
 	deals.on_open_augment_choice = rewards.open_augment_choice
 	deals.on_overclock_chance = rewards.overclock_chance
 	deals.on_apply_rewards = rewards.apply_reward_modifiers
-	deals.on_give_up_upgrade = purchases.give_up_upgrade
 	deals.on_lay_upgrade = rewards.add_bonus_upgrade
 
 

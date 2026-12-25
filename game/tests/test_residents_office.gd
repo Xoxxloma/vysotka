@@ -34,28 +34,110 @@ func test_the_deputy_raises_an_upgrade_for_cobalt() -> bool:
 	return true
 
 
-## The Chip Keeper: an upgrade gone for good - scrap, psychosis down to the cobalt, which stays.
-func test_the_chip_keeper_takes_an_upgrade() -> bool:
+## The run's drum with `ids` beside its first module, the modules' ceiling at level 2; the ids in their chambers' order.
+func _load_drum(ids: Array[StringName]) -> Array[StringName]:
+	_director.run.unlock_stage = 2
+	for id in ids:
+		for chamber in _drum().drum.chamber_count():
+			if _drum().can_install(chamber, id):
+				_drum().install(chamber, id)
+				break
+	return _drum().drum.module_ids()
+
+
+## An active module the run's first drum has not, and a passive one.
+func _spare(passive: bool) -> StringName:
+	var ids := ModuleDb.passive_ids() if passive else ModuleDb.augment_actives()
+	return ids.filter(func(id: StringName) -> bool: return not _drum().drum.module_ids().has(id))[0]
+
+
+## What a drum holds: its chambers' modules with their levels.
+func _held() -> Array:
+	var drum := _drum().drum
+	return range(drum.chamber_count()).map(func(at: int) -> Array: return [drum.module_at(at), drum.level_at(at)])
+
+
+## The Chip Keeper: any module out of the drum with its level, its chamber empty; another one a level up. A trophy is
+## neither given nor raised.
+func test_the_chip_keeper_takes_a_module_for_a_level() -> bool:
 	await _meet(&"chip_keeper", 118302)
-	_director.run.upgrades.clear()
-	check(not _open(), "nothing to give up: grey")
-	var held := Upgrades.pool().slice(0, 6)
-	for id: StringName in held:
-		_director.run.upgrades[id] = 1
-	Upgrades.apply(_director.run.upgrades)
-	_drum().set_psychosis_total(75.0)
-	var floor_before := _drum().psychosis_floor()
+	var active := _spare(false)
+	var passive := _spare(true)
+	var ids := _load_drum([active, passive])
+	var drum := _drum().drum
+	var first := ids[0]
+	var trophy := ModuleDb.trophies_of_tier(1)[0]
+	check(_drum().take_trophy(trophy) >= 0 and drum.raise_level(active, 2), "control: a trophy, an active one at the ceiling")
+	drum.hammer = 1
+	var before := _held()
 	var scrap := _director.run.scrap
 	_take()
-	var shown := _offer.options() if _offer != null else ([] as Array[StringName])
-	check(shown.size() == roundi(Knob.default_of(&"event/chip_keeper/choice")), "of many, a few to choose from: %s" % [shown])
-	var id := shown[0]
-	_pick(id)
-	check(not _director.run.has_card(id), "the chosen one gone")
-	check_eq(_director.run.upgrades.size(), held.size() - 1, "it alone")
-	check_eq(_director.run.scrap - scrap, roundi(Knob.default_of(&"event/chip_keeper/scrap")), "scrap for it")
-	check_near(_drum().psychosis_total(), floor_before, "psychosis down to the cobalt")
-	check_near(_drum().psychosis_floor(), floor_before, "the cobalt as it was")
+	check_eq(_offer.options(), ids, "any of the drum's to give, no trophy")
+	for card in _offer.cards:
+		var id: StringName = card["id"]
+		check_eq([card["level_from"], card["level"]], [drum.level_of(id), drum.level_of(id)], "%s as it stands" % id)
+	check(_offer.choose(active), "one given")
+	check_eq(_offer.options(), [first, passive] as Array[StringName], "then one of the others to raise")
+	check(_offer.cards.all(func(card: Dictionary) -> bool: return card["level_from"] == 1 and card["level"] == 2), "each with its rise")
+	check_eq(_held(), before, "nothing gone before the second choice")
+	var deal := _pick(passive)
+	check_eq(_held(), [[first, 1], [ModuleDb.NONE, 0], [passive, 2]] + before.slice(3), "the given one's chamber empty, the other a level up")
+	check(not drum.is_empty_chamber(drum.hammer), "the hammer on from it")
+	check(drum.has_trophy(trophy) and drum.level_of(trophy) == 1, "the trophy as it was")
+	check_eq(_director.run.scrap, scrap, "no scrap in it")
+	check(deal.choice == ResidentDeal.PICKED and deal.given_up == active and deal.gift == passive, "told")
+	return true
+
+
+## She takes only what leaves one that fires and one to raise; with no such pair her row is grey.
+func test_the_chip_keeper_leaves_one_that_fires_and_one_to_raise() -> bool:
+	await _meet(&"chip_keeper", 118302)
+	check(not _open(), "one module: grey")
+	var passive := _spare(true)
+	var first := _load_drum([passive])[0]
+	var drum := _drum().drum
+	_take()
+	check_eq(_offer.options(), [passive] as Array[StringName], "the only one that fires stays")
+	check(_offer.choose(passive), "given")
+	_pick(first)
+	check_eq(_held()[0], [first, 2], "it grows")
+	check_eq(drum.module_ids(), [first] as Array[StringName], "alone in the drum")
+	return true
+
+
+## The one module below its ceiling is not hers to take; with every one at it her row is grey.
+func test_the_chip_keeper_with_nothing_to_raise() -> bool:
+	await _meet(&"chip_keeper", 118302)
+	var active := _spare(false)
+	var first := _load_drum([active])[0]
+	check(_drum().drum.raise_level(active, 2), "control: one at the ceiling")
+	_take()
+	check_eq(_offer.options(), [active] as Array[StringName], "the only one to raise is not given")
+	check(_drum().drum.raise_level(first, 2), "control: the last one at the ceiling")
+	tree.paused = false
+	await _enter_his_room(&"chip_keeper")
+	check(not _open(), "every module at the ceiling: grey")
+	return true
+
+
+## Neither of her choices is left by Esc; cut short between them (the room gone) the drum is as it was.
+func test_the_chip_keeper_cut_short_takes_nothing() -> bool:
+	await _meet(&"chip_keeper", 118302)
+	var given := _spare(false)
+	_load_drum([given, _spare(true)])
+	var before := _held()
+	_take()
+	for step in 2:
+		var screen := _scene.overlay.screen(CARD_OFFER.KIND)
+		screen.back()
+		check(screen.is_open() and not _offer.answered(), "choice %d: Esc leaves it on" % (step + 1))
+		if step == 0:
+			check(_offer.choose(given), "one given")
+	_told.clear()
+	tree.paused = false
+	await _next_fight()
+	check_eq(_held(), before, "the drum as it was")
+	check(_told.is_empty(), "and nothing told")
 	return true
 
 
