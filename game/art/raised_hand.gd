@@ -11,6 +11,21 @@ const POSES: Dictionary[String, Array] = {
 		["Right", Vector3(0.17, 1.13, -0.27), Vector3(0.35, -0.8, 0.6), Vector3(-0.15, -0.1, -1.0), -75.0],
 		["Left", Vector3(-0.17, 1.13, -0.27), Vector3(-0.35, -0.8, 0.6), Vector3(0.15, -0.1, -1.0), 75.0],
 	],
+	# His hand on the bar of the spotlight by him (nb_spotlight's Bar).
+	"lightman": [
+		["Right", Vector3(0.24, 1.212, -0.248), Vector3(0.25, -1.0, 0.5), Vector3(0.0, -0.05, -1.0), -95.7],
+		["Left", Vector3(-0.27, 0.975, -0.01), Vector3(-0.35, 0.0, 1.0), Vector3(0.04, -1.0, -0.12), 25.0],
+	],
+	# His finger up by the glass; the other hand under the folder.
+	"prompter": [
+		["Right", Vector3(0.35, 1.30, -0.13), Vector3(0.15, -1.0, 0.1), Vector3(0.05, 1.0, -0.12), -31.0],
+		["Left", Vector3(-0.208, 0.972, -0.112), Vector3(-0.8, -0.2, 0.7), Vector3(0.05, -0.88, -0.46), 8.0],
+	],
+	# The fork up by his ear; the other arm round the felt.
+	"tuner": [
+		["Right", Vector3(0.281, 1.401, -0.126), Vector3(0.25, -1.0, 0.05), Vector3(-0.10, 0.34, -0.93), 36.0],
+		["Left", Vector3(-0.330, 1.10, -0.085), Vector3(-1.0, 0.0, 0.4), Vector3(0.50, -0.30, -0.80), 30.0],
+	],
 }
 
 ## In the space of `figure` (metres, -Z ahead): the wrist's point, where the elbow points, where the fingers point.

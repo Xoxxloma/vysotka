@@ -1,0 +1,16 @@
+{
+  "id": "01a2ac79-6a05-773a-8967-f891ea0c17c3",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A thin quiet man of about fifty, a theatre spotlight operator, a member of the staff or a guest of the luxurious palace floor of a giant cyberpunk tower block ruled by an AI in the year 2091, not hostile. Instead of his right eye a long extending camera lens with an iris diaphragm; his right arm from the elbow is grown into a heavy portable spotlight, cables wind around the arm up to the shoulder, the lamp gives a narrow white beam. Black shirt, black trousers, a headset around the neck, face lit from below by cold white light. The advanced implants are the first thing seen: large, expensive, precise, clearly readable from far away, their small lights flat cold neutral white. Full body, seen from above at a high three-quarter angle, single character, plain dark background.\nStyle: dark graphic noir cyberpunk game art. Cold near-monochrome grey-blue world; clothes in muted greys, off-white, black and faded brown. No red anywhere, no teal or cyan, no blue glow, no purple, no gold, no yellow. No outline and no rim light around the character. Bold flat shapes, clean readable materials, exaggerated proportions, ink outlines, minimal fine detail, strong silhouette readable from far away. No text, no letters, no numbers, no emblems, no stars.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1798189968073,
+  "started_at": 1798189968080,
+  "finished_at": 1798189997596,
+  "expires_at": 1798449197596,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a2ac79-6a05-773a-8967-f891ea0c17c3_0.png?Expires=1798449197&Signature=Wa9AVBxK3KJXfkHGo~L1LfKgVNXv6zMYLkgspuNhh3-VEDOyIQnbQk3078ScOFroAJvc95QDpNLrJzGIobzefvBEuK6K9twjbJavv~o8Sz-pwAczRuThBUCAqJLZIF6g3GsmkgxqQ4aQ7VUPdANsw0AFSqLVgoFTIWQxG7Ip~koke6YaG4kt-j7dZqBQpVO4F9WJBsfMhMjdf2B3b-GrpWrjTmNwViB4tbR8pU4VpEorHMx734fGooKvq2OqCafWznfVvaRlNEVux8ctddi~c4ZzVrSJEj0K9tD9sL8zAE5YWIsosUQedk3pCUnqfJQUOmu2DodLY5idfHBnuqdEIg__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

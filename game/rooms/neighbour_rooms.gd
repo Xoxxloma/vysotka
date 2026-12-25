@@ -187,14 +187,14 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 		"resident": Vector2(-0.75, -2.15), "stray": Vector2(0.6, 0.6),
 		"lamp": Vector2(-0.9, -0.8), "light": "office",
 	},
-	# Tier 4, the Palace. The lightman - a dark stage: his spotlight, its beam on the empty boards, her chair, shoes and
-	# microphone; the stage's switches.
+	# Tier 4, the Palace. The lightman - a dark stage: he stands at his spotlight, a hand on its bar, its beam on the empty
+	# boards kept for her; her chair, shoes and microphone, the stage's switches.
 	&"t4_event_lightman": {
 		"event": &"lightman", "floor": "palace_parquet",
-		"kits": [["nb_spotlight", Vector2(-2.72, -1.98), 0.0], ["nb_singer_chair", Vector2(-1.38, -2.12), 0.0], ["palace_panel_switch", Vector2(-0.34, -2.1), 0.0], ["palace_flight_case", Vector2(-2.91, -0.9), -90.0]],
+		"kits": [["nb_spotlight", Vector2(-2.72, -1.9), 0.0], ["nb_singer_chair", Vector2(-0.6, -2.12), 0.0], ["palace_panel_switch", Vector2(-2.87, 1.8), -90.0], ["palace_flight_case", Vector2(-2.91, -0.85), -90.0]],
 		"walls": [["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
-		"resident": Vector2(-1.8, -1.1),
-		"lamp": Vector2(-1.3, -0.8), "light": "office", "dim": 0.3,
+		"resident": Vector2(-1.875, -2.18), "face": Vector2(-2.555, -0.3),
+		"lamp": Vector2(0.2, -0.5), "light": "office", "dim": 0.3,
 	},
 	# The prompter - his box and its console, the words running ahead on their glass, the plays in piles, their pages on
 	# a line.
@@ -202,16 +202,16 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 		"event": &"prompter", "floor": "palace_parquet",
 		"kits": [["palace_sm_console", Vector2(-2.54, -2.12), 0.0], ["palace_prompter_box", Vector2(-1.4, -2.13), 0.0], ["nb_scripts", Vector2(-0.4, -2.2), 0.0], ["nb_prompt_glass", Vector2(-3.02, -0.8), -90.0], ["palace_banquette", Vector2(-3.0, 0.75), -90.0]],
 		"walls": [["nb_script_lines", Vector2(-1.5, -2.48), 0.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
-		"resident": Vector2(-1.4, -1.2),
-		"lamp": Vector2(-1.4, -0.8), "light": "warm",
+		"resident": Vector2(-1.3, -0.85), "face": Vector2(-0.9, 2.6),
+		"lamp": Vector2(-1.4, -0.8), "light": "warm", "dim": 0.35,
 	},
 	# The tuner - the piano no one plays, its lid up, the forks by their pitch, his felt and the scope that hears it.
 	&"t4_event_tuner": {
 		"event": &"tuner",
 		"kits": [["nb_piano", Vector2(-2.45, -1.73), 0.0], ["nb_tuning_forks", Vector2(-0.68, -2.22), 0.0], ["nb_felt", Vector2(-2.97, -0.35), -90.0]],
 		"walls": [["palace_portrait_screen", Vector2(-3.23, 1.0), -90.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
-		"resident": Vector2(-1.25, -0.75),
-		"lamp": Vector2(-1.3, -0.8), "light": "office",
+		"resident": Vector2(-1.25, -0.75), "face": Vector2(-1.0, 2.6),
+		"lamp": Vector2(-1.3, -0.8), "light": "office", "dim": 0.35,
 	},
 	# The fifth from the left - the barre at the mirrors, twelve pairs under it and twelve lights over it, the fifth
 	# late; the chair she sat down on, the tutus.

@@ -17,6 +17,7 @@ const LIFT := Color(1.3, 1.18, 1.02)
 const OWN_LIFTS: Dictionary[String, Color] = {
 	"foreman": Color(1.24, 1.2, 1.14), "chip_keeper": Color(1.07, 1.05, 1.03), "deputy": Color(1.02, 1.0, 0.97),
 	"window_seven": Color(1.05, 1.02, 0.98), "overtime_sleeper": Color(1.02, 1.0, 0.97), "delivery_man": Color(1.05, 1.02, 0.98),
+	"lightman": Color(1.16, 1.13, 1.09), "prompter": Color(1.05, 1.02, 0.98), "tuner": Color(1.05, 1.02, 0.98),
 }
 const GREY_CLOTH: Dictionary[StringName, Variant] = {
 	&"grey_tint": Color(1.0, 1.0, 1.0), &"key_color": Color(0.97, 0.97, 0.97), &"flatten": 0.25, &"band_mid": 0.5, &"band_soft": 0.07, &"ink_lines": 0.4,
@@ -25,6 +26,7 @@ const OWN_TOONS: Dictionary[String, Dictionary] = {
 	"foreman": {&"grey_tint": Color(1.0, 1.0, 1.0), &"key_color": Color(0.96, 0.96, 0.96), &"flatten": 0.35},
 	"chip_keeper": GREY_CLOTH, "deputy": GREY_CLOTH,
 	"window_seven": GREY_CLOTH, "overtime_sleeper": GREY_CLOTH, "delivery_man": GREY_CLOTH,
+	"lightman": GREY_CLOTH, "prompter": GREY_CLOTH, "tuner": GREY_CLOTH,
 }
 ## The cat's (its grey tabby fur pale under the people's lift).
 const CAT_LIFT := Color(1.0, 0.95, 0.9)
@@ -66,6 +68,7 @@ const HEIGHTS: Dictionary[String, float] = {
 	"storekeeper": 1.75, "lecturer": 1.78, "fixer": 1.8,
 	"chip_keeper": 1.62, "deputy": 1.8,
 	"window_seven": 1.65, "overtime_sleeper": 1.78, "delivery_man": 1.85,
+	"lightman": 1.78, "prompter": 1.62, "tuner": 1.84,
 }
 ## His body among his model's meshes (Meshy's name): his height is its height, whatever his implants reach over it.
 const BODY := "Mesh_0"
@@ -73,6 +76,7 @@ const BODY := "Mesh_0"
 ## Resident.HINT_HEIGHT); the name goes over it.
 const HINT_HEIGHTS: Dictionary[String, float] = {
 	"chip_keeper": 2.5, "deputy": 2.4, "window_seven": 2.9, "overtime_sleeper": 2.4, "delivery_man": 2.4,
+	"tuner": 2.45,
 }
 ## A neighbour's own standing clip (DEFAULT_CLIP for the rest), each from his own point of it
 ## (the queue never in step).
@@ -148,13 +152,17 @@ const RAISED_HAND := preload("res://art/raised_hand.gd")
 const BONE_LEAN := preload("res://art/bone_lean.gd")
 const AIR_TYPING := preload("res://art/air_typing.gd")
 const RESTLESS_LEGS := preload("res://art/restless_legs.gd")
+const TURNING_PARTS := preload("res://art/turning_parts.gd")
 const FIGURE_LIGHT := preload("res://art/figure_light.gd")
 ## Those without ChipFault's patch at the temple (§8ш.2): their implant is the fault itself, or stands where it blinks.
-const NO_CHIP_PATCH: Array[String] = ["deputy", "window_seven", "overtime_sleeper", "delivery_man"]
+const NO_CHIP_PATCH: Array[String] = [
+	"chip_keeper", "deputy", "window_seven", "overtime_sleeper", "delivery_man", "lightman", "prompter", "tuner",
+]
 ## Those with a light of their own (FigureLight's rig), a row a model; the rest stand in their room's lamp.
 const LIGHTS: Dictionary[String, StringName] = {
 	"chip_keeper": &"implants", "deputy": &"side",
 	"window_seven": &"overhead", "overtime_sleeper": &"side", "delivery_man": &"side",
+	"lightman": &"beam", "prompter": &"booth", "tuner": &"implants",
 }
 
 ## His held things: [thing, bones (1 or 2), its FistGrip or null].
@@ -218,6 +226,7 @@ func _take_model(scene: Node3D) -> void:
 	RAISED_HAND.raise_on(self, skeleton, String(model_name))
 	AIR_TYPING.type_on(self, skeleton, String(model_name))
 	RESTLESS_LEGS.walk_on(self, skeleton, String(model_name))
+	TURNING_PARTS.wear(self, model, String(model_name))
 	if LIGHTS.has(String(model_name)):
 		add_child(FIGURE_LIGHT.make(LIGHTS[String(model_name)]))
 	if not NO_CHIP_PATCH.has(String(model_name)):

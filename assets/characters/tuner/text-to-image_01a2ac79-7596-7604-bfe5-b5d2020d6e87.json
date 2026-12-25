@@ -1,0 +1,16 @@
+{
+  "id": "01a2ac79-7596-7604-bfe5-b5d2020d6e87",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A grey-haired thin old man, a piano tuner, a member of the staff or a guest of the luxurious palace floor of a giant cyberpunk tower block ruled by an AI in the year 2091, not hostile. His ears are replaced by two large fans of thin chromed steel plates that turn towards sounds like petals, two fingers of the right hand are long steel tuning forks, a collar with a round frequency dial with a white scale is on his neck. A black tailcoat with the sleeves cut off, a white shirt, a thick roll of grey felt under the left arm, head tilted, listening. The advanced implants are the first thing seen: large, expensive, precise, clearly readable from far away, their small lights flat cold neutral white. Full body, seen from above at a high three-quarter angle, single character, plain dark background.\nStyle: dark graphic noir cyberpunk game art. Cold near-monochrome grey-blue world; clothes in muted greys, off-white, black and faded brown. No red anywhere, no teal or cyan, no blue glow, no purple, no gold, no yellow. No outline and no rim light around the character. Bold flat shapes, clean readable materials, exaggerated proportions, ink outlines, minimal fine detail, strong silhouette readable from far away. No text, no letters, no numbers, no emblems, no stars.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1798189971066,
+  "started_at": 1798189971087,
+  "finished_at": 1798190001443,
+  "expires_at": 1798449201443,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a2ac79-7596-7604-bfe5-b5d2020d6e87_0.png?Expires=1798449201&Signature=Gc3FS~Ga-xMQWMP736Aw261ZhnICO-MkgwBPyWoReLANoOwbKflLDlJyV~C8R8rvgDsjL~FPDMylnXQhAjM7acN~HPqt0O2t0MF1AtKt60Sy-Mwb8Zc5zPWXdbT52WmDwIZOoWQ-LEwK~HGaZAJW7XOJFcuEOL76cuFhSmkJ8PrgjgRDKsT4bvvqNu4ln-PTq0ayFhiYoCVFfk5Ezbtc82n1OikFIvdCxNESS0o0ALBZX9mKr5pTVUhKSM2Kj4dOjWTbQ97u-SmvVGOyef7HR9Zxe-VVa0hoHFDZlZfGEnizm2jVp48Lxi5UzOgxG3hX9DIS21W0neM-H08pu6r5rQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

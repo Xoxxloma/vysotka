@@ -1,9 +1,11 @@
 ## The implants made as meshes of their own on a neighbour's body (tools/models/chip_keeper.py, deputy.py), told by their
-## names on any model: «…Light» - cold neutral white lights, «…Screen» - a lit screen of its own picture, «Holo…» - a
-## part of him that is a hologram (holo_body.gdshader). No class_name: preload("res://art/implants.gd").
+## names on any model: «…Light» - cold neutral white lights, «…Screen» - a lit screen of its own picture, «…Glass» -
+## a clear glass with lines running on it (prompt_glass.gdshader), «Holo…» - a part of him that is a hologram (holo_body.gdshader). No class_name: preload("res://art/implants.gd").
 extends RefCounted
 
 const HOLO_SHADER := preload("res://art/holo_body.gdshader")
+const GLASS_SHADER := preload("res://art/prompt_glass.gdshader")
+const GLASS_SUFFIX := "Glass"
 const HOLO_PREFIX := "Holo"
 ## The hologram that keeps his own picture under its lines.
 const HOLO_PICTURED := "HoloFace"
@@ -22,6 +24,7 @@ const LIGHT_COLOR := Color(1.0, 1.0, 1.0)
 const LIGHT_ENERGY := 1.6
 
 static var _light: StandardMaterial3D
+static var _glass: ShaderMaterial
 static var _holo: ShaderMaterial
 static var _warmed: bool = false
 
@@ -35,6 +38,8 @@ static func paint(root: Node3D) -> void:
 			mesh.material_override = light_material()
 		elif String(mesh.name).ends_with(SCREEN_SUFFIX):
 			mesh.material_override = _screen(mesh)
+		elif String(mesh.name).ends_with(GLASS_SUFFIX):
+			mesh.material_override = glass_material()
 		elif String(mesh.name).begins_with(HOLO_PREFIX):
 			mesh.material_override = _pictured(mesh) if String(mesh.name) == HOLO_PICTURED else holo_material()
 		else:
@@ -59,6 +64,13 @@ static func _screen(mesh: MeshInstance3D) -> StandardMaterial3D:
 	if own != null:
 		screen.albedo_texture = own.albedo_texture
 	return screen
+
+
+static func glass_material() -> ShaderMaterial:
+	if _glass == null:
+		_glass = ShaderMaterial.new()
+		_glass.shader = GLASS_SHADER
+	return _glass
 
 
 static func holo_material() -> ShaderMaterial:
@@ -91,7 +103,7 @@ static func _pictured(mesh: MeshInstance3D) -> ShaderMaterial:
 	return face
 
 
-## Engineering §11: the hologram's shader made once a game, drawn a moment on a small quad at `at` (under the floor of
+## Engineering §11: their shaders made once a game, each drawn a moment on a small quad at `at` (under the floor of
 ## a fighting room's build).
 static func warm(parent: Node, at: Vector3) -> void:
 	if _warmed or parent == null or not parent.is_inside_tree():
@@ -100,11 +112,12 @@ static func warm(parent: Node, at: Vector3) -> void:
 	var quad := PlaneMesh.new()
 	quad.size = Vector2(0.05, 0.05)
 	quad.add_uv2 = true
-	var shown := MeshInstance3D.new()
-	shown.name = "HoloBodyWarm"
-	shown.mesh = quad
-	shown.material_override = holo_material()
-	shown.top_level = true
-	parent.add_child(shown)
-	shown.global_position = at + Vector3(0.0, -4.0, 0.0)
-	parent.get_tree().create_timer(0.2, true, false, true).timeout.connect(shown.queue_free)
+	for paint_of: ShaderMaterial in [holo_material(), glass_material()]:
+		var shown := MeshInstance3D.new()
+		shown.name = "ImplantWarm"
+		shown.mesh = quad
+		shown.material_override = paint_of
+		shown.top_level = true
+		parent.add_child(shown)
+		shown.global_position = at + Vector3(0.0, -4.0, 0.0)
+		parent.get_tree().create_timer(0.2, true, false, true).timeout.connect(shown.queue_free)

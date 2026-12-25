@@ -1,0 +1,16 @@
+{
+  "id": "01a2ac95-2eeb-775a-a402-bfdddfd681e2",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "The same person from the reference as a clean model sheet picture. Keep him exactly: thin man of about fifty, tired face, messy dark greying hair, black shirt, black trousers, black belt, black shoes. Changes: remove the camera lens, both eyes are ordinary eyes; remove the headset from the neck; remove the spotlight and every cable, both arms are ordinary arms in plain black long sleeves with ordinary hands. Make the black clothes dark grey enough for the folds to be seen. Full body from head to feet, straight front view at eye level, standing straight in a relaxed A-pose, both arms straight and held well away from the body, both hands empty and open with well separated fingers, legs slightly apart with a clear gap between the feet. Nothing held, no furniture, no loose cables, no lights, no glow. Plain flat light grey background, even soft lighting, no dramatic shadows, no floor, no outline around the character, no text. Same face, same art style, same clean flat materials.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1798191799311,
+  "started_at": 1798191799320,
+  "finished_at": 1798191817084,
+  "expires_at": 1798451017084,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a2ac95-2eeb-775a-a402-bfdddfd681e2_0.png?Expires=1798451017&Signature=nH~GrWlUWpZHYa4Krtxh7xmudmfSMF7p61Yq0XbfAlf-u6p97uPKZRUoFQYQzZHUZl5sF65aRg~FMb-MUbSCcc2E-qhjUlTmOMdEW3LVt5kExD3~4f7QGs4yAUb993c15eEiETXKM4ZnFlBCOABOhxLGnu~6hZy0NpZ9YBJzfSZMBFiTF58VkGNQPkUI3duhmRDrqF7wykEatAE6RaCkEB5pnIh8CDEwucOiiSBHQxxUVKTdK30eiYTP2vosRSa3YymO6OXunm5NONlfjgR3Bzm6vSo50V4ve6ccmtHYXtcTOlMXgaC1QX~zGQ84djdHUB0TjscXFhC8R2HZlm1nmA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

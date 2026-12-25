@@ -175,6 +175,21 @@ class Parts:
         way = Vector(way).normalized() * thick * 0.5
         self.rod(key, held, Vector(centre) - way, Vector(centre) + way, radius, None, sides)
 
+    def lathe(self, key, held, origin, way, profile, sides=28):
+        """A turned body along `way` from `origin`: `profile` - (how far along, the radius) from its back to its front."""
+        way, origin = Vector(way).normalized(), Vector(origin)
+        turn, mesh, before = frame(way), self.meshes[key], None
+        for far, radius in profile:
+            ring = [mesh.verts.new(origin + way * far + (turn.col[0] * math.cos(a) + turn.col[2] * math.sin(a)) * radius) for a in (2 * math.pi * k / sides for k in range(sides))]
+            self._own(key, held, sides)
+            if before:
+                for k in range(sides):
+                    mesh.faces.new((before[k], before[(k + 1) % sides], ring[(k + 1) % sides], ring[k]))
+            else:
+                mesh.faces.new(list(reversed(ring)))
+            before = ring
+        mesh.faces.new(before)
+
     def beam(self, key, held, start, end, out, width, thick):
         """A bar from `start` to `end`, `thick` along `out`."""
         start, end = Vector(start), Vector(end)

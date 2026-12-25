@@ -119,17 +119,17 @@ const TABLE: Dictionary[StringName, Dictionary] = {
 		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME"],
 	},
 	&"lightman": {
-		"tier": 4, "ready": false, "deal": "res://run/residents/lightman.gd", "model": "radio_ham", "portrait": &"lightman",
+		"tier": 4, "ready": false, "deal": "res://run/residents/lightman.gd", "model": "lightman", "portrait": &"lightman",
 		"thing": ["palace_holo_projector", Vector3(0.8, 1.4, 0.8)],
 		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME"],
 	},
 	&"prompter": {
-		"tier": 4, "ready": false, "deal": "res://run/residents/prompter.gd", "model": "snitch", "portrait": &"prompter",
+		"tier": 4, "ready": false, "deal": "res://run/residents/prompter.gd", "model": "prompter", "portrait": &"prompter",
 		"thing": ["palace_prompter_box", Vector3(1.4, 1.0, 1.0)],
 		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME", "NAME"],
 	},
 	&"tuner": {
-		"tier": 4, "ready": false, "deal": "res://run/residents/tuner.gd", "model": "lecturer", "portrait": &"tuner",
+		"tier": 4, "ready": false, "deal": "res://run/residents/tuner.gd", "model": "tuner", "portrait": &"tuner",
 		"thing": ["palace_music_stands", Vector3(1.4, 1.3, 0.8)],
 		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME", "NAME"],
 	},

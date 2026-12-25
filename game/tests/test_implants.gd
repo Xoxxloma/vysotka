@@ -1,7 +1,7 @@
 ## Rules §8ш, the upper tiers' residents with implants of their own meshes (art/implants.gd): their lights and the
 ## deputy's failing signal a neutral white, whatever toon the scene puts on them; the signal still with the screen's
 ## glitches off; the accountant's chip held up before her through her stand; a light of his own no signal's colour, its
-## axes the room's; the hologram's shader drawn before anybody meets him.
+## axes the room's; the implants' shaders drawn before anybody meets them.
 extends TestCase
 
 const NEIGHBOUR_LOOK := preload("res://art/neighbour_look.gd")
@@ -13,9 +13,13 @@ const NEUTRAL := 0.04
 ## A lamp's or a key's: barely cold.
 const COLD := 0.1
 const CAMERA_VIEW := preload("res://core/camera_view.gd")
-## The figures of this file: tier 3's.
-const OWN: Array[String] = ["chip_keeper", "deputy", "window_seven", "overtime_sleeper", "delivery_man"]
+## The figures of this file: tiers 3 and 4.
+const OWN: Array[String] = [
+	"chip_keeper", "deputy", "window_seven", "overtime_sleeper", "delivery_man",
+	"lightman", "prompter", "tuner",
+]
 const BODY := "Mesh_0"
+const PARTS := preload("res://tests/stubs/figure_parts.gd")
 
 
 func cleanup() -> void:
@@ -30,34 +34,19 @@ func _look(model: String) -> CharacterVisual:
 	return look
 
 
-static func _meshes(look: Node, part: String) -> Array[MeshInstance3D]:
-	var out: Array[MeshInstance3D] = []
-	for node in look.find_children(part, "MeshInstance3D", true, false):
-		out.append(node as MeshInstance3D)
-	return out
-
-
-## `bone` as it is drawn, his modifiers' work in it (a modifier's pose is not in Skeleton3D's own after it).
-func _worn(look: CharacterVisual, bone: String) -> Node3D:
-	var mark := BoneAttachment3D.new()
-	look.skeleton.add_child(mark)
-	mark.bone_name = MixamoClip.BONE_PREFIX + bone
-	return mark
-
-
 func test_the_lights_and_the_hologram_stay_white_through_the_toons() -> bool:
 	for model in OWN:
 		var look := await _look(model)
 		check(look.has_model(), "control: %s has a model of his own" % model)
 		for mode: ArtToon.Mode in [ArtToon.Mode.BANDS, ArtToon.Mode.INK]:
 			ArtToon.apply(look.model, mode)
-			var lights := _meshes(look, "*Light")
+			var lights := PARTS.meshes(look, "*Light")
 			check(not lights.is_empty(), "%s: lights on the implants" % model)
 			for mesh in lights:
 				var paint := mesh.material_override as BaseMaterial3D
 				check(paint != null and paint.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED, "%s %s: lit by itself" % [model, mesh.name])
 				check(paint != null and paint.albedo_color.s < NEUTRAL, "%s %s: a neutral white" % [model, mesh.name])
-			for mesh in _meshes(look, "Holo*"):
+			for mesh in PARTS.meshes(look, "Holo*"):
 				var holo := mesh.material_override as ShaderMaterial
 				check(holo != null and holo.shader == IMPLANTS.HOLO_SHADER, "%s %s: the hologram, no toon" % [model, mesh.name])
 		look.queue_free()
@@ -66,7 +55,7 @@ func test_the_lights_and_the_hologram_stay_white_through_the_toons() -> bool:
 
 func test_the_deputy_s_left_arm_and_half_face_are_the_hologram() -> bool:
 	var look := await _look("deputy")
-	var parts := _meshes(look, "Holo*")
+	var parts := PARTS.meshes(look, "Holo*")
 	check(parts.size() >= 2, "§8ш: the arm and the face, %d parts" % parts.size())
 	for mesh in parts:
 		# His left at rest is the model's +X (Meshy's figures face +Z).
@@ -76,9 +65,9 @@ func test_the_deputy_s_left_arm_and_half_face_are_the_hologram() -> bool:
 
 func test_the_chip_is_held_up_before_her_all_through_her_stand() -> bool:
 	var look := await _look("chip_keeper")
-	var hand := _worn(look, "RightHand")
-	var elbow := _worn(look, "RightForeArm")
-	var chest := _worn(look, "Spine2")
+	var hand := PARTS.worn(look, "RightHand")
+	var elbow := PARTS.worn(look, "RightForeArm")
+	var chest := PARTS.worn(look, "Spine2")
 	for i in 5:
 		await frames(12)
 		var wrist := hand.global_position
@@ -91,7 +80,7 @@ func test_the_chip_is_held_up_before_her_all_through_her_stand() -> bool:
 func test_the_signal_is_still_with_the_glitches_off() -> bool:
 	Tuning.add_modifier(SOURCE, &"psychosis/screen_glitch", Tuning.Op.SET, 0.0)
 	var look := await _look("deputy")
-	for mesh in _meshes(look, "Holo*"):
+	for mesh in PARTS.meshes(look, "Holo*"):
 		var power: float = (mesh.material_override as ShaderMaterial).get_shader_parameter(&"power")
 		check_eq(power, 0.0, "%s: nothing breaks nor runs" % mesh.name)
 	return true
@@ -122,15 +111,18 @@ func test_his_light_keeps_the_room_s_axes_as_he_turns() -> bool:
 	return true
 
 
-func test_the_hologram_is_drawn_under_the_floor_before_he_is_met() -> bool:
+func test_the_implants_shaders_are_drawn_under_the_floor_before_they_are_met() -> bool:
 	var holder := Node3D.new()
 	add_node(holder)
 	IMPLANTS.warm(holder, Vector3.ZERO)
 	IMPLANTS.warm(holder, Vector3.ZERO)
 	var shown := holder.find_children("*", "MeshInstance3D", true, false)
-	check(shown.size() <= 1, "§11: once a game")
+	var shaders: Dictionary[Shader, bool] = {}
 	for node in shown:
-		check((node as MeshInstance3D).global_position.y < -1.0, "under the floor")
+		var mesh := node as MeshInstance3D
+		check(mesh.global_position.y < -1.0, "under the floor")
+		shaders[(mesh.material_override as ShaderMaterial).shader] = true
+	check_eq(shown.size(), shaders.size(), "§11: each shader once a game")
 	await tree.create_timer(0.4, true, false, true).timeout
 	check_eq(holder.find_children("*", "MeshInstance3D", true, false).size(), 0, "and gone")
 	return true
@@ -161,7 +153,7 @@ static func _top(mesh: MeshInstance3D, skeleton: Skeleton3D, up: Vector3) -> flo
 func test_his_height_is_his_body_s_whatever_stands_over_it() -> bool:
 	for model in OWN:
 		var look := await _look(model)
-		var body := _meshes(look, BODY)[0]
+		var body := PARTS.meshes(look, BODY)[0]
 		var tall := (ArtModel.skin_offset(body) * body.mesh.get_aabb()).size.y * look.model.scale.y
 		check_near(tall, look.height, "%s: his body his height, his implants over it" % model, 0.03)
 		look.queue_free()
@@ -182,7 +174,7 @@ func test_the_talk_s_hint_stands_over_his_implants() -> bool:
 		var top := -INF
 		# As he is drawn: his modifiers' work is in the bones only while their skeleton tells of it.
 		await look.skeleton.skeleton_updated
-		for mesh in _meshes(look, "*"):
+		for mesh in PARTS.meshes(look, "*"):
 			if String(mesh.name) != BODY and mesh.skin != null:
 				top = maxf(top, _top(mesh, look.skeleton, up))
 		check(foot > top, "%s: the hint's foot at %.2f m over his top at %.2f m on the screen" % [model, foot, top])
@@ -194,7 +186,7 @@ func test_the_talk_s_hint_stands_over_his_implants() -> bool:
 func test_the_young_face_on_the_screen_is_a_picture_without_colour() -> bool:
 	var look := await _look("window_seven")
 	ArtToon.apply(look.model, ArtToon.Mode.INK)
-	var screens := _meshes(look, "*Screen")
+	var screens := PARTS.meshes(look, "*Screen")
 	check_eq(screens.size(), 1, "§8ш: one screen over her")
 	var paint := screens[0].material_override as BaseMaterial3D
 	check(paint != null and paint.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED, "lit by itself")
@@ -215,15 +207,15 @@ func test_the_young_face_on_the_screen_is_a_picture_without_colour() -> bool:
 
 func test_the_sleeper_types_in_the_air_his_head_fallen_aside() -> bool:
 	var look := await _look("overtime_sleeper")
-	var hips := _worn(look, "Hips")
-	var neck := _worn(look, "Neck")
-	var crown := _worn(look, "HeadTop_End")
-	var calls := _meshes(look, "*Call?Light")
+	var hips := PARTS.worn(look, "Hips")
+	var neck := PARTS.worn(look, "Neck")
+	var crown := PARTS.worn(look, "HeadTop_End")
+	var calls := PARTS.meshes(look, "*Call?Light")
 	check(calls.size() > 1, "control: a row of call lights")
 	var lit: Dictionary[String, bool] = {}
 	for side: String in ["Left", "Right"]:
-		var hand := _worn(look, side + "Hand")
-		var elbow := _worn(look, side + "ForeArm")
+		var hand := PARTS.worn(look, side + "Hand")
+		var elbow := PARTS.worn(look, side + "ForeArm")
 		var low := INF
 		var high := -INF
 		for i in 60:
@@ -242,7 +234,7 @@ func test_the_sleeper_types_in_the_air_his_head_fallen_aside() -> bool:
 
 func test_the_delivery_man_s_legs_step_by_themselves_and_come_back() -> bool:
 	var look := await _look("delivery_man")
-	var feet: Array[Node3D] = [_worn(look, "LeftFoot"), _worn(look, "RightFoot")]
+	var feet: Array[Node3D] = [PARTS.worn(look, "LeftFoot"), PARTS.worn(look, "RightFoot")]
 	var low: Array[float] = [INF, INF]
 	var high: Array[float] = [-INF, -INF]
 	var both := 0
