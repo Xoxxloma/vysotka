@@ -185,7 +185,8 @@ func test_a_blow_does_him_no_harm_he_flinches_and_steps_back() -> bool:
 	var at := who.global_position
 	var thing := who.thing_node()
 	var thing_at := thing.global_position if thing != null else Vector3.ZERO
-	check(who.name_shown() or Resident._flat(player.global_position - at).length() > Resident.SEEN_REACH, "§8ш.7 his name seen near")
+	var sign_of_him := who.get_node_or_null(^"Name") as Label3D
+	check((sign_of_him != null and sign_of_him.visible) or Resident._flat(player.global_position - at).length() > Resident.SEEN_REACH, "§8ш.7 his name seen near")
 	Events.player_swung.emit()
 	await seconds(0.4)
 	check_eq(who.flinches, 1, "§8ш.6 he flinches")

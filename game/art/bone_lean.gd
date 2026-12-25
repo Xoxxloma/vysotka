@@ -6,7 +6,7 @@ extends SkeletonModifier3D
 ## (degrees, in his own axes).
 const LEANS: Dictionary[String, Dictionary] = {
 	"overtime_sleeper": {"Spine1": Vector2(5.0, 3.0), "Neck": Vector2(4.0, 13.0), "Head": Vector2(2.0, 17.0)},
-	"delivery_man": {"Spine": Vector2(8.0, 0.0), "Spine1": Vector2(8.0, 0.0), "Neck": Vector2(-8.0, 0.0), "Head": Vector2(-22.0, 0.0)},
+	"delivery_man": {"Spine": Vector2(3.0, 0.0), "Spine1": Vector2(3.0, 0.0), "Neck": Vector2(-4.0, 0.0), "Head": Vector2(-8.0, 0.0)},
 	"window_seven": {"Spine": Vector2(5.0, 0.0), "Spine1": Vector2(7.0, 0.0), "Neck": Vector2(-5.0, 0.0), "Head": Vector2(-11.0, 0.0)},
 	# His eyes on the empty circle on the floor.
 	"lightman": {"Spine1": Vector2.ZERO, "Neck": Vector2(4.0, 0.0), "Head": Vector2(6.0, 0.0)},

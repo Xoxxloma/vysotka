@@ -2106,7 +2106,7 @@ test-only-api | game/run/run_log.gd | 1 | game-developer | step 6 | why: the tre
 test-only-api | game/run/shelter/basement_ally.gd | 4 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/run/shelter/basement_exit.gd | 2 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/run/shelter/basement_talk.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
-test-only-api | game/run/shelter/resident.gd | 2 | game-developer | step 6 | why: the tree's one row split per file, each at its count
+test-only-api | game/run/shelter/resident.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/run/tier_def.gd | 4 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/run/tier_plan.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/run/tiers.gd | 2 | game-developer | step 6 | why: the tree's one row split per file, each at its count

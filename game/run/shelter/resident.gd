@@ -48,6 +48,8 @@ const DESK_META := &"desk_top"
 ## The room's own seat he sits in (Vector3: the room's x and z, his lift onto it): his figure there, his body and his
 ## talk at his spot before it; a blow moves him no step off it.
 const SEAT_META := &"seat_spot"
+## What he stands on, a body with him (Vector2, x by z round his spot): nobody runs through it.
+const FOOT_META := &"body_foot"
 ## His things (against the wall, the room's body under them).
 const THINGS_GROUP := &"neighbour_things"
 ## A thing lying in the hero's reach answers E before him (the stray
@@ -115,6 +117,9 @@ func _ready() -> void:
 	shape.shape = capsule
 	shape.position = Vector3(0.0, 0.9, 0.0)
 	body.add_child(shape)
+	var foot: Vector2 = _room_meta(FOOT_META, Vector2.ZERO)
+	if foot != Vector2.ZERO:
+		body.add_child(_foot_body(foot))
 	add_child(body)
 	_home = position
 	# §8ш.3: the stray thing - the thing alone, no one by it; §8ш.7 a faint cold light.
@@ -158,6 +163,17 @@ func _ready() -> void:
 	_add_thing(Vector3(THING_SIDE, 0.0, 0.0))
 	_add_hint()
 	Events.player_swung.connect(_on_player_swung)
+
+
+## The body of what he stands on, as high as his own.
+static func _foot_body(foot: Vector2) -> CollisionShape3D:
+	var box := BoxShape3D.new()
+	box.size = Vector3(foot.x, 1.8, foot.y)
+	var shape := CollisionShape3D.new()
+	shape.name = "Foot"
+	shape.shape = box
+	shape.position = Vector3(0.0, 0.9, 0.0)
+	return shape
 
 
 ## His thing - beside him, not his child (§8ш.7: it stays put as he flinches).
@@ -310,10 +326,6 @@ func can_talk() -> bool:
 ## §8ш.7: the hero near enough to see his name and the hint.
 func seen() -> bool:
 	return not quiet and is_instance_valid(hero) and _flat(hero.global_position - global_position).length() <= SEEN_REACH
-
-
-func name_shown() -> bool:
-	return _name != null and _name.visible
 
 
 func _process(delta: float) -> void:

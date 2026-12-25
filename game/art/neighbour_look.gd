@@ -42,6 +42,7 @@ const CLIP_PATHS: Dictionary[String, String] = {
 	"wiping_sweat": "res://art/characters/engineer/anims/mixamo/wiping_sweat.fbx",
 	"hands_thighs": "res://art/characters/doctor/anims/mixamo/hands_thighs.fbx",
 	"typing": "res://art/characters/teacher/anims/mixamo/typing.fbx",
+	"jog_forward": "res://art/characters/hero/anims/mixamo/jog_forward.fbx",
 	"sitting_breathing": "res://art/characters/meat_proxy/anims/mixamo/sitting_breathing.fbx",
 }
 ## Clips played with the other hand (MixamoClip.mirrored): their source clips.
@@ -49,6 +50,8 @@ const CLIP_PATHS: Dictionary[String, String] = {
 const MIRRORS: Dictionary[String, String] = {
 	"wiping_sweat_left": "wiping_sweat",
 }
+## Who runs on a treadmill: its belt's pace (metres a second), his clip made for it.
+const PACES: Dictionary[String, float] = {"delivery_man": RUNNING_BELT.PACE}
 ## Seated clips: their hips' way all theirs (down onto the seat).
 const SEATED: Array[String] = ["hands_thighs", "typing", "sitting_breathing"]
 ## A stand keeps its clip's hips' way (HIPS_ALL: his soles stay within 1 cm; with the turns
@@ -95,6 +98,8 @@ const STANDS: Dictionary[String, String] = {
 	"foreman": "idle_weight_shift",
 	"storekeeper": "idle_warden",
 	"lecturer": "talk_general",
+	# On his treadmill.
+	"delivery_man": "jog_forward",
 	# In their rooms' own seats (Resident.SEAT_META).
 	"fifth_left": "sitting_breathing",
 	"guest": "sitting_breathing",
@@ -156,7 +161,9 @@ const IMPLANTS := preload("res://art/implants.gd")
 const RAISED_HAND := preload("res://art/raised_hand.gd")
 const BONE_LEAN := preload("res://art/bone_lean.gd")
 const AIR_TYPING := preload("res://art/air_typing.gd")
-const RESTLESS_LEGS := preload("res://art/restless_legs.gd")
+const RUNNING_BELT := preload("res://art/running_belt.gd")
+const BELT_FEET := preload("res://art/belt_feet.gd")
+const HEAD_TO_HERO := preload("res://art/head_to_hero.gd")
 const TURNING_PARTS := preload("res://art/turning_parts.gd")
 const POINTE_FEET := preload("res://art/pointe_feet.gd")
 const SLOW_APPLAUSE := preload("res://art/slow_applause.gd")
@@ -232,7 +239,9 @@ func _take_model(scene: Node3D) -> void:
 	BONE_LEAN.lean_on(self, skeleton, String(model_name))
 	RAISED_HAND.raise_on(self, skeleton, String(model_name))
 	AIR_TYPING.type_on(self, skeleton, String(model_name))
-	RESTLESS_LEGS.walk_on(self, skeleton, String(model_name))
+	if PACES.has(String(model_name)):
+		BELT_FEET.run_on(self, skeleton, PACES[String(model_name)])
+	HEAD_TO_HERO.watch_on(self, skeleton, String(model_name))
 	TURNING_PARTS.wear(self, model, String(model_name))
 	POINTE_FEET.dance_on(self, skeleton, String(model_name))
 	SLOW_APPLAUSE.applaud_on(self, skeleton, String(model_name))
@@ -304,8 +313,24 @@ func _clip(clip_name: String) -> Animation:
 		var share: float = CALM.get("%s|%s" % [model_name, clip_name], CALM.get(clip_name, 1.0))
 		if share < 1.0:
 			calm(clip, share)
+		if PACES.has(String(model_name)):
+			_run_at(clip, PACES[String(model_name)])
 	_made[key] = weakref(clip) if clip != null else null
 	return clip
+
+
+## Run `clip` played as fast as its planted foot goes back at `pace` metres a second.
+func _run_at(clip: Animation, pace: float) -> void:
+	var own := MixamoClip.planted_pace(clip, skeleton, ArtModel.to_root(skeleton, model)) * model.scale.y
+	if own <= 0.0 or pace <= 0.0:
+		return
+	var share := own / pace
+	for track in clip.get_track_count():
+		var keys := clip.track_get_key_count(track)
+		# From the end they move to: no key passes another.
+		for k: int in (range(keys) if share < 1.0 else range(keys - 1, -1, -1)):
+			clip.track_set_key_time(track, k, clip.track_get_key_time(track, k) * share)
+	clip.length *= share
 
 
 ## His stand `clip` (`clip_name`) with the arm that holds his thing as in

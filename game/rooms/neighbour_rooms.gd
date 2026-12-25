@@ -15,7 +15,7 @@ const PALACE_DRESS := preload("res://rooms/palace/palace_dress.gd")
 ## gives it its body; none: his things are the kits), "companions" (those with him), "stencils" (painted words:
 ## [text key, at by the wall, height of their middle, letter height]), "lamp",
 ## "light" (its colour), "dim" (its share of the light; 1), "enemy" (§8ш.3), "meta" (more for his figure: the radio ham's desk_top, the height he works at;
-## seat_spot, the seat among the kits he sits in - Resident.SEAT_META).
+## seat_spot, the seat among the kits he sits in - Resident.SEAT_META; body_foot, what he stands on - Resident.FOOT_META).
 ## The stray thing stands at "resident", its body "stray" wide. A blow steps a
 ## neighbour back onto free floor only (§8ш.7): by his things he mostly flinches.
 const ROOMS: Dictionary[StringName, Dictionary] = {
@@ -164,13 +164,13 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 		"resident": Vector2(-1.15, -0.65), "face": Vector2(-2.6, 1.7),
 		"lamp": Vector2(0.1, -0.5), "light": "office", "dim": 0.35,
 	},
-	# The courier - the parcel locker, on its hook the strap that once held him to it, the belt under him he walks on the
-	# spot on; his cart, the parcels to a house no register has, a drone that tried before him.
+	# The courier - the parcel locker, on its hook the strap that once held him to it, the treadmill he runs
+	# on; his cart, the parcels to a house no register has, a drone that tried before him.
 	&"t3_event_delivery_man": {
 		"event": &"delivery_man", "floor": "concrete",
 		"kits": [["bureau_locker", Vector2(-1.9, -2.14), 0.0], ["bureau_cart", Vector2(-2.74, -0.7), -90.0], ["nb_parcels", Vector2(-0.46, -2.14), 0.0]],
 		"walls": [["nb_walk_belt", Vector2(-1.15, -0.85), 0.0], ["nb_strap", Vector2(-1.9, -1.78), 0.0], ["bureau_wreck", Vector2(-2.6, 0.95), -40.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
-		"resident": Vector2(-1.15, -1.0), "face": Vector2(-1.15, 2.6),
+		"resident": Vector2(-1.15, -0.85), "face": Vector2(-1.15, 2.6), "meta": {&"seat_spot": Vector3(-1.15, 0.12, -0.85), &"body_foot": Vector2(1.1, 1.76)},
 		"lamp": Vector2(-0.1, -0.6), "light": "office", "dim": 0.35,
 	},
 	# Tier 3's room of no one's own: a reception - the servers, the numbers' kiosk, a bench, the terminal.

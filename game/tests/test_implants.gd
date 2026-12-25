@@ -230,25 +230,3 @@ func test_the_sleeper_types_in_the_air_his_head_fallen_aside() -> bool:
 	check(aside > 0.25, "his head aside, %.2f" % aside)
 	check(lit.size() > 1, "the calls wink")
 	return true
-
-
-func test_the_delivery_man_s_legs_step_by_themselves_and_come_back() -> bool:
-	var look := await _look("delivery_man")
-	var feet: Array[Node3D] = [PARTS.worn(look, "LeftFoot"), PARTS.worn(look, "RightFoot")]
-	var low: Array[float] = [INF, INF]
-	var high: Array[float] = [-INF, -INF]
-	var both := 0
-	var rest: Array[float] = []
-	await frames(2)
-	for i in 150:
-		await frames(2)
-		for k in 2:
-			low[k] = minf(low[k], feet[k].global_position.y)
-			high[k] = maxf(high[k], feet[k].global_position.y)
-		rest.append(minf(feet[0].global_position.y, feet[1].global_position.y))
-	for k in 2:
-		check(high[k] - low[k] > 0.08, "§8ш: foot %d lifted, %.2f m" % [k, high[k] - low[k]])
-	for at in rest:
-		both += 1 if at > maxf(low[0], low[1]) + 0.05 else 0
-	check_eq(both, 0, "one foot always on the floor")
-	return true
