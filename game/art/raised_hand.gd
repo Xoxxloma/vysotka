@@ -26,6 +26,16 @@ const POSES: Dictionary[String, Array] = {
 		["Right", Vector3(0.281, 1.401, -0.126), Vector3(0.25, -1.0, 0.05), Vector3(-0.10, 0.34, -0.93), 36.0],
 		["Left", Vector3(-0.330, 1.10, -0.085), Vector3(-1.0, 0.0, 0.4), Vector3(0.50, -0.30, -0.80), 30.0],
 	],
+	# Her chin on her hand, the elbow on her knee.
+	"fifth_left": [
+		["Left", Vector3(-0.09, 0.90, -0.26), Vector3(-0.35, -1.0, -0.3), Vector3(0.05, 1.0, 0.12), 0.0],
+		["Right", Vector3(0.13, 0.675, -0.24), Vector3(1.0, -0.1, 0.5), Vector3(-0.3, -0.05, -1.0), -64.0],
+	],
+	# His palms where they meet (slow_applause.gd claps with them and lays them on the seat's arms).
+	"guest": [
+		["Right", Vector3(0.055, 0.91, -0.22), Vector3(0.8, -0.8, 0.2), Vector3(-0.1, 0.75, -0.65), -46.0],
+		["Left", Vector3(-0.055, 0.93, -0.22), Vector3(-0.8, -0.8, 0.2), Vector3(0.1, 0.75, -0.65), 47.0],
+	],
 }
 
 ## In the space of `figure` (metres, -Z ahead): the wrist's point, where the elbow points, where the fingers point.

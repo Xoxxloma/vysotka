@@ -12,6 +12,10 @@ const LEANS: Dictionary[String, Dictionary] = {
 	"lightman": {"Spine1": Vector2.ZERO, "Neck": Vector2(4.0, 0.0), "Head": Vector2(6.0, 0.0)},
 	# Listening: an ear down to his right, his eyes to the floor.
 	"tuner": {"Neck": Vector2(0.0, 9.0), "Head": Vector2(2.0, 15.0)},
+	# Bent to her hand, her eyes past the hero.
+	"fifth_left": {"Spine": Vector2(9.0, -3.0), "Spine1": Vector2(8.0, -3.0), "Neck": Vector2(-6.0, -3.0), "Head": Vector2(-14.0, -8.0)},
+	# Lying in the dive's seat along its back, his feet on its step, his helmet up at the chandelier.
+	"guest": {"Hips": Vector2(-17.0, 0.0), "LeftUpLeg": Vector2(12.0, 0.0), "RightUpLeg": Vector2(12.0, 0.0), "LeftLeg": Vector2(-10.0, 0.0), "RightLeg": Vector2(-10.0, 0.0), "Neck": Vector2(3.0, -8.0), "Head": Vector2(3.0, -10.0)},
 }
 ## Who looks aside, a row a model: his bones of LEANS, each its turn to his right (degrees).
 const TURNS: Dictionary[String, Dictionary] = {

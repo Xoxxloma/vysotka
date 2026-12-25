@@ -1,0 +1,16 @@
+{
+  "id": "01a2ac95-2f64-75cf-8318-c673ef993dce",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "The same person from the reference as a clean model sheet picture. Keep him exactly: very thin rich gentleman in an expensive black evening suit much too large for him, white shirt, black tie, black shoes, black gloves, a closed smooth black glass helmet covering the whole head down to the chin. Changes: he STANDS, no armchair; remove all cables; the helmet is one simple smooth plain dark egg shape with no lights and no pattern. Make the black suit dark grey enough for the folds to be seen. Full body from head to feet, straight front view at eye level, standing straight in a relaxed A-pose, both arms straight and held well away from the body, both hands empty and open with well separated fingers, legs slightly apart with a clear gap between the feet. Nothing held, no furniture, no loose cables, no lights, no glow. Plain flat light grey background, even soft lighting, no dramatic shadows, no floor, no outline around the character, no text. Same face, same art style, same clean flat materials.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1798191795369,
+  "started_at": 1798191795380,
+  "finished_at": 1798191809448,
+  "expires_at": 1798451009448,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a2ac95-2f64-75cf-8318-c673ef993dce_0.png?Expires=1798451009&Signature=J5lFdebu~rg4kFvTI1-utzp8pbBG~JkPglNrePoaIqGs-1UW0JAK6jBBAHGII0PTKtozF0ooMaWTc9HQbxrGILLIcHtqhvjO3XvOZn3l6twdm3-8CPy9YT~3~tYnXXcuGAHn5cFXudRSzWBuju~rO87npKKc11KiSNkph1pxDqdEUZ4MHr~Ib~E08w4tVZ2McSy4byaTYrINXqeCpjX73gdgWiJMl37HiSaWl1uVHPbVPK8eP60kbIqEOMHgwhEui5wpbGmjqCiCCjcPbB6OpShvbNA-1Fms3FW39U7N3FT1szz~l78ediug5SkK2wjGzG4fUocXOdAZu9qzHvo5mw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -16,7 +16,7 @@ const CAMERA_VIEW := preload("res://core/camera_view.gd")
 ## The figures of this file: tiers 3 and 4.
 const OWN: Array[String] = [
 	"chip_keeper", "deputy", "window_seven", "overtime_sleeper", "delivery_man",
-	"lightman", "prompter", "tuner",
+	"lightman", "prompter", "tuner", "fifth_left", "guest",
 ]
 const BODY := "Mesh_0"
 const PARTS := preload("res://tests/stubs/figure_parts.gd")

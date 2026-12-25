@@ -1,0 +1,16 @@
+{
+  "id": "01a2ac79-68f5-711d-bdf1-568ec6a12e9b",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A very thin elderly rich gentleman, a member of the staff or a guest of the luxurious palace floor of a giant cyberpunk tower block ruled by an AI in the year 2091, not hostile. He lies back in a wide immersion armchair with a white ring of light around the headrest, a closed smooth glass helmet covers his whole face down to the chin and shows a pattern of white crystal chandelier lights, thick cables go from the helmet into the armchair. His hands in black sensor gloves softly applaud. An expensive black evening suit, much too large for him now, hangs on him like on a hanger. The advanced implants are the first thing seen: large, expensive, precise, clearly readable from far away, their small lights flat cold neutral white. Full body, seen from above at a high three-quarter angle, single character, plain dark background.\nStyle: dark graphic noir cyberpunk game art. Cold near-monochrome grey-blue world; clothes in muted greys, off-white, black and faded brown. No red anywhere, no teal or cyan, no blue glow, no purple, no gold, no yellow. No outline and no rim light around the character. Bold flat shapes, clean readable materials, exaggerated proportions, ink outlines, minimal fine detail, strong silhouette readable from far away. No text, no letters, no numbers, no emblems, no stars.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1798189967777,
+  "started_at": 1798189967787,
+  "finished_at": 1798189996294,
+  "expires_at": 1798449196294,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a2ac79-68f5-711d-bdf1-568ec6a12e9b_0.png?Expires=1798449196&Signature=EXVGI5rWwK1eMg~9yA3yiWbOoHz-4wcu4Q7PFXJ0M3LOqzAPt2wqEQIym4OeO8vEIjV~GkyHYZRmQ7UTTeJaJg~bg26eJbNnG0r3CuyLtHKlzgLDBXED7EFVdov8Z3Jlm1vPwKb5endtEr8-LnL3Kudn-YbmP2oa1L~oaetPZ7qt-Siq-xDUoifMXJuYAu~PhyxTj75G5-VzbCEJ8-a2ky9W3b9vqrs0l9QVDsgmARtD~bQlo9iyzmTH2CE~Y9n7AY6RpDFQo8-6lBfqnveFhLaBoVPDEP1O~UmGeD6BRKLWP0mdK6H8WwDa8lhmhlR8stREBpgWQ6aP6dp4MGcHog__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

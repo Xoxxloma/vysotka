@@ -1,5 +1,5 @@
-## Rules §8ш, the residents of tier 4 in their own rooms: what each holds is in his hand, what moves by itself on
-## them moves.
+## Rules §8ш, the residents of tier 4 in their own rooms: what each holds is in his hand, the two of them who sit are in
+## their room's seats and stay there, and what moves by itself on them moves.
 extends "res://tests/resident_case.gd"
 
 const PARTS := preload("res://tests/stubs/figure_parts.gd")
@@ -86,4 +86,62 @@ func test_the_tuner_s_ears_turn_each_by_itself() -> bool:
 		apart = maxf(apart, absf(now[0] - now[1]))
 	check(most[0] > 10.0 and most[1] > 10.0, "both turn, %.0f and %.0f degrees" % [most[0], most[1]])
 	check(apart > 10.0, "not together, %.0f degrees apart" % apart)
+	return true
+
+
+func test_the_seated_two_sit_in_their_rooms_seats_and_stay() -> bool:
+	for id: StringName in [&"fifth_left", &"guest"]:
+		var look := await _shown(id)
+		var him := _director.resident()
+		var seat: Vector3 = him.layout.get_meta(Resident.SEAT_META)
+		var hips := PARTS.worn(look, "Hips")
+		await frames(2)
+		var off := hips.global_position - Vector3(seat.x, 0.0, seat.z)
+		check(Vector2(off.x, off.z).length() < 0.4, "%s: over the seat, %.2f m off its middle" % [id, Vector2(off.x, off.z).length()])
+		check(off.y > 0.3 and off.y < 0.8, "%s: on it, the hips %.2f m up" % [id, off.y])
+		var stood := him.position
+		him.flinch(Vector3.RIGHT)
+		await physics_frames(20)
+		check(him.position.distance_to(stood) < 0.01, "%s: a blow moves nobody off a seat" % id)
+	return true
+
+
+func test_the_fifth_s_feet_dance_while_she_sits() -> bool:
+	var look := await _shown(&"fifth_left")
+	var dance := look.skeleton.get_node(^"PointeFeet")
+	var feet: Array[Node3D] = [PARTS.worn(look, "LeftFoot"), PARTS.worn(look, "RightFoot")]
+	var hips := PARTS.worn(look, "Hips")
+	await frames(2)
+	var sat := hips.global_position
+	var low: Array[float] = [INF, INF]
+	var high: Array[float] = [-INF, -INF]
+	for i in 60:
+		dance._process(0.07)
+		await frames(1)
+		for k in 2:
+			low[k] = minf(low[k], feet[k].global_position.y)
+			high[k] = maxf(high[k], feet[k].global_position.y)
+	check(minf(high[0] - low[0], high[1] - low[1]) > 0.03, "§8ш: both feet step, %.3f and %.3f m" % [high[0] - low[0], high[1] - low[1]])
+	check(hips.global_position.distance_to(sat) < 0.05, "she sits still over them")
+	return true
+
+
+func test_the_guest_rests_on_the_arms_of_his_seat_and_claps_now_and_then() -> bool:
+	var look := await _shown(&"guest")
+	var applause := look.get_node(^"SlowApplause")
+	var right := _palm(look, "Right")
+	var left := _palm(look, "Left")
+	var met := 0
+	var rested := 0
+	var were_met := false
+	for i in 170:
+		applause._process(0.1)
+		await frames(1)
+		var gap := _between(right).distance_to(_between(left))
+		rested += 1 if gap > 0.5 else 0
+		var meet := gap < 0.14
+		met += 1 if meet and not were_met else 0
+		were_met = meet
+	check(rested > 60, "his hands apart on the seat's arms most of the time, %d of 170" % rested)
+	check(met >= 3, "slow claps between, %d" % met)
 	return true

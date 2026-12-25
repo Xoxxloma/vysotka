@@ -42,6 +42,11 @@ powershell -ExecutionPolicy Bypass -File tools\models\run.ps1 shock          # �
 | `conductor.py`, `conductor_arms.py` | Дирижёр | Четыре механические руки с блоком на спине и шесть палочек: Blender строит жёсткие детали в осях их суставов, второй скрипт вешает их узлами на `Spine2` и на его кисти. Тело сперва проходит `rig/conductor_coat.py`. Запуск — `assets/characters/conductor/notes.md`. |
 | `deputy.py` | Заместитель | Рука-сигнал `HoloArm` (зеркало здоровой), оболочки `HoloShoulder`, `HoloFace`, нарезанные полосами (UV2: край, номер полосы); блок у виска и шлейф. Запуск — `assets/characters/deputy/notes.md`. |
 | `chip_keeper.py` | Бухгалтерша | Веер из 29 чипов на `Head`, 24 чипа в карманах фартука, чип в правой руке (сперва `rig/fist.py`). Меши `ChipsDark`, `ChipsSteel`, `ChipsLight`. Запуск — `assets/characters/chip_keeper/notes.md`. |
+| `lightman.py` | Осветитель | Монокуляр с ремешком на `Head`, наушники на шее. Запуск — `assets/characters/lightman/notes.md`, у остальных четырёх так же. |
+| `prompter.py` | Суфлёр | Стекло со строками перед лицом (`PromptGlass`), три микрофона, папка под левым локтем. |
+| `tuner.py` | Настройщик | Уши по 15 пластин (`FanLeft`, `FanRight` поворачивает игра), камертон в правом кулаке, рулон войлока, индикатор на шее. |
+| `fifth_left.py`, `fifth_skirt.py` | Пятая слева | Протезы, цепочка огней от уха по спине; пачка в два слоя построена под сидящую фигуру и держится на `Hips`. |
+| `guest.py` | Гость | Глухой шлем с огнями, кольцо света, кабели к спинке кресла. |
 
 Вспомогательные: `measure.py` (кисти и спина), `islands.py` (островки сетки), `inspect_glb.py` (что в файле), `blib.py`, `glbtool.py`.
 

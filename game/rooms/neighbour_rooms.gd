@@ -14,7 +14,8 @@ const PALACE_DRESS := preload("res://rooms/palace/palace_dress.gd")
 ## yaw, its foot x by z as it stands at yaw 0] - Resident draws it there, the room
 ## gives it its body; none: his things are the kits), "companions" (those with him), "stencils" (painted words:
 ## [text key, at by the wall, height of their middle, letter height]), "lamp",
-## "light" (its colour), "dim" (its share of the light; 1), "enemy" (§8ш.3), "meta" (more for his figure: the radio ham's desk_top, the height he works at).
+## "light" (its colour), "dim" (its share of the light; 1), "enemy" (§8ш.3), "meta" (more for his figure: the radio ham's desk_top, the height he works at;
+## seat_spot, the seat among the kits he sits in - Resident.SEAT_META).
 ## The stray thing stands at "resident", its body "stray" wide. A blow steps a
 ## neighbour back onto free floor only (§8ш.7): by his things he mostly flinches.
 const ROOMS: Dictionary[StringName, Dictionary] = {
@@ -217,19 +218,19 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 	# late; the chair she sat down on, the tutus.
 	&"t4_event_fifth_left": {
 		"event": &"fifth_left", "floor": "palace_parquet",
-		"kits": [["nb_barre", Vector2(-1.62, -2.26), 0.0], ["nb_ballet_chair", Vector2(-2.9, -1.27), -90.0], ["palace_costume_rail", Vector2(-2.94, 0.1), -90.0]],
+		"kits": [["nb_barre", Vector2(-1.62, -2.26), 0.0], ["nb_ballet_chair", Vector2(-1.75, -1.71), 0.0], ["palace_costume_rail", Vector2(-2.94, 0.1), -90.0]],
 		"walls": [["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
-		"resident": Vector2(-1.1, -1.05),
-		"lamp": Vector2(-1.5, -0.8), "light": "office",
+		"resident": Vector2(-1.75, -0.98), "face": Vector2(0.6, 2.6), "meta": {&"seat_spot": Vector3(-1.75, 0.0, -1.71)},
+		"lamp": Vector2(-1.5, -0.8), "light": "office", "dim": 0.35,
 	},
 	# The guest - his seat of the dive lit, the lady's at his right dark, her glove and fan on it; the crystal the seats
 	# show him, the urn, the evening's portrait.
 	&"t4_event_guest": {
 		"event": &"guest",
-		"kits": [["nb_dive_pair", Vector2(-1.79, -1.7), 0.0], ["nb_guest_table", Vector2(-0.05, -2.22), 0.0], ["palace_floor_urn", Vector2(-2.98, -0.55), 0.0]],
-		"walls": [["palace_portrait_screen", Vector2(-3.23, 0.8), -90.0], ["palace_sconce", Vector2(-1.8, -2.48), 0.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
-		"resident": Vector2(-1.8, -0.6),
-		"lamp": Vector2(-1.4, -0.7), "light": "warm",
+		"kits": [["nb_dive_pair", Vector2(-1.79, -1.7), 0.0], ["nb_guest_table", Vector2(-0.05, -2.22), 0.0], ["palace_floor_urn", Vector2(-2.98, 0.75), 0.0]],
+		"walls": [["palace_portrait_screen", Vector2(-3.23, 0.0), -90.0], ["palace_sconce", Vector2(-1.8, -2.48), 0.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
+		"resident": Vector2(-2.54, -0.52), "face": Vector2(-2.3, 2.6), "meta": {&"seat_spot": Vector3(-2.54, 0.15, -1.66)},
+		"lamp": Vector2(-1.4, -0.7), "light": "warm", "dim": 0.35,
 	},
 	# Tier 4's room of no one's own: a foyer's corner - a banquette between the columns of light.
 	&"t4_event_foyer": {

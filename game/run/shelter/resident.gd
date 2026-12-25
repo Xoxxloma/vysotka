@@ -45,6 +45,9 @@ const BESIDE_YAW_META := &"beside_yaw"
 const COMPANIONS_META := &"companion_spots"
 ## The radio ham's table's top in his room (metres; RadioHamLook.desk_top, his set on it).
 const DESK_META := &"desk_top"
+## The room's own seat he sits in (Vector3: the room's x and z, his lift onto it): his figure there, his body and his
+## talk at his spot before it; a blow moves him no step off it.
+const SEAT_META := &"seat_spot"
 ## His things (against the wall, the room's body under them).
 const THINGS_GROUP := &"neighbour_things"
 ## A thing lying in the hero's reach answers E before him (the stray
@@ -143,6 +146,9 @@ func _ready() -> void:
 			_look.run_animation = CLIPS[model][1]
 		_grey.call_deferred()
 	_look.name = "Look"
+	var seat: Vector3 = _room_meta(SEAT_META, Vector3.INF)
+	if seat.is_finite():
+		_look.position = Vector3(seat.x - position.x, seat.y, seat.z - position.z)
 	add_child(_look)
 	for other in _def.companions:
 		var with_him := NEIGHBOUR_LOOK.make(other)
@@ -355,6 +361,8 @@ func flinch(away: Vector3) -> void:
 	flinches += 1
 	if _look != null:
 		_look.flinch(away)
+	if layout != null and layout.has_meta(SEAT_META):
+		return
 	var to := position + away * FLINCH_STEP
 	if layout != null and not layout.is_free(Vector2(to.x, to.z), BODY_RADIUS):
 		return

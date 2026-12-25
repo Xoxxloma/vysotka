@@ -134,12 +134,12 @@ const TABLE: Dictionary[StringName, Dictionary] = {
 		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME", "NAME"],
 	},
 	&"fifth_left": {
-		"tier": 4, "ready": false, "deal": "res://run/residents/fifth_left.gd", "model": "queue_woman", "portrait": &"fifth_left",
+		"tier": 4, "ready": false, "deal": "res://run/residents/fifth_left.gd", "model": "fifth_left", "portrait": &"fifth_left",
 		"thing": ["palace_ballet_barre", Vector3(1.8, 1.1, 0.4)],
 		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME", "NAME"],
 	},
 	&"guest": {
-		"tier": 4, "ready": false, "deal": "res://run/residents/guest.gd", "model": "foreman", "portrait": &"guest",
+		"tier": 4, "ready": false, "deal": "res://run/residents/guest.gd", "model": "guest", "portrait": &"guest",
 		"thing": ["dive_chair", Vector3(1.0, 1.2, 1.4)], "beside": ["dive_chair", Vector3(1.0, 1.2, 1.4)],
 		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME"],
 	},
