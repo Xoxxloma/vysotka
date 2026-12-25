@@ -15,8 +15,8 @@ const TABLE: Dictionary[String, Array] = {
 ## Rules 8g.14 add a row to 13.8: hero/dash_appear_01-03, the click of his reappearing (the dash's own sound the
 ## electric tear of the vanish). Switched on by its line in sfx_player.gd: with it 18 sounds and 42 files.
 const APPEAR := "dash_appear"
-## §13.4: the fight's sounds 2 dB under their level.
-const FIGHT_DB := -2.0
+## §13.4: the fight's sounds 4 dB under their level.
+const FIGHT_DB := -4.0
 ## §13.1: the sounds rising to their end, no attack in the first frame asked (synth_shot drawn backwards into its
 ## blast, the windups, the aim, the keys' flight, the charge's run, the breakdown); the code's RISING when it has one.
 const RISING: Array[StringName] = [&"synth_shot", &"cleaner_charge_windup", &"loader_aim", &"keys_flight", &"brute_charge_run", &"psy_breakdown"]
@@ -399,7 +399,7 @@ func test_the_events_of_the_enemies_by_position() -> bool:
 
 ## 3: 100 plays of fist_hit - never the same variant twice in a row, all four, pitch
 ## 0.95-1.05, level +-1.5 dB, a spread. 7: the hero's sounds not by position.
-## §13.4: a fist's blow is a fight's sound - it plays 2 dB under its level (`audio/fight_db` -2); the spread
+## §13.4: a fist's blow is a fight's sound - it plays 4 dB under its level (`audio/fight_db` -4); the spread
 ## +-1.5 dB round that.
 func test_the_variants() -> bool:
 	await _setup(11104)
@@ -426,7 +426,7 @@ func test_the_variants() -> bool:
 		check(pitch >= 0.95 - 0.0001 and pitch <= 1.05 + 0.0001, "§13.3 pitch within 5 %%: %.3f" % pitch)
 		pitches[snappedf(pitch, 0.001)] = true
 		var db := float(last.get("db", 0.0))
-		check(absf(db - level_db - FIGHT_DB) <= 1.5 + 0.0001 or absf(db - FIGHT_DB) <= 1.5 + 0.0001, "§13.3 level within 1.5 dB of its level %.2f, 2 dB under it in a fight (§13.4, 49.P1): %.2f" % [level_db, db])
+		check(absf(db - level_db - FIGHT_DB) <= 1.5 + 0.0001 or absf(db - FIGHT_DB) <= 1.5 + 0.0001, "§13.3 level within 1.5 dB of its level %.2f, 4 dB under it in a fight (§13.4, 119): %.2f" % [level_db, db])
 		check(not bool(last.get("positional", true)), "§13.7 the hero's sound not by position")
 		await physics_frames(1)
 	# §13.1: as many variants as there are files.

@@ -31,7 +31,9 @@ from scipy.signal import lfilter
 TARGETS = {
     "big": -16.0,      # blasts, the bosses' blows and voices, a blow on the hero
     "blows": -19.0,    # the hero's and the enemies' blows, deaths, the drum's shots
-    "windups": -25.0,  # windups, telegraphs, throws, whooshes
+    "windups": -25.0,  # the common windups, throws, whooshes
+    "warnings": -19.0, # a dangerous blow's windup, a falling thing's warning
+    "things": -23.0,   # what breaks and what hurts in the room
     "ui": -26.0,       # the interface, pick-ups, the room's notices
     "clicks": -30.0,   # the drum's clicks (charge, spin) and the marks
     "steps": -31.0,    # steps
@@ -42,8 +44,10 @@ TARGETS = {
 OWN = {
     # The drum's stages against each other: «Синтез»'s throw, pull and blast (each over the last), «Керогаз»'s pool,
     # what tells that a module's time is out.
-    "synth_throw": -18.0, "synth_shot": -16.0, "synth_blast": -13.5, "arson_fire": -22.0, "decoy_end": -21.0,
+    "synth_throw": -18.0, "synth_shot": -16.0, "synth_blast": -13.0, "arson_fire": -22.0, "decoy_end": -21.0,
     "slowtime_end": -21.0,
+    # Tier 4's long brass and bell: as loud as the others by the whole of the sound.
+    "trumpet_windup": -22.0, "trumpet_blast": -21.0, "trumpet_death": -21.0, "bell_forte": -21.0,
     # Small moments of the fight that are no blow; the Conductor's: his tap, his hop, what is under his blows.
     "enemy_stun": -25.0, "creep_broken": -25.0, "metal_knock": -25.0, "creep_feint": -27.0, "corps_feint": -27.0,
     "shock_plan": -30.0, "shooter_reload": -26.0, "welder_cutout": -22.0, "fixer_cut": -22.0, "fused_regroup": -25.0,
@@ -51,21 +55,21 @@ OWN = {
     "conductor_tap": -19.0, "conductor_hop": -27.0, "conductor_cadence": -19.0,
     "conductor_fall": -19.0, "conductor_rise": -22.0, "conductor_bow": -26.0,
     # Tier 3's office: what comes often or is no blow under the blows; the clerk's windup the most frequent there.
-    "clerk_windup": -26.0, "clerk_lunge": -25.0, "clerk_feint": -27.0, "courier_run": -25.0, "courier_wall": -21.0,
+    "clerk_lunge": -25.0, "clerk_feint": -27.0, "courier_run": -25.0, "courier_wall": -21.0,
     "nomen_skid": -21.0, "typist_key": -23.0, "typist_ribbon": -26.0, "letter_hit": -19.0, "copier_copy": -22.0, "copier_cut": -21.0,
     "chief_folders": -21.0, "folder_hit": -19.0, "chief_reprimand": -21.0, "chief_seize": -19.0, "files_fall": -19.0, "office_call": -23.0,
     "kadr_sheets": -21.0, "kadr_sheet_hit": -19.0, "kadr_ring": -19.0, "kadr_seal": -19.0, "kadr_glass_hit": -22.0,
     "kadr_glass_down": -21.0, "kadr_glass_up": -21.0, "kadr_page": -18.0,
     "conductor_applause": -22.0, "conductor_baton_out": -19.0, "conductor_last_baton": -19.0,
     "host_applause": -22.0, "host_silence": -26.0, "smoke_lit": -26.0, "nozzle_boost": -22.0,
-    "creep_lunge": -25.0, "corps_lunge": -25.0, "trap_warn": -22.0, "creep_windup": -27.0, "charge_tick": -34.0, "dash_appear": -34.0,
+    "creep_lunge": -25.0, "corps_lunge": -25.0, "fist_swing": -29.0, "creep_windup": -23.0, "corps_windup": -23.0, "clerk_windup": -23.0, "charge_tick": -34.0, "dash_appear": -34.0,
     "hero_heal": -22.0, "psy_threshold": -20.0, "rest_sigh": -26.0, "whistle": -16.0, "keys_flight": -20.0,
 }
 # Task 49.P1 (the author: «эффекты боя чуть тише»; the lead): the fight's sounds -
 # these classes (blows, deaths, the drum, windups, telegraphs, steps, the fight's
 # loops), not the interface's (its folder) nor the freight lift going by (the
 # place's); SfxPlayer plays them `audio/fight_db` under their level (FIGHT).
-FIGHT_CLASSES = {"big", "blows", "windups", "steps", "loops", "clicks"}
+FIGHT_CLASSES = {"big", "blows", "windups", "things", "steps", "loops", "clicks"}
 NOT_FIGHT = {"lift_hum", "lift_pass", "lift_thud", "door_locked"}
 # Task 49.P1: the cues the music dips under (MusicDirector, music/hurt_duck_db) - their
 # loudest 100 ms (CUE_PEAK) against each track's loud tenth (MUSIC_LOUD).
@@ -103,8 +107,9 @@ def table(path: Path, name: str) -> dict[str, list[str]]:
 def names(path: Path, name: str) -> list[str]:
     """The ids of a const array or of a dictionary's keys and values."""
     text = path.read_text(encoding="utf-8")
-    start = text.index("const %s" % name)
-    end = text.index("]" if text[start:].split("=", 1)[1].strip().startswith("[") else "}", start)
+    # Past the "=": the type's own brackets (Array[StringName]) are no end of it.
+    start = text.index("=", text.index("const %s" % name))
+    end = text.index("]" if text[start + 1:].strip().startswith("[") else "}", start)
     return re.findall(r'&"(\w+)"', text[start:end])
 
 
@@ -209,13 +214,17 @@ def classify(sound: str, row_group: str, groups: dict[str, set[str]]) -> tuple[s
         return "clicks", sound not in groups["enemy_marks"] and sound != "spawn_mark"
     if row_group == "loops":
         return "loops", True
-    # A windup is a windup, a boss's too (rules 13.4: under its blow).
+    # A dangerous windup warns, a boss's too (EnemySfx.is_warning): as loud as a blow, not under the fight's shift.
+    if sound in groups["warnings"] or (sound.endswith(("_windup", "_aim", "_warn")) and sound not in groups["common"]):
+        return "warnings", False
     if sound in groups["windups"] or sound.endswith(("_windup", "_aim", "_wick", "_warn")):
         return "windups", sound in groups["windups_disputed"]
     if sound in groups["big"] or "blast" in sound or row_group == "bosses":
         return "big", row_group == "bosses" and sound in groups["boss_soft"]
     if sound in groups["ui"]:
         return "ui", sound in groups["ui_disputed"]
+    if row_group == "things":
+        return "things", False
     if row_group in ("blows", "deaths") or sound in groups["blows"] or sound.endswith(("_shot", "_cast", "_hit", "_death")):
         return "blows", sound in groups["blows_disputed"]
     return "blows", True
@@ -245,12 +254,15 @@ def main() -> int:
         folder = rows[stem][0] if stem in rows else "enemies"
         rows[sound] = (folder, stem, float(fields[2]), enemy_groups.get(fields[3], fields[3]))
     windup_of = names(enemy, "WINDUP_OF")[0::2]
+    common = set(names(enemy, "COMMON_WINDUPS")) | set(names(enemy, "SMALL"))
     groups = {
         "clicks": {"charge_tick", "q_spin", "drum_ready", "cursed_next", "misfire", "aim_open", "drum_denied",
                    "board_tick", "five_year_stack", "card_hover", "menu_move"},
         "enemy_marks": {s for s, r in rows.items() if r[3] == "marks" and r[0] == "enemies"},
-        "big": set(names(enemy, "HERO_HITS")) | {"hurt", "hero_death", "hero_fall", "hero_seized", "hero_knocked",
+        "big": {"hurt", "hero_death", "hero_fall", "hero_seized", "hero_knocked",
                                                   "psy_breakdown", "brute_armor_break"},
+        "common": common,
+        "warnings": set(windup_of) - common,
         "boss_soft": {"whistle", "keys_flight", "boss_step"},
         "windups": set(windup_of) | {"fist_swing", "copy_swing", "dash", "dash_appear", "grab", "throw", "grab_refused",
                                      "shooter_aim", "bottle_wick", "loader_aim", "strike_broken", "slowtime_end"},
@@ -279,7 +291,8 @@ def main() -> int:
             measured = sum(loudness(f) for f in files) / len(files)
             kind, disputed = classify(sound, row_group, groups)
             target = OWN.get(sound, TARGETS[kind])
-            if kind in FIGHT_CLASSES and folder != "ui" and sound not in NOT_FIGHT:
+            # A boss's big blow: one at a time, at its level.
+            if kind in FIGHT_CLASSES and not (kind == "big" and row_group == "bosses") and folder != "ui" and sound not in NOT_FIGHT:
                 fight.append(sound)
             kind = "own" if sound in OWN else kind
         correction = target - measured

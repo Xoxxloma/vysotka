@@ -71,7 +71,7 @@ func test_the_new_tracks_are_there_looped_and_at_the_fight_s_loudness() -> bool:
 		check(stream.loop, "`%s` looped (its import)" % id)
 		check_near(stream.get_length(), 75.0, "`%s` 75 s, as the tier's first" % id, 1.0)
 		check(own.has(id), "`%s` measured (tools/audio/levels.py --write)" % id)
-		check_near(float(own.get(id, 0.0)) + MusicDirector.level_db(id), -18.0, "`%s` brought to the fight's -18" % id, 0.01)
+		check_near(float(own.get(id, 0.0)) + MusicDirector.level_db(id), MusicDirector.tuned(&"music/fight_lufs"), "`%s` brought to the fight's" % id, 0.01)
 	return true
 
 
@@ -196,7 +196,7 @@ func test_hurt_stands_over_the_variants_loud_part() -> bool:
 		var over := hurt - (loud + MusicDirector.tuned(&"music/hurt_duck_db"))
 		margins.append("%s %+.1f" % [id, over])
 		check(over >= 7.0, "§13.4 (49.P1) hurt %.1f dB over `%s`'s loud tenth with the dip" % [over, id])
-	print("NOTE 52 hurt over the fight tracks' loud tenth at -18 with the dip: %s" % ", ".join(margins))
+	print("NOTE 52 hurt over the fight tracks' loud tenth with the dip: %s" % ", ".join(margins))
 	return true
 
 

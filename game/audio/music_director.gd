@@ -27,13 +27,13 @@ const TUNING: Dictionary[StringName, float] = {
 	&"music/fade_out": 3.0,
 	&"music/pause_db": -12.0,
 	## The tracks' loudness (integrated LUFS) by kind; the shelter's calm under the rest.
-	&"music/fight_lufs": -18.0,
+	&"music/fight_lufs": -15.0,
 	&"music/shelter_lufs": -27.0,
 	&"music/menu_lufs": -18.0,
 	## The prologue's track as loud as the menu's theme.
 	&"music/intro_lufs": -18.0,
 	## The music this much lower while the hero's hurt sounds.
-	&"music/hurt_duck_db": -6.0,
+	&"music/hurt_duck_db": -9.0,
 	## A fight that leads its track (MusicLead): its cut goes so many octaves a second, its loudness so many dB.
 	&"music/lead_octaves": 16.0,
 	&"music/lead_db": 12.0,

@@ -324,10 +324,14 @@ const WINDUP_OF: Dictionary[StringName, StringName] = {
 	&"shredder_chew_windup": &"shredder_chew", &"nomen_spin_windup": &"nomen_hit", &"nomen_slam_windup": &"nomen_slam",
 	&"typist_aim": &"typist_burst",
 }
-## §13.4: who gives way when the voices are short - the
-## bosses' (5), the hits on the hero and the deaths (4), the enemies' blows (3), the
-## windups and the marks (2), the steps and the small things (1); the lowest goes.
-const PRIORITY_OF_GROUP: Dictionary[StringName, int] = {BOSSES: 5, DEATHS: 4, BLOWS: 3, MARKS: 2}
+## §13.4: who gives way when the voices are short - the bosses' (5), the hits on the hero and the warnings (4), the
+## enemies' blows and deaths (3), the things, the common windups and the marks (2), the steps and the small (1); the
+## lowest goes.
+const PRIORITY_OF_GROUP: Dictionary[StringName, int] = {BOSSES: 5, DEATHS: 3, BLOWS: 3, MARKS: 2, &"things": 2}
+## What tells the hero he is hit or about to be.
+const TOLD := 4
+## The windups of the crowd's common blows: small, many at once - no warnings.
+const COMMON_WINDUPS: Array[StringName] = [&"creep_windup", &"corps_windup", &"clerk_windup"]
 const HERO_HITS: Array[StringName] = [
 	&"creep_hit", &"shock_hit", &"brute_charge_hit", &"brute_throw_down", &"loader_hit", &"loader_drop",
 	&"rivet_hit", &"inspector_seal", &"welder_sizzle", &"jumper_land",
@@ -361,11 +365,19 @@ const RISING: Array[StringName] = [
 static func priority_of(id: StringName, group: StringName) -> int:
 	if SMALL.has(id):
 		return 1
-	if WINDUP_OF.has(id):
+	if COMMON_WINDUPS.has(id):
 		return 2
-	if HERO_HITS.has(id):
-		return 4
+	if HERO_HITS.has(id) or (is_warning(id) and group != BOSSES):
+		return TOLD
 	return PRIORITY_OF_GROUP.get(group, 3)
+
+
+## A dangerous blow's windup or a falling thing's warning (levels.py's class `warnings`, the same rule).
+static func is_warning(id: StringName) -> bool:
+	if COMMON_WINDUPS.has(id) or SMALL.has(id):
+		return false
+	var name := String(id)
+	return WINDUP_OF.has(id) or name.ends_with("_windup") or name.ends_with("_aim") or name.ends_with("_warn")
 
 
 ## The deaths of the bodies that are no role of the registry, by their Actor.role (§13.8: the roof's core and its

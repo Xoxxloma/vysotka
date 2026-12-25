@@ -42,12 +42,13 @@ func test_the_classes_in_their_order() -> bool:
 	var target: Dictionary = SfxPlayer.LEVEL_TABLE.TARGET
 	check_near(float(target[&"hurt"]), -16.0, "48.2 a blow on the hero -16", 0.01)
 	check_near(float(target[&"fist_hit"]), -19.0, "the hero's blows -19", 0.01)
-	check_near(float(target[&"fist_swing"]), -25.0, "a swing, a windup -25", 0.01)
+	check_near(float(target[&"brute_slam_windup"]), -19.0, "§13.4 a dangerous blow's warning as loud as a blow", 0.01)
+	check(float(target[&"fist_swing"]) < -25.0, "the hero's swing far under his blow")
 	check_near(float(target[&"step_concrete"]), -31.0, "a step -31", 0.01)
 	check(float(target[&"step_concrete"]) <= float(target[&"fist_hit"]) - 10.0, "the steps 10-12 dB under the blows")
 	check_near(float(target[&"spawn_mark"]), -30.0, "a mark -30", 0.01)
 	# The hand-set levels.
-	var own := {&"creep_windup": -27.0, &"creep_lunge": -25.0, &"charge_tick": -34.0, &"dash_appear": -34.0,
+	var own := {&"creep_windup": -23.0, &"creep_lunge": -25.0, &"charge_tick": -34.0, &"dash_appear": -34.0,
 		&"hero_heal": -22.0, &"psy_threshold": -20.0, &"whistle": -16.0, &"keys_flight": -20.0, &"fire_loop": -24.0}
 	for id: StringName in own:
 		check_near(float(target[id]), float(own[id]), "the lead's `%s`" % id, 0.01)

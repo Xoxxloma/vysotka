@@ -72,7 +72,10 @@ const AMBIENCE_FADE := 1.0
 ## §13.4: the positional voices by group - the spawns'
 ## marks, the enemies' blows, the deaths, the bosses' voices - each at most this
 ## many at once; short of voices the lowest priority gives way (_pick_voice).
-const GROUPS: Dictionary[StringName, int] = {&"marks": 4, &"blows": 10, &"deaths": 6, &"bosses": 6}
+const GROUPS: Dictionary[StringName, int] = {&"marks": 2, &"blows": 5, &"deaths": 4, &"things": 3, &"bosses": 6}
+## The enemies and the things together, a boss apart: so many voices of them at once, the least important gives way.
+const CROWD_VOICES := 6
+const CROWD := &"crowd"
 ## The positional sounds of SOUNDS by group (ENEMY's name their own).
 const GROUP_OF: Dictionary[StringName, StringName] = {
 	&"spawn_mark": &"marks", &"creep_death": &"deaths", &"brute_armor_break": &"deaths", &"kamikaze_blast": &"deaths",
@@ -91,9 +94,11 @@ const SHOTS: Array[StringName] = [
 ]
 const FLAT_VOICES := 12
 ## GROUPS' voices in all.
-const SPACE_VOICES := 26
-## Positional voices: full within UNIT_SIZE metres of the hero, gone past MAX_DISTANCE.
-const UNIT_SIZE := 9.0
+const SPACE_VOICES := 20
+## Positional voices: at their level within UNIT_SIZE metres of the hero (a boss's - his hall is wide - within
+## BOSS_UNIT_SIZE), quieter farther, gone past MAX_DISTANCE.
+const UNIT_SIZE := 5.0
+const BOSS_UNIT_SIZE := 9.0
 const MAX_DISTANCE := 45.0
 const TUNING: Dictionary[StringName, float] = {
 	&"audio/variant_pitch": 0.05,
@@ -108,7 +113,11 @@ const TUNING: Dictionary[StringName, float] = {
 	## A step's pitch within ±6 % (the others' audio/variant_pitch).
 	&"steps/pitch": 0.06,
 	## The fight's sounds this much under their level (fight_db()).
-	&"audio/fight_db": -2.0,
+	&"audio/fight_db": -4.0,
+	## An enemy's or a thing's sound again within `repeat_sec`: so much quieter each time, `repeat_max_db` at most.
+	&"audio/repeat_sec": 0.5,
+	&"audio/repeat_db": -3.0,
+	&"audio/repeat_max_db": -9.0,
 }
 ## Each sound's default level by its class (written by tools/audio/levels.py).
 const LEVEL_TABLE := preload("res://audio/sfx_levels.gd")
@@ -142,8 +151,10 @@ var _loops: Array[Dictionary] = []
 ## Per voice: its sound's priority and voice group (§13.4, the positional ones').
 var _priority: Array[int] = []
 var _group_of: Array[StringName] = []
-## When an enemy's id last started (unscaled seconds): at once they merge.
+## When an id last started (unscaled seconds): an enemy's at once merge (_merges), one soon after is quieter.
 var _last_at: Dictionary[StringName, float] = {}
+## How many times in a row it came within `audio/repeat_sec`.
+var _repeats: Dictionary[StringName, int] = {}
 ## A fight on (AudioDirector's, the drum's combat): the ambience's loops under it.
 var _fight: bool = false
 ## The ambience's loops: id -> {player, fade (0..1), out (fading away)}.
@@ -179,9 +190,7 @@ func _ready() -> void:
 	for i: int in SPACE_VOICES:
 		var voice := AudioStreamPlayer3D.new()
 		voice.name = "Space%d" % i
-		voice.unit_size = UNIT_SIZE
-		voice.max_distance = MAX_DISTANCE
-		voice.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+		_place_voice(voice)
 		add_child(voice)
 		_space.append(voice)
 	for i in FLAT_VOICES + SPACE_VOICES:
@@ -325,12 +334,12 @@ func play(id: StringName, at: Vector3 = Vector3.INF) -> bool:
 	if index < 0:
 		return false
 	_last_frame[id] = Engine.get_process_frames()
-	if _merges(id):
-		_last_at[id] = _clock
+	var again := _repeat_db(id, group, priority)
+	_last_at[id] = _clock
 	var variant := _pick_variant(id, streams.size())
 	var stream: AudioStream = streams[variant]
 	var spread := tune(&"audio/variant_db")
-	var db := linear_to_db(gain) + fight_db(id) + _rng.randf_range(-spread, spread)
+	var db := linear_to_db(gain) + fight_db(id) + again + _rng.randf_range(-spread, spread)
 	var pitch := 1.0 + _rng.randf_range(-1.0, 1.0) * tune(&"steps/pitch" if String(id).begins_with("step_") else &"audio/variant_pitch")
 	_take_voice(index, id, priority, group, db)
 	var ducked := SHOTS.has(id)
@@ -349,6 +358,32 @@ func play(id: StringName, at: Vector3 = Vector3.INF) -> bool:
 	if KEPT.has(id):
 		kept_played.emit(id, stream.get_length() / pitch)
 	return true
+
+
+## A positional voice's falling off with the distance; its sound as bright however quiet it is (the engine's
+## filter takes the highs off by the voice's gain, a near quiet sound's too).
+func _place_voice(voice: AudioStreamPlayer3D) -> void:
+	voice.unit_size = UNIT_SIZE
+	voice.max_distance = MAX_DISTANCE
+	voice.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	voice.attenuation_filter_db = 0.0
+
+
+## A positional voice at `db`, no louder near: the engine lifts a sound nearer than unit_size by the same law it
+## dims a farther one by (13 dB at 2 m of 9), up to max_db.
+func _set_space_db(voice: AudioStreamPlayer3D, db: float) -> void:
+	voice.volume_db = db
+	voice.max_db = db
+
+
+## The same enemy's or thing's sound again within `audio/repeat_sec`: `audio/repeat_db` for each in a row. None for
+## a boss's, a hit on the hero and a warning (their priority): those are never many.
+func _repeat_db(id: StringName, group: StringName, priority: int) -> float:
+	if group == &"" or group == ENEMY.BOSSES or priority >= ENEMY.TOLD:
+		return 0.0
+	var since: float = _clock - _last_at.get(id, -INF)
+	_repeats[id] = _repeats.get(id, 0) + 1 if since < tune(&"audio/repeat_sec") else 0
+	return maxf(tune(&"audio/repeat_db") * _repeats[id], tune(&"audio/repeat_max_db"))
 
 
 ## False when `id` may not start now: at its LIMITS, already started this frame (a flat one),
@@ -396,7 +431,8 @@ func _start_space(index: int, stream: AudioStream, bus: StringName, db: float, p
 	var voice := _space[index - FLAT_VOICES]
 	voice.stream = stream
 	voice.bus = bus
-	voice.volume_db = db
+	voice.unit_size = BOSS_UNIT_SIZE if _group_of[index] == ENEMY.BOSSES else UNIT_SIZE
+	_set_space_db(voice, db)
 	voice.pitch_scale = pitch
 	voice.global_position = at
 	if not _silent:
@@ -431,18 +467,22 @@ func _pick_variant(id: StringName, count: int) -> int:
 
 ## A voice for a sound: a flat one - a free one, else the one started longest ago.
 ## A positional one of `group` (the blows' by default) at `priority` (§13.4): its
-## group at its GROUPS' many takes its own group's lowest and oldest, if no higher;
+## group at its GROUPS' many takes its own group's lowest and oldest, if no higher; the crowd at CROWD_VOICES its;
 ## else a free voice; else the lowest and oldest of all, if no higher; -1: none,
 ## the sound gives way.
 func _pick_voice(positional: bool, group: StringName = &"", priority: int = 3) -> int:
 	if positional:
 		var own: StringName = group if GROUPS.has(group) else &"blows"
 		var held := 0
+		var crowd := 0
 		for index: int in range(FLAT_VOICES, FLAT_VOICES + SPACE_VOICES):
-			if _busy(index) and _group_of[index] == own:
-				held += 1
+			if _busy(index):
+				held += int(_group_of[index] == own)
+				crowd += int(_group_of[index] != ENEMY.BOSSES)
 		if held >= GROUPS[own]:
 			return _lowest(priority, own)
+		if own != ENEMY.BOSSES and crowd >= CROWD_VOICES:
+			return _lowest(priority, CROWD)
 		for index: int in range(FLAT_VOICES, FLAT_VOICES + SPACE_VOICES):
 			if not _busy(index):
 				return index
@@ -460,12 +500,14 @@ func _pick_voice(positional: bool, group: StringName = &"", priority: int = 3) -
 	return oldest if oldest != -1 else oldest_of_all
 
 
-## The busy positional voice (of `group`, &"" any) of the lowest priority and the
+## The busy positional voice (of `group`; CROWD: any but a boss's; &"" any) of the lowest priority and the
 ## oldest among those - if its priority is no higher than `priority`; else -1.
 func _lowest(priority: int, group: StringName) -> int:
 	var found := -1
 	for index: int in range(FLAT_VOICES, FLAT_VOICES + SPACE_VOICES):
-		if not _busy(index) or (group != &"" and _group_of[index] != group):
+		var own := _group_of[index]
+		var asked := own != ENEMY.BOSSES if group == CROWD else group == &"" or own == group
+		if not _busy(index) or not asked:
 			continue
 		if found < 0 or _priority[index] < _priority[found] or (_priority[index] == _priority[found] and _order[index] < _order[found]):
 			found = index
@@ -542,7 +584,7 @@ func _apply_duck(on: bool) -> void:
 		if index < FLAT_VOICES:
 			_flat[index].volume_db = _base_db[index] + dip
 		else:
-			_space[index - FLAT_VOICES].volume_db = _base_db[index] + dip
+			_set_space_db(_space[index - FLAT_VOICES], _base_db[index] + dip)
 
 
 ## The listener on the hero, turned as the camera looks: left and right as on screen.
@@ -582,10 +624,8 @@ func start_loop(id: StringName, owner: Node3D) -> bool:
 	player.name = "Loop_%s" % id
 	player.stream = _looped_stream(streams[0])
 	player.bus = entry(id)[2]
-	player.volume_db = linear_to_db(gain) + fight_db(id)
-	player.unit_size = UNIT_SIZE
-	player.max_distance = MAX_DISTANCE
-	player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	_place_voice(player)
+	_set_space_db(player, linear_to_db(gain) + fight_db(id))
 	owner.add_child(player)
 	if not _silent:
 		player.play()
