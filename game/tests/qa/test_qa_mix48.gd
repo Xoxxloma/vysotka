@@ -23,10 +23,10 @@ const STEPS := -31.0
 const LOOPS := -24.0
 ## §13.4's own targets by name.
 const OWN := {
-	&"hurt": -16.0, &"whistle": -16.0, &"creep_windup": -23.0, &"corps_windup": -23.0, &"clerk_windup": -23.0, &"creep_lunge": -25.0, &"charge_tick": -34.0,
+	&"hurt": -16.0, &"whistle": -16.0, &"creep_windup": -23.0, &"corps_windup": -20.0, &"clerk_windup": -23.0, &"creep_lunge": -25.0, &"charge_tick": -34.0,
 	&"dash_appear": -34.0, &"hero_heal": -22.0, &"psy_threshold": -20.0, &"keys_flight": -20.0, &"rest_sigh": -26.0,
 	&"synth_throw": -18.0, &"synth_shot": -16.0, &"synth_blast": -13.0, &"fist_swing": -29.0,
-	&"trumpet_windup": -22.0, &"trumpet_blast": -21.0, &"trumpet_death": -21.0, &"bell_forte": -21.0,
+	&"trumpet_windup": -20.0, &"trumpet_blast": -21.0, &"trumpet_death": -21.0, &"bell_forte": -21.0,
 }
 const BOOST_MAX := 6.0
 ## How near my measure must land on the target (the tool's and mine: one recipe).
