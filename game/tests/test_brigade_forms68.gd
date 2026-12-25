@@ -6,6 +6,8 @@ extends TestCase
 const SOURCE := &"test_brigade_forms68"
 const PENDULUM := preload("res://enemies/brigade_pendulum.gd")
 const SCISSORS := preload("res://enemies/brigade_scissors.gd")
+## §8у.15: a throw of a formation no oftener than this (s).
+const THROW_EACH := 2.4
 
 var _hero: Node3D
 
@@ -290,8 +292,7 @@ func test_a_phase_2_run_goes_through_both() -> bool:
 
 # --- the billets -----------------------------------------------------------------
 
-func test_the_billets_a_third_fewer_one_each_1_5_s() -> bool:
-	check_near(Brigade.tuned(&"t2boss/throw_period"), 1.5, "§8у.15 t2boss/throw_period 1.5 s (was 1)")
+func test_the_billets_one_throw_each_2_4_s() -> bool:
 	# The line runs on and on, the hero far off it: its ends throw.
 	_knob(&"t2boss/line_passes", 100.0)
 	var brigade := _brigade(Vector3(0.0, 0.0, 30.0), null, true)
@@ -301,9 +302,9 @@ func test_the_billets_a_third_fewer_one_each_1_5_s() -> bool:
 	await _start(brigade, Brigade.Form.LINE)
 	check(await _until(func() -> bool: return brigade.running), "control: the line runs")
 	times.clear()
-	await seconds(6.2)
-	check(times.size() >= 4 and times.size() <= 5, "§8у.15 in 6 s about 4 throws (was 6): %d" % times.size())
+	await seconds(12.2)
+	check(times.size() >= 4 and times.size() <= 6, "§8у.15 in 12 s about 5 throws: %d" % times.size())
 	for index in range(1, times.size()):
 		var gap := float(times[index] - times[index - 1]) / float(Engine.physics_ticks_per_second)
-		check(gap >= 1.5 - 0.02, "§8у.15 one each 1.5 s: %.2f s" % gap)
+		check(gap >= THROW_EACH - 0.02, "§8у.15 one each 2.4 s: %.2f s" % gap)
 	return true

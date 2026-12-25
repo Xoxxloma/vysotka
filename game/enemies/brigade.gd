@@ -94,7 +94,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t2boss/throw_radius": 1.2,  # its fire the same circle
 	&"t2boss/throw_warn": 0.6,
 	# §8у.15: the Brigade throws once in this many seconds.
-	&"t2boss/throw_period": 1.5,
+	&"t2boss/throw_period": 2.4,
 	&"t2boss/throw_pair_from": 2.0,
 	&"t2boss/throw_damage": 15.0,
 	&"t2boss/throw_knockback": 9.0,

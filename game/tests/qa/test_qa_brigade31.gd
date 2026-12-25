@@ -9,7 +9,7 @@ const BILLET_DAMAGE := 15.0
 const THROW_FROM_31 := 4.0
 const THROW_WARN_31 := 0.6
 ## §8у.15: a third fewer billets - a throw every 1.5 s.
-const THROW_PERIOD_31 := 1.5
+const THROW_PERIOD_31 := 2.4
 const PAIR_FROM := 2
 
 const SPEED := 3.0

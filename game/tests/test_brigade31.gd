@@ -568,7 +568,7 @@ func test_one_throw_a_period_a_pair_from_phase_2_by_free_hands() -> bool:
 	check(groups.all(func(group: Array) -> bool: return group.size() <= 2), "§8ял.8 never more than two at once")
 	for index in range(1, groups.size()):
 		var gap := float(int(groups[index][0][2]) - int(groups[index - 1][0][2])) / 60.0
-		check(gap >= Brigade.tuned(&"t2boss/throw_period") - 0.02, "§8ял.8 (31.8b) one throw each t2boss/throw_period (1.5 s since 68.5) for the Brigade: %.2f s" % gap)
+		check(gap >= Brigade.tuned(&"t2boss/throw_period") - 0.02, "§8ял.8 (31.8b) one throw each t2boss/throw_period for the Brigade: %.2f s" % gap)
 	var running := thrown.filter(func(row: Array) -> bool: return bool(row[3]))
 	check(not running.is_empty(), "control: thrown as the line runs (%d)" % running.size())
 	for row: Array in running:
