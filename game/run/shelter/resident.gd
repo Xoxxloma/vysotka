@@ -21,7 +21,8 @@ const FLINCH_SEC := 0.25
 const BACK_SEC := 2.0
 ## §8ш.7: his name and the hint seen from this far (E at TALK_REACH).
 const SEEN_REACH := 4.5
-const NAME_HEIGHT := 2.6
+## His name over the hint.
+const NAME_OVER := 0.3
 ## §8ш.7: his grey (a toon one, under the figures' key, lighter than the enemies).
 const GREY := 0.65
 ## §8ш.7: the stray thing's faint cold light.
@@ -206,6 +207,10 @@ func _exit_tree() -> void:
 		_beside.queue_free()
 
 
+static func _hint_height(of_model: String) -> float:
+	return NEIGHBOUR_LOOK.HINT_HEIGHTS.get(of_model, HINT_HEIGHT)
+
+
 func _add_hint() -> void:
 	_hint = Label3D.new()
 	_hint.name = "Hint"
@@ -214,7 +219,7 @@ func _add_hint() -> void:
 	_hint.modulate = COLOR_HINT
 	_hint.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_hint.no_depth_test = true
-	_hint.position = Vector3(0.0, HINT_HEIGHT, 0.0)
+	_hint.position = Vector3(0.0, _hint_height(model), 0.0)
 	_hint.visible = false
 	add_child(_hint)
 	_name = Label3D.new()
@@ -224,7 +229,7 @@ func _add_hint() -> void:
 	_name.modulate = COLOR_HINT
 	_name.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_name.no_depth_test = true
-	_name.position = Vector3(0.0, NAME_HEIGHT, 0.0)
+	_name.position = Vector3(0.0, _hint_height(model) + NAME_OVER, 0.0)
 	_name.visible = false
 	add_child(_name)
 
@@ -262,7 +267,7 @@ func face(direction: Vector3) -> void:
 		with_him.face(toward.normalized() if toward.length() > 0.05 else ahead)
 		# The event's name over the companion it is (ResidentDef.named).
 		if _name != null and String(with_him.name) == "With_%s" % _def.named:
-			_name.position = spot + Vector3(0.0, NAME_HEIGHT, 0.0)
+			_name.position = spot + Vector3(0.0, _hint_height(_def.named) + NAME_OVER, 0.0)
 
 
 ## Those with him at his room's `spots` (the room's floor), each facing
@@ -276,7 +281,7 @@ func _line_up(spots: Array, toward: Vector2) -> void:
 		if look.length() > 0.05:
 			with_him.face(look.normalized())
 		if _name != null and String(with_him.name) == "With_%s" % _def.named:
-			_name.position = with_him.position + Vector3(0.0, NAME_HEIGHT, 0.0)
+			_name.position = with_him.position + Vector3(0.0, _hint_height(_def.named) + NAME_OVER, 0.0)
 
 
 ## `at` (his own space) free floor a body wide, off the others' spots and the doorways.

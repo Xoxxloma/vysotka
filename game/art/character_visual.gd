@@ -670,12 +670,17 @@ func _find_host() -> CharacterBody3D:
 	return null
 
 
+## The body `height` is the height of (the model whole; a look with things over his head: without them).
+func _body_box() -> AABB:
+	return ArtModel.bounds(model)
+
+
 func _take_model(scene: Node3D) -> void:
 	if scene == null:
 		return
 	model = scene
 	model.name = "Model"
-	var box := ArtModel.bounds(model)
+	var box := _body_box()
 	file_height = box.size.y
 	model_scale = height / file_height if file_height > 0.01 else 1.0
 	model.scale = Vector3.ONE * model_scale

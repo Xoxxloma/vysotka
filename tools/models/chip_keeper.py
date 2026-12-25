@@ -1,8 +1,9 @@
 # Task 118: the chief accountant's implants, built by hand: Meshy glues small things together. A fan of brain chips on
 # steel adapters behind her head (the head's bone), a chip in every pocket of her apron (each its spot of the apron's own
 # weights), one between her right hand's fingers. Three meshes, a material each: ChipsDark, ChipsSteel, ChipsLight.
-# Her right hand is first bent to a pinch: rig/fist.py <fixed.glb> <hand.glb> Right <plot.png> --mcp-deg 55 --pip-deg 70
-# --thumb-spread 0.033. Then
+# Her gloves first: rig/close_holes.py; the right hand bent to hold the chip, rig/rest_hand.py ... Right --knuckle-deg 40
+# --middle-deg 25 --thumb-over 75 --thumb-deg=-5 --thumb 0.06 --thumb-spread 0.042 --thumb-root 0.03, the left at rest,
+# ... Left --normal=1,-0.1. Then
 #   blender -b --factory-startup -P chip_keeper.py -- <hand.glb> <out dir>       and inject.py over <hand.glb>
 import json
 import math
@@ -109,21 +110,22 @@ for height, half, count in POCKETS:
         turn = frame(Vector((0.0, 0.0, 1.0)), normal)
         chip({b: w / whole for b, w in own.items()}, hit + normal * 0.006, turn, 0.038, 0.056, 0.016, 0.016)
 
-# --- the one she holds up: between the thumb's and the first finger's ends
-hand = [bm.verts[i].co.copy() for i in range(len(body.data.vertices)) if sum(g.weight for g in body.data.vertices[i].groups if names[g.group].startswith(HAND)) > 0.5] if not bm.verts.ensure_lookup_table() else []
-fore, wrist = blib.bone_world(arm, "mixamorig:RightForeArm")[0], blib.bone_world(arm, HAND)[0]
-along = (wrist - fore).normalized()
-reach = [((p - wrist).dot(along), p) for p in hand]
-print("TIP wrist", [round(c, 3) for c in wrist], "along", [round(c, 3) for c in along], "longest", round(max(r for r, _ in reach), 3))
-# The thumb: the hand's foremost point (she faces -Y); the first finger: the foremost of the far ends.
-thumb = min(hand, key=lambda p: p.y)
-finger = min((p for r, p in reach if r > max(q for q, _ in reach) * 0.86), key=lambda p: p.y)
-print("TIP thumb", [round(c, 3) for c in thumb], "finger", [round(c, 3) for c in finger])
-held = thumb.lerp(finger, 0.45)
-palm = (thumb - finger).cross(along)
-palm = palm.normalized() * (1.0 if palm.x > 0 else -1.0)
-chip({HAND: 1.0}, held + along * 0.04, frame(along, palm), 0.066, 0.108, 0.024, 0.034, plate=True)
-piece("light", {HAND: 1.0}, held + along * (0.04 + 0.108 * 0.24) - palm * 0.012, (0.034, 0.034, 0.004), frame(along, palm))
+# --- the one she holds up: flat between her thumb and the first fingers, its lower end inside her hand
+hand = [body.matrix_world @ v.co for v in body.data.vertices if sum(g.weight for g in v.groups if names[g.group].startswith(HAND)) > 0.5]
+# Her hand at rest: along the fingers' roots, out of the palm, across to the thumb.
+ALONG, PALM, ACROSS = Vector((-0.42, -0.42, -0.80)).normalized(), Vector((0.864, 0.083, -0.494)).normalized(), Vector((0.268, -0.904, 0.323)).normalized()
+# The fingers' ends lean this much out of the palm (GRIP's two turns).
+CURL = math.radians(65.0)
+up, face = ALONG * math.cos(CURL) + PALM * math.sin(CURL), PALM * math.cos(CURL) - ALONG * math.sin(CURL)
+tips = max(p.dot(up) for p in hand)
+ends = [p for p in hand if p.dot(up) > tips - 0.012]
+LONG, THICK, INSIDE = 0.108, 0.016, 0.044
+pads = max(p.dot(face) for p in ends)
+middle = sum((p.dot(ACROSS) for p in ends)) / len(ends) + 0.012
+at = up * (tips - INSIDE + LONG * 0.5) + face * (pads + THICK * 0.5 - 0.002) + ACROSS * middle
+print("HELD tips %.3f pads %.3f across %.3f" % (tips, pads, middle))
+chip({HAND: 1.0}, at, frame(up, face), 0.062, LONG, THICK, 0.034, plate=True)
+piece("light", {HAND: 1.0}, at + up * LONG * 0.24 - face * (THICK * 0.5 + 0.001), (0.034, 0.034, 0.004), frame(up, face))
 
 mats = {"dark": blib.material("t118_dark", (0.095, 0.097, 0.105), 0.0, 0.7), "steel": blib.material("t118_steel", (0.5, 0.51, 0.53), 0.0, 0.6),
         "light": blib.material("t118_light", (0.96, 0.96, 0.96), 0.0, 0.6)}

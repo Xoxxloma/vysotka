@@ -1,0 +1,16 @@
+{
+  "id": "01a2ac78-8fce-72a1-b3f8-ce1b47fee922",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A wiry exhausted courier of about thirty, an office worker of the year 2091 who lives in the upper floors of a giant cyberpunk tower block ruled by an AI, not hostile. Both legs from the hips down are tall black running-blade prostheses with worn soles, caught in the middle of a step, much stronger than the rest of him. A square screen on his chest shows one simple white arrow, a navigation visor is pushed up on his forehead, a big delivery box on his back with one parcel, a loose safety strap hangs from his belt. Sun-faded grey jacket. The advanced implants are the first thing seen: large, expensive, precise, clearly readable from far away, their small lights flat cold neutral white. Full body, seen from above at a high three-quarter angle, single character, plain dark background.\nStyle: dark graphic noir cyberpunk game art. Cold near-monochrome grey-blue world; clothes in muted greys, off-white, black and faded brown. No red anywhere, no teal or cyan, no blue glow, no purple, no gold, no yellow. No outline and no rim light around the character. Bold flat shapes, clean readable materials, exaggerated proportions, ink outlines, minimal fine detail, strong silhouette readable from far away. No text, no letters, no numbers, no emblems, no stars.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1798189912239,
+  "started_at": 1798189912253,
+  "finished_at": 1798189939967,
+  "expires_at": 1798449139967,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a2ac78-8fce-72a1-b3f8-ce1b47fee922_0.png?Expires=1798449139&Signature=OyA28uuqt-7TWTJOUw~0qg6Ld-WlGoTlPBSmp0GsTZu-FIxqn5OqjwDXW1bqEBvVNIHuAoag-h~Pd4DtrajfJ9AjiHegAJpEwu3kDK7Soj6~uaxjHauwKFPGPFLRNMapUNPIRJCtoIMtO4DciUrxSc9ldblXQTn1CvciKi~3b8sNY0WM6sydwSuippo9X8xntkMn9e-UV5Pa5LFwdSXw9ONtWZgVl8IZYkch~SDXMd4PUhTSdNSIzvi~pOPgAqvqoB1i91nv93~MUZy8AvyNJ9-hnMWnV0R4MjjWJNQa5VhEKsWU90vzYLHD8-2RZVlYgRo0NwwhCCezEXlfI55ZtA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

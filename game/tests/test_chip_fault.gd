@@ -60,6 +60,10 @@ func test_every_neighbour_wears_it_at_his_temple() -> bool:
 			check(false, "control: %s has his model" % model)
 			continue
 		var found := _patches(look)
+		if NEIGHBOUR_LOOK.NO_CHIP_PATCH.has(model):
+			check_eq(found.size(), 0, "§8ш.2 %s: his implants show the fault, no patch over them" % model)
+			look.queue_free()
+			continue
 		check_eq(found.size(), 1, "§8ш.2 %s: one patch" % model)
 		if found.is_empty():
 			continue

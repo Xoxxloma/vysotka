@@ -65,10 +65,11 @@ static func _load_packed(path: String) -> PackedScene:
 ## bind pose, the same matrix for every bone of a mesh bound in its rest pose,
 ## so one bind is enough. Under an armature turned upright (a GLB made Z-up, like
 ## the creep's) the box of the mesh alone would lie on its side.
-static func bounds(root: Node3D) -> AABB:
+## `named`: only the meshes so named.
+static func bounds(root: Node3D, named: String = "*") -> AABB:
 	var box := AABB()
 	var first := true
-	for node in root.find_children("*", "MeshInstance3D", true, false):
+	for node in root.find_children(named, "MeshInstance3D", true, false):
 		var mesh_instance := node as MeshInstance3D
 		if mesh_instance.mesh == null:
 			continue

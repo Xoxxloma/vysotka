@@ -3,7 +3,8 @@
 # the jacket's torn edge and over his left half's face and hair), and his temple's plug with its ribbon cable (PlugDark,
 # PlugSteel, PlugLights: the head's, the cable's far end his back's). A hologram's UV2: how far inside its torn edge (m),
 # the number of its band (+0.5): the mesh is cut into bands, the shader moves each as one piece.
-#   blender -b --factory-startup -P deputy.py -- <fixed.glb> <out dir>       then inject.py
+# His right hand closed and laid at rest first: rig/close_holes.py ... --joints RightHand, rig/rest_hand.py ... Right. Then
+#   blender -b --factory-startup -P deputy.py -- <hand.glb> <out dir>       and inject.py over <hand.glb>
 import json
 import math
 import os

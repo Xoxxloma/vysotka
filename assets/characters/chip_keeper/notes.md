@@ -12,7 +12,9 @@
 Он же `game/art/characters/chip_keeper/fixed.glb`. `fixed.glb` — оригинал Meshy после правки скелета, его не трогаем: импланты вставляет `tools/models/inject.py`, скелет байт в байт прежний.
 
 ```
-.venv/Scripts/python tools/models/rig/fist.py assets/characters/chip_keeper/fixed.glb <hand.glb> Right <plot.png> --mcp-deg 55 --pip-deg 70 --thumb-spread 0.033
+.venv/Scripts/python tools/models/rig/close_holes.py assets/characters/chip_keeper/fixed.glb <hand.glb>
+.venv/Scripts/python tools/models/rig/rest_hand.py <hand.glb> <hand.glb> Left --normal=1,-0.1
+.venv/Scripts/python tools/models/rig/rest_hand.py <hand.glb> <hand.glb> Right --knuckle-deg 40 --middle-deg 25 --thumb-over 75 --thumb-deg=-5 --thumb 0.06 --thumb-spread 0.042 --thumb-root 0.03
 .tools/blender/blender.exe -b --factory-startup -P tools/models/chip_keeper.py -- <hand.glb> <stage>
 .venv/Scripts/python tools/models/inject.py <hand.glb> <stage> assets/characters/chip_keeper/fixed_t118.glb
 ```
@@ -22,7 +24,7 @@
 ## Отличия от концепта
 
 - Чипы веера крупнее и светлее, их меньше: мелкие тёмные с игровой камеры сливались.
-- Карманы матовые, без прозрачного пластика. Чип держит полусогнутая ладонь: у скелета Meshy нет пальцев.
+- Карманы матовые, без прозрачного пластика. Чип зажат между большим и остальными пальцами (сетка кисти согнута заранее: у скелета Meshy нет пальцев), ладонь повёрнута к ней.
 - Левая рука висит, а не лежит на животе.
 
 ## Meshy (29 кр., концепт отдельно — 9)

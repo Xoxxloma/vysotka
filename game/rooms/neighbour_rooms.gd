@@ -151,8 +151,8 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 		"event": &"window_seven", "floor": "linoleum",
 		"kits": [["office_window", Vector2(-1.6, -2.15), 0.0], ["nb_shawl_stool", Vector2(-2.93, -2.2), 0.0], ["bureau_kiosk", Vector2(-0.3, -2.2), 0.0], ["nb_wait_row", Vector2(-2.97, -0.35), -90.0], ["bureau_sedative", Vector2(-2.69, 1.1), -90.0]],
 		"walls": [["wall_stand", Vector2(3.23, -2.0), 90.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
-		"resident": Vector2(-1.6, -1.2),
-		"lamp": Vector2(-1.5, -0.9), "light": "office",
+		"resident": Vector2(-1.6, -1.2), "face": Vector2(-1.0, 2.6),
+		"lamp": Vector2(-0.4, -0.6), "light": "office", "dim": 0.35,
 	},
 	# The overtime sleeper - the three pods, his slippers before the last; the bicycle he teaches a child on in his
 	# sleep; his desk, its calls the chip answers.
@@ -160,17 +160,17 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 		"event": &"overtime_sleeper",
 		"kits": [["bureau_pods", Vector2(-1.8, -1.79), 0.0], ["nb_sleeper_desk", Vector2(-2.84, -0.4), -90.0], ["nb_bicycle", Vector2(-2.2, 2.2), 180.0]],
 		"walls": [["nb_slippers", Vector2(-0.55, -0.85), 0.0], ["bureau_dock", Vector2(3.23, -2.0), 90.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
-		"resident": Vector2(-1.15, -0.65),
-		"lamp": Vector2(-1.5, -0.6), "light": "office",
+		"resident": Vector2(-1.15, -0.65), "face": Vector2(-2.6, 1.7),
+		"lamp": Vector2(0.1, -0.5), "light": "office", "dim": 0.35,
 	},
-	# The courier - the parcel locker he is strapped to, the belt under him he walks on the spot on; his cart, the
-	# parcels to a house no register has, a drone that tried before him.
+	# The courier - the parcel locker, on its hook the strap that once held him to it, the belt under him he walks on the
+	# spot on; his cart, the parcels to a house no register has, a drone that tried before him.
 	&"t3_event_delivery_man": {
 		"event": &"delivery_man", "floor": "concrete",
 		"kits": [["bureau_locker", Vector2(-1.9, -2.14), 0.0], ["bureau_cart", Vector2(-2.74, -0.7), -90.0], ["nb_parcels", Vector2(-0.46, -2.14), 0.0]],
 		"walls": [["nb_walk_belt", Vector2(-1.15, -0.85), 0.0], ["nb_strap", Vector2(-1.9, -1.78), 0.0], ["bureau_wreck", Vector2(-2.6, 0.95), -40.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
-		"resident": Vector2(-1.15, -1.0),
-		"lamp": Vector2(-1.4, -0.7), "light": "office",
+		"resident": Vector2(-1.15, -1.0), "face": Vector2(-1.15, 2.6),
+		"lamp": Vector2(-0.1, -0.6), "light": "office", "dim": 0.35,
 	},
 	# Tier 3's room of no one's own: a reception - the servers, the numbers' kiosk, a bench, the terminal.
 	&"t3_event_reception": {

@@ -1,6 +1,6 @@
 ## The implants made as meshes of their own on a neighbour's body (tools/models/chip_keeper.py, deputy.py), told by their
-## names on any model: «…Light» - cold neutral white lights, «Holo…» - a part of him that is a hologram
-## (holo_body.gdshader). No class_name: preload("res://art/implants.gd").
+## names on any model: «…Light» - cold neutral white lights, «…Screen» - a lit screen of its own picture, «Holo…» - a
+## part of him that is a hologram (holo_body.gdshader). No class_name: preload("res://art/implants.gd").
 extends RefCounted
 
 const HOLO_SHADER := preload("res://art/holo_body.gdshader")
@@ -8,6 +8,9 @@ const HOLO_PREFIX := "Holo"
 ## The hologram that keeps his own picture under its lines.
 const HOLO_PICTURED := "HoloFace"
 const LIGHT_SUFFIX := "Light"
+const SCREEN_SUFFIX := "Screen"
+## A screen's picture over its own white: lit, its shades kept.
+const SCREEN_ENERGY := 1.1
 ## The copy of a failing part beside it while it breaks (m).
 const GHOST_ASIDE := 0.11
 ## His half face breaks the same way, calmer: his eye and his mouth stay read.
@@ -30,6 +33,8 @@ static func paint(root: Node3D) -> void:
 		var mesh := node as MeshInstance3D
 		if String(mesh.name).ends_with(LIGHT_SUFFIX):
 			mesh.material_override = light_material()
+		elif String(mesh.name).ends_with(SCREEN_SUFFIX):
+			mesh.material_override = _screen(mesh)
 		elif String(mesh.name).begins_with(HOLO_PREFIX):
 			mesh.material_override = _pictured(mesh) if String(mesh.name) == HOLO_PICTURED else holo_material()
 		else:
@@ -43,6 +48,17 @@ static func light_material() -> StandardMaterial3D:
 		_light.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_light.albedo_color = LIGHT_COLOR * LIGHT_ENERGY
 	return _light
+
+
+## `mesh`'s own picture lit by itself, the same from any side of the room's lamps.
+static func _screen(mesh: MeshInstance3D) -> StandardMaterial3D:
+	var own := mesh.mesh.surface_get_material(0) as BaseMaterial3D
+	var screen := StandardMaterial3D.new()
+	screen.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	screen.albedo_color = LIGHT_COLOR * SCREEN_ENERGY
+	if own != null:
+		screen.albedo_texture = own.albedo_texture
+	return screen
 
 
 static func holo_material() -> ShaderMaterial:

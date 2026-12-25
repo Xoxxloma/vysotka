@@ -104,17 +104,17 @@ const TABLE: Dictionary[StringName, Dictionary] = {
 		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME", "NAME"],
 	},
 	&"window_seven": {
-		"tier": 3, "ready": false, "deal": "res://run/residents/window_seven.gd", "model": "queue_woman", "portrait": &"window_seven",
+		"tier": 3, "ready": false, "deal": "res://run/residents/window_seven.gd", "model": "window_seven", "portrait": &"window_seven",
 		"thing": ["avatar_window", Vector3(1.4, 2.0, 0.6)],
 		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME", "NAME"],
 	},
 	&"overtime_sleeper": {
-		"tier": 3, "ready": false, "deal": "res://run/residents/overtime_sleeper.gd", "model": "storekeeper", "portrait": &"overtime_sleeper",
+		"tier": 3, "ready": false, "deal": "res://run/residents/overtime_sleeper.gd", "model": "overtime_sleeper", "portrait": &"overtime_sleeper",
 		"thing": ["sleep_pods", Vector3(2.2, 1.8, 1.1)],
 		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME", "NAME"],
 	},
 	&"delivery_man": {
-		"tier": 3, "ready": false, "deal": "res://run/residents/delivery_man.gd", "model": "queue_man", "portrait": &"delivery_man",
+		"tier": 3, "ready": false, "deal": "res://run/residents/delivery_man.gd", "model": "delivery_man", "portrait": &"delivery_man",
 		"thing": ["parcel_locker", Vector3(1.6, 1.9, 0.6)],
 		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME"],
 	},

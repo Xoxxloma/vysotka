@@ -24,6 +24,7 @@ const RIGS: Dictionary[StringName, Dictionary] = {
 			[Vector3(0.7, 2.5, -1.0), Vector3(0.0, 1.2, 0.0), Color(0.95, 0.97, 1.0), 9.0, 4.0, 34.0, true],
 		],
 	},
+
 	# His implants' lights alone, and a weak fill.
 	&"implants": {
 		"toon": {&"key_direction": Vector3(-0.4, 0.8, 0.8), &"key_color": Color(0.34, 0.35, 0.37), &"band_mid": 0.4, &"band_soft": 0.05},
@@ -32,6 +33,15 @@ const RIGS: Dictionary[StringName, Dictionary] = {
 			[Vector3(-0.7, 1.0, 0.7), Vector3.INF, Color(0.95, 0.97, 1.0), 0.25, 1.8, 0.0, false],
 		],
 	},
+	# A screen over her head: her brow, nose and shoulders lit from above, the hollows of her face in shadow; a weak fill.
+	&"overhead": {
+		"toon": {&"key_direction": Vector3(-0.25, 0.8, 0.9), &"key_color": Color(0.36, 0.367, 0.375), &"band_mid": 0.42, &"band_soft": 0.05},
+		"lamps": [
+			[Vector3(0.0, 2.35, 0.75), Vector3(0.0, 1.1, 0.05), Color(0.95, 0.97, 1.0), 0.8, 3.0, 36.0, true],
+			[Vector3(-0.5, 1.3, 0.9), Vector3.INF, Color(0.95, 0.97, 1.0), 0.35, 1.8, 0.0, false],
+		],
+	},
+
 }
 
 

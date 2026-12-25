@@ -1,0 +1,16 @@
+{
+  "id": "01a2ac79-68c9-7587-ac58-f228f0f63647",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A tired woman of about fifty, a counter clerk, an office worker of the year 2091 who lives in the upper floors of a giant cyberpunk tower block ruled by an AI, not hostile. She has sold her face: thin rows of small steel motion-capture sensors run along her cheekbones, brows and jaw, a bundle of thin cables goes from them to a flat screen held above her head by a steel frame worn on her back, and on the screen the same face, young, smiles brightly in white monochrome. Plain uniform blouse, a grey shawl on the shoulders, no smile on her own face. The advanced implants are the first thing seen: large, expensive, precise, clearly readable from far away, their small lights flat cold neutral white. Full body, seen from above at a high three-quarter angle, single character, plain dark background.\nStyle: dark graphic noir cyberpunk game art. Cold near-monochrome grey-blue world; clothes in muted greys, off-white, black and faded brown. No red anywhere, no teal or cyan, no blue glow, no purple, no gold, no yellow. No outline and no rim light around the character. Bold flat shapes, clean readable materials, exaggerated proportions, ink outlines, minimal fine detail, strong silhouette readable from far away. No text, no letters, no numbers, no emblems, no stars.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1798189967809,
+  "started_at": 1798189967815,
+  "finished_at": 1798189997476,
+  "expires_at": 1798449197476,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a2ac79-68c9-7587-ac58-f228f0f63647_0.png?Expires=1798449197&Signature=lEaaACYLjJzNUSmt65-vTQmkC-0Ixc6i862i4QQUvdtAx-XylczncxniigOFpaOJOMHKFHagoTe~afvBnjmf~O-fBA9Oh7uUgLxpBv-yfkZtEILK52hRgzeVRdZfc1FLbnBDjaaVjxcsz~ISu7f1~rpwS7xBIeoo3VDRVNPuqyexUs7XAUJM0TksDbRkyGwFxzjM99LhZZCvCGWhi-XccNO4GY8sMaSkI5SJhWzinxhfAp4myUs6ndowVi0ztBfFP7Kaasijsnx-d7tERBiOdGBwhDl1-cbqUed93f9luxlGW-sr0zvXMQFljzCefNzMjt57mcaWtdshya~A0dhnzA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

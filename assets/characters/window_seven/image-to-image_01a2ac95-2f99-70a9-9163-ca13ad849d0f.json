@@ -1,0 +1,16 @@
+{
+  "id": "01a2ac95-2f99-70a9-9163-ca13ad849d0f",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Keep this exact picture: the same woman, the same face features, pose, clothes, shawl, steel frame, cables, sensors, camera angle, background and painting style, and the same young smiling face on the screen above her unchanged. Change only her own living face, neck, hands and hair: she is now about sixty-five, twenty-five years older than the face on the screen, deep wrinkles, sagging cheeks, tired eyes, grey hair, no smile. It must be clearly the same person grown old.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1798191793786,
+  "started_at": 1798191793797,
+  "finished_at": 1798191807984,
+  "expires_at": 1798451007984,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a2ac95-2f99-70a9-9163-ca13ad849d0f_0.png?Expires=1798451007&Signature=ZHyWtQCiRnR3sTXvFcuEAgvPTBov6qlTQdmCyfUEP~Tufciam7REEIg8bDJKolPWN5hfl4Mnnt~U8dFzj7qMI-H3b78N1zWqwc223yN3xLmkYdV~qoBE3T7t4d3h2yoR0qg~IwFPHNuad3mCRcNlV9qNl2UV8bdgAfygUArJp0LmMWFK9GTBbR9rWVqikUgZSdhDOLw7QRKSqNCuF0cOc1CA3HJfYSDvHraGy3ErioJvbLyvixoS6egoiVrJ8Lyz6IbpJ1MiSb8CVPR8jWKHMrf022o3dWgOy4I8kwKMOVzHXrKBQ42TDlTDS~NkErqktjuk8FddG9EjCuJS6e3JUw__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

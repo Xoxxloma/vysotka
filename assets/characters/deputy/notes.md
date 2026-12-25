@@ -13,8 +13,10 @@
 Он же `game/art/characters/deputy/fixed.glb`. `fixed.glb` — оригинал Meshy после правки скелета, его не трогаем: импланты вставляет `tools/models/inject.py`, скелет байт в байт прежний.
 
 ```
-.tools/blender/blender.exe -b --factory-startup -P tools/models/deputy.py -- assets/characters/deputy/fixed.glb <stage>
-.venv/Scripts/python tools/models/inject.py assets/characters/deputy/fixed.glb <stage> assets/characters/deputy/fixed_t118.glb
+.venv/Scripts/python tools/models/rig/close_holes.py assets/characters/deputy/fixed.glb <hand.glb> --joints RightHand
+.venv/Scripts/python tools/models/rig/rest_hand.py <hand.glb> <hand.glb> Right
+.tools/blender/blender.exe -b --factory-startup -P tools/models/deputy.py -- <hand.glb> <stage>
+.venv/Scripts/python tools/models/inject.py <hand.glb> <stage> assets/characters/deputy/fixed_t118.glb
 ```
 
 - `HoloArm` — зеркальная копия его правой руки в рукаве: левая от Meshy была из пластин и в игре читалась деформированной. `HoloShoulder` и `HoloFace` — тонкие оболочки над плечом и левой половиной головы. Сетка нарезана полосами, номер полосы в UV2: шейдер сдвигает полосу целиком.
@@ -26,8 +28,8 @@
 
 - Рука в рукаве, без мышц; вместо тонких ровных строк — крупное зерно: тонкие строки с игровой камеры рябили или читались серой плотью.
 - Глаз и рот на белой половине читаются только вблизи: в игре лицо около 15 точек.
-- Правая рука опущена, а не в кармане.
-- Заплатка сбоя чипа (`ChipFault`, §8ш.2) мигает у того же виска и на миг закрывает половину лица.
+- Правая рука опущена, а не в кармане; кисть в расслабленном полукулаке.
+- Заплатка сбоя чипа (`ChipFault`, §8ш.2) выключена (`NeighbourLook.NO_CHIP_PATCH`): она закрывала половину лица, а он сам и есть сбой.
 
 ## Meshy (29 кр., концепт отдельно — 9)
 
