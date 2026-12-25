@@ -1,0 +1,16 @@
+{
+  "id": "01a2ac83-c127-7073-8662-ce73256afc76",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "The same man from the reference as a clean model sheet picture. Keep him exactly: middle-aged official, swept-back greying dark hair, polite tired smile, neat grey suit jacket with a dark waistcoat, white shirt, black tie, grey trousers, dark brown leather shoes, blank white badge on the chest. Changes: his whole face is ordinary solid living skin, both halves the same, no hologram, no lines; no cable and no device at the temple. The arm on the RIGHT side of the picture (his left arm) is completely bare from the shoulder down: the jacket and shirt sleeve are cut off at the shoulder with a ragged torn edge, and that bare muscular arm and its hand are smooth, solid, opaque, plain matte light grey like a plaster cast, with well separated fingers, no lines, no glow, no transparency. The other arm keeps its suit sleeve and an ordinary skin hand, out of the pocket. Full body from head to shoes, straight front view at eye level, standing straight in a relaxed A-pose, both arms straight and held well away from the body, hands empty and open, legs slightly apart with a clear gap between the feet. Plain flat light grey background, even soft lighting, no dramatic shadows, no floor, no outline around the character, no text. Same face, same art style, same clean flat materials.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1798190654928,
+  "started_at": 1798190654941,
+  "finished_at": 1798190673863,
+  "expires_at": 1798449873863,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a2ac83-c127-7073-8662-ce73256afc76_0.png?Expires=1798449873&Signature=KwpfXZ7WSjJKZxxkCEtakQ4wBw0kIpKHOCVbEWOzEtVWy3-ohjYbn6fAln~fvWnPlixsygOvn~XwGqiMFmSUs9LlpRqHc15XjniazxXZrVcINXURBJCLsxwuKAVGFyODaNzsbK4kyRu4sRD4AvU7TodzgKYc4fHn6nLxofLP6BkkAY9kFB1Q6bXFthyMl-~DOOrsTKKy7DEVUc24QwQ-cOT6Q5Eya7sir-FWfdaH8DG8tFrVIWV6a~lDr2jJy88wtVcv50o~SY01XXo~fKawA~pbdDO83wVq8XwJhgwXlpHhDHsFEMHWM-9xJC7Abh9C0BfNjDjNrjxkrCfCHJ91BQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

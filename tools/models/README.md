@@ -40,6 +40,8 @@ powershell -ExecutionPolicy Bypass -File tools\models\run.ps1 shock          # �
 | `brigadier.py` | Бригадир | Табло — меш `Board` на `Spine2`, его веса раньше были у плеч. Стойки рамы тоже жёстко на `Spine2`. Точка `BoardFace`, +Z из лица табло. |
 | `meat_proxy.py` | Мясной прокси | Кабель отрезан: тёмные островки и путь от длинного куска, плюс дуга над плечом. Разъём оставлен — шар 3.5 см там, где кабель входит в затылок. Сетка упрощена до 5800 треугольников. Точка `CablePort` на `Head`, +Z туда, куда уходил кабель. |
 | `conductor.py`, `conductor_arms.py` | Дирижёр | Четыре механические руки с блоком на спине и шесть палочек: Blender строит жёсткие детали в осях их суставов, второй скрипт вешает их узлами на `Spine2` и на его кисти. Тело сперва проходит `rig/conductor_coat.py`. Запуск — `assets/characters/conductor/notes.md`. |
+| `deputy.py` | Заместитель | Рука-сигнал `HoloArm` (зеркало здоровой), оболочки `HoloShoulder`, `HoloFace`, нарезанные полосами (UV2: край, номер полосы); блок у виска и шлейф. Запуск — `assets/characters/deputy/notes.md`. |
+| `chip_keeper.py` | Бухгалтерша | Веер из 29 чипов на `Head`, 24 чипа в карманах фартука, чип в правой руке (сперва `rig/fist.py`). Меши `ChipsDark`, `ChipsSteel`, `ChipsLight`. Запуск — `assets/characters/chip_keeper/notes.md`. |
 
 Вспомогательные: `measure.py` (кисти и спина), `islands.py` (островки сетки), `inspect_glb.py` (что в файле), `blib.py`, `glbtool.py`.
 

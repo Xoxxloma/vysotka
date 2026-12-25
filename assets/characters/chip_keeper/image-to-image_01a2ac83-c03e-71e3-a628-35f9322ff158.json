@@ -1,0 +1,16 @@
+{
+  "id": "01a2ac83-c03e-71e3-a628-35f9322ff158",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "The same woman from the reference as a clean model sheet picture. Keep her exactly: about sixty, plump full round figure, grey hair in a bun, kind face, thick black-framed glasses sitting close to the face, grey ribbed knitted cardigan, off-white blouse, brown work apron with straps and steel buckles, dark skirt, brown shoes, white gloves. Changes: remove every chip and every implant around her head, her head is just hair and ears; no chip in her fingers; the apron keeps its rows of large flat square pockets but the pockets are EMPTY and made of slightly lighter opaque grey-brown cloth, no chips, no lights, no glass. Full body from head to shoes, straight front view at eye level, standing straight in a relaxed A-pose, both arms straight and held well away from the body, hands empty and open, legs slightly apart with a clear gap between the feet. Plain flat light grey background, even soft lighting, no dramatic shadows, no floor, no outline around the character, no text. Same face, same art style, same clean flat materials.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1798190655177,
+  "started_at": 1798190655185,
+  "finished_at": 1798190669670,
+  "expires_at": 1798449869670,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a2ac83-c03e-71e3-a628-35f9322ff158_0.png?Expires=1798449869&Signature=hzUXYDBqxvqDscCJ3yz6tJI~ToMrRwR3cXbnisF-G6ZKnOMgct5zLNyPF-Wfw4-lTULU4p8D78M-lVFNECIFuEB9vDNJlQ3gRZhT3FudBI~iiXLRWfaV5Rv3CcP8eqJ0p~QtEX3FphVu~Ps57RowQfrq4Wg0II6gs3ghMAwT6BcAiTQlciKJoXz4CTJVRYysoiMRa5BSrYtNH90fzGQ4T~gmLG2OYhMe6RTxceU4XSp39kKi6Mi3dtG7JlOr7OHsE3NDHcldNN79dN-i0YKRGmG4R6wELMJGa2~t-PdnufW6sizzgsWyld3n5-sDuF8cwYDGMt2~3TMLe964d0pIEQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

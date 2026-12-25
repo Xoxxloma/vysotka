@@ -12,9 +12,17 @@ const LIFT := Color(1.3, 1.18, 1.02)
 ## overalls orange - one warm doll. His own lift (OWN_LIFTS: still over the enemies' tone, barely
 ## warm) and toon over AllyLook.WARM_TOON's (OWN_TOONS): the implant reads light steel, the
 ## overalls dark brown, more of his picture's shading kept.
-const OWN_LIFTS: Dictionary[String, Color] = {"foreman": Color(1.24, 1.2, 1.14)}
+## The two of the upper tiers wear grey: under the warm lift her cardigan and his suit came out brown (still barely warm:
+## rules §8ш.7).
+const OWN_LIFTS: Dictionary[String, Color] = {
+	"foreman": Color(1.24, 1.2, 1.14), "chip_keeper": Color(1.07, 1.05, 1.03), "deputy": Color(1.02, 1.0, 0.97),
+}
+const GREY_CLOTH: Dictionary[StringName, Variant] = {
+	&"grey_tint": Color(1.0, 1.0, 1.0), &"key_color": Color(0.97, 0.97, 0.97), &"flatten": 0.25, &"band_mid": 0.5, &"band_soft": 0.07, &"ink_lines": 0.4,
+}
 const OWN_TOONS: Dictionary[String, Dictionary] = {
 	"foreman": {&"grey_tint": Color(1.0, 1.0, 1.0), &"key_color": Color(0.96, 0.96, 0.96), &"flatten": 0.35},
+	"chip_keeper": GREY_CLOTH, "deputy": GREY_CLOTH,
 }
 ## The cat's (its grey tabby fur pale under the people's lift).
 const CAT_LIFT := Color(1.0, 0.95, 0.9)
@@ -54,6 +62,7 @@ const HEIGHTS: Dictionary[String, float] = {
 	"moonshiner": 1.72, "queue_woman": 1.62, "queue_man": 1.78, "queue_oldman": 1.7,
 	"snitch": 1.8, "radio_ham": 1.75, "granny": 1.55, "foreman": 1.9,
 	"storekeeper": 1.75, "lecturer": 1.78, "fixer": 1.8,
+	"chip_keeper": 1.62, "deputy": 1.8,
 }
 ## A neighbour's own standing clip (DEFAULT_CLIP for the rest), each from his own point of it
 ## (the queue never in step).
@@ -124,6 +133,13 @@ const CAT_AHEAD := 0.04
 const HELD_THINGS := preload("res://art/held_things.gd")
 const GRANNY_CAT := preload("res://art/granny_cat.gd")
 const CHIP_FAULT := preload("res://art/chip_fault.gd")
+const IMPLANTS := preload("res://art/implants.gd")
+const RAISED_HAND := preload("res://art/raised_hand.gd")
+const FIGURE_LIGHT := preload("res://art/figure_light.gd")
+## Those with a light of their own (FigureLight's rig), a row a model; the rest stand in their room's lamp.
+const LIGHTS: Dictionary[String, StringName] = {
+	"chip_keeper": &"implants", "deputy": &"side",
+}
 
 ## His held things: [thing, bones (1 or 2), its FistGrip or null].
 var held: Array[Array] = []
@@ -178,6 +194,9 @@ func _take_model(scene: Node3D) -> void:
 		return
 	_lift(model, OWN_LIFTS.get(String(model_name), LIFT))
 	_hold()
+	RAISED_HAND.raise_on(self, skeleton, String(model_name))
+	if LIGHTS.has(String(model_name)):
+		add_child(FIGURE_LIGHT.make(LIGHTS[String(model_name)]))
 	CHIP_FAULT.wear(skeleton)
 	var stand: String = STANDS.get(String(model_name), DEFAULT_CLIP)
 	var clip := _held_still(_clip(stand), stand)
@@ -404,15 +423,23 @@ func _lift(root: Node3D, tint: Color = LIFT) -> void:
 		for surface in mesh.get_surface_override_material_count():
 			mesh.set_surface_override_material(surface, null)
 	# Warm after every apply (a mode's change makes his toons anew); his own toon
-	# over it (OWN_TOONS, his model only).
+	# over it (OWN_TOONS, his light's; his model only), his implants' paint.
 	var after := Callable(AllyLook, &"warm")
-	if root == model and OWN_TOONS.has(String(model_name)):
-		after = _own_toon.bind(OWN_TOONS[String(model_name)])
+	if root == model:
+		after = _own_toon.bind(_toon_params())
 	root.set_meta(ArtToon.META_AFTER, after)
 	ArtToon.apply(root, ArtToon.mode)
 
 
-## AllyLook.warm on `root`'s toons, then `params` over WARM_TOON's (OWN_TOONS).
+func _toon_params() -> Dictionary[StringName, Variant]:
+	var params: Dictionary[StringName, Variant] = {}
+	params.merge(OWN_TOONS.get(String(model_name), {}) as Dictionary)
+	if LIGHTS.has(String(model_name)):
+		FIGURE_LIGHT.set_toon(params, LIGHTS[String(model_name)])
+	return params
+
+
+## AllyLook.warm on `root`'s toons, then `params` over WARM_TOON's (OWN_TOONS), then his implants in their own paint.
 static func _own_toon(root: Node3D, params: Dictionary) -> int:
 	var count := AllyLook.warm(root)
 	for node in root.find_children("*", "MeshInstance3D", true, false):
@@ -424,6 +451,7 @@ static func _own_toon(root: Node3D, params: Dictionary) -> int:
 			if toon != null and toon.shader == ArtToon.TOON_SHADER:
 				for key: StringName in params:
 					toon.set_shader_parameter(key, params[key])
+	IMPLANTS.paint(root)
 	return count
 
 

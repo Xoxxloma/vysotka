@@ -133,8 +133,8 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 		"event": &"deputy",
 		"kits": [["bureau_chip_copier", Vector2(-2.6, -1.375), 0.0], ["nb_twin_desks", Vector2(-0.86, -1.9), 0.0], ["nb_twin_coats", Vector2(-2.97, 0.5), -90.0]],
 		"walls": [["nb_wall_clock", Vector2(-1.5, -2.47), 0.0, 0.15], ["nb_wall_clock", Vector2(-0.95, -2.47), 0.0, 0.15], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
-		"resident": Vector2(-1.2, -0.75),
-		"lamp": Vector2(-1.3, -0.8), "light": "office",
+		"resident": Vector2(-1.2, -0.75), "face": Vector2(0.1, 2.6),
+		"lamp": Vector2(-1.3, -0.8), "light": "office", "dim": 0.35,
 	},
 	# The keeper of the chips - the store of the gone ones': the catalogue, the vault with its lit cells, her chair
 	# with the earphones by it, the kettle and the one warm lamp.
@@ -142,8 +142,8 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 		"event": &"chip_keeper",
 		"kits": [["bureau_chip_catalogue", Vector2(-1.82, -1.92), 0.0], ["bureau_chip_vault", Vector2(-2.62, -0.6), -90.0], ["nb_keeper_tea", Vector2(-0.08, -2.22), 0.0], ["nb_keeper_chair", Vector2(-2.83, 0.6), -90.0]],
 		"walls": [["bureau_dock", Vector2(3.23, -2.0), 90.0], ["upravdom_eye", Vector2(3.23, 1.6), 90.0]],
-		"resident": Vector2(-1.35, -0.6),
-		"lamp": Vector2(-1.3, -0.7), "light": "warm",
+		"resident": Vector2(-1.35, -0.6), "face": Vector2(-0.9, 2.6),
+		"lamp": Vector2(-1.3, -0.7), "light": "warm", "dim": 0.35,
 	},
 	# Window No. 7 - her young face on the screen, her own stool with the shawl by it; the numbers' kiosk, the row of
 	# those told to come tomorrow - their things left on it, the calming dispenser.

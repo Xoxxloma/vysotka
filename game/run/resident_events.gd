@@ -94,12 +94,12 @@ const TABLE: Dictionary[StringName, Dictionary] = {
 	},
 	# Tiers 3-4's, their models and portraits still to come: a tier 1-2 neighbour's stand in for them.
 	&"deputy": {
-		"tier": 3, "ready": false, "deal": "res://run/residents/deputy.gd", "model": "lecturer", "portrait": &"",
+		"tier": 3, "ready": false, "deal": "res://run/residents/deputy.gd", "model": "deputy", "portrait": &"",
 		"thing": ["chip_copier", Vector3(1.4, 1.9, 1.4)],
 		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME"],
 	},
 	&"chip_keeper": {
-		"tier": 3, "ready": false, "deal": "res://run/residents/chip_keeper.gd", "model": "granny", "portrait": &"",
+		"tier": 3, "ready": false, "deal": "res://run/residents/chip_keeper.gd", "model": "chip_keeper", "portrait": &"",
 		"thing": ["chip_vault", Vector3(1.4, 1.9, 0.6)],
 		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME", "NAME"],
 	},

@@ -1,0 +1,16 @@
+{
+  "id": "01a2ac78-936b-7437-9907-6030dc7b2d22",
+  "type": "text-to-image",
+  "ai_model": "gpt-image-2-5-flare",
+  "prompt": "A plump woman of about sixty, a chief accountant, an office worker of the year 2091 who lives in the upper floors of a giant cyberpunk tower block ruled by an AI, not hostile. A big fan of dozens of small dark brain chips in steel adapters spreads out from behind her ears and the back of her head like a peacock tail, each chip with its own tiny white light. Smart reading glasses with thick lenses, white gloves, a grey knitted cardigan over a blouse, a long work apron with rows of small transparent pockets, a chip in every pocket. She holds one chip up between two fingers, kind attentive face. The advanced implants are the first thing seen: large, expensive, precise, clearly readable from far away, their small lights flat cold neutral white. Full body, seen from above at a high three-quarter angle, single character, plain dark background.\nStyle: dark graphic noir cyberpunk game art. Cold near-monochrome grey-blue world; clothes in muted greys, off-white, black and faded brown. No red anywhere, no teal or cyan, no blue glow, no purple, no gold, no yellow. No outline and no rim light around the character. Bold flat shapes, clean readable materials, exaggerated proportions, ink outlines, minimal fine detail, strong silhouette readable from far away. No text, no letters, no numbers, no emblems, no stars.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1798189913156,
+  "started_at": 1798189913163,
+  "finished_at": 1798189942391,
+  "expires_at": 1798449142391,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a2ac78-936b-7437-9907-6030dc7b2d22_0.png?Expires=1798449142&Signature=UT5FvtvFwny4VIYshJEMQ16fCYv6DvbjT4AvURIDvIWs8syhtMGQlqMezWeMdUdoawEz1dzWwfTHRrABkApKFoOd6kv1XY6nEIQXPyoKtvoF5WmEdmfalistcSgOqNd0hrXAVPbVKDD9Ww5v0wXxjbBAOP4JgInlyAFczvKW-Q45Wo3t3bWUz4-4AnnhhuB1T0txMrxJIOk8gh-hmudOiV5M1oeA-iQeo~KJMRkfRjbmvIis3cPJgT~j3Wq8ja7NiNAiISl4wnhNu1xqu64kSwkBJxc6GDxbdB1l8Ywfn36bRnQMsU3bJWiZtsXAQcNogVBLAtLojWShcU71jHdF~w__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
