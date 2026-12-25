@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://xgryxix4sdeq"
-path="res://.godot/imported/fixed_Copier_Signal.png-582ef9304f86dcc355aa5244f4780e88.ctex"
+path.bptc="res://.godot/imported/fixed_Copier_Signal.png-582ef9304f86dcc355aa5244f4780e88.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5c7fa0eb11531cac99014363aa56d38c"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/characters/copier/fixed_Copier_Signal.png"
-dest_files=["res://.godot/imported/fixed_Copier_Signal.png-582ef9304f86dcc355aa5244f4780e88.ctex"]
+dest_files=["res://.godot/imported/fixed_Copier_Signal.png-582ef9304f86dcc355aa5244f4780e88.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

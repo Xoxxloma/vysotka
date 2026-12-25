@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c72bcfcntyw2k"
-path="res://.godot/imported/model_0.jpg-97e4f33ae2cd4fd8998d9c21f9ac9a3b.ctex"
+path.bptc="res://.godot/imported/model_0.jpg-97e4f33ae2cd4fd8998d9c21f9ac9a3b.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "bc13a2c9214d8ba9e4a8d447dc437b92"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/palace_counterweights/model_0.jpg"
-dest_files=["res://.godot/imported/model_0.jpg-97e4f33ae2cd4fd8998d9c21f9ac9a3b.ctex"]
+dest_files=["res://.godot/imported/model_0.jpg-97e4f33ae2cd4fd8998d9c21f9ac9a3b.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

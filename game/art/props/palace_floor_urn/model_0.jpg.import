@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dnhqwn4o61pf4"
-path="res://.godot/imported/model_0.jpg-6c6d97bbbb8a53842ef8e8bc8d34b704.ctex"
+path.bptc="res://.godot/imported/model_0.jpg-6c6d97bbbb8a53842ef8e8bc8d34b704.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6ec97f5706214bbc0dfc9e277d2c7b19"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/palace_floor_urn/model_0.jpg"
-dest_files=["res://.godot/imported/model_0.jpg-6c6d97bbbb8a53842ef8e8bc8d34b704.ctex"]
+dest_files=["res://.godot/imported/model_0.jpg-6c6d97bbbb8a53842ef8e8bc8d34b704.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

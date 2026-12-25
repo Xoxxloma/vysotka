@@ -13,6 +13,7 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 import code_rules  # noqa: E402 - the folder above
 import code_rules_graph as graph  # noqa: E402 - the folder above
+from art import texture_import  # noqa: E402 - the folder above
 from tool_dirs import Scratch, plant  # noqa: E402 - beside this file
 
 PATH = "game/run/example.gd"
@@ -581,6 +582,29 @@ class TestsRules(unittest.TestCase):
         self.assertIn(code_rules.LEGACY_PINS, out[0][0])
         self.assertIn("%s:2:" % code_rules.TEST_CASE, out[0][1])
         self.assertIn("%s:5:" % code_rules.TEST_CASE, out[0][2])
+
+
+class RawTextures(unittest.TestCase):
+    """s11.5: the 3D world's pictures are compressed for the video card; the screens' pictures are not asked."""
+
+    RAW = "\n".join(("[remap]", "", "importer=\"texture\"", "", "[params]", "", "compress/mode=0",
+                     "compress/high_quality=false", "mipmaps/generate=true", ""))
+
+    def test_a_raw_picture_of_the_world_is_an_error_until_it_is_set(self):
+        with Scratch() as root:
+            plant(root, "game/art/props/lamp/model_0.jpg.import", self.RAW)
+            plant(root, "game/art/props/lamp/model.glb.import", "importer=\"scene\"\n")
+            plant(root, "game/art/ui/icon.png.import", self.RAW)
+            out = ([], [], [])
+            code_rules.judge_textures(root, out)
+            self.assertEqual(len(out[0]), 1, out[0])
+            self.assertIn("texture-raw game/art/props/lamp/model_0.jpg.import", out[0][0])
+            self.assertEqual(texture_import.fix(root), ["game/art/props/lamp/model_0.jpg.import"])
+            out = ([], [], [])
+            code_rules.judge_textures(root, out)
+            kept = code_rules.read(os.path.join(root, "game", "art", "ui", "icon.png.import"))
+        self.assertEqual(out[0], [])
+        self.assertIn("compress/mode=0", kept)
 
 
 class ForeignIdRule(unittest.TestCase):

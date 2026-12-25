@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dqkwjnclpdtim"
-path="res://.godot/imported/fixed_Image_0.jpg-ce91b02c2d17228d6880b7fa95d0f943.ctex"
+path.bptc="res://.godot/imported/fixed_Image_0.jpg-ce91b02c2d17228d6880b7fa95d0f943.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "30a0e7b3a3d1647df60b306a74ee2f71"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/characters/foreman/fixed_Image_0.jpg"
-dest_files=["res://.godot/imported/fixed_Image_0.jpg-ce91b02c2d17228d6880b7fa95d0f943.ctex"]
+dest_files=["res://.godot/imported/fixed_Image_0.jpg-ce91b02c2d17228d6880b7fa95d0f943.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

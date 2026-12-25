@@ -3,27 +3,28 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ng8q5n2rn0dn"
-path="res://.godot/imported/model_0_glow.jpg-29c19d9578ee0417f3c39df5a45fa124.ctex"
+path.bptc="res://.godot/imported/model_0_glow.jpg-29c19d9578ee0417f3c39df5a45fa124.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://art/props/ticket_kiosk/model_0_glow.jpg"
-dest_files=["res://.godot/imported/model_0_glow.jpg-29c19d9578ee0417f3c39df5a45fa124.ctex"]
+dest_files=["res://.godot/imported/model_0_glow.jpg-29c19d9578ee0417f3c39df5a45fa124.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

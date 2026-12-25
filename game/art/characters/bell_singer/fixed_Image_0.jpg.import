@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cthhk75t4pxum"
-path="res://.godot/imported/fixed_Image_0.jpg-07b35ca5c44420d549afc1f237d36d5c.ctex"
+path.bptc="res://.godot/imported/fixed_Image_0.jpg-07b35ca5c44420d549afc1f237d36d5c.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d1d4d6bc210c10eee30eb5c73c4c4378"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/characters/bell_singer/fixed_Image_0.jpg"
-dest_files=["res://.godot/imported/fixed_Image_0.jpg-07b35ca5c44420d549afc1f237d36d5c.ctex"]
+dest_files=["res://.godot/imported/fixed_Image_0.jpg-07b35ca5c44420d549afc1f237d36d5c.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

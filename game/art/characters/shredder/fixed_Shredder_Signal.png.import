@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b31yc8hyq5isd"
-path="res://.godot/imported/fixed_Shredder_Signal.png-b3875bfd0dd3a0d2f67ce39b3beb3b86.ctex"
+path.bptc="res://.godot/imported/fixed_Shredder_Signal.png-b3875bfd0dd3a0d2f67ce39b3beb3b86.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5c7fa0eb11531cac99014363aa56d38c"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/characters/shredder/fixed_Shredder_Signal.png"
-dest_files=["res://.godot/imported/fixed_Shredder_Signal.png-b3875bfd0dd3a0d2f67ce39b3beb3b86.ctex"]
+dest_files=["res://.godot/imported/fixed_Shredder_Signal.png-b3875bfd0dd3a0d2f67ce39b3beb3b86.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

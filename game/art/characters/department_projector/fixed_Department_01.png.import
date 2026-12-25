@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dunf5vfpxr63w"
-path="res://.godot/imported/fixed_Department_01.png-760191abf56421299ac56552d6265914.ctex"
+path.bptc="res://.godot/imported/fixed_Department_01.png-760191abf56421299ac56552d6265914.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8eb1be315fed8d4f9c09ec73dd540644"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/characters/department_projector/fixed_Department_01.png"
-dest_files=["res://.godot/imported/fixed_Department_01.png-760191abf56421299ac56552d6265914.ctex"]
+dest_files=["res://.godot/imported/fixed_Department_01.png-760191abf56421299ac56552d6265914.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

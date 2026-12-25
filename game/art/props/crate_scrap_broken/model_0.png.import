@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://deodaics52w68"
-path="res://.godot/imported/model_0.png-dab43b8f6d653e65c0a4ec16ced0a505.ctex"
+path.bptc="res://.godot/imported/model_0.png-dab43b8f6d653e65c0a4ec16ced0a505.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e0510f30ba2d6d169c854b5fc5bcaa35"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/crate_scrap_broken/model_0.png"
-dest_files=["res://.godot/imported/model_0.png-dab43b8f6d653e65c0a4ec16ced0a505.ctex"]
+dest_files=["res://.godot/imported/model_0.png-dab43b8f6d653e65c0a4ec16ced0a505.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

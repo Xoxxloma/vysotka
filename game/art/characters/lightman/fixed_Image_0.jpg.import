@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://lnonnyso7j37"
-path="res://.godot/imported/fixed_Image_0.jpg-2e60fb7d0e640d0e91885199ab55ef49.ctex"
+path.bptc="res://.godot/imported/fixed_Image_0.jpg-2e60fb7d0e640d0e91885199ab55ef49.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c071601be658e0da4cb8206553d87dfc"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/characters/lightman/fixed_Image_0.jpg"
-dest_files=["res://.godot/imported/fixed_Image_0.jpg-2e60fb7d0e640d0e91885199ab55ef49.ctex"]
+dest_files=["res://.godot/imported/fixed_Image_0.jpg-2e60fb7d0e640d0e91885199ab55ef49.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d3s5h2c4cmocv"
-path="res://.godot/imported/model_0.jpg-7602011bd0f2b7abc793eacf43468567.ctex"
+path.bptc="res://.godot/imported/model_0.jpg-7602011bd0f2b7abc793eacf43468567.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b173faa05da5274f374af0090cd20f4c"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/palace_banquet_chair/model_0.jpg"
-dest_files=["res://.godot/imported/model_0.jpg-7602011bd0f2b7abc793eacf43468567.ctex"]
+dest_files=["res://.godot/imported/model_0.jpg-7602011bd0f2b7abc793eacf43468567.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

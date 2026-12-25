@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://h2yo2kesaru"
-path="res://.godot/imported/model_0.jpg-70ffd5f4c16890540148e4fad9aadb8d.ctex"
+path.bptc="res://.godot/imported/model_0.jpg-70ffd5f4c16890540148e4fad9aadb8d.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "9d90c803dd8f307b3b5259576862dad4"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/manipulator_arm/model_0.jpg"
-dest_files=["res://.godot/imported/model_0.jpg-70ffd5f4c16890540148e4fad9aadb8d.ctex"]
+dest_files=["res://.godot/imported/model_0.jpg-70ffd5f4c16890540148e4fad9aadb8d.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

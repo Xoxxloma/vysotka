@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d1pc8wu1mcjpt"
-path="res://.godot/imported/model_0.jpg-bc44436dcd040161f2a7dcafa527d94f.ctex"
+path.bptc="res://.godot/imported/model_0.jpg-bc44436dcd040161f2a7dcafa527d94f.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "bfcc527ee43d1ffbef2c70bd7037a881"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/palace_stage_lift/model_0.jpg"
-dest_files=["res://.godot/imported/model_0.jpg-bc44436dcd040161f2a7dcafa527d94f.ctex"]
+dest_files=["res://.godot/imported/model_0.jpg-bc44436dcd040161f2a7dcafa527d94f.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

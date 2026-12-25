@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c2g40wk2wmd76"
-path="res://.godot/imported/model_0.png-58f7e61f979ff6668a836736e8b1a377.ctex"
+path.bptc="res://.godot/imported/model_0.png-58f7e61f979ff6668a836736e8b1a377.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6864372c49ee7c112284a1580c2b830c"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/archivist_arm/model_0.png"
-dest_files=["res://.godot/imported/model_0.png-58f7e61f979ff6668a836736e8b1a377.ctex"]
+dest_files=["res://.godot/imported/model_0.png-58f7e61f979ff6668a836736e8b1a377.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

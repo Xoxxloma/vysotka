@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://kw2hss8h3rrv"
-path="res://.godot/imported/fixed_Image_0.jpg-47bef40b165ddbb84f10ae3728bc741a.ctex"
+path.bptc="res://.godot/imported/fixed_Image_0.jpg-47bef40b165ddbb84f10ae3728bc741a.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "432c17ef884d06c5fedd54a470ffa1e2"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/characters/pianist/fixed_Image_0.jpg"
-dest_files=["res://.godot/imported/fixed_Image_0.jpg-47bef40b165ddbb84f10ae3728bc741a.ctex"]
+dest_files=["res://.godot/imported/fixed_Image_0.jpg-47bef40b165ddbb84f10ae3728bc741a.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

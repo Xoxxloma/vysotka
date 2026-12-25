@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://obfo8sas0aar"
-path="res://.godot/imported/fixed_Shredder_01.png-63d542070708c42f4337883e644b4c1d.ctex"
+path.bptc="res://.godot/imported/fixed_Shredder_01.png-63d542070708c42f4337883e644b4c1d.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c33a048fe39925d69153501b6784d461"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/characters/shredder/fixed_Shredder_01.png"
-dest_files=["res://.godot/imported/fixed_Shredder_01.png-63d542070708c42f4337883e644b4c1d.ctex"]
+dest_files=["res://.godot/imported/fixed_Shredder_01.png-63d542070708c42f4337883e644b4c1d.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

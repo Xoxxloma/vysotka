@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bm63j2qtyxiet"
-path="res://.godot/imported/model_0.png-4bd00cf44a9043fd7972117081e4fa59.ctex"
+path.bptc="res://.godot/imported/model_0.png-4bd00cf44a9043fd7972117081e4fa59.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5f2549fc804d32db9d1b7b022fa70df5"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/coolant_tubes/model_0.png"
-dest_files=["res://.godot/imported/model_0.png-4bd00cf44a9043fd7972117081e4fa59.ctex"]
+dest_files=["res://.godot/imported/model_0.png-4bd00cf44a9043fd7972117081e4fa59.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

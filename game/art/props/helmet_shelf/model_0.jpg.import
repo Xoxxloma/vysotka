@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://klv8gss7aa5e"
-path="res://.godot/imported/model_0.jpg-5bfe684eae1692b19944187b5abf1fa4.ctex"
+path.bptc="res://.godot/imported/model_0.jpg-5bfe684eae1692b19944187b5abf1fa4.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0f2dc2ed6f46bc12771d345692b5889a"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/helmet_shelf/model_0.jpg"
-dest_files=["res://.godot/imported/model_0.jpg-5bfe684eae1692b19944187b5abf1fa4.ctex"]
+dest_files=["res://.godot/imported/model_0.jpg-5bfe684eae1692b19944187b5abf1fa4.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

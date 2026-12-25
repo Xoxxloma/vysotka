@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://u671ln60t80k"
-path="res://.godot/imported/model_0.jpg-bf38d31552cad0df5ae7221a6520e533.ctex"
+path.bptc="res://.godot/imported/model_0.jpg-bf38d31552cad0df5ae7221a6520e533.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "55785b893af96fbb9aca6c94f5d2af28"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/palace_fireworks_crate/model_0.jpg"
-dest_files=["res://.godot/imported/model_0.jpg-bf38d31552cad0df5ae7221a6520e533.ctex"]
+dest_files=["res://.godot/imported/model_0.jpg-bf38d31552cad0df5ae7221a6520e533.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

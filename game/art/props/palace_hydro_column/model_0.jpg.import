@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c8wm8wckce6hm"
-path="res://.godot/imported/model_0.jpg-ea1fa7c32536e9ee03b86b2f50e680d0.ctex"
+path.bptc="res://.godot/imported/model_0.jpg-ea1fa7c32536e9ee03b86b2f50e680d0.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4f2fbe3ce2302c0503661103d309861a"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/palace_hydro_column/model_0.jpg"
-dest_files=["res://.godot/imported/model_0.jpg-ea1fa7c32536e9ee03b86b2f50e680d0.ctex"]
+dest_files=["res://.godot/imported/model_0.jpg-ea1fa7c32536e9ee03b86b2f50e680d0.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

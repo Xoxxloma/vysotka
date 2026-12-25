@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b0w0dv42qrlge"
-path="res://.godot/imported/model_0.png-78389e962eb7f9ddfc19f46783691cb1.ctex"
+path.bptc="res://.godot/imported/model_0.png-78389e962eb7f9ddfc19f46783691cb1.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b6fb2c7be2732e4dc08288a1207fa240"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/boss_knives/model_0.png"
-dest_files=["res://.godot/imported/model_0.png-78389e962eb7f9ddfc19f46783691cb1.ctex"]
+dest_files=["res://.godot/imported/model_0.png-78389e962eb7f9ddfc19f46783691cb1.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

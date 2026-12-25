@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b5l5fcngxtnns"
-path="res://.godot/imported/model_0.jpg-c05c248720dd7a697653825b54a1d530.ctex"
+path.bptc="res://.godot/imported/model_0.jpg-c05c248720dd7a697653825b54a1d530.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7bfe7c63466af83fb6a4070d97b97869"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/palace_portrait_screen/model_0.jpg"
-dest_files=["res://.godot/imported/model_0.jpg-c05c248720dd7a697653825b54a1d530.ctex"]
+dest_files=["res://.godot/imported/model_0.jpg-c05c248720dd7a697653825b54a1d530.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

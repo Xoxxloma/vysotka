@@ -89,6 +89,9 @@ Errors without a list:
   ceiling          a row of the ceilings without its owner (a role) and its step;
   legacy-pins      shared pins of the tests back: game/tests/legacy_pins.txt, or TestCase naming LEGACY_PINS or
                    reading a file (a list of test files) - a test names its own knobs in pinned() (§8.2).
+  texture-raw      a picture of the 3D world (game/art/ TEXTURE_FOLDERS) whose .import is not compressed for the
+                   card - compress/mode 2, compress/high_quality, mipmaps: raw, a 2048 one takes 21 MB of video
+                   memory, compressed 5 (§11.5); `python tools/art/texture_import.py` sets it.
 A WARN: a script in git without its .uid in git (§9.3).
 A WARN: a scene of game/enemies/ not in ENEMY_OLD_SCENES that inherits no enemies/enemy_base.tscn (itself or
 through a scene that does) (§2.6); a NOTE: a name of ENEMY_OLD_SCENES with no scene - take it out.
@@ -139,6 +142,9 @@ LEGACY_PINS = "game/tests/legacy_pins.txt"
 # TestCase's text that brings the shared pins back: their name, or a file read by the base of every test.
 LEGACY_IN_CASE = re.compile(r"\bLEGACY_PINS\b|\bLEGACY_LIST\b|FileAccess\.(get_file_as_string|open)\b")
 ENEMY_BASE = "res://enemies/enemy_base.tscn"
+# s11.5: the pictures the 3D world wears - and the import each has.
+TEXTURE_FOLDERS = ("game/art/characters", "game/art/props", "game/art/textures")
+TEXTURE_IMPORT = (("compress/mode", "2"), ("compress/high_quality", "true"), ("mipmaps/generate", "true"))
 # The scenes of game/enemies/ made before ENEMY_BASE: they keep its build on their own (tests/qa/test_qa_enemy_scenes.gd).
 # The list only shrinks: a scene moved onto the base or deleted goes out of it.
 ENEMY_OLD_SCENES = frozenset((
@@ -1071,6 +1077,31 @@ def judge_enemy_scenes(root, out):
         notes.append("RULE NOTE enemy-scene %s.tscn: in ENEMY_OLD_SCENES, no such scene - take it out" % name)
 
 
+def raw_textures(root):
+    """(path of the .import, the settings of TEXTURE_IMPORT it lacks) of each picture of TEXTURE_FOLDERS."""
+    found = []
+    for folder in TEXTURE_FOLDERS:
+        for at, _dirs, names in os.walk(os.path.join(root, *folder.split("/"))):
+            for name in sorted(names):
+                if not name.endswith(".import"):
+                    continue
+                path = os.path.join(at, name)
+                kept = read(path).splitlines()
+                if 'importer="texture"' not in kept:
+                    continue
+                lacks = ["%s=%s" % pair for pair in TEXTURE_IMPORT if "%s=%s" % pair not in kept]
+                if lacks:
+                    found.append((os.path.relpath(path, root).replace("\\", "/"), lacks))
+    return found
+
+
+def judge_textures(root, out):
+    """A picture of the 3D world imported raw (s11.5): an ERROR."""
+    for path, lacks in raw_textures(root):
+        out[0].append("RULE ERROR texture-raw %s: %s - the 3D world's pictures lie compressed in the video memory"
+                      " (python tools/art/texture_import.py; s11.5)" % (path, ", ".join(lacks)))
+
+
 def judge_legacy_pins(root, out):
     """The shared pins of the tests gone for good (s8.2): no list of files under them, no set of them in TestCase."""
     errors, _warnings, _notes = out
@@ -1400,6 +1431,7 @@ def main(argv):
         judge_files(root, out)
         judge_legacy_pins(root, out)
         judge_enemy_scenes(root, out)
+        judge_textures(root, out)
         for problem in sub_problems:
             errors.append("RULE ERROR sublayer %s %s (docs/engineering.md s1.1)" % (SUBLAYERS, problem))
         for path, layer in sublayer_gaps(gd_files(root), layers, subs):

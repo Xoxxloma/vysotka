@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b0u8kor3wscuy"
-path="res://.godot/imported/model_0.jpg-42ff71e7cb45b18d5a41d9fdc5edd6d7.ctex"
+path.bptc="res://.godot/imported/model_0.jpg-42ff71e7cb45b18d5a41d9fdc5edd6d7.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b32ffc2a5110204b46dbf0346018c1ac"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/palace_lift_cabin/model_0.jpg"
-dest_files=["res://.godot/imported/model_0.jpg-42ff71e7cb45b18d5a41d9fdc5edd6d7.ctex"]
+dest_files=["res://.godot/imported/model_0.jpg-42ff71e7cb45b18d5a41d9fdc5edd6d7.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

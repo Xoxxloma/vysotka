@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d4bl0x7wdnu6g"
-path="res://.godot/imported/model_0.jpg-82d7c251ad8f85be01dc1a9eae0ababb.ctex"
+path.bptc="res://.godot/imported/model_0.jpg-82d7c251ad8f85be01dc1a9eae0ababb.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "50b638d36abc8b7d0dfe687ad4837799"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/radio_dish/model_0.jpg"
-dest_files=["res://.godot/imported/model_0.jpg-82d7c251ad8f85be01dc1a9eae0ababb.ctex"]
+dest_files=["res://.godot/imported/model_0.jpg-82d7c251ad8f85be01dc1a9eae0ababb.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

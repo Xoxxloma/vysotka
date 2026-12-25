@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://eks1foeevxb5"
-path="res://.godot/imported/model_0.jpg-c82cb47963cce526e1c7e920b1c98ba3.ctex"
+path.bptc="res://.godot/imported/model_0.jpg-c82cb47963cce526e1c7e920b1c98ba3.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f0ca4dfe1b427fe078d174136c0cb20f"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/conveyor_part_housing/model_0.jpg"
-dest_files=["res://.godot/imported/model_0.jpg-c82cb47963cce526e1c7e920b1c98ba3.ctex"]
+dest_files=["res://.godot/imported/model_0.jpg-c82cb47963cce526e1c7e920b1c98ba3.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

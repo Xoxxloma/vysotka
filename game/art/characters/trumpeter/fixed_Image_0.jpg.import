@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://lt1jii5naw4n"
-path="res://.godot/imported/fixed_Image_0.jpg-d8d07395a2e20b91944eb8a6ec6fdafe.ctex"
+path.bptc="res://.godot/imported/fixed_Image_0.jpg-d8d07395a2e20b91944eb8a6ec6fdafe.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "90b862f2f6d005518a4b0808a98e18db"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/characters/trumpeter/fixed_Image_0.jpg"
-dest_files=["res://.godot/imported/fixed_Image_0.jpg-d8d07395a2e20b91944eb8a6ec6fdafe.ctex"]
+dest_files=["res://.godot/imported/fixed_Image_0.jpg-d8d07395a2e20b91944eb8a6ec6fdafe.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

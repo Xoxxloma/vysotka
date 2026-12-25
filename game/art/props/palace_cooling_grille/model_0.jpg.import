@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://lsustu77l8si"
-path="res://.godot/imported/model_0.jpg-5a44036fb80c1dfd23b9e2b55deb59db.ctex"
+path.bptc="res://.godot/imported/model_0.jpg-5a44036fb80c1dfd23b9e2b55deb59db.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "133f064d7a1ee6c4de40715083a7cb21"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/palace_cooling_grille/model_0.jpg"
-dest_files=["res://.godot/imported/model_0.jpg-5a44036fb80c1dfd23b9e2b55deb59db.ctex"]
+dest_files=["res://.godot/imported/model_0.jpg-5a44036fb80c1dfd23b9e2b55deb59db.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

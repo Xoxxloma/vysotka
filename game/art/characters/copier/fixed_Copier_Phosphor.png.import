@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cke52ariftw8o"
-path="res://.godot/imported/fixed_Copier_Phosphor.png-be991b1e19a435ba0c88da6316a89abc.ctex"
+path.bptc="res://.godot/imported/fixed_Copier_Phosphor.png-be991b1e19a435ba0c88da6316a89abc.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a5913c14c809b2ed5f06fb651e75c461"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/characters/copier/fixed_Copier_Phosphor.png"
-dest_files=["res://.godot/imported/fixed_Copier_Phosphor.png-be991b1e19a435ba0c88da6316a89abc.ctex"]
+dest_files=["res://.godot/imported/fixed_Copier_Phosphor.png-be991b1e19a435ba0c88da6316a89abc.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dmglx27ipk55g"
-path="res://.godot/imported/model_0.jpg-1534cdec6ab0d4ec09b03143c49a4208.ctex"
+path.bptc="res://.godot/imported/model_0.jpg-1534cdec6ab0d4ec09b03143c49a4208.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "71718ebf7919b1125145ad52a9a61f8d"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/med_monitor/model_0.jpg"
-dest_files=["res://.godot/imported/model_0.jpg-1534cdec6ab0d4ec09b03143c49a4208.ctex"]
+dest_files=["res://.godot/imported/model_0.jpg-1534cdec6ab0d4ec09b03143c49a4208.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

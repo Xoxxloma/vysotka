@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ymgxn8v0tjyx"
-path="res://.godot/imported/fixed_Image_0.jpg-aed11768f6be5327c3ba221daf20f5b7.ctex"
+path.bptc="res://.godot/imported/fixed_Image_0.jpg-aed11768f6be5327c3ba221daf20f5b7.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c8622f77cf5a69f5391ffd4c9fef2645"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/characters/brigade_worker/fixed_Image_0.jpg"
-dest_files=["res://.godot/imported/fixed_Image_0.jpg-aed11768f6be5327c3ba221daf20f5b7.ctex"]
+dest_files=["res://.godot/imported/fixed_Image_0.jpg-aed11768f6be5327c3ba221daf20f5b7.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

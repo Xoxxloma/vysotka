@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ccnqja1c3i28p"
-path="res://.godot/imported/fixed_Image_0.jpg-720381d6456572d305376a38af070814.ctex"
+path.bptc="res://.godot/imported/fixed_Image_0.jpg-720381d6456572d305376a38af070814.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1a4061377769a95543cad7cdaf2b6923"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/characters/violinist/fixed_Image_0.jpg"
-dest_files=["res://.godot/imported/fixed_Image_0.jpg-720381d6456572d305376a38af070814.ctex"]
+dest_files=["res://.godot/imported/fixed_Image_0.jpg-720381d6456572d305376a38af070814.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

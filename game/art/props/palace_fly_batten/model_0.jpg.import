@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b0y1atquinvrl"
-path="res://.godot/imported/model_0.jpg-63730367e30c1127a5bb85e19d12ed3d.ctex"
+path.bptc="res://.godot/imported/model_0.jpg-63730367e30c1127a5bb85e19d12ed3d.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2ad6b7e3a58d57ba06ba4dbafddad8d0"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/palace_fly_batten/model_0.jpg"
-dest_files=["res://.godot/imported/model_0.jpg-63730367e30c1127a5bb85e19d12ed3d.ctex"]
+dest_files=["res://.godot/imported/model_0.jpg-63730367e30c1127a5bb85e19d12ed3d.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

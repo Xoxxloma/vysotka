@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dwhd1y62j3ptk"
-path="res://.godot/imported/fixed_Nomenklatura_01.png-5d4f18a64c601b4905967cc863e8043d.ctex"
+path.bptc="res://.godot/imported/fixed_Nomenklatura_01.png-5d4f18a64c601b4905967cc863e8043d.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "084a399b727b5d6f55a052c44628b00c"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/characters/nomenklatura/fixed_Nomenklatura_01.png"
-dest_files=["res://.godot/imported/fixed_Nomenklatura_01.png-5d4f18a64c601b4905967cc863e8043d.ctex"]
+dest_files=["res://.godot/imported/fixed_Nomenklatura_01.png-5d4f18a64c601b4905967cc863e8043d.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

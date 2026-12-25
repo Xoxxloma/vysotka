@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dc8sm8s5cpvo0"
-path="res://.godot/imported/fixed_Image_0.jpg-c1b7b2a6f88f1221bd4f6258e8f381e5.ctex"
+path.bptc="res://.godot/imported/fixed_Image_0.jpg-c1b7b2a6f88f1221bd4f6258e8f381e5.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "266f2944d62a2ef2597fbd27b3f65e9d"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/characters/holo_people/spectator_woman/fixed_Image_0.jpg"
-dest_files=["res://.godot/imported/fixed_Image_0.jpg-c1b7b2a6f88f1221bd4f6258e8f381e5.ctex"]
+dest_files=["res://.godot/imported/fixed_Image_0.jpg-c1b7b2a6f88f1221bd4f6258e8f381e5.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

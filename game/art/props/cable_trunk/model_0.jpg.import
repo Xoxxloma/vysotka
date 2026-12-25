@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b7psmmqup1sj2"
-path="res://.godot/imported/model_0.jpg-41ebae6ec9e127bfe43c76f1f60c2f6f.ctex"
+path.bptc="res://.godot/imported/model_0.jpg-41ebae6ec9e127bfe43c76f1f60c2f6f.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "60056555605d290c72c4ce57689e460c"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/cable_trunk/model_0.jpg"
-dest_files=["res://.godot/imported/model_0.jpg-41ebae6ec9e127bfe43c76f1f60c2f6f.ctex"]
+dest_files=["res://.godot/imported/model_0.jpg-41ebae6ec9e127bfe43c76f1f60c2f6f.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

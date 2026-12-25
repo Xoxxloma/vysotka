@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cayedi1l16f0g"
-path="res://.godot/imported/model_0_cold.jpg-18775963358cde92f4ca0371472d0e3b.ctex"
+path.bptc="res://.godot/imported/model_0_cold.jpg-18775963358cde92f4ca0371472d0e3b.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://art/props/control_cabinet/model_0_cold.jpg"
-dest_files=["res://.godot/imported/model_0_cold.jpg-18775963358cde92f4ca0371472d0e3b.ctex"]
+dest_files=["res://.godot/imported/model_0_cold.jpg-18775963358cde92f4ca0371472d0e3b.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

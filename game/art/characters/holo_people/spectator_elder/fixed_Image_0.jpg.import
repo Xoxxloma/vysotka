@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c1pal3fix1qd"
-path="res://.godot/imported/fixed_Image_0.jpg-e348ccbfac9fa5301879413aa57466ce.ctex"
+path.bptc="res://.godot/imported/fixed_Image_0.jpg-e348ccbfac9fa5301879413aa57466ce.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "84e16cca1ddf936c29bb18f071e14db2"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/characters/holo_people/spectator_elder/fixed_Image_0.jpg"
-dest_files=["res://.godot/imported/fixed_Image_0.jpg-e348ccbfac9fa5301879413aa57466ce.ctex"]
+dest_files=["res://.godot/imported/fixed_Image_0.jpg-e348ccbfac9fa5301879413aa57466ce.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

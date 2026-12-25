@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b7gf1vnc6pca"
-path="res://.godot/imported/fixed_Department_Phosphor.png-bce7b40535b79a765febfc3b1f6e4deb.ctex"
+path.bptc="res://.godot/imported/fixed_Department_Phosphor.png-bce7b40535b79a765febfc3b1f6e4deb.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "52f5d877f64eeef25ab0b287410903e5"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/characters/department_projector/fixed_Department_Phosphor.png"
-dest_files=["res://.godot/imported/fixed_Department_Phosphor.png-bce7b40535b79a765febfc3b1f6e4deb.ctex"]
+dest_files=["res://.godot/imported/fixed_Department_Phosphor.png-bce7b40535b79a765febfc3b1f6e4deb.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

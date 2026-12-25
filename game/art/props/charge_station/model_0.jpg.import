@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dmky4wrgd8h2t"
-path="res://.godot/imported/model_0.jpg-1be573a7d764dd46c293691887a73270.ctex"
+path.bptc="res://.godot/imported/model_0.jpg-1be573a7d764dd46c293691887a73270.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1f7fc00890cf54b43042db3025f62a4f"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/charge_station/model_0.jpg"
-dest_files=["res://.godot/imported/model_0.jpg-1be573a7d764dd46c293691887a73270.ctex"]
+dest_files=["res://.godot/imported/model_0.jpg-1be573a7d764dd46c293691887a73270.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

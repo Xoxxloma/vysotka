@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dupa84aiq73vd"
-path="res://.godot/imported/model_0.jpg-eb30dd79c2ea582d5bc8430068643355.ctex"
+path.bptc="res://.godot/imported/model_0.jpg-eb30dd79c2ea582d5bc8430068643355.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "da79983f1df2a1cc7fc8b0a871190c71"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/palace_centerpiece/model_0.jpg"
-dest_files=["res://.godot/imported/model_0.jpg-eb30dd79c2ea582d5bc8430068643355.ctex"]
+dest_files=["res://.godot/imported/model_0.jpg-eb30dd79c2ea582d5bc8430068643355.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

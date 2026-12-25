@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bxtq6748d8e05"
-path="res://.godot/imported/model_0.png-9a1d7b650126afa4ec85d46de6693460.ctex"
+path.bptc="res://.godot/imported/model_0.png-9a1d7b650126afa4ec85d46de6693460.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e56cb3766ba3371e248a89affc3b5cc0"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/boss_ladle/model_0.png"
-dest_files=["res://.godot/imported/model_0.png-9a1d7b650126afa4ec85d46de6693460.ctex"]
+dest_files=["res://.godot/imported/model_0.png-9a1d7b650126afa4ec85d46de6693460.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://kg76b2473deu"
-path="res://.godot/imported/model_0.jpg-f57cf191b36dbba51c97d7c033fc1451.ctex"
+path.bptc="res://.godot/imported/model_0.jpg-f57cf191b36dbba51c97d7c033fc1451.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "727e1ccfdbdbc11600a9f640c7165613"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/honor_empty/model_0.jpg"
-dest_files=["res://.godot/imported/model_0.jpg-f57cf191b36dbba51c97d7c033fc1451.ctex"]
+dest_files=["res://.godot/imported/model_0.jpg-f57cf191b36dbba51c97d7c033fc1451.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

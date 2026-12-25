@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dncycigw3vv6y"
-path="res://.godot/imported/model_0.png-47ba88b382a533c38c7d626d604eb377.ctex"
+path.bptc="res://.godot/imported/model_0.png-47ba88b382a533c38c7d626d604eb377.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "42178f66a9453d91f0446cb186df514e"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/chair_broken/model_0.png"
-dest_files=["res://.godot/imported/model_0.png-47ba88b382a533c38c7d626d604eb377.ctex"]
+dest_files=["res://.godot/imported/model_0.png-47ba88b382a533c38c7d626d604eb377.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d1t48nivq54my"
-path="res://.godot/imported/model_0.jpg-3368a7059b1f63451cd6131254ba22ef.ctex"
+path.bptc="res://.godot/imported/model_0.jpg-3368a7059b1f63451cd6131254ba22ef.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "697eeeb55caf9b1736fedaac80dae6d8"
@@ -14,12 +15,12 @@ generator_parameters={
 [deps]
 
 source_file="res://art/props/valve_manifold/model_0.jpg"
-dest_files=["res://.godot/imported/model_0.jpg-3368a7059b1f63451cd6131254ba22ef.ctex"]
+dest_files=["res://.godot/imported/model_0.jpg-3368a7059b1f63451cd6131254ba22ef.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
