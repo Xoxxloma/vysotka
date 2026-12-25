@@ -1,0 +1,16 @@
+{
+  "id": "01a2acb8-7a7b-7792-a978-a05156df72e0",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Redraw this exact character as a dialogue portrait, very close to this image: keep the same face, age, body build and weight, hair, every piece of clothing, implants and colors exactly as they are - do not change or add clothes. She is a plump full-faced woman of about sixty; the whole fan of dark chips with tiny white lights stays inside the frame. One white-gloved hand holds a chip up beside her face. Frame: bust from mid-chest up, three-quarter view at eye level, the character fills most of the square frame. Expression: kind, attentive, a little sly. Lighting: soft cold white light from the chips behind her head, no colored rim light, no glowing outline around the figure. Flat clean graphic style, bold thick ink outlines, flat readable color shapes, minimal fine detail. Plain very dark background, nothing else behind the character. No red color anywhere, no teal, no cyan, no blue glow, no purple. No text, no letters, no numbers, no signs.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1798194110047,
+  "started_at": 1798194110057,
+  "finished_at": 1798194127267,
+  "expires_at": 1798453327267,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a2acb8-7a7b-7792-a978-a05156df72e0_0.png?Expires=1798453327&Signature=WPRgrkCBPBB9Jawi5PMnnRbOzu41Wy1YYA3znYTAdXKzu5jfOik1Q~rtD1xuxsFW6QYqU0WGw-5KUEEfuNp~8WZq440qwEUGKmjrEFN8j7RQqmiVzZkctdCK5NuKhMAVyKyfTmVN~Fd831oMS4FMl6ag~SFkgQQjn6~zbdYkJKmh~gEg0hYRdCVmsEQISSLe9l9CvSSlTFPyTbI6LcenYyQfbsm99yz7a7jBttAJIjyGsGYbtoycwSjuTfhwC-BqcWzkijHD96hkBhkspfbsT1EKPhfMAjqA~Vig4ZT-8WLn-ShygiKr0kYdqolpKbiUBEECpza0aMRX5WpAysaM4A__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -1,0 +1,16 @@
+{
+  "id": "01a2acb7-db29-7128-a331-eabd75feeb94",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Redraw this exact character as a dialogue portrait, very close to this image: keep the same face, age, body build and weight, hair, every piece of clothing, implants and colors exactly as they are - do not change or add clothes. The screen above her head stays inside the frame, with the same young smiling face in white monochrome; the thin sensors stay on her own wrinkled face. Frame: bust from mid-chest up, three-quarter view at eye level, the character fills most of the square frame. Expression: tired, blank, no smile at all. Lighting: cold white light from the screen above her, no colored rim light, no glowing outline around the figure. Flat clean graphic style, bold thick ink outlines, flat readable color shapes, minimal fine detail. Plain very dark background, nothing else behind the character. No red color anywhere, no teal, no cyan, no blue glow, no purple. No text, no letters, no numbers, no signs.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1798194065628,
+  "started_at": 1798194065643,
+  "finished_at": 1798194080860,
+  "expires_at": 1798453280860,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a2acb7-db29-7128-a331-eabd75feeb94_0.png?Expires=1798453280&Signature=VPFW19ymYRUWdlqv0BtV1WvRaehsKdlGXVqfE4CIR6K0gkT4ThgzhA4BlzCPDKa~gvs4TA2ttg-y1JukJ~br9nv2MIWYp-aGmPC1~dpgkepVrjeS2MMiIOpGY-Hqz9Mjh2D2f7imbx~-WqKEikRSMWh2Z-fd2L0zAH8MuJr2O4XZt3hWAOSY-~QK-~FMXyjDAA~AF2cmKgNgrL-mlSwfTYvbEaNEQfuBqFuHB6BNc-UDOB7GVbU~jshIRa24YfSYaEaxcEsDDh-kwsraeBeIZ~4QMyRdryCLLfaa7ksfxmRbWre3du3FcpuKf1JQatpeJRsPw1SgRnZfbLaAi7YSSQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

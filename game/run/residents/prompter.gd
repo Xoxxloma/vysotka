@@ -30,7 +30,7 @@ func rows() -> Array[Row]:
 func take(_choice: StringName, deal: EventDeal) -> void:
 	psychosis(tuned(&"event/prompter/psychosis"), deal)
 	port.choose([
-		_card(UPGRADE, {}),
+		_card(UPGRADE, {"choice": Upgrades.choice_size()}),
 		_card(SCRAP, {"scrap": roundi(tuned(&"event/prompter/scrap"))}),
 		_card(HEALTH, {"health": roundi(tuned(&"event/prompter/health"))}),
 	], _name_prize)

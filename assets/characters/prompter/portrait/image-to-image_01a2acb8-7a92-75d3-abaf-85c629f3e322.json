@@ -1,0 +1,16 @@
+{
+  "id": "01a2acb8-7a92-75d3-abaf-85c629f3e322",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Redraw this exact character as a dialogue portrait, very close to this image: keep the same face, age, body build and weight, hair, every piece of clothing, implants and colors exactly as they are - do not change or add clothes. His mouth and throat are the black headset with three thin microphones; the transparent curved screen with blurred white dashes is before his eyes, both eyes clearly visible through it. Frame: bust from mid-chest up, three-quarter view at eye level, the character fills most of the square frame. Expression: only the eyes speak: raised eyebrows, prompting. Lighting: cold dim grey-blue light from above, no colored rim light, no glowing outline around the figure. Flat clean graphic style, bold thick ink outlines, flat readable color shapes, minimal fine detail. Plain very dark background, nothing else behind the character. No red color anywhere, no teal, no cyan, no blue glow, no purple. No text, no letters, no numbers, no signs.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1798194109356,
+  "started_at": 1798194109364,
+  "finished_at": 1798194124487,
+  "expires_at": 1798453324487,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a2acb8-7a92-75d3-abaf-85c629f3e322_0.png?Expires=1798453324&Signature=T41ShwGNLg9kLS6aza0Mt4xj7gBRzjJAOQ3fbZQYUAMZ99jqgmocWRBP0L5TY5WgSatIJv3N1WD7IIoBVGB59oTVvJ7lUUuawXdizQTs5K9CeUR2e0xQyjFhxmapH6hShZ6FwJJHmTjdjNY1ZKa7uJ3GgK6aavgNrWDkgNrbSTrk2fDp-eEAenveHGoAqlJxSmd3wa4ipnGijy-4RxehmLZ5mpO-uPMtG7sCIbkKlSD~VK7DNzY7~x3-d-lrXQt~Q0-Pt49mU6tqf6RWjFIURW2-pn1Scorr9WoIlL5a6FZPQQn5weDcpnX23q7YupiFUbtdBWElOHeoKaf-Vf1PBA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

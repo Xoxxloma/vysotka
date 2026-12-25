@@ -94,52 +94,52 @@ const TABLE: Dictionary[StringName, Dictionary] = {
 	},
 	# Tiers 3-4's, their models and portraits still to come: a tier 1-2 neighbour's stand in for them.
 	&"deputy": {
-		"tier": 3, "ready": false, "deal": "res://run/residents/deputy.gd", "model": "deputy", "portrait": &"",
+		"tier": 3, "ready": false, "deal": "res://run/residents/deputy.gd", "model": "deputy", "portrait": &"deputy",
 		"thing": ["chip_copier", Vector3(1.4, 1.9, 1.4)],
 		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME"],
 	},
 	&"chip_keeper": {
-		"tier": 3, "ready": false, "deal": "res://run/residents/chip_keeper.gd", "model": "chip_keeper", "portrait": &"",
+		"tier": 3, "ready": false, "deal": "res://run/residents/chip_keeper.gd", "model": "chip_keeper", "portrait": &"chip_keeper",
 		"thing": ["chip_vault", Vector3(1.4, 1.9, 0.6)],
 		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME", "NAME"],
 	},
 	&"window_seven": {
-		"tier": 3, "ready": false, "deal": "res://run/residents/window_seven.gd", "model": "queue_woman", "portrait": &"",
+		"tier": 3, "ready": false, "deal": "res://run/residents/window_seven.gd", "model": "queue_woman", "portrait": &"window_seven",
 		"thing": ["avatar_window", Vector3(1.4, 2.0, 0.6)],
 		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME", "NAME"],
 	},
 	&"overtime_sleeper": {
-		"tier": 3, "ready": false, "deal": "res://run/residents/overtime_sleeper.gd", "model": "storekeeper", "portrait": &"",
+		"tier": 3, "ready": false, "deal": "res://run/residents/overtime_sleeper.gd", "model": "storekeeper", "portrait": &"overtime_sleeper",
 		"thing": ["sleep_pods", Vector3(2.2, 1.8, 1.1)],
 		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME", "NAME"],
 	},
 	&"delivery_man": {
-		"tier": 3, "ready": false, "deal": "res://run/residents/delivery_man.gd", "model": "queue_man", "portrait": &"",
+		"tier": 3, "ready": false, "deal": "res://run/residents/delivery_man.gd", "model": "queue_man", "portrait": &"delivery_man",
 		"thing": ["parcel_locker", Vector3(1.6, 1.9, 0.6)],
 		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME"],
 	},
 	&"lightman": {
-		"tier": 4, "ready": false, "deal": "res://run/residents/lightman.gd", "model": "radio_ham", "portrait": &"",
+		"tier": 4, "ready": false, "deal": "res://run/residents/lightman.gd", "model": "radio_ham", "portrait": &"lightman",
 		"thing": ["palace_holo_projector", Vector3(0.8, 1.4, 0.8)],
 		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME"],
 	},
 	&"prompter": {
-		"tier": 4, "ready": false, "deal": "res://run/residents/prompter.gd", "model": "snitch", "portrait": &"",
+		"tier": 4, "ready": false, "deal": "res://run/residents/prompter.gd", "model": "snitch", "portrait": &"prompter",
 		"thing": ["palace_prompter_box", Vector3(1.4, 1.0, 1.0)],
 		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME", "NAME"],
 	},
 	&"tuner": {
-		"tier": 4, "ready": false, "deal": "res://run/residents/tuner.gd", "model": "lecturer", "portrait": &"",
+		"tier": 4, "ready": false, "deal": "res://run/residents/tuner.gd", "model": "lecturer", "portrait": &"tuner",
 		"thing": ["palace_music_stands", Vector3(1.4, 1.3, 0.8)],
 		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME", "NAME"],
 	},
 	&"fifth_left": {
-		"tier": 4, "ready": false, "deal": "res://run/residents/fifth_left.gd", "model": "queue_woman", "portrait": &"",
+		"tier": 4, "ready": false, "deal": "res://run/residents/fifth_left.gd", "model": "queue_woman", "portrait": &"fifth_left",
 		"thing": ["palace_ballet_barre", Vector3(1.8, 1.1, 0.4)],
 		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME", "NAME"],
 	},
 	&"guest": {
-		"tier": 4, "ready": false, "deal": "res://run/residents/guest.gd", "model": "foreman", "portrait": &"",
+		"tier": 4, "ready": false, "deal": "res://run/residents/guest.gd", "model": "foreman", "portrait": &"guest",
 		"thing": ["dive_chair", Vector3(1.0, 1.2, 1.4)], "beside": ["dive_chair", Vector3(1.0, 1.2, 1.4)],
 		"talk": ["NAME", "HERO", "NAME", "HERO", "NAME"], "greets": ["NAME", "NAME"],
 	},

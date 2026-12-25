@@ -88,13 +88,44 @@ static func _event_room(plan: TierPlan) -> int:
 
 ## His first row as the screen has it: {id, text, on}.
 func _row() -> Dictionary:
-	return _director.services.events.event_rows()[0]
+	var row := _director.services.events.event_rows()[0]
+	var text: String = row["text"]
+	_said(text)
+	return row
+
+
+## `text` is words, not its key, and every number is in its place.
+func _said(text: String) -> void:
+	check(not text.is_empty() and not text.begins_with("EVENT_") and not text.contains("{"), "words with their numbers: «%s»" % text)
 
 
 ## His first row can be taken; false - grey.
 func _open() -> bool:
 	var on: bool = _row()["on"]
 	return on
+
+
+## Each of `ids` met twice: the talk, then a greeting; his deal's row in words with every number in its place; the run's
+## record has him.
+func _each_is_remembered(ids: Array[StringName]) -> void:
+	for id in ids:
+		if _director == null:
+			await _meet(id, 118600)
+		else:
+			await _enter_his_room(id)
+		var one := ResidentEvents.def(id)
+		var speakers := one.talk.duplicate()
+		speakers.append(ResidentDef.NAME)
+		var rng := RandomNumberGenerator.new()
+		var talk := NeighbourTalks.opening(id, rng)
+		check_eq(talk.map(func(line: Dictionary) -> bool: return line["hero"]), speakers.map(func(who: String) -> bool: return who == ResidentDef.HERO), "%s: the first meeting his whole talk, each line its speaker's, then his deal" % id)
+		NeighbourTalks.set_heard(id)
+		check_eq(NeighbourTalks.opening(id, rng).size(), 2, "%s: the next one a greeting and his deal" % id)
+		_row()
+		check(_director.services.events.choose_event(ResidentEvents.LEAVE), "%s: left" % id)
+		check(_director.run.events_met.has(id), "%s: met this run" % id)
+		var events: Array = _scene.run_log.snapshot().get("events", [])
+		check(events.any(func(event: Dictionary) -> bool: return event.get("type", "") == "resident" and event.get("event", "") == String(id)), "%s: in the run's record" % id)
 
 
 ## The row taken; the record of it.
@@ -111,6 +142,12 @@ func _pick(id: StringName) -> EventDeal:
 	if _offer == null:
 		return EventDeal.new()
 	check(tree.paused, "the game stands still")
+	_said(_offer.title)
+	for card in _offer.cards:
+		var name: String = card["title"]
+		var line: String = card["line"]
+		_said(name)
+		_said(line)
 	_told.clear()
 	check(_offer.choose(id), "%s chosen" % id)
 	check(not tree.paused, "the game goes on")

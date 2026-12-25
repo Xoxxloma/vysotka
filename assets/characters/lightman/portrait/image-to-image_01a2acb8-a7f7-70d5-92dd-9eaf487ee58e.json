@@ -1,0 +1,16 @@
+{
+  "id": "01a2acb8-a7f7-70d5-92dd-9eaf487ee58e",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Redraw this exact character as a dialogue portrait, very close to this image: keep the same face, age, body build and weight, hair, every piece of clothing, implants and colors exactly as they are - do not change or add clothes. The extending camera lens in place of his eye is large and clear. The spotlight is below the frame. Frame: bust from mid-chest up, three-quarter view at eye level, the character fills most of the square frame. Expression: quiet, watchful, looking through you. Lighting: cold white light from below on the face, no colored rim light, no glowing outline around the figure. Flat clean graphic style, bold thick ink outlines, flat readable color shapes, minimal fine detail. Plain very dark background, nothing else behind the character. No red color anywhere, no teal, no cyan, no blue glow, no purple. No text, no letters, no numbers, no signs.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1798194145233,
+  "started_at": 1798194145242,
+  "finished_at": 1798194158583,
+  "expires_at": 1798453358583,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a2acb8-a7f7-70d5-92dd-9eaf487ee58e_0.png?Expires=1798453358&Signature=HRnnpxNoTG3d2LXmmC8iQNBObX4tpfDZXDAweCNUutT~A32pg000ZrQtqc29X9G7C8gKQkMDVYB3vFrsTjkjkQ-w0CyuHFRVsWfNJitTVaQdjUS3-~-1jFAjdwgLHpTQCZm4ohVTOvMMYa2541epuxkumrHnMKcCeTjMFWTVXXjgcJubm3xeySx1XDbcoXN8R69WzDMXusQEKanIeuwMZ1831EEmBdDWmEc1v9bfFZ3BP-6PLBHGjumi5gHP-1HbDM57FTOgPY7ihTJ0FkPe028rBNcDhFQ2nr~OLEJ9t~2QgwAA7cQjDHvoS6HO~H1mzf7jKQ9YpiELgOy8ui4wLQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

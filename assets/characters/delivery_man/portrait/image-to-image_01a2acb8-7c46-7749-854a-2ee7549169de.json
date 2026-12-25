@@ -1,0 +1,16 @@
+{
+  "id": "01a2acb8-7c46-7749-854a-2ee7549169de",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Redraw this exact character as a dialogue portrait, very close to this image: keep the same face, age, body build and weight, hair, every piece of clothing, implants and colors exactly as they are - do not change or add clothes. The visor is pushed up on his forehead, the square screen with a white arrow on the chest and the top of the box behind his shoulder are in the frame. Frame: bust from mid-chest up, three-quarter view at eye level, the character fills most of the square frame. Expression: worn out, impatient, about to leave. Lighting: cold dim grey-blue light from above, no colored rim light, no glowing outline around the figure. Flat clean graphic style, bold thick ink outlines, flat readable color shapes, minimal fine detail. Plain very dark background, nothing else behind the character. No red color anywhere, no teal, no cyan, no blue glow, no purple. No text, no letters, no numbers, no signs.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1798194107816,
+  "started_at": 1798194107824,
+  "finished_at": 1798194121766,
+  "expires_at": 1798453321766,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a2acb8-7c46-7749-854a-2ee7549169de_0.png?Expires=1798453321&Signature=A2MCVcVmod8niPIP7-IzGavd772KHqBW7VCoNTTbWcNATTeM3FaoHeRHHT2HaJCK6rhrrFDUtH5p6bsERLBuF-RH89wXyx0fCBM52H0IVynnrkqvjpi37Ky-tiXssoOpkv29r7MpBRKsghFg6Yc9de52BlqCtDuxVXgo~hDj7M4-Fu63xWPzh0sycr3ZWiRtlgrt52vmShnrW36IkfTmaNdRmRqwmWFY3un2Hfakh4dCHv-uQM~K0mQnGXVj1Tg7jM98MA7HekxHcgcfDGoNofHn670205tBs4nGJMJvdLbOoGs529AwmLZtBK8NcyOARSl8zXn95AxgLcC~IMhkqA__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

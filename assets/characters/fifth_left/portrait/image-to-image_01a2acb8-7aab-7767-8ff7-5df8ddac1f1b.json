@@ -1,0 +1,16 @@
+{
+  "id": "01a2acb8-7aab-7767-8ff7-5df8ddac1f1b",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Redraw this exact character as a dialogue portrait, very close to this image: keep the same face, age, body build and weight, hair, every piece of clothing, implants and colors exactly as they are - do not change or add clothes. She is an adult of about twenty-five. The white implant plate at the ear is clear, the stretched knitted cardigan covers both shoulders over a dark dress with a high neckline, hair in a bun. No chair. Frame: bust from mid-chest up, three-quarter view at eye level, the character fills most of the square frame. Expression: tired mocking half-smile. Lighting: cold dim grey-blue light from above, no colored rim light, no glowing outline around the figure. Flat clean graphic style, bold thick ink outlines, flat readable color shapes, minimal fine detail. Plain very dark background, nothing else behind the character. No red color anywhere, no teal, no cyan, no blue glow, no purple. No text, no letters, no numbers, no signs.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1798194112653,
+  "started_at": 1798194112662,
+  "finished_at": 1798194126902,
+  "expires_at": 1798453326902,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a2acb8-7aab-7767-8ff7-5df8ddac1f1b_0.png?Expires=1798453326&Signature=fGPMZ1E9Bvj2opRuzN~Km0EhwF5pfEm0yx6LAAHzE5JugH4QSNdkRV~bN8a3hIfkA9Iz-T0LdlCT9mjqdTWMJPeNFnG0bj57haUxA78X-QHgEIgUlZ3KKlKX8VVsRJGlgkHB2EuNLiMiK16R4aczmSzJlz5wA84P46QSZSLJgOjHw8Esk8qpsKs0OJRVgoz9RNpKzHVxz-WfQrRJJuvfxWcYdxLZtQe3~p7MiG3dBQVvI3SErPBXXor0gd1vI6QjHsnXPUTdoXDbmyG1ld5sYv9hXxH0SsRkfJdat6SZ5e9WEfAx35UXmqkpON7NItfFjtjuoy0PJEXNFaDcdag73g__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}

@@ -145,11 +145,16 @@ func test_the_guest_puts_psychosis_off() -> bool:
 	drum.relieve(10.0)
 	check_near(drum.psychosis_total(), 40.0, "it still goes down")
 	_told.clear()
+	var captions: Array[String] = []
+	var heard := func(text: String, _kind: StringName) -> void: captions.append(text)
+	Events.caption_requested.connect(heard)
 	await _leave_tier()
+	Events.caption_requested.disconnect(heard)
 	var debt := Knob.default_of(&"event/guest/debt")
 	check(_director.on_stairs(), "control: the calm of the stairs")
 	check_near(drum.psychosis_total(), minf(drum.psychosis_floor() + debt, Psychosis.MAX - 1.0), "all at once, after the rest")
 	check(_told.size() == 1 and _told[0].choice == ResidentDeal.PAID, "told")
+	check(captions.has(Strings.fill(&"EVENT_GUEST_DEBT", {"psychosis": roundi(_told[0].psychosis)})), "said on the screen with its number: %s" % [captions])
 	drum.add_psychosis(5.0, false)
 	check(drum.psychosis_total() > drum.psychosis_floor() + debt - 1.0, "and it grows again")
 	return true
@@ -168,4 +173,9 @@ func test_a_new_run_has_none_of_it() -> bool:
 	var before := _drum().psychosis_total()
 	_drum().add_psychosis(5.0, false)
 	check(_drum().psychosis_total() > before, "psychosis grows")
+	return true
+
+
+func test_the_residents_of_tier_4_are_remembered() -> bool:
+	await _each_is_remembered(ResidentEvents.ids().filter(func(id: StringName) -> bool: return ResidentEvents.def(id).tier == _tier()))
 	return true

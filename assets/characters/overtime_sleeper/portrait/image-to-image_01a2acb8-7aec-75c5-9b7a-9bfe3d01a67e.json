@@ -1,0 +1,16 @@
+{
+  "id": "01a2acb8-7aec-75c5-9b7a-9bfe3d01a67e",
+  "type": "image-to-image",
+  "ai_model": "nano-banana-pro",
+  "prompt": "Redraw this exact character as a dialogue portrait, very close to this image: keep the same face, age, body build and weight, hair, every piece of clothing, implants and colors exactly as they are - do not change or add clothes. His eyes are closed, he is asleep, the head hangs to one side; the device with white call lights on his temple is clearly seen. Frame: bust from mid-chest up, three-quarter view at eye level, the character fills most of the square frame. Expression: fast asleep, mouth slightly open. Lighting: cold dim grey-blue light from above, no colored rim light, no glowing outline around the figure. Flat clean graphic style, bold thick ink outlines, flat readable color shapes, minimal fine detail. Plain very dark background, nothing else behind the character. No red color anywhere, no teal, no cyan, no blue glow, no purple. No text, no letters, no numbers, no signs.",
+  "status": "SUCCEEDED",
+  "progress": 100,
+  "created_at": 1798194106679,
+  "started_at": 1798194106688,
+  "finished_at": 1798194121860,
+  "expires_at": 1798453321860,
+  "image_urls": [
+    "https://assets.meshy.ai/17fd3f94-8f5b-4668-915d-5a0c45e91c80/uploads/image_01a2acb8-7aec-75c5-9b7a-9bfe3d01a67e_0.png?Expires=1798453321&Signature=hiZ~XE44nxxdtquO01gvRlBaVQEz7novvnl7QX-7EGxTtiPOZjWUBQ7EQZo3nvZ6tA-XSuOoUMhEgDJixlObwYgHXbxtIp22yawr0seHoywxkuoYSAWLY6WSx8VrBR9zWL95DqSkZShYJTncKhJf9By3CFUMyTdzRx6Yv0LrHlWaRW2KfcEZJktswOtblpvzZBbSfIWFl5EaCS2Rq50YYWMR87EKesW~7oeNXV-iixLeCU8KEstyUmc3VidfWhUUgkj2fxOWwPONNmBY38C64RK7IrTmOYeGXkVeGBE~gqUxS1BejjhNo0nSazgAhVC~vCABXB1foo-vJeCWlm6MnQ__&Key-Pair-Id=K1VGYTHIYLM9UM"
+  ],
+  "consumed_credits": 9
+}
