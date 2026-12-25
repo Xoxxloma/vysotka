@@ -17,5 +17,5 @@ func rows() -> Array[Row]:
 
 func take(_choice: StringName, _deal: EventDeal) -> void:
 	var hot: Array[StringName] = []
-	var ids := Augments.draw_offer(port.drum.drum, port.augment_rng(), roundi(tuned(&"event/storekeeper/choice")), port.pool, Styles.leading(port.run), 1, port.overclock_chance(), hot, Styles.modules_only(port.run))
+	var ids := Augments.draw_offer(port.drum.drum, port.augment_rng(), roundi(tuned(&"event/storekeeper/choice")), port.pool, Styles.leading(port.run), 1, port.overclock_chance(), hot, Styles.modules_only(port.run), false)
 	port.offer_augments(ids, hot, true)

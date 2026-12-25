@@ -8,6 +8,7 @@ const MAIN_SCENE := preload("res://main.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
 const EVENT_OFFER := preload("res://run/director/event_offer.gd")
+const MODULE_LEVELS := preload("res://drum/module_levels.gd")
 
 var _scene: Node
 var _director: RunDirector
@@ -255,6 +256,26 @@ func test_storekeeper_an_augmentation_for_one_of_3_into_its_chamber() -> bool:
 			check(_director.services.rewards.take_augment(offered[0], chambers[0]), "taken")
 			check_eq(_drum().drum.module_at(chambers[0]), offered[0], "the new one in")
 	check_eq(_director.run.scrap, scrap, "§8ш.3 no scrap for the old one: given up")
+	tree.paused = false
+	return true
+
+
+## §8яу.57: every one offered is new - a module the drum holds has no chamber to go into (Drum.can_exchange).
+func test_storekeeper_offers_none_the_drum_holds() -> bool:
+	_knob(&"meta/unlock_stage", 4.0)  # The modules grow a level from stage 1 on (§8яь.5).
+	await _deals(ResidentEvents.STOREKEEPER, 2606)
+	var held := _drum().drum.module_ids()
+	check(held.any(func(id: StringName) -> bool: return MODULE_LEVELS.can_raise(_drum().drum, id)), "control: one of them could go a level up")
+	var offered: Array[StringName] = []
+	_director.offer_due.connect(func(offer: Offer) -> void:
+		if offer.opens == Offer.AUGMENT_CHOICE:
+			offered.assign(offer.options()))
+	for turn in 25:
+		_director.run.events_met.erase(ResidentEvents.STOREKEEPER)
+		_director.resident().deal = &""
+		check(_director.services.events.choose_event(&"opt_1"), "exchange %d" % turn)
+		check(not offered.is_empty() and not offered.any(func(id: StringName) -> bool: return held.has(id)), "exchange %d: %s, held %s" % [turn, offered, held])
+		_director.services.rewards.leave_augments()
 	tree.paused = false
 	return true
 
