@@ -353,3 +353,33 @@ func is_free(point: Vector2, radius: float) -> bool:
 		if drop.grow(radius).has_point(point):
 			return false
 	return true
+
+
+## is_free at every point of the segment from `a` to `b`, `step` apart: what the segment's box does not touch is
+## looked at once, not at each point (a crowd's routes ask thousands of points a second).
+func is_free_line(a: Vector2, b: Vector2, radius: float, step: float) -> bool:
+	var inside := bounds().grow(-radius)
+	if not inside.has_point(a) or not inside.has_point(b):
+		return false
+	var box := Rect2(a, Vector2.ZERO).expand(b).grow(0.001)
+	var near: Array[Rect2] = []
+	for index in obstacles.size():
+		var grown := obstacles[index].grow(radius)
+		if grown.intersects(box, true) and not is_broken(index):
+			near.append(grown)
+	var others: Array[Rect2] = blocks + hatches + drops
+	if has_shaft():
+		others.append(shaft)
+	for rect in others:
+		var grown := rect.grow(radius)
+		if grown.intersects(box, true):
+			near.append(grown)
+	if near.is_empty():
+		return true
+	var steps := maxi(ceili(a.distance_to(b) / step), 1)
+	for i in steps + 1:
+		var point := a.lerp(b, float(i) / float(steps))
+		for rect in near:
+			if rect.has_point(point):
+				return false
+	return true

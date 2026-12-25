@@ -104,3 +104,23 @@ func test_every_template_room_has_walkable_routes_to_the_player() -> bool:
 				check(not path.is_empty(), "%s: a route from %s to the player" % [layout.id, post])
 				check(_path_is_clear(nav, from, path), "%s: every leg from %s is walkable" % [layout.id, post])
 	return true
+
+
+## RoomLayout.is_free_line looks at its rects once a segment: the same answer as is_free asked at every point of it.
+func test_a_line_is_free_as_its_points_are() -> bool:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 119
+	var blocked := 0
+	for id: StringName in [&"hall", &"t2_shaft_room", &"t2_foundry", &"t3_dept_hall", &"t4_gallery_v2"]:
+		var layout := RoomTemplates.make(id)
+		var half := layout.size * 0.5
+		for i in 200:
+			var a := Vector2(rng.randf_range(-half.x, half.x), rng.randf_range(-half.y, half.y))
+			var b := Vector2(rng.randf_range(-half.x, half.x), rng.randf_range(-half.y, half.y))
+			var radius := rng.randf_range(0.3, 0.9)
+			var steps := maxi(ceili(a.distance_to(b) / 0.2), 1)
+			var free := range(steps + 1).all(func(k: int) -> bool: return layout.is_free(a.lerp(b, float(k) / float(steps)), radius))
+			blocked += 0 if free else 1
+			check(layout.is_free_line(a, b, radius, 0.2) == free, "%s: %s to %s of %.2f" % [id, a, b, radius])
+	check(blocked > 100 and blocked < 900, "control: some free, some not (%d of 1000 blocked)" % blocked)
+	return true

@@ -313,6 +313,8 @@ const TROPHY_ROWS: Array[Dictionary] = [
 ## The modules and trophies given at run time (give(): the extension point of a new one, docs/engineering.md §14 П4),
 ## rows as PRESET_ROWS' (fired, known to get_def(), not in the loot) or TROPHY_ROWS' (ModuleDef.kind_of).
 static var _given_registry: Array[Dictionary] = []
+## id -> its def, made once: read, never changed (the psychosis asks every chamber's many times a tick).
+static var _defs_cache: Dictionary[StringName, ModuleDef] = {}
 
 
 static func ids() -> Array[StringName]:
@@ -346,6 +348,7 @@ static func take(id: StringName) -> void:
 	for index: int in range(_given_registry.size() - 1, -1, -1):
 		if _given_registry[index]["id"] == id:
 			_given_registry.remove_at(index)
+	_defs_cache.erase(id)
 
 
 static func has(id: StringName) -> bool:
@@ -357,6 +360,15 @@ static func has(id: StringName) -> bool:
 
 ## Null when there is no module with this id.
 static func get_def(id: StringName) -> ModuleDef:
+	if not _defs_cache.has(id):
+		var made := _made(id)
+		if made == null:
+			return null
+		_defs_cache[id] = made
+	return _defs_cache[id]
+
+
+static func _made(id: StringName) -> ModuleDef:
 	for row in _fired_rows():
 		if row["id"] == id:
 			return ModuleDef.from_row(row)
@@ -381,7 +393,10 @@ static func passive_ids() -> Array[StringName]:
 
 ## True for a passive augment's id - and a boss's trophy's (§8яф.4: all six passive).
 static func is_passive(id: StringName) -> bool:
-	return passive_ids().has(id) or is_trophy(id)
+	for row in PASSIVE_ROWS:
+		if row["id"] == id and int(row.get("step", 1)) <= MARKS.step():
+			return true
+	return is_trophy(id)
 
 
 ## Rules §8щ: true for a boss's trophy.

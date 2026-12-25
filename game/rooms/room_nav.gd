@@ -147,11 +147,7 @@ func _far_reachable(anchor: Vector2, points: Array[Vector2], from: int) -> int:
 
 
 func _segment_free(a: Vector2, b: Vector2) -> bool:
-	var steps := maxi(ceili(a.distance_to(b) / SAMPLE_STEP), 1)
-	for i in steps + 1:
-		if not _layout.is_free(a.lerp(b, float(i) / float(steps)), agent_radius):
-			return false
-	return true
+	return _layout.is_free_line(a, b, agent_radius, SAMPLE_STEP)
 
 
 ## The cell under `point` (x = world X, y = world Z), clamped to the grid.

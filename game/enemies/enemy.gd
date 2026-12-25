@@ -185,6 +185,8 @@ var _arena: Node
 ## found; the room's enemies' (Groups.ENEMIES), kept.
 var _arena_group: GroupList
 var _enemy_group: GroupList
+## This tick's look round (_look_round), one for every enemy.
+static var _round_cache: Round
 var _visual_scale: float = 1.0
 ## §8ж.4: the whole body is this many times its scene's - the model, the capsules of the body and of the
 ## hurtbox, body_radius and the route grid (and the zones of the brute's blows). Set entering the tree, by
@@ -193,6 +195,17 @@ var body_size: float = 1.0
 
 static var _search_tick: int = -1
 static var _search_metres: float = 0.0
+
+
+## The room's enemies as they stood at one tick: all, and those in the way (blocks_way).
+class Round:
+	extends RefCounted
+
+	var tick: int = -1
+	var count: int = -1
+	var all: Array[Actor] = []
+	var in_way: Array[Actor] = []
+
 
 func _enter_tree() -> void:
 	if appearance == 0:
@@ -845,12 +858,36 @@ func _repath_soon() -> void:
 ## The room's other enemies as bodies (Groups.ENEMIES, in its order): all, or those in the way (blocks_way), and of
 ## those with `pushable` the ones a push moves (its flight knocks it into them) - what its parts look round at.
 func _others(in_way: bool, pushable: bool = false) -> Array[Actor]:
+	if not pushable and Engine.is_in_physics_frame():
+		var seen: Array[Actor] = _look_round().in_way.duplicate() if in_way else _look_round().all.duplicate()
+		seen.erase(self)
+		return seen
 	var out: Array[Actor] = []
 	for node: Node in _room_enemies():
 		var other := node as Enemy
 		if other != null and other != self and (not in_way or other.blocks_way()) and (not pushable or other.push_scale() > 0.0):
 			out.append(other)
 	return out
+
+
+## The room's enemies looked round at once a tick for all of them: one that falls or rises within the tick counts
+## from the next.
+func _look_round() -> Round:
+	var tick := Engine.get_physics_frames()
+	var count := get_tree().get_node_count_in_group(Groups.ENEMIES)
+	if _round_cache != null and _round_cache.tick == tick and _round_cache.count == count:
+		return _round_cache
+	_round_cache = Round.new()
+	_round_cache.tick = tick
+	_round_cache.count = count
+	for node: Node in _room_enemies():
+		var other := node as Enemy
+		if other == null:
+			continue
+		_round_cache.all.append(other)
+		if other.blocks_way():
+			_round_cache.in_way.append(other)
+	return _round_cache
 
 
 ## An enemy's knob `key` as it reads it (tune): its flight's numbers, and those of one it flew into.

@@ -192,6 +192,35 @@ func _ready() -> void:
 	# tests' rooms keep their plain steel: TestCase pins lift/on 0).
 	if tuned(&"lift/on") >= 0.5:
 		_cut_cables()
+		if DisplayServer.get_name() != "headless":
+			_warm()
+
+
+## Its cabin built with the room and each load once made in the room's dark, not at its first pass: their models read
+## and painted, the meat proxy's clips, took 25 and 115 ms of a fight. Draws nothing of the lift's chance.
+func _warm() -> void:
+	_make_cabin()
+	cabin.visible = false
+	if look != null:
+		return
+	for kind: Array in CARGO_WORKSHOPS if works else CARGO_FLATS:
+		var prop: String = kind[0]
+		var size: Vector3 = kind[1]
+		var thing := cargo_thing(prop, size)
+		if thing != null:
+			thing.free()
+	if not works or MeatProxyLook.stance_cache != null:
+		return
+	var figure := MeatProxyLook.Figure.new()
+	figure.position = Vector3(hole.get_center().x, top + LOW, hole.get_center().y)
+	add_child(figure)
+	get_tree().create_timer(0.2, true, false, true).timeout.connect(figure.queue_free)
+
+
+func _make_cabin() -> void:
+	cabin = look.cabin(hole.size) if look != null else build_cabin(hole)
+	add_child(cabin)
+	cut(cabin)
 
 
 func _cut_cables() -> void:
@@ -273,9 +302,7 @@ func _warn() -> void:
 	_lamp(true)
 	# Its cabin and load first: a thing of the real world brings warm light.
 	if cabin == null:
-		cabin = look.cabin(hole.size) if look != null else build_cabin(hole)
-		add_child(cabin)
-		cut(cabin)
+		_make_cabin()
 	cabin.visible = false
 	load_cabin()
 	_glow = OmniLight3D.new()

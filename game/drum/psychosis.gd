@@ -93,8 +93,9 @@ static func step_of(value: float) -> int:
 	if not ladder_on():
 		return 0
 	var step := 0
+	var shift := PsychosisLive.threshold_shift()
 	for index in range(1, 5):
-		if value >= threshold(index) - 0.001:
+		if value >= _t(STEP_KEYS[index - 1]) + shift - 0.001:
 			step = index
 	return step
 

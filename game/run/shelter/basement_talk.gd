@@ -515,7 +515,8 @@ func _release() -> void:
 func _show_reach(ally: BasementAlly, player: Node3D) -> void:
 	_hint_ally = ally if talking_ally() == null else null
 	var gamepad := Settings.is_gamepad()
-	var text := Settings.hint(Strings.of(TALK_HINT), gamepad)
+	# No key's name is read for a hint nobody sees: every tick of a fight comes here.
+	var text := Settings.hint(Strings.of(TALK_HINT), gamepad) if _hint_ally != null else ""
 	# The hint names what E picks in the menu now.
 	if menu_focus != MENU_TALK and _hint_ally != null:
 		text = "%s — %s" % [Settings.key_name(&"interact", gamepad), menu_word(_hint_ally, menu_focus).to_lower()]
@@ -524,7 +525,8 @@ func _show_reach(ally: BasementAlly, player: Node3D) -> void:
 		each.show_hint(each == _hint_ally, text)
 	var way := exit()
 	if way != null:
-		way.show_hint(_exit_hinted and talking_ally() == null and player != null, Settings.hint(Strings.of(BasementExit.HINT), gamepad))
+		var hinted := _exit_hinted and talking_ally() == null and player != null
+		way.show_hint(hinted, Settings.hint(Strings.of(BasementExit.HINT), gamepad) if hinted else "")
 
 
 ## The nearest ally within REACH of a hero who has his control (not mid-dash,
