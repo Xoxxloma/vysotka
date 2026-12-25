@@ -439,10 +439,7 @@ static func mirror(layout: RoomLayout) -> void:
 	for yaw in layout.obstacle_yaws:
 		yaws.append(-yaw)
 	layout.obstacle_yaws = yaws
-	var hatches: Array[Rect2] = []
-	for rect in layout.hatches:
-		hatches.append(_flip_rect(rect))
-	layout.hatches = hatches
+	layout.hatches = _flip_rects(layout.hatches)
 	var stands: Array[Vector3] = []
 	for stand in layout.stands:
 		stands.append(Vector3(-stand.x, stand.y, stand.z))
@@ -491,16 +488,20 @@ static func mirror(layout: RoomLayout) -> void:
 		if copy.has("rect"):
 			copy["rect"] = _flip_rect(item["rect"] as Rect2)
 		if copy.has("skip"):
-			var skip: Array[Rect2] = []
-			for rect: Rect2 in item["skip"]:
-				skip.append(_flip_rect(rect))
-			copy["skip"] = skip
+			copy["skip"] = _flip_rects(item["skip"] as Array)
 		decor.append(copy)
 	layout.decor = decor
 
 
 static func _flip_rect(rect: Rect2) -> Rect2:
 	return Rect2(-rect.end.x, rect.position.y, rect.size.x, rect.size.y)
+
+
+static func _flip_rects(rects: Array) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for rect: Rect2 in rects:
+		out.append(_flip_rect(rect))
+	return out
 
 
 static func _flipped(points: PackedVector2Array) -> PackedVector2Array:
