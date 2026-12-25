@@ -213,6 +213,28 @@ func test_granny_25_health_for_a_choice_of_3_upgrades() -> bool:
 	return true
 
 
+## The cards say what they do in their lower half: the talk's window, still open under them, is not seen till they go.
+func test_the_talk_window_is_off_the_cards_of_a_choice() -> bool:
+	await _deals(ResidentEvents.GRANNY, 2605)
+	var panel := tree.get_first_node_in_group(TalkPanel.GROUP) as TalkPanel
+	check(panel != null, "control: the talk's window")
+	if panel == null:
+		return true
+	panel.show_speaker(ResidentEvents.GRANNY, "", "...", -1, "")
+	await frames(3)
+	check(panel.is_shown() and panel.modulate.a > 0.0, "control: the talk on the screen")
+	var offered: Array[StringName] = []
+	_director.offer_due.connect(func(offer: Offer) -> void:
+		if offer.opens == Offer.UPGRADE_CHOICE:
+			offered.assign(offer.options()))
+	check(_director.services.events.choose_event(&"opt_1"), "the deal")
+	await frames(3)
+	check(not offered.is_empty(), "control: the cards are up")
+	check_near(panel.modulate.a, 0.0, "nothing over the cards' words")
+	tree.paused = false
+	return true
+
+
 func test_storekeeper_an_augmentation_for_one_of_3_into_its_chamber() -> bool:
 	await _deals(ResidentEvents.STOREKEEPER, 2606)
 	var held := Augments.chambers_held(_drum().drum) as Array

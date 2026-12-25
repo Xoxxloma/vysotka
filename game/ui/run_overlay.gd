@@ -422,8 +422,8 @@ func _refresh_rest_hint() -> void:
 
 
 ## While the screen of one of the three (§8л.5) or one of the rest's (§8л.13,
-## §8м.3) is up, the HUD, the talk's panel and the task's banner under it are
-## not seen: their alpha 0, their state as it is (a talk still on, a caption
+## §8м.3) is up, the HUD and the task's banner under it are
+## not seen (the talk's panel: under every screen): their alpha 0, their state as it is (a talk still on, a caption
 ## still timed - the game stands still under the screen anyway).
 func _refresh_cover() -> void:
 	# The choice of cards' keys line sits where the controls hint is (rooms 1-2): the hint off while the cards are up,
@@ -432,11 +432,13 @@ func _refresh_cover() -> void:
 	if under != _hint_under:
 		_hint_under = under
 		hud.set_controls_hint_visible(not _hint_under and _rooms_entered <= HINT_ROOMS)
+	# The talk's window lies over the cards' lines: off under every screen, the ones that keep the HUD too.
+	talk_panel.modulate.a = 0.0 if _screen_up() else 1.0
 	var covered := _cover_up()
 	if covered == _covered:
 		return
 	_covered = covered
-	for node: CanvasItem in [hud, talk_panel, task_banner, ally_menu]:
+	for node: CanvasItem in [hud, task_banner, ally_menu]:
 		node.modulate.a = 0.0 if covered else 1.0
 
 
