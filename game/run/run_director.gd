@@ -697,8 +697,7 @@ func end_room() -> void:
 	services.events.fight_cleared()
 	if rewards_on():
 		services.rewards.tier_room_rewards()
-	# §8ч: the fused switched off here - their card; a note.
-	services.rooms.open_fused_cards()
+	# §8ч: a note.
 	services.talks.maybe_drop_note()
 	open_doors()
 

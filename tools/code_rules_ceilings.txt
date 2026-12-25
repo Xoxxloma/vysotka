@@ -345,7 +345,7 @@ foreign-id | game/run/decrees/flood.gd | 1 | game-developer | step 3
 foreign-id | game/run/decrees/heavy.gd | 2 | game-developer | step 3
 foreign-id | game/run/director/f1.gd | 10 | game-developer | step 3
 foreign-id | game/run/director/fight.gd | 5 | game-developer | step 3
-foreign-id | game/run/director/rooms.gd | 11 | game-developer | step 3
+foreign-id | game/run/director/rooms.gd | 8 | game-developer | step 3
 foreign-id | game/run/director/talks.gd | 1 | game-developer | step 3
 foreign-id | game/run/easter/corridor_queue.gd | 17 | game-developer | step 3
 foreign-id | game/run/easter/corridor_room.gd | 2 | game-developer | step 3
@@ -378,7 +378,7 @@ foreign-id | game/ui/run_overlay.gd | 1 | game-developer-3 | step 5
 foreign-id | game/ui/settings_screen.gd | 1 | game-developer-3 | step 5
 foreign-id | game/ui/shot_caption.gd | 1 | game-developer-3 | step 5
 foreign-id | game/waves/typist_gate.gd | 1 | game-developer | step 2
-foreign-id | game/waves/wave_director.gd | 3 | game-developer | step 2
+foreign-id | game/waves/wave_director.gd | 2 | game-developer | step 2
 gd-warning | game/allies/ally_figure.gd | 2 | game-developer | step 1
 gd-warning | game/allies/ally_lamp.gd | 11 | game-developer | step 1
 gd-warning | game/art/ally_look.gd | 9 | game-developer-3 | step 1

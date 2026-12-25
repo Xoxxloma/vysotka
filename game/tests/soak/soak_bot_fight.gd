@@ -723,9 +723,6 @@ func _nearest_enemy(player: Node3D, waves: WaveDirector) -> Node3D:
 	for enemy in waves.get_enemies():
 		if not is_instance_valid(enemy):
 			continue
-		# Rules §8т.2: his machine stalled after the room's last wave - no target.
-		if enemy is Fused and not (enemy as Fused).powered:
-			continue
 		# Rules §8яе.2: the Host is no target - his copies are.
 		if enemy is Host:
 			continue

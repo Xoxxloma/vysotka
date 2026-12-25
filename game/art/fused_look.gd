@@ -1,10 +1,10 @@
 ## The fused (приросший) on his own model, his cart rigid (§2): clips move only arms, neck and head (TRACKS); the cart
-## stands where put (§8як.9: no rail), his torso turns to the hero in its socket (Hips) and slumps when off (SLUMP).
+## stands where put (§8як.9: no rail), his torso turns to the hero in its socket (Hips) and slumps as he dies (SLUMP).
 ## His blow is the creep's attack_horizontal mirrored: his claw is on the left.
 class_name FusedLook
 extends CharacterVisual
 
-enum Mode { MOVE, RAISE, STRIKE, STUN, LIMP }
+enum Mode { MOVE, RAISE, STRIKE, STUN }
 
 const LIBRARY := &"fused"
 const CLIP_DIR := "res://art/characters/%s/anims/mixamo/%s.fbx"
@@ -32,7 +32,7 @@ const HURT_BY := 0.6
 ## fast it follows (radians a second).
 const TURN_MOST := deg_to_rad(135.0)
 const TURN_SPEED := 6.0
-## Switched off or dead: his chest, neck and head bowed forward (radians) over
+## Dead: his chest, neck and head bowed forward (radians) over
 ## SLUMP_SEC.
 const SLUMP: Dictionary[String, float] = {"Spine2": 0.3, "Neck": 0.35, "Head": 0.3}
 const SLUMP_SEC := 0.6
@@ -47,7 +47,7 @@ var _strike_left: float = 0.0
 var _strikes_seen: int = 0
 
 
-## Turns his torso in its socket (Hips) to the hero and bows it when he is off -
+## Turns his torso in its socket (Hips) to the hero and bows it as he dies -
 ## after the clips (a modifier: his hips and spine are no clip's).
 class Torso extends SkeletonModifier3D:
 	var hips: int = -1
@@ -171,13 +171,11 @@ func _hold_cart(_fused: Fused, delta: float) -> void:
 		cart_yaw = visual.global_rotation.y
 	rotation.y = angle_difference(visual.global_rotation.y, cart_yaw)
 	if torso != null:
-		var wanted := 0.0 if mode == Mode.LIMP else clampf(angle_difference(cart_yaw, visual.global_rotation.y), -TURN_MOST, TURN_MOST)
+		var wanted := clampf(angle_difference(cart_yaw, visual.global_rotation.y), -TURN_MOST, TURN_MOST)
 		torso.turn = move_toward(torso.turn, wanted, TURN_SPEED * delta)
 
 
 func _mode_of(fused: Fused) -> Mode:
-	if not fused.powered:
-		return Mode.LIMP
 	if fused.is_stunned():
 		return Mode.STUN
 	if fused.is_winding_up():
@@ -205,14 +203,11 @@ func _enter(fused: Fused) -> void:
 				play_action(claw, STRIKE_SEC, claw_blow * WINDUP_SHARE, end, STRIKE_HOLD)
 		Mode.STUN:
 			play_action(hurt, STUN_SEC, 0.0, _hurt_by(), INF)
-		Mode.LIMP:
-			end_action()
-			_slump()
 		_:
 			end_action()
 
 
-## His torso bowed forward over SLUMP_SEC (switched off, or dead: the corpse keeps it).
+## His torso bowed forward over SLUMP_SEC (the corpse keeps it).
 func _slump() -> void:
 	if torso == null or torso.slump > 0.0:
 		return

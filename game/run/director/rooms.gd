@@ -901,11 +901,3 @@ func _tier_rest() -> void:
 	var taken := drum.relieve_rest() if drum != null else 0.0
 	_rest_caption(heal_told(TierPlan.tuned(&"tier/rest_heal")), taken)
 	port.open_doors()
-
-
-## Rules §8ч.2: a fused switched off at the room's end (no death of his) - his card.
-func open_fused_cards() -> void:
-	for node in port.live.get_tree().get_nodes_in_group(Groups.ENEMIES):
-		if node is Fused and not (node as Fused).powered:
-			Archive.open_card(Fused.ROLE)
-			return

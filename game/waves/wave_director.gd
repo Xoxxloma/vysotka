@@ -89,9 +89,8 @@ var _beat_left: float = 0.0
 ## Enemies of a wave that come later (WaveEntry.delay): {wave, time, scene, elite, apart};
 ## the ones sent through a way in also {way, due}: they step in at `due` on the room clock.
 var _pending: Array[Dictionary] = []
-## §8ян.2: the room's enemies out of its count but still in it - the switched-off
-## fused (§8т.7): children of this director, they outlived their room (the fused in
-## the rest) - stop() frees them.
+## §8ян.2: the room's enemies out of its count but still in it - the one stop() left standing (the hero's
+## killer saying his line): gone with the next stop(), so none outlives its room.
 var _out_of_count: Array[Node3D] = []
 ## Seconds since start(): the clock of the ways in, which a new wave does not reset.
 var _room_time: float = 0.0
@@ -196,7 +195,7 @@ func _forget() -> void:
 	for enemy in _alive.duplicate():
 		if is_instance_valid(enemy):
 			enemy.queue_free()
-	# §8ян.2: the ones out of the count, still standing, go with their room too (else a fused one stands in the rest).
+	# §8ян.2: the ones out of the count, still standing, go with their room too (else one stands in the rest).
 	for enemy in _out_of_count:
 		if is_instance_valid(enemy) and not enemy.is_queued_for_deletion():
 			enemy.queue_free()
@@ -228,10 +227,6 @@ func advance(delta: float) -> void:
 			_drop_freed_enemies()
 			_spawn_pending()
 			var is_last := wave_index >= wave_count - 1
-			# Rules §8т.7: the last wave down, the ones left that hold the
-			# room only while it fights (the fused) switch off - out of the count.
-			if is_last and _pending.is_empty():
-				_power_off_the_rest()
 			if _alive.is_empty() and _pending.is_empty():
 				if is_last:
 					if _clear_open():
@@ -306,20 +301,6 @@ func send_in(scenes: Array[PackedScene], kinds: Array[StringName] = [], one_way:
 		if index >= 0 and not used.has(index):
 			used.append(index)
 	return used
-
-
-## §8т.7: when only those that switch off (power_off) are left of the room, off
-## they go and out of the count.
-func _power_off_the_rest() -> void:
-	if _alive.is_empty():
-		return
-	for enemy in _alive:
-		if not is_instance_valid(enemy) or enemy is not Fused:
-			return
-	for enemy in _alive.duplicate():
-		(enemy as Fused).power_off()
-		_alive.erase(enemy)
-		_out_of_count.append(enemy)
 
 
 ## The room's wave `index` (from 0), null past them.

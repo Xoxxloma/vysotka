@@ -1,6 +1,7 @@
 ## A static fused regroups (§8ян.3): his aura empty for `fused/regroup_sec`, he sinks and grows out by a machine
 ## or a wall nearest the hero from which his aura holds an enemy, at least `fused/regroup_hero_min` off the hero,
 ## once in `fused/regroup_every`; untouchable under way. No spot: retry after RETRY; `fused/regroup_sec` 0: never.
+## With only fused (and phantoms) left he stays: no one to heal, and the hero walks up to him.
 extends RefCounted
 
 ## His spots along a machine's line this far apart (m).
@@ -91,7 +92,7 @@ func pick() -> Vector3:
 			if apart < other.body_radius + _fused.body_radius + BODY_GAP:
 				taken = true
 				break
-			held = held or (apart <= reach and other._takes_space())
+			held = held or (apart <= reach and other._takes_space() and other is not Fused and not Phantom.is_phantom(other))
 		if held and not taken:
 			best = at
 			best_distance = distance
@@ -126,15 +127,6 @@ static func _clear_of_ways(layout: RoomLayout, at: Vector2) -> bool:
 		if point.distance_to(at) < Workshops.FUSED_FROM_ENTRY:
 			return false
 	return true
-
-
-## Switched off under way (his room's last wave down): up where he is, at once.
-func cancel() -> void:
-	if _phase == Phase.NONE:
-		return
-	_phase = Phase.NONE
-	_sunk(0.0)
-	_fused.health.invulnerable = false
 
 
 func _begin(spot: Vector3) -> void:

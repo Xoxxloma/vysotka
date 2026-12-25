@@ -1,6 +1,6 @@
 ## The fused, a worker grown into his machine (§8т.2, §8т.7, §8як.9): the workshops' healer, never walking (§8ян.3:
 ## FusedRegroup moves him nearer the fight). A huge healer's aura (§8як.18, §8ял.7) and a close arc blow; never
-## pushed or grabbed, a thrown enemy hits him x2; switched off after the last wave. Look: FusedLook.
+## pushed or grabbed, a thrown enemy hits him x2; an enemy as any: the room waits for him to its end. Look: FusedLook.
 class_name Fused
 extends Enemy
 
@@ -45,7 +45,6 @@ const THROW_TAG := &"fused_throw"
 const KNOCK_REACH := 0.3
 const CABINET := "server_cabinet"
 const ARM := "manipulator_arm"
-const LIMP_TILT := 0.45
 ## His cart under the cabinet (the stand-in's).
 const CART_HIGH := 0.18
 const REGROUP := preload("res://enemies/fused_regroup.gd")
@@ -54,11 +53,10 @@ const REGROUP := preload("res://enemies/fused_regroup.gd")
 const WALL_OFF := 1.0
 const WALL_STEP := 1.0
 
-## Blows struck (tests); switched off after the last wave.
+## Blows struck (tests).
 var strikes: int = 0
 ## §8яа.8: the knocked bodies that hit him this flight (instance ids).
 var _knocked_in: Dictionary[int, bool] = {}
-var powered: bool = true
 var _period_left: float = 0.0
 var _warn_left: float = -1.0
 var _aim: Vector3 = Vector3.FORWARD
@@ -78,6 +76,8 @@ var regroup: REGROUP
 func _init() -> void:
 	role = ROLE
 	traits.assign(TRAITS)
+	# The workshops' healer: no company for the ranged ones left with him (is_last_in_room, §8яз), as the supports.
+	keeps_company = false
 
 
 ## The places along the room's walls he is tried at, unchecked: WALL_OFF in, WALL_STEP apart - both walls
@@ -137,10 +137,9 @@ func _physics_process(delta: float) -> void:
 		_ring.visible = on
 
 
-## §8як.9: his aura acts while he lives and his machine runs (powered) - not
-## stunned (the drum's stun, as the healer's).
+## §8як.9: his aura acts while he lives - not stunned (the drum's stun, as the healer's) nor under way.
 func has_aura() -> bool:
-	return powered and health != null and not health.is_dead() and _takes_space() and not is_stunned() and not (regroup != null and regroup.moving())
+	return health != null and not health.is_dead() and _takes_space() and not is_stunned() and not (regroup != null and regroup.moving())
 
 
 ## His aura's reach (m).
@@ -209,8 +208,6 @@ func zone() -> PackedVector2Array:
 
 func _tick(delta: float) -> void:
 	move_velocity = Vector3.ZERO
-	if not powered:
-		return
 	# Under way nearer the fight - nothing else of his.
 	if regroup != null and regroup.tick(delta):
 		return
@@ -305,35 +302,9 @@ func _on_died(hit: HitInfo) -> void:
 	super._on_died(hit)
 
 
-## §8т.7: the room's last wave is down - his machine stalls, his aura goes out
-## (§8як.9), he goes limp: switched off, in nobody's way of the fight (no
-## hurtbox), not counted.
-func power_off() -> void:
-	if not powered:
-		return
-	powered = false
-	Events.sfx.emit(&"fused_death", global_position)  # Its machine stalls.
-	if regroup != null:
-		regroup.cancel()
-	aura_members.clear()
-	if _ring != null:
-		_ring.visible = false
-	_interrupt()
-	stop()
-	if hurtbox != null:
-		hurtbox.set_deferred(&"monitorable", false)
-	# His own model bows its torso on the cart (FusedLook); the capsule tilts whole.
-	if visual != null and not _has_look_model():
-		visual.rotation.x = -LIMP_TILT
-
-
 func _has_look_model() -> bool:
 	var look := visual.get_node_or_null(^"Look") as CharacterVisual if visual != null else null
 	return look != null and look.has_model()
-
-
-func is_active() -> bool:
-	return powered and super.is_active()
 
 
 ## The cabinet he grew into round his waist, the manipulator for his right arm.

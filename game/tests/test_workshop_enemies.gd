@@ -1,6 +1,6 @@
 ## Rules §8т, §8т.7: the workshops' enemies. The fixer's zone slows the hero's walk 30 % inside only, never his dash;
 ## a blow in its telegraph breaks it. The fused is never pushed nor grabbed, strikes after its telegraph, takes a thrown
-## enemy's blow twice, switches off with the last wave. The shock-worker grows to its cap. Tier 2's waves' roles.
+## enemy's blow twice, holds the room till he is down. The shock-worker grows to its cap. Tier 2's waves' roles.
 extends TestCase
 
 const SOURCE := &"test_workshop_enemies"
@@ -132,7 +132,7 @@ func test_a_thrown_enemy_hits_the_fused_twice() -> bool:
 	return true
 
 
-func test_the_fused_switches_off_after_the_last_wave() -> bool:
+func test_the_fused_holds_the_room_till_he_is_down() -> bool:
 	_floor()
 	var player := _player_at(Vector3(0.0, 0.0, 5.0))
 	Tuning.add_modifier(SOURCE, &"wave/spawn_telegraph", Tuning.Op.SET, 0.0)
@@ -155,10 +155,12 @@ func test_the_fused_switches_off_after_the_last_wave() -> bool:
 	for enemy in waves.get_enemies():
 		if enemy is not Fused:
 			(enemy.get_node(^"Health") as Health).apply_hit(HitInfo.make(999.0, HitInfo.KIND_MELEE))
+	await seconds(1.0)
+	check_eq(waves.alive_count(), 1, "§8т.7 the last wave down: he is counted still")
+	check(fused.is_active() and waves.is_running() and cleared.is_empty(), "§8т.7 he fights on, the room not cleared")
+	fused.health.apply_hit(HitInfo.make(999.0, HitInfo.KIND_MELEE))
 	await physics_frames(5)
-	check(not fused.powered, "§8т.7 the last wave down: he switches off")
-	check(not fused.is_active(), "out of the fight")
-	check(not cleared.is_empty(), "§8т.2 the room clears")
+	check(not cleared.is_empty(), "§8т.7 he is down: the room clears")
 	return true
 
 
