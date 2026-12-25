@@ -36,7 +36,7 @@ var actor: Node3D
 var waves: Node
 var board: Node
 ## An entrance's whole show (the first meeting's, §8о.4); the key of the boss's line about its last fight with the hero
-## (§8ц.9, &"" - the entrance says its own) and that fight's mark (BossRoom.mark, with the line only).
+## or its note (§8ц.9-10, &"" - the entrance says its own) and whose it is (BossRoom.mark, with the line only).
 var full: bool = true
 var line: StringName = &""
 var remembered: StringName = &""

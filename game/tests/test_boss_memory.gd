@@ -30,6 +30,7 @@ func pinned() -> Dictionary:
 func cleanup() -> void:
 	_drop()
 	Tuning.remove_modifiers(SOURCE)
+	Input.action_release(&"interact")
 	super()
 
 
@@ -185,6 +186,78 @@ func test_the_conductor_greets_him_by_their_last_fight() -> bool:
 	return true
 
 
+## §8ц.10: for every boss with a note - found and not read it changes nothing; read, its line sounds at the next
+## meeting in place of the one about the last fight, once; then as before. Of a boss of several faces its own speaks.
+func test_a_boss_greets_once_by_its_note_he_has_read() -> bool:
+	Tuning.add_modifier(SOURCE, &"bosses/memory_share", Tuning.Op.SET, 1.0)
+	MetaStore.set_boss_met()
+	for id: StringName in TIER_OF:
+		var boss := TierDef.boss_def(id)
+		MEMORY.note(_counted_run(), boss, false, &"cook")
+		var by_fight := _set_of(id, BossDef.AFTER_LOSS, "COOK")
+		var by_note := Strings.of(boss.note_line)
+		Archive.find_note(boss.note)
+		check(by_fight.has(await _greeting(id)), "%s, the note not read yet: by the last fight" % id)
+		Archive.read_note(boss.note)
+		check_eq(await _greeting(id), by_note, "%s, the note read: its line" % id)
+		if id == TierDef.TRIO:
+			check_eq((STAGE_SHOWS.of(tree).entrance() as BossIntro).head, boss.note_mark, "the head whose line it is speaks")
+		var next := await _greeting(id)
+		check(by_fight.has(next), "%s, said once: by the last fight again «%s»" % [id, next])
+	return true
+
+
+## §8ц.10: the note read before the first meeting - her whole round still, her note's line in its head's turn.
+func test_the_note_read_before_the_first_meeting_with_the_trio() -> bool:
+	var trio := TierDef.boss_def(TierDef.TRIO)
+	Archive.find_note(trio.note)
+	Archive.read_note(trio.note)
+	await _greeting(TierDef.TRIO)
+	var intro := STAGE_SHOWS.of(tree).entrance() as BossIntro
+	check(intro.full, "control: the first meeting's whole round")
+	check_eq(intro.head, &"cook", "it begins with the cook")
+	check(intro.line_key() != trio.note_line, "her own line")
+	var said: Dictionary[StringName, StringName] = {}
+	for _step: int in BossIntro.ORDER.size() * 3:
+		if not intro.is_running():
+			break
+		if intro.line_key() != &"" and not said.has(intro.head):
+			said[intro.head] = intro.line_key()
+		await _tap_on()
+	check_eq(said.get(trio.note_mark, &""), trio.note_line, "the warden's turn: her line about the note")
+	check_eq(said.size(), BossIntro.ORDER.size(), "every head has had its turn")
+	return true
+
+
+## The foreman's first word is not lost to his note's line: the next meeting is the first one still.
+func test_the_note_leaves_the_foreman_s_first_word() -> bool:
+	var brigade := TierDef.boss_def(TierDef.BRIGADE)
+	Archive.find_note(brigade.note)
+	Archive.read_note(brigade.note)
+	check_eq(await _greeting(TierDef.BRIGADE), Strings.of(brigade.note_line), "the first meeting: by the note")
+	check_eq(await _greeting(TierDef.BRIGADE), Strings.of(BrigadeIntro.lines()[0]), "the next: his first word")
+	return true
+
+
+## A run with no progress of its own leaves the note's line unsaid in the save.
+func test_a_run_of_no_progress_keeps_the_note_s_line() -> bool:
+	var kadrovik := TierDef.boss_def(TierDef.KADROVIK)
+	Archive.find_note(kadrovik.note)
+	Archive.read_note(kadrovik.note)
+	check_eq(MEMORY.greeting(RunState.new(), kadrovik).line, kadrovik.note_line, "it greets by it")
+	check_eq(MEMORY.greeting(_counted_run(), kadrovik).line, kadrovik.note_line, "and in the next run that counts")
+	check(MEMORY.greeting(_counted_run(), kadrovik).line != kadrovik.note_line, "once")
+	return true
+
+
+## E pressed and let go: the entrance goes on - the line's rest or the next head, turned to him.
+func _tap_on() -> void:
+	Input.action_press(&"interact")
+	await physics_frames(3)
+	Input.action_release(&"interact")
+	await seconds(BossIntro.TURN_SEC + 0.1)
+
+
 ## The head that ended the last fight speaks of it, and the fight goes on with it.
 func test_the_trio_speaks_by_the_head_that_ended_the_fight() -> bool:
 	Tuning.add_modifier(SOURCE, &"bosses/memory_share", Tuning.Op.SET, 1.0)
@@ -280,7 +353,7 @@ func test_the_greeting_leaves_the_fight_s_draws_alone() -> bool:
 	var kadrovik := TierDef.boss_def(TierDef.KADROVIK)
 	MEMORY.note(_counted_run(), kadrovik, false, &"")
 	for _i: int in 8:
-		MEMORY.greeting(kadrovik)
+		MEMORY.greeting(_counted_run(), kadrovik)
 	check_eq(randi(), next, "the game's common chance as it was")
 	var states: Array[int] = []
 	for greeting: StringName in [&"", &"KADR_AFTER_LOSS_1"]:

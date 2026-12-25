@@ -72,7 +72,7 @@ func house_answer(kind: StringName, key: String) -> String:
 	return on_house_answer.call(kind, key)
 
 
-## §8ц.9: the key of the boss's line about its last fight with the hero, for a boss that greets him with no entrance
+## §8ц.9: the key of the boss's line about its last fight with the hero or its note, for a boss that greets him with no entrance
 ## (an entrance's call carries it: StageCue.line); &"" - its usual greeting.
 func greeting() -> StringName:
 	return on_greeting.call()

@@ -34,7 +34,7 @@ var head: StringName = &""
 var _persona: StringName = &""
 var step: int = 0
 var boss: Boss
-## §8ц.9: the key of her line about the last fight and the head of it (Boss.intro_head's names); &"" none.
+## §8ц.9-10: the key of her line about the last fight or her note and the head of it (Boss.intro_head's names); &"" none.
 var _memory: StringName = &""
 var _remembered: StringName = &""
 var _waves: WaveDirector
@@ -176,7 +176,7 @@ func _begin() -> void:
 		head = &"cook"
 		_build_bars()
 		_hide_hud(true)
-		_say(Dialogues.boss_line(&"cook"))
+		_say(_round_line())
 	else:
 		# §8ц.9: the head that ended the last fight speaks of it; else any.
 		var said := _memory_line() if _memory != &"" else _short_line()
@@ -205,6 +205,11 @@ func _short_line() -> StringName:
 	_persona = ORDER[code / 10]
 	head = Boss.intro_head(_persona)
 	return Dialogues.boss_lines(head)[code % 10]
+
+
+## The full round's line of the head in front: the remembered one's its own (§8ц.10: the first meeting, her note read).
+func _round_line() -> StringName:
+	return _memory if _memory != &"" and head == _remembered else Dialogues.boss_line(head)
 
 
 ## §8ц.9: her line about the last fight, the head of it in front.
@@ -259,7 +264,7 @@ func _turn_to(next: StringName, last: bool) -> void:
 	if last:
 		_end(false)
 	else:
-		_say(Dialogues.boss_line(head))
+		_say(_round_line())
 
 
 func _skip() -> void:

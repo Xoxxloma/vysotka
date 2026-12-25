@@ -59,6 +59,24 @@ func test_a_note_is_one_tier_s_with_its_words() -> bool:
 	return true
 
 
+## §8ц.10: the note about a tier's boss is among the tier's, and half of the tier's found without it it is the next.
+func test_the_note_about_the_boss_never_comes_last() -> bool:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	for tier in range(1, Tiers.MOST + 1):
+		var of_boss := Tiers.def(tier).boss.note
+		var own := Archive.notes_of_tier(tier)
+		check(own.has(of_boss), "tier %d gives the note about its boss" % tier)
+		var got := 0
+		for note in own:
+			if note != of_boss and got < ceili(own.size() / 2.0):
+				Archive.find_note(note)
+				got += 1
+		for i in 20:
+			check_eq(Archive.next_note(tier, rng), of_boss, "tier %d, half found: its boss's note next" % tier)
+	return true
+
+
 ## A save of before the notes of tiers 3 and 4 (tier 2's were given there): what it found stays found and read, and
 ## the new ones come.
 func test_an_old_save_gets_the_new_notes() -> bool:

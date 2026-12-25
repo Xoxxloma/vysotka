@@ -65,13 +65,16 @@ static func notes_found() -> Array[int]:
 ## The next note of a cleared room of tier `tier` (0: none left to give - never
 ## happens: a tier's all found, they come again): the tier's not found yet (all
 ## of them once they are all found); the real ones after breakthrough REAL_FROM,
-## each weighing real_weight(`psychosis`); `real_due` - a real one.
+## each weighing real_weight(`psychosis`); `real_due` - a real one. §8ц.10: the note about the tier's boss never comes
+## last - half of the tier's found without it, it is the tier's next.
 static func next_note(tier: int, rng: RandomNumberGenerator, real_due: bool = false, psychosis: float = 0.0) -> int:
 	var found := notes_found()
 	var own: Array[int] = []
 	for note in notes_of_tier(tier):
 		if not found.has(note):
 			own.append(note)
+	var of_boss := Tiers.def(tier).boss.note
+	var boss_due := own.has(of_boss) and own.size() * 2 <= notes_of_tier(tier).size()
 	if own.is_empty():
 		own = notes_of_tier(tier).duplicate()
 	var real: Array[int] = []
@@ -87,7 +90,7 @@ static func next_note(tier: int, rng: RandomNumberGenerator, real_due: bool = fa
 	var total := float(own.size()) + float(real.size()) * weight
 	var pick := rng.randf() * total
 	if pick < float(own.size()) or real.is_empty() or weight <= 0.0:
-		return own[mini(int(pick), own.size() - 1)]
+		return of_boss if boss_due else own[mini(int(pick), own.size() - 1)]
 	return real[mini(int((pick - float(own.size())) / weight), real.size() - 1)]
 
 

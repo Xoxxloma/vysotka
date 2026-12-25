@@ -11,8 +11,8 @@ const KEYS: Array[String] = [
 	"house_field", "house_line",
 ]
 ## The keys a row may leave out: its body has no health of its own to grow (a stand-in's horde), no shares of its own,
-## nothing to say of its last fight.
-const OPTIONAL: Array[String] = ["hp_key", "hp_shares", "lines"]
+## nothing to say of its last fight, no note about it.
+const OPTIONAL: Array[String] = ["hp_key", "hp_shares", "lines", "note", "note_line", "note_mark"]
 ## The moments of `lines` the run asks for: the boss greets the hero who lost to it the last time, who beat it then; it
 ## stands over the hero it has just felled.
 const AFTER_LOSS := &"after_loss"
@@ -54,6 +54,12 @@ var house_line: StringName
 ## Its words by what the save remembers of its last fight (§8ц.9): a moment above -> the pattern of its lines' keys
 ## (LedBoard.numbered: "..._%d"), with "{mark}" the last fight's mark (BossRoom.mark). A moment left out - silence.
 var lines: Dictionary[StringName, String] = {}
+## §8ц.10: the archive's note about it, one of its tier's (TierDef.notes takes it from here; 0 none); the key of its
+## one greeting to the hero who has read it, and whose line that is among its faces (BossRoom.mark's names; &"" it has
+## one).
+var note: int = 0
+var note_line: StringName
+var note_mark: StringName
 
 
 ## The boss of `row` (KEYS, each once, and what of OPTIONAL it has); null, with an error, for a row missing a key or holding one more.
@@ -80,6 +86,9 @@ static func from_row(row: Dictionary) -> BossDef:
 	out.hp_key = row.get("hp_key", &"")
 	out.hp_shares.assign(row.get("hp_shares", []) as Array)
 	out.lines.assign(row.get("lines", {}) as Dictionary)
+	out.note = row.get("note", 0)
+	out.note_line = row.get("note_line", &"")
+	out.note_mark = row.get("note_mark", &"")
 	return out
 
 
@@ -103,6 +112,9 @@ func with_track(p_track: StringName) -> BossDef:
 	out.hp_key = hp_key
 	out.hp_shares = hp_shares.duplicate()
 	out.lines = lines.duplicate()
+	out.note = note
+	out.note_line = note_line
+	out.note_mark = note_mark
 	return out
 
 

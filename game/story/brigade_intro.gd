@@ -23,7 +23,7 @@ var first: bool = false
 ## The line said (a key).
 var key: StringName = &""
 var skipped: bool = false
-## §8ц.9: `key` is about the last fight.
+## §8ц.9-10: `key` is about the last fight or the Brigade's note.
 var _of_memory: bool = false
 var _age: float = 0.0
 var _typed: float = 0.0
@@ -42,14 +42,16 @@ func play(cue: STAGE_CUE) -> void:
 	start(cue.actor as Brigade, cue.hero, cue.line)
 
 
-## Starts it for the hero `player`; `memory` - the foreman's line about the last fight (§8ц.9), &"" one of his own.
+## Starts it for the hero `player`; `memory` - the foreman's line about the last fight or the note (§8ц.9-10), &"" one
+## of his own. The meeting line he has not said yet stays for the next time.
 func start(p_brigade: Brigade, player: Node, memory: StringName = &"") -> void:
 	brigade = p_brigade
 	_player = player
 	_of_memory = memory != &""
 	first = MetaStore.talk_value(WHO, MET_KEY) == 0 and not _of_memory
 	key = memory if _of_memory else _choose()
-	MetaStore.set_talk_value(WHO, MET_KEY, 1)
+	if not _of_memory:
+		MetaStore.set_talk_value(WHO, MET_KEY, 1)
 	_running = true
 	brigade.held = true
 	_hold_hero(true)

@@ -135,9 +135,9 @@ func on_run_closed() -> void:
 		_room.on_run_closed()
 
 
-## §8ц.9: the boss's line about its last fight with the hero; &"" its usual greeting.
+## §8ц.9-10: the boss's line about its last fight with the hero, or about its note; &"" its usual greeting.
 func _greeting() -> StringName:
-	return MEMORY.greeting(_room.def)
+	return MEMORY.greeting(port.live.run, _room.def).line
 
 
 ## The fight with the room's boss ended, by the hero's win (`by_hero`) or his death: the save keeps it, and what of it
@@ -174,9 +174,9 @@ func extras() -> int:
 ## An entrance called for (§8о.4, §8у.7, §8ф.5): the hero its, up to the stage; nobody took it - it passed.
 func _call_entrance(cue: STAGE_CUE) -> void:
 	cue.hero = port.scene.hero()
-	cue.line = MEMORY.greeting(cue.boss)
-	if cue.line != &"":
-		cue.remembered = MEMORY.last(cue.boss.id).mark
+	var greeting := MEMORY.greeting(port.live.run, cue.boss)
+	cue.line = greeting.line
+	cue.remembered = greeting.mark
 	_entrance = cue
 	stage_due.emit(cue)
 	if not cue.taken():
