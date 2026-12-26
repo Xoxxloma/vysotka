@@ -80,6 +80,7 @@ art/character_visual.gd | shared
 art/classic_hall.gd | world
 art/door_beyond.gd | world
 art/door_look.gd | world
+art/double_door_look.gd | world
 art/duct_surfaces.gd | world
 art/flats_look.gd | world
 art/freight_lift.gd | world

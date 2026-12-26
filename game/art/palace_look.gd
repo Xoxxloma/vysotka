@@ -5,6 +5,8 @@
 extends TierDress
 
 const CHANDELIER_LOOK := preload("res://rooms/palace/chandelier_look.gd")
+const DOOR_BEYOND := preload("res://art/door_beyond.gd")
+const DOUBLE_DOOR := preload("res://art/double_door_look.gd")
 ## tier4.md §1.0: burgundy - the first window (hue 0.94-0.955, saturation 0.40-0.55,
 ## brightness up to 0.30): wine with a chill, far from the red of danger (0.005).
 const SILK_HUE := 0.947
@@ -32,8 +34,9 @@ const SCONCE_HIGH := 2.0
 const SCONCE_OUT := 0.3
 const SCONCE_ENERGY := 1.6
 const SCONCE_RANGE := 1.85
-## tier4.md §1.0, §3 № 10: its door - a double door of dark wood, steel handles, no gilt (one model across the doorway).
-const PALACE_DOOR := "palace_door"
+## Its ways on (palace_dress.gd), the lamp of the passage beyond them.
+const PALACE_DOOR := Palace.DRESS.DOOR
+const PASSAGE_ENERGY := 1.6
 ## § 3 № 58: the staff's door its enemies come in by, a grey leaf in the hall's panelling. Its model has a splinter
 ## under its plinth: that much of its height is under the floor, 2.4 m over it.
 const SERVICE_DOOR := "palace_service_door"
@@ -214,8 +217,11 @@ func light(look: Node3D, _geometry: Node3D, layout: RoomLayout) -> void:
 	relight(look, layout)
 
 
+## Past it one more of its halls wherever it leads: a burgundy runner on dark marble, its silk over the
+## dado, its gilt rail, its cold light.
 func dress_exit_door(door: Door) -> bool:
-	return DoorLook.dress_whole(door, PALACE_DOOR, "PalaceDoor")
+	var passage := DOOR_BEYOND.Passage.new(dado(), silk(), dado(), silk(), gilt(), ClassicHall.DADO_HIGH, COLOR_COLD, PASSAGE_ENERGY)
+	return DOUBLE_DOOR.hang_on(door, PALACE_DOOR, Palace.DRESS.DOOR_SIZE, passage)
 
 
 ## No worn iron in it.

@@ -40,26 +40,47 @@ const STEP_RUN := 0.32
 ## The padded door's model and how far it stands open into the corridor.
 const LEAF_MODEL := "door_communal_worn"
 const LEAF_OPEN_DEG := 70.0
+const RAIL_OUT := 0.06
+## A passage's runner from the room's edge down its middle, wide and proud of the floor; its floor's strip in the
+## wall's thickness, over the room's own.
+const RUNNER := Vector2(1.5, 0.02)
+const SILL_HIGH := 0.01
 
 
-## The way beyond a door of `kind` (Door.KIND_*), on LAYER.
-static func build(kind: StringName) -> Node3D:
+## A tier's own passage past its doors (TierDress.dress_exit_door hands it to DoorLook), the same wherever they
+## lead - the sign on the floor says where: its floor and the runner on it (what the camera sees most through a
+## door), its walls to `band_high` and over it, the rail between, its lamp.
+class Passage:
+	extends RefCounted
+
+	var floor: Material
+	var runner: Material
+	var band: Material
+	var upper: Material
+	var rail: Material
+	var band_high: float
+	var light: Color
+	var energy: float
+
+	func _init(p_floor: Material, p_runner: Material, p_band: Material, p_upper: Material, p_rail: Material, p_band_high: float, p_light: Color, p_energy: float) -> void:
+		floor = p_floor
+		runner = p_runner
+		band = p_band
+		upper = p_upper
+		rail = p_rail
+		band_high = p_band_high
+		light = p_light
+		energy = p_energy
+
+
+## The way beyond a door of `kind` (Door.KIND_*), on LAYER; a tier's own `passage` in its place, null the house's.
+static func build(kind: StringName, passage: Passage = null) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Beyond_%s" % String(kind).capitalize()
-	match kind:
-		Door.KIND_STAIRS:
-			_shell(root, COLOR_CONCRETE, COLOR_BAND, COLOR_WHITEWASH)
-			_stairs(root)
-			_lamp(root, LIGHT_COLD, 2.4, Vector3(0.3, 2.5, -WALL - 1.0))
-		Door.KIND_VENT:
-			_vent(root)
-		Door.KIND_FLATS:
-			_shell(root, COLOR_PARQUET, COLOR_WALLPAPER, COLOR_WALLPAPER)
-			_flat(root)
-			_lamp(root, LIGHT_WARM, 2.2, Vector3(0.4, 2.4, -WALL - 1.1))
-		_:
-			_shell(root, COLOR_CONCRETE, COLOR_BAND, COLOR_WHITEWASH)
-			_lamp(root, LIGHT_WARM if kind == Door.KIND_REST else LIGHT_PLAIN, 1.6, Vector3(0.0, 2.5, -WALL - 1.0))
+	if passage != null:
+		_passage(root, passage)
+	else:
+		_house_way(root, kind)
 	for node in root.find_children("*", "VisualInstance3D", true, false):
 		if node is Light3D:
 			continue
@@ -69,17 +90,46 @@ static func build(kind: StringName) -> Node3D:
 	return root
 
 
-## The space past the wall: its floor, its two walls (a band of paint below), its
-## far wall and its roof.
-static func _shell(root: Node3D, floor_colour: Color, band: Color, upper: Color) -> void:
+static func _passage(root: Node3D, passage: Passage) -> void:
+	_shell(root, passage.floor, passage.band, passage.upper, passage.band_high)
 	var middle := -WALL - DEEP * 0.5
-	root.add_child(_box("Floor", Vector3(WIDE, 0.1, DEEP), floor_colour, Vector3(0.0, -0.05, middle)))
+	root.add_child(_solid("Runner", Vector3(RUNNER.x, RUNNER.y, WALL + DEEP), passage.runner, Vector3(0.0, RUNNER.y * 0.5, -(WALL + DEEP) * 0.5)))
+	root.add_child(_solid("Sill", Vector3(Door.WIDTH, SILL_HIGH, WALL), passage.floor, Vector3(0.0, SILL_HIGH * 0.5, -WALL * 0.5)))
+	for side: float in [-1.0, 1.0]:
+		root.add_child(_solid("SideRail", Vector3(RAIL_OUT, RAIL_OUT, DEEP), passage.rail, Vector3(side * (WIDE - RAIL_OUT) * 0.5, passage.band_high, middle)))
+	root.add_child(_solid("BackRail", Vector3(WIDE, RAIL_OUT, RAIL_OUT), passage.rail, Vector3(0.0, passage.band_high, -WALL - DEEP + RAIL_OUT * 0.5)))
+	_lamp(root, passage.light, passage.energy, Vector3(0.0, 2.5, -WALL - 1.0))
+
+
+static func _house_way(root: Node3D, kind: StringName) -> void:
+	match kind:
+		Door.KIND_STAIRS:
+			_shell(root, _matte(COLOR_CONCRETE), _matte(COLOR_BAND), _matte(COLOR_WHITEWASH))
+			_stairs(root)
+			_lamp(root, LIGHT_COLD, 2.4, Vector3(0.3, 2.5, -WALL - 1.0))
+		Door.KIND_VENT:
+			_vent(root)
+		Door.KIND_FLATS:
+			_shell(root, _matte(COLOR_PARQUET), _matte(COLOR_WALLPAPER), _matte(COLOR_WALLPAPER))
+			_flat(root)
+			_lamp(root, LIGHT_WARM, 2.2, Vector3(0.4, 2.4, -WALL - 1.1))
+		_:
+			_shell(root, _matte(COLOR_CONCRETE), _matte(COLOR_BAND), _matte(COLOR_WHITEWASH))
+			_lamp(root, LIGHT_WARM if kind == Door.KIND_REST else LIGHT_PLAIN, 1.6, Vector3(0.0, 2.5, -WALL - 1.0))
+
+
+## The space past the wall: its floor, its two walls (`band` to `band_high`, `upper` over it), its
+## far wall and its roof.
+static func _shell(root: Node3D, floor: Material, band: Material, upper: Material, band_high: float = BAND) -> void:
+	var middle := -WALL - DEEP * 0.5
+	var over := TOP - band_high
+	root.add_child(_solid("Floor", Vector3(WIDE, 0.1, DEEP), floor, Vector3(0.0, -0.05, middle)))
 	for side: float in [-1.0, 1.0]:
 		var x := side * (WIDE * 0.5 + 0.05)
-		root.add_child(_box("Band", Vector3(0.1, BAND, DEEP), band, Vector3(x, BAND * 0.5, middle)))
-		root.add_child(_box("Side", Vector3(0.1, TOP - BAND, DEEP), upper, Vector3(x, BAND + (TOP - BAND) * 0.5, middle)))
-	root.add_child(_box("Back", Vector3(WIDE + 0.2, BAND, 0.1), band, Vector3(0.0, BAND * 0.5, -WALL - DEEP - 0.05)))
-	root.add_child(_box("BackUpper", Vector3(WIDE + 0.2, TOP - BAND, 0.1), upper, Vector3(0.0, BAND + (TOP - BAND) * 0.5, -WALL - DEEP - 0.05)))
+		root.add_child(_solid("Band", Vector3(0.1, band_high, DEEP), band, Vector3(x, band_high * 0.5, middle)))
+		root.add_child(_solid("Side", Vector3(0.1, over, DEEP), upper, Vector3(x, band_high + over * 0.5, middle)))
+	root.add_child(_solid("Back", Vector3(WIDE + 0.2, band_high, 0.1), band, Vector3(0.0, band_high * 0.5, -WALL - DEEP - 0.05)))
+	root.add_child(_solid("BackUpper", Vector3(WIDE + 0.2, over, 0.1), upper, Vector3(0.0, band_high + over * 0.5, -WALL - DEEP - 0.05)))
 	root.add_child(_roof())
 
 
@@ -177,12 +227,20 @@ static func _lamp(root: Node3D, colour: Color, energy: float, at: Vector3) -> vo
 	root.add_child(lamp)
 
 
-static func _box(box_name: String, size: Vector3, colour: Color, at: Vector3) -> MeshInstance3D:
-	var mesh := BoxMesh.new()
-	mesh.size = size
+static func _matte(colour: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = colour
 	material.roughness = 0.9
+	return material
+
+
+static func _box(box_name: String, size: Vector3, colour: Color, at: Vector3) -> MeshInstance3D:
+	return _solid(box_name, size, _matte(colour), at)
+
+
+static func _solid(box_name: String, size: Vector3, material: Material, at: Vector3) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
 	mesh.material = material
 	var node := MeshInstance3D.new()
 	node.name = box_name

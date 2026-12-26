@@ -3,6 +3,10 @@
 ## wall to wall with no carpet (no burgundy on the fighting floor). No class_name: preload it.
 extends RefCounted
 
+## tier4.md §1.0, §3 № 10: its ways on - a double door of dark wood in its casing, wide and high over the doorway cut
+## through the wall (Door.WIDTH x HEIGHT), its depth off the wall.
+const DOOR := "palace_door"
+const DOOR_SIZE := Vector3(2.5, 2.75, 0.24)
 ## The floors by form (PlaceLook's surfaces, whole); a form not here FLOOR_DEFAULT.
 const FLOORS: Dictionary[StringName, String] = {
 	&"gallery_v2": "palace_parquet", &"corridor_t": "palace_parquet", &"corridor_l": "palace_parquet",

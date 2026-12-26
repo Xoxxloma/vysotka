@@ -16,7 +16,8 @@ const EDGE_ENERGY := 2.4
 const LIGHT_ENERGY := 0.9
 const LIGHT_RANGE := 4.0
 const LIGHT_AT := Vector3(0.0, 1.4, 1.1)
-## The doorway it lights (Door.WIDTH, Door.HEIGHT: no Door here - Door loads this script).
+## The doorway it lights (Door.WIDTH, Door.HEIGHT: no Door here - Door loads this script) unless its door is drawn
+## in another size (`doorway`: DoorLook).
 const DOORWAY := Vector2(2.4, 2.6)
 const PATH := "res://art/ui/door_stencils/%s.png"
 const PAINT := Color(0.56, 0.42, 0.18)
@@ -41,6 +42,7 @@ static var _edge: StandardMaterial3D
 
 var icon: String = ""
 var word: String = ""
+var doorway := DOORWAY
 ## What is painted now (paint()'s arguments); empty before the first.
 var _painted: Array = []
 
@@ -51,7 +53,7 @@ var _painted: Array = []
 ## decrees, its scouting), and letters, glow and light built four times over held the frame a room is won in.
 func paint(p_icon: String, p_word: String, decrees: Array[StringName], size: float = SIZE, crossed: bool = false, aside: float = 0.0) -> void:
 	visible = true
-	var wanted: Array = [p_icon, p_word, decrees.duplicate(), size, crossed, aside]
+	var wanted: Array = [p_icon, p_word, decrees.duplicate(), size, crossed, aside, doorway]
 	if _painted == wanted:
 		return
 	_painted = wanted
@@ -147,10 +149,10 @@ static func _edge_paint() -> StandardMaterial3D:
 func _glow() -> void:
 	var glow := Node3D.new()
 	glow.name = GLOW_NAME
-	var half := DOORWAY.x * 0.5 + EDGE * 0.5
-	for part: Array in [[Vector3(EDGE, DOORWAY.y, EDGE), Vector3(-half, DOORWAY.y * 0.5, 0.14)],
-			[Vector3(EDGE, DOORWAY.y, EDGE), Vector3(half, DOORWAY.y * 0.5, 0.14)],
-			[Vector3(DOORWAY.x + EDGE * 2.0, EDGE, EDGE), Vector3(0.0, DOORWAY.y + EDGE * 0.5, 0.14)]]:
+	var half := doorway.x * 0.5 + EDGE * 0.5
+	for part: Array in [[Vector3(EDGE, doorway.y, EDGE), Vector3(-half, doorway.y * 0.5, 0.14)],
+			[Vector3(EDGE, doorway.y, EDGE), Vector3(half, doorway.y * 0.5, 0.14)],
+			[Vector3(doorway.x + EDGE * 2.0, EDGE, EDGE), Vector3(0.0, doorway.y + EDGE * 0.5, 0.14)]]:
 		var bar := BoxMesh.new()
 		bar.size = part[0]
 		bar.material = _edge_paint()

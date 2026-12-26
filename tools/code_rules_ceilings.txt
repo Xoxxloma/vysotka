@@ -1631,7 +1631,7 @@ path-edge | game/run/decree.gd | 1 | game-developer | step 3 | why: a new rule, 
 private | game/art/brute_look.gd | 1 | game-developer-3 | step 1
 private | game/art/burst_looks.gd | 20 | game-developer-3 | step 1
 private | game/art/dash_blast_look.gd | 5 | game-developer-3 | step 1
-private | game/art/door_look.gd | 42 | game-developer-3 | step 4
+private | game/art/door_look.gd | 41 | game-developer-3 | step 4
 private | game/art/enemy_portraits.gd | 1 | game-developer-3 | step 1
 private | game/art/foundry_motion.gd | 11 | game-developer-3 | step 5
 private | game/art/freight_lift.gd | 3 | game-developer-3 | step 4
@@ -1998,7 +1998,7 @@ test-only-api | game/art/brigade_look.gd | 1 | game-developer-3 | step 6 | why: 
 test-only-api | game/art/brute_look.gd | 1 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/art/character_visual.gd | 2 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/art/dash_vanish.gd | 3 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
-test-only-api | game/art/door_look.gd | 6 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
+test-only-api | game/art/door_look.gd | 5 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/art/enemy_line.gd | 1 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/art/enemy_portraits.gd | 1 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/art/hero_look.gd | 6 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
