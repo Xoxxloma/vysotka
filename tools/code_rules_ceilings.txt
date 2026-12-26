@@ -1296,7 +1296,7 @@ gd-warning | game/tests/test_upgrade_power33.gd | 5 | game-developer | step 6
 gd-warning | game/tests/test_vent_ducts.gd | 2 | game-developer | step 6
 gd-warning | game/tests/test_vent_places.gd | 4 | game-developer | step 6
 gd-warning | game/tests/test_vent_rooms.gd | 5 | game-developer | step 6
-gd-warning | game/tests/test_violinist105.gd | 9 | game-developer | step 6
+gd-warning | game/tests/test_violinist105.gd | 8 | game-developer | step 6
 gd-warning | game/tests/test_wall_slam64.gd | 4 | game-developer | step 6
 gd-warning | game/tests/test_walls26.gd | 7 | game-developer | step 6
 gd-warning | game/tests/test_water47.gd | 4 | game-developer | step 6

@@ -9,8 +9,8 @@ const ARC_WAVE := preload("res://enemies/arc_wave.gd")
 const TUNING_OWN: Dictionary[StringName, float] = {
 	&"violin/hp": 40.0,
 	&"violin/speed": 4.5,
-	&"violin/keep_min": 6.0,
-	&"violin/keep_max": 9.0,
+	&"violin/keep_min": 5.0,
+	&"violin/keep_max": 7.0,
 	&"violin/flee": 4.0,
 	&"violin/first": 2.0,
 	&"violin/aim": 0.6,
@@ -20,9 +20,9 @@ const TUNING_OWN: Dictionary[StringName, float] = {
 	&"violin/reload": 3.0,
 	&"violin/arc_damage": 11.0,
 	&"violin/arc_width": 0.8,
-	&"violin/arc_deg": 100.0,
+	&"violin/arc_deg": 70.0,
 	&"violin/arc_speed": 9.0,
-	&"violin/arc_range": 11.0,
+	&"violin/arc_range": 8.0,
 	&"violin/elite_arcs": 5.0,
 }
 ## How a tier scales its knobs (Knob, Tiers): the health and the blows.
@@ -94,10 +94,14 @@ func _mode() -> int:
 
 
 ## The shooter's band and sight, and the hero within his arcs' reach: an arc that dies
-## short of him is no phrase (the last one of the room stands and waits for him).
+## short of him is no phrase. The last one of the room keeps no band (the shooter stands
+## where he is): out of his arcs' reach he walks in, or he would stand there silent.
 func _move(delta: float) -> bool:
-	var may := super._move(delta)
-	return may and distance_to_target() <= tune(&"violin/arc_range") - ARC_WAVE.BODY
+	var reaches := distance_to_target() <= tune(&"violin/arc_range") - ARC_WAVE.BODY
+	if not reaches and is_last_in_room():
+		_walk(Flat.of(target.global_position), delta)
+		return false
+	return super._move(delta) and reaches
 
 
 ## True while he plays a phrase (its warning and its arcs): a blow breaks it.

@@ -12,9 +12,9 @@ const SOURCE := &"test_violinist105"
 const RULES: Dictionary[StringName, float] = {
 	&"violin/hp": 40.0, &"violin/speed": 4.5, &"violin/aim": 0.6, &"violin/arcs": 3.0,
 	&"violin/arc_gap": 0.4, &"violin/reload": 3.0, &"violin/arc_damage": 11.0,
-	&"violin/arc_width": 0.8, &"violin/arc_deg": 100.0, &"violin/arc_speed": 9.0,
-	&"violin/arc_range": 11.0, &"violin/elite_arcs": 5.0,
-	&"violin/keep_min": 6.0, &"violin/keep_max": 9.0, &"violin/flee": 4.0,
+	&"violin/arc_width": 0.8, &"violin/arc_deg": 70.0, &"violin/arc_speed": 9.0,
+	&"violin/arc_range": 8.0, &"violin/elite_arcs": 5.0,
+	&"violin/keep_min": 5.0, &"violin/keep_max": 7.0, &"violin/flee": 4.0,
 	&"violin/first": 2.0, &"violin/turn": 40.0,
 }
 const HERO := Vector3(0.0, 0.0, 6.0)
@@ -88,7 +88,7 @@ func _arcs() -> Array[Node]:
 ## One arc of 11 from `from` along `way`, at the hero.
 func _arc(from: Vector3, way: Vector3) -> Node3D:
 	var arc := ARC.new()
-	arc.setup(null, from, way, 100.0, 9.0, 11.0, 0.8, 11.0, _player)
+	arc.setup(null, from, way, RULES[&"violin/arc_deg"], RULES[&"violin/arc_speed"], RULES[&"violin/arc_range"], RULES[&"violin/arc_width"], RULES[&"violin/arc_damage"], _player)
 	add_node(arc)
 	return arc
 
@@ -167,12 +167,21 @@ func test_a_phrase_is_3_arcs_after_a_red_warning_of_0_6_s() -> bool:
 	return true
 
 
+func test_the_last_one_out_of_reach_walks_in_and_plays() -> bool:
+	_begin()
+	var violinist := _violinist(HERO + Vector3(0.0, 0.0, -14.0))
+	check(violinist.is_last_in_room(), "control: alone in the room")
+	check(await _until(func() -> bool: return violinist.state == Shooter.State.AIM, 5.0), "he comes and raises his bow")
+	check(violinist.distance_to_target() <= RULES[&"violin/arc_range"], "his arcs reach the hero")
+	return true
+
+
 func test_an_arc_touches_the_hero_once_for_11() -> bool:
 	_begin()
 	await physics_frames(2)
 	var arc := _arc(HERO + Vector3(0.0, 0.0, -7.0), Vector3.BACK)
 	# 7 m at 9 m/s: under a second; its band over him for several ticks.
-	check(await _until(_gone(arc), 2.0), "control: it went out to 11 m and was gone")
+	check(await _until(_gone(arc), 2.0), "control: it went out to its end and was gone")
 	check_eq(_arc_hits.size(), 1, "one touch, not one a tick of the band over him")
 	if not _arc_hits.is_empty():
 		check_near(_arc_hits[0].amount, 11.0, "plan §2.2 11 an arc", 0.001)
@@ -191,7 +200,7 @@ func test_a_whole_phrase_on_a_hero_who_stands_is_3_touches() -> bool:
 	return true
 
 
-func test_the_arc_goes_out_at_9_and_is_gone_past_11() -> bool:
+func test_the_arc_goes_out_at_9_and_is_gone_past_its_reach() -> bool:
 	_begin()
 	await physics_frames(2)
 	# The hero far aside: nothing to touch.
@@ -201,23 +210,23 @@ func test_the_arc_goes_out_at_9_and_is_gone_past_11() -> bool:
 	var start: float = arc.reach()
 	await seconds(0.5)
 	check_near(arc.reach() - start, 4.5, "plan §2.2 9 m/s", 0.35)
-	check(await _until(_gone(arc), 1.2, Vector3(-12.0, 0.0, 12.0)), "plan §2.2 gone past 11 m")
+	check(await _until(_gone(arc), 1.2, Vector3(-12.0, 0.0, 12.0)), "gone past its reach")
 	return true
 
 
-func test_out_of_its_100_degrees_the_hero_is_untouched() -> bool:
+func test_out_of_its_sector_the_hero_is_untouched() -> bool:
 	_begin()
 	await physics_frames(2)
-	# 55° off its middle (its half is 50°), 5 m out.
+	# 45° off its middle (its half is 35°), 5 m out.
 	var from := Vector3(0.0, 0.0, -6.0)
-	var aside := from + Vector3.BACK.rotated(Vector3.UP, deg_to_rad(58.0)) * 5.0
+	var aside := from + Vector3.BACK.rotated(Vector3.UP, deg_to_rad(45.0)) * 5.0
 	var arc := _arc(from, Vector3.BACK)
 	check(await _until(_gone(arc), 2.0, aside), "control: gone")
-	check(_arc_hits.is_empty(), "plan §2.2 a sector of 100°: 58° off its middle untouched")
-	var inside := from + Vector3.BACK.rotated(Vector3.UP, deg_to_rad(40.0)) * 5.0
+	check(_arc_hits.is_empty(), "plan §2.2 a sector: 45° off its middle untouched")
+	var inside := from + Vector3.BACK.rotated(Vector3.UP, deg_to_rad(25.0)) * 5.0
 	var again := _arc(from, Vector3.BACK)
 	check(await _until(_gone(again), 2.0, inside), "control: gone")
-	check_eq(_arc_hits.size(), 1, "control: 40° off it touched")
+	check_eq(_arc_hits.size(), 1, "control: 25° off it touched")
 	return true
 
 
@@ -258,7 +267,7 @@ func test_the_dash_goes_through_it() -> bool:
 	var arc := _arc(HERO + Vector3(0.0, 0.0, -7.0), Vector3.BACK)
 	var box := _player.get_node(^"Hurtbox") as Hurtbox
 	box.health.invulnerable = true
-	check(await _until(func() -> bool: return float(arc.reach()) > 8.5, 2.0), "control: past him")
+	check(await _until(func() -> bool: return float(arc.reach()) > 8.1, 2.0), "control: past him")
 	box.health.invulnerable = false
 	check(_arc_hits.is_empty(), "in a dash: through it")
 	check_eq(int(arc.dodged), 1, "dodged once")
