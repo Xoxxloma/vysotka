@@ -25,18 +25,16 @@ const STAGE := &"stage"
 const STAGE_RECT := Rect2(-9.0, -10.0, 18.0, 2.0)
 ## The footlights' line along the stage's edge (footlights.gd: 0.5 m deep about it, in
 ## sections of 2 m counted from the west) and its two live sections (of 9: before the
-## open floor next to the pits, not behind them).
+## open floor between the orchestra's places, not behind them).
 const FOOTLIGHTS_FROM := Vector2(-9.0, -7.75)
 const FOOTLIGHTS_TO := Vector2(9.0, -7.75)
 const FOOTLIGHTS_DEEP := 0.5
 const FOOTLIGHTS_SECTION := 2.0
 const FOOTLIGHTS_LIVE: Array[int] = [2, 6]
-## The orchestra pit's two open hatches before the footlights' ends (pits, layout.drops).
-const PITS: Array[Rect2] = [Rect2(-9.0, -7.5, 4.0, 2.0), Rect2(5.0, -7.5, 4.0, 2.0)]
 ## The lift's shaft's west edge at the far wall: flush with the stage, a narrow way of 2 m off the east wall
 ## (1.6 m and more - thrown into from three sides).
 const SHAFT_X := 9.0
-## The open middle (tier4.md §1.1: 16 x 10, from the pits to the chairs) - no thing, no pit on it.
+## The open middle (tier4.md §1.1: 16 x 10, from the orchestra to the chairs) - no thing on it.
 const MIDDLE := Rect2(-8.0, -5.5, 16.0, 10.0)
 ## The chandeliers over the middle in their order: the outer two fall (2 m free round
 ## their spots), the middle one is held once one of them lies (4.4 m apart: its spot's
@@ -54,8 +52,12 @@ const COLUMNS: Array[Vector2] = [Vector2(-10.6, 6.0), Vector2(-6.6, 6.0), Vector
 ## The evening's furniture by its groups (tier4.md §1.1; more in hall_sets.gd): [kit, centre, yaw, break class (the kit's own when none)].
 ## No burgundy but at a wall (§1.0): the chairs in the middle of the floor are graphite.
 const FURNITURE: Array[Array] = [
-	# The musicians before the footlights, between the pit's hatches (its live sections stay open).
+	# The musicians before the footlights in three places: the live sections stay open between them, a full way to
+	# the prompter's wing, a narrow one to the lift.
 	[&"palace_orchestra", Vector2(0.0, -6.995), 0.0],
+	[&"palace_music_stands", Vector2(-7.7, -6.995), 8.0],
+	[&"palace_music_stands", Vector2(-6.1, -6.995), 4.0],
+	[&"palace_music_stands", Vector2(6.1, -6.995), -6.0],
 	# The stalls' barrier either side of the middle, an urn at its ends: a cover that breaks across the hall's length.
 	[&"palace_floor_urn", Vector2(-8.5, -3.15), 0.0],
 	[&"palace_balustrade", Vector2(-8.5, -1.9), 90.0, RoomLayout.BREAK_COVER],
@@ -131,12 +133,12 @@ static func make_stage(form: StringName, mirrored: bool = false) -> RoomLayout:
 
 ## The auditorium (1.1, 28 x 20): the ball floor over the stalls level with the stage. North the stage (a strip
 ## the camera sees, the curtain over it - no fight there), the footlights along its edge (two live sections), the
-## orchestra pit's two open hatches before their ends, the lift's shaft at the far wall east of the stage; the
+## orchestra's stands before them level with the floor, the lift's shaft at the far wall east of the stage; the
 ## boxes' parapets on the side walls flush with the wall (a flat face for the ballerina to crash into), the
 ## benoir's doors between them; the open middle (MIDDLE: «Колокол», the piano, the ballerina's run) under three
 ## chandeliers (two fall); two pairs of the balcony's columns by the south wall as cover. Things stand flush
 ## with a wall, or leave a narrow way (1.8-2.2 m) or a full way (2.5 m and more) - never a trap-sized gap.
-## 1.1: the stage, the parapets, the columns; the pits; the ways in, the Housekeeper.
+## 1.1: the stage, the parapets, the columns; the ways in, the Housekeeper.
 static func _auditorium() -> RoomLayout:
 	var layout := PlaceKit.blank(SIZE, SPAWN, [
 		Vector2(-5.5, -3.5), Vector2(5.5, -3.5), Vector2(-11.0, 1.75),
@@ -148,7 +150,6 @@ static func _auditorium() -> RoomLayout:
 	PlaceKit.add_things(layout, things)
 	PlaceKit.add_kits(layout, FURNITURE + _stalls())
 	_parapets(layout)
-	layout.drops.assign(PITS)
 	PlaceKit.add_decor(layout, [
 		[&"upravdom_eye", Vector2(-13.98, -8.0), -90.0],
 		[&"loudspeaker", Vector2(13.98, 8.0), 90.0],
@@ -307,12 +308,13 @@ const PASSPORT: Dictionary = {
 	"surfaces": [RoomLayout.SURFACE_TILES], "patches": ["parquet", "palace_parquet", "palace_marble"],
 	"exits": RoomLayout.EXIT_DOOR, "ways": [RoomLayout.ENTRY_DOOR],
 	"obstacles": [
-		STAGE, PlaceKit.PILLAR, &"kit:palace_box_parapet", &"kit:palace_orchestra", &"kit:palace_balustrade",
+		STAGE, PlaceKit.PILLAR, &"kit:palace_box_parapet", &"kit:palace_orchestra", &"kit:palace_music_stands",
+		&"kit:palace_balustrade",
 		&"kit:palace_floor_urn", &"kit:palace_sofa", &"kit:palace_neuro_watch", &"kit:palace_stage_manager",
 		&"kit:palace_flight_case", &"kit:palace_banquet_chair",
 	],
 	"kits": [
-		"palace_box_parapet", "palace_orchestra", "palace_balustrade", "palace_floor_urn", "palace_sofa",
+		"palace_box_parapet", "palace_orchestra", "palace_music_stands", "palace_balustrade", "palace_floor_urn", "palace_sofa",
 		"palace_neuro_watch", "palace_stage_manager", "palace_flight_case", "palace_banquet_chair",
 		"upravdom_eye", "loudspeaker",
 	],

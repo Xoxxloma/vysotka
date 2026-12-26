@@ -83,6 +83,14 @@ func _pointed(dial: DIAL) -> float:
 	return -(dial.get_node(DIAL.ARROW) as Node3D).rotation.z / DIAL.LEAN
 
 
+## The places to throw into that are the room's own things (RoomThings): its footlights' live sections, its chandeliers.
+func _own_places(layout: RoomLayout) -> int:
+	var out := 0
+	for lights: Dictionary in layout.things.get(RoomThings.FOOTLIGHTS, []):
+		out += (lights["live"] as PackedInt32Array).size()
+	return out + (layout.things.get(RoomThings.CHANDELIER, []) as Array).size()
+
+
 func test_no_chute_hatch_in_their_floors() -> bool:
 	for tier: int in [3, 4]:
 		for path: StringName in [RoomTemplates.PATH_STAIRS, RoomTemplates.PATH_VENT, RoomTemplates.PATH_FLATS]:
@@ -90,7 +98,7 @@ func test_no_chute_hatch_in_their_floors() -> bool:
 				for mirrored: bool in [false, true]:
 					var layout := RoomTemplates.make(id, mirrored)
 					check(layout.hatches.is_empty(), "%s: no chute hatch in its floor" % id)
-					var into := layout.panels.size() + layout.pipes.size() + layout.barrels.size() + layout.drops.size()
+					var into := layout.panels.size() + layout.pipes.size() + layout.barrels.size() + layout.drops.size() + _own_places(layout)
 					check(into >= 2, "%s: two places or more to throw into besides the shaft: %d" % [id, into])
 	return true
 

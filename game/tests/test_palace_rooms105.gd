@@ -1,4 +1,4 @@
-## Tier 4's auditorium (PalaceRooms, tier4.md §1.1, §1.0): the stage, footlights, pit hatches, box parapets,
+## Tier 4's auditorium (PalaceRooms, tier4.md §1.1, §1.0): the stage, footlights, orchestra, box parapets,
 ## the open middle for «Колокол» and the piano, two falling chandeliers of three, its ways; a fight room as every
 ## other, plain and mirrored; gaps flush or ways; the holographic hall within budget; its passport kept.
 extends TestCase
@@ -49,7 +49,7 @@ static func _with_footlights(layout: RoomLayout) -> RoomLayout:
 	return copy
 
 
-## The things of `layout` a body meets: its obstacles, the footlights, the shaft, the pits.
+## The things of `layout` a body meets: its obstacles, the footlights, the shaft, its pits.
 static func _bodies(layout: RoomLayout) -> Array[Rect2]:
 	var out: Array[Rect2] = layout.obstacles.duplicate()
 	out.append(PalaceRooms.footlights_rect(layout))
@@ -139,7 +139,7 @@ func test_the_wide_come_by_two_ways() -> bool:
 
 
 ## Between the things (the stage, the footlights, the parapets, the columns, the
-## shaft, the pits) and the walls flush, a narrow way of 1.8-2.2 m or a way of 2.5 m.
+## orchestra, the shaft) and the walls flush, a narrow way of 1.8-2.2 m or a way of 2.5 m.
 func test_flush_a_narrow_way_or_a_full_way() -> bool:
 	for mirrored: bool in [false, true]:
 		var layout := _made(mirrored)
@@ -150,9 +150,9 @@ func test_flush_a_narrow_way_or_a_full_way() -> bool:
 
 
 ## tier4.md §1.1: the stage and the footlights along the north; two of the footlights'
-## sections live; the pit's two open hatches 4 x 2 m at the footlights' west and east
-## ends; the boxes' parapets on both side walls in flat sections of 3 m that bear.
-func test_the_stage_the_footlights_the_pit_and_the_boxes() -> bool:
+## sections live, open floor before them; the orchestra before the rest and no pit; the boxes' parapets on both side
+## walls in flat sections of 3 m that bear.
+func test_the_stage_the_footlights_the_orchestra_and_the_boxes() -> bool:
 	for mirrored: bool in [false, true]:
 		var label := _label(mirrored)
 		var layout := _made(mirrored)
@@ -165,21 +165,24 @@ func test_the_stage_the_footlights_the_pit_and_the_boxes() -> bool:
 		var live := PalaceRooms.footlights(layout)[3] as PackedInt32Array
 		check_eq(live.size(), 2, "%s: two sections live" % label)
 		# footlights.gd: sections of about 2 m counted from the west; a live one before
-		# the open floor (a body knocked north reaches it), not behind a pit.
+		# the open floor (a body knocked north reaches it), nothing in front of it.
 		var sections := maxi(roundi(lights.size.x / FOOTLIGHTS.SECTION), 1)
 		var each := lights.size.x / sections
 		for index in live:
 			var span := Vector2(lights.position.x + each * index, lights.position.x + each * (index + 1))
-			for pit in layout.drops:
-				check(span.y <= pit.position.x + 0.01 or span.x >= pit.end.x - 0.01, "%s: the live section %d (%s) not behind a pit" % [label, index, span])
+			var front := Rect2(span.x, lights.end.y, span.y - span.x, WAY)
+			for thing in layout.obstacles:
+				check(not thing.grow(-0.01).intersects(front), "%s: the live section %d (%s) not behind %s" % [label, index, span, thing])
 		check(live.size() == 2 and live[0] + live[1] == sections - 1, "%s: the live two mirror each other: %s of %d" % [label, live, sections])
-		check_eq(layout.drops.size(), 2, "%s: the pit's two hatches" % label)
-		for pit in layout.drops:
-			check(is_equal_approx(pit.size.x, 4.0) and is_equal_approx(pit.size.y, 2.0), "%s: a hatch 4 x 2: %s" % [label, pit])
-			check(absf(pit.position.y - lights.end.y) < FLUSH, "%s: before the footlights: %s" % [label, pit])
-			var end := minf(absf(pit.position.x - lights.position.x), absf(pit.end.x - lights.end.x))
-			check(end < 0.01, "%s: at an end of the footlights: %s" % [label, pit])
-		check(layout.drops[0].get_center().x * layout.drops[1].get_center().x < 0.0, "%s: one west, one east" % label)
+		check(layout.drops.is_empty(), "%s: no hole in its floor but the lift's: %s" % [label, layout.drops])
+		var stands := 0
+		for index in layout.obstacles.size():
+			var thing := layout.obstacles[index]
+			if String(layout.obstacle_kind(index)) in ["kit:palace_orchestra", "kit:palace_music_stands"]:
+				stands += 1
+				check(absf(thing.position.y - lights.end.y) < FLUSH and thing.position.x >= stage.position.x and thing.end.x <= stage.end.x, "%s: the orchestra before the footlights: %s" % [label, thing])
+				check(not thing.intersects(layout.shaft.grow(NARROW.x)), "%s: a way between it and the lift: %s" % [label, thing])
+		check(stands >= 3, "%s: the orchestra's places: %d" % [label, stands])
 		var boxes := PalaceRooms.boxes(layout)
 		var sides := {}
 		for box: Dictionary in boxes:
@@ -280,16 +283,16 @@ func test_built_two_come_down_and_the_third_lights() -> bool:
 	return true
 
 
-## Places to push into (tier4.md §0: two at least): the live footlights, the pit, the
-## fallen chandeliers.
+## Places to push into (tier4.md §0: two at least): the live footlights, the fallen
+## chandeliers.
 func test_two_places_to_push_into_at_least() -> bool:
 	var layout := _made(false)
-	var places := (PalaceRooms.footlights(layout)[3] as PackedInt32Array).size() + layout.drops.size()
+	var places := (PalaceRooms.footlights(layout)[3] as PackedInt32Array).size()
 	for spot: Dictionary in PalaceRooms.chandeliers(layout):
 		if bool(spot["falls"]):
 			places += 1
 	check(places >= 2, "§0: %d places to push into" % places)
-	check(layout.drops.size() >= 1 and (PalaceRooms.footlights(layout)[3] as PackedInt32Array).size() >= 1, "the pit and the footlights from the start")
+	check((PalaceRooms.footlights(layout)[3] as PackedInt32Array).size() >= 1, "the footlights from the start")
 	return true
 
 
