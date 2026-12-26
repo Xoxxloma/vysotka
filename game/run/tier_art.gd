@@ -100,12 +100,5 @@ static func _foreign(kind: Dictionary[int, Array], level: int) -> Dictionary:
 	return out
 
 
-## Level `level`'s force may bring a role of tier `of`: its own, the tier's below, those of no tier.
-static func brings(of: int, level: int) -> bool:
-	if Tiers.is_roof(level):
-		return of <= 2
-	return of == 0 or of == level or of == level - 1
-
-
 static func _row(level: int) -> int:
 	return ROOF if Tiers.is_roof(level) else level

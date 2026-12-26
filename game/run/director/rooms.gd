@@ -174,12 +174,13 @@ func warm_scenes() -> Array[PackedScene]:
 		for enemy: Dictionary in wave:
 			here[enemy["role"]] = true
 	var scenes: Array[PackedScene] = []
+	var tier := Tiers.def(port.live.run.level)
 	for role: StringName in port.scene.enemy_scenes:
 		# The bosses have their rooms' builds (the Brigade's workers are brutes, warmed).
 		if role == port.scene.boss_role or role == Brigade.ROLE:
 			continue
 		var def := Roles.of(role)
-		if here.has(role) or def == null or PropPreload.TIER_ART.brings(def.tier, port.live.run.level):
+		if here.has(role) or def == null or tier.brings(def.tier):
 			scenes.append(port.scene.enemy_scenes[role])
 	scenes.append(Phantom.scene(false))
 	scenes.append(Phantom.scene(true))

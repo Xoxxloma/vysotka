@@ -228,6 +228,9 @@ const ROOF: Dictionary = {
 	"reality": {},
 }
 
+## The tier whose force the roof's core calls up (§8ф: the workshops' workers).
+const ROOF_FORCE := 2
+
 ## The registry of the bosses given levels at run time (give_boss), by level: a level given one has it in place of
 ## its row's.
 static var _boss_registry: Dictionary[int, BossDef] = {}
@@ -307,6 +310,8 @@ var path_dress: Dictionary = {}
 ## «Изнанка» the institution's residents); "" - the rows as tier 1's tables and tier 2's workers made them.
 var force: String = ""
 var vent_force: String = ""
+## The tier whose force fights on it (brings()): its own; the roof's ROOF_FORCE.
+var force_tier: int = 0
 ## Its heavy (Тяжёлое решение, §8ям.12а) and the heavy where the floor is not open (OfficeForce.open_floor).
 var heavy: StringName = Roles.BRUTE
 var heavy_cramped: StringName = Roles.BRUTE
@@ -368,6 +373,7 @@ static func from_row(at: int, is_roof: bool, row: Dictionary) -> TierDef:
 	out.risk_cards = full["risk_cards"]
 	out.force = full["force"]
 	out.vent_force = full["vent_force"]
+	out.force_tier = ROOF_FORCE if is_roof else at
 	out.heavy = full["heavy"]
 	out.heavy_cramped = full["heavy_cramped"]
 	out.mass = full["mass"]
@@ -380,6 +386,11 @@ static func from_row(at: int, is_roof: bool, row: Dictionary) -> TierDef:
 	out.alarm_base = full["alarm_base"]
 	out.alarm_tier = Tiers.MOST if is_roof else at
 	return out
+
+
+## Its fights may bring a role of tier `of` (RoleDef.tier): its force's, the tier's below that one, one of no tier (0).
+func brings(of: int) -> bool:
+	return of == 0 or of == force_tier or of == force_tier - 1
 
 
 ## What is wrong with `row`'s keys: "missing <key>", "unknown <key>"; [] none. The roof's (`is_roof`) holds every key
