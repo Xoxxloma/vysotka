@@ -180,8 +180,8 @@ func _chairs() -> void:
 		return
 	var model := scene.instantiate() as Node3D
 	var bounds := PropModels.bounds_of(CHAIR)
-	var scale := CHAIR_HIGH / maxf(bounds.size.y, 0.001)
-	var foot := Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * scale), Vector3(-bounds.get_center().x, -bounds.position.y, -bounds.get_center().z) * scale)
+	var size := CHAIR_HIGH / maxf(bounds.size.y, 0.001)
+	var foot := Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * size), Vector3(-bounds.get_center().x, -bounds.position.y, -bounds.get_center().z) * size)
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		var chairs := MultiMesh.new()
 		chairs.transform_format = MultiMesh.TRANSFORM_3D

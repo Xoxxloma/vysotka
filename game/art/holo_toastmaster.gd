@@ -38,7 +38,7 @@ func _ready() -> void:
 	if tall > 0.01:
 		model.scale = Vector3.ONE * (HEIGHT / tall)
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-		mesh.material_override = HoloPeople.material()
+		mesh.material_override = HoloPeople.material(MODEL)
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	skeleton = ArtModel.skeleton_of(model)
 	player = ArtModel.animation_player_of(model)
@@ -94,7 +94,7 @@ func _build_goblet() -> void:
 	for part: Array in [[bowl, STEM + BOWL.y * 0.5], [stem, STEM * 0.5]]:
 		var mesh := MeshInstance3D.new()
 		mesh.mesh = part[0]
-		mesh.material_override = HoloPeople.material()
+		mesh.material_override = HoloPeople.material("")
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mesh.position = Vector3(0.0, float(part[1]), 0.0)
 		goblet.add_child(mesh)

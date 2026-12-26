@@ -239,7 +239,8 @@ func _the_boxes(look: Node, layout: RoomLayout, boxes: Array[Dictionary]) -> voi
 			continue
 		var over := node.transform * node.get_aabb()
 		for box in boxes:
-			check(not Rect2(over.position.x, over.position.z, over.size.x, over.size.z).grow(-0.01).intersects(box["room"]), "%s off the box %s" % [node.name, box["room"]])
+			var room: Rect2 = box["room"]
+			check(not Rect2(over.position.x, over.position.z, over.size.x, over.size.z).grow(-0.01).intersects(room), "%s off the box %s" % [node.name, room])
 
 
 func test_the_auditorium_s_look() -> bool:
@@ -281,7 +282,7 @@ func test_the_auditorium_s_look() -> bool:
 			var mesh := part.multimesh.mesh
 			check(mesh.get_faces().size() / 3 <= MOST_TRIANGLES, "%s: within the hall's budget (%d triangles)" % [part.name, mesh.get_faces().size() / 3])
 	check(seats > 0 and seats <= AUDIENCE_MOST, "spectators in the boxes, within the budget: %d" % seats)
-	await _the_boxes(look, arena.layout, boxes)
+	_the_boxes(look, arena.layout, boxes)
 	var someone := Actor.new()
 	add_node(someone)
 	Events.enemy_hit.emit(someone, HitInfo.make(1.0, HitInfo.KIND_MELEE))

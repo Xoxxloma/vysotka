@@ -204,8 +204,12 @@ func test_the_holograms_cold_white_no_blue() -> bool:
 	check(tint.s <= 0.05, "a neutral white: saturation %.3f" % tint.s)
 	check(tint.b - tint.g <= 0.03, "no blue: %.3f over green" % (tint.b - tint.g))
 	check(QA.signal_of(tint) == &"", "no signal")
-	check(HoloPeople.ALPHA < 0.5, "half clear, dim")
-	check_eq(HoloPeople.material().get_shader_parameter(&"tint"), tint, "its material's")
+	check(HoloPeople.SKIN * tint.v < 1.0, "it lights nothing: no glow over white")
+	check(HoloPeople.CLOTH <= HoloPeople.SKIN * 0.5, "a light face over dark clothes")
+	for who: String in HoloAudience.PEOPLE:
+		var worn := HoloPeople.material(who)
+		check_eq(worn.get_shader_parameter(&"tint"), tint, "%s: the one white" % who)
+		check(worn.get_shader_parameter(&"picture") is Texture2D, "%s: his own picture under it" % who)
 	return true
 
 
@@ -216,10 +220,10 @@ func test_the_hall_claps_all_at_once() -> bool:
 	hall.seed = 5
 	add_node(hall)
 	await frames(1)
-	check_eq(hall.halls.size(), HoloAudience.PEOPLE.size(), "the three people")
+	check_eq(hall.halls.size(), HoloAudience.PEOPLE.size(), "all its people")
 	check(hall.taken > 15 and hall.taken < 30, "rows with holes: %d of 30" % hall.taken)
 	for each in hall.halls:
-		check(each.material_override == HoloPeople.material(), "%s: the holograms' white" % each.name)
+		check((each.material_override as ShaderMaterial).shader == HoloPeople.SHADER, "%s: the holograms' white" % each.name)
 		check(each.multimesh.instance_count > 0, "%s: seated" % each.name)
 	var still: Array[Mesh] = []
 	for each in hall.halls:
@@ -245,7 +249,7 @@ func test_the_toastmaster() -> bool:
 	if model == null:
 		return true
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-		check(mesh.material_override == HoloPeople.material(), "%s: the holograms' white" % mesh.name)
+		check((mesh.material_override as ShaderMaterial).shader == HoloPeople.SHADER, "%s: the holograms' white" % mesh.name)
 	var player: AnimationPlayer = toast.get(&"player")
 	check(player != null and player.is_playing() and player.current_animation.ends_with("toast_happy_idle"), "his idle")
 	check(toast.get(&"goblet") != null, "his goblet")

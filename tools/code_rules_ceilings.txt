@@ -1874,7 +1874,7 @@ static-state | game/art/granny_cat.gd | 1 | game-developer-3 | step 5
 static-state | game/art/held_things.gd | 2 | game-developer-3 | step 5
 static-state | game/art/hero_look.gd | 2 | game-developer-3 | step 1
 static-state | game/art/holo_ads.gd | 1 | game-developer-3 | step 4
-static-state | game/art/holo_people.gd | 2 | game-developer-3 | step 5
+static-state | game/art/holo_people.gd | 1 | game-developer-3 | step 5
 static-state | game/art/hologram.gd | 4 | game-developer-3 | step 4
 static-state | game/art/neighbour_look.gd | 1 | game-developer-3 | step 1
 static-state | game/art/neon_look.gd | 1 | game-developer-3 | step 5
