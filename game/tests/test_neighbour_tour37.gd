@@ -128,7 +128,7 @@ func test_the_first_lap_his_talk_whatever_the_save_the_next_greetings() -> bool:
 	var want: Array[String] = []
 	for k in ResidentEvents.def(ResidentEvents.MOONSHINE).talk.size():
 		want.append(_text(ResidentEvents.MOONSHINE, "TALK_%d" % (k + 1)))
-	want.append(_text(ResidentEvents.MOONSHINE, "LINE_2"))
+	want.append(_text(ResidentEvents.MOONSHINE, "LINE_2_MAX"))
 	check_eq(await _opening(), want, "lap 1: his meeting talk whatever his save's mark, then his deal")
 	_director.services.f1.start_tour(2, 1)
 	await physics_frames(4)
@@ -144,7 +144,7 @@ func test_the_first_lap_his_talk_whatever_the_save_the_next_greetings() -> bool:
 	check_eq(lines.size(), 2, "lap 2: a greeting and his deal: %s" % [lines])
 	if lines.size() == 2:
 		check(greets.has(lines[0]), "lap 2: a greeting of his: «%s»" % lines[0])
-		check_eq(lines[1], _text(ResidentEvents.MOONSHINE, "LINE_2"), "lap 2: then his deal")
+		check_eq(lines[1], _text(ResidentEvents.MOONSHINE, "LINE_2_MAX"), "lap 2: then his deal")
 	return true
 
 
