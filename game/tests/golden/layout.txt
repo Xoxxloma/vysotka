@@ -3570,9 +3570,10 @@ t4_pillar_hall_v2/m/s1 obstacle 17 [(-9.510,-0.510) (0.410,0.420)] kit:palace_bu
 t4_pillar_hall_v2/m/s1 obstacle 18 [(-9.100,-0.760) (2.000,0.920)] kit:palace_display_case break=cover
 t4_pillar_hall_v2/m/s1 obstacle 19 [(-7.100,-0.760) (2.000,0.920)] kit:palace_display_case break=cover
 t4_pillar_hall_v2/m/s1 obstacle 20 [(-5.100,-0.510) (0.410,0.420)] kit:palace_bust_pedestal break=cover
-t4_pillar_hall_v2/m/s1 obstacle 21 [(13.230,6.950) (0.770,2.000)] kit:palace_sofa break=cover
-t4_pillar_hall_v2/m/s1 obstacle 22 [(13.680,-0.380) (0.320,1.260)] kit:palace_console_table break=small
-t4_pillar_hall_v2/m/s1 obstacle 23 [(13.500,0.880) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_pillar_hall_v2/m/s1 obstacle 21 [(13.560,6.350) (0.440,1.600)] kit:palace_banquette break=small
+t4_pillar_hall_v2/m/s1 obstacle 22 [(13.560,7.950) (0.440,1.600)] kit:palace_banquette break=small
+t4_pillar_hall_v2/m/s1 obstacle 23 [(13.680,-0.380) (0.320,1.260)] kit:palace_console_table break=small
+t4_pillar_hall_v2/m/s1 obstacle 24 [(13.500,0.880) (0.500,0.500)] kit:palace_floor_urn break=small
 t4_pillar_hall_v2/m/s1 panels=[(8.000,-10.000)] pipes=[(-14.000,3.000)] barrels=[(4.000,-7.000)] gas=[]
 t4_pillar_hall_v2/m/s1 shaft=[(-12.000,-10.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t4_pillar_hall_v2/m/s1 spare_junk=[] taken_tube=-1
@@ -3635,9 +3636,10 @@ t4_pillar_hall_v2/n/s1 obstacle 17 [(4.690,-0.510) (0.410,0.420)] kit:palace_bus
 t4_pillar_hall_v2/n/s1 obstacle 18 [(5.100,-0.760) (2.000,0.920)] kit:palace_display_case break=cover
 t4_pillar_hall_v2/n/s1 obstacle 19 [(7.100,-0.760) (2.000,0.920)] kit:palace_display_case break=cover
 t4_pillar_hall_v2/n/s1 obstacle 20 [(9.100,-0.510) (0.410,0.420)] kit:palace_bust_pedestal break=cover
-t4_pillar_hall_v2/n/s1 obstacle 21 [(-14.000,6.950) (0.770,2.000)] kit:palace_sofa break=cover
-t4_pillar_hall_v2/n/s1 obstacle 22 [(-14.000,-0.380) (0.320,1.260)] kit:palace_console_table break=small
-t4_pillar_hall_v2/n/s1 obstacle 23 [(-14.000,0.880) (0.500,0.500)] kit:palace_floor_urn break=small
+t4_pillar_hall_v2/n/s1 obstacle 21 [(-14.000,6.350) (0.440,1.600)] kit:palace_banquette break=small
+t4_pillar_hall_v2/n/s1 obstacle 22 [(-14.000,7.950) (0.440,1.600)] kit:palace_banquette break=small
+t4_pillar_hall_v2/n/s1 obstacle 23 [(-14.000,-0.380) (0.320,1.260)] kit:palace_console_table break=small
+t4_pillar_hall_v2/n/s1 obstacle 24 [(-14.000,0.880) (0.500,0.500)] kit:palace_floor_urn break=small
 t4_pillar_hall_v2/n/s1 panels=[(-8.000,-10.000)] pipes=[(14.000,3.000)] barrels=[(-4.000,-7.000)] gas=[]
 t4_pillar_hall_v2/n/s1 shaft=[(9.000,-10.000) (3.000,3.000)] pit= hatches=[] drops=[]
 t4_pillar_hall_v2/n/s1 spare_junk=[] taken_tube=-1

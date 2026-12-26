@@ -3,6 +3,9 @@
 ## wall to wall with no carpet (no burgundy on the fighting floor). No class_name: preload it.
 extends RefCounted
 
+const FAR_WINDOWS := preload("res://rooms/far_windows.gd")
+## The highest thing that may stand under a window (a bust on its pedestal: its glass starts at 0.83, ClassicHall).
+const UNDER_WINDOW := 1.2
 ## tier4.md §1.0, §3 № 10: its ways on - a double door of dark wood in its casing, wide and high over the doorway cut
 ## through the wall (Door.WIDTH x HEIGHT), its depth off the wall. A resident's room has it for its way in too (§8яр.1).
 const DOOR := "palace_door"
@@ -79,8 +82,13 @@ static func redress(layout: RoomLayout) -> void:
 	layout.neon = false
 	layout.spare_junk = [] as Array[Dictionary]
 	_things(layout)
-	Workshops.windows(layout)
 	layout.decor.append({"kind": "wainscot"})
+
+
+## A dressed form's windows: its own ones and the far wall's, none behind a thing over UNDER_WINDOW.
+static func windows(layout: RoomLayout) -> void:
+	FAR_WINDOWS.keep_clear(layout, UNDER_WINDOW)
+	FAR_WINDOWS.lay(layout, UNDER_WINDOW)
 
 
 ## True when `layout` is a place of tier 4 on a form of tier 1's (not a room of its own).
@@ -124,10 +132,7 @@ static func _things(layout: RoomLayout) -> void:
 			if row.is_empty():
 				continue
 			var first: Array = row.pop_front()
-			var block := Kit.block_of(String(first[0]))
-			if posmod(roundi(float(first[2]) / 90.0), 2) == 1:
-				block = Vector2(block.y, block.x)
-			layout.obstacles[index] = Rect2(first[1] - block * 0.5, block)
+			layout.obstacles[index] = _block(String(first[0]), first[1], first[2])
 			layout.obstacle_kinds[index] = StringName(PropScale.KIT_PREFIX + String(first[0]))
 			layout.obstacle_yaws[index] = float(first[2])
 			layout.obstacle_breaks[index] = Kit.break_class_of(String(first[0]))
@@ -138,8 +143,8 @@ static func _things(layout: RoomLayout) -> void:
 
 
 ## A form's places each a row of FILL (at a wall) or FILL_MIDDLE: of the rows that fit,
-## the ones near the longest (FULL of it) - one of them by `seed`; the places then none
-## (no assemblies here).
+## the ones near the longest (FULL of it) - one of them by `seed`, none with a tall thing (UNDER_WINDOW) before a
+## form's own window while another fits; the places then none (no assemblies here).
 static func fill_places(layout: RoomLayout, seed: int) -> void:
 	var kits: Array = []
 	for index in layout.places.size():
@@ -152,12 +157,29 @@ static func fill_places(layout: RoomLayout, seed: int) -> void:
 			var row := _row(layout, names, rect, wall)
 			if not row.is_empty():
 				rows.append([row, _length(names)])
-				longest = maxf(longest, _length(names))
+		var clear := rows.filter(func(row: Array) -> bool: return not _shuts_window(layout, row[0]))
+		rows = clear if not clear.is_empty() else rows
+		for row: Array in rows:
+			longest = maxf(longest, row[1])
 		rows = rows.filter(func(row: Array) -> bool: return float(row[1]) >= longest * FULL)
 		if not rows.is_empty():
 			kits.append_array(rows[absi(hash([seed, index])) % rows.size()][0])
 	PlaceKit.add_kits(layout, kits)
 	layout.places = [] as Array[Dictionary]
+
+
+## True when a tall thing of `row` (_row) stands before a window of `layout`.
+static func _shuts_window(layout: RoomLayout, row: Array) -> bool:
+	return row.any(func(kit: Array) -> bool: return Kit.high_of(String(kit[0])) > UNDER_WINDOW \
+			and FAR_WINDOWS.before_window(layout, _block(String(kit[0]), kit[1], kit[2])))
+
+
+## The rect of kit `kit_name` at `at` turned `yaw`.
+static func _block(kit_name: String, at: Vector2, yaw: float) -> Rect2:
+	var block := Kit.block_of(kit_name)
+	if posmod(roundi(yaw / 90.0), 2) == 1:
+		block = Vector2(block.y, block.x)
+	return Rect2(at - block * 0.5, block)
 
 
 static func _length(names: Array) -> float:

@@ -84,7 +84,8 @@ const CONTACT_ALPHA := 0.55
 
 static var _scenes: Dictionary[String, PackedScene] = {}
 static var _contact_material: StandardMaterial3D
-static var _blocks: Dictionary[String, Vector2] = {}
+## Each kit's block with the height of its things between: x, high, z.
+static var _sizes: Dictionary[String, Vector3] = {}
 static var _classes: Dictionary[String, StringName] = {}
 
 
@@ -214,7 +215,7 @@ static func scene_of(name: String) -> PackedScene:
 		var scene: PackedScene = _scenes[name]
 		if scene != null:
 			var kit := scene.instantiate() as Kit
-			_blocks[name] = kit.block
+			_sizes[name] = Vector3(kit.block.x, _top_of(kit), kit.block.y)
 			_classes[name] = kit.break_class
 			kit.free()
 	return _scenes[name]
@@ -223,7 +224,23 @@ static func scene_of(name: String) -> PackedScene:
 ## The obstacle of kit `name` (x by z, the kit unturned); ZERO without one.
 static func block_of(name: String) -> Vector2:
 	scene_of(name)
-	return _blocks.get(name, Vector2.ZERO)
+	var size: Vector3 = _sizes.get(name, Vector3.ZERO)
+	return Vector2(size.x, size.z)
+
+
+## How high kit `name` stands over the floor (its props' own size); ZERO without one.
+static func high_of(name: String) -> float:
+	scene_of(name)
+	return _sizes.get(name, Vector3.ZERO).y
+
+
+static func _top_of(kit: Kit) -> float:
+	var top := 0.0
+	for node in kit.find_children("*", "Node3D", true, false):
+		var item := node as KitItem
+		if item != null:
+			top = maxf(top, item.position.y + item.size.y)
+	return top
 
 
 static func break_class_of(name: String) -> StringName:

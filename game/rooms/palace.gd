@@ -30,4 +30,6 @@ static func dress(layout: RoomLayout, form: StringName, _picks: AssemblyPicks, s
 		DOOR_SPREAD.spread_doors(layout, spread)
 	if on_form:
 		DRESS.fill_places(layout, seed)
+		# Last: a window stands where the doors and the tall things left its wall free.
+		DRESS.windows(layout)
 	layout.mounts = RoomMounts.of(layout)
