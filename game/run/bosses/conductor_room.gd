@@ -31,8 +31,12 @@ func on_spawned(boss: Actor) -> void:
 	_him = conductor
 	conductor.greeting = port.greeting()
 	conductor.music = music
-	conductor.duel.remembered = remembered()
-	conductor.score.remembered = remembered()
+	# Each part of the fight is told a blow of its own only: the podium has no pair of batons for one of the floor.
+	var kept := remembered()
+	if Conductor.SCORE.PAIR_OF.has(kept):
+		conductor.score.remembered = kept
+	else:
+		conductor.duel.remembered = kept
 	conductor.duel.recalled.connect(tell_experience)
 	conductor.score.recalled.connect(tell_experience)
 	port.watch_scrap(conductor)
