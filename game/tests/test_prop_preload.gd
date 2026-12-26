@@ -135,7 +135,7 @@ func test_each_level_asks_for_its_own_art() -> bool:
 		var paths := PropPreload.paths_for(level)
 		check_eq(paths.has(LATHE), level == 2, "the workshops' lathe on level %d" % level)
 		check(paths.has(BARREL), "a barrel, every level's, on level %d" % level)
-		check(paths.has(MusicVariants.DIR % Tiers.def(level).music), "the music of level %d's fights" % level)
+		check(paths.has(MusicVariants.path_of(Tiers.def(level).music)), "the music of level %d's fights" % level)
 		for path in paths:
 			of_all[path] = true
 	check(PropPreload.paths_for(1).has(CREEP) and not PropPreload.paths_for(4).has(CREEP), "the creep below, not in the palace")

@@ -338,8 +338,9 @@ def main() -> int:
             for sound, kind, disputed, count, measured, old_db, new_db, flag, _target in out:
                 sheet.write("%s,%s,%d,%d,%.1f,%.1f,%.1f,%.1f,%.1f,%s\n" % (
                     sound, kind, disputed, count, measured, old_db, measured + old_db, new_db, measured + new_db, flag))
-    music = {path.stem: integrated(path) for path in sorted((audio / "music").glob("*.mp3"))}
-    music_loud = {path.stem: float(np.percentile(short_blocks(path), 90)) for path in sorted((audio / "music").glob("*.mp3"))}
+    tracks = sorted(path for path in (audio / "music").iterdir() if path.suffix in (".mp3", ".ogg"))
+    music = {path.stem: integrated(path) for path in tracks}
+    music_loud = {path.stem: float(np.percentile(short_blocks(path), 90)) for path in tracks}
     for name, value in music.items():
         levelled = max(value, music_loud[name] - MUSIC_CREST_MAX)
         print("music %-22s %6.1f  loud tenth (100 ms) %6.1f%s" % (
@@ -353,7 +354,7 @@ def main() -> int:
             print("cue %-24s loudest 100 ms %6.1f" % (cue, cue_peak[cue]))
     cue_band = {}
     cues = [banded(f).max(axis=1) for cue, folder in CUES.items() for f in sorted((audio / "sfx" / folder).glob("%s_0[1-6].wav" % cue))]
-    for path in sorted((audio / "music").glob("*.mp3")) if cues else []:
+    for path in tracks if cues else []:
         loud = np.percentile(banded(path), 90, axis=1)
         cue_band[path.stem] = min(float((10.0 * np.log10(cue / np.maximum(loud, 1e-12))).max()) for cue in cues)
         print("music %-22s hurt's own band over its loud tenth, both as filed: %5.1f" % (path.stem, cue_band[path.stem]))

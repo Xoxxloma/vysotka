@@ -29,6 +29,9 @@ const WALTZ_BARS := 136
 const WALTZ_FROM_BAR := 12
 ## No hole at its seam: every 20 ms within this of the two seconds around it (dB).
 const HOLE_DB := 12.0
+## His last stage moves the waltz on in a frame of the fight: no longer than this (ms), the best of so many tries.
+const MOVE_MS := 10.0
+const MOVE_TRIES := 5
 ## A track so far under itself is out (dB).
 const QUIET_DB := 16.0
 
@@ -61,6 +64,13 @@ func _tracks() -> Array[StringName]:
 	return out
 
 
+## Its import's loop: an MP3's or an OGG's.
+func _is_looped(stream: AudioStream) -> bool:
+	if stream is AudioStreamOggVorbis:
+		return (stream as AudioStreamOggVorbis).loop
+	return stream is AudioStreamMP3 and (stream as AudioStreamMP3).loop
+
+
 func test_every_track_is_there_looped_measured_and_under_hurt() -> bool:
 	var lufs: Dictionary[StringName, float] = SfxPlayer.LEVEL_TABLE.MUSIC_LUFS
 	var loud: Dictionary[StringName, float] = SfxPlayer.LEVEL_TABLE.MUSIC_LOUD
@@ -70,9 +80,9 @@ func test_every_track_is_there_looped_measured_and_under_hurt() -> bool:
 	var hurt := cues[&"hurt"] + audio.files.heard_db(&"hurt")
 	var margins: PackedStringArray = []
 	for id: StringName in _tracks():
-		check(MusicDirector.is_there(id), "§13.11 `%s`: its MP3" % id)
-		var stream := load(MusicDirector.DIR % id) as AudioStreamMP3
-		check(stream != null and stream.loop, "`%s` looped (its import)" % id)
+		check(MusicDirector.is_there(id), "§13.11 `%s`: its file" % id)
+		var stream := load(MusicVariants.path_of(id)) as AudioStream
+		check(_is_looped(stream), "`%s` looped (its import)" % id)
 		check(lufs.has(id) and loud.has(id), "`%s` measured (tools/audio/levels.py --write)" % id)
 		if not lufs.has(id) or not loud.has(id):
 			continue
@@ -107,7 +117,7 @@ func test_hurt_stands_out_of_every_track_by_its_own_band() -> bool:
 func test_a_quiet_beginning_plays_once() -> bool:
 	var rate := AudioServer.get_mix_rate()
 	for id: StringName in QUIET_STARTS:
-		var stream := load(MusicDirector.DIR % id) as AudioStreamMP3
+		var stream := load(MusicVariants.path_of(id)) as AudioStreamMP3
 		var turn := MusicDirector.turn_of(stream)
 		var length := MusicDirector.round_of(stream)
 		check_near(turn, QUIET_STARTS[id], "§13.11 `%s` goes on from its fight's part" % id, 0.001)
@@ -131,7 +141,7 @@ func test_a_quiet_beginning_plays_once() -> bool:
 ## Each of tier 4's fight tracks goes out before its end: the loop begins it anew out of silence.
 func test_tier_4_s_loops_begin_out_of_silence() -> bool:
 	for id: StringName in [OVERTURE, ARIA, CROWD]:
-		var stream := (load(MusicDirector.DIR % id) as AudioStreamMP3).duplicate() as AudioStreamMP3
+		var stream := (load(MusicVariants.path_of(id)) as AudioStreamMP3).duplicate() as AudioStreamMP3
 		stream.loop = false
 		var playback := stream.instantiate_playback()
 		playback.start(stream.get_length() - 0.1)
@@ -150,7 +160,7 @@ func test_a_fight_s_track_goes_round_with_no_hole() -> bool:
 	for id: StringName in MusicDirector.all_tracks():
 		if id in [OVERTURE, ARIA, CROWD, MusicDirector.MENU, MusicDirector.SHELTER, MusicDirector.INTRO]:
 			continue
-		var stream := load(MusicDirector.DIR % id) as AudioStreamMP3
+		var stream := load(MusicVariants.path_of(id)) as AudioStream
 		var playback := stream.instantiate_playback()
 		playback.start(MusicDirector.round_of(stream) - 10.0)
 		var heard := playback.mix_audio(1.0, int(14.0 * rate))
@@ -170,10 +180,10 @@ func test_a_fight_s_track_goes_round_with_no_hole() -> bool:
 
 ## The waltz has no end to hear: from its last bar on to a bar within it, on the beat, with no silence and no click.
 func test_the_waltz_goes_round_with_no_seam() -> bool:
-	var stream := load(MusicDirector.DIR % WALTZ) as AudioStreamMP3
-	var length := stream.get_length()
+	var stream := load(MusicVariants.path_of(WALTZ)) as AudioStreamOggVorbis
+	var length := MusicDirector.round_of(stream)
 	check_near(length, WALTZ_BARS * WALTZ_BAR, "§13.11 the waltz: 136 bars", 0.005)
-	check_near(stream.loop_offset, WALTZ_FROM_BAR * WALTZ_BAR, "it goes on from bar 12", 0.005)
+	check_near(MusicDirector.turn_of(stream), WALTZ_FROM_BAR * WALTZ_BAR, "it goes on from bar 12", 0.005)
 	var rate := AudioServer.get_mix_rate()
 	var playback := stream.instantiate_playback()
 	playback.start(length - 1.0)
@@ -199,6 +209,31 @@ func test_the_waltz_goes_round_with_no_seam() -> bool:
 		else:
 			elsewhere = maxf(elsewhere, step)
 	check(at_seam <= elsewhere, "no click: the largest step at the seam %.3f, elsewhere %.3f" % [at_seam, elsewhere])
+	return true
+
+
+## The last stage moves the waltz to its second part in the middle of the fight: the frame does not wait for it.
+func test_the_waltz_is_moved_at_once() -> bool:
+	var playback := (load(MusicVariants.path_of(WALTZ)) as AudioStream).instantiate_playback()
+	var at := Tuning.f(&"conductor/music_finale_at", Conductor.TUNING[&"conductor/music_finale_at"])
+	playback.start(0.0)
+	var best := INF
+	for _try: int in MOVE_TRIES:
+		playback.seek(0.0)
+		var from := Time.get_ticks_usec()
+		playback.seek(at)
+		best = minf(best, (Time.get_ticks_usec() - from) / 1000.0)
+	check_near(playback.get_playback_position(), at, "control: moved", 0.1)
+	check(best < MOVE_MS, "to %.0f s in %.1f ms" % [at, best])
+	return true
+
+
+## A track saved as an OGG turns back at its import's whole bars as an MP3 does.
+func test_an_ogg_turns_at_its_bars_too() -> bool:
+	var stream := (load(MusicVariants.path_of(WALTZ)) as AudioStreamOggVorbis).duplicate() as AudioStreamOggVorbis
+	stream.bpm = 174.0
+	stream.beat_count = 300
+	check_near(MusicDirector.round_of(stream), 100 * WALTZ_BAR, "a hundred bars", 0.001)
 	return true
 
 

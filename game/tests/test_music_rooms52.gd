@@ -91,7 +91,7 @@ func test_the_knob_is_on_and_at_0_every_fight_begins_the_track_anew() -> bool:
 
 ## The seconds `id` goes round in.
 func _round(id: StringName) -> float:
-	return MusicDirector.round_of(load(MusicDirector.DIR % id) as AudioStream)
+	return MusicDirector.round_of(load(MusicVariants.path_of(id)) as AudioStream)
 
 
 func test_a_fight_goes_on_from_where_the_track_stopped() -> bool:

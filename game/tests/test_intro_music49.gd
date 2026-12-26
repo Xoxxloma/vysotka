@@ -49,7 +49,7 @@ func _until(done: Callable, most: float) -> bool:
 func test_the_track_is_the_prologue_s_own_once_as_loud_as_the_menu_s() -> bool:
 	check(MusicDirector.is_there(MusicDirector.INTRO), "49 intro_theme.mp3 in the game")
 	check_eq(MusicDirector.COMIC_TRACKS.get(StoryDirector.INTRO_ID, &""), MusicDirector.INTRO, "the prologue's comic's own")
-	var stream := load(MusicDirector.DIR % MusicDirector.INTRO) as AudioStreamMP3
+	var stream := load(MusicVariants.path_of(MusicDirector.INTRO)) as AudioStreamMP3
 	check(stream != null and not stream.loop, "once, not looped")
 	if stream != null:
 		check_near(stream.get_length(), LENGTH, "121.5 s", 0.1)

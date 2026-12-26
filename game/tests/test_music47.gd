@@ -28,7 +28,7 @@ func test_the_tracks_are_there_looped_on_the_music_bus() -> bool:
 	var made: Array[StringName] = [MusicDirector.MENU, MusicDirector.SHELTER, &"tier1_fight", &"tier2_fight"]
 	for id: StringName in _named():
 		check(MusicDirector.is_there(id) or not made.has(id), "§13.11 `%s`: its MP3 (the author's pick)" % id)
-		var stream := load(MusicDirector.DIR % id) as AudioStreamMP3 if MusicDirector.is_there(id) else null
+		var stream := load(MusicVariants.path_of(id)) as AudioStreamMP3 if MusicDirector.is_there(id) else null
 		if stream != null:
 			# A comic's own is cut to its panels, once (test_intro_music49).
 			var once := MusicDirector.COMIC_TRACKS.values().has(id)

@@ -81,7 +81,7 @@ func test_tier_3_s_tracks_and_the_bosses_themes_are_there_looped_and_at_the_figh
 		check(MusicDirector.is_there(id), "§13.11 (76.2) `%s`: its MP3" % id)
 		if not MusicDirector.is_there(id):
 			continue
-		var stream := load(MusicDirector.DIR % id) as AudioStreamMP3
+		var stream := load(MusicVariants.path_of(id)) as AudioStreamMP3
 		check(stream != null, "`%s` reads as an MP3 stream" % id)
 		if stream == null:
 			continue

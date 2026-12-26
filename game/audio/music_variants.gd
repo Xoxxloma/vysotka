@@ -35,8 +35,9 @@ const OTHER := 2
 const FALLBACK := &"tier2_fight"
 ## Its own stream of the run's seed (RunState.rng's are by the room: this one is the tier's).
 const STREAM := 5201
-## Every track's file (MusicDirector plays them from it).
-const DIR := "res://audio/music/%s.mp3"
+## Where a track's file lies (path_of): an MP3 as the generator gives it, an OGG for a track its fight moves about in
+## (MusicLead.seek): an MP3 decodes all that is before the place it is moved to, and the frame waits for it.
+const FILES: Array[String] = ["res://audio/music/%s.mp3", "res://audio/music/%s.ogg"]
 
 ## This launch's memory: the kind picked last in a SHARED set, and the last one of each set that remembers.
 static var _last: int = -1
@@ -49,9 +50,17 @@ static var _sets_cache: Dictionary[int, MusicSet] = {}
 static var _given_registry: Dictionary[int, MusicSet] = {}
 
 
+## `id`'s file; "" none.
+static func path_of(id: StringName) -> String:
+	for file: String in FILES:
+		if ResourceLoader.exists(file % id):
+			return file % id
+	return ""
+
+
 ## `id`'s file is there (and `id` not among `missing`).
 static func is_there(id: StringName) -> bool:
-	return not missing.has(id) and ResourceLoader.exists(DIR % id)
+	return not missing.has(id) and path_of(id) != ""
 
 
 static func is_on() -> bool:

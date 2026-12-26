@@ -64,7 +64,7 @@ func test_the_new_tracks_are_there_looped_and_at_the_fight_s_loudness() -> bool:
 		check(MusicDirector.is_there(id), "§13.11 (52) `%s`: its MP3" % id)
 		if not MusicDirector.is_there(id):
 			continue
-		var stream := load(MusicDirector.DIR % id) as AudioStreamMP3
+		var stream := load(MusicVariants.path_of(id)) as AudioStreamMP3
 		check(stream != null, "`%s` reads as an MP3 stream" % id)
 		if stream == null:
 			continue

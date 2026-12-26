@@ -1,11 +1,10 @@
-## §13.11: the game's music, game/audio/music/<id>.mp3 on the Music bus, not positional - the menu's theme, a fight's
+## §13.11: the game's music, game/audio/music/<id> (MusicVariants.FILES) on the Music bus, not positional - the menu's theme, a fight's
 ## track by tier, boss and room (MusicVariants' set of the level's TierDef.music, its boss's BossDef.track,
 ## MusicEntry), the shelter's calm, a comic's own track on its clock; each at its kind's loudness, dipped under the
 ## hero's hurt and in pause. One node for the whole run (ensure()).
 class_name MusicDirector
 extends Node
 
-const DIR := MusicVariants.DIR
 const MENU := &"menu_theme"
 const SHELTER := &"shelter_calm"
 ## The chief's (the procession; his room is no boss's).
@@ -256,16 +255,24 @@ static func is_there(id: StringName) -> bool:
 ## The second a track turns back at: its import's whole bars (`beat_count` at `bpm`), its dying tail left out; else
 ## the file's length. It goes on from turn_of(), its quiet beginning played once.
 static func round_of(stream: AudioStream) -> float:
-	var bars := stream as AudioStreamMP3
-	if bars != null and bars.beat_count > 0 and bars.bpm > 0.0:
-		return bars.beat_count * 60.0 / bars.bpm
-	return stream.get_length() if stream != null else 0.0
+	if stream == null:
+		return 0.0
+	var beats := 0
+	var bpm := 0.0
+	if stream is AudioStreamMP3:
+		beats = (stream as AudioStreamMP3).beat_count
+		bpm = (stream as AudioStreamMP3).bpm
+	elif stream is AudioStreamOggVorbis:
+		beats = (stream as AudioStreamOggVorbis).beat_count
+		bpm = (stream as AudioStreamOggVorbis).bpm
+	return beats * 60.0 / bpm if beats > 0 and bpm > 0.0 else stream.get_length()
 
 
 ## The second a track goes on from at each turn: its import's `loop_offset` (0 - from its start).
 static func turn_of(stream: AudioStream) -> float:
-	var track := stream as AudioStreamMP3
-	return track.loop_offset if track != null else 0.0
+	if stream is AudioStreamMP3:
+		return (stream as AudioStreamMP3).loop_offset
+	return (stream as AudioStreamOggVorbis).loop_offset if stream is AudioStreamOggVorbis else 0.0
 
 
 ## `id`'s place `real` seconds on - the player's own when it sounds, else
@@ -351,7 +358,7 @@ func _want(id: StringName, on: bool) -> void:
 		return
 	if not on or not is_there(id):
 		return
-	var stream := load(DIR % id) as AudioStream
+	var stream := load(MusicVariants.path_of(id)) as AudioStream
 	if stream == null:
 		return
 	var player := AudioStreamPlayer.new()

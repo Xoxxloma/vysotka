@@ -241,7 +241,7 @@ func test_psychosis_the_slider_and_a_missing_track() -> bool:
 func test_the_music_by_its_place() -> bool:
 	for id: StringName in [MusicDirector.MENU, MusicDirector.SHELTER, &"tier1_fight", &"tier2_fight", &"trio_boss", &"brigade_boss"]:
 		check(MusicDirector.is_there(id), "§13.11 (4214723a) %s is in the game" % id)
-		var stream := load(MusicDirector.DIR % id) as AudioStream if MusicDirector.is_there(id) else null
+		var stream := load(MusicVariants.path_of(id)) as AudioStream if MusicDirector.is_there(id) else null
 		check(stream != null and bool(stream.get(&"loop")), "§13.11 (4214723a) %s imported looped" % id)
 	var rows := [
 		["a neighbour's room out of a fight", false, Contracts.room({"type": Tiers.EVENT, "level": 1}), MusicDirector.SHELTER],

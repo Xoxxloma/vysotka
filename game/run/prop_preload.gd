@@ -114,7 +114,7 @@ static func paths_for(level: int) -> PackedStringArray:
 	var music := MusicVariants.set_of(level)
 	for track: StringName in music.plain + [music.crowd]:
 		if MusicVariants.is_there(track):
-			out.append(MusicVariants.DIR % track)
+			out.append(MusicVariants.path_of(track))
 	return out
 
 
