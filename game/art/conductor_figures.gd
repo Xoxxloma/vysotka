@@ -98,11 +98,11 @@ func advance(delta: float, pairs: int) -> void:
 		figure = _after(figure)
 
 
-## Its hands' rows now: [the wrist's place, the baton's way] of `index` (conductor_arms.gd's order); empty - hangs.
-func row_of(index: int) -> Array:
+## Its hands' rows now: [the wrist's place, the baton's way] of the hand `burning` - its number among those that burn,
+## whichever pairs are out; empty - hangs.
+func row_of(burning: int) -> Array:
 	var rows: Array = FIGURES[_pairs][figure] if _pairs > 0 else []
-	var burning := index - (FIGURES.size() - _pairs) * 2
-	if burning < 0 or rows.is_empty():
+	if rows.is_empty() or burning >= _pairs * 2:
 		return []
 	var row: Array = rows[burning] if rows.size() == _pairs * 2 else rows[floori(burning / 2.0)]
 	return [(row[0] as Vector3) * spread(), row[1]]

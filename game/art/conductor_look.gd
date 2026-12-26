@@ -1,7 +1,7 @@
 ## The Conductor (tier 4's boss, docs/tasks/115_conductor_fight.md) on his model: his body on the project's clips,
 ## his six arms and his back posed over them (conductor_arms.gd), the batons' lights (conductor_batons.gd), the
-## tailcoat's swing (conductor_coat.gd). The fight calls only: pose, strike, rest, set_conducting, set_pairs,
-## set_batons, flash, break_last. No class_name: preload("res://art/conductor_look.gd").
+## tailcoat's swing (conductor_coat.gd). The fight calls only: pose, strike, rest, conduct, set_conducting, set_pairs,
+## set_pair, set_batons, flash, break_last. No class_name: preload("res://art/conductor_look.gd").
 extends Tier4Look
 
 const ARMS := preload("res://art/conductor_arms.gd")
@@ -22,6 +22,14 @@ const KEEP_HUE := 0.8
 const FLATTEN := 0.35
 ## The one that breaks last: his own right hand's.
 const LAST := 3
+## His feet's stance under a pose (conductor_stance.gd); none said - he stands.
+const STANCES: Dictionary[Pose, String] = {
+	Pose.OPEN: STANCE.DROOP, Pose.UPBEAT: STANCE.CROUCH, Pose.STUCK: STANCE.CAUGHT,
+}
+## How a cadenza turns him while its blow lasts: the turns round and whether he goes back the same way.
+const SPINS: Dictionary[Pose, Vector2] = {
+	Pose.CADENZA: Vector2(1.0, 0.0), Pose.CADENZA_BACK: Vector2(1.0, 1.0), Pose.CADENZA_TWO: Vector2(0.5, 0.0),
+}
 ## His fall to his knees: the seconds of the death's clip.
 const KNEEL := Vector2(0.4, 1.7)
 ## He sinks no quicker than this, however short the snap.
@@ -34,6 +42,10 @@ var coat: SpringBoneSimulator3D
 var _spin_left: float = 0.0
 var _spin_sec: float = 1.0
 var _spin_way: float = 1.0
+var _spin: Vector2 = Vector2.ZERO
+## The place of the hall each pair shows (the world) and the seconds it still does.
+var _shown_at: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
+var _shown_left: Array[float] = [0.0, 0.0, 0.0]
 
 
 func _attack_path() -> String:
@@ -52,7 +64,7 @@ func _clip_path(part: String) -> String:
 func _extra_clips(to_model: Transform3D, to_skeleton: NodePath) -> Dictionary:
 	var clips := {}
 	for stance in STANCE.POSES:
-		clips[stance] = STANCE.clip_of(stance, skeleton, to_model.basis.orthonormalized(), to_skeleton)
+		clips[stance] = STANCE.clip_of(stance, skeleton, to_model, to_skeleton)
 	return clips
 
 
@@ -90,8 +102,8 @@ func _take_model(scene: Node3D) -> void:
 
 # --- the fight's calls -------------------------------------------------------------
 
-## The warning of `kind` begins, its blow in `seconds`. `side`: his hand (-1 left, +1 right) a wave is drawn
-## with, or the way a cadenza goes.
+## The warning of `kind` begins, its blow in `seconds`. `side`: his hand (-1 left, +1 right) a wave or a sweep is
+## drawn with, or the way a cadenza goes.
 func pose(kind: Pose, seconds: float, side: int = 0) -> void:
 	if arms == null:
 		return
@@ -102,25 +114,32 @@ func pose(kind: Pose, seconds: float, side: int = 0) -> void:
 		windup(seconds)
 	else:
 		stop_attack()
-	_stand(STANCE.DROOP if kind == Pose.OPEN else STANCE.STAND)
+	_stand(STANCES.get(kind, STANCE.STAND))
 
 
-## The blow of the pose shown, `seconds` long (a cadenza's whole round).
+## The blow of the pose shown, `seconds` long (a cadenza's: all its turning, there and back together).
 func strike(seconds: float = -1.0) -> void:
 	if arms == null:
 		return
 	arms.strike(seconds)
-	match arms.shown:
-		Pose.LUNGE:
-			super.strike(seconds)
-		Pose.CADENZA:
-			_spin_sec = maxf(seconds, 0.05)
-			_spin_left = _spin_sec
-			_spin_way = arms.side
+	if arms.shown == Pose.LUNGE:
+		super.strike(seconds)
+	elif SPINS.has(arms.shown):
+		_spin = SPINS[arms.shown]
+		_spin_sec = maxf(seconds, 0.05)
+		_spin_left = _spin_sec
+		_spin_way = arms.side
 
 
 func rest() -> void:
 	pose(Pose.IDLE, 0.0)
+
+
+## The batons of `pair` (0 the upper, 1 the middle, 2 the lower) show `place` (the world) for `seconds`, whatever pose
+## the others are in: he leads that section, or plays for it.
+func conduct(pair: int, place: Vector3, seconds: float) -> void:
+	_shown_at[pair] = place
+	_shown_left[pair] = seconds
 
 
 ## On his podium: his figures are the widest there.
@@ -139,6 +158,16 @@ func hear(lead: MusicLead, phase: int) -> void:
 ## `count` pairs burn (3..0): they go out from the top down.
 func set_pairs(count: int) -> void:
 	_burn((PAIRS - count) * 2)
+
+
+## One pair's lights (0 the upper, 1 the middle, 2 the lower): a section's own.
+func set_pair(pair: int, on: bool) -> void:
+	if arms == null:
+		return
+	var burning := arms.lit.duplicate()
+	burning[pair * 2] = on
+	burning[pair * 2 + 1] = on
+	_light(burning)
 
 
 ## `count` single batons burn (0..6), from the bottom up: the forte lights them one by one.
@@ -172,6 +201,10 @@ func _burn(first: int) -> void:
 	var burning: Array[bool] = []
 	for index in ARMS.COUNT:
 		burning.append(index >= first)
+	_light(burning)
+
+
+func _light(burning: Array[bool]) -> void:
 	if arms != null:
 		arms.lit = burning
 	if batons != null:
@@ -201,10 +234,26 @@ func _drive(delta: float) -> void:
 	if arms == null:
 		return
 	arms.figures.walking = _moving
+	_point(delta)
 	arms.advance(delta)
 	feet.striding = _moving and current_action().is_empty()
 	feet.advance(delta)
-	# A cadenza turns him once round: the arms stand in a wheel, wedge after wedge.
+	# A cadenza turns him round: the arms stand in a wheel, wedge after wedge.
 	if _spin_left > 0.0:
 		_spin_left = maxf(_spin_left - delta, 0.0)
-	model.rotation.y = PI + _spin_way * TAU * (1.0 - _spin_left / _spin_sec) if _spin_left > 0.0 else PI
+	model.rotation.y = PI + _spin_way * TAU * _spun(1.0 - _spin_left / _spin_sec) if _spin_left > 0.0 else PI
+
+
+## The turns made at `share` of the cadenza's time.
+func _spun(share: float) -> float:
+	return _spin.x * (1.0 - absf(1.0 - share * 2.0) if _spin.y > 0.0 else share)
+
+
+## The places his pairs show, as he stands now.
+func _point(delta: float) -> void:
+	for pair in PAIRS:
+		if _shown_left[pair] <= 0.0:
+			continue
+		_shown_left[pair] -= delta
+		var way := model.to_local(_shown_at[pair]) if _shown_left[pair] > 0.0 else Vector3.ZERO
+		arms.point_at(pair, way)

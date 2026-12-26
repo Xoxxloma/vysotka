@@ -335,6 +335,49 @@ static func pose_at(clip: Animation, skeleton: Skeleton3D, time: float) -> Dicti
 	return out
 
 
+## A clip of one still pose, looped: `poses` (pose_at's; empty - the rest) with some bones turned, each with all under
+## it. `turns`: a bone (Mixamo's short name) -> degrees ahead about his side to side axis, to his left about the
+## upright one, over to his left about the axis ahead (his file's, +X his left, +Z his front).
+static func still(skeleton: Skeleton3D, to_model: Transform3D, to_skeleton: NodePath, turns: Dictionary[String, Vector3], poses: Dictionary = {}) -> Animation:
+	var frame := to_model.basis.orthonormalized()
+	var clip := Animation.new()
+	clip.loop_mode = Animation.LOOP_LINEAR
+	var placed: Array[Basis] = []
+	for bone in skeleton.get_bone_count():
+		var parent := skeleton.get_bone_parent(bone)
+		var above := placed[parent] if parent >= 0 else Basis.IDENTITY
+		var own := skeleton.get_bone_rest(bone).basis.orthonormalized()
+		if not poses.is_empty():
+			var under := (poses[parent] as Transform3D).basis.orthonormalized() if parent >= 0 else Basis.IDENTITY
+			own = under.inverse() * (poses[bone] as Transform3D).basis.orthonormalized()
+		var degrees: Vector3 = turns.get(skeleton.get_bone_name(bone).trim_prefix(BONE_PREFIX), Vector3.ZERO)
+		var turned := Basis(Vector3.UP, deg_to_rad(degrees.y)) * Basis(Vector3.RIGHT, deg_to_rad(degrees.x)) * Basis(Vector3.FORWARD, deg_to_rad(degrees.z))
+		placed.append(frame.inverse() * turned * frame * above * own)
+		var path := NodePath("%s:%s" % [to_skeleton, skeleton.get_bone_name(bone)])
+		var track := clip.add_track(Animation.TYPE_ROTATION_3D)
+		clip.track_set_path(track, path)
+		clip.rotation_track_insert_key(track, 0.0, (above.inverse() * placed[bone]).get_rotation_quaternion())
+		if parent < 0 and not poses.is_empty():
+			var place := clip.add_track(Animation.TYPE_POSITION_3D)
+			clip.track_set_path(place, path)
+			clip.position_track_insert_key(place, 0.0, (poses[bone] as Transform3D).origin)
+	return clip
+
+
+## One loop of `length` seconds through `stills` (still()'s, all of one skeleton) and back to the first.
+static func rounds(stills: Array[Animation], length: float) -> Animation:
+	var clip := stills[0].duplicate() as Animation
+	clip.length = length
+	for track in clip.get_track_count():
+		if clip.track_get_type(track) != Animation.TYPE_ROTATION_3D:
+			continue
+		clip.track_set_interpolation_type(track, Animation.INTERPOLATION_CUBIC_ANGLE)
+		for index in range(1, stills.size() + 1):
+			var pose := stills[index % stills.size()]
+			clip.rotation_track_insert_key(track, length * index / stills.size(), pose.rotation_track_interpolate(track, 0.0))
+	return clip
+
+
 static func _retarget(source: Skeleton3D, source_to_model: Transform3D, clip: Animation, target: Skeleton3D, target_to_model: Transform3D, to_skeleton: NodePath) -> Animation:
 	var s_model := source_to_model.basis.get_rotation_quaternion()
 	var t_model := target_to_model.basis.get_rotation_quaternion()

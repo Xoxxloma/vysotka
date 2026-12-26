@@ -7,7 +7,10 @@ extends SkeletonModifier3D
 
 const FIGURES := preload("res://art/conductor_figures.gd")
 
-enum Pose { IDLE, LUNGE, CADENZA, FORTE, WAVE, FANFARE, TIMPANI, OPEN, BOW }
+enum Pose {
+	IDLE, LUNGE, CADENZA, FORTE, WAVE, FANFARE, TIMPANI, OPEN, BOW,
+	UPBEAT, SWEEP, CADENZA_BACK, CADENZA_TWO, STUCK,
+}
 
 const PAIRS: Array[String] = ["Upper", "Middle", "Lower"]
 const TOP := 0
@@ -49,7 +52,24 @@ const POSES: Dictionary[Pose, Array] = {
 		[Vector3(0.62, 0.0, -0.1), Vector3(0.95, 0.1, 0.0)],
 		[Vector3(0.5, -0.12, -0.16), Vector3(0.8, 0.1, -0.5)],
 		[Vector3(0.5, -0.3, -0.4), Vector3(0.7, -0.1, -0.7)]],
+	# Wings over a crouched body, thrown up for the leap.
+	Pose.UPBEAT: [
+		[Vector3(0.44, 0.6, -0.16), Vector3(0.4, 0.9, -0.3)],
+		[Vector3(0.6, 0.3, -0.2), Vector3(0.85, 0.55, -0.35)],
+		[Vector3(0.62, -0.08, -0.36), Vector3(0.9, 0.1, -0.55)]],
+	# The four ahead and the two behind him: two wedges, opposite.
+	Pose.CADENZA_TWO: [
+		[Vector3(0.22, 0.2, 0.42), Vector3(0.1, 0.45, 0.9)],
+		[Vector3(0.34, -0.1, 0.42), Vector3(0.3, 0.0, 0.95)],
+		[Vector3(0.36, 0.0, -0.5), Vector3(0.25, 0.35, -0.9)]],
+	# All six into the hoop he is caught in, the lower ones braced on the floor.
+	Pose.STUCK: [
+		[Vector3(0.24, -0.16, 0.6), Vector3(0.1, -0.65, 0.75)],
+		[Vector3(0.2, -0.36, 0.62), Vector3(-0.12, -0.7, 0.7)],
+		[Vector3(0.56, -0.5, 0.16), Vector3(0.5, -0.85, 0.15)]],
 }
+## The poses whose arms are another's: only the turning of his body tells them apart.
+const AS: Dictionary[Pose, Pose] = {Pose.CADENZA_BACK: Pose.CADENZA}
 ## Where the arms fly at the blow; none said - the pose stays.
 const BLOWS: Dictionary[Pose, Array] = {
 	Pose.LUNGE: [
@@ -72,6 +92,14 @@ const BLOWS: Dictionary[Pose, Array] = {
 		[Vector3(0.6, 0.12, -0.14), Vector3(0.85, 0.5, -0.1)],
 		[Vector3(0.44, -0.28, 0.1), Vector3(0.8, -0.4, 0.4)],
 		[Vector3(0.22, -0.5, 0.3), Vector3(0.05, -0.8, 0.6)]],
+	Pose.UPBEAT: [
+		[Vector3(0.5, -0.3, 0.42), Vector3(0.6, -0.65, 0.5)],
+		[Vector3(0.32, -0.42, 0.46), Vector3(0.2, -0.8, 0.6)],
+		[Vector3(0.62, -0.42, -0.12), Vector3(0.85, -0.55, -0.1)]],
+	Pose.CADENZA_TWO: [
+		[Vector3(0.2, -0.06, 0.6), Vector3(0.1, -0.12, 1.0)],
+		[Vector3(0.32, -0.1, 0.86), Vector3(0.1, -0.15, 1.0)],
+		[Vector3(0.34, -0.06, -0.7), Vector3(0.12, 0.0, -1.0)]],
 }
 ## The three arms of the side a wave is drawn on, and where they sweep.
 const DRAWN: Array = [
@@ -82,6 +110,34 @@ const SWEPT: Array = [
 	[Vector3(0.14, 0.14, 0.46), Vector3(-0.5, 0.1, 0.8)],
 	[Vector3(0.04, -0.08, 0.46), Vector3(-0.6, 0.0, 0.7)],
 	[Vector3(0.2, -0.24, 0.4), Vector3(-0.5, -0.1, 0.8)]]
+## The sweep: the three arms of its side drawn far out behind it, the other three across his chest to the same side;
+## at the blow all six go through the front and out to the other side.
+const SWEEP_DRAWN: Array = [
+	[Vector3(0.62, 0.24, -0.26), Vector3(0.8, 0.45, -0.45)],
+	[Vector3(0.6, 0.02, -0.06), Vector3(0.95, 0.15, -0.25)],
+	[Vector3(0.62, -0.16, -0.34), Vector3(0.85, -0.15, -0.5)]]
+const SWEEP_ACROSS: Array = [
+	[Vector3(-0.1, 0.26, 0.36), Vector3(-0.9, 0.35, 0.2)],
+	[Vector3(-0.06, 0.0, 0.42), Vector3(-0.95, 0.1, 0.25)],
+	[Vector3(0.06, -0.24, 0.36), Vector3(-0.9, -0.1, 0.35)]]
+const SWEEP_THROUGH: Array = [
+	[Vector3(-0.02, 0.1, 0.5), Vector3(-0.75, 0.0, 0.65)],
+	[Vector3(-0.06, -0.08, 0.5), Vector3(-0.85, -0.05, 0.5)],
+	[Vector3(0.1, -0.24, 0.44), Vector3(-0.7, -0.1, 0.7)]]
+const SWEEP_OUT: Array = [
+	[Vector3(0.6, 0.14, 0.12), Vector3(0.95, 0.05, 0.25)],
+	[Vector3(0.56, -0.06, 0.26), Vector3(0.9, -0.05, 0.45)],
+	[Vector3(0.62, -0.24, 0.02), Vector3(0.97, -0.15, 0.1)]]
+## A pair that shows a place of the hall (point_at): both hands stretched to it from their own sides, the one on the
+## far side before his chest; to a place behind him - over his shoulders.
+const POINT_FAR := 0.52
+const POINT_ASIDE := 0.13
+const POINT_ACROSS := Vector3(0.24, 0.06, 0.4)
+const POINT_BEHIND := Vector3(0.42, 0.34, -0.3)
+const POINT_LIFT := 0.16
+const POINT_SEC := 0.28
+## A place gone round him by less than this (degrees) is the same one: a hand is not sent again every frame he turns.
+const POINT_SLACK := 8.0
 ## His right hand on his heart as he bows.
 const HEART: Array = [Vector3(-0.04, -0.14, 0.25), Vector3(-0.9, 0.35, 0.1)]
 ## The one point (from his chest) all six batons look at in the lunge, drawn back and thrown.
@@ -92,8 +148,15 @@ const LEANS: Dictionary[Pose, Vector2] = {
 	Pose.LUNGE: Vector2(0.0, 10.0), Pose.CADENZA: Vector2(12.0, 56.0), Pose.FORTE: Vector2(-10.0, 24.0),
 	Pose.WAVE: Vector2(0.0, 8.0), Pose.FANFARE: Vector2(-6.0, 16.0), Pose.TIMPANI: Vector2(-10.0, 30.0),
 	Pose.OPEN: Vector2(26.0, 26.0), Pose.BOW: Vector2(62.0, 62.0),
+	Pose.UPBEAT: Vector2(-10.0, 36.0), Pose.SWEEP: Vector2(6.0, 14.0), Pose.CADENZA_BACK: Vector2(12.0, 56.0),
+	Pose.CADENZA_TWO: Vector2(4.0, 10.0), Pose.STUCK: Vector2(48.0, 48.0),
 }
-const WAVE_TURN := Vector2(34.0, -28.0)
+## The poses that turn his back to the blow's side: drawn, at the blow (degrees).
+const TURNS: Dictionary[Pose, Vector2] = {Pose.WAVE: Vector2(34.0, -28.0), Pose.SWEEP: Vector2(46.0, -40.0)}
+## Caught, he tugs: this often, this long (s), his back going up by so much (degrees), his hands staying where they are.
+const TUG_EVERY := 0.7
+const TUG_SEC := 0.3
+const TUG := 26.0
 ## The share of the lean his head gives back (he looks at the hero over a bent back, not in a bow or a stupor).
 const HEAD_BACK := 0.6
 const BACK_BONES: Array[String] = ["Spine", "Spine1", "Spine2"]
@@ -103,7 +166,7 @@ const EASE_BLOW := 30.0
 ## A hand flows into a pose in this share of its warning and in no longer than so many seconds: the rest of the
 ## warning it stands. Into a fall, an end or a hanging hand - quicker.
 const FLOW_SHARE := 0.6
-const FLOW_SEC := 0.45
+const FLOW_SEC := 0.42
 const DROP_SEC := 0.35
 ## The baton goes this far ahead of the hand (s).
 const BATON_AHEAD := 0.07
@@ -158,7 +221,10 @@ var lit: Array[bool] = [true, true, true, true, true, true]
 ## Fallen: his own arms are the clip's, the machine ones hang along his back however it lies.
 var limp: bool = false
 var arms: Array[Arm] = []
+## The place each pair shows whatever his pose is: its way from him in his file's space, flat (ZERO - none).
+var points: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO, Vector3.ZERO]
 
+var _tugged: float = 0.0
 var _blow_left: float = 0.0
 ## The seconds the pose shown has to come (its warning).
 var _warn: float = 0.0
@@ -256,9 +322,11 @@ func advance(delta: float) -> void:
 		_flow(arm, delta)
 	var share := 1.0 - exp(-(EASE_BLOW if is_striking() else EASE) * delta)
 	var lean: Vector2 = LEANS.get(shown, Vector2.ZERO)
-	_lean = lerpf(_lean, lean.y if is_striking() else lean.x, share)
-	var turn := (WAVE_TURN.y if is_striking() else WAVE_TURN.x) * side if shown == Pose.WAVE else 0.0
-	_turn = lerpf(_turn, turn, share)
+	_tugged = fposmod(_tugged + delta, TUG_EVERY) if shown == Pose.STUCK else 0.0
+	var tug := TUG if _tugged > TUG_EVERY - TUG_SEC else 0.0
+	_lean = lerpf(_lean, (lean.y if is_striking() else lean.x) - tug, share)
+	var turn: Vector2 = TURNS.get(shown, Vector2.ZERO)
+	_turn = lerpf(_turn, (turn.y if is_striking() else turn.x) * side, share)
 	_share = maxf(_share, share)
 	_told += delta
 	_blow_left = maxf(_blow_left - delta, 0.0)
@@ -281,7 +349,9 @@ func _choose(delta: float) -> void:
 		arm.from.assign([arm.place, arm.way])
 		arm.goal.assign([place, way])
 		arm.gone = 0.0
-		if shown == Pose.IDLE and lit[index]:
+		if _points(arm):
+			arm.sec = POINT_SEC
+		elif shown == Pose.IDLE and lit[index]:
 			arm.sec = figures.flow_seconds()
 			arm.gone = -figures.lag_of(index)
 		elif shown in [Pose.IDLE, Pose.OPEN]:
@@ -295,7 +365,7 @@ func _flow(arm: Arm, delta: float) -> void:
 	arm.gone += delta
 	var place := arm.goal[0]
 	var way := arm.goal[1]
-	if not is_striking():
+	if _points(arm) or not is_striking():
 		place = arm.from[0].slerp(place, _eased(arm.gone, arm.sec))
 		way = arm.from[1].slerp(way, _eased(arm.gone + BATON_AHEAD, arm.sec))
 	var stiff := STIFF_BLOW if is_striking() else STIFF
@@ -317,17 +387,47 @@ static func _eased(gone: float, sec: float) -> float:
 ## [the wrist's place, the baton's way] of the arm `index` now; a light out - the hand hangs.
 func _row_of(index: int) -> Array:
 	var arm := arms[index]
-	if shown == Pose.IDLE and lit[index]:
-		return figures.row_of(index)
+	if _points(arm):
+		return _pointing(arm)
+	var figure := figures.row_of(lit.slice(0, index).count(true)) if shown == Pose.IDLE and lit[index] else []
+	if not figure.is_empty():
+		return figure
 	if shown == Pose.IDLE or (not lit[index] and shown != Pose.FORTE):
 		return POSES[Pose.OPEN][arm.pair]
 	if shown == Pose.WAVE and arm.side == side:
 		return SWEPT[arm.pair] if is_striking() else DRAWN[arm.pair]
+	if shown == Pose.SWEEP:
+		if arm.side == side:
+			return SWEEP_THROUGH[arm.pair] if is_striking() else SWEEP_DRAWN[arm.pair]
+		return SWEEP_OUT[arm.pair] if is_striking() else SWEEP_ACROSS[arm.pair]
 	if shown == Pose.BOW and arm.pair == MIDDLE and arm.side < 0.0:
 		return HEART
-	if is_striking() and BLOWS.has(shown):
-		return BLOWS[shown][arm.pair]
-	return POSES[shown][arm.pair]
+	var rows_of: Pose = AS.get(shown, shown)
+	if is_striking() and BLOWS.has(rows_of):
+		return BLOWS[rows_of][arm.pair]
+	return POSES[rows_of][arm.pair]
+
+
+## `pair` shows what lies along `way` (his file's space); ZERO - no more.
+func point_at(pair: int, way: Vector3) -> void:
+	var flat := Vector3(way.x, 0.0, way.z).normalized()
+	if flat == Vector3.ZERO or points[pair] == Vector3.ZERO or rad_to_deg(points[pair].angle_to(flat)) > POINT_SLACK:
+		points[pair] = flat
+
+
+func _points(arm: Arm) -> bool:
+	return points[arm.pair] != Vector3.ZERO and not limp
+
+
+func _pointing(arm: Arm) -> Array:
+	var way := points[arm.pair]
+	var out := way.x * arm.side
+	var baton := Vector3(out, POINT_LIFT, way.z)
+	if way.z < -0.6:
+		return [POINT_BEHIND, baton]
+	if out < -0.3:
+		return [Vector3(-POINT_ACROSS.x * absf(out), POINT_ACROSS.y, maxf(POINT_ACROSS.z, way.z * POINT_FAR)), baton]
+	return [Vector3(out * POINT_FAR + POINT_ASIDE, POINT_ACROSS.y, way.z * POINT_FAR), baton]
 
 
 # --- on his skeleton -------------------------------------------------------------
