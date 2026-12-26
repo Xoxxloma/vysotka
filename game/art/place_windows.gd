@@ -15,8 +15,8 @@ static func build(look: Node3D, item: Dictionary, layout: RoomLayout) -> int:
 	var tall := item.get("tall", false) as bool
 	var window_size := RoomKit.WINDOW_TALL if tall else PlaceLook.WINDOW_SIZE
 	var sill := PlaceLook.WINDOW_TALL_SILL if tall else PlaceLook.WINDOW_SILL
-	# The classic hall's windows on the dado's rail, the city in their glass.
-	var classic := tall and ClassicPlan.on(layout)
+	# Every window of a classic hall on the dado's rail, the city in its glass.
+	var classic := ClassicPlan.on(layout)
 	if classic:
 		window_size = ClassicPlan.window_size(wall, layout)
 		sill = ClassicHall.window_sill(wall, layout)
