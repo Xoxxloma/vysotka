@@ -135,9 +135,13 @@ func remembered() -> StringName:
 
 ## §8ц.2: its boss begins with it now - «ОПЫТ УЧТЁН» on the boards over the fight.
 func tell_experience() -> void:
+	var told := false
 	for node: Node in port.arena.get_tree().get_nodes_in_group(LedBoard.GROUP):
 		if node is LedBoard and port.arena.is_ancestor_of(node):
 			(node as LedBoard).show_still(Strings.world(EXPERIENCE_TEXT), EXPERIENCE_SEC)
+			told = true
+	if not told:
+		Events.caption_requested_for.emit(Strings.of(EXPERIENCE_TEXT), Events.CAPTION_INFO, EXPERIENCE_SEC)
 
 
 ## Who killed the hero, asked of every level's boss (the run's endings): its BossDef.id when the blow `hit` is its

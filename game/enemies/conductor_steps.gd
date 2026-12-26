@@ -1,5 +1,6 @@
 ## Where the Conductor may stand and how he crosses his stage: its floor and its podium (given by his room, else
-## round the place he came in), a glide of his from spot to spot in a set time - through the hero, never into a wall.
+## round the place he came in), what stands on it, a glide of his from spot to spot in a set time - through the hero,
+## never into a wall or a stand.
 ## No class_name: preload("res://enemies/conductor_steps.gd").
 extends RefCounted
 
@@ -11,9 +12,13 @@ const BARE := Vector2(24.0, 18.0)
 ## whole way free is taken, else the longest.
 const TURNS: Array[float] = [0.0, 40.0, -40.0, 80.0, -80.0, 120.0, -120.0]
 const ENOUGH := 0.8
+## His run along a way is felt out by steps this long (m).
+const FEEL := 0.2
 
 var podium: Vector3 = Vector3.INF
-var _stage: Rect2
+## The stage's floor (the world's XZ) and what stands on it: the orchestra's stands, the fallen chandelier.
+var stage: Rect2
+var blocks: Array[Rect2] = []
 var _body: Enemy
 var _goal: Vector3 = Vector3.ZERO
 var _left: float = 0.0
@@ -23,8 +28,8 @@ func _init(body: Enemy) -> void:
 	_body = body
 
 
-func lay(stage: Rect2, p_podium: Vector3) -> void:
-	_stage = stage
+func lay(p_stage: Rect2, p_podium: Vector3) -> void:
+	stage = p_stage
 	podium = Flat.of(p_podium)
 
 
@@ -35,10 +40,45 @@ func lay_if_bare() -> void:
 		lay(Rect2(Vector2(here.x, here.z) - BARE * 0.5, BARE), here)
 
 
-## `point` brought onto the stage's floor.
+## `point` brought onto the stage's floor, off what stands on it.
 func inside(point: Vector3) -> Vector3:
-	var floor_rect := _stage.grow(-EDGE)
-	return Vector3(clampf(point.x, floor_rect.position.x, floor_rect.end.x), 0.0, clampf(point.z, floor_rect.position.y, floor_rect.end.y))
+	var at := _on_floor(Vector2(point.x, point.z))
+	for block in blocks:
+		var grown := block.grow(_body.body_radius)
+		if not grown.has_point(at):
+			continue
+		var best := Vector2.INF
+		for spot: Vector2 in [Vector2(grown.position.x, at.y), Vector2(grown.end.x, at.y), Vector2(at.x, grown.position.y), Vector2(at.x, grown.end.y)]:
+			# A side against the wall leaves him no room.
+			if _on_floor(spot).is_equal_approx(spot) and (best == Vector2.INF or spot.distance_to(at) < best.distance_to(at)):
+				best = spot
+		if best != Vector2.INF:
+			at = best
+	return Vector3(at.x, 0.0, at.y)
+
+
+func _on_floor(at: Vector2) -> Vector2:
+	var floor_rect := stage.grow(-EDGE)
+	return at.clamp(floor_rect.position, floor_rect.end)
+
+
+## How far he runs from where he is along `way` before the wall or one of `ahead`, `metres` at most.
+func run_of(way: Vector3, metres: float, ahead: Array[Rect2]) -> float:
+	var here := Flat.of(_body.global_position)
+	var run := 0.0
+	while run < metres:
+		var next := minf(run + FEEL, metres)
+		var spot := here + way * next
+		var at := Vector2(spot.x, spot.z)
+		if not _on_floor(at).is_equal_approx(at):
+			return run
+		for block in ahead:
+			# He may stand by one already: only going deeper into it stops him.
+			var grown := block.grow(_body.body_radius)
+			if grown.has_point(at) and at.distance_to(block.get_center()) < Vector2(here.x, here.z).distance_to(block.get_center()):
+				return run
+		run = next
+	return run
 
 
 ## The spot `metres` from him away from `from`, turned aside where the stage ends.
@@ -56,7 +96,7 @@ func away_from(from: Vector3, metres: float) -> Vector3:
 	return best
 
 
-## Off to `to` (brought onto the stage) in `seconds`: nobody's body stops him on the way.
+## Off to `to` (brought onto the free floor) in `seconds`: nobody's body stops him on the way.
 func glide(to: Vector3, seconds: float) -> void:
 	_goal = inside(to)
 	_left = maxf(seconds, 0.01)

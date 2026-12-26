@@ -245,7 +245,8 @@ func test_tier_4_by_its_music_up_to_the_roof() -> bool:
 		return true
 	await game_seconds(3.0)
 	check_eq(_music().playing(), WALTZ, "his waltz")
-	check_near(_cut_at(), 5000.0, "below, the waltz is dulled", 60.0)
+	check(is_inf(_cut_at()), "on his podium the waltz is whole: %s" % _cut_at())
+	await _break_a_group()
 	await _fell_him(him)
 	check_eq(director.state, RunDirector.State.CLEARED, "he is down")
 	await game_seconds(3.0)
@@ -270,12 +271,22 @@ func _fell_him(him: Conductor) -> void:
 		await physics_frames(1)
 
 
+## A group of his orchestra broken in his phrase: he falls, the waltz with him is dull.
+func _break_a_group() -> void:
+	for enemy: Node in tree.get_nodes_in_group(&"enemies"):
+		if enemy is OrchestraSection:
+			kill(enemy as OrchestraSection, HitInfo.KIND_AREA)
+			break
+	await game_seconds(1.0)
+	check(_cut_at() < 6000.0, "a group broken: the waltz is dulled: %s" % _cut_at())
+
+
 func _in_the_dulled_fight() -> void:
 	await start_main(RUN_SEED, {&"run/start_tier": 4.0, &"run/start_at_boss": 1.0, &"story/intro": 0.0})
 	await past_the_entrance()
 	check(await _conductor() != null, "control: the Conductor")
-	await game_seconds(3.0)
-	check(_cut_at() < 6000.0, "control: dulled %s" % _cut_at())
+	await game_seconds(3.5)
+	await _break_a_group()
 
 
 ## Every way out of the dulled fight lets the music go: the hero's death, a new run, the menu (his own fall above).

@@ -166,8 +166,8 @@ func _enter(next: State) -> void:
 			separation_enabled = false
 			stop()
 			_from = Flat.of(global_position)
-			_way = direction_to_target()
-			_length = _free_run(_from, _way, tune(&"ballerina/run_m"))
+			_way = _aim_way()
+			_length = _free_run(_from, _way, _run_m())
 			_aim_left = tune(&"ballerina/aim")
 			_cut.clear()
 			face(_way)
@@ -185,6 +185,15 @@ func _enter(next: State) -> void:
 			var look := _look()
 			if look != null:
 				look.strike(_length / maxf(tune(&"ballerina/run_speed"), 0.01))
+
+
+## Where her pirouette goes as she aims, and how far with nothing in the way: an heir's own.
+func _aim_way() -> Vector3:
+	return direction_to_target()
+
+
+func _run_m() -> float:
+	return tune(&"ballerina/run_m")
 
 
 ## About the hero: comes to her ring, circles it; her gap over, the line clear and the
@@ -247,7 +256,7 @@ func _run(delta: float) -> void:
 		return
 	var left := _length - here.distance_to(_from)
 	if left <= 0.05:
-		if _length < tune(&"ballerina/run_m") - WALL_SPARE:
+		if _length < _run_m() - WALL_SPARE:
 			_fall_down()
 		else:
 			_sway()

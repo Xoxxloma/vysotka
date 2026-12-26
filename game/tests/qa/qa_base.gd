@@ -397,7 +397,8 @@ func kill(enemy: Node3D, kind: StringName = HitInfo.KIND_MELEE) -> void:
 	var health := enemy.get_node(^"Health") as Health
 	health.invulnerable = false
 	var hit := HitInfo.make(health.hp + 10000.0, kind, player)
-	hit.true_damage = enemy is Enemy and not (enemy as Enemy).guards.is_empty()
+	# The Conductor's health holds till each stage has gone its round: his fall by the game's own kill.
+	hit.true_damage = enemy is Conductor or (enemy is Enemy and not (enemy as Enemy).guards.is_empty())
 	health.apply_hit(hit)
 
 

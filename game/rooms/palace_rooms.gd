@@ -16,6 +16,12 @@ const BOSS_STAGE_SIZE := Vector2(24.0, 18.0)
 const BOSS_STAGE_SPAWN := Vector2(0.0, 7.2)
 const PODIUM := Vector2(0.0, -5.0)
 const PODIUM_RADIUS := 1.3
+## The stands of the Conductor's orchestra by its groups (conductor_links.gd): the floor each takes (the room's XZ).
+const ORCHESTRA: Dictionary[StringName, Rect2] = {
+	&"strings": Rect2(-11.8, -5.6, 3.2, 5.2),
+	&"brass": Rect2(8.6, -5.6, 3.2, 5.2),
+	&"drums": Rect2(-3.4, -8.7, 6.8, 2.2),
+}
 const BOSS_STAGE_CHANDELIERS: Array[Vector2] = [Vector2(-6.5, 1.0), Vector2(6.5, 1.0)]
 const BOSS_STAGE_DOORS: Array[Vector2] = [Vector2(-12.0, 4.0), Vector2(12.0, 4.0)]
 const SIZE := Vector2(28.0, 20.0)

@@ -1,18 +1,17 @@
-## The Conductor's sounds (rules §8ях.5, §13.4, docs/sound-bible.md §2): each of them his own, none borrowed; each blow
-## of the floor is heard coming before it is heard to strike.
+## The Conductor's sounds (rules §8ях.5, §13.4, docs/sound-bible.md §2): each of them his own, none borrowed; each attack
+## is heard coming before it is heard to strike.
 extends TestCase
 
-const FIGHT := preload("res://tests/stubs/fight_room.gd")
-const SCENE := preload("res://enemies/conductor.tscn")
+const STAGE := preload("res://tests/stubs/conductor_stage.gd")
 const HIS := "conductor_"
 
-var _room: FIGHT
+var _stage: STAGE
 
 
 func cleanup() -> void:
-	if _room != null:
-		_room.close()
-		_room = null
+	if _stage != null:
+		_stage.close()
+		_stage = null
 	super()
 
 
@@ -27,19 +26,24 @@ func test_every_sound_of_his_is_his_own() -> bool:
 	return true
 
 
-func test_the_blows_of_the_floor_are_heard_coming() -> bool:
-	_room = FIGHT.new(self, Vector3(0.0, 0.0, 5.0), Vector2(24.0, 18.0))
-	_room.enemy(SCENE, Vector3(0.0, 0.0, -5.0))
-	var warned: Dictionary[StringName, StringName] = {
-		&"conductor_lunge": &"conductor_lunge_windup", &"conductor_cadence": &"conductor_cadence_windup",
-		&"conductor_forte_hit": &"conductor_baton_lit",
+## Every link's attack is heard coming before it is heard to strike.
+func test_every_attack_is_heard_coming() -> bool:
+	_stage = STAGE.new(self, Vector3(0.0, 0.0, 3.0))
+	_stage.seat()
+	_stage.hold()
+	await physics_frames(2)
+	var pairs: Dictionary[StringName, Array] = {
+		&"o1": [[&"conductor_wave_windup", &"conductor_wave"], [&"conductor_wave_windup", &"violin_stroke"]],
+		&"o2": [[&"conductor_brass_windup", &"trumpet_blast"], [&"conductor_brass_windup", &"conductor_brass"]],
+		&"o3": [[&"conductor_timpani_roll", &"conductor_timpani_in"], [&"conductor_timpani_roll", &"conductor_crash"]],
+		&"d1": [[&"conductor_hop", &"conductor_step"], [&"conductor_lunge_windup", &"conductor_lunge"], [&"conductor_baton_lit", &"conductor_forte_hit"]],
+		&"d2": [[&"conductor_cadence_windup", &"conductor_cadence"]],
+		&"chandelier": [[&"chandelier_warn", &"chandelier_fall"]],
 	}
-	var blows: Array[StringName] = []
-	blows.assign(warned.keys())
-	var missing: Array[StringName] = await _room.missing_after(blows, 90.0)
-	check(missing.is_empty(), "control: each struck (not: %s)" % [missing])
-	for blow in blows:
-		var warning := _room.heard.find(warned[blow])
-		check(warning >= 0 and warning < _room.heard.find(blow), "%s after %s" % [blow, warned[blow]])
-		check_eq(SfxPlayer.ENEMY.WINDUP_OF.get(warned[blow], &""), blow, "%s: its warning, heard no farther than one" % blow)
+	for id: StringName in pairs:
+		_stage.heard.clear()
+		await _stage.play_link(id, STAGE.LINKS.GROUPS)
+		for pair: Array in pairs[id]:
+			var warning := _stage.heard.find(pair[0])
+			check(warning >= 0 and warning < _stage.heard.find(pair[1]), "%s: %s after %s" % [id, pair[1], pair[0]])
 	return true

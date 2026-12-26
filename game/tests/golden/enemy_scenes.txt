@@ -226,6 +226,13 @@ nomenklatura.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule
 nomenklatura.tscn ./Visual Node3D
 nomenklatura.tscn ./Visual/Look Node3D script=nomenklatura_look.gd
 nomenklatura.tscn ./Visual/Mesh MeshInstance3D
+orchestra_section.tscn . CharacterBody3D script=orchestra_section.gd layer=4 mask=7
+orchestra_section.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
+orchestra_section.tscn ./Health Node script=health.gd
+orchestra_section.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+orchestra_section.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
+orchestra_section.tscn ./Visual Node3D
+orchestra_section.tscn ./Visual/Mesh MeshInstance3D
 phantom_creep.tscn . CharacterBody3D script=creep.gd layer=4 mask=7
 phantom_creep.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
 phantom_creep.tscn ./Health Node script=health.gd
@@ -255,6 +262,14 @@ piano.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.90
 piano.tscn ./Visual Node3D
 piano.tscn ./Visual/Look Node3D script=pianist_look.gd
 piano.tscn ./Visual/Mesh MeshInstance3D
+prima.tscn . CharacterBody3D script=prima.gd layer=4 mask=7
+prima.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.330 h=1.800
+prima.tscn ./Health Node script=health.gd
+prima.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring=0 monitorable=1
+prima.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.330 h=1.800
+prima.tscn ./Visual Node3D
+prima.tscn ./Visual/Look Node3D script=ballerina_look.gd
+prima.tscn ./Visual/Mesh MeshInstance3D
 roof_antenna.tscn . CharacterBody3D script=roof_antenna.gd layer=4 mask=7
 roof_antenna.tscn ./CollisionShape3D CollisionShape3D disabled=0 capsule r=0.450 h=3.400
 roof_antenna.tscn ./Health Node script=health.gd

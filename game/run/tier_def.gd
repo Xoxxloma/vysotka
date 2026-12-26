@@ -7,7 +7,7 @@ class_name TierDef
 extends RefCounted
 
 ## The bosses of the levels (`boss`, a row of BOSSES): the Trio (§8а.12), the Brigade (§8у), the Kadrovik (§8яэ.4),
-## the Conductor (docs/tasks/115_conductor_fight.md), the roof's core (§8ф); the run's summary names them so.
+## the Conductor (docs/tasks/121_conductor_rework.md), the roof's core (§8ф); the run's summary names them so.
 const TRIO := &"trio"
 const BRIGADE := &"brigade"
 const KADROVIK := &"kadrovik"

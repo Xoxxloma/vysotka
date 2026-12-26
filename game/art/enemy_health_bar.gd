@@ -54,7 +54,7 @@ const TUNING: Dictionary[StringName, float] = {
 }
 const SHORT_ROLES: Array[StringName] = [&"creep", &"shock", &"jumper", &"kamikaze"]
 ## Rules §8яе.3: the Host's copy a long one, as an elite's.
-const LONG_ROLES: Array[StringName] = [&"brute", &"loader", &"host_copy"]
+const LONG_ROLES: Array[StringName] = [&"brute", &"loader", &"host_copy", &"orchestra"]
 const KIND_SHORT := &"short"
 const KIND_MIDDLE := &"middle"
 const KIND_LONG := &"long"

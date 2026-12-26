@@ -37,7 +37,7 @@ const MAIN_KEYS: Array = [
 		[&"tier/skirmishes", "стычек"], [&"tier/fights", "боёв"], [&"tier/hordes", "накатов"],
 		[&"tier/elites", "элиток"], [&"tier/forks", "развилок"], [&"tier/rest_heal", "отдых: лечение"],
 		[&"tier/count_scale", "крипов ×"], [&"path/stairs_enemies", "лестница: крипов ×"],
-		[&"path/vent_enemies", "вентиляция: крипов ×"], [&"run/start_tier", "старт: ярус"], [&"run/start_draws", "старт: карт сразу"], [&"run/start_augments", "старт: модулей сразу"],
+		[&"path/vent_enemies", "вентиляция: крипов ×"], [&"run/start_tier", "старт: ярус"], [&"run/start_at_boss", "старт: сразу у босса яруса: 0/1"], [&"run/start_draws", "старт: карт сразу"], [&"run/start_augments", "старт: модулей сразу"],
 		# §8ян.7: the caps at upgrade/power 1 - in the run × and ÷ the power.
 		[&"reward/punch_max", "кулаки: потолок при силе 1"],
 		[&"reward/drum_cooldown_min", "перезарядка: не меньше при силе 1, с"],

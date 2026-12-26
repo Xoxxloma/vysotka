@@ -241,6 +241,7 @@ OfferScreen
 OfficeForce
 OfficeRooms
 Offices
+OrchestraSection
 Overlays
 OwnLook
 Palace
@@ -258,6 +259,7 @@ Player
 PlayerDamage
 PlaytestExport
 PosterLook
+Prima
 PropLight
 PropModels
 PropPreload

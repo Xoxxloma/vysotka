@@ -12,7 +12,7 @@ const DUEL: Dictionary[LOOK.Pose, StringName] = {
 	LOOK.Pose.FORTE: &"conductor/forte_warn_final",
 }
 const PODIUM: Dictionary[LOOK.Pose, StringName] = {
-	LOOK.Pose.WAVE: &"conductor/wave_warn", LOOK.Pose.FANFARE: &"conductor/fanfare_warn",
+	LOOK.Pose.WAVE: &"conductor/legato_warn", LOOK.Pose.FANFARE: &"conductor/fanfare_warn",
 	LOOK.Pose.TIMPANI: &"conductor/timpani_warn",
 }
 ## A drawn pose is reached this near (m; as he draws, his breath sways him by some 0.08), and unlike every figure by

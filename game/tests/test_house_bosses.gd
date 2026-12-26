@@ -13,7 +13,7 @@ const FIGHT := preload("res://tests/stubs/fight_room.gd")
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const KADR_SCENE := preload("res://enemies/kadrovik.tscn")
-const CONDUCTOR_SCENE := preload("res://enemies/conductor.tscn")
+const STAGE := preload("res://tests/stubs/conductor_stage.gd")
 const WAVE := preload("res://enemies/kadr_wave.gd")
 ## A run straight at the boss of the tier a test asks (_run_at_boss), nothing in the way.
 const AT_BOSS: Dictionary[StringName, float] = {
@@ -210,9 +210,9 @@ func test_the_kadrovik_s_worst_attack_answers_the_next_run() -> bool:
 func test_the_conductor_s_worst_attack_answers_the_next_run_his_forte_never() -> bool:
 	HouseMemory.wipe()
 	var worst := await _next_answer(4, TierDef.CONDUCTOR, [
-		[60.0, Conductor.DUEL.FORTE], [18.0, Conductor.SCORE.WAVE], [22.0, Conductor.DUEL.LUNGE], [18.0, Conductor.SCORE.WAVE],
+		[60.0, Conductor.LINKS.FORTE], [18.0, Conductor.LINKS.LEGATO], [22.0, Conductor.LINKS.LUNGE], [18.0, Conductor.LINKS.LEGATO],
 	])
-	check_eq(worst, String(Conductor.SCORE.WAVE), "§8ц.1 the wave's 36 over the lunge's 22; the forte ends every series anyway")
+	check_eq(worst, String(Conductor.LINKS.LEGATO), "§8ц.1 the wave's 36 over the lunge's 22; the forte ends every series anyway")
 	return true
 
 
@@ -293,72 +293,39 @@ func test_with_nothing_remembered_the_waves_are_the_seed_s() -> bool:
 	return true
 
 
-# --- the Conductor: his series on the floor, his phrase on the podium ------------------------
+# --- the Conductor: the link that has the remembered attack ------------------------------------
 
-func test_the_conductor_begins_with_the_remembered_blow() -> bool:
-	for blow: StringName in [Conductor.DUEL.LUNGE, Conductor.DUEL.CADENCE]:
-		for value in 6:
-			var body := _conductor(value)
-			var begun: Array[StringName] = []
-			body.duel.remembered = blow
-			body.duel.recalled.connect(func() -> void: begun.append(body.duel.blow))
-			check(await _until(func() -> bool: return body.duel.step == Conductor.DUEL.Step.WARN), "control: his first blow")
-			check_eq(body.duel.blow, blow, "§8ц.2 seed %d: the remembered blow first" % value)
-			check_eq(begun, [blow] as Array[StringName], "told once as it begins")
-			_room.close()
-			_room = null
-			body.queue_free()
-	return true
-
-
-func test_the_conductor_s_phrase_begins_with_the_remembered_part() -> bool:
-	for attack: StringName in [Conductor.SCORE.WAVE, Conductor.SCORE.TIMPANI, Conductor.SCORE.FANFARE]:
+## An attack of the orchestra's: the first phrase begins with its link; one of his own - the first series.
+func test_the_conductor_begins_with_the_remembered_link() -> bool:
+	var first: Dictionary[StringName, StringName] = {
+		Conductor.LINKS.GLISSANDO: &"o1", Conductor.LINKS.FANFARE: &"o2", Conductor.LINKS.CYMBALS: &"o3",
+		Conductor.LINKS.SWEEP: &"d1", Conductor.LINKS.CADENCE: &"d2",
+	}
+	for attack: StringName in first:
 		for value in 3:
-			var body := _conductor(value)
-			body.score.remembered = attack
-			await physics_frames(2)
-			body.score.begin(4, 1)
-			check(_scored(body, 1), "control: his phrase begins")
-			check_eq(body.score.played[0], attack, "§8ц.2 seed %d: the remembered part first" % value)
-			check_eq(body.score.remembered, &"", "once")
-			_room.close()
+			_knob(&"conductor/intro_sec", 0.1)
+			var stage := STAGE.new(self)
+			_room = stage
+			stage.seat()
+			stage.him.seed_with(1180 + value)
+			stage.him.remembered = attack
+			var told: Array[StringName] = []
+			stage.him.recalled.connect(func() -> void: told.append(stage.him.score.played.back()))
+			var his := Conductor.LINKS.HIS.has(attack)
+			check(await _until(func() -> bool: return stage.him.state == Conductor.State.PHRASE), "control: his phrase")
+			if his:
+				var drums := stage.sections[Conductor.LINKS.DRUMS]
+				drums.hurtbox.take_hit(HitInfo.make(drums.health.max_hp * 2.0, HitInfo.KIND_DRUM, stage.hero))
+				check(await _until(func() -> bool: return stage.him.state == Conductor.State.DUEL), "control: his duel")
+				await physics_frames(2)
+			check_eq(stage.him.score.link, first[attack], "§8ц.2 %s, seed %d: its link first" % [attack, value])
+			check(await _until(func() -> bool: return not told.is_empty()), "§8ц.2 %s is told" % attack)
+			check_eq(told, [attack] as Array[StringName], "once, as it begins")
+			stage.close()
 			_room = null
-			body.queue_free()
+			stage.arena.queue_free()
+			stage.hero.queue_free()
 	return true
-
-
-## A fanfare is for a hero near the podium only: remembered, it waits for him and the phrase plays on.
-func test_a_remembered_fanfare_waits_for_the_hero() -> bool:
-	var body := _conductor(1)
-	body.score.remembered = Conductor.SCORE.FANFARE
-	await physics_frames(2)
-	_room.hero.global_position = Vector3(10.0, 0.0, 8.0)
-	body.score.begin(6, 1)
-	check(_scored(body, 1), "control: his phrase begins")
-	check(body.score.played[0] != Conductor.SCORE.FANFARE, "he is far off: another part")
-	_room.hero.global_position = Vector3(1.0, 0.0, -1.0)
-	check(_scored(body, 2), "control: it goes on")
-	check_eq(body.score.played[1], Conductor.SCORE.FANFARE, "he is near: the fanfare next")
-	return true
-
-
-## The Conductor on his podium by the hero, his own fight put off: a test begins his part of it.
-func _conductor(value: int) -> Conductor:
-	_knob(&"conductor/intro_sec", 0.1)
-	_room = FIGHT.new(self, Vector3(0.0, 0.0, -2.0), Vector2(24.0, 18.0))
-	var body := _room.enemy(CONDUCTOR_SCENE, Vector3(0.0, 0.0, -5.0)) as Conductor
-	body.seed_with(1180 + value)
-	return body
-
-
-## Till his phrase has begun `count` attacks: the phrase alone ticks.
-func _scored(body: Conductor, count: int) -> bool:
-	body.set_physics_process(false)
-	for _step in 1200:
-		body.score.tick(1.0 / 60.0)
-		if body.score.played.size() >= count:
-			return true
-	return false
 
 
 # --- the board -------------------------------------------------------------------------------
@@ -378,15 +345,22 @@ func test_the_board_says_experience_a_moment_then_runs_on() -> bool:
 	return true
 
 
-## In the bosses' own rooms: the remembered attack begins under «ОПЫТ УЧТЁН» on a board of the hall.
-func test_the_halls_boards_tell_it() -> bool:
+## In the bosses' own rooms: the remembered attack begins under «ОПЫТ УЧТЁН» - on a board of the hall, on the screen
+## where the hall has none (the Conductor's theatre).
+func test_the_hall_tells_it() -> bool:
+	var said: Array[String] = []
+	var hear := func(text: String, _kind: StringName, _seconds: float) -> void: said.append(text)
+	Events.caption_requested_for.connect(hear)
 	for tier: int in [3, 4]:
 		var director := await _run_at_boss(tier)
-		var boards := tree.get_nodes_in_group(LedBoard.GROUP).filter(func(b: Node) -> bool: return director.ctx.arena.is_ancestor_of(b))
-		check(not boards.is_empty(), "tier %d: a board in his hall" % tier)
+		said.clear()
 		director.services.bosses.room().tell_experience()
-		check(boards.any(func(b: LedBoard) -> bool: return b.shown == Strings.of(&"LED_EXPERIENCE")), "tier %d: it says so" % tier)
+		for node: Node in tree.get_nodes_in_group(LedBoard.GROUP):
+			if director.ctx.arena.is_ancestor_of(node):
+				said.append((node as LedBoard).shown)
+		check_eq(said.count(Strings.of(&"LED_EXPERIENCE")), 1, "tier %d: it is said, in one place: %s" % [tier, said])
 		await _close_run(director)
+	Events.caption_requested_for.disconnect(hear)
 	return true
 
 

@@ -1066,7 +1066,7 @@ gd-warning | game/tests/test_host27.gd | 5 | game-developer | step 6
 gd-warning | game/tests/test_host27b.gd | 9 | game-developer | step 6
 gd-warning | game/tests/test_host27c.gd | 8 | game-developer | step 6
 gd-warning | game/tests/test_hot_billet89.gd | 2 | game-developer | step 6
-gd-warning | game/tests/test_house_bosses.gd | 4 | game-developer | step 6
+gd-warning | game/tests/test_house_bosses.gd | 1 | game-developer | step 6
 gd-warning | game/tests/test_house_guards.gd | 4 | game-developer | step 6
 gd-warning | game/tests/test_house_memory.gd | 7 | game-developer | step 6
 gd-warning | game/tests/test_house_voice21.gd | 4 | game-developer | step 6

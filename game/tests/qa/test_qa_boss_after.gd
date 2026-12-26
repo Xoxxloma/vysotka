@@ -7,13 +7,15 @@ const ALARM := preload("res://run/alarm.gd")
 const MEMORY := preload("res://run/bosses/boss_memory.gd")
 const RUN_SEED := 1150
 ## Rules §8яю.2 (docs/tasks/113_alarm.md, «Боссы растут все»): the boss's health at the alarm 0 (won before), 1, 2.
-const HP: Dictionary[int, Array] = {1: [2295.0, 2700.0, 3240.0], 2: [3960.0, 4320.0, 4680.0], 3: [9000.0, 9750.0, 10500.0], 4: [7800.0, 8400.0, 9000.0]}
+const HP: Dictionary[int, Array] = {1: [2295.0, 2700.0, 3240.0], 2: [3960.0, 4320.0, 4680.0], 3: [9000.0, 9750.0, 10500.0], 4: [9750.0, 10500.0, 11250.0]}
 const FIRST_TRIO := 1890.0
 const BOSSES: Dictionary[int, StringName] = {1: TierDef.TRIO, 2: TierDef.BRIGADE, 3: TierDef.KADROVIK, 4: TierDef.CONDUCTOR}
 const WORDS_SEC := 14.0
 ## Rules §8яю.2: the board's own last word of a boss, before the alarm's line; it stands 4 s, a long one about 16.
 const BOARD_WORD: Dictionary[int, String] = {1: "ДЕЖУРНАЯ ПО ЯРУСУ ВЫБЫЛА", 2: "ПЛАН СОРВАН"}
 const BOARD_SEC := 25.0
+## Whose hall has no board of the house (tier4.md §1.19: a theatre): there the plate alone tells.
+const NO_BOARDS: Array[int] = [4]
 
 
 func cleanup() -> void:
@@ -133,7 +135,9 @@ func _on_boards(text: String) -> int:
 func _boards_tell(tier: int) -> void:
 	var alarm := Strings.of(&"ALARM_UP_1") % tier
 	var all := _boards().size()
-	check(all > 0, "control: tier %d: a board in his room" % tier)
+	check_eq(all > 0, not NO_BOARDS.has(tier), "control: tier %d: a board in his room" % tier)
+	if all == 0:
+		return
 	if BOARD_WORD.has(tier):
 		check(_on_boards(BOARD_WORD[tier]) > 0, "§8яю.2 tier %d: his own word first: %s" % [tier, _boards()])
 	else:

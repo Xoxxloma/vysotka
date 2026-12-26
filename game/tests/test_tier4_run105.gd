@@ -76,8 +76,8 @@ func _clear_room() -> void:
 			return
 		for enemy in _waves.get_enemies():
 			var hit := HitInfo.make(9999.0, HitInfo.KIND_MELEE)
-			# §8яэ.4: the Kadrovik's glass holds every blow - his fall by the game's own kill.
-			hit.true_damage = enemy is Kadrovik
+			# §8яэ.4: the Kadrovik's glass holds every blow, the Conductor's health its stage - their fall by the game's own kill.
+			hit.true_damage = enemy is Kadrovik or enemy is Conductor
 			(enemy.get_node(^"Health") as Health).apply_hit(hit)
 		await physics_frames(2)
 	failures.append("room %d.%d was never cleared" % [_director.run.level, _director.run.room])
