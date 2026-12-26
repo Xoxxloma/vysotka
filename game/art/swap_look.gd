@@ -1,6 +1,6 @@
 ## Rules §8яу.39, «Подмена» at psychosis 60+: on swap_started(room) what has no collision changes before the eyes
-## (posters, LED boards, walls, lamps); a step down or a room left brings it back; the Brigade's plan board keeps
-## its plan. No class_name: preload; PsychosisArc keeps it.
+## (posters, LED boards, lamps; the walls keep their colour); a step down or a room left brings it back; the
+## Brigade's plan board keeps its plan. No class_name: preload; PsychosisArc keeps it.
 extends Node
 
 const STATIC := preload("res://art/static_look.gd")
@@ -12,16 +12,6 @@ const BURST_SEC := 0.5
 const SWAP_AT := 0.22
 ## The burst's quad a hair before the face it covers.
 const BURST_OUT := 0.012
-## The walls' drift: its time, the hue it goes to (a bile yellow-green: no
-## signal's - red, the hero's teal, the three's gold, the ochre of the UI), the
-## least saturation it gives them (the grey ones take a hue too) and the most (a
-## lamp's warm pool on a wall not turned a loud lime).
-const WALL_SEC := 1.2
-const WALL_HUE := 0.22
-const WALL_SATURATION := 0.24
-const WALL_SATURATION_MAX := 0.4
-const WALL_PREFIX := "Wall"
-const FLAT_WALLS := "FlatWalls"
 ## A lit poster overexposed: its backlight times this.
 const BURNT := 2.3
 ## A paper one bleached: its wash.
@@ -46,38 +36,6 @@ const PAPER_NAME := "PaperPoster"
 const BURST_NAME := "SwapBurst"
 const STRIP_NAME := "SwapSlogan"
 
-const WALL_CODE := """
-shader_type spatial;
-render_mode unshaded, blend_mix, depth_draw_never, cull_back, shadows_disabled, fog_disabled;
-uniform sampler2D screen : hint_screen_texture, filter_nearest;
-uniform float amount = 0.0;
-uniform float hue = 0.22;
-uniform float saturation = 0.24;
-uniform float saturation_max = 0.4;
-vec3 to_hsv(vec3 c) {
-	vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
-	vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
-	vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
-	float d = q.x - min(q.w, q.y);
-	return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + 1e-10)), d / (q.x + 1e-10), q.x);
-}
-vec3 to_rgb(vec3 c) {
-	vec3 p = abs(fract(c.xxx + vec3(1.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0);
-	return c.z * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), c.y);
-}
-void vertex() {
-	POSITION = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0));
-	// A hair nearer than the wall drawn (a reversed depth): its own pixels pass.
-	POSITION.z += 0.0003 * POSITION.w;
-}
-void fragment() {
-	vec3 seen = texture(screen, SCREEN_UV).rgb;
-	vec3 hsv = to_hsv(seen);
-	ALBEDO = to_rgb(vec3(hue, clamp(hsv.y, saturation, saturation_max), hsv.z));
-	ALPHA = clamp(amount, 0.0, 1.0) * (0.86 + 0.14 * sin(TIME * 1.3));
-}
-"""
-
 ## A paper poster swapped: its picture torn or bleached.
 const PAPER_CODE := """
 shader_type spatial;
@@ -94,7 +52,6 @@ void fragment() {
 }
 """
 
-static var _wall: ShaderMaterial
 static var _paper_shader: Shader
 static var _strip: StandardMaterial3D
 ## The lit posters' pictures, loaded once (no read off the disk in a fight).
@@ -113,25 +70,9 @@ var _swapped: Array[Dictionary] = []
 var _bursts: Array[MeshInstance3D] = []
 var _burst_left: float = 0.0
 var _pending: bool = false
-var _walls: Array[MeshInstance3D] = []
-var _wall_amount: float = 0.0
-var _wall_target: float = 0.0
 ## {light, colour}
 var _lamps: Array[Dictionary] = []
 var _time: float = 0.0
-
-
-## The walls' overlay (one for every wall of the room).
-static func wall_material() -> ShaderMaterial:
-	if _wall == null:
-		var shader := Shader.new()
-		shader.code = WALL_CODE
-		_wall = ShaderMaterial.new()
-		_wall.shader = shader
-		_wall.set_shader_parameter(&"hue", WALL_HUE)
-		_wall.set_shader_parameter(&"saturation", WALL_SATURATION)
-		_wall.set_shader_parameter(&"saturation_max", WALL_SATURATION_MAX)
-	return _wall
 
 
 ## A paper poster's swapped material (its shader one for all).
@@ -202,16 +143,15 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	restore(true)
+	restore()
 
 
 func _process(delta: float) -> void:
 	_find_ladder(delta)
 	if _room != null and not is_instance_valid(_room):
-		restore(true)
+		restore()
 	_time += delta
 	_tick_burst(delta)
-	_tick_walls(delta)
 	_tick_lamps()
 
 
@@ -249,7 +189,7 @@ func swap(room: Node) -> void:
 	if room == null or not is_instance_valid(room):
 		return
 	if _room != room:
-		restore(true)
+		restore()
 	_room = room
 	_swaps += 1
 	_clear_bursts()
@@ -261,19 +201,14 @@ func swap(room: Node) -> void:
 		_burst_over(paper)
 	for board in _boards(room):
 		_burst_over(board.get_node_or_null(^"Screen") as MeshInstance3D)
-	_wall_target = 1.0
-	for mesh in _wall_meshes(room):
-		if mesh.material_overlay == null:
-			mesh.material_overlay = wall_material()
-			_walls.append(mesh)
 	if _lamps.is_empty():
 		for light in _lights(room):
 			_lamps.append({"light": light, "colour": light.light_color})
 	_time = 0.0
 
 
-## Everything back as it was; `now` - the walls too at once (a room left).
-func restore(now: bool = false) -> void:
+## Everything back as it was.
+func restore() -> void:
 	_clear_bursts()
 	_pending = false
 	for row in _swapped:
@@ -285,10 +220,6 @@ func restore(now: bool = false) -> void:
 			(row["light"] as Light3D).light_color = row["colour"]
 	_lamps.clear()
 	_room = null
-	_wall_target = 0.0
-	if now:
-		_wall_amount = 0.0
-		_tick_walls(0.0)
 
 
 func _undo(row: Dictionary) -> void:
@@ -325,16 +256,6 @@ func _tick_burst(delta: float) -> void:
 		_apply()
 	if _burst_left <= 0.0:
 		_clear_bursts()
-
-
-func _tick_walls(delta: float) -> void:
-	_wall_amount = move_toward(_wall_amount, _wall_target, delta / WALL_SEC) if delta > 0.0 else _wall_target * _wall_amount
-	wall_material().set_shader_parameter(&"amount", _wall_amount)
-	if _wall_amount <= 0.0 and _wall_target <= 0.0 and not _walls.is_empty():
-		for mesh in _walls:
-			if is_instance_valid(mesh) and mesh.material_overlay == wall_material():
-				mesh.material_overlay = null
-		_walls.clear()
 
 
 func _tick_lamps() -> void:
@@ -523,21 +444,6 @@ func _boards(room: Node) -> Array[LedBoard]:
 	return out
 
 
-## The room's walls: the meshes of its Wall* blocks and the flats' walls.
-static func _wall_meshes(room: Node) -> Array[MeshInstance3D]:
-	var out: Array[MeshInstance3D] = []
-	for node in room.find_children("*", "Node3D", true, false):
-		var named := String(node.name)
-		if not (named.begins_with(WALL_PREFIX) or named == FLAT_WALLS):
-			continue
-		if node is MeshInstance3D and not out.has(node):
-			out.append(node)
-		for mesh in node.find_children("*", "MeshInstance3D", true, false):
-			if not out.has(mesh):
-				out.append(mesh)
-	return out
-
-
 ## The room's lamps: its point and spot lights, none of a figure's.
 static func _lights(room: Node) -> Array[Light3D]:
 	var out: Array[Light3D] = []
@@ -573,7 +479,7 @@ func _warm_by_camera() -> void:
 	holder.global_position = camera.global_position - camera.global_basis.z * 4.0
 	var tiny := QuadMesh.new()
 	tiny.size = Vector2(0.01, 0.01)
-	for made: Material in [wall_material(), paper_material(null, 0.0), _strip_material()]:
+	for made: Material in [paper_material(null, 0.0), _strip_material()]:
 		var dot := MeshInstance3D.new()
 		dot.mesh = tiny
 		dot.material_override = made

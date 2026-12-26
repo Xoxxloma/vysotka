@@ -296,6 +296,16 @@ func _bodies(room: Node) -> Dictionary:
 	return out
 
 
+## What colours each mesh of the room's walls: its own materials and what lies over them.
+func _paint_of(arena: Arena) -> Dictionary[Node, Array]:
+	var out: Dictionary[Node, Array] = {}
+	for wall in arena.find_children("Wall*", "Node3D", true, false):
+		for node in wall.find_children("*", "MeshInstance3D", true, false):
+			var mesh := node as MeshInstance3D
+			out[mesh] = [mesh.material_override, mesh.material_overlay, mesh.get_active_material(0) if mesh.mesh != null else null]
+	return out
+
+
 func test_the_swap_changes_the_room_and_moves_nothing() -> bool:
 	if not RoomLook.available():
 		check(true, "no art in this clone")
@@ -314,8 +324,9 @@ func test_the_swap_changes_the_room_and_moves_nothing() -> bool:
 	var bodies := _bodies(arena)
 	var lights := arena.find_children("*", "OmniLight3D", true, false) + arena.find_children("*", "SpotLight3D", true, false)
 	var colours := lights.map(func(light: Light3D) -> Color: return light.light_color)
+	var walls := _paint_of(arena)
 	ladder.swap_started.emit(arena)
-	await seconds(SWAP_LOOK.BURST_SEC + SWAP_LOOK.WALL_SEC + 0.2)
+	await seconds(SWAP_LOOK.BURST_SEC + 0.2)
 	for i in posters.size():
 		check(posters[i].picture.get_shader_parameter(&"picture") != pictures[i], "§8яу.39: lit poster %d - another picture" % i)
 	for i in papers.size():
@@ -331,18 +342,13 @@ func test_the_swap_changes_the_room_and_moves_nothing() -> bool:
 	for board: LedBoard in boards:
 		var screen := board.get_node(^"Screen") as Node3D
 		check(screen.scale.x < 0.0 or board is ShiftBoard, "§8яу.39: the board's line turned over")
-	var walls := arena.find_children("Wall*", "Node3D", true, false)
-	var tinted := 0
-	for wall in walls:
-		for mesh in wall.find_children("*", "MeshInstance3D", true, false):
-			tinted += int((mesh as MeshInstance3D).material_overlay == SWAP_LOOK.wall_material())
-	check(tinted >= 3, "§8яу.39: the walls' hue shifted (no new texture): %d meshes" % tinted)
-	check_near(float(SWAP_LOOK.wall_material().get_shader_parameter(&"amount")), 1.0, "the shift full after its while")
+	check(not walls.is_empty(), "control: the room's walls")
+	check_eq(_paint_of(arena), walls, "§8яу.39: the walls keep their colour")
 	for body: Node3D in bodies:
 		check(body.global_transform.is_equal_approx(bodies[body]), "§8яу.39: %s stays put" % body.name)
 	# Below 60: all back.
 	ladder.set_psychosis(45.0)
-	await seconds(SWAP_LOOK.WALL_SEC + 0.2)
+	await seconds(0.2)
 	for i in posters.size():
 		check(posters[i].picture.get_shader_parameter(&"picture") == pictures[i], "below 60: lit poster %d its own picture" % i)
 		check(SWAP_LOOK._picture_face(posters[i]).get_node_or_null(SWAP_LOOK.STRIP_NAME) == null, "below 60: no pasted slogan")
@@ -352,9 +358,6 @@ func test_the_swap_changes_the_room_and_moves_nothing() -> bool:
 		check((board.get_node(^"Screen") as Node3D).scale.x > 0.0, "below 60: the board's line as it was")
 	for i in lights.size():
 		check((lights[i] as Light3D).light_color == colours[i], "below 60: lamp %s its own light" % lights[i].name)
-	for wall in walls:
-		for mesh in wall.find_children("*", "MeshInstance3D", true, false):
-			check((mesh as MeshInstance3D).material_overlay != SWAP_LOOK.wall_material(), "below 60: wall %s its own" % mesh.name)
 	return true
 
 
@@ -398,9 +401,6 @@ func test_the_slogans_are_the_pictures_own() -> bool:
 	check(SWAP_LOOK.slogans_of("poster_family_torn_1.png").size() >= 1, "the family's, torn")
 	for line in tower:
 		check(not line.contains("\\n"), "its line breaks real: %s" % line)
-	var hue := Color.from_hsv(SWAP_LOOK.WALL_HUE, 0.5, 0.6)
-	check(absf(hue.h - Palette.DANGER.h) > 0.1 and absf(hue.h - Palette.HERO.h) > 0.15 and absf(hue.h - Palette.ALLY.h) > 0.07 and absf(hue.h - Palette.UI_HEAD.h) > 0.07,
-			"the walls' hue no signal's: %.2f" % hue.h)
 	return true
 
 
