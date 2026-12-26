@@ -190,6 +190,10 @@ const ENTRY_SIZES: Dictionary[StringName, Vector2] = {
 ## inner face of a wall, and what each is (ENTRY_*).
 @export var entry_points: PackedVector2Array = PackedVector2Array()
 @export var entry_kinds: Array[StringName] = []
+## The room's own door for its ways in (ENTRY_DOOR), before its tier's (TierDress.way_door): its model ("" none), its
+## size. Not saved.
+var way_in_door: String = ""
+var way_in_size := Vector3.ZERO
 ## No more ways in than this are used at once by a wave (the corridor: 2); 0: any.
 @export var ways_at_once: int = 0
 ## Rules §8с.5: the machines of a tier 2 room (Workshops) - its belts,
