@@ -232,6 +232,85 @@ func test_a_stage_is_not_skipped() -> bool:
 	return true
 
 
+## The round gone he is hit to the next stage's threshold at most: his solo is played whatever the blow.
+func test_one_blow_after_a_round_skips_no_stage() -> bool:
+	var body := _fight()
+	var stages: Array[int] = []
+	body.phase_changed.connect(func(stage: int) -> void: stages.append(stage))
+	await _in(body, Conductor.State.PHRASE)
+	await _break(LINKS.STRINGS)
+	await _in(body, Conductor.State.DUEL)
+	await _in(body, Conductor.State.PHRASE)
+	check(body.phase == 1 and body.health.hp >= body.health.max_hp, "control: stage 1's round gone, not a scratch on him")
+	for _blow in 3:
+		_hit(body, body.health.max_hp * 5.0, HitInfo.KIND_DRUM)
+	check(not body.is_final(), "no finale before the last stage")
+	check(await _until(func() -> bool: return stages.size() == 2, 180.0), "stage 2, then his solo: %s" % [stages])
+	return true
+
+
+## One rule from his entrance on: a group broken while he is up on his podium drops him.
+func test_a_group_broken_in_his_entrance_drops_him() -> bool:
+	var body := _fight()
+	await physics_frames(2)
+	check_eq(body.state, Conductor.State.INTRO, "control: he taps for silence")
+	await _break(LINKS.BRASS)
+	check_eq(body.state, Conductor.State.OPEN, "he falls, open")
+	check(await _in(body, Conductor.State.DUEL, 6.0), "then the duel")
+	check(Flat.distance(body.global_position, body.steps.podium) > 1.5, "off his podium")
+	return true
+
+
+## A new stage that begins on the podium too: its phrase is not there yet, the groups are.
+func test_a_group_broken_as_a_stage_begins_drops_him() -> bool:
+	var body := _fight()
+	await _in(body, Conductor.State.PHRASE)
+	await _break(LINKS.STRINGS)
+	await _in(body, Conductor.State.DUEL)
+	await _in(body, Conductor.State.PHRASE)
+	_hit(body, body.health.max_hp * 5.0, HitInfo.KIND_DRUM)
+	check(await _in(body, Conductor.State.TURN), "control: stage 2 begins")
+	check(Flat.distance(body.global_position, body.steps.podium) < 0.5, "control: on his podium")
+	await _break(LINKS.BRASS)
+	check_eq(body.state, Conductor.State.OPEN, "he falls, open")
+	return true
+
+
+## Every group broken before the stage's first phrase: its round is his duel alone, his threshold lets go after it.
+func test_an_orchestra_broken_before_the_phrase_holds_nothing() -> bool:
+	var body := _fight()
+	await physics_frames(2)
+	for stage: int in [1, 2]:
+		check_eq(body.phase, stage, "control: stage %d" % stage)
+		check(body.state == Conductor.State.INTRO or body.state == Conductor.State.TURN, "control: no phrase yet")
+		for kind: StringName in LINKS.GROUPS:
+			await _break(kind)
+		var phrases := [0]
+		var count := func(_attack: StringName) -> void: phrases[0] += int(body.state == Conductor.State.PHRASE)
+		body.score.begun.connect(count)
+		_hit(body, body.health.max_hp, HitInfo.KIND_DRUM)
+		check(await _until(func() -> bool: return body.phase > stage, 90.0), "stage %d ends" % stage)
+		body.score.begun.disconnect(count)
+		check_eq(phrases[0], 0, "nobody to conduct")
+	return true
+
+
+## The last group broken as he leaps: he comes down to nobody and goes on with his duel, no phrase of silence clapped.
+func test_nobody_left_as_he_lands_is_no_phrase() -> bool:
+	var body := _fight()
+	await _in(body, Conductor.State.PHRASE)
+	await _break(LINKS.STRINGS)
+	await _in(body, Conductor.State.LEAP)
+	for kind: StringName in [LINKS.BRASS, LINKS.DRUMS]:
+		await _break(kind)
+	check_eq(body.state, Conductor.State.LEAP, "control: in the air")
+	_stage.heard.clear()
+	check(await _until(func() -> bool: return body.state != Conductor.State.LEAP, 3.0), "he lands")
+	check_eq(body.state, Conductor.State.DUEL, "his duel at once")
+	check(not _stage.heard.has(&"conductor_applause"), "nobody claps")
+	return true
+
+
 func test_stage_2_brings_the_orchestra_back_and_calls_the_corps() -> bool:
 	var body := _fight()
 	var called: Array[int] = []

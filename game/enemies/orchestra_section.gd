@@ -36,6 +36,8 @@ var kind: StringName = &""
 var size: Vector2 = Vector2(3.0, 3.0)
 var _look: LOOK
 var _broken: bool = false
+## The blow that breaks it has landed, it breaks as the tick ends (_break): till then no other blow gets in.
+var _breaking: bool = false
 var _ram_left: float = 0.0
 var _hurt_shape: CollisionShape3D
 
@@ -164,6 +166,7 @@ func silence() -> void:
 ## It plays again, whole.
 func revive() -> void:
 	_broken = false
+	_breaking = false
 	health.invulnerable = false
 	health.reset()
 	hurtbox.collision_layer = Layers.ENEMY_HURTBOX
@@ -238,7 +241,7 @@ func ram() -> void:
 
 ## A thrown body is a ram whatever threw it; the blow that would end it breaks it.
 func _pre_hit(hit: HitInfo) -> bool:
-	if _broken or not _guard_hit(hit):
+	if _broken or _breaking or not _guard_hit(hit):
 		return false
 	if hit.kind == HitInfo.KIND_THROW:
 		if _ram_left > 0.0:
@@ -247,12 +250,15 @@ func _pre_hit(hit: HitInfo) -> bool:
 		hit.amount = health.max_hp * tune(&"orchestra/ram_share")
 	if hit.amount >= health.hp - SPARE:
 		hit.amount = maxf(health.hp - SPARE, SPARE)
+		_breaking = true
 		_break.call_deferred()
 	return true
 
 
 func _break() -> void:
-	if _broken:
+	# Called back or down for good in the same tick: there is nothing to break.
+	if _broken or not _breaking:
 		return
+	_breaking = false
 	silence()
 	broken.emit(self)

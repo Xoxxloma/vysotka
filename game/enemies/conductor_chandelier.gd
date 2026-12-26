@@ -29,8 +29,10 @@ func lay(at: Vector3, radius: float) -> void:
 	_wall = FLOOR.wall("FallenChandelier", Rect2(-lies.size * 0.5, lies.size), HIGH, Layers.RAIL | Layers.EDGE)
 	_wall.position = Vector3(at.x, HIGH * 0.5, at.z)
 	_wall.top_level = true
-	_body.add_sibling(_wall)
 	var arena := FLOOR.arena_of(_body)
+	# Part of the room, gone with it: his own parent is the run's.
+	var room := arena.get_node_or_null(^"Geometry") if arena != null else null
+	(room if room != null else _body.get_parent()).add_child(_wall)
 	if arena != null:
 		var spot := FLOOR.local(arena, at)
 		_nav_rect = Rect2(spot - lies.size * 0.5, lies.size)

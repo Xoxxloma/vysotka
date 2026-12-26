@@ -94,6 +94,8 @@ const LEAP_HIGH := 1.2
 const ON_PODIUM := 0.3
 ## What a blow takes off him while his health is held (and what his finale leaves him).
 const HELD_HIT := 0.01
+## The shares his health holds at, one after another: a stage's own till its round is gone, then the next stage's.
+const HOLDS: Array[StringName] = [&"conductor/phase_2", &"conductor/phase_3", &"conductor/coda"]
 ## Its last blow's tag.
 const TAG_END := &"conductor_end"
 
@@ -293,7 +295,7 @@ func _tick(delta: float) -> void:
 		State.LEAP:
 			visual.position.y = LEAP_HIGH * sin(PI * clampf(1.0 - _left / maxf(tune(&"conductor/leap_sec"), 0.01), 0.0, 1.0))
 			if not steps.is_gliding():
-				_begin_phrase()
+				_land()
 		State.PHRASE, State.SOLO:
 			_tick_links(delta)
 		State.DUEL:
@@ -331,7 +333,8 @@ func _go_on() -> void:
 	elif _series_left > 0:
 		_begin_series()
 	elif orchestra.live().is_empty():
-		# Nobody left to conduct till the stage ends: he stays on the floor.
+		# Nobody left to conduct till the stage ends: he stays on the floor, his phrase as good as cut.
+		_phrased = true
 		_series_left = DUEL_SERIES
 		_begin_series()
 	else:
@@ -350,6 +353,14 @@ func _leap() -> void:
 	steps.glide(steps.podium, _left)
 	Events.sfx.emit(&"conductor_step", global_position)
 	_say(LINES.TO_PODIUM)
+
+
+## Up on his podium; the last group broken as he leapt - down to the hero again.
+func _land() -> void:
+	if orchestra.live().is_empty():
+		_go_on()
+	else:
+		_begin_phrase()
 
 
 func _begin_phrase() -> void:
@@ -463,7 +474,12 @@ func _end_series() -> void:
 	_go_on()
 
 
-## A group broken: its light among his batons goes, its attacks with it; in the phrase - he falls off his podium.
+## He stands on his podium over the orchestra: in his phrase, before the first one, as a stage begins there.
+func _conducts() -> bool:
+	return state in [State.INTRO, State.TURN, State.PHRASE] and Flat.distance(global_position, steps.podium) <= ON_PODIUM
+
+
+## A group broken: its light among his batons goes, its attacks with it; while he conducts - he falls off his podium.
 func _on_section_broken(section: OrchestraSection) -> void:
 	var pair := LINKS.GROUPS.find(section.kind)
 	_look.set_pair(pair, false)
@@ -471,7 +487,7 @@ func _on_section_broken(section: OrchestraSection) -> void:
 	_tell_rings()
 	Events.sfx.emit(&"conductor_baton_out", section.global_position)
 	_say(LINES.OUT[pair])
-	if state != State.PHRASE:
+	if not _conducts():
 		if state == State.DUEL:
 			_play_groups()
 		return
@@ -489,16 +505,16 @@ func _share() -> float:
 	return health.hp / maxf(health.max_hp, 1.0)
 
 
-## The share his health holds at till the stage has gone its round; 0 then.
+## The share his health holds at now: no blow, however hard, takes him past a stage he has not played; 0 - the last
+## one's round is gone.
 func _floor() -> float:
-	if _rounded:
-		return 0.0
-	return tune(&"conductor/coda" if phase == LAST_PHASE else StringName("conductor/phase_%d" % (phase + 1)))
+	var at := phase - 1 + int(_rounded)
+	return tune(HOLDS[at]) if at < HOLDS.size() else 0.0
 
 
 ## True when a new stage begins: its round done, his health down to the threshold.
 func _check_stage() -> bool:
-	if phase == LAST_PHASE or not _rounded or _share() > tune(StringName("conductor/phase_%d" % (phase + 1))) + 0.001:
+	if phase == LAST_PHASE or not _rounded or _share() > tune(HOLDS[phase - 1]) + 0.001:
 		return false
 	phase += 1
 	_phrased = false
@@ -619,7 +635,7 @@ func _pre_hit(hit: HitInfo) -> bool:
 		return false
 	if not _guard_hit(hit):
 		return false
-	if state == State.PHRASE:
+	if _conducts():
 		hit.amount *= _podium_share()
 	# Held at the threshold he is hit all the same: a punch still catches a forte.
 	hit.amount = clampf(hit.amount, 0.0, maxf(health.hp - health.max_hp * _floor(), HELD_HIT))
@@ -680,8 +696,9 @@ func _claps() -> void:
 ## Out of the enemies, the bar gone; he goes away over conductor/vanish_sec, then is freed.
 func _die(_hit: HitInfo) -> void:
 	if state != State.FINAL:
-		# Killed past his finale (true damage): the waltz goes all the same.
+		# Killed past his finale (true damage): the waltz goes all the same, the hall claps.
 		music.stop()
+		_claps()
 	score.drop()
 	_enter(State.DOWN, tune(&"conductor/vanish_sec"))
 	remove_from_group(Groups.ENEMIES)

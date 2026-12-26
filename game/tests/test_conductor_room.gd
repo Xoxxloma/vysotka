@@ -63,4 +63,20 @@ func test_the_stage_follows_the_fight() -> bool:
 	check_near(look.portal.aside(), 1.0, "stage 3: open still")
 	check(not look.sound.visible, "no orchestra, no rings")
 	check(look.dark.visible and Flat.distance(look.dark.global_position, him.global_position) < 2.0, "one light, on him")
+	await _after_the_fight(him)
 	return true
+
+
+## Beaten, he leaves the hall lit, and nothing of his stage stands in the room after it.
+func _after_the_fight(him: Conductor) -> void:
+	him.orchestra.chandelier.lay(arena.to_global(Vector3.ZERO), 1.0)
+	check(await _until(func() -> bool:
+		if him.state == Conductor.State.SOLO:
+			him.hurtbox.take_hit(HitInfo.make(him.health.max_hp, HitInfo.KIND_DRUM, player))
+		return him.is_final()), "control: his finale")
+	check(await _until(func() -> bool: return director.state == RunDirector.State.CLEARED), "control: he is gone")
+	await game_seconds(1.0)
+	check(not _look().dark.visible, "the lights are up again")
+	arena.build(RoomTemplates.make(RoomTemplates.STAIRWAY))
+	await physics_frames(2)
+	check(tree.root.find_children("FallenChandelier*", "StaticBody3D", true, false).is_empty(), "the fallen chandelier's body goes with its room")

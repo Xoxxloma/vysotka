@@ -101,9 +101,11 @@ func _on_rings(count: int) -> void:
 		_stage.rings(count)
 
 
+## The hall claps in its light: over his end the dark goes, his trophy and the doors are seen.
 func _on_applauded() -> void:
 	if is_instance_valid(_stage):
 		_stage.clap()
+		_stage.spotlight(false)
 
 
 func _on_chandelier(at: Vector3, seconds: float) -> void:

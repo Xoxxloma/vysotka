@@ -77,6 +77,32 @@ func test_broken_it_is_silent_and_says_so_once() -> bool:
 	return true
 
 
+## Two blows of one tick, the first breaks it: the second does not kill what has to be called back.
+func test_a_blow_beside_the_breaking_one_does_not_kill_it() -> bool:
+	await _seated()
+	var section := _stage.sections[LINKS.BRASS]
+	_hit(section, section.health.max_hp * 3.0, HitInfo.KIND_DRUM)
+	_hit(section, 5.0, HitInfo.KIND_MELEE)
+	await physics_frames(3)
+	check(is_instance_valid(section), "still on its stand")
+	if is_instance_valid(section):
+		check(section.is_broken() and not section.health.is_dead(), "silent, not dead")
+		check_eq(_broken, [LINKS.BRASS] as Array[StringName], "told once")
+	return true
+
+
+## Called back in the tick of the breaking blow (a stage begins), it plays: the old blow does not reach the new round.
+func test_called_back_as_it_breaks_it_plays() -> bool:
+	await _seated()
+	var section := _stage.sections[LINKS.BRASS]
+	_hit(section, section.health.max_hp * 3.0, HitInfo.KIND_DRUM)
+	section.revive()
+	await physics_frames(3)
+	check(not section.is_broken() and section.health.hp == section.health.max_hp, "whole")
+	check(_broken.is_empty(), "nothing told")
+	return true
+
+
 func test_an_enemy_thrown_into_it_takes_half() -> bool:
 	await _seated()
 	var section := _stage.sections[LINKS.STRINGS]
