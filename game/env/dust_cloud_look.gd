@@ -6,6 +6,7 @@
 class_name DustCloud
 extends Node3D
 
+const WARMING := preload("res://core/warming.gd")
 ## The longest a puff lives; each lives LIFE_SHARE of it at least.
 const SEC := 1.0
 const LIFE_SHARE := 0.6
@@ -20,6 +21,8 @@ const RISE := Vector2(0.2, 0.6)
 const ALPHA := 0.55
 const COLOR := Color(0.78, 0.76, 0.72)
 const TEXTURE_SIZE := 64
+## How deep under the floor the first cloud is drawn before a fight (m).
+const WARM_DEPTH := 4.0
 
 static var _soft: GradientTexture2D
 static var _quad: QuadMesh
@@ -42,6 +45,16 @@ static func puff(at: Vector3, parent: Node) -> DustCloud:
 	parent.add_child(cloud)
 	cloud.global_position = Vector3(at.x, 0.0, at.z)
 	return cloud
+
+
+## The game's first cloud, under the floor below `at`, as a fighting room starts: its shader is made there. Left to the
+## first body struck into another, it held that frame for 0.13 s (engineering §11.1).
+static func warm(parent: Node, at: Vector3) -> void:
+	if _quad != null or not WARMING.has_use():
+		return
+	var cloud := puff(at, parent)
+	if cloud != null:
+		cloud.global_position.y = at.y - WARM_DEPTH
 
 
 ## The soft round picture of a puff: white, opaque at its middle, nothing at its edge.

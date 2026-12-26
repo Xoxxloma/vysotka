@@ -139,6 +139,8 @@ func warm_enemies() -> void:
 	EnemyWarmup.warm(under, warm_scenes(), hero.global_position)
 	# The finds' materials and models, once a game (engineering §7).
 	FindLook.warm(under, hero.global_position)
+	# The dust of a body struck into another or a wall, once a game.
+	DustCloud.warm(under, hero.global_position)
 	# The deputy's hologram (rules §8ш), once a game.
 	IMPLANTS.warm(under, hero.global_position)
 	# The water and the steam (the keys' trail the same kind), once a game.
