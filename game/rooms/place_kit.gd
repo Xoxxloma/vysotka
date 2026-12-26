@@ -545,7 +545,8 @@ static func floor_holes(layout: RoomLayout) -> Array[Rect2]:
 ## The openings of `layout`'s doors in the space of its look: the doors of the
 ## run (on the far wall) and the doors of the flats its enemies come in by,
 ## each Door.WIDTH and DOOR_CLEAR either side, as high as the door and
-## DOOR_CLEAR more, from DOORWAY_BEHIND in the wall to DOORWAY_DEPTH out of it.
+## DOOR_CLEAR more, from DOORWAY_BEHIND in the wall to DOORWAY_DEPTH out of it. The room's own spaces past its walls
+## (alcoves) are openings too, over their walls' tops.
 static func doorways(layout: RoomLayout) -> Array[AABB]:
 	var places: Array[Vector2] = []
 	for door in layout.doors:
@@ -570,4 +571,7 @@ static func doorways(layout: RoomLayout) -> Array[AABB]:
 				out.append(AABB(Vector3(room.position.x - DOORWAY_BEHIND, 0.0, at.y - half), Vector3(deep, high, half * 2.0)))
 			_:
 				out.append(AABB(Vector3(room.end.x - DOORWAY_DEPTH, 0.0, at.y - half), Vector3(deep, high, half * 2.0)))
+	for rect in layout.alcoves:
+		var wide := rect.grow_individual(DOORWAY_DEPTH, 0.0, DOORWAY_DEPTH, 0.0)
+		out.append(AABB(Vector3(wide.position.x, 0.0, wide.position.y), Vector3(wide.size.x, ArenaFrame.WALL_HEIGHT + DOOR_CLEAR, wide.size.y)))
 	return out

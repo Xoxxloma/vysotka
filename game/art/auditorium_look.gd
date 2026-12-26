@@ -3,6 +3,8 @@
 ## spectators. The auditorium's own look (RoomLayout.look): RoomLook builds it (build); no class_name.
 extends OwnLook
 
+const THEATRE_BOX := preload("res://art/theatre_box.gd")
+const WALL_HOLES := preload("res://rooms/wall_holes.gd")
 ## tier4.md §1.0, the first window: hue 0.94-0.955, saturation 0.40-0.55, brightness
 ## up to 0.30 - the velvet darker than the walls' silk.
 const VELVET := Color(0.22, 0.118, 0.152)
@@ -11,9 +13,9 @@ const CURTAIN_OFF := 0.22
 const FOLD := 0.45
 const FOLD_DEEP := 0.09
 const CURTAIN_HIGH := 3.0
-## The render layer only the footlights' light reaches (the curtain), of the scene's free
-## ones (CharacterVisual 2, CopyLook 3, DoorBeyond 4).
-const CURTAIN_LAYER := 5
+## The render layer of this look's own lights - the footlights' on the curtain, each box's in it - of the scene's free
+## ones (CharacterVisual 2, CopyLook 3, DoorBeyond 4): the hall's floor stays unlit by them.
+const OWN_LAYER := 5
 ## The footlights' light up onto the curtain: one every this along them, this strong.
 const UPLIGHT_EVERY := 2.5
 const UPLIGHT_ENERGY := 3.5
@@ -24,10 +26,6 @@ const PROGRAM_PIXEL := 0.0052
 const PROGRAM_FONT := 48
 const PROGRAM_HIGH := 1.6
 const COLOR_PROGRAM := Color(0.9, 0.9, 0.89, 0.8)
-## A box: how deep behind the wall's face, its opening's top (the frieze's foot).
-const BOX_DEEP := 2.7
-const OPENING_TOP := ClassicHall.FRIEZE_FROM
-const COLOR_BOX_FLOOR := Color(0.07, 0.065, 0.065)
 ## The stage's boards: a dais this high (under any step: no body of its own), the
 ## palace's parquet in long boards (its picture this much larger), this shade.
 const STAGE_RISE := 0.05
@@ -36,9 +34,10 @@ const BOARDS_LIFT := Color(1.5, 1.45, 1.4)
 
 static var _velvet: StandardMaterial3D
 static var _boards: StandardMaterial3D
-static var _box_floor: StandardMaterial3D
 
 var _layout: RoomLayout
+## The spectators of each box.
+var _halls: Array[HoloAudience] = []
 
 
 ## Dresses the auditorium `layout` (this node under its room's look; its walls' bodies
@@ -67,9 +66,9 @@ func _on_player_hit(_hit: HitInfo) -> void:
 
 ## tier4.md §1.0: the hall claps at a blow at the hero as at a blow at an enemy.
 func _clap() -> void:
-	for node in get_children():
-		if node is HoloAudience and not (node as HoloAudience).is_clapping():
-			(node as HoloAudience).clap()
+	for hall in _halls:
+		if not hall.is_clapping():
+			hall.clap()
 
 
 ## The stage's body unseen; its boards the palace's parquet, level with the floor.
@@ -106,7 +105,7 @@ func _curtain() -> void:
 	curtain.name = "Curtain"
 	curtain.mesh = _folds(from.x, to.x, face)
 	curtain.material_override = velvet()
-	curtain.layers = 1 | (1 << (CURTAIN_LAYER - 1))
+	curtain.layers = 1 | (1 << (OWN_LAYER - 1))
 	curtain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(curtain)
 	var program := Label3D.new()
@@ -130,7 +129,7 @@ func _curtain() -> void:
 		light.name = "Uplight%d" % k
 		light.light_color = COLOR_UPLIGHT
 		light.light_energy = UPLIGHT_ENERGY
-		light.light_cull_mask = 1 << (CURTAIN_LAYER - 1)
+		light.light_cull_mask = 1 << (OWN_LAYER - 1)
 		light.spot_range = absf(at.y - face) + CURTAIN_HIGH + 1.0
 		light.spot_angle = 40.0
 		light.shadow_enabled = false
@@ -182,108 +181,69 @@ static func stage_boards() -> StandardMaterial3D:
 	return _boards
 
 
-static func box_floor() -> StandardMaterial3D:
-	if _box_floor == null:
-		_box_floor = StandardMaterial3D.new()
-		_box_floor.albedo_color = COLOR_BOX_FLOOR
-		_box_floor.roughness = 0.95
-	return _box_floor
-
-
-## The boxes: each parapet's section a box - the side wall opened behind it to the
-## frieze, the box's walls and floor beyond, its spectators.
+## The boxes: one behind each parapet's section, the side wall open there to its top; its spectators on its chairs.
 func _boxes(geometry: Node3D) -> void:
-	var boxes := PalaceRooms.boxes(_layout)
-	var half := _layout.size * 0.5
-	var runs: Dictionary[float, Array] = {-1.0: [], 1.0: []}
-	for box: Dictionary in boxes:
-		var rect: Rect2 = box["rect"]
-		var side := -1.0 if rect.get_center().x < 0.0 else 1.0
-		(runs[side] as Array).append(Vector2(rect.position.y, rect.end.y))
-	for side: float in runs:
-		_open_wall(geometry, side, runs[side], half)
-		for run: Vector2 in runs[side]:
-			_box(side, run, half)
+	for side: float in [-1.0, 1.0]:
+		_open_wall(geometry, side)
 	for block: Dictionary in PalaceRooms.audience(_layout):
 		var at: Vector2 = block["at"]
 		var facing: Vector2 = block["facing"]
-		var side := -1.0 if at.x < 0.0 else 1.0
+		var box := THEATRE_BOX.new()
+		box.name = "TheatreBox%d" % get_child_count()
+		box.wide = PalaceRooms.PARAPET_SECTION
+		# The camera looks from the south: the box's north wall is the one it sees.
+		box.far = facing.x
+		box.seats.assign(block["seats"])
+		box.velvet = velvet()
+		box.layer = OWN_LAYER
+		box.position = Vector3(at.x, 0.0, at.y)
+		box.rotation.y = atan2(facing.x, facing.y)
+		add_child(box)
 		var hall := HoloAudience.new()
-		hall.name = "Hall%s" % ("West" if side < 0.0 else "East")
-		hall.rows = int(block["rows"])
-		hall.seats = int(block["seats"])
+		hall.name = "Hall"
+		hall.spots.assign(block["seats"])
 		hall.seed = int(block["seed"])
-		hall.position = Vector3(at.x, 0.0, at.y)
-		hall.rotation.y = atan2(facing.x, facing.y)
-		# The openings in the hall's own x (turned by its yaw: local x is world -z on the
-		# west, +z on the east).
-		for run: Vector2 in runs[side]:
-			var a := (run.x - at.y) * side
-			var b := (run.y - at.y) * side
-			hall.runs.append(Vector2(minf(a, b) + HoloAudience.SEAT_STEP * 0.3, maxf(a, b) - HoloAudience.SEAT_STEP * 0.3))
-		add_child(hall)
+		box.add_child(hall)
+		_halls.append(hall)
 
 
-## The side wall on `side` (its body as it was) drawn with its openings `runs` (z from,
-## to) cut to OPENING_TOP: its own mesh hidden, its pieces in its material.
-func _open_wall(geometry: Node3D, side: float, runs: Array, half: Vector2) -> void:
+## The side wall on `side` (its body as it was) drawn in pieces between the boxes, its doorways cut through as the
+## arena cut them.
+func _open_wall(geometry: Node3D, side: float) -> void:
 	var wall := geometry.get_node_or_null(NodePath("WallWest" if side < 0.0 else "WallEast")) as Node3D
 	if wall == null:
 		return
 	var material: Material = null
-	for node in wall.find_children("*", "MeshInstance3D", false, false):
-		material = (node as MeshInstance3D).material_override
-		(node as MeshInstance3D).visible = false
-	var x := side * (half.x + ArenaFrame.WALL_THICKNESS * 0.5)
-	var cuts: Array = runs.duplicate()
+	for node: MeshInstance3D in wall.find_children("*", "MeshInstance3D", false, false):
+		material = node.material_override
+		node.visible = false
+	var half := _layout.size * 0.5
+	var cuts: Array[Vector2] = []
+	for room in _layout.alcoves:
+		if signf(room.get_center().x) == side:
+			cuts.append(Vector2(room.position.y, room.end.y))
 	cuts.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
-	var z := -half.y - ArenaFrame.WALL_THICKNESS
-	for cut: Vector2 in cuts:
-		_piece(material, Vector3(x, ArenaFrame.WALL_HEIGHT * 0.5, (z + cut.x) * 0.5), Vector3(ArenaFrame.WALL_THICKNESS, ArenaFrame.WALL_HEIGHT, cut.x - z))
-		_piece(material, Vector3(x, (OPENING_TOP + ArenaFrame.WALL_HEIGHT) * 0.5, (cut.x + cut.y) * 0.5), Vector3(ArenaFrame.WALL_THICKNESS, ArenaFrame.WALL_HEIGHT - OPENING_TOP, cut.y - cut.x))
-		z = cut.y
-	var end := half.y + ArenaFrame.WALL_THICKNESS
-	_piece(material, Vector3(x, ArenaFrame.WALL_HEIGHT * 0.5, (z + end) * 0.5), Vector3(ArenaFrame.WALL_THICKNESS, ArenaFrame.WALL_HEIGHT, end - z))
+	cuts.append(Vector2(half.y, half.y))
+	var from := -half.y
+	for cut in cuts:
+		_wall_piece(material, side, from, cut.x)
+		from = cut.y
 
 
-func _piece(material: Material, at: Vector3, size: Vector3) -> void:
-	if size.z <= 0.01:
+## The side wall's piece from z `from` to `to`, its doorways through it.
+func _wall_piece(material: Material, side: float, from: float, to: float) -> void:
+	if to - from <= 0.01:
 		return
-	var box := BoxMesh.new()
-	box.size = size
+	var middle := (from + to) * 0.5
+	var holes: Array[Vector2] = []
+	for door in _layout.doors:
+		if absf(door.x - side * _layout.size.x * 0.5) < 0.01 and door.y > from and door.y < to:
+			# The piece's own x (WALL_HOLES: its face +Z to the room) runs north on the west wall, south on the east.
+			holes.append(Vector2((door.y - middle) * side, Door.WIDTH))
 	var mesh := MeshInstance3D.new()
 	mesh.name = "WallPiece%d" % get_child_count()
-	mesh.mesh = box
+	mesh.mesh = WALL_HOLES.mesh(Vector3(to - from, ArenaFrame.WALL_HEIGHT, ArenaFrame.WALL_THICKNESS), holes, Door.HEIGHT)
 	mesh.material_override = material
-	mesh.position = at
-	add_child(mesh)
-
-
-## A box behind the opening `run` (z from, to) on `side`: its floor, its velvet back
-## wall and its two partitions.
-func _box(side: float, run: Vector2, half: Vector2) -> void:
-	var inner := side * half.x
-	var back := side * (half.x + BOX_DEEP)
-	var middle := (inner + back) * 0.5
-	var floor := MeshInstance3D.new()
-	floor.name = "BoxFloor%d" % get_child_count()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(BOX_DEEP, run.y - run.x)
-	floor.mesh = plane
-	floor.material_override = box_floor()
-	floor.position = Vector3(middle, 0.01, (run.x + run.y) * 0.5)
-	add_child(floor)
-	_velvet_piece(Vector3(back + side * 0.05, OPENING_TOP * 0.5, (run.x + run.y) * 0.5), Vector3(0.1, OPENING_TOP, run.y - run.x + 0.2))
-	for z: float in [run.x - 0.05, run.y + 0.05]:
-		_velvet_piece(Vector3(middle + side * ArenaFrame.WALL_THICKNESS * 0.5, OPENING_TOP * 0.5, z), Vector3(BOX_DEEP - ArenaFrame.WALL_THICKNESS, OPENING_TOP, 0.1))
-
-
-func _velvet_piece(at: Vector3, size: Vector3) -> void:
-	var box := BoxMesh.new()
-	box.size = size
-	var mesh := MeshInstance3D.new()
-	mesh.name = "BoxVelvet%d" % get_child_count()
-	mesh.mesh = box
-	mesh.material_override = velvet()
-	mesh.position = at
+	mesh.position = Vector3(side * (_layout.size.x + ArenaFrame.WALL_THICKNESS) * 0.5, ArenaFrame.WALL_HEIGHT * 0.5, middle)
+	mesh.rotation.y = -side * PI * 0.5
 	add_child(mesh)

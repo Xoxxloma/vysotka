@@ -106,6 +106,7 @@ art/lift_dial.gd | world
 art/office_lift.gd | world
 art/palace_lift.gd | world
 art/auditorium_look.gd | world
+art/theatre_box.gd | world
 art/boss_stage_look.gd | world
 art/pit_edge.gd | world
 art/place_look.gd | world

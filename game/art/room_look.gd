@@ -272,7 +272,7 @@ static func _dress_roof(arena: ArenaFrame, geometry: Node3D, look: Node3D) -> vo
 static func _dress_walls(geometry: Node3D, look: Node3D, layout: RoomLayout) -> void:
 	for wall: StringName in [&"WallNorth", &"WallWest", &"WallEast"]:
 		_paint(geometry, wall, wall_material_of(layout))
-		_cut(look, geometry.get_node_or_null(NodePath(String(wall))) as Node3D)
+		_cut(look, geometry.get_node_or_null(NodePath(String(wall))) as Node3D, layout.alcoves)
 	if ClassicPlan.on(layout):
 		ClassicHall.raise_north(look, geometry, layout)
 	_curb(geometry, layout)
@@ -442,9 +442,9 @@ static func _outside(look: Node3D, layout: RoomLayout) -> void:
 		if absf(absf(at.x) - half.x) > 0.01 or not POCKET_KINDS.has(layout.entry_kinds[index]):
 			continue
 		var x := -half.x - t - POCKET_DEPTH if at.x < 0.0 else half.x + t
-		var pocket := Rect2(x, at.y - POCKET_WIDTH * 0.5, POCKET_DEPTH, POCKET_WIDTH)
+		var pocket := _beside(Rect2(x, at.y - POCKET_WIDTH * 0.5, POCKET_DEPTH, POCKET_WIDTH), layout.alcoves)
 		pockets.append(pocket)
-		_pocket(look, pocket, signf(at.x), index)
+		_pocket(look, pocket, signf(at.x), index, layout.alcoves)
 	var cut := StandardMaterial3D.new()
 	cut.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	cut.albedo_color = RoomKit.COLOR_CUT
@@ -453,11 +453,7 @@ static func _outside(look: Node3D, layout: RoomLayout) -> void:
 		Rect2(-half.x - t - far, -half.y - t, far, layout.size.y + t * 2.0),
 		Rect2(half.x + t, -half.y - t, far, layout.size.y + t * 2.0),
 	]
-	for hole in pockets:
-		var left: Array[Rect2] = []
-		for slab in slabs:
-			left.append_array(_minus(slab, hole))
-		slabs = left
+	slabs = _without(slabs, pockets + layout.alcoves)
 	for index in slabs.size():
 		look.add_child(_slab(slabs[index], ArenaFrame.WALL_HEIGHT + RoomKit.CUT_HEIGHT, cut, "Outside%d" % index))
 	var drop_near := false
@@ -467,6 +463,33 @@ static func _outside(look: Node3D, layout: RoomLayout) -> void:
 	if not drop_near:
 		var south := Rect2(-half.x - t - far, half.y + t, layout.size.x + (t + far) * 2.0, far)
 		look.add_child(_slab(south, ArenaFrame.NEAR_WALL_VISUAL_HEIGHT, cut, "OutsideSouth"))
+
+
+## `pocket` along its wall clear of the room's own spaces past it: its longer part beside each, no deeper (their walls
+## are its walls there).
+static func _beside(pocket: Rect2, alcoves: Array[Rect2]) -> Rect2:
+	for own in alcoves:
+		if not pocket.intersects(own):
+			continue
+		var before := own.position.y - pocket.position.y
+		var after := pocket.end.y - own.end.y
+		if after > before:
+			pocket.position.y = own.end.y
+		pocket.size.y = maxf(before, after)
+		var seen := pocket.intersection(Rect2(own.position.x, pocket.position.y, own.size.x, pocket.size.y))
+		pocket.position.x = seen.position.x
+		pocket.size.x = seen.size.x
+	return pocket
+
+
+## `rects` without any of `holes`.
+static func _without(rects: Array[Rect2], holes: Array[Rect2]) -> Array[Rect2]:
+	for hole in holes:
+		var left: Array[Rect2] = []
+		for rect in rects:
+			left.append_array(_minus(rect, hole))
+		rects = left
+	return rects
 
 
 ## `rect` without `hole`: up to four rectangles.
@@ -500,8 +523,8 @@ static func _slab(rect: Rect2, height: float, material: Material, slab_name: Str
 
 ## The pocket of the room next door behind a side wall's way in (`side`: -1
 ## west, 1 east): a floor, two walls and the far one, two dark shapes of things,
-## a dim amber lamp (art bible 2.7).
-static func _pocket(look: Node3D, rect: Rect2, side: float, index: int) -> void:
+## a dim amber lamp (art bible 2.7). Beside the room's own space (`alcoves`) that one's wall stands.
+static func _pocket(look: Node3D, rect: Rect2, side: float, index: int, alcoves: Array[Rect2]) -> void:
 	var pocket := Node3D.new()
 	pocket.name = "Pocket%d" % index
 	look.add_child(pocket)
@@ -519,6 +542,9 @@ static func _pocket(look: Node3D, rect: Rect2, side: float, index: int) -> void:
 		[Vector3(rect.get_center().x, ArenaFrame.WALL_HEIGHT * 0.5, rect.end.y), Vector3(rect.size.x, ArenaFrame.WALL_HEIGHT, 0.3)],
 	]
 	for wall: Array in walls:
+		var middle := Vector2((wall[0] as Vector3).x, (wall[0] as Vector3).z)
+		if alcoves.any(func(own: Rect2) -> bool: return own.grow(0.01).has_point(middle)):
+			continue
 		var box := BoxMesh.new()
 		box.size = wall[1]
 		box.material = wall_material
@@ -580,26 +606,28 @@ static func _curb(geometry: Node3D, layout: RoomLayout) -> void:
 	_paint(geometry, &"WallSouth", curb)
 
 
-## A thin dark slab on the top of `wall`, the cut of the masonry.
-static func _cut(look: Node3D, wall: Node3D) -> void:
+## A thin dark slab on the top of `wall`, the cut of the masonry; none over the room's own spaces past it (`alcoves`).
+static func _cut(look: Node3D, wall: Node3D, alcoves: Array[Rect2]) -> void:
 	if wall == null:
 		return
 	var collision := wall.find_children("*", "CollisionShape3D", false, false)
 	if collision.is_empty():
 		return
 	var size: Vector3 = ((collision[0] as CollisionShape3D).shape as BoxShape3D).size
-	var cap := MeshInstance3D.new()
-	cap.name = "%sCut" % wall.name
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(size.x, RoomKit.CUT_HEIGHT, size.z)
 	var dark := StandardMaterial3D.new()
 	dark.albedo_color = RoomKit.COLOR_CUT
 	dark.roughness = 0.9
-	mesh.material = dark
-	cap.mesh = mesh
-	cap.position = wall.position + Vector3(0.0, size.y * 0.5 + RoomKit.CUT_HEIGHT * 0.5, 0.0)
-	cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	look.add_child(cap)
+	var whole: Array[Rect2] = [Rect2(wall.position.x - size.x * 0.5, wall.position.z - size.z * 0.5, size.x, size.z)]
+	for rect in _without(whole, alcoves):
+		var cap := MeshInstance3D.new()
+		cap.name = "%sCut" % wall.name
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(rect.size.x, RoomKit.CUT_HEIGHT, rect.size.y)
+		mesh.material = dark
+		cap.mesh = mesh
+		cap.position = Vector3(rect.get_center().x, wall.position.y + size.y * 0.5 + RoomKit.CUT_HEIGHT * 0.5, rect.get_center().y)
+		cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		look.add_child(cap, true)
 
 
 ## Takes the north wall's tube `index` (of tube_places(): the far ones come

@@ -3,6 +3,9 @@
 ## other, plain and mirrored; gaps flush or ways; the holographic hall within budget; its passport kept.
 extends TestCase
 
+## Spectators in a hall at most (the frame's budget), half a banquet chair (m).
+const AUDIENCE_MOST := 130
+const CHAIR_HALF := 0.34
 const HEAVIES := preload("res://tests/test_corridor_heavies70.gd")
 const GAPS := preload("res://tests/stubs/room_gaps.gd")
 const PASSPORTS := preload("res://tests/test_room_passports.gd")
@@ -302,14 +305,21 @@ func test_the_holographic_hall_within_budget() -> bool:
 		var layout := _made(mirrored)
 		var seats := 0
 		var blocks := PalaceRooms.audience(layout)
-		check_eq(blocks.size(), 2, "the boxes' two sides")
+		var boxes := PalaceRooms.boxes(layout)
+		check_eq(blocks.size(), boxes.size(), "a block of spectators a box")
 		for block: Dictionary in blocks:
-			seats += int(block["rows"]) * int(block["seats"])
 			var at: Vector2 = block["at"]
-			check(not layout.bounds().has_point(at), "§1.0: beyond the floor's edge: %s" % at)
 			var facing: Vector2 = block["facing"]
 			check(facing.dot(-at) > 0.0, "facing the room")
-		check(seats > 0 and seats <= PalaceRooms.AUDIENCE_MOST, "§6: %d seats, no more than %d" % [seats, PalaceRooms.AUDIENCE_MOST])
+			var box: Dictionary = boxes[blocks.find(block)]
+			var room: Rect2 = box["room"]
+			for seat: Vector3 in block["seats"]:
+				var stood := Transform3D(Basis(Vector3.UP, atan2(facing.x, facing.y)), Vector3(at.x, 0.0, at.y)) * seat
+				var spot := Vector2(stood.x, stood.z)
+				check(room.grow(-CHAIR_HALF).has_point(spot), "§1.0: a chair inside its box beyond the floor's edge: %s in %s" % [spot, room])
+				check(not layout.bounds().has_point(spot), "off the floor: %s" % spot)
+				seats += 1
+		check(seats > 0 and seats <= AUDIENCE_MOST, "§1.0: %d seats, no more than %d" % [seats, AUDIENCE_MOST])
 		var curtain := PalaceRooms.curtain(layout)
 		check(is_equal_approx(curtain[0].y, -layout.size.y * 0.5) and curtain[1].x > curtain[0].x, "the curtain on the far wall over the stage")
 	return true

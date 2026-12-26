@@ -19,6 +19,10 @@ const SILK_VALUE := 0.30
 const GILT_HUE := Vector2(0.10, 0.13)
 const GILT_SAT := Vector2(0.30, 0.53)
 const GILT_VALUE := 0.55
+## Spectators in a hall at most (the frame's budget).
+const AUDIENCE_MOST := 130
+## A spectator's triangles at most.
+const MOST_TRIANGLES := 5600
 
 
 func _places() -> Array[StringName]:
@@ -209,6 +213,35 @@ func test_a_palace_room_s_look() -> bool:
 ## tier4.md §1.1: the auditorium's look - the curtain's burgundy velvet with the evening's programme (cold
 ## white), lit from below by the footlights alone; no far windows; the boxes in the side walls with the
 ## holographic spectators (within the hall's budget), clapping at a blow at an enemy and at the hero.
+## tier4.md §1.1: a box behind each parapet - within its own space past the wall, a chair under every spectator, its
+## portieres and a dim cold light of its own; the wall's cut and the house's dark mass keep off it.
+func _the_boxes(look: Node, layout: RoomLayout, boxes: Array[Dictionary]) -> void:
+	var chairs := 0
+	for node: MultiMeshInstance3D in look.find_children("Chairs*", "MultiMeshInstance3D", true, false):
+		chairs += node.multimesh.instance_count
+	var spots := 0
+	for block in PalaceRooms.audience(layout):
+		spots += (block["seats"] as Array).size()
+	check_eq(chairs, spots, "a chair under every spectator")
+	check_eq(look.find_children("PortiereFar", "MeshInstance3D", true, false).size(), boxes.size(), "every opening's portieres")
+	for lamp: OmniLight3D in look.find_children("BoxLight", "OmniLight3D", true, false):
+		check(lamp.light_color.s <= 0.05 and lamp.light_cull_mask & 1 == 0, "§1.0: a box's light cold white, off the hall's floor")
+	var shells := look.find_children("Shell", "Node3D", true, false)
+	check_eq(shells.size(), boxes.size(), "a box behind every parapet's section")
+	for index in mini(shells.size(), boxes.size()):
+		var room: Rect2 = boxes[index]["room"]
+		var mesh := shells[index].get_child(0) as MeshInstance3D
+		var drawn := mesh.global_transform * mesh.get_aabb()
+		var past := Rect2(drawn.position.x, drawn.position.z, drawn.size.x, drawn.size.z).intersection(room.grow(0.01))
+		check(past.size.is_equal_approx(room.size) or past.get_area() > room.get_area() * 0.98, "its walls fill its space: %s of %s" % [past, room])
+	for node: MeshInstance3D in look.get_parent().find_children("*", "MeshInstance3D", false, false):
+		if not (String(node.name).contains("Cut") or String(node.name).begins_with("Outside")) or node.position.y < 2.9:
+			continue
+		var over := node.transform * node.get_aabb()
+		for box in boxes:
+			check(not Rect2(over.position.x, over.position.z, over.size.x, over.size.z).grow(-0.01).intersects(box["room"]), "%s off the box %s" % [node.name, box["room"]])
+
+
 func test_the_auditorium_s_look() -> bool:
 	var layout := RoomTemplates.make(&"t4_auditorium", false, AssemblyPicks.new(), 3)
 	check(not layout.decor.any(func(item: Dictionary) -> bool: return String(item.get("kind", "")) == "windows"), "no windows on the curtain's wall")
@@ -234,20 +267,21 @@ func test_the_auditorium_s_look() -> bool:
 	check(not uplights.is_empty(), "the footlights light the curtain")
 	for node in uplights:
 		var light := node as SpotLight3D
-		check(light.light_cull_mask == 1 << (AUDITORIUM.CURTAIN_LAYER - 1) and curtain != null and curtain.layers & light.light_cull_mask != 0, "%s on the curtain alone, not the floor" % light.name)
+		check(light.light_cull_mask == 1 << (AUDITORIUM.OWN_LAYER - 1) and curtain != null and curtain.layers & light.light_cull_mask != 0, "%s on the curtain alone, not the floor" % light.name)
 	var halls: Array[HoloAudience] = []
-	for node in look.get_children():
+	for node in look.find_children("*", "Node3D", true, false):
 		if node is HoloAudience:
 			halls.append(node as HoloAudience)
-	check_eq(halls.size(), 2, "the holographic hall either side")
+	var boxes := PalaceRooms.boxes(arena.layout)
+	check_eq(halls.size(), boxes.size(), "§1.1: spectators in every box")
 	var seats := 0
 	for hall in halls:
 		seats += hall.taken
 		for part in hall.halls:
 			var mesh := part.multimesh.mesh
-			check(mesh.get_faces().size() / 3 <= HoloAudience.MOST_TRIANGLES, "%s: a thinned copy (%d triangles)" % [part.name, mesh.get_faces().size() / 3])
-	check(seats > 0 and seats <= PalaceRooms.AUDIENCE_MOST, "spectators in the boxes, within the budget: %d" % seats)
-	check(arena.find_children("BoxFloor*", "", true, false).size() == PalaceRooms.boxes(arena.layout).size(), "a box behind every parapet's section")
+			check(mesh.get_faces().size() / 3 <= MOST_TRIANGLES, "%s: within the hall's budget (%d triangles)" % [part.name, mesh.get_faces().size() / 3])
+	check(seats > 0 and seats <= AUDIENCE_MOST, "spectators in the boxes, within the budget: %d" % seats)
+	await _the_boxes(look, arena.layout, boxes)
 	var someone := Actor.new()
 	add_node(someone)
 	Events.enemy_hit.emit(someone, HitInfo.make(1.0, HitInfo.KIND_MELEE))

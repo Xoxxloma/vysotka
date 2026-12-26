@@ -108,6 +108,10 @@ var cracks: Array[Rect2] = []
 ## Raised rounds one walks and fights on where no find is laid (the Conductor's podium): the middle (x, y), the
 ## radius (z). Not saved.
 var stands: Array[Vector3] = []
+## The room's own spaces past its walls' faces, seen from above as the room is (the auditorium's boxes): the outer
+## rects of their walls, room XZ. The house's dark mass, the neighbours' pockets and the walls' own dressing keep
+## off them (RoomLook, PlaceKit.doorways); what is in them is the room's own look's. Not saved.
+var alcoves: Array[Rect2] = []
 @export var floor_patches: Array[Dictionary] = []
 @export var decals: Array[Dictionary] = []
 @export var decor: Array[Dictionary] = []
@@ -186,10 +190,6 @@ const ENTRY_SIZES: Dictionary[StringName, Vector2] = {
 ## inner face of a wall, and what each is (ENTRY_*).
 @export var entry_points: PackedVector2Array = PackedVector2Array()
 @export var entry_kinds: Array[StringName] = []
-## The room's own door for its ways in (ENTRY_DOOR), before its tier's (TierDress.way_door): its model ("" none), its
-## size. Not saved.
-var way_in_door: String = ""
-var way_in_size := Vector3.ZERO
 ## No more ways in than this are used at once by a wave (the corridor: 2); 0: any.
 @export var ways_at_once: int = 0
 ## Rules §8с.5: the machines of a tier 2 room (Workshops) - its belts,

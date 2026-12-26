@@ -84,12 +84,18 @@ const CHAIR_STEP := 0.67
 const AISLE := 2.5
 ## The ways out: the side walls by the north, the south-west corner.
 const DOORS: Array[Vector2] = [Vector2(-14.0, -4.5), Vector2(14.0, -4.5), Vector2(-14.0, 8.0)]
-## The holographic hall: two rows a side beyond the boxes' parapets, a seat every HoloAudience.SEAT_STEP over
-## AUDIENCE_RUN of the wall; no more than AUDIENCE_MOST seats in the room.
-const AUDIENCE_ROWS := 2
-const AUDIENCE_RUN := 16.8
-const AUDIENCE_OUT := 0.6
-const AUDIENCE_MOST := 130
+## A box behind each parapet, past the side wall's face: how deep inside, its walls, its floor over the hall's (one
+## sees over the parapet) and its back row's.
+const BOX_DEEP := 2.7
+const BOX_WALL := 0.2
+const BOX_FLOOR := 0.3
+const BOX_BACK_FLOOR := 0.65
+## Its chairs: how far from its far (north) wall, the floor, how far out of the wall's face. The camera looks from the
+## south over a wall: the seats stand by the far one.
+const BOX_SEATS: Array[Vector3] = [
+	Vector3(0.5, BOX_FLOOR, 1.05), Vector3(1.25, BOX_FLOOR, 1.05), Vector3(2.0, BOX_FLOOR, 1.05),
+	Vector3(0.8, BOX_BACK_FLOOR, 2.15), Vector3(1.6, BOX_BACK_FLOOR, 2.15),
+]
 
 
 ## True when `layout` is the auditorium (tier 4's, mirrored, or the bare form).
@@ -107,6 +113,8 @@ static func make(form: StringName, mirrored: bool = false) -> RoomLayout:
 	if mirrored:
 		PlaceKit.mirror(layout)
 	PropScale.grow(layout)
+	for box in boxes(layout):
+		layout.alcoves.append(box["room"])
 	# Its hazards that are nodes of their own (RoomThings): the footlights, then the chandeliers in their order.
 	var lights := footlights(layout)
 	layout.add_thing(RoomThings.FOOTLIGHTS, {"from": lights[0], "to": lights[1], "inward": lights[2], "live": lights[3]})
@@ -260,26 +268,30 @@ static func curtain(layout: RoomLayout) -> Array[Vector2]:
 	return [Vector2(rect.position.x, rect.position.y), Vector2(rect.end.x, rect.position.y)] as Array[Vector2]
 
 
-## The holographic hall's blocks beyond the side walls (behind the boxes):
-## {at (the front row's middle, the room's XZ, past the wall), facing (into the room),
-## along (its seats' line), rows, seats, seed}. HoloAudience faces +Z: turn it to `facing`.
+## The spectators of each of the boxes(): {at (the opening's middle on the wall's face, the room's XZ), facing (into the
+## room), seats (Vector3s in the box's own space: x along the wall as HoloAudience faces +Z, y up, -z out of the hall),
+## seed}. Every seat a chair.
 static func audience(layout: RoomLayout) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var seats := floori(AUDIENCE_RUN / HoloAudience.SEAT_STEP) + 1
-	for side: float in [-1.0, 1.0]:
+	for box in boxes(layout):
+		var rect: Rect2 = box["rect"]
+		var inward: Vector2 = box["inward"]
+		# Facing east its own x runs north, facing west - south.
+		var north := inward.x
+		var seats: Array[Vector3] = []
+		for seat in BOX_SEATS:
+			seats.append(Vector3(north * (rect.size.y * 0.5 - seat.x), seat.y, -seat.z))
 		out.append({
-			"at": Vector2(side * (SIZE.x * 0.5 + AUDIENCE_OUT), 0.0),
-			"facing": Vector2(-side, 0.0),
-			"along": Vector2(0.0, 1.0),
-			"rows": AUDIENCE_ROWS,
+			"at": Vector2(-inward.x * layout.size.x * 0.5, rect.get_center().y),
+			"facing": inward,
 			"seats": seats,
-			"seed": hash([layout.id, side]),
+			"seed": hash([layout.id, rect.position]),
 		})
 	return out
 
 
 ## The boxes: one a parapet's section, {rect (its parapet, flush with the wall),
-## inward (into the room)} - west then east, north to south.
+## inward (into the room), room (the outer rect of its walls past the wall's face)} - west then east, north to south.
 static func boxes(layout: RoomLayout) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var kind := StringName(PropScale.KIT_PREFIX + String(PARAPET_KIT))
@@ -296,8 +308,12 @@ static func boxes(layout: RoomLayout) -> Array[Dictionary]:
 		if not joined:
 			sections.append(rect)
 	sections.sort_custom(func(a: Rect2, b: Rect2) -> bool: return a.position.x < b.position.x or (is_equal_approx(a.position.x, b.position.x) and a.position.y < b.position.y))
+	var half := layout.size.x * 0.5
+	var deep := BOX_DEEP + BOX_WALL
 	for rect in sections:
-		out.append({"rect": rect, "inward": Vector2(1.0 if rect.get_center().x < 0.0 else -1.0, 0.0)})
+		var west := rect.get_center().x < 0.0
+		var room := Rect2(-half - deep if west else half, rect.position.y - BOX_WALL, deep, rect.size.y + BOX_WALL * 2.0)
+		out.append({"rect": rect, "inward": Vector2(1.0 if west else -1.0, 0.0), "room": room})
 	return out
 
 

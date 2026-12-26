@@ -28,9 +28,8 @@ const MOST_TRIANGLES := 1400
 @export var rows: int = 3
 @export var seats: int = 10
 @export var seed: int = 0
-## The runs of local x the seats are in (a box's opening each, [from, to]); empty:
-## every seat. A seat outside them is left out (nobody draws what a wall hides).
-var runs: Array[Vector2] = []
+## Its seats one by one (its own space: the front to +Z); empty - `rows` of `seats` with GAPS.
+var spots: Array[Vector3] = []
 
 ## Each person's MultiMeshInstance3D, and his three poses.
 var halls: Array[MultiMeshInstance3D] = []
@@ -49,13 +48,13 @@ func _ready() -> void:
 	var places: Array = []
 	for person in PEOPLE:
 		places.append([])
-	for row in rows:
+	for spot in spots:
+		(places[rng.randi_range(0, PEOPLE.size() - 1)] as Array).append(Transform3D(Basis(Vector3.UP, rng.randf_range(-0.08, 0.08)), spot))
+	for row in rows if spots.is_empty() else 0:
 		for seat in seats:
 			if rng.randf() < GAPS:
 				continue
 			var x := (float(seat) - float(seats - 1) * 0.5) * SEAT_STEP + rng.randf_range(-0.05, 0.05)
-			if not runs.is_empty() and not runs.any(func(run: Vector2) -> bool: return x >= run.x and x <= run.y):
-				continue
 			var at := Transform3D(Basis(Vector3.UP, rng.randf_range(-0.08, 0.08)), Vector3(x, row * ROW_RISE, -row * ROW_STEP))
 			(places[rng.randi_range(0, PEOPLE.size() - 1)] as Array).append(at)
 	for index in PEOPLE.size():

@@ -2003,7 +2003,6 @@ test-only-api | game/art/enemy_line.gd | 1 | game-developer-3 | step 6 | why: th
 test-only-api | game/art/enemy_portraits.gd | 1 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/art/hero_look.gd | 6 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/art/hero_silhouette_look.gd | 2 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
-test-only-api | game/art/holo_audience.gd | 1 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/art/hologram.gd | 5 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/art/house_guard_mark.gd | 1 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/art/kamikaze_look.gd | 1 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count

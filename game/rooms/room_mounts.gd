@@ -198,6 +198,8 @@ static func _cuts(layout: RoomLayout, line: Dictionary, spare: int = -1) -> Arra
 	# a wall elsewhere (the stairs' well) hides none of it: the neon hangs over it, its depth (none) keeps
 	# the hologram off.
 	var rects: Array[Rect2] = []
+	# No wall where the room's own spaces open past it.
+	rects.append_array(layout.alcoves)
 	if layout.has_shaft():
 		rects.append(layout.shaft)
 	for index in layout.obstacles.size():
