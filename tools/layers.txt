@@ -108,6 +108,12 @@ art/palace_lift.gd | world
 art/auditorium_look.gd | world
 art/theatre_box.gd | world
 art/boss_stage_look.gd | world
+art/stage_portal.gd | world
+art/sound_rings.gd | world
+art/velvet_folds.gd | world
+art/wall_alcoves.gd | world
+art/lights_down.gd | world
+art/stage_dark.gd | world
 art/pit_edge.gd | world
 art/place_look.gd | world
 art/place_floor.gd | world

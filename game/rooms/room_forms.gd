@@ -8,6 +8,8 @@ extends RefCounted
 const HOUSE := preload("res://rooms/house_forms.gd")
 const SMALL_ROOMS := preload("res://rooms/small_rooms.gd")
 const WIDE_CORRIDORS := preload("res://rooms/wide_corridors.gd")
+## The Conductor's stage with its theatre round it.
+const BOSS_STAGE := preload("res://rooms/boss_stage_rooms.gd")
 ## The long corridor's form (CorridorTemplate lays its own walls, ways in and hazards).
 const CORRIDOR: Array[StringName] = [CorridorTemplate.ID]
 ## The house's rooms with a lift shaft, the ones fights are held in: every tier's dress takes them.
@@ -16,7 +18,7 @@ const FIGHT_IDS: Array[StringName] = HOUSE.FIGHT_IDS + CORRIDOR + PlaceRooms.IDS
 const OWN_FIGHT_IDS: Array[StringName] = WorkshopRooms.IDS + OfficeRooms.IDS + PalaceRooms.IDS
 ## The auditorium's own look (RoomLayout.look: its stage, curtain and hall).
 const AUDITORIUM_LOOK := "res://art/auditorium_look.gd"
-## The Conductor's stage's own look (its podium, the line, the backdrop, the footlights and the hall).
+## The Conductor's stage's own look (its curtain, boxes, podium, footlights and hall).
 const BOSS_STAGE_LOOK := "res://art/boss_stage_look.gd"
 
 ## Families added at run time (add(): a test's own form), taken out by remove() - each a row of _families(), and
@@ -36,7 +38,7 @@ static func _families() -> Array[Array]:
 		[WorkshopRooms.IDS, WorkshopRooms.make, ""],
 		[OfficeRooms.IDS + [OfficeRooms.BOSS_HALL], OfficeRooms.make, ""],
 		[PalaceRooms.IDS, PalaceRooms.make, AUDITORIUM_LOOK],
-		[[PalaceRooms.BOSS_STAGE], PalaceRooms.make_stage, BOSS_STAGE_LOOK],
+		[[PalaceRooms.BOSS_STAGE], BOSS_STAGE.make, BOSS_STAGE_LOOK],
 	]
 	out.append_array(_registered)
 	return out

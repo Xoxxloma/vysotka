@@ -5,6 +5,7 @@
 extends Node3D
 
 const ROOM := preload("res://rooms/night_room.gd")
+const LIGHTS_DOWN := preload("res://art/lights_down.gd")
 ## The group of the pixels' screen (the tests: in the room alone).
 const PIXEL_GROUP := &"night_pixels"
 ## Under the run's HUD (50) and the hints (55), over the world.
@@ -44,8 +45,8 @@ var pixels: ColorRect
 var counter: Label
 var tries: int = 3
 var _layers: Array[CanvasLayer] = []
-## What the dark changed, to give back: [object, property, value].
-var _kept: Array[Array] = []
+## What the dark brought down, to give back.
+var _down := LIGHTS_DOWN.new()
 
 
 static func tuned(key: StringName) -> float:
@@ -82,11 +83,7 @@ func set_try(index: int) -> void:
 
 
 func _exit_tree() -> void:
-	for kept in _kept:
-		# The room's lamps may be gone with its geometry already.
-		if is_instance_valid(kept[0]):
-			(kept[0] as Object).set(kept[1], kept[2])
-	_kept.clear()
+	_down.restore()
 	for layer in _layers:
 		if is_instance_valid(layer):
 			layer.queue_free()
@@ -132,28 +129,19 @@ func _dark(arena: Arena) -> void:
 	var geometry := arena.get_node_or_null(^"Geometry")
 	if geometry != null:
 		for light in geometry.find_children("*", "Light3D", true, false):
-			_keep(light, &"visible", false)
+			_down.add(light, &"visible", false)
 	if not is_inside_tree():
+		_down.show(1.0)
 		return
 	var dark := clampf(tuned(&"night/dark"), 0.0, 1.0)
 	var tree := get_tree()
-	for light in tree.get_nodes_in_group(RoomLook.MOON_GROUP):
-		if light is Light3D:
-			_keep(light, &"light_energy", (light as Light3D).light_energy * dark)
-	for light in tree.get_nodes_in_group(RoomLook.FLOOR_FILL_GROUP):
-		if light is Light3D:
-			_keep(light, &"light_energy", (light as Light3D).light_energy * dark)
-	for light in tree.get_nodes_in_group(RoomLook.FIGURE_MOON_GROUP):
-		if light is Light3D:
-			_keep(light, &"light_energy", (light as Light3D).light_energy * FIGURES)
+	_down.add_group(tree, RoomLook.MOON_GROUP, dark)
+	_down.add_group(tree, RoomLook.FLOOR_FILL_GROUP, dark)
+	_down.add_group(tree, RoomLook.FIGURE_MOON_GROUP, FIGURES)
 	var world := tree.root.find_child("WorldEnvironment", true, false) as WorldEnvironment
 	if world != null and world.environment != null:
-		_keep(world.environment, &"ambient_light_energy", world.environment.ambient_light_energy * dark)
-
-
-func _keep(object: Object, property: StringName, value: Variant) -> void:
-	_kept.append([object, property, object.get(property)])
-	object.set(property, value)
+		_down.add(world.environment, &"ambient_light_energy", world.environment.ambient_light_energy * dark)
+	_down.show(1.0)
 
 
 ## The neon strips of the room on its floor, a light over each (in the room's own

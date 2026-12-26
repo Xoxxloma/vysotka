@@ -4,14 +4,13 @@
 extends OwnLook
 
 const THEATRE_BOX := preload("res://art/theatre_box.gd")
-const WALL_HOLES := preload("res://rooms/wall_holes.gd")
+const ALCOVES := preload("res://art/wall_alcoves.gd")
+const FOLDS := preload("res://art/velvet_folds.gd")
 ## tier4.md §1.0, the first window: hue 0.94-0.955, saturation 0.40-0.55, brightness
 ## up to 0.30 - the velvet darker than the walls' silk.
 const VELVET := Color(0.22, 0.118, 0.152)
 ## The curtain: this far off the far wall, its folds this wide and deep, its height.
 const CURTAIN_OFF := 0.22
-const FOLD := 0.45
-const FOLD_DEEP := 0.09
 const CURTAIN_HIGH := 3.0
 ## The render layer of this look's own lights - the footlights' on the curtain, each box's in it - of the scene's free
 ## ones (CharacterVisual 2, CopyLook 3, DoorBeyond 4): the hall's floor stays unlit by them.
@@ -103,7 +102,7 @@ func _curtain() -> void:
 	var face := from.y + CURTAIN_OFF
 	var curtain := MeshInstance3D.new()
 	curtain.name = "Curtain"
-	curtain.mesh = _folds(from.x, to.x, face)
+	curtain.mesh = FOLDS.hang(from.x, to.x, face, 0.0, CURTAIN_HIGH)
 	curtain.material_override = velvet()
 	curtain.layers = 1 | (1 << (OWN_LAYER - 1))
 	curtain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -117,7 +116,7 @@ func _curtain() -> void:
 	program.outline_size = 0
 	program.shaded = false
 	program.double_sided = false
-	program.position = Vector3((from.x + to.x) * 0.5, PROGRAM_HIGH, face + FOLD_DEEP + 0.04)
+	program.position = Vector3((from.x + to.x) * 0.5, PROGRAM_HIGH, face + FOLDS.FOLD_DEEP + 0.04)
 	add_child(program)
 	var lights := PalaceRooms.footlights(_layout)
 	var a: Vector2 = lights[0]
@@ -136,24 +135,6 @@ func _curtain() -> void:
 		light.position = Vector3(at.x, 0.3, at.y)
 		light.basis = Basis.looking_at(Vector3(at.x, CURTAIN_HIGH * 0.6, face) - light.position, Vector3.UP)
 		add_child(light)
-
-
-## Vertical folds from `x0` to `x1`, their back on `z` (the curtain's face toward +Z).
-static func _folds(x0: float, x1: float, z: float) -> ArrayMesh:
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var steps := maxi(ceili((x1 - x0) / FOLD * 6.0), 2)
-	var columns: Array[Vector3] = []
-	for i in steps + 1:
-		var x := lerpf(x0, x1, float(i) / steps)
-		columns.append(Vector3(x, 0.0, z + FOLD_DEEP * (0.5 + 0.5 * cos(TAU * (x - x0) / FOLD))))
-	for i in steps:
-		var a := columns[i]
-		var b := columns[i + 1]
-		for corner: Vector3 in [a, b, a + Vector3.UP * CURTAIN_HIGH, b, b + Vector3.UP * CURTAIN_HIGH, a + Vector3.UP * CURTAIN_HIGH]:
-			tool.add_vertex(corner)
-	tool.generate_normals()
-	return tool.commit()
 
 
 ## The velvet: burgundy, matte, no sheen, no glow; made once.
@@ -183,67 +164,29 @@ static func stage_boards() -> StandardMaterial3D:
 
 ## The boxes: one behind each parapet's section, the side wall open there to its top; its spectators on its chairs.
 func _boxes(geometry: Node3D) -> void:
-	for side: float in [-1.0, 1.0]:
-		_open_wall(geometry, side)
+	for inward: Vector2 in [Vector2.RIGHT, Vector2.LEFT]:
+		ALCOVES.open(self, geometry, _layout, inward, _layout.alcoves)
 	for block: Dictionary in PalaceRooms.audience(_layout):
-		var at: Vector2 = block["at"]
-		var facing: Vector2 = block["facing"]
-		var box := THEATRE_BOX.new()
-		box.name = "TheatreBox%d" % get_child_count()
-		box.wide = PalaceRooms.PARAPET_SECTION
-		# The camera looks from the south: the box's north wall is the one it sees.
-		box.far = facing.x
-		box.seats.assign(block["seats"])
-		box.velvet = velvet()
-		box.layer = OWN_LAYER
-		box.position = Vector3(at.x, 0.0, at.y)
-		box.rotation.y = atan2(facing.x, facing.y)
-		add_child(box)
-		var hall := HoloAudience.new()
-		hall.name = "Hall"
-		hall.spots.assign(block["seats"])
-		hall.seed = int(block["seed"])
-		box.add_child(hall)
-		_halls.append(hall)
+		_halls.append(box(self, block["at"], block["facing"], PalaceRooms.PARAPET_SECTION, block["seats"], block["seed"]))
 
 
-## The side wall on `side` (its body as it was) drawn in pieces between the boxes, its doorways cut through as the
-## arena cut them.
-func _open_wall(geometry: Node3D, side: float) -> void:
-	var wall := geometry.get_node_or_null(NodePath("WallWest" if side < 0.0 else "WallEast")) as Node3D
-	if wall == null:
-		return
-	var material: Material = null
-	for node: MeshInstance3D in wall.find_children("*", "MeshInstance3D", false, false):
-		material = node.material_override
-		node.visible = false
-	var half := _layout.size * 0.5
-	var cuts: Array[Vector2] = []
-	for room in _layout.alcoves:
-		if signf(room.get_center().x) == side:
-			cuts.append(Vector2(room.position.y, room.end.y))
-	cuts.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
-	cuts.append(Vector2(half.y, half.y))
-	var from := -half.y
-	for cut in cuts:
-		_wall_piece(material, side, from, cut.x)
-		from = cut.y
-
-
-## The side wall's piece from z `from` to `to`, its doorways through it.
-func _wall_piece(material: Material, side: float, from: float, to: float) -> void:
-	if to - from <= 0.01:
-		return
-	var middle := (from + to) * 0.5
-	var holes: Array[Vector2] = []
-	for door in _layout.doors:
-		if absf(door.x - side * _layout.size.x * 0.5) < 0.01 and door.y > from and door.y < to:
-			# The piece's own x (WALL_HOLES: its face +Z to the room) runs north on the west wall, south on the east.
-			holes.append(Vector2((door.y - middle) * side, Door.WIDTH))
-	var mesh := MeshInstance3D.new()
-	mesh.name = "WallPiece%d" % get_child_count()
-	mesh.mesh = WALL_HOLES.mesh(Vector3(to - from, ArenaFrame.WALL_HEIGHT, ArenaFrame.WALL_THICKNESS), holes, Door.HEIGHT)
-	mesh.material_override = material
-	mesh.position = Vector3(side * (_layout.size.x + ArenaFrame.WALL_THICKNESS) * 0.5, ArenaFrame.WALL_HEIGHT * 0.5, middle)
-	mesh.rotation.y = -side * PI * 0.5
-	add_child(mesh)
+## A theatre's box under `holder`, its opening's middle at `at` on the wall's face, `facing` the room, `wide`, in this
+## theatre's velvet; its recorded spectators on `seats` (its own space).
+static func box(holder: Node3D, at: Vector2, facing: Vector2, wide: float, seats: Array, seed: int) -> HoloAudience:
+	var made := THEATRE_BOX.new()
+	made.name = "TheatreBox%d" % holder.get_child_count()
+	made.wide = wide
+	# The camera looks from the south: the box's north wall is the one it sees.
+	made.far = facing.x
+	made.seats.assign(seats)
+	made.velvet = velvet()
+	made.layer = OWN_LAYER
+	made.position = Vector3(at.x, 0.0, at.y)
+	made.rotation.y = atan2(facing.x, facing.y)
+	holder.add_child(made)
+	var hall := HoloAudience.new()
+	hall.name = "Hall"
+	hall.spots.assign(seats)
+	hall.seed = seed
+	made.add_child(hall)
+	return hall
