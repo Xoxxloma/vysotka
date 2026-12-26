@@ -3,6 +3,9 @@
 ## id -> [variants, bus, level (`sfx/<id>`'s default), voice group (SfxPlayer.GROUPS), the files' id ("" its own)].
 extends RefCounted
 
+## The sounds' levels and the list of the warnings (tools/audio/levels.py).
+const LEVEL_TABLE := preload("res://audio/sfx_levels.gd")
+
 const MARKS := &"marks"
 const BLOWS := &"blows"
 const DEATHS := &"deaths"
@@ -372,12 +375,10 @@ static func priority_of(id: StringName, group: StringName) -> int:
 	return PRIORITY_OF_GROUP.get(group, 3)
 
 
-## A dangerous blow's windup or a falling thing's warning (levels.py's class `warnings`, the same rule).
+## A dangerous blow's windup or a falling thing's warning: as tools/audio/levels.py listed them (WARNINGS), at whose
+## level it plays.
 static func is_warning(id: StringName) -> bool:
-	if COMMON_WINDUPS.has(id) or SMALL.has(id):
-		return false
-	var name := String(id)
-	return WINDUP_OF.has(id) or name.ends_with("_windup") or name.ends_with("_aim") or name.ends_with("_warn")
+	return LEVEL_TABLE.WARNINGS.has(id)
 
 
 ## The deaths of the bodies that are no role of the registry, by their Actor.role (§13.8: the roof's core and its
