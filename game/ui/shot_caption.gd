@@ -168,10 +168,6 @@ func time_left() -> float:
 	return _left
 
 
-func get_label() -> Label:
-	return _label
-
-
 static func color_of(kind: StringName) -> Color:
 	return COLOR_BY_KIND.get(kind, COLOR_BY_KIND[&"info"])
 

@@ -173,12 +173,18 @@ func open_next(door: Door) -> void:
 	door.open(Door.KIND_NEXT, Strings.of(LABEL_NEXT), sign_of(Door.KIND_NEXT), Strings.world(LABEL_NEXT))
 
 
-## The door of `kind` that let nobody through open again, its words kept.
-func _reopen_door(kind: StringName) -> void:
+## The door of `kind` lets nobody through: the hero stays, the door open for his next push.
+func _refuse_at_door(kind: StringName) -> void:
 	for door in port.scene.arena().get_doors():
-		if door.kind == kind and not door.is_open() and not door.is_locked():
-			door.open(kind, door.get_label(), sign_of(kind), door.get_word())
-			return
+		if door.kind == kind:
+			door.refuse()
+
+
+## The hero out through the door that took him while the dark comes; out of a room by no door (E at the shelter's
+## blast door, an easter's death) he stands where he is.
+func _see_out() -> void:
+	for door in port.scene.arena().get_doors():
+		door.see_out()
 
 
 ## §8щ.1: a boss's trophy dropped - the door may tell of it once more.
@@ -199,7 +205,7 @@ func on_door_entered(kind: StringName) -> void:
 	if port.live.state == State.CLEARED and port.trophy_pickup() != null and not _trophy_told:
 		_trophy_told = true
 		Events.caption_requested.emit(Strings.of(CAPTION_TROPHY_LEFT), Events.CAPTION_INFO)
-		_reopen_door(kind)
+		_refuse_at_door(kind)
 		return
 	# §8яяа.1: the easter's door, the Zone's way out - the easter's part's.
 	if easter.on_door(kind):
@@ -258,6 +264,8 @@ func through_dark(then: Callable) -> void:
 	if dark <= 0.0 and fade == null:
 		then.call_deferred()
 		return
+	if dark > 0.0:
+		_see_out()
 	# A tier's art may still load as its stairs are left (PropPreload.enter), its enemies still warm: the dark waits
 	# with its bar, a body a frame. As the stairs begin they hold a moment more for the same warm-up.
 	fade_node().through(then, dark, _start_ready, func() -> bool: return not port.cover_waits_warm())

@@ -161,7 +161,7 @@ func test_hud_layout_with_the_drum_at_every_size() -> bool:
 		# The caption is drawn over the HUD.
 		check(hud.shot_caption.is_showing(), "the caption is shown at %s" % ui_size)
 		check(hud.shot_caption.get_index() > hud.get_node(^"Resources").get_index(), "over the health bar at %s" % ui_size)
-		check_near(hud.shot_caption.get_label().get_global_rect().get_center().x, ui_size.x * 0.5,
+		check_near((hud.shot_caption.get_node(^"Line") as Label).get_global_rect().get_center().x, ui_size.x * 0.5,
 			"the caption is centred at %s" % ui_size, 1.0)
 		hud.shot_caption.advance(2.0)
 	_finish()

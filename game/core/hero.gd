@@ -8,6 +8,7 @@ extends Actor
 
 ## His body's radius, m (the room's hazards set him out by it).
 const BODY_RADIUS := 0.4
+const WAY_OUT := preload("res://core/way_out.gd")
 ## His dash charges now, whatever gave them (cards, purchases, deals), and the most he may have of them all together.
 const DASH_CHARGES := &"player/dash_charges"
 const TUNING_DASHES: Dictionary[StringName, float] = {
@@ -21,10 +22,13 @@ signal dash_charges_changed(current: int, maximum: int)
 
 ## False stops movement, dash and aim input (death, cutscenes, talks). A dash in progress finishes.
 var control_enabled: bool = true
+## His way out of the room through a door that took him (Door.see_out begins it, teleport() ends it).
+var way_out := WAY_OUT.new()
 
 
 ## Puts him at `to` (a point of the world).
 func teleport(to: Vector3) -> void:
+	way_out.stop()
 	if is_inside_tree():
 		global_position = to
 	else:

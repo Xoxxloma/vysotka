@@ -10,6 +10,8 @@ const XRAY_COLOR := Color(Palette.HERO, 0.9)
 const XRAY_PRIORITY := 120
 ## The x-ray drawn only over his floor by this much (metres).
 const XRAY_FLOOR := 0.01
+## A floor over his head: no x-ray at all.
+const XRAY_NONE := 1000.0
 const XRAY_SHADER := """
 shader_type spatial;
 render_mode unshaded, depth_test_disabled, depth_draw_never, cull_back, shadows_disabled;
@@ -129,10 +131,13 @@ func _ready() -> void:
 	_set_outline(true)
 
 
-## His x-ray drawn only over the floor he stands on.
+## His x-ray drawn only over the floor he stands on; none of it as he leaves through a doorway - the wall hides him.
 func _xray_on_floor() -> void:
-	if _xray_material != null and host != null:
-		_xray_material.set_shader_parameter(&"floor_y", host.global_position.y + XRAY_FLOOR)
+	if _xray_material == null or host == null:
+		return
+	var hero := host as Hero
+	var leaving := hero != null and hero.way_out.is_on()
+	_xray_material.set_shader_parameter(&"floor_y", XRAY_NONE if leaving else host.global_position.y + XRAY_FLOOR)
 
 
 ## Rules §8к.7 (the shelter): no teal spot or ring under him, no aim arrow on the floor (no fight to aim in);

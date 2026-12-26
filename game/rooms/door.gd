@@ -1,6 +1,7 @@
 ## A doorway in the far wall of a room (§8б.19): closed while the room is fought; open(kind, label) paints its
 ## sign on the floor (DoorStencil) and shows its ochre line near it; the player leaves by pushing into it for
-## PUSH_SEC (walking past is not walking in): `entered(kind)` once. +Z points into the room.
+## PUSH_SEC (walking past is not walking in): `entered(kind)` once, the door open till the next room. Whoever lets him
+## go sees him out through it (see_out), whoever does not says so (refuse). +Z points into the room.
 class_name Door
 extends Node3D
 
@@ -27,6 +28,18 @@ const HEIGHT := 2.6
 const DEPTH := 1.2
 ## How long the player has to push into the doorway to go through it.
 const PUSH_SEC := 0.15
+## A run pushing in from this far off the wall or farther is through as he reaches it, and so is a dash: a faster one
+## than PUSH_SEC never stops against the wall.
+const RUN_IN := 1.0
+## A run or a dash begun before it opened is no way out yet: open this long (a dash's time) it takes them.
+const RUN_IN_AFTER := 0.2
+## Where the way out ends, past the wall's face: in the passage beyond a doorway cut through it, before the first
+## step of its stairs, else inside the wall - out of sight behind the dark of the doorway.
+const WAY_THROUGH := 3.0
+const WAY_STAIRS := 0.9
+const WAY_WALL := 0.5
+## He goes through this far off the sides of the opening.
+const WAY_SLACK := 0.2
 ## The move input counts as pushing into the door within this many degrees of straight into the wall, the
 ## edge included (§8.3): a keyboard diagonal (45 degrees) runs along the wall.
 const PUSH_DEG := 30.0
@@ -104,11 +117,21 @@ var _stencil: STENCIL
 ## §8б.19: its doorway is cut through the wall (Arena, before it is built) - its frame round the opening,
 ## what is beyond shown when open (DoorLook).
 var through: bool = false
+## How wide its opening is (Arena: a resident's room's way on is narrower).
+var opening: float = WIDTH
 
 var _open: bool = false
 ## §8ц.7: shut with its sign shown («НА ПРОФИЛАКТИКЕ»).
 var _locked: bool = false
+## The seconds it stands open.
+var _open_sec: float = 0.0
 var _pushed: float = 0.0
+## How far off the wall the push began.
+var _pushed_from: float = 0.0
+## The hero it took (entered told of): it takes nobody more; null - none yet.
+var _taken: Hero
+## It let nobody through (refuse): the push that asked is over first.
+var _refused: bool = false
 ## A push on it shut heard already (_rattle).
 var _rattled: bool = false
 var _panel: MeshInstance3D
@@ -127,7 +150,6 @@ var _decree_ids: Array[StringName] = []
 ## Half the sign's height, m: its text laid out by its font, wrapped to its width
 ## (open() measures it; the fade of §10.9 takes its top from it).
 var _half_height: float = 0.0
-var _trigger: Area3D
 ## The hero, for the sign (engineering §11.2: no search of the tree in a tick); made at the first read.
 var _heroes: GroupList
 
@@ -147,6 +169,9 @@ func open(p_kind: StringName, label: String, sign: StringName = &"", word: Strin
 	_sign = sign if sign != &"" else p_kind
 	_open = true
 	_locked = false
+	_taken = null
+	_refused = false
+	_open_sec = 0.0
 	_pushed = 0.0
 	_text = label
 	_word = word if not word.is_empty() else label
@@ -165,6 +190,7 @@ func open(p_kind: StringName, label: String, sign: StringName = &"", word: Strin
 
 func close() -> void:
 	_open = false
+	_taken = null
 	_locked = false
 	_sign = &""
 	_scout_text = ""
@@ -183,9 +209,28 @@ func lock(p_kind: StringName, label: String, word: String = "") -> void:
 	_label.modulate = COLOR_LOCKED
 
 
-## The text its stencil's head is of (open).
-func get_word() -> String:
-	return _word
+## It lets nobody through yet: open as it was, for the next push of the hero's.
+func refuse() -> void:
+	_taken = null
+	_pushed = 0.0
+	_refused = true
+
+
+## The hero it took is let go: out through the opening, never through the wall by it.
+func see_out() -> void:
+	if not is_instance_valid(_taken):
+		return
+	var here := to_local(_taken.global_position)
+	var side := maxf(opening * 0.5 - Hero.BODY_RADIUS - WAY_SLACK, 0.0)
+	var x := clampf(here.x, -side, side)
+	var points := PackedVector3Array()
+	if not is_equal_approx(x, here.x):
+		points.append(to_global(Vector3(x, 0.0, minf(here.z, Hero.BODY_RADIUS))))
+	var deep := WAY_WALL
+	if through:
+		deep = WAY_STAIRS if kind == KIND_STAIRS else WAY_THROUGH
+	points.append(to_global(Vector3(x, 0.0, -deep)))
+	_taken.way_out.begin(points)
 
 
 func is_locked() -> bool:
@@ -294,8 +339,6 @@ func _show() -> void:
 	_paint()
 	if _open or _locked:
 		_fade_under_room_line()
-	# Deferred: a door may be opened from inside a physics callback. A shut one (§8ц.7) hears the hero push it.
-	_trigger.set_deferred(&"monitoring", _open or _locked)
 
 
 ## Its frame: round the opening (a doorway cut through the wall, §8б.19) or a
@@ -379,20 +422,6 @@ func _build() -> void:
 	_stencil.visible = false
 	add_child(_stencil)
 
-	_trigger = Area3D.new()
-	_trigger.name = "Trigger"
-	_trigger.collision_layer = Layers.PICKUP
-	_trigger.collision_mask = Layers.PLAYER_BODY
-	_trigger.monitorable = false
-	_trigger.monitoring = false
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(WIDTH, 2.0, DEPTH)
-	var collider := CollisionShape3D.new()
-	collider.shape = shape
-	collider.position = Vector3(0.0, 1.0, DEPTH * 0.5)
-	_trigger.add_child(collider)
-	add_child(_trigger)
-
 
 func _process(_delta: float) -> void:
 	if _open or _locked:
@@ -402,16 +431,20 @@ func _process(_delta: float) -> void:
 
 ## §8б.19: 1 with the hero within HINT_NEAR of the entry point, 0 past HINT_FADE more.
 func _near() -> float:
-	if not is_inside_tree():
-		return 0.0
-	if _heroes == null:
-		_heroes = GroupList.new(get_tree(), Groups.PLAYER)
-	var hero := _heroes.first() as Node3D
+	var hero := _hero()
 	if hero == null:
 		return 0.0
 	var away := get_entry_point() - hero.global_position
 	away.y = 0.0
 	return clampf((HINT_NEAR + HINT_FADE - away.length()) / HINT_FADE, 0.0, 1.0)
+
+
+func _hero() -> Hero:
+	if not is_inside_tree():
+		return null
+	if _heroes == null:
+		_heroes = GroupList.new(get_tree(), Groups.PLAYER)
+	return _heroes.first() as Hero
 
 
 ## The sign's alpha by where its top is on the screen (§10.9): 0 at the room
@@ -436,51 +469,59 @@ func _fade_under_room_line() -> void:
 		_scout.outline_modulate.a = alpha
 
 
-## The sign's alpha now (§10.9: 0 while it would stand under the room line).
-func get_sign_alpha() -> float:
-	return _label.modulate.a if _open else 0.0
-
-
 func _physics_process(delta: float) -> void:
 	if _locked:
 		_rattle()
 		return
-	if not _open:
+	if not _open or _taken != null:
 		return
-	if _player_pushes_in():
-		_pushed += delta
-	else:
+	_open_sec += delta
+	var hero := _pushing_in()
+	if hero == null:
 		_pushed = 0.0
-	if _pushed >= PUSH_SEC - 0.0001:
-		# One doorway, one exit: whoever listens changes the room.
-		_open = false
+		_refused = false
+		return
+	if _refused:
+		return
+	if _pushed <= 0.0:
+		_pushed_from = to_local(hero.global_position).z
+	_pushed += delta
+	if _pushed >= PUSH_SEC - 0.0001 or _runs_in(hero, delta):
+		# One doorway, one exit: whoever listens changes the room, the door open till then.
+		_taken = hero
 		_pushed = 0.0
-		_show()
 		entered.emit(kind)
+
+
+## The hero at a run (RUN_IN) or a dash is at the wall within this step.
+func _runs_in(hero: Hero, delta: float) -> bool:
+	if _open_sec < RUN_IN_AFTER or (_pushed_from < RUN_IN and not hero.is_dashing()):
+		return false
+	var step := hero.velocity.dot(-global_basis.z) * delta
+	return step > 0.0 and to_local(hero.global_position).z - step <= Hero.BODY_RADIUS
 
 
 ## The hero pushing a door shut for maintenance: it rattles, once a push.
 func _rattle() -> void:
-	var pushing := _player_pushes_in()
+	var pushing := _pushing_in() != null
 	if pushing and not _rattled:
 		Events.sfx.emit(&"door_locked", global_position)
 	_rattled = pushing
 
 
-## True while a player stands in the doorway and steers into the wall. A player
-## without control (stunned, dead, behind a screen) asks for no walk at all.
-func _player_pushes_in() -> bool:
-	if not _trigger.monitoring:
-		return false
+## The player who stands in the doorway (WIDTH by DEPTH before it, his body over its edge) and steers into the wall;
+## null none. By his place, not by an area: a dash takes his body off its layer (rules §8г.9) and an area loses him.
+## A player without control (stunned, dead, behind a screen) asks for no walk at all.
+func _pushing_in() -> Hero:
+	var hero := _hero()
+	if hero == null:
+		return null
+	var here := to_local(hero.global_position)
+	var nearest := Vector2(clampf(here.x, -WIDTH * 0.5, WIDTH * 0.5), clampf(here.z, 0.0, DEPTH))
+	if nearest.distance_to(Vector2(here.x, here.z)) > Hero.BODY_RADIUS:
+		return null
+	var wanted := hero.get_move_input()
+	if wanted.length() < PUSH_MIN_INPUT:
+		return null
 	var into := -global_basis.z
-	var edge := cos(deg_to_rad(PUSH_DEG)) - PUSH_EDGE
-	for body: Node3D in _trigger.get_overlapping_bodies():
-		var player := body as Hero
-		if player == null:
-			continue
-		var wanted := player.get_move_input()
-		if wanted.length() < PUSH_MIN_INPUT:
-			continue
-		if wanted.normalized().dot(into) >= edge:
-			return true
-	return false
+	return hero if wanted.normalized().dot(into) >= cos(deg_to_rad(PUSH_DEG)) - PUSH_EDGE else null

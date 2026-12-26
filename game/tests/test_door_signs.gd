@@ -99,7 +99,7 @@ func test_a_sign_scrolling_up_fades_out_before_the_room_line() -> bool:
 			player.teleport(at)
 			rig.snap_to_target()
 			await frames(2)
-			var alpha := door.get_sign_alpha()
+			var alpha := label.modulate.a
 			var shown := _on_screen(label, camera)
 			var room_line := line.get_global_rect()
 			if alpha > 0.01:

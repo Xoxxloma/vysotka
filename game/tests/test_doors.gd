@@ -101,8 +101,7 @@ func test_player_walks_through_an_open_door_once() -> bool:
 	await seconds(0.4)
 	Input.action_release(&"move_up")
 	check_eq(entered, [Door.KIND_REST] as Array[StringName], "walking into it emits entered(kind) once")
-	check(not door.is_open(), "the door is used up")
-	check_eq((door.get_node(^"Trigger") as Area3D).collision_layer, Layers.PICKUP, "the doorway is on the pickup layer")
+	check(door.is_open(), "the door stays open behind him till the next room")
 	return true
 
 

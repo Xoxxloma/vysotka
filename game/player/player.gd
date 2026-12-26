@@ -204,6 +204,9 @@ func _physics_process(delta: float) -> void:
 		return  # time scale 0: nothing moves
 	_clock += delta
 	revive.tick(delta)  # The revive's scene.
+	if way_out.is_on():
+		_leave_step(delta)
+		return
 	if _dash_layer_ending:
 		_end_dash_layer()
 	if _dash_invuln_ending or _launch_invuln_ending:
@@ -323,6 +326,30 @@ func release_seized(at: Vector3) -> void:
 ## The last point the player stood on clear of every pit; INF before the first.
 func safe_point() -> Vector3:
 	return _safe_point
+
+
+## Out of the room through its doorway (way_out): his own run, or the dash he came in with run out, past the wall's
+## body that holds everyone else; a flight for whoever asks - nothing hurts, pushes or holds him. teleport() ends it.
+func _leave_step(delta: float) -> void:
+	_launching = true
+	_launch_invulnerable = true
+	_lunge_left = 0.0
+	collision_layer = 0
+	collision_mask = 0
+	_refresh_invulnerability()
+	_update_aim()
+	var pace := minf(_flat(velocity).length() + _tuned(&"player/accel") * delta, _walk_pace())
+	if _dashing:
+		pace = _tuned(&"player/dash_speed")
+	velocity = way_out.velocity(global_position, pace, delta)
+	move_and_slide()
+	if not _dashing:
+		return
+	_dash_time_left -= delta
+	if _dash_time_left <= 0.00001:
+		_finish_dash_state()
+		_dash_ended_at = _clock
+		Events.player_dash_ended.emit()
 
 
 ## Faster than the walk: a push (rules §2.13), not his own steps.
@@ -528,6 +555,7 @@ func stand() -> void:
 
 
 func teleport(to: Vector3) -> void:
+	way_out.stop()
 	global_position = Vector3(to.x, FLOOR_Y, to.z)
 	# Out of the chair at once (§8н.8): his look over his body again.
 	if _seated:
@@ -582,12 +610,15 @@ func _walk_step(input_direction: Vector3, delta: float) -> void:
 	if not input_direction.is_zero_approx():
 		rate = _tuned(&"player/accel")
 	# The windup of the strong strike roots him (rules §8в.1).
-	var scale := 0.0 if _striking() else maxf(speed_scale, 0.0)
-	# Calm in the shelter (§8к.7) he walks at his calm walk's speed.
-	var walk := _tuned(&"hero/shelter_speed") if calm else _tuned(&"player/speed")
-	velocity = velocity.move_toward(input_direction * walk * scale, rate * delta)
+	var pace := 0.0 if _striking() else _walk_pace()
+	velocity = velocity.move_toward(input_direction * pace, rate * delta)
 	velocity.y = 0.0
 	move_and_slide()
+
+
+## His walk's full speed now; calm in the shelter (§8к.7) his calm walk's.
+func _walk_pace() -> float:
+	return (_tuned(&"hero/shelter_speed") if calm else _tuned(&"player/speed")) * maxf(speed_scale, 0.0)
 
 
 ## The Strike under the WeaponMount winds up (rules §8в.1): he stands.

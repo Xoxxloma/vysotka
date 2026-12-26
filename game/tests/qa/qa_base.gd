@@ -61,6 +61,9 @@ class GameClock:
 		now += delta
 
 
+## walk_through: a key held this long at a door with nothing come of it is let go and pressed again.
+const PUSH_ANEW_SEC := 0.8
+
 var main: Node
 var player: Player
 var director: RunDirector
@@ -447,7 +450,8 @@ func open_doors() -> Array[Door]:
 
 ## Walks into the open door of `kind` with real input: stands in front of it and
 ## holds the move key that points into the wall until the door takes the player
-## (at most `limit` seconds). True when the door was taken.
+## (at most `limit` seconds). A door that let nobody through at the first push (a boss's trophy
+## lying, §8щ.1) is pushed anew. True when the door was taken.
 func walk_through(kind: StringName, limit: float = 2.0) -> bool:
 	var door := door_of(kind)
 	if door == null:
@@ -460,9 +464,16 @@ func walk_through(kind: StringName, limit: float = 2.0) -> bool:
 	var action := move_action(-inward)
 	hold(action)
 	var left := limit
+	var since_push := 0.0
 	while doors_taken.size() == taken_before and left > 0.0:
 		var was := clock.now
 		await physics_frames(1)
+		since_push += wait_step(was)
+		if since_push >= PUSH_ANEW_SEC:
+			since_push = 0.0
+			release(action)
+			await physics_frames(2)
+			hold(action)
 		left -= wait_step(was)
 	release(action)
 	await room_built()

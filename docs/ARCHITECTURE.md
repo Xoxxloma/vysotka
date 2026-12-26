@@ -177,7 +177,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 - **`Arena`** — `build(layout)`, `nav`, `shaft_at`, `over_pit`, `drop_at`, `get_doors`, `entry_points`, `break_obstacle`, `get_view_bounds`.
 - **Убранство:** `kits/` (`Kit`, `KitItem`, `Assemblies`), `RoomMounts`, `AssemblyPicks`, `PropScale`; фон за стенами — `FlatsLook`.
 - **Опасности:** `EnvTarget` / `EnvTargets` (щиток, труба, люк, бочка, край, пресс), `MachinePress` и `Conveyor` (ярус 2, `t2/press_*`, `t2/belt_speed`), `Breakable` / `Breakables` (`game/env/`), шахта, провалы.
-- `Door` — проём с подписью и зона входа; срабатывает толчком к стене (0.15 с), `Input` сама не читает.
+- `Door` — проём с подписью и зона входа; срабатывает толчком к стене (0.15 с), бегом или рывком у самой стены, `Input` сама не читает. Берёт героя по его месту (`Hero.get_move_input()`), шлёт `entered(kind)` один раз и остаётся открытой до следующей комнаты. Кто слушает, решает: `see_out()` — герой уходит сквозь проём (`Hero.way_out`, `core/way_out.gd`), пока темнеет; `refuse()` — остаётся в комнате, дверь ждёт нового толчка. Тело стены в проёме целое для всех; героя мимо него ведёт `way_out` до `teleport()`.
 - Подвал как комната — `Basement` (геометрия, места троих); убежище — в `game/run/shelter/`.
 
 ## Как добавить вещь (задание 112: одна строка на место, пробы расширения `game/tests/extension/`)

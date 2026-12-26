@@ -98,7 +98,7 @@ func test_the_line_of_a_shot_off_the_boss_s_name() -> bool:
 	var hero := caption.hero_share()
 	check(hero < 0.0 or absf(share - hero) >= ShotCaption.KEEP_OFF, "and off the hero: %.2f / %.2f" % [share, hero])
 	check(ShotCaption.PLACES.has(share), "one of its places")
-	var label := caption.get_label()
+	var label := caption.get_node(^"Line") as Label
 	check(absf((label.position.y + label.size.y * 0.5) / caption.size.y - share) < 0.01, "laid out there")
 	boss.global_position = Vector3(0.0, 0.0, 60.0)
 	await frames(2)

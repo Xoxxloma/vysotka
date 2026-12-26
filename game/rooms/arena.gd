@@ -210,6 +210,8 @@ func _add_door(point: Vector2) -> void:
 		door.sign_font = signs[_doors.size()][2]
 	door.name = "Door%d" % _doors.size()
 	door.through = _through.has(point)
+	if layout.exit_look == RoomLayout.EXIT_ENTRANCE:
+		door.opening = RoomLayout.ENTRY_SIZES[RoomLayout.ENTRY_DOOR].x
 	door.position = Vector3(point.x, 0.0, point.y)
 	# Its +Z looks into the room.
 	door.rotation.y = atan2(normal.x, normal.y)

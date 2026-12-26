@@ -202,18 +202,18 @@ func test_caption_shows_for_one_second() -> bool:
 	var caption := ShotCaption.new()
 	add_node(caption)
 	check(not caption.is_showing(), "nothing is shown at first")
-	check(not caption.get_label().visible, "the line is hidden")
+	check(not (caption.get_node(^"Line") as Label).visible, "the line is hidden")
 	Events.caption_requested.emit("Импульс Гарина", &"module")
 	check(caption.is_showing(), "a requested line is shown")
-	check(caption.get_label().visible, "the label is on screen")
+	check((caption.get_node(^"Line") as Label).visible, "the label is on screen")
 	check_eq(caption.shown_text(), "Импульс Гарина", "the module's name")
-	check(caption.get_label().uppercase, "drawn in capitals")
+	check((caption.get_node(^"Line") as Label).uppercase, "drawn in capitals")
 	check_eq(caption.shown_kind(), &"module", "its kind")
 	caption.advance(0.9)
 	check(caption.is_showing(), "still there at 0.9 s")
 	caption.advance(0.2)
 	check(not caption.is_showing(), "gone after 1 s")
-	check(not caption.get_label().visible, "the label is hidden")
+	check(not (caption.get_node(^"Line") as Label).visible, "the label is hidden")
 	check_eq(caption.shown_text(), "", "nothing is shown")
 	_reset_knobs()
 	return true
@@ -235,7 +235,7 @@ func test_caption_is_replaced_and_coloured_by_kind() -> bool:
 	for kind: StringName in texts:
 		Events.caption_requested.emit(texts[kind], kind)
 		check_eq(caption.shown_text(), texts[kind], "`%s`: the new line replaces the old" % kind)
-		var color := caption.get_label().get_theme_color(&"font_color")
+		var color := (caption.get_node(^"Line") as Label).get_theme_color(&"font_color")
 		check_eq(color, ShotCaption.color_of(kind), "`%s`: drawn in its colour" % kind)
 		check_eq(color, wanted[kind], "`%s`: the colour the art bible gives it" % kind)
 		caption.advance(0.6)
@@ -252,7 +252,7 @@ func test_caption_sits_in_the_upper_middle_of_its_rect() -> bool:
 	for rect_size: Vector2 in [Vector2(1600.0, 900.0), Vector2(1000.0, 1000.0)]:
 		caption.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 		caption.size = rect_size
-		var label := caption.get_label()
+		var label := caption.get_node(^"Line") as Label
 		check(Rect2(Vector2.ZERO, caption.size).encloses(Rect2(label.position, label.size)),
 			"%s: the line is inside the control" % rect_size)
 		check_near(_center(label).x, caption.size.x / 2.0, "%s: centred across" % rect_size, 0.5)
