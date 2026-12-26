@@ -930,6 +930,19 @@ class PathEdgeRule(unittest.TestCase):
         self.assertEqual(rule_lines(text, "russian-text", "game/tests/test_cards.gd"), [])
         self.assertIn("russian-text", code_rules.COUNTED)
 
+    def test_the_game_does_not_ask_whether_it_has_a_screen(self):
+        text = "\n".join((
+            "## Never \"headless\" in a comment.",
+            "static var on := DisplayServer.get_name() != \"headless\"  # as \"headless\"",
+            "func f() -> bool:",
+            "\tif OS.has_feature('headless') or DisplayServer.get_name() == \"headless\":",
+            "\t\treturn menu_in_headless",
+            "\treturn tr(\"headless mode\") == \"\"",
+        ))
+        self.assertEqual(rule_lines(text, "headless", "game/run/x.gd"), [2, 4, 4])
+        self.assertEqual(rule_lines(text, "headless", "game/tests/test_x.gd"), [])
+        self.assertIn("headless", code_rules.COUNTED)
+
     def test_a_file_kept_russian_is_named_with_its_reason(self):
         found = {("russian-text", "game/ui/debug_hud.gd"): [1, 2], ("russian-text", "game/art_test/a.gd"): [3],
                  ("russian-text", "game/ui/perk.gd"): [4], ("look", "game/ui/debug_hud.gd"): [5]}

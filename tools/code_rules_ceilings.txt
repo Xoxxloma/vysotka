@@ -2197,3 +2197,18 @@ tier-compare | game/drum/module_levels.gd | 2 | game-developer | step 2
 tier-compare | game/run/run_log_choices.gd | 1 | game-developer | step 3
 tier-compare | game/run/upgrades.gd | 2 | game-developer | step 3
 tier-compare | game/ui/card_level.gd | 2 | game-developer-3 | step 5
+headless | game/art/enemy_portraits.gd | 1 | game-developer-3 | step 1 | why: a new rule, each file at its count
+headless | game/autoload/settings.gd | 3 | game-developer | step 1 | why: a new rule, each file at its count
+headless | game/autoload/tuning.gd | 1 | game-developer | step 1 | why: a new rule, each file at its count
+headless | game/boot.gd | 2 | game-developer | step 5 | why: a new rule, each file at its count
+headless | game/core/save/meta_store.gd | 1 | game-developer | step 1 | why: a new rule, each file at its count
+headless | game/core/warming.gd | 1 | game-developer | step 1 | why: a new rule, each file at its count
+headless | game/pickups/find_holo.gd | 1 | game-developer | step 2 | why: a new rule, each file at its count
+headless | game/run/director/doors.gd | 1 | game-developer | step 3 | why: a new rule, each file at its count
+headless | game/run/director/talks.gd | 1 | game-developer | step 3 | why: a new rule, each file at its count
+headless | game/run/prop_preload.gd | 1 | game-developer | step 3 | why: a new rule, each file at its count
+headless | game/run/run_director.gd | 1 | game-developer | step 3 | why: a new rule, each file at its count
+headless | game/run/run_log.gd | 2 | game-developer | step 3 | why: a new rule, each file at its count
+headless | game/run/run_summary.gd | 1 | game-developer | step 3 | why: a new rule, each file at its count
+headless | game/ui/debug_hud.gd | 1 | game-developer-3 | step 5 | why: a new rule, each file at its count
+headless | game/ui/fight_cursor.gd | 1 | game-developer-3 | step 5 | why: a new rule, each file at its count

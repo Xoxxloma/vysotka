@@ -69,6 +69,9 @@ Game code (game/ but tests/):
   russian-text     a Russian letter in a string of the code: the player's words are rows of game/text/strings.csv by
                    the thing's id (Strings.key_of), the world's signs too (Strings.world). Not counted in the files of
                    tools/code_rules_russian.txt «path (or folder/) | why» - F1, letters drawn as glyphs, stamps (§13);
+  headless         the name "headless" in the game's code: a run without a screen is mostly the tests' run, and the game
+                   goes one way for them and for the player (§13). A real reason (the player's saves kept from the
+                   tests, no picture to warm) is one place its askers share, its row raised with its why;
   comment-history  a comment naming a task, the author, the lead, the critic, a role or .logs/ (§7.1);
   gd-warning       GDScript warnings of a script (--warnings: step 3-compile's log, run with -d) (§3.4);
   layer-up         the scripts of a higher layer (tools/layers.txt) a script names by class_name or preload (§1.1);
@@ -214,6 +217,7 @@ PRIVATE = re.compile(r"\b(?!self\b|super\b)[A-Za-z_]\w*\.(_[A-Za-z]\w*)\b(\s*\()
 PRIVATE_BY_NAME = re.compile(r"\b(?:call|call_deferred|get|set)\(\s*&?\"_[a-z]")  # on code with its strings
 TIER = re.compile(r"\b(?:level|tier|_level|_tier)\s*(?:==|!=|>=|<=|<|>)\s*[1-9]\b|"
                   r"\b[1-9]\s*(?:==|!=|>=|<=|<|>)\s*(?:\w+\.)?(?:level|tier|_level|_tier)\b")
+HEADLESS = re.compile(r"""(["'])headless\1""")
 FIELD = re.compile(r"^(?:@\w+(?:\([^)]*\))?\s+)*(?:static\s+)?var\s+\w+\s*:\s*(?:RefCounted|Object)\b")
 LOOK = re.compile(r"\b(?:MeshInstance3D|MultiMeshInstance3D|Label3D|MultiMesh|[A-Z]\w*Mesh|[A-Z]\w*Material(?:3D)?)\.new\(")
 STATIC_VAR = re.compile(r"^static\s+var\s+(\w+)\s*(.*)$")
@@ -600,7 +604,7 @@ def counter_rules(path):
     if test:
         rules += ["test-reads", "test-skip"]
         return rules
-    rules += ["call", "has-method", "object-field", "russian-text"]
+    rules += ["call", "has-method", "object-field", "russian-text", "headless"]
     if not re.match(r"^game/run/tiers[^/]*\.gd$", path):
         rules.append("tier-compare")
     if folder not in VIEW and not path.endswith("_look.gd"):
@@ -632,6 +636,8 @@ def count_line(rule, code, bare, comment, callables=frozenset()):
         return mine + len(PRIVATE_BY_NAME.findall(code))
     if rule == "tier-compare":
         return len(TIER.findall(bare))
+    if rule == "headless":
+        return len(HEADLESS.findall(code))
     if rule == "russian-text":
         return sum(1 for literal in STRING_LITERAL.findall(code) if RUSSIAN.search(literal))
     if rule == "object-field":
@@ -1313,7 +1319,7 @@ COUNTED = ("call", "has-method", "private", "tier-compare", "object-field", "loo
            "test-reads", "test-skip", "layer-up", "layer-frame", "sublayer-up",
            "string-access", "boundary-type", "health-write", "foreign-emit", "tuning-flag", "tick-search", "tick-reach",
            "foreign-id", "part-host", "pub-surface", "pub-size", "extends-chain", "init-super", "module-cycle",
-           "cycle-files", "test-only-api", "test-default-literal", "path-edge", "russian-text")
+           "cycle-files", "test-only-api", "test-default-literal", "path-edge", "russian-text", "headless")
 
 
 # The rules only the full run decides: the cycles, the public surface.
