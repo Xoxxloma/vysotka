@@ -239,6 +239,31 @@ func test_a_room_s_painted_words_lie_apart() -> bool:
 	return true
 
 
+## §8щ.1: the trophy is laid off the floor Door.sign_floor() tells of before anything is painted there; the signs then
+## painted in each boss's room, its mirror's too, lie on it.
+func test_a_boss_s_room_s_signs_lie_where_the_door_tells() -> bool:
+	for tier in range(1, 5):
+		var id := Tiers.def(tier).boss.arena
+		for mirrored: bool in [false, true]:
+			var arena := Arena.new()
+			arena.layout = RoomTemplates.make(id, mirrored and RoomTemplates.can_mirror(id))
+			add_node(arena)
+			await physics_frames(1)
+			var told: Array[Rect2] = []
+			for door in arena.get_doors():
+				told.append(door.sign_floor())
+			check(not told.is_empty(), "control: %s has a door" % id)
+			for door in arena.get_doors():
+				door.open(Door.KIND_NEXT, Strings.world(&"RUN_LABEL_NEXT"))
+			for index in told.size():
+				for part: String in ["Icon", "Word"]:
+					var painted := _lies_on(arena.get_doors()[index].get_node(NodePath(STENCIL.NAME)).get_node(part) as Node3D)
+					check(told[index].grow(0.05).encloses(painted), "%s door %d: its %s where it told: %s in %s" % [id, index, part, painted, told[index]])
+			arena.queue_free()
+			await physics_frames(1)
+	return true
+
+
 func _all_layouts() -> Array[RoomLayout]:
 	var ids: Array[StringName] = EventRoom.ids()
 	ids.append_array([RoomTemplates.TIER_BOSS, AssemblyHall.ID, StudioRoom.ID, &"t4_auditorium"] as Array[StringName])

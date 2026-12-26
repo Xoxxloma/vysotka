@@ -3,10 +3,14 @@
 ## rooms: a door in the north wall, one in the east wall by it). The arrows stay. No class_name: preload it.
 extends RefCounted
 
-const SIGN := ^"DoorStencil"
-const ICON := ^"Icon"
-const WORD := ^"Word"
+## The names of a sign's nodes under its door: the sign, its pictogram, its word, a decree's before the decree's id.
+const SIGN := "DoorStencil"
+const ICON := "Icon"
+const WORD := "Word"
 const DECREE_PREFIX := "Decree_"
+## A word's height and the floor between it and its pictogram, m.
+const HIGH := 0.32
+const GAP := 0.1
 ## The least floor between a word and another sign, m.
 const CLEAR := 0.08
 ## How a word is moved: by this much at once, this far at most; the lines past its own, one's cost in metres.
@@ -18,9 +22,14 @@ const LINE_COST := 0.5
 const ROOM_MOST := 1000.0
 
 
-## Lays the words of the signs seen now on `room`'s doors (its children), each `high` and `gap` under its
-## pictogram, the first door's first.
-static func settle(room: Node3D, gap: float, high: float) -> void:
+## Where a word lies under its pictogram (its middle `icon`, its side `size`) with no neighbour in the way.
+static func under(icon: Vector3, size: float) -> Vector3:
+	return icon + Vector3(0.0, 0.0, (size + HIGH) * 0.5 + GAP)
+
+
+## Lays the words of the signs seen now on `room`'s doors (its children), each under its pictogram, the first door's
+## first.
+static func settle(room: Node3D) -> void:
 	var signs: Array[Node3D] = []
 	var taken: Array[Rect2] = []
 	var ground := Rect2(-ROOM_MOST, -ROOM_MOST, ROOM_MOST * 2.0, ROOM_MOST * 2.0)
@@ -31,15 +40,15 @@ static func settle(room: Node3D, gap: float, high: float) -> void:
 		signs.append(painted)
 		ground = ground.intersection(_before(door as Node3D))
 		for part in painted.get_children():
-			if part.name == String(ICON) or String(part.name).begins_with(DECREE_PREFIX):
+			if part.name == ICON or String(part.name).begins_with(DECREE_PREFIX):
 				taken.append(floor_of(painted, part as MeshInstance3D))
 	for painted in signs:
 		var word := painted.get_node_or_null(WORD) as MeshInstance3D
 		if word == null:
 			continue
 		var icon := painted.get_node(ICON) as MeshInstance3D
-		word.position = Vector3(icon.position.x, word.position.y, icon.position.z + (icon.mesh.get_aabb().size.y + high) * 0.5 + gap)
-		word.position += _aside(painted, word, taken, ground, high + gap)
+		word.position = under(icon.position, icon.mesh.get_aabb().size.y)
+		word.position += _aside(painted, word, taken, ground, HIGH + GAP)
 		taken.append(floor_of(painted, word))
 
 

@@ -3,10 +3,10 @@
 ## door is open; a shut door's sign (§8ц.7) stays worn and unlit. Never white, gold or a signal colour.
 extends Node3D
 
-const NAME := "DoorStencil"
 ## §8ям.2: the decrees' names and signs (the room's, below the run).
 const DECREE_LOOK := preload("res://rooms/decree_look.gd")
 const WORDS := preload("res://rooms/door_words.gd")
+const NAME := WORDS.SIGN
 const GLOW_NAME := "DoorGlow"
 ## The paint lit of itself (unshaded: no light whitens it) this much over the ochre -
 ## a little past 1, glowing; the doorway's edge (its width, m, and its glow), the light at the
@@ -26,8 +26,6 @@ const PAINT := Color(0.56, 0.42, 0.18)
 const SIZE := 1.8
 const SMALL := 1.2
 const FROM_WALL := 0.35
-const WORD_HEIGHT := 0.32
-const WORD_GAP := 0.1
 const DECREE_SIZE := 0.6
 const DECREE_GAP := 0.08
 ## Over the floor's tiles, under anything standing on it.
@@ -68,17 +66,17 @@ func paint(p_icon: String, p_word: String, decrees: Array[StringName], size: flo
 	var middle := Vector3(aside, LIFT, FROM_WALL + size * 0.5)
 	# An open door's sign is lit; a shut one's (crossed) stays worn paint.
 	var lit := not crossed
-	_quad("Icon", p_icon, size, middle, null, PAINT, lit)
+	_quad(WORDS.ICON, p_icon, size, middle, null, PAINT, lit)
 	if lit:
 		_glow()
 	if crossed:
 		_quad("Cross", "cross", size * 0.9, middle + Vector3(0.0, 0.002, 0.0))
 	if not p_word.is_empty():
-		var letters := T2Materials.stencil(p_word, WORD_HEIGHT)
-		letters.name = "Word"
+		var letters := T2Materials.stencil(p_word, WORDS.HIGH)
+		letters.name = WORDS.WORD
 		for letter in letters.get_children():
 			(letter as MeshInstance3D).material_override = _letter_paint(lit)
-		letters.position = Vector3(aside, LIFT, FROM_WALL + size + WORD_GAP + WORD_HEIGHT * 0.5)
+		letters.position = WORDS.under(middle, size)
 		letters.rotation.x = -PI * 0.5
 		add_child(letters)
 	for index in decrees.size():
@@ -86,7 +84,7 @@ func paint(p_icon: String, p_word: String, decrees: Array[StringName], size: flo
 		if texture == null:
 			continue
 		var at := Vector3(aside + size * 0.5 + DECREE_GAP + DECREE_SIZE * 0.5, LIFT, FROM_WALL + DECREE_SIZE * 0.5 + float(index) * (DECREE_SIZE + DECREE_GAP))
-		_quad("Decree_%s" % decrees[index], "", DECREE_SIZE, at, texture, DECREE_LOOK.AMBER)
+		_quad(WORDS.DECREE_PREFIX + decrees[index], "", DECREE_SIZE, at, texture, DECREE_LOOK.AMBER)
 	_settle()
 
 
@@ -95,7 +93,7 @@ func _settle() -> void:
 	var door := get_parent()
 	var room := door.get_parent() as Node3D if door != null else null
 	if room != null:
-		WORDS.settle(room, WORD_GAP, WORD_HEIGHT)
+		WORDS.settle(room)
 
 
 func _quad(quad_name: String, file: String, size: float, at: Vector3, texture: Texture2D = null, colour: Color = PAINT, lit: bool = false) -> void:

@@ -301,9 +301,11 @@ func get_scout() -> String:
 	return _scout_text if _open else ""
 
 
-## The floor its painted sign takes, in the room's plane: the pictogram and its word, painted by now or not.
+## The floor its painted sign takes, in the room's plane: the pictogram and its word, painted by now or not (a word
+## moved off a neighbour's is not told of: a boss's room opens one door alone).
 func sign_floor() -> Rect2:
-	var far := STENCIL.FROM_WALL + STENCIL.SIZE + STENCIL.WORD_GAP + STENCIL.WORD_HEIGHT
+	var icon := Vector3(0.0, 0.0, STENCIL.FROM_WALL + STENCIL.SIZE * 0.5)
+	var far := STENCIL.WORDS.under(icon, STENCIL.SIZE).z + STENCIL.WORDS.HIGH * 0.5
 	var a := transform * Vector3(-STENCIL.SIZE * 0.5, 0.0, STENCIL.FROM_WALL)
 	var b := transform * Vector3(STENCIL.SIZE * 0.5, 0.0, far)
 	return Rect2(Vector2(a.x, a.z), Vector2.ZERO).expand(Vector2(b.x, b.z))
