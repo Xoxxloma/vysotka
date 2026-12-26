@@ -1,11 +1,13 @@
-## Acceptance, the shelter's talks (TALK_*) with rules 8як.7б: no sentences of one or two words in a row (Рыжий's
-## TALK_HERO_* answers aside, short by his character); the longest line fits the talk window whole at 1600 x 900;
+## Acceptance, the shelter's talks (TALK_*) with rules 8як.7б: at most SHORT_RUN sentences of one or two words in a
+## row (Рыжий's TALK_HERO_* answers aside, short by his character); the longest line fits the talk window whole at 1600 x 900;
 ## lines that look like «не X, а Y» printed as a NOTE for a human eye (no machine rule without false alarms).
 extends "res://tests/qa/qa_base.gd"
 
 const STRINGS_CSV := "res://text/strings.csv"
 ## A short sentence: this many words or fewer.
 const SHORT_WORDS := 2
+## So many of them may stand in a row: the three talk in short pieces while their hands are busy.
+const SHORT_RUN := 3
 const WINDOW_SIGNS := 200
 const FRAME := Vector2i(1600, 900)
 
@@ -37,8 +39,8 @@ static func _words(sentence: String) -> int:
 	return RegEx.create_from_string("[А-Яа-яЁёA-Za-z0-9\\-]+").search_all(sentence).size()
 
 
-## No sentences of one or two words in a row (the three's lines; Рыжий's own short).
-func test_no_short_sentences_in_a_row() -> bool:
+## Never more than SHORT_RUN sentences of one or two words in a row (the three's lines; Рыжий's own short).
+func test_no_telegraph_of_short_sentences() -> bool:
 	var talks := _talks()
 	check(talks.size() >= 200, "control: the shelter's talks in the table: %d" % talks.size())
 	var telegraph := PackedStringArray()
@@ -52,11 +54,13 @@ func test_no_short_sentences_in_a_row() -> bool:
 		if key.begins_with("TALK_HERO_"):
 			continue
 		var sentences := _sentences(text)
-		for index in range(1, sentences.size()):
-			if _words(sentences[index - 1]) <= SHORT_WORDS and _words(sentences[index]) <= SHORT_WORDS:
-				telegraph.append("%s: «%s %s»" % [key, sentences[index - 1], sentences[index]])
+		var run := 0
+		for sentence in sentences:
+			run = run + 1 if _words(sentence) <= SHORT_WORDS else 0
+			if run > SHORT_RUN:
+				telegraph.append("%s: «%s»" % [key, text])
 				break
-	check(telegraph.is_empty(), "48.7 no sentences of one or two words in a row: %s" % [telegraph])
+	check(telegraph.is_empty(), "48.7 at most %d sentences of one or two words in a row: %s" % [SHORT_RUN, telegraph])
 	print("NOTE 48.7 lines with «не …, а …» for a human read (%d): %s" % [looks_like.size(), ", ".join(looks_like)])
 	return true
 

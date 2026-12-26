@@ -8,12 +8,12 @@ const VENT := &"vent"
 const FLATS := &"flats"
 const PATHS: Array[StringName] = [STAIRS, VENT, FLATS]
 const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
-## Rules 8b.18-19, word for word.
+## Rules 8b.18-19, word for word; the flats' two promises by their keys (one a path's prize, one the other's).
 const HINT_STAIRS := "Лестница: больше боёв — больше улучшений и лома"
 const HINT_VENT := "Вентиляция: быстро, мало боёв, меньше наград"
 const HINT_VENT_NOTHING := "Вентиляция: тесно, засады"
-const HINT_FLATS_AUGMENT := "Квартиры: лишняя элитка — аугментация, но опасности"
-const HINT_FLATS_UPGRADE := "Квартиры: лишняя элитка — улучшение, но опасности"
+const HINT_FLATS_AUGMENT := &"ROUTE_FLATS_AUGMENT"
+const HINT_FLATS_UPGRADE := &"ROUTE_FLATS_UPGRADE"
 const HINT_FLATS_NOTHING := "Квартиры: опасности"
 const SEEDS := 40
 const QUIET := {
@@ -101,7 +101,7 @@ func _expect(rooms: Array, after: int, path: StringName) -> Dictionary:
 			var turn := changeable.filter(func(i: int) -> bool: return (types[i] == &"skirmish" or types[i] == &"fight") and not elite_next_to(types, i, false))
 			if turn.is_empty():
 				return {"hints": [HINT_FLATS_NOTHING], "change": &"none"}
-			return {"hints": [HINT_FLATS_AUGMENT, HINT_FLATS_UPGRADE], "change": &"elite"}
+			return {"hints": [ui_text(HINT_FLATS_AUGMENT), ui_text(HINT_FLATS_UPGRADE)], "change": &"elite"}
 	return {}
 
 
@@ -153,7 +153,7 @@ func _judge(path: StringName, before: Array, after_rooms: Array, at: int, hint: 
 					if new[i] == &"elite" and old[i] != &"elite":
 						turned = i
 				var elites_before := count(old.slice(0, turned), [&"elite"])
-				var wanted := HINT_FLATS_AUGMENT if elites_before < 2 else HINT_FLATS_UPGRADE
+				var wanted := ui_text(HINT_FLATS_AUGMENT if elites_before < 2 else HINT_FLATS_UPGRADE)
 				if hint != wanted:
 					return "flats: %d elites before the new one - «%s», not «%s»" % [elites_before, wanted, hint]
 	return ""
@@ -182,7 +182,7 @@ func test_each_path_changes_its_run_as_the_rules_say() -> bool:
 					seen[&"vent_nothing"] = int(seen[&"vent_nothing"]) + 1
 				if hint == HINT_FLATS_NOTHING:
 					seen[&"flats_nothing"] = int(seen[&"flats_nothing"]) + 1
-				if hint == HINT_FLATS_UPGRADE:
+				if hint == ui_text(HINT_FLATS_UPGRADE):
 					seen[&"upgrade"] = int(seen[&"upgrade"]) + 1
 				if path == VENT and _expect(plan.rooms, at, VENT).get("change") == &"simplify":
 					seen[&"simplify"] = int(seen[&"simplify"]) + 1

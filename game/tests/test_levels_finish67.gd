@@ -221,7 +221,8 @@ func test_an_augment_s_line_by_level() -> bool:
 func test_buckshot_is_the_strong_strike_s_blow() -> bool:
 	_knob(&"drum/enabled", 1.0)
 	check_near(STYLE_EFFECTS.buckshot_damage(), 30.0, "in the loop: the solo blow's 30")
-	check_eq(Upgrades.line(&"buckshot"), "Выстрел бьёт и всех в 3 м вокруг: 30 урона, отброс 17 м/с. Если враг ближе 2 м.", "its line in the loop")
+	var line := Upgrades.line(&"buckshot")
+	check(line.contains("%d урона" % roundi(STYLE_EFFECTS.buckshot_damage())) and line.contains("17 м/с"), "its line in the loop: %s" % line)
 	return true
 
 

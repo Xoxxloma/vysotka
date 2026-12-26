@@ -164,7 +164,8 @@ func test_a_neighbour_left_and_back_then_his_gift_once() -> bool:
 	await physics_frames(3)
 	var gift := director.run.scrap - scrap
 	check(gift > 0, "control: his gift, +%d scrap" % gift)
-	for step in 30:
+	# Till his line after the deal is typed (60 signs a second).
+	for step in 100:
 		var talk := _resident_talk()
 		if talk == null:
 			break

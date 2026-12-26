@@ -19,7 +19,7 @@ const PASSIVES: Array[StringName] = [&"kinetic", &"nozzle", &"chapaev", &"utiliz
 ## §8яу.3: overclocked always - «Синтез Корчатова» and «Белый шум».
 const ALWAYS_OVERCLOCKED: Array[StringName] = [&"heartburst", &"white_noise"]
 const NOTE_ACTIVE := "активная"
-const NOTE_PASSIVE := "пассивная: занимает камору, выстрел из неё — осечка"
+const NOTE_PASSIVE := &"CARD_PASSIVE"
 const AFTER_FIGHT := "Аугментация — после боя"
 const QUIET := {
 	&"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0,
@@ -223,7 +223,7 @@ func test_a_container_opens_three_cards_then_the_circle() -> bool:
 		if not is_passive and active_index < 0 and not drum.drum.module_ids().has(id):  # 67.3б: a held one's - its level, no circle
 			active_index = index
 	var spaced := text.replace("\u00a0", " ")
-	check(spaced.contains(NOTE_ACTIVE) and spaced.contains(NOTE_PASSIVE), "§8b.21 the notes «%s» and «%s» on the cards" % [NOTE_ACTIVE, NOTE_PASSIVE])
+	check(spaced.contains(NOTE_ACTIVE) and spaced.contains(ui_text(NOTE_PASSIVE)), "§8b.21 the notes «%s» and «%s» on the cards" % [NOTE_ACTIVE, ui_text(NOTE_PASSIVE)])
 	check(_world_quiet(), "§8b.21 (the lead) the cards open: no label of the world, no caption of the HUD: %s" % [_shown_labels()])
 	await press_key(KEY_SPACE)
 	check((overlay.screen(&"cards") as CardChoiceScreen).is_open() and director.state == _state("CHOOSE"), "§8b.21 Space does nothing")

@@ -1,4 +1,4 @@
-## Rules §8яф.7, §8яф.14, §8яф.18, §8яф.22: the trophies' cards say their lines word for word and docs/catalog.md
+## Rules §8яф.7, §8яф.14, §8яф.18, §8яф.22: each trophy's card says its line of the strings table and docs/catalog.md
 ## the same (first letter small, no last full stop); the numbers in a line are its knobs' defaults; per cents
 ## glued to their numbers.
 extends TestCase
@@ -7,26 +7,6 @@ const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const CATALOG := preload("res://tests/qa/catalog_table.gd")
 
 const CARD_LINES := preload("res://drum/module_lines.gd")
-const LINES: Dictionary[StringName, String] = {
-	&"thermo_loop": "Шанс крита +5%. Крит оставляет кипяток: 3 с лужа жжёт на 30% урона удара, поровну на всех в ней.",
-	&"ram_drive": "Сильный удар бьёт шире, до 4 м: дальним — 50% урона, полный отброс. 5 с пол скользкий: отброс в 1,5 раза дальше.",
-	&"watch_code": "Каждый выстрел барабана зовёт жильца: 5 с он дерётся за героя.",
-	&"desync": "Перепрошитый выстрел сбивает задетых врагов с такта: 6 с они получают на 25% больше урона.",
-	&"coupling": "Рывок сквозь врагов сцепляет их на 4 с: 25% урона по одному делится поровну на остальных.",
-	&"counter_plan": "Убийство выстрелом — +10% плана. На 100% выстрел бьёт вдвое, без перезарядки, и тратит 100%. Излишек копится.",
-	&"smoke_break": "После удара по герою: если за 4 с в 4 м вокруг не останется врагов, вернётся 25% урона. Только в бою.",
-	&"hot_shop": "Убитый героем фантом швыряет раскалённую заготовку в ближайшего врага: 70 урона и отброс всем в 2 м.",
-	# §8яф.22: the Kadrovik's four.
-	&"flourish": "Ушёл рывком от удара — ударившему ответный росчерк: 60 урона и оглушение на 0,5 с.",
-	&"rubber_stamp": "Враг, впечатанный в стену или в другого врага, получает сверху печать: 40% урона удара всем на плите и оглушение на 0,5 с.",
-	&"penalty": "Каждое третье попадание выстрела по одному врагу бьёт вдвое.",
-	&"personal_file": "Каждые 10 психоза в бою — лист в дело. Срыв или укол ампулы бросает все листы во врагов: 80 урона каждый.",
-	# §8яф.24: the Conductor's.
-	&"extra_arms": "Крит кулаком — и рука из-за спины бьёт того же врага на 35% этого урона.",
-	&"kettledrums": "Через 0,6 с после сильного удара от места расходится кольцо: 80% урона поровну на всех в 5 м и отброс.",
-	&"mark": "Выстрел метит задетых на 3 с. По помеченным шанс крита выстрела и кулаков +25%.",
-	&"six_batons": "Перепрошитый выстрел зажигает три палочки из шести: каждая даёт +4% урона, любой удар по тебе гасит все.",
-}
 ## What a line says in numbers: [the words in it, the knob, the knob's value they stand for].
 const NUMBERS: Array[Array] = [
 	[&"thermo_loop", "3 с лужа", &"trophy/thermo_loop/sec", 3.0],
@@ -66,35 +46,46 @@ const NUMBERS: Array[Array] = [
 ]
 
 
-func test_the_cards_say_their_lines() -> bool:
+## The trophies, by the module table's rows.
+static func _ids() -> Array[StringName]:
+	var out: Array[StringName] = []
 	for row: Dictionary in ModuleDb.TROPHY_ROWS:
-		check(LINES.has(row["id"]), "%s: its line stands here" % row["id"])
-	for id: StringName in LINES:
+		out.append(row["id"])
+	return out
+
+
+## `id`'s line of the strings table.
+static func _line(id: StringName) -> String:
+	return Strings.of(Strings.key_of(ModuleDef.TEXTS, id, "TEXT"))
+
+
+func test_the_cards_say_their_lines() -> bool:
+	for id in _ids():
 		var def := ModuleDb.get_def(id)
 		check(def != null, "%s known" % id)
 		if def == null:
 			continue
-		check_eq(def.text, LINES[id], "«%s»: its card's line word for word" % def.title)
-		check_eq(CARD_LINES.augment_line(id), LINES[id], "«%s»: the line its card shows" % def.title)
+		check_eq(def.text, _line(id), "«%s»: its card's line word for word" % def.title)
+		check_eq(CARD_LINES.augment_line(id), _line(id), "«%s»: the line its card shows" % def.title)
 	return true
 
 
 func test_the_catalog_says_the_same_lines() -> bool:
-	for id: StringName in LINES:
+	for id in _ids():
 		var def := ModuleDb.get_def(id)
 		if def == null:
 			check(false, "%s known" % id)
 			continue
 		var said := catalog_line(def.title)
 		check(not said.is_empty(), "«%s» in the catalog's trophies' tables" % def.title)
-		var line := LINES[id].trim_suffix(".")
+		var line := _line(id).trim_suffix(".")
 		check_eq(said, line.substr(0, 1).to_lower() + line.substr(1), "«%s»: the catalog's effect is its card's line" % def.title)
 	return true
 
 
 func test_a_line_s_numbers_are_its_knobs() -> bool:
 	for row: Array in NUMBERS:
-		var line := LINES[StringName(row[0])]
+		var line := _line(StringName(row[0]))
 		check(line.contains(String(row[1])), "«%s» is in %s's line" % [row[1], row[0]])
 		var held := Knob.default_of(StringName(row[2]))
 		check_near(float(row[3]), held, "«%s» stands for %s" % [row[1], row[2]], 0.0001)
@@ -103,7 +94,7 @@ func test_a_line_s_numbers_are_its_knobs() -> bool:
 
 ## §8яф.22: «Росчерк»'s «60 урона» is its knob times the third blow of a series - 4 × 15.
 func test_the_flourish_s_sixty_is_four_third_blows() -> bool:
-	check(LINES[&"flourish"].contains("60 урона"), "control: «60 урона» in its line")
+	check(_line(&"flourish").contains("60 урона"), "control: «60 урона» in its line")
 	check_near(float(Trophies.TUNING[&"trophy/sign/blow"]) * float(Fists.TUNING[&"fists/finisher_damage"]), 60.0, "«60 урона»: trophy/sign/blow × fists/finisher_damage", 0.0001)
 	return true
 
@@ -112,9 +103,9 @@ func test_the_flourish_s_sixty_is_four_third_blows() -> bool:
 ## glued to its number («+30%»), as the upgrades' posters do - the trophies too.
 func test_per_cents_glued() -> bool:
 	var spaced := RegEx.create_from_string("\\d %")
-	for id: StringName in LINES:
+	for id in _ids():
 		check(spaced.search(ModuleDb.get_def(id).text) == null, "no «N %%» with a space in %s's line" % id)
-	check(LINES[&"ram_drive"].contains("50%") and LINES[&"counter_plan"].contains("10%") and LINES[&"counter_plan"].contains("100%") and LINES[&"smoke_break"].contains("25%") and LINES[&"thermo_loop"].contains("+5%"), "the lines' per cents")
+	check(_line(&"ram_drive").contains("50%") and _line(&"counter_plan").contains("10%") and _line(&"counter_plan").contains("100%") and _line(&"smoke_break").contains("25%") and _line(&"thermo_loop").contains("+5%"), "the lines' per cents")
 	return true
 
 

@@ -198,7 +198,7 @@ func test_the_shop_s_line_at_opening_and_after_a_purchase() -> bool:
 	var engineer: Array[String] = []
 	for n in DRAFT["ENGINEER"]["SHOP"] as int:
 		engineer.append(words("TALK_ENGINEER_SHOP_%d" % (n + 1)))
-	var after := String(engineer.filter(func(l: String) -> bool: return l.begins_with("Подкрутил"))[0])
+	var after := words("TALK_ENGINEER_SHOP_3")
 	var opening := engineer.filter(func(l: String) -> bool: return l != after)
 	_meta_with(1, {"end": "death", "rooms": 1, "rooms_before": 1, "scrap": 0}, 500)
 	await start_shelter(20151, SHELTER)

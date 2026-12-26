@@ -10,9 +10,9 @@ const PRICE_TEXT := &"SHOP_PRICE_TEXT"
 const ROW_INSET := 0
 ## The columns of a row: its name, its next step's effect, its steps, its price,
 ## its state. §8м.1: the effect a line wide for «Шлейф»'s and «Пневмоудар»'s,
-## the state for «откроется после победы над Трёхликой» with its lock.
-const COLUMNS: Array[float] = [260.0, 560.0, 96.0, 104.0, 408.0]
-const COLUMN_GAP := 14
+## «Допуск»'s next step's, the state for «откроется после победы над Трёхликой» with its lock.
+const COLUMNS: Array[float] = [234.0, 608.0, 96.0, 104.0, 408.0]
+const COLUMN_GAP := 12
 ## A row's mark, before its state in the state's column.
 const MARK_WIDTH := 250.0
 const STATUS_GAP := 8

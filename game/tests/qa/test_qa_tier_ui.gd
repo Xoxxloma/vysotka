@@ -8,10 +8,10 @@ const HINTS: Array[String] = [
 	"Лестница: больше боёв — больше улучшений и лома",
 	"Вентиляция: быстро, мало боёв, меньше наград",
 	"Вентиляция: тесно, засады",
-	"Квартиры: лишняя элитка — аугментация, но опасности",
-	"Квартиры: лишняя элитка — улучшение, но опасности",
 	"Квартиры: опасности",
 ]
+## The flats' promises of an elite, by their keys.
+const HINT_KEYS: Array[StringName] = [&"ROUTE_FLATS_AUGMENT", &"ROUTE_FLATS_UPGRADE"]
 const QUIET := {
 	&"player/max_hp": 1000.0, &"creep/damage": 0.0, &"brute/damage": 0.0,
 	&"shooter/rivet_damage": 0.0, &"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0,
@@ -59,7 +59,7 @@ func test_the_room_line_the_fork_hints_and_the_carried_modules() -> bool:
 		if hints.size() >= 2:
 			forks_seen += 1
 			for hint in hints:
-				check(HINTS.has(hint), "§8a.17 %s: a way's hint in the rules' words: «%s»" % [room_label(), hint])
+				check(HINTS.has(hint) or HINT_KEYS.any(func(key: StringName) -> bool: return ui_text(key) == hint), "§8a.17 %s: a way's hint in the rules' words: «%s»" % [room_label(), hint])
 		var kind := _a_door()
 		if kind == &"" or not await walk_through(kind):
 			break

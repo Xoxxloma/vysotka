@@ -7,6 +7,7 @@ const SWAP_OFFER := preload("res://run/director/swap_offer.gd")
 const SOURCE := &"test_rest_swaps67"
 const MAIN_SCENE := preload("res://main.tscn")
 const REST_SWAPS := preload("res://run/rest_swaps.gd")
+const STAGE_CUE := preload("res://core/stage_cue.gd")
 const META := "user://test_rest_swaps67_meta.cfg"
 
 var _scene: Node
@@ -133,6 +134,24 @@ func _moonshiner(seed: int) -> Resident:
 
 func _row_ids() -> Array:
 	return _director.services.events.event_rows().map(func(row: Dictionary) -> StringName: return StringName(row["id"]))
+
+
+## §8ш.10: the swap in place of his drink has his words of its own before it, his ordinary ones after.
+func test_the_moonshiner_speaks_of_the_swap_he_offers() -> bool:
+	MetaStore.path = META
+	check(await _moonshiner(6723) != null, "control: the moonshiner")
+	NeighbourTalks.set_heard(ResidentEvents.MOONSHINE)
+	_director.run.upgrades[&"karepin"] = 1
+	var cues: Array[STAGE_CUE] = []
+	var due := func(cue: STAGE_CUE) -> void: cues.append(cue)
+	_director.stage_due.connect(due)
+	_director.resident().talk_asked.emit()
+	_director.stage_due.disconnect(due)
+	check_eq(cues.size(), 1, "control: a talk")
+	check_eq(cues[0].entries[-1]["text"], Strings.of(&"EVENT_MOONSHINE_LINE_2_SWAP"), "before the deal: the swap, no drink")
+	check(_director.services.events.choose_event(&"opt_2"), "the swap chosen")
+	check_eq(cues[0].entries[-1]["text"], Strings.of(&"EVENT_MOONSHINE_AFTER_2"), "after it")
+	return true
 
 
 func test_the_moonshiner_swaps_for_one_all_but_whole() -> bool:

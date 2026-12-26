@@ -125,14 +125,14 @@ func test_the_flats_add_an_elite_where_no_elite_is_next_to_it() -> bool:
 	var edit: Dictionary = plan.plan_fork(1, [Tiers.FLATS] as Array[StringName], _rng())[Tiers.FLATS]
 	check_eq(edit["edit"], TierPlan.EDIT_ELITE, "an elite more")
 	check(edit["augment"], "none before it: it gives an augmentation")
-	check_eq(TierPlan.hint_8b(edit), "Квартиры: лишняя элитка — аугментация, но опасности", "its hint")
+	check_eq(TierPlan.hint_8b(edit), Strings.of(TierPlan.HINT_FLATS_AUGMENT), "its hint")
 	plan.apply_edit(edit)
 	check_eq(plan.type_of(int(edit["index"]) + 1), E, "an elite room now")
 	plan = _plan([E, R, E, F, K, K] as Array[StringName], [3, 6])
 	edit = plan.plan_fork(3, [Tiers.FLATS] as Array[StringName], _rng())[Tiers.FLATS]
 	check_eq(edit["edit"], TierPlan.EDIT_ELITE, "an elite more")
 	check(int(edit["index"]) != 3, "not the fight next to the elite of the room before the fork")
-	check_eq(TierPlan.hint_8b(edit), "Квартиры: лишняя элитка — улучшение, но опасности", "two elites before it: an upgrade (§8б.10)")
+	check_eq(TierPlan.hint_8b(edit), Strings.of(TierPlan.HINT_FLATS_UPGRADE), "two elites before it: an upgrade (§8б.10)")
 	plan = _plan([K, E, F, E] as Array[StringName], [1, 4])
 	edit = plan.plan_fork(1, [Tiers.FLATS] as Array[StringName], _rng())[Tiers.FLATS]
 	check_eq(edit["edit"], TierPlan.EDIT_NONE, "every skirmish and fight next to an elite: none")

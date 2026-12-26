@@ -193,6 +193,8 @@ func test_it_fits_the_screen() -> bool:
 		if tier == 2:
 			MetaPerks.open_tier(2)
 			MetaPerks.add_scrap(5000)
+			# «Допуск» with a step taken says «ещё»: the longest row.
+			MetaStore.set_steps(&"blat", 1)
 		for who: StringName in counts:
 			screen.show_offer(ALLY_OFFER.of(who))
 			await frames(3)

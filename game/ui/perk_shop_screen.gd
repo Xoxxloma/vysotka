@@ -770,6 +770,8 @@ func _build_list(column: VBoxContainer) -> void:
 	_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(_body)
+	# A card with a longer text picked: the list its height anew.
+	_body.minimum_size_changed.connect(_fit_now)
 	_main = VBoxContainer.new()
 	_main.name = "Main"
 	_main.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -10,6 +10,8 @@ const TUNING: Dictionary[StringName, float] = {
 	## The most of the health up by this for one with no upgrade to swap.
 	&"event/moonshine/hp_max": 10.0,
 }
+## Row.instead of the swap: his words before it are of the swap, the row itself its ordinary one.
+const SWAP := "SWAP"
 
 
 static func tuned(key: StringName) -> float:
@@ -18,7 +20,9 @@ static func tuned(key: StringName) -> float:
 
 func rows() -> Array[Row]:
 	if _swaps():
-		return [row(&"opt_2", {})]
+		var swap := row(&"opt_2", {})
+		swap.instead = SWAP
+		return [swap]
 	if _hale():
 		return [row(&"opt_1", {"health": roundi(tuned(&"event/moonshine/hp_max")), "psychosis": roundi(tuned(&"event/moonshine/psychosis"))}, true, "MAX")]
 	return [row(&"opt_1", {"health": roundi(tuned(&"event/moonshine/heal")), "psychosis": roundi(tuned(&"event/moonshine/psychosis"))})]
