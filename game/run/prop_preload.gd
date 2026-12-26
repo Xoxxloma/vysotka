@@ -15,10 +15,10 @@ const CHARACTERS_DIR := "res://art/characters"
 const MODELS: PackedStringArray = ["glb", "fbx"]
 ## Folders deep under a character's (anims/mixamo, brute/armor).
 const CHARACTER_DEPTH := 3
-## The cards' pictures: a choice shows three at once, each some 9 ms from the disk.
 const TIER_ART := preload("res://run/tier_art.gd")
 ## A character's clips, under its folder: any other's may play them, and they are no pictures - never let go.
 const CLIPS := "/anims/"
+## The cards' pictures: a choice shows three at once, each some 9 ms from the disk.
 const CARD_DIRS: PackedStringArray = [CardKind.POSTER_DIR, CardKind.ICON_DIR]
 ## The signs painted before the doors as a room is won.
 const DOOR_SIGNS := "res://art/ui/door_stencils"

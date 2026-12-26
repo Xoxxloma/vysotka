@@ -23,6 +23,8 @@ const PAY_ALL := &"EVENT_PAY_SCRAP_ALL"
 const PAY_FREE := &"EVENT_PAY_FREE"
 ## Row.instead of a row that costs scrap and is taken with none.
 const FREE := "FREE"
+## Row.instead of a row given on trust (_trust_row).
+const DEBT := "DEBT"
 ## Row.instead of the armour with no row of psychosis over it: his words before it are of the armour alone.
 const ARMOR_ALONE := "ARMOR"
 
@@ -158,6 +160,12 @@ func scrap_row(choice: StringName, price: int, numbers: Dictionary, instead: Str
 	return out
 
 
+## The row `choice` for `price` in scrap, given on trust to one short of it (§8ш.3) - its words DEBT's then. Taken, it
+## is settled by _pay_or_owe(price).
+func _trust_row(choice: StringName, price: int) -> Row:
+	return row(choice, {"price": price}, true, DEBT if _short_of(price) else "")
+
+
 ## His text `part` with `numbers` in it.
 func words(part: String, numbers: Dictionary = {}) -> String:
 	return Strings.fill(def.key(part, stray), numbers)
@@ -209,6 +217,18 @@ func pay_scrap(amount: int, deal: EventDeal) -> void:
 	port.run.scrap -= cut
 	MetaStore.add_scrap(-cut)
 	deal.scrap -= cut
+
+
+## _trust_row's price paid; short of it nothing is, and the next fighting room has `waves` more.
+func _pay_or_owe(price: int, waves: int, deal: EventDeal) -> void:
+	if _short_of(price):
+		port.run.extra_waves += waves
+	else:
+		pay_scrap(price, deal)
+
+
+func _short_of(price: int) -> bool:
+	return port.run.scrap < price
 
 
 ## The most of the health `amount` up (down with a minus) till the run's end; the hero is healed by the gain.

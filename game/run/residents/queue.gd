@@ -14,22 +14,14 @@ static func tuned(key: StringName) -> float:
 
 
 func rows() -> Array[Row]:
-	var price := roundi(tuned(&"event/queue/price"))
-	return [row(&"opt_1", {"price": price}, true, "DEBT" if _short() else "")]
+	return [_trust_row(&"opt_1", roundi(tuned(&"event/queue/price")))]
 
 
 func take(_choice: StringName, deal: EventDeal) -> void:
-	if _short():
-		port.run.extra_waves += roundi(tuned(&"event/queue/waves"))
-	else:
-		pay_scrap(roundi(tuned(&"event/queue/price")), deal)
+	_pay_or_owe(roundi(tuned(&"event/queue/price")), roundi(tuned(&"event/queue/waves")), deal)
 	var ids := Upgrades.draw(port.run.upgrades, port.upgrade_rng(), port.perks, Styles.held_back(port.run, true))
 	if ids.is_empty():
 		return
 	port.grant_upgrade(ids[0])
 	deal.upgrade = ids[0]
 	port.show_card(ids[0])
-
-
-func _short() -> bool:
-	return port.run.scrap < roundi(tuned(&"event/queue/price"))

@@ -1,6 +1,6 @@
 ## The Guest's deals (§8ш.9): a chair in the immersion beside his - psychosis does not grow till the tier's end, while the
-## drum has something it grows by; or his armour lent as long, for nothing. The immersion's debt is all at once: it comes on the stairs after the tier's boss, once their rest is over: no enemy near, and never the
-## breakdown.
+## drum has something it grows by; or his armour lent as long, for nothing. The immersion's debt is all at once: it
+## comes on the stairs after the tier's boss, once their rest is over: no enemy near, and never the breakdown.
 extends ResidentDeal
 
 const TUNING: Dictionary[StringName, float] = {

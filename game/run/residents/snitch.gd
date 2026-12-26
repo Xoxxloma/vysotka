@@ -16,21 +16,13 @@ static func tuned(key: StringName) -> float:
 
 
 func rows() -> Array[Row]:
-	var price := roundi(tuned(&"event/snitch/price"))
-	return [row(&"opt_1", {"price": price}, true, "DEBT" if _short() else ""), row(&"opt_2", {"scrap": roundi(tuned(&"event/snitch/reward"))})]
+	return [_trust_row(&"opt_1", roundi(tuned(&"event/snitch/price"))), row(&"opt_2", {"scrap": roundi(tuned(&"event/snitch/reward"))})]
 
 
 func take(choice: StringName, deal: EventDeal) -> void:
 	if choice == &"opt_1":
-		if _short():
-			port.run.extra_waves += roundi(tuned(&"event/snitch/waves"))
-		else:
-			pay_scrap(roundi(tuned(&"event/snitch/price")), deal)
+		_pay_or_owe(roundi(tuned(&"event/snitch/price")), roundi(tuned(&"event/snitch/waves")), deal)
 		port.run.bare_elites += 1
 	else:
 		give_scrap(roundi(tuned(&"event/snitch/reward")), deal)
 		port.run.extra_waves += 1
-
-
-func _short() -> bool:
-	return port.run.scrap < roundi(tuned(&"event/snitch/price"))
