@@ -1,6 +1,6 @@
 ## The Conductor's curtain and the stage behind it (rooms/boss_stage_rooms.gd): a gilt portal in the far wall, two
 ## halves of burgundy velvet that draw aside, a valance over them; past them the boards, wings of scenery, the holographic
-## colonnade. No body of its own. Its origin: the middle of the opening on the wall's face, +Z to the room.
+## colonnade - set only while the curtain is open: the camera looks over the wall's top. No body of its own. Its origin: the middle of the opening on the wall's face, +Z to the room.
 ## No class_name: preload("res://art/stage_portal.gd").
 extends Node3D
 
@@ -52,11 +52,16 @@ var is_open: bool = false
 
 ## How far aside it is now (0 closed .. 1).
 var _aside: float = 0.0
+## The wings, the colonnade and their light: they come up out of the boards as the curtain opens.
+var _scenery: Node3D
 ## Its halves, each hung from its own jamb: they gather to it.
 var _halves: Array[Node3D] = []
 
 
 func _ready() -> void:
+	_scenery = Node3D.new()
+	_scenery.name = "Scenery"
+	add_child(_scenery)
 	_stage()
 	_wings()
 	_portal()
@@ -86,6 +91,8 @@ func _hang() -> void:
 	var share := smoothstep(0.0, 1.0, _aside)
 	for half in _halves:
 		half.scale = Vector3(lerpf(1.0, ASIDE, share), 1.0, lerpf(1.0, GATHERED, share))
+	_scenery.position.y = -HIGH * (1.0 - share)
+	_scenery.visible = _aside > 0.0
 
 
 ## The floor, its side and far walls and their cut tops.
@@ -108,7 +115,7 @@ func _stage() -> void:
 	picture.material_override = backdrop
 	picture.position = Vector3(0.0, HIGH * 0.5, -deep + 0.04)
 	picture.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(picture)
+	_scenery.add_child(picture)
 	var lamp := OmniLight3D.new()
 	lamp.name = "StageLight"
 	lamp.light_color = STAND_INS.COLOR_COLD
@@ -117,7 +124,7 @@ func _stage() -> void:
 	lamp.light_specular = 0.1
 	lamp.shadow_enabled = false
 	lamp.position = Vector3(0.0, HIGH - 0.4, -deep * 0.55)
-	add_child(lamp)
+	_scenery.add_child(lamp)
 
 
 func _cut(size: Vector3, at: Vector3) -> void:
@@ -127,7 +134,7 @@ func _cut(size: Vector3, at: Vector3) -> void:
 func _wings() -> void:
 	for index in WINGS.size():
 		for side: float in [-1.0, 1.0]:
-			PlaceLook.dress_kit(self, {"kit": FLAT, "at": Vector2(WINGS[index].x * side, -WINGS[index].y), "yaw": WING_YAW * side}, index)
+			PlaceLook.dress_kit(_scenery, {"kit": FLAT, "at": Vector2(WINGS[index].x * side, -WINGS[index].y), "yaw": WING_YAW * side}, index)
 
 
 ## The gilt round the opening and the valance under its beam.

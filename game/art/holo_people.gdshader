@@ -15,6 +15,8 @@ uniform float dropout : hint_range(0.0, 1.0) = 0.004;
 // A seated one stirs: his breath, his head round `neck` (his mesh's own space). 0: his clips move him.
 uniform float living : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 neck = vec3(0.0, 1.0, 0.0);
+// How much of his light is left: a hall gone dark dims its people too.
+instance uniform float lit : hint_range(0.0, 1.0) = 1.0;
 
 varying vec3 world;
 varying flat float own;
@@ -72,5 +74,5 @@ void fragment() {
 		discard;
 	}
 	// `light` is as the eye reads it.
-	ALBEDO = tint.rgb * pow(clamp(light, 0.0, 1.0), 2.2);
+	ALBEDO = tint.rgb * pow(clamp(light, 0.0, 1.0) * lit, 2.2);
 }

@@ -9,7 +9,7 @@ const PORTAL_DEEP := 3.2
 ## Four boxes a side, their middles along the wall, off the doors (PalaceRooms.BOSS_STAGE_DOORS); a box's opening.
 const BOXES_AT: Array[float] = [-7.1, -3.6, -0.1, 7.1]
 const BOX_WIDE := 3.0
-## The wall's bands stand this far out of its face: none on the far wall.
+## The house's bands stand this far out of a wall's face: none here.
 const BANDS_OUT := 0.5
 
 
@@ -23,12 +23,14 @@ class Box:
 
 
 ## The stage's layout (RoomForms' row) with the theatre round it. The whole far wall is the look's: the portal and the
-## walls beside it - no board, poster or hologram of the house.
+## walls beside it - no board, poster or hologram of the house, nor its cornice on the side walls between the boxes.
 static func make(form: StringName, mirrored: bool) -> RoomLayout:
 	var layout := PalaceRooms.make_stage(form, mirrored)
 	var half := layout.size * 0.5
 	var wall := ArenaFrame.WALL_THICKNESS
 	layout.alcoves.append(Rect2(-half.x - wall, -half.y - wall, layout.size.x + wall * 2.0, wall + BANDS_OUT))
+	for x: float in [-half.x, half.x - BANDS_OUT]:
+		layout.alcoves.append(Rect2(x, -half.y, BANDS_OUT, layout.size.y))
 	layout.alcoves.append(portal(layout))
 	for box in boxes(layout):
 		layout.alcoves.append(box.room)

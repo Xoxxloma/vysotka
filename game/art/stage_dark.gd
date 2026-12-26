@@ -7,6 +7,8 @@ const LIGHTS_DOWN := preload("res://art/lights_down.gd")
 ## The room's lights and the moon at these shares, so long going down.
 const LAMPS := 0.12
 const MOON := 0.3
+## The recorded spectators keep this much of their light: seen, no brighter than the two who fight.
+const HALL := 0.4
 const DOWN_SEC := 0.8
 const HIGH := 9.0
 const ENERGY := 26.0
@@ -47,6 +49,8 @@ func fall(on: bool, follow: Node3D = null) -> void:
 	_down.add_group(get_tree(), RoomLook.MOON_GROUP, MOON)
 	_down.add_group(get_tree(), RoomLook.FLOOR_FILL_GROUP, MOON)
 	_down.add(picture, &"transparency", 1.0 - MOON)
+	for hall: HoloAudience in get_tree().get_nodes_in_group(HoloAudience.GROUP):
+		_down.add(hall, &"lit", hall.lit * HALL)
 
 
 func _process(delta: float) -> void:

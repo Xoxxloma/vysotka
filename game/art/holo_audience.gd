@@ -48,6 +48,13 @@ const ALONE_SEC := 1.4
 ## Its seats one by one (its own space: the front to +Z); empty - `rows` of `seats` with GAPS.
 var spots: Array[Vector3] = []
 
+## How much of its people's light is left (0..1): the hall goes dark with its lamps.
+var lit: float = 1.0:
+	set(value):
+		lit = value
+		for hall in halls:
+			hall.set_instance_shader_parameter(&"lit", lit)
+
 ## Each person's MultiMeshInstance3D, and his three poses.
 var halls: Array[MultiMeshInstance3D] = []
 var poses: Array = []
