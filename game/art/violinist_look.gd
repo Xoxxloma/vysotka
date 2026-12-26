@@ -3,6 +3,8 @@
 ## on the warden's run and cuts with «Outward Slashing With A Sword», its blow where the hands are furthest ahead.
 extends Tier4Look
 
+## Its model's name (CharacterVisual.model_name).
+const MODEL := &"violinist"
 const PLAY := "violin_play"
 const SLASH := "violin_slash"
 ## The part of «Playing A Short Piece» (40.5 s) he plays in, the violin up (s).

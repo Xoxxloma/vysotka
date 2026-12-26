@@ -3,6 +3,8 @@
 ## and attack); the legs trot as he goes. The piano rides his model, before him, its keys to him.
 extends Tier4Look
 
+## Its model's name (CharacterVisual.model_name).
+const MODEL := &"pianist"
 const PLAY := "piano_play"
 const PIANO_PATH := "res://art/characters/pianist/piano.glb"
 ## The piano: its longest side (m: its height, the lid up), its turn (its keys, +Z of its
@@ -16,9 +18,13 @@ const PIANO_AHEAD := 0.95
 const STEP_SWING := 0.45
 const STEPS_A_METRE := 0.9
 const FULL_STRIDE_SPEED := 2.0
+## Its lid (tools/models/props/piano_lid.py): this far down from its file's place it is shut (radians), its parts' name.
+const LID := "Lid"
+const LID_SHUT := 0.62
 const LEGS: Dictionary[String, float] = {"LegFL": 0.0, "LegBR": 0.0, "LegFR": PI, "LegBL": PI}
 
 var piano: Node3D
+var _lid: Node3D
 var _legs: Dictionary[Node3D, float] = {}
 var _rests: Dictionary[Node3D, Vector3] = {}
 var _step: float = 0.0
@@ -63,8 +69,19 @@ func _take_model(scene: Node3D) -> void:
 		if leg != null:
 			_legs[leg] = LEGS[leg_name]
 			_rests[leg] = leg.rotation
+	_lid = piano.find_child(LID, true, false) as Node3D
 	_place_piano()
 	dress_things([piano])
+
+
+## Its lid at `open` of the way up: 1 - as its file has it, 0 - shut.
+func open_lid(open: float) -> void:
+	if _lid != null:
+		_lid.rotation.x = LID_SHUT * (1.0 - open)
+
+
+func lid_open() -> float:
+	return 1.0 - _lid.rotation.x / LID_SHUT if _lid != null else 1.0
 
 
 ## His hips on the seat: the model lifted from the clip's hips to SEAT_HEIGHT; the piano

@@ -3,6 +3,8 @@
 ## when his head is furthest forward.
 extends Tier4Look
 
+## Its model's name (CharacterVisual.model_name).
+const MODEL := &"trumpeter"
 const BLOW := "trumpet_blow"
 
 
