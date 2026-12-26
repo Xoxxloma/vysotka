@@ -362,7 +362,7 @@ func test_the_long_name_on_its_card_the_end_and_the_build() -> bool:
 ## The teacher's notebook: the drill's row with «перк «Техника безопасности»» one
 ## line; done, «выполнено · перк «Техника безопасности»» is wider than the note's
 ## column (391 px of 310) and takes two lines, no word broken, the row on the screen.
-## «Перемена»'s list: the name in its column.
+## «Перемена»: the name under its card.
 func test_the_long_name_in_the_notebook_and_the_swap_list() -> bool:
 	var screen := add_node(PerkShopScreen.new()) as PerkShopScreen
 	await frames(1)
@@ -396,10 +396,9 @@ func test_the_long_name_in_the_notebook_and_the_swap_list() -> bool:
 		cards.append(card)
 	swap.show_offer(SWAP_OFFER.new(cards))
 	await frames(3)
-	var long_title := swap.row(LONG).get_child(0).get_child(0) as Label
-	var short_title := swap.row(&"karepin").get_child(0).get_child(0) as Label
-	check_eq(long_title.text, "«Техника безопасности»", "«Перемена»'s list: the name")
-	check(is_equal_approx(long_title.size.x, short_title.size.x), "task 53: the long name in the names' column (the lines after it in one column): %.0f, %.0f" % [long_title.size.x, short_title.size.x])
-	check(view.encloses(swap.row(LONG).get_global_rect()), "its row on the screen")
+	var name_label := swap.row(LONG).find_child("Name", true, false) as Label
+	check_eq(name_label.text, "Техника безопасности", "«Перемена»: the name under its card")
+	check(_widest_word(name_label) <= name_label.size.x and name_label.get_line_count() <= 2, "each word whole, two lines at most")
+	check(view.encloses(swap.row(LONG).get_global_rect()), "its card on the screen")
 	swap.close()
 	return true

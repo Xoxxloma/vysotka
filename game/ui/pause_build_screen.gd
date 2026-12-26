@@ -67,14 +67,11 @@ const SLOT_FONT_MIN := 11
 const SLOTS_GAP := 16
 const OVERCLOCK := preload("res://ui/overclock_look.gd")
 const MUTE := preload("res://ui/mute_look.gd")
-## Task 67: the level's marks; a small card's (their radius, their plate's inset), a
-## chamber's under its icon.
-const PIPS := preload("res://ui/level_pips.gd")
+## An upgrade taken as a small card (its art, its level's marks, its name); its bare button and its frame.
+const SMALL_CARD := preload("res://ui/small_card.gd")
 const LEVEL := preload("res://ui/card_level.gd")
 ## An augment's card line by its level and in the wheel's mode.
 const LINES := preload("res://drum/module_lines.gd")
-const SMALL_PIP := 4.5
-const PIPS_INSET := 4.0
 ## Task 58: the ladder's table (its words the ladder's: drum/psychosis_ladder.gd).
 const LADDER := preload("res://drum/psychosis_ladder.gd")
 const STEP_COLUMNS := 2
@@ -82,16 +79,8 @@ const STEP_FONT := UiStyle.FONT_SMALL - 3
 const STEPS_GRID_ROWS := 1
 const MARGIN := Vector2(40.0, 30.0)
 const PAD := 24
-## A small card: its art's box (a poster's top over its band: 2:3 less the band),
-## its frame's size, its name's lines.
-const ART_SIZE := Vector2(110.0, 138.0)
-const FRAME_SIZE := 96.0
-const NAME_LINES := 2
-## Task 53: no word of a small card's name wider than its box less this - a wider
-## one's letters smaller («Техника безопасности»: 112 px of 110 at the name's size
-## was broken in the middle and its end cut by NAME_LINES); the names that fitted
-## keep their size.
-const NAME_SLACK := 1.0
+## A small card's art, px across.
+const ART_WIDTH := 110.0
 const CARD_GAP := 12
 const GRID_ROWS := 2
 const CARD_COLUMNS := 8
@@ -393,7 +382,7 @@ func _fill_cards() -> void:
 		var holder: Container = _grid
 		match item["what"]:
 			&"upgrade":
-				button = _small_card(item)
+				button = SMALL_CARD.build("Card_%s" % item["id"], item["card"], int(item["times"]), ART_WIDTH)
 			&"slot":
 				button = _slot_cell(item)
 				holder = _slots
@@ -408,79 +397,9 @@ func _fill_cards() -> void:
 	_scroll.visible = not _none.visible
 
 
-## A small card: its art (a poster's top, or a frame with its name's first
-## letter), «×N», its name under it.
-func _small_card(item: Dictionary) -> Button:
-	var button := _card_button("Card_%s" % item["id"], Vector2(ART_SIZE.x, ART_SIZE.y + 50.0))
-	var column := button.get_child(0) as VBoxContainer
-	var art_box := Control.new()
-	art_box.custom_minimum_size = ART_SIZE
-	art_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(art_box)
-	var poster: Texture2D = item["poster"]
-	if poster != null:
-		var top := AtlasTexture.new()
-		top.atlas = poster
-		top.region = Rect2(0.0, 0.0, poster.get_width(), poster.get_height() * (1.0 - CARD_POSTER.BAND))
-		var art := TextureRect.new()
-		art.name = "Art"
-		art.texture = top
-		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		art_box.add_child(art)
-	else:
-		var title := String(item["card"]["title"])
-		art_box.add_child(_frame(item["card"]["kind"], FRAME_SIZE, ART_SIZE, title.left(1).to_upper()))
-	_small_level(art_box, LEVEL.info(item["card"], int(item["times"])))
-	var name_label := KIT.ink_label(String(item["card"]["title"]), UiStyle.FONT_SMALL - 2, KIT.PAPER)
-	name_label.name = "Name"
-	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	name_label.max_lines_visible = NAME_LINES
-	name_label.custom_minimum_size.x = ART_SIZE.x
-	UiStyle.fit_words(name_label, ART_SIZE.x - NAME_SLACK, CardChoiceScreen.NAME_FONT_MIN)
-	column.add_child(name_label)
-	return button
-
-
-## Task 67: the level's marks of `level_info` on a small card's art, at its foot on a
-## dark plate (the poster's light under them); none for a card with no level.
-func _small_level(art_box: Control, level_info: Dictionary) -> void:
-	if level_info.is_empty():
-		return
-	var plate := PanelContainer.new()
-	plate.name = "Level"
-	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var box := UiStyle.chip_box(KIT.PAPER_DIM)
-	box.bg_color = Color(UiStyle.COLOR_PANEL, 0.88)
-	box.set_content_margin_all(3.0)
-	plate.add_theme_stylebox_override(&"panel", box)
-	plate.add_child(_pips(level_info, SMALL_PIP))
-	art_box.add_child(plate)
-	# Its size by the marks' own (a container's minimum settles a frame later).
-	var inner := Vector2(PIPS.width_of(int(level_info["top"]), SMALL_PIP) + 2.0, SMALL_PIP * 2.0 + 2.0)
-	plate.size = inner + Vector2.ONE * 6.0
-	plate.position = Vector2(PIPS_INSET, ART_SIZE.y - plate.size.y - PIPS_INSET)
-
-
-## The marks of `level_info`, `radius` each, the held ones in the paper's cream.
-static func _pips(level_info: Dictionary, radius: float) -> Control:
-	var pips: PIPS = PIPS.new()
-	pips.name = "Pips"
-	pips.radius = radius
-	pips.top = int(level_info["top"])
-	pips.held = int(level_info["from"])
-	pips.level = int(level_info["level"])
-	pips.cap = int(level_info["cap"])
-	pips.ink = KIT.PAPER
-	return pips
-
-
 ## A chamber of the drum: its icon as the dial draws it, its module's name.
 func _chamber_cell(item: Dictionary) -> Button:
-	var button := _card_button("Chamber_%d" % _drum.get_child_count(), Vector2(CHAMBER_WIDTH, CELL_HEIGHT))
+	var button := SMALL_CARD.bare("Chamber_%d" % _drum.get_child_count(), Vector2(CHAMBER_WIDTH, CELL_HEIGHT))
 	var column := button.get_child(0) as VBoxContainer
 	var holder := CenterContainer.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -506,7 +425,7 @@ func _chamber_cell(item: Dictionary) -> Button:
 	# Task 67: its module's level - the marks at the icon's foot, on the chamber's own dark.
 	var level_info := LEVEL.info(item["card"])
 	if not level_info.is_empty():
-		var pips := _pips(level_info, SMALL_PIP)
+		var pips := SMALL_CARD.pips(level_info)
 		icon.add_child(pips)
 		pips.size = pips.get_combined_minimum_size()
 		pips.position = Vector2((CHAMBER_ICON - pips.size.x) * 0.5, CHAMBER_ICON - pips.size.y * 0.5)
@@ -515,7 +434,7 @@ func _chamber_cell(item: Dictionary) -> Button:
 	words.name = "Name"
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	words.max_lines_visible = NAME_LINES
+	words.max_lines_visible = SMALL_CARD.NAME_LINES
 	words.custom_minimum_size.x = CHAMBER_WIDTH - 8.0
 	# No word broken (task 50: «Гиперболоид» was «Гиперболои / д»): its letters smaller.
 	UiStyle.fit_words(words, CHAMBER_WIDTH - 12.0, CardChoiceScreen.NAME_FONT_MIN)
@@ -526,7 +445,7 @@ func _chamber_cell(item: Dictionary) -> Button:
 ## Task 55: a trophy's slot - its socket as the HUD's drum draws it, its trophy's
 ## name under it (an empty or a closed one's word, dim).
 func _slot_cell(item: Dictionary) -> Button:
-	var button := _card_button("Slot_%d" % int(item["slot"]), Vector2(SLOT_WIDTH, CELL_HEIGHT))
+	var button := SMALL_CARD.bare("Slot_%d" % int(item["slot"]), Vector2(SLOT_WIDTH, CELL_HEIGHT))
 	var column := button.get_child(0) as VBoxContainer
 	var holder := CenterContainer.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -543,7 +462,7 @@ func _slot_cell(item: Dictionary) -> Button:
 	words.name = "Name"
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	words.max_lines_visible = NAME_LINES
+	words.max_lines_visible = SMALL_CARD.NAME_LINES
 	words.custom_minimum_size.x = SLOT_WIDTH - 4.0
 	UiStyle.fit_words(words, SLOT_WIDTH - 8.0, SLOT_FONT_MIN, true)
 	column.add_child(words)
@@ -587,7 +506,7 @@ func _detail_frame(holder: CenterContainer, kind: StringName) -> CardFrame:
 	box.custom_minimum_size = Vector2.ONE * DETAIL_FRAME
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(box)
-	var frame := _frame(kind, DETAIL_FRAME, box.custom_minimum_size, "")
+	var frame := SMALL_CARD.frame(kind, DETAIL_FRAME, box.custom_minimum_size, "")
 	box.add_child(frame)
 	return frame
 
@@ -598,46 +517,6 @@ func _detail_line(card: Dictionary) -> void:
 	line.name = "Line"
 	CARD_POSTER.fit_lines(line, DETAIL_WIDTH, DETAIL_LINES, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - 4)
 	_detail.add_child(line)
-
-
-func _card_button(node_name: String, size_px: Vector2) -> Button:
-	var button := Button.new()
-	button.name = node_name
-	button.custom_minimum_size = size_px + Vector2(8.0, 8.0)
-	button.focus_mode = Control.FOCUS_ALL
-	var plain := UiStyle.panel_box(Color(0.0, 0.0, 0.0, 0.0), Color(1.0, 1.0, 1.0, 0.0), 0)
-	var lit := UiStyle.panel_box(KIT.INK_HEAD, Color(KIT.INK_HEAD, 0.12), 2)
-	for state: StringName in [&"normal", &"hover", &"disabled"]:
-		button.add_theme_stylebox_override(state, plain)
-	for state: StringName in [&"focus", &"pressed", &"hover_pressed"]:
-		button.add_theme_stylebox_override(state, lit)
-	var column := VBoxContainer.new()
-	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	column.offset_left = 4.0
-	column.offset_top = 4.0
-	column.offset_right = -4.0
-	column.offset_bottom = -4.0
-	column.add_theme_constant_override(&"separation", 4)
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	button.add_child(column)
-	return button
-
-
-## A card's frame (CardFrame) of `kind`, `side` px, centred in `box`, `letters` in it.
-func _frame(kind: StringName, side: float, box: Vector2, letters: String) -> CardFrame:
-	var frame := CardFrame.new()
-	frame.name = "Frame"
-	frame.kind = kind
-	frame.size = Vector2.ONE * side
-	frame.position = (box - frame.size) * 0.5
-	if not letters.is_empty():
-		var mark := KIT.ink_label(letters, roundi(side * 0.42), KIT.PAPER, true)
-		mark.name = "Mark"
-		mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		mark.size = frame.size
-		frame.add_child(mark)
-	return frame
 
 
 ## The item `index` large on the right (-1: none).
@@ -799,7 +678,7 @@ func _build_cards_side(body: HBoxContainer) -> void:
 	_scroll.name = "Cards"
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.follow_focus = true
-	_scroll.custom_minimum_size.y = GRID_ROWS * (ART_SIZE.y + 58.0) + CARD_GAP
+	_scroll.custom_minimum_size.y = GRID_ROWS * SMALL_CARD.size_of(ART_WIDTH).y + CARD_GAP
 	left.add_child(_scroll)
 	_grid = GridContainer.new()
 	_grid.name = "Grid"
@@ -893,7 +772,7 @@ func _fill_steps(drum: DrumController) -> void:
 	var ladder := PsychosisBar.ladder_of(get_tree()) if is_inside_tree() else null
 	var shown := drum != null and drum.is_enabled() and drum.psychosis_shown() and PsychosisBar.ladder_on(ladder)
 	_steps_box.visible = shown
-	_scroll.custom_minimum_size.y = (STEPS_GRID_ROWS if shown else GRID_ROWS) * (ART_SIZE.y + 58.0) + CARD_GAP
+	_scroll.custom_minimum_size.y = (STEPS_GRID_ROWS if shown else GRID_ROWS) * SMALL_CARD.size_of(ART_WIDTH).y + CARD_GAP
 	if not shown:
 		return
 	var lines: Array[String] = LADDER.table_lines()

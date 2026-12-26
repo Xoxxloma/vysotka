@@ -25,33 +25,38 @@ static func poster(texture: Texture2D, title_text: String, slogan_text: String) 
 	art.stretch_mode = TextureRect.STRETCH_SCALE
 	art.custom_minimum_size = SIZE
 	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var band := VBoxContainer.new()
-	band.name = "Band"
-	band.anchor_left = 0.0
-	band.anchor_right = 1.0
-	band.anchor_top = 1.0 - BAND
-	band.anchor_bottom = 1.0
-	band.offset_left = PAD
-	band.offset_right = -PAD
-	band.alignment = BoxContainer.ALIGNMENT_CENTER
-	band.add_theme_constant_override(&"separation", 0)
-	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	art.add_child(band)
+	art.add_child(band(title_text, slogan_text))
+	return art
+
+
+## The words on a picture's band, at its foot: the name and the slogan (none: "") in the band's inks.
+static func band(title_text: String, slogan_text: String) -> VBoxContainer:
+	var words := VBoxContainer.new()
+	words.name = "Band"
+	words.anchor_left = 0.0
+	words.anchor_right = 1.0
+	words.anchor_top = 1.0 - BAND
+	words.anchor_bottom = 1.0
+	words.offset_left = PAD
+	words.offset_right = -PAD
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.add_theme_constant_override(&"separation", 0)
+	words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var title := UiStyle.label(title_text, NAME_FONT, INK)
 	title.name = "Title"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_override(&"font", HudDial.plate_font(true, false))
 	title.add_theme_constant_override(&"outline_size", 0)
 	UiStyle.fit_line(title, SIZE.x - PAD * 2.0, NAME_FONT, NAME_MIN)
-	band.add_child(title)
+	words.add_child(title)
 	var slogan := UiStyle.label(slogan_text, SLOGAN_FONT, INK_SOFT)
 	slogan.name = "Slogan"
 	slogan.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	slogan.add_theme_constant_override(&"outline_size", 0)
 	slogan.visible = not slogan_text.is_empty()
 	UiStyle.fit_line(slogan, SIZE.x - PAD * 2.0, SLOGAN_FONT, SLOGAN_MIN)
-	band.add_child(slogan)
-	return art
+	words.add_child(slogan)
+	return words
 
 
 ## Wrapped in `width`: its font smaller down to `least` while it takes more than `lines` lines.

@@ -234,7 +234,7 @@ comment-history | game/tests/test_tier_log.gd | 8 | game-developer | step 6
 comment-history | game/tests/test_tier_run.gd | 5 | game-developer | step 6
 comment-history | game/tests/test_wide_corridors77.gd | 2 | game-developer | step 6
 comment-history | game/ui/chamber_icon.gd | 5 | game-developer-3 | step 5
-comment-history | game/ui/pause_build_screen.gd | 22 | game-developer-3 | step 5
+comment-history | game/ui/pause_build_screen.gd | 19 | game-developer-3 | step 5
 comment-history | game/ui/psychosis_bar.gd | 11 | game-developer-3 | step 5
 cycle-files | game | 116 | game-developer | step 4
 extends-chain | game/art/hero_look.gd | 1 | game-developer-3 | step 1
@@ -1341,7 +1341,7 @@ gd-warning | game/ui/main_menu.gd | 5 | game-developer-3 | step 5
 gd-warning | game/ui/menu_backdrop.gd | 2 | game-developer-3 | step 5
 gd-warning | game/ui/note_reader.gd | 1 | game-developer-3 | step 5
 gd-warning | game/ui/overheat_marks.gd | 1 | game-developer-3 | step 5
-gd-warning | game/ui/pause_build_screen.gd | 44 | game-developer-3 | step 5
+gd-warning | game/ui/pause_build_screen.gd | 33 | game-developer-3 | step 5
 gd-warning | game/ui/pause_controls_screen.gd | 2 | game-developer-3 | step 5
 gd-warning | game/ui/pause_overlay.gd | 2 | game-developer-3 | step 5
 gd-warning | game/ui/perk_shop_screen.gd | 6 | game-developer-3 | step 5
@@ -1355,7 +1355,7 @@ gd-warning | game/ui/settings_screen.gd | 5 | game-developer-3 | step 5
 gd-warning | game/ui/talk_panel.gd | 3 | game-developer-3 | step 5
 gd-warning | game/ui/trophy_slots.gd | 11 | game-developer-3 | step 5
 gd-warning | game/ui/unlock_note.gd | 4 | game-developer-3 | step 5
-gd-warning | game/ui/upgrade_swap_screen.gd | 5 | game-developer-3 | step 5
+gd-warning | game/ui/upgrade_swap_screen.gd | 1 | game-developer-3 | step 5
 gd-warning | game/waves/typist_gate.gd | 8 | game-developer | step 2
 gd-warning | game/waves/wave_director.gd | 22 | game-developer | step 2
 has-method | game/run/director/bosses.gd | 1 | game-developer | step 3

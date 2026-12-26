@@ -131,6 +131,15 @@ static func row_button(button: Button, accent: Color) -> void:
 	button.add_theme_color_override(&"font_disabled_color", COLOR_LOCKED)
 
 
+## A list's scroll bar seen on the panel's dark: its way faint, its grip in `accent`, `width` px across.
+static func scroll_bar(bar: ScrollBar, accent: Color, width: float) -> void:
+	bar.custom_minimum_size.x = width
+	bar.add_theme_stylebox_override(&"scroll", panel_box(Color(accent, 0.0), Color(accent, 0.14), 0))
+	bar.add_theme_stylebox_override(&"grabber", panel_box(accent, Color(accent, 0.75), 0))
+	for state: StringName in [&"grabber_highlight", &"grabber_pressed"]:
+		bar.add_theme_stylebox_override(state, panel_box(accent, accent, 0))
+
+
 ## One line in `width`: its letters `most` high, smaller down to `least` while it is wider.
 static func fit_line(line: Label, width: float, most: int, least: int) -> void:
 	var font := line.get_theme_font(&"font")

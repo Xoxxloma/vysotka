@@ -13,6 +13,15 @@ static func hover(control: Control) -> void:
 			control.grab_focus())
 
 
+## As hover(), for a control in a list that scrolls: taken only by the mouse's own move. The list scrolled to the
+## keys' or the stick's focus brings another control under a mouse that lies still, and that one takes nothing.
+static func hover_moved(control: Control) -> void:
+	control.gui_input.connect(func(event: InputEvent) -> void:
+		var motion := event as InputEventMouseMotion
+		if motion != null and not motion.relative.is_zero_approx() and not Settings.is_gamepad() and not control.has_focus():
+			control.grab_focus())
+
+
 ## The first control under `root` the focus may take (seen, enabled), in the
 ## tree's order; null none.
 static func first(root: Node) -> Control:

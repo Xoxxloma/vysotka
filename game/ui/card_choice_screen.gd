@@ -29,6 +29,9 @@ const ICON_SHARE := 0.56
 ## The posters (their size, band, inks and type: CARD_POSTER), a poster card's size.
 const CARD_POSTER := preload("res://ui/card_poster.gd")
 const CARD_SIZE_POSTER := Vector2(330.0, 600.0)
+## A prize with no card of its own ("sign": scrap, health): its plate, its line large, in this many lines.
+const PRIZE_PLATE := preload("res://ui/prize_plate.gd")
+const PRIZE_LINES := 2
 ## The effect's line under a poster: in this many lines, its font down to FONT_SMALL less LINE_SHRINK; a
 ## line of POSTER_LINES_SHORT at FONT_SMALL plus one a pixel smaller when that is enough.
 const POSTER_LINES := 5
@@ -139,7 +142,7 @@ func _input(event: InputEvent) -> void:
 
 ## Shows a card offer: its cards, each {"id": StringName, "kind": CardKind.UPGRADE / ACTIVE / PASSIVE / ELITE,
 ## "title": the name without quotes, "line": one line of effect, "note": a line under it (optional; an active or a
-## passive one has its own)}; its extra answer's button (X) when it has one; Esc declines where it may be left. Another
+## passive one has its own), "sign": a prize's (PRIZE_PLATE.SIGNS: its plate for a poster)}; its extra answer's button (X) when it has one; Esc declines where it may be left. Another
 ## kind is not this screen's.
 func show_offer(offer: Offer) -> bool:
 	var shown := offer as CARD_OFFER
@@ -425,7 +428,9 @@ static func _card_line(column: VBoxContainer, card: Dictionary, has_poster: bool
 	if card.has("place"):
 		column.add_child(_card_label("Place", Strings.of(PLACE) % int(card["place"]), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM))
 	var line := _card_label("Line", LEVEL.line_of(card), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT)
-	if has_poster:
+	if PRIZE_PLATE.is_plate(card):
+		CARD_POSTER.fit_lines(line, CARD_SIZE.x - 40.0, PRIZE_LINES, UiStyle.FONT_HEADING, UiStyle.FONT_SMALL)
+	elif has_poster:
 		_fit_poster_line(line, bool(card.get("note_overclock", false)), level_lines)
 	else:
 		CARD_POSTER.fit_lines(line, CARD_SIZE.x - 40.0, FRAME_LINES, UiStyle.FONT_BODY, UiStyle.FONT_SMALL - LINE_SHRINK)
@@ -524,13 +529,16 @@ static func level_takes_a_line(block: Control) -> bool:
 	return locked != null and locked.visible and locked.get_parent() == block
 
 
-## card_view's picture: an upgrade's poster (its name and slogan on it), or the
+## card_view's picture: an upgrade's poster (its name and slogan on it), a prize's plate, or the
 ## kind's frame with the name in it (an augmentation's icon, its name under).
 static func _card_art(button: Button, column: VBoxContainer, holder: CenterContainer, card: Dictionary, kind: StringName, id: StringName, poster: Texture2D) -> void:
 	if poster != null:
 		# The upgrade's poster, its name and its slogan in its cream band; its line of effect under it.
 		button.custom_minimum_size = CARD_SIZE_POSTER
 		holder.add_child(CARD_POSTER.poster(poster, Strings.quoted(str(card.get("title", ""))), slogan_of(id)))
+	elif PRIZE_PLATE.is_plate(card):
+		var prize: StringName = card[PRIZE_PLATE.KEY]
+		holder.add_child(PRIZE_PLATE.new(prize, str(card.get("title", ""))))
 	else:
 		var frame := CardFrame.new()
 		frame.name = "Frame"

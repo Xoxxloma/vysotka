@@ -3,6 +3,7 @@ extends "res://tests/resident_case.gd"
 
 const ALARM := preload("res://run/alarm.gd")
 const WHEEL := preload("res://drum/drum_wheel.gd")
+const PRIZE_PLATE := preload("res://ui/prize_plate.gd")
 const DASHES := &"player/dash_charges"
 const ARMOR := &"player/max_armor"
 const DAMAGE := &"module/damage_scale"
@@ -48,6 +49,9 @@ func test_the_prompter_names_the_next_prize() -> bool:
 	_take()
 	check_near(_drum().psychosis_total() - psychosis, Knob.default_of(&"event/prompter/psychosis"), "psychosis up")
 	check_eq(_offer.options().size() if _offer != null else 0, 3, "three prizes")
+	check(_offer.title != _director.services.events.deal.words(ResidentDef.NAME), "the heading asks what to choose, not who offers: «%s»" % _offer.title)
+	for card in _offer.cards:
+		check(PRIZE_PLATE.is_plate(card), "%s: its sign on the card" % card["id"])
 	_pick(&"upgrade")
 	run.fighting_cleared = 0  # The first of two: the room's own rewards have no upgrade.
 	await _next_fight()

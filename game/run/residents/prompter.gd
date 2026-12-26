@@ -6,8 +6,9 @@ extends ResidentDeal
 const SCRAP := &"scrap"
 const UPGRADE := &"upgrade"
 const HEALTH := &"health"
-## The prizes, in the order of their cards (EVENT_PROMPTER_PRIZE_<ID>, its line ..._LINE).
+## The prizes, in the order of their cards (EVENT_PROMPTER_PRIZE_<ID>, its line ..._LINE), and the choice's heading.
 const PRIZES: Array[StringName] = [UPGRADE, SCRAP, HEALTH]
+const HEADING := "PRIZE_TITLE"
 const TUNING: Dictionary[StringName, float] = {
 	&"event/prompter/psychosis": 15.0,
 	&"event/prompter/scrap": 40.0,
@@ -36,7 +37,7 @@ func take(_choice: StringName, deal: EventDeal) -> void:
 		_card(UPGRADE, {"choice": Upgrades.choice_size()}),
 		_card(SCRAP, {"scrap": roundi(tuned(&"event/prompter/scrap"))}),
 		_card(HEALTH, {"health": roundi(tuned(&"event/prompter/health"))}),
-	], _name_prize)
+	], _name_prize, words(HEADING))
 
 
 ## No fight of the tier is left before its boss.
@@ -46,7 +47,7 @@ func _late() -> bool:
 
 func _card(prize: StringName, numbers: Dictionary) -> Dictionary:
 	var part := "PRIZE_%s" % String(prize).to_upper()
-	return {"id": prize, "kind": CardKind.UPGRADE, "title": words(part), "line": words(part + "_LINE", numbers), "level": -1}
+	return {"id": prize, "kind": CardKind.UPGRADE, "title": words(part), "line": words(part + "_LINE", numbers), "level": -1, "sign": prize}
 
 
 func _name_prize(prize: StringName) -> void:
