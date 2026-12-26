@@ -80,16 +80,16 @@ func _stage(geometry: Node3D) -> void:
 			if body != null:
 				for mesh in body.find_children("*", "MeshInstance3D", true, false):
 					(mesh as MeshInstance3D).visible = false
-			var drawn := get_parent().get_node_or_null(NodePath(path))
+			var drawn := get_parent().get_node_or_null(NodePath(path)) as Node3D
 			if drawn != null:
 				drawn.visible = false
 	var rect := PalaceRooms.stage(_layout)
 	var boards := MeshInstance3D.new()
 	boards.name = "StageBoards"
-	var box := BoxMesh.new()
-	box.size = Vector3(rect.size.x, STAGE_RISE, rect.size.y)
-	box.material = stage_boards()
-	boards.mesh = box
+	var slab := BoxMesh.new()
+	slab.size = Vector3(rect.size.x, STAGE_RISE, rect.size.y)
+	slab.material = stage_boards()
+	boards.mesh = slab
 	boards.position = Vector3(rect.get_center().x, STAGE_RISE * 0.5, rect.get_center().y)
 	add_child(boards)
 
@@ -167,18 +167,22 @@ func _boxes(geometry: Node3D) -> void:
 	for inward: Vector2 in [Vector2.RIGHT, Vector2.LEFT]:
 		ALCOVES.open(self, geometry, _layout, inward, _layout.alcoves)
 	for block: Dictionary in PalaceRooms.audience(_layout):
-		_halls.append(box(self, block["at"], block["facing"], PalaceRooms.PARAPET_SECTION, block["seats"], block["seed"]))
+		var at: Vector2 = block["at"]
+		var facing: Vector2 = block["facing"]
+		var seats: Array[Vector3] = block["seats"]
+		var dice: int = block["seed"]
+		_halls.append(box(self, at, facing, PalaceRooms.PARAPET_SECTION, seats, dice))
 
 
 ## A theatre's box under `holder`, its opening's middle at `at` on the wall's face, `facing` the room, `wide`, in this
-## theatre's velvet; its recorded spectators on `seats` (its own space).
-static func box(holder: Node3D, at: Vector2, facing: Vector2, wide: float, seats: Array, seed: int) -> HoloAudience:
+## theatre's velvet; its recorded spectators on `seats` (its own space), `dice` lays out who sits where.
+static func box(holder: Node3D, at: Vector2, facing: Vector2, wide: float, seats: Array[Vector3], dice: int) -> HoloAudience:
 	var made := THEATRE_BOX.new()
 	made.name = "TheatreBox%d" % holder.get_child_count()
 	made.wide = wide
 	# The camera looks from the south: the box's north wall is the one it sees.
 	made.far = facing.x
-	made.seats.assign(seats)
+	made.seats = seats
 	made.velvet = velvet()
 	made.layer = OWN_LAYER
 	made.position = Vector3(at.x, 0.0, at.y)
@@ -186,7 +190,7 @@ static func box(holder: Node3D, at: Vector2, facing: Vector2, wide: float, seats
 	holder.add_child(made)
 	var hall := HoloAudience.new()
 	hall.name = "Hall"
-	hall.spots.assign(seats)
-	hall.seed = seed
+	hall.spots = seats
+	hall.seed = dice
 	made.add_child(hall)
 	return hall

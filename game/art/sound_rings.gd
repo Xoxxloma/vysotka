@@ -34,8 +34,8 @@ func _ready() -> void:
 	_show()
 
 
-func set_count(count: int) -> void:
-	_count = clampi(count, 0, COUNT)
+func set_count(wanted: int) -> void:
+	_count = clampi(wanted, 0, COUNT)
 	for index in COUNT:
 		if index < _count and _shown[index] <= 0.0:
 			_burst[index] = 0.0

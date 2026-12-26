@@ -383,7 +383,6 @@ gd-warning | game/allies/ally_figure.gd | 2 | game-developer | step 1
 gd-warning | game/allies/ally_lamp.gd | 11 | game-developer | step 1
 gd-warning | game/art/ally_look.gd | 9 | game-developer-3 | step 1
 gd-warning | game/art/arms_raise.gd | 2 | game-developer-3 | step 5
-gd-warning | game/art/auditorium_look.gd | 5 | game-developer-3 | step 4
 gd-warning | game/art/aura_look.gd | 2 | game-developer-3 | step 1
 gd-warning | game/art/aura_pluses.gd | 2 | game-developer-3 | step 5
 gd-warning | game/art/boss_look.gd | 14 | game-developer-3 | step 1

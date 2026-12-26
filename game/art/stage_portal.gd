@@ -139,11 +139,14 @@ func _portal() -> void:
 			_gilt("Lip", Vector3(LIP.x, HIGH, LIP.y), Vector3(x + end * (JAMB.x - LIP.x) * 0.5, HIGH * 0.5, LIP.y * 0.5))
 	_gilt("Beam", Vector3(wide + JAMB.x * 2.0, BEAM.x, BEAM.y), Vector3(0.0, HIGH - BEAM.x * 0.5, BEAM.y * 0.5))
 	var half := wide * 0.5
-	var swag := func(x: float) -> float:
-		return lerpf(SWAG.x, SWAG.y, absf(cos(PI * (x + half) / SWAG_WIDE)))
 	var under := HIGH - BEAM.x
-	_cloth("Valance", FOLDS.hang(-half, half, 0.0, under, under, 0.06, func(x: float) -> float: return -float(swag.call(x))), AUDITORIUM.velvet(), self)
-	_cloth("Fringe", FOLDS.hang(-half, half, 0.012, under - FRINGE, under, 0.06, Callable(), swag), STAND_INS.material(STAND_INS.COLOR_GILT), self)
+	_cloth("Valance", FOLDS.hang(-half, half, 0.0, under, under, 0.06, func(x: float) -> float: return -_swag(x + half)), AUDITORIUM.velvet(), self)
+	_cloth("Fringe", FOLDS.hang(-half, half, 0.012, under - FRINGE, under, 0.06, Callable(), func(x: float) -> float: return _swag(x + half)), STAND_INS.material(STAND_INS.COLOR_GILT), self)
+
+
+## How far the valance hangs down `along` it.
+static func _swag(along: float) -> float:
+	return lerpf(SWAG.x, SWAG.y, absf(cos(PI * along / SWAG_WIDE)))
 
 
 func _curtain() -> void:

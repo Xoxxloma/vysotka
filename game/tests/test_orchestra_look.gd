@@ -111,7 +111,8 @@ func test_in_the_end_they_lie_on_their_stands() -> bool:
 		for index in stood.size():
 			check(lie[index].y < stood[index].y - 0.8, "%s: the musician %d is down: %.2f m from %.2f" % [kind, index, lie[index].y, stood[index].y])
 		await seconds(1.0)
-		check(_moved(lie, _bones(look, "Head")).max() < 0.05, "%s: and stay there" % kind)
+		var stirred: float = _moved(lie, _bones(look, "Head")).max()
+		check(stirred < 0.05, "%s: and stay there" % kind)
 		look.queue_free()
 	return true
 

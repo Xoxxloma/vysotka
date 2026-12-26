@@ -61,12 +61,12 @@ func build(layout: RoomLayout, geometry: Node3D) -> void:
 	_line(half)
 	var rooms: Array[Rect2] = [ROOMS.portal(layout)]
 	for box in ROOMS.boxes(layout):
-		rooms.append(box["room"])
+		rooms.append(box.room)
 	for inward: Vector2 in ALCOVES.WALLS:
 		ALCOVES.open(self, geometry, layout, inward, rooms)
 	_portal(layout)
 	for box in ROOMS.boxes(layout):
-		AUDITORIUM.box(self, box["at"], box["inward"], ROOMS.BOX_WIDE, box["seats"], hash([name, box["at"]]))
+		AUDITORIUM.box(self, box.at, box.inward, ROOMS.BOX_WIDE, box.seats, hash([name, box.at]))
 	_footlights(half)
 	_hall(half)
 	_hanging = _chandelier(CHANDELIER_AT)

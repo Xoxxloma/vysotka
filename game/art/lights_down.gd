@@ -2,12 +2,23 @@
 ## Conductor's fight). No class_name: preload("res://art/lights_down.gd").
 extends RefCounted
 
-## [object, property, as it was, brought down].
-var _kept: Array[Array] = []
+## A property brought down: whose, as it was, what it goes down to.
+class Kept:
+	var object: Object
+	var property: StringName
+	var was: Variant
+	var down: Variant
+
+var _kept: Array[Kept] = []
 
 
 func add(object: Object, property: StringName, down: Variant) -> void:
-	_kept.append([object, property, object.get(property), down])
+	var kept := Kept.new()
+	kept.object = object
+	kept.property = property
+	kept.was = object.get(property)
+	kept.down = down
+	_kept.append(kept)
 
 
 ## Every light of `group` at `share` of its energy when down.
@@ -21,12 +32,14 @@ func add_group(tree: SceneTree, group: StringName, share: float) -> void:
 func show(share: float) -> void:
 	for kept in _kept:
 		# The room's lamps may be gone with its geometry already.
-		if not is_instance_valid(kept[0]):
+		if not is_instance_valid(kept.object):
 			continue
-		var value: Variant = kept[3] if share > 0.0 else kept[2]
-		if kept[2] is float:
-			value = lerpf(kept[2], kept[3], share)
-		(kept[0] as Object).set(kept[1], value)
+		var value: Variant = kept.down if share > 0.0 else kept.was
+		if kept.was is float:
+			var was: float = kept.was
+			var down: float = kept.down
+			value = lerpf(was, down, share)
+		kept.object.set(kept.property, value)
 
 
 func restore() -> void:

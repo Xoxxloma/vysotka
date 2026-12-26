@@ -114,7 +114,8 @@ func pose(kind: Pose, seconds: float, side: int = 0) -> void:
 		windup(seconds)
 	else:
 		stop_attack()
-	_stand(STANCES.get(kind, STANCE.STAND))
+	var stance: String = STANCES.get(kind, STANCE.STAND)
+	_stand(stance)
 
 
 ## The blow of the pose shown, `seconds` long (a cadenza's: all its turning, there and back together).

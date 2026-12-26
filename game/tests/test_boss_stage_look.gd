@@ -24,10 +24,9 @@ func test_the_theatre_stands_off_the_floor() -> bool:
 	check(not ROOMS.portal(_arena.layout).intersects(floor_rect), "the deep stage is past the wall")
 	var boxes := ROOMS.boxes(_arena.layout)
 	for box in boxes:
-		check(not (box["room"] as Rect2).intersects(floor_rect), "a box is past the wall")
+		check(not box.room.intersects(floor_rect), "a box is past the wall")
 		for door in PalaceRooms.BOSS_STAGE_DOORS:
-			var near: Vector2 = box["at"]
-			check(absf(near.x - door.x) > 1.0 or absf(near.y - door.y) > (ROOMS.BOX_WIDE + Door.WIDTH) * 0.5, "no box on a way out")
+			check(absf(box.at.x - door.x) > 1.0 or absf(box.at.y - door.y) > (ROOMS.BOX_WIDE + Door.WIDTH) * 0.5, "no box on a way out")
 	check(look.find_children("TheatreBox*", "", true, false).size() == boxes.size(), "each box drawn")
 	check(look.find_children("*", "CollisionObject3D", true, false).is_empty(), "no body of its own")
 	return true

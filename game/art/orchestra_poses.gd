@@ -98,10 +98,13 @@ static func _library(look: Tier4Look) -> AnimationLibrary:
 			stills.append(still.call(row, standing))
 		return MixamoClip.rounds(stills, length)
 	var out := AnimationLibrary.new()
-	out.add_animation(RAISE, still.call(RAISED[look.model_name], posed))
-	out.add_animation(REST, loop.call(SUNK if seated else LOWERED, BREATH_SEC))
+	var raised: Animation = still.call(RAISED[look.model_name], posed)
+	out.add_animation(RAISE, raised)
+	var resting: Animation = loop.call(SUNK if seated else LOWERED, BREATH_SEC)
+	out.add_animation(REST, resting)
 	if look.model_name == TRUMPETER.MODEL:
-		out.add_animation(PLAY, loop.call(BLOWING, BLOW_SEC))
+		var blowing: Animation = loop.call(BLOWING, BLOW_SEC)
+		out.add_animation(PLAY, blowing)
 	var fall: Animation = still.call(FALLEN, posed) if seated else MixamoClip.retarget(load(FALL_CLIP) as PackedScene, skeleton, to_model, to_skeleton, MixamoClip.HIPS_HEIGHT)
 	if fall != null:
 		out.add_animation(FALL, fall)
