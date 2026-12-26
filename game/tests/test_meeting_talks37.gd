@@ -113,7 +113,7 @@ func test_the_first_meeting_his_talk_then_greetings() -> bool:
 	var want: Array[String] = []
 	for k in 5:
 		want.append(_text(ResidentEvents.MOONSHINE, "TALK_%d" % (k + 1)))
-	want.append(_text(ResidentEvents.MOONSHINE, "LINE_2"))
+	want.append(_text(ResidentEvents.MOONSHINE, "LINE_2_MAX"))
 	check_eq(talk.lines, want, "37.1 the first meeting: TALK_1..5, then his deal's LINE_2")
 	var seen := await _through(talk)
 	check(talk.is_waiting(), "37.1 the deals after the talk")
@@ -137,7 +137,7 @@ func test_the_first_meeting_his_talk_then_greetings() -> bool:
 		if talk == null or talk.lines.size() != 2:
 			continue
 		check(greets.has(talk.lines[0]), "37.1 a greeting of his: «%s»" % talk.lines[0])
-		check_eq(talk.lines[1], _text(ResidentEvents.MOONSHINE, "LINE_2"), "37.1 then his deal")
+		check_eq(talk.lines[1], _text(ResidentEvents.MOONSHINE, "LINE_2_MAX"), "37.1 then his deal")
 		said.append(talk.lines[0])
 	for k in range(1, said.size()):
 		check(said[k] != said[k - 1], "37.1 no greeting twice running (%d)" % k)
