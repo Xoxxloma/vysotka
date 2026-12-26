@@ -32,6 +32,7 @@ const IMPLANTS := preload("res://art/implants.gd")
 ## The things of the real world the rooms take after the third breakthrough.
 const REALITY_THINGS := preload("res://rooms/reality_things.gd")
 const RoomsPort := preload("res://run/director/rooms_port.gd")
+const WARMING := preload("res://core/warming.gd")
 const State := RoomsPort.LIVE.State
 ## Rules §8с.12: a thing lies this far off a belt or a press's plate at least (the director's MACHINE_CLEAR).
 const MACHINE_CLEAR := 0.5
@@ -151,12 +152,13 @@ func warm_enemies() -> void:
 
 
 ## On the stairs, once the tier's art is loaded: a kind's body a frame while their dark holds, then while the hero
-## stands, then in the next door's dark, which waits for the last (DoorsPart.through_dark). Not headless, so the tests' frames stay as they are.
+## stands, then in the next door's dark, which waits for the last (DoorsPart.through_dark). Nothing with no picture to
+## warm it for (WARMING).
 func _warm_on_stairs() -> void:
 	var run := port.live.run
 	var stairs := port.scene.arena().layout
 	var body := port.scene.hero() as CharacterBody3D
-	if body == null or not body.is_inside_tree() or DisplayServer.get_name() == "headless":
+	if body == null or not body.is_inside_tree() or not WARMING.has_use():
 		return
 	warming = true
 	await EnemyWarmup.warm_idle(port.live, warm_scenes(), body,

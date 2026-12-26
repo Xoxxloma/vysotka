@@ -13,6 +13,8 @@ const HEIGHT := 1.8
 const STANCE_FILE := "res://art/characters/hero/anims/mixamo/idle_breathing.fbx"
 const STANCE_LIBRARY := &"meat_proxy"
 const STANCE_NAME := &"stance"
+## warm(): how long its figure stands, s of the clock - its stance is put on within its first frames.
+const WARM_SEC := 0.2
 static var stance_cache: Animation
 
 
@@ -74,6 +76,17 @@ static func build(holder: Node3D, layout: RoomLayout, index: int) -> int:
 	figure.rotation.y = deg_to_rad(-layout.obstacle_yaw(index))
 	holder.add_child(figure)
 	return 1
+
+
+## The first figure's work done ahead of a fight - its model read and painted, its stance put on its skeleton: one
+## stands in `parent` at `at` (out of sight) for WARM_SEC. Nothing once the stance is made.
+static func warm(parent: Node3D, at: Vector3) -> void:
+	if stance_cache != null:
+		return
+	var figure := Figure.new()
+	figure.position = at
+	parent.add_child(figure)
+	parent.get_tree().create_timer(WARM_SEC, true, false, true).timeout.connect(figure.queue_free)
 
 
 ## The tube through `points` (in its node's space): rings of CABLE_SIDES.

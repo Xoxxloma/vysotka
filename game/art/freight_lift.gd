@@ -6,6 +6,7 @@ class_name FreightLift
 extends Node3D
 
 const SHUFFLE := preload("res://core/shuffle.gd")
+const WARMING := preload("res://core/warming.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"lift/on": 1.0,
 	&"lift/period_min": 20.0,
@@ -192,12 +193,13 @@ func _ready() -> void:
 	# tests' rooms keep their plain steel: TestCase pins lift/on 0).
 	if tuned(&"lift/on") >= 0.5:
 		_cut_cables()
-		if DisplayServer.get_name() != "headless":
+		if WARMING.has_use():
 			_warm()
 
 
 ## Its cabin built with the room and each load once made in the room's dark, not at its first pass: their models read
-## and painted, the meat proxy's clips, took 25 and 115 ms of a fight. Draws nothing of the lift's chance.
+## and painted, the meat proxy's clips, took 25 and 115 ms of a fight. Draws nothing of the lift's chance. Not run
+## with no picture (WARMING): no pass is seen then.
 func _warm() -> void:
 	_make_cabin()
 	cabin.visible = false
@@ -209,12 +211,8 @@ func _warm() -> void:
 		var thing := cargo_thing(prop, size)
 		if thing != null:
 			thing.free()
-	if not works or MeatProxyLook.stance_cache != null:
-		return
-	var figure := MeatProxyLook.Figure.new()
-	figure.position = Vector3(hole.get_center().x, top + LOW, hole.get_center().y)
-	add_child(figure)
-	get_tree().create_timer(0.2, true, false, true).timeout.connect(figure.queue_free)
+	if works:
+		MeatProxyLook.warm(self, Vector3(hole.get_center().x, top + LOW, hole.get_center().y))
 
 
 func _make_cabin() -> void:
