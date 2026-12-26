@@ -132,7 +132,7 @@ static func _things(layout: RoomLayout) -> void:
 			if row.is_empty():
 				continue
 			var first: Array = row.pop_front()
-			layout.obstacles[index] = _block(String(first[0]), first[1], first[2])
+			layout.obstacles[index] = _rect_of(first)
 			layout.obstacle_kinds[index] = StringName(PropScale.KIT_PREFIX + String(first[0]))
 			layout.obstacle_yaws[index] = float(first[2])
 			layout.obstacle_breaks[index] = Kit.break_class_of(String(first[0]))
@@ -157,10 +157,15 @@ static func fill_places(layout: RoomLayout, seed: int) -> void:
 			var row := _row(layout, names, rect, wall)
 			if not row.is_empty():
 				rows.append([row, _length(names)])
-		var clear := rows.filter(func(row: Array) -> bool: return not _shuts_window(layout, row[0]))
+		var clear: Array = []
+		for pair: Array in rows:
+			var row: Array = pair[0]
+			if not _shuts_window(layout, row):
+				clear.append(pair)
 		rows = clear if not clear.is_empty() else rows
-		for row: Array in rows:
-			longest = maxf(longest, row[1])
+		for pair: Array in rows:
+			var length: float = pair[1]
+			longest = maxf(longest, length)
 		rows = rows.filter(func(row: Array) -> bool: return float(row[1]) >= longest * FULL)
 		if not rows.is_empty():
 			kits.append_array(rows[absi(hash([seed, index])) % rows.size()][0])
@@ -170,12 +175,18 @@ static func fill_places(layout: RoomLayout, seed: int) -> void:
 
 ## True when a tall thing of `row` (_row) stands before a window of `layout`.
 static func _shuts_window(layout: RoomLayout, row: Array) -> bool:
-	return row.any(func(kit: Array) -> bool: return Kit.high_of(String(kit[0])) > UNDER_WINDOW \
-			and FAR_WINDOWS.before_window(layout, _block(String(kit[0]), kit[1], kit[2])))
+	for kit: Array in row:
+		var kit_name: String = kit[0]
+		if Kit.high_of(kit_name) > UNDER_WINDOW and FAR_WINDOWS.before_window(layout, _rect_of(kit)):
+			return true
+	return false
 
 
-## The rect of kit `kit_name` at `at` turned `yaw`.
-static func _block(kit_name: String, at: Vector2, yaw: float) -> Rect2:
+## The rect of `kit` of a row (_row): its name, its middle, its turn.
+static func _rect_of(kit: Array) -> Rect2:
+	var kit_name: String = kit[0]
+	var at: Vector2 = kit[1]
+	var yaw: float = kit[2]
 	var block := Kit.block_of(kit_name)
 	if posmod(roundi(yaw / 90.0), 2) == 1:
 		block = Vector2(block.y, block.x)

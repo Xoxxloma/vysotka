@@ -4,6 +4,7 @@
 class_name EntryPoint
 extends Node3D
 
+const NEAR_CUT := preload("res://art/near_cut.gd")
 const GROUP := &"entry_points"
 const LIFTS: Dictionary[StringName, float] = {RoomLayout.ENTRY_DOOR: 0.0, RoomLayout.ENTRY_FRONT: 0.0, RoomLayout.ENTRY_VENT: 2.0, RoomLayout.ENTRY_CHUTE: 0.0, RoomLayout.ENTRY_BREACH: 0.0}
 const COLOR_DARK := Color(0.02, 0.022, 0.03)
@@ -134,6 +135,9 @@ func _build() -> void:
 		_breach(size)
 	else:
 		_opening(size, lift)
+	# In the near wall, cut low as it is: whole, its back would hide the floor one comes in on.
+	if wall() == &"south" and top == INF:
+		NEAR_CUT.cut(self, [^"Leaf", ^"Frame"] as Array[NodePath], ArenaFrame.NEAR_WALL_VISUAL_HEIGHT)
 	_glow_material = StandardMaterial3D.new()
 	_glow_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_glow_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

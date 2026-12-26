@@ -118,3 +118,36 @@ func test_an_enemy_comes_in_invulnerable_and_idle() -> bool:
 		await seconds(0.75)
 		check_near(dropper.visual.position.y, 0.0, "and lands", 0.01)
 	return true
+
+
+## §8яр.1: a way in of the room's near wall is cut low as that wall is, its foot left - whole, its back hides the floor
+## one comes in on; the ways in of the other walls stay whole.
+func test_a_way_in_of_the_near_wall_is_cut_low_with_it() -> bool:
+	if not RoomLook.available():
+		check(not RoomLook.available(), "no art in this clone")
+		return true
+	var most := Arena.NEAR_WALL_VISUAL_HEIGHT + RoomKit.CUT_HEIGHT + 0.01
+	var near := 0
+	var far := 0
+	for id: StringName in EventRoom.ids() + ([&"t4_auditorium", &"kitchen_v2"] as Array[StringName]):
+		var arena := Arena.new()
+		arena.layout = RoomTemplates.make(id)
+		add_node(arena)
+		await physics_frames(1)
+		for entry in EntryPoint.all_of(arena):
+			var top := 0.0
+			for mesh: MeshInstance3D in entry.find_children("*", "MeshInstance3D", true, false):
+				if not mesh.is_visible_in_tree():
+					continue
+				for point in mesh.mesh.get_faces():
+					top = maxf(top, (mesh.global_transform * point).y)
+			if entry.wall() == &"south":
+				near += 1
+				check(top <= most and top >= Arena.NEAR_WALL_VISUAL_HEIGHT, "%s: its near way in's foot alone stands: %.2f m" % [id, top])
+			else:
+				far += 1
+				check(top > 1.0, "control: %s: the way in of the %s wall whole: %.2f m" % [id, entry.wall(), top])
+		arena.queue_free()
+		await physics_frames(1)
+	check(near > 0 and far > 0, "control: near ways in %d, others %d" % [near, far])
+	return true

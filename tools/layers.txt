@@ -135,6 +135,7 @@ art/neon_kits.gd | world
 art/floor_well.gd | world
 art/capital_pit.gd | world
 art/room_kit.gd | world
+art/near_cut.gd | world
 art/prop_models.gd | world
 art/meat_proxy_look.gd | world
 

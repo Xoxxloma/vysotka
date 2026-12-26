@@ -197,3 +197,71 @@ func test_an_open_doorway_shows_its_way_lit_on_its_own() -> bool:
 	await frames(2)
 	check(not look.shows_beyond() and look.is_shut(), "closed again: the leaves in the doorway")
 	return true
+
+
+## The words painted before a room's doors lie apart, each off every pictogram too, on the room's floor: in every room
+## of every tier, its mirror and its fork spread over the walls, whatever its doors say - the shortest word or the longest.
+func test_a_room_s_painted_words_lie_apart() -> bool:
+	var next: Array[StringName] = [&"RUN_LABEL_NEXT", &"RUN_LABEL_NEXT", &"RUN_LABEL_NEXT"]
+	var long: Array[StringName] = [&"ROUTE_T4_PARADE", &"ROUTE_T3_TUBE", &"ROUTE_VENT"]
+	var seen: Dictionary[String, bool] = {}
+	var pairs := 0
+	for layout in _all_layouts():
+		# Doors placed alike paint alike: one arena for each arrangement.
+		var key := str([layout.doors, layout.doors.size(), layout.size, layout.get_meta(Door.SIGNS_META, []), layout.exit_look])
+		if seen.has(key):
+			continue
+		seen[key] = true
+		var arena := Arena.new()
+		arena.layout = layout
+		add_node(arena)
+		await physics_frames(1)
+		for keys: Array[StringName] in [next, long, [long[1], long[2], long[0]] as Array[StringName], [long[2], long[0], long[1]] as Array[StringName]]:
+			var doors := arena.get_doors()
+			for index in doors.size():
+				doors[index].open(Door.PATHS[index % 3] if keys != next else Door.KIND_NEXT, Strings.world(keys[index % 3]))
+			var words: Array[Rect2] = []
+			var icons: Array[Rect2] = []
+			for door in doors:
+				words.append(_lies_on(door.get_node(NodePath(STENCIL.NAME)).get_node(^"Word") as Node3D))
+				icons.append(_lies_on(door.get_node(NodePath(STENCIL.NAME)).get_node(^"Icon") as Node3D))
+			for index in words.size():
+				check(layout.bounds().grow(0.01).encloses(words[index]), "%s door %d: its word on the floor: %s" % [layout.id, index, words[index]])
+				for other in words.size():
+					if other == index:
+						continue
+					pairs += 1
+					check(other < index or not words[index].intersects(words[other]), "%s doors %d, %d (%s): their words apart: %s %s" % [layout.id, index, other, keys[index % 3], words[index], words[other]])
+					check(not words[index].intersects(icons[other]), "%s door %d's word (%s) off door %d's pictogram" % [layout.id, index, keys[index % 3], other])
+		arena.queue_free()
+		await physics_frames(1)
+	check(pairs > 0, "control: pairs of words: %d" % pairs)
+	return true
+
+
+func _all_layouts() -> Array[RoomLayout]:
+	var ids: Array[StringName] = EventRoom.ids()
+	ids.append_array([RoomTemplates.TIER_BOSS, AssemblyHall.ID, StudioRoom.ID, &"t4_auditorium"] as Array[StringName])
+	for tier in range(1, 5):
+		for path: StringName in [RoomTemplates.PATH_STAIRS, RoomTemplates.PATH_VENT, RoomTemplates.PATH_FLATS]:
+			for id: StringName in RoomTemplates.tier_pool(path, tier):
+				if not ids.has(id):
+					ids.append(id)
+	var out: Array[RoomLayout] = []
+	for id in ids:
+		for mirrored: bool in [false, true]:
+			for spread: bool in [false, true]:
+				out.append(RoomTemplates.make(id, mirrored and RoomTemplates.can_mirror(id), AssemblyPicks.new(), 1, spread))
+	return out
+
+
+## The floor what is painted under `node` lies on.
+func _lies_on(node: Node3D) -> Rect2:
+	var out := Rect2()
+	for mesh: MeshInstance3D in [node] + node.find_children("*", "MeshInstance3D", true, false):
+		if mesh.mesh == null:
+			continue
+		var box := mesh.global_transform * mesh.mesh.get_aabb()
+		var flat := Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
+		out = flat if out.size == Vector2.ZERO else out.merge(flat)
+	return out

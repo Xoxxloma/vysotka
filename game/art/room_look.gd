@@ -587,9 +587,9 @@ static func _paint(geometry: Node3D, block_name: StringName, material: Material)
 
 
 ## The near wall's curb (Arena.NEAR_WALL_VISUAL_HEIGHT, its wall's 1 m deep). §8яр.1: in an event room,
-## the camera near (EventRoom.camera_share), a light curb top would be a band across the frame's foot that
-## cuts the way in's door - there the curb is LOW_CURB high and the house's cut beyond it (RoomKit.COLOR_CUT): the
-## room's floor ends in the dark, the door whole on it.
+## the camera near (EventRoom.camera_share), a light curb top would be a band across the frame's foot - there the
+## curb is LOW_CURB high and the house's cut beyond it (RoomKit.COLOR_CUT): the room's floor ends in the dark, the
+## foot of the way in's door on it (EntryPoint).
 static func _curb(geometry: Node3D, layout: RoomLayout) -> void:
 	var curb := StandardMaterial3D.new()
 	curb.albedo_color = COLOR_CURB

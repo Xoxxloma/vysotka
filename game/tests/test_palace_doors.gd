@@ -51,7 +51,7 @@ func test_the_palace_s_door_shut_and_open() -> bool:
 			var at := "%s %s" % [id, door.name]
 			check(door.through, "%s: its doorway cut through the wall" % at)
 			var look := door.get_node_or_null(^"Look") as DoorLook
-			check(look != null and look.get_meta(DoorLook.LOOK_META, "") == LOOK.PALACE_DOOR, "%s: the palace's door" % at)
+			check_eq(look.get_meta(DoorLook.LOOK_META, "") if look != null else null, LOOK.PALACE_DOOR, "%s: the palace's door" % at)
 			if look == null:
 				continue
 			door.close()
@@ -101,8 +101,10 @@ func test_a_resident_s_way_in_is_his_way_on() -> bool:
 			check_eq(way.get_meta(DoorLook.LOOK_META, ""), LOOK.PALACE_DOOR, "%s: come into by the palace's door" % id)
 			for door in arena.get_doors():
 				var look := door.get_node_or_null(^"Look")
-				check(look != null and look.get_meta(DoorLook.LOOK_META, "") == way.get_meta(DoorLook.LOOK_META, "-"), "%s: %s the way in's door" % [id, door.name])
-				check(look != null and look.get_meta(DoorLook.SIZE_META, Vector2.ZERO) == way.get_meta(DoorLook.SIZE_META, Vector2.ONE), "%s: %s of the way in's size" % [id, door.name])
+				check(look != null, "control: %s %s: its look" % [id, door.name])
+				if look != null:
+					check_eq(look.get_meta(DoorLook.LOOK_META, ""), way.get_meta(DoorLook.LOOK_META, "-"), "%s: %s the way in's door" % [id, door.name])
+					check_eq(look.get_meta(DoorLook.SIZE_META, Vector2.ZERO), way.get_meta(DoorLook.SIZE_META, Vector2.ONE), "%s: %s of the way in's size" % [id, door.name])
 		arena.queue_free()
 		await physics_frames(1)
 	check(rooms > 0, "control: the tier's residents' rooms")

@@ -143,16 +143,16 @@ static func dress(door: Door, index: int, exit_look: StringName = RoomLayout.EXI
 
 
 ## The door's own frame and lit panel hidden: the look's are its own.
-static func _bare(door: Door) -> void:
+static func _bare(bared: Door) -> void:
 	for part: String in ["Frame", "Panel"]:
-		var node := door.get_node_or_null(part) as Node3D
+		var node := bared.get_node_or_null(part) as Node3D
 		if node != null:
 			node.visible = false
 
 
 ## The open door's lit edge (DoorStencil) round a look `size` wide and high.
-static func _fit_edge(door: Door, size: Vector2) -> void:
-	var stencil := door.get_node_or_null(NodePath(STENCIL.NAME)) as STENCIL
+static func _fit_edge(edged: Door, size: Vector2) -> void:
+	var stencil := edged.get_node_or_null(NodePath(STENCIL.NAME)) as STENCIL
 	if stencil != null:
 		stencil.doorway = size
 

@@ -228,10 +228,10 @@ static func block_of(name: String) -> Vector2:
 	return Vector2(size.x, size.z)
 
 
-## How high kit `name` stands over the floor (its props' own size); ZERO without one.
-static func high_of(name: String) -> float:
-	scene_of(name)
-	return _sizes.get(name, Vector3.ZERO).y
+## How high kit `kit_name` stands over the floor (its props' own size); 0 without one.
+static func high_of(kit_name: String) -> float:
+	scene_of(kit_name)
+	return _sizes.get(kit_name, Vector3.ZERO).y
 
 
 static func _top_of(kit: Kit) -> float:

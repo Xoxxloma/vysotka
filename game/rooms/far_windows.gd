@@ -41,10 +41,10 @@ static func lay(layout: RoomLayout, low: float = 0.0) -> void:
 static func keep_clear(layout: RoomLayout, low: float) -> void:
 	var decor: Array[Dictionary] = []
 	for item: Dictionary in layout.decor:
-		if String(item.get("kind", "")) != "windows":
+		if _word(item, "kind") != "windows":
 			decor.append(item)
 			continue
-		var wall := String(item["wall"])
+		var wall := _word(item, "wall")
 		var blocked := _blocked(layout, wall, low)
 		for at in _middles(item):
 			if _free(blocked, at):
@@ -57,12 +57,17 @@ static func keep_clear(layout: RoomLayout, low: float) -> void:
 ## True when `rect` stands before one of `layout`'s windows.
 static func before_window(layout: RoomLayout, rect: Rect2) -> bool:
 	for item: Dictionary in layout.decor:
-		if String(item.get("kind", "")) != "windows":
+		if _word(item, "kind") != "windows":
 			continue
-		var span := _span(layout, String(item["wall"]), rect)
+		var span := _span(layout, _word(item, "wall"), rect)
 		if span != Vector2.INF and _middles(item).any(func(at: float) -> bool: return not _free([span], at)):
 			return true
 	return false
+
+
+static func _word(item: Dictionary, key: String) -> String:
+	var out: String = item.get(key, "")
+	return out
 
 
 ## The middles of a "windows" decor item's windows along its wall.
@@ -70,7 +75,8 @@ static func _middles(item: Dictionary) -> Array[float]:
 	var out: Array[float] = []
 	var from: float = item["from"]
 	var to: float = item["to"]
-	var count := maxi(1, int(item.get("count", 1)))
+	var wanted: int = item.get("count", 1)
+	var count := maxi(1, wanted)
 	for i in count:
 		out.append(from + (to - from) * (float(i) + 0.5) / count)
 	return out
@@ -120,11 +126,12 @@ static func _blocked(layout: RoomLayout, wall: String, low: float) -> Array[Vect
 			var reach: float = RoomLayout.ENTRY_SIZES.get(kind, Vector2(1.0, 1.0)).x * 0.5 + RoomKit.ENTRY_SHOP_FRAME + WINDOW_PIER + own_half
 			blocked.append(Vector2(point.x - reach, point.x + reach))
 	for item: Dictionary in layout.decor:
-		if not (item.get("at") is Vector2) or String(item.get("kind", "")) == "lamp" or _is_low(String(item.get("kit", "")), low):
+		if not (item.get("at") is Vector2) or _word(item, "kind") == "lamp" or _is_low(_word(item, "kit"), low):
 			continue
-		var at := _on_wall(layout, wall, item["at"])
+		var stands: Vector2 = item["at"]
+		var at := _on_wall(layout, wall, stands)
 		if at.y < NEAR_WALL:
-			var reach := WINDOW_FROM_THING + (0.6 if String(item.get("kind", "")) == "stencil" else 0.0)
+			var reach := WINDOW_FROM_THING + (0.6 if _word(item, "kind") == "stencil" else 0.0)
 			blocked.append(Vector2(at.x - reach, at.x + reach))
 	var against: Array[Rect2] = []
 	for index in layout.obstacles.size():

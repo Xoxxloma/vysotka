@@ -76,7 +76,7 @@ func test_an_event_room_s_near_curb_low_and_dark() -> bool:
 		var top := mesh.position.y + high * 0.5 + Arena.WALL_HEIGHT * 0.5
 		var material := mesh.material_override as StandardMaterial3D
 		if EventRoom.is_small(id):
-			check_near(top, RoomLook.LOW_CURB, "40.13 %s: its near curb %.2f m high (the door whole over it)" % [id, RoomLook.LOW_CURB])
+			check_near(top, RoomLook.LOW_CURB, "40.13 %s: its near curb %.2f m high (the way in's foot over it)" % [id, RoomLook.LOW_CURB])
 			check(material.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED and material.albedo_color.get_luminance() < 0.1, "40.13 %s: and dark as the house's cut: %s" % [id, material.albedo_color])
 		else:
 			check_near(top, Arena.NEAR_WALL_VISUAL_HEIGHT, "40.13 control: %s's curb as ever" % id)

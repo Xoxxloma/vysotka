@@ -16,13 +16,13 @@
 [world] kit layouts pieces dress build
 art/place_look.gd art/place_floor.gd art/place_windows.gd art/duct_ribs.gd art/workshop_finish.gd | dress | module PlaceLook
 rooms/arena.gd | build
-rooms/arena_frame.gd rooms/door.gd rooms/door_stencil.gd rooms/prop_scale.gd rooms/env_knobs.gd rooms/place_kit.gd rooms/decree_look.gd rooms/wall_holes.gd rooms/kits/kit_item.gd rooms/kits/kit.gd rooms/palace/palace_stand_ins.gd | kit
+rooms/arena_frame.gd rooms/door.gd rooms/door_stencil.gd rooms/door_words.gd rooms/prop_scale.gd rooms/env_knobs.gd rooms/place_kit.gd rooms/decree_look.gd rooms/wall_holes.gd rooms/kits/kit_item.gd rooms/kits/kit.gd rooms/palace/palace_stand_ins.gd | kit
 rooms/palace.gd rooms/palace/palace_dress.gd | layouts | module Palace
 rooms/workshops.gd rooms/workshop_floor.gd rooms/workshop_machines.gd | layouts | module Workshops
 rooms/entry_point.gd rooms/env_target.gd rooms/env_targets.gd rooms/office_hazards.gd rooms/barrel_blast.gd rooms/conveyor.gd rooms/machine_press.gd rooms/floor_patch.gd rooms/hall_board.gd rooms/studio_look.gd rooms/palace/* | pieces
 rooms/* | layouts
 env/* | pieces
-art/room_kit.gd art/prop_models.gd art/duct_surfaces.gd art/t2_materials.gd art/neon_kits.gd art/floor_well.gd art/lift_look.gd | kit
+art/room_kit.gd art/prop_models.gd art/duct_surfaces.gd art/t2_materials.gd art/neon_kits.gd art/floor_well.gd art/lift_look.gd art/near_cut.gd | kit
 art/meat_proxies.gd | layouts
 art/door_look.gd art/double_door_look.gd art/door_beyond.gd art/led_board.gd art/shift_board.gd art/hologram.gd art/holo_*.gd art/light_poster.gd art/plan_screen.gd art/freight_lift.gd art/scaffold_look.gd art/capital_pit.gd art/pit_edge.gd art/collapse_fence.gd art/shaft_look.gd art/overlays.gd art/meat_proxy_look.gd | pieces
 art/* | dress

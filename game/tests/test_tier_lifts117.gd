@@ -115,7 +115,7 @@ func test_no_enemy_comes_out_of_a_chute() -> bool:
 
 
 ## A tier 4 room's door for its enemies: the staff's, clear of the ways on, of the lift's doors and of the things
-## beside it, on the floor.
+## beside it, on the floor; the near wall's cut low with that wall.
 func test_the_palace_s_enemies_come_in_by_its_service_doors() -> bool:
 	for id: StringName in _places(4):
 		var arena := _arena(id, false)
@@ -128,7 +128,8 @@ func test_the_palace_s_enemies_come_in_by_its_service_doors() -> bool:
 			check_eq(way.get_meta(DoorLook.LOOK_META, ""), "palace_service_door", "%s: the staff's door" % at)
 			var box := _box(way.get_node(^"Leaf") as Node3D)
 			var floor_plan := Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
-			check(box.position.y < 0.0 and box.end.y > 2.2, "%s: it stands on the floor, over a head: %s" % [at, box])
+			var high := box.end.y > 2.2 if way.wall() != &"south" else box.end.y <= Arena.NEAR_WALL_VISUAL_HEIGHT + 0.01
+			check(box.position.y < 0.0 and high, "%s: it stands on the floor, over a head or cut with the near wall: %s" % [at, box])
 			check(arena.layout.obstacles.all(func(thing: Rect2) -> bool: return not thing.intersects(floor_plan)), "%s: clear of the things" % at)
 			for door in arena.layout.doors:
 				check(door.distance_to(way.point) - (Door.WIDTH + maxf(box.size.x, box.size.z)) * 0.5 >= FROM_WAYS, "%s: off the way on at %s" % [at, door])

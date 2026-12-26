@@ -53,7 +53,7 @@ const SILL_HIGH := 0.01
 class Passage:
 	extends RefCounted
 
-	var floor: Material
+	var ground: Material
 	var runner: Material
 	var band: Material
 	var upper: Material
@@ -62,8 +62,8 @@ class Passage:
 	var light: Color
 	var energy: float
 
-	func _init(p_floor: Material, p_runner: Material, p_band: Material, p_upper: Material, p_rail: Material, p_band_high: float, p_light: Color, p_energy: float) -> void:
-		floor = p_floor
+	func _init(p_ground: Material, p_runner: Material, p_band: Material, p_upper: Material, p_rail: Material, p_band_high: float, p_light: Color, p_energy: float) -> void:
+		ground = p_ground
 		runner = p_runner
 		band = p_band
 		upper = p_upper
@@ -91,10 +91,10 @@ static func build(kind: StringName, passage: Passage = null) -> Node3D:
 
 
 static func _passage(root: Node3D, passage: Passage) -> void:
-	_shell(root, passage.floor, passage.band, passage.upper, passage.band_high)
+	_shell(root, passage.ground, passage.band, passage.upper, passage.band_high)
 	var middle := -WALL - DEEP * 0.5
 	root.add_child(_solid("Runner", Vector3(RUNNER.x, RUNNER.y, WALL + DEEP), passage.runner, Vector3(0.0, RUNNER.y * 0.5, -(WALL + DEEP) * 0.5)))
-	root.add_child(_solid("Sill", Vector3(Door.WIDTH, SILL_HIGH, WALL), passage.floor, Vector3(0.0, SILL_HIGH * 0.5, -WALL * 0.5)))
+	root.add_child(_solid("Sill", Vector3(Door.WIDTH, SILL_HIGH, WALL), passage.ground, Vector3(0.0, SILL_HIGH * 0.5, -WALL * 0.5)))
 	for side: float in [-1.0, 1.0]:
 		root.add_child(_solid("SideRail", Vector3(RAIL_OUT, RAIL_OUT, DEEP), passage.rail, Vector3(side * (WIDE - RAIL_OUT) * 0.5, passage.band_high, middle)))
 	root.add_child(_solid("BackRail", Vector3(WIDE, RAIL_OUT, RAIL_OUT), passage.rail, Vector3(0.0, passage.band_high, -WALL - DEEP + RAIL_OUT * 0.5)))
@@ -120,10 +120,10 @@ static func _house_way(root: Node3D, kind: StringName) -> void:
 
 ## The space past the wall: its floor, its two walls (`band` to `band_high`, `upper` over it), its
 ## far wall and its roof.
-static func _shell(root: Node3D, floor: Material, band: Material, upper: Material, band_high: float = BAND) -> void:
+static func _shell(root: Node3D, ground: Material, band: Material, upper: Material, band_high: float = BAND) -> void:
 	var middle := -WALL - DEEP * 0.5
 	var over := TOP - band_high
-	root.add_child(_solid("Floor", Vector3(WIDE, 0.1, DEEP), floor, Vector3(0.0, -0.05, middle)))
+	root.add_child(_solid("Floor", Vector3(WIDE, 0.1, DEEP), ground, Vector3(0.0, -0.05, middle)))
 	for side: float in [-1.0, 1.0]:
 		var x := side * (WIDE * 0.5 + 0.05)
 		root.add_child(_solid("Band", Vector3(0.1, band_high, DEEP), band, Vector3(x, band_high * 0.5, middle)))

@@ -6,6 +6,7 @@ extends Node3D
 const NAME := "DoorStencil"
 ## §8ям.2: the decrees' names and signs (the room's, below the run).
 const DECREE_LOOK := preload("res://rooms/decree_look.gd")
+const WORDS := preload("res://rooms/door_words.gd")
 const GLOW_NAME := "DoorGlow"
 ## The paint lit of itself (unshaded: no light whitens it) this much over the ochre -
 ## a little past 1, glowing; the doorway's edge (its width, m, and its glow), the light at the
@@ -55,6 +56,7 @@ func paint(p_icon: String, p_word: String, decrees: Array[StringName], size: flo
 	visible = true
 	var wanted: Array = [p_icon, p_word, decrees.duplicate(), size, crossed, aside, doorway]
 	if _painted == wanted:
+		_settle()
 		return
 	_painted = wanted
 	for child in get_children():
@@ -85,6 +87,15 @@ func paint(p_icon: String, p_word: String, decrees: Array[StringName], size: flo
 			continue
 		var at := Vector3(aside + size * 0.5 + DECREE_GAP + DECREE_SIZE * 0.5, LIFT, FROM_WALL + DECREE_SIZE * 0.5 + float(index) * (DECREE_SIZE + DECREE_GAP))
 		_quad("Decree_%s" % decrees[index], "", DECREE_SIZE, at, texture, DECREE_LOOK.AMBER)
+	_settle()
+
+
+## The words of the room's doors, this one's too, off one another.
+func _settle() -> void:
+	var door := get_parent()
+	var room := door.get_parent() as Node3D if door != null else null
+	if room != null:
+		WORDS.settle(room, WORD_GAP, WORD_HEIGHT)
 
 
 func _quad(quad_name: String, file: String, size: float, at: Vector3, texture: Texture2D = null, colour: Color = PAINT, lit: bool = false) -> void:
