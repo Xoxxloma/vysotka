@@ -143,7 +143,7 @@ static func open_crossings(run: RunState) -> Array[StringName]:
 		var both: Array = StyleCards.pair(id)
 		if int(run.upgrades.get(id, 0)) > 0 or not allowed(run, id):
 			continue
-		if StyleCards.row(id).get("cap", &"") == &"dash" and Hero.dashes_full():
+		if Upgrades.at_cap(id, 0):
 			continue
 		# §8яс.20: a run of one style - two of its own open it (the other's never come).
 		var halves: Array = [run.style_only] if run.style_only != &"" else both

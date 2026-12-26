@@ -8,9 +8,9 @@ extends RefCounted
 # A row: {id, style (Styles.HEAVY... or &"" neutral)}, its words the strings table's (TEXTS);
 #   "catalog": n - a card of the first step (offered from upgrade/styles_step 1 on), its place in the catalog's
 #   order; "verb": true - its style's verb (open to 2 from the first run, CardLevels.cap); "cap": &"punch" / &"drum" -
-#   no level more once it gives its cap's whole (§8б.15, Upgrades.candidates), &"dash" - not offered for a charge past
-#   the hero's most (Hero.dashes_full); a crossing's "pair" [style, style]; a
-#   rung's "rung" true.
+#   no level more once it gives its cap's whole (§8б.15, Upgrades.at_cap), &"dash" - not offered for a charge past
+#   the hero's most (Hero.dashes_full), with "beyond" - the knob of what it gives besides the charge, a factor (1:
+#   nothing at that level); a crossing's "pair" [style, style]; a rung's "rung" true.
 # Knobs: TUNING at upgrade/power 1, a level's `<knob>_l2`, `<knob>_l3` (Upgrades.leveled); KNOB_TRAITS: a knob the
 #   power grows (Knob.CARD_*: the card says the game's number, Upgrades.powered); whole things (charges, blows) none.
 

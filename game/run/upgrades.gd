@@ -232,32 +232,26 @@ static func candidates(taken: Dictionary, teacher_perks: Array[StringName] = [])
 			out.append(perk)
 	for id in pool():
 		var level: int = taken.get(id, 0)
-		if level >= LEVELS.cap(id):
-			continue
-		if level > 0 and _at_cap(id, level):
-			continue
-		if _only_a_dash_too_many(id, level):
+		if level >= LEVELS.cap(id) or at_cap(id, level):
 			continue
 		out.append(id)
 	return out
 
 
-## §8б.15: card `id` at `level` already gives its cap's whole - «Карепин» at the fists' cap, «Циатим-46» at the
-## drum's floor; a card with no cap never.
-static func _at_cap(id: StringName, level: int) -> bool:
-	match StyleCards.row(id).get("cap", &""):
+## §8б.15: a level more of card `id`, held at `level` (0 not held), gives nothing past its row's "cap": held, it gives
+## the fists' cap whole or brings the drum to its floor; it brings a dash charge to a hero with the most of them and at
+## that level nothing "beyond" it (CardTable). A card with no cap never.
+static func at_cap(id: StringName, level: int) -> bool:
+	var row := StyleCards.row(id)
+	match row.get("cap", &""):
 		&"punch":
-			return punch(level) >= minf(TierRewards.punch_cap(), LEVELS.fists_max()) - EPS
+			return level > 0 and punch(level) >= minf(TierRewards.punch_cap(), LEVELS.fists_max()) - EPS
 		&"drum":
-			return drum_factor(level) * drum_base() <= TierRewards.drum_floor() + EPS
+			return level > 0 and drum_factor(level) * drum_base() <= TierRewards.drum_floor() + EPS
+		&"dash":
+			var beyond: StringName = row.get("beyond", &"")
+			return Hero.dashes_full() and (beyond == &"" or is_equal_approx(leveled_at(beyond, level + 1, id), 1.0))
 	return false
-
-
-## §8б.15: the next level of card `id` is a dash charge and nothing more, and the hero has the most of them.
-static func _only_a_dash_too_many(id: StringName, level: int) -> bool:
-	if StyleCards.row(id).get("cap", &"") != &"dash" or not Hero.dashes_full():
-		return false
-	return is_equal_approx(leveled(&"upgrade/synapse_cooldown", {&"synapse": level + 1}), 1.0)
 
 
 ## Rules §8у.13: the cards of a choice now - CHOICE, one more with
@@ -303,16 +297,16 @@ static func draw(taken: Dictionary, rng: RandomNumberGenerator, teacher_perks: A
 
 
 ## §8яс.25: card `a` covers card `b` - `b` gives something, and `a` gives
-## all of it, no weaker (_no_weaker), as each at level 1 (effects()): «Вездеход» (+1
+## all of it, no weaker (_no_weaker), as each at level 1 (_effects()): «Вездеход» (+1
 ## dash charge, +25 health) covers «Синапс» ур. 1 (+1 dash charge).
 static func covers(a: StringName, b: StringName) -> bool:
-	return a != b and _covers(effects(a), effects(b))
+	return a != b and _covers(_effects(a), _effects(b))
 
 
 ## What card `id` alone gives: the modifiers apply() lays for it at level 1 - key ->
 ## {Tuning.Op: value} (ADD summed, MUL multiplied, SET the last); {} for a card that
 ## lays none (a teacher's perk).
-static func effects(id: StringName) -> Dictionary:
+static func _effects(id: StringName) -> Dictionary:
 	var out := {}
 	var add := func(key: StringName, op: Tuning.Op, value: float) -> void:
 		var ways: Dictionary = out.get_or_add(key, {})
@@ -328,7 +322,7 @@ static func effects(id: StringName) -> Dictionary:
 	return out
 
 
-## `by` gives everything `of` gives (effects()), no weaker; never for an `of` of nothing.
+## `by` gives everything `of` gives (_effects()), no weaker; never for an `of` of nothing.
 static func _covers(by: Dictionary, of: Dictionary) -> bool:
 	if of.is_empty():
 		return false
@@ -352,11 +346,11 @@ static func _no_weaker(op: int, mine: float, theirs: float) -> bool:
 
 
 ## §8яс.25: out of `bag` every card that covers `id` or that `id` covers (`known`:
-## the draw's effects() by id, filled as they are asked).
+## the draw's _effects() by id, filled as they are asked).
 static func _part(bag: Array[StringName], id: StringName, known: Dictionary) -> void:
 	var of := func(card_id: StringName) -> Dictionary:
 		if not known.has(card_id):
-			known[card_id] = effects(card_id)
+			known[card_id] = _effects(card_id)
 		return known[card_id]
 	var mine: Dictionary = of.call(id)
 	for other: StringName in bag.duplicate():

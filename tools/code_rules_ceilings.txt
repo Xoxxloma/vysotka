@@ -128,7 +128,7 @@ boundary-type | game/run/shelter/shelter_talks.gd | 3 | game-developer | step 3
 boundary-type | game/run/styles.gd | 3 | game-developer | step 3
 boundary-type | game/run/teacher_tasks.gd | 2 | game-developer | step 3
 boundary-type | game/run/tier_plan.gd | 2 | game-developer | step 3
-boundary-type | game/run/upgrades.gd | 4 | game-developer | step 3
+boundary-type | game/run/upgrades.gd | 3 | game-developer | step 3
 boundary-type | game/run/workforce.gd | 1 | game-developer | step 3
 boundary-type | game/story/boss_intro.gd | 1 | game-developer-3 | step 5
 boundary-type | game/story/brigade_intro.gd | 1 | game-developer-3 | step 5

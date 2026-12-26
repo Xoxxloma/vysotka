@@ -7,7 +7,7 @@ extends CardTable
 const DASH_UPS := preload("res://run/dash_upgrades.gd")
 
 const ROWS: Array[Dictionary] = [
-	{"id": &"synapse", "style": &"agile", "catalog": 4, "cap": &"dash"},
+	{"id": &"synapse", "style": &"agile", "catalog": 4, "cap": &"dash", "beyond": &"upgrade/synapse_cooldown"},
 	{"id": &"reflex", "style": &"agile", "catalog": 5},
 	{"id": &"tupolin", "style": &"agile", "catalog": 7},
 	{"id": &"chronotrail", "style": &"agile", "catalog": 16},
