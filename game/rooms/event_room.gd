@@ -217,7 +217,7 @@ static func _own(id: StringName) -> RoomLayout:
 	if room.has("stray"):
 		_body(layout, room["resident"], 0.0, room["stray"])
 	layout.doors = PackedVector2Array([EXIT, DOORS[1]])
-	# Its way on drawn as its way in (DoorLook._dress_entrance).
+	# Its way on drawn as its way in (DoorLook._dress_entrance); a tier's own door for both - its ground's (_lay_ground).
 	layout.exit_look = RoomLayout.EXIT_ENTRANCE
 	PlaceKit.add_decor(layout, room.get("walls", []))
 	for words: Array in room.get("stencils", []):
@@ -240,6 +240,11 @@ static func _lay_ground(layout: RoomLayout, wanted: String) -> void:
 	var ground: Dictionary = NEIGHBOUR_ROOMS.GROUNDS.get(PlaceKit.prefix_of(layout.id), {})
 	layout.surface = ground.get("surface", layout.surface)
 	layout.floor_tint = ground.get("tint", layout.floor_tint)
+	if ground.has("door"):
+		var door: Array = ground["door"]
+		layout.exit_look = RoomLayout.EXIT_DOOR
+		layout.way_in_door = door[0]
+		layout.way_in_size = door[1]
 	if ground.has("wainscot"):
 		layout.decor.append({"kind": "wainscot"})
 	layout.floor_patches = [] as Array[Dictionary]

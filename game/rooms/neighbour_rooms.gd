@@ -251,7 +251,8 @@ const ROOMS: Dictionary[StringName, Dictionary] = {
 
 ## What lies under a tier's rooms, by its places' prefix (TierDef.prefix); a prefix not here: the house's tiles.
 ## "floor" its rooms' covering where a room names none, "lifts" a covering's shade (RoomLayout.floor_patches' "lift"),
-## "surface" and "tint" the layout's own, "wainscot" the dado along its walls. The Institution's floor lifted over its
+## "surface" and "tint" the layout's own, "wainscot" the dado along its walls, "door" the way in and the way on
+## alike a door of the tier's own ([model, size]; none: both the house's leaf). The Institution's floor lifted over its
 ## halls' (Offices.FLOOR_LIFT): one lamp lights the small room.
 const OFFICE_LIFT := Color(1.35, 1.3, 1.25)
 const GROUNDS: Dictionary[String, Dictionary] = {
@@ -260,5 +261,5 @@ const GROUNDS: Dictionary[String, Dictionary] = {
 		"floor": Offices.FLOOR_DEFAULT, "tint": Offices.FLOOR_TINT, "wainscot": true,
 		"lifts": {"parquet": OFFICE_LIFT, "linoleum": Color(1.45, 1.22, 1.08), "concrete": OFFICE_LIFT},
 	},
-	"t4_": {"floor": PALACE_DRESS.FLOOR_DEFAULT, "lifts": PALACE_DRESS.FLOOR_LIFTS, "wainscot": true},
+	"t4_": {"floor": PALACE_DRESS.FLOOR_DEFAULT, "lifts": PALACE_DRESS.FLOOR_LIFTS, "wainscot": true, "door": [PALACE_DRESS.DOOR, PALACE_DRESS.DOOR_SIZE]},
 }

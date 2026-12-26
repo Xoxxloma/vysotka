@@ -1,11 +1,12 @@
 ## Tier 4's ways on (docs/levels/tier4.md §1.0, §3 № 10): a double door of dark wood in its casing over the whole
-## doorway, shut and open - open, its leaves turned into the wall and one more hall of the palace beyond; every
-## door's lit edge round the door as drawn (§8г.20).
+## doorway, shut and open - open, its leaves turned into the wall and one more hall of the palace beyond; a resident's
+## room come into and let out of by that door (§8яр.1); every door's lit edge round the door as drawn (§8г.20).
 extends TestCase
 
 const LOOK := preload("res://art/palace_look.gd")
 const STENCIL := preload("res://rooms/door_stencil.gd")
 const HALL := &"t4_corridor_t"
+const RESIDENTS: Array[StringName] = [&"t4_event_prompter", &"t4_event_foyer"]
 ## A leaf turned this far stands in the wall's thickness, off the way.
 const OPEN_DEG := 80.0
 
@@ -42,7 +43,7 @@ func test_the_palace_s_door_shut_and_open() -> bool:
 	if not RoomLook.available():
 		check(not RoomLook.available(), "no art in this clone")
 		return true
-	for id: StringName in [HALL]:
+	for id: StringName in ([HALL] + RESIDENTS):
 		var arena := _arena(id)
 		await physics_frames(1)
 		check(not arena.get_doors().is_empty(), "control: %s has doors" % id)
@@ -82,6 +83,32 @@ func test_the_palace_s_door_shut_and_open() -> bool:
 	return true
 
 
+## §8яр.1 (39.5): every resident's room of the tier - its way in and its way on one door, one size.
+func test_a_resident_s_way_in_is_his_way_on() -> bool:
+	if not RoomLook.available():
+		check(not RoomLook.available(), "no art in this clone")
+		return true
+	var rooms := 0
+	for id in EventRoom.ids():
+		if not String(id).begins_with(RoomTemplates.tier_prefix(4)):
+			continue
+		rooms += 1
+		var arena := _arena(id)
+		await physics_frames(1)
+		var ways := EntryPoint.all_of(arena)
+		check_eq(ways.size(), 1, "%s: one way in" % id)
+		for way in ways:
+			check_eq(way.get_meta(DoorLook.LOOK_META, ""), LOOK.PALACE_DOOR, "%s: come into by the palace's door" % id)
+			for door in arena.get_doors():
+				var look := door.get_node_or_null(^"Look")
+				check(look != null and look.get_meta(DoorLook.LOOK_META, "") == way.get_meta(DoorLook.LOOK_META, "-"), "%s: %s the way in's door" % [id, door.name])
+				check(look != null and look.get_meta(DoorLook.SIZE_META, Vector2.ZERO) == way.get_meta(DoorLook.SIZE_META, Vector2.ONE), "%s: %s of the way in's size" % [id, door.name])
+		arena.queue_free()
+		await physics_frames(1)
+	check(rooms > 0, "control: the tier's residents' rooms")
+	return true
+
+
 ## Wherever a door of the palace leads, its walls beyond are the palace's silk - no stairs of the house, no flat's leaf.
 func test_the_palace_beyond_its_doors() -> bool:
 	if not RoomLook.available():
@@ -107,7 +134,7 @@ func test_the_lit_edge_round_the_door_as_drawn() -> bool:
 	if not RoomLook.available():
 		check(not RoomLook.available(), "no art in this clone")
 		return true
-	for id: StringName in [&"event_radio", &"t2_event_foreman", HALL]:
+	for id: StringName in [&"event_radio", &"t2_event_foreman", &"t4_event_prompter", HALL]:
 		var arena := _arena(id)
 		await physics_frames(1)
 		var door := arena.get_doors()[0]

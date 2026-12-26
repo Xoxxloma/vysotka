@@ -35,7 +35,7 @@ var top: float = INF
 ## breach's way in is a workshop's door - a steel frame, painted leaves (DoorLook.shop_leaves); its size and
 ## way unchanged.
 var shop: bool = false
-## A door's way in is its tier's own door (TierDress.way_door); null - the house's or the workshops'.
+## A door's way in is its room's own door (RoomLayout.way_in_door) or its tier's (TierDress.way_door); null - the house's or the workshops'.
 var own_door: TierDress.WayDoor
 ## The dress of its place, asked for its own opening (TierDress.way_look); null - the house's.
 var tier_dress: TierDress
@@ -120,7 +120,7 @@ func _build() -> void:
 	var own := kind == RoomLayout.ENTRY_DOOR and own_door != null and PropModels.scene_of(own_door.model) != null
 	if kind == RoomLayout.ENTRY_DOOR:
 		set_meta(DoorLook.LOOK_META, own_door.model if own else ("shop" if shop else RoomKit.ENTRY_MODELS[kind]))
-		set_meta(DoorLook.SIZE_META, size)
+		set_meta(DoorLook.SIZE_META, Vector2(own_door.size.x, own_door.size.y) if own else size)
 	var look := tier_dress.way_look(kind, size) if tier_dress != null and not own else null
 	if own:
 		_own_opening(own_door)
@@ -314,12 +314,12 @@ func _leaf(size: Vector2) -> Node3D:
 static func build_all(arena: ArenaFrame, geometry: Node3D, shops: bool) -> void:
 	var layout := arena.layout
 	var own_dress := TierDress.of(layout)
-	var tier_door := own_dress.way_door()
+	var way_door := own_dress.way_door() if layout.way_in_door.is_empty() else TierDress.WayDoor.new(layout.way_in_door, layout.way_in_size, 0.0)
 	for index in layout.entry_points.size():
 		var at := layout.entry_points[index]
 		var entry := EntryPoint.new().setup(layout.entry_kinds[index], at, layout.inward_normal(at), EntryPoints.top_at(layout, at))
 		entry.shop = shops
-		entry.own_door = tier_door
+		entry.own_door = way_door
 		entry.tier_dress = own_dress
 		geometry.add_child(entry)
 
