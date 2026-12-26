@@ -48,7 +48,9 @@ func _furnish() -> void:
 	var run := director.run
 	run.unlock_stage = 2
 	run.scrap = 100
-	var growing := Upgrades.pool().filter(func(id: StringName) -> bool: return Upgrades.LEVELS.has_levels(id) and Upgrades.LEVELS.cap(id) > 1 and Upgrades.card(run, id)["line"].findn("здоров") < 0)
+	var growing := Upgrades.pool().filter(func(id: StringName) -> bool:
+		var line: String = Upgrades.card(run, id)["line"]
+		return Upgrades.LEVELS.has_levels(id) and Upgrades.LEVELS.cap(id) > 1 and line.findn("здоров") < 0)
 	run.upgrades[growing[0]] = 1
 	Upgrades.apply(run.upgrades)
 	var held := drum.drum.module_ids()
@@ -206,6 +208,7 @@ func _take(id: StringName) -> void:
 func test_the_boss_goes_with_the_rung() -> bool:
 	for pair: Array in [[3, &"overtime_sleeper", 1], [4, &"lightman", -1]]:
 		var tier: int = pair[0]
+		var rungs: int = pair[2]
 		var hp: Array[float] = []
 		for with: bool in [false, true]:
 			await _begin(tier)
@@ -224,7 +227,7 @@ func test_the_boss_goes_with_the_rung() -> bool:
 			await finish()
 		check(hp[0] > 0.0, "control: tier %d's boss stands" % tier)
 		var step := 0.1 / (1.0 + 0.1 * (tier - 1))
-		check_near(hp[1] / hp[0], 1.0 + step * int(pair[2]), "§8ш.10 tier %d's boss by a rung: %.0f, then %.0f" % [tier, hp[0], hp[1]], 0.005)
+		check_near(hp[1] / hp[0], 1.0 + step * rungs, "§8ш.10 tier %d's boss by a rung: %.0f, then %.0f" % [tier, hp[0], hp[1]], 0.005)
 	return true
 
 
@@ -318,4 +321,29 @@ func test_the_prompter_with_no_fight_ahead() -> bool:
 	await physics_frames(3)
 	_moved(before, _state(), MOVES_BY[&"prompter"], "the prize promised")
 	await finish()
+	return true
+
+
+## §8ш.10 with §8яу.8 (R-115): the Deputy's button names the cobalt there is room for under the floor's ceiling of 60, and
+## takes that much; with no room left the deal is open still.
+func test_the_deputy_at_the_ceiling_of_the_floor() -> bool:
+	var named := RegEx.create_from_string("кобальт \\+(\\d+)")
+	for pair: Array in [[30.0, 20.0], [50.0, 10.0], [60.0, 0.0]]:
+		var floor_at: float = pair[0]
+		var room: float = pair[1]
+		await _begin(3)
+		await _to_him(&"deputy")
+		drum.raise_floor_to(floor_at)
+		drum.set_psychosis_total(floor_at)
+		check_near(drum.psychosis_floor(), floor_at, "control: the floor")
+		await _talk()
+		check(_screen().visible, "control: his deals at %.0f" % floor_at)
+		var found := named.search(" ".join(visible_texts(_screen())))
+		check_near(found.get_string(1).to_float() if found != null else 0.0, room, "the button's cobalt at %.0f" % floor_at)
+		var before := _state()
+		await press_key(KEY_E)
+		await _pick_cards()
+		await physics_frames(3)
+		_moved(before, _state(), {"cards": 1, "floor": room, "psychosis": room}, "taken at %.0f" % floor_at)
+		await finish()
 	return true

@@ -1982,7 +1982,6 @@ string-access | game/ui/psychosis_bar.gd | 3 | game-developer-3 | step 5
 string-access | game/waves/typist_gate.gd | 2 | game-developer | step 2
 test-default-literal | game/tests/qa/test_qa_dash34.gd | 1 | game-qa-setup | step 6
 test-default-literal | game/tests/qa/test_qa_numbers.gd | 1 | game-qa-setup | step 6
-test-default-literal | game/tests/qa/test_qa_perks17_shop.gd | 1 | game-qa-setup | step 6
 test-default-literal | game/tests/test_brute_armor25.gd | 1 | game-developer | step 6
 test-default-literal | game/tests/test_corps_ballet105.gd | 5 | game-developer | step 6
 test-default-literal | game/tests/test_session.gd | 3 | game-developer | step 6

@@ -148,7 +148,8 @@ func test_steps_bought_in_order_for_their_price() -> bool:
 			# The rules' prices are qa_base.RULES's (test_qa_numbers); here those only catalog.md gives (R-n).
 			if RULES.has(key):
 				continue
-			check_near(Tuning.default_of(key), float(prices[i]), "§8л, catalog.md the price of «%s» step %d: %d" % [id, i + 1, prices[i]])
+			# Asked of the shop: a knob nobody has turned is registered nowhere, and its default reads 0.
+			check_eq(MetaPerks.price_of(id, i + 1), int(prices[i]), "§8л, catalog.md the price of «%s» step %d: %d" % [id, i + 1, prices[i]])
 	_fresh(700)
 	await _setup(17040)
 	var scrap := MetaStore.scrap()
