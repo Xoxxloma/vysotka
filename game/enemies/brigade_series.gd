@@ -1,6 +1,6 @@
 ## The Brigade's series between overheats (§8у.16; their count is the child Overheat). Between formations only the
 ## gather's short break, the chain's ends throwing a billet each (gather_throws); the hero out of its ring - a new
-## formation on him at once (regroup); combos by the run's seed; a torn formation - a short t2boss/torn_sec window.
+## formation on him at once (regroup); combos by the run's seed.
 ## The Brigade's child "Series", asked as a formation is drawn, runs (the ring) and ends.
 extends Node
 
@@ -9,7 +9,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t2boss/regroup": 1.0,
 	&"t2boss/combo_share": 0.5,
 	&"t2boss/combo_throw_gap": 0.8,
-	&"t2boss/torn_sec": 1.5,
 }
 ## The hero this far (m) out past the ring's chain is out of it (a body's width: not a touch of the chain).
 const OUT_BY := 0.6
@@ -128,14 +127,11 @@ func gather_throws() -> void:
 	var ends: Array[BrigadeWorker] = [brigade.workers[0], brigade.workers[brigade.workers.size() - 1]]
 	var first := true
 	for worker: BrigadeWorker in ends:
-		if worker.is_stunned():
-			continue
 		throws.throw_billet(worker, hero if first else throws.second_spot(worker, hero))
 		gather_billets += 1
 		first = false
 	# The formation's own throws a period after these (the gather's billets one more of them, not a heap).
-	if not first:
-		throws.hold_period()
+	throws.hold_period()
 
 
 ## The line with the foreman's billets: his throw at the hero each t2boss/combo_throw_gap while it runs.
@@ -150,7 +146,7 @@ func _physics_process(delta: float) -> void:
 	_throw_left = maxf(tuned(&"t2boss/combo_throw_gap"), 0.2)
 	var throws: THROWS = thrower if is_instance_valid(thrower) else null
 	var boss := brigade.foreman()
-	if throws != null and is_instance_valid(boss) and not boss.is_stunned():
+	if throws != null and is_instance_valid(boss):
 		throws.throw_billet(boss, Brigade.flat(brigade.target.global_position))
 
 

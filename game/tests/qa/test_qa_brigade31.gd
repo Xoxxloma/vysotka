@@ -17,11 +17,10 @@ const SPEED := 3.0
 const BREAK_SEC := 0.3
 const NO_MOVE := 1.5
 ## §8яц.1: the overheat's seconds; its series' N (a range by the seed, 3 to 8 over the phases, one more in
-## «досрочно»; a torn one counted, its window TORN_SEC).
+## «досрочно»).
 const OVERHEAT_SEC := 4.0
 const SERIES_LEAST := 3
 const SERIES_MOST := 9
-const TORN_SEC := 1.5
 ## §8яц.9: the fire where a bottle breaks (the shooter's shooter/puddle_*): its seconds, tick, damage - 4 by the rule,
 ## x t2/enemy_dmg 1.2 on tier 2 as the shooter's own (§8с: every damage of a tier-2 enemy's knob), where the bottle's
 ## t2boss/throw_damage 15 is not scaled. The test holds 4.8.
@@ -97,8 +96,8 @@ func test_the_brigade_never_stands_out_of_its_break() -> bool:
 	return true
 
 
-## §8яц.1: each break of `breaks` ({sec, phase, rush}) its phase's gather (1 / 0.75 / 0.5 x BREAK_SEC), a torn
-## formation's window TORN_SEC or the overheat 4 s; the fight's first break comes before any formation. Each series
+## §8яц.1: each break of `breaks` ({sec, phase, rush}) its phase's gather (1 / 0.75 / 0.5 x BREAK_SEC)
+## or the overheat 4 s; the fight's first break comes before any formation. Each series
 ## (the Brigade's Overheat record) of SERIES_LEAST to SERIES_MOST formations. No break of another length.
 func _check_breaks(breaks: Array[Dictionary], brigade: Node) -> void:
 	check_near(game_knob(&"t2boss/overheat_sec"), OVERHEAT_SEC, "78.6 t2boss/overheat_sec 4", 0.001)
@@ -113,8 +112,6 @@ func _check_breaks(breaks: Array[Dictionary], brigade: Node) -> void:
 			continue
 		if absf(sec - OVERHEAT_SEC) <= 0.1:
 			overheats += 1
-			continue
-		if absf(sec - TORN_SEC) <= 0.1:
 			continue
 		check_near(sec, short, "78.6 between formations in phase %d the gather's break %.2f s (break %d)" % [phase, short, i + 1], 0.1)
 	check(overheats >= 1, "control: an overheat in 40 s: %d of %d breaks" % [overheats, breaks.size()])

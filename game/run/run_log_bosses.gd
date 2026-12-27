@@ -113,11 +113,10 @@ func tier_section() -> Dictionary:
 			"hastened": 0, "attempt": 0, "won_on_attempt": 0,
 		},
 		# Rules §8у.11: the Brigade's fight - its seconds and its phases', the plan's top, «досрочно» times,
-		# the hero's damage by its chain and the rest, the formations torn by two stunned; §8яц.1 its
-		# overheats (Overheat.record).
+		# the hero's damage by its chain and the rest; §8яц.1 its overheats (Overheat.record).
 		"boss2": {
 			"fight_sec": -1.0, "phase_sec": {}, "phase_reached": 1, "plan_peak": 0.0,
-			"rushes": 0, "hero_damage": {"chain": 0.0, "other": 0.0}, "torn": 0, "won": false, "overheat": {},
+			"rushes": 0, "hero_damage": {"chain": 0.0, "other": 0.0}, "won": false, "overheat": {},
 		},
 		# Rules §8ф: the roof's fight - its seconds (the entrance in them), when the core first stood open,
 		# the antennas broken and risen again, the waves the core called, its beams and what they took of
@@ -208,7 +207,6 @@ func _find_brigade() -> void:
 			_brigade.phase_changed.connect(_on_brigade_phase)
 			_brigade.plan_changed.connect(func(_percent: float) -> void: l.tier_record["boss2"]["plan_peak"] = snappedf(_brigade.plan_peak, 0.1))
 			_brigade.plan_done.connect(func() -> void: l.tier_record["boss2"]["rushes"] = int(l.tier_record["boss2"]["rushes"]) + 1)
-			_brigade.formation_torn.connect(func() -> void: l.tier_record["boss2"]["torn"] = int(l.tier_record["boss2"]["torn"]) + 1)
 			# §8яц.1: its overheats' record, as each ends (and at its fall).
 			_brigade.overheat.ended.connect(func() -> void: l.tier_record["boss2"]["overheat"] = _brigade.overheat.record())
 			_brigade.health.died.connect(_on_brigade_down)

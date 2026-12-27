@@ -1,4 +1,4 @@
-## Rules §8ял.8 in the real assembly hall: out of a break the Brigade never stands without a move over 1.5 s; two stunned tear nothing after it;
+## Rules §8ял.8 in the real assembly hall: out of a break the Brigade never stands without a move over 1.5 s;
 ## the ring laid over the hall squeezes most of its open floor; billets (t2boss/throw_*) at a hero far from every worker - the shooter's
 ## bottle and its fire, none in a break, near a worker or through a dash.
 extends TestCase
@@ -208,36 +208,6 @@ func test_a_fight_round_the_hall_never_stands_out_of_a_break() -> bool:
 	return true
 
 
-func test_two_stunned_in_a_break_tear_nothing_after_it() -> bool:
-	var brigade := await _enter()
-	check(brigade != null, "control: the Brigade in the hall")
-	if brigade == null:
-		return true
-	_box.health.invulnerable = true
-	_put_hero(Vector3(0.0, 0.0, 5.0))
-	brigade.next_override = Brigade.Form.LINE
-	brigade.begin_break(0.3)
-	var torn := brigade.torn
-	brigade.workers[0].take_stun()
-	brigade.workers[4].take_stun()
-	check_eq(brigade.stunned_count(), 2, "control: two stunned in the break")
-	check(await _until(func() -> bool: return brigade.form == Brigade.Form.LINE, 2.0), "control: the line begins")
-	await physics_frames(10)
-	check_eq(brigade.torn, torn, "§8ял.8 two stunned in the break tear nothing of the line after it")
-	check_eq(brigade.form, Brigade.Form.LINE, "§8ял.8 the line goes on (no second break at once)")
-	# Their stuns over (and their immunity): two stunned within it tear it.
-	check(await _until(func() -> bool: return brigade.stunned_count() == 0, 3.0), "control: their stuns over")
-	brigade.workers[1].set(&"_immune_left", 0.0)
-	brigade.workers[3].set(&"_immune_left", 0.0)
-	if brigade.form == Brigade.Form.LINE:
-		brigade.workers[1].take_stun()
-		brigade.workers[3].take_stun()
-		await physics_frames(2)
-		check_eq(brigade.torn, torn + 1, "§8у.5 two stunned within it tear it")
-		check_eq(brigade.form, Brigade.Form.BREAK, "§8у.5 a break at once")
-	return true
-
-
 ## Each formation's warning - from its beginning to its run - never under its knob, whatever its pace.
 func test_each_formation_warns_its_own_seconds() -> bool:
 	var brigade := await _enter()
@@ -344,8 +314,8 @@ func test_the_ring_over_the_hall() -> bool:
 	return true
 
 
-## A ring begun with one stunned (its pace ×0.7 then) holds closed only t2boss/ring_hold from its closing (seed 920475).
-func test_a_ring_begun_with_one_stunned_holds_no_longer() -> bool:
+## A ring begun slower than it goes on (its pace ×0.7 then) holds closed only t2boss/ring_hold from its closing (seed 920475).
+func test_a_ring_begun_slower_holds_no_longer() -> bool:
 	var brigade := await _enter()
 	check(brigade != null, "control: the Brigade in the hall")
 	if brigade == null:
@@ -354,11 +324,11 @@ func test_a_ring_begun_with_one_stunned_holds_no_longer() -> bool:
 	_put_hero(Vector3(0.0, 0.0, 0.0))
 	brigade.next_override = Brigade.Form.RING
 	brigade.begin_break(0.05)
-	# Stunned as it gathers: still stunned as it begins to run (×0.7), soon not.
 	check(await _until(func() -> bool: return brigade.form == Brigade.Form.RING, 3.0), "control: the ring gathers")
-	brigade.workers[0].take_stun()
+	brigade.hurry = 0.7
 	check(await _until(func() -> bool: return brigade.running, 6.0), "control: the ring runs")
-	check(brigade.stunned_count() == 1, "control: one stunned as it begins to run")
+	await physics_frames(30)
+	brigade.hurry = 1.0
 	check(await _until(func() -> bool: return brigade.radius() <= Brigade.RING_TO + 0.001, 10.0), "control: it closed")
 	var held := 0
 	while brigade.form == Brigade.Form.RING and held < 300:

@@ -1,5 +1,5 @@
 ## Rules §8яц.1: the Brigade's overheat after N formations - N a seeded range by the phase (+1 in «досрочно»), drawn again as the phase
-## changes, a torn formation counted; in it the chain slack, no billet, no Stakhanovites, t2boss/overheat_takes taken;
+## changes; in it the chain slack, no billet, no Stakhanovites, t2boss/overheat_takes taken;
 ## seen: the steam, the sag, the wake.
 extends TestCase
 
@@ -166,24 +166,5 @@ func test_the_overheat_in_a_fight() -> bool:
 		check(look.heat() > 0.0 and look.heat() < 1.0 and not look.is_sagging(), "§8яц.1 one done: some steam, upright: %.2f" % look.heat())
 	var record: Dictionary = brigade.overheat.record()
 	check_eq(int(record.get("count", 0)), 1, "§8яц.1 its record: one overheat")
-	brigade.queue_free()
-	return true
-
-
-## A formation torn by two stunned counts as done; its window t2boss/torn_sec, then the series on.
-func test_a_torn_formation_counts() -> bool:
-	var brigade := _brigade(Vector3(6.0, 0.0, 2.0))
-	brigade.next_override = Brigade.Form.LINE
-	check(await _until(func() -> bool: return brigade.form == Brigade.Form.LINE, 10.0), "control: a line")
-	await physics_frames(3)
-	var before := int(brigade.overheat.done)
-	var torn := brigade.torn
-	brigade.workers[0].take_stun()
-	brigade.workers[1].take_stun()
-	await physics_frames(2)
-	check_eq(brigade.torn, torn + 1, "control: torn by two stunned")
-	check_eq(int(brigade.overheat.done), before + 1, "§8яц.1 a torn formation counts as done")
-	if not bool(brigade.overheat.active):
-		check_near(brigade.time_left(), Tuning.f(&"t2boss/torn_sec", 0.0), "78.6 its short window t2boss/torn_sec", 3.0 * TICK)
 	brigade.queue_free()
 	return true

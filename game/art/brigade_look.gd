@@ -1,17 +1,16 @@
 ## The Brigade's workers' look: the worker's or the foreman's model (BrigadeWorker.foreman, the board on its
 ## Spine2 for the House's text), Mixamo clips on its skeleton paced by their planted foot, the visor quad
-## (§8яд.7: dark while it can't be stunned); its heat's steam and the overheat's sag (§8яц.1).
+## (the enemy's red); its heat's steam and the overheat's sag (§8яц.1).
 class_name BrigadeLook
 extends CharacterVisual
 
-enum Mode { MOVE, STUN, SAG }
+enum Mode { MOVE, SAG }
 
 const LIBRARY := &"brigade"
 const CLIP_DIR := "res://art/characters/%s/anims/mixamo/%s.fbx"
 const WALK_CLIP := "walk_warden"
 const RUN_CLIP := "run_cleaner"
 const IDLE_CLIP := "idle_warden"
-const HURT_CLIP := "hurt_small"
 const DEATH_CLIP := "death_knee"
 ## The overheat's sag (SAG_NAME, made once a model, _sag_clip): its body - hips,
 ## spine, legs, head - death_knee's at SAG_BODY_AT of it (sunk 0.45 m on its bent
@@ -30,7 +29,6 @@ const CLIPS: Dictionary[String, String] = {
 	WALK_CLIP: "boss_triple",
 	RUN_CLIP: "boss_triple",
 	IDLE_CLIP: "boss_triple",
-	HURT_CLIP: "hero",
 	DEATH_CLIP: "hero",
 	SAG_ARMS: "loader",
 }
@@ -52,8 +50,6 @@ const VISOR: Dictionary[StringName, Array] = {
 const RUN_FROM := 1.5
 ## The run's pace (its file's metres a second) when its clip shows none.
 const RUN_FALLBACK := 3.0
-const STUN_SEC := 0.45
-const HURT_BY := 0.6
 ## §8яц.1: the steam - white (no signal colour), off its back this high (share of
 ## its height) and this far behind (m). A puff white in its middle with a grey edge
 ## (STEAM_EDGE - the edge reads on the shop's light floor, the white on its dark one),
@@ -198,14 +194,10 @@ func visor_size() -> Vector3:
 func _drive(delta: float) -> void:
 	var worker := host as Enemy
 	if worker != null and has_model():
-		var next := Mode.STUN if worker.is_stunned() else (Mode.SAG if _sag else Mode.MOVE)
+		var next := Mode.SAG if _sag else Mode.MOVE
 		if next != mode:
 			mode = next
-			if mode == Mode.STUN:
-				var hurt := _named(HURT_CLIP)
-				if animation_player.has_animation(hurt):
-					play_action(hurt, STUN_SEC, 0.0, animation_player.get_animation(hurt).length * HURT_BY, INF)
-			elif mode == Mode.SAG and animation_player.has_animation(_named(SAG_NAME)):
+			if mode == Mode.SAG and animation_player.has_animation(_named(SAG_NAME)):
 				play_action(_named(SAG_NAME), SAG_SEC, 0.0, SAG_SEC, INF)
 			else:
 				end_action()

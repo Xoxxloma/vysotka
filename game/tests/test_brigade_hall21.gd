@@ -76,7 +76,7 @@ func test_the_run_s_record_of_its_fight() -> bool:
 	var tier := record.new_tier()
 	check(tier.has("boss2"), "§8у.11 a record of the Brigade's fight")
 	if tier.has("boss2"):
-		for key in ["fight_sec", "phase_sec", "phase_reached", "plan_peak", "rushes", "hero_damage", "torn", "won"]:
+		for key in ["fight_sec", "phase_sec", "phase_reached", "plan_peak", "rushes", "hero_damage", "won"]:
 			check((tier["boss2"] as Dictionary).has(key), "§8у.11 %s" % key)
 		check((tier["boss2"]["hero_damage"] as Dictionary).has("chain") and (tier["boss2"]["hero_damage"] as Dictionary).has("other"), "the hero's damage by the chain and the rest")
 	record.free()

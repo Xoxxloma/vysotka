@@ -1,5 +1,5 @@
 ## Rules §8у.4-5, §8у.13: the Brigade's plan - its gains and losses, «ПЛАН ВЫПОЛНЕН ДОСРОЧНО» at 100 %, «ПЛАН N %» under the HUD's bar
-## and on the wall's board; the stun only by a drum's shot or a throw, then immune a while; one stunned slows a formation, two tear it.
+## and on the wall's board.
 extends TestCase
 
 var _hero: Node3D
@@ -79,45 +79,4 @@ func test_the_hud_s_plan_under_the_bar() -> bool:
 	check(hud.get_plan_bar() != null and hud.get_plan_bar().visible, "§8у.13 «ПЛАН N %» under «Бригада»")
 	check_eq(hud.get_plan_text(), Strings.of(GameHud.PLAN_TEXT) % roundi(brigade.plan), "its text")
 	check_near(hud.get_plan_bar().value, brigade.plan, "its strip", 0.01)
-	return true
-
-
-func test_the_stun_a_drum_s_shot_1_5_s_then_4_s_not() -> bool:
-	var brigade := _brigade()
-	await physics_frames(2)
-	var worker := brigade.workers[0]
-	worker.health.apply_hit(HitInfo.make(10.0, HitInfo.KIND_MELEE))
-	worker.stun(2.0)
-	check(not worker.is_stunned(), "§8у.13 a strong blow only pushes")
-	worker.health.apply_hit(HitInfo.make(10.0, HitInfo.KIND_DRUM, null, Vector3.ZERO, 0.0, &"blast"))
-	worker.stun(0.5)
-	check(worker.is_stunned(), "§8у.13 a drum's shot stuns")
-	await seconds(1.3)
-	check(worker.is_stunned(), "§8у.13 1.5 s")
-	await seconds(0.4)
-	check(not worker.is_stunned(), "and over")
-	worker.health.apply_hit(HitInfo.make(10.0, HitInfo.KIND_DRUM, null, Vector3.ZERO, 0.0, &"blast"))
-	worker.stun(0.5)
-	check(not worker.is_stunned(), "§8у.13 4 s after it not again")
-	await seconds(4.2)
-	worker.health.apply_hit(HitInfo.make(10.0, HitInfo.KIND_DRUM, null, Vector3.ZERO, 0.0, &"blast"))
-	worker.stun(0.5)
-	check(worker.is_stunned(), "after them: again")
-	return true
-
-
-func test_one_stunned_slows_two_tear_the_formation_once() -> bool:
-	var brigade := _brigade()
-	brigade.next_override = Brigade.Form.RING
-	await physics_frames(2)
-	brigade.begin_form(Brigade.Form.RING)
-	var torn: Array[bool] = []
-	brigade.formation_torn.connect(func() -> void: torn.append(true))
-	var before := brigade.pace()
-	check(brigade.workers[0].take_stun(), "control: one stunned")
-	check_near(brigade.pace(), before * 0.7, "§8у.5 one stunned: ×0.7")
-	check(brigade.workers[1].take_stun(), "control: two")
-	await physics_frames(2)
-	check_eq(torn.size(), 1, "§8у.5 two at once tear the formation")
-	check_eq(brigade.form, Brigade.Form.BREAK, "a break at once")
 	return true

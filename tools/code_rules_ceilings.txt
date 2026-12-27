@@ -508,7 +508,7 @@ gd-warning | game/enemies/boss_doubles.gd | 10 | game-developer | step 1
 gd-warning | game/enemies/boss_figure.gd | 3 | game-developer | step 1
 gd-warning | game/enemies/boss_knife.gd | 8 | game-developer | step 1
 gd-warning | game/enemies/bottle_burst.gd | 1 | game-developer | step 1
-gd-warning | game/enemies/brigade.gd | 22 | game-developer | step 1
+gd-warning | game/enemies/brigade.gd | 18 | game-developer | step 1
 gd-warning | game/enemies/brigade_billet.gd | 3 | game-developer | step 1
 gd-warning | game/enemies/brigade_chain.gd | 2 | game-developer | step 1
 gd-warning | game/enemies/brigade_long_break.gd | 2 | game-developer | step 1
@@ -706,9 +706,9 @@ gd-warning | game/tests/qa/test_qa_boss_log.gd | 44 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_boss_scrap44.gd | 7 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_bossglitch12.gd | 37 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_break.gd | 11 | game-qa-setup | step 6
-gd-warning | game/tests/qa/test_qa_brigade21.gd | 17 | game-qa-setup | step 6
-gd-warning | game/tests/qa/test_qa_brigade31.gd | 39 | game-qa-setup | step 6
-gd-warning | game/tests/qa/test_qa_brigade59.gd | 32 | game-qa-setup | step 6
+gd-warning | game/tests/qa/test_qa_brigade21.gd | 9 | game-qa-setup | step 6
+gd-warning | game/tests/qa/test_qa_brigade31.gd | 36 | game-qa-setup | step 6
+gd-warning | game/tests/qa/test_qa_brigade59.gd | 28 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_brigade68.gd | 5 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_brute14.gd | 14 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_brute4.gd | 2 | game-qa-setup | step 6
@@ -938,17 +938,15 @@ gd-warning | game/tests/test_break_blows.gd | 3 | game-developer | step 6
 gd-warning | game/tests/test_breakables.gd | 4 | game-developer | step 6
 gd-warning | game/tests/test_breakthrough_scenes21.gd | 13 | game-developer | step 6
 gd-warning | game/tests/test_brigade31.gd | 30 | game-developer | step 6
-gd-warning | game/tests/test_brigade78.gd | 26 | game-developer | step 6
-gd-warning | game/tests/test_brigade_board28.gd | 1 | game-developer | step 6
+gd-warning | game/tests/test_brigade78.gd | 19 | game-developer | step 6
 gd-warning | game/tests/test_brigade_entry21.gd | 2 | game-developer | step 6
 gd-warning | game/tests/test_brigade_forms21.gd | 8 | game-developer | step 6
 gd-warning | game/tests/test_brigade_forms68.gd | 7 | game-developer | step 6
 gd-warning | game/tests/test_brigade_hall21.gd | 1 | game-developer | step 6
 gd-warning | game/tests/test_brigade_hall_forms21.gd | 4 | game-developer | step 6
-gd-warning | game/tests/test_brigade_long_break33.gd | 26 | game-developer | step 6
+gd-warning | game/tests/test_brigade_long_break33.gd | 4 | game-developer | step 6
 gd-warning | game/tests/test_brigade_look28.gd | 1 | game-developer | step 6
 gd-warning | game/tests/test_brigade_overheat_look59.gd | 4 | game-developer | step 6
-gd-warning | game/tests/test_brigade_plan21.gd | 1 | game-developer | step 6
 gd-warning | game/tests/test_brute60.gd | 5 | game-developer | step 6
 gd-warning | game/tests/test_brute_grab.gd | 1 | game-developer | step 6
 gd-warning | game/tests/test_brute_leap60.gd | 1 | game-developer | step 6
@@ -1477,7 +1475,6 @@ look | game/run/shelter/basement_ally.gd | 5 | game-developer | step 3
 look | game/run/shelter/basement_exit.gd | 1 | game-developer | step 3
 look | game/run/shelter/resident.gd | 3 | game-developer | step 3
 module-cycle | game/art/aura_look.gd | 2 | game-developer-3 | step 1
-module-cycle | game/art/brigade_board.gd | 1 | game-developer-3 | step 1
 module-cycle | game/art/brigade_look.gd | 1 | game-developer-3 | step 1
 module-cycle | game/art/brute_look.gd | 1 | game-developer-3 | step 1
 module-cycle | game/art/dash_vanish.gd | 1 | game-developer-3 | step 1
@@ -1596,7 +1593,6 @@ part-host | game/enemies/brigade_plan.gd | 2 | game-developer | step 1
 part-host | game/enemies/brigade_ring.gd | 2 | game-developer | step 1
 part-host | game/enemies/brigade_series.gd | 1 | game-developer | step 1
 part-host | game/enemies/brigade_star_push.gd | 1 | game-developer | step 1
-part-host | game/enemies/brigade_worker.gd | 1 | game-developer | step 1
 part-host | game/enemies/brute_leap.gd | 2 | game-developer | step 1
 part-host | game/enemies/chief_moves.gd | 2 | game-developer | step 1
 part-host | game/enemies/copy_casts.gd | 3 | game-developer | step 1
@@ -1712,7 +1708,6 @@ private | game/tests/soak/soak_bot_fight.gd | 1 | game-developer | step 6
 private | game/tests/test_ally_figure.gd | 5 | game-developer | step 6
 private | game/tests/test_attack_tokens.gd | 2 | game-developer | step 6
 private | game/tests/test_breakables.gd | 3 | game-developer | step 6
-private | game/tests/test_brigade31.gd | 2 | game-developer | step 6
 private | game/tests/test_brigade_forms21.gd | 9 | game-developer | step 6
 private | game/tests/test_brigade_forms68.gd | 1 | game-developer | step 6
 private | game/tests/test_brigade_hall_forms21.gd | 1 | game-developer | step 6
@@ -1830,7 +1825,7 @@ pub-size | game/drum/drum.gd | 35 | game-developer | step 2
 pub-size | game/drum/drum_controller.gd | 57 | game-developer | step 2
 pub-size | game/drum/trophies.gd | 31 | game-developer | step 2
 pub-size | game/enemies/boss.gd | 35 | game-developer | step 3
-pub-size | game/enemies/brigade.gd | 54 | game-developer | step 1
+pub-size | game/enemies/brigade.gd | 51 | game-developer | step 1
 pub-size | game/enemies/enemy.gd | 60 | game-developer | step 1
 pub-size | game/player/player.gd | 50 | game-developer | step 1
 pub-size | game/run/decree.gd | 47 | game-developer | step 3
@@ -1848,7 +1843,7 @@ pub-size | game/ui/perk_shop_screen.gd | 37 | game-developer-3 | step 5
 pub-surface | game/art/hero_look.gd | 2 | game-developer-3 | step 1
 pub-surface | game/drum/drum_controller.gd | 4 | game-developer | step 2
 pub-surface | game/drum/trophies.gd | 4 | game-developer | step 2
-pub-surface | game/enemies/brigade.gd | 4 | game-developer | step 1
+pub-surface | game/enemies/brigade.gd | 3 | game-developer | step 1
 pub-surface | game/enemies/brute.gd | 1 | game-developer | step 1
 pub-surface | game/enemies/chief.gd | 2 | game-developer | step 1
 pub-surface | game/enemies/host.gd | 1 | game-developer | step 1

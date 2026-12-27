@@ -1,6 +1,6 @@
 ## Rules §8яа.8, §8яа.8а: no grab - tier 2's «thrown» mechanics work by the strong strike's knock
 ## («Отброшен»: flying from Strike.TAG faster than a wall's blow); the fused takes its blow times
-## fused/throw_scale, the press holds it under its outline, it stuns a Brigade's worker.
+## fused/throw_scale, the press holds it under its outline, a Brigade's worker is stunned by none.
 extends TestCase
 
 const SOURCE := &"test_knock_mechanics"
@@ -96,7 +96,7 @@ func test_a_knocked_body_hits_the_fused_twice() -> bool:
 	return true
 
 
-func test_a_knocked_body_stuns_a_brigade_worker() -> bool:
+func test_a_knocked_body_stuns_no_brigade_worker() -> bool:
 	_floor()
 	var hero := Node3D.new()
 	add_node(hero)
@@ -108,11 +108,13 @@ func test_a_knocked_body_stuns_a_brigade_worker() -> bool:
 	var worker := brigade.workers[0]
 	var creep := _creep(worker.global_position + Vector3(-2.0, 0.0, 0.0))
 	await physics_frames(2)
-	check(not worker.is_stunned(), "control: not stunned")
 	_strike(creep, Flat.of(worker.global_position - creep.global_position))
+	var stunned := false
+	var nearest := INF
 	for i in 40:
 		await physics_frames(1)
-		if worker.is_stunned():
-			break
-	check(worker.is_stunned(), "§8яа.8 a body knocked into a worker stuns it")
+		stunned = stunned or worker.is_stunned()
+		nearest = minf(nearest, Flat.distance(creep.global_position, worker.global_position) - creep.body_radius - worker.body_radius)
+	check(nearest < 0.3, "control: the body reached it: %.2f m off" % nearest)
+	check(not stunned, "§8у.5 a body knocked into a worker does not stun it")
 	return true

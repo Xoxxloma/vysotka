@@ -18,7 +18,7 @@ extends Actor
 # round it (OpenFloor.open) - the line goes along a wall, the ring flattens on it. Its parts (no nodes): OpenFloor,
 # Ring (laid over the hall, its squeeze), Bar (one action takes its most once), PlanBoards (the plan on the boards), Fall.
 # §8ял.8: one knob t2boss/speed on all its moves (pace()); a formation's warning never under t2boss/*_warn_min; a
-# gathering runs once nobody gets nearer (GATHER_STALL); a formation torn only by stuns within it; billets
+# gathering runs once nobody gets nearer (GATHER_STALL); nothing stuns a worker or breaks a formation off; billets
 # (BrigadeBillet, §8яц.9) at a hero farther than t2boss/throw_from, by workers with no taut chain.
 
 ## Its bar changed: its share of health left (0..1).
@@ -35,9 +35,6 @@ signal plan_done
 signal squeezed
 ## §8ял.8: a worker threw a billet.
 signal threw(billet: BrigadeBillet)
-## §8у.5: a worker stunned; two at once tore the formation.
-signal worker_stunned(worker: BrigadeWorker)
-signal formation_torn
 ## §8у.13: a caption said over the foreman.
 signal line_said(text: String)
 ## §8у.8: its fall played through (the chain burst, they down, «ПЛАН СОРВАН»).
@@ -103,16 +100,11 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t2boss/plan_cut": 5.0,
 	&"t2boss/plan_cut_every": 150.0,
 	&"t2boss/plan_hit": 10.0,
-	# §8у.13: a drum's shot or a thrown one stuns a worker, then it is immune a while.
-	&"t2boss/stun_sec": 1.5,
-	&"t2boss/stun_immune": 4.0,
 }
 ## §8у.4: the plan done - ×1.3 for 10 s, the plan down to 40 %.
 const RUSH := 1.3
 const RUSH_SEC := 10.0
 const PLAN_AFTER_DONE := 40.0
-## §8у.5: a stunned worker slows the formation.
-const STUNNED_PACE := 0.7
 ## The strings of its plan on the wall's board and its sound ahead of time.
 const PLAN_SHIFT := &"LED_PLAN_SHIFT"
 ## The shift's board's line, the foreman's board's «ПЛАН N %».
@@ -209,11 +201,8 @@ var _remembered_now: bool = false
 var plan: float = 0.0
 var plan_peak: float = 0.0
 var rushes: int = 0
-## §8у.5: formations torn by two stunned.
-var torn: int = 0
 ## The wall's board of the plan (the room's board nearest; null without one), found once (PlanBoards).
 var plan_board: LedBoard
-var _torn_now: bool = false
 ## §8у.7: its entrance holds it (BrigadeIntro): it stands, its plan waits.
 var held: bool = false
 var _line: Label3D
@@ -247,8 +236,6 @@ var _telegraph: MeshInstance3D
 ## time none got nearer.
 var _gather_best: Array[float] = []
 var _stall_left: float = 0.0
-## §8ял.8: the workers stunned as this formation began (their stuns tear nothing).
-var _stale_stuns: Array[BrigadeWorker] = []
 ## §8ял.8: the billets thrown (its child Throws throws them).
 var throws: int = 0
 ## This formation's warning left (its gathering lasts it at least).
@@ -352,9 +339,6 @@ func _ready() -> void:
 	_bar_told = true
 	tell_bar()
 	Events.player_hit.connect(_on_player_hit)
-	for worker: BrigadeWorker in workers:
-		# §8у.5: a worker stunned is its own (two at once tear the formation).
-		worker.stunned.connect(worker_stunned.emit.bind(worker))
 	_line = SIGNS.line_label(COLOR_LINE)
 	add_child(_line)
 	formation_started.connect(func(which: Form) -> void: say_one((REMEMBER_LINES if _remembered_now else FORM_LINES).get(which, "")))
@@ -426,10 +410,10 @@ func _break_sec() -> float:
 	return tuned(&"t2boss/break_sec") * BREAK_SHARE[clampi(phase, 1, 3) - 1]
 
 
-## Its pace now (§8ял.8): t2boss/speed's share of its default × the phase's × its hurry × STUNNED_PACE with one of
-## them stunned (§8у.5) - 1 at the defaults in phase 1: each move's knob its own number then.
+## Its pace now (§8ял.8): t2boss/speed's share of its default × the phase's × its hurry -
+## 1 at the defaults in phase 1: each move's knob its own number then.
 func pace() -> float:
-	return speed() / TUNING[&"t2boss/speed"] * PACE[phase - 1] * hurry * (STUNNED_PACE if stunned_count() > 0 else 1.0)
+	return speed() / TUNING[&"t2boss/speed"] * PACE[phase - 1] * hurry
 
 
 ## §8ял.8: the knob on all its moves (t2boss/speed).
@@ -444,22 +428,6 @@ static func ring_close() -> float:
 
 static func star_turn() -> float:
 	return deg_to_rad(tuned(&"t2boss/star_turn"))
-
-
-## §8ял.8: how many are stunned now by a stun within this formation.
-func _fresh_stuns() -> int:
-	var count := 0
-	for worker: BrigadeWorker in workers:
-		count += 1 if worker.is_stunned() and not _stale_stuns.has(worker) else 0
-	return count
-
-
-## How many of them are stunned now.
-func stunned_count() -> int:
-	var count := 0
-	for worker: BrigadeWorker in workers:
-		count += 1 if worker.is_stunned() else 0
-	return count
 
 
 ## The room's inner rectangle (x, z); a 22 x 16 around it without a nav.
@@ -510,13 +478,6 @@ func _physics_process(delta: float) -> void:
 	if not is_active() or held:
 		return
 	plan_boards.tick(delta)
-	# §8у.5: two stunned at once tear the formation - a break at once, once a
-	# formation; §8ял.8: by stuns within it (not two stunned in the break before).
-	if form != Form.BREAK and not _torn_now and _fresh_stuns() >= 2:
-		_torn_now = true
-		torn += 1
-		formation_torn.emit()
-		_formation_over(true)
 	match form:
 		Form.BREAK:
 			_left -= delta
@@ -568,7 +529,6 @@ func begin_form(next: Form) -> void:
 	form = next
 	_last = next
 	running = false
-	_torn_now = false
 	_squeezed = false
 	_gather_left = GATHER_MOST
 	# Its warning in seconds, not cut by the pace.
@@ -576,10 +536,6 @@ func begin_form(next: Form) -> void:
 	_gather_best.clear()
 	_stall_left = GATHER_STALL
 	_settle_left = -1.0
-	_stale_stuns.clear()
-	for worker: BrigadeWorker in workers:
-		if worker.is_stunned():
-			_stale_stuns.append(worker)
 	_passes = 0
 	_link(next)
 	match next:
@@ -604,16 +560,16 @@ func begin_form(next: Form) -> void:
 	formation_started.emit(next)
 
 
-## A formation over (or `torn`): counted (Overheat.after) - the overheat after the series' N-th; else a combo's
-## second at once, or the gather's break with the ends' billets; torn - its short window.
-func _formation_over(torn: bool = false) -> void:
-	var seconds := overheat.after(Series.tuned(&"t2boss/torn_sec") if torn else _break_sec())
-	var next := series.next_now(overheat.active or torn)
+## A formation over: counted (Overheat.after) - the overheat after the series' N-th; else a combo's second at once,
+## or the gather's break with the ends' billets.
+func _formation_over() -> void:
+	var seconds := overheat.after(_break_sec())
+	var next := series.next_now(overheat.active)
 	if next != Form.BREAK:
 		begin_form(next as Form)
 		return
 	begin_break(seconds)
-	if not overheat.active and not torn:
+	if not overheat.active:
 		series.gather_throws()
 
 
@@ -708,7 +664,7 @@ func _run(delta: float) -> void:
 			_radius = maxf(_radius - ring_close() * step, RING_TO)
 			_drive(ring_close() * pace() * 2.0)
 			# §8у.14: closed to RING_TO - its hold: the chain squeezes, once. §8ял.8: the hold runs from the moment it
-			# closed, not a time reckoned at its start by the pace then (a stun as it began left it standing).
+			# closed, not a time reckoned at its start by the pace then (its pace changes on the way).
 			if not _squeezed and _radius <= RING_TO + 0.001:
 				_squeezed = true
 				_left = tuned(&"t2boss/ring_hold")

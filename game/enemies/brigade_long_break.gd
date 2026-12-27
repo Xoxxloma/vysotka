@@ -1,4 +1,4 @@
-## The Brigade's overheat (§8яц.1): after N formations (a torn one counts; N drawn each series by the run's seed
+## The Brigade's overheat (§8яц.1): after N formations (N drawn each series by the run's seed
 ## from t2boss/overheat_after_<phase> to t2boss/overheat_most_<phase>, + t2boss/overheat_rush in «досрочно») the
 ## break is the overheat: they stand, the chain slack, t2boss/overheat_takes taken, no billets. Then the count from
 ## nought; a phase change redraws N, the done kept.

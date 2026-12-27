@@ -807,7 +807,6 @@ log tier boss2. phase_reached int
 log tier boss2. phase_sec Dictionary
 log tier boss2. plan_peak float
 log tier boss2. rushes int
-log tier boss2. torn int
 log tier boss2. won bool
 log tier chambers Dictionary
 log tier chambers. active int

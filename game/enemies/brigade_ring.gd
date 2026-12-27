@@ -206,7 +206,7 @@ func lengths(spots: Array[Vector3]) -> void:
 ## squeezes - a hero inside its pentagon (the five as they stand) takes one strike
 ## of the chain (t2boss/chain_damage, chain_knockback outward from the middle); in a
 ## dash he goes through (note_dodged, «Встречный»). Out of it - dashed through
-## the chain or by a stunned one's hole - nothing.
+## the chain - nothing.
 func squeeze(middle_at: Vector3) -> void:
 	# The squeeze is the ring's one strike at its hold: its push could throw the hero on the taut chain for a
 	# second bite, so the chain rests the hold.

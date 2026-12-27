@@ -70,7 +70,6 @@ func test_its_numbers() -> bool:
 		check(most > least and most <= least * 2.0, "78.4 phase %d: to about 2n at most: %s-%s" % [phase + 1, least, most])
 	var series := preload("res://enemies/brigade_series.gd")
 	check(series.TUNING[&"t2boss/regroup"] >= 1.0, "78.6 a regroup a series")
-	check(series.TUNING[&"t2boss/torn_sec"] > 0.0 and series.TUNING[&"t2boss/torn_sec"] < 4.0, "78.6 a torn formation's window shorter than the overheat")
 	return true
 
 

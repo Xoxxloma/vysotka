@@ -11,8 +11,6 @@ const TAKES := 1.5
 const BREAK_1 := 0.3
 ## «рабочие стоят»: none of them moves more than this over the overheat before its last 0.5 s (they straighten).
 const STILL := 0.15
-## A formation torn by two stunned - its short window.
-const TORN_SEC := 1.5
 const WAKE := 0.5
 const THROW_FROM := 4.0
 const AT_IT := {
@@ -115,14 +113,14 @@ func _check_first(brigade: Brigade, first: Array, marks_before: Vector2i) -> voi
 
 
 ## The second overheat (`both`, the two rows) its own N formations after the first; between them only
-## the gather's breaks (a torn one's window aside).
+## the gather's breaks.
 func _check_second(brigade: Brigade, both: Array) -> void:
 	var lengths: Array = brigade.overheat.record()["lengths"]
 	var second := _formations_before(float(both[1][0])) - _formations_before(float(both[0][0])) - (int(both[1][3]) - int(both[0][3]))
 	check(lengths.size() >= 2 and second == int(lengths[1]), "78.6 the count from nought: the next overheat its own N formations later: %d, N %s" % [second, lengths])
 	for row: Array in _breaks():
 		var after_first := float(row[0]) > float(both[0][0]) + 0.01 and float(row[0]) < float(both[1][0]) - 0.01
-		if after_first and absf(float(row[2]) - TORN_SEC) > 0.01:
+		if after_first:
 			check_near(float(row[2]), BREAK_1, "78.6 between the two only the gather's 0.3 s", 0.01)
 
 

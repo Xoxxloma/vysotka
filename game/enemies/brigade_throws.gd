@@ -56,11 +56,9 @@ func hold_period() -> void:
 	_throw_left = Brigade.tuned(&"t2boss/throw_period")
 
 
-## `worker` has a hand free to throw: not stunned and no taut chain held (the line's two ends hold one and do
+## `worker` has a hand free to throw: no taut chain held (the line's two ends hold one and do
 ## throw). A formation gathering for its warning holds its chain taut too.
 func can_throw(worker: BrigadeWorker) -> bool:
-	if worker.is_stunned():
-		return false
 	if brigade.form == Brigade.Form.LINE:
 		var at := brigade.workers.find(worker)
 		if at == 0 or at == brigade.workers.size() - 1:

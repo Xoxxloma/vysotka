@@ -1,5 +1,5 @@
 ## Acceptance, rules §8u.13-14: the Brigade, the workshops' boss - one action takes from the bar «Бригада» once;
-## only a drum's shot stuns a worker, two stunned tear the formation; the plan +0.5 % a second, -5 % a 150 taken;
+## the plan +0.5 % a second, -5 % a 150 taken;
 ## the ring squeezes a hero in its middle once. t2boss/brigade 1, boss2/intro 0.
 extends "res://tests/qa/qa_base.gd"
 
@@ -81,39 +81,6 @@ func test_one_action_takes_from_the_bar_once() -> bool:
 	(b.get(&"hurtbox") as Hurtbox).take_hit(_blow(40.0, HitInfo.KIND_MELEE, player))
 	await physics_frames(3)
 	check_near(bar - _bar(brigade), alone, "§8у.13 a new action takes again", 0.01)
-	await finish()
-	return true
-
-
-## 13: a strong blow pushes a worker, it does not stun it; a drum's shot does; two stunned at
-## once tear the formation (M2).
-func test_only_the_drum_stuns_a_worker() -> bool:
-	var brigade := await _to_it(21802)
-	check(brigade != null, "control: the Brigade in its room")
-	if brigade == null:
-		await finish()
-		return true
-	var workers := _workers(brigade)
-	var a: BrigadeWorker = workers[0]
-	var b: BrigadeWorker = workers[1]
-	# A blow of the fists' (a strong one's kind), then the stun a blow would put on it.
-	(a.get(&"hurtbox") as Hurtbox).take_hit(_blow(10.0, HitInfo.KIND_MELEE, player))
-	a.stun(1.5)
-	await physics_frames(2)
-	check(not a.is_stunned(), "§8у.13 (M2) a strong blow does not stun a worker")
-	# The drum's shot does - while a formation runs (a break has nothing to tear).
-	brigade.set(&"held", false)
-	var until := clock.now + 12.0
-	while clock.now < until and not (bool(brigade.get(&"running")) and int(brigade.get(&"form")) != 0):
-		await physics_frames(1)
-	check(bool(brigade.get(&"running")), "control: a formation runs: %d" % int(brigade.get(&"form")))
-	var torn := int(brigade.get(&"torn"))
-	for worker: BrigadeWorker in [a, b]:
-		(worker.get(&"hurtbox") as Hurtbox).take_hit(_blow(10.0, HitInfo.KIND_DRUM, player))
-		worker.stun(1.5)
-	await physics_frames(3)
-	check(a.is_stunned() and b.is_stunned(), "§8у.13 a drum's shot stuns a worker")
-	check(int(brigade.get(&"torn")) > torn, "§8у.5 two stunned at once tear the formation: %d" % int(brigade.get(&"torn")))
 	await finish()
 	return true
 

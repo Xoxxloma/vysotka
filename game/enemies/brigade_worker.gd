@@ -1,6 +1,6 @@
 ## One of the Brigade's five (§8у.1) on its own model (BrigadeLook), the foreman the bigger middle one of the chain
 ## with a red visor. No mind of its own: the Brigade walks it to its place; every hit goes to the Brigade's one bar.
-## Not grabbed, a thrown body stops on it (§8у.13: and stuns it); it throws bottles with the shooter's clip.
+## Not grabbed, a thrown body stops on it; nothing stuns it (§8у.5), as any boss; it throws bottles with the shooter's clip.
 class_name BrigadeWorker
 extends Enemy
 
@@ -23,20 +23,13 @@ const FOREMAN_BODY := Vector2(2.6, 0.75)
 ## Its body's health: a sink only, never down (the Brigade's bar takes the hits).
 const SINK_HP := 1000000.0
 
-## §8у.5, §8у.13: stunned (by a drum's shot or a thrown one).
-signal stunned
 ## A strong blow pushes it this much of an enemy's push (its chain holds it).
 const PUSH_SHARE := 0.35
 ## §8у.13: its chain holds it - a push stops once a piece of its chain is drawn to this share of its length
 ## (BrigadeChain.TORN_SHARE tears it).
 const HOLD_TUNING: Dictionary[StringName, float] = {&"t2boss/push_stretch": 1.2}
-## §8яд.7: while it can't be stunned (stunned, then t2boss/stun_immune) its red visor is dark grey, lit again as
-## it may be. A drum's shot on it then - a dull clang (`clanged`, the armour's steel: CLANG_SOUND).
-const VISOR_DARK := Color(0.2, 0.21, 0.22)
-## Its visor lit: the enemy's red (Palette.DANGER).
+## Its visor: the enemy's red (Palette.DANGER), always lit.
 const VISOR_LIT := Palette.DANGER
-## §8яд.7: the steel's dull clang of a shot that stuns nothing (the brute's armour's).
-const CLANG_SOUND := &"brute_armor_hit"
 
 ## The middle one of the chain, bigger.
 var foreman: bool = false
@@ -48,9 +41,6 @@ var look_at_way: Vector3 = Vector3.ZERO
 var visor: MeshInstance3D
 ## The foreman's: the House's text on its board (BrigadeBoard).
 var board: BrigadeBoard
-## §8яд.7: the last drum's shot on it came while it couldn't be stunned (the clang).
-var clanged: bool = false
-var _immune_left: float = 0.0
 ## §8у.14: its way round a thing to its place (_aim).
 const ROUND_REPATH_SEC := 0.25
 const ROUND_REPATH_MOVED := 0.5
@@ -125,51 +115,14 @@ func stops_thrown() -> bool:
 	return true
 
 
-## §8яа.8: a knocked body this near beyond the two bodies stuns it.
-const KNOCK_REACH := 0.3
-
-
-## §8у.13: only a drum's shot stuns it this way (Enemy.stun after its strike);
-## a strong blow only pushes it; a thrown one stuns it through the Brigade.
+## §8у.5: nothing stuns it, as any boss: a drum's shot, a thrown or pushed body, a dash, a trophy, a card.
 func stun(_seconds: float) -> void:
-	if _last_kind == HitInfo.KIND_DRUM:
-		take_stun()
-
-
-## Stunned t2boss/stun_sec, then t2boss/stun_immune not; false when it may not be.
-func take_stun() -> bool:
-	if _immune_left > 0.0 or is_stunned() or health == null or health.is_dead():
-		return false
-	super.stun(Brigade.tuned(&"t2boss/stun_sec"))
-	if not is_stunned():
-		return false
-	_immune_left = Brigade.tuned(&"t2boss/stun_sec") + Brigade.tuned(&"t2boss/stun_immune")
-	stunned.emit()
-	return true
-
-
-## §8яд.7: a stun would take now (not stunned, not in its immunity, alive).
-func can_be_stunned() -> bool:
-	return _immune_left <= 0.0 and not is_stunned() and health != null and not health.is_dead()
-
-
-## §8яд.7: a drum's shot on it marks whether it could be stunned as it landed -
-## before the shot's own stun (Enemy.stun comes after its strike).
-func _on_hit_taken(hit: HitInfo) -> void:
-	super._on_hit_taken(hit)
-	clanged = hit != null and hit.kind == HitInfo.KIND_DRUM and not can_be_stunned()
-	if clanged:
-		Events.sfx.emit(CLANG_SOUND, global_position)
+	pass
 
 
 func _physics_process(delta: float) -> void:
 	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
-	_immune_left = maxf(_immune_left - delta, 0.0)
-	# §8яа.8: an enemy knocked into it by the strong strike stuns it.
-	if Enemy.knocked_into(self, body_radius, KNOCK_REACH) != null:
-		take_stun()
 	_hold_on_chain()
-	_light_visor()
 	super._physics_process(delta)
 
 
@@ -188,16 +141,6 @@ func _hold_on_chain() -> void:
 		if chain.span() >= chain.length * most and Flat.of(global_position - other.global_position).dot(push) > 0.0:
 			clear_knockback()
 			return
-
-
-## §8яд.7: red while it may be stunned, dark grey while not.
-func _light_visor() -> void:
-	if visor == null:
-		return
-	var glow := visor.material_override as StandardMaterial3D
-	var colour := VISOR_LIT if can_be_stunned() else VISOR_DARK
-	if glow != null and glow.albedo_color != colour:
-		glow.albedo_color = colour
 
 
 ## §8у.8: down - its death played to its last pose and held there (not dead: the Brigade waits
@@ -226,7 +169,7 @@ func fall_down() -> void:
 ## no model or no clip.
 func play_throw() -> bool:
 	var look := visual.get_node_or_null(^"Look") as CharacterVisual if visual != null else null
-	if look == null or not look.has_model() or is_stunned():
+	if look == null or not look.has_model():
 		return false
 	return look.play_action(THROW_NAME, ShooterLook.THROW_SEC, ShooterLook.ARM_UP, ShooterLook.THROWN_BY)
 
