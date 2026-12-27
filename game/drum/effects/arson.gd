@@ -4,11 +4,17 @@
 ## alone, no oftener than one pool ticks - and one it burnt who leaves it burns on
 ## (`module/arson/afterburn_dps` for `module/arson/afterburn_sec`, in ticks of `mod/arson_tick_sec`). Its fire's numbers:
 ## ModuleDb.PRESET_TUNING. A new room puts its fire out. Its look: throw_look.gd, fire_pool_look.gd, ChamberFx.
+## Its own passives turn it by the words (§8яяг) WIDE - its pools this many times as wide; TWO - a second canister this
+## many metres past the first; FOLLOW - the pool landed last creeps after the hero this fast, m/s; MIRE - those in its
+## pools run at this share of their speed. It says LAID of a pool that lies, OUT of one that burnt out, IN_FIRE each step
+## the hero stands in one.
 extends ModuleEffect
 
 const THROWS := preload("res://drum/throw_flight.gd")
 const POOL_LOOK := preload("res://drum/fire_pool_look.gd")
 const AIM_SHAPE := preload("res://drum/aim_shape.gd")
+const CREEP := preload("res://drum/pool_creep.gd")
+const MIRE_LOOK := preload("res://drum/mire_look.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"mod/canister_flight": 0.5,
 	&"mod/canister_radius": 2.0,
@@ -18,12 +24,23 @@ const TUNING: Dictionary[StringName, float] = {
 const KNOB_TRAITS: Dictionary[StringName, StringName] = {&"mod/canister_radius": Knob.REACH}
 ## What it throws (its landing's kind, ModuleEffect.landed).
 const THROW_KIND := &"canister"
-## Its word for its own passives (Shot.say): the pool lies; its end (Shot.finish) - the pool is out.
-const LAID := &"laid"
 ## Its pool burning (SfxPlayer).
 const BURN_SOUND := &"arson_fire"
 ## The pool fades out over its last this many seconds.
 const FADE_SEC := 0.3
+const LAID := &"laid"
+const WIDE := &"wide"
+const TWO := &"two"
+const FOLLOW := &"follow"
+const MIRE := &"mire"
+const OUT := &"out"
+const IN_FIRE := &"in_fire"
+## A second canister lands this short of a wall on its way, on a floor clear this far round it.
+const WALL_SHORT := 0.4
+## The mire holds this long after its last step: gone as one steps out.
+const MIRE_SEC := 0.1
+## A second canister is this far ahead of the first in its flight.
+const TWO_AHEAD_SEC := 0.05
 ## Ticks and times meet within this.
 const EPSILON := 0.000001
 
@@ -34,6 +51,9 @@ var _afterburn: Dictionary[int, Burn] = {}
 ## His fire's time (advance), and when each body (its instance id) last burnt in a pool.
 var _clock: float = 0.0
 var _burnt_at: Dictionary[int, float] = {}
+## The pool that creeps after the hero (FOLLOW) - the last landed, no other after it - and its way.
+var _creeper: FireZone
+var _creep: CREEP
 
 
 ## A pool of fire: who stands within `radius` of `origin` burns each `tick_sec` while it lives. Its shot strikes.
@@ -55,6 +75,8 @@ class FireZone:
 	var afterburn_dps: float = 0.0
 	var afterburn_sec: float = 0.0
 	var look: POOL_LOOK.Pool
+	## Its tongues over it (their own place in the world).
+	var flames: Node3D
 
 	## True when `point` (world, any height) is in the pool.
 	func covers(point: Vector3) -> bool:
@@ -81,11 +103,28 @@ func _init() -> void:
 
 
 func cast(shot: Shot) -> void:
-	_throws.append(THROWS.Thrown.launch(shot, THROW_KIND, shot.tune(&"mod/canister_flight", TUNING[&"mod/canister_flight"]), false))
+	var first := _throw(shot)
+	if shot.shaped(TWO) > 0.0:
+		var second := _throw(shot)
+		second.to = _second_spot(shot, first.to, shot.shaped(TWO))
+		# Down a step before the first: the last landed, the one that creeps (FOLLOW), is the one at the aim.
+		second.age += TWO_AHEAD_SEC
+
+
+func _throw(shot: Shot) -> THROWS.Thrown:
+	var thrown := THROWS.Thrown.launch(shot, THROW_KIND, shot.tune(&"mod/canister_flight", TUNING[&"mod/canister_flight"]), false)
+	_throws.append(thrown)
+	return thrown
+
+
+## The radius of the pools of `shot` (WIDE on its metres).
+static func radius_of(shot: Shot) -> float:
+	return shot.tune(&"mod/canister_radius", TUNING[&"mod/canister_radius"]) * maxf(shot.shaped(WIDE), 1.0)
 
 
 func advance(delta: float) -> void:
 	_clock += delta
+	_crawl(delta)
 	_advance_zones(delta)
 	_advance_afterburn(delta)
 	for index: int in range(_throws.size() - 1, -1, -1):
@@ -113,7 +152,7 @@ func new_room() -> void:
 func marks() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for thrown: THROWS.Thrown in _throws:
-		thrown.add_mark(out, thrown.shot.tune(&"mod/canister_radius", TUNING[&"mod/canister_radius"]))
+		thrown.add_mark(out, radius_of(thrown.shot))
 	for zone: FireZone in _zones:
 		if is_instance_valid(zone) and zone.radius > 0.0:
 			var fade := clampf((zone.life - zone.age) / FADE_SEC, 0.0, 1.0)
@@ -138,21 +177,90 @@ func _pool(shot: Shot, at: Vector3) -> void:
 	zone.shot = shot
 	zone.laid_at = _clock
 	zone.origin = Shot.flat(at)
-	zone.radius = shot.tune(&"mod/canister_radius", TUNING[&"mod/canister_radius"])
+	zone.radius = radius_of(shot)
 	zone.life = _preset(shot, &"module/arson/sec")
 	zone.tick_sec = maxf(_preset(shot, &"module/arson/tick_sec"), 0.01)
 	zone.tick_damage = _preset(shot, &"module/arson/tick_damage") * shot.scale
 	zone.afterburn_dps = _preset(shot, &"module/arson/afterburn_dps") * shot.scale
 	zone.afterburn_sec = _preset(shot, &"module/arson/afterburn_sec")
 	zone.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	zone.look = POOL_LOOK.Pool.dress(zone, zone.radius)
+	zone.look = POOL_LOOK.Pool.dress(zone, zone.radius, shot.shaped(MIRE) > 0.0)
 	shot.stage.add_child(zone)
 	Events.sfx_loop.emit(BURN_SOUND, zone, true)  # Gone with it.
-	zone.global_transform = Transform3D(Basis.IDENTITY, zone.origin + Vector3(0.0, Shot.TRACES.TRACE_HEIGHT, 0.0))
-	ChamberFx.flames(zone, zone.origin, zone.radius, zone.life)
+	zone.flames = ChamberFx.flames(zone, zone.origin, zone.radius, zone.life)
+	_place(zone, zone.origin)
 	_zones.append(zone)
+	_creeper = zone if shot.shaped(FOLLOW) > 0.0 else null
+	_creep = CREEP.new()
 	shot.say(LAID, zone.origin)
 	_burn_due(zone)
+
+
+## `zone` lies at `at` now, its look with it.
+func _place(zone: FireZone, at: Vector3) -> void:
+	zone.origin = at
+	zone.global_transform = Transform3D(Basis.IDENTITY, at + Vector3(0.0, Shot.TRACES.TRACE_HEIGHT, 0.0))
+	zone.flames.global_position = Vector3(at.x, ChamberFx.FLOOR_Y, at.z)
+
+
+## The pool landed last creeps after the hero (FOLLOW).
+func _crawl(delta: float) -> void:
+	if not is_instance_valid(_creeper) or not _creeper.shot.is_live():
+		return
+	var shot := _creeper.shot
+	var arena := shot.arena()
+	_place(_creeper, _creep.step(_creeper.origin, shot.from(), arena.nav if arena != null else null, shot.shaped(FOLLOW), delta))
+	_creep.scorch(_creeper.get_parent(), _creeper.origin, _creeper.radius)
+
+
+## What its pool does this step beyond the burn: the hero in it told of (IN_FIRE), the enemies in it held back (MIRE).
+func _touch(zone: FireZone) -> void:
+	var shot := zone.shot
+	if shot.is_live() and zone.covers(shot.from()):
+		shot.say(IN_FIRE, zone.origin)
+	var pace := shot.shaped(MIRE)
+	if pace <= 0.0:
+		return
+	for enemy in shot.targets():
+		if zone.covers(enemy.global_position):
+			enemy.slow(MIRE_SEC, pace)
+			if enemy.is_slowed():
+				MIRE_LOOK.on(enemy)
+
+
+## Where the second canister of `shot` lands, `far` m past the first at `first`: along the throw; a wall, a thing or a
+## pit there - to a side of the first; no room anywhere - as far as there is.
+func _second_spot(shot: Shot, first: Vector3, far: float) -> Vector3:
+	var ahead := Shot.flat(first) - shot.from()
+	ahead = ahead.normalized() if ahead.length() > Shot.POINT_BLANK else shot.aim()
+	var side := Vector3(-ahead.z, 0.0, ahead.x)
+	var arena := shot.arena()
+	var best := first
+	for way: Vector3 in [ahead, side, -side]:
+		var spot := _short_of_walls(shot, first, first + way * far)
+		var free := arena == null or arena.layout == null or arena.layout.is_free(Vector2(spot.x, spot.z), WALL_SHORT)
+		if free and spot.distance_to(first) >= far - EPSILON:
+			return spot
+		if free and spot.distance_to(first) > best.distance_to(first):
+			best = spot
+	return best
+
+
+static func _short_of_walls(shot: Shot, from: Vector3, to: Vector3) -> Vector3:
+	var up := Vector3(0.0, Shot.LINE_HEIGHT, 0.0)
+	var hit := shot.hero.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from + up, to + up, Layers.WORLD))
+	if hit.is_empty():
+		return to
+	var at: Vector3 = hit["position"]
+	return from.move_toward(to, maxf(Shot.flat(at - from).length() - WALL_SHORT, 0.0))
+
+
+## The last pool of `shot` is out and no canister of it is in the air: the shot is over.
+func _end_if_last(shot: Shot, at: Vector3) -> void:
+	if _zones.any(func(zone: FireZone) -> bool: return is_instance_valid(zone) and zone.shot == shot):
+		return
+	if not _throws.any(func(thrown: THROWS.Thrown) -> bool: return thrown.shot == shot):
+		shot.finish(at)
 
 
 func _advance_zones(delta: float) -> void:
@@ -162,12 +270,14 @@ func _advance_zones(delta: float) -> void:
 			_zones.remove_at(i)
 			continue
 		zone.age += delta
+		_touch(zone)
 		_burn_due(zone)
 		var left := zone.life - zone.age
 		if left <= EPSILON:
 			_zones.remove_at(i)
 			zone.queue_free()
-			zone.shot.finish(zone.origin)
+			zone.shot.say(OUT, zone.origin)
+			_end_if_last(zone.shot, zone.origin)
 		elif left < FADE_SEC:
 			zone.look.fade(left, FADE_SEC)
 
