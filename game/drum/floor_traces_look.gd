@@ -13,6 +13,8 @@ const BOLT_WIDTH := 0.14
 const SELF_RING_RADIUS := 1.1
 const SECTOR_SEGMENTS := 12
 const TRACE_ALPHA := 0.75
+## A ring is at its last size this many times sooner than it is gone.
+const GROW_PACE := 2.5
 ## Closer than this a lane has no direction of its own (Shot.POINT_BLANK).
 const POINT_BLANK := 0.05
 
@@ -23,6 +25,8 @@ class Trace:
 
 	## Rings start at this share of their size and open up; 1 keeps the size.
 	var grow_from: float = 1.0
+	## The share of their size they come to: under grow_from they close in.
+	var grow_to: float = 1.0
 	## The scale at full size (a ring is a flattened torus).
 	var base_scale: Vector3 = Vector3.ONE
 	var _life: float = 0.0
@@ -51,8 +55,8 @@ class Trace:
 			return true
 		var done := 1.0 - _left / _life
 		_material.albedo_color.a = _alpha * (1.0 - done)
-		if grow_from < 1.0:
-			var size := lerpf(grow_from, 1.0, minf(done * 2.5, 1.0))
+		if not is_equal_approx(grow_from, grow_to):
+			var size := lerpf(grow_from, grow_to, minf(done * GROW_PACE, 1.0))
 			scale = base_scale * Vector3(size, 1.0, size)
 		return false
 
@@ -97,7 +101,7 @@ func keep(trace: Trace) -> void:
 
 
 ## A ring on the floor; `grow_from` below 1 makes it open up from that share.
-func ring(centre: Vector3, radius: float, color: Color, seconds: float, grow_from: float) -> void:
+func ring(centre: Vector3, radius: float, color: Color, seconds: float, grow_from: float) -> Trace:
 	var torus := TorusMesh.new()
 	torus.outer_radius = maxf(radius, RING_WIDTH)
 	torus.inner_radius = maxf(radius - RING_WIDTH, 0.01)
@@ -108,6 +112,7 @@ func ring(centre: Vector3, radius: float, color: Color, seconds: float, grow_fro
 	trace.base_scale = Vector3(1.0, 0.1, 1.0)
 	trace.grow_from = grow_from
 	trace.scale = trace.base_scale * Vector3(grow_from, 1.0, grow_from)
+	return trace
 
 
 ## The mark of a module that acts on the hero himself, round `centre` (flat): in his teal, whatever the module.
