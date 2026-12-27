@@ -98,6 +98,8 @@ var _dash_pressed_at: float = -INF
 ## The physics frame the tree unpaused on: the press that shut a screen is no dash (§8э.1).
 var _unpaused_at: int = -1
 var _dashing: bool = false
+## A dash's start was told (Events.player_dashed), its end not yet: each start has one end, whatever ends the dash.
+var _dash_told: bool = false
 var _dash_time_left: float = 0.0
 var _dash_direction: Vector3 = Vector3.FORWARD
 var _dash_charges: int = 1
@@ -344,12 +346,15 @@ func _leave_step(delta: float) -> void:
 	velocity = way_out.velocity(global_position, pace, delta)
 	move_and_slide()
 	if not _dashing:
+		# A flight that counted as a dash ends at the door.
+		flying_as_dash = false
+		_tell_dash_end()
 		return
 	_dash_time_left -= delta
 	if _dash_time_left <= 0.00001:
 		_finish_dash_state()
 		_dash_ended_at = _clock
-		Events.player_dash_ended.emit()
+		_tell_dash_end()
 
 
 ## Faster than the walk: a push (rules §2.13), not his own steps.
@@ -417,7 +422,7 @@ func _fall(arena: Arena) -> void:
 
 
 func is_dashing() -> bool:
-	return _dashing
+	return _dashing or flying_as_dash
 
 
 ## Seconds a dash lasts now (`player/dash_duration`): the look's vanish follows it.
@@ -556,6 +561,10 @@ func stand() -> void:
 
 func teleport(to: Vector3) -> void:
 	way_out.stop()
+	_finish_dash_state()
+	_finish_launch_state()
+	# Its end is told where he was: a strip of it is laid there.
+	_tell_dash_end()
 	global_position = Vector3(to.x, FLOOR_Y, to.z)
 	# Out of the chair at once (§8н.8): his look over his body again.
 	if _seated:
@@ -563,8 +572,6 @@ func teleport(to: Vector3) -> void:
 		if _look != null:
 			_look.end_action()
 			_look.position = Vector3.ZERO
-	_finish_dash_state()
-	_finish_launch_state()
 	_launch_invuln_ending = false
 	_launch_invulnerable = false
 	_dash_invuln_ending = false
@@ -681,7 +688,21 @@ func _start_dash(input_direction: Vector3) -> void:
 	_dash_invulnerable = true
 	_dash_invuln_ending = false
 	_refresh_invulnerability()
+	_tell_dash()
+
+
+## A dash of his, or a flight that counts as one, has begun.
+func _tell_dash() -> void:
+	_dash_told = true
 	Events.player_dashed.emit()
+
+
+## The one told of is over, however it ended: run out, cut by a flight, put elsewhere (teleport). Once a start.
+func _tell_dash_end() -> void:
+	if not _dash_told:
+		return
+	_dash_told = false
+	Events.player_dash_ended.emit()
 
 
 func _dash_step(delta: float) -> void:
@@ -701,7 +722,7 @@ func _end_dash() -> void:
 	# Leave the dash at run speed: holding the direction keeps running without a hitch.
 	velocity = _dash_direction * _tuned(&"player/speed")
 	_body_part.step_out(_dash_direction)
-	Events.player_dash_ended.emit()
+	_tell_dash_end()
 
 
 ## Starts a dash along `direction` (flat) now, as a press with that walk would
@@ -733,13 +754,16 @@ func _finish_dash_state() -> void:
 ## A flight of `distance` metres in `duration` seconds along `direction` that the
 ## player does not steer and nothing hurts (a module carries him, §8б, §8яб). The body passes through enemies
 ## and stops at `world` and at the `rail` of the shaft; after it the player stands.
-## `over_pits` (the ram: a dash along the aim, §2.13's [РЕШЕНИЕ]): it
+## Flight.OVER_PITS (the ram: a dash along the aim, §2.13's [РЕШЕНИЕ]): it
 ## passes the rail as a dash - ended over a pit he falls, past it he was carried.
-func launch(direction: Vector3, distance: float, duration: float, over_pits: bool = false) -> void:
+## Flight.AS_DASH (§8яъ): told as a dash from here to its end. A dash it cuts short has ended. Held, he does not fly.
+func launch(direction: Vector3, distance: float, duration: float, flight: Flight = Flight.PLAIN) -> void:
 	var along := _flat(direction)
-	if health.is_dead() or along.length() < 0.001 or distance <= 0.0 or duration <= 0.0:
+	if health.is_dead() or _held_by != null or along.length() < 0.001 or distance <= 0.0 or duration <= 0.0:
 		return
 	_finish_dash_state()
+	flying_as_dash = false
+	_tell_dash_end()
 	_dash_invuln_ending = false
 	_dash_invulnerable = false
 	_dash_pressed_at = -INF
@@ -750,8 +774,11 @@ func launch(direction: Vector3, distance: float, duration: float, over_pits: boo
 	_launch_invulnerable = true
 	_launch_invuln_ending = false
 	collision_layer = 0
-	collision_mask = Layers.WORLD | Layers.EDGE | (0 if over_pits else Layers.RAIL)
+	collision_mask = Layers.WORLD | Layers.EDGE | (0 if flight == Flight.OVER_PITS else Layers.RAIL)
 	_refresh_invulnerability()
+	if flight == Flight.AS_DASH:
+		flying_as_dash = true
+		_tell_dash()
 
 
 func is_launching() -> bool:
@@ -781,8 +808,13 @@ func _launch_step(delta: float) -> void:
 	move_and_slide()
 	_launch_left = maxf(_launch_left - step, 0.0)
 	if _launch_left <= 0.00001:
+		var as_dash := flying_as_dash
 		_finish_launch_state()
 		_launch_invuln_ending = _launch_invulnerable
+		if as_dash:
+			_dash_ended_at = _clock
+			_body_part.step_out(_launch_direction)
+			_tell_dash_end()
 
 
 func _lunge_step(delta: float) -> void:
@@ -800,6 +832,7 @@ func _finish_launch_state() -> void:
 	if not _launching:
 		return
 	_launching = false
+	flying_as_dash = false
 	_launch_left = 0.0
 	collision_layer = _body_layer
 	collision_mask = _body_mask

@@ -19,7 +19,7 @@ const SYNTH_PULL_SEC := 1.5
 const SYNTH_DAMAGE := 60.0
 const THROW_REACH := 10.0
 const WET := 1.0 / 0.67
-const SETUP_SHARE := 0.5
+const SETUP_SHARE := 0.75
 const BASE := 6.0
 const FUSED := "res://enemies/fused.tscn"
 const CREEP := "res://enemies/creep.tscn"
@@ -239,8 +239,8 @@ func test_the_wet_floor_lengthens_a_push_half_as_far_again() -> bool:
 	return true
 
 
-## (i) 7a: in the loop, the wave's shot - the recharge 6 s; «Помеха» (a setup chamber) - 3 s.
-func test_a_setup_chamber_halves_the_recharge() -> bool:
+## (i) 7a: in the loop, the wave's shot - the whole recharge; «Помеха» (a setup chamber) - SETUP_SHARE of it.
+func test_a_setup_chamber_shortens_the_recharge() -> bool:
 	await _setup(23104, LOOP)
 	var _bag := await _enemy(&"creep", _centre + Vector3(1.5, 0.0, 0.0))
 	drum.install(1, &"stun")

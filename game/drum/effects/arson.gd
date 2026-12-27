@@ -1,6 +1,7 @@
 ## «Керогаз» (rules §8яб.4, §3а): a canister thrown at the aim point (throw_flight.gd), in the air
 ## `mod/canister_flight` s; down it bursts into a pool of fire `mod/canister_radius` m round its landing that burns who
-## stands in it every `module/arson/tick_sec` while `module/arson/sec` lasts, and one it burnt who leaves it burns on
+## stands in it every `module/arson/tick_sec` while `module/arson/sec` lasts - in several at once from the strongest
+## alone, no oftener than one pool ticks - and one it burnt who leaves it burns on
 ## (`module/arson/afterburn_dps` for `module/arson/afterburn_sec`, in ticks of `mod/arson_tick_sec`). Its fire's numbers:
 ## ModuleDb.PRESET_TUNING. A new room puts its fire out. Its look: throw_look.gd, fire_pool_look.gd, ChamberFx.
 extends ModuleEffect
@@ -30,6 +31,9 @@ const EPSILON := 0.000001
 var _throws: Array[THROWS.Thrown] = []
 var _zones: Array[FireZone] = []
 var _afterburn: Dictionary[int, Burn] = {}
+## His fire's time (advance), and when each body (its instance id) last burnt in a pool.
+var _clock: float = 0.0
+var _burnt_at: Dictionary[int, float] = {}
 
 
 ## A pool of fire: who stands within `radius` of `origin` burns each `tick_sec` while it lives. Its shot strikes.
@@ -41,6 +45,8 @@ class FireZone:
 	var radius: float = 0.0
 	var life: float = 0.0
 	var tick_sec: float = 0.0
+	## When it was laid, by the effect's clock.
+	var laid_at: float = 0.0
 	var age: float = 0.0
 	var next_tick_at: float = 0.0
 	var ticks: int = 0
@@ -53,6 +59,10 @@ class FireZone:
 	## True when `point` (world, any height) is in the pool.
 	func covers(point: Vector3) -> bool:
 		return Vector3(point.x - origin.x, 0.0, point.z - origin.z).length() <= radius
+
+	## Its burn a second.
+	func heat() -> float:
+		return tick_damage / tick_sec
 
 
 ## One burning on after the fire: held as a Variant (it may be freed since; a typed variable must not take it).
@@ -75,6 +85,7 @@ func cast(shot: Shot) -> void:
 
 
 func advance(delta: float) -> void:
+	_clock += delta
 	_advance_zones(delta)
 	_advance_afterburn(delta)
 	for index: int in range(_throws.size() - 1, -1, -1):
@@ -95,6 +106,7 @@ func new_room() -> void:
 		if is_instance_valid(zone):
 			zone.queue_free()
 	_zones.clear()
+	_burnt_at.clear()
 
 
 ## Each canister in the air its pool's circle at its landing with the hero's point; each pool burning its rim.
@@ -124,6 +136,7 @@ func _pool(shot: Shot, at: Vector3) -> void:
 	var zone := FireZone.new()
 	zone.name = "FirePool"
 	zone.shot = shot
+	zone.laid_at = _clock
 	zone.origin = Shot.flat(at)
 	zone.radius = shot.tune(&"mod/canister_radius", TUNING[&"mod/canister_radius"])
 	zone.life = _preset(shot, &"module/arson/sec")
@@ -160,15 +173,20 @@ func _advance_zones(delta: float) -> void:
 
 
 ## Every tick that has come due by the zone's age: at 0 (the pool laid), then every `tick_sec` while the zone lives;
-## each the same burn (§3а: its tick_damage has the shot's scale once).
+## each the same burn (§3а: its tick_damage has the shot's scale once). A body in several pools burns from one of them.
 func _burn_due(zone: FireZone) -> void:
 	var shot := zone.shot
 	while zone.next_tick_at <= zone.age + EPSILON and zone.next_tick_at < zone.life - EPSILON:
+		var at := zone.laid_at + zone.next_tick_at
 		zone.next_tick_at += zone.tick_sec
 		zone.ticks += 1
 		for enemy: Actor in shot.targets():
-			if not zone.covers(enemy.global_position):
+			if _pool_burning(enemy) != zone:
 				continue
+			# Passed from one pool to another, it still burns no oftener than one ticks.
+			if at < _burnt_at.get(enemy.get_instance_id(), -INF) + zone.tick_sec - EPSILON:
+				continue
+			_burnt_at[enemy.get_instance_id()] = at
 			_burn(shot, enemy, zone.tick_damage)
 			if zone.afterburn_sec > 0.0 and not HouseGuard.against(enemy, shot.id):
 				var burn := Burn.new()
@@ -177,6 +195,15 @@ func _burn_due(zone: FireZone) -> void:
 				burn.left = zone.afterburn_sec
 				burn.dps = zone.afterburn_dps
 				_afterburn[enemy.get_instance_id()] = burn
+
+
+## The pool `enemy` burns in: the hottest of those it stands in, the first laid of equals; null out of every one.
+func _pool_burning(enemy: Actor) -> FireZone:
+	var out: FireZone = null
+	for zone: FireZone in _zones:
+		if is_instance_valid(zone) and zone.covers(enemy.global_position) and (out == null or zone.heat() > out.heat() + EPSILON):
+			out = zone
+	return out
 
 
 ## Burning on after the fire (rules §3а): out of every pool, `dps` in ticks of `mod/arson_tick_sec` until the time
@@ -189,12 +216,7 @@ func _advance_afterburn(delta: float) -> void:
 			_afterburn.erase(key)
 			continue
 		var enemy := held as Actor
-		var in_fire := false
-		for zone: FireZone in _zones:
-			if is_instance_valid(zone) and zone.covers(enemy.global_position):
-				in_fire = true
-				break
-		if in_fire:
+		if _pool_burning(enemy) != null:
 			continue
 		var tick := maxf(burn.shot.tune(&"mod/arson_tick_sec", TUNING[&"mod/arson_tick_sec"]), 0.01)
 		burn.acc += minf(delta, burn.left)

@@ -331,10 +331,10 @@ func _clear_lies() -> void:
 		zone.queue_free()
 
 
-## The run's log: a dash out of a false zone.
+## The run's log: a dash out of a false zone (his own, no chamber's flight).
 func _on_dashed() -> void:
-	var hero := get_tree().get_first_node_in_group(Groups.PLAYER) as Node3D if is_inside_tree() else null
-	if hero == null:
+	var hero := get_tree().get_first_node_in_group(Groups.PLAYER) as Hero if is_inside_tree() else null
+	if hero == null or hero.flying_as_dash:
 		return
 	for zone in get_tree().get_nodes_in_group(Groups.LIE_ZONES):
 		if not zone.is_queued_for_deletion() and zone is LIE_ZONE and (zone as LIE_ZONE).covers(hero.global_position):

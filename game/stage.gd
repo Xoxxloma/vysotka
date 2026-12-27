@@ -50,6 +50,11 @@ static func add_drum(parent: Node, player: Hero, run_of: Callable = Callable()) 
 	rig.effects.name = "ModuleEffects"
 	parent.add_child(rig.effects)
 	rig.effects.setup(rig.drum, player, run_of)
+	# Rules §8яъ: a shot that would go nowhere is asked of its effect.
+	var effects := rig.effects
+	rig.drum.blocked = func(id: StringName) -> bool:
+		var effect := effects.effect_of(id) if is_instance_valid(effects) else null
+		return effect != null and effect.is_blocked()
 	# Rules §8б.11: the passive augments of the rewards' drum.
 	rig.augments = Augments.new()
 	rig.augments.name = "Augments"

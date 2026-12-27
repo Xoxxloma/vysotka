@@ -130,7 +130,7 @@ func test_the_hook_pulls_the_first_on_its_line() -> bool:
 	var off := Vector2(first.global_position.x, first.global_position.z).length()
 	check(off <= 1.5 + 0.35, "§8яу.32 pulled to 1.5 m before him: %.2f m" % off)
 	check(first.is_stunned(), "§8яу.32 stunned there")
-	check_near(_lost(by_him), 15.0, "§8яу.32 one within 2 m of where it came: 15")
+	check_near(_lost(by_him), 40.0, "§8яу.32 one within 2 m of where it came: 40")
 	await seconds(1.0)
 	check(first.is_stunned(), "still stunned at ~1.4 s")
 	return true
@@ -153,4 +153,58 @@ func test_a_wall_stops_the_hook_and_the_fused_stays() -> bool:
 	await seconds(0.4)
 	check_near(_lost(fused), 30.0, "§8яу.32 the fused takes the hook's 30")
 	check(fused.global_position.distance_to(from) < 0.3, "§8яу.32 and is not pulled")
+	return true
+
+
+## The hero's dashes told while a hook works on one no pull moves at `at`, if he was hurt on his way (1), and how far
+## from it he came: (dashes, hurt, metres).
+func _hook_the_fused(at: Vector3) -> Vector3:
+	var told: Array[int] = []
+	var hurt := 0.0
+	var on_dash := func() -> void: told.append(1)
+	Events.player_dashed.connect(on_dash)
+	_effects.cast(&"harpoon")
+	for frame in 60:
+		await physics_frames(1)
+		if _player.is_launching() and _player.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_AREA)):
+			hurt = 1.0
+	Events.player_dashed.disconnect(on_dash)
+	return Vector3(told.size(), hurt, Vector2(at.x - _player.global_position.x, at.z - _player.global_position.z).length())
+
+
+func test_to_one_no_pull_moves_the_hero_is_drawn() -> bool:
+	_stage()
+	var at := Vector3(0.0, 0.0, -9.0)
+	var fused := _enemy(at, FUSED_SCENE)
+	await physics_frames(2)
+	var got := await _hook_the_fused(at)
+	check_near(_lost(fused), 30.0, "§8яу.32 the hook's 30")
+	check(fused.global_position.distance_to(at) < 0.3, "it stands")
+	check_near(got.x, 1.0, "§8яу.32 his flight counts as a dash")
+	check_near(got.y, 0.0, "§8яу.32 nothing hurts him on the way")
+	var touching := fused.body_radius + Player.BODY_RADIUS
+	check(got.z >= touching - 0.05 and got.z <= touching + 0.6, "§8яу.32 he stops at its body: %.2f m of %.2f" % [got.z, touching])
+	# From right by it there is nowhere to fly.
+	got = await _hook_the_fused(at)
+	check_near(got.x, 0.0, "by its side already: no flight")
+	return true
+
+
+func test_the_hook_draws_him_over_no_pit() -> bool:
+	_stage()
+	var layout := RoomLayout.new()
+	layout.id = &"reach50_pit"
+	layout.size = Vector2(30.0, 30.0)
+	layout.drops = [Rect2(-3.0, -6.0, 6.0, 2.0)] as Array[Rect2]
+	var arena := Arena.new()
+	arena.layout = layout
+	add_node(arena)
+	var at := Vector3(0.0, 0.0, -10.0)
+	_enemy(at, FUSED_SCENE)
+	await physics_frames(3)
+	var hp := _player.health.hp
+	var got := await _hook_the_fused(at)
+	check_near(got.x, 1.0, "control: he flew")
+	check(_player.global_position.z > -4.0 and not arena.over_pit(_player.global_position), "§8яу.32 short of the pit on the way: %s" % _player.global_position)
+	check_near(_player.health.hp, hp, "and he did not fall")
 	return true

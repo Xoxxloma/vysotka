@@ -1,8 +1,8 @@
 extends TestCase
 ## «Керогаз» (rules §3а, §8яб.4): its pool burns who stands in it every `module/arson/tick_sec` from the moment it
 ## lands, each tick the shot's tick damage times the shot's scale (a level's, an overclock's) once - the tick it is
-## laid with no harder than the ones after. The real player at the origin, his effects, training dummies, on the
-## game's defaults.
+## laid with no harder than the ones after; in several pools at once a body burns from one. The real
+## player at the origin, his effects, training dummies, on the game's defaults.
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const DUMMY_SCENE := preload("res://enemies/dummy.tscn")
@@ -78,5 +78,70 @@ func test_the_pool_s_first_tick_takes_the_shot_s_scale_once_as_the_ticks_after()
 		check(plain[0] > 0.0, "control: a burn takes health: %.3f" % plain[0])
 		check_near(scaled[0], scaled[1], "§3а the tick the pool is laid with is no harder than the next: %.3f vs %.3f" % [scaled[0], scaled[1]], 0.001)
 		check_near(scaled[0], plain[0] * SCALE, "§3а its tick ×1.5 once (×1.5 of a plain one's %.3f), not ×2.25: %.3f" % [plain[0], scaled[0]], 0.001)
+	_finish()
+	return true
+
+
+## What the fire took off a dummy in `sec` seconds after `count` canisters landed on it, thrown `apart` frames apart,
+## and after it was put out of the pools `out_sec` seconds more.
+func _burnt(count: int, apart: int, sec: float, out_sec: float) -> Array[float]:
+	var dummy := DUMMY_SCENE.instantiate() as Dummy
+	dummy.respawn = false
+	dummy.position = _effects.throw_point()
+	add_node(dummy)
+	dummy.health.max_hp = 100000.0
+	dummy.health.reset()
+	_watched = dummy
+	_burns = []
+	await physics_frames(2)
+	for index in count:
+		_effects.cast(&"arson")
+		await physics_frames(apart)
+	while _burns.is_empty():
+		await physics_frames(1)
+	_burns = []
+	await seconds(sec)
+	var inside: float = _burns.reduce(func(total: float, one: float) -> float: return total + one, 0.0)
+	_burns = []
+	dummy.global_position += Vector3(6.0, 0.0, 0.0)
+	await seconds(out_sec)
+	var after: float = _burns.reduce(func(total: float, one: float) -> float: return total + one, 0.0)
+	_effects.reset_history()
+	_watched = null
+	dummy.queue_free()
+	await physics_frames(2)
+	return [inside, after]
+
+
+func test_a_body_in_three_pools_burns_from_one() -> bool:
+	_stage()
+	var one := await _burnt(1, 1, 2.0, 3.5)
+	check(one[0] > 0.0 and one[1] > 0.0, "control: one pool burns it, and it burns on out of it: %s" % [one])
+	var three := await _burnt(3, 7, 2.0, 3.5)
+	var tick := Tuning.f(&"module/arson/tick_damage", 0.0)
+	check_near(three[0], one[0], "§8яб.4 three pools take what one does", tick + 0.001)
+	check_near(three[1], one[1], "§3а and out of them it burns on once", tick + 0.001)
+	_finish()
+	return true
+
+
+func test_of_two_pools_the_stronger_burns() -> bool:
+	_stage()
+	_effects.next_scale = 1.0
+	var dummy := DUMMY_SCENE.instantiate() as Dummy
+	dummy.respawn = false
+	dummy.position = _effects.throw_point()
+	add_node(dummy)
+	dummy.health.max_hp = 100000.0
+	dummy.health.reset()
+	_watched = dummy
+	await physics_frames(2)
+	_effects.cast(&"arson")
+	await seconds(1.0)
+	var plain := _burns[-1]
+	_effects.next_scale = SCALE
+	_effects.cast(&"arson")
+	await seconds(1.0)
+	check_near(_burns[-1], plain * SCALE, "§8яб.4 in a plain pool and a stronger one it burns from the stronger", 0.001)
 	_finish()
 	return true

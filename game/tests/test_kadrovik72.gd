@@ -151,8 +151,18 @@ func test_windows_open_by_their_conditions() -> bool:
 	return true
 
 
-## «Подпишите здесь»: a dash out of the pull - no window.
+## «Подпишите здесь»: a dash out of the pull - no window; a chamber's flight that counts as one breaks it too.
 func test_a_dash_out_of_the_pull_gives_no_window() -> bool:
+	return await _out_of_the_pull(func() -> bool: return _player.dash_toward(Vector3.BACK))
+
+
+func test_a_chambers_flight_out_of_the_pull_gives_no_window() -> bool:
+	return await _out_of_the_pull(func() -> bool:
+		_player.launch(Vector3.BACK, 3.0, 0.2, Hero.Flight.AS_DASH)
+		return _player.is_launching())
+
+
+func _out_of_the_pull(leave: Callable) -> bool:
 	_quick()
 	_knob(&"kadr/sign_sec", 2.0)
 	_knob(&"kadr/sign_speed", 1.0)
@@ -160,7 +170,8 @@ func test_a_dash_out_of_the_pull_gives_no_window() -> bool:
 	var moves: RefCounted = kadr.moves
 	check(await _until(func() -> bool: return int(moves.get(&"sign_stage")) == 2, 20.0), "the pull began")
 	_player.control_enabled = true
-	check(_player.dash_toward(Vector3.BACK), "control: the hero dashed")
+	var off: bool = leave.call()
+	check(off, "control: the hero off")
 	check(await _until(func() -> bool: return int(moves.get(&"sign_stage")) == 0, 2.0), "the pull over")
 	check(bool(moves.get(&"escaped")), "broke free")
 	check(not kadr.windows.any(func(w: Dictionary) -> bool: return w["kind"] == Kadrovik.SIGN), "no window of the sign")

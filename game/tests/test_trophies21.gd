@@ -502,15 +502,16 @@ func test_counter_plan_no_top_a_shot_spends_a_hundred_two_free_shots_at_240() ->
 	await physics_frames(2)
 	# The wave sits in chamber 1: the drum turned back to it and fired.
 	var shots: Array[float] = []
+	var gap := Tuning.f(&"drum/shot_gap", 0.0)
 	for shot in 3:
 		near.health.reset()
 		_controller.drum.hammer = 0
-		if shot == 0:
-			_controller.advance(_controller.cooldown_left() + 0.01)
+		# The first one's own recharge; a plan's shot leaves the gap between two shots alone.
+		_controller.advance(_controller.cooldown_left() + 0.01 if shot == 0 else gap)
 		check(_controller.fire(), "control: the wave fired (shot %d) - no cooldown in its way" % (shot + 1))
 		shots.append(1000.0 - near.health.hp)
 		if shot < 2:
-			check_near(_controller.cooldown_left(), 0.0, "§8яф.13 a plan's shot: no cooldown (shot %d)" % (shot + 1))
+			check_near(_controller.cooldown_left(), gap, "§8яф.13 a plan's shot: no cooldown but the gap (shot %d)" % (shot + 1))
 			check_near(_trophies.plan(), 140.0 - 100.0 * shot, "§8яф.13 a shot takes 100 off the plan, the rest kept")
 	check(shots[2] > 0.0, "control: the wave hit")
 	check_near(shots[0], shots[2] * 2.0, "§8яф.13 the first plan's shot twice as strong", 0.01)

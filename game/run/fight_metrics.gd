@@ -360,10 +360,10 @@ func _on_player_crit(_enemy: Actor, _hit: HitInfo) -> void:
 		_room["crits"] = int(_room["crits"]) + 1
 
 
-## §8яф.17: while he dashes, each enemy his body touches - once a dash - is one
+## §8яф.17: while he dashes (his own dash, no chamber's flight), each enemy his body touches - once a dash - is one
 ## passed through.
 func _count_dash_through(enemies: Array[Enemy]) -> void:
-	if not is_instance_valid(_player) or not _player.is_dashing():
+	if not is_instance_valid(_player) or not _player.is_dashing() or _player.flying_as_dash:
 		_dash_passed.clear()
 		return
 	var reach := Tuning.f(&"trophy/coupling/reach", Trophies.TUNING[&"trophy/coupling/reach"])
@@ -449,6 +449,8 @@ func _on_swung() -> void:
 
 
 func _on_dashed() -> void:
+	if is_instance_valid(_player) and _player.flying_as_dash:
+		return
 	_act("dash")
 	_dash_passed.clear()
 

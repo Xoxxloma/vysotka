@@ -64,7 +64,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"module/rail/width_l2": 1.4,
 	&"module/rail/width_l3": 1.6,
 	# «Гарпун»: the blow by the hero; level 3 the first two on the line hooked
-	&"module/harpoon/splash_l2": 20.0,
+	&"module/harpoon/splash_l2": 50.0,
 	&"module/harpoon/hooks_l3": 2.0,
 	# --- the passive ones: «Кинетик»
 	&"aug/kinetic/radius_l2": 3.0,

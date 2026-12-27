@@ -200,6 +200,8 @@ func test_the_loop_s_recharge_times_the_scale() -> bool:
 	check_near(loop.cooldown_left(), COOLDOWN * 0.75, "33.8 the loop's recharge 6 × 0.75 = 4.5 s", 0.001)
 	# Live: the knob turned in F1 counts from the next recharge.
 	Tuning.set_value(SCALE, 0.5)
+	# Past the gap between two shots (§8в.5) the fists charge it at once.
+	loop.advance(Tuning.f(&"drum/shot_gap", 0.0))
 	loop.cut_cooldown(100.0)
 	check(loop.cooldown_left() <= 0.0, "control: charged again by the fists")
 	loop.loop_shot()

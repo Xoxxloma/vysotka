@@ -1,0 +1,291 @@
+## Rules §8яъ: a chamber that carries the hero («Стриж») counts as his dash - every card and trophy of a dash answers
+## the flight with its own numbers, no charge of the dash is spent; the shot with less than module/flight_least of way
+## before him is refused, its charge kept; each start of a dash told has one end, a dash cut by the flight too.
+extends TestCase
+
+const FIGHT := preload("res://tests/stubs/fight_room.gd")
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+const CREEP_SCENE := preload("res://enemies/creep.tscn")
+const DASH_UPS := preload("res://run/dash_upgrades.gd")
+const PSYCH := preload("res://run/psych_effects.gd")
+const STYLE_EFFECTS := preload("res://run/style_effects.gd")
+const SOURCE := &"test_chamber_flight"
+const HP := 100000.0
+const START := Vector3(-8.0, 0.0, 0.0)
+const AHEAD := Vector3.RIGHT
+## Longer than the flight of module/lunge/lane at its speed.
+const FLIGHT_SEC := 0.5
+
+var _room: FIGHT
+var _hero: Player
+var _rig: Stage.DrumRig
+var _holder: Node
+var _run := RunState.new()
+var _dashes: int = 0
+var _ends: int = 0
+var _denied: int = 0
+## The drum's and the cards' blows as the bus tells them: [enemy, hit].
+var _hits: Array[Array] = []
+
+
+## The cards' and the modules' numbers at the game's own stage of the opening: every level and crossing open.
+func pinned() -> Dictionary:
+	return {&"meta/unlock_stage": 4.0}
+
+
+func cleanup() -> void:
+	super()
+	Upgrades.clear()
+	Tuning.remove_modifiers(SOURCE)
+	for row: Array in _heard():
+		if (row[0] as Signal).is_connected(row[1] as Callable):
+			(row[0] as Signal).disconnect(row[1] as Callable)
+	if _room != null:
+		_room.close()
+		_room = null
+
+
+func _heard() -> Array[Array]:
+	return [[Events.player_dashed, _on_dashed], [Events.player_dash_ended, _on_ended],
+		[Events.drum_denied, _on_denied], [Events.enemy_hit, _on_hit]]
+
+
+func _on_dashed() -> void:
+	_dashes += 1
+
+
+func _on_ended() -> void:
+	_ends += 1
+
+
+func _on_denied() -> void:
+	_denied += 1
+
+
+func _on_hit(enemy: Actor, hit: HitInfo) -> void:
+	_hits.append([enemy, hit])
+
+
+## The hero at START of a wide room (its `drops`), aiming along AHEAD, «Стриж» under the hammer and `ids` after it.
+func _stage(ids: Array[StringName] = [], drops: Array[Rect2] = [], first: StringName = &"lunge") -> void:
+	var layout := RoomLayout.new()
+	layout.id = &"chamber_flight"
+	layout.size = Vector2(40.0, 24.0)
+	layout.drops = drops
+	_room = FIGHT.new(self, START, Vector2.ZERO, layout)
+	_hero = _room.hero
+	_hero.control_enabled = true
+	_hero.set_aim_override(AHEAD)
+	_holder = Node.new()
+	add_node(_holder)
+	_run = RunState.new()
+	_rig = Stage.add_drum(_holder, _hero, func() -> RunState: return _run)
+	var layout_ids: Array[StringName] = [first]
+	LoopDrum.start(_rig.drum, 5, layout_ids + ids)
+	_dashes = 0
+	_ends = 0
+	_denied = 0
+	_hits = []
+	for row: Array in _heard():
+		(row[0] as Signal).connect(row[1] as Callable)
+
+
+func _take(taken: Dictionary) -> void:
+	_run.upgrades.assign(taken)
+	Upgrades.apply(taken)
+
+
+## One that stands where it is put and never dies.
+func _still(at: Vector3) -> Enemy:
+	var enemy := CREEP_SCENE.instantiate() as Enemy
+	enemy.setup(null, null)
+	enemy.position = at
+	add_node(enemy)
+	enemy.health.max_hp = HP
+	enemy.health.reset()
+	enemy.set_physics_process(false)
+	return enemy
+
+
+func _wound_up(at: Vector3) -> Enemy:
+	var enemy := _still(at)
+	var mark := Telegraph.new()
+	enemy.add_child(mark)
+	mark.visible = true
+	return enemy
+
+
+## The blows tagged `tag` that `enemy` took.
+func _took(enemy: Enemy, tag: StringName) -> Array[HitInfo]:
+	var out: Array[HitInfo] = []
+	for row in _hits:
+		var hit := row[1] as HitInfo
+		if row[0] == enemy and hit.tag == tag:
+			out.append(hit)
+	return out
+
+
+## F, then till the flight is over.
+func _fly() -> void:
+	check(_rig.drum.fire(), "control: «Стриж» goes off")
+	await seconds(FLIGHT_SEC)
+
+
+func test_a_flight_is_told_as_one_dash_and_spends_no_charge() -> bool:
+	_stage()
+	await physics_frames(2)
+	var charges := _hero.get_dash_charges()
+	check(_rig.drum.fire(), "control: F")
+	await physics_frames(2)
+	check(_hero.is_launching() and _hero.is_dashing(), "§8яъ in flight he is in a dash for all that asks")
+	check(_hero.flying_as_dash, "and it is told from a dash of his own")
+	check(not _hero.is_dash_invulnerable(), "«Росчерк» asks for his own dash: the flight is none")
+	check(_hero.health.invulnerable, "nothing hurts him in it")
+	check(not _hero.seize(_still(Vector3(0.0, 0.0, 8.0)), 1.0), "no grab takes him")
+	check_eq([_dashes, _ends], [1, 0], "its start told once, no end yet")
+	await seconds(FLIGHT_SEC)
+	check_eq([_dashes, _ends], [1, 1], "one start, one end")
+	check(not _hero.is_dashing() and _hero.time_since_dash_end() < FLIGHT_SEC, "over: his last dash ended just now")
+	check_eq(_hero.get_dash_charges(), charges, "§8яъ no charge of the dash spent")
+	return true
+
+
+func test_a_longer_dash_makes_no_longer_flight() -> bool:
+	_stage()
+	Tuning.add_modifier(SOURCE, &"player/dash_speed", Tuning.Op.MUL, 2.0)
+	await physics_frames(2)
+	await _fly()
+	var lane := Tuning.f(&"module/lunge/lane", 0.0)
+	check_near(_hero.global_position.distance_to(START), lane, "§8яъ as far as module/lunge/lane, whatever his dash is", 0.3)
+	return true
+
+
+func test_the_passives_of_a_dash_answer_the_flight_with_their_own_numbers() -> bool:
+	_stage([&"kinetic", &"nozzle", &"counter"])
+	var behind := _still(START + Vector3(-1.6, 0.0, 0.0))
+	var winding := _wound_up(START + Vector3(4.0, 0.0, 1.15))
+	var calm := _still(START + Vector3(6.0, 0.0, -1.4))
+	await physics_frames(3)
+	var speed := Tuning.f(&"player/speed", 0.0)
+	# A shot twice as strong: what the dash sets off keeps its card's number (§8яу.60а).
+	_rig.effects.next_scale = 2.0
+	await _fly()
+	var kinetic := _took(behind, &"kinetic")
+	check_eq(kinetic.size(), 1, "«Кинетик»: its wave where he took off, once")
+	if not kinetic.is_empty():
+		check_near(kinetic[0].amount, Tuning.f(&"aug/kinetic/damage", 0.0) * PlayerDamage.scale(), "its own damage, not the shot's twice")
+	check(Tuning.f(&"player/speed", 0.0) > speed, "«Сопло Кораблева»: faster after the flight")
+	check(winding.is_stunned(), "«Встречный»: one winding up by his way stunned")
+	check(not calm.is_stunned(), "one that is not winding up is not")
+	return true
+
+
+func test_the_cards_of_a_dash_answer_the_flight() -> bool:
+	_stage()
+	_take({&"chronotrail": 1, &"hard_landing": 1, &"tupolin": 1, &"opening": 1, &"mania": 1})
+	_rig.drum.add_psychosis(90.0, false)
+	check(_rig.trophies != null and _rig.drum.take_trophy(&"coupling") >= 0, "control: «Сцепка» in its slot")
+	var on_way := _still(START + Vector3(4.0, 0.0, 0.5))
+	var by_end := _still(START + Vector3(9.0, 0.0, 1.6))
+	await physics_frames(3)
+	var style: STYLE_EFFECTS = null
+	for node in _holder.get_children():
+		if node is STYLE_EFFECTS:
+			style = node as STYLE_EFFECTS
+	await _fly()
+	check_eq(_took(on_way, DASH_UPS.TUPOLIN_TAG).size(), 1, "«Туполинский разгон»: one he flies through, once")
+	check_eq(_took(on_way, PSYCH.MANIA_TAG).size(), 1, "«Вечный двигатель»: the same, once")
+	check(_rig.trophies.coupled_left(on_way) > 0.0, "«Сцепка»: one he touched is coupled")
+	check_eq(_took(by_end, DASH_UPS.LANDING_TAG).size(), 1, "«Жёсткая посадка»: its blow where he lands, once")
+	var strips := _rig.dash_ups.strips()
+	check_eq(strips.size(), 1, "«Хронослед»: one strip along the flight")
+	if not strips.is_empty():
+		check_near(strips[0].from.distance_to(strips[0].to), _hero.global_position.distance_to(START), "over its whole way", 0.6)
+	await seconds(0.3)
+	check(not _took(on_way, DASH_UPS.TRAIL_TAG).is_empty(), "and it hurts who stands in it")
+	check(style != null and style.lunge_due(), "«Выпад»: the first blow after the flight is a sure crit")
+	return true
+
+
+func test_the_strike_out_of_a_flight_is_the_strike_out_of_a_dash() -> bool:
+	_stage()
+	_take({&"dash_ram": 1})
+	var ahead := _still(START + Vector3(11.0, 0.0, 0.0))
+	await physics_frames(3)
+	check(_rig.drum.fire(), "control: F")
+	await physics_frames(4)
+	check(not _hero.fists.try_swing(), "no punch out of the flight")
+	_hero.fists.press()
+	await seconds(FLIGHT_SEC)
+	var struck := _took(ahead, HitInfo.TAG_DASH_STRIKE)
+	check_eq(struck.size(), 1, "a press in the flight waits for its end and strikes as out of a dash")
+	check(not struck.is_empty() and struck[0].strike_push, "«Наскок»: pushed as the strong strike pushes")
+	return true
+
+
+## Red before the flight told the dash it cuts of its end: «Встречный» stunned from a plain walk till the next dash.
+func test_f_in_a_dash_ends_the_dash_it_cuts() -> bool:
+	_stage([&"counter"])
+	await physics_frames(2)
+	check(_hero.dash_toward(Vector3.BACK), "control: a dash")
+	await physics_frames(3)
+	check(_hero.is_dashing() and _rig.drum.fire(), "control: F in the dash")
+	await seconds(FLIGHT_SEC)
+	check_eq(_ends, _dashes, "each start told has its end")
+	var winding := _wound_up(_hero.global_position + Vector3(1.2, 0.0, 0.0))
+	await physics_frames(4)
+	check(not winding.is_stunned(), "«Встречный»: one winding up by him as he only stands is not stunned")
+	return true
+
+
+func test_a_door_or_a_teleport_in_a_flight_ends_it() -> bool:
+	_stage()
+	await physics_frames(2)
+	check(_rig.drum.fire(), "control: F")
+	await physics_frames(3)
+	_hero.teleport(START)
+	check_eq([_dashes, _ends], [1, 1], "put elsewhere: its end told")
+	check(not _hero.is_dashing(), "and he is in none")
+	return true
+
+
+func test_a_flight_of_no_chamber_of_his_is_no_dash() -> bool:
+	_stage([], [], &"ram")
+	await physics_frames(2)
+	_hero.launch(AHEAD, 3.0, 0.2)
+	await physics_frames(2)
+	check(_hero.is_launching() and not _hero.is_dashing(), "a body carried is in no dash")
+	await seconds(0.3)
+	check(_rig.drum.fire(), "control: the ram goes off")
+	await seconds(FLIGHT_SEC)
+	check(_hero.global_position.distance_to(START) > 6.0, "control: it carried him")
+	check_eq(_dashes, 0, "neither is told as a dash")
+	return true
+
+
+func test_with_no_way_before_him_the_shot_is_refused_and_kept() -> bool:
+	# A pit behind him, a wall right before him, open floor aside.
+	_stage([], [Rect2(START.x - 3.0, -2.0, 1.8, 4.0)] as Array[Rect2])
+	var wall := StaticBody3D.new()
+	wall.collision_layer = Layers.WORLD
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.5, 3.0, 4.0)
+	shape.shape = box
+	wall.add_child(shape)
+	add_node(wall)
+	wall.global_position = START + Vector3(1.4, 1.5, 0.0)
+	await physics_frames(3)
+	for way: Vector3 in [AHEAD, -AHEAD]:
+		_denied = 0
+		_hero.set_aim_override(way)
+		await physics_frames(1)
+		check(not _rig.drum.fire(), "§8яъ refused with nowhere to fly: %s" % way)
+		check_eq(_denied, 1, "as an uncharged drum is")
+		check(_rig.drum.is_ready(), "its charge kept")
+		await physics_frames(3)
+		check(_hero.global_position.distance_to(START) < 0.05 and not _hero.is_launching(), "he stands")
+	_hero.set_aim_override(Vector3.BACK)
+	await physics_frames(1)
+	check(_rig.drum.fire(), "open floor aside: it goes off")
+	return true

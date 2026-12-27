@@ -454,8 +454,11 @@ func _on_swing_resolved(hits: int, _kills: int) -> void:
 		_room["swings_hit_recharging"] += 1
 
 
-## E3: a dash from its start to its end.
+## E3: a dash from its start to its end; a chamber's flight is the drum's row, not a dash's.
 func _on_dashed() -> void:
+	var hero := l.player_node as Hero
+	if hero != null and hero.flying_as_dash:
+		return
 	_room["dash"]["done"] += 1
 	if not is_instance_valid(l.player_node):
 		return

@@ -241,7 +241,7 @@ func test_cover_while_they_are_far() -> bool:
 	return true
 
 
-## «Конденсатор»: two shots in a row; the spare fills by the shot's recharge while the drum is ready -
+## «Конденсатор»: two shots in a row, `drum/shot_gap` apart (§8в.5); the spare fills by the shot's recharge while the drum is ready -
 ## «больше залп, темп тот же»; so from its level 2 (at 1 it fills twice as long - test_card_levels67).
 func test_clip_a_second_charge() -> bool:
 	_stage()
@@ -250,8 +250,10 @@ func test_clip_a_second_charge() -> bool:
 	_shooter.advance(0.3)
 	check_eq(_shooter.spare(), 1, "§8яс.11 one charge more, full at the start")
 	check(_controller.fire(), "the first shot")
-	check(_controller.is_ready(), "§8яс.11 ready again at once: the spare spent")
+	var gap := Tuning.f(&"drum/shot_gap", 0.0)
+	check_near(_controller.cooldown_left(), gap, "§8яс.11, §8в.5 ready again after the gap between two shots alone: the spare spent")
 	check_eq(_shooter.spare(), 0, "the spare gone")
+	_controller.advance(gap)
 	check(_controller.fire(), "the second in a row")
 	check(not _controller.is_ready(), "then the recharge")
 	_shooter.advance(5.0)

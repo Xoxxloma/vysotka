@@ -208,7 +208,7 @@ const RULES: Dictionary[StringName, float] = {
 	&"meta/trail/width": 1.2,
 	## module/harpoon: §8яу.32.
 	&"module/harpoon/damage": 30.0, &"module/harpoon/pull_speed": 24.0, &"module/harpoon/reach": 14.0,
-	&"module/harpoon/splash": 15.0, &"module/harpoon/splash_radius": 2.0, &"module/harpoon/stun": 1.5,
+	&"module/harpoon/splash": 40.0, &"module/harpoon/splash_radius": 2.0, &"module/harpoon/stun": 1.5,
 	## module/rail: §8яу.32.
 	&"module/rail/damage": 40.0, &"module/rail/length": 18.0, &"module/rail/width": 1.2,
 	## music: §13 музыка.

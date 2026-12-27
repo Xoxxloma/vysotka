@@ -16,12 +16,19 @@ const TUNING_DASHES: Dictionary[StringName, float] = {
 	&"player/dash_charges_max": 3.0,
 }
 
+## A flight of his (launch): PLAIN - a body carried; OVER_PITS - it passes the rail of a shaft as a dash does (the
+## ram); AS_DASH - it counts as a dash for all that asks (is_dashing) and hears of one (Events.player_dashed), and
+## spends no charge of it (rules §8яъ, a chamber that carries him).
+enum Flight { PLAIN, OVER_PITS, AS_DASH }
+
 ## The number of dash charges or its maximum changed (HUD pips); Player emits it.
 @warning_ignore("unused_signal")
 signal dash_charges_changed(current: int, maximum: int)
 
 ## False stops movement, dash and aim input (death, cutscenes, talks). A dash in progress finishes.
 var control_enabled: bool = true
+## The dash under way is a chamber's flight (Flight.AS_DASH), not his own: the log and his look tell the two apart.
+var flying_as_dash: bool = false
 ## His way out of the room through a door that took him (Door.see_out begins it, teleport() ends it).
 var way_out := WAY_OUT.new()
 
@@ -41,6 +48,7 @@ func step_out(_along: Vector3) -> void:
 	pass
 
 
+## In a dash, or in a flight that counts as one (Flight.AS_DASH).
 func is_dashing() -> bool:
 	return false
 
@@ -102,8 +110,8 @@ func set_casing(_charges: int) -> void:
 	pass
 
 
-## A flight of `distance` metres in `duration` seconds along `direction`.
-func launch(_direction: Vector3, _distance: float, _duration: float, _over_pits: bool = false) -> void:
+## A flight of `distance` metres in `duration` seconds along `direction`, of the kind `flight`.
+func launch(_direction: Vector3, _distance: float, _duration: float, _flight: Flight = Flight.PLAIN) -> void:
 	pass
 
 
@@ -140,7 +148,7 @@ func refill_armor() -> void:
 	pass
 
 
-## Seconds since the last dash ended (INF before the first).
+## Seconds since the last dash, or a flight that counts as one, ended (INF before the first).
 func time_since_dash_end() -> float:
 	return INF
 
@@ -154,7 +162,7 @@ func is_seated() -> bool:
 	return false
 
 
-## The i-frames of a dash are on now.
+## The i-frames of his own dash are on now (no flight's).
 func is_dash_invulnerable() -> bool:
 	return false
 

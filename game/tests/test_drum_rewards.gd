@@ -129,15 +129,17 @@ func test_a_passive_augment_goes_into_an_empty_chamber() -> bool:
 	return true
 
 
-## Rules §8б.15-16: the «Рекуператор» cut - in the loop with no 4 s floor (§8в.5); the gain of
+## Rules §8б.15-16: the «Рекуператор» cut - in the loop down to `drum/shot_gap` (§8в.5); the gain of
 ## psychosis and an unscaled add.
 func test_the_cooldown_cut_and_the_gain_of_psychosis() -> bool:
 	var controller := _drum()
 	_shot(controller)
 	check_near(controller.cut_cooldown(0.3), 0.3, "a cut of 0.3")
 	check_near(controller.cooldown_left(), COOLDOWN - 0.3, "6 - 0.3 left")
-	check_near(controller.cut_cooldown(10.0), COOLDOWN - 0.3, "§8в.5 the loop: no 4 s floor, the rest cut")
-	check(controller.is_ready(), "ready at once")
+	var gap := Tuning.f(&"drum/shot_gap", 0.0)
+	check_near(controller.cut_cooldown(10.0), COOLDOWN - 0.3 - gap, "§8в.5 the loop: no 4 s floor, all cut but the gap between two shots")
+	controller.advance(gap)
+	check(controller.is_ready(), "ready as the gap is over")
 	check_near(controller.cut_cooldown(1.0), 0.0, "nothing to cut when ready")
 	Tuning.set_value(&"psychosis/gain_scale", 0.75)
 	check_near(controller.add_psychosis(10.0), 7.5, "psychosis/gain_scale 0.75: 10 adds 7.5")

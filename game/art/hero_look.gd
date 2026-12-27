@@ -264,7 +264,7 @@ func _drive(delta: float) -> void:
 		elif Vector2(player.velocity.x, player.velocity.z).length() > RISE_ON_MOVE:
 			end_action()
 	if player != null and has_model():
-		var dashing := player.is_dashing()
+		var dashing := player.is_dashing() and not player.flying_as_dash
 		if dashing and not _was_dashing:
 			_begin_dash(player)
 		elif _was_dashing and not dashing:

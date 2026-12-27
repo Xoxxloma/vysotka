@@ -1,9 +1,11 @@
 ## «Стриж» (rules §3а, §8яъ): he flies module/lunge/lane along the aim at module/lunge/speed, untouchable
-## (Hero.launch), short of a wall or a pit; the lane he has passed blows up behind him and a blast meets him where he
-## lands. Its numbers: ModuleDb.PRESET_TUNING (a copy's casts read them too). Its aim: the lane and the blast's ring.
+## (Hero.launch, a flight that counts as a dash), short of a wall or a pit; the lane he has passed blows up behind him
+## and a blast meets him where he lands. With less than module/flight_least before him the shot is refused. Its
+## numbers: ModuleDb.PRESET_TUNING (a copy's casts read them too). Its aim: the lane and the blast's ring.
 extends ModuleEffect
 
 const TRACES := Shot.TRACES
+const WAY := preload("res://drum/flight_way.gd")
 ## The lane's dust is kicked up every this many metres he flies, this fast.
 const LANE_PUFF_STEP := 1.5
 const LANE_PUFF_SPEED := 7.0
@@ -12,15 +14,17 @@ const LANE_ALPHA := 0.4
 ## His landing's blast: the dull wave of «Кинетик», a light shake.
 const LANDING_SOUND := &"kinetic_wave"
 const LANDING_SHAKE := 0.3
-## His way is looked over for pits in steps of this; he stops this short of a wall or a pit.
-const PIT_STEP := 0.25
-const PIT_MARGIN := 0.5
 ## The flight keeps sweeping this long after its time is up while he still flies: it ends on a tick.
 const GRACE_SEC := 0.05
 
 ## The shot in flight (null before the first).
 var _shot: Shot
+## The hero as the drum took him (watch): is_blocked() looks where he would fly.
+var _watched: Shot
 var _flying: bool = false
+## The metres he takes off for at the next step, out of the cast: what a dash's start sets off strikes with its own
+## numbers, not the shot's (§8яу.60а). 0 - none.
+var _take_off: float = 0.0
 var _left: float = 0.0
 var _start: Vector3 = Vector3.ZERO
 var _direction: Vector3 = Vector3.FORWARD
@@ -48,11 +52,18 @@ func cast(shot: Shot) -> void:
 	# §8яд.5в: «Стриж»'s trail and landing white, no teal; the lane's width.
 	_trace = shot.traces.strip(from, from, _tune(shot, &"module/lunge/width"), ChamberFx.FLASH_WHITE, 0.0, shot.traces.lane_way)
 	(_trace.material_override as StandardMaterial3D).albedo_color.a = LANE_ALPHA
-	if distance > 0.01:
-		shot.hero.launch(_direction, distance, _left)
+	_take_off = distance if distance > 0.01 else 0.0
 	_sweep()
 	if _left <= 0.0:
 		_arrive()
+
+
+func watch(shot: Shot) -> void:
+	_watched = shot
+
+
+func is_blocked() -> bool:
+	return _watched != null and _watched.is_live() and _run(_watched, _watched.from(), _watched.aim()) < WAY.least()
 
 
 ## The lane along the aim and the blast's ring where he lands.
@@ -65,6 +76,9 @@ func aim_form(shot: Shot) -> Form:
 func advance(delta: float) -> void:
 	if not _flying:
 		return
+	if _take_off > 0.0 and is_instance_valid(_shot.hero):
+		_shot.hero.launch(_direction, _take_off, _left, Hero.Flight.AS_DASH)
+	_take_off = 0.0
 	_left -= delta
 	_sweep()
 	if not _flying:
@@ -76,24 +90,9 @@ func advance(delta: float) -> void:
 		_arrive()
 
 
-## How far he flies from `from` along `aim`: module/lunge/lane, short of a wall or a pit by PIT_MARGIN.
+## How far he flies from `from` along `aim`: module/lunge/lane, short of a wall or a pit.
 static func _run(shot: Shot, from: Vector3, aim: Vector3) -> float:
-	var limit := _tune(shot, &"module/lunge/lane")
-	var reach := limit
-	var up := Vector3(0.0, Shot.LINE_HEIGHT, 0.0)
-	var query := PhysicsRayQueryParameters3D.create(from + up, from + aim * limit + up, Layers.WORLD)
-	var hit := shot.hero.get_world_3d().direct_space_state.intersect_ray(query)
-	if not hit.is_empty():
-		reach = maxf((Shot.flat(hit["position"] as Vector3) - from).length() - PIT_MARGIN, 0.0)
-	var arena := shot.arena()
-	if arena == null:
-		return reach
-	var travelled := 0.0
-	while travelled + PIT_STEP <= reach:
-		if arena.over_pit(from + aim * (travelled + PIT_STEP), PIT_MARGIN):
-			return travelled
-		travelled += PIT_STEP
-	return reach
+	return WAY.reach(shot, from, aim, _tune(shot, &"module/lunge/lane"))
 
 
 ## The lane blows up behind him: whoever stands within half module/lunge/width of the stretch he covered since the

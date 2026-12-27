@@ -199,6 +199,9 @@ const PRESET_TUNING: Dictionary[StringName, float] = {
 	## «Стриж» flies this far along the aim (short of a wall or a pit), this fast, untouchable.
 	&"module/lunge/lane": 9.0,
 	&"module/lunge/speed": 32.0,
+	## A chamber carries him no less than this, m: «Стриж»'s shot with less way before him is refused, its charge kept;
+	## «Гарпун» does not draw him to one so near.
+	&"module/flight_least": 1.0,
 	## The lane he has passed, this wide, blows up behind him: this much to each in it,
 	## once, thrown aside off its axis this fast.
 	&"module/lunge/width": 2.0,

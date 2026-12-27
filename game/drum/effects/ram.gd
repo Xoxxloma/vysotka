@@ -22,6 +22,9 @@ const GRACE_SEC := 0.05
 ## The shot in flight (null before the first).
 var _shot: Shot
 var _flying: bool = false
+## He takes off at the next step, out of the cast: what the end of a dash it cuts sets off strikes with its own
+## numbers, not the shot's (§8яу.60а).
+var _take_off: bool = false
 var _left: float = 0.0
 var _start: Vector3 = Vector3.ZERO
 ## Where the last sweep ended.
@@ -50,13 +53,16 @@ func cast(shot: Shot) -> void:
 	if is_instance_valid(_trace):
 		_trace.queue_free()
 	_trace = shot.traces.strip(_start, _start, _tune(&"mod/ram_width"), Palette.HERO, 0.0, shot.traces.lane_way)
-	shot.hero.launch(_direction, _tune(&"mod/ram_distance"), _left, true)
+	_take_off = true
 	_sweep()
 
 
 func advance(delta: float) -> void:
 	if not _flying:
 		return
+	if _take_off and is_instance_valid(_shot.hero):
+		_shot.hero.launch(_direction, _tune(&"mod/ram_distance"), _left, Hero.Flight.OVER_PITS)
+	_take_off = false
 	_left -= delta
 	_sweep()
 	var flying := _left > 0.0

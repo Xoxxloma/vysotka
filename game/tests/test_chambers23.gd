@@ -248,7 +248,7 @@ func test_ram_drive_s_swing_and_its_wet_floor() -> bool:
 	return true
 
 
-func test_a_setup_s_recharge_is_half() -> bool:
+func test_a_setup_s_recharge_is_three_quarters() -> bool:
 	_stage([&"stun"])
 	await physics_frames(2)
 	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -3.0))
@@ -256,7 +256,7 @@ func test_a_setup_s_recharge_is_half() -> bool:
 	_fire(1)
 	# §8ян.7: the loop's 6 s x `drum/cooldown_scale`.
 	var whole := 6.0 * Tuning.f(&"drum/cooldown_scale", DrumController.TUNING[&"drum/cooldown_scale"])
-	check_near(_controller.cooldown_left(), whole * 0.5, "§8яб.7а after a setup («Помеха»): half the cooldown", 0.05)
+	check_near(_controller.cooldown_left(), whole * 0.75, "§8яб.7а after a setup («Помеха»): three quarters of the cooldown", 0.05)
 	_fire(0)
 	check_near(_controller.cooldown_left(), whole, "after the wave: the whole", 0.05)
 	check(is_instance_valid(creep), "control")

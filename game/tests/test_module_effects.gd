@@ -131,9 +131,11 @@ func test_ram_flies_7_metres_and_ploughs_its_lane() -> bool:
 	var behind := _dummy(Vector3(0.0, 0.0, 2.0))
 	_player.health.invulnerable = false
 	_effects.cast(&"ram")
+	# He takes off at the step after the cast.
+	await physics_frames(2)
 	check(_player.is_launching(), "the player is in flight")
 	check(_player.health.invulnerable, "and cannot be hurt in it")
-	await physics_frames(8)
+	await physics_frames(6)
 	check(_player.is_launching(), "still flying at 0.13 s")
 	check(_player.global_position.z < -2.0 and _player.global_position.z > -5.0, "about half way: %s" % _player.global_position)
 	await physics_frames(14)

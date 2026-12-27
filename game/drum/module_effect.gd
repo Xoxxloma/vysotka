@@ -121,6 +121,12 @@ func changes_nothing(_shot: Shot) -> bool:
 	return false
 
 
+## A shot of it now would go nowhere, judged by the hero's place and aim: the drum refuses it as an uncharged one, the
+## charge kept (DrumController.blocked).
+func is_blocked() -> bool:
+	return false
+
+
 ## What it does on the hero still lasts (a rage on him; the run's log asks).
 func is_on() -> bool:
 	return false

@@ -95,7 +95,7 @@ func set_casing(charges: int) -> void:
 	casing = charges
 
 
-func launch(direction: Vector3, distance: float, duration: float, _over_pits: bool = false) -> void:
+func launch(direction: Vector3, distance: float, duration: float, _flight: Flight = Flight.PLAIN) -> void:
 	launches.append([direction, distance, duration])
 
 

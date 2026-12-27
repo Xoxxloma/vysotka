@@ -80,7 +80,7 @@ func hand_scale() -> float:
 	return Tuning.f(&"fists/damage_scale", HAND_SCALE_DEFAULT)
 
 
-## True while the owner is in its dash: no attack comes out of the i-frames.
+## True while the owner is in its dash (a flight that counts as one too): no attack comes out of the i-frames.
 func owner_is_dashing() -> bool:
 	return is_instance_valid(aimer) and aimer.is_dashing()
 
@@ -99,7 +99,8 @@ func owner_in_control() -> bool:
 		return false
 	if not is_instance_valid(aimer):
 		return true
-	if aimer.is_stunned() or aimer.is_launching():
+	# A flight that counts as a dash holds a press as a dash does (owner_is_dashing).
+	if aimer.is_stunned() or (aimer.is_launching() and not aimer.is_dashing()):
 		return false
 	if aimer.is_calm():
 		return false

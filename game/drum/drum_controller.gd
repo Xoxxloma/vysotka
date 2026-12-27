@@ -33,7 +33,10 @@ const TUNING: Dictionary[StringName, float] = {
 	&"drum/enabled": 1.0,
 	## Rules §8яб.7а: after a setup chamber (SETUP_MODULES) the recharge its shot starts is this share of
 	## the cooldown.
-	&"drum/setup_cooldown": 0.5,
+	&"drum/setup_cooldown": 0.75,
+	## The least seconds of the fight between two shots of a chamber, whatever cuts the recharge (the fists, the cards,
+	## a spare charge, a free shot).
+	&"drum/shot_gap": 1.0,
 	## Rules §8в.5: the loop - a swing of the fists that hit someone cuts the
 	## cooldown by this much (a swing, not an enemy).
 	&"drum/charge_per_hit": 0.4,
@@ -69,6 +72,9 @@ var input_enabled: bool = true
 ## the shot (F and Q alike); the next chamber is not known before (ChamberMark: «?»). Set and cleared by the
 ## decree (run/decrees/roulette.gd) and «Пулемётная лента» (ShooterEffects).
 var draw: Callable = Callable()
+## Rules §8яъ: (id) -> bool - a shot of module `id` now would go nowhere (ModuleEffect.is_blocked): F is refused as
+## uncharged, the charge kept. Set by whoever lays the drum beside its effects (Stage.add_drum); unset - never.
+var blocked: Callable = Callable()
 ## Rules §8яу.3: the module module_cast is casting now comes from an overclocked
 ## chamber (ModuleEffects scales it); false outside a cast.
 var casting_overclocked: bool = false
@@ -89,6 +95,8 @@ var _unpaused_at: int = -1
 var _ampoule_fresh: bool = true
 var _cooldown_left: float = 0.0
 var _cooldown_total: float = 0.0
+## Seconds till the next shot may go whatever is cut (`drum/shot_gap`): the recharge is never under it.
+var _gap_left: float = 0.0
 ## total, base, accumulated as last sent in Events.psychosis_changed.
 var _sent_psychosis: Array[float] = []
 
@@ -136,6 +144,7 @@ func setup(rng: RandomNumberGenerator) -> void:
 	_ampoules_used = 0
 	_cooldown_left = 0.0
 	_cooldown_total = 0.0
+	_gap_left = 0.0
 	wheel.reset()
 	_started = true
 	_sent_psychosis = []
@@ -182,6 +191,8 @@ func loop_shot() -> Dictionary:
 		if result.outcome == Drum.OUT_MODULE:
 			wheel.shots += 1
 	result.via = VIA_F
+	if result.outcome == Drum.OUT_MODULE:
+		_gap_left = maxf(_tune(&"drum/shot_gap"), 0.0)
 	start_cooldown(_tune(&"drum/cooldown") * _setup_share(result))
 	var module: StringName = result.module
 	out["module"] = module
@@ -357,6 +368,7 @@ func advance(delta: float) -> void:
 	_tick_wheel(delta)
 	if _overheat():
 		delta *= 0.5
+	_gap_left = maxf(_gap_left - delta, 0.0)
 	if _cooldown_left > 0.0:
 		_cooldown_left = maxf(_cooldown_left - delta, 0.0)
 		if _cooldown_left <= 0.0:
@@ -378,10 +390,16 @@ func fire() -> bool:
 	if is_sealed():
 		return _deny()
 	# §8ящ: F fires the chamber under the hammer (loop_shot).
-	if not can_act():
+	if not can_act() or _is_blocked():
 		return _deny()
 	loop_shot()
 	return true
+
+
+## Rules §8яъ: the chamber F would fire has nowhere to go (blocked).
+func _is_blocked() -> bool:
+	var id := shot_under_hammer()
+	return blocked.is_valid() and id != ModuleDb.NONE and blocked.call(id) == true
 
 
 ## A shot of the drum went off (`result` Drum's, its `via` set): §8яу.4 - an overclocked chamber's shot
@@ -486,8 +504,8 @@ func add_psychosis(amount: float, scaled: bool = true) -> float:
 
 
 ## Cuts the running cooldown by `seconds` (the fists, «Рекуператор», the cards).
-## Returns how much was cut. §8в.5: no floor in the loop - the drum may be ready
-## at once (§8б.15's hold binds the cards' offer only, TierRewards.drum_floor).
+## Returns how much was cut. The one floor of the loop is the gap between two shots
+## (`drum/shot_gap`; §8б.15's hold binds the cards' offer only, TierRewards.drum_floor).
 func cut_cooldown(seconds: float) -> float:
 	# §8т.8: jammed - nothing charges it (the fists, the teacher's «Отличник»);
 	# §8яу.9: neither in a breakdown's silence.
@@ -495,7 +513,7 @@ func cut_cooldown(seconds: float) -> float:
 		return 0.0
 	if _overheat():
 		seconds *= 0.5
-	var left := clampf(_cooldown_left - seconds, 0.0, _cooldown_left)
+	var left := clampf(_cooldown_left - seconds, _gap_left, _cooldown_left)
 	var cut := _cooldown_left - left
 	_cooldown_left = left
 	if cut > 0.0:
@@ -751,9 +769,10 @@ func _deny() -> bool:
 
 
 ## The charge spent: a recharge of `seconds` begins (a shot's, Q's, a jam's misfire's - `drum/cooldown` times
-## its share). The drum stays uncharged until advance() or the fists (cut_cooldown) run it down.
+## its share), never under what is left of the gap between two shots. The drum stays uncharged until advance() or the
+## fists (cut_cooldown) run it down.
 func start_cooldown(seconds: float) -> void:
-	_cooldown_total = maxf(seconds, 0.0)
+	_cooldown_total = maxf(seconds, _gap_left)
 	_cooldown_left = _cooldown_total
 
 

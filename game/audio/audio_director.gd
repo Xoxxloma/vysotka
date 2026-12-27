@@ -71,6 +71,8 @@ var _drum: DrumController
 var _effects: ModuleEffects
 ## The hero, the drum's controller, the module effects: their groups kept (engineering §11.2).
 var _heroes: GroupList
+## The dash told of last was his own, no chamber's flight.
+var _own_dash := true
 var _drums: GroupList
 var _effects_list: GroupList
 
@@ -131,7 +133,7 @@ func _ready() -> void:
 		_booked.append(false)
 
 	Events.player_swung.connect(play.bind(&"swing"))
-	Events.player_dashed.connect(play.bind(&"dash"))
+	Events.player_dashed.connect(_on_dashed)
 	Events.enemy_hit.connect(_on_enemy_hit)
 	Events.enemy_died.connect(_on_enemy_died)
 	Events.player_hit.connect(_on_player_hit)
@@ -154,8 +156,7 @@ func _ready() -> void:
 	# §13.8: the recorded sounds.
 	Events.player_swung.connect(_play_file.bind(&"fist_swing"))
 	Events.player_dash_struck.connect(_on_dash_struck)
-	Events.player_dashed.connect(_play_file.bind(&"dash"))
-	Events.player_dash_ended.connect(_play_file.bind(&"dash_appear"))
+	Events.player_dash_ended.connect(_on_dash_ended)
 	Events.player_hit.connect(_play_file.bind(&"hurt").unbind(1))
 	Events.drum_ready.connect(_play_file.bind(&"drum_ready"))
 	Events.enemy_spawning.connect(_on_enemy_spawning)
@@ -384,6 +385,20 @@ static func death_of(enemy: Actor) -> StringName:
 
 func _play_file(id: StringName) -> void:
 	files.play(id)
+
+
+## A dash of his own: its start and his appearance. A flight that counts as one sounds as its chamber's shot does.
+func _on_dashed() -> void:
+	var hero := _heroes.first() as Hero
+	_own_dash = hero == null or not hero.flying_as_dash
+	if _own_dash:
+		play(&"dash")
+		_play_file(&"dash")
+
+
+func _on_dash_ended() -> void:
+	if _own_dash:
+		_play_file(&"dash_appear")
 
 
 ## The strike out of a dash is a swing too (§13.8).

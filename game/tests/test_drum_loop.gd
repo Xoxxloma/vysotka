@@ -140,6 +140,9 @@ func test_the_fists_charge_by_a_swing_that_hit_with_no_floor() -> bool:
 	check_near(_controller.cooldown_left(), left - 0.3, "§8в.5 nor for «Рекуператор»", 0.001)
 	for i in 3:
 		_controller.charge_by_fists(1)
+	var gap := Tuning.f(&"drum/shot_gap", 0.0)
+	check_near(_controller.cooldown_left(), gap, "§8в.5 the gap between two shots is their one floor", 0.001)
+	_controller.advance(gap)
 	check(_controller.is_ready(), "charged by the fists")
 	return true
 
