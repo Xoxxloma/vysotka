@@ -122,7 +122,7 @@ static func _hook_mesh() -> ArrayMesh:
 	for pass_of: Array in [[RIM, RIM_STROKE, 0.0], [WHITE, STROKE, 0.002]]:
 		tool.set_color(pass_of[0] as Color)
 		for line: Array[Vector2] in [HOOK_LINE, BARB, EYE]:
-			_stroke(tool, line, float(pass_of[1]) * 0.5, float(pass_of[2]))
+			_stroke(tool, line, (pass_of[1] as float) * 0.5, pass_of[2] as float)
 	_hook = tool.commit()
 	_hook.surface_set_material(0, _hook_material)
 	return _hook

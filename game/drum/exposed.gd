@@ -26,16 +26,16 @@ var _body: Actor
 var _marks: Dictionary[StringName, Mark] = {}
 
 
-## `source` marks `enemy`: `share` more of every blow for `seconds`, seen as `kind` (LOOK's Kind.HOOK - a white hook
+## `source` marks `enemy`: `more` of every blow is added for `seconds`, seen as `kind` (LOOK's Kind.HOOK - a white hook
 ## over its head, Kind.SEAM - a white-hot seam across its body).
-static func mark(enemy: Actor, source: StringName, share: float, seconds: float, kind: LOOK.Kind) -> void:
-	if not is_instance_valid(enemy) or enemy.health == null or enemy.health.is_dead() or share <= 0.0 or seconds <= 0.0:
+static func mark(enemy: Actor, source: StringName, more: float, seconds: float, kind: LOOK.Kind) -> void:
+	if not is_instance_valid(enemy) or enemy.health == null or enemy.health.is_dead() or more <= 0.0 or seconds <= 0.0:
 		return
 	var exposed := on(enemy)
 	if exposed == null:
 		exposed = SELF.new()
 		exposed.stand_under(enemy)
-	exposed.begin(source, share, seconds, kind)
+	exposed.begin(source, more, seconds, kind)
 
 
 ## What `enemy` takes more by now; null - nobody has marked it.
@@ -43,10 +43,10 @@ static func on(enemy: Actor) -> SELF:
 	return enemy.get_node_or_null(NODE_NAME) as SELF
 
 
-## What a rule that adds a blow of its own to `hit` («Рассинхрон») may add at `share`: of the blow as it was before the
+## What a rule that adds a blow of its own to `hit` («Рассинхрон») may add at `more`: of the blow as it was before the
 ## marks raised it, all of them together `exposed/most` at most. The blow it makes carries `hit`'s `raised` on.
-static func beside(hit: HitInfo, share: float) -> float:
-	return hit.amount / hit.raised * clampf(1.0 + most() - hit.raised, 0.0, maxf(share, 0.0))
+static func beside(hit: HitInfo, more: float) -> float:
+	return hit.amount / hit.raised * clampf(1.0 + most() - hit.raised, 0.0, maxf(more, 0.0))
 
 
 static func most() -> float:
