@@ -58,7 +58,7 @@ func on_spawned(boss: Actor) -> void:
 	conductor.parts.remembered = remembered()
 	conductor.parts.recalled.connect(tell_experience)
 	conductor.music = music
-	if is_instance_valid(_stage):
+	if _stage_stands():
 		_stage.hear(music)
 	conductor.phase_changed.connect(_on_phase)
 	conductor.rings_changed.connect(_on_rings)
@@ -69,22 +69,28 @@ func on_spawned(boss: Actor) -> void:
 
 # --- the stage's look -----------------------------------------------------------------------
 
+## His hall is in the room: another room built under his last tick (the hero down as he goes) takes it out of the tree
+## before he is freed himself.
+func _stage_stands() -> bool:
+	return is_instance_valid(_stage) and _stage.is_inside_tree()
+
+
 ## Stage 2: the curtain opens and stays so. Stage 3: the lights go, one is left on him.
 func _on_phase(phase: int) -> void:
-	if not is_instance_valid(_stage):
+	if not _stage_stands():
 		return
 	_stage.curtain(phase > 1)
 	_stage.spotlight(phase == Conductor.LAST_PHASE, _him)
 
 
 func _on_rings(count: int) -> void:
-	if is_instance_valid(_stage):
+	if _stage_stands():
 		_stage.rings(count)
 
 
 ## The hall claps in its light: over his end the dark goes, his trophy and the doors are seen.
 func _on_applauded() -> void:
-	if is_instance_valid(_stage):
+	if _stage_stands():
 		_stage.clap()
 		_stage.spotlight(false)
 

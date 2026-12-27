@@ -48,6 +48,7 @@ func test_the_stage_follows_the_fight() -> bool:
 	var him := await _met()
 	if him == null:
 		check(false, "control: he conducts")
+		await finish()
 		return true
 	var look := _look()
 	check_eq(him.orchestra.live().size(), PalaceRooms.ORCHESTRA.size(), "each group on its stand")
@@ -66,4 +67,5 @@ func test_the_stage_follows_the_fight() -> bool:
 	check(await _until(func() -> bool: return director.state == RunDirector.State.CLEARED), "he is gone, the room is cleared")
 	await game_seconds(1.0)
 	check(not look.dark.visible and not look.sound.visible, "the hall lit, no rings")
+	await finish()
 	return true
