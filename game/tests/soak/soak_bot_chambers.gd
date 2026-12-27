@@ -1,0 +1,70 @@
+## The soak bot of a run's chamber (rules §8яяг, task 125): it goes with the chamber it is given, a build put on at the
+## start or taken on the way - of a choice one of the chamber's own passives at random, with none of any card - and
+## stops past the tier it is told. Started by tools/soak_chambers.gd; it names nothing of §8яяг's own, so that it plays
+## a tree from before it too.
+extends "res://tests/soak/soak_bot.gd"
+
+## The chamber the run is played with; &"" - what the drum starts with.
+var chamber: StringName = &""
+## The chamber's level from the start (1-3), the passives put on from the start.
+var chamber_level: int = 1
+var build: Array[StringName] = []
+## Every choice of an augmentation is left lying: the run stays with `build`.
+var hold: bool = false
+## The run ends as this tier is behind; 0 - at the run's own end.
+var last_tier: int = 0
+
+var _picks := RandomNumberGenerator.new()
+
+
+func _run_laid(director: RunDirector, drum: DrumController) -> void:
+	_picks.seed = hash([director.run.run_seed, &"soak_picks"])
+	if director.in_basement():
+		return
+	# A run that begins on a tier or at its boss has no shelter to choose at.
+	if chamber != &"" and not drum.drum.module_ids().has(chamber):
+		drum.drum.replace_start(maxi(drum.drum.shot_chamber(), 0), chamber)
+	_put_on(drum)
+
+
+func _ended_early(director: RunDirector) -> String:
+	return "passed tier %d" % last_tier if last_tier > 0 and director.run.level > last_tier else ""
+
+
+func _answer_install(director: RunDirector, drum: DrumController) -> void:
+	if not director.services.talks.start_pick_open:
+		super(director, drum)
+		return
+	director.install_carried(chamber, 0)
+	_put_on(drum)
+
+
+func _put_on(drum: DrumController) -> void:
+	for id in build:
+		for place in drum.drum.chamber_count():
+			if drum.can_install(place, id) and drum.drum.is_empty_chamber(place):
+				drum.install(place, id)
+				break
+	for step in chamber_level - 1:
+		drum.drum.raise_level(chamber, chamber_level)
+	Events.drum_changed.emit()
+
+
+func _take_cards(director: RunDirector) -> void:
+	var rewards := director.services.rewards
+	var offered := rewards.offered_upgrades()
+	if not offered.is_empty():
+		rewards.take_upgrade(offered[0])
+		_upgrades_taken += 1
+	var augments := rewards.offered_augments()
+	if augments.is_empty():
+		return
+	_augments_taken += 1
+	var own := augments.filter(func(id: StringName) -> bool: return chamber != &"" and String(id).begins_with(String(chamber) + "_"))
+	var from: Array = augments if own.is_empty() else own
+	var pick: StringName = from[_picks.randi_range(0, from.size() - 1)]
+	var places := rewards.augment_chambers(pick)
+	if not hold and rewards.take_augment(pick, places[0] if not places.is_empty() else -1):
+		return
+	if not rewards.scrap_augments():
+		rewards.leave_augments()

@@ -77,6 +77,8 @@ const KADR_LIMIT_SEC := 450.0
 var _failures: PackedStringArray = []
 var _runs_won: int = 0
 var _rooms_total: int = 0
+## How the last run ended: "victory", "died in 1.4", "stuck in 2.3" or what _ended_early said.
+var last_outcome: String = ""
 ## §8яс.15 (task 44.5): the styles it leads with, a run each by turns (soak.gd
 ## style=heavy,agile,shooter: SOAK_STYLES' order of the cards); none - the first card.
 var lead_styles: Array[StringName] = []
@@ -208,6 +210,7 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 	_met = 0
 	_dodged = 0
 	_listen_to_offers(director)
+	_run_laid(director, drum)
 
 	while outcome == "":
 		await _tree.physics_frame
@@ -264,6 +267,8 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 				outcome = "died in %s" % place
 			_:
 				_release_all()
+		if outcome == "":
+			outcome = _ended_early(director)
 		if outcome == "" and room_time > _limit(director):
 			_failures.append("seed %d (%s): room %s (%s) not finished in %d s, state %s; player at %s; alive: %s; doors: %s" % [
 				run_seed, mode, place, director.room_info().layout, int(_limit(director)),
@@ -271,6 +276,7 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 				_describe_enemies(waves, player), _describe_doors(arena),
 			])
 			outcome = "stuck in %s" % place
+	last_outcome = outcome
 	if room_time > longest:
 		longest = room_time
 		longest_room = place
@@ -287,6 +293,16 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 		_hits, _hits_by, _falls, roundi(health.hp), _sum(_kills), _describe_kills(), _met, _dodged, _strikes, _sum(_shots), _shots,
 		_doors, director.run.scrap,
 	])
+
+
+## A run is laid, its first tick not played yet: what a bot with a build of its own puts on it (soak_bot_chambers.gd).
+func _run_laid(_director: RunDirector, _drum: DrumController) -> void:
+	pass
+
+
+## The outcome of a run a bot stops before its end; "" - it goes on.
+func _ended_early(_director: RunDirector) -> String:
+	return ""
 
 
 ## The seconds of a fight the room may take: a boss's BOSS_LIMIT_SEC (the Kadrovik's KADR_LIMIT_SEC).
