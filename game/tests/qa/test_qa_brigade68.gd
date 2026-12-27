@@ -1,17 +1,27 @@
-## Acceptance, rules §8у.15: the Brigade's «Маятник» (safe by the foreman and past the chain's 11.5 m) and
+## Acceptance, rules §8у.15: the Brigade's «Маятник» (nowhere safe by the foreman but by a dash; safe past the chain's 11.5 m) and
 ## «Ножницы» (safe in the two quarters the blades leave, each shutting 25°+ off the last) in its real hall; the chain's
 ## hits counted (tag `brigade_chain`, §8у.14), the billets off; the form forced by next_override.
 extends "res://tests/qa/qa_base.gd"
 
+const PENDULUM := preload("res://enemies/brigade_pendulum.gd")
 const CHAIN_TAG := &"brigade_chain"
 const AT_IT := {
 	&"run/tiers": 2.0, &"run/start_tier": 2.0, &"run/start_at_boss": 1.0,
 	&"t2boss/brigade": 1.0, &"boss2/intro": 0.0, &"wave/spawn_telegraph": 0.0,
 	&"player/max_hp": 100000.0, &"t2boss/throw_from": 1000.0,
 }
-## §8у.15: the pendulum's chain 2.5 + 3 × 3 m; the foreman's circle ~1.8 m; the arc 150°.
+## §8у.15: the pendulum's chain 2.5 + 3 × 3 m, three passes over the wall's whole side.
 const PENDULUM_END := 11.5
-const FOREMAN_CIRCLE := 1.8
+const PENDULUM_PASSES := 3
+## The hero's stands off the foreman: along the wall, into the hall (0 - pressed to the wall), the fewest hits there.
+const STANDS: Array[Vector3] = [
+	Vector3(0.0, 1.3, PENDULUM_PASSES), Vector3(0.0, 1.8, PENDULUM_PASSES), Vector3(0.0, 2.5, PENDULUM_PASSES),
+	Vector3(-1.2, 0.0, 1), Vector3(1.2, 0.0, 1), Vector3(-1.8, 0.0, 1), Vector3(1.8, 0.0, 1), Vector3(-2.6, 0.0, 1), Vector3(2.6, 0.0, 1),
+]
+## The hero's middle this far off the wall he is pressed to.
+const BY_WALL := 0.45
+## The dash through the rod: begun with the rod's line this near him and coming.
+const DASH_FROM := 1.2
 ## §8у.15: a new turn of the scissors 25° off the last at least.
 const TURN_APART := 25.0
 const OUT := 3.0
@@ -90,10 +100,101 @@ func _run_with_hero_at(brigade: Brigade, form: Brigade.Form, spot: Vector3) -> i
 
 # --- «Маятник» --------------------------------------------------------------------------------------------
 
-## §8у.15 «Маятник»: in the real hall, three runs - the hero 1.2 m off the foreman (into the hall), the hero
-## 13 m off him inside the arc (past the chain's 11.5 m), and (control) the hero in the arc's middle 7 m out.
-func test_the_pendulum_spares_the_foreman_s_circle_and_past_its_end() -> bool:
-	var cases := [["by the foreman", 1.2, false], ["past the chain's end", PENDULUM_END + 1.5, false], ["control: in its arc", 7.0, true]]
+## The pendulum run to its end with the hero standing at `spot` from its gathering on, walking back as he is thrown
+## off it; the chain's hits on him.
+func _stand_at(brigade: Brigade, spot: Vector3) -> int:
+	var from := player_hits.size()
+	var until := clock.now + 12.0
+	place_player(spot)
+	while clock.now < until and brigade.form == Brigade.Form.PENDULUM:
+		_walk_to(spot)
+		await physics_frames(1)
+	release_all()
+	check(brigade.form != Brigade.Form.PENDULUM, "control: the pendulum ended")
+	return _chain_hits(from)
+
+
+## §8у.15: the hero in reach of the foreman and standing is struck wherever he stands - each pass in the open, pressed
+## to the wall on either side of him (the north wall's gates on one) as the rod comes to that end.
+func test_the_pendulum_leaves_no_stand_by_the_foreman() -> bool:
+	var brigade := await _to_it(68521)
+	check(brigade != null, "control: the Brigade in its hall")
+	if brigade == null:
+		await finish()
+		return true
+	for north: bool in [true, false]:
+		var into := Vector3.BACK if north else Vector3.FORWARD
+		for spot in STANDS:
+			place_player(arena.to_global(into * -2.0))
+			await physics_frames(2)
+			check(await _force(brigade, Brigade.Form.PENDULUM), "control: the pendulum gathers")
+			var shape: PENDULUM = brigade.shapes[Brigade.Form.PENDULUM]
+			var pivot := shape.pivot
+			var at := pivot + Vector3(spot.x, 0.0, 0.0) + into * spot.y
+			if is_zero_approx(spot.y):
+				at.z = arena.to_global(into * -(arena.layout.size.y * 0.5 - BY_WALL)).z
+			var hits := await _stand_at(brigade, at)
+			check(hits >= int(spot.z), "§8у.15 standing %.1f m off the foreman (%s): %d hits, at least %d" % [flat_distance(at, pivot), at, hits, spot.z])
+	await finish()
+	return true
+
+
+## §8у.15: one dash a pass through the rod as it comes, from 2 m off the foreman and back there: not a hit.
+func test_a_dash_a_pass_beats_the_pendulum_by_the_foreman() -> bool:
+	var brigade := await _to_it(68522)
+	check(brigade != null, "control: the Brigade in its hall")
+	if brigade == null:
+		await finish()
+		return true
+	for phase: int in [2, 3]:
+		brigade.phase = phase
+		place_player(arena.to_global(Vector3(1.0, 0.0, -2.0)))
+		await physics_frames(2)
+		check(await _force(brigade, Brigade.Form.PENDULUM), "control: the pendulum gathers")
+		var shape: PENDULUM = brigade.shapes[Brigade.Form.PENDULUM]
+		var home := shape.pivot + shape.inward * 2.0
+		var from := player_hits.size()
+		var dashes := 0
+		var last := 0.0
+		while brigade.form == Brigade.Form.PENDULUM:
+			if not brigade.running:
+				place_player(home)
+			else:
+				var off := _off_the_rod(brigade)
+				if absf(off) < DASH_FROM and absf(off) < absf(last) and signf(off) == signf(last):
+					var rod := flat(brigade.workers[1].global_position - brigade.foreman().global_position).normalized()
+					dashes += 1 if player.dash_toward(-rod.cross(Vector3.UP) * signf(off)) else 0
+				last = off
+				_walk_to(home)
+			await physics_frames(1)
+		release_all()
+		check_eq(_chain_hits(from), 0, "§8у.15 phase %d: a dash a pass by the foreman, no hit" % phase)
+		check_eq(dashes, PENDULUM_PASSES, "§8у.15 phase %d: one dash for each pass" % phase)
+	await finish()
+	return true
+
+
+## How far (m, signed by the side) the hero is off the line from the foreman to the rod's first worker.
+func _off_the_rod(brigade: Brigade) -> float:
+	var foreman := brigade.foreman().global_position
+	var rod := flat(brigade.workers[1].global_position - foreman).normalized()
+	return flat(player.global_position - foreman).dot(rod.cross(Vector3.UP))
+
+
+## The move keys held toward `at`, let go once there.
+func _walk_to(at: Vector3) -> void:
+	var to := flat(at - player.global_position)
+	for action: StringName in MOVES:
+		if to.length() > 0.2 and MOVES[action].dot(to.normalized()) > 0.38:
+			hold(action)
+		else:
+			release(action)
+
+
+## §8у.15 «Маятник»: in the real hall, two runs - the hero 13 m off the foreman inside the arc (past the chain's
+## 11.5 m), and (control) the hero in the arc's middle 7 m out.
+func test_the_pendulum_spares_past_its_end() -> bool:
+	var cases := [["past the chain's end", PENDULUM_END + 1.5, false], ["control: in its arc", 7.0, true]]
 	var seen := 0
 	for n in cases.size():
 		var brigade := await _to_it(68501 + n)
@@ -111,7 +212,7 @@ func test_the_pendulum_spares_the_foreman_s_circle_and_past_its_end() -> bool:
 		var out: float = cases[n][1]
 		var spot := pivot + inward.normalized() * out
 		# Past the end: the far point of the arc's middle may be beyond the hall - along the arc, 13 m off him
-		# on free floor (the arc spans 150°: 75° each side of inward).
+		# on free floor.
 		if not _on_floor(spot):
 			for degrees in [20.0, -20.0, 40.0, -40.0, 60.0, -60.0, 70.0, -70.0]:
 				var tried := pivot + inward.normalized().rotated(Vector3.UP, deg_to_rad(degrees)) * out
@@ -123,13 +224,11 @@ func test_the_pendulum_spares_the_foreman_s_circle_and_past_its_end() -> bool:
 		var away := flat_distance(spot, pivot)
 		if bool(cases[n][2]):
 			check(hits >= 1, "§8у.15 control: the hero in the arc's middle %.1f m out is struck by the swinging chain (%d hits)" % [away, hits])
-		elif out < FOREMAN_CIRCLE:
-			check_eq(hits, 0, "§8у.15 safe by the foreman (%.1f m off him, his circle ~1.8 m): no hit of the chain" % away)
 		else:
 			check_eq(hits, 0, "§8у.15 safe past the chain's end (%.1f m off the foreman, the end at 11.5 m): no hit" % away)
 		seen += 1
 		await finish()
-	check_eq(seen, 3, "control: three runs")
+	check_eq(seen, 2, "control: two runs")
 	return true
 
 

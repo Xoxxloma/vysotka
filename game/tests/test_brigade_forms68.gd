@@ -1,4 +1,4 @@
-## Rules §8у.15: the Brigade's «Маятник» (the chain swings from the foreman at the long wall; his circle, a spot behind a thing, a dash safe)
+## Rules §8у.15: the Brigade's «Маятник» (the chain swings from the foreman at the long wall, biting from his own hands out; behind a thing, a dash safe)
 ## and «Ножницы» (two pairs shut crosswise over the hero, the left triangles safe, a new turn each time), both from phase 2;
 ## billets one throw each t2boss/throw_period.
 extends TestCase
@@ -80,7 +80,7 @@ static func _flat(point: Vector3) -> Vector2:
 
 # --- the pendulum ----------------------------------------------------------------
 
-func test_the_pendulum_at_the_wall_swings_150_three_passes() -> bool:
+func test_the_pendulum_at_the_wall_swings_180_three_passes() -> bool:
 	var brigade := _brigade(Vector3(2.0, 0.0, -3.0))
 	await _start(brigade, Brigade.Form.PENDULUM)
 	check_eq(brigade.form, Brigade.Form.PENDULUM, "control: the pendulum")
@@ -100,7 +100,9 @@ func test_the_pendulum_at_the_wall_swings_150_three_passes() -> bool:
 	var most := -INF
 	var started := Engine.get_physics_frames()
 	var moving := false
-	var biting_hub := false
+	var biting_hub := true
+	# The run's first tick sets the chains moving, before it the last one's state.
+	await physics_frames(1)
 	var tip_most := 0.0
 	while brigade.form == Brigade.Form.PENDULUM and Engine.get_physics_frames() - started < 600:
 		var places: Array[Vector3] = brigade.form_places()
@@ -109,15 +111,15 @@ func test_the_pendulum_at_the_wall_swings_150_three_passes() -> bool:
 		least = minf(least, swing)
 		most = maxf(most, swing)
 		moving = moving or brigade.chains[2].is_biting()
-		biting_hub = biting_hub or brigade.chains[0].is_biting()
+		biting_hub = biting_hub and brigade.chains[0].is_biting()
 		await physics_frames(1)
 	var took := float(Engine.get_physics_frames() - started) / float(Engine.physics_ticks_per_second)
 	check_near(tip_most, 11.5, "§8у.15 its tip's place 11.5 m off him (in the open middle)", 0.05)
-	check_near(rad_to_deg(most - least), 150.0, "§8у.15 its sweep 150°: %.1f°" % rad_to_deg(most - least), 3.0)
+	check_near(rad_to_deg(most - least), 180.0, "§8у.15 its sweep the wall's whole side, 180°: %.1f°" % rad_to_deg(most - least), 3.0)
 	check_eq(int(shape.get(&"passes")), 3, "§8у.15 three passes, then a break")
 	check_near(took, 3.0 * 1.6, "§8у.15 a pass 1.6 s: %.2f s" % took, 0.5)
 	check(moving, "§8у.2 its rod taut and moving: it bites")
-	check(not biting_hub, "§8у.15 the foreman's piece slack: never biting")
+	check(biting_hub, "§8у.15 the foreman's own piece taut too: biting the whole swing")
 	check_eq(brigade.form, Brigade.Form.BREAK, "a break after it")
 	return true
 
@@ -138,14 +140,14 @@ func _pendulum_hits(hero: Vector3, spot: Vector3, nav: RoomNav = null, dashing: 
 	return lost
 
 
-func test_the_pendulum_strikes_on_its_way_spares_the_foreman_and_a_dash() -> bool:
+func test_the_pendulum_strikes_on_its_way_and_by_the_foreman_spares_a_dash() -> bool:
 	var hero := Vector3(1.0, 0.0, -2.0)
 	# Its pivot (0, -7.15): 5 m into the hall on its sweep.
 	var on_way := await _pendulum_hits(hero, Vector3(0.0, 0.0, -2.0))
 	check(on_way >= Brigade.tuned(&"t2boss/chain_damage") - 0.01, "§8у.15 on its way the taut moving chain strikes: %.0f" % on_way)
 	check_near(fmod(on_way, Brigade.tuned(&"t2boss/chain_damage")), 0.0, "§8у.2 by the chain's damage", 0.01)
 	var by_him := await _pendulum_hits(Vector3(1.5, 0.0, -6.5), Vector3(1.5, 0.0, -6.5))
-	check_near(by_him, 0.0, "§8у.15 by the foreman (1.6 m off him): safe")
+	check(by_him >= Brigade.tuned(&"t2boss/chain_damage") * 3.0 - 0.01, "§8у.15 standing by the foreman (1.6 m off him): a strike a pass: %.0f" % by_him)
 	var dashed := await _pendulum_hits(hero, Vector3(0.0, 0.0, -2.0), null, true)
 	check_near(dashed, 0.0, "§8у.2 in a dash through the chain: nothing")
 	var past := await _pendulum_hits(hero, Vector3(0.0, 0.0, 6.0))

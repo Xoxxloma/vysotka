@@ -750,7 +750,8 @@ func form_places() -> Array[Vector3]:
 		return out
 	var slide := form != Form.LINE
 	for index: int in out.size():
-		out[index] = open_floor.open(out[index], flat(_middle), open_floor.body_of(index), slide)
+		var body: float = shapes[form].room_of(index) if shapes.has(form) else open_floor.body_of(index)
+		out[index] = open_floor.open(out[index], flat(_middle), body, slide)
 	return out
 
 

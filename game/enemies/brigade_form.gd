@@ -63,6 +63,21 @@ func places() -> Array[Vector3]:
 	return out
 
 
+## How far off the walls and the room's things worker `index`'s place is kept: its body and a little room.
+func room_of(index: int) -> float:
+	return brigade.open_floor.body_of(index)
+
+
+## The hero nearer the foreman than this is shoved off now (StarPush; 0 - nobody).
+func shove_from() -> float:
+	return 0.0
+
+
+## The way he is shoved, `away` straight off the foreman.
+func shove_way(away: Vector3) -> Vector3:
+	return away
+
+
 func advance(_step: float) -> bool:
 	return true
 

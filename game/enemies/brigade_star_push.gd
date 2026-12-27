@@ -1,11 +1,13 @@
 ## §8яц.2: while the star runs, the foreman shoves a hero nearer him than t2boss/star_push_from straight away -
 ## the chain's knockback (t2boss/chain_knockback), no damage, once in PUSH_SEC at most; a wall or thing nearer
-## than REACH on that way turns it along, to the freer side. The Brigade's child "StarPush".
+## than REACH on that way turns it along, to the freer side. A formation of its own file asks for it too (its
+## shove_from()). The Brigade's child "StarPush".
 extends Node
 
 const TUNING: Dictionary[StringName, float] = {
 	&"t2boss/star_push_from": 2.2,
 }
+const FORM := preload("res://enemies/brigade_form.gd")
 const PUSH_SEC := 0.5
 ## How far a shove carries him (m, the chain's knockback slowing): a wall nearer
 ## turns it along; the free floor each side looked for this far.
@@ -31,19 +33,39 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_left = maxf(_left - WorldTime.delta(self, delta), 0.0)
-	if brigade == null or _left > 0.0 or brigade.form != Brigade.Form.STAR or not brigade.running or not brigade.is_active():
+	if brigade == null or _left > 0.0 or not brigade.is_active():
+		return
+	var from := _from()
+	if from <= 0.0:
 		return
 	var boss := brigade.foreman()
 	var hero := brigade.target
 	if not is_instance_valid(boss) or not is_instance_valid(hero) or not (hero is Hero):
 		return
 	var away := Vector3(hero.global_position.x - boss.global_position.x, 0.0, hero.global_position.z - boss.global_position.z)
-	if away.length() >= tuned(&"t2boss/star_push_from"):
+	if away.length() >= from:
 		return
 	_left = PUSH_SEC
 	pushes += 1
 	var way := away.normalized() if away.length() > 0.01 else Vector3.BACK
+	var shape := _shape()
+	if shape != null:
+		way = shape.shove_way(way)
 	(hero as Hero).apply_knockback(_along_walls(hero.global_position, way) * Brigade.tuned(&"t2boss/chain_knockback"))
+
+
+## How near the foreman he is shoved off now (0 - not at all).
+func _from() -> float:
+	if brigade.form == Brigade.Form.STAR:
+		return tuned(&"t2boss/star_push_from") if brigade.running else 0.0
+	var shape := _shape()
+	return shape.shove_from() if shape != null else 0.0
+
+
+## The formation now of a file of its own; null for the others.
+func _shape() -> FORM:
+	var shape: FORM = brigade.shapes.get(brigade.form)
+	return shape
 
 
 ## `way` from `at`, or - a wall or a thing on it nearer than REACH - its tangent there,

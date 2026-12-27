@@ -1653,7 +1653,7 @@ private | game/enemies/bell_trio.gd | 2 | game-developer | step 1
 private | game/enemies/bottle_burst.gd | 1 | game-developer | step 1
 private | game/enemies/bottle_look.gd | 4 | game-developer | step 1
 private | game/enemies/brigade_long_break.gd | 1 | game-developer | step 1
-private | game/enemies/brigade_pendulum.gd | 3 | game-developer | step 1
+private | game/enemies/brigade_pendulum.gd | 2 | game-developer | step 1
 private | game/enemies/brigade_scissors.gd | 3 | game-developer | step 1
 private | game/enemies/brigade_series.gd | 1 | game-developer | step 1
 private | game/enemies/brigade_throws.gd | 1 | game-developer | step 1
