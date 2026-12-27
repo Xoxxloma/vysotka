@@ -1,6 +1,7 @@
 ## The Kadrovik's wave (§8яэ.4): singles and doubles («a+b», KadrMoves.run) mixed, never two singles running, a pad
 ## after the last. Counts drawn from the kadr/wave_* ranges by his seeded rng; slots drawn from weighted, shuffled
 ## bags per kind, never repeating the last slot (paper doubles kadr/paper_weight, late stamps kadr/stamp_late_share).
+## Two slots with LINES never run one after the other in a wave: the new lines would start under the old ones.
 extends RefCounted
 
 ## §8ц.2: a wave begins with the attack the house remembered.
@@ -35,6 +36,8 @@ const PAPER: Array[StringName] = [&"circular+stamp_run", &"circular_double+stamp
 ## The single stamps, fewer from «Взыскания» (LATE_FROM).
 const STAMPS: Array[StringName] = [&"stamp", &"stamp_run"]
 const LATE_FROM := 2
+## The attack (attack_of) whose lines cross the whole hall: «Резолюция», along his look or crossed.
+const LINES := &"resolution"
 
 var k: Kadrovik
 ## Each kind's bag (its slots to come), its slot just gone, the bags made this section.
@@ -68,6 +71,14 @@ static func attack_of(step: String) -> StringName:
 	return &"stamp" if word == "visa" else StringName(word)
 
 
+## `attack` (attack_of) is one of the slot's.
+static func has_attack(slot: StringName, attack: StringName) -> bool:
+	for part: String in String(slot).split("+"):
+		if attack_of(part) == attack:
+			return true
+	return false
+
+
 ## Every slot the section may send (tests: the bags' ids).
 static func slots_of(section: int) -> Array[StringName]:
 	var out: Array[StringName] = []
@@ -78,7 +89,8 @@ static func slots_of(section: int) -> Array[StringName]:
 	return out
 
 
-## The next wave's slots in order: `doubles` doubles, `singles` singles in their gaps (never two running).
+## The next wave's slots in order: `doubles` doubles, `singles` singles in their gaps (never two running). The first
+## knows nothing of the wave before it: a window lies between.
 func plan() -> Array[StringName]:
 	var doubles := _count(&"kadr/wave_doubles_min", &"kadr/wave_doubles_max")
 	var singles := mini(_count(&"kadr/wave_singles_min", &"kadr/wave_singles_max"), doubles + 1)
@@ -92,11 +104,14 @@ func plan() -> Array[StringName]:
 	var taken := gaps.slice(0, singles)
 	_begin_remembered(taken, gaps)
 	var out: Array[StringName] = []
+	var before: StringName = &""
 	for i in doubles + 1:
 		if taken.has(i):
-			out.append(draw(SINGLE))
+			before = draw(SINGLE, before)
+			out.append(before)
 		if i < doubles:
-			out.append(draw(DOUBLE))
+			before = draw(DOUBLE, before)
+			out.append(before)
 	return out
 
 
@@ -126,9 +141,8 @@ func _begin_remembered(taken: Array[int], gaps: Array[int]) -> void:
 ## The section's first slot of `kind` with `attack` in it; &"" none.
 func _slot_of(kind: StringName, attack: StringName) -> StringName:
 	for slot: StringName in _pool(kind):
-		for part: String in String(slot).split("+"):
-			if attack_of(part) == attack:
-				return slot
+		if has_attack(slot, attack):
+			return slot
 	return &""
 
 
@@ -145,12 +159,19 @@ func _count(low: StringName, high: StringName) -> int:
 
 ## The next slot of `kind` out of its bag; the bag empty - a new one: each slot of the section its weight times
 ## (_weight), shuffled by his rng, never the slot just gone while there is another (the one most left first when
-## it is over half the bag).
-func draw(kind: StringName) -> StringName:
+## it is over half the bag). `before` - the wave's step before it: the first slot that may follow it goes, those passed
+## over keep their place and come next; none left - a new bag behind them; none in the section - the front one as it is.
+func draw(kind: StringName, before: StringName = &"") -> StringName:
 	var bag: Array = bags[kind]
 	if bag.is_empty():
 		_fill(kind)
-	var slot: StringName = bag.pop_front()
+	var may_follow := func(id: StringName) -> bool:
+		return id != last[kind] and not (has_attack(before, LINES) and has_attack(id, LINES))
+	var at := bag.find_custom(may_follow)
+	if at < 0 and _pool(kind).any(func(id: StringName) -> bool: return _weight(kind, id) > 0 and may_follow.call(id)):
+		_fill(kind)
+		at = bag.find_custom(may_follow)
+	var slot: StringName = bag.pop_at(maxi(at, 0))
 	last[kind] = slot
 	return slot
 

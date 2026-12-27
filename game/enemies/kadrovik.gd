@@ -35,8 +35,8 @@ const SIGN := &"sign"
 const PAGE := &"page"
 const RIDE := &"ride"
 const TUNING: Dictionary[StringName, float] = {
-	## About 8 waves, a fight of about 2-2.3 min, at a strong player's damage in a window.
-	&"kadr/hp": 7500.0,
+	## A fight of 2-2.5 min, 6-7 waves, at a strong player's damage in a window and the tier's more health on it.
+	&"kadr/hp": 6250.0,
 	## The sections' thresholds (shares of his health).
 	&"kadr/section_2": 0.7,
 	&"kadr/section_3": 0.4,

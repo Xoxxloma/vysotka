@@ -1,6 +1,6 @@
 ## Rules §8яэ.4: the Kadrovik's wave - singles and doubles mixed, never two singles running, counts out of
-## ranges by the run's seed, the pad after its last slot; the paper's doubles heavier in the bag, the three
-## new doubles; fewer stamps late; more health.
+## ranges by the run's seed, never two slots with lines running, the pad after its last slot; the paper's doubles
+## heavier in the bag, the three new doubles; fewer stamps late; more health.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -78,7 +78,7 @@ func test_his_numbers() -> bool:
 	check_near(Kadrovik.TUNING[&"kadr/stamp_volley_late"], 3.0, "78.5 the late volley 4 -> 3")
 	check_near(Kadrovik.TUNING[&"kadr/stamp_volley"], 3.0, "the early volley as before")
 	check_near(Kadrovik.TUNING[&"kadr/stamp_warn"], 0.6, "77.4 the stamp's red as before")
-	check(Kadrovik.TUNING[&"kadr/hp"] > 4400.0 * 1.5, "78.5 more health (was 4400): %s" % Kadrovik.TUNING[&"kadr/hp"])
+	check(Kadrovik.TUNING[&"kadr/hp"] > 4400.0, "78.5 more health (was 4400): %s" % Kadrovik.TUNING[&"kadr/hp"])
 	check(Kadrovik.TUNING[&"kadr/paper_weight"] > 1.0, "78.5 the paper's doubles heavier")
 	check(not Kadrovik.TUNING.has(&"kadr/combo_weight") and not Kadrovik.TUNING.has(&"kadr/wave_sec"), "75.4's combo weight and 73.5's wave clock gone")
 	return true
@@ -119,6 +119,75 @@ func test_the_wave_is_a_range_by_the_seed() -> bool:
 	kadr.seed_with(7800)
 	kadr.section = 0
 	check_eq(_plan(kadr), first, "the same seed, the same wave")
+	return true
+
+
+static func _with_lines(slot: StringName) -> bool:
+	return String(slot).contains("resolution")
+
+
+## The author's run of 27.12: two attacks with «Резолюция» one after the other could not be read. In a wave no two
+## neighbours both have it, single or double, in any section; each kind's slots come as often as their weights in the
+## bag say (none is pushed out by the rule); the same seed - the same waves.
+func test_no_two_attacks_with_lines_running() -> bool:
+	var kadr := _still()
+	await physics_frames(2)
+	for section in 4:
+		kadr.section = section
+		var came: Dictionary[StringName, int] = {}
+		var of_kind: Dictionary[StringName, int] = {WAVE.SINGLE: 0, WAVE.DOUBLE: 0}
+		var running: Array = []
+		for value in 60:
+			kadr.seed_with(12300 + value)
+			var waves: Array = []
+			for n in 12:
+				var slots := _plan(kadr)
+				waves.append(slots)
+				for i in slots.size():
+					came[slots[i]] = came.get(slots[i], 0) + 1
+					of_kind[WAVE.kind_of(slots[i])] += 1
+					if i > 0 and _with_lines(slots[i]) and _with_lines(slots[i - 1]):
+						running.append(slots)
+			if value < 5:
+				kadr.seed_with(12300 + value)
+				check_eq(range(12).map(func(_n: int) -> Array: return _plan(kadr)), waves, "section %d, seed %d: the same waves" % [section, value])
+		check(running.is_empty(), "section %d: lines after lines in %d waves of 720, as %s" % [section, running.size(), running.slice(0, 1)])
+		var share := _shares(section)
+		for id: StringName in share:
+			var times: int = came.get(id, 0)
+			check_near(float(times) / float(of_kind[WAVE.kind_of(id)]), share[id], "section %d: %s of its kind" % [section, id], share[id] * 0.25)
+	return true
+
+
+## Each slot's part of its kind by the weights: paper doubles kadr/paper_weight, the late single stamps their share
+## of the bags, the others one.
+func _shares(section: int) -> Dictionary[StringName, float]:
+	var out: Dictionary[StringName, float] = {}
+	for pool: Array in [WAVE.SINGLES[section], WAVE.DOUBLES[section]]:
+		var whole := 0.0
+		for id: StringName in pool:
+			out[id] = Tuning.f(&"kadr/paper_weight", 0.0) if WAVE.PAPER.has(id) else 1.0
+			if section >= WAVE.LATE_FROM and WAVE.STAMPS.has(id):
+				out[id] = Tuning.f(&"kadr/stamp_late_share", 0.0)
+			whole += out[id]
+		for id: StringName in pool:
+			out[id] /= whole
+	return out
+
+
+## Nothing to part them with (the one double left has lines): the wave is still whole, its counts in their ranges.
+func test_lines_that_cannot_be_parted_still_come() -> bool:
+	_knob(&"kadr/paper_weight", 0.0)
+	var kadr := _still()
+	await physics_frames(2)
+	for section in 4:
+		kadr.section = section
+		for value in 10:
+			kadr.seed_with(12400 + value)
+			for n in 6:
+				var doubles := _plan(kadr).filter(func(s: StringName) -> bool: return WAVE.kind_of(s) == WAVE.DOUBLE)
+				check(doubles.size() >= DOUBLES.x and doubles.size() <= DOUBLES.y, "section %d: doubles %d in 4-7" % [section, doubles.size()])
+				check(doubles.all(func(s: StringName) -> bool: return s == &"resolution+stamp_gap"), "section %d: the one double there is: %s" % [section, doubles])
 	return true
 
 
