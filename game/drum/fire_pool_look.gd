@@ -68,13 +68,16 @@ class Pool:
 		card.center_offset = Vector3(0.0, 0.5, 0.0)
 		for ring: Array in RINGS:
 			var share: float = ring[0]
-			var count := maxi(roundi(int(ring[1]) * radius / REFERENCE_RADIUS), 1) if share > 0.0 else 1
+			var most: int = ring[1]
+			var width: float = ring[2]
+			var height: float = ring[3]
+			var count := maxi(roundi(most * radius / REFERENCE_RADIUS), 1) if share > 0.0 else 1
 			for index in count:
 				var angle := TAU * (index + randf_range(-0.25, 0.25)) / count
 				var tongue := _piece(zone, "Tongue", card, tongues)
 				tongue.position = Vector3(cos(angle), 0.0, sin(angle)) * radius * share * randf_range(0.9, 1.05)
 				tongue.position.y = TONGUE_FOOT
-				tongue.scale = Vector3(float(ring[2]) * randf_range(0.85, 1.15), float(ring[3]) * randf_range(0.85, 1.15), 1.0)
+				tongue.scale = Vector3(width * randf_range(0.85, 1.15), height * randf_range(0.85, 1.15), 1.0)
 				# The pool may creep: a clock of its own, not its place's.
 				tongue.set_instance_shader_parameter(&"own_seed", randf())
 
