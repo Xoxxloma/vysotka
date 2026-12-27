@@ -118,6 +118,8 @@ const CRIT_SOURCE := "trophy_thermo:%d"
 const COUPLING_LOOK := preload("res://drum/coupling_look.gd")
 ## §8яф.18: the enemies out of sync wear the glitch's static (its look under the trophies).
 const DESYNC_LOOK := preload("res://drum/desync_look.gd")
+## What makes a body take more of everything: «Рассинхрон»'s share counts with the marks' (its cap).
+const EXPOSED := preload("res://drum/exposed.gd")
 ## «Код вахты»: a resident comes this far from the hero - to his side, the next
 ## to his other side, the next ones round him (RESIDENT_PLACES places, by turn).
 const RESIDENT_SIDE := 1.2
@@ -146,7 +148,7 @@ var _touched: Dictionary[int, bool] = {}
 var _sharing: bool = false
 var _chain: COUPLING_LOOK
 ## «Рассинхрон»: who is out of sync and which shots were overclocked; the blows it
-## adds, waiting for the next step [{"id" (the enemy's instance id), "amount"}] - a
+## adds, waiting for the next step [{"id" (the enemy's instance id), "amount", "raised"}] - a
 ## blow on an enemy is never dealt from inside that enemy's own hit.
 var _desync := TrophyDesync.new()
 var _added: Array[Dictionary] = []
@@ -743,9 +745,9 @@ func _desync_hit(enemy: Node3D, hit: HitInfo) -> void:
 	if not has(DESYNC):
 		return
 	if _desync.is_out(enemy):
-		var more := maxf(tune(&"trophy/desync/amp"), 0.0) * hit.amount
+		var more := EXPOSED.beside(hit, tune(&"trophy/desync/amp"))
 		if more > 0.0:
-			_added.append({"id": enemy.get_instance_id(), "amount": more})
+			_added.append({"id": enemy.get_instance_id(), "amount": more, "raised": hit.raised})
 	if _desync.is_hot(hit):
 		var sec := tune(&"trophy/desync/sec")
 		if _desync.mark(enemy, sec):
@@ -764,7 +766,9 @@ func _advance_desync(delta: float) -> void:
 		var enemy := TrophyDesync.alive_of(int(entry["id"]))
 		var hurtbox := enemy.get_node_or_null(^"Hurtbox") as Hurtbox if enemy != null else null
 		if hurtbox != null:
-			hurtbox.take_hit(HitInfo.make(float(entry["amount"]), HitInfo.KIND_DRUM, _player, Vector3.ZERO, 0.0, DESYNC))
+			var blow_added := HitInfo.make(float(entry["amount"]), HitInfo.KIND_DRUM, _player, Vector3.ZERO, 0.0, DESYNC)
+			blow_added.raised = entry["raised"]
+			hurtbox.take_hit(blow_added)
 	_desync.advance(delta)
 	if not has(DESYNC) and not _desync.all().is_empty():
 		_desync.clear()

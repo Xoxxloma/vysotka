@@ -75,7 +75,9 @@ func advance(_delta: float) -> void:
 		var hurtbox := enemy.get_node_or_null(^"Hurtbox") as Hurtbox if enemy != null else null
 		# The hit's amount has the hero's damage scale in it already: not laid twice.
 		if hurtbox != null:
-			hurtbox.take_hit(HitInfo.make(float(entry["amount"]), HitInfo.KIND_DRUM, _player, Vector3.ZERO, 0.0, Trophies.PENALTY))
+			var penalty := HitInfo.make(float(entry["amount"]), HitInfo.KIND_DRUM, _player, Vector3.ZERO, 0.0, Trophies.PENALTY)
+			penalty.raised = entry["raised"]
+			hurtbox.take_hit(penalty)
 
 
 ## A door: the answers, the counts and their tallies stay behind; the file goes with him.
@@ -174,7 +176,7 @@ func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
 		count = 0
 		var more := maxf(tune(&"trophy/penalty/more"), 0.0) * hit.amount / hit.shot_crit
 		if more > 0.0:
-			_penalties.append({"id": id, "amount": more})
+			_penalties.append({"id": id, "amount": more, "raised": hit.raised})
 			Events.trophy_worked.emit(Trophies.PENALTY, Trophies.PROC, 1.0)
 	_counts[id] = count
 	_tally(enemy, count)

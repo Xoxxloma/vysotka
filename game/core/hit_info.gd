@@ -62,6 +62,9 @@ var from_afar: bool = false
 ## A rule from outside (Health.add_hit_interceptor: a room's law) took a part of it: it lands dull - a thud in place
 ## of the fist's ring (AudioDirector), no white flash on the body (Enemy). The rule that scales `amount` says so.
 var muffled: bool = false
+## What the marks on the body have multiplied `amount` by (drum/exposed.gd); 1 - none did. A blow made out of such a one
+## (a trophy's, that adds a share of it) carries it on, and the marks do not raise it again.
+var raised: float = 1.0
 
 
 static func make(
