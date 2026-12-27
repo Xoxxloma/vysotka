@@ -68,14 +68,15 @@ static func jagged(parent: Node, from: Vector3, to: Vector3, color: Color, secon
 
 ## «Разрядник» (§8яд.5в): a white bolt from `from` to `to` - a thin hot core and a
 ## wide pale glow along the same broken way, two branches - white sparks bursting
-## where it strikes and a short white flash lighting the floor there.
-static func discharge(parent: Node, from: Vector3, to: Vector3, seconds: float, height: float) -> Node3D:
+## where it strikes and a short white flash lighting the floor there. `thick`: its widths, its flash and its sparks this
+## many times as big.
+static func discharge(parent: Node, from: Vector3, to: Vector3, seconds: float, height: float, thick: float = 1.0) -> Node3D:
 	var seed_value := hash([from.snappedf(0.01), to.snappedf(0.01)])
-	var bolt := jagged(parent, from, to, SPARK, seconds, 2, height, seed_value, &"", DISCHARGE_WIDTH)
-	jagged(parent, from, to, Color(STATIC, 0.3), seconds * 0.8, 2, height, seed_value, &"", DISCHARGE_GLOW).name = "FxDischargeGlow"
+	var bolt := jagged(parent, from, to, SPARK, seconds, 2, height, seed_value, &"", DISCHARGE_WIDTH * thick)
+	jagged(parent, from, to, Color(STATIC, 0.3), seconds * 0.8, 2, height, seed_value, &"", DISCHARGE_GLOW * thick).name = "FxDischargeGlow"
 	var at := Vector3(to.x, height, to.z)
-	flash(parent, at - Vector3(0.0, 1.0, 0.0), FLASH_WHITE, 1.6, 0.12, 3.0)
-	sparks_burst(parent, at, 18, 4.0, 0.4)
+	flash(parent, at - Vector3(0.0, 1.0, 0.0), FLASH_WHITE, 1.6 * thick, 0.12, 3.0)
+	sparks_burst(parent, at, roundi(18 * thick), 4.0, 0.4)
 	return bolt
 
 
