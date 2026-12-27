@@ -83,8 +83,12 @@ func advance(delta: float) -> void:
 		_land(thrown)
 
 
-## Its fire goes out (the burning on goes on).
+## Its fire goes out, a canister in the air with it (the burning on goes on).
 func new_room() -> void:
+	for thrown: THROWS.Thrown in _throws:
+		if is_instance_valid(thrown.node):
+			thrown.node.queue_free()
+	_throws.clear()
 	for zone: FireZone in _zones:
 		if is_instance_valid(zone):
 			zone.queue_free()

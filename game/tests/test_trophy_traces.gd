@@ -1,5 +1,6 @@
 ## Rules §8яб.5, §8яф.13, §8яф.18, §8яф.22: what the trophies lay in a room - «Таран-привод»'s wet floor, «Термоконтур»'s
-## boiling water, «Горячий цех»'s billet, «Штемпель»'s plate - lies its own seconds there and stays behind a door.
+## boiling water, «Горячий цех»'s billet, «Штемпель»'s plate - lies its own seconds there and stays behind a door; so does what the drum has thrown («Керогаз»'s
+## canister, §8яб.4, «Синтез»'s core, §8яб.2): it lands in no next room.
 extends "res://tests/qa/qa_base.gd"
 
 const RAM := &"ram_drive"
@@ -95,5 +96,33 @@ func test_what_the_other_trophies_laid_stays_behind_the_door() -> bool:
 	bag.queue_free()
 	check(await walk_through(next_door()), "control: he went on")
 	check_eq(_left_of(laid), PackedStringArray(), "§8яф.13, §8яф.18, §8яф.22 nothing the trophies laid in the last room is in the next one")
+	await finish()
+	return true
+
+
+func test_what_the_drum_threw_at_the_door_lands_in_no_next_room() -> bool:
+	await _cleared_with([])
+	var landed: Array[StringName] = []
+	effects.throw_landed.connect(func(kind: StringName, _at: Vector3) -> void: landed.append(kind))
+	effects.cast(&"arson")
+	await game_seconds(2.0)
+	check_eq(landed.size(), 1, "control: a canister lands in its own room")
+	landed.clear()
+	var door := door_of(next_door())
+	place_player(door.get_entry_point() + door.global_basis.z * 1.5)
+	aim(door.global_basis.z)
+	var taken: Array[StringName] = []
+	Events.door_taken.connect(func(kind: StringName) -> void:
+		effects.cast(&"arson")
+		effects.cast(&"heartburst")
+		taken.append(kind), CONNECT_ONE_SHOT)
+	check(await walk_through(next_door()) and taken.size() == 1, "control: both thrown as he goes through")
+	landed.clear()
+	var hits := enemy_hits.size()
+	var blasts: Array[Vector3] = []
+	effects.core_blasted.connect(func(at: Vector3) -> void: blasts.append(at))
+	await game_seconds(3.0)
+	check(landed.is_empty(), "§8яб.2, §8яб.4 neither lands in the next room: %s" % [landed])
+	check(blasts.is_empty() and enemy_hits.size() == hits, "nor blows up or burns there")
 	await finish()
 	return true

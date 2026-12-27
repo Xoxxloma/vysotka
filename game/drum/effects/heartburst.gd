@@ -82,6 +82,16 @@ func advance(delta: float) -> void:
 		_advance_core(index, _cores[index], delta)
 
 
+## The cores in the air and those down go with the last room, unblown.
+func new_room() -> void:
+	for core: Core in _throws + _cores:
+		for left: Node3D in [core.node, core.timer]:
+			if is_instance_valid(left):
+				left.queue_free()
+	_throws.clear()
+	_cores.clear()
+
+
 ## While a core flies: its landing's point (its circle is its timer's, there from the throw).
 func marks() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
