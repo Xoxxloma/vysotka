@@ -185,7 +185,7 @@ func test_radio_wave_20_health_for_a_choice_of_2_passives() -> bool:
 	check_near(hp - _health().hp, 20.0, "§8ш.6 20 health", 0.01)
 	check_eq(offered.size(), 2, "§8ш.6 a choice of 2")
 	for id in offered:
-		check(ModuleDb.passive_ids().has(id), "§8ш.6 passive: %s" % id)
+		check(ModuleDb.is_passive(id), "§8ш.6 passive: %s" % id)
 	check_near(_drum().psychosis_accumulated(), 0.0, "no psychosis", 0.01)
 	if not offered.is_empty():
 		var chambers := _director.services.rewards.augment_chambers(offered[0])
@@ -199,11 +199,13 @@ func test_radio_wave_20_health_for_a_choice_of_2_passives() -> bool:
 func test_radio_no_wave_with_no_passive_left() -> bool:
 	await _deals(ResidentEvents.RADIO, 2604)
 	_director.run.style_only = Styles.AGILE
-	var passives := ModuleDb.passive_ids().filter(func(id: StringName) -> bool: return Styles.style_of(id) in [&"", Styles.AGILE] and id != Augments.NEVEROV_BREAK)
-	check(passives.size() < _drum().drum.chamber_count(), "control: room for them all: %s" % [passives])
+	var passives := AugmentDraw.fresh(_drum().drum, Styles.AGILE)
 	var last: StringName = passives.pop_back()
-	for index in passives.size():
-		_drum().drum.install(index + 1, passives[index])
+	# More than the drum has chambers for: a longer one holds them all.
+	var layout: Array[StringName] = [&"wave"]
+	layout.append_array(passives)
+	layout.append(Drum.EMPTY)
+	_drum().drum.setup_augments(layout)
 	var one: String = _row(&"opt_2").get("text", "")
 	check(one.contains("из 1"), "one left: said so: «%s»" % one)
 	_drum().drum.install(passives.size() + 1, last)
@@ -254,7 +256,11 @@ func test_the_talk_window_is_off_the_cards_of_a_choice() -> bool:
 
 func test_storekeeper_an_augmentation_for_one_of_3_into_its_chamber() -> bool:
 	await _deals(ResidentEvents.STOREKEEPER, 2606)
-	var held := Augments.chambers_held(_drum().drum) as Array
+	check(not bool(_row(&"opt_1").get("on", false)), "§8яяг the run's one chamber alone in the drum: nothing to give")
+	_drum().drum.install(1, &"kinetic")
+	_drum().drum.install(3, &"screen")
+	var held := AugmentDraw.chambers_held(_drum().drum) as Array
+	check_eq(held, [1, 3], "§8яяг never the run's chamber")
 	check(not held.is_empty(), "control: an augmentation in the drum")
 	check(bool(_row(&"opt_1").get("on", false)), "the exchange open")
 	var offered: Array[StringName] = []
@@ -280,6 +286,7 @@ func test_storekeeper_an_augmentation_for_one_of_3_into_its_chamber() -> bool:
 func test_storekeeper_offers_none_the_drum_holds() -> bool:
 	_knob(&"meta/unlock_stage", 4.0)  # The modules grow a level from stage 1 on (§8яь.5).
 	await _deals(ResidentEvents.STOREKEEPER, 2606)
+	_drum().drum.install(1, &"kinetic")
 	var held := _drum().drum.module_ids()
 	check(held.any(func(id: StringName) -> bool: return MODULE_LEVELS.can_raise(_drum().drum, id)), "control: one of them could go a level up")
 	var offered: Array[StringName] = []

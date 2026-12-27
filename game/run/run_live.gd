@@ -98,12 +98,6 @@ func in_basement() -> bool:
 	return false
 
 
-## Rules §8л.10: the active augmentations this run may draw, fixed at the shelter's door (the heir's
-## purchases); empty - none fixed, all of them (the finds' cards, FindLook).
-func run_augment_pool() -> Array[StringName]:
-	return []
-
-
 ## §8яю.2: tier `tier`'s alarm this run is on - fixed at the shelter's door, before it the save's; none with no run.
 func tier_alarm(tier: int) -> TierAlarm:
 	if run != null and run.alarms.has(tier):

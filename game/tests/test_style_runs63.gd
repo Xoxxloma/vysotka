@@ -163,7 +163,7 @@ func test_the_gifts_of_one_style() -> bool:
 
 
 ## §8яс.18: the augmentations' choices (Styles.modules_only) - none of another
-## style, an active one and a passive one still (§8б.8); `styles/only_modules` 0
+## style; `styles/only_modules` 0
 ## as ever.
 func test_the_augments_of_one_style() -> bool:
 	_step2()
@@ -172,11 +172,9 @@ func test_the_augments_of_one_style() -> bool:
 		var run := _run(style)
 		var wrong: Array[String] = []
 		for seed_value in DRAWS:
-			var ids := Augments.draw_offer(drum, _rng(seed_value), 3, [], Styles.leading(run), 1, 0.0, [], Styles.modules_only(run))
-			for id in ids:
+			for id in AugmentDraw.offer(drum, _rng(seed_value), 3, Styles.leading(run), 1, 0.0, [], Styles.modules_only(run)):
 				if not _foreign(id, style).is_empty():
 					wrong.append(_foreign(id, style))
-			check(ids.any(func(id: StringName) -> bool: return not ModuleDb.is_passive(id)) and ids.any(func(id: StringName) -> bool: return ModuleDb.is_passive(id)), "§8б.8 %s: an active and a passive: %s" % [style, ids])
 		check_eq(wrong, [] as Array[String], "§8яс.18 %s: no augmentation of another style in %d" % [style, DRAWS])
 	var run := _run(Styles.AGILE)
 	Tuning.add_modifier(SOURCE, Styles.ONLY_MODULES_KEY, Tuning.Op.SET, 0.0)
@@ -224,8 +222,8 @@ func test_any_style_as_before() -> bool:
 	check(Styles.held_back(run).is_empty(), "nothing held back with a style leading")
 	var drum := Drum.new()
 	for seed_value in 30:
-		check_eq(Augments.draw_offer(drum, _rng(seed_value), 3, [], Styles.leading(run), 1, 0.0, [], Styles.modules_only(run)),
-			Augments.draw_offer(drum, _rng(seed_value), 3, [], Styles.leading(run)), "§8яс.22 the augmentations as before (seed %d)" % seed_value)
+		check_eq(AugmentDraw.offer(drum, _rng(seed_value), 3, Styles.leading(run), 1, 0.0, [], Styles.modules_only(run)),
+			AugmentDraw.offer(drum, _rng(seed_value), 3, Styles.leading(run)), "§8яс.22 the augmentations as before (seed %d)" % seed_value)
 	var drawn := _draw_runs(&"")
 	for style: StringName in Styles.ORDER:
 		check(int(drawn["styles"].get(style, 0)) > 0, "§8яс.22 «любой»: %s's cards come (%d)" % [style, drawn["styles"].get(style, 0)])

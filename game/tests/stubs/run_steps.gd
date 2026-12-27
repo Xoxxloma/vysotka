@@ -30,6 +30,13 @@ static func out_of_basement(director: RunDirector) -> void:
 	await through_the_hall(director)
 
 
+## Rules §8яяг: the run's chamber asked at the shelter's door - `chamber` chosen, &"" the one the drum starts with.
+## Nothing when it is not asked.
+static func pick_chamber(director: RunDirector, chamber: StringName = &"") -> void:
+	if director.services.talks.start_pick_open:
+		director.install_carried(chamber, 0)
+
+
 ## Rules §8н.7, §8як.10: a new game's first run plays the intro comic over the shelter (the comics on, the tree
 ## paused under it); skipped as the player skips it. Nothing when none plays.
 static func past_the_intro(director: RunDirector) -> void:
@@ -115,10 +122,12 @@ static func through_the_hall(director: RunDirector) -> void:
 
 
 ## Rules §8ю.4: after a door the next room is built in its dark, half of `room/fade` on (at the end of the frame
-## with 0); then SETTLE_FRAMES physics frames.
+## with 0); then SETTLE_FRAMES physics frames. Out of the shelter the run's chamber is asked first (pick_chamber): the
+## one the drum starts with kept.
 static func room_built(director: RunDirector) -> void:
 	var tree := director.get_tree()
 	var left := DARK_LIMIT
+	pick_chamber(director)
 	# A test gone (its nodes freed) while this still waits: the wait ends with it.
 	while is_instance_valid(director) and director.room_fade() != null and director.room_fade().coming and left > 0.0:
 		await tree.process_frame

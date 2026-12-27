@@ -18,6 +18,7 @@ AttackSpeed
 AttackTokens
 AudioBuses
 AudioDirector
+AugmentDraw
 AugmentPickup
 Augments
 AuraLook
@@ -249,6 +250,9 @@ Palace
 PalaceForce
 PalaceRooms
 Palette
+PassiveEffect
+PassivePort
+Passives
 PauseOverlay
 PerkShopScreen
 Phantom

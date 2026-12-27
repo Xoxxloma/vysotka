@@ -33,6 +33,9 @@ const HEAVY_PULL := 0.5
 const PULL_SLACK := 1.0
 ## Within this of its stop the pull is over.
 const ARRIVED := 0.1
+## Its words for its own passives (Shot.say): the hook bit an enemy; the pull brought it before him.
+const HOOKED := &"hooked"
+const PULLED := &"pulled"
 ## The hook bit and pulls: its cable taut and reeled in (SfxPlayer; the shot's own - its ModuleDb row's `sound`).
 const PULL_SOUND := &"harpoon_pull"
 
@@ -145,6 +148,7 @@ class Pull:
 			_end()
 			return
 		_struck(enemy, Tuning.f(&"module/harpoon/damage", TUNING[&"module/harpoon/damage"]), 0.0)
+		shot.say(HOOKED, Shot.flat(enemy.global_position), enemy)
 		if is_instance_valid(look):
 			look.attach(enemy)
 		if not _alive():
@@ -176,6 +180,7 @@ class Pull:
 			if off.length() <= splash_radius + Shot.body_of(other):
 				var away := off.normalized() if off.length() > 0.01 else (at - shot.from()).normalized()
 				_struck(other, Tuning.f(&"module/harpoon/splash", TUNING[&"module/harpoon/splash"]), Tuning.f(&"module/harpoon/splash_push", TUNING[&"module/harpoon/splash_push"]), away)
+		shot.say(PULLED, at, enemy)
 		_end()
 
 	## A hit of the shot's scale (its overclock, «Накал»'s) as the cast's.
@@ -193,4 +198,6 @@ class Pull:
 	func _end() -> void:
 		if is_instance_valid(look):
 			look.release()
+		if loud and is_instance_valid(shot.hero):
+			shot.finish(shot.from())
 		queue_free()

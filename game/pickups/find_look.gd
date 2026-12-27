@@ -201,20 +201,16 @@ static func upgrade_shows(ids: Array[StringName], shows: Array[String], tints: A
 			tints.append(AMBER)
 
 
-## The cards of an augmentation's cassette: the run's active pool's (`director` the run's, RUN_LIVE) and the
-## passive ones by turns (teal, dim white), at most SHOWS.
-static func augment_shows(director: Node, shows: Array[String], tints: Array[Color]) -> void:
-	var live := director as RUN_LIVE
-	var actives: Array[StringName] = live.run_augment_pool() if live != null else ([] as Array[StringName])
-	if actives.is_empty():
-		actives = ModuleDb.augment_actives()
-	var passives := ModuleDb.passive_ids()
-	for index in maxi(actives.size(), passives.size()):
-		for pair: Array in [[actives, TEAL], [passives, PASSIVE]]:
-			var ids: Array[StringName] = pair[0]
-			if index < ids.size() and shows.size() < SHOWS and CardKind.has_icon(ids[index]):
-				shows.append(CardKind.icon_path(ids[index]))
-				tints.append(pair[1])
+## The cards of an augmentation's cassette: the chamber `own_of`'s icon (teal) when it brings that one's own passives,
+## else the common passives' (dim white); at most SHOWS.
+static func augment_shows(own_of: StringName, shows: Array[String], tints: Array[Color]) -> void:
+	var ids: Array[StringName] = ModuleDb.passive_ids()
+	if own_of != &"":
+		ids = [own_of]
+	for id in ids:
+		if shows.size() < SHOWS and CardKind.has_icon(id):
+			shows.append(CardKind.icon_path(id))
+			tints.append(TEAL if id == own_of else PASSIVE)
 
 
 ## The cards of a boss's case: its tier's trophies (cold white) - their icons, their

@@ -188,6 +188,31 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 - **Враг (роль):** скрипт от `Enemy` со своими `TUNING`/`KNOB_TRAITS` (ярус масштабирует по свойству), сцена от `enemies/enemy_base.tscn`; одна строка в `Roles.TABLE` — сцена, скрипт, ярус, вид и `{slot, traits, card, death, mix, most, from}`; строки `CARD_<card>_*`, звуки смерти. Свои звуки — данные: `_state_sounds()`, `hit_sound`, `step_sound` у наследника `Creep`, `Brute`, `Shooter`, у наследника `Brute` ещё `_own_sound(id)` (захват, удар, стена — свой id вместо общего), у наследника `FallingChunk` — `_land_sound()`, и строки `EnemySfx.SOUNDS` (проба — `test_extension_enemy_sounds`). В рантайме — `Roles.give/take`. Ярус 2 (цеха, `Workforce`) — данные яруса по §8яв.
 - **Постановление:** `run/decrees/<id>.gd` от `Decree` (хуки, `const ORDER`, при запрете `const NOT_ON` — типы комнат, `Tiers.ELITE` среди них: полная тревога не ставит его к элите, `const KNOBS`) + id в общем наборе двух ярусов (`TierDef.HOUSE_DECREES` — 1–2, `OFFICE_DECREES` — 3–4; строка яруса ссылается на набор); строки `DECREE_<ID>_*`, две иконки. В рантайме — `TierDef.give_decree/take_decree`.
 - **Трофей босса:** строка `ModuleDb.TROPHY_ROWS` (босс, `effect` — путь; слова — `MOD_<ID>_*`) + файл `drum/trophies/<id>.gd` от `TrophyEffect` (свои `TUNING`, `listen()`, `advance()`, `leave_room()`, `start_run()`, `stop()`, `warm()`; удар своей вещи — `strike()`) + id в `trophies` строки босса `TierDef.BOSSES`; иконка — `tools/art/trophy_icons.py`. Работает через порт `TrophyPort` и только пока `held()`: где трофей получен, он не знает. В рантайме — `ModuleDb.give/take`; проба — `tests/extension/test_extension_trophy.gd`.
+- **Своя пассивная каморы** (§8яяг): файл `drum/passives/<камора>/<id>.gd` от `PassiveEffect`; строка `{"id": …}` в `rows.gd` той же папки (все 36 уже стоят), слова `MOD_<ID>_TITLE / _TEXT / _LETTERS`. Пока файла нет, пассивная ни в один выбор не попадает: появился файл — она в игре. Списков, экранов, хозяина трогать не надо. Рисунок — свой `art/ui/chambers/<id>.png`, до него рисунок каморы с буквами. Работает, пока барабан держит и её, и камору (`held()`). Пример целиком:
+
+  ```gdscript
+  ## «Дозаправка»: a kill of the flight gives half the recharge back, once a shot.
+  extends PassiveEffect
+
+  const TUNING: Dictionary[StringName, float] = {&"lunge_refund/share": 0.5}
+
+  var _paid: Shot
+
+  func _init() -> void:
+  	tuning = TUNING
+
+  func shot_hit(shot: Shot, _enemy: Actor, _amount: float, killed: bool) -> void:
+  	if killed and shot != _paid:
+  		_paid = shot
+  		port.refund(tune(&"lunge_refund/share"))
+  ```
+
+  - **Форма выстрела:** `shape(shot)` ставит слово — `shot.shape(&"pull", 1.2)`, эффект каморы его читает — `shot.shaped(&"pull")`, 0 — не задано. Слова каморы перечислены в шапке её эффекта. `shape` зовётся и для прицела на полу, много раз в секунду: в нём только ставить слова.
+  - **События выстрела:** `shot_started(shot)` → `shot_hit(shot, enemy, amount, killed)` на каждый прошедший удар → `shot_told(shot, word, at, enemy)` — слова каморы посреди выстрела («Керогаз» `laid` — лужа легла; «Гарпун» `hooked`, `pulled`) → `shot_ended(shot, at)` один раз: приземление «Стрижа», погасшая лужа, конец луча. У `Shot`: `origin` — откуда выстрелили, `struck_ids` и `killed_ids` — кого задел и убил, `lengthened(m)` — метры с «Дальнобоем» и перепрошивкой.
+  - **Прочие хуки:** `listen` (подписки — `follow(signal, callable)`, снимаются сами), `advance(delta)`, `room_started`, `stop` (вернуть чужое).
+  - **Свой удар** — `strike(enemy, amount, direction, push, shot)`: с `shot` — с масштабом этого выстрела, без него — с уроном барабана. Событий выстрела он не даёт, одна пассивная от удара другой не срабатывает.
+  - **Порт** (`PassivePort` поверх `TrophyPort`): `hero`, `strike` (сильный удар), `fists`, `stage`, `room()`, `targets()`, `by_hero(hit)`, `refund(share)`, `cut_cooldown`, `recharge`, `cooldown_left`, `add_psychosis`, `stun`, `shot_of(chamber)`.
+  - В рантайме — `ModuleDb.give(row)` с `chamber` и `effect` в строке, снять — `take(id)`; проба — `tests/extension/test_extension_passive.gd`.
 - **Источник крита:** карта — модификатор на `shot_crit/chance` (выстрел, `ShotCrit`) или `crit/chance` (кулаки, `Crit`); вещь, которая знает врага, — `Crit.give(источник, func(target: Actor) -> float)` и `Crit.take`: шанс против него и кулакам, и выстрелу. Проба — `tests/extension/test_extension_crit_source.gd`.
 - **Ручка:** строка в `TUNING*` владельца, чтение `Tuning.f(key, TUNING[key])`; если ярус масштабирует её как здоровье/удар врага — свойство в `KNOB_TRAITS*` скрипта роли; время удара героя, которое сокращает скорость атаки, — `Knob.ATTACK_SPEED` там же у оружия (проба — `test_extension_attack_speed`). F1 и `Knob.default_of` найдут её сами; владелец вне игры — `Knob.give/take`.
 - **Сценка комнаты ярусов 3–4:** набор `game/rooms/kits/<имя>.tscn` (`Kit`), строка `PropScale.KITS` и строка места в `HallSets.SETS` (`rooms/hall_sets.gd`; зеркало и вещи формы под сценкой — его дело); вещь, которой нет в бою Начальника, — в `RoomLayout.fight_kits` формы. Просветы и число сценок держит `test_halls_props117`.
@@ -217,6 +242,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 - `DrumController` — барабан и психоз в бою, единственная модель — **петля** (§8в): кулаки заряжают, F стреляет каморой под курком, Q — случайной заряженной; `fire`, `dry_click`, `install`, `use_ampoule`, `raise_floor_to`, `shot_caption`, `is_jammed` (помехи наладчика); отсеки трофеев для интерфейса — `trophy_slots()`, `trophy_slot(index)` {`id`, `boss`, `locked`, `ready`, `plan`}, `take_trophy`; `ready` с задания 56 всегда 1 (пауз у трофеев нет), `plan` — от 0 без верхней границы; сигналы `module_cast`, `charged`, в `Events` — `trophy_slots_changed`.
 - `ModuleEffects` — действия камор (§8яб): строит порт `Shot` и зовёт эффект модуля; броски, прицел, свои клипы героя; `ChamberFx` — частицы (монохром, §8яд.5в).
 - `ModuleEffect` (`drum/module_effect.gd`) — эффект модуля, файл на модуль в `drum/effects/`, строка `ModuleDb` называет его путём: `cast(shot)`, `aim_form(shot)` (форма прицела), `advance`, `stop`; `Shot` (`drum/shot.gd`) — порт выстрела: герой, прицел, масштабы, цели, удар и оглушение, ручки, следы на полу (`drum/floor_traces_look.gd`). Строка `ModuleDb` — класс `ModuleDef` с проверкой ключей (лишний или пропущенный — ошибка); модуль можно дать в рантайме `ModuleDb.give` (П4).
+- `Passives` (`drum/passives.gd`) — хозяин своих пассивных каморы: строит `PassiveEffect` каждой, что стоит в барабане вместе со своей каморой, ведёт её время и комнаты, разносит ей выстрелы её каморы (`ModuleEffects.shot_built`, `shot_begun`, сигналы `Shot`). `AugmentDraw` (`drum/augment_draw.gd`) — что приходит в выбор аугментаций (§8яяг): `offer`, `own` (выбор после первого боя), `fresh`, `chambers_held`.
 - `DrumLoop`, `PsychosisLoop` (фантомы, сбои экрана, срыв), `Augments`, `Trophies` (хозяин трофеев: строит `TrophyEffect` каждого трофея с `effect` в строке и ведёт его время, двери и забеги; старые — в нём самом: шесть пассивных трофеев из отсеков, §8яф и §8яф.12–17: мах сильного удара через `Strike.sweep_of`, лужа от крита по `Events.player_crit`, сцепка врагов рывком, жильцы, план, возврат «Перекура»; для вида сцепки — `coupled()`, `coupled_left(enemy)`, сигналы `coupled_one(enemy, seconds)` и `shared(from, to, each)`, для полоски здоровья — `owed()`; четвёртые трофеи §8яф.18: «Рассинхрон» — книга `TrophyDesync`, для вида `desynced()`, `desynced_left(enemy)`, сигнал `desynced_one(enemy, seconds)`; «Горячий цех» — заготовка героя `HotBillet` (группа `hot_billets`, без красного круга), сигнал `billet_thrown(billet)`; лужа «Термоконтура» делит урон тика на всех в ней — `WaterPuddle.divided()`; запись — `Events.trophy_worked`: `proc`, `healed`, `lost`), `DrumArm` / `DrumTurn` (рука и барабан на модели), `WatchResident`, `WetFloor`.
 
 ## Сюжет (`game/story/`)

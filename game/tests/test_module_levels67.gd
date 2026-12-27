@@ -113,36 +113,40 @@ func test_a_trophy_has_no_level() -> bool:
 	return true
 
 
-## A choice of three drawn many times: a held one comes as its next level only below its
-## ceiling, never overclocked; with `raises` off (the storekeeper) never.
+## A choice of three drawn many times: a held one comes as its next level only below its ceiling; with `raises` off
+## (the storekeeper) never; the chamber's own level comes overclocked by the chance while it is not (§8яяг), a passive
+## never.
 func test_a_held_one_comes_as_the_next_level() -> bool:
 	_stage([&"kinetic"])
 	var drum := _controller.drum
-	var held_seen := 0
-	var hot_held := 0
+	var seen := {&"wave": 0, &"kinetic": 0}
 	for seed in 300:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed
 		var hot: Array[StringName] = []
-		var ids := Augments.draw_offer(drum, rng, 3, [], &"", 1, 1.0, hot)
-		check(ids.any(func(id: StringName) -> bool: return not ModuleDb.is_passive(id) and not drum.module_ids().has(id)), "67.3б the active place a new one while there are (seed %d)" % seed)
-		for id in ids:
-			if drum.module_ids().has(id):
-				held_seen += 1
-				if hot.has(id):
-					hot_held += 1
+		var ids := AugmentDraw.offer(drum, rng, 3, &"", 1, 1.0, hot)
+		for id: StringName in seen:
+			if ids.has(id):
+				seen[id] += 1
+		check_eq(hot, ([&"wave"] if ids.has(&"wave") else []) as Array[StringName], "§8яяг at chance 1 the chamber's level overclocked, nothing else (seed %d)" % seed)
 		rng.seed = seed
-		var plain := Augments.draw_offer(drum, rng, 3, [], &"", 1, 0.0, [] as Array[StringName], &"", false)
+		var plain := AugmentDraw.offer(drum, rng, 3, &"", 1, 0.0, [] as Array[StringName], &"", false)
 		check(not plain.any(func(id: StringName) -> bool: return drum.module_ids().has(id)), "67.3б the storekeeper's draw: no held one (seed %d)" % seed)
-	check(held_seen > 0, "67.3б a held one comes into the choice («ур. N+1»): %d of 300" % held_seen)
-	check_eq(hot_held, 0, "67.3б a level's card never overclocked")
-	_raise(&"wave", 3)
+	check(seen[&"wave"] > 0 and seen[&"kinetic"] > 0, "67.3б a held one comes into the choice («ур. N+1»): %s of 300" % seen)
+	drum.overclock(&"wave")
 	_raise(&"kinetic", 3)
 	for seed in 200:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed
-		var ids := Augments.draw_offer(drum, rng, 3)
-		check(not ids.has(&"wave") and not ids.has(&"kinetic"), "67.3б at its ceiling - never offered (seed %d)" % seed)
+		var hot: Array[StringName] = []
+		var ids := AugmentDraw.offer(drum, rng, 3, &"", 1, 1.0, hot)
+		check(hot.is_empty(), "§8яяг overclocked already: its level comes plain (seed %d)" % seed)
+		check(not ids.has(&"kinetic"), "67.3б at its ceiling - never offered (seed %d)" % seed)
+	_raise(&"wave", 3)
+	for seed in 200:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = seed
+		check(not AugmentDraw.offer(drum, rng).has(&"wave"), "67.3б the chamber at its ceiling - never offered (seed %d)" % seed)
 	check_eq(LEVELS.offered_level(drum, &"chain"), 1, "a new one comes at level 1")
 	return true
 

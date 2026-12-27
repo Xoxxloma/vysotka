@@ -241,6 +241,8 @@ func can_install(chamber: int, id: StringName) -> bool:
 	# §8б.9: while there is an empty chamber, only into an empty one.
 	if augments and has_empty() and not is_empty_chamber(chamber):
 		return false
+	if _is_only_firing(chamber):
+		return false
 	return ModuleDb.has(id) and not _layout.has(id)
 
 
@@ -268,7 +270,7 @@ func install(chamber: int, id: StringName, overclocked: bool = false) -> StringN
 func can_exchange(chamber: int, id: StringName) -> bool:
 	if chamber < 0 or chamber >= _layout.size() or ModuleDb.is_trophy(id):
 		return false
-	return _layout[chamber] != EMPTY and (id == EMPTY or ModuleDb.has(id) and not _layout.has(id))
+	return _layout[chamber] != EMPTY and not _is_only_firing(chamber) and (id == EMPTY or ModuleDb.has(id) and not _layout.has(id))
 
 
 ## Puts `id` into `chamber` in place of what it holds (can_exchange), overclocked
@@ -289,7 +291,15 @@ func exchange(chamber: int, id: StringName, overclocked: bool = false) -> String
 	return held
 
 
-## Rules §8у.13 («Стартовый выбор»): the run's starting module `id` in
+## Rules §8яяг: `chamber` holds the one module that fires in the rewards' drum - the run's own chamber: nothing goes
+## over it, nothing is given for it.
+func _is_only_firing(chamber: int) -> bool:
+	if not augments or module_at(chamber) == ModuleDb.NONE or is_passive_chamber(chamber):
+		return false
+	return module_ids().all(func(id: StringName) -> bool: return id == _layout[chamber] or ModuleDb.is_passive(id))
+
+
+## Rules §8у.13, §8яяг (the choice before the run): the run's starting module `id` in
 ## `chamber` in place of what it holds - before the run, so not an install
 ## (§8б.9's empty chambers first do not bind it); never a module the drum has;
 ## never overclocked (§8яу.5). True when done.

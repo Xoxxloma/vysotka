@@ -5,6 +5,12 @@
 class_name Shot
 extends RefCounted
 
+## What the shot did, for the chamber's own passives (Passives hears the ones cast): a blow of it went through `enemy`
+## (`amount` with its scales; `killed` - it died of it); the chamber's own word midway (say); its end at `at` (finish).
+signal struck(shot: Shot, enemy: Actor, amount: float, killed: bool)
+signal told(shot: Shot, word: StringName, at: Vector3, enemy: Actor)
+signal ended(shot: Shot, at: Vector3)
+
 ## Closer than this a target has no usable direction.
 const POINT_BLANK := 0.05
 ## A line over the floor is looked over for walls at this height.
@@ -40,6 +46,14 @@ var traces: TRACES
 var _aim_point: Callable
 var _psychosis: Callable
 var _discharge: Callable
+## Its shape as the chamber's own passives turned it (PassiveEffect.shape): the effect's word -> its value.
+var _shape: Dictionary[StringName, float] = {}
+var _over: bool = false
+## Where the hero stood as it was built (a cast's: where he fired).
+var origin: Vector3 = Vector3.ZERO
+## The enemies its blows went through and the ones that died of them (instance ids); a passive's own blows not among.
+var struck_ids: Dictionary[int, bool] = {}
+var killed_ids: Dictionary[int, bool] = {}
 ## The enemies whose crit's number this shot has shown (instance ids): a pool says it once, not every tick.
 var _told: Dictionary[int, bool] = {}
 
@@ -50,6 +64,8 @@ func _init(p_id: StringName = &"", p_hero: Hero = null, p_stage: Node = null) ->
 	hero = p_hero
 	stage = p_stage
 	health = p_hero.get_node_or_null(^"Health") as Health if p_hero != null else null
+	if p_hero != null and p_hero.is_inside_tree():
+		origin = from()
 
 
 ## The host's services a shot calls on: the aim point, psychosis, the screen's discharge.
@@ -72,7 +88,7 @@ func from() -> Vector3:
 ## The hero's aim: flat, unit, never zero. A gamepad's - at the enemies its throw would take (§8яб.7а): a stick is
 ## no cursor, and a narrow blow along it goes past.
 func aim() -> Vector3:
-	return toward_aim_point() if hero.is_gamepad_mode() and _aim_point.is_valid() else flat_aim(hero)
+	return toward_aim_point() if hero.is_gamepad_mode() and _aim_point.is_valid() else _flat_aim(hero)
 
 
 ## Rules §8яб.6, §8яб.7а: where a throw lands - the cursor's point, a stick's group (the effects' throws).
@@ -83,12 +99,17 @@ func aim_point() -> Vector3:
 ## The way to aim_point() from the hero (the strong strike's aim, §8яб.7а): flat, unit; his aim when it is under him.
 func toward_aim_point() -> Vector3:
 	var to := flat(aim_point()) - from()
-	return to.normalized() if to.length() > POINT_BLANK else flat_aim(hero)
+	return to.normalized() if to.length() > POINT_BLANK else _flat_aim(hero)
 
 
 ## The knob `key` (its default `default`) for this shot: a metres' one ×far ×reach.
 func tune(key: StringName, default: float) -> float:
-	return Tuning.f(key, default) * (far if metres.has(key) else 1.0) * (reach if metres.has(key) else 1.0)
+	return lengthened(Tuning.f(key, default)) if metres.has(key) else Tuning.f(key, default)
+
+
+## `length` metres of this shot: ×far ×reach.
+func lengthened(length: float) -> float:
+	return length * far * reach
 
 
 ## The enemies it may strike now (alive, past their spawn).
@@ -114,12 +135,55 @@ func strike(enemy: Actor, amount: float, direction: Vector3, knockback: float) -
 
 ## strike() for an `amount` that has the shot's scale in it already (a pool's, its numbers laid with the shot).
 func strike_scaled(enemy: Actor, amount: float, direction: Vector3 = Vector3.ZERO, knockback: float = 0.0) -> bool:
+	var landed := _land(enemy, amount, direction, knockback, id)
+	if landed <= 0.0:
+		return false
+	var killed := enemy.health == null or enemy.health.is_dead()
+	struck_ids[enemy.get_instance_id()] = true
+	if killed:
+		killed_ids[enemy.get_instance_id()] = true
+	struck.emit(self, enemy, landed, killed)
+	return true
+
+
+## A blow that comes with the shot but is not its own (a passive's, `tag` its id): `amount` ×scale ×damage and the
+## shot's crit; struck does not tell of it.
+func strike_beside(enemy: Actor, amount: float, direction: Vector3, knockback: float, tag: StringName) -> bool:
+	return _land(enemy, amount * scale, direction, knockback, tag) > 0.0
+
+
+## The damage of the blow that went through; 0 for one that did not.
+func _land(enemy: Actor, amount: float, direction: Vector3, knockback: float, tag: StringName) -> float:
 	var by := crit.factor(enemy) if crit != null and enemy != null and amount > 0.0 else 1.0
-	var landed := land_blow(hero, enemy, amount * damage * by, direction, knockback, id, by)
-	if landed and by > 1.0 and not _told.has(enemy.get_instance_id()):
+	if not land_blow(hero, enemy, amount * damage * by, direction, knockback, tag, by):
+		return 0.0
+	if by > 1.0 and not _told.has(enemy.get_instance_id()):
 		_told[enemy.get_instance_id()] = true
 		Crit.show_number(enemy, by)
-	return landed
+	return amount * damage * by
+
+
+## The shot's shape turned: `word` of the chamber's effect at `value` (PassiveEffect.shape).
+func shape(word: StringName, value: float = 1.0) -> void:
+	_shape[word] = value
+
+
+## How the shot's shape is turned by `word`; 0 - it is not.
+func shaped(word: StringName) -> float:
+	return _shape.get(word, 0.0)
+
+
+## The chamber's own word of the shot midway (a hook that bit, a pool that lies), for its passives.
+func say(word: StringName, at: Vector3, enemy: Actor = null) -> void:
+	told.emit(self, word, at, enemy)
+
+
+## The shot is over at `at`: told once, whatever the effect says after.
+func finish(at: Vector3) -> void:
+	if _over:
+		return
+	_over = true
+	ended.emit(self, at)
 
 
 ## `enemy` stunned for `seconds` (not one the house guards against it).
@@ -149,7 +213,7 @@ static func flat(point: Vector3) -> Vector3:
 
 
 ## `hero`'s aim: flat, unit, never zero (his facing when he aims nowhere).
-static func flat_aim(p_hero: Hero) -> Vector3:
+static func _flat_aim(p_hero: Hero) -> Vector3:
 	var at := flat(p_hero.get_aim_direction())
 	if at.length_squared() > 0.0001:
 		return at.normalized()

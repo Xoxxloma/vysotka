@@ -178,10 +178,10 @@ static func _names(ids: Array[StringName]) -> Array[String]:
 	return out
 
 
-## The run's pool, fixed at the exit from the shelter (director.run_augment_pool()).
+## The run's pool, fixed at the exit from the shelter (director.services.purchases.run_pool).
 func _run_pool() -> Array[String]:
 	var out: Array[String] = []
-	for id: StringName in director.run_augment_pool():
+	for id: StringName in director.services.purchases.run_pool:
 		out.append(String(id))
 	out.sort()
 	return out

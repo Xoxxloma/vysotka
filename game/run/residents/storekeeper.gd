@@ -11,8 +11,7 @@ static func tuned(key: StringName) -> float:
 
 
 func rows() -> Array[Row]:
-	# The drum is never without one: the run's first module is an augmentation too, and no deal takes the last.
-	return [row(&"opt_1", {"choice": roundi(tuned(&"event/storekeeper/choice"))}, port.drum != null)]
+	return [row(&"opt_1", {"choice": roundi(tuned(&"event/storekeeper/choice"))}, _has_to_give())]
 
 
 func take(_choice: StringName, _deal: EventDeal) -> void:

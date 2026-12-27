@@ -26,8 +26,8 @@ const PERCENT := &"percent"
 const DAMAGE := &"damage"
 const PER_SECOND := &"per_second"
 
-## The rows' kinds: a module that fires (ModuleDb.ROWS, PRESET_ROWS, one given at run time), a passive augment, a
-## boss's trophy.
+## The rows' kinds: a module that fires (ModuleDb.ROWS, PRESET_ROWS, one given at run time), a passive augment (one of
+## a chamber's own names it: "chamber" and "effect"), a boss's trophy.
 const FIRED := &"fired"
 const PASSIVE := &"passive"
 const TROPHY := &"trophy"
@@ -43,7 +43,7 @@ const OPTIONAL: Dictionary[StringName, Array] = {
 		"guard", "guard_stun", "reach_look", "style", "sound", "cast_sound", "directed", "thrown",
 		"always_overclocked", "augment", "starts_open", "levels", "level_stun", "numbers", "extras",
 	],
-	PASSIVE: ["step", "style", "levels", "numbers", "extras"],
+	PASSIVE: ["step", "style", "levels", "numbers", "extras", "chamber", "effect", "not_with"],
 	TROPHY: ["effect"],
 }
 
@@ -73,7 +73,8 @@ var short: String:
 		var word := _word("SHORT")
 		return word if not word.is_empty() else title
 ## Its effect by path: a fired one's a script from ModuleEffect (docs/engineering.md §14 П5), a trophy's one from
-## TrophyEffect; "" - a passive one's, a trophy's whose rule the hero's trophies keep themselves.
+## TrophyEffect, a chamber's own passive's one from PassiveEffect; "" - a common passive's, a trophy's whose rule the
+## hero's trophies keep themselves.
 var effect: String = ""
 ## §8ц.3: what the house's guard against it does to its blow (GUARD_*; &"" nothing), and whether a body guarded
 ## against it is never stunned by the drum.
@@ -100,6 +101,10 @@ var augment: int = 0
 var line: String:
 	get:
 		return _word("LINE")
+## How a run with it is played: its card's words before the run (rules §8яяг).
+var play: String:
+	get:
+		return _word("PLAY")
 ## §8л.10: in the choice of augments from the start of the game (the others as the engineer sells them).
 var starts_open: bool = false
 ## §8б: the keys its level moves (their `_l2`, `_l3` knobs, drum/module_levels.gd).
@@ -112,11 +117,19 @@ var numbers: Dictionary = {}
 var extras: Dictionary = {}
 ## §8яс.11: the styles' step a passive one is offered from (CardMarks.step).
 var step: int = 1
+## The chamber a passive one is the own of (ModuleDb id): it works and is offered with that chamber alone; &"" one of
+## all chambers.
+var chamber: StringName = &""
+## The chambers a passive one is never offered with.
+var not_with: Array[StringName] = []
 
 
-## The kind of a row given at run time: a trophy's names its boss, any other is one that fires.
+## The kind of a row given at run time: a trophy's names its boss, a chamber's own passive its chamber, any other is
+## one that fires.
 static func kind_of(row: Dictionary) -> StringName:
-	return TROPHY if row.has("boss") else FIRED
+	if row.has("boss"):
+		return TROPHY
+	return PASSIVE if row.has("chamber") else FIRED
 
 
 ## The module of `row` of `kind` (KEYS, OPTIONAL); null, with an error, for a row missing a key or holding another.
@@ -148,6 +161,8 @@ static func from_row(row: Dictionary, kind: StringName = FIRED) -> ModuleDef:
 	def.numbers = row.get("numbers", def.numbers)
 	def.extras = row.get("extras", def.extras)
 	def.step = row.get("step", def.step)
+	def.chamber = row.get("chamber", def.chamber)
+	def.not_with.assign(row.get("not_with", []) as Array)
 	return def
 
 
@@ -165,6 +180,9 @@ static func row_errors(row: Dictionary, kind: StringName = FIRED) -> PackedStrin
 	for key: Variant in row:
 		if not keys.has(str(key)) and not optional.has(str(key)):
 			wrong.append("unknown %s" % key)
+	# A common passive's work is the hero's (Augments): a script only a chamber's own one has.
+	if kind == PASSIVE and row.has("effect") and not row.has("chamber"):
+		wrong.append("unknown effect")
 	return wrong
 
 

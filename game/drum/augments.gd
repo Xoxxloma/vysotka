@@ -4,7 +4,6 @@
 class_name Augments
 extends Node
 
-const SHUFFLE := preload("res://core/shuffle.gd")
 ## Its knobs - their defaults in drum/augment_knobs.gd (the levels and the cards' lines read them there below
 ## the augments); listed as the class's own (DebugHud.KNOB_TABLES, tuning.cfg).
 const KNOBS := preload("res://drum/augment_knobs.gd")
@@ -38,11 +37,8 @@ const COUNTER := &"counter"
 const NOZZLE_SOURCE := &"aug_nozzle"
 const BREAK_SOURCE := &"aug_neverov_break"
 const FISTS_DAMAGE := &"fists/damage_scale"
-const OVERCLOCK := preload("res://drum/overclock.gd")
 ## The augments' levels (their table, the raise, the ceiling).
 const LEVELS := preload("res://drum/module_levels.gd")
-## The cards' style marks (a model: the run's Styles reads them too).
-const MARKS := preload("res://run/card_marks.gd")
 
 var _controller: DrumController
 var _effects: ModuleEffects
@@ -110,105 +106,6 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Hero) -> 
 	Events.tier_room_started.connect(_on_room_for_thorns)
 	Events.drum_changed.connect(_warm_thorns)
 	Events.drum_changed.connect(_refresh_vent)
-
-
-## The three augments of a choice (rules §8б.8): different, none the drum
-## holds; at least one active (ModuleDb.augment_actives) and one passive while
-## there are such. Fewer when the pools run dry. Drawn from `rng`.
-## `active_pool`: the active ones a run may draw (rules §8л.10, fixed at the
-## shelter's door: RunDirector.run_augment_pool); empty - all of them.
-## Rules §8яс.5: `leading` (Styles.leading) - one of it first, of those the drum
-## may take, while there is one; &"" - no leading style, the rolls unchanged.
-## Rules §8яу.5: each card overclocked with `overclock_chance`
-## (Overclock.roll; none drawn at 0), the ids so appended to `overclocked`.
-## §8яу.19: «Эффект Неверова» only when the drum holds an overclocked chamber
-## («Синтез» is one) or this choice gives one - a card of it overclocked or
-## «Синтез»; else another passive in its place.
-## §8яс.18: `only` (Styles.modules_only) - a run of one style: none of
-## another style drawn; &"" all (a caller that leaves the parameter out passes 0 - read as all).
-## With `raises` one the drum holds below its ceiling (ModuleLevels.can_raise)
-## is drawn too, as «ур. N+1» (an active one whatever the run's pool: «Импульс» is the
-## drum's from the start); never drawn overclocked - the overclock is its own axis.
-## The storekeeper's exchange draws none (a new one for the old).
-static func draw_offer(drum: Drum, rng: RandomNumberGenerator, count: int = 3, active_pool: Array[StringName] = [], leading: StringName = &"", slots: int = 1, overclock_chance: float = 0.0, overclocked: Array[StringName] = [], only: Variant = &"", raises: bool = true) -> Array[StringName]:
-	var held := drum.module_ids()
-	var opens := held.any(func(id: StringName) -> bool: return drum.is_overclocked(id))
-	var style: StringName = only if only is StringName else &""
-	var fits := func(id: StringName) -> bool: return style == &"" or ModuleDb.style_of(id) in [&"", style]
-	var up := func(id: StringName) -> bool: return raises and held.has(id) and LEVELS.can_raise(drum, id)
-	var actives: Array[StringName] = []
-	var drawn_from: Array[StringName] = active_pool if not active_pool.is_empty() else ModuleDb.augment_actives()
-	for id in drawn_from:
-		if not held.has(id) and fits.call(id):
-			actives.append(id)
-	var passives: Array[StringName] = []
-	for id in ModuleDb.passive_ids():
-		if not held.has(id) and (id != NEVEROV_BREAK or opens or overclock_chance > 0.0) and fits.call(id):
-			passives.append(id)
-	# The held ones' next levels - the guaranteed active and passive places
-	# go to new ones while there are (the drum fills), the rest to any.
-	var ups: Array[StringName] = []
-	for id in ModuleDb.augment_actives() + ModuleDb.passive_ids():
-		if up.call(id) and fits.call(id) and not ups.has(id):
-			ups.append(id)
-	var out: Array[StringName] = []
-	var both: Array[StringName] = []
-	both.append_array(actives)
-	both.append_array(passives)
-	both.append_array(ups)
-	# Step 2 (§8яс, «Заявка»): `slots` places of the leading style.
-	for slot in mini(slots, count):
-		var lead := MARKS.draw_one(both, leading, rng, ModuleDb.style_of)
-		if lead != &"":
-			actives.erase(lead)
-			passives.erase(lead)
-			ups.erase(lead)
-			out.append(lead)
-	for passive in [false, true]:
-		var pool: Array[StringName] = passives if passive else actives
-		var kind := ups.filter(func(id: StringName) -> bool: return ModuleDb.is_passive(id) == passive)
-		var from: Array = pool if not pool.is_empty() else kind
-		if out.size() < count and not from.is_empty():
-			var picked: StringName = from[rng.randi_range(0, from.size() - 1)]
-			pool.erase(picked)
-			ups.erase(picked)
-			out.append(picked)
-	var rest: Array[StringName] = []
-	rest.append_array(actives)
-	rest.append_array(passives)
-	rest.append_array(ups)
-	while out.size() < count and not rest.is_empty():
-		out.append(rest.pop_at(rng.randi_range(0, rest.size() - 1)))
-	# The order of the cards: not always the active one first.
-	SHUFFLE.in_place(out, rng)
-	var rolled := OVERCLOCK.roll(out, overclock_chance, rng) if overclock_chance > 0.0 else ([] as Array[StringName])
-	for id in held:
-		rolled.erase(id)
-	var gives := not rolled.is_empty() or out.any(func(id: StringName) -> bool: return ModuleDb.always_overclocked(id))
-	if out.has(NEVEROV_BREAK) and not opens and not gives:
-		_drop_neverov(out, rest, rng)
-	overclocked.append_array(rolled)
-	return out
-
-
-## The chambers of `drum` holding an augmentation (§8ш.3: the storekeeper takes one).
-static func chambers_held(drum: Drum) -> Array[int]:
-	var out: Array[int] = []
-	for chamber in drum.chamber_count():
-		var id := drum.module_at(chamber)
-		if id != ModuleDb.NONE and (ModuleDb.augment_actives().has(id) or ModuleDb.passive_ids().has(id)):
-			out.append(chamber)
-	return out
-
-
-## §8яу.19: «Эффект Неверова» with nothing overclocked to open it - another passive of `rest` in its place, or none.
-static func _drop_neverov(out: Array[StringName], rest: Array[StringName], rng: RandomNumberGenerator) -> void:
-	var spare := rest.filter(func(id: StringName) -> bool: return ModuleDb.is_passive(id) and id != NEVEROV_BREAK)
-	var at := out.find(NEVEROV_BREAK)
-	if spare.is_empty():
-		out.remove_at(at)
-	else:
-		out[at] = StringName(spare[rng.randi_range(0, spare.size() - 1)])
 
 
 ## True while the rewards' drum holds the augment `id`.

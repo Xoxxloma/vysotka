@@ -41,6 +41,7 @@ func cast(shot: Shot) -> void:
 	if left == maxi(targets, 0):
 		# Nobody in reach: the discharge is still seen.
 		shot.traces.ring(shot.from(), Shot.TRACES.SELF_RING_RADIUS, ChamberFx.FLASH_WHITE, Shot.TRACES.TRACE_SEC, 0.2)
+	shot.finish(from)
 
 
 func _tune(shot: Shot, key: StringName) -> float:

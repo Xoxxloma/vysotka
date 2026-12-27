@@ -241,13 +241,6 @@ func test_the_pool_of_actives() -> bool:
 	var opening: Array[StringName] = []
 	opening.assign(ModuleDb.augment_actives().filter(func(id: StringName) -> bool: return ModuleDb.get_def(id).starts_open))
 	check_eq(MetaPerks.augment_pool(), opening, "meta/enabled 0: the start's own (each row's starts_open)")
-	Tuning.set_value(&"meta/enabled", 1.0)
-	var drum := Drum.new()
-	var rng := RandomNumberGenerator.new()
-	for i in 30:
-		rng.seed = i
-		for id in Augments.draw_offer(drum, rng, 3, [&"wave", &"lunge", &"stun", &"heartburst"] as Array[StringName]):
-			check(not [&"arson", &"casing", &"chain"].has(id), "a draw from the pool of four: no %s" % id)
 	return true
 
 

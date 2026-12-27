@@ -176,6 +176,26 @@ func tier_room_rewards() -> void:
 		give_scrap(scrap)
 	var every := maxi(roundi(Upgrades.tuned(&"reward/upgrade_every")), 1)
 	lay_upgrades(1 if port.live.run.fighting_cleared % every == 0 else 0)
+	if port.live.run.fighting_cleared == 1:
+		_lay_own_pick()
+
+
+## Rules §8яяг: after the run's first fight one more container - the choice of three passives of the run's own chamber;
+## none where the chamber has none.
+func _lay_own_pick() -> void:
+	if not port.has_drum() or not port.drum().rewards():
+		return
+	var chamber := AugmentDraw.chamber_of(port.drum().drum)
+	if ModuleDb.own_passives(chamber).is_empty():
+		return
+	var at := upgrade_spot(Vector2(-UPGRADE_APART, 0.0))
+	var pickup := AugmentPickup.new()
+	pickup.own_of = chamber
+	pickup.name = "OwnPick"
+	pickup.position = Vector3(at.x, 0.0, at.y)
+	port.arena().add_child(pickup)
+	pickup.taken.connect(on_augment_pickup_taken)
+	add_augment_pickup(pickup)
 
 
 ## Rules §8с.6: a room's scrap on tier 2 t2/scrap times (rounded half up), tier 3
@@ -531,6 +551,8 @@ func _raise_augment(id: StringName) -> bool:
 	var offered := _augment_offer.duplicate()
 	if not port.drum().drum.raise_level(id, LEVELS.cap(id)):
 		return false
+	if _augment_overclocked.has(id):
+		port.drum().drum.overclock(id)
 	var def := ModuleDb.get_def(id)
 	Events.caption_requested.emit(Strings.fill(CAPTION_AUGMENT_LEVEL, {"module": def.title if def != null else String(id), "level": port.drum().drum.level_of(id)}), Events.CAPTION_INFO)
 	Events.drum_changed.emit()
@@ -590,13 +612,17 @@ func on_augment_pickup_taken(pickup: AugmentPickup) -> void:
 		# §8яу.5: a boss's trophies never overclocked.
 		open_augment_choice(trophies, [] as Array[StringName], false, pickup)
 		return
-	# Rules §8л.10: the active ones of the run's pool (fixed at the shelter's door); §8яь.3: no held one's next level
-	# on a tier whose choices raise nothing.
-	var raises := Upgrades.LEVELS.tier_cap(port.live.run) > 1
 	var hot: Array[StringName] = []
-	var ids := Augments.draw_offer(port.drum().drum, port.live.run.rng(RunState.STREAM_AUGMENT + next_augment_draw()), 3,
-		port.run_pool(), Styles.leading(port.live.run), 1, overclock_chance(), hot, Styles.modules_only(port.live.run), raises)
-	count_augment_taken()
+	var rng := port.live.run.rng(RunState.STREAM_AUGMENT + next_augment_draw())
+	var ids: Array[StringName] = []
+	if pickup.own_of != ModuleDb.NONE:
+		# §8яяг: the choice after the first fight is none of the tier's augmentations.
+		ids = AugmentDraw.own(port.drum().drum, rng)
+	else:
+		# §8яь.3: no held one's next level on a tier whose choices raise nothing.
+		var raises := Upgrades.LEVELS.tier_cap(port.live.run) > 1
+		ids = AugmentDraw.offer(port.drum().drum, rng, 3, Styles.leading(port.live.run), 1, overclock_chance(), hot, Styles.modules_only(port.live.run), raises)
+		count_augment_taken()
 	if ids.is_empty():
 		_augment_pickups.erase(pickup)
 		pickup.queue_free()

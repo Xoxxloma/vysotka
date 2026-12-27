@@ -16,6 +16,11 @@ const TROPHY_NOTE := &"CARD_TROPHY_PASSIVE"
 const UPGRADE_TITLE := &"OVERLAY_UPGRADE_TITLE"
 ## Rules §8л («Переброс»): the reroll under the upgrades' cards, the run's left in it.
 const REROLL_TEXT := &"OVERLAY_REROLL"
+## Rules §8яяг: the choice of the run's chamber - its heading and the line under it.
+const START_TITLE := &"START_CHAMBER_TITLE"
+const START_LINE := &"START_CHAMBER_LINE"
+## Its cards are a picture, a name and three lines: lower than the others.
+const START_HEIGHT := 420.0
 ## Rules §8ц.8: the house's guard against a module - its card's grey line (the guard's share in it).
 const GUARD_KEY := "HOUSE_GUARD_CARD_%s"
 
@@ -53,6 +58,17 @@ static func augments(run: RunState, drum: Drum, ids: Array[StringName], hot: Arr
 	if exchange:
 		return CARD_OFFER.new(title, shown, &"", "", true)
 	return CARD_OFFER.new(title, shown, CARD_OFFER.SCRAP, Strings.of(AUGMENT_SCRAP_TEXT) % roundi(TierRewards.tuned(&"reward/module_scrap")))
+
+
+## Rules §8яяг: the chambers `ids` before the run - how each is played on its card; one is to be chosen.
+static func start_chambers(ids: Array[StringName]) -> CARD_OFFER:
+	var shown: Array[Dictionary] = []
+	for id: StringName in ids:
+		var def := ModuleDb.get_def(id)
+		shown.append({"id": id, "kind": CardKind.ACTIVE, "title": def.title, "line": def.play, "note": "", "height": START_HEIGHT})
+	var offer := CARD_OFFER.new(Strings.of(START_TITLE), shown)
+	offer.under_title = Strings.of(START_LINE)
+	return offer
 
 
 ## Rules §8ц.8: module `module_id`'s grey line when it is the house's guard `guard` of the run; "" else.

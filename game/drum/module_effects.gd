@@ -15,6 +15,10 @@ signal core_blasted(at: Vector3)
 ## A module's shot has gone off - `shot` its port with its scales as cast (its level, its overclock, «Калибровка»):
 ## a blow that comes with it strikes through it (§8ям.9 «Затопление»: the water takes a link of «Разрядник»).
 signal shot_cast(shot: Shot)
+## A shot's port was built - for a cast, for the aim on the floor: its shape is turned now (PassiveEffect.shape).
+signal shot_built(shot: Shot)
+## `shot` goes off now, before its effect's cast: who hears what it does connects to it here (Passives).
+signal shot_begun(shot: Shot)
 ## §8яф.23: a shot is judged at its first blow - a crit or none (ShotCrit.judged).
 signal shot_judged(crit: bool)
 
@@ -155,8 +159,14 @@ func cast(id: StringName) -> void:
 func _cast_module(id: StringName) -> void:
 	Breakables.module_blast(self, _player.global_position, Breakables.MODULE_REACH)  # Rules §2а: it breaks the small things by him.
 	var shot := _shot(id)
+	shot_begun.emit(shot)
 	_effect(id).cast(shot)
 	shot_cast.emit(shot)
+
+
+## A shot of `id` as it would be cast now that goes off nowhere (PassivePort.shot_of).
+func shot_of(id: StringName) -> Shot:
+	return _shot(id)
 
 
 ## The effect of module `id` for this hero: its row's script, made once (no module of that id: one that does nothing,
@@ -188,6 +198,7 @@ func _shot(id: StringName) -> Shot:
 		shot.metres[key] = true
 	shot.traces = _trace_look
 	shot.serve(throw_point, _add_psychosis, discharge_screen)
+	shot_built.emit(shot)
 	return shot
 
 
@@ -356,7 +367,7 @@ func _add_psychosis(amount: float) -> void:
 
 ## Flat, normalized, never zero.
 func _aim() -> Vector3:
-	return Shot.flat_aim(_player)
+	return Shot.new(ModuleDb.NONE, _player).aim()
 
 
 func _tune(key: StringName) -> float:

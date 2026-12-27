@@ -218,7 +218,7 @@ func _give_debug_start() -> void:
 func _debug_augment(rng: RandomNumberGenerator) -> StringName:
 	var controller := port.drum()
 	var drum := controller.drum
-	var ids := Augments.draw_offer(drum, rng, 3, run_pool, Styles.leading(port.live.run), 1, 0.0, [] as Array[StringName], Styles.modules_only(port.live.run), false)
+	var ids := AugmentDraw.offer(drum, rng, 3, Styles.leading(port.live.run), 1, 0.0, [] as Array[StringName], Styles.modules_only(port.live.run), false)
 	if ids.is_empty():
 		return ModuleDb.NONE
 	var id: StringName = ids[rng.randi_range(0, ids.size() - 1)]

@@ -16,7 +16,7 @@ static func tuned(key: StringName) -> float:
 
 func rows() -> Array[Row]:
 	if _for_her().is_empty():
-		return [row(&"opt_1", {"choice": roundi(tuned(&"event/chip_keeper/choice"))}, port.drum != null, "NEW")]
+		return [row(&"opt_1", {"choice": roundi(tuned(&"event/chip_keeper/choice"))}, _has_to_give(), "NEW")]
 	return [row(&"opt_1", {})]
 
 

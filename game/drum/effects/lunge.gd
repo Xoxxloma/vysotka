@@ -154,6 +154,7 @@ func _arrive() -> void:
 	ChamberFx.dust_ring(_shot.stage, here, radius)
 	Events.sfx.emit(LANDING_SOUND, Vector3.INF)
 	Events.camera_shake_requested.emit(LANDING_SHAKE)
+	_shot.finish(here)
 
 
 static func _tune(shot: Shot, key: StringName) -> float:

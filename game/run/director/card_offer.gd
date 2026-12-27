@@ -12,6 +12,8 @@ const SCRAP := &"@scrap"
 
 ## The cards shown, in order; their ids are the offer's (and the extra's after them).
 var cards: Array[Dictionary] = []
+## The line under its title ("" none).
+var under_title: String = ""
 ## The extra answer's id (&"" none) and its button's words.
 var extra: StringName = &""
 var extra_text: String = ""

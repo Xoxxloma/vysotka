@@ -22,7 +22,6 @@ var on_told_room: Callable
 var on_player_health: Callable
 var on_update_drum: Callable
 var on_run_perks: Callable
-var on_run_pool: Callable
 
 
 ## The deals' port with the run's things as they are now.
@@ -36,7 +35,6 @@ func deals_now() -> DEALS:
 	deals.drum = scene.drum()
 	deals.enemy_scenes = scene.enemy_scenes
 	deals.perks = on_run_perks.call()
-	deals.pool = on_run_pool.call()
 	return deals
 
 

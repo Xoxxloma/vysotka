@@ -18,15 +18,13 @@ signal offer_due(offer: Offer)
 const TalksPort := preload("res://run/director/talks_port.gd")
 const ALLY_OFFER := preload("res://run/director/ally_offer.gd")
 const NOTE_OFFER := preload("res://run/director/note_offer.gd")
-const INSTALL_OFFER := preload("res://run/director/install_offer.gd")
+const REWARD_CARDS := preload("res://run/director/reward_cards.gd")
 const ALARM_WORDS := preload("res://run/alarm_words.gd")
 const META_PRESETS := preload("res://run/meta_presets.gd")
 const LIVE := TalksPort.LIVE
 
 ## Rules §8л.5: the talk's line with the purchases of §8л: «улучшения · лом N».
 const OFFER_META := &"RUN_OFFER_META"
-## Rules §8у.13: the module «Стартовый выбор» stands for («Импульс Гарина»).
-const IMPULSE := &"wave"
 ## Rules §8ц.4: the house's summary stands this long (§8ц.8: a run with no
 ## shelter, over its room 1; at the shelter's door, while he stands there).
 const HOUSE_SUMMARY_SEC := 6.0
@@ -61,7 +59,7 @@ var start_pick_open: bool = false
 var start_picked: bool = false
 var start_pick_door: StringName = &""
 ## Its offer while open (null none): closed as the choice is made, whoever made it.
-var _pick_offer: INSTALL_OFFER
+var _pick_offer: REWARD_CARDS.CARD_OFFER
 ## Rules §8ч.1: the notes left this run (NOTES_MAX at most).
 var notes_dropped: int = 0
 ## The covered start waits for the shelter's warm-up (every kind in the dark, one a frame).
@@ -447,37 +445,24 @@ func drop_allies() -> void:
 	allies.clear()
 
 
-## Its choice: the run's pool of actives as the meta gives it, «Импульс Гарина»
-## first; none the drum holds already.
-func _start_pick_pool() -> Array[StringName]:
-	var out: Array[StringName] = [IMPULSE]
-	var held: Array[StringName] = port.drum().drum.module_ids() if port.drum() != null else ([] as Array[StringName])
-	for id in MetaPerks.augment_pool():
-		if not out.has(id) and not held.has(id):
-			out.append(id)
-	return out
-
-
-## §8у.13: the start's pick offered at the shelter's door `door` - the module screen answers it (take_start_pick); taken
-## by nobody it passes by and the run waits in INSTALL (the director's install, scrap answer).
+## Rules §8яяг: the run's chamber offered at the shelter's door `door`, every run - all of ModuleDb.start_chambers; the
+## cards' screen answers it (take_start_pick), the game standing still; taken by nobody it passes by and the run waits
+## in INSTALL (the director's install_carried).
 func offer_start_pick(door: StringName) -> void:
 	start_picked = true
 	start_pick_open = true
 	start_pick_door = door
 	port.to_state(LIVE.State.INSTALL)
-	_pick_offer = INSTALL_OFFER.new(_start_pick_pool(), port.drum().drum,
-		func(module_id: StringName, _chamber: int) -> bool: return take_start_pick(module_id),
-		func() -> void: take_start_pick(&""))
-	_pick_offer.start_pick = true
-	_pick_offer.house_guard = house_guard()
+	get_tree().paused = true
+	_pick_offer = REWARD_CARDS.start_chambers(ModuleDb.start_chambers())
 	_pick_offer.opens = Offer.MODULE_CHOICE
+	_pick_offer.chosen.connect(take_start_pick)
 	offer_due.emit(_pick_offer)
 	_pick_offer.after_sent()
 
 
-## The chosen module in place of «Импульс Гарина» (its chamber; the first module
-## chamber without it) - «Импульс» itself or none (Esc, scrap): as it was; then
-## out of the shelter by the door it waited at.
+## Chamber `module_id` in place of the one the drum starts with; that one itself, or none (&""), leaves the drum as it
+## is. Then out of the shelter by the door it waited at. False with no pick open.
 func take_start_pick(module_id: StringName) -> bool:
 	if not start_pick_open:
 		return false
@@ -486,26 +471,14 @@ func take_start_pick(module_id: StringName) -> bool:
 	_pick_offer = null
 	if offer != null:
 		offer.close()
-	if module_id != &"" and module_id != IMPULSE and _start_pick_pool().has(module_id):
-		var chamber := impulse_chamber()
-		var drum := port.drum()
-		if chamber >= 0 and drum.drum.replace_start(chamber, module_id):
-			drum.psychosis.fit(drum.drum.module_ids())
-			Events.drum_changed.emit()
+	get_tree().paused = false
+	var drum := port.drum()
+	if ModuleDb.start_chambers().has(module_id) and drum.drum.replace_start(maxi(drum.drum.shot_chamber(), 0), module_id):
+		drum.psychosis.fit(drum.drum.module_ids())
+		Events.drum_changed.emit()
 	port.to_state(LIVE.State.BASEMENT)
 	port.door_entered(start_pick_door)
 	return true
-
-
-func impulse_chamber() -> int:
-	var first := -1
-	var drum := port.drum().drum
-	for chamber in drum.chamber_count():
-		if drum.module_at(chamber) == IMPULSE:
-			return chamber
-		if first < 0:
-			first = chamber
-	return first
 
 
 ## Rules §8ч.1: a cleared fight room of a tier leaves a note

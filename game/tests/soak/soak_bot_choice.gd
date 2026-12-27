@@ -3,7 +3,7 @@
 extends "res://tests/soak/soak_bot_audit.gd"
 
 const SOAK_STYLES := preload("res://tests/soak/soak_styles.gd")
-## The offers it answers by (П11): a module's install (the start's pick), an augmentation's circle, a resident's deals.
+## The offers it answers by (П11): a module's install, an augmentation's circle, a resident's deals.
 const INSTALL_OFFER := preload("res://run/director/install_offer.gd")
 const CHAMBER_OFFER := preload("res://run/director/chamber_offer.gd")
 const EVENT_OFFER := preload("res://run/director/event_offer.gd")
@@ -63,14 +63,18 @@ func _pick_door(arena: Arena, run_seed: int) -> Door:
 	return any
 
 
-## A module's install answered by its offer: the first empty chamber, and when there is none the module goes to scrap
-## (§8у.13: the start's pick kept as it is). The circle of a carried module has no scrap (§8б.17): that one by the
+## A module's install answered by its offer: the first empty chamber, and when there is none the module goes to scrap;
+## the run's chamber (rules §8яяг) - by its seed. The circle of a carried module has no scrap (§8б.17): that one by the
 ## install's service, past the screen.
 func _answer_install(director: RunDirector, drum: DrumController) -> void:
 	var install := _open_offer(INSTALL_OFFER.KIND) as INSTALL_OFFER
 	var circle := _open_offer(CHAMBER_OFFER.KIND) as CHAMBER_OFFER
 	var id := ModuleDb.NONE
-	if install != null and not install.start_pick and not install.modules.is_empty():
+	if director.services.talks.start_pick_open:
+		var chambers := ModuleDb.start_chambers()
+		director.install_carried(chambers[director.run.run_seed % chambers.size()], 0)
+		return
+	if install != null and not install.modules.is_empty():
 		id = install.modules[0]
 	elif circle != null:
 		id = circle.module

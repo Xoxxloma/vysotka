@@ -15,7 +15,8 @@ const BOSS := &"boss"
 ## The order answers are taken in past house/max_answers.
 const ORDER: Array[StringName] = [PATH, GUARD, PATH, BOSS]
 ## The answer kinds the game carries out.
-const READY: Array[StringName] = [PATH, GUARD, BOSS]
+## No GUARD (rules §8яяг): a run has one chamber, a guard against it would take the hero's shot away.
+const READY: Array[StringName] = [PATH, BOSS]
 ## The starting module (never counted).
 const IMPULSE := &"wave"
 ## §8ц.3: the modules a guard answers.

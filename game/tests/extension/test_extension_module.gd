@@ -112,10 +112,10 @@ func _reads_its_row() -> void:
 	var rng := RandomNumberGenerator.new()
 	for seed_value: int in 60:
 		rng.seed = seed_value
-		if Augments.draw_offer(drum, rng, 3, [] as Array[StringName], &"", 1, 0.0, [] as Array[StringName], &"shooter").has(MODULE):
+		if AugmentDraw.offer(drum, rng, 3, &"", 1, 0.0, [] as Array[StringName], &"shooter").has(MODULE):
 			drawn = true
 			break
-	check(drawn, "the offer of augments draws it")
+	check(not drawn, "§8яяг a choice of augments never brings a second chamber that fires")
 	var audio := AudioDirector.new()
 	add_node(audio)
 	check_eq(audio.shot_sound(MODULE), &"ram_cast", "its shot's sound its row's: its own cast, its files there")

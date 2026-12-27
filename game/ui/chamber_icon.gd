@@ -40,6 +40,14 @@ const COLOR_EMPTY := Color(Palette.GREY, 0.75)
 const GLOW_REACH := 0.18
 const GLOW_ALPHA := 0.35
 
+## A lent picture (lender_of): its share of the icon's size, how far up it stands; the letters under it - their size
+## (no less than LETTERS_LEAST px) and their line's place, shares of the icon's size.
+const LENT_SHARE := 0.7
+const LENT_UP := 0.16
+const LETTERS_SHARE := 0.36
+const LETTERS_LEAST := 7
+const LETTERS_DOWN := 0.52
+
 static var _textures: Dictionary = {}
 
 ## The module's id (or EMPTY_ID) and its type.
@@ -62,10 +70,18 @@ var glow: float = 0.6
 static func texture_of(icon_id: StringName, small_one: bool = true) -> Texture2D:
 	if icon_id == &"":
 		return null
-	var path := CardKind.icon_path(icon_id, small_one)
+	var path := CardKind.icon_path(lender_of(icon_id), small_one)
 	if not _textures.has(path):
 		_textures[path] = load(path) as Texture2D if ResourceLoader.exists(path) else null
 	return _textures[path]
+
+
+## Whose picture `icon_id` wears: its own; a chamber's own passive with none yet - its chamber's (rules §8яяг).
+static func lender_of(icon_id: StringName) -> StringName:
+	if CardKind.has_icon(icon_id):
+		return icon_id
+	var def := ModuleDb.get_def(icon_id)
+	return def.chamber if def != null and def.chamber != ModuleDb.NONE else icon_id
 
 
 static func has_icon(icon_id: StringName) -> bool:
@@ -116,7 +132,14 @@ static func draw_chamber(canvas: CanvasItem, chamber_kind: StringName, module: S
 	var texture := texture_of(icon_of(chamber_kind, module), small_one)
 	if texture == null:
 		return false
-	draw_icon(canvas, texture, centre, size, color_of(chamber_kind, on_teal), 0.0, glow, glow_of(chamber_kind))
+	var color := color_of(chamber_kind, on_teal)
+	if module == ModuleDb.NONE or lender_of(module) == module:
+		draw_icon(canvas, texture, centre, size, color, 0.0, glow, glow_of(chamber_kind))
+		return true
+	# A picture lent by its chamber: smaller, its own letters under it.
+	draw_icon(canvas, texture, centre + Vector2(0.0, -size * LENT_UP), size * LENT_SHARE, color, 0.0, glow, glow_of(chamber_kind))
+	var px := maxi(roundi(size * LETTERS_SHARE), LETTERS_LEAST)
+	canvas.draw_string(ThemeDB.fallback_font, centre + Vector2(-size, size * LETTERS_DOWN), ModuleDb.get_def(module).letters(), HORIZONTAL_ALIGNMENT_CENTER, size * 2.0, px, Color(color, 1.0))
 	return true
 
 

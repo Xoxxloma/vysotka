@@ -1,5 +1,5 @@
-## The table of drum modules. Adding a module is adding a row
-## to ROWS or PRESET_ROWS (a ModuleDef: everything about it in that row, its effect's script by path - "effect",
+## The table of drum modules. A chamber's own passive is a row of its chamber's file (OWN_ROWS). Adding a module is
+## adding a row to ROWS or PRESET_ROWS (a ModuleDef: everything about it in that row, its effect's script by path - "effect",
 ## drum/effects/), a preset's numbers to PRESET_TUNING, its words to the strings table (ModuleDef.TEXTS); or, at run
 ## time, give() it.
 ## Rules: docs/features/drum-brawl/design.md, sections 3.1, 4 and 8.10.
@@ -23,6 +23,17 @@ const PASSIVE := ModuleDef.PASSIVE
 const TROPHY := ModuleDef.TROPHY
 ## Cold white, a little blue: the trophies' rim on the circle and their gear.
 const TROPHY_COLOR := Color(0.82, 0.9, 1.0)
+## The chambers a run is played with (rules §8яяг: one is chosen before it) and their own passives (PassiveEffect), a
+## file of rows a chamber: a new passive is a row there and its effect's file beside it (OWN_EFFECT).
+const OWN_ROWS: Dictionary[StringName, Array] = {
+	&"wave": preload("res://drum/passives/wave/rows.gd").ROWS,
+	&"lunge": preload("res://drum/passives/lunge/rows.gd").ROWS,
+	&"harpoon": preload("res://drum/passives/harpoon/rows.gd").ROWS,
+	&"rail": preload("res://drum/passives/rail/rows.gd").ROWS,
+	&"chain": preload("res://drum/passives/chain/rows.gd").ROWS,
+	&"arson": preload("res://drum/passives/arson/rows.gd").ROWS,
+}
+const OWN_EFFECT := "res://drum/passives/%s/%s.gd"
 ## The styles' step (§8яс.11: step 2's rows) and the teacher's perks' styles - the cards' model under the drum.
 const MARKS := preload("res://run/card_marks.gd")
 
@@ -226,7 +237,7 @@ const PRESET_KNOB_TRAITS: Dictionary[StringName, StringName] = {
 }
 
 ## The passive augments (rules §8б.11, the catalog): each takes a chamber, its
-## effect on while it is there (Augments), a shot from it a misfire. In the
+## effect on while it is there (Augments; a chamber's own - OWN_ROWS, Passives), a shot from it a misfire. In the
 ## psychosis base as an ordinary module (§8б.6). Not in the loot pool (ids()). Each row a ModuleDef of the PASSIVE
 ## kind: its style, its levels' knobs and its card's numbers as the fired ones'.
 const PASSIVE_ROWS: Array[Dictionary] = [
@@ -263,7 +274,8 @@ const PASSIVE_ROWS: Array[Dictionary] = [
 		"numbers": {"share": [&"thorns/share", ModuleDef.PERCENT], "push": [&"thorns/push", ModuleDef.WHOLE]}},
 	# Rules §8яс.11 (step 2: the shooter's, StyleCards' shooter.gd): offered at upgrade/styles_step 2 only
 	# (passive_ids); no icon of their own yet (the dial's letters), as the new cards' posters.
-	{"id": &"doubler", "step": 2,
+	# §8яяг: never offered with «Стриж» - its second flight would come unasked.
+	{"id": &"doubler", "step": 2, "not_with": [&"lunge"],
 		"style": &"shooter", "levels": [&"doubler/every", &"doubler/scale"],
 		"numbers": {"every": [&"doubler/every", ModuleDef.WHOLE], "scale": [&"doubler/scale", ModuleDef.PERCENT]}},
 	{"id": &"ricochet", "step": 2,
@@ -315,6 +327,8 @@ const TROPHY_ROWS: Array[Dictionary] = [
 static var _given_registry: Array[Dictionary] = []
 ## id -> its def, made once: read, never changed (the psychosis asks every chamber's many times a tick).
 static var _defs_cache: Dictionary[StringName, ModuleDef] = {}
+## The rows of OWN_ROWS' files with their chamber and their effect's path, read once.
+static var _own_cache: Array[Dictionary] = []
 
 
 static func ids() -> Array[StringName]:
@@ -333,7 +347,8 @@ static func module_ids() -> Array[StringName]:
 
 
 ## Module `row` (a ModuleDef row of the fired kind, or a trophy's: its keys checked) known from now on as PRESET_ROWS'
-## or TROPHY_ROWS' are; false, with an error, for a wrong row or an id already known. take() forgets it.
+## or TROPHY_ROWS' are, a chamber's own passive (it names its "chamber" and its "effect") as OWN_ROWS'; false, with an
+## error, for a wrong row or an id already known. take() forgets it.
 static func give(row: Dictionary) -> bool:
 	var wrong := ModuleDef.row_errors(row, ModuleDef.kind_of(row))
 	var id: StringName = row.get("id", NONE)
@@ -352,7 +367,7 @@ static func take(id: StringName) -> void:
 
 
 static func has(id: StringName) -> bool:
-	for row in _fired_rows() + PASSIVE_ROWS + _trophy_rows():
+	for row in _fired_rows() + _passive_rows() + _trophy_rows():
 		if row["id"] == id:
 			return true
 	return false
@@ -372,7 +387,7 @@ static func _made(id: StringName) -> ModuleDef:
 	for row in _fired_rows():
 		if row["id"] == id:
 			return ModuleDef.from_row(row)
-	for row in PASSIVE_ROWS:
+	for row in _passive_rows():
 		if row["id"] == id:
 			return ModuleDef.from_row(row, ModuleDef.PASSIVE)
 	for row in _trophy_rows():
@@ -391,9 +406,24 @@ static func passive_ids() -> Array[StringName]:
 	return out
 
 
+## The passives that belong to one chamber alone (ModuleDef.chamber) and have their effect: `chamber`'s, every
+## chamber's for &"".
+static func own_passives(chamber: StringName = NONE) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for row in _own_rows():
+		if row.has("effect") and (chamber == NONE or row["chamber"] == chamber):
+			out.append(row["id"])
+	return out
+
+
+## The chambers a run is played with, one chosen before it (rules §8яяг).
+static func start_chambers() -> Array[StringName]:
+	return OWN_ROWS.keys()
+
+
 ## True for a passive augment's id - and a boss's trophy's (§8яф.4: all six passive).
 static func is_passive(id: StringName) -> bool:
-	for row in PASSIVE_ROWS:
+	for row in _passive_rows():
 		if row["id"] == id and int(row.get("step", 1)) <= MARKS.step():
 			return true
 	return is_trophy(id)
@@ -511,7 +541,7 @@ static func style_of(id: StringName) -> StringName:
 ## Every module and teacher's perk with a style's mark (style_of), the modules' first.
 static func marked_ids() -> Array[StringName]:
 	var out: Array[StringName] = []
-	for row: Dictionary in _fired_rows() + PASSIVE_ROWS:
+	for row: Dictionary in _fired_rows() + _passive_rows():
 		if row.get("style", &"") != &"":
 			out.append(row["id"])
 	for id: StringName in MARKS.PERK_STYLES:
@@ -545,6 +575,25 @@ static func _fired_rows() -> Array[Dictionary]:
 	out.append_array(PRESET_ROWS)
 	out.append_array(_given_of(ModuleDef.FIRED))
 	return out
+
+
+## The rows of the passive augments: the common ones (PASSIVE_ROWS), the chambers' own.
+static func _passive_rows() -> Array[Dictionary]:
+	return PASSIVE_ROWS + _own_rows()
+
+
+## The rows of the chambers' own passives: OWN_ROWS' (their chamber named, their effect once its file is there), the
+## given ones.
+static func _own_rows() -> Array[Dictionary]:
+	if _own_cache.is_empty():
+		for chamber in OWN_ROWS:
+			for row: Dictionary in OWN_ROWS[chamber]:
+				var own := row.merged({"chamber": chamber})
+				var effect := OWN_EFFECT % [chamber, row["id"]]
+				if ResourceLoader.exists(effect):
+					own["effect"] = effect
+				_own_cache.append(own)
+	return _own_cache + _given_of(ModuleDef.PASSIVE)
 
 
 ## The rows of the bosses' trophies: TROPHY_ROWS, the given ones.

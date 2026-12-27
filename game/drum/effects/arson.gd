@@ -17,6 +17,8 @@ const TUNING: Dictionary[StringName, float] = {
 const KNOB_TRAITS: Dictionary[StringName, StringName] = {&"mod/canister_radius": Knob.REACH}
 ## What it throws (its landing's kind, ModuleEffect.landed).
 const THROW_KIND := &"canister"
+## Its word for its own passives (Shot.say): the pool lies; its end (Shot.finish) - the pool is out.
+const LAID := &"laid"
 ## Its pool burning (SfxPlayer).
 const BURN_SOUND := &"arson_fire"
 ## The pool fades out over its last this many seconds.
@@ -136,6 +138,7 @@ func _pool(shot: Shot, at: Vector3) -> void:
 	zone.global_transform = Transform3D(Basis.IDENTITY, zone.origin + Vector3(0.0, Shot.TRACES.TRACE_HEIGHT, 0.0))
 	ChamberFx.flames(zone, zone.origin, zone.radius, zone.life)
 	_zones.append(zone)
+	shot.say(LAID, zone.origin)
 	_burn_due(zone)
 
 
@@ -151,6 +154,7 @@ func _advance_zones(delta: float) -> void:
 		if left <= EPSILON:
 			_zones.remove_at(i)
 			zone.queue_free()
+			zone.shot.finish(zone.origin)
 		elif left < FADE_SEC:
 			zone.look.fade(left, FADE_SEC)
 

@@ -238,50 +238,6 @@ func test_a_container_left_behind_is_gone_and_not_spent() -> bool:
 	return true
 
 
-## Rules §8яу.19 (task 50): «Эффект Неверова» is offered only when the drum holds
-## an overclocked chamber («Синтез» is one) or this choice gives one.
-func test_neverov_s_break_only_with_an_overclocked_chamber() -> bool:
-	var drum := Drum.new()
-	drum.setup_augments([&"wave", LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY] as Array[StringName])
-	drum.install(1, &"chain")
-	var seen := {"plain": false, "chance": false, "held": false, "synth": false}
-	var gave := true
-	for seed_value in 300:
-		var rng := RandomNumberGenerator.new()
-		rng.seed = seed_value
-		seen["plain"] = seen["plain"] or Augments.draw_offer(drum, rng).has(&"neverov_break")
-		rng.seed = seed_value
-		var hot: Array[StringName] = []
-		var offer := Augments.draw_offer(drum, rng, 3, [], &"", 1, 0.35, hot)
-		if offer.has(&"neverov_break"):
-			seen["chance"] = true
-			gave = gave and (not hot.is_empty() or offer.any(func(id: StringName) -> bool: return ModuleDb.always_overclocked(id)))
-	check(not seen["plain"], "§8яу.19 no overclocked chamber, none to come: never")
-	check(seen["chance"], "§8яу.19 a choice that may give one: offered")
-	check(gave, "§8яу.19 offered only with a card of it overclocked, «Синтез» or «Белый шум»")
-	drum.overclock(&"chain")
-	for seed_value in 300:
-		var rng := RandomNumberGenerator.new()
-		rng.seed = seed_value
-		seen["held"] = seen["held"] or Augments.draw_offer(drum, rng).has(&"neverov_break")
-	check(seen["held"], "§8яу.19 an overclocked chamber in the drum: offered")
-	var synth := Drum.new()
-	synth.setup_augments([&"wave", LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY] as Array[StringName])
-	synth.install(1, &"heartburst")
-	for seed_value in 300:
-		var rng := RandomNumberGenerator.new()
-		rng.seed = seed_value
-		seen["synth"] = seen["synth"] or Augments.draw_offer(synth, rng).has(&"neverov_break")
-	check(seen["synth"], "§8яу.19 «Синтез» in the drum (overclocked always): offered")
-	# Pools dry: whatever is left.
-	var full := Drum.new()
-	full.setup_augments([&"wave", LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY] as Array[StringName])
-	var rng := RandomNumberGenerator.new()
-	var offer := Augments.draw_offer(full, rng)
-	check_eq(offer.size(), 3, "three")
-	return true
-
-
 ## Rules §8б.21, §8б.9 through the overlay: the cards of the augmentations,
 ## «В ЛОМ» under them; a card - its chamber on the circle; Esc back to the cards.
 func test_the_cards_then_the_circle() -> bool:

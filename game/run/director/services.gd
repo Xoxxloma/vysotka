@@ -241,7 +241,6 @@ func _link_giving() -> void:
 	rewards_port.on_heal = rooms.heal
 	rewards_port.on_player_health = fight.player_health
 	rewards_port.on_run_perks = func() -> Array[StringName]: return purchases_part.run_perks
-	rewards_port.on_run_pool = func() -> Array[StringName]: return purchases_part.run_pool
 	rewards_port.on_rerolls_used = func() -> int: return purchases_part.rerolls_used
 	rewards_port.on_give_free_rerolls = func(count: int) -> void: purchases_part.rerolls_free = count
 	rewards_port.on_drop_point = purchases.drop_point
@@ -266,7 +265,6 @@ func _link_giving() -> void:
 	events_port.on_player_health = fight.player_health
 	events_port.on_update_drum = fight.update_drum
 	events_port.on_run_perks = func() -> Array[StringName]: return purchases_part.run_perks
-	events_port.on_run_pool = func() -> Array[StringName]: return purchases_part.run_pool
 	_link_deals()
 
 
@@ -279,10 +277,10 @@ func _decree_for(slot: Dictionary, type: StringName) -> StringName:
 	return events.lay_decree(type)
 
 
-## The drum's chambers the storekeeper takes an augmentation from (Augments.chambers_held).
+## The drum's chambers the storekeeper takes an augmentation from (AugmentDraw.chambers_held).
 func _chambers_held() -> Array[int]:
 	var drum := scene.drum()
-	return Augments.chambers_held(drum.drum) if drum != null else ([] as Array[int])
+	return AugmentDraw.chambers_held(drum.drum) if drum != null else ([] as Array[int])
 
 
 ## What the residents' deals give, take and sell (ResidentPort).

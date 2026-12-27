@@ -18,6 +18,7 @@ class DrumRig:
 	var drum: DrumController
 	var effects: ModuleEffects
 	var augments: Augments
+	var passives: Passives
 	var trophies: Trophies
 	var loop: DrumLoop
 	var psychosis: PsychosisLoop
@@ -54,6 +55,11 @@ static func add_drum(parent: Node, player: Hero, run_of: Callable = Callable()) 
 	rig.augments.name = "Augments"
 	parent.add_child(rig.augments)
 	rig.augments.setup(rig.drum, rig.effects, player)
+	# Rules §8яяг: the chambers' own passives.
+	rig.passives = Passives.new()
+	rig.passives.name = "Passives"
+	parent.add_child(rig.passives)
+	rig.passives.setup(rig.drum, rig.effects, player)
 	# Rules §8щ: the bosses' trophies of the rewards' drum.
 	rig.trophies = Trophies.new()
 	rig.trophies.name = "Trophies"

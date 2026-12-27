@@ -72,6 +72,7 @@ const CARD_OFFER := preload("res://run/director/card_offer.gd")
 
 var _cards: Array[Dictionary] = []
 var _title: Label
+var _under_title: Label
 var _row: HBoxContainer
 ## The row's room in the column: a plain Control, so the row keeps its own scale (_fit_row).
 var _row_room: Control
@@ -151,6 +152,8 @@ func show_offer(offer: Offer) -> bool:
 	_offer = shown
 	shown.closed.connect(_on_answered)
 	shown.chosen.connect(_on_answered.unbind(1))
+	_under_title.text = shown.under_title
+	_under_title.visible = not shown.under_title.is_empty()
 	_open(shown.title, shown.cards, shown.extra_text, shown.can_leave)
 	return true
 
@@ -383,7 +386,7 @@ static func card_view(card: Dictionary, index: int = -1) -> Button:
 	var kind: StringName = card.get("kind", CardKind.UPGRADE)
 	var button := Button.new()
 	button.name = "Card%d" % (index + 1) if index >= 0 else "Card"
-	button.custom_minimum_size = CARD_SIZE
+	button.custom_minimum_size = Vector2(CARD_SIZE.x, card.get("height", CARD_SIZE.y))
 	button.focus_mode = Control.FOCUS_ALL
 	var column := VBoxContainer.new()
 	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -625,6 +628,11 @@ func _build_ui() -> void:
 	_title.name = "Heading"
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_title)
+	_under_title = UiStyle.label("", UiStyle.FONT_BODY, UiStyle.COLOR_TEXT_DIM)
+	_under_title.name = "UnderHeading"
+	_under_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_under_title.visible = false
+	column.add_child(_under_title)
 	_row = HBoxContainer.new()
 	_row.name = "Cards"
 	_row.alignment = BoxContainer.ALIGNMENT_CENTER

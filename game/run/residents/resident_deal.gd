@@ -257,17 +257,19 @@ func can_relieve() -> bool:
 	return port.drum != null and roundi(port.drum.psychosis_over_floor()) >= 1
 
 
-## An augmentation of the drum given for one of `count` it has not. While a single one fires, the new ones fire too: a
-## passive one in its place would leave the drum dumb.
+## An augmentation of the drum given for one of `count` it has not (never the chamber the run is played with, §8яяг).
 func offer_exchange(count: int) -> void:
-	var drum := port.drum.drum
-	var alone := WHEEL.firing(drum).size() < 2
-	var drawn := count if not alone else ModuleDb.augment_actives().size() + ModuleDb.passive_ids().size()
-	var hot: Array[StringName] = []
-	var ids := Augments.draw_offer(drum, port.augment_rng(), drawn, port.pool, Styles.leading(port.run), 1, port.overclock_chance(), hot, Styles.modules_only(port.run), false)
-	if alone:
-		ids = ids.filter(func(id: StringName) -> bool: return not ModuleDb.is_passive(id)).slice(0, count)
-	port.offer_augments(ids, hot, true)
+	port.offer_augments(_new_augments(count, Styles.leading(port.run)), [] as Array[StringName], true)
+
+
+## `count` augmentations the drum has not got, the choice's own place among them; `leading` - AugmentDraw.offer's.
+func _new_augments(count: int, leading: StringName = &"") -> Array[StringName]:
+	return AugmentDraw.offer(port.drum.drum, port.augment_rng(), count, leading, 1, 0.0, [] as Array[StringName], Styles.modules_only(port.run), false)
+
+
+## The drum holds an augmentation there is to give (AugmentDraw.chambers_held).
+func _has_to_give() -> bool:
+	return port.drum != null and not AugmentDraw.chambers_held(port.drum.drum).is_empty()
 
 
 ## Scrap given.

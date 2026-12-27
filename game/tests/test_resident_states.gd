@@ -8,8 +8,8 @@ const EVENT_OFFER := preload("res://run/director/event_offer.gd")
 const WHEEL := preload("res://drum/drum_wheel.gd")
 const DAMAGE := &"module/damage_scale"
 const COOLDOWN := &"player/dash_cooldown"
-## The states: the run's scrap, the hero's health (1, whole), psychosis over the cobalt, a drum of its first module or
-## full with an overclocked one, the upgrades taken; each of these with each of WHEN.
+## The states: the run's scrap, the hero's health (1, whole), psychosis over the cobalt, a drum of the run's chamber
+## (§8яяг) and one passive or full with the chamber overclocked, the upgrades taken; each of these with each of WHEN.
 const STATES := {
 	"scrap": [0, 17, 250], "hale": [false, true], "psychosis": [0.0, 50.0], "full": [false, true],
 	"cards": ["none", "at their cap", "may grow"],
@@ -145,16 +145,13 @@ func _lay(state: Dictionary) -> void:
 func _load(full: bool) -> void:
 	var drum := _drum().drum
 	drum.muted = ModuleDb.NONE
-	for chamber in drum.chamber_count():
-		if not drum.is_empty_chamber(chamber):
-			drum.exchange(chamber, Drum.EMPTY)
-	drum.install(0, _first)
+	var layout: Array[StringName] = [_first]
+	var commons := AugmentDraw.commons(_first)
+	for chamber in range(1, drum.chamber_count()):
+		layout.append(commons[chamber] if full or chamber == 1 else Drum.EMPTY)
+	drum.setup_augments(layout)
 	if full:
-		var actives := ModuleDb.augment_actives().filter(func(id: StringName) -> bool: return id != _first)
-		for chamber in range(1, drum.chamber_count()):
-			var id: StringName = ModuleDb.passive_ids()[chamber] if chamber % 2 == 0 else actives[chamber]
-			drum.install(chamber, id, chamber == 1)
-	drum.hammer = 0
+		drum.overclock(_first)
 
 
 ## Every state there is, each a value a key of STATES.

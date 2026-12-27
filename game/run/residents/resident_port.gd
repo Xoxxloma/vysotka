@@ -13,8 +13,7 @@ var waves: WaveDirector
 ## The run's drum; null - a run with no drum.
 var drum: DrumController
 var enemy_scenes: Dictionary[StringName, PackedScene] = {}
-## Rules §8л.10, §8л.12: the active augmentations the run may draw, the teacher's perks in its pool of upgrades.
-var pool: Array[StringName] = []
+## Rules §8л.12: the teacher's perks in the run's pool of upgrades.
 var perks: Array[StringName] = []
 
 ## The run's answers to the calls below (each the call of the same name).

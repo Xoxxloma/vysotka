@@ -24,7 +24,6 @@ var on_add_scrap: Callable
 var on_heal: Callable
 var on_player_health: Callable
 var on_run_perks: Callable
-var on_run_pool: Callable
 var on_rerolls_used: Callable
 var on_drop_point: Callable
 var on_chambers_held: Callable
@@ -93,9 +92,6 @@ func run_perks() -> Array[StringName]:
 	return on_run_perks.call()
 
 
-## Rules §8л.10: the active augmentations the run may draw (fixed at the shelter's door).
-func run_pool() -> Array[StringName]:
-	return on_run_pool.call()
 
 
 ## «Переброс» (§8л): the rerolls spent this run.

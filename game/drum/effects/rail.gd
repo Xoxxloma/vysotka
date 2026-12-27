@@ -35,6 +35,7 @@ func cast(shot: Shot) -> void:
 	for enemy in struck:
 		RAIL_LOOK.pierce(shot.stage, enemy.global_position)
 		shot.strike(enemy, damage, aim, 0.0)
+	shot.finish(from + aim * length)
 
 
 func aim_form(shot: Shot) -> Form:

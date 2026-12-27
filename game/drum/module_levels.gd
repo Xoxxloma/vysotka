@@ -141,8 +141,9 @@ static func cap(id: StringName) -> int:
 
 
 ## True when `drum` holds augment `id` below its ceiling: it may come as «ур. N+1».
+## A passive one whose row moves no knob by levels has one level: nothing to raise.
 static func can_raise(drum: Drum, id: StringName) -> bool:
-	if drum == null or ModuleDb.is_trophy(id):
+	if drum == null or ModuleDb.is_trophy(id) or (ModuleDb.is_passive(id) and ModuleDb.levels_of(id).is_empty()):
 		return false
 	var level := drum.level_of(id)
 	return level >= 1 and level < cap(id)

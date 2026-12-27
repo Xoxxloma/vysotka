@@ -78,9 +78,11 @@ enemies/conductor.gd enemies/conductor_*.gd enemies/orchestra_section.gd | bosse
 enemies/host.gd enemies/host_*.gd enemies/copy_drum.gd enemies/copy_casts.gd | bosses
 * | kinds
 
-# 4 systems: the drum's and psychosis's frame -> the modules' effects -> augments -> trophies -> waves -> pickups
+# 4 systems: the drum's and psychosis's frame -> the modules' effects -> augments -> trophies, the own passives -> waves -> pickups
 [systems] frame effects augments trophies waves pickups
 drum/trophies.gd drum/trophies_*.gd drum/trophy_*.gd drum/desync_look.gd | trophies | module Trophies
+drum/passives.gd drum/passive_effect.gd drum/passive_port.gd | trophies | module Passives
+drum/passives/* | trophies
 drum/drum_controller.gd | frame
 drum/psychosis_loop.gd | frame
 drum/psychosis_ladder.gd | frame
@@ -91,6 +93,7 @@ drum/drum_wheel.gd | frame
 drum/next_shot.gd | frame
 drum/lie_zone.gd | frame
 drum/augments.gd | augments
+drum/augment_draw.gd | augments
 drum/hot_billet*.gd | trophies
 drum/trophies/*.gd | trophies
 drum/watch_resident.gd | trophies

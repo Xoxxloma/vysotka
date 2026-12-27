@@ -76,7 +76,6 @@ const TEACHER_RUN := preload("res://run/teacher_run.gd")
 const BOSS := &"boss"
 const LABEL_BOSS := &"RUN_LABEL_BOSS"
 ## Rules §8у.13: the engineer's «Стартовый выбор».
-const START_PICK := &"start_pick"
 ## Rules §8с.12: a thing lies this far off a belt or a press's plate at least.
 const MACHINE_CLEAR := Services.RoomsPart.MACHINE_CLEAR
 const CAPTION_TROPHY_LEFT := Services.DoorsPart.CAPTION_TROPHY_LEFT
@@ -475,11 +474,6 @@ func lay_meta() -> void:
 	services.purchases.lay_meta()
 
 
-## The active augmentations this run may draw (§8л.10), fixed at the shelter's door.
-func run_augment_pool() -> Array[StringName]:
-	return services.purchases.run_pool.duplicate()
-
-
 ## The teacher's perks in this run's pool of upgrades (§8л.12), fixed at the door.
 func run_teacher_perks() -> Array[StringName]:
 	return services.purchases.run_perks.duplicate()
@@ -805,9 +799,9 @@ func door_decrees(kind: StringName) -> Array[StringName]:
 	return services.doors.door_decrees(kind)
 
 
-## Rules §8у.13: «Стартовый выбор» (the engineer's, tier 3) acts and the run's starting chamber is not chosen yet.
+## Rules §8яяг: the run's chamber is not chosen yet.
 func start_pick_due() -> bool:
-	return ctx.drum != null and not services.talks.start_picked and MetaPerks.steps_acting(START_PICK) > 0
+	return ctx.drum != null and not services.talks.start_picked
 
 
 ## The roof's core (null off the roof or before its fight).
