@@ -1,15 +1,22 @@
 ## The Conductor's blows under way, his own and the orchestra's: each waits its turn, shows its red for its warning,
-## then strikes the hero in its area (BlowArea). A blow of a group of the orchestra goes with the group (cancel_of).
+## then strikes the hero in its area (BlowArea); one with a `roll` goes on from there as a band round it, beat by beat. A
+## blow of a group of the orchestra goes with the group (cancel_of).
 ## No class_name: preload("res://enemies/conductor_blows.gd").
 extends RefCounted
 
 const CLOCK := preload("res://enemies/conductor_clock.gd")
+## A band over by a share of a beat this small is over on the beat.
+const NEARLY := 0.02
+## Whoever is so close before a band on a beat (m) is caught by it: he has to be farther off.
+const AHEAD := 0.4
+## How far a band will come, in its warning: a line as faint as this.
+const FAINT := 0.4
 const TUNING: Dictionary[StringName, float] = {
 	## A blow has struck the hero: for so long (s) no other of the Orchestra's does him harm.
 	&"conductor/mercy_sec": 0.7,
 }
 
-## `blow` struck (hit or not).
+## `blow` struck (hit or not); a rolling one - set off.
 signal landed(blow: Blow)
 ## Its warning cut short: it strikes nobody.
 signal called_off(blow: Blow)
@@ -34,9 +41,16 @@ class Blow:
 	var shows: int = 0
 	var strikes: int = 0
 	var series: Series
+	## After its blow, which takes all up to its area's edge, a band `band` m deep goes on out, so many m a beat, `reach` m
+	## off in all, and strikes whom it meets; 0 - none does.
+	var roll: float = 0.0
+	var band: float = 0.0
+	var reach: float = 0.0
 	## Its drawing.
 	var edge: PackedVector3Array
 	var red: Telegraph
+	## The blow's own area, the band on its way.
+	var _whole: BlowArea
 
 	func _init(p_tag: StringName, p_area: BlowArea, p_damage: float) -> void:
 		tag = p_tag
@@ -47,6 +61,36 @@ class Blow:
 		shows = p_shows
 		strikes = p_strikes
 		return self
+
+	## The beats the hero is to be out of its red at: the one it strikes at, a band's till it is gone.
+	func beats() -> Array[int]:
+		var out: Array[int] = [strikes]
+		if roll > 0.0:
+			out.assign(range(strikes, strikes + ceili((reach - _first().outer + band) / roll - NEARLY) + 1))
+		return out
+
+	## What is red at `beat` of those: of a band - all it has gone over by then.
+	func red_at(beat: int) -> BlowArea:
+		return area if roll <= 0.0 else _first().band(0.0, minf(_first().outer + (beat - strikes) * roll + AHEAD, reach))
+
+	## The band where it is at `position` of the clock: false - it has gone all of its way.
+	func roll_to(position: float) -> bool:
+		_whole = _first()
+		var gone := _whole.outer + (position - strikes) * roll
+		if gone - band >= reach:
+			return false
+		area = _whole.band(maxf(gone - band, 0.0), minf(gone, reach))
+		return true
+
+	func is_rolling() -> bool:
+		return _whole != null
+
+	## Its band has gone over `at` and on.
+	func is_past(at: Vector3) -> bool:
+		return is_rolling() and _whole.band(0.0, area.inner).has(at)
+
+	func _first() -> BlowArea:
+		return _whole if is_rolling() else area
 
 
 ## The fight's beats.
@@ -89,6 +133,8 @@ func tick() -> void:
 		var share := _share(blow)
 		if share < 1.0:
 			_draw(blow, share)
+		elif blow.roll > 0.0:
+			_roll(blow)
 		else:
 			_drop(blow)
 			_sound(blow)
@@ -112,6 +158,8 @@ func _draw(blow: Blow, share: float) -> void:
 		blow.edge = blow.area.outline(_body)
 		blow.red = _spare.pop_back() if not _spare.is_empty() else _body.make_telegraph()
 	blow.area.draw(blow.red, blow.edge, share)
+	if blow.roll > 0.0 and not blow.is_rolling():
+		blow.red.add_rim(blow.area.band(0.0, blow.reach).outline(_body), FAINT)
 
 
 func cancel() -> void:
@@ -138,6 +186,17 @@ func _drop(blow: Blow) -> void:
 		blow.red = null
 
 
+func _roll(blow: Blow) -> void:
+	if not blow.is_rolling():
+		_sound(blow)
+		landed.emit(blow)
+	if not blow.roll_to(clock.position()):
+		_drop(blow)
+		return
+	_draw(blow, 1.0)
+	_strike(blow)
+
+
 ## The beat of the fight: as loud wherever it lands.
 func _sound(blow: Blow) -> void:
 	if blow.sound != &"":
@@ -151,7 +210,9 @@ func _strike(blow: Blow) -> void:
 	for found in blow.area.victims(_body):
 		var way := Flat.of(found.global_position) - blow.area.centre
 		var along := blow.area.way if way.length() < 0.05 else way.normalized()
+		var untouched := found.health != null and found.health.invulnerable
 		var by := HitInfo.make(blow.damage, HitInfo.KIND_AREA, _body, along, blow.push, blow.tag)
 		var hit := HeroBite.bite(found, by, _body, _body.tune(&"conductor/mercy_sec"))
-		if blow.series != null and hit:
+		# A band he went through in his dash is behind him: one dodge, not one a tick.
+		if blow.series != null and (hit or (untouched and blow.is_rolling())):
 			blow.series.struck = true

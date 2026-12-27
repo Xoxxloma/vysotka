@@ -10,6 +10,7 @@ const STEPS := preload("res://enemies/conductor_steps.gd")
 const PHRASES := preload("res://enemies/conductor_phrases.gd")
 const WAYS := preload("res://enemies/conductor_ways.gd")
 const DODGE := preload("res://enemies/conductor_dodge.gd")
+const VOLLEYS := preload("res://enemies/conductor_volleys.gd")
 const FLOOR_LOOK := preload("res://enemies/conductor_floor_look.gd")
 const LOOK := preload("res://art/conductor_look.gd")
 const BAR := CLOCK.BEATS
@@ -32,10 +33,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"conductor/three_wide": 1.6,
 	&"conductor/sweep_deg": 45.0,
 	&"conductor/sweep_out": 3.2,
-	## A group's volley: so far round its stand (m), its push (m/s).
-	&"conductor/volley_damage": 18.0,
-	&"conductor/volley_m": 3.2,
-	&"conductor/volley_push": 14.0,
 	## The music stand: its circle (m), its blow, its push (m/s).
 	&"conductor/stand_m": 2.6,
 	&"conductor/stand_damage": 14.0,
@@ -103,12 +100,6 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	PHRASES.TAP: [&"conductor_lunge", &"conductor_forte_hit"],
 	PHRASES.STAND: [&"conductor_tap"],
 }
-## A group's volley: at its red, at its blow.
-const VOLLEY_SOUNDS: Dictionary[StringName, Array] = {
-	PHRASES.STRINGS: [&"conductor_wave_windup", &"conductor_wave"],
-	PHRASES.BRASS: [&"conductor_brass_windup", &"conductor_brass"],
-	PHRASES.DRUMS: [&"conductor_timpani_roll", &"conductor_timpani_in"],
-}
 const SCALE_KEYS := &"piano_bite"
 ## What a group's look calls its attack (orchestra_section_look.gd).
 const LOOK_WORDS: Dictionary[StringName, StringName] = {
@@ -145,6 +136,7 @@ var _clock: CLOCK
 var _look: LOOK
 var _ways: WAYS
 var _dodge: DODGE
+var _volleys: VOLLEYS
 var _floor: FLOOR_LOOK
 var _rng: RandomNumberGenerator
 var _plays: Dictionary[StringName, Callable] = {}
@@ -166,6 +158,7 @@ func _init(body: Enemy, steps: STEPS, blows: BLOWS, clock: CLOCK, look: LOOK, rn
 	_rng = rng
 	_ways = WAYS.new(steps)
 	_dodge = DODGE.new(steps, _ways, blows, clock)
+	_volleys = VOLLEYS.new(body, clock)
 	_floor = FLOOR_LOOK.new()
 	body.add_child(_floor)
 	_plays = {
@@ -606,21 +599,16 @@ func free_lane() -> int:
 
 # --- a group's answer to the hero who beats it ---------------------------------------------------------
 
-## All round the stand of `group`; it lands after all that has to be dodged alone.
+## The volley of `group` (conductor_volleys.gd); it lands after all that has to be dodged alone.
 func _play_volley(group: StringName) -> int:
 	var lands := _clock.count + PHRASES.WARN[PHRASES.VOLLEY]
 	if _blows.under_way().any(func(on: BLOWS.Blow) -> bool: return PHRASES.ALONE.has(on.tag) and on.strikes >= lands):
 		return 0
 	var section := sections[group]
-	var stand := Rect2(Vector2(section.global_position.x, section.global_position.z) - section.size * 0.5, section.size)
-	var blow := _blow(PHRASES.VOLLEY, BlowArea.round_block(stand, _body.tune(&"conductor/volley_m")))
-	blow.group = group
-	blow.push = _body.tune(&"conductor/volley_push")
-	blow.sound = VOLLEY_SOUNDS[group][1]
-	if not _lay([blow]):
+	if not _lay(_volleys.blows_of(section, _hero())):
 		return 0
-	Events.sfx.emit(VOLLEY_SOUNDS[group][0], section.mouth())
-	section.warn(LOOK_WORDS[PHRASES.VOLLEY], BAR * CLOCK.BEAT)
+	Events.sfx.emit(VOLLEYS.RED_SOUNDS[group], section.mouth())
+	section.warn(VOLLEYS.LOOKS[group], BAR * CLOCK.BEAT, _hero())
 	return BAR
 
 

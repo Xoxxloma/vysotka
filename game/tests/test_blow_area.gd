@@ -25,6 +25,21 @@ func test_each_shape_takes_what_is_in_it() -> bool:
 	return true
 
 
+## Round a block: so far from its edge on every side of it; a ring of that, a sector seen from its middle.
+func test_round_a_block() -> bool:
+	var rect := Rect2(-1.0, -3.0, 2.0, 6.0)
+	var whole := BlowArea.round_block(rect, 1.5)
+	check(whole.has(Vector3(2.4, 0.0, 2.9)) and whole.has(Vector3(0.0, 0.0, -4.4)), "by its side, behind its end")
+	check(not whole.has(Vector3(2.6, 0.0, 0.0)) and not whole.has(Vector3(2.3, 0.0, 4.3)), "past it, past its corner")
+	var ring := whole.band(0.5, 1.5)
+	check(ring.has(Vector3(2.0, 0.0, 0.0)) and not ring.has(Vector3(1.3, 0.0, 0.0)) and not ring.has(Vector3(0.0, 0.0, 0.0)), "a ring of it")
+	var sector := BlowArea.block_sector(rect, 1.5, Vector3.RIGHT, 80.0)
+	check(sector.has(Vector3(2.4, 0.0, 1.0)), "in its sector")
+	check(not sector.has(Vector3(-2.0, 0.0, 0.0)) and not sector.has(Vector3(0.0, 0.0, 4.0)), "behind it, by its end")
+	check_near(sector.block_reach(Vector3.BACK, 1.5), 4.5, "so far out at its end", 0.01)
+	return true
+
+
 func test_the_hero_in_it_is_struck_and_its_red_drawn() -> bool:
 	var room := FIGHT.new(self, Vector3(3.0, 0.0, 0.0), Vector2(20.0, 16.0))
 	var body := room.enemy(CREEP, Vector3(-5.0, 0.0, 0.0))
@@ -33,6 +48,8 @@ func test_the_hero_in_it_is_struck_and_its_red_drawn() -> bool:
 	var shapes: Array[BlowArea] = [
 		BlowArea.circle(Vector3.ZERO, 4.0), BlowArea.ring(Vector3.ZERO, 2.0, 4.0),
 		BlowArea.sector(Vector3.ZERO, Vector3.RIGHT, 60.0, 4.0), BlowArea.strip(Vector3.ZERO, Vector3.RIGHT, 4.0, 1.0),
+		BlowArea.round_block(Rect2(-1.0, -2.0, 2.0, 4.0), 2.5), BlowArea.round_block(Rect2(-1.0, -2.0, 2.0, 4.0), 2.5).band(1.0, 2.5),
+		BlowArea.block_sector(Rect2(-1.0, -2.0, 2.0, 4.0), 2.5, Vector3.RIGHT, 80.0),
 	]
 	for area in shapes:
 		check_eq(area.victims(body).size(), 1, "the hero in it")

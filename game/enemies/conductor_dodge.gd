@@ -22,6 +22,8 @@ const DASH_WAYS := 16
 const MOST_LANDINGS := 0.75
 ## The blows looked at: so many beats past the first the new attack strikes at.
 const PAST := 2
+## No beat of the fight's.
+const NONE := 1 << 30
 
 
 ## Where he may be at a beat: the least seconds each place of the lattice takes him since the last one (INF - it is
@@ -79,7 +81,8 @@ func open(hero: Hero, coming: Array[BLOWS.Blow]) -> bool:
 	return not hero.is_dashing() or _is_open(at + Flat.of(hero.velocity) * _dash_sec(), _rest_of(hero), old, coming)
 
 
-func _is_open(at: Vector3, rest: float, old: Array[BLOWS.Blow], coming: Array[BLOWS.Blow]) -> bool:
+func _is_open(at: Vector3, rest: float, under_way: Array[BLOWS.Blow], coming: Array[BLOWS.Blow]) -> bool:
+	var old: Array[BLOWS.Blow] = under_way.filter(func(blow: BLOWS.Blow) -> bool: return not blow.is_past(at))
 	var start := _seen_out_of(at, rest, old)
 	if start.reached.is_empty() or not old.is_empty() and not _gets_out(start, _beats(old, old), old, false):
 		return false
@@ -94,15 +97,15 @@ func _is_open(at: Vector3, rest: float, old: Array[BLOWS.Blow], coming: Array[BL
 func _is_open_past_a_dash(at: Vector3, rest: float, old: Array[BLOWS.Blow], coming: Array[BLOWS.Blow]) -> bool:
 	var over: Array[BlowArea] = []
 	for blow in old:
-		if blow.tag != coming[0].tag and blow.strikes <= _clock.count + 1 and _is_over(blow, at):
-			over.append(blow.area)
+		if blow.tag != coming[0].tag and _next(blow) <= _clock.count + 1 and _is_over(blow, at):
+			over.append(blow.red_at(_next(blow)))
 	if over.is_empty() or rest > 0.0:
 		return true
 	var first: int = coming.map(func(blow: BLOWS.Blow) -> int: return blow.strikes).min()
 	var areas: Array[BlowArea] = []
 	for blow in coming:
 		if blow.strikes == first:
-			areas.append(blow.area)
+			areas.append(blow.red_at(first))
 	var landed := _clock.count + 1 + _dash_sec() / _beat_sec()
 	var metres := (first - landed) * _beat_sec() * _speed() - SPARE
 	var lands := Array(_landings_of(_nearest(at))).filter(func(place: int) -> bool: return not _is_red(_places[place], over))
@@ -123,9 +126,20 @@ func _is_near_free(place: int, metres: float, areas: Array[BlowArea]) -> bool:
 	return false
 
 
-## `blow` is red and `at` is in it.
+## `blow` is red and `at` is in what of it strikes next.
 func _is_over(blow: BLOWS.Blow, at: Vector3) -> bool:
-	return _clock.count >= blow.shows and blow.area.has(at)
+	var next := _next(blow)
+	return _clock.count >= blow.shows and next != NONE and not blow.is_past(at) and blow.red_at(next).has(at)
+
+
+## The beat `blow` strikes at next: a band on its way - beat after beat; NONE - it is over.
+func _next(blow: BLOWS.Blow) -> int:
+	if not blow.is_rolling():
+		return blow.strikes
+	for beat in blow.beats():
+		if beat > _clock.count:
+			return beat
+	return NONE
 
 
 ## Where he is as he sees the new red, his dash ready after `rest` seconds: on his place, or on the nearest one out of
@@ -139,12 +153,12 @@ func _seen_out_of(hero: Vector3, rest: float, old: Array[BLOWS.Blow]) -> Reach:
 	var over := old.filter(_is_over.bind(hero))
 	if over.is_empty():
 		return here
-	var first: int = over.map(func(blow: BLOWS.Blow) -> int: return blow.strikes).min()
+	var first: int = over.map(_next).min()
 	var areas: Array[BlowArea] = []
 	var goes := now
 	for blow: BLOWS.Blow in over:
-		if blow.strikes == first:
-			areas.append(blow.area)
+		if _next(blow) == first:
+			areas.append(blow.red_at(first))
 			goes = maxf(goes, blow.shows + REACTION / beat_sec)
 	var free := _free_of(areas, _walk(here, (first - goes) * beat_sec - SPARE / _speed()), true)
 	var out := Reach.new(_places.size())
@@ -191,8 +205,8 @@ func _gets_out(from: Reach, beats: Array[int], blows: Array[BLOWS.Blow], dashes:
 			continue
 		var areas: Array[BlowArea] = []
 		for blow in blows:
-			if blow.strikes == beat:
-				areas.append(blow.area)
+			if blow.beats().has(beat):
+				areas.append(blow.red_at(beat))
 		var left := maxf((beat - now) * beat_sec - SPARE / _speed(), 0.0)
 		var walked := _walk(from, left)
 		var out := _free_of(areas, walked)
@@ -232,8 +246,9 @@ func _beats(old: Array[BLOWS.Blow], coming: Array[BLOWS.Blow]) -> Array[int]:
 		first = mini(first, blow.strikes)
 	var out: Array[int] = []
 	for blow: BLOWS.Blow in old + coming:
-		if blow.strikes <= first + PAST and not out.has(blow.strikes):
-			out.append(blow.strikes)
+		for beat in blow.beats():
+			if beat <= first + PAST and not out.has(beat):
+				out.append(beat)
 	out.sort()
 	return out
 

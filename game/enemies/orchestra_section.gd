@@ -152,9 +152,9 @@ func hear(lead: MusicLead) -> void:
 	_look.hear(lead)
 
 
-## Its blow in `seconds` of the waltz.
-func warn(attack: StringName, seconds: float) -> void:
-	_look.warn(attack, seconds)
+## Its blow in `seconds` of the waltz; `at` (the world) - its musicians turn there with it.
+func warn(attack: StringName, seconds: float, at: Vector3 = Vector3.INF) -> void:
+	_look.warn(attack, seconds, at)
 
 
 func strike(attack: StringName) -> void:

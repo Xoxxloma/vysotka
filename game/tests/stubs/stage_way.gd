@@ -15,16 +15,18 @@ func _init(p_grid: GRID, p_clock: CLOCK) -> void:
 	clock = p_clock
 
 
-## From `at`, his dash ready in `rest` s, out of all of `blows`.
-func is_open(at: Vector3, rest: float, blows: Array[BLOWS.Blow]) -> bool:
+## From `at`, his dash ready in `rest` s, out of all of `seen` but the bands gone over him; a band is red till it is gone.
+func is_open(at: Vector3, rest: float, seen: Array[BLOWS.Blow]) -> bool:
+	var beat_sec := CLOCK.BEAT / clock.lead.pace
+	var blows: Array[BLOWS.Blow] = seen.filter(func(blow: BLOWS.Blow) -> bool: return not blow.is_past(at))
 	var beats: Array[int] = []
 	for blow in blows:
-		if not beats.has(blow.strikes):
-			beats.append(blow.strikes)
+		for beat in blow.beats():
+			if (beat > clock.count or not blow.is_rolling()) and not beats.has(beat):
+				beats.append(beat)
 	if beats.is_empty():
 		return true
 	beats.sort()
-	var beat_sec := CLOCK.BEAT / clock.lead.pace
 	var speed := Tuning.f(&"player/speed", 7.0)
 	var dash := Tuning.f(&"player/dash_duration", 0.2)
 	var free := PackedInt32Array()
@@ -32,8 +34,8 @@ func is_open(at: Vector3, rest: float, blows: Array[BLOWS.Blow]) -> bool:
 	for index in range(beats.size() - 1, -1, -1):
 		var areas: Array[BlowArea] = []
 		for blow in blows:
-			if blow.strikes == beats[index]:
-				areas.append(blow.area)
+			if blow.beats().has(beats[index]):
+				areas.append(blow.red_at(beats[index]))
 		var walk := (beats[index + 1] - beats[index]) * beat_sec * speed if index + 1 < beats.size() else INF
 		after = free
 		free = grid.free_of(areas, free, walk)

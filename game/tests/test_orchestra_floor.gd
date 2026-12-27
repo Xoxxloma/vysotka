@@ -17,6 +17,8 @@ const GRID_PAST := GRID.CELL * 0.5
 const EVERY := 2.0
 ## How much quicker the waltz goes at the most.
 const QUICK := 1.12
+## A fist reaches a stand's edge from so far (m).
+const FIST := 1.3
 ## No way behind a stand is wider (m).
 const BACK_WAY := 2.0
 ## Each punch of his that lands holds the world and shortens his warning by so much (s): two of them, in a short one.
@@ -78,16 +80,17 @@ func _stuck(attacks: Array[StringName], at: Vector3, starts: PackedInt32Array, q
 	var beats: Array[int] = []
 	var shown := blows[0].shows
 	for blow in blows:
-		if not beats.has(blow.strikes):
-			beats.append(blow.strikes)
+		for at_beat in blow.beats():
+			if not beats.has(at_beat):
+				beats.append(at_beat)
 		shown = mini(shown, blow.shows)
 	beats.sort()
 	var free := PackedInt32Array()
 	for index in range(beats.size() - 1, -1, -1):
 		var areas: Array[BlowArea] = []
 		for blow in blows:
-			if blow.strikes == beats[index]:
-				areas.append(blow.area)
+			if blow.beats().has(beats[index]):
+				areas.append(blow.red_at(beats[index]))
 		var walk := (beats[index + 1] - beats[index]) * beat * speed + GRID_PAST if index + 1 < beats.size() else INF
 		free = _grid.free_of(areas, free, walk)
 	him.orchestra.drop()
@@ -200,16 +203,32 @@ func test_behind_the_stands() -> bool:
 	return _told()
 
 
+## Each group's volley alone: whoever beats it, on whichever side of its stand, walks out of it at the waltz's quickest.
+func test_a_volley_is_walked_out_of() -> bool:
+	await _lay()
+	for group in PHRASES.GROUPS:
+		_beaten = group
+		_asked = 0
+		_refused = 0
+		_farthest.clear()
+		_check_all([PHRASES.VOLLEY], _by_the_stand(group, 0.5), _here)
+		print("NOTE a volley of the %s: %d places, %.2f m at the most" % [group, _asked, _farthest.values().max()])
+		check(_asked >= 40, "all round its stand: %d places" % _asked)
+		check_eq(_refused, 0, "alone it is always laid")
+	return true
+
+
+## The places within a fist's reach of the stand of `group`, `metres` apart.
+func _by_the_stand(group: StringName, metres: float) -> Array[Vector3]:
+	return _grid.spots(metres).filter(func(spot: Vector3) -> bool: return _stage.sections[group].reach_to(spot) <= FIST)
+
+
 ## A volley over all that may be played, at any heat: whoever beats the group still has a way out of both.
 func test_a_volley_over_each() -> bool:
 	await _lay()
 	for group in PHRASES.GROUPS:
 		_beaten = group
-		var section := _stage.sections[group]
-		var near: Array[Vector3] = []
-		for spot in _grid.spots(1.0):
-			if section.reach_to(spot) <= 1.3:
-				near.append(spot)
+		var near := _by_the_stand(group, 1.0)
 		_asked = 0
 		_refused = 0
 		for attack: StringName in PHRASES.GROUP_OF.keys() + [PHRASES.THREE, PHRASES.SWEEP]:
@@ -217,7 +236,7 @@ func test_a_volley_over_each() -> bool:
 				_check_all([attack, PHRASES.VOLLEY], near, _here, QUICK, true)
 		print("NOTE a volley of the %s: %d of %d laid" % [group, _asked - _refused, _asked])
 		# One that has to wait is asked again on the next beat.
-		check(_refused < _asked * 0.4, "most of them are laid")
+		check(_refused < _asked * 0.26, "most of them are laid")
 	return _told()
 
 

@@ -20,6 +20,7 @@ const DRUMS := &"drums"
 ## The attacks its musicians show each in its own way; an unknown one - all together.
 const GLISSANDO := &"glissando"
 const TUSH := &"tush"
+const VOLLEY := &"volley"
 const TIMPANI := &"timpani"
 const CYMBALS := &"cymbals"
 ## The piano's alone: the kettledrums beside it stand still.
@@ -49,6 +50,8 @@ const STAND_FALLEN := 1.35
 const RAISE_SHARE := 0.45
 const RAISE_MOST := 0.4
 const ONE_BY_ONE := 0.14
+## How quickly they turn on the hero with a volley and back to the hall after it (rad/s).
+const TURN_RATE := 7.0
 const STRIKE_SEC := 0.5
 const DROP_SEC := 0.45
 const FALL_SEC := 1.1
@@ -77,6 +80,8 @@ class Musician:
 	var look: Tier4Look
 	var stand: Node3D
 	var plays: String
+	## The way he looks as he plays (rad); the pianist never leaves his keys.
+	var faces: float = 0.0
 	var wait: float = -1.0
 
 var kind: StringName
@@ -88,6 +93,8 @@ var spot: SpotLight3D
 ## The waltz they play: what they show goes by its seconds.
 var _lead := MusicLead.new()
 var _attack: StringName
+## Whom they play at, in this node's space; INF - the hall.
+var _aim: Vector3 = Vector3.INF
 var _left: float = 0.0
 var _total: float = 1.0
 var _clock: float = 0.0
@@ -123,6 +130,7 @@ func hear(lead: MusicLead) -> void:
 ## They play on; after a blow - by themselves.
 func play() -> void:
 	state = State.PLAYING
+	_aim = Vector3.INF
 	_show_lamps(0.0)
 	for each in musicians:
 		_stand_on(each, each.plays, DROP_SEC)
@@ -130,12 +138,14 @@ func play() -> void:
 		kettle.play()
 
 
-## The warning of `attack`, its blow in `seconds` of the waltz: instruments up, the lamps filling red.
-func warn(attack: StringName, seconds: float) -> void:
+## The warning of `attack`, its blow in `seconds` of the waltz: instruments up, the lamps filling red; `at` (the world) -
+## they turn there with them.
+func warn(attack: StringName, seconds: float, at: Vector3 = Vector3.INF) -> void:
 	if state == State.SILENT or state == State.DOWN:
 		return
 	state = State.WARNING
 	_attack = attack
+	_aim = to_local(at) if at.is_finite() else Vector3.INF
 	_total = maxf(seconds, 0.01)
 	_left = _total
 	for index in musicians.size():
@@ -167,6 +177,7 @@ func silence() -> void:
 	if state == State.SILENT or state == State.DOWN:
 		return
 	state = State.SILENT
+	_aim = Vector3.INF
 	_lamps_out()
 	for each in musicians:
 		each.wait = -1.0
@@ -246,7 +257,8 @@ func _seat(look: GDScript, model: StringName, at: Vector3, way: Vector2, inward:
 	each.look.model_name = model
 	each.look.height = HEIGHTS[model]
 	each.look.position = at
-	each.look.rotation.y = atan2(-way.x, -way.y)
+	each.faces = atan2(-way.x, -way.y)
+	each.look.rotation.y = each.faces
 	add_child(each.look)
 	musicians.append(each)
 	each.plays = each.look.idle_animation
@@ -396,6 +408,16 @@ func _process(delta: float) -> void:
 		if _left <= 0.0:
 			play()
 	_move_lid(delta)
+	_turn(delta)
+
+
+func _turn(delta: float) -> void:
+	for each in musicians:
+		if each.look is PIANIST:
+			continue
+		var off := _aim - each.look.position
+		var wanted := atan2(-off.x, -off.z) if _aim.is_finite() else each.faces
+		each.look.rotation.y = rotate_toward(each.look.rotation.y, wanted, TURN_RATE * delta)
 
 
 func _move_lid(delta: float) -> void:
@@ -407,7 +429,7 @@ func _move_lid(delta: float) -> void:
 		var open := LID_PLAY.x + LID_PLAY.y * beat
 		match state:
 			State.WARNING:
-				open = 1.15 if _attack == CYMBALS else 1.0
+				open = 1.15 if _attack in [CYMBALS, VOLLEY] else 1.0
 			State.STRIKING:
 				open = 0.0 if _left > STRIKE_SEC * 0.6 else LID_PLAY.x
 			State.SILENT, State.DOWN:

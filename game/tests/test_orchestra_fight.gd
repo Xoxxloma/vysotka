@@ -390,8 +390,8 @@ func test_a_beaten_group_strikes_back() -> bool:
 			if blow.tag == PHRASES.VOLLEY:
 				check_eq(blow.group, kind, "its own")
 				check_near(blow.damage, him.tune(&"conductor/volley_damage"), "its blow")
-				check(_stage.sections[kind].reach_to(_stage.hero.global_position) <= 3.2 or not blow.area.has(_stage.hero.global_position), "round its stand")
-				volleys.append(blow.strikes))
+				if not volleys.has(blow.strikes) and (volleys.is_empty() or blow.strikes > volleys.back() + 1):
+					volleys.append(blow.strikes))
 		var section := _stage.sections[kind]
 		_stage.hero.global_position = section.mouth()
 		for _punch in 40:
@@ -404,6 +404,129 @@ func test_a_beaten_group_strikes_back() -> bool:
 			check(volleys[index] - volleys[index - 1] >= CLOCK.BEATS * 3, "%s: two bars, then its warning: %s" % [kind, volleys])
 		await _leave()
 	return true
+
+
+## Whoever stands still within a fist of a stand, on any side of it and behind it, is struck by its volley, once.
+func test_a_volley_strikes_whoever_keeps_to_the_stand() -> bool:
+	await _held()
+	for kind in PHRASES.GROUPS:
+		var half := _stage.sections[kind].size * 0.5
+		var middle := Flat.of(_stage.sections[kind].global_position)
+		for off: float in [0.6, 1.2]:
+			for spot: Vector2 in [
+				Vector2(0.0, half.y + off), Vector2(0.0, -half.y - off), Vector2(half.x + off, 0.0), Vector2(-half.x - off, 0.0),
+				Vector2(half.x * 0.9, half.y + off), Vector2(-half.x * 0.9, -half.y - off), Vector2(half.x + off, -half.y * 0.9),
+			]:
+				_stage.hero.global_position = middle + Vector3(spot.x, 0.0, spot.y)
+				await physics_frames(2)
+				_volley(kind, 10)
+				check_eq(_stage.taken.count(PHRASES.VOLLEY), 1, "the %s, the hero %s off their middle" % [kind, spot])
+	return true
+
+
+## The strings' bows: narrow strips out of the stand in two strokes of three, a way between any two of one stroke past
+## a fist's reach, the second over the ways of the first.
+func test_the_strings_volley_is_a_fan_of_bows() -> bool:
+	var him := await _held()
+	var middle := Flat.of(_stage.sections[PHRASES.STRINGS].global_position)
+	_stage.hero.global_position = middle + Vector3(2.2, 0.0, 0.0)
+	him.orchestra.begin(PHRASES.VOLLEY, PHRASES.STRINGS)
+	var strokes: Dictionary[int, Array] = {}
+	var beats: Array[int] = []
+	for blow in him.blows.under_way():
+		if blow.area.shape == BlowArea.Shape.STRIP:
+			if not strokes.has(blow.strikes):
+				strokes[blow.strikes] = []
+			strokes[blow.strikes].append(blow.area)
+			check(blow.area.half * 2.0 <= 1.2, "a narrow one: %.2f m" % (blow.area.half * 2.0))
+	check_eq(strokes.size(), 2, "two strokes")
+	beats.assign(strokes.keys())
+	check(beats[1] - beats[0] in [1, 2], "a beat or two between them: %s" % [beats])
+	for beat: int in strokes:
+		check_eq(strokes[beat].size(), 3, "every other bow")
+	var both: Array[bool] = [false, false]
+	for turn in range(-60, 61, 2):
+		var at := middle + Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(turn)) * 4.5
+		for stroke in 2:
+			both[stroke] = both[stroke] or not strokes[beats[stroke]].any(func(area: BlowArea) -> bool: return area.has(at))
+	check(both[0] and both[1], "one can stand between the bows of each stroke")
+	return true
+
+
+## The brass's bell goes at the hero: past its edges and past its end it is safe, he is thrown off the stand.
+func test_the_brass_volley_is_a_bell_at_the_hero() -> bool:
+	await _held()
+	var section := _stage.sections[PHRASES.BRASS]
+	var middle := Flat.of(section.global_position)
+	for way: Vector3 in [Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
+		var edge := (Vector3(section.size.x, 0.0, section.size.y) * 0.5 * way.abs()).length()
+		for row: Array in [[way * (edge + 2.5), 1], [way * (edge + 5.0), 0], [way.rotated(Vector3.UP, deg_to_rad(65.0)) * (section.size.length() * 0.5 + 2.0), 0]]:
+			_stage.hero.global_position = middle + way * (edge + 1.0)
+			_stage.him.orchestra.begin(PHRASES.VOLLEY, PHRASES.BRASS)
+			_stage.hero.global_position = middle + row[0]
+			await physics_frames(2)
+			_volley(&"", 10)
+			check_eq(_stage.taken.count(PHRASES.VOLLEY), row[1], "the bell %s, the hero at %s" % [way, row[0]])
+	_stage.hero.global_position = middle + Vector3.LEFT * 2.0
+	_stage.hero.control_enabled = true
+	_volley(PHRASES.BRASS, 10)
+	await seconds(0.5)
+	check(Flat.distance(_stage.hero.global_position, middle) > 3.5, "thrown off: %.2f m from its middle" % Flat.distance(_stage.hero.global_position, middle))
+	return true
+
+
+## The drums' wave goes out of the stand and dies away close to it: farther off it never comes; a dash at it as it comes
+## takes him through to the stand unhurt.
+func test_the_drums_volley_is_a_wave_that_dies_away() -> bool:
+	var him := await _held()
+	var section := _stage.sections[PHRASES.DRUMS]
+	for metres: float in [0.6, 2.0, 3.2, 4.2]:
+		# The last one's push is over.
+		await seconds(0.5)
+		_stage.hero.global_position = section.mouth() + Vector3.BACK * metres
+		await physics_frames(2)
+		_volley(PHRASES.DRUMS, 10)
+		check_eq(_stage.taken.count(PHRASES.VOLLEY), 0 if metres > 4.0 else 1, "the hero %.1f m off" % metres)
+	var hero := _stage.hero
+	hero.global_position = section.mouth() + Vector3.BACK * 3.0
+	hero.control_enabled = true
+	await physics_frames(2)
+	_stage.taken.clear()
+	him.orchestra.begin(PHRASES.VOLLEY, PHRASES.DRUMS)
+	var step := 1.0 / Engine.physics_ticks_per_second
+	for _tick in ceili(CLOCK.BEAT * 8.0 / step):
+		him.clock.tick(step)
+		him.blows.tick()
+		for blow in him.blows.under_way():
+			if blow.is_rolling() and section.reach_to(hero.global_position) - blow.area.outer < 0.6 and hero.get_dash_charges() > 0:
+				hero.dash_toward(Vector3.FORWARD)
+		await physics_frames(1)
+	check(_stage.taken.is_empty(), "through it unhurt: %s" % [_stage.taken])
+	check(section.reach_to(hero.global_position) < 1.3, "by the stand again: %.2f m" % section.reach_to(hero.global_position))
+	return true
+
+
+## The fight that the test plays by hand, one volley after another in no time: the mercy between two blows is off.
+func _held() -> Conductor:
+	Tuning.add_modifier(SOURCE, &"conductor/mercy_sec", Tuning.Op.SET, 0.0)
+	var him := await _fight()
+	_stage.hold()
+	him.steps.lay_if_bare()
+	him.clock.tick(CLOCK.BEAT)
+	return him
+
+
+## The volley of `kind` (&"" - what is laid already) over `beats`, the hero where he stands.
+func _volley(kind: StringName, beats: int) -> void:
+	var him := _stage.him
+	_stage.taken.clear()
+	if kind != &"":
+		check(him.orchestra.begin(PHRASES.VOLLEY, kind) > 0, "it is laid")
+	for _step in beats * FINE:
+		him.clock.tick(CLOCK.BEAT / FINE)
+		him.blows.tick()
+		him.orchestra.tick()
+	him.orchestra.drop()
 
 
 ## Beaten now and then, with a second and more between the blows, it does not.

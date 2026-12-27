@@ -26,6 +26,7 @@ const CLOCK := preload("res://enemies/conductor_clock.gd")
 const HEALTH := preload("res://enemies/conductor_health.gd")
 const PHRASES := preload("res://enemies/conductor_phrases.gd")
 const ORCHESTRA := preload("res://enemies/conductor_attacks.gd")
+const VOLLEYS := preload("res://enemies/conductor_volleys.gd")
 const PARTS := preload("res://enemies/conductor_parts.gd")
 const ANSWERS := preload("res://enemies/conductor_answers.gd")
 const LINES := preload("res://enemies/conductor_lines.gd")
@@ -144,7 +145,7 @@ func deals(key: StringName) -> bool:
 ## His own knobs and his parts'.
 func _tuning() -> Dictionary[StringName, float]:
 	if _all_tuning.is_empty():
-		for part: Dictionary[StringName, float] in [TUNING, BLOWS.TUNING, ORCHESTRA.TUNING, PARTS.TUNING, ANSWERS.TUNING]:
+		for part: Dictionary[StringName, float] in [TUNING, BLOWS.TUNING, ORCHESTRA.TUNING, VOLLEYS.TUNING, PARTS.TUNING, ANSWERS.TUNING]:
 			_all_tuning.merge(part)
 	return _all_tuning
 

@@ -34,6 +34,7 @@ var _stay: float = 0.0
 var _path := PackedInt32Array()
 var _seen: Dictionary[BLOWS.Blow, float] = {}
 var _planned: Array[BLOWS.Blow] = []
+var _planned_at: int = -1
 var _dashing: bool = false
 ## His way is to be found anew.
 var _is_lost: bool = false
@@ -45,12 +46,12 @@ func _init(p_stage: STAGE) -> void:
 	grid = GRID.new(stage.arena.layout.bounds(), stage.him.steps.blocks, stage.him.global_position, stage.him.body_radius)
 
 
-## He goes for `group`.
-func take(group: StringName) -> void:
+## He goes for `group`, from the place `from` by it if he is told one.
+func take(group: StringName, from: Vector3 = Vector3.INF) -> void:
 	_group = group
 	var section := stage.sections[group]
 	_by_stand = grid.where(func(at: Vector3) -> bool: return section.reach_to(at) <= FIST)
-	_at = grid.place(_by_stand[roundi(_by_stand.size() * 0.5)])
+	_at = from if from.is_finite() else grid.place(_by_stand[roundi(_by_stand.size() * 0.5)])
 	stage.hero.global_position = _at
 
 
@@ -92,13 +93,17 @@ func tick(delta: float) -> void:
 func _look(delta: float) -> void:
 	var now: Array[BLOWS.Blow] = []
 	for blow in stage.him.blows.under_way():
-		if blow.red == null:
+		if blow.red == null or blow.is_past(_at):
 			continue
 		_seen[blow] = _seen.get(blow, 0.0) + delta
 		if _seen[blow] >= REACTION:
 			now.append(blow)
-	if not _dashing and (_is_lost or now != _planned):
+	# A band of a wave goes on under his way: he goes from it beat by beat.
+	var beat := stage.him.clock.count
+	var goes := beat != _planned_at and now.any(func(blow: BLOWS.Blow) -> bool: return blow.is_rolling())
+	if not _dashing and (_is_lost or goes or now != _planned):
 		_is_lost = false
+		_planned_at = beat
 		_planned = now
 		_plan(now)
 
@@ -109,15 +114,16 @@ func _plan(blows: Array[BLOWS.Blow]) -> void:
 	var speed := Tuning.f(&"player/speed", 7.0)
 	var beats: Array[int] = []
 	for blow in blows:
-		if not beats.has(blow.strikes):
-			beats.append(blow.strikes)
+		for beat in blow.beats():
+			if beat > clock.count and not beats.has(beat):
+				beats.append(beat)
 	beats.sort()
 	var free := grid.where(func(_place: Vector3) -> bool: return true)
 	for index in range(beats.size() - 1, -1, -1):
 		var areas: Array[BlowArea] = []
 		for blow in blows:
-			if blow.strikes == beats[index]:
-				areas.append(blow.area)
+			if blow.beats().has(beats[index]):
+				areas.append(blow.red_at(beats[index]))
 		var walk := INF if index == beats.size() - 1 else (beats[index + 1] - beats[index]) * beat_sec * speed - SPARE
 		free = grid.free_of(areas, free, walk)
 	var here := grid.nearest(_at)
