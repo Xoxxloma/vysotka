@@ -3132,7 +3132,7 @@ t4_boss_stage/m/s1 id=t4_boss_stage_mirrored size=(24.000,18.000) surface=tiles 
 t4_boss_stage/m/s1 panels=[] pipes=[] barrels=[] gas=[]
 t4_boss_stage/m/s1 shaft=[(0.000,0.000) (0.000,0.000)] pit= hatches=[] drops=[]
 t4_boss_stage/m/s1 spare_junk=[] taken_tube=-1
-t4_boss_stage/m/s1 spawn=(0.000,7.200) enemy_spawns=[(0.000,-5.000)]
+t4_boss_stage/m/s1 spawn=(0.000,7.200) enemy_spawns=[(0.000,0.000)]
 t4_boss_stage/m/s7 belts=[] presses=[]
 t4_boss_stage/m/s7 doors=[(12.000,4.000) (-12.000,4.000)] side_doors=[]
 t4_boss_stage/m/s7 entries=[] kinds=[]
@@ -3140,7 +3140,7 @@ t4_boss_stage/m/s7 id=t4_boss_stage_mirrored size=(24.000,18.000) surface=tiles 
 t4_boss_stage/m/s7 panels=[] pipes=[] barrels=[] gas=[]
 t4_boss_stage/m/s7 shaft=[(0.000,0.000) (0.000,0.000)] pit= hatches=[] drops=[]
 t4_boss_stage/m/s7 spare_junk=[] taken_tube=-1
-t4_boss_stage/m/s7 spawn=(0.000,7.200) enemy_spawns=[(0.000,-5.000)]
+t4_boss_stage/m/s7 spawn=(0.000,7.200) enemy_spawns=[(0.000,0.000)]
 t4_boss_stage/n/s1 belts=[] presses=[]
 t4_boss_stage/n/s1 doors=[(-12.000,4.000) (12.000,4.000)] side_doors=[]
 t4_boss_stage/n/s1 entries=[] kinds=[]
@@ -3148,7 +3148,7 @@ t4_boss_stage/n/s1 id=t4_boss_stage size=(24.000,18.000) surface=tiles exit=door
 t4_boss_stage/n/s1 panels=[] pipes=[] barrels=[] gas=[]
 t4_boss_stage/n/s1 shaft=[(0.000,0.000) (0.000,0.000)] pit= hatches=[] drops=[]
 t4_boss_stage/n/s1 spare_junk=[] taken_tube=-1
-t4_boss_stage/n/s1 spawn=(0.000,7.200) enemy_spawns=[(0.000,-5.000)]
+t4_boss_stage/n/s1 spawn=(0.000,7.200) enemy_spawns=[(0.000,0.000)]
 t4_boss_stage/n/s7 belts=[] presses=[]
 t4_boss_stage/n/s7 doors=[(-12.000,4.000) (12.000,4.000)] side_doors=[]
 t4_boss_stage/n/s7 entries=[] kinds=[]
@@ -3156,7 +3156,7 @@ t4_boss_stage/n/s7 id=t4_boss_stage size=(24.000,18.000) surface=tiles exit=door
 t4_boss_stage/n/s7 panels=[] pipes=[] barrels=[] gas=[]
 t4_boss_stage/n/s7 shaft=[(0.000,0.000) (0.000,0.000)] pit= hatches=[] drops=[]
 t4_boss_stage/n/s7 spare_junk=[] taken_tube=-1
-t4_boss_stage/n/s7 spawn=(0.000,7.200) enemy_spawns=[(0.000,-5.000)]
+t4_boss_stage/n/s7 spawn=(0.000,7.200) enemy_spawns=[(0.000,0.000)]
 t4_cable_tunnel/m/s1 belts=[] presses=[]
 t4_cable_tunnel/m/s1 doors=[(-17.000,0.000) (-17.000,-3.500) (-2.000,-4.500)] side_doors=[]
 t4_cable_tunnel/m/s1 entries=[(0.500,-4.500) (-5.000,4.500) (-12.000,4.500) (9.000,4.500) (-11.800,-4.500)] kinds=[vent vent breach breach vent]

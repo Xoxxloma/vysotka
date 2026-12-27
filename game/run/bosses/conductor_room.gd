@@ -1,30 +1,17 @@
 ## Tier 4's boss's room (tier4.md §1.19): the Conductor on his stage, the groups of his orchestra on their stands, the
-## corps de ballet and the Prima he calls out, the stage's own look told of the fight; his draws the run's, his stages
-## paid in scrap as they come.
+## stage's own look told of the fight; his draws the run's, his stages paid in scrap as they come.
 extends BossRoom
 
-const LINKS := preload("res://enemies/conductor_links.gd")
 const SECTION := preload("res://enemies/orchestra_section.tscn")
-const PRIMA := preload("res://enemies/prima.tscn")
-const CORPS := preload("res://enemies/corps_ballet.tscn")
 const PALACE_FLOOR := preload("res://rooms/palace/palace_floor.gd")
 const STAGE_LOOK := preload("res://art/boss_stage_look.gd")
-## Where the corps de ballet comes out before the curtain (the room's XZ); it is called out when fewer than so many of
-## it are left.
-const CORPS_AT: Array[Vector2] = [Vector2(-7.0, -7.6), Vector2(-5.0, -7.6), Vector2(5.0, -7.6), Vector2(7.0, -7.6)]
-const CORPS_LEFT := 2
-## The Prima's crash into a stand counts this far past its edge (m).
-const CRASH_REACH := 0.9
-## §8ц.1: his attacks the house keeps - each may begin its part of the fight; his forte ends every series of his and the
-## chandelier is the stage's, so they are not among them. A blow's tag is its attack.
-const KEPT: Array[StringName] = [
-	LINKS.LEGATO, LINKS.GLISSANDO, LINKS.TUSH, LINKS.FANFARE, LINKS.TIMPANI, LINKS.CYMBALS,
-	LINKS.UPBEAT, LINKS.SWEEP, LINKS.LUNGE, LINKS.CADENCE,
-]
-## Him, once he is in; his groups on their stands; the corps he has called out.
+const PHRASES := preload("res://enemies/conductor_phrases.gd")
+## §8ц.1: his own attacks the house keeps beside every one of the groups' - those that may begin his phrase; the rest
+## answer a hero who stands by somebody. A blow's tag is its attack.
+const KEPT_OF_HIS: Array[StringName] = [PHRASES.THREE, PHRASES.SWEEP]
+## Him, once he is in; his groups on their stands.
 var _him: Conductor
 var _sections: Array[OrchestraSection] = []
-var _corps: Array[Actor] = []
 var _stage: STAGE_LOOK
 
 
@@ -68,28 +55,22 @@ func on_spawned(boss: Actor) -> void:
 	conductor.take_stage(Rect2(Vector2(middle.x, middle.z) - size * 0.5, size), podium)
 	_him = conductor
 	conductor.greeting = port.greeting()
+	conductor.parts.remembered = remembered()
+	conductor.parts.recalled.connect(tell_experience)
 	conductor.music = music
-	conductor.remembered = remembered()
-	conductor.recalled.connect(tell_experience)
-	conductor.call_corps = _call_corps
-	conductor.orchestra.call_prima = _call_prima
+	if is_instance_valid(_stage):
+		_stage.hear(music)
 	conductor.phase_changed.connect(_on_phase)
 	conductor.rings_changed.connect(_on_rings)
 	conductor.applauded.connect(_on_applauded)
-	conductor.orchestra.chandelier_swung.connect(_on_chandelier)
 	port.watch_scrap(conductor)
 	_give_sections()
 
 
 # --- the stage's look -----------------------------------------------------------------------
 
-## Stage 2: the curtain opens and stays so. Stage 3: the lights go, one is left on him; the corps has left with the music.
+## Stage 2: the curtain opens and stays so. Stage 3: the lights go, one is left on him.
 func _on_phase(phase: int) -> void:
-	if phase == Conductor.LAST_PHASE:
-		for dancer in _corps:
-			if is_instance_valid(dancer):
-				dancer.queue_free()
-		_corps.clear()
 	if not is_instance_valid(_stage):
 		return
 	_stage.curtain(phase > 1)
@@ -108,51 +89,7 @@ func _on_applauded() -> void:
 		_stage.spotlight(false)
 
 
-func _on_chandelier(at: Vector3, seconds: float) -> void:
-	if is_instance_valid(_stage):
-		_stage.chandelier(at, seconds)
-
-
-# --- who he calls out -------------------------------------------------------------------------
-
-func _world(at: Vector2) -> Vector3:
-	return port.arena.to_global(Vector3(at.x, 0.0, at.y))
-
-
-## Four of the corps de ballet from behind the curtain, unless enough of the last ones still dance.
-func _call_corps() -> void:
-	var left: Array[Actor] = []
-	for dancer in _corps:
-		if is_instance_valid(dancer) and not dancer.health.is_dead():
-			left.append(dancer)
-	_corps = left
-	if _corps.size() >= CORPS_LEFT:
-		return
-	for at in CORPS_AT:
-		var dancer := port.waves.spawn_at(CORPS, _world(at)) as Actor
-		if dancer != null:
-			_corps.append(dancer)
-
-
-func _call_prima(at: Vector3) -> Prima:
-	var dancer := port.waves.spawn_at(PRIMA, at) as Prima
-	if dancer != null:
-		dancer.crashed.connect(_on_prima_crashed)
-	return dancer
-
-
-## She ran into a stand: a body thrown into it.
-func _on_prima_crashed(at: Vector3) -> void:
-	for section in _sections:
-		if is_instance_valid(section) and section.reach_to(at) <= CRASH_REACH:
-			section.ram()
-
-
 # --- the house, the hits, his body ------------------------------------------------------------
-
-func attack_of(hit: HitInfo) -> StringName:
-	return hit.tag if KEPT.has(hit.tag) else &""
-
 
 func speak(text: String, seconds: float) -> Actor:
 	if not is_instance_valid(_him) or _him.is_final():
@@ -165,6 +102,10 @@ func speak(text: String, seconds: float) -> Actor:
 func killer_kind(hit: HitInfo, _its_tier: bool, _here: bool) -> String:
 	var his := is_instance_valid(hit.source) and hit.source is Conductor
 	return String(def.id) if his or String(hit.tag).begins_with("conductor") else ""
+
+
+func attack_of(hit: HitInfo) -> StringName:
+	return hit.tag if PHRASES.GROUP_OF.has(hit.tag) or KEPT_OF_HIS.has(hit.tag) else &""
 
 
 ## He goes away where he fell: his trophy waits for it.

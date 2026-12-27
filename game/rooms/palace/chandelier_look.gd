@@ -98,6 +98,10 @@ func _process(delta: float) -> void:
 ## FALL_SEC it comes down.
 func warn(left: float, total: float) -> void:
 	var on := fposmod((total - left) * BLINK_HZ, 1.0) < 0.5
+	# Dimmed before, it lights up again to fall.
+	_fading = -1.0
+	_spot.visible = true
+	_pattern.transparency = 0.0
 	_spot.light_energy = SPOT_ENERGY * (1.0 if on else 0.35)
 	_pattern.visible = on
 	if left < FALL_SEC:
@@ -117,6 +121,12 @@ func fall() -> void:
 	_shards.restart()
 	_shards.emitting = true
 	_lying_light.visible = true
+
+
+## Its spot on the floor goes out as it hangs.
+func dim() -> void:
+	if _spot.visible and _fading < 0.0:
+		_fading = 0.0
 
 
 ## Its emitters flicker while its shock is ready.

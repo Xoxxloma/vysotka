@@ -90,7 +90,7 @@ func tick(delta: float) -> void:
 		_label.visible = false
 
 
-## Over his head; on his podium by the far wall, with no room there, under his feet.
+## Over his head; with no room there, under his feet.
 func _place() -> void:
 	if _whose.is_inside_tree():
 		var feet := _whose.global_position

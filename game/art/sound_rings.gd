@@ -11,7 +11,12 @@ const RADII := Vector3(1.55, 1.95, 2.35)
 const HALF := 3.4
 const BURST_SEC := 0.55
 const RISE_SEC := 0.7
-const BEAT := 140.69 / 136.0 / 3.0
+## A bar of the boss's waltz (conductor_boss: 136 bars of 140.69 s): all that keeps its time asks here.
+const BAR := 140.69 / 136.0
+const BEAT := BAR / 3.0
+
+## The waltz they beat with.
+var lead := MusicLead.new()
 
 var _count: int = 0
 var _shown := Vector3.ZERO
@@ -47,7 +52,7 @@ func count() -> int:
 
 func _process(delta: float) -> void:
 	delta *= WorldTime.of(self)
-	_clock += delta
+	_clock += delta * lead.pace_now()
 	for index in COUNT:
 		if index < _count:
 			_shown[index] = move_toward(_shown[index], 1.0, delta / RISE_SEC)

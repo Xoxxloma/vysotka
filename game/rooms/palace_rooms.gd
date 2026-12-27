@@ -11,16 +11,19 @@ const BOSS_STAGE := &"boss_stage"
 ## The rooms whose doors stay where they are laid (Palace.dress).
 const OWN_WAYS_OUT: Array[StringName] = [AUDITORIUM, BOSS_STAGE]
 ## His stage's floor, the hero's place by the near wall; the podium (a flat marble round, walked on): its middle and
-## its radius; the chandeliers, hung for good, off the middle line.
+## its radius, so far out on the stage that the piano behind it is come up to from its front; the chandeliers, hung for
+## good, off the middle line.
 const BOSS_STAGE_SIZE := Vector2(24.0, 18.0)
 const BOSS_STAGE_SPAWN := Vector2(0.0, 7.2)
-const PODIUM := Vector2(0.0, -5.0)
+const PODIUM := Vector2(0.0, 0.0)
 const PODIUM_RADIUS := 1.3
-## The stands of the Conductor's orchestra by its groups (conductor_links.gd): the floor each takes (the room's XZ).
+## The stands of the Conductor's orchestra by its groups (conductor_phrases.gd): the floor each takes (the room's XZ).
+## There is floor all round each - a way behind it by the wall - and none is deeper than a dash and the hero's body
+## go: he dashes through it, whichever side he is on.
 const ORCHESTRA: Dictionary[StringName, Rect2] = {
-	&"strings": Rect2(-11.8, -5.6, 3.2, 5.2),
-	&"brass": Rect2(8.6, -5.6, 3.2, 5.2),
-	&"drums": Rect2(-3.4, -8.7, 6.8, 2.2),
+	&"strings": Rect2(-9.9, -5.6, 2.4, 5.2),
+	&"brass": Rect2(7.5, -5.6, 2.4, 5.2),
+	&"drums": Rect2(-3.4, -7.3, 6.8, 2.2),
 }
 const BOSS_STAGE_CHANDELIERS: Array[Vector2] = [Vector2(-6.5, 1.0), Vector2(6.5, 1.0)]
 const BOSS_STAGE_DOORS: Array[Vector2] = [Vector2(-12.0, 4.0), Vector2(12.0, 4.0)]

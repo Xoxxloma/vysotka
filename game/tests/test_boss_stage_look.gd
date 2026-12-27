@@ -89,26 +89,22 @@ func test_the_last_dark_keeps_the_figures_light() -> bool:
 	return true
 
 
-func test_the_chandelier_lies_where_it_fell_till_the_next() -> bool:
+## Its spot is the hall's light: it lights the boards till the orchestra begins, and never over the fight's red.
+func test_the_chandeliers_spot_goes_as_the_orchestra_begins() -> bool:
 	var look := await _stage()
-	var first := Vector3(-3.0, 0.0, 2.0)
-	look.chandelier(first, 0.6)
+	check_eq(_spots(look), 1, "it hangs over the stage as he waits")
+	look.rings(3)
 	await seconds(1.0)
-	check_eq(_lying_at(look), [first] as Array[Vector3], "it lies under the first blow")
-	var second := Vector3(4.0, 0.0, -1.0)
-	look.chandelier(second, 0.6)
-	await seconds(0.3)
-	check(_lying_at(look).has(first), "it lies there while the next one comes")
-	await seconds(0.7)
-	check_eq(_lying_at(look), [second] as Array[Vector3], "one at a time")
+	check_eq(_spots(look), 0, "out as the orchestra begins")
+	look.rings(0)
+	await seconds(1.0)
+	check_eq(_spots(look), 0, "and stays out")
 	return true
 
 
-## Where chandeliers lie: their models drawn on the floor.
-func _lying_at(look: LOOK) -> Array[Vector3]:
-	var out: Array[Vector3] = []
+## The chandeliers' spots on the floor now.
+func _spots(look: LOOK) -> int:
+	var out := 0
 	for node: Node3D in look.find_children("BigChandelier*", "", false, false):
-		var model := node.get_node(^"Model") as Node3D
-		if model.visible and not node.is_queued_for_deletion() and is_zero_approx(model.position.y):
-			out.append(Flat.of(node.position))
+		out += int((node.get_node(^"Pattern") as Node3D).is_visible_in_tree())
 	return out

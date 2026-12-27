@@ -6,8 +6,9 @@ extends "res://tests/qa/qa_base.gd"
 const ALARM := preload("res://run/alarm.gd")
 const MEMORY := preload("res://run/bosses/boss_memory.gd")
 const RUN_SEED := 1150
-## Rules §8яю.2 (docs/tasks/113_alarm.md, «Боссы растут все»): the boss's health at the alarm 0 (won before), 1, 2.
-const HP: Dictionary[int, Array] = {1: [2295.0, 2700.0, 3240.0], 2: [3960.0, 4320.0, 4680.0], 3: [9000.0, 9750.0, 10500.0], 4: [9750.0, 10500.0, 11250.0]}
+## Rules §8яю.2 (docs/tasks/113_alarm.md, «Боссы растут все»): the boss's health at the alarm 0 (won before), 1, 2; the
+## Conductor's and his orchestra's two stages of 2000 (docs/tasks/122_orchestra_fight.md).
+const HP: Dictionary[int, Array] = {1: [2295.0, 2700.0, 3240.0], 2: [3960.0, 4320.0, 4680.0], 3: [9000.0, 9750.0, 10500.0], 4: [5200.0, 5600.0, 6000.0]}
 const FIRST_TRIO := 1890.0
 const BOSSES: Dictionary[int, StringName] = {1: TierDef.TRIO, 2: TierDef.BRIGADE, 3: TierDef.KADROVIK, 4: TierDef.CONDUCTOR}
 const WORDS_SEC := 14.0

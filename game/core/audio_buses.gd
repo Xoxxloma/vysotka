@@ -29,8 +29,6 @@ const REVERB_ROOM := 0.55
 ## §8яо.2: the slow's low-pass on Master (its name among the bus's effects), its cut.
 const SLOWTIME_FX := "slowtime_lowpass"
 const SLOWTIME_HZ := 700.0
-## A fight's low-pass on Music (MusicLead), clear of psychosis' own there: 24 dB an octave.
-const LEAD_FX := "lead_lowpass"
 
 
 ## The buses psychosis' effects stand on: the effects' and the music's (§13.6, §13.11).
@@ -87,11 +85,6 @@ static func slowtime_muffled() -> bool:
 	var master := AudioServer.get_bus_index(MASTER)
 	var at := _effect_at(master, SLOWTIME_FX) if master != -1 else -1
 	return at != -1 and AudioServer.is_bus_effect_enabled(master, at)
-
-
-## The music's part above `hz` taken away while a fight leads it; INF lets it go.
-static func lead_muffle(hz: float) -> void:
-	_muffle(MUSIC, LEAD_FX, hz, AudioEffectFilter.FILTER_24DB)
 
 
 ## The low-pass named `fx` on `bus_name` at `hz`, laid at its first use; INF - off.

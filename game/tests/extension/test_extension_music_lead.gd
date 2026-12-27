@@ -1,7 +1,8 @@
-## Extension probe «a boss leads its own music» (docs/engineering.md §14 П4, П8, П11): a stand-in boss's room dulls its
-## track, moves it and breaks it off through BossRoom.music alone. Green means, with no file of the game edited:
-## 1. its tone comes to the Music bus and to its track's loudness while its fight goes, the bus's other effects as
-##    they were;
+## Extension probe «a boss leads its own music» (docs/engineering.md §14 П4, П8, П11): a stand-in boss's room sets its
+## track's loudness and pace, trips it, moves it and breaks it off through BossRoom.music alone. Green means, with no
+## file of the game edited:
+## 1. its loudness and its pace come to its track while its fight goes, the bus's effects as they were; the fight is
+##    told its pace, its place goes at it; a stumble is short and leaves the track whole, a little late;
 ## 2. a seek moves its track, the fight is told where it is now; a stop breaks it off with no fade;
 ## 3. every end of the fight lets the music go with no call of the room's: the hero down, the room cleared, the next
 ##    room, the main menu.
@@ -13,7 +14,7 @@ const BOSS := &"probe_music_boss"
 const TIER := 2
 const SOURCE := &"test_extension_music_lead"
 const TRACK := &"brigade_boss"
-const DULL := 400.0
+const QUICK := 1.12
 const QUIET := -3.0
 const ROW := {
 	"id": BOSS, "name_key": &"", "role": BOSS, "scene": "res://tests/extension/probe_boss.tscn",
@@ -35,7 +36,6 @@ func cleanup() -> void:
 	TierDef.take_boss(TIER)
 	Tuning.remove_modifiers(SOURCE)
 	Tiers.clear_numbers()
-	AudioBuses.lead_muffle(INF)
 	var game := tree.root.get_node_or_null(^"MusicDirector") as MusicDirector
 	if game != null:
 		game.set_process(true)
@@ -46,15 +46,64 @@ func test_its_tone_reaches_its_track() -> bool:
 	var lead := await _fight()
 	var others := AudioBuses.psychosis_effects()
 	var loud := _music.player_of(TRACK).volume_db
-	check(is_inf(_cut_at()), "nothing asked: nothing taken away")
-	_dull(lead)
-	check_near(_cut_at(), DULL, "the cut asked for", 1.0)
+	check_near(_pitch(), 1.0, "nothing asked: as it was recorded")
+	_lead_it(lead)
+	check_near(_pitch(), QUICK, "the pace asked for", 0.001)
 	check_near(_music.player_of(TRACK).volume_db, loud + QUIET, "its loudness", 0.05)
-	check_eq(AudioBuses.psychosis_effects(), others, "psychosis' effects as they were")
-	_ask(lead, MusicLead.OPEN_HZ, 0.0)
+	check_eq(AudioBuses.psychosis_effects(), others, "the bus's effects as they were")
+	check_near(lead.pace_now(), QUICK, "the fight is told how quick it is", 0.001)
+	var was := lead.place
+	_step(2.0)
+	check_near(lead.place - was, 2.0 * QUICK, "its place goes at its pace", 0.03)
+	_ask(lead, 1.0, 0.0)
 	_step(3.0)
-	check(is_inf(_cut_at()), "opened: the effect off")
+	check_near(_pitch(), 1.0, "back at its own pace", 0.001)
 	check_near(_music.player_of(TRACK).volume_db, loud, "as loud as before", 0.05)
+	return true
+
+
+## It trips: quieter and slower for a moment, whole in less than half a second; the fight's place stays the track's.
+func test_a_stumble() -> bool:
+	var lead := await _fight()
+	_lead_it(lead)
+	var loud := _music.player_of(TRACK).volume_db
+	var was := lead.place
+	lead.stumble()
+	var least := INF
+	var quietest := INF
+	for _frame in 24:
+		_step(1.0 / 60.0)
+		least = minf(least, _pitch())
+		quietest = minf(quietest, _music.player_of(TRACK).volume_db)
+		check_near(lead.pace_now(), _pitch(), "the fight hears it trip", 0.001)
+		check_near(lead.place, _music.place_of(TRACK), "and where it is", 0.001)
+	check(least < QUICK * 0.8 and quietest < loud - 2.0, "it trips: x%.2f, %.1f dB" % [least, quietest - loud])
+	check_near(_pitch(), QUICK, "whole again: its pace", 0.01)
+	check_near(_music.player_of(TRACK).volume_db, loud, "its loudness", 0.1)
+	var late := 24.0 / 60.0 * QUICK - (lead.place - was)
+	check(late > 0.0 and late < 0.3, "a little late: %.2f s" % late)
+	return true
+
+
+## A blow holds the world: the track goes on, the fight is told how long it did.
+func test_the_held_world_is_told() -> bool:
+	var lead := await _fight()
+	var place := lead.place
+	var held := lead.held
+	await physics_frames(2)
+	# The frame of the blow itself: its delta was made before the world was held.
+	Engine.time_scale = 0.05
+	_step(1.0 / 60.0)
+	check_near(lead.place - place, 1.0 / 60.0, "a frame is a frame", 0.001)
+	check_near(lead.held - held, 0.0, "nothing held in it", 0.001)
+	place = lead.place
+	for _frame in 6:
+		_music._process(1.0 / 60.0 * Engine.time_scale)
+	Engine.time_scale = 1.0
+	check_near(lead.place - place, 0.1, "the track has gone on", 0.01)
+	check_near(lead.held - held, 0.1 * 0.95, "so much of it the world was held", 0.01)
+	_step(0.5)
+	check_near(lead.held - held, 0.1 * 0.95, "no more", 0.01)
 	return true
 
 
@@ -65,13 +114,11 @@ func test_a_seek_and_a_stop() -> bool:
 	_step(0.5)
 	check_near(lead.place, _music.place_of(TRACK), "told where its track is", 0.01)
 	check(lead.place > 66.0, "and it goes on")
-	_dull(lead)
+	_lead_it(lead)
 	lead.stop()
 	_step(0.02)
 	check(lead.place < 0.0, "no track - no place")
 	check(_music.player_of(TRACK) == null and _music.playing() == &"", "broken off with no fade: silence")
-	_step(3.0)
-	check(is_inf(_cut_at()), "and let go")
 	return true
 
 
@@ -92,36 +139,33 @@ func test_every_end_lets_the_music_go() -> bool:
 	for end: String in ends:
 		Events.tier_room_started.emit(info.copy())
 		Events.wave_started.emit(0, 1)
-		_dull(lead)
-		check_near(_cut_at(), DULL, "control, before %s" % end, 1.0)
+		_lead_it(lead)
+		check_near(_pitch(), QUICK, "control, before %s" % end, 0.001)
 		var ending: Callable = ends[end]
 		ending.call()
-		_step(3.0)
-		check(is_inf(_cut_at()), "%s: the filter off" % end)
-		_ask(lead, DULL * 0.5, QUIET)
-		_step(1.0)
-		check(is_inf(_cut_at()), "%s: the fight past asks for nothing more" % end)
+		_step(2.0)
+		check_near(_pitch(), 1.0, "%s: its own pace" % end, 0.001)
+		_ask(lead, 2.0, QUIET)
+		lead.stumble()
+		_step(0.2)
+		check_near(_pitch(), 1.0, "%s: the fight past asks for nothing more" % end, 0.001)
 	return true
 
 
-func _ask(lead: MusicLead, hz: float, db: float) -> void:
-	lead.hz = hz
+func _ask(lead: MusicLead, pace: float, db: float) -> void:
+	lead.pace = pace
 	lead.gain_db = db
 
 
-## The fight's cut on the Music bus now (Hz); INF none.
-func _cut_at() -> float:
-	var bus := AudioServer.get_bus_index(AudioBuses.MUSIC)
-	for index in AudioServer.get_bus_effect_count(bus):
-		var lowpass := AudioServer.get_bus_effect(bus, index) as AudioEffectLowPassFilter
-		if lowpass != null and lowpass.resource_name == AudioBuses.LEAD_FX and AudioServer.is_bus_effect_enabled(bus, index):
-			return lowpass.cutoff_hz
-	return INF
+## Its track's pitch now: as recorded once it is gone.
+func _pitch() -> float:
+	var player := _music.player_of(TRACK)
+	return player.pitch_scale if player != null else 1.0
 
 
-func _dull(lead: MusicLead) -> void:
-	_ask(lead, DULL, QUIET)
-	_step(3.0)
+func _lead_it(lead: MusicLead) -> void:
+	_ask(lead, QUICK, QUIET)
+	_step(2.0)
 
 
 ## The test's own music `sec` seconds on, by frames.

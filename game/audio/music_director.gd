@@ -5,6 +5,8 @@
 class_name MusicDirector
 extends Node
 
+const LEAD_HOLD := preload("res://audio/lead_hold.gd")
+const SWELLS := preload("res://audio/music_swells.gd")
 const MENU := &"menu_theme"
 const SHELTER := &"shelter_calm"
 ## The chief's (the procession; his room is no boss's).
@@ -36,9 +38,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"music/intro_lufs": -18.0,
 	## The music this much lower as the hero's hurt begins.
 	&"music/hurt_duck_db": -6.0,
-	## A fight that leads its track (MusicLead): its cut goes so many octaves a second, its loudness so many dB.
-	&"music/lead_octaves": 16.0,
-	&"music/lead_db": 12.0,
 }
 ## A fade at zero: the player's level.
 const SILENT_DB := -60.0
@@ -47,11 +46,12 @@ const SILENT_DB := -60.0
 ## began at), at (its place now, s)}.
 var _tracks: Dictionary[StringName, Dictionary] = {}
 var _fight: bool = false
+## The world's pace this frame's delta was made at, till it is read; below 0 - no tick of the world yet in the frame.
+var _frame_scale: float = -1.0
 ## The run's room now (Events.tier_room_started's info: its level, type, layout); before the first, _no_room().
 var _room: RoomInfo = _no_room()
-## The fight's hold on the track as it sounds now, gliding to the room's MusicLead while its fight goes.
-var _lead_hz: float = MusicLead.OPEN_HZ
-var _lead_db: float = 0.0
+## The hold on the track of a fight that leads it (the room's MusicLead).
+var _hold := LEAD_HOLD.new()
 var _silent: bool = false
 ## Every track that may sound (all_tracks()).
 var _ids: Array[StringName] = all_tracks()
@@ -97,6 +97,7 @@ func _ready() -> void:
 	_arenas = GroupList.new(get_tree(), Groups.ARENA)
 	_comics = GroupList.new(get_tree(), ComicPlayer.GROUP)
 	_pauses = GroupList.new(get_tree(), PauseOverlay.GROUP)
+	get_tree().physics_frame.connect(_keep_scale)
 	AudioBuses.ensure()
 	Events.wave_started.connect(_set_fight.bind(true).unbind(2))
 	Events.room_cleared.connect(_set_fight.bind(false))
@@ -106,12 +107,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	var real := delta / maxf(Engine.time_scale, 0.0001)
+	var real := _real(delta)
 	var wanted := wanted_track()
 	for id in _ids:
 		_want(id, id == wanted)
 	_duck_age += real
-	_step_lead(real)
+	_hold.step(real, _room.lead if _fight else null)
 	var dip := (tuned(&"music/pause_db") if is_paused() else 0.0) + duck_db()
 	for id: StringName in _tracks.keys():
 		var track: Dictionary = _tracks[id]
@@ -122,15 +123,29 @@ func _process(delta: float) -> void:
 			fade = 1.0
 		track["fade"] = fade
 		var player := track["player"] as AudioStreamPlayer
-		player.volume_db = dip + (_lead_db if id == _room.boss_track else 0.0) + level_db(id) + (linear_to_db(fade) if fade > 0.001 else SILENT_DB)
+		player.volume_db = dip + (_hold.gain_db if id == _room.boss_track else 0.0) + level_db(id) + SWELLS.back_db(id, place_of(id)) + (linear_to_db(fade) if fade > 0.001 else SILENT_DB)
 		_move(id, track, real)
+		player.pitch_scale = _hold.pace if id == _room.boss_track else 1.0
 		if not on and fade <= 0.0:
 			player.stop()
 			player.queue_free()
 			_tracks.erase(id)
 	if _room.lead != null:
-		_room.lead.place = place_of(_room.boss_track) if _fight else -1.0
+		_tell_lead(real - delta)
 	_follow(comic_playing())
+
+
+## A blow of this frame's tick holds the world (Engine.time_scale) after the frame's delta was made.
+func _keep_scale() -> void:
+	if _frame_scale < 0.0:
+		_frame_scale = Engine.time_scale
+
+
+## The frame's seconds as they go by for the hero's ears, whatever the world's pace.
+func _real(delta: float) -> float:
+	var scale := _frame_scale if _frame_scale >= 0.0 else Engine.time_scale
+	_frame_scale = -1.0
+	return delta / maxf(scale, 0.0001)
 
 
 ## The music dips under the hero's hurt; a hurt sooner than DUCK_EVERY_SEC after the last dip began dips nothing.
@@ -144,14 +159,11 @@ func duck_db() -> float:
 	return tuned(&"music/hurt_duck_db") * clampf(minf(_duck_age / DUCK_IN_SEC, (DUCK_SEC - _duck_age) / DUCK_OUT_SEC), 0.0, 1.0)
 
 
-## The track's cut and loudness `real` seconds nearer to what its fight asks; no fight - open.
-func _step_lead(real: float) -> void:
-	var lead := _room.lead if _fight else null
-	var hz := lead.hz if lead != null else MusicLead.OPEN_HZ
-	var octaves := move_toward(log(_lead_hz), log(hz), tuned(&"music/lead_octaves") * log(2.0) * real)
-	_lead_hz = exp(octaves)
-	_lead_db = move_toward(_lead_db, lead.gain_db if lead != null else 0.0, tuned(&"music/lead_db") * real)
-	AudioBuses.lead_muffle(_lead_hz if _lead_hz < MusicLead.OPEN_HZ - 1.0 else INF)
+## The fight told where its track is and how quick; `stopped` seconds of the last frame the world was held.
+func _tell_lead(stopped: float) -> void:
+	_room.lead.place = place_of(_room.boss_track) if _fight else -1.0
+	_room.lead.pace_heard = _hold.pace
+	_room.lead.held += maxf(stopped, 0.0) * _hold.pace
 
 
 ## The room's fight moves its track to the second `at`.
@@ -163,6 +175,11 @@ func _on_sought(at: float) -> void:
 	var player := player_of(id)
 	if player.playing:
 		player.seek(at)
+
+
+func _on_stumbled() -> void:
+	if _fight:
+		_hold.stumble()
 
 
 ## The room's fight breaks its track off: silence, no fade.
@@ -280,9 +297,9 @@ static func turn_of(stream: AudioStream) -> float:
 func _move(id: StringName, track: Dictionary, real: float) -> void:
 	var player := track["player"] as AudioStreamPlayer
 	var length := round_of(player.stream)
-	var at := float(track["at"]) + real
+	var at := float(track["at"]) + real * player.pitch_scale
 	if not _silent and player.playing:
-		at = player.get_playback_position() + AudioServer.get_time_since_last_mix()
+		at = player.get_playback_position() + AudioServer.get_time_since_last_mix() * player.pitch_scale
 	var turn := turn_of(player.stream)
 	track["at"] = turn + fposmod(at - turn, length - turn) if at >= length and length > turn else at
 	if MusicEntry.follows(id):
@@ -344,9 +361,11 @@ func _hear_lead(on: bool) -> void:
 		return
 	if on:
 		_room.lead.sought.connect(_on_sought)
+		_room.lead.stumbled.connect(_on_stumbled)
 		_room.lead.cut.connect(_on_cut)
 	elif _room.lead.cut.is_connected(_on_cut):
 		_room.lead.sought.disconnect(_on_sought)
+		_room.lead.stumbled.disconnect(_on_stumbled)
 		_room.lead.cut.disconnect(_on_cut)
 
 

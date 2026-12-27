@@ -1,9 +1,13 @@
 ## The Conductor's sounds (rules §8ях.5, §13.4, docs/sound-bible.md §2): each of them his own, none borrowed; each attack
-## is heard coming before it is heard to strike.
+## with a sound of its warning is heard coming before it is heard to strike.
 extends TestCase
 
 const STAGE := preload("res://tests/stubs/conductor_stage.gd")
+const ATTACKS := preload("res://enemies/conductor_attacks.gd")
+const PHRASES := preload("res://enemies/conductor_phrases.gd")
 const HIS := "conductor_"
+## The longest attack, from its first red to its last blow (s).
+const PLAYED_SEC := 7.0
 
 var _stage: STAGE
 
@@ -26,24 +30,31 @@ func test_every_sound_of_his_is_his_own() -> bool:
 	return true
 
 
-## Every link's attack is heard coming before it is heard to strike.
 func test_every_attack_is_heard_coming() -> bool:
-	_stage = STAGE.new(self, Vector3(0.0, 0.0, 3.0))
+	_stage = STAGE.new(self, Vector3(0.5, 0.0, 6.0))
 	_stage.seat()
 	_stage.hold()
 	await physics_frames(2)
-	var pairs: Dictionary[StringName, Array] = {
-		&"o1": [[&"conductor_wave_windup", &"conductor_wave"], [&"conductor_wave_windup", &"violin_stroke"]],
-		&"o2": [[&"conductor_brass_windup", &"trumpet_blast"], [&"conductor_brass_windup", &"conductor_brass"]],
-		&"o3": [[&"conductor_timpani_roll", &"conductor_timpani_in"], [&"conductor_timpani_roll", &"conductor_crash"]],
-		&"d1": [[&"conductor_hop", &"conductor_step"], [&"conductor_lunge_windup", &"conductor_lunge"], [&"conductor_baton_lit", &"conductor_forte_hit"]],
-		&"d2": [[&"conductor_cadence_windup", &"conductor_cadence"]],
-		&"chandelier": [[&"chandelier_warn", &"chandelier_fall"]],
-	}
-	for id: StringName in pairs:
+	var him := _stage.him
+	him.steps.lay_if_bare()
+	for attack: StringName in ATTACKS.WARN_SOUNDS:
+		var warning := ATTACKS.WARN_SOUNDS[attack]
+		if warning == &"":
+			continue
 		_stage.heard.clear()
-		await _stage.play_link(id, STAGE.LINKS.GROUPS)
-		for pair: Array in pairs[id]:
-			var warning := _stage.heard.find(pair[0])
-			check(warning >= 0 and warning < _stage.heard.find(pair[1]), "%s: %s after %s" % [id, pair[1], pair[0]])
+		# An attack begins on a beat: later its warning is cut short.
+		while not him.clock.tick(1.0 / Engine.physics_ticks_per_second):
+			pass
+		check(him.orchestra.begin(attack, PHRASES.HERO) > 0, "control: %s begins" % attack)
+		for _tick in ceili(PLAYED_SEC * Engine.physics_ticks_per_second):
+			him.clock.tick(1.0 / Engine.physics_ticks_per_second)
+			him.blows.tick()
+			him.orchestra.tick()
+		var struck := _stage.heard.size()
+		for sound: StringName in ATTACKS.SOUNDS[attack]:
+			if _stage.heard.has(sound):
+				struck = mini(struck, _stage.heard.find(sound))
+		var coming := _stage.heard.find(warning)
+		check(struck < _stage.heard.size() and coming >= 0 and coming < struck, "%s: %s first: %s" % [attack, warning, _stage.heard])
+		him.orchestra.drop()
 	return true

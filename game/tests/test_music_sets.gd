@@ -27,6 +27,8 @@ const SEAM := 0.02
 const WALTZ_BAR := 180.0 / 174.0
 const WALTZ_BARS := 136
 const WALTZ_FROM_BAR := 12
+## Its second part begins here (s).
+const SECOND_PART := 66.0
 ## No hole at its seam: every 20 ms within this of the two seconds around it (dB).
 const HOLE_DB := 12.0
 ## His last stage moves the waltz on in a frame of the fight: no longer than this (ms), the best of so many tries.
@@ -212,10 +214,10 @@ func test_the_waltz_goes_round_with_no_seam() -> bool:
 	return true
 
 
-## The last stage moves the waltz to its second part in the middle of the fight: the frame does not wait for it.
+## A fight may move the waltz (MusicLead.seek) to its second part: the frame does not wait for it.
 func test_the_waltz_is_moved_at_once() -> bool:
 	var playback := (load(MusicVariants.path_of(WALTZ)) as AudioStream).instantiate_playback()
-	var at := Tuning.f(&"conductor/music_finale_at", Conductor.TUNING[&"conductor/music_finale_at"])
+	var at := SECOND_PART
 	playback.start(0.0)
 	var best := INF
 	for _try: int in MOVE_TRIES:

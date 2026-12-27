@@ -1,7 +1,7 @@
 ## The Conductor's stage's own look (docs/levels/tier4.md §1.19; its layout PalaceRooms.make_stage): a theatre's - the
 ## portal with its curtain and the stage behind it (stage_portal.gd), boxes in the side walls, boards, the podium, the
 ## footlights and the hall beyond them, the big chandelier. No body of its own; no red (the fight's alone).
-## The fight calls: curtain, rings, spotlight, chandelier, clap.
+## The fight calls: hear, curtain, rings, spotlight, clap.
 extends OwnLook
 
 const STAND_INS := preload("res://rooms/palace/palace_stand_ins.gd")
@@ -47,11 +47,7 @@ var portal: PORTAL
 var sound: RINGS
 var dark: DARK
 
-## The chandelier that hangs, its fall's seconds left and all of them; the one that lies.
 var _hanging: CHANDELIER_LOOK
-var _lying: CHANDELIER_LOOK
-var _fall_left: float = 0.0
-var _fall_total: float = 0.0
 
 
 func build(layout: RoomLayout, geometry: Node3D) -> void:
@@ -69,7 +65,7 @@ func build(layout: RoomLayout, geometry: Node3D) -> void:
 		AUDITORIUM.box(self, box.at, box.inward, ROOMS.BOX_WIDE, box.seats, hash([name, box.at]))
 	_footlights(half)
 	_hall(half)
-	_hanging = _chandelier(CHANDELIER_AT)
+	_hang_chandelier()
 	dark = DARK.new()
 	dark.name = "Dark"
 	dark.light_color = STAND_INS.COLOR_COLD
@@ -85,46 +81,27 @@ func curtain(open: bool) -> void:
 	portal.draw(open)
 
 
-## Rings of sound round his podium: one a section that plays.
+## Rings of sound round his podium: one a section that plays. The hall's own light goes as the orchestra begins, for
+## good: the chandelier's spot would whiten the fight's red.
 func rings(count: int) -> void:
 	sound.set_count(count)
+	if count > 0:
+		_hanging.dim()
+
+
+## The waltz of the fight.
+func hear(lead: MusicLead) -> void:
+	sound.lead = lead
 
 
 ## The last stage: the hall dark, one spotlight on `follow` (none - on the stage's middle).
 func spotlight(on: bool, follow: Node3D = null) -> void:
 	dark.fall(on, follow)
-	# Its wide spot on the boards goes with the rest: it lights up again to fall.
-	_hanging.visible = not on or _fall_left > 0.0
-
-
-## The big chandelier comes down on `at` in `seconds` and lies there; the one that lay there before is gone with it.
-func chandelier(at: Vector3, seconds: float) -> void:
-	_hanging.position = Vector3(at.x, -CHANDELIER_SUNK, at.z)
-	_hanging.visible = true
-	_fall_total = maxf(seconds, 0.01)
-	_fall_left = _fall_total
 
 
 ## The hall and the boxes clap.
 func clap() -> void:
 	HoloAudience.clap_all(get_tree())
-
-
-# --- as it goes ------------------------------------------------------------------
-
-func _process(delta: float) -> void:
-	if _fall_left <= 0.0:
-		return
-	_fall_left -= delta * WorldTime.of(self)
-	if _fall_left > 0.0:
-		_hanging.warn(_fall_left, _fall_total)
-		return
-	_hanging.fall()
-	if _lying != null:
-		_lying.queue_free()
-	_lying = _hanging
-	_hanging = _chandelier(CHANDELIER_AT)
-	_hanging.visible = false
 
 
 # --- its parts --------------------------------------------------------------------
@@ -154,13 +131,12 @@ func _portal(layout: RoomLayout) -> void:
 	add_child(portal)
 
 
-func _chandelier(at: Vector3) -> CHANDELIER_LOOK:
-	var made := CHANDELIER_LOOK.new()
-	made.name = "BigChandelier%d" % get_child_count()
-	made.position = at + Vector3.DOWN * CHANDELIER_SUNK
-	made.scale = Vector3.ONE * CHANDELIER_SIZE
-	add_child(made)
-	return made
+func _hang_chandelier() -> void:
+	_hanging = CHANDELIER_LOOK.new()
+	_hanging.name = "BigChandelier"
+	_hanging.position = CHANDELIER_AT + Vector3.DOWN * CHANDELIER_SUNK
+	_hanging.scale = Vector3.ONE * CHANDELIER_SIZE
+	add_child(_hanging)
 
 
 ## A pale marble round in a rim of muted gilt, a cold spot of its own on it.

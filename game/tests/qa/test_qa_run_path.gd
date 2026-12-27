@@ -194,13 +194,21 @@ func _music() -> MusicDirector:
 	return tree.root.get_node_or_null(^"MusicDirector") as MusicDirector
 
 
+## The lowest cut of the filters that stand on the music now (Hz); INF - it is whole.
 func _cut_at() -> float:
 	var bus := AudioServer.get_bus_index(AudioBuses.MUSIC)
+	var cut := INF
 	for index in AudioServer.get_bus_effect_count(bus):
 		var lowpass := AudioServer.get_bus_effect(bus, index) as AudioEffectLowPassFilter
-		if lowpass != null and lowpass.resource_name == AudioBuses.LEAD_FX and AudioServer.is_bus_effect_enabled(bus, index):
-			return lowpass.cutoff_hz
-	return INF
+		if lowpass != null and AudioServer.is_bus_effect_enabled(bus, index):
+			cut = minf(cut, lowpass.cutoff_hz)
+	return cut
+
+
+## How quick the track that sounds is (1 - as recorded, or none sounds).
+func _pace() -> float:
+	var track := _music().player_of(_music().playing())
+	return track.pitch_scale if track != null else 1.0
 
 
 func _conductor() -> Conductor:
@@ -250,7 +258,7 @@ func test_tier_4_by_its_music_up_to_the_roof() -> bool:
 	await _fell_him(him)
 	check_eq(director.state, RunDirector.State.CLEARED, "he is down")
 	await game_seconds(3.0)
-	check(is_inf(_cut_at()), "the filter off after him: %s" % _cut_at())
+	check(is_inf(_cut_at()), "the music is whole after him: %s" % _cut_at())
 	check(_music().playing() != WALTZ, "the waltz broken off: %s" % _music().playing())
 	check(await walk_through(next_door()), "up from his stage")
 	await _up_the_stairs()
@@ -271,17 +279,18 @@ func _fell_him(him: Conductor) -> void:
 		await physics_frames(1)
 
 
-## A group of his orchestra broken in his phrase: he falls, the waltz with him is dull.
+## A group of his orchestra broken: the waltz goes on whole, quicker.
 func _break_a_group() -> void:
 	for enemy: Node in tree.get_nodes_in_group(&"enemies"):
 		if enemy is OrchestraSection:
 			kill(enemy as OrchestraSection, HitInfo.KIND_AREA)
 			break
 	await game_seconds(1.0)
-	check(_cut_at() < 6000.0, "a group broken: the waltz is dulled: %s" % _cut_at())
+	check(is_inf(_cut_at()), "a group broken: the waltz is whole: %s" % _cut_at())
+	check(_pace() > 1.0, "and quicker: x%.2f" % _pace())
 
 
-func _in_the_dulled_fight() -> void:
+func _in_the_quick_fight() -> void:
 	await start_main(RUN_SEED, {&"run/start_tier": 4.0, &"run/start_at_boss": 1.0, &"story/intro": 0.0})
 	await past_the_entrance()
 	check(await _conductor() != null, "control: the Conductor")
@@ -289,19 +298,19 @@ func _in_the_dulled_fight() -> void:
 	await _break_a_group()
 
 
-## Every way out of the dulled fight lets the music go: the hero's death, a new run, the menu (his own fall above).
-func test_the_waltz_s_filter_goes_with_the_fight() -> bool:
-	await _in_the_dulled_fight()
+## Every way out of the fight lets the music go: the hero's death, a new run, the menu (his own fall above).
+func test_the_waltz_s_tempo_goes_with_the_fight() -> bool:
+	await _in_the_quick_fight()
 	await _fell_hero()
 	await seconds(2.0)
-	check(is_inf(_cut_at()), "the hero down: the filter off: %s" % _cut_at())
+	check_near(_pace(), 1.0, "the hero down: the music at its own pace", 0.001)
 	await finish()
-	await _in_the_dulled_fight()
+	await _in_the_quick_fight()
 	await reload(RUN_SEED + 5, {&"run/start_at_boss": 0.0})
 	await seconds(2.0)
-	check(is_inf(_cut_at()), "a new run: the filter off: %s" % _cut_at())
+	check_near(_pace(), 1.0, "a new run: the music at its own pace", 0.001)
 	await finish()
-	await _in_the_dulled_fight()
+	await _in_the_quick_fight()
 	check(director.quit_run(), "control: left")
 	main.queue_free()
 	await frames(2)
@@ -310,7 +319,7 @@ func test_the_waltz_s_filter_goes_with_the_fight() -> bool:
 	await seconds(2.0)
 	BOOT.menu_in_headless = false
 	check(tree.get_first_node_in_group(MainMenu.GROUP) != null, "control: the menu")
-	check(is_inf(_cut_at()), "the menu: the filter off: %s" % _cut_at())
+	check_near(_pace(), 1.0, "the menu: the music at its own pace", 0.001)
 	check(_music().playing() != WALTZ, "the menu: no waltz: %s" % _music().playing())
 	await finish()
 	return true

@@ -102,7 +102,7 @@ func _take_model(scene: Node3D) -> void:
 
 # --- the fight's calls -------------------------------------------------------------
 
-## The warning of `kind` begins, its blow in `seconds`. `side`: his hand (-1 left, +1 right) a wave or a sweep is
+## The warning of `kind` begins, its blow in `seconds` of the waltz. `side`: his hand (-1 left, +1 right) a wave or a sweep is
 ## drawn with, or the way a cadenza goes.
 func pose(kind: Pose, seconds: float, side: int = 0) -> void:
 	if arms == null:
@@ -234,6 +234,8 @@ func _drive(delta: float) -> void:
 	super._drive(delta)
 	if arms == null:
 		return
+	# What he shows of the fight goes by the waltz's own seconds.
+	delta *= arms.figures.lead.pace_now()
 	arms.figures.walking = _moving
 	_point(delta)
 	arms.advance(delta)

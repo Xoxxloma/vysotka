@@ -12,6 +12,7 @@ const PIANIST := preload("res://art/pianist_look.gd")
 const KETTLE := preload("res://art/orchestra_kettle.gd")
 const AUDITORIUM := preload("res://art/auditorium_look.gd")
 const STAND_INS := preload("res://rooms/palace/palace_stand_ins.gd")
+const RINGS := preload("res://art/sound_rings.gd")
 
 const STRINGS := &"strings"
 const BRASS := &"brass"
@@ -21,19 +22,21 @@ const GLISSANDO := &"glissando"
 const TUSH := &"tush"
 const TIMPANI := &"timpani"
 const CYMBALS := &"cymbals"
+## The piano's alone: the kettledrums beside it stand still.
+const PIANO := &"keyboard"
 
 enum State { PLAYING, WARNING, STRIKING, SILENT, DOWN }
 
 ## The strings' floor (m; the brass's its mirror): the step at the back and the one before it, over the stage.
-const SIDE_SIZE := Vector2(3.2, 5.2)
+const SIDE_SIZE := Vector2(2.4, 5.2)
 const DRUMS_SIZE := Vector2(6.8, 2.2)
 const BACK_HIGH := 0.5
 const FRONT_HIGH := 0.25
 ## Where the strings' and the brass's musicians stand (the brass's x the other way round) and look.
-const VIOLINS: Array[Vector2] = [Vector2(-0.9, -1.75), Vector2(-0.9, 1.15), Vector2(0.4, -0.35)]
-const TRUMPETS: Array[Vector2] = [Vector2(-0.8, -1.35), Vector2(0.25, 0.75)]
+const VIOLINS: Array[Vector2] = [Vector2(-0.75, -1.75), Vector2(-0.75, 1.15), Vector2(0.15, -0.35)]
+const TRUMPETS: Array[Vector2] = [Vector2(-0.65, -1.35), Vector2(0.15, 0.75)]
 const SIDE_WAY := Vector2(1.0, 0.5)
-## The pianist at his keys, in profile to the hall; the kettledrums on the other side of the podium.
+## The pianist at his keys, in profile to the hall; the kettledrums on the other side.
 const PIANO_AT := Vector2(-2.95, 0.1)
 const KETTLES: Array[Vector2] = [Vector2(1.15, 0.25), Vector2(2.05, -0.3), Vector2(2.85, 0.3)]
 const HEIGHTS: Dictionary[StringName, float] = {VIOLINIST.MODEL: 2.1, TRUMPETER.MODEL: 2.2, PIANIST.MODEL: 1.9}
@@ -67,7 +70,7 @@ const COLOR_WARN := Color(1.0, 0.24, 0.18)
 const SPOT_SEC := 0.35
 ## The lid over the waltz: half way up, clapping on each beat; wide open as it warns, shut as it is broken.
 const LID_PLAY := Vector2(0.55, 0.3)
-const BEAT := 140.69 / 136.0 / 3.0
+const BEAT := RINGS.BEAT
 
 ## One of its musicians: his look, his stand, the seconds before his turn to raise his instrument (below 0 - done).
 class Musician:
@@ -82,6 +85,8 @@ var musicians: Array[Musician] = []
 var kettles: Array[KETTLE] = []
 var spot: SpotLight3D
 
+## The waltz they play: what they show goes by its seconds.
+var _lead := MusicLead.new()
 var _attack: StringName
 var _left: float = 0.0
 var _total: float = 1.0
@@ -109,6 +114,12 @@ func build(p_kind: StringName) -> void:
 
 # --- the fight's calls -----------------------------------------------------------
 
+func hear(lead: MusicLead) -> void:
+	_lead = lead
+	for kettle in kettles:
+		kettle.lead = lead
+
+
 ## They play on; after a blow - by themselves.
 func play() -> void:
 	state = State.PLAYING
@@ -119,7 +130,7 @@ func play() -> void:
 		kettle.play()
 
 
-## The warning of `attack`, its blow in `seconds`: instruments up, the lamps filling red.
+## The warning of `attack`, its blow in `seconds` of the waltz: instruments up, the lamps filling red.
 func warn(attack: StringName, seconds: float) -> void:
 	if state == State.SILENT or state == State.DOWN:
 		return
@@ -129,12 +140,12 @@ func warn(attack: StringName, seconds: float) -> void:
 	_left = _total
 	for index in musicians.size():
 		musicians[index].wait = ONE_BY_ONE * index if attack in [GLISSANDO, TUSH] else 0.0
-	for kettle in kettles:
+	for kettle: KETTLE in kettles if attack != PIANO else []:
 		kettle.lift(minf(_total * RAISE_SHARE, RAISE_MOST), attack != CYMBALS)
 
 
 ## The blow of `attack`; they go on playing after it.
-func strike(_attack_now: StringName) -> void:
+func strike(attack: StringName) -> void:
 	if state == State.SILENT or state == State.DOWN:
 		return
 	state = State.STRIKING
@@ -147,7 +158,7 @@ func strike(_attack_now: StringName) -> void:
 		elif each.look.has_model():
 			each.look.blend_next(0.06)
 			each.look.strike(STRIKE_SEC)
-	for kettle in kettles:
+	for kettle: KETTLE in kettles if attack != PIANO else []:
 		kettle.strike()
 
 
@@ -365,7 +376,7 @@ func _light() -> void:
 
 
 func _process(delta: float) -> void:
-	delta *= WorldTime.of(get_parent())
+	delta *= WorldTime.of(get_parent()) * _lead.pace_now()
 	_clock += delta
 	var wanted := SPOT_WARN if state == State.WARNING or state == State.STRIKING else SPOT_PLAY if _lamps_lit else 0.0
 	spot.light_energy = move_toward(spot.light_energy, wanted, SPOT_WARN * delta / SPOT_SEC)

@@ -4,6 +4,7 @@
 extends Node3D
 
 const STAND_INS := preload("res://rooms/palace/palace_stand_ins.gd")
+const RINGS := preload("res://art/sound_rings.gd")
 const RADIUS := 0.47
 const SKIN_HIGH := 1.0
 const SCREWS := 8
@@ -17,12 +18,13 @@ const DOWN := 20.0
 const ROLL := 5.0
 const UP := -78.0
 const HANGS := 62.0
-const BEAT := 140.69 / 136.0 / 3.0
+const BEAT := RINGS.BEAT
 
 enum Move { PLAY, LIFT, STRIKE, DROP }
 
 ## Where in the waltz's beat it strikes (0..1).
 var phase: float = 0.0
+var lead := MusicLead.new()
 var _move: Move = Move.PLAY
 var _arm: Node3D
 var _speed: float = 200.0
@@ -107,7 +109,7 @@ func drop() -> void:
 
 
 func _process(delta: float) -> void:
-	delta *= WorldTime.of(self)
+	delta *= WorldTime.of(self) * lead.pace_now()
 	_clock += delta
 	var wanted := DOWN
 	match _move:

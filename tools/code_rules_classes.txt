@@ -260,7 +260,6 @@ Player
 PlayerDamage
 PlaytestExport
 PosterLook
-Prima
 PropLight
 PropModels
 PropPreload

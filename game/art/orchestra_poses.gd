@@ -6,6 +6,7 @@ extends RefCounted
 const VIOLINIST := preload("res://art/violinist_look.gd")
 const TRUMPETER := preload("res://art/trumpeter_look.gd")
 const PIANIST := preload("res://art/pianist_look.gd")
+const RINGS := preload("res://art/sound_rings.gd")
 const LIBRARY := &"orchestra"
 const RAISE := "raise"
 const REST := "rest"
@@ -14,7 +15,7 @@ const PLAY := "play"
 const BREATH_CLIP := "res://art/characters/hero/anims/mixamo/idle_breathing.fbx"
 const FALL_CLIP := "res://art/characters/hero/anims/mixamo/death_knee.fbx"
 ## Two bars of the waltz: a trumpeter's breath in and his blowing.
-const BLOW_SEC := 140.69 / 136.0 * 2.0
+const BLOW_SEC := RINGS.BAR * 2.0
 const BREATH_SEC := 3.4
 ## Where in his playing a violinist, a pianist is posed from (its share).
 const POSED_AT := 0.5

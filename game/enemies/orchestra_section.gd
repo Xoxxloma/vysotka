@@ -1,4 +1,4 @@
-## A group of the Conductor's orchestra (docs/tasks/121_conductor_rework.md): its musicians on their stand are one
+## A group of the Conductor's orchestra (docs/tasks/122_orchestra_fight.md): its musicians on their stand are one
 ## target with one bar - for fists, the drum and an enemy flung or danced into them. It never moves and deals nothing of
 ## its own (the Conductor's attacks go from its mouth()); broken, it is silent till he calls it back. Its look
 ## (art/orchestra_section_look.gd) is told by its commands only.
@@ -8,14 +8,13 @@ extends Enemy
 ## Its health is out: it plays no more till revive().
 signal broken(section: OrchestraSection)
 
+const HEALTH := preload("res://enemies/conductor_health.gd")
 const LOOK := preload("res://art/orchestra_section_look.gd")
-const PALACE_FLOOR := preload("res://rooms/palace/palace_floor.gd")
 const ROLE := &"orchestra"
 const TRAITS: Array[StringName] = [
 	Traits.NO_PULL, Traits.DECOY_PROOF, Traits.FIXED_BODY, Traits.STANDS_FIRM, Traits.DAZE_PROOF, Traits.NO_SQUEEZE,
 ]
 const TUNING: Dictionary[StringName, float] = {
-	&"orchestra/hp": 500.0,
 	## An enemy flung or danced into it: this share of its whole health.
 	&"orchestra/ram_share": 0.5,
 }
@@ -31,7 +30,7 @@ const HURT_IN := 0.6
 ## The health that is left when it breaks: it is silent, it is not dead.
 const SPARE := 0.01
 
-## conductor_links.gd's name of the group; the stand's size (x, z).
+## conductor_phrases.gd's name of the group; the stand's size (x, z).
 var kind: StringName = &""
 var size: Vector2 = Vector2(3.0, 3.0)
 var _look: LOOK
@@ -70,8 +69,8 @@ func _ready() -> void:
 	_look.play()
 
 
-## Its body and its hurtbox the stand's size; a wall round it holds the hero in a dash too and lets a flung enemy
-## through to the body.
+## Its body and its hurtbox the stand's size: an enemy's body - it holds whoever walks or is flung at it, a dash of the
+## hero's goes through (§8г.9).
 func _stand() -> void:
 	var box := BoxShape3D.new()
 	box.size = Vector3(size.x, HIGH, size.y)
@@ -80,7 +79,6 @@ func _stand() -> void:
 	for shape: CollisionShape3D in [body_shape, _hurt_shape]:
 		shape.shape = box
 		shape.position = Vector3(0.0, HIGH * 0.5, 0.0)
-	add_child(PALACE_FLOOR.wall("StandRail", Rect2(-size * 0.5, size), HIGH, Layers.RAIL | Layers.EDGE))
 
 
 func _tuning() -> Dictionary[StringName, float]:
@@ -88,7 +86,7 @@ func _tuning() -> Dictionary[StringName, float]:
 
 
 func _max_hp() -> float:
-	return tune(&"orchestra/hp")
+	return HEALTH.group()
 
 
 # --- never moved, stunned, made elite -----------------------------------------------------
@@ -149,6 +147,12 @@ func reach_to(at: Vector3) -> float:
 	return Flat.distance(_nearest(at, 0.0), Flat.of(at))
 
 
+## The waltz it plays: its show keeps its time.
+func hear(lead: MusicLead) -> void:
+	_look.hear(lead)
+
+
+## Its blow in `seconds` of the waltz.
 func warn(attack: StringName, seconds: float) -> void:
 	_look.warn(attack, seconds)
 
@@ -232,10 +236,8 @@ func _look_for_rams() -> void:
 		other.stun(tune(&"enemy/wall_slam_stun"))
 
 
-## A body crashes into it (flung by the hero, or the Prima's own run): the hero's doing.
+## A body crashes into it (flung by the hero): the hero's doing, one in RAM_REST (_pre_hit).
 func ram() -> void:
-	if _broken or _ram_left > 0.0:
-		return
 	hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_THROW, target, Vector3.ZERO, 0.0, RAM_TAG))
 
 

@@ -5,22 +5,20 @@ extends TestCase
 const SCENE := preload("res://enemies/conductor.tscn")
 const LOOK := preload("res://art/conductor_look.gd")
 const FIGURES := preload("res://art/conductor_figures.gd")
+const PHRASES := preload("res://enemies/conductor_phrases.gd")
+const ATTACKS := preload("res://enemies/conductor_attacks.gd")
+const CLOCK := preload("res://enemies/conductor_clock.gd")
 const HEIGHT := 3.2
-## The warnings his blows may come from: on the floor all six burn, on his podium three, two pairs or one.
-const DUEL: Dictionary[LOOK.Pose, StringName] = {
-	LOOK.Pose.LUNGE: &"conductor/lunge_warn", LOOK.Pose.CADENZA: &"conductor/cadence_warn",
-	LOOK.Pose.FORTE: &"conductor/forte_warn_final",
-}
-const PODIUM: Dictionary[LOOK.Pose, StringName] = {
-	LOOK.Pose.WAVE: &"conductor/legato_warn", LOOK.Pose.FANFARE: &"conductor/fanfare_warn",
-	LOOK.Pose.TIMPANI: &"conductor/timpani_warn",
-}
+## The one blow he draws with every arm is his sweep: the arms go up a beat after its red, in what is left of its warning.
+const SWEEP := LOOK.Pose.SWEEP
+const WARN := (PHRASES.WARN[PHRASES.SWEEP] - ATTACKS.CUE_LATE) * CLOCK.BEAT
 ## A drawn pose is reached this near (m; as he draws, his breath sways him by some 0.08), and unlike every figure by
 ## this much (m).
 const NEAR := 0.15
 const UNLIKE := 0.5
-## No baton's hand goes further in a frame of 1/60 s as he flows or draws a blow (m): 9 m/s.
-const STEP := 0.15
+## No baton's hand goes further in a frame of 1/60 s as he flows or draws a blow (m): 14 m/s, a sweep's arms are up in
+## one beat.
+const STEP := 0.23
 const SETTLE := 1.4
 
 var _body: Conductor
@@ -118,45 +116,43 @@ func test_a_hand_with_its_light_out_takes_no_part() -> bool:
 	return true
 
 
-func test_every_blow_is_drawn_from_every_figure_in_time() -> bool:
+func test_a_sweep_is_drawn_from_every_figure_in_time() -> bool:
 	await _stage()
 	var figures: Array[Array] = []
 	for count in FIGURES.FIGURES[3].size():
 		figures.append(_ends())
 		await _next_figure()
-	for kind: LOOK.Pose in DUEL:
-		_look.pose(kind, 2.0, 1)
+	for side: int in [-1, 1]:
+		_look.pose(SWEEP, 2.0, side)
 		await seconds(2.0)
 		var drawn := _ends()
 		for index in figures.size():
 			var apart := _furthest(drawn, figures[index] as Array[Vector3])
-			check(apart > UNLIKE * HEIGHT * 0.5, "pose %d is like no figure: %.2f m from the figure %d" % [kind, apart, index])
-		await _in_time(DUEL, kind, drawn, 3)
+			check(apart > UNLIKE * HEIGHT * 0.5, "a sweep is like no figure: %.2f m from the figure %d" % [apart, index])
+		await _in_time(side, drawn, 3)
 	return true
 
 
-func test_the_podium_s_blows_are_drawn_in_time_by_the_pairs_that_burn() -> bool:
+func test_a_sweep_is_drawn_in_time_by_the_pairs_that_burn() -> bool:
 	await _stage()
 	_look.set_conducting(true)
 	for pairs: int in [3, 2, 1]:
 		_look.set_pairs(pairs)
-		for kind: LOOK.Pose in PODIUM:
-			_look.pose(kind, 2.0, 1)
-			await seconds(2.0)
-			await _in_time(PODIUM, kind, _ends(), pairs)
+		_look.pose(SWEEP, 2.0, 1)
+		await seconds(2.0)
+		await _in_time(1, _ends(), pairs)
 	return true
 
 
-## The blow `kind` drawn from each figure of `pairs`: at its warning's end his batons stand where `drawn` has them.
-func _in_time(warnings: Dictionary[LOOK.Pose, StringName], kind: LOOK.Pose, drawn: Array[Vector3], pairs: int) -> void:
+## A sweep to `side` drawn from each figure of `pairs`: at its warning's end his batons stand where `drawn` has them.
+func _in_time(side: int, drawn: Array[Vector3], pairs: int) -> void:
 	for count in FIGURES.FIGURES[pairs].size():
 		_look.rest()
 		await _next_figure()
-		var warn := _body.tune(warnings[kind])
-		_look.pose(kind, warn, 1)
-		await seconds(warn)
+		_look.pose(SWEEP, WARN, side)
+		await seconds(WARN)
 		var off := _furthest(drawn, _ends())
-		check(off < NEAR, "pose %d out of %s in %.1f s: %.2f m off" % [kind, _look.arms.figures.figure, warn, off])
+		check(off < NEAR, "out of %s in %.2f s: %.2f m off" % [_look.arms.figures.figure, WARN, off])
 
 
 func test_no_hand_jumps() -> bool:
@@ -164,16 +160,14 @@ func test_no_hand_jumps() -> bool:
 	_was = _hands()
 	_longest = 0.0
 	tree.process_frame.connect(_watch)
-	var warnings: Dictionary[LOOK.Pose, StringName] = {}
-	warnings.assign(DUEL.merged(PODIUM))
 	for pairs: int in [3, 2, 1]:
 		_look.set_pairs(pairs)
-		for kind: LOOK.Pose in warnings:
+		for side: int in [-1, 1]:
 			# The next figure cut short half way by the blow, the blow by the next figure.
-			_now = "%d pairs, pose %d" % [pairs, kind]
+			_now = "%d pairs, a sweep to %d" % [pairs, side]
 			_lead.place += FIGURES.BAR * FIGURES.BARS[1].x
 			await seconds(0.3)
-			_look.pose(kind, _body.tune(warnings[kind]), 1)
+			_look.pose(SWEEP, WARN, side)
 			await seconds(0.3)
 			_look.rest()
 			await seconds(0.2)

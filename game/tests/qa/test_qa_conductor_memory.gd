@@ -2,6 +2,7 @@
 ## his to begin with, whether the orchestra's or his own (Q-59).
 extends "res://tests/qa/qa_base.gd"
 
+const PHRASES := preload("res://enemies/conductor_phrases.gd")
 const RUN_SEED := 11907
 const KNOBS: Dictionary[StringName, float] = {&"run/start_tier": 4.0, &"run/start_at_boss": 1.0, &"story/intro": 0.0}
 
@@ -23,11 +24,11 @@ func _met(attack: StringName) -> Conductor:
 
 
 func test_he_is_told_the_blow_of_the_last_fight() -> bool:
-	for attack: StringName in [Conductor.LINKS.LUNGE, Conductor.LINKS.CADENCE, Conductor.LINKS.LEGATO]:
+	for attack: StringName in [PHRASES.SWEEP, PHRASES.THREE, PHRASES.FAN]:
 		var him := await _met(attack)
 		check(him != null, "control: the Conductor stands, %s kept" % attack)
 		if him != null:
-			check_eq(him.remembered, attack, "§8ц.2 he is told it")
+			check_eq(him.parts.remembered, attack, "§8ц.2 he is told it")
 		await finish()
 	HouseMemory.wipe()
 	return true

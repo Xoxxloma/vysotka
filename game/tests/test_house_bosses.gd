@@ -15,6 +15,7 @@ const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const KADR_SCENE := preload("res://enemies/kadrovik.tscn")
 const STAGE := preload("res://tests/stubs/conductor_stage.gd")
 const WAVE := preload("res://enemies/kadr_wave.gd")
+const PHRASES := preload("res://enemies/conductor_phrases.gd")
 ## A run straight at the boss of the tier a test asks (_run_at_boss), nothing in the way.
 const AT_BOSS: Dictionary[StringName, float] = {
 	&"run/basement": 0.0, &"story/intro": 0.0, &"story/comics": 0.0, &"run/start_at_boss": 1.0, &"run/tiers": 4.0,
@@ -207,12 +208,12 @@ func test_the_kadrovik_s_worst_attack_answers_the_next_run() -> bool:
 	return true
 
 
-func test_the_conductor_s_worst_attack_answers_the_next_run_his_forte_never() -> bool:
+func test_the_conductor_s_worst_attack_answers_the_next_run() -> bool:
 	HouseMemory.wipe()
 	var worst := await _next_answer(4, TierDef.CONDUCTOR, [
-		[60.0, Conductor.LINKS.FORTE], [18.0, Conductor.LINKS.LEGATO], [22.0, Conductor.LINKS.LUNGE], [18.0, Conductor.LINKS.LEGATO],
+		[60.0, PHRASES.VOLLEY], [18.0, PHRASES.LINES], [22.0, PHRASES.SWEEP], [18.0, PHRASES.LINES],
 	])
-	check_eq(worst, String(Conductor.LINKS.LEGATO), "§8ц.1 the wave's 36 over the lunge's 22; the forte ends every series anyway")
+	check_eq(worst, String(PHRASES.LINES), "§8ц.1 the strings' 36 over his sweep's 22; a volley only answers whoever beats a group")
 	return true
 
 
@@ -293,38 +294,37 @@ func test_with_nothing_remembered_the_waves_are_the_seed_s() -> bool:
 	return true
 
 
-# --- the Conductor: the link that has the remembered attack ------------------------------------
+# --- the Conductor: the phrase that has the remembered attack ----------------------------------
 
-## An attack of the orchestra's: the first phrase begins with its link; one of his own - the first series.
-func test_the_conductor_begins_with_the_remembered_link() -> bool:
-	var first: Dictionary[StringName, StringName] = {
-		Conductor.LINKS.GLISSANDO: &"o1", Conductor.LINKS.FANFARE: &"o2", Conductor.LINKS.CYMBALS: &"o3",
-		Conductor.LINKS.SWEEP: &"d1", Conductor.LINKS.CADENCE: &"d2",
-	}
-	for attack: StringName in first:
-		for value in 3:
-			_knob(&"conductor/intro_sec", 0.1)
-			var stage := STAGE.new(self)
-			_room = stage
-			stage.seat()
-			stage.him.seed_with(1180 + value)
-			stage.him.remembered = attack
-			var told: Array[StringName] = []
-			stage.him.recalled.connect(func() -> void: told.append(stage.him.score.played.back()))
-			var his := Conductor.LINKS.HIS.has(attack)
-			check(await _until(func() -> bool: return stage.him.state == Conductor.State.PHRASE), "control: his phrase")
-			if his:
-				var drums := stage.sections[Conductor.LINKS.DRUMS]
-				drums.hurtbox.take_hit(HitInfo.make(drums.health.max_hp * 2.0, HitInfo.KIND_DRUM, stage.hero))
-				check(await _until(func() -> bool: return stage.him.state == Conductor.State.DUEL), "control: his duel")
-				await physics_frames(2)
-			check_eq(stage.him.score.link, first[attack], "§8ц.2 %s, seed %d: its link first" % [attack, value])
-			check(await _until(func() -> bool: return not told.is_empty()), "§8ц.2 %s is told" % attack)
-			check_eq(told, [attack] as Array[StringName], "once, as it begins")
-			stage.close()
-			_room = null
-			stage.arena.queue_free()
-			stage.hero.queue_free()
+## An attack of the orchestra's: the first turn is the one that has it; one of his own - it begins his phrase.
+func test_the_conductor_begins_with_the_remembered_attack() -> bool:
+	for attack: StringName in PHRASES.GROUP_OF.keys() + [PHRASES.THREE, PHRASES.SWEEP]:
+		_knob(&"conductor/intro_sec", 0.1)
+		var stage := STAGE.new(self)
+		_room = stage
+		stage.seat()
+		stage.hero.health.invulnerable = true
+		stage.him.parts.remembered = attack
+		var told: Array[Array] = []
+		stage.him.parts.recalled.connect(func() -> void: told.append(stage.him.blows.shown()))
+		var before: Array[StringName] = []
+		check(await _until(func() -> bool:
+			for shown in stage.him.blows.shown():
+				if told.is_empty() and not before.has(shown):
+					before.append(shown)
+			return not told.is_empty(), 30.0), "§8ц.2 %s is told" % attack)
+		check(not told.is_empty() and told[0].has(attack), "as it begins: %s" % [told])
+		if PHRASES.GROUP_OF.has(attack):
+			var phrase: Array = PHRASES.PHRASES[PHRASES.turns(1)[PHRASES.turn_with(1, attack, PHRASES.GROUPS)][0][PHRASES.Voice.PHRASE]]
+			check(before.all(func(shown: StringName) -> bool: return phrase.any(func(step: Array) -> bool: return step[PHRASES.Step.ATTACK] == shown)),
+					"%s: nothing but its phrase before it: %s" % [attack, before])
+		else:
+			check(not before.has(PHRASES.THREE) and not before.has(PHRASES.SWEEP), "%s: no other of his before it: %s" % [attack, before])
+		check_eq(stage.him.parts.remembered, &"", "once")
+		stage.close()
+		_room = null
+		stage.arena.queue_free()
+		stage.hero.queue_free()
 	return true
 
 

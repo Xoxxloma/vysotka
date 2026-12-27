@@ -4,9 +4,10 @@
 ## No class_name: preload("res://art/conductor_figures.gd").
 extends RefCounted
 
+const RINGS := preload("res://art/sound_rings.gd")
 ## The waltz (assets/audio: conductor_boss): its first bar's beginning and a bar's length (s) - one tempo to its end.
 const FIRST_BAR := 0.13
-const BAR := 140.69 / 136.0
+const BAR := RINGS.BAR
 ## By how many pairs burn: figure -> the wrist's place from his chest and the baton's way, a row a pair from the top
 ## one that burns - out to its side, up, ahead (m at his file's size). Twice as many rows: his left hand's and his
 ## right hand's of each pair apart.
@@ -73,8 +74,8 @@ const LAG := 0.07
 var phase: int = 1
 var conducting: bool = false
 var walking: bool = false
-## The waltz he hears; none - his own count.
-var lead: MusicLead
+## The waltz he hears; it does not sound - his own count at its pace.
+var lead := MusicLead.new()
 var figure: StringName = &""
 
 var _pairs: int = 0
@@ -85,7 +86,7 @@ var _own: float = 0.0
 ## One frame, `pairs` of his burning.
 func advance(delta: float, pairs: int) -> void:
 	_own += delta
-	var heard := lead != null and lead.place >= 0.0
+	var heard := lead.place >= 0.0
 	var bars := floori((lead.place - FIRST_BAR if heard else _own) / BAR)
 	var lasts := BARS[phase].y if conducting else BARS[phase].x
 	if pairs != _pairs:
