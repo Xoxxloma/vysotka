@@ -32,6 +32,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"trophy/ram/arc_deg": 140.0,
 	&"trophy/ram/reach": 4.0,
 	&"trophy/ram/wet_sec": 5.0,
+	## The wet floor is seen this long (s) after its sweep; it slides its wet_sec all the same.
+	&"trophy/ram/wet_look_sec": 1.2,
 	&"trophy/ram/wet_friction": 0.67,
 	## §8яф.7: how many one shot calls (those standing stay: they add up).
 	&"trophy/watch_code/count": 1.0,
@@ -566,7 +568,8 @@ func _on_sweeping(aim: Vector3) -> void:
 	var centre := Flat.of(_player.global_position)
 	var reach := tune(&"trophy/ram/reach")
 	var arc := tune(&"trophy/ram/arc_deg")
-	_room().add_child(WetFloor.new().setup(centre, aim, reach, arc, tune(&"trophy/ram/wet_sec"), tune(&"trophy/ram/wet_friction")))
+	var wet := WetFloor.new().setup(centre, aim, reach, arc, tune(&"trophy/ram/wet_sec"), tune(&"trophy/ram/wet_friction"))
+	_room().add_child(wet.seen_for(tune(&"trophy/ram/wet_look_sec")))
 	if is_instance_valid(_effects):
 		ChamberFx.swing(_effects, centre, aim, reach, deg_to_rad(arc) * 0.5)
 		ChamberFx.splash(_effects, centre, aim, reach)

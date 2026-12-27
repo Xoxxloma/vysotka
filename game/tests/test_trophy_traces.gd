@@ -1,6 +1,6 @@
 ## Rules §8яб.5, §8яф.13, §8яф.18, §8яф.22: what the trophies lay in a room - «Таран-привод»'s wet floor, «Термоконтур»'s
-## boiling water, «Горячий цех»'s billet, «Штемпель»'s plate - lies its own seconds there and stays behind a door; so does what the drum has thrown («Керогаз»'s
-## canister, §8яб.4, «Синтез»'s core, §8яб.2): it lands in no next room.
+## boiling water, «Горячий цех»'s billet, «Штемпель»'s plate - lies its own seconds there and stays behind a door; so
+## does what the drum has thrown («Керогаз»'s canister, §8яб.4, «Синтез»'s core, §8яб.2): it lands in no next room.
 extends "res://tests/qa/qa_base.gd"
 
 const RAM := &"ram_drive"
@@ -55,6 +55,28 @@ func _left_of(laid: Dictionary[int, String]) -> PackedStringArray:
 		if node != null and node.is_inside_tree() and not node.is_queued_for_deletion():
 			out.append(laid[id])
 	return out
+
+
+func test_the_ram_s_wet_floor_slides_on_unseen() -> bool:
+	await _cleared_with([RAM])
+	place_player(arena.get_player_spawn())
+	aim(Vector3.FORWARD)
+	await _strike()
+	var spot := player.global_position + Vector3.FORWARD
+	var wets := tree.get_nodes_in_group(WetFloor.GROUP)
+	check_eq(wets.size(), 1, "control: one sweep, one wet floor")
+	var wet := wets[0] as WetFloor if not wets.is_empty() else null
+	if wet != null:
+		check(wet.is_look_shown() and wet.seen() > 0.99, "control: seen whole as the sweep comes out")
+		await game_seconds(1.5)
+		check(not wet.is_look_shown() and wet.seen() < 0.01, "§8яф.13 its look is gone in 1.5 s (%.2f)" % wet.seen())
+		check(FloorPatch.friction_at(tree, spot) < 1.0, "§8яб.5 a push slides farther on it all the same")
+		await game_seconds(3.0)
+		check(FloorPatch.friction_at(tree, spot) < 1.0, "and 4.5 s after the sweep")
+		await game_seconds(0.7)
+		check_near(FloorPatch.friction_at(tree, spot), 1.0, "§8яб.5 dry after 5 s")
+	await finish()
+	return true
 
 
 func test_the_ram_s_wet_floor_stays_behind_the_door() -> bool:

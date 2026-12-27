@@ -1,5 +1,6 @@
 ## «Таран-привод»'s wet floor (rules §8яб.5): the sector of its swing wet for `life` s, a body flung over it
-## slides farther (FloorPatch.friction_at); the hero is no part of it. Dark water with glints, no blue; a newer
+## slides farther (FloorPatch.friction_at); the hero is no part of it. Dark water with glints, no blue: seen for the
+## first seconds after its swing only (seen_for), the floor wet on; a newer
 ## one hides the look of an older one round the same spot, so stacked sweeps do not darken the water.
 class_name WetFloor
 extends FloorPatch
@@ -23,6 +24,8 @@ var radius: float = 4.0
 var half_arc: float = deg_to_rad(70.0)
 var life: float = 5.0
 var _left: float = 0.0
+## Its look's seconds left; not told apart (seen_for) - as long as it is wet.
+var _look_left: float = 0.0
 var _hidden: bool = false
 var _seen: float = 1.0
 var _water_node: MeshInstance3D
@@ -43,6 +46,13 @@ func setup(p_centre: Vector3, p_aim: Vector3, p_radius: float, arc_deg: float, s
 	life = seconds
 	friction = p_friction
 	_left = seconds
+	_look_left = seconds
+	return self
+
+
+## Call before add_child(): its look gone `seconds` after its swing, FADE_SEC of them fading (its floor stays wet).
+func seen_for(seconds: float) -> WetFloor:
+	_look_left = seconds
 	return self
 
 
@@ -116,9 +126,9 @@ func _part(part_name: String, mesh: ArrayMesh, material: StandardMaterial3D) -> 
 	return part
 
 
-## True while its look is seen (not given way to a newer one).
+## True while its look is seen (its seconds not out, not given way to a newer one).
 func is_look_shown() -> bool:
-	return not _hidden
+	return not _hidden and _look_left > 0.0
 
 
 ## Its look gives way to a newer one's lying over it (its floor stays wet).
@@ -136,14 +146,16 @@ func _show(share: float) -> void:
 	for part: GeometryInstance3D in [_water_node, _glint_node]:
 		if part != null:
 			part.transparency = 1.0 - _seen
+			part.visible = _seen > 0.0
 
 
 func _physics_process(delta: float) -> void:
 	_left -= delta
+	_look_left -= delta
 	if _left <= 0.0:
 		queue_free()
 		return
-	var share := clampf(_left / FADE_SEC, 0.0, 1.0)
+	var share := clampf(minf(_left, _look_left) / FADE_SEC, 0.0, 1.0)
 	if _hidden:
 		share = minf(share, maxf(_seen - delta / HIDE_SEC, 0.0))
 	if not is_equal_approx(share, _seen):
