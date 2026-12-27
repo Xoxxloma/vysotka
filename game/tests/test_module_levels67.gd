@@ -119,34 +119,34 @@ func test_a_trophy_has_no_level() -> bool:
 func test_a_held_one_comes_as_the_next_level() -> bool:
 	_stage([&"kinetic"])
 	var drum := _controller.drum
-	var seen := {&"wave": 0, &"kinetic": 0}
-	for seed in 300:
+	var seen: Dictionary[StringName, int] = {&"wave": 0, &"kinetic": 0}
+	for roll in 300:
 		var rng := RandomNumberGenerator.new()
-		rng.seed = seed
+		rng.seed = roll
 		var hot: Array[StringName] = []
 		var ids := AugmentDraw.offer(drum, rng, 3, &"", 1, 1.0, hot)
 		for id: StringName in seen:
 			if ids.has(id):
 				seen[id] += 1
-		check_eq(hot, ([&"wave"] if ids.has(&"wave") else []) as Array[StringName], "§8яяг at chance 1 the chamber's level overclocked, nothing else (seed %d)" % seed)
-		rng.seed = seed
+		check_eq(hot, ([&"wave"] if ids.has(&"wave") else []) as Array[StringName], "§8яяг at chance 1 the chamber's level overclocked, nothing else (seed %d)" % roll)
+		rng.seed = roll
 		var plain := AugmentDraw.offer(drum, rng, 3, &"", 1, 0.0, [] as Array[StringName], &"", false)
-		check(not plain.any(func(id: StringName) -> bool: return drum.module_ids().has(id)), "67.3б the storekeeper's draw: no held one (seed %d)" % seed)
+		check(not plain.any(func(id: StringName) -> bool: return drum.module_ids().has(id)), "67.3б the storekeeper's draw: no held one (seed %d)" % roll)
 	check(seen[&"wave"] > 0 and seen[&"kinetic"] > 0, "67.3б a held one comes into the choice («ур. N+1»): %s of 300" % seen)
 	drum.overclock(&"wave")
 	_raise(&"kinetic", 3)
-	for seed in 200:
+	for roll in 200:
 		var rng := RandomNumberGenerator.new()
-		rng.seed = seed
+		rng.seed = roll
 		var hot: Array[StringName] = []
 		var ids := AugmentDraw.offer(drum, rng, 3, &"", 1, 1.0, hot)
-		check(hot.is_empty(), "§8яяг overclocked already: its level comes plain (seed %d)" % seed)
-		check(not ids.has(&"kinetic"), "67.3б at its ceiling - never offered (seed %d)" % seed)
+		check(hot.is_empty(), "§8яяг overclocked already: its level comes plain (seed %d)" % roll)
+		check(not ids.has(&"kinetic"), "67.3б at its ceiling - never offered (seed %d)" % roll)
 	_raise(&"wave", 3)
-	for seed in 200:
+	for roll in 200:
 		var rng := RandomNumberGenerator.new()
-		rng.seed = seed
-		check(not AugmentDraw.offer(drum, rng).has(&"wave"), "67.3б the chamber at its ceiling - never offered (seed %d)" % seed)
+		rng.seed = roll
+		check(not AugmentDraw.offer(drum, rng).has(&"wave"), "67.3б the chamber at its ceiling - never offered (seed %d)" % roll)
 	check_eq(LEVELS.offered_level(drum, &"chain"), 1, "a new one comes at level 1")
 	return true
 
@@ -157,11 +157,11 @@ func test_the_damage_of_a_level() -> bool:
 	var base := _value(&"module/wave/damage")
 	var creep := _creep(Vector3(0.0, 0.0, -1.5))
 	await physics_frames(2)
-	check_near(await _wave_on(creep), base, "67.3б level 1: its own %.0f" % base, 0.01)
+	check_near(_wave_on(creep), base, "67.3б level 1: its own %.0f" % base, 0.01)
 	_raise(&"wave", 2)
-	check_near(await _wave_on(creep), base * 1.25, "67.3б level 2: ×1.25", 0.01)
+	check_near(_wave_on(creep), base * 1.25, "67.3б level 2: ×1.25", 0.01)
 	_raise(&"wave", 3)
-	check_near(await _wave_on(creep), base * 1.5, "67.3б level 3: ×1.5", 0.01)
+	check_near(_wave_on(creep), base * 1.5, "67.3б level 3: ×1.5", 0.01)
 	return true
 
 
@@ -174,9 +174,9 @@ func test_all_the_factors_no_more_than_x3() -> bool:
 	check(_controller.drum.overclock(&"wave"), "control: overclocked")
 	var creep := _creep(Vector3(0.0, 0.0, -1.5))
 	await physics_frames(2)
-	check_near(await _wave_on(creep), base * 1.5 * 1.5, "control: level 3 overclocked ×2.25, under the limit", 0.01)
+	check_near(_wave_on(creep), base * 1.5 * 1.5, "control: level 3 overclocked ×2.25, under the limit", 0.01)
 	Tuning.add_modifier(SOURCE, &"module/damage_scale", Tuning.Op.SET, 2.0)
-	check_near(await _wave_on(creep), base * 3.0, "67.3б ×4.5 cut to module/damage_max ×3", 0.01)
+	check_near(_wave_on(creep), base * 3.0, "67.3б ×4.5 cut to module/damage_max ×3", 0.01)
 	check_near(LEVELS.tuned(&"module/damage_max"), 3.0, "its knob 3")
 	return true
 
@@ -215,11 +215,11 @@ func test_level_3_wave_stuns() -> bool:
 	var creep := _creep(Vector3(0.0, 0.0, -1.5))
 	await physics_frames(2)
 	_raise(&"wave", 2)
-	await _wave_on(creep)
+	_wave_on(creep)
 	check(not creep.is_stunned(), "67.3б level 2: no stun")
 	await seconds(0.6)
 	_raise(&"wave", 3)
-	await _wave_on(creep)
+	_wave_on(creep)
 	check(creep.is_stunned(), "67.3б level 3: its hit stuns")
 	await seconds(0.6)
 	check(not creep.is_stunned(), "0.5 s")

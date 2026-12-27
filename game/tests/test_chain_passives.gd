@@ -110,7 +110,7 @@ func test_the_last_of_the_chain_bursts() -> bool:
 
 func test_the_charged_fists_pass_a_spark_on() -> bool:
 	await _stage([&"chain_fists"])
-	var struck := _rig.dummy(Vector3(0.0, 0.0, -1.4))
+	_rig.dummy(Vector3(0.0, 0.0, -1.4))
 	var beside := _rig.dummy(Vector3(0.0, 0.0, -3.3))
 	await physics_frames(2)
 	await _rig.punch()

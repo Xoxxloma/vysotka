@@ -16,9 +16,9 @@ static func augment_line(id: StringName, level: int = 0) -> String:
 ## An augmentation's card (RunOverlay's choice) with its level - ui/card_level.gd's
 ## keys: the one it brings («ур. N+1» for one `drum` holds), the one held, the ceiling,
 ## the top, its line at the level it brings and, a rise, at the held one (augment_line
-## by level: «было → станет»); none for a boss's trophy.
+## by level: «было → станет»); none for one that has no levels.
 static func card_level(card: Dictionary, drum: Drum, id: StringName) -> void:
-	if ModuleDb.is_trophy(id) or drum == null:
+	if drum == null or not LEVELS.has_levels(id):
 		return
 	var level := LEVELS.offered_level(drum, id)
 	var held := drum.level_of(id)

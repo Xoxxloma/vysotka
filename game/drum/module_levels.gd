@@ -140,10 +140,14 @@ static func cap(id: StringName) -> int:
 	return mini(STAGE.module_cap(id), TOP)
 
 
+## Augment `id` grows by levels: not a trophy, not a passive one whose row moves no knob by them (a chamber's own).
+static func has_levels(id: StringName) -> bool:
+	return not ModuleDb.is_trophy(id) and not (ModuleDb.is_passive(id) and ModuleDb.levels_of(id).is_empty())
+
+
 ## True when `drum` holds augment `id` below its ceiling: it may come as «ур. N+1».
-## A passive one whose row moves no knob by levels has one level: nothing to raise.
 static func can_raise(drum: Drum, id: StringName) -> bool:
-	if drum == null or ModuleDb.is_trophy(id) or (ModuleDb.is_passive(id) and ModuleDb.levels_of(id).is_empty()):
+	if drum == null or not has_levels(id):
 		return false
 	var level := drum.level_of(id)
 	return level >= 1 and level < cap(id)

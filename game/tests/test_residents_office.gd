@@ -97,22 +97,11 @@ func test_the_chip_keeper_takes_a_module_for_a_level() -> bool:
 	return true
 
 
-## She takes only what leaves one that fires and one to raise; with no such pair - a module of the
-## drum for a new one, the drum's own first one too, and what comes in its place fires.
+## She takes only what leaves the run's chamber and one to raise; the chamber alone - nothing.
 func test_the_chip_keeper_leaves_one_that_fires_and_one_to_raise() -> bool:
 	await _meet(&"chip_keeper", 118302)
-	var alone := _drum().drum.module_ids()[0]
-	for seed_value in 20:
-		_director.resident().deal = &""
-		_take()
-		check(_augments.size() == 3 and not _augments.any(ModuleDb.is_passive), "one module: three that fire for it: %s" % [_augments])
-		if seed_value < 19:
-			_director.services.rewards.leave_augments()
-	check_eq(_director.services.rewards.augment_chambers(_augments[0]), [0] as Array[int], "into its chamber alone")
-	check(_director.services.rewards.take_augment(_augments[0], 0), "taken")
-	check_eq(_drum().drum.module_ids(), [_augments[0]] as Array[StringName], "one for one")
-	_drum().exchange(0, alone)
-	await _enter_his_room(&"chip_keeper")
+	var rows := _director.services.events.event_rows()
+	check(not rows.is_empty() and rows.all(func(row: Dictionary) -> bool: return not row["on"]), "§8яяг.2 the run's chamber alone: nothing to give: %s" % [rows])
 	var passive := _spare(true)
 	var first := _load_drum([passive])[0]
 	var drum := _drum().drum

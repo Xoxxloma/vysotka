@@ -3,7 +3,6 @@
 ## own (4-5), off at upgrade/styles 0 (6), the record (7). The four styles: §8яу.17.
 extends "res://tests/qa/qa_base.gd"
 
-const OFFER := preload("res://tests/qa/qa_offer.gd")
 ## docs/catalog.md's «Стили».
 const CATALOG := preload("res://tests/qa/catalog_table.gd")
 
@@ -305,13 +304,15 @@ func test_a_choice_of_upgrades_holds_the_leading_style_on_a_place_of_its_own() -
 func test_a_choice_of_augments_holds_the_leading_style_on_a_place_of_its_own() -> bool:
 	await _start(44505)
 	for style: StringName in STYLES:
+		# §8яяг.6: every common passive of «Любитель хрома» is off the choices.
+		if not AugmentDraw.commons(&"wave").any(func(id: StringName) -> bool: return Styles.style_of(id) == style):
+			check_eq(style, &"psych", "§8яяг.6 a style with no common passive to bring")
+			continue
 		var places := {}
 		for n in DRAWS:
 			var rng := RandomNumberGenerator.new()
 			rng.seed = 44505 + n
-			# §8яу.1: no seal to pass - the draw by its parameters' names (qa_offer.gd).
-			var ids := OFFER.draw({"drum": drum.drum, "rng": rng, "count": 3, "active_pool": [] as Array[StringName],
-				"leading": style, "slots": 1, "overclock_chance": 0.0, "overclocked": [] as Array[StringName]})
+			var ids := AugmentDraw.offer(drum.drum, rng, 3, style)
 			var at := -1
 			for i in ids.size():
 				if at < 0 and Styles.style_of(ids[i]) == style:

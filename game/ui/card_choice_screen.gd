@@ -386,7 +386,8 @@ static func card_view(card: Dictionary, index: int = -1) -> Button:
 	var kind: StringName = card.get("kind", CardKind.UPGRADE)
 	var button := Button.new()
 	button.name = "Card%d" % (index + 1) if index >= 0 else "Card"
-	button.custom_minimum_size = Vector2(CARD_SIZE.x, card.get("height", CARD_SIZE.y))
+	var height: float = card.get("height", CARD_SIZE.y)
+	button.custom_minimum_size = Vector2(CARD_SIZE.x, height)
 	button.focus_mode = Control.FOCUS_ALL
 	var column := VBoxContainer.new()
 	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

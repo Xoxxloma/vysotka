@@ -3,7 +3,6 @@
 ## circle, «В ЛОМ» and scrap, «Перед подъёмом», the cards' lines, the pause and the record.
 extends "res://tests/qa/qa_base.gd"
 
-const OFFER := preload("res://tests/qa/qa_offer.gd")
 ## docs/catalog.md's augmentations' lines.
 const CATALOG := preload("res://tests/qa/catalog_table.gd")
 
@@ -16,9 +15,8 @@ const ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arso
 	&"rail", &"harpoon", &"white_noise"]
 const PASSIVES: Array[StringName] = [&"kinetic", &"nozzle", &"chapaev", &"utilizer", &"neverov_break", &"counter", &"screen", &"five_year", &"thorns",
 	&"vent", &"whisper"]
-## §8яу.3: overclocked always - «Синтез Корчатова» and «Белый шум».
-const ALWAYS_OVERCLOCKED: Array[StringName] = [&"heartburst", &"white_noise"]
-const NOTE_ACTIVE := "активная"
+## §8яяг.6: the common passives no choice brings.
+const SHELVED: Array[StringName] = [&"vent", &"whisper", &"thorns", &"neverov_break"]
 const NOTE_PASSIVE := &"CARD_PASSIVE"
 const AFTER_FIGHT := "Аугментация — после боя"
 const QUIET := {
@@ -201,38 +199,35 @@ func test_a_container_opens_three_cards_then_the_circle() -> bool:
 	var text := String((overlay.screen(&"cards") as CardChoiceScreen).get_text())
 	var actives := catalog_lines(CATALOG.ACTIVES, 1)
 	var passives := catalog_lines(CATALOG.PASSIVES, 0)
-	var active_index := -1
+	var passive_index := -1
 	for index in cards.size():
 		var card: Dictionary = cards[index]
 		var id: StringName = card.get("id", &"")
 		var title := String(card.get("title", ""))
 		check(text.contains("«%s»" % title), "§8b.21 the card of %s: its name in «»" % id)
-		var is_passive := PASSIVES.has(id)
+		var is_own := ModuleDb.own_passives(&"wave").has(id)
+		var is_passive := is_own or PASSIVES.has(id)
 		check_eq(card.get("kind"), CardKind.PASSIVE if is_passive else CardKind.ACTIVE, "§8b.21 the card of %s: the frame of its kind" % id)
 		var line := String(card.get("line", "")).replace("\u00a0", " ")
+		if passive_index < 0 and is_passive:
+			passive_index = index
+		if is_own:  # The catalog has the common ones; its own words are the strings'.
+			check_eq(line, ModuleDb.get_def(id).text.replace("\u00a0", " "), "§8яяг.5 the card of %s: its words, no level's numbers" % id)
+			continue
 		var catalog: Dictionary = passives if is_passive else actives
 		check(catalog.has(title), "§8b.21 «%s» is a name of the catalog's %s" % [title, "passives" if is_passive else "actives"])
 		if catalog.has(title):
 			check(plain(line).begins_with(plain(String(catalog[title]))), "§8b.21 (d7e8a95), §8яь.8 «%s»: the catalog's line, then its level's numbers: «%s»" % [title, line])
-		elif catalog.has(title):
-			# ДЕФЕКТ Q-22 (until the code holds the marker AUGMENT_LINES): an active
-			# augmentation's card shows the module's description of rules 4/3a
-			# (ModuleDef.text), not the catalog's line (rules 8b, the preamble; 8b.21).
-			check(plain(line) != plain(String(catalog[title])), "ДЕФЕКТ Q-22 «%s»: the card's line is still the module's description: «%s» (the catalog: «%s»)" % [title, line, catalog[title]])
-			check_eq(line, ModuleDb.get_def(id).text, "ДЕФЕКТ Q-22 «%s»: the line is ModuleDef.text" % title)
-		if not is_passive and active_index < 0 and not drum.drum.module_ids().has(id):  # 67.3б: a held one's - its level, no circle
-			active_index = index
-	var spaced := text.replace("\u00a0", " ")
-	check(spaced.contains(NOTE_ACTIVE) and spaced.contains(ui_text(NOTE_PASSIVE)), "§8b.21 the notes «%s» and «%s» on the cards" % [NOTE_ACTIVE, ui_text(NOTE_PASSIVE)])
+	check(text.replace("\u00a0", " ").contains(ui_text(NOTE_PASSIVE)), "§8b.21 the note «%s» on the cards" % ui_text(NOTE_PASSIVE))
 	check(_world_quiet(), "§8b.21 (the lead) the cards open: no label of the world, no caption of the HUD: %s" % [_shown_labels()])
 	await press_key(KEY_SPACE)
 	check((overlay.screen(&"cards") as CardChoiceScreen).is_open() and director.state == _state("CHOOSE"), "§8b.21 Space does nothing")
-	if active_index < 0:
-		failures.append("§8b.8 no active card among %s" % [cards])
-		active_index = 0
-	var id: StringName = cards[active_index]["id"]
+	if passive_index < 0:
+		failures.append("§8яяг.3 no passive card among %s" % [cards])
+		passive_index = 0
+	var id: StringName = cards[passive_index]["id"]
 	var opened_at := Time.get_ticks_usec()
-	await press_key(CARD_KEYS[active_index])
+	await press_key(CARD_KEYS[passive_index])
 	check((overlay.screen(&"chamber") as ChamberChoiceScreen).is_open(), "§8b.21 an augmentation chosen - at once the chamber on the circle")
 	check(_world_quiet(), "§8b.21 (the lead) the circle open: no label of the world, no caption of the HUD: %s" % [_shown_labels()])
 	check_eq((overlay.screen(&"chamber") as ChamberChoiceScreen).allowed(), [1, 2, 3, 4, 5] as Array[int], "§8b.9 empties left: only into an empty chamber (not the wave's)")
@@ -240,7 +235,7 @@ func test_a_container_opens_three_cards_then_the_circle() -> bool:
 	var wall := (Time.get_ticks_usec() - opened_at) / 1000000.0
 	check_eq(drum.drum.module_at(2), id, "§8b.9 %s goes into chamber 3" % id)
 	check(director.state == _state("CLEARED") and not tree.paused, "§8b.9 then the game goes on")
-	check(_containers().is_empty(), "§8b.7 the container is gone")
+	check(not is_instance_valid(box), "§8b.7 the container is gone")
 	check(await _a_door_s_line_back(), "§8b.21 (the lead) the screens closed: the labels of the world back - the hero at a door, its line (§8б.19): %s" % [_shown_labels()])
 	check_eq(int(director.run.augments_taken), 1, "§8b.7 one of the tier's two spent")
 	# 24: the record.
@@ -259,7 +254,7 @@ func test_a_container_opens_three_cards_then_the_circle() -> bool:
 		check_eq(String(item.get("replaced", "?")), "", "§8b.24 nothing replaced")
 		check_eq(int(item.get("room", -1)), int(director.run.room), "§8b.24 the room's number")
 		check(float(item.get("screen_sec", -1.0)) >= 0.0, "§8b.24 the screen's seconds")
-	check_eq(_tier_record().get("chambers", {}), {"active": 2, "passive": 0}, "§8b.24 the chambers: two active, no passive")
+	check_eq(_tier_record().get("chambers", {}), {"active": 1, "passive": 1}, "§8b.24 the chambers: the run's one that fires, a passive")
 	# 22: the pause.
 	await press_key(KEY_ESCAPE)
 	await frames(3)
@@ -376,62 +371,35 @@ func test_left_scrapped_and_the_elites_after_the_two() -> bool:
 	return true
 
 
-## 8: 300 draws a drum - three different, none held, actives of the pool, the eight
-## passives, an active and a passive at least; «Срыв Неверова» as §8яу.19 has it - with an
-## overclocked chamber, «Синтез» (overclocked always), or a choice that can give one (its chance
-## of an overclocked card above 0); never otherwise.
+## §8яяг.2, 3, 6: 300 draws a drum - three different, no chamber that fires but the run's own, one place the run's
+## chamber's own (its passive or its level), none of the shelved, no passive held; «Дублёр» never with «Стриж».
 func test_a_choice_of_augmentations() -> bool:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9403
-	# [what the drum holds after the wave, the overclocked among them, the choice's chance, Neverov may come]
+	# [the run's chamber, what the drum holds after it, the choice's chance of an overclocked one]
 	var cases: Array = [
-		[[], [], 0.0, false],
-		[[&"lunge"], [], 0.0, false],
-		[[&"lunge", &"kinetic"], [&"lunge"], 0.0, true],
-		[[&"lunge", &"heartburst"], [], 0.0, true],
-		[[&"lunge", &"stun", &"chain", &"arson", &"casing"], [], 0.2, true],
-		# §8яу.4а: a passive one is never overclocked - the overclocked one here a firing one.
-		[[&"lunge", &"stun", &"chain", &"kinetic", &"nozzle"], [&"stun"], 0.0, true],
-		[[&"lunge", &"kinetic"], [&"kinetic"], 0.0, false],
+		[&"wave", [], 0.0],
+		[&"chain", [&"chain_more"], 0.2],
+		[&"lunge", [&"kinetic"], 0.0],
+		[&"rail", [&"rail_hold", &"kinetic", &"nozzle", &"screen"], 0.2],
 	]
 	for row: Array in cases:
-		var held: Drum = Drum.new()
-		held.setup_augments(Drum.REWARDS_CHAMBERS)
-		var chamber := 1
-		for id: StringName in row[0]:
-			held.install(chamber, id, (row[1] as Array).has(id))
-			chamber += 1
-		var has := held.module_ids()
+		var chamber: StringName = row[0]
+		var held := Drum.new()
+		held.setup_augments([chamber] as Array[StringName] + Array(row[1], TYPE_STRING_NAME, &"", null))
 		var wrong: Array[String] = []
-		var neverov := 0
-		# Neverov with nothing overclocked about it: the drum none, the choice none (no card drawn so, no «Синтез»).
-		var bare := 0
 		for i in 300:
 			var hot: Array[StringName] = []
-			var offer: Array = OFFER.draw({"drum": held, "rng": rng, "count": 3, "active_pool": [] as Array[StringName],
-				"leading": &"", "slots": 1, "overclock_chance": float(row[2]), "overclocked": hot})
+			var offer := AugmentDraw.offer(held, rng, 3, &"", 1, float(row[2]), hot)
 			var distinct := {}
 			for id in offer:
 				distinct[id] = true
-			var actives := offer.filter(func(id: StringName) -> bool: return ACTIVES.has(id))
-			var passives := offer.filter(func(id: StringName) -> bool: return PASSIVES.has(id))
-			if offer.size() != 3 or distinct.size() != 3 or offer.any(func(id: StringName) -> bool: return has.has(id)) \
-					or actives.size() + passives.size() != 3 or actives.is_empty() or passives.is_empty():
+			var own := offer.filter(func(id: StringName) -> bool: return id == chamber or ModuleDb.own_passives(chamber).has(id))
+			if offer.size() != 3 or distinct.size() != 3 or own.size() != 1 \
+					or offer.any(func(id: StringName) -> bool: return (ACTIVES.has(id) and id != chamber) or SHELVED.has(id) or (row[1] as Array).has(id)) \
+					or (chamber == &"lunge" and offer.has(&"doubler")) or hot.any(func(id: StringName) -> bool: return id != chamber):
 				wrong.append(str(offer))
-			if offer.has(&"neverov_break"):
-				neverov += 1
-				var always := ALWAYS_OVERCLOCKED.any(func(id: StringName) -> bool: return has.has(id) or offer.has(id))
-				if (row[1] as Array).is_empty() and not always and hot.is_empty():
-					bare += 1
-		var label := "§8b.8, §8яу.19 a drum of %s (overclocked %s, the choice's chance %.1f)" % [has, row[1], row[2]]
-		check(wrong.is_empty(), label + ": three different, none held, an active and a passive: %s" % [wrong.slice(0, 3)])
-		if row[3]:
-			check(neverov > 0, label + ": «Эффект Неверова» may come (%d of 300)" % neverov)
-		else:
-			check_eq(neverov, 0, label + ": «Эффект Неверова» never")
-		# §8яу.19: «этот выбор её даёт» - with nothing overclocked in the drum it comes only with an overclocked card
-		# (or «Синтез», «Белый шум») in the same choice.
-		check_eq(bare, 0, label + ": «Эффект Неверова» never in a choice with nothing overclocked (%d with it)" % neverov)
+		check(wrong.is_empty(), "§8яяг.3 a run with %s, holding %s: %s" % [chamber, row[1], wrong.slice(0, 3)])
 	return true
 
 

@@ -2,6 +2,8 @@
 ## the others common ones; the choice after the first fight all own; the chamber neither given nor replaced.
 extends TestCase
 
+const LINES := preload("res://drum/module_lines.gd")
+const LEVEL := preload("res://ui/card_level.gd")
 const DRAWS := 400
 ## The four common ones no choice brings (the task's list).
 const SHELVED: Array[StringName] = [&"vent", &"whisper", &"thorns", &"neverov_break"]
@@ -33,10 +35,14 @@ func test_the_six_chambers_and_their_passives() -> bool:
 	for chamber in ModuleDb.start_chambers():
 		check(not ModuleDb.is_passive(chamber) and not ModuleDb.get_def(chamber).play.is_empty(), "%s fires, its card says how it is played" % chamber)
 		for row: Dictionary in ModuleDb.OWN_ROWS[chamber]:
-			var def := ModuleDb.get_def(row["id"])
+			var own: StringName = row["id"]
+			var def := ModuleDb.get_def(own)
 			check(def.chamber == chamber and def.passive, "%s of %s" % [def.id, chamber])
 			check(not def.title.is_empty() and not def.text.is_empty() and def.letters() != ModuleDef.NO_LETTERS, "%s: its name, its words, its letters" % def.id)
 			check_eq(ModuleDb.own_passives(chamber).has(def.id), not def.effect.is_empty(), "%s in the choices only with its effect" % def.id)
+			var card := {}
+			LINES.offered_card(card, _drum(chamber), def.id)
+			check(LEVEL.info(card).is_empty() and str(card["line"]) == def.text, "%s: no level on its card, its words alone" % def.id)
 			check(ChamberIcon.has_icon(def.id), "%s: a picture, its chamber's till its own" % def.id)
 	return true
 
