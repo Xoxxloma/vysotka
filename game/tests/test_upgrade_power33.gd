@@ -95,7 +95,7 @@ func test_the_cards_say_the_powered_numbers() -> bool:
 		&"karepin": "Урон кулака и сильного удара +23%.",
 		&"servo": "Кулак достаёт на 2,8 м вместо 2,2.",
 		&"synapse": "+1 заряд рывка.",
-		&"reflex": "Кулак бьёт на 30% чаще.",
+		&"reflex": "Кулак и сильный удар бьют на 30% чаще.",
 		# upgrade/thrust 1.1.
 		&"thrust": "Скорость бега +15%.",
 		# The dash hits on its way; «Разгон» the third blow's recovery; +50 % at level 1, 25 % of a fist.

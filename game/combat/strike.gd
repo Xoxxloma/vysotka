@@ -49,6 +49,10 @@ const TUNING: Dictionary[StringName, float] = {
 	&"strike/berserk": 0.0,
 	&"strike/berserk_from": 60.0,
 }
+const KNOB_TRAITS: Dictionary[StringName, StringName] = {
+	&"strike/windup": Knob.ATTACK_SPEED,
+	&"strike/solo_cooldown": Knob.ATTACK_SPEED,
+}
 ## The tag of its hits (HitInfo.tag).
 const TAG := HitInfo.TAG_STRIKE
 ## §8яд.5б: what else breaks a windup off - heavy blows with no push of theirs
@@ -175,13 +179,11 @@ func windup() -> float:
 	return maxf(tune(&"strike/windup"), 0.0)
 
 
-## A press now would start a strike.
+## A press now would start a strike. The pause of the Fists' series does not hold it (§8ящ.8).
 func is_ready() -> bool:
 	if _winding or _cooldown_left > 0.0:
 		return false
-	if owner_is_dashing() or not owner_in_control() or _finisher_locked():
-		return false
-	return true
+	return not owner_is_dashing() and owner_in_control()
 
 
 ## Starts the windup. False when is_ready() says no.
@@ -319,12 +321,6 @@ func _unbroken() -> bool:
 		return false
 	var psychosis: float = _psychosis_of.call()
 	return psychosis >= tune(&"strike/berserk_from")
-
-
-## The pause after the finisher of the Fists beside it: no strike.
-func _finisher_locked() -> bool:
-	var fists := get_parent().get_node_or_null(^"Fists") as WeaponBase if get_parent() != null else null
-	return fists != null and fists.finisher_lock_left() > 0.0
 
 
 ## The blow. §8ящ: the solo blow - its own damage, push and pause, the guards broken

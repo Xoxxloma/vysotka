@@ -21,6 +21,8 @@ const TIER_SERIES_HP := &"tier_series_hp"
 const BOSS_HP := &"boss_hp"
 ## A module's metres - a reach, a range, a radius, a width (no angle): «Дальнобой» lengthens it (ShooterEffects).
 const REACH := &"reach"
+## Seconds of the hero's attack: the attack's speed shortens them, all by the same share (AttackSpeed).
+const ATTACK_SPEED := &"attack_speed"
 ## A card's level grows it (upgrade/power at 1.5): ADD the number × power; COUNT the same, rounded; WHOLE the same,
 ## whole ones only; UP a factor's part over 1 × power; DOWN a factor's part under 1 × power; RANGE the reach over the
 ## fists' base.
@@ -33,8 +35,8 @@ const CARD_RANGE := &"card_range"
 
 ## Every trait above but NONE, once.
 const ALL: Array[StringName] = [
-	TIER_HP, TIER_SERIES_HP, TIER_DAMAGE, BOSS_HP, REACH, CARD_ADD, CARD_COUNT, CARD_WHOLE, CARD_UP, CARD_DOWN,
-	CARD_RANGE,
+	TIER_HP, TIER_SERIES_HP, TIER_DAMAGE, BOSS_HP, REACH, ATTACK_SPEED, CARD_ADD, CARD_COUNT, CARD_WHOLE, CARD_UP,
+	CARD_DOWN, CARD_RANGE,
 ]
 ## The names of an owner's knob tables (an heir keeps its own under a name its base has not got: GDScript lets no
 ## constant shadow its base's).

@@ -2007,7 +2007,7 @@ UPGRADE_HEAVY_HAND_LINE,"Третий удар серии бьёт {times:=2 в�
 UPGRADE_SYNAPSE_TITLE,Синапс,
 UPGRADE_SYNAPSE_LINE,+{charges:# заряд|# заряда|# зарядов} рывка.{cut:=0| Перезарядка рывка −#%.},
 UPGRADE_REFLEX_TITLE,Рефлекс Палова,
-UPGRADE_REFLEX_LINE,Кулак бьёт на {more}% чаще.,
+UPGRADE_REFLEX_LINE,Кулак и сильный удар бьют на {more}% чаще.,
 UPGRADE_TUPOLIN_TITLE,Туполинский разгон,
 UPGRADE_TUPOLIN_LINE,Рывок на {longer}% длиннее и бьёт всех на пути: {share}% урона кулака.,
 UPGRADE_CHRONOTRAIL_TITLE,Хронослед,

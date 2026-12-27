@@ -317,7 +317,7 @@ func test_the_seven_off_with_meta_enabled_0_and_the_reset() -> bool:
 	_fresh(0, {&"armor": 4, &"servo": 3, &"pneumo": 2, &"series": 1})
 	await _setup(18081)
 	check_near(_max_armor(), _armor_total(4), "control: «Броня» 4 laid: 20")
-	check_near(Tuning.f(&"strike/solo_cooldown", 0.0), 0.7, "control: «Пневмоудар» 2 laid")
+	check_near(Tuning.f(&"strike/solo_cooldown", 0.0), PNEUMO_PAUSE[2] / (1.0 + 3.0 * SERVO), "control: «Пневмоудар» 2 laid, §8ящ.7 «Сервопривод» 3 on it")
 	MetaPerks.reset()
 	await _lay()
 	check_near(_max_armor(), 0.0, "§8м the reset: no armour")

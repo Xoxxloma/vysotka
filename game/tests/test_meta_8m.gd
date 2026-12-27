@@ -147,7 +147,7 @@ func test_the_effects_of_8m() -> bool:
 	check_near(Tuning.f(&"fists/finisher_recovery", recovery), recovery / 1.18, "and the finisher's recovery")
 	Tuning.add_modifier(SOURCE, &"fists/interval", Tuning.Op.MUL, 1.0 / 1.2)
 	check_near(Tuning.f(&"fists/interval", interval), interval / 1.18 / 1.2, "times «Палов»'s knob")
-	check_near(Tuning.f(&"strike/solo_cooldown", Strike.TUNING[&"strike/solo_cooldown"]), 0.7, "65 «Пневмоудар» 2: the strike's pause 1 → 0.7")
+	check_near(Tuning.f(&"strike/solo_cooldown", Strike.TUNING[&"strike/solo_cooldown"]), (Strike.TUNING[&"strike/solo_cooldown"] - 2.0 * MetaPerks.TUNING[&"meta/pneumo/pause"]) / 1.18, "65 «Пневмоудар» 2 off the strike's pause, §8ящ.7 «Сервопривод» 3 on what is left")
 	check_near(Tuning.f(&"strike/solo_damage", Strike.TUNING[&"strike/solo_damage"]), 36.0, "65 its damage +20 %: 30 → 36")
 	check_near(Tuning.f(&"fists/finisher_arc_deg", 110.0), 180.0, "«Серия»: the third punch 180°")
 	check_near(Tuning.f(&"fists/arc_deg", 110.0), 110.0, "the others 110°")

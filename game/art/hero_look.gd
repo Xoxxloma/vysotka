@@ -839,7 +839,7 @@ func is_dead_look() -> bool:
 
 
 ## The strong strike (rules §8в.1): its clip over the windup, its blow landing
-## as the windup ends, and STRIKE_BLOW_SEC after it.
+## as the windup ends, and STRIKE_BLOW_SEC at the attack's speed after it.
 func _on_strike_windup() -> void:
 	if not has_model():
 		return
@@ -847,4 +847,4 @@ func _on_strike_windup() -> void:
 	face(_strike.aim_direction())
 	# §8яф.7: a sweep plays its swing. §8ящ: the strike fires no chamber, so no chamber's clip on it.
 	var cast := SWEEP_MOVE if _strike.is_sweeping() and _impacts.has(SWEEP_MOVE) else STRIKE
-	_play_move(cast, _strike.windup() + STRIKE_BLOW_SEC, _strike.windup())
+	_play_move(cast, _strike.windup() + STRIKE_BLOW_SEC / attack_speed(), _strike.windup())

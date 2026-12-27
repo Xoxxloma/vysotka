@@ -161,8 +161,7 @@ func _lay() -> void:
 	if now[0] != 0.0:
 		Tuning.add_modifier(LIVE, FISTS, Tuning.Op.ADD, now[0])
 	if now[1] != 1.0:
-		Tuning.add_modifier(LIVE, &"fists/interval", Tuning.Op.MUL, 1.0 / maxf(now[1], 0.01))
-		Tuning.add_modifier(LIVE, &"fists/finisher_recovery", Tuning.Op.MUL, 1.0 / maxf(now[1], 0.01))
+		AttackSpeed.lay(func(key: StringName, op: Tuning.Op, value: float) -> void: Tuning.add_modifier(LIVE, key, op, value), now[1])
 	if now[2] != 1.0:
 		for key: StringName in [&"fists/range", &"fists/arc_deg", &"fists/finisher_arc_deg", &"player/knockback_scale"]:
 			Tuning.add_modifier(LIVE, key, Tuning.Op.MUL, now[2])

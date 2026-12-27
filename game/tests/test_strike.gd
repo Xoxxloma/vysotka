@@ -299,6 +299,42 @@ func test_the_heavy_tags_break_it_a_rivet_does_not() -> bool:
 	return true
 
 
+## §2 п. 4а, §8ящ.8: RMB right after the third punch - the windup begins at once (its button pressed early in the
+## pause of the series is not lost), the third punch lands all the same, then the strike; no dash in that pause.
+func test_the_strike_comes_out_right_after_a_series() -> bool:
+	_begin()
+	# The enemy stays where it is put: the third punch's own push is not this rule's.
+	Tuning.add_modifier(SOURCE, PlayerDamage.KNOCKBACK_KEY, Tuning.Op.SET, 0.0)
+	Tuning.add_modifier(SOURCE, &"crit/chance", Tuning.Op.SET, 0.0)
+	var creep := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -1.5), 1000.0)
+	var tags: Array[StringName] = []
+	var heard := func(enemy: Node3D, hit: HitInfo) -> void:
+		if enemy == creep:
+			tags.append(hit.tag)
+	Events.enemy_hit.connect(heard)
+	await physics_frames(3)
+	var fists := _player.fists
+	for punch in Fists.SERIES:
+		while not fists.is_ready_to_swing():
+			await physics_frames(1)
+		_player.fists.press()
+		await physics_frames(1)
+	check(fists.is_finisher(), "control: the third punch is out")
+	var charges := _player.get_dash_charges()
+	Input.action_press(&"grab")
+	Input.action_press(&"dash")
+	await physics_frames(2)
+	Input.action_release(&"grab")
+	Input.action_release(&"dash")
+	check(_strike.is_winding_up(), "§8ящ.8 RMB right after the third punch: the windup begins at once")
+	await seconds(_strike.windup() + 0.05)
+	Events.enemy_hit.disconnect(heard)
+	check_eq(tags, [&"", &"", Fists.FINISHER_TAG, Strike.TAG] as Array[StringName], "the third punch lands and the strike after it")
+	check_eq(_player.get_dash_charges(), charges, "§2 п. 4а no dash in the pause of the series")
+	_end()
+	return true
+
+
 ## §8в.1: in the windup the fists do not punch.
 func test_no_punch_in_the_windup() -> bool:
 	_begin()

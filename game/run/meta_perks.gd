@@ -270,8 +270,6 @@ const ARMOR := &"player/max_armor"
 const CRIT := &"crit/chance"
 const MODULE_DAMAGE := &"module/damage_scale"
 const MODULE_REACH := &"module/reach_scale"
-const INTERVAL := &"fists/interval"
-const RECOVERY := &"fists/finisher_recovery"
 const SOLO_PAUSE := &"strike/solo_cooldown"
 const SOLO_DAMAGE := &"strike/solo_damage"
 const FINISHER_ARC := &"fists/finisher_arc_deg"
@@ -633,10 +631,8 @@ static func apply() -> void:
 		add.call(ARMOR, Tuning.Op.ADD, armor)
 	var tempo := servo_tempo()
 	if tempo > 1.0:
-		# The knobs of «Рефлекс Палова» (§8б), multiplied with it; the clips of the
-		# blows follow fists/interval (HeroLook.attack_speed, §8г.16).
-		add.call(INTERVAL, Tuning.Op.MUL, 1.0 / tempo)
-		add.call(RECOVERY, Tuning.Op.MUL, 1.0 / tempo)
+		# As «Рефлекс Палова» (§8б), multiplied with it.
+		AttackSpeed.lay(add, tempo)
 	var pneumo := MetaStore.steps(&"pneumo")
 	if pneumo > 0:
 		# §8ящ: the loop's strong strike, the solo blow - its pause and damage by

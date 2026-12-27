@@ -14,6 +14,7 @@ ArtToon
 Assemblies
 AssemblyHall
 AssemblyPicks
+AttackSpeed
 AttackTokens
 AudioBuses
 AudioDirector

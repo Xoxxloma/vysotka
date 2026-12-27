@@ -328,8 +328,7 @@ func _on_dashed() -> void:
 		if _nozzle_left <= 0.0:
 			var faster := 1.0 + maxf(tune(&"aug/nozzle/boost"), 0.0)
 			Tuning.add_modifier(NOZZLE_SOURCE, &"player/speed", Tuning.Op.MUL, faster)
-			Tuning.add_modifier(NOZZLE_SOURCE, &"fists/interval", Tuning.Op.MUL, 1.0 / faster)
-			Tuning.add_modifier(NOZZLE_SOURCE, &"fists/finisher_recovery", Tuning.Op.MUL, 1.0 / faster)
+			AttackSpeed.lay(func(key: StringName, op: Tuning.Op, value: float) -> void: Tuning.add_modifier(NOZZLE_SOURCE, key, op, value), faster)
 			Events.sfx.emit(&"nozzle_boost", Vector3.INF)
 		_nozzle_left = tune(&"aug/nozzle/sec")
 

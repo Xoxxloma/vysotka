@@ -24,7 +24,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"fists/combo_window": 0.6,
 	## Seconds from the start of the finisher to the next punch.
 	&"fists/finisher_recovery": 0.45,
-	## Seconds from the start of the finisher with no dash and no grab: the window in which the hero is hit.
+	## Seconds from the start of the finisher with no dash: the window in which the hero is hit. The Strike beside
+	## it comes out meanwhile (§8ящ.8).
 	&"fists/finisher_lock": 0.45,
 	&"fists/windup": 0.05,
 	&"fists/knockback": 3.0,
@@ -44,6 +45,10 @@ const TUNING: Dictionary[StringName, float] = {
 	## push this (0: its own `fists/finisher_knockback`).
 	&"fists/heavy_hand": 1.0,
 	&"fists/heavy_hand_push": 0.0,
+}
+const KNOB_TRAITS: Dictionary[StringName, StringName] = {
+	&"fists/interval": Knob.ATTACK_SPEED,
+	&"fists/finisher_recovery": Knob.ATTACK_SPEED,
 }
 const SERIES := 3
 ## §8яс.11: a floor of the code for the pause after the third punch, s, not a cap of the balance
@@ -75,7 +80,7 @@ var _dash_strike_left: float = 0.0
 var _dash_strike_direction: Vector3 = Vector3.FORWARD
 ## Seconds of the pause after the strike out of a dash.
 var _dash_strike_pause: float = 0.0
-## Seconds of the pause of the series left: no dash, no grab.
+## Seconds of the pause of the series left: no dash.
 var _finisher_lock_left: float = 0.0
 var _arc: MeshInstance3D
 var _arc_mesh: ImmediateMesh
@@ -142,7 +147,7 @@ func try_dash_strike() -> bool:
 	return true
 
 
-## Seconds left of the pause after the finisher: the hero may not dash or grab meanwhile.
+## Seconds left of the pause after the finisher: the hero may not dash meanwhile.
 ## The strike out of a dash starts none.
 func finisher_lock_left() -> float:
 	return _finisher_lock_left

@@ -20,7 +20,7 @@ const ROWS: Array[Dictionary] = [
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column; the first step's: the game's number at 1.5 ÷ 1.5 by
 ## the gain); KNOB_TRAITS: how the power grows each (a whole one - charges, blows - none, or WHOLE).
 ## «Синапс»: the dash's charges more: +1 / +2 / +2 (whole: not grown by the power), at 3 its recharge × this (−25 %);
-## «Рефлекс Палова»: fists/interval and fists/finisher_recovery divided by this: +30 / +55 / +75 %;
+## «Рефлекс Палова»: the attack's speed, the series' and the strong strike's (AttackSpeed), × this: +30 / +55 / +75 %;
 ## «Туполинский разгон»: the dash longer (+50 / +75 / +75 %), and (§8яс) it hits all on its way for this share of a
 ## fist's blow: 25 / 30 / 35 % in the game;
 ## «Хронослед» (dash_upgrades.gd): its hurt a second at the default power (10 / 15 / 20), its strip's seconds
@@ -111,7 +111,7 @@ func _numbers(id: StringName, at: Dictionary) -> Dictionary:
 
 
 ## Its cards' modifiers on the knobs (Upgrades.apply's `add`: key, op, value), read at the levels of `taken`: the
-## dash's, the fists' tempo, the dash's two's numbers, the crit's (Crit: «Глазомер», «Уклон»), «Выпад»'s switch
+## dash's, the attack's speed, the dash's two's numbers, the crit's (Crit: «Глазомер», «Уклон»), «Выпад»'s switch
 ## (StyleEffects).
 func apply(taken: Dictionary, add: Callable) -> void:
 	if holds(taken, &"synapse"):
@@ -120,9 +120,7 @@ func apply(taken: Dictionary, add: Callable) -> void:
 		if not is_equal_approx(cooldown, 1.0):
 			add.call(&"player/dash_cooldown", Tuning.Op.MUL, maxf(cooldown, 0.0))
 	if holds(taken, &"reflex"):
-		var tempo := maxf(Upgrades.powered(&"upgrade/reflex", taken), Upgrades.EPS)
-		add.call(&"fists/interval", Tuning.Op.MUL, 1.0 / tempo)
-		add.call(&"fists/finisher_recovery", Tuning.Op.MUL, 1.0 / tempo)
+		AttackSpeed.lay(add, Upgrades.powered(&"upgrade/reflex", taken))
 	if holds(taken, &"tupolin"):
 		add.call(&"player/dash_speed", Tuning.Op.MUL, Upgrades.powered(&"upgrade/tupolin", taken))
 		# §8яс.11: and it strikes those on its way (dash_upgrades.gd).

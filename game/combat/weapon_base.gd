@@ -80,12 +80,6 @@ func hand_scale() -> float:
 	return Tuning.f(&"fists/damage_scale", HAND_SCALE_DEFAULT)
 
 
-## Seconds this weapon still holds the hands after its own blow (the Fists' finisher): the weapon beside it
-## starts nothing meanwhile. None by default.
-func finisher_lock_left() -> float:
-	return 0.0
-
-
 ## True while the owner is in its dash: no attack comes out of the i-frames.
 func owner_is_dashing() -> bool:
 	return is_instance_valid(aimer) and aimer.is_dashing()
