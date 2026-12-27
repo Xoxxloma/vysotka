@@ -95,6 +95,8 @@ var _unpaused_at: int = -1
 var _ampoule_fresh: bool = true
 var _cooldown_left: float = 0.0
 var _cooldown_total: float = 0.0
+## The module of the run's last shot that was no misfire (ShotResult.same_again); NONE before the first.
+var _last_shot: StringName = ModuleDb.NONE
 ## Seconds till the next shot may go whatever is cut (`drum/shot_gap`): the recharge is never under it.
 var _gap_left: float = 0.0
 ## total, base, accumulated as last sent in Events.psychosis_changed.
@@ -145,6 +147,7 @@ func setup(rng: RandomNumberGenerator) -> void:
 	_cooldown_left = 0.0
 	_cooldown_total = 0.0
 	_gap_left = 0.0
+	_last_shot = ModuleDb.NONE
 	wheel.reset()
 	_started = true
 	_sent_psychosis = []
@@ -411,8 +414,12 @@ func _resolve_shot(result: ShotResult) -> void:
 	var outcome := result.outcome
 	if overclocked and outcome == Drum.OUT_MODULE:
 		add_psychosis(PsychosisLoop.tuned(&"psychosis/overclock_shot"))
+	if outcome == Drum.OUT_MODULE:
+		result.same_again = result.module == _last_shot
+		_last_shot = result.module
 	Events.drum_fired.emit(result)
-	Events.caption_requested.emit(shot_caption(result), outcome)
+	if not result.same_again:
+		Events.caption_requested.emit(shot_caption(result), outcome)
 	Events.drum_changed.emit()
 	_refresh_psychosis()
 	if outcome == Drum.OUT_MODULE:

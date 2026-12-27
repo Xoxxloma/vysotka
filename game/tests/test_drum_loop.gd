@@ -230,6 +230,29 @@ func test_the_fists_glow_by_what_the_strike_does() -> bool:
 	return true
 
 
+## Rules §8яд.5б: one chamber fired all the run says its name once - on the screen and beside him; another one than
+## last time says its own. A misfire says itself each time and between two shots of one chamber changes nothing.
+func test_a_chamber_s_name_only_as_another_fires() -> bool:
+	_stage()
+	await physics_frames(2)
+	var beside: Array[int] = []
+	var fired: Array[StringName] = [&"wave", &"wave", &"kinetic", &"wave", &"chain", &"wave"]
+	for id in fired:
+		# It alone in the drum: a passive among firing ones is passed by the wheel, alone it misfires.
+		_controller.drum.setup_chambers([id, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY] as Array[StringName])
+		_controller.advance(_controller.cooldown_left() + 0.01)
+		check(_controller.fire(), "control: %s fired" % id)
+		beside.append(HeroCaption.of(_player).said.size())
+	check_eq(_captions, ["Импульс Гарина", "ОСЕЧКА · «Кинетик»", ModuleDb.get_def(&"chain").title, "Импульс Гарина"] as Array[String],
+		"on the screen: the first shot, the misfire, each change")
+	check_eq(beside, [1, 1, 2, 2, 3, 4] as Array[int], "beside him the same: one more word at each, none at the same again")
+	_controller.setup(RandomNumberGenerator.new())
+	_captions.clear()
+	_controller.loop_shot()
+	check_eq(_captions.size(), 1, "a run begun anew: its first shot says its name")
+	return true
+
+
 ## §8яд: over the hero the next chamber's mark - its
 ## letters in its family's colour, dim recharging, bright charged; a refused press blinks it grey. A shot says
 ## its name beside him 0.6 s.

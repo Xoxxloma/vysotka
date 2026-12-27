@@ -16,6 +16,8 @@ var overclocked: bool = false
 var misfire_reason: String = ""
 ## The key that fired it (DrumController.VIA_F).
 var via: StringName = &""
+## A module's shot of the module that fired last time: its name is said on the screen and beside him no more.
+var same_again: bool = false
 ## A jammed shot's step (§8т.8): what the chamber passed held (Drum.HOLDS_*); &"" for a shot that fired.
 var content: StringName = &""
 

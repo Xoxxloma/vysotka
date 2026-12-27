@@ -281,7 +281,7 @@ func _on_refused(_reason: StringName) -> void:
 	_blink_left = BLINK_SEC
 
 
-## A shot's outcome beside him: the chamber's name as it fires, «ОСЕЧКА» on a misfire.
+## A shot's outcome beside him: the chamber's name as another one fires than last time, «ОСЕЧКА» on a misfire.
 func _on_drum_fired(result: ShotResult) -> void:
 	var hero := get_parent() as Node3D
 	if hero == null or not is_instance_valid(_controller) or not _controller.is_enabled():
@@ -293,7 +293,7 @@ func _on_drum_fired(result: ShotResult) -> void:
 	match result.outcome:
 		Drum.OUT_MODULE:
 			var def := ModuleDb.get_def(result.module)
-			if def != null:
+			if def != null and not result.same_again:
 				HeroCaption.say(hero, def.short if not def.short.is_empty() else def.title, NAME_SEC)
 		Drum.OUT_MISFIRE:
 			HeroCaption.say(hero, Strings.of(MISFIRE_TEXT), NAME_SEC)
