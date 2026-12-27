@@ -1,5 +1,5 @@
-## Tier 4's windows (docs/levels/tier4.md §1.0; engineering П4): each in the palace's frame with the night city in its
-## glass, none a lit white pane; no tall thing by a wall and no door stands before one.
+## Tier 4's windows (docs/levels/tier4.md §1.0): no tall thing by a wall and no door stands before one. (The night city
+## in their glass: test_window_city.)
 extends TestCase
 
 const TIER := 4
@@ -82,39 +82,4 @@ func test_the_pillar_hall_keeps_its_windows() -> bool:
 		for middles: Array in ClassicHall.windows_of(RoomTemplates.make(&"t4_pillar_hall_v2", false, AssemblyPicks.new(), room_seed)).values():
 			count += middles.size()
 		check(count >= 3, "seed %d: its windows: %d" % [room_seed, count])
-	return true
-
-
-## Every window as drawn: the night city's picture in its glass.
-func test_the_city_in_every_window() -> bool:
-	if not RoomLook.available():
-		check(not RoomLook.available(), "no art in this clone")
-		return true
-	var seen := 0
-	for id in _places():
-		for mirrored: bool in [false, true]:
-			var arena := Arena.new()
-			arena.layout = RoomTemplates.make(id, mirrored, AssemblyPicks.new(), 1)
-			var laid := 0
-			for middles: Array in ClassicHall.windows_of(arena.layout).values():
-				laid += middles.size()
-			if laid == 0:
-				arena.free()
-				continue
-			add_node(arena)
-			await physics_frames(1)
-			var drawn := 0
-			for node in arena.find_children("Window*", "Node3D", true, false):
-				for pane in node.find_children("*", "MeshInstance3D", false, false):
-					var quad := (pane as MeshInstance3D).mesh as QuadMesh
-					if quad == null:
-						continue
-					drawn += 1
-					var glass := quad.material as StandardMaterial3D
-					check(glass != null and glass.albedo_texture == ClassicHall.city(), "%s: the city in %s's glass" % [arena.layout.id, node.name])
-			check(drawn >= laid, "%s: its windows drawn: %d of %d" % [arena.layout.id, drawn, laid])
-			seen += drawn
-			arena.queue_free()
-			await physics_frames(1)
-	check(seen > 0, "control: windows seen: %d" % seen)
 	return true

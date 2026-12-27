@@ -1,39 +1,35 @@
-## A wall's windows (PlaceLook): frames, panes of the cold light of outside, a light inside each and its pool
-## on the floor; the classic hall's on its dado, the city in their glass. Its numbers are PlaceLook's.
+## A wall's windows (PlaceLook): frames, the night city in their glass, the cold light of outside inside each and its
+## pool on the floor; the classic hall's on its dado. Its numbers are PlaceLook's.
 extends RefCounted
 
+const NIGHT_CITY := preload("res://art/night_city.gd")
 
-## Windows in a wall: frames, panes of cold light, a light inside each.
+
+## Windows in a wall: frames, the city behind them, a light inside each.
 static func build(look: Node3D, item: Dictionary, layout: RoomLayout) -> int:
 	var wall := str(item.get("wall", "north"))
 	var half := layout.size * 0.5
 	var from := item.get("from", -half.x) as float
 	var to := item.get("to", half.x) as float
 	var count := maxi(1, item.get("count", 3) as int)
-	# A workshop's tall windows (docs/levels/tier2.md) - taller, from lower, their glass darker, the cold
-	# light behind it.
+	# A workshop's tall windows (docs/levels/tier2.md) - taller, from lower.
 	var tall := item.get("tall", false) as bool
 	var window_size := RoomKit.WINDOW_TALL if tall else PlaceLook.WINDOW_SIZE
 	var sill := PlaceLook.WINDOW_TALL_SILL if tall else PlaceLook.WINDOW_SILL
-	# Every window of a classic hall on the dado's rail, the city in its glass.
+	# Every window of a classic hall on the dado's rail.
 	var classic := ClassicPlan.on(layout)
 	if classic:
 		window_size = ClassicPlan.window_size(wall, layout)
 		sill = ClassicHall.window_sill(wall, layout)
-	var pane := StandardMaterial3D.new()
-	pane.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	pane.albedo_color = PlaceLook.COLOR_PANE_DARK if tall else PlaceLook.COLOR_PANE
 	var frame_material := StandardMaterial3D.new()
 	frame_material.albedo_color = PlaceLook.COLOR_WINDOW_FRAME
 	var placed := 0
 	for i in count:
 		var t := from + (to - from) * (float(i) + 0.5) / count
 		var holder := _holder(look, wall, half, t)
-		var glass_material: Material = pane
-		if classic:
-			var length := layout.size.x if wall == "north" else layout.size.y
-			glass_material = ClassicHall.glass((t + length * 0.5) / length, window_size)
-		_glass(holder, glass_material, window_size, sill)
+		var pane := NIGHT_CITY.pane(window_size, holder.position.dot(holder.basis.x))
+		pane.position = Vector3(0.0, sill + window_size.y * 0.5, ClassicHall.WINDOW_GLASS_OUT)
+		holder.add_child(pane)
 		_frame(holder, window_size, sill, frame_material, ClassicHall.window_bars(window_size, sill) if classic else [])
 		_lights(holder, window_size, sill)
 		placed += 1
@@ -60,17 +56,6 @@ static func _holder(look: Node3D, wall: String, half: Vector2, t: float) -> Node
 	holder.rotation.y = atan2(inward.x, inward.z)
 	look.add_child(holder)
 	return holder
-
-
-static func _glass(holder: Node3D, material: Material, window_size: Vector2, sill: float) -> void:
-	var glass := QuadMesh.new()
-	glass.size = window_size
-	glass.material = material
-	var mesh := MeshInstance3D.new()
-	mesh.mesh = glass
-	mesh.position = Vector3(0.0, sill + window_size.y * 0.5, ClassicHall.WINDOW_GLASS_OUT)
-	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	holder.add_child(mesh)
 
 
 ## The frame's bars and `more` (the classic hall's, each [size, place, material]).

@@ -1,5 +1,5 @@
 ## The classic order of tier 2-4's places (§8ял.9), Godot geometry: marble columns (column), walls over a dark
-## dado with pilasters, frieze and cornice (dress_walls), windows on the night city (city: no red, no teal).
+## dado with pilasters, frieze and cornice (dress_walls), windows on the night city (NIGHT_CITY).
 ## HALLS get all of it with a double far wall, TRIMMED rooms no double wall; the ducts keep tier 1's look.
 class_name ClassicHall
 extends RefCounted
@@ -37,19 +37,13 @@ const WALL_TOP := 3.0
 const PILASTER_WIDE := 0.46
 const PILASTER_OUT := 0.07
 const WINDOW_SILL := DADO_HIGH + RAIL_HIGH + 0.02
-const CITY_SIZE := Vector2i(2048, 1024)
-## Colours: no signal (red, teal) - the marble white-grey, the plaster warm grey, the dado dark green-grey
-## stone, the city's lights amber.
+## The city in the windows.
+const NIGHT_CITY := preload("res://art/night_city.gd")
+## Colours: no signal (red, teal) - the marble white-grey, the plaster warm grey, the dado dark green-grey stone.
 const COLOR_MARBLE := Color(0.84, 0.83, 0.8)
 const COLOR_VEIN := Color(0.52, 0.52, 0.53)
 const COLOR_PLASTER := Color(0.64, 0.62, 0.58)
 const COLOR_DADO := Color(0.16, 0.19, 0.18)
-const COLOR_SKY_TOP := Color(0.09, 0.11, 0.19)
-const COLOR_SKY_LOW := Color(0.42, 0.34, 0.27)
-const COLOR_HOUSE_FAR := Color(0.16, 0.16, 0.19)
-const COLOR_HOUSE_NEAR := Color(0.07, 0.07, 0.085)
-const COLOR_TOWER := Color(0.2, 0.2, 0.23)
-const COLOR_LIT := Color(1.0, 0.7, 0.38)
 const COLOR_FRAME := Color(0.2, 0.21, 0.23)
 ## A window's glass this far out of its holder (the holder 0.02 m off the wall): in front of the wainscot's
 ## face (PlaceLook's WAINSCOT_OFF + WAINSCOT_THICK / 2, 0.03 m off the wall) and inside its frame's bars. Closer, the
@@ -60,7 +54,6 @@ static var _marble: StandardMaterial3D
 static var _plaster: StandardMaterial3D
 static var _dado: StandardMaterial3D
 static var _frame: StandardMaterial3D
-static var _city: ImageTexture
 ## The turned parts made once a column's radius (the halls' columns alike).
 static var _turned_made: Dictionary = {}
 
@@ -303,6 +296,8 @@ const UPPER_OVER_DOOR := 0.5
 const UPPER_SILL := ClassicPlan.DOOR_TOP + UPPER_OVER_DOOR + SILL_BAR
 const UPPER_UNDER_FRIEZE := 0.1
 const UPPER_WINDOW := Vector2(1.5, NORTH_HIGH - (WALL_TOP - FRIEZE_FROM) - UPPER_UNDER_FRIEZE - ClassicPlan.LINTEL_HIGH - UPPER_SILL)
+## The upper row's city is moved on along the wall (m): another piece than in the low window under it.
+const UPPER_ALONG := 1.5
 const ENGAGED_RADIUS := 0.3
 const ENGAGED_OUT := 0.06
 
@@ -443,21 +438,16 @@ static func upper_windows(layout: RoomLayout) -> Array[float]:
 
 
 ## An upper window of the double far wall `at` along it - the city
-## in its glass (its share of the wall), its frame and the classic bars; no
+## in its glass, its frame and the classic bars; no
 ## light of its own (the low windows light the floor).
 static func _upper_window(holder: Node3D, layout: RoomLayout, at: float) -> int:
 	var window := Node3D.new()
 	window.name = "WindowUpper%d" % holder.get_child_count()
 	window.position = Vector3(at, 0.0, -layout.size.y * 0.5 + 0.02)
 	holder.add_child(window)
-	var quad := QuadMesh.new()
-	quad.size = UPPER_WINDOW
-	quad.material = glass((at + layout.size.x * 0.5) / layout.size.x, UPPER_WINDOW)
-	var pane := MeshInstance3D.new()
-	pane.mesh = quad
+	var pane := NIGHT_CITY.pane(UPPER_WINDOW, at + UPPER_ALONG)
 	var middle := UPPER_SILL + UPPER_WINDOW.y * 0.5
 	pane.position = Vector3(0.0, middle, WINDOW_GLASS_OUT)
-	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	window.add_child(pane)
 	var frame: Array = [[Vector3(0.08, UPPER_WINDOW.y, 0.06), Vector3(-UPPER_WINDOW.x * 0.5, middle, 0.03), frame_paint()],
 			[Vector3(0.08, UPPER_WINDOW.y, 0.06), Vector3(UPPER_WINDOW.x * 0.5, middle, 0.03), frame_paint()],
@@ -634,68 +624,7 @@ static func _engaged(holder: Node3D, at: Vector2, inward: Vector2, frieze_from: 
 	column.add_child(_box("Abacus", Vector3(abacus, 0.1, abacus), frieze_from - 0.05))
 	return 1
 
-# --- the windows' city -------------------------------------------------------
-
-## The night city behind the windows (made once): the sky dark blue-grey to a
-## warm haze low, far blocks of houses, the high-rise with its spire in the
-## middle, near blocks; their windows lit amber here and there.
-static func city() -> ImageTexture:
-	if _city != null:
-		return _city
-	var size := CITY_SIZE
-	var image := Image.create(size.x, size.y, false, Image.FORMAT_RGB8)
-	var horizon := int(size.y * 0.85)
-	for y in size.y:
-		var t := clampf(float(y) / horizon, 0.0, 1.0)
-		image.fill_rect(Rect2i(0, y, size.x, 1), COLOR_SKY_TOP.lerp(COLOR_SKY_LOW, pow(t, 2.6)))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = SEED
-	# (Heights drawn for a 512 high picture: as tall a share of this one.)
-	var tall := size.y / 512.0
-	# The far blocks.
-	var x := 0
-	while x < size.x:
-		var wide := rng.randi_range(40, 110)
-		var high := int(rng.randi_range(70, 190) * tall)
-		_house(image, rng, Rect2i(x, size.y - high, wide, high), COLOR_HOUSE_FAR, 0.25)
-		x += wide + rng.randi_range(0, 12)
-	# The high-rise in the middle: its stepped mass, its tower, its spire.
-	var mid := size.x / 2
-	for step: Array in [[300, 170], [210, 250], [130, 330], [84, 380], [48, 404]]:
-		var w: int = step[0]
-		var h := int(step[1] * tall)
-		_house(image, rng, Rect2i(mid - w / 2, size.y - h, w, h), COLOR_TOWER, 0.35)
-	var spire_from := int(404 * tall)
-	var spire := int(70 * tall)
-	for y in spire:
-		var w := maxi(int(lerpf(9.0, 1.0, float(y) / spire)), 1)
-		image.fill_rect(Rect2i(mid - w, size.y - spire_from - y, w * 2 + 1, 1), COLOR_TOWER.lightened(0.1))
-	image.fill_rect(Rect2i(mid - 2, size.y - spire_from - spire - 5, 5, 5), COLOR_LIT)
-	# The near blocks, lower and darker, round the tower's foot.
-	x = 0
-	while x < size.x:
-		var wide := rng.randi_range(70, 160)
-		var high := int(rng.randi_range(40, 100) * tall)
-		if absi(x + wide / 2 - mid) > 120:
-			_house(image, rng, Rect2i(x, size.y - high, wide, high), COLOR_HOUSE_NEAR, 0.2)
-		x += wide + rng.randi_range(4, 30)
-	image.generate_mipmaps()
-	_city = ImageTexture.create_from_image(image)
-	return _city
-
-
-static func _house(image: Image, rng: RandomNumberGenerator, rect: Rect2i, colour: Color, lit: float) -> void:
-	rect = rect.intersection(Rect2i(Vector2i.ZERO, image.get_size()))
-	image.fill_rect(rect, colour)
-	var y := rect.position.y + 6
-	while y < rect.end.y - 4:
-		var x := rect.position.x + 4
-		while x < rect.end.x - 4:
-			if rng.randf() < lit:
-				image.fill_rect(Rect2i(x, y, 3, 4), COLOR_LIT * rng.randf_range(0.45, 1.0))
-			x += 8
-		y += 10
-
+# --- the windows' frame -----------------------------------------------------
 
 ## A classic window's more bars over the plain frame's (PlaceLook._windows: [size,
 ## at, material]): a second upright, two crossbars, a stone sill out of the wall
@@ -710,17 +639,3 @@ static func window_bars(size: Vector2, sill: float) -> Array:
 	bars.append([Vector3(size.x + 0.3, SILL_BAR, 0.12), Vector3(0.0, sill - SILL_BAR * 0.5, 0.06), marble()])
 	bars.append([Vector3(size.x + ClassicPlan.WINDOW_TRIM * 2.0, ClassicPlan.LINTEL_HIGH, 0.1), Vector3(0.0, sill + size.y + ClassicPlan.LINTEL_HIGH * 0.5, 0.05), marble()])
 	return bars
-
-
-## The glass of a window of `size` `at` along its wall (its share of the wall
-## from its start, 0..1): the city's picture round that share, at its own
-## aspect (the picture's whole height).
-static func glass(share: float, size: Vector2) -> StandardMaterial3D:
-	var pane := StandardMaterial3D.new()
-	pane.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	pane.albedo_texture = city()
-	var span := clampf(size.x / size.y * float(CITY_SIZE.y) / float(CITY_SIZE.x), 0.05, 1.0)
-	var start := clampf(share - span * 0.5, 0.0, 1.0 - span)
-	pane.uv1_scale = Vector3(span, 1.0, 1.0)
-	pane.uv1_offset = Vector3(start, 0.0, 0.0)
-	return pane

@@ -3,6 +3,8 @@
 ## plaster, frieze, cornice and windows, no double wall; tier 2's doors the workshops', tier 1's iron leaves kept.
 extends TestCase
 
+const NIGHT_CITY := preload("res://art/night_city.gd")
+
 
 func _arena(id: StringName, mirrored: bool) -> Arena:
 	var before := RoomLook.enabled
@@ -32,7 +34,7 @@ func _classic_walls(arena: Arena, label: String, window: Vector2) -> int:
 			# The double far wall's upper row its own size.
 			var size := ClassicHall.UPPER_WINDOW if String(mesh.get_parent().name).begins_with("WindowUpper") else window
 			check((mesh.mesh as QuadMesh).size == size, "%s: its window %s" % [label, size])
-			check(((mesh.mesh as QuadMesh).material as StandardMaterial3D).albedo_texture == ClassicHall.city(), "%s: the city in its glass" % label)
+			check(((mesh.mesh as QuadMesh).material as StandardMaterial3D).albedo_texture == NIGHT_CITY.city(), "%s: the city in its glass" % label)
 	return windows
 
 
@@ -193,7 +195,7 @@ func test_tier_2_doors_the_workshops() -> bool:
 
 
 func test_the_city_has_no_signal_colour() -> bool:
-	var image := ClassicHall.city().get_image()
+	var image := NIGHT_CITY.city().get_image()
 	var red := 0
 	var teal := 0
 	var lit := 0

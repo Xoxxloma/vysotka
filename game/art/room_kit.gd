@@ -45,7 +45,7 @@ const DECALS: Dictionary[String, String] = {
 	"t3_zone": "t3_zone_decal.png", "t3_tray": "t3_tray_decal.png", "t3_tracks": "t3_tracks_decal.png",
 	"t3_stamps": "t3_stamps_decal.png", "t3_forms": "t3_forms_decal.png", "t3_coolant": "t3_coolant_decal.png",
 }
-## The workshops' tall windows - their size, sill and darker glass.
+## The workshops' tall windows - their size.
 const WINDOW_TALL := Vector2(1.3, 2.2)
 ## A way in's leaf by its kind (EntryPoint; DoorLook draws a neighbour's way on as its way in) and its frame.
 const ENTRY_MODELS: Dictionary[StringName, String] = {RoomLayout.ENTRY_DOOR: "door_iron_worn", RoomLayout.ENTRY_FRONT: "door_iron_wrecked"}

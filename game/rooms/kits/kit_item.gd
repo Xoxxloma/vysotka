@@ -82,6 +82,9 @@ var _spun: Node3D
 ## through, GLASS_ALPHA of it, glossy.
 @export var glass: bool = false
 const GLASS_ALPHA := 0.3
+## A window's pane on the street: the night city in it (NIGHT_CITY), `size` x by y, at its front.
+@export var city: bool = false
+const NIGHT_CITY := preload("res://art/night_city.gd")
 ## A small light of its colour at its middle; 0 none.
 @export var light_energy: float = 0.0
 ## How far its light reaches (rules §8г.19, art bible §2.7: a screen's amber
@@ -171,6 +174,10 @@ func dress(rng: RandomNumberGenerator, swapped: bool = false) -> bool:
 
 func _solid(name_now: String) -> Node3D:
 	var scene := PropModels.scene_of(name_now)
+	if scene == null and city:
+		var pane := NIGHT_CITY.pane(Vector2(size.x, size.y), position.x)
+		pane.position = Vector3(0.0, size.y * 0.5, size.z * 0.5)
+		return pane
 	if scene == null:
 		return _box(size)
 	var box := PropModels.bounds_of(name_now)

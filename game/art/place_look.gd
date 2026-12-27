@@ -22,13 +22,12 @@ const PATCH_TURN := 14.0
 ## laid as cells of PATCH_CELL m, those over the hole (grown by HOLE_MARGIN) left out.
 const PATCH_CELL := 0.25
 const WALL_THING_FROM := 1.0
-## The windows: panes of the cold light of outside, frames, each its light.
+## The windows: the cold light of outside each lets in, frames; the city in their glass is PLACE_WINDOWS'.
 const COLOR_PANE := Color(0.62, 0.7, 0.82)
 const COLOR_WINDOW_FRAME := Color(0.22, 0.23, 0.26)
 const WINDOW_SIZE := Vector2(1.6, 1.5)
 const WINDOW_SILL := 1.0
 const WINDOW_TALL_SILL := 0.55
-const COLOR_PANE_DARK := Color(0.34, 0.4, 0.5)
 const WINDOW_ENERGY := 1.3
 const WINDOW_REACH := 7.0
 ## The railing: a piece every RAIL_STEP, some missing, every one bent.

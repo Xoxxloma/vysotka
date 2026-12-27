@@ -118,6 +118,7 @@ art/pit_edge.gd | world
 art/place_look.gd | world
 art/place_floor.gd | world
 art/place_windows.gd | world
+art/night_city.gd | world
 art/workshop_finish.gd | world
 art/duct_ribs.gd | world
 art/plan_screen.gd | world

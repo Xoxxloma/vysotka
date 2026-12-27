@@ -392,7 +392,7 @@ gd-warning | game/art/brute_leap_clip.gd | 12 | game-developer-3 | step 5
 gd-warning | game/art/brute_look.gd | 5 | game-developer-3 | step 1
 gd-warning | game/art/capital_pit.gd | 4 | game-developer-3 | step 4
 gd-warning | game/art/character_visual.gd | 8 | game-developer-3 | step 5
-gd-warning | game/art/classic_hall.gd | 25 | game-developer-3 | step 4
+gd-warning | game/art/classic_hall.gd | 20 | game-developer-3 | step 4
 gd-warning | game/art/collapse_fence.gd | 3 | game-developer-3 | step 4
 gd-warning | game/art/creep_look.gd | 1 | game-developer-3 | step 1
 gd-warning | game/art/dash_blast_look.gd | 3 | game-developer-3 | step 1
@@ -434,7 +434,7 @@ gd-warning | game/art/off_shift_look.gd | 6 | game-developer-3 | step 1
 gd-warning | game/art/overlays.gd | 17 | game-developer-3 | step 4
 gd-warning | game/art/palace_look.gd | 1 | game-developer-3 | step 4
 gd-warning | game/art/pianist_look.gd | 2 | game-developer-3 | step 1
-gd-warning | game/art/place_look.gd | 38 | game-developer-3 | step 4
+gd-warning | game/art/place_look.gd | 35 | game-developer-3 | step 4
 gd-warning | game/art/plan_screen.gd | 10 | game-developer-3 | step 4
 gd-warning | game/art/poster_look.gd | 28 | game-developer-3 | step 4
 gd-warning | game/art/prop_light.gd | 1 | game-developer-3 | step 5
