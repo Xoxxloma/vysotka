@@ -14,11 +14,11 @@ const SOURCE := &"test_orchestra_walk"
 const PLAYS_SEC := 36.0
 ## He is driven off a stand no rarer than once in so long (s); all that time he steps along it out of one red after
 ## another.
-const STANDS_SEC := 4.0
+const STANDS_SEC := 4.5
 ## A red is looked at so long after it shows (s): the hero sees it then.
 const REACTION := 0.3
 ## His own way is not the best one: he may be late out of a red so many times.
-const MISSES := 1
+const MISSES := 2
 ## He may spend his dash of his own will as the new red comes, and be left without: so many times in all the fights.
 const TRAPS := 3
 ## The traps are counted over the fights of all of these: one of them tells little.

@@ -111,6 +111,31 @@ func test_a_condition_with_no_lines_yet_leaves_the_common_ones() -> bool:
 	return true
 
 
+## Killed by the Conductor again and again: each of the three still says a line of his, shown in words, and none of them
+## tells of the duel that is no more (his glowing sticks, his wave, a blow a pair of hands).
+func test_after_the_conductor_nobody_tells_of_the_old_duel() -> bool:
+	Dialogues.reload()
+	ShelterTalks.seed_with(3)
+	var old: Array[StringName] = []
+	for number: int in [2, 3]:
+		for part: String in ["A", "B"]:
+			for who: String in ["TEACHER", "ENGINEER"]:
+				old.append(StringName("TALK_%s_IN_DEATH_CONDUCTOR_%d%s" % [who, number, part]))
+	MetaStore.reset_talks()
+	var said_of_him := 0
+	for _death in 12:
+		ShelterTalks.pose(&"death_conductor")
+		var said := ShelterTalks.entry()
+		check(not said.is_empty(), "never silence")
+		for line in said:
+			var key: StringName = line["text"]
+			check(not old.has(key), "the old duel: %s" % key)
+			check(Strings.of(key) != String(key), "words, not a key: %s" % key)
+			said_of_him += int(line["cond"] == &"death_conductor")
+	check(said_of_him > 0, "control: they do speak of him")
+	return true
+
+
 func test_each_condition_s_line_wins_by_the_order() -> bool:
 	Dialogues.use_data(DATA)
 	ShelterTalks.seed_with(7)

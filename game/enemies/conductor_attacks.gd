@@ -141,10 +141,11 @@ var _floor: FLOOR_LOOK
 var _rng: RandomNumberGenerator
 var _plays: Dictionary[StringName, Callable] = {}
 var _later: Array[Later] = []
-## The chord's red keys now, a bit a key, and all the sets it may take; the part the last lines or fan went over.
+## The chord's red keys now, a bit a key, and all the sets it may take; the part the last lines went over and the one
+## the last fan did, by the attack: on the second stage the two are played at once.
 var _chord: int = 0
 var _chords: Array[int] = _all_chords()
-var _part: int = 0
+var _parts: Dictionary[StringName, int] = {}
 ## The middles of the last scatter's circles.
 var _scattered: Array[Vector3] = []
 
@@ -289,8 +290,6 @@ func _warn_group(attack: StringName) -> void:
 
 
 func _on_landed(blow: BLOWS.Blow) -> void:
-	if blow.strikes < 0:
-		return
 	_floor.flash(blow.edge)
 	if blow.sound != &"" and sections.has(blow.group):
 		sections[blow.group].strike(LOOK_WORDS[blow.tag])
@@ -386,10 +385,9 @@ func _middle_of(strip: BlowArea) -> Vector3:
 	return strip.centre + strip.way * strip.outer * 0.5
 
 
-## The part of two an attack goes over: `mine` - where the hero stands, or the one the last left.
-func _next_part(how: StringName, mine: int) -> int:
-	_part = 1 - _part if how == PHRASES.OTHER else mine
-	return _part
+## The part of two `attack` goes over: `mine` - where the hero stands, or the one its own last left.
+func _next_part(attack: StringName, how: StringName, mine: int) -> int:
+	return 1 - _parts[attack] if how == PHRASES.OTHER and _parts.has(attack) else mine
 
 
 # --- the kettledrums: circles under him and all over the stage, its quarters ----------------------
@@ -492,13 +490,14 @@ func strip_area(index: int) -> BlowArea:
 
 func _play_lines(how: StringName) -> int:
 	var mine := clampi(floori((_hero().z - _steps.stage.position.y) / _strip_deep()), 0, STRIPS - 1)
-	var part := _next_part(how, mine % 2)
+	var part := _next_part(PHRASES.LINES, how, mine % 2)
 	var areas: Array[BlowArea] = []
 	for index in STRIPS:
 		if index % 2 == part:
 			areas.append(strip_area(index))
 	if not _lay_all(PHRASES.LINES, areas):
 		return 0
+	_parts[PHRASES.LINES] = part
 	_cue(PHRASES.LINES, _hero())
 	return PHRASES.WARN[PHRASES.LINES]
 
@@ -574,8 +573,11 @@ func _play_lanes(attack: StringName, takes: Callable) -> int:
 
 
 func _play_fan(how: StringName) -> int:
-	var part := _next_part(how, _lane_at(_hero()) % 2)
-	return _play_lanes(PHRASES.FAN, func(index: int) -> bool: return index % 2 == part)
+	var part := _next_part(PHRASES.FAN, how, _lane_at(_hero()) % 2)
+	var beats := _play_lanes(PHRASES.FAN, func(index: int) -> bool: return index % 2 == part)
+	if beats > 0:
+		_parts[PHRASES.FAN] = part
+	return beats
 
 
 ## Every lane but one beside the hero's.

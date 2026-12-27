@@ -18,8 +18,6 @@ const TUNING: Dictionary[StringName, float] = {
 
 ## `blow` struck (hit or not); a rolling one - set off.
 signal landed(blow: Blow)
-## Its warning cut short: it strikes nobody.
-signal called_off(blow: Blow)
 
 
 ## Several blows that strike the hero once between them.
@@ -164,18 +162,13 @@ func _draw(blow: Blow, share: float) -> void:
 
 func cancel() -> void:
 	for blow in under_way():
-		_call_off(blow)
+		_drop(blow)
 
 
 func cancel_of(group: StringName) -> void:
 	for blow in under_way():
 		if blow.group == group:
-			_call_off(blow)
-
-
-func _call_off(blow: Blow) -> void:
-	_drop(blow)
-	called_off.emit(blow)
+			_drop(blow)
 
 
 func _drop(blow: Blow) -> void:

@@ -7,6 +7,7 @@ extends TestCase
 const STAGE := preload("res://tests/stubs/conductor_stage.gd")
 const GRID := preload("res://tests/stubs/stage_grid.gd")
 const PHRASES := preload("res://enemies/conductor_phrases.gd")
+const BLOWS := preload("res://enemies/conductor_blows.gd")
 const CLOCK := preload("res://enemies/conductor_clock.gd")
 ## He sees the red and goes so long after it (s).
 const REACTION := 0.3
@@ -190,6 +191,31 @@ func test_his_own() -> bool:
 	_check_all([PHRASES.SWEEP], _grid.spots(EVERY), _here, QUICK, true)
 	check(_stuck([PHRASES.SWEEP], Vector3(0.0, 0.0, 8.4), _here(Vector3(0.0, 0.0, 8.4)), 1.0, false) != "", "by the footlights a sweep is not walked out of")
 	return _told()
+
+
+## The strings and the brass at once: each goes over the part its own last one left, whatever the other has played since.
+func test_lines_and_fan_each_take_the_other_part() -> bool:
+	await _lay()
+	for at: Vector3 in [Vector3(4.0, 0.0, 5.0), Vector3(4.0, 0.0, 3.0), Vector3(-4.0, 0.0, 6.0), Vector3(1.0, 0.0, 5.0)]:
+		_stage.hero.global_position = at
+		var last: Dictionary[StringName, Array] = {
+			PHRASES.LINES: _red_of(PHRASES.LINES, PHRASES.HERO), PHRASES.FAN: _red_of(PHRASES.FAN, PHRASES.HERO),
+		}
+		for step in 3:
+			for attack: StringName in last:
+				var red := _red_of(attack, PHRASES.OTHER)
+				check(not red.is_empty(), "control: %s is laid" % attack)
+				check(red != last[attack], "%s, step %d, the hero at %s: the same places again" % [attack, step, at])
+				last[attack] = red
+	return true
+
+
+## Where `attack` strikes: each blow's middle and way.
+func _red_of(attack: StringName, how: StringName) -> Array:
+	_stage.him.orchestra.begin(attack, how)
+	var out := _stage.him.blows.under_way().map(func(blow: BLOWS.Blow) -> Array: return [blow.area.centre, blow.area.way])
+	_stage.him.orchestra.drop()
+	return out
 
 
 ## Behind a stand, by the wall, there is no pocket: every attack gets there, and there is a way out of each, a dash

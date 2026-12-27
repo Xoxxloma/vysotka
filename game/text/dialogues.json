@@ -236,22 +236,6 @@
 				]
 			},
 			{
-				"id": "death_conductor_2",
-				"cond": "death_conductor",
-				"lines": [
-					"TALK_TEACHER_IN_DEATH_CONDUCTOR_2A",
-					"TALK_TEACHER_IN_DEATH_CONDUCTOR_2B"
-				]
-			},
-			{
-				"id": "death_conductor_3",
-				"cond": "death_conductor",
-				"lines": [
-					"TALK_TEACHER_IN_DEATH_CONDUCTOR_3A",
-					"TALK_TEACHER_IN_DEATH_CONDUCTOR_3B"
-				]
-			},
-			{
 				"id": "reach_t3_1",
 				"cond": "reach_t3",
 				"lines": [
@@ -999,22 +983,6 @@
 				"lines": [
 					"TALK_ENGINEER_IN_DEATH_CONDUCTOR_1A",
 					"TALK_ENGINEER_IN_DEATH_CONDUCTOR_1B"
-				]
-			},
-			{
-				"id": "death_conductor_2",
-				"cond": "death_conductor",
-				"lines": [
-					"TALK_ENGINEER_IN_DEATH_CONDUCTOR_2A",
-					"TALK_ENGINEER_IN_DEATH_CONDUCTOR_2B"
-				]
-			},
-			{
-				"id": "death_conductor_3",
-				"cond": "death_conductor",
-				"lines": [
-					"TALK_ENGINEER_IN_DEATH_CONDUCTOR_3A",
-					"TALK_ENGINEER_IN_DEATH_CONDUCTOR_3B"
 				]
 			},
 			{
