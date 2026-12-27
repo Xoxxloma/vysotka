@@ -165,7 +165,7 @@ func test_a_body_flown_into_another_hits_both() -> bool:
 	return true
 
 
-## Under 6 m/s nothing; two pushed together along the same way (a finisher's arc) do not
+## Under 6 m/s nothing; two pushed together along the same way (one blow's arc) do not
 ## hit each other; flown into one of a wall - the flier is spent on the body.
 func test_too_slow_or_together_no_bump() -> bool:
 	_begin()

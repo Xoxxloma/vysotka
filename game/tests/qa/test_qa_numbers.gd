@@ -74,9 +74,9 @@ func test_every_knob_of_the_rules_starts_at_its_number() -> bool:
 		check(not Tuning.has_key(key), "§8яу.1, 7, 14-16: `%s` is gone" % key)
 	# Section 1.2 states the dash as 3.5 m in 0.2 s (8g.13): the knobs must agree.
 	check_near(RULES[&"player/dash_speed"] * RULES[&"player/dash_duration"], 3.5, "§1.2 dash_speed x dash_duration is 3.5 m", 0.05)
-	# Section 2.2: the finisher sends a creep about 2.4 m (12 m/s against friction 30).
-	var slide: float = pow(RULES[&"fists/finisher_knockback"], 2.0) / (2.0 * RULES[&"enemy/knockback_friction"])
-	check_near(slide, 2.4, "§2.2 the finisher knockback is about 2.4 m", 0.05)
+	# Section 1.6: the strike out of a dash sends a creep about 2.4 m (12 m/s against friction 30).
+	var slide: float = pow(RULES[&"player/dash_strike_knockback"], 2.0) / (2.0 * RULES[&"enemy/knockback_friction"])
+	check_near(slide, 2.4, "§1.6 the strike out of a dash knocks back about 2.4 m", 0.05)
 	await finish()
 	return true
 

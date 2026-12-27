@@ -1,5 +1,5 @@
 ## Acceptance, rules §8c.1-2, §8c.4 with §8ящ: the strong strike on RMB - a 0.25 s windup the hero stands through,
-## a pushing blow breaks it; arc 110 deg, 2.4 m to the body, everyone in it; the solo blow 30 and 17 m/s, 1 s to the
+## a pushing blow breaks it; arc 110 deg, 2.4 m to the body, everyone in it; the solo blow 30 and 17 m/s, 0.8 s to the
 ## next; «Разгон» cuts the finisher's pause; the boss door's sign. PENDING until `strike/windup`.
 extends "res://tests/qa/qa_base.gd"
 
@@ -14,7 +14,7 @@ const FRICTION := 30.0
 const WINDUP := 0.25
 const DAMAGE := 30.0
 const KNOCKBACK := 17.0
-const COOLDOWN := 1.0
+const COOLDOWN := 0.8
 ## The strike on the game's drum, the loop, no psychosis's bonus, exact numbers.
 const STRIKE := {&"creep/damage": 0.0, &"env/count_max": 0.0}
 
@@ -250,8 +250,8 @@ func test_the_arc_is_110_deg_2_4_m_to_the_body_and_takes_everyone_in_it() -> boo
 	return true
 
 
-## 1, §8ящ: the solo blow - 30 and 17 m/s (about 4.8 m of slide); the brute 8.5 m/s (x0.5), his finisher still
-## 3 m/s; «Гидравлика» 17 x √1.4 (the catalog's ур. 1).
+## 1, §8ящ: the solo blow - 30 and 17 m/s (about 4.8 m of slide); the brute 8.5 m/s (x0.5), his finisher
+## 0.75 m/s (x0.25); «Гидравлика» 17 x √1.4 (the catalog's ур. 1).
 func test_the_strike_deals_30_pushes_17_mps_the_brute_8_5() -> bool:
 	await _setup(10106, {&"creep/hp": 500.0})
 	var creep := await _enemy(&"creep", _ahead(1.5, 0.0))
@@ -273,7 +273,7 @@ func test_the_strike_deals_30_pushes_17_mps_the_brute_8_5() -> bool:
 	var brute_speed := await _launch_speed(brute)
 	check_near(brute_speed, KNOCKBACK * 0.5 - 0.25, "§8c.1 the brute is pushed x0.5: 8.5 m/s (%.1f)" % brute_speed, 0.6)
 	await game_seconds(COOLDOWN + 0.3)
-	# His finisher: x0.25 as before (12 -> 3 m/s, 0.15 m).
+	# His finisher: x0.25 (3 -> 0.75 m/s, 0.01 m).
 	brute.global_position = _ahead(1.7, 0.0)
 	brute.clear_knockback()
 	place_player(HERO)
@@ -284,7 +284,7 @@ func test_the_strike_deals_30_pushes_17_mps_the_brute_8_5() -> bool:
 	var before := brute.global_position
 	await tap(&"punch")
 	await game_seconds(0.5)
-	check_near(flat_distance(brute.global_position, before), 0.15, "§2.14/§8c.1 the finisher still pushes the brute 3 m/s (0.15 m)", 0.06)
+	check_near(flat_distance(brute.global_position, before), 0.01, "§2.14/§8c.1 the finisher pushes the brute 0.75 m/s (0.01 m)", 0.03)
 	await finish()
 	# «Гидравлика» (the catalog's ур. 1 at power 1: «отброшенный враг летит в 1,4 раза дальше»; the way goes as the
 	# speed's square): 17 x √1.4 ≈ 20.1 m/s.
@@ -327,8 +327,8 @@ func test_the_next_strike_waits_1_s() -> bool:
 			began = clock.now
 	check(began >= 0.0, "control: a second strike began")
 	if began >= 0.0:
-		check(began - blow >= COOLDOWN - TICK, "§8ящ no strike sooner than 1 s after the blow (%.3f)" % (began - blow))
-		check(began - blow <= COOLDOWN + 3.0 * TICK, "§8ящ the strike is ready at 1 s (%.3f)" % (began - blow))
+		check(began - blow >= COOLDOWN - TICK, "§8ящ no strike sooner than 0.8 s after the blow (%.3f)" % (began - blow))
+		check(began - blow <= COOLDOWN + 3.0 * TICK, "§8ящ the strike is ready at 0.8 s (%.3f)" % (began - blow))
 	await finish()
 	return true
 

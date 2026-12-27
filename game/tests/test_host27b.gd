@@ -192,6 +192,32 @@ func test_a_knock_breaks_its_shot() -> bool:
 	return true
 
 
+## Its series and its ram on the hero: the finisher and the ram throw him 12 m/s, whatever his own third punch does.
+func test_its_finisher_and_its_ram_throw_the_hero() -> bool:
+	var copy := _copy([], 1.8)
+	copy.drum = null
+	var pushes: Array[float] = []
+	_player.health.damaged.connect(func(hit: HitInfo) -> void: pushes.append(hit.knockback))
+	for i in 240:
+		if copy.series_done > 0:
+			break
+		_player.global_position = Vector3.ZERO
+		await physics_frames(1)
+	check_eq(pushes.size(), HostCopy.BLOWS, "control: its series landed: %s" % [pushes])
+	if pushes.size() == HostCopy.BLOWS:
+		check(pushes[0] < Strike.TUNING[&"strike/break_push"], "its first blow only nudges: %.1f" % pushes[0])
+		check_near(pushes[2], 12.0, "its finisher throws him 12 m/s")
+	pushes.clear()
+	copy.global_position = Vector3(0.0, 0.0, -4.0)
+	copy.ram_to(Vector3(0.0, 0.0, 3.0), 20.0, 5.0)
+	for i in 60:
+		if not pushes.is_empty():
+			break
+		await physics_frames(1)
+	check(not pushes.is_empty() and is_equal_approx(pushes[0], 12.0), "its ram throws him 12 m/s: %s" % [pushes])
+	return true
+
+
 ## Its icon: its next chamber's letters, white - none of the family's colour, no teal.
 func test_its_icon_white() -> bool:
 	var copy := _copy([&"chain"] as Array[StringName], 20.0)

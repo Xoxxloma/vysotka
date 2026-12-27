@@ -28,6 +28,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"host/copy_windup": 0.4,
 	&"host/copy_warn": 0.5,
 	&"host/copy_speed": 5.0,
+	## How hard its finisher and its ram push the hero (m/s): its own, not the hero's third punch.
+	&"host/copy_push": 12.0,
 	## After its dash it stands this long (the hero's window).
 	&"host/copy_dash_window": 1.0,
 	## §8яе.4-5: the lie's chance while an antenna stands; the strong strikes an antenna takes.

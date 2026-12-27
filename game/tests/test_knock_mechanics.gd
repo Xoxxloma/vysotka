@@ -45,7 +45,7 @@ func test_knocked_by_the_strong_strike_only() -> bool:
 	check(creep.is_knocked(), "§8яа.8а the strong strike (16 m/s): knocked")
 	creep.clear_knockback()
 	_strike(creep, Vector3.RIGHT, 12.0, &"")
-	check(not creep.is_knocked(), "§8яа.8а a series' third blow (12 m/s): no")
+	check(not creep.is_knocked(), "§8яа.8а a push of 12 m/s not the strong strike's: no")
 	creep.clear_knockback()
 	creep.apply_knockback(Vector3.RIGHT * 16.0)
 	check(not creep.is_knocked(), "a shove (no strike): no")

@@ -1,5 +1,5 @@
 ## The player's fists: a series of three punches over an arc in front of the aim, the third (the finisher)
-## harder with a push, and the strike out of a dash (§8г.11). Damage only through PlayerDamage.hit().
+## harder, and the strike out of a dash with a push (§8г.11). Damage only through PlayerDamage.hit().
 ## Stands under Player/WeaponMount; no punch while the Strike beside it winds up.
 class_name Fists
 extends WeaponBase
@@ -29,14 +29,16 @@ const TUNING: Dictionary[StringName, float] = {
 	&"fists/finisher_lock": 0.45,
 	&"fists/windup": 0.05,
 	&"fists/knockback": 3.0,
-	&"fists/finisher_knockback": 12.0,
+	## A light enemy stays within reach of the strong strike after the series (§2.2).
+	&"fists/finisher_knockback": 3.0,
 	&"fists/buffer": 0.1,
 	## The strike out of a dash: on (1) or off (0), how long after the dash it
-	## may start, how far it lunges, how hard it hits.
+	## may start, how far it lunges, how hard it hits, how hard it pushes (m/s).
 	&"player/dash_strike": 1.0,
 	&"player/dash_strike_window": 0.15,
 	&"player/dash_strike_lunge": 1.5,
 	&"player/dash_strike_damage": 15.0,
+	&"player/dash_strike_knockback": 12.0,
 	## «Ответка» (§8яс.11): after a hit on the hero the next `fists/payback_blows` swings (not the strike
 	## out of a dash) add this to the fists' damage sum; 0 - none.
 	&"fists/payback": 0.0,
@@ -296,7 +298,7 @@ func _exit_tree() -> void:
 
 
 ## The blow of the strike out of a dash, where the lunge brought the owner,
-## toward the aim of its press: the arc of the fists, the knockback of the finisher.
+## toward the aim of its press: the arc of the fists, a knockback of its own.
 func _resolve_dash_strike() -> void:
 	_dash_striking = false
 	_dash_strike_left = 0.0
@@ -305,7 +307,7 @@ func _resolve_dash_strike() -> void:
 		Events.player_dash_struck.emit(0)
 		return
 	var damage := tune(&"player/dash_strike_damage") * tune(&"fists/damage_scale")
-	var push := Strike.push() if Tuning.f(&"style/dash_ram", 0.0) > 0.5 else tune(&"fists/finisher_knockback")
+	var push := Strike.push() if Tuning.f(&"style/dash_ram", 0.0) > 0.5 else tune(&"player/dash_strike_knockback")
 	var landed := _strike(_dash_strike_direction, damage, push, DASH_STRIKE_TAG, tune(&"fists/arc_deg"))
 	swing_resolved.emit(landed.x, landed.y)
 	Events.player_dash_struck.emit(landed.x)

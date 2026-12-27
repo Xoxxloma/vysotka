@@ -101,11 +101,12 @@ static func hero(key: StringName) -> float:
 	return Tuning.f(key, 0.0)
 
 
-## Its blow `index` (0-based) of a series: [damage, knockback] - the hero's x strength.
+## Its blow `index` (0-based) of a series: [damage, knockback] - the hero's damage x strength; its finisher's
+## push is its own.
 func blow_numbers(index: int) -> Vector2:
 	var finisher := index >= BLOWS - 1
 	var damage := hero(&"fists/finisher_damage" if finisher else &"fists/damage")
-	var knock := hero(&"fists/finisher_knockback" if finisher else &"fists/knockback")
+	var knock := Host.tuned(&"host/copy_push") if finisher else hero(&"fists/knockback")
 	return Vector2(damage * strength, knock)
 
 
@@ -288,7 +289,7 @@ func _ram(delta: float) -> void:
 		return
 	for found in player_hurtboxes_near(global_position, body_radius + 0.6):
 		_ram_struck = true
-		found.take_hit(HitInfo.make(_ram_damage, HitInfo.KIND_AREA, self, left.normalized(), hero(&"fists/finisher_knockback"), &"lunge"))
+		found.take_hit(HitInfo.make(_ram_damage, HitInfo.KIND_AREA, self, left.normalized(), Host.tuned(&"host/copy_push"), &"lunge"))
 		break
 
 

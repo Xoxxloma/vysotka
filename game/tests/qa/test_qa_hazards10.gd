@@ -114,7 +114,7 @@ func _creep_before(target: EnvTarget) -> Enemy:
 	return creep
 
 
-## How `creep` is sent into the hazard: the strike, a finisher, a push of nobody's.
+## How `creep` is sent into the hazard: the strike, a punch, a push of nobody's.
 func _send(creep: Enemy, target: EnvTarget, how: String, speed: float) -> void:
 	match how:
 		"strike":
@@ -168,8 +168,8 @@ func _try(kind: StringName, gas: bool, rows: Array) -> void:
 		await _teardown()
 
 
-## The pipe: 30 and a stun, from 6 m/s by anything - the strike (16), a finisher
-## with the grab on (12), a push of nobody's (12); 4 m/s nothing.
+## The pipe: 30 and a stun, from 6 m/s by anything - the strike (16), a punch
+## pushing 12, a push of nobody's (12); 4 m/s nothing.
 func test_a_creep_knocked_into_the_pipe_sets_it_off() -> bool:
 	await _try(RoomLayout.HAZARD_PIPE, false, [
 		["strike", 16.0, {}, true],

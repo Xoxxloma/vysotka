@@ -159,7 +159,7 @@ func test_walking_enemy_is_held_by_the_edge() -> bool:
 func test_knocked_back_enemy_falls_only_when_fast_enough() -> bool:
 	_begin()
 	var player := _player(Vector3(8.0, 0.0, 8.0))
-	# 0.7 m from the edge. The third punch knocks back at 12 m/s: over the edge.
+	# 0.7 m from the edge. The strike out of a dash knocks back at 12 m/s: over the edge.
 	var fast := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -6.0))
 	var fast_id := fast.get_instance_id()
 	await physics_frames(3)
@@ -170,7 +170,7 @@ func test_knocked_back_enemy_falls_only_when_fast_enough() -> bool:
 	if _deaths.size() == 1:
 		check_eq(_deaths[0].kind, HitInfo.KIND_MELEE, "the kill belongs to the punch that sent it there")
 		check_eq(_deaths[0].tag, &"shaft", "marked as a fall")
-	# A push of 3 m/s (the first punches) is under shaft/min_speed (6): the edge holds.
+	# A push of 3 m/s (the series' punches) is under shaft/min_speed (6): the edge holds.
 	var slow := _enemy(CREEP_SCENE, Vector3(0.0, 0.0, -6.5))
 	await physics_frames(3)
 	for i in 3:
@@ -208,7 +208,7 @@ func test_brute_is_too_heavy_to_be_knocked_in() -> bool:
 	# 12 m/s x 0.25 = 3 m/s: under the 6 m/s that takes a body over the edge.
 	brute.hurtbox.take_hit(HitInfo.make(15.0, HitInfo.KIND_MELEE, player, Vector3.FORWARD, 12.0))
 	await seconds(0.6)
-	check(not brute.health.is_dead(), "the finisher does not send a brute down the shaft")
+	check(not brute.health.is_dead(), "a push of 12 m/s does not send a brute down the shaft")
 	check(not _arena.shaft_at(brute.global_position), "it stays on the floor")
 	check_eq(_fell.size(), 0, "nobody fell")
 	_end()

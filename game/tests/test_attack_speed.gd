@@ -93,8 +93,8 @@ func test_the_reflex_quickens_the_strike_as_the_series() -> bool:
 	return true
 
 
-## «Сервопривод» times «Рефлекс Палова»; «Пневмоудар»'s seconds off the pause first, the share of what is left.
-func test_the_servo_and_the_pneumo_on_one_pause() -> bool:
+## «Сервопривод» times «Рефлекс Палова»; «Пневмоудар» leaves the pause alone.
+func test_the_servo_and_the_reflex_on_one_pause_the_pneumo_not() -> bool:
 	await _stage()
 	MetaStore.set_steps(&"servo", 3)
 	MetaPerks.apply()
@@ -106,7 +106,7 @@ func test_the_servo_and_the_pneumo_on_one_pause() -> bool:
 	var tempo := servo * Upgrades.powered(&"upgrade/reflex", {&"reflex": 3})
 	await seconds(1.0)
 	var times := await _strike_times()
-	check_near(times.y, (PAUSE - 2.0 * MetaPerks.TUNING[&"meta/pneumo/pause"]) / tempo, "«Пневмоудар» 2 first, then the speed", SLACK)
+	check_near(times.y, PAUSE / tempo, "«Пневмоудар» 2 bought: the pause by the speed alone", SLACK)
 	return true
 
 

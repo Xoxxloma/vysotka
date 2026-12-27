@@ -137,21 +137,21 @@ func _death_of(enemy: Variant) -> Dictionary:
 	return {}
 
 
-## Three punches from the south at a creep standing at the rim.
-func test_light_punches_do_not_drop_an_enemy_the_finisher_does() -> bool:
+## The series, then the strong strike from the south at a creep standing at the rim.
+func test_the_series_does_not_drop_an_enemy_the_strong_strike_does() -> bool:
 	await _setup(1405, {&"creep/hp": 500.0})
 	place_player(Vector3(RIM_X, 0.0, -1.95))
 	aim(Vector3.FORWARD)
 	var creep := spawn(&"creep", Vector3(RIM_X, 0.0, -3.55))
 	await physics_frames(2)
-	for i in 2:
+	for i in 3:
 		await tap(&"punch")
 		await game_seconds(0.3)
-	check(not fell.has(creep) and is_instance_valid(creep), "§2.14 two punches at 3 m/s push the creep against the rim, it does not fall")
+	check(not fell.has(creep) and is_instance_valid(creep), "§2.14 three punches at 3 m/s push the creep against the rim, it does not fall")
 	check(is_instance_valid(creep) and not arena.shaft_at(creep.global_position), "§2.14 the rim holds it")
-	await tap(&"punch")
-	await game_seconds(0.4)
-	check(fell.has(creep), "§2.14 the finisher at 12 m/s sends it down the shaft")
+	await tap(&"grab")
+	await game_seconds(0.7)
+	check(fell.has(creep), "§2.14 the strong strike at 17 m/s sends it down the shaft")
 	var death := _death_of(creep)
 	check(not death.is_empty() and death["kind"] == HitInfo.KIND_MELEE, "§2.14 the fall is blamed on the punch")
 	await finish()
@@ -229,7 +229,7 @@ func test_wave_drops_a_creep_but_not_a_brute_at_the_rim() -> bool:
 	check(fell.has(creep), "§2.14 the shock wave (14 m/s) sends a creep at the rim down the shaft")
 	check(not fell.has(brute) and is_instance_valid(brute), "§2.14 a brute is pushed four times weaker (3.5 m/s): at today's numbers it never falls")
 	check(is_instance_valid(brute) and not arena.shaft_at(brute.global_position), "§2.14 the brute stands at the rim")
-	# The finisher on the brute at the rim: 3 m/s.
+	# The series on the brute at the rim: 0.75 m/s.
 	place_player(Vector3(brute.global_position.x, 0.0, brute.global_position.z + 1.9))
 	aim(Vector3.FORWARD)
 	await physics_frames(2)

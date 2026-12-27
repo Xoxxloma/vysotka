@@ -59,7 +59,6 @@ func test_the_numbers_come_from_the_rules() -> bool:
 		check_near(copy.health.max_hp, 1000.0 * strength, "§8яе.3 a boss's health: %.0f at x%.2f" % [1000.0 * strength, strength])
 		check_near(copy.blow_numbers(0).x, HostCopy.hero(&"fists/damage") * strength, "§8яе.3 its blow: the hero's x%.2f" % strength)
 		check_near(copy.blow_numbers(2).x, HostCopy.hero(&"fists/finisher_damage") * strength, "its finisher: the hero's x%.2f" % strength)
-		check_near(copy.blow_numbers(2).y, HostCopy.hero(&"fists/finisher_knockback"), "its finisher throws as his")
 	return true
 
 

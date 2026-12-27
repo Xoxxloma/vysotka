@@ -48,7 +48,7 @@ func test_series_deals_10_10_15_with_the_psychosis_bonus() -> bool:
 		check_near(hits[i]["amount"], wanted[i], "§2.1/§1.5 punch %d deals %s x (1 + bonus of psychosis 9)" % [i + 1, [10, 10, 15, 10][i]], 0.01)
 		check_eq(hits[i]["kind"], HitInfo.KIND_MELEE, "§2.1 punch %d is a melee hit" % (i + 1))
 		check_eq(hits[i]["tag"], tags[i], "§2.1 punch %d: only the third is the finisher" % (i + 1))
-		check_near(hits[i]["knockback"], [3.0, 3.0, 12.0, 3.0][i], "§2.2 punch %d pushes at %s m/s" % [i + 1, [3, 3, 12, 3][i]])
+		check_near(hits[i]["knockback"], 3.0, "§2.2 punch %d pushes at 3 m/s" % (i + 1))
 	await finish()
 	return true
 
@@ -70,7 +70,7 @@ func test_series_without_the_drum_is_exactly_10_10_15() -> bool:
 	return true
 
 
-func test_first_punches_push_3_mps_the_third_sends_a_creep_2_4_m() -> bool:
+func test_every_punch_of_the_series_pushes_3_mps() -> bool:
 	# The creep must live through the series: its health is raised for this test only.
 	await _setup(1203, {&"creep/hp": 500.0})
 	var creep := spawn(&"creep", _ahead(1.5, 0.0))
@@ -79,16 +79,15 @@ func test_first_punches_push_3_mps_the_third_sends_a_creep_2_4_m() -> bool:
 	for i in 3:
 		var before := creep.global_position
 		await _punch()
-		# The next punch must come within 0.6 s; a 3 m/s push is over in 0.1 s,
-		# a 12 m/s one in 0.4 s.
+		# The next punch must come within 0.6 s; a 3 m/s push is over in 0.1 s.
 		await game_seconds(0.25 if i < 2 else 0.6)
 		slides.append(flat_distance(creep.global_position, before))
 	check_eq(hits_on(creep).size(), 3, "§2.1 the series lands three times")
 	check_eq(hits_on(creep)[2]["tag"] if hits_on(creep).size() == 3 else &"", Fists.FINISHER_TAG, "control: the third punch is the finisher")
-	# v^2 / (2 * friction): 3 m/s slides 0.15 m, 12 m/s about 2.4 m.
+	# v^2 / (2 * friction): 3 m/s slides 0.15 m.
 	check_near(slides[0], 0.15, "§2.2 the first punch pushes slightly (3 m/s, 0.15 m)", 0.06)
 	check_near(slides[1], 0.15, "§2.2 the second punch pushes slightly (3 m/s, 0.15 m)", 0.06)
-	check_near(slides[2], 2.4, "§2.2 the third punch throws a creep back about 2.4 m", 0.2)
+	check_near(slides[2], 0.15, "§2.2 the third punch pushes as slightly: the creep stays before the hero", 0.06)
 	await finish()
 	return true
 
@@ -103,8 +102,8 @@ func test_brute_is_pushed_four_times_weaker() -> bool:
 	var before := brute.global_position
 	await _punch()
 	await game_seconds(0.5)
-	# 12 m/s / 4 = 3 m/s: 3^2 / 60 = 0.15 m.
-	check_near(flat_distance(brute.global_position, before), 0.15, "§7/§2.14 a finisher pushes the brute 3 m/s (0.15 m)", 0.06)
+	# 3 m/s / 4 = 0.75 m/s: 0.75^2 / 60 = 0.01 m.
+	check_near(flat_distance(brute.global_position, before), 0.01, "§7/§2.14 a finisher pushes the brute 0.75 m/s (0.01 m)", 0.03)
 	await finish()
 	return true
 

@@ -190,9 +190,8 @@ const TUNING: Dictionary[StringName, float] = {
 	# recovery ÷ 1 + it, as «Рефлекс Палова»).
 	&"meta/servo/speed": 0.06,
 	# «Пневмоудар» (§8ящ) the strong strike's (the
-	# loop's solo blow) pause off, s, and its damage on (a share of it), a step.
-	&"meta/pneumo/pause": 0.15,
-	&"meta/pneumo/damage": 0.1,
+	# loop's solo blow) damage on (a share of it), a step.
+	&"meta/pneumo/damage": 0.2,
 	# «Серия» the third punch's arc, degrees.
 	&"meta/series/arc": 180.0,
 	# §8яу.21: «Усилитель» the fists' damage a step for every meta/booster/units
@@ -270,7 +269,6 @@ const ARMOR := &"player/max_armor"
 const CRIT := &"crit/chance"
 const MODULE_DAMAGE := &"module/damage_scale"
 const MODULE_REACH := &"module/reach_scale"
-const SOLO_PAUSE := &"strike/solo_cooldown"
 const SOLO_DAMAGE := &"strike/solo_damage"
 const FINISHER_ARC := &"fists/finisher_arc_deg"
 ## Rules §8яс.24а: the preset a general run starts on (run/meta_presets.gd).
@@ -534,7 +532,7 @@ static func _fight_numbers(id: StringName, at: int) -> Dictionary:
 		&"servo":
 			return {"more": _share(&"meta/servo/speed")}
 		&"pneumo":
-			return {"pause": snappedf(tuned(&"meta/pneumo/pause"), 0.01), "more": _share(&"meta/pneumo/damage")}
+			return {"more": _share(&"meta/pneumo/damage")}
 		&"series":
 			return {"arc": roundi(tuned(&"meta/series/arc"))}
 		&"trail":
@@ -635,9 +633,8 @@ static func apply() -> void:
 		AttackSpeed.lay(add, tempo)
 	var pneumo := MetaStore.steps(&"pneumo")
 	if pneumo > 0:
-		# §8ящ: the loop's strong strike, the solo blow - its pause and damage by
-		# the step; the push and the strike outside the loop untouched.
-		add.call(SOLO_PAUSE, Tuning.Op.ADD, -tuned(&"meta/pneumo/pause") * pneumo)
+		# §8ящ: the loop's strong strike, the solo blow - its damage by the step; its
+		# pause, its push and the strike outside the loop untouched.
 		add.call(SOLO_DAMAGE, Tuning.Op.MUL, 1.0 + tuned(&"meta/pneumo/damage") * pneumo)
 	if MetaStore.steps(&"series") > 0:
 		# The third punch of a series only; the strike out of a dash keeps fists/arc_deg.

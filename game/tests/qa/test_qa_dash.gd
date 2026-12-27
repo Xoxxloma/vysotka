@@ -72,7 +72,7 @@ func test_a_punch_in_the_dash_lunges_1_5_m_and_strikes_for_15() -> bool:
 	if hits.size() == 1:
 		check_near(hits[0]["amount"], 15.0, "§1.6 for 15", 0.001)
 		check_eq(hits[0]["kind"], HitInfo.KIND_MELEE, "§1.6/§12.5 it is a blow of the fists")
-		check_near(hits[0]["knockback"], 12.0, "§1.6 knocking back at 12 m/s like the third punch")
+		check_near(hits[0]["knockback"], 12.0, "§1.6 knocking back at 12 m/s")
 	await game_seconds(0.6)
 	check_near(flat_distance(bag.global_position, bag_from), 12.0 * 12.0 / 60.0, "§1.6 the creep slides as a push of 12 m/s does (2.4 m)", 0.3)
 	await finish()

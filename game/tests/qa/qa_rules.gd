@@ -31,7 +31,8 @@ const RULES: Dictionary[StringName, float] = {
 	&"fists/combo_window": 0.6,
 	&"fists/finisher_recovery": 0.45,
 	&"fists/knockback": 3.0,
-	&"fists/finisher_knockback": 12.0,
+	&"fists/finisher_knockback": 3.0,
+	&"player/dash_strike_knockback": 12.0,
 	&"shaft/min_speed": 6.0,
 	&"enemy/knockback_friction": 30.0,
 	&"psychosis/start_accumulated": 0.0,
@@ -230,7 +231,7 @@ const RULES: Dictionary[StringName, float] = {
 	## slowtime: §8яо.2, §8яу.
 	&"slowtime/boss_share": 0.5, &"slowtime/sec": 1.0, &"slowtime/slow": 0.8,
 	## strike: §8в.1, §8ящ, §8яс, §3037).
-	&"strike/arc_deg": 110.0, &"strike/brute_knockback_scale": 0.5, &"strike/range": 2.4, &"strike/solo_cooldown": 1.0,
+	&"strike/arc_deg": 110.0, &"strike/brute_knockback_scale": 0.5, &"strike/range": 2.4, &"strike/solo_cooldown": 0.8,
 	&"strike/solo_damage": 30.0, &"strike/solo_guard": 1.0, &"strike/solo_knockback": 17.0, &"strike/torsion": 0.0,
 	&"strike/torsion_sec": 4.0, &"strike/windup": 0.25,
 	## support: §8як.18.

@@ -1,4 +1,4 @@
-## §8ящ: in the loop RMB is the strong strike alone - the solo blow: 30, a push of 17 m/s, 1 s before the next,
+## §8ящ: in the loop RMB is the strong strike alone - the solo blow: 30, a push of 17 m/s, 0.8 s before the next,
 ## guards broken as by a shot; the drum never asked, the charge kept. F (RB) fires the chamber under the hammer at
 ## once (an aim chamber at the cursor); Q the random shot. The hints name F, no shot on RMB. Numbers §8ящ's.
 extends TestCase
@@ -108,7 +108,7 @@ func test_rmb_is_the_strike_alone() -> bool:
 	check_eq(pushes.size(), 1, "one hit")
 	if pushes.size() == 1:
 		check_near(pushes[0], 17.0, "§8ящ the push 17 m/s (the author: 20 too much)", 0.01)
-	check(_strike.cooldown_left() > 0.8, "§8ящ its own pause of 1 s: %.2f" % _strike.cooldown_left())
+	check(_strike.cooldown_left() > Strike.TUNING[&"strike/solo_cooldown"] - 0.1, "§8ящ its own pause of 0.8 s: %.2f" % _strike.cooldown_left())
 	check(not _strike.is_ready(), "no blow in the pause")
 	var refused := _strike.refusals
 	_strike.press()

@@ -12,9 +12,9 @@ const KNOBS_8M := {
 const PALOV := 1.2
 const INTERVAL := 0.28
 const RECOVERY := 0.45
-## The loop's strike (§8ящ, 30 and 1 s) by the steps of «Пневмоудар».
-const PNEUMO_PAUSE := [1.0, 0.85, 0.7]
-const PNEUMO_DAMAGE := [30.0, 33.0, 36.0]
+## The loop's strike (§8ящ, 30 and 0.8 s) by the steps of «Пневмоудар»: its damage alone.
+const STRIKE_PAUSE := 0.8
+const PNEUMO_DAMAGE := [30.0, 36.0, 42.0]
 ## The arcs of the fists.
 const ARC := 110.0
 const SERIES_ARC := 180.0
@@ -220,8 +220,8 @@ func _strike_on(creep: Enemy) -> Dictionary:
 	return {}
 
 
-## «Пневмоудар» (§8м): the loop's strike, the solo blow (30, 17 m/s, 1 s): its pause −0.15 s and its damage
-## +10 % a step, the push as it was.
+## «Пневмоудар» (§8м): the loop's strike, the solo blow (30, 17 m/s, 0.8 s): its damage +20 % a step, its pause
+## and its push as they were.
 func test_pneumo_s_numbers() -> bool:
 	_fresh(1000)
 	await _setup(18060, {}, LOOP)
@@ -236,7 +236,7 @@ func test_pneumo_s_numbers() -> bool:
 			continue
 		check_near(float(got["damage"]), PNEUMO_DAMAGE[n], "§8м «Пневмоудар» %d: the loop's strike %.0f" % [n, PNEUMO_DAMAGE[n]], 0.01)
 		check_near(float(got["push"]), 17.0, "§8ящ.3 «Пневмоудар» %d: its push 17 m/s" % n, 0.01)
-		check_near(float(got["pause"]), PNEUMO_PAUSE[n], "§8м «Пневмоудар» %d: its pause %.2f s" % [n, PNEUMO_PAUSE[n]], 0.02)
+		check_near(float(got["pause"]), STRIKE_PAUSE, "§8м «Пневмоудар» %d: its pause as ever, %.2f s" % [n, STRIKE_PAUSE], 0.02)
 	kill(creep)
 	await finish()
 	_gone()
@@ -311,18 +311,19 @@ func test_the_seven_off_with_meta_enabled_0_and_the_reset() -> bool:
 	await _setup(18080, {&"meta/enabled": 0.0})
 	check_near(_max_armor(), 0.0, "§8м meta/enabled 0: no armour")
 	check_near(Tuning.f(&"fists/interval", 0.0), INTERVAL, "§8м meta/enabled 0: the interval 0.28")
-	check_near(Tuning.f(&"strike/solo_cooldown", 0.0), 1.0, "§8м meta/enabled 0: the strike's pause 1")
+	check_near(Tuning.f(&"strike/solo_cooldown", 0.0), STRIKE_PAUSE, "§8м meta/enabled 0: the strike's pause 0.8")
 	check_near(Tuning.f(&"fists/finisher_arc_deg", 0.0), ARC, "§8м meta/enabled 0: the third punch 110°")
 	await finish()
 	_fresh(0, {&"armor": 4, &"servo": 3, &"pneumo": 2, &"series": 1})
 	await _setup(18081)
 	check_near(_max_armor(), _armor_total(4), "control: «Броня» 4 laid: 20")
-	check_near(Tuning.f(&"strike/solo_cooldown", 0.0), PNEUMO_PAUSE[2] / (1.0 + 3.0 * SERVO), "control: «Пневмоудар» 2 laid, §8ящ.7 «Сервопривод» 3 on it")
+	check_near(Tuning.f(&"strike/solo_cooldown", 0.0), STRIKE_PAUSE / (1.0 + 3.0 * SERVO), "control: §8ящ.7 «Сервопривод» 3 on the strike's pause")
+	check_near(Tuning.f(&"strike/solo_damage", 0.0), PNEUMO_DAMAGE[2], "control: «Пневмоудар» 2 laid")
 	MetaPerks.reset()
 	await _lay()
 	check_near(_max_armor(), 0.0, "§8м the reset: no armour")
 	check_near(Tuning.f(&"fists/interval", 0.0), INTERVAL, "§8м the reset: the interval 0.28")
-	check_near(Tuning.f(&"strike/solo_cooldown", 0.0), 1.0, "§8м the reset: the strike's pause 1")
+	check_near(Tuning.f(&"strike/solo_cooldown", 0.0), STRIKE_PAUSE, "§8м the reset: the strike's pause 0.8")
 	check_near(Tuning.f(&"fists/finisher_arc_deg", 0.0), ARC, "§8м the reset: the third punch 110°")
 	await finish()
 	_gone()

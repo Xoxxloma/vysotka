@@ -1,5 +1,5 @@
 ## §8в.1-2, the strong strike on RMB: a 0.25 s windup standing, broken by a blow on him; a 110° arc at 2.4 m;
-## the brute x0.5. In the loop (§8ящ) it is the solo blow - 30 and 17 m/s, 1 s after, never the drum's shot
+## the brute x0.5. In the loop (§8ящ) it is the solo blow - 30 and 17 m/s, 0.8 s after, never the drum's shot
 ## (test_strike_split65). The hints and the boss's sign say what the button does. Numbers the rules'.
 extends TestCase
 
@@ -256,7 +256,7 @@ func test_inertia_keeps_the_windup_from_its_psychosis() -> bool:
 	return true
 
 
-## §8яд, §8ящ: the strike's pause (the solo blow's 1 s in the loop) - a press earlier than the buffer
+## §8яд, §8ящ: the strike's pause (the solo blow's `strike/solo_cooldown` in the loop) - a press earlier than the buffer
 ## (0.2 s) is refused with a dry click (Events.strike_refused), never silence; a press within the buffer
 ## comes out as soon as the pause is over.
 func test_the_pause_a_dry_click_then_the_buffer() -> bool:

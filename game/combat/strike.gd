@@ -25,7 +25,7 @@ const TUNING: Dictionary[StringName, float] = {
 	## §8ящ: the solo blow, no shot: its damage, push (m/s), the pause after it.
 	&"strike/solo_damage": 30.0,
 	&"strike/solo_knockback": 17.0,
-	&"strike/solo_cooldown": 1.0,
+	&"strike/solo_cooldown": 0.8,
 	## 1 - the solo blow breaks an elite's shield (from the front too) and a brute's armour as a shot.
 	&"strike/solo_guard": 1.0,
 	## The brute's push by the strike: instead of his own brute/knockback_scale.

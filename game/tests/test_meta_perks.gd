@@ -121,7 +121,7 @@ func test_the_seven_rows_of_8m() -> bool:
 	var want := {
 		&"armor": [MetaPerks.ENGINEER, [100, 140, 270, 540], 1, "броня +8: серая полоска над здоровьем, полная на отдыхе"],
 		&"servo": [MetaPerks.ENGINEER, [65, 95, 215], 1, "скорость атаки +6 %"],
-		&"pneumo": [MetaPerks.ENGINEER, [115, 170], 1, "сильный удар: пауза −0,15 с, урон +10 %"],
+		&"pneumo": [MetaPerks.ENGINEER, [115, 170], 1, "сильный удар: урон +20 %"],
 		&"reorder": [MetaPerks.ENGINEER, [140], 1, "на отдыхе переставить каморы барабана"],
 		&"series": [MetaPerks.ENGINEER, [270], 2, "третий удар серии — дугой 180°"],
 		&"trail": [MetaPerks.ENGINEER, [310], 2, "рывок оставляет шлейф: враги в нём замедлены на 1,5 с"],

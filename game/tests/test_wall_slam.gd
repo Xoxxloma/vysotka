@@ -105,9 +105,9 @@ func test_the_numbers_are_the_rules() -> bool:
 	return true
 
 
-func test_a_finisher_into_a_wall_slams_once() -> bool:
+func test_a_hard_push_into_a_wall_slams_once() -> bool:
 	_begin()
-	# 1.2 m of floor to the far wall: the finisher's 12 m/s is still 8.5 m/s at the wall.
+	# 1.2 m of floor to the far wall: a push of 12 m/s (the strike out of a dash) is still 8.5 m/s at the wall.
 	var creep := _enemy(CREEP_SCENE, Vector3(5.0, 0.0, -10.0 + CREEP_RADIUS + 1.2))
 	await physics_frames(3)
 	_punch(creep, Vector3.FORWARD, 12.0)
@@ -134,7 +134,7 @@ func test_too_slow_or_too_far_there_is_no_slam() -> bool:
 	_begin()
 	# 5 m/s against a wall 2 cm away: under the 6 m/s.
 	var slow := _enemy(CREEP_SCENE, Vector3(10.0 - CREEP_RADIUS - 0.02, 0.0, 3.0))
-	# The finisher from 3.5 m: the push fades before the wall (12² / 2·30 = 2.4 m).
+	# 12 m/s from 3.5 m: the push fades before the wall (12² / 2·30 = 2.4 m).
 	var far := _enemy(CREEP_SCENE, Vector3(-10.0 + CREEP_RADIUS + 3.5, 0.0, 6.0))
 	# Just over the threshold, 2 cm from the wall.
 	var fast := _enemy(CREEP_SCENE, Vector3(3.0, 0.0, 10.0 - CREEP_RADIUS - 0.02))

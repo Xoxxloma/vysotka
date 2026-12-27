@@ -85,7 +85,7 @@ func test_numbers_come_from_the_rules() -> bool:
 		check(Tuning.has_key(key), "fists key `%s` is registered before the first punch" % key)
 	# Rules, section 2 and the Numbers table.
 	# The numbers: qa_base.RULES (test_qa_numbers checks them in the running game).
-	var expected: Array[StringName] = [&"fists/damage", &"fists/range", &"fists/arc_deg", &"fists/interval", &"fists/knockback", &"fists/damage_scale", &"fists/finisher_damage", &"fists/finisher_knockback", &"fists/combo_window", &"fists/finisher_recovery"]
+	var expected: Array[StringName] = [&"fists/damage", &"fists/range", &"fists/arc_deg", &"fists/interval", &"fists/knockback", &"fists/damage_scale", &"fists/finisher_damage", &"fists/finisher_knockback", &"player/dash_strike_knockback", &"fists/combo_window", &"fists/finisher_recovery"]
 	for key: StringName in expected:
 		check(Tuning.has_key(key), "`%s` registered" % key)
 	return true
@@ -396,22 +396,22 @@ func test_series_of_three_is_10_10_15() -> bool:
 		check_near(hits[2].amount, 15.0, "third punch: 15")
 		check_near(hits[0].knockback, 3.0, "first punch pushes at 3 m/s")
 		check_near(hits[1].knockback, 3.0, "second punch pushes at 3 m/s")
-		check_near(hits[2].knockback, 12.0, "third punch knocks back at 12 m/s")
+		check_near(hits[2].knockback, 3.0, "third punch pushes at 3 m/s too")
 		check_eq(hits[2].tag, Fists.FINISHER_TAG, "the third hit is marked as the finisher")
 		check_eq(hits[0].tag, &"", "the first is not")
 	check_near(dummy.health.hp, DUMMY_HP - 35.0, "35 damage in all")
 	return true
 
 
-func test_finisher_knocks_back_about_two_and_a_half_metres() -> bool:
+func test_the_series_leaves_the_enemy_within_reach() -> bool:
 	var fists := _make_fists()
 	var dummy := _make_dummy(Vector3(0.0, 0.0, -1.0))
 	await physics_frames(SETTLE_FRAMES)
 	await _series(fists, 0.3)
 	await seconds(0.8)
-	# Rules: 12 m/s, about 2.4 m; the two light pushes add about 0.15 m each.
+	# Rules §2.2: three pushes of 3 m/s, about 0.15 m each.
 	var travelled := -dummy.global_position.z - 1.0
-	check(travelled > 2.2 and travelled < 3.2, "the finisher threw the target back by about 2.4 m, got %.2f" % travelled)
+	check(travelled > 0.2 and travelled < 0.8, "the series pushed the target back by about 0.5 m, got %.2f" % travelled)
 	return true
 
 
@@ -510,7 +510,7 @@ func test_a_press_in_the_dash_lunges_and_strikes_along_it() -> bool:
 	check_eq(hits.size(), 1, "the blow lands on the dummy 1 m ahead of the lunge")
 	if hits.size() == 1:
 		check_near(hits[0].amount, 15.0, "for player/dash_strike_damage")
-		check_near(hits[0].knockback, 12.0, "knocking back like the finisher")
+		check_near(hits[0].knockback, 12.0, "for player/dash_strike_knockback")
 		check_eq(hits[0].tag, Fists.DASH_STRIKE_TAG, "marked as the strike out of a dash")
 		check_eq(hits[0].kind, HitInfo.KIND_MELEE, "a blow of the fists")
 	check_eq(_struck, [1] as Array[int], "Events.player_dash_struck(1): the log counts it apart")

@@ -64,19 +64,22 @@ static func _slam(speed: float) -> float:
 	return minf(30.0 + maxf(speed - 6.0, 0.0), 45.0)
 
 
-func test_a_finisher_into_a_wall_slams_by_its_speed_and_stuns_1_s_once() -> bool:
+func test_the_strong_strike_into_a_wall_slams_by_its_speed_and_stuns_1_s_once() -> bool:
 	await _setup(2901, EXACT)
 	var creep := spawn(&"creep", _by_the_wall(0.4, 1.1))
 	await physics_frames(2)
 	place_player(creep.global_position + Vector3.RIGHT * 1.9)
 	aim(Vector3.LEFT)
 	await physics_frames(2)
-	for i in 2:
+	for i in 3:
 		await tap(&"punch")
 		await game_seconds(0.3)
-	check(_wall_hits(creep).is_empty(), "§2.15 the first two punches (3 m/s) slam nobody into the wall")
+	check(_wall_hits(creep).is_empty(), "§2.15 the series (3 m/s a punch) slams nobody into the wall")
+	creep.global_position = _by_the_wall(0.4, 1.1)
+	creep.clear_knockback()
+	await physics_frames(2)
 	var from := enemy_hits.size()
-	await tap(&"punch")
+	await tap(&"grab")
 	var slammed_at := -1.0
 	for i in 40:
 		await physics_frames(1)
@@ -84,12 +87,12 @@ func test_a_finisher_into_a_wall_slams_by_its_speed_and_stuns_1_s_once() -> bool
 		if not wall.is_empty():
 			slammed_at = wall[0]["t"]
 			break
-	check(slammed_at >= 0.0, "§2.15 the third punch (12 m/s) slams the creep into the wall")
+	check(slammed_at >= 0.0, "§2.15 the strong strike (17 m/s) slams the creep into the wall")
 	if slammed_at >= 0.0:
-		# 1.1 m of floor at 30 m/s² from 12 m/s: 8.8 m/s into the wall by the formula, more
-		# by the ticks (the push fades after each step) - no more than the 12 it began at.
+		# 1.1 m of floor at 30 m/s² from 17 m/s: 14.9 m/s into the wall by the formula, more
+		# by the ticks (the push fades after each step) - no more than the 17 it began at.
 		var amount: float = _wall_hits(creep, from)[0]["amount"]
-		check(amount >= _slam(sqrt(144.0 - 2.0 * 30.0 * 1.1)) - 1.0 and amount <= _slam(12.0) + 0.01, "§8яш.1 for 30 + the m/s over 6 by its speed at the wall (33-36): %.1f" % amount)
+		check(amount >= _slam(sqrt(289.0 - 2.0 * 30.0 * 1.1)) - 1.0 and amount <= _slam(17.0) + 0.01, "§8яш.1 for 30 + the m/s over 6 by its speed at the wall (39-41): %.1f" % amount)
 		check(creep.is_stunned(), "§2.15 and stuns it")
 		while creep.is_stunned() and clock.now - slammed_at < 3.0:
 			await physics_frames(1)
@@ -214,7 +217,7 @@ func test_a_glancing_push_slides_and_the_rim_and_bodies_are_no_walls() -> bool:
 
 
 ## The brute is pushed four times weaker and its threshold is 6 x 0.25 = 1.5 m/s:
-## a punch (0.75 m/s) does not slam it, the finisher (3 m/s) does.
+## the series (0.75 m/s a punch) does not slam it, the strong strike (x0.5, 8.5 m/s) does.
 func test_the_brute_is_slammed_from_1_5_mps() -> bool:
 	await _setup(2911, EXACT)
 	var probe := spawn(&"brute", Vector3(0.0, 0.0, 5.0))
@@ -226,14 +229,14 @@ func test_the_brute_is_slammed_from_1_5_mps() -> bool:
 	place_player(brute.global_position + Vector3.RIGHT * (radius + 1.4))
 	aim(Vector3.LEFT)
 	await physics_frames(2)
-	for i in 2:
+	for i in 3:
 		await tap(&"punch")
 		await game_seconds(0.3)
-	check(_wall_hits(brute).is_empty(), "§2.15 punches at 3 m/s push the brute at 0.75: under its 1.5, no slam")
-	await tap(&"punch")
-	await game_seconds(0.6)
-	check_eq(hits_on(brute).filter(func(h: Dictionary) -> bool: return h["tag"] != Enemy.WALL_TAG).size(), 3, "control: three punches landed")
-	check_eq(_wall_hits(brute).size(), 1, "§2.15 the finisher (12 / 4 = 3 m/s, over 1.5) slams the brute into the wall")
+	check(_wall_hits(brute).is_empty(), "§2.15 the series at 3 m/s pushes the brute at 0.75: under its 1.5, no slam")
+	await tap(&"grab")
+	await game_seconds(0.8)
+	check_eq(hits_on(brute).filter(func(h: Dictionary) -> bool: return h["tag"] != Enemy.WALL_TAG).size(), 4, "control: three punches and the strong strike landed")
+	check_eq(_wall_hits(brute).size(), 1, "§2.15 the strong strike (17 / 2 = 8.5 m/s, over 1.5) slams the brute into the wall")
 	await _teardown()
 	return true
 

@@ -79,7 +79,7 @@ const MAIN_KEYS: Array = [
 		[&"meta/armor/points_1", "броня: ступень 1"], [&"meta/armor/points_2", "броня: ступень 2"],
 		[&"meta/armor/points_3", "броня: ступень 3"], [&"meta/armor/points_4", "броня: ступень 4"],
 		[&"meta/servo/speed", "сервопривод: доля за ступень"],
-		[&"meta/pneumo/pause", "пневмоудар: пауза − за ступень, с"], [&"meta/pneumo/damage", "пневмоудар: урон + за ступень"],
+		[&"meta/pneumo/damage", "пневмоудар: урон + за ступень"],
 		[&"meta/series/arc", "серия: дуга третьего удара, °"],
 		[&"meta/trail/sec", "шлейф: замедление, с"], [&"meta/trail/slow", "шлейф: скорость ×"],
 		[&"meta/trail/immune", "шлейф: без новой полосы после, с"],

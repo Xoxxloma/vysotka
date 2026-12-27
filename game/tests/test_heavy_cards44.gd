@@ -208,7 +208,7 @@ func test_heavy_hand_the_third_punch() -> bool:
 		check_near(hits[2].amount, 30.0, "§8яс.11 the third ×2 (15 -> 30)", 0.01)
 		check_near(hits[2].knockback, 17.0, "task 66: pushed 17 m/s, as the loop's strong strike (§8ящ.3)", 0.01)
 		check_eq(hits[2].tag, Fists.FINISHER_TAG, "its tag the fists' (armour: one blow)")
-	check_near(_fists.tune(&"fists/finisher_knockback"), 12.0, "the strike out of a dash keeps its own push")
+	check_near(_fists.tune(&"player/dash_strike_knockback"), Fists.TUNING[&"player/dash_strike_knockback"], "the strike out of a dash keeps its own push")
 	return true
 
 
