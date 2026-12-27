@@ -82,16 +82,26 @@ func test_every_knob_of_the_rules_starts_at_its_number() -> bool:
 
 
 ## The owners the opening room has none of read their knobs once (a first read registers a knob with its default),
-## each by its public entry: the Trio's body (§7а) her own on entering the tree, the Brigade, its fire and its chain
-## (§8яв), the night shift (§8яяа), the slow (§8яо.2), the decoy (§8яо.1), the hall's board (§8н.15б), the wide
+## each by its public entry: the Trio's body (§7а), the fused and the welder their own on entering the tree,
+## the Brigade, its fire and its chain (§8яв), the night shift (§8яяа), the slow (§8яо.2), the decoy (§8яо.1), the hall's board (§8н.15б), the wide
 ## corridor (§8яв.4), the props' categories (§8г.1).
 func _owners_read() -> void:
 	var boss: Enemy = (load("res://enemies/boss.tscn") as PackedScene).instantiate()
 	boss.setup(null, arena.nav)
 	boss.position = Vector3(0.0, 0.0, -30.0)
 	waves.add_child(boss)
+	# Tier 2's own (§8яв): no enemy of theirs in tier 1's opening room.
+	var second_tier: Array[Enemy] = []
+	for role: StringName in [&"fused", &"welder"]:
+		var enemy := Roles.packed_scene_of(role).instantiate() as Enemy
+		enemy.setup(null, arena.nav)
+		enemy.position = Vector3(3.0 * second_tier.size(), 0.0, -30.0)
+		waves.add_child(enemy)
+		second_tier.append(enemy)
 	await physics_frames(1)
 	boss.queue_free()
+	for enemy in second_tier:
+		enemy.queue_free()
 	Brigade.tuned(&"t2boss/star_settle")
 	BRIGADE_FIRE.tuned(&"t2boss/fire_sec")
 	HeroBite.tuned(&"t2boss/chain_rehit")
