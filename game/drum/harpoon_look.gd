@@ -157,6 +157,13 @@ func release() -> void:
 			pass
 
 
+## The hook tears loose of what it holds and comes back to the hand along its line.
+func reel_in() -> void:
+	if _stage != GONE:
+		enemy = null
+		_stage = BACK
+
+
 func is_hooked() -> bool:
 	return _stage == HOOKED
 

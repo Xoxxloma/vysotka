@@ -35,11 +35,18 @@ const HEAVY_PULL := 0.5
 const PULL_SLACK := 1.0
 ## Within this of its stop the pull is over.
 const ARRIVED := 0.1
-## Its words for its own passives (Shot.say): the hook bit an enemy; the pull brought it before him.
+## Its words for its own passives (Shot.say): the hook bit an enemy (perhaps to death); the pull brought it before
+## him; he and the one no pull moves are together - he came along the cable or stood by it.
 const HOOKED := &"hooked"
 const PULLED := &"pulled"
-## Drawn to one no pull moves, the hero stops this short of its body.
+const MET := &"met"
+## The words its passives turn its shape by (Shot.shape): the hook goes through the first ones and bites the farthest on
+## the line; its splash this many m wide - and where the hooked one fell when the bite killed it.
+const FARTHEST := &"farthest"
+const SPLASH := &"splash"
+## Drawn to one no pull moves, the hero stops this short of its body; within this more he has come to it.
 const DRAWN_GAP := 0.2
+const CAME_NEAR := 0.6
 ## The hook bit and pulls: its cable taut and reeled in (SfxPlayer; the shot's own - its ModuleDb row's `sound`).
 const PULL_SOUND := &"harpoon_pull"
 
@@ -53,7 +60,7 @@ func cast(shot: Shot) -> void:
 	var from := shot.from()
 	var aim := shot.toward_aim_point()
 	var reach := hook_reach(shot, from, aim, shot.tune(&"module/harpoon/reach", TUNING[&"module/harpoon/reach"]))
-	var hooked := hooked_all(shot, from, aim, reach, shot.tune(&"module/harpoon/width", TUNING[&"module/harpoon/width"]), hooks())
+	var hooked := hooked_all(shot, from, aim, reach, shot.tune(&"module/harpoon/width", TUNING[&"module/harpoon/width"]), hooks(), shot.shaped(FARTHEST) > 0.0)
 	if hooked.is_empty():
 		_hook(shot, from, from + aim * reach, null, true)
 	for index in hooked.size():
@@ -75,14 +82,16 @@ static func hook_reach(shot: Shot, from: Vector3, aim: Vector3, reach: float) ->
 	return reach if hit.is_empty() else Shot.flat(hit["position"] as Vector3).distance_to(from)
 
 
-## The first `count` enemies on the hook's line, nearest along it first.
-static func hooked_all(shot: Shot, from: Vector3, aim: Vector3, reach: float, width: float, count: int) -> Array[Actor]:
+## The first `count` enemies on the hook's line, nearest along it first; `farthest` - the last ones, the farthest first.
+static func hooked_all(shot: Shot, from: Vector3, aim: Vector3, reach: float, width: float, count: int, farthest: bool = false) -> Array[Actor]:
 	var on_line: Array = []
 	for enemy in shot.targets():
 		if Shot.off_line(from, aim, reach, enemy) > width * 0.5:
 			continue
 		on_line.append([(Shot.flat(enemy.global_position) - from).dot(aim), enemy])
 	on_line.sort_custom(func(a: Array, b: Array) -> bool: return (a[0] as float) < (b[0] as float))
+	if farthest:
+		on_line.reverse()
 	var out: Array[Actor] = []
 	for entry: Array in on_line.slice(0, maxi(count, 1)):
 		out.append(entry[1])
@@ -104,6 +113,8 @@ static func _hook(shot: Shot, from: Vector3, point: Vector3, enemy: Actor, loud:
 	pull.loud = loud
 	pull.stun = Tuning.f(&"module/harpoon/stun", TUNING[&"module/harpoon/stun"]) * (OVERCLOCK.scale(&"overclock/duration", shot.id) if shot.overclocked else 1.0)
 	pull.splash_radius = shot.tune(&"module/harpoon/splash_radius", TUNING[&"module/harpoon/splash_radius"])
+	if shot.shaped(SPLASH) > 0.0:
+		pull.splash_radius = shot.lengthened(shot.shaped(SPLASH))
 	pull.wait = HARPOON_LOOK.flight_sec(from, point)
 	pull.look = HARPOON_LOOK.fire(shot.hero, point + Vector3(0.0, shot.hero.global_position.y, 0.0), shot.stage)
 	shot.stage.add_child(pull)
@@ -136,6 +147,8 @@ class Pull:
 			return
 		_left -= delta
 		if not _alive() or _left <= 0.0 or (_drawing and not shot.hero.is_launching()):
+			if _drawing and _alive() and _gap_to_it() <= CAME_NEAR:
+				shot.say(MET, Shot.flat(enemy.global_position), enemy)
 			_end()
 			return
 		if _drawing:
@@ -160,6 +173,7 @@ class Pull:
 		if is_instance_valid(look):
 			look.attach(enemy)
 		if not _alive():
+			_bitten_to_death()
 			_end()
 			return
 		if enemy.has_trait(Traits.NO_PULL) or enemy is not Enemy:
@@ -175,12 +189,25 @@ class Pull:
 		var way := Shot.flat(enemy.global_position).distance_to(shot.from())
 		_left = way / maxf(_speed(), 0.1) + PULL_SLACK
 
+	## The bite killed it: a splash its passive widened goes off where it fell, a hook meant for the farthest comes back
+	## along its line.
+	func _bitten_to_death() -> void:
+		if shot.shaped(SPLASH) > 0.0:
+			_splash(Shot.flat(enemy.global_position))
+		if shot.shaped(FARTHEST) > 0.0 and is_instance_valid(look):
+			look.reel_in()
+			look = null
+
+	## The floor between the hero and the body of the one no pull moves.
+	func _gap_to_it() -> float:
+		return Shot.flat(enemy.global_position).distance_to(shot.from()) - Shot.body_of(enemy) - Hero.BODY_RADIUS - DRAWN_GAP
+
 	## The hero off to the one no pull moves, to its body; not from a step away, not out of a flight he is in.
 	func _draw_hero() -> void:
-		var to := Shot.flat(enemy.global_position) - shot.from()
-		var aim := to.normalized()
-		var gap := Shot.body_of(enemy) + Hero.BODY_RADIUS + DRAWN_GAP
-		var metres := WAY.reach(shot, shot.from(), aim, maxf(to.length() - gap, 0.0))
+		var aim := (Shot.flat(enemy.global_position) - shot.from()).normalized()
+		var metres := WAY.reach(shot, shot.from(), aim, maxf(_gap_to_it(), 0.0))
+		if _gap_to_it() < WAY.least():
+			shot.say(MET, Shot.flat(enemy.global_position), enemy)
 		if metres < WAY.least() or shot.hero.is_launching():
 			return
 		var sec := metres / maxf(Tuning.f(&"module/harpoon/pull_speed", TUNING[&"module/harpoon/pull_speed"]), 0.1)
@@ -199,6 +226,13 @@ class Pull:
 		enemy.clear_knockback()
 		shot.stun(enemy, stun)
 		var at := Shot.flat(enemy.global_position)
+		_splash(at)
+		shot.say(PULLED, at, enemy)
+		_end()
+
+	## Those round `at` but the hooked one thrown off it, a ring on the floor as wide as it reaches.
+	func _splash(at: Vector3) -> void:
+		shot.traces.ring(at, splash_radius, ChamberFx.FLASH_WHITE, Shot.TRACES.TRACE_SEC, 0.2)
 		for other in shot.targets():
 			if other == enemy:
 				continue
@@ -206,8 +240,6 @@ class Pull:
 			if off.length() <= splash_radius + Shot.body_of(other):
 				var away := off.normalized() if off.length() > 0.01 else (at - shot.from()).normalized()
 				_struck(other, Tuning.f(&"module/harpoon/splash", TUNING[&"module/harpoon/splash"]), Tuning.f(&"module/harpoon/splash_push", TUNING[&"module/harpoon/splash_push"]), away)
-		shot.say(PULLED, at, enemy)
-		_end()
 
 	## A hit of the shot's scale (its overclock, «Накал»'s) as the cast's.
 	func _struck(who: Actor, amount: float, push: float, direction: Vector3 = Vector3.ZERO) -> void:

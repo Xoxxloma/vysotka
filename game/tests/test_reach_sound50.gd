@@ -119,7 +119,7 @@ func test_the_pull_sounds_as_the_hook_bites() -> bool:
 	return true
 
 
-func test_no_pull_sound_with_nobody_pulled() -> bool:
+func test_the_pull_sound_only_when_the_cable_pulls() -> bool:
 	var audio := _director()
 	_stage()
 	await physics_frames(2)
@@ -128,12 +128,12 @@ func test_no_pull_sound_with_nobody_pulled() -> bool:
 	_effects.cast(&"harpoon")
 	await seconds(0.6)
 	check_eq(files.play_count(&"harpoon_pull"), pulls, "§8яу.32 a miss: no pull, no sound of one")
-	# One no core draws: the hook's damage, and it stays where it is.
+	# One no core draws: the hook's damage, and the hero goes to it along the cable, with the cable's sound.
 	var fused := _enemy(Vector3(5.0, 0.0, -2.0), FUSED_SCENE)
 	_player.set_aim_override(Vector3(5.0, 0.0, -2.0).normalized())
 	await physics_frames(2)
 	_effects.cast(&"harpoon")
 	await seconds(0.4)
 	check_near(fused.health.max_hp - fused.health.hp, 30.0, "control: the hook bit the fused")
-	check_eq(files.play_count(&"harpoon_pull"), pulls, "§8яу.32 the fused is not pulled: no sound of a pull")
+	check_eq(files.play_count(&"harpoon_pull"), pulls + 1, "§8яу.32 the hook draws him to the fused: the pull's sound, once")
 	return true
