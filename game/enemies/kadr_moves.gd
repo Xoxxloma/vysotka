@@ -15,8 +15,11 @@ const SHEET_HEIGHT := 1.0
 const FAN_LENGTH := 6.0
 const CALL_RING := 4.0
 const CORNER := 1.4
-## The gaps of a ring go in this arc round where he faces (the hall's side; none into his wall).
+## The gaps of a ring go in this arc round where he faces (the hall's side; none into his wall), as far aside as a
+## gap runs this long (m) before a wall: from a desk by a side wall a gap shut early by the wall next to it is no way out.
 const FRONT_ARC := 140.0
+const GAP_RUN := 12.5
+const GAP_STEP_DEG := 2.0
 ## «Архив кольцом»: a pile laid on his desk slides along the ring by this step (degrees).
 const RING_SLIDE_DEG := 5.0
 
@@ -182,13 +185,11 @@ func _call_step() -> float:
 	return k.quick(&"kadr/call_hold")
 
 
-## A resolution along the hall; `cross` - two, across each other.
+## A resolution from his side of the hall; `cross` - another across it.
 func _resolution_step(cross: bool) -> float:
+	_resolution(_faces_along_z(), cross)
 	if cross:
-		_resolution(false, true)
-		_resolution(true, true)
-	else:
-		_resolution(true)
+		_resolution(not _faces_along_z(), true)
 	return k.quick(&"kadr/res_warn") + k.quick(&"kadr/res_lead")
 
 
@@ -510,13 +511,19 @@ func _alive(script: Script) -> Array[Node]:
 	return out
 
 
-## The line from the hall's end away from the hero, its gap near him (along z: it goes
-## along z, across the hall's x; else along x).
+## He looks along the hall's z (else along its x).
+func _faces_along_z() -> bool:
+	return absf(k.facing.z) > absf(k.facing.x)
+
+
+## The line from his end of the hall, its gap near the hero (along z: it goes along z, across the hall's x; else
+## along x); the one across it - from the end away from the hero.
 func _resolution(along_z: bool, crossed: bool = false) -> void:
 	var hall := k.hall()
 	var hero := _hero_spot()
 	var gap := k.tune(&"kadr/res_gap_cross" if crossed else &"kadr/res_gap")
-	var down := hero.z >= hall.get_center().y if along_z else hero.x >= hall.get_center().x
+	var ahead := k.facing if along_z == _faces_along_z() else hero - Vector3(hall.get_center().x, 0.0, hall.get_center().y)
+	var down := (ahead.z if along_z else ahead.x) >= 0.0
 	var gap_at := clampf(hero.x + k.rng.randf_range(-3.0, 3.0), hall.position.x + gap, hall.end.x - gap) if along_z \
 		else clampf(hero.z + k.rng.randf_range(-3.0, 3.0), hall.position.y + gap, hall.end.y - gap)
 	k.say(LINES.one("KADR_RESOLUTION_%d", k.rng), k.tune(&"kadr/line_sec"))
@@ -555,27 +562,35 @@ func _archive_ring() -> void:
 	_archive(spots)
 
 
-## The ring's spot at `angle` round `hero`, in the hall; one on his body (the desk with him - §8яэ.4: he never
-## moves, so he would stand in it) slides along the ring, RING_SLIDE_DEG at a time either way, to the nearest
-## clear of it by its footprint's corner. INF when none on the whole ring is.
+## The ring's spot at `angle` round `hero`, in the hall; one on his body (§8яэ.4: he sits, so he would stand in it) or
+## on a desk of his slides along the ring, RING_SLIDE_DEG at a time either way, to the nearest clear of them by its
+## footprint's corner. INF when none on the whole ring is.
 func _ring_spot_off_desk(hero: Vector3, radius: float, angle: float) -> Vector3:
 	var seat := Flat.of(k.global_position)
-	var keep := k.body_radius + k.tune(&"kadr/archive_radius") * FallingChunk.FOOTPRINT * 0.5 * sqrt(2.0)
+	var keep := k.body_radius + _pile_half() * sqrt(2.0)
 	var step := deg_to_rad(RING_SLIDE_DEG)
 	for i in int(180.0 / RING_SLIDE_DEG) + 1:
 		for side: float in [1.0, -1.0]:
 			var turned := angle + side * step * float(i)
 			var spot := _in_hall(hero + Vector3(cos(turned), 0.0, sin(turned)) * radius)
-			if Flat.distance(spot, seat) >= keep:
+			if Flat.distance(spot, seat) >= keep and not k.desks.covers(spot, _pile_half()):
 				return spot
 	return Vector3.INF
 
 
+## Half a pile's side on the floor.
+func _pile_half() -> float:
+	return k.tune(&"kadr/archive_radius") * FallingChunk.FOOTPRINT * 0.5
+
+
+## Piles on `spots`, none on a desk.
 func _archive(spots: Array[Vector3]) -> void:
 	k.say(LINES.one("KADR_ARCHIVE_%d", k.rng), k.tune(&"kadr/line_sec"))
 	var room := _room()
 	Events.sfx.emit(&"kadr_archive_windup", _in_hall(spots[0]) if not spots.is_empty() else k.global_position)
 	for at in spots:
+		if k.desks.covers(_in_hall(at), _pile_half()):
+			continue
 		var pile := PILE.new().setup(k, _in_hall(at), k.quick(&"kadr/archive_warn"), k.tune(&"kadr/archive_damage"),
 			k.tune(&"kadr/archive_radius"), k.tune(&"kadr/archive_block"))
 		room.add_child(pile)
@@ -607,18 +622,43 @@ func _circular(delay: float, gapped: bool = false) -> void:
 		_after(delay, send)
 
 
-## A ring's gaps: kadr/ring_gaps arcs of kadr/ring_gap_deg, each at random in its own
-## share of FRONT_ARC round where he faces - on the hall's side, never into his wall.
+## A ring's gaps: kadr/ring_gaps arcs of kadr/ring_gap_deg, each at random in its own share of the arc from the
+## farthest gap at one hand to the farthest at the other (_gap_side).
 func ring_gaps() -> Array[Vector2]:
 	var gaps: Array[Vector2] = []
 	var count := gap_count()
 	var half := deg_to_rad(k.tune(&"kadr/ring_gap_deg")) * 0.5
 	var front := atan2(k.facing.z, k.facing.x)
-	var arc := deg_to_rad(FRONT_ARC)
+	var from := front - _gap_side(front, -1.0)
+	var to := front + _gap_side(front, 1.0)
 	for i in count:
 		var share := (float(i) + k.rng.randf()) / float(count)
-		gaps.append(Vector2(front + (share - 0.5) * arc, half))
+		gaps.append(Vector2(lerpf(from, to, share), half))
 	return gaps
+
+
+## How far aside of `front` (radians) a gap goes at the hand `side`: half FRONT_ARC, less where it would meet a wall
+## sooner than GAP_RUN (than the hall's end ahead in a shorter one).
+func _gap_side(front: float, side: float) -> float:
+	var enough := minf(GAP_RUN, _run_to_wall(front))
+	var most := FRONT_ARC * 0.5
+	var out := 0.0
+	while out < most and _run_to_wall(front + side * deg_to_rad(minf(out + GAP_STEP_DEG, most))) >= enough:
+		out = minf(out + GAP_STEP_DEG, most)
+	return deg_to_rad(out)
+
+
+## Metres from his seat along `angle` to the hall's wall.
+func _run_to_wall(angle: float) -> float:
+	var hall := k.hall()
+	var at := Vector2(k.global_position.x, k.global_position.z)
+	var way := Vector2.from_angle(angle)
+	var length := INF
+	if absf(way.x) > 0.001:
+		length = ((hall.end.x if way.x > 0.0 else hall.position.x) - at.x) / way.x
+	if absf(way.y) > 0.001:
+		length = minf(length, ((hall.end.y if way.y > 0.0 else hall.position.y) - at.y) / way.y)
+	return length
 
 
 ## A ring's gaps now: kadr/ring_gaps_early before «Взыскания» (KadrWave.LATE_FROM), kadr/ring_gaps from it.

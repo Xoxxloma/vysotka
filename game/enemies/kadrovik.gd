@@ -1,6 +1,7 @@
-## «Кадровик», tier 3's boss (§8яэ.4): he sits at his desk by the hall's far wall, never moves, behind glass that holds
-## every blow; windows (the pad after a wave, «Подпишите здесь», «Раздел закрыт») drop it. Waves of KadrMoves slots
-## (KadrWave) by health sections, faster each; at 0 his finale and KadrFall. Lines KADR_*, look KadrLook (prototype).
+## «Кадровик», tier 3's boss (§8яэ.4): he sits at one of his hall's desks (KadrDesks), his attacks out of it into the
+## hall, behind glass that holds every blow; windows (the pad after a wave, «Подпишите здесь», «Раздел закрыт») drop
+## it, and after a window he rides to another desk (KadrRide) with no glass. Waves of KadrMoves slots (KadrWave) by health sections, faster each; at 0 his finale and KadrFall. Lines
+## KADR_*, look KadrLook (prototype).
 class_name Kadrovik
 extends Enemy
 
@@ -27,9 +28,12 @@ const LOOK := preload("res://art/kadr_look.gd")
 const SPEECH := preload("res://art/speech_label.gd")
 const WAVE := preload("res://enemies/kadr_wave.gd")
 const FALL := preload("res://enemies/kadr_fall.gd")
+const DESKS := preload("res://enemies/kadr_desks.gd")
+const RIDES := preload("res://enemies/kadr_ride.gd")
 const PAD := &"pad"
 const SIGN := &"sign"
 const PAGE := &"page"
+const RIDE := &"ride"
 const TUNING: Dictionary[StringName, float] = {
 	## About 8 waves, a fight of about 2-2.3 min, at a strong player's damage in a window.
 	&"kadr/hp": 7500.0,
@@ -38,6 +42,19 @@ const TUNING: Dictionary[StringName, float] = {
 	&"kadr/section_3": 0.4,
 	&"kadr/section_4": 0.15,
 	&"kadr/intro_sec": 3.0,
+	## The place his fight begins at: a row of his hall's table (OfficeRooms.BOSS_DESKS), 0 - by the far wall.
+	&"kadr/first_desk": 0.0,
+	## The ride to another desk after a window (KadrRide): the red of its whole way this long, then its speed, its blow and
+	## push (m), its width; its bounces off the walls by section. Not by the section's tempo.
+	&"kadr/ride_warn": 0.7,
+	&"kadr/ride_speed": 14.0,
+	&"kadr/ride_damage": 30.0,
+	&"kadr/ride_knock": 5.0,
+	&"kadr/ride_width": 2.0,
+	&"kadr/ride_bounces_1": 0.0,
+	&"kadr/ride_bounces_2": 0.0,
+	&"kadr/ride_bounces_3": 1.0,
+	&"kadr/ride_bounces_4": 2.0,
 	## The wave's slots (KadrWave): doubles and singles, each count out of its range by the run's seed. A wave never
 	## longer than wave_most (the pad at the end of the step it passed on). Then the pad's window.
 	&"kadr/wave_doubles_min": 4.0,
@@ -150,6 +167,7 @@ const TUNING: Dictionary[StringName, float] = {
 const DEALT: Array[StringName] = [
 	&"kadr/archive_damage",
 	&"kadr/res_damage",
+	&"kadr/ride_damage",
 	&"kadr/ring_damage",
 	&"kadr/sheet_damage",
 	&"kadr/sign_damage",
@@ -188,6 +206,10 @@ var moves: MOVES
 var look: LOOK
 ## His last blow and his fall (KadrFall): his things out, his figure gone.
 var fall: FALL
+## His places and their desks (KadrDesks).
+var desks: DESKS
+## His way from one to another (KadrRide): the window RIDE.
+var ride: RIDES
 ## His waves' slots and bags (KadrWave).
 var wave: WAVE
 var rng := RandomNumberGenerator.new()
@@ -204,6 +226,8 @@ var wave_time: float = 0.0
 ## The slots begun in this section.
 var _chain_turn: int = 0
 var _turn_due: bool = false
+## The section turned («Раздел закрыт»), its first wave not begun: after the window and the ride.
+var _section_due: bool = false
 var _final_left: float = -1.0
 var _final_said: int = 0
 ## The lines of this fight's ending (ENDINGS).
@@ -230,13 +254,17 @@ func _ready() -> void:
 	wave = WAVE.new(self)
 	fall = FALL.new(self)
 	look = LOOK.new()
-	look.build(visual if visual != null else self, self)
+	look.build(self)
+	desks = DESKS.new()
+	add_child(desks)
+	ride = RIDES.new(self, desks)
 	if health != null:
 		health.pre_hit = _pre_hit
 		health.changed.connect(func(_hp: float, _max: float) -> void: _tell_bar())
 	# §8яд, §8н.6: a warm-up's build under the floor is no fight - no big bar from it, nor its going.
 	_bar_told = is_inside_tree() and not EnemyWarmup.is_warmup(self)
 	moves.warm()
+	ride.warm()
 	_take_seat.call_deferred()
 	_tell_bar()
 
@@ -279,7 +307,7 @@ func _max_hp() -> float:
 	return tune(&"kadr/hp")
 
 
-# --- he never moves, is never pushed, grabbed, stunned, made elite -------------------
+# --- he never walks, is never pushed, grabbed, stunned, made elite -------------------
 
 func push_scale() -> float:
 	return 0.0
@@ -317,13 +345,24 @@ func is_fallen() -> bool:
 	return _down
 
 
-## His seat: the hall's desk by its far wall (OfficeRooms.BOSS_DESK) when he is in the boss's hall;
-## where he was put otherwise (a test, F1). He faces the hall's near wall.
+## His places: his hall's (OfficeRooms.BOSS_DESKS) when he is in it; the one where he was put otherwise (a test, F1),
+## he facing the near wall.
 func _take_seat() -> void:
-	var arena := get_tree().get_first_node_in_group(Groups.ARENA) as Arena if is_inside_tree() else null
+	if not is_inside_tree():
+		return
+	var arena := get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	if arena != null and arena.layout != null and arena.layout.id == OfficeRooms.BOSS_HALL_ID:
-		global_position = arena.to_global(Vector3(OfficeRooms.BOSS_DESK.x, 0.0, OfficeRooms.BOSS_DESK.y))
-	face(Vector3.BACK)
+		desks.lay(arena, OfficeRooms.BOSS_DESKS, roundi(tune(&"kadr/first_desk")))
+	else:
+		desks.lay_one(global_position, Vector3.BACK)
+	_sit()
+
+
+## At his desk of now, facing the hall from it.
+func _sit() -> void:
+	var place := desks.his()
+	global_position = place.at
+	face(place.facing)
 
 
 ## The hall in the world's XZ (the Resolution's way): the arena's, else 24 x 18 round him.
@@ -366,7 +405,12 @@ func _tick(delta: float) -> void:
 		return
 	age += delta
 	if _final_left >= 0.0:
+		ride.tick(delta)
 		_tick_final(delta)
+		return
+	if window == RIDE:
+		if not ride.tick(delta):
+			_close_window()
 		return
 	if not has_live_target():
 		return
@@ -399,6 +443,7 @@ func _tick(delta: float) -> void:
 
 ## The section's first wave, its line (and the file's after «Анкета»'s): new bags.
 func _begin_section() -> void:
+	_section_due = false
 	say(LINES.of(StringName("KADR_PHASE_%d_LINE" % (section + 1))), tune(&"kadr/read_sec"))
 	_chain_turn = 0
 	wave.reset()
@@ -476,27 +521,41 @@ func open_window(kind: StringName, seconds: float) -> void:
 	window_opened.emit(kind, seconds)
 
 
+## A window's end: after the pad's and the page's he rides to another desk, if he has one, his glass still out; at his
+## desk - the glass up and the fight goes on.
 func _close_window() -> void:
 	var was := window
 	window = &""
 	window_left = 0.0
-	_set_glass(true)
 	window_closed.emit(was)
-	if was == PAGE:
-		_begin_section()
+	if (was == PAD or was == PAGE) and _ride_away():
 		return
+	if _turn_due:
+		# The section's last blow came on the way: its window begins with no glass between.
+		return
+	_set_glass(true)
 	if was == SIGN:
 		moves.sign_over()
-		return
-	_start_wave()
+	elif _section_due:
+		_begin_section()
+	else:
+		_start_wave()
+
+
+## Off to another desk (the window RIDE); false when he has none.
+func _ride_away() -> bool:
+	var seconds := ride.begin(hall(), roundi(tune(StringName("kadr/ride_bounces_%d" % (section + 1)))), rng)
+	if seconds > 0.0:
+		open_window(RIDE, seconds)
+	return seconds > 0.0
 
 
 ## «Раздел закрыт»: the wave dropped (what is in the air falls), the next section, the window.
 func _turn_page() -> void:
 	moves.cancel()
 	queue.clear()
-	if window != &"":
-		window = &""
+	window = &""
+	_section_due = true
 	section = mini(section + 1, WAVE.SINGLES.size() - 1)
 	section_changed.emit(section)
 	Events.sfx.emit(&"kadr_page", global_position)
@@ -523,7 +582,8 @@ func _pre_hit(hit: HitInfo) -> bool:
 	var floor := floor_hp()
 	if section < 3 and health.hp - hit.amount <= floor:
 		hit.amount = maxf(health.hp - floor, 0.0)
-		if window != PAGE:
+		# One section a window: none more before the new one's first wave.
+		if not _section_due:
 			_turn_due = true
 		return hit.amount > 0.0
 	if section >= 3 and hit.amount >= health.hp - 0.01:
@@ -558,6 +618,7 @@ func _begin_final() -> void:
 	window = &""
 	KadrSeal.clear()
 	fall.put_out()
+	ride.home()
 	_final_left = tune(&"kadr/final_sec")
 	_final_said = 0
 	_ending = _choose_ending()
@@ -602,6 +663,7 @@ func _die(_hit: HitInfo) -> void:
 	_down = true
 	_final_left = -1.0
 	moves.cancel()
+	ride.stop()
 	KadrSeal.clear()
 	remove_from_group(Groups.ENEMIES)
 	collision_layer = 0
@@ -628,7 +690,8 @@ func _place_line() -> void:
 	if not is_inside_tree():
 		return
 	if line_text() != "":
-		SPEECH.place(look.line, desk_front() + facing * LOOK.LINE_BEFORE + Vector3.UP * LOOK.LINE_HEIGHT)
+		var nearer := Vector3.BACK * LOOK.LINE_ASIDE * (1.0 - facing.dot(Vector3.BACK))
+		SPEECH.place(look.line, desk_front() + facing * LOOK.LINE_BEFORE + nearer + Vector3.UP * LOOK.LINE_HEIGHT)
 	if glass_up:
 		var top := global_position + Vector3.UP * LOOK.GLASS_HEIGHT
 		SPEECH.place_clear(look.sign_label, top, LOOK.SIGN_OVER, desk_front(), look.line if look.line.visible else null)

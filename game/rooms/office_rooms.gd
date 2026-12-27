@@ -14,6 +14,13 @@ const IDS: Array[StringName] = [DEPT_HALL, ARCHIVE, RECEPTION, MEETING_HALL]
 const BOSS_HALL := &"boss_hall"
 const BOSS_HALL_ID := &"t3_boss_hall"
 const BOSS_DESK := Vector2(0.0, -6.9)
+## All his places there: [the seat, the way he faces, the desk's side leg at his right hand] - the first by the far
+## wall, one by each side wall as near to it, its side leg flush with the wall's far column, clear of the clerks' door.
+const BOSS_DESKS: Array[Array] = [
+	[BOSS_DESK, Vector2(0.0, 1.0), false],
+	[Vector2(-9.9, -2.1), Vector2(1.0, 0.0), false],
+	[Vector2(9.9, -2.1), Vector2(-1.0, 0.0), true],
+]
 ## The west edge of every one's shaft at the far wall (a full way off the east wall).
 const SHAFT_X := 6.5
 ## The narrow way against «Отдел»'s threes, and the full way.
@@ -299,8 +306,8 @@ static func _meeting_hall() -> RoomLayout:
 	return layout
 
 
-## The Kadrovik's hall: his desk (BOSS_DESK: the boss's own body, no thing of the room) by the far wall between
-## its filing cabinets, the floor before it open (his stamps, his line, his archive); a column flush with each
+## The Kadrovik's hall: his desks (BOSS_DESKS: the boss's own, no things of the room) - by the far wall between
+## its filing cabinets and by the side walls; the floor before them open (his stamps, his line, his archive); a column flush with each
 ## side wall north and south, the waiting benches by the near wall.
 static func _boss_hall() -> RoomLayout:
 	var layout := PlaceKit.blank(Vector2(24.0, 18.0), Vector2(0.0, 7.6), [

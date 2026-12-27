@@ -71,7 +71,6 @@ boundary-type | game/enemies/house_guard.gd | 1 | game-developer | step 1
 boundary-type | game/enemies/inspector.gd | 3 | game-developer | step 1
 boundary-type | game/enemies/kadr_lines.gd | 1 | game-developer | step 1
 boundary-type | game/enemies/kadr_resolution.gd | 1 | game-developer | step 1
-boundary-type | game/enemies/nomenklatura.gd | 1 | game-developer | step 1
 boundary-type | game/enemies/phantom.gd | 1 | game-developer | step 1
 boundary-type | game/enemies/rivet.gd | 1 | game-developer | step 1
 boundary-type | game/feel/feel_director.gd | 1 | game-developer | step 5

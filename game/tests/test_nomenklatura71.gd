@@ -5,6 +5,7 @@ extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const NOMEN_SCENE := preload("res://enemies/nomenklatura.tscn")
+const CHAIR := preload("res://enemies/chair_leg.gd")
 const SOURCE := &"test_nomenklatura71"
 
 var _arena: Arena
@@ -79,7 +80,7 @@ func test_the_numbers() -> bool:
 
 
 func test_reflection_is_the_angle_in() -> bool:
-	var out := Nomenklatura.reflect(Vector3(-0.6, 0.0, -0.8), Vector3(1.0, 0.0, 0.0))
+	var out := CHAIR.reflect(Vector3(-0.6, 0.0, -0.8), Vector3(1.0, 0.0, 0.0))
 	check(out.is_equal_approx(Vector3(0.6, 0.0, -0.8)), "off a wall facing +x: %s" % out)
 	_begin(Vector3(-6.0, 0.0, -2.0), Vector2(20.0, 20.0))
 	var nomen := _nomen(Vector3(-2.0, 0.0, 0.0))

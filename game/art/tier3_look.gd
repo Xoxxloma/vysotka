@@ -141,6 +141,11 @@ func strike(seconds: float = -1.0) -> void:
 	_attack(seconds, hit_second, -1.0, 0.0)
 
 
+## The chair's ram, till strike() or stop_attack(); a look with no chair has none.
+func ram() -> void:
+	pass
+
+
 ## The attack clip whole (or `from_sec`..`to_sec` of it) in `seconds` (<= 0: its own
 ## pace), its last frame held `hold_sec`.
 func attack(seconds: float = -1.0, from_sec: float = 0.0, to_sec: float = -1.0, hold_sec: float = 0.0) -> void:

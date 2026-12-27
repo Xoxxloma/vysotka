@@ -5,6 +5,7 @@ class_name Nomenklatura
 extends Loader
 
 const ROLE_N := &"nomenklatura"
+const CHAIR := preload("res://enemies/chair_leg.gd")
 const TUNING_N: Dictionary[StringName, float] = {
 	&"nomen/hp": 160.0,
 	&"nomen/speed": 3.5,
@@ -200,8 +201,8 @@ func _enter(next: State) -> void:
 			bounces_done = 0
 			_hero_struck_id = 0
 			_new_leg(Flat.of(global_position), _charge_direction)
-			if look is NomenklaturaLook:
-				(look as NomenklaturaLook).ram()
+			if look != null:
+				look.ram()
 	if was == State.CHARGE and next != State.CHARGE:
 		_stub_telegraph.clear()
 		if look != null:
@@ -213,7 +214,7 @@ func _enter(next: State) -> void:
 ## The aim turned at the hero again: the first leg and its stub.
 func _aim() -> void:
 	super._aim()
-	var leg := leg_from(_charge_from, _charge_direction)
+	var leg := _leg_ahead(_charge_from, _charge_direction)
 	_charge_reach = leg.length
 	_stub = _stub_after(_charge_from, _charge_direction, leg)
 
@@ -285,7 +286,7 @@ func _leg_end(here: Vector3) -> void:
 		return
 	Events.sfx.emit(_own_sound(&"brute_wall_crash"), here)
 	_bounced()
-	var out := reflect(_charge_direction, _leg_normal)
+	var out := CHAIR.reflect(_charge_direction, _leg_normal)
 	_new_leg(here, out)
 	if _leg_length < tune(&"nomen/leg_min"):
 		# A corner: the next leg too short to roll.
@@ -345,80 +346,38 @@ func _stand(here: Vector3) -> void:
 
 
 func _new_leg(from: Vector3, direction: Vector3) -> void:
-	var leg := leg_from(from, direction)
+	var leg := _leg_ahead(from, direction)
 	_leg_from = from
 	_leg_length = leg.length
 	_leg_normal = leg.normal
-	_leg_bounces = leg.bounces
+	_leg_bounces = _bounces(leg)
 	_leg_done = 0.0
 	_charge_reach = leg.length
 	_stub = _stub_after(from, direction, leg)
 
 
 ## The stub past `leg`'s bounce: nomen/stub along the way out (none when it does not bounce).
-func _stub_after(from: Vector3, direction: Vector3, leg: Dictionary) -> PackedVector3Array:
-	if not leg.bounces:
+func _stub_after(from: Vector3, direction: Vector3, leg: CHAIR.Leg) -> PackedVector3Array:
+	if not _bounces(leg):
 		return PackedVector3Array()
-	var at: Vector3 = from + direction * float(leg.length)
-	var out := reflect(direction, leg.normal)
-	var length := minf(tune(&"nomen/stub"), float(leg_from(at, out).length))
+	var at := from + direction * leg.length
+	var out := CHAIR.reflect(direction, leg.normal)
+	var length := minf(tune(&"nomen/stub"), _leg_ahead(at, out).length)
 	return PackedVector3Array([at, at + out * maxf(length, 0.05)])
 
 
-## The leg of its body from `from` along `direction`: {length, normal, bounces}.
-## Nothing within nomen/leg_max - the whole of it, no bounce. A box face that
-## bears (a wall, a long thing: from nomen/bounce_from along the face) bounces.
-func leg_from(from: Vector3, direction: Vector3) -> Dictionary:
-	var limit := tune(&"nomen/leg_max")
-	var out := {"length": limit, "normal": Vector3.ZERO, "bounces": false}
+## The leg of its body from `from` along `direction`, nomen/leg_max at most: it looks past what it breaks.
+func _leg_ahead(from: Vector3, direction: Vector3) -> CHAIR.Leg:
 	if not is_inside_tree() or direction.length_squared() < 0.0001:
-		return out
-	var shape := SphereShape3D.new()
-	shape.radius = body_radius
-	var query := PhysicsShapeQueryParameters3D.new()
-	query.shape = shape
-	query.transform = Transform3D(Basis.IDENTITY, Vector3(from.x, body_radius + CHARGE_FLOOR_GAP, from.z))
-	query.motion = direction * limit
-	query.collision_mask = Layers.WORLD | Layers.RAIL
-	query.exclude = Breakables.bodies(self)
-	var space := get_world_3d().direct_space_state
-	var share := space.cast_motion(query)
-	if share.is_empty() or share[1] >= 1.0:
-		return out
-	out.length = maxf(limit * share[0], 0.0)
-	query.transform.origin += direction * limit * share[1]
-	query.motion = Vector3.ZERO
-	var info := space.get_rest_info(query)
-	var normal := Flat.of(info.get("normal", Vector3.ZERO))
-	out.normal = normal.normalized() if normal.length_squared() > 0.0001 else -direction
-	var body := instance_from_id(int(info.get("collider_id", 0))) as CollisionObject3D if info.has("collider_id") else null
-	out.bounces = body != null and body.collision_layer & Layers.WORLD != 0 and _face_length(body, out.normal) >= tune(&"nomen/bounce_from")
-	return out
+		var none := CHAIR.Leg.new()
+		none.length = tune(&"nomen/leg_max")
+		return none
+	return CHAIR.cast(get_world_3d().direct_space_state, from, direction, body_radius, tune(&"nomen/leg_max"), Breakables.bodies(self))
 
 
-## The flat face of `body` facing `normal`: how long it runs along the floor
-## (its box's side across the normal); 0 for a body of no box.
-static func _face_length(body: CollisionObject3D, normal: Vector3) -> float:
-	for child in body.get_children():
-		var shape_node := child as CollisionShape3D
-		if shape_node == null or shape_node.shape is not BoxShape3D:
-			continue
-		var size := (shape_node.shape as BoxShape3D).size
-		var basis := shape_node.global_transform.basis
-		var across := normal.cross(Vector3.UP).normalized()
-		# The box's flat sides in the world, and how far each runs across the normal.
-		var x := basis.x * size.x
-		var z := basis.z * size.z
-		return absf(x.dot(across)) + absf(z.dot(across))
-	return 0.0
-
-
-## The way out of a bounce: the angle out the angle in (flat).
-static func reflect(direction: Vector3, normal: Vector3) -> Vector3:
-	var n := Flat.of(normal).normalized()
-	if n.length_squared() < 0.0001:
-		return -direction
-	return Flat.of(direction - 2.0 * direction.dot(n) * n).normalized()
+## True when it bounces at `leg`'s end (a face nomen/bounce_from long at least).
+func _bounces(leg: CHAIR.Leg) -> bool:
+	return CHAIR.bounces(leg, tune(&"nomen/bounce_from"))
 
 
 ## The ram's push: thrown nomen/knock on his friction.

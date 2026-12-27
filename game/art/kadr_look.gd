@@ -1,6 +1,7 @@
-## The Kadrovik's look (design.md §8яэ.4), a prototype of primitives till his model: the corner desk, the
-## file «ПОСТОРОННИЙ», the stamp's paw from the ceiling, the cold white hologram glass (no blue, no teal) with
-## «ПРИЁМ ЗАКРЫТ» over it while it stands. The man is the Nomenklatura man's model in his seat.
+## The Kadrovik's look (design.md §8яэ.4), a prototype of primitives till his model: a corner desk of his with the
+## file «ПОСТОРОННИЙ» and the stamp's paw from the ceiling (desk(): one at each of his places, KadrDesks); his own -
+## the cold white hologram glass (no blue, no teal) with «ПРИЁМ ЗАКРЫТ» over it while it stands, his line. The man is
+## the Nomenklatura man's model in his seat.
 extends RefCounted
 
 const GLASS_RADIUS := 2.05
@@ -14,7 +15,7 @@ const COLOR_DESK := Color(0.24, 0.25, 0.27)
 const COLOR_FILE := Color(0.62, 0.55, 0.42)
 const COLOR_PAW := Color(0.22, 0.22, 0.24)
 const COLOR_LINE := Color(0.92, 0.93, 0.95)
-## The corner desk: its front leg before him, its side leg at his left (he faces +z).
+## The corner desk round its seat (he looks along -z): the desk at his back, by the wall, its side leg at his left hand.
 const DESK := Vector3(2.8, 0.8, 0.9)
 const DESK_AT := Vector3(0.2, 0.4, 0.8)
 const DESK_SIDE := Vector3(0.9, 0.8, 2.0)
@@ -23,6 +24,8 @@ const DESK_SIDE_AT := Vector3(-1.25, 0.4, -0.15)
 ## glass's sign and the HUD's row of the room.
 const LINE_BEFORE := 0.6
 const LINE_HEIGHT := 0.3
+## At a desk by a side wall the line is this much nearer the camera (m): off him and off the hero before the desk.
+const LINE_ASIDE := 2.4
 const FLASH_SEC := 0.18
 
 var glass: MeshInstance3D
@@ -33,12 +36,16 @@ var _flash_left: float = 0.0
 var _line_left: float = 0.0
 
 
-## His things under `visual` (they turn with him: the desk in front).
-func build(visual: Node3D, owner: Node3D) -> void:
-	visual.add_child(_box("Desk", DESK, DESK_AT, COLOR_DESK))
-	visual.add_child(_box("DeskSide", DESK_SIDE, DESK_SIDE_AT, COLOR_DESK))
-	# The file on the desk's front corner, its cover up: «ПОСТОРОННИЙ».
-	visual.add_child(_box("File", Vector3(0.75, 0.55, 0.95), Vector3(0.95, 0.8 + 0.275, 0.85), COLOR_FILE))
+## A desk of his round its seat: the desk with its side leg (`mirrored` - at his right hand), the file on its corner,
+## the paw over it.
+static func desk(mirrored: bool) -> Node3D:
+	var out := Node3D.new()
+	out.name = "Desk"
+	var hand := Vector3(-1.0 if mirrored else 1.0, 1.0, 1.0)
+	out.add_child(_box("Top", DESK, DESK_AT * hand, COLOR_DESK))
+	out.add_child(_box("Side", DESK_SIDE, DESK_SIDE_AT * hand, COLOR_DESK))
+	# The file on the desk's corner, its cover up: «ПОСТОРОННИЙ».
+	out.add_child(_box("File", Vector3(0.75, 0.55, 0.95), Vector3(0.95, 0.8 + 0.275, 0.85) * hand, COLOR_FILE))
 	var cover := Label3D.new()
 	cover.name = "FileCover"
 	cover.text = "ПОСТОРОННИЙ"
@@ -46,13 +53,18 @@ func build(visual: Node3D, owner: Node3D) -> void:
 	cover.pixel_size = 0.004
 	cover.modulate = Color(0.15, 0.12, 0.1)
 	cover.outline_size = 0
-	cover.position = Vector3(0.95, 1.36, 0.85)
+	cover.position = Vector3(0.95, 1.36, 0.85) * hand
 	cover.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-	visual.add_child(cover)
+	out.add_child(cover)
 	# The paw from the ceiling: a rod down, an arm out over the desk, the stamp's head.
-	visual.add_child(_box("PawRod", Vector3(0.2, 1.4, 0.2), Vector3(-0.6, 4.1, -0.9), COLOR_PAW))
-	visual.add_child(_box("PawArm", Vector3(0.16, 0.16, 2.0), Vector3(-0.6, 3.4, 0.0), COLOR_PAW))
-	visual.add_child(_box("PawHead", Vector3(0.55, 0.3, 0.45), Vector3(-0.6, 3.1, 0.9), COLOR_PAW))
+	out.add_child(_box("PawRod", Vector3(0.2, 1.4, 0.2), Vector3(-0.6, 4.1, -0.9) * hand, COLOR_PAW))
+	out.add_child(_box("PawArm", Vector3(0.16, 0.16, 2.0), Vector3(-0.6, 3.4, 0.0) * hand, COLOR_PAW))
+	out.add_child(_box("PawHead", Vector3(0.55, 0.3, 0.45), Vector3(-0.6, 3.1, 0.9) * hand, COLOR_PAW))
+	return out
+
+
+## His own things on `owner`: the glass, its sign, his line.
+func build(owner: Node3D) -> void:
 	_glass_material = StandardMaterial3D.new()
 	_glass_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_glass_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

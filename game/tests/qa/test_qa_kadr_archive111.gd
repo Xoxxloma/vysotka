@@ -1,5 +1,5 @@
 ## Acceptance, rules §8яэ.4 «Кадровик», «Архив кольцом», in the real game (main.tscn, tier 3's last room as the
-## director builds it): he never moves, his body is the desk with him (radius 1.4); the ring's piles land round the
+## director builds it): he sits at his desk, his body is the desk with him (radius 1.4); the ring's piles land round the
 ## hero, its gap towards the desk - with the hero at the desk's edge or at desk_front() no pile lies in his body.
 extends "res://tests/qa/qa_base.gd"
 

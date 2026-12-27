@@ -1,6 +1,6 @@
 ## What of the Kadrovik goes with him, and when (§8яэ.4, the finale): put_out() stills then frees all his attacks
-## and his «По вызову» clerks at his last blow; slump() plays his death clip in his seat; vanish shrinks him with
-## his seat and desk into the spot, then frees him. No class_name: preload("res://enemies/kadr_fall.gd").
+## and his «По вызову» clerks at his last blow; slump() plays his death clip in his seat; vanish shrinks him in
+## his seat and all his desks into their spots, then frees him. No class_name: preload("res://enemies/kadr_fall.gd").
 extends RefCounted
 
 const STAMP := preload("res://enemies/kadr_stamp.gd")
@@ -101,6 +101,7 @@ func begin(seconds: float) -> void:
 	vanish_sec = maxf(seconds, 0.0)
 	_vanished = 0.0
 	k.look.set_glass(false)
+	k.desks.let_go()
 	_keep_figure()
 	var place := k.get_parent()
 	if place == null:
@@ -110,13 +111,15 @@ func begin(seconds: float) -> void:
 			node.queue_free()
 
 
-## A tick of his fall: his figure and his desk shrink; at its end he is freed.
+## A tick of his fall: his figure and his desks shrink; at its end he is freed.
 func tick(delta: float) -> void:
 	if _vanished < 0.0 or k.is_queued_for_deletion():
 		return
 	_vanished += delta
 	var share := clampf(_vanished / maxf(vanish_sec, 0.001), 0.0, 1.0)
+	var left := lerpf(1.0, SMALLEST, share * share)
 	if k.visual != null:
-		k.visual.scale = Vector3.ONE * lerpf(1.0, SMALLEST, share * share)
+		k.visual.scale = Vector3.ONE * left
+	k.desks.shrink(left)
 	if share >= 1.0:
 		k.queue_free()

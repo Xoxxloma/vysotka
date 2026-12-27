@@ -12,14 +12,15 @@ var heard: Array[StringName] = []
 var _case: TestCase
 
 
-## Built for `case`: the hero at `at` in a room `size` big (m).
-func _init(case: TestCase, at: Vector3, size: Vector2) -> void:
+## Built for `case`: the hero at `at` in a room `size` big (m), or in the game's own `layout`.
+func _init(case: TestCase, at: Vector3, size: Vector2, layout: RoomLayout = null) -> void:
 	_case = case
 	Tuning.add_modifier(SOURCE, &"player/max_hp", Tuning.Op.SET, 100000.0)
 	Tuning.add_modifier(SOURCE, &"player/hurt_invuln", Tuning.Op.SET, 0.0)
-	var layout := RoomLayout.new()
-	layout.id = &"fight_room"
-	layout.size = size
+	if layout == null:
+		layout = RoomLayout.new()
+		layout.id = &"fight_room"
+		layout.size = size
 	layout.player_spawn = Vector2(at.x, at.z)
 	arena = Arena.new()
 	arena.layout = layout
