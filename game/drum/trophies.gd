@@ -537,13 +537,14 @@ func _splash(at: Vector3, amount: float) -> void:
 	Events.trophy_worked.emit(THERMO_LOOP, PROC, 1.0)
 
 
-## Where the trophies' things go: the room (its arena), else the hero's parent.
+## Where the trophies' things go: the room's own geometry - gone with the room, where the arena outlives every door of
+## the run -, else the hero's parent.
 func _room() -> Node:
 	if _arenas == null:
 		_arenas = GroupList.new(get_tree(), Groups.ARENA)
-	var arena := _arenas.first()
+	var arena := _arenas.first() as Arena
 	if arena != null:
-		return arena
+		return arena.room_node()
 	return _player.get_parent() if is_instance_valid(_player) and _player.get_parent() != null else self
 
 

@@ -27,7 +27,7 @@ func held(id: StringName) -> bool:
 	return _held.call(id)
 
 
-## Where what lies in the room goes (its arena).
+## Where what lies in the room goes: gone with the room (Trophies._room).
 func room() -> Node:
 	return _room.call()
 

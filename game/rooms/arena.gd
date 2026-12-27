@@ -114,6 +114,11 @@ func build(new_layout: RoomLayout) -> void:
 	Breakables.build(self)
 
 
+## What lies in the room now and goes with it: the room's own node, built anew each room; the arena while none is built.
+func room_node() -> Node3D:
+	return _geometry if _geometry != null else self
+
+
 ## The doors of this room, closed until somebody opens them, in the order of RoomLayout.doors.
 func get_doors() -> Array[Door]:
 	return _doors.duplicate()
