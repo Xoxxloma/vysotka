@@ -148,3 +148,23 @@ func test_what_the_drum_threw_at_the_door_lands_in_no_next_room() -> bool:
 	check(blasts.is_empty() and enemy_hits.size() == hits, "nor blows up or burns there")
 	await finish()
 	return true
+
+
+## Its timer lives by the frame, the core by the tick: a door on that tick finds the core down, the timer gone.
+func test_a_core_whose_timer_is_out_goes_with_its_room() -> bool:
+	await _cleared_with([])
+	var blasts: Array[Vector3] = []
+	effects.core_blasted.connect(func(at: Vector3) -> void: blasts.append(at))
+	effects.cast(&"heartburst")
+	await game_seconds(1.0)
+	var timer := effects.find_child("SynthTimer", true, false)
+	check(timer != null and effects.find_child("Thrown_core", true, false) != null and blasts.is_empty(), "control: a core down, drawing")
+	if timer != null:
+		timer.free()
+	effects.reset_history()
+	await physics_frames(2)
+	check(effects.find_child("Thrown_core", true, false) == null, "§8яб.2 no core of the last room lies in the next one")
+	await game_seconds(2.0)
+	check(blasts.is_empty(), "nor blows up there: %d" % blasts.size())
+	await finish()
+	return true

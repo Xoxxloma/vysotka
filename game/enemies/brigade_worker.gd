@@ -120,6 +120,11 @@ func stun(_seconds: float) -> void:
 	pass
 
 
+## Nor does a popped aura hold it (as the Kadrovik, the Conductor).
+func freeze(_seconds: float, _away: Vector3) -> void:
+	pass
+
+
 func _physics_process(delta: float) -> void:
 	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
 	_hold_on_chain()

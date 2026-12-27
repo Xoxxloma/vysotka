@@ -1,6 +1,6 @@
 ## Rules §8у.5: nothing stuns a worker of the Brigade, as any boss - the drum's shots, the third levels, a dash's landing,
 ## the trophies, a card, a body thrown or a worker pushed into it: it takes the blow, its formation goes on at its pace, its
-## visor stays the enemy's red.
+## visor stays the enemy's red. Nor does a healer's popped aura (§8як.18) hold it.
 extends "res://tests/qa/qa_base.gd"
 
 const AT_IT := {
@@ -84,6 +84,27 @@ func test_no_dash_trophy_or_push_stuns_a_worker() -> bool:
 		check(not enemy_hits.is_empty(), "control: his dash, strike and plate land")
 		check_eq(_stunned, 0, "§8у.5 no landing, no strike's push into its neighbour, no trophy stuns a worker")
 		Upgrades.clear()
+	await finish()
+	return true
+
+
+func test_a_healer_s_popped_aura_holds_no_worker() -> bool:
+	var brigade := await _to_it(12404)
+	if brigade != null:
+		var worker := brigade.workers[0]
+		var healer := spawn(&"support", worker.global_position + Vector3(0.0, 0.0, 2.0)) as Support
+		var creep := spawn(&"creep", worker.global_position + Vector3(1.5, 0.0, 1.5))
+		await physics_frames(5)
+		check(worker.in_aura() and creep.in_aura(), "control: the worker and a creep in the healer's aura")
+		kill(healer)
+		var creep_held := false
+		var workers_held := 0
+		for i in 20:
+			await physics_frames(1)
+			creep_held = creep_held or (is_instance_valid(creep) and creep.is_frozen())
+			workers_held = maxi(workers_held, brigade.workers.filter(func(w: BrigadeWorker) -> bool: return w.is_frozen()).size())
+		check(creep_held, "§8як.18 control: the creep stands frozen")
+		check_eq(workers_held, 0, "§8у.5 no worker does")
 	await finish()
 	return true
 

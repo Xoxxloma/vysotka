@@ -85,9 +85,11 @@ func advance(delta: float) -> void:
 ## The cores in the air and those down go with the last room, unblown.
 func new_room() -> void:
 	for core: Core in _throws + _cores:
-		for left: Node3D in [core.node, core.timer]:
-			if is_instance_valid(left):
-				left.queue_free()
+		if is_instance_valid(core.node):
+			core.node.queue_free()
+		# Its timer frees itself as its time runs out, up to a frame before the core blows.
+		if is_instance_valid(core.timer):
+			core.timer.queue_free()
 	_throws.clear()
 	_cores.clear()
 
