@@ -193,8 +193,8 @@ func test_nozzle_2_s_of_plus_20_after_a_dash() -> bool:
 	return true
 
 
-## «Чапаев»: the finisher (12 m/s) sends a creep into another - 20 (level 1), 8 m/s, down 1 s,
-## once; the two first punches (3 m/s) do not; a brute takes the 25 but stays up.
+## «Чапаев»: the strong strike (17 m/s) sends a creep into another - 20 (level 1), 8 m/s, down 1 s,
+## once; the series (3 m/s a punch, §2.2) does not; a brute takes the 25 but stays up.
 func test_chapaev_a_pushed_enemy_knocks_down_whom_it_hits() -> bool:
 	for row: Array in [[&"creep", true], [&"brute", false]]:
 		await _setup(8503, &"chapaev")
@@ -208,23 +208,22 @@ func test_chapaev_a_pushed_enemy_knocks_down_whom_it_hits() -> bool:
 		aim(ahead)
 		await physics_frames(2)
 		var from := enemy_hits.size()
-		await tap(&"punch")
-		await game_seconds(0.32)
-		await tap(&"punch")
-		await game_seconds(0.32)
+		for _punch: int in 3:
+			await tap(&"punch")
+			await game_seconds(0.32)
 		check(hits_on(struck, from).is_empty(), "§8b.11 «Чапаев» (%s): pushes of 3 m/s knock nobody" % row[0])
-		var finisher_at := enemy_hits.size()
-		await tap(&"punch")
+		var struck_at := enemy_hits.size()
+		await tap(&"grab")
 		var down := false
-		var until := clock.now + 0.6
+		var until := clock.now + 0.9
 		while clock.now < until:
 			await physics_frames(1)
-			if not hits_on(struck, finisher_at).is_empty():
+			if not hits_on(struck, struck_at).is_empty():
 				down = down or struck.is_stunned()
 		await game_seconds(0.4)
 		# §8яш.1: the flier's body hits it too (tag bumped) - «Чапаев»'s own blow apart.
-		var got := hits_on(struck, finisher_at).filter(func(h: Dictionary) -> bool: return h["tag"] == &"chapaev")
-		check_eq(got.size(), 1, "§8b.11 «Чапаев» (%s): the finisher's flight hits it once" % row[0])
+		var got := hits_on(struck, struck_at).filter(func(h: Dictionary) -> bool: return h["tag"] == &"chapaev")
+		check_eq(got.size(), 1, "§8b.11 «Чапаев» (%s): the strike's flight hits it once" % row[0])
 		if got.size() >= 1:
 			check_near(float(got[0]["amount"]), 20.0, "67.3б «Чапаев» level 1 (%s): 20" % row[0])
 			check_near(float(got[0]["knockback"]), 8.0, "§8b.11 «Чапаев» (%s): a push of 8 m/s" % row[0])
@@ -238,7 +237,7 @@ func test_chapaev_a_pushed_enemy_knocks_down_whom_it_hits() -> bool:
 	return true
 
 
-## «Утилизатор»: the finisher sends a creep over the shaft's rim - heal 5; a creep
+## «Утилизатор»: the strong strike sends a creep over the shaft's rim - heal 5; a creep
 ## killed by the fists - nothing.
 func test_utilizer_heals_5_for_a_kill_by_the_shaft() -> bool:
 	await _setup(8504, &"utilizer")
@@ -260,11 +259,9 @@ func test_utilizer_heals_5_for_a_kill_by_the_shaft() -> bool:
 	var heals := healed.size()
 	var hp := player.health.hp
 	aim(-outward)
-	for i in 3:
-		await tap(&"punch")
-		await game_seconds(0.32)
-	await game_seconds(0.5)
-	check(fell.has(creep) or not is_instance_valid(creep), "control: the finisher sent the creep into the shaft")
+	await tap(&"grab")
+	await game_seconds(0.8)
+	check(fell.has(creep) or not is_instance_valid(creep), "control: the strong strike sent the creep into the shaft")
 	var got := healed.slice(heals)
 	check_near(player.health.hp - hp, 5.0, "§8b.11 «Утилизатор»: a kill by the shaft heals 5 (events %s)" % [got])
 	var other := await _enemy(&"creep", player.global_position + _inward() * 1.4)

@@ -65,7 +65,7 @@ func test_the_knobs_and_the_fists() -> bool:
 	return true
 
 
-## «Гидравлика» 12 x 1.6; «Циатим-46» 6 x 0.8, twice 6 x 0.64 (over the floor 4 / 1.5); «Демпфер» 8 x 0.775;
+## «Гидравлика» the third punch's 3 x 1.3; «Циатим-46» 6 x 0.8, twice 6 x 0.64 (over the floor 4 / 1.5); «Демпфер» 8 x 0.775;
 ## «Препарат Н-7» 12 x 0.625; «Без тормозов»'s price as it was (its gains x1.25 - a price, not a gain);
 ## «Сыворотка» +38.
 func test_push_cooldown_harm_psychosis_and_health() -> bool:
@@ -73,7 +73,7 @@ func test_push_cooldown_harm_psychosis_and_health() -> bool:
 	if not await _setup(33802, {&"drum/cooldown_scale": 1.0}):
 		return true
 	_apply({&"hydraulics": 1})
-	check_near(await _finisher_push(), 15.6, "§8ян.7 «Гидравлика» ур. 1 (task 67): 12 x 1.3", 0.02)
+	check_near(await _finisher_push(), 3.9, "§8ян.7 «Гидравлика» ур. 1 (task 67): the third punch's 3 m/s (§2.2) x 1.3", 0.02)
 	var creep := spawn(&"creep", player.global_position + _inward() * 9.0)
 	await physics_frames(3)
 	for row: Array in [[{}, COOLDOWN, "control: a shot's cooldown 6 s (the loop's scale 1)"],

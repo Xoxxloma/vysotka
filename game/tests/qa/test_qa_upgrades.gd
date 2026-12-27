@@ -368,10 +368,10 @@ func _hammered_gaps() -> Array:
 ## psychosis, the max health.
 func test_push_cooldown_harm_psychosis_and_health() -> bool:
 	await _setup(8330)
-	# «Гидравлика»: the finisher's 12 m/s x 1.4.
-	check_near(await _finisher_push(), 12.0, "control: a finisher pushes 12 m/s", 0.01)
+	# «Гидравлика»: the hero's push x 1.4, the third punch's 3 m/s (§2.2) here.
+	check_near(await _finisher_push(), 3.0, "control: §2.2 a finisher pushes 3 m/s", 0.01)
 	_apply({&"hydraulics": 3})
-	check_near(await _finisher_push(), 16.8, "§8b.16 «Гидравлика» ур. 3 (task 67): 12 x 1.4 = 16.8 m/s - with the friction 1.96 times as far", 0.01)
+	check_near(await _finisher_push(), 4.2, "§8b.16 «Гидравлика» ур. 3 (task 67): 3 x 1.4 = 4.2 m/s - with the friction 1.96 times as far", 0.01)
 	# «Циатим-46»: 6 s x 0.867; twice 4.51, over the cap's 4 s.
 	var creep := spawn(&"creep", player.global_position + _inward() * 9.0)
 	await physics_frames(3)
