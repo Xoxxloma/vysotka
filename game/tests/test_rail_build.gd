@@ -109,13 +109,14 @@ func test_the_cross_strikes_the_weakened_harder() -> bool:
 	return true
 
 
-func test_the_cross_goes_no_farther_than_3() -> bool:
+## Rules §8яяг.18: the passive's share lies over the shot's own scale.
+func test_the_cross_lies_over_the_shots_scale() -> bool:
 	await _stage(&"rail_prey", 3)
 	var slowed := _rig.dummy(Vector3(0.0, 0.0, -7.0))
 	slowed.slow(5.0, 0.5)
 	await physics_frames(2)
 	_rig.rig.effects.next_scale = 2.5
-	check_near(_beam_on(slowed), BEAM * 3.0, "×2.5 and 70 %: ×3", 0.01)
+	check_near(_beam_on(slowed), BEAM * 2.5 * 1.7, "×2.5 and 70 % over it", 0.01)
 	return true
 
 
