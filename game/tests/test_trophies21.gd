@@ -63,7 +63,7 @@ func test_the_trophies_by_the_catalog() -> bool:
 	for id in ModuleDb.trophy_ids(&"kadrovik"):
 		check_eq(ModuleDb.trophy_slot(id), 2, "§8яф.22 %s: his slot, the third" % id)
 	check_eq(ModuleDb.trophies_of_tier(1), ModuleDb.trophy_ids(&"trio"), "tier 1's boss: the Trio's")
-	check_eq(ModuleDb.trophies_of_tier(2), ModuleDb.trophy_ids(&"brigade"), "tier 2's: the Brigade's")
+	check_eq(ModuleDb.trophies_of_tier(2), [&"coupling", &"counter_plan", &"hot_shop"] as Array[StringName], "tier 2's: the Brigade's, «Перекур» shelved (§8яяд.2)")
 	check_eq(ModuleDb.trophies_of_tier(3), ModuleDb.trophy_ids(&"kadrovik"), "§8яф.22 tier 3's: the Kadrovik's")
 	check_eq(ModuleDb.trophies_of_tier(4), ModuleDb.trophy_ids(&"conductor"), "§8яф.24 tier 4's: the Conductor's")
 	for id in ModuleDb.trophy_ids(&"conductor"):
@@ -288,7 +288,7 @@ func test_the_brigade_s_trophy_on_tier_2() -> bool:
 		return true
 	trophy.taken.emit(trophy)
 	await physics_frames(1)
-	check(not _offers.is_empty() and _offers[0] == ModuleDb.trophy_ids(&"brigade"), "§8яф.19 the Brigade's four: %s" % [_offers])
+	check(not _offers.is_empty() and _offers[0] == ModuleDb.trophies_of_tier(2), "§8яф.19, §8яяд.2 the Brigade's three: %s" % [_offers])
 	check(_director.services.rewards.scrap_augments(), "«В ЛОМ» as for an augmentation")
 	check_eq(_drum.trophy_slots(), [&"", &"", &"", &""] as Array[StringName], "scrapped: no slot taken")
 	return true
@@ -304,8 +304,8 @@ func test_the_brigade_s_trophy_in_the_second_slot_beside_the_trio_s() -> bool:
 		return true
 	trophy.taken.emit(trophy)
 	await physics_frames(1)
-	check(_director.services.rewards.take_augment(&"smoke_break", -1), "§8яф.2 the Brigade's taken")
-	check_eq(_drum.trophy_slots(), [&"thermo_loop", &"smoke_break", &"", &""] as Array[StringName], "§8яф.2 tier 2's boss: the second slot, the Trio's kept")
+	check(_director.services.rewards.take_augment(&"hot_shop", -1), "§8яф.2 the Brigade's taken")
+	check_eq(_drum.trophy_slots(), [&"thermo_loop", &"hot_shop", &"", &""] as Array[StringName], "§8яф.2 tier 2's boss: the second slot, the Trio's kept")
 	return true
 
 

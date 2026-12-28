@@ -257,5 +257,5 @@ func test_no_request_and_no_refine() -> bool:
 	for id: StringName in [&"request", &"refine"]:
 		check(not StyleCards.has(id), "task 67: no «%s» card" % id)
 		check(not Upgrades.pool().has(id) and not Upgrades.candidates({}).has(id), "task 67: «%s» in no choice" % id)
-	check(Upgrades.pool().has(&"scavenger"), "control: the neutral «Старьёвщик» in the pool")
+	check(Upgrades.pool().has(&"servo"), "control: the neutral «Сервошарнир» in the pool")
 	return true

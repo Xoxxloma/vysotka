@@ -294,7 +294,7 @@ const TROPHY_ROWS: Array[Dictionary] = [
 	{"id": &"desync", "boss": &"trio"},
 	{"id": &"coupling", "boss": &"brigade"},
 	{"id": &"counter_plan", "boss": &"brigade"},
-	{"id": &"smoke_break", "boss": &"brigade"},
+	{"id": &"smoke_break", "boss": &"brigade", "shelved": true},
 	{"id": &"hot_shop", "boss": &"brigade"},
 	# §8яф.22: the Kadrovik's trophies, a style's branch each.
 	{"id": &"flourish", "boss": &"kadrovik"},
@@ -444,10 +444,12 @@ static func trophy_ids(boss: StringName) -> Array[StringName]:
 	return out
 
 
-## The trophies the boss of tier `level` gives (§8щ.1, TierDef.tier_boss; none for a tier without them).
+## The trophies the boss of tier `level` gives (§8щ.1, TierDef.tier_boss; none for a tier without them), none shelved.
 static func trophies_of_tier(level: int) -> Array[StringName]:
 	var boss := TierDef.tier_boss(level)
-	return trophy_ids(boss.id) if boss != null else ([] as Array[StringName])
+	if boss == null:
+		return [] as Array[StringName]
+	return trophy_ids(boss.id).filter(func(id: StringName) -> bool: return not get_def(id).shelved)
 
 
 ## Rules §8яф.2-3: the slot of the drum trophy `id` stands in - its boss's tier's less one, tier 1's the first (0);

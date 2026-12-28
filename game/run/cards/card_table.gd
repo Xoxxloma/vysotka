@@ -12,7 +12,7 @@ extends RefCounted
 #   the hero's most (Hero.dashes_full), with "beyond" - the knob of what it gives besides the charge, a factor (1:
 #   nothing at that level); a crossing's "pair" [style, style]; a rung's "rung" true;
 #   "no_flight": true - no choice brings it to a run whose chamber flies the hero (ModuleDef.flight);
-#   "shelved": true - no choice brings it: its deed needs what a run has not got (a second chamber that fires, §8яяг).
+#   "shelved": true - no choice brings it (rules §8яяд.2); its row and its deed stay, the key gone it is back.
 # Knobs: TUNING at upgrade/power 1, a level's `<knob>_l2`, `<knob>_l3` (Upgrades.leveled); KNOB_TRAITS: a knob the
 #   power grows (Knob.CARD_*: the card says the game's number, Upgrades.powered); whole things (charges, blows) none.
 

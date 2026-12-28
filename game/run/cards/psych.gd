@@ -11,7 +11,7 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"overload", "style": PSYCH, "verb": true},
 	{"id": &"sweep", "style": PSYCH},
 	{"id": &"comedown", "style": PSYCH},
-	{"id": &"haze", "style": PSYCH},
+	{"id": &"haze", "style": PSYCH, "shelved": true},
 	{"id": &"numb", "style": PSYCH},
 	{"id": &"on_demand", "style": PSYCH},
 	{"id": &"resonance", "style": PSYCH, "rung": true},

@@ -92,13 +92,15 @@ static func all_ids() -> Array[StringName]:
 	return _built().ids.duplicate()
 
 
-## The cards a choice may hold (Upgrades.pool): the first step's (`step` 1), every one but a rung or a crossing
+## The cards a choice may hold (Upgrades.pool), none shelved: the first step's (`step` 1), every one but a rung or a crossing
 ## (step 2; Styles.open_crossings brings those) - all_ids' order.
 static func offered_ids(step: int) -> Array[StringName]:
 	var built := _built()
 	var out: Array[StringName] = []
 	for id: StringName in built.ids:
 		var each: Dictionary = built.rows[id]
+		if each.get("shelved", false):
+			continue
 		if each.has("catalog") or (step >= 2 and not each.get("rung", false) and not each.has("pair")):
 			out.append(id)
 	return out

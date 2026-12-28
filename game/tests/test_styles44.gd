@@ -91,8 +91,10 @@ func test_the_marks_are_the_catalog_s() -> bool:
 ## Every card's title -> its id: the upgrades, the augmentations, the trophies, the teacher's perks.
 func _titles() -> Dictionary:
 	var out := {}
-	for id: StringName in Upgrades.pool():
-		out[Upgrades.title_of(id)] = id
+	# The cards of a style off the draw too (rules §8яяд.2): the catalogue keeps their marks.
+	for id: StringName in StyleCards.all_ids():
+		if StyleCards.pair(id).is_empty() and not StyleCards.is_rung(id):
+			out[Upgrades.title_of(id)] = id
 	for id: StringName in ModuleDb.augment_actives() + ModuleDb.passive_ids():
 		out[ModuleDb.get_def(id).title] = id
 	for row: Dictionary in ModuleDb.TROPHY_ROWS:

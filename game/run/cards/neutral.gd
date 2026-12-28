@@ -9,7 +9,7 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"servo", "style": &"", "catalog": 3},
 	{"id": &"thrust", "style": &"", "catalog": 6},
 	{"id": &"nanorem", "style": &"", "catalog": 13},
-	{"id": &"scavenger", "style": &""},
+	{"id": &"scavenger", "style": &"", "shelved": true},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column; the first step's: the game's number at 1.5 ÷ 1.5 by
 ## the gain); KNOB_TRAITS: how the power grows each (a whole one - charges, blows - none, or WHOLE).

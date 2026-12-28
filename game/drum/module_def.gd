@@ -44,7 +44,7 @@ const OPTIONAL: Dictionary[StringName, Array] = {
 		"always_overclocked", "flight", "augment", "starts_open", "levels", "level_stun", "numbers", "extras",
 	],
 	PASSIVE: ["step", "style", "levels", "numbers", "extras", "chamber", "effect"],
-	TROPHY: ["effect"],
+	TROPHY: ["effect", "shelved"],
 }
 
 var id: StringName
@@ -119,6 +119,8 @@ var numbers: Dictionary = {}
 var extras: Dictionary = {}
 ## §8яс.11: the styles' step a passive one is offered from (CardMarks.step).
 var step: int = 1
+## A trophy no boss gives now (rules §8яяд.2): its row and its deed stay, the key gone it is back.
+var shelved: bool = false
 ## The chamber a passive one is the own of (ModuleDb id): it works and is offered with that chamber alone; &"" one of
 ## all chambers.
 var chamber: StringName = &""
@@ -162,6 +164,7 @@ static func from_row(row: Dictionary, kind: StringName = FIRED) -> ModuleDef:
 	def.numbers = row.get("numbers", def.numbers)
 	def.extras = row.get("extras", def.extras)
 	def.step = row.get("step", def.step)
+	def.shelved = row.get("shelved", def.shelved)
 	def.chamber = row.get("chamber", def.chamber)
 	return def
 

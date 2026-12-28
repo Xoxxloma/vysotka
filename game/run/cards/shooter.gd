@@ -13,7 +13,7 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"long_range", "style": &"shooter"},
 	{"id": &"bolt", "style": &"shooter"},
 	{"id": &"recoil", "style": &"shooter"},
-	{"id": &"cover", "style": &"shooter"},
+	{"id": &"cover", "style": &"shooter", "shelved": true},
 	{"id": &"zeroing", "style": &"shooter"},
 	# Its repeat of a flight would come unasked (§8яяг).
 	{"id": &"doubler", "style": &"shooter", "no_flight": true},

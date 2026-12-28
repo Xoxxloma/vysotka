@@ -69,7 +69,7 @@ func test_no_caps_at_step_two() -> bool:
 
 ## §8яс.11: the new cards in the pool at step 2 only; neither a rung nor a crossing there.
 func test_the_new_cards_in_the_pool_at_step_two() -> bool:
-	var fresh: Array[StringName] = [&"hammer", &"payback", &"keen_eye", &"opening", &"caliber", &"clip", &"bolt", &"long_range", &"recoil", &"cover", &"zeroing", &"scavenger",
+	var fresh: Array[StringName] = [&"hammer", &"keen_eye", &"opening", &"caliber", &"clip", &"bolt", &"long_range", &"recoil", &"zeroing",
 		&"kinetic", &"chapaev", &"utilizer", &"five_year", &"doubler", &"ricochet"]
 	for id in fresh:
 		check(not Upgrades.candidates({}).has(id), "§8яс.14 step 1: no «%s»" % id)

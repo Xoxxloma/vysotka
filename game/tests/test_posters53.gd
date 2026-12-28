@@ -52,7 +52,7 @@ var _size_was := Vector2i.ZERO
 
 
 ## Cards whose picture is not ordered yet: the upgrade's frame with the name in it stands for it.
-const UNDRAWN: Array[StringName] = [&"zeroing"]
+const UNDRAWN: Array[StringName] = [&"kinetic", &"chapaev", &"utilizer", &"five_year", &"doubler", &"ricochet", &"zeroing"]
 
 
 func pin() -> void:

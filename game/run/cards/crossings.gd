@@ -9,9 +9,9 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"spark", "style": &"", "pair": [&"agile", &"shooter"]},
 	{"id": &"execute", "style": &"", "pair": [&"agile", &"shooter"]},
 	{"id": &"buckshot", "style": &"", "pair": [&"heavy", &"shooter"]},
-	{"id": &"breach", "style": &"", "pair": [&"heavy", &"shooter"]},
+	{"id": &"breach", "style": &"", "pair": [&"heavy", &"shooter"], "shelved": true},
 	# Rules §8яу.20: the fourth style's six (PsychEffects acts).
-	{"id": &"berserk", "style": &"", "pair": [&"heavy", &"psych"]},
+	{"id": &"berserk", "style": &"", "pair": [&"heavy", &"psych"], "shelved": true},
 	{"id": &"straitjacket", "style": &"", "pair": [&"heavy", &"psych"]},
 	{"id": &"tremor", "style": &"", "pair": [&"agile", &"psych"]},
 	{"id": &"mania", "style": &"", "pair": [&"agile", &"psych"]},
