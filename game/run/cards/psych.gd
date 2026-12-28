@@ -170,9 +170,11 @@ static func on_drum(run: RunState, id: StringName, drum: Drum) -> int:
 	return -1
 
 
-## «Перепрошивка» once `run` holds a card of the style: the first one has overclocked the one chamber that fires
-## (on_drum, §8яяг), the card would find nothing.
+## «Перепрошивка» when it would find nothing (§8яяг.12): the chamber came overclocked with its level, or `run` holds a
+## card of the style - the first one has overclocked it (on_drum).
 func held_back(run: RunState) -> Array[StringName]:
+	if run.overclocked_whole:
+		return [OVERLOAD]
 	for id: StringName in run.upgrades:
 		if run.upgrades[id] > 0 and Styles.style_of(id) == PSYCH:
 			return [OVERLOAD]

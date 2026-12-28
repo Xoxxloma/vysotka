@@ -62,6 +62,9 @@ var armor: float = 0.0
 ## perk 1), the fighting rooms of the tier cleared (an upgrade after every second), the
 ## augmentations of the elites taken (their containers opened, «В ЛОМ» too: §8б.7).
 var upgrades: Dictionary[StringName, int] = {}
+## No chamber of the drum is left for a card to overclock (the director's, by the drum as it is): a card that
+## overclocks one gives nothing.
+var overclocked_whole: bool = false
 ## The open choice's cards and the level each brings (id -> level; Upgrades.offer_levels); {} none open.
 var offered: Dictionary[StringName, int] = {}
 ## The stage of the cards' levels opened for this run (run/card_levels.gd),

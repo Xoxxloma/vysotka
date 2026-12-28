@@ -214,9 +214,9 @@ func loop_shot() -> Dictionary:
 	return out
 
 
-## §8ям.10: a roulette's draw on (draw set) - the next chamber is not known.
+## §8ям.10: a roulette's draw on (draw set) - the next chamber is not known; with one that fires it is (§8яяг.15).
 func is_drawn() -> bool:
-	return draw.is_valid()
+	return draw.is_valid() and WHEEL.firing(drum).size() != 1
 
 
 ## §8ям.10: the hammer put on the chamber `draw` picks, before a shot.
@@ -277,7 +277,7 @@ func wheel_left() -> float:
 ## Q under the wheel: nothing (no sound, no pause); with `drum/wheel_q_click` 1 the
 ## click now, F's recharge (`drum/cooldown`, as a shot's) its price - F ready, live
 ## enemies, no fixer's field, two firing chambers at least (else denied).
-func wheel_q() -> bool:
+func _wheel_q() -> bool:
 	if not WHEEL.q_clicks():
 		return false
 	if not can_act() or is_jammed() or not _wheel_settled() or WHEEL.firing(drum).size() < 2:
@@ -444,9 +444,9 @@ func _resolve_shot(result: ShotResult) -> void:
 		casting_overclocked = false
 
 
-## Q: the wheel's (wheel_q). §8в.6: no R.
+## Q: the wheel's (_wheel_q). §8в.6: no R.
 func dry_click() -> bool:
-	return wheel_q()
+	return _wheel_q()
 
 
 func can_install(chamber: int, id: StringName) -> bool:

@@ -294,20 +294,23 @@ func test_clip_mark_on_the_widget() -> bool:
 	return true
 
 
-## «Пулемётная лента» (§8яу.15): the drum a roulette (its «?»); the recharge ×0.8 (with «Рулетка» they multiply).
-func test_belt_the_roulette() -> bool:
+## «Пулемётная лента» (§8яяг.12): the recharge ×0.8 (with «Рулетка» they multiply); the one chamber that fires is known,
+## no «?» (§8яяг.15) - a second one, and the drum is a roulette.
+func test_belt_the_recharge() -> bool:
 	_loop_stage(&"kinetic")
 	var cooldown := Tuning.f(&"drum/cooldown", 10.0)
 	_cards({&"belt": 1})
 	_shooter.advance(0.3)
-	check(_controller.is_drawn(), "§8яу.15 the drum a roulette")
+	check(not _controller.is_drawn() and _controller.hammer_visible(), "§8яяг.15 one chamber fires: it is known")
+	check_eq(ChamberMark.next_of(_controller).get("module"), AugmentDraw.chamber_of(_controller.drum), "§8яяг.15 over him the chamber itself")
 	check_near(Tuning.f(&"drum/cooldown", 10.0), cooldown * 0.8, "§8яяг.12 the recharge ×0.8")
 	check(not StyleCards.has_knob(&"belt/psychosis"), "§8яу.15 its psychosis ×0.4 gone")
 	Tuning.add_modifier(SOURCE, &"drum/cooldown", Tuning.Op.MUL, ROULETTE.own_tuned(&"decree/roulette_reload"))
 	check_near(Tuning.f(&"drum/cooldown", 10.0), cooldown * 0.8 * 0.5, "the lead: with «Рулетка» the recharges multiply")
 	_controller.draw = Callable()
 	_shooter.advance(0.3)
-	check(_controller.is_drawn(), "the decree's end took its draw: the belt's back")
+	_controller.drum.install(_controller.drum.chamber_count() - 1, &"chain")
+	check(_controller.is_drawn(), "two that fire: the decree's end took its draw: the belt's back")
 	return true
 
 

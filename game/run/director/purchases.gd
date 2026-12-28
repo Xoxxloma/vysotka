@@ -27,6 +27,8 @@ const REST_OFFER := preload("res://run/director/rest_offer.gd")
 
 ## Rules §8л: «Фора»'s draws, «Переброс»'s, «Перемена»'s (+ the room).
 const STREAM_HEAD_START := 40
+const SECOND_MODULE := &"second_module"
+const STREAM_SECOND_MODULE := 45
 const STREAM_REROLL := 50
 const STREAM_SWAP := 60
 ## The debug start (run/start_draws, run/start_augments): its cards', its modules'.
@@ -144,6 +146,9 @@ func lay_meta() -> void:
 	meta_laid.emit(laid)
 	if first:
 		_give_head_start()
+		# §8яяг.16: one random passive, never a second chamber that fires.
+		if MetaPerks.steps_acting(SECOND_MODULE) > 0 and port.has_drum():
+			_give_augment(port.live.run.rng(STREAM_SECOND_MODULE))
 
 
 ## §8яс.24: every perk of the teacher's (none with the purchases off).
@@ -205,18 +210,19 @@ func _give_debug_start() -> void:
 		given.append(Strings.quoted(Upgrades.title_of(ids[0])))
 	if port.has_drum():
 		for index in maxi(roundi(Tiers.tuned(&"run/start_augments")), 0):
-			var id := _debug_augment(port.live.run.rng(STREAM_START_AUGMENTS + index))
+			var id := _give_augment(port.live.run.rng(STREAM_START_AUGMENTS + index))
 			if id == ModuleDb.NONE:
 				break
+			Styles.take(port.live.run, id)
 			var def := ModuleDb.get_def(id)
 			given.append(Strings.quoted(def.title if def != null else String(id)))
 	if not given.is_empty():
 		Events.caption_requested.emit(Strings.of(CAPTION_HEAD_START) % " · ".join(given), Events.CAPTION_INFO)
 
 
-## One augmentation of the debug start into the first empty chamber that takes it
-## (a card of a container's three, drawn as the elite's is); NONE when none is left.
-func _debug_augment(rng: RandomNumberGenerator) -> StringName:
+## One passive with no choice (the second module, the debug start) into the first empty chamber that takes it, a
+## card of a container's three, drawn as the elite's is; NONE when none is left.
+func _give_augment(rng: RandomNumberGenerator) -> StringName:
 	var controller := port.drum()
 	var drum := controller.drum
 	var ids := AugmentDraw.offer(drum, rng, 3, Styles.leading(port.live.run), 1, 0.0, [] as Array[StringName], Styles.modules_only(port.live.run), false)
@@ -226,7 +232,6 @@ func _debug_augment(rng: RandomNumberGenerator) -> StringName:
 	for chamber in drum.chamber_count():
 		if drum.is_empty_chamber(chamber) and controller.can_install(chamber, id):
 			controller.install(chamber, id)
-			Styles.take(port.live.run, id)
 			return id
 	return ModuleDb.NONE
 

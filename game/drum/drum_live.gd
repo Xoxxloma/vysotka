@@ -62,7 +62,7 @@ func is_sealed() -> bool:
 	return false
 
 
-## §8ям.10: a roulette's draw on - the next chamber is not known.
+## §8ям.10: a roulette's draw on among two chambers and more - the next one is not known.
 func is_drawn() -> bool:
 	return false
 

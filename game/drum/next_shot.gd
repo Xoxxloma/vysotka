@@ -18,7 +18,7 @@ static func family_color(id: StringName) -> Color:
 ## The next shot: {module, passive, empty, crossed (a misfire ahead), overclocked (§8яу.6), edge (§8яу.6: the
 ## shot costs psychosis), jammed}; empty out of a fight of the loop. §8яд.7: in a fixer's field
 ## (controller.is_jammed()) the shot is a misfire whatever is under the hammer (§8т.8): crossed, never
-## overclocked. §8ям.10: a roulette's chamber is unknown before the shot - {drawn: true}, no module.
+## overclocked. §8ям.10: a roulette's chamber of several is unknown before the shot - {drawn: true}, no module.
 static func of(controller: DrumLive) -> Dictionary:
 	if not is_instance_valid(controller) or not controller.is_enabled() or not controller.combat_active:
 		return {}
