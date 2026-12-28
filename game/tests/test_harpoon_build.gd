@@ -185,6 +185,32 @@ func test_the_leash_waits() -> bool:
 	return true
 
 
+## The dash right after the bite, the cable still pulling: the yank comes with the hooked one, once - a charge left of the
+## shot before is no other.
+func test_a_dash_while_the_cable_pulls_yanks_as_he_comes() -> bool:
+	for charged: bool in [false, true]:
+		await _stage(&"harpoon_leash")
+		var hooked := _enemy(Vector3(0.0, 0.0, -7.0))
+		if charged:
+			await _hook(hooked)
+		hooked.global_position = Vector3(0.0, 0.0, -7.0)
+		_rig.hits.clear()
+		await _fire()
+		for step in 60:
+			if not _rig.blows(hooked, HARPOON).is_empty():
+				break
+			await physics_frames(1)
+		check(_rig.hero.dash_toward(Vector3.RIGHT), "control: he dashes as it bites")
+		check(_rig.blows(hooked, &"harpoon_leash").is_empty(), "control: it is on its way")
+		await _rig.wait(1.2)
+		check_eq(_rig.blows(hooked, &"harpoon_leash"), [18.0] as Array[float], "the yank, charged before: %s" % charged)
+		check(_rig.hero.dash_toward(Vector3.RIGHT), "control: he dashes again")
+		await _rig.wait(0.5)
+		check_eq(_rig.blows(hooked, &"harpoon_leash").size(), 1, "spent by the first dash")
+		hooked.queue_free()
+	return true
+
+
 func test_the_leash_strikes_a_boss_in_place() -> bool:
 	await _stage(&"harpoon_leash")
 	var boss := _enemy(Vector3(0.0, 0.0, -7.0), BOSS_SCENE)
