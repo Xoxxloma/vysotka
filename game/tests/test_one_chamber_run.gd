@@ -42,7 +42,9 @@ func test_no_reflash_of_an_overclocked_chamber() -> bool:
 	var director := await _run()
 	var drum := director.ctx.drum as DrumController
 	var chamber := AugmentDraw.chamber_of(drum.drum)
-	check(_reflashes(director.run) > 0, "control: a plain chamber - the card comes")
+	check_eq(_reflashes(director.run), 0, "§8яяд.5 tier 1: the card does not come yet")
+	director.run.level = 2
+	check(_reflashes(director.run) > 0, "control: tier 2, a plain chamber - the card comes")
 	check(drum.drum.overclock(chamber), "control: overclocked")
 	Events.drum_changed.emit()
 	check_eq(_reflashes(director.run), 0, "§8яяг.12 nothing left to overclock: the card does not come")
