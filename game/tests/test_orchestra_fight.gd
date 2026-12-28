@@ -254,6 +254,8 @@ func test_the_bar_is_one_for_all() -> bool:
 		check(section.health.hp < had, "%s is hurt" % section.kind)
 		check_near(whole - him.health.hp, had - section.health.hp, "%s: the bar loses what it lost" % section.kind, 0.01)
 		whole = him.health.hp
+		# The next blow is another swing: of one over several bodies the others lose a share (test_orchestra_shared.gd).
+		await physics_frames(2)
 	var dealt := 40.0
 	_hit(him, dealt)
 	check_near(whole - him.health.hp, dealt * him.tune(&"conductor/covered_share"), "he is covered", 0.01)

@@ -1,8 +1,9 @@
 ## The Conductor with his orchestra, tier 4's boss (docs/tasks/122_orchestra_fight.md). He never leaves his podium: the
 ## groups play their phrases in turn, his own between them, every blow on a beat of the waltz (conductor_clock.gd). One
-## health for all (conductor_health.gd): what a group or he loses the bar loses; while a group plays he is covered and
-## keeps his last point. All broken - his batons fall, he is open till half of what he has is out; then he plays alone
-## till the rest is: the stage is over. After the last one his finale - his last baton breaks, silence, the hall claps.
+## health for all (conductor_health.gd): what a group or he loses the bar loses; one shot over several of them hurts one
+## whole, the others by a share (shared_bar.gd). While a group plays he is covered and keeps his last point. All broken -
+## his batons fall, he is open till half of what he has is out; then he plays alone till the rest is: the stage is over.
+## After the last one his finale - his last baton breaks, silence, the hall claps.
 ## His parts: the table of phrases (conductor_phrases.gd), who plays when (conductor_parts.gd), the attacks
 ## (conductor_attacks.gd), the answers to a hero who keeps to one place (conductor_answers.gd), the blows under way
 ## (conductor_blows.gd). His look is `Visual/Look` (art/conductor_look.gd), called by its commands only.
@@ -24,6 +25,7 @@ const STEPS := preload("res://enemies/conductor_steps.gd")
 const BLOWS := preload("res://enemies/conductor_blows.gd")
 const CLOCK := preload("res://enemies/conductor_clock.gd")
 const HEALTH := preload("res://enemies/conductor_health.gd")
+const SHARED := preload("res://enemies/shared_bar.gd")
 const PHRASES := preload("res://enemies/conductor_phrases.gd")
 const ORCHESTRA := preload("res://enemies/conductor_attacks.gd")
 const VOLLEYS := preload("res://enemies/conductor_volleys.gd")
@@ -97,6 +99,8 @@ var _left: float = 0.0
 ## His own share of the stage's health left; each group's health as the bar has it.
 var _own: float = 0.0
 var _groups_hp: Dictionary[StringName, float] = {}
+## What one action of the hero's takes from the bar over several bodies.
+var _shared := SHARED.new()
 ## What his window may still take.
 var _window: float = 0.0
 var _killed: bool = false
@@ -160,6 +164,7 @@ func seat(section: OrchestraSection) -> void:
 	orchestra.sections[section.kind] = section
 	section.hear(music)
 	_groups_hp[section.kind] = section.health.hp
+	section.health.add_hit_interceptor(_on_group_blow.bind(section))
 	section.health.changed.connect(func(hp: float, _max: float) -> void: _group_lost(section.kind, hp))
 	section.broken.connect(_on_section_broken)
 	var rect := Rect2(Vector2(section.global_position.x, section.global_position.z) - section.size * 0.5, section.size)
@@ -240,6 +245,7 @@ func _physics_process(delta: float) -> void:
 func _tick(delta: float) -> void:
 	move_velocity = Vector3.ZERO
 	_left -= delta
+	_shared.tick(delta)
 	var struck := clock.tick(delta)
 	blows.tick()
 	lines.tick(delta)
@@ -302,6 +308,12 @@ func _tick_play(delta: float, struck: bool) -> void:
 	if struck:
 		answers.beat()
 		parts.beat()
+
+
+## Health's interceptor on every group: the blow is its body's part of the hero's action.
+func _on_group_blow(hit: HitInfo, section: OrchestraSection) -> bool:
+	hit.amount = _shared.takes(hit, section, hit.amount, HEALTH.shared_rest())
+	return hit.amount > 0.0
 
 
 ## `kind`'s health is `hp` now: the common bar loses what it lost.
@@ -417,8 +429,13 @@ func _rise() -> void:
 func _pre_hit(hit: HitInfo) -> bool:
 	if hit == null or is_final() or not _guard_hit(hit):
 		return false
-	if not orchestra.live().is_empty():
-		hit.amount = minf(hit.amount * tune(&"conductor/covered_share"), _own - LAST_POINT)
+	var covered := not orchestra.live().is_empty()
+	if covered and _own <= LAST_POINT:
+		return false
+	var amount := hit.amount * (tune(&"conductor/covered_share") if covered else 1.0)
+	hit.amount = _shared.takes(hit, self, amount, HEALTH.shared_rest())
+	if covered:
+		hit.amount = minf(hit.amount, _own - LAST_POINT)
 	elif state == State.OPEN:
 		hit.amount = minf(hit.amount, _window)
 		_window -= hit.amount

@@ -1,0 +1,156 @@
+## One action of the hero's over several bodies of the orchestra (docs/tasks/122_orchestra_fight.md, «Здоровье»): of a
+## shot, and of every tick of its fire, the body it hurts most loses the whole, the others conductor/shared_rest of
+## their own, in whatever order it touches them; the bar loses what the bodies lost. A blow on one body is whole.
+extends TestCase
+
+const STAGE := preload("res://tests/stubs/conductor_stage.gd")
+const PHRASES := preload("res://enemies/conductor_phrases.gd")
+const HEALTH := preload("res://enemies/conductor_health.gd")
+const SOURCE := &"test_orchestra_shared"
+const SHOT := &"test_shot"
+## Past the canister's flight, the pool burning on.
+const BURNING_SEC := 1.6
+## Longer than one burns on after the fire.
+const BURNT_OUT_SEC := 3.0
+## Longer than a shot is under way.
+const NEXT_SHOT_SEC := 0.5
+
+var _stage: STAGE
+## What each body lost to the drum in each physics frame.
+var _burnt: Dictionary[int, Dictionary] = {}
+
+
+func cleanup() -> void:
+	Tuning.remove_modifiers(SOURCE)
+	if Events.enemy_hit.is_connected(_on_enemy_hit):
+		Events.enemy_hit.disconnect(_on_enemy_hit)
+	if _stage != null:
+		_stage.close()
+		_stage = null
+	super()
+
+
+func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
+	if hit.tag == &"arson":
+		var tick: Dictionary = _burnt.get_or_add(Engine.get_physics_frames(), {})
+		tick[enemy] = tick.get(enemy, 0.0) + hit.amount
+
+
+func _fight() -> Conductor:
+	Tuning.add_modifier(SOURCE, &"conductor/intro_sec", Tuning.Op.SET, 0.2)  # the entrance's length is no rule here
+	_stage = STAGE.new(self)
+	_stage.seat()
+	await physics_frames(3)
+	return _stage.him
+
+
+func _strike(body: Enemy, amount: float, tag: StringName = SHOT, kind: StringName = HitInfo.KIND_DRUM) -> void:
+	body.hurtbox.take_hit(HitInfo.make(amount, kind, _stage.hero, Vector3.ZERO, 0.0, tag))
+
+
+func _until(done: Callable, limit: float) -> bool:
+	for _step in ceili(limit * Engine.physics_ticks_per_second):
+		if done.call():
+			return true
+		await physics_frames(1)
+	return false
+
+
+## A canister thrown at the strings, its fire let burn: the bar's loss meanwhile.
+func _throw_at_the_strings() -> float:
+	var hero := _stage.hero
+	hero.set_aim_override(Vector3.FORWARD)
+	var effects := ModuleEffects.new()
+	var controller := DrumController.new()
+	add_node(controller)
+	add_node(effects)
+	effects.setup(controller, hero)
+	hero.global_position += Shot.flat(_stage.sections[PHRASES.STRINGS].global_position) - Shot.flat(effects.throw_point())
+	await physics_frames(1)
+	_burnt.clear()
+	Events.enemy_hit.connect(_on_enemy_hit)
+	var had := _stage.him.health.hp
+	effects.cast(&"arson")
+	await seconds(BURNING_SEC)
+	var lost := had - _stage.him.health.hp
+	Events.enemy_hit.disconnect(_on_enemy_hit)
+	# Its fire out, and those it burnt burn on no more.
+	effects.reset_history()
+	await seconds(BURNT_OUT_SEC)
+	return lost
+
+
+## The ticks of its fire: the canister's own blow is the first frame's.
+func _ticks() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for frame: int in _burnt:
+		out.append(_burnt[frame])
+	return out.slice(1)
+
+
+func test_one_canister_over_three_groups() -> bool:
+	await _fight()
+	await _throw_at_the_strings()
+	var alone := _ticks()
+	check(alone.size() >= 3 and alone.all(func(tick: Dictionary) -> bool: return tick.size() == 1), "control: the strings alone burn: %s" % [alone])
+	var whole: float = alone[0].values()[0] if not alone.is_empty() else 0.0
+	check(whole > 0.0, "control: a tick hurts: %.2f" % whole)
+	# Its pool over the whole stage: one canister on every group (and on the Conductor, whom they cover).
+	Tuning.add_modifier(SOURCE, &"mod/canister_radius", Tuning.Op.SET, 40.0)
+	var lost := await _throw_at_the_strings()
+	var rest := HEALTH.shared_rest()
+	check(rest > 0.0 and rest < 1.0, "control: a share of it: %.2f" % rest)
+	var bar := 0.0
+	for tick: Dictionary in _burnt.values():
+		for amount: float in tick.values():
+			bar += amount
+	check_near(lost, bar, "the bar loses what the hits say", 0.1)
+	var ticks := _ticks()
+	check(ticks.size() >= 3, "control: it burns on: %d ticks" % ticks.size())
+	for tick in ticks:
+		var groups := 0.0
+		for section: OrchestraSection in _stage.sections.values():
+			groups += tick.get(section, 0.0)
+		var his: float = tick.get(_stage.him, 0.0)
+		var covered := whole * _stage.him.tune(&"conductor/covered_share")
+		check_near(groups + his, whole * (1.0 + 2.0 * rest) + covered * rest, "a tick: one group whole, a share of the other two and of him", 0.01)
+	return true
+
+
+## Whichever body it comes to first, one shot takes as much.
+func test_the_order_of_the_bodies_does_not_matter() -> bool:
+	var him := await _fight()
+	var blows: Dictionary[StringName, float] = {PHRASES.STRINGS: 10.0, PHRASES.BRASS: 30.0, PHRASES.DRUMS: 20.0}
+	var rest := HEALTH.shared_rest()
+	for order: Array in [[PHRASES.STRINGS, PHRASES.BRASS, PHRASES.DRUMS], [PHRASES.BRASS, PHRASES.DRUMS, PHRASES.STRINGS], [PHRASES.DRUMS, PHRASES.STRINGS, PHRASES.BRASS]]:
+		var had := him.health.hp
+		for kind: StringName in order:
+			_strike(_stage.sections[kind], blows[kind])
+			await physics_frames(2)
+		check_near(had - him.health.hp, 30.0 + (10.0 + 20.0) * rest, "%s: the most whole, a share of the others" % [order], 0.01)
+		await seconds(NEXT_SHOT_SEC)
+	return true
+
+
+## A fist on one group and a shot on one group: the whole of each, again and again.
+func test_a_blow_on_one_group_is_whole() -> bool:
+	var him := await _fight()
+	var section := _stage.sections[PHRASES.BRASS]
+	for kind: StringName in [HitInfo.KIND_MELEE, HitInfo.KIND_DRUM]:
+		for blow in 3:
+			var had := him.health.hp
+			var its := section.health.hp
+			_strike(section, 20.0, SHOT, kind)
+			check_near(had - him.health.hp, 20.0, "%s %d: the bar" % [kind, blow], 0.01)
+			check_near(its - section.health.hp, 20.0, "%s %d: the group" % [kind, blow], 0.01)
+			await physics_frames(3)
+	return true
+
+
+## An enemy flung into a group takes its half whatever else was hit just then.
+func test_a_ram_is_no_share() -> bool:
+	await _fight()
+	for section: OrchestraSection in _stage.sections.values():
+		section.ram()
+		check_near(1.0 - section.health.hp / section.health.max_hp, section.tune(&"orchestra/ram_share"), "%s" % section.kind, 0.001)
+	return true

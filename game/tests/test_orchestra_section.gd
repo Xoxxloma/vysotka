@@ -35,8 +35,8 @@ func _seated(hero_at: Vector3 = Vector3(0.0, 0.0, 3.0)) -> void:
 	await physics_frames(3)
 
 
-func _hit(section: OrchestraSection, amount: float, kind: StringName) -> void:
-	section.hurtbox.take_hit(HitInfo.make(amount, kind, _stage.hero))
+func _hit(section: OrchestraSection, amount: float, kind: StringName, shot: StringName = &"") -> void:
+	section.hurtbox.take_hit(HitInfo.make(amount, kind, _stage.hero, Vector3.ZERO, 0.0, shot))
 
 
 func test_fists_and_the_drum_hurt_it() -> bool:
@@ -44,8 +44,10 @@ func test_fists_and_the_drum_hurt_it() -> bool:
 	for section: OrchestraSection in _stage.sections.values():
 		var whole := section.health.hp
 		_hit(section, 40.0, HitInfo.KIND_MELEE)
-		_hit(section, 60.0, HitInfo.KIND_DRUM)
+		_hit(section, 60.0, HitInfo.KIND_DRUM, section.kind)
 		check(absf(whole - section.health.hp - 100.0) < 0.5, "%s: %.1f gone" % [section.kind, whole - section.health.hp])
+		# Each its own swing and its own shot: of one over several the others lose a share (test_orchestra_shared.gd).
+		await physics_frames(2)
 	return true
 
 

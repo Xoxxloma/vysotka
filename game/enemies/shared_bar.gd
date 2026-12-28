@@ -1,0 +1,64 @@
+## What one action of the hero's (a swing, a shot, a tick of its fire) takes from a bar several bodies share: the most it
+## has done to any of them whole, once, and `rest` of the others' own - in whatever order it touches them. The Brigade's
+## workers (§8у.13: nothing of the others') and the orchestra (docs/tasks/122_orchestra_fight.md). The boss holds it,
+## tells it its time and cuts the blow by its answer.
+## No class_name: preload("res://enemies/shared_bar.gd").
+extends RefCounted
+
+## Hits of one kind and tag within this make one action (a throw, a ram sweeping over ticks); a hit on a body
+## already hit in it opens a new one.
+const ACTION_SEC := 0.25
+## An action this old is forgotten.
+const KEPT_SEC := 1.0
+
+var _actions: Array[Action] = []
+var _time: float = 0.0
+
+
+## One action of the hero's: its kind and tag, its time and physics frame, its most so far, the bodies it hit.
+class Action:
+	var kind: StringName
+	var tag: StringName
+	var at: float
+	var frame: int
+	var most: float = 0.0
+	var hit: Dictionary[int, bool] = {}
+
+	func _init(first: HitInfo, time: float, physics_frame: int) -> void:
+		kind = first.kind
+		tag = first.tag
+		at = time
+		frame = physics_frame
+
+
+## Its clock (the world's step).
+func tick(delta: float) -> void:
+	_time += delta
+
+
+## What `hit`, worth `amount` on `body`, takes from the bar.
+func takes(hit: HitInfo, body: Node, amount: float, rest: float = 0.0) -> float:
+	var action := _action_of(hit, body.get_instance_id())
+	# What another body has lost of it already counts by its share.
+	var adds := amount - minf(amount, action.most) * (1.0 - rest)
+	action.most = maxf(action.most, amount)
+	return adds
+
+
+## The action `hit` on the body `id` belongs to: one kind and tag in this physics frame, or within ACTION_SEC, no body
+## twice; a new one otherwise.
+func _action_of(hit: HitInfo, id: int) -> Action:
+	var frame := Engine.get_physics_frames()
+	_actions = _actions.filter(func(action: Action) -> bool: return _time - action.at <= KEPT_SEC)
+	var found: Action = null
+	for action in _actions:
+		var same := action.kind == hit.kind and action.tag == hit.tag
+		var near := action.frame == frame or (hit.kind != HitInfo.KIND_MELEE and _time - action.at <= ACTION_SEC)
+		if same and near and not action.hit.has(id):
+			found = action
+			break
+	if found == null:
+		found = Action.new(hit, _time, frame)
+		_actions.append(found)
+	found.hit[id] = true
+	return found
