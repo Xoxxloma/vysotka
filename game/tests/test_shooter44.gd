@@ -210,7 +210,7 @@ func test_bolt_speeds_the_recharge() -> bool:
 	return true
 
 
-## «Отдача»: a shot pushes all within 2 m of the hero away at 8 m/s; a misfire none.
+## «Отдача»: a shot pushes all within its radius of the hero away at its speed; a misfire none.
 func test_recoil_pushes_the_near_ones() -> bool:
 	_stage()
 	var near := _dummy(Vector3(0.0, 0.0, -1.5))
@@ -221,7 +221,7 @@ func test_recoil_pushes_the_near_ones() -> bool:
 	_shot(Drum.OUT_MISFIRE)
 	check(near.knockback_velocity().is_zero_approx(), "a misfire pushes none")
 	_shot()
-	check(near.knockback_velocity().is_equal_approx(Vector3(0.0, 0.0, -8.0) * near.push_scale()), "§8яс.11 1.5 m: pushed away at 8 m/s: %s" % near.knockback_velocity())
+	check(near.knockback_velocity().is_equal_approx(Vector3.FORWARD * ShooterEffects.tuned(&"recoil/speed") * near.push_scale()), "§8яс.11 1.5 m: pushed away: %s" % near.knockback_velocity())
 	check(far.knockback_velocity().is_zero_approx(), "2.5 m: past 2 m, not pushed")
 	check_near(_lost(near), 0.0, "a push, no blow")
 	return true

@@ -173,10 +173,6 @@ func _strike_knockback_scale() -> float:
 	return 0.0
 
 
-func apply_knockback(_impulse: Vector3) -> void:
-	pass
-
-
 ## Never an elite (§8т.5).
 func make_elite() -> void:
 	pass

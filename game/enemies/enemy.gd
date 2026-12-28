@@ -639,11 +639,15 @@ func undress_model(model: Node3D) -> void:
 # --- shared behaviour --------------------------------------------------------
 
 ## Adds a push in m/s (flattened to XZ, scaled by the enemy's knockback scale)
-## that fades with `enemy/knockback_friction`. A new push may slam the enemy into a wall again (rules §2.15).
-func apply_knockback(impulse: Vector3) -> void:
+## that fades with `enemy/knockback_friction`. A new push may slam the enemy into a wall again (rules §2.15): the
+## wall's blow is the drum's of `by`; with none given it stays the last pusher's.
+func apply_knockback(impulse: Vector3, by: Actor = null) -> void:
 	_push(impulse, push_scale())
 	# §8яа.8а: a push of no strike is no «отброшен».
-	_flight.unstrike()
+	if by == null:
+		_flight.unstrike()
+	else:
+		_flight.blame(HitInfo.KIND_DRUM, by, false)
 
 
 ## A push as the strong strike's, no damage (§8яу.20, «Центрифуга»: into enemies and

@@ -86,6 +86,19 @@ func dummy(at: Vector3, hp: float = TOUGH) -> Dummy:
 	return out
 
 
+## A wall of the room, its middle at `at`.
+func wall(at: Vector3, size: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.collision_layer = Layers.WORLD
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	body.add_child(shape)
+	_case.add_node(body)
+	body.global_position = at
+
+
 static func lost(enemy: Enemy) -> float:
 	return enemy.health.max_hp - enemy.health.hp
 

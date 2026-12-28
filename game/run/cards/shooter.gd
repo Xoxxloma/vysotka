@@ -67,11 +67,11 @@ const TUNING: Dictionary[StringName, float] = {
 	## «Барабанная дробь»: up to 3 / 4 / 4 in a row, back to none after 8 / 8 / 10 s.
 	&"bolt/stacks_l2": 4.0,
 	&"bolt/reset_sec_l3": 10.0,
-	## «Отдача»: 2 / 2.5 / 3 m, 8 / 10 / 12 m/s.
+	## «Отдача»: 2 / 2.5 / 3 m, 12 / 13 / 14 m/s.
 	&"recoil/radius_l2": 2.5,
 	&"recoil/radius_l3": 3.0,
-	&"recoil/speed_l2": 10.0,
-	&"recoil/speed_l3": 12.0,
+	&"recoil/speed_l2": 13.0,
+	&"recoil/speed_l3": 14.0,
 	## «Периметр»: the nearest enemy past 4 / 4 / 3.5 m (a stunned one counts none).
 	&"cover/distance_l3": 3.5,
 	## «Дублёр»: every 4th / 3rd / 3rd shot, 50 / 50 / 75 %.

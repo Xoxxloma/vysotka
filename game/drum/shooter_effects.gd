@@ -24,9 +24,9 @@ const TUNING: Dictionary[StringName, float] = {
 	BOLT_CUT: 1.0,
 	&"bolt/stacks": 3.0,
 	&"bolt/reset_sec": 8.0,
-	## «Отдача»: its radius (m) and its push (m/s).
+	## «Отдача»: its radius (m) and its push (m/s), harder than a wall's blow takes (enemy/wall_slam_speed).
 	&"recoil/radius": 2.0,
-	&"recoil/speed": 8.0,
+	&"recoil/speed": 12.0,
 	## «Периметр»: the hero's damage taken factor (1 none), no enemy within this, m.
 	COVER_TAKEN: 1.0,
 	&"cover/distance": 4.0,
@@ -324,7 +324,7 @@ func _fill_spare(delta: float) -> void:
 		_spare_left = _spare_total if _spare < _spare_most else 0.0
 
 
-## «Отдача»: all within recoil/radius of the hero pushed away at recoil/speed.
+## «Отдача»: all within recoil/radius of the hero pushed away at recoil/speed, by him: the wall they meet is his.
 func _recoil() -> void:
 	if not is_instance_valid(_effects) or not is_instance_valid(_player):
 		return
@@ -335,7 +335,7 @@ func _recoil() -> void:
 		if away.length() > radius or enemy is not Enemy:
 			continue
 		var way := away.normalized() if away.length() > 0.05 else Vector3.FORWARD
-		(enemy as Enemy).apply_knockback(way * tuned(&"recoil/speed"))
+		(enemy as Enemy).apply_knockback(way * tuned(&"recoil/speed"), _player)
 
 
 ## «Периметр»: the nearest enemy past cover/distance (none: far).

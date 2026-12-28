@@ -128,6 +128,27 @@ func test_the_repeat_flies_at_one_the_shot_never_touched() -> bool:
 	return true
 
 
+## «Отдача» gives the wall: an enemy the hero never struck, a short way from one, meets it by him at level 1.
+func test_the_recoil_s_wall_is_the_hero_s() -> bool:
+	const GAP := 0.3
+	await _stage(&"rail", &"recoil")
+	var near := _rig.dummy(Vector3(0.0, 0.0, 1.0))
+	_rig.wall(Vector3(0.0, 1.0, 1.0 + near.body_radius + GAP + 0.5), Vector3(6.0, 2.0, 1.0))
+	await physics_frames(2)
+	var walled: Array[HitInfo] = []
+	var heard := func(enemy: Actor, hit: HitInfo) -> void:
+		if enemy == near:
+			walled.append(hit)
+	Events.wall_slammed.connect(heard)
+	check(_rig.rig.drum.fire(), "control: a shot")
+	await _rig.wait(0.5)
+	Events.wall_slammed.disconnect(heard)
+	check_eq(walled.size(), 1, "into the wall, once")
+	check(not walled.is_empty() and walled[0].source == _rig.hero, "and it is the hero's")
+	check(not near.is_knocked(), "§8яа.8а a push of no strike")
+	return true
+
+
 func test_a_repeat_with_nobody_new_goes_where_he_aims() -> bool:
 	await _stage(&"rail", ShooterEffects.DOUBLER)
 	_spend_to_the_doubler()

@@ -146,10 +146,6 @@ func _strike_knockback_scale() -> float:
 	return 0.0
 
 
-func apply_knockback(_impulse: Vector3) -> void:
-	pass
-
-
 func stun(_seconds: float) -> void:
 	pass
 
