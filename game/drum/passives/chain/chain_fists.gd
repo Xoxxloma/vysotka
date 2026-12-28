@@ -4,6 +4,7 @@
 extends PassiveEffect
 
 const FISTS_LOOK := preload("res://drum/passives/fists_look.gd")
+const NEAR := preload("res://drum/near.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"chain_fists/sec": 3.0,
 	&"chain_fists/damage": 10.0,
@@ -78,26 +79,14 @@ func _on_hit_landed(hurtbox: Hurtbox, _hit: HitInfo) -> void:
 func _on_swing_resolved(_hits: int, _kills: int) -> void:
 	if _struck.is_empty():
 		return
-	var struck := _nearest(_struck, port.hero.global_position, INF)
+	var struck := NEAR.nearest(_struck, port.hero.global_position, INF)
 	_struck.clear()
 	var others := port.targets()
 	others.erase(struck)
 	var at := struck.global_position
-	var next := _nearest(others, at, tune(&"chain_fists/radius"))
+	var next := NEAR.nearest(others, at, tune(&"chain_fists/radius"))
 	var to := next if next != null else struck
 	var way := Shot.flat(to.global_position - (at if next != null else port.hero.global_position)).normalized()
 	ChamberFx.discharge(port.room(), _look.hand_near(at), to.global_position, SPARK_SEC, SPARK_Y)
 	Events.sfx.emit(SOUND, to.global_position)
 	strike(to, tune(&"chain_fists/damage" if next != null else &"chain_fists/alone"), way, 0.0, _shot)
-
-
-## The one of `among` nearest to `point`, no farther than `reach`; null - none.
-static func _nearest(among: Array[Actor], point: Vector3, reach: float) -> Actor:
-	var out: Actor = null
-	var best := reach
-	for enemy in among:
-		var distance := Shot.flat(enemy.global_position - point).length()
-		if distance <= best and (out == null or distance < best):
-			best = distance
-			out = enemy
-	return out
