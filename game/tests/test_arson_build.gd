@@ -7,6 +7,7 @@ const ARSON := preload("res://drum/effects/arson.gd")
 const SPOT := preload("res://drum/passives/arson/fire_spot.gd")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const CHAMBER := &"arson"
+const SOURCE := &"test_arson_build"
 const LANDED := 0.6
 const AIM := Vector3(0.0, 0.0, -5.0)
 ## 1 and 3: the levels a number of the rules is checked at.
@@ -19,6 +20,8 @@ func cleanup() -> void:
 	if _rig != null:
 		_rig.close()
 		_rig = null
+	Tuning.remove_modifiers(SOURCE)
+	Tiers.clear_numbers()
 	super()
 
 
@@ -77,7 +80,7 @@ func _kill(enemy: Enemy) -> void:
 	enemy.hurtbox.take_hit(PlayerDamage.hit(5000.0, HitInfo.KIND_MELEE, _rig.hero, Rig.AHEAD, 0.0))
 
 
-## The strips and the puddles burning now.
+## The strips burning now.
 func _spots() -> Array[SPOT]:
 	var out: Array[SPOT] = []
 	for node in tree.root.find_children("*", "Node3D", true, false):
@@ -235,76 +238,288 @@ func test_a_boss_flares_under_the_strong_strike() -> bool:
 
 # --- «Перекинулось» ---------------------------------------------------------------------
 
-func test_one_dead_burning_leaves_a_puddle() -> bool:
+## The leaps' blows on `enemy`.
+func _leapt(enemy: Enemy) -> Array[float]:
+	return _rig.blows(enemy, &"arson_spread")
+
+
+## The fire that has leapt is on them all: the next step, and one more.
+func _leap() -> void:
+	await physics_frames(2)
+
+
+func test_the_fire_of_one_dead_burning_leaps_to_the_nearest() -> bool:
 	for level in LEVELS:
-		var sec := Rig.at_level(level, 2.0, 2.5, 3.0)
+		var damage := Rig.at_level(level, 6.0, 9.0, 12.0)
 		await _stage(&"arson_spread", level)
 		await _shot_gone()
-		var whole := _rig.dummy(Vector3(5.0, 0.0, -4.0))
+		var whole := _rig.dummy(Vector3(0.0, 0.0, -7.0))
 		var burning := _rig.dummy(Vector3(0.0, 0.0, -4.0))
-		var near := _rig.dummy(Vector3(1.0, 0.0, -4.0))
+		var near := _rig.dummy(Vector3(2.0, 0.0, -4.0))
+		var second := _rig.dummy(Vector3(-2.5, 0.0, -4.0))
 		await physics_frames(2)
 		_kill(whole)
-		check(_spots().is_empty(), "level %d: not burning, nothing" % level)
+		await _leap()
+		check(_leapt(near).is_empty() and _leapt(second).is_empty(), "level %d: not burning, nothing" % level)
 		_light(burning)
 		_kill(burning)
-		check_eq(_spots().size(), 1, "level %d: a puddle" % level)
-		await _rig.wait(0.1)
-		check(ARSON.burns(near, CHAMBER), "level %d: one 1 m off burns" % level)
-		_kill(near)
-		check_eq(_spots().size(), 1, "level %d: lit by the puddle, he leaves none" % level)
-		await _rig.wait(sec - 0.3)
-		check_eq(_spots().size(), 1, "level %d: it lies" % level)
-		await _rig.wait(0.4)
-		check(_spots().is_empty(), "level %d: %.0f s" % [level, sec])
+		check(_leapt(near).is_empty(), "level %d: not in the blow that killed him" % level)
+		await _leap()
+		check_eq(_leapt(near), [damage] as Array[float], "level %d: the nearest" % level)
+		check(ARSON.burns(near, CHAMBER), "level %d: he burns" % level)
+		check(_leapt(second).is_empty() and not ARSON.burns(second, CHAMBER), "level %d: no one else" % level)
+		check(_spots().is_empty(), "level %d: nothing on the floor" % level)
 	return true
 
 
-## Lit by a puddle, then by another fire of the chamber's: the last one says - while he burns still, and once he has
-## burnt out.
-func test_one_lit_anew_after_a_puddle_leaves_his_own() -> bool:
-	for burnt_out: bool in [false, true]:
+func test_the_fire_leaps_four_metres_and_through_no_wall() -> bool:
+	await _stage(&"arson_spread")
+	await _shot_gone()
+	var burning := _rig.dummy(Vector3(0.0, 0.0, -4.0))
+	var far := _rig.dummy(Vector3(4.2, 0.0, -4.0))
+	await physics_frames(2)
+	_light(burning)
+	_kill(burning)
+	await _leap()
+	check(_leapt(far).is_empty(), "past 4 m nothing")
+	burning = _rig.dummy(Vector3(0.4, 0.0, -4.0))
+	await physics_frames(2)
+	_light(burning)
+	_kill(burning)
+	await _leap()
+	check_eq(_leapt(far).size(), 1, "within 4 m he is reached")
+	_rig.wall(Vector3(0.0, 1.0, -12.0), Vector3(0.3, 2.0, 3.0))
+	burning = _rig.dummy(Vector3(-1.0, 0.0, -12.0))
+	var behind := _rig.dummy(Vector3(1.0, 0.0, -12.0))
+	var open := _rig.dummy(Vector3(-4.0, 0.0, -12.0))
+	await physics_frames(2)
+	_light(burning)
+	_kill(burning)
+	await _leap()
+	check(_leapt(behind).is_empty(), "a wall between: nothing")
+	check_eq(_leapt(open).size(), 1, "one farther off in the open")
+	return true
+
+
+func test_of_two_as_near_the_fire_takes_the_one_not_burning() -> bool:
+	await _stage(&"arson_spread")
+	await _shot_gone()
+	var burning := _rig.dummy(Vector3(0.0, 0.0, -4.0))
+	var lit := _rig.dummy(Vector3(2.0, 0.0, -4.0))
+	var cold := _rig.dummy(Vector3(-2.0, 0.0, -4.0))
+	await physics_frames(2)
+	for foe: Dummy in [burning, lit]:
+		_light(foe)
+	_kill(burning)
+	await _leap()
+	check(_leapt(lit).is_empty(), "not the one that burns")
+	check_eq(_leapt(cold).size(), 1, "the other, as near")
+	cold.free()
+	burning = _rig.dummy(Vector3(0.0, 0.0, -4.0))
+	var farther := _rig.dummy(Vector3(-3.0, 0.0, -4.0))
+	await physics_frames(2)
+	_light(burning)
+	_kill(burning)
+	await _leap()
+	check_eq(_leapt(lit).size(), 1, "the nearest, though he burns")
+	check(_leapt(farther).is_empty(), "not one farther off")
+	return true
+
+
+## The leap has the strength of the shot that lit the dead one, its crit not.
+func test_the_leap_is_as_strong_as_the_fire_it_came_by() -> bool:
+	await _stage(&"arson_spread")
+	await _shot_gone()
+	Tuning.add_modifier(SOURCE, &"shot_crit/chance", Tuning.Op.ADD, 1.0)
+	Tuning.add_modifier(SOURCE, &"crit/chance_max", Tuning.Op.ADD, 1.0)
+	var rng := RandomNumberGenerator.new()
+	for scale: float in [0.5, 2.0]:
+		var burning := _rig.dummy(Vector3(0.0, 0.0, -4.0))
+		var near := _rig.dummy(Vector3(2.0, 0.0, -4.0))
+		await physics_frames(2)
+		var shot := _rig.rig.effects.shot_of(CHAMBER)
+		shot.scale = scale
+		shot.crit = ShotCrit.new(rng)
+		check_near(shot.crit.factor(near), ShotCrit.tuned(&"shot_crit/mult"), "control: a crit on him")
+		ARSON.ignite(burning, shot)
+		_kill(burning)
+		await _leap()
+		check_eq(_leapt(near), [6.0 * scale] as Array[float], "×%.1f, no crit" % scale)
+		_rig.hits.clear()
+		await _rig.wait(0.6)
+		var bite := Tuning.f(&"module/arson/afterburn_dps", ModuleDb.PRESET_TUNING[&"module/arson/afterburn_dps"]) * 0.5
+		check_eq(_rig.blows(near, CHAMBER), [bite * scale] as Array[float], "×%.1f: his fire too" % scale)
+		near.free()
+	return true
+
+
+func test_one_lit_by_a_leap_alone_hands_nothing_on() -> bool:
+	for anew: bool in [false, true]:
 		await _stage(&"arson_spread")
 		await _shot_gone()
 		var dead := _rig.dummy(Vector3(0.0, 0.0, -4.0))
-		var near := _rig.dummy(Vector3(1.0, 0.0, -4.0))
+		var near := _rig.dummy(Vector3(2.0, 0.0, -4.0))
+		var third := _rig.dummy(Vector3(5.0, 0.0, -4.0))
 		await physics_frames(2)
 		_light(dead)
 		_kill(dead)
-		await _rig.wait(0.2)
-		check(ARSON.burns(near, CHAMBER), "control: the puddle lit him")
-		if burnt_out:
-			await _rig.wait(12.0)
-			check(not ARSON.burns(near, CHAMBER), "control: he is out")
-		near.global_position = Vector3(5.0, 0.0, -4.0)
-		await physics_frames(2)
-		_light(near)
-		var spots := _spots().size()
+		await _leap()
+		check(ARSON.burns(near, CHAMBER), "control: the leap lit him")
+		if anew:
+			_light(near)
 		_kill(near)
-		check_eq(_spots().size(), spots + 1, "a puddle under him, burnt out before: %s" % burnt_out)
+		await _leap()
+		check_eq(_leapt(third).size(), 1 if anew else 0, "lit by another fire since: %s" % anew)
 	return true
 
 
-func test_three_puddles_at_once() -> bool:
+## The pool itself lights him after the leap; one it lit before the leap is no less its own.
+func test_one_the_pool_lit_hands_it_on() -> bool:
+	for pool_first: bool in [false, true]:
+		await _stage(&"arson_spread")
+		var dead := _rig.dummy(AIM + Vector3(1.4, 0.0, 0.0))
+		var near := _rig.dummy(AIM + Vector3(-1.4, 0.0, 0.0))
+		var third := _rig.dummy(AIM + Vector3(-4.4, 0.0, 0.0))
+		await physics_frames(2)
+		if pool_first:
+			_rig.fire(CHAMBER)
+			await _rig.wait(LANDED)
+			_kill(dead)
+			await _leap()
+		else:
+			_light(dead)
+			_kill(dead)
+			await _leap()
+			_rig.fire(CHAMBER)
+			await _rig.wait(LANDED + 0.6)
+		check_eq(_leapt(near).size(), 1, "control: the leap reached him")
+		_rig.rig.effects.reset_history()
+		_kill(near)
+		await _leap()
+		check_eq(_leapt(third).size(), 1, "on from him, the pool before the leap: %s" % pool_first)
+	return true
+
+
+## A body killed by the leap's blow hands nothing on, burnt he before or not.
+func test_a_crowd_does_not_burn_down_by_itself() -> bool:
+	for all_lit: bool in [false, true]:
+		await _stage(&"arson_spread")
+		await _shot_gone()
+		var crowd: Array[Dummy] = []
+		for index in 16:
+			crowd.append(_rig.dummy(Vector3(-1.5 + (index % 4), 0.0, -3.0 - floori(index / 4.0)), 5.0))
+		await physics_frames(2)
+		if all_lit:
+			for foe in crowd:
+				_light(foe)
+		else:
+			_light(crowd[5])
+		_kill(crowd[5])
+		await physics_frames(12)
+		check_eq(_leaps_in_all(), 1, "one leap, all of them lit: %s" % all_lit)
+		var left := crowd.filter(func(foe: Variant) -> bool: return is_instance_valid(foe) and not (foe as Dummy).health.is_dead())
+		check_eq(left.size(), crowd.size() - 2, "he and the one its blow killed, all of them lit: %s" % all_lit)
+	return true
+
+
+## One leap lights a crowd too tough for its blow: he burns out, the rest stand untouched.
+func test_a_leaps_own_fire_goes_no_farther() -> bool:
 	await _stage(&"arson_spread")
 	await _shot_gone()
-	for index in 5:
-		var foe := _rig.dummy(Vector3(-8.0 + 4.0 * index, 0.0, -4.0))
-		await physics_frames(1)
-		_light(foe)
-		_kill(foe)
-	check_eq(_spots().size(), 3, "three, no more")
+	var crowd: Array[Dummy] = []
+	for index in 9:
+		crowd.append(_rig.dummy(Vector3(-1.0 + (index % 3), 0.0, -3.0 - floori(index / 3.0)), 9.0))
+	await physics_frames(2)
+	_light(crowd[4])
+	_kill(crowd[4])
+	await _rig.wait(3.0)
+	check_eq(_leaps_in_all(), 1, "one leap")
+	var whole := crowd.filter(func(foe: Variant) -> bool: return is_instance_valid(foe) and Rig.lost(foe as Dummy) <= 0.0)
+	check_eq(whole.size(), crowd.size() - 2, "but the dead and the one he lit, burnt out of it, none is hurt")
 	return true
 
 
-## The fire itself kills him: burning on, or the pool's own tick.
-func test_one_dead_of_the_fire_leaves_a_puddle() -> bool:
+func _leaps_in_all() -> int:
+	return _rig.hits.filter(func(row: Array) -> bool: return (row[1] as HitInfo).tag == &"arson_spread").size()
+
+
+func test_a_new_room_and_the_last_one_dead() -> bool:
+	await _stage(&"arson_spread")
+	await _shot_gone()
+	var last := _rig.dummy(Vector3(0.0, 0.0, -4.0))
+	await physics_frames(2)
+	_light(last)
+	_kill(last)
+	await _leap()
+	check_eq(_leaps_in_all(), 0, "the last one of a room: nobody to leap to")
+	var burning := _rig.dummy(Vector3(0.0, 0.0, -4.0))
+	var near := _rig.dummy(Vector3(2.0, 0.0, -4.0))
+	await physics_frames(2)
+	_light(burning)
+	_kill(burning)
+	Events.tier_room_started.emit(RoomInfo.new())
+	await _leap()
+	check(_leapt(near).is_empty() and not ARSON.burns(near, CHAMBER), "a new room began first: nothing")
+	burning = _rig.dummy(Vector3(1.0, 0.0, -4.0))
+	await physics_frames(2)
+	_light(burning)
+	_kill(burning)
+	await _leap()
+	check_eq(_leapt(near).size(), 1, "in it the fire leaps as before")
+	return true
+
+
+## The fire itself kills him: burning on, or the pool's first bite, no fire on him yet.
+func test_one_dead_of_the_fire_hands_it_on() -> bool:
 	await _stage(&"arson_spread")
 	await _shot_gone()
 	var frail := _rig.dummy(Vector3(0.0, 0.0, -4.0), 6.0)
+	var near := _rig.dummy(Vector3(2.0, 0.0, -4.0))
 	await physics_frames(2)
 	_light(frail)
 	await _rig.wait(1.2)
 	check(not is_instance_valid(frail) or frail.health.is_dead(), "control: he burnt out")
-	check_eq(_spots().size(), 1, "a puddle under him")
+	check_eq(_leapt(near).size(), 1, "the one by him")
+	await _stage(&"arson_spread")
+	var _under := _rig.dummy(AIM)
+	var edge := _rig.dummy(AIM + Vector3(1.6, 0.0, 0.0), 1.0)
+	var past := _rig.dummy(AIM + Vector3(2.9, 0.0, 0.0))
+	await physics_frames(2)
+	_rig.fire(CHAMBER)
+	await _rig.wait(LANDED)
+	check(not is_instance_valid(edge) or edge.health.is_dead(), "control: the pool's first bite kills him")
+	check_eq(_leapt(past).size(), 1, "the one by him")
 	return true
+
+
+## The chamber at its strongest, the passive at its third level: no plain role of tier 4 whole dies of a leap's blow.
+func test_no_plain_one_of_tier_four_dies_of_a_leap() -> bool:
+	Tiers.apply_numbers(4)
+	for role: StringName in Roles.TABLE:
+		var row: Array = Roles.TABLE[role]
+		if row[2] != 4 or row[3] == Roles.KIND_BOSS:
+			continue
+		await _stage(&"arson_spread", 3)
+		_rig.raise_chamber(CHAMBER)
+		await _shot_gone()
+		var foe := (load(row[0] as String) as PackedScene).instantiate() as Enemy
+		foe.setup(null, null)
+		foe.position = Vector3(2.0, 0.0, -4.0)
+		add_node(foe)
+		var burning := _rig.dummy(Vector3(0.0, 0.0, -4.0))
+		await _until_active(foe)
+		var whole := foe.health.max_hp
+		foe.health.reset()
+		_light(burning)
+		_kill(burning)
+		await _leap()
+		check_eq(_leapt(foe).size(), 1, "control: %s is struck" % role)
+		check(not foe.health.is_dead() and Rig.lost(foe) < whole * 0.6, "%s: %.0f of %.0f" % [role, Rig.lost(foe), whole])
+	return true
+
+
+func _until_active(foe: Enemy) -> void:
+	for _frame in 240:
+		if foe.is_active():
+			return
+		await physics_frames(1)

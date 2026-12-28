@@ -25,5 +25,5 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"arson_ember", "gives": [BuildWords.WEAK], "takes": [BuildWords.WALL],
 		"numbers": {"damage": [&"arson_ember/damage", ModuleDef.DAMAGE], "radius": [&"arson_ember/radius", ModuleDef.DECIMAL]}},
 	{"id": &"arson_spread", "gives": [BuildWords.WEAK], "takes": [BuildWords.KILL],
-		"numbers": {"sec": [&"arson_spread/sec", ModuleDef.DECIMAL], "most": [&"arson_spread/most", ModuleDef.WHOLE]}},
+		"numbers": {"damage": [&"arson_spread/damage", ModuleDef.DAMAGE], "reach": [&"arson_spread/reach", ModuleDef.DECIMAL]}},
 ]
