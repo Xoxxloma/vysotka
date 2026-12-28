@@ -8,7 +8,7 @@ const SOURCE := &"test_meta_shop44"
 const PRICES: Dictionary[StringName, Array] = {
 	&"rest": [60, 130, 280], &"fists": [50, 80, 180], &"cock": [85, 135, 300], &"long_dash": [65, 105],
 	&"servo": [65, 95, 215], &"pneumo": [115, 170], &"series": [270], &"armor": [100, 140, 270, 540],
-	&"mod_chain": [150], &"mod_decoy": [150], &"aim": [55, 85, 195], &"calibration": [75, 125, 285],
+	&"aim": [55, 85, 195], &"calibration": [75, 125, 285],
 	&"sight_bar": [320],
 }
 
@@ -30,10 +30,9 @@ func test_the_catalog_s_prices_lines_and_tiers() -> bool:
 	check_eq(MetaPerks.line(&"calibration", 1), "урон модулей барабана +10 %", "«Калибровка» 1")
 	check_eq(MetaPerks.line(&"calibration", 3), "урон модулей барабана +5 %", "«Калибровка» 3")
 	check_eq(MetaPerks.line(&"sight_bar", 1), "дальность и ширина модулей +10 %", "«Прицельная планка»")
-	check_eq(MetaPerks.line(&"mod_decoy", 1), "модуль в выборе аугментаций", "«Модуль «Манекен»»")
 	check_eq(MetaPerks.line(&"armor", 2), "броня +4: серая полоска над здоровьем, полная на отдыхе", "§8яц.5 «Броня» 2: +4")
 	MetaStore.add_scrap(5000)
-	for id: StringName in [&"mod_chain", &"mod_decoy", &"aim", &"calibration"]:
+	for id: StringName in [&"aim", &"calibration"]:
 		check_eq(MetaPerks.state(id), MetaPerks.BUY, "«%s» sold at once" % MetaPerks.title(id))
 	check_eq(MetaPerks.state(&"sight_bar"), MetaPerks.LOCKED, "«Прицельная планка» from tier 2")
 	MetaPerks.open_tier(2)
@@ -55,18 +54,6 @@ func test_the_armour_8_then_4() -> bool:
 		MetaStore.set_steps(&"armor", steps)
 		MetaPerks.apply()
 		check_near(Tuning.f(&"player/max_armor", 0.0), 8.0 + 4.0 * (steps - 1), "§8яц.5 «Броня» %d" % steps)
-	return true
-
-
-func test_the_decoy_bought_into_the_pool() -> bool:
-	check(not MetaPerks.augment_pool().has(&"decoy"), "§8л.15 «Манекен» not at the start")
-	check(MetaPerks.augment_pool().has(&"wave") and MetaPerks.augment_pool().has(&"lunge") and MetaPerks.augment_pool().has(&"stun"), "control: «Импульс», «Стриж», «Помеха» at the start")
-	MetaStore.add_scrap(150)
-	check(MetaPerks.buy(&"mod_decoy"), "bought for 150")
-	check(MetaPerks.augment_pool().has(&"decoy"), "and in the pool")
-	MetaStore.add_scrap(150)
-	check(MetaPerks.buy(&"mod_chain"), "«Разрядник» at once for 150")
-	check(MetaPerks.augment_pool().has(&"chain"), "in the pool")
 	return true
 
 

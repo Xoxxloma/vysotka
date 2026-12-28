@@ -187,42 +187,33 @@ func _run_pool() -> Array[String]:
 	return out
 
 
-## 10: the pool of actives at the start - the four; «Керогаз» bought joins the run's pool at
-## the next exit (lay_meta), not in the run it was bought in; meta/enabled 0 - the four
-## though bought.
+## 10: the pool of actives at the start - the four, with meta/enabled 0 too.
 func test_the_pool_of_four_actives_at_the_start() -> bool:
 	_fresh(2000)
 	await _setup(17030)
 	var at_start := _names(_have(ACTIVES_AT_START))
 	check_eq(_run_pool(), at_start, "§8л.10/§8яо/§8яу.32 the run's pool at the start: «Импульс Гарина», «Стриж», «Помеха», «Синтез Корчатова», «Четвёртое измерение», «Гиперболоид», «Гарпун» («Манекен» bought since 44.6)")
 	check_eq(_pool(), at_start, "§8л.10 so would an exit give")
-	check(_buy(&"mod_arson"), "control: «Керогаз» bought")
-	check(not _run_pool().has("arson"), "§8л.1 the run's pool fixed at its exit: «Керогаз» bought in the run not in it: %s" % [_run_pool()])
-	check(_pool().has("arson"), "§8л.10 an exit now would give it: %s" % [_pool()])
-	await finish()
-	await _setup(17031)
-	check(_run_pool().has("arson") and _run_pool().size() == at_start.size() + 1, "§8л.10 the next run: the start's and «Керогаз»: %s" % [_run_pool()])
 	await finish()
 	await _setup(17032, {&"meta/enabled": 0.0})
-	check_eq(_run_pool(), at_start, "§8л.8 meta/enabled 0: the start's, «Керогаз» bought or not")
+	check_eq(_run_pool(), at_start, "§8л.8 meta/enabled 0: the start's")
 	await finish()
 	_gone()
 	return true
 
 
 ## 1: bought in the shelter, it acts this run - through the door the effect laid,
-## the health full at the new max, the run's pool fixed with the module bought.
+## the health full at the new max.
 func test_bought_in_the_shelter_acts_this_run() -> bool:
 	_fresh(300)
 	await start_shelter(17035, SHELTER)
 	await physics_frames(10)
 	check(director.in_basement(), "control: the run opens in the shelter")
 	var base := Tuning.default_of(&"player/max_hp")
-	check(_buy(&"health") and _buy(&"mod_arson"), "control: «Здоровье» 1 and «Керогаз» bought in the shelter")
+	check(_buy(&"health"), "control: «Здоровье» 1 bought in the shelter")
 	check(await _out(), "control: through the door to room 1")
 	check_near(player.health.max_hp, base + HEALTH_STEP, "§8л.1 bought in the shelter, this run: the max health +10")
 	check_near(player.health.hp, player.health.max_hp, "§8л.1 the health full at the new max")
-	check(_run_pool().has("arson"), "§8л.1 the run's pool fixed at the door with «Керогаз»: %s" % [_run_pool()])
 	await finish()
 	_gone()
 	return true

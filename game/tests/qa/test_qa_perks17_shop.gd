@@ -16,11 +16,7 @@ const PRICES := {
 	&"calibration": [75, 125, 285],
 	&"drive": [50, 75, 160],
 	&"cock": [85, 135, 300],
-	&"mod_arson": [150],
-	&"mod_decoy": [150],
 	&"long_dash": [65, 105],
-	&"mod_casing": [200],
-	&"mod_chain": [150],
 	&"dash_charge": [610],
 	&"notebook": [40, 60],
 	&"scouting": [170],
@@ -28,12 +24,12 @@ const PRICES := {
 	&"head_start": [480, 1140],
 }
 const DOCTOR: Array[StringName] = [&"health", &"rest", &"guard", &"stabilizer", &"purge", &"threshold", &"profit"]
-const ENGINEER: Array[StringName] = [&"fists", &"aim", &"calibration", &"drive", &"cock", &"mod_arson", &"mod_decoy", &"mod_chain", &"long_dash", &"mod_casing", &"dash_charge"]
+const ENGINEER: Array[StringName] = [&"fists", &"aim", &"calibration", &"drive", &"cock", &"long_dash", &"dash_charge"]
 const TEACHER: Array[StringName] = [&"notebook", &"scouting", &"reroll", &"head_start"]
 ## «Доступно: ярус 2»; «Вторая попытка» after the first win over the Trio (meta/second_wind/tier).
-const TIER_2: Array[StringName] = [&"purge", &"threshold", &"profit", &"second_wind", &"mod_casing", &"dash_charge", &"reroll", &"head_start"]
+const TIER_2: Array[StringName] = [&"purge", &"threshold", &"profit", &"second_wind", &"dash_charge", &"reroll", &"head_start"]
 ## Tiers 3-4: seen with a lock, not sold in this pass - whose and which tier.
-const LATER := {&"revive_hp": [&"doctor", 3], &"start_pick": [&"engineer", 3], &"second_module": [&"engineer", 4], &"tier_map": [&"teacher", 3], &"choice_four": [&"teacher", 3]}
+const LATER := {&"revive_hp": [&"doctor", 3], &"second_module": [&"engineer", 4], &"tier_map": [&"teacher", 3], &"choice_four": [&"teacher", 3]}
 const REST_STEP := 10.0
 const GUARD := [0.08, 0.04, 0.04]
 const DRIVE := [0.06, 0.03, 0.03]

@@ -11,16 +11,15 @@ const DOCTOR_ROWS: Array[StringName] = [&"health", &"rest", &"guard", &"stabiliz
 ## §8яу.21: the psych's three - «Усилитель» (booster), «Тактовая частота» (clock) at once, «Развёртка» (unfold)
 ## at tier 2 - and «Модуль «Белый шум»» at once, in the catalog's order; §8яу.28: the teacher's «Допуск» (blat), tier 2.
 const ENGINEER_ROWS: Array[StringName] = [
-	&"fists", &"aim", &"calibration", &"drive", &"cock", &"mod_arson", &"mod_decoy", &"mod_chain", &"reorder", &"long_dash", &"armor",
-	&"servo", &"pneumo", &"mod_white_noise", &"booster", &"clock", &"mod_casing", &"dash_charge", &"series", &"sight_bar",
-	&"trail", &"unfold", &"start_pick", &"second_module",
+	&"fists", &"aim", &"calibration", &"drive", &"cock", &"long_dash", &"armor",
+	&"servo", &"pneumo", &"booster", &"clock", &"dash_charge", &"series", &"sight_bar",
+	&"trail", &"unfold", &"second_module",
 ]
 ## The seven: id -> [title, kind, prices, whose, tier it opens on].
 const SEVEN := {
 	&"armor": ["Броня", &"power", [100, 140, 270, 540], &"engineer", 1],
 	&"servo": ["Сервопривод", &"power", [65, 95, 215], &"engineer", 1],
 	&"pneumo": ["Пневмоудар", &"power", [115, 170], &"engineer", 1],
-	&"reorder": ["Перестановка", &"option", [140], &"engineer", 1],
 	&"series": ["Серия", &"power", [270], &"engineer", 2],
 	&"trail": ["Шлейф", &"power", [310], &"engineer", 2],
 	&"feed": ["Подпитка", &"power", [150, 230], &"doctor", 2],

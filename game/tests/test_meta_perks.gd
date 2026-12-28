@@ -103,10 +103,10 @@ func test_the_rows_of_the_three() -> bool:
 	check_eq([(doctor[8] as Dictionary)["tier"], (doctor[9] as Dictionary)["tier"]], [2, 3], "task 80.2: «Вторая попытка» tier 2, «Живучесть» tier 3")
 	var engineer := MetaPerks.rows(MetaPerks.ENGINEER)
 	check_eq(engineer.map(func(row: Dictionary) -> StringName: return row["id"]), [
-		&"fists", &"aim", &"calibration", &"drive", &"cock", &"mod_arson", &"mod_decoy", &"mod_chain", &"reorder",
-		&"long_dash", &"armor", &"servo", &"pneumo", &"mod_white_noise", &"booster", &"clock",
-		&"mod_casing", &"dash_charge", &"series", &"sight_bar", &"trail", &"unfold",
-		&"start_pick", &"second_module"], "§8м.1, §8л.15, §8яу.21 the engineer's twenty-four in the catalog's order: at once, tier 2, tiers 3-4")
+		&"fists", &"aim", &"calibration", &"drive", &"cock",
+		&"long_dash", &"armor", &"servo", &"pneumo", &"booster", &"clock",
+		&"dash_charge", &"series", &"sight_bar", &"trail", &"unfold",
+		&"second_module"], "§8м.1, §8л.15, §8яу.21 the engineer's seventeen in the catalog's order: at once, tier 2, tiers 3-4")
 	check_eq((engineer[4] as Dictionary)["line"], "перезарядка барабана −0,6 с", "«Взвод» 1: −0,6 с")
 	var teacher := MetaPerks.rows(MetaPerks.TEACHER)
 	check_eq([(teacher[0] as Dictionary)["id"], (teacher[0] as Dictionary)["steps"]], [&"notebook", 5], "the notebook: five pages in all")
@@ -122,7 +122,6 @@ func test_the_seven_rows_of_8m() -> bool:
 		&"armor": [MetaPerks.ENGINEER, [100, 140, 270, 540], 1, "броня +8: серая полоска над здоровьем, полная на отдыхе"],
 		&"servo": [MetaPerks.ENGINEER, [65, 95, 215], 1, "скорость атаки +6 %"],
 		&"pneumo": [MetaPerks.ENGINEER, [115, 170], 1, "сильный удар: урон +20 %"],
-		&"reorder": [MetaPerks.ENGINEER, [140], 1, "на отдыхе переставить каморы барабана"],
 		&"series": [MetaPerks.ENGINEER, [270], 2, "третий удар серии — дугой 180°"],
 		&"trail": [MetaPerks.ENGINEER, [310], 2, "рывок оставляет шлейф: враги в нём замедлены на 1,5 с"],
 		&"feed": [MetaPerks.DOCTOR, [150, 230], 2, "каждый 15-й враг за забег — +3 здоровья"],
@@ -193,6 +192,31 @@ func test_a_save_with_a_perk_that_is_gone() -> bool:
 	check(Tuning.has_modifiers(MetaPerks.MAX_HP), "and what it sold acts")
 	MetaPerks.reset()
 	check(MetaStore.all_steps().is_empty(), "§8л.6 the engineer's reset clears both")
+	return true
+
+
+## Rules §8яяг.13: what one chamber a run left with nothing to give - a save that bought it all keeps every word (the
+## steps, what was paid, the scrap, its version), no row shows it, nobody sells it; the engineer's reset pays it back.
+func test_a_save_with_the_purchases_one_chamber_a_run_left_empty() -> bool:
+	const PAID: Dictionary[StringName, int] = {&"mod_arson": 150, &"mod_decoy": 150, &"mod_chain": 150, &"mod_white_noise": 150, &"mod_casing": 200, &"start_pick": 820, &"reorder": 140}
+	MetaPerks.open_tier(3)
+	MetaStore.add_scrap(5000)
+	for id in PAID:
+		check(not MetaPerks.buy(id), "«%s» is not sold" % MetaPerks.title(id))
+		MetaStore.buy_step(id, PAID[id])
+	var before := FileAccess.get_file_as_string(MetaStore.file())
+	check(before.contains("mod_arson"), "control: the save holds them")
+	SaveFile.reset()
+	for who: StringName in MetaPerks.ROWS:
+		for row: Dictionary in MetaPerks.rows(who):
+			check(not PAID.has(row["id"]) and not String(row["title"]).is_empty(), "%s: no row of an empty purchase: %s" % [who, row["id"]])
+	MetaPerks.apply()
+	for id in PAID:
+		check_eq(MetaStore.steps(id), 1, "«%s» still bought" % MetaPerks.title(id))
+		check(not MetaPerks.buy(id), "«%s» not sold again" % MetaPerks.title(id))
+	check_eq(FileAccess.get_file_as_string(MetaStore.file()), before, "the save word for word as it was")
+	check_eq(MetaPerks.scrap(), 5000 - 1760, "the scrap too")
+	check_eq(MetaPerks.reset(), 1760, "the player's own reset pays them back as any")
 	return true
 
 

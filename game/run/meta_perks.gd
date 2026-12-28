@@ -29,10 +29,11 @@ const OPTION := &"option"
 const TEXTS := &"META"
 
 ## The rows of each (§8м.1): by when they are sold - at once, tier 2, tiers
-## 3-4 - and within that in the rules' order.
+## 3-4 - and within that in the rules' order. The five modules, the pick at the start and the chambers' order (§8яяг.13:
+## one chamber a run left them with nothing to give) have no row; a step bought stays in the save.
 const ROWS: Dictionary[StringName, Array] = {
 	DOCTOR: [&"health", &"rest", &"guard", &"stabilizer", &"purge", &"threshold", &"profit", &"feed", &"second_wind", &"revive_hp"],
-	ENGINEER: [&"fists", &"aim", &"calibration", &"drive", &"cock", &"mod_arson", &"mod_decoy", &"mod_chain", &"reorder", &"long_dash", &"armor", &"servo", &"pneumo", &"mod_white_noise", &"booster", &"clock", &"mod_casing", &"dash_charge", &"series", &"sight_bar", &"trail", &"unfold", &"start_pick", &"second_module"],
+	ENGINEER: [&"fists", &"aim", &"calibration", &"drive", &"cock", &"long_dash", &"armor", &"servo", &"pneumo", &"booster", &"clock", &"dash_charge", &"series", &"sight_bar", &"trail", &"unfold", &"second_module"],
 	TEACHER: [&"notebook", &"scouting", &"reroll", &"head_start", &"blat", &"tier_map", &"choice_four"],
 }
 ## id -> [kind, tier it opens on, steps sold now, steps in all, made in this pass]. The notebook sells 2 pages of 5 (§8л: pages 3-5 later); the rows
@@ -55,15 +56,15 @@ const DEFS: Dictionary[StringName, Array] = {
 	&"fists": [POWER, 1, 3, 3, true],
 	&"drive": [POWER, 1, 3, 3, true],
 	&"cock": [POWER, 1, 3, 3, true],
-	&"mod_arson": [OPTION, 1, 1, 1, true],
+	&"mod_arson": [OPTION, 1, 1, 1, false],
 	&"long_dash": [POWER, 1, 2, 2, true],
-	&"mod_casing": [OPTION, 2, 1, 1, true],
+	&"mod_casing": [OPTION, 2, 1, 1, false],
 	# Rules §8л.15: sold at once.
-	&"mod_chain": [OPTION, 1, 1, 1, true],
+	&"mod_chain": [OPTION, 1, 1, 1, false],
 	# §8л.15: «Манекен» out of the start's pool, sold at once.
-	&"mod_decoy": [OPTION, 1, 1, 1, true],
+	&"mod_decoy": [OPTION, 1, 1, 1, false],
 	# Rules §8яу.21: the fourth style's - its chamber, its damage, its tempo, its reach (tier 2).
-	&"mod_white_noise": [OPTION, 1, 1, 1, true],
+	&"mod_white_noise": [OPTION, 1, 1, 1, false],
 	&"booster": [POWER, 1, 3, 3, true],
 	&"clock": [POWER, 1, 3, 3, true],
 	&"unfold": [POWER, 2, 1, 1, true],
@@ -73,12 +74,12 @@ const DEFS: Dictionary[StringName, Array] = {
 	&"sight_bar": [POWER, 2, 1, 1, true],
 	&"dash_charge": [POWER, 2, 1, 1, true],
 	# Rules §8у.13: made with the Brigade's victory's tier 3.
-	&"start_pick": [OPTION, 3, 1, 1, true],
+	&"start_pick": [OPTION, 3, 1, 1, false],
 	&"second_module": [POWER, 4, 1, 1, false],
 	&"armor": [POWER, 1, 4, 4, true],
 	&"servo": [POWER, 1, 3, 3, true],
 	&"pneumo": [POWER, 1, 2, 2, true],
-	&"reorder": [OPTION, 1, 1, 1, true],
+	&"reorder": [OPTION, 1, 1, 1, false],
 	&"series": [POWER, 2, 1, 1, true],
 	&"trail": [POWER, 2, 1, 1, true],
 	&"notebook": [OPTION, 1, 2, 5, true],

@@ -8,13 +8,12 @@ const PRESETS: Array[int] = [0, 50, 100]
 const CUSTOM := "свой"
 ## Rules §8яс.24: a run of one style buys these, not the save's (MetaStore.lay_preset), one set
 ## for the four styles - tier 1's rows at about half their steps, the hero's survival higher,
-## each style's module open; no notebook (no teacher's task counts in such a run); of tier 2
-## only «Вторая попытка» 1 (one life, standing up with 25 %). 3570 scrap at the rules' prices.
+## no notebook (no teacher's task counts in such a run); of tier 2
+## only «Вторая попытка» 1 (one life, standing up with 25 %). 2970 scrap at the rules' prices.
 const STYLE_RUN: Dictionary = {
 	&"health": 4, &"rest": 2, &"guard": 2, &"stabilizer": 2,
 	&"armor": 2, &"fists": 2, &"drive": 2, &"cock": 2, &"long_dash": 1, &"booster": 2, &"aim": 2,
 	&"calibration": 2, &"clock": 2, &"servo": 2, &"pneumo": 1,
-	&"mod_arson": 1, &"mod_decoy": 1, &"mod_chain": 1, &"mod_white_noise": 1,
 	&"second_wind": 1,
 }
 ## Its name in the run log's header (meta_preset).
@@ -22,16 +21,16 @@ const STYLE_RUN_NAME := "средняя"
 ## Rules §8яс.24а: the purchases of a player of about 15 runs who has won the Trio and the
 ## Brigade - a general run takes them, not the save's, with `meta/start_preset` 15
 ## (MetaStore.lay_preset, as STYLE_RUN). One entry a step, in the order bought: the rows of
-## tier 1 first (the notebook's two pages, «Разведка путей», the four modules, then a greedy
+## tier 1 first (the notebook's two pages, «Разведка путей», then a greedy
 ## buyer by power a scrap), then tier 2's in the same order, «Вторая попытка» 1 and «Переброс» 1
-## last; no row of tier 3 fits. 6160 scrap at the prices of the rules.
+## last; no row of tier 3 fits. 5360 scrap at the prices of the rules (6160 before §8яяг.13 took the modules off).
 const RUNS_15: Array[StringName] = [
-	&"notebook", &"notebook", &"scouting", &"mod_arson", &"mod_decoy", &"mod_chain", &"mod_white_noise",
+	&"notebook", &"notebook", &"scouting",
 	&"rest", &"armor", &"rest", &"fists", &"aim", &"guard", &"booster", &"drive", &"servo", &"rest",
 	&"calibration", &"servo", &"fists", &"clock", &"guard", &"armor", &"aim", &"long_dash", &"booster",
 	&"clock", &"health", &"pneumo", &"cock", &"drive", &"long_dash", &"guard", &"health", &"armor",
 	&"servo", &"fists", &"pneumo", &"aim", &"calibration", &"drive", &"health",
-	&"feed", &"feed", &"blat", &"mod_casing", &"second_wind", &"reroll",
+	&"feed", &"feed", &"blat", &"second_wind", &"reroll",
 ]
 const RUNS_15_NAME := "15 забегов"
 ## `meta/start_preset`'s value that lays RUNS_15 (0: none, the save's purchases).

@@ -1,4 +1,4 @@
-## Rules §8яс.24а: `meta/start_preset` 15 - the run takes the purchases «15 забегов» (about 6200 scrap, the
+## Rules §8яс.24а: `meta/start_preset` 15 - the run takes the purchases «15 забегов» (about 5400 scrap, the
 ## rows of a winner of the Trio and the Brigade, the cards' stage 3) at the shelter's door, the save untouched and
 ## not acting, no teacher's task counted; 0 - the save's.
 extends TestCase
@@ -12,8 +12,8 @@ const LEVELS := preload("res://run/card_levels.gd")
 const SETTINGS_FILE := "user://test_runs15_preset82.cfg"
 ## The rule's numbers (§8яс.24а).
 const KNOB := &"meta/start_preset"
-const BUDGET_MAX := 6300
-const BUDGET_MIN := 5800
+const BUDGET_MAX := 5500
+const BUDGET_MIN := 5200
 const NAME := "15 забегов"
 const CARDS_STAGE := 3
 ## A player who has won the Trio and the Brigade sees the rows of tiers 1-3.
@@ -69,7 +69,7 @@ func _stage(start_preset: float) -> void:
 	_director.setup(arena, player, waves, scenes)
 
 
-## The list itself: about 6200 at the prices now, the rows a winner of two bosses sees,
+## The list itself: about 5400 (§8яяг.13: 6160 without the five modules) at the prices now, the rows a winner of two bosses sees,
 ## each row's steps in order, tier 1's before tier 2's, the task's rows in it.
 func test_the_list() -> bool:
 	MetaPerks.register()
@@ -87,7 +87,7 @@ func test_the_list() -> bool:
 		check(tier <= TIER_SEEN, "«%s»: tier %d, open to a winner of the Trio and the Brigade" % [id, tier])
 		check(tier >= last_tier, "«%s»: the rows opened earlier bought first" % id)
 		last_tier = maxi(last_tier, tier)
-	check(total <= BUDGET_MAX and total >= BUDGET_MIN, "§8яс.24а about 6200 scrap (≤ %d): %d" % [BUDGET_MAX, total])
+	check(total <= BUDGET_MAX and total >= BUDGET_MIN, "§8яс.24а about 5400 scrap (≤ %d): %d" % [BUDGET_MAX, total])
 	check(int(seen.get(&"notebook", 0)) >= 1 and int(seen.get(&"notebook", 0)) <= 2, "the notebook 1-2")
 	check_eq(int(seen.get(&"scouting", 0)), 1, "«Разведка путей»")
 	check_eq(int(seen.get(&"second_wind", 0)), 1, "«Вторая попытка» 1")
