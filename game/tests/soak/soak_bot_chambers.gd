@@ -56,6 +56,24 @@ func _fight(frame: int, step: float, player: Node3D, waves: WaveDirector, arena:
 		_set_action(&"drum_fire", frame % 2 == 0)
 
 
+## The Conductor behind his orchestra takes a quarter of a blow: the nearest group that still plays before him, by its
+## hurtbox - it stands where the hero is along the stand.
+func _nearest_enemy(player: Node3D, waves: WaveDirector) -> Node3D:
+	var target := super(player, waves)
+	if not (target is Conductor or target is OrchestraSection):
+		return target
+	var best := INF
+	for enemy in _tree.get_nodes_in_group(Groups.ENEMIES):
+		var section := enemy as OrchestraSection
+		if section == null or not section.is_active():
+			continue
+		var distance := section.hurtbox.global_position.distance_squared_to(player.global_position)
+		if distance < best:
+			best = distance
+			target = section.hurtbox
+	return target
+
+
 ## By the cursor put on his target, as a player does: by the direction alone (soak_bot_walk.gd) a throw falls PlayerAim's
 ## five metres ahead, over the head of one who stands close.
 func _aim(player: Node3D, direction: Vector3) -> void:
