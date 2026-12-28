@@ -15,7 +15,7 @@
 ##   foot (LevelPips; a level over this run's ceiling a barred square), the marks and
 ##   «ур. N» under its name in the large view (CardLevel: Upgrades.card's "level", the
 ##   old cards' copies and rarity till the core lands); a chamber's module its own
-##   marks under its icon (CardLevel.chamber_level).
+##   marks between its icon and its name (CardLevel.chamber_level).
 ## - Task 55 (§8яф.2, 6): the bosses' trophies beside the drum, a group of their
 ##   own - the four slots (TrophySlots: its trophy's icon, an empty socket, a closed
 ##   plate), never among the chambers; a held one's large view its card's gear.
@@ -26,7 +26,7 @@
 ##   the ones ahead dim. Only with the ladder on and psychosis on the HUD; with it
 ##   the cards' grid shows STEPS_GRID_ROWS row (the rest by its scroll, as the
 ##   focus goes): the screen keeps to 1600 x 900.
-## - Each thing's words, «Берёт» and «Даёт», under its large view, lit by the build (run/run_build.gd).
+## - Each thing's words, «Берёт» and «Даёт», under its large view, on a plate when the build has the pair (run/run_build.gd).
 ## The card or chamber in focus is shown large on the right as the choice of cards
 ## shows it - its poster with its name and slogan, or its frame - with its line of
 ## effect. Cream and ochre, no white (the author: «без белого шрифта»). Esc or B
@@ -90,9 +90,10 @@ const CARD_COLUMNS := 8
 ## A drum's chamber: its icon, its cell's width.
 const CHAMBER_ICON := 56.0
 const CHAMBER_WIDTH := 100.0
-## A chamber's and a slot's cell: its icon, the gap and a name of two lines clear of the
+## A chamber's and a slot's cell: its icon, the row of its level's marks, a name of two lines clear of the
 ## focus's rim (the final pass of task 55: «привод» stood on the rim at 52).
-const CELL_HEIGHT := CHAMBER_ICON + 60.0
+const PIPS_ROW := 17.0
+const CELL_HEIGHT := CHAMBER_ICON + PIPS_ROW + 54.0
 ## The card in focus: its column's width, a frame's size, its line's most lines.
 const DETAIL_WIDTH := 330.0
 const DETAIL_FRAME := 190.0
@@ -409,7 +410,7 @@ func _chamber_cell(item: Dictionary) -> Button:
 	var column := button.get_child(0) as VBoxContainer
 	var holder := CenterContainer.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.custom_minimum_size = Vector2(CHAMBER_WIDTH, CHAMBER_ICON + 6.0)
+	holder.custom_minimum_size = Vector2(CHAMBER_WIDTH, CHAMBER_ICON)
 	column.add_child(holder)
 	var icon := ChamberIcon.new()
 	icon.name = "Icon"
@@ -428,19 +429,19 @@ func _chamber_cell(item: Dictionary) -> Button:
 		icon.add_child(edge)
 	if (item["card"] as Dictionary).has("muted"):
 		MUTE.cover(icon)
-	# Task 67: its module's level - the marks at the icon's foot, on the chamber's own dark.
+	# Its module's level - the marks under the icon, clear of a passive one's letters.
 	var level_info := LEVEL.info(item["card"])
 	if not level_info.is_empty():
 		var pips := SMALL_CARD.pips(level_info)
-		icon.add_child(pips)
-		pips.size = pips.get_combined_minimum_size()
-		pips.position = Vector2((CHAMBER_ICON - pips.size.x) * 0.5, CHAMBER_ICON - pips.size.y * 0.5)
+		pips.custom_minimum_size.y = PIPS_ROW
+		column.add_child(pips)
 	var def := ModuleDb.get_def(item["id"])
 	var words := KIT.ink_label(def.title if def != null else "", UiStyle.FONT_SMALL - 3, KIT.PAPER)
 	words.name = "Name"
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	words.max_lines_visible = SMALL_CARD.NAME_LINES
+	words.add_theme_constant_override(&"line_spacing", SMALL_CARD.NAME_LINE_GAP)
 	words.custom_minimum_size.x = CHAMBER_WIDTH - 8.0
 	# No word broken (task 50: «Гиперболоид» was «Гиперболои / д»): its letters smaller.
 	UiStyle.fit_words(words, CHAMBER_WIDTH - 12.0, CardChoiceScreen.NAME_FONT_MIN)
@@ -455,7 +456,7 @@ func _slot_cell(item: Dictionary) -> Button:
 	var column := button.get_child(0) as VBoxContainer
 	var holder := CenterContainer.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.custom_minimum_size = Vector2(SLOT_WIDTH, CHAMBER_ICON + 6.0)
+	holder.custom_minimum_size = Vector2(SLOT_WIDTH, CHAMBER_ICON)
 	column.add_child(holder)
 	var view := TROPHY.View.new()
 	view.name = "Socket"
@@ -530,7 +531,7 @@ func _detail_line(card: Dictionary) -> void:
 func _detail_words(card: Dictionary) -> void:
 	if card.has("words"):
 		var said: Dictionary = card["words"]
-		_detail.add_child(WORDS.row(said, KIT.PAPER, KIT.PAPER_DIM))
+		_detail.add_child(WORDS.row(said, KIT.PAPER))
 
 
 ## The item `index` large on the right (-1: none).

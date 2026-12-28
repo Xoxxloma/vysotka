@@ -24,8 +24,9 @@ const REROLL_TEXT := &"OVERLAY_REROLL"
 ## Rules §8яяг: the choice of the run's chamber - its heading and the line under it.
 const START_TITLE := &"START_CHAMBER_TITLE"
 const START_LINE := &"START_CHAMBER_LINE"
-## Its cards are a picture, a name and three lines: lower than the others.
-const START_HEIGHT := 420.0
+## Its cards are a picture and beside it a name, three lines and the words: low ones, two rows of three.
+const START_HEIGHT := 216.0
+const START_COLUMNS := 3
 ## Rules §8ц.8: the house's guard against a module - its card's grey line (the guard's share in it).
 const GUARD_KEY := "HOUSE_GUARD_CARD_%s"
 
@@ -68,6 +69,7 @@ static func augments(run: RunState, drum: Drum, ids: Array[StringName], guard: S
 				card["note_overclock"] = true
 		elif drum != null and not drum.has_empty() and not exchange and not drum.module_ids().has(id):
 			card["note"] = Strings.of(REPLACES_NOTE)
+			card["level_by_place"] = true
 		BUILD.mark(card, run, drum)
 		shown.append(Styles.marked(card, run))
 	var title := Strings.of(TROPHY_TITLE if trophies else AUGMENT_TITLE)
@@ -81,11 +83,12 @@ static func start_chambers(ids: Array[StringName]) -> CARD_OFFER:
 	var shown: Array[Dictionary] = []
 	for id: StringName in ids:
 		var def := ModuleDb.get_def(id)
-		var card := {"id": id, "kind": CardKind.ACTIVE, "title": def.title, "line": def.play, "note": "", "height": START_HEIGHT}
+		var card := {"id": id, "kind": CardKind.ACTIVE, "title": def.title, "line": def.play, "note": "", "height": START_HEIGHT, "art_beside": true}
 		BUILD.mark(card, null, null)
 		shown.append(card)
 	var offer := CARD_OFFER.new(Strings.of(START_TITLE), shown)
 	offer.under_title = Strings.of(START_LINE)
+	offer.columns = START_COLUMNS
 	return offer
 
 

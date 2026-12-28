@@ -14,6 +14,8 @@ const SCRAP := &"@scrap"
 var cards: Array[Dictionary] = []
 ## The line under its title ("" none).
 var under_title: String = ""
+## Cards in a row (0: all of them in one).
+var columns: int = 0
 ## The extra answer's id (&"" none) and its button's words.
 var extra: StringName = &""
 var extra_text: String = ""

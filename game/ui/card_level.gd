@@ -1,5 +1,6 @@
 ## What a card's level says on the screens (the choice, the pause's «Прокачка», the exchange, the drum).
-## The card's dictionary carries "level", "level_from", "level_cap", "level_top", "line_from"; a card with no
+## The card's dictionary carries "level", "level_from", "level_cap", "level_top", "line_from",
+## "level_by_place" (a new one for a full drum: the one it goes in place of gives its level); a card with no
 ## level shows nothing; an old "rarity" still reads as level. No class_name: preload("res://ui/card_level.gd").
 extends RefCounted
 
@@ -15,7 +16,7 @@ const ARROW := LINES.ARROW
 const NUMBER := "[+\\-−]?\\d+(?:[.,]\\d+)?"
 
 
-## The level of `card`: {"level", "from", "cap", "top"}; {} for a card with none.
+## The level of `card`: {"level", "from", "cap", "top", "by_place"}; {} for a card with none.
 ## `times`: the copies a taken card has (its «×2»), 0 unknown.
 static func info(card: Dictionary, times: int = 0) -> Dictionary:
 	var old := not card.has("level")
@@ -29,7 +30,7 @@ static func info(card: Dictionary, times: int = 0) -> Dictionary:
 	var from := (level if times > 0 else 0) if old else int(card.get("level_from", level))
 	from = clampi(from, 0, level)
 	var cap := clampi(int(card.get("level_cap", top)), level, top)
-	return {"level": level, "from": from, "cap": cap, "top": top}
+	return {"level": level, "from": from, "cap": cap, "top": top, "by_place": card.get("level_by_place", false) == true}
 
 
 ## A card without the level keys: its rarity + 1, or its copies (a taken one), whichever is higher;
@@ -66,9 +67,9 @@ static func caption(level_info: Dictionary) -> String:
 
 
 ## «ур. 3 откроется позже» when the card reaches this run's ceiling under its top;
-## "" otherwise.
+## "" otherwise, and while its place is to give its level.
 static func locked_caption(level_info: Dictionary) -> String:
-	if level_info.is_empty():
+	if level_info.is_empty() or level_info.get("by_place", false) == true:
 		return ""
 	var cap := int(level_info["cap"])
 	if int(level_info["level"]) < cap or cap >= int(level_info["top"]):

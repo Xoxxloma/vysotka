@@ -20,7 +20,8 @@ const NAME_FONT := 15
 const CHAMBER_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7]
 const CHAMBER_PAD_KEYS: Array[Key] = [KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5, KEY_KP_6, KEY_KP_7]
 const COLOR_DIM := Color(0.0, 0.0, 0.0, 0.45)
-## The room between a chamber's edge and its label.
+## The ring round the chambers, and the room between it and a chamber's label.
+const RING_RADIUS := CIRCLE_RADIUS + CHAMBER_RADIUS + 26.0
 const NAME_GAP := 10.0
 const COLOR_ALLOWED := Color(1.0, 1.0, 1.0)
 ## The HUD dial's chamber, drawn large.
@@ -272,7 +273,7 @@ func chamber_at(point: Vector2) -> int:
 func draw_circle_on(canvas: Control) -> void:
 	if _drum == null:
 		return
-	DialChamber.draw_ring(canvas, canvas.size * 0.5, CIRCLE_RADIUS + CHAMBER_RADIUS + 18.0)
+	DialChamber.draw_ring(canvas, canvas.size * 0.5, RING_RADIUS)
 	for chamber in _drum.chamber_count():
 		var at := chamber_centre(chamber)
 		DialChamber.draw(canvas, _drum, chamber, at, CHAMBER_RADIUS, chamber == _drum.hammer)
@@ -321,14 +322,13 @@ func _layout_names() -> void:
 		var label := _names[chamber]
 		if not label.visible:
 			continue
-		var at := chamber_centre(chamber)
-		var outward := (at - _circle.size * 0.5).normalized()
+		var middle := _circle.size * 0.5
+		var outward := (chamber_centre(chamber) - middle).normalized()
 		label.size = label.get_minimum_size()
-		# Out from the chamber by its edge, the gap and the label's own half
-		# along the way out: a side label does not cover its chamber.
+		# Each over its chamber, the same gap past the ring: by the label's own half along the way out.
 		var half := label.size * 0.5
-		var reach := CHAMBER_RADIUS + NAME_GAP + absf(outward.x) * half.x + absf(outward.y) * half.y
-		label.position = at + outward * reach - half
+		var reach := RING_RADIUS + NAME_GAP + absf(outward.x) * half.x + absf(outward.y) * half.y
+		label.position = middle + outward * reach - half
 
 
 func _build_ui() -> void:

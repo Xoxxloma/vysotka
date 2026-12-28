@@ -24,6 +24,9 @@ const FRAME_LINES := 4
 const CARD_MARGIN := 16.0
 const CARD_MARGIN_BOTTOM := 16.0
 const EMBLEM_SIZE := 200.0
+## A card with its art beside its lines ("art_beside"): the art's side and the gap, the lines as wide as any card's.
+const EMBLEM_BESIDE := 150.0
+const BESIDE_GAP := 10.0
 ## An augmentation's icon in its frame, a share of the frame.
 const ICON_SHARE := 0.56
 ## The posters (their size, band, inks and type: CARD_POSTER), a poster card's size.
@@ -78,7 +81,7 @@ const CARD_OFFER := preload("res://run/director/card_offer.gd")
 var _cards: Array[Dictionary] = []
 var _title: Label
 var _under_title: Label
-var _row: HBoxContainer
+var _row: GridContainer
 ## The row's room in the column: a plain Control, so the row keeps its own scale (_fit_row).
 var _row_room: Control
 var _extra: Button
@@ -159,6 +162,7 @@ func show_offer(offer: Offer) -> bool:
 	shown.chosen.connect(_on_answered.unbind(1))
 	_under_title.text = shown.under_title
 	_under_title.visible = not shown.under_title.is_empty()
+	_row.columns = shown.columns if shown.columns > 0 else maxi(shown.cards.size(), 1)
 	_open(shown.title, shown.cards, shown.extra_text, shown.can_leave)
 	return true
 
@@ -193,6 +197,7 @@ func _open(title: String, cards: Array[Dictionary], extra_text: String, can_leav
 	for index in _cards.size():
 		_row.add_child(_with_style(_card(index, _cards[index]), _cards[index]))
 	_fit_row()
+	_join_rows()
 	_extra.text = extra_text
 	_extra.visible = not extra_text.is_empty()
 	_extra_text = extra_text
@@ -209,6 +214,15 @@ func _fit_row() -> void:
 	_row.size = full
 	_row.scale = Vector2.ONE * share
 	_row_room.custom_minimum_size = full * share
+
+
+## The stick goes over a row's end to the next row's first card, as over one row.
+func _join_rows() -> void:
+	for index in range(_row.columns, _row.get_child_count(), _row.columns):
+		var first := card_button(index)
+		var last := card_button(index - 1)
+		last.focus_neighbor_right = last.get_path_to(first)
+		first.focus_neighbor_left = first.get_path_to(last)
 
 
 ## Shuts the screen; its offer stays as it is (unanswered: the choice is still to be made).
@@ -350,7 +364,9 @@ static func note_of(card: Dictionary) -> String:
 		CardKind.ACTIVE:
 			return Strings.of(NOTE_ACTIVE)
 		CardKind.PASSIVE:
-			return Strings.of(NOTE_PASSIVE)
+			# One he wears already says no more what a passive is.
+			var held: int = LEVEL.info(card).get("from", 0)
+			return Strings.of(NOTE_PASSIVE) if held <= 0 else ""
 	return ""
 
 
@@ -410,7 +426,10 @@ static func card_view(card: Dictionary, index: int = -1) -> Button:
 	button.add_child(key)
 	var holder := CenterContainer.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(holder)
+	if card.has("art_beside"):
+		_put_beside(button, column, holder)
+	else:
+		column.add_child(holder)
 	var id := StringName(card.get("id", &""))
 	var poster := poster_of(id) if kind == CardKind.UPGRADE else null
 	_card_art(button, column, holder, card, kind, id, poster)
@@ -424,10 +443,20 @@ static func card_view(card: Dictionary, index: int = -1) -> Button:
 		column.add_child(_card_label("HouseGuard", guard, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM))
 	if card.has("words"):
 		var said: Dictionary = card["words"]
-		var words := WORDS.row(said, UiStyle.COLOR_TEXT, UiStyle.COLOR_TEXT_DIM)
+		var words := WORDS.row(said, UiStyle.COLOR_TEXT)
 		words.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END  # At the card's foot.
 		column.add_child(words)
 	return button
+
+
+## The art's `holder` beside the `column` of the lines, the card wider by it.
+static func _put_beside(button: Button, column: VBoxContainer, holder: CenterContainer) -> void:
+	button.custom_minimum_size.x += EMBLEM_BESIDE + BESIDE_GAP
+	column.offset_left += EMBLEM_BESIDE + BESIDE_GAP
+	holder.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	holder.offset_left = CARD_MARGIN
+	holder.offset_right = CARD_MARGIN + EMBLEM_BESIDE
+	button.add_child(holder)
 
 
 ## The card's level under its name (the poster's band, the frame's inside) and its line.
@@ -522,6 +551,7 @@ static func level_block(level_info: Dictionary, ink: Color = PIPS.STEEL, word_co
 	pips.set(&"level", int(level_info["level"]))
 	pips.set(&"cap", int(level_info["cap"]))
 	pips.set(&"ink", ink)
+	pips.visible = level_info.get("by_place", false) != true
 	pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(pips)
 	var word := UiStyle.label(LEVEL.caption(level_info), font_size, word_color)
@@ -561,10 +591,11 @@ static func _card_art(button: Button, column: VBoxContainer, holder: CenterConta
 		var prize: StringName = card[PRIZE_PLATE.KEY]
 		holder.add_child(PRIZE_PLATE.new(prize, str(card.get("title", ""))))
 	else:
+		var side := EMBLEM_BESIDE if card.has("art_beside") else EMBLEM_SIZE
 		var frame := CardFrame.new()
 		frame.name = "Frame"
 		frame.kind = kind
-		frame.custom_minimum_size = Vector2(EMBLEM_SIZE, EMBLEM_SIZE)
+		frame.custom_minimum_size = Vector2.ONE * side
 		holder.add_child(frame)
 		var title := UiStyle.label(Strings.quoted(str(card.get("title", ""))), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT)
 		title.name = "Title"
@@ -578,7 +609,7 @@ static func _card_art(button: Button, column: VBoxContainer, holder: CenterConta
 		var augment := kind == CardKind.ACTIVE or kind == CardKind.PASSIVE
 		if trophy_art != null:
 			# The trophy's icon in its gear, cold white - the one its drum slot will wear; its name under the gear.
-			frame.add_child(trophy_icon(trophy_art, EMBLEM_SIZE))
+			frame.add_child(trophy_icon(trophy_art, side))
 			title.custom_minimum_size.x = CARD_SIZE.x - 40.0
 			column.add_child(title)
 		elif augment and ChamberIcon.has_icon(id):
@@ -588,14 +619,14 @@ static func _card_art(button: Button, column: VBoxContainer, holder: CenterConta
 			icon.id = id
 			icon.kind = ChamberIcon.ACTIVE if kind == CardKind.ACTIVE else ChamberIcon.PASSIVE
 			icon.glow = 0.5
-			icon.size = Vector2.ONE * EMBLEM_SIZE * ICON_SHARE
-			icon.position = (Vector2(EMBLEM_SIZE, EMBLEM_SIZE) - icon.size) * 0.5
+			icon.size = Vector2.ONE * side * ICON_SHARE
+			icon.position = (frame.custom_minimum_size - icon.size) * 0.5
 			frame.add_child(icon)
 			title.custom_minimum_size.x = CARD_SIZE.x - 40.0
 			column.add_child(title)
 		else:
-			title.size = Vector2(name_width, EMBLEM_SIZE * 0.6)
-			title.position = (Vector2(EMBLEM_SIZE, EMBLEM_SIZE) - title.size) * 0.5
+			title.size = Vector2(name_width, side * 0.6)
+			title.position = (frame.custom_minimum_size - title.size) * 0.5
 			frame.add_child(title)
 
 
@@ -651,10 +682,10 @@ func _build_ui() -> void:
 	_under_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_under_title.visible = false
 	column.add_child(_under_title)
-	_row = HBoxContainer.new()
+	_row = GridContainer.new()
 	_row.name = "Cards"
-	_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_row.add_theme_constant_override(&"separation", ROW_GAP)
+	_row.add_theme_constant_override(&"h_separation", ROW_GAP)
+	_row.add_theme_constant_override(&"v_separation", ROW_GAP)
 	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_row_room = Control.new()
 	_row_room.name = "Room"

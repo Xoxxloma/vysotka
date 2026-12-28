@@ -232,7 +232,7 @@ comment-history | game/tests/test_tier_log.gd | 8 | game-developer | step 6
 comment-history | game/tests/test_tier_run.gd | 5 | game-developer | step 6
 comment-history | game/tests/test_wide_corridors77.gd | 2 | game-developer | step 6
 comment-history | game/ui/chamber_icon.gd | 5 | game-developer-3 | step 5
-comment-history | game/ui/pause_build_screen.gd | 19 | game-developer-3 | step 5
+comment-history | game/ui/pause_build_screen.gd | 18 | game-developer-3 | step 5
 comment-history | game/ui/psychosis_bar.gd | 11 | game-developer-3 | step 5
 cycle-files | game | 116 | game-developer | step 4
 extends-chain | game/art/hero_look.gd | 1 | game-developer-3 | step 1

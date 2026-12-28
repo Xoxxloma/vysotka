@@ -7,8 +7,8 @@ extends RefCounted
 const OTHER: Dictionary[String, String] = {"takes": "gives", "gives": "takes"}
 
 
-## Its thing's words put on `card` (Upgrades.card's form): "words" - a row's key -> {word: lit}, lit while another thing of
-## the build of `run` and `drum` (null: none) has the word's other half; no "words" on a thing of none.
+## Its thing's words put on `card` (Upgrades.card's form): "words" - a row's key -> {word: paired}, paired while another
+## thing of the build of `run` and `drum` (null: none) has the word's other half; no "words" on a thing of none.
 static func mark(card: Dictionary, run: RunState, drum: Drum) -> void:
 	var id: StringName = card.get("id", &"")
 	var row := _row(id)

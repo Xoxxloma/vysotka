@@ -1,4 +1,4 @@
-## Rules §8яяг.26-27: a card says what its thing gives and takes, a word lit while the build has its other half; a hero's
+## Rules §8яяг.26-27: a card says what its thing gives and takes, a word on a plate while the build has its other half; a hero's
 ## card that changes the shot says it in the numbers of this run's chamber - those the shot then has. Each card holds all
 ## its lines.
 extends TestCase
@@ -8,6 +8,8 @@ const REWARD_CARDS := preload("res://run/director/reward_cards.gd")
 const CARD_WORDS := preload("res://ui/card_words.gd")
 const BUILD_SCREEN := preload("res://ui/pause_build_screen.gd")
 const PAUSE_KIT := preload("res://ui/pause_kit.gd")
+const CIRCLE := preload("res://ui/chamber_choice_screen.gd")
+const CHAMBER_OFFER := preload("res://run/director/chamber_offer.gd")
 const DirectorStub := preload("res://tests/stubs/director_stub.gd")
 const ARROW := " → "
 ## The canister's flight and a margin.
@@ -57,7 +59,7 @@ func _module_card(id: StringName, drum: Drum) -> Dictionary:
 	return _modules([id], drum).cards[0]
 
 
-## The words of a card as it is drawn: the word -> lit; {} with no row of them.
+## The words of a card as it is drawn: the word -> on its plate; {} with no row of them.
 func _words(card: Dictionary, key: String) -> Dictionary:
 	var out := {}
 	var row := _shown(card).find_child(CARD_WORDS.NODE, true, false)
@@ -65,21 +67,29 @@ func _words(card: Dictionary, key: String) -> Dictionary:
 	if group != null:
 		for index in range(1, group.get_child_count()):
 			var label := group.get_child(index) as Label
-			out[StringName(label.name)] = label.get_theme_color(&"font_color") == UiStyle.COLOR_TEXT
+			out[StringName(label.name)] = _on_plate(label, UiStyle.COLOR_TEXT)
 	return out
+
+
+## True for a word on its plate; plated or bare it is in the card's own `ink`.
+func _on_plate(word: Label, ink: Color) -> bool:
+	check_eq(word.get_theme_color(&"font_color"), ink, "«%s» in the ink of the card's text" % word.text)
+	var plate := word.get_theme_stylebox(&"normal") as StyleBoxFlat
+	check(plate == null or plate.border_color == Palette.UI_HEAD, "a plate of the interface's ochre")
+	return plate != null
 
 
 func _takes(id: StringName, cards: Dictionary[StringName, int], layout: Array[StringName]) -> Dictionary:
 	return _words(_hero_card(id, _run(cards), _drum(layout)), "takes")
 
 
-func test_a_word_is_lit_while_the_build_has_its_other_half() -> bool:
+func test_a_word_has_its_plate_while_the_build_has_its_other_half() -> bool:
 	const DASH := BuildWords.DASH
-	check_eq(_takes(&"tupolin", {}, [&"rail"]), {DASH: false}, "nothing gives a dash: the word is dim")
+	check_eq(_takes(&"tupolin", {}, [&"rail"]), {DASH: false}, "nothing gives a dash: the word is bare")
 	check_eq(_takes(&"tupolin", {}, [&"lunge"]), {DASH: true}, "a chamber gives it")
 	check_eq(_takes(&"tupolin", {&"synapse": 1}, [&"rail"]), {DASH: true}, "a card gives it")
 	check_eq(_takes(&"tupolin", {}, [&"harpoon", &"harpoon_sling"]), {DASH: true}, "a passive gives it")
-	check_eq(_takes(&"tupolin", {&"karepin": 1}, [&"rail"]), {DASH: false}, "gone from the build: dim again")
+	check_eq(_takes(&"tupolin", {&"karepin": 1}, [&"rail"]), {DASH: false}, "gone from the build: bare again")
 	var drum := _drum([&"rail", &"rail_back"])
 	check_eq(_words(_hero_card(&"synapse", _run({}), drum), "gives"), {DASH: true}, "and the other way: a passive takes what it gives")
 	return true
@@ -89,7 +99,7 @@ func test_a_trophy_is_of_the_build_and_nothing_is_its_own_half() -> bool:
 	const CRIT := BuildWords.CRIT
 	var drum := _drum([&"wave"])
 	var alone := _module_card(&"thermo_loop", drum)
-	check_eq(_words(alone, "takes"), {CRIT: false}, "its own crit does not light its own word")
+	check_eq(_words(alone, "takes"), {CRIT: false}, "its own crit does not plate its own word")
 	check_eq(_words(_hero_card(&"keen_eye", _run({}), drum), "gives"), {CRIT: false}, "control: nothing takes a crit")
 	check(drum.take_trophy(&"thermo_loop") >= 0, "control: the trophy in its slot")
 	check_eq(_words(_hero_card(&"keen_eye", _run({}), drum), "gives"), {CRIT: true}, "the trophy takes it")
@@ -108,6 +118,29 @@ func test_the_chambers_before_a_run_say_what_they_give() -> bool:
 		var def := ModuleDb.get_def(id)
 		var words := _words(card, "gives")
 		check(not words.is_empty() and words.keys() == def.gives, "%s: %s" % [def.id, words])
+		check(not words.values().has(true), "%s: no build yet - no plates" % def.id)
+	return true
+
+
+# --- a passive one's level and note -----------------------------------------------------------------------------------
+
+## [«новая» or its rise, the marks shown, «откроется позже», the note] of the card of passive `id` for `drum`.
+func _told(id: StringName, drum: Drum) -> Array:
+	var button := _shown(_module_card(id, drum))
+	var level := button.find_child("Level", true, false) as Control
+	var note := button.find_child("Note", true, false) as Label
+	return [(level.find_child("Word", true, false) as Label).text, (level.find_child("Pips", true, false) as Control).visible,
+		not (level.find_child("Locked", true, false) as Label).text.is_empty(), note.text.replace("\u00a0", " ") if note.visible else ""]
+
+
+func test_a_passive_says_its_note_once() -> bool:
+	var passive := Strings.of(&"CARD_PASSIVE")
+	var replaces := Strings.of(&"CARD_NOTE_REPLACES")
+	check_eq(_told(&"chain_rod", _drum([&"chain", Drum.EMPTY, Drum.EMPTY, Drum.EMPTY])), ["новая", true, true, passive], "a free chamber: what a passive is")
+	check_eq(_told(&"chain_rod", _drum([&"chain", &"nozzle", &"vent"])), ["новая", false, false, replaces], "a full drum: the one it replaces gives its level")
+	var held := _drum([&"chain", &"chain_rod", &"vent"])
+	held.open_levels(Tiers.def(2).drum_level)
+	check_eq(_told(&"chain_rod", held), ["ур. 1 → 2", true, true, ""], "a rise of a held one: nothing he does not know")
 	return true
 
 
@@ -298,12 +331,27 @@ func test_every_hero_s_card_holds_its_lines() -> bool:
 func test_every_module_s_card_holds_its_lines() -> bool:
 	for chamber in ModuleDb.start_chambers():
 		for id in ModuleDb.own_passives(chamber):
-			await _check_fits(_modules([id], _drum([chamber, &"", &"", &""])), "%s new" % id)
+			await _check_fits(_modules([id], _drum([chamber, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY])), "%s new" % id)
 			await _check_fits(_modules([id], _drum([chamber, &"nozzle", &"vent"])), "%s in place of another" % id)
 	for row in ModuleDb.TROPHY_ROWS:
 		var id: StringName = row["id"]
 		await _check_fits(_modules([id], _drum([&"wave"])), String(id))
 	await _check_fits(REWARD_CARDS.start_chambers(ModuleDb.start_chambers()), "a chamber before the run")
+	return true
+
+
+func test_the_chambers_before_a_run_stand_in_two_rows_at_the_size_of_any_card() -> bool:
+	_screen = add_node(CardChoiceScreen.new()) as CardChoiceScreen
+	_screen.show_offer(REWARD_CARDS.start_chambers(ModuleDb.start_chambers()))
+	await frames(2)
+	check_eq((_screen.find_child("Room", true, false) as Control).get_child(0).get(&"scale"), Vector2.ONE, "not drawn smaller")
+	var view := _screen.get_viewport_rect()
+	for index in _screen.cards().size():
+		check(view.encloses(_screen.card_button(index).get_global_rect()), "card %d on the screen" % (index + 1))
+	var first := _screen.card_button(0)
+	check_eq(first.find_valid_focus_neighbor(SIDE_BOTTOM), _screen.card_button(3), "down: the card under it")
+	check_eq(_screen.card_button(2).find_valid_focus_neighbor(SIDE_RIGHT), _screen.card_button(3), "right past the row's end: the next row")
+	check_eq(_screen.card_button(3).find_valid_focus_neighbor(SIDE_LEFT), _screen.card_button(2), "and back")
 	return true
 
 
@@ -320,8 +368,28 @@ func test_the_pause_says_the_same_words() -> bool:
 		(screen.find_child(str(row[0]), true, false) as Button).grab_focus()
 		await frames(2)
 		var label := screen.find_child(CARD_WORDS.NODE, true, false).get_node(NodePath("%s/%s" % [row[1], row[2]])) as Label
-		check_eq(label.get_theme_color(&"font_color"), PAUSE_KIT.PAPER, "%s's word lit" % row[0])
+		check(_on_plate(label, PAUSE_KIT.PAPER), "%s's word on its plate" % row[0])
+	var cell := screen.find_child("Chamber_1", true, false) as Button
+	var marks := (cell.find_child("Pips", true, false) as Control).get_global_rect()
+	check(not marks.intersects((cell.find_child("Icon", true, false) as Control).get_global_rect()), "a passive one's marks clear of its letters")
+	check(not marks.intersects((cell.find_child("Name", true, false) as Control).get_global_rect()), "and of its name")
 	(screen.find_child("Card_karepin", true, false) as Button).grab_focus()
 	await frames(2)
 	check(screen.find_child(CARD_WORDS.NODE, true, false) == null, "none under a card of no words")
+	return true
+
+
+func test_the_names_round_the_circle_are_clear_of_its_ring() -> bool:
+	var circle := add_node(CIRCLE.new()) as ChamberChoiceScreen
+	var drum := _drum([&"chain", &"nozzle", &"vent"])
+	circle.show_offer(CHAMBER_OFFER.new(&"chain_heir", drum, [1, 2] as Array[int], true, 0, false))
+	await frames(2)
+	var rects: Array[Rect2] = []
+	for chamber in drum.chamber_count():
+		var name_label := circle.find_child("Chamber%d" % (chamber + 1), true, false) as Label
+		var rect := name_label.get_rect()
+		var middle := (name_label.get_parent() as Control).size * 0.5
+		check(middle.distance_to(middle.clamp(rect.position, rect.end)) >= CIRCLE.RING_RADIUS, "«%s» outside the ring" % name_label.text)
+		check(not rects.any(func(other: Rect2) -> bool: return other.intersects(rect)), "«%s» apart from the others" % name_label.text)
+		rects.append(rect)
 	return true
