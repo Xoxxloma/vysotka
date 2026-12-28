@@ -75,6 +75,9 @@ var draw: Callable = Callable()
 ## Rules §8яъ: (id) -> bool - a shot of module `id` now would go nowhere (ModuleEffect.is_blocked): F is refused as
 ## uncharged, the charge kept. Set by whoever lays the drum beside its effects (Stage.add_drum); unset - never.
 var blocked: Callable = Callable()
+## Rules §8яяг: (id) -> bool - the last shot, module `id`'s, goes on by this press of F (ModuleEffect.again): no shot is
+## spent, neither the recharge nor `drum/shot_gap` holds it. Set and unset as `blocked`.
+var again: Callable = Callable()
 ## Rules §8яу.3: the module module_cast is casting now comes from an overclocked
 ## chamber (ModuleEffects scales it); false outside a cast.
 var casting_overclocked: bool = false
@@ -392,11 +395,18 @@ func fire() -> bool:
 	# §8яэ.4: the Kadrovik's «Опечатать» - F silent.
 	if is_sealed():
 		return _deny()
+	if _goes_on():
+		return true
 	# §8ящ: F fires the chamber under the hammer (loop_shot).
 	if not can_act() or _is_blocked():
 		return _deny()
 	loop_shot()
 	return true
+
+
+## Rules §8яяг: this press goes on with the last shot (again) - in a fight, the drum not silent.
+func _goes_on() -> bool:
+	return again.is_valid() and _last_shot != ModuleDb.NONE and combat_active and not is_silenced() and again.call(_last_shot) == true
 
 
 ## Rules §8яъ: the chamber F would fire has nowhere to go (blocked).

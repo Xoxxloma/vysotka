@@ -1,6 +1,6 @@
-## What burns or crackles on the hero's fists while a chamber's own passive lends them its blow (rules §8яяг): teal sparks
-## (his colour, art bible §2) or the fire's flame, at both hands of his body, shown while it lasts (show_for). Its owner
-## makes it under the hero's effects and frees it. No class_name: preload("res://drum/passives/fists_look.gd").
+## What burns or crackles on the hero's fists while a chamber's own passive lends them its blow (rules §8яяг): white sparks
+## (§8яд.5в: no teal in a chamber's effects) or the fire's flame, at both hands of his body, shown while it lasts
+## (show_for). Its owner makes it under the hero's effects and frees it. No class_name: preload("res://drum/passives/fists_look.gd").
 extends Node3D
 
 const SELF := preload("res://drum/passives/fists_look.gd")
@@ -33,7 +33,7 @@ var _hands: Array[Node3D] = []
 static var _flame_material: StandardMaterial3D
 
 
-## Teal sparks at the fists of `hero`, under `parent`; unseen till show_for().
+## White sparks at the fists of `hero`, under `parent`; unseen till show_for().
 static func sparks(hero: Hero, parent: Node) -> SELF:
 	return _made(hero, parent, _spark)
 
@@ -69,6 +69,17 @@ func put_on(hero: Hero, piece: Callable) -> void:
 func show_for(seconds: float) -> void:
 	_left = maxf(_left, seconds)
 	_show(true)
+
+
+## The sparks of `lines` lines a fist from now (one a blow left); 0 - out at once.
+func thin(lines: int) -> void:
+	if lines <= 0:
+		_left = 0.0
+		_show(false)
+		return
+	for hand in _hands:
+		if hand is CRACKLE:
+			(hand as CRACKLE).lines = lines
 
 
 ## The fist nearest to `point`, the world.
@@ -119,7 +130,7 @@ static func _spark() -> Node3D:
 	crackle.radius = SPARK_RADIUS
 	crackle.top = SPARK_TOP
 	crackle.width = SPARK_WIDTH
-	crackle.color = Palette.HERO.lightened(0.25)
+	crackle.color = ChamberFx.FLASH_WHITE
 	return crackle
 
 

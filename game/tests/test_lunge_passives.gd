@@ -1,0 +1,260 @@
+extends TestCase
+## «Стриж»'s own passives (rules §8яяг), each alone on the game's defaults: the wider lane, the wound, the way back, the
+## blow that does not go through, the harder fists; all six at once and with the cards of a dash. The numbers:
+## docs/tasks/125_one_chamber.md, «Стриж».
+
+const Rig := preload("res://tests/stubs/chamber_rig.gd")
+const LANE := 30.0
+const BLAST := 30.0
+const FLIGHT := 9.0
+## Longer than the flight.
+const FLY_SEC := 0.45
+const ALL: Array[StringName] = [&"lunge_wide", &"lunge_bleed", &"lunge_ticket", &"lunge_guard", &"lunge_fists", &"lunge_refund"]
+
+var _rig: Rig
+
+
+func cleanup() -> void:
+	if _rig != null:
+		_rig.close()
+		_rig = null
+	Upgrades.clear()
+	super.cleanup()
+
+
+func _stage(passives: Array[StringName]) -> void:
+	_rig = Rig.new(self, &"lunge", passives)
+	await physics_frames(2)
+
+
+## A press of F, then `sec` seconds; the press took.
+func _press(sec: float = FLY_SEC) -> bool:
+	var took := _rig.rig.drum.fire()
+	await _rig.wait(sec)
+	return took
+
+
+func _hit(amount: float) -> bool:
+	return _rig.hero.hurtbox.take_hit(HitInfo.make(amount, HitInfo.KIND_MELEE))
+
+
+func test_the_lane_and_the_blast_half_as_wide_again() -> bool:
+	await _stage([&"lunge_wide"])
+	await _flight_past(LANE, BLAST)
+	return true
+
+
+func test_without_the_passive_they_stay_narrow() -> bool:
+	await _stage([])
+	await _flight_past(0.0, 0.0)
+	return true
+
+
+## A flight past one 1.3 m off its axis (he loses `by_lane`) and one 3.1 m from its landing (`by_blast`).
+func _flight_past(by_lane: float, by_blast: float) -> void:
+	var beside := _rig.dummy(Vector3(1.3, 0.0, -4.0))
+	var by_landing := _rig.dummy(Vector3(-2.2, 0.0, -FLIGHT - 2.2))
+	await physics_frames(2)
+	check(await _press(), "control: F")
+	check_near(Rig.lost(beside), by_lane, "1.3 m off the axis")
+	check_near(Rig.lost(by_landing), by_blast, "3.1 m from the landing")
+	check_near(_rig.hero.global_position.z, -FLIGHT, "the flight as long as ever", 0.3)
+
+
+func test_the_flight_cuts_and_the_wound_bleeds_4_s() -> bool:
+	await _stage([&"lunge_bleed"])
+	var struck := _rig.dummy(Vector3(0.5, 0.0, -4.0))
+	await physics_frames(2)
+	await _press(5.0)
+	check_near(Rig.lost(struck), LANE + 28.0, "30 of the lane, 7 a second for 4 s", 0.05)
+	return true
+
+
+func test_f_and_f_back_to_where_he_took_off() -> bool:
+	await _stage([&"lunge_ticket"])
+	var on_lane := _rig.dummy(Vector3(0.5, 0.0, -4.0))
+	var by_start := _rig.dummy(Vector3(1.8, 0.0, 0.5))
+	await physics_frames(2)
+	check(await _press(), "control: F")
+	check_near(_rig.hero.global_position.z, -FLIGHT, "control: there", 0.3)
+	on_lane.clear_knockback()
+	on_lane.global_position = Vector3(0.5, 0.0, -4.0)
+	var left := _rig.rig.drum.cooldown_left()
+	var fired := _rig.rig.drum.wheel.shots
+	check(await _press(), "F again within 1.5 s, the drum uncharged")
+	check(_rig.hero.global_position.length() < 0.5, "back where he took off: %s" % _rig.hero.global_position)
+	check_eq(_rig.blows(on_lane, &"lunge").size(), 2, "the lane struck there and back")
+	check_near(Rig.lost(on_lane), LANE * 2.0, "30 each")
+	check_near(Rig.lost(by_start), 0.0, "no blast at the way back's end")
+	check_eq(_rig.rig.drum.wheel.shots, fired, "no shot spent")
+	check_near(left - _rig.rig.drum.cooldown_left(), FLY_SEC, "the recharge runs from the first flight", 0.1)
+	check(not await _press(), "one way back a shot: the third F is refused")
+	return true
+
+
+func test_a_quick_double_press_goes_there_and_back() -> bool:
+	await _stage([&"lunge_ticket"])
+	check(_rig.rig.drum.fire(), "control: F")
+	await _rig.wait(0.1)
+	check(await _press(0.1), "F in the flight itself is taken")
+	check(_rig.hero.global_position.z < -5.0, "he flies there first")
+	await _rig.wait(FLY_SEC * 1.5)
+	check(_rig.hero.global_position.length() < 0.5, "then back at once: %s" % _rig.hero.global_position)
+	return true
+
+
+func test_the_way_back_is_open_1_5_s_and_not_in_a_new_room() -> bool:
+	await _stage([&"lunge_ticket"])
+	await _press(FLY_SEC + 1.6)
+	check(not await _press(), "1.6 s after the landing no way back")
+	_rig.rig.drum.advance(_rig.rig.drum.cooldown_left() + 0.01)
+	await _press()
+	_rig.rig.effects.reset_history()
+	var here := _rig.hero.global_position
+	check(not await _press(), "a new room: none")
+	check(_rig.hero.global_position.distance_to(here) < 0.05, "he stands")
+	return true
+
+
+func test_the_way_back_stops_short_of_a_wall_come_in_between_and_of_a_body() -> bool:
+	await _stage([&"lunge_ticket"])
+	await _press()
+	var wall := await _wall(Vector3(0.0, 1.5, -3.0), Vector3(6.0, 3.0, 0.5))
+	check(await _press(), "control: he flies")
+	check_near(_rig.hero.global_position.z, -3.75, "to the wall", 0.4)
+	check(not _rig.hero.is_launching() and not _rig.hero.is_dashing(), "and stands there")
+	wall.queue_free()
+	_rig.hero.teleport(Vector3.ZERO)
+	_rig.rig.drum.advance(_rig.rig.drum.cooldown_left() + 0.01)
+	await _press()
+	var body := _rig.dummy(Vector3.ZERO)
+	await physics_frames(2)
+	await _press()
+	await _rig.wait(0.3)
+	var apart := Vector2(_rig.hero.global_position.x - body.global_position.x, _rig.hero.global_position.z - body.global_position.z).length()
+	check(apart > body.body_radius, "a body where he took off: he comes out beside it, %.2f m" % apart)
+	return true
+
+
+func test_a_corner_he_slid_round_does_not_keep_him() -> bool:
+	await _stage([&"lunge_ticket"])
+	# Off his line but in his shoulder's way: he slides round its near corner and lands behind it.
+	var thing := await _wall(Vector3(1.2, 1.0, -7.0), Vector3(2.0, 2.0, 3.0))
+	_rig.hero.set_aim_override(Vector3(0.0, 0.0, -1.0))
+	await _press()
+	_rig.hero.teleport(Vector3(1.0, 0.0, -8.95))
+	await physics_frames(2)
+	check(await _press(), "the thing between him and home: he flies all the same")
+	check(_rig.hero.global_position.z > -6.0 or _rig.hero.global_position.x < 0.2, "off from behind it: %s" % _rig.hero.global_position)
+	check(is_instance_valid(thing), "control: it stands")
+	return true
+
+
+## A body of the world of `size` at `at`.
+func _wall(at: Vector3, size: Vector3) -> StaticBody3D:
+	var wall := StaticBody3D.new()
+	wall.collision_layer = Layers.WORLD
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	wall.add_child(shape)
+	add_node(wall)
+	wall.global_position = at
+	await physics_frames(2)
+	return wall
+
+
+func test_the_first_blow_after_the_landing_does_not_go_through() -> bool:
+	await _stage([&"lunge_guard"])
+	check(_hit(5.0), "control: before the flight a blow hurts")
+	await _press()
+	var hp := _rig.hero.health.hp
+	check(not _hit(10.0) and _rig.hero.health.hp == hp, "the first blow: nothing")
+	check(_hit(10.0) and _rig.hero.health.hp < hp, "the second whole")
+	_rig.rig.drum.advance(_rig.rig.drum.cooldown_left() + 0.01)
+	await _press()
+	check(_hit(5.0), "landed again within 6 s of the blow it took: not covered")
+	await _rig.wait(6.0)
+	_rig.rig.drum.advance(_rig.rig.drum.cooldown_left() + 0.01)
+	await _press(FLY_SEC + 2.0)
+	check(_hit(5.0), "2 s after the landing it is over")
+	_rig.rig.drum.advance(_rig.rig.drum.cooldown_left() + 0.01)
+	await _press()
+	check(not _hit(5.0), "rested, it holds again")
+	return true
+
+
+func test_the_first_three_blows_after_the_flight_half_as_hard_again() -> bool:
+	await _stage([&"lunge_fists"])
+	var target := _rig.dummy(Vector3(0.0, 0.0, -1.2))
+	await physics_frames(2)
+	var plain: Array[float] = await _a_miss_and_four_blows(target)
+	await _rig.wait(2.0)
+	_rig.rig.drum.fire()
+	await _rig.wait(FLY_SEC)
+	var after: Array[float] = await _a_miss_and_four_blows(target)
+	for index in 4:
+		var share := 1.5 if index < 3 else 1.0
+		check_near(after[index] / maxf(plain[index], 0.01), share, "blow %d after the flight" % (index + 1), 0.01)
+	return true
+
+
+## A punch at nobody, then what `target` took by each of four.
+func _a_miss_and_four_blows(target: Dummy) -> Array[float]:
+	var out: Array[float] = []
+	_rig.hero.teleport(Vector3.ZERO)
+	for index in 5:
+		target.clear_knockback()
+		target.global_position = _rig.hero.global_position + Rig.AHEAD * (30.0 if index == 0 else 1.2)
+		await physics_frames(2)
+		var before := Rig.lost(target)
+		await _rig.punch()
+		if index > 0:
+			out.append(Rig.lost(target) - before)
+		await _rig.wait(0.4)
+	return out
+
+
+func test_a_strong_strike_is_one_of_the_three() -> bool:
+	await _stage([&"lunge_fists"])
+	var target := _rig.dummy(Vector3(0.0, 0.0, -1.2))
+	await physics_frames(2)
+	var strike := _rig.hero.get_node(^"WeaponMount/Strike") as Strike
+	strike.try_strike()
+	await _rig.wait(1.5)
+	var plain := Rig.lost(target)
+	_rig.rig.drum.fire()
+	await _rig.wait(FLY_SEC)
+	_rig.hero.teleport(Vector3.ZERO)
+	target.clear_knockback()
+	target.global_position = Vector3(0.0, 0.0, -1.2)
+	await physics_frames(2)
+	var before := Rig.lost(target)
+	strike.try_strike()
+	await _rig.wait(1.0)
+	check(plain > 0.0, "control: the strike lands")
+	check_near((Rig.lost(target) - before) / maxf(plain, 0.01), 1.5, "half as hard again, once", 0.01)
+	return true
+
+
+## All six at once with every card of a dash: each does its own, there and back, and he is left standing free.
+func test_all_six_with_the_cards_of_a_dash() -> bool:
+	await _stage(ALL + ([&"kinetic", &"nozzle", &"counter"] as Array[StringName]))
+	Upgrades.apply({&"chronotrail": 1, &"hard_landing": 1, &"tupolin": 1, &"opening": 1, &"mania": 1, &"dash_ram": 1})
+	var on_lane := _rig.dummy(Vector3(1.3, 0.0, -4.0))
+	var frail := _rig.dummy(Vector3(-0.5, 0.0, -6.0), 20.0)
+	await physics_frames(2)
+	check(await _press(), "control: F")
+	check(not is_instance_valid(frail) or frail.health.is_dead(), "control: one killed")
+	check(_rig.rig.drum.cooldown_left() < _rig.rig.drum.cooldown_total() * 0.5, "half the recharge back")
+	on_lane.clear_knockback()
+	on_lane.global_position = Vector3(1.3, 0.0, -4.0)
+	check(await _press(), "F: the way back")
+	check(_rig.hero.global_position.length() < 0.6, "home: %s" % _rig.hero.global_position)
+	check_eq(_rig.blows(on_lane, &"lunge").size(), 2, "the wider lane struck twice")
+	check(not _rig.blows(on_lane, &"lunge_bleed").is_empty(), "he bleeds")
+	check(not _hit(5.0), "covered after the landing")
+	check(not _rig.hero.is_dashing() and not _rig.hero.is_launching(), "he stands free")
+	check(_rig.hero.fists.try_swing(), "and strikes")
+	return true

@@ -127,6 +127,12 @@ func is_blocked() -> bool:
 	return false
 
 
+## F pressed again after its shot: its shot goes on as its passive lets it (a way back) - done, true: no shot is spent,
+## the recharge as it was (DrumController.again). False - F is the drum's.
+func again() -> bool:
+	return false
+
+
 ## What it does on the hero still lasts (a rage on him; the run's log asks).
 func is_on() -> bool:
 	return false

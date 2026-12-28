@@ -55,6 +55,10 @@ static func add_drum(parent: Node, player: Hero, run_of: Callable = Callable()) 
 	rig.drum.blocked = func(id: StringName) -> bool:
 		var effect := effects.effect_of(id) if is_instance_valid(effects) else null
 		return effect != null and effect.is_blocked()
+	# Rules §8яяг: a press of F that goes on with its last shot.
+	rig.drum.again = func(id: StringName) -> bool:
+		var effect := effects.effect_of(id) if is_instance_valid(effects) else null
+		return effect != null and effect.again()
 	# Rules §8б.11: the passive augments of the rewards' drum.
 	rig.augments = Augments.new()
 	rig.augments.name = "Augments"
