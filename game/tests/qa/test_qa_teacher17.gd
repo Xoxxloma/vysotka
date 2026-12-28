@@ -126,11 +126,12 @@ func _overclocked_shot(chamber: int) -> bool:
 
 
 ## §8яу.23: «Поставь перепрошитый модуль» by the game's own way - an elite's container in a cleared room,
-## E, the first card (every card overclocked: aug/overclock_t1 1), an empty chamber. The augment taken.
+## E, the run's chamber a level up: the one card that may come overclocked (§8яяг.3; both chances pinned at sure, the
+## levels open, tier 1 lets one in). The augment taken.
 func _take_an_overclocked_augment(run_seed: int) -> StringName:
 	if not Events.is_connected(&"teacher_task_done", _on_task_done):
 		Events.connect(&"teacher_task_done", _on_task_done)
-	await start_main(run_seed, CALM.merged({&"aug/overclock_t1": 1.0}, true))
+	await start_main(run_seed, CALM.merged({&"aug/overclock_t1": 1.0, &"aug/own_passive": 0.0, &"meta/unlock_stage": 4.0, &"level/tier1_cap": 3.0}, true))
 	no_hit_stop()
 	await physics_frames(10)
 	var elite := spawn(&"creep", player.global_position + _inward() * 2.0, false, true)
@@ -149,16 +150,14 @@ func _take_an_overclocked_augment(run_seed: int) -> StringName:
 	await physics_frames(2)
 	await tap(&"interact")
 	await physics_frames(3)
-	await press_key(KEY_1)
-	await physics_frames(3)
-	var id: StringName = &""
-	if (overlay.screen(&"chamber") as ChamberChoiceScreen).is_open():
-		id = (overlay.screen(&"chamber") as ChamberChoiceScreen).augment()
-		var allowed: Array[int] = (overlay.screen(&"chamber") as ChamberChoiceScreen).allowed()
-		if not allowed.is_empty():
-			await press_key([KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6][allowed[0]])
+	var cards := (overlay.screen(&"cards") as CardChoiceScreen).cards()
+	for index in cards.size():
+		var id: StringName = cards[index]["id"]
+		if drum.drum.module_ids().has(id):
+			await press_key([KEY_1, KEY_2, KEY_3][index])
 			await physics_frames(3)
-	return id
+			return id
+	return &""
 
 
 # --- 12: the notebook ----------------------------------------------------------------------
@@ -324,7 +323,8 @@ func test_dezhurny_and_otlichnik() -> bool:
 	await _two_by_one_shot()
 	Events.drum_fired.disconnect(on_fired)
 	check(spent[0], "control: the drum spent by the shot")
-	check(drum.is_ready(), "§8л.13 «Отличник» (65): the shot that killed two charges the drum at once")
+	await game_seconds(Tuning.f(&"drum/shot_gap", 0.0))
+	check(drum.is_ready(), "§8л.13 «Отличник» (65): the shot that killed two charges the drum, no sooner than drum/shot_gap (§8в.5)")
 	kill(source)
 	await _end()
 	_gone()

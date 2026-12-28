@@ -236,6 +236,7 @@ func _out() -> bool:
 	place_player(door.get_entry_point() + door.global_basis.z * 0.8)
 	await physics_frames(3)
 	await tap(&"interact")
+	RunSteps.pick_chamber(director)  # §8яяг.1: the door asks the run's chamber first.
 	var until := clock.now + 3.0
 	while director.in_basement() and clock.now < until:
 		await physics_frames(1)

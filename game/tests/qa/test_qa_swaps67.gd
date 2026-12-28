@@ -18,9 +18,6 @@ const LOOP := {
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"player/max_hp": 1000.0,
 }
 const CARD_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3]
-## The run's actives with nothing bought (MetaPerks' start pool): all of them in the drum, so the choice's
-## active place can only be a level up (§8яу.57 «или в гарантированном, если новых своего рода нет»).
-const START_ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"heartburst", &"slowtime", &"rail", &"harpoon"]
 
 
 ## §8яь.5: the cards' and the modules' levels grow up to the opening's stage - the test's levels 1-3 and
@@ -63,22 +60,9 @@ func _swap_events() -> Array:
 
 func test_a_held_module_comes_at_2_and_takes_no_chamber() -> bool:
 	_meta("swaps67_module")
-	await start_main(67311, LOOP)
+	# The chance alone pinned (§8яяг.3): the choice's own place brings the chamber's next level, not a passive of it.
+	await start_main(67311, LOOP.merged({&"aug/own_passive": 0.0}))
 	no_hit_stop()
-	# Every chamber filled with the start pool's actives; the run's pool those held - no new active left, so the
-	# choice's active place is a held one's level up (§8яу.57).
-	var held: Array[StringName] = []
-	for chamber in drum.drum.chamber_count():
-		var id := drum.drum.module_at(chamber)
-		if id == ModuleDb.NONE:
-			for want in START_ACTIVES:
-				if not drum.drum.module_ids().has(want) and drum.can_install(chamber, want):
-					drum.install(chamber, want)
-					id = want
-					break
-		if id != ModuleDb.NONE and not ModuleDb.is_passive(id):
-			held.append(id)
-	director.services.purchases.run_pool = held
 	await physics_frames(3)
 	var before := drum.drum.module_ids().duplicate()
 	var to := arena.global_position - player.global_position
@@ -105,7 +89,7 @@ func test_a_held_module_comes_at_2_and_takes_no_chamber() -> bool:
 	for index in cards.size():
 		if before.has(StringName((cards[index] as Dictionary).get("id", &""))):
 			raise = index
-	check(raise >= 0, "§8яу.57 the drum holds every active of the pool: a held one's level up on offer: %s" % [cards.map(func(c: Dictionary) -> String: return String(c.get("id", "")))])
+	check(raise >= 0, "§8яяг.3 the chamber's level up on offer: %s" % [cards.map(func(c: Dictionary) -> String: return String(c.get("id", "")))])
 	if raise >= 0:
 		var card: Dictionary = cards[raise]
 		var id: StringName = card.get("id", &"")

@@ -206,7 +206,7 @@ func _a_card() -> void:
 	await clear_room(120.0)
 	await physics_frames(5)
 	var boxes := director.get_augment_pickups()
-	check_eq(boxes.size(), 1, "control: the elite's container")
+	check_eq(boxes.size(), 2, "control: the elite's container, §8яяг.4 the pick after the run's first fight")
 	if boxes.is_empty():
 		return
 	place_player(boxes[0].global_position + Vector3(STEP, 0.0, 0.0))
