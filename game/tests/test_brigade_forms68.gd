@@ -80,7 +80,7 @@ static func _flat(point: Vector3) -> Vector2:
 
 # --- the pendulum ----------------------------------------------------------------
 
-func test_the_pendulum_at_the_wall_swings_180_three_passes() -> bool:
+func test_the_pendulum_at_the_wall_swings_150_three_passes() -> bool:
 	var brigade := _brigade(Vector3(2.0, 0.0, -3.0))
 	await _start(brigade, Brigade.Form.PENDULUM)
 	check_eq(brigade.form, Brigade.Form.PENDULUM, "control: the pendulum")
@@ -115,7 +115,7 @@ func test_the_pendulum_at_the_wall_swings_180_three_passes() -> bool:
 		await physics_frames(1)
 	var took := float(Engine.get_physics_frames() - started) / float(Engine.physics_ticks_per_second)
 	check_near(tip_most, 11.5, "§8у.15 its tip's place 11.5 m off him (in the open middle)", 0.05)
-	check_near(rad_to_deg(most - least), 180.0, "§8у.15 its sweep the wall's whole side, 180°: %.1f°" % rad_to_deg(most - least), 3.0)
+	check_near(rad_to_deg(most - least), 150.0, "§8у.15 its sweep 150°: %.1f°" % rad_to_deg(most - least), 3.0)
 	check_eq(int(shape.get(&"passes")), 3, "§8у.15 three passes, then a break")
 	check_near(took, 3.0 * 1.6, "§8у.15 a pass 1.6 s: %.2f s" % took, 0.5)
 	check(moving, "§8у.2 its rod taut and moving: it bites")

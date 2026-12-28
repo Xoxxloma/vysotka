@@ -32,18 +32,22 @@ func widest_body() -> float:
 ## `slide` (the ring, the star): seen from `toward`, the formation's middle -
 ## the last open point on the way from the middle out to it (a wall or a thing
 ## stops it: the ring flattens on them, drawn in, never stretched, never behind
-## a thing from its middle). Else (the line): inside the room's walls (clamped:
-## along a wall), out of its things by their nearest side.
-func open(place: Vector3, toward: Vector3, body: float, slide: bool = false) -> Vector3:
+## a thing from its middle). `way_room` - how near the things that way out may
+## pass, a `body` at its end all the same (never wider than the body). Else (the
+## line): inside the room's walls (clamped: along a wall), out of its things by
+## their nearest side.
+func open(place: Vector3, toward: Vector3, body: float, slide: bool = false, way_room: float = INF) -> Vector3:
 	var room := brigade.arena().grow(-body)
 	if room.size.x <= 0.0 or room.size.y <= 0.0:
 		return Brigade.flat(place)
 	var blocks: Array[Rect2] = []
+	var stops: Array[Rect2] = []
 	if brigade.nav != null:
 		var layout := brigade.nav.layout()
 		for index in layout.obstacles.size():
 			if not layout.is_broken(index):
 				blocks.append(layout.obstacles[index].grow(body))
+				stops.append(layout.obstacles[index].grow(minf(body, way_room)))
 	if slide:
 		var from := Vector2(toward.x, toward.z)
 		var to := Vector2(place.x, place.z)
@@ -51,9 +55,10 @@ func open(place: Vector3, toward: Vector3, body: float, slide: bool = false) -> 
 		var steps := ceili(from.distance_to(to) / SLIDE_STEP)
 		for step in range(1, steps + 1):
 			var point := from.lerp(to, float(step) / float(steps))
-			if not room.has_point(point) or _in_any(blocks, point):
+			if not room.has_point(point) or _in_any(stops, point):
 				break
-			seen = point
+			if way_room >= body or not _in_any(blocks, point):
+				seen = point
 		return Vector3(seen.x, 0.0, seen.y)
 	var at := Vector2(clampf(place.x, room.position.x, room.end.x), clampf(place.z, room.position.y, room.end.y))
 	for block in blocks:

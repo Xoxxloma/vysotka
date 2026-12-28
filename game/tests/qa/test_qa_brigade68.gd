@@ -11,10 +11,14 @@ const AT_IT := {
 	&"t2boss/brigade": 1.0, &"boss2/intro": 0.0, &"wave/spawn_telegraph": 0.0,
 	&"player/max_hp": 100000.0, &"t2boss/throw_from": 1000.0,
 }
-## §8у.15: the pendulum's chain 2.5 + 3 × 3 m, three passes over the wall's whole side.
+## §8у.15: the pendulum's chain 2.5 + 3 × 3 m, three passes of 150°.
 const PENDULUM_END := 11.5
+const PENDULUM_SIDE := 75.0
 const PENDULUM_PASSES := 3
-## The hero's stands off the foreman: along the wall, into the hall (0 - pressed to the wall), the fewest hits there.
+## §8у.15: the rod's workers this near its straight line; a tick's leap of its tip past a thing's corner a little more.
+const STRAIGHT := 0.1
+const TIP_STRAIGHT := 0.3
+## The hero's stands off the foreman: along the wall, into the hall (0 - by the wall itself), the fewest hits there.
 const STANDS: Array[Vector3] = [
 	Vector3(0.0, 1.3, PENDULUM_PASSES), Vector3(0.0, 1.8, PENDULUM_PASSES), Vector3(0.0, 2.5, PENDULUM_PASSES),
 	Vector3(-1.2, 0.0, 1), Vector3(1.2, 0.0, 1), Vector3(-1.8, 0.0, 1), Vector3(1.8, 0.0, 1), Vector3(-2.6, 0.0, 1), Vector3(2.6, 0.0, 1),
@@ -25,8 +29,8 @@ const STAR_STANDS: Array[Vector3] = [
 	Vector3(-10.45, 0.0, 4.4), Vector3(10.45, 0.0, -4.0),
 	Vector3(-10.45, 0.0, -7.45), Vector3(10.45, 0.0, 7.45), Vector3(-10.45, 0.0, 7.45), Vector3(10.45, 0.0, -7.45),
 ]
-## The hero's middle this far off the wall he is pressed to.
-const BY_WALL := 0.45
+## The hero's middle this far off the wall he stands by (§8у.15: pressed flat to it he is out of the chain's reach).
+const BY_WALL := 0.7
 ## The dash through the rod: begun with the rod's line this near him and coming.
 const DASH_FROM := 1.2
 ## §8у.15: a new turn of the scissors 25° off the last at least.
@@ -121,8 +125,49 @@ func _stand_at(brigade: Brigade, form: Brigade.Form, spot: Vector3) -> int:
 	return _chain_hits(from)
 
 
-## §8у.15: the hero in reach of the foreman and standing is struck wherever he stands - each pass in the open, pressed
-## to the wall on either side of him (the north wall's gates on one) as the rod comes to that end.
+## §8у.15: the rod swings straight from the foreman's hands to its tip to both ends of its sweep, at either long wall:
+## what stands by that wall (the gates, the machines) neither bends nor folds it; its tip alone may be drawn in, by the
+## short walls.
+func test_the_pendulum_swings_straight_to_its_ends() -> bool:
+	var brigade := await _to_it(68523)
+	check(brigade != null, "control: the Brigade in its hall")
+	if brigade == null:
+		await finish()
+		return true
+	for north: bool in [true, false]:
+		var wall := "north" if north else "south"
+		var into := Vector3.BACK if north else Vector3.FORWARD
+		place_player(arena.to_global(into * -2.0))
+		await physics_frames(2)
+		check(await _force(brigade, Brigade.Form.PENDULUM), "control: the pendulum gathers")
+		# Out of its sweep: his body would stop its workers.
+		place_player(_free_near(arena.to_global(into * 7.0)))
+		var shape: PENDULUM = brigade.shapes[Brigade.Form.PENDULUM]
+		var aside: Array[float] = [0.0, 0.0, 0.0, 0.0]
+		var short: Array[float] = [0.0, 0.0, 0.0, 0.0]
+		var ends := Vector2.ZERO
+		while brigade.form == Brigade.Form.PENDULUM:
+			await physics_frames(1)
+			if not brigade.running or brigade.form != Brigade.Form.PENDULUM:
+				continue
+			var swing := rad_to_deg(shape.swing)
+			ends = Vector2(minf(ends.x, swing), maxf(ends.y, swing))
+			var along := PENDULUM.way(PENDULUM.angle_of(shape.inward) + shape.swing)
+			for slot in PENDULUM.ROD.size():
+				var off := flat(brigade.workers[PENDULUM.ROD[slot]].global_position - brigade.foreman().global_position)
+				aside[slot] = maxf(aside[slot], absf(off.dot(along.cross(Vector3.UP))))
+				short[slot] = maxf(short[slot], PENDULUM.reach_of(slot) - off.dot(along))
+		check(ends.x < 1.0 - PENDULUM_SIDE and ends.y > PENDULUM_SIDE - 1.0, "§8у.15 the %s wall: 75° each side, %s" % [wall, ends])
+		for slot in PENDULUM.ROD.size():
+			var tip := slot == PENDULUM.ROD.size() - 1
+			check(aside[slot] < (TIP_STRAIGHT if tip else STRAIGHT), "§8у.15 the %s wall: worker %d on the rod's straight line, %.2f m aside" % [wall, slot + 1, aside[slot]])
+			check(tip or short[slot] < STRAIGHT, "§8у.15 the %s wall: worker %d at his full reach, %.2f m short" % [wall, slot + 1, short[slot]])
+	await finish()
+	return true
+
+
+## §8у.15: the hero in reach of the foreman and standing is struck wherever he stands - each pass in the open, by the
+## wall on either side of him (the north wall's gates on one) as the rod comes to that end.
 func test_the_pendulum_leaves_no_stand_by_the_foreman() -> bool:
 	var brigade := await _to_it(68521)
 	check(brigade != null, "control: the Brigade in its hall")

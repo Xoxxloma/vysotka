@@ -63,9 +63,9 @@ func places() -> Array[Vector3]:
 	return out
 
 
-## How far off the walls and the room's things worker `index`'s place is kept: its body and a little room.
-func room_of(index: int) -> float:
-	return brigade.open_floor.body_of(index)
+## How near the room's things the way out from the middle to a place may pass (BrigadeFloor.open): a body's width.
+func way_room() -> float:
+	return INF
 
 
 ## The hero nearer the foreman than this is shoved off now (StarPush; 0 - nobody).

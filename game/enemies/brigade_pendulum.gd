@@ -5,8 +5,8 @@
 extends "res://enemies/brigade_form.gd"
 
 const TUNING: Dictionary[StringName, float] = {
-	# The wall's whole side: short of it a hero by the wall beside the foreman was out of its sweep.
-	&"t2boss/pendulum_arc": 180.0,
+	# Wider, its workers would run into the machines by the foreman's own wall: the rod would fold.
+	&"t2boss/pendulum_arc": 150.0,
 	&"t2boss/pendulum_passes": 3.0,
 	&"t2boss/pendulum_pass": 1.6,
 	&"t2boss/pendulum_hub": 2.5,
@@ -14,10 +14,6 @@ const TUNING: Dictionary[StringName, float] = {
 }
 ## The rod's workers from the foreman out (their indices in Brigade.workers).
 const ROD: Array[int] = [1, 0, 3, 4]
-
-## Its places this near a thing: less than a body, so the bodies slide along what stands flush by the foreman's own
-## wall. By a whole body the rod folded up to him there, and hung harmless at that end of the sweep.
-const PRESSED := 0.3
 ## The foreman this far off his pivot with the hero this much past touching him: the hero holds his place, he is
 ## shoved off it - behind the foreman at the wall he was out of the whole swing.
 const OFF_PIVOT := 0.4
@@ -122,8 +118,10 @@ func places() -> Array[Vector3]:
 	return out
 
 
-func room_of(index: int) -> float:
-	return minf(super(index), PRESSED)
+## Only the chain passes there: with a body's width what stands by the foreman's own wall stopped the way to every
+## place at once, and the rod folded up to him at the ends of its sweep.
+func way_room() -> float:
+	return BrigadeChain.LINK_RADIUS
 
 
 func shove_from() -> float:
@@ -156,12 +154,7 @@ func advance(step: float) -> bool:
 		var chain := brigade.chains[slot] if slot < brigade.chains.size() else null
 		if chain == null:
 			continue
-		var apart := Brigade.flat(spots[before(slot)]).distance_to(Brigade.flat(spots[ROD[slot]]))
-		# Folded up at a thing, its two run together: it hangs its whole length, not shortened after them.
-		if apart < Brigade.RING_LINK_MIN:
-			chain.length = piece(slot)
-		else:
-			fit(chain, apart, Brigade.RING_LINK_MIN, piece(slot))
+		fit(chain, Brigade.flat(spots[before(slot)]).distance_to(Brigade.flat(spots[ROD[slot]])), Brigade.RING_LINK_MIN, piece(slot))
 	return false
 
 

@@ -757,9 +757,9 @@ func form_places() -> Array[Vector3]:
 	if form == Form.RING and ring.is_laid():
 		return out
 	var slide := form != Form.LINE
+	var way_room: float = shapes[form].way_room() if shapes.has(form) else INF
 	for index: int in out.size():
-		var body: float = shapes[form].room_of(index) if shapes.has(form) else open_floor.body_of(index)
-		out[index] = open_floor.open(out[index], flat(_middle), body, slide)
+		out[index] = open_floor.open(out[index], flat(_middle), open_floor.body_of(index), slide, way_room)
 		if form == Form.STAR and running and index != FOREMAN_AT and _middle.distance_to(out[index]) < STAR_RADIUS - DRAWN_BY:
 			out[index] = open_floor.short_of_hero(_middle, out[index], workers[index].body_radius + Hero.BODY_RADIUS)
 	return out
