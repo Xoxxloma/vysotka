@@ -8,7 +8,8 @@ const ROWS: Array[Dictionary] = [
 		"numbers": {"targets": [&"chain_more/targets", ModuleDef.WHOLE], "share": [&"chain_more/share", ModuleDef.PERCENT]}},
 	{"id": &"chain_back", "numbers": {"share": [&"chain_back/share", ModuleDef.PERCENT]}},
 	{"id": &"chain_hold", "gives": [BuildWords.WEAK],
-		"numbers": {"stun": [&"chain_hold/stun", ModuleDef.DECIMAL], "boss": [&"chain_hold/boss", ModuleDef.DAMAGE]}},
+		"numbers": {"stun": [&"chain_hold/stun", ModuleDef.DECIMAL], "every": [&"passive/stun_every", ModuleDef.DECIMAL],
+			"boss": [&"chain_hold/boss", ModuleDef.DAMAGE]}},
 	{"id": &"chain_burst", "gives": [BuildWords.WALL],
 		"numbers": {"damage": [&"chain_burst/damage", ModuleDef.DAMAGE], "radius": [&"chain_burst/radius", ModuleDef.DECIMAL]}},
 	{"id": &"chain_fists", "numbers": {

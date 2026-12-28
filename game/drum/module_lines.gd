@@ -132,7 +132,9 @@ static func _number(def: ModuleDef, spec: Array, level: int, drum: Drum) -> floa
 static func value_at(id: StringName, key: StringName, level: int) -> float:
 	var own := PassiveEffect.of(id)
 	if own != null:
-		return LEVELS.value_at(key, level, Tuning.base(key, own.tuning[key]), own.tuning)
+		# A knob of its own file, or one that holds for all the passives together (PassivePort).
+		var table := own.tuning if own.tuning.has(key) else PassivePort.TUNING
+		return LEVELS.value_at(key, level, Tuning.base(key, table[key]), table)
 	return LEVELS.value_at(key, level, Tuning.base(key, LEVELS.default_of(key)))
 
 

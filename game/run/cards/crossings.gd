@@ -45,6 +45,8 @@ func _numbers(id: StringName, _at: Dictionary) -> Dictionary:
 		&"dash_ram":
 			# The strong strike's push as it is (Strike.push).
 			return {"push": roundi(Strike.push())}
+		&"spark":
+			return {"sec": snappedf(Upgrades.tuned(&"upgrade/spark"), 0.01)}
 		&"execute":
 			return {"more": Strings.percent(Upgrades.tuned(&"upgrade/execute"))}
 		&"double_count":

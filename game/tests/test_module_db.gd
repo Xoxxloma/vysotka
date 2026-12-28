@@ -170,7 +170,7 @@ func test_each_augment_has_its_style_of_the_catalog() -> bool:
 
 
 ## §8яяг.5: an own passive's number by level stands beside its number at level 1, and its card's numbers are knobs of its
-## own file, its chamber's metres one it grows.
+## own file or of all the passives together, its chamber's metres one it grows.
 func test_an_own_passive_keeps_its_levels_in_its_file() -> bool:
 	for id: StringName in ModuleDb.own_passives():
 		var knobs := PassiveEffect.of(id).tuning
@@ -179,7 +179,7 @@ func test_an_own_passive_keeps_its_levels_in_its_file() -> bool:
 			check(knobs.has(base), "`%s`: `%s` has its level 1" % [id, key])
 		for name: String in ModuleDb.get_def(id).numbers:
 			var spec: Array = ModuleDb.get_def(id).numbers[name]
-			var is_its: bool = ModuleDb.get_def(id).grows.has(spec[0]) if spec[1] == ModuleDef.METRES else knobs.has(spec[0])
+			var is_its: bool = ModuleDb.get_def(id).grows.has(spec[0]) if spec[1] == ModuleDef.METRES else knobs.has(spec[0]) or PassivePort.TUNING.has(spec[0])
 			check(is_its, "`%s`: its card's {%s} is a knob of its file" % [id, name])
 		for key: StringName in ModuleDb.get_def(id).grows:
 			check(LINES.LEVELS.sizes().metres.has(key), "`%s` grows `%s`: one of its chamber's metres" % [id, key])

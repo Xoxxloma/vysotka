@@ -5,6 +5,7 @@ extends TestCase
 const LANGUAGES := preload("res://text/languages.gd")
 const SPOKEN := preload("res://text/spoken.gd")
 const Words := preload("res://tests/stubs/words.gd")
+const TABLE := "res://text/strings.csv"
 const ROW := &"PROBE_WORDS_ROW"
 const COUNT := &"PROBE_WORDS_COUNT"
 
@@ -93,6 +94,26 @@ func test_a_translation_keeps_the_places_and_formats_of_its_text() -> bool:
 			if said != source:
 				wrong.append("%s %s: %s, the source's %s" % [code, key, said, source])
 	check(wrong.is_empty(), "the places of each text as the source's: %s" % ["\n".join(wrong)])
+	return true
+
+
+## A comma with no quotes round its cell cuts the text and pushes the rest of it into the next language's column.
+func test_every_row_of_the_table_keeps_its_columns() -> bool:
+	var table := FileAccess.open(TABLE, FileAccess.READ)
+	var head := table.get_csv_line()
+	var cyrillic := RegEx.create_from_string("[А-Яа-яЁё]")
+	var wrong: Array[String] = []
+	var rows := 0
+	while not table.eof_reached():
+		var row := table.get_csv_line()
+		rows += 1
+		if row.size() > head.size():
+			wrong.append("%s: %d cells of %d" % [row[0], row.size(), head.size()])
+		for column in range(1, mini(row.size(), head.size())):
+			if LANGUAGES.TABLE.has(head[column]) and head[column] != LANGUAGES.SOURCE and cyrillic.search(row[column]) != null:
+				wrong.append("%s, %s: «%s»" % [row[0], head[column], row[column]])
+	check(rows > LANGUAGES.keys(LANGUAGES.SOURCE).size(), "control: the whole table: %d rows" % rows)
+	check(wrong.is_empty(), "no Russian among another language's words, no cell too many: %s" % ["\n".join(wrong)])
 	return true
 
 
