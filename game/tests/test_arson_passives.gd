@@ -76,14 +76,13 @@ func _pools() -> Array[Node3D]:
 	return out
 
 
-## The drum anew with `id` alone at `level` (none: the chamber alone), the fires and the bodies of before gone, the hero
-## at the origin.
-func _level(id: StringName, level: int) -> void:
+## The drum anew with `passives` at `level`, the fires and the bodies of before gone, the hero at the origin.
+func _level(passives: Array[StringName], level: int) -> void:
 	_rig.rig.effects.reset_history()
 	for node: Node in tree.get_nodes_in_group(Groups.ENEMIES):
 		node.free()
 	_rig.hold(&"arson", [])
-	_rig.hold(&"arson", [id], level)
+	_rig.hold(&"arson", passives, level)
 	_rig.hero.teleport(Vector3.ZERO)
 	_rig.hits.clear()
 	await physics_frames(2)
@@ -115,19 +114,18 @@ func test_the_numbers_of_the_levels() -> bool:
 	await _stage([])
 	for level: int in [1, 3]:
 		var third := level == 3
-		await _level(&"arson_follow", level)
+		await _level([&"arson_follow"], level)
 		_rig.fire(&"arson")
 		await _rig.wait(LANDED)
 		check_near(await _pools_last() + LANDED - 0.5, POOL_SEC + (1.5 if third else 0.5), "«Хвост» %d: longer" % level, 0.15)
-		await _level(&"arson_blast", level)
+		await _level([&"arson_blast"], level)
 		var aimed := await _burn()
 		await _rig.wait(POOL_SEC)
 		check_near(_rig.blows(aimed, &"arson_blast")[0], 36.0 if third else 22.0, "«Хлопок» %d" % level)
-		await _level(&"arson_two", level)
+		await _level([&"arson_two"], level)
 		aimed = await _burn()
 		check_near(_rig.blows(aimed, &"arson")[0], HIT * (1.6 if third else 1.2), "«Спарка» %d: the canister's hit" % level, 0.01)
-		check_near(_rig.blows(aimed, &"arson")[1], TICK, "«Спарка» %d: the fire as ever" % level, 0.01)
-		await _level(&"arson_slow", level)
+		await _level([&"arson_slow"], level)
 		var foe := _foe(AIM)
 		var elite := _foe(AIM + Vector3(1.5, 0.0, 0.0))
 		elite.is_elite = true
@@ -144,7 +142,7 @@ func test_the_numbers_of_the_levels() -> bool:
 		_rig.hits.clear()
 		await _rig.wait(0.7)
 		check_near(_rig.blows(elite, &"arson")[0], AFTER * 0.5 * hot, "«Гудрон» %d: the burning on too" % level, 0.01)
-		await _level(&"arson_fists", level)
+		await _level([&"arson_fists"], level)
 		foe = await _hero_in_fire()
 		_rig.hits.clear()
 		await _rig.punch()
@@ -320,6 +318,48 @@ func test_two_canisters_burn_two_places() -> bool:
 	return true
 
 
+## Rules §8яяг.25: «Спарка» - the fire of both its pools and the burning on after them are 0 / 8 / 15 % stronger; «Гудрон»'s
+## 15 / 25 / 35 % add to it, whichever was taken first.
+func test_two_canisters_fire_is_hotter_by_its_levels() -> bool:
+	await _stage([])
+	for level: int in [1, 2, 3]:
+		var more := 1.0 + Rig.at_level(level, 0.0, 0.08, 0.15)
+		var both := more + Rig.at_level(level, 0.15, 0.25, 0.35)
+		await _check_the_fire([&"arson_two"], level, more)
+		await _check_the_fire([&"arson_slow", &"arson_two"], level, both)
+		await _check_the_fire([&"arson_two", &"arson_slow"], level, both)
+	return true
+
+
+## With `passives` at `level` both pools burn, and burn on, × `hot`.
+func _check_the_fire(passives: Array[StringName], level: int, hot: float) -> void:
+	await _level(passives, level)
+	var foes: Array[Dummy] = [_rig.dummy(AIM), _rig.dummy(AIM + Vector3(0.0, 0.0, -4.0))]
+	await physics_frames(2)
+	_rig.fire(&"arson")
+	await _rig.wait(LANDED)
+	_rig.hits.clear()
+	await _rig.wait(0.6)
+	for foe in foes:
+		check_near(_rig.blows(foe, &"arson")[0], TICK * hot, "%s %d: the pool at %s" % [passives, level, foe.position], 0.01)
+		foe.global_position = Vector3(20.0, 0.0, foe.position.z)
+	_rig.hits.clear()
+	await _rig.wait(0.7)
+	for foe in foes:
+		check_near(_rig.blows(foe, &"arson")[0], AFTER * 0.5 * hot, "%s %d: the burning on after it" % [passives, level], 0.01)
+
+
+## Its card says nothing of the fire at level 1, where it is no stronger.
+func test_the_two_canisters_card() -> bool:
+	for level: int in [1, 2, 3]:
+		var line := LINES.augment_line(&"arson_two", level)
+		check(line.contains("%d%%" % Rig.at_level(level, 20.0, 40.0, 60.0)), "level %d: the canisters' hit: %s" % [level, line])
+		check_eq(line.contains("Огонь сильнее"), level > 1, "level %d: the fire from level 2 on: %s" % [level, line])
+		if level > 1:
+			check(line.contains(" 8%" if level == 2 else " 15%"), "level %d: its share: %s" % [level, line])
+	return true
+
+
 ## Each canister its own hit, a body one a shot: alone where the two pools meet it is hit once, another by it takes the
 ## other canister's.
 func test_two_canisters_hit_a_body_once() -> bool:
@@ -401,7 +441,7 @@ func test_all_six_together() -> bool:
 func test_the_fire_s_shares_add_up_with_the_shot_s() -> bool:
 	await _stage([])
 	_rig.hold(&"arson", [&"arson_slow", &"arson_two"], 3)
-	for row: Array in [[1.0, 2.35, 2.6], [2.5, 3.0, 3.0]]:
+	for row: Array in [[1.0, 2.5, 2.6], [2.5, 3.0, 3.0]]:
 		var harder: float = row[0]
 		var foe := _rig.dummy(AIM)
 		await physics_frames(2)

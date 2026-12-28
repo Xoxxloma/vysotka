@@ -19,4 +19,4 @@ func _init() -> void:
 
 func shape(shot: Shot) -> void:
 	shot.shape(ARSON.MIRE, 1.0 - tune(&"arson_slow/slow"))
-	shot.shape(ARSON.HOT, tune(&"arson_slow/more"))
+	ARSON.stoke(shot, tune(&"arson_slow/more"))

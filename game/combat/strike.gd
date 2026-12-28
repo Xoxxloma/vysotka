@@ -43,7 +43,7 @@ const TUNING: Dictionary[StringName, float] = {
 	## §8яс.11 («Молот»): every enemy within `strike/hammer_radius` round the hero but
 	## the arc's takes this share of the blow's damage, no push; 0 - none.
 	&"strike/hammer": 0.0,
-	&"strike/hammer_radius": 3.0,
+	&"strike/hammer_radius": 4.0,
 	## «Инерция» (§8яу.20, the crossing sets it): from this psychosis on no blow on the hero breaks the
 	## windup off; 0 off.
 	&"strike/berserk": 0.0,

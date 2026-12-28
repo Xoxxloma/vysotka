@@ -8,7 +8,7 @@
 ## Its own passives turn it by the words (§8яяг) TWO - a second canister, its pool edge to edge with the first's, past it;
 ## TIN - the canisters' own hit so much (a share) harder; FOLLOW - the pool landed last creeps after the hero this fast,
 ## m/s, and burns LONGER s longer; MIRE - those in its pools run at this share of their speed; HOT - its fire, the burning
-## on too, so much (a share) stronger. It says LAID of a pool that lies, OUT of one that burnt out, IN_FIRE each step
+## on too, so much (a share) stronger (stoke). It says LAID of a pool that lies, OUT of one that burnt out, IN_FIRE each step
 ## the hero stands in one.
 extends ModuleEffect
 
@@ -119,6 +119,11 @@ func _throw(shot: Shot) -> THROWS.Thrown:
 ## The radius of the pools of `shot`.
 static func radius_of(shot: Shot) -> float:
 	return shot.tune(&"mod/canister_radius", TUNING[&"mod/canister_radius"])
+
+
+## The fire of `shot` `share` stronger (HOT), on top of what its other passives add.
+static func stoke(shot: Shot, share: float) -> void:
+	shot.shape(HOT, shot.shaped(HOT) + share)
 
 
 ## The chamber's fire set on `enemy` by `shot` (rules §3а): it burns on for a while - a wound (wounds.gd), one on a body

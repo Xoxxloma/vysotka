@@ -277,8 +277,8 @@ func test_hammer_s_ring_of_the_blow_without_the_gain() -> bool:
 	check_near(_blow(false, "whole"), SOLO * (1.0 + GAIN), "control: the arc's - the blow with the gain whole (60)", 0.01)
 	check_eq(_ring_hits.size(), 1, "control: «Молот»'s ring struck the one behind")
 	if not _ring_hits.is_empty():
-		check_near(_ring_hits[0], SOLO * 0.25, "§8яс.11а (the lead): the ring's 25 % of the blow without the gain (7.5, not 15)", 0.01)
-	check_near(behind.health.max_hp - behind.health.hp, SOLO * 0.25, "the one behind lost that much", 0.01)
+		check_near(_ring_hits[0], SOLO * 0.4, "§8яс.11а (the lead): the ring's 40 % of the blow without the gain (12, not 24)", 0.01)
+	check_near(behind.health.max_hp - behind.health.hp, SOLO * 0.4, "the one behind lost that much", 0.01)
 	return true
 
 
