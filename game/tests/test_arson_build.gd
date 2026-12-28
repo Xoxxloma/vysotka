@@ -5,6 +5,7 @@ extends TestCase
 const Rig := preload("res://tests/stubs/chamber_rig.gd")
 const ARSON := preload("res://drum/effects/arson.gd")
 const SPOT := preload("res://drum/passives/arson/fire_spot.gd")
+const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const CHAMBER := &"arson"
 const LANDED := 0.6
 const AIM := Vector3(0.0, 0.0, -5.0)
@@ -47,6 +48,17 @@ func _boss(at: Vector3) -> Dummy:
 	var out := _rig.dummy(at)
 	out.traits.append(Traits.DAZE_PROOF)
 	return out
+
+
+## A creep of the game no blow of a test kills, asleep.
+func _creep(at: Vector3) -> Enemy:
+	var enemy := CREEP_SCENE.instantiate() as Enemy
+	enemy.setup(null, null)
+	enemy.position = at
+	add_node(enemy)
+	enemy.health.set_max_hp(Rig.TOUGH)
+	enemy.health.reset()
+	return enemy
 
 
 func _light(enemy: Enemy) -> void:
@@ -183,6 +195,27 @@ func test_sent_into_another_both_flare() -> bool:
 	_wall(met, &"bumped")
 	check_eq(_rig.blows(thrown, &"arson_ember"), [20.0] as Array[float], "the one thrown")
 	check_eq(_rig.blows(met, &"arson_ember"), [20.0] as Array[float], "the one he met, once")
+	return true
+
+
+## One burning thrown into two at once, their bodies the game's own: he and the nearest, the third catches fire alone.
+func test_of_one_flight_two_flare() -> bool:
+	await _stage(&"arson_ember")
+	await _shot_gone()
+	var thrown := _creep(Vector3(0.0, 0.0, -4.0))
+	var met := _creep(Vector3(0.6, 0.0, -5.6))
+	var third := _creep(Vector3(-0.65, 0.0, -5.6))
+	await physics_frames(2)
+	_light(thrown)
+	thrown.hurtbox.take_hit(PlayerDamage.hit(1.0, HitInfo.KIND_MELEE, _rig.hero, Rig.AHEAD, 14.0))
+	await _rig.wait(0.4)
+	for body: Enemy in [met, third]:
+		check_eq(_rig.blows(body, &"bumped").size(), 1, "control: he flew into both")
+	check_eq(_rig.blows(thrown, &"arson_ember"), [20.0] as Array[float], "the one thrown")
+	var others: Array[int] = [_rig.blows(met, &"arson_ember").size(), _rig.blows(third, &"arson_ember").size()]
+	check_eq(others.min(), 0, "one of the two takes no flare")
+	check_eq(others.max(), 1, "the other takes one")
+	check(ARSON.burns(met, CHAMBER) and ARSON.burns(third, CHAMBER), "both burn")
 	return true
 
 
