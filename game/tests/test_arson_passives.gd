@@ -1,7 +1,7 @@
 extends TestCase
 ## «Керогаз»'s own passives (rules §8яяг), each alone on the game's defaults: the wide pool, the one that creeps after the
 ## hero, the blast as it goes out, the burning fists, the mire, the second canister; all six at once take nothing from
-## each other; the numbers of levels 1 and 3, on a boss too. The numbers: rules §8яяг.24.
+## each other; the numbers of levels 1 and 3, on a boss too. The numbers: rules §8яяг.25.
 
 const Rig := preload("res://tests/stubs/chamber_rig.gd")
 const ARSON := preload("res://drum/effects/arson.gd")
@@ -98,7 +98,7 @@ func _pools_last() -> float:
 	return steps / float(Engine.physics_ticks_per_second)
 
 
-## Rules §8яяг.24 and the ladder of the chambers: 4 / 4.5 / 5 s, level 3 its pool 2.24 m.
+## Rules §8яяг.25 and the ladder of the chambers: 4 / 4.5 / 5 s, level 3 its pool 2.24 m.
 func test_the_chamber_s_own_levels() -> bool:
 	await _stage([])
 	for level: int in [1, 2, 3]:
