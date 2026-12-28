@@ -9,12 +9,16 @@ const ROWS: Array[Dictionary] = [
 		"sec": [&"rail_hold/sec", ModuleDef.DECIMAL],
 	}},
 	{"id": &"rail_fan", "numbers": {"damage": [&"rail_fan/damage", ModuleDef.WHOLE]}},
-	{"id": &"rail_push"},
-	{"id": &"rail_burn", "numbers": {"damage": [&"rail_burn/per_sec", ModuleDef.WHOLE]}},
-	{"id": &"rail_refund", "numbers": {
-		"two": [&"rail_refund/two", ModuleDef.DECIMAL], "boss": [&"rail_refund/boss", ModuleDef.DECIMAL],
+	{"id": &"rail_push", "gives": [BuildWords.WALL],
+		"numbers": {"slam": [&"rail_push/slam", ModuleDef.PERCENT], "boss": [&"rail_push/boss", ModuleDef.WHOLE]}},
+	{"id": &"rail_burn", "gives": [BuildWords.WEAK], "numbers": {"damage": [&"rail_burn/per_sec", ModuleDef.WHOLE]}},
+	{"id": &"rail_refund",
+		"numbers": {"two": [&"rail_refund/two", ModuleDef.DECIMAL], "boss": [&"rail_refund/boss", ModuleDef.DECIMAL]}},
+	{"id": &"rail_mark",
+		"numbers": {"share": [&"rail_mark/share", ModuleDef.PERCENT], "sec": [&"rail_mark/sec", ModuleDef.DECIMAL]}},
+	{"id": &"rail_focus", "takes": [BuildWords.CRIT], "numbers": {
+		"share": [&"rail_focus/share", ModuleDef.PERCENT], "chance": [&"rail_focus/chance", ModuleDef.PERCENT],
 	}},
-	{"id": &"rail_mark", "numbers": {
-		"share": [&"rail_mark/share", ModuleDef.PERCENT], "sec": [&"rail_mark/sec", ModuleDef.DECIMAL],
-	}},
+	{"id": &"rail_prey", "takes": [BuildWords.WEAK],
+		"numbers": {"share": [&"rail_prey/share", ModuleDef.PERCENT], "weak": [&"rail_prey/weak", ModuleDef.PERCENT]}},
 ]

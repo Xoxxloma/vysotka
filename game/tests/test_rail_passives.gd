@@ -267,7 +267,7 @@ func test_a_boss_stands_burns_in_full_and_gives_some_back() -> bool:
 	check(absf(boss.global_position.x) < 0.05, "no push moves it: %.2f" % boss.global_position.x)
 	var struck := _lost(boss)
 	await seconds(5.5)
-	check_near(_lost(boss), BEAM + 30.0, "the beam and the whole burn", 0.1)
+	check_near(_lost(boss), BEAM + 12.0 + 30.0, "the beam, the wedge's own blow and the whole burn", 0.1)
 	check(struck >= 40.0, "control: the beam")
 	return true
 
