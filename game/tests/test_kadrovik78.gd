@@ -77,7 +77,6 @@ func test_his_numbers() -> bool:
 	check_near(Kadrovik.TUNING[&"kadr/pad_sec"], 5.0, "73.5 the pad 5 s, as before")
 	check_near(Kadrovik.TUNING[&"kadr/stamp_volley_late"], 3.0, "78.5 the late volley 4 -> 3")
 	check_near(Kadrovik.TUNING[&"kadr/stamp_volley"], 3.0, "the early volley as before")
-	check_near(Kadrovik.TUNING[&"kadr/stamp_warn"], 0.6, "77.4 the stamp's red as before")
 	check(Kadrovik.TUNING[&"kadr/hp"] > 4400.0, "78.5 more health (was 4400): %s" % Kadrovik.TUNING[&"kadr/hp"])
 	check(Kadrovik.TUNING[&"kadr/paper_weight"] > 1.0, "78.5 the paper's doubles heavier")
 	check(not Kadrovik.TUNING.has(&"kadr/combo_weight") and not Kadrovik.TUNING.has(&"kadr/wave_sec"), "75.4's combo weight and 73.5's wave clock gone")

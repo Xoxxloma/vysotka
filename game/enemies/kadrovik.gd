@@ -76,7 +76,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"kadr/stamp_size": 2.2,
 	## The tempo never cuts a stamp's red below the run out of a plate centred on the hero - its half-diagonal and his
 	## body at his base run - plus kadr/stamp_react (KadrMoves.stamp_warn).
-	&"kadr/stamp_warn": 0.6,
+	&"kadr/stamp_warn": 0.75,
 	&"kadr/stamp_react": 0.3,
 	&"kadr/stamp_damage": 22.0,
 	&"kadr/refusal_sec": 5.0,
@@ -85,7 +85,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"kadr/stamp_volley": 3.0,
 	&"kadr/stamp_volley_late": 3.0,
 	&"kadr/stamp_lead": 0.8,
-	&"kadr/stamp_lead_max": 3.0,
+	&"kadr/stamp_lead_max": 4.0,
 	## «Очередь»: stamps one after another on the hero, each aimed with lead.
 	&"kadr/run_count": 4.0,
 	&"kadr/run_gap": 0.3,

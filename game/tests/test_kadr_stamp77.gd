@@ -11,6 +11,8 @@ const SOURCE := &"test_kadr_stamp77"
 const ESCAPE := (2.2 * 0.5 * 1.41421356 + 0.4) / 7.0 + 0.3
 ## A reaction time: the hero who looks this long before he runs.
 const LOOK := 0.25
+## A slower look: in the first section, where the tempo is the slowest, there is time for it too.
+const LATE_LOOK := 0.4
 const FROM := Vector3(-6.0, 0.0, 3.0)
 
 var _arena: Arena
@@ -103,4 +105,43 @@ func test_the_hero_under_it_runs_out_with_no_dash() -> bool:
 			check(not bool(stamp.get(&"struck_hero")), "section %d, a look of %.2f s: out from under it, untouched" % [section, look])
 			check_near(_player.health.hp, hp, "section %d, a look of %.2f s: no damage" % [section, look], 0.01)
 			_clear_stamps()
+	return true
+
+
+## «Анкета», the slowest tempo: the hero who only sees the red LATE_LOOK after it lit still runs out from under a plate
+## centred on him.
+func test_a_late_look_is_in_time_in_the_first_section() -> bool:
+	var kadr := _begin()
+	await physics_frames(2)
+	var stamp := kadr.moves.stamp_at(Flat.of(_player.global_position)) as STAMP
+	await physics_frames(roundi(LATE_LOOK * 60.0))
+	Input.action_press(&"move_right")
+	Input.action_press(&"move_down")
+	while is_instance_valid(stamp) and stamp.is_warning():
+		await physics_frames(1)
+	await physics_frames(2)
+	check(not _player.is_dashing(), "control: no dash")
+	check(not stamp.struck_hero, "a look of %.2f s, a run by the corner: untouched" % LATE_LOOK)
+	return true
+
+
+## The lead goes by the red's time: a hero who only runs on straight meets a stamp of the run in every section past the
+## first, however long it burns.
+func test_a_straight_run_is_no_way_out_of_the_run_of_stamps() -> bool:
+	var kadr := _begin()
+	kadr.position = Vector3(0.0, 0.0, -8.0)
+	await physics_frames(2)
+	for section in range(1, 4):
+		kadr.section = section
+		_player.teleport(Vector3(-11.0, 0.0, 3.0))
+		_player.velocity = Vector3.ZERO
+		Input.action_press(&"move_right")
+		await physics_frames(20)
+		var stamp := kadr.moves.stamp_at(kadr.moves.lead_spot(kadr.moves.stamp_warn())) as STAMP
+		while is_instance_valid(stamp) and stamp.is_warning():
+			await physics_frames(1)
+		await physics_frames(2)
+		Input.action_release(&"move_right")
+		check(stamp.struck_hero, "section %d: the stamp's lead meets the one who runs straight on" % section)
+		_clear_stamps()
 	return true
