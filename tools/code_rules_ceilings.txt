@@ -2022,7 +2022,7 @@ test-only-api | game/drum/coupling_look.gd | 2 | game-developer | step 6 | why: 
 test-only-api | game/drum/desync_look.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/drum/drum_controller.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/drum/drum_loop.gd | 3 | game-developer | step 6 | why: the tree's one row split per file, each at its count
-test-only-api | game/drum/harpoon_look.gd | 4 | game-developer | step 6 | why: the tree's one row split per file, each at its count
+test-only-api | game/drum/harpoon_look.gd | 3 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/drum/hot_billet.gd | 2 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/drum/psychosis_loop.gd | 6 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/drum/shooter_effects.gd | 2 | game-developer | step 6 | why: the tree's one row split per file, each at its count
