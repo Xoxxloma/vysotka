@@ -12,7 +12,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"arson_poke/reach": 3.0,
 	&"arson_poke/every": 1.0,
 }
-const SOUND := &"canister_throw"
 ## Half the splash's angle.
 const HALF_DEG := 60.0
 
@@ -47,7 +46,7 @@ func _on_strike(enemy: Actor, _hit: HitInfo) -> void:
 	ahead = ahead.normalized() if ahead.length() > Shot.POINT_BLANK else _shot.aim()
 	var reach := _shot.lengthened(tune(&"arson_poke/reach"))
 	BLAST_LOOK.blast(port.room(), at + ahead * reach * 0.5, reach * 0.5)
-	Events.sfx.emit(SOUND, enemy.global_position)
+	Events.sfx.emit(ModuleDb.get_def(chamber).sound, enemy.global_position)
 	for near in port.targets():
 		var to := Shot.flat(near.global_position) - at
 		if near != enemy and (to.length() > reach or rad_to_deg(to.angle_to(ahead)) > HALF_DEG):
