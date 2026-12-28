@@ -15,6 +15,8 @@ const TUNING: Dictionary[StringName, float] = {
 	## The chance such a place brings one of the chamber's own passives; else the chamber's next level. Where one of
 	## the two has nothing to bring, the other.
 	&"aug/own_passive": 0.65,
+	## With this many of the chamber's own passives in the drum no choice brings one more, the early one (own()) apart.
+	&"aug/own_most": 3.0,
 }
 ## The common passives no choice brings: the prick's and the phantoms' two, the thorns, the overclock's break.
 const SHELVED: Array[StringName] = [Augments.VENT, Augments.WHISPER, Augments.THORNS, Augments.NEVEROV_BREAK]
@@ -60,11 +62,12 @@ static func own(drum: Drum, rng: RandomNumberGenerator, count: int = 3) -> Array
 	return out.slice(0, count)
 
 
-## Every augment a choice of `drum` may bring that it has not got: its chamber's own ones, then the common ones.
+## Every augment a choice of `drum` may bring that it has not got: its chamber's own ones (none past the most), then the
+## common ones.
 static func fresh(drum: Drum, only: StringName = &"") -> Array[StringName]:
 	var chamber := chamber_of(drum)
 	var held := drum.module_ids()
-	return _own_left(drum, chamber) + commons(chamber, only).filter(func(id: StringName) -> bool: return not held.has(id))
+	return _own_open(drum, chamber) + commons(chamber, only).filter(func(id: StringName) -> bool: return not held.has(id))
 
 
 ## The chamber the run is played with: the drum's first module that fires; NONE for a drum with none.
@@ -92,14 +95,21 @@ static func chambers_held(drum: Drum) -> Array[int]:
 
 
 ## What an own place brings: one of `chamber`'s passives left, each as likely as another, or the chamber's next level;
-## NONE when it has neither. `drawn` - the cards already in the choice.
+## NONE when it has neither (a common one comes then). `drawn` - the cards already in the choice.
 static func _own_card(drum: Drum, chamber: StringName, drawn: Array[StringName], raises: bool, rng: RandomNumberGenerator) -> StringName:
-	var left := _own_left(drum, chamber).filter(func(id: StringName) -> bool: return not drawn.has(id))
+	var left := _own_open(drum, chamber).filter(func(id: StringName) -> bool: return not drawn.has(id))
 	var level := raises and not drawn.has(chamber) and LEVELS.can_raise(drum, chamber)
 	var passive := rng.randf() < tuned(&"aug/own_passive")
 	if left.is_empty() or (level and not passive):
 		return chamber if level else ModuleDb.NONE
 	return left[rng.randi_range(0, left.size() - 1)]
+
+
+## The own passives of `chamber` a choice may bring now: the ones left, none with `aug/own_most` of them held.
+static func _own_open(drum: Drum, chamber: StringName) -> Array[StringName]:
+	var held := drum.module_ids()
+	var taken := ModuleDb.own_passives(chamber).filter(held.has).size() if chamber != ModuleDb.NONE else 0
+	return _own_left(drum, chamber) if taken < roundi(tuned(&"aug/own_most")) else [] as Array[StringName]
 
 
 static func _own_left(drum: Drum, chamber: StringName) -> Array[StringName]:

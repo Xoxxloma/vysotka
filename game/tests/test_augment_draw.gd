@@ -69,14 +69,39 @@ func test_the_own_place_s_shares() -> bool:
 		if AugmentDraw.offer(drum, _rng(seed_value)).has(&"wave"):
 			levels += 1
 	check_near(float(levels) / (DRAWS * 5), 0.35, "the chamber's level in 35 % of the choices", 0.04)
-	var all_held := _drum(&"wave", ModuleDb.own_passives(&"wave"))
-	check(AugmentDraw.offer(all_held, _rng(1)).has(&"wave"), "every own passive held: the level")
 	while drum.raise_level(&"wave", 3):
 		pass
 	for seed_value in 50:
 		var ids := AugmentDraw.offer(drum, _rng(seed_value))
 		check(not ids.has(&"wave") and ids.any(func(id: StringName) -> bool: return ModuleDb.own_passives(&"wave").has(id)), "at its ceiling: a passive of its own always: %s" % [ids])
 	return true
+
+
+## Three of its own in the drum: the own place brings the chamber's next level, at its ceiling a common passive; an
+## exchange (no levels) none of the chamber's, till one of the three is given up.
+func test_with_three_of_its_own_no_choice_brings_a_fourth() -> bool:
+	for chamber in ModuleDb.start_chambers():
+		var own := ModuleDb.own_passives(chamber)
+		var three := _drum(chamber, own.slice(0, 3))
+		var top := _drum(chamber, own.slice(0, 3))
+		while top.raise_level(chamber, 3):
+			pass
+		var two := _drum(chamber, own.slice(0, 2))
+		var back := 0
+		for seed_value in 60:
+			check(AugmentDraw.offer(three, _rng(seed_value)).has(chamber), "%s: its level in the own place (seed %d)" % [chamber, seed_value])
+			for ids: Array[StringName] in [AugmentDraw.offer(three, _rng(seed_value)), AugmentDraw.offer(top, _rng(seed_value)), _exchange(three, seed_value)]:
+				check(ids.size() == 3 and not ids.any(own.has), "%s: three cards, no fourth of its own: %s" % [chamber, ids])
+			back += 1 if _exchange(two, seed_value).any(own.has) else 0
+		check_eq(back, 60, "%s: one given up - its own ones are offered again" % chamber)
+		check(not AugmentDraw.fresh(three).any(own.has) and AugmentDraw.fresh(two).any(own.has), "%s: the radio's wave alike" % chamber)
+		check_eq(AugmentDraw.own(two, _rng(1)).size(), 3, "%s: the early choice as ever" % chamber)
+	return true
+
+
+## What a resident offers in an exchange: new ones only, no levels.
+func _exchange(drum: Drum, seed_value: int) -> Array[StringName]:
+	return AugmentDraw.offer(drum, _rng(seed_value), 3, &"", 1, 0.0, [] as Array[StringName], &"", false)
 
 
 ## «Дублёр» flies «Стриж» a second time unasked: never with it, with the others it comes.

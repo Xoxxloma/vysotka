@@ -19,6 +19,8 @@ const HELD := 5
 const RUNS := 200
 ## The choices after the first one a run of three tiers brings (the task's count: about six in all).
 const LATER_CHOICES := 5
+## The most of a chamber's own passives the choices bring (§8яяг.3).
+const OWN_MOST := 3
 
 
 ## The run with `chamber` and `own` in its drum, in the grey room, one creep of great health `ahead` m before him.
@@ -237,8 +239,9 @@ func test_a_boss_changes_her_phase_under_a_shot() -> bool:
 
 # --- the choices -----------------------------------------------------------------------------
 
-## §8яяг.2-6 over 200 runs a chamber: the first choice all own, one own place after, nothing that fires, none of the
-## shelved, no «Дублёр» with «Стриж», no other chamber's passive.
+## §8яяг.2-6 over 200 runs a chamber: the first choice all own, one own place after - its level or a common passive with
+## three of its own held (`aug/own_most`) -, nothing that fires, none of the shelved, no «Дублёр» with «Стриж», no
+## other chamber's passive.
 func test_the_choices_of_two_hundred_runs() -> bool:
 	# The levels open: a run of a new game's first stage has no card of a level.
 	knob(&"meta/unlock_stage", 4.0)
@@ -269,9 +272,11 @@ func _choices_of_a_run(chamber: StringName, run_index: int) -> PackedStringArray
 	held.install(1, first[rng.randi_range(0, first.size() - 1)])
 	for turn in LATER_CHOICES:
 		var ids := AugmentDraw.offer(held, rng)
+		var full := held.module_ids().filter(func(id: StringName) -> bool: return String(id).begins_with(mine)).size() >= OWN_MOST
+		var places := 0 if full and held.level_of(chamber) >= 3 else 1
 		var own := ids.filter(func(id: StringName) -> bool: return id == chamber or String(id).begins_with(mine))
 		var rest := ids.filter(func(id: StringName) -> bool: return not own.has(id))
-		if ids.size() != 3 or own.size() != 1 or not rest.all(COMMONS.has) or (chamber == &"lunge" and rest.has(&"doubler")):
+		if ids.size() != 3 or own.size() != places or (full and own.any(func(id: StringName) -> bool: return id != chamber)) or not rest.all(COMMONS.has) or (chamber == &"lunge" and rest.has(&"doubler")):
 			out.append("run %d turn %d %s" % [run_index, turn, ids])
 		var taken := ids[rng.randi_range(0, ids.size() - 1)]
 		if held.module_ids().has(taken):
