@@ -121,10 +121,11 @@ func _reads_its_row() -> void:
 	check_eq(audio.shot_sound(MODULE), &"ram_cast", "its shot's sound its row's: its own cast, its files there")
 	check_eq(ModuleDb.get_def(MODULE).sound, &"rail_shot", "the shot's sound behind the cast its row's")
 	_stuns_by_its_row()
-	check(ShooterEffects.is_reach(&"probe_module/reach"), "its reach a Knob.REACH")
-	check(not ShooterEffects.is_reach(&"probe_module/damage"), "its damage none")
+	check(MODULE_LEVELS.sizes().metres.has(&"probe_module/reach"), "its reach in metres: a Knob.REACH")
+	check(not MODULE_LEVELS.sizes().metres.has(&"probe_module/damage"), "its damage not")
 	Tuning.add_modifier(SOURCE, &"module/reach_scale", Tuning.Op.SET, 1.5)
-	check_near(ShooterEffects.reach_of(&"probe_module/reach"), 1.5, "«Дальнобой» lengthens it")
+	var own := Tuning.f(&"probe_module/reach", 0.0)
+	check_near(MODULE_LEVELS.sizes().tune(&"probe_module/reach", 0.0), own * 1.5, "«Дальнобой» lengthens it")
 	Tuning.remove_modifiers(SOURCE)
 
 

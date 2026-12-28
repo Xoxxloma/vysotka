@@ -2,14 +2,13 @@
 ## `module/wave/knockback` m/s; a body of Traits.WAVE_HEAVY_PUSH (the brute and its kin) at
 ## `module/wave/brute_knockback` whatever its weight. Its numbers: ModuleDb.PRESET_TUNING (a copy's casts read them
 ## too). Its look: no hero's teal - a white ring of its reach, the fist's white flash, the air bent, the floor's dust,
-## chips, cracks. Its own passives turn its shape (§8яяг): wider, stronger by the hero, drawing in instead of throwing.
+## chips, cracks. Its own passives turn its shape (§8яяг): stronger by the hero, drawing in instead of throwing.
 extends ModuleEffect
 
-## The words its passives turn its shape by (Shot.shape): its reach times SPREAD; its throw PUSH_MORE (a share) stronger;
-## those within CORE m of its middle as it strikes take CORE_MORE (a share) more of its damage; everyone drawn for
-## PULL_SEC s to PULL m of its middle and struck there with no push - one the pulls move at half (Traits.HALF_PULL) half
-## of the way, a boss's body and one no pull moves (Traits.NO_PULL) where it stands.
-const SPREAD := &"spread"
+## The words its passives turn its shape by (Shot.shape): its throw PUSH_MORE (a share) stronger; those within CORE m of
+## its middle as it strikes take CORE_MORE (a share) more of its damage; everyone drawn for PULL_SEC s to PULL m of its
+## middle and struck there with no push - one the pulls move at half (Traits.HALF_PULL) half of the way, a boss's body
+## and one no pull moves (Traits.NO_PULL) where it stands.
 const PUSH_MORE := &"push_more"
 const CORE := &"core"
 const CORE_MORE := &"core_more"
@@ -33,10 +32,6 @@ class Draw:
 var _draws: Array[Draw] = []
 
 
-func _init() -> void:
-	sizes = [SPREAD]
-
-
 func cast(shot: Shot) -> void:
 	var centre := shot.from()
 	var radius := reach(shot)
@@ -56,7 +51,7 @@ func cast(shot: Shot) -> void:
 
 ## How far `shot`'s wave goes from its middle, m.
 static func reach(shot: Shot) -> float:
-	return shot.tune(&"module/wave/radius", ModuleDb.PRESET_TUNING[&"module/wave/radius"], maxf(shot.shaped(SPREAD) - 1.0, 0.0))
+	return _tune(shot, &"module/wave/radius")
 
 
 ## The enemies `shot` may strike now within `radius` of `centre`.

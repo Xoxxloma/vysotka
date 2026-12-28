@@ -8,6 +8,7 @@ class_name PassiveEffect
 extends RefCounted
 
 const LEVELS := preload("res://drum/module_levels.gd")
+const SIZE := preload("res://drum/shot_size.gd")
 
 ## The passive it is the effect of (ModuleDb id): its blows' tag; the chamber it belongs to.
 var id: StringName = &""
@@ -59,6 +60,27 @@ static func default_of(key: StringName) -> float:
 			var default: float = table[key]
 			return default
 	return NAN
+
+
+## `size` of a shot of `of_chamber` grown by its own passives in `drum` (null none), each by its level (their rows'
+## `grows`); `with` one of them as if held at `level`, whether the drum holds it or not.
+static func grow(size: SIZE, drum: Drum, of_chamber: StringName, with: StringName = ModuleDb.NONE, level: int = 0) -> void:
+	var levels: Dictionary[StringName, int] = {}
+	if drum != null:
+		for module in drum.module_ids():
+			levels[module] = drum.level_of(module)
+	if with != ModuleDb.NONE:
+		levels[with] = level
+	size.grown.clear()
+	for module in levels:
+		var def := ModuleDb.get_def(module)
+		if def == null or def.chamber != of_chamber:
+			continue
+		for key in def.grows:
+			var share := def.grows[key]
+			var table := _table_of(module)
+			var default: float = table[share]
+			size.grown[key] = size.grown.get(key, 0.0) + LEVELS.value_at(share, levels[module], Tuning.f(share, default), table)
 
 
 static func _table_of(passive_id: StringName) -> Dictionary:

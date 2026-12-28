@@ -4,6 +4,8 @@ extends TestCase
 ## each other. The numbers: docs/tasks/125_one_chamber.md, «Керогаз».
 
 const Rig := preload("res://tests/stubs/chamber_rig.gd")
+const ARSON := preload("res://drum/effects/arson.gd")
+const LINES := preload("res://drum/module_lines.gd")
 const CREEP := preload("res://drum/pool_creep.gd")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const ALL: Array[StringName] = [&"arson_wide", &"arson_follow", &"arson_blast", &"arson_fists", &"arson_slow", &"arson_two"]
@@ -78,6 +80,17 @@ func test_the_pool_is_wider() -> bool:
 	_rig.fire(&"arson")
 	await _rig.wait(LANDED + 0.5)
 	check(Rig.lost(aside) > 0.0, "the wide one does")
+	return true
+
+
+## Rules §8яяг: 35 / 45 / 55 % wider - 2.7, 2.9, 3.1 m; its card says the metres.
+func test_the_wide_pool_by_its_levels() -> bool:
+	await _stage([])
+	for level: int in [1, 2, 3]:
+		_rig.hold(&"arson", [&"arson_wide"], level)
+		var radius: float = 2.0 * [1.35, 1.45, 1.55][level - 1]
+		check_near(ARSON.radius_of(_rig.rig.effects.shot_of(&"arson")), radius, "level %d: %.1f m" % [level, radius])
+		check(LINES.augment_line(&"arson_wide", level).contains(Strings.decimal(radius)), "its card says it")
 	return true
 
 

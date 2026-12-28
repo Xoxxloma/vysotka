@@ -2,12 +2,11 @@
 ## (Hero.launch, a flight that counts as a dash), short of a wall or a pit; the lane he has passed blows up behind him
 ## and a blast meets him where he lands. With less than module/flight_least before him the shot is refused. Its
 ## numbers: ModuleDb.PRESET_TUNING (a copy's casts read them too). Its aim: the lane and the blast's ring.
-## Its passives' words (Shot.shape): WIDE - the lane and the blast so many times as wide; BACK - for so many seconds after
+## Its passives' words (Shot.shape): BACK - for so many seconds after
 ## he lands F flies him back to where he took off (again()): the lane strikes anew, BACK_SHARE of itself, no blast; short
 ## of a wall or a pit come in between. A press in the flight itself waits for its end. WENT_BACK is said as he takes off (Shot.say).
 extends ModuleEffect
 
-const WIDE := &"wide"
 const BACK := &"back"
 const BACK_SHARE := &"back_share"
 const WENT_BACK := &"went_back"
@@ -246,17 +245,13 @@ func _arrive() -> void:
 		_fly_back()
 
 
-## The lane's width and the blast's radius of `shot`, as its passive widened them.
+## The lane's width and the blast's radius of `shot`.
 static func _width(shot: Shot) -> float:
-	return _tune(shot, &"module/lunge/width") * _wider(shot)
+	return _tune(shot, &"module/lunge/width")
 
 
 static func _splash(shot: Shot) -> float:
-	return _tune(shot, &"module/lunge/splash_radius") * _wider(shot)
-
-
-static func _wider(shot: Shot) -> float:
-	return shot.shaped(WIDE) if shot.shaped(WIDE) > 0.0 else 1.0
+	return _tune(shot, &"module/lunge/splash_radius")
 
 
 static func _tune(shot: Shot, key: StringName) -> float:

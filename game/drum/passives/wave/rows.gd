@@ -6,7 +6,8 @@ extends RefCounted
 const ROWS: Array[Dictionary] = [
 	{"id": &"wave_pull",
 		"numbers": {"stun": [&"wave_pull/stun", ModuleDef.DECIMAL], "boss": [&"wave_pull/boss", ModuleDef.WHOLE]}},
-	{"id": &"wave_wide", "numbers": {"wide": [&"wave_wide/more", ModuleDef.PERCENT]}},
+	{"id": &"wave_wide", "grows": {&"module/wave/radius": &"wave_wide/more"},
+		"numbers": {"radius": [&"module/wave/radius", ModuleDef.METRES]}},
 	{"id": &"wave_ring",
 		"numbers": {"after": [&"wave_ring/after", ModuleDef.DECIMAL], "past": [&"wave_ring/past", ModuleDef.DECIMAL], "share": [&"wave_ring/share", ModuleDef.PERCENT]}},
 	{"id": &"wave_core",

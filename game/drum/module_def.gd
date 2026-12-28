@@ -19,12 +19,14 @@ const GUARD_HALF := &"half"
 const GUARD_HALF_STILL := &"half_still"
 ## A number's kind on its card (`numbers`, `extras`; drum/module_lines.gd writes it): metres or seconds (a decimal
 ## comma), a whole number, a share as per cent, an active module's damage (× its level's factor, whole), a damage a
-## second (the key ÷ its second key, × the factor).
+## second (the key ÷ its second key, × the factor); METRES - its chamber's knob in metres that a chamber's own passive
+## grows (`grows`), as the shot has it: «now → with it».
 const DECIMAL := &"decimal"
 const WHOLE := &"whole"
 const PERCENT := &"percent"
 const DAMAGE := &"damage"
 const PER_SECOND := &"per_second"
+const METRES := &"metres"
 
 ## The rows' kinds: a module that fires (ModuleDb.ROWS, PRESET_ROWS, one given at run time), a passive augment (one of
 ## a chamber's own names it: "chamber" and "effect"), a boss's trophy.
@@ -43,7 +45,7 @@ const OPTIONAL: Dictionary[StringName, Array] = {
 		"guard", "guard_stun", "reach_look", "style", "sound", "cast_sound", "directed", "thrown",
 		"always_overclocked", "flight", "augment", "starts_open", "levels", "level_stun", "numbers", "extras",
 	],
-	PASSIVE: ["step", "style", "levels", "numbers", "extras", "chamber", "effect", "gives", "takes"],
+	PASSIVE: ["step", "style", "levels", "numbers", "extras", "chamber", "effect", "grows", "gives", "takes"],
 	TROPHY: ["effect", "shelved"],
 }
 
@@ -124,6 +126,9 @@ var shelved: bool = false
 ## The chamber a passive one is the own of (ModuleDb id): it works and is offered with that chamber alone; &"" one of
 ## all chambers.
 var chamber: StringName = &""
+## What a chamber's own passive adds to the metres of its chamber's shot: the chamber's knob -> the share, a knob of the
+## passive's (its `_l2`, `_l3` at its levels). The shot takes it by itself, no word in its effect (drum/shot_size.gd).
+var grows: Dictionary[StringName, StringName] = {}
 ## The words of a build (BuildWords) a passive one gives and those it goes off by: a chamber's own one hears each of its
 ## `takes` and no other (PassiveEffect.hear).
 var gives: Array[StringName] = []
@@ -170,6 +175,7 @@ static func from_row(row: Dictionary, kind: StringName = FIRED) -> ModuleDef:
 	def.step = row.get("step", def.step)
 	def.shelved = row.get("shelved", def.shelved)
 	def.chamber = row.get("chamber", def.chamber)
+	def.grows.assign(row.get("grows", {}) as Dictionary)
 	def.gives.assign(row.get("gives", []) as Array)
 	def.takes.assign(row.get("takes", []) as Array)
 	return def
@@ -190,8 +196,10 @@ static func row_errors(row: Dictionary, kind: StringName = FIRED) -> PackedStrin
 		if not keys.has(str(key)) and not optional.has(str(key)):
 			wrong.append("unknown %s" % key)
 	# A common passive's work is the hero's (Augments): a script only a chamber's own one has.
-	if kind == PASSIVE and row.has("effect") and not row.has("chamber"):
-		wrong.append("unknown effect")
+	if kind == PASSIVE and not row.has("chamber"):
+		for key: String in ["effect", "grows"]:
+			if row.has(key):
+				wrong.append("unknown %s" % key)
 	wrong.append_array(BuildWords.row_errors(row))
 	# Such a one's levels are the `_l2`, `_l3` knobs of that script (PassiveEffect.tune).
 	if kind == PASSIVE and row.has("levels") and row.has("chamber"):

@@ -56,11 +56,6 @@ var tuning: Dictionary[StringName, float] = {}
 var knob_traits: Dictionary[StringName, StringName] = {}
 
 
-## The words of its shape (Shot.shape) that are its size: all that a passive's own shot of it takes of them
-## (ModuleEffects.let_off).
-var sizes: Array[StringName] = []
-
-
 ## The effect of module `module_id` by its row's script, made anew; null when its row names none.
 static func of(module_id: StringName) -> ModuleEffect:
 	var def := ModuleDb.get_def(module_id)

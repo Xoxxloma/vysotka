@@ -94,7 +94,7 @@ func _ready() -> void:
 	for key: StringName in TUNING:  # Every key registered at start: the debug HUD lists them before the first use.
 		_tune(key)
 	for key: StringName in ModuleDb.PRESET_TUNING:
-		_preset_tune(key)
+		Tuning.f(key, ModuleDb.PRESET_TUNING[key])
 	ModuleEffect.register_all()
 	OVERCLOCK.register()
 	for key: StringName in ShotCrit.TUNING:
@@ -173,10 +173,8 @@ func let_off(id: StringName, by: StringName, share: float, knobs: Dictionary[Str
 		return
 	var shot := _shot(id)
 	shot.scale = LEVELS.capped(LEVELS.damage(_controller.drum, id) * share, id)
-	shot.off_hand = Shot.OffHand.new()
-	shot.off_hand.by = by
-	shot.off_hand.knobs = knobs
-	shot.off_hand.sizes = _effect(id).sizes
+	shot.off_hand = by
+	shot.size.own = knobs
 	shot.might = _might(id, shot)
 	_effect(id).cast(shot)
 
@@ -210,13 +208,10 @@ func _effect(id: StringName) -> ModuleEffect:
 func _shot(id: StringName) -> Shot:
 	var shot := Shot.new(id, _player, self)
 	shot.scale = _cast_scale
-	shot.reach = _cast_reach
+	shot.size = LEVELS.sizes(_cast_reach)
 	shot.overclocked = _cast_overclocked
-	shot.far = ShooterEffects.reach_scale()
 	shot.damage = ShooterEffects.damage_scale(id)
 	shot.crit = _cast_crit
-	for key in ShooterEffects.reach_keys():
-		shot.metres[key] = true
 	shot.traces = _trace_look
 	shot.serve(throw_point, _add_psychosis, discharge_screen)
 	shot_built.emit(shot)
@@ -320,10 +315,6 @@ func _on_injected(seconds: float) -> void:
 		_player.stun(seconds)
 
 
-func _preset_tune(key: StringName) -> float:
-	return Tuning.f(key, ModuleDb.PRESET_TUNING[key]) * ShooterEffects.reach_of(key) * _reach(key)  # §8яс.11: «Дальнобой»'s metres
-
-
 # --- shared pieces -------------------------------------------------------------
 
 func _player_alive() -> bool:
@@ -398,12 +389,7 @@ func _aim() -> Vector3:
 
 
 func _tune(key: StringName) -> float:
-	return Tuning.f(key, TUNING[key]) * ShooterEffects.reach_of(key) * _reach(key)  # §8яс.11: «Дальнобой»'s metres
-
-
-## §8яу.3: an overclocked cast's metres (the reach keys «Дальнобой» lengthens) ×overclock/area.
-func _reach(key: StringName) -> float:
-	return _cast_reach if ShooterEffects.is_reach(key) else 1.0
+	return LEVELS.sizes(_cast_reach).tune(key, TUNING[key])
 
 
 static func _flat(point: Vector3) -> Vector3:

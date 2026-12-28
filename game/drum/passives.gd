@@ -111,6 +111,8 @@ func _of(shot: Shot) -> Array[PassiveEffect]:
 
 
 func _on_shot_built(shot: Shot) -> void:
+	if _controller.rewards():
+		PassiveEffect.grow(shot.size, _controller.drum, shot.id)
 	for effect in _of(shot):
 		effect.shape(shot)
 

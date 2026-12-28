@@ -168,11 +168,18 @@ func test_long_range_lengthens_the_modules() -> bool:
 	_effects.cast(&"wave")
 	check_near(_lost(past), wave, "§8яс.11 «Дальнобой»: 5.4 m within 5 × 1.15, the wave's whole blow")
 	check_near(_lost(further), 0.0, "6 m still past 5.75")
-	check_near(ShooterEffects.reach_of(&"module/chain/jump_range"), 1.15, "the chain's jump too")
-	check_near(ShooterEffects.reach_of(&"module/chain/limit"), 1.15, "and how far from him its current goes")
-	check_near(ShooterEffects.reach_of(&"mod/cursed_radius"), 1.0, "not the cursed one's")
-	check_near(ShooterEffects.reach_of(&"module/stun/cone_deg"), 1.0, "no angle")
+	check_near(_grown(&"chain", &"module/chain/jump_range"), 1.15, "the chain's jump too")
+	check_near(_grown(&"chain", &"module/chain/limit"), 1.0, "§8яяг.21 not how far from him its current goes")
+	check_near(_grown(&"lunge", &"module/lunge/width"), 1.15, "«Стриж»'s lane as wide")
+	check_near(_grown(&"lunge", &"module/lunge/lane"), 1.0, "§8яяг.21 his flight as long as ever: he lands where he aimed")
+	check_near(_grown(&"stun", &"module/stun/cone_deg"), 1.0, "no angle")
 	return true
+
+
+## How many times its own the preset knob `key` is for a shot of `id` now.
+func _grown(id: StringName, key: StringName) -> float:
+	var own: float = ModuleDb.PRESET_TUNING[key]
+	return _effects.shot_of(id).tune(key, own) / own
 
 
 ## «Барабанная дробь»: each shot the next recharge ×0.95, up to 3; 8 s with none - as before.

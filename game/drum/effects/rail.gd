@@ -140,7 +140,7 @@ static func blow(shot: Shot, from: Vector3, aim: Vector3, last: bool) -> void:
 
 ## The one burn of the shot's chamber on `enemy`: its passive's in the place of its own.
 static func _burn(shot: Shot, enemy: Actor) -> void:
-	if shot.off_hand != null:
+	if not shot.off_hand.is_empty():
 		return
 	var per_sec := shot.shaped(BURN) if shot.shaped(BURN) > 0.0 else Tuning.f(&"module/rail/burn", TUNING[&"module/rail/burn"])
 	WOUNDS.lay(enemy, shot.id, shot, per_sec, Tuning.f(&"module/rail/burn_sec", TUNING[&"module/rail/burn_sec"]), WOUNDS.LOOK.Kind.FIRE)

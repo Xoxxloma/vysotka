@@ -4,7 +4,8 @@
 extends RefCounted
 
 const ROWS: Array[Dictionary] = [
-	{"id": &"arson_wide"},
+	{"id": &"arson_wide", "grows": {&"mod/canister_radius": &"arson_wide/more"},
+		"numbers": {"radius": [&"mod/canister_radius", ModuleDef.METRES]}},
 	{"id": &"arson_follow"},
 	{"id": &"arson_blast"},
 	{"id": &"arson_fists", "takes": [BuildWords.STRIKE]},

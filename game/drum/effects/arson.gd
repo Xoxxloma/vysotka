@@ -5,7 +5,7 @@
 ## oftener than one pool ticks - and one it burnt who leaves it burns on (`module/arson/afterburn_dps` for
 ## `module/arson/afterburn_sec`, in ticks of `mod/arson_tick_sec`). Its numbers: ModuleDb.PRESET_TUNING. A new room puts
 ## its fire out. Its look: throw_look.gd, fire_pool_look.gd, ChamberFx.
-## Its own passives turn it by the words (§8яяг) WIDE - its pools this many times as wide; TWO - a second canister this
+## Its own passives turn it by the words (§8яяг) TWO - a second canister this
 ## many metres past the first; FOLLOW - the pool landed last creeps after the hero this fast, m/s; MIRE - those in its
 ## pools run at this share of their speed. It says LAID of a pool that lies, OUT of one that burnt out, IN_FIRE each step
 ## the hero stands in one.
@@ -30,7 +30,6 @@ const BURN_SOUND := &"arson_fire"
 ## The pool fades out over its last this many seconds.
 const FADE_SEC := 0.3
 const LAID := &"laid"
-const WIDE := &"wide"
 const TWO := &"two"
 const FOLLOW := &"follow"
 const MIRE := &"mire"
@@ -120,9 +119,9 @@ func _throw(shot: Shot) -> THROWS.Thrown:
 	return thrown
 
 
-## The radius of the pools of `shot` (WIDE on its metres).
+## The radius of the pools of `shot`.
 static func radius_of(shot: Shot) -> float:
-	return shot.tune(&"mod/canister_radius", TUNING[&"mod/canister_radius"], maxf(shot.shaped(WIDE) - 1.0, 0.0))
+	return shot.tune(&"mod/canister_radius", TUNING[&"mod/canister_radius"])
 
 
 func advance(delta: float) -> void:

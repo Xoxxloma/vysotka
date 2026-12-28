@@ -1,0 +1,110 @@
+extends TestCase
+## The size of a shot (rules §8яяг.21): the shares of the chamber's level, its own passive, «Дальнобой» and an overclock
+## add up, +module/size_most of the chamber's own metres at most, for every chamber alike; the card says the metres the
+## shot has. On the game's defaults, the drum as the game rigs it.
+
+const Rig := preload("res://tests/stubs/chamber_rig.gd")
+const LEVELS := preload("res://drum/module_levels.gd")
+const LINES := preload("res://drum/module_lines.gd")
+## A chamber -> its wide passive and a knob of the chamber's it widens.
+const WIDE: Dictionary[StringName, Array] = {
+	&"arson": [&"arson_wide", &"mod/canister_radius"], &"wave": [&"wave_wide", &"module/wave/radius"],
+	&"lunge": [&"lunge_wide", &"module/lunge/width"],
+}
+
+var _rig: Rig
+
+
+func cleanup() -> void:
+	if _rig != null:
+		_rig.close()
+		_rig = null
+	Upgrades.clear()
+	super.cleanup()
+
+
+## Chamber `id` at `level` with its passive `wide` at `at`, overclocked or not.
+func _hold(id: StringName, level: int, wide: StringName, at: int, overclocked: bool = false) -> void:
+	_rig.hold(id, [wide], at)
+	while _rig.rig.drum.drum.raise_level(id, level):
+		pass
+	if overclocked:
+		_rig.rig.drum.drum.overclock(id)
+	Events.drum_changed.emit()
+
+
+## Knob `key` of a shot of `id` cast as the drum holds it.
+func _cast(id: StringName, key: StringName) -> float:
+	var out: Array[float] = []
+	var read := func(shot: Shot) -> void: out.append(shot.tune(key, LEVELS.default_of(key)))
+	_rig.rig.effects.shot_begun.connect(read, CONNECT_ONE_SHOT)
+	_rig.rig.drum.casting_overclocked = _rig.rig.drum.drum.is_overclocked(id)
+	_rig.fire(id)
+	_rig.rig.drum.casting_overclocked = false
+	return out[0]
+
+
+func test_everything_together_stays_under_the_cap() -> bool:
+	_rig = Rig.new(self, &"arson", [])
+	await physics_frames(2)
+	Upgrades.apply({&"long_range": 3})
+	for id in WIDE:
+		var key: StringName = WIDE[id][1]
+		var wider: StringName = WIDE[id][0]
+		_hold(id, 3, wider, 3, true)
+		var own := LEVELS.default_of(key)
+		check_near(_cast(id, key), own * (1.0 + LEVELS.tuned(&"module/size_most")), "`%s` with all four: the cap" % id)
+		check(id != &"arson" or _cast(id, key) <= 3.5, "a pool of «Керогаз» no wider than 3.5 m")
+	return true
+
+
+func test_two_shares_add_up() -> bool:
+	_rig = Rig.new(self, &"arson", [])
+	await physics_frames(2)
+	Upgrades.apply({&"long_range": 1})
+	var far := LEVELS.sizes().far - 1.0
+	check(far > 0.0, "control: the card lengthens")
+	for id in WIDE:
+		var key: StringName = WIDE[id][1]
+		var wider: StringName = WIDE[id][0]
+		_hold(id, 1, wider, 1)
+		var more: float = PassiveEffect.of(wider).tuning[StringName("%s/more" % wider)]
+		check_near(_cast(id, key), LEVELS.default_of(key) * (1.0 + more + far), "`%s`: %.2f and %.2f more, not one on the other" % [id, more, far])
+	return true
+
+
+## An overclock carries «Стриж» farther, «Дальнобой» not; nothing moves how far «Разрядник»'s current goes from the hero.
+func test_what_no_card_lengthens() -> bool:
+	_rig = Rig.new(self, &"lunge", [])
+	await physics_frames(2)
+	Upgrades.apply({&"long_range": 3})
+	var lane := LEVELS.default_of(&"module/lunge/lane")
+	check_near(_cast(&"lunge", &"module/lunge/lane"), lane, "his flight as long as ever")
+	_hold(&"lunge", 1, &"lunge_bleed", 1, true)
+	check_near(_cast(&"lunge", &"module/lunge/lane"), lane * Tuning.f(&"overclock/area", 1.0), "overclocked: longer by that alone")
+	_hold(&"chain", 1, &"chain_more", 1, true)
+	check_near(_cast(&"chain", &"module/chain/limit"), LEVELS.default_of(&"module/chain/limit"), "the current's limit stands")
+	return true
+
+
+## «Разлив» on its card: what the pool is, what it comes to; at the cap the card promises nothing.
+func test_the_card_says_the_shot_s_metres() -> bool:
+	_rig = Rig.new(self, &"arson", [])
+	await physics_frames(2)
+	var drum := _rig.rig.drum.drum
+	check(_line(drum).ends_with("Радиус 2 → 2,7 м."), "a new one: %s" % _line(drum))
+	_hold(&"arson", 1, &"arson_wide", 1)
+	check(LINES.augment_line(&"arson_wide", 2, drum).ends_with("Радиус 2,7 → 2,9 м."), "a rise")
+	check(LINES.augment_line(&"arson_wide", 1, drum).ends_with("Радиус 2,7 м."), "as it is held: one number")
+	Upgrades.apply({&"long_range": 3})
+	_hold(&"arson", 1, &"arson_wide", 2, true)
+	check_near(_cast(&"arson", &"mod/canister_radius"), 3.5, "control: at the cap already")
+	check(LINES.augment_line(&"arson_wide", 3, drum).ends_with("Радиус 3,5 м."), "no more to give: %s" % LINES.augment_line(&"arson_wide", 3, drum))
+	return true
+
+
+## The card «Разлив» of a choice of `drum`.
+func _line(drum: Drum) -> String:
+	var card := {}
+	LINES.offered_card(card, drum, &"arson_wide")
+	return card["line"]

@@ -15,25 +15,9 @@ signal ended(shot: Shot, at: Vector3)
 const POINT_BLANK := 0.05
 ## A line over the floor is looked over for walls at this height.
 const LINE_HEIGHT := 1.0
+const SIZE := preload("res://drum/shot_size.gd")
 ## The marks on the floor (floor_traces_look.gd).
 const TRACES := preload("res://drum/floor_traces_look.gd")
-
-const TUNING: Dictionary[StringName, float] = {
-	## What makes a shot's metres longer - the level, a passive, «Дальнобой», the overclock - together, at most.
-	&"module/size_most": 0.75,
-}
-
-
-## What a passive's own shot goes off by (rules §8яяг.17).
-class OffHand:
-	extends RefCounted
-
-	## The passive: its blows' tag.
-	var by: StringName
-	## The module's numbers that are this shot's own (knob -> its value in the knob's place).
-	var knobs: Dictionary[StringName, float]
-	## The words of the shape that turn it still: the size's.
-	var sizes: Array[StringName]
 
 
 ## The module cast (ModuleDb id): its blows' tag.
@@ -45,22 +29,18 @@ var health: Health
 var stage: Node
 ## Its damage ×this: §8щ.3 «Встречный план», §8яу.3 an overclocked chamber's, its level's - capped (module_levels.gd).
 var scale: float = 1.0
-## §8яу.3: its metres ×this (overclock/area) when overclocked.
-var reach: float = 1.0
+## How its metres grow: its level, its own passives, «Дальнобой», an overclock.
+var size := SIZE.new()
 ## §8яу.3: its chamber was overclocked (not one always overclocked): its time knobs ×overclock/duration.
 var overclocked: bool = false
-## §8яс.11 «Дальнобой»: its metres ×this (module/reach_scale); «Накал Корчатова»: its blows ×damage
-## (module/damage_scale) - both read as it is cast.
-var far: float = 1.0
+## «Накал Корчатова»: its blows ×damage (module/damage_scale), read as it is cast.
 var damage: float = 1.0
 ## §8яф.23: the crit of the cast this shot goes off by (its repeat's too); null - no cast: an aim, a discharge with no shot.
 var crit: ShotCrit
 ## How much harder its own blows are by its passives (ShotMight.raise); null - no cast.
 var might: ShotMight
-## A passive let it off, not the player (ModuleEffects.let_off); null - his own shot.
-var off_hand: OffHand
-## The knobs in metres (a reach, a range, a radius, a width; no angle) - the ones `far` and `reach` lengthen.
-var metres: Dictionary[StringName, bool] = {}
+## The passive that let it off, not the player (ModuleEffects.let_off): its blows' tag; &"" - his own shot.
+var off_hand: StringName = &""
 ## The floor's marks of the hero's effects: rings, lanes, bolts, arcs.
 var traces: TRACES
 ## Rules §8яб.6-7а: where a throw lands now (the effects' throws); its psychosis added (the drum's controller);
@@ -124,25 +104,14 @@ func toward_aim_point() -> Vector3:
 	return to.normalized() if to.length() > POINT_BLANK else _flat_aim(hero)
 
 
-## The knob `key` (its default `default`) for this shot. A metres' one is longer by its level's share, by `wider` (a
-## passive's), by `far` and by `reach` - added up, `module/size_most` at most (rules §8яяг.18).
-func tune(key: StringName, default: float, wider: float = 0.0) -> float:
-	var own := off_hand != null and off_hand.knobs.has(key)
-	var value: float = off_hand.knobs[key] if own else Tuning.f(key, default)
-	if not metres.has(key):
-		return value
-	var base := value if own else Tuning.base(key, default)
-	var level := value / base - 1.0 if base > 0.0 else 0.0
-	return _longer(base, level + wider)
+## The knob `key` (its default `default`) for this shot: a metres' one at the shot's size.
+func tune(key: StringName, default: float) -> float:
+	return size.tune(key, default)
 
 
-## `length` metres of this shot: longer by `far` and by `reach`.
+## `length` metres of this shot that are no knob of its module (a passive's own).
 func lengthened(length: float) -> float:
-	return _longer(length, 0.0)
-
-
-func _longer(length: float, share: float) -> float:
-	return length * (1.0 + minf(share + far - 1.0 + reach - 1.0, Tuning.f(&"module/size_most", TUNING[&"module/size_most"])))
+	return size.lengthened(length)
 
 
 ## The enemies it may strike now (alive, past their spawn).
@@ -169,7 +138,8 @@ func strike(enemy: Actor, amount: float, direction: Vector3, knockback: float) -
 ## strike() for an `amount` that has the shot's scale in it already (a pool's, its numbers laid with the shot).
 func strike_scaled(enemy: Actor, amount: float, direction: Vector3 = Vector3.ZERO, knockback: float = 0.0) -> bool:
 	var by := might.factor(enemy, scale) if might != null and enemy != null else 1.0
-	var landed := _land(enemy, amount * by, direction, knockback, id if off_hand == null else off_hand.by, off_hand != null)
+	var beside := not off_hand.is_empty()
+	var landed := _land(enemy, amount * by, direction, knockback, off_hand if beside else id, beside)
 	if landed <= 0.0:
 		return false
 	var killed := enemy.health == null or enemy.health.is_dead()
@@ -207,9 +177,9 @@ func shape(word: StringName, value: float = 1.0) -> void:
 	_shape[word] = value
 
 
-## How the shot's shape is turned by `word`; 0 - it is not.
+## How the shot's shape is turned by `word`; 0 - it is not (never a shot at second hand's: `off_hand`).
 func shaped(word: StringName) -> float:
-	return _shape.get(word, 0.0) if off_hand == null or off_hand.sizes.has(word) else 0.0
+	return _shape.get(word, 0.0) if off_hand.is_empty() else 0.0
 
 
 ## The chamber's own word of the shot midway (a hook that bit, a pool that lies), for its passives.

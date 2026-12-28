@@ -57,12 +57,11 @@ func test_the_effects_knobs_are_known_from_the_start() -> bool:
 
 func test_a_shot_s_metres_are_lengthened_its_angles_not() -> bool:
 	var shot := Shot.new(&"rail")
-	shot.far = 1.5
-	shot.reach = 1.25
-	shot.metres = {&"module/rail/length": true}
+	shot.size.far = 1.3
+	shot.size.reach = 1.25
+	shot.size.metres = {&"module/rail/length": true}
 	var base := Tuning.f(&"module/rail/length", 18.0)
-	check_near(shot.tune(&"module/rail/length", 18.0), base * 1.75, "§8яс.11, §8яу.3, §8яяг.18 a metre knob longer by both, added up")
-	check_near(shot.tune(&"module/rail/length", 18.0, 0.3), base * 1.75, "and by a passive's share: no more than three quarters in all")
+	check_near(shot.tune(&"module/rail/length", 18.0), base * 1.55, "§8яяг.21 a metre knob: «Дальнобой»'s 0.3 and the overclock's 0.25 added up")
 	var other := Tuning.f(&"module/rail/damage", 40.0)
 	check_near(shot.tune(&"module/rail/damage", 40.0), other, "any other as it is")
 	return true

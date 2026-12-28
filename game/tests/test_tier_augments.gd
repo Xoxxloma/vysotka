@@ -274,7 +274,7 @@ func test_the_cards_then_the_circle() -> bool:
 		# §8яь.8: the catalog's words with the numbers of the level the card brings (a trophy none).
 		var level := int(card.get("level", 0))
 		check_eq(level >= 1, LEVELS.has_levels(card["id"]), "§8яь.8, §8яяг.5 `%s` says its level, one with no levels none" % card["id"])
-		check_eq(card["line"], LINES.augment_line(card["id"], level), "§8б.21 (Q-22), §8яь.8 `%s`: the catalog's line at ур. %d" % [card["id"], level])
+		check_eq(card["line"], LINES.augment_line(card["id"], level, _drum.drum), "§8б.21 (Q-22), §8яь.8 `%s`: the catalog's line at ур. %d" % [card["id"], level])
 	check((overlay.screen(&"cards") as CardChoiceScreen).extra_button().visible and (overlay.screen(&"cards") as CardChoiceScreen).extra_button().text.contains("В ЛОМ"), "§8б.9 «В ЛОМ»")
 	(overlay.screen(&"cards") as CardChoiceScreen).choose(0)
 	check((overlay.screen(&"chamber") as ChamberChoiceScreen).is_open(), "§8б.21 a card: straight to the circle")

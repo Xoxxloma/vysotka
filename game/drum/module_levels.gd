@@ -10,6 +10,7 @@ const AUGMENT_KNOBS := preload("res://drum/augment_knobs.gd")
 ## The opening's stage: the modules' ceiling by it (§8яу.58).
 const STAGE := preload("res://run/card_stage.gd")
 const BURSTS := preload("res://art/burst_looks.gd")
+const SIZE := preload("res://drum/shot_size.gd")
 ## A «Манекен» watched for its level-3 burst.
 const BURST_META := &"level_burst"
 
@@ -18,6 +19,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"module/level_damage_l3": 1.5,
 	## Every factor of a module shot's damage together, at most.
 	&"module/damage_max": 3.0,
+	## The same of its metres: the shares of the level, the passives, «Дальнобой» and an overclock added up.
+	&"module/size_most": 0.75,
 	## Level 3's new things (0: none; their level values below).
 	&"module/wave/stun": 0.0,
 	&"module/lunge/stun": 0.0,
@@ -161,6 +164,15 @@ static func capped(scale: float, id: StringName) -> float:
 	if most <= 0.0 or outer <= 0.0:
 		return scale
 	return minf(scale, most / outer)
+
+
+## How the metres of a module's shot grow now, an overclock's factor `reach`; its own passives' part - its `grown`.
+static func sizes(reach: float = 1.0) -> SIZE:
+	var out := SIZE.new()
+	ShooterEffects.measure(out)
+	out.reach = reach
+	out.most = maxf(tuned(&"module/size_most"), 0.0)
+	return out
 
 
 ## The value key `key` grows to at `level` (the nearest knob at or below it; the

@@ -4,7 +4,9 @@
 extends RefCounted
 
 const ROWS: Array[Dictionary] = [
-	{"id": &"lunge_wide", "numbers": {"wide": [&"lunge_wide/more", ModuleDef.PERCENT]}},
+	{"id": &"lunge_wide",
+		"grows": {&"module/lunge/width": &"lunge_wide/more", &"module/lunge/splash_radius": &"lunge_wide/more"},
+		"numbers": {"lane": [&"module/lunge/width", ModuleDef.METRES], "blast": [&"module/lunge/splash_radius", ModuleDef.METRES]}},
 	{"id": &"lunge_bleed",
 		"numbers": {"damage": [&"lunge_bleed/per_sec", ModuleDef.WHOLE], "sec": [&"lunge_bleed/sec", ModuleDef.DECIMAL]}},
 	{"id": &"lunge_ticket",

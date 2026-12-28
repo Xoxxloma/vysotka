@@ -4,12 +4,13 @@
 extends RefCounted
 
 const PIPS := preload("res://ui/level_pips.gd")
+const LINES := preload("res://drum/module_lines.gd")
 const NEW_KEY := &"LEVEL_NEW"
 const NEW_AT_KEY := &"LEVEL_NEW_AT"
 const UP_KEY := &"LEVEL_UP"
 const LOCKED_KEY := &"LEVEL_LOCKED"
 const SHORT_KEY := &"LEVEL_SHORT"
-const ARROW := " → "
+const ARROW := LINES.ARROW
 ## A number of a card's line: a sign, digits, a decimal comma or point.
 const NUMBER := "[+\\-−]?\\d+(?:[.,]\\d+)?"
 

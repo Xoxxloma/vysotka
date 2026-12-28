@@ -168,7 +168,7 @@ func refresh(live: RunLive, drum: DrumController) -> void:
 			var kind := chamber_kind(drum.drum, chamber)
 			var id := drum.drum.module_at(chamber)
 			var level := LEVEL.chamber_level(drum.drum, chamber)
-			var card := _module_card(id, kind, level)
+			var card := _module_card(id, kind, level, drum.drum)
 			card["overclocked"] = drum.drum.is_overclocked_chamber(chamber)
 			if MUTE.is_mute(drum.drum, chamber):
 				card["muted"] = true
@@ -320,13 +320,13 @@ static func _upgrade_order(taken: Dictionary) -> Array[StringName]:
 
 ## A chamber's card for the large view: its module's (as the augments' choice
 ## shows it) or the chamber's own words. No chamber holds a trophy (§8яф.2: its
-## card is its slot's, _slot_item). Task 67: its line at the module's `level` (0 none).
-static func _module_card(id: StringName, kind: StringName, level: int = 0) -> Dictionary:
+## card is its slot's, _slot_item). Task 67: its line at the module's `level` (0 none) in `drum`.
+static func _module_card(id: StringName, kind: StringName, level: int = 0, drum: Drum = null) -> Dictionary:
 	var def := ModuleDb.get_def(id)
 	if def == null:
 		return {"id": id, "kind": CardKind.UPGRADE, "title": Strings.of(EMPTY_KEY), "line": "", "note": ""}
 	var frame_kind := CardKind.PASSIVE if def.passive else CardKind.ACTIVE
-	return {"id": id, "kind": frame_kind, "title": def.title, "line": LINES.augment_line(id, level)}
+	return {"id": id, "kind": frame_kind, "title": def.title, "line": LINES.augment_line(id, level, drum)}
 
 
 func _fill_styles(run: RunState) -> void:
