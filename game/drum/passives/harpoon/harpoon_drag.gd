@@ -6,7 +6,7 @@ extends PassiveEffect
 
 const HARPOON := preload("res://drum/effects/harpoon.gd")
 const HOOK_LOOK := preload("res://drum/harpoon_look.gd")
-const SWEEP := preload("res://drum/passives/harpoon/sweep.gd")
+const SWEEP := preload("res://drum/sweep.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"harpoon_drag/damage": 24.0,
 	&"harpoon_drag/damage_l2": 32.0,

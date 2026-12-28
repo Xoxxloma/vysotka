@@ -7,7 +7,7 @@ extends PassiveEffect
 const HARPOON := preload("res://drum/effects/harpoon.gd")
 const CABLE := preload("res://drum/harpoon_look.gd")
 const FISTS_LOOK := preload("res://drum/passives/fists_look.gd")
-const SWEEP := preload("res://drum/passives/harpoon/sweep.gd")
+const SWEEP := preload("res://drum/sweep.gd")
 const WAY := preload("res://drum/flight_way.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"harpoon_sling/sec": 1.5,
