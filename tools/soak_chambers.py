@@ -165,7 +165,8 @@ def table(options):
                 drum[kind] += room["damage_dealt"].get("drum", 0.0)
                 shots += len(room["shots"])
                 taken[room["level"]] += room["damage_taken"] / len(records)
-                (bosses[room["level"]] if kind == "boss" else rooms).append(sampled["boss"] if kind == "boss" else sampled["fight"])
+                if record["outcome"] != "died in %d.%d" % (room["level"], room["room"]):  # its length says nothing
+                    (bosses[room["level"]] if kind == "boss" else rooms).append(sampled["boss"] if kind == "boss" else sampled["fight"])
         errors = sum((r["errors"] for r in records), collections.Counter())
         share = lambda a, b: 100.0 * a / b if b else float("nan")
         print("| %s | %d | %s | %s | %.0f | %s | %.0f/%.0f | %.0f | %.0f/%.0f (%.0f) | %s | %.0f/%.0f | %d |" % (
