@@ -5,6 +5,7 @@ extends TestCase
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const FUSED_SCENE := preload("res://enemies/fused.tscn")
+const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const BOSS_SCENE := preload("res://enemies/boss.tscn")
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
@@ -107,6 +108,32 @@ func test_the_current_stuns_those_round_the_hooked() -> bool:
 	check(rooted.is_stunned() or is_equal_approx(_lost(rooted), 12.0), "stunned, or 12 for one nothing stuns")
 	await seconds(1.3)
 	check(not beside.is_stunned(), "1.2 s and it is over")
+	return true
+
+
+## Level 3's two hooks bring theirs at different times, «Дублёр»'s repeat (its every fourth shot) between them.
+func test_the_current_once_a_shot_with_a_repeat_between_its_hooks() -> bool:
+	_stage([&"harpoon_current", &"doubler"])
+	for step in 2:
+		check(_rig.drum.drum.raise_level(&"harpoon", 3), "control: level %d" % (step + 2))
+	Events.drum_changed.emit()
+	for shot in 3:
+		await _fire()
+		await seconds(1.2)
+		_rig.drum.cut_cooldown(INF)
+	var went := {"times": 0}
+	var on_sfx := func(id: StringName, _at: Vector3) -> void:
+		if id == &"bolt_shot":
+			went["times"] += 1
+	Events.sfx.connect(on_sfx)
+	# The light one dies of the repeat's bite, the way to the hero free for the heavy one.
+	var light := _enemy(Vector3(0.0, 0.0, -5.0), 60.0)
+	var heavy := _enemy(Vector3(0.0, 0.0, -13.0), 1000.0, BRUTE_SCENE)
+	await _fire()
+	await seconds(2.5)
+	Events.sfx.disconnect(on_sfx)
+	check(not is_instance_valid(light) and _off(heavy) < 2.2, "control: one fell, the other is brought: %.1f m off" % _off(heavy))
+	check_eq(went["times"], 2, "once a shot, once its repeat")
 	return true
 
 

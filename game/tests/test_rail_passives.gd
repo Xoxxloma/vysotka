@@ -144,6 +144,42 @@ func test_the_refund() -> bool:
 	return true
 
 
+## The seconds given back while the repeat of «Дублёр»'s shot (its every fourth) strikes.
+func _back_by_the_repeat(ids: Array[StringName]) -> float:
+	_stage(ids)
+	for index in 2:
+		_enemy(Vector3(0.0, 0.0, -3.0 - 2.0 * index), 5000.0)
+	await _fire()
+	for shot in 3:
+		await seconds(1.2)
+		_rig.drum.cut_cooldown(INF)
+		check(_rig.drum.fire(), "control: shot %d" % (shot + 2))
+	await seconds(0.4)
+	var before := _rig.drum.cooldown_left()
+	await seconds(0.55)
+	return before - _rig.drum.cooldown_left() - 0.55
+
+
+func test_the_refund_once_a_shot_while_a_beam_and_its_repeat_strike_in_turns() -> bool:
+	var plain := await _back_by_the_repeat([&"rail_refund", &"doubler"])
+	check_near(plain, 1.3, "control: the repeat of a plain beam pays its own", 0.1)
+	var standing := await _back_by_the_repeat([&"rail_refund", &"doubler", &"rail_hold"])
+	check_near(standing, plain, "standing beams strike in turns: no more than that", 0.1)
+	return true
+
+
+func test_a_standing_beam_stays_in_its_room() -> bool:
+	_stage([&"rail_hold"])
+	var enemy := _enemy(Vector3(0.0, 0.0, -6.0))
+	await _fire()
+	await seconds(0.1)
+	check_near(_lost(enemy), 14.0, "control: its first blow")
+	_rig.effects.reset_history()
+	await seconds(1.2)
+	check_near(_lost(enemy), 14.0, "a new room: it is out")
+	return true
+
+
 func _boss(at: Vector3) -> Boss:
 	var boss := BOSS_SCENE.instantiate() as Boss
 	boss.position = at

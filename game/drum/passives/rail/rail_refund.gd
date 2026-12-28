@@ -8,25 +8,30 @@ const TUNING: Dictionary[StringName, float] = {
 	&"rail_refund/boss": 1.0,
 }
 
-## The shot being paid and what it has paid.
-var _shot: Shot
-var _paid: float = 0.0
+## What each shot has paid: a standing beam and its repeat strike in turns.
+var _paid: Dictionary[Shot, float] = {}
 
 
 func _init() -> void:
 	tuning = TUNING
 
 
+func room_started() -> void:
+	_paid.clear()
+
+
+func shot_ended(shot: Shot, _at: Vector3) -> void:
+	_paid.erase(shot)
+
+
 func shot_hit(shot: Shot, enemy: Actor, _amount: float, _killed: bool) -> void:
-	if shot != _shot:
-		_shot = shot
-		_paid = 0.0
+	var paid: float = _paid.get(shot, 0.0)
 	var due := tune(&"rail_refund/two") if shot.struck_ids.size() > 1 else 0.0
 	if enemy.has_trait(Traits.BOSS_BODY):
 		due = maxf(due, tune(&"rail_refund/boss"))
-	if due <= _paid:
+	if due <= paid:
 		return
-	port.cut_cooldown(due - _paid)
-	if _paid <= 0.0:
+	port.cut_cooldown(due - paid)
+	if paid <= 0.0:
 		CHARGE_LOOK.flash(port.hero)
-	_paid = due
+	_paid[shot] = due

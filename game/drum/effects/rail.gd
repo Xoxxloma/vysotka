@@ -39,9 +39,20 @@ class Beam:
 	var damage: float
 
 
+## The beams that stand now (HOLD), gone ones too till the next one.
+var _standing: Array[Standing] = []
+
+
 func _init() -> void:
 	tuning = TUNING
 	knob_traits = KNOB_TRAITS
+
+
+func new_room() -> void:
+	for standing: Standing in _standing:
+		if is_instance_valid(standing):
+			standing.queue_free()
+	_standing.clear()
 
 
 func cast(shot: Shot) -> void:
@@ -51,6 +62,8 @@ func cast(shot: Shot) -> void:
 		standing.name = "RailStanding"
 		standing.shot = shot
 		standing.aim = aim
+		_standing = _standing.filter(is_instance_valid)
+		_standing.append(standing)
 		shot.stage.add_child(standing)
 		return
 	var from := shot.from()
