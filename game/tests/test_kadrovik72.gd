@@ -50,7 +50,6 @@ func _quick() -> void:
 	_knob(&"kadr/archive_warn", 0.2)
 	_knob(&"kadr/pad_sec", 0.5)
 	_knob(&"kadr/page_sec", 0.5)
-	_knob(&"kadr/final_sec", 0.5)
 
 
 func _begin(hero_at: Vector3 = Vector3(0.0, 0.0, 5.0)) -> Kadrovik:
@@ -270,7 +269,7 @@ func test_the_chains_go_without_pauses() -> bool:
 
 ## Sections by health: a blow takes him no lower than his threshold; there «Раздел
 ## закрыт» (the window, the next section's chains after it); «Приказ» to 0 - his
-## finale, then his fall (out of the enemies, the bar gone).
+## death (out of the enemies, the bar gone).
 func test_sections_and_the_finale() -> bool:
 	_quick()
 	var kadr := _begin()
@@ -286,14 +285,12 @@ func test_sections_and_the_finale() -> bool:
 		_hit(kadr, full)
 		check(kadr.section == section + 1, "no second section in its window")
 		check(await _until(func() -> bool: return kadr.window == &"", 2.0), "the window over")
-		# (In «Приказ» the blow in its window was his last: his finale - no wave.)
-		if not kadr.is_final():
+		# (In «Приказ» the blow in its window was his last - no wave.)
+		if not kadr.is_fallen():
 			check(not kadr.queue.is_empty() and kadr.queue.all(func(s: StringName) -> bool: return s in Kadrovik.section_slots(section + 1)), "the section's wave of its slots: %s" % [kadr.queue])
 	kadr.open_window(Kadrovik.PAD, 5.0)
 	_hit(kadr, full)
-	check(kadr.is_final(), "his finale")
-	check(not kadr.health.is_dead(), "not yet fallen")
-	check(await _until(func() -> bool: return kadr.health.is_dead(), 2.0), "his fall after it")
+	check(kadr.is_fallen() and kadr.health.is_dead(), "dead of his last blow")
 	check(not kadr.is_in_group(Groups.ENEMIES), "out of the enemies")
 	check(not KadrSeal.sealed(), "no seal left behind")
 	return true

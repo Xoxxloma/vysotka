@@ -23,6 +23,18 @@ const ROLL_SWAY := 0.03
 ## One turn of the ram's spin.
 const SPIN_TURN_SEC := 0.4
 const KEYS := 12
+## His death in his seat (slump): a Mixamo clip's upper body, from the blow to the chin on his chest - past it the clip
+## lifts the head again. Blended in over SLUMP_BLEND: his chair may be turning.
+const SLUMP := "slump"
+const SLUMP_FROM := "death_knee"
+const SLUMP_WINDOW := Vector2(0.1, 1.56)
+const SLUMP_BLEND := 0.15
+## The model's lit materials (its eyes, its screens), a dead glass once he slumps: the toon lights any red paint, so
+## another part's paint would leave his eyes burning.
+const LIT: Array[String] = ["Signal", "Phosphor"]
+const DEAD_GLASS := Color(0.06, 0.07, 0.09)
+
+var _dead_glass: ShaderMaterial
 
 
 func _own_attack() -> String:
@@ -49,6 +61,31 @@ func ram() -> void:
 	_action_play_left = INF
 	_attack_left = INF
 	mode = Mode.ATTACK
+
+
+## His host is to die in his seat by slump(): no corpse of him is made, his dead glass is ready.
+func will_slump() -> void:
+	death_animation = ""
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = DEAD_GLASS
+	_dead_glass = ArtToon.toon_material(glass, ArtToon.mode)
+
+
+## Dead in his seat, in `seconds`, held for good: his head on his chest, his eyes and screens out, no red spot under
+## him. After will_slump().
+func slump(seconds: float) -> void:
+	if not has_model() or not animation_player.has_animation(_named(SLUMP)):
+		return
+	_attack_left = 0.0
+	mode = Mode.MOVE
+	blend_next(SLUMP_BLEND)
+	play_action(_named(SLUMP), seconds, SLUMP_WINDOW.x, SLUMP_WINDOW.y, INF)
+	if spot != null:
+		spot.visible = false
+	for mesh in body_meshes():
+		for surface in mesh.mesh.get_surface_count():
+			if LIT.has(mesh.mesh.surface_get_material(surface).resource_name):
+				mesh.set_surface_override_material(surface, _dead_glass)
 
 
 ## While its host charges (Nomenklatura.is_charging()) the
@@ -91,8 +128,8 @@ func _make_run(to_model: Transform3D, to_skeleton: NodePath) -> Animation:
 	return clip
 
 
-## The ram's spin (RAM, round and round) with the roar's jaw.
-func _extra_clips(_to_model: Transform3D, to_skeleton: NodePath) -> Dictionary:
+## The ram's spin (RAM, round and round) with the roar's jaw, and his death in his seat (SLUMP).
+func _extra_clips(to_model: Transform3D, to_skeleton: NodePath) -> Dictionary:
 	var spin := Animation.new()
 	spin.length = SPIN_TURN_SEC
 	spin.loop_mode = Animation.LOOP_LINEAR
@@ -106,7 +143,12 @@ func _extra_clips(_to_model: Transform3D, to_skeleton: NodePath) -> Dictionary:
 				var jaw := spin.add_track(Animation.TYPE_ROTATION_3D)
 				spin.track_set_path(jaw, NodePath("%s:%s" % [to_skeleton, JAW]))
 				spin.rotation_track_insert_key(jaw, 0.0, own.rotation_track_interpolate(track, SPIN_UP_SEC))
-	return {RAM: spin}
+	var out := {RAM: spin}
+	var slumped := _retarget(HERO_DIR % SLUMP_FROM, MixamoClip.HIPS_NONE, to_model, to_skeleton)
+	if slumped != null:
+		_keep_only(slumped, UPPER_BONES)
+		out[SLUMP] = slumped
+	return out
 
 
 ## KEYS+1 keys of `bone` turned by `angle_at(t)` about `axis` (the skeleton's

@@ -1,7 +1,7 @@
 ## «Кадровик», tier 3's boss (§8яэ.4): he sits at one of his hall's desks (KadrDesks), his attacks out of it into the
 ## hall, behind glass that holds every blow; windows (the pad after a wave, «Подпишите здесь», «Раздел закрыт») drop
-## it, and after a window he rides to another desk (KadrRide) with no glass. Waves of KadrMoves slots (KadrWave) by health sections, faster each; at 0 his finale and KadrFall. Lines
-## KADR_*, look KadrLook (prototype).
+## it, and after a window he rides to another desk (KadrRide) with no glass. Waves of KadrMoves slots (KadrWave) by
+## health sections, faster each; at 0 he dies in his seat (KadrFall). Lines KADR_*, look KadrLook (prototype).
 class_name Kadrovik
 extends Enemy
 
@@ -157,11 +157,10 @@ const TUNING: Dictionary[StringName, float] = {
 	## His lines over his head: the file's and the sections' this long, the attacks' this long.
 	&"kadr/read_sec": 2.5,
 	&"kadr/line_sec": 1.8,
-	## The finale: its lines (ENDINGS) from its start, his fall at its end; with kadr/vanish_sec about
-	## as long as the Trio's and the Brigade's falls.
-	&"kadr/final_sec": 2.5,
-	## His fall: his figure with his desk and the paw shrink away this long, then he is gone.
-	&"kadr/vanish_sec": 0.4,
+	## His death in his seat, from his last blow.
+	&"kadr/fall_sec": 1.1,
+	## His last lines (ENDINGS) from the same blow; they hold nothing - the hall is won meanwhile.
+	&"kadr/final_sec": 3.5,
 }
 ## Its blows (rules §7, §8яу.39: Enemy.tune scales them by the elite and «Злые»).
 const DEALT: Array[StringName] = [
@@ -174,7 +173,7 @@ const DEALT: Array[StringName] = [
 	&"kadr/stamp_damage",
 ]
 ## The finale's endings, one a fight, never the last fight's again, and by the count of an ending's lines their shares
-## of kadr/final_sec (the last one the longest, to his fall's end).
+## of kadr/final_sec (the last one the longest).
 const ENDINGS: Array[Array] = [
 	[&"KADR_END_1", &"KADR_END_2", &"KADR_END_3", &"KADR_END_4"],
 	[&"KADR_FALL_1_A", &"KADR_FALL_1_B"], [&"KADR_FALL_2_A", &"KADR_FALL_2_B"], [&"KADR_FALL_3_A", &"KADR_FALL_3_B"],
@@ -204,7 +203,7 @@ var refused: int = 0
 var age: float = 0.0
 var moves: MOVES
 var look: LOOK
-## His last blow and his fall (KadrFall): his things out, his figure gone.
+## His last blow (KadrFall): his attacks out, he dead in his seat.
 var fall: FALL
 ## His places and their desks (KadrDesks).
 var desks: DESKS
@@ -228,7 +227,8 @@ var _chain_turn: int = 0
 var _turn_due: bool = false
 ## The section turned («Раздел закрыт»), its first wave not begun: after the window and the ride.
 var _section_due: bool = false
-var _final_left: float = -1.0
+## Seconds since his last blow, his last lines said so far.
+var _final_age: float = 0.0
 var _final_said: int = 0
 ## The lines of this fight's ending (ENDINGS).
 var _ending: Array[StringName] = []
@@ -376,12 +376,17 @@ func hall() -> Rect2:
 
 ## Where the hero stands when he is pulled to the desk: before it.
 func desk_front() -> Vector3:
-	return Flat.of(global_position) + facing * (body_radius + 0.8)
+	return _before(global_position, facing)
 
 
-## Where his trophy lies: before his desk - on its spot itself it would hide the door's «ДАЛЬШЕ».
+## Where his trophy lies: before the desk he sits dead at (his chair may be on its way there).
 func _trophy_spot(_spot_of: Callable) -> Vector3:
-	return desk_front()
+	var place := ride.place()
+	return _before(place.at, place.facing)
+
+
+func _before(seat: Vector3, way: Vector3) -> Vector3:
+	return Flat.of(seat) + way * (body_radius + 0.8)
 
 
 # --- the fight ------------------------------------------------------------------------
@@ -393,8 +398,6 @@ func _physics_process(delta: float) -> void:
 		_place_line()
 	if moves != null and not _down:
 		moves.tick(step)
-	if fall != null:
-		fall.tick(step)
 	KadrSeal.tick(self, step)
 	super._physics_process(delta)
 
@@ -402,12 +405,9 @@ func _physics_process(delta: float) -> void:
 func _tick(delta: float) -> void:
 	move_velocity = Vector3.ZERO
 	if _down:
-		return
-	age += delta
-	if _final_left >= 0.0:
-		ride.tick(delta)
 		_tick_final(delta)
 		return
+	age += delta
 	if window == RIDE:
 		if not ride.tick(delta):
 			_close_window()
@@ -572,7 +572,7 @@ func floor_hp() -> float:
 
 
 func _pre_hit(hit: HitInfo) -> bool:
-	if _down or _final_left >= 0.0 or hit == null:
+	if _down or hit == null:
 		return false
 	if glass_up:
 		refused += 1
@@ -585,10 +585,6 @@ func _pre_hit(hit: HitInfo) -> bool:
 		# One section a window: none more before the new one's first wave.
 		if not _section_due:
 			_turn_due = true
-		return hit.amount > 0.0
-	if section >= 3 and hit.amount >= health.hp - 0.01:
-		hit.amount = maxf(health.hp - 0.01, 0.0)
-		_begin_final()
 		return hit.amount > 0.0
 	if window == SIGN and not _hit_close_said and _is_heros(hit):
 		_hit_close_said = true
@@ -610,21 +606,6 @@ func _set_glass(up: bool) -> void:
 
 # --- the finale --------------------------------------------------------------------------
 
-func _begin_final() -> void:
-	if _final_left >= 0.0:
-		return
-	moves.cancel()
-	queue.clear()
-	window = &""
-	KadrSeal.clear()
-	fall.put_out()
-	ride.home()
-	_final_left = tune(&"kadr/final_sec")
-	_final_said = 0
-	_ending = _choose_ending()
-	_set_glass(false)
-
-
 ## An ending for this fight, never the last fight's again.
 func _choose_ending() -> Array[StringName]:
 	var firsts: Array[StringName] = []
@@ -635,46 +616,37 @@ func _choose_ending() -> Array[StringName]:
 	return out
 
 
-func is_final() -> bool:
-	return _final_left >= 0.0
-
-
+## Dead: his chair to its place, his last lines, each till the next one. With both over he is a thing of the hall.
 func _tick_final(delta: float) -> void:
+	var rolling := ride.tick(delta)
 	var total := tune(&"kadr/final_sec")
-	_final_left -= delta
-	var gone := total - _final_left
+	_final_age += delta
 	var times: Array = FINAL_AT[_ending.size()]
-	while _final_said < _ending.size() and gone >= float(times[_final_said]) * total:
+	while _final_said < _ending.size() and _final_age >= float(times[_final_said]) * total:
 		_final_said += 1
-		# A line stays till the next one, the last to his fall's end.
-		var final_line := _final_said == _ending.size()
-		say(LINES.of(_ending[_final_said - 1]), total - gone + tune(&"kadr/vanish_sec") if final_line else total)
-		if final_line:
-			fall.slump(total - gone)
-	if _final_left <= 0.0:
-		var last := HitInfo.make(health.hp + 1.0, HitInfo.KIND_AREA, target, Vector3.ZERO, 0.0, &"kadr_final")
-		last.true_damage = true
-		health.apply_hit(last)
+		say(LINES.of(_ending[_final_said - 1]), total - _final_age)
+	if not rolling and _final_age > total and line_text() == "":
+		set_physics_process(false)
 
 
-## His fall: the bar gone, out of the enemies; his figure and desk shrink away, then he is freed, so nothing of
-## his stays in later rooms.
+## His last blow is his death: the bar, the glass and his attacks gone, out of the enemies. He sits dead at his desk, as
+## solid as he was, till his hall goes (KadrovikRoom.fallen_body).
 func _die(_hit: HitInfo) -> void:
 	_down = true
-	_final_left = -1.0
 	moves.cancel()
-	ride.stop()
+	queue.clear()
+	window = &""
 	KadrSeal.clear()
 	remove_from_group(Groups.ENEMIES)
-	collision_layer = 0
-	collision_mask = 0
 	if hurtbox != null:
 		hurtbox.collision_layer = 0
-	fall.put_out()
-	fall.begin(tune(&"kadr/vanish_sec"))
+	ride.home()
+	fall.begin(tune(&"kadr/fall_sec"))
+	_ending = _choose_ending()
+	# The bar goes with the glass; it is not his to put out again when his hall goes: another boss's may be up.
+	_set_glass(false)
+	_bar_told = false
 	Events.sfx.emit(&"kadr_fall", global_position)
-	if _bar_told:
-		Events.boss_bar_changed.emit("", -1.0, false, PackedFloat32Array())
 
 
 # --- lines, the bar --------------------------------------------------------------------

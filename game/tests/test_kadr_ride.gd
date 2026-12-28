@@ -13,6 +13,8 @@ const SOURCE := &"test_kadr_ride"
 ## Where no way between the desks goes: the hall's near corner.
 const ASIDE := Vector3(-9.0, 0.0, 7.6)
 const FRAME := 1.0 / 60.0
+## From the last blow to the trophy (rules §8яэ.4): he sits by then.
+const CLEAR_BEAT := 0.8
 
 var _room: FIGHT
 var _kadr: Kadrovik
@@ -282,20 +284,19 @@ func test_the_last_blow_on_the_way() -> bool:
 			await seconds(Kadrovik.tuned(&"kadr/ride_warn") + 0.3)
 		var way := _kadr.ride.way
 		_blow(100000.0)
-		check(_kadr.is_final(), "control: the finale")
+		check(_kadr.is_fallen(), "control: dead")
+		var trophy := _kadr.trophy_spot(Callable())
 		_room.hero.teleport(way[1].lerp(way[2], 0.5))
 		var hp := _room.hero.health.hp
 		await physics_frames(2)
 		var lit := _kadr.find_children("RideMark*", "", false, false).filter(func(mark: Node) -> bool: return (mark as Telegraph).visible)
 		check_eq(lit.size(), 0, "no red left")
-		await seconds(Kadrovik.tuned(&"kadr/final_sec") - 0.5)
+		await seconds(CLEAR_BEAT)
+		check_near(Flat.distance(trophy, _kadr.desk_front()), 0.0, "his trophy before that desk, asked on the way", 0.05)
 		check_near(_to_seat(_kadr.desks.his()), 0.0, "he ends at a desk", 0.05)
 		check_near(_room.hero.health.hp, hp, "it hurts nobody", 0.01)
 		check(_kadr.nav.layout().is_free(Vector2(_kadr.desk_front().x, _kadr.desk_front().z), Hero.BODY_RADIUS), "free floor before it")
-		check(not _room.arena.layout.blocks.is_empty(), "control: his desks stand in the clerks' way")
-		await seconds(1.5)
-		check(not is_instance_valid(_kadr), "and is gone")
-		check(_room.arena.layout.blocks.is_empty(), "his desks with him: no way blocked")
+		check(not _room.arena.layout.blocks.is_empty(), "his desks stand")
 	return true
 
 

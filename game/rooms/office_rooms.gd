@@ -56,6 +56,9 @@ static func make(id: StringName, mirrored: bool = false) -> RoomLayout:
 	layout.shaft = Rect2(Vector2(SHAFT_X, -layout.size.y * 0.5), PlaceKit.SHAFT_SIZE)
 	layout.doors = PlaceKit.door_places(layout)
 	layout.doors = PlaceKit.three_doors(layout)
+	if id == BOSS_HALL:
+		# The way on (the first door) off the desk by the far wall, that stands after its Kadrovik.
+		layout.doors = PackedVector2Array([layout.doors[2], layout.doors[1], layout.doors[0]])
 	if mirrored:
 		PlaceKit.mirror(layout)
 	PropScale.grow(layout)

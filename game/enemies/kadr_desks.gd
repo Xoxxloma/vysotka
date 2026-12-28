@@ -38,6 +38,8 @@ var places: Array[Place] = []
 ## His place now (an index of `places`).
 var now: int = 0
 var _arena: Arena
+## The room his desks stand in: he may be freed as the next one is built.
+var _layout: RoomLayout
 var _blocks: Array[Rect2] = []
 
 
@@ -54,6 +56,7 @@ func _exit_tree() -> void:
 ## is at the `first`.
 func lay(arena: Arena, rows: Array[Array], first: int) -> void:
 	_arena = arena
+	_layout = arena.layout
 	for row: Array in rows:
 		var seat: Vector2 = row[0]
 		var way: Vector2 = row[1]
@@ -105,17 +108,10 @@ func sit_at(place: Place) -> void:
 	now = places.find(place)
 
 
-## His fall begins: the desks hold nobody and block no way.
-func let_go() -> void:
-	_unblock()
+## His fall (KadrFall): the stamps' paws gone, the desks stand as they did.
+func put_out() -> void:
 	for place: Place in places:
-		place.body.collision_layer = 0
-
-
-## The desks shrink away with him (KadrFall): `share` of their size left.
-func shrink(share: float) -> void:
-	for place: Place in places:
-		place.look.scale = Vector3.ONE * share
+		place.look.get_node(LOOK.PAW).hide()
 
 
 func _stand(at: Vector3, facing: Vector3, mirrored: bool) -> Place:
@@ -163,15 +159,15 @@ static func _body(mirrored: bool) -> StaticBody3D:
 ## The clerks' ways round `rect` (the arena's XZ), as round a pile lying (FallingChunk).
 func _block(rect: Rect2) -> void:
 	_blocks.append(rect)
-	_arena.layout.blocks.append(rect)
+	_layout.blocks.append(rect)
 	if _arena.nav != null:
 		_arena.nav.open(rect)
 
 
 func _unblock() -> void:
-	if is_instance_valid(_arena) and _arena.layout != null:
+	if is_instance_valid(_arena) and _layout != null and _arena.layout == _layout:
 		for rect: Rect2 in _blocks:
-			_arena.layout.blocks.erase(rect)
+			_layout.blocks.erase(rect)
 			if _arena.nav != null:
 				_arena.nav.open(rect)
 	_blocks.clear()

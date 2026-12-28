@@ -27,6 +27,8 @@ const LINE_HEIGHT := 0.3
 ## At a desk by a side wall the line is this much nearer the camera (m): off him and off the hero before the desk.
 const LINE_ASIDE := 2.4
 const FLASH_SEC := 0.18
+## The desk's part with the paw from the ceiling.
+const PAW := ^"Paw"
 
 var glass: MeshInstance3D
 var sign_label: Label3D
@@ -57,9 +59,12 @@ static func desk(mirrored: bool) -> Node3D:
 	cover.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 	out.add_child(cover)
 	# The paw from the ceiling: a rod down, an arm out over the desk, the stamp's head.
-	out.add_child(_box("PawRod", Vector3(0.2, 1.4, 0.2), Vector3(-0.6, 4.1, -0.9) * hand, COLOR_PAW))
-	out.add_child(_box("PawArm", Vector3(0.16, 0.16, 2.0), Vector3(-0.6, 3.4, 0.0) * hand, COLOR_PAW))
-	out.add_child(_box("PawHead", Vector3(0.55, 0.3, 0.45), Vector3(-0.6, 3.1, 0.9) * hand, COLOR_PAW))
+	var paw := Node3D.new()
+	paw.name = String(PAW)
+	out.add_child(paw)
+	paw.add_child(_box("PawRod", Vector3(0.2, 1.4, 0.2), Vector3(-0.6, 4.1, -0.9) * hand, COLOR_PAW))
+	paw.add_child(_box("PawArm", Vector3(0.16, 0.16, 2.0), Vector3(-0.6, 3.4, 0.0) * hand, COLOR_PAW))
+	paw.add_child(_box("PawHead", Vector3(0.55, 0.3, 0.45), Vector3(-0.6, 3.1, 0.9) * hand, COLOR_PAW))
 	return out
 
 

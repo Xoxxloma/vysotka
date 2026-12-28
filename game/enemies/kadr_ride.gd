@@ -18,8 +18,8 @@ const BOUNCE_SHAKE := 0.25
 const HIT_SHAKE := 0.5
 ## The most legs of a way (two bounces).
 const LEGS := 3
-## After his last blow he is home in this long at most (kadr/final_sec holds his last lines).
-const HOME_SEC := 1.2
+## After his last blow he is home in this long at most: before his trophy lies there (wave/clear_beat).
+const HOME_SEC := 0.75
 const HERO_FRICTION := 60.0
 
 var k: Enemy
@@ -88,24 +88,27 @@ func begin(hall: Rect2, bounces: int, rng: RandomNumberGenerator) -> float:
 	return _warn + (_way_left(way[0]) + way[-1].distance_to(_to.at)) / _speed
 
 
-## His last blow in the ride: the red and the blow gone, he goes on to his seat, quickly.
+## The place he is at, or on his way to.
+func place() -> DESKS.Place:
+	return _to if phase != Phase.NONE else _desks.his()
+
+
+## His last blow in the ride: the red and the blow gone, his chair rolls on to its place, straight where no desk is
+## between, quickly.
 func home() -> void:
 	if phase == Phase.NONE:
 		return
 	_harmless = true
 	_clear_marks()
+	var here := Flat.of(k.global_position)
 	if phase == Phase.OUT:
 		_to = _desks.his()
-		way = PackedVector3Array([_from, Flat.of(k.global_position)])
+		way = PackedVector3Array([_from, here])
 		_go_in()
-	_speed = maxf(_speed, (_way_left(k.global_position) + way[-1].distance_to(_to.at)) / HOME_SEC)
-
-
-## Nothing more of it (he falls where he is).
-func stop() -> void:
-	phase = Phase.NONE
-	_clear_marks()
-	Events.sfx_loop.emit(ROLL_LOOP, k, false)
+	elif phase == Phase.WAY and not _desks.crosses(here, way[-1], k.tune(&"kadr/ride_width") * 0.5):
+		way = PackedVector3Array([here, way[-1]])
+		_next = 1
+	_speed = maxf(_speed, (_way_left(here) + way[-1].distance_to(_to.at)) / HOME_SEC)
 
 
 ## One tick; true while he is on the way.
@@ -162,8 +165,8 @@ func _go_in() -> void:
 	phase = Phase.IN
 	_clear_marks()
 	_from_facing = k.facing
-	# The brake: his chair turns no more.
-	if _look() != null:
+	# The brake: his chair turns no more. (The dead keeps his pose.)
+	if _look() != null and not _harmless:
 		_look().strike()
 
 

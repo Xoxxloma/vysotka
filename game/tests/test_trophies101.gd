@@ -8,7 +8,7 @@
 ## resident's, a trophy's, the fists' never count); one or two strokes over it.
 ## «Личное дело»: 10 psychosis gained in a fight - a sheet (none out of a fight; no more than
 ## (100 - the floor) / 10); the ampoule or a breakdown throws them all at the nearest, 80
-## each; nobody near - kept. The case after the Kadrovik: only once he is gone, by his desk;
+## each; nobody near - kept. The case after the Kadrovik: by his desk, he dead at it;
 ## his four offered, the one taken in the third slot.
 extends TestCase
 
@@ -290,15 +290,7 @@ func test_personal_file_a_breakdown_throws_them() -> bool:
 
 # --- the case after the Kadrovik --------------------------------------------------------
 
-## Any Kadrovik still in the tree.
-func _kadrovik_here() -> bool:
-	for node in tree.root.find_children("*", "CharacterBody3D", true, false):
-		if node is Kadrovik and not node.is_queued_for_deletion():
-			return true
-	return false
-
-
-func test_his_case_only_once_he_is_gone_by_his_desk_his_four_in_the_third_slot() -> bool:
+func test_his_case_by_his_desk_his_four_in_the_third_slot() -> bool:
 	for pair: Array in [[&"run/tiers", 3.0], [&"run/roof", 1.0], [&"run/start_tier", 3.0],
 			[&"run/start_at_boss", 1.0], [&"wave/spawn_telegraph", 0.0], [&"wave/clear_beat", 0.0], [&"trophy/drop", 1.0]]:
 		_knob(pair[0], pair[1])
@@ -340,22 +332,15 @@ func test_his_case_only_once_he_is_gone_by_his_desk_his_four_in_the_third_slot()
 	kadr.section = 3
 	kadr.open_window(Kadrovik.PAD, 5.0)
 	kadr.health.apply_hit(HitInfo.make(kadr.health.hp + 100.0, HitInfo.KIND_MELEE, hero, Vector3.FORWARD, 3.0))
-	var cleared_with_him := false
 	var trophy: AugmentPickup = null
-	for i in 600:
+	for i in 60:
 		await physics_frames(1)
-		if director.state == RunDirector.State.CLEARED and _kadrovik_here() and director.trophy_pickup() != null:
-			cleared_with_him = true
 		trophy = director.trophy_pickup()
-		if trophy != null and not _kadrovik_here():
+		if trophy != null:
 			break
-	check(not cleared_with_him, "§8яф.22 no case while he is still there (his fall takes all of his)")
-	check(trophy != null, "§8щ.1 his trophy after his fall")
+	check(trophy != null, "§8щ.1 his trophy at his death")
 	if trophy == null:
 		return true
-	check(not _kadrovik_here(), "control: he is gone")
-	await physics_frames(5)
-	check(is_instance_valid(trophy) and trophy.is_inside_tree(), "the case is not his: it stays")
 	var desk := arena.to_global(Vector3(OfficeRooms.BOSS_DESK.x, 0.0, OfficeRooms.BOSS_DESK.y))
 	check(Flat.distance(trophy.global_position, desk) < 4.0, "§8щ.1 by his desk: %.1f m" % Flat.distance(trophy.global_position, desk))
 	trophy.taken.emit(trophy)

@@ -1,21 +1,19 @@
 ## Acceptance, rules §8яэ.4 «Кадровик», in the real game (main.tscn, tier 3's last room as the director builds it, the
 ## hero's real keys): the glass holds blows but in the pad's windows after a wave; «ОТКАЗАНО» neither harms nor helps; «Опечатать»
-## silences F; the chains go on without pauses; his finale and fall lead up the roof's stairs.
+## silences F; the chains go on without pauses; his death at his desk leads up the roof's stairs.
 extends "res://tests/qa/qa_base.gd"
 
 ## §8яэ.4: the wave 5-15 s (kadr/wave_most 15 but its last step); kadr/pad_sec 5, kadr/seal_sec 5,
-## kadr/final_sec 2.5, kadr/link 0.15; sections at 70 / 40 / 15 %.
+## kadr/link 0.15; sections at 70 / 40 / 15 %.
 const PAD_SEC := 5.0
 const WAVE_SEC := 5.0
 const WAVE_MOST := 15.0
 ## A wave's last step may begin before kadr/wave_most and run its own (a series of rings under stamps the longest).
 const LAST_STEP := 3.5
 const SEAL_SEC := 5.0
-const FINAL_SEC := 2.5
-## §8яэ.4: kadr/vanish_sec 0.4 - «от удара до исчезновения 2,9 с»; his clerks go «как подручные Трёхликой»
-## (§7а: in 2 s).
-const VANISH_SEC := 0.4
-const HELPERS_GO := 2.0
+## §8яэ.4: from his last blow the hall is won within 1.5 s, his last lines over it within 5.
+const WON_SEC := 1.5
+const LINES_SEC := 5.0
 ## «Без пауз» (§8яэ.4): no gap longer than 1 s between his steps but a window.
 const MOST_PAUSE := 1.0
 const SECTIONS: Array[float] = [0.7, 0.4, 0.15]
@@ -113,9 +111,9 @@ func _break_section(kadr: Kadrovik, section: int) -> bool:
 	else:
 		kadr.health.apply_hit(HitInfo.make(kadr.health.hp, HitInfo.KIND_MELEE, player))
 	var until := clock.now + 2.0
-	while kadr.section != section + 1 and clock.now < until and not kadr.is_final():
+	while kadr.section != section + 1 and clock.now < until and not kadr.is_fallen():
 		await physics_frames(1)
-	return kadr.section == section + 1 or kadr.is_final()
+	return kadr.section == section + 1 or kadr.is_fallen()
 
 
 # --- the glass and the pad ----------------------------------------------------------------
@@ -331,7 +329,7 @@ func test_his_fight_goes_on_without_pauses_and_his_fall_leads_to_the_roof() -> b
 	place_player(kadr.desk_front() + Vector3(5.0, 0.0, 3.0))
 	await game_seconds(8.0)
 	_check_no_pauses(kadr)
-	# «Приказ» to 0: his finale, then his fall.
+	# «Приказ» to 0: his death.
 	if not await _until_window(kadr, 40.0):
 		check(false, "§8яэ.4 «Приказ»: a window within 40 s")
 		await _done()
@@ -339,23 +337,20 @@ func test_his_fight_goes_on_without_pauses_and_his_fall_leads_to_the_roof() -> b
 	await _at_desk(kadr)
 	kadr.health.apply_hit(HitInfo.make(kadr.health.hp + 100.0, HitInfo.KIND_MELEE, player))
 	await physics_frames(1)
-	check(kadr.is_final(), "§8яэ.4 «Приказ» to 0: his finale")
+	check(kadr.is_fallen(), "§8яэ.4 «Приказ» to 0: dead of the blow")
 	check(not kadr.glass_up, "§8яэ.4 the finale: the glass out")
 	check(not KadrSeal.sealed(), "§8яэ.4 the finale: F free")
 	var final_at := clock.now
 	var hero_hp := player.health.hp
 	var said: Array[String] = []
-	var fell_at := INF
-	var gone_at := INF
-	var until := clock.now + FINAL_SEC + VANISH_SEC + 3.0
-	while clock.now < until and gone_at == INF:
+	var won_at := INF
+	while clock.now < final_at + LINES_SEC:
 		var line := kadr.line_text() if is_instance_valid(kadr) else ""
 		if line != "" and (said.is_empty() or said[-1] != line):
 			said.append(line)
-		if fell_at == INF and (not is_instance_valid(kadr) or kadr.is_fallen()):
-			fell_at = clock.now
-		if not is_instance_valid(kadr) or not kadr.is_inside_tree() or kadr.is_queued_for_deletion():
-			gone_at = clock.now
+		# «Комната зачищена»: his clerks and courier go by themselves - the harness strikes no one.
+		if won_at == INF and director.state == RunDirector.State.CLEARED and _next_door() != &"":
+			won_at = clock.now
 		await physics_frames(1)
 	# §8ц.9: one of his endings - KADR_END_1..4 or a pair KADR_FALL_<N>_A, _B.
 	var endings: Array = [["KADR_END_1", "KADR_END_2", "KADR_END_3", "KADR_END_4"]]
@@ -366,22 +361,9 @@ func test_his_fight_goes_on_without_pauses_and_his_fall_leads_to_the_roof() -> b
 		var ends: Array = ending.map(func(key: String) -> String: return ui_text(StringName(key)))
 		whole = whole or said.filter(func(line: String) -> bool: return ends.has(line)) == ends
 	check(whole, "§8яэ.4, §8ц.9 the finale: one of his endings, its lines in turn: %s" % [said])
-	check(fell_at < INF and absf(fell_at - final_at - FINAL_SEC) <= 0.3, "§8яэ.4 he falls kadr/final_sec 2.5 s after (%.2f)" % (fell_at - final_at))
-	check(gone_at < INF and absf(gone_at - final_at - FINAL_SEC - VANISH_SEC) <= 0.3,
-		"§8яэ.4 (91) his blow to his being gone 2.9 s (%.2f)" % (gone_at - final_at))
-	check_near(player.health.hp, hero_hp, "§8яэ.4 (91) after his last blow nothing of his hurts the hero", 0.01)
-	# «Комната зачищена»: his clerks and courier go by themselves - the harness strikes no one first.
-	until = clock.now + HELPERS_GO + 1.0
-	while director.state == RunDirector.State.FIGHT and clock.now < until:
-		await physics_frames(1)
-	check_eq(director.state, RunDirector.State.CLEARED, "§8яэ.4 (91) his fall: the hall clears with his clerks gone, no blow of the harness")
-	until = clock.now + 6.0
-	while director.state == RunDirector.State.FIGHT and clock.now < until:
-		for enemy in waves.get_enemies():
-			if is_instance_valid(enemy) and enemy is Enemy and not enemy is Kadrovik and (enemy as Enemy).is_active():
-				kill(enemy)
-		await physics_frames(1)
-	check_eq(director.state, RunDirector.State.CLEARED, "§8яэ.4 his fall: the room cleared, the run goes on")
+	check(won_at - final_at <= WON_SEC, "§8яэ.4 the hall won, its door open %.2f s after his last blow" % (won_at - final_at))
+	check(is_instance_valid(kadr) and kadr.is_visible_in_tree(), "§8яэ.4 he sits dead at his desk")
+	check_near(player.health.hp, hero_hp, "§8яэ.4 after his last blow nothing of his hurts the hero", 0.01)
 	check_eq(Upgrades.LEVELS.saved_stage(), 3, "§8яэ.4 his fall is tier 3's win: the cards' stage 3 (was %d)" % stage_before)
 	var kind := _next_door()
 	check(kind != &"", "§8яэ.4 his room opens its door")
@@ -389,7 +371,7 @@ func test_his_fight_goes_on_without_pauses_and_his_fall_leads_to_the_roof() -> b
 		await physics_frames(10)
 		check_eq(int(director.run.level), 4, "§8яэ.1 up his door: level 4")
 		check(Tiers.is_roof(4) and director.on_stairs(), "§8яэ.1 the roof's stairs (%s)" % room_label())
-		check(not _any_of_him(), "§8яэ.4 (91) nothing of him (his figure, desk) on the roof's stairs")
+		check(not _any_of_him(), "§8яэ.4 nothing of him (his figure, desk) on the roof's stairs")
 		if await _up_the_stairs():
 			check(director.on_roof(), "§8яэ.1 up the stairs: the roof (%s)" % room_label())
 	await _done()

@@ -1,5 +1,5 @@
 ## Tier 3's boss's room (§8яэ.4): the Kadrovik alone at his desk in his hall, seeded by the run, reading the hero's
-## file; his trophy before his desk's spot once he is gone (§8яф.22).
+## file; his trophy before his desk (§8яф.22), he dead at it till the hero leaves the hall.
 extends BossRoom
 
 const KADR_LINES := preload("res://enemies/kadr_lines.gd")
@@ -47,7 +47,7 @@ func _house() -> KADR_LINES.House:
 
 
 func speak(text: String, seconds: float) -> Actor:
-	if not is_instance_valid(_him) or _him.is_final():
+	if not is_instance_valid(_him) or _him.is_fallen():
 		return null
 	_him.say(text, seconds)
 	return _him
@@ -66,17 +66,10 @@ func killer_kind(hit: HitInfo, _its_tier: bool, here: bool) -> String:
 	return ""
 
 
-## His fall (kadr_fall.gd) takes everything of his with him: his trophy waits till he is gone.
-func trophy_waits_for() -> Node:
-	return _falling()
+## He sits dead at his desk, his desks with him, till the room goes.
+func fallen_body() -> Actor:
+	return _him if is_instance_valid(_him) and _him.is_fallen() else null
 
 
-## He still falling (shrinking away in his seat) in this room; null none.
-func _falling() -> Kadrovik:
-	if port.waves == null:
-		return null
-	for node: Node in port.waves.get_children():
-		var kadrovik := node as Kadrovik
-		if kadrovik != null and kadrovik.is_inside_tree() and not kadrovik.is_queued_for_deletion():
-			return kadrovik
-	return null
+func says_last_word() -> bool:
+	return fallen_body() != null and _him.line_text() != ""
