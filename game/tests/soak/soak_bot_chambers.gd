@@ -6,8 +6,8 @@ extends "res://tests/soak/soak_bot.gd"
 
 ## The passive that lets F fly him back, and when after the shot the bot asks for it, s.
 const WAY_BACK := &"lunge_ticket"
-const BACK_FROM := 0.5
-const BACK_TILL := 1.4
+const BACK_FROM := 0.35
+const BACK_TILL := 0.75
 ## Nearer than this the cursor says no direction, m.
 const CURSOR_MIN := 0.3
 

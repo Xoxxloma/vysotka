@@ -9,6 +9,8 @@ const BLAST := 30.0
 const FLIGHT := 9.0
 ## Longer than the flight.
 const FLY_SEC := 0.45
+## The flight itself: its metres at its speed.
+const AIR_SEC := 0.3
 const ALL: Array[StringName] = [&"lunge_wide", &"lunge_bleed", &"lunge_ticket", &"lunge_guard", &"lunge_fists", &"lunge_refund"]
 
 var _rig: Rig
@@ -81,7 +83,7 @@ func test_f_and_f_back_to_where_he_took_off() -> bool:
 	on_lane.global_position = Vector3(0.5, 0.0, -4.0)
 	var left := _rig.rig.drum.cooldown_left()
 	var fired := _rig.rig.drum.wheel.shots
-	check(await _press(), "F again within 1.5 s, the drum uncharged")
+	check(await _press(), "F again within half a second, the drum uncharged")
 	check(_rig.hero.global_position.length() < 0.5, "back where he took off: %s" % _rig.hero.global_position)
 	check_eq(_rig.blows(on_lane, &"lunge").size(), 2, "the lane struck there and back")
 	check_near(Rig.lost(on_lane), LANE * 2.0, "30 each")
@@ -103,10 +105,17 @@ func test_a_quick_double_press_goes_there_and_back() -> bool:
 	return true
 
 
-func test_the_way_back_is_open_1_5_s_and_not_in_a_new_room() -> bool:
+func test_the_way_back_is_open_half_a_second_and_not_in_a_new_room() -> bool:
 	await _stage([&"lunge_ticket"])
-	await _press(FLY_SEC + 1.6)
-	check(not await _press(), "1.6 s after the landing no way back")
+	var contour := _rig.rig.effects.find_child("FxTicket", true, false) as Node3D
+	check(contour != null, "control: the contour where he took off")
+	await _press(AIR_SEC + 0.4)
+	check(contour.visible, "0.4 s after the landing the contour stands")
+	check(await _press(AIR_SEC), "and F takes him back")
+	_rig.rig.drum.advance(_rig.rig.drum.cooldown_left() + 0.01)
+	await _press(AIR_SEC + 0.65)
+	check(not contour.visible, "0.65 s after it the contour is gone")
+	check(not await _press(), "and there is no way back")
 	_rig.rig.drum.advance(_rig.rig.drum.cooldown_left() + 0.01)
 	await _press()
 	_rig.rig.effects.reset_history()

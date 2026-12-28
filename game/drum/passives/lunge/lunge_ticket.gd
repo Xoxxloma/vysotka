@@ -5,7 +5,7 @@ extends PassiveEffect
 const LUNGE := preload("res://drum/effects/lunge.gd")
 const LOOK := preload("res://drum/passives/lunge/lunge_ticket_look.gd")
 const TUNING: Dictionary[StringName, float] = {
-	&"lunge_ticket/sec": 1.5,
+	&"lunge_ticket/sec": 0.5,
 }
 
 var _look: LOOK

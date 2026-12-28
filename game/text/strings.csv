@@ -326,7 +326,7 @@ MOD_LUNGE_BLEED_TEXT,Полёт ранит: враг 4 с теряет по 7 з
 MOD_LUNGE_TICKET_TITLE,Обратный билет,
 MOD_LUNGE_TICKET_SHORT,Билет,
 MOD_LUNGE_TICKET_LETTERS,БИЛ,
-MOD_LUNGE_TICKET_TEXT,"1,5 с после посадки можно выстрелить ещё раз: герой вернётся, полоса снова бьёт на 30.",
+MOD_LUNGE_TICKET_TEXT,"0,5 с после посадки можно выстрелить ещё раз: герой вернётся, полоса снова бьёт на 30.",
 MOD_LUNGE_GUARD_TITLE,Подушка безопасности,
 MOD_LUNGE_GUARD_SHORT,Подушка,
 MOD_LUNGE_GUARD_LETTERS,ПОД,
