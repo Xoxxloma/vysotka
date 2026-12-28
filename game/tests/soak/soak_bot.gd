@@ -193,22 +193,7 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 	var place := "%d.%d" % [director.run.level, director.run.room]
 	var frame := 0
 	var outcome := ""
-	_hits = 0
-	_hits_by = {}
-	_shots = {}
-	_doors = {}
-	_strikes = 0
-	_stuck_notes = []
-	_forget_stuck()
-	_kills = {}
-	_shaft_kills = 0
-	_env_kills = 0
-	_falls = 0
-	_telegraphs.clear()
-	_windups.clear()
-	_answers.clear()
-	_met = 0
-	_dodged = 0
+	_count_anew()
 	_listen_to_offers(director)
 	_run_laid(director, drum)
 
@@ -295,13 +280,33 @@ func _play(scene: Node, run_seed: int, healed: bool) -> void:
 	])
 
 
+## A run's own counts, and what the bot saw of the last one's enemies, begun anew.
+func _count_anew() -> void:
+	_hits = 0
+	_hits_by = {}
+	_shots = {}
+	_doors = {}
+	_strikes = 0
+	_stuck_notes = []
+	_forget_stuck()
+	_kills = {}
+	_shaft_kills = 0
+	_env_kills = 0
+	_falls = 0
+	_telegraphs.clear()
+	_windups.clear()
+	_answers.clear()
+	_met = 0
+	_dodged = 0
+
+
 ## A run is laid, its first tick not played yet: what a bot with a build of its own puts on it (soak_bot_chambers.gd).
-func _run_laid(_director: RunDirector, _drum: DrumController) -> void:
+func _run_laid(_laid: RunDirector, _its_drum: DrumController) -> void:
 	pass
 
 
 ## The outcome of a run a bot stops before its end; "" - it goes on.
-func _ended_early(_director: RunDirector) -> String:
+func _ended_early(_played: RunDirector) -> String:
 	return ""
 
 

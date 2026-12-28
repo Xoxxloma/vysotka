@@ -1,8 +1,13 @@
-## The soak bot of a run's chamber (rules §8яяг, task 125): it goes with the chamber it is given, a build put on at the
+## The soak bot of a run's chamber (rules §8яяг): it goes with the chamber it is given, a build put on at the
 ## start or taken on the way - of a choice one of the chamber's own passives at random, with none of any card - and
-## stops past the tier it is told. Started by tools/soak_chambers.gd; it names nothing of §8яяг's own, so that it plays
-## a tree from before it too.
+## stops past the tier it is told. Started by tools/soak_chambers.gd; it names nothing of §8яяг's own: an older tree
+## plays with it too.
 extends "res://tests/soak/soak_bot.gd"
+
+## The passive that lets F fly him back, and when after the shot the bot asks for it, s.
+const WAY_BACK := &"lunge_ticket"
+const BACK_FROM := 0.5
+const BACK_TILL := 1.4
 
 ## The chamber the run is played with; &"" - what the drum starts with.
 var chamber: StringName = &""
@@ -37,6 +42,16 @@ func _answer_install(director: RunDirector, drum: DrumController) -> void:
 		return
 	director.install_carried(chamber, 0)
 	_put_on(drum)
+
+
+## A way back open after a flight («Туда и обратно»): F again, which the drum's readiness does not say.
+func _fight(frame: int, step: float, player: Node3D, waves: WaveDirector, arena: Arena, drum: DrumController) -> void:
+	super(frame, step, player, waves, arena, drum)
+	if not drum.drum.module_ids().has(WAY_BACK) or drum.is_ready():
+		return
+	var since := drum.cooldown_total() - drum.cooldown_left()
+	if since > BACK_FROM and since < BACK_TILL and _nearest_enemy(player, waves) != null:
+		_set_action(&"drum_fire", frame % 2 == 0)
 
 
 func _put_on(drum: DrumController) -> void:
