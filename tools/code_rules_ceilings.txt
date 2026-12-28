@@ -1153,7 +1153,6 @@ gd-warning | game/tests/test_posters53.gd | 3 | game-developer | step 6
 gd-warning | game/tests/test_prop_preload.gd | 2 | game-developer | step 6
 gd-warning | game/tests/test_prop_scale.gd | 3 | game-developer | step 6
 gd-warning | game/tests/test_psych50.gd | 2 | game-developer | step 6
-gd-warning | game/tests/test_psych59.gd | 1 | game-developer | step 6
 gd-warning | game/tests/test_psychosis.gd | 1 | game-developer | step 6
 gd-warning | game/tests/test_psychosis_floor.gd | 2 | game-developer | step 6
 gd-warning | game/tests/test_psychosis_ladder58.gd | 11 | game-developer | step 6
@@ -1837,7 +1836,7 @@ pub-size | game/ui/drum_widget.gd | 45 | game-developer-3 | step 5
 pub-size | game/ui/game_hud.gd | 46 | game-developer-3 | step 5
 pub-size | game/ui/perk_shop_screen.gd | 37 | game-developer-3 | step 5
 pub-surface | game/art/hero_look.gd | 2 | game-developer-3 | step 1
-pub-surface | game/drum/drum_controller.gd | 4 | game-developer | step 2
+pub-surface | game/drum/drum_controller.gd | 3 | game-developer | step 2
 pub-surface | game/drum/trophies.gd | 4 | game-developer | step 2
 pub-surface | game/enemies/brigade.gd | 3 | game-developer | step 1
 pub-surface | game/enemies/brute.gd | 1 | game-developer | step 1

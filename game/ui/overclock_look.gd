@@ -102,11 +102,9 @@ static func style_card(button: Button) -> void:
 		button.add_theme_stylebox_override(state, card_box(button.get_theme_stylebox(state), CARD_BORDER_FOCUS if state == &"hover" else CARD_BORDER))
 
 
-## The line under an overclocked card: its shot's psychosis (a passive one is never overclocked,
-## §8яу.4а); "" while the table has no words.
-static func note() -> String:
-	var text := Strings.of(NOTE_SHOT_KEY)
-	return "" if text == String(NOTE_SHOT_KEY) else text
+## The line under an overclocked card: its shot's psychosis, `price` (a passive one is never overclocked, §8яу.4а).
+static func note(price: float) -> String:
+	return Strings.fill(NOTE_SHOT_KEY, {"price": roundi(price)})
 
 
 ## A Control that draws the overclock's edge round its own box: a dial chamber's

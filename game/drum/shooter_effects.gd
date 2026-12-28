@@ -306,7 +306,7 @@ func _set_bolt(stacks: int) -> void:
 	_bolt_idle = 0.0
 	Tuning.remove_modifiers(SOURCE_BOLT)
 	if stacks > 0:
-		Tuning.add_modifier(SOURCE_BOLT, &"drum/cooldown", Tuning.Op.MUL, pow(tuned(BOLT_CUT), stacks))
+		Tuning.add_modifier(SOURCE_BOLT, DrumController.CARDS_SHARE, Tuning.Op.MUL, pow(tuned(BOLT_CUT), stacks))
 
 
 ## «Конденсатор»: a spare charge fills while the drum is ready, in a fight, not jammed.

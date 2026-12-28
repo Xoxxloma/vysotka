@@ -1,6 +1,6 @@
 ## The fourth style's cards (`psych`, «Любитель хрома»: the first step's «Без тормозов», «Препарат Н-7», step 2's) and
 ## its rung (rules §8яу.17-18); a CardTable. Their strength is the psychosis over the floor; the cards lay knobs
-## PsychEffects reads. «Перепрошивка» and the style's first card with no source of psychosis act as taken.
+## PsychEffects reads. «Перепрошивка» acts as taken.
 extends CardTable
 
 const PSYCH := &"psych"
@@ -78,6 +78,7 @@ const LEVELED: Dictionary[StringName, Array] = {
 }
 ## The share a unit over the floor reads as a whole percent within this.
 const WHOLE := 0.02
+const OVERCLOCK := preload("res://drum/overclock.gd")
 const PSYCH_EFFECTS := preload("res://run/psych_effects.gd")
 
 
@@ -104,6 +105,10 @@ func _numbers(id: StringName, at: Dictionary) -> Dictionary:
 			return _per_units(Upgrades.powered(&"upgrade/numb_per", at) * ladder(), 4).merged({"most": Strings.percent(Upgrades.leveled(&"numb/max", at, &"numb"))})
 		&"on_demand":
 			return {"damage": roundi(Upgrades.powered(&"upgrade/on_demand", at) * ladder()), "every": snappedf(Upgrades.leveled(&"on_demand/every", at, &"on_demand"), 0.1)}
+		OVERLOAD:
+			return {"damage": snappedf(OVERCLOCK.tuned(&"overclock/damage"), 0.01), "area": snappedf(OVERCLOCK.tuned(&"overclock/area"), 0.01),
+				"price": roundi(PsychosisLoop.tuned(&"psychosis/overclock_shot")), "least": roundi(PsychosisLoop.tuned(&"psychosis/overclock_least")),
+				"silent": snappedf(PsychosisLoop.tuned(&"psychosis/breakdown_sec"), 0.1)}
 		&"resonance":
 			return {"times": snappedf(Upgrades.tuned(&"psy/rung"), 0.1)}
 	return {}
@@ -156,43 +161,15 @@ func apply(taken: Dictionary, add: Callable) -> void:
 	Upgrades.lay_leveled(LEVELED, taken, add)
 
 
-## What card `id` taken in `run` does to the drum (the director's take_upgrade and
-## grant_upgrade): «Перепрошивка» its overload() (a level of it overclocks one more chamber);
-## §8яц.4 - the run's first card of the style, with no source of psychosis in the drum (no
-## overclocked augmentation in a chamber), the same: it works at once, never empty at
-## psychosis 0. The chamber overclocked, -1 none.
-static func on_drum(run: RunState, id: StringName, drum: Drum) -> int:
-	if id == OVERLOAD or (first_of_style(run, id) and not has_source(drum)):
-		return overload(drum)
-	return -1
+## What card `id` taken does to `drum` (the director's take_upgrade and grant_upgrade): «Перепрошивка» overclocks its
+## chamber, no other card and no lot does (rules §8яяд.5). The chamber overclocked, -1 none.
+static func on_drum(id: StringName, drum: Drum) -> int:
+	return overload(drum) if id == OVERLOAD else -1
 
 
-## «Перепрошивка» when it would find nothing (§8яяг.12): the chamber came overclocked with its level, or `run` holds a
-## card of the style - the first one has overclocked it (on_drum).
+## «Перепрошивка» comes from tier 2, once: a chamber overclocked already has no use for it (rules §8яяд.5).
 func held_back(run: RunState) -> Array[StringName]:
-	if run.overclocked:
-		return [OVERLOAD]
-	for id: StringName in run.upgrades:
-		if run.upgrades[id] > 0 and Styles.style_of(id) == PSYCH:
-			return [OVERLOAD]
-	return []
-
-
-## True when `id` is a card of the style and the only one `run` holds (taken already,
-## once: not a level up).
-static func first_of_style(run: RunState, id: StringName) -> bool:
-	if run == null or Styles.style_of(id) != PSYCH:
-		return false
-	var held := 0
-	for taken in run.upgrades:
-		held += 1 if Styles.style_of(StringName(taken)) == PSYCH and int(run.upgrades[taken]) > 0 else 0
-	# A level up of it is no first card (Styles.take put it in cards_taken again).
-	return held == 1 and int(run.upgrades.get(id, 0)) > 0 and run.cards_taken.count(id) <= 1
-
-
-## A source of psychosis in `drum`: an overclocked augmentation in a chamber (§8яу.2-3).
-static func has_source(drum: Drum) -> bool:
-	return drum != null and drum.has_overclocked()
+	return [OVERLOAD] if run.overclocked or Tiers.def(run.level).base else []
 
 
 ## «Перепрошивка» (§8яу.18, role 3): the module under the hammer overclocked; if it
@@ -201,9 +178,10 @@ static func has_source(drum: Drum) -> bool:
 ## The chamber it overclocked, -1 none.
 static func overload(drum: Drum) -> int:
 	var chamber := overload_target(drum)
-	if chamber >= 0 and drum.overclock(drum.module_at(chamber)):
-		return chamber
-	return -1
+	if chamber < 0 or not drum.overclock(drum.module_at(chamber)):
+		return -1
+	Events.drum_changed.emit()
+	return chamber
 
 
 ## The chamber overload() would overclock in `drum` now, nothing changed (-1 none) - the
@@ -221,34 +199,22 @@ static func overload_target(drum: Drum) -> int:
 	return -1
 
 
-## True when card `id` offered in `run` overclocks a module as it is taken (on_drum before
-## the take: «Перепрошивка», or the style's first card with no source in `drum`) - the card
-## has to say so.
-static func overclocks_on_take(run: RunState, id: StringName, drum: Drum) -> bool:
-	if id == OVERLOAD:
-		return true
-	if Styles.style_of(id) != PSYCH or run == null or has_source(drum):
-		return false
-	for taken in run.upgrades:
-		if Styles.style_of(StringName(taken)) == PSYCH and int(run.upgrades[taken]) > 0:
-			return false
-	return true
-
-
-## `card` (CardChoiceScreen's) with its note of the overclock it makes as it is taken
-## (CARD_NOTE_OVERCLOCK with the module's name; «Перепрошивка» with none to overclock
-## CARD_NOTE_OVERCLOCK_NONE), "note_overclock" true; the card as it was otherwise.
-static func noted(card: Dictionary, run: RunState, drum: Drum) -> Dictionary:
+## `card` (CardChoiceScreen's) with its note of the overclock: «Перепрошивка»'s names the chamber (CARD_NOTE_OVERCLOCK,
+## with none to overclock CARD_NOTE_OVERCLOCK_NONE), another card of the style says it waits for one while `drum` has
+## none - nothing else brings psychosis (CARD_NOTE_OVERCLOCK_WAITS). "note_overclock" true; the card as it was otherwise.
+static func noted(card: Dictionary, drum: Drum) -> Dictionary:
 	var id := StringName(card.get("id", &""))
-	if drum == null or not overclocks_on_take(run, id, drum):
-		return card
-	var chamber := overload_target(drum)
-	if chamber < 0 and id != OVERLOAD:
+	if drum == null or Styles.style_of(id) != PSYCH or (id != OVERLOAD and drum.has_overclocked()):
 		return card
 	var out := card.duplicate()
-	out["note"] = Strings.of(&"CARD_NOTE_OVERCLOCK") % _title(drum.module_at(chamber)) if chamber >= 0 else Strings.of(&"CARD_NOTE_OVERCLOCK_NONE")
+	out["note"] = _overload_note(drum) if id == OVERLOAD else Strings.of(&"CARD_NOTE_OVERCLOCK_WAITS")
 	out["note_overclock"] = true
 	return out
+
+
+static func _overload_note(drum: Drum) -> String:
+	var chamber := overload_target(drum)
+	return Strings.of(&"CARD_NOTE_OVERCLOCK") % _title(drum.module_at(chamber)) if chamber >= 0 else Strings.of(&"CARD_NOTE_OVERCLOCK_NONE")
 
 
 ## A module's name on the screen (its id with no def).

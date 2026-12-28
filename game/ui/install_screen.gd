@@ -239,7 +239,7 @@ static func traits_text(def: ModuleDef) -> String:
 	# Rules §8яа.8а with §8яу.7: with the floor no base and a plain shot no psychosis -
 	# only one overclocked always («Синтез») says its own.
 	if ModuleDb.always_overclocked(def.id):
-		parts.append(Strings.of(SHOT_PSY_TEXT) % roundi(PsychosisLoop.tuned(&"psychosis/overclock_shot")))
+		parts.append(Strings.of(SHOT_PSY_TEXT) % roundi(DrumController.overclock_price()))
 	return "  ·  ".join(parts)
 
 

@@ -15,8 +15,10 @@ const TUNING: Dictionary[StringName, float] = {
 	&"psychosis/phantoms_40_max": 2.0,
 	&"psychosis/breakdown_sec": 5.0,
 	## Rules §8яу.4, §8яу.7: an overclocked chamber's shot (a passive one's misfire too)
-	## adds this; a plain one's nothing.
+	## adds this; a plain one's nothing. The cards that speed the recharge bring it down to `overclock_least`
+	## (DrumController.overclock_price).
 	&"psychosis/overclock_shot": 10.0,
+	&"psychosis/overclock_least": 4.0,
 	## §8яу.8: the breakdown's and the ampoule's rise of the floor never over this.
 	&"psychosis/floor_max": 60.0,
 	## §8яу.9: 1 - the drum silent in a breakdown, neither charged nor fired
@@ -317,7 +319,7 @@ func burst(level: int) -> void:
 ## §8яа.3: a phantom killed - `psychosis/phantom_kill` off, not under the floor.
 func _on_enemy_died(enemy: Actor, _hit: HitInfo) -> void:
 	if Phantom.is_phantom(enemy) and is_instance_valid(_controller) and _controller.floor_on():
-		_controller.relieve_psychosis(tune(&"psychosis/phantom_kill"))
+		_controller.relieve(tune(&"psychosis/phantom_kill"))
 
 
 ## Rules §8яб.3: a discharge's tear of the screen (ModuleEffects.discharge_screen),

@@ -475,13 +475,12 @@ static func _overclocked(button: Button, column: VBoxContainer) -> void:
 	var frame := button.find_child("Frame", true, false) as CardFrame
 	if frame != null:
 		frame.overclocked = true
-	var text := OVERCLOCK.note()
+	var text := OVERCLOCK.note(DrumController.overclock_price())
 	var tag := UiStyle.label(typeset(text), UiStyle.FONT_SMALL, OVERCLOCK.NOTE_COLOR)
 	tag.name = "Overclock"
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tag.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tag.custom_minimum_size.x = CARD_SIZE.x - CARD_MARGIN * 2.0
-	tag.visible = not text.is_empty()
 	column.add_child(tag)
 
 

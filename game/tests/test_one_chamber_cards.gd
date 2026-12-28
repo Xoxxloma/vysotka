@@ -30,14 +30,21 @@ func _taken(ids: Array[StringName]) -> RunState:
 
 
 func test_no_reflash_of_a_chamber_already_reflashed() -> bool:
-	check(_draws(_taken([]), &"overload") > 0, "control: a run with no card of Псих draws it")
+	check(_draws(_taken([]), &"overload") > 0, "control: a plain chamber's run draws it")
+	check(_draws(_taken([&"nobrakes"]), &"overload") > 0, "§8яяд.5 with a card of Псих taken too: that one overclocks nothing")
 	var run := _taken([&"nobrakes"])
-	var drum := Drum.new()
-	drum.install(0, &"wave")
-	check(Upgrades.PSYCH_CARDS.on_drum(run, &"nobrakes", drum) == 0, "control: the first card of Псих overclocks the chamber")
-	check_eq(Upgrades.PSYCH_CARDS.overload(drum), -1, "control: «Перепрошивка» would find nothing now")
-	check_eq(_draws(run, &"overload"), 0, "so it does not come")
-	check_eq(_draws(_taken([&"overload"]), &"overload"), 0, "nor its next level")
+	run.overclocked = true
+	check_eq(_draws(run, &"overload"), 0, "overclocked already: it does not come")
+	return true
+
+
+## Rules §8яяд.5: from the second tier.
+func test_no_reflash_on_the_first_tier() -> bool:
+	var run := _taken([])
+	run.level = 1
+	check_eq(_draws(run, &"overload"), 0, "not on tier 1")
+	run.level = 3
+	check(_draws(run, &"overload") > 0, "on tier 3")
 	return true
 
 

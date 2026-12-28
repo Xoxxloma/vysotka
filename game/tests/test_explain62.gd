@@ -104,7 +104,7 @@ func test_the_card_says_it_overclocks_before_it_is_taken() -> bool:
 	await frames(2)
 	var says := Strings.of(&"CARD_NOTE_OVERCLOCK") % _name(drum, due)
 	check_eq(_note(overlay, 0), says, "«Перепрошивка»: «сразу перепрошьёт «…»» the one under the hammer")
-	check_eq(_note(overlay, 1), says, "§8яц.4 the style's first card with no source: the same")
+	check_eq(_note(overlay, 1), Strings.of(&"CARD_NOTE_OVERCLOCK_WAITS"), "§8яяд.5 another card of the style: it waits for an overclocked chamber")
 	check_eq(_note(overlay, 2), "", "a card of another style: no note")
 	check(_overclocked(drum).is_empty(), "saying overclocks nothing")
 	var note := (overlay.screen(&"cards") as CardChoiceScreen).card_button(0).find_child("Note", true, false) as Label
@@ -113,22 +113,16 @@ func test_the_card_says_it_overclocks_before_it_is_taken() -> bool:
 	# Taken: the module named overclocked, its caption after the card's.
 	_listen()
 	_director.state = RunDirector.State.CHOOSE
-	_director.services.rewards.offer_upgrades([&"n7"] as Array[StringName])
-	check(_director.services.rewards.take_upgrade(&"n7"), "control: «Препарат Н-7» taken")
+	_director.services.rewards.offer_upgrades([&"overload"] as Array[StringName])
+	check(_director.services.rewards.take_upgrade(&"overload"), "control: «Перепрошивка» taken")
 	check_eq(_overclocked(drum), [due] as Array[int], "the one the card named")
 	await seconds(Events.CAPTION_SEC + 0.2)
 	check(_captions.has(Strings.of(&"RUN_CAPTION_OVERCLOCKED") % _name(drum, due)), "«ПЕРЕПРОШИТ: «…»» after: %s" % [_captions])
-	check(_captions.find(Strings.of(RunDirector.Services.RewardsPart.CAPTION_UPGRADE) % Upgrades.title_of(&"n7")) < _captions.size() - 1, "after the card's own caption: %s" % [_captions])
-	# A source now: the style's next card says nothing; «Перепрошивка» names the next plain one.
-	var next := Upgrades.PSYCH_CARDS.overload_target(drum)
-	var card := Upgrades.PSYCH_CARDS.noted(Upgrades.card(_director.run, &"nobrakes"), _director.run, drum)
+	check(_captions.find(Strings.of(RunDirector.Services.RewardsPart.CAPTION_UPGRADE) % Upgrades.title_of(&"overload")) < _captions.size() - 1, "after the card's own caption: %s" % [_captions])
+	# Overclocked now: the style's next card says nothing, «Перепрошивка» finds none.
+	var card := Upgrades.PSYCH_CARDS.noted(Upgrades.card(_director.run, &"nobrakes"), drum)
 	check(not card.has("note"), "a source in the drum: the style's card says nothing")
-	card = Upgrades.PSYCH_CARDS.noted(Upgrades.card(_director.run, &"overload"), _director.run, drum)
-	check_eq(str(card.get("note", "")), Strings.of(&"CARD_NOTE_OVERCLOCK") % _name(drum, next) if next >= 0 else Strings.of(&"CARD_NOTE_OVERCLOCK_NONE"), "«Перепрошивка»: the next plain one")
-	for chamber in drum.chamber_count():
-		if drum.module_at(chamber) != ModuleDb.NONE:
-			drum.overclock(drum.module_at(chamber))
-	card = Upgrades.PSYCH_CARDS.noted(Upgrades.card(_director.run, &"overload"), _director.run, drum)
+	card = Upgrades.PSYCH_CARDS.noted(Upgrades.card(_director.run, &"overload"), drum)
 	check_eq(str(card.get("note", "")), Strings.of(&"CARD_NOTE_OVERCLOCK_NONE"), "none plain: «перепрошивать нечего»")
 	return true
 

@@ -16,7 +16,7 @@ const QaColors := preload("res://tests/qa/qa_colors.gd")
 const SOURCE := &"test_ui_wired50"
 ## The words the screens show, laid in for the test so it does not wait on the table.
 const WORDS := {
-	&"OVERCLOCK_TAG_SHOT": "перепрошит: +10 психоза за выстрел",
+	&"OVERCLOCK_TAG_SHOT": "перепрошит: +{price} психоза за выстрел",
 	&"LEVEL_NEW": "новая",
 	&"LEVEL_UP": "ур. {from} → {to}",
 	&"LEVEL_LOCKED": "ур. %d откроется позже",
@@ -117,7 +117,7 @@ func test_an_overclocked_card_is_static_and_says_its_price() -> bool:
 	check(passive.find_child("Overclock", true, false) == null, "§8яу.4а a passive card: no price")
 	var passive_frame := passive.find_child("Frame", true, false) as CardFrame
 	check(passive_frame != null and not passive_frame.overclocked, "§8яу.4а a passive card: no ring")
-	for row: Array in [[&"chain", WORDS[&"OVERCLOCK_TAG_SHOT"]]]:
+	for row: Array in [[&"chain", "перепрошит: +10 психоза за выстрел"]]:
 		var hot := add_node(CardChoiceScreen.card_view(_augment(row[0], true), 0)) as Button
 		var rim := hot.get_theme_stylebox(&"normal") as StyleBoxFlat
 		check(rim != null and rim.border_color == preload("res://art/static_look.gd").KEY and rim.border_width_left >= 2, "%s: the card rimmed with static" % row[0])

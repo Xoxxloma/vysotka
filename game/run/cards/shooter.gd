@@ -145,7 +145,7 @@ func _numbers(id: StringName, at: Dictionary) -> Dictionary:
 ## recharges multiply).
 func apply(taken: Dictionary, add: Callable) -> void:
 	if holds(taken, &"tsiatim"):
-		add.call(Upgrades.DRUM_KEY, Tuning.Op.MUL, Upgrades.drum_factor(Upgrades.level_in(taken, &"tsiatim")))
+		add.call(DrumController.CARDS_SHARE, Tuning.Op.MUL, Upgrades.drum_factor(Upgrades.level_in(taken, &"tsiatim")))
 	if holds(taken, &"caliber"):
 		add.call(ShooterEffects.DAMAGE_KEY, Tuning.Op.ADD, Upgrades.powered(&"upgrade/caliber", taken))
 	if holds(taken, &"long_range"):
@@ -158,4 +158,4 @@ func apply(taken: Dictionary, add: Callable) -> void:
 	if holds(taken, &"clip"):
 		add.call(&"clip/spare", Tuning.Op.SET, float(roundi(Upgrades.leveled(&"clip/charges", taken, &"clip"))))
 	if holds(taken, &"belt"):
-		add.call(&"drum/cooldown", Tuning.Op.MUL, maxf(Upgrades.tuned(&"belt/reload"), 0.0))
+		add.call(DrumController.CARDS_SHARE, Tuning.Op.MUL, maxf(Upgrades.tuned(&"belt/reload"), 0.0))

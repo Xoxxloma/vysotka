@@ -26,7 +26,7 @@ const MAIN_KEYS: Array = [
 	["Барабан", [
 		[&"drum/cooldown", "перезарядка"],
 		[&"drum/arm_scale", "барабан на руке: размер"], [&"drum/arm_glow", "барабан на руке: свет камор"],
-		[&"psychosis/overclock_shot", "разгон: психоз за выстрел"], [&"psychosis/floor_max", "потолок кобальта"], [&"psychosis/break_silent", "в срыве барабан молчит"], [&"overclock/damage", "разгон: урон"],
+		[&"psychosis/overclock_shot", "разгон: психоз за выстрел"], [&"psychosis/overclock_least", "разгон: не меньше"], [&"psychosis/floor_max", "потолок кобальта"], [&"psychosis/break_silent", "в срыве барабан молчит"], [&"overclock/damage", "разгон: урон"],
 		[&"overclock/area", "разгон: площадь"],
 	]],
 	["Телеграфы", [

@@ -278,7 +278,7 @@ func _knob_of(id: StringName) -> StringName:
 		&"hydraulics":
 			return &"player/knockback_scale"
 		&"tsiatim":
-			return &"drum/cooldown"
+			return DrumController.CARDS_SHARE
 		&"damper":
 			return &"player/damage_taken_scale"
 		&"n7":
@@ -294,14 +294,14 @@ func test_each_upgrade_changes_its_knob_as_the_table_says() -> bool:
 	_set_base(&"drum/cooldown", 6.0)
 	var keys: Array[StringName] = [
 		&"player/max_hp", &"fists/damage_scale", &"fists/range", &"player/dash_charges", &"fists/interval",
-		&"fists/finisher_recovery", &"player/speed", &"player/dash_speed", PlayerDamage.KNOCKBACK_KEY, &"drum/cooldown",
+		&"fists/finisher_recovery", &"player/speed", &"player/dash_speed", PlayerDamage.KNOCKBACK_KEY, DrumController.CARDS_SHARE,
 		&"player/damage_taken_scale", &"psychosis/gain_scale", PlayerDamage.SCALE_KEY, &"psy/held_per", &"psy/fists_per",
 	]
 	var defaults: Dictionary[StringName, float] = {
 		&"fists/damage_scale": 1.0, &"fists/range": 2.2, &"fists/interval": 0.28, &"fists/finisher_recovery": 0.45,
 		&"player/speed": 7.0, &"player/dash_speed": 17.5, &"player/max_hp": 100.0, &"player/dash_charges": 1.0,
 		&"player/damage_taken_scale": 1.0, &"psychosis/gain_scale": 1.0, PlayerDamage.KNOCKBACK_KEY: 1.0,
-		PlayerDamage.SCALE_KEY: 1.0, &"drum/cooldown": 6.0, &"psy/held_per": 0.0, &"psy/fists_per": 0.0,
+		PlayerDamage.SCALE_KEY: 1.0, DrumController.CARDS_SHARE: 1.0, &"psy/held_per": 0.0, &"psy/fists_per": 0.0,
 	}
 	var before: Dictionary = {}
 	for key in keys:
@@ -322,7 +322,7 @@ func test_each_upgrade_changes_its_knob_as_the_table_says() -> bool:
 	expect.call(&"tupolin", 1, &"player/dash_speed", before[&"player/dash_speed"] * (1.0 + 0.5 / 1.5))
 	expect.call(&"hydraulics", 1, PlayerDamage.KNOCKBACK_KEY, 1.2)
 	expect.call(&"hydraulics", 3, PlayerDamage.KNOCKBACK_KEY, 1.4)
-	expect.call(&"tsiatim", 1, &"drum/cooldown", 6.0 * 0.867)
+	expect.call(&"tsiatim", 1, DrumController.CARDS_SHARE, 0.867)
 	expect.call(&"damper", 2, &"player/damage_taken_scale", before[&"player/damage_taken_scale"] * (1.0 - 0.35 / 1.5))
 	# §8яу.18: the fourth style's two - rates a unit of psychosis over the floor.
 	expect.call(&"n7", 1, &"psy/held_per", 0.02 / 1.5)
@@ -370,7 +370,7 @@ func test_the_limits_and_the_caps_of_a_choice() -> bool:
 	_set_base(&"drum/cooldown", 5.0)
 	check(Upgrades.candidates({&"tsiatim": 1}).has(&"tsiatim"), "5 s × 0.867 = 4.33: a level more")
 	Upgrades.apply({&"tsiatim": 3})
-	check_near(Tuning.f(&"drum/cooldown", 5.0), 4.0, "§8б.15 5 × 0.76 = 3.8 - held at 4")
+	check_near(5.0 * Tuning.f(DrumController.CARDS_SHARE, 1.0), 4.0, "§8б.15 5 × 0.76 = 3.8 - held at 4")
 	Upgrades.clear()
 	_set_base(&"drum/cooldown", 4.6)
 	check(not Upgrades.candidates({&"tsiatim": 1}).has(&"tsiatim"), "4.6 × 0.867 = 3.99: at the cap, not offered")

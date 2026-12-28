@@ -288,8 +288,8 @@ func take_upgrade(id: StringName) -> bool:
 	# On player/max_hp: the hero follows it and heals by the gain (the serum's +25).
 	Upgrades.apply(port.live.run.upgrades)
 	# §8яд: the serum's gain is to player/max_hp alone.
-	# §8яу.18: «Перепрошивка» overclocks the module under the hammer as it is taken; §8яц.4 the first psych card with no source too.
-	var overclocked := Upgrades.PSYCH_CARDS.on_drum(port.live.run, id, port.drum().drum) if is_instance_valid(port.drum()) else -1
+	# §8яу.18: «Перепрошивка» overclocks the module under the hammer as it is taken.
+	var overclocked := Upgrades.PSYCH_CARDS.on_drum(id, port.drum().drum) if is_instance_valid(port.drum()) else -1
 	if port.teacher() != null:
 		port.teacher().on_upgrade_taken(id)
 	_upgrade_offer.clear()

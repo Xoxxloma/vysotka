@@ -30,6 +30,9 @@ const TUNING: Dictionary[StringName, float] = {
 	## Rules §8ян.7: `drum/cooldown` × this as each recharge begins - the shot, Q, a jammed misfire;
 	## outside the cap of §8б.15, as the fists' charge. Never under COOLDOWN_SCALE_LEAST.
 	&"drum/cooldown_scale": 0.75,
+	## What the cards leave of the recharge, multiplied («Циатим-46», «Лента», «Барабанная дробь»): apart from what the
+	## house and the shop do to `drum/cooldown`, an overclocked shot's price goes by it (overclock_price).
+	CARDS_SHARE: 1.0,
 	&"drum/enabled": 1.0,
 	## Rules §8яб.7а: after a setup chamber (SETUP_MODULES) the recharge its shot starts is this share of
 	## the cooldown.
@@ -50,6 +53,7 @@ const TUNING: Dictionary[StringName, float] = {
 const LOOP_SHOT := &"shot"
 const LOOP_MISFIRE := &"misfire"
 const LOOP_EMPTY := &"empty"
+const CARDS_SHARE := &"drum/cards_share"
 ## Rules §8яб.7а: the setups - they lay a thing for the next shot to use.
 const SETUP_MODULES: Array[StringName] = [&"stun", &"arson"]
 ## `drum/cooldown_scale` is never under this.
@@ -422,14 +426,14 @@ func _is_blocked() -> bool:
 
 
 ## A shot of the drum went off (`result` Drum's, its `via` set): §8яу.4 - an overclocked chamber's shot
-## +`psychosis/overclock_shot` (§8яу.4а: a misfire never - a passive one is never overclocked); then
+## +overclock_price() (§8яу.4а: a misfire never - a passive one is never overclocked); then
 ## said and done - Events.drum_fired, the caption, module_cast for a module (casting_overclocked set
 ## through it).
 func _resolve_shot(result: ShotResult) -> void:
 	var overclocked := result.overclocked
 	var outcome := result.outcome
 	if overclocked and outcome == Drum.OUT_MODULE:
-		add_psychosis(PsychosisLoop.tuned(&"psychosis/overclock_shot"))
+		add_psychosis(overclock_price())
 	if outcome == Drum.OUT_MODULE:
 		result.same_again = result.module == _last_shot
 		_last_shot = result.module
@@ -442,6 +446,13 @@ func _resolve_shot(result: ShotResult) -> void:
 		casting_overclocked = overclocked
 		module_cast.emit(result.module)
 		casting_overclocked = false
+
+
+## The psychosis an overclocked shot adds now (rules §8яяд.5): `psychosis/overclock_shot` × the recharge now by the same
+## chamber's with no card, `psychosis/overclock_least` at the least. Every chamber begins with the whole of it.
+static func overclock_price() -> float:
+	var whole := PsychosisLoop.tuned(&"psychosis/overclock_shot")
+	return clampf(whole * _cards_share(), minf(PsychosisLoop.tuned(&"psychosis/overclock_least"), whole), whole)
 
 
 ## Q: the wheel's (_wheel_q). §8в.6: no R.
@@ -545,8 +556,8 @@ func cut_cooldown(seconds: float) -> float:
 	return cut
 
 
-## Takes `amount` of accumulated psychosis off (a reward of the tier, rules
-## §8а.9). What was really taken.
+## Takes `amount` of psychosis off, not under the floor (a reward of the tier, §8а.9; a phantom killed, §8яа.3).
+## What was really taken.
 func relieve(amount: float) -> float:
 	if not _psychosis_on():
 		return 0.0
@@ -626,15 +637,6 @@ func floor_on() -> bool:
 ## §8яа.1: the floor now (0 out of floor_on()).
 func psychosis_floor() -> float:
 	return psychosis.floor_level if floor_on() else 0.0
-
-
-## §8яа.3: psychosis down by `amount`, not under the floor (a phantom killed).
-func relieve_psychosis(amount: float) -> float:
-	if not _psychosis_on():
-		return 0.0
-	var taken := psychosis.relieve(amount)
-	_refresh_psychosis()
-	return taken
 
 
 ## §8яа: the floor raised to `value` (never down; never over `psychosis/floor_max`,
@@ -833,8 +835,12 @@ func _on_tuning_changed(key: StringName, _value: float) -> void:
 func _tune(key: StringName) -> float:
 	var value := Tuning.f(key, TUNING[key])
 	if key == &"drum/cooldown":
-		value *= maxf(Tuning.f(&"drum/cooldown_scale", TUNING[&"drum/cooldown_scale"]), COOLDOWN_SCALE_LEAST)
+		value *= maxf(Tuning.f(&"drum/cooldown_scale", TUNING[&"drum/cooldown_scale"]), COOLDOWN_SCALE_LEAST) * _cards_share()
 	return value
+
+
+static func _cards_share() -> float:
+	return maxf(Tuning.f(CARDS_SHARE, TUNING[CARDS_SHARE]), 0.0)
 
 
 func _drum_tune(key: StringName) -> float:

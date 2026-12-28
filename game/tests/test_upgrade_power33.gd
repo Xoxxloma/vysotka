@@ -59,7 +59,7 @@ func _rows() -> Array[Array]:
 		[&"windup", &"fists/finisher_recovery", Fists.TUNING[&"fists/finisher_recovery"], "mul", 1.0 - 0.55, 1.0 - 0.55 / 1.5],
 		[&"hydraulics", PlayerDamage.KNOCKBACK_KEY, PlayerDamage.KNOCKBACK_DEFAULT, "mul", 1.3, 1.2],
 		# −20 % in the game.
-		[&"tsiatim", &"drum/cooldown", DrumController.TUNING[&"drum/cooldown"], "mul", 1.0 - 0.133 * 1.5, 0.867],
+		[&"tsiatim", DrumController.CARDS_SHARE, 1.0, "mul", 1.0 - 0.133 * 1.5, 0.867],
 		[&"damper", &"player/damage_taken_scale", Player.TUNING_DEFAULTS[&"player/damage_taken_scale"], "mul", 0.775, 0.85],
 		# §8яу.18: the fourth style's two - their rates a unit over the floor (PsychEffects).
 		[&"n7", &"psy/held_per", PSYCH_EFFECTS.TUNING[&"psy/held_per"], "add", 0.02, 0.02 / 1.5],
@@ -106,7 +106,7 @@ func test_the_cards_say_the_powered_numbers() -> bool:
 		&"recuperator": "Каждый попавший взмах кулака снимает с перезарядки барабана ещё 0,3 с.",
 		&"damper": "Входящий урон −23%.",
 		&"nanorem": "Ниже 30% здоровья лечит 1,5 в секунду, до 30 за комнату. После удара — пауза 3 с.",
-		&"n7": "Чем выше психоз, тем сильнее удар по оглушённому и замедленному: +2% за единицу над кобальтом, до +60%.",
+		&"n7": "Чем выше психоз, тем сильнее удар по ослабленному: +2% за единицу над кобальтом, до +60%. Ослаблен тот, кто оглушён, замедлен, горит или ранен.",
 		&"nobrakes": "Чем выше психоз, тем сильнее кулак: +3% за каждые 4 над кобальтом.",
 		# No gain of theirs under the power (their numbers §8яо.4-5's).
 		&"chronotrail": "Рывок оставляет след на 3 с: враги в нём получают 10 урона в секунду.",
@@ -155,7 +155,7 @@ func test_the_caps_grow_with_the_power() -> bool:
 	check_near(Upgrades.drum_factor(2), second, "task 67 «Циатим» ур. 2: ×0.72 (4.32 s of 6)")
 	check(Upgrades.candidates({&"tsiatim": 1}).has(&"tsiatim"), "33.8 and offered a level up")
 	Upgrades.apply({&"tsiatim": 2})
-	check_near(Tuning.f(&"drum/cooldown", COOLDOWN), COOLDOWN * second, "§8ян.7 on the knob: 4.32 s")
+	check_near(Tuning.f(DrumController.CARDS_SHARE, 1.0), second, "§8ян.7 on the knob: 4.32 s of 6")
 	Upgrades.clear()
 	# drum/cooldown_scale on top, outside the cap (as the fists' charge): the same.
 	Tuning.set_value(SCALE, 0.75)

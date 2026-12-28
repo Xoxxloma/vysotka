@@ -105,12 +105,12 @@ func stage_host() -> Host:
 	return _host if is_instance_valid(_host) else null
 
 
-## §8яе.3 «со сборкой игрока»: the hero's drum now as a copy's, charged as his loop (drum/cooldown,
-## drum/charge_per_hit); an empty one with no drum.
+## §8яе.3 «со сборкой игрока»: the hero's drum now as a copy's, charged as his loop (drum/cooldown by
+## his cards, drum/charge_per_hit); an empty one with no drum.
 func _host_copy_drum() -> CopyDrum:
 	var controller := get_tree().get_first_node_in_group(Groups.DRUM_CONTROLLER) as DrumController if is_inside_tree() else null
 	return CopyDrum.of(controller.drum if controller != null else null,
-		Tuning.f(&"drum/cooldown", DrumController.TUNING[&"drum/cooldown"]),
+		Tuning.f(&"drum/cooldown", DrumController.TUNING[&"drum/cooldown"]) * Tuning.f(DrumController.CARDS_SHARE, DrumController.TUNING[DrumController.CARDS_SHARE]),
 		Tuning.f(&"drum/charge_per_hit", DrumController.TUNING[&"drum/charge_per_hit"]))
 
 

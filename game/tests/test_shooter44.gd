@@ -91,6 +91,11 @@ func _loop_stage(ids: Array[StringName] = []) -> void:
 		_controller.install(index + 1, ids[index])
 
 
+## The recharge of the drum's own knobs and the cards' (DrumController._tune without the loop's scale), s.
+func _recharge() -> float:
+	return Tuning.f(&"drum/cooldown", 10.0) * Tuning.f(DrumController.CARDS_SHARE, 1.0)
+
+
 func _dummy(at: Vector3, hp: float = TOUGH) -> Dummy:
 	var dummy := DUMMY_SCENE.instantiate() as Dummy
 	dummy.respawn = false
@@ -186,17 +191,17 @@ func _grown(id: StringName, key: StringName) -> float:
 func test_bolt_speeds_the_recharge() -> bool:
 	_stage()
 	_cards({&"bolt": 1})
-	var base := Tuning.f(&"drum/cooldown", 10.0)
+	var base := _recharge()
 	for shots in [1, 2, 3, 4]:
 		_shot()
-		check_near(Tuning.f(&"drum/cooldown", 10.0), base * pow(0.95, mini(shots, 3)), "§8яс.11 %d shots: ×0.95^%d" % [shots, mini(shots, 3)])
+		check_near(_recharge(), base * pow(0.95, mini(shots, 3)), "§8яс.11 %d shots: ×0.95^%d" % [shots, mini(shots, 3)])
 	_shot(Drum.OUT_GLITCH)
 	check_eq(_shooter.bolt_stacks(), 3, "the cursed one a shot too: held at 3")
 	_shooter.advance(7.9)
 	check_eq(_shooter.bolt_stacks(), 3, "7.9 s with none: held")
 	_shooter.advance(0.2)
 	check_eq(_shooter.bolt_stacks(), 0, "8 s with none: reset")
-	check_near(Tuning.f(&"drum/cooldown", 10.0), base, "the recharge as before")
+	check_near(_recharge(), base, "the recharge as before")
 	_run.upgrades.clear()
 	Upgrades.clear()
 	_shooter.advance(1.0)
@@ -300,15 +305,15 @@ func test_clip_mark_on_the_widget() -> bool:
 ## no «?» (§8яяг.15) - a second one, and the drum is a roulette.
 func test_belt_the_recharge() -> bool:
 	_loop_stage([&"nozzle"])
-	var cooldown := Tuning.f(&"drum/cooldown", 10.0)
+	var cooldown := _recharge()
 	_cards({&"belt": 1})
 	_shooter.advance(0.3)
 	check(not _controller.is_drawn() and _controller.hammer_visible(), "§8яяг.15 one chamber fires: it is known")
 	check_eq(ChamberMark.next_of(_controller).get("module"), AugmentDraw.chamber_of(_controller.drum), "§8яяг.15 over him the chamber itself")
-	check_near(Tuning.f(&"drum/cooldown", 10.0), cooldown * 0.8, "§8яяг.12 the recharge ×0.8")
+	check_near(_recharge(), cooldown * 0.8, "§8яяг.12 the recharge ×0.8")
 	check(not StyleCards.has_knob(&"belt/psychosis"), "§8яу.15 its psychosis ×0.4 gone")
 	Tuning.add_modifier(SOURCE, &"drum/cooldown", Tuning.Op.MUL, ROULETTE.own_tuned(&"decree/roulette_reload"))
-	check_near(Tuning.f(&"drum/cooldown", 10.0), cooldown * 0.8 * 0.5, "the lead: with «Рулетка» the recharges multiply")
+	check_near(_recharge(), cooldown * 0.8 * 0.5, "the lead: with «Рулетка» the recharges multiply")
 	_controller.draw = Callable()
 	_shooter.advance(0.3)
 	_controller.drum.install(_controller.drum.chamber_count() - 1, &"chain")
@@ -385,12 +390,12 @@ func test_the_cards_as_the_catalog() -> bool:
 ## no sooner than 0.9 s; his own defence («Периметр», two «Демпфер») no less than −66 %.
 func test_the_most_of_the_style() -> bool:
 	_stage()
-	var base := Tuning.f(&"drum/cooldown", 10.0)
+	var base := _recharge()
 	var plain := Tuning.f(&"player/damage_taken_scale", 1.0)
 	_cards({&"tsiatim": 2, &"belt": 1, &"bolt": 1, &"cover": 1, &"damper": 2})
 	for index in 3:
 		_shot()
-	var loop := 3.6 * Tuning.f(&"drum/cooldown", 10.0) / base
+	var loop := 3.6 * _recharge() / base
 	check(loop >= 0.9, "§8яс.15 the loop's 3.6 s at the most: %.2f s" % loop)
 	_dummy(Vector3(0.0, 0.0, -9.0))
 	_shooter.advance(0.3)

@@ -83,7 +83,9 @@ func test_the_marks_are_the_catalog_s() -> bool:
 ## perks.
 func _titles() -> Dictionary:
 	var out := {}
-	for id: StringName in Upgrades.pool():
+	# The cards off the draw keep their place in the catalog (rules §8яяд.2).
+	var off := StyleCards.all_ids().filter(func(id: StringName) -> bool: return StyleCards.row(id).get("shelved", false) and StyleCards.pair(id).is_empty())
+	for id: StringName in Upgrades.pool() + off:
 		out[String(Upgrades.title_of(id))] = id
 	for id: StringName in ModuleDb.augment_actives() + ModuleDb.passive_ids():
 		out[String(ModuleDb.get_def(id).title)] = id

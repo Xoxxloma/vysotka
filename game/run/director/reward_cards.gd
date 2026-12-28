@@ -27,13 +27,13 @@ const START_HEIGHT := 420.0
 const GUARD_KEY := "HOUSE_GUARD_CARD_%s"
 
 
-## §8б.13: the choice of upgrades `ids` of `run` (`drum` for a psych card's «сразу перепрошьёт», null none);
+## §8б.13: the choice of upgrades `ids` of `run` (`drum` for a psych card's note, null none);
 ## «Перебросить (N)» under them while the run has `rerolls` left (§8л).
 static func upgrades(run: RunState, drum: Drum, ids: Array[StringName], rerolls: int) -> CARD_OFFER:
 	var shown: Array[Dictionary] = []
 	for id: StringName in ids:
 		# Rules §8яс.2: its style and the path to it, «Стрелок 2/3» (upgrade/styles 1).
-		shown.append(Upgrades.PSYCH_CARDS.noted(Styles.marked(Upgrades.card(run, id), run), run, drum))
+		shown.append(Upgrades.PSYCH_CARDS.noted(Styles.marked(Upgrades.card(run, id), run), drum))
 	if rerolls > 0:
 		return CARD_OFFER.new(Strings.of(UPGRADE_TITLE), shown, CARD_OFFER.REROLL, Strings.of(REROLL_TEXT) % rerolls)
 	return CARD_OFFER.new(Strings.of(UPGRADE_TITLE), shown)
