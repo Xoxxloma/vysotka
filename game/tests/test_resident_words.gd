@@ -71,10 +71,10 @@ func test_the_other_offer_has_its_own_words() -> bool:
 	NeighbourTalks.set_heard(&"chip_keeper")
 	# §8яяг.2: she never takes the run's chamber - a passive by it to give away, every module at its ceiling.
 	var drum := _drum()
-	check(drum.install(1, AugmentDraw.commons()[0]) == ModuleDb.NONE, "control: a passive in the drum")
+	check(drum.install(1, AugmentDraw.fresh(drum.drum)[0]) == ModuleDb.NONE, "control: a passive in the drum")
 	for id in drum.drum.module_ids():
 		while LEVELS.can_raise(drum.drum, id):
-			drum.drum.raise_level(id, LEVELS.cap(id))
+			drum.drum.raise_level(id, drum.drum.level_cap)
 	var one := ResidentEvents.def(&"chip_keeper")
 	var own: Array[String] = [Strings.of(one.key("LINE_2_NEW")), Strings.of(one.key("AFTER_1_NEW"))]
 	check(own[0] != Strings.of(one.key("LINE_2")) and own[1] != Strings.of(one.key("AFTER_1")), "control: words of its own")

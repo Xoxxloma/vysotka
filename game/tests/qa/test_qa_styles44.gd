@@ -298,28 +298,3 @@ func test_a_choice_of_upgrades_holds_the_leading_style_on_a_place_of_its_own() -
 	await finish()
 	_cleanup()
 	return true
-
-
-## 5: a choice of augmentations holds one of the leading style while one fits the drum, on a place of its own.
-func test_a_choice_of_augments_holds_the_leading_style_on_a_place_of_its_own() -> bool:
-	await _start(44505)
-	for style: StringName in STYLES:
-		# §8яяг.6: the commons left are of the agile alone, the others' are cards of the hero (§8яяд.1) or off the choices.
-		if not AugmentDraw.commons().any(func(id: StringName) -> bool: return Styles.style_of(id) == style):
-			check(style != &"agile", "§8яяг.6 a style with no common passive to bring")
-			continue
-		var places := {}
-		for n in DRAWS:
-			var rng := RandomNumberGenerator.new()
-			rng.seed = 44505 + n
-			var ids := AugmentDraw.offer(drum.drum, rng, 3, style)
-			var at := -1
-			for i in ids.size():
-				if at < 0 and Styles.style_of(ids[i]) == style:
-					at = i
-			check(at >= 0, "§8яс.5 a choice of augmentations holds one of the leading %s: %s" % [style, ids])
-			places[at] = true
-		check(places.size() >= 2, "§8яс.5 its place its own, not always the first: %s" % [places.keys()])
-	await finish()
-	_cleanup()
-	return true

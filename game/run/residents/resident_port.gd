@@ -39,7 +39,6 @@ var on_next_augment_draw: Callable
 var on_roll_levels: Callable
 var on_open_upgrade_choice: Callable
 var on_open_augment_choice: Callable
-var on_overclock_chance: Callable
 var on_apply_rewards: Callable
 var on_choose: Callable
 var on_lay_upgrade: Callable
@@ -172,16 +171,11 @@ func offer_upgrades(ids: Array[StringName]) -> void:
 	on_open_upgrade_choice.call(ids)
 
 
-## Rules §8б.7: the choice of augmentations `ids` opened (`hot` overclocked, `swap` into a chamber holding one, nothing
-## for the old one); nothing with none.
-func offer_augments(ids: Array[StringName], hot: Array[StringName], swap: bool) -> void:
+## Rules §8б.7: the choice of augmentations `ids` opened (`swap` into a chamber holding one, nothing for the old one);
+## nothing with none.
+func offer_augments(ids: Array[StringName], swap: bool) -> void:
 	if not ids.is_empty() and drum != null:
-		on_open_augment_choice.call(ids, hot, swap)
-
-
-## Rules §8яу.5: the chance a card of an augmentations' choice comes overclocked.
-func overclock_chance() -> float:
-	return on_overclock_chance.call()
+		on_open_augment_choice.call(ids, swap)
 
 
 ## The run's lasting rewards on the knobs again.

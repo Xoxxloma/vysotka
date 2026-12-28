@@ -137,14 +137,11 @@ func _on_upgrade_taken(id: StringName, _offered: Array[StringName]) -> void:
 			return
 
 
-## Rules §8б.7-9: the container opened - the augmentations offered, in which room;
-## §8яу.33: those of them overclocked.
+## Rules §8б.7-9: the container opened - the augmentations offered, in which room.
 func _on_augment_offered(ids: Array[StringName]) -> void:
 	if l.tier_record.is_empty():
 		return
 	var item := _choice_item("augment", ids)
-	var hot: Array[StringName] = l.director_node.offered_overclocked() if l.director_node != null else ([] as Array[StringName])
-	item["overclocked"] = hot.map(func(id: StringName) -> String: return String(id))
 	# The level each card brings (N+1 for one the drum holds, 1 a new one).
 	var drum: Drum = l.drum_controller.drum if is_instance_valid(l.drum_controller) else null
 	item["levels"] = ids.map(func(id: StringName) -> int: return MODULE_LEVELS.offered_level(drum, id) if not ModuleDb.is_trophy(id) else 0)
@@ -186,15 +183,15 @@ func _on_augments_left(_offered: Array[StringName]) -> void:
 			return
 
 
-## A choice of the tier's record (§8б.24): `kind` "upgrade" or "augment".
+## A choice of the tier's record (§8б.24): `kind` "upgrade" or "augment", its tier (an augmentation's "level" is its own).
 func _choice_item(kind: String, ids: Array[StringName]) -> Dictionary:
 	var offered: Array[String] = []
 	for id in ids:
 		offered.append(String(id))
 	return {
 		"kind": kind, "room": l.room_number, "type": str(l.room_now.get("tier_type", "")), "offered": offered,
-		"taken": "", "chamber": 0, "replaced": "", "screen_sec": -1.0,
-	}.merged(_when())
+		"taken": "", "chamber": 0, "replaced": "", "screen_sec": -1.0, "tier": l.level_now, "t": HUNDREDTHS.of(l.clock_sec),
+	}
 
 
 ## A record's level and game second: a room's number alone repeats in every tier.

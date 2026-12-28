@@ -106,13 +106,8 @@ static func line_of(card: Dictionary) -> String:
 	return rise_line(str(card.get("line_from", "")), line)
 
 
-## The level of the module in `drum`'s `chamber` (1..3), 0 for an empty one or a trophy (Drum.level_at).
+## The level of the module in `drum`'s `chamber` (1..3), 0 for an empty one (Drum.level_at).
 static func chamber_level(drum: Drum, chamber: int) -> int:
 	if drum == null or chamber < 0 or chamber >= drum.chamber_count() or drum.module_at(chamber) == ModuleDb.NONE:
 		return 0
 	return clampi(drum.level_at(chamber), 0, PIPS.TOP)
-
-
-## This run's ceiling of the module in `drum`'s `chamber` (Drum.level_cap_at), the top with no drum.
-static func chamber_level_cap(drum: Drum, chamber: int) -> int:
-	return clampi(drum.level_cap_at(chamber), 1, PIPS.TOP) if drum != null else PIPS.TOP

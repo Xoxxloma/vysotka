@@ -141,8 +141,7 @@ func test_the_scaled_keys_are_the_roles_own() -> bool:
 ## tier 2's, tier 3's, tier 4's tracks, the roof's tier 2's; a boss room its boss's own, the roof's the tier's
 ## first track; §8яп.2 the event
 ## room the vestibule on tier 1, the checkpoint from tier 2, a neighbour's own room (§8яр.1) the workshops' from
-## tier 2; the crowding's places tier 1's, the workshops' (t2_) from tier 2; §8яу.5 an augment overclocked by
-## aug/overclock_t1 on tier 1, aug/overclock_t2 from tier 2.
+## tier 2; the crowding's places tier 1's, the workshops' (t2_) from tier 2.
 func test_a_level_plays_and_dresses_as_its_tier() -> bool:
 	Tuning.add_modifier(SOURCE, &"run/roof", Tuning.Op.SET, 1.0)
 	check(MusicDirector.is_there(&"trio_boss") and MusicDirector.is_there(&"kadrovik_boss"), "control: the bosses' files")
@@ -170,16 +169,13 @@ func test_a_level_plays_and_dresses_as_its_tier() -> bool:
 			check_eq(SMALL.places(Tiers.FLATS, level), flats, at + ": the crowding's place on the flats")
 			check_eq(SMALL.places(Tiers.STAIRS, level), stairs, at + ": on the stairs")
 			check_eq(SMALL.places(Tiers.VENT, level), [] as Array[StringName], at + ": none in the vents")
-			var chance := OVERCLOCK.tuned(&"aug/overclock_t2" if workshops else &"aug/overclock_t1")
-			check_near(OVERCLOCK.chance(level, false), chance, at + ": an augment overclocked")
-			check_near(OVERCLOCK.chance(level, true), minf(chance + OVERCLOCK.tuned(&"aug/overclock_risk"), 1.0), at + ": in a risky room")
 	return true
 
 
-## A level's TierDef carries what its tier plays and how its small rooms and augments go (the sweep above reads
-## them through the game): its fights' tracks' tier, its boss room's own track by MusicDirector's names, the
-## workshops' small rooms from tier 2, its overclock chance's knob.
-func test_a_levels_music_rooms_and_overclock_are_its_def() -> bool:
+## A level's TierDef carries what its tier plays, how its small rooms go and how high the drum's levels grow on it (the
+## sweep above reads the first two through the game): its fights' tracks' tier, its boss room's own track by
+## MusicDirector's names, the workshops' small rooms from tier 2; §8яяг.5 a level more after each of the first two bosses.
+func test_a_levels_music_rooms_and_drum_levels_are_its_def() -> bool:
 	Tuning.add_modifier(SOURCE, &"run/roof", Tuning.Op.SET, 1.0)
 	Tuning.add_modifier(SOURCE, &"run/tiers", Tuning.Op.SET, 4.0)
 	var music: Array[StringName] = [&"tier1_fight", &"tier2_fight", &"tier3_fight", &"tier4_fight", &"tier2_fight"]
@@ -189,5 +185,5 @@ func test_a_levels_music_rooms_and_overclock_are_its_def() -> bool:
 		check_eq(def.music, music[level - 1], "level %d: its fights' tracks' set (its first)" % level)
 		check_eq(def.boss.track, boss[level - 1], "level %d: its boss room's own track" % level)
 		check_eq(def.workshop_rooms, level >= 2, "level %d: the workshops' small rooms" % level)
-		check_eq(def.overclock_chance, &"aug/overclock_t1" if level == 1 else &"aug/overclock_t2", "level %d: its overclock chance's knob" % level)
+		check_eq(def.drum_level, mini(level, 3), "§8яяг.5 level %d: the drum's levels to" % level)
 	return true

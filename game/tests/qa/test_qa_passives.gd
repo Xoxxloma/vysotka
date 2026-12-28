@@ -283,7 +283,9 @@ func test_utilizer_heals_5_for_a_kill_by_the_shaft() -> bool:
 ## the last start starts nothing, one after 15 s does again.
 func test_neverov_break_three_double_swings_after_an_overclocked_shot() -> bool:
 	await _setup(8505, &"neverov_break")
-	drum.install(2, &"stun", true)
+	drum.install(2, &"stun")
+	drum.drum.overclock(&"stun")
+	Events.drum_changed.emit()
 	# A creep for the bag: the loop's brute wears its armour (§8в.13).
 	var bag := await _enemy(&"creep", player.global_position + _inward() * 1.7)
 	var spot := bag.global_position

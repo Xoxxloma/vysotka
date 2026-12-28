@@ -1,5 +1,4 @@
-## Module levels: a drum's augment has a level 1..3 that moves with the module; a held one comes into
-## a choice as «ур. N+1» below its ceiling (never overclocked, never at the storekeeper); its damage and
+## Module levels: a drum's augment stands at its chamber's level, 1..3, no higher than the tier lets it; its damage and
 ## table numbers grow with the level, all a shot's factors capped by module/damage_max; level 3's extras.
 extends TestCase
 
@@ -14,12 +13,6 @@ var _player: Player
 var _controller: DrumController
 var _effects: ModuleEffects
 var _augments: Augments
-
-
-## §8яь.5: the cards' and the modules' levels grow up to the opening's stage - the test's levels 1-3 and
-## crossings at stage 4, every one open.
-func pinned() -> Dictionary:
-	return {&"meta/unlock_stage": 4.0}
 
 
 func cleanup() -> void:
@@ -82,23 +75,27 @@ func _wave_on(creep: Enemy) -> float:
 	return before - creep.health.hp
 
 
-func test_a_level_is_the_module_s() -> bool:
-	_stage([&"nozzle", &"stun"])
+func test_a_level_is_the_chamber_s() -> bool:
+	_stage([&"wave_wide", &"stun"])
 	var drum := _controller.drum
 	check_eq(drum.level_of(&"wave"), 1, "67.3б a module put in - level 1")
 	check_eq(drum.level_of(&"chain"), 0, "one it lacks - none")
 	check(drum.raise_level(&"wave", 3) and drum.raise_level(&"wave", 3), "up twice")
 	check_eq(drum.level_of(&"wave"), 3, "level 3")
 	check(not drum.raise_level(&"wave", 3), "no higher than 3 (its top)")
-	check(not drum.raise_level(&"nozzle", 1), "no higher than the ceiling given")
-	check(drum.raise_level(&"nozzle", 3), "a passive one grows too")
+	check(not drum.raise_level(&"wave_wide", 1), "no higher than the ceiling given")
+	check(drum.raise_level(&"wave_wide", 3), "a passive one grows too")
 	var from := drum.module_ids().find(&"wave")
 	check_eq(drum.level_at(0), 3, "control: «Импульс» in chamber 1 at 3")
 	check(from >= 0 and drum.swap_chambers(0, 4), "control: the chambers reordered")
-	check_eq(drum.level_at(4), 3, "67.3б the level goes with the module, not its chamber")
+	check_eq(drum.level_at(4), 3, "67.3б «Перестановка» moves the level with the module")
 	drum.exchange(4, &"chain")
-	check_eq(drum.level_of(&"wave"), 0, "given up - its level gone with it")
-	check_eq(drum.level_of(&"chain"), 1, "the new one level 1")
+	check_eq(drum.level_of(&"wave"), 0, "given up")
+	check_eq(drum.level_of(&"chain"), 3, "§8яяг.5 the new one at the level of its place")
+	drum.exchange(1, Drum.EMPTY)
+	check_eq(drum.level_at(1), 2, "§8яяг.5 an empty place keeps its level")
+	drum.install(1, &"casing")
+	check_eq(drum.level_of(&"casing"), 2, "§8яяг.5 whatever is put there stands at it")
 	_controller.setup(RandomNumberGenerator.new())
 	check(drum.module_ids().all(func(id: StringName) -> bool: return drum.level_of(id) == 1), "a new run's drum - all level 1")
 	return true
@@ -113,41 +110,19 @@ func test_a_trophy_has_no_level() -> bool:
 	return true
 
 
-## A choice of three drawn many times: a held one comes as its next level only below its ceiling; with `raises` off
-## (the storekeeper) never; the chamber's own level comes overclocked by the chance while it is not (§8яяг), a passive
-## never.
-func test_a_held_one_comes_as_the_next_level() -> bool:
-	_stage([&"nozzle"])
+## §8яяг.5, 10: a tier opens the levels - what fires stands at the new one at once, a passive waits for a choice.
+func test_a_tier_opens_the_levels() -> bool:
+	_stage([&"wave_wide"])
 	var drum := _controller.drum
-	var seen: Dictionary[StringName, int] = {&"wave": 0, &"nozzle": 0}
-	for roll in 300:
-		var rng := RandomNumberGenerator.new()
-		rng.seed = roll
-		var hot: Array[StringName] = []
-		var ids := AugmentDraw.offer(drum, rng, 3, &"", 1, 1.0, hot)
-		for id: StringName in seen:
-			if ids.has(id):
-				seen[id] += 1
-		check_eq(hot, ([&"wave"] if ids.has(&"wave") else []) as Array[StringName], "§8яяг at chance 1 the chamber's level overclocked, nothing else (seed %d)" % roll)
-		rng.seed = roll
-		var plain := AugmentDraw.offer(drum, rng, 3, &"", 1, 0.0, [] as Array[StringName], &"", false)
-		check(not plain.any(func(id: StringName) -> bool: return drum.module_ids().has(id)), "67.3б the storekeeper's draw: no held one (seed %d)" % roll)
-	check(seen[&"wave"] > 0 and seen[&"nozzle"] > 0, "67.3б a held one comes into the choice («ур. N+1»): %s of 300" % seen)
-	drum.overclock(&"wave")
-	_raise(&"nozzle", 3)
-	for roll in 200:
-		var rng := RandomNumberGenerator.new()
-		rng.seed = roll
-		var hot: Array[StringName] = []
-		var ids := AugmentDraw.offer(drum, rng, 3, &"", 1, 1.0, hot)
-		check(hot.is_empty(), "§8яяг overclocked already: its level comes plain (seed %d)" % roll)
-		check(not ids.has(&"nozzle"), "67.3б at its ceiling - never offered (seed %d)" % roll)
-	_raise(&"wave", 3)
-	for roll in 200:
-		var rng := RandomNumberGenerator.new()
-		rng.seed = roll
-		check(not AugmentDraw.offer(drum, rng).has(&"wave"), "67.3б the chamber at its ceiling - never offered (seed %d)" % roll)
-	check_eq(LEVELS.offered_level(drum, &"chain"), 1, "a new one comes at level 1")
+	check(not LEVELS.can_raise(drum, &"wave_wide"), "tier 1: nothing grows")
+	check(drum.open_levels(Tiers.def(2).drum_level), "tier 2: the chamber has grown")
+	check_eq([drum.level_of(&"wave"), drum.level_of(&"wave_wide")], [2, 1], "the one that fires at 2, the passive where it was")
+	check(LEVELS.can_raise(drum, &"wave_wide") and not LEVELS.can_raise(drum, &"wave"), "the passive may come a level up, the chamber never")
+	check_eq([LEVELS.offered_level(drum, &"wave_wide"), LEVELS.offered_level(drum, &"stun")], [2, 1], "a held one at the next level, a new one at 1")
+	check(drum.raise_level(&"wave_wide", drum.level_cap) and not LEVELS.can_raise(drum, &"wave_wide"), "at the tier's ceiling: no more")
+	drum.open_levels(Tiers.def(3).drum_level)
+	check_eq([drum.level_of(&"wave"), drum.level_of(&"wave_wide")], [3, 2], "tier 3: the chamber at 3")
+	check(not drum.open_levels(Tiers.def(4).drum_level), "tier 4: no higher than 3")
 	return true
 
 

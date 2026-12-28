@@ -162,26 +162,6 @@ func test_the_gifts_of_one_style() -> bool:
 	return true
 
 
-## §8яс.18: the augmentations' choices (Styles.modules_only) - none of another
-## style; `styles/only_modules` 0
-## as ever.
-func test_the_augments_of_one_style() -> bool:
-	_step2()
-	var drum := Drum.new()
-	for style: StringName in Styles.ORDER:
-		var run := _run(style)
-		var wrong: Array[String] = []
-		for seed_value in DRAWS:
-			for id in AugmentDraw.offer(drum, _rng(seed_value), 3, Styles.leading(run), 1, 0.0, [], Styles.modules_only(run)):
-				if not _foreign(id, style).is_empty():
-					wrong.append(_foreign(id, style))
-		check_eq(wrong, [] as Array[String], "§8яс.18 %s: no augmentation of another style in %d" % [style, DRAWS])
-	var run := _run(Styles.AGILE)
-	Tuning.add_modifier(SOURCE, Styles.ONLY_MODULES_KEY, Tuning.Op.SET, 0.0)
-	check_eq(Styles.modules_only(run), &"", "§8яс.18 styles/only_modules 0: the drum's choices as ever")
-	return true
-
-
 ## §8яс.19-20: the chosen style leads from the first choice; its crossings open with
 ## two of its own.
 func test_it_leads_and_opens_its_crossings() -> bool:
@@ -205,7 +185,7 @@ func test_it_leads_and_opens_its_crossings() -> bool:
 
 
 ## §8яс.22: «любой» - as before: no leading style before the first card, a crossing
-## at 2 + 2, held_back as before, the drum's choices roll for roll; the cards of
+## at 2 + 2, held_back as before; the cards of
 ## all four styles come.
 func test_any_style_as_before() -> bool:
 	_step2()
@@ -220,10 +200,6 @@ func test_any_style_as_before() -> bool:
 	check(not Styles.open_crossings(run).has(&"spark"), "§8яс.11 not a pair without two shooter's")
 	run.level = 2  # The first tier holds the taken ones back (§8яь.3, test_first_tier_cards).
 	check(Styles.held_back(run).is_empty(), "nothing held back with a style leading")
-	var drum := Drum.new()
-	for seed_value in 30:
-		check_eq(AugmentDraw.offer(drum, _rng(seed_value), 3, Styles.leading(run), 1, 0.0, [], Styles.modules_only(run)),
-			AugmentDraw.offer(drum, _rng(seed_value), 3, Styles.leading(run)), "§8яс.22 the augmentations as before (seed %d)" % seed_value)
 	var drawn := _draw_runs(&"")
 	for style: StringName in Styles.ORDER:
 		check(int(drawn["styles"].get(style, 0)) > 0, "§8яс.22 «любой»: %s's cards come (%d)" % [style, drawn["styles"].get(style, 0)])

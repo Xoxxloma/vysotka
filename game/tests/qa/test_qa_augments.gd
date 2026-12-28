@@ -1,22 +1,10 @@
 ## Acceptance, rules 8b.7-10, 17, 21-22, 24 (D-044): a tier's augmentations - the first two elites' containers, the
-## three cards (none held, an active and a passive, «Срыв Неверова» only with an overclocked chamber, §8яу.19), the
+## three cards (§8яяг.3: the chamber's own passives), the
 ## circle, «В ЛОМ» and scrap, «Перед подъёмом», the cards' lines, the pause and the record.
 extends "res://tests/qa/qa_base.gd"
 
-## docs/catalog.md's augmentations' lines.
-const CATALOG := preload("res://tests/qa/catalog_table.gd")
-
 var META_PATH: String = qa_meta_path("augments")
 const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
-## Rules 8yao: «Манекен» (decoy) and «Четвёртое измерение» (slowtime) actives, «Колючка» (thorns) a passive.
-## §8яу.19, 32: «Гиперболоид» (rail), «Гарпун» (harpoon), «Белый шум» (white_noise) actives, «Инжектор» (vent),
-## «Обратная связь» (whisper) passives (their own acceptance elsewhere).
-const ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"heartburst", &"decoy", &"slowtime",
-	&"rail", &"harpoon", &"white_noise"]
-const PASSIVES: Array[StringName] = [&"nozzle", &"neverov_break", &"counter", &"screen", &"thorns",
-	&"vent", &"whisper"]
-## §8яяг.6: the common passives no choice brings.
-const SHELVED: Array[StringName] = [&"vent", &"whisper", &"thorns", &"neverov_break"]
 const NOTE_PASSIVE := &"CARD_PASSIVE"
 const AFTER_FIGHT := "Аугментация — после боя"
 const QUIET := {
@@ -141,28 +129,6 @@ func _a_door() -> StringName:
 	return &""
 
 
-## The catalog's lines of `table` (a table of qa/catalog_table.gd): «Name» -> its cell `column` after the name.
-static func catalog_lines(table: Dictionary, column: int) -> Dictionary:
-	var out := {}
-	for name: String in table:
-		out[name] = table[name][column]
-	return out
-
-
-## An effect line as both write it: no bold, no footnote star, no capital first
-## letter, no final full stop, no space before «%».
-static func plain(line: String) -> String:
-	var out := line
-	while out.contains("**"):
-		var a := out.find("**")
-		var b := out.find("**", a + 2)
-		if b < 0:
-			break
-		out = out.substr(0, a) + out.substr(b + 2)
-	out = out.replace("*", "").replace("00a0", " ").replace(" %", "%").strip_edges().trim_suffix(".").strip_edges()
-	return out.substr(0, 1).to_lower() + out.substr(1)
-
-
 ## 7, 21, 9, 22, 24: an elite's container - turquoise, at the elite's place; E in the
 ## fight waits; in the cleared room three cards, the game paused, Space nothing; an
 ## active card - the circle, empty chambers only; the record and the pause.
@@ -197,37 +163,21 @@ func test_a_container_opens_three_cards_then_the_circle() -> bool:
 	var cards: Array = (overlay.screen(&"cards") as CardChoiceScreen).cards()
 	check_eq(cards.size(), 3, "§8b.7 three cards")
 	var text := String((overlay.screen(&"cards") as CardChoiceScreen).get_text())
-	var actives := catalog_lines(CATALOG.ACTIVES, 1)
-	var passives := catalog_lines(CATALOG.PASSIVES, 0)
-	var passive_index := -1
-	for index in cards.size():
-		var card: Dictionary = cards[index]
+	for card: Dictionary in cards:
 		var id: StringName = card.get("id", &"")
 		var title := String(card.get("title", ""))
 		check(text.contains("«%s»" % title), "§8b.21 the card of %s: its name in «»" % id)
-		var is_own := ModuleDb.own_passives(&"wave").has(id)
-		var is_passive := is_own or PASSIVES.has(id)
-		check_eq(card.get("kind"), CardKind.PASSIVE if is_passive else CardKind.ACTIVE, "§8b.21 the card of %s: the frame of its kind" % id)
+		check(ModuleDb.own_passives(&"wave").has(id), "§8яяг.3 %s is the chamber's own" % id)
+		check_eq(card.get("kind"), CardKind.PASSIVE, "§8b.21 the card of %s: the frame of its kind" % id)
 		var line := String(card.get("line", "")).replace("\u00a0", " ")
-		if passive_index < 0 and is_passive:
-			passive_index = index
-		if is_own:  # The catalog has the common ones; its own words are the strings'.
-			check(line.begins_with(ModuleDb.get_def(id).text.replace("\u00a0", " ")) and not line.contains("{"), "§8яяг.5 the card of %s: its words, then its level's numbers: «%s»" % [id, line])
-			continue
-		var catalog: Dictionary = passives if is_passive else actives
-		check(catalog.has(title), "§8b.21 «%s» is a name of the catalog's %s" % [title, "passives" if is_passive else "actives"])
-		if catalog.has(title):
-			check(plain(line).begins_with(plain(String(catalog[title]))), "§8b.21 (d7e8a95), §8яь.8 «%s»: the catalog's line, then its level's numbers: «%s»" % [title, line])
+		check(line.begins_with(ModuleDb.get_def(id).text.replace("\u00a0", " ")) and not line.contains("{"), "§8яь.8 the card of %s: its words, then its level's numbers: «%s»" % [id, line])
 	check(text.replace("\u00a0", " ").contains(ui_text(NOTE_PASSIVE)), "§8b.21 the note «%s» on the cards" % ui_text(NOTE_PASSIVE))
 	check(_world_quiet(), "§8b.21 (the lead) the cards open: no label of the world, no caption of the HUD: %s" % [_shown_labels()])
 	await press_key(KEY_SPACE)
 	check((overlay.screen(&"cards") as CardChoiceScreen).is_open() and director.state == _state("CHOOSE"), "§8b.21 Space does nothing")
-	if passive_index < 0:
-		failures.append("§8яяг.3 no passive card among %s" % [cards])
-		passive_index = 0
-	var id: StringName = cards[passive_index]["id"]
+	var id: StringName = cards[0]["id"]
 	var opened_at := Time.get_ticks_usec()
-	await press_key(CARD_KEYS[passive_index])
+	await press_key(CARD_KEYS[0])
 	check((overlay.screen(&"chamber") as ChamberChoiceScreen).is_open(), "§8b.21 an augmentation chosen - at once the chamber on the circle")
 	check(_world_quiet(), "§8b.21 (the lead) the circle open: no label of the world, no caption of the HUD: %s" % [_shown_labels()])
 	check_eq((overlay.screen(&"chamber") as ChamberChoiceScreen).allowed(), [1, 2, 3, 4, 5] as Array[int], "§8b.9 empties left: only into an empty chamber (not the wave's)")
@@ -342,13 +292,8 @@ func test_left_scrapped_and_the_elites_after_the_two() -> bool:
 					if box != null:
 						await _press_e_by(box)
 						var cards: Array = (overlay.screen(&"cards") as CardChoiceScreen).cards()
-						var index := -1
-						for i in cards.size():
-							if PASSIVES.has(cards[i]["id"]) and index < 0:
-								index = i
-						check(index >= 0, "§8b.8 a passive card among %s" % [cards])
-						var id: StringName = cards[maxi(index, 0)]["id"]
-						await press_key(CARD_KEYS[maxi(index, 0)])
+						var id: StringName = cards[0]["id"]
+						await press_key(CARD_KEYS[0])
 						var allowed: Array[int] = (overlay.screen(&"chamber") as ChamberChoiceScreen).allowed()
 						await press_key(CHAMBER_KEYS[allowed[0]])
 						opened += 1
@@ -371,47 +316,15 @@ func test_left_scrapped_and_the_elites_after_the_two() -> bool:
 	return true
 
 
-## §8яяг.2, 3, 6: 300 draws a drum - three different, no chamber that fires but the run's own, one place the run's
-## chamber's own (its passive or its level), none of the shelved, no passive held.
-func test_a_choice_of_augmentations() -> bool:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 9403
-	# [the run's chamber, what the drum holds after it, the choice's chance of an overclocked one]
-	var cases: Array = [
-		[&"wave", [], 0.0],
-		[&"chain", [&"chain_more"], 0.2],
-		[&"lunge", [&"nozzle"], 0.0],
-		[&"rail", [&"rail_hold", &"nozzle"], 0.2],
-	]
-	for row: Array in cases:
-		var chamber: StringName = row[0]
-		var held := Drum.new()
-		held.setup_augments([chamber] as Array[StringName] + Array(row[1], TYPE_STRING_NAME, &"", null))
-		var wrong: Array[String] = []
-		for i in 300:
-			var hot: Array[StringName] = []
-			var offer := AugmentDraw.offer(held, rng, 3, &"", 1, float(row[2]), hot)
-			var distinct := {}
-			for id in offer:
-				distinct[id] = true
-			var own := offer.filter(func(id: StringName) -> bool: return id == chamber or ModuleDb.own_passives(chamber).has(id))
-			if offer.size() != 3 or distinct.size() != 3 or own.size() != 1 \
-					or offer.any(func(id: StringName) -> bool: return (ACTIVES.has(id) and id != chamber) or SHELVED.has(id) or (row[1] as Array).has(id)) \
-					or hot.any(func(id: StringName) -> bool: return id != chamber):
-				wrong.append(str(offer))
-		check(wrong.is_empty(), "§8яяг.3 a run with %s, holding %s: %s" % [chamber, row[1], wrong.slice(0, 3)])
-	return true
-
-
-## 9: a full drum - the circle offers any of the six chambers (§8яу.1: no cursed one); the
-## replaced module goes to scrap +5.
+## 9: a full drum - the circle offers any chamber but the run's one (§8яяг.2); the replaced module goes to scrap +5.
 func test_a_full_drum_replaces_for_scrap() -> bool:
 	_use_test_meta()
 	await start_main(9404, QUIET)
 	no_hit_stop()
 	await physics_frames(10)
-	for row: Array in [[1, &"lunge"], [2, &"stun"], [3, &"chain"], [4, &"arson"], [5, &"casing"]]:
-		drum.install(int(row[0]), row[1])
+	var own := ModuleDb.own_passives(&"wave")
+	for chamber: int in [1, 2, 3, 4, 5]:
+		drum.install(chamber, own[chamber - 1])
 	await _an_elite_dies()
 	await clear_room(120.0)
 	await physics_frames(5)
@@ -420,12 +333,12 @@ func test_a_full_drum_replaces_for_scrap() -> bool:
 	if box != null:
 		await _press_e_by(box)
 		await press_key(CARD_KEYS[0])
-		check_eq((overlay.screen(&"chamber") as ChamberChoiceScreen).allowed(), [0, 1, 2, 3, 4, 5] as Array[int], "§8b.9 no empties: any of the six chambers")
+		check_eq((overlay.screen(&"chamber") as ChamberChoiceScreen).allowed(), [1, 2, 3, 4, 5] as Array[int], "§8b.9 no empties: any of the five")
 		var id: StringName = (overlay.screen(&"chamber") as ChamberChoiceScreen).augment()
 		var scrap: int = director.run.scrap
-		await press_key(CHAMBER_KEYS[0])
-		check_eq(drum.drum.module_at(0), id, "§8b.9 %s replaces the wave" % id)
-		check_eq(director.run.scrap - scrap, 5, "§8b.9 the replaced wave: scrap +5")
+		await press_key(CHAMBER_KEYS[1])
+		check_eq(drum.drum.module_at(1), id, "§8b.9 %s replaces %s" % [id, own[0]])
+		check_eq(director.run.scrap - scrap, 5, "§8b.9 the replaced one: scrap +5")
 	await finish()
 	_drop_test_meta()
 	return true

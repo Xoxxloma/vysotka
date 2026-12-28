@@ -881,11 +881,6 @@ func get_augment_pickups() -> Array[AugmentPickup]:
 	return services.rewards.get_augment_pickups()
 
 
-## Rules §8яу.5-6: the augmentations on offer drawn overclocked (their cards violet).
-func offered_overclocked() -> Array[StringName]:
-	return services.rewards.offered_overclocked()
-
-
 # --- the endings -------------------------------------------------------------------
 
 

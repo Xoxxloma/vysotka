@@ -27,7 +27,7 @@ const MAIN_KEYS: Array = [
 		[&"drum/cooldown", "перезарядка"],
 		[&"drum/arm_scale", "барабан на руке: размер"], [&"drum/arm_glow", "барабан на руке: свет камор"],
 		[&"psychosis/overclock_shot", "разгон: психоз за выстрел"], [&"psychosis/floor_max", "потолок кобальта"], [&"psychosis/break_silent", "в срыве барабан молчит"], [&"overclock/damage", "разгон: урон"],
-		[&"overclock/area", "разгон: площадь"], [&"aug/overclock_t1", "разгон: шанс ярус 1"], [&"aug/overclock_t2", "разгон: шанс ярус 2"],
+		[&"overclock/area", "разгон: площадь"],
 	]],
 	["Телеграфы", [
 		[&"telegraph/fill_alpha", "заливка зон атак"], [&"fx/stun_mark", "отметка оглушения: 0 нет, 1 искры, 2 кольцо"],

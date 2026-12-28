@@ -33,7 +33,7 @@ func _open_offer(kind: StringName) -> Offer:
 	var offer: Offer = _offers.get(kind)
 	return offer if offer != null and not offer.answered() else null
 ## Rules §8б.13: the choice of an upgrade - the first card; §8б.7-9: an augmentation - the first card into its
-## first chamber (§8яф.2: a trophy into its slot, no chamber). Both by the run's style, if any.
+## first chamber (§8яф.2: a trophy into its slot, a held one's level: no chamber). Both by the run's style, if any.
 func _take_cards(director: RunDirector) -> void:
 	var offered := SOAK_STYLES.by_style(director.services.rewards.offered_upgrades(), _style)
 	if not offered.is_empty():
@@ -42,7 +42,7 @@ func _take_cards(director: RunDirector) -> void:
 	var augments := SOAK_STYLES.by_style(director.services.rewards.offered_augments(), _style)
 	if not augments.is_empty():
 		var chambers := director.services.rewards.augment_chambers(augments[0])
-		if (chambers.is_empty() and not ModuleDb.is_trophy(augments[0])) or not director.services.rewards.take_augment(augments[0], chambers[0] if not chambers.is_empty() else -1):
+		if not director.services.rewards.take_augment(augments[0], chambers[0] if not chambers.is_empty() else -1):
 			# The storekeeper's exchange has no «В ЛОМ» (task 30.1): declined.
 			if not director.services.rewards.scrap_augments():
 				director.services.rewards.leave_augments()

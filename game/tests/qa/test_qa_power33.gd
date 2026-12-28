@@ -95,7 +95,9 @@ func test_push_cooldown_harm_psychosis_and_health() -> bool:
 	# §8яу.1, 4: the psychosis of a shot - no cursed chamber's +12; an overclocked shot +10 (no power
 	# on it). «Препарат Н-7» and «Без тормозов» by the power are reworked by §8яу.18.
 	_apply({})
-	drum.install(2, &"stun", true)
+	drum.install(2, &"stun")
+	drum.drum.overclock(&"stun")
+	Events.drum_changed.emit()
 	check_near(await _overclocked_gain(2), 10.0, "§8яу.4 an overclocked shot +10, whatever the power", 0.001)
 	await game_seconds(1.2)
 	_apply({})

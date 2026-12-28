@@ -216,7 +216,9 @@ func test_a_strike_in_the_field_misfires_and_spends_the_charge() -> bool:
 ## psychosis; the charge spent. Out of the field the same chamber's shot gives its +10 (the control).
 func test_an_overclocked_chamber_in_the_field_misfires_without_psychosis() -> bool:
 	await _setup(22303)
-	drum.install(1, &"chain", true)
+	drum.install(1, &"chain")
+	drum.drum.overclock(&"chain")
+	Events.drum_changed.emit()
 	# A live enemy: the drum acts in a fight only.
 	var _bag := await _enemy(&"creep", _ahead(1.5))
 	await physics_frames(2)

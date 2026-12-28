@@ -1,5 +1,5 @@
-## The Accountant's deal (§8ш.10): a module of the drum handed over, any one - its level gone with it, its chamber
-## empty; for it another module a level up. Two choices in a row; the drum changes after the second alone, so a deal cut
+## The Accountant's deal (§8ш.10): a module of the drum handed over, any one - its chamber empty, at the level it had;
+## for it another module a level up. Two choices in a row; the drum changes after the second alone, so a deal cut
 ## short takes nothing. With no such pair - a module out of the drum for a new one of a choice.
 extends ResidentDeal
 
@@ -16,7 +16,7 @@ static func tuned(key: StringName) -> float:
 
 func rows() -> Array[Row]:
 	if _for_her().is_empty():
-		return [row(&"opt_1", {"choice": roundi(tuned(&"event/chip_keeper/choice"))}, _has_to_give(), "NEW")]
+		return [_exchange_row(roundi(tuned(&"event/chip_keeper/choice")), "NEW")]
 	return [row(&"opt_1", {})]
 
 
@@ -41,7 +41,7 @@ func _ask_raise(given: StringName) -> void:
 ## `raised` a level up, `given` out of its chamber (the exchange tells the drum changed, the rise with it).
 func _swap(raised: StringName, given: StringName) -> void:
 	var drum := port.drum.drum
-	drum.raise_level(raised, LEVELS.cap(raised))
+	drum.raise_level(raised, drum.level_cap)
 	for chamber in drum.chamber_count():
 		if drum.module_at(chamber) == given:
 			port.drum.exchange(chamber, Drum.EMPTY)

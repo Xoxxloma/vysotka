@@ -70,20 +70,15 @@ func _cast(id: StringName, hot: bool) -> void:
 func test_the_numbers_of_the_rules() -> bool:
 	var rules := {
 		&"overclock/damage": 1.5, &"overclock/area": 1.25, &"overclock/duration": 1.5,
-		&"aug/overclock_t1": 0.2, &"aug/overclock_t2": 0.35, &"aug/overclock_risk": 0.15,
 	}
 	for key: StringName in rules:
-		check_near(OVERCLOCK.TUNING[key], rules[key], "§8яу.3, §8яу.5 `%s`" % key, 0.0001)
+		check_near(OVERCLOCK.TUNING[key], rules[key], "§8яу.3 `%s`" % key, 0.0001)
 	check(not OVERCLOCK.TUNING.has(&"overclock/passive"), "§8яу.4а (task 64.5): no overclock/passive - a passive one is never overclocked")
 	check_eq(OVERCLOCK.targets(5, &"chain"), 6, "§8яу.3 «Разрядник» 5 -> 6")
 	check_eq(OVERCLOCK.targets(4, &"chain"), 5, "4 -> 5 (×1.25)")
 	check_eq(OVERCLOCK.targets(1, &"chain"), 2, "one more at least")
 	check_eq(OVERCLOCK.charges(3, &"casing"), 5, "§8яу.3 «Панцирь» 3 -> 5 (half up)")
 	check_near(OVERCLOCK.scale(&"overclock/damage", &"heartburst"), 1.0, "§8яу.3 «Синтез»: its numbers its own")
-	check_near(OVERCLOCK.chance(1, false), 0.2, "§8яу.5 tier 1: 0.2", 0.0001)
-	check_near(OVERCLOCK.chance(2, false), 0.35, "tier 2: 0.35", 0.0001)
-	check_near(OVERCLOCK.chance(1, true), 0.35, "a risky choice +0.15", 0.0001)
-	check_near(OVERCLOCK.chance(2, true), 0.5, "tier 2 risky: 0.5", 0.0001)
 	check_near(Tuning.default_of(&"boss/hp") if Tuning.has_key(&"boss/hp") else Boss.TUNING[&"boss/hp"], 2700.0, "§8яу.11 the Three-Faced 2700")
 	return true
 
@@ -91,7 +86,8 @@ func test_the_numbers_of_the_rules() -> bool:
 func test_the_drum_keeps_the_flag_with_its_augment() -> bool:
 	var drum := Drum.new()
 	drum.setup_augments(Drum.REWARDS_CHAMBERS)
-	drum.install(1, &"chain", true)
+	drum.install(1, &"chain")
+	drum.overclock(&"chain")
 	drum.install(2, &"stun")
 	check(drum.is_overclocked_chamber(1) and not drum.is_overclocked_chamber(2), "§8яу.2 installed overclocked or plain")
 	check(not drum.is_overclocked_chamber(0), "the start's «Импульс» plain")
@@ -103,8 +99,9 @@ func test_the_drum_keeps_the_flag_with_its_augment() -> bool:
 	# §8яу.5 with §8яф.2: a trophy stands in its slot, no chamber - nothing to overclock.
 	check_eq(drum.take_trophy(&"coupling"), 1, "control: a trophy in its slot")
 	check(not drum.overclock(&"coupling") and not drum.is_overclocked(&"coupling"), "§8яу.5 a trophy never")
-	drum.install(5, &"nozzle", true)
-	check(not drum.is_overclocked_chamber(5), "§8яу.4а (task 64.5): a passive one installed plain whatever was asked")
+	drum.install(5, &"nozzle")
+	drum.overclock(&"nozzle")
+	check(not drum.is_overclocked_chamber(5), "§8яу.4а (task 64.5): a passive one stays plain")
 	check(not drum.overclock(&"nozzle"), "§8яу.4а nor overclocked after")
 	check_eq(drum.exchange(2, &"lunge"), &"chain", "control: the exchange gave «Разрядник» up")
 	check(not drum.is_overclocked_chamber(2) and not drum.is_overclocked(&"chain"), "the one in its place plain, the flag gone")
@@ -112,49 +109,13 @@ func test_the_drum_keeps_the_flag_with_its_augment() -> bool:
 	drum.hammer = 5
 	var shot := drum.fire_chamber(rng)
 	check_eq([shot.outcome, shot.overclocked], [Drum.OUT_MISFIRE, false], "§8яу.4а a passive's misfire never overclocked")
-	drum.install(4, &"arson", true)
+	drum.install(4, &"arson")
+	drum.overclock(&"arson")
 	drum.hammer = 4
 	shot = drum.fire_chamber(rng)
 	check_eq([shot.outcome, shot.overclocked], [Drum.OUT_MODULE, true], "§8яу.4 a shot tells it overclocked")
 	drum.setup_augments(Drum.REWARDS_CHAMBERS)
 	check(drum.module_ids().all(func(id: StringName) -> bool: return not drum.is_overclocked(id)), "a new run: none overclocked")
-	return true
-
-
-## §8яу.5: each card overclocked with its chance; one overclocked always never (a trophy is no card of
-## these since §8яф.2: its offer is never rolled - test_trophies21); at 0 none, the draw's numbers untouched.
-func test_the_cards_drawn_overclocked_by_the_chance() -> bool:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 5005
-	var cards: Array[StringName] = [&"chain", &"lunge", &"stun"]
-	var hot := 0
-	for i in 4000:
-		hot += OVERCLOCK.roll(cards, 0.2, rng).size()
-	check_near(float(hot) / 12000.0, 0.2, "§8яу.5 a card overclocked at 0.2", 0.02)
-	var never: Array[StringName] = [&"heartburst", &"white_noise"]
-	var any := 0
-	for i in 500:
-		any += OVERCLOCK.roll(never, 1.0, rng).size()
-	check_eq(any, 0, "§8яу.3 «Синтез» and «Белый шум» (overclocked always) never")
-	# §8яу.4а: a passive card never, its roll made all the same (the seed's cards kept).
-	var passives: Array[StringName] = ModuleDb.passive_ids()
-	var with_roll := RandomNumberGenerator.new()
-	with_roll.seed = 64
-	check(OVERCLOCK.roll(passives, 1.0, with_roll).is_empty(), "§8яу.4а a passive card never overclocked: %s" % [passives])
-	var plain := RandomNumberGenerator.new()
-	plain.seed = 64
-	for id in passives:
-		plain.randf()
-	check_eq(with_roll.randf(), plain.randf(), "§8яу.4а a roll a card still: the draw after it the same")
-	var drum := Drum.new()
-	drum.setup_augments(Drum.REWARDS_CHAMBERS)
-	var a := RandomNumberGenerator.new()
-	var b := RandomNumberGenerator.new()
-	a.seed = 77
-	b.seed = 77
-	var none: Array[StringName] = []
-	check_eq(AugmentDraw.offer(drum, a, 3, &"", 1, 0.0, none), AugmentDraw.offer(drum, b), "at 0 the draw as before")
-	check(none.is_empty(), "at 0 none overclocked")
 	return true
 
 
@@ -235,7 +196,7 @@ func test_passives_stay_plain() -> bool:
 
 ## §8яу.23: «Выстрели перепрошитой каморой» - an overclocked shot (a plain
 ## one nothing); «Конспект» slows those within 5 m; «Поставь перепрошитый модуль» -
-## an augment taken overclocked; «Зачисти три комнаты подряд на психозе 60+» (§8яу.41).
+## one overclocked in the drum; «Зачисти три комнаты подряд на психозе 60+» (§8яу.41).
 func test_the_teacher_s_lessons() -> bool:
 	_stage([&"chain"])
 	MetaStore.set_steps(&"notebook", 2)
@@ -262,9 +223,8 @@ func test_the_teacher_s_lessons() -> bool:
 	_controller.loop_shot()
 	check(MetaStore.tasks_done().has(TeacherTasks.LESSON_CURSED), "§8яу.23 an overclocked shot: the lesson done")
 	check(near.is_slowed() and not far.is_slowed(), "§8яу.23 «Конспект»: within 5 m slowed, 6 m off not")
-	director.augment_taken.emit(&"chain", [] as Array[StringName], 2, &"")
-	check(MetaStore.tasks_done().has(TeacherTasks.LESSON_PSY40), "§8яу.23 an overclocked augment taken: done")
 	Events.tier_room_started.emit(Contracts.room({"fight": true, "type": Tiers.FIGHT}))
+	check(MetaStore.tasks_done().has(TeacherTasks.LESSON_PSY40), "§8яяг.14 an overclocked one in the drum at the next room's door: done")
 	_controller.set_psychosis_total(65.0)
 	for room in 2:
 		Events.room_cleared.emit()

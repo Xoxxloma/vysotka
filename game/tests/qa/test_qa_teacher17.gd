@@ -125,39 +125,21 @@ func _overclocked_shot(chamber: int) -> bool:
 	return fired.size() > count and fired[count].outcome == Drum.OUT_MODULE and bool(fired[count].overclocked)
 
 
-## §8яу.23: «Поставь перепрошитый модуль» by the game's own way - an elite's container in a cleared room,
-## E, the run's chamber a level up: the one card that may come overclocked (§8яяг.3; both chances pinned at sure, the
-## levels open, tier 1 lets one in). The augment taken.
-func _take_an_overclocked_augment(run_seed: int) -> StringName:
+## §8яу.23: «Поставь перепрошитый модуль» by the game's own way (§8яяг.14) - «Перепрошивка» taken in a cleared room, the
+## next room's door. The chamber overclocked, NONE for none.
+func _overclock_by_the_card(run_seed: int) -> StringName:
 	if not Events.is_connected(&"teacher_task_done", _on_task_done):
 		Events.connect(&"teacher_task_done", _on_task_done)
-	await start_main(run_seed, CALM.merged({&"aug/overclock_t1": 1.0, &"aug/own_passive": 0.0, &"meta/unlock_stage": 4.0, &"level/tier1_cap": 3.0}, true))
+	await start_main(run_seed, CALM)
 	no_hit_stop()
-	await physics_frames(10)
-	var elite := spawn(&"creep", player.global_position + _inward() * 2.0, false, true)
-	var until := clock.now + 1.5
-	while not elite.is_active() and clock.now < until:
-		await physics_frames(1)
-	kill(elite)
-	await physics_frames(3)
 	await clear_room(120.0)
+	director.grant_upgrade(&"overload")
 	await physics_frames(5)
-	var boxes: Array = director.get_augment_pickups()
-	if boxes.is_empty():
-		return &""
-	var box: Node3D = boxes[0]
-	place_player(box.global_position + Vector3(0.6, 0.0, 0.0))
-	await physics_frames(2)
-	await tap(&"interact")
-	await physics_frames(3)
-	var cards := (overlay.screen(&"cards") as CardChoiceScreen).cards()
-	for index in cards.size():
-		var id: StringName = cards[index]["id"]
-		if drum.drum.module_ids().has(id):
-			await press_key([KEY_1, KEY_2, KEY_3][index])
-			await physics_frames(3)
+	check(await walk_through(next_door()), "control: the next room")
+	for id in drum.drum.module_ids():
+		if drum.drum.is_overclocked(id):
 			return id
-	return &""
+	return ModuleDb.NONE
 
 
 # --- 12: the notebook ----------------------------------------------------------------------
@@ -201,7 +183,9 @@ func test_a_task_done_its_perk_from_the_next_run() -> bool:
 	var creep := spawn(&"creep", player.global_position + _inward() * 9.0)
 	await physics_frames(3)
 	drum.install(1, &"lunge")
-	drum.install(2, &"stun", true)
+	drum.install(2, &"stun")
+	drum.drum.overclock(&"stun")
+	Events.drum_changed.emit()
 	drum.drum.hammer = 1
 	if not drum.is_ready():
 		drum.advance(drum.cooldown_left() + 0.001)
@@ -226,9 +210,8 @@ func test_a_task_done_its_perk_from_the_next_run() -> bool:
 	check(not _done.has(&"lesson_psy40"), "§8яу.23 «Поставь перепрошитый модуль» not by a shot")
 	kill(creep)
 	await _end()
-	# «Поставь перепрошитый модуль»: an overclocked augment taken from a container.
-	var taken := await _take_an_overclocked_augment(17113)
-	check(taken != &"" and drum.drum.is_overclocked(taken), "control: an overclocked augment put in: %s" % taken)
+	var overclocked := await _overclock_by_the_card(17113)
+	check(overclocked != ModuleDb.NONE, "control: the chamber overclocked by «Перепрошивка»")
 	check(_done.has(&"lesson_psy40"), "§8яу.23 «Поставь перепрошитый модуль» done: %s" % [_done])
 	await _end()
 	# The next run: «Конспект» in the pool, a teacher's perk; no perk of the lesson of 40.
@@ -247,7 +230,9 @@ func test_a_task_done_its_perk_from_the_next_run() -> bool:
 	await game_seconds(1.6)
 	near.global_position = player.global_position + _inward() * 4.5
 	far.global_position = player.global_position - _inward() * 6.0
-	drum.install(2, &"casing", true)
+	drum.install(2, &"casing")
+	drum.drum.overclock(&"casing")
+	Events.drum_changed.emit()
 	await physics_frames(2)
 	check(await _overclocked_shot(2), "control: the overclocked «Панцирь» fired (no damage, no push)")
 	await physics_frames(2)

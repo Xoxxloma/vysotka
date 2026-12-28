@@ -12,15 +12,11 @@ const HERO := Vector3(-3.0, 0.0, 0.75)
 const NUMBER_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6]
 ## §8яяг.1, §8яяг.6.
 const CHAMBERS: Array[StringName] = [&"wave", &"lunge", &"harpoon", &"rail", &"chain", &"arson"]
-const COMMONS: Array[StringName] = [&"nozzle", &"counter", &"screen"]
-const SHELVED: Array[StringName] = [&"vent", &"whisper", &"thorns", &"neverov_break"]
 ## All six of a chamber's own passives do not fit beside it: the five a case holds, by the chamber.
 const HELD := 5
 const RUNS := 200
-## The choices after the first one a run of three tiers brings (the task's count: about six in all).
-const LATER_CHOICES := 5
-## The most of a chamber's own passives the choices bring (§8яяг.3).
-const OWN_MOST := 3
+## §8яяг.4: after a tier's first fight and from its first two elites.
+const CHOICES_A_TIER := 3
 
 
 ## The run with `chamber` and `own` in its drum, in the grey room, one creep of great health `ahead` m before him.
@@ -62,7 +58,7 @@ static func _first(chamber: StringName, count: int = HELD) -> Array[StringName]:
 # --- the chamber stays --------------------------------------------------------------------
 
 ## §8яяг.2, .4: after the first fight three of the chamber's own lie beside the reward; a full drum gives a passive for
-## the taken one, never the chamber. The choice is once a run.
+## the taken one, never the chamber.
 func test_a_full_drum_never_gives_the_chamber() -> bool:
 	await start_main(12501, CALM)
 	no_hit_stop()
@@ -101,7 +97,7 @@ func test_a_full_drum_never_gives_the_chamber() -> bool:
 
 func _own_pick() -> AugmentPickup:
 	for pickup in director.services.rewards.get_augment_pickups():
-		if pickup.own_of != ModuleDb.NONE:
+		if pickup.apart:
 			return pickup
 	return null
 
@@ -239,18 +235,14 @@ func test_a_boss_changes_her_phase_under_a_shot() -> bool:
 
 # --- the choices -----------------------------------------------------------------------------
 
-## §8яяг.2-6 over 200 runs a chamber: the first choice all own, one own place after - its level or a common passive with
-## three of its own held (`aug/own_most`) -, nothing that fires, none of the shelved, no «Дублёр» with «Стриж», no
-## other chamber's passive.
+## §8яяг.2-5 over 200 runs of three tiers a chamber: tier 1's cards all new, later one new at least and one a level up
+## while there is one, a full drum's one new; every card the chamber's own passive.
 func test_the_choices_of_two_hundred_runs() -> bool:
-	# The levels open: a run of a new game's first stage has no card of a level.
-	knob(&"meta/unlock_stage", 4.0)
 	for chamber in CHAMBERS:
 		var wrong := PackedStringArray()
 		for run_index in RUNS:
 			wrong.append_array(_choices_of_a_run(chamber, run_index))
 		check(wrong.is_empty(), "§8яяг «%s»: %d wrong choices, the first: %s" % [chamber, wrong.size(), ", ".join(wrong.slice(0, 3))])
-	unknob(&"meta/unlock_stage")
 	return true
 
 
@@ -263,27 +255,35 @@ func _choices_of_a_run(chamber: StringName, run_index: int) -> PackedStringArray
 	while layout.size() < Drum.CHAMBERS:
 		layout.append(Drum.EMPTY)
 	held.setup_augments(layout)
-	var mine := String(chamber) + "_"
-	var first := AugmentDraw.own(held, rng)
-	if first.size() != 3 or not first.all(func(id: StringName) -> bool: return String(id).begins_with(mine)):
-		out.append("run %d first %s" % [run_index, first])
-	if first.is_empty():
-		return out
-	held.install(1, first[rng.randi_range(0, first.size() - 1)])
-	for turn in LATER_CHOICES:
-		var ids := AugmentDraw.offer(held, rng)
-		var full := held.module_ids().filter(func(id: StringName) -> bool: return String(id).begins_with(mine)).size() >= OWN_MOST
-		var places := 0 if full and held.level_of(chamber) >= 3 else 1
-		# The common ones are few: a place of theirs with none left is the chamber's own too.
-		var common := COMMONS.filter(func(id: StringName) -> bool: return held.level_of(id) < 3).size()
-		places = maxi(places, 3 - common)
-		var own := ids.filter(func(id: StringName) -> bool: return id == chamber or String(id).begins_with(mine))
-		var rest := ids.filter(func(id: StringName) -> bool: return not own.has(id))
-		if ids.size() != 3 or own.size() != places or (full and own.any(func(id: StringName) -> bool: return id != chamber)) or not rest.all(COMMONS.has):
-			out.append("run %d turn %d %s" % [run_index, turn, ids])
-		var taken := ids[rng.randi_range(0, ids.size() - 1)]
-		if held.module_ids().has(taken):
-			held.raise_level(taken, 3)
-		elif held.has_empty():
-			held.install(held.module_ids().size(), taken)
+	for tier: int in [1, 2, 3]:
+		held.open_levels(tier)
+		for turn in CHOICES_A_TIER:
+			var ids := AugmentDraw.offer(held, rng)
+			if not _is_right(held, chamber, tier, ids):
+				out.append("run %d tier %d turn %d %s of %s" % [run_index, tier, turn, ids, held.module_ids()])
+			if ids.is_empty():
+				return out
+			_take(held, ids[rng.randi_range(0, ids.size() - 1)], tier, rng)
 	return out
+
+
+## The three cards by §8яяг.3's table, fewer only when the chamber has no more new ones to bring.
+func _is_right(held: Drum, chamber: StringName, tier: int, ids: Array[StringName]) -> bool:
+	var fresh := ids.filter(func(id: StringName) -> bool: return not held.module_ids().has(id))
+	var raises := ids.filter(held.module_ids().has)
+	var can_grow := held.module_ids().filter(func(id: StringName) -> bool: return id != chamber and held.level_of(id) < tier).size()
+	var most_new := 1 if not held.has_empty() else 2
+	var left := ModuleDb.own_passives(chamber).size() - (held.module_ids().size() - 1)
+	var size_right := ids.size() == mini(3, left + can_grow)
+	var own := ids.all(func(id: StringName) -> bool: return String(id).begins_with(String(chamber) + "_"))
+	var shares := fresh.size() >= 1 and raises.size() <= can_grow and (raises.size() == can_grow or fresh.size() <= most_new)
+	return size_right and own and shares
+
+
+func _take(held: Drum, taken: StringName, tier: int, rng: RandomNumberGenerator) -> void:
+	if held.module_ids().has(taken):
+		held.raise_level(taken, tier)
+	elif held.has_empty():
+		held.install(held.module_ids().size(), taken)
+	else:
+		held.install(rng.randi_range(1, Drum.CHAMBERS - 1), taken)

@@ -217,8 +217,9 @@ func test_the_wheel_s_cards_say_the_click() -> bool:
 	check(Upgrades.line(&"double_count").contains("вертушка стоит на перепрошитой каморе вдвое дольше"), "«Больше хрома» under the wheel: %s" % Upgrades.line(&"double_count"))
 	check(LINES.augment_line(&"screen").begins_with("Каждый третий выстрел барабана ставит заслон"), "«Заслон» by the drum's shots")
 	var drum := Drum.new()
-	drum.install(0, &"wave", true)
-	drum.install(1, &"chain", false)
+	drum.install(0, &"wave")
+	drum.overclock(&"wave")
+	drum.install(1, &"chain")
 	var clock = wheel.new()
 	drum.hammer = 0
 	clock.draw_wait(null, drum)

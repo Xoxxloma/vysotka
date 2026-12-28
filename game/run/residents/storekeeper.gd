@@ -11,7 +11,7 @@ static func tuned(key: StringName) -> float:
 
 
 func rows() -> Array[Row]:
-	return [row(&"opt_1", {"choice": roundi(tuned(&"event/storekeeper/choice"))}, _has_to_give())]
+	return [_exchange_row(roundi(tuned(&"event/storekeeper/choice")))]
 
 
 func take(_choice: StringName, _deal: EventDeal) -> void:

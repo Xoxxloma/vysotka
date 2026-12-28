@@ -262,14 +262,25 @@ func can_relieve() -> bool:
 	return port.drum != null and roundi(port.drum.psychosis_over_floor()) >= 1
 
 
+## The row of an exchange (offer_exchange) for one of `count`: it says how many there are to choose from.
+func _exchange_row(count: int, instead: String = "") -> Row:
+	var on_offer := _new_left(count)
+	return row(&"opt_1", {"choice": on_offer}, on_offer > 0 and _has_to_give(), instead)
+
+
+## How many of `count` new augmentations a choice has: the run's chamber has only so many the drum lacks.
+func _new_left(count: int) -> int:
+	return mini(AugmentDraw.fresh(port.drum.drum).size(), count) if port.drum != null else 0
+
+
 ## An augmentation of the drum given for one of `count` it has not (never the chamber the run is played with, §8яяг).
 func offer_exchange(count: int) -> void:
-	port.offer_augments(_new_augments(count, Styles.leading(port.run)), [] as Array[StringName], true)
+	port.offer_augments(_new_augments(count), true)
 
 
-## `count` augmentations the drum has not got, the choice's own place among them; `leading` - AugmentDraw.offer's.
-func _new_augments(count: int, leading: StringName = &"") -> Array[StringName]:
-	return AugmentDraw.offer(port.drum.drum, port.augment_rng(), count, leading, 1, 0.0, [] as Array[StringName], Styles.modules_only(port.run), false)
+## `count` augmentations the drum has not got.
+func _new_augments(count: int) -> Array[StringName]:
+	return AugmentDraw.offer_new(port.drum.drum, port.augment_rng(), count)
 
 
 ## The drum holds an augmentation there is to give (AugmentDraw.chambers_held).

@@ -109,11 +109,11 @@ func _enemy(role: StringName, at: Vector3) -> Enemy:
 ## into a loaded one), `reflashed`: overclocked. True with it there.
 func _put(chamber: int, id: StringName, reflashed: bool = false) -> bool:
 	if drum.drum.module_at(chamber) == ModuleDb.NONE:
-		drum.install(chamber, id, reflashed)
+		drum.install(chamber, id)
 	elif drum.drum.module_at(chamber) != id:
-		drum.exchange(chamber, id, reflashed)
-	elif reflashed and not drum.drum.is_overclocked_chamber(chamber):
-		# The chamber's own module reflashed where it sits (as the card of the fourth style does it).
+		drum.exchange(chamber, id)
+	if reflashed and not drum.drum.is_overclocked_chamber(chamber):
+		# Reflashed where it sits, as «Перепрошивка» does it.
 		drum.drum.overclock(id)
 		Events.drum_changed.emit()
 	await physics_frames(2)

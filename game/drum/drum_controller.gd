@@ -453,11 +453,10 @@ func can_install(chamber: int, id: StringName) -> bool:
 	return drum.can_install(chamber, id)
 
 
-## Puts a module into a chamber, overclocked with `overclocked` (§8яу.2), and
-## refits psychosis to the new base. Returns the module pushed out,
-## ModuleDb.NONE for an empty chamber.
-func install(chamber: int, id: StringName, overclocked: bool = false) -> StringName:
-	var replaced := drum.install(chamber, id, overclocked)
+## Puts a module into a chamber and refits psychosis to the new base. Returns the module pushed out, ModuleDb.NONE for
+## an empty chamber.
+func install(chamber: int, id: StringName) -> StringName:
+	var replaced := drum.install(chamber, id)
 	psychosis.fit(drum.module_ids())
 	Events.drum_changed.emit()
 	_refresh_psychosis()
@@ -467,10 +466,10 @@ func install(chamber: int, id: StringName, overclocked: bool = false) -> StringN
 ## Rules §8ш.3: the storekeeper's exchange - `id` (Drum.EMPTY: nothing) into `chamber` in place of the
 ## one it holds (Drum.exchange), psychosis refit as after an install. Returns
 ## the one given up; ModuleDb.NONE, nothing changed, when it may not be done.
-func exchange(chamber: int, id: StringName, overclocked: bool = false) -> StringName:
+func exchange(chamber: int, id: StringName) -> StringName:
 	if not drum.can_exchange(chamber, id):
 		return ModuleDb.NONE
-	var given := drum.exchange(chamber, id, overclocked)
+	var given := drum.exchange(chamber, id)
 	psychosis.fit(drum.module_ids())
 	Events.drum_changed.emit()
 	_refresh_psychosis()

@@ -12,6 +12,8 @@ const AUGMENT_SCRAP_TEXT := &"OVERLAY_AUGMENT_SCRAP"
 ## §8щ: a boss's trophies - their title, their cards' notes.
 const TROPHY_TITLE := &"OVERLAY_TROPHY_TITLE"
 const TROPHY_NOTE := &"CARD_TROPHY_PASSIVE"
+## §8яяг.3: a new one for a full drum - it goes in place of another.
+const REPLACES_NOTE := &"CARD_NOTE_REPLACES"
 ## Rules §8б.13: the heading of the upgrades' cards.
 const UPGRADE_TITLE := &"OVERLAY_UPGRADE_TITLE"
 ## Rules §8л («Переброс»): the reroll under the upgrades' cards, the run's left in it.
@@ -37,22 +39,23 @@ static func upgrades(run: RunState, drum: Drum, ids: Array[StringName], rerolls:
 	return CARD_OFFER.new(Strings.of(UPGRADE_TITLE), shown)
 
 
-## Rules §8б.7-8: the container opened - the cards of augmentations `ids` («В ЛОМ» under them); `hot` those drawn
-## overclocked (§8яу.5-6: rimmed with static), `guard` the house's guard of the run (§8ц.8), `drum` for a held one's
-## level (null none); `exchange` the storekeeper's (§8ш.3: no «В ЛОМ» - a new one for the old, nothing for it; Esc
-## declines). A boss's trophies (§8щ.4): their gears in cold white, «трофей · …».
-static func augments(run: RunState, drum: Drum, ids: Array[StringName], hot: Array[StringName], guard: StringName, exchange: bool) -> CARD_OFFER:
+## Rules §8б.7-8: the container opened - the cards of augmentations `ids` («В ЛОМ» under them); `guard` the house's
+## guard of the run (§8ц.8), `drum` for a held one's level (null none); `exchange` the storekeeper's (§8ш.3: no «В ЛОМ» -
+## a new one for the old, nothing for it; Esc declines). A boss's trophies (§8щ.4): their gears in cold white,
+## «трофей · …».
+static func augments(run: RunState, drum: Drum, ids: Array[StringName], guard: StringName, exchange: bool) -> CARD_OFFER:
 	var shown: Array[Dictionary] = []
 	var trophies := false
 	for id: StringName in ids:
 		var card := {}
 		LINES.offered_card(card, drum, id)
 		card["guard"] = guard_line(id, guard)
-		card["overclocked"] = hot.has(id)
 		if ModuleDb.is_trophy(id):
 			trophies = true
 			card["kind"] = CardKind.ELITE
 			card["note"] = Strings.of(TROPHY_NOTE)
+		elif drum != null and not drum.has_empty() and not exchange and not drum.module_ids().has(id):
+			card["note"] = Strings.of(REPLACES_NOTE)
 		shown.append(Styles.marked(card, run))
 	var title := Strings.of(TROPHY_TITLE if trophies else AUGMENT_TITLE)
 	if exchange:

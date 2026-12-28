@@ -60,10 +60,13 @@ func _swap_events() -> Array:
 
 func test_a_held_module_comes_at_2_and_takes_no_chamber() -> bool:
 	_meta("swaps67_module")
-	# The chance alone pinned (§8яяг.3): the choice's own place brings the chamber's next level, not a passive of it.
-	await start_main(67311, LOOP.merged({&"aug/own_passive": 0.0}))
+	await start_main(67311, LOOP)
 	no_hit_stop()
 	await physics_frames(3)
+	# A full drum with levels to grow to (tier 2's): two of the three cards are levels (§8яяг.3).
+	for id: StringName in AugmentDraw.fresh(drum.drum).slice(0, Drum.CHAMBERS - 1):
+		drum.install(drum.drum.module_ids().size(), id)
+	drum.drum.open_levels(Tiers.def(2).drum_level)
 	var before := drum.drum.module_ids().duplicate()
 	var to := arena.global_position - player.global_position
 	to.y = 0.0
@@ -89,7 +92,7 @@ func test_a_held_module_comes_at_2_and_takes_no_chamber() -> bool:
 	for index in cards.size():
 		if before.has(StringName((cards[index] as Dictionary).get("id", &""))):
 			raise = index
-	check(raise >= 0, "§8яяг.3 the chamber's level up on offer: %s" % [cards.map(func(c: Dictionary) -> String: return String(c.get("id", "")))])
+	check(raise >= 0, "§8яяг.3 a level up on offer: %s" % [cards.map(func(c: Dictionary) -> String: return String(c.get("id", "")))])
 	if raise >= 0:
 		var card: Dictionary = cards[raise]
 		var id: StringName = card.get("id", &"")

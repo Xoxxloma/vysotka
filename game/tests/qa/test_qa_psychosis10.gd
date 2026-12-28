@@ -139,9 +139,13 @@ func _to_chamber(chamber: int) -> bool:
 func test_psychosis_by_choice_overclocked_shots_and_misfires() -> bool:
 	await _setup(10501)
 	var bag := await _enemy(&"creep", _centre + Vector3.RIGHT * 1.5)
-	drum.install(1, &"chain", true)
+	drum.install(1, &"chain")
+	drum.drum.overclock(&"chain")
+	Events.drum_changed.emit()
 	drum.install(2, &"nozzle")
-	drum.install(3, &"screen", true)
+	drum.install(3, &"screen")
+	drum.drum.overclock(&"screen")
+	Events.drum_changed.emit()
 	await physics_frames(2)
 	check(drum.drum.is_overclocked_chamber(1) and not drum.drum.is_overclocked_chamber(3) and not drum.drum.is_overclocked_chamber(2), "control: «Разрядник» overclocked; «Сопло» plain, «Заслон» too (§8яу.4а)")
 	# The passive ones' misfires (only in a drum with no firing chamber, §8яу.51) - test_psychosis_floor.
@@ -311,7 +315,9 @@ func test_a_phantom_is_a_real_enemy_counted_in_its_wave() -> bool:
 func test_the_breakdown_at_100_five_seconds_then_70() -> bool:
 	await _setup(10571)
 	await _enemy(&"creep", _centre + Vector3.LEFT * 6.0)
-	drum.install(1, &"chain", true)
+	drum.install(1, &"chain")
+	drum.drum.overclock(&"chain")
+	Events.drum_changed.emit()
 	await physics_frames(2)
 	check(await _to_chamber(1), "control: the overclocked «Разрядник» under the hammer")
 	drum.set_psychosis_total(95.0)
@@ -515,7 +521,9 @@ func test_the_record_of_the_loop() -> bool:
 		await tap(&"drum_fire")
 		await game_seconds(1.4)
 	# An overclocked «Оглушение» (a firing one - a passive one is never overclocked) under the hammer: F fires it.
-	drum.install(1, &"stun", true)
+	drum.install(1, &"stun")
+	drum.drum.overclock(&"stun")
+	Events.drum_changed.emit()
 	drum.drum.hammer = 1
 	await physics_frames(2)
 	await _ready_drum()

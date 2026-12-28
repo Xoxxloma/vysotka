@@ -303,12 +303,12 @@ func test_the_trio_s_attempts_named_as_her_hits() -> bool:
 	return true
 
 
-## The tier's choices carry their level and game second.
-func test_the_choices_carry_level_and_time() -> bool:
+## The tier's choices carry their tier and game second.
+func test_the_choices_carry_tier_and_time() -> bool:
 	_begin()
 	await physics_frames(3)
 	var item: Dictionary = _log._choices._choice_item("upgrade", [&"serum"] as Array[StringName])
-	check_eq(int(item.get("level", -1)), 1, "§12.7 a choice's level")
+	check_eq(int(item.get("tier", -1)), 1, "§12.7 a choice's tier")
 	check(float(item.get("t", -1.0)) > 0.0, "and its game second: %s" % item.get("t"))
 	return true
 

@@ -61,8 +61,6 @@ func setup(director: RunLive, player: Hero, plan_of: Callable) -> void:
 	_director = director
 	_plan_of = plan_of
 	_player = player
-	if director != null and not director.augment_taken.is_connected(_on_augment_taken):
-		director.augment_taken.connect(_on_augment_taken)
 	_health = player.get_node_or_null(^"Health") as Health if player != null else null
 	if _health != null and not _health.changed.is_connected(_on_health_changed):
 		_health.changed.connect(_on_health_changed)
@@ -167,15 +165,8 @@ func _on_drum_fired(result: ShotResult) -> void:
 			enemy.slow(TeacherTasks.tuned(&"perk/teacher/konspekt_sec"), TeacherTasks.tuned(&"perk/teacher/konspekt_slow"))
 
 
-## §8яу.23: «Поставь перепрошитый модуль» - an augment taken into the drum overclocked
-## («Синтез», overclocked always, too).
-func _on_augment_taken(id: StringName, _offered: Array[StringName], _chamber: int, _replaced: StringName) -> void:
-	if id != &"" and is_instance_valid(_controller) and _controller.drum.is_overclocked(id):
-		_done(TeacherTasks.LESSON_PSY40)
-
-
-## §8яяг.14: a run has one chamber and it comes in plain - a card overclocks it («Перепрошивка», the psych's first): the
-## lesson counts it at the next room's door.
+## §8яу.23, §8яяг.14: «Поставь перепрошитый модуль» - a run has one chamber and it comes in plain, a card overclocks it
+## («Перепрошивка», the psych's first): the lesson counts it at the next room's door.
 func _note_overclocked() -> void:
 	if is_instance_valid(_controller) and _controller.drum.module_ids().any(_controller.drum.is_overclocked):
 		_done(TeacherTasks.LESSON_PSY40)

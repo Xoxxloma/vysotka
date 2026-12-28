@@ -108,11 +108,12 @@ func _reads_its_row() -> void:
 	var line := preload("res://drum/module_lines.gd").augment_line(MODULE, 1)
 	check(line.begins_with("Линия по прицелу бьёт первого.") and line.contains("урон 17"), "its card's line and numbers: «%s»" % line)
 	var drum := Drum.new()
+	drum.setup_augments(Drum.REWARDS_CHAMBERS)
 	var drawn := false
 	var rng := RandomNumberGenerator.new()
 	for seed_value: int in 60:
 		rng.seed = seed_value
-		if AugmentDraw.offer(drum, rng, 3, &"", 1, 0.0, [] as Array[StringName], &"shooter").has(MODULE):
+		if AugmentDraw.offer(drum, rng).has(MODULE):
 			drawn = true
 			break
 	check(not drawn, "§8яяг a choice of augments never brings a second chamber that fires")

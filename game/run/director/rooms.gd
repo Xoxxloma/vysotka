@@ -20,6 +20,8 @@ const CAPTION_REST_HEAL := &"RUN_CAPTION_REST_HEAL"
 const CAPTION_REST_BOTH := &"RUN_CAPTION_REST_BOTH"
 const CAPTION_REST_PLAIN := &"RUN_CAPTION_REST_PLAIN"
 const CAPTION_ARMOR := &"RUN_CAPTION_ARMOR"
+## §8яяг.10: the run's chamber a level up on the stairs after a boss.
+const CAPTION_CHAMBER_LEVEL := &"RUN_CAPTION_CHAMBER_LEVEL"
 const WAVE_THINNING := preload("res://run/wave_thinning.gd")
 ## The tier's wave: the ramp, the ambush, the full elite.
 const TIER_WAVE := preload("res://run/tier_wave.gd")
@@ -235,6 +237,14 @@ func _rest_caption(healed: float, taken: float) -> void:
 		_armor_filled = false
 		var armor := Strings.of(CAPTION_ARMOR)
 		port.live.get_tree().create_timer(Events.CAPTION_SEC, false).timeout.connect(func() -> void: Events.caption_requested.emit(armor, Events.CAPTION_INFO))
+
+
+## §8яяг.10: the run's chamber a level up, said on the stairs - after the rest's caption and the armour's.
+func _say_chamber_grown() -> void:
+	var drum := port.scene.drum().drum
+	var chamber := AugmentDraw.chamber_of(drum)
+	var text := Strings.fill(CAPTION_CHAMBER_LEVEL, {"module": ModuleDb.get_def(chamber).title, "level": drum.level_of(chamber)})
+	port.live.get_tree().create_timer(Events.CAPTION_SEC * 2.0, false).timeout.connect(func() -> void: Events.caption_requested.emit(text, Events.CAPTION_INFO))
 
 
 ## §8яц.9: the hero's armour full at a rest and on the stairs; whether it
@@ -653,11 +663,17 @@ func enter_tier(tier: int, at_boss: bool = false) -> void:
 	# §8яа.5: the tier's floor - raised to as it begins.
 	if drum != null:
 		drum.raise_floor_to(PsychosisLoop.tuned(StringName("psychosis/floor_t%d" % clampi(tier, 1, 5))))
+	# §8яяг.10: the boss behind him gives the run's chamber its next level, with no choice.
+	var grown := drum != null and drum.drum.open_levels(Tiers.def(tier).drum_level)
+	if grown:
+		Events.drum_changed.emit()
 	if at_boss:
 		run.room = boss_room()
 		enter_room(true)
 		return
 	_start_stairs()
+	if grown:
+		_say_chamber_grown()
 
 
 ## The stairs' card - on the open floor before the turnstiles' gate, on

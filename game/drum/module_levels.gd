@@ -1,5 +1,5 @@
 ## The drum's augments grow by levels 1..3, one place: a held one comes into a choice again as «ур. N+1»
-## (Augments.draw_offer) and takes no chamber; the level is the module's (Drum.level_of) and moves with it.
+## (AugmentDraw) and takes no chamber; the level is its chamber's (Drum.level_at), the ceiling the tier's (Drum.level_cap).
 ## A boss's trophy has no level. Augments.setup lays it by the drum. No class_name: preload it.
 extends Node
 
@@ -7,8 +7,6 @@ const TOP := 3
 const SOURCE := &"module_levels"
 ## The passive augments' knobs (their level 1; Augments lists them as its own).
 const AUGMENT_KNOBS := preload("res://drum/augment_knobs.gd")
-## The opening's stage: the modules' ceiling by it (§8яу.58).
-const STAGE := preload("res://run/card_stage.gd")
 const BURSTS := preload("res://art/burst_looks.gd")
 const SIZE := preload("res://drum/shot_size.gd")
 ## A «Манекен» watched for its level-3 burst.
@@ -114,12 +112,6 @@ static func register() -> void:
 		tuned(key)
 
 
-## The ceiling of augment `id`'s level this run: the cards' opening curve (STAGE.module_cap -
-## stage 0 every module to 1, 1-2 to 2, 3 a neutral one to 3, 4 all; meta/unlock_stage).
-static func cap(id: StringName) -> int:
-	return mini(STAGE.module_cap(id), TOP)
-
-
 ## Augment `id` grows by levels: every one but a boss's trophy.
 static func has_levels(id: StringName) -> bool:
 	return not ModuleDb.is_trophy(id)
@@ -130,7 +122,7 @@ static func can_raise(drum: Drum, id: StringName) -> bool:
 	if drum == null or not has_levels(id):
 		return false
 	var level := drum.level_of(id)
-	return level >= 1 and level < cap(id)
+	return level >= 1 and level < drum.level_cap
 
 
 ## The level augment `id` comes at in a choice of `drum`: N+1 for one held, 1 for a new one.

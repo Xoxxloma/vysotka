@@ -220,15 +220,15 @@ func _give_debug_start() -> void:
 		Events.caption_requested.emit(Strings.of(CAPTION_HEAD_START) % " · ".join(given), Events.CAPTION_INFO)
 
 
-## One passive with no choice (the second module, the debug start) into the first empty chamber that takes it, a
-## card of a container's three, drawn as the elite's is; NONE when none is left.
+## One of the chamber's own passives with no choice (the second module, the debug start), each as likely as another, into
+## the first empty chamber; NONE when none is left.
 func _give_augment(rng: RandomNumberGenerator) -> StringName:
 	var controller := port.drum()
 	var drum := controller.drum
-	var ids := AugmentDraw.offer(drum, rng, 3, Styles.leading(port.live.run), 1, 0.0, [] as Array[StringName], Styles.modules_only(port.live.run), false)
+	var ids := AugmentDraw.offer_new(drum, rng, 1)
 	if ids.is_empty():
 		return ModuleDb.NONE
-	var id: StringName = ids[rng.randi_range(0, ids.size() - 1)]
+	var id := ids[0]
 	for chamber in drum.chamber_count():
 		if drum.is_empty_chamber(chamber) and controller.can_install(chamber, id):
 			controller.install(chamber, id)

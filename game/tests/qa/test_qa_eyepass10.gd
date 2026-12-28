@@ -102,7 +102,9 @@ func test_no_blindness_after_a_shot() -> bool:
 	await _setup(10901)
 	await _enemy(&"creep", _centre + Vector3.LEFT * 6.0)
 	drum.install(1, &"nozzle")
-	drum.install(2, &"chain", true)
+	drum.install(2, &"chain")
+	drum.drum.overclock(&"chain")
+	Events.drum_changed.emit()
 	await physics_frames(2)
 	var shots := fired.size()
 	for k in 3:

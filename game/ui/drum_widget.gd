@@ -541,18 +541,16 @@ func chamber_level(chamber: int) -> int:
 	return LEVEL.chamber_level(_controller.drum, chamber)
 
 
-## This run's ceiling of the module in `chamber` (the opening curve; the top while the core says none).
-func chamber_level_cap(chamber: int) -> int:
-	if not is_instance_valid(_controller):
-		return DIAL.PIPS.TOP
-	return LEVEL.chamber_level_cap(_controller.drum, chamber)
+## How high the tier lets the drum's levels grow (the top with no drum).
+func level_cap() -> int:
+	return _controller.drum.level_cap if is_instance_valid(_controller) else DIAL.PIPS.TOP
 
 
 ## Chamber `chamber`'s level as the widget draws it: ●●○ (LevelPips.glyphs);
 ## "" with none.
 func chamber_level_text(chamber: int) -> String:
 	var level := chamber_level(chamber)
-	return DIAL.PIPS.glyphs(DIAL.PIPS.marks_of(level, level, chamber_level_cap(chamber))) if level > 0 else ""
+	return DIAL.PIPS.glyphs(DIAL.PIPS.marks_of(level, level, level_cap())) if level > 0 else ""
 
 
 ## The chamber node, for layout checks: 0..6.

@@ -20,8 +20,10 @@ const HIDES := Rect2(-1.6, -2.8, 3.2, 4.2)
 
 ## A boss's trophy (set before add_child).
 var trophy: bool = false
-## The chamber whose own passives alone it brings (set before add_child, rules §8яяг); &"" - any augmentations.
-var own_of: StringName = &""
+## The run's chamber, whose passives it brings - its hologram (set before add_child, rules §8яяг).
+var chamber: StringName = &""
+## The pick after a tier's first fight (§8яяг.4): opened, it spends none of the elites' `aug/per_tier`.
+var apart: bool = false
 
 var _model: Node3D
 var _title: Label3D
@@ -37,7 +39,7 @@ func _ready() -> void:
 	if trophy:
 		FindLook.trophy_shows(director, shows, tints)
 	else:
-		FindLook.augment_shows(own_of, shows, tints)
+		FindLook.augment_shows(chamber, shows, tints)
 	var find := FindLook.build(self, FindLook.Kind.CASE if trophy else FindLook.Kind.CASSETTE, shows, tints)
 	_model = find.get_node_or_null(^"Model") as Node3D
 	if _model != null:

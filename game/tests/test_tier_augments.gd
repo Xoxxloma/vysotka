@@ -1,7 +1,6 @@
 ## The augmentations of a tier (task 8, rules §8б.7-9, §8б.17, §8б.21): the
 ## container of the first two elites, E after the fight, the choice of three
-## (§8яяг.3: one the run's chamber's own - its passive or its level - two common passives), the chamber on the
-## drum's circle, a replaced one
+## (§8яяг.3: the run's chamber's own passives), the chamber on the drum's circle, a replaced one
 ## and «В ЛОМ» for scrap, a container left behind not spent. The director with stand-in enemies, as
 ## test_tier_upgrades has it.
 extends TestCase
@@ -122,9 +121,17 @@ func _open(index: int = 0) -> void:
 	await physics_frames(1)
 
 
-## The containers lying in the room, the choice after the run's first fight (§8яяг.4) not among them.
+## The containers lying in the room, the choice after the tier's first fight (§8яяг.4) not among them.
 func _of_elites() -> Array[AugmentPickup]:
-	return _director.get_augment_pickups().filter(func(each: AugmentPickup) -> bool: return each.own_of == &"")
+	return _director.get_augment_pickups().filter(func(each: AugmentPickup) -> bool: return not each.apart)
+
+
+## The rewards' drum full: the wave and five of its own.
+func _fill() -> void:
+	var own := ModuleDb.own_passives(&"wave")
+	for chamber: int in [1, 2, 3, 4, 5]:
+		_drum.install(chamber, own[chamber - 1])
+	check(not _drum.drum.has_empty(), "control: full")
 
 
 func test_the_first_elite_drops_a_container_opened_after_the_fight() -> bool:
@@ -145,17 +152,11 @@ func test_the_first_elite_drops_a_container_opened_after_the_fight() -> bool:
 	check_eq(_director.run.augments_taken, 1, "§8б.7 one of the tier's spent")
 	var ids: Array[StringName] = _director.services.rewards.offered_augments()
 	check_eq(ids.size(), 3, "§8б.8 three")
-	var chamber := AugmentDraw.chamber_of(_drum.drum)
-	var own := 0
-	var common := 0
+	var own := ModuleDb.own_passives(AugmentDraw.chamber_of(_drum.drum))
 	for id in ids:
-		check(id == chamber or not _drum.drum.module_ids().has(id), "§8б.8 `%s` not in the drum" % id)
+		check(not _drum.drum.module_ids().has(id), "§8б.8 `%s` not in the drum" % id)
 		check_eq(ids.count(id), 1, "different")
-		own += 1 if id == chamber or ModuleDb.own_passives(chamber).has(id) else 0
-		common += 1 if AugmentDraw.commons().has(id) else 0
-	check(own == 1 and common == 2, "§8яяг.3 one the chamber's own, two common passives: %s" % [ids])
-	if ids[0] == chamber:
-		ids.reverse()  # A level takes no chamber: a card that does.
+		check(own.has(id), "§8яяг.3 the chamber's own: %s" % id)
 	# Only into an empty chamber while there is one.
 	var allowed := _director.services.rewards.augment_chambers(ids[0])
 	check_eq(allowed, [1, 2, 3, 4, 5] as Array[int], "§8б.9 the empty ones only")
@@ -165,7 +166,6 @@ func test_the_first_elite_drops_a_container_opened_after_the_fight() -> bool:
 	check_eq(_director.state, RunDirector.State.CLEARED, "the room goes on")
 	check(not tree.paused, "the game goes on")
 	check(_of_elites().is_empty(), "the container is gone")
-	check_eq(_director.get_augment_pickups().size(), 1, "§8яяг.4 the choice after the run's first fight still lies there")
 	check_eq(_taken.size(), 1, "augment_taken")
 	if not _taken.is_empty():
 		check_eq(_taken[0][2], 3, "with its chamber")
@@ -175,20 +175,19 @@ func test_the_first_elite_drops_a_container_opened_after_the_fight() -> bool:
 
 func test_a_full_drum_replaces_for_scrap_and_into_scrap_for_all_three() -> bool:
 	await _build()
-	for chamber: int in [1, 2, 3, 4, 5]:
-		_drum.install(chamber, [&"lunge", &"stun", &"chain", &"nozzle", &"screen"][chamber - 1])
-	check(not _drum.drum.has_empty(), "control: full")
+	_fill()
+	var third := _drum.drum.module_at(2)
 	await _enter(Tiers.ELITE)
 	await _kill()
 	var scrap := _director.run.scrap
 	await _open()
 	var ids: Array[StringName] = _director.services.rewards.offered_augments()
 	var allowed := _director.services.rewards.augment_chambers(ids[0])
-	check_eq(allowed, [0, 1, 2, 3, 4, 5] as Array[int], "§8б.9 any (§8яу.1: six, no cursed one)")
-	check(_director.services.rewards.take_augment(ids[0], 2), "into chamber 3, over the stun")
+	check_eq(allowed, [1, 2, 3, 4, 5] as Array[int], "§8б.9 any but the run's one chamber (§8яяг.1)")
+	check(_director.services.rewards.take_augment(ids[0], 2), "into chamber 3, over what stands there")
 	check_eq(_director.run.scrap - scrap, roundi(TierRewards.tuned(&"reward/module_scrap")), "§8б.9 the replaced one: scrap +5")
 	if not _taken.is_empty():
-		check_eq(_taken[0][3], &"stun", "it was the stun")
+		check_eq(_taken[0][3], third, "it was the third one's")
 	# The second elite: «В ЛОМ».
 	_director.run.augments_taken = 1
 	await _enter(Tiers.ELITE)
@@ -204,37 +203,58 @@ func test_a_full_drum_replaces_for_scrap_and_into_scrap_for_all_three() -> bool:
 	return true
 
 
-## Rules §8яу.5 (task 50): an elite's choice - each card overclocked by the tier's
-## chance (pinned to 1 and to 0 here), the director says which (offered_overclocked);
-## taken, it goes into its chamber overclocked; a plain one plain.
-func test_an_elite_s_cards_overclocked_by_the_chance() -> bool:
+## §8яяг.3 on tier 2 with a full drum: two of the held a level up and one new, its place the hero shows; it stands there
+## at the place's level.
+func test_a_full_drum_on_tier_2_two_levels_and_one_in_place_of_another() -> bool:
 	await _build()
-	Tuning.add_modifier(SOURCE, &"aug/overclock_t1", Tuning.Op.SET, 1.0)
-	await _enter(Tiers.ELITE)
-	await _kill()
-	await _open()
-	var ids: Array[StringName] = _director.services.rewards.offered_augments()
-	var hot: Array[StringName] = _director.offered_overclocked()
-	# Task 64.5 (§8яу.4а): a passive card never - every firing one.
-	var drawn := ids.filter(func(id: StringName) -> bool: return not ModuleDb.always_overclocked(id) and not ModuleDb.is_passive(id))
-	check_eq(hot.size(), drawn.size(), "§8яу.5 at chance 1 every firing card overclocked: %s / %s" % [hot, ids])
-	check(hot.all(func(id: StringName) -> bool: return not ModuleDb.is_passive(id)), "§8яу.4а no passive card overclocked: %s" % [hot])
-	if not hot.is_empty():
-		check(_director.services.rewards.take_augment(hot[0], 1), "control: taken into chamber 2")
-		check(_drum.drum.is_overclocked(hot[0]), "§8яу.2 it is there overclocked")
-	check(_director.offered_overclocked().is_empty(), "the choice over: none on offer")
-	Tuning.add_modifier(SOURCE, &"aug/overclock_t1", Tuning.Op.SET, 0.0)
-	_director.run.augments_taken = 0
-	await _enter(Tiers.ELITE)
-	await _kill()
-	await _open()
-	check(_director.offered_overclocked().is_empty(), "§8яу.5 at chance 0 none")
-	ids = _director.services.rewards.offered_augments()
-	var plain := ids.filter(func(id: StringName) -> bool: return not ModuleDb.always_overclocked(id))
-	if not plain.is_empty():
-		check(_director.services.rewards.take_augment(plain[0], 2), "control: taken into chamber 3")
-		check(not _drum.drum.is_overclocked(plain[0]), "§8яу.2 a plain one plain")
+	_director.services.rooms.enter_tier(2)
+	_fill()
+	_drum.drum.raise_level(_drum.drum.module_at(4), _drum.drum.level_cap)
+	var rewards := _director.services.rewards
+	var pickup := AugmentPickup.new()
+	add_node(pickup)
+	_director.set_state(RunDirector.State.CLEARED)
+	rewards.add_augment_pickup(pickup)
+	rewards.on_augment_pickup_taken(pickup)
+	var raises := rewards.offered_augments().filter(rewards.is_raise)
+	var fresh := rewards.offered_augments().filter(func(id: StringName) -> bool: return not rewards.is_raise(id))
+	check_eq([raises.size(), fresh.size()], [2, 1], "§8яяг.3 two levels, one new: %s" % [rewards.offered_augments()])
+	if fresh.size() == 1:
+		check(not rewards.take_augment(fresh[0], 0), "never over the run's chamber")
+		check(rewards.take_augment(fresh[0], 4), "control: over the one raised")
+		check_eq(_drum.drum.level_of(fresh[0]), 2, "§8яяг.5 it stands at its place's level")
 	return true
+
+
+## §8яяг.4: the first fight of every tier leaves its own choice, besides the elites' two; answered, it spends none of them.
+func test_a_choice_after_the_first_fight_of_every_tier() -> bool:
+	await _build()
+	for tier: int in [1, 2, 3, 4]:
+		_director.services.rooms.enter_tier(tier)
+		await _enter(_first_fight())
+		await _kill()
+		check_eq(_director.state, RunDirector.State.CLEARED, "control: tier %d's first fight cleared" % tier)
+		var apart := _director.get_augment_pickups().filter(func(each: AugmentPickup) -> bool: return each.apart)
+		check_eq(apart.size(), 1, "§8яяг.4 tier %d: the choice after its first fight" % tier)
+		if apart.is_empty():
+			continue
+		var before := _director.run.augments_taken
+		apart[0].taken.emit(apart[0])
+		await physics_frames(1)
+		var offered := _director.services.rewards.offered_augments()
+		check(not offered.is_empty(), "tier %d: there is what to take" % tier)
+		check(_director.services.rewards.scrap_augments(), "control: answered")
+		check_eq(_director.run.augments_taken, before, "tier %d: none of the elites' spent" % tier)
+	return true
+
+
+## The kind of the first fighting room of the tier's plan.
+func _first_fight() -> StringName:
+	var plan := _director.plan()
+	for room in range(1, plan.size() + 1):
+		if Tiers.FIGHTING.has(plan.type_of(room)):
+			return plan.type_of(room)
+	return &""
 
 
 func test_a_container_left_behind_is_gone_and_not_spent() -> bool:

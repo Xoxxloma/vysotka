@@ -4,9 +4,6 @@
 class_name Drum
 extends RefCounted
 
-## The cards' opening curve: a module's level ceiling this run (module_cap).
-const CARD_STAGE := preload("res://run/card_stage.gd")
-
 ## The chamber's mark over the hero (ChamberMark) and over the host's copy: its height over
 ## him (clear of the enemies' bars, theirs over their heads), its font and outline, the
 ## alpha of a dimmed one.
@@ -57,13 +54,15 @@ var augments: bool = false
 
 ## The chambers in order: a module id or EMPTY each.
 var _layout: Array[StringName] = []
-## Rules §8яу.2: the augments installed overclocked (an id is once in a drum).
+## Rules §8яу.2: the augments overclocked (an id is once in a drum).
 var _overclocked: Array[StringName] = []
 ## Rules §8яф.2: the trophies' slots (TROPHY_SLOTS), ModuleDb.NONE an empty one.
 var _trophies: Array[StringName] = []
-## The levels above 1 of the augments held, by id (no entry: level 1). A level is the module's,
-## not its chamber's: a reorder moves it with the module; it leaves with the module.
-var _levels: Dictionary[StringName, int] = {}
+## The levels of the chambers, 1-3 each, an empty one's too (rules §8яяг.5): what is put in stands at its chamber's level;
+## «Перестановка» alone moves a level, with the thing that has it.
+var _levels: Array[int] = []
+## How high the run's tier lets the levels grow (TierDef.drum_level, open_levels).
+var level_cap: int = 1
 ## The module that is silent now, wherever it stands (§8ш.9: the Tuner's felt): the hammer passes its chamber by;
 ## ModuleDb.NONE none.
 var muted: StringName = ModuleDb.NONE
@@ -84,7 +83,9 @@ func setup_chambers(layout: Array[StringName]) -> void:
 			_layout.append(EMPTY)
 	_overclocked.clear()
 	_trophies.fill(ModuleDb.NONE)
-	_levels.clear()
+	_levels.resize(_layout.size())
+	_levels.fill(1)
+	level_cap = 1
 	muted = ModuleDb.NONE
 	hammer = 0
 	augments = false
@@ -144,7 +145,7 @@ func take_trophy(id: StringName) -> int:
 	return slot
 
 
-## Rules §8яу.2-3: augment `id` of this drum is overclocked - installed so, or
+## Rules §8яу.2-3: augment `id` of this drum is overclocked - by a card, or
 ## one overclocked always («Синтез Корчатова»). False for one the drum lacks.
 func is_overclocked(id: StringName) -> bool:
 	if id == ModuleDb.NONE or not module_ids().has(id):
@@ -246,19 +247,16 @@ func can_install(chamber: int, id: StringName) -> bool:
 	return ModuleDb.has(id) and not _layout.has(id)
 
 
-## Puts `id` into `chamber`, overclocked with `overclocked` (§8яу.2). Returns
+## Puts `id` into `chamber`, at that chamber's level (§8яяг.5). Returns
 ## the module it pushed out, ModuleDb.NONE when the chamber was empty. A call
 ## can_install() rejects is an error and changes nothing.
-func install(chamber: int, id: StringName, overclocked: bool = false) -> StringName:
+func install(chamber: int, id: StringName) -> StringName:
 	if not can_install(chamber, id):
 		push_error("cannot install module `%s` into chamber %d" % [id, chamber])
 		return ModuleDb.NONE
 	var replaced := module_at(chamber)
 	_layout[chamber] = id
 	_overclocked.erase(replaced)
-	_levels.erase(replaced)
-	if overclocked:
-		overclock(id)
 	return replaced
 
 
@@ -273,21 +271,17 @@ func can_exchange(chamber: int, id: StringName) -> bool:
 	return _layout[chamber] != EMPTY and not _is_only_firing(chamber) and (id == EMPTY or ModuleDb.has(id) and not _layout.has(id))
 
 
-## Puts `id` into `chamber` in place of what it holds (can_exchange), overclocked
-## with `overclocked`; the hammer goes on from a chamber left empty. Returns the one given up; a call
-## can_exchange() rejects is an error and changes nothing.
-func exchange(chamber: int, id: StringName, overclocked: bool = false) -> StringName:
+## Puts `id` into `chamber` in place of what it holds (can_exchange), at that chamber's level; the hammer goes on from
+## a chamber left empty. Returns the one given up; a call can_exchange() rejects is an error and changes nothing.
+func exchange(chamber: int, id: StringName) -> StringName:
 	if not can_exchange(chamber, id):
 		push_error("cannot exchange chamber %d for module `%s`" % [chamber, id])
 		return ModuleDb.NONE
 	var held := _layout[chamber]
 	_layout[chamber] = id
 	_overclocked.erase(held)
-	_levels.erase(held)
 	if id == EMPTY:
 		settle_hammer()
-	elif overclocked:
-		overclock(id)
 	return held
 
 
@@ -311,7 +305,7 @@ func replace_start(chamber: int, id: StringName) -> bool:
 		return false
 	_layout[chamber] = id
 	_overclocked.erase(held)
-	_levels.erase(held)
+	_levels[chamber] = 1
 	return true
 
 
@@ -320,21 +314,24 @@ func replace_start(chamber: int, id: StringName) -> bool:
 func level_of(id: StringName) -> int:
 	if has_trophy(id):
 		return 1
-	if id == ModuleDb.NONE or not module_ids().has(id):
-		return 0
-	return maxi(int(_levels.get(id, 1)), 1)
+	return level_at(_layout.find(id))
 
 
-## level_of() of what `chamber` holds (0 for an empty one) - the screens' way.
+## The level of `chamber`, an empty one's too: what stands in it, or would, is at it; 0 for one outside the drum.
 func level_at(chamber: int) -> int:
-	return level_of(module_at(chamber))
+	return _levels[chamber] if chamber >= 0 and chamber < _levels.size() else 0
 
 
-## The ceiling of `chamber`'s module's level this run (run/card_stage.gd:
-## the opening curve's, 3 till it lands) - the widget's way; 0 for an empty chamber.
-func level_cap_at(chamber: int) -> int:
-	var id := module_at(chamber)
-	return CARD_STAGE.module_cap(id) if id != ModuleDb.NONE else 0
+## Rules §8яяг.10: the tier begun lets the levels grow to `cap`, and a chamber that fires stands at it at once, with no
+## choice. True when one has grown.
+func open_levels(cap: int) -> bool:
+	level_cap = cap
+	var grown := false
+	for chamber in chamber_count():
+		if module_at(chamber) != ModuleDb.NONE and not is_passive_chamber(chamber) and _levels[chamber] < cap:
+			_levels[chamber] = cap
+			grown = true
+	return grown
 
 
 ## Augment `id` of the drum one level up, no higher than `cap`; never a
@@ -343,7 +340,7 @@ func raise_level(id: StringName, cap: int) -> bool:
 	var level := level_of(id)
 	if level <= 0 or ModuleDb.is_trophy(id) or level >= cap:
 		return false
-	_levels[id] = level + 1
+	_levels[_layout.find(id)] = level + 1
 	return true
 
 
@@ -353,7 +350,7 @@ func can_reorder(chamber: int) -> bool:
 
 
 ## «Перестановка» (rules §8м.3): `a` and `b` trade what they hold - a module, a
-## passive augment, nothing (an overclocked one stays overclocked). The hammer
+## passive augment, nothing (an overclocked one stays overclocked, its level goes with it). The hammer
 ## stays: what came under it fires next. False - nothing changes - for one
 ## outside the drum or `a` == `b`.
 func swap_chambers(a: int, b: int) -> bool:
@@ -362,6 +359,9 @@ func swap_chambers(a: int, b: int) -> bool:
 	var held := _layout[a]
 	_layout[a] = _layout[b]
 	_layout[b] = held
+	var level := _levels[a]
+	_levels[a] = _levels[b]
+	_levels[b] = level
 	return true
 
 

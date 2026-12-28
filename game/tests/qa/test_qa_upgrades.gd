@@ -395,7 +395,9 @@ func test_push_cooldown_harm_psychosis_and_health() -> bool:
 	# The psychosis of a shot: §8яу.1, 4 - no cursed chamber's +12; an overclocked shot +10.
 	# «Препарат Н-7» and «Без тормозов» by §8яу.18 have their own acceptance.
 	_apply({})
-	drum.install(2, &"stun", true)
+	drum.install(2, &"stun")
+	drum.drum.overclock(&"stun")
+	Events.drum_changed.emit()
 	drum.drum.hammer = 2
 	if not drum.is_ready():
 		drum.advance(drum.cooldown_left() + 0.001)

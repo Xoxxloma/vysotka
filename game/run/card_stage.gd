@@ -1,6 +1,5 @@
-## Rules §8яь.5: the opening's stage 0-4 - how high the cards and the drum's modules may grow (stage()), from the
-## save's wins and runs
-## (user://meta.cfg [meta], §8л.7). A model under the drum (module_cap). No class_name: preload.
+## Rules §8яь.5: the opening's stage 0-4 - how high the cards may grow (stage()), from the save's wins and runs
+## (user://meta.cfg [meta], §8л.7). No class_name: preload.
 extends RefCounted
 
 const STAGE_TOP := 4
@@ -19,9 +18,6 @@ const STYLE_RUN_STAGE := 2
 const RUNS := "runs"
 const WINS := "wins_t%d"
 const WINS_ROOF := "wins_roof"
-
-## A module's top level.
-const MODULE_TOP := 3
 
 ## The run whose stage is fixed now (begin_run); none - the save's.
 static var _run: WeakRef = null
@@ -110,17 +106,3 @@ static func summary(run: RunState) -> Dictionary:
 	var to := saved_stage(MetaStore.count(RUNS) + 1)
 	var from := run.unlock_stage if run != null and run.unlock_stage >= 0 and run.style_only == &"" else to
 	return {"unlock_from": mini(from, to), "unlock_to": to}
-
-
-## §8яу.56-58: how high module `id` may grow at `at` (the stage; -1 now) - the cards' curve:
-## 1 at 0 (no module is a verb), 2 at 1-2, 3 at 3 for a neutral one (no style's mark), 3 at 4.
-static func module_cap(id: StringName, at: int = -1) -> int:
-	var now := stage() if at < 0 else at
-	match now:
-		0:
-			return 1
-		1, 2:
-			return 2
-		3:
-			return MODULE_TOP if ModuleDb.style_of(id) == &"" else 2
-	return MODULE_TOP

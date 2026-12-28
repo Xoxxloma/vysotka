@@ -47,8 +47,6 @@ const CAPTION_TROPHY := &"RUN_CAPTION_TROPHY"
 const CAPTION_AUGMENT_LEVEL := &"RUN_CAPTION_AUGMENT_LEVEL"
 const LEVELS := preload("res://drum/module_levels.gd")
 const CAPTION_OVERCLOCKED := &"RUN_CAPTION_OVERCLOCKED"
-## §8яу.2-5: the overclock's chance of a card.
-const OVERCLOCK := preload("res://drum/overclock.gd")
 
 var port: RewardsPort
 ## The things laid on the room's floor by other parts (an easter's scrap and wish).
@@ -62,12 +60,11 @@ var _upgrade_offer: Array[StringName] = []
 var _upgrades_drawn: int = 0
 var _bonus_upgrades: int = 0
 ## Rules §8б.7: the containers of augmentations lying in the room, the one whose choice is open (null outside it);
-## the offer, its cards drawn overclocked (§8яу.5), the storekeeper's exchange (§8ш.3: into a chamber holding one);
+## the offer, the storekeeper's exchange (§8ш.3: into a chamber holding one);
 ## the draws of augmentations so far.
 var _augment_pickups: Array[AugmentPickup] = []
 var _augment_choosing: AugmentPickup
 var _augment_offer: Array[StringName] = []
-var _augment_overclocked: Array[StringName] = []
 var _augment_swap: bool = false
 var _augments_drawn: int = 0
 ## П11: the offer of the choice a screen shows now (its cards or an augmentation's circle), null none.
@@ -185,23 +182,25 @@ func tier_room_rewards() -> void:
 		give_scrap(scrap)
 	var every := maxi(roundi(Upgrades.tuned(&"reward/upgrade_every")), 1)
 	lay_upgrades(1 if port.live.run.fighting_cleared % every == 0 else 0)
-	if port.live.run.fighting_cleared == 1:
-		_lay_own_pick()
+	if port.live.room_info().ordinal == 1:
+		_lay_first_fight_pick()
 
 
-## Rules §8яяг: after the run's first fight one more container - the choice of three passives of the run's own chamber;
-## none where the chamber has none.
-func _lay_own_pick() -> void:
+## Rules §8яяг.4: after a tier's first fight one more container, beside the elites'.
+func _lay_first_fight_pick() -> void:
 	if not port.has_drum() or not port.drum().rewards():
 		return
-	var chamber := AugmentDraw.chamber_of(port.drum().drum)
-	if ModuleDb.own_passives(chamber).is_empty():
-		return
 	var at := upgrade_spot(Vector2(-UPGRADE_APART, 0.0))
+	_lay_augment("FirstFightPick", Vector3(at.x, 0.0, at.y), true)
+
+
+## A container of augmentations at `at` of the room; `apart` - AugmentPickup's.
+func _lay_augment(title: String, at: Vector3, apart: bool) -> void:
 	var pickup := AugmentPickup.new()
-	pickup.own_of = chamber
-	pickup.name = "OwnPick"
-	pickup.position = Vector3(at.x, 0.0, at.y)
+	pickup.name = title
+	pickup.chamber = AugmentDraw.chamber_of(port.drum().drum)
+	pickup.apart = apart
+	pickup.position = at
 	port.arena().add_child(pickup)
 	pickup.taken.connect(on_augment_pickup_taken)
 	add_augment_pickup(pickup)
@@ -413,12 +412,7 @@ func count_augment_taken() -> void:
 func elite_drop(enemy: Node3D, hit: HitInfo) -> void:
 	if not is_instance_valid(enemy) or not port.has_drum():
 		return
-	var pickup := AugmentPickup.new()
-	pickup.name = "Augment%d" % _augment_pickups.size()
-	pickup.position = port.arena().to_local(port.drop_point(enemy.global_position, hit))
-	port.arena().add_child(pickup)
-	pickup.taken.connect(on_augment_pickup_taken)
-	add_augment_pickup(pickup)
+	_lay_augment("Augment%d" % _augment_pickups.size(), port.arena().to_local(port.drop_point(enemy.global_position, hit)), false)
 
 
 ## The containers of augmentations lying in the room now.
@@ -436,21 +430,6 @@ func offered_augments() -> Array[StringName]:
 	if port.live.state == RewardsPort.LIVE.State.CHOOSE:
 		out.append_array(_augment_offer)
 	return out
-
-
-## §8яу.5: those of the offer drawn overclocked (CHOOSE); empty outside it.
-func offered_overclocked() -> Array[StringName]:
-	var out: Array[StringName] = []
-	if port.live.state == RewardsPort.LIVE.State.CHOOSE:
-		out.append_array(_augment_overclocked.filter(func(id: StringName) -> bool: return _augment_offer.has(id)))
-	return out
-
-
-## Rules §8яу.5: the chance a card of an augmentation's choice in the room now comes
-## overclocked - by the tier, more in a risky room (Overclock.chance): the flats'
-## extra elite (TierPlan's edit: an elite room by the flats' path) or a decree's room.
-func overclock_chance() -> float:
-	return OVERCLOCK.chance(port.live.run.level if port.live.run != null else 1, risky_room())
 
 
 ## §8яу.5, 27: the room's a risk - the flats' extra elite (beyond two, §8б.10) or a
@@ -518,9 +497,7 @@ func take_augment(id: StringName, chamber: int) -> bool:
 	if port.live.state != RewardsPort.LIVE.State.CHOOSE or not _augment_offer.has(id) or not augment_chambers(id).has(chamber):
 		return false
 	var offered := _augment_offer.duplicate()
-	# §8яу.2: an overclocked card goes into the chamber overclocked.
-	var hot := _augment_overclocked.has(id)
-	var replaced := port.drum().exchange(chamber, id, hot) if _augment_swap else port.drum().install(chamber, id, hot)
+	var replaced := port.drum().exchange(chamber, id) if _augment_swap else port.drum().install(chamber, id)
 	Styles.take(port.live.run, id)
 	# §8ш.3: the storekeeper's exchange - the old one his, no scrap for it.
 	if replaced != ModuleDb.NONE and not _augment_swap:
@@ -552,16 +529,14 @@ func is_raise(id: StringName) -> bool:
 	return port.drum() != null and LEVELS.is_raise(port.drum().drum, _augment_swap, id)
 
 
-## A held augment one level up (Drum.raise_level, its ceiling
-## ModuleLevels.cap) - no chamber chosen, nothing replaced, no style's card (a level
+## A held augment one level up (Drum.raise_level, the tier's ceiling
+## Drum.level_cap) - no chamber chosen, nothing replaced, no style's card (a level
 ## is no new card). augment_taken with no chamber (-1). False, nothing changed, when
 ## it may not go up.
 func _raise_augment(id: StringName) -> bool:
 	var offered := _augment_offer.duplicate()
-	if not port.drum().drum.raise_level(id, LEVELS.cap(id)):
+	if not port.drum().drum.raise_level(id, port.drum().drum.level_cap):
 		return false
-	if _augment_overclocked.has(id):
-		port.drum().drum.overclock(id)
 	var def := ModuleDb.get_def(id)
 	Events.caption_requested.emit(Strings.fill(CAPTION_AUGMENT_LEVEL, {"module": def.title if def != null else String(id), "level": port.drum().drum.level_of(id)}), Events.CAPTION_INFO)
 	Events.drum_changed.emit()
@@ -607,41 +582,24 @@ func on_augment_pickup_taken(pickup: AugmentPickup) -> void:
 		return
 	if port.live.state != RewardsPort.LIVE.State.CLEARED or port.drum() == null:
 		return
-	# Rules §8щ.1: a boss's trophy - its three, no tier's augmentation spent;
-	# §8яф.3: none while its boss's slot of the drum is taken (one trophy a boss).
-	if pickup.trophy:
-		var trophies: Array[StringName] = []
-		for id in ModuleDb.trophies_of_tier(port.live.run.level):
-			if port.drum().drum.can_take_trophy(id):
-				trophies.append(id)
-		if trophies.is_empty():
-			_augment_pickups.erase(pickup)
-			pickup.queue_free()
-			return
-		# §8яу.5: a boss's trophies never overclocked.
-		open_augment_choice(trophies, [] as Array[StringName], false, pickup)
-		return
-	var hot: Array[StringName] = []
-	var rng := port.live.run.rng(RunState.STREAM_AUGMENT + next_augment_draw())
 	var ids: Array[StringName] = []
-	if pickup.own_of != ModuleDb.NONE:
-		# §8яяг: the choice after the first fight is none of the tier's augmentations.
-		ids = AugmentDraw.own(port.drum().drum, rng)
+	if pickup.trophy:
+		# Rules §8щ.1: a boss's trophy - its three, no tier's augmentation spent;
+		# §8яф.3: none while its boss's slot of the drum is taken (one trophy a boss).
+		ids = ModuleDb.trophies_of_tier(port.live.run.level).filter(port.drum().drum.can_take_trophy)
 	else:
-		# §8яь.3: no held one's next level on a tier whose choices raise nothing.
-		var raises := Upgrades.LEVELS.tier_cap(port.live.run) > 1
-		ids = AugmentDraw.offer(port.drum().drum, rng, 3, Styles.leading(port.live.run), 1, overclock_chance(), hot, Styles.modules_only(port.live.run), raises)
-		count_augment_taken()
+		ids = AugmentDraw.offer(port.drum().drum, port.live.run.rng(RunState.STREAM_AUGMENT + next_augment_draw()))
+		if not pickup.apart:
+			count_augment_taken()
 	if ids.is_empty():
 		_augment_pickups.erase(pickup)
 		pickup.queue_free()
 		return
-	open_augment_choice(ids, hot, false, pickup)
+	open_augment_choice(ids, false, pickup)
 
 
 func _end_augment_choice() -> void:
 	_augment_offer.clear()
-	_augment_overclocked.clear()
 	_augment_swap = false
 	if is_instance_valid(_augment_choosing):
 		_augment_pickups.erase(_augment_choosing)
@@ -659,7 +617,6 @@ func drop_augments() -> void:
 	_augment_pickups.clear()
 	_augment_choosing = null
 	_augment_offer.clear()
-	_augment_overclocked.clear()
 
 
 # --- the inputs of the other parts (they lay pickups and open choices, rewards keeps the state) -----------------
@@ -720,14 +677,12 @@ func offer_upgrades(ids: Array[StringName]) -> void:
 	_upgrade_offer = ids
 
 
-## Rules §8б.7: the choice of augmentations `ids` opened, the game standing still (CHOOSE): `hot` those drawn
-## overclocked (§8яу.5), `swap` the storekeeper's exchange (§8ш.3), `pickup` the container that opened it (gone once
-## the choice ends), null for a deal's.
-func open_augment_choice(ids: Array[StringName], hot: Array[StringName], swap: bool = false, pickup: AugmentPickup = null) -> void:
+## Rules §8б.7: the choice of augmentations `ids` opened, the game standing still (CHOOSE): `swap` the
+## storekeeper's exchange (§8ш.3), `pickup` the container that opened it (gone once the choice ends), null for a deal's.
+func open_augment_choice(ids: Array[StringName], swap: bool = false, pickup: AugmentPickup = null) -> void:
 	_augment_choosing = pickup
 	_augment_swap = swap
 	_augment_offer = ids
-	_augment_overclocked = hot
 	port.to_state(RewardsPort.LIVE.State.CHOOSE)
 	get_tree().paused = true
 	_offer_augments(true)
@@ -799,7 +754,7 @@ func _on_upgrade_card(id: StringName) -> void:
 ## Rules §8б.7-8: the augmentations on offer as cards («В ЛОМ» under them; the storekeeper's exchange: Esc declines).
 ## `opens`: the container just opened, not the same cards shown again.
 func _offer_augments(opens: bool = false) -> void:
-	var offer := REWARD_CARDS.augments(port.live.run, _drum_model(), _augment_offer, offered_overclocked(), port.house_guard(), _exchange_open())
+	var offer := REWARD_CARDS.augments(port.live.run, _drum_model(), _augment_offer, port.house_guard(), _exchange_open())
 	offer.opens = Offer.AUGMENT_CHOICE if opens else &""
 	if _sent(offer):
 		offer.chosen.connect(_on_augment_card)

@@ -207,7 +207,7 @@ func test_the_house_keeps_no_guard_against_the_run_s_chamber() -> bool:
 	check_eq((scene.get(&"waves") as WaveDirector).house_guard, ModuleDb.NONE, "no enemy of its rooms is guarded")
 	# The choice's cards as the run builds them, on the overlay's screen of cards.
 	var drum: DrumController = scene.get(&"drum")
-	overlay.screen(&"cards").show_offer(REWARD_CARDS.augments(director.run, drum.drum, [&"chain", &"stun"] as Array[StringName], [] as Array[StringName], director.house_guard(), false))
+	overlay.screen(&"cards").show_offer(REWARD_CARDS.augments(director.run, drum.drum, [&"chain", &"stun"] as Array[StringName], director.house_guard(), false))
 	var text := (overlay.screen(&"cards") as CardChoiceScreen).get_text()
 	check(text.contains(ModuleDb.get_def(&"chain").title), "control: the chain's card on the screen")
 	check(not text.contains(Strings.of(&"HOUSE_GUARD_CARD_CHAIN").get_slice("%", 0)), "and no card tells of a guard: %s" % text)

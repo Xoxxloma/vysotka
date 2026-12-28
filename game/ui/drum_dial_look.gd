@@ -171,7 +171,7 @@ static func draw_level_notches(w: DrumWidget, canvas: CanvasItem, chamber: int, 
 	if level <= 0:
 		return
 	var unit := w._radius / DrumWidget.DIAL_UNIT
-	var marks := PIPS.marks_of(level, level, w.chamber_level_cap(chamber))
+	var marks := PIPS.marks_of(level, level, w.level_cap())
 	var angles := notch_angles(w, chamber)
 	var half := deg_to_rad(NOTCH_DEG) * 0.5
 	for index in mini(marks.size(), angles.size()):

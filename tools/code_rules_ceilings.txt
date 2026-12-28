@@ -228,7 +228,7 @@ comment-history | game/tests/test_capital_ways33.gd | 1 | game-developer | step 
 comment-history | game/tests/test_corridor_heavies70.gd | 1 | game-developer | step 6
 comment-history | game/tests/test_decree_ui31.gd | 3 | game-developer | step 6
 comment-history | game/tests/test_loop_run.gd | 1 | game-developer | step 6
-comment-history | game/tests/test_tier_augments.gd | 3 | game-developer | step 6
+comment-history | game/tests/test_tier_augments.gd | 1 | game-developer | step 6
 comment-history | game/tests/test_tier_log.gd | 8 | game-developer | step 6
 comment-history | game/tests/test_tier_run.gd | 5 | game-developer | step 6
 comment-history | game/tests/test_wide_corridors77.gd | 2 | game-developer | step 6
@@ -1827,9 +1827,9 @@ pub-size | game/enemies/brigade.gd | 51 | game-developer | step 1
 pub-size | game/enemies/enemy.gd | 60 | game-developer | step 1
 pub-size | game/player/player.gd | 50 | game-developer | step 1
 pub-size | game/run/decree.gd | 47 | game-developer | step 3
-pub-size | game/run/director/rewards.gd | 51 | game-developer | step 3
+pub-size | game/run/director/rewards.gd | 49 | game-developer | step 3
 pub-size | game/run/meta_perks.gd | 34 | game-developer | step 3
-pub-size | game/run/run_director.gd | 105 | game-developer | step 3
+pub-size | game/run/run_director.gd | 104 | game-developer | step 3
 pub-size | game/run/run_log.gd | 33 | game-developer | step 3
 pub-size | game/run/shelter/basement_talk.gd | 38 | game-developer | step 3
 pub-size | game/run/tier_plan.gd | 40 | game-developer | step 3

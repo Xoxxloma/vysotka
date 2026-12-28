@@ -239,7 +239,9 @@ func test_the_overclock_s_fields() -> bool:
 	_begin()
 	_director.enter(1, 1, &"fight")
 	_controller.combat_active = true
-	_controller.install(1, &"uppercut", true)
+	_controller.install(1, &"uppercut")
+	_controller.drum.overclock(&"uppercut")
+	Events.drum_changed.emit()
 	_controller.drum.hammer = 1
 	_player.global_position = Vector3.ZERO
 	_controller.fire()

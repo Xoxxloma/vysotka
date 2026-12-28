@@ -11,10 +11,10 @@ const OPT := &"opt_1"
 const DASHES := &"player/dash_charges"
 const DAMAGE := &"module/damage_scale"
 ## §8ш.10, the table: what is other the moment the deal is done, by the fields of _state(). A resident not among a
-## field's own is not to move it.
+## field's own is not to move it. The Accountant's levels: the run's chamber goes at tier 3's 3 (§8яяг.10), another one up.
 const MOVES_BY: Dictionary[StringName, Dictionary] = {
 	&"deputy": {"cards": 1, "floor": 20.0, "psychosis": 20.0},
-	&"chip_keeper": {"modules": -1, "levels": 0, "firing": -1},
+	&"chip_keeper": {"modules": -1, "levels": -2, "firing": -1},
 	&"window_seven": {"cards": 1},
 	&"overtime_sleeper": {"alarm": 1},
 	&"delivery_man": {},
@@ -58,8 +58,11 @@ func _furnish() -> void:
 		for chamber: int in drum.drum.chamber_count():
 			if drum.can_install(chamber, id):
 				# One of them overclocked: psychosis has what to grow by (the Guest's first row).
-				drum.install(chamber, id, not drum.drum.has_overclocked())
+				drum.install(chamber, id)
+				if not drum.drum.has_overclocked():
+					drum.drum.overclock(id)
 				break
+	Events.drum_changed.emit()
 	check_eq(drum.drum.module_ids().size(), 4, "control: four modules")
 
 

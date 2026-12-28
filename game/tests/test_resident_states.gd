@@ -146,10 +146,11 @@ func _load(full: bool) -> void:
 	var drum := _drum().drum
 	drum.muted = ModuleDb.NONE
 	var layout: Array[StringName] = [_first]
-	var others: Array[StringName] = AugmentDraw.commons() + ModuleDb.own_passives(_first)
+	var own := ModuleDb.own_passives(_first)
 	for chamber in range(1, drum.chamber_count()):
-		layout.append(others[chamber - 1] if full or chamber == 1 else Drum.EMPTY)
+		layout.append(own[chamber - 1] if full or chamber == 1 else Drum.EMPTY)
 	drum.setup_augments(layout)
+	drum.open_levels(Tiers.def(_at).drum_level)
 	if full:
 		drum.overclock(_first)
 

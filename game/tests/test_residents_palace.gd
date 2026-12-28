@@ -225,7 +225,9 @@ func _overclock_one() -> void:
 	var id: StringName = ModuleDb.augment_actives().filter(func(each: StringName) -> bool: return not _drum().drum.module_ids().has(each))[0]
 	for chamber in _drum().drum.chamber_count():
 		if _drum().can_install(chamber, id):
-			_drum().install(chamber, id, true)
+			_drum().install(chamber, id)
+			_drum().drum.overclock(id)
+			Events.drum_changed.emit()
 			return
 
 

@@ -168,12 +168,6 @@ func _open(id: StringName, drum: Drum, allowed: Array[int], can_back: bool, scra
 		_names[chamber].visible = chamber < drum.chamber_count()
 		if chamber < drum.chamber_count():
 			_names[chamber].text = name_of(chamber)
-	for child in _taken.get_children():
-		_taken.remove_child(child)
-		child.queue_free()
-	var card := {}
-	LINES.offered_card(card, drum, id)
-	_taken.add_child(MODULE_ROWS.alone(card, Strings.of(TAKE)))
 	_rows.show_drum(drum)
 	visible = true
 	_layout_names()
@@ -304,11 +298,22 @@ func point_at(chamber: int) -> void:
 		_light()
 
 
-## The selected chamber on the circle and its row, tagged when its module goes.
+## The selected chamber on the circle and its row, tagged when its module goes; the one being put in at its level.
 func _light() -> void:
+	_show_taken()
 	var goes := _drum != null and _selected >= 0 and _drum.module_at(_selected) != ModuleDb.NONE
 	_rows.light(_selected, -1, Strings.of(GIVE) if goes else "", _allowed)
 	_circle.queue_redraw()
+
+
+## The row of the one being put in, as it would stand in the selected chamber.
+func _show_taken() -> void:
+	for child in _taken.get_children():
+		_taken.remove_child(child)
+		child.queue_free()
+	var card := {}
+	LINES.placed_card(card, _drum, _id, _selected)
+	_taken.add_child(MODULE_ROWS.alone(card, Strings.of(TAKE)))
 
 
 func _layout_names() -> void:

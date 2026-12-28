@@ -17,8 +17,6 @@ const MODELS: Dictionary[Kind, String] = {Kind.RATION: "pickup_ration", Kind.CAS
 const SIZES: Dictionary[Kind, float] = {Kind.RATION: 0.62, Kind.CASSETTE: 0.75, Kind.CASE: 0.85}
 const AMBER := Color(1.0, 0.66, 0.2)
 const TEAL := Palette.HERO
-## A passive augmentation's card and core: dim white.
-const PASSIVE := Color(0.74, 0.76, 0.78)
 ## A trophy's card: the cold white of its frame on the drum (§8щ.4).
 const TROPHY := ModuleDb.TROPHY_COLOR
 const RING_SIZE := 1.7
@@ -201,16 +199,11 @@ static func upgrade_shows(ids: Array[StringName], shows: Array[String], tints: A
 			tints.append(AMBER)
 
 
-## The cards of an augmentation's cassette: the chamber `own_of`'s icon (teal) when it brings that one's own passives,
-## else the common passives' (dim white); at most SHOWS.
-static func augment_shows(own_of: StringName, shows: Array[String], tints: Array[Color]) -> void:
-	var ids: Array[StringName] = ModuleDb.passive_ids()
-	if own_of != &"":
-		ids = [own_of]
-	for id in ids:
-		if shows.size() < SHOWS and CardKind.has_icon(id):
-			shows.append(CardKind.icon_path(id))
-			tints.append(TEAL if id == own_of else PASSIVE)
+## The card of an augmentation's cassette: the icon of the run's `chamber`, whose passives it brings, teal.
+static func augment_shows(chamber: StringName, shows: Array[String], tints: Array[Color]) -> void:
+	if CardKind.has_icon(chamber):
+		shows.append(CardKind.icon_path(chamber))
+		tints.append(TEAL)
 
 
 ## The cards of a boss's case: its tier's trophies (cold white) - their icons, their

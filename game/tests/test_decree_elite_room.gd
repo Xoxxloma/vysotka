@@ -117,9 +117,9 @@ func _fight() -> Fought:
 	return out
 
 
-## The containers lying in the room, the choice after the run's first fight (§8яяг.4) not among them.
+## The containers lying in the room, the choice after the tier's first fight (§8яяг.4) not among them.
 func _of_elites() -> Array[AugmentPickup]:
-	return _director.get_augment_pickups().filter(func(each: AugmentPickup) -> bool: return each.own_of == &"")
+	return _director.get_augment_pickups().filter(func(each: AugmentPickup) -> bool: return not each.apart)
 
 
 func _close_scene() -> void:

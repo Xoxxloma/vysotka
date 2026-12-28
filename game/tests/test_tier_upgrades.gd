@@ -517,9 +517,8 @@ func test_the_elites_past_the_augmentations_give_an_upgrade() -> bool:
 	_set_base(&"aug/per_tier", 2.0)
 	await _enter(Tiers.ELITE)
 	await _clear()
-	var by_elite := _director.get_augment_pickups().filter(func(each: AugmentPickup) -> bool: return each.own_of == &"")
+	var by_elite := _director.get_augment_pickups().filter(func(each: AugmentPickup) -> bool: return not each.apart)
 	check_eq(by_elite.size(), 1, "§8б.7 the first elite: the container of its augmentation")
-	check_eq(_director.get_augment_pickups().size(), 2, "§8яяг.4 the run's first fight: the choice of the chamber's own by it")
 	check(_director.get_upgrade_pickups().is_empty(), "and no upgrade (the 1st fighting room)")
 	var pickup: AugmentPickup = by_elite[0]
 	pickup.taken.emit(pickup)

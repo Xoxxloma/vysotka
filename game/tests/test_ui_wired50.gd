@@ -83,7 +83,10 @@ func _drum(rows: Array) -> DrumController:
 	_controller.setup(rng)
 	_controller.combat_active = true
 	for i in rows.size():
-		_controller.install(i + 1, rows[i][0], rows[i][1])
+		_controller.install(i + 1, rows[i][0])
+		if rows[i][1]:
+			_controller.drum.overclock(rows[i][0])
+	Events.drum_changed.emit()
 	return _controller
 
 

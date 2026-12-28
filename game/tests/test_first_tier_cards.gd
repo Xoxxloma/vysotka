@@ -175,6 +175,7 @@ func test_a_risky_room_with_four_bought_has_a_free_reroll() -> bool:
 func test_a_container_raises_nothing_on_the_first_tier() -> bool:
 	await _build()
 	var rewards := _director.services.rewards
+	_drum.install(1, AugmentDraw.fresh(_drum.drum)[0])
 	var raised: Dictionary[int, int] = {1: 0, 2: 0}
 	for level: int in [1, 2]:
 		if level == 2:

@@ -16,9 +16,7 @@ const STEP := 3
 const KEY := &"upgrade/styles"
 ## The style marks of the cards and the styles' step (a model under the drum: its choices read them).
 const MARKS := preload("res://run/card_marks.gd")
-## §8яс.18: in a run of one style the drum's choices too only of it and neutral (0: as ever).
-const ONLY_MODULES_KEY := &"styles/only_modules"
-const TUNING: Dictionary[StringName, float] = {KEY: 1.0, ONLY_MODULES_KEY: 1.0}
+const TUNING: Dictionary[StringName, float] = {KEY: 1.0}
 ## The record's word for a crossing taken (§8яс: it counts to no style).
 const CROSSING := &"crossing"
 
@@ -95,14 +93,6 @@ static func allowed(run: RunState, id: StringName) -> bool:
 		return StyleCards.pair(id).has(run.style_only)
 	var style := style_of(id)
 	return style == &"" or style == run.style_only
-
-
-## §8яс.18: the style the drum's choices of `run` hold to (Augments.draw_offer's
-## `only`): its style, &"" any or with `styles/only_modules` 0.
-static func modules_only(run: RunState) -> StringName:
-	if run == null or Tuning.f(ONLY_MODULES_KEY, TUNING[ONLY_MODULES_KEY]) < 0.5:
-		return &""
-	return run.style_only
 
 
 ## Card `id` chosen in `run` (an upgrade, a teacher's perk, an augmentation; a boss's

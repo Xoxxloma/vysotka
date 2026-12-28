@@ -194,12 +194,10 @@ func test_radio_wave_20_health_for_a_choice_of_2_passives() -> bool:
 	return true
 
 
-## §8ш.11: a row that gives nothing is not shown while another is open - the wave with no passive module left for the
-## run (a run of one style, the style's passives in the drum).
+## §8ш.11: a row that gives nothing is not shown while another is open - the wave with none of the chamber's own left.
 func test_radio_no_wave_with_no_passive_left() -> bool:
 	await _deals(ResidentEvents.RADIO, 2604)
-	_director.run.style_only = Styles.AGILE
-	var passives := AugmentDraw.fresh(_drum().drum, Styles.AGILE)
+	var passives := AugmentDraw.fresh(_drum().drum)
 	var last: StringName = passives.pop_back()
 	# More than the drum has chambers for: a longer one holds them all.
 	var layout: Array[StringName] = [&"wave"]
@@ -257,8 +255,11 @@ func test_the_talk_window_is_off_the_cards_of_a_choice() -> bool:
 func test_storekeeper_an_augmentation_for_one_of_3_into_its_chamber() -> bool:
 	await _deals(ResidentEvents.STOREKEEPER, 2606)
 	check(not bool(_row(&"opt_1").get("on", false)), "§8яяг the run's one chamber alone in the drum: nothing to give")
-	_drum().drum.install(1, &"nozzle")
-	_drum().drum.install(3, &"screen")
+	var own := AugmentDraw.fresh(_drum().drum)
+	_drum().drum.install(1, own[0])
+	_drum().drum.install(3, own[1])
+	_drum().drum.open_levels(2)
+	_drum().drum.raise_level(own[0], 2)
 	var held := AugmentDraw.chambers_held(_drum().drum) as Array
 	check_eq(held, [1, 3], "§8яяг never the run's chamber")
 	check(not held.is_empty(), "control: an augmentation in the drum")
@@ -277,6 +278,7 @@ func test_storekeeper_an_augmentation_for_one_of_3_into_its_chamber() -> bool:
 		if not chambers.is_empty():
 			check(_director.services.rewards.take_augment(offered[0], chambers[0]), "taken")
 			check_eq(_drum().drum.module_at(chambers[0]), offered[0], "the new one in")
+			check_eq(_drum().drum.level_of(offered[0]), 2, "§8яяг.5 at the level of its place")
 	check_eq(_director.run.scrap, scrap, "§8ш.3 no scrap for the old one: given up")
 	tree.paused = false
 	return true
@@ -284,9 +286,9 @@ func test_storekeeper_an_augmentation_for_one_of_3_into_its_chamber() -> bool:
 
 ## §8яу.57: every one offered is new - a module the drum holds has no chamber to go into (Drum.can_exchange).
 func test_storekeeper_offers_none_the_drum_holds() -> bool:
-	_knob(&"meta/unlock_stage", 4.0)  # The modules grow a level from stage 1 on (§8яь.5).
 	await _deals(ResidentEvents.STOREKEEPER, 2606)
-	_drum().drum.install(1, &"nozzle")
+	_drum().drum.install(1, AugmentDraw.fresh(_drum().drum)[0])
+	_drum().drum.open_levels(2)
 	var held := _drum().drum.module_ids()
 	check(held.any(func(id: StringName) -> bool: return MODULE_LEVELS.can_raise(_drum().drum, id)), "control: one of them could go a level up")
 	var offered: Array[StringName] = []

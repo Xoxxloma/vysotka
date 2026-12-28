@@ -416,10 +416,7 @@ static func start_chambers() -> Array[StringName]:
 
 ## True for a passive augment's id - and a boss's trophy's (§8яф.4: all six passive).
 static func is_passive(id: StringName) -> bool:
-	for row in _passive_rows():
-		if row["id"] == id and int(row.get("step", 1)) <= MARKS.step():
-			return true
-	return is_trophy(id)
+	return passive_ids().has(id) or _own_rows().any(func(row: Dictionary) -> bool: return row["id"] == id) or is_trophy(id)
 
 
 ## Rules §8щ: true for a boss's trophy.

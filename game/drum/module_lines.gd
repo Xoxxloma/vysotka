@@ -30,7 +30,7 @@ static func card_level(card: Dictionary, drum: Drum, id: StringName) -> void:
 	var held := drum.level_of(id)
 	card["level"] = level
 	card["level_from"] = held
-	card["level_cap"] = LEVELS.cap(id)
+	card["level_cap"] = drum.level_cap
 	card["level_top"] = LEVELS.TOP
 	card["line"] = augment_line(id, level, drum)
 	if held >= 1 and held < level:
@@ -47,6 +47,14 @@ static func offered_card(card: Dictionary, drum: Drum, id: StringName) -> void:
 	card["line"] = augment_line(id)
 	card["overclocked"] = drum != null and drum.is_overclocked(id)
 	card_level(card, drum, id)
+
+
+## `card` filled as a new module `id`'s as it would stand in `chamber` of `drum`: at that chamber's level (§8яяг.5).
+static func placed_card(card: Dictionary, drum: Drum, id: StringName, chamber: int) -> void:
+	offered_card(card, drum, id)
+	if card.has("level"):
+		card["level"] = drum.level_at(chamber)
+		card["line"] = augment_line(id, drum.level_at(chamber))
 
 
 ## `card` filled as module `id`'s as `drum` holds it: its level held, its line with that level's numbers, no rise in it.

@@ -129,6 +129,7 @@ func test_the_cassette_of_an_augmentation() -> bool:
 	_camera()
 	var holder := add_node(Node3D.new()) as Node3D
 	var pickup := AugmentPickup.new()
+	pickup.chamber = &"wave"
 	holder.add_child(pickup)
 	await physics_frames(2)
 	var model := pickup.find_child("Model", true, false) as Node3D
@@ -140,36 +141,7 @@ func test_the_cassette_of_an_augmentation() -> bool:
 	check(holo != null and core != null, "35.8 its hologram and its core")
 	if holo == null or core == null:
 		return true
-	var shows: Array[String] = holo.shows
-	var tints: Array[Color] = holo.tints
-	check(shows.size() > 1 and tints.all(func(tint: Color) -> bool: return tint == FindLook.PASSIVE), "§8яяг its cards passive ones, by turns: %s" % [shows])
-	var seen: Dictionary = {}
-	for i in 40:
-		await seconds(0.25)
-		var shown: int = holo.shown()
-		if shown < 0:
-			continue
-		var color := ((core.mesh as CylinderMesh).material as StandardMaterial3D).albedo_color
-		check(color == tints[shown], "the core the colour of the card shown: %s" % shows[shown].get_file())
-		seen[shown] = true
-	check(seen.size() > 1, "the cards by turns: %s" % [seen.keys()])
-	return true
-
-
-## The choice after the run's first fight (§8яяг.4): the run's chamber on its hologram, the core teal.
-func test_the_cassette_of_the_chamber_s_own() -> bool:
-	_camera()
-	var holder := add_node(Node3D.new()) as Node3D
-	var pickup := AugmentPickup.new()
-	pickup.own_of = &"wave"
-	holder.add_child(pickup)
-	await physics_frames(2)
-	var holo := pickup.find_child("Holo", true, false) as FindHolo
-	var core := pickup.find_child("Core", true, false) as MeshInstance3D
-	check(holo != null and core != null, "its hologram and its core")
-	if holo == null or core == null:
-		return true
-	check_eq(holo.shows, [CardKind.icon_path(&"wave")] as Array[String], "the chamber's icon alone")
+	check_eq(holo.shows, [CardKind.icon_path(&"wave")] as Array[String], "§8яяг the chamber's icon alone")
 	var left := 40
 	while holo.shown() < 0 and left > 0:
 		await seconds(0.25)

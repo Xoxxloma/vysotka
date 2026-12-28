@@ -1,4 +1,4 @@
-## Rules §8яу.2-6: an augment comes plain or overclocked; its numbers in one place (TUNING), the card's draw roll().
+## Rules §8яу.2-6: a module fires plain or overclocked (a card's work, Drum.overclock); its numbers in one place (TUNING).
 ## «Синтез Корчатова» (its ModuleDb row's always_overclocked) is overclocked always, its numbers its own; §8яу.4а: a passive one
 ## never. The overclocked shot's psychosis is psychosis/overclock_shot. No class_name: preload it.
 extends RefCounted
@@ -10,10 +10,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"overclock/area": 1.25,
 	## A chamber with no damage («Панцирь», «Манекен», «Четвёртое измерение»): its time or charges (half up).
 	&"overclock/duration": 1.5,
-	## The chance a card is drawn overclocked, by tier; more in a risky room (the flats' extra elite, a decree's room).
-	&"aug/overclock_t1": 0.2,
-	&"aug/overclock_t2": 0.35,
-	&"aug/overclock_risk": 0.15,
 }
 ## The source of the time knobs' modifiers through an overclocked cast (longer()).
 const SOURCE := &"overclock_cast"
@@ -57,27 +53,3 @@ static func longer(on: bool, keys: Array[StringName], action: Callable) -> void:
 			Tuning.add_modifier(SOURCE, key, Tuning.Op.MUL, maxf(tuned(&"overclock/duration"), 0.0))
 	action.call()
 	Tuning.remove_modifiers(SOURCE)
-
-
-## §8яу.5: the chance a card of an augment's choice on tier `tier` comes
-## overclocked - its TierDef's overclock_chance (aug/overclock_t1 on tier 1,
-## aug/overclock_t2 from tier 2); a `risky` choice (the flats' extra elite, a
-## decree's room) aug/overclock_risk more.
-static func chance(tier: int, risky: bool) -> float:
-	var base := tuned(Tiers.def(tier).overclock_chance)
-	return clampf(base + (tuned(&"aug/overclock_risk") if risky else 0.0), 0.0, 1.0)
-
-
-## §8яу.5: the cards of `ids` drawn overclocked, each with `chance` (one roll a
-## card, in order); one overclocked always never (a boss's trophy is no card of
-## these: §8яф.2, its slot is no chamber); §8яу.4а a passive one never -
-## its roll made all the same, so a seed draws the same cards.
-static func roll(ids: Array[StringName], chance_now: float, rng: RandomNumberGenerator) -> Array[StringName]:
-	var out: Array[StringName] = []
-	for id in ids:
-		var roll_now := rng.randf()
-		if ModuleDb.always_overclocked(id) or ModuleDb.is_passive(id):
-			continue
-		if roll_now < chance_now:
-			out.append(id)
-	return out

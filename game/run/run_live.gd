@@ -177,8 +177,3 @@ func ask_rest() -> bool:
 ## The upgrades the run has taken (id -> level).
 func taken_upgrades() -> Dictionary[StringName, int]:
 	return {}
-
-
-## Rules §8яу.5-6: the augmentations on offer drawn overclocked.
-func offered_overclocked() -> Array[StringName]:
-	return []

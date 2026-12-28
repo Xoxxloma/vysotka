@@ -22,7 +22,7 @@ func rows() -> Array[Row]:
 	var tune := row(&"opt_1", {"health": roundi(tuned(&"event/radio/tune_hp")), "psychosis": roundi(tuned(&"event/radio/tune_psychosis"))})
 	if not can_relieve():
 		tune = scrap_row(&"opt_1", roundi(tuned(&"event/radio/bare_price")), {}, "BARE")
-	var free := mini(_fresh().size(), roundi(tuned(&"event/radio/wave_choice")))
+	var free := _new_left(roundi(tuned(&"event/radio/wave_choice")))
 	return [tune, row(&"opt_2", {"health": roundi(tuned(&"event/radio/wave_hp")), "choice": free}, free > 0)]
 
 
@@ -36,11 +36,4 @@ func take(choice: StringName, deal: EventDeal) -> void:
 		psychosis(-tuned(&"event/radio/tune_psychosis"), deal)
 		return
 	pay_hp(tuned(&"event/radio/wave_hp"), deal)
-	port.offer_augments(_new_augments(roundi(tuned(&"event/radio/wave_choice"))), [] as Array[StringName], false)
-
-
-## The augmentations the drum has not got.
-func _fresh() -> Array[StringName]:
-	if port.drum == null:
-		return []
-	return AugmentDraw.fresh(port.drum.drum, Styles.modules_only(port.run))  # §8яс.18: a run of one style.
+	port.offer_augments(_new_augments(roundi(tuned(&"event/radio/wave_choice"))), false)
