@@ -8,13 +8,15 @@ const TONGUE := preload("res://enemies/fx/flame_tongue.gdshader")
 ## The oil's share of light: near black, a light floor under it gives the flame its dark.
 const OIL_ALPHA := 0.88
 ## The tongues: rings of [share of the pool's radius, how many at REFERENCE_RADIUS, a card's width and height (m)].
-const RINGS: Array[Array] = [[0.76, 8, 0.85, 1.6], [0.4, 5, 1.0, 2.1], [0.0, 1, 1.1, 2.4]]
+const RINGS: Array[Array] = [[0.72, 9, 1.7, 1.35], [0.38, 5, 1.9, 1.8], [0.0, 1, 2.0, 2.1]]
 const REFERENCE_RADIUS := 2.0
 const TONGUE_FOOT := 0.03
 const TONGUE_GLOW := 1.5
 ## How high they stand in their cards (the shader's `burn`).
-const TONGUE_BURN := 1.25
-const TONGUE_EDGE := Color(0.55, 0.48, 0.34)
+const TONGUE_BURN := 1.0
+## Its body a clear yellow - near white it read as teeth of ice; its edge the smoke's brown-grey.
+const TONGUE_FIRE := Color(1.0, 0.86, 0.45)
+const TONGUE_EDGE := Color(0.5, 0.42, 0.24)
 ## A mire's rim (rules §8яяг): thick tar round the flame, never over it - a flat ring from this share of the radius to
 ## this one, this much of its thickness high.
 const MIRE_IN := 0.88
@@ -59,7 +61,7 @@ class Pool:
 		tongues.shader = TONGUE
 		tongues.render_priority = 1
 		tongues.set_shader_parameter(&"core_color", ChamberFx.FLAME_CORE)
-		tongues.set_shader_parameter(&"fire_color", ChamberFx.HEAT)
+		tongues.set_shader_parameter(&"fire_color", TONGUE_FIRE)
 		tongues.set_shader_parameter(&"edge_color", TONGUE_EDGE)
 		tongues.set_shader_parameter(&"glow", TONGUE_GLOW)
 		tongues.set_shader_parameter(&"burn", TONGUE_BURN)

@@ -448,6 +448,8 @@ func _neon_shader_codes() -> PackedStringArray:
 					var shader := load(FX_SHADERS.path_join(file)) as Shader
 					if shader != null:
 						_neon_codes.append(shader.code)
+		# Rules §8яяг: the standing tongues of «Керогаз»'s pool (drum/fire_pool_look.gd), the enemies' fire's shader.
+		_neon_codes.append((load("res://enemies/fx/flame_tongue.gdshader") as Shader).code)
 		if _neon_codes.is_empty():
 			_neon_codes.append("")
 	return _neon_codes
