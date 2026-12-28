@@ -17,4 +17,14 @@ const ROWS: Array[Dictionary] = [
 	}},
 	{"id": &"chain_force",
 		"numbers": {"share": [&"chain_force/share", ModuleDef.PERCENT], "most": [&"chain_force/most", ModuleDef.PERCENT]}},
+	{"id": &"chain_rod", "takes": [BuildWords.STRIKE],
+		"numbers": {"more": [&"chain_rod/more", ModuleDef.PERCENT], "sec": [&"chain_rod/sec", ModuleDef.DECIMAL]}},
+	{"id": &"chain_touch", "takes": [BuildWords.DASH],
+		"numbers": {"jumps": [&"chain_touch/jumps", ModuleDef.WHOLE], "share": [&"chain_touch/share", ModuleDef.PERCENT]}},
+	{"id": &"chain_ground", "takes": [BuildWords.WALL],
+		"numbers": {"damage": [&"chain_ground/damage", ModuleDef.WHOLE], "radius": [&"chain_ground/radius", ModuleDef.DECIMAL]}},
+	{"id": &"chain_heir", "gives": [BuildWords.WEAK], "takes": [BuildWords.KILL, BuildWords.WEAK], "numbers": {
+		"damage": [&"chain_heir/damage", ModuleDef.WHOLE], "stun": [&"chain_heir/stun", ModuleDef.DECIMAL],
+		"reach": [&"chain_heir/reach", ModuleDef.DECIMAL],
+	}},
 ]
