@@ -199,7 +199,7 @@ func loop_shot() -> Dictionary:
 	result.via = VIA_F
 	if result.outcome == Drum.OUT_MODULE:
 		_gap_left = maxf(_tune(&"drum/shot_gap"), 0.0)
-	start_cooldown(_tune(&"drum/cooldown") * _setup_share(result))
+	_recharge(_tune(&"drum/cooldown") * _setup_share(result))
 	var module: StringName = result.module
 	out["module"] = module
 	if result.outcome == Drum.OUT_MODULE:
@@ -282,7 +282,7 @@ func wheel_q() -> bool:
 		return false
 	if not can_act() or is_jammed() or not _wheel_settled() or WHEEL.firing(drum).size() < 2:
 		return _deny()
-	start_cooldown(_tune(&"drum/cooldown"))
+	_recharge(_tune(&"drum/cooldown"))
 	_wheel_click(wheel.click(drum, _rng, true))
 	return true
 
@@ -761,7 +761,7 @@ func _jam_misfire(via: StringName) -> ShotResult:
 	result.outcome = Drum.OUT_MISFIRE
 	result.misfire_reason = Drum.REASON_JAMMED
 	result.via = via
-	start_cooldown(_tune(&"drum/cooldown"))
+	_recharge(_tune(&"drum/cooldown"))
 	Events.drum_fired.emit(result)
 	Events.caption_requested.emit(shot_caption(result), Drum.OUT_MISFIRE)
 	Events.drum_changed.emit()
@@ -794,15 +794,16 @@ func _deny() -> bool:
 ## The charge spent: a recharge of `seconds` begins (a shot's, Q's, a jam's misfire's - `drum/cooldown` times
 ## its share), never under what is left of the gap between two shots. The drum stays uncharged until advance() or the
 ## fists (cut_cooldown) run it down.
-func start_cooldown(seconds: float) -> void:
+func _recharge(seconds: float) -> void:
 	_cooldown_total = maxf(seconds, _gap_left)
 	_cooldown_left = _cooldown_total
 
 
-## The drum charged whole, nothing left of the gap between two shots (the end of the class: room 1 begins with it full).
-func charge() -> void:
+## The drum set to `seconds` of recharge from outside a shot (a lesson), nothing left of the gap between two shots;
+## 0 - charged whole.
+func start_cooldown(seconds: float) -> void:
 	_gap_left = 0.0
-	start_cooldown(0.0)
+	_recharge(seconds)
 
 
 ## Reports a change of psychosis (Events.psychosis_changed). Rules §8в.12: no bonus

@@ -113,8 +113,13 @@ func _fight() -> Fought:
 	var out := Fought.new()
 	out.elites = elites.values()
 	out.cleared = _director.state != RunDirector.State.FIGHT
-	out.drops = _director.get_augment_pickups().size()
+	out.drops = _of_elites().size()
 	return out
+
+
+## The containers lying in the room, the choice after the run's first fight (§8яяг.4) not among them.
+func _of_elites() -> Array[AugmentPickup]:
+	return _director.get_augment_pickups().filter(func(each: AugmentPickup) -> bool: return each.own_of == &"")
 
 
 func _close_scene() -> void:
@@ -178,6 +183,6 @@ func test_the_reception_does_not_let_the_elite_go() -> bool:
 			await physics_frames(1)
 			steps += 1
 		check(_director.state != RunDirector.State.FIGHT, "tier %d: the room is over with him" % tier)
-		check_eq(_director.get_augment_pickups().size(), 1, "tier %d: his container" % tier)
+		check_eq(_of_elites().size(), 1, "tier %d: his container" % tier)
 		await _close_scene()
 	return true
