@@ -1,12 +1,18 @@
-## «Код вахты»'s resident (rules §8щ.2 with §8яф.7-8): a drum's shot calls it for `life` s to fight for the hero - the creep's
-## model in the three's warm toon (AllyLook.warm), a Palette.ALLY rim, no spot. Its blow is the hero's (Trophies.blow, at most
-## Trophies.resident_scale); no attack tokens; no hurtbox: no enemy strikes or aims at it. Walls stop it, bodies do not.
+## «Код вахты»'s resident (rules §8щ.2 with §8яф.7-8): a drum's shot calls it for `life` s to fight for the hero - a
+## phantom's picture (art/band_shift.gd, its gait in jumps) in SIGNAL instead of the enemies' white and red, no spot.
+## Its blow is the hero's (Trophies.blow, at most Trophies.resident_scale); no attack tokens; no hurtbox: no enemy
+## strikes or aims at it. Walls stop it, bodies do not.
 class_name WatchResident
 extends CharacterBody3D
 
 const GROUP := &"watch_residents"
-const MODEL := &"creep_blades"
+const MODEL := &"phantom"
+const BANDS := preload("res://art/band_shift.gd")
+## Its colour: its body, its line, its eyes and the static of its head and cuts.
+const SIGNAL := Palette.ALLY
 const HEIGHT := 1.75
+## Its picture's (the phantom creep's).
+const LOOK_HEIGHT := 2.1
 const BODY := 0.35
 ## Its walk (m/s); a blow reaches this far past both bodies.
 const SPEED := 4.5
@@ -27,10 +33,11 @@ const ROUND_MIN_DEG := 35.0
 const HOLD_SEC := 0.5
 const ATTACK := "Thrust_Slash"
 const ATTACK_SEC := 0.45
+const WARM_DEPTH := 4.0
+const WARM_SEC := 0.3
 const TAG := &"watch_code"
-## Its rim: Palette.ALLY, this wide on the screen.
-const RIM_COLOR := Palette.ALLY
-const RIM_PX := 3.0
+
+static var _warmed: bool = false
 
 var life: float = 5.0
 var damage: float = 5.0
@@ -60,45 +67,49 @@ func _ready() -> void:
 	shape.shape = capsule
 	shape.position.y = HEIGHT * 0.5
 	add_child(shape)
-	look = CharacterVisual.new()
-	look.name = "Look"
-	look.model_name = MODEL
-	look.height = HEIGHT
-	look.walk_animation = "Sneaky_Walk"
-	look.run_animation = "Lean_Forward_Sprint"
-	look.run_from = 3.0
-	look.turn_self = true
-	# One of ours: no spot under him (§10.8: the spot's decal is the enemies' red, even at strength 0).
-	look.spot_kind = CharacterVisual.SpotKind.NONE
-	look.pinned_animations = PackedStringArray([ATTACK])
+	look = _figure()
 	add_child(look)
 	if look.has_model():
 		dress(look)
 
 
-## The three's warm toon on its own copies of the materials, the Palette.ALLY rim over it.
+static func _figure() -> CharacterVisual:
+	var made := PhantomLook.new()
+	made.name = "Look"
+	made.model_name = MODEL
+	made.height = LOOK_HEIGHT
+	made.walk_animation = "Sneaky_Walk"
+	made.run_animation = "Lean_Forward_Sprint"
+	made.run_from = 3.0
+	made.turn_self = true
+	# One of ours: no spot under him (§10.8: the spot's decal is the enemies' red, even at strength 0).
+	made.spot_kind = CharacterVisual.SpotKind.NONE
+	made.pinned_animations = PackedStringArray([ATTACK])
+	return made
+
+
+## Engineering §11: its figure built and drawn once a game under the floor at `at` (a room's warm-up).
+static func warm(parent: Node, at: Vector3) -> void:
+	if _warmed or not is_instance_valid(parent) or not parent.is_inside_tree():
+		return
+	_warmed = true
+	var figure := _figure()
+	figure.name = "ResidentWarmup"
+	figure.process_mode = Node.PROCESS_MODE_DISABLED
+	parent.add_child(figure)
+	figure.global_position = at + Vector3.DOWN * WARM_DEPTH
+	if figure.has_model():
+		dress(figure)
+		figure.warm_up()
+	parent.create_tween().tween_callback(figure.queue_free).set_delay(WARM_SEC)
+
+
+## A phantom's bands and gait in SIGNAL.
 static func dress(visual: CharacterVisual) -> void:
-	AllyLook.warm(visual)
-	var rim := ShaderMaterial.new()
-	rim.shader = ArtToon.INK_SHADER
-	rim.set_shader_parameter(&"ink_color", RIM_COLOR)
-	rim.set_shader_parameter(&"width_px", RIM_PX)
-	for node in visual.find_children("*", "MeshInstance3D", true, false):
-		var mesh := node as MeshInstance3D
-		if mesh.mesh == null:
-			continue
-		for surface in mesh.mesh.get_surface_count():
-			var toon := mesh.get_surface_override_material(surface) as ShaderMaterial
-			if toon == null:
-				toon = mesh.material_override as ShaderMaterial
-			if toon == null or toon.shader != ArtToon.TOON_SHADER:
-				continue
-			# None of the enemies' red off the creep's own paint (its marks, its
-			# blades' edges): its hues to the three's warm grey, no signal kept.
-			toon.set_shader_parameter(&"keep_hue", 0.0)
-			toon.set_shader_parameter(&"signal_saturation", 1.0)
-			toon.set_shader_parameter(&"signal_glow", 0.0)
-			toon.next_pass = rim
+	var own_seed := visual.get_instance_id() % 997
+	var meshes := BANDS.dress(visual.model, float(own_seed), SIGNAL)
+	visual.overlay_twin = BANDS.twin
+	visual.skeleton.add_child(PhantomStutter.new(visual, meshes, own_seed))
 
 
 func _physics_process(delta: float) -> void:

@@ -258,10 +258,12 @@ func sheets_most() -> int:
 	return _kadr.sheets_most()
 
 
-## Engineering §11: the trophies' things - the Kadrovik's plate, print and sheet, each own effect's look -
+## Engineering §11: the trophies' things - the Kadrovik's plate, print and sheet, «Код вахты»'s resident, each
+## own effect's look -
 ## drawn once a game under the floor at `at` (a room's warm-up).
 static func warm(parent: Node, at: Vector3) -> void:
 	KADR.warm(parent, at)
+	WatchResident.warm(parent, at)
 	for id in ModuleDb.all_trophies():
 		var effect := TrophyEffect.of(id)
 		if effect != null:

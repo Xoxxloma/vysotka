@@ -3,6 +3,7 @@
 ## owed quarter on the health arc; «Горячий цех» (§8яф.17, §8яф.18) - the billet the hero's, no red on it.
 extends "res://tests/qa/qa_fight51.gd"
 
+const BANDS := preload("res://art/band_shift.gd")
 const STATIC := preload("res://art/static_look.gd")
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const DesyncLook := preload("res://drum/desync_look.gd")
@@ -118,7 +119,7 @@ func _phantom(at: Vector3, hp: float) -> Enemy:
 	enemy.clear_knockback()
 	enemy.health.max_hp = hp
 	enemy.health.reset()
-	await physics_frames(Phantom.MODEL_WAIT_FRAMES + 2)
+	await physics_frames(3)
 	return enemy
 
 
@@ -184,10 +185,10 @@ func test_the_glitch_is_static_in_a_fight_and_violet_is_nobody_s() -> bool:
 	# A phantom: its body in static, its red outline an enemy's over it.
 	var phantom := await _phantom(_centre - way * 3.0, 100000.0)
 	var ghost := phantom.get_node_or_null(^"Phantom") as Phantom
-	check(ghost != null and ghost.is_glowing() and not ghost.rims().is_empty(), "control: §8в.12 the phantom glows")
+	check(ghost != null and ghost.is_glowing() and not ghost.bodies().is_empty(), "control: §8в.12 the phantom glows")
 	if ghost != null:
-		for rim in ghost.rims():
-			check(rim.material_override == STATIC.phantom_material(), "§8в.12, task 57: the phantom's %s in static" % rim.name)
+		for mesh in ghost.bodies():
+			check(mesh.material_override == BANDS.body_material(), "§8в.12: the phantom's %s in the bad signal" % mesh.name)
 	check(_signals_under(phantom).has(COLORS.RED), "art bible §2: the enemies' red outline over the static - the phantom an enemy still")
 	check(_signals_under(player).has(COLORS.TEAL), "control: the colour reader reads the scene (the hero's teal)")
 	var violet := _violet()

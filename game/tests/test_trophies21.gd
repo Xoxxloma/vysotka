@@ -628,17 +628,18 @@ func test_watch_code_a_shot_calls_a_resident_and_they_add_up() -> bool:
 	check_eq(residents.size(), 1, "§8яф.7 (the author: «понизить до 1 союзника») a shot of the drum: one resident")
 	for resident in residents:
 		check(resident.find_children("*", "Hurtbox", true, false).is_empty(), "no hurtbox: no enemy strikes it")
-		check(resident.look != null and resident.look.model_name == WatchResident.MODEL, "the creep's model")
+		check(resident.look != null and resident.look.model_name == WatchResident.MODEL, "a phantom's model")
 		if resident.look != null and resident.look.has_model():
 			var rimmed := 0
-			for node in resident.look.find_children("*", "MeshInstance3D", true, false):
-				var mesh := node as MeshInstance3D
-				for surface in (mesh.mesh.get_surface_count() if mesh.mesh != null else 0):
-					var toon := mesh.get_surface_override_material(surface) as ShaderMaterial
-					if toon != null and toon.next_pass is ShaderMaterial:
-						var rim := toon.next_pass as ShaderMaterial
-						check_eq(rim.get_shader_parameter(&"ink_color"), Palette.ALLY, "§8щ.2 our ochre rim, not the enemies' red")
-						rimmed += 1
+			for mesh in resident.look.body_meshes():
+				var worn: Material = mesh.material_override
+				while worn != null:
+					for key: StringName in [&"line_color", &"eyes"]:
+						var own: Variant = (worn as ShaderMaterial).get_shader_parameter(key)
+						if own != null:
+							check_eq(own, WatchResident.SIGNAL, "§8щ.2 its %s in our colour, not the enemies' red" % key)
+							rimmed += 1
+					worn = worn.next_pass
 			check(rimmed > 0, "its rim on its materials")
 	await seconds(4.0)
 	check(1000.0 - creep.health.hp >= 10.0, "§8щ.2 they fight the nearest enemy: %.0f" % (1000.0 - creep.health.hp))

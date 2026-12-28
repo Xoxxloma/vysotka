@@ -5,5 +5,8 @@
 
 [node name="Shooter" instance=ExtResource("1_shooter")]
 
+[node name="Look" parent="Visual" index="3"]
+model_name = &"phantom_shooter"
+
 [node name="Phantom" type="Node3D" parent="."]
 script = ExtResource("2_phantom")

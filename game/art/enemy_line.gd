@@ -60,20 +60,26 @@ static var _swept_at: int = 16
 ## Its mask then its line, one for every enemy.
 static func passes() -> ShaderMaterial:
 	if _passes == null:
-		var mask_shader := Shader.new()
-		mask_shader.code = MASK_SHADER
-		_passes = ShaderMaterial.new()
-		_passes.shader = mask_shader
-		_passes.render_priority = MASK_PRIORITY
-		var line_shader := Shader.new()
-		line_shader.code = LINE_SHADER
-		var line := ShaderMaterial.new()
-		line.shader = line_shader
-		line.render_priority = LINE_PRIORITY
-		line.set_shader_parameter(&"line_color", COLOR)
-		line.set_shader_parameter(&"width_px", WIDTH_PX)
-		_passes.next_pass = line
+		_passes = passes_of(COLOR, REF)
 	return _passes
+
+
+## The same pair for a figure that is no enemy: its line in `colour`, its pixels marked `ref`. The caller keeps it.
+static func passes_of(colour: Color, ref: int) -> ShaderMaterial:
+	var made := _pass(MASK_SHADER, ref, MASK_PRIORITY)
+	var line := _pass(LINE_SHADER, ref, LINE_PRIORITY)
+	line.set_shader_parameter(&"line_color", colour)
+	line.set_shader_parameter(&"width_px", WIDTH_PX)
+	made.next_pass = line
+	return made
+
+
+static func _pass(code: String, ref: int, priority: int) -> ShaderMaterial:
+	var made := ShaderMaterial.new()
+	made.shader = Shader.new()
+	made.shader.code = code.replace(", %d;" % REF, ", %d;" % ref)
+	made.render_priority = priority
+	return made
 
 
 ## `material` (a toon) lined: its copy with no ink inside, then passes(); made

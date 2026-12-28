@@ -1393,7 +1393,6 @@ look | game/drum/slowtime.gd | 3 | game-developer | step 2
 look | game/drum/trophies_kadr.gd | 1 | game-developer | step 2
 look | game/drum/trophy_sheet.gd | 2 | game-developer | step 2
 look | game/drum/trophy_stamp.gd | 6 | game-developer | step 2
-look | game/drum/watch_resident.gd | 1 | game-developer | step 2
 look | game/drum/wet_floor.gd | 4 | game-developer | step 2
 look | game/enemies/boss.gd | 1 | game-developer | step 1
 look | game/enemies/boss_figure.gd | 15 | game-developer | step 1
@@ -1854,7 +1853,7 @@ static-state | game/art/aura_pluses.gd | 1 | game-developer-3 | step 5
 static-state | game/art/boss_look.gd | 1 | game-developer-3 | step 1
 static-state | game/art/brute_look.gd | 2 | game-developer-3 | step 1
 static-state | game/art/character_visual.gd | 3 | game-developer-3 | step 5
-static-state | game/art/creep_look.gd | 2 | game-developer-3 | step 1
+static-state | game/art/creep_look.gd | 1 | game-developer-3 | step 1
 static-state | game/art/enemy_line.gd | 2 | game-developer-3 | step 1
 static-state | game/art/enemy_portraits.gd | 2 | game-developer-3 | step 1
 static-state | game/art/flats_look.gd | 2 | game-developer-3 | step 4
@@ -1984,7 +1983,7 @@ test-only-api | game/art/aura_look.gd | 1 | game-developer-3 | step 6 | why: the
 test-only-api | game/art/boss_look.gd | 5 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/art/brigade_look.gd | 1 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/art/brute_look.gd | 1 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
-test-only-api | game/art/character_visual.gd | 2 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
+test-only-api | game/art/character_visual.gd | 1 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/art/dash_vanish.gd | 3 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/art/door_look.gd | 5 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/art/enemy_line.gd | 1 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
@@ -2053,7 +2052,6 @@ test-only-api | game/enemies/jumper.gd | 1 | game-developer | step 6 | why: the 
 test-only-api | game/enemies/kadr_circular.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/enemies/kadr_stamp.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/enemies/kadrovik.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
-test-only-api | game/enemies/phantom.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/enemies/roof_beam.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/enemies/shooter.gd | 2 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/enemies/shredder.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count

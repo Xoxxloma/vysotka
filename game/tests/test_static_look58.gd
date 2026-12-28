@@ -3,6 +3,7 @@
 ## turns to static; its grain grows with psychosis; shaders made at a run's start; «Рассинхрон» §8яф.18.
 extends TestCase
 
+const BANDS := preload("res://art/band_shift.gd")
 const STATIC := preload("res://art/static_look.gd")
 const OVERCLOCK := preload("res://ui/overclock_look.gd")
 const DESYNC_LOOK := preload("res://drum/desync_look.gd")
@@ -43,7 +44,6 @@ func test_its_grain_grows_with_psychosis() -> bool:
 	check(STATIC.power_of(40.0) < STATIC.power_of(70.0), "harsher at 70 than at 40")
 	STATIC.set_power(70.0)
 	check_near(float(STATIC.ui_material().get_shader_parameter(&"power")), STATIC.power_of(70.0), "the interface's static at 70's power")
-	check_near(float(STATIC.phantom_material().get_shader_parameter(&"power")), STATIC.power_of(70.0), "a phantom's too")
 	check_near(float(STATIC.breakdown_material().get_shader_parameter(&"calm")), 1.0, "the breakdown's static is the calm one (the author's sheet)")
 	return true
 
@@ -102,12 +102,13 @@ func test_a_phantom_and_an_overclocked_fist_wear_the_world_s_static() -> bool:
 	phantom.setup(null, null)
 	add_node(phantom)
 	phantom.set_physics_process(false)
-	await frames(Phantom.MODEL_WAIT_FRAMES + 2)
+	await frames(2)
 	var ghost := phantom.get_node(^"Phantom") as Phantom
-	check(not ghost.rims().is_empty(), "control: its shell")
-	for rim in ghost.rims():
-		check(rim.material_override == STATIC.phantom_material(), "§8в.12, task 57: %s in the phantom's static" % rim.name)
-	check(float(STATIC.phantom_material().get_shader_parameter(&"white_only")) > 0.5, "its white grains only: its red spot and eyes seen through")
+	check(not ghost.bodies().is_empty(), "control: its body")
+	for mesh in ghost.bodies():
+		var worn := mesh.material_override as ShaderMaterial
+		check(worn == BANDS.body_material(), "§8в.12: %s in the bad signal" % mesh.name)
+		check_near(float(worn.get_shader_parameter(&"power")), STATIC.power(), "the grain of its face at psychosis' power")
 	check_eq(DrumLoop.color_of(DrumLoop.Glow.OVERCLOCKED), Palette.GLITCH, "an overclocked chamber next: the fists the glitch's white (their ball static)")
 	return true
 
@@ -128,8 +129,8 @@ func test_the_run_s_start_makes_its_shaders() -> bool:
 				materials.append((node as CanvasItem).material)
 			if node is GeometryInstance3D and (node as GeometryInstance3D).material_override != null:
 				materials.append((node as GeometryInstance3D).material_override)
-		var names := ["the interface's", "the breakdown's", "a body's", "a phantom's", "the desync's", "the mark's picture"]
-		var wanted: Array[Material] = [STATIC.ui_material(), STATIC.breakdown_material(), STATIC.body_material(), STATIC.phantom_material(), STATIC.desync_material(), STATIC.picture_material(pictures[0])]
+		var names := ["the interface's", "the breakdown's", "a body's", "the desync's", "the mark's picture"]
+		var wanted: Array[Material] = [STATIC.ui_material(), STATIC.breakdown_material(), STATIC.body_material(), STATIC.desync_material(), STATIC.picture_material(pictures[0])]
 		for i in wanted.size():
 			check(materials.has(wanted[i]), "%s static warmed" % names[i])
 	await frames(STATIC.WARM_FRAMES + 2)

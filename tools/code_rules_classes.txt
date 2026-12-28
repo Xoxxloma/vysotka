@@ -258,6 +258,8 @@ Passives
 PauseOverlay
 PerkShopScreen
 Phantom
+PhantomLook
+PhantomStutter
 PlaceKit
 PlaceLook
 PlaceRooms

@@ -3,6 +3,7 @@
 ## level; no bonus; scrap x1.25 / x1.5 (§8яу.10); the drum silent in a breakdown (§8яу.9); the scale's signs.
 extends TestCase
 
+const BANDS := preload("res://art/band_shift.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const SOURCE := &"test_psychosis_loop"
 
@@ -100,27 +101,24 @@ func test_a_phantom_is_an_enemy_in_static_but_in_the_breakdown() -> bool:
 		enemy.setup(null, null)
 		enemy.position = Vector3(3.0, 0.0, 0.0)
 		add_node(enemy)
-		await frames(Phantom.MODEL_WAIT_FRAMES + 3)
+		await frames(3)
 		check(Phantom.is_phantom(enemy) and enemy.is_in_group(Groups.ENEMIES), "§8в.12 a phantom and an enemy")
 		var phantom := enemy.get_node(^"Phantom") as Phantom
-		var rims := phantom.rims()
-		check(not rims.is_empty() and phantom.is_glowing() and rims.all(func(rim: MeshInstance3D) -> bool: return rim.visible), "its body glows")
+		var bodies := phantom.bodies()
+		check(not bodies.is_empty() and phantom.is_glowing(), "its body a running signal")
 		var look := enemy.find_children("*", "Node3D", true, false).filter(func(node: Node) -> bool: return node is CharacterVisual)
 		if not look.is_empty() and (look[0] as CharacterVisual).has_model():
-			# The model's own meshes: not its rims, not the see-through copies behind a
-			# column (a look laid over an enemy passes those - SkinShell.over).
-			var own := (look[0] as CharacterVisual).model.find_children("*", "MeshInstance3D", true, false).filter(func(mesh: Node) -> bool: return not mesh.has_meta(Phantom.RIM_META) and not SeeThrough.is_copy(mesh))
-			check_eq(rims.size(), own.size(), "a rim over each mesh of the model")
-			check(rims.all(func(rim: MeshInstance3D) -> bool: return rim.skin != null or rim.mesh != null), "skinned as the model")
-		var glow := rims[0].material_override as ShaderMaterial if not rims.is_empty() else null
-		check(glow != null and glow == preload("res://art/static_look.gd").phantom_material(), "task 57: psychosis' static")
+			# The model's own meshes, not the see-through copies behind a column.
+			var own := (look[0] as CharacterVisual).model.find_children("*", "MeshInstance3D", true, false).filter(func(mesh: Node) -> bool: return not SeeThrough.is_copy(mesh))
+			check_eq(bodies.size(), own.size(), "each mesh of the model in it")
+			check(bodies.all(func(mesh: MeshInstance3D) -> bool: return mesh.material_override == BANDS.body_material()), "art bible §2: the bad signal")
 		enemy.hurtbox.take_hit(HitInfo.make(5.0, HitInfo.KIND_MELEE, _player))
 		check_near(enemy.health.max_hp - enemy.health.hp, 5.0, "takes damage", 0.01)
 	var one := _player.get_tree().get_nodes_in_group(Phantom.GROUP)[0] as Phantom
 	_at(100.0)
 	await frames(2)
 	check(_psychosis.is_breaking(), "the breakdown")
-	check(not one.is_glowing() and one.rims().all(func(rim: MeshInstance3D) -> bool: return not rim.visible), "§8в.12 no glow in the breakdown")
+	check(not one.is_glowing() and one.bodies().all(func(mesh: MeshInstance3D) -> bool: return mesh.get_instance_shader_parameter(BANDS.LIVE) == BANDS.STILL), "§8в.12 whole and still in the breakdown")
 	_psychosis.advance(6.0)
 	await frames(2)
 	check(one.is_glowing(), "glowing again after it")

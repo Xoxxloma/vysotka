@@ -142,6 +142,8 @@ var _mirror: MeshInstance3D
 ## A look of the capsule -> the overlay that stands for it on the model.
 var _mirrored: Dictionary[Material, Material] = {}
 var _overlay: Material
+## What a hit's flash or a rim is drawn by on this model (a phantom's shifted twin, Material -> Material); none: itself.
+var overlay_twin: Callable
 var _freeze_left: float = -1.0
 ## The jerk back of a hit: seconds left (-1: none), which way (the world, flat).
 var _flinch: Node3D
@@ -928,7 +930,7 @@ func _set_overlay(material: Material) -> void:
 	_overlay = material
 	for mesh in _meshes:
 		if is_instance_valid(mesh):
-			mesh.material_overlay = material
+			mesh.material_overlay = overlay_twin.call(material) if overlay_twin.is_valid() else material
 
 
 ## A disc that fades from the middle to nothing: no rim, fixed size, dull.

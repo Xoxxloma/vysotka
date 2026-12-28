@@ -277,7 +277,7 @@ func test_a_phantom_is_a_real_enemy_counted_in_its_wave() -> bool:
 		var phantom: Enemy = phantoms[0]
 		var ghost := _phantom_node(phantom)
 		check(ghost != null and ghost.is_glowing(), "§8c.12 the phantom's body in the glitch's static (task 57)")
-		check(ghost != null and not ghost.rims().is_empty(), "§8c.12 red rims as an enemy's")
+		check(ghost != null and not ghost.bodies().is_empty(), "§8c.12 its body in the bad signal")
 		# It strikes: the hero by it, nothing else near.
 		for enemy in _live():
 			if enemy != phantom:
