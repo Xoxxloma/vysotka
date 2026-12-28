@@ -162,9 +162,8 @@ func apply(taken: Dictionary, add: Callable) -> void:
 	Upgrades.lay_leveled(LEVELED, taken, add)
 
 
-## What card `id` taken does to `drum` (the director's take_upgrade and grant_upgrade): «Перепрошивка» overclocks its
-## chamber, no other card and no lot does (rules §8яяд.5). The chamber overclocked, -1 none.
-static func on_drum(id: StringName, drum: Drum) -> int:
+## «Перепрошивка» overclocks the drum's chamber as it is taken, no other card and no lot does (rules §8яяд.5).
+func on_drum(id: StringName, drum: Drum) -> int:
 	return overload(drum) if id == OVERLOAD else -1
 
 
@@ -174,10 +173,7 @@ func held_back(run: RunState) -> Array[StringName]:
 	return [OVERLOAD] if run.overclocked or (Tiers.def(run.level).base and run.style_only != PSYCH) else []
 
 
-## «Перепрошивка» (§8яу.18, role 3): the module under the hammer overclocked; if it
-## already is, or the chamber is empty, the nearest plain one on the hammer's way
-## (none overclocked always; §8яу.4а: a firing one, never a passive).
-## The chamber it overclocked, -1 none.
+## «Перепрошивка» (§8яу.18, role 3): overload_target() of `drum` overclocked. The chamber, -1 none.
 static func overload(drum: Drum) -> int:
 	var chamber := overload_target(drum)
 	if chamber < 0 or not drum.overclock(drum.module_at(chamber)):
@@ -186,8 +182,8 @@ static func overload(drum: Drum) -> int:
 	return chamber
 
 
-## The chamber overload() would overclock in `drum` now, nothing changed (-1 none) - the
-## card says it before it is taken.
+## The chamber «Перепрошивка» overclocks in `drum`, nothing changed yet (-1 none): the one that fires (rules §8яяг.15),
+## never a passive (§8яу.4а), one overclocked already or always. The card says it before it is taken.
 static func overload_target(drum: Drum) -> int:
 	if drum == null:
 		return -1

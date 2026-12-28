@@ -119,3 +119,16 @@ func test_a_new_card_is_offered_taken_and_levelled_by_its_row() -> bool:
 	_table = null
 	check(not StyleCards.has(CARD), "out of the registry after")
 	return true
+
+
+## What a card does to the drum as it is taken is its table's answer too (CardTable.on_drum).
+func test_a_card_may_change_the_drum_as_it_is_taken() -> bool:
+	_table = TABLE.new()
+	StyleCards.register_table(_table)
+	var drum := Drum.new()
+	drum.setup_augments([&"wave"] as Array[StringName])
+	check_eq(StyleCards.on_drum(CARD, drum), 0, "the chamber it overclocked")
+	check(drum.is_overclocked(&"wave"), "its deed done")
+	check_eq(StyleCards.on_drum(&"karepin", drum), -1, "a card with nothing for the drum")
+	check_eq(StyleCards.on_drum(CARD, null), -1, "no drum in the scene")
+	return true

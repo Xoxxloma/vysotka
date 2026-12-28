@@ -170,8 +170,7 @@ func grant_upgrade(id: StringName) -> void:
 	Upgrades.apply(port.live.run.upgrades)
 	# §8яд: the serum's gain is to player/max_hp alone (the hero heals by the gain).
 	if is_instance_valid(port.drum()):
-		# «Перепрошивка» overclocks as it comes; its caption.
-		port.caption_overclocked(Upgrades.PSYCH_CARDS.on_drum(id, port.drum().drum))
+		port.caption_overclocked(StyleCards.on_drum(id, port.drum().drum))
 	if port.teacher() != null:
 		port.teacher().on_upgrade_taken(id)
 

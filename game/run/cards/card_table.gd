@@ -93,3 +93,8 @@ func held_back(_run: RunState) -> Array[StringName]:
 ## What card `id` does to `run` as it is taken (Styles.take, step 2).
 func on_take(_run: RunState, _id: StringName) -> void:
 	pass
+
+
+## What card `id` does to `drum` as it is taken: the chamber it overclocked, -1 none.
+func on_drum(_id: StringName, _drum: Drum) -> int:
+	return -1

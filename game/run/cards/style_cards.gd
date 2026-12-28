@@ -188,6 +188,11 @@ static func on_take(run: RunState, id: StringName) -> void:
 		_built().table_of[id].on_take(run, id)
 
 
+## Card `id` taken, `drum` the hero's (null none): its table's on_drum. The chamber overclocked, -1 none.
+static func on_drum(id: StringName, drum: Drum) -> int:
+	return _built().table_of[id].on_drum(id, drum) if has(id) and drum != null else -1
+
+
 ## A knob of the tables: its default (has_knob first).
 static func has_knob(key: StringName) -> bool:
 	for table: CardTable in _built().tables:

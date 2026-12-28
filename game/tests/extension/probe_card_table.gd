@@ -27,3 +27,8 @@ func _numbers(id: StringName, at: Dictionary) -> Dictionary:
 func apply(taken: Dictionary, add: Callable) -> void:
 	if holds(taken, ID):
 		add.call(&"crit/chance", Tuning.Op.ADD, Upgrades.powered(KEY, taken))
+
+
+## Taken, it overclocks the drum's first chamber.
+func on_drum(_id: StringName, drum: Drum) -> int:
+	return 0 if drum.overclock(drum.module_at(0)) else -1
