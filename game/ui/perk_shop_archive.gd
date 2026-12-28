@@ -86,6 +86,20 @@ func _give_room(columns: int, item_width: float) -> void:
 	_text.custom_minimum_size.x = KIT.WIDTH - KIT.PADDING * 2.0 - list_width - GAP
 
 
+## The text's room as high as the tab's longest text needs, whichever item is shown: an item picked by the mouse over it
+## must not move the list under that mouse (it would pick the neighbour, and the neighbour the first again).
+func _keep_height() -> void:
+	var font := _text.get_theme_font(&"font")
+	var font_size := _text.get_theme_font_size(&"font_size")
+	var spacing := float(_text.get_theme_constant(&"line_spacing"))
+	var line := font.get_height(font_size)
+	var most := 0.0
+	for item: Dictionary in _items:
+		var words := font.get_multiline_string_size(str(item.get("text", "")), HORIZONTAL_ALIGNMENT_LEFT, _text.custom_minimum_size.x, font_size)
+		most = maxf(most, words.y + spacing * roundf(words.y / line))
+	_text.custom_minimum_size.y = ceilf(most)
+
+
 ## A card's picture over its title, on a dark plate.
 func _build_picture(text_side: VBoxContainer) -> void:
 	_picture = Panel.new()
@@ -125,6 +139,7 @@ func fill(kind: StringName, items: Array, total: int) -> void:
 	var columns := 3 if items.size() > HALF_ROWS * 2 else 2
 	var item_width := ITEM_WIDTH if columns == 2 else THIRD_WIDTH
 	_give_room(columns, item_width)
+	_keep_height()
 	if items.is_empty():
 		_columns.add_child(KIT.wrapped(Strings.of(NO_NOTES), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM, ITEM_WIDTH * 2.0))
 		return

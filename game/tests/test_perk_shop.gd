@@ -400,6 +400,38 @@ func test_the_archive_fits_the_screen() -> bool:
 	return true
 
 
+## An item of the archive picked leaves the list where it lies, on every tab: the mouse over an item picks it, and a list
+## that moved as the text's length changed put the neighbour under a mouse that hardly stirred - the two picked in turn,
+## the whole panel jumping each frame.
+func test_a_picked_item_does_not_move_the_list() -> bool:
+	for role in Archive.CARDS:
+		Archive.open_card(role)
+	for tier in range(1, Tiers.MOST + 1):
+		for note in Archive.notes_of_tier(tier):
+			Archive.find_note(note)
+	var screen := _screen()
+	await frames(1)
+	screen.show_offer(ALLY_OFFER.of(PerkShopScreen.TEACHER))
+	await frames(2)
+	var panel := screen.find_child("Panel", true, false) as Control
+	var head := panel.get_global_rect()
+	for tab_id: StringName in [KIT.TAB_NOTES, KIT.TAB_CARDS]:
+		check(screen.show_tab(tab_id), "the tab %s" % tab_id)
+		await frames(3)
+		check_eq(panel.get_global_rect(), head, "the panel stands as the tab %s opens" % tab_id)
+		var ids := screen.archive_ids()
+		check(ids.size() > 1, "control: %s to pick from" % tab_id)
+		var stood := screen.archive_button(ids[0]).get_global_rect()
+		for id in ids:
+			screen.archive_button(id).grab_focus()
+			await frames(3)
+			check(screen.archive_text().length() > 1, "control: %s «%s» shown" % [tab_id, id])
+			check_eq(panel.get_global_rect(), head, "%s «%s» picked: the panel stands" % [tab_id, id])
+			check_eq(screen.archive_button(ids[0]).get_global_rect(), stood, "%s «%s» picked: the list stands" % [tab_id, id])
+	screen.close()
+	return true
+
+
 ## None of the screens' colours is teal, red or violet (CLAUDE.md: the signals).
 func test_no_signal_colours() -> bool:
 	for colour: Color in [KIT.COLOR_OURS, PerkShopScreen.COLOR_SCRAP, KIT.COLOR_LOCKED,

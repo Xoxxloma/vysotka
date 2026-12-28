@@ -37,9 +37,9 @@ const KEYS_RESET := &"SHOP_KEYS_RESET"
 const KEYS_PAGE := &"SHOP_KEYS_PAGE"
 ## §8ч.3: the archive's keys.
 const KEYS_ARCHIVE := &"ARCHIVE_KEYS"
-## The teacher's panel at least this high (its tallest tab: all the notes, the
-## longest of them) - its tabs change, its head stays.
-const TEACHER_HEIGHT := 760.0
+## The teacher's panel at least this high (its tallest tab: a card's picture over the
+## longest of their texts) - its tabs change, its head stays.
+const TEACHER_HEIGHT := 810.0
 ## The world's technology (art bible §2.7), dim: the scrap.
 const COLOR_SCRAP := Color(1.0, 0.62, 0.25)
 
