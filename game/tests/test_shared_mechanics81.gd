@@ -145,6 +145,32 @@ func test_a_slow_never_stretches_a_stun_its_seconds_the_hero_s() -> bool:
 	return true
 
 
+## Each slow lives its own seconds, the strongest of those alive holds, none add up - whichever came first; a stronger
+## one that outlives a weaker leaves nothing of it.
+func test_two_slows_each_for_its_own_seconds() -> bool:
+	_stage()
+	var first := _creep(Vector3(-2.0, 0.0, -3.0))
+	var second := _creep(Vector3(2.0, 0.0, -3.0))
+	var longer := _creep(Vector3(0.0, 0.0, -5.0))
+	await physics_frames(2)
+	first.slow(0.3, 0.5)
+	first.slow(1.0, 0.7)
+	second.slow(1.0, 0.7)
+	second.slow(0.3, 0.5)
+	longer.slow(0.3, 0.7)
+	longer.slow(1.0, 0.5)
+	for creep: Creep in [first, second, longer]:
+		check_near(WorldTime.of(creep), 0.5, "both alive: the stronger, never the two together", 0.001)
+	await seconds(0.5)
+	check_near(WorldTime.of(first), 0.7, "the strong short one over: the weak one's share", 0.001)
+	check_near(WorldTime.of(second), 0.7, "the same laid the other way round", 0.001)
+	check_near(WorldTime.of(longer), 0.5, "the strong one is the longer: its share still", 0.001)
+	await seconds(0.7)
+	for creep: Creep in [first, second, longer]:
+		check(not creep.is_slowed() and is_equal_approx(WorldTime.of(creep), 1.0), "1 s, the hero's: all over")
+	return true
+
+
 func test_no_slow_on_an_elite_or_a_boss() -> bool:
 	_stage()
 	var elite := _creep(Vector3(-2.0, 0.0, -3.0), false, true)

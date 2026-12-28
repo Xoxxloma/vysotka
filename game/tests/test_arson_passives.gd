@@ -20,6 +20,7 @@ func cleanup() -> void:
 	if _rig != null:
 		_rig.close()
 		_rig = null
+	Upgrades.clear()
 	super.cleanup()
 
 
@@ -44,6 +45,17 @@ func _hero_in_fire() -> Dummy:
 	_rig.hero.global_position = AIM + Vector3(0.0, 0.0, 1.5)
 	var foe := _rig.dummy(AIM)
 	await physics_frames(3)
+	return foe
+
+
+## A creep at `at` that no fire kills, after nobody.
+func _foe(at: Vector3) -> Enemy:
+	var foe := CREEP_SCENE.instantiate() as Enemy
+	foe.setup(null, null)
+	foe.position = at
+	add_node(foe)
+	foe.health.max_hp = Rig.TOUGH
+	foe.health.reset()
 	return foe
 
 
@@ -165,12 +177,7 @@ func test_the_strong_strike_burns_for_more() -> bool:
 
 func test_the_mire_halves_their_pace() -> bool:
 	await _stage([&"arson_slow"])
-	var foe := CREEP_SCENE.instantiate() as Enemy
-	foe.setup(null, null)
-	foe.position = Vector3(0.0, 0.0, -6.0)
-	add_node(foe)
-	foe.health.max_hp = Rig.TOUGH
-	foe.health.reset()
+	var foe := _foe(Vector3(0.0, 0.0, -6.0))
 	await physics_frames(2)
 	_rig.fire(&"arson")
 	await _rig.wait(LANDED)
@@ -181,6 +188,30 @@ func test_the_mire_halves_their_pace() -> bool:
 	foe.global_position = _pools()[0].global_position + Vector3(3.5, 0.0, 0.0)
 	await _rig.wait(0.2)
 	check(not foe.is_slowed(), "out of it at once he is himself")
+	return true
+
+
+## Rules «Общие механики» 2: two slows on him - the stronger of those still alive, each for its own seconds: the mire's
+## half ends as he leaves the pool, though «Дальнобой»'s weaker slow of the pool's burns runs on.
+func test_the_mire_s_half_ends_out_of_the_pool_with_another_slow_on() -> bool:
+	await _stage([&"arson_slow"])
+	Upgrades.apply({&"long_range": 1})
+	var foe := _foe(Vector3(0.0, 0.0, -6.0))
+	await physics_frames(2)
+	_rig.fire(&"arson")
+	await _rig.wait(LANDED)
+	foe.global_position = _pools()[0].global_position
+	await _rig.wait(1.0)
+	check(foe.health.hp < foe.health.max_hp, "control: the pool burnt him")
+	check_near(WorldTime.of(foe), 0.5, "in the pool the mire's half, the stronger, not the two together")
+	foe.global_position = _pools()[0].global_position + Vector3(3.5, 0.0, 0.0)
+	await _rig.wait(0.3)
+	var card := 1.0 - Tuning.f(&"long_range/slow", 0.0)
+	check(card > 0.5 and card < 1.0, "control: the card's slow is the weaker: %.2f" % card)
+	check_near(WorldTime.of(foe), card, "out of it «Дальнобой»'s own share")
+	await _rig.wait(POOL_SEC + 3.0)
+	check(not foe.is_slowed(), "and then he is himself")
+	check_near(WorldTime.of(foe), 1.0, "at his whole pace")
 	return true
 
 
