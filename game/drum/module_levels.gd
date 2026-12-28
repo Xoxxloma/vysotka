@@ -154,8 +154,12 @@ static func damage(drum: Drum, id: StringName) -> float:
 ## A shot's own factor `scale` of module `id` cut so that with module/damage_scale
 ## («Накал», «Калибровка») the whole is no more than `module/damage_max`.
 static func capped(scale: float, id: StringName) -> float:
+	return within(scale, ShooterEffects.damage_scale(id))
+
+
+## capped() with the outer factor `outer` in module/damage_scale's place.
+static func within(scale: float, outer: float) -> float:
 	var most := tuned(&"module/damage_max")
-	var outer := ShooterEffects.damage_scale(id)
 	if most <= 0.0 or outer <= 0.0:
 		return scale
 	return minf(scale, most / outer)

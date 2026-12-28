@@ -168,18 +168,35 @@ func repeat(shot: Shot, scale: float) -> void:
 ## (`module/damage_max`).
 func _scale_of(id: StringName, overclocked: bool, by: float = 1.0) -> float:
 	var drum := _controller.drum if is_instance_valid(_controller) else null
-	return LEVELS.capped(by * (OVERCLOCK.scale(&"overclock/damage", id) if overclocked else 1.0) * LEVELS.damage(drum, id), id)
+	return LEVELS.capped(_strength(drum, id, overclocked, by), id)
+
+
+## The factors of a shot of `id` in `drum` before their cap: `by` of its own, an overclock's, its level's.
+static func _strength(drum: Drum, id: StringName, overclocked: bool, by: float) -> float:
+	return by * (OVERCLOCK.scale(&"overclock/damage", id) if overclocked else 1.0) * LEVELS.damage(drum, id)
 
 
 ## What one blow of the chamber in the drum takes now - its level's, overclocked or not; no crit in it and nothing of
 ## one shot alone (rules §8яяд.3: a ricochet's share is of this). 0 with no chamber in it.
 func chamber_blow() -> float:
-	for id in _controller.drum.module_ids():
-		var def := ModuleDb.get_def(id)
-		if def.blow != &"":
-			var overclocked := _controller.drum.is_overclocked(id) and not def.always_overclocked
-			return Tuning.f(def.blow, LEVELS.default_of(def.blow)) * _scale_of(id, overclocked) * ShooterEffects.damage_scale(id)
-	return 0.0
+	var chamber := striker(_controller.drum)
+	return blow_in(_controller.drum, chamber, ShooterEffects.damage_scale(chamber.id)) if chamber != null else 0.0
+
+
+## The chamber in `drum` whose shot has a blow of its own (ModuleDef.blow); null - none.
+static func striker(drum: Drum) -> ModuleDef:
+	for id in drum.module_ids():
+		if ModuleDb.get_def(id).blow != &"":
+			return ModuleDb.get_def(id)
+	return null
+
+
+## What one blow of `chamber` in `drum` takes with module/damage_scale at `outer` and `by` of the shot's own strength
+## (repeat): the shot's count, a card's number before it is taken too (run/shot_card.gd).
+static func blow_in(drum: Drum, chamber: ModuleDef, outer: float, by: float = 1.0) -> float:
+	var overclocked := drum.is_overclocked(chamber.id) and not chamber.always_overclocked
+	var scale := LEVELS.within(_strength(drum, chamber.id, overclocked, by), outer)
+	return Tuning.f(chamber.blow, LEVELS.default_of(chamber.blow)) * scale * outer
 
 
 func _cast_module(id: StringName) -> void:

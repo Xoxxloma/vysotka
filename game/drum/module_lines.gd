@@ -90,13 +90,26 @@ static func _say(def: ModuleDef, part: String, numbers: Dictionary, level: int, 
 ## Knob `key` in metres of the chamber of its own passive `def` with it at `level` in `drum`, by the shot's own count
 ## (drum/shot_size.gd): «2 → 2,7», one number where the drum has it so already or there is no drum.
 static func _metres(def: ModuleDef, key: StringName, level: int, drum: Drum) -> String:
-	var overclocked := drum != null and drum.is_overclocked(def.chamber)
-	var size := LEVELS.sizes(OVERCLOCK.scale(&"overclock/area", def.chamber) if overclocked else 1.0)
+	var size := _sizes(drum, def.chamber)
 	PassiveEffect.grow(size, drum, def.chamber, def.id, level)
 	var with_it := Strings.decimal(size.tune(key, LEVELS.default_of(key)), 0.01)
 	PassiveEffect.grow(size, drum, def.chamber)
 	var now := Strings.decimal(size.tune(key, LEVELS.default_of(key)), 0.01)
 	return with_it if drum == null or now == with_it else now + ARROW + with_it
+
+
+## Knob `key` in metres of chamber `id` as its shot has it in `drum`, with «Дальнобой»'s factor at `far`.
+static func metres_at(drum: Drum, id: StringName, key: StringName, far: float) -> float:
+	var size := _sizes(drum, id)
+	size.far = far
+	PassiveEffect.grow(size, drum, id)
+	return size.tune(key, LEVELS.default_of(key))
+
+
+## How the metres of a shot of chamber `id` in `drum` grow, its passives' part apart.
+static func _sizes(drum: Drum, id: StringName) -> LEVELS.SIZE:
+	var overclocked := drum != null and drum.is_overclocked(id)
+	return LEVELS.sizes(OVERCLOCK.scale(&"overclock/area", id) if overclocked else 1.0)
 
 
 ## A number of a card as its kind writes it: whole ones whole, metres and seconds by the hundredths (a level's 1.25 s

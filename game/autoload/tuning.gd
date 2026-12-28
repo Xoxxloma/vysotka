@@ -66,6 +66,15 @@ func f(key: StringName, default: float) -> float:
 	return _effective[key]
 
 
+## What `key` would come to with `modifiers` (each {op, value}) in place of those of `source`: a number before the
+## change is made (a card's, not taken yet). Nothing changes, nobody is told.
+func value_if(key: StringName, default: float, source: StringName, modifiers: Array) -> float:
+	f(key, default)
+	var laid: Array = _modifiers.get(key, [])
+	var others := laid.filter(func(modifier: Dictionary) -> bool: return modifier["source"] != source)
+	return _with(_values[key], others + modifiers)
+
+
 ## Base value, without modifiers. This is what the debug HUD shows and edits.
 func base(key: StringName, default: float) -> float:
 	f(key, default)
@@ -285,14 +294,17 @@ func _refresh(key: StringName) -> void:
 
 
 func _compute(key: StringName) -> float:
-	var value := _values[key]
-	if not _modifiers.has(key):
-		return value
+	var laid: Array = _modifiers.get(key, [])
+	return _with(_values[key], laid)
+
+
+## `value` with `modifiers` on it, as add_modifier says.
+func _with(value: float, modifiers: Array) -> float:
 	var add := 0.0
 	var mul := 1.0
 	var has_set := false
 	var set_to := 0.0
-	for modifier: Dictionary in _modifiers[key]:
+	for modifier: Dictionary in modifiers:
 		match modifier["op"]:
 			Op.ADD:
 				add += modifier["value"]

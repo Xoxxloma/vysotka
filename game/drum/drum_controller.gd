@@ -18,6 +18,7 @@ signal charged(seconds: float)
 ## The wheel (drum/drum_wheel.gd).
 const WHEEL := preload("res://drum/drum_wheel.gd")
 const INPUT_DEVICE := preload("res://core/input_device.gd")
+const RECHARGE := preload("res://drum/recharge.gd")
 ## The wheel's knobs listed among the drum's (DebugHud.KNOB_TABLES and tuning.cfg read the classes'
 ## tables); their defaults stay drum_wheel.gd's.
 const TUNING_OWN := WHEEL.TUNING
@@ -28,7 +29,7 @@ const TUNING: Dictionary[StringName, float] = {
 	## §3.3 with §3а.1: the recharge, × `drum/cooldown_scale` (_tune).
 	&"drum/cooldown": 6.0,
 	## Rules §8ян.7: `drum/cooldown` × this as each recharge begins - the shot, Q, a jammed misfire;
-	## outside the cap of §8б.15, as the fists' charge. Never under COOLDOWN_SCALE_LEAST.
+	## outside the cap of §8б.15, as the fists' charge. Never under its least (recharge.gd).
 	&"drum/cooldown_scale": 0.75,
 	## What the cards leave of the recharge, multiplied («Циатим-46», «Лента», «Барабанная дробь»): apart from what the
 	## house and the shop do to `drum/cooldown`, an overclocked shot's price goes by it (overclock_price).
@@ -56,8 +57,6 @@ const LOOP_EMPTY := &"empty"
 const CARDS_SHARE := &"drum/cards_share"
 ## Rules §8яб.7а: the setups - they lay a thing for the next shot to use.
 const SETUP_MODULES: Array[StringName] = [&"stun", &"arson"]
-## `drum/cooldown_scale` is never under this.
-const COOLDOWN_SCALE_LEAST := 0.05
 
 ## Captions of a shot (rules, section 10.5): a misfire says why.
 const CAPTION_MISFIRE := &"SHOT_MISFIRE"
@@ -203,7 +202,10 @@ func loop_shot() -> Dictionary:
 	result.via = VIA_F
 	if result.outcome == Drum.OUT_MODULE:
 		_gap_left = maxf(_tune(&"drum/shot_gap"), 0.0)
-	_recharge(_tune(&"drum/cooldown") * _setup_share(result))
+		var short_one := SETUP_MODULES.has(result.module)
+		_recharge(RECHARGE.of_shot(_cards_share(), short_one, TUNING))
+	else:
+		_recharge(_tune(&"drum/cooldown"))
 	var module: StringName = result.module
 	out["module"] = module
 	if result.outcome == Drum.OUT_MODULE:
@@ -389,14 +391,6 @@ func advance(delta: float) -> void:
 		_cooldown_left = maxf(_cooldown_left - delta, 0.0)
 		if _cooldown_left <= 0.0:
 			Events.drum_ready.emit()
-
-
-## Rules §8яб.7а: the share of the cooldown a shot's `result` starts - a setup
-## module's `drum/setup_cooldown`, any other 1.
-func _setup_share(result: ShotResult) -> float:
-	if result.outcome == Drum.OUT_MODULE and SETUP_MODULES.has(result.module):
-		return clampf(_tune(&"drum/setup_cooldown"), 0.0, 1.0)
-	return 1.0
 
 
 ## The shot. True when the drum acted (a misfire is an act too); false, with
@@ -833,10 +827,7 @@ func _on_tuning_changed(key: StringName, _value: float) -> void:
 
 
 func _tune(key: StringName) -> float:
-	var value := Tuning.f(key, TUNING[key])
-	if key == &"drum/cooldown":
-		value *= maxf(Tuning.f(&"drum/cooldown_scale", TUNING[&"drum/cooldown_scale"]), COOLDOWN_SCALE_LEAST) * _cards_share()
-	return value
+	return RECHARGE.whole(_cards_share(), TUNING) if key == RECHARGE.COOLDOWN else Tuning.f(key, TUNING[key])
 
 
 static func _cards_share() -> float:
