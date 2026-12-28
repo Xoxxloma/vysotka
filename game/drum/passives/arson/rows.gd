@@ -17,4 +17,12 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"arson_slow", "gives": [BuildWords.WEAK],
 		"numbers": {"slow": [&"arson_slow/slow", ModuleDef.PERCENT], "more": [&"arson_slow/more", ModuleDef.PERCENT]}},
 	{"id": &"arson_two", "numbers": {"more": [&"arson_two/more", ModuleDef.PERCENT]}},
+	{"id": &"arson_trail", "gives": [BuildWords.WEAK], "takes": [BuildWords.DASH],
+		"numbers": {"sec": [&"arson_trail/sec", ModuleDef.DECIMAL]}},
+	{"id": &"arson_poke", "gives": [BuildWords.WEAK], "takes": [BuildWords.STRIKE],
+		"numbers": {"damage": [&"arson_poke/damage", ModuleDef.WHOLE], "reach": [&"arson_poke/reach", ModuleDef.DECIMAL]}},
+	{"id": &"arson_ember", "gives": [BuildWords.WEAK], "takes": [BuildWords.WALL],
+		"numbers": {"damage": [&"arson_ember/damage", ModuleDef.WHOLE], "radius": [&"arson_ember/radius", ModuleDef.DECIMAL]}},
+	{"id": &"arson_spread", "gives": [BuildWords.WEAK], "takes": [BuildWords.KILL],
+		"numbers": {"sec": [&"arson_spread/sec", ModuleDef.DECIMAL], "most": [&"arson_spread/most", ModuleDef.WHOLE]}},
 ]
