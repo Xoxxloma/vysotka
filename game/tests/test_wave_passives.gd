@@ -339,6 +339,40 @@ func test_a_blow_half_made_is_caught() -> bool:
 	return true
 
 
+func _strong_strike() -> void:
+	(_rig.hero.get_node(^"WeaponMount/Strike") as Strike).try_strike()
+	await _rig.wait(1.5)
+
+
+## Rules §8яяг: «Второй такт» - the first strong strike to land after a shot lets off a wave of 3 m at 55 / 70 / 85 %.
+func test_the_strong_strike_after_a_shot_lets_off_a_wave() -> bool:
+	await _stage([&"wave_strike"])
+	for row: Array in [[1, 0.55], [3, 0.85]]:
+		_rig.hold(&"wave", [&"wave_strike"], row[0] as int)
+		var before := _rig.dummy(Vector3(0.0, 0.0, -1.2))
+		var behind := _rig.dummy(Vector3(0.0, 0.0, 2.8))
+		var beyond := _rig.dummy(Vector3(3.6, 0.0, 0.0))
+		await physics_frames(2)
+		await _strong_strike()
+		check(_rig.blows(behind, &"wave_strike").is_empty(), "no shot before it: none")
+		before.global_position = Vector3(0.0, 0.0, -1.2)
+		_rig.fire(&"wave")
+		for body: Dummy in [before, behind, beyond]:
+			body.clear_knockback()
+		before.global_position = Vector3(0.0, 0.0, -1.2)
+		behind.global_position = Vector3(0.0, 0.0, 2.8)
+		beyond.global_position = Vector3(3.6, 0.0, 0.0)
+		await physics_frames(2)
+		await _strong_strike()
+		var share: float = row[1]
+		check_eq(_rig.blows(behind, &"wave_strike"), [WAVE * share] as Array[float], "level %d: its wave" % row[0])
+		check(behind.global_position.z > 3.0, "and its throw: %.2f" % behind.global_position.z)
+		check(_rig.blows(beyond, &"wave_strike").is_empty(), "3.6 m off nothing")
+		await _strong_strike()
+		check_eq(_rig.blows(behind, &"wave_strike").size(), 1, "the next strike none")
+		for body: Dummy in [before, behind, beyond]:
+			body.free()
+	return true
 
 
 ## Rules §8яяг: «Кувалда» - thrown 20 % harder, the wall's blow (30 at the least, 45 at the most) 75 / 105 / 135 % harder.
@@ -383,3 +417,37 @@ func test_the_wave_throws_into_the_wall() -> bool:
 func _on_slam(_enemy: Actor, hit: HitInfo) -> void:
 	_slams.append(hit.amount)
 
+
+func _struck_he() -> bool:
+	var through := _rig.hero.hurtbox.take_hit(HitInfo.make(5.0, HitInfo.KIND_MELEE))
+	await _rig.wait(1.0)
+	return through
+
+
+## Rules §8яяг: «Отпор» - a blow at the hero, taken or stopped by whatever, lets off a wave of 70 / 85 / 100 %, once in
+## 8 / 7 / 6 s; the drum is not touched.
+func test_a_blow_at_him_lets_off_a_wave() -> bool:
+	await _stage([&"wave_hurt"])
+	for row: Array in [[1, 0.7, 8.0], [3, 1.0, 6.0]]:
+		_rig.hold(&"wave", [])
+		_rig.hold(&"wave", [&"wave_hurt"], row[0] as int)
+		var near := _rig.dummy(Vector3(0.0, 0.0, -4.0))
+		var share: float = row[1]
+		var every: float = row[2]
+		await physics_frames(2)
+		check(await _struck_he(), "control: a blow taken")
+		check_eq(_rig.blows(near, &"wave_hurt"), [WAVE * share] as Array[float], "level %d: its wave" % row[0])
+		check_near(_rig.rig.drum.cooldown_left(), 0.0, "the drum as it was")
+		check(near.global_position.z < -4.5, "thrown: %.2f" % near.global_position.z)
+		near.global_position = Vector3(0.0, 0.0, -4.0)
+		await _rig.wait(every - 2.5)
+		await _struck_he()
+		check_eq(_rig.blows(near, &"wave_hurt").size(), 1, "within %.0f s: none" % every)
+		await _rig.wait(1.0)
+		_rig.fire(&"casing")
+		near.global_position = Vector3(0.0, 0.0, -4.0)
+		check(not await _struck_he(), "control: another thing stopped the blow")
+		check_eq(_rig.blows(near, &"wave_hurt").size(), 2, "rested, on a blow stopped too")
+		check(not await _struck_he(), "control: the last of what stops them")
+		near.free()
+	return true
