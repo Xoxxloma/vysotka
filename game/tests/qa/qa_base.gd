@@ -392,13 +392,15 @@ func without_armour(enemy: Enemy) -> Enemy:
 ## Kills `enemy` with a blow of `kind`. Past its guards (§8в.13-14: the brute's armour
 ## takes the fists x`brute/armor_fist_scale`, an elite's shield a blow): true damage, as
 ## the game's own kills past them; a boss's own answer to a blow (her fall) stays, and so
-## does the stop of a blow at the end of a phase (§7а.5, §8у.6): a blow for each phase.
+## does the stop of a blow at the end of a phase (§7а.5, §8у.6): a blow for each phase of a boss, one
+## for anybody else - whoever outlives it has a guard that must not be there.
 func kill(enemy: Node3D, kind: StringName = HitInfo.KIND_MELEE) -> void:
 	if not is_instance_valid(enemy):
 		return
 	var health := enemy.get_node(^"Health") as Health
 	health.invulnerable = false
-	for _phase in BOSS_BLOWS.PHASES:
+	var boss := enemy is Actor and (enemy as Actor).has_trait(Traits.BOSS_BODY)
+	for _phase in BOSS_BLOWS.PHASES if boss else 1:
 		if health.is_dead():
 			return
 		var hit := HitInfo.make(health.hp + 10000.0, kind, player)

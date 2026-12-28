@@ -59,6 +59,7 @@ func _down_to(boss: Boss, fraction: float) -> void:
 		if boss.health.hp > wanted:
 			var scale := boss.tune(&"boss/glitch_damage") if boss.is_glitching() else 1.0
 			boss.hurtbox.take_hit(HitInfo.make((boss.health.hp - wanted) / scale, HitInfo.KIND_MELEE, player))
+	check(boss.health.hp <= wanted + 0.1, "control: down to %.0f %%: %.1f of %.1f hp" % [fraction * 100.0, boss.health.hp, wanted])
 	await physics_frames(2)
 
 
