@@ -50,6 +50,8 @@ var traces: TRACES
 var _aim_point: Callable
 var _psychosis: Callable
 var _discharge: Callable
+## It goes at its aim point whatever the hero aims with (serve).
+var _by_point: bool = false
 ## Its shape as the chamber's own passives turned it (PassiveEffect.shape): the effect's word -> its value.
 var _shape: Dictionary[StringName, float] = {}
 var _over: bool = false
@@ -72,8 +74,10 @@ func _init(p_id: StringName = &"", p_hero: Hero = null, p_stage: Node = null) ->
 		origin = from()
 
 
-## The host's services a shot calls on: the aim point, psychosis, the screen's discharge.
-func serve(point_of: Callable, psychosis_of: Callable, discharge_of: Callable) -> void:
+## The host's services a shot calls on: the aim point, psychosis, the screen's discharge. `by_point`: the point is no
+## aim of the hero's (a repeat's), the shot goes at it all the same.
+func serve(point_of: Callable, psychosis_of: Callable, discharge_of: Callable, by_point: bool = false) -> void:
+	_by_point = by_point
 	_aim_point = point_of
 	_psychosis = psychosis_of
 	_discharge = discharge_of
@@ -92,7 +96,7 @@ func from() -> Vector3:
 ## The hero's aim: flat, unit, never zero. A gamepad's - at the enemies its throw would take (§8яб.7а): a stick is
 ## no cursor, and a narrow blow along it goes past.
 func aim() -> Vector3:
-	return toward_aim_point() if hero.is_gamepad_mode() and _aim_point.is_valid() else _flat_aim(hero)
+	return toward_aim_point() if _by_point or (hero.is_gamepad_mode() and _aim_point.is_valid()) else _flat_aim(hero)
 
 
 ## Rules §8яб.6, §8яб.7а: where a throw lands - the cursor's point, a stick's group (the effects' throws).

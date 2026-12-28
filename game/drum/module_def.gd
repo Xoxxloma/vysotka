@@ -43,10 +43,10 @@ const KEYS: Dictionary[StringName, Array] = {
 const OPTIONAL: Dictionary[StringName, Array] = {
 	FIRED: [
 		"guard", "guard_stun", "reach_look", "style", "sound", "cast_sound", "directed", "thrown",
-		"always_overclocked", "flight", "augment", "starts_open", "levels", "level_stun", "numbers", "extras",
+		"always_overclocked", "flight", "blow", "augment", "starts_open", "levels", "level_stun", "numbers", "extras",
 	],
 	PASSIVE: ["step", "style", "levels", "numbers", "extras", "chamber", "effect", "grows", "gives", "takes"],
-	TROPHY: ["effect", "shelved"],
+	TROPHY: ["effect", "shelved", "overclocked_only"],
 }
 
 var id: StringName
@@ -99,6 +99,8 @@ var thrown: bool = false
 var always_overclocked: bool = false
 ## Its shot flies the hero himself (§8яъ): nothing repeats it unasked.
 var flight: bool = false
+## The knob of its shot's own blow (rules §8яяд.3: what a share of the chamber's damage is a share of); &"" none of its own.
+var blow: StringName = &""
 ## §8б.8: its place among the active augments a choice offers (1 the first; the order the draws go by); 0 none.
 var augment: int = 0
 ## §8б.21: its augment card's words (the catalog's effect) where they are not its text.
@@ -123,6 +125,8 @@ var extras: Dictionary = {}
 var step: int = 1
 ## A trophy no boss gives now (rules §8яяд.2): its row and its deed stay, the key gone it is back.
 var shelved: bool = false
+## A trophy that works by overclocked shots alone (rules §8яяд.3): given only in a run whose chamber is overclocked.
+var overclocked_only: bool = false
 ## The chamber a passive one is the own of (ModuleDb id): it works and is offered with that chamber alone; &"" one of
 ## all chambers.
 var chamber: StringName = &""
@@ -166,6 +170,7 @@ static func from_row(row: Dictionary, kind: StringName = FIRED) -> ModuleDef:
 	def.thrown = row.get("thrown", def.thrown)
 	def.always_overclocked = row.get("always_overclocked", def.always_overclocked)
 	def.flight = row.get("flight", def.flight)
+	def.blow = row.get("blow", def.blow)
 	def.augment = row.get("augment", def.augment)
 	def.starts_open = row.get("starts_open", def.starts_open)
 	def.levels.assign(row.get("levels", []) as Array)
@@ -174,6 +179,7 @@ static func from_row(row: Dictionary, kind: StringName = FIRED) -> ModuleDef:
 	def.extras = row.get("extras", def.extras)
 	def.step = row.get("step", def.step)
 	def.shelved = row.get("shelved", def.shelved)
+	def.overclocked_only = row.get("overclocked_only", def.overclocked_only)
 	def.chamber = row.get("chamber", def.chamber)
 	def.grows.assign(row.get("grows", {}) as Dictionary)
 	def.gives.assign(row.get("gives", []) as Array)

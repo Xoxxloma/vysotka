@@ -129,9 +129,10 @@ static func open_crossings(run: RunState) -> Array[StringName]:
 	if run == null or MARKS.step() < 2 or not Upgrades.LEVELS.crossings_open():
 		return out
 	var counts := count(run.cards_taken)
+	var held := StyleCards.held_back(run)
 	for id in StyleCards.crossings():
 		var both: Array = StyleCards.pair(id)
-		if int(run.upgrades.get(id, 0)) > 0 or not allowed(run, id) or StyleCards.row(id).get("shelved", false):
+		if int(run.upgrades.get(id, 0)) > 0 or not allowed(run, id) or held.has(id) or StyleCards.row(id).get("shelved", false):
 			continue
 		if Upgrades.at_cap(id, 0):
 			continue

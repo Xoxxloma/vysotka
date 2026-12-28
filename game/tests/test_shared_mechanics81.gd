@@ -266,10 +266,13 @@ func test_long_range_slows_those_a_shot_hit() -> bool:
 	_stage(true)
 	Upgrades.apply({&"long_range": 1})
 	var shot := _creep(Vector3(-2.0, 0.0, -3.0))
-	var punched := _creep(Vector3(0.0, 0.0, -3.0))
-	var passive := _creep(Vector3(2.0, 0.0, -3.0))
+	shot.health.set_max_hp(1000.0)
+	shot.health.reset()
+	# Out of the shot's reach.
+	var punched := _creep(Vector3(0.0, 0.0, -11.0))
+	var passive := _creep(Vector3(2.0, 0.0, -11.0))
 	await physics_frames(2)
-	shot.hurtbox.take_hit(HitInfo.make(5.0, HitInfo.KIND_DRUM, _player, AHEAD, 0.0, &"wave"))
+	_rig.effects.cast(&"wave")
 	punched.hurtbox.take_hit(HitInfo.make(5.0, HitInfo.KIND_MELEE, _player, AHEAD, 0.0))
 	passive.hurtbox.take_hit(HitInfo.make(5.0, HitInfo.KIND_DRUM, _player, AHEAD, 0.0, &"nozzle"))
 	check(shot.is_slowed(), "81.3 a drum's shot hit it: slowed")
@@ -281,7 +284,9 @@ func test_long_range_slows_those_a_shot_hit() -> bool:
 	await seconds(0.2)
 	check(not shot.is_slowed(), "81.3 level 1: 2 s")
 	Upgrades.apply({&"long_range": 3})
-	shot.hurtbox.take_hit(HitInfo.make(5.0, HitInfo.KIND_DRUM, _player, AHEAD, 0.0, &"wave"))
+	shot.global_position = Vector3(-2.0, 0.0, -3.0)
+	await physics_frames(2)
+	_rig.effects.cast(&"wave")
 	check_near(WorldTime.of(shot), 0.6, "81.3 level 3: 40 %", 0.001)
 	await seconds(2.4)
 	check(shot.is_slowed(), "level 3: still at 2.4 s (2.5 s)")
@@ -330,9 +335,9 @@ func test_the_cards_lines_by_level() -> bool:
 		&"cover": ["Пока в 4 м нет врагов, входящий урон −40%. Оглушённые не в счёт.",
 			"Пока в 4 м нет врагов, входящий урон −46%. Оглушённые не в счёт.",
 			"Пока в 3,5 м нет врагов, входящий урон −50%. Оглушённые не в счёт."],
-		&"long_range": ["Выстрелы барабана бьют на 15% дальше и шире. Задетые выстрелом замедлены на 30% на 2 с.",
-			"Выстрелы барабана бьют на 22% дальше и шире. Задетые выстрелом замедлены на 35% на 2 с.",
-			"Выстрелы барабана бьют на 30% дальше и шире. Задетые выстрелом замедлены на 40% на 2,5 с."],
+		&"long_range": ["Выстрел барабана бьёт на 15% дальше и шире, длину «Стрижа» не меняет. Первое попадание замедляет врага на 30% на 2 с.",
+			"Выстрел барабана бьёт на 22% дальше и шире, длину «Стрижа» не меняет. Первое попадание замедляет врага на 35% на 2 с.",
+			"Выстрел барабана бьёт на 30% дальше и шире, длину «Стрижа» не меняет. Первое попадание замедляет врага на 40% на 2,5 с."],
 		&"sweep": ["Чем выше психоз, тем дальше и шире бьёт кулак и дальше отбрасывает: +1% за единицу над кобальтом.",
 			"Чем выше психоз, тем дальше и шире бьёт кулак и дальше отбрасывает: +3% за каждые 2 над кобальтом.",
 			"Чем выше психоз, тем дальше и шире бьёт кулак и дальше отбрасывает: +2% за единицу над кобальтом."],

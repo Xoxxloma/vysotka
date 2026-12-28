@@ -9,7 +9,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"style/lunge": 0.0,
 	&"style/lunge_every": 2.0,
 	&"style/lunge_blows": 1.0,
-	## «Искра» (seconds): a crit that landed cuts the drum's recharge that much (as «Рекуператор»).
+	## «Искра» (seconds): a crit of the fists, a crit of a shot (once a shot) cut the drum's recharge that much.
 	&"style/spark": 0.0,
 	## «Картечь»: a shot with an enemy within style/buckshot_near of the hero - a blow round him
 	## style/buckshot_radius, the strong strike's damage × the fists' scale and its push.
@@ -50,6 +50,8 @@ static func tuned(key: StringName) -> float:
 func setup(player: Hero, effects: ModuleEffects, drum: DrumController) -> void:
 	_player = player
 	_effects = effects
+	if effects != null:
+		effects.shot_judged.connect(_on_shot_judged)
 	_drum = drum
 
 
@@ -110,7 +112,19 @@ func _on_dashed() -> void:
 	_dashed = true
 
 
+## A crit of the fists: each that landed.
 func _on_crit(_enemy: Actor, _hit: HitInfo) -> void:
+	_spark()
+
+
+## A shot's crit: once a shot, however many it strikes (rules §8яяд.3).
+func _on_shot_judged(crit: bool) -> void:
+	if crit:
+		_spark()
+
+
+## «Искра».
+func _spark() -> void:
 	var seconds := tuned(&"style/spark")
 	if seconds > 0.0 and is_instance_valid(_drum):
 		_drum.cut_cooldown(seconds)

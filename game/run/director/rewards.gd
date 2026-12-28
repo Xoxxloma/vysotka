@@ -78,12 +78,11 @@ func _init(p_port: RewardsPort) -> void:
 	Events.drum_changed.connect(_note_drum)
 
 
-## The run told of its chamber and whether a card has one left to overclock: the choices of cards ask the run, never the
-## drum.
+## The run told of its chamber and whether it is overclocked: the choices of cards ask the run, never the drum.
 func _note_drum() -> void:
 	if port.live.run != null and is_instance_valid(port.drum()):
 		port.live.run.chamber = AugmentDraw.chamber_of(port.drum().drum)
-		port.live.run.overclocked_whole = Upgrades.PSYCH_CARDS.overload_target(port.drum().drum) < 0
+		port.live.run.overclocked = port.drum().drum.has_overclocked()
 
 
 ## Rules §8яс.7: the cards taken by the first boss's room (Styles.summary).
@@ -586,7 +585,7 @@ func on_augment_pickup_taken(pickup: AugmentPickup) -> void:
 	if pickup.trophy:
 		# Rules §8щ.1: a boss's trophy - its three, no tier's augmentation spent;
 		# §8яф.3: none while its boss's slot of the drum is taken (one trophy a boss).
-		ids = ModuleDb.trophies_of_tier(port.live.run.level).filter(port.drum().drum.can_take_trophy)
+		ids = ModuleDb.trophies_of_tier(port.live.run.level, port.live.run.overclocked).filter(port.drum().drum.can_take_trophy)
 	else:
 		ids = AugmentDraw.offer(port.drum().drum, port.live.run.rng(RunState.STREAM_AUGMENT + next_augment_draw()))
 		if not pickup.apart:

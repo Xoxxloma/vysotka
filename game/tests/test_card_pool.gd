@@ -52,7 +52,7 @@ func test_every_style_has_cards_on_every_tier() -> bool:
 
 
 func test_the_brigade_gives_no_smoke_break() -> bool:
-	check(not ModuleDb.trophies_of_tier(2).has(&"smoke_break"), "§8яяд.2 «Перекур» is not given")
-	check_eq(ModuleDb.trophies_of_tier(2).size(), 3, "the other three are")
+	check(not ModuleDb.trophies_of_tier(2, true).has(&"smoke_break"), "§8яяд.2 «Перекур» is not given")
+	check_eq(ModuleDb.trophies_of_tier(2, true).size(), 3, "the other three are")
 	check(ModuleDb.trophy_ids(&"brigade").has(&"smoke_break"), "its row stays")
 	return true

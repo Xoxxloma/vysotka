@@ -77,7 +77,7 @@ func test_the_chip_keeper_takes_a_module_for_a_level() -> bool:
 	var ids := _load_drum([grown, plain])
 	var drum := _drum().drum
 	var first := ids[0]
-	var trophy := ModuleDb.trophies_of_tier(1)[0]
+	var trophy := ModuleDb.trophies_of_tier(1, false)[0]
 	check(_drum().take_trophy(trophy) >= 0, "control: a trophy")
 	_grow(grown)
 	drum.hammer = 1

@@ -13,7 +13,7 @@ const COVER_TAKEN := &"cover/taken"
 const TUNING: Dictionary[StringName, float] = {
 	DAMAGE_KEY: 1.0,
 	REACH_KEY: 1.0,
-	## «Дальнобой»: those a shot hit slowed this share for this long, s (0 - none).
+	## «Дальнобой»: those a shot touched slowed this share for this long, s (0 - none).
 	&"long_range/slow": 0.0,
 	&"long_range/slow_sec": 2.0,
 	## «Конденсатор»: its spare charges, how fast one fills (a half: twice as long).
@@ -38,7 +38,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"doubler/every": 4.0,
 	&"doubler/scale": 0.5,
 	&"doubler/delay": 0.5,
-	## «Рикошет»: the nearest to the one killed within this (as the chain's jump), at this share.
+	## «Рикошет»: the nearest to the one killed within this (as the chain's jump), at this share of the chamber's blow.
 	&"ricochet/radius": 5.0,
 	&"ricochet/scale": 0.5,
 }
@@ -64,7 +64,7 @@ static var _metres_cache_ids: Array[StringName] = []
 
 var _controller: DrumController
 var _effects: ModuleEffects
-var _player: Node3D
+var _player: Hero
 var _flags_left := 0.0
 var _bolt_on := false
 var _recoil_on := false
@@ -72,6 +72,7 @@ var _cover_on := false
 var _belt_on := false
 ## () -> RunState: the run whose cards these are (setup).
 var _run_of: Callable
+var _blow_of: Callable
 var _spare_most := 0
 var _bolt_stacks := 0
 var _bolt_idle := 0.0
@@ -81,7 +82,21 @@ var _spare_total := 0.0
 var _covered := false
 var _cover_left := 0.0
 var _fired_modules := 0
-var _repeats: Array[Dictionary] = []
+## «Дублёр»: the last shot that went off, the ones to come again.
+var _last_shot: Shot
+var _repeats: Array[Repeat] = []
+
+
+## A shot that goes off again in `left` s.
+class Repeat:
+	extends RefCounted
+
+	var shot: Shot
+	var left: float
+
+	func _init(p_shot: Shot, p_left: float) -> void:
+		shot = p_shot
+		left = p_left
 
 
 static func tuned(key: StringName) -> float:
@@ -143,19 +158,21 @@ static func _metres() -> Dictionary[StringName, bool]:
 
 
 ## The drum and its effects; the hero; `run_of` () -> RunState, the run whose cards act here (none: a scene with no
-## run - no card held).
-func setup(controller: DrumController, effects: ModuleEffects, player: Node3D, run_of: Callable = Callable()) -> void:
+## run - no card held); `blow_of` () -> float, what one blow of the chamber takes now (ModuleEffects.chamber_blow).
+func setup(controller: DrumController, effects: ModuleEffects, player: Hero, run_of: Callable = Callable(), blow_of: Callable = Callable()) -> void:
 	_controller = controller
 	_effects = effects
 	_player = player
 	_run_of = run_of
+	_blow_of = blow_of
 	add_to_group(GROUP)
 	if controller != null:
 		controller.started.connect(_on_started)
 		controller.module_cast.connect(_on_module_cast)
+	if effects != null:
+		effects.shot_begun.connect(_on_shot_begun)
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.enemy_died.connect(_on_enemy_died)
-	Events.enemy_hit.connect(_on_enemy_hit)
 
 
 func _exit_tree() -> void:
@@ -335,10 +352,19 @@ func _far() -> bool:
 	return true
 
 
-## «Дальнобой»: a drum's shot hit `enemy` - slowed.
-func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
+func _on_shot_begun(shot: Shot) -> void:
+	_last_shot = shot
+	var touched: Dictionary[int, bool] = {}
+	shot.struck.connect(func(_of: Shot, enemy: Actor, _amount: float, _killed: bool) -> void:
+		if not touched.has(enemy.get_instance_id()):
+			touched[enemy.get_instance_id()] = true
+			_on_touched(enemy))
+
+
+## «Дальнобой»: a shot's first blow on `enemy` slows him, the ticks of its fire after it do not (rules §8яяд.3).
+func _on_touched(enemy: Actor) -> void:
 	var share := tuned(&"long_range/slow")
-	if share <= 0.0 or hit == null or not enemy is Enemy or not Guards.is_drum_shot(hit):
+	if share <= 0.0 or enemy is not Enemy:
 		return
 	(enemy as Enemy).slow(tuned(&"long_range/slow_sec"), 1.0 - clampf(share, 0.0, 1.0))
 
@@ -358,48 +384,47 @@ func _holds(card: StringName) -> bool:
 
 
 ## «Дублёр»: a module fired (DrumController.module_cast: no misfire).
-func _on_module_cast(id: StringName) -> void:
-	if not _holds(DOUBLER):
+func _on_module_cast(_id: StringName) -> void:
+	if not _holds(DOUBLER) or _last_shot == null:
 		return
 	_fired_modules += 1
 	if _fired_modules % maxi(roundi(tuned(&"doubler/every")), 1) == 0:
-		_repeats.append({"id": id, "left": tuned(&"doubler/delay"), "crit": _effects.shot_crit() if is_instance_valid(_effects) else null})
+		_repeats.append(Repeat.new(_last_shot, tuned(&"doubler/delay")))
 
 
 func _tick_repeats(delta: float) -> void:
-	for repeat: Dictionary in _repeats.duplicate():
-		repeat["left"] = float(repeat["left"]) - delta
-		if float(repeat["left"]) > 0.0:
+	for repeat: Repeat in _repeats.duplicate():
+		repeat.left -= delta
+		if repeat.left > 0.0:
 			continue
 		_repeats.erase(repeat)
 		if is_instance_valid(_effects):
-			var before := _effects.next_scale
-			_effects.next_scale = maxf(tuned(&"doubler/scale"), 0.0)
-			_effects.next_crit = repeat["crit"]
-			_effects.cast(repeat["id"])
-			Events.module_echoed.emit(repeat["id"])
-			_effects.next_scale = before
+			_effects.repeat(repeat.shot, maxf(tuned(&"doubler/scale"), 0.0))
+			Events.module_echoed.emit(repeat.shot.id)
 
 
-## «Рикошет»: a module's blow killed `enemy` - its neighbour struck after the frame.
+## «Рикошет»: the chamber killed `enemy` - by its shot, by a wound of it, by a passive of its own - and his neighbour is
+## struck after the frame for a share of the chamber's own blow, whatever was left of the one that killed (rules §8яяд.3).
 func _on_enemy_died(enemy: Actor, hit: HitInfo) -> void:
 	if hit == null or hit.kind != HitInfo.KIND_DRUM or hit.tag == RICOCHET_TAG or not _holds(RICOCHET):
 		return
-	if not is_instance_valid(_player) or hit.source != _player or not is_module_tag(hit.tag):
+	if not is_instance_valid(_player) or hit.source != _player or not (is_module_tag(hit.tag) or ModuleDb.is_passive(hit.tag)):
 		return
 	if not is_instance_valid(enemy) or not is_instance_valid(_effects):
 		return
+	var whole: float = _blow_of.call() if _blow_of.is_valid() else 0.0
+	var amount := whole * maxf(tuned(&"ricochet/scale"), 0.0) * hit.shot_crit
 	var next := _nearest(enemy)
-	if next != null:
-		_ricochet.call_deferred(_flat(enemy.global_position), next, hit.amount * maxf(tuned(&"ricochet/scale"), 0.0), hit.shot_crit)
-		Events.module_echoed.emit(hit.tag)
+	if next != null and amount > 0.0:
+		_ricochet.call_deferred(_flat(enemy.global_position), next, amount, hit.shot_crit)
+		Events.module_echoed.emit(hit.tag if is_module_tag(hit.tag) else ModuleDb.get_def(hit.tag).chamber)
 
 
-func _nearest(dead: Node3D) -> Node3D:
+func _nearest(dead: Actor) -> Actor:
 	var from := _flat(dead.global_position)
 	var best := tuned(&"ricochet/radius")
-	var out: Node3D = null
-	for other in _effects.targets():
+	var out: Actor = null
+	for other: Actor in _effects.targets():
 		if other == dead:
 			continue
 		var distance := _flat(other.global_position).distance_to(from)
@@ -409,21 +434,18 @@ func _nearest(dead: Node3D) -> Node3D:
 	return out
 
 
-## Its blow on `enemy`; `by` - the crit in the blow that killed, half of it in this one's amount too.
-func _ricochet(from: Vector3, enemy: Node3D, amount: float, by: float) -> void:
+## Its blow on `enemy`; `by` - the crit of the blow that killed, in this one's amount too.
+func _ricochet(from: Vector3, enemy: Actor, amount: float, by: float) -> void:
 	if not is_instance_valid(enemy) or not is_instance_valid(_player):
-		return
-	var hurtbox := enemy.get_node_or_null(^"Hurtbox") as Hurtbox
-	if hurtbox == null:
 		return
 	var to := _flat(enemy.global_position)
 	if is_instance_valid(_effects):
 		ChamberFx.discharge(_effects, from, to, RICOCHET_SEC, TRACES.BOLT_HEIGHT)
 	var way := (to - from).normalized() if to.distance_to(from) > 0.05 else Vector3.FORWARD
-	var hit := HitInfo.make(amount, HitInfo.KIND_DRUM, _player, way, 0.0, RICOCHET_TAG)
+	var hit := PlayerDamage.hit(amount, HitInfo.KIND_DRUM, _player, way, 0.0, RICOCHET_TAG)
 	hit.shot_crit = by
 	hit.second_hand = true
-	hurtbox.take_hit(hit)
+	Shot.land_blow(enemy, hit)
 
 
 static func _flat(point: Vector3) -> Vector3:

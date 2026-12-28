@@ -79,11 +79,10 @@ var _cast_reach: float = 1.0
 var _cast_overclocked: bool = false
 ## The scale of the shot last cast, kept (Trophies reads it after the cast: «Код вахты»).
 var _shot_scale: float = 1.0
-## §8яф.23: the crit the next cast goes by («Дублёр»: its shot's, read as next_scale is), the cast's own while it is
-## cast, the last one's kept; the draws' generator - the room's, by the run's seed.
-var next_crit: ShotCrit
+## §8яф.23: the cast's crit while it is cast; the draws' generator - the room's, by the run's seed.
 var _cast_crit: ShotCrit
-var _shot_crit: ShotCrit
+## The shot the cast repeats (repeat()); null - it is the hero's own.
+var _repeated: Shot
 var _crit_rng := RandomNumberGenerator.new()
 ## () -> RunState: the run whose seed the crits are drawn by (setup; none - a scene with no run).
 var _run_of: Callable
@@ -139,13 +138,11 @@ func setup(controller: DrumController, player: Hero, run_of: Callable = Callable
 func cast(id: StringName) -> void:
 	_cast_overclocked = is_instance_valid(_controller) and _controller.casting_overclocked and not ModuleDb.always_overclocked(id)
 	# ×its level's (module_levels.gd); all its factors with «Накал» no more than module/damage_max.
-	_cast_scale = LEVELS.capped(next_scale * (OVERCLOCK.scale(&"overclock/damage", id) if _cast_overclocked else 1.0) * LEVELS.damage(_controller.drum if is_instance_valid(_controller) else null, id), id)
+	_cast_scale = _scale_of(id, _cast_overclocked, next_scale)
 	_cast_reach = OVERCLOCK.scale(&"overclock/area", id) if _cast_overclocked else 1.0
 	_shot_scale = _cast_scale
 	next_scale = 1.0
-	_cast_crit = next_crit if next_crit != null else _new_crit()
-	_shot_crit = _cast_crit
-	next_crit = null
+	_cast_crit = _repeated.crit if _repeated != null else _new_crit()
 	if _player_alive():
 		_echo(id)  # Where an aimed shot went, a moment (Q has no aim before it).
 		_cast_module(id)
@@ -154,6 +151,35 @@ func cast(id: StringName) -> void:
 	_cast_scale = 1.0
 	_cast_reach = 1.0
 	_cast_crit = null
+
+
+## `shot` goes off again by itself at `scale` of its strength («Дублёр», rules §8яяд.3): by its crit, at the nearest enemy
+## on the screen it never touched; with none, where the hero aims.
+func repeat(shot: Shot, scale: float) -> void:
+	var before := next_scale
+	next_scale = scale
+	_repeated = shot
+	cast(shot.id)
+	_repeated = null
+	next_scale = before
+
+
+## The strength of a shot of `id`: its level's, an overclocked one's, `by` of its own - capped with «Накал»
+## (`module/damage_max`).
+func _scale_of(id: StringName, overclocked: bool, by: float = 1.0) -> float:
+	var drum := _controller.drum if is_instance_valid(_controller) else null
+	return LEVELS.capped(by * (OVERCLOCK.scale(&"overclock/damage", id) if overclocked else 1.0) * LEVELS.damage(drum, id), id)
+
+
+## What one blow of the chamber in the drum takes now - its level's, overclocked or not; no crit in it and nothing of
+## one shot alone (rules §8яяд.3: a ricochet's share is of this). 0 with no chamber in it.
+func chamber_blow() -> float:
+	for id in _controller.drum.module_ids():
+		var def := ModuleDb.get_def(id)
+		if def.blow != &"":
+			var overclocked := _controller.drum.is_overclocked(id) and not def.always_overclocked
+			return Tuning.f(def.blow, LEVELS.default_of(def.blow)) * _scale_of(id, overclocked) * ShooterEffects.damage_scale(id)
+	return 0.0
 
 
 func _cast_module(id: StringName) -> void:
@@ -213,9 +239,23 @@ func _shot(id: StringName) -> Shot:
 	shot.damage = ShooterEffects.damage_scale(id)
 	shot.crit = _cast_crit
 	shot.traces = _trace_look
-	shot.serve(throw_point, _add_psychosis, discharge_screen)
+	var past := _point_past(shot) if _repeated != null else Vector3.INF
+	var sent := past.is_finite()
+	shot.serve((func() -> Vector3: return past) if sent else throw_point, _add_psychosis, discharge_screen, sent)
 	shot_built.emit(shot)
 	return shot
+
+
+## Where `shot`, a repeat, goes: the place of the enemy on the screen nearest to the hero of those the shot it repeats
+## never touched, as far as a throw lands; not finite - there is none.
+func _point_past(shot: Shot) -> Vector3:
+	var here := shot.from()
+	var way := Vector3.INF
+	for enemy in shot.on_screen():
+		var to := _flat(enemy.global_position) - here
+		if not _repeated.struck_ids.has(enemy.get_instance_id()) and to.length() < way.length():
+			way = to
+	return _short_of_walls(here, here + way.limit_length(_tune(&"mod/throw_reach"))) if way.is_finite() else Vector3.INF
 
 
 ## The aim on the floor of `id`'s shot now (aim_shape.gd), a reflashed one's (`reflashed`) with the cast's reach.
@@ -336,11 +376,6 @@ func cast_scale() -> float:
 ## The scale of the last shot, kept past its cast (Trophies: «Код вахты»'s residents strike with it).
 func shot_scale() -> float:
 	return _shot_scale
-
-
-## The crit of the last shot, kept past its cast («Дублёр»'s repeat goes by it).
-func shot_crit() -> ShotCrit:
-	return _shot_crit
 
 
 func _new_crit() -> ShotCrit:

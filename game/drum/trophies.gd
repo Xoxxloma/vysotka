@@ -81,7 +81,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"trophy/stamp/size": 2.2,
 	&"trophy/stamp/share": 0.4,
 	&"trophy/stamp/stun": 0.5,
-	## «Взыскание»: every this many hits of a shot on one enemy, `more` of the hit again.
+	## «Взыскание»: every this many hits of a shot on one enemy, `more` of the hit again; one body's hits count no oftener
+	## than `gap` s (rules §8яяд.3: a fire's ticks, a beam's).
+	&"trophy/penalty/gap": 0.5,
 	&"trophy/penalty/every": 3.0,
 	&"trophy/penalty/more": 1.0,
 	## «Личное дело»: a sheet a this much psychosis gained in a fight; a sheet's blow (× the fists').

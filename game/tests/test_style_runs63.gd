@@ -190,8 +190,10 @@ func test_it_leads_and_opens_its_crossings() -> bool:
 func test_any_style_as_before() -> bool:
 	_step2()
 	var run := _run(&"")
+	run.overclocked = true  # What lives by the overclock waits for it (rules §8яяд.3): test_shot_cards.
+	run.chamber = &"wave"
 	check_eq(Styles.leading(run), &"", "§8яс.3 none before the first card")
-	check_eq(Styles.held_back(run), [] as Array[StringName], "task 67: nothing held back («Заявка» gone)")
+	check_eq(Styles.held_back(run), [&"overload"] as Array[StringName], "nothing held back but the overclock it has already")
 	for id: StringName in [&"karepin", &"windup", &"reflex"]:
 		_take(run, id)
 	check(not Styles.open_crossings(run).has(&"dash_ram"), "§8яс.11 2 + 1: none open")
@@ -199,7 +201,7 @@ func test_any_style_as_before() -> bool:
 	check(Styles.open_crossings(run).has(&"dash_ram"), "§8яс.11 2 + 2: «Наскок» open")
 	check(not Styles.open_crossings(run).has(&"spark"), "§8яс.11 not a pair without two shooter's")
 	run.level = 2  # The first tier holds the taken ones back (§8яь.3, test_first_tier_cards).
-	check(Styles.held_back(run).is_empty(), "nothing held back with a style leading")
+	check_eq(Styles.held_back(run), [&"overload"] as Array[StringName], "nor with a style leading")
 	var drawn := _draw_runs(&"")
 	for style: StringName in Styles.ORDER:
 		check(int(drawn["styles"].get(style, 0)) > 0, "§8яс.22 «любой»: %s's cards come (%d)" % [style, drawn["styles"].get(style, 0)])

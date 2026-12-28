@@ -212,6 +212,9 @@ func test_penalty_every_third_hit_of_a_shot_on_one_enemy_twice() -> bool:
 	var marks := one.get_node_or_null(^"PenaltyMarks") as Label3D
 	check(marks != null and marks.text == "I", "§8яф.22 one stroke over it")
 	_hero_hit(one, 30.0, HitInfo.KIND_DRUM, &"wave")
+	check(marks != null and marks.text == "I", "§8яяд.3 a tick of the same fire within 0.5 s does not count")
+	await seconds(0.5)
+	_hero_hit(one, 30.0, HitInfo.KIND_DRUM, &"wave")
 	_hero_hit(other, 30.0, HitInfo.KIND_DRUM, &"wave")
 	# Not a shot's: the fists, a resident's, a trophy's.
 	_hero_hit(one, 30.0)
@@ -220,12 +223,14 @@ func test_penalty_every_third_hit_of_a_shot_on_one_enemy_twice() -> bool:
 	await physics_frames(1)
 	check(marks != null and is_instance_valid(marks) and marks.text == "II", "two strokes: only the shot's hits count")
 	check_near(_sum(one, &"penalty"), 0.0, "control: no penalty yet")
+	await seconds(0.5)
 	_hero_hit(one, 30.0, HitInfo.KIND_DRUM, ShooterEffects.RICOCHET_TAG)
 	await physics_frames(2)
 	check_near(_sum(one, &"penalty"), 30.0, "§8яф.22 the third («Рикошет»'s counts): the hit again", 0.01)
 	check(one.get_node_or_null(^"PenaltyMarks") == null, "its count begun anew: no stroke")
 	check_near(_sum(other, &"penalty"), 0.0, "§8яф.22 each enemy its own count")
 	for i in 3:
+		await seconds(0.5)
 		_hero_hit(one, 30.0, HitInfo.KIND_DRUM, &"wave")
 	await physics_frames(2)
 	check_near(_sum(one, &"penalty"), 60.0, "§8яф.22 every third, again", 0.01)

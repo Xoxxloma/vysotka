@@ -78,7 +78,7 @@ func test_a_new_trophy_by_its_row() -> bool:
 	_words.put(WORDS)
 	check(ModuleDb.give(ROW), "the registry takes its row")
 	# Its row: the boss's choice, his slot, its card.
-	check(ModuleDb.is_trophy(TROPHY) and ModuleDb.trophies_of_tier(1).has(TROPHY), "in the choice after its boss")
+	check(ModuleDb.is_trophy(TROPHY) and ModuleDb.trophies_of_tier(1, false).has(TROPHY), "in the choice after its boss")
 	check(not ModuleDb.module_ids().has(TROPHY), "no module that fires")
 	check_eq(ModuleDb.trophy_slot(TROPHY), ModuleDb.trophy_slot(Trophies.THERMO_LOOP), "its boss's slot")
 	check_eq(CARD_LINES.augment_line(TROPHY), WORDS[&"MOD_PROBE_TROPHY_TEXT"], "its card's line by its id")

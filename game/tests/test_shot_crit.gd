@@ -248,7 +248,7 @@ func test_the_doubler_repeats_its_shot_s_crit() -> bool:
 	return true
 
 
-## «Рикошет»: half of the blow that killed, its crit in it; no draw of its own.
+## «Рикошет»: half of the chamber's blow, the crit of the one that killed in it; no draw of its own.
 func test_the_ricochet_takes_half_and_draws_none() -> bool:
 	_run.upgrades = {ShooterEffects.RICOCHET: 1}
 	await _stage()
@@ -289,6 +289,9 @@ func test_the_penalty_counts_the_blow_without_its_crit() -> bool:
 	Events.enemy_hit.connect(on_hit)
 	_sure()
 	for index in roundi(Tuning.f(&"trophy/penalty/every", 3.0)) - 1:
+		await seconds(Tuning.f(&"trophy/penalty/gap", 0.5) + 0.1)
+		foe.global_position = Vector3(0.0, 0.0, -2.0)  # Back from where the wave threw him.
+		await physics_frames(1)
 		_wave()
 	await physics_frames(3)
 	Events.enemy_hit.disconnect(on_hit)

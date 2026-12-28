@@ -39,6 +39,9 @@ func _win(id: StringName) -> bool:
 	await past_the_entrance()
 	no_hit_stop()
 	player.health.invulnerable = true
+	# «Шесть палочек» come only to an overclocked chamber (rules §8яяд.3).
+	check(drum.drum.overclock(drum.drum.module_at(0)), "control: the chamber overclocked")
+	Events.drum_changed.emit()
 	var him := await _conductor()
 	check(him != null, "control: the Conductor")
 	if him == null:

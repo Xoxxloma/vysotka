@@ -64,7 +64,7 @@ const ROWS: Array[Dictionary] = [
 		"id": &"wave", "category": IMPACT,
 		"level_stun": true,
 		"strong": false, "handmade": false, "effect": "res://drum/effects/wave.gd",
-		"style": &"heavy", "augment": 1, "starts_open": true,
+		"style": &"heavy", "blow": &"module/wave/damage", "augment": 1, "starts_open": true,
 		"levels": [&"module/wave/radius", &"module/wave/stun"],
 		"numbers": {"radius": [&"module/wave/radius", ModuleDef.DECIMAL], "damage": [&"module/wave/damage", ModuleDef.DAMAGE],
 			"firm": [&"module/wave/firm", ModuleDef.DECIMAL]},
@@ -84,7 +84,7 @@ const ROWS: Array[Dictionary] = [
 		"id": &"chain", "category": ELEMENTAL,
 		"strong": false, "handmade": false, "guard": ModuleDef.GUARD_STOP, "guard_stun": true,
 		"effect": "res://drum/effects/chain.gd",
-		"style": &"shooter", "sound": &"bolt_shot", "augment": 4,
+		"style": &"shooter", "sound": &"bolt_shot", "blow": &"module/chain/damage", "augment": 4,
 		"levels": [&"module/chain/targets"],
 		"numbers": {"targets": [&"module/chain/targets", ModuleDef.WHOLE], "damage": [&"module/chain/damage", ModuleDef.DAMAGE],
 			"firm": [&"module/chain/firm", ModuleDef.DECIMAL]},
@@ -92,7 +92,7 @@ const ROWS: Array[Dictionary] = [
 	{
 		"id": &"arson", "category": ELEMENTAL,
 		"strong": false, "handmade": true, "guard": ModuleDef.GUARD_STOP, "effect": "res://drum/effects/arson.gd",
-		"style": &"heavy", "sound": &"canister_shot", "thrown": true, "augment": 5,
+		"style": &"heavy", "sound": &"canister_shot", "thrown": true, "blow": &"module/arson/hit", "augment": 5,
 		"levels": [&"module/arson/sec", &"mod/canister_radius"],
 		"numbers": {"hit": [&"module/arson/hit", ModuleDef.DAMAGE], "sec": [&"module/arson/sec", ModuleDef.DECIMAL], "damage": [&"module/arson/tick_damage", ModuleDef.PER_SECOND, &"module/arson/tick_sec"]},
 		"extras": {3: {"radius": [&"mod/canister_radius", ModuleDef.DECIMAL]}},
@@ -136,7 +136,7 @@ const PRESET_ROWS: Array[Dictionary] = [
 		"id": &"lunge", "category": IMPACT,
 		"level_stun": true,
 		"strong": false, "handmade": false, "guard": ModuleDef.GUARD_HALF_STILL, "effect": "res://drum/effects/lunge.gd",
-		"style": &"agile", "sound": &"lunge_shot", "directed": true, "flight": true, "augment": 2, "starts_open": true,
+		"style": &"agile", "sound": &"lunge_shot", "directed": true, "flight": true, "blow": &"module/lunge/lane_damage", "augment": 2, "starts_open": true,
 		"levels": [&"module/lunge/stun"],
 		"numbers": {"lane": [&"module/lunge/lane_damage", ModuleDef.DAMAGE], "blast": [&"module/lunge/splash_damage", ModuleDef.DAMAGE], "radius": [&"module/lunge/splash_radius", ModuleDef.DECIMAL]},
 		"extras": {3: {"stun": [&"module/lunge/stun", ModuleDef.DECIMAL]}},
@@ -171,7 +171,7 @@ const PRESET_ROWS: Array[Dictionary] = [
 	{
 		"id": &"rail", "category": IMPACT,
 		"strong": false, "handmade": false, "effect": "res://drum/effects/rail.gd", "reach_look": true,
-		"style": &"shooter", "sound": &"rail_shot", "directed": true, "augment": 10, "starts_open": true,
+		"style": &"shooter", "sound": &"rail_shot", "directed": true, "blow": &"module/rail/damage", "augment": 10, "starts_open": true,
 		"levels": [&"module/rail/width"],
 		"numbers": {"damage": [&"module/rail/damage", ModuleDef.DAMAGE], "width": [&"module/rail/width", ModuleDef.DECIMAL],
 			"burn": [&"module/rail/burn", ModuleDef.DAMAGE], "sec": [&"module/rail/burn_sec", ModuleDef.DECIMAL]},
@@ -179,7 +179,7 @@ const PRESET_ROWS: Array[Dictionary] = [
 	{
 		"id": &"harpoon", "category": IMPACT,
 		"strong": false, "handmade": false, "effect": "res://drum/effects/harpoon.gd", "reach_look": true,
-		"style": &"heavy", "sound": &"harpoon_shot", "directed": true, "augment": 11, "starts_open": true,
+		"style": &"heavy", "sound": &"harpoon_shot", "directed": true, "blow": &"module/harpoon/damage", "augment": 11, "starts_open": true,
 		"levels": [&"module/harpoon/splash", &"module/harpoon/hooks"],
 		"numbers": {"damage": [&"module/harpoon/damage", ModuleDef.DAMAGE], "splash": [&"module/harpoon/splash", ModuleDef.DAMAGE],
 			"slam": [&"module/harpoon/slam", ModuleDef.DAMAGE]},
@@ -297,7 +297,7 @@ const TROPHY_ROWS: Array[Dictionary] = [
 	{"id": &"thermo_loop", "boss": &"trio"},
 	{"id": &"ram_drive", "boss": &"trio"},
 	{"id": &"watch_code", "boss": &"trio"},
-	{"id": &"desync", "boss": &"trio"},
+	{"id": &"desync", "boss": &"trio", "overclocked_only": true},
 	{"id": &"coupling", "boss": &"brigade"},
 	{"id": &"counter_plan", "boss": &"brigade"},
 	{"id": &"smoke_break", "boss": &"brigade", "shelved": true},
@@ -314,7 +314,7 @@ const TROPHY_ROWS: Array[Dictionary] = [
 		"effect": "res://drum/trophies/kettledrums.gd"},
 	{"id": &"mark", "boss": &"conductor",
 		"effect": "res://drum/trophies/mark.gd"},
-	{"id": &"six_batons", "boss": &"conductor",
+	{"id": &"six_batons", "boss": &"conductor", "overclocked_only": true,
 		"effect": "res://drum/trophies/six_batons.gd"},
 ]
 
@@ -447,12 +447,15 @@ static func trophy_ids(boss: StringName) -> Array[StringName]:
 	return out
 
 
-## The trophies the boss of tier `level` gives (§8щ.1, TierDef.tier_boss; none for a tier without them), none shelved.
-static func trophies_of_tier(level: int) -> Array[StringName]:
+## The trophies the boss of tier `level` gives (§8щ.1, TierDef.tier_boss; none for a tier without them) to a run with its
+## chamber `overclocked` or not: none shelved, none that would do nothing there.
+static func trophies_of_tier(level: int, overclocked: bool) -> Array[StringName]:
 	var boss := TierDef.tier_boss(level)
 	if boss == null:
 		return [] as Array[StringName]
-	return trophy_ids(boss.id).filter(func(id: StringName) -> bool: return not get_def(id).shelved)
+	return trophy_ids(boss.id).filter(func(id: StringName) -> bool:
+		var def := get_def(id)
+		return not def.shelved and (overclocked or not def.overclocked_only))
 
 
 ## Rules §8яф.2-3: the slot of the drum trophy `id` stands in - its boss's tier's less one, tier 1's the first (0);

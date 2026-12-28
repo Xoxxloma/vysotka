@@ -341,19 +341,21 @@ func test_doubler_every_fourth() -> bool:
 	return true
 
 
-## «Рикошет»: a module's kill - the nearest within 5 m struck for half of that blow,
+## «Рикошет»: the chamber's kill - the nearest within 5 m struck for half of the chamber's own blow,
 ## once; its own kill no more; a fist's kill none.
 func test_ricochet_once() -> bool:
 	_loop_stage()
 	_cards({ShooterEffects.RICOCHET: 1})
 	var first := _dummy(Vector3(0.0, 0.0, -3.0), 50.0)
-	var next := _dummy(Vector3(3.0, 0.0, -3.0), 30.0)
+	var share := _effects.chamber_blow() * 0.5
+	check(share > 0.0, "control: the wave has a blow of its own")
+	var next := _dummy(Vector3(3.0, 0.0, -3.0), share)
 	var third := _dummy(Vector3(6.0, 0.0, -3.0))
 	var beyond := _dummy(Vector3(-6.0, 0.0, -3.0))
 	_effects.strike(first, 60.0, AHEAD, 0.0, &"wave")
 	check(_dead(first), "control: the module's blow killed")
 	await frames(2)
-	check(_dead(next), "§8яс.11 the nearest struck for half of 60: 30, dead")
+	check(_dead(next), "§8яяд.3 the nearest struck for half of the wave's, dead")
 	check_near(_lost(third), 0.0, "its kill no ricochet: the repeat no more")
 	check_near(_lost(beyond), 0.0, "control: past the nearest")
 	var near := _dummy(Vector3(0.0, 0.0, 2.0))

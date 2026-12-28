@@ -168,7 +168,7 @@ func test_the_case_of_a_trophy() -> bool:
 		return true
 	var shows: Array[String] = holo.shows
 	var names: Array[String] = []
-	for id in ModuleDb.trophies_of_tier(1):
+	for id in ModuleDb.trophies_of_tier(1, false):
 		names.append(ModuleDb.get_def(id).title)
 	check(not names.is_empty() and shows.size() == names.size(), "its cards its tier's trophies: %s" % [shows])
 	var written: Dictionary = {}

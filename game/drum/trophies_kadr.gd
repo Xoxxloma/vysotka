@@ -11,6 +11,8 @@ const CASE_REACH := 16.0
 const CASE_STAGGER := 0.06
 ## «Взыскание»'s tally over an enemy: its node's name, its height, its letters.
 const MARKS := "PenaltyMarks"
+## A hit due in the very frame its time runs out counts, s.
+const GAP_SLACK := 0.001
 const MARKS_HEIGHT := 2.5
 const MARKS_FONT := 56
 const MARKS_PIXEL := 0.006
@@ -25,9 +27,10 @@ var _loop: PsychosisLoop
 ## for the next step [{"id", "crit"}] - never dealt from inside the enemy's own strike.
 var _answered: Dictionary[int, bool] = {}
 var _answers: Array[Dictionary] = []
-## «Взыскание»: each enemy's hits of a shot since its last penalty (instance id -> count);
-## the blows waiting for the next step [{"id", "amount"}].
+## «Взыскание»: each enemy's hits of a shot since its last penalty (instance id -> count), the seconds till his next one
+## counts; the blows waiting for the next step [{"id", "amount"}].
 var _counts: Dictionary[int, int] = {}
+var _count_in: Dictionary[int, float] = {}
 var _penalties: Array[Dictionary] = []
 ## «Личное дело»: the sheets in the file, the psychosis gained towards the next one, the
 ## psychosis last heard.
@@ -62,8 +65,12 @@ func tune(key: StringName) -> float:
 
 
 ## One step: the answers and the penalties dealt; the breakdown heard.
-func advance(_delta: float) -> void:
+func advance(delta: float) -> void:
 	_hear_breakdown()
+	for id: int in _count_in.keys():
+		_count_in[id] -= delta
+		if _count_in[id] <= GAP_SLACK:
+			_count_in.erase(id)
 	var answers := _answers
 	_answers = []
 	for entry in answers:
@@ -86,6 +93,7 @@ func leave_room() -> void:
 	_answered.clear()
 	_penalties.clear()
 	_counts.clear()
+	_count_in.clear()
 
 
 ## A new run: the file empty.
@@ -166,11 +174,14 @@ func counts_as_shot(hit: HitInfo) -> bool:
 	return ShooterEffects.is_shot(hit) and is_instance_valid(_player) and hit.source == _player
 
 
-## A shot's hit on `enemy`: its count up; at `every`, `more` of the hit less its crit (§8яф.23) for the next step.
+## A shot's hit on `enemy` past the gap since the last counted: its count up; at `every`, `more` of the hit less its crit (§8яф.23) for the next step.
 func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
 	if not has(Trophies.PENALTY) or not counts_as_shot(hit) or not is_instance_valid(enemy):
 		return
 	var id := enemy.get_instance_id()
+	if _count_in.has(id):
+		return
+	_count_in[id] = tune(&"trophy/penalty/gap")
 	var count := int(_counts.get(id, 0)) + 1
 	if count >= maxi(roundi(tune(&"trophy/penalty/every")), 1):
 		count = 0
@@ -185,6 +196,7 @@ func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
 func _on_enemy_died(enemy: Actor, _hit: HitInfo) -> void:
 	if is_instance_valid(enemy):
 		_counts.erase(enemy.get_instance_id())
+		_count_in.erase(enemy.get_instance_id())
 		_tally(enemy, 0)
 
 

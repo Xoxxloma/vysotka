@@ -211,7 +211,8 @@ static func augment_shows(chamber: StringName, shows: Array[String], tints: Arra
 static func trophy_shows(director: Node, shows: Array[String], tints: Array[Color]) -> void:
 	var live := director as RUN_LIVE
 	var run: RunState = live.run if live != null else null
-	for id in ModuleDb.trophies_of_tier(run.level if run != null else 1):
+	var trophies := ModuleDb.trophies_of_tier(run.level, run.overclocked) if run != null else ModuleDb.trophies_of_tier(1, false)
+	for id in trophies:
 		if shows.size() >= SHOWS:
 			break
 		var def := ModuleDb.get_def(id)

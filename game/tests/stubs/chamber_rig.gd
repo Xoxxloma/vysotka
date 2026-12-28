@@ -11,6 +11,8 @@ const TOUGH := 1000.0
 
 var hero: Player
 var rig: Stage.DrumRig
+## The run whose cards the hero holds.
+var run := RunState.new()
 ## Every blow heard on the bus, in order: [enemy, hit].
 var hits: Array[Array] = []
 var _case: TestCase
@@ -24,7 +26,7 @@ func _init(case: TestCase, chamber: StringName, passives: Array[StringName]) -> 
 	hero.set_aim_override(AHEAD)
 	var holder := Node.new()
 	case.add_node(holder)
-	rig = Stage.add_drum(holder, hero)
+	rig = Stage.add_drum(holder, hero, func() -> RunState: return run)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	rig.drum.setup(rng)

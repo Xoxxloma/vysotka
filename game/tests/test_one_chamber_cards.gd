@@ -43,6 +43,7 @@ func test_no_reflash_of_a_chamber_already_reflashed() -> bool:
 
 func test_no_crossing_of_the_wheel() -> bool:
 	var run := _taken([&"nobrakes", &"n7", &"clip", &"bolt"])
+	run.overclocked = true
 	check(Styles.open_crossings(run).has(&"overheat"), "control: the pair's other crossing opens")
 	check_eq(_draws(run, &"double_count"), 0, "«Больше хрома» never")
 	return true

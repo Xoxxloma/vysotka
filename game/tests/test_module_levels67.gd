@@ -103,7 +103,7 @@ func test_a_level_is_the_chamber_s() -> bool:
 
 func test_a_trophy_has_no_level() -> bool:
 	_stage([])
-	var trophy := ModuleDb.trophies_of_tier(1)[0]
+	var trophy := ModuleDb.trophies_of_tier(1, false)[0]
 	check(_controller.drum.take_trophy(trophy) >= 0, "control: a trophy in its slot")
 	check(not _controller.drum.raise_level(trophy, 3), "67.3б a trophy never goes up")
 	check(not LEVELS.can_raise(_controller.drum, trophy), "never comes as «ур. 2»")

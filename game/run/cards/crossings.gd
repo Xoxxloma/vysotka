@@ -15,7 +15,7 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"straitjacket", "style": &"", "pair": [&"heavy", &"psych"]},
 	{"id": &"tremor", "style": &"", "pair": [&"agile", &"psych"]},
 	{"id": &"mania", "style": &"", "pair": [&"agile", &"psych"]},
-	{"id": &"overheat", "style": &"", "pair": [&"shooter", &"psych"]},
+	{"id": &"overheat", "style": &"", "pair": [&"shooter", &"psych"], "overclocked_only": true},
 	# Rules §8яяг: the wheel stands on the one chamber that fires anyway.
 	{"id": &"double_count", "style": &"", "pair": [&"shooter", &"psych"], "shelved": true},
 ]

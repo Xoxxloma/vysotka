@@ -10,10 +10,10 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"nobrakes", "style": PSYCH, "catalog": 15, "verb": true},
 	{"id": &"overload", "style": PSYCH, "verb": true},
 	{"id": &"sweep", "style": PSYCH},
-	{"id": &"comedown", "style": PSYCH},
+	{"id": &"comedown", "style": PSYCH, "overclocked_only": true},
 	{"id": &"haze", "style": PSYCH, "shelved": true},
 	{"id": &"numb", "style": PSYCH},
-	{"id": &"on_demand", "style": PSYCH},
+	{"id": &"on_demand", "style": PSYCH, "overclocked_only": true},
 	{"id": &"resonance", "style": PSYCH, "rung": true},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1»: the rules' number ÷ 1.5 by
@@ -170,7 +170,7 @@ static func on_drum(run: RunState, id: StringName, drum: Drum) -> int:
 ## «Перепрошивка» when it would find nothing (§8яяг.12): the chamber came overclocked with its level, or `run` holds a
 ## card of the style - the first one has overclocked it (on_drum).
 func held_back(run: RunState) -> Array[StringName]:
-	if run.overclocked_whole:
+	if run.overclocked:
 		return [OVERLOAD]
 	for id: StringName in run.upgrades:
 		if run.upgrades[id] > 0 and Styles.style_of(id) == PSYCH:

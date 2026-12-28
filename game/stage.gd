@@ -116,7 +116,7 @@ static func _add_cards(rig: DrumRig, parent: Node, player: Hero, run_of: Callabl
 	rig.shooter = ShooterEffects.new()
 	rig.shooter.name = "ShooterEffects"
 	parent.add_child(rig.shooter)
-	rig.shooter.setup(rig.drum, rig.effects, player, run_of)
+	rig.shooter.setup(rig.drum, rig.effects, player, run_of, rig.effects.chamber_blow)
 	# Rules §8яф.23: «Пристрелка» - the crit of a shot that grows.
 	var zeroing := ZEROING.new()
 	zeroing.name = "Zeroing"
