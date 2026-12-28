@@ -136,14 +136,14 @@ func on_screen() -> Array[Actor]:
 
 
 ## One blow of the shot on `enemy`: `amount` ×scale ×damage, by the hero, tagged by its module. True when it went
-## through.
-func strike(enemy: Actor, amount: float, direction: Vector3, knockback: float) -> bool:
-	return strike_scaled(enemy, amount * scale, direction, knockback)
+## through. `more`: ShotMight.factor.
+func strike(enemy: Actor, amount: float, direction: Vector3, knockback: float, more: float = 0.0) -> bool:
+	return strike_scaled(enemy, amount * scale, direction, knockback, more)
 
 
 ## strike() for an `amount` that has the shot's scale in it already (a pool's, its numbers laid with the shot).
-func strike_scaled(enemy: Actor, amount: float, direction: Vector3 = Vector3.ZERO, knockback: float = 0.0) -> bool:
-	var by := might.factor(enemy) if might != null and enemy != null else 1.0
+func strike_scaled(enemy: Actor, amount: float, direction: Vector3 = Vector3.ZERO, knockback: float = 0.0, more: float = 0.0) -> bool:
+	var by := might.factor(enemy, more) if might != null and enemy != null else 1.0
 	var beside := not off_hand.is_empty()
 	var landed := _land(enemy, amount * by, direction, knockback, off_hand if beside else id, beside)
 	if landed <= 0.0:

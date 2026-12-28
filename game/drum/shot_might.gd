@@ -47,11 +47,12 @@ func was_weakened(enemy: Actor) -> bool:
 	return _weakened.has(enemy.get_instance_id())
 
 
-## What a blow of the shot on `enemy` is times by the shares.
-func factor(enemy: Actor) -> float:
+## What a blow of the shot on `enemy` is times by the shares; `more` - a share of this blow's kind alone («Керогаз»: its
+## fire, its canister), under the same limit.
+func factor(enemy: Actor, more: float = 0.0) -> float:
 	var body := enemy.get_instance_id()
 	if not _met.has(body):
 		_met[body] = true
 		met.emit(enemy)
 	var on_him: float = _more_on.get(body, 0.0)
-	return 1.0 + minf(_more + on_him, _most)
+	return 1.0 + minf(_more + on_him + more, _most)

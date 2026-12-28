@@ -395,3 +395,24 @@ func test_all_six_together() -> bool:
 	check_eq(_rig.blows(past, &"arson_blast").size(), 1, "the one that stayed goes out with its blast")
 	check_eq(_rig.blows(foe, &"arson_blast").size(), 1, "and the one that crept")
 	return true
+
+
+## Rules §8яяг.18: the shares of its fire and of its canister add up with what else makes the shot harder, 200 % at the most.
+func test_the_fire_s_shares_add_up_with_the_shot_s() -> bool:
+	await _stage([])
+	_rig.hold(&"arson", [&"arson_slow", &"arson_two"], 3)
+	for row: Array in [[1.0, 2.35, 2.6], [2.5, 3.0, 3.0]]:
+		var harder: float = row[0]
+		var foe := _rig.dummy(AIM)
+		await physics_frames(2)
+		var raise := func(shot: Shot) -> void: shot.might.raise(harder)
+		_rig.rig.effects.shot_begun.connect(raise)
+		_rig.fire(&"arson")
+		_rig.rig.effects.shot_begun.disconnect(raise)
+		await _rig.wait(LANDED)
+		var blows := _rig.blows(foe, &"arson")
+		check_near(blows[0], 25.0 * (row[2] as float), "the canister, the shot %.1f harder" % harder, 0.01)
+		check_near(blows[1], 4.0 * (row[1] as float), "the fire, the shot %.1f harder" % harder, 0.01)
+		foe.free()
+		_rig.rig.effects.reset_history()
+	return true
