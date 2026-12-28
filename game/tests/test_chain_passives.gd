@@ -127,6 +127,20 @@ func test_the_charged_fists_pass_a_spark_on() -> bool:
 	return true
 
 
+func test_the_fists_charge_is_left_in_its_room() -> bool:
+	await _stage([&"chain_fists"])
+	var foe := _rig.dummy(Vector3(0.0, 0.0, -1.4))
+	await physics_frames(2)
+	_rig.fire(&"chain")
+	await _rig.punch()
+	check_eq(_rig.blows(foe, &"chain_fists").size(), 1, "control: the fists charged")
+	Events.tier_room_started.emit(RoomInfo.new())
+	await _rig.wait(0.4)
+	await _rig.punch()
+	check_eq(_rig.blows(foe, &"chain_fists").size(), 1, "in the next room no spark of the last one's shot")
+	return true
+
+
 func test_the_charged_fists_burn_a_lone_one() -> bool:
 	await _stage([&"chain_fists"])
 	var alone := _rig.dummy(Vector3(0.0, 0.0, -1.4))

@@ -79,9 +79,18 @@ func _lost(enemy: Enemy) -> float:
 	return enemy.health.max_hp - enemy.health.hp
 
 
-## Frames till he lands (60 at most); the frames it took. His flight ends with the hero's launch (or a tick after it:
+## He takes off at the step after the shot (§8яу.60а: what a dash's start sets off is not the shot's).
+func _take_off() -> void:
+	for frame in 3:
+		if _player.is_launching():
+			return
+		await physics_frames(1)
+
+
+## Frames from his taking off till he lands (60 at most); the frames it took. His flight ends with the hero's launch (or a tick after it:
 ## the landing's blast is in by the time this returns).
 func _land() -> int:
+	await _take_off()
 	for frame in 60:
 		if not _player.is_launching():
 			await physics_frames(1)
@@ -95,6 +104,7 @@ func test_he_flies_9_m_along_the_aim_at_32_mps() -> bool:
 	_stage(aim)
 	await physics_frames(3)
 	check(_controller.fire(), "control: F fires «Стриж»")
+	await _take_off()
 	check(_player.is_launching(), "65.10 he flies")
 	var frames := await _land()
 	var went := Flat.of(_player.global_position)

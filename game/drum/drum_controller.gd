@@ -799,6 +799,12 @@ func start_cooldown(seconds: float) -> void:
 	_cooldown_left = _cooldown_total
 
 
+## The drum charged whole, nothing left of the gap between two shots (the end of the class: room 1 begins with it full).
+func charge() -> void:
+	_gap_left = 0.0
+	start_cooldown(0.0)
+
+
 ## Reports a change of psychosis (Events.psychosis_changed). Rules §8в.12: no bonus
 ## of damage and defence by psychosis.
 func _refresh_psychosis() -> void:

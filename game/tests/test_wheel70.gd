@@ -86,8 +86,10 @@ func _charge() -> void:
 	_controller.advance(_controller.cooldown_left() + 0.01)
 
 
-## F charged by the fists (§8в.5), no fight time spent - the wheel's wait stands.
+## F charged by the fists (§8в.5) - no more fight time spent than the least between two shots.
 func _charge_by_fists() -> void:
+	# The least between two shots passes first: no blow cuts it.
+	_controller.advance(Tuning.f(&"drum/shot_gap", 0.0))
 	for i in 100:
 		if _controller.is_ready():
 			return

@@ -4,6 +4,7 @@
 extends "res://tests/resident_case.gd"
 
 const STAGE_CUE := preload("res://core/stage_cue.gd")
+const LEVELS := preload("res://drum/module_levels.gd")
 
 
 static func _neighbours(tier: int = 0) -> Array[StringName]:
@@ -68,6 +69,12 @@ func test_the_residents_of_tier_3_are_remembered() -> bool:
 func test_the_other_offer_has_its_own_words() -> bool:
 	await _meet(&"chip_keeper", 119005)
 	NeighbourTalks.set_heard(&"chip_keeper")
+	# §8яяг.2: she never takes the run's chamber - a passive by it to give away, every module at its ceiling.
+	var drum := _drum()
+	check(drum.install(1, AugmentDraw.commons(AugmentDraw.chamber_of(drum.drum))[0]) == ModuleDb.NONE, "control: a passive in the drum")
+	for id in drum.drum.module_ids():
+		while LEVELS.can_raise(drum.drum, id):
+			drum.drum.raise_level(id, LEVELS.cap(id))
 	var one := ResidentEvents.def(&"chip_keeper")
 	var own: Array[String] = [Strings.of(one.key("LINE_2_NEW")), Strings.of(one.key("AFTER_1_NEW"))]
 	check(own[0] != Strings.of(one.key("LINE_2")) and own[1] != Strings.of(one.key("AFTER_1")), "control: words of its own")

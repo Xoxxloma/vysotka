@@ -93,6 +93,7 @@ func test_the_long_range_look_is_a_property_of_their_rows() -> bool:
 	for id in ModuleDb.module_ids():
 		if ModuleDb.get_def(id).reach_look:
 			with_look.append(id)
-	with_look.sort()
+	# By their letters: a StringName sorts by its place in memory.
+	with_look.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
 	check_eq(with_look, [&"harpoon", &"rail"] as Array[StringName], "§8яу.32 the long-range two share the amber look")
 	return true

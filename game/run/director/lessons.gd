@@ -155,7 +155,7 @@ func _close() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	_drop_lesson()
 	if port.scene.drum() != null:
-		port.scene.drum().start_cooldown(0.0)
+		port.scene.drum().charge()
 
 
 ## Out of it any other way (the run left for the menu, begun anew).

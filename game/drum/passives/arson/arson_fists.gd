@@ -30,6 +30,12 @@ func stop() -> void:
 		_look.queue_free()
 
 
+func room_started() -> void:
+	_left = 0.0
+	if is_instance_valid(_look):
+		_look.thin(0)
+
+
 func advance(delta: float) -> void:
 	_left = maxf(_left - delta, 0.0)
 

@@ -85,8 +85,12 @@ func _cast(id: StringName, overclocked: bool) -> void:
 	_rig.drum.casting_overclocked = false
 
 
-## Till his flight is over (60 frames at most), and a tick more.
+## Till his flight is over (60 frames at most), and a tick more. It begins at the step after the cast.
 func _land() -> void:
+	for frame in 3:
+		if _player.is_launching():
+			break
+		await physics_frames(1)
 	for frame in 60:
 		if not _player.is_launching():
 			break

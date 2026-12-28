@@ -34,6 +34,8 @@ const OWN_ROWS: Dictionary[StringName, Array] = {
 	&"arson": preload("res://drum/passives/arson/rows.gd").ROWS,
 }
 const OWN_EFFECT := "res://drum/passives/%s/%s.gd"
+## Those files' knobs are the game's (Knob.FOLDERS): their rows name no path.
+const KNOB_FOLDERS: Array[String] = ["res://drum/passives/"]
 ## The styles' step (§8яс.11: step 2's rows) and the teacher's perks' styles - the cards' model under the drum.
 const MARKS := preload("res://run/card_marks.gd")
 

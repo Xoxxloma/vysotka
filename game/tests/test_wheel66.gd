@@ -139,6 +139,8 @@ func test_f_fires_the_current_chamber_and_the_hammer_stays() -> bool:
 	check_eq(_controller.drum.hammer, 0, "§8яу.50 the hammer stays after the shot")
 	check_near(_controller.cooldown_left(), COOLDOWN * Tuning.f(&"drum/cooldown_scale", DrumController.TUNING[&"drum/cooldown_scale"]), "F's recharge: the shot's 6 s x the loop's scale", 0.001)
 	check_eq(_controller.loop_shot()["outcome"], DrumController.LOOP_EMPTY, "uncharged: nothing")
+	# The least between two shots passes first: no blow cuts it.
+	_controller.advance(Tuning.f(&"drum/shot_gap", 0.0))
 	for i in 15:
 		_controller.charge_by_fists(1)
 	check(_controller.is_ready(), "§8в.5 the fists charge F")

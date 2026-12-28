@@ -141,6 +141,19 @@ func test_the_fists_burn_out_of_the_fire() -> bool:
 	return true
 
 
+func test_the_fists_fire_is_left_in_its_room() -> bool:
+	await _stage([&"arson_fists"])
+	var foe := await _hero_in_fire()
+	await _rig.punch()
+	check_eq(_rig.blows(foe, &"arson_fists").size(), 1, "control: the fists burn")
+	_rig.rig.effects.reset_history()  # The fire itself goes out with its room (main.gd).
+	Events.tier_room_started.emit(RoomInfo.new())
+	await _rig.wait(0.4)
+	await _rig.punch()
+	check_eq(_rig.blows(foe, &"arson_fists").size(), 1, "in the next room no fire of the last one's pool")
+	return true
+
+
 func test_the_strong_strike_burns_for_more() -> bool:
 	await _stage([&"arson_fists"])
 	var foe := await _hero_in_fire()

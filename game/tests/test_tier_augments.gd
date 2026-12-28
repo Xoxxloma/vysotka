@@ -1,13 +1,14 @@
 ## The augmentations of a tier (task 8, rules §8б.7-9, §8б.17, §8б.21): the
 ## container of the first two elites, E after the fight, the choice of three
-## (an active and a passive one at least, «Эффект Неверова» only with an
-## overclocked chamber or this choice giving one, §8яу.19), the chamber on the drum's circle, a replaced one
+## (§8яяг.3: one the run's chamber's own - its passive or its level - two common passives), the chamber on the
+## drum's circle, a replaced one
 ## and «В ЛОМ» for scrap, a container left behind not spent. The director with stand-in enemies, as
 ## test_tier_upgrades has it.
 extends TestCase
 
 const SOURCE := &"test_tier_augments"
 const LINES := preload("res://drum/module_lines.gd")
+const LEVELS := preload("res://drum/module_levels.gd")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const META := "user://test_tier_augments_meta.cfg"
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
@@ -113,11 +114,17 @@ func _kill(only_elite: bool = false) -> void:
 		await physics_frames(2)
 
 
+## Opens a container of the elites.
 func _open(index: int = 0) -> void:
-	var pickups := _director.get_augment_pickups()
+	var pickups := _of_elites()
 	if index < pickups.size():
 		pickups[index].taken.emit(pickups[index])
 	await physics_frames(1)
+
+
+## The containers lying in the room, the choice after the run's first fight (§8яяг.4) not among them.
+func _of_elites() -> Array[AugmentPickup]:
+	return _director.get_augment_pickups().filter(func(each: AugmentPickup) -> bool: return each.own_of == &"")
 
 
 func test_the_first_elite_drops_a_container_opened_after_the_fight() -> bool:
@@ -138,14 +145,17 @@ func test_the_first_elite_drops_a_container_opened_after_the_fight() -> bool:
 	check_eq(_director.run.augments_taken, 1, "§8б.7 one of the tier's spent")
 	var ids: Array[StringName] = _director.services.rewards.offered_augments()
 	check_eq(ids.size(), 3, "§8б.8 three")
-	var actives := 0
-	var passives := 0
+	var chamber := AugmentDraw.chamber_of(_drum.drum)
+	var own := 0
+	var common := 0
 	for id in ids:
-		check(not _drum.drum.module_ids().has(id), "§8б.8 `%s` not in the drum" % id)
+		check(id == chamber or not _drum.drum.module_ids().has(id), "§8б.8 `%s` not in the drum" % id)
 		check_eq(ids.count(id), 1, "different")
-		actives += 1 if ModuleDb.augment_actives().has(id) else 0
-		passives += 1 if ModuleDb.is_passive(id) else 0
-	check(actives >= 1 and passives >= 1, "§8б.8 an active and a passive one at least: %s" % [ids])
+		own += 1 if id == chamber or ModuleDb.own_passives(chamber).has(id) else 0
+		common += 1 if AugmentDraw.commons(chamber).has(id) else 0
+	check(own == 1 and common == 2, "§8яяг.3 one the chamber's own, two common passives: %s" % [ids])
+	if ids[0] == chamber:
+		ids.reverse()  # A level takes no chamber: a card that does.
 	# Only into an empty chamber while there is one.
 	var allowed := _director.services.rewards.augment_chambers(ids[0])
 	check_eq(allowed, [1, 2, 3, 4, 5] as Array[int], "§8б.9 the empty ones only")
@@ -154,7 +164,8 @@ func test_the_first_elite_drops_a_container_opened_after_the_fight() -> bool:
 	check_eq(_drum.drum.module_at(3), ids[0], "§8б.9 it is there at once")
 	check_eq(_director.state, RunDirector.State.CLEARED, "the room goes on")
 	check(not tree.paused, "the game goes on")
-	check(_director.get_augment_pickups().is_empty(), "the container is gone")
+	check(_of_elites().is_empty(), "the container is gone")
+	check_eq(_director.get_augment_pickups().size(), 1, "§8яяг.4 the choice after the run's first fight still lies there")
 	check_eq(_taken.size(), 1, "augment_taken")
 	if not _taken.is_empty():
 		check_eq(_taken[0][2], 3, "with its chamber")
@@ -230,7 +241,7 @@ func test_a_container_left_behind_is_gone_and_not_spent() -> bool:
 	await _build()
 	await _enter(Tiers.ELITE)
 	await _kill()
-	check_eq(_director.get_augment_pickups().size(), 1, "control: it lies there")
+	check_eq(_of_elites().size(), 1, "control: it lies there")
 	await _enter(Tiers.FIGHT)
 	check(_director.get_augment_pickups().is_empty(), "§8б.7 gone with the room")
 	check_eq(_director.run.augments_taken, 0, "§8б.7 (33613db) not spent: the next elite gives it")
@@ -262,7 +273,7 @@ func test_the_cards_then_the_circle() -> bool:
 		check_eq(card["kind"], CardKind.PASSIVE if passive else CardKind.ACTIVE, "§8б.21 `%s` framed by its kind" % card["id"])
 		# §8яь.8: the catalog's words with the numbers of the level the card brings (a trophy none).
 		var level := int(card.get("level", 0))
-		check(ModuleDb.is_trophy(card["id"]) or level >= 1, "§8яь.8 `%s` says its level" % card["id"])
+		check_eq(level >= 1, LEVELS.has_levels(card["id"]), "§8яь.8, §8яяг.5 `%s` says its level, one with no levels none" % card["id"])
 		check_eq(card["line"], LINES.augment_line(card["id"], level), "§8б.21 (Q-22), §8яь.8 `%s`: the catalog's line at ур. %d" % [card["id"], level])
 	check((overlay.screen(&"cards") as CardChoiceScreen).extra_button().visible and (overlay.screen(&"cards") as CardChoiceScreen).extra_button().text.contains("В ЛОМ"), "§8б.9 «В ЛОМ»")
 	(overlay.screen(&"cards") as CardChoiceScreen).choose(0)

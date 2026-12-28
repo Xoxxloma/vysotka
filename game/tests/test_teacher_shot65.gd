@@ -145,14 +145,15 @@ func test_not_the_fists_nor_the_strike() -> bool:
 	return true
 
 
-## «Отличник»: the shot that killed two charges the drum at once; one killing two
-## again within 4 s - not; after 4 s - again.
+## «Отличник»: the shot that killed two charges the drum, no sooner than drum/shot_gap after it (§8в.5); one killing
+## two again within 4 s - not; after 4 s - again.
 func test_otlichnik_charges_the_shot_once_in_4_s() -> bool:
 	_stage(true)
 	var creeps: Array[Enemy] = []
 	for i in 6:
 		creeps.append(_creep(Vector3(-5.0 + 2.0 * i, 0.0, -4.0)))
 	await physics_frames(2)
+	var gap := Tuning.f(&"drum/shot_gap", DrumController.TUNING[&"drum/shot_gap"])
 	var module := _shoot()
 	check(not _controller.is_ready(), "control: the drum spent")
 	_kill_by_shot(creeps[0], module)
@@ -160,11 +161,13 @@ func test_otlichnik_charges_the_shot_once_in_4_s() -> bool:
 	check(not _controller.is_ready(), "65 one kill - not charged")
 	_kill_by_shot(creeps[1], module)
 	await physics_frames(1)
-	check(_controller.is_ready(), "65 «Отличник»: two kills of one shot - charged at once")
+	_controller.advance(gap)
+	check(_controller.is_ready(), "65 «Отличник»: two kills of one shot - charged once the gap between two shots is over")
 	module = _shoot()
 	_kill_by_shot(creeps[2], module)
 	_kill_by_shot(creeps[3], module)
 	await physics_frames(1)
+	_controller.advance(gap)
 	check(not _controller.is_ready(), "65 «Отличник»: not again within 4 s")
 	_controller.advance(_controller.cooldown_left() + 0.01)
 	await seconds(EVERY + 0.1)
@@ -172,6 +175,7 @@ func test_otlichnik_charges_the_shot_once_in_4_s() -> bool:
 	_kill_by_shot(creeps[4], module)
 	_kill_by_shot(creeps[5], module)
 	await physics_frames(1)
+	_controller.advance(gap)
 	check(_controller.is_ready(), "65 «Отличник»: after 4 s again")
 	return true
 

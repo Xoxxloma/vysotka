@@ -191,7 +191,8 @@ func test_the_guard_on_a_share_of_the_creeps_with_its_mark_and_ring() -> bool:
 	return true
 
 
-func test_the_guarded_module_s_augment_card_a_grey_line_too() -> bool:
+## Rules §8яяг.7: the run has one chamber, the house keeps no guard against it, however many of its shots it remembers.
+func test_the_house_keeps_no_guard_against_the_run_s_chamber() -> bool:
 	Tuning.add_modifier(SOURCE, &"house/enabled", Tuning.Op.SET, 1.0)
 	HouseMemory.wipe()
 	HouseMemory.keep_run({"paths": {}, "shots": {"chain": 20}})
@@ -200,13 +201,15 @@ func test_the_guarded_module_s_augment_card_a_grey_line_too() -> bool:
 	add_node(scene)
 	await physics_frames(4)
 	var director: RunDirector = scene.get(&"director")
-	check_eq(director.house_guard(), &"chain", "control: the run guards against the chain")
+	check_eq(HouseMemory.module_answer(), &"chain", "control: the house remembers the chain's shots")
+	check_eq(director.house_guard(), ModuleDb.NONE, "§8яяг.7 and guards against nothing")
 	var overlay: RunOverlay = scene.get(&"overlay")
+	check_eq((scene.get(&"waves") as WaveDirector).house_guard, ModuleDb.NONE, "no enemy of its rooms is guarded")
 	# The choice's cards as the run builds them, on the overlay's screen of cards.
 	var drum: DrumController = scene.get(&"drum")
 	overlay.screen(&"cards").show_offer(REWARD_CARDS.augments(director.run, drum.drum, [&"chain", &"stun"] as Array[StringName], [] as Array[StringName], director.house_guard(), false))
-	var line := Strings.of(&"HOUSE_GUARD_CARD_CHAIN") % roundi(HouseGuard.tuned(HouseGuard.SHARE_KEY) * 100.0)
-	check((overlay.screen(&"cards") as CardChoiceScreen).get_text().contains(line), "§8ц.8 on the augment card of the guarded module: «%s»" % line)
-	check_eq((overlay.screen(&"cards") as CardChoiceScreen).get_text().count(Strings.of(&"HOUSE_GUARD_CARD_CHAIN").get_slice("%", 0)), 1, "only on its card")
+	var text := (overlay.screen(&"cards") as CardChoiceScreen).get_text()
+	check(text.contains(ModuleDb.get_def(&"chain").title), "control: the chain's card on the screen")
+	check(not text.contains(Strings.of(&"HOUSE_GUARD_CARD_CHAIN").get_slice("%", 0)), "and no card tells of a guard: %s" % text)
 	HouseMemory.wipe()
 	return true

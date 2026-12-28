@@ -3,8 +3,8 @@
 ## trait), read by the systems that treat such knobs alike - a tier scales an enemy's health and blows, a card's level
 ## grows its numbers, the drum's reach widens a range - with no list of knob names of their own. One trait a knob.
 ## The owners are found with no register() call: every global class of the game (not SKIP's, not the root's) and every
-## script their constants name, however deep - a preload, or a script's path in a registry's row (Roles' scripts,
-## ModuleDb's effects, TierDef's dress); an owner the game names nowhere (a test's) joins by give() and leaves by take().
+## script their constants name, however deep - a preload, a script's path in a registry's row (Roles' scripts,
+## ModuleDb's effects, TierDef's dress), a folder of a registry whose rows go by the file's name (FOLDERS); an owner the game names nowhere (a test's) joins by give() and leaves by take().
 class_name Knob
 extends RefCounted
 
@@ -45,6 +45,8 @@ const TABLES: Array[String] = [
 ]
 ## The names of an owner's trait tables, the same way.
 const TRAIT_TABLES: Array[String] = ["KNOB_TRAITS", "KNOB_TRAITS_OWN", "KNOB_TRAITS_N", "KNOB_TRAITS_C"]
+## The name of a constant that lists the folders whose scripts, those of the folders in them too, are owners.
+const FOLDERS := "KNOB_FOLDERS"
 ## Not owners from the start: the tests' scripts and the art tests' (the root's are skipped besides: the playground's,
 ## the range's).
 const SKIP: Array[String] = ["res://tests/", "res://art_test/"]
@@ -137,8 +139,19 @@ static func _reached(roots: Array[Script], names: Array[String], deep: bool = tr
 			if deep:
 				for value: Variant in constants.values():
 					_scripts_named(value, found)
+				for folder: String in constants.get(FOLDERS, []):
+					_scripts_in(folder, found)
 		next = found
 	return out
+
+
+## The scripts of `folder` (with its "/" at the end) and of those in it into `into`; an export's too.
+static func _scripts_in(folder: String, into: Array[Script]) -> void:
+	for entry in ResourceLoader.list_directory(folder):
+		if entry.ends_with("/"):
+			_scripts_in(folder + entry, into)
+		else:
+			_scripts_named(folder + entry, into)
 
 
 ## The scripts `value` names into `into`: a script, a res:// path of one, or those in an Array's items or a
