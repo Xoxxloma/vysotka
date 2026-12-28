@@ -171,6 +171,19 @@ func test_each_augment_has_its_style_of_the_catalog() -> bool:
 	return true
 
 
+## §8яяг.5: an own passive's number by level stands beside its number at level 1, and its card's numbers are knobs of its
+## own file.
+func test_an_own_passive_keeps_its_levels_in_its_file() -> bool:
+	for id: StringName in ModuleDb.own_passives():
+		var knobs := PassiveEffect.of(id).tuning
+		for key: StringName in knobs:
+			var base := StringName(String(key).trim_suffix("_l2").trim_suffix("_l3"))
+			check(knobs.has(base), "`%s`: `%s` has its level 1" % [id, key])
+		for name: String in ModuleDb.get_def(id).numbers:
+			check(knobs.has(ModuleDb.get_def(id).numbers[name][0]), "`%s`: its card's {%s} is a knob of its file" % [id, name])
+	return true
+
+
 ## §8б: the knobs a module's level moves each have a level's number (`_l2` or `_l3`, drum/module_levels.gd).
 func test_every_level_knob_moves() -> bool:
 	for id in ModuleDb.module_ids() + ModuleDb.passive_ids():

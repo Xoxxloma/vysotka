@@ -183,6 +183,9 @@ static func row_errors(row: Dictionary, kind: StringName = FIRED) -> PackedStrin
 	# A common passive's work is the hero's (Augments): a script only a chamber's own one has.
 	if kind == PASSIVE and row.has("effect") and not row.has("chamber"):
 		wrong.append("unknown effect")
+	# Such a one's levels are the `_l2`, `_l3` knobs of that script (PassiveEffect.tune).
+	if kind == PASSIVE and row.has("levels") and row.has("chamber"):
+		wrong.append("unknown levels")
 	return wrong
 
 

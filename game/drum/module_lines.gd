@@ -1,5 +1,6 @@
 ## An augment's card line at its level: ModuleDb's words with that level's numbers from the knobs (its texts NUM and
-## LEVEL<n> with its row's `numbers` and `extras`, ModuleDef; ModuleLevels: the key's own at 1, `_l2`/`_l3` above). The
+## LEVEL<n> with its row's `numbers` and `extras`, ModuleDef; ModuleLevels: the key's own at 1, `_l2`/`_l3` above; a
+## chamber's own passive's are its script's, PassiveEffect). The
 ## same words at every level, so a rise reads as a change (ui/card_level.gd rise_line). No class_name: preload it (augment_line, card_level).
 extends RefCounted
 
@@ -75,7 +76,7 @@ static func _say(def: ModuleDef, part: String, numbers: Dictionary, level: int) 
 ## A number of a card as its kind writes it: whole ones whole, metres and seconds by the hundredths (a level's 1.25 s
 ## must not read 1.3).
 static func _number(id: StringName, spec: Array, level: int) -> float:
-	var value := value_at(spec[0], level)
+	var value := value_at(id, spec[0], level)
 	match StringName(spec[1]):
 		ModuleDef.WHOLE:
 			return roundf(value)
@@ -84,12 +85,15 @@ static func _number(id: StringName, spec: Array, level: int) -> float:
 		ModuleDef.DAMAGE:
 			return roundf(value * damage_factor(id, level))
 		ModuleDef.PER_SECOND:
-			return roundf(value / maxf(value_at(spec[2], level), 0.01) * damage_factor(id, level))
+			return roundf(value / maxf(value_at(id, spec[2], level), 0.01) * damage_factor(id, level))
 	return snappedf(value, 0.01)
 
 
-## Knob `key` at `level`: its own number (no modifier) at 1, its `_l2`/`_l3` above.
-static func value_at(key: StringName, level: int) -> float:
+## Knob `key` of augment `id` at `level`: its own number (no modifier) at 1, its `_l2`/`_l3` above.
+static func value_at(id: StringName, key: StringName, level: int) -> float:
+	var own := PassiveEffect.of(id)
+	if own != null:
+		return LEVELS.value_at(key, level, Tuning.base(key, own.tuning[key]), own.tuning)
 	return LEVELS.value_at(key, level, Tuning.base(key, LEVELS.default_of(key)))
 
 

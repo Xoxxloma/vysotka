@@ -189,7 +189,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 - **Враг (роль):** скрипт от `Enemy` со своими `TUNING`/`KNOB_TRAITS` (ярус масштабирует по свойству), сцена от `enemies/enemy_base.tscn`; одна строка в `Roles.TABLE` — сцена, скрипт, ярус, вид и `{slot, traits, card, death, mix, most, from}`; строки `CARD_<card>_*`, звуки смерти. Свои звуки — данные: `_state_sounds()`, `hit_sound`, `step_sound` у наследника `Creep`, `Brute`, `Shooter`, у наследника `Brute` ещё `_own_sound(id)` (захват, удар, стена — свой id вместо общего), у наследника `FallingChunk` — `_land_sound()`, и строки `EnemySfx.SOUNDS` (проба — `test_extension_enemy_sounds`). В рантайме — `Roles.give/take`. Ярус 2 (цеха, `Workforce`) — данные яруса по §8яв.
 - **Постановление:** `run/decrees/<id>.gd` от `Decree` (хуки, `const ORDER`, при запрете `const NOT_ON` — типы комнат, `Tiers.ELITE` среди них: полная тревога не ставит его к элите, `const KNOBS`) + id в общем наборе двух ярусов (`TierDef.HOUSE_DECREES` — 1–2, `OFFICE_DECREES` — 3–4; строка яруса ссылается на набор); строки `DECREE_<ID>_*`, две иконки. В рантайме — `TierDef.give_decree/take_decree`.
 - **Трофей босса:** строка `ModuleDb.TROPHY_ROWS` (босс, `effect` — путь; слова — `MOD_<ID>_*`) + файл `drum/trophies/<id>.gd` от `TrophyEffect` (свои `TUNING`, `listen()`, `advance()`, `leave_room()`, `start_run()`, `stop()`, `warm()`; удар своей вещи — `strike()`) + id в `trophies` строки босса `TierDef.BOSSES`; иконка — `tools/art/trophy_icons.py`. Работает через порт `TrophyPort` и только пока `held()`: где трофей получен, он не знает. В рантайме — `ModuleDb.give/take`; проба — `tests/extension/test_extension_trophy.gd`.
-- **Своя пассивная каморы** (§8яяг): файл `drum/passives/<камора>/<id>.gd` от `PassiveEffect`; строка `{"id": …}` в `rows.gd` той же папки (все 36 уже стоят), слова `MOD_<ID>_TITLE / _TEXT / _LETTERS`. Пока файла нет, пассивная ни в один выбор не попадает: появился файл — она в игре. Списков, экранов, хозяина трогать не надо. Рисунок — свой `art/ui/chambers/<id>.png`, до него рисунок каморы с буквами. Работает, пока барабан держит и её, и камору (`held()`). Пример целиком:
+- **Своя пассивная каморы** (§8яяг): файл `drum/passives/<камора>/<id>.gd` от `PassiveEffect`; строка `{"id": …}` в `rows.gd` той же папки (все 36 уже стоят), слова `MOD_<ID>_TITLE / _TEXT / _LETTERS`. Пока файла нет, пассивная ни в один выбор не попадает: появился файл — она в игре. Списков, экранов, хозяина трогать не надо. Рисунок — свой `art/ui/chambers/<id>.png`, до него рисунок каморы с буквами. Работает, пока барабан держит и её, и камору (`held()`). Уровни 1–3 — тут же, пункт «Уровни». Пример целиком:
 
   ```gdscript
   ## «Дозаправка»: a kill of the flight gives half the recharge back, once a shot.
@@ -208,6 +208,25 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
   		port.refund(tune(&"lunge_refund/share"))
   ```
 
+  - **Уровни 1–3.** Числа уровней стоят в `TUNING` её же файла рядом с числом ур. 1: то же имя с `_l2` и `_l3`. Код о них не знает: `tune(key)` сам отдаёт число уровня, на котором её держит барабан (у уровня нет своего числа — остаётся число ниже). Второго списка нет: ни в `module_levels.gd`, ни `levels` в строке `rows.gd` (`levels` там — ошибка строки). Число нужно брать через `tune` там, где оно тратится, а не один раз в `listen`: уровень растёт посреди забега. Числа на карточке — `numbers` строки `rows.gd` (имя → `[ручка ур. 1, вид]`, виды — в `ModuleDef`: `WHOLE`, `DECIMAL`, `PERCENT`) и слова `MOD_<ID>_NUM` с этими именами в скобках; `TEXT` тогда без чисел, карточка сама покажет «было → станет». Образец — «Бритва»:
+
+    ```gdscript
+    # drum/passives/lunge/lunge_bleed.gd
+    const TUNING: Dictionary[StringName, float] = {
+    	&"lunge_bleed/per_sec": 7.0,
+    	&"lunge_bleed/per_sec_l2": 9.0,
+    	&"lunge_bleed/per_sec_l3": 11.0,
+    	&"lunge_bleed/sec": 4.0,
+    }
+    # drum/passives/lunge/rows.gd
+    {"id": &"lunge_bleed",
+    	"numbers": {"damage": [&"lunge_bleed/per_sec", ModuleDef.WHOLE], "sec": [&"lunge_bleed/sec", ModuleDef.DECIMAL]}},
+    # text/strings.csv
+    MOD_LUNGE_BLEED_TEXT,Полёт ранит: задетый враг теряет здоровье.,
+    MOD_LUNGE_BLEED_NUM,"По {damage} в секунду, {sec} с.",
+    ```
+
+    Проверка в бою — тест уровней в `tests/test_<камора>_passives.gd` (`test_the_wound_bleeds_by_its_level`): уровень поднимает `drum.raise_level(id, 3)`, ждём число из правил.
   - **Форма выстрела:** `shape(shot)` ставит слово — `shot.shape(&"pull", 1.2)`, эффект каморы его читает — `shot.shaped(&"pull")`, 0 — не задано. Слова каморы перечислены в шапке её эффекта. `shape` зовётся и для прицела на полу, много раз в секунду: в нём только ставить слова.
   - **События выстрела:** `shot_started(shot)` → `shot_hit(shot, enemy, amount, killed)` на каждый прошедший удар → `shot_told(shot, word, at, enemy)` — слова каморы посреди выстрела («Керогаз» `laid` — лужа легла; «Гарпун» `hooked`, `pulled`; «Стриж» `went_back` — полетел обратно) → `shot_ended(shot, at)` один раз: приземление «Стрижа», погасшая лужа, конец луча. У `Shot`: `origin` — откуда выстрелили, `struck_ids` и `killed_ids` — кого задел и убил, `lengthened(m)` — метры с «Дальнобоем» и перепрошивкой.
   - **Повторное нажатие F** продолжает последний выстрел — `ModuleEffect.again()` эффекта каморы: вернул `true` — нажатие потрачено, выстрел, перезарядка и `drum/shot_gap` не тронуты (возврат «Стрижа»). Можно ли — пассивная говорит словом формы, барабан спрашивает через `DrumController.again` (`Stage.add_drum`).

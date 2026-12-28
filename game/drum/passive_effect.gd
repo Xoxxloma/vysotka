@@ -6,6 +6,8 @@
 class_name PassiveEffect
 extends RefCounted
 
+const LEVELS := preload("res://drum/module_levels.gd")
+
 ## The passive it is the effect of (ModuleDb id): its blows' tag; the chamber it belongs to.
 var id: StringName = &""
 var chamber: StringName = &""
@@ -60,8 +62,10 @@ static func _table_of(passive_id: StringName) -> Dictionary:
 	return _tables_cache[passive_id]
 
 
+## Knob `key` at the level the drum holds it at: its `_l2`, `_l3` in its TUNING at levels 2 and 3 (a level without its
+## number keeps the one below), its own else.
 func tune(key: StringName) -> float:
-	return Tuning.f(key, tuning[key])
+	return LEVELS.value_at(key, port.level(id), Tuning.f(key, tuning[key]), tuning)
 
 
 ## The drum took it: its port is laid, it listens from here.

@@ -83,6 +83,7 @@ enemies/host.gd enemies/host_*.gd enemies/copy_drum.gd enemies/copy_casts.gd | b
 drum/trophies.gd drum/trophies_*.gd drum/trophy_*.gd drum/desync_look.gd | trophies | module Trophies
 drum/passives.gd drum/passive_effect.gd drum/passive_port.gd | trophies | module Passives
 drum/passives/* | trophies
+drum/module_lines.gd | trophies
 drum/drum_controller.gd | frame
 drum/psychosis_loop.gd | frame
 drum/psychosis_ladder.gd | frame

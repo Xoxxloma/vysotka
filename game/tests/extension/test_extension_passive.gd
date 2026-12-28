@@ -5,17 +5,23 @@
 ## 2. the choices of a run with its chamber bring it, those of a run with another chamber never;
 ## 3. in the drum with its chamber it lives: listens, steps, turns the shot's shape, hears the shot start, strike and
 ##    end, a new room; its own blow lands with the shot's scale and is heard by no passive;
-## 4. out of the drum it is stopped, its signals let go, and hears nothing more.
+## 4. a level up it works by that level's number of its own file, and its card says the number by its row;
+## 5. out of the drum it is stopped, its signals let go, and hears nothing more.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const Words := preload("res://tests/stubs/words.gd")
 const PROBE := preload("res://tests/extension/probe_passive_effect.gd")
+const LINES := preload("res://drum/module_lines.gd")
 const PASSIVE := &"probe_passive"
-const ROW := {"id": PASSIVE, "chamber": &"wave", "effect": "res://tests/extension/probe_passive_effect.gd"}
+const ROW := {
+	"id": PASSIVE, "chamber": &"wave", "effect": "res://tests/extension/probe_passive_effect.gd",
+	"numbers": {"blow": [&"probe_passive/blow", ModuleDef.WHOLE]},
+}
 const WORDS: Dictionary[StringName, String] = {
 	&"MOD_PROBE_PASSIVE_TITLE": "Проба", &"MOD_PROBE_PASSIVE_TEXT": "Волна бьёт ещё раз.", &"MOD_PROBE_PASSIVE_LETTERS": "ПРБ",
+	&"MOD_PROBE_PASSIVE_NUM": "Урон {blow}.",
 }
 
 var _words := Words.new()
@@ -69,6 +75,7 @@ func test_an_own_passive_lives_with_its_chamber() -> bool:
 	rig.effects.cast(&"wave")
 	check_eq(PROBE.heard, ["start 3", "hit", "end 1 true"] as Array[String], "the shot told in order, its own blow told to nobody")
 	check_near(enemy.health.max_hp - enemy.health.hp, (plain + 7.0) * 2.0, "its blow with the shot's scale", 0.01)
+	await _check_a_level_up(rig, enemy, plain)
 	Events.tier_room_started.emit(RoomInfo.new())
 	check_eq(PROBE.heard[-1], "room", "a new room told")
 	PROBE.heard.clear()
@@ -81,6 +88,18 @@ func test_an_own_passive_lives_with_its_chamber() -> bool:
 	check_eq(PROBE.heard, ["stop"] as Array[String], "and hears nothing more")
 	check(PROBE.steps == steps and PROBE.hurt_hits == hits, "no steps, its signals let go")
 	return true
+
+
+## At level 2 its own blow is `blow_l2`, on `enemy` that the wave alone takes `plain` from, and its card says so.
+func _check_a_level_up(rig: Stage.DrumRig, enemy: Enemy, plain: float) -> void:
+	check(rig.drum.drum.raise_level(PASSIVE, 2), "control: a level up")
+	Events.drum_changed.emit()
+	enemy.health.reset()
+	enemy.global_position = Vector3(0.0, 0.0, -2.0)
+	await physics_frames(1)
+	rig.effects.cast(&"wave")
+	check_near(enemy.health.max_hp - enemy.health.hp, plain + 11.0, "its blow by its level's number", 0.01)
+	check(LINES.augment_line(PASSIVE, 1).contains("7") and LINES.augment_line(PASSIVE, 2).contains("11"), "its card says it")
 
 
 ## A choice of a run with `chamber` brings the probe in some of a hundred.

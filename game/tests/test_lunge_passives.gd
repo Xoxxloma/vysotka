@@ -72,6 +72,27 @@ func test_the_flight_cuts_and_the_wound_bleeds_4_s() -> bool:
 	return true
 
 
+## §8яяг.5: a passive works by its level's number; «Бритва» 7, 9, 11 a second at levels 1, 2, 3.
+func test_the_wound_bleeds_by_its_level() -> bool:
+	await _stage([&"lunge_bleed"])
+	var bled: Array[float] = []
+	for level: int in [1, 2, 3]:
+		if level > 1:
+			check(_rig.rig.drum.drum.raise_level(&"lunge_bleed", 3), "control: level %d" % level)
+			Events.drum_changed.emit()
+		_rig.hero.teleport(Vector3.ZERO)
+		var struck := _rig.dummy(Vector3(0.5, 0.0, -4.0))
+		await physics_frames(2)
+		check(await _press(5.0), "control: F")
+		bled.append(Rig.lost(struck) - LANE)
+		struck.queue_free()
+		_rig.rig.drum.advance(_rig.rig.drum.cooldown_left() + 0.01)
+	var by_rule: Array[float] = [28.0, 36.0, 44.0]
+	for index: int in 3:
+		check_near(bled[index], by_rule[index], "level %d: its wound of 4 s" % (index + 1), 0.05)
+	return true
+
+
 func test_f_and_f_back_to_where_he_took_off() -> bool:
 	await _stage([&"lunge_ticket"])
 	var on_lane := _rig.dummy(Vector3(0.5, 0.0, -4.0))

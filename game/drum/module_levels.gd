@@ -140,9 +140,9 @@ static func cap(id: StringName) -> int:
 	return mini(STAGE.module_cap(id), TOP)
 
 
-## Augment `id` grows by levels: not a trophy, not a passive one whose row moves no knob by them (a chamber's own).
+## Augment `id` grows by levels: every one but a boss's trophy.
 static func has_levels(id: StringName) -> bool:
-	return not ModuleDb.is_trophy(id) and not (ModuleDb.is_passive(id) and ModuleDb.levels_of(id).is_empty())
+	return not ModuleDb.is_trophy(id)
 
 
 ## True when `drum` holds augment `id` below its ceiling: it may come as «ур. N+1».
@@ -187,12 +187,12 @@ static func capped(scale: float, id: StringName) -> float:
 
 
 ## The value key `key` grows to at `level` (the nearest knob at or below it; the
-## key's own below 2). `base`: its own.
-static func value_at(key: StringName, level: int, base: float) -> float:
+## key's own below 2). `base`: its own; `table`: the owner's knobs its `_l2`, `_l3` are among.
+static func value_at(key: StringName, level: int, base: float, table: Dictionary[StringName, float] = TUNING) -> float:
 	for at in range(mini(level, TOP), 1, -1):
 		var knob := StringName(String(key) + "_l3") if at == 3 else StringName(String(key) + "_l2")
-		if TUNING.has(knob):
-			return tuned(knob)
+		if table.has(knob):
+			return Tuning.f(knob, table[knob])
 	return base
 
 

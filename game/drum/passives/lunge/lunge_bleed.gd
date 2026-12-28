@@ -5,6 +5,8 @@ extends PassiveEffect
 const WOUNDS := preload("res://drum/wounds.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"lunge_bleed/per_sec": 7.0,
+	&"lunge_bleed/per_sec_l2": 9.0,
+	&"lunge_bleed/per_sec_l3": 11.0,
 	&"lunge_bleed/sec": 4.0,
 }
 

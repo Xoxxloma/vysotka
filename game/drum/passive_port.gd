@@ -18,6 +18,11 @@ func _init(p_hero: Hero, controller: DrumController, effects: ModuleEffects) -> 
 	_effects = effects
 
 
+## The level the drum holds passive `id` at (1-3).
+func level(id: StringName) -> int:
+	return maxi(_controller.drum.level_of(id), 1)
+
+
 # --- the recharge ---------------------------------------------------------------------
 
 ## `seconds` off the running recharge (never under the drum's own floor between two shots); how much was cut.

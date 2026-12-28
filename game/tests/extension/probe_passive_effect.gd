@@ -4,6 +4,7 @@ extends PassiveEffect
 
 const TUNING: Dictionary[StringName, float] = {
 	&"probe_passive/blow": 7.0,
+	&"probe_passive/blow_l2": 11.0,
 	&"probe_passive/word": 3.0,
 }
 
