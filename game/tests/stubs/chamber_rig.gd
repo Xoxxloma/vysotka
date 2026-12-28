@@ -62,6 +62,11 @@ func raise_chamber(chamber: StringName) -> void:
 	Events.drum_changed.emit()
 
 
+## The number of `level` of the three a rule gives («20 / 27 / 34»).
+static func at_level(level: int, one: float, two: float, three: float) -> float:
+	return [one, two, three][level - 1] as float
+
+
 func fire(chamber: StringName) -> void:
 	rig.effects.cast(chamber)
 

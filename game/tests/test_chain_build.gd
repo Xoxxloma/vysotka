@@ -7,7 +7,7 @@ const CHAIN := &"chain"
 const BOLT := 25.0
 const FIRM := 1.25
 ## 1 and 3: the levels a number of the rules is checked at.
-const LEVELS: Array[int] = [1, 3]
+const LEVELS: Array[int] = [1, 2, 3]
 
 var _rig: Rig
 
@@ -63,7 +63,7 @@ func test_the_bolt_starts_with_the_marked() -> bool:
 		await physics_frames(2)
 		_strike(marked)
 		_rig.fire(CHAIN)
-		check_near(Rig.lost(marked), BOLT * (2.3 if level == 3 else 1.8), "level %d: 9.5 m off, he is the first" % level, 0.01)
+		check_near(Rig.lost(marked), BOLT * Rig.at_level(level, 1.8, 2.05, 2.3), "level %d: 9.5 m off, he is the first" % level, 0.01)
 		check_near(Rig.lost(near), 0.0, "level %d: the nearest is 9 m from him, past a jump" % level)
 		_rig.fire(CHAIN)
 		check_near(Rig.lost(near), BOLT, "level %d: the mark spent, the bolt starts with the nearest" % level)
@@ -118,7 +118,7 @@ func test_a_marked_boss_takes_both_shares() -> bool:
 
 func test_a_dash_by_an_enemy_lets_the_bolt_off_again() -> bool:
 	for level in LEVELS:
-		var jumps := 4 if level == 3 else 2
+		var jumps := 1 + level
 		await _stage(&"chain_touch", level)
 		_rig.fire(CHAIN)
 		var row: Array[Dummy] = []
@@ -188,7 +188,7 @@ func test_a_flight_spends_no_charge() -> bool:
 
 func test_one_sent_into_a_wall_earths_a_discharge() -> bool:
 	for level in LEVELS:
-		var damage := 25.0 if level == 3 else 15.0
+		var damage := Rig.at_level(level, 15.0, 20.0, 25.0)
 		await _stage(&"chain_ground", level)
 		var struck := _rig.dummy(Vector3(0.0, 0.0, -4.0))
 		var beside := _rig.dummy(Vector3(2.8, 0.0, -4.0))
@@ -229,7 +229,7 @@ func test_a_weakened_one_s_death_strikes_the_nearest() -> bool:
 		await physics_frames(2)
 		dead.slow(5.0, 0.5)
 		_kill(dead)
-		check_near(Rig.lost(heir), 25.0 if level == 3 else 15.0, "level %d: the nearest" % level)
+		check_near(Rig.lost(heir), Rig.at_level(level, 15.0, 20.0, 25.0), "level %d: the nearest" % level)
 		check(heir.is_stunned(), "level %d: stunned" % level)
 		check_near(Rig.lost(other), 0.0, "level %d: he alone" % level)
 		await _rig.wait(1.1)

@@ -9,10 +9,11 @@ const BOSS_SCENE := preload("res://enemies/boss.tscn")
 const HARPOON := &"harpoon"
 const HOOK := 30.0
 const SLAM := 15.0
+const CREEP_BLOW := 8.0
 ## The hook out to 7 m and its catch pulled back.
 const WHOLE_PULL := 0.7
 ## 1 and 3: the levels a number of the rules is checked at.
-const LEVELS: Array[int] = [1, 3]
+const LEVELS: Array[int] = [1, 2, 3]
 
 var _rig: Rig
 
@@ -72,7 +73,7 @@ func _struck_for(amount: float) -> float:
 
 func test_the_sling_throws_the_hooked_one_along_the_aim() -> bool:
 	for level in LEVELS:
-		var blow := 25.0 if level == 1 else 45.0
+		var blow := Rig.at_level(level, 25.0, 35.0, 45.0)
 		await _stage(&"harpoon_sling", level)
 		var hooked := _enemy(Vector3(0.0, 0.0, -7.0))
 		var in_the_way := _enemy(Vector3(-4.0, 0.0, -1.2))
@@ -155,7 +156,7 @@ func test_the_leash_yanks_after_his_own_dash() -> bool:
 		await _hook(hooked)
 		check(_rig.hero.dash_toward(Vector3.RIGHT), "control: he dashes")
 		await _rig.wait(0.6)
-		check_eq(_rig.blows(hooked, &"harpoon_leash"), [18.0 if level == 1 else 32.0] as Array[float], "level %d: the yank" % level)
+		check_eq(_rig.blows(hooked, &"harpoon_leash"), [Rig.at_level(level, 18.0, 25.0, 32.0)] as Array[float], "level %d: the yank" % level)
 		check(hooked.global_position.x > 1.0, "and it goes after him: %.1f m" % hooked.global_position.x)
 		await _rig.wait(1.0)
 		check(_rig.hero.dash_toward(Vector3.RIGHT), "control: he dashes again")
@@ -236,7 +237,7 @@ func _bites(enemy: Enemy, shots: int) -> Array[float]:
 
 func test_each_next_hook_bites_harder() -> bool:
 	for level in LEVELS:
-		var share := 0.25 if level == 1 else 0.35
+		var share := Rig.at_level(level, 0.25, 0.3, 0.35)
 		await _stage(&"harpoon_again", level)
 		var enemy := _enemy(Vector3(0.0, 0.0, -5.0))
 		check_near((await _bites(enemy, 1))[0], HOOK, "level %d: the first as ever" % level)
@@ -263,7 +264,7 @@ func test_a_weakened_one_counts_as_the_second() -> bool:
 
 func test_the_shield_gives_the_blow_to_the_hooked_one() -> bool:
 	for level in LEVELS:
-		var rest := 6.0 if level == 1 else 4.0
+		var rest := Rig.at_level(level, 6.0, 5.0, 4.0)
 		await _stage(&"harpoon_shield", level)
 		var hooked := _enemy(Vector3(0.0, 0.0, -7.0))
 		await _hook(hooked)
@@ -279,6 +280,32 @@ func test_the_shield_gives_the_blow_to_the_hooked_one() -> bool:
 		check_near(_struck_for(9.0), 0.0, "level %d: and after them it holds" % level)
 		hooked.queue_free()
 		_rig.hero.health.reset()
+	return true
+
+
+## The game's own creep strikes at him: its first blow is the hooked one's, its next is his.
+func test_the_shield_under_a_creep_s_own_blow() -> bool:
+	await _stage(&"harpoon_shield")
+	var hooked := _enemy(Vector3(0.0, 0.0, -7.0))
+	await _hook(hooked)
+	hooked.stun(30.0)
+	var had := _rig.hero.health.hp
+	var attacker := CREEP_SCENE.instantiate() as Enemy
+	attacker.setup(_rig.hero, null)
+	attacker.position = Vector3(1.3, 0.0, 0.0)
+	add_node(attacker)
+	for step in 170:
+		if not _rig.blows(hooked, &"harpoon_shield").is_empty():
+			break
+		await physics_frames(1)
+	check_eq(_rig.blows(hooked, &"harpoon_shield"), [CREEP_BLOW] as Array[float], "the creep's blow goes to the hooked one")
+	check_near(_rig.hero.health.hp, had, "none of it to him")
+	for step in 600:
+		if _rig.hero.health.hp < had:
+			break
+		await physics_frames(1)
+	check_near(_rig.hero.health.hp, had - CREEP_BLOW, "the next one is his")
+	check_eq(_rig.blows(hooked, &"harpoon_shield").size(), 1, "one blow a hook")
 	return true
 
 
@@ -308,9 +335,9 @@ func test_the_splash_is_wider_and_strikes_the_hooked_one() -> bool:
 		var inner := _enemy(Vector3(3.3, 0.0, -1.5))
 		var outer := _enemy(Vector3(-3.9, 0.0, -1.5))
 		await _hook(hooked)
-		check_eq(_rig.blows(hooked, &"harpoon_splash"), [12.0 if level == 1 else 20.0] as Array[float], "level %d: the hooked one too" % level)
+		check_eq(_rig.blows(hooked, &"harpoon_splash"), [Rig.at_level(level, 12.0, 16.0, 20.0)] as Array[float], "level %d: the hooked one too" % level)
 		check_near(Rig.lost(inner), 40.0, "level %d: 3.3 m off" % level)
-		check_near(Rig.lost(outer), 0.0 if level == 1 else 40.0, "level %d: 3.9 m off" % level)
+		check_near(Rig.lost(outer), Rig.at_level(level, 0.0, 0.0, 40.0), "level %d: 3.9 m off" % level)
 		for enemy: Enemy in [hooked, inner, outer]:
 			enemy.queue_free()
 	return true
@@ -322,7 +349,7 @@ func test_the_splash_strikes_a_boss_he_flew_to() -> bool:
 		await _stage(&"harpoon_splash", level)
 		var boss := _enemy(Vector3(0.0, 0.0, -7.0), BOSS_SCENE)
 		await _hook(boss)
-		check_eq(_rig.blows(boss, &"harpoon_splash"), [12.0 if level == 1 else 20.0] as Array[float], "level %d: once" % level)
+		check_eq(_rig.blows(boss, &"harpoon_splash"), [Rig.at_level(level, 12.0, 16.0, 20.0)] as Array[float], "level %d: once" % level)
 		boss.queue_free()
 	return true
 
@@ -340,7 +367,7 @@ func _left_after_the_death() -> float:
 
 func test_the_catch_gives_the_recharge_back() -> bool:
 	for level in LEVELS:
-		var every := 8.0 if level == 1 else 6.0
+		var every := Rig.at_level(level, 8.0, 7.0, 6.0)
 		await _stage(&"harpoon_reload", level)
 		check_near(await _left_after_the_death(), 0.7, "level %d: 70 %% of it" % level, 0.02)
 		check_near(await _left_after_the_death(), 0.0, "level %d: not again so soon" % level, 0.02)

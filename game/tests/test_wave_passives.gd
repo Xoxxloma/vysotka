@@ -75,7 +75,7 @@ func test_it_draws_in_and_strikes_there_once() -> bool:
 ## Rules §8яяг: the drawn is stunned 0.4 s at level 1, 0.8 s at level 3; a boss takes 6 and 12 more.
 func test_the_drawn_is_stunned_by_level() -> bool:
 	await _stage([])
-	for row: Array in [[1, 0.4, 6.0], [3, 0.8, 12.0]]:
+	for row: Array in [[1, 0.4, 6.0], [2, 0.6, 9.0], [3, 0.8, 12.0]]:
 		var level: int = row[0]
 		var stunned: float = row[1]
 		_rig.hold(&"wave", [&"wave_pull"], level)
@@ -319,7 +319,7 @@ func _till_winding(enemy: Enemy) -> void:
 ## takes as much, his blow goes on.
 func test_a_blow_half_made_is_caught() -> bool:
 	await _stage([&"wave_parry"])
-	for row: Array in [[1, 2.2], [3, 2.8]]:
+	for row: Array in [[1, 2.2], [2, 2.5], [3, 2.8]]:
 		_rig.hold(&"wave", [&"wave_parry"], row[0] as int)
 		var times: float = row[1]
 		var enemy := await _winding()
@@ -386,7 +386,7 @@ func _strong_strike() -> void:
 ## Rules §8яяг: «Второй такт» - the first strong strike to land after a shot lets off a wave of 3 m at 55 / 70 / 85 %.
 func test_the_strong_strike_after_a_shot_lets_off_a_wave() -> bool:
 	await _stage([&"wave_strike"])
-	for row: Array in [[1, 0.55], [3, 0.85]]:
+	for row: Array in [[1, 0.55], [2, 0.7], [3, 0.85]]:
 		_rig.hold(&"wave", [&"wave_strike"], row[0] as int)
 		var before := _rig.dummy(Vector3(0.0, 0.0, -1.2))
 		var behind := _rig.dummy(Vector3(0.0, 0.0, 2.8))
@@ -432,7 +432,7 @@ func test_the_wave_throws_into_the_wall() -> bool:
 	add_node(wall)
 	wall.global_position = Vector3(5.0, 1.5, 0.0)
 	Events.wall_slammed.connect(_on_slam)
-	for row: Array in [[1, 1.75, 12.0], [3, 2.35, 22.0]]:
+	for row: Array in [[1, 1.75, 12.0], [2, 2.05, 17.0], [3, 2.35, 22.0]]:
 		_rig.hold(&"wave", [&"wave_wall"], row[0] as int)
 		var enemy := _live(CREEP_SCENE, Vector3(3.0, 0.0, 0.0))
 		free = _rig.dummy(Vector3(-3.0, 0.0, 0.0))
@@ -467,7 +467,7 @@ func _struck_he() -> bool:
 ## 8 / 7 / 6 s; the drum is not touched.
 func test_a_blow_at_him_lets_off_a_wave() -> bool:
 	await _stage([&"wave_hurt"])
-	for row: Array in [[1, 0.7, 8.0], [3, 1.0, 6.0]]:
+	for row: Array in [[1, 0.7, 8.0], [2, 0.85, 7.0], [3, 1.0, 6.0]]:
 		_rig.hold(&"wave", [])
 		_rig.hold(&"wave", [&"wave_hurt"], row[0] as int)
 		var near := _rig.dummy(Vector3(0.0, 0.0, -4.0))

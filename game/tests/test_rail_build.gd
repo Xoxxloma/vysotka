@@ -9,7 +9,7 @@ const RAIL := &"rail"
 const BEAM := 40.0
 const SURE := &"test_sure"
 ## 1 and 3: the levels a number of the rules is checked at.
-const LEVELS: Array[int] = [1, 3]
+const LEVELS: Array[int] = [1, 2, 3]
 
 var _rig: Rig
 
@@ -51,7 +51,7 @@ func _fist_crit(enemy: Enemy) -> void:
 
 func test_the_fists_crits_gather_for_the_beam() -> bool:
 	for level in LEVELS:
-		var share := 0.22 if level == 1 else 0.32
+		var share := Rig.at_level(level, 0.22, 0.27, 0.32)
 		await _stage(&"rail_focus", level)
 		var enemy := _rig.dummy(Vector3(0.0, 0.0, -5.0))
 		await physics_frames(2)
@@ -95,7 +95,7 @@ func test_the_lens_takes_the_fists_crit_alone() -> bool:
 
 func test_the_cross_strikes_the_weakened_harder() -> bool:
 	for level in LEVELS:
-		var weak := 0.4 if level == 1 else 0.7
+		var weak := Rig.at_level(level, 0.4, 0.55, 0.7)
 		await _stage(&"rail_prey", level)
 		var whole := _rig.dummy(Vector3(0.0, 0.0, -4.0))
 		var slowed := _rig.dummy(Vector3(0.0, 0.0, -7.0))
@@ -129,7 +129,7 @@ func _strong_strike() -> void:
 
 func test_the_strong_strike_lets_off_a_short_beam() -> bool:
 	for level in LEVELS:
-		var blow := BEAM * (0.55 if level == 1 else 0.85)
+		var blow := BEAM * Rig.at_level(level, 0.55, 0.7, 0.85)
 		await _stage(&"rail_strike", level)
 		var near := _rig.dummy(Vector3(0.0, 0.0, -1.5))
 		var within := _rig.dummy(Vector3(0.0, 0.0, -5.5))
@@ -172,7 +172,7 @@ func test_a_dash_turns_the_beam_backward_too() -> bool:
 		var behind := _rig.dummy(Vector3(0.0, 0.0, 5.0))
 		await _dash()
 		check_near(_beam_on(ahead), BEAM, "level %d: ahead as ever" % level, 0.01)
-		check_eq(_rig.blows(behind, RAIL), [40.0 if level == 1 else 60.0] as Array[float], "level %d: and backward" % level)
+		check_eq(_rig.blows(behind, RAIL), [Rig.at_level(level, 40.0, 50.0, 60.0)] as Array[float], "level %d: and backward" % level)
 		_beam_on(ahead)
 		check(_rig.blows(behind, RAIL).is_empty(), "one charge")
 		behind.queue_free()
@@ -208,8 +208,8 @@ func _enemy(at: Vector3, scene: PackedScene = CREEP_SCENE) -> Enemy:
 ## Two on either side of the line's middle, thrown apart into a third each: what the bump took of the thrown one.
 func test_the_wedge_makes_the_bump_harder() -> bool:
 	for level in LEVELS:
-		var speed := 14.0 if level == 1 else 18.0
-		var harder := 1.5 if level == 1 else 2.0
+		var speed := Rig.at_level(level, 14.0, 16.0, 18.0)
+		var harder := Rig.at_level(level, 1.5, 1.75, 2.0)
 		await _stage(&"rail_push", level)
 		var thrown := _enemy(Vector3(0.2, 0.0, -5.0))
 		var beside := _enemy(Vector3(1.3, 0.0, -5.0))
@@ -232,6 +232,6 @@ func test_the_wedge_strikes_a_boss_more() -> bool:
 		await physics_frames(2)
 		_rig.hits.clear()
 		_rig.fire(RAIL)
-		check_eq(_rig.blows(boss, &"rail_push"), [12.0 if level == 1 else 22.0] as Array[float], "level %d: what throws no boss strikes it" % level)
+		check_eq(_rig.blows(boss, &"rail_push"), [Rig.at_level(level, 12.0, 17.0, 22.0)] as Array[float], "level %d: what throws no boss strikes it" % level)
 		boss.queue_free()
 	return true

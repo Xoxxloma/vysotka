@@ -458,8 +458,12 @@ func test_flights_unhurt_grow_harder() -> bool:
 	check_near(await _lane_on(target), LANE * 1.9, "a blow stopped takes nothing away")
 	check(_hit(5.0), "control: a blow taken")
 	check_near(await _lane_on(target), LANE, "from the start again")
-	_rig.hold(&"lunge", [&"lunge_clean"], 3)
-	check_near(await _lane_on(target), LANE * 1.42, "level 3: 42 %")
+	for row: Array in [[2, 1.36], [3, 1.42]]:
+		check(_hit(5.0), "control: a blow taken")
+		_rig.hold(&"lunge", [&"lunge_clean"], row[0] as int)
+		await _lane_on(target)
+		var times: float = row[1]
+		check_near(await _lane_on(target), LANE * times, "level %d" % row[0])
 	return true
 
 
@@ -481,7 +485,7 @@ func test_three_clean_flights_over_a_chamber_of_level_3_overclocked() -> bool:
 ## Rules §8яяг: «Форсаж» - his own next dash after the landing cuts whom it passes for 50 / 65 / 80 % of the lane, once.
 func test_the_dash_after_the_landing_cuts() -> bool:
 	await _stage([&"lunge_after"])
-	for row: Array in [[1, 0.5], [3, 0.8]]:
+	for row: Array in [[1, 0.5], [2, 0.65], [3, 0.8]]:
 		_rig.hold(&"lunge", [&"lunge_after"], row[0] as int)
 		var target := _rig.dummy(Vector3(0.5, 0.0, -30.0))
 		await _lane_on(_rig.dummy(Vector3(0.5, 0.0, -30.0)))
@@ -523,7 +527,7 @@ func test_the_struck_go_along_the_flight_into_the_wall() -> bool:
 	await _stage([&"lunge_plow"])
 	await _wall(Vector3(0.0, 1.5, -9.0), Vector3(8.0, 3.0, 0.5))
 	Events.wall_slammed.connect(_on_slam)
-	for row: Array in [[1, 1.5], [3, 2.0]]:
+	for row: Array in [[1, 1.5], [2, 1.75], [3, 2.0]]:
 		_rig.hold(&"lunge", [&"lunge_plow"], row[0] as int)
 		var enemy := CREEP.instantiate() as Enemy
 		enemy.setup(null, null)
@@ -550,7 +554,7 @@ func _on_slam(_enemy: Actor, hit: HitInfo) -> void:
 
 func test_a_boss_is_not_carried_and_takes_more_once_a_flight() -> bool:
 	await _stage([&"lunge_plow"])
-	for row: Array in [[1, 18.0], [3, 30.0]]:
+	for row: Array in [[1, 18.0], [2, 24.0], [3, 30.0]]:
 		_rig.hold(&"lunge", [&"lunge_plow"], row[0] as int)
 		var boss := _rig.dummy(Vector3(0.5, 0.0, -FLIGHT + 1.0))
 		boss.traits.append(Traits.BOSS_BODY)

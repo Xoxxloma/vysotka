@@ -10,7 +10,7 @@ const CHAMBER := &"arson"
 const LANDED := 0.6
 const AIM := Vector3(0.0, 0.0, -5.0)
 ## 1 and 3: the levels a number of the rules is checked at.
-const LEVELS: Array[int] = [1, 3]
+const LEVELS: Array[int] = [1, 2, 3]
 
 var _rig: Rig
 
@@ -90,7 +90,7 @@ func _spots() -> Array[SPOT]:
 
 func test_a_dash_through_the_pool_leaves_a_strip() -> bool:
 	for level in LEVELS:
-		var sec := 4.2 if level == 3 else 3.0
+		var sec := Rig.at_level(level, 3.0, 3.6, 4.2)
 		await _stage(&"arson_trail", level)
 		_rig.fire(CHAMBER)
 		await _rig.wait(LANDED)
@@ -138,7 +138,7 @@ func test_a_strip_draws_no_strip() -> bool:
 
 func test_the_strike_on_a_burning_one_splashes_the_fire() -> bool:
 	for level in LEVELS:
-		var damage := 26.0 if level == 3 else 14.0
+		var damage := Rig.at_level(level, 14.0, 20.0, 26.0)
 		await _stage(&"arson_poke", level)
 		await _shot_gone()
 		var struck := _boss(Vector3(0.0, 0.0, -1.5))
@@ -165,7 +165,7 @@ func test_the_strike_on_a_burning_one_splashes_the_fire() -> bool:
 
 func test_a_burning_one_flares_at_a_wall() -> bool:
 	for level in LEVELS:
-		var damage := 34.0 if level == 3 else 20.0
+		var damage := Rig.at_level(level, 20.0, 27.0, 34.0)
 		await _stage(&"arson_ember", level)
 		await _shot_gone()
 		var thrown := _rig.dummy(Vector3(0.0, 0.0, -4.0))
@@ -237,7 +237,7 @@ func test_a_boss_flares_under_the_strong_strike() -> bool:
 
 func test_one_dead_burning_leaves_a_puddle() -> bool:
 	for level in LEVELS:
-		var sec := 3.0 if level == 3 else 2.0
+		var sec := Rig.at_level(level, 2.0, 2.5, 3.0)
 		await _stage(&"arson_spread", level)
 		await _shot_gone()
 		var whole := _rig.dummy(Vector3(5.0, 0.0, -4.0))
