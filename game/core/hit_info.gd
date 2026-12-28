@@ -71,6 +71,8 @@ var muffled: bool = false
 var raised: float = 1.0
 ## What an open guard of the body itself has multiplied `amount` by (land_open); 1 - none did.
 var opened: float = 1.0
+## What the bar the struck body shares with others has left of `amount` (land_shared); 1 - the whole.
+var shared: float = 1.0
 ## The blow of the wall or of another its push ends in ×this (EnemyFlight.slam_amount), over `enemy/wall_slam_max` too.
 var slam: float = 1.0
 
@@ -99,16 +101,25 @@ func afar() -> HitInfo:
 	return self
 
 
-## This blow as it was before the body it struck took more of it - by the marks on it, by its open guard: what a share of
-## it is counted from, whoever that one falls on. He takes more of the share by himself, once.
+## This blow as it was before the body it struck took more of it - by the marks on it, by its open guard - and before the
+## bar it shares with others cut it: what a share of it is counted from, whoever that one falls on. He takes more of the
+## share, his bar less, by itself, once.
 func dealt() -> float:
-	return amount / (raised * opened)
+	return amount / (raised * opened * shared)
 
 
 ## The body it lands on is open (a loader stunned by the wall, the Trio in her glitch): `times` the harder.
 func land_open(times: float) -> void:
 	amount *= times
 	opened *= times
+
+
+## The bar the struck body shares with others takes `adds` of it (enemies/shared_bar.gd).
+func land_shared(adds: float) -> void:
+	# Nothing of it lands: there is no share to count.
+	if adds > 0.0:
+		shared *= adds / amount
+	amount = adds
 
 
 ## Rules §8г.22: dealt by a heavy body (a brute's, the boss's: Traits.HITS_HEAVY) - the hero takes it with his whole

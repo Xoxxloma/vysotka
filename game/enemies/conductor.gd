@@ -308,7 +308,7 @@ func _tick_play(delta: float, struck: bool) -> void:
 
 ## Health's interceptor on every group: the blow is its body's part of the hero's action.
 func _on_group_blow(hit: HitInfo, section: OrchestraSection) -> bool:
-	hit.amount = _shared.takes(hit, section, hit.amount, HEALTH.shared_rest(), section.health.hp)
+	hit.land_shared(_shared.takes(hit, section, hit.amount, HEALTH.shared_rest(), section.health.hp))
 	return hit.amount > 0.0
 
 
@@ -429,8 +429,9 @@ func _pre_hit(hit: HitInfo) -> bool:
 	var covered := not orchestra.live().is_empty()
 	if covered and _own <= LAST_POINT:
 		return false
-	var amount := hit.amount * (tune(&"conductor/covered_share") if covered else 1.0)
-	hit.amount = _shared.takes(hit, self, amount, HEALTH.shared_rest())
+	if covered:
+		hit.amount *= tune(&"conductor/covered_share")
+	hit.land_shared(_shared.takes(hit, self, hit.amount, HEALTH.shared_rest()))
 	if covered:
 		hit.amount = minf(hit.amount, _own - LAST_POINT)
 	elif state == State.OPEN:
