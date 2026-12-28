@@ -61,10 +61,11 @@ func _run(style: StringName) -> RunState:
 	return run
 
 
-## Card `id` taken in `run` as the director takes it: its count, its style's record.
+## Card `id` taken in `run` as the director takes it: its count, its style's record, the chamber «Перепрошивка» overclocks.
 func _take(run: RunState, id: StringName) -> void:
 	run.upgrades[id] = int(run.upgrades.get(id, 0)) + 1
 	Styles.take(run, id)
+	run.overclocked = run.overclocked or id == &"overload"
 
 
 ## What is wrong with card `id` in a run of `style` ("" nothing): another style's
@@ -167,6 +168,7 @@ func test_the_gifts_of_one_style() -> bool:
 func test_it_leads_and_opens_its_crossings() -> bool:
 	_step2()
 	var run := _run(Styles.AGILE)
+	run.overclocked = true  # Its crossings with the psych wait for it (rules §8яяд.3): test_shot_cards.
 	check_eq(Styles.leading(run), Styles.AGILE, "§8яс.19 leads before its first card")
 	check_eq(Styles.open_crossings(run), [] as Array[StringName], "no card: none open")
 	_take(run, &"reflex")

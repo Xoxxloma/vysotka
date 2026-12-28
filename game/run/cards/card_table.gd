@@ -13,7 +13,7 @@ extends RefCounted
 #   nothing at that level); a crossing's "pair" [style, style]; a rung's "rung" true;
 #   "no_flight": true - no choice brings it to a run whose chamber flies the hero (ModuleDef.flight);
 #   "shelved": true - no choice brings it (rules §8яяд.2); its row and its deed stay, the key gone it is back.
-#   "overclocked_only": true - it lives by a breakdown or by an overclocked shot: it comes only in a run whose chamber is
+#   "overclocked_only": true - it lives by psychosis over the floor, a breakdown or an overclocked shot: it comes only in a run whose chamber is
 #     overclocked (rules §8яяд.3).
 #   "blow_share": key, "repeats_at": key - the knob of the share it strikes or fires anew at, of the chamber's blow, of the
 #     chamber's shot: the number of its line for this run's chamber (run/shot_card.gd; its text UPGRADE_<ID>_SHOT).

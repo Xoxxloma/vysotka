@@ -177,14 +177,17 @@ func test_the_spark_of_a_shot_s_crit_once_a_shot() -> bool:
 	return true
 
 
-## «Замыкание», «Аварийный режим», «Шунт», «Рассинхрон», «Шесть палочек» live by an overclocked shot or its psychosis.
+## The psych's cards but «Перепрошивка», its crossings and «Шесть палочек» live by an overclocked shot or its psychosis;
+## «Рассинхрон» is given without one, its boss falls first.
 func test_what_lives_by_the_overclock_waits_for_it() -> bool:
 	Tuning.add_modifier(SOURCE, &"meta/unlock_stage", Tuning.Op.SET, 4.0)
 	var run := RunState.new()
 	run.level = 3
 	run.chamber = &"wave"
 	run.cards_taken = [&"caliber", &"recoil", &"nobrakes", &"sweep"] as Array[StringName]
-	var waiting: Array[StringName] = [&"on_demand", &"comedown", &"overheat"]
+	var waiting: Array[StringName] = [
+		&"on_demand", &"comedown", &"nobrakes", &"n7", &"sweep", &"numb", &"overheat", &"tremor", &"mania", &"straitjacket",
+	]
 	for id in waiting:
 		check(StyleCards.held_back(run).has(id), "§8яяд.3 «%s» waits" % StyleCards.title(id))
 	check(not Styles.open_crossings(run).has(&"overheat"), "a crossing due waits too")
@@ -192,6 +195,6 @@ func test_what_lives_by_the_overclock_waits_for_it() -> bool:
 	for id in waiting:
 		check(not StyleCards.held_back(run).has(id), "overclocked: «%s» may come" % StyleCards.title(id))
 	check(Styles.open_crossings(run).has(&"overheat"), "and the crossing that is due")
-	check(not ModuleDb.trophies_of_tier(1, false).has(&"desync") and ModuleDb.trophies_of_tier(1, true).has(&"desync"), "«Рассинхрон»")
+	check(ModuleDb.trophies_of_tier(1, false).has(&"desync") and ModuleDb.trophies_of_tier(1, true).has(&"desync"), "«Рассинхрон»")
 	check(not ModuleDb.trophies_of_tier(4, false).has(&"six_batons") and ModuleDb.trophies_of_tier(4, true).has(&"six_batons"), "«Шесть палочек»")
 	return true

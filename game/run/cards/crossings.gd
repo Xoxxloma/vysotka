@@ -12,9 +12,9 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"breach", "style": &"", "pair": [&"heavy", &"shooter"], "shelved": true},
 	# Rules §8яу.20: the fourth style's six (PsychEffects acts).
 	{"id": &"berserk", "style": &"", "pair": [&"heavy", &"psych"], "shelved": true},
-	{"id": &"straitjacket", "gives": [BuildWords.WALL], "style": &"", "pair": [&"heavy", &"psych"]},
-	{"id": &"tremor", "gives": [BuildWords.CRIT], "style": &"", "pair": [&"agile", &"psych"]},
-	{"id": &"mania", "gives": [BuildWords.DASH], "takes": [BuildWords.DASH], "style": &"", "pair": [&"agile", &"psych"]},
+	{"id": &"straitjacket", "gives": [BuildWords.WALL], "style": &"", "pair": [&"heavy", &"psych"], "overclocked_only": true},
+	{"id": &"tremor", "gives": [BuildWords.CRIT], "style": &"", "pair": [&"agile", &"psych"], "overclocked_only": true},
+	{"id": &"mania", "gives": [BuildWords.DASH], "takes": [BuildWords.DASH], "style": &"", "pair": [&"agile", &"psych"], "overclocked_only": true},
 	{"id": &"overheat", "style": &"", "pair": [&"shooter", &"psych"], "overclocked_only": true},
 	# Rules §8яяг: the wheel stands on the one chamber that fires anyway.
 	{"id": &"double_count", "style": &"", "pair": [&"shooter", &"psych"], "shelved": true},

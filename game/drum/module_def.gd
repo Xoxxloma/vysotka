@@ -49,7 +49,7 @@ const OPTIONAL: Dictionary[StringName, Array] = {
 		"gives", "takes",
 	],
 	PASSIVE: ["step", "style", "levels", "numbers", "extras", "chamber", "effect", "grows", "gives", "takes"],
-	TROPHY: ["effect", "shelved", "overclocked_only", "gives", "takes"],
+	TROPHY: ["effect", "shelved", "overclocked_only", "waits_overclock", "gives", "takes"],
 }
 
 var id: StringName
@@ -132,6 +132,9 @@ var step: int = 1
 var shelved: bool = false
 ## A trophy that works by overclocked shots alone (rules §8яяд.3): given only in a run whose chamber is overclocked.
 var overclocked_only: bool = false
+## A trophy that works by overclocked shots too, but given without one (rules §8яяд.3: its boss falls before any card may
+## overclock): its card says it waits.
+var waits_overclock: bool = false
 ## The chamber a passive one is the own of (ModuleDb id): it works and is offered with that chamber alone; &"" one of
 ## all chambers.
 var chamber: StringName = &""
@@ -186,6 +189,7 @@ static func from_row(row: Dictionary, kind: StringName = FIRED) -> ModuleDef:
 	def.step = row.get("step", def.step)
 	def.shelved = row.get("shelved", def.shelved)
 	def.overclocked_only = row.get("overclocked_only", def.overclocked_only)
+	def.waits_overclock = row.get("waits_overclock", def.waits_overclock)
 	def.chamber = row.get("chamber", def.chamber)
 	def.grows.assign(row.get("grows", {}) as Dictionary)
 	def.gives.assign(row.get("gives", []) as Array)

@@ -227,6 +227,9 @@ func test_the_serum_heals_to_100_of_125_and_nobrakes_adds_15() -> bool:
 	for id: StringName in all_but:
 		director.run.upgrades[id] = 3
 	Upgrades.apply(director.run.upgrades)
+	# «Без тормозов» comes to an overclocked chamber alone (rules §8яяд.3).
+	check(drum.drum.overclock(drum.drum.module_at(drum.drum.hammer)), "control: the chamber overclocked")
+	Events.drum_changed.emit()
 	var choices := 0
 	for room in 8:
 		await physics_frames(3)

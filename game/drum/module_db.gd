@@ -303,7 +303,7 @@ const TROPHY_ROWS: Array[Dictionary] = [
 	{"id": &"thermo_loop", "boss": &"trio", "gives": [BuildWords.CRIT], "takes": [BuildWords.CRIT]},
 	{"id": &"ram_drive", "boss": &"trio", "gives": [BuildWords.WALL], "takes": [BuildWords.STRIKE]},
 	{"id": &"watch_code", "boss": &"trio"},
-	{"id": &"desync", "boss": &"trio", "overclocked_only": true},
+	{"id": &"desync", "boss": &"trio", "waits_overclock": true},
 	{"id": &"coupling", "boss": &"brigade", "takes": [BuildWords.DASH]},
 	{"id": &"counter_plan", "boss": &"brigade", "takes": [BuildWords.KILL]},
 	{"id": &"smoke_break", "boss": &"brigade", "takes": [BuildWords.HURT], "shelved": true},

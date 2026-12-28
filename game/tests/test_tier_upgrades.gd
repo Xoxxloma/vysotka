@@ -254,7 +254,9 @@ func test_e_opens_the_choice_of_three_and_the_one_taken_lies_on_its_knobs() -> b
 		# The recuperator and the nanorem act in the director: no knob of theirs.
 		check(Tuning.has_modifiers(knob) or String(knob).begins_with("upgrade/"), "on its knob: %s" % [ids])
 	# The same seed, the same room: the same three.
-	var again := Upgrades.draw({}, _director.run.rng(RunState.STREAM_UPGRADE))
+	var fresh := RunState.new()
+	fresh.chamber = _director.run.chamber
+	var again := Upgrades.draw({}, _director.run.rng(RunState.STREAM_UPGRADE), [], StyleCards.held_back(fresh))
 	check_eq(again, ids, "drawn by the run's seed")
 	return true
 

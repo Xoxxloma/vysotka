@@ -14,6 +14,7 @@ const AUGMENT_SCRAP_TEXT := &"OVERLAY_AUGMENT_SCRAP"
 ## §8щ: a boss's trophies - their title, their cards' notes.
 const TROPHY_TITLE := &"OVERLAY_TROPHY_TITLE"
 const TROPHY_NOTE := &"CARD_TROPHY_PASSIVE"
+const WAITS_NOTE := &"CARD_NOTE_OVERCLOCK_WAITS"
 ## §8яяг.3: a new one for a full drum - it goes in place of another.
 const REPLACES_NOTE := &"CARD_NOTE_REPLACES"
 ## Rules §8б.13: the heading of the upgrades' cards.
@@ -29,7 +30,7 @@ const START_HEIGHT := 420.0
 const GUARD_KEY := "HOUSE_GUARD_CARD_%s"
 
 
-## §8б.13: the choice of upgrades `ids` of `run` (`drum` for a psych card's note, for the words lit by the
+## §8б.13: the choice of upgrades `ids` of `run` (`drum` for «Перепрошивка»'s note, for the words lit by the
 ## build and the numbers of the chamber's shot, null none);
 ## «Перебросить (N)» under them while the run has `rerolls` left (§8л).
 static func upgrades(run: RunState, drum: Drum, ids: Array[StringName], rerolls: int) -> CARD_OFFER:
@@ -62,6 +63,9 @@ static func augments(run: RunState, drum: Drum, ids: Array[StringName], guard: S
 			trophies = true
 			card["kind"] = CardKind.ELITE
 			card["note"] = Strings.of(TROPHY_NOTE)
+			if ModuleDb.get_def(id).waits_overclock and drum != null and not drum.has_overclocked():
+				card["note"] = Strings.of(WAITS_NOTE)
+				card["note_overclock"] = true
 		elif drum != null and not drum.has_empty() and not exchange and not drum.module_ids().has(id):
 			card["note"] = Strings.of(REPLACES_NOTE)
 		BUILD.mark(card, run, drum)

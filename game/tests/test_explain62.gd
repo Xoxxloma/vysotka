@@ -104,7 +104,7 @@ func test_the_card_says_it_overclocks_before_it_is_taken() -> bool:
 	await frames(2)
 	var says := Strings.of(&"CARD_NOTE_OVERCLOCK") % _name(drum, due)
 	check_eq(_note(overlay, 0), says, "«Перепрошивка»: «сразу перепрошьёт «…»» the one under the hammer")
-	check_eq(_note(overlay, 1), Strings.of(&"CARD_NOTE_OVERCLOCK_WAITS"), "§8яяд.5 another card of the style: it waits for an overclocked chamber")
+	check_eq(_note(overlay, 1), "", "another card of the style overclocks nothing: no note")
 	check_eq(_note(overlay, 2), "", "a card of another style: no note")
 	check(_overclocked(drum).is_empty(), "saying overclocks nothing")
 	var note := (overlay.screen(&"cards") as CardChoiceScreen).card_button(0).find_child("Note", true, false) as Label
@@ -119,11 +119,24 @@ func test_the_card_says_it_overclocks_before_it_is_taken() -> bool:
 	await seconds(Events.CAPTION_SEC + 0.2)
 	check(_captions.has(Strings.of(&"RUN_CAPTION_OVERCLOCKED") % _name(drum, due)), "«ПЕРЕПРОШИТ: «…»» after: %s" % [_captions])
 	check(_captions.find(Strings.of(RunDirector.Services.RewardsPart.CAPTION_UPGRADE) % Upgrades.title_of(&"overload")) < _captions.size() - 1, "after the card's own caption: %s" % [_captions])
-	# Overclocked now: the style's next card says nothing, «Перепрошивка» finds none.
-	var card := Upgrades.PSYCH_CARDS.noted(Upgrades.card(_director.run, &"nobrakes"), drum)
-	check(not card.has("note"), "a source in the drum: the style's card says nothing")
-	card = Upgrades.PSYCH_CARDS.noted(Upgrades.card(_director.run, &"overload"), drum)
+	# Overclocked now: «Перепрошивка» finds none.
+	var card := Upgrades.PSYCH_CARDS.noted(Upgrades.card(_director.run, &"overload"), drum)
 	check_eq(str(card.get("note", "")), Strings.of(&"CARD_NOTE_OVERCLOCK_NONE"), "none plain: «перепрошивать нечего»")
+	return true
+
+
+## Rules §8яяд.3: the first boss falls before any card may overclock - «Рассинхрон» says it waits, the others are as they were.
+func test_the_trophy_says_it_waits_for_the_overclock() -> bool:
+	var run := RunState.new()
+	var drum := Drum.new()
+	drum.install(0, &"wave")
+	var ids := ModuleDb.trophies_of_tier(1, false)
+	check(ids.has(&"desync"), "control: «Рассинхрон» is given with no overclock")
+	for card: Dictionary in REWARD_CARDS.augments(run, drum, ids, &"", false).cards:
+		check_eq(card["note"] == Strings.of(&"CARD_NOTE_OVERCLOCK_WAITS"), card["id"] == &"desync", "%s: %s" % [card["id"], card["note"]])
+	drum.overclock(&"wave")
+	for card: Dictionary in REWARD_CARDS.augments(run, drum, ids, &"", false).cards:
+		check_eq(card["note"], Strings.of(&"CARD_TROPHY_PASSIVE"), "overclocked: %s waits for nothing" % card["id"])
 	return true
 
 
