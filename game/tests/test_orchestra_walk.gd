@@ -63,8 +63,9 @@ func _leave() -> void:
 	await physics_frames(2)
 
 
+## Hard enough to end it though it is one blow over several of them (conductor/shared_rest of it).
 func _strike(body: Enemy) -> void:
-	body.hurtbox.take_hit(HitInfo.make(body.health.max_hp, HitInfo.KIND_AREA, _stage.hero))
+	body.hurtbox.take_hit(HitInfo.make(body.health.max_hp * 2.0, HitInfo.KIND_AREA, _stage.hero))
 
 
 ## The fight's stage `phase` with the groups `out` of it broken, up to its first phrase.

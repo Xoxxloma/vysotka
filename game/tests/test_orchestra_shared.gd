@@ -1,11 +1,13 @@
 ## One action of the hero's over several bodies of the orchestra (docs/tasks/122_orchestra_fight.md, «Здоровье»): of a
-## shot, and of every tick of its fire, the body it hurts most loses the whole, the others conductor/shared_rest of
-## their own, in whatever order it touches them; the bar loses what the bodies lost. A blow on one body is whole.
+## shot, of every tick of its fire and every bite of the wounds it left, the body it hurts most loses the whole, the
+## others conductor/shared_rest of their own, in whatever order it touches them; the bar loses what the bodies lost. A
+## blow on one body is whole.
 extends TestCase
 
 const STAGE := preload("res://tests/stubs/conductor_stage.gd")
 const PHRASES := preload("res://enemies/conductor_phrases.gd")
 const HEALTH := preload("res://enemies/conductor_health.gd")
+const WOUNDS := preload("res://drum/wounds.gd")
 const SOURCE := &"test_orchestra_shared"
 const SHOT := &"test_shot"
 ## Past the canister's flight, the pool burning on.
@@ -13,7 +15,12 @@ const BURNING_SEC := 1.6
 ## Longer than one burns on after the fire.
 const BURNT_OUT_SEC := 3.0
 ## Longer than a shot is under way.
-const NEXT_SHOT_SEC := 0.5
+const NEXT_SHOT_SEC := 0.7
+## The wounds' rows of bites: how long they eat, how much a second.
+const WOUND_SEC := 2.0
+const WOUND_PER_SEC := 12.0
+## How much later than the last group's each group's row begins: together, a little apart, almost a whole bite.
+const LATER: Array[float] = [0.0, 0.1, 0.22]
 
 var _stage: STAGE
 ## What each body lost to the drum in each physics frame.
@@ -56,15 +63,20 @@ func _until(done: Callable, limit: float) -> bool:
 	return false
 
 
-## A canister thrown at the strings, its fire let burn: the bar's loss meanwhile.
-func _throw_at_the_strings() -> float:
-	var hero := _stage.hero
-	hero.set_aim_override(Vector3.FORWARD)
+func _effects() -> ModuleEffects:
 	var effects := ModuleEffects.new()
 	var controller := DrumController.new()
 	add_node(controller)
 	add_node(effects)
-	effects.setup(controller, hero)
+	effects.setup(controller, _stage.hero)
+	return effects
+
+
+## A canister thrown at the strings, its fire let burn: the bar's loss meanwhile.
+func _throw_at_the_strings() -> float:
+	var hero := _stage.hero
+	hero.set_aim_override(Vector3.FORWARD)
+	var effects := _effects()
 	hero.global_position += Shot.flat(_stage.sections[PHRASES.STRINGS].global_position) - Shot.flat(effects.throw_point())
 	await physics_frames(1)
 	_burnt.clear()
@@ -96,6 +108,7 @@ func test_one_canister_over_three_groups() -> bool:
 	var whole: float = alone[0].values()[0] if not alone.is_empty() else 0.0
 	check(whole > 0.0, "control: a tick hurts: %.2f" % whole)
 	# Its pool over the whole stage: one canister on every group (and on the Conductor, whom they cover).
+	Tuning.add_modifier(SOURCE, &"module/size_most", Tuning.Op.SET, 100.0)  # the cap on a shot's metres is no rule here
 	Tuning.add_modifier(SOURCE, &"mod/canister_radius", Tuning.Op.SET, 40.0)
 	var lost := await _throw_at_the_strings()
 	var rest := HEALTH.shared_rest()
@@ -114,6 +127,25 @@ func test_one_canister_over_three_groups() -> bool:
 		var his: float = tick.get(_stage.him, 0.0)
 		var covered := whole * _stage.him.tune(&"conductor/covered_share")
 		check_near(groups + his, whole * (1.0 + 2.0 * rest) + covered * rest, "a tick: one group whole, a share of the other two and of him", 0.01)
+	return true
+
+
+## What the chambers leave to eat at a body - «Керогаз»'s burning on, «Гиперболоид»'s burn, «Зазубрины», «Бритва» - on
+## three groups at once: each bite as one shot, whenever each body's own row of them began.
+func test_the_wounds_of_three_groups() -> bool:
+	var him := await _fight()
+	var effects := _effects()
+	for source: StringName in [&"arson", &"rail", &"harpoon_barbs", &"lunge_bleed"]:
+		for later in LATER:
+			var had := him.health.hp
+			var first := _stage.sections[PHRASES.GROUPS[0]].health.hp
+			for group in PHRASES.GROUPS:
+				WOUNDS.lay(_stage.sections[group], source, effects.shot_of(&"arson"), WOUND_PER_SEC, WOUND_SEC, WOUNDS.LOOK.Kind.FIRE)
+				await seconds(later)
+			await seconds(WOUND_SEC + NEXT_SHOT_SEC)
+			first -= _stage.sections[PHRASES.GROUPS[0]].health.hp
+			check(first > WOUND_PER_SEC, "control: %s hurts: %.2f" % [source, first])
+			check_near(had - him.health.hp, first * (1.0 + 2.0 * HEALTH.shared_rest()), "%s, %.2f s apart: one group whole, a share of the other two" % [source, later], 0.05)
 	return true
 
 

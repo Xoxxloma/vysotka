@@ -8,6 +8,9 @@ extends RefCounted
 ## Hits of one kind and tag within this make one action (a throw, a ram sweeping over ticks); a hit on a body
 ## already hit in it opens a new one.
 const ACTION_SEC := 0.25
+## A wound (drum/wounds.gd) bites every 0.5 s, on each body by a clock of its own: the bites of one kind this far apart
+## are one bite of all it eats at.
+const WOUND_SEC := 0.5
 ## An action this old is forgotten.
 const KEPT_SEC := 1.0
 
@@ -45,15 +48,16 @@ func takes(hit: HitInfo, body: Node, amount: float, rest: float = 0.0) -> float:
 	return adds
 
 
-## The action `hit` on the body `id` belongs to: one kind and tag in this physics frame, or within ACTION_SEC, no body
-## twice; a new one otherwise.
+## The action `hit` on the body `id` belongs to: one kind and tag in this physics frame, or within ACTION_SEC (at second
+## hand WOUND_SEC), no body twice; a new one otherwise.
 func _action_of(hit: HitInfo, id: int) -> Action:
 	var frame := Engine.get_physics_frames()
+	var lasts := WOUND_SEC if hit.second_hand else ACTION_SEC
 	_actions = _actions.filter(func(action: Action) -> bool: return _time - action.at <= KEPT_SEC)
 	var found: Action = null
 	for action in _actions:
 		var same := action.kind == hit.kind and action.tag == hit.tag
-		var near := action.frame == frame or (hit.kind != HitInfo.KIND_MELEE and _time - action.at <= ACTION_SEC)
+		var near := action.frame == frame or (hit.kind != HitInfo.KIND_MELEE and _time - action.at <= lasts)
 		if same and near and not action.hit.has(id):
 			found = action
 			break
