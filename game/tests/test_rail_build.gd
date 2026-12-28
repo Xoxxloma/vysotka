@@ -119,6 +119,79 @@ func test_the_cross_goes_no_farther_than_3() -> bool:
 	return true
 
 
+# --- «Сварка» ---------------------------------------------------------------------------
+
+func _strong_strike() -> void:
+	(_rig.hero.get_node(^"WeaponMount/Strike") as Strike).try_strike()
+	await _rig.wait(1.2)
+
+
+func test_the_strong_strike_lets_off_a_short_beam() -> bool:
+	for level in LEVELS:
+		var blow := BEAM * (0.55 if level == 1 else 0.85)
+		await _stage(&"rail_strike", level)
+		var near := _rig.dummy(Vector3(0.0, 0.0, -1.5))
+		var within := _rig.dummy(Vector3(0.0, 0.0, -5.5))
+		var past := _rig.dummy(Vector3(0.0, 0.0, -9.0))
+		await physics_frames(2)
+		await _strong_strike()
+		check(_rig.blows(within, &"rail_strike").is_empty(), "control: no beam before, no charge")
+		_rig.hero.set_aim_override(Vector3.RIGHT)
+		_rig.fire(RAIL)
+		_rig.fire(RAIL)
+		_rig.hero.set_aim_override(Rig.AHEAD)
+		near.global_position = Vector3(0.0, 0.0, -1.5)
+		await _rig.wait(1.0)
+		await _strong_strike()
+		check_eq(_rig.blows(within, &"rail_strike").size(), 1, "level %d: a beam with the strike" % level)
+		check_near(_rig.blows(within, &"rail_strike")[0], blow, "level %d: its share of the chamber's" % level, 0.01)
+		check(_rig.blows(past, &"rail_strike").is_empty(), "6 m long")
+		check(_rig.blows(within, RAIL).is_empty(), "it leaves no burn")
+		near.global_position = Vector3(0.0, 0.0, -1.5)
+		await _strong_strike()
+		check_eq(_rig.blows(within, &"rail_strike").size(), 1, "two beams, one charge: spent")
+		for enemy: Enemy in [near, within, past]:
+			enemy.queue_free()
+	return true
+
+
+# --- «Отражатель» -----------------------------------------------------------------------
+
+func _dash() -> void:
+	check(_rig.hero.dash_toward(Vector3.RIGHT), "control: he dashes")
+	await _rig.wait(1.0)
+	_rig.hero.teleport(Vector3.ZERO)
+	await physics_frames(2)
+
+
+func test_a_dash_turns_the_beam_backward_too() -> bool:
+	for level in LEVELS:
+		await _stage(&"rail_back", level)
+		var ahead := _rig.dummy(Vector3(0.0, 0.0, -5.0))
+		var behind := _rig.dummy(Vector3(0.0, 0.0, 5.0))
+		await _dash()
+		check_near(_beam_on(ahead), BEAM, "level %d: ahead as ever" % level, 0.01)
+		check_eq(_rig.blows(behind, RAIL), [40.0 if level == 1 else 60.0] as Array[float], "level %d: and backward" % level)
+		_beam_on(ahead)
+		check(_rig.blows(behind, RAIL).is_empty(), "one charge")
+		behind.queue_free()
+		await _dash()
+		check_near(_beam_on(ahead), BEAM * 1.3, "level %d: nobody behind, ahead stronger" % level, 0.01)
+		ahead.queue_free()
+	return true
+
+
+func test_a_chamber_s_flight_charges_nothing() -> bool:
+	await _stage(&"rail_back")
+	var ahead := _rig.dummy(Vector3(0.0, 0.0, -5.0))
+	_rig.hero.launch(Vector3.RIGHT, 1.0, 0.1, Hero.Flight.AS_DASH)
+	await _rig.wait(0.4)
+	_rig.hero.teleport(Vector3.ZERO)
+	await physics_frames(2)
+	check_near(_beam_on(ahead), BEAM, "the beam as ever", 0.01)
+	return true
+
+
 # --- «Клин» -----------------------------------------------------------------------------
 
 func _enemy(at: Vector3, scene: PackedScene = CREEP_SCENE) -> Enemy:

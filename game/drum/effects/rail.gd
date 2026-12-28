@@ -1,7 +1,8 @@
 ## «Гиперболоид» (rules §8яу.32): a beam along the aim through every enemy and wall at once, `module/rail/damage`
 ## each, no push; a drum's hit, so armour and shield break. Those it struck burn: `module/rail/burn` a second for
 ## `module/rail/burn_sec` (§8яяг, drum/wounds.gd), struck again - anew. Overclocked (§8яу.3): its metres ×overclock/area.
-## Its own passives turn its shape (§8яяг): it stands and follows the aim, goes in three, throws aside, burns harder.
+## Its own passives turn its shape (§8яяг): it stands and follows the aim, goes in three, backward too, throws aside, burns
+## harder. One a passive lets off (Shot.off_hand) leaves no burn.
 ## Its look: rail_look.gd, standing - rail_hold_look.gd; its aim: the strip of the beam.
 extends ModuleEffect
 
@@ -24,7 +25,7 @@ const KNOB_TRAITS: Dictionary[StringName, StringName] = {
 ## The words its passives turn its shape by (Shot.shape): it stands for HOLD s and deals BLOWS of BLOW each instead of
 ## the one, turning after the aim at TURN deg a second; two more beams FAN deg to each side, SIDE_BLOW each while the
 ## middle one's is `module/rail/damage` and the same share of it standing; its last blow throws aside at PUSH m/s; it
-## burns BURN a second in place of `module/rail/burn`.
+## burns BURN a second in place of `module/rail/burn`; one more beam goes backward, BACK its blow.
 const HOLD := &"hold"
 const BLOWS := &"blows"
 const BLOW := &"blow"
@@ -33,6 +34,7 @@ const FAN := &"fan"
 const SIDE_BLOW := &"side_blow"
 const PUSH := &"push"
 const BURN := &"burn"
+const BACK := &"back"
 ## Its word for them (Shot.say): a beam of the shot has dealt its last blow, `at` its far end.
 const SPENT := &"spent"
 
@@ -99,7 +101,14 @@ static func beams(shot: Shot, aim: Vector3) -> Array[Beam]:
 	if shot.shaped(FAN) > 0.0:
 		for turn: float in [-1.0, 1.0]:
 			out.append(_beam(aim.rotated(Vector3.UP, deg_to_rad(shot.shaped(FAN)) * turn), shot.shaped(SIDE_BLOW) * share))
+	if shot.shaped(BACK) > 0.0:
+		out.append(_beam(-aim, shot.shaped(BACK) * share))
 	return out
+
+
+## Somebody stands on a beam of the shot from `from` along `aim`.
+static func any_on(shot: Shot, from: Vector3, aim: Vector3) -> bool:
+	return shot.targets().any(func(enemy: Actor) -> bool: return Shot.off_line(from, aim, length_of(shot), enemy) <= width_of(shot) * 0.5)
 
 
 static func _beam(aim: Vector3, damage: float) -> Beam:
@@ -131,6 +140,8 @@ static func blow(shot: Shot, from: Vector3, aim: Vector3, last: bool) -> void:
 
 ## The one burn of the shot's chamber on `enemy`: its passive's in the place of its own.
 static func _burn(shot: Shot, enemy: Actor) -> void:
+	if shot.off_hand != null:
+		return
 	var per_sec := shot.shaped(BURN) if shot.shaped(BURN) > 0.0 else Tuning.f(&"module/rail/burn", TUNING[&"module/rail/burn"])
 	WOUNDS.lay(enemy, shot.id, shot, per_sec, Tuning.f(&"module/rail/burn_sec", TUNING[&"module/rail/burn_sec"]), WOUNDS.LOOK.Kind.FIRE)
 

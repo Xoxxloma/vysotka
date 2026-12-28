@@ -21,4 +21,9 @@ const ROWS: Array[Dictionary] = [
 	}},
 	{"id": &"rail_prey", "takes": [BuildWords.WEAK],
 		"numbers": {"share": [&"rail_prey/share", ModuleDef.PERCENT], "weak": [&"rail_prey/weak", ModuleDef.PERCENT]}},
+	{"id": &"rail_strike", "takes": [BuildWords.STRIKE], "numbers": {
+		"share": [&"rail_strike/share", ModuleDef.PERCENT], "length": [&"rail_strike/length", ModuleDef.DECIMAL],
+	}},
+	{"id": &"rail_back", "takes": [BuildWords.DASH],
+		"numbers": {"damage": [&"rail_back/damage", ModuleDef.WHOLE], "ahead": [&"rail_back/ahead", ModuleDef.PERCENT]}},
 ]
