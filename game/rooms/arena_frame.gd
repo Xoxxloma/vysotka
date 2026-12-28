@@ -64,14 +64,23 @@ func safe_back(safe: Vector3, radius: float) -> Vector3:
 func open_floor(world_point: Vector3) -> bool:
 	if layout == null:
 		return true
+	if not within_walls(world_point):
+		return false
 	var local := to_local(world_point)
 	var at := Vector2(local.x, local.z)
-	if not layout.bounds().grow(-OPEN_WALL_MARGIN).has_point(at):
-		return false
 	for index in layout.obstacles.size():
 		if layout.obstacles[index].grow(OPEN_FLOOR_MARGIN).has_point(at) and not layout.is_broken(index):
 			return false
 	return true
+
+
+## True when the hero's body at `world_point` is inside the room, not in its outer walls nor behind them
+## (OPEN_WALL_MARGIN).
+func within_walls(world_point: Vector3) -> bool:
+	if layout == null:
+		return true
+	var local := to_local(world_point)
+	return layout.bounds().grow(-OPEN_WALL_MARGIN).has_point(Vector2(local.x, local.z))
 
 
 ## True when `world_point` is over a pit of the room (the shaft, a chute

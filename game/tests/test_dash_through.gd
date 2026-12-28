@@ -211,6 +211,22 @@ func test_the_step_out_never_goes_through_a_wall() -> bool:
 	return true
 
 
+## Red while a point behind the room's outer wall passed for a free one: pressed into the wall, he was put out of the room.
+func test_the_step_out_of_an_outer_wall_is_into_the_room() -> bool:
+	var arena := _arena()
+	var player := _player(START)
+	var half := arena.layout.size * 0.5
+	for wall: Vector3 in [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]:
+		for along: Vector3 in [wall, -wall, Vector3.ZERO]:
+			await physics_frames(1)
+			player.global_position = Vector3(wall.x * (half.x + 0.2), 0.0, wall.z * (half.y + 0.2))
+			check(player.body_blocked_at(player.global_position), "control: in the wall %s" % wall)
+			player.step_out(along)
+			var at := player.global_position
+			check(absf(at.x) < half.x and absf(at.z) < half.y and not player.body_blocked_at(at), "§8г.9 out of the wall %s along %s into the room: %s" % [wall, along, at.snappedf(0.01)])
+	return true
+
+
 func test_walls_and_props_still_stop_the_dash() -> bool:
 	_arena([Rect2(-4.0, -1.0, 8.0, 1.0)] as Array[Rect2])
 	var player := _player(START)

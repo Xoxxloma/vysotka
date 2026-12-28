@@ -811,9 +811,11 @@ func _launch_step(delta: float) -> void:
 		var as_dash := flying_as_dash
 		_finish_launch_state()
 		_launch_invuln_ending = _launch_invulnerable
+		# §8г.9: a flight that is a dash ends as one; any other steps out of a thing only (the one it began in).
+		if as_dash or not _body_part.passing().is_empty():
+			_body_part.step_out(_launch_direction)
 		if as_dash:
 			_dash_ended_at = _clock
-			_body_part.step_out(_launch_direction)
 			_tell_dash_end()
 
 

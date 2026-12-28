@@ -29,7 +29,7 @@ const STEP_OUT_RAY_Y := 0.5
 
 var _body: Hero
 ## The obstacles' bodies his body passes now (its collision
-## exceptions) and what they were taken for: [geometry's id, dashing, level].
+## exceptions) and what they were taken for: [geometry's id, dashing]; empty while one is passed because he stands in it.
 var _through: Array[CollisionObject3D] = []
 var _through_for: Array = []
 ## His body, a little thinner, for the check of being inside something (body_blocked_at).
@@ -76,15 +76,19 @@ func passable(arena: Arena, dashing: bool) -> Array[CollisionObject3D]:
 
 
 ## His collision exceptions now (passes), `dashing` or not: taken afresh when he starts or ends a
-## dash or the room is built anew.
+## dash or the room is built anew. A thing he is inside of stays passed till he is out of it, whatever ended the dash (a
+## flight cut it): solid round him, it would throw him out by its nearest side - by a wall, into the wall (§8г.9).
 func sync_through(dashing: bool) -> void:
 	var arena := _body.get_tree().get_first_node_in_group(Groups.ARENA) as Arena
 	var geometry := arena.get_node_or_null(^"Geometry") if arena != null else null
 	var key: Array = [geometry.get_instance_id() if geometry != null else 0, dashing]
 	if key == _through_for:
 		return
-	_through_for = key
 	var bodies := passable(arena, dashing)
+	var left := _through.filter(func(body: Variant) -> bool: return is_instance_valid(body) and not bodies.has(body))
+	var inside := _inside_of(left)
+	bodies.append_array(inside)
+	_through_for = key if inside.is_empty() else []
 	for body in _through:
 		if is_instance_valid(body) and not bodies.has(body):
 			_body.remove_collision_exception_with(body)
@@ -94,7 +98,18 @@ func sync_through(dashing: bool) -> void:
 	_through = bodies
 
 
-## The obstacles' bodies his body passes now (tests, the soak's watch).
+## Those of `bodies` his body is inside of where it stands.
+func _inside_of(bodies: Array[CollisionObject3D]) -> Array[CollisionObject3D]:
+	if bodies.is_empty():
+		return bodies
+	var query := _check_query(_body.global_position)
+	query.collision_mask = Layers.WORLD
+	var found := _body.get_world_3d().direct_space_state.intersect_shape(query)
+	return bodies.filter(func(body: CollisionObject3D) -> bool:
+		return found.any(func(hit: Dictionary) -> bool: return hit.get("collider") == body))
+
+
+## The obstacles' bodies his body passes now (Player._launch_step, tests, the soak's watch).
 func passing() -> Array[CollisionObject3D]:
 	var out: Array[CollisionObject3D] = []
 	for body in _through:
@@ -114,13 +129,18 @@ func body_blocked_at(at: Vector3) -> bool:
 func blocking_body(at: Vector3) -> Node:
 	if not _body.is_inside_tree():
 		return null
+	var found := _body.get_world_3d().direct_space_state.intersect_shape(_check_query(at), 1)
+	return found[0].get("collider") as Node if not found.is_empty() else null
+
+
+## His body at `at` against the walls, the props and the enemies.
+func _check_query(at: Vector3) -> PhysicsShapeQueryParameters3D:
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = _check_shape()
 	query.transform = Transform3D(Basis.IDENTITY, Flat.of(at) + _shape_offset())
 	query.collision_mask = Layers.WORLD | Layers.ENEMY_BODY
 	query.exclude = [_body.get_rid()]
-	var found := _body.get_world_3d().direct_space_state.intersect_shape(query, 1)
-	return found[0].get("collider") as Node if not found.is_empty() else null
+	return query
 
 
 ## Rules §8г.9: the dash ended inside an enemy or a prop. He stands on the
@@ -191,7 +211,8 @@ func _passed_rids(arena: Arena) -> Array[RID]:
 
 
 func _free_spot(from: Vector3, point: Vector3, arena: Arena, skip: Array[RID] = []) -> bool:
-	if arena != null and arena.over_pit(point, Hero.BODY_RADIUS):
+	# From inside an outer wall the ray below does not meet it: the floor behind the house is no free point.
+	if arena != null and (not arena.within_walls(point) or arena.over_pit(point, Hero.BODY_RADIUS)):
 		return false
 	if body_blocked_at(point):
 		return false

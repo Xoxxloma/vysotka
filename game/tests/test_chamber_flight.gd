@@ -1,6 +1,7 @@
 ## Rules §8яъ: a chamber that carries the hero («Стриж») counts as his dash - every card and trophy of a dash answers
 ## the flight with its own numbers, no charge of the dash is spent; the shot with less than module/flight_least of way
-## before him is refused, its charge kept; each start of a dash told has one end, a dash cut by the flight too.
+## before him is refused, its charge kept; each start of a dash told has one end, a dash cut by the flight too - cut
+## inside a machine by a wall, he flies out of the machine, never into the wall.
 extends TestCase
 
 const FIGHT := preload("res://tests/stubs/fight_room.gd")
@@ -15,6 +16,11 @@ const START := Vector3(-8.0, 0.0, 0.0)
 const AHEAD := Vector3.RIGHT
 ## Longer than the flight of module/lunge/lane at its speed.
 const FLIGHT_SEC := 0.5
+## A row of machines along the far wall (its face at z -12), 0.2 m off it, as the Brigade's hall has them.
+const WALL_Z := -12.0
+const MACHINES := Rect2(-14.0, -11.8, 24.0, 1.6)
+## Of his body in a wall that a touch may be, m.
+const TOUCH := 0.1
 
 var _room: FIGHT
 var _hero: Player
@@ -66,12 +72,14 @@ func _on_hit(enemy: Actor, hit: HitInfo) -> void:
 	_hits.append([enemy, hit])
 
 
-## The hero at START of a wide room (its `drops`), aiming along AHEAD, «Стриж» under the hammer and `ids` after it.
-func _stage(ids: Array[StringName] = [], drops: Array[Rect2] = [], first: StringName = &"lunge") -> void:
+## The hero at START of a wide room (its `drops`, its `things`), aiming along AHEAD, «Стриж» under the hammer and `ids`
+## after it.
+func _stage(ids: Array[StringName] = [], drops: Array[Rect2] = [], first: StringName = &"lunge", things: Array[Rect2] = []) -> void:
 	var layout := RoomLayout.new()
 	layout.id = &"chamber_flight"
 	layout.size = Vector2(40.0, 24.0)
 	layout.drops = drops
+	layout.obstacles = things
 	_room = FIGHT.new(self, START, Vector2.ZERO, layout)
 	_hero = _room.hero
 	_hero.control_enabled = true
@@ -237,6 +245,43 @@ func test_f_in_a_dash_ends_the_dash_it_cuts() -> bool:
 	await physics_frames(4)
 	check(not winding.is_stunned(), "«Встречный»: one winding up by him as he only stands is not stunned")
 	return true
+
+
+## Red before the flight kept the dash's way through the machine he was in: solid round him again, it threw him out by
+## its nearest side - into the wall and out of the room behind it (a fight with the Brigade never ended).
+func test_f_in_a_dash_inside_a_machine_by_a_wall_flies_out_of_it() -> bool:
+	await _flights_begun_in_the_machines(&"lunge")
+	return true
+
+
+## The same of a flight that is no dash: «Таран».
+func test_a_ram_begun_in_a_dash_inside_a_machine_flies_out_of_it() -> bool:
+	await _flights_begun_in_the_machines(&"ram")
+	return true
+
+
+## A dash into MACHINES cut inside them, near the wall, by `chamber`'s flight: off the wall, along it, and aslant.
+func _flights_begun_in_the_machines(chamber: StringName) -> void:
+	_stage([], [], chamber, [MACHINES] as Array[Rect2])
+	for aim: Vector3 in [Vector3.BACK, Vector3.RIGHT, Vector3(-1.0, 0.0, 1.0).normalized()]:
+		LoopDrum.start(_rig.drum, 5, [chamber] as Array[StringName])
+		_hero.teleport(Vector3(START.x, 0.0, MACHINES.end.y + 1.0))
+		_hero.set_aim_override(aim)
+		await physics_frames(2)
+		check(_hero.dash_toward(Vector3.FORWARD), "control: a dash into the machines")
+		while _hero.is_dashing() and _hero.global_position.z > MACHINES.position.y + 0.6:
+			await physics_frames(1)
+		var told := "%s, aim %s" % [chamber, aim.snappedf(0.1)]
+		check(_hero.is_dashing() and _rig.drum.fire(), "control: F inside them (%s)" % told)
+		var deepest := INF
+		for tick in ceili(FLIGHT_SEC * Engine.physics_ticks_per_second):
+			await physics_frames(1)
+			deepest = minf(deepest, _hero.global_position.z)
+		check(deepest > WALL_Z + Hero.BODY_RADIUS - TOUCH, "%s: never into the wall, z %.2f" % [told, deepest])
+		var at := _hero.global_position
+		check(at.z > MACHINES.end.y and not _hero.body_blocked_at(at), "§8г.9 %s: he ends on the free floor: %s" % [told, at.snappedf(0.01)])
+		check(_hero.passing().is_empty(), "%s: the machines solid for him again" % told)
+		_hero.give_dash_charges(1)
 
 
 func test_a_door_or_a_teleport_in_a_flight_ends_it() -> bool:
