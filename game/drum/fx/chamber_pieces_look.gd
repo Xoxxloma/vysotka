@@ -8,6 +8,8 @@ const STEEL := Color(0.62, 0.64, 0.68)
 const STEEL_SHEEN := Color(0.56, 0.58, 0.63)
 const STEEL_SHEEN_ENERGY := 1.0
 static var _soft_texture: ImageTexture
+## The box of _boxes, a metre a side (once a process).
+static var _unit_box: BoxMesh
 
 
 ## A node that frees itself after `seconds` (the tree's own clock).
@@ -77,6 +79,24 @@ static func _fade(node: Node, material: StandardMaterial3D, seconds: float, dela
 	if delay > 0.0:
 		tween.tween_interval(delay)
 	tween.tween_property(material, ^"albedo_color:a", 0.0, maxf(seconds, 0.01))
+
+
+## Boxes a metre a side, one at each of `places` (a place's scale is its box's size), all of one node: a mesh and a node
+## for each cost a many-bolted shot a long frame.
+static func _boxes(places: Array[Transform3D], material: Material) -> MultiMeshInstance3D:
+	if _unit_box == null:
+		_unit_box = BoxMesh.new()
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.mesh = _unit_box
+	many.instance_count = places.size()
+	for index in places.size():
+		many.set_instance_transform(index, places[index])
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = many
+	node.material_override = material
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
 
 
 ## A flat ring (a torus pressed to the floor) of `radius`, `width` wide.

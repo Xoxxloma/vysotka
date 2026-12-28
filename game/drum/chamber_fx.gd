@@ -48,20 +48,22 @@ static func jagged(parent: Node, from: Vector3, to: Vector3, color: Color, secon
 	var a := Vector3(from.x, height, from.z)
 	var b := Vector3(to.x, height, to.z)
 	var material := _unshaded(Color(color.lightened(0.2), color.a))
+	var pieces: Array[Transform3D] = []
 	var points := _bolt_points(a, b, rng, BOLT_STRAY)
-	for index in range(1, points.size()):
-		_piece(holder, points[index - 1], points[index], material, width)
+	_line_pieces(pieces, points, width)
 	for branch in branches:
 		var from_at := points[rng.randi_range(1, maxi(points.size() - 2, 1))]
 		var along := b - a
 		var side := Vector3(-along.z, 0.0, along.x).normalized() * (1.0 if rng.randf() < 0.5 else -1.0)
 		var end := from_at + (along * BRANCH_SHARE * 0.5) + side * along.length() * BRANCH_SHARE * 0.5
-		var twigs := _bolt_points(from_at, end, rng, BOLT_STRAY * 0.6)
-		for index in range(1, twigs.size()):
-			_piece(holder, twigs[index - 1], twigs[index], material, width * 0.6)
+		_line_pieces(pieces, _bolt_points(from_at, end, rng, BOLT_STRAY * 0.6), width * 0.6)
+	var line := _boxes(pieces, material)
+	# One node is sorted by its middle: brought near by half its way it stays over what lies on the floor under its near
+	# end, a thin line over the wide glow along it.
+	line.sorting_offset = a.distance_to(b) * 0.5 - width
 	if group != &"":
-		for piece in holder.get_children():
-			piece.add_to_group(group)
+		line.add_to_group(group)
+	holder.add_child(line)
 	_fade(holder, material, seconds)
 	return holder
 
@@ -91,19 +93,16 @@ static func _bolt_points(a: Vector3, b: Vector3, rng: RandomNumberGenerator, str
 	return points
 
 
-static func _piece(holder: Node3D, a: Vector3, b: Vector3, material: StandardMaterial3D, width: float) -> void:
-	var length := a.distance_to(b)
-	if length < 0.01:
-		return
-	var box := BoxMesh.new()
-	box.size = Vector3(width, width, length)
-	var piece := MeshInstance3D.new()
-	piece.mesh = box
-	piece.material_override = material
-	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	holder.add_child(piece)
-	var up := Vector3.UP if absf((b - a).normalized().dot(Vector3.UP)) < 0.99 else Vector3.RIGHT
-	piece.global_transform = Transform3D(Basis.looking_at(b - a, up), (a + b) * 0.5)
+## The places of the bars, `width` wide, along the broken line of `points`, added to `pieces`.
+static func _line_pieces(pieces: Array[Transform3D], points: PackedVector3Array, width: float) -> void:
+	for index in range(1, points.size()):
+		var a := points[index - 1]
+		var b := points[index]
+		var length := a.distance_to(b)
+		if length < 0.01:
+			continue
+		var up := Vector3.UP if absf((b - a).normalized().dot(Vector3.UP)) < 0.99 else Vector3.RIGHT
+		pieces.append(Transform3D(Basis.looking_at(b - a, up).scaled_local(Vector3(width, width, length)), (a + b) * 0.5))
 
 
 ## «Помеха»: arcs of interference running out along the cone (`half` each side

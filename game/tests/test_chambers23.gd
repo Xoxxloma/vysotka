@@ -317,7 +317,8 @@ func test_each_chamber_s_own_look_in_its_colour() -> bool:
 	var bolts := _fx("FxBolt*")
 	check_eq(bolts.size(), 1, "§8яб.8 «Разрядник»: its lightning to the creep")
 	if not bolts.is_empty():
-		check(bolts[0].get_child_count() > ChamberFx.BOLT_PIECES, "broken in pieces, branching: %d" % bolts[0].get_child_count())
+		var line := bolts[0].get_child(0) as MultiMeshInstance3D
+		check(line != null and line.multimesh.instance_count > ChamberFx.BOLT_PIECES, "broken in pieces, branching")
 		var colours := _colours(bolts[0])
 		check(not colours.is_empty() and colours.all(_mono), "§8яд.5в white, no amber: %s" % [colours])
 		check(not bolts[0].is_in_group(ChamberFx.GLITCH_GROUP), "no glitch's")
@@ -377,6 +378,20 @@ func test_each_chamber_s_own_look_in_its_colour() -> bool:
 	if not splash.is_empty():
 		check(splash[0].get_node_or_null(^"Mist") is CPUParticles3D, "§8яд.5в and their mist")
 	check(is_instance_valid(creep), "control")
+	return true
+
+
+## Engineering §11: a crowd's shot draws a bolt a jump in one frame - each bolt and its glow one drawn node, all of one mesh.
+func test_a_shot_s_bolts_share_their_mesh() -> bool:
+	_stage([])
+	for turn in 5:
+		ChamberFx.discharge(_effects, Vector3.ZERO, Vector3.FORWARD.rotated(Vector3.UP, turn) * 4.0, 0.25, 1.0)
+	var lines := _effects.find_children("*", "MultiMeshInstance3D", true, false)
+	check_eq(lines.size(), 10, "five bolts and a glow each: a node for each")
+	var meshes := {}
+	for line: MultiMeshInstance3D in lines:
+		meshes[line.multimesh.mesh] = true
+	check(meshes.size() == 1, "one mesh for all of them")
 	return true
 
 
