@@ -220,20 +220,66 @@ func test_the_strong_strike_earths_a_boss_alone() -> bool:
 
 # --- «Наследство» -----------------------------------------------------------------------
 
-func test_a_weakened_one_s_death_strikes_the_nearest() -> bool:
+func test_a_weakened_one_s_death_strikes_the_two_nearest() -> bool:
 	for level in LEVELS:
+		var damage := Rig.at_level(level, 15.0, 20.0, 25.0)
 		await _stage(&"chain_heir", level)
 		var dead := _rig.dummy(Vector3(0.0, 0.0, -3.0))
-		var heir := _rig.dummy(Vector3(3.0, 0.0, -3.0))
-		var other := _rig.dummy(Vector3(-4.0, 0.0, -3.0))
+		var third := _rig.dummy(Vector3(-4.5, 0.0, -3.0))
+		var second := _rig.dummy(Vector3(-4.0, 0.0, -3.0))
+		var first := _rig.dummy(Vector3(3.0, 0.0, -3.0))
 		await physics_frames(2)
 		dead.slow(5.0, 0.5)
 		_kill(dead)
-		check_near(Rig.lost(heir), Rig.at_level(level, 15.0, 20.0, 25.0), "level %d: the nearest" % level)
-		check(heir.is_stunned(), "level %d: stunned" % level)
-		check_near(Rig.lost(other), 0.0, "level %d: he alone" % level)
+		for heir: Dummy in [first, second]:
+			check_near(Rig.lost(heir), damage, "level %d: each of the two the whole of it" % level)
+			check(heir.is_stunned(), "level %d: and stunned" % level)
+		check_near(Rig.lost(third), 0.0, "level %d: the third nothing" % level)
+		check(not third.is_stunned(), "level %d: nor a stun" % level)
 		await _rig.wait(1.1)
-		check(not heir.is_stunned(), "level %d: 1 s" % level)
+		check(not first.is_stunned() and not second.is_stunned(), "level %d: 1 s" % level)
+	return true
+
+
+## One there is takes one blow, whoever stands past 6 m.
+func test_the_only_one_near_is_struck_once() -> bool:
+	await _stage(&"chain_heir")
+	var dead := _rig.dummy(Vector3(0.0, 0.0, -3.0))
+	var near := _rig.dummy(Vector3(5.8, 0.0, -3.0))
+	var far := _rig.dummy(Vector3(-6.2, 0.0, -3.0))
+	await physics_frames(2)
+	dead.slow(5.0, 0.5)
+	_kill(dead)
+	check_eq(_rig.blows(near, &"chain_heir").size(), 1, "5.8 m off: one blow")
+	check_near(Rig.lost(near), 15.0, "of the usual damage")
+	check_near(Rig.lost(far), 0.0, "6.2 m off: nothing")
+	check(not far.is_stunned(), "nor a stun")
+	return true
+
+
+## A room full of weakened ones, all about to die: one death takes two of them, no wave of stuns over the room, one sound.
+func test_a_crowd_loses_two_a_death() -> bool:
+	for hp: float in [Rig.TOUGH, 10.0]:
+		await _stage(&"chain_heir")
+		var middle := Vector3(0.0, 0.0, -10.0)
+		var dead := _rig.dummy(middle)
+		var crowd: Array[Dummy] = []
+		for index in 14:
+			crowd.append(_rig.dummy(middle + Vector3(1.5 + 0.9 * index, 0.0, 0.0).rotated(Vector3.UP, 2.4 * index), hp))
+		await physics_frames(2)
+		dead.slow(5.0, 0.5)
+		for body in crowd:
+			body.slow(5.0, 0.5)
+		var sounds: Array[StringName] = []
+		var heard := func(event: StringName, _at: Vector3) -> void: sounds.append(event)
+		Events.sfx.connect(heard)
+		_kill(dead)
+		Events.sfx.disconnect(heard)
+		for index in crowd.size():
+			var body := crowd[index]
+			check_eq(_rig.blows(body, &"chain_heir").size(), 1 if index < 2 else 0, "hp %d: body %d" % [hp, index])
+			check_eq(body.is_stunned() and not body.health.is_dead(), index < 2 and hp > 15.0, "hp %d: body %d stunned" % [hp, index])
+		check_eq(sounds.count(&"shock_hit"), 1, "hp %d: one sound for both" % hp)
 	return true
 
 
@@ -252,31 +298,55 @@ func test_a_whole_one_and_one_far_off_leave_nothing() -> bool:
 	return true
 
 
-## Its own blow calls it on no further; two dead at once - one heir's blow; a boss takes it too.
-func test_the_heir_s_limits() -> bool:
+## Its own blow calls it on no further; a boss takes the damage too.
+func test_the_dead_of_the_charge_leave_none() -> bool:
 	await _stage(&"chain_heir")
 	var first := _rig.dummy(Vector3(0.0, 0.0, -3.0))
 	var second := _rig.dummy(Vector3(1.0, 0.0, -3.0), 10.0)
-	var third := _boss(Vector3(2.0, 0.0, -3.0))
+	var boss := _boss(Vector3(2.0, 0.0, -3.0))
+	var fourth := _rig.dummy(Vector3(3.0, 0.0, -3.0))
 	await physics_frames(2)
 	first.slow(5.0, 0.5)
 	second.slow(5.0, 0.5)
 	_kill(first)
-	check(not is_instance_valid(second) or second.health.is_dead(), "control: the heir died of it")
-	check_near(Rig.lost(third), 0.0, "his death leaves nothing")
+	check(second.health.is_dead(), "control: the nearest died of it")
+	check_near(Rig.lost(boss), 15.0, "the second, a boss: his own blow alone")
 	await _rig.wait(0.6)
-	var fourth := _rig.dummy(Vector3(0.5, 0.0, -3.0))
-	var fifth := _rig.dummy(Vector3(0.0, 0.0, -2.0))
+	check_near(Rig.lost(fourth), 0.0, "the nearest's death leaves nothing")
+	return true
+
+
+func test_two_deaths_at_once_are_one_charge() -> bool:
+	await _stage(&"chain_heir")
+	var heir := _rig.dummy(Vector3(0.0, 0.0, -5.0))
+	var dying: Array[Dummy] = []
+	for index in 3:
+		dying.append(_rig.dummy(Vector3(1.0 + index, 0.0, -3.0)))
 	await physics_frames(2)
-	fourth.slow(5.0, 0.5)
-	fifth.slow(5.0, 0.5)
-	_kill(fourth)
-	_kill(fifth)
-	check_near(Rig.lost(third), 0.0, "the nearer one took the first blow, no second in half a second")
+	for body in dying:
+		body.slow(5.0, 0.5)
+	_kill(dying[0])
+	var after := Rig.lost(heir)
+	_kill(dying[1])
+	check_near(Rig.lost(heir), after, "the second death within half a second: nothing")
 	await _rig.wait(0.6)
-	var sixth := _rig.dummy(Vector3(0.0, 0.0, -3.0))
-	await physics_frames(2)
-	sixth.slow(5.0, 0.5)
-	_kill(sixth)
-	check_near(Rig.lost(third), 15.0, "a boss takes the damage")
+	_kill(dying[2])
+	check_near(Rig.lost(heir), after + 15.0, "half a second later: again")
+	return true
+
+
+## Rules §8яяг.18: the passives stun one body no oftener than every 4 s; the damage has no such limit.
+func test_the_heirs_keep_the_common_limit_of_stuns() -> bool:
+	await _stage(&"chain_heir")
+	var heirs: Array[Dummy] = [_rig.dummy(Vector3(1.0, 0.0, -5.0)), _rig.dummy(Vector3(-1.0, 0.0, -5.0))]
+	var stunned: Array[bool] = [true, false, true]
+	for turn in stunned.size():
+		var dead := _rig.dummy(Vector3(0.0, 0.0, -3.0))
+		await physics_frames(2)
+		dead.slow(5.0, 0.5)
+		_kill(dead)
+		for heir in heirs:
+			check_near(Rig.lost(heir), 15.0 * (turn + 1), "death %d: the damage" % (turn + 1))
+			check_eq(heir.is_stunned(), stunned[turn], "death %d: stunned" % (turn + 1))
+		await _rig.wait(1.5 if turn == 0 else 2.7)
 	return true

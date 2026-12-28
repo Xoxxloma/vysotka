@@ -526,7 +526,7 @@ MOD_CHAIN_GROUND_TEXT,Враг врезался в стену или в друг
 MOD_CHAIN_GROUND_NUM,{damage} урона ему и всем в {radius} м.,
 MOD_CHAIN_HEIR_TITLE,Наследство,
 MOD_CHAIN_HEIR_LETTERS,НАС,
-MOD_CHAIN_HEIR_TEXT,"Убей ослабленного врага, и его заряд ударит ближайшего.",
+MOD_CHAIN_HEIR_TEXT,"Убей ослабленного врага, и его заряд ударит двоих ближайших.",
 MOD_CHAIN_HEIR_NUM,"{damage} урона и оглушение на {stun} с, до {reach} м.",
 MOD_ARSON_WIDE_TITLE,Разлив,
 MOD_ARSON_WIDE_LETTERS,РАЗ,
