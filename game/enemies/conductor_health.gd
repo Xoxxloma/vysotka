@@ -6,7 +6,7 @@ extends RefCounted
 
 const TUNING: Dictionary[StringName, float] = {
 	## A stage's health, his own share of it (the groups' the rest, evenly), how many stages.
-	&"conductor/hp": 2000.0,
+	&"conductor/hp": 4000.0,
 	&"conductor/own_share": 0.25,
 	&"conductor/stages": 2.0,
 	## In his window he loses no more than this share of what he has: then he is up.

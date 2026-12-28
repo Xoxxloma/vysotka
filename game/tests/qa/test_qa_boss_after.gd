@@ -7,9 +7,9 @@ const ALARM := preload("res://run/alarm.gd")
 const MEMORY := preload("res://run/bosses/boss_memory.gd")
 const RUN_SEED := 1150
 ## Rules §8яю.2 (docs/tasks/113_alarm.md, «Боссы растут все»): the boss's health at the alarm 0 (won before), 1, 2; the
-## Conductor's and his orchestra's two stages of 2000 (docs/tasks/122_orchestra_fight.md); the Kadrovik's 6250 before the
+## Conductor's and his orchestra's two stages of 4000 (docs/tasks/122_orchestra_fight.md); the Kadrovik's 6250 before the
 ## tier's share (docs/tasks/123_kadrovik_desks.md).
-const HP: Dictionary[int, Array] = {1: [2295.0, 2700.0, 3240.0], 2: [3960.0, 4320.0, 4680.0], 3: [7500.0, 8125.0, 8750.0], 4: [5200.0, 5600.0, 6000.0]}
+const HP: Dictionary[int, Array] = {1: [2295.0, 2700.0, 3240.0], 2: [3960.0, 4320.0, 4680.0], 3: [7500.0, 8125.0, 8750.0], 4: [10400.0, 11200.0, 12000.0]}
 const FIRST_TRIO := 1890.0
 const BOSSES: Dictionary[int, StringName] = {1: TierDef.TRIO, 2: TierDef.BRIGADE, 3: TierDef.KADROVIK, 4: TierDef.CONDUCTOR}
 const WORDS_SEC := 14.0
