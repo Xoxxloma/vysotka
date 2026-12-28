@@ -39,6 +39,53 @@ func test_death_is_emitted_exactly_once() -> bool:
 	return true
 
 
+## A listener of `damaged` strikes the same body again (a passive on the fists' blow): one death, of the blow that took
+## the last of hp, and none of a body raised again before its time.
+func test_a_blow_inside_a_blow_kills_once() -> bool:
+	var first := HitInfo.make(6.0, HitInfo.KIND_MELEE)
+	var more := HitInfo.make(6.0, HitInfo.KIND_DRUM)
+	for row: Array in [[6.0, first, "the first blow took the last"], [9.0, more, "the one inside it did"]]:
+		var most: float = row[0]
+		var health := _make_health(most)
+		var killers: Array[HitInfo] = []
+		health.died.connect(func(hit: HitInfo) -> void: killers.append(hit))
+		health.damaged.connect(func(hit: HitInfo) -> void:
+			if hit == first:
+				health.apply_hit(more))
+		health.apply_hit(first)
+		check_eq(killers, [row[1]] as Array[HitInfo], "%s: one death, its own" % row[2])
+		health.reset()
+		health.apply_hit(first)
+		check_eq(killers.size(), 2, "%s: raised, it dies again, once" % row[2])
+	return true
+
+
+## The owner's extra life (before_death) inside such a pair of blows: one life spent, no death; the next pair kills.
+func test_a_blow_inside_a_blow_spends_one_life() -> bool:
+	var health := _make_health(9.0)
+	var tally: Dictionary[String, int] = {"lives": 1, "asked": 0, "deaths": 0}
+	health.before_death = func(_hit: HitInfo) -> bool:
+		tally["asked"] += 1
+		if tally["lives"] <= 0:
+			return false
+		tally["lives"] -= 1
+		health.restore_to(1.0)
+		return true
+	health.died.connect(func(_hit: HitInfo) -> void: tally["deaths"] += 1)
+	health.damaged.connect(func(hit: HitInfo) -> void:
+		if hit.kind == HitInfo.KIND_MELEE:
+			health.apply_hit(HitInfo.make(6.0, HitInfo.KIND_DRUM)))
+	health.apply_hit(HitInfo.make(6.0, HitInfo.KIND_MELEE))
+	check(not health.is_dead(), "the extra life: he lives on")
+	check_eq(tally["deaths"], 0, "no death told")
+	check_near(health.hp, 9.0, "with what it gave him back, untouched by the blow it saved him from")
+	health.apply_hit(HitInfo.make(6.0, HitInfo.KIND_MELEE))
+	check(health.is_dead(), "none left: dead")
+	check_eq(tally["asked"], 2, "his owner asked once a death")
+	check_eq(tally["deaths"], 1, "one death")
+	return true
+
+
 func test_invulnerable_ignores_hits() -> bool:
 	var health := _make_health(5.0)
 	health.invulnerable = true

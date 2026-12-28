@@ -50,6 +50,8 @@ var before_death: Callable = Callable()
 
 var _hp: float = 0.0
 var _dead: bool = false
+## A blow has taken the last of hp and its word is still going out (apply_hit).
+var _falling: bool = false
 ## The rules from outside on a hit and on a death (a mark, a room's law), each its own
 ## system's: added and taken off by it, never another's (add_hit_interceptor).
 var _hit_interceptors: Array[Callable] = []
@@ -102,7 +104,9 @@ func reset() -> void:
 	refill_armor()
 
 
-## Returns true when the hit dealt damage. Emits `died` exactly once.
+## Returns true when the hit dealt damage. Emits `died` exactly once, however many blows a listener of this one's
+## word (`damaged`, Events.enemy_hit) lands inside it: the death is of the blow that took the last of hp, and one more
+## on him while that word goes out does nothing.
 ##
 ## The interceptors from outside are asked first, then `pre_hit` (neither for a hit
 ## with `true_damage`): each may change `hit.amount` or return false, and then the
@@ -112,7 +116,7 @@ func reset() -> void:
 ## into the armour still lands - `damaged`, true. A `non_lethal` hit leaves at
 ## least NON_LETHAL_FLOOR hp; at that floor already, with no armour, it does nothing.
 func apply_hit(hit: HitInfo) -> bool:
-	if _dead or hit.amount <= 0.0:
+	if _dead or (_falling and _hp <= 0.0) or hit.amount <= 0.0:
 		return false
 	if invulnerable:
 		dodged.emit(hit)
@@ -133,11 +137,12 @@ func apply_hit(hit: HitInfo) -> bool:
 		armor -= hit.armor_taken
 		armor_changed.emit(armor, max_armor)
 	_hp = maxf(left, 0.0)
+	_falling = _hp <= 0.0
 	changed.emit(_hp, max_hp)
 	damaged.emit(hit)
-	if _hp <= 0.0 and _spared(hit):
-		return true
-	if _hp <= 0.0:
+	var ends := not _dead and _hp <= 0.0 and not _spared(hit)
+	_falling = false
+	if ends:
 		_dead = true
 		died.emit(hit)
 	return true
