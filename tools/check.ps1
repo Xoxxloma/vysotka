@@ -45,7 +45,7 @@ param(
     [int]$ChunkFiles = 40,
     [int]$ChunkSeconds = 300,
     [double]$MinFreeGB = 4,
-    # The machine's Godot processes at most (all runs of all sessions; the exported game is not counted): 14 cores,
+    # The machine's Godot runs at most (all runs of all sessions; the exported game is not counted): 14 cores,
     # 20 threads; past about 12 at once the CPU stays at 100 % and every run slows (the lead, 23.12, task 112).
     [int]$MaxMachineGodot = 14,
     # The critical path's run (the lead names it): its chunks may go 6 over the machine's cap. While the lead keeps
@@ -331,8 +331,11 @@ function Invoke-Step {
     Complete-Step -Step $step -TimeoutSec $TimeoutSec -ScanLog $ScanLog -MustMatch $MustMatch
 }
 
+# The console build starts the windowed one: a run is two processes, counted by the windowed one (as machine_free of
+# tools\soak_chambers.py does).
 function Get-MachineGodot {
-    return @(Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -like 'Godot*' }).Count
+    return @(Get-Process -ErrorAction SilentlyContinue |
+        Where-Object { $_.ProcessName -like 'Godot*' -and $_.ProcessName -notlike '*console*' }).Count
 }
 
 function Get-FreeGB {
