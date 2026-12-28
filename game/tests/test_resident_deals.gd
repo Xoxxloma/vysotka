@@ -306,6 +306,10 @@ func test_storekeeper_offers_none_the_drum_holds() -> bool:
 func test_off_shift_reorder_free_and_the_fists_within_the_cap() -> bool:
 	await _deals(ResidentEvents.OFF_SHIFT, 2607)
 	check(not _director.is_rest_room(), "control: no rest room")
+	check(not _row(&"opt_1").get("on", false), "§8яяг.13 the run's chamber alone fires: nothing to reorder")
+	_drum().install(1, ModuleDb.own_passives(_drum().drum.module_at(0))[0])
+	check(not _row(&"opt_1").get("on", false), "a passive's place is all one too")
+	_drum().install(2, &"stun")
 	check(_director.services.events.choose_event(&"opt_1"), "reorder")
 	check(_director.services.purchases.reorder_open(), "§8ш.3 the chambers' reorder open, free")
 	var screen := (_scene.get(&"overlay") as RunOverlay).screen(REORDER_OFFER.KIND) as ChamberReorderScreen

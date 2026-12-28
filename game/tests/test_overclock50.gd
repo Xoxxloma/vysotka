@@ -286,3 +286,23 @@ func test_the_teacher_s_lessons() -> bool:
 	check(MetaStore.tasks_done().has(TeacherTasks.TEST_BOSS70), "§8яу.41 three rooms in a row at 60+: done")
 	director.free()
 	return true
+
+
+## Rules §8яяг.14: with one chamber a run the lesson «Поставь перепрошитый модуль» counts a chamber a card overclocked.
+func test_the_lesson_of_a_chamber_a_card_overclocked() -> bool:
+	_stage([])
+	MetaStore.set_steps(&"notebook", 2)
+	var director := RunDirector.new()
+	director.run = RunState.new()
+	var teacher := TEACHER_RUN.new()
+	add_node(teacher)
+	teacher.setup(director, _player, director.plan)
+	teacher.bind_drum(_controller)
+	teacher.begin_run()
+	Events.tier_room_started.emit(Contracts.room({"fight": true, "type": Tiers.FIGHT}))
+	check(not MetaStore.tasks_done().has(TeacherTasks.LESSON_PSY40), "control: a plain chamber")
+	check(Upgrades.PSYCH_CARDS.overload(_controller.drum) >= 0, "control: a card overclocks it")
+	Events.tier_room_started.emit(Contracts.room({"fight": true, "type": Tiers.FIGHT}))
+	check(MetaStore.tasks_done().has(TeacherTasks.LESSON_PSY40), "the lesson done")
+	director.free()
+	return true

@@ -147,6 +147,8 @@ func test_the_radio_s_wave_leaves_the_game_running() -> bool:
 ## The off-shift's reorder (§8ш.3): two chambers traded by the keys, Esc, the game running.
 func test_the_off_shift_s_reorder_leaves_the_game_running() -> bool:
 	check(await _to_the_event(30103, ResidentEvents.OFF_SHIFT), "control: the off-shift's event room")
+	# §8яяг.13: with the run's chamber alone there is nothing to reorder - a second that fires beside it.
+	drum.install(2, &"stun")
 	if director.resident() == null:
 		await finish()
 		return true

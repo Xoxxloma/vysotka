@@ -174,6 +174,13 @@ func _on_augment_taken(id: StringName, _offered: Array[StringName], _chamber: in
 		_done(TeacherTasks.LESSON_PSY40)
 
 
+## §8яяг.14: a run has one chamber and it comes in plain - a card overclocks it («Перепрошивка», the psych's first): the
+## lesson counts it at the next room's door.
+func _note_overclocked() -> void:
+	if is_instance_valid(_controller) and _controller.drum.module_ids().any(_controller.drum.is_overclocked):
+		_done(TeacherTasks.LESSON_PSY40)
+
+
 ## «Утилизатор»'s count (§8б.11): the room's danger or a pit took an enemy the
 ## hero sent there - the hazards' task, «Техника безопасности». Not a kamikaze's blast,
 ## not a push of someone else's.
@@ -200,6 +207,7 @@ func _on_room_started(info: RoomInfo) -> void:
 	_dezhurny_left = 0.0
 	_start_dezhurny()
 	_track_vent(info)
+	_note_overclocked()
 
 
 ## «Разминка» in a fighting room: the cut for what is left of its first seconds.

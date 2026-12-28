@@ -54,6 +54,11 @@ static func firing(drum: Drum) -> Array[int]:
 	return out
 
 
+## The order of `drum`'s chambers changes something: two of them fire at least (§8яяг.13: with one it is the same drum).
+static func order_matters(drum: Drum) -> bool:
+	return firing(drum).size() > 1
+
+
 ## The first firing chamber after `chamber` round the circle; `chamber` itself when
 ## it is the only one, -1 when none fires.
 static func next_firing(drum: Drum, chamber: int) -> int:

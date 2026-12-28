@@ -1,5 +1,5 @@
-## The off-shift fixer's deals (§8ш.3, §8ш.6): the drum's chambers reordered for free in his room; or health for the
-## fists stronger to the tier's end, within the fists' cap.
+## The off-shift fixer's deals (§8ш.3, §8ш.6): the drum's chambers reordered for free in his room, when two
+## of them fire at least (§8яяг.13); or health for the fists stronger to the tier's end, within the fists' cap.
 extends ResidentDeal
 
 const TUNING: Dictionary[StringName, float] = {
@@ -13,7 +13,7 @@ static func tuned(key: StringName) -> float:
 
 
 func rows() -> Array[Row]:
-	var reorder := row(&"opt_1", {}, port.drum != null and port.drum.is_enabled())
+	var reorder := row(&"opt_1", {}, port.drum != null and port.drum.is_enabled() and WHEEL.order_matters(port.drum.drum))
 	var gain := _gain()
 	return [reorder, row(&"opt_2", {"health": roundi(tuned(&"event/off_shift/hp")), "damage": roundi(gain * 100.0)}, gain > 0.0001)]
 

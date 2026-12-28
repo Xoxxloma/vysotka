@@ -20,6 +20,7 @@ signal hammer_settled(left: int, now: int)
 signal left_shelter
 
 const PurchasesPort := preload("res://run/director/purchases_port.gd")
+const WHEEL := preload("res://drum/drum_wheel.gd")
 const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
 const SWAP_OFFER := preload("res://run/director/swap_offer.gd")
 const REST_OFFER := preload("res://run/director/rest_offer.gd")
@@ -407,20 +408,14 @@ func on_upgrade_taken(id: StringName, offered: Array[StringName]) -> void:
 
 ## «Перестановка» (§8м.3): in a rest room (and the one before
 ## the boss), the room open, with the purchase acting - the drum's chambers may
-## trade places, as many times as the player likes.
+## trade places, as many times as the player likes. Not while one chamber alone fires (§8яяг.13): its place is all one.
 func reorder_open() -> bool:
 	if port.live.run == null or port.plan() == null or port.live.state != PurchasesPort.LIVE.State.CLEARED or port.drum() == null:
 		return false
 	# §8ш.3: the off-shift's, free in his room, the perk or not.
 	if not _reorder_free and (not port.is_rest_room() or MetaPerks.steps_acting(&"reorder") <= 0):
 		return false
-	if not port.drum().is_enabled():
-		return false
-	var movable := 0
-	for chamber in port.drum().drum.chamber_count():
-		if port.drum().drum.can_reorder(chamber):
-			movable += 1
-	return movable >= 2
+	return port.drum().is_enabled() and WHEEL.order_matters(port.drum().drum)
 
 
 ## «Перестановка»'s circle offered (§8м.3: the rest's E; §8ш.3: the off-shift's deal) while reorder_open(): its screen
