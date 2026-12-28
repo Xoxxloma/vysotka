@@ -11,7 +11,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"chain_rod/more_l3": 1.3,
 	&"chain_rod/sec": 6.0,
 }
-const LINES := 2
+const LINES := 4
+const RIM := 0.03
 
 ## The marked one, seconds left of it, what is seen over him.
 var _marked: Actor
@@ -58,6 +59,7 @@ func _on_strike(enemy: Actor, _hit: HitInfo) -> void:
 		_let_go()
 		_look = CRACKLE.new()
 		_look.lines = LINES
+		_look.rim = RIM
 		_look.radius = Shot.body_of(enemy) + CRACKLE.BODY_OUT
 		enemy.add_child(_look)
 	_marked = enemy

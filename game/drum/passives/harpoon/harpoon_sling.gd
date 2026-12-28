@@ -1,11 +1,12 @@
 ## «Гарпун» throws what it brought (rules §8яяг): F again within `harpoon_sling/sec` s sends each hooked one along the aim at
 ## `harpoon_sling/speed` m/s, `harpoon_sling/damage` to it and to everyone it knocks aside on its way. Off one no pull moves
 ## the hero himself flies, `harpoon_sling/off` m, a flight that counts as a dash, and it takes the same. The cable stays on
-## them while F may throw.
+## them, white sparks on the drum while F may throw.
 extends PassiveEffect
 
 const HARPOON := preload("res://drum/effects/harpoon.gd")
 const CABLE := preload("res://drum/harpoon_look.gd")
+const FISTS_LOOK := preload("res://drum/passives/fists_look.gd")
 const SWEEP := preload("res://drum/passives/harpoon/sweep.gd")
 const WAY := preload("res://drum/flight_way.gd")
 const TUNING: Dictionary[StringName, float] = {
@@ -37,14 +38,21 @@ var _thrown: Array[Thrown] = []
 ## The cables on those that wait, the seconds they still may.
 var _cables: Array[CABLE] = []
 var _open: float = 0.0
+var _look: FISTS_LOOK
 
 
 func _init() -> void:
 	tuning = TUNING
 
 
+func listen() -> void:
+	_look = FISTS_LOOK.drum(port.hero, port.stage)
+
+
 func stop() -> void:
 	_let_go()
+	if is_instance_valid(_look):
+		_look.queue_free()
 
 
 func room_started() -> void:
@@ -70,6 +78,7 @@ func _hold(enemy: Actor) -> void:
 	var cable := CABLE.fire(port.hero, enemy.global_position, port.room())
 	cable.attach(enemy)
 	_cables.append(cable)
+	_look.show_for(_open)
 
 
 func _let_go() -> void:
@@ -77,6 +86,7 @@ func _let_go() -> void:
 		if is_instance_valid(cable):
 			cable.release()
 	_cables.clear()
+	_look.thin(0)
 
 
 func _throw(shot: Shot, at: Vector3, enemy: Actor) -> void:

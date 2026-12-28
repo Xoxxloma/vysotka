@@ -17,6 +17,11 @@ const TONGUE_BURN := 1.0
 ## Its body a clear yellow - near white it read as teeth of ice; its edge the smoke's brown-grey.
 const TONGUE_FIRE := Color(1.0, 0.86, 0.45)
 const TONGUE_EDGE := Color(0.5, 0.42, 0.24)
+## Drawn before all else that is seen through (art bible: danger reads over everything): the enemies' red zones, their bars
+## (EnemyHealthBar.PRIORITY) and stars lie over the fire.
+const OIL_PRIORITY := -6
+const FLAME_PRIORITY := -5
+const TONGUE_PRIORITY := -4
 ## A mire's rim (rules §8яяг): thick tar round the flame, never over it - a flat ring from this share of the radius to
 ## this one, this much of its thickness high.
 const MIRE_IN := 0.88
@@ -46,9 +51,11 @@ class Pool:
 		look.oil.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		look.oil.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		look.oil.albedo_color = Color(ChamberFx.OIL, OIL_ALPHA)
+		look.oil.render_priority = OIL_PRIORITY
 		_piece(zone, "Floor", disc, look.oil)
 		var flame_disc := ChamberFx.flame_disc(radius)
 		look.flame = flame_disc.material_override as ShaderMaterial
+		look.flame.render_priority = FLAME_PRIORITY
 		zone.add_child(flame_disc)
 		look.stand_tongues(zone, radius)
 		if mire:
@@ -59,7 +66,7 @@ class Pool:
 	func stand_tongues(zone: Node3D, radius: float) -> void:
 		tongues = ShaderMaterial.new()
 		tongues.shader = TONGUE
-		tongues.render_priority = 1
+		tongues.render_priority = TONGUE_PRIORITY
 		tongues.set_shader_parameter(&"core_color", ChamberFx.FLAME_CORE)
 		tongues.set_shader_parameter(&"fire_color", TONGUE_FIRE)
 		tongues.set_shader_parameter(&"edge_color", TONGUE_EDGE)
@@ -93,6 +100,7 @@ class Pool:
 		tar.albedo_color = ChamberFx.OIL
 		tar.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		tar.roughness = 0.15
+		tar.render_priority = OIL_PRIORITY
 		_piece(zone, "Tar", ring, tar).scale.y = MIRE_FLAT
 
 	static func _piece(zone: Node3D, piece_name: String, mesh: Mesh, material: Material) -> MeshInstance3D:

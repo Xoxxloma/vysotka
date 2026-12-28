@@ -1,9 +1,9 @@
 ## The player's own dash carries the current on (rules §8яяг): the first one closer than `chain_touch/near` m to an enemy
 ## after a shot of «Разрядник» lets a bolt off through him, `chain_touch/jumps` bodies with him, `chain_touch/share` of its
-## damage, no stun. One charge: a dash by nobody leaves it.
+## damage, no stun. One charge: a dash by nobody leaves it. White sparks at his feet while it waits.
 extends PassiveEffect
 
-const CHARGE_LOOK := preload("res://drum/passives/charge_look.gd")
+const LOOK := preload("res://drum/passives/feet_look.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"chain_touch/jumps": 2.0,
 	&"chain_touch/jumps_l2": 3.0,
@@ -14,6 +14,7 @@ const TUNING: Dictionary[StringName, float] = {
 
 ## The player's own dash under way.
 var _dashing: bool = false
+var _look: LOOK
 
 
 func _init() -> void:
@@ -23,15 +24,22 @@ func _init() -> void:
 func listen() -> void:
 	hear(BuildWords.DASH, _on_dash)
 	follow(port.facts.dash_over, _on_dash_over)
+	_look = LOOK.under(port.hero)
+
+
+func stop() -> void:
+	if is_instance_valid(_look):
+		_look.queue_free()
 
 
 func room_started() -> void:
 	_dashing = false
+	_look.charged(false)
 
 
 func shot_ended(_shot: Shot, _at: Vector3) -> void:
 	charge()
-	CHARGE_LOOK.flash(port.hero)
+	_look.charged(true)
 
 
 func advance(_delta: float) -> void:
@@ -53,6 +61,7 @@ func _touch() -> void:
 	if not port.targets().any(func(enemy: Actor) -> bool: return Shot.flat(enemy.global_position).distance_to(from) <= near):
 		return
 	spend()
+	_look.charged(false)
 	Events.sfx.emit(ModuleDb.get_def(chamber).sound, Vector3.INF)
 	let_off(tune(&"chain_touch/share"), {
 		&"module/chain/targets": tune(&"chain_touch/jumps"), &"module/chain/first_range": near, &"module/chain/stun": 0.0,

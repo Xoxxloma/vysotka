@@ -1,19 +1,20 @@
 ## «Стриж» unhurt flies harder (rules §8яяг): every landing with no blow taken since the last one makes the next flights
 ## `lunge_clean/each` (a share) harder, `lunge_clean/most` such at the most. A blow that went through begins it anew, one
-## stopped does not. A white spark at his feet for each.
+## stopped does not. White sparks on his drum, more for each.
 extends PassiveEffect
 
-const LOOK := preload("res://drum/passives/feet_look.gd")
+const FISTS_LOOK := preload("res://drum/passives/fists_look.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"lunge_clean/each": 0.3,
 	&"lunge_clean/each_l2": 0.36,
 	&"lunge_clean/each_l3": 0.42,
 	&"lunge_clean/most": 3.0,
 }
-const SPARKS_RADIUS := 0.45
+## Sparks for each clean landing.
+const LINES := 2
 
 var _clean: int = 0
-var _look: LOOK
+var _look: FISTS_LOOK
 
 
 func _init() -> void:
@@ -22,7 +23,7 @@ func _init() -> void:
 
 func listen() -> void:
 	hear(BuildWords.HURT, _on_hurt)
-	_look = LOOK.under(port.hero, SPARKS_RADIUS)
+	_look = FISTS_LOOK.drum(port.hero, port.stage)
 
 
 func stop() -> void:
@@ -45,4 +46,6 @@ func _on_hurt(_hit: HitInfo, blocked: bool) -> void:
 
 func _count(clean: int) -> void:
 	_clean = clean
-	_look.show_lines(clean)
+	_look.thin(clean * LINES)
+	if clean > 0:
+		_look.show_for(INF)

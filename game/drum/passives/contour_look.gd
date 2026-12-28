@@ -1,5 +1,5 @@
 ## A line round the hero's shape in the frame, no ink inside (his own silhouette line's shaders, HeroLook), for the
-## looks of «Стриж»'s passives. No class_name: preload("res://drum/passives/lunge/contour_look.gd").
+## looks of the chambers' passives. No class_name: preload("res://drum/passives/contour_look.gd").
 extends RefCounted
 
 

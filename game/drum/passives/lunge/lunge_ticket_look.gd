@@ -4,7 +4,7 @@
 extends Node3D
 
 const SELF := preload("res://drum/passives/lunge/lunge_ticket_look.gd")
-const CONTOUR := preload("res://drum/passives/lunge/contour_look.gd")
+const CONTOUR := preload("res://drum/passives/contour_look.gd")
 const WIDTH_PX := 4.0
 ## The frame of his run it stands in, a share of the clip.
 const POSE_AT := 0.3

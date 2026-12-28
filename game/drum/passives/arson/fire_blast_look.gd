@@ -17,6 +17,8 @@ const SHAKE := 0.2
 const HOT := ChamberFx.FLAME_CORE
 const BODY := Color(ChamberFx.HEAT, 0.95)
 
+static var _material: StandardMaterial3D
+
 
 static func blast(parent: Node, at: Vector3, radius: float) -> void:
 	if not is_instance_valid(parent) or not parent.is_inside_tree():
@@ -59,7 +61,7 @@ static func _tongues(parent: Node, at: Vector3, radius: float) -> void:
 	shrink.add_point(Vector2(1.0, 0.1))
 	flames.scale_amount_curve = shrink
 	flames.mesh = ChamberFx.soft_puff(0.9)
-	flames.material_override = ChamberFx.soft_smoke()
+	flames.material_override = _flame_material()
 	var ramp := Gradient.new()
 	ramp.set_color(0, HOT)
 	ramp.set_color(1, Color(ChamberFx.OIL, 0.0))
@@ -74,3 +76,11 @@ static func _tongues(parent: Node, at: Vector3, radius: float) -> void:
 	holder.scale.y = GULP_UP
 	var sink := func(burn: float) -> void: gulp.tongues.set_shader_parameter(&"burn", burn)
 	holder.create_tween().tween_method(sink, GULP_BURN, 0.0, TONGUE_SEC)
+
+
+## The soft smoke's kind, one for all, under the enemies' red marks as the pool is.
+static func _flame_material() -> StandardMaterial3D:
+	if _material == null:
+		_material = ChamberFx.soft_smoke().duplicate() as StandardMaterial3D
+		_material.render_priority = POOL_LOOK.TONGUE_PRIORITY
+	return _material

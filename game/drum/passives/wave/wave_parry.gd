@@ -1,17 +1,17 @@
 ## «Импульс» catches a blow half made (rules §8яяг): one in the windup of his as the wave comes takes it `wave_parry/more`
-## (a share) harder and his blow is off - stunned for `wave_parry/stun` s; a boss only takes the harder one. A white flash
+## (a share) harder and his blow is off - stunned for `wave_parry/stun` s; a boss only takes the harder one. A white cross
 ## on each.
 extends PassiveEffect
 
+const CROSS_LOOK := preload("res://drum/passives/cross_look.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"wave_parry/more": 1.2,
 	&"wave_parry/more_l2": 1.5,
 	&"wave_parry/more_l3": 1.8,
 	&"wave_parry/stun": 0.5,
 }
-const FLASH_ENERGY := 4.0
-const FLASH_SEC := 0.18
-const FLASH_REACH := 3.0
+## A shade greater than the wave's own flash on the body.
+const CROSS := 1.3
 
 
 func _init() -> void:
@@ -24,4 +24,4 @@ func shot_meets(shot: Shot, enemy: Actor) -> void:
 	shot.might.raise(tune(&"wave_parry/more"), enemy)
 	if not enemy.has_trait(Traits.BOSS_BODY):
 		port.stun(enemy, tune(&"wave_parry/stun"))
-	ChamberFx.flash(port.stage, enemy.global_position, ChamberFx.FLASH_WHITE, FLASH_ENERGY, FLASH_SEC, FLASH_REACH)
+	CROSS_LOOK.on(port.room(), enemy.global_position, shot.aim(), CROSS)

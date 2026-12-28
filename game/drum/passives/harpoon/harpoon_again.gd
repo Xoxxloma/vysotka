@@ -1,10 +1,10 @@
 ## «Гарпун» bites the same body harder each time (rules §8яяг): `harpoon_again/share` more for each hook it had before,
 ## MOST of them at most; one weakened before the shot counts as hooked once already. A body's count is kept for
-## `harpoon_again/keep` s after its last hook.
+## `harpoon_again/keep` s after its last hook. A white cross on it, greater with each hook.
 extends PassiveEffect
 
 const HARPOON := preload("res://drum/effects/harpoon.gd")
-const REACH_FX := preload("res://drum/reach_fx.gd")
+const CROSS_LOOK := preload("res://drum/passives/cross_look.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"harpoon_again/share": 0.25,
 	&"harpoon_again/share_l2": 0.3,
@@ -12,10 +12,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"harpoon_again/keep": 10.0,
 }
 const MOST := 3
-const SPARKS := 10
-const SPARK_SPEED := 4.0
-const FLARE := 0.8
-const LOOK_SEC := 0.45
+const CROSS := 0.5
+const CROSS_MORE := 0.3
 
 ## By a body's instance id: its hooks so far, the seconds they are kept.
 var _hooks: Dictionary[int, int] = {}
@@ -73,9 +71,4 @@ func _harder(shot: Shot, enemy: Actor, hooks: int) -> void:
 	if hooks <= 0:
 		return
 	shot.might.raise(tune(&"harpoon_again/share") * hooks, enemy)
-	var holder := Node3D.new()
-	port.room().add_child(holder)
-	var at := enemy.global_position + Vector3.UP
-	REACH_FX.flare(holder, at, FLARE * (1.0 + 0.5 * hooks), Color.WHITE, LOOK_SEC * 0.5)
-	REACH_FX.burst(holder, at, SPARKS * hooks, SPARK_SPEED, LOOK_SEC)
-	holder.create_tween().tween_callback(holder.queue_free).set_delay(LOOK_SEC + 0.1)
+	CROSS_LOOK.on(port.room(), enemy.global_position, shot.aim(), CROSS + CROSS_MORE * hooks)

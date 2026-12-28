@@ -11,8 +11,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"lunge_after/share_l2": 0.65,
 	&"lunge_after/share_l3": 0.8,
 }
-const SPARKS := 4
-const SPARKS_RADIUS := 0.75
 
 ## The flight that left the charge: the lane is cut with its scales.
 var _shot: Shot
@@ -28,7 +26,7 @@ func _init() -> void:
 func listen() -> void:
 	hear(BuildWords.DASH, _on_dash)
 	follow(port.facts.dash_over, _on_dash_over)
-	_look = LOOK.under(port.hero, SPARKS_RADIUS)
+	_look = LOOK.under(port.hero)
 
 
 func stop() -> void:
@@ -39,13 +37,13 @@ func stop() -> void:
 
 func room_started() -> void:
 	_drop()
-	_look.show_lines(0)
+	_look.charged(false)
 
 
 func shot_ended(shot: Shot, _at: Vector3) -> void:
 	_shot = shot
 	charge()
-	_look.show_lines(SPARKS)
+	_look.charged(true)
 
 
 func advance(_delta: float) -> void:
@@ -56,7 +54,7 @@ func advance(_delta: float) -> void:
 func _on_dash(flight: bool) -> void:
 	if flight or not spend():
 		return
-	_look.show_lines(0)
+	_look.charged(false)
 	_lane = LANE.new(_shot, _shot.from(), _shot.aim(), LUNGE.width(_shot))
 
 

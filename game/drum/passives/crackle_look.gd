@@ -14,11 +14,15 @@ const BODY_LINES := 4
 const BODY_OUT := 0.12
 const BODY_TOP := 1.75
 const BODY_WIDTH := 0.05
+## The dark rim under a line: white alone is lost on a light floor.
+const RIM := Color(0.02, 0.02, 0.03, 0.8)
 
 var lines: int = BODY_LINES
 var radius: float = 0.5
 var top: float = BODY_TOP
 var width: float = BODY_WIDTH
+## The rim's width past the line, metres on each side; 0 - none.
+var rim: float = 0.0
 var color: Color = ChamberFx.SPARK
 ## The enemy it runs over while he is stunned, this many seconds at most; null - its owner's own thing.
 var _body: Enemy
@@ -82,18 +86,28 @@ func _draw() -> void:
 	if camera == null:
 		return
 	var view := global_basis.inverse() * camera.global_basis.z
-	_lines_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var run: Array[PackedVector3Array] = []
 	for line in lines:
-		var angle := randf() * TAU
-		var height := randf_range(0.1, 0.8) * top
-		var last := _spot(angle, height)
-		for piece in PIECES:
-			angle += randf_range(0.15, 0.6)
-			height = clampf(height + randf_range(-0.2, 0.2) * top, 0.0, top)
-			var next := _spot(angle, height)
-			_ribbon(last, next, view)
-			last = next
+		run.append(_line(line))
+	_lines_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	if rim > 0.0:
+		for points in run:
+			_ribbon(points, view, width + rim * 2.0, RIM)
+	for points in run:
+		_ribbon(points, view, width, color)
 	_lines_mesh.surface_end()
+
+
+## A line's points; each line begins in its own part of the circle, so that so many of them are seen apart.
+func _line(index: int) -> PackedVector3Array:
+	var angle := (index + randf()) / lines * TAU
+	var height := randf_range(0.1, 0.8) * top
+	var points := PackedVector3Array([_spot(angle, height)])
+	for piece in PIECES:
+		angle += randf_range(0.15, 0.6)
+		height = clampf(height + randf_range(-0.2, 0.2) * top, 0.0, top)
+		points.append(_spot(angle, height))
+	return points
 
 
 ## A point near the thing's side at `angle`, `height` up.
@@ -102,8 +116,11 @@ func _spot(angle: float, height: float) -> Vector3:
 	return Vector3(cos(angle) * out, height, sin(angle) * out)
 
 
-func _ribbon(from: Vector3, to: Vector3, view: Vector3) -> void:
-	var side := (to - from).cross(view).normalized() * width * 0.5
-	for corner: Vector3 in [from + side, from - side, to - side, from + side, to - side, to + side]:
-		_lines_mesh.surface_set_color(color)
-		_lines_mesh.surface_add_vertex(corner)
+func _ribbon(points: PackedVector3Array, view: Vector3, wide: float, tint: Color) -> void:
+	for index in points.size() - 1:
+		var from := points[index]
+		var to := points[index + 1]
+		var side := (to - from).cross(view).normalized() * wide * 0.5
+		for corner: Vector3 in [from + side, from - side, to - side, from + side, to - side, to + side]:
+			_lines_mesh.surface_set_color(tint)
+			_lines_mesh.surface_add_vertex(corner)
