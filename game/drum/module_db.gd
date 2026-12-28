@@ -92,7 +92,7 @@ const ROWS: Array[Dictionary] = [
 		"strong": false, "handmade": true, "guard": ModuleDef.GUARD_STOP, "effect": "res://drum/effects/arson.gd",
 		"style": &"heavy", "sound": &"canister_shot", "thrown": true, "augment": 5,
 		"levels": [&"module/arson/sec", &"mod/canister_radius"],
-		"numbers": {"hit": [&"module/arson/hit", ModuleDef.DAMAGE], "sec": [&"module/arson/sec", ModuleDef.DECIMAL], "damage": [&"module/arson/tick_damage", ModuleDef.PER_SECOND, &"module/arson/tick_sec"]},
+		"numbers": {"sec": [&"module/arson/sec", ModuleDef.DECIMAL], "damage": [&"module/arson/tick_damage", ModuleDef.PER_SECOND, &"module/arson/tick_sec"]},
 		"extras": {3: {"radius": [&"mod/canister_radius", ModuleDef.DECIMAL]}},
 	},
 	{
@@ -225,8 +225,6 @@ const PRESET_TUNING: Dictionary[StringName, float] = {
 	&"module/chain/stun": 1.0,
 	&"module/arson/length": 6.0,
 	&"module/arson/width": 3.0,
-	## The canister's own blow, on the one nearest its landing.
-	&"module/arson/hit": 25.0,
 	&"module/arson/sec": 4.0,
 	&"module/arson/tick_damage": 4.0,
 	&"module/arson/tick_sec": 0.25,

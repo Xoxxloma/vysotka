@@ -196,34 +196,6 @@ func test_two_canisters_burn_two_places() -> bool:
 	return true
 
 
-## Each canister its own hit, a body one a shot: alone where the two pools meet it is hit once, another by it takes the
-## other canister's.
-func test_two_canisters_hit_a_body_once() -> bool:
-	await _stage([&"arson_wide", &"arson_two"])
-	var foe := _rig.dummy(Vector3(0.0, 0.0, -7.0))
-	await physics_frames(2)
-	_rig.fire(&"arson")
-	await _rig.wait(LANDED)
-	check_eq(_canister_hits(foe), 1, "§8яяг in both pools, one hit of the two canisters: %s" % [_rig.blows(foe, &"arson")])
-	_rig.rig.effects.reset_history()
-	_rig.hits.clear()
-	var other := _rig.dummy(Vector3(1.0, 0.0, -7.0))
-	await physics_frames(2)
-	_rig.fire(&"arson")
-	await _rig.wait(LANDED)
-	check(_canister_hits(foe) == 1 and _canister_hits(other) == 1, "two in both pools: one each")
-	_rig.hits.clear()
-	_rig.fire(&"arson")
-	await _rig.wait(LANDED)
-	check_eq(_canister_hits(foe), 1, "the next shot hits it again")
-	return true
-
-
-## The canisters' own hits on `enemy`, the fire's ticks apart.
-func _canister_hits(enemy: Dummy) -> int:
-	return _rig.blows(enemy, &"arson").filter(func(amount: float) -> bool: return is_equal_approx(amount, 25.0)).size()
-
-
 func test_the_second_canister_falls_beside_at_a_wall() -> bool:
 	var arena := Arena.new()
 	arena.layout = _room(Vector2(14.0, 14.0))

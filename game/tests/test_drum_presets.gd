@@ -129,8 +129,7 @@ func test_the_chain_of_step_3() -> bool:
 
 
 ## Rules §8яб.4: the presets' arson is a canister thrown to the aim
-## (5 m ahead: the override's), its pool 4 m across there; the canister's hit
-## (§8яяг: 25) on the nearest to it, the walker; the fire's numbers
+## (5 m ahead: the override's), its pool 4 m across there; the fire's numbers
 ## of §3а - 4 every 0.25 s for 4 s, 8 a second for 3 s off it.
 func test_the_arson_of_step_3_a_canister_s_pool_and_its_afterburn() -> bool:
 	_stage()
@@ -143,13 +142,12 @@ func test_the_arson_of_step_3_a_canister_s_pool_and_its_afterburn() -> bool:
 	await seconds(0.55)
 	check_near(near.health.max_hp - near.health.hp, 4.0, "§8яб.4 its pool at the aim, 4 m across: 1.3 m off its middle, burnt 4")
 	check_near(past.health.hp, past.health.max_hp, "2.6 m off its middle: out of it")
-	check_near(walker.health.max_hp - walker.health.hp, 25.0 + 4.0, "§8яяг 1 m off, the nearest: the canister's 25 and the burn")
 	# The walker steps out of the pool: it burns on, 8 a second for 3 s.
 	walker.global_position = Vector3(6.0, 0.0, -4.0)
 	await seconds(1.0)
-	check_near(walker.health.max_hp - walker.health.hp, 25.0 + 4.0 + 8.0, "off the fire: 8 a second", 2.1)
+	check_near(walker.health.max_hp - walker.health.hp, 4.0 + 8.0, "off the fire: 8 a second", 2.1)
 	await seconds(2.5)
-	check_near(walker.health.max_hp - walker.health.hp, 25.0 + 4.0 + 24.0, "for 3 s: 24 in all after the 29", 2.1)
+	check_near(walker.health.max_hp - walker.health.hp, 4.0 + 24.0, "for 3 s: 24 in all after the 4", 2.1)
 	var walker_burnt := walker.health.max_hp - walker.health.hp
 	await seconds(0.5)
 	check_near(walker.health.max_hp - walker.health.hp, walker_burnt, "and it is over")

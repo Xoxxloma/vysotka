@@ -133,16 +133,6 @@ func test_a_zone_shot_its_warning_and_damage() -> bool:
 	return true
 
 
-## «Керогаз» of a copy: the hero in its strip as it lands takes the canister's hit at once, its strength on it.
-func test_a_copy_s_canister_hits_the_hero_in_its_strip() -> bool:
-	var copy := _copy([&"arson"] as Array[StringName], 3.0, 0.75)
-	var hp := _player.health.hp
-	await _until_fired(copy)
-	check(not copy.fired.is_empty() and copy.fired[0]["inside"], "control: the hero in its strip: %s" % [copy.fired])
-	check_near(hp - _player.health.hp, CopyCasts.number(&"module/arson/hit") * 0.75, "§8яяг the canister's hit x0.75", 0.5)
-	return true
-
-
 ## «Синтез»: its ring where he stood, 1.5 s; no pull.
 func test_synth_s_ring_1_5_s() -> bool:
 	var copy := _copy([&"heartburst"] as Array[StringName], 3.0)

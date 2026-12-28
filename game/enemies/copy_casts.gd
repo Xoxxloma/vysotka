@@ -128,8 +128,6 @@ static func cast(copy: HostCopy, shot: Dictionary) -> bool:
 			pool.setup(copy, at, shot["outline"], number(&"module/arson/sec"), number(&"module/arson/tick_sec"), number(&"module/arson/tick_damage") * scale)
 			parent.add_child(pool)
 			ChamberFx.canister_burst(parent, at)
-			if inside:
-				_hit(copy, hero, number(&"module/arson/hit") * scale, dir, 0.0, module)
 		&"heartburst":
 			ChamberFx.synth_blast(parent, at, number(&"mod/synth_radius", 5.0))
 			if inside:
