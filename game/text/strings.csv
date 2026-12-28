@@ -464,7 +464,7 @@ MOD_COUNTER_NUM,"Оглушение {stun} с, впритирку — до {pass
 MOD_COUNTER_LEVEL3,Оглушает и всех в {radius} м от него.,
 MOD_SCREEN_TITLE,Заслон,
 MOD_SCREEN_LETTERS,ЗАС,
-MOD_SCREEN_TEXT,Щелчок вертушки ставит заслон: он гасит удар по герою.,
+MOD_SCREEN_TEXT,Каждый третий выстрел барабана ставит заслон: он гасит удар по герою.,
 MOD_SCREEN_NUM,Ударов: {hits}.,
 MOD_SCREEN_LEVEL2,Ударивший отброшен на {push} м/с.,
 MOD_FIVE_YEAR_TITLE,Пятилетка,

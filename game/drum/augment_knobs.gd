@@ -32,6 +32,8 @@ const TUNING: Dictionary[StringName, float] = {
 	## Level 3: all within this of the pass stunned too (0 - only the one passed).
 	&"aug/counter/radius": 0.0,
 	&"aug/screen/hits": 1.0,
+	## Armed by every such shot of the drum.
+	&"aug/screen/every": 3.0,
 	&"aug/screen/push": 0.0,
 	# Rules §8яо.3: «Колючка»'s share of a blow from close by, back; its striker thrown off this fast.
 	&"thorns/share": 0.3,

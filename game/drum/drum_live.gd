@@ -98,7 +98,7 @@ func wheel_holds() -> bool:
 	return false
 
 
-## The share of the wheel's wait still left (the widget's ring); -1 while it does not hold.
+## The share of the wheel's wait still left (the widget's ring); -1 while it does not turn (one firing chamber or none).
 func wheel_share() -> float:
 	return -1.0
 

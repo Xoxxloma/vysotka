@@ -236,7 +236,7 @@ func test_the_wheel_s_cards_say_the_click() -> bool:
 	check_near(Tuning.f(&"drum/wheel_max", 0.0), wheel.TUNING[&"drum/wheel_max"] * 0.5, "its most too")
 	check_eq(Upgrades.line(&"belt"), "Перезарядка барабана −10%. Вертушка щёлкает вдвое чаще.", "the belt's line under the wheel")
 	check(Upgrades.line(&"double_count").contains("вертушка стоит на перепрошитой каморе вдвое дольше"), "«Больше хрома» under the wheel: %s" % Upgrades.line(&"double_count"))
-	check(LINES.augment_line(&"screen").begins_with("Щелчок вертушки ставит заслон"), "«Заслон» under the wheel")
+	check(LINES.augment_line(&"screen").begins_with("Каждый третий выстрел барабана ставит заслон"), "«Заслон» by the drum's shots")
 	var drum := Drum.new()
 	drum.install(0, &"wave", true)
 	drum.install(1, &"chain", false)

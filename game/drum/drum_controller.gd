@@ -209,7 +209,7 @@ func loop_shot() -> Dictionary:
 		out["outcome"] = LOOP_MISFIRE
 	_resolve_shot(result)
 	# The stand's last shot (`drum/wheel_shots_per_stand`) - the click at once.
-	if held and wheel.spent():
+	if held and wheel.spent() and _wheel_turns():
 		_wheel_click(wheel.click(drum, _rng, false))
 	return out
 
@@ -258,9 +258,15 @@ func wheel_holds() -> bool:
 	return _started and is_enabled() and not WHEEL.firing(drum).is_empty()
 
 
-## The share of the wheel's wait still left (the widget's ring); -1 while it does not hold.
+## The wheel has somewhere to click: two firing chambers at least. With one (a run's drum, §8яяг) it stands - no wait, no
+## ring, no click.
+func _wheel_turns() -> bool:
+	return wheel_holds() and WHEEL.firing(drum).size() > 1
+
+
+## The share of the wheel's wait still left (the widget's ring); -1 while it does not turn.
 func wheel_share() -> float:
-	return wheel.share_left() if wheel_holds() else -1.0
+	return wheel.share_left() if _wheel_turns() else -1.0
 
 
 ## The seconds of the wheel's wait still left (the ring's colour).
@@ -293,7 +299,7 @@ func _wheel_settled() -> bool:
 
 ## The fight's `delta` on the wheel (advance(): it stands as the cooldown does).
 func _tick_wheel(delta: float) -> void:
-	if not _wheel_settled():
+	if not _wheel_settled() or not _wheel_turns():
 		return
 	var click := wheel.advance(drum, _rng, delta)
 	if not click.is_empty():

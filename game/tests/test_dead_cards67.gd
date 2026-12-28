@@ -1,5 +1,5 @@
-## «Заслон», «Колючка», «Встречный» by level (levels.csv, drum/module_levels.gd): a wheel click
-## arms «Заслон», «Колючка» returns a close blow and throws off, «Встречный» stuns an enemy in
+## «Заслон», «Колючка», «Встречный» by level (levels.csv, drum/module_levels.gd): every third shot
+## of the drum arms «Заслон», «Колючка» returns a close blow and throws off, «Встречный» stuns an enemy in
 ## its windup that the dash passes. «Уклон» lives in test_shared_mechanics81.
 extends TestCase
 
@@ -71,25 +71,32 @@ func _shot_of_f() -> void:
 	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MISFIRE, "via": DrumController.VIA_F}))
 
 
+func _fire() -> void:
+	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MODULE, "module": &"wave", "via": DrumController.VIA_F}))
+
+
 # --- «Заслон» --------------------------------------------------------------------------
 
-func test_screen_by_the_wheel_s_click_its_levels() -> bool:
+func test_screen_by_every_third_shot_its_levels() -> bool:
 	_stage([&"screen"])
 	var creep := _creep(Vector3(0.0, 0.0, -1.2))
 	await physics_frames(2)
-	_shot_of_f()
-	check(not _player.has_screen(), "67.2 with the wheel F arms nothing")
-	_controller.wheel_clicked.emit({"from": 0, "to": 1, "settled": true})
-	check(not _player.has_screen(), "the hammer settled is no click")
-	_controller.wheel_clicked.emit({"from": 0, "to": 1})
-	check(_player.has_screen(), "67.2 the wheel's click arms it")
+	for shot in 3:
+		_shot_of_f()
+	check(not _player.has_screen(), "misfires arm nothing")
+	for shot in 2:
+		_fire()
+	check(not _player.has_screen(), "nor two shots")
+	_fire()
+	check(_player.has_screen(), "the third shot arms it")
 	_raise(&"screen", 2)
 	check_near(_blow(creep), 0.0, "taken whole")
 	check(creep.knockback_velocity().length() > 5.0, "67.2 level 2: its striker thrown off (%.1f m/s)" % creep.knockback_velocity().length())
 	await seconds(0.7)
 	check(not _player.has_screen(), "level 2: still one blow")
 	_raise(&"screen", 3)
-	_controller.wheel_clicked.emit({"from": 1, "to": 2})
+	for shot in 3:
+		_fire()
 	check_near(_blow(creep), 0.0, "level 3: the first taken")
 	await seconds(0.7)
 	check(_player.has_screen(), "67.2 level 3: armed again for the second")

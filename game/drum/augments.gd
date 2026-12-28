@@ -57,6 +57,8 @@ var _thorns_look: THORNS_LOOK
 var _thorns_held := false
 ## «Заслон»: blows it still takes whole after the one now armed.
 var _screen_left: int = 0
+## The drum's shots since it was armed last.
+var _screen_shots: int = 0
 ## «Встречный»: a dash on now; the enemies it has stunned (instance ids).
 var _dashing := false
 var _passed: Dictionary[int, bool] = {}
@@ -88,7 +90,6 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Hero) -> 
 	_fists = player.get_node_or_null(^"WeaponMount/Fists") as Fists if player != null else null
 	if controller != null:
 		controller.started.connect(_on_run_started)
-		controller.wheel_clicked.connect(_on_wheel_clicked)
 		controller.injected.connect(_on_injected)
 	if _fists != null:
 		_fists.swing_resolved.connect(_on_swing_resolved)
@@ -142,6 +143,7 @@ func _clear() -> void:
 	_break_wait = 0.0
 	_five_year_left = 0.0
 	_screen_left = 0
+	_screen_shots = 0
 	_dashing = false
 	_passed.clear()
 	Tuning.remove_modifiers(NOZZLE_SOURCE)
@@ -167,17 +169,14 @@ func _refresh_vent() -> void:
 	Tuning.add_modifier(VENT_SOURCE, &"psychosis/ampoule_floor", Tuning.Op.ADD, cut)
 
 
-## «Заслон»: the wheel's click arms it (not the hammer settled off a
-## chamber it never stops on).
-func _on_wheel_clicked(click: Dictionary) -> void:
-	if not bool(click.get("settled", false)):
-		_arm_screen()
-
-
-## «Заслон»: armed while the drum holds it - `aug/screen/hits` blows taken whole.
+## «Заслон»: every `aug/screen/every`-th shot of the drum while it holds it arms it - `aug/screen/hits` blows taken whole.
 func _arm_screen() -> void:
 	if not has(SCREEN) or not is_instance_valid(_player):
 		return
+	_screen_shots += 1
+	if _screen_shots < roundi(tune(&"aug/screen/every")):
+		return
+	_screen_shots = 0
 	_screen_left = maxi(roundi(tune(&"aug/screen/hits")), 1) - 1
 	_player.set_screen(true)
 
@@ -234,6 +233,8 @@ func _on_dashed() -> void:
 ## passive's misfire) arms it - not within `aug/neverov_break/cooldown` of the last.
 func _on_drum_fired(result: ShotResult) -> void:
 	_new_deed()
+	if result.outcome == Drum.OUT_MODULE:
+		_arm_screen()
 	if result.outcome != Drum.OUT_MODULE or not result.overclocked:
 		return
 	if not has(NEVEROV_BREAK) or _break_wait > 0.0:

@@ -181,7 +181,8 @@ func test_the_wheel_passes_the_passive_and_the_empty() -> bool:
 
 func test_one_firing_chamber_is_always_the_current() -> bool:
 	_stage([&"kinetic"])
-	check(_until_click() and _until_click(), "control: clicks went")
+	check_near(_controller.wheel_share(), -1.0, "nowhere to click: no wait is shown")
+	check(not _until_click(), "and no click comes")
 	check_eq(_controller.drum.hammer, 0, "§8яу.51 one firing chamber: always the current")
 	_controller.loop_shot()
 	check_eq(_fired.back().module, &"wave", "F fires it")

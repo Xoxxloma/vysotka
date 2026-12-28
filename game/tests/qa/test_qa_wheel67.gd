@@ -2,7 +2,7 @@
 ## «Пулемётная лента», «Заслон», in a real room of res://main.tscn with the real keys (F - drum_fire):
 ##   - «Пулемётная лента»: the wheel clicks twice as often - every 6-9 s in place of 12-18; F's recharge −10 %
 ##     (the loop's 6 s -> 5.4 s);
-##   - «Заслон» (ур. 1): the wheel's click arms it, F's shot does not; armed, it takes a blow
+##   - «Заслон» (ур. 1): every third shot of the drum arms it; armed, it takes a blow
 ##     whole (the health stays), one blow at level 1 - the next one lands.
 ## F and the clicks themselves: test_qa_wheel66.
 extends "res://tests/qa/qa_base.gd"
@@ -94,17 +94,17 @@ func test_the_belt_clicks_twice_as_often() -> bool:
 	return true
 
 
-func test_the_screen_is_armed_by_the_click() -> bool:
+func test_the_screen_is_armed_by_the_third_shot() -> bool:
 	await _setup(67322, &"screen", {&"creep/damage": 10.0})
 	check(drum.wheel_holds(), "control: the wheel holds (a firing chamber, «Заслон» passive)")
 	check(not player.has_screen(), "§8яу.66 no screen at the start (no door, no run's start)")
-	await _until_ready()
-	await tap(&"drum_fire")
-	await game_seconds(0.2)
-	check(not fired.is_empty(), "control: F fired")
-	check(not player.has_screen(), "§8яу.66 under the wheel F's shot sets no screen")
-	check(await _until_click(19.0), "control: the wheel's click")
-	check(player.has_screen(), "§8яу.66 the click sets the screen")
+	for shot in 3:
+		check(not player.has_screen(), "§8яу.66 no screen before the third shot")
+		await _until_ready()
+		await tap(&"drum_fire")
+		await game_seconds(0.2)
+	check_eq(fired.size(), 3, "control: F fired")
+	check(player.has_screen(), "§8яу.66 the third shot sets the screen")
 	var blocked: Array[StringName] = []
 	var on_blocked := func(_hit: HitInfo, by: StringName) -> void: blocked.append(by)
 	Events.hit_blocked.connect(on_blocked)
