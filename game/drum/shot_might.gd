@@ -1,6 +1,6 @@
 ## How much harder a shot's own blows are by what the chamber's passives add to it (rules §8яяг.18): shares, on everyone
-## or on one body, added up and not multiplied; with the shot's scale no more than `module/damage_max`. It knows who was
-## weakened before the shot: what the shot itself leaves on a body does not count.
+## or on one body, added up and not multiplied, no more than `module/might_most` together; they lie over the shot's own scale
+## (`module/damage_max`). It knows who was weakened before the shot: what the shot itself leaves on a body does not count.
 class_name ShotMight
 extends RefCounted
 
@@ -9,7 +9,7 @@ signal met(enemy: Actor)
 
 ## The wall's blow its push ends in ×this (HitInfo.slam).
 var slam: float = 1.0
-## The shot's scale with every share, at most (module_levels.gd).
+## The shares together, at most.
 var _most: float
 var _more: float = 0.0
 ## By a body's instance id: its own shares; weakened as the shot went off; met already.
@@ -18,7 +18,7 @@ var _weakened: Dictionary[int, bool] = {}
 var _met: Dictionary[int, bool] = {}
 
 
-## `among` - whom the shot may strike as it goes off.
+## `most` - its shares together at most; `among` - whom the shot may strike as it goes off.
 func _init(most: float, among: Array[Actor]) -> void:
 	_most = most
 	for enemy in among:
@@ -47,11 +47,11 @@ func was_weakened(enemy: Actor) -> bool:
 	return _weakened.has(enemy.get_instance_id())
 
 
-## What a blow on `enemy` of the shot at `scale` is times by the shares.
-func factor(enemy: Actor, scale: float) -> float:
+## What a blow of the shot on `enemy` is times by the shares.
+func factor(enemy: Actor) -> float:
 	var body := enemy.get_instance_id()
 	if not _met.has(body):
 		_met[body] = true
 		met.emit(enemy)
 	var on_him: float = _more_on.get(body, 0.0)
-	return minf(1.0 + _more + on_him, maxf(_most / maxf(scale, 0.001), 1.0))
+	return 1.0 + minf(_more + on_him, _most)

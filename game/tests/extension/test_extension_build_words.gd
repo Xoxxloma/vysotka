@@ -151,7 +151,7 @@ func test_the_wall_and_the_death_of_a_weakened_one() -> bool:
 	return true
 
 
-func test_the_raises_add_up_to_the_shots_limit() -> bool:
+func test_the_raises_add_up_over_the_shots_scale() -> bool:
 	await _stage()
 	var whole := _rig.dummy(Vector3(-2.0, 0.0, 0.0))
 	var weak := _rig.dummy(Vector3(2.0, 0.0, 0.0))
@@ -163,7 +163,7 @@ func test_the_raises_add_up_to_the_shots_limit() -> bool:
 	var before := Rig.lost(whole)
 	_rig.rig.effects.next_scale = 2.5
 	_rig.fire(&"wave")
-	check_near(Rig.lost(whole) - before, _wave() * 3.0, "with the shot's scale no more than ×3", 0.01)
+	check_near(Rig.lost(whole) - before, _wave() * 2.5 * 1.5, "over the shot's scale, not under one limit with it", 0.01)
 	return true
 
 

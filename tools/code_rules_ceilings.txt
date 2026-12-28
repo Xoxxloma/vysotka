@@ -1201,7 +1201,6 @@ gd-warning | game/tests/test_scaffold27.gd | 2 | game-developer | step 6
 gd-warning | game/tests/test_see_through27.gd | 2 | game-developer | step 6
 gd-warning | game/tests/test_session.gd | 7 | game-developer | step 6
 gd-warning | game/tests/test_shaft.gd | 1 | game-developer | step 6
-gd-warning | game/tests/test_shared_mechanics81.gd | 12 | game-developer | step 6
 gd-warning | game/tests/test_shelter_calm.gd | 7 | game-developer | step 6
 gd-warning | game/tests/test_shelter_entry27.gd | 5 | game-developer | step 6
 gd-warning | game/tests/test_shelter_menu27.gd | 5 | game-developer | step 6

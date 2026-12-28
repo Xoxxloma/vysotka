@@ -67,7 +67,7 @@ func _stage(drum: bool = false) -> void:
 		return
 	for row: Array in [[&"drum/enabled", 1.0], [&"psychosis/start_accumulated", 0.0],
 			[&"psychosis/base_normal", 0.0], [&"psychosis/base_handmade", 0.0]]:
-		_knob(row[0], row[1])
+		_knob(row[0] as StringName, row[1] as float)
 	var holder := Node.new()
 	add_node(holder)
 	_rig = Stage.add_drum(holder, _player, func() -> RunState: return _run)
@@ -89,22 +89,22 @@ func _creep(at: Vector3, target: bool = false, elite: bool = false) -> Creep:
 	return enemy
 
 
-## A fist's blow of 10 on `enemy` through the crit's decision: [its amount, a crit].
-func _fist(enemy: Enemy, amount: float = 10.0) -> Array:
+## A fist's blow of 10 on `enemy` through the crit's decision.
+func _fist(enemy: Enemy, amount: float = 10.0) -> HitInfo:
 	var hit := HitInfo.make(amount, HitInfo.KIND_MELEE, _player, AHEAD, 0.0)
 	Crit.apply(hit, enemy.hurtbox)
-	return [hit.amount, hit.crit]
+	return hit
 
 
 # --- the slow ------------------------------------------------------------------------
 
 ## The frames `enemy` stays in `state` from now (120 at most).
 func _frames_in(enemy: Creep, state: int) -> int:
-	var frames := 0
-	while enemy.state == state and frames < 120:
+	var count := 0
+	while enemy.state == state and count < 120:
 		await physics_frames(1)
-		frames += 1
-	return frames
+		count += 1
+	return count
 
 
 func test_a_slow_stretches_the_windup_and_the_blow_alike() -> bool:
@@ -194,22 +194,22 @@ func test_dodge_sure_crits_a_stretch() -> bool:
 	Upgrades.apply({&"dodge": 1})
 	var creep := _creep(Vector3(0.0, 0.0, -1.5))
 	await physics_frames(2)
-	check(not _fist(creep)[1], "neither stunned nor slowed: no crit")
+	check(not _fist(creep).crit, "neither stunned nor slowed: no crit")
 	creep.stun(0.5)
-	check(_fist(creep)[1], "81.3 stunned: the first blow a crit")
-	check(not _fist(creep)[1], "81.3 level 1: the second not")
+	check(_fist(creep).crit, "81.3 stunned: the first blow a crit")
+	check(not _fist(creep).crit, "81.3 level 1: the second not")
 	await seconds(0.6)
 	creep.slow(1.5, 0.7)
-	check(_fist(creep)[1], "81.3 slowed: a new stretch, its first blow a crit")
+	check(_fist(creep).crit, "81.3 slowed: a new stretch, its first blow a crit")
 	creep.stun(0.3)
-	check(not _fist(creep)[1], "stunned within the same stretch: none more")
+	check(not _fist(creep).crit, "stunned within the same stretch: none more")
 	await seconds(1.6)
 	check(not creep.is_slowed() and not creep.is_stunned(), "control: the stretch over")
 	Upgrades.apply({&"dodge": 3})
 	creep.stun(1.0)
 	var crits := 0
 	for i in 4:
-		crits += 1 if _fist(creep)[1] else 0
+		crits += 1 if _fist(creep).crit else 0
 	check_eq(crits, 3, "81.3 level 3: the first three blows of a stretch")
 	return true
 
@@ -227,22 +227,22 @@ func test_a_burning_elite_pays_the_cards_of_the_weakened() -> bool:
 	_rig.drum.add_psychosis(10.0)
 	await physics_frames(3)
 	var plain := _fist(elite)
-	check(not plain[1], "not weakened: no crit")
+	check(not plain.crit, "not weakened: no crit")
 	check_near(Crit.chance(elite), 0.0, "nor a chance of one")
 	var shot := Shot.new(&"arson", _player, _rig.effects)
 	WOUNDS.lay(elite, &"arson", shot, 1.0, 1.0, WOUNDS.LOOK.Kind.FIRE)
 	check_near(Crit.chance(elite), 0.3, "«Добивание»: +30 % on a burning one")
 	_knob(&"crit/chance_max", 0.0)
-	check(_fist(elite)[1], "«Уклон»: the first blow a crit")
+	check(_fist(elite).crit, "«Уклон»: the first blow a crit")
 	var second := _fist(elite)
-	check(not second[1], "level 1: the second not")
-	check(float(second[0]) > float(plain[0]) * 1.05, "«Препарат Н-7»: harder on a burning one: %s and %s" % [plain[0], second[0]])
+	check(not second.crit, "level 1: the second not")
+	check(second.amount > plain.amount * 1.05, "«Препарат Н-7»: harder on a burning one: %s and %s" % [plain.amount, second.amount])
 	elite.stun(1.0)
-	check(_fist(elite)[1], "«Добивание»: on a stunned one every blow is a crit")
+	check(_fist(elite).crit, "«Добивание»: on a stunned one every blow is a crit")
 	await seconds(1.3)
 	check(not elite.is_weakened(), "control: burnt out")
 	WOUNDS.lay(elite, &"arson", shot, 1.0, 1.0, WOUNDS.LOOK.Kind.FIRE)
-	check(_fist(elite)[1], "«Уклон»: burning anew is a new stretch")
+	check(_fist(elite).crit, "«Уклон»: burning anew is a new stretch")
 	return true
 
 
@@ -337,9 +337,9 @@ func test_n7_a_blow_on_a_dazed_one_and_the_break_s_caps() -> bool:
 	check_near(Tuning.f(&"crit/held_bonus", 0.0), minf(10.0 * rate, 0.6), "81.3 level 1: +2 % a unit over cobalt", 0.001)
 	var creep := _creep(Vector3(0.0, 0.0, -1.5))
 	await physics_frames(2)
-	check_near(_fist(creep)[0], 10.0, "a calm one: the blow as it is", 0.001)
+	check_near(_fist(creep).amount, 10.0, "a calm one: the blow as it is", 0.001)
 	creep.stun(1.0)
-	check_near(_fist(creep)[0], 10.0 * (1.0 + minf(10.0 * rate, 0.6)), "81.3 a stunned one: more by it", 0.001)
+	check_near(_fist(creep).amount, 10.0 * (1.0 + minf(10.0 * rate, 0.6)), "81.3 a stunned one: more by it", 0.001)
 	# The break: «Неваляшка» + «Н-7» + «Без тормозов» at level 3, a high psychosis.
 	Upgrades.apply({&"tumbler": 3, &"n7": 3, &"nobrakes": 3})
 	_rig.drum.add_psychosis(80.0)
@@ -349,7 +349,7 @@ func test_n7_a_blow_on_a_dazed_one_and_the_break_s_caps() -> bool:
 	check_near(Tuning.f(&"crit/held_bonus", 0.0), 0.6, "81.3 «Н-7» held at its own cap +60 %", 0.001)
 	var fists := Tuning.f(&"fists/damage_scale", 1.0)
 	check(fists <= 1.6 + 0.001, "«Без тормозов» held at psy/fists_max +60 %% (%.3f)" % fists)
-	var blow: float = _fist(near, 10.0 * fists)[0]
+	var blow: float = _fist(near, 10.0 * fists).amount
 	check(blow <= 10.0 * 1.6 * 1.6 + 0.01, "81.3 the break: a punch on a slowed one at most ×1.6 × 1.6 (%.2f)" % blow)
 	return true
 

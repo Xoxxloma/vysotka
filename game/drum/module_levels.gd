@@ -17,6 +17,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"module/level_damage_l3": 1.5,
 	## Every factor of a module shot's damage together, at most.
 	&"module/damage_max": 3.0,
+	## What the chamber's own passives add to it, their shares and the chamber's `firm` together, at most: over the limit
+	## above (ShotMight).
+	&"module/might_most": 2.0,
 	## The same of its metres: the shares of the level, the passives, «Дальнобой» and an overclock added up.
 	&"module/size_most": 0.75,
 	## Level 3's new things (0: none; their level values below).

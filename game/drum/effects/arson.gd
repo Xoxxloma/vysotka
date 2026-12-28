@@ -135,9 +135,9 @@ static func burns(enemy: Actor, chamber: StringName) -> bool:
 	return wounds != null and wounds.left(chamber) > 0.0
 
 
-## The factor of the shot's word `word`, a share more, with the shot's scale no more than a module's most.
+## The factor of the shot's word `word`, a share more, no more than the passives' shares together may be.
 static func _more(shot: Shot, word: StringName) -> float:
-	return minf(1.0 + shot.shaped(word), maxf(LEVELS.capped(INF, shot.id) / maxf(shot.scale, 0.001), 1.0))
+	return 1.0 + minf(shot.shaped(word), LEVELS.tuned(&"module/might_most"))
 
 
 func advance(delta: float) -> void:

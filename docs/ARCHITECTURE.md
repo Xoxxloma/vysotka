@@ -260,7 +260,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
     		_cut_a_lane(_shot)
     ```
 
-  - **Сила выстрела** — `shot.might.raise(доля)` в `shot_started`, на одного врага — `shot.might.raise(доля, enemy)` в `shot_meets` или по слову `WEAK`. Доли складываются и вместе с масштабом выстрела не больше `module/damage_max`. Был ли враг ослаблен до выстрела — `shot.might.was_weakened(enemy)`. Удар о стену от толчка этого выстрела сильнее — `shot.might.slam_harder(доля)`.
+  - **Сила выстрела** — `shot.might.raise(доля)` в `shot_started`, на одного врага — `shot.might.raise(доля, enemy)` в `shot_meets` или по слову `WEAK`. Доли складываются, вместе не больше `module/might_most` (+200 %), и умножаются на масштаб выстрела; его предел `module/damage_max` их не считает. Был ли враг ослаблен до выстрела — `shot.might.was_weakened(enemy)`. Удар о стену от толчка этого выстрела сильнее — `shot.might.slam_harder(доля)`.
   - **Погасить удар по герою** — `cover(func(hit: HitInfo) -> bool)` в `listen`: `false` — удар не прошёл, остальные услышат `HURT` с `blocked`. В `takes` стоит `HURT`.
   - **Своя волна или свой луч** — `let_off(доля, {ручка: значение})`: урон и размер каморы на её уровне, числа из словаря вместо её собственных. Событий выстрела нет, зарядов, возврата перезарядки и психоза тоже.
   - **Общие пределы** (§8яяг.18) держит порт: `refund` и `cut_cooldown` всех пассивных вместе — не больше `passive/refund_most` одной перезарядки; `stun` — одно тело не чаще `passive/stun_every`, ответ `false` значит, что оглушения не было.

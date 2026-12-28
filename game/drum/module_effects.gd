@@ -185,7 +185,7 @@ func chamber_blow() -> float:
 func _cast_module(id: StringName) -> void:
 	Breakables.module_blast(self, _player.global_position, Breakables.MODULE_REACH)  # Rules §2а: it breaks the small things by him.
 	var shot := _shot(id)
-	shot.might = _might(id, shot)
+	shot.might = _might(shot)
 	shot_begun.emit(shot)
 	_effect(id).cast(shot)
 	shot_cast.emit(shot)
@@ -201,12 +201,12 @@ func let_off(id: StringName, by: StringName, share: float, knobs: Dictionary[Str
 	shot.scale = LEVELS.capped(LEVELS.damage(_controller.drum, id) * share, id)
 	shot.off_hand = by
 	shot.size.own = knobs
-	shot.might = _might(id, shot)
+	shot.might = _might(shot)
 	_effect(id).cast(shot)
 
 
-func _might(id: StringName, shot: Shot) -> ShotMight:
-	return ShotMight.new(LEVELS.capped(INF, id), shot.targets())
+func _might(shot: Shot) -> ShotMight:
+	return ShotMight.new(LEVELS.tuned(&"module/might_most"), shot.targets())
 
 
 ## A shot of `id` as it would be cast now that goes off nowhere (PassivePort.shot_of).

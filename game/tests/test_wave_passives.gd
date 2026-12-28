@@ -334,8 +334,18 @@ func test_a_blow_half_made_is_caught() -> bool:
 	mark.visible = true
 	await physics_frames(1)
 	_rig.fire(&"wave")
-	check_near(Rig.lost(boss), WAVE * 3.0, "a boss: over what the unmoved take, 3 times at the most")
+	check_near(Rig.lost(boss), WAVE * 3.0, "a boss: with what the unmoved take 230 % more, 200 % at the most")
 	check(not boss.is_stunned(), "his blow goes on")
+	return true
+
+
+## Rules §8яяг.18: the passives' shares together are 200 % at the most.
+func test_the_shares_together_no_more_than_200() -> bool:
+	await _stage([])
+	_rig.hold(&"wave", [&"wave_core", &"wave_parry"], 3)
+	var enemy := await _winding()
+	_rig.fire(&"wave")
+	check_near(Rig.lost(enemy), WAVE * 3.0, "140 % for one near, 180 % in his windup: 200 %")
 	return true
 
 
