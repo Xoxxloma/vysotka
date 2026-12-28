@@ -43,7 +43,7 @@ const OPTIONAL: Dictionary[StringName, Array] = {
 		"guard", "guard_stun", "reach_look", "style", "sound", "cast_sound", "directed", "thrown",
 		"always_overclocked", "flight", "augment", "starts_open", "levels", "level_stun", "numbers", "extras",
 	],
-	PASSIVE: ["step", "style", "levels", "numbers", "extras", "chamber", "effect"],
+	PASSIVE: ["step", "style", "levels", "numbers", "extras", "chamber", "effect", "gives", "takes"],
 	TROPHY: ["effect", "shelved"],
 }
 
@@ -124,6 +124,10 @@ var shelved: bool = false
 ## The chamber a passive one is the own of (ModuleDb id): it works and is offered with that chamber alone; &"" one of
 ## all chambers.
 var chamber: StringName = &""
+## The words of a build (BuildWords) a passive one gives and those it goes off by: a chamber's own one hears each of its
+## `takes` and no other (PassiveEffect.hear).
+var gives: Array[StringName] = []
+var takes: Array[StringName] = []
 
 
 ## The kind of a row given at run time: a trophy's names its boss, a chamber's own passive its chamber, any other is
@@ -166,6 +170,8 @@ static func from_row(row: Dictionary, kind: StringName = FIRED) -> ModuleDef:
 	def.step = row.get("step", def.step)
 	def.shelved = row.get("shelved", def.shelved)
 	def.chamber = row.get("chamber", def.chamber)
+	def.gives.assign(row.get("gives", []) as Array)
+	def.takes.assign(row.get("takes", []) as Array)
 	return def
 
 
@@ -186,6 +192,7 @@ static func row_errors(row: Dictionary, kind: StringName = FIRED) -> PackedStrin
 	# A common passive's work is the hero's (Augments): a script only a chamber's own one has.
 	if kind == PASSIVE and row.has("effect") and not row.has("chamber"):
 		wrong.append("unknown effect")
+	wrong.append_array(BuildWords.row_errors(row))
 	# Such a one's levels are the `_l2`, `_l3` knobs of that script (PassiveEffect.tune).
 	if kind == PASSIVE and row.has("levels") and row.has("chamber"):
 		wrong.append("unknown levels")

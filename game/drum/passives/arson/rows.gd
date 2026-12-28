@@ -7,7 +7,7 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"arson_wide"},
 	{"id": &"arson_follow"},
 	{"id": &"arson_blast"},
-	{"id": &"arson_fists"},
+	{"id": &"arson_fists", "takes": [BuildWords.STRIKE]},
 	{"id": &"arson_slow"},
 	{"id": &"arson_two"},
 ]

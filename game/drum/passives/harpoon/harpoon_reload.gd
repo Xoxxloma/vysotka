@@ -1,5 +1,5 @@
-## The one «Гарпун» bit is dead within `harpoon_reload/window` s, of anything - the harpoon is charged (rules §8яяг);
-## no oftener than every `harpoon_reload/every` s.
+## The one «Гарпун» bit is dead within `harpoon_reload/window` s, of anything - the recharge comes back, as much of
+## it as a passive may give (rules §8яяг; `passive/refund_most`); no oftener than every `harpoon_reload/every` s.
 extends PassiveEffect
 
 const HARPOON := preload("res://drum/effects/harpoon.gd")
@@ -20,7 +20,7 @@ func _init() -> void:
 
 
 func listen() -> void:
-	follow(Events.enemy_died, _on_enemy_died)
+	hear(BuildWords.KILL, _on_killed)
 
 
 func advance(delta: float) -> void:
@@ -40,7 +40,7 @@ func shot_told(_shot: Shot, word: StringName, _at: Vector3, enemy: Actor) -> voi
 		_bitten[enemy.get_instance_id()] = tune(&"harpoon_reload/window")
 
 
-func _on_enemy_died(enemy: Actor, _hit: HitInfo) -> void:
+func _on_killed(enemy: Actor, _hit: HitInfo) -> void:
 	if _bitten.erase(enemy.get_instance_id()):
 		_charge()
 
@@ -50,5 +50,5 @@ func _charge() -> void:
 	if _rest > 0.0 or port.cooldown_left() <= 0.0:
 		return
 	_rest = tune(&"harpoon_reload/every")
-	port.recharge()
+	port.refund(1.0)
 	CHARGE_LOOK.flash(port.hero)

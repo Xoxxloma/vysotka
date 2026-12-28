@@ -18,5 +18,5 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"harpoon_weak", "numbers": {
 		"share": [&"harpoon_weak/share", ModuleDef.PERCENT], "sec": [&"harpoon_weak/sec", ModuleDef.DECIMAL],
 	}},
-	{"id": &"harpoon_reload"},
+	{"id": &"harpoon_reload", "takes": [BuildWords.KILL]},
 ]

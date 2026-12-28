@@ -55,6 +55,8 @@ Brute
 BruteArmor
 BruteLook
 BruteShare
+BuildFacts
+BuildWords
 CameraRig
 CapitalPit
 CapitalRooms
@@ -331,6 +333,7 @@ ShootingRange
 Shot
 ShotCaption
 ShotCrit
+ShotMight
 ShotResult
 Shredder
 ShredderLook

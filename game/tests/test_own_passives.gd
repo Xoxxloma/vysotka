@@ -79,3 +79,17 @@ func test_no_effect_without_its_chamber() -> bool:
 	check(_rig.passives.acting(&"wave_pull") != null, "its chamber there: at work")
 	check(_rig.passives.acting(&"lunge_refund") == null, "another chamber's: not")
 	return true
+
+
+## The words of its row are true: each chamber's own passive hears every word it takes and no other.
+func test_the_words_of_every_row_are_true() -> bool:
+	for chamber: StringName in ModuleDb.OWN_ROWS:
+		_stage([chamber] as Array[StringName])
+		for id in ModuleDb.own_passives(chamber):
+			_rig.drum.drum.setup_augments([chamber, id] as Array[StringName])
+			Events.drum_changed.emit()
+			var effect := _rig.passives.acting(id)
+			check(effect != null, "%s at work" % id)
+			if effect != null:
+				check_eq(effect.wrong_words(), PackedStringArray(), "%s: its row's words" % id)
+	return true

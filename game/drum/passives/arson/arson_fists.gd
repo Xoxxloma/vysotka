@@ -21,7 +21,9 @@ func _init() -> void:
 
 
 func listen() -> void:
-	follow(Events.enemy_hit, _on_enemy_hit)
+	hear(BuildWords.STRIKE, _on_strike)
+	if port.fists != null:
+		follow(port.fists.hit_landed, _on_fist)
 
 
 func stop() -> void:
@@ -50,8 +52,16 @@ func shot_told(shot: Shot, word: StringName, _at: Vector3, _enemy: Actor) -> voi
 	_look.show_for(_left)
 
 
-func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
-	if _left <= 0.0 or hit.kind != HitInfo.KIND_MELEE or not port.by_hero(hit) or enemy.health == null or enemy.health.is_dead():
+func _on_strike(enemy: Actor, hit: HitInfo) -> void:
+	_burn(enemy, tune(&"arson_fists/strike"), hit.direction)
+
+
+func _on_fist(hurtbox: Hurtbox, hit: HitInfo) -> void:
+	_burn(hurtbox.get_parent() as Actor, tune(&"arson_fists/fist"), hit.direction)
+
+
+func _burn(enemy: Actor, amount: float, way: Vector3) -> void:
+	if _left <= 0.0 or enemy == null or enemy.health.is_dead():
 		return
-	strike(enemy, tune(&"arson_fists/strike" if hit.tag == HitInfo.TAG_STRIKE else &"arson_fists/fist"), hit.direction, 0.0, _shot)
+	strike(enemy, amount, way, 0.0, _shot)
 	FISTS_LOOK.flare(port.room(), PunchMarks.hit_point(enemy, port.hero.global_position))

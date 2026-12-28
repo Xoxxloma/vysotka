@@ -2,7 +2,8 @@
 ## `drum/passives/<chamber>/<id>.gd`, its row in the rows.gd beside it (ModuleDb.OWN_ROWS).
 ## Made anew as the drum takes it, stopped as the drum gives it up (Passives): while it lives, it is held. It turns the
 ## shot's shape before the shot (shape()), hears what the shot did (shot_*) and strikes through its port (PassivePort);
-## its own blows are no shot's - no passive hears them.
+## its own blows are at second hand (HitInfo.second_hand) - no passive goes off by them. What the player does beside the shot
+## it hears by the build's words (hear), each of them named in its row's `takes`.
 class_name PassiveEffect
 extends RefCounted
 
@@ -16,6 +17,11 @@ var tuning: Dictionary[StringName, float] = {}
 var port: PassivePort
 
 var _followed: Array[Dictionary] = []
+## The words it hears: its row's `takes`.
+var _heard: Array[StringName] = []
+## What stands before the hero (cover).
+var _cover: Callable = Callable()
+var _charged: bool = false
 
 ## A passive's knobs by its id, read off its script once.
 static var _tables_cache: Dictionary[StringName, Dictionary] = {}
@@ -72,6 +78,19 @@ func tune(key: StringName) -> float:
 func begin(p_port: PassivePort) -> void:
 	port = p_port
 	listen()
+	for wrong in wrong_words():
+		push_error("PassiveEffect `%s`: %s" % [id, wrong])
+
+
+## Where its row's `takes` and what it hears differ: a word it says and does not hear, one it hears and does not say; [] -
+## nowhere.
+func wrong_words() -> PackedStringArray:
+	var wrong := PackedStringArray()
+	var said := ModuleDb.get_def(id).takes
+	for word in BuildWords.ALL:
+		if said.has(word) != _heard.has(word):
+			wrong.append("takes `%s` and does not hear it" % word if said.has(word) else "hears `%s`, its row does not take it" % word)
+	return wrong
 
 
 ## The drum still holds it and its chamber: what a timer, a tween or a deferred call asks before it acts.
@@ -85,6 +104,63 @@ func follow(what: Signal, heard: Callable) -> void:
 	_followed.append({"what": what, "heard": heard})
 
 
+## `heard` called each time `word` (BuildWords) happens, with what its signal says (BuildFacts), till the drum gives it
+## up. `weakened`: only when the body it is of is weakened - it takes WEAK too. What its own blow did is not told it.
+func hear(word: StringName, heard: Callable, weakened: bool = false) -> void:
+	_heard.append(word)
+	if weakened:
+		_heard.append(BuildWords.WEAK)
+	if word == BuildWords.KILL or weakened:
+		follow(port.facts.of(word), _on_body.bind(heard, weakened))
+	else:
+		follow(port.facts.of(word), heard)
+
+
+func _on_body(enemy: Actor, hit: HitInfo, heard: Callable, weakened: bool) -> void:
+	if hit.tag != id and (not weakened or enemy.is_weakened()):
+		heard.call(enemy, hit)
+
+
+## `rule` (func(hit: HitInfo) -> bool) asked of every blow at the hero before it lands, till the drum gives the passive up:
+## false stops it whole, and it is told as stopped (Events.hit_blocked). It takes HURT.
+func cover(rule: Callable) -> void:
+	_heard.append(BuildWords.HURT)
+	_cover = rule
+	port.hero.health.add_hit_interceptor(_ask_cover)
+
+
+func _ask_cover(hit: HitInfo) -> bool:
+	var lands: bool = _cover.call(hit)
+	if not lands:
+		Events.hit_blocked.emit(hit, id)
+	return lands
+
+
+# --- the charge that waits ------------------------------------------------------------
+
+## A charge laid for the player's next deed: one, kept till it is spent (spend); laid again it is still one, a new room
+## takes it away.
+func charge() -> void:
+	_charged = true
+
+
+func is_charged() -> bool:
+	return _charged
+
+
+## The charge spent; false - there is none. A dash's: the player's own alone (BuildFacts.dashed: no `flight`).
+func spend() -> bool:
+	var had := _charged
+	_charged = false
+	return had
+
+
+## Its host's: a new room began.
+func new_room() -> void:
+	_charged = false
+	room_started()
+
+
 ## The drum gave it up, a run began anew or the scene goes: its signals let go, then what it put on others (stop()).
 func end() -> void:
 	for link: Dictionary in _followed:
@@ -93,6 +169,8 @@ func end() -> void:
 		if not what.is_null() and what.is_connected(heard):
 			what.disconnect(heard)
 	_followed.clear()
+	if _cover.is_valid() and is_instance_valid(port.hero):
+		port.hero.health.remove_hit_interceptor(_ask_cover)
 	stop()
 	port = null
 
@@ -103,9 +181,17 @@ func strike(enemy: Actor, amount: float, direction: Vector3 = Vector3.ZERO, push
 	return port.blow(id, chamber, enemy, amount, direction, push, shot)
 
 
+## A wave or a beam of its chamber it lets off itself, at second hand: `share` of the chamber's damage at its level, the
+## chamber's size, `knobs` - the chamber's numbers that are its own (`{&"module/wave/radius": 3.0}`). It gives none of the
+## shot's events, lays no charge, gives no recharge back and costs no psychosis.
+func let_off(share: float, knobs: Dictionary[StringName, float] = {}) -> void:
+	port.let_off(id, chamber, share, knobs)
+
+
 # --- what a passive makes its own ---------------------------------------------------
 
-## It connects to what it goes off by, by follow(): the bus, the fists (port.fists), the strong strike (port.strike).
+## It connects to what it goes off by: the words of the build by hear(), the blows at the hero by cover(), any other signal
+## (the fists' swings, port.fists) by follow().
 func listen() -> void:
 	pass
 
@@ -131,8 +217,14 @@ func shape(_shot: Shot) -> void:
 	pass
 
 
-## The shot goes off now, struck no one yet (its recharge already runs): `shot.scale` may still be raised.
+## The shot goes off now, struck no one yet (its recharge already runs): stronger on everyone by `shot.might.raise(share)`.
 func shot_started(_shot: Shot) -> void:
+	pass
+
+
+## The shot's first blow on `enemy` is about to land: stronger on him by `shot.might.raise(share, enemy)`. Only on one weakened
+## before the shot - hear(BuildWords.WEAK), told right after this.
+func shot_meets(_shot: Shot, _enemy: Actor) -> void:
 	pass
 
 

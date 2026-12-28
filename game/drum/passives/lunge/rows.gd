@@ -9,7 +9,7 @@ const ROWS: Array[Dictionary] = [
 		"numbers": {"damage": [&"lunge_bleed/per_sec", ModuleDef.WHOLE], "sec": [&"lunge_bleed/sec", ModuleDef.DECIMAL]}},
 	{"id": &"lunge_ticket",
 		"numbers": {"sec": [&"lunge_ticket/sec", ModuleDef.DECIMAL], "share": [&"lunge_ticket/share", ModuleDef.PERCENT]}},
-	{"id": &"lunge_guard"},
+	{"id": &"lunge_guard", "takes": [BuildWords.HURT]},
 	{"id": &"lunge_fists"},
 	{"id": &"lunge_refund",
 		"numbers": {"share": [&"lunge_refund/share", ModuleDef.PERCENT], "boss": [&"lunge_refund/boss", ModuleDef.PERCENT]}},

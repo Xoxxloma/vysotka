@@ -516,6 +516,8 @@ func _on_player_hit(hit: HitInfo) -> void:
 
 ## R4 / E5: a blow «Панцирь» or «Заслон» took whole (Player._before_hit).
 func _on_hit_blocked(hit: HitInfo, by: StringName) -> void:
+	if ModuleDb.get_def(by).chamber != ModuleDb.NONE:
+		return  # A chamber's own passive stopped it (PassiveEffect.cover): neither of the two counted here.
 	var what := "screen" if by == &"screen" else "casing"
 	var pair: Array = _room["blocked"][what]
 	pair[0] = int(pair[0]) + 1

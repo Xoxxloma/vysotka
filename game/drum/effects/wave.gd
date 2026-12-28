@@ -32,6 +32,10 @@ class Draw:
 var _draws: Array[Draw] = []
 
 
+func _init() -> void:
+	sizes = [SPREAD]
+
+
 func cast(shot: Shot) -> void:
 	var centre := shot.from()
 	var radius := reach(shot)
@@ -51,7 +55,7 @@ func cast(shot: Shot) -> void:
 
 ## How far `shot`'s wave goes from its middle, m.
 static func reach(shot: Shot) -> float:
-	return _tune(shot, &"module/wave/radius") * (shot.shaped(SPREAD) if shot.shaped(SPREAD) > 0.0 else 1.0)
+	return shot.tune(&"module/wave/radius", ModuleDb.PRESET_TUNING[&"module/wave/radius"], maxf(shot.shaped(SPREAD) - 1.0, 0.0))
 
 
 ## The enemies `shot` may strike now within `radius` of `centre`.

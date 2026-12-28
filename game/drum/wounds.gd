@@ -67,6 +67,7 @@ func _physics_process(delta: float) -> void:
 			_bite(source, wound, wound.owed)
 		if wound.left <= EPSILON or _body.health.is_dead():
 			_wounds.erase(source)
+			_body.wounded = not _wounds.is_empty()
 			wound.look.go()
 
 
@@ -86,6 +87,7 @@ func begin(source: StringName, shot: Shot, per_sec: float, seconds: float, kind:
 		add_child(wound.look)
 		wound.look.stand_on(_body, kind)
 		_wounds[source] = wound
+	_body.wounded = true
 	wound.shot = shot
 	wound.per_sec = per_sec
 	wound.left = seconds

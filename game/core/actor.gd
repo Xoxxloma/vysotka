@@ -44,6 +44,8 @@ var wave_scene: PackedScene = null
 var copy_share: float = 0.0
 ## A warm-up's build (EnemyWarmup, the bestiary's figure): built, stopped, never fighting - no bar, nothing over it.
 var warmup: bool = false
+## Something of the hero's eats at it: a wound, a fire (drum/wounds.gd lays it and takes it back).
+var wounded: bool = false
 ## Its place in the order the bodies came into the fight: an enemy sets it entering the tree, one past the highest of
 ## the enemies there (1 the first); 0 none (the hero, an ally). What spreads bodies of a kind (a creep's place round
 ## the hero, the frame of its wall check, its clip's phase) reads it, no part of the run's chance: the same fight
@@ -121,6 +123,12 @@ func slow(_seconds: float, _scale: float) -> void:
 ## True while a slow holds it (slow()).
 func is_slowed() -> bool:
 	return false
+
+
+## Weakened (rules §8яяг.17): stunned, slowed, burning or wounded. What neither stuns nor slows a boss or an elite may
+## still burn.
+func is_weakened() -> bool:
+	return is_stunned() or is_slowed() or wounded
 
 
 ## The number of its stretch of being dazed (stunned or slowed, Enemy.daze): a new one each time it is dazed again

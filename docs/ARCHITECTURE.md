@@ -228,13 +228,47 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 
     Проверка в бою — тест уровней в `tests/test_<камора>_passives.gd` (`test_the_wound_bleeds_by_its_level`): уровень поднимает `drum.raise_level(id, 3)`, ждём число из правил.
   - **Форма выстрела:** `shape(shot)` ставит слово — `shot.shape(&"pull", 1.2)`, эффект каморы его читает — `shot.shaped(&"pull")`, 0 — не задано. Слова каморы перечислены в шапке её эффекта. `shape` зовётся и для прицела на полу, много раз в секунду: в нём только ставить слова.
-  - **События выстрела:** `shot_started(shot)` → `shot_hit(shot, enemy, amount, killed)` на каждый прошедший удар → `shot_told(shot, word, at, enemy)` — слова каморы посреди выстрела («Керогаз» `laid` — лужа легла; «Гарпун» `hooked`, `pulled`; «Стриж» `went_back` — полетел обратно) → `shot_ended(shot, at)` один раз: приземление «Стрижа», погасшая лужа, конец луча. У `Shot`: `origin` — откуда выстрелили, `struck_ids` и `killed_ids` — кого задел и убил, `lengthened(m)` — метры с «Дальнобоем» и перепрошивкой.
+  - **События выстрела:** `shot_started(shot)` → `shot_meets(shot, enemy)` перед первым ударом по каждому → `shot_hit(shot, enemy, amount, killed)` на каждый прошедший удар → `shot_told(shot, word, at, enemy)` — слова каморы посреди выстрела («Керогаз» `laid` — лужа легла; «Гарпун» `hooked`, `pulled`; «Стриж» `went_back` — полетел обратно) → `shot_ended(shot, at)` один раз: приземление «Стрижа», погасшая лужа, конец луча. У `Shot`: `origin` — откуда выстрелили, `struck_ids` и `killed_ids` — кого задел и убил, `lengthened(m)` — метры с «Дальнобоем» и перепрошивкой.
   - **Повторное нажатие F** продолжает последний выстрел — `ModuleEffect.again()` эффекта каморы: вернул `true` — нажатие потрачено, выстрел, перезарядка и `drum/shot_gap` не тронуты (возврат «Стрижа»). Можно ли — пассивная говорит словом формы, барабан спрашивает через `DrumController.again` (`Stage.add_drum`).
-  - **Прочие хуки:** `listen` (подписки — `follow(signal, callable)`, снимаются сами), `advance(delta)`, `room_started`, `stop` (вернуть чужое).
-  - **Свой удар** — `strike(enemy, amount, direction, push, shot)`: с `shot` — с масштабом этого выстрела, без него — с уроном барабана. Событий выстрела он не даёт, одна пассивная от удара другой не срабатывает.
-  - **Порт** (`PassivePort` поверх `TrophyPort`): `hero`, `strike` (сильный удар), `fists`, `stage`, `room()`, `targets()`, `by_hero(hit)`, `refund(share)`, `cut_cooldown`, `recharge`, `cooldown_left`, `add_psychosis`, `stun`, `shot_of(chamber)`.
+  - **Слова сборки** (§8яяг.17). Что вещь даёт и что берёт, стоит в её строке: `"gives": [BuildWords.WALL], "takes": [BuildWords.DASH]`; список слов один, `core/build_words.gd`. На слово подписываются в `listen` через `hear(слово, callable)`. Строка и подписки обязаны совпасть: расхождение — ошибка при постановке в барабан и красный тест `test_the_words_of_every_row_are_true`. Что приходит в `callable`:
+
+    | Слово | Аргументы | Когда |
+    | --- | --- | --- |
+    | `DASH` | `flight: bool` | начался рывок; `flight` — это полёт каморы или подтягивание, а не рывок с кнопки. Конец рывка — `follow(port.facts.dash_over, …)`, аргумент тот же |
+    | `STRIKE` | `enemy, hit` | сильный удар прошёл по врагу |
+    | `CRIT` | `enemy, hit` | крит кулака (`hit.crit`) или выстрела (`hit.shot_crit` больше 1, раз за выстрел) |
+    | `WALL` | `enemy, hit` | враг, отброшенный героем, ударился о стену или о другого |
+    | `KILL` | `enemy, hit` | враг погиб от героя, чем угодно; смерть от удара самой пассивной ей не приходит |
+    | `HURT` | `hit, blocked: bool` | удар по герою: пропущен или погашен |
+    | `WEAK` | `shot, enemy` | выстрел сейчас впервые заденет того, кто был ослаблен до выстрела |
+
+    Третий аргумент `hear(слово, callable, true)` — только по ослабленному; тогда в `takes` стоит и `WEAK`. «Ослаблен ли он сейчас» — `enemy.is_weakened()`: оглушён, замедлен, горит или ранен.
+  - **Две руки.** Удар пассивной, рана и отскок помечены `HitInfo.second_hand` у того, кто удар делает. Они ранят, толкают и убивают, но слов `STRIKE` и `CRIT` и событий выстрела не дают. Проверять это в пассивной не нужно.
+  - **Заряд ждёт:** `charge()` ставит один заряд, `spend()` тратит его и говорит, был ли он. Второй выстрел его не удваивает, новая комната снимает. Рывок тратит заряд, только когда `flight` — ложь:
+
+    ```gdscript
+    func listen() -> void:
+    	hear(BuildWords.DASH, _on_dash)
+
+    func shot_ended(shot: Shot, _at: Vector3) -> void:
+    	_shot = shot
+    	charge()
+
+    func _on_dash(flight: bool) -> void:
+    	if not flight and spend():
+    		_cut_a_lane(_shot)
+    ```
+
+  - **Сила выстрела** — `shot.might.raise(доля)` в `shot_started`, на одного врага — `shot.might.raise(доля, enemy)` в `shot_meets` или по слову `WEAK`. Доли складываются и вместе с масштабом выстрела не больше `module/damage_max`. Был ли враг ослаблен до выстрела — `shot.might.was_weakened(enemy)`. Удар о стену от толчка этого выстрела сильнее — `shot.might.slam_harder(доля)`.
+  - **Размер** — `shot.tune(ручка, умолчание, доля)`: доли уровня, пассивной, «Дальнобоя» и перепрошивки складываются, вместе не больше `module/size_most`. Слово формы, которое меняет размер, эффект каморы называет в `sizes`.
+  - **Погасить удар по герою** — `cover(func(hit: HitInfo) -> bool)` в `listen`: `false` — удар не прошёл, остальные услышат `HURT` с `blocked`. В `takes` стоит `HURT`.
+  - **Своя волна или свой луч** — `let_off(доля, {ручка: значение})`: урон и размер каморы на её уровне, числа из словаря вместо её собственных. Событий выстрела нет, зарядов, возврата перезарядки и психоза тоже.
+  - **Общие пределы** (§8яяг.18) держит порт: `refund` и `cut_cooldown` всех пассивных вместе — не больше `passive/refund_most` одной перезарядки; `stun` — одно тело не чаще `passive/stun_every`, ответ `false` значит, что оглушения не было.
+  - **Прочие хуки:** `listen` (подписка на любой другой сигнал — `follow(signal, callable)`; снимаются сами), `advance(delta)`, `room_started`, `stop` (вернуть чужое).
+  - **Свой удар** — `strike(enemy, amount, direction, push, shot)`: с `shot` — с масштабом этого выстрела, без него — с уроном барабана. Удар второй руки, см. выше.
+  - **Порт** (`PassivePort` поверх `TrophyPort`): `hero`, `strike` (сильный удар), `fists`, `stage`, `room()`, `targets()`, `by_hero(hit)`, `refund(share)`, `cut_cooldown`, `cooldown_left`, `add_psychosis`, `stun`, `shot_of(chamber)`, `facts` (слова сборки).
   - **Общие части** (без `class_name`, через `preload`): `drum/wounds.gd` — тело теряет здоровье по времени: `WOUNDS.lay(enemy, id, shot, per_sec, seconds, WOUNDS.LOOK.Kind.TORN | FIRE)`, повтор обновляет время, разные источники идут рядом; `drum/exposed.gd` — тело получает больше от всего: `EXPOSED.mark(enemy, id, share, seconds, EXPOSED.LOOK.Kind.HOOK | SEAM)`, доли складываются, вместе с «Рассинхроном» не больше `exposed/most`. Удар, который собран из уже усиленного, несёт дальше его `HitInfo.raised`, и метка не усиливает его второй раз. Вспышка возврата заряда — `drum/passives/charge_look.gd`. В `listen` обе части греются: `warm(port.stage)`.
-  - В рантайме — `ModuleDb.give(row)` с `chamber` и `effect` в строке, снять — `take(id)`; проба — `tests/extension/test_extension_passive.gd`.
+  - В рантайме — `ModuleDb.give(row)` с `chamber` и `effect` в строке, снять — `take(id)`; пробы — `tests/extension/test_extension_passive.gd` (жизнь и события выстрела) и `test_extension_build_words.gd` (слова, заряд, пределы).
 - **Источник крита:** карта — модификатор на `shot_crit/chance` (выстрел, `ShotCrit`) или `crit/chance` (кулаки, `Crit`); вещь, которая знает врага, — `Crit.give(источник, func(target: Actor) -> float)` и `Crit.take`: шанс против него и кулакам, и выстрелу. Проба — `tests/extension/test_extension_crit_source.gd`.
 - **Ручка:** строка в `TUNING*` владельца, чтение `Tuning.f(key, TUNING[key])`; если ярус масштабирует её как здоровье/удар врага — свойство в `KNOB_TRAITS*` скрипта роли; время удара героя, которое сокращает скорость атаки, — `Knob.ATTACK_SPEED` там же у оружия (проба — `test_extension_attack_speed`). F1 и `Knob.default_of` найдут её сами; владелец вне игры — `Knob.give/take`.
 - **Сценка комнаты ярусов 3–4:** набор `game/rooms/kits/<имя>.tscn` (`Kit`), строка `PropScale.KITS` и строка места в `HallSets.SETS` (`rooms/hall_sets.gd`; зеркало и вещи формы под сценкой — его дело); вещь, которой нет в бою Начальника, — в `RoomLayout.fight_kits` формы. Просветы и число сценок держит `test_halls_props117`.

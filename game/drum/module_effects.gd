@@ -159,9 +159,30 @@ func cast(id: StringName) -> void:
 func _cast_module(id: StringName) -> void:
 	Breakables.module_blast(self, _player.global_position, Breakables.MODULE_REACH)  # Rules §2а: it breaks the small things by him.
 	var shot := _shot(id)
+	shot.might = _might(id, shot)
 	shot_begun.emit(shot)
 	_effect(id).cast(shot)
 	shot_cast.emit(shot)
+
+
+## A shot of `id` at second hand (rules §8яяг.17): the wave or the beam passive `by` lets off itself - `share` of the
+## chamber's damage at its level, the chamber's size, `knobs` - its numbers that are this shot's own («3 m»). Nobody is
+## told of it: no event, no charge, no crit, no recharge given back, no psychosis; its blows are `by`'s.
+func let_off(id: StringName, by: StringName, share: float, knobs: Dictionary[StringName, float] = {}) -> void:
+	if not _player_alive():
+		return
+	var shot := _shot(id)
+	shot.scale = LEVELS.capped(LEVELS.damage(_controller.drum, id) * share, id)
+	shot.off_hand = Shot.OffHand.new()
+	shot.off_hand.by = by
+	shot.off_hand.knobs = knobs
+	shot.off_hand.sizes = _effect(id).sizes
+	shot.might = _might(id, shot)
+	_effect(id).cast(shot)
+
+
+func _might(id: StringName, shot: Shot) -> ShotMight:
+	return ShotMight.new(LEVELS.capped(INF, id), shot.targets())
 
 
 ## A shot of `id` as it would be cast now that goes off nowhere (PassivePort.shot_of).
@@ -357,7 +378,9 @@ func strike(enemy: Node3D, amount: float, direction: Vector3, knockback: float, 
 ## One hit of the module `tag` (Shot.land_blow): ×the cast's scale, §8яс.11 «Накал Корчатова», the shop's; the
 ## house's guard (§8ц.3). True when damage went through.
 func _strike(enemy: Node3D, amount: float, direction: Vector3, knockback: float, tag: StringName, second_hand: bool = false) -> bool:
-	return Shot.land_blow(_player, enemy as Actor, amount * (_cast_scale * ShooterEffects.damage_scale(tag)), direction, knockback, tag, 1.0, second_hand)
+	var hit := PlayerDamage.hit(amount * (_cast_scale * ShooterEffects.damage_scale(tag)), HitInfo.KIND_DRUM, _player, direction, knockback, tag)
+	hit.second_hand = second_hand
+	return Shot.land_blow(enemy as Actor, hit)
 
 
 func _stun(enemy: Node3D, seconds: float) -> void:

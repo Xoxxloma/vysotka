@@ -18,6 +18,8 @@ func _exit_tree() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _port != null:
+		_port.advance(delta)
 	for effect: PassiveEffect in _acting.values():
 		effect.advance(delta)
 
@@ -33,6 +35,7 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Hero) -> 
 	effects.shot_begun.connect(_on_shot_begun)
 	controller.started.connect(_on_run_started)
 	Events.drum_changed.connect(refresh)
+	Events.drum_fired.connect(_on_drum_fired)
 	Events.tier_room_started.connect(_on_room_started)
 
 
@@ -82,8 +85,14 @@ func _on_run_started() -> void:
 
 
 func _on_room_started(_info: RoomInfo) -> void:
+	_port.new_room()
 	for effect: PassiveEffect in _acting.values():
-		effect.room_started()
+		effect.new_room()
+
+
+## A shot of the drum, its recharge already begun.
+func _on_drum_fired(_result: ShotResult) -> void:
+	_port.new_recharge()
 
 
 ## Where what a passive lays in the room goes: gone with the room; the drum's node outside one.
@@ -107,11 +116,19 @@ func _on_shot_built(shot: Shot) -> void:
 
 
 func _on_shot_begun(shot: Shot) -> void:
+	shot.might.met.connect(_on_met.bind(shot))
 	shot.struck.connect(_on_struck)
 	shot.told.connect(_on_told)
 	shot.ended.connect(_on_ended)
 	for effect in _of(shot):
 		effect.shot_started(shot)
+
+
+func _on_met(enemy: Actor, shot: Shot) -> void:
+	for effect in _of(shot):
+		effect.shot_meets(shot, enemy)
+	if shot.might.was_weakened(enemy):
+		_port.facts.meet_weakened(shot, enemy)
 
 
 func _on_struck(shot: Shot, enemy: Actor, amount: float, killed: bool) -> void:

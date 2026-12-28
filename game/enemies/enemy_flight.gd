@@ -25,6 +25,8 @@ var _by_strike: bool = false
 ## The kind and the source of the hit that pushed it last: its wall slam is theirs.
 var _kind: StringName = HitInfo.KIND_AREA
 var _source: Node
+## What it makes the slam harder by (HitInfo.slam).
+var _slam: float = 1.0
 var _fallen: bool = false
 
 var _body: Actor
@@ -74,11 +76,12 @@ func fade(step: float) -> void:
 	_velocity = _velocity.move_toward(Vector3.ZERO, step)
 
 
-## Whose the push is: `kind` and `source` of the hit, the strong strike's or not (§8яа.8а).
-func blame(kind: StringName, source: Node, by_strike: bool) -> void:
+## Whose the push is: `kind` and `source` of the hit, the strong strike's or not (§8яа.8а); its slam ×`slam`.
+func blame(kind: StringName, source: Node, by_strike: bool, slam: float = 1.0) -> void:
 	_kind = kind
 	_source = source
 	_by_strike = by_strike
+	_slam = slam
 
 
 ## A push of no strike (§8яа.8а: no «отброшен»).
@@ -129,11 +132,11 @@ func check_slam(pushed: Vector3) -> void:
 
 ## The wall's blow (§8яш.1): `enemy/wall_slam_damage` at the threshold, `wall_slam_per_speed` more for each m/s
 ## of `speed` into the wall over it - counted at the creep's scale (the brute's threshold and its m/s over it
-## each four) - `wall_slam_max` at most.
+## each four) - `wall_slam_max` at most, then ×what the push's blow says (blame).
 func slam_amount(speed: float) -> float:
 	var scale: float = _push_scale.call()
 	var over := speed / scale - _tuned(&"enemy/wall_slam_speed") if scale > 0.0 else 0.0
-	return minf(_tuned(&"enemy/wall_slam_damage") + _tuned(&"enemy/wall_slam_per_speed") * maxf(over, 0.0), _tuned(&"enemy/wall_slam_max"))
+	return minf(_tuned(&"enemy/wall_slam_damage") + _tuned(&"enemy/wall_slam_per_speed") * maxf(over, 0.0), _tuned(&"enemy/wall_slam_max")) * _slam
 
 
 ## The wall's blow by the speed into it (slam_amount) and `enemy/wall_slam_stun`,

@@ -252,9 +252,11 @@ func test_the_reload_on_a_death_once_in_five_seconds() -> bool:
 	await _fire()
 	await seconds(1.2)
 	check(_rig.drum.cooldown_left() > 0.5, "control: it lives - the recharge runs")
+	var before := _rig.drum.cooldown_left()
 	first.hurtbox.take_hit(HitInfo.make(5000.0, HitInfo.KIND_MELEE, _player))
-	check_near(_rig.drum.cooldown_left(), 0.0, "it died in 3 s: charged")
+	check_near(before - _rig.drum.cooldown_left(), minf(before, _rig.drum.cooldown_total() * 0.7), "it died in 3 s: 70 % back")
 	_enemy(Vector3(0.0, 0.0, -5.0), 5.0)
+	await seconds(_rig.drum.cooldown_left() + 0.1)
 	await _fire()
 	await seconds(1.5)
 	check(_rig.drum.cooldown_left() > 0.0, "a second death within 5 s: not again")
@@ -287,7 +289,7 @@ func _five(ids: Array[StringName]) -> void:
 	var before := far.health.hp
 	far.hurtbox.take_hit(HitInfo.make(FIST, HitInfo.KIND_MELEE, _player))
 	check_near(before - far.health.hp, FIST * 1.25, "the mark")
+	var left := _rig.drum.cooldown_left()
 	far.hurtbox.take_hit(HitInfo.make(5000.0, HitInfo.KIND_MELEE, _player))
-	await seconds(0.3)
 	if ids.has(&"harpoon_reload"):
-		check_near(_rig.drum.cooldown_left(), 0.0, "the reload")
+		check(left - _rig.drum.cooldown_left() > 1.0, "the reload")

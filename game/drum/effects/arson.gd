@@ -122,7 +122,7 @@ func _throw(shot: Shot) -> THROWS.Thrown:
 
 ## The radius of the pools of `shot` (WIDE on its metres).
 static func radius_of(shot: Shot) -> float:
-	return shot.tune(&"mod/canister_radius", TUNING[&"mod/canister_radius"]) * maxf(shot.shaped(WIDE), 1.0)
+	return shot.tune(&"mod/canister_radius", TUNING[&"mod/canister_radius"], maxf(shot.shaped(WIDE) - 1.0, 0.0))
 
 
 func advance(delta: float) -> void:

@@ -1143,7 +1143,7 @@ func _on_damaged(hit: HitInfo) -> void:
 		_last_source = hit.source
 	if hit.knockback > 0.0 and not hit.direction.is_zero_approx():
 		# §8яа.8а: «отброшен» by the strong strike only.
-		_flight.blame(hit.kind, hit.source, hit.tag == HitInfo.TAG_STRIKE or hit.strike_push)
+		_flight.blame(hit.kind, hit.source, hit.tag == HitInfo.TAG_STRIKE or hit.strike_push, hit.slam)
 	# The strong strike pushes with its own scale (rules §8в.1: the brute ×0.5).
 	_push(hit.direction * hit.knockback, _strike_knockback_scale() if hit.tag == HitInfo.TAG_STRIKE or hit.strike_push else push_scale())
 	if flash_mesh != null and not hit.muffled:
@@ -1154,8 +1154,8 @@ func _on_damaged(hit: HitInfo) -> void:
 
 
 func _on_died(hit: HitInfo) -> void:
-	daze.clear()
 	Events.enemy_died.emit(self, hit)
+	daze.clear()  # After its death is told: what heard of it may ask if it died weakened (Actor.is_weakened).
 	_die(hit)
 
 

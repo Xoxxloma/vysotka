@@ -18,6 +18,24 @@ const LINE_HEIGHT := 1.0
 ## The marks on the floor (floor_traces_look.gd).
 const TRACES := preload("res://drum/floor_traces_look.gd")
 
+const TUNING: Dictionary[StringName, float] = {
+	## What makes a shot's metres longer - the level, a passive, «Дальнобой», the overclock - together, at most.
+	&"module/size_most": 0.75,
+}
+
+
+## What a passive's own shot goes off by (rules §8яяг.17).
+class OffHand:
+	extends RefCounted
+
+	## The passive: its blows' tag.
+	var by: StringName
+	## The module's numbers that are this shot's own (knob -> its value in the knob's place).
+	var knobs: Dictionary[StringName, float]
+	## The words of the shape that turn it still: the size's.
+	var sizes: Array[StringName]
+
+
 ## The module cast (ModuleDb id): its blows' tag.
 var id: StringName = &""
 ## The hero who fires it, and his health.
@@ -37,6 +55,10 @@ var far: float = 1.0
 var damage: float = 1.0
 ## §8яф.23: the crit of the cast this shot goes off by (its repeat's too); null - no cast: an aim, a discharge with no shot.
 var crit: ShotCrit
+## How much harder its own blows are by its passives (ShotMight.raise); null - no cast.
+var might: ShotMight
+## A passive let it off, not the player (ModuleEffects.let_off); null - his own shot.
+var off_hand: OffHand
 ## The knobs in metres (a reach, a range, a radius, a width; no angle) - the ones `far` and `reach` lengthen.
 var metres: Dictionary[StringName, bool] = {}
 ## The floor's marks of the hero's effects: rings, lanes, bolts, arcs.
@@ -102,14 +124,25 @@ func toward_aim_point() -> Vector3:
 	return to.normalized() if to.length() > POINT_BLANK else _flat_aim(hero)
 
 
-## The knob `key` (its default `default`) for this shot: a metres' one ×far ×reach.
-func tune(key: StringName, default: float) -> float:
-	return lengthened(Tuning.f(key, default)) if metres.has(key) else Tuning.f(key, default)
+## The knob `key` (its default `default`) for this shot. A metres' one is longer by its level's share, by `wider` (a
+## passive's), by `far` and by `reach` - added up, `module/size_most` at most (rules §8яяг.18).
+func tune(key: StringName, default: float, wider: float = 0.0) -> float:
+	var own := off_hand != null and off_hand.knobs.has(key)
+	var value: float = off_hand.knobs[key] if own else Tuning.f(key, default)
+	if not metres.has(key):
+		return value
+	var base := value if own else Tuning.base(key, default)
+	var level := value / base - 1.0 if base > 0.0 else 0.0
+	return _longer(base, level + wider)
 
 
-## `length` metres of this shot: ×far ×reach.
+## `length` metres of this shot: longer by `far` and by `reach`.
 func lengthened(length: float) -> float:
-	return length * far * reach
+	return _longer(length, 0.0)
+
+
+func _longer(length: float, share: float) -> float:
+	return length * (1.0 + minf(share + far - 1.0 + reach - 1.0, Tuning.f(&"module/size_most", TUNING[&"module/size_most"])))
 
 
 ## The enemies it may strike now (alive, past their spawn).
@@ -135,7 +168,8 @@ func strike(enemy: Actor, amount: float, direction: Vector3, knockback: float) -
 
 ## strike() for an `amount` that has the shot's scale in it already (a pool's, its numbers laid with the shot).
 func strike_scaled(enemy: Actor, amount: float, direction: Vector3 = Vector3.ZERO, knockback: float = 0.0) -> bool:
-	var landed := _land(enemy, amount, direction, knockback, id)
+	var by := might.factor(enemy, scale) if might != null and enemy != null else 1.0
+	var landed := _land(enemy, amount * by, direction, knockback, id if off_hand == null else off_hand.by, off_hand != null)
 	if landed <= 0.0:
 		return false
 	var killed := enemy.health == null or enemy.health.is_dead()
@@ -146,16 +180,21 @@ func strike_scaled(enemy: Actor, amount: float, direction: Vector3 = Vector3.ZER
 	return true
 
 
-## A blow that comes with the shot but is not its own (a passive's, `tag` its id): `amount` ×scale ×damage and the
-## shot's crit; struck does not tell of it.
+## A blow that comes with the shot but is not its own (a passive's, `tag` its id), at second hand: `amount` ×scale ×damage
+## and the shot's crit; struck does not tell of it.
 func strike_beside(enemy: Actor, amount: float, direction: Vector3, knockback: float, tag: StringName) -> bool:
-	return _land(enemy, amount * scale, direction, knockback, tag) > 0.0
+	return _land(enemy, amount * scale, direction, knockback, tag, true) > 0.0
 
 
 ## The damage of the blow that went through; 0 for one that did not.
-func _land(enemy: Actor, amount: float, direction: Vector3, knockback: float, tag: StringName) -> float:
+func _land(enemy: Actor, amount: float, direction: Vector3, knockback: float, tag: StringName, beside: bool) -> float:
 	var by := crit.factor(enemy) if crit != null and enemy != null and amount > 0.0 else 1.0
-	if not land_blow(hero, enemy, amount * damage * by, direction, knockback, tag, by):
+	var hit := PlayerDamage.hit(amount * damage * by, HitInfo.KIND_DRUM, hero, direction, knockback, tag)
+	hit.shot_crit = by
+	hit.second_hand = beside
+	if might != null and not beside:
+		hit.slam = might.slam
+	if not land_blow(enemy, hit):
 		return 0.0
 	if by > 1.0 and not _told.has(enemy.get_instance_id()):
 		_told[enemy.get_instance_id()] = true
@@ -170,7 +209,7 @@ func shape(word: StringName, value: float = 1.0) -> void:
 
 ## How the shot's shape is turned by `word`; 0 - it is not.
 func shaped(word: StringName) -> float:
-	return _shape.get(word, 0.0)
+	return _shape.get(word, 0.0) if off_hand == null or off_hand.sizes.has(word) else 0.0
 
 
 ## The chamber's own word of the shot midway (a hook that bit, a pool that lies), for its passives.
@@ -237,26 +276,22 @@ static func live_targets(tree: SceneTree) -> Array[Actor]:
 	return out
 
 
-## One blow of module `tag` by `p_hero` on `enemy`, `amount` all its scales taken: the house's guard against the
-## module answers as the module's row says (§8ц.3: ModuleDef.guard), then the hero's damage (PlayerDamage); `by` -
-## the shot's crit in the amount; `second_hand` - HitInfo's. True when damage went through.
-static func land_blow(p_hero: Hero, enemy: Actor, amount: float, direction: Vector3, knockback: float, tag: StringName, by: float = 1.0, second_hand: bool = false) -> bool:
+## One blow of module `hit.tag` on `enemy` (the hero's, PlayerDamage.hit, all its scales taken): the house's guard
+## against the module answers first, as the module's row says (§8ц.3: ModuleDef.guard). True when damage went through.
+static func land_blow(enemy: Actor, hit: HitInfo) -> bool:
 	var hurtbox := enemy.get_node_or_null(^"Hurtbox") as Hurtbox if enemy != null else null
 	if hurtbox == null:
 		return false
-	if HouseGuard.against(enemy, tag):
-		var def := ModuleDb.get_def(tag)
+	if HouseGuard.against(enemy, hit.tag):
+		var def := ModuleDb.get_def(hit.tag)
 		match def.guard if def != null else &"":
 			ModuleDef.GUARD_STOP:
 				return false
 			ModuleDef.GUARD_HALF_STILL:
-				amount *= HouseGuard.HALF
-				knockback = 0.0
+				hit.amount *= HouseGuard.HALF
+				hit.knockback = 0.0
 			ModuleDef.GUARD_HALF:
-				amount *= HouseGuard.HALF
-	var hit := PlayerDamage.hit(amount, HitInfo.KIND_DRUM, p_hero, direction, knockback, tag)
-	hit.shot_crit = by
-	hit.second_hand = second_hand
+				hit.amount *= HouseGuard.HALF
 	return hurtbox.take_hit(hit)
 
 

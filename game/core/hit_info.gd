@@ -51,8 +51,8 @@ var crit: bool = false
 var shot_crit: float = 1.0
 ## «Пробой» (§8яс.11): a fist's blow that breaks armour and a shield as a shot does (Guards.is_shot).
 var as_shot: bool = false
-## At second hand (rules §8яяд.1): no deed of the player's own - a card's wave («Кинетик»), a blow another's blow sent on
-## («Рикошет»). It hurts, pushes and kills as any; of the drum's kind it is no shot and breaks no guard
+## At second hand (rules §8яяд.1, §8яяг.17): no deed of the player's own - a passive's blow, a wound's bite, a card's wave
+## («Кинетик»), a blow another's blow sent on («Рикошет»). It gives no strike and no crit (BuildFacts). It hurts, pushes and kills as any; of the drum's kind it is no shot and breaks no guard
 ## (Guards.is_drum_shot). Its maker says so.
 var second_hand: bool = false
 ## «Наскок» (§8яс.11): a strike out of a dash that pushes as the strong strike (Enemy.is_knocked).
@@ -69,6 +69,8 @@ var muffled: bool = false
 ## What the marks on the body have multiplied `amount` by (drum/exposed.gd); 1 - none did. A blow made out of such a one
 ## (a trophy's, that adds a share of it) carries it on, and the marks do not raise it again.
 var raised: float = 1.0
+## The blow of the wall or of another its push ends in ×this (EnemyFlight.slam_amount), over `enemy/wall_slam_max` too.
+var slam: float = 1.0
 
 
 static func make(

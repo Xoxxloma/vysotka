@@ -61,7 +61,8 @@ func test_a_shot_s_metres_are_lengthened_its_angles_not() -> bool:
 	shot.reach = 1.25
 	shot.metres = {&"module/rail/length": true}
 	var base := Tuning.f(&"module/rail/length", 18.0)
-	check_near(shot.tune(&"module/rail/length", 18.0), base * 1.5 * 1.25, "§8яс.11, §8яу.3 a metre knob ×far ×reach")
+	check_near(shot.tune(&"module/rail/length", 18.0), base * 1.75, "§8яс.11, §8яу.3, §8яяг.18 a metre knob longer by both, added up")
+	check_near(shot.tune(&"module/rail/length", 18.0, 0.3), base * 1.75, "and by a passive's share: no more than three quarters in all")
 	var other := Tuning.f(&"module/rail/damage", 40.0)
 	check_near(shot.tune(&"module/rail/damage", 40.0), other, "any other as it is")
 	return true
@@ -90,10 +91,10 @@ func test_the_house_s_guard_answers_as_the_module_s_row_says() -> bool:
 	var stun_proof := _dummy(Vector3(4.0, 0.0, -3.0), &"stun")
 	var other_guard := _dummy(Vector3(-4.0, 0.0, -3.0), &"rail")
 	await physics_frames(2)
-	check(not Shot.land_blow(hero, stopped, 20.0, AHEAD, 5.0, &"chain"), "§8ц.3 the chain's guard: no blow")
+	check(not Shot.land_blow(stopped, PlayerDamage.hit(20.0, HitInfo.KIND_DRUM, hero, AHEAD, 5.0, &"chain")), "§8ц.3 the chain's guard: no blow")
 	check_near(_lost(stopped), 0.0, "nothing lost")
-	Shot.land_blow(hero, free, 20.0, AHEAD, 0.0, &"lunge")
-	Shot.land_blow(hero, halved, 20.0, AHEAD, 0.0, &"lunge")
+	Shot.land_blow(free, PlayerDamage.hit(20.0, HitInfo.KIND_DRUM, hero, AHEAD, 0.0, &"lunge"))
+	Shot.land_blow(halved, PlayerDamage.hit(20.0, HitInfo.KIND_DRUM, hero, AHEAD, 0.0, &"lunge"))
 	check_near(_lost(halved), _lost(free) * 0.5, "the lunge's guard: half")
 	Shot.stun_body(stun_proof, 1.0)
 	check(not stun_proof.is_stunned(), "the stun's guard keeps stuns off")
