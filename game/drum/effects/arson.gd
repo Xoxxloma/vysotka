@@ -5,9 +5,10 @@
 ## oftener than one pool ticks - and one it burnt who leaves it burns on (`module/arson/afterburn_dps` for
 ## `module/arson/afterburn_sec`, wounds.gd). Its numbers: ModuleDb.PRESET_TUNING. A new room puts
 ## its fire out. Its look: throw_look.gd, fire_pool_look.gd, ChamberFx.
-## Its own passives turn it by the words (§8яяг) TWO - a second canister this
-## many metres past the first; FOLLOW - the pool landed last creeps after the hero this fast, m/s; MIRE - those in its
-## pools run at this share of their speed. It says LAID of a pool that lies, OUT of one that burnt out, IN_FIRE each step
+## Its own passives turn it by the words (§8яяг) TWO - a second canister, its pool edge to edge with the first's, past it;
+## TIN - the canisters' own hit so much (a share) harder; FOLLOW - the pool landed last creeps after the hero this fast,
+## m/s, and burns LONGER s longer; MIRE - those in its pools run at this share of their speed; HOT - its fire, the burning
+## on too, so much (a share) stronger. It says LAID of a pool that lies, OUT of one that burnt out, IN_FIRE each step
 ## the hero stands in one.
 extends ModuleEffect
 
@@ -17,6 +18,7 @@ const AIM_SHAPE := preload("res://drum/aim_shape.gd")
 const CREEP := preload("res://drum/pool_creep.gd")
 const WOUNDS := preload("res://drum/wounds.gd")
 const MIRE_LOOK := preload("res://drum/mire_look.gd")
+const LEVELS := preload("res://drum/module_levels.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"mod/canister_flight": 0.5,
 	&"mod/canister_radius": 2.0,
@@ -31,8 +33,11 @@ const BURN_SOUND := &"arson_fire"
 const FADE_SEC := 0.3
 const LAID := &"laid"
 const TWO := &"two"
+const TIN := &"tin"
 const FOLLOW := &"follow"
+const LONGER := &"longer"
 const MIRE := &"mire"
+const HOT := &"hot"
 const OUT := &"out"
 const IN_FIRE := &"in_fire"
 ## A second canister lands this short of a wall on its way, on a floor clear this far round it.
@@ -70,9 +75,6 @@ class FireZone:
 	var next_tick_at: float = 0.0
 	var ticks: int = 0
 	var tick_damage: float = 0.0
-	## Rules §3а: one burnt by the zone who leaves it burns on (0: no afterburn).
-	var afterburn_dps: float = 0.0
-	var afterburn_sec: float = 0.0
 	var look: POOL_LOOK.Pool
 	## Its tongues over it (their own place in the world).
 	var flames: Node3D
@@ -102,7 +104,7 @@ func cast(shot: Shot) -> void:
 	var first := _throw(shot)
 	if shot.shaped(TWO) > 0.0:
 		var second := _throw(shot)
-		second.to = _second_spot(shot, first.to, shot.shaped(TWO))
+		second.to = _second_spot(shot, first.to, radius_of(shot) * 2.0)
 		# Down a step before the first: the last landed, the one that creeps (FOLLOW), is the one at the aim.
 		second.age += TWO_AHEAD_SEC
 
@@ -116,6 +118,26 @@ func _throw(shot: Shot) -> THROWS.Thrown:
 ## The radius of the pools of `shot`.
 static func radius_of(shot: Shot) -> float:
 	return shot.tune(&"mod/canister_radius", TUNING[&"mod/canister_radius"])
+
+
+## The chamber's fire set on `enemy` by `shot` (rules §3а): it burns on for a while - a wound (wounds.gd), one on a body
+## whatever of the chamber's lit it, begun anew.
+static func ignite(enemy: Actor, shot: Shot) -> void:
+	if HouseGuard.against(enemy, shot.id):
+		return
+	var per_sec := _preset(shot, &"module/arson/afterburn_dps") * _more(shot, HOT)
+	WOUNDS.lay(enemy, shot.id, shot, per_sec, _preset(shot, &"module/arson/afterburn_sec"), WOUNDS.LOOK.Kind.FIRE)
+
+
+## True while the fire of `chamber` is on `enemy` (ignite).
+static func burns(enemy: Actor, chamber: StringName) -> bool:
+	var wounds := WOUNDS.on(enemy)
+	return wounds != null and wounds.left(chamber) > 0.0
+
+
+## The factor of the shot's word `word`, a share more, with the shot's scale no more than a module's most.
+static func _more(shot: Shot, word: StringName) -> float:
+	return minf(1.0 + shot.shaped(word), maxf(LEVELS.capped(INF, shot.id) / maxf(shot.scale, 0.001), 1.0))
 
 
 func advance(delta: float) -> void:
@@ -174,10 +196,13 @@ func _pool(shot: Shot, at: Vector3) -> void:
 	zone.origin = Shot.flat(at)
 	zone.radius = radius_of(shot)
 	zone.life = _preset(shot, &"module/arson/sec")
+	_creeper = null
+	# The last of the shot's to land creeps.
+	if shot.shaped(FOLLOW) > 0.0 and not _throws.any(func(other: THROWS.Thrown) -> bool: return other.shot == shot):
+		_creeper = zone
+		zone.life += shot.shaped(LONGER)
 	zone.tick_sec = maxf(_preset(shot, &"module/arson/tick_sec"), 0.01)
-	zone.tick_damage = _preset(shot, &"module/arson/tick_damage") * shot.scale
-	zone.afterburn_dps = _preset(shot, &"module/arson/afterburn_dps")
-	zone.afterburn_sec = _preset(shot, &"module/arson/afterburn_sec")
+	zone.tick_damage = _preset(shot, &"module/arson/tick_damage") * shot.scale * _more(shot, HOT)
 	zone.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	zone.look = POOL_LOOK.Pool.dress(zone, zone.radius, shot.shaped(MIRE) > 0.0)
 	shot.stage.add_child(zone)
@@ -185,7 +210,6 @@ func _pool(shot: Shot, at: Vector3) -> void:
 	zone.flames = ChamberFx.flames(zone, zone.origin, zone.radius, zone.life)
 	_place(zone, zone.origin)
 	_zones.append(zone)
-	_creeper = zone if shot.shaped(FOLLOW) > 0.0 else null
 	_creep = CREEP.new()
 	shot.say(LAID, zone.origin)
 	_canister_hit(zone)
@@ -207,7 +231,7 @@ func _canister_hit(zone: FireZone) -> void:
 		return
 	zone.hit_id = nearest.get_instance_id()
 	var way := (Shot.flat(nearest.global_position) - zone.origin).normalized()
-	shot.strike(nearest, _preset(shot, &"module/arson/hit"), way, 0.0)
+	shot.strike(nearest, _preset(shot, &"module/arson/hit") * _more(shot, TIN), way, 0.0)
 
 
 ## A canister of `shot` has hit `enemy` already (its pool still burns: they land together).
@@ -318,15 +342,12 @@ func _burn_due(zone: FireZone) -> void:
 				continue
 			_burnt_at[enemy.get_instance_id()] = at
 			_burn(shot, enemy, zone.tick_damage)
-			_set_on_fire(shot, enemy, zone)
+			_set_on_fire(shot, enemy)
 
 
-## Rules §3а: `enemy` burns on for a while after `zone` - a wound (wounds.gd), begun anew by each of its ticks: it bites
-## once he is out of the fire.
-func _set_on_fire(shot: Shot, enemy: Actor, zone: FireZone) -> void:
-	if HouseGuard.against(enemy, shot.id):
-		return
-	WOUNDS.lay(enemy, shot.id, shot, zone.afterburn_dps, zone.afterburn_sec, WOUNDS.LOOK.Kind.FIRE)
+## A pool's tick lights `enemy` anew: his fire bites once he is out of the pool.
+func _set_on_fire(shot: Shot, enemy: Actor) -> void:
+	ignite(enemy, shot)
 	var wounds := WOUNDS.on(enemy)
 	if wounds != null:
 		wounds.forgive(shot.id)
@@ -346,5 +367,5 @@ func _burn(shot: Shot, enemy: Actor, amount: float) -> void:
 	shot.strike_scaled(enemy, amount)
 
 
-func _preset(shot: Shot, key: StringName) -> float:
+static func _preset(shot: Shot, key: StringName) -> float:
 	return shot.tune(key, ModuleDb.PRESET_TUNING[key])

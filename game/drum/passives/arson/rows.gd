@@ -6,9 +6,15 @@ extends RefCounted
 const ROWS: Array[Dictionary] = [
 	{"id": &"arson_wide", "grows": {&"mod/canister_radius": &"arson_wide/more"},
 		"numbers": {"radius": [&"mod/canister_radius", ModuleDef.METRES]}},
-	{"id": &"arson_follow"},
-	{"id": &"arson_blast", "gives": [BuildWords.WALL]},
-	{"id": &"arson_fists", "takes": [BuildWords.STRIKE]},
-	{"id": &"arson_slow", "gives": [BuildWords.WEAK]},
-	{"id": &"arson_two"},
+	{"id": &"arson_follow",
+		"numbers": {"speed": [&"arson_follow/speed", ModuleDef.DECIMAL], "longer": [&"arson_follow/longer", ModuleDef.DECIMAL]}},
+	{"id": &"arson_blast", "gives": [BuildWords.WALL],
+		"numbers": {"damage": [&"arson_blast/damage", ModuleDef.WHOLE], "margin": [&"arson_blast/margin", ModuleDef.DECIMAL]}},
+	{"id": &"arson_fists", "gives": [BuildWords.WEAK], "takes": [BuildWords.STRIKE], "numbers": {
+		"fist": [&"arson_fists/fist", ModuleDef.WHOLE], "strike": [&"arson_fists/strike", ModuleDef.WHOLE],
+		"sec": [&"arson_fists/sec", ModuleDef.DECIMAL],
+	}},
+	{"id": &"arson_slow", "gives": [BuildWords.WEAK],
+		"numbers": {"slow": [&"arson_slow/slow", ModuleDef.PERCENT], "more": [&"arson_slow/more", ModuleDef.PERCENT]}},
+	{"id": &"arson_two", "numbers": {"more": [&"arson_two/more", ModuleDef.PERCENT]}},
 ]

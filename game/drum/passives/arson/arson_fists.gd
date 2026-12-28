@@ -1,14 +1,22 @@
-## «Керогаз» lights the fists (rules §8яяг): the hero in its fire and `arson_fists/sec` s after it - a blow of his fists
-## burns the one it struck for `arson_fists/fist` more, the strong strike for `arson_fists/strike`, with the shot's scale.
+## «Керогаз» lights the fists (rules §8яяг): the hero in its fire and `arson_fists/sec` s after it - a blow of his fists is
+## `arson_fists/fist` stronger, the strong strike `arson_fists/strike`, one blow with it, and sets on fire whom it struck.
 extends PassiveEffect
 
 const ARSON := preload("res://drum/effects/arson.gd")
 const FISTS_LOOK := preload("res://drum/passives/fists_look.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"arson_fists/sec": 3.0,
-	&"arson_fists/fist": 5.0,
-	&"arson_fists/strike": 15.0,
+	&"arson_fists/fist": 4.0,
+	&"arson_fists/fist_l2": 5.0,
+	&"arson_fists/fist_l3": 6.0,
+	&"arson_fists/strike": 12.0,
+	&"arson_fists/strike_l2": 16.0,
+	&"arson_fists/strike_l3": 20.0,
 }
+## The fists' blows it is added to, the strong strike's; its modifiers' name.
+const FISTS: Array[StringName] = [&"fists/damage", &"fists/finisher_damage", &"player/dash_strike_damage"]
+const STRIKE := &"strike/solo_damage"
+const SOURCE := &"arson_fists"
 
 ## The shot whose fire is on the fists, its seconds left.
 var _shot: Shot
@@ -27,24 +35,30 @@ func listen() -> void:
 
 
 func stop() -> void:
-	_left = 0.0
+	_put_out()
 	if is_instance_valid(_look):
 		_look.queue_free()
 
 
 func room_started() -> void:
-	_left = 0.0
-	if is_instance_valid(_look):
-		_look.thin(0)
+	_put_out()
 
 
 func advance(delta: float) -> void:
-	_left = maxf(_left - delta, 0.0)
+	if _left <= 0.0:
+		return
+	_left -= delta
+	if _left <= 0.0:
+		_put_out()
 
 
 func shot_told(shot: Shot, word: StringName, _at: Vector3, _enemy: Actor) -> void:
 	if word != ARSON.IN_FIRE:
 		return
+	if _left <= 0.0:
+		for key in FISTS:
+			Tuning.add_modifier(SOURCE, key, Tuning.Op.ADD, tune(&"arson_fists/fist"))
+		Tuning.add_modifier(SOURCE, STRIKE, Tuning.Op.ADD, tune(&"arson_fists/strike"))
 	_shot = shot
 	_left = tune(&"arson_fists/sec")
 	if not is_instance_valid(_look):
@@ -52,16 +66,23 @@ func shot_told(shot: Shot, word: StringName, _at: Vector3, _enemy: Actor) -> voi
 	_look.show_for(_left)
 
 
-func _on_strike(enemy: Actor, hit: HitInfo) -> void:
-	_burn(enemy, tune(&"arson_fists/strike"), hit.direction)
+func _on_strike(enemy: Actor, _hit: HitInfo) -> void:
+	_light(enemy)
 
 
-func _on_fist(hurtbox: Hurtbox, hit: HitInfo) -> void:
-	_burn(hurtbox.get_parent() as Actor, tune(&"arson_fists/fist"), hit.direction)
+func _on_fist(hurtbox: Hurtbox, _hit: HitInfo) -> void:
+	_light(hurtbox.get_parent() as Actor)
 
 
-func _burn(enemy: Actor, amount: float, way: Vector3) -> void:
+func _light(enemy: Actor) -> void:
 	if _left <= 0.0 or enemy == null or enemy.health.is_dead():
 		return
-	strike(enemy, amount, way, 0.0, _shot)
+	ARSON.ignite(enemy, _shot)
 	FISTS_LOOK.flare(port.room(), PunchMarks.hit_point(enemy, port.hero.global_position))
+
+
+func _put_out() -> void:
+	_left = 0.0
+	Tuning.remove_modifiers(SOURCE)
+	if is_instance_valid(_look):
+		_look.thin(0)

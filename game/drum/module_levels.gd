@@ -44,10 +44,10 @@ const TUNING: Dictionary[StringName, float] = {
 	# «Разрядник»
 	&"module/chain/targets_l2": 6.0,
 	&"module/chain/targets_l3": 7.0,
-	# «Керогаз»: the pool's time; level 3 its pool a quarter wider
-	&"module/arson/sec_l2": 5.0,
-	&"module/arson/sec_l3": 6.0,
-	&"mod/canister_radius_l3": 2.5,
+	# «Керогаз»: the pool's time; level 3 its pool 12 % wider
+	&"module/arson/sec_l2": 4.5,
+	&"module/arson/sec_l3": 5.0,
+	&"mod/canister_radius_l3": 2.24,
 	# «Панцирь»
 	&"module/casing/hits_l2": 3.0,
 	&"module/casing/push_l3": 10.0,

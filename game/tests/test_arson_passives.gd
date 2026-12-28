@@ -1,7 +1,7 @@
 extends TestCase
 ## «Керогаз»'s own passives (rules §8яяг), each alone on the game's defaults: the wide pool, the one that creeps after the
 ## hero, the blast as it goes out, the burning fists, the mire, the second canister; all six at once take nothing from
-## each other. The numbers: docs/tasks/125_one_chamber.md, «Керогаз».
+## each other; the numbers of levels 1 and 3, on a boss too. The numbers: rules §8яяг.24.
 
 const Rig := preload("res://tests/stubs/chamber_rig.gd")
 const ARSON := preload("res://drum/effects/arson.gd")
@@ -14,6 +14,12 @@ const LANDED := 0.6
 ## Where the hero at the origin throws it: his aim point with no mouse.
 const AIM := Vector3(0.0, 0.0, -5.0)
 const POOL_SEC := 4.0
+## The canister's hit, a tick of the pool, the burning on a second, a fist, the strong strike.
+const HIT := 25.0
+const TICK := 4.0
+const AFTER := 8.0
+const FIST := 10.0
+const STRIKE := 30.0
 
 var _rig: Rig
 
@@ -68,6 +74,87 @@ func _pools() -> Array[Node3D]:
 		if node.has_node(^"Floor") and not node.is_queued_for_deletion():
 			out.append(node as Node3D)
 	return out
+
+
+## The drum anew with `id` alone at `level` (none: the chamber alone), the fires and the bodies of before gone, the hero
+## at the origin.
+func _level(id: StringName, level: int) -> void:
+	_rig.rig.effects.reset_history()
+	for node: Node in tree.get_nodes_in_group(Groups.ENEMIES):
+		node.free()
+	_rig.hold(&"arson", [])
+	_rig.hold(&"arson", [id], level)
+	_rig.hero.teleport(Vector3.ZERO)
+	_rig.hits.clear()
+	await physics_frames(2)
+
+
+## Seconds till every pool is out.
+func _pools_last() -> float:
+	var steps := 0
+	while not _pools().is_empty():
+		await physics_frames(1)
+		steps += 1
+	return steps / float(Engine.physics_ticks_per_second)
+
+
+## Rules §8яяг.24 and the ladder of the chambers: 4 / 4.5 / 5 s, level 3 its pool 2.24 m.
+func test_the_chamber_s_own_levels() -> bool:
+	await _stage([])
+	for level: int in [1, 2, 3]:
+		while _rig.rig.drum.drum.raise_level(&"arson", level):
+			pass
+		Events.drum_changed.emit()
+		var shot := _rig.rig.effects.shot_of(&"arson")
+		check_near(ARSON.radius_of(shot), 2.24 if level == 3 else 2.0, "level %d: metres" % level)
+		check_near(shot.tune(&"module/arson/sec", 4.0), 3.5 + 0.5 * level, "level %d: seconds" % level)
+	return true
+
+
+func test_the_numbers_of_the_levels() -> bool:
+	await _stage([])
+	for level: int in [1, 3]:
+		var third := level == 3
+		await _level(&"arson_follow", level)
+		_rig.fire(&"arson")
+		await _rig.wait(LANDED)
+		check_near(await _pools_last() + LANDED - 0.5, POOL_SEC + (1.5 if third else 0.5), "«Хвост» %d: longer" % level, 0.15)
+		await _level(&"arson_blast", level)
+		var aimed := await _burn()
+		await _rig.wait(POOL_SEC)
+		check_near(_rig.blows(aimed, &"arson_blast")[0], 36.0 if third else 22.0, "«Хлопок» %d" % level)
+		await _level(&"arson_two", level)
+		aimed = await _burn()
+		check_near(_rig.blows(aimed, &"arson")[0], HIT * (1.6 if third else 1.2), "«Спарка» %d: the canister's hit" % level, 0.01)
+		check_near(_rig.blows(aimed, &"arson")[1], TICK, "«Спарка» %d: the fire as ever" % level, 0.01)
+		await _level(&"arson_slow", level)
+		var foe := _foe(AIM)
+		var elite := _foe(AIM + Vector3(1.5, 0.0, 0.0))
+		elite.is_elite = true
+		await physics_frames(2)
+		_rig.fire(&"arson")
+		await _rig.wait(LANDED)
+		check_near(WorldTime.of(foe), 0.5 if third else 0.6, "«Гудрон» %d: the pace" % level)
+		check(not elite.is_slowed(), "«Гудрон» %d: an elite is not slowed" % level)
+		_rig.hits.clear()
+		await _rig.wait(0.3)
+		var hot := 1.35 if third else 1.15
+		check_near(_rig.blows(elite, &"arson")[0], TICK * hot, "«Гудрон» %d: and burns the more" % level, 0.01)
+		elite.global_position = Vector3(20.0, 0.0, 0.0)
+		_rig.hits.clear()
+		await _rig.wait(0.7)
+		check_near(_rig.blows(elite, &"arson")[0], AFTER * 0.5 * hot, "«Гудрон» %d: the burning on too" % level, 0.01)
+		await _level(&"arson_fists", level)
+		foe = await _hero_in_fire()
+		_rig.hits.clear()
+		await _rig.punch()
+		check_near(_rig.blows(foe, &"")[0], FIST + (6.0 if third else 4.0), "«Запал» %d: one blow with the fist's" % level, 0.01)
+		await _rig.wait(1.0)
+		_rig.hits.clear()
+		(_rig.hero.get_node(^"WeaponMount/Strike") as Strike).try_strike()
+		await _rig.wait(1.0)
+		check_near(_rig.blows(foe, HitInfo.TAG_STRIKE)[0], STRIKE + (20.0 if third else 12.0), "«Запал» %d: with the strong strike's" % level, 0.01)
+	return true
 
 
 func test_the_pool_is_wider() -> bool:
@@ -131,7 +218,7 @@ func test_the_pool_goes_out_with_a_blast() -> bool:
 	await _rig.wait(POOL_SEC - LANDED - 0.2)
 	check_near(Rig.lost(rim), 0.0, "control: past the pool's rim nothing while it burns")
 	await _rig.wait(1.0)
-	check_near(Rig.lost(rim), 25.0, "25 as it goes out")
+	check_near(Rig.lost(rim), 22.0, "22 as it goes out")
 	check_near(Rig.lost(far), 0.0, "past 0.8 m from the rim nothing")
 	check_eq(_rig.blows(aimed, &"arson_blast").size(), 1, "one in it: one blast")
 	return true
@@ -151,44 +238,37 @@ func test_the_fists_burn_out_of_the_fire() -> bool:
 	var foe := _rig.dummy(Vector3(0.0, 0.0, -1.4))
 	await physics_frames(2)
 	await _rig.punch()
-	check(_rig.blows(foe, &"arson_fists").is_empty(), "control: no fire on the fists before it")
+	check_near(_rig.blows(foe, &"")[0], FIST, "control: no fire on the fists before it")
+	check(not ARSON.burns(foe, &"arson"), "nor on him")
 	foe = await _hero_in_fire()
 	# Out of the fire, both of them.
 	_rig.hero.global_position = Vector3(12.0, 0.0, 0.0)
-	foe.global_position = Vector3(12.0, 0.0, -1.4)
+	foe.free()
+	foe = _rig.dummy(Vector3(12.0, 0.0, -1.4))
 	await physics_frames(2)
 	await _rig.punch()
-	var burns := _rig.blows(foe, &"arson_fists")
-	check(burns.size() == 1 and is_equal_approx(burns[0], 5.0), "the blow's fire: 5 once, got %s" % [burns])
-	await _rig.wait(3.0)
+	check_eq(_rig.blows(foe, &""), [FIST + 4.0] as Array[float], "one blow, 4 more in it")
+	check(ARSON.burns(foe, &"arson"), "and he burns")
+	await _rig.wait(3.1)
+	_rig.hits.clear()
 	await _rig.punch()
-	check_eq(_rig.blows(foe, &"arson_fists").size(), 1, "3 s after the fire no more")
+	check_near(_rig.blows(foe, &"")[0], FIST, "3 s after the fire no more")
 	return true
 
 
 func test_the_fists_fire_is_left_in_its_room() -> bool:
 	await _stage([&"arson_fists"])
 	var foe := await _hero_in_fire()
-	await _rig.punch()
-	check_eq(_rig.blows(foe, &"arson_fists").size(), 1, "control: the fists burn")
 	_rig.rig.effects.reset_history()  # The fire itself goes out with its room (main.gd).
 	Events.tier_room_started.emit(RoomInfo.new())
-	await _rig.wait(0.4)
+	await physics_frames(2)
+	_rig.hits.clear()
 	await _rig.punch()
-	check_eq(_rig.blows(foe, &"arson_fists").size(), 1, "in the next room no fire of the last one's pool")
+	check_near(_rig.blows(foe, &"")[0], FIST, "in the next room no fire of the last one's pool")
 	return true
 
 
-func test_the_strong_strike_burns_for_more() -> bool:
-	await _stage([&"arson_fists"])
-	var foe := await _hero_in_fire()
-	Events.enemy_hit.emit(foe, HitInfo.make(1.0, HitInfo.KIND_MELEE, _rig.hero, Vector3.FORWARD, 0.0, HitInfo.TAG_STRIKE))
-	var burns := _rig.blows(foe, &"arson_fists")
-	check(burns.size() == 1 and is_equal_approx(burns[0], 15.0), "the strong strike's fire: 15, got %s" % [burns])
-	return true
-
-
-func test_the_mire_halves_their_pace() -> bool:
+func test_the_mire_holds_them() -> bool:
 	await _stage([&"arson_slow"])
 	var foe := _foe(Vector3(0.0, 0.0, -6.0))
 	await physics_frames(2)
@@ -197,7 +277,7 @@ func test_the_mire_halves_their_pace() -> bool:
 	foe.global_position = _pools()[0].global_position
 	await physics_frames(3)
 	check(foe.is_slowed(), "in it he is slowed")
-	check_near(WorldTime.of(foe), 0.5, "to half his pace")
+	check_near(WorldTime.of(foe), 0.6, "40 % slower")
 	foe.global_position = _pools()[0].global_position + Vector3(3.5, 0.0, 0.0)
 	await _rig.wait(0.2)
 	check(not foe.is_slowed(), "out of it at once he is himself")
@@ -205,8 +285,8 @@ func test_the_mire_halves_their_pace() -> bool:
 
 
 ## Rules «Общие механики» 2: two slows on him - the stronger of those still alive, each for its own seconds: the mire's
-## half ends as he leaves the pool, though «Дальнобой»'s weaker slow of the pool's burns runs on.
-func test_the_mire_s_half_ends_out_of_the_pool_with_another_slow_on() -> bool:
+## ends as he leaves the pool, though «Дальнобой»'s weaker slow of the pool's burns runs on.
+func test_the_mire_ends_out_of_the_pool_with_another_slow_on() -> bool:
 	await _stage([&"arson_slow"])
 	Upgrades.apply({&"long_range": 1})
 	var foe := _foe(Vector3(0.0, 0.0, -6.0))
@@ -216,11 +296,11 @@ func test_the_mire_s_half_ends_out_of_the_pool_with_another_slow_on() -> bool:
 	foe.global_position = _pools()[0].global_position
 	await _rig.wait(1.0)
 	check(foe.health.hp < foe.health.max_hp, "control: the pool burnt him")
-	check_near(WorldTime.of(foe), 0.5, "in the pool the mire's half, the stronger, not the two together")
+	check_near(WorldTime.of(foe), 0.6, "in the pool the mire's, the stronger, not the two together")
 	foe.global_position = _pools()[0].global_position + Vector3(3.5, 0.0, 0.0)
 	await _rig.wait(0.3)
 	var card := 1.0 - Tuning.f(&"long_range/slow", 0.0)
-	check(card > 0.5 and card < 1.0, "control: the card's slow is the weaker: %.2f" % card)
+	check(card > 0.6 and card < 1.0, "control: the card's slow is the weaker: %.2f" % card)
 	check_near(WorldTime.of(foe), card, "out of it «Дальнобой»'s own share")
 	await _rig.wait(POOL_SEC + 3.0)
 	check(not foe.is_slowed(), "and then he is himself")
@@ -244,7 +324,8 @@ func test_two_canisters_burn_two_places() -> bool:
 ## other canister's.
 func test_two_canisters_hit_a_body_once() -> bool:
 	await _stage([&"arson_wide", &"arson_two"])
-	var foe := _rig.dummy(Vector3(0.0, 0.0, -7.0))
+	# The wide pools meet 7.7 m off, edge to edge.
+	var foe := _rig.dummy(Vector3(0.0, 0.0, -7.7))
 	await physics_frames(2)
 	_rig.fire(&"arson")
 	await _rig.wait(LANDED)
@@ -265,7 +346,7 @@ func test_two_canisters_hit_a_body_once() -> bool:
 
 ## The canisters' own hits on `enemy`, the fire's ticks apart.
 func _canister_hits(enemy: Dummy) -> int:
-	return _rig.blows(enemy, &"arson").filter(func(amount: float) -> bool: return is_equal_approx(amount, 25.0)).size()
+	return _rig.blows(enemy, &"arson").filter(func(amount: float) -> bool: return is_equal_approx(amount, HIT * 1.2)).size()
 
 
 func test_the_second_canister_falls_beside_at_a_wall() -> bool:
@@ -301,7 +382,7 @@ func test_all_six_together() -> bool:
 	var pools := _pools()
 	check_eq(pools.size(), 2, "two pools")
 	if pools.size() == 2:
-		check_near(pools[0].global_position.distance_to(pools[1].global_position), 4.0, "4 m apart", 0.4)
+		check_near(pools[0].global_position.distance_to(pools[1].global_position), 5.4, "their wide rims together", 0.4)
 	check(near.is_slowed(), "their mire holds")
 	await _rig.wait(1.4)
 	var crept := _pools().filter(func(pool: Node3D) -> bool: return Vector2(pool.global_position.x, pool.global_position.z).length() < 2.8)
@@ -309,7 +390,7 @@ func test_all_six_together() -> bool:
 	var foe := _rig.dummy(Vector3(0.0, 0.0, -1.4))
 	await physics_frames(2)
 	await _rig.punch()
-	check_eq(_rig.blows(foe, &"arson_fists").size(), 1, "his fists burn")
+	check_eq(_rig.blows(foe, &""), [FIST + 4.0] as Array[float], "his fists burn")
 	await _rig.wait(3.0)
 	check_eq(_rig.blows(past, &"arson_blast").size(), 1, "the one that stayed goes out with its blast")
 	check_eq(_rig.blows(foe, &"arson_blast").size(), 1, "and the one that crept")

@@ -59,8 +59,7 @@ func test_an_elite_a_burning_fist_finishes_dies_once() -> bool:
 	var elite := await _an_elite_at_his_fists()
 	var id := elite.get_instance_id()
 	await _punch(elite)
-	var burns := enemy_hits.filter(func(row: Dictionary) -> bool: return row["enemy"] == elite and row["tag"] == &"arson_fists")
-	check(not burns.is_empty(), "control: «Запал» answered the fist on it")
+	check(elite.wounded, "control: «Запал» lit it by the fist")
 	var kills := director.run.kills
 	elite.health.hp = 1.0
 	await _punch(elite)
