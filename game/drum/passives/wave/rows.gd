@@ -20,7 +20,7 @@ const ROWS: Array[Dictionary] = [
 		"numbers": {"more": [&"wave_parry/more", ModuleDef.PERCENT]}},
 	{"id": &"wave_strike", "gives": [BuildWords.WALL], "takes": [BuildWords.STRIKE],
 		"numbers": {"share": [&"wave_strike/share", ModuleDef.PERCENT], "radius": [&"wave_strike/radius", ModuleDef.DECIMAL]}},
-	{"id": &"wave_wall", "gives": [BuildWords.WALL],
+	{"id": &"wave_wall", "not_with": [&"wave_pull"], "gives": [BuildWords.WALL],
 		"numbers": {"slam": [&"wave_wall/slam", ModuleDef.PERCENT], "boss": [&"wave_wall/boss", ModuleDef.DAMAGE]}},
 	{"id": &"wave_hurt", "gives": [BuildWords.WALL], "takes": [BuildWords.HURT],
 		"numbers": {"share": [&"wave_hurt/share", ModuleDef.PERCENT], "every": [&"wave_hurt/every", ModuleDef.WHOLE]}},

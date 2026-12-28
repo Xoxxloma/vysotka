@@ -62,6 +62,24 @@ func test_the_six_chambers_and_their_passives() -> bool:
 	return true
 
 
+## Rules §8яяг.24: «Воронка» throws nobody, «Кувалда» has nothing to throw harder - one held, the other never comes; with
+## neither held both may.
+func test_a_passive_is_not_offered_beside_one_it_does_nothing_with() -> bool:
+	for pair: Array in [[&"wave_pull", &"wave_wall"], [&"wave_wall", &"wave_pull"]]:
+		var held: StringName = pair[0]
+		var other: StringName = pair[1]
+		var drum := _drum(&"wave", [held] as Array[StringName], 2)
+		for seed_value in DRAWS:
+			check(not AugmentDraw.offer(drum, _rng(seed_value)).has(other), "%s held: no %s" % [held, other])
+			check(not AugmentDraw.offer_new(drum, _rng(seed_value), 3).has(other), "%s held, an exchange: no %s" % [held, other])
+	check(AugmentDraw.fresh(_drum(&"wave")).has(&"wave_pull") and AugmentDraw.fresh(_drum(&"wave")).has(&"wave_wall"), "neither held: both")
+	for chamber: StringName in ModuleDb.OWN_ROWS:
+		for id in ModuleDb.own_passives(chamber):
+			for named in ModuleDb.get_def(id).not_with:
+				check(ModuleDb.own_passives(chamber).has(named), "%s names %s: the same chamber's" % [id, named])
+	return true
+
+
 func test_every_card_is_the_chamber_s_own_passive() -> bool:
 	for tier: int in [1, 2, 3, 4]:
 		for chamber in ModuleDb.start_chambers():

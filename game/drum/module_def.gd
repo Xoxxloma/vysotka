@@ -48,7 +48,7 @@ const OPTIONAL: Dictionary[StringName, Array] = {
 		"always_overclocked", "flight", "blow", "size", "augment", "starts_open", "levels", "level_stun", "numbers", "extras",
 		"gives", "takes",
 	],
-	PASSIVE: ["step", "style", "levels", "numbers", "extras", "chamber", "effect", "grows", "gives", "takes"],
+	PASSIVE: ["step", "style", "levels", "numbers", "extras", "chamber", "effect", "grows", "not_with", "gives", "takes"],
 	TROPHY: ["effect", "shelved", "overclocked_only", "waits_overclock", "gives", "takes"],
 }
 
@@ -141,6 +141,9 @@ var chamber: StringName = &""
 ## What a chamber's own passive adds to the metres of its chamber's shot: the chamber's knob -> the share, a knob of the
 ## passive's (its `_l2`, `_l3` at its levels). The shot takes it by itself, no word in its effect (drum/shot_size.gd).
 var grows: Dictionary[StringName, StringName] = {}
+## The chamber's own passives it does nothing beside: while the drum holds one of the two, the other is in no choice
+## (AugmentDraw.fresh). Named by one of them.
+var not_with: Array[StringName] = []
 ## The words of a build (BuildWords) it gives and those it goes off by, its card says them (run/run_build.gd): a
 ## chamber's own passive hears each of its `takes` and no other (PassiveEffect.hear).
 var gives: Array[StringName] = []
@@ -192,6 +195,7 @@ static func from_row(row: Dictionary, kind: StringName = FIRED) -> ModuleDef:
 	def.waits_overclock = row.get("waits_overclock", def.waits_overclock)
 	def.chamber = row.get("chamber", def.chamber)
 	def.grows.assign(row.get("grows", {}) as Dictionary)
+	def.not_with.assign(row.get("not_with", []) as Array)
 	def.gives.assign(row.get("gives", []) as Array)
 	def.takes.assign(row.get("takes", []) as Array)
 	return def
@@ -213,7 +217,7 @@ static func row_errors(row: Dictionary, kind: StringName = FIRED) -> PackedStrin
 			wrong.append("unknown %s" % key)
 	# A common passive's work is the hero's (Augments): a script only a chamber's own one has.
 	if kind == PASSIVE and not row.has("chamber"):
-		for key: String in ["effect", "grows"]:
+		for key: String in ["effect", "grows", "not_with"]:
 			if row.has(key):
 				wrong.append("unknown %s" % key)
 	wrong.append_array(BuildWords.row_errors(row))

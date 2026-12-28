@@ -31,13 +31,19 @@ static func offer_new(drum: Drum, rng: RandomNumberGenerator, count: int) -> Arr
 	return out.slice(0, count)
 
 
-## The own passives of `drum`'s chamber the drum has not got.
+## The own passives of `drum`'s chamber the drum has not got, but one that does nothing beside one it has.
 static func fresh(drum: Drum) -> Array[StringName]:
 	var chamber := chamber_of(drum)
 	if chamber == ModuleDb.NONE:
 		return [] as Array[StringName]
 	var held := drum.module_ids()
-	return ModuleDb.own_passives(chamber).filter(func(id: StringName) -> bool: return not held.has(id))
+	return ModuleDb.own_passives(chamber).filter(func(id: StringName) -> bool:
+		return not held.has(id) and not held.any(func(other: StringName) -> bool: return _apart(id, other)))
+
+
+## One of the two names the other as what it is not offered with (ModuleDef.not_with).
+static func _apart(one: StringName, other: StringName) -> bool:
+	return ModuleDb.get_def(one).not_with.has(other) or ModuleDb.get_def(other).not_with.has(one)
 
 
 ## The chamber the run is played with: the drum's first module that fires; NONE for a drum with none.
