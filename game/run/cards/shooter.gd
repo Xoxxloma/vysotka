@@ -14,7 +14,7 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"bolt", "style": &"shooter"},
 	{"id": &"recoil", "gives": [BuildWords.WALL], "style": &"shooter"},
 	{"id": &"cover", "style": &"shooter", "shelved": true},
-	{"id": &"zeroing", "gives": [BuildWords.CRIT], "style": &"shooter"},
+	{"id": &"zeroing", "style": &"shooter"},
 	# Its repeat of a flight would come unasked (§8яяг).
 	{"id": &"doubler", "style": &"shooter", "no_flight": true, "repeats_at": &"doubler/scale"},
 	{"id": &"ricochet", "takes": [BuildWords.KILL], "style": &"shooter", "blow_share": &"ricochet/scale"},

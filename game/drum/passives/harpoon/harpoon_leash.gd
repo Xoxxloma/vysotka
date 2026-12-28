@@ -33,7 +33,8 @@ func _init() -> void:
 
 
 func listen() -> void:
-	hear(BuildWords.DASH, _on_dash)
+	# The player's own dash alone: the word DASH would promise a pair with the chamber's flight.
+	follow(port.facts.dashed, _on_dash)
 	follow(port.facts.dash_over, _on_dash_over)
 	_look = LOOK.under(port.hero)
 

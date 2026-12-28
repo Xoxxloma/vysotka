@@ -1,5 +1,6 @@
 ## The words the things of a run's build are tied by (rules §8яяг.17): a passive's and a card's row says which it `gives` and
-## which it `takes`; a word is taken from any source, no thing names another. What each means as it happens - BuildFacts.
+## which it `takes`; a word is taken from any source, no thing names another. A word is a promise: the thing gives it at any
+## level, and what comes of it is what the takers hear. What each means as it happens - BuildFacts.
 class_name BuildWords
 extends RefCounted
 

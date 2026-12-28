@@ -26,7 +26,7 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"harpoon_sling", "gives": [BuildWords.WALL, BuildWords.DASH], "numbers": {
 		"sec": [&"harpoon_sling/sec", ModuleDef.DECIMAL], "damage": [&"harpoon_sling/damage", ModuleDef.DAMAGE],
 	}},
-	{"id": &"harpoon_leash", "gives": [BuildWords.WALL], "takes": [BuildWords.DASH], "numbers": {
+	{"id": &"harpoon_leash", "gives": [BuildWords.WALL], "numbers": {
 		"damage": [&"harpoon_leash/damage", ModuleDef.DAMAGE], "near": [&"harpoon_leash/near", ModuleDef.DECIMAL],
 	}},
 	{"id": &"harpoon_again", "takes": [BuildWords.WEAK], "numbers": {

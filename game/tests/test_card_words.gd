@@ -356,15 +356,15 @@ func test_the_chambers_before_a_run_stand_in_two_rows_at_the_size_of_any_card() 
 
 
 func test_the_pause_says_the_same_words() -> bool:
-	_rig = Rig.new(self, &"lunge", [&"lunge_after"])
+	_rig = Rig.new(self, &"rail", [&"rail_prey"])
 	var director := DirectorStub.new()
-	director.run.upgrades = {&"synapse": 1, &"karepin": 1}
+	director.run.upgrades = {&"synapse": 1, &"tupolin": 1, &"karepin": 1}
 	add_node(director)
 	var screen := BUILD_SCREEN.new()
 	add_node(screen)
 	screen.refresh(director, _rig.rig.drum)
 	screen.open()
-	for row: Array in [[&"Card_synapse", "Gives", BuildWords.DASH], [&"Chamber_0", "Gives", BuildWords.DASH], [&"Chamber_1", "Takes", BuildWords.DASH]]:
+	for row: Array in [[&"Card_synapse", "Gives", BuildWords.DASH], [&"Chamber_0", "Gives", BuildWords.WEAK], [&"Chamber_1", "Takes", BuildWords.WEAK]]:
 		(screen.find_child(str(row[0]), true, false) as Button).grab_focus()
 		await frames(2)
 		var label := screen.find_child(CARD_WORDS.NODE, true, false).get_node(NodePath("%s/%s" % [row[1], row[2]])) as Label

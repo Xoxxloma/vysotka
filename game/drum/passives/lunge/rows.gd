@@ -17,7 +17,7 @@ const ROWS: Array[Dictionary] = [
 		"numbers": {"more": [&"lunge_fists/more", ModuleDef.PERCENT], "blows": [&"lunge_fists/blows", ModuleDef.WHOLE], "sec": [&"lunge_fists/sec", ModuleDef.DECIMAL]}},
 	{"id": &"lunge_refund", "takes": [BuildWords.KILL],
 		"numbers": {"share": [&"lunge_refund/share", ModuleDef.PERCENT], "boss": [&"lunge_refund/boss", ModuleDef.PERCENT]}},
-	{"id": &"lunge_after", "takes": [BuildWords.DASH],
+	{"id": &"lunge_after",
 		"numbers": {"share": [&"lunge_after/share", ModuleDef.PERCENT]}},
 	{"id": &"lunge_plow", "gives": [BuildWords.WALL],
 		"numbers": {"slam": [&"lunge_plow/slam", ModuleDef.PERCENT], "boss": [&"lunge_plow/boss", ModuleDef.DAMAGE]}},

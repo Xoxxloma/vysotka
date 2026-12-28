@@ -185,7 +185,7 @@ const PRESET_ROWS: Array[Dictionary] = [
 		"id": &"harpoon", "category": IMPACT,
 		"strong": false, "handmade": false, "effect": "res://drum/effects/harpoon.gd", "reach_look": true,
 		"style": &"heavy", "sound": &"harpoon_shot", "directed": true, "blow": &"module/harpoon/damage", "augment": 11, "starts_open": true,
-		"size": &"module/harpoon/splash_radius", "gives": [BuildWords.WEAK, BuildWords.DASH],
+		"size": &"module/harpoon/splash_radius", "gives": [BuildWords.WEAK, BuildWords.DASH, BuildWords.WALL],
 		"levels": [&"module/harpoon/splash", &"module/harpoon/hooks"],
 		"numbers": {"damage": [&"module/harpoon/damage", ModuleDef.DAMAGE], "splash": [&"module/harpoon/splash", ModuleDef.DAMAGE],
 			"slam": [&"module/harpoon/slam", ModuleDef.DAMAGE]},
@@ -309,7 +309,7 @@ const TROPHY_ROWS: Array[Dictionary] = [
 	{"id": &"smoke_break", "boss": &"brigade", "takes": [BuildWords.HURT], "shelved": true},
 	{"id": &"hot_shop", "boss": &"brigade", "gives": [BuildWords.WALL], "takes": [BuildWords.KILL]},
 	# §8яф.22: the Kadrovik's trophies, a style's branch each.
-	{"id": &"flourish", "boss": &"kadrovik", "gives": [BuildWords.WEAK], "takes": [BuildWords.DASH]},
+	{"id": &"flourish", "boss": &"kadrovik", "gives": [BuildWords.WEAK]},
 	{"id": &"rubber_stamp", "boss": &"kadrovik", "gives": [BuildWords.WEAK], "takes": [BuildWords.WALL]},
 	{"id": &"penalty", "boss": &"kadrovik"},
 	{"id": &"personal_file", "boss": &"kadrovik"},
