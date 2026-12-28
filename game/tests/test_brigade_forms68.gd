@@ -155,6 +155,52 @@ func test_the_pendulum_strikes_on_its_way_and_by_the_foreman_spares_a_dash() -> 
 	return true
 
 
+## From `inside` the red `edge` along `out`, the hero's middle where his body just touches it.
+static func _touching(edge: PackedVector2Array, inside: Vector2, out: Vector2) -> Vector2:
+	var at := inside
+	while true:
+		at += out * 0.01
+		if Geometry2D.is_point_in_polygon(at, edge):
+			continue
+		var nearest := INF
+		for index in edge.size() - 1:
+			nearest = minf(nearest, at.distance_to(Geometry2D.get_closest_point_to_segment(at, edge[index], edge[index + 1])))
+		if nearest >= Hero.BODY_RADIUS:
+			break
+	return at
+
+
+## §8у.15: the red edge on the floor is where the blow comes - a hero whose body is a little in
+## it is hit, a little out of it not: off the sweep's two ends and past its tip. Its chain alone bites further.
+func test_the_pendulum_strikes_to_its_red_edge() -> bool:
+	var hero := Vector3(1.0, 0.0, -2.0)
+	var brigade := _brigade(hero)
+	await _start(brigade, Brigade.Form.PENDULUM)
+	var shape: PENDULUM = brigade.shapes[Brigade.Form.PENDULUM]
+	var edge := PackedVector2Array()
+	for point in shape.edge():
+		edge.append(_flat(point))
+	var pivot := _flat(shape.pivot)
+	check(brigade.chains.all(func(chain: BrigadeChain) -> bool: return chain.reach > BrigadeChain.REACH), "its chain bites further than another's")
+	brigade.begin_break(0.0)
+	await _start(brigade, Brigade.Form.LINE)
+	check_eq(brigade.form, Brigade.Form.LINE, "control: the line")
+	check(brigade.chains.all(func(chain: BrigadeChain) -> bool: return is_equal_approx(chain.reach, BrigadeChain.REACH)), "the line's as far as ever")
+	brigade.queue_free()
+	await physics_frames(2)
+	for row: Array in [["one end", 75.0, 4.0, 90.0], ["the other end", -75.0, 4.0, -90.0], ["the tip", 0.0, 11.0, 0.0]]:
+		var turn: float = row[1]
+		var far: float = row[2]
+		var out: float = row[3]
+		var into := Vector2.DOWN.rotated(deg_to_rad(turn))
+		var limit := _touching(edge, pivot + into * far, into.rotated(deg_to_rad(out)))
+		for step: float in [-0.1, 0.1]:
+			var at := limit + into.rotated(deg_to_rad(out)) * step
+			var lost := await _pendulum_hits(hero, Vector3(at.x, 0.0, at.y))
+			check((lost > 0.0) == (step < 0.0), "§8у.15 %s, %.1f m past the touch of the red edge: lost %.0f" % [row[0], step, lost])
+	return true
+
+
 ## A 22 x 16 room with one pillar at `block` (none: empty).
 static func _room(block: Rect2) -> RoomNav:
 	var layout := RoomLayout.new()

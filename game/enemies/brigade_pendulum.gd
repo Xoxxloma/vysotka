@@ -1,7 +1,7 @@
 ## The Brigade's «Маятник» (§8у.15): the foreman holds at the middle of the long wall nearer the hero, the four
 ## on the chain swing across the hall through t2boss/pendulum_arc, slow at the ends (§8у.2, §8у.13: the taut chain
 ## strikes, from the foreman's own hands out). Safe: behind a thing, past the tip, or a dash through. Telegraph: the
-## tip's arc and the sweep's two ends, each from the foreman.
+## edge of all the chain strikes in its sweep - a hero who touches the floor inside it is hit.
 extends "res://enemies/brigade_form.gd"
 
 const TUNING: Dictionary[StringName, float] = {
@@ -10,6 +10,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"t2boss/pendulum_passes": 3.0,
 	&"t2boss/pendulum_pass": 1.6,
 	&"t2boss/pendulum_hub": 2.5,
+	# Its chain bites this much further than the other formations' (BrigadeChain.REACH), else the hero flat to the
+	# foreman's own wall is out of the whole swing; much more, and a dash by the foreman saves no longer.
+	&"t2boss/pendulum_reach": 0.45,
 	&"t2boss/pendulum_warn_min": 0.9,
 }
 ## The rod's workers from the foreman out (their indices in Brigade.workers).
@@ -76,12 +79,32 @@ func begin() -> void:
 	swing = -_way * half()
 	passes = 0
 	_share = 0.0
+	draw([edge()])
+
+
+## How far off its line its chain strikes the hero's middle.
+static func bite() -> float:
+	return BrigadeChain.REACH + maxf(tuned(&"t2boss/pendulum_reach"), 0.0)
+
+
+## The edge of what it strikes in its sweep, closed: this far off its rod the hero's body is touched (his middle his
+## own radius further) - round the foreman, along the sweep's two ends, round the tip; kept in the room.
+func edge() -> PackedVector3Array:
+	var off := bite() - Hero.BODY_RADIUS
 	var tip := reach_of(ROD.size() - 1)
 	var base := angle_of(inward)
-	var lines: Array[PackedVector3Array] = [arc(pivot, tip, base - half(), base + half())]
-	for end: float in [-1.0, 1.0]:
-		lines.append(PackedVector3Array([pivot, pivot + way(base + end * half()) * tip]))
-	draw(lines)
+	var from := base - half()
+	var to := base + half()
+	var out := arc(pivot + way(from) * tip, off, from - PI * 0.5, from)
+	out.append_array(arc(pivot, tip + off, from, to))
+	out.append_array(arc(pivot + way(to) * tip, off, to, to + PI * 0.5))
+	out.append_array(arc(pivot, off, to + PI * 0.5, from + PI * 1.5))
+	out.append(out[0])
+	var room := brigade.arena()
+	for index in out.size():
+		out[index].x = clampf(out[index].x, room.position.x, room.end.x)
+		out[index].z = clampf(out[index].z, room.position.y, room.end.y)
+	return out
 
 
 func warn() -> float:
@@ -105,6 +128,7 @@ func link() -> void:
 		var worker := workers[ROD[slot]]
 		var chain := brigade._chain(workers[before(slot)], worker, piece(slot))
 		chain.bump = worker.body_radius + Brigade.BUMP_PAST
+		chain.reach = bite()
 		brigade.chains.append(chain)
 
 

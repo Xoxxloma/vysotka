@@ -29,8 +29,8 @@ const STAR_STANDS: Array[Vector3] = [
 	Vector3(-10.45, 0.0, 4.4), Vector3(10.45, 0.0, -4.0),
 	Vector3(-10.45, 0.0, -7.45), Vector3(10.45, 0.0, 7.45), Vector3(-10.45, 0.0, 7.45), Vector3(10.45, 0.0, -7.45),
 ]
-## The hero's middle this far off the wall he stands by (§8у.15: pressed flat to it he is out of the chain's reach).
-const BY_WALL := 0.7
+## The hero's middle this far off the wall he stands by: flat to it.
+const BY_WALL := 0.45
 ## The dash through the rod: begun with the rod's line this near him and coming.
 const DASH_FROM := 1.2
 ## §8у.15: a new turn of the scissors 25° off the last at least.
@@ -167,7 +167,7 @@ func test_the_pendulum_swings_straight_to_its_ends() -> bool:
 
 
 ## §8у.15: the hero in reach of the foreman and standing is struck wherever he stands - each pass in the open, by the
-## wall on either side of him (the north wall's gates on one) as the rod comes to that end.
+## wall, flat to it, on either side of him (the north wall's gates on one) as the rod comes to that end.
 func test_the_pendulum_leaves_no_stand_by_the_foreman() -> bool:
 	var brigade := await _to_it(68521)
 	check(brigade != null, "control: the Brigade in its hall")

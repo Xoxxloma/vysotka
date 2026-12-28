@@ -38,6 +38,8 @@ var moving: bool = false
 ## The damage and push of a strike (the Brigade's knobs).
 var damage: float = 20.0
 var knockback: float = 9.0
+## The hero struck this near (flat) its line: its formation may have it bite further than REACH.
+var reach: float = REACH
 ## The hero this near (flat) its far worker `b` is struck too: a body running into him stops there, the line never
 ## over him (0 - by its line only).
 var bump: float = 0.0
@@ -157,12 +159,12 @@ func _lay() -> void:
 	links.material_override = _taut_material if is_biting() else _slack_material
 
 
-## Strikes a hero within REACH of its line or `bump` of its far worker (flat), pushing him off it.
+## Strikes a hero within `reach` of its line or `bump` of its far worker (flat), pushing him off it.
 func _strike() -> void:
 	var at := ends()
 	var middle := (at[0] + at[1]) * 0.5
 	var shape := SphereShape3D.new()
-	shape.radius = span() * 0.5 + maxf(REACH, bump)
+	shape.radius = span() * 0.5 + maxf(reach, bump)
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = shape
 	query.transform = Transform3D(Basis.IDENTITY, middle)
@@ -175,7 +177,7 @@ func _strike() -> void:
 			continue
 		var point := closest(found.global_position)
 		var away := Vector3(found.global_position.x - point.x, 0.0, found.global_position.z - point.z)
-		if away.length() > REACH and Flat.distance(found.global_position, at[1]) > bump:
+		if away.length() > reach and Flat.distance(found.global_position, at[1]) > bump:
 			continue
 		var hit := HitInfo.make(damage, HitInfo.KIND_CONTACT, source, away.normalized() if away.length() > 0.01 else Vector3.BACK, knockback, TAG).afar()
 		var dodged := found.health != null and found.health.invulnerable
