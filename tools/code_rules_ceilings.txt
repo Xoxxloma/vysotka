@@ -1821,7 +1821,7 @@ pub-size | game/autoload/events.gd | 71 | game-developer | step 1
 pub-size | game/autoload/settings.gd | 59 | game-developer | step 1
 pub-size | game/core/save/meta_store.gd | 59 | game-developer | step 1
 pub-size | game/drum/drum.gd | 35 | game-developer | step 2
-pub-size | game/drum/drum_controller.gd | 57 | game-developer | step 2
+pub-size | game/drum/drum_controller.gd | 56 | game-developer | step 2
 pub-size | game/drum/trophies.gd | 31 | game-developer | step 2
 pub-size | game/enemies/boss.gd | 35 | game-developer | step 3
 pub-size | game/enemies/brigade.gd | 51 | game-developer | step 1
