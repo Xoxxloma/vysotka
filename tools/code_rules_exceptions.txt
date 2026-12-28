@@ -27,7 +27,7 @@ func | game/tests/qa/test_qa_scaffold27.gd::test_every_scaffold_by_section_7 | g
 func | game/tests/qa/test_qa_sound11.gd::test_the_events_of_the_hero_and_the_drum | game-qa-setup | step 6 | max 81; line 235, 81 lines of code
 func | game/tests/qa/test_qa_trio15.gd::test_the_seated_sit_on_their_seats_no_hand_through_the_desk_or_bench | game-qa-setup | step 6 | max 87; line 444, 87 lines of code
 func | game/tests/qa/test_qa_trio15_talk.gd::test_the_buys_in_talking_to_the_engineer_and_the_doctor | game-qa-setup | step 6 | max 81; line 393, 81 lines of code
-func | game/tests/soak/soak_bot.gd::_play | game-developer | step 6 | max 109; line 177, 109 lines of code
+func | game/tests/soak/soak_bot.gd::_play | game-developer | step 6 | max 97; line 177, 97 lines of code
 func | game/tests/soak/soak_bot_fight.gd::_danger | game-developer | step 6 | max 133; line 165, 133 lines of code
 func | game/tests/test_boss_faces.gd::test_the_cleaner_s_sweep_collapse_and_charge | game-developer | step 6 | max 100; line 103, 100 lines of code
 func | game/tests/test_room_look.gd::test_the_obstacles_are_junk_on_a_plinth | game-developer | step 6 | max 97; line 180, 97 lines of code
