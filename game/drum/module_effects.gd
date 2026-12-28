@@ -229,10 +229,13 @@ func advance(delta: float) -> void:
 
 
 ## A room is entered: what the shots left in the last one goes (each effect's new_room(): a rewind never leads out
-## of it).
+## of it), and what of their smoke and sparks still hangs over its floor.
 func reset_history() -> void:
 	for effect: ModuleEffect in _effects.values():
 		effect.new_room()
+	for left in get_children():
+		if left is ChamberFx.Timed:
+			left.queue_free()
 
 
 ## What module `id`'s effect does on the hero still lasts (ModuleEffect.is_on: the rage, for the run's log).

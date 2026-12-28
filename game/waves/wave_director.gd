@@ -165,6 +165,14 @@ func stop(staying: Actor = null) -> void:
 	crowded = false
 
 
+## What the room's fights left under the waves goes with their room: the corpses, the marks and dust of the blows, the
+## things thrown and spilt. The enemies themselves are _forget()'s.
+func clear_leavings() -> void:
+	for left in get_children():
+		if left is not Actor:
+			left.queue_free()
+
+
 ## The room's table over with its elites left (§8яэ.6, «Приём по записи»): the waves not begun never come, nor those on
 ## their way but an elite; the ordinary ones still standing are gone. The room fights on till the elites are down, then
 ## clears as ever. False with no elite standing or on his way: nothing to fight on for.

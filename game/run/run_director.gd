@@ -329,6 +329,7 @@ func setup(
 		scenes[def.id] = Roles.packed_scene_of(def.id)
 	ctx.enemy_scenes = scenes
 	ctx.enemy_scenes.merge(enemy_scenes, true)
+	arena.rebuilding.connect(waves.clear_leavings)
 	ctx.waves.cleared.connect(end_room)
 	ctx.waves.enemy_spawned.connect(_on_wave_enemy_spawned)
 	# Rules §8в.12: the loop's psychosis brings phantoms with each wave (by it as the wave comes).

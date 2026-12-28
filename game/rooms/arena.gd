@@ -5,6 +5,9 @@
 class_name Arena
 extends ArenaFrame
 
+## The room that stood is about to be rebuilt into another: what was left in it by others goes now.
+signal rebuilding
+
 ## Cold grey-blue, lighter than every character by at least a tone (art bible, section 2).
 const COLOR_FLOOR := Palette.FLOOR
 const COLOR_WALL := Palette.WALL
@@ -58,6 +61,7 @@ static func default_layout() -> RoomLayout:
 
 
 func build(new_layout: RoomLayout) -> void:
+	rebuilding.emit()
 	layout = new_layout
 	# Whole again: what broke stays broken only till the room ends.
 	layout.broken = []
