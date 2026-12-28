@@ -25,8 +25,7 @@ static func register() -> void:
 		tuned(key)
 
 
-## The scale `key` (overclock/damage, area, duration, passive) of overclocked
-## `id`: 1 for one overclocked always (its numbers its own).
+## The scale `key` (a key of TUNING) of overclocked `id`: 1 for one overclocked always (its numbers its own).
 static func scale(key: StringName, id: StringName) -> float:
 	return 1.0 if ModuleDb.always_overclocked(id) else maxf(tuned(key), 0.0)
 

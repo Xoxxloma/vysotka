@@ -1,5 +1,5 @@
 ## The own passives of the chamber `wave` (ModuleDb.OWN_ROWS gives them their chamber): a row each (ModuleDef.PASSIVE's
-## keys). A row's effect is `<its id>.gd` in this folder: without the file the passive is in no choice yet. How to add
+## keys). A row's effect is `<its id>.gd` in this folder: a row without its file is in no choice. How to add
 ## one: docs/ARCHITECTURE.md «Своя пассивная каморы».
 extends RefCounted
 
