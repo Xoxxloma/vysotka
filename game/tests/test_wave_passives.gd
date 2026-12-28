@@ -7,6 +7,8 @@ const Rig := preload("res://tests/stubs/chamber_rig.gd")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const WAVE := 25.0
+## Whom it does not move takes it so many times as hard.
+const FIRM := 1.5
 const ECHO := 13.75
 ## «Воронка»'s more on a boss at level 1.
 const DRAWN_BOSS := 6.0
@@ -60,7 +62,7 @@ func test_it_draws_in_and_strikes_there_once() -> bool:
 	check_near(Rig.lost(light), WAVE, "the wave's own")
 	check_near(_off(heavy), from - (from - 1.2) * 0.5, "the brute half of the way", 0.35)
 	check_near(_off(boss), 4.0, "a boss stands", 0.05)
-	check_near(Rig.lost(boss), WAVE + DRAWN_BOSS, "and takes the blow and 6 more")
+	check_near(Rig.lost(boss), WAVE * FIRM + DRAWN_BOSS, "and takes the blow and 6 more")
 	check(not boss.is_stunned(), "not stunned")
 	check_near(Rig.lost(beyond), 0.0, "past the wave nothing")
 	await _rig.wait(0.4)
@@ -85,7 +87,7 @@ func test_the_drawn_is_stunned_by_level() -> bool:
 		await _rig.wait(0.2)
 		check(not light.is_stunned(), "level %d: %.1f s over" % [level, stunned])
 		var more: float = row[2]
-		check_near(Rig.lost(boss), WAVE + more, "level %d: a boss" % level)
+		check_near(Rig.lost(boss), WAVE * FIRM + more, "level %d: a boss" % level)
 		light.free()
 		boss.free()
 	return true
@@ -210,7 +212,7 @@ func test_the_slow_at_level_3() -> bool:
 	boss.traits.append_array([Traits.BOSS_BODY, Traits.DAZE_PROOF])
 	await physics_frames(2)
 	_rig.fire(&"wave")
-	check_near(Rig.lost(boss), WAVE + 18.0, "a boss: 18 more")
+	check_near(Rig.lost(boss), WAVE * FIRM + 18.0, "a boss: 18 more")
 	await _rig.wait(3.8)
 	check(enemy.is_slowed(), "3.8 s on: slow")
 	await _rig.wait(0.4)
@@ -266,3 +268,35 @@ func test_all_six_at_once() -> bool:
 	check_near(Rig.lost(enemy), WAVE * 2.0 + ECHO, "and the echo, not doubled")
 	check_near(Rig.lost(second), WAVE * 2.0 + ECHO, "the other the same")
 	return true
+
+
+## Rules §8яяг: whom the wave does not move - a boss, the brute - takes it 1.5 times as hard; what its passives add adds to
+## that.
+func test_the_unmoved_take_it_harder() -> bool:
+	await _stage([])
+	var boss := _rig.dummy(Vector3(-2.0, 0.0, 0.0))
+	boss.traits.append(Traits.BOSS_BODY)
+	var brute := _rig.dummy(Vector3(2.0, 0.0, 0.0))
+	brute.traits.append(Traits.WAVE_HEAVY_PUSH)
+	var light := _rig.dummy(Vector3(0.0, 0.0, 2.0))
+	await physics_frames(2)
+	_rig.fire(&"wave")
+	check_near(Rig.lost(boss), WAVE * FIRM, "a boss")
+	check_near(Rig.lost(brute), WAVE * FIRM, "the brute and its kin")
+	check_near(Rig.lost(light), WAVE, "one it throws")
+	_rig.hold(&"wave", [&"wave_core", &"wave_ring"])
+	boss.health.reset()
+	await physics_frames(2)
+	boss.clear_knockback()
+	boss.global_position = Vector3(-2.0, 0.0, 0.0)
+	_rig.fire(&"wave")
+	boss.clear_knockback()
+	check_near(Rig.lost(boss), WAVE * (FIRM + 1.0), "with «Эпицентр»: added, not multiplied")
+	await _rig.wait(0.7)
+	check_near(Rig.lost(boss), WAVE * (FIRM + 1.0) + ECHO * FIRM, "the echo is the chamber's: harder too")
+	return true
+
+
+
+
+

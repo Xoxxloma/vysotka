@@ -77,7 +77,7 @@ func test_the_wave_of_the_steps() -> bool:
 	_effects.cast(&"wave")
 	check_near(near.health.max_hp - near.health.hp, 25.0, "radius 5, 25 damage")
 	check_near(far.health.hp, far.health.max_hp, "5.5 m away: untouched")
-	check_near(brute.health.max_hp - brute.health.hp, 25.0, "the brute too")
+	check_near(brute.health.max_hp - brute.health.hp, 25.0 * Tuning.f(&"module/wave/firm", 1.0), "the brute, whom it does not move, harder")
 	check_near(brute.knockback_velocity().length(), 7.0, "and thrown at 7 m/s whatever its weight", 0.05)
 	check_near(near.knockback_velocity().length(), 14.0, "a creep at 14 m/s", 0.05)
 	return true

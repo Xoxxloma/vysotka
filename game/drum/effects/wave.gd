@@ -5,11 +5,12 @@
 ## chips, cracks. Its own passives turn its shape (§8яяг): wider, stronger by the hero, drawing in instead of throwing.
 extends ModuleEffect
 
-## The words its passives turn its shape by (Shot.shape): its reach times SPREAD; those within CORE m of its middle as
-## it strikes take CORE_MORE (a share) more of its damage; everyone drawn for PULL_SEC s to PULL m of its middle and struck there
-## with no push - one the pulls move at half (Traits.HALF_PULL) half of the way, a boss's body and one no pull moves
-## (Traits.NO_PULL) where it stands.
+## The words its passives turn its shape by (Shot.shape): its reach times SPREAD; its throw PUSH_MORE (a share) stronger;
+## those within CORE m of its middle as it strikes take CORE_MORE (a share) more of its damage; everyone drawn for
+## PULL_SEC s to PULL m of its middle and struck there with no push - one the pulls move at half (Traits.HALF_PULL) half
+## of the way, a boss's body and one no pull moves (Traits.NO_PULL) where it stands.
 const SPREAD := &"spread"
+const PUSH_MORE := &"push_more"
 const CORE := &"core"
 const CORE_MORE := &"core_more"
 const PULL := &"pull"
@@ -120,16 +121,27 @@ func _strike(shot: Shot, centre: Vector3, enemy: Actor, push: float) -> void:
 	var offset := Shot.flat(enemy.global_position) - centre
 	var away := shot.aim() if offset.length() < Shot.POINT_BLANK else offset.normalized()
 	var cored := offset.length() <= shot.lengthened(shot.shaped(CORE))
-	var damage := _tune(shot, &"module/wave/damage") * (1.0 + shot.shaped(CORE_MORE) if cored else 1.0)
-	if shot.strike(enemy, damage, away, push) and cored:
+	if cored:
+		shot.might.raise(shot.shaped(CORE_MORE), enemy)
+	shot.might.raise(firm_more(enemy), enemy)
+	if shot.strike(enemy, _tune(shot, &"module/wave/damage"), away, push) and cored:
 		shot.say(CORED, Shot.flat(enemy.global_position), enemy)
 
 
+## The share more a wave strikes `enemy` by for standing where it stood (rules §8яяг: `module/wave/firm`): a boss's body,
+## the brute and its kin.
+static func firm_more(enemy: Actor) -> float:
+	if not enemy.has_trait(Traits.BOSS_BODY) and not enemy.has_trait(Traits.WAVE_HEAVY_PUSH):
+		return 0.0
+	return Tuning.f(&"module/wave/firm", ModuleDb.PRESET_TUNING[&"module/wave/firm"]) - 1.0
+
+
 static func _push_of(shot: Shot, enemy: Actor) -> float:
+	var more := 1.0 + shot.shaped(PUSH_MORE)
 	var foe := enemy as Enemy
 	if foe != null and foe.has_trait(Traits.WAVE_HEAVY_PUSH):
-		return _tune(shot, &"module/wave/brute_knockback") / maxf(foe.push_scale(), 0.01)
-	return _tune(shot, &"module/wave/knockback")
+		return _tune(shot, &"module/wave/brute_knockback") * more / maxf(foe.push_scale(), 0.01)
+	return _tune(shot, &"module/wave/knockback") * more
 
 
 static func _tune(shot: Shot, key: StringName) -> float:

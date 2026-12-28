@@ -182,8 +182,8 @@ func test_the_cards_fists_no_more_than_70() -> bool:
 func test_an_augment_s_line_by_level() -> bool:
 	_stage([])
 	check(_controller.drum.module_ids().has(&"wave"), "control: «Импульс» in the rewards' drum")
-	check(LINES.augment_line(&"wave", 1).ends_with("Радиус 5 м, урон 25."), "level 1's numbers: %s" % LINES.augment_line(&"wave", 1))
-	check(LINES.augment_line(&"wave", 2).ends_with("Радиус 5,5 м, урон 31."), "§8яу.61 level 2: 5.5 m, ×1.25: %s" % LINES.augment_line(&"wave", 2))
+	check(LINES.augment_line(&"wave", 1).contains("Радиус 5 м, урон 25."), "level 1's numbers: %s" % LINES.augment_line(&"wave", 1))
+	check(LINES.augment_line(&"wave", 2).contains("Радиус 5,5 м, урон 31."), "§8яу.61 level 2: 5.5 m, ×1.25: %s" % LINES.augment_line(&"wave", 2))
 	check(LINES.augment_line(&"wave", 3).contains("оглушает на 0,5 с"), "level 3 says its stun: %s" % LINES.augment_line(&"wave", 3))
 	check_eq(LINES.augment_line(&"wave"), ModuleDb.get_def(&"wave").line, "no level: the words alone")
 	var card := {"id": &"wave"}

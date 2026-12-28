@@ -46,5 +46,5 @@ func _echo(shot: Shot) -> void:
 	var radius := WAVE.reach(shot) + tune(&"wave_ring/past")
 	var damage := Tuning.f(&"module/wave/damage", ModuleDb.PRESET_TUNING[&"module/wave/damage"]) * tune(&"wave_ring/share")
 	for enemy in WAVE.reached(shot, shot.origin, radius):
-		strike(enemy, damage, Vector3.ZERO, 0.0, shot)
+		strike(enemy, damage * (1.0 + WAVE.firm_more(enemy)), Vector3.ZERO, 0.0, shot)
 	shot.traces.ring(shot.origin, radius, ChamberFx.FLASH_WHITE, Shot.TRACES.TRACE_SEC, 0.1)

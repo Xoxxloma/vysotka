@@ -66,7 +66,8 @@ const ROWS: Array[Dictionary] = [
 		"strong": false, "handmade": false, "effect": "res://drum/effects/wave.gd",
 		"style": &"heavy", "augment": 1, "starts_open": true,
 		"levels": [&"module/wave/radius", &"module/wave/stun"],
-		"numbers": {"radius": [&"module/wave/radius", ModuleDef.DECIMAL], "damage": [&"module/wave/damage", ModuleDef.DAMAGE]},
+		"numbers": {"radius": [&"module/wave/radius", ModuleDef.DECIMAL], "damage": [&"module/wave/damage", ModuleDef.DAMAGE],
+			"firm": [&"module/wave/firm", ModuleDef.DECIMAL]},
 		"extras": {3: {"stun": [&"module/wave/stun", ModuleDef.DECIMAL]}},
 	},
 	{
@@ -200,6 +201,8 @@ const PRESET_TUNING: Dictionary[StringName, float] = {
 	&"module/wave/knockback": 14.0,
 	## The brute is thrown this fast whatever its weight.
 	&"module/wave/brute_knockback": 7.0,
+	## Whom it does not move - a boss, the brute and its kin - it strikes this many times as hard.
+	&"module/wave/firm": 1.5,
 	## «Стриж» flies this far along the aim (short of a wall or a pit), this fast, untouchable.
 	&"module/lunge/lane": 9.0,
 	&"module/lunge/speed": 32.0,
