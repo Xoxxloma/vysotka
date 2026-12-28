@@ -97,7 +97,7 @@ func _traces() -> int:
 func test_knobs_are_the_numbers_of_the_rules() -> bool:
 	_stage()
 	# The numbers: qa_base.RULES (test_qa_numbers checks them in the running game).
-	var rules: Array[StringName] = [&"mod/ram_distance", &"mod/ram_duration", &"mod/ram_width", &"mod/ram_damage", &"mod/ram_knockback", &"mod/uppercut_arc_deg", &"mod/uppercut_range", &"mod/uppercut_damage", &"mod/uppercut_stun", &"mod/arson_tick_sec", &"mod/stim_heal", &"mod/rage_sec", &"mod/rage_scale", &"mod/rage_psychosis", &"mod/rewind_sec"]
+	var rules: Array[StringName] = [&"mod/ram_distance", &"mod/ram_duration", &"mod/ram_width", &"mod/ram_damage", &"mod/ram_knockback", &"mod/uppercut_arc_deg", &"mod/uppercut_range", &"mod/uppercut_damage", &"mod/uppercut_stun", &"mod/stim_heal", &"mod/rage_sec", &"mod/rage_scale", &"mod/rage_psychosis", &"mod/rewind_sec"]
 	for key: StringName in rules:
 		check(Tuning.has_key(key), "`%s` is registered" % key)
 	_finish()

@@ -3,7 +3,7 @@
 ## shot (§8яяг) - and bursts into a pool of fire `mod/canister_radius` m round its landing that burns who stands in it
 ## every `module/arson/tick_sec` while `module/arson/sec` lasts - in several at once from the strongest alone, no
 ## oftener than one pool ticks - and one it burnt who leaves it burns on (`module/arson/afterburn_dps` for
-## `module/arson/afterburn_sec`, in ticks of `mod/arson_tick_sec`). Its numbers: ModuleDb.PRESET_TUNING. A new room puts
+## `module/arson/afterburn_sec`, wounds.gd). Its numbers: ModuleDb.PRESET_TUNING. A new room puts
 ## its fire out. Its look: throw_look.gd, fire_pool_look.gd, ChamberFx.
 ## Its own passives turn it by the words (§8яяг) TWO - a second canister this
 ## many metres past the first; FOLLOW - the pool landed last creeps after the hero this fast, m/s; MIRE - those in its
@@ -15,11 +15,11 @@ const THROWS := preload("res://drum/throw_flight.gd")
 const POOL_LOOK := preload("res://drum/fire_pool_look.gd")
 const AIM_SHAPE := preload("res://drum/aim_shape.gd")
 const CREEP := preload("res://drum/pool_creep.gd")
+const WOUNDS := preload("res://drum/wounds.gd")
 const MIRE_LOOK := preload("res://drum/mire_look.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"mod/canister_flight": 0.5,
 	&"mod/canister_radius": 2.0,
-	&"mod/arson_tick_sec": 0.25,
 }
 ## Its metres «Дальнобой» and an overclock lengthen (docs/engineering.md §14 П9).
 const KNOB_TRAITS: Dictionary[StringName, StringName] = {&"mod/canister_radius": Knob.REACH}
@@ -44,10 +44,9 @@ const TWO_AHEAD_SEC := 0.05
 ## Ticks and times meet within this.
 const EPSILON := 0.000001
 
-## The canisters in the air, the pools burning, the ones burning on after the fire (by their instance id).
+## The canisters in the air, the pools burning.
 var _throws: Array[THROWS.Thrown] = []
 var _zones: Array[FireZone] = []
-var _afterburn: Dictionary[int, Burn] = {}
 ## His fire's time (advance), and when each body (its instance id) last burnt in a pool.
 var _clock: float = 0.0
 var _burnt_at: Dictionary[int, float] = {}
@@ -89,19 +88,14 @@ class FireZone:
 		return tick_damage / tick_sec
 
 
-## One burning on after the fire: held as a Variant (it may be freed since; a typed variable must not take it).
-class Burn:
-	extends RefCounted
-	var enemy: Variant
-	var shot: Shot
-	var left: float = 0.0
-	var dps: float = 0.0
-	var acc: float = 0.0
-
-
 func _init() -> void:
 	tuning = TUNING
 	knob_traits = KNOB_TRAITS
+
+
+## Its fire on a body is drawn once before its first shot.
+func watch(shot: Shot) -> void:
+	WOUNDS.warm(shot.stage)
 
 
 func cast(shot: Shot) -> void:
@@ -128,7 +122,6 @@ func advance(delta: float) -> void:
 	_clock += delta
 	_crawl(delta)
 	_advance_zones(delta)
-	_advance_afterburn(delta)
 	for index: int in range(_throws.size() - 1, -1, -1):
 		var thrown := _throws[index]
 		if not thrown.step(delta):
@@ -183,7 +176,7 @@ func _pool(shot: Shot, at: Vector3) -> void:
 	zone.life = _preset(shot, &"module/arson/sec")
 	zone.tick_sec = maxf(_preset(shot, &"module/arson/tick_sec"), 0.01)
 	zone.tick_damage = _preset(shot, &"module/arson/tick_damage") * shot.scale
-	zone.afterburn_dps = _preset(shot, &"module/arson/afterburn_dps") * shot.scale
+	zone.afterburn_dps = _preset(shot, &"module/arson/afterburn_dps")
 	zone.afterburn_sec = _preset(shot, &"module/arson/afterburn_sec")
 	zone.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	zone.look = POOL_LOOK.Pool.dress(zone, zone.radius, shot.shaped(MIRE) > 0.0)
@@ -325,13 +318,18 @@ func _burn_due(zone: FireZone) -> void:
 				continue
 			_burnt_at[enemy.get_instance_id()] = at
 			_burn(shot, enemy, zone.tick_damage)
-			if zone.afterburn_sec > 0.0 and not HouseGuard.against(enemy, shot.id):
-				var burn := Burn.new()
-				burn.enemy = enemy
-				burn.shot = shot
-				burn.left = zone.afterburn_sec
-				burn.dps = zone.afterburn_dps
-				_afterburn[enemy.get_instance_id()] = burn
+			_set_on_fire(shot, enemy, zone)
+
+
+## Rules §3а: `enemy` burns on for a while after `zone` - a wound (wounds.gd), begun anew by each of its ticks: it bites
+## once he is out of the fire.
+func _set_on_fire(shot: Shot, enemy: Actor, zone: FireZone) -> void:
+	if HouseGuard.against(enemy, shot.id):
+		return
+	WOUNDS.lay(enemy, shot.id, shot, zone.afterburn_dps, zone.afterburn_sec, WOUNDS.LOOK.Kind.FIRE)
+	var wounds := WOUNDS.on(enemy)
+	if wounds != null:
+		wounds.forgive(shot.id)
 
 
 ## The pool `enemy` burns in: the hottest of those it stands in, the first laid of equals; null out of every one.
@@ -341,28 +339,6 @@ func _pool_burning(enemy: Actor) -> FireZone:
 		if is_instance_valid(zone) and zone.covers(enemy.global_position) and (out == null or zone.heat() > out.heat() + EPSILON):
 			out = zone
 	return out
-
-
-## Burning on after the fire (rules §3а): out of every pool, `dps` in ticks of `mod/arson_tick_sec` until the time
-## is out; back in a pool, the pool burns it instead.
-func _advance_afterburn(delta: float) -> void:
-	for key: int in _afterburn.keys():
-		var burn: Burn = _afterburn[key]
-		var held: Variant = burn.enemy
-		if not is_instance_valid(held) or not burn.shot.targets().has(held):
-			_afterburn.erase(key)
-			continue
-		var enemy := held as Actor
-		if _pool_burning(enemy) != null:
-			continue
-		var tick := maxf(burn.shot.tune(&"mod/arson_tick_sec", TUNING[&"mod/arson_tick_sec"]), 0.01)
-		burn.acc += minf(delta, burn.left)
-		burn.left -= delta
-		while burn.acc >= tick - EPSILON:
-			burn.acc -= tick
-			_burn(burn.shot, enemy, burn.dps * tick)
-		if burn.left <= EPSILON:
-			_afterburn.erase(key)
 
 
 ## A burn of `amount` (its pool's scale in it already) on `enemy`: the shot's blow without the shot's scale again.

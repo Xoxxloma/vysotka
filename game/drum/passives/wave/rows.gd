@@ -4,7 +4,7 @@
 extends RefCounted
 
 const ROWS: Array[Dictionary] = [
-	{"id": &"wave_pull",
+	{"id": &"wave_pull", "gives": [BuildWords.WEAK],
 		"numbers": {"stun": [&"wave_pull/stun", ModuleDef.DECIMAL], "boss": [&"wave_pull/boss", ModuleDef.WHOLE]}},
 	{"id": &"wave_wide", "grows": {&"module/wave/radius": &"wave_wide/more"},
 		"numbers": {"radius": [&"module/wave/radius", ModuleDef.METRES]}},
@@ -12,7 +12,7 @@ const ROWS: Array[Dictionary] = [
 		"numbers": {"after": [&"wave_ring/after", ModuleDef.DECIMAL], "past": [&"wave_ring/past", ModuleDef.DECIMAL], "share": [&"wave_ring/share", ModuleDef.PERCENT]}},
 	{"id": &"wave_core",
 		"numbers": {"radius": [&"wave_core/radius", ModuleDef.DECIMAL], "more": [&"wave_core/more", ModuleDef.PERCENT]}},
-	{"id": &"wave_slow",
+	{"id": &"wave_slow", "gives": [BuildWords.WEAK],
 		"numbers": {"sec": [&"wave_slow/sec", ModuleDef.DECIMAL], "heavy": [&"wave_slow/heavy", ModuleDef.WHOLE]}},
 	{"id": &"wave_refund",
 		"numbers": {"each": [&"wave_refund/each", ModuleDef.DECIMAL], "boss": [&"wave_refund/boss", ModuleDef.DECIMAL], "most": [&"wave_refund/most", ModuleDef.DECIMAL]}},

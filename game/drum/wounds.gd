@@ -50,6 +50,13 @@ func left(source: StringName) -> float:
 	return _wounds[source].left if _wounds.has(source) else 0.0
 
 
+## What `source`'s has not bitten for yet is let go: something else eats at the body in its place for now (the pool it
+## stands in).
+func forgive(source: StringName) -> void:
+	if _wounds.has(source):
+		_wounds[source].owed = 0.0
+
+
 ## Its looks drawn once a game under the floor, before the first of them is laid in a fight.
 static func warm(parent: Node) -> void:
 	LOOK.warm(parent)

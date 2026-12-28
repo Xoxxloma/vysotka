@@ -7,8 +7,8 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"arson_wide", "grows": {&"mod/canister_radius": &"arson_wide/more"},
 		"numbers": {"radius": [&"mod/canister_radius", ModuleDef.METRES]}},
 	{"id": &"arson_follow"},
-	{"id": &"arson_blast"},
+	{"id": &"arson_blast", "gives": [BuildWords.WALL]},
 	{"id": &"arson_fists", "takes": [BuildWords.STRIKE]},
-	{"id": &"arson_slow"},
+	{"id": &"arson_slow", "gives": [BuildWords.WEAK]},
 	{"id": &"arson_two"},
 ]

@@ -10,14 +10,14 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"recuperator", "style": &"shooter", "catalog": 11},
 	{"id": &"caliber", "style": &"shooter"},
 	{"id": &"clip", "style": &"shooter", "verb": true},
-	{"id": &"long_range", "style": &"shooter"},
+	{"id": &"long_range", "gives": [BuildWords.WEAK], "style": &"shooter"},
 	{"id": &"bolt", "style": &"shooter"},
-	{"id": &"recoil", "style": &"shooter"},
+	{"id": &"recoil", "gives": [BuildWords.WALL], "style": &"shooter"},
 	{"id": &"cover", "style": &"shooter", "shelved": true},
-	{"id": &"zeroing", "style": &"shooter"},
+	{"id": &"zeroing", "gives": [BuildWords.CRIT], "style": &"shooter"},
 	# Its repeat of a flight would come unasked (§8яяг).
 	{"id": &"doubler", "style": &"shooter", "no_flight": true},
-	{"id": &"ricochet", "style": &"shooter"},
+	{"id": &"ricochet", "takes": [BuildWords.KILL], "style": &"shooter"},
 	{"id": &"belt", "style": &"shooter", "rung": true},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column: the matrix's ÷ 1.5 by

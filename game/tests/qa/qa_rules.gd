@@ -78,7 +78,6 @@ const RULES: Dictionary[StringName, float] = {
 	&"mod/uppercut_range": 3.0,
 	&"mod/uppercut_damage": 15.0,
 	&"mod/uppercut_stun": 1.0,
-	&"mod/arson_tick_sec": 0.25,
 	&"mod/stim_heal": 30.0,
 	## §8яу.3: «Синтез» overclocked always - its +10 is psychosis/overclock_shot's.
 	&"mod/rage_sec": 5.0,

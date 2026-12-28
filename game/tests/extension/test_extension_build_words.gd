@@ -63,6 +63,12 @@ func test_a_word_nobody_knows_is_an_error() -> bool:
 	return true
 
 
+func test_the_words_of_every_card_are_of_the_list() -> bool:
+	for id in StyleCards.all_ids():
+		check_eq(BuildWords.row_errors(StyleCards.row(id)), PackedStringArray(), "the card %s" % id)
+	return true
+
+
 func test_it_hears_what_its_row_takes() -> bool:
 	await _stage()
 	check(_rig.rig.passives.acting(PASSIVE).wrong_words().is_empty(), "each word of its row heard, no other")

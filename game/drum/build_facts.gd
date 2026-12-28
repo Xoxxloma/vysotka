@@ -87,7 +87,8 @@ func _on_wall_slammed(enemy: Actor, hit: HitInfo) -> void:
 
 
 func _on_enemy_died(enemy: Actor, hit: HitInfo) -> void:
-	if hit.source == _hero:
+	# A death may come of no blow (hit null).
+	if hit != null and hit.source == _hero:
 		killed.emit(enemy, hit)
 
 

@@ -3,6 +3,7 @@
 ## «Синтез»'s core.
 extends TestCase
 
+const WOUNDS := preload("res://drum/wounds.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
@@ -145,6 +146,7 @@ func test_the_arson_of_step_3_a_canister_s_pool_and_its_afterburn() -> bool:
 	check_near(near.health.max_hp - near.health.hp, 4.0, "§8яб.4 its pool at the aim, 4 m across: 1.3 m off its middle, burnt 4")
 	check_near(past.health.hp, past.health.max_hp, "2.6 m off its middle: out of it")
 	check_near(walker.health.max_hp - walker.health.hp, 25.0 + 4.0, "§8яяг 1 m off, the nearest: the canister's 25 and the burn")
+	check(walker.is_weakened() and WOUNDS.on(walker).left(&"arson") > 0.0, "§8яяг.17 on fire: a wound like any other, he is weakened")
 	# The walker steps out of the pool: it burns on, 8 a second for 3 s.
 	walker.global_position = Vector3(6.0, 0.0, -4.0)
 	await seconds(1.0)

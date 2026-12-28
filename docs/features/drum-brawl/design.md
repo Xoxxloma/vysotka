@@ -177,7 +177,7 @@
 
 «Сильный» добавляет налог осечки, «кустарный» даёт большую базу психоза.
 
-**Задание 111:** ручки старого барабана `mod/wave_*`, `mod/chain_*`, `mod/arson_*` (кроме `mod/arson_tick_sec`) и `mod/heartburst_*` удалены. Модули петли берут свои числа `module/<id>/…` (§3а). **Задание 112:** `mod/chain_damage` и `mod/casing_hits` удалены (вода «Потопа» бьёт звеном «Разрядника», «Панцирь» впустую считается по своему модулю).
+**Задание 111:** ручки старого барабана `mod/wave_*`, `mod/chain_*`, `mod/arson_*` и `mod/heartburst_*` удалены. Модули петли берут свои числа `module/<id>/…` (§3а). **Задание 112:** `mod/chain_damage` и `mod/casing_hits` удалены (вода «Потопа» бьёт звеном «Разрядника», «Панцирь» впустую считается по своему модулю).
 
 | id | Модуль | Категория | Эффект | Числа | Сильный | Кустарный |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -4658,7 +4658,6 @@
 | `room/scale`, `wave/entry_warning`, `wave/shooter_grace` | 1, 1, 3 |
 | `mod/ram_distance`, `mod/ram_duration`, `mod/ram_width`, `mod/ram_damage`, `mod/ram_knockback` | 7, 0.27, 1.6, 30, 10 |
 | `mod/uppercut_arc_deg`, `mod/uppercut_range`, `mod/uppercut_damage`, `mod/uppercut_stun` | 120, 3, 15, 1 |
-| `mod/arson_tick_sec` | 0.25 |
 | `mod/stim_heal` | 30 |
 | `mod/rage_sec`, `mod/rage_scale`, `mod/rage_psychosis` | 5, 2, 6 |
 | `mod/rewind_sec` | 3 |
