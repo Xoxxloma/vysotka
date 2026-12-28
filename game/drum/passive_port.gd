@@ -83,8 +83,8 @@ func add_psychosis(amount: float) -> void:
 
 # --- the blows ------------------------------------------------------------------------
 
-## A shot of `chamber` as it would be cast now (its level, «Накал», «Дальнобой») that goes off nowhere: its aim, its
-## reach (tune), its floor's marks (traces), its arena. Its blows are heard by no passive.
+## A shot of `chamber` as it would be fired now (its level, its overclock, «Накал», «Дальнобой») that goes off nowhere:
+## its strength, its aim, its reach (tune), its floor's marks (traces), its arena. Its blows are heard by no passive.
 func shot_of(chamber: StringName) -> Shot:
 	return _effects.shot_of(chamber)
 
@@ -94,15 +94,11 @@ func let_off(id: StringName, chamber: StringName, share: float, knobs: Dictionar
 	_effects.let_off(chamber, id, share, knobs)
 
 
-## A blow of passive `id` of `chamber` (PassiveEffect.strike), at second hand: the hero's damage, with `shot` its scales and its crit.
+## A blow of passive `id` of `chamber` (PassiveEffect.strike), at second hand: by `shot`, by one of shot_of() without it.
 func blow(id: StringName, chamber: StringName, enemy: Actor, amount: float, direction: Vector3, push: float, shot: Shot) -> bool:
 	if not is_instance_valid(enemy) or amount <= 0.0 or not is_live():
 		return false
-	if shot != null:
-		return shot.strike_beside(enemy, amount, direction, push, id)
-	var hit := PlayerDamage.hit(amount * ShooterEffects.damage_scale(chamber), HitInfo.KIND_DRUM, hero, direction, push, id)
-	hit.second_hand = true
-	return Shot.land_blow(enemy, hit)
+	return (shot if shot != null else shot_of(chamber)).strike_beside(enemy, amount, direction, push, id)
 
 
 ## `enemy` stunned for `seconds` as the drum stuns, no oftener by all the passives than every `passive/stun_every` s (the

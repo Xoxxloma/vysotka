@@ -53,4 +53,4 @@ func _earth(enemy: Actor, _hit: HitInfo) -> void:
 			continue
 		if near != enemy:
 			ChamberFx.discharge(port.room(), at, here, BOLT_SEC, BOLT_HIGH)
-		strike(near, tune(&"chain_ground/damage"), Vector3.ZERO, 0.0)
+		strike(near, tune(&"chain_ground/damage"), Vector3.ZERO, 0.0, shot)

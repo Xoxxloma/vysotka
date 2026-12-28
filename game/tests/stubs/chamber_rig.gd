@@ -54,6 +54,14 @@ func hold(chamber: StringName, passives: Array[StringName], level: int = 1) -> v
 	Events.drum_changed.emit()
 
 
+## `chamber` at its third level and overclocked, till the next hold().
+func raise_chamber(chamber: StringName) -> void:
+	while rig.drum.drum.raise_level(chamber, 3):
+		pass
+	_case.check(rig.drum.drum.overclock(chamber), "control: overclocked")
+	Events.drum_changed.emit()
+
+
 func fire(chamber: StringName) -> void:
 	rig.effects.cast(chamber)
 

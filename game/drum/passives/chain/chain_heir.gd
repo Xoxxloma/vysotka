@@ -36,7 +36,8 @@ func _on_kill(dead: Actor, _hit: HitInfo) -> void:
 		return
 	var at := Shot.flat(dead.global_position)
 	var heir: Actor = null
-	var best := port.shot_of(chamber).lengthened(tune(&"chain_heir/reach"))
+	var shot := port.shot_of(chamber)
+	var best := shot.lengthened(tune(&"chain_heir/reach"))
 	for enemy in port.targets():
 		var distance := Shot.flat(enemy.global_position).distance_to(at)
 		if enemy != dead and distance <= best:
@@ -48,6 +49,6 @@ func _on_kill(dead: Actor, _hit: HitInfo) -> void:
 	var to := Shot.flat(heir.global_position)
 	ChamberFx.discharge(port.room(), at, to, BOLT_SEC, BOLT_HIGH)
 	Events.sfx.emit(SOUND, heir.global_position)
-	strike(heir, tune(&"chain_heir/damage"), (to - at).normalized(), 0.0)
+	strike(heir, tune(&"chain_heir/damage"), (to - at).normalized(), 0.0, shot)
 	if port.stun(heir, tune(&"chain_heir/stun")):
 		CRACKLE.over(heir as Enemy, tune(&"chain_heir/stun"))

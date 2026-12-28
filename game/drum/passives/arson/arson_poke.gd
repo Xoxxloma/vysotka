@@ -16,6 +16,7 @@ const SOUND := &"canister_throw"
 ## Half the splash's angle.
 const HALF_DEG := 60.0
 
+## The last shot of the player's own: its scales are the blow's.
 var _shot: Shot
 var _rest: float = 0.0
 
@@ -33,7 +34,8 @@ func advance(delta: float) -> void:
 
 
 func shot_started(shot: Shot) -> void:
-	_shot = shot
+	if not shot.repeated:
+		_shot = shot
 
 
 func _on_strike(enemy: Actor, _hit: HitInfo) -> void:

@@ -138,7 +138,7 @@ func setup(controller: DrumController, player: Hero, run_of: Callable = Callable
 func cast(id: StringName) -> void:
 	_cast_overclocked = is_instance_valid(_controller) and _controller.casting_overclocked and not ModuleDb.always_overclocked(id)
 	# ×its level's (module_levels.gd); all its factors with «Накал» no more than module/damage_max.
-	_cast_scale = _scale_of(id, _cast_overclocked, next_scale)
+	_cast_scale = LEVELS.strength(_held(), id, _cast_overclocked, ShooterEffects.damage_scale(id), next_scale)
 	_cast_reach = OVERCLOCK.scale(&"overclock/area", id) if _cast_overclocked else 1.0
 	_shot_scale = _cast_scale
 	next_scale = 1.0
@@ -164,16 +164,9 @@ func repeat(shot: Shot, scale: float) -> void:
 	next_scale = before
 
 
-## The strength of a shot of `id`: its level's, an overclocked one's, `by` of its own - capped with «Накал»
-## (`module/damage_max`).
-func _scale_of(id: StringName, overclocked: bool, by: float = 1.0) -> float:
-	var drum := _controller.drum if is_instance_valid(_controller) else null
-	return LEVELS.capped(_strength(drum, id, overclocked, by), id)
-
-
-## The factors of a shot of `id` in `drum` before their cap: `by` of its own, an overclock's, its level's.
-static func _strength(drum: Drum, id: StringName, overclocked: bool, by: float) -> float:
-	return by * (OVERCLOCK.scale(&"overclock/damage", id) if overclocked else 1.0) * LEVELS.damage(drum, id)
+## The drum they fire; null - no drum's.
+func _held() -> Drum:
+	return _controller.drum if is_instance_valid(_controller) else null
 
 
 ## What one blow of the chamber in the drum takes now - its level's, overclocked or not; no crit in it and nothing of
@@ -194,9 +187,7 @@ static func striker(drum: Drum) -> ModuleDef:
 ## What one blow of `chamber` in `drum` takes with module/damage_scale at `outer` and `by` of the shot's own strength
 ## (repeat): the shot's count, a card's number before it is taken too (run/shot_card.gd).
 static func blow_in(drum: Drum, chamber: ModuleDef, outer: float, by: float = 1.0) -> float:
-	var overclocked := drum.is_overclocked(chamber.id) and not chamber.always_overclocked
-	var scale := LEVELS.within(_strength(drum, chamber.id, overclocked, by), outer)
-	return Tuning.f(chamber.blow, LEVELS.default_of(chamber.blow)) * scale * outer
+	return Tuning.f(chamber.blow, LEVELS.default_of(chamber.blow)) * LEVELS.strength_now(drum, chamber.id, outer, by) * outer
 
 
 func _cast_module(id: StringName) -> void:
@@ -209,13 +200,14 @@ func _cast_module(id: StringName) -> void:
 
 
 ## A shot of `id` at second hand (rules §8яяг.17): the wave or the beam passive `by` lets off itself - `share` of the
-## chamber's damage at its level, the chamber's size, `knobs` - its numbers that are this shot's own («3 m»). Nobody is
-## told of it: no event, no charge, no crit, no recharge given back, no psychosis; its blows are `by`'s.
+## chamber's damage, its level and its overclock in it (shot_of), the chamber's size, `knobs` - its numbers that are this
+## shot's own («3 m»). Nobody is told of it: no event, no charge, no crit, no recharge given back, no psychosis; its blows
+## are `by`'s.
 func let_off(id: StringName, by: StringName, share: float, knobs: Dictionary[StringName, float] = {}) -> void:
 	if not _player_alive():
 		return
-	var shot := _shot(id)
-	shot.scale = LEVELS.capped(LEVELS.damage(_controller.drum, id) * share, id)
+	var shot := shot_of(id)
+	shot.scale *= share
 	shot.off_hand = by
 	shot.size.own = knobs
 	shot.might = _might(shot)
@@ -226,9 +218,15 @@ func _might(shot: Shot) -> ShotMight:
 	return ShotMight.new(LEVELS.tuned(&"module/might_most"), shot.targets())
 
 
-## A shot of `id` as it would be cast now that goes off nowhere (PassivePort.shot_of).
+## A shot of `id` as strong and as long as the drum would fire it now, that goes off nowhere and is no crit
+## (PassivePort.shot_of).
 func shot_of(id: StringName) -> Shot:
-	return _shot(id)
+	var drum := _held()
+	var shot := _shot(id)
+	shot.scale = LEVELS.strength_now(drum, id, shot.damage)
+	shot.size.reach = OVERCLOCK.scale(&"overclock/area", id) if drum != null and drum.is_overclocked(id) else 1.0
+	shot.crit = null
+	return shot
 
 
 ## The effect of module `id` for this hero: its row's script, made once (no module of that id: one that does nothing,
@@ -253,6 +251,7 @@ func _shot(id: StringName) -> Shot:
 	shot.scale = _cast_scale
 	shot.size = LEVELS.sizes(_cast_reach)
 	shot.overclocked = _cast_overclocked
+	shot.repeated = _repeated != null
 	shot.damage = ShooterEffects.damage_scale(id)
 	shot.crit = _cast_crit
 	shot.traces = _trace_look

@@ -15,6 +15,7 @@ const TUNING: Dictionary[StringName, float] = {
 }
 const SOUND := &"barrel_blast"
 
+## The last shot of the player's own: its scales are the blow's.
 var _shot: Shot
 var _clock: float = 0.0
 ## When each body (its instance id) may flare up again.
@@ -40,7 +41,8 @@ func advance(delta: float) -> void:
 
 
 func shot_started(shot: Shot) -> void:
-	_shot = shot
+	if not shot.repeated:
+		_shot = shot
 
 
 func _on_strike(enemy: Actor, _hit: HitInfo) -> void:

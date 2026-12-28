@@ -19,7 +19,7 @@ const SOUND := &"shock_hit"
 const SPARK_SEC := 0.2
 const SPARK_Y := 1.1
 
-## The shot whose charge is on the fists, its seconds left.
+## The last shot of the player's own, whose scales the spark has; the seconds the charge is on the fists yet.
 var _shot: Shot
 var _left: float = 0.0
 ## Whom the swing under way struck.
@@ -57,7 +57,8 @@ func advance(delta: float) -> void:
 
 
 func shot_started(shot: Shot) -> void:
-	_shot = shot
+	if not shot.repeated:
+		_shot = shot
 	_left = tune(&"chain_fists/sec")
 	if not is_instance_valid(_look):
 		_look = FISTS_LOOK.sparks(port.hero, port.stage)

@@ -8,12 +8,12 @@ const ROWS: Array[Dictionary] = [
 		"numbers": {"targets": [&"chain_more/targets", ModuleDef.WHOLE], "share": [&"chain_more/share", ModuleDef.PERCENT]}},
 	{"id": &"chain_back", "numbers": {"share": [&"chain_back/share", ModuleDef.PERCENT]}},
 	{"id": &"chain_hold", "gives": [BuildWords.WEAK],
-		"numbers": {"stun": [&"chain_hold/stun", ModuleDef.DECIMAL], "boss": [&"chain_hold/boss", ModuleDef.WHOLE]}},
+		"numbers": {"stun": [&"chain_hold/stun", ModuleDef.DECIMAL], "boss": [&"chain_hold/boss", ModuleDef.DAMAGE]}},
 	{"id": &"chain_burst", "gives": [BuildWords.WALL],
-		"numbers": {"damage": [&"chain_burst/damage", ModuleDef.WHOLE], "radius": [&"chain_burst/radius", ModuleDef.DECIMAL]}},
+		"numbers": {"damage": [&"chain_burst/damage", ModuleDef.DAMAGE], "radius": [&"chain_burst/radius", ModuleDef.DECIMAL]}},
 	{"id": &"chain_fists", "numbers": {
-		"sec": [&"chain_fists/sec", ModuleDef.DECIMAL], "damage": [&"chain_fists/damage", ModuleDef.WHOLE],
-		"alone": [&"chain_fists/alone", ModuleDef.WHOLE],
+		"sec": [&"chain_fists/sec", ModuleDef.DECIMAL], "damage": [&"chain_fists/damage", ModuleDef.DAMAGE],
+		"alone": [&"chain_fists/alone", ModuleDef.DAMAGE],
 	}},
 	{"id": &"chain_force",
 		"numbers": {"share": [&"chain_force/share", ModuleDef.PERCENT], "most": [&"chain_force/most", ModuleDef.PERCENT]}},
@@ -22,9 +22,9 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"chain_touch", "takes": [BuildWords.DASH],
 		"numbers": {"jumps": [&"chain_touch/jumps", ModuleDef.WHOLE], "share": [&"chain_touch/share", ModuleDef.PERCENT]}},
 	{"id": &"chain_ground", "takes": [BuildWords.WALL],
-		"numbers": {"damage": [&"chain_ground/damage", ModuleDef.WHOLE], "radius": [&"chain_ground/radius", ModuleDef.DECIMAL]}},
+		"numbers": {"damage": [&"chain_ground/damage", ModuleDef.DAMAGE], "radius": [&"chain_ground/radius", ModuleDef.DECIMAL]}},
 	{"id": &"chain_heir", "gives": [BuildWords.WEAK], "takes": [BuildWords.KILL, BuildWords.WEAK], "numbers": {
-		"damage": [&"chain_heir/damage", ModuleDef.WHOLE], "stun": [&"chain_heir/stun", ModuleDef.DECIMAL],
+		"damage": [&"chain_heir/damage", ModuleDef.DAMAGE], "stun": [&"chain_heir/stun", ModuleDef.DECIMAL],
 		"reach": [&"chain_heir/reach", ModuleDef.DECIMAL],
 	}},
 ]

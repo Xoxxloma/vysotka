@@ -5,13 +5,13 @@ extends RefCounted
 
 const ROWS: Array[Dictionary] = [
 	{"id": &"rail_hold", "numbers": {
-		"blows": [&"rail_hold/blows", ModuleDef.WHOLE], "damage": [&"rail_hold/damage", ModuleDef.WHOLE],
+		"blows": [&"rail_hold/blows", ModuleDef.WHOLE], "damage": [&"rail_hold/damage", ModuleDef.DAMAGE],
 		"sec": [&"rail_hold/sec", ModuleDef.DECIMAL],
 	}},
-	{"id": &"rail_fan", "numbers": {"damage": [&"rail_fan/damage", ModuleDef.WHOLE]}},
+	{"id": &"rail_fan", "numbers": {"damage": [&"rail_fan/damage", ModuleDef.DAMAGE]}},
 	{"id": &"rail_push", "gives": [BuildWords.WALL],
-		"numbers": {"slam": [&"rail_push/slam", ModuleDef.PERCENT], "boss": [&"rail_push/boss", ModuleDef.WHOLE]}},
-	{"id": &"rail_burn", "gives": [BuildWords.WEAK], "numbers": {"damage": [&"rail_burn/per_sec", ModuleDef.WHOLE]}},
+		"numbers": {"slam": [&"rail_push/slam", ModuleDef.PERCENT], "boss": [&"rail_push/boss", ModuleDef.DAMAGE]}},
+	{"id": &"rail_burn", "gives": [BuildWords.WEAK], "numbers": {"damage": [&"rail_burn/per_sec", ModuleDef.DAMAGE]}},
 	{"id": &"rail_refund",
 		"numbers": {"two": [&"rail_refund/two", ModuleDef.DECIMAL], "boss": [&"rail_refund/boss", ModuleDef.DECIMAL]}},
 	{"id": &"rail_mark",
@@ -25,5 +25,5 @@ const ROWS: Array[Dictionary] = [
 		"share": [&"rail_strike/share", ModuleDef.PERCENT], "length": [&"rail_strike/length", ModuleDef.DECIMAL],
 	}},
 	{"id": &"rail_back", "takes": [BuildWords.DASH],
-		"numbers": {"damage": [&"rail_back/damage", ModuleDef.WHOLE], "ahead": [&"rail_back/ahead", ModuleDef.PERCENT]}},
+		"numbers": {"damage": [&"rail_back/damage", ModuleDef.DAMAGE], "ahead": [&"rail_back/ahead", ModuleDef.PERCENT]}},
 ]

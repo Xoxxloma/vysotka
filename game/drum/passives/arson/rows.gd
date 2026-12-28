@@ -9,9 +9,9 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"arson_follow",
 		"numbers": {"speed": [&"arson_follow/speed", ModuleDef.DECIMAL], "longer": [&"arson_follow/longer", ModuleDef.DECIMAL]}},
 	{"id": &"arson_blast", "gives": [BuildWords.WALL],
-		"numbers": {"damage": [&"arson_blast/damage", ModuleDef.WHOLE], "margin": [&"arson_blast/margin", ModuleDef.DECIMAL]}},
+		"numbers": {"damage": [&"arson_blast/damage", ModuleDef.DAMAGE], "margin": [&"arson_blast/margin", ModuleDef.DECIMAL]}},
 	{"id": &"arson_fists", "gives": [BuildWords.WEAK], "takes": [BuildWords.STRIKE], "numbers": {
-		"fist": [&"arson_fists/fist", ModuleDef.WHOLE], "strike": [&"arson_fists/strike", ModuleDef.WHOLE],
+		"fist": [&"arson_fists/fist", ModuleDef.DAMAGE], "strike": [&"arson_fists/strike", ModuleDef.DAMAGE],
 		"sec": [&"arson_fists/sec", ModuleDef.DECIMAL],
 	}},
 	{"id": &"arson_slow", "gives": [BuildWords.WEAK],
@@ -20,9 +20,9 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"arson_trail", "gives": [BuildWords.WEAK], "takes": [BuildWords.DASH],
 		"numbers": {"sec": [&"arson_trail/sec", ModuleDef.DECIMAL]}},
 	{"id": &"arson_poke", "gives": [BuildWords.WEAK], "takes": [BuildWords.STRIKE],
-		"numbers": {"damage": [&"arson_poke/damage", ModuleDef.WHOLE], "reach": [&"arson_poke/reach", ModuleDef.DECIMAL]}},
+		"numbers": {"damage": [&"arson_poke/damage", ModuleDef.DAMAGE], "reach": [&"arson_poke/reach", ModuleDef.DECIMAL]}},
 	{"id": &"arson_ember", "gives": [BuildWords.WEAK], "takes": [BuildWords.WALL],
-		"numbers": {"damage": [&"arson_ember/damage", ModuleDef.WHOLE], "radius": [&"arson_ember/radius", ModuleDef.DECIMAL]}},
+		"numbers": {"damage": [&"arson_ember/damage", ModuleDef.DAMAGE], "radius": [&"arson_ember/radius", ModuleDef.DECIMAL]}},
 	{"id": &"arson_spread", "gives": [BuildWords.WEAK], "takes": [BuildWords.KILL],
 		"numbers": {"sec": [&"arson_spread/sec", ModuleDef.DECIMAL], "most": [&"arson_spread/most", ModuleDef.WHOLE]}},
 ]

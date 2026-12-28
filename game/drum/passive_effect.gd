@@ -197,14 +197,15 @@ func end() -> void:
 	port = null
 
 
-## A blow of its own on `enemy` by the hero, tagged by it. `shot` - the shot it comes with: ×the shot's scales (its
-## level, its overclock, its crit); null - `amount` with the drum's damage alone. True when damage went through.
+## A blow of its own on `enemy` by the hero, tagged by it: `amount` grown as the chamber's damage is - its level, its
+## overclock, «Накал». `shot` - the shot it comes with: by that shot's scales and its crit; null - as the drum would fire
+## now. On its card such an amount is ModuleDef.DAMAGE. True when damage went through.
 func strike(enemy: Actor, amount: float, direction: Vector3 = Vector3.ZERO, push: float = 0.0, shot: Shot = null) -> bool:
 	return port.blow(id, chamber, enemy, amount, direction, push, shot)
 
 
-## A wave or a beam of its chamber it lets off itself, at second hand: `share` of the chamber's damage at its level, the
-## chamber's size, `knobs` - the chamber's numbers that are its own (`{&"module/wave/radius": 3.0}`). It gives none of the
+## A wave or a beam of its chamber it lets off itself, at second hand: `share` of the chamber's damage, its level and its
+## overclock in it, the chamber's size, `knobs` - the chamber's numbers that are its own (`{&"module/wave/radius": 3.0}`). It gives none of the
 ## shot's events, lays no charge, gives no recharge back and costs no psychosis.
 func let_off(share: float, knobs: Dictionary[StringName, float] = {}) -> void:
 	port.let_off(id, chamber, share, knobs)

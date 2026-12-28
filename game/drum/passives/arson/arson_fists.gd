@@ -1,5 +1,6 @@
 ## «Керогаз» lights the fists (rules §8яяг): the hero in its fire and `arson_fists/sec` s after it - a blow of his fists is
-## `arson_fists/fist` stronger, the strong strike `arson_fists/strike`, one blow with it, and sets on fire whom it struck.
+## `arson_fists/fist` stronger, the strong strike `arson_fists/strike`, both as the chamber's damage grows, one blow with it,
+## and sets on fire whom it struck.
 extends PassiveEffect
 
 const ARSON := preload("res://drum/effects/arson.gd")
@@ -56,9 +57,10 @@ func shot_told(shot: Shot, word: StringName, _at: Vector3, _enemy: Actor) -> voi
 	if word != ARSON.IN_FIRE:
 		return
 	if _left <= 0.0:
+		var grown := port.shot_of(chamber).strength()
 		for key in FISTS:
-			Tuning.add_modifier(SOURCE, key, Tuning.Op.ADD, tune(&"arson_fists/fist"))
-		Tuning.add_modifier(SOURCE, STRIKE, Tuning.Op.ADD, tune(&"arson_fists/strike"))
+			Tuning.add_modifier(SOURCE, key, Tuning.Op.ADD, tune(&"arson_fists/fist") * grown)
+		Tuning.add_modifier(SOURCE, STRIKE, Tuning.Op.ADD, tune(&"arson_fists/strike") * grown)
 	_shot = shot
 	_left = tune(&"arson_fists/sec")
 	if not is_instance_valid(_look):

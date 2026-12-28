@@ -5,17 +5,17 @@ extends RefCounted
 
 const ROWS: Array[Dictionary] = [
 	{"id": &"harpoon_drag", "gives": [BuildWords.WALL],
-		"numbers": {"damage": [&"harpoon_drag/damage", ModuleDef.WHOLE], "slam": [&"harpoon_drag/slam", ModuleDef.WHOLE]}},
+		"numbers": {"damage": [&"harpoon_drag/damage", ModuleDef.DAMAGE], "slam": [&"harpoon_drag/slam", ModuleDef.DAMAGE]}},
 	{"id": &"harpoon_barbs", "gives": [BuildWords.WEAK], "numbers": {
-		"damage": [&"harpoon_barbs/per_sec", ModuleDef.WHOLE], "sec": [&"harpoon_barbs/sec", ModuleDef.DECIMAL],
+		"damage": [&"harpoon_barbs/per_sec", ModuleDef.DAMAGE], "sec": [&"harpoon_barbs/sec", ModuleDef.DECIMAL],
 	}},
 	{"id": &"harpoon_current", "gives": [BuildWords.WEAK], "numbers": {
-		"reach": [&"harpoon_current/reach", ModuleDef.DECIMAL], "damage": [&"harpoon_current/damage", ModuleDef.WHOLE],
-		"stun": [&"harpoon_current/stun", ModuleDef.DECIMAL], "heavy": [&"harpoon_current/heavy", ModuleDef.WHOLE],
+		"reach": [&"harpoon_current/reach", ModuleDef.DECIMAL], "damage": [&"harpoon_current/damage", ModuleDef.DAMAGE],
+		"stun": [&"harpoon_current/stun", ModuleDef.DECIMAL], "heavy": [&"harpoon_current/heavy", ModuleDef.DAMAGE],
 	}},
 	{"id": &"harpoon_splash", "gives": [BuildWords.WALL],
 		"grows": {&"module/harpoon/splash_radius": &"harpoon_splash/more"}, "numbers": {
-		"radius": [&"module/harpoon/splash_radius", ModuleDef.METRES], "hooked": [&"harpoon_splash/hooked", ModuleDef.WHOLE],
+		"radius": [&"module/harpoon/splash_radius", ModuleDef.METRES], "hooked": [&"harpoon_splash/hooked", ModuleDef.DAMAGE],
 	}},
 	{"id": &"harpoon_weak",
 		"numbers": {"share": [&"harpoon_weak/share", ModuleDef.PERCENT], "sec": [&"harpoon_weak/sec", ModuleDef.DECIMAL]}},
@@ -24,10 +24,10 @@ const ROWS: Array[Dictionary] = [
 		"boss": [&"harpoon_reload/boss", ModuleDef.DECIMAL],
 	}},
 	{"id": &"harpoon_sling", "gives": [BuildWords.WALL, BuildWords.DASH], "numbers": {
-		"sec": [&"harpoon_sling/sec", ModuleDef.DECIMAL], "damage": [&"harpoon_sling/damage", ModuleDef.WHOLE],
+		"sec": [&"harpoon_sling/sec", ModuleDef.DECIMAL], "damage": [&"harpoon_sling/damage", ModuleDef.DAMAGE],
 	}},
 	{"id": &"harpoon_leash", "gives": [BuildWords.WALL], "takes": [BuildWords.DASH], "numbers": {
-		"damage": [&"harpoon_leash/damage", ModuleDef.WHOLE], "near": [&"harpoon_leash/near", ModuleDef.DECIMAL],
+		"damage": [&"harpoon_leash/damage", ModuleDef.DAMAGE], "near": [&"harpoon_leash/near", ModuleDef.DECIMAL],
 	}},
 	{"id": &"harpoon_again", "takes": [BuildWords.WEAK], "numbers": {
 		"share": [&"harpoon_again/share", ModuleDef.PERCENT], "keep": [&"harpoon_again/keep", ModuleDef.DECIMAL],

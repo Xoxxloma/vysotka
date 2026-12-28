@@ -82,9 +82,10 @@ func _on_hit(hit: HitInfo) -> bool:
 func _burst() -> void:
 	var here := Shot.flat(port.hero.global_position)
 	var radius := tune(&"lunge_guard/radius")
+	var shot := port.shot_of(chamber)
 	for enemy in port.targets():
 		var offset := Shot.flat(enemy.global_position) - here
 		if offset.length() <= radius:
-			strike(enemy, tune(&"lunge_guard/damage"), offset.normalized(), tune(&"lunge_guard/push"))
-	port.shot_of(chamber).traces.ring(here, radius, ChamberFx.FLASH_WHITE, Shot.TRACES.TRACE_SEC, 0.3)
+			strike(enemy, tune(&"lunge_guard/damage"), offset.normalized(), tune(&"lunge_guard/push"), shot)
+	shot.traces.ring(here, radius, ChamberFx.FLASH_WHITE, Shot.TRACES.TRACE_SEC, 0.3)
 	ChamberFx.dust_ring(port.stage, here, radius)

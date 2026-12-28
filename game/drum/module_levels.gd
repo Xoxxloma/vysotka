@@ -7,6 +7,7 @@ const TOP := 3
 const SOURCE := &"module_levels"
 ## The passive augments' knobs (their level 1; Augments lists them as its own).
 const AUGMENT_KNOBS := preload("res://drum/augment_knobs.gd")
+const OVERCLOCK := preload("res://drum/overclock.gd")
 const BURSTS := preload("res://art/burst_looks.gd")
 const SIZE := preload("res://drum/shot_size.gd")
 ## A «Манекен» watched for its level-3 burst.
@@ -151,18 +152,18 @@ static func damage(drum: Drum, id: StringName) -> float:
 	return 1.0
 
 
-## A shot's own factor `scale` of module `id` cut so that with module/damage_scale
-## («Накал», «Калибровка») the whole is no more than `module/damage_max`.
-static func capped(scale: float, id: StringName) -> float:
-	return within(scale, ShooterEffects.damage_scale(id))
-
-
-## capped() with the outer factor `outer` in module/damage_scale's place.
-static func within(scale: float, outer: float) -> float:
+## A shot's own factor of module `id`: `by` of its own, an overclocked one's, its level's in `drum` - cut so that with
+## module/damage_scale («Накал», «Калибровка») at `outer` the whole is no more than `module/damage_max`.
+static func strength(drum: Drum, id: StringName, overclocked: bool, outer: float, by: float = 1.0) -> float:
+	var scale := by * (OVERCLOCK.scale(&"overclock/damage", id) if overclocked else 1.0) * damage(drum, id)
 	var most := tuned(&"module/damage_max")
-	if most <= 0.0 or outer <= 0.0:
-		return scale
-	return minf(scale, most / outer)
+	return scale if most <= 0.0 or outer <= 0.0 else minf(scale, most / outer)
+
+
+## strength() of a shot fired from `drum` now: overclocked if its chamber is. What the blows of the chamber's own passives
+## grow by, and the numbers on their cards.
+static func strength_now(drum: Drum, id: StringName, outer: float, by: float = 1.0) -> float:
+	return strength(drum, id, drum != null and drum.is_overclocked(id), outer, by)
 
 
 ## How the metres of a module's shot grow now, an overclock's factor `reach`; its own passives' part - its `grown`.

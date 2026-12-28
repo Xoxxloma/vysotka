@@ -466,23 +466,16 @@ func test_flights_unhurt_grow_harder() -> bool:
 ## Rules §8яяг.18: the passives' shares lie over the chamber's level and overclock, whatever limit those have.
 func test_three_clean_flights_over_a_chamber_of_level_3_overclocked() -> bool:
 	await _stage([])
-	_raise_chamber()
+	_rig.raise_chamber(&"lunge")
 	var target := _rig.dummy(Vector3(0.5, 0.0, -4.0))
 	var plain := await _lane_on(target)
 	check_near(plain, LANE * 2.25, "control: level 3, overclocked")
 	_rig.hold(&"lunge", [&"lunge_clean"], 3)
-	_raise_chamber()
+	_rig.raise_chamber(&"lunge")
 	for flight in 3:
 		await _lane_on(target)
 	check_near(await _lane_on(target) / maxf(plain, 0.01), 2.26, "three clean flights: 42 % each", 0.01)
 	return true
-
-
-## «Стриж» at level 3 and overclocked.
-func _raise_chamber() -> void:
-	while _rig.rig.drum.drum.raise_level(&"lunge", 3):
-		pass
-	check(_rig.rig.drum.drum.overclock(&"lunge"), "control: overclocked")
 
 
 ## Rules §8яяг: «Форсаж» - his own next dash after the landing cuts whom it passes for 50 / 65 / 80 % of the lane, once.

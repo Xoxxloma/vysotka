@@ -39,6 +39,8 @@ var damage: float = 1.0
 var crit: ShotCrit
 ## How much harder its own blows are by its passives (ShotMight.raise); null - no cast.
 var might: ShotMight
+## It is a repeat of the player's shot, made by itself at a part of its strength (ModuleEffects.repeat).
+var repeated: bool = false
 ## The passive that let it off, not the player (ModuleEffects.let_off): its blows' tag; &"" - his own shot.
 var off_hand: StringName = &""
 ## Whom it starts with, a passive's choice (its chamber's effect says how); null - its own.
@@ -160,6 +162,11 @@ func strike_scaled(enemy: Actor, amount: float, direction: Vector3 = Vector3.ZER
 ## and the shot's crit; struck does not tell of it.
 func strike_beside(enemy: Actor, amount: float, direction: Vector3, knockback: float, tag: StringName) -> bool:
 	return _land(enemy, amount * scale, direction, knockback, tag, true) > 0.0
+
+
+## What it does to an amount of damage, no crit in it.
+func strength() -> float:
+	return scale * damage
 
 
 ## The damage of the blow that went through; 0 for one that did not.

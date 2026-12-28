@@ -54,7 +54,7 @@ static func placed_card(card: Dictionary, drum: Drum, id: StringName, chamber: i
 	offered_card(card, drum, id)
 	if card.has("level"):
 		card["level"] = drum.level_at(chamber)
-		card["line"] = augment_line(id, drum.level_at(chamber))
+		card["line"] = augment_line(id, drum.level_at(chamber), drum)
 
 
 ## `card` filled as module `id`'s as `drum` holds it: its level held, its line with that level's numbers, no rise in it.
@@ -83,7 +83,7 @@ static func _say(def: ModuleDef, part: String, numbers: Dictionary, level: int, 
 	var values := {}
 	for name: String in numbers:
 		var spec: Array = numbers[name]
-		values[name] = _metres(def, spec[0], level, drum) if spec[1] == ModuleDef.METRES else _number(def.id, spec, level)
+		values[name] = _metres(def, spec[0], level, drum) if spec[1] == ModuleDef.METRES else _number(def, spec, level, drum)
 	return Strings.fill(def.text_key(part), values)
 
 
@@ -114,17 +114,17 @@ static func _sizes(drum: Drum, id: StringName) -> LEVELS.SIZE:
 
 ## A number of a card as its kind writes it: whole ones whole, metres and seconds by the hundredths (a level's 1.25 s
 ## must not read 1.3).
-static func _number(id: StringName, spec: Array, level: int) -> float:
-	var value := value_at(id, spec[0], level)
+static func _number(def: ModuleDef, spec: Array, level: int, drum: Drum) -> float:
+	var value := value_at(def.id, spec[0], level)
 	match StringName(spec[1]):
 		ModuleDef.WHOLE:
 			return roundf(value)
 		ModuleDef.PERCENT:
 			return roundf(value * 100.0)
 		ModuleDef.DAMAGE:
-			return roundf(value * damage_factor(id, level))
+			return roundf(value * _damage_factor(def, level, drum))
 		ModuleDef.PER_SECOND:
-			return roundf(value / maxf(value_at(id, spec[2], level), 0.01) * damage_factor(id, level))
+			return roundf(value / maxf(value_at(def.id, spec[2], level), 0.01) * _damage_factor(def, level, drum))
 	return snappedf(value, 0.01)
 
 
@@ -136,9 +136,13 @@ static func value_at(id: StringName, key: StringName, level: int) -> float:
 	return LEVELS.value_at(key, level, Tuning.base(key, LEVELS.default_of(key)))
 
 
-## An active module's damage factor at `level` (ModuleLevels.damage's); a passive one's 1.
-static func damage_factor(id: StringName, level: int) -> float:
-	if ModuleDb.is_passive(id):
+## What the damage on `def`'s card is times by: an active module's its own `level`'s (ModuleLevels.damage), a chamber's own
+## passive's what its chamber's blows are in `drum` now, a common one's 1.
+static func _damage_factor(def: ModuleDef, level: int, drum: Drum) -> float:
+	if def.chamber != ModuleDb.NONE:
+		var outer := ShooterEffects.damage_scale(def.chamber)
+		return LEVELS.strength_now(drum, def.chamber, outer) * outer
+	if def.passive:
 		return 1.0
 	match level:
 		2:

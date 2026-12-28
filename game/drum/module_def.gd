@@ -19,9 +19,10 @@ const GUARD_STOP := &"stop"
 const GUARD_HALF := &"half"
 const GUARD_HALF_STILL := &"half_still"
 ## A number's kind on its card (`numbers`, `extras`; drum/module_lines.gd writes it): metres or seconds (a decimal
-## comma), a whole number, a share as per cent, an active module's damage (× its level's factor, whole), a damage a
-## second (the key ÷ its second key, × the factor); METRES - its chamber's knob in metres that a chamber's own passive
-## grows (`grows`), as the shot has it: «now → with it».
+## comma), a whole number, a share as per cent, a damage (whole: an active module's × its level's factor, a chamber's own
+## passive's × all its chamber's blows have in the drum now), a damage a second (the key ÷ its second key, ×
+## the factor); METRES - its chamber's knob in metres that a chamber's own passive grows (`grows`), as the shot has it: «now
+## → with it».
 const DECIMAL := &"decimal"
 const WHOLE := &"whole"
 const PERCENT := &"percent"
