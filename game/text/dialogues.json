@@ -363,17 +363,7 @@
 						"text": "TALK_TEACHER_HOW_2_2"
 					},
 					{
-						"text": "TALK_TEACHER_HOW_2_3",
-						"answers": [
-							{
-								"text": "TALK_HERO_TEACHER_HOW_2_3_1",
-								"reply": "TALK_TEACHER_HOW_2_3B",
-								"insert": true
-							},
-							{
-								"text": "TALK_HERO_TEACHER_HOW_2_3_2"
-							}
-						]
+						"text": "TALK_TEACHER_HOW_2_3"
 					}
 				]
 			},
