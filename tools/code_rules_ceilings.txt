@@ -540,7 +540,7 @@ gd-warning | game/enemies/kadr_lines.gd | 9 | game-developer | step 1
 gd-warning | game/enemies/kadr_moves.gd | 5 | game-developer | step 1
 gd-warning | game/enemies/kadr_stamp.gd | 2 | game-developer | step 1
 gd-warning | game/enemies/kadr_wave.gd | 3 | game-developer | step 1
-gd-warning | game/enemies/kadrovik.gd | 3 | game-developer | step 1
+gd-warning | game/enemies/kadrovik.gd | 2 | game-developer | step 1
 gd-warning | game/enemies/loader.gd | 3 | game-developer | step 1
 gd-warning | game/enemies/nomenklatura.gd | 7 | game-developer | step 1
 gd-warning | game/enemies/piano.gd | 1 | game-developer | step 1

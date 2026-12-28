@@ -111,7 +111,7 @@ func sit_at(place: Place) -> void:
 ## His fall (KadrFall): the stamps' paws gone, the desks stand as they did.
 func put_out() -> void:
 	for place: Place in places:
-		place.look.get_node(LOOK.PAW).hide()
+		(place.look.get_node(LOOK.PAW) as Node3D).hide()
 
 
 func _stand(at: Vector3, facing: Vector3, mirrored: bool) -> Place:
