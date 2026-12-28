@@ -6,15 +6,15 @@
 extends ModuleEffect
 
 ## The words its passives turn its shape by (Shot.shape): its reach times SPREAD; those within CORE m of its middle as
-## it strikes take CORE_SCALE times its damage; everyone drawn for PULL_SEC s to PULL m of its middle and struck there
+## it strikes take CORE_MORE (a share) more of its damage; everyone drawn for PULL_SEC s to PULL m of its middle and struck there
 ## with no push - one the pulls move at half (Traits.HALF_PULL) half of the way, a boss's body and one no pull moves
 ## (Traits.NO_PULL) where it stands.
 const SPREAD := &"spread"
 const CORE := &"core"
-const CORE_SCALE := &"core_scale"
+const CORE_MORE := &"core_more"
 const PULL := &"pull"
 const PULL_SEC := &"pull_sec"
-## Its word for them (Shot.say): `enemy` took the CORE_SCALE blow.
+## Its word for them (Shot.say): `enemy` took the blow of the CORE.
 const CORED := &"cored"
 const HALF_WAY := 0.5
 
@@ -116,7 +116,7 @@ func _strike(shot: Shot, centre: Vector3, enemy: Actor, push: float) -> void:
 	var offset := Shot.flat(enemy.global_position) - centre
 	var away := shot.aim() if offset.length() < Shot.POINT_BLANK else offset.normalized()
 	var cored := offset.length() <= shot.lengthened(shot.shaped(CORE))
-	var damage := _tune(shot, &"module/wave/damage") * (shot.shaped(CORE_SCALE) if cored else 1.0)
+	var damage := _tune(shot, &"module/wave/damage") * (1.0 + shot.shaped(CORE_MORE) if cored else 1.0)
 	if shot.strike(enemy, damage, away, push) and cored:
 		shot.say(CORED, Shot.flat(enemy.global_position), enemy)
 

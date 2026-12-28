@@ -4,11 +4,13 @@
 extends RefCounted
 
 const ROWS: Array[Dictionary] = [
-	{"id": &"lunge_wide"},
+	{"id": &"lunge_wide", "numbers": {"wide": [&"lunge_wide/more", ModuleDef.PERCENT]}},
 	{"id": &"lunge_bleed",
 		"numbers": {"damage": [&"lunge_bleed/per_sec", ModuleDef.WHOLE], "sec": [&"lunge_bleed/sec", ModuleDef.DECIMAL]}},
-	{"id": &"lunge_ticket"},
+	{"id": &"lunge_ticket",
+		"numbers": {"sec": [&"lunge_ticket/sec", ModuleDef.DECIMAL], "share": [&"lunge_ticket/share", ModuleDef.PERCENT]}},
 	{"id": &"lunge_guard"},
 	{"id": &"lunge_fists"},
-	{"id": &"lunge_refund"},
+	{"id": &"lunge_refund",
+		"numbers": {"share": [&"lunge_refund/share", ModuleDef.PERCENT], "boss": [&"lunge_refund/boss", ModuleDef.PERCENT]}},
 ]

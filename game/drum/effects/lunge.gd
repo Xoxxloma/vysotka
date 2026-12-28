@@ -3,12 +3,13 @@
 ## and a blast meets him where he lands. With less than module/flight_least before him the shot is refused. Its
 ## numbers: ModuleDb.PRESET_TUNING (a copy's casts read them too). Its aim: the lane and the blast's ring.
 ## Its passives' words (Shot.shape): WIDE - the lane and the blast so many times as wide; BACK - for so many seconds after
-## he lands F flies him back to where he took off (again()): the lane strikes anew, no blast; short of a wall or a pit
-## come in between. A press in the flight itself waits for its end. WENT_BACK is said as he takes off (Shot.say).
+## he lands F flies him back to where he took off (again()): the lane strikes anew, BACK_SHARE of itself, no blast; short
+## of a wall or a pit come in between. A press in the flight itself waits for its end. WENT_BACK is said as he takes off (Shot.say).
 extends ModuleEffect
 
 const WIDE := &"wide"
 const BACK := &"back"
+const BACK_SHARE := &"back_share"
 const WENT_BACK := &"went_back"
 
 const TRACES := Shot.TRACES
@@ -186,6 +187,7 @@ func _sweep() -> void:
 	var stretch := here - _from
 	var way := stretch.normalized() if stretch.length() >= Shot.POINT_BLANK else _direction
 	var left := Vector3(way.z, 0.0, -way.x)
+	var damage := _tune(_shot, &"module/lunge/lane_damage") * (_shot.shaped(BACK_SHARE) if _going_back else 1.0)
 	for enemy: Actor in _shot.targets():
 		var body := enemy.get_instance_id()
 		if _struck.has(body) or stretch.length() < Shot.POINT_BLANK:
@@ -200,7 +202,7 @@ func _sweep() -> void:
 			continue
 		_struck.append(body)
 		var push := aside.normalized() if aside.length() >= Shot.POINT_BLANK else left
-		_shot.strike(enemy, _tune(_shot, &"module/lunge/lane_damage"), push, _tune(_shot, &"module/lunge/lane_knockback"))
+		_shot.strike(enemy, damage, push, _tune(_shot, &"module/lunge/lane_knockback"))
 	while _puff.distance_to(here) >= LANE_PUFF_STEP:
 		_puff = _puff.move_toward(here, LANE_PUFF_STEP)
 		ChamberFx.dust(_shot.stage, _puff, LANE_PUFF_SPEED)

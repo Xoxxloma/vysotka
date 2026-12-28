@@ -1,7 +1,7 @@
 extends TestCase
 ## «Стриж»'s own passives (rules §8яяг), each alone on the game's defaults: the wider lane, the wound, the way back, the
 ## blow that does not go through, the harder fists; all six at once and with the cards of a dash. The numbers:
-## docs/tasks/125_one_chamber.md, «Стриж».
+## docs/tasks/129_chamber_build.md, «Стриж».
 
 const Rig := preload("res://tests/stubs/chamber_rig.gd")
 const LANE := 30.0
@@ -63,6 +63,19 @@ func _flight_past(by_lane: float, by_blast: float) -> void:
 	check_near(_rig.hero.global_position.z, -FLIGHT, "the flight as long as ever", 0.3)
 
 
+## Rules §8яяг: level 3 is 75 % wider, a lane 3.5 m, a blast 4.375 m.
+func test_the_lane_and_the_blast_grow_by_level() -> bool:
+	await _stage([])
+	_rig.hold(&"lunge", [&"lunge_wide"], 3)
+	var beside := _rig.dummy(Vector3(1.7, 0.0, -4.0))
+	var by_landing := _rig.dummy(Vector3(-3.0, 0.0, -FLIGHT - 3.0))
+	await physics_frames(2)
+	check(await _press(), "control: F")
+	check_near(Rig.lost(beside), LANE, "1.7 m off the axis")
+	check_near(Rig.lost(by_landing), BLAST, "4.2 m from the landing")
+	return true
+
+
 func test_the_flight_cuts_and_the_wound_bleeds_4_s() -> bool:
 	await _stage([&"lunge_bleed"])
 	var struck := _rig.dummy(Vector3(0.5, 0.0, -4.0))
@@ -112,6 +125,51 @@ func test_f_and_f_back_to_where_he_took_off() -> bool:
 	check_eq(_rig.rig.drum.wheel.shots, fired, "no shot spent")
 	check_near(left - _rig.rig.drum.cooldown_left(), FLY_SEC, "the recharge runs from the first flight", 0.1)
 	check(not await _press(), "one way back a shot: the third F is refused")
+	return true
+
+
+## Rules §8яяг: at level 3 the lane back strikes 1.3 times as hard as the one there.
+func test_the_way_back_strikes_harder_by_level() -> bool:
+	await _stage([])
+	_rig.hold(&"lunge", [&"lunge_ticket"], 3)
+	var on_lane := _rig.dummy(Vector3(0.5, 0.0, -4.0))
+	await physics_frames(2)
+	await _press()
+	check_near(Rig.lost(on_lane), LANE, "there: the lane's own")
+	on_lane.clear_knockback()
+	on_lane.global_position = Vector3(0.5, 0.0, -4.0)
+	check(await _press(), "control: the way back")
+	check_near(Rig.lost(on_lane), LANE + LANE * 1.3, "back: 30 % more")
+	return true
+
+
+## What share of the recharge a flight past `on_lane` cut.
+func _given_back(level: int, on_lane: Array[Dummy]) -> float:
+	_rig.hold(&"lunge", [&"lunge_refund"], level)
+	_rig.hero.teleport(Vector3.ZERO)
+	for index in on_lane.size():
+		on_lane[index].global_position = Vector3(0.5, 0.0, -3.0 - index)
+	await physics_frames(2)
+	check(_rig.rig.drum.fire(), "control: F")
+	var total := _rig.rig.drum.cooldown_total()
+	await _rig.wait(FLY_SEC)
+	var cut := total - _rig.rig.drum.cooldown_left() - FLY_SEC
+	_rig.rig.drum.advance(_rig.rig.drum.cooldown_left() + 0.01)
+	return cut / total
+
+
+## Rules §8яяг: a kill gives 40 / 48 / 56 % back, a boss struck 12 / 16 / 20 %, a shot pays once.
+func test_a_kill_or_a_boss_gives_the_recharge_back_once() -> bool:
+	await _stage([])
+	var none: Array[Dummy] = []
+	check_near(await _given_back(1, none), 0.0, "nobody: nothing", 0.02)
+	check_near(await _given_back(1, [_rig.dummy(Vector3.ZERO, 20.0), _rig.dummy(Vector3.ZERO, 20.0)]), 0.4, "two killed: once", 0.02)
+	check_near(await _given_back(3, [_rig.dummy(Vector3.ZERO, 20.0)]), 0.56, "level 3", 0.02)
+	var boss := _rig.dummy(Vector3.ZERO)
+	boss.traits.append(Traits.BOSS_BODY)
+	check_near(await _given_back(1, [boss]), 0.12, "a boss struck twice, by the lane and the blast: once", 0.02)
+	check_near(await _given_back(3, [boss]), 0.2, "level 3", 0.02)
+	check_near(await _given_back(1, [boss, _rig.dummy(Vector3.ZERO, 20.0)]), 0.4, "a boss and a kill: the kill's", 0.02)
 	return true
 
 
@@ -277,7 +335,7 @@ func test_all_six_with_the_cards_of_a_dash() -> bool:
 	await physics_frames(2)
 	check(await _press(), "control: F")
 	check(not is_instance_valid(frail) or frail.health.is_dead(), "control: one killed")
-	check(_rig.rig.drum.cooldown_left() < _rig.rig.drum.cooldown_total() * 0.5, "half the recharge back")
+	check(_rig.rig.drum.cooldown_left() < _rig.rig.drum.cooldown_total() * 0.6, "a part of the recharge back")
 	on_lane.clear_knockback()
 	on_lane.global_position = Vector3(1.3, 0.0, -4.0)
 	check(await _press(), "F: the way back")

@@ -61,12 +61,12 @@ func _left_after(count: int, ids: Array[StringName]) -> float:
 	return _rig.drum.cooldown_left() / _rig.drum.cooldown_total()
 
 
-func test_the_refill_gives_half_back_once_a_shot() -> bool:
+func test_the_refill_gives_its_share_back_once_a_shot() -> bool:
 	var ids: Array[StringName] = [&"lunge", &"lunge_refund"]
 	var none := await _left_after(0, ids)
 	var one := await _left_after(1, ids)
 	var three := await _left_after(3, ids)
-	check_near(none - one, 0.5, "one killed: half the recharge back", 0.03)
+	check_near(none - one, 0.4, "one killed: 40 % of the recharge back", 0.03)
 	check_near(three, one, "three killed: the same, once a shot", 0.03)
 	check_near(await _left_after(3, [&"lunge"] as Array[StringName]), none, "control: without it nothing back", 0.03)
 	return true

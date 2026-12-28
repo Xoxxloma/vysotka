@@ -1,13 +1,15 @@
 ## «Импульс»'s own passives (rules §8яяг), each alone on the game's defaults: drawing in, the wider wave, the echo, the
 ## middle's double blow, the slow, the recharge given back; all six at once take nothing from each other. The numbers:
-## docs/tasks/125_one_chamber.md, «Импульс Гарина».
+## docs/tasks/129_chamber_build.md, «Импульс Гарина».
 extends TestCase
 
 const Rig := preload("res://tests/stubs/chamber_rig.gd")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const WAVE := 25.0
-const ECHO := 17.5
+const ECHO := 13.75
+## «Воронка»'s more on a boss at level 1.
+const DRAWN_BOSS := 6.0
 const ALL: Array[StringName] = [&"wave_pull", &"wave_wide", &"wave_ring", &"wave_core", &"wave_slow", &"wave_refund"]
 
 var _rig: Rig
@@ -58,10 +60,34 @@ func test_it_draws_in_and_strikes_there_once() -> bool:
 	check_near(Rig.lost(light), WAVE, "the wave's own")
 	check_near(_off(heavy), from - (from - 1.2) * 0.5, "the brute half of the way", 0.35)
 	check_near(_off(boss), 4.0, "a boss stands", 0.05)
-	check_near(Rig.lost(boss), WAVE, "and takes the blow")
+	check_near(Rig.lost(boss), WAVE + DRAWN_BOSS, "and takes the blow and 6 more")
+	check(not boss.is_stunned(), "not stunned")
 	check_near(Rig.lost(beyond), 0.0, "past the wave nothing")
 	await _rig.wait(0.4)
 	check(_off(light) < 1.8, "no throw off after: %.2f" % _off(light))
+	return true
+
+
+## Rules §8яяг: the drawn is stunned 0.4 s at level 1, 0.8 s at level 3; a boss takes 6 and 12 more.
+func test_the_drawn_is_stunned_by_level() -> bool:
+	await _stage([])
+	for row: Array in [[1, 0.4, 6.0], [3, 0.8, 12.0]]:
+		var level: int = row[0]
+		var stunned: float = row[1]
+		_rig.hold(&"wave", [&"wave_pull"], level)
+		var light := _live(CREEP_SCENE, Vector3(0.0, 0.0, -4.0))
+		var boss := _rig.dummy(Vector3(-4.0, 0.0, 0.0))
+		boss.traits.append(Traits.BOSS_BODY)
+		await physics_frames(2)
+		_rig.fire(&"wave")
+		await _rig.wait(0.27 + stunned - 0.1)
+		check(light.is_stunned(), "level %d: stunned still" % level)
+		await _rig.wait(0.2)
+		check(not light.is_stunned(), "level %d: %.1f s over" % [level, stunned])
+		var more: float = row[2]
+		check_near(Rig.lost(boss), WAVE + more, "level %d: a boss" % level)
+		light.free()
+		boss.free()
 	return true
 
 
@@ -101,6 +127,18 @@ func test_it_reaches_seven_metres() -> bool:
 	return true
 
 
+func test_it_reaches_eight_metres_at_level_3() -> bool:
+	await _stage([])
+	_rig.hold(&"wave", [&"wave_wide"], 3)
+	var inside := _rig.dummy(Vector3(0.0, 0.0, -7.9))
+	var outside := _rig.dummy(Vector3(8.2, 0.0, 0.0))
+	await physics_frames(2)
+	_rig.fire(&"wave")
+	check_near(Rig.lost(inside), WAVE, "at 7.9 m")
+	check_near(Rig.lost(outside), 0.0, "at 8.2 m nothing")
+	return true
+
+
 func test_the_echo_comes_once_from_where_it_was_fired() -> bool:
 	await _stage([&"wave_ring"])
 	var near := _rig.dummy(Vector3(0.0, 0.0, -3.0))
@@ -114,11 +152,23 @@ func test_the_echo_comes_once_from_where_it_was_fired() -> bool:
 	await _rig.wait(0.5)
 	check_near(Rig.lost(near), WAVE, "0.5 s: not yet")
 	await _rig.wait(0.15)
-	check_near(Rig.lost(near), WAVE + ECHO, "0.6 s: 70 % of it more, from the old spot")
+	check_near(Rig.lost(near), WAVE + ECHO, "0.6 s: 55 % of it more, from the old spot")
 	check(near.knockback_velocity().length() < 0.1, "no push in it")
 	check_near(Rig.lost(rim), ECHO, "2 m past the wave's rim the echo alone")
 	await _rig.wait(1.0)
 	check_near(Rig.lost(near), WAVE + ECHO, "one a shot")
+	return true
+
+
+func test_the_echo_and_the_middle_at_level_3() -> bool:
+	await _stage([])
+	_rig.hold(&"wave", [&"wave_ring", &"wave_core"], 3)
+	var near := _rig.dummy(Vector3(0.0, 0.0, -2.0))
+	await physics_frames(2)
+	_rig.fire(&"wave")
+	check_near(Rig.lost(near), WAVE * 2.4, "by him: 140 % more")
+	await _rig.wait(0.7)
+	check_near(Rig.lost(near), WAVE * 2.4 + WAVE * 0.85, "the echo 85 %, not raised")
 	return true
 
 
@@ -142,6 +192,8 @@ func test_the_struck_go_at_half_for_three_seconds() -> bool:
 	_rig.fire(&"wave")
 	check_near(WorldTime.of(enemy), 0.5, "half its speed")
 	check(not elite.is_slowed(), "an elite never")
+	check_near(Rig.lost(elite), WAVE + 10.0, "it takes 10 more")
+	check_near(Rig.lost(enemy), WAVE, "the slowed the wave alone")
 	await _rig.wait(2.8)
 	check_near(WorldTime.of(enemy), 0.5, "2.8 s on")
 	await _rig.wait(0.4)
@@ -149,9 +201,28 @@ func test_the_struck_go_at_half_for_three_seconds() -> bool:
 	return true
 
 
-## What a shot into `count` dummies (a boss `boss`) leaves less of the recharge than one into nobody.
-func _back(count: int, boss: bool = false) -> float:
-	await _stage([&"wave_refund"])
+## Rules §8яяг: level 3 slows for 4 s, one no slow takes loses 18 more - an elite, a boss.
+func test_the_slow_at_level_3() -> bool:
+	await _stage([])
+	_rig.hold(&"wave", [&"wave_slow"], 3)
+	var enemy := _live(CREEP_SCENE, Vector3(0.0, 0.0, -3.0))
+	var boss := _rig.dummy(Vector3(3.0, 0.0, 0.0))
+	boss.traits.append_array([Traits.BOSS_BODY, Traits.DAZE_PROOF])
+	await physics_frames(2)
+	_rig.fire(&"wave")
+	check_near(Rig.lost(boss), WAVE + 18.0, "a boss: 18 more")
+	await _rig.wait(3.8)
+	check(enemy.is_slowed(), "3.8 s on: slow")
+	await _rig.wait(0.4)
+	check(not enemy.is_slowed(), "after 4 s as before")
+	return true
+
+
+## What a shot into `count` dummies (a boss `boss`) leaves less of the recharge than one into nobody; the passive at
+## `level`.
+func _back(count: int, boss: bool = false, level: int = 1) -> float:
+	await _stage([])
+	_rig.hold(&"wave", [&"wave_refund"], level)
 	var struck: Array[Dummy] = []
 	for index in count:
 		var enemy := _rig.dummy(Vector3(3.0, 0.0, 0.0).rotated(Vector3.UP, TAU * index / count))
@@ -170,9 +241,12 @@ func _back(count: int, boss: bool = false) -> float:
 
 func test_each_struck_takes_off_the_recharge() -> bool:
 	check_near(await _back(0), 0.0, "nobody - nothing")
-	check_near(await _back(2), 0.6, "two: 0.3 s each")
-	check_near(await _back(10), 1.5, "ten: 1.5 s, not 3")
+	check_near(await _back(2), 0.5, "two: 0.25 s each")
+	check_near(await _back(10), 1.2, "ten: 1.2 s, not 2.5")
 	check_near(await _back(1, true), 0.9, "a boss 0.9 s")
+	check_near(await _back(2, false, 3), 0.7, "level 3: 0.35 s each")
+	check_near(await _back(10, false, 3), 1.6, "level 3: 1.6 s at the most")
+	check_near(await _back(1, true, 3), 1.2, "level 3: a boss 1.2 s")
 	return true
 
 
@@ -187,7 +261,7 @@ func test_all_six_at_once() -> bool:
 	check(_off(enemy) < 1.6, "wide and drawn in: from 6.5 m to %.2f" % _off(enemy))
 	check_near(Rig.lost(enemy), WAVE * 2.0, "struck by him: twice")
 	check(enemy.is_slowed(), "slowed")
-	check_near(_rig.rig.drum.cooldown_total() - _rig.rig.drum.cooldown_left(), 0.6 + 0.3, "two struck: 0.6 s off, 0.3 s gone", 0.05)
+	check_near(_rig.rig.drum.cooldown_total() - _rig.rig.drum.cooldown_left(), 0.5 + 0.3, "two struck: 0.5 s off, 0.3 s gone", 0.05)
 	await _rig.wait(0.4)
 	check_near(Rig.lost(enemy), WAVE * 2.0 + ECHO, "and the echo, not doubled")
 	check_near(Rig.lost(second), WAVE * 2.0 + ECHO, "the other the same")

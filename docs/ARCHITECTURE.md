@@ -192,10 +192,10 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 - **Своя пассивная каморы** (§8яяг): файл `drum/passives/<камора>/<id>.gd` от `PassiveEffect`; строка `{"id": …}` в `rows.gd` той же папки (все 36 уже стоят), слова `MOD_<ID>_TITLE / _TEXT / _LETTERS`. Пока файла нет, пассивная ни в один выбор не попадает: появился файл — она в игре. Списков, экранов, хозяина трогать не надо. Рисунок — свой `art/ui/chambers/<id>.png`, до него рисунок каморы с буквами. Работает, пока барабан держит и её, и камору (`held()`). Уровни 1–3 — тут же, пункт «Уровни». Пример целиком:
 
   ```gdscript
-  ## «Дозаправка»: a kill of the flight gives half the recharge back, once a shot.
+  ## A kill of the flight gives a part of the recharge back, once a shot.
   extends PassiveEffect
 
-  const TUNING: Dictionary[StringName, float] = {&"lunge_refund/share": 0.5}
+  const TUNING: Dictionary[StringName, float] = {&"lunge_refund/share": 0.4}
 
   var _paid: Shot
 

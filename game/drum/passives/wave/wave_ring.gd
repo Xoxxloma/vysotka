@@ -7,7 +7,9 @@ const WAVE := preload("res://drum/effects/wave.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"wave_ring/after": 0.6,
 	&"wave_ring/past": 2.0,
-	&"wave_ring/share": 0.7,
+	&"wave_ring/share": 0.55,
+	&"wave_ring/share_l2": 0.7,
+	&"wave_ring/share_l3": 0.85,
 }
 
 ## The shots whose echo is due -> the seconds left to it.

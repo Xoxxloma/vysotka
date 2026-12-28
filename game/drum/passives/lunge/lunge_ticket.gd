@@ -1,11 +1,14 @@
 ## «Стриж» there and back (rules §8яяг): for `lunge_ticket/sec` s after he lands F flies him back to where he took off,
-## the lane striking again (effects/lunge.gd: BACK). His shape stands there while the way back is open.
+## the lane striking again at `lunge_ticket/share` of itself (effects/lunge.gd: BACK). His shape stands there while the way back is open.
 extends PassiveEffect
 
 const LUNGE := preload("res://drum/effects/lunge.gd")
 const LOOK := preload("res://drum/passives/lunge/lunge_ticket_look.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"lunge_ticket/sec": 0.5,
+	&"lunge_ticket/share": 1.0,
+	&"lunge_ticket/share_l2": 1.15,
+	&"lunge_ticket/share_l3": 1.3,
 }
 
 var _look: LOOK
@@ -31,6 +34,7 @@ func room_started() -> void:
 
 func shape(shot: Shot) -> void:
 	shot.shape(LUNGE.BACK, tune(&"lunge_ticket/sec"))
+	shot.shape(LUNGE.BACK_SHARE, tune(&"lunge_ticket/share"))
 
 
 func shot_started(shot: Shot) -> void:

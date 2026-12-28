@@ -4,9 +4,15 @@ extends PassiveEffect
 
 const CHARGE_LOOK := preload("res://drum/passives/charge_look.gd")
 const TUNING: Dictionary[StringName, float] = {
-	&"wave_refund/each": 0.3,
+	&"wave_refund/each": 0.25,
+	&"wave_refund/each_l2": 0.3,
+	&"wave_refund/each_l3": 0.35,
 	&"wave_refund/boss": 0.9,
-	&"wave_refund/most": 1.5,
+	&"wave_refund/boss_l2": 1.05,
+	&"wave_refund/boss_l3": 1.2,
+	&"wave_refund/most": 1.2,
+	&"wave_refund/most_l2": 1.4,
+	&"wave_refund/most_l3": 1.6,
 }
 
 ## The shot being paid and what it has paid, s.
