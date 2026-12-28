@@ -1,15 +1,14 @@
 ## «Разрядник» (rules §3а, §8яб.8): a bolt to the nearest enemy within `module/chain/first_range` that jumps on to the
 ## nearest one not hit yet within `module/chain/jump_range`, `module/chain/targets` at most, each struck and stunned,
-## none farther from the hero than `module/chain/limit`; the grounded ones (§8ц.3) it never jumps to. Overclocked
-## (§8яу.3): more targets. Its numbers:
-## ModuleDb.PRESET_TUNING (a copy's casts read them too). Nobody in reach: a white ring round the hero.
-## Its own passives turn it by the words (§8яяг) MORE - this many targets more; FORCE - the shot's damage up by this
-## share for each jump it has nobody for, FORCE_MOST at most; BACK - RETURN_SEC after it the bolt comes back to the first
-## it struck that still stands, a blow of this share. It says LAST of the last one it struck.
+## none farther from the hero than `module/chain/limit`, one no stun holds (a boss) `module/chain/firm` times as hard; the
+## grounded ones (§8ц.3) it never jumps to. Overclocked (§8яу.3): more targets. Its numbers: ModuleDb.PRESET_TUNING (a copy's casts read them too). Nobody in reach: a white ring round the hero.
+## Its own passives turn it by the words (§8яяг) MORE - this many targets more; FORCE - the bolt's blows up by this share
+## for each jump it has nobody for, FORCE_MOST at most; BACK - RETURN_SEC after it the bolt comes back to the first it
+## struck that still stands, a blow of this share with nothing of FORCE. Shot.lead - the first one, however far within the
+## limit. It says LAST of the last one it struck.
 extends ModuleEffect
 
 const OVERCLOCK := preload("res://drum/overclock.gd")
-const LEVELS := preload("res://drum/module_levels.gd")
 const MORE := &"more"
 const FORCE := &"force"
 const FORCE_MOST := &"force_most"
@@ -31,7 +30,6 @@ class Return:
 	var shot: Shot
 	var struck: Array[int] = []
 	var from: Vector3 = Vector3.ZERO
-	var thick: float = 1.0
 	var left: float = RETURN_SEC
 
 
@@ -46,13 +44,14 @@ func cast(shot: Shot) -> void:
 		shot.finish(from)
 		return
 	var force := minf((targets - way.size()) * shot.shaped(FORCE), shot.shaped(FORCE_MOST))
-	if force > 0.0:
-		shot.scale = maxf(LEVELS.capped(shot.scale * (1.0 + force), shot.id), shot.scale)
+	shot.might.raise(force)
 	var thick := 1.0 + force * THICK_PER_FORCE
 	for next in way:
 		var to := Shot.flat(next.global_position)
+		shot.might.raise(firm_more(next), next)
 		_strike(shot, next, from, to, 1.0, thick)
 		from = to
+	shot.might.raise(-force)
 	var last: Actor = way.back()
 	shot.say(LAST, from, last)
 	if shot.shaped(BACK) <= 0.0:
@@ -61,7 +60,6 @@ func cast(shot: Shot) -> void:
 	var back := Return.new()
 	back.shot = shot
 	back.from = from
-	back.thick = thick
 	for each in way:
 		back.struck.append(each.get_instance_id())
 	_returns.append(back)
@@ -71,6 +69,13 @@ func cast(shot: Shot) -> void:
 static func in_limit(shot: Shot, enemy: Actor) -> bool:
 	var most := shot.tune(&"module/chain/limit", ModuleDb.PRESET_TUNING[&"module/chain/limit"])
 	return (Shot.flat(enemy.global_position) - shot.from()).length() <= most
+
+
+## The share more the bolt strikes `enemy` by for holding against its stun (`module/chain/firm`): a boss's body.
+static func firm_more(enemy: Actor) -> float:
+	if not enemy.has_trait(Traits.DAZE_PROOF):
+		return 0.0
+	return Tuning.f(&"module/chain/firm", ModuleDb.PRESET_TUNING[&"module/chain/firm"]) - 1.0
 
 
 func advance(delta: float) -> void:
@@ -90,7 +95,7 @@ func new_room() -> void:
 	_returns.clear()
 
 
-## Whom the bolt takes, in its order: the nearest in the first reach, then from each the nearest left in a jump's.
+## Whom the bolt takes, in its order: the shot's lead, else the nearest in the first reach, then from each the nearest left in a jump's.
 func _way(shot: Shot, most: int) -> Array[Actor]:
 	var out: Array[Actor] = []
 	var from := shot.from()
@@ -99,8 +104,8 @@ func _way(shot: Shot, most: int) -> Array[Actor]:
 	var candidates := shot.targets().filter(func(enemy: Actor) -> bool:
 		return in_limit(shot, enemy) and not HouseGuard.against(enemy, shot.id))
 	while out.size() < most:
-		var next: Actor = null
-		var best := INF
+		var next: Actor = shot.lead if out.is_empty() and candidates.has(shot.lead) else null
+		var best := 0.0 if next != null else INF
 		for enemy: Actor in candidates:
 			var distance := (Shot.flat(enemy.global_position) - from).length()
 			if distance <= reach and distance < best:
@@ -137,7 +142,7 @@ func _come_back(back: Return) -> void:
 			continue
 		var to := Shot.flat(first.global_position)
 		var from := back.from if body != back.struck.back() else shot.from()
-		_strike(shot, first, from, to, shot.shaped(BACK), back.thick)
+		_strike(shot, first, from, to, shot.shaped(BACK), 1.0)
 		Events.sfx.emit(RETURN_SOUND, first.global_position)
 		shot.finish(to)
 		return

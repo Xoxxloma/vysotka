@@ -41,6 +41,8 @@ var crit: ShotCrit
 var might: ShotMight
 ## The passive that let it off, not the player (ModuleEffects.let_off): its blows' tag; &"" - his own shot.
 var off_hand: StringName = &""
+## Whom it starts with, a passive's choice (its chamber's effect says how); null - its own.
+var lead: Actor
 ## The floor's marks of the hero's effects: rings, lanes, bolts, arcs.
 var traces: TRACES
 ## Rules §8яб.6-7а: where a throw lands now (the effects' throws); its psychosis added (the drum's controller);

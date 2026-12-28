@@ -86,7 +86,8 @@ const ROWS: Array[Dictionary] = [
 		"effect": "res://drum/effects/chain.gd",
 		"style": &"shooter", "sound": &"bolt_shot", "augment": 4,
 		"levels": [&"module/chain/targets"],
-		"numbers": {"targets": [&"module/chain/targets", ModuleDef.WHOLE], "damage": [&"module/chain/damage", ModuleDef.DAMAGE]},
+		"numbers": {"targets": [&"module/chain/targets", ModuleDef.WHOLE], "damage": [&"module/chain/damage", ModuleDef.DAMAGE],
+			"firm": [&"module/chain/firm", ModuleDef.DECIMAL]},
 	},
 	{
 		"id": &"arson", "category": ELEMENTAL,
@@ -230,6 +231,8 @@ const PRESET_TUNING: Dictionary[StringName, float] = {
 	## No link of it, nor the flood's water, takes one farther from the hero than this.
 	&"module/chain/limit": 10.0,
 	&"module/chain/stun": 1.0,
+	## A boss, whom no stun holds, it strikes this many times as hard.
+	&"module/chain/firm": 1.25,
 	&"module/arson/length": 6.0,
 	&"module/arson/width": 3.0,
 	## The canister's own blow, on the one nearest its landing.

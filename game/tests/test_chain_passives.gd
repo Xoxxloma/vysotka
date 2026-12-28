@@ -1,10 +1,13 @@
 extends TestCase
 ## «Разрядник»'s own passives (rules §8яяг), each alone on the game's defaults: more targets, the bolt coming back, the
 ## longer hold, the last one's blast, the charged fists, the unspent jumps' force; all six at once take nothing from
-## each other. The numbers: docs/tasks/125_one_chamber.md, «Разрядник».
+## each other; the numbers of levels 1 and 3; what a boss takes. The numbers: rules §8яяг.23.
 
 const Rig := preload("res://tests/stubs/chamber_rig.gd")
+const BOSS_SCENE := preload("res://enemies/boss.tscn")
 const BOLT := 25.0
+## A boss, whom no stun holds, takes so many times as much.
+const FIRM := 1.25
 const ALL: Array[StringName] = [&"chain_more", &"chain_back", &"chain_hold", &"chain_burst", &"chain_fists", &"chain_force"]
 
 var _rig: Rig
@@ -31,12 +34,112 @@ func _row(count: int, first: float, apart: float) -> Array[Dummy]:
 	return out
 
 
+## One no stun holds, as the bosses' bodies are.
+func _boss(at: Vector3) -> Dummy:
+	var out := _rig.dummy(at)
+	out.traits.append(Traits.DAZE_PROOF)
+	return out
+
+
+## The drum anew with `id` alone at `level`, the bodies of before gone.
+func _level(id: StringName, level: int) -> void:
+	for node: Node in tree.get_nodes_in_group(Groups.ENEMIES):
+		node.free()
+	_rig.hold(&"chain", [], 1)
+	_rig.hold(&"chain", [id], level)
+	await physics_frames(2)
+
+
+func test_a_boss_takes_a_quarter_more() -> bool:
+	await _stage([])
+	var boss := add_node(BOSS_SCENE.instantiate()) as Boss
+	boss.global_position = Vector3(0.0, 0.0, -4.0)
+	await _rig.wait(1.5)
+	check(boss.is_active(), "control: it fights")
+	_rig.hits.clear()
+	_rig.fire(&"chain")
+	check_near(_rig.blows(boss, &"chain")[0], BOLT * FIRM, "25 × 1.25")
+	return true
+
+
+func test_the_numbers_of_the_levels() -> bool:
+	await _stage([])
+	for level: int in [1, 3]:
+		var third := level == 3
+		await _level(&"chain_more", level)
+		var row := await _row(11, 1.0, 0.8)
+		_rig.fire(&"chain")
+		var struck := row.filter(func(each: Dummy) -> bool: return Rig.lost(each) > 0.0).size()
+		check_eq(struck, 10 if third else 8, "«Удлинитель» %d: targets" % level)
+		check_near(Rig.lost(row[0]), BOLT * (1.28 if third else 1.16), "«Удлинитель» %d: harder" % level)
+		await _level(&"chain_back", level)
+		row = await _row(1, 3.0, 0.0)
+		_rig.fire(&"chain")
+		await _rig.wait(0.4)
+		check_near(Rig.lost(row[0]), BOLT * (2.2 if third else 1.9), "«Петля» %d: there and back" % level)
+		await _level(&"chain_hold", level)
+		row = await _row(1, 3.0, 0.0)
+		var boss := _boss(Vector3(0.0, 0.0, -5.0))
+		await physics_frames(2)
+		_rig.fire(&"chain")
+		check_near(Rig.lost(boss), BOLT * FIRM + (18.0 if third else 10.0), "«Судорога» %d: a boss takes more" % level)
+		await _rig.wait(2.5 if third else 1.9)
+		check(row[0].is_stunned(), "«Судорога» %d: held still" % level)
+		await _rig.wait(0.2)
+		check(not row[0].is_stunned(), "«Судорога» %d: over" % level)
+		await _level(&"chain_burst", level)
+		row = await _row(1, 3.0, 0.0)
+		_rig.fire(&"chain")
+		check_near(Rig.lost(row[0]), BOLT + (30.0 if third else 20.0), "«Перегруз» %d" % level)
+		await _level(&"chain_fists", level)
+		row = await _row(2, 1.4, 1.9)
+		_rig.fire(&"chain")
+		await _rig.punch()
+		check_near(_rig.blows(row[1], &"chain_fists")[0], 16.0 if third else 10.0, "«Статика» %d: the next one" % level)
+		await _level(&"chain_fists", level)
+		row = await _row(1, 1.4, 0.0)
+		_rig.fire(&"chain")
+		await _rig.wait(0.4)
+		await _rig.punch()
+		check_near(_rig.blows(row[0], &"chain_fists")[0], 9.0 if third else 5.0, "«Статика» %d: a lone one" % level)
+		await _level(&"chain_force", level)
+		row = await _row(1, 3.0, 0.0)
+		_rig.fire(&"chain")
+		check_near(Rig.lost(row[0]), BOLT * (1.0 + (0.96 if third else 0.72)), "«Вольтаж» %d: four jumps for nobody" % level, 0.01)
+	return true
+
+
+## A boss under both blows of «Петля» takes «Судорога»'s own once a shot, each shot.
+func test_a_boss_takes_the_hold_s_blow_once_a_shot() -> bool:
+	await _stage([&"chain_back", &"chain_hold"])
+	var boss := _boss(Vector3(0.0, 0.0, -3.0))
+	await physics_frames(2)
+	for shot in 2:
+		_rig.fire(&"chain")
+		await _rig.wait(0.4)
+	check_eq(_rig.blows(boss, &"chain").size(), 4, "control: there and back twice")
+	check_eq(_rig.blows(boss, &"chain_hold"), [10.0, 10.0] as Array[float], "10 a shot")
+	return true
+
+
+## «Петля» comes back with nothing of «Вольтаж»'s force.
+func test_the_way_back_has_no_force() -> bool:
+	await _stage([&"chain_back", &"chain_force"])
+	var row := await _row(1, 3.0, 0.0)
+	_rig.fire(&"chain")
+	await _rig.wait(0.4)
+	var blows := _rig.blows(row[0], &"chain")
+	check_near(blows[0], BOLT * 1.72, "there with four jumps' force", 0.01)
+	check_near(blows[1], BOLT * 0.9, "back without it", 0.01)
+	return true
+
+
 func test_eight_by_each_other_are_all_struck() -> bool:
 	await _stage([&"chain_more"])
 	var row := await _row(9, 3.0, 0.8)
 	_rig.fire(&"chain")
 	for index in 8:
-		check_near(Rig.lost(row[index]), BOLT, "target %d of 5 + 3 struck" % (index + 1))
+		check_near(Rig.lost(row[index]), BOLT * 1.16, "target %d of 5 + 3 struck" % (index + 1))
 	check_near(Rig.lost(row[8]), 0.0, "the ninth not")
 	return true
 
@@ -54,8 +157,8 @@ func test_the_current_stays_by_the_hero() -> bool:
 	var aside := _rig.dummy(Vector3(6.8, 0.0, -5.0))
 	await physics_frames(2)
 	_rig.fire(&"chain")
-	check_near(Rig.lost(alone), BOLT, "the first at 6.6 m struck")
-	check_near(Rig.lost(inside), BOLT, "the next at 9.6 m struck")
+	check_near(Rig.lost(alone), BOLT * 1.16, "the first at 6.6 m struck")
+	check_near(Rig.lost(inside), BOLT * 1.16, "the next at 9.6 m struck")
 	check_near(Rig.lost(past), 0.0, "one at 10.6 m, a metre from the last struck, is past the current")
 	check(not past.is_stunned(), "and not stunned")
 	check_near(Rig.lost(aside), 0.0, "a jump past 6 m is too long, 8.4 m from the hero as he is")
@@ -70,7 +173,7 @@ func test_the_way_back_stays_by_the_hero() -> bool:
 	row[0].position.z = -11.0
 	await _rig.wait(0.4)
 	check_near(Rig.lost(row[0]), BOLT, "the first, 11 m off by now, once")
-	check_near(Rig.lost(row[1]), BOLT * 2.0, "the next that stands near takes the blow back")
+	check_near(Rig.lost(row[1]), BOLT * 1.9, "the next that stands near takes the blow back")
 	return true
 
 
@@ -80,7 +183,7 @@ func test_the_bolt_comes_back_to_the_first() -> bool:
 	_rig.fire(&"chain")
 	check_near(Rig.lost(row[0]), BOLT, "the first struck once as it passes")
 	await _rig.wait(0.4)
-	check_near(Rig.lost(row[0]), BOLT * 2.0, "and once more as it comes back, whole")
+	check_near(Rig.lost(row[0]), BOLT * 1.9, "and once more as it comes back, 90 %")
 	check_near(Rig.lost(row[1]) + Rig.lost(row[2]), BOLT * 2.0, "the others once each")
 	return true
 
@@ -90,7 +193,7 @@ func test_one_enemy_alone_takes_both_blows() -> bool:
 	var row := await _row(1, 3.0, 0.0)
 	_rig.fire(&"chain")
 	await _rig.wait(0.4)
-	check_near(Rig.lost(row[0]), BOLT * 2.0, "25 and 25 more")
+	check_near(Rig.lost(row[0]), BOLT * 1.9, "25 and 22.5 more")
 	return true
 
 
@@ -102,7 +205,7 @@ func test_the_bolt_goes_past_a_dead_first() -> bool:
 	_rig.fire(&"chain")
 	await _rig.wait(0.4)
 	check(not is_instance_valid(frail), "control: the first died of the bolt")
-	check_near(Rig.lost(second), BOLT * 2.0, "the next that stands takes the blow back")
+	check_near(Rig.lost(second), BOLT * 1.9, "the next that stands takes the blow back")
 	return true
 
 
@@ -133,8 +236,8 @@ func test_the_last_of_the_chain_bursts() -> bool:
 	var far := _rig.dummy(row[4].position + Vector3(3.2, 0.0, 0.0))
 	await physics_frames(2)
 	_rig.fire(&"chain")
-	check_near(Rig.lost(row[4]), BOLT + 22.0, "the last: the bolt and his own blast")
-	check_near(Rig.lost(beside), 22.0, "one 2 m from him 22")
+	check_near(Rig.lost(row[4]), BOLT + 20.0, "the last: the bolt and his own blast")
+	check_near(Rig.lost(beside), 20.0, "one 2 m from him 20")
 	check_near(Rig.lost(far), 0.0, "one past 2.5 m nothing")
 	check_near(Rig.lost(row[0]), BOLT, "the first the bolt alone")
 	check(beside.knockback_velocity().x > 5.0, "thrown off him: %s" % beside.knockback_velocity())
@@ -190,11 +293,11 @@ func test_unspent_jumps_make_the_bolt_stronger() -> bool:
 	await _stage([&"chain_force"])
 	var row := await _row(1, 3.0, 0.0)
 	_rig.fire(&"chain")
-	check_near(Rig.lost(row[0]), 45.0, "four jumps for nobody: 45, not 25", 0.01)
+	check_near(Rig.lost(row[0]), BOLT * 1.72, "four jumps for nobody: +72 %", 0.01)
 	var second := _rig.dummy(Vector3(0.0, 0.0, -5.0))
 	await physics_frames(2)
 	_rig.fire(&"chain")
-	check_near(Rig.lost(second), BOLT * 1.6, "two struck, three jumps left: +60 %", 0.01)
+	check_near(Rig.lost(second), BOLT * 1.54, "two struck, three jumps left: +54 %", 0.01)
 	return true
 
 
@@ -204,7 +307,7 @@ func test_all_six_together() -> bool:
 	var row := await _row(1, 1.4, 0.0)
 	_rig.fire(&"chain")
 	await _rig.wait(0.3)
-	check_near(Rig.lost(row[0]), (BOLT * 2.0 + 22.0) * 1.8, "one alone: there, back and the blast, all ×1.8", 0.05)
+	check_near(Rig.lost(row[0]), BOLT * (1.0 + 0.16 + 0.72) + BOLT * 0.9 * 1.16 + 20.0, "one alone: there, back and the blast", 0.05)
 	check(row[0].is_stunned(), "and he is held")
 	# The blast threw him off: back within the fists' reach.
 	row[0].clear_knockback()

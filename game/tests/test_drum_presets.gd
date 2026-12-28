@@ -109,9 +109,10 @@ func test_the_stun_cone() -> bool:
 func test_the_chain_of_step_3() -> bool:
 	_stage()
 	var enemies: Array[Enemy] = []
-	# A line: the first 7.5 m off, then 5.5 m apart; the seventh too far.
+	# An arc round him from 7.5 m on, 5.6 m and a little more apart: all in reach of a jump and of the current, two more
+	# than it takes.
 	for i in 7:
-		enemies.append(_enemy(CREEP_SCENE, Vector3(0.0, 0.0, -7.5 - 5.5 * i)))
+		enemies.append(_enemy(CREEP_SCENE, Vector3(0.0, 0.0, -7.5 - 0.05 * i).rotated(Vector3.UP, 0.75 * i)))
 	await physics_frames(2)
 	_effects.cast(&"chain")
 	var struck := 0

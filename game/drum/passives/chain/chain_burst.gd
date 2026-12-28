@@ -5,7 +5,9 @@ extends PassiveEffect
 const CHAIN := preload("res://drum/effects/chain.gd")
 const BLAST_LOOK := preload("res://art/dash_blast_look.gd")
 const TUNING: Dictionary[StringName, float] = {
-	&"chain_burst/damage": 22.0,
+	&"chain_burst/damage": 20.0,
+	&"chain_burst/damage_l2": 25.0,
+	&"chain_burst/damage_l3": 30.0,
 	&"chain_burst/radius": 2.5,
 	&"chain_burst/push": 10.0,
 }

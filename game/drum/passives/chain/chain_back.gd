@@ -4,7 +4,9 @@ extends PassiveEffect
 
 const CHAIN := preload("res://drum/effects/chain.gd")
 const TUNING: Dictionary[StringName, float] = {
-	&"chain_back/share": 1.0,
+	&"chain_back/share": 0.9,
+	&"chain_back/share_l2": 1.05,
+	&"chain_back/share_l3": 1.2,
 }
 
 
