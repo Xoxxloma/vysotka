@@ -57,7 +57,8 @@ func shot_told(shot: Shot, word: StringName, _at: Vector3, _enemy: Actor) -> voi
 	if word != ARSON.IN_FIRE:
 		return
 	if _left <= 0.0:
-		var grown := port.shot_of(chamber).strength()
+		var now := port.shot_of(chamber)
+		var grown := now.scale * now.damage
 		for key in FISTS:
 			Tuning.add_modifier(SOURCE, key, Tuning.Op.ADD, tune(&"arson_fists/fist") * grown)
 		Tuning.add_modifier(SOURCE, STRIKE, Tuning.Op.ADD, tune(&"arson_fists/strike") * grown)

@@ -164,11 +164,6 @@ func strike_beside(enemy: Actor, amount: float, direction: Vector3, knockback: f
 	return _land(enemy, amount * scale, direction, knockback, tag, true) > 0.0
 
 
-## What it does to an amount of damage, no crit in it.
-func strength() -> float:
-	return scale * damage
-
-
 ## The damage of the blow that went through; 0 for one that did not.
 func _land(enemy: Actor, amount: float, direction: Vector3, knockback: float, tag: StringName, beside: bool) -> float:
 	var by := crit.factor(enemy) if crit != null and enemy != null and amount > 0.0 else 1.0
