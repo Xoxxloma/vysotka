@@ -153,6 +153,25 @@ func test_a_dash_by_nobody_leaves_the_charge() -> bool:
 	return true
 
 
+## One the house has grounded (§8ц.3) carries no bolt: the charge is not spent on him.
+func test_a_dash_by_a_grounded_one_leaves_the_charge() -> bool:
+	await _stage(&"chain_touch")
+	_rig.fire(CHAIN)
+	var grounded := _rig.dummy(Vector3(0.6, 0.0, -1.6))
+	HouseGuard.put(grounded, CHAIN)
+	await physics_frames(2)
+	check(_rig.hero.dash_toward(Rig.AHEAD), "control: he dashes by him")
+	await _rig.wait(1.7)
+	grounded.free()
+	_rig.hero.teleport(Vector3.ZERO)
+	var open := _rig.dummy(Vector3(0.6, 0.0, -1.6))
+	await physics_frames(2)
+	check(_rig.hero.dash_toward(Rig.AHEAD), "control: and by another")
+	await _rig.wait(0.5)
+	check_near(Rig.lost(open), BOLT * 0.5, "the bolt goes now", 0.01)
+	return true
+
+
 ## The chamber's flight is no dash of the player's: the charge waits.
 func test_a_flight_spends_no_charge() -> bool:
 	await _stage(&"chain_touch")

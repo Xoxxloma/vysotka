@@ -58,7 +58,10 @@ func _on_dash_over(_flight: bool) -> void:
 func _touch() -> void:
 	var from := Shot.flat(port.hero.global_position)
 	var near := tune(&"chain_touch/near")
-	if not port.targets().any(func(enemy: Actor) -> bool: return Shot.flat(enemy.global_position).distance_to(from) <= near):
+	# One the house has grounded passes no current on.
+	var carries := func(enemy: Actor) -> bool:
+		return Shot.flat(enemy.global_position).distance_to(from) <= near and not HouseGuard.against(enemy, chamber)
+	if not port.targets().any(carries):
 		return
 	spend()
 	_look.charged(false)
