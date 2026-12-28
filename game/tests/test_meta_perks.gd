@@ -209,7 +209,8 @@ func test_a_save_with_the_purchases_one_chamber_a_run_left_empty() -> bool:
 	SaveFile.reset()
 	for who: StringName in MetaPerks.ROWS:
 		for row: Dictionary in MetaPerks.rows(who):
-			check(not PAID.has(row["id"]) and not String(row["title"]).is_empty(), "%s: no row of an empty purchase: %s" % [who, row["id"]])
+			var title: String = row["title"]
+			check(not PAID.has(row["id"]) and not title.is_empty(), "%s: no row of an empty purchase: %s" % [who, row["id"]])
 	MetaPerks.apply()
 	for id in PAID:
 		check_eq(MetaStore.steps(id), 1, "«%s» still bought" % MetaPerks.title(id))
