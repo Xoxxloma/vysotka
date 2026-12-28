@@ -13,6 +13,7 @@ const AIM := preload("res://player/player_aim.gd")
 const INPUT_DEVICE := preload("res://core/input_device.gd")
 const BODY := preload("res://player/player_body.gd")
 const REVIVE := preload("res://player/player_revive.gd")
+const WALLS_FIRST := preload("res://core/walls_first.gd")
 ## A push this strong (m/s) is heard - knocked back.
 const KNOCKED_SOUND := 6.0
 const FLOOR_Y := 0.0
@@ -620,7 +621,14 @@ func _walk_step(input_direction: Vector3, delta: float) -> void:
 	var pace := 0.0 if _striking() else _walk_pace()
 	velocity = velocity.move_toward(input_direction * pace, rate * delta)
 	velocity.y = 0.0
+	_step()
+
+
+## His own step among the bodies: the enemies he touches part with him, never into a wall or a thing.
+func _step() -> void:
 	move_and_slide()
+	if WALLS_FIRST.pressed(self):
+		WALLS_FIRST.out_of_world(self)
 
 
 ## His walk's full speed now; calm in the shelter (§8к.7) his calm walk's.
@@ -823,7 +831,7 @@ func _lunge_step(delta: float) -> void:
 	# The last tick is shortened, so the lunge covers its distance at any physics rate.
 	var step := minf(_lunge_left, delta)
 	velocity = _lunge_velocity * (step / delta)
-	move_and_slide()
+	_step()
 	_lunge_left = maxf(_lunge_left - step, 0.0)
 	if _lunge_left <= 0.00001:
 		_lunge_left = 0.0

@@ -13,6 +13,7 @@ extends Actor
 
 ## The body kept out of walls, pits' edges and other bodies (enemies/enemy_unstuck.gd).
 const UNSTUCK := preload("res://enemies/enemy_unstuck.gd")
+const WALLS_FIRST := preload("res://core/walls_first.gd")
 ## The route and the sight's search (enemies/enemy_steering.gd).
 const STEERING := preload("res://enemies/enemy_steering.gd")
 ## Knocked back: the wall's slam, the bump, the falls, the room's hazards (enemies/enemy_flight.gd).
@@ -304,8 +305,8 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		# The walls win: out of a neighbour, never into a wall or a thing - out of those alone after its
 		# move, when pressed or pushed.
-		if _unstuck.pressed() > 0.0 or pushed != Vector3.ZERO or _unstuck.touched_a_body():
-			_unstuck.out_of_world()
+		if _unstuck.pressed() > 0.0 or pushed != Vector3.ZERO or WALLS_FIRST.pressed(self):
+			WALLS_FIRST.out_of_world(self)
 		if not has_trait(Traits.NO_SQUEEZE):  # A walk held by enemies' bodies passes through them (its layers are its own: the Trio).
 			_sidestep.unjam(delta, move_velocity.length() * delta, _held_by_enemies, has_live_target() and distance_to_target() < SIDESTEP.JAM_FAR, _others(true))
 	_keep_on_floor()
@@ -333,8 +334,8 @@ func _tick_spawn(delta: float) -> void:
 		_unstuck.unstack(_target_at(), _others(false))
 		move_and_slide()
 		# The walls win as it comes in too: pressed out of a neighbour, never into its wall.
-		if _unstuck.touched_a_body():
-			_unstuck.out_of_world()
+		if WALLS_FIRST.pressed(self):
+			WALLS_FIRST.out_of_world(self)
 		_keep_on_floor()
 	if _spawn_left <= 0.0:
 		_finish_spawn()

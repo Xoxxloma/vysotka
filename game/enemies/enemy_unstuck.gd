@@ -204,23 +204,6 @@ func _body_shape() -> CollisionShape3D:
 	return null
 
 
-## A body met in this frame's move (an enemy, the hero).
-func touched_a_body() -> bool:
-	for index in _body.get_slide_collision_count():
-		if _body.get_slide_collision(index).get_collider() is CharacterBody3D:
-			return true
-	return false
-
-
-## The walls win: out of the walls and the things alone - its own recovery with only them in its mask (the
-## pits' edges too while it walks).
-func out_of_world() -> void:
-	var mask := _body.collision_mask
-	_body.collision_mask = Layers.WORLD | (mask & Layers.RAIL)
-	_body.move_and_collide(Vector3.ZERO)
-	_body.collision_mask = mask
-
-
 ## This frame for the put-back's line: its push (m/s), stunned, under its spawn mark.
 func remember(push: float, stunned: bool, spawning: bool) -> void:
 	_wall_history.append(PackedFloat32Array([
