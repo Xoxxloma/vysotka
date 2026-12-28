@@ -314,10 +314,6 @@ func test_belt_the_recharge() -> bool:
 	check(not StyleCards.has_knob(&"belt/psychosis"), "§8яу.15 its psychosis ×0.4 gone")
 	Tuning.add_modifier(SOURCE, &"drum/cooldown", Tuning.Op.MUL, ROULETTE.own_tuned(&"decree/roulette_reload"))
 	check_near(_recharge(), cooldown * 0.8 * 0.5, "the lead: with «Рулетка» the recharges multiply")
-	_controller.draw = Callable()
-	_shooter.advance(0.3)
-	_controller.drum.install(_controller.drum.chamber_count() - 1, &"chain")
-	check(_controller.is_drawn(), "two that fire: the decree's end took its draw: the belt's back")
 	return true
 
 

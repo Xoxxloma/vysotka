@@ -30,8 +30,7 @@ const TUNING: Dictionary[StringName, float] = {
 	## «Периметр»: the hero's damage taken factor (1 none), no enemy within this, m.
 	COVER_TAKEN: 1.0,
 	&"cover/distance": 4.0,
-	## draw_chamber (§8яу.1, the decree «Рулетка» and «Лента»): an overclocked chamber weighs this against
-	## each other's 1.
+	## draw_chamber (§8яу.1, the decree «Рулетка»): an overclocked chamber weighs this against each other's 1.
 	&"decree/roulette_overclock_weight": 1.0,
 	## «Дублёр»: every this many modules fired (misfires not),
 	## at this share, this late.
@@ -69,7 +68,6 @@ var _flags_left := 0.0
 var _bolt_on := false
 var _recoil_on := false
 var _cover_on := false
-var _belt_on := false
 ## () -> RunState: the run whose cards these are (setup).
 var _run_of: Callable
 var _blow_of: Callable
@@ -217,14 +215,12 @@ func is_covered() -> bool:
 	return _covered
 
 
-## Which of its cards the run holds (their effects here) and the belt's draw (the decree's end takes its draw: put
-## back).
+## Which of its cards the run holds: their effects here.
 func _read_flags() -> void:
 	_flags_left = FLAGS_SEC
 	_bolt_on = _holds(&"bolt")
 	_recoil_on = _holds(&"recoil")
 	_cover_on = _holds(&"cover")
-	_belt_on = _holds(&"belt")
 	var most := maxi(roundi(tuned(&"clip/spare")), 0)
 	if most > _spare_most:
 		_spare += most - _spare_most
@@ -232,11 +228,9 @@ func _read_flags() -> void:
 	_spare = mini(_spare, _spare_most)
 	if not _bolt_on and _bolt_stacks > 0:
 		_set_bolt(0)
-	if _belt_on and is_instance_valid(_controller) and not _controller.draw.is_valid():
-		_controller.draw = draw_chamber
 
 
-## The chamber of a shot under «Лента» or the decree «Рулетка» (§8ям.10): a firing one (an active module:
+## The chamber of a shot under the decree «Рулетка» (§8ям.10): a firing one (an active module:
 ## no empty one, no passive one), an overclocked one weighing decree/roulette_overclock_weight; when
 ## there is none, the chamber the shot in turn fires (as with no roulette: the hammer's, past the
 ## skipped ones).
