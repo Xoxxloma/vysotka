@@ -8,6 +8,8 @@ extends "res://tests/soak/soak_bot.gd"
 const WAY_BACK := &"lunge_ticket"
 const BACK_FROM := 0.5
 const BACK_TILL := 1.4
+## Nearer than this the cursor says no direction, m.
+const CURSOR_MIN := 0.3
 
 ## The chamber the run is played with; &"" - what the drum starts with.
 var chamber: StringName = &""
@@ -52,6 +54,23 @@ func _fight(frame: int, step: float, player: Node3D, waves: WaveDirector, arena:
 	var since := drum.cooldown_total() - drum.cooldown_left()
 	if since > BACK_FROM and since < BACK_TILL and _nearest_enemy(player, waves) != null:
 		_set_action(&"drum_fire", frame % 2 == 0)
+
+
+## By the cursor put on his target, as a player does: by the direction alone (soak_bot_walk.gd) a throw falls PlayerAim's
+## five metres ahead, over the head of one who stands close.
+func _aim(player: Node3D, direction: Vector3) -> void:
+	var hero := player as Player
+	var camera := player.get_viewport().get_camera_3d()
+	if hero == null or camera == null or _flat(direction).length() < CURSOR_MIN:
+		super(player, direction)
+		return
+	var at := _flat(player.global_position + direction)
+	at.y = Tuning.f(&"player/aim_plane_height", 0.0)
+	hero.clear_aim_override()
+	var motion := InputEventMouseMotion.new()
+	motion.position = player.get_viewport().get_screen_transform() * camera.unproject_position(at)
+	motion.global_position = motion.position
+	Input.parse_input_event(motion)
 
 
 func _put_on(drum: DrumController) -> void:
