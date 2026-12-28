@@ -36,15 +36,20 @@ const HEAVY_PULL := 0.5
 const PULL_SLACK := 1.0
 ## Within this of its stop the pull is over.
 const ARRIVED := 0.1
-## Its words for its own passives (Shot.say): the hook bit an enemy (perhaps to death); the pull brought it before
-## him; he and the one no pull moves are together - he came along the cable or stood by it.
+## Its words for its own passives (Shot.say): the hook is about to bite an enemy; it has bitten it (perhaps to death); the
+## pull brought it before him; he and the one no pull moves are together - he came along the cable or stood by it.
+const BITES := &"bites"
 const HOOKED := &"hooked"
 const PULLED := &"pulled"
 const MET := &"met"
 ## The words its passives turn its shape by (Shot.shape): the hook goes through the first ones and bites the farthest on
-## the line; its splash this many m wide - and where the hooked one fell when the bite killed it.
+## the line; its splash this many m wide - and where the hooked one fell when the bite killed it; for so many s after
+## they are by him F throws the hooked ones.
 const FARTHEST := &"farthest"
 const SPLASH := &"splash"
+const SLING := &"sling"
+## The word of a second press (again) for each one it throws.
+const SLUNG := &"slung"
 ## Drawn to one no pull moves, the hero stops this short of its body; within this more he has come to it.
 const DRAWN_GAP := 0.2
 const CAME_NEAR := 0.6
@@ -52,20 +57,37 @@ const CAME_NEAR := 0.6
 const PULL_SOUND := &"harpoon_pull"
 
 
+var _sling: Sling
+
+
 func _init() -> void:
 	tuning = TUNING
 	knob_traits = KNOB_TRAITS
 
 
+func new_room() -> void:
+	_sling = null
+
+
+func advance(delta: float) -> void:
+	if _sling != null:
+		_sling.left -= delta
+
+
+func again() -> bool:
+	return _sling != null and _sling.throw_all()
+
+
 func cast(shot: Shot) -> void:
+	_sling = Sling.new(shot) if shot.shaped(SLING) > 0.0 else null
 	var from := shot.from()
 	var aim := shot.toward_aim_point()
 	var reach := hook_reach(shot, from, aim, shot.tune(&"module/harpoon/reach", TUNING[&"module/harpoon/reach"]))
 	var hooked := hooked_all(shot, from, aim, reach, shot.tune(&"module/harpoon/width", TUNING[&"module/harpoon/width"]), hooks(), shot.shaped(FARTHEST) > 0.0)
 	if hooked.is_empty():
-		_hook(shot, from, from + aim * reach, null, true)
+		_hook(shot, from, from + aim * reach, null, true, null)
 	for index in hooked.size():
-		_hook(shot, from, Shot.flat(hooked[index].global_position), hooked[index], index == 0)
+		_hook(shot, from, Shot.flat(hooked[index].global_position), hooked[index], index == 0, _sling)
 
 
 func aim_form(shot: Shot) -> Form:
@@ -105,13 +127,16 @@ static func hooks() -> int:
 
 
 ## One hook from `from` to `point` (`enemy` on it, null a miss): its look and its pull; `loud` - the pull's sound (one
-## a shot).
-static func _hook(shot: Shot, from: Vector3, point: Vector3, enemy: Actor, loud: bool) -> void:
+## a shot); `sling` - what F may throw after, null: nothing.
+static func _hook(shot: Shot, from: Vector3, point: Vector3, enemy: Actor, loud: bool, sling: Sling) -> void:
 	var pull := Pull.new()
 	pull.name = "HarpoonPull"
 	pull.shot = shot
 	pull.enemy = enemy
 	pull.loud = loud
+	pull.sling = sling
+	if sling != null:
+		sling.coming += 1
 	pull.stun = Tuning.f(&"module/harpoon/stun", TUNING[&"module/harpoon/stun"]) * (OVERCLOCK.scale(&"overclock/duration", shot.id) if shot.overclocked else 1.0)
 	pull.splash_radius = shot.tune(&"module/harpoon/splash_radius", TUNING[&"module/harpoon/splash_radius"])
 	if shot.shaped(SPLASH) > 0.0:
@@ -119,6 +144,47 @@ static func _hook(shot: Shot, from: Vector3, point: Vector3, enemy: Actor, loud:
 	pull.wait = HARPOON_LOOK.flight_sec(from, point)
 	pull.look = HARPOON_LOOK.fire(shot.hero, point + Vector3(0.0, shot.hero.global_position.y, 0.0), shot.stage)
 	shot.stage.add_child(pull)
+
+
+## What F pressed again throws (SLING): the hooked ones of one shot as they come to the hero, each once.
+class Sling:
+	extends RefCounted
+
+	var shot: Shot
+	## Hooks still at work; s left to press since the last of theirs came.
+	var coming: int = 0
+	var left: float = 0.0
+	## F was pressed: whoever comes yet is thrown as it comes.
+	var _pressed: bool = false
+	## Those by the hero (instance ids).
+	var _held: Array[int] = []
+
+	func _init(p_shot: Shot) -> void:
+		shot = p_shot
+
+	func take(enemy: Actor) -> void:
+		if _pressed:
+			_throw(enemy)
+			return
+		_held.append(enemy.get_instance_id())
+		left = shot.shaped(SLING)
+
+	## False - there is nobody to throw and nobody on the way: the press is the drum's.
+	func throw_all() -> bool:
+		if not shot.is_live() or (coming <= 0 and left <= 0.0):
+			return false
+		var thrown := 0
+		for enemy in shot.targets():
+			if _held.has(enemy.get_instance_id()):
+				_throw(enemy)
+				thrown += 1
+		_held.clear()
+		_pressed = _pressed or coming > 0 or thrown > 0
+		return thrown > 0 or coming > 0
+
+	func _throw(enemy: Actor) -> void:
+		Events.sfx.emit(PULL_SOUND, Vector3.INF)
+		shot.say(SLUNG, Shot.flat(enemy.global_position), enemy)
 
 
 ## The hook's flight, its bite and the pull to the hero (one shot's; frees itself).
@@ -132,6 +198,7 @@ class Pull:
 	var wait := 0.0
 	## Its pull's sound (the shot's first hook; a second one quiet).
 	var loud := true
+	var sling: Sling
 	var _pulling := false
 	## The hero flies along the cable to the one it holds.
 	var _drawing := false
@@ -169,6 +236,7 @@ class Pull:
 		if not _alive():
 			_end()
 			return
+		shot.say(BITES, Shot.flat(enemy.global_position), enemy)
 		_struck(enemy, Tuning.f(&"module/harpoon/damage", TUNING[&"module/harpoon/damage"]), 0.0)
 		shot.say(HOOKED, Shot.flat(enemy.global_position), enemy)
 		if is_instance_valid(look):
@@ -223,6 +291,8 @@ class Pull:
 		_struck(enemy, Tuning.f(&"module/harpoon/slam", TUNING[&"module/harpoon/slam"]), 0.0)
 		if _alive():
 			shot.say(MET, Shot.flat(enemy.global_position), enemy)
+		if sling != null and _alive():
+			sling.take(enemy)
 
 	func _speed() -> float:
 		var speed := Tuning.f(&"module/harpoon/pull_speed", TUNING[&"module/harpoon/pull_speed"])
@@ -235,6 +305,8 @@ class Pull:
 		var at := Shot.flat(enemy.global_position)
 		_splash(at)
 		shot.say(PULLED, at, enemy)
+		if sling != null and _alive():
+			sling.take(enemy)
 		_end()
 
 	## Those round `at` but the hooked one thrown off it, a ring on the floor as wide as it reaches.
@@ -261,6 +333,8 @@ class Pull:
 		return health != null and not health.is_dead()
 
 	func _end() -> void:
+		if sling != null:
+			sling.coming -= 1
 		if is_instance_valid(look):
 			look.release()
 		if loud and is_instance_valid(shot.hero):

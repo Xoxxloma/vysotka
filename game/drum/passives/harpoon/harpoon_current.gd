@@ -34,7 +34,8 @@ func room_started() -> void:
 
 
 func shot_told(shot: Shot, word: StringName, at: Vector3, enemy: Actor) -> void:
-	if _spent.has(shot) or (word == HARPOON.HOOKED and not enemy.health.is_dead()):
+	var brought := word == HARPOON.PULLED or word == HARPOON.MET or (word == HARPOON.HOOKED and enemy.health.is_dead())
+	if not brought or _spent.has(shot):
 		return
 	_spent[shot] = true
 	var reach := shot.lengthened(tune(&"harpoon_current/reach"))

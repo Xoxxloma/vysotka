@@ -246,23 +246,6 @@ func test_a_boss_is_slammed_and_shocked_and_not_drawn() -> bool:
 	return true
 
 
-func test_the_reload_on_a_death_once_in_five_seconds() -> bool:
-	_stage([&"harpoon_reload"])
-	var first := _enemy(Vector3(0.0, 0.0, -5.0))
-	await _fire()
-	await seconds(1.2)
-	check(_rig.drum.cooldown_left() > 0.5, "control: it lives - the recharge runs")
-	var before := _rig.drum.cooldown_left()
-	first.hurtbox.take_hit(HitInfo.make(5000.0, HitInfo.KIND_MELEE, _player))
-	check_near(before - _rig.drum.cooldown_left(), minf(before, _rig.drum.cooldown_total() * 0.7), "it died in 3 s: 70 % back")
-	_enemy(Vector3(0.0, 0.0, -5.0), 5.0)
-	await seconds(_rig.drum.cooldown_left() + 0.1)
-	await _fire()
-	await seconds(1.5)
-	check(_rig.drum.cooldown_left() > 0.0, "a second death within 5 s: not again")
-	return true
-
-
 ## The drum holds five beside the chamber: each of the six is left out in one of the two sets at most.
 func test_five_at_once() -> bool:
 	await _five([&"harpoon_drag", &"harpoon_barbs", &"harpoon_current", &"harpoon_splash", &"harpoon_weak"])

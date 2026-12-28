@@ -6,7 +6,7 @@ extends PassiveEffect
 
 const HARPOON := preload("res://drum/effects/harpoon.gd")
 const HOOK_LOOK := preload("res://drum/harpoon_look.gd")
-const REACH_FX := preload("res://drum/reach_fx.gd")
+const SWEEP := preload("res://drum/passives/harpoon/sweep.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"harpoon_drag/damage": 24.0,
 	&"harpoon_drag/damage_l2": 32.0,
@@ -19,9 +19,6 @@ const TUNING: Dictionary[StringName, float] = {
 }
 ## A drag that never ends (a body stuck on its way) is dropped after this, s.
 const LONGEST := 2.5
-const SPARKS := 14
-const SPARK_SPEED := 4.5
-const SPARK_LIFE := 0.4
 
 
 ## What comes along one cable.
@@ -34,8 +31,8 @@ class Drag:
 	var hero_comes: bool = false
 	var at: Vector3
 	var left: float = LONGEST
-	## Whom the shot's drags have knocked aside and whom they hold (instance ids).
-	var touched: Dictionary[int, bool] = {}
+	## One for all the shot's drags: whom they have knocked aside, whom they hold.
+	var sweep: SWEEP
 
 
 var _drags: Array[Drag] = []
@@ -92,8 +89,10 @@ func _begin(shot: Shot, at: Vector3, enemy: Actor) -> void:
 	drag.at = Shot.flat(port.hero.global_position) if drag.hero_comes else at
 	for other in _drags:
 		if other.shot == shot:
-			drag.touched = other.touched
-	drag.touched[enemy.get_instance_id()] = true
+			drag.sweep = other.sweep
+	if drag.sweep == null:
+		drag.sweep = SWEEP.new()
+	drag.sweep.spare(enemy)
 	_drags.append(drag)
 
 
@@ -101,31 +100,14 @@ func _begin(shot: Shot, at: Vector3, enemy: Actor) -> void:
 func _come(drag: Drag, to: Vector3) -> void:
 	var from := drag.at
 	drag.at = to
-	var way := (to - from).normalized()
-	if way == Vector3.ZERO:
-		return
-	for enemy in port.targets():
-		if drag.touched.has(enemy.get_instance_id()):
-			continue
-		var here := Shot.flat(enemy.global_position)
-		var near := Geometry3D.get_closest_point_to_segment(here, from, to)
-		if here.distance_to(near) - Shot.body_of(enemy) > drag.shot.lengthened(tune(&"harpoon_drag/reach")):
-			continue
-		drag.touched[enemy.get_instance_id()] = true
-		var aside := Vector3(-way.z, 0.0, way.x)
-		if aside.dot(here - near) < 0.0 or (here.distance_to(near) < Shot.POINT_BLANK and enemy.appearance % 2 == 0):
-			aside = -aside
-		REACH_FX.burst(_holder(), enemy.global_position + Vector3.UP, SPARKS, SPARK_SPEED, SPARK_LIFE)
-		strike(enemy, tune(&"harpoon_drag/damage"), aside, tune(&"harpoon_drag/push"), drag.shot)
+	drag.sweep.pass_by(port.targets(), from, to, drag.shot.lengthened(tune(&"harpoon_drag/reach")), port.room(), _knock.bind(drag.shot))
+
+
+func _knock(enemy: Actor, aside: Vector3, shot: Shot) -> void:
+	strike(enemy, tune(&"harpoon_drag/damage"), aside, tune(&"harpoon_drag/push"), shot)
 
 
 func _slam(shot: Shot, enemy: Actor) -> void:
-	REACH_FX.burst(_holder(), Vector3(enemy.global_position.x, 1.0, enemy.global_position.z), SPARKS, SPARK_SPEED, SPARK_LIFE)
+	SWEEP.sparks(port.room(), enemy.global_position)
 	strike(enemy, tune(&"harpoon_drag/slam"), (Shot.flat(enemy.global_position) - Shot.flat(port.hero.global_position)).normalized(), 0.0, shot)
 
-
-func _holder() -> Node3D:
-	var holder := Node3D.new()
-	port.room().add_child(holder)
-	holder.create_tween().tween_callback(holder.queue_free).set_delay(SPARK_LIFE + 0.1)
-	return holder

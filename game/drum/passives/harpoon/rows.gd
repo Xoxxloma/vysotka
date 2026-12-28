@@ -4,19 +4,23 @@
 extends RefCounted
 
 const ROWS: Array[Dictionary] = [
-	{"id": &"harpoon_drag", "numbers": {
-		"damage": [&"harpoon_drag/damage", ModuleDef.WHOLE], "slam": [&"harpoon_drag/slam", ModuleDef.WHOLE],
-	}},
-	{"id": &"harpoon_barbs", "numbers": {
+	{"id": &"harpoon_drag", "gives": [BuildWords.WALL],
+		"numbers": {"damage": [&"harpoon_drag/damage", ModuleDef.WHOLE], "slam": [&"harpoon_drag/slam", ModuleDef.WHOLE]}},
+	{"id": &"harpoon_barbs", "gives": [BuildWords.WEAK], "numbers": {
 		"damage": [&"harpoon_barbs/per_sec", ModuleDef.WHOLE], "sec": [&"harpoon_barbs/sec", ModuleDef.DECIMAL],
 	}},
-	{"id": &"harpoon_current", "numbers": {
+	{"id": &"harpoon_current", "gives": [BuildWords.WEAK], "numbers": {
 		"reach": [&"harpoon_current/reach", ModuleDef.DECIMAL], "damage": [&"harpoon_current/damage", ModuleDef.WHOLE],
 		"stun": [&"harpoon_current/stun", ModuleDef.DECIMAL], "heavy": [&"harpoon_current/heavy", ModuleDef.WHOLE],
 	}},
-	{"id": &"harpoon_splash"},
-	{"id": &"harpoon_weak", "numbers": {
-		"share": [&"harpoon_weak/share", ModuleDef.PERCENT], "sec": [&"harpoon_weak/sec", ModuleDef.DECIMAL],
+	{"id": &"harpoon_splash", "gives": [BuildWords.WALL]},
+	{"id": &"harpoon_weak",
+		"numbers": {"share": [&"harpoon_weak/share", ModuleDef.PERCENT], "sec": [&"harpoon_weak/sec", ModuleDef.DECIMAL]}},
+	{"id": &"harpoon_reload", "takes": [BuildWords.KILL], "numbers": {
+		"share": [&"harpoon_reload/share", ModuleDef.PERCENT], "every": [&"harpoon_reload/every", ModuleDef.DECIMAL],
+		"boss": [&"harpoon_reload/boss", ModuleDef.DECIMAL],
 	}},
-	{"id": &"harpoon_reload", "takes": [BuildWords.KILL]},
+	{"id": &"harpoon_sling", "gives": [BuildWords.WALL, BuildWords.DASH], "numbers": {
+		"sec": [&"harpoon_sling/sec", ModuleDef.DECIMAL], "damage": [&"harpoon_sling/damage", ModuleDef.WHOLE],
+	}},
 ]

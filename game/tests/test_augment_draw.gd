@@ -30,7 +30,7 @@ static func _rng(seed_value: int) -> RandomNumberGenerator:
 	return rng
 
 
-## Every one of the 36 has its words; the rows without an effect yet are in no choice.
+## Every one of them has its words; the rows without an effect yet are in no choice.
 func test_the_six_chambers_and_their_passives() -> bool:
 	for chamber in ModuleDb.start_chambers():
 		check(not ModuleDb.is_passive(chamber) and not ModuleDb.get_def(chamber).play.is_empty(), "%s fires, its card says how it is played" % chamber)
@@ -42,7 +42,9 @@ func test_the_six_chambers_and_their_passives() -> bool:
 			check_eq(ModuleDb.own_passives(chamber).has(def.id), not def.effect.is_empty(), "%s in the choices only with its effect" % def.id)
 			var card := {}
 			LINES.offered_card(card, _drum(chamber), def.id)
-			check(LEVEL.info(card).is_empty() and str(card["line"]) == def.text, "%s: no level on its card, its words alone" % def.id)
+			var line := str(card["line"])
+			check(LEVEL.info(card).get("level", 0) == 1 and line.begins_with(def.text) and not line.contains("{"), "%s: level 1 on its card, its words: %s" % [def.id, line])
+			check(def.numbers.is_empty() == (line == def.text), "%s: then that level's numbers" % def.id)
 			check(ChamberIcon.has_icon(def.id), "%s: a picture, its chamber's till its own" % def.id)
 	return true
 

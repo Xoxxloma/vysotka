@@ -212,7 +212,7 @@ func test_a_container_opens_three_cards_then_the_circle() -> bool:
 		if passive_index < 0 and is_passive:
 			passive_index = index
 		if is_own:  # The catalog has the common ones; its own words are the strings'.
-			check_eq(line, ModuleDb.get_def(id).text.replace("\u00a0", " "), "§8яяг.5 the card of %s: its words, no level's numbers" % id)
+			check(line.begins_with(ModuleDb.get_def(id).text.replace("\u00a0", " ")) and not line.contains("{"), "§8яяг.5 the card of %s: its words, then its level's numbers: «%s»" % [id, line])
 			continue
 		var catalog: Dictionary = passives if is_passive else actives
 		check(catalog.has(title), "§8b.21 «%s» is a name of the catalog's %s" % [title, "passives" if is_passive else "actives"])
