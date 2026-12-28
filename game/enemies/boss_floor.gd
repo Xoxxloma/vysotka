@@ -5,7 +5,7 @@
 extends RefCounted
 
 ## The cleaner's area blows (§7а.3-4), a windup a pair - phase 1 and `_late` for phases 2-3: the sweep of the mop
-## round her (and the wet zones it leaves: damage and a slow, till her change); the collapse of the ceiling
+## round her (and the wet zones it leaves for a while: damage and a slow); the collapse of the ceiling
 ## (shadows and dust first; a fallen chunk an obstacle for a while).
 const TUNING: Dictionary[StringName, float] = {
 	&"boss/cleaner/sweep_windup": 0.75,
@@ -17,10 +17,12 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/cleaner/wet_min": 2.0,
 	&"boss/cleaner/wet_max": 3.0,
 	&"boss/cleaner/wet_radius": 1.5,
-	## Her wet zones keep the hero off less than the cook's boiling water (16/s).
+	## Her wet zones keep the hero off less than the cook's boiling water.
 	&"boss/cleaner/wet_damage": 4.0,
 	&"boss/cleaner/wet_every": 0.5,
 	&"boss/cleaner/wet_slow": 0.45,
+	## They dry by themselves so long after the sweep, as the cook's boiling water does; at her change at once.
+	&"boss/cleaner/wet_sec": 6.0,
 	## No more wet zones on the floor than this: the oldest dries first.
 	&"boss/cleaner/wet_cap": 6.0,
 	&"boss/cleaner/collapse_windup": 0.9,
@@ -42,8 +44,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"boss/cleaner/collapse_block": 2.0,  # §8ян.8: then it crumbles (FallingChunk)
 }
 const SHUFFLE := preload("res://core/shuffle.gd")
-## Her wet zones stay till her change; the shake of her collapse.
-const WET_FOREVER := 100000.0
+## The shake of her collapse.
 const COLLAPSE_SHAKE := 0.45
 const WET_TAG := &"wet"
 
@@ -70,7 +71,7 @@ func falls() -> Array[Dictionary]:
 
 
 ## The mop's sweep round her: the hero in it (§7а.4; never her creeps, §7.4) pushed off;
-## then 2-3 wet zones round her, till her change.
+## then 2-3 wet zones round her, `wet_sec` long or till her change.
 func sweep() -> void:
 	var here := Flat.of(_body.global_position)
 	var radius := _body.tune(&"boss/cleaner/sweep_radius") + _body.body_radius
@@ -82,7 +83,7 @@ func sweep() -> void:
 	var count := _rng.randi_range(roundi(_body.tune(&"boss/cleaner/wet_min")), roundi(_body.tune(&"boss/cleaner/wet_max")))
 	_dry_oldest(roundi(_body.tune(&"boss/cleaner/wet_cap")) - count)
 	for spot in _spots_round(count, _body.body_radius + 1.0, radius, _body.tune(&"boss/cleaner/wet_radius")):
-		var puddle := WaterPuddle.new().setup(_body, spot, _body.tune(&"boss/cleaner/wet_radius"), WET_FOREVER)
+		var puddle := WaterPuddle.new().setup(_body, spot, _body.tune(&"boss/cleaner/wet_radius"), _body.tune(&"boss/cleaner/wet_sec"))
 		puddle.burns(_body.tune(&"boss/cleaner/wet_damage"), _body.tune(&"boss/cleaner/wet_every"), WET_TAG)
 		puddle.wets(_body.tune(&"boss/cleaner/wet_slow"))
 		(room if room != null else _body.get_parent()).add_child(puddle)
@@ -130,14 +131,14 @@ func _spot_free(arena: Arena, taken: Array[Vector3], spot: Vector3, size: float)
 func _dry_oldest(keep: int) -> void:
 	var wet := WaterPuddle.all(_body).filter(func(puddle: WaterPuddle) -> bool: return puddle.source == _body and puddle.is_wet())
 	for i in maxi(wet.size() - maxi(keep, 0), 0):
-		(wet[i] as WaterPuddle).queue_free()
+		(wet[i] as WaterPuddle).dry_up()
 
 
 ## Her wet zones go at her change (§7а.5) and when she falls.
 func dry() -> void:
 	for puddle in WaterPuddle.all(_body):
 		if puddle.source == _body and puddle.is_wet():
-			puddle.queue_free()
+			puddle.dry_up()
 
 
 ## The hero standing in a wet zone of hers walks slower (§7а.4).

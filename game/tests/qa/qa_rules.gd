@@ -130,7 +130,7 @@ const RULES: Dictionary[StringName, float] = {
 	&"boss/cleaner/sweep_push": 12.0, &"boss/cleaner/sweep_radius": 3.5, &"boss/cleaner/sweep_recover": 0.6,
 	&"boss/cleaner/sweep_windup": 0.75, &"boss/cleaner/sweep_windup_late": 0.6, &"boss/cleaner/wet_cap": 6.0,
 	&"boss/cleaner/wet_damage": 4.0, &"boss/cleaner/wet_every": 0.5, &"boss/cleaner/wet_max": 3.0,
-	&"boss/cleaner/wet_min": 2.0, &"boss/cleaner/wet_radius": 1.5, &"boss/cleaner/wet_slow": 0.45,
+	&"boss/cleaner/wet_min": 2.0, &"boss/cleaner/wet_radius": 1.5, &"boss/cleaner/wet_sec": 6.0, &"boss/cleaner/wet_slow": 0.45,
 	## boss/concierge: §7а.4, §7а.3, §7а.5.
 	&"boss/concierge/break_speed": 6.0, &"boss/concierge/check_max": 6.0, &"boss/concierge/check_min": 4.0,
 	&"boss/concierge/check_not_before_change": 5.0, &"boss/concierge/check_stun": 2.0,

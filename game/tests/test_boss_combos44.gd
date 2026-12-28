@@ -195,6 +195,35 @@ func test_the_cleaner_s_combos_in_order() -> bool:
 	return true
 
 
+## §7а.12 «Потоп»: her wet zones close the way back while the chunks fall - they lie till the last of them is down.
+func test_the_flood_s_zones_outlast_its_chunks() -> bool:
+	var boss := _begin()
+	await physics_frames(2)
+	boss.become(Boss.CLEANER)
+	for phase: int in [2, 3]:
+		boss.hazards.dry()
+		boss.phase = phase
+		await _force(boss, Boss.CLEANER, &"flood")
+		boss.global_position = AT
+		var laid: Array[WaterPuddle] = []
+		var fell := 0
+		var waited := 0.0
+		while waited < 5.0:
+			await _hold(FRAME, AT + Vector3(0.0, 0.0, 2.0))
+			waited += FRAME
+			if laid.is_empty():
+				laid = WaterPuddle.all(boss)
+			var falling := tree.get_nodes_in_group(FallingChunk.GROUP).filter(func(chunk: Node) -> bool: return (chunk as FallingChunk).in_shadow())
+			if falling.is_empty() and boss.hazards.falls().is_empty():
+				continue
+			fell += 1
+			var lying := laid.filter(func(zone: WaterPuddle) -> bool: return WaterPuddle.all(boss).has(zone))
+			check(not laid.is_empty() and lying.size() == laid.size(), "phase %d, %.2f s: the sweep's zones lie: %d of %d" % [phase, waited, lying.size(), laid.size()])
+		check(fell > 30, "control: phase %d, the chunks fell: %d frames" % [phase, fell])
+		await _run_out(boss)
+	return true
+
+
 ## Her run out (a crash's stun or a slip's window), her pause over.
 func _run_out(boss: Boss) -> void:
 	var waited := 0.0

@@ -98,7 +98,7 @@ static func puddles(boss: Boss) -> Array[WaterPuddle]:
 ## None of her boiling water left: at her change (§7а.5) and her fall.
 static func clear(boss: Boss) -> void:
 	for puddle in puddles(boss):
-		puddle.queue_free()
+		puddle.dry_up()
 	for node in boss.get_tree().get_nodes_in_group(DROP_GROUP):
 		if (node as BoilDrop).boss == boss:
 			node.queue_free()
@@ -148,7 +148,7 @@ class BoilDrop extends Node3D:
 			found.take_hit(HitInfo.make(damage, HitInfo.KIND_AREA, boss, to.normalized() if to.length() > 0.01 else Vector3.FORWARD, 0.0, Boss.BOIL_TAG))
 		var hers := mine(boss)
 		for i in maxi(hers.size() + 1 - roundi(boss.tune(&"boss/cook/boil_puddle_cap")), 0):
-			hers[i].queue_free()
+			hers[i].dry_up()
 		var puddle := WaterPuddle.new().setup(boss, spot, radius, boss.tune(&"boss/cook/boil_puddle_sec"))
 		puddle.burns(boss.tune(&"boss/cook/boil_puddle_damage"), boss.tune(&"boss/cook/boil_puddle_every"), Boss.BOIL_PUDDLE_TAG)
 		get_parent().add_child(puddle)

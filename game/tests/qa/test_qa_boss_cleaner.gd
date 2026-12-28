@@ -110,7 +110,7 @@ func test_her_numbers_are_the_rules() -> bool:
 		&"boss/cleaner/sweep_radius", &"boss/cleaner/sweep_damage", &"boss/cleaner/sweep_push",
 		&"boss/cleaner/sweep_recover", &"boss/cleaner/wet_min", &"boss/cleaner/wet_max",
 		&"boss/cleaner/wet_radius", &"boss/cleaner/wet_damage", &"boss/cleaner/wet_every",
-		&"boss/cleaner/wet_slow", &"boss/cleaner/wet_cap", &"boss/cleaner/collapse_windup", &"boss/cleaner/collapse_windup_late",
+		&"boss/cleaner/wet_slow", &"boss/cleaner/wet_sec", &"boss/cleaner/wet_cap", &"boss/cleaner/collapse_windup", &"boss/cleaner/collapse_windup_late",
 		&"boss/cleaner/collapse_min", &"boss/cleaner/collapse_max", &"boss/cleaner/collapse_aimed",
 		&"boss/cleaner/collapse_shadow", &"boss/cleaner/collapse_damage", &"boss/cleaner/collapse_damage_big",
 		&"boss/cleaner/collapse_radius_min", &"boss/cleaner/collapse_big_radius_max",
@@ -174,7 +174,12 @@ func test_a_turn_of_the_cleaner() -> bool:
 			await physics_frames(1)
 			slowed = slowed or is_equal_approx(float(player.get(&"speed_scale")), 0.45)
 	check(slowed, "§7a.4/68.4 in a wet zone the hero walks x0.45")
-	# The switch: by the threshold of 35 % (phase 3) - the wet zones go.
+	# The switch: by the threshold of 35 % (phase 3) - the wet zones go. They dry by themselves too: her next sweep's.
+	until = clock.now + 20.0
+	while _group(WaterPuddle.GROUP).is_empty() and clock.now < until:
+		await physics_frames(1)
+		if flat_distance(player.global_position, _b.global_position) > 6.0:
+			place_player(_b.global_position + Vector3(-2.5, 0.0, 0.0))
 	check(not _group(WaterPuddle.GROUP).is_empty(), "control: wet zones lie before her switch")
 	_b.hurtbox.take_hit(HitInfo.make(_b.health.hp - _b.health.max_hp * 0.34, HitInfo.KIND_MELEE, player))
 	var gone_until := clock.now + 3.0

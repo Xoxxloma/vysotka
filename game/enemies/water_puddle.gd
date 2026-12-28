@@ -1,6 +1,7 @@
 ## A puddle the Triple-Faced leaves (§7а): water that wets and slows, or boils and burns the hero (§7а.2: steam,
 ## not red; dull water, no signal colour, §10.8). The hero's boiling water burns enemies instead (§8щ.2), its
-## tick's damage split among those in it (§8яф.13).
+## tick's damage split among those in it (§8яф.13). Its time out, or told to (dry_up), it does nothing more at once - no
+## burn, no slow, no puddle of the room's (GROUP) - and only its look goes, over FADE_SEC.
 class_name WaterPuddle
 extends Node3D
 
@@ -26,12 +27,18 @@ const RIPPLE_WIDTH := 0.022
 ## Steam by size (§8ян.8: big puddles as thick): puffs a square metre, never fewer than STEAM_LEAST.
 const STEAM_PER_M2 := 4.5
 const STEAM_LEAST := 14
+const STEAM_SEC := 0.9
+## A dried one's water fades out this long; the steam's last puffs rise their time out.
+const FADE_SEC := 0.6
+const BOIL_SOUND := &"boil_puddle_loop"
 
 var centre: Vector3 = Vector3.ZERO
 var radius: float = 2.0
 var source: Node
 
 var _left: float = 0.0
+## Seconds since it dried up; under 0 - it lies.
+var _gone: float = -1.0
 ## A burning one: its damage, how often, its tag (0: it hurts nobody).
 var _damage: float = 0.0
 var _every: float = 0.5
@@ -43,7 +50,10 @@ var _divided: bool = false
 var _next: float = 0.0
 ## A wet zone slows whoever walks in it to this share (1: no slow).
 var _slow: float = 1.0
+var _water: MeshInstance3D
+var _glint: MeshInstance3D
 var _ripple: MeshInstance3D
+var _puffs: CPUParticles3D
 var _ripple_time: float = 0.0
 ## The water of each kind (wet, boiling, plain): one material each, made once.
 static var _waters: Dictionary[StringName, ShaderMaterial] = {}
@@ -117,29 +127,33 @@ func _ready() -> void:
 	if is_wet():
 		Events.sfx.emit(&"wet_spots_slap", global_position)
 	elif _damage > 0.0:
-		Events.sfx_loop.emit(&"boil_puddle_loop", self, true)
+		Events.sfx_loop.emit(BOIL_SOUND, self, true)
 	var disc := CylinderMesh.new()
 	disc.top_radius = radius
 	disc.bottom_radius = radius
 	disc.height = 0.01
 	disc.radial_segments = 32
-	var mesh := MeshInstance3D.new()
-	mesh.name = "Water"
-	mesh.mesh = disc
-	mesh.material_override = water_of(&"wet" if is_wet() else (&"boil" if _damage > 0.0 else &"water"))
-	mesh.set_instance_shader_parameter(&"puddle_radius", radius)
-	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mesh)
+	_water = MeshInstance3D.new()
+	_water.name = "Water"
+	_water.mesh = disc
+	_water.material_override = water_of(&"wet" if is_wet() else (&"boil" if _damage > 0.0 else &"water"))
+	_water.set_instance_shader_parameter(&"puddle_radius", radius)
+	_water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_water)
 	if _damage > 0.0 and not is_wet():
-		add_child(_steam())
+		_puffs = _steam()
+		add_child(_puffs)
 	if is_wet():
-		add_child(_ring("Glint", radius, GLINT_WIDTH, COLOR_GLINT))
+		_glint = _ring("Glint", radius, GLINT_WIDTH, COLOR_GLINT)
+		add_child(_glint)
 		_ripple = _ring("Ripple", radius, RIPPLE_WIDTH, COLOR_GLINT)
 		add_child(_ripple)
 
 
 func _process(delta: float) -> void:
 	delta *= WorldTime.of(self)  # §8яо.2: the world's step (Четвёртое измерение)
+	if _gone >= 0.0:
+		_fade(delta)
 	if _ripple == null:
 		return
 	# A slow ripple from the middle out to the edge, fading.
@@ -147,7 +161,39 @@ func _process(delta: float) -> void:
 	var share := _ripple_time / RIPPLE_SEC
 	var grown := lerpf(0.2, 0.95, share)
 	_ripple.scale = Vector3(grown, 1.0, grown)
-	(_ripple.material_override as StandardMaterial3D).albedo_color = Color(COLOR_GLINT, COLOR_GLINT.a * (1.0 - share))
+	_paint(_ripple, 1.0 - share)
+
+
+## Dried up: it burns and slows nobody from now on and is no puddle of the room's; its look fades out by itself.
+func dry_up() -> void:
+	if _gone >= 0.0:
+		return
+	_gone = 0.0
+	_left = 0.0
+	remove_from_group(GROUP)
+	if _puffs != null:
+		_puffs.emitting = false
+		Events.sfx_loop.emit(BOIL_SOUND, self, false)
+
+
+## One step of its look going out; then it is no more.
+func _fade(delta: float) -> void:
+	_gone += delta
+	_water.set_instance_shader_parameter(&"there", there())
+	if _glint != null:
+		_paint(_glint, 1.0)
+	if _gone >= (STEAM_SEC if _puffs != null else FADE_SEC):
+		queue_free()
+
+
+## How much of its water is seen: 1 while it lies, 0 dried up.
+func there() -> float:
+	return 1.0 - clampf(_gone / FADE_SEC, 0.0, 1.0)
+
+
+## `ring` of a wet zone at `share` of its light, fading with the water.
+func _paint(ring: MeshInstance3D, share: float) -> void:
+	(ring.material_override as StandardMaterial3D).albedo_color = Color(COLOR_GLINT, COLOR_GLINT.a * share * there())
 
 
 ## The once-a-game draw (warm) forgotten: the next warm draws again (a test of the warm-up, sharing
@@ -242,9 +288,11 @@ func _ring(ring_name: String, ring_radius: float, width: float, colour: Color) -
 
 func _physics_process(delta: float) -> void:
 	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
+	if _gone >= 0.0:
+		return
 	_left -= delta
 	if _left <= 0.0:
-		queue_free()
+		dry_up()
 		return
 	if _damage <= 0.0:
 		return
@@ -306,7 +354,7 @@ func _steam() -> CPUParticles3D:
 	grow.add_point(Vector2(1.0, 1.5))
 	steam.scale_amount_curve = grow
 	steam.amount = maxi(STEAM_LEAST, roundi(STEAM_PER_M2 * PI * radius * radius))
-	steam.lifetime = 0.9
+	steam.lifetime = STEAM_SEC
 	# Born just over the water, in a flat layer: none under its surface.
 	steam.position = Vector3(0.0, 0.15, 0.0)
 	steam.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX

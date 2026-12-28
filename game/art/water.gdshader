@@ -17,6 +17,8 @@ uniform float edge = 0.0;
 uniform float normal_depth = 0.6;
 uniform float roughness = 0.12;
 instance uniform float puddle_radius = 1.0;
+// How much of it is there: 1 - lies, 0 - dried up (a puddle going).
+instance uniform float there = 1.0;
 
 varying vec2 local;
 
@@ -35,7 +37,7 @@ void fragment() {
 		float wobble = (a.r - 0.5) * edge * 0.8;
 		alpha *= 1.0 - smoothstep(1.0 - edge + wobble, 1.0, r);
 	}
-	ALPHA = alpha;
+	ALPHA = alpha * there;
 	NORMAL_MAP = normalize(mix(a, b, 0.5));
 	NORMAL_MAP_DEPTH = normal_depth;
 	ROUGHNESS = roughness;
