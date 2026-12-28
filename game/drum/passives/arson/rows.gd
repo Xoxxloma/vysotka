@@ -19,7 +19,7 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"arson_two", "numbers": {"more": [&"arson_two/more", ModuleDef.PERCENT]},
 		"extras": {2: {"hotter": [&"arson_two/hotter", ModuleDef.PERCENT]}}},
 	{"id": &"arson_trail", "gives": [BuildWords.WEAK], "takes": [BuildWords.DASH],
-		"numbers": {"sec": [&"arson_trail/sec", ModuleDef.DECIMAL]}},
+		"numbers": {"damage": [&"arson_trail/damage", ModuleDef.DAMAGE], "sec": [&"arson_trail/sec", ModuleDef.DECIMAL]}},
 	{"id": &"arson_poke", "gives": [BuildWords.WEAK], "takes": [BuildWords.STRIKE],
 		"numbers": {"damage": [&"arson_poke/damage", ModuleDef.DAMAGE], "reach": [&"arson_poke/reach", ModuleDef.DECIMAL]}},
 	{"id": &"arson_ember", "gives": [BuildWords.WEAK], "takes": [BuildWords.WALL],

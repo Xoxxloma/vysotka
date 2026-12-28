@@ -137,6 +137,173 @@ func test_a_strip_draws_no_strip() -> bool:
 	return true
 
 
+## The hero at the origin with a pool of the chamber's burning ahead, off his way to the right.
+func _pool_ahead() -> void:
+	_rig.fire(CHAMBER)
+	await _rig.wait(LANDED)
+
+
+## His own dash to the right from the origin, over.
+func _dash_right() -> void:
+	_rig.hero.teleport(Vector3.ZERO)
+	_rig.hits.clear()
+	await physics_frames(2)
+	check(_rig.hero.dash_toward(Vector3.RIGHT), "control: he dashes")
+	await _rig.wait(0.4)
+
+
+func _trail_blows(enemy: Enemy) -> Array[float]:
+	return _rig.blows(enemy, &"arson_trail")
+
+
+func test_a_dash_through_them_strikes_and_lights_each_once() -> bool:
+	for level in LEVELS:
+		var damage := Rig.at_level(level, 8.0, 12.0, 16.0)
+		await _stage(&"arson_trail", level)
+		await _pool_ahead()
+		var passed: Array[Dummy] = [_rig.dummy(Vector3(1.0, 0.0, 0.0)), _rig.dummy(Vector3(2.0, 0.0, 0.3)), _boss(Vector3(2.9, 0.0, 0.0))]
+		var aside := _rig.dummy(Vector3(1.5, 0.0, 1.3))
+		await _dash_right()
+		for foe in passed:
+			check_eq(_trail_blows(foe), [damage] as Array[float], "level %d: one blow" % level)
+			check(ARSON.burns(foe, CHAMBER), "level %d: and he burns" % level)
+		check(_trail_blows(aside).is_empty() and not ARSON.burns(aside, CHAMBER), "level %d: one off his way neither" % level)
+		check(_spots().is_empty(), "level %d: off the pool no strip" % level)
+		await _rig.wait(0.7)
+		await _dash_right()
+		check_eq(_trail_blows(passed[0]), [damage] as Array[float], "level %d: the next dash strikes anew" % level)
+	return true
+
+
+func test_no_pool_no_blow() -> bool:
+	await _stage(&"arson_trail")
+	var foe := _rig.dummy(Vector3(1.5, 0.0, 0.0))
+	await _dash_right()
+	check(_trail_blows(foe).is_empty() and not ARSON.burns(foe, CHAMBER), "before the shot")
+	await _pool_ahead()
+	await _rig.wait(2.5)
+	# A strip laid late lies on after its pool.
+	_rig.hero.teleport(AIM)
+	await physics_frames(2)
+	_rig.hero.dash_toward(Vector3.RIGHT)
+	await _rig.wait(2.0)
+	check_eq(_spots().size(), 1, "control: the pool is out, its strip lies")
+	await _dash_right()
+	check(_trail_blows(foe).is_empty(), "the pool is out: nothing, though a strip burns")
+	return true
+
+
+func test_a_new_room_ends_the_dash_s_fire() -> bool:
+	await _stage(&"arson_trail")
+	await _pool_ahead()
+	_rig.rig.effects.reset_history()  # The fire itself goes out with its room (main.gd).
+	Events.tier_room_started.emit(RoomInfo.new())
+	var foe := _rig.dummy(Vector3(1.5, 0.0, 0.0))
+	await _dash_right()
+	check(_trail_blows(foe).is_empty(), "the last room's pool is no fire here")
+	return true
+
+
+## As strong as the shot whose pool burns, not the next one's, with no crit of it; a repeat's weaker pool takes nothing off.
+func test_the_dash_s_blow_is_as_strong_as_the_pool_s_shot() -> bool:
+	await _stage(&"arson_trail")
+	for key: StringName in [&"shot_crit/chance", &"crit/chance_max"]:
+		Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, 1.0)
+	var aimed := _rig.dummy(AIM)
+	var shots: Array[Shot] = []
+	var on_cast := func(shot: Shot) -> void: shots.append(shot)
+	_rig.rig.effects.shot_cast.connect(on_cast)
+	_rig.rig.effects.next_scale = 1.5
+	await _pool_ahead()
+	_rig.rig.effects.shot_cast.disconnect(on_cast)
+	var hit := (_rig.hits[0] as Array)[1] as HitInfo
+	check(hit.shot_crit > 1.0, "control: the shot is a crit")
+	_rig.rig.effects.repeat(shots[0], 0.5)
+	await _rig.wait(LANDED)
+	var foe := _rig.dummy(Vector3(1.5, 0.0, 0.0))
+	await _dash_right()
+	check_eq(_trail_blows(foe), [12.0] as Array[float], "8 of a shot half as strong again")
+	check(is_instance_valid(aimed), "control: the pool had whom to burn")
+	return true
+
+
+func test_only_his_own_dash_strikes_and_only_on_its_way() -> bool:
+	await _stage(&"arson_trail")
+	await _pool_ahead()
+	var ahead := _rig.dummy(Vector3(1.5, 0.0, 0.0))
+	await physics_frames(2)
+	_rig.hero.launch(Vector3.RIGHT, 3.5, 0.2, Hero.Flight.AS_DASH)
+	await _rig.wait(0.4)
+	check(_rig.hero.global_position.x > 3.0, "control: he flew through him")
+	check(_trail_blows(ahead).is_empty(), "a chamber's flight strikes nobody")
+	var behind := _rig.dummy(Vector3(-(ahead.body_radius + Hero.BODY_RADIUS), 0.0, 0.0))
+	await _dash_right()
+	check(_trail_blows(behind).is_empty(), "one he dashes off from is not on his way")
+	check_eq(_trail_blows(ahead).size(), 1, "control: one on it is")
+	return true
+
+
+## One sound a dash, however many it lit, the strip of it too; none of a dash that lit nothing.
+func test_a_dash_that_lights_is_heard_once() -> bool:
+	await _stage(&"arson_trail")
+	var heard: Array[StringName] = []
+	var on_sound := func(id: StringName, _at: Vector3) -> void:
+		if id == &"arson_fire":
+			heard.append(id)
+	Events.sfx.connect(on_sound)
+	await _dash_right()
+	check(heard.is_empty(), "no pool, no sound")
+	await _pool_ahead()
+	for x: float in [1.2, 2.2]:
+		_rig.dummy(AIM + Vector3(x, 0.0, 0.0))
+	_rig.hero.teleport(AIM)
+	await physics_frames(2)
+	_rig.hero.dash_toward(Vector3.RIGHT)
+	await _rig.wait(0.4)
+	Events.sfx.disconnect(on_sound)
+	check_eq(_spots().size(), 1, "control: a strip")
+	check_eq(heard.size(), 1, "two struck and a strip: one sound")
+	return true
+
+
+## Nobody dies in the middle of the dash: each death stops time.
+func test_the_dash_s_dead_fall_together_as_it_ends() -> bool:
+	await _stage(&"arson_trail")
+	await _pool_ahead()
+	for index in 3:
+		_rig.dummy(Vector3(0.9 + 0.8 * index, 0.0, 0.0), 6.0)
+	var dashing: Array[bool] = []
+	var on_death := func(_enemy: Actor, _hit: HitInfo) -> void: dashing.append(_rig.hero.is_dashing())
+	Events.enemy_died.connect(on_death)
+	await _dash_right()
+	Events.enemy_died.disconnect(on_death)
+	check_eq(dashing, [false, false, false] as Array[bool], "all three, the dash over")
+	return true
+
+
+## One dash at level 1, its fire burnt out: a creep at his whole health falls, tier 4's own mass role stands.
+func test_one_dash_fells_a_creep_and_no_dancer() -> bool:
+	await _stage(&"arson_trail")
+	await _pool_ahead()
+	var creep := _whole(Roles.CREEP, Vector3(1.0, 0.0, 0.0))
+	var dancer := _whole(Roles.CORPS, Vector3(2.4, 0.0, 0.0))
+	await _dash_right()
+	check(_trail_blows(creep).size() == 1 and _trail_blows(dancer).size() == 1, "control: through both")
+	await _rig.wait(4.0)
+	check(not is_instance_valid(creep) or creep.health.is_dead(), "the creep is dead")
+	check(is_instance_valid(dancer) and not dancer.health.is_dead(), "the dancer stands")
+	return true
+
+
+## An enemy of `role` as the game makes him, asleep, at his whole health.
+func _whole(role: StringName, at: Vector3) -> Enemy:
+	var enemy := Roles.packed_scene_of(role).instantiate() as Enemy
+	enemy.setup(null, null)
+	enemy.position = at
+	add_node(enemy)
+	return enemy
+
+
 # --- «Кочерга» --------------------------------------------------------------------------
 
 func test_the_strike_on_a_burning_one_splashes_the_fire() -> bool:
