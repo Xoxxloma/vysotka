@@ -2,12 +2,19 @@
 
   python tools/soak_chambers.py run --jobs <file> --out <folder> [--root <project copy>] [--workers 3] [--watch]
   python tools/soak_chambers.py table --out <folder>
+  python tools/soak_chambers.py fights --jobs <file.jsonl> --out <folder> [--meta <save.cfg>] [--root ...] [--workers 3]
+  python tools/soak_chambers.py fights-table --out <folder> [--base <build>]
 
 The jobs' file: a line a run - its name, then soak_chambers.gd's own words («rail_s1 seed=1 chamber=rail last=3»);
 `root=<project copy>` in a line plays it in another tree; # - a comment. It is read again before each start, so lines
 may be added while the runs go; a run whose <name>.json is there is not played again. --watch: with no line left it
 waits for new ones till the file has a line «end». <jobs file>.workers, when there is one, holds how many go at once.
 The table groups runs by their names up to «_s<seed>».
+
+fights: single fights with whole builds, many in one Godot (soak_bot_fights.gd): the jobs' file has a line of json a
+fight, its name «build|point|room|s<seed>» for the table; the rows go to <out>/rows_*.jsonl, a fight that has one is not
+fought again. fights-table: a build's mean over its seeds in each room, the error of it, what it dealt with; --base:
+each build against that one, seed by seed.
 
 Each run has its own user:// (<out>/ad/<name>) and its log <name>.log. A run starts with 4 GB of memory free and fewer
 than 14 Godots on the machine (docs/engineering.md §12). The story's screens are pinned off, as soak_many.ps1 pins them.
@@ -117,6 +124,91 @@ def play(options):
         time.sleep(2)
 
 
+# --- the single fights ------------------------------------------------------------------
+
+def read_rows(out):
+    rows = {}
+    for path in sorted(Path(out).glob("rows_*.jsonl")):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue  # Cut short with its Godot: fought again.
+            rows[row["name"]] = row
+    return rows
+
+
+def start_fights(binary, part, jobs, out, options):
+    name = "part_%s_%03d" % (time.strftime("%H%M%S"), part)
+    listed = out / (name + ".jobs")
+    listed.write_text("".join(json.dumps(job) + "\n" for job in jobs), encoding="utf-8")
+    appdata = out / "ad" / name
+    appdata.mkdir(parents=True, exist_ok=True)
+    root = Path(options.root).resolve()
+    command = [binary, "--headless", "--path", str(root / "game"), "--fixed-fps", "60", "--script", str(root / "tools" / "soak_chambers.gd"),
+               "--", "fights=" + listed.as_posix(), "out=" + (out / ("rows_%s.jsonl" % name)).as_posix()]
+    if options.meta:
+        command.append("meta=" + Path(options.meta).resolve().as_posix())
+    log = open(out / (name + ".log"), "w", encoding="utf-8")
+    process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, env={**os.environ, "APPDATA": str(appdata)})
+    return {"name": name, "process": process, "log": log, "since": time.time(), "appdata": appdata}
+
+
+def fights(options):
+    out = Path(options.out).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    binary = godot_binary()
+    jobs = [json.loads(line) for line in Path(options.jobs).read_text(encoding="utf-8").splitlines() if line.strip()]
+    fought = read_rows(out)
+    left = [job for job in jobs if job["name"] not in fought]
+    parts = [left[at:at + options.part] for at in range(0, len(left), options.part)]
+    going, part = [], 0
+    while part < len(parts) or going:
+        for run in list(going):
+            if run["process"].poll() is not None:
+                going.remove(run)
+                finish(run)
+        if part < len(parts) and len(going) < options.workers and machine_free():
+            going.append(start_fights(binary, part, parts[part], out, options))
+            part += 1
+            time.sleep(4)
+        time.sleep(1)
+    missing = [job["name"] for job in jobs if job["name"] not in read_rows(out)]
+    if missing:
+        print("not fought: %d, e.g. %s" % (len(missing), missing[:3]))
+    return 1 if missing else 0
+
+
+def error_of(values):
+    return statistics.stdev(values) / len(values) ** 0.5 if len(values) > 1 else float("nan")
+
+
+def fights_table(options):
+    groups = collections.defaultdict(dict)
+    for name, row in read_rows(options.out).items():
+        key, _, seed = name.rpartition("|s")
+        if row.get("refused"):
+            print("refused %s: %s" % (name, "; ".join(row["refused"])))
+        elif "sec" in row:
+            groups[key][seed] = row
+    print("| build, point, room | n | not over | s (error) | against the base | DPS | taken | shots step | what dealt |")
+    print("|" + " --- |" * 9)
+    for key, rows in sorted(groups.items(), key=lambda pair: pair[0].split("|")[::-1]):
+        seconds = [row["sec"] for row in rows.values()]
+        total = sum(seconds)
+        dealt = collections.Counter()
+        for row in rows.values():
+            dealt.update(row["dealt"])
+        base = groups.get("|".join([options.base] + key.split("|")[1:]), {}) if options.base else {}
+        against = [row["sec"] / base[seed]["sec"] for seed, row in rows.items() if seed in base]
+        print("| %s | %d | %d | %.1f (%.1f) | %s | %.0f | %.0f | %.1f | %s |" % (
+            key.replace("|", ", "), len(rows), sum(row["outcome"] != "done" for row in rows.values()), mean(seconds), error_of(seconds),
+            "x%.2f (%.2f)" % (mean(against), error_of(against)) if against else "-", sum(dealt.values()) / total,
+            mean([row["taken"] for row in rows.values()]), total / max(sum(row["counts"]["shots"] for row in rows.values()), 1),
+            ", ".join("%s %.0f%%" % (tag.split("/")[1], 100.0 * amount / sum(dealt.values())) for tag, amount in dealt.most_common(5))))
+    return 0
+
+
 # --- the table ------------------------------------------------------------------------
 
 def mean(values):
@@ -193,9 +285,19 @@ def main():
     runs.add_argument("--watch", action="store_true")
     shown = does.add_parser("table")
     shown.add_argument("--out", required=True)
+    single = does.add_parser("fights")
+    single.add_argument("--jobs", required=True)
+    single.add_argument("--out", required=True)
+    single.add_argument("--meta", default="")
+    single.add_argument("--root", default=str(HERE))
+    single.add_argument("--workers", type=int, default=3)
+    single.add_argument("--part", type=int, default=16, help="fights a Godot plays before the next one takes over")
+    single_shown = does.add_parser("fights-table")
+    single_shown.add_argument("--out", required=True)
+    single_shown.add_argument("--base", default="")
     options = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
-    return play(options) if options.does == "run" else table(options)
+    return {"run": play, "table": table, "fights": fights, "fights-table": fights_table}[options.does](options)
 
 
 if __name__ == "__main__":

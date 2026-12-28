@@ -6,6 +6,12 @@
 #
 # raw: the bot is not healed. level, build, hold, last: soak_bot_chambers.gd. The file: {args, outcome, probe: {place:
 # {type, fight, boss, inv, inv_dash, inv_hurt, inv_flight, shots, hurt}}, log: the run's record (RunLog.snapshot)}.
+#
+#   ... --script <abs>/tools/soak_chambers.gd -- fights=<jobs.jsonl> out=<rows.jsonl> [meta=<save.cfg>] [tune=...]
+#
+# fights: single fights instead of a run, a line of json each - {name, seed, at, tier, room, chamber, passives, cards,
+# trophies} (soak_bot_fights.gd); out gets a line for each as it ends, one already there is not fought again. meta: the
+# save each begins from.
 # Exit: 0 - the run was played to its end, a death or the tier asked for; 1 - it stuck or did not start.
 #
 # This file must not name project classes: a --script main loop is compiled before the autoloads (tools/soak.gd).
@@ -80,6 +86,10 @@ func _initialize() -> void:
 	for pair in str(given.get("tune", "")).split(",", false):
 		tuned[StringName(pair.get_slice(":", 0))] = float(pair.get_slice(":", 1))
 	await process_frame
+	if given.has("fights"):
+		await _fights(given, tuned)
+		quit(0)
+		return
 	var bot: Object = (load("res://tests/soak/soak_bot_chambers.gd") as GDScript).new()
 	bot.set(&"chamber", StringName(str(given.get("chamber", ""))))
 	bot.set(&"chamber_level", int(given.get("level", "1")))
@@ -104,3 +114,27 @@ func _initialize() -> void:
 	file.store_string(JSON.stringify({"args": given, "outcome": str(bot.get(&"last_outcome")), "probe": probe.places, "log": record}, "", false))
 	file.close()
 	quit(1 if str(bot.get(&"last_outcome")).begins_with("stuck") or record.is_empty() else 0)
+
+
+## The fights of the file `given.fights`, each one's row to `given.out` as it ends.
+func _fights(given: Dictionary, tuned: Dictionary[StringName, float]) -> void:
+	var out := str(given["out"])
+	var fought := {}
+	if FileAccess.file_exists(out):
+		for line in FileAccess.get_file_as_string(out).split("\n", false):
+			fought[str((JSON.parse_string(line) as Dictionary)["name"])] = true
+	var jobs: Array[Dictionary] = []
+	for line in FileAccess.get_file_as_string(str(given["fights"])).split("\n", false):
+		var job: Dictionary = JSON.parse_string(line)
+		if not fought.has(str(job["name"])):
+			jobs.append(job)
+	for key in tuned:
+		root.get_node(^"Tuning").call(&"set_value", key, tuned[key])
+	var bot: Object = (load("res://tests/soak/soak_bot_fights.gd") as GDScript).new()
+	bot.set(&"meta", str(given.get("meta", "")))
+	var file := FileAccess.open(out, FileAccess.READ_WRITE if FileAccess.file_exists(out) else FileAccess.WRITE)
+	file.seek_end()
+	await bot.call(&"play_fights", self, jobs, func(row: Dictionary) -> void:
+		file.store_line(JSON.stringify(row, "", false))
+		file.flush())
+	file.close()

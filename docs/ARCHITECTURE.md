@@ -347,6 +347,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 | `play.ps1 [-Seed N] [-Playground]` | запуск в окне; начать с яруса 2 или крыши — ручка `run/start_tier` |
 | `art_test.ps1` | сцена проверки арта |
 | `soak_many.ps1` / `.gd` | бот на многих сидах |
+| `soak_chambers.py` / `.gd` | бот с одной каморой на многих забегах (`run`, `table`); отдельные бои целых сборок, лист JSON на бой (`fights`, `fights-table`; `tests/soak/soak_bot_fights.gd`) |
 | `bench.ps1` / `.gd` | замер кадра |
 | `smoke.gd`, `soak.gd` | шаги гейта |
 | `screenshot.gd` | кадр сцены в PNG (нужен GPU) |
