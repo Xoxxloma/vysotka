@@ -5,6 +5,7 @@ extends Node
 
 ## The hit-stop's share: its default below this and the revive's freeze (core/hit_stop.gd).
 const HIT_STOP := preload("res://core/hit_stop.gd")
+const FLIGHT_FEEL := preload("res://feel/flight_feel.gd")
 ## The one place where the defaults of the feel Tuning keys live (the hit-stop's share HIT_STOP's).
 const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	## A punch that landed and did not kill (§8г.15).
@@ -32,6 +33,8 @@ const TUNING_DEFAULTS: Dictionary[StringName, float] = {
 	&"feel/hit_stop_scale": HIT_STOP.SCALE,
 	## Longest unbroken freeze, however many hits overlap.
 	&"feel/hit_stop_max": 0.2,
+	## §8яъ: this many unscaled seconds after a flight's landing what it threw begins no stop and no shake of its own.
+	&"feel/flight_rest": 0.5,
 	## §9: the gamepad's rumble, 0..1 of its motors and for how long - light for a blow of the hero's that landed,
 	## stronger for a shot of the drum, the strongest for a blow on him.
 	&"feel/rumble_hit": 0.25,
@@ -53,6 +56,9 @@ var _hit_gap_timer: SceneTreeTimer
 ## The rumble running now and its strength.
 var _rumble_timer: SceneTreeTimer
 var _rumble_power: float = 0.0
+## The hero's flight that counts as a dash: its stops and shakes wait for its landing.
+var _flight := FLIGHT_FEEL.new()
+var _heroes: GroupList
 
 
 func _ready() -> void:
@@ -60,6 +66,9 @@ func _ready() -> void:
 	# Register every key now so the debug HUD lists them from the first frame.
 	for key in TUNING_DEFAULTS:
 		_tuned(key)
+	_heroes = GroupList.new(get_tree(), Groups.PLAYER)
+	Events.player_dashed.connect(_on_player_dashed)
+	Events.player_dash_ended.connect(_on_player_dash_ended)
 	Events.enemy_hit.connect(_on_enemy_hit)
 	Events.enemy_died.connect(_on_enemy_died)
 	Events.player_hit.connect(_on_player_hit)
@@ -75,8 +84,12 @@ func _exit_tree() -> void:
 
 ## Slows time for `duration` unscaled seconds. A request during a freeze keeps the
 ## longer remainder instead of adding up, and one freeze never exceeds feel/hit_stop_max.
+## In a flight that counts as a dash it waits for the landing.
 func request_hit_stop(duration: float) -> void:
 	if duration <= 0.0 or not is_inside_tree():
+		return
+	if _flight.is_flying():
+		_flight.keep_stop(duration)
 		return
 	var left := hit_stop_left()
 	var elapsed := 0.0
@@ -173,9 +186,38 @@ func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
 		request_hit_stop(Crit.tuned(&"crit/stop"))
 
 
-func _on_enemy_died(_enemy: Actor, _hit: HitInfo) -> void:
-	request_hit_stop(_tuned(&"feel/kill_stop"))
-	_shake(_tuned(&"feel/kill_shake"))
+func _on_enemy_died(_enemy: Actor, hit: HitInfo) -> void:
+	_feel_blow(hit, _tuned(&"feel/kill_stop"), _tuned(&"feel/kill_shake"))
+
+
+## A death or a wall's blow of `hit`: its `stop` and its `shake` - one of a flight's with its landing (flight_feel.gd).
+func _feel_blow(hit: HitInfo, stop: float, shake: float) -> void:
+	if _flight.is_flying():
+		_flight.keep_stop(stop)
+		_flight.keep_shake(shake)
+	elif _flight.is_aftermath(hit):
+		if _stop_active:
+			request_hit_stop(stop)
+		_shake(_flight.more_shake(shake))
+	else:
+		request_hit_stop(stop)
+		_shake(shake)
+
+
+## He flies as in a dash (Hero.flying_as_dash): the stop of the shot that sent him waits for his landing with the rest.
+func _on_player_dashed() -> void:
+	var hero := _heroes.first() as Hero
+	if hero == null or not hero.flying_as_dash:
+		return
+	_flight.take_off(_stop_timer_wait if _stop_active else 0.0)
+	_end_hit_stop()
+
+
+func _on_player_dash_ended() -> void:
+	if not _flight.is_flying() or not is_inside_tree():
+		return
+	request_hit_stop(_flight.land(get_tree().create_timer(_tuned(&"feel/flight_rest"), true, false, true)))
+	_shake(_flight.landing_shake())
 
 
 ## A blow on the hero is felt once per feel/player_hit_gap; blows inside the window still harm,
@@ -195,9 +237,8 @@ func _on_hit_stop_requested(duration_sec: float) -> void:
 
 
 ## §8яш.1: the wall's blow (both bodies of one flown into another: one freeze, the longer).
-func _on_wall_slammed(_enemy: Actor, _hit: HitInfo) -> void:
-	request_hit_stop(_tuned(&"feel/wall_slam_stop"))
-	_shake(_tuned(&"feel/wall_slam_shake"))
+func _on_wall_slammed(_enemy: Actor, hit: HitInfo) -> void:
+	_feel_blow(hit, _tuned(&"feel/wall_slam_stop"), _tuned(&"feel/wall_slam_shake"))
 
 
 ## A module that fired and a glitch are felt; a misfire and a skipped chamber are only heard.

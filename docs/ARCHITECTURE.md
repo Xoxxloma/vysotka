@@ -277,7 +277,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 ## Вид, звук, камера
 
 - `game/art/`: `CharacterVisual` и виды ролей (`HeroLook`, `BruteLook`, …, `AllyLook`), виды мест (`RoomLook`, `ShaftLook`, `DoorLook`, `RoofLook`, `FlatsLook`, `PosterLook`, …), тун-шейдер (`ArtToon`, `toon.gdshader` — его `key_energy` и есть свет фигуры), неон, табло (`LedBoard`), голограммы (`Hologram`, `HoloFace`), `MixamoClip` (клипы Mixamo на наших скелетах). Ассеты — `art/characters`, `props`, `portraits`, `textures`.
-- `game/audio/` — `AudioDirector` (и наложение психоза на шины), `SfxPlayer`, `SfxSynth`; имена шин и `ensure()` — `AudioBuses` в `core/audio_buses.gd`; `game/feel/` — `FeelDirector` (хит-стоп, тряска, вибрация геймпада); `game/camera/` — `CameraRig` (`top` — по метке `camera_top` в сведениях комнаты, `Events.tier_room_started`). Число в логе с двумя знаками — `core/hundredths.gd` (`preload`, `HUNDREDTHS.of`).
+- `game/audio/` — `AudioDirector` (и наложение психоза на шины), `SfxPlayer`, `SfxSynth`; имена шин и `ensure()` — `AudioBuses` в `core/audio_buses.gd`; `game/feel/` — `FeelDirector` (хит-стоп, тряска, вибрация геймпада; полёт, который считается рывком, — одна остановка на посадке, `flight_feel.gd`); `game/camera/` — `CameraRig` (`top` — по метке `camera_top` в сведениях комнаты, `Events.tier_room_started`). Число в логе с двумя знаками — `core/hundredths.gd` (`preload`, `HUNDREDTHS.of`).
 
 ## Инструменты (`tools/`)
 
