@@ -171,7 +171,8 @@ const PRESET_ROWS: Array[Dictionary] = [
 		"strong": false, "handmade": false, "effect": "res://drum/effects/rail.gd", "reach_look": true,
 		"style": &"shooter", "sound": &"rail_shot", "directed": true, "augment": 10, "starts_open": true,
 		"levels": [&"module/rail/width"],
-		"numbers": {"damage": [&"module/rail/damage", ModuleDef.DAMAGE], "width": [&"module/rail/width", ModuleDef.DECIMAL]},
+		"numbers": {"damage": [&"module/rail/damage", ModuleDef.DAMAGE], "width": [&"module/rail/width", ModuleDef.DECIMAL],
+			"burn": [&"module/rail/burn", ModuleDef.DAMAGE], "sec": [&"module/rail/burn_sec", ModuleDef.DECIMAL]},
 	},
 	{
 		"id": &"harpoon", "category": IMPACT,

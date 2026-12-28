@@ -4,8 +4,12 @@ extends PassiveEffect
 
 const CHARGE_LOOK := preload("res://drum/passives/charge_look.gd")
 const TUNING: Dictionary[StringName, float] = {
-	&"rail_refund/two": 1.3,
-	&"rail_refund/boss": 1.0,
+	&"rail_refund/two": 1.0,
+	&"rail_refund/two_l2": 1.25,
+	&"rail_refund/two_l3": 1.5,
+	&"rail_refund/boss": 0.8,
+	&"rail_refund/boss_l2": 1.0,
+	&"rail_refund/boss_l3": 1.2,
 }
 
 ## What each shot has paid: a standing beam and its repeat strike in turns.

@@ -4,6 +4,7 @@
 extends RefCounted
 
 const REACH_FX := preload("res://drum/reach_fx.gd")
+const WOUNDS_LOOK := preload("res://drum/wounds_look.gd")
 ## The beam's height over the floor it is shot on: the hero's fists'
 ## (floor_traces_look.gd's BOLT_HEIGHT); it starts this far out of his centre (his fist).
 const HEIGHT := 1.0
@@ -89,6 +90,7 @@ static func pierce(parent: Node, at: Vector3) -> Node3D:
 	return holder
 
 
-## Every kind the look draws, drawn once under `holder` (reach_fx.gd's warm()).
+## Every kind the look draws, drawn once under `holder` (reach_fx.gd's warm()), and the burn it leaves (wounds_look.gd).
 static func warm(holder: Node) -> void:
 	REACH_FX.warm(holder)
+	WOUNDS_LOOK.warm(holder)

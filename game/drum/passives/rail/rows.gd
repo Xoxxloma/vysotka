@@ -4,10 +4,17 @@
 extends RefCounted
 
 const ROWS: Array[Dictionary] = [
-	{"id": &"rail_hold"},
-	{"id": &"rail_fan"},
+	{"id": &"rail_hold", "numbers": {
+		"blows": [&"rail_hold/blows", ModuleDef.WHOLE], "damage": [&"rail_hold/damage", ModuleDef.WHOLE],
+		"sec": [&"rail_hold/sec", ModuleDef.DECIMAL],
+	}},
+	{"id": &"rail_fan", "numbers": {"damage": [&"rail_fan/damage", ModuleDef.WHOLE]}},
 	{"id": &"rail_push"},
-	{"id": &"rail_burn"},
-	{"id": &"rail_refund"},
-	{"id": &"rail_mark"},
+	{"id": &"rail_burn", "numbers": {"damage": [&"rail_burn/per_sec", ModuleDef.WHOLE]}},
+	{"id": &"rail_refund", "numbers": {
+		"two": [&"rail_refund/two", ModuleDef.DECIMAL], "boss": [&"rail_refund/boss", ModuleDef.DECIMAL],
+	}},
+	{"id": &"rail_mark", "numbers": {
+		"share": [&"rail_mark/share", ModuleDef.PERCENT], "sec": [&"rail_mark/sec", ModuleDef.DECIMAL],
+	}},
 ]

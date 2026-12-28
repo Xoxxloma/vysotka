@@ -151,7 +151,7 @@ func test_a_wall_stops_the_hook_and_the_fused_stays() -> bool:
 	var from := fused.global_position
 	_effects.cast(&"harpoon")
 	await seconds(0.4)
-	check_near(_lost(fused), 30.0, "§8яу.32 the fused takes the hook's 30")
+	check_near(_lost(fused), 30.0 + 15.0, "§8яу.32 the fused takes the hook's 30 and the slam of the hero drawn to it, 15")
 	check(fused.global_position.distance_to(from) < 0.3, "§8яу.32 and is not pulled")
 	return true
 
@@ -178,7 +178,7 @@ func test_to_one_no_pull_moves_the_hero_is_drawn() -> bool:
 	var fused := _enemy(at, FUSED_SCENE)
 	await physics_frames(2)
 	var got := await _hook_the_fused(at)
-	check_near(_lost(fused), 30.0, "§8яу.32 the hook's 30")
+	check_near(_lost(fused), 30.0 + 15.0, "§8яу.32 the hook's 30 and his slam into it, 15")
 	check(fused.global_position.distance_to(at) < 0.3, "it stands")
 	check_near(got.x, 1.0, "§8яу.32 his flight counts as a dash")
 	check_near(got.y, 0.0, "§8яу.32 nothing hurts him on the way")

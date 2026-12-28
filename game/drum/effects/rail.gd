@@ -1,16 +1,20 @@
 ## «Гиперболоид» (rules §8яу.32): a beam along the aim through every enemy and wall at once, `module/rail/damage`
-## each, no push; a drum's hit, so armour and shield break. Overclocked (§8яу.3): its metres ×overclock/area. Its own
-## passives turn its shape (§8яяг): it stands and follows the aim, goes in three, throws aside. Its look: rail_look.gd,
-## standing - rail_hold_look.gd; its aim: the strip of the beam.
+## each, no push; a drum's hit, so armour and shield break. Those it struck burn: `module/rail/burn` a second for
+## `module/rail/burn_sec` (§8яяг, drum/wounds.gd), struck again - anew. Overclocked (§8яу.3): its metres ×overclock/area.
+## Its own passives turn its shape (§8яяг): it stands and follows the aim, goes in three, throws aside, burns harder.
+## Its look: rail_look.gd, standing - rail_hold_look.gd; its aim: the strip of the beam.
 extends ModuleEffect
 
 const SELF := preload("res://drum/effects/rail.gd")
 const RAIL_LOOK := preload("res://drum/rail_look.gd")
 const HOLD_LOOK := preload("res://drum/rail_hold_look.gd")
+const WOUNDS := preload("res://drum/wounds.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"module/rail/length": 18.0,
 	&"module/rail/width": 1.2,
 	&"module/rail/damage": 40.0,
+	&"module/rail/burn": 4.0,
+	&"module/rail/burn_sec": 5.0,
 }
 ## Its metres «Дальнобой» and an overclock lengthen (docs/engineering.md §14 П9).
 const KNOB_TRAITS: Dictionary[StringName, StringName] = {
@@ -19,7 +23,8 @@ const KNOB_TRAITS: Dictionary[StringName, StringName] = {
 }
 ## The words its passives turn its shape by (Shot.shape): it stands for HOLD s and deals BLOWS of BLOW each instead of
 ## the one, turning after the aim at TURN deg a second; two more beams FAN deg to each side, SIDE_BLOW each while the
-## middle one's is `module/rail/damage` and the same share of it standing; its last blow throws aside at PUSH m/s.
+## middle one's is `module/rail/damage` and the same share of it standing; its last blow throws aside at PUSH m/s; it
+## burns BURN a second in place of `module/rail/burn`.
 const HOLD := &"hold"
 const BLOWS := &"blows"
 const BLOW := &"blow"
@@ -27,6 +32,7 @@ const TURN := &"turn"
 const FAN := &"fan"
 const SIDE_BLOW := &"side_blow"
 const PUSH := &"push"
+const BURN := &"burn"
 ## Its word for them (Shot.say): a beam of the shot has dealt its last blow, `at` its far end.
 const SPENT := &"spent"
 
@@ -115,11 +121,18 @@ static func blow(shot: Shot, from: Vector3, aim: Vector3, last: bool) -> void:
 			if Shot.off_line(from, beam.aim, length, enemy) > half:
 				continue
 			RAIL_LOOK.pierce(shot.stage, enemy.global_position)
-			shot.strike(enemy, beam.damage, _aside(from, beam.aim, enemy) if push > 0.0 else beam.aim, push)
+			if shot.strike(enemy, beam.damage, _aside(from, beam.aim, enemy) if push > 0.0 else beam.aim, push):
+				_burn(shot, enemy)
 			break
 	if last:
 		for beam in all:
 			shot.say(SPENT, from + beam.aim * length)
+
+
+## The one burn of the shot's chamber on `enemy`: its passive's in the place of its own.
+static func _burn(shot: Shot, enemy: Actor) -> void:
+	var per_sec := shot.shaped(BURN) if shot.shaped(BURN) > 0.0 else Tuning.f(&"module/rail/burn", TUNING[&"module/rail/burn"])
+	WOUNDS.lay(enemy, shot.id, shot, per_sec, Tuning.f(&"module/rail/burn_sec", TUNING[&"module/rail/burn_sec"]), WOUNDS.LOOK.Kind.FIRE)
 
 
 ## The way off the line for `enemy`: to the side it stands on; dead on it - its own.

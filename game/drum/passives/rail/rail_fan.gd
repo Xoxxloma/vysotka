@@ -6,6 +6,8 @@ const RAIL := preload("res://drum/effects/rail.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"rail_fan/deg": 20.0,
 	&"rail_fan/damage": 28.0,
+	&"rail_fan/damage_l2": 33.0,
+	&"rail_fan/damage_l3": 38.0,
 }
 
 

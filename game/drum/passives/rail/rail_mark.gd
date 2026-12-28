@@ -5,6 +5,8 @@ extends PassiveEffect
 const EXPOSED := preload("res://drum/exposed.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"rail_mark/share": 0.2,
+	&"rail_mark/share_l2": 0.25,
+	&"rail_mark/share_l3": 0.3,
 	&"rail_mark/sec": 4.0,
 }
 
