@@ -1,13 +1,15 @@
 ## «Стриж» lends his fists his speed (rules §8яяг): after the flight the next `lunge_fists/blows` blows that hit - a swing
-## of the fists or the strong strike - within `lunge_fists/sec` s are `lunge_fists/scale` as hard. A miss spends none. A
-## spark on each fist for every blow left.
+## of the fists or the strong strike - within `lunge_fists/sec` s are `lunge_fists/more` (a share) harder. A miss spends
+## none. A spark on each fist for every blow left.
 extends PassiveEffect
 
 const FISTS_LOOK := preload("res://drum/passives/fists_look.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"lunge_fists/blows": 3.0,
 	&"lunge_fists/sec": 3.0,
-	&"lunge_fists/scale": 1.5,
+	&"lunge_fists/more": 0.5,
+	&"lunge_fists/more_l2": 0.65,
+	&"lunge_fists/more_l3": 0.8,
 }
 ## The fists' damage, the strong strike's too.
 const DAMAGE := &"fists/damage_scale"
@@ -43,7 +45,7 @@ func shot_ended(_shot: Shot, _at: Vector3) -> void:
 	_blows = roundi(tune(&"lunge_fists/blows"))
 	_left = tune(&"lunge_fists/sec")
 	Tuning.remove_modifiers(SOURCE)
-	Tuning.add_modifier(SOURCE, DAMAGE, Tuning.Op.MUL, tune(&"lunge_fists/scale"))
+	Tuning.add_modifier(SOURCE, DAMAGE, Tuning.Op.MUL, 1.0 + tune(&"lunge_fists/more"))
 	if not is_instance_valid(_look):
 		_look = FISTS_LOOK.sparks(port.hero, port.stage)
 	_look.thin(_blows)

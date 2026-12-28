@@ -273,6 +273,33 @@ func test_the_first_blow_after_the_landing_does_not_go_through() -> bool:
 	return true
 
 
+## Rules §8яяг: the blow stopped throws off and strikes all within 2.5 m - 15 / 20 / 25, once in 6 / 5 / 4 s.
+func test_the_blow_stopped_bursts_round_him() -> bool:
+	await _stage([])
+	for row: Array in [[1, 15.0, 6.0], [3, 25.0, 4.0]]:
+		_rig.hold(&"lunge", [&"lunge_guard"], row[0] as int)
+		_rig.hero.teleport(Vector3.ZERO)
+		_rig.rig.drum.advance(_rig.rig.drum.cooldown_left() + 0.01)
+		await _press()
+		var near := _rig.dummy(_rig.hero.global_position + Vector3(2.0, 0.0, 0.0))
+		var far := _rig.dummy(_rig.hero.global_position + Vector3(-3.0, 0.0, 0.0))
+		await physics_frames(2)
+		check(not _hit(10.0), "control: stopped")
+		await _rig.wait(0.1)
+		check_near(Rig.lost(near), row[1] as float, "level %d: 2 m from him" % row[0])
+		check(near.knockback_velocity().x > 0.0, "thrown off him")
+		check_near(Rig.lost(far), 0.0, "3 m from him nothing")
+		var every: float = row[2]
+		await _rig.wait(every - 1.5)
+		_rig.rig.drum.advance(_rig.rig.drum.cooldown_left() + 0.01)
+		await _press()
+		check(_hit(5.0), "within %.0f s: not covered" % every)
+		await _rig.wait(2.0)
+		near.free()
+		far.free()
+	return true
+
+
 func test_the_first_three_blows_after_the_flight_half_as_hard_again() -> bool:
 	await _stage([&"lunge_fists"])
 	var target := _rig.dummy(Vector3(0.0, 0.0, -1.2))
@@ -285,6 +312,26 @@ func test_the_first_three_blows_after_the_flight_half_as_hard_again() -> bool:
 	for index in 4:
 		var share := 1.5 if index < 3 else 1.0
 		check_near(after[index] / maxf(plain[index], 0.01), share, "blow %d after the flight" % (index + 1), 0.01)
+	return true
+
+
+## Rules §8яяг: the blow after the flight is 80 % harder at level 3.
+func test_the_blow_after_the_flight_at_level_3() -> bool:
+	await _stage([])
+	_rig.hold(&"lunge", [&"lunge_fists"], 3)
+	var target := _rig.dummy(Vector3(0.0, 0.0, -1.2))
+	await physics_frames(2)
+	await _rig.punch()
+	var plain := Rig.lost(target)
+	await _rig.wait(2.0)
+	await _press()
+	_rig.hero.teleport(Vector3.ZERO)
+	target.clear_knockback()
+	target.global_position = Vector3(0.0, 0.0, -1.2)
+	await physics_frames(2)
+	var before := Rig.lost(target)
+	await _rig.punch()
+	check_near((Rig.lost(target) - before) / maxf(plain, 0.01), 1.8, "80 % harder", 0.01)
 	return true
 
 
@@ -346,3 +393,23 @@ func test_all_six_with_the_cards_of_a_dash() -> bool:
 	check(not _rig.hero.is_dashing() and not _rig.hero.is_launching(), "he stands free")
 	check(_rig.hero.fists.try_swing(), "and strikes")
 	return true
+
+
+## What `target` loses to a flight past it, 4 m off the start (the lane alone).
+func _lane_on(target: Dummy) -> float:
+	_rig.hero.teleport(Vector3.ZERO)
+	target.clear_knockback()
+	target.global_position = Vector3(0.5, 0.0, -4.0)
+	_rig.rig.drum.advance(_rig.rig.drum.cooldown_left() + 0.01)
+	await physics_frames(2)
+	var before := Rig.lost(target)
+	check(await _press(), "control: F")
+	return Rig.lost(target) - before
+
+
+
+
+
+
+
+

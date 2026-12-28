@@ -11,8 +11,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"lunge_refund/boss_l3": 0.2,
 }
 
-## The shot being paid and the share it has paid.
-var _shot: Shot
+## The share the shot under way has paid.
 var _paid: float = 0.0
 
 
@@ -20,15 +19,25 @@ func _init() -> void:
 	tuning = TUNING
 
 
-func shot_hit(shot: Shot, enemy: Actor, _amount: float, killed: bool) -> void:
-	if shot != _shot:
-		_shot = shot
-		_paid = 0.0
-	var due := 0.0
-	if killed:
-		due = tune(&"lunge_refund/share")
-	elif enemy.has_trait(Traits.BOSS_BODY):
-		due = tune(&"lunge_refund/boss")
+func listen() -> void:
+	hear(BuildWords.KILL, _on_kill)
+
+
+func shot_started(_shot: Shot) -> void:
+	_paid = 0.0
+
+
+func shot_hit(_shot: Shot, enemy: Actor, _amount: float, _killed: bool) -> void:
+	if enemy.has_trait(Traits.BOSS_BODY):
+		_pay(tune(&"lunge_refund/boss"))
+
+
+func _on_kill(_enemy: Actor, hit: HitInfo) -> void:
+	if hit.tag == chamber:
+		_pay(tune(&"lunge_refund/share"))
+
+
+func _pay(due: float) -> void:
 	if due > _paid:
 		port.refund(due - _paid)
 		_paid = due
