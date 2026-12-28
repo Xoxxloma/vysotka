@@ -232,9 +232,9 @@ static func _living_on(tier: int) -> Array[StringName]:
 	return out
 
 
-## One of pool() by `rng`; &"" with none.
-static func pick(tier: int, met: Dictionary, breakthroughs: int, rng: RandomNumberGenerator) -> StringName:
-	var among := pool(tier, met, breakthroughs)
+## One of pool() that `deals` (an id -> true when he has a deal to take now) lets in, by `rng`; &"" with none.
+static func pick(tier: int, met: Dictionary, breakthroughs: int, rng: RandomNumberGenerator, deals: Callable) -> StringName:
+	var among := pool(tier, met, breakthroughs).filter(deals)
 	return among[rng.randi_range(0, among.size() - 1)] if not among.is_empty() else &""
 
 

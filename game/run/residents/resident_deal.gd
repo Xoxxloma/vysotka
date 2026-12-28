@@ -131,11 +131,16 @@ func term_over(_goes_on: bool) -> void:
 	_lasts = false
 
 
+## One of his deals can be taken as the run stands now; with none his event is not drawn (§8яяг.10).
+func has_open() -> bool:
+	return rows().any(func(each: Row) -> bool: return each.on)
+
+
 ## His rows as they are shown (§8ш.11): a grey one gives nothing now and is left out while another is open - but for one
 ## short of its price alone.
 func offered() -> Array[Row]:
 	var all := rows()
-	if not all.any(func(each: Row) -> bool: return each.on):
+	if not has_open():
 		return all
 	return all.filter(func(each: Row) -> bool: return each.on or each.short)
 

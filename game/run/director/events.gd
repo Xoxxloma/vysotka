@@ -62,11 +62,11 @@ func _resident() -> Resident:
 	return resident if resident != null and is_instance_valid(resident) else null
 
 
-## §8ш.1-2: the event of this room, drawn among the tier's not met this run (none when
-## every one is met); the neighbours' tour's room its own (NeighbourTour), its stray thing the lap's.
+## §8ш.1-2: the event of this room, drawn among the tier's not met this run that have a deal to take now (none when
+## there is no such one); the neighbours' tour's room its own (NeighbourTour), its stray thing the lap's.
 func _pick_event() -> void:
 	drop_resident()
-	event_id = ResidentEvents.pick(port.live.run.level, port.live.run.events_met, MetaStore.breakthroughs(), port.live.run.rng(RunState.STREAM_TIER + 11))
+	event_id = ResidentEvents.pick(port.live.run.level, port.live.run.events_met, MetaStore.breakthroughs(), port.live.run.rng(RunState.STREAM_TIER + 11), _has_deal)
 	var lap := NeighbourTour.lap_of(port.plan(), port.live.run.room)
 	if lap > 0:
 		event_id = NeighbourTour.event_of(port.plan(), port.live.run.room)
@@ -80,6 +80,12 @@ func _pick_event() -> void:
 	deal = ResidentDeal.make(one, port.deals_now(), _pick_stray(one, lap))
 	if port.told_room() != null:
 		port.told_room().event = event_id
+
+
+## §8яяг.10: `id` has a deal to take as the run and its drum stand now (ResidentDeal.has_open).
+func _has_deal(id: StringName) -> bool:
+	var one := ResidentEvents.def(id)
+	return ResidentDeal.make(one, port.deals_now(), _pick_stray(one, 0)).has_open()
 
 
 ## §8ш.3: which of its things a thing's room has (ResidentDef.strays) - by the run's seed, on the tour the lap's; &""
