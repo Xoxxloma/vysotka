@@ -8,6 +8,7 @@ const MEMORY := preload("res://run/bosses/boss_memory.gd")
 const STAGE_SHOWS := preload("res://story/stage_shows.gd")
 const SPOKEN := preload("res://text/spoken.gd")
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
+const BOSS_BLOWS := preload("res://tests/stubs/boss_blows.gd")
 const SOURCE := &"test_boss_memory"
 const SEED := 2001
 ## Signs a second a short line is read at.
@@ -291,9 +292,7 @@ func test_the_brigade_lies_while_its_foreman_speaks() -> bool:
 	Events.caption_requested.connect(hear)
 	var its_id := brigade.get_instance_id()
 	var men := brigade.workers.duplicate()
-	var last := HitInfo.make(brigade.health.max_hp * 10.0, HitInfo.KIND_MELEE)
-	last.true_damage = true
-	brigade.workers[0].health.apply_hit(last)
+	BOSS_BLOWS.fell(brigade.workers[0].health)
 	var done := Strings.of(&"END_VICTORY")
 	var stood := 0.0
 	var won_at := -1.0

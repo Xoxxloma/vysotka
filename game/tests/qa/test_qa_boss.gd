@@ -54,8 +54,11 @@ func _down_to(boss: Boss, fraction: float) -> void:
 	while clock.now < until and boss.is_glitching():
 		await physics_frames(1)
 	var wanted := boss.health.max_hp * fraction
-	if boss.health.hp > wanted:
-		boss.hurtbox.take_hit(HitInfo.make(boss.health.hp - wanted, HitInfo.KIND_MELEE, player))
+	# No blow goes past a mark of her health (§7a.5): on by the next one, the change the mark brought in it.
+	for _blow in BOSS_BLOWS.PHASES:
+		if boss.health.hp > wanted:
+			var scale := boss.tune(&"boss/glitch_damage") if boss.is_glitching() else 1.0
+			boss.hurtbox.take_hit(HitInfo.make((boss.health.hp - wanted) / scale, HitInfo.KIND_MELEE, player))
 	await physics_frames(2)
 
 

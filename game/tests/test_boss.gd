@@ -123,8 +123,7 @@ func test_at_0_she_falls_where_she_stood_and_is_gone() -> bool:
 	boss.fell.connect(func() -> void: fell[0] += 1)
 	await _run(0.5)
 	var stood := boss.global_position
-	# Past her health (§8яу.11: 2700 by default).
-	_hit(boss, boss.health.max_hp + 500.0)
+	BOSS_BLOWS.fell(boss.health, _player)
 	check(not boss.health.is_dead(), "§7а.9 her last blow: the finale first")
 	check(boss.is_falling(), "she falls")
 	var at := stood
@@ -268,7 +267,9 @@ func test_the_three_phases() -> bool:
 	var seen: Array[int] = []
 	early.phase_changed.connect(func(p: int) -> void: seen.append(p))
 	early.become(Boss.COOK)
-	_hit(early, early.health.max_hp * 0.7)
+	# A blow stops at each mark of her health: one for 75 %, one for 35 %.
+	for _mark in 2:
+		_hit(early, early.health.max_hp * 0.7)
 	check(early.phase == 1 and early.is_glitching(), "§7а.5 in phase 1 35 %% is an early change: phase %d" % early.phase)
 	await _run(early.glitch_seconds() + 0.2)
 	check_eq(early.persona, Boss.CLEANER, "the next in turn")

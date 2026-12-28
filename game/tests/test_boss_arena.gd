@@ -4,6 +4,7 @@ extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const BOSS_SCENE := preload("res://enemies/boss.tscn")
+const BOSS_BLOWS := preload("res://tests/stubs/boss_blows.gd")
 
 
 func test_the_kitchen_lobby_is_made_as_the_rules_ask() -> bool:
@@ -81,7 +82,7 @@ func test_at_0_she_stays_off_the_arena_s_chute() -> bool:
 	var at := [Vector3.INF]
 	boss.fell.connect(func() -> void: at[0] = boss.global_position)
 	await physics_frames(10)
-	boss.hurtbox.take_hit(HitInfo.make(5000.0, HitInfo.KIND_MELEE, player))
+	BOSS_BLOWS.fell(boss.health, player)
 	var waited := 0.0
 	while waited < 8.0 and at[0] == Vector3.INF:
 		await physics_frames(1)

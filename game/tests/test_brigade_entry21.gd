@@ -4,6 +4,7 @@ extends TestCase
 
 
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
+const BOSS_BLOWS := preload("res://tests/stubs/boss_blows.gd")
 
 
 var _hero: HeroStub
@@ -118,7 +119,7 @@ func test_the_fall_the_chain_bursts_they_go_down_plan_failed() -> bool:
 	brigade.fell.connect(func() -> void: fell.append(true))
 	await physics_frames(2)
 	brigade.begin_form(Brigade.Form.LINE)
-	brigade.workers[0].health.apply_hit(HitInfo.make(5000.0, HitInfo.KIND_MELEE))
+	BOSS_BLOWS.fell(brigade.workers[0].health)
 	check(brigade.is_falling(), "§8у.8 its fall")
 	var last := brigade.line_text()
 	check(LedBoard.numbered(Brigade.FALL_LINES).map(func(key: StringName) -> String: return Strings.of(key)).has(last), "one of the foreman's last lines: «%s»" % last)

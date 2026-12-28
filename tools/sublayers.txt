@@ -62,9 +62,10 @@ enemies/elite_shield.gd | enemy
 art/screen_word.gd | enemy
 # the bosses' shared blows, below them all: a chunk falling from above (the Trio's collapse, the Kadrovik's
 # archive) and the once-in-a-while bite on the hero (the Brigade's chain, the Kadrovik's resolution); what one action of
-# the hero's takes from a bar of several bodies (the Brigade, the Conductor)
+# the hero's takes from a bar of several bodies (the Brigade, the Conductor) and the stop of a blow at a phase's end
 enemies/falling_chunk.gd | enemy
 enemies/hero_bite.gd | enemy
+enemies/phase_marks.gd | enemy
 enemies/shared_bar.gd | enemy
 # where an area blow lands: its shape, who is hit and the red drawn
 enemies/blow_area.gd | enemy

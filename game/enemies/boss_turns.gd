@@ -97,6 +97,17 @@ func took(amount: float) -> void:
 	_turn_damage += amount
 
 
+## The marks of her health (hp) a turn may still end at: both in phase 1, phase 3's own in phase 2.
+func marks() -> Array[float]:
+	var out: Array[float] = []
+	var most := _body.health.max_hp
+	if phase == 1:
+		out.append(most * _body.tune(&"boss/phase_1_early"))
+	if phase < 3:
+		out.append(most * _body.tune(&"boss/phase_3_from"))
+	return out
+
+
 ## Her health at `share` of the most: true when it ends her turn - in phase 1 a mark (75 %, 35 %) crossed, to the
 ## next in turn (phase 1 lasts till its third turn is over); in phase 2 at 35 % phase 3, no sooner than the end of
 ## phase 2's first turn (§8в.16г).

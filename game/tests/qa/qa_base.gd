@@ -5,6 +5,7 @@ extends TestCase
 
 const MAIN_SCENE := preload("res://main.tscn")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
+const BOSS_BLOWS := preload("res://tests/stubs/boss_blows.gd")
 const ROLE_SCENES: Dictionary[StringName, PackedScene] = {
 	&"creep": preload("res://enemies/creep.tscn"),
 	&"brute": preload("res://enemies/brute.tscn"),
@@ -390,16 +391,20 @@ func without_armour(enemy: Enemy) -> Enemy:
 
 ## Kills `enemy` with a blow of `kind`. Past its guards (§8в.13-14: the brute's armour
 ## takes the fists x`brute/armor_fist_scale`, an elite's shield a blow): true damage, as
-## the game's own kills past them; a boss's own answer to a blow (her fall) stays.
+## the game's own kills past them; a boss's own answer to a blow (her fall) stays, and so
+## does the stop of a blow at the end of a phase (§7а.5, §8у.6): a blow for each phase.
 func kill(enemy: Node3D, kind: StringName = HitInfo.KIND_MELEE) -> void:
 	if not is_instance_valid(enemy):
 		return
 	var health := enemy.get_node(^"Health") as Health
 	health.invulnerable = false
-	var hit := HitInfo.make(health.hp + 10000.0, kind, player)
-	# The Conductor's health holds till each stage has gone its round: his fall by the game's own kill.
-	hit.true_damage = enemy is Conductor or (enemy is Enemy and not (enemy as Enemy).guards.is_empty())
-	health.apply_hit(hit)
+	for _phase in BOSS_BLOWS.PHASES:
+		if health.is_dead():
+			return
+		var hit := HitInfo.make(health.hp + 10000.0, kind, player)
+		# The Conductor's health holds till each stage has gone its round: his fall by the game's own kill.
+		hit.true_damage = enemy is Conductor or (enemy is Enemy and not (enemy as Enemy).guards.is_empty())
+		health.apply_hit(hit)
 
 
 ## Kills everything of the room that is past its spawn mark, wave after wave,

@@ -425,7 +425,8 @@ func _rise() -> void:
 
 
 ## While a group plays the orchestra covers him and he keeps his last point; the blow that takes the last his window
-## gives gets him up. The blow that would end his share leaves him a breath: his finale ends him.
+## gives gets him up. The blow that would end his share leaves him a breath: his finale ends him. Its action is over
+## with the stage: the groups called back lose nothing of it.
 func _pre_hit(hit: HitInfo) -> bool:
 	if hit == null or is_final() or not _guard_hit(hit):
 		return false
@@ -445,6 +446,7 @@ func _pre_hit(hit: HitInfo) -> bool:
 		hit.amount = minf(hit.amount, _own - LAST_POINT)
 	elif hit.amount >= _own - HELD_HIT:
 		hit.amount = _own - HELD_HIT
+		_shared.spend()
 		_end_stage()
 	return hit.amount > 0.0
 

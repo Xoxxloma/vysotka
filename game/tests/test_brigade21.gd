@@ -5,6 +5,7 @@ extends TestCase
 const SOURCE := &"test_brigade21"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
+const BOSS_BLOWS := preload("res://tests/stubs/boss_blows.gd")
 
 var _director: RunDirector
 var _arena: Arena
@@ -115,7 +116,7 @@ func test_one_action_takes_from_the_bar_once_its_most() -> bool:
 func test_the_workers_never_down_the_bar_is() -> bool:
 	var brigade := _brigade()
 	await physics_frames(2)
-	brigade.workers[4].health.apply_hit(_melee(5000.0))
+	BOSS_BLOWS.fell(brigade.workers[4].health)
 	await physics_frames(2)
 	check(brigade.health.is_dead() and not brigade.is_active(), "the bar out")
 	for worker in brigade.workers:
@@ -207,10 +208,9 @@ func test_the_hud_s_bar_brigade() -> bool:
 	await physics_frames(2)
 	check(hud.is_boss_bar_shown(), "§8у.13 the bar «Бригада» in the HUD")
 	check_near(hud.get_boss_bar().value, 100.0, "full")
-	brigade.workers[0].health.apply_hit(_melee(brigade.health.max_hp * 0.5))
-	check_near(hud.get_boss_bar().value, 50.0, "a half")
-	# Another action (its own tag): the rest of the bar.
-	brigade.workers[1].health.apply_hit(_melee(brigade.health.max_hp * 0.8, &"another"))
+	brigade.workers[0].health.apply_hit(_melee(brigade.health.max_hp * 0.25))
+	check_near(hud.get_boss_bar().value, 75.0, "a quarter gone")
+	BOSS_BLOWS.fell(brigade.workers[1].health)
 	await physics_frames(1)
 	check(not hud.is_boss_bar_shown(), "down: the bar gone")
 	return true
@@ -320,11 +320,8 @@ func test_tier_two_s_boss_the_brigade_with_its_knob() -> bool:
 	await seconds(4.0)
 	check_eq(_waves.alive_count(), before + 3, "§8у.14 three standing: a break lets nobody in")
 	check_eq(_director.services.bosses.extras(), 3, "the run's count of them")
-	for step in 10:
-		if not found.is_active():
-			break
-		found.workers[step % 5].health.apply_hit(_melee(400.0, StringName("blow%d" % step)))
-		await physics_frames(2)
+	BOSS_BLOWS.fell(found.workers[0].health)
+	await physics_frames(2)
 	# The two let in at the break down too: the room cleared.
 	for enemy in _waves.get_enemies():
 		if enemy != found and enemy.get_node_or_null(^"Health") is Health:

@@ -27,5 +27,12 @@ func hit_on(hit: HitInfo, worker: BrigadeWorker) -> void:
 	var amount := _shared.takes(hit, worker, hit.amount * brigade.takes(worker))
 	if amount <= 0.0:
 		return
-	brigade.health.apply_hit(HitInfo.make(amount, hit.kind, hit.source, hit.direction, 0.0, hit.tag))
-	brigade.plan_boards.taken(amount)
+	var blow := HitInfo.make(amount, hit.kind, hit.source, hit.direction, 0.0, hit.tag)
+	brigade.health.apply_hit(blow)
+	# What it has taken: the bar stops it at its phase's end.
+	brigade.plan_boards.taken(blow.amount)
+
+
+## The bar has stopped a blow at its phase's end (Brigade._pre_hit): the rest of that action takes nothing more.
+func phase_ended() -> void:
+	_shared.spend()

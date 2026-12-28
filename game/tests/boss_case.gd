@@ -4,6 +4,7 @@ extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const BOSS_SCENE := preload("res://enemies/boss.tscn")
+const BOSS_BLOWS := preload("res://tests/stubs/boss_blows.gd")
 const SOURCE := &"test_boss"
 const HERO := Vector3(0.0, 0.0, 6.0)
 const AT := Vector3(0.0, 0.0, 2.0)

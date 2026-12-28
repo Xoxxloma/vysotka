@@ -260,7 +260,7 @@ func test_a_death_is_an_attempt_and_the_win_names_the_attempt() -> bool:
 	until = clock.now + 5.0
 	while clock.now < until and bool(second.is_glitching()):
 		await physics_frames(1)
-	second.hurtbox.take_hit(HitInfo.make(second.health.hp + 10.0, HitInfo.KIND_MELEE, player))
+	BOSS_BLOWS.fell(second.health, player)
 	until = clock.now + 6.0
 	while clock.now < until and not boss_down:
 		await physics_frames(1)

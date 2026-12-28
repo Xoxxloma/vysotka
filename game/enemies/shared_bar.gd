@@ -15,6 +15,7 @@ const WOUND_SEC := 0.5
 const KEPT_SEC := 1.0
 
 var _actions: Array[Action] = []
+var _last: Action
 var _time: float = 0.0
 
 
@@ -26,6 +27,8 @@ class Action:
 	var frame: int
 	var most: float = 0.0
 	var hit: Dictionary[int, bool] = {}
+	## It has ended a phase: it takes nothing more.
+	var spent: bool = false
 
 	func _init(first: HitInfo, time: float, physics_frame: int) -> void:
 		kind = first.kind
@@ -41,11 +44,17 @@ func tick(delta: float) -> void:
 
 ## What `hit`, worth `amount` on `body`, takes from the bar.
 func takes(hit: HitInfo, body: Node, amount: float, rest: float = 0.0) -> float:
-	var action := _action_of(hit, body.get_instance_id())
+	_last = _action_of(hit, body.get_instance_id())
 	# What another body has lost of it already counts by its share.
-	var adds := amount - minf(amount, action.most) * (1.0 - rest)
-	action.most = maxf(action.most, amount)
-	return adds
+	var adds := amount - minf(amount, _last.most) * (1.0 - rest)
+	_last.most = maxf(_last.most, amount)
+	return 0.0 if _last.spent else adds
+
+
+## The action asked of last has ended a phase: what it had over that is not taken from the next one (§8у.6).
+func spend() -> void:
+	if _last != null:
+		_last.spent = true
 
 
 ## The action `hit` on the body `id` belongs to: one kind and tag in this physics frame, or within ACTION_SEC (at second

@@ -3,6 +3,8 @@
 ## the arena's wall board the same events joined by « · ».
 extends TestCase
 
+const BOSS_BLOWS := preload("res://tests/stubs/boss_blows.gd")
+
 
 func _brigade() -> Brigade:
 	var hero := Node3D.new()
@@ -113,7 +115,7 @@ func test_done_and_failed() -> bool:
 	board._process(Brigade.PLAN_DONE_SHOWN + 0.1)
 	check_eq(board.text(), _plan(brigade), "then the plan again (40 %)")
 	check(board.label.visible, "shown after its blinking")
-	brigade.health.apply_hit(HitInfo.make(brigade.health.max_hp * 2.0, HitInfo.KIND_MELEE, null, Vector3.ZERO, 0.0, &"swing"))
+	BOSS_BLOWS.fell(brigade.health)
 	check_eq(board.text(), Strings.of(BrigadeBoard.FAIL_TEXT), "the plan's failure at its fall")
 	brigade.add_plan(5.0)
 	brigade.formation_started.emit(Brigade.Form.LINE)

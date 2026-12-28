@@ -82,6 +82,7 @@ const LADLE_PART := preload("res://enemies/boss_ladle.gd")
 const FLOOR := preload("res://enemies/boss_floor.gd")
 const TENANTS := preload("res://enemies/boss_tenants.gd")
 const TURNS := preload("res://enemies/boss_turns.gd")
+const PHASE_MARKS := preload("res://enemies/phase_marks.gd")
 ## Her blows' tags and her creeps' marks (her parts'), by her name too.
 const LADLE_TAG := LADLE_PART.LADLE_TAG
 const SLAM_TAG := LADLE_PART.SLAM_TAG
@@ -701,8 +702,8 @@ func stun(seconds: float) -> void:
 			figure.shake_loose(persona)
 
 
-## Her say before damage: x`boss/glitch_damage` in the glitch; at 0 % she
-## does not die but falls (the finale); nothing while she falls.
+## Her say before damage: x`boss/glitch_damage` in the glitch; no blow goes past a mark of her health that ends her
+## turn (§7а.5); at 0 % she does not die but falls (the finale); nothing while she falls.
 func _pre_hit(hit: HitInfo) -> bool:
 	if state == State.FALLING:
 		return false
@@ -714,6 +715,7 @@ func _pre_hit(hit: HitInfo) -> bool:
 		return false
 	if state == State.GLITCH:
 		hit.amount *= tune(&"boss/glitch_damage")
+	hit.amount = PHASE_MARKS.stop(hit.amount, health.hp, turns.marks())
 	if hit.amount >= health.hp:
 		hit.amount = maxf(health.hp - 0.01, 0.0)
 		_begin_fall(hit.amount)

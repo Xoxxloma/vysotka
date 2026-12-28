@@ -262,6 +262,7 @@ var shapes: Dictionary = {}
 const OpenFloor := preload("res://enemies/brigade_floor.gd")
 const Ring := preload("res://enemies/brigade_ring.gd")
 const Bar := preload("res://enemies/brigade_bar.gd")
+const PHASE_MARKS := preload("res://enemies/phase_marks.gd")
 const PlanBoards := preload("res://enemies/brigade_plan.gd")
 const Fall := preload("res://enemies/brigade_fall.gd")
 const SIGNS := preload("res://enemies/brigade_signs_look.gd")
@@ -313,6 +314,7 @@ func _ready() -> void:
 	health = get_node(^"Health") as Health
 	health.set_max_hp(tuned(&"t2boss/hp"))
 	health.restore_to(1.0)
+	health.pre_hit = _pre_hit
 	health.changed.connect(func(_hp: float, _max: float) -> void:
 		bar_changed.emit(share())
 		tell_bar()
@@ -855,6 +857,15 @@ func _show_telegraph(on: bool) -> void:
 	if _telegraph != null:
 		_telegraph.visible = on
 		_telegraph.global_position = Vector3(_middle.x, 0.04, _middle.z)
+
+
+## No blow skips a phase (§8у.6).
+func _pre_hit(hit: HitInfo) -> bool:
+	var stopped := PHASE_MARKS.stop(hit.amount, health.hp, [health.max_hp * PHASE_2_FROM, health.max_hp * PHASE_3_FROM])
+	if stopped < hit.amount:
+		hit.amount = stopped
+		bar.phase_ended()
+	return true
 
 
 func _check_phase() -> void:
