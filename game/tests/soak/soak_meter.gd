@@ -33,12 +33,16 @@ var struck_walls: Array[float] = []
 ## Each near him at a shot: [the metres from its side to the wall behind it, away from him; how it takes a push; a wall's
 ## blow within SLAM_WITHIN: 1, a body's: 2, none: 0].
 var behind: Array[Array] = []
+## The psychosis the fight began with, all it brought, its peak; its breakdowns.
+var psychosis: Dictionary[String, float] = {"start": -1.0, "added": 0.0, "peak": 0.0, "breaks": 0.0}
 ## Seconds the bodies up were in all, of them slowed, in a pool of the chamber's fire, burning on; a boss's apart.
 var bodies: Dictionary[String, float] = {"up": 0.0, "slowed": 0.0, "pool": 0.0, "burning": 0.0}
 var boss: Dictionary[String, float] = {"up": 0.0, "slowed": 0.0, "pool": 0.0, "burning": 0.0}
 
 var _hp: Dictionary[int, float] = {}
 var _brigade: Brigade
+var _loop: PsychosisLoop
+var _psychosis: float = 0.0
 var _swing_tick: int = -1
 var _chamber: StringName = &""
 var _hero: Node3D
@@ -51,6 +55,10 @@ var _behind: Dictionary[int, Array] = {}
 
 func open(hero: Node3D) -> void:
 	_hero = hero
+	_loop = PsychosisLoop.of(hero.get_tree())
+	if _loop != null:
+		_loop.breakdown_started.connect(_on_breakdown)
+	Events.psychosis_changed.connect(_on_psychosis)
 	Events.enemy_hit.connect(_on_enemy_hit)
 	Events.enemy_died.connect(_on_enemy_died)
 	Events.player_hit.connect(_on_player_hit)
@@ -61,6 +69,9 @@ func open(hero: Node3D) -> void:
 
 
 func close() -> void:
+	if is_instance_valid(_loop):
+		_loop.breakdown_started.disconnect(_on_breakdown)
+	Events.psychosis_changed.disconnect(_on_psychosis)
 	Events.enemy_hit.disconnect(_on_enemy_hit)
 	Events.enemy_died.disconnect(_on_enemy_died)
 	Events.player_hit.disconnect(_on_player_hit)
@@ -102,7 +113,7 @@ func record() -> Dictionary:
 		by[tag] = HUNDREDTHS.of(dealt[tag])
 	return {"sec": HUNDREDTHS.of(seconds), "taken": HUNDREDTHS.of(taken), "dealt": by, "blows": blows, "counts": counts, "shot_times": shot_times.map(HUNDREDTHS.of),
 		"shot_hits": shot_hits, "charged": HUNDREDTHS.of(charged), "alone": HUNDREDTHS.of(alone), "past": HUNDREDTHS.of(past),
-		"hero_walls": hero_walls.map(HUNDREDTHS.of), "struck_walls": struck_walls.map(HUNDREDTHS.of), "behind": behind,
+		"hero_walls": hero_walls.map(HUNDREDTHS.of), "struck_walls": struck_walls.map(HUNDREDTHS.of), "behind": behind, "psychosis": psychosis,
 		"bodies": bodies, "boss": boss}
 
 
@@ -215,6 +226,19 @@ static func to_wall(body: Node3D, way: Vector3, far: float) -> float:
 	var from := Vector3(body.global_position.x, WeaponBase.ATTACK_HEIGHT, body.global_position.z)
 	var met := body.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + way * far, Layers.WORLD))
 	return far if met.is_empty() else from.distance_to(met["position"] as Vector3)
+
+
+func _on_psychosis(total: float, _base: float, _accumulated: float) -> void:
+	if psychosis["start"] < 0.0:
+		psychosis["start"] = total
+	else:
+		psychosis["added"] += maxf(total - _psychosis, 0.0)
+	psychosis["peak"] = maxf(psychosis["peak"], total)
+	_psychosis = total
+
+
+func _on_breakdown() -> void:
+	psychosis["breaks"] += 1.0
 
 
 func _count(what: String) -> void:
