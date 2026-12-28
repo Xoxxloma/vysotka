@@ -4,6 +4,7 @@ extends TestCase
 ## docs/tasks/129_chamber_build.md, «Стриж».
 
 const Rig := preload("res://tests/stubs/chamber_rig.gd")
+const CREEP := preload("res://enemies/creep.tscn")
 const LANE := 30.0
 const BLAST := 30.0
 const FLIGHT := 9.0
@@ -14,6 +15,8 @@ const AIR_SEC := 0.3
 const ALL: Array[StringName] = [&"lunge_wide", &"lunge_bleed", &"lunge_ticket", &"lunge_guard", &"lunge_fists", &"lunge_refund"]
 
 var _rig: Rig
+## The walls' blows heard.
+var _slams: Array[float] = []
 
 
 func cleanup() -> void:
@@ -411,5 +414,87 @@ func _lane_on(target: Dummy) -> float:
 
 
 
+## Rules §8яяг: «Форсаж» - his own next dash after the landing cuts whom it passes for 50 / 65 / 80 % of the lane, once.
+func test_the_dash_after_the_landing_cuts() -> bool:
+	await _stage([&"lunge_after"])
+	for row: Array in [[1, 0.5], [3, 0.8]]:
+		_rig.hold(&"lunge", [&"lunge_after"], row[0] as int)
+		var target := _rig.dummy(Vector3(0.5, 0.0, -30.0))
+		await _lane_on(_rig.dummy(Vector3(0.5, 0.0, -30.0)))
+		var share: float = row[1]
+		check_near(await _dash_past(target), LANE * share, "level %d: the first dash" % row[0])
+		check_near(await _dash_past(target), 0.0, "the next one nothing")
+		target.free()
+	return true
 
 
+## What `target`, 1.5 m ahead of him, loses to a dash of his own past it.
+func _dash_past(target: Dummy) -> float:
+	_rig.hero.teleport(Vector3.ZERO)
+	target.global_position = Vector3(0.5, 0.0, -1.5)
+	await physics_frames(2)
+	var before := Rig.lost(target)
+	_rig.hero.give_dash_charges(1)
+	check(_rig.hero.dash_toward(Rig.AHEAD), "control: he dashes")
+	await _rig.wait(0.5)
+	return Rig.lost(target) - before
+
+
+func test_a_flight_spends_no_charge_and_a_new_room_takes_it() -> bool:
+	await _stage([&"lunge_after", &"lunge_ticket"])
+	var target := _rig.dummy(Vector3(0.5, 0.0, -30.0))
+	await _press()
+	check(await _press(), "control: the way back, a flight")
+	check_near(await _dash_past(target), LANE * 0.5, "the charge is there after it")
+	_rig.rig.drum.advance(_rig.rig.drum.cooldown_left() + 0.01)
+	await _press()
+	Events.tier_room_started.emit(RoomInfo.new())
+	check_near(await _dash_past(target), 0.0, "a new room: none")
+	return true
+
+
+## Rules §8яяг: «Бульдозер» - the struck go along the flight at 15 / 17 / 19 m/s, their wall's blow (30 at the least) is
+## 50 / 75 / 100 % harder.
+func test_the_struck_go_along_the_flight_into_the_wall() -> bool:
+	await _stage([&"lunge_plow"])
+	await _wall(Vector3(0.0, 1.5, -9.0), Vector3(8.0, 3.0, 0.5))
+	Events.wall_slammed.connect(_on_slam)
+	for row: Array in [[1, 1.5], [3, 2.0]]:
+		_rig.hold(&"lunge", [&"lunge_plow"], row[0] as int)
+		var enemy := CREEP.instantiate() as Enemy
+		enemy.setup(null, null)
+		add_node(enemy)
+		enemy.global_position = Vector3(0.6, 0.0, -5.5)
+		enemy.health.max_hp = Rig.TOUGH
+		enemy.health.reset()
+		_rig.hero.teleport(Vector3.ZERO)
+		_rig.rig.drum.advance(_rig.rig.drum.cooldown_left() + 0.01)
+		_slams.clear()
+		await physics_frames(2)
+		check(await _press(), "control: F")
+		var times: float = row[1]
+		check_eq(_slams.size(), 1, "level %d: into the wall, once" % row[0])
+		check(_slams.size() == 1 and _slams[0] >= 30.0 * times and _slams[0] <= 45.0 * times, "its blow ×%.1f: %s" % [times, _slams])
+		enemy.free()
+	Events.wall_slammed.disconnect(_on_slam)
+	return true
+
+
+func _on_slam(_enemy: Actor, hit: HitInfo) -> void:
+	_slams.append(hit.amount)
+
+
+func test_a_boss_is_not_carried_and_takes_more_once_a_flight() -> bool:
+	await _stage([&"lunge_plow"])
+	for row: Array in [[1, 18.0], [3, 30.0]]:
+		_rig.hold(&"lunge", [&"lunge_plow"], row[0] as int)
+		var boss := _rig.dummy(Vector3(0.5, 0.0, -FLIGHT + 1.0))
+		boss.traits.append(Traits.BOSS_BODY)
+		_rig.hero.teleport(Vector3.ZERO)
+		_rig.rig.drum.advance(_rig.rig.drum.cooldown_left() + 0.01)
+		await physics_frames(2)
+		await _press()
+		var more: Array[float] = _rig.blows(boss, &"lunge_plow")
+		check_eq(more, [row[1]] as Array[float], "level %d: once" % row[0])
+		boss.free()
+	return true

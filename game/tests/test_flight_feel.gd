@@ -165,6 +165,18 @@ func test_there_and_back_through_a_crowd_is_one_stop_at_the_end() -> bool:
 	return true
 
 
+## Rules §8яяг: what «Стриж»'s own passives add to a flight - harder blows, a throw along it, the walls' blows harder.
+func test_his_passives_never_stop_time_in_the_flight() -> bool:
+	await _stage([&"lunge", &"lunge_plow", &"lunge_after"])
+	for hp: float in [FRAIL, TOUGH]:
+		await _again()
+		await _crowd(8, hp)
+		await _shoot(-1, 0.75)
+		_check_pace(0, "eight of %.0f" % hp)
+		check_eq(_stops().size(), 1, "one stop, as he lands: %s" % [_stops()])
+	return true
+
+
 ## His landing throws them against the walls a moment after it: no stop of their own.
 func test_those_he_threw_against_a_wall_after_the_landing_begin_no_second_stop() -> bool:
 	await _stage([&"lunge"], Vector2(40.0, 5.6))
