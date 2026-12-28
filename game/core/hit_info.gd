@@ -66,9 +66,11 @@ var from_afar: bool = false
 ## A rule from outside (Health.add_hit_interceptor: a room's law) took a part of it: it lands dull - a thud in place
 ## of the fist's ring (AudioDirector), no white flash on the body (Enemy). The rule that scales `amount` says so.
 var muffled: bool = false
-## What the marks on the body have multiplied `amount` by (drum/exposed.gd); 1 - none did. A blow made out of such a one
-## (a trophy's, that adds a share of it) carries it on, and the marks do not raise it again.
+## What the marks on the body have multiplied `amount` by (drum/exposed.gd); 1 - none did. A blow that is a share of this
+## one is made of dealt(): the marks of whom it lands on raise it by themselves.
 var raised: float = 1.0
+## What an open guard of the body itself has multiplied `amount` by (land_open); 1 - none did.
+var opened: float = 1.0
 ## The blow of the wall or of another its push ends in ×this (EnemyFlight.slam_amount), over `enemy/wall_slam_max` too.
 var slam: float = 1.0
 
@@ -95,6 +97,18 @@ static func make(
 func afar() -> HitInfo:
 	from_afar = true
 	return self
+
+
+## This blow as it was before the body it struck took more of it - by the marks on it, by its open guard: what a share of
+## it is counted from, whoever that one falls on. He takes more of the share by himself, once.
+func dealt() -> float:
+	return amount / (raised * opened)
+
+
+## The body it lands on is open (a loader stunned by the wall, the Trio in her glitch): `times` the harder.
+func land_open(times: float) -> void:
+	amount *= times
+	opened *= times
 
 
 ## Rules §8г.22: dealt by a heavy body (a brute's, the boss's: Traits.HITS_HEAVY) - the hero takes it with his whole

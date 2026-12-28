@@ -65,7 +65,7 @@ func advance(delta: float) -> void:
 func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
 	if held() and port.by_hero(hit) and hit.tag == HitInfo.TAG_STRIKE:
 		_places.append(Flat.of(enemy.global_position))
-		_heaviest = maxf(_heaviest, hit.amount)
+		_heaviest = maxf(_heaviest, hit.dealt())
 
 
 ## The strike is over: one ring for it, from the middle of those it hit.

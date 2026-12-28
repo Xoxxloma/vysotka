@@ -82,9 +82,7 @@ func advance(delta: float) -> void:
 		var hurtbox := enemy.get_node_or_null(^"Hurtbox") as Hurtbox if enemy != null else null
 		# The hit's amount has the hero's damage scale in it already: not laid twice.
 		if hurtbox != null:
-			var penalty := HitInfo.make(float(entry["amount"]), HitInfo.KIND_DRUM, _player, Vector3.ZERO, 0.0, Trophies.PENALTY)
-			penalty.raised = entry["raised"]
-			hurtbox.take_hit(penalty)
+			hurtbox.take_hit(HitInfo.make(float(entry["amount"]), HitInfo.KIND_DRUM, _player, Vector3.ZERO, 0.0, Trophies.PENALTY))
 
 
 ## A door: the answers, the counts and their tallies stay behind; the file goes with him.
@@ -159,7 +157,7 @@ func _on_wall_slammed(enemy: Actor, hit: HitInfo) -> void:
 	var scale := PlayerDamage.scale()
 	if scale <= 0.0:
 		return
-	var amount := maxf(tune(&"trophy/stamp/share"), 0.0) * hit.amount / scale
+	var amount := maxf(tune(&"trophy/stamp/share"), 0.0) * hit.dealt() / scale
 	var size := maxf(tune(&"trophy/stamp/size"), 0.1)
 	var plate: Node3D = PLATE.new().setup(_player, Flat.of(enemy.global_position), Vector2(size, size), tune(&"trophy/stamp/delay"), amount, tune(&"trophy/stamp/stun"))
 	_t._room().add_child(plate)
@@ -185,9 +183,9 @@ func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
 	var count := int(_counts.get(id, 0)) + 1
 	if count >= maxi(roundi(tune(&"trophy/penalty/every")), 1):
 		count = 0
-		var more := maxf(tune(&"trophy/penalty/more"), 0.0) * hit.amount / hit.shot_crit
+		var more := maxf(tune(&"trophy/penalty/more"), 0.0) * hit.dealt() / hit.shot_crit
 		if more > 0.0:
-			_penalties.append({"id": id, "amount": more, "raised": hit.raised})
+			_penalties.append({"id": id, "amount": more})
 			Events.trophy_worked.emit(Trophies.PENALTY, Trophies.PROC, 1.0)
 	_counts[id] = count
 	_tally(enemy, count)

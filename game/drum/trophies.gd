@@ -523,7 +523,7 @@ func _sync_crit() -> void:
 func _on_player_crit(enemy: Node3D, hit: HitInfo) -> void:
 	if hit == null or not is_instance_valid(enemy) or not has(THERMO_LOOP):
 		return
-	_splash(Flat.of(enemy.global_position), hit.amount)
+	_splash(Flat.of(enemy.global_position), hit.dealt())
 
 
 ## Boiling water at `at`: a puddle giving, over its whole time, `share` of the blow
@@ -691,7 +691,7 @@ func _share(enemy: Node3D, hit: HitInfo) -> void:
 	if not others.has(enemy):
 		return
 	others.erase(enemy)
-	var each := maxf(tune(&"trophy/coupling/share"), 0.0) * hit.amount / float(maxi(others.size(), 1))
+	var each := maxf(tune(&"trophy/coupling/share"), 0.0) * hit.dealt() / float(maxi(others.size(), 1))
 	if others.is_empty() or each <= 0.0:
 		return
 	_sharing = true

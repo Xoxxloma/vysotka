@@ -44,9 +44,10 @@ static func on(enemy: Actor) -> SELF:
 
 
 ## What a rule that adds a blow of its own to `hit` («Рассинхрон») may add at `more`: of the blow as it was before the
-## marks raised it, all of them together `exposed/most` at most. The blow it makes carries `hit`'s `raised` on.
+## marks raised it, all of them together `exposed/most` at most. The blow it makes carries `hit`'s `raised` on: it is one
+## more share beside the marks', and they do not raise it.
 static func beside(hit: HitInfo, more: float) -> float:
-	return hit.amount / hit.raised * clampf(1.0 + most() - hit.raised, 0.0, maxf(more, 0.0))
+	return hit.dealt() * clampf(1.0 + most() - hit.raised, 0.0, maxf(more, 0.0))
 
 
 static func most() -> float:
@@ -104,8 +105,8 @@ func begin(source: StringName, more: float, seconds: float, kind: LOOK.Kind) -> 
 	laid.look.show_left(seconds)
 
 
-## The body's Health asks it of every blow (Health.add_hit_interceptor); one made out of a blow raised already is not
-## raised again.
+## The body's Health asks it of every blow (Health.add_hit_interceptor); one that is a share beside the marks' (beside)
+## has their raise already.
 func _raise(hit: HitInfo) -> bool:
 	if not _marks.is_empty() and is_equal_approx(hit.raised, 1.0):
 		hit.raised = 1.0 + share()

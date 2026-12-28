@@ -76,7 +76,7 @@ func _on_crit(body: Node3D, hit: HitInfo) -> void:
 	var blow := Blow.new()
 	blow.target = target
 	blow.at = Flat.of(target.global_position)
-	blow.amount = hit.amount * maxf(tune(&"trophy/arms/share"), 0.0)
+	blow.amount = hit.dealt() * maxf(tune(&"trophy/arms/share"), 0.0)
 	blow.left = maxf(tune(&"trophy/arms/delay"), 0.0)
 	_blows.append(blow)
 

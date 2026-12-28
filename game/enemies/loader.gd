@@ -163,7 +163,7 @@ func aimed() -> float:
 ## Its guard (Enemy.add_guard): ×loader/stun_taken while open.
 func guard_hit(hit: HitInfo) -> bool:
 	if is_open():
-		hit.amount *= tune(&"loader/stun_taken")
+		hit.land_open(tune(&"loader/stun_taken"))
 	return true
 
 

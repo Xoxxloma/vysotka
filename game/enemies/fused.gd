@@ -285,7 +285,7 @@ func _on_hit_taken(hit: HitInfo) -> void:
 	var more := tune(&"fused/throw_scale") - 1.0
 	if more <= 0.0:
 		return
-	health.apply_hit(HitInfo.make(hit.amount * more, HitInfo.KIND_THROW, hit.source, Vector3.ZERO, 0.0, THROW_TAG))
+	health.apply_hit(HitInfo.make(hit.dealt() * more, HitInfo.KIND_THROW, hit.source, Vector3.ZERO, 0.0, THROW_TAG))
 
 
 ## §8як.9: his death pops his aura (Support.pop_aura: as the healer's).

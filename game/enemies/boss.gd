@@ -714,7 +714,7 @@ func _pre_hit(hit: HitInfo) -> bool:
 	if tenants.shielded:
 		return false
 	if state == State.GLITCH:
-		hit.amount *= tune(&"boss/glitch_damage")
+		hit.land_open(tune(&"boss/glitch_damage"))
 	hit.amount = PHASE_MARKS.stop(hit.amount, health.hp, turns.marks())
 	if hit.amount >= health.hp:
 		hit.amount = maxf(health.hp - 0.01, 0.0)
