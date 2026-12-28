@@ -127,6 +127,132 @@ func test_the_sling_sends_the_hero_off_a_boss() -> bool:
 	return true
 
 
+# --- «Поводок» --------------------------------------------------------------------------
+
+func test_the_leash_yanks_after_his_own_dash() -> bool:
+	for level in LEVELS:
+		await _stage(&"harpoon_leash", level)
+		var hooked := _enemy(Vector3(0.0, 0.0, -7.0))
+		await _hook(hooked)
+		check(_rig.hero.dash_toward(Vector3.RIGHT), "control: he dashes")
+		await _rig.wait(0.6)
+		check_eq(_rig.blows(hooked, &"harpoon_leash"), [18.0 if level == 1 else 32.0] as Array[float], "level %d: the yank" % level)
+		check(hooked.global_position.x > 1.0, "and it goes after him: %.1f m" % hooked.global_position.x)
+		await _rig.wait(1.0)
+		check(_rig.hero.dash_toward(Vector3.RIGHT), "control: he dashes again")
+		await _rig.wait(0.5)
+		check_eq(_rig.blows(hooked, &"harpoon_leash").size(), 1, "one charge a hook")
+		hooked.queue_free()
+		await physics_frames(2)
+	return true
+
+
+## Neither a chamber's flight nor a dash with nobody near spends it.
+func test_the_leash_waits() -> bool:
+	await _stage(&"harpoon_leash")
+	var hooked := _enemy(Vector3(0.0, 0.0, -7.0))
+	await _hook(hooked)
+	_rig.hero.launch(Vector3.RIGHT, 2.0, 0.1, Hero.Flight.AS_DASH)
+	await _rig.wait(0.4)
+	check(_rig.blows(hooked, &"harpoon_leash").is_empty(), "a flight does not spend it")
+	_rig.hero.teleport(Vector3(20.0, 0.0, 0.0))
+	check(_rig.hero.dash_toward(Vector3.RIGHT), "control: he dashes far away")
+	await _rig.wait(1.0)
+	check(_rig.blows(hooked, &"harpoon_leash").is_empty(), "over 8 m: nothing")
+	_rig.hero.teleport(hooked.global_position + Vector3(3.0, 0.0, 0.0))
+	check(_rig.hero.dash_toward(Vector3.RIGHT), "control: and near")
+	await _rig.wait(0.5)
+	check_eq(_rig.blows(hooked, &"harpoon_leash").size(), 1, "the charge was kept")
+	return true
+
+
+func test_the_leash_strikes_a_boss_in_place() -> bool:
+	await _stage(&"harpoon_leash")
+	var boss := _enemy(Vector3(0.0, 0.0, -7.0), BOSS_SCENE)
+	await _hook(boss)
+	check(_rig.blows(boss, &"harpoon_leash").is_empty(), "the pull to her spends nothing")
+	check(_rig.hero.dash_toward(Vector3.BACK), "control: he dashes")
+	await _rig.wait(0.5)
+	check_eq(_rig.blows(boss, &"harpoon_leash"), [18.0] as Array[float], "struck")
+	return true
+
+
+# --- «Второй заход» ---------------------------------------------------------------------
+
+## The hook's own blows on `enemy`, one a shot.
+func _bites(enemy: Enemy, shots: int) -> Array[float]:
+	for shot in shots:
+		enemy.global_position = Vector3(0.0, 0.0, -5.0)
+		_rig.hits.clear()
+		await _fire()
+		await _rig.wait(WHOLE_PULL)
+	return _rig.blows(enemy, HARPOON)
+
+
+func test_each_next_hook_bites_harder() -> bool:
+	for level in LEVELS:
+		var share := 0.25 if level == 1 else 0.35
+		await _stage(&"harpoon_again", level)
+		var enemy := _enemy(Vector3(0.0, 0.0, -5.0))
+		check_near((await _bites(enemy, 1))[0], HOOK, "level %d: the first as ever" % level)
+		await _rig.wait(5.1)
+		check_near((await _bites(enemy, 1))[0], HOOK * (1.0 + share), "level %d: the second" % level, 0.01)
+		check_near((await _bites(enemy, 3))[0], HOOK * (1.0 + share * 3.0), "level %d: three times at most" % level, 0.01)
+		await _rig.wait(10.2)
+		check_near((await _bites(enemy, 1))[0], HOOK, "level %d: 10 s and the count is lost" % level)
+		enemy.queue_free()
+	return true
+
+
+## The word WEAK from elsewhere: a slow no chamber laid.
+func test_a_weakened_one_counts_as_the_second() -> bool:
+	await _stage(&"harpoon_again")
+	var enemy := _enemy(Vector3(0.0, 0.0, -5.0))
+	enemy.slow(3.0, 0.5)
+	check_near((await _bites(enemy, 1))[0], HOOK * 1.25, "slowed before the shot", 0.01)
+	check_near((await _bites(enemy, 1))[0], HOOK * 1.5, "the next one is the third", 0.01)
+	return true
+
+
+# --- «Живой щит» ------------------------------------------------------------------------
+
+func test_the_shield_gives_the_blow_to_the_hooked_one() -> bool:
+	for level in LEVELS:
+		var rest := 6.0 if level == 1 else 4.0
+		await _stage(&"harpoon_shield", level)
+		var hooked := _enemy(Vector3(0.0, 0.0, -7.0))
+		await _hook(hooked)
+		check_near(_struck_for(9.0), 0.0, "level %d: the first blow is not his" % level)
+		check_eq(_rig.blows(hooked, &"harpoon_shield"), [9.0] as Array[float], "it is the hooked one's")
+		check(_struck_for(9.0) > 0.0, "the second is his")
+		_rig.hero.health.reset()
+		await _rig.wait(rest - 1.5)
+		await _fire()
+		await _rig.wait(0.5)
+		check(_struck_for(1.0) > 0.0, "level %d: not again in %.0f s" % [level, rest])
+		await _rig.wait(1.5)
+		check_near(_struck_for(9.0), 0.0, "level %d: and after them it holds" % level)
+		hooked.queue_free()
+		_rig.hero.health.reset()
+	return true
+
+
+func test_the_shield_lasts_3_s_and_a_boss_is_not_hurt_by_it() -> bool:
+	await _stage(&"harpoon_shield")
+	var boss := _enemy(Vector3(0.0, 0.0, -7.0), BOSS_SCENE)
+	await _hook(boss)
+	check_near(_struck_for(9.0), 0.0, "stopped")
+	check(_rig.blows(boss, &"harpoon_shield").is_empty(), "the boss takes nothing by it")
+	boss.queue_free()
+	_rig.hold(HARPOON, [])
+	await _stage(&"harpoon_shield")
+	var hooked := _enemy(Vector3(0.0, 0.0, -7.0))
+	await _hook(hooked)
+	await _rig.wait(2.6)
+	check(_struck_for(9.0) > 0.0, "3 s after the hook it is over")
+	return true
+
+
 # --- «Улов» ------------------------------------------------------------------
 
 ## What a death of the hooked one, of a blow of the fists, leaves of the recharge: a share of the whole.

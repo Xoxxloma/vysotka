@@ -23,4 +23,13 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"harpoon_sling", "gives": [BuildWords.WALL, BuildWords.DASH], "numbers": {
 		"sec": [&"harpoon_sling/sec", ModuleDef.DECIMAL], "damage": [&"harpoon_sling/damage", ModuleDef.WHOLE],
 	}},
+	{"id": &"harpoon_leash", "gives": [BuildWords.WALL], "takes": [BuildWords.DASH], "numbers": {
+		"damage": [&"harpoon_leash/damage", ModuleDef.WHOLE], "near": [&"harpoon_leash/near", ModuleDef.DECIMAL],
+	}},
+	{"id": &"harpoon_again", "takes": [BuildWords.WEAK], "numbers": {
+		"share": [&"harpoon_again/share", ModuleDef.PERCENT], "keep": [&"harpoon_again/keep", ModuleDef.DECIMAL],
+	}},
+	{"id": &"harpoon_shield", "takes": [BuildWords.HURT], "numbers": {
+		"sec": [&"harpoon_shield/sec", ModuleDef.DECIMAL], "every": [&"harpoon_shield/every", ModuleDef.DECIMAL],
+	}},
 ]
