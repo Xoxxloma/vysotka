@@ -68,7 +68,8 @@ func play_fights(tree: SceneTree, jobs: Array[Dictionary], done: Callable) -> vo
 
 
 ## One fight: {name, seed, at (the tier the build is of), tier (the room's; none - `at`), room (its type), the build's
-## sheet or `draw`: a seed the game's choices are drawn by, `tune`: {knob: value} for it alone}.
+## sheet or `draw`: a seed the game's choices are drawn by, `psychosis`: what the run has gathered by the room and does not
+## go under, `tune`: {knob: value} for it alone}.
 func _play_job(job: Dictionary) -> Dictionary:
 	var tuned := job.get("tune", {}) as Dictionary
 	_tune(tuned)
@@ -158,6 +159,8 @@ func _play_room(scene: Node, director: RunDirector, job: Dictionary, at: int) ->
 	var player: Player = scene.get(&"player")
 	var health := player.get_node(^"Health") as Health
 	health.never_dies = true
+	if job.has("psychosis"):
+		(scene.get(&"drum") as DrumController).raise_floor_to(_whole(job, "psychosis", 0))
 	_begin_pace()
 	_count_anew()
 	_across_sides.clear()
