@@ -109,6 +109,25 @@ func test_the_sling_s_time_and_an_early_press() -> bool:
 	return true
 
 
+## «Дублёр»'s repeat in between: F throws whom the player's own shot brought, and the repeat's.
+func test_the_sling_is_open_through_a_repeat() -> bool:
+	await _stage(&"harpoon_sling")
+	_rig.run.upgrades[&"doubler"] = 1
+	for empty in 3:
+		await _fire()
+		await _rig.wait(WHOLE_PULL)
+	var hooked := _enemy(Vector3(0.0, 0.0, -5.0))
+	var other := _enemy(Vector3(9.0, 0.0, 0.0))
+	await _fire()
+	await _rig.wait(0.9)
+	check(not _rig.blows(other, HARPOON).is_empty(), "control: the repeat of the fourth shot hooked another")
+	check(_rig.rig.drum.fire(), "F again")
+	check_eq(_rig.blows(hooked, &"harpoon_sling"), [25.0] as Array[float], "the player's own is thrown")
+	await _rig.wait(0.5)
+	check_eq(_rig.blows(other, &"harpoon_sling"), [12.5] as Array[float], "the repeat's too, at its half")
+	return true
+
+
 ## Off one no pull moves the hero flies, and that is a dash.
 func test_the_sling_sends_the_hero_off_a_boss() -> bool:
 	await _stage(&"harpoon_sling")

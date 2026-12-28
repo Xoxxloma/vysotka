@@ -57,7 +57,8 @@ const CAME_NEAR := 0.6
 const PULL_SOUND := &"harpoon_pull"
 
 
-var _sling: Sling
+## What F may throw: one of each shot still open, the player's own and a repeat's («Дублёр») side by side.
+var _slings: Array[Sling] = []
 
 
 func _init() -> void:
@@ -66,20 +67,26 @@ func _init() -> void:
 
 
 func new_room() -> void:
-	_sling = null
+	_slings.clear()
 
 
 func advance(delta: float) -> void:
-	if _sling != null:
-		_sling.left -= delta
+	for sling in _slings:
+		sling.left -= delta
+	_slings = _slings.filter(func(sling: Sling) -> bool: return sling.is_open())
 
 
 func again() -> bool:
-	return _sling != null and _sling.throw_all()
+	var went := false
+	for sling in _slings:
+		went = sling.throw_all() or went
+	return went
 
 
 func cast(shot: Shot) -> void:
-	_sling = Sling.new(shot) if shot.shaped(SLING) > 0.0 else null
+	var sling := Sling.new(shot) if shot.shaped(SLING) > 0.0 else null
+	if sling != null:
+		_slings.append(sling)
 	var from := shot.from()
 	var aim := shot.toward_aim_point()
 	var reach := hook_reach(shot, from, aim, shot.tune(&"module/harpoon/reach", TUNING[&"module/harpoon/reach"]))
@@ -87,7 +94,7 @@ func cast(shot: Shot) -> void:
 	if hooked.is_empty():
 		_hook(shot, from, from + aim * reach, null, true, null)
 	for index in hooked.size():
-		_hook(shot, from, Shot.flat(hooked[index].global_position), hooked[index], index == 0, _sling)
+		_hook(shot, from, Shot.flat(hooked[index].global_position), hooked[index], index == 0, sling)
 
 
 func aim_form(shot: Shot) -> Form:
@@ -159,6 +166,10 @@ class Sling:
 
 	func _init(p_shot: Shot) -> void:
 		shot = p_shot
+
+	## Somebody is on the way or may still be thrown.
+	func is_open() -> bool:
+		return coming > 0 or left > 0.0
 
 	func take(enemy: Actor) -> void:
 		if _pressed:
