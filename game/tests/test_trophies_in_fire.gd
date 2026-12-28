@@ -373,7 +373,8 @@ func test_the_mark_of_the_fire() -> bool:
 	_log.clear()
 	_fire()
 	await seconds(LANDED)
-	check_near(_blows(foe, ARSON).max(), _number(&"module/arson/hit") * _number(&"crit/mult"), "the next canister on the marked one is a crit", 0.01)
+	var hardest: float = _blows(foe, ARSON).max()
+	check_near(hardest, _number(&"module/arson/hit") * _number(&"crit/mult"), "the next canister on the marked one is a crit", 0.01)
 	return true
 
 

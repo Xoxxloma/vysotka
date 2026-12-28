@@ -81,6 +81,11 @@ func _fight(trophy: StringName) -> Conductor:
 	return _stage.him
 
 
+## What blows tagged `tag` took off all of them.
+func _all(tag: StringName) -> float:
+	return _lost.get(tag, 0.0)
+
+
 func _bar_is_the_bodies(him: Conductor, had: float, trophy: StringName) -> void:
 	var all: float = _lost.values().reduce(func(sum: float, one: float) -> float: return sum + one, 0.0)
 	check_near(had - him.health.hp, all, "%s: the bar loses what the bodies lost" % trophy, 0.1)
@@ -96,8 +101,8 @@ func test_the_shares_of_one_fire_over_every_group() -> bool:
 		var had := him.health.hp
 		check(_rig.drum.fire(), "control: fired")
 		await seconds(LANDED + Knob.default_of(&"module/arson/sec") + Knob.default_of(&"module/arson/afterburn_sec") + 1.0)
-		check(_bodies.get(ARSON, {}).size() > PHRASES.GROUPS.size(), "control: every group burns, and he")
-		check(_lost.get(trophy, 0.0) > 0.0, "control: %s answers" % trophy)
+		check(_bodies[ARSON].size() > PHRASES.GROUPS.size(), "control: every group burns, and he")
+		check(_all(trophy) > 0.0, "control: %s answers" % trophy)
 		_bar_is_the_bodies(him, had, trophy)
 		# «Взыскание» answers a hit in every so many half-seconds of the fire: that part of its ticks, not of all.
 		var answered := 1.0
@@ -105,7 +110,7 @@ func test_the_shares_of_one_fire_over_every_group() -> bool:
 			answered = Knob.default_of(&"module/arson/tick_sec") / (Knob.default_of(&"trophy/penalty/gap") * Knob.default_of(&"trophy/penalty/every"))
 			# The bites come half as often as the ticks, as strong.
 			answered *= 1.5
-		check(_lost.get(trophy, 0.0) <= _lost[ARSON] * Knob.default_of(parts[trophy]) * answered + 0.1, "%s: %.1f of the fire's %.1f" % [trophy, _lost.get(trophy, 0.0), _lost[ARSON]])
+		check(_all(trophy) <= _lost[ARSON] * Knob.default_of(parts[trophy]) * answered + 0.1, "%s: %.1f of the fire's %.1f" % [trophy, _all(trophy), _lost[ARSON]])
 		_leave()
 		await physics_frames(2)
 	return true
@@ -133,10 +138,10 @@ func test_the_answers_to_a_blow_on_one_group() -> bool:
 			group.hurtbox.take_hit(hit)
 			Tuning.add_modifier(SOURCE, &"crit/chance", Tuning.Op.SET, 0.0)
 		await seconds(ANSWERED)
-		check(_lost.get(tag, 0.0) > 0.0, "control: the blow landed")
-		check(_lost.get(trophy, 0.0) > 0.0, "control: %s answers" % trophy)
+		check(_all(tag) > 0.0, "control: the blow landed")
+		check(_all(trophy) > 0.0, "control: %s answers" % trophy)
 		_bar_is_the_bodies(him, had, trophy)
-		check(_lost.get(trophy, 0.0) <= _lost[tag] * Knob.default_of(shares[trophy]) + 0.01, "%s: %.1f of the blow's %.1f" % [trophy, _lost.get(trophy, 0.0), _lost[tag]])
+		check(_all(trophy) <= _lost[tag] * Knob.default_of(shares[trophy]) + 0.01, "%s: %.1f of the blow's %.1f" % [trophy, _all(trophy), _lost[tag]])
 		_leave()
 		await physics_frames(2)
 	return true
@@ -157,7 +162,7 @@ func test_the_coupled_groups_in_one_fire() -> bool:
 	_lost.clear()
 	check(_rig.drum.fire(), "control: fired")
 	await seconds(1.4)
-	check(_lost.get(Trophies.COUPLING, 0.0) > 0.0, "control: they share")
+	check(_all(Trophies.COUPLING) > 0.0, "control: they share")
 	_bar_is_the_bodies(him, had, Trophies.COUPLING)
-	check(_lost.get(Trophies.COUPLING, 0.0) <= _lost[ARSON] * Knob.default_of(&"trophy/coupling/share"), "its share of the fire's: %s" % [_lost])
+	check(_all(Trophies.COUPLING) <= _lost[ARSON] * Knob.default_of(&"trophy/coupling/share"), "its share of the fire's: %s" % [_lost])
 	return true
