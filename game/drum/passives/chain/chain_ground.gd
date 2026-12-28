@@ -1,6 +1,6 @@
 ## Whom the hero sends into a wall or into another earths a discharge (rules §8яяг): `chain_ground/damage` to him and to all
 ## within `chain_ground/radius` m of him, no push, no oftener than every `chain_ground/every` s. A boss, whom nothing sends
-## anywhere, the strong strike earths.
+## anywhere, the strong strike earths (BuildFacts.walled).
 extends PassiveEffect
 
 const TUNING: Dictionary[StringName, float] = {
@@ -24,17 +24,10 @@ func _init() -> void:
 
 func listen() -> void:
 	hear(BuildWords.WALL, _earth)
-	# A boss's stand-in for the wall: the row says WALL alone.
-	follow(port.facts.strike_landed, _on_strike)
 
 
 func advance(delta: float) -> void:
 	_rest = maxf(_rest - delta, 0.0)
-
-
-func _on_strike(enemy: Actor, hit: HitInfo) -> void:
-	if enemy.has_trait(Traits.DAZE_PROOF):
-		_earth(enemy, hit)
 
 
 func _earth(enemy: Actor, _hit: HitInfo) -> void:

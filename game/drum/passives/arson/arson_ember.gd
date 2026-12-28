@@ -1,7 +1,7 @@
 ## One who burns with «Керогаз» and is sent into a wall or into another flares up (rules §8яяг): `arson_ember/damage` to him
 ## and to the one he met, those within `arson_ember/radius` m of him catch fire. A body flares no oftener than every
 ## `arson_ember/every` s, nor sooner than that after a flare has lit it: of one flight two flare, however many were met. A
-## boss, whom nothing sends anywhere, flares up under the strong strike.
+## boss, whom nothing sends anywhere, flares up under the strong strike (BuildFacts.walled).
 extends PassiveEffect
 
 const ARSON := preload("res://drum/effects/arson.gd")
@@ -14,6 +14,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"arson_ember/every": 0.5,
 }
 const SOUND := &"barrel_blast"
+## The two flown into each other.
+const BUMPS: Array[StringName] = [Enemy.FLIGHT.BUMP_TAG, Enemy.FLIGHT.BUMPED_TAG]
 
 ## The last shot of the player's own: its scales are the blow's.
 var _shot: Shot
@@ -28,8 +30,6 @@ func _init() -> void:
 
 func listen() -> void:
 	hear(BuildWords.WALL, _on_wall)
-	# A boss's stand-in for the wall: the row says WALL alone.
-	follow(port.facts.strike_landed, _on_strike)
 
 
 func room_started() -> void:
@@ -45,13 +45,8 @@ func shot_started(shot: Shot) -> void:
 		_shot = shot
 
 
-func _on_strike(enemy: Actor, _hit: HitInfo) -> void:
-	if enemy.has_trait(Traits.DAZE_PROOF):
-		_flare(enemy, false)
-
-
 func _on_wall(enemy: Actor, hit: HitInfo) -> void:
-	_flare(enemy, hit.tag != Enemy.WALL_TAG)
+	_flare(enemy, BUMPS.has(hit.tag))
 
 
 ## `met`: he was sent into another, the nearest by him - it flares with him.

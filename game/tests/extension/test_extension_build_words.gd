@@ -151,6 +151,18 @@ func test_the_wall_and_the_death_of_a_weakened_one() -> bool:
 	return true
 
 
+## Whom nothing sends anywhere takes the strong strike in the wall's place.
+func test_a_boss_s_wall_is_the_strong_strike() -> bool:
+	await _stage()
+	var boss := _rig.dummy(Vector3(0.0, 0.0, -1.2))
+	boss.traits.append(Traits.DAZE_PROOF)
+	await physics_frames(2)
+	(_rig.hero.get_node(^"WeaponMount/Strike") as Strike).try_strike()
+	await _rig.wait(1.0)
+	check_eq(_heard(), ["strike", "wall"] as Array[String], "both words, once each")
+	return true
+
+
 func test_the_raises_add_up_over_the_shots_scale() -> bool:
 	await _stage()
 	var whole := _rig.dummy(Vector3(-2.0, 0.0, 0.0))

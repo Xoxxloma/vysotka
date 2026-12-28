@@ -12,7 +12,8 @@ signal dash_over(flight: bool)
 signal strike_landed(enemy: Actor, hit: HitInfo)
 ## CRIT: the fists' (`hit.crit`) or the shot's (its first alone, `hit.shot_crit` over 1).
 signal crit_landed(enemy: Actor, hit: HitInfo)
-## WALL: `enemy` took the blow of a wall or of another he was sent into; each of the two is told.
+## WALL: `enemy` took the blow of a wall or of another he was sent into, each of the two is told; whom nothing sends
+## anywhere - a boss, an elite (Traits.DAZE_PROOF) - takes the hero's strong strike in its place (`hit` is that strike).
 signal walled(enemy: Actor, hit: HitInfo)
 ## KILL: `enemy` died, its state still on it.
 signal killed(enemy: Actor, hit: HitInfo)
@@ -79,6 +80,8 @@ func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
 		crit_landed.emit(enemy, hit)
 	if hit.tag == HitInfo.TAG_STRIKE:
 		strike_landed.emit(enemy, hit)
+		if enemy.has_trait(Traits.DAZE_PROOF):
+			walled.emit(enemy, hit)
 
 
 func _on_wall_slammed(enemy: Actor, hit: HitInfo) -> void:
