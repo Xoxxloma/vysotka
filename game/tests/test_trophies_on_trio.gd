@@ -23,7 +23,7 @@ func _on_enemy_hit(_enemy: Actor, hit: HitInfo) -> void:
 
 ## Her in the glitch of a change, `trophy` in the hero's slot.
 func _open(trophy: StringName) -> Boss:
-	var boss := await _begin()
+	var boss := _begin()
 	Tuning.add_modifier(SOURCE, &"crit/chance", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"shot_crit/chance", Tuning.Op.SET, 0.0)
 	Tuning.add_modifier(SOURCE, &"crit/chance_max", Tuning.Op.SET, 1.0)
@@ -58,7 +58,8 @@ func _shots(boss: Boss, times: int) -> void:
 ## `trophy` gave `share`, as much harder as any blow on her now, once.
 func _check_once(boss: Boss, trophy: StringName, share: float) -> void:
 	check(boss.is_glitching(), "control: in the glitch still")
-	check_near(_lost.get(trophy, 0.0), share * boss.tune(&"boss/glitch_damage"), "%s: its share, harder once" % trophy, 0.01)
+	var took: float = _lost.get(trophy, 0.0)
+	check_near(took, share * boss.tune(&"boss/glitch_damage"), "%s: its share, harder once" % trophy, 0.01)
 
 
 func test_the_penalty_in_the_glitch() -> bool:
