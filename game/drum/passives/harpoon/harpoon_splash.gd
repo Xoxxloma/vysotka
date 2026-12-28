@@ -1,5 +1,5 @@
 ## «Гарпун»'s splash is wider (rules §8яяг): by `harpoon_splash/more` (a share), its row's `grows`; it strikes the hooked one
-## too, for `harpoon_splash/hooked`, and goes off where the hooked one fell when the bite killed it.
+## too, for `harpoon_splash/hooked`, a boss as the hero has flown to him, and goes off where the hooked one fell when the bite killed it.
 extends PassiveEffect
 
 const HARPOON := preload("res://drum/effects/harpoon.gd")
@@ -22,5 +22,5 @@ func shape(shot: Shot) -> void:
 
 
 func shot_told(shot: Shot, word: StringName, _at: Vector3, enemy: Actor) -> void:
-	if word == HARPOON.PULLED:
+	if word == HARPOON.PULLED or word == HARPOON.MET:
 		strike(enemy, tune(&"harpoon_splash/hooked"), Vector3.ZERO, 0.0, shot)

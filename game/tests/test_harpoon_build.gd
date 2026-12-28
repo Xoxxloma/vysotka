@@ -316,6 +316,17 @@ func test_the_splash_is_wider_and_strikes_the_hooked_one() -> bool:
 	return true
 
 
+## The hero flies to a boss: he is the hooked one.
+func test_the_splash_strikes_a_boss_he_flew_to() -> bool:
+	for level in LEVELS:
+		await _stage(&"harpoon_splash", level)
+		var boss := _enemy(Vector3(0.0, 0.0, -7.0), BOSS_SCENE)
+		await _hook(boss)
+		check_eq(_rig.blows(boss, &"harpoon_splash"), [12.0 if level == 1 else 20.0] as Array[float], "level %d: once" % level)
+		boss.queue_free()
+	return true
+
+
 ## What a death of the hooked one, of a blow of the fists, leaves of the recharge: a share of the whole.
 func _left_after_the_death() -> float:
 	var hooked := _enemy(Vector3(0.0, 0.0, -7.0))
