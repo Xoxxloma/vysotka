@@ -75,12 +75,12 @@ func open_floor(world_point: Vector3) -> bool:
 
 
 ## True when the hero's body at `world_point` is inside the room, not in its outer walls nor behind them
-## (OPEN_WALL_MARGIN).
-func within_walls(world_point: Vector3) -> bool:
+## (OPEN_WALL_MARGIN); with `margin` 0 his middle alone.
+func within_walls(world_point: Vector3, margin: float = OPEN_WALL_MARGIN) -> bool:
 	if layout == null:
 		return true
 	var local := to_local(world_point)
-	return layout.bounds().grow(-OPEN_WALL_MARGIN).has_point(Vector2(local.x, local.z))
+	return layout.bounds().grow(-margin).has_point(Vector2(local.x, local.z))
 
 
 ## True when `world_point` is over a pit of the room (the shaft, a chute

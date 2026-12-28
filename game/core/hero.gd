@@ -9,6 +9,7 @@ extends Actor
 ## His body's radius, m (the room's hazards set him out by it).
 const BODY_RADIUS := 0.4
 const WAY_OUT := preload("res://core/way_out.gd")
+const ROOM_WATCH := preload("res://core/room_watch.gd")
 ## His dash charges now, whatever gave them (cards, purchases, deals), and the most he may have of them all together.
 const DASH_CHARGES := &"player/dash_charges"
 const TUNING_DASHES: Dictionary[StringName, float] = {
@@ -31,6 +32,8 @@ var control_enabled: bool = true
 var flying_as_dash: bool = false
 ## His way out of the room through a door that took him (Door.see_out begins it, teleport() ends it).
 var way_out := WAY_OUT.new()
+## The net under his body: out of the room's walls by no door, he is put back and it is told (the run's log hears it).
+var room_watch := ROOM_WATCH.new()
 
 
 ## Puts him at `to` (a point of the world).

@@ -222,6 +222,7 @@ func _physics_process(delta: float) -> void:
 	# Aim is updated in the physics step only: WeaponMount is physics-interpolated,
 	# so turning it from _process would fight the interpolation.
 	_update_aim()
+	_watch_the_walls(delta)
 	if _held_by != null and _still_held():
 		return
 	# Left over a pit by whatever moved him since: he falls before the
@@ -364,12 +365,43 @@ func _is_pushed() -> bool:
 	return _flat(velocity).length() > walk + PUSH_MARGIN
 
 
+func _arena() -> Arena:
+	if _arenas == null:
+		_arenas = GroupList.new(get_tree(), Groups.ARENA)
+	return _arenas.first() as Arena
+
+
+## The net (core/room_watch.gd): his middle out of the walls too long, he is back on his safe point. Not while someone
+## holds him (the holder puts his body where it wants it) nor for the dead.
+func _watch_the_walls(delta: float) -> void:
+	var arena := _arena()
+	if arena == null or health.is_dead():
+		return
+	var out := _held_by == null and not arena.within_walls(global_position, 0.0)
+	if not room_watch.tick(global_position, out, _move_now(), delta):
+		return
+	var from := global_position
+	teleport(arena.safe_back(_safe_point, BODY_RADIUS))
+	room_watch.told(from, global_position)
+
+
+## The move that carries him now, in the words of the run's log.
+func _move_now() -> StringName:
+	if _held_by != null:
+		return &"held"
+	if _launching:
+		return &"flight_dash" if flying_as_dash else &"flight"
+	if _dashing:
+		return &"dash"
+	if is_lunging():
+		return &"blow_step"
+	return &"pushed" if _is_pushed() else &"walk"
+
+
 ## Over a pit, he falls - once nothing carries him; clear of them all
 ## and on open floor (§2.13: not in a thing a dash goes through), the place is safe.
 func _check_fall() -> void:
-	if _arenas == null:
-		_arenas = GroupList.new(get_tree(), Groups.ARENA)
-	var arena := _arenas.first() as Arena
+	var arena := _arena()
 	if arena == null:
 		return
 	if arena.over_pit(global_position):

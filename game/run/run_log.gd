@@ -208,6 +208,8 @@ func setup(director: RunLive, drum: DrumController, player: Node3D, waves: Node 
 	waves_node = waves
 	_effects = effects
 	metrics.attach(player as Hero)
+	if player is Hero and not (player as Hero).room_watch.put_back.is_connected(_on_hero_put_back):
+		(player as Hero).room_watch.put_back.connect(_on_hero_put_back)
 	# Rules §8ж.6: the first brute of the tier, as the waves bring it.
 	if waves != null and waves.has_signal(&"enemy_spawned") and not waves.is_connected(&"enemy_spawned", _on_enemy_spawned):
 		waves.connect(&"enemy_spawned", _on_enemy_spawned)
@@ -858,6 +860,19 @@ static func template_of(info: RoomInfo) -> String:
 ## Enemy._out_of_walls' line (who, from, to, why, depth, its last half second).
 func _on_enemy_unstuck(_enemy: Actor, info: Dictionary) -> void:
 	add_event("enemy_unstuck", info)
+
+
+## The hero was out of the walls and put back (core/room_watch.gd): the net's row, a cause to be found by it.
+func _on_hero_put_back(left: Vector3, from: Vector3, to: Vector3, moves: Array[StringName]) -> void:
+	add_event("hero_out_of_walls", {
+		"template": room_now.get("template", ""), "left": _spot(left), "from": _spot(from), "to": _spot(to),
+		"doing": ">".join(PackedStringArray(moves)),
+	})
+
+
+## A point of the floor as the log writes it; none - [].
+static func _spot(at: Vector3) -> Array:
+	return [HUNDREDTHS.of(at.x), HUNDREDTHS.of(at.z)] if at.is_finite() else []
 
 
 ## Rules §8в.17: a swing of the fists that hit anyone - the room's and the tier's.
