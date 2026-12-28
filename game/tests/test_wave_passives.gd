@@ -303,12 +303,16 @@ func test_the_unmoved_take_it_harder() -> bool:
 func _winding() -> Enemy:
 	var enemy := _live(CREEP_SCENE, Vector3(0.0, 0.0, -1.3))
 	enemy.setup(_rig.hero, null)
+	await _till_winding(enemy)
+	return enemy
+
+
+func _till_winding(enemy: Enemy) -> void:
 	for step in 300:
 		if enemy.is_winding():
 			break
 		await physics_frames(1)
 	check(enemy.is_winding(), "control: its windup")
-	return enemy
 
 
 ## Rules §8яяг: «Наперехват» - one caught in his windup takes it 2.2 / 2.5 / 2.8 times as hard and his blow is off; a boss
@@ -336,6 +340,31 @@ func test_a_blow_half_made_is_caught() -> bool:
 	_rig.fire(&"wave")
 	check_near(Rig.lost(boss), WAVE * 3.0, "a boss: with what the unmoved take 230 % more, 200 % at the most")
 	check(not boss.is_stunned(), "his blow goes on")
+	return true
+
+
+## Rules §8яяг: a blow half made broken is no stun of theirs - the second wave in 4 s breaks the next one, and a stun of
+## another passive is not kept back by it.
+func test_every_wave_breaks_the_blow_half_made() -> bool:
+	await _stage([&"wave_parry"])
+	var enemy := await _winding()
+	_rig.fire(&"wave")
+	check(not enemy.is_winding(), "control: the first is broken")
+	var frames := Engine.get_physics_frames()
+	enemy.clear_knockback()
+	enemy.global_position = Vector3(0.0, 0.0, -1.3)
+	await _till_winding(enemy)
+	check(Engine.get_physics_frames() - frames < 4 * Engine.physics_ticks_per_second, "control: within 4 s")
+	_rig.fire(&"wave")
+	check(not enemy.is_winding() and enemy.is_stunned(), "the next one too")
+	_rig.hold(&"wave", [&"wave_pull"], 3)
+	await _rig.wait(1.0)
+	check(not enemy.is_stunned(), "control: he is up")
+	enemy.clear_knockback()
+	enemy.global_position = Vector3(0.0, 0.0, -2.0)
+	_rig.fire(&"wave")
+	await _rig.wait(0.3)
+	check(enemy.is_stunned(), "«Воронка» stuns him right after")
 	return true
 
 

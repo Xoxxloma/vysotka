@@ -118,3 +118,9 @@ func stun(enemy: Actor, seconds: float) -> bool:
 		return false
 	_stun_at[body] = _clock + _tune(&"passive/stun_every")
 	return true
+
+
+## `enemy`'s blow half made is off, he stands for `seconds`: no stun of stun()'s count, whose limit neither keeps it back
+## nor begins by it. How often is its passive's own to say.
+func break_windup(enemy: Actor, seconds: float) -> void:
+	Shot.stun_body(enemy, seconds)
