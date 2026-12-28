@@ -141,7 +141,7 @@ static func open_crossings(run: RunState) -> Array[StringName]:
 	var counts := count(run.cards_taken)
 	for id in StyleCards.crossings():
 		var both: Array = StyleCards.pair(id)
-		if int(run.upgrades.get(id, 0)) > 0 or not allowed(run, id):
+		if int(run.upgrades.get(id, 0)) > 0 or not allowed(run, id) or StyleCards.row(id).get("shelved", false):
 			continue
 		if Upgrades.at_cap(id, 0):
 			continue
@@ -163,13 +163,13 @@ static func crossing_due(run: RunState) -> StringName:
 
 ## The cards a draw in `run` holds back: §8яс.18 in a run of one style every card of
 ## another (allowed()); §8яь.3 on a tier with a limit of its own (CardLevels.tier_cap) the cards taken up to it - they
-## come again past the tier. `_gift` is unused.
+## come again past the tier; the cards that would give it nothing (CardTable.held_back). `_gift` is unused.
 static func held_back(run: RunState, _gift: bool = false) -> Array[StringName]:
-	var out: Array[StringName] = []
+	var out: Array[StringName] = StyleCards.held_back(run) if run != null else [] as Array[StringName]
 	var most := Upgrades.LEVELS.tier_cap(run)
 	if run != null and most < Upgrades.LEVELS.TOP:
 		for id: StringName in run.upgrades:
-			if int(run.upgrades[id]) >= most:
+			if int(run.upgrades[id]) >= most and not out.has(id):
 				out.append(id)
 	if run != null and run.style_only != &"":
 		var every: Array[StringName] = StyleCards.all_ids()

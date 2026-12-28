@@ -164,6 +164,14 @@ static func apply(taken: Dictionary, add: Callable) -> void:
 		table.apply(taken, add)
 
 
+## The cards the tables hold back from a choice of `run` (CardTable.held_back).
+static func held_back(run: RunState) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for table: CardTable in _built().tables:
+		out.append_array(table.held_back(run))
+	return out
+
+
 ## Card `id` taken in `run`: its table's on_take.
 static func on_take(run: RunState, id: StringName) -> void:
 	if has(id):

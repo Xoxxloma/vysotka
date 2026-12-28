@@ -10,7 +10,8 @@ extends RefCounted
 #   order; "verb": true - its style's verb (open to 2 from the first run, CardLevels.cap); "cap": &"punch" / &"drum" -
 #   no level more once it gives its cap's whole (§8б.15, Upgrades.at_cap), &"dash" - not offered for a charge past
 #   the hero's most (Hero.dashes_full), with "beyond" - the knob of what it gives besides the charge, a factor (1:
-#   nothing at that level); a crossing's "pair" [style, style]; a rung's "rung" true.
+#   nothing at that level); a crossing's "pair" [style, style]; a rung's "rung" true;
+#   "shelved": true - no choice brings it: its deed needs what a run has not got (a second chamber that fires, §8яяг).
 # Knobs: TUNING at upgrade/power 1, a level's `<knob>_l2`, `<knob>_l3` (Upgrades.leveled); KNOB_TRAITS: a knob the
 #   power grows (Knob.CARD_*: the card says the game's number, Upgrades.powered); whole things (charges, blows) none.
 
@@ -76,6 +77,11 @@ func _numbers(_id: StringName, _at: Dictionary) -> Dictionary:
 ## (key, op, value).
 func apply(_taken: Dictionary, _add: Callable) -> void:
 	pass
+
+
+## The table's cards that would give `run` nothing now: no choice of it brings them (Styles.held_back).
+func held_back(_run: RunState) -> Array[StringName]:
+	return []
 
 
 ## What card `id` does to `run` as it is taken (Styles.take, step 2).

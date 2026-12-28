@@ -4,6 +4,7 @@
 extends CardTable
 
 const PSYCH := &"psych"
+const OVERLOAD := &"overload"
 const ROWS: Array[Dictionary] = [
 	{"id": &"n7", "style": PSYCH, "catalog": 14},
 	{"id": &"nobrakes", "style": PSYCH, "catalog": 15, "verb": true},
@@ -164,9 +165,18 @@ func apply(taken: Dictionary, add: Callable) -> void:
 ## overclocked augmentation in a chamber), the same: it works at once, never empty at
 ## psychosis 0. The chamber overclocked, -1 none.
 static func on_drum(run: RunState, id: StringName, drum: Drum) -> int:
-	if id == &"overload" or (first_of_style(run, id) and not has_source(drum)):
+	if id == OVERLOAD or (first_of_style(run, id) and not has_source(drum)):
 		return overload(drum)
 	return -1
+
+
+## «Перепрошивка» once `run` holds a card of the style: the first one has overclocked the one chamber that fires
+## (on_drum, §8яяг), the card would find nothing.
+func held_back(run: RunState) -> Array[StringName]:
+	for id: StringName in run.upgrades:
+		if run.upgrades[id] > 0 and Styles.style_of(id) == PSYCH:
+			return [OVERLOAD]
+	return []
 
 
 ## True when `id` is a card of the style and the only one `run` holds (taken already,
@@ -216,7 +226,7 @@ static func overload_target(drum: Drum) -> int:
 ## the take: «Перепрошивка», or the style's first card with no source in `drum`) - the card
 ## has to say so.
 static func overclocks_on_take(run: RunState, id: StringName, drum: Drum) -> bool:
-	if id == &"overload":
+	if id == OVERLOAD:
 		return true
 	if Styles.style_of(id) != PSYCH or run == null or has_source(drum):
 		return false
@@ -234,7 +244,7 @@ static func noted(card: Dictionary, run: RunState, drum: Drum) -> Dictionary:
 	if drum == null or not overclocks_on_take(run, id, drum):
 		return card
 	var chamber := overload_target(drum)
-	if chamber < 0 and id != &"overload":
+	if chamber < 0 and id != OVERLOAD:
 		return card
 	var out := card.duplicate()
 	out["note"] = Strings.of(&"CARD_NOTE_OVERCLOCK") % _title(drum.module_at(chamber)) if chamber >= 0 else Strings.of(&"CARD_NOTE_OVERCLOCK_NONE")

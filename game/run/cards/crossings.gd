@@ -16,7 +16,8 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"tremor", "style": &"", "pair": [&"agile", &"psych"]},
 	{"id": &"mania", "style": &"", "pair": [&"agile", &"psych"]},
 	{"id": &"overheat", "style": &"", "pair": [&"shooter", &"psych"]},
-	{"id": &"double_count", "style": &"", "pair": [&"shooter", &"psych"]},
+	# Rules §8яяг: the wheel stands on the one chamber that fires anyway.
+	{"id": &"double_count", "style": &"", "pair": [&"shooter", &"psych"], "shelved": true},
 ]
 ## Its knobs (the power never grows a crossing's: no KNOB_TRAITS).
 ## «Вездеход»: its dash charge and health; «Искра»: the drum's seconds a crit cuts.
