@@ -16,4 +16,8 @@ const ROWS: Array[Dictionary] = [
 		"numbers": {"sec": [&"wave_slow/sec", ModuleDef.DECIMAL], "heavy": [&"wave_slow/heavy", ModuleDef.WHOLE]}},
 	{"id": &"wave_refund",
 		"numbers": {"each": [&"wave_refund/each", ModuleDef.DECIMAL], "boss": [&"wave_refund/boss", ModuleDef.DECIMAL], "most": [&"wave_refund/most", ModuleDef.DECIMAL]}},
+	{"id": &"wave_parry", "gives": [BuildWords.WEAK],
+		"numbers": {"more": [&"wave_parry/more", ModuleDef.PERCENT]}},
+	{"id": &"wave_wall", "gives": [BuildWords.WALL],
+		"numbers": {"slam": [&"wave_wall/slam", ModuleDef.PERCENT], "boss": [&"wave_wall/boss", ModuleDef.WHOLE]}},
 ]

@@ -15,6 +15,8 @@ const DRAWN_BOSS := 6.0
 const ALL: Array[StringName] = [&"wave_pull", &"wave_wide", &"wave_ring", &"wave_core", &"wave_slow", &"wave_refund"]
 
 var _rig: Rig
+## The walls' blows heard.
+var _slams: Array[float] = []
 
 
 func cleanup() -> void:
@@ -297,6 +299,87 @@ func test_the_unmoved_take_it_harder() -> bool:
 	return true
 
 
+## A creep of the hero's by him, its blow just begun.
+func _winding() -> Enemy:
+	var enemy := _live(CREEP_SCENE, Vector3(0.0, 0.0, -1.3))
+	enemy.setup(_rig.hero, null)
+	for step in 300:
+		if enemy.is_winding():
+			break
+		await physics_frames(1)
+	check(enemy.is_winding(), "control: its windup")
+	return enemy
 
 
+## Rules §8яяг: «Наперехват» - one caught in his windup takes it 2.2 / 2.5 / 2.8 times as hard and his blow is off; a boss
+## takes as much, his blow goes on.
+func test_a_blow_half_made_is_caught() -> bool:
+	await _stage([&"wave_parry"])
+	for row: Array in [[1, 2.2], [3, 2.8]]:
+		_rig.hold(&"wave", [&"wave_parry"], row[0] as int)
+		var times: float = row[1]
+		var enemy := await _winding()
+		var calm := _rig.dummy(Vector3(3.0, 0.0, 0.0))
+		await physics_frames(1)
+		_rig.fire(&"wave")
+		check_near(Rig.lost(enemy), WAVE * times, "level %d: in the windup" % row[0])
+		check(not enemy.is_winding() and enemy.is_stunned(), "its blow is off")
+		check_near(Rig.lost(calm), WAVE, "one at rest: the wave's own")
+		enemy.free()
+		calm.free()
+	var boss := _rig.dummy(Vector3(-3.0, 0.0, 0.0))
+	boss.traits.append(Traits.BOSS_BODY)
+	var mark := Telegraph.new()
+	boss.add_child(mark)
+	mark.visible = true
+	await physics_frames(1)
+	_rig.fire(&"wave")
+	check_near(Rig.lost(boss), WAVE * 3.0, "a boss: over what the unmoved take, 3 times at the most")
+	check(not boss.is_stunned(), "his blow goes on")
+	return true
+
+
+
+
+## Rules §8яяг: «Кувалда» - thrown 20 % harder, the wall's blow (30 at the least, 45 at the most) 75 / 105 / 135 % harder.
+func test_the_wave_throws_into_the_wall() -> bool:
+	await _stage([])
+	var free := _rig.dummy(Vector3(-3.0, 0.0, 0.0))
+	await physics_frames(2)
+	_rig.fire(&"wave")
+	var plain := free.knockback_velocity().length()
+	free.free()
+	var wall := StaticBody3D.new()
+	wall.collision_layer = Layers.WORLD
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.5, 3.0, 8.0)
+	shape.shape = box
+	wall.add_child(shape)
+	add_node(wall)
+	wall.global_position = Vector3(5.0, 1.5, 0.0)
+	Events.wall_slammed.connect(_on_slam)
+	for row: Array in [[1, 1.75, 12.0], [3, 2.35, 22.0]]:
+		_rig.hold(&"wave", [&"wave_wall"], row[0] as int)
+		var enemy := _live(CREEP_SCENE, Vector3(3.0, 0.0, 0.0))
+		free = _rig.dummy(Vector3(-3.0, 0.0, 0.0))
+		var boss := _rig.dummy(Vector3(0.0, 0.0, 3.0))
+		boss.traits.append(Traits.BOSS_BODY)
+		_slams.clear()
+		await physics_frames(2)
+		_rig.fire(&"wave")
+		check_near(free.knockback_velocity().length() / plain, 1.2, "20 % harder", 0.01)
+		await _rig.wait(0.3)
+		var times: float = row[1]
+		check_eq(_slams.size(), 1, "level %d: into the wall, once" % row[0])
+		check(_slams.size() == 1 and _slams[0] >= 30.0 * times and _slams[0] <= 45.0 * times, "its blow ×%.2f: %s" % [times, _slams])
+		check_eq(_rig.blows(boss, &"wave_wall"), [row[2]] as Array[float], "a boss takes more")
+		for body: Enemy in [enemy, free, boss]:
+			body.free()
+	Events.wall_slammed.disconnect(_on_slam)
+	return true
+
+
+func _on_slam(_enemy: Actor, hit: HitInfo) -> void:
+	_slams.append(hit.amount)
 
