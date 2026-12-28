@@ -106,7 +106,7 @@ func test_the_widget_of_the_rewards_drum() -> bool:
 	return true
 
 
-## 11: «Заслон» in the drum - armed by the wheel's click (§8яу.66), its mark «ЗАСЛОН» by
+## 11: «Заслон» in the drum - armed by every third shot of it (§8яу.66), its mark «ЗАСЛОН» by
 ## the health; spent - the mark gone.
 func test_the_mark_of_the_screen_by_the_health() -> bool:
 	_use_test_meta()
@@ -116,9 +116,14 @@ func test_the_mark_of_the_screen_by_the_health() -> bool:
 	# A live enemy: the drum acts only in a fight.
 	var keeper := spawn(&"creep", player.global_position + _inward() * 9.0)
 	await physics_frames(5)
-	# The fight's time on to the wheel's click.
-	drum.advance(drum.wheel_left() + 0.05)
-	await physics_frames(3)
+	for shot in 3:
+		check(not _mark_shown(), "§8b.11 «Заслон» not armed before the third shot: no mark")
+		# The fight's time on to the end of the recharge and of the gap between two shots.
+		await game_seconds(0.3)
+		drum.advance(drum.cooldown_left() + 0.05)
+		await tap(&"drum_fire")
+		await physics_frames(3)
+	check_eq(fired.size(), 3, "control: F fired three times")
 	check(player.has_screen(), "control: «Заслон» armed")
 	check(_mark_shown(), "§8b.11 «Заслон» armed: «ЗАСЛОН» by the health")
 	var creep := spawn(&"creep", player.global_position + _inward() * 1.5)

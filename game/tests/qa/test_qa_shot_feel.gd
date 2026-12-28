@@ -1,6 +1,7 @@
 ## Acceptance, rules 3a «Ощущение выстрела» on the loop's drum (§8д.21): the forearm's drum turns a chamber in 0.12 s
-## at every click of the wheel (§8яу.49), the HUD's circle the same; a click and a shot each its own sound; a shot - a 0.06 s
-## hit-stop and a shake; no cursed chamber (§8яу.1); the drum on the arm a bracelet everywhere (§8к.11).
+## at every click of the wheel (§8яу.49), the HUD's circle the same, and stands
+## with one firing chamber (§8яяг.12); a click and a shot each its own sound; a shot - a 0.06 s hit-stop and a shake;
+## no cursed chamber (§8яу.1); the drum on the arm a bracelet everywhere (§8к.11).
 extends "res://tests/qa/qa_base.gd"
 
 const HERO := Vector3(-3.0, 0.0, 0.75)
@@ -18,6 +19,9 @@ const THIRD := Vector2(0.25, 0.45)
 const SMALLER := 0.75
 const ON_RIM := 0.005
 const SHELTER := {&"run/basement": 1.0, &"creep/damage": 0.0, &"wave/spawn_telegraph": 0.0}
+
+## The wheel's click as it sounds (§8яу.53).
+const CLICK := &"drum_skip"
 
 var _shakes := 0
 
@@ -111,13 +115,8 @@ func test_the_drum_on_the_arm_and_the_circle_turn_a_chamber_in_0_12_s_at_a_click
 		return true
 	check_eq(arm.chamber_count(), 6, "§3a with §8яу.1: the drum on the arm has 6 chambers")
 	check_eq(_widget().chamber_count(), 6, "§3a and so has the circle")
-	# §8б.5: the run's drum holds the wave alone; filled as the rewards fill it (six firing chambers), the wheel
-	# turns it one chamber a click (§8яу.49-51).
-	for id: StringName in [&"lunge", &"stun", &"chain", &"arson", &"casing"]:
-		for chamber: int in drum.drum.chamber_count():
-			if drum.drum.is_empty_chamber(chamber):
-				drum.install(chamber, id)
-				break
+	# Six firing chambers: the wheel turns them one a click (§8яу.49-51).
+	await _more_chambers([&"lunge", &"stun", &"chain", &"arson", &"casing"])
 	for name: String in ["the first click", "the second click"]:
 		var turn := await _turn_after_click()
 		check(turn["clicked"], "control: the wheel holds the drum at %s" % name)
@@ -127,6 +126,33 @@ func test_the_drum_on_the_arm_and_the_circle_turn_a_chamber_in_0_12_s_at_a_click
 		check_near(turn["circle_took"], 0.12, "§3a the circle's turn takes 0.12 s at %s" % name, 3.0 * TICK)
 		await game_seconds(0.5)
 		check_eq(_top_chamber(), drum.drum.hammer, "§3a after %s the chamber under the hammer is at the top of the circle" % name)
+	await finish()
+	return true
+
+
+## `ids` in the drum's first empty chambers beside the run's own: with two firing chambers at least the wheel turns
+## (§8яяг.12); its wait to the first click is drawn by the fight's next tick.
+func _more_chambers(ids: Array[StringName]) -> void:
+	for id in ids:
+		for chamber: int in drum.drum.chamber_count():
+			if drum.drum.is_empty_chamber(chamber):
+				drum.install(chamber, id)
+				break
+	await physics_frames(3)
+
+
+func test_the_drum_of_one_firing_chamber_stands_and_is_silent() -> bool:
+	await _setup(4902)
+	var arm := _arm()
+	var from := Vector2(arm.turned(), _widget().turned())
+	var counts := _play_counts()
+	# Longer than any wait of the wheel.
+	drum.advance(Tuning.f(&"drum/wheel_max", 0.0) + 1.0)
+	await physics_frames(3)
+	check(drum.is_ready(), "control: the fight's time ran, the drum is charged")
+	check_eq(Vector2(arm.turned(), _widget().turned()), from, "§8яяг.12 one firing chamber: neither the arm's drum nor the circle turns")
+	check_near(drum.wheel_share(), -1.0, "§8яяг.12 no ring of a wait to a click")
+	check(not _played_since(counts).has(CLICK), "§8яяг.12 no click is heard: %s" % [_played_since(counts)])
 	await finish()
 	return true
 
@@ -274,11 +300,13 @@ func test_the_drum_on_the_arm_a_bracelet_everywhere() -> bool:
 func test_click_and_shot_sound_each_its_own() -> bool:
 	var heard: Dictionary = {}
 	await _setup(4906)
+	await _more_chambers([&"chain"])
 	heard["shot"] = await _sounds_of(&"drum_fire")
 	await game_seconds(0.8)
 	heard["click"] = await _sounds_of_click()
 	await finish()
 	var names: Array[StringName] = []
+	check((heard["click"] as Array).has(CLICK), "§8яу.53 the click is the ratchet's: %s" % [heard["click"]])
 	for key: String in ["click", "shot"]:
 		var sounds: Array = heard.get(key, [])
 		check(not sounds.is_empty(), "§3a the %s has a sound" % key)

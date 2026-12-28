@@ -105,8 +105,8 @@ func _open_spot(from_three: float, from_door: float) -> Vector3:
 	return best
 
 
-## E by the door - true when the tier's room 1 came within 3 s. Without the door's marker (ROOM) through the open
-## doorway.
+## E by the door, the drum's own chamber kept (§8яяг.1) - true when the tier's room 1 came within 3 s.
+## Without the door's marker (ROOM) through the open doorway.
 func _out_by_door() -> bool:
 	var door := _door()
 	if door == null:
@@ -114,6 +114,7 @@ func _out_by_door() -> bool:
 	place_player(door.get_entry_point() + door.global_basis.z * 0.8)
 	await physics_frames(3)
 	await tap(&"interact")
+	RunSteps.pick_chamber(director)
 	var until := clock.now + 3.0
 	while _in_basement() and clock.now < until:
 		await physics_frames(1)
