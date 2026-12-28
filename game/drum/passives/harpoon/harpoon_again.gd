@@ -50,7 +50,8 @@ func shot_told(shot: Shot, word: StringName, _at: Vector3, enemy: Actor) -> void
 	match word:
 		HARPOON.BITES:
 			_biting = enemy
-			_harder(shot, enemy, _hooks.get(enemy.get_instance_id(), 0))
+			var before: int = _hooks.get(enemy.get_instance_id(), 0)
+			_harder(shot, enemy, before)
 		HARPOON.HOOKED:
 			_biting = null
 			var body := enemy.get_instance_id()

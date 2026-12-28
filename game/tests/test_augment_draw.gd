@@ -3,7 +3,6 @@
 extends TestCase
 
 const LINES := preload("res://drum/module_lines.gd")
-const LEVEL := preload("res://ui/card_level.gd")
 const DRAWS := 400
 ## The four common ones no choice brings (the task's list).
 const SHELVED: Array[StringName] = [&"vent", &"whisper", &"thorns", &"neverov_break"]
@@ -43,7 +42,8 @@ func test_the_six_chambers_and_their_passives() -> bool:
 			var card := {}
 			LINES.offered_card(card, _drum(chamber), def.id)
 			var line := str(card["line"])
-			check(LEVEL.info(card).get("level", 0) == 1 and line.begins_with(def.text) and not line.contains("{"), "%s: level 1 on its card, its words: %s" % [def.id, line])
+			check_eq(card.get("level", 0), 1, "%s: level 1 on its card" % def.id)
+			check(line.begins_with(def.text) and not line.contains("{"), "%s: its words: %s" % [def.id, line])
 			check(def.numbers.is_empty() == (line == def.text), "%s: then that level's numbers" % def.id)
 			check(ChamberIcon.has_icon(def.id), "%s: a picture, its chamber's till its own" % def.id)
 	return true
