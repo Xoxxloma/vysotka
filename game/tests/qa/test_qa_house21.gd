@@ -1,5 +1,5 @@
 ## Acceptance, rules 8ts (8ts.7): the house remembers - a path answered at 60 %+ of its tier's choices (2 at
-## least), a module at 40 %+ of the chosen modules' shots and 10 at least («Импульс Гарина» never counted),
+## least), no guard against the run's one chamber however often it fired (8yayag.7),
 ## at most house/max_answers answers a run; the favoured path's door shut at the tier's first fork.
 extends "res://tests/qa/qa_base.gd"
 
@@ -53,26 +53,12 @@ func test_a_path_answered_from_60_percent() -> bool:
 	return true
 
 
-## 1, 7: the module - «Импульс Гарина» (wave) never counted: 30 of it and 10 of «Помеха» - the
-## stun answered (100 % of the chosen); 9 of the stun - none (under 10).
-func test_the_impulse_never_counts_toward_a_guard() -> bool:
+## §8яяг.7: a run has one chamber - the house keeps no guard against it, whichever it was and however much it fired.
+func test_no_guard_against_the_runs_chamber() -> bool:
 	_fresh()
-	_remember([{"shots": {"wave": 30, "stun": 10}}])
-	var guard := ""
-	for answer: Dictionary in _answers():
-		if String(answer.get("kind", "")) == "guard":
-			guard = String(answer.get("module", ""))
-	check_eq(guard, "stun", "§8ц.1, §8ц.7 (M2) «Импульс» not counted: 10 of «Помеха» against 30 of it - the stun answered")
-	_remember([{"shots": {"wave": 60}}])
-	check(not _kinds(_answers()).has("guard"), "§8ц.1 «Импульс» alone: no guard")
-	_remember([{"shots": {"stun": 9}}])
-	check(not _kinds(_answers()).has("guard"), "§8ц.7 9 shots of the stun (under 10): no guard")
-	_remember([{"shots": {"stun": 10, "chain": 16}}])
-	var answered := ""
-	for answer: Dictionary in _answers():
-		if String(answer.get("kind", "")) == "guard":
-			answered = String(answer.get("module", ""))
-	check_eq(answered, "chain", "§8ц.7 the most fired at 40 %%+ (16 of 26): the chain")
+	for chamber in ModuleDb.start_chambers():
+		_remember([{"shots": {String(chamber): 60}}])
+		check(_answers().is_empty(), "§8яяг.7 60 shots of `%s`: no answer: %s" % [chamber, _answers()])
 	_done()
 	return true
 
@@ -81,10 +67,13 @@ func test_the_impulse_never_counts_toward_a_guard() -> bool:
 ## none.
 func test_at_most_three_answers() -> bool:
 	_fresh()
-	_remember([{"paths": {"1": {"vent": 3}, "2": {"flats": 3}}, "shots": {"stun": 12}}])
+	_remember([{"paths": {"1": {"vent": 3}, "2": {"flats": 3}}, "shots": {"chain": 12}, "boss": "brigade"}])
 	MetaStore.set_section_value(HouseMemory.SECTION, "brigade_form", "line")
 	var answers := _answers()
 	check_eq(answers.size(), MAX_ANSWERS, "§8ц.2 (M3) everything remembered: 3 answers, no more: %s" % [_kinds(answers)])
+	knob(&"house/max_answers", 2.0)
+	check_eq(_kinds(_answers()), ["path", "path"] as Array[String], "§8ц.2 two at most: the paths, the boss's past the cap")
+	unknob(&"house/max_answers")
 	MetaStore.wipe_section(HouseMemory.SECTION)
 	check(_answers().is_empty(), "§8ц.2 no memory: no answer")
 	_remember([{"paths": {"1": {"vent": 3}}}])
