@@ -43,10 +43,10 @@ const HOOKED := &"hooked"
 const PULLED := &"pulled"
 const MET := &"met"
 ## The words its passives turn its shape by (Shot.shape): the hook goes through the first ones and bites the farthest on
-## the line; its splash this many m wide - and where the hooked one fell when the bite killed it; for so many s after
+## the line; its splash goes off where the hooked one fell when the bite killed it; for so many s after
 ## they are by him F throws the hooked ones.
 const FARTHEST := &"farthest"
-const SPLASH := &"splash"
+const SPLASH_THERE := &"splash_there"
 const SLING := &"sling"
 ## The word of a second press (again) for each one it throws.
 const SLUNG := &"slung"
@@ -139,8 +139,6 @@ static func _hook(shot: Shot, from: Vector3, point: Vector3, enemy: Actor, loud:
 		sling.coming += 1
 	pull.stun = Tuning.f(&"module/harpoon/stun", TUNING[&"module/harpoon/stun"]) * (OVERCLOCK.scale(&"overclock/duration", shot.id) if shot.overclocked else 1.0)
 	pull.splash_radius = shot.tune(&"module/harpoon/splash_radius", TUNING[&"module/harpoon/splash_radius"])
-	if shot.shaped(SPLASH) > 0.0:
-		pull.splash_radius = shot.lengthened(shot.shaped(SPLASH))
 	pull.wait = HARPOON_LOOK.flight_sec(from, point)
 	pull.look = HARPOON_LOOK.fire(shot.hero, point + Vector3(0.0, shot.hero.global_position.y, 0.0), shot.stage)
 	shot.stage.add_child(pull)
@@ -258,10 +256,10 @@ class Pull:
 		var way := Shot.flat(enemy.global_position).distance_to(shot.from())
 		_left = way / maxf(_speed(), 0.1) + PULL_SLACK
 
-	## The bite killed it: a splash its passive widened goes off where it fell, a hook meant for the farthest comes back
+	## The bite killed it: with the passive of it a splash goes off where it fell, a hook meant for the farthest comes back
 	## along its line.
 	func _bitten_to_death() -> void:
-		if shot.shaped(SPLASH) > 0.0:
+		if shot.shaped(SPLASH_THERE) > 0.0:
 			_splash(Shot.flat(enemy.global_position))
 		if shot.shaped(FARTHEST) > 0.0 and is_instance_valid(look):
 			look.reel_in()

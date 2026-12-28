@@ -253,7 +253,23 @@ func test_the_shield_lasts_3_s_and_a_boss_is_not_hurt_by_it() -> bool:
 	return true
 
 
-# --- «Улов» ------------------------------------------------------------------
+# --- «Всплеск», «Улов» ------------------------------------------------------------------
+
+func test_the_splash_is_wider_and_strikes_the_hooked_one() -> bool:
+	for level in LEVELS:
+		await _stage(&"harpoon_splash", level)
+		var hooked := _enemy(Vector3(0.0, 0.0, -7.0))
+		# The hooked one stops 1.5 m ahead: its middle 3.3 m off the inner one's, 3.8 m off the outer one's.
+		var inner := _enemy(Vector3(3.3, 0.0, -1.5))
+		var outer := _enemy(Vector3(-3.9, 0.0, -1.5))
+		await _hook(hooked)
+		check_eq(_rig.blows(hooked, &"harpoon_splash"), [12.0 if level == 1 else 20.0] as Array[float], "level %d: the hooked one too" % level)
+		check_near(Rig.lost(inner), 40.0, "level %d: 3.3 m off" % level)
+		check_near(Rig.lost(outer), 0.0 if level == 1 else 40.0, "level %d: 3.9 m off" % level)
+		for enemy: Enemy in [hooked, inner, outer]:
+			enemy.queue_free()
+	return true
+
 
 ## What a death of the hooked one, of a blow of the fists, leaves of the recharge: a share of the whole.
 func _left_after_the_death() -> float:
