@@ -135,8 +135,10 @@ func setup(controller: DrumController, player: Hero, run_of: Callable = Callable
 ## Performs module `id` now. A module without a target still goes off; one of
 ## an overclocked chamber (DrumController.casting_overclocked, §8яу.3) its damage
 ## ×overclock/damage, its metres ×overclock/area, its time ×overclock/duration.
+## A repeat is what the shot it repeats was: the drum may be another by then.
 func cast(id: StringName) -> void:
-	_cast_overclocked = is_instance_valid(_controller) and _controller.casting_overclocked and not ModuleDb.always_overclocked(id)
+	var overclocked := _repeated.overclocked if _repeated != null else is_instance_valid(_controller) and _controller.casting_overclocked
+	_cast_overclocked = overclocked and not ModuleDb.always_overclocked(id)
 	# ×its level's (module_levels.gd); all its factors with «Накал» no more than module/damage_max.
 	_cast_scale = LEVELS.strength(_held(), id, _cast_overclocked, ShooterEffects.damage_scale(id), next_scale)
 	_cast_reach = OVERCLOCK.scale(&"overclock/area", id) if _cast_overclocked else 1.0
@@ -153,8 +155,8 @@ func cast(id: StringName) -> void:
 	_cast_crit = null
 
 
-## `shot` goes off again by itself at `scale` of its strength («Дублёр», rules §8яяд.3): by its crit, at the nearest enemy
-## on the screen it never touched; with none, where the hero aims.
+## `shot` goes off again by itself at `scale` of its strength («Дублёр», rules §8яяд.3): overclocked if it was, for no
+## psychosis; by its crit, at the nearest enemy on the screen it never touched; with none, where the hero aims.
 func repeat(shot: Shot, scale: float) -> void:
 	var before := next_scale
 	next_scale = scale

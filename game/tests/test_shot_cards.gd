@@ -141,6 +141,30 @@ func test_a_repeat_with_nobody_new_goes_where_he_aims() -> bool:
 	return true
 
 
+## The card's number is of the overclocked shot (§8яяг.27): so is the repeat, on every chamber, and it costs nothing.
+func test_the_repeat_of_an_overclocked_shot_is_overclocked() -> bool:
+	for chamber in ModuleDb.start_chambers():
+		if ModuleDb.get_def(chamber).flight:
+			continue  # «Дублёр» never comes to it.
+		await _stage(chamber, ShooterEffects.DOUBLER)
+		var drum := _rig.rig.drum
+		check(drum.drum.overclock(chamber), "control: «%s» overclocked" % chamber)
+		Events.drum_changed.emit()
+		var shots: Array[Shot] = []
+		_rig.rig.effects.shot_cast.connect(func(shot: Shot) -> void: shots.append(shot))
+		check(drum.fire(), "control: «%s» fires" % chamber)
+		var psychosis := drum.psychosis_total()
+		drum.drum.setup_augments([chamber] as Array[StringName])
+		var share := ShooterEffects.tuned(&"doubler/scale")
+		_rig.rig.effects.repeat(shots[0], share)
+		check(shots[0].overclocked and shots[1].overclocked, "«%s»: overclocked both times" % chamber)
+		check_near(shots[1].scale, shots[0].scale * share, "«%s»: its share of that shot" % chamber, 0.001)
+		check_near(drum.psychosis_total(), psychosis, "«%s»: no psychosis for the repeat" % chamber, 0.001)
+		_rig.close()
+		_rig = null
+	return true
+
+
 ## The pool burns on, its slow is over in time.
 func test_the_long_range_slow_is_of_the_first_touch() -> bool:
 	await _stage(&"arson", &"long_range")
