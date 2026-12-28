@@ -260,6 +260,31 @@ func test_one_dead_burning_leaves_a_puddle() -> bool:
 	return true
 
 
+## Lit by a puddle, then by another fire of the chamber's: the last one says - while he burns still, and once he has
+## burnt out.
+func test_one_lit_anew_after_a_puddle_leaves_his_own() -> bool:
+	for burnt_out: bool in [false, true]:
+		await _stage(&"arson_spread")
+		await _shot_gone()
+		var dead := _rig.dummy(Vector3(0.0, 0.0, -4.0))
+		var near := _rig.dummy(Vector3(1.0, 0.0, -4.0))
+		await physics_frames(2)
+		_light(dead)
+		_kill(dead)
+		await _rig.wait(0.2)
+		check(ARSON.burns(near, CHAMBER), "control: the puddle lit him")
+		if burnt_out:
+			await _rig.wait(12.0)
+			check(not ARSON.burns(near, CHAMBER), "control: he is out")
+		near.global_position = Vector3(5.0, 0.0, -4.0)
+		await physics_frames(2)
+		_light(near)
+		var spots := _spots().size()
+		_kill(near)
+		check_eq(_spots().size(), spots + 1, "a puddle under him, burnt out before: %s" % burnt_out)
+	return true
+
+
 func test_three_puddles_at_once() -> bool:
 	await _stage(&"arson_spread")
 	await _shot_gone()

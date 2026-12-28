@@ -136,6 +136,12 @@ static func burns(enemy: Actor, chamber: StringName) -> bool:
 	return wounds != null and wounds.left(chamber) > 0.0
 
 
+## The shot whose fire of `chamber` is on `enemy`, the last that lit it; null - he does not burn.
+static func fire_on(enemy: Actor, chamber: StringName) -> Shot:
+	var wounds := WOUNDS.on(enemy)
+	return wounds.shot_of(chamber) if wounds != null else null
+
+
 func advance(delta: float) -> void:
 	_clock += delta
 	_crawl(delta)

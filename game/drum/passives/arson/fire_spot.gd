@@ -12,9 +12,6 @@ const FADE_SEC := 0.3
 ## The strip's fires stand so far apart, a share of its width.
 const STEP := 0.9
 
-## It lit `enemy` now.
-signal lit(enemy: Actor)
-
 var _shot: Shot
 var _from: Vector3 = Vector3.ZERO
 var _to: Vector3 = Vector3.ZERO
@@ -68,4 +65,3 @@ func _physics_process(delta: float) -> void:
 	for enemy in _shot.targets():
 		if covers(enemy.global_position):
 			ARSON.ignite(enemy, _shot)
-			lit.emit(enemy)

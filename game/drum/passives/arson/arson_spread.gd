@@ -12,10 +12,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"arson_spread/most": 3.0,
 }
 
-var _shot: Shot
 var _puddles: Array[SPOT] = []
-## Whom a puddle lit last (instance ids).
-var _lit: Dictionary[int, bool] = {}
+## The fire of each puddle of this room, a shot of its own: whom one of them lit last it is seen by.
+var _fires: Array[Shot] = []
 
 
 func _init() -> void:
@@ -34,29 +33,17 @@ func room_started() -> void:
 	_put_out()
 
 
-func shot_started(shot: Shot) -> void:
-	_shot = shot
-
-
-## The chamber's own fire is on him again.
-func shot_hit(_of: Shot, enemy: Actor, _amount: float, killed: bool) -> void:
-	if not killed:
-		_lit.erase(enemy.get_instance_id())
-
-
 func _on_kill(enemy: Actor, hit: HitInfo) -> void:
-	var by_puddle := _lit.has(enemy.get_instance_id())
-	_lit.erase(enemy.get_instance_id())
 	# Dead of the fire itself, his last bite is its end: he burns still.
-	if _shot == null or by_puddle or not (hit.tag == chamber or ARSON.burns(enemy, chamber)):
+	if not (hit.tag == chamber or ARSON.burns(enemy, chamber)) or _fires.has(ARSON.fire_on(enemy, chamber)):
 		return
 	_puddles = _puddles.filter(func(puddle: Variant) -> bool: return is_instance_valid(puddle))
 	if _puddles.size() >= roundi(tune(&"arson_spread/most")):
 		return
 	var at := Shot.flat(enemy.global_position)
-	var spot := SPOT.lay(port.room(), _shot, at, at, _shot.lengthened(tune(&"arson_spread/radius")), tune(&"arson_spread/sec"))
-	spot.lit.connect(func(lit: Actor) -> void: _lit[lit.get_instance_id()] = true)
-	_puddles.append(spot)
+	var fire := port.shot_of(chamber)
+	_fires.append(fire)
+	_puddles.append(SPOT.lay(port.room(), fire, at, at, fire.lengthened(tune(&"arson_spread/radius")), tune(&"arson_spread/sec")))
 
 
 func _put_out() -> void:
@@ -64,4 +51,4 @@ func _put_out() -> void:
 		if is_instance_valid(puddle):
 			(puddle as SPOT).queue_free()
 	_puddles.clear()
-	_lit.clear()
+	_fires.clear()

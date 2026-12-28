@@ -50,6 +50,11 @@ func left(source: StringName) -> float:
 	return _wounds[source].left if _wounds.has(source) else 0.0
 
 
+## The shot that left `source`'s on the body, the last to begin it anew; null - there is none.
+func shot_of(source: StringName) -> Shot:
+	return _wounds[source].shot if _wounds.has(source) else null
+
+
 ## What `source`'s has not bitten for yet is let go: something else eats at the body in its place for now (the pool it
 ## stands in).
 func forgive(source: StringName) -> void:
