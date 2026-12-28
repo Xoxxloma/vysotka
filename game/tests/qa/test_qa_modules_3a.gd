@@ -171,15 +171,16 @@ func test_stun_a_cone_of_90_deg_7_m_2_s_and_10_cuts_the_charge() -> bool:
 
 func test_chain_5_targets_25_each_first_8_m_jumps_6_m_stuns_1_s() -> bool:
 	await _setup(4705)
+	# Round him, all six within the 10 m its current goes from him.
 	var line: Array[Enemy] = []
 	for i in 6:
-		line.append(spawn(&"creep", HERO + Vector3(5.0 + float(i) * 5.0, 0.0, 0.0)))
+		line.append(spawn(&"creep", HERO + Vector3(5.5 + 0.5 * float(i), 0.0, 0.0).rotated(Vector3.UP, deg_to_rad(40.0 * float(i)))))
 	await physics_frames(2)
 	effects.cast(&"chain")
 	var cast_at := clock.now
 	await physics_frames(3)
 	var struck := line.filter(func(e: Enemy) -> bool: return not hits_on(e).is_empty())
-	check_eq(struck.size(), 5, "§3a the chain strikes up to 5 targets (the first 5 m off, jumps of 5 m): %d" % struck.size())
+	check_eq(struck.size(), 5, "§3a the chain strikes up to 5 targets (the first 5.5 m off, jumps of 4-5 m): %d" % struck.size())
 	for enemy: Enemy in struck:
 		check_near(damage_on(enemy), 25.0, "§3a 25 each", 0.001)
 	while line[0].is_stunned() and clock.now - cast_at < 2.0:
@@ -195,8 +196,8 @@ func test_chain_5_targets_25_each_first_8_m_jumps_6_m_stuns_1_s() -> bool:
 	check(hits_on(first_far).is_empty(), "§3a the first target is within 8 m: none 8.8 m off")
 	await finish()
 	await _setup(4707)
-	var first := spawn(&"creep", HERO + Vector3(5.0, 0.0, 0.0))
-	var jump_far := spawn(&"creep", HERO + Vector3(11.8, 0.0, 0.0))
+	var first := spawn(&"creep", HERO + Vector3(3.0, 0.0, 0.0))
+	var jump_far := spawn(&"creep", HERO + Vector3(9.8, 0.0, 0.0))
 	await physics_frames(2)
 	effects.cast(&"chain")
 	await physics_frames(3)

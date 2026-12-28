@@ -38,6 +38,7 @@ const SPLASH_EVERY := 0.22
 const SPLASH_RUN := 2.5
 const SPLASH_COLOR := Color(0.72, 0.76, 0.76, 0.9)
 const CHAIN := &"chain"
+const CHAIN_EFFECT := preload("res://drum/effects/chain.gd")
 const HERO_SOURCE := &"decree/flood:hero"
 
 ## The islands (the floor's rects).
@@ -232,8 +233,9 @@ func _free_spot(at: Vector2) -> bool:
 	return true
 
 
-## «Разрядник» shot: every enemy in the water takes a link of its chain - through the shot, as its links strike (its
-## level, its overclock, «Калибровка»; a grounded one as the chain spares it, §8ц.3).
+## «Разрядник» shot: every enemy in the water no farther from the hero than the chain's own limit takes a link of it,
+## with no count of targets - through the shot, as its links strike (its level, its overclock, «Калибровка»; a grounded
+## one as the chain spares it, §8ц.3).
 func _on_shot_cast(shot: Shot) -> void:
 	if shot.id != CHAIN or not is_instance_valid(waves):
 		return
@@ -242,6 +244,8 @@ func _on_shot_cast(shot: Shot) -> void:
 	for node in waves.get_enemies():
 		var enemy := node as Enemy
 		if enemy == null or enemy.health == null or enemy.health.is_dead() or not in_water(enemy.global_position):
+			continue
+		if not CHAIN_EFFECT.in_limit(shot, enemy):
 			continue
 		var away := Shot.flat(enemy.global_position) - shot.from()
 		if shot.strike(enemy, damage, away.normalized() if away.length() >= Shot.POINT_BLANK else shot.aim(), 0.0):

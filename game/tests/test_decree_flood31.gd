@@ -230,13 +230,15 @@ func test_the_water_recharges_at_a_quarter() -> bool:
 
 ## §8ям.9 (§8ям «Потоп»: «урон звена цепи»): «Разрядник» strikes every enemy in the water by a
 ## link of its chain - its module's number with all its factors: its level's ×module/level_damage_l3 at level 3.
-## Its bolt itself reaches nobody here (module/chain/first_range 0): what they lose is the water's.
+## Its bolt itself reaches nobody here (module/chain/first_range 0): what they lose is the water's; how far from the
+## hero it does is the next test's (module/chain/limit).
 func test_the_arrester_hits_the_water() -> bool:
 	var decree := await _flood_room(31401)
 	if decree == null:
 		check(false, "control: the flood")
 		return true
 	_knob(&"module/chain/first_range", 0.0)
+	_knob(&"module/chain/limit", 1000.0)
 	await seconds(1.5)
 	var wet: Array[Enemy] = []
 	var dry: Array[Enemy] = []
@@ -279,6 +281,48 @@ func test_the_arrester_hits_the_water() -> bool:
 	for enemy in wet:
 		check_near(float(losses[enemy]), link * top, "§8яу.56 level 3: %s takes the link ×%.2f" % [enemy.name, top], 0.01)
 	return true
+
+
+## The water carries the current no farther from the hero than the chain itself goes: 10 m (module/chain/limit).
+func test_the_water_carries_the_current_near_the_hero() -> bool:
+	var decree := await _flood_room(31401)
+	if decree == null:
+		check(false, "control: the flood")
+		return true
+	_knob(&"module/chain/first_range", 0.0)
+	await seconds(1.5)
+	var hero := _player().global_position
+	var two: Array[Enemy] = []
+	for node in _waves().get_enemies():
+		var enemy := node as Enemy
+		if enemy != null and enemy.health != null and two.size() < 2:
+			enemy.process_mode = Node.PROCESS_MODE_DISABLED
+			enemy.health.max_hp = 100000.0
+			enemy.health.hp = 100000.0
+			two.append(enemy)
+	check_eq(two.size(), 2, "control: two enemies")
+	if two.size() < 2:
+		return true
+	two[0].global_position = _wet_at(decree, hero, 7.5, 9.5)
+	two[1].global_position = _wet_at(decree, hero, 10.5, 40.0)
+	check(two[0].global_position.is_finite() and two[1].global_position.is_finite(), "control: water near and far")
+	LoopDrum.lay(_scene.get(&"drum") as DrumController, [&"chain"])
+	var losses := _cast_chain(_scene.get(&"effects") as ModuleEffects, two)
+	check(float(losses[two[0]]) > 0.0, "in the water within 10 m: struck")
+	check_near(float(losses[two[1]]), 0.0, "in the water past 10 m: not")
+	return true
+
+
+## A point of the water from `least` to `most` m of `hero`, in the room; INF - none.
+func _wet_at(decree: FLOOD, hero: Vector3, least: float, most: float) -> Vector3:
+	var bounds := (_scene.get(&"arena") as Arena).layout.bounds().grow(-1.0)
+	for x in range(ceili(bounds.position.x), floori(bounds.end.x)):
+		for z in range(ceili(bounds.position.y), floori(bounds.end.y)):
+			var at := Vector3(x, 0.0, z)
+			var far := Vector2(at.x - hero.x, at.z - hero.z).length()
+			if far >= least and far <= most and decree.in_water(at):
+				return at
+	return Vector3.INF
 
 
 ## «Разрядник» cast by the hero's effects as the drum casts it: what each of `enemies` lost.

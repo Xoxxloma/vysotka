@@ -154,6 +154,9 @@ func test_the_flood_slows_the_enemies_and_carries_the_chain() -> bool:
 	var dry := on_island.pace()
 	var wet := in_water.pace()
 	check(dry > 0.0 and absf(wet / dry - SLOW) <= 0.02, "§8ям.9 an enemy's run in the water x0.8 (one water for all): %.3f against %.3f" % [wet, dry])
+	# The current goes 10 m from the hero, in the water too.
+	place_player(wet_at + Vector3(0.0, 0.0, 2.0))
+	await physics_frames(1)
 	var from := enemy_hits.size()
 	(main.get(&"effects") as ModuleEffects).cast(&"chain")
 	await physics_frames(5)

@@ -77,7 +77,7 @@ func test_chain_grounded_never_jumped_to_nor_hurt() -> bool:
 	_stage()
 	var line: Array[Dummy] = []
 	for i in 4:
-		line.append(_dummy(Vector3(0.0, 0.0, -5.0 - 3.0 * i), &"chain" if i == 1 else &""))
+		line.append(_dummy(Vector3(0.0, 0.0, -4.0 - 2.5 * i), &"chain" if i == 1 else &""))
 	_effects.cast(&"chain")
 	check(_lost(line[0]) > 0.0, "control: the first struck")
 	check_near(_lost(line[1]), 0.0, "§8ц.3 grounded: no harm")

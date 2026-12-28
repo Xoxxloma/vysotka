@@ -1,6 +1,7 @@
 ## «Разрядник» (rules §3а, §8яб.8): a bolt to the nearest enemy within `module/chain/first_range` that jumps on to the
-## nearest one not hit yet within `module/chain/jump_range`, `module/chain/targets` at most, each struck and stunned;
-## the grounded ones (§8ц.3) it never jumps to. Overclocked (§8яу.3): more targets. Its numbers:
+## nearest one not hit yet within `module/chain/jump_range`, `module/chain/targets` at most, each struck and stunned,
+## none farther from the hero than `module/chain/limit`; the grounded ones (§8ц.3) it never jumps to. Overclocked
+## (§8яу.3): more targets. Its numbers:
 ## ModuleDb.PRESET_TUNING (a copy's casts read them too). Nobody in reach: a white ring round the hero.
 ## Its own passives turn it by the words (§8яяг) MORE - this many targets more; FORCE - the shot's damage up by this
 ## share for each jump it has nobody for, FORCE_MOST at most; BACK - RETURN_SEC after it the bolt comes back to the first
@@ -66,6 +67,12 @@ func cast(shot: Shot) -> void:
 	_returns.append(back)
 
 
+## True for `enemy` near enough to the hero for the shot's current: its jumps, its way back, the flood's water.
+static func in_limit(shot: Shot, enemy: Actor) -> bool:
+	var most := shot.tune(&"module/chain/limit", ModuleDb.PRESET_TUNING[&"module/chain/limit"])
+	return (Shot.flat(enemy.global_position) - shot.from()).length() <= most
+
+
 func advance(delta: float) -> void:
 	for index in range(_returns.size() - 1, -1, -1):
 		var back := _returns[index]
@@ -89,7 +96,8 @@ func _way(shot: Shot, most: int) -> Array[Actor]:
 	var from := shot.from()
 	var reach := _tune(shot, &"module/chain/first_range")
 	# Rules §8ц.3: grounded ones - the discharge never jumps to them.
-	var candidates := shot.targets().filter(func(enemy: Actor) -> bool: return not HouseGuard.against(enemy, shot.id))
+	var candidates := shot.targets().filter(func(enemy: Actor) -> bool:
+		return in_limit(shot, enemy) and not HouseGuard.against(enemy, shot.id))
 	while out.size() < most:
 		var next: Actor = null
 		var best := INF
@@ -116,8 +124,8 @@ func _strike(shot: Shot, enemy: Actor, from: Vector3, to: Vector3, share: float,
 	shot.stun(enemy, _tune(shot, &"module/chain/stun"))
 
 
-## The bolt back from where it ended to the first of those it struck that still stands; to the last one itself - out of
-## the hero's hand anew.
+## The bolt back from where it ended to the first of those it struck that still stands in its limit; to the last one
+## itself - out of the hero's hand anew.
 func _come_back(back: Return) -> void:
 	var shot := back.shot
 	if not shot.is_live():
@@ -125,7 +133,7 @@ func _come_back(back: Return) -> void:
 	var alive := shot.targets()
 	for body in back.struck:
 		var first := instance_from_id(body) as Actor
-		if first == null or not alive.has(first):
+		if first == null or not alive.has(first) or not in_limit(shot, first):
 			continue
 		var to := Shot.flat(first.global_position)
 		var from := back.from if body != back.struck.back() else shot.from()

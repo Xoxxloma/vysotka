@@ -175,6 +175,7 @@ func test_long_range_lengthens_the_modules() -> bool:
 	check_near(_lost(past), wave, "§8яс.11 «Дальнобой»: 5.4 m within 5 × 1.15, the wave's whole blow")
 	check_near(_lost(further), 0.0, "6 m still past 5.75")
 	check_near(ShooterEffects.reach_of(&"module/chain/jump_range"), 1.15, "the chain's jump too")
+	check_near(ShooterEffects.reach_of(&"module/chain/limit"), 1.15, "and how far from him its current goes")
 	check_near(ShooterEffects.reach_of(&"mod/cursed_radius"), 1.0, "not the cursed one's")
 	check_near(ShooterEffects.reach_of(&"module/stun/cone_deg"), 1.0, "no angle")
 	return true

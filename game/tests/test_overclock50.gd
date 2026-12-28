@@ -163,7 +163,7 @@ func test_an_overclocked_chain() -> bool:
 	_stage()
 	var enemies: Array[Enemy] = []
 	for i in 7:
-		enemies.append(_creep(Vector3(0.0, 0.0, -7.5 - 5.5 * i)))
+		enemies.append(_creep(Vector3(0.0, 0.0, -2.5 - 1.1 * i)))
 	await physics_frames(2)
 	_cast(&"chain", false)
 	check_eq(enemies.filter(func(enemy: Enemy) -> bool: return enemy.health.hp < enemy.health.max_hp).size(), 5, "control: plain, five")

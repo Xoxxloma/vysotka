@@ -222,6 +222,8 @@ const PRESET_TUNING: Dictionary[StringName, float] = {
 	&"module/chain/damage": 25.0,
 	&"module/chain/first_range": 8.0,
 	&"module/chain/jump_range": 6.0,
+	## No link of it, nor the flood's water, takes one farther from the hero than this.
+	&"module/chain/limit": 10.0,
 	&"module/chain/stun": 1.0,
 	&"module/arson/length": 6.0,
 	&"module/arson/width": 3.0,
@@ -239,6 +241,7 @@ const PRESET_TUNING: Dictionary[StringName, float] = {
 ## The presets' metres «Дальнобой» and an overclock lengthen: reaches, ranges, radii, widths, no angle (Knob.REACH).
 const PRESET_KNOB_TRAITS: Dictionary[StringName, StringName] = {
 	&"module/wave/radius": Knob.REACH, &"module/chain/first_range": Knob.REACH, &"module/chain/jump_range": Knob.REACH,
+	&"module/chain/limit": Knob.REACH,
 	&"module/lunge/lane": Knob.REACH, &"module/lunge/width": Knob.REACH, &"module/lunge/splash_radius": Knob.REACH,
 	&"module/stun/range": Knob.REACH, &"module/arson/length": Knob.REACH, &"module/arson/width": Knob.REACH,
 }

@@ -33,11 +33,44 @@ func _row(count: int, first: float, apart: float) -> Array[Dummy]:
 
 func test_eight_by_each_other_are_all_struck() -> bool:
 	await _stage([&"chain_more"])
-	var row := await _row(9, 3.0, 2.0)
+	var row := await _row(9, 3.0, 0.8)
 	_rig.fire(&"chain")
 	for index in 8:
 		check_near(Rig.lost(row[index]), BOLT, "target %d of 5 + 3 struck" % (index + 1))
 	check_near(Rig.lost(row[8]), 0.0, "the ninth not")
+	return true
+
+
+## §3а: the first jump 8 m, the next ones 6 m, nobody past 10 m from the hero - with more targets than there are bodies.
+func test_the_current_stays_by_the_hero() -> bool:
+	await _stage([&"chain_more"])
+	var alone := _rig.dummy(Vector3(0.0, 0.0, -9.0))
+	await physics_frames(2)
+	_rig.fire(&"chain")
+	check_near(Rig.lost(alone), 0.0, "the first jump: nobody at 9 m")
+	alone.position.z = -6.6
+	var inside := _rig.dummy(Vector3(0.0, 0.0, -9.6))
+	var past := _rig.dummy(Vector3(0.0, 0.0, -10.6))
+	var aside := _rig.dummy(Vector3(6.8, 0.0, -5.0))
+	await physics_frames(2)
+	_rig.fire(&"chain")
+	check_near(Rig.lost(alone), BOLT, "the first at 6.6 m struck")
+	check_near(Rig.lost(inside), BOLT, "the next at 9.6 m struck")
+	check_near(Rig.lost(past), 0.0, "one at 10.6 m, a metre from the last struck, is past the current")
+	check(not past.is_stunned(), "and not stunned")
+	check_near(Rig.lost(aside), 0.0, "a jump past 6 m is too long, 8.4 m from the hero as he is")
+	return true
+
+
+## The way back keeps to the same limit: the first carried off past it meanwhile, the next one takes the blow.
+func test_the_way_back_stays_by_the_hero() -> bool:
+	await _stage([&"chain_back"])
+	var row := await _row(2, 6.0, 2.0)
+	_rig.fire(&"chain")
+	row[0].position.z = -11.0
+	await _rig.wait(0.4)
+	check_near(Rig.lost(row[0]), BOLT, "the first, 11 m off by now, once")
+	check_near(Rig.lost(row[1]), BOLT * 2.0, "the next that stands near takes the blow back")
 	return true
 
 
@@ -95,7 +128,7 @@ func test_the_hold_is_twice_as_long_and_not_again_at_once() -> bool:
 
 func test_the_last_of_the_chain_bursts() -> bool:
 	await _stage([&"chain_burst"])
-	var row := await _row(5, 2.0, 5.0)
+	var row := await _row(5, 2.0, 1.9)
 	var beside := _rig.dummy(row[4].position + Vector3(2.0, 0.0, 0.0))
 	var far := _rig.dummy(row[4].position + Vector3(3.2, 0.0, 0.0))
 	await physics_frames(2)
