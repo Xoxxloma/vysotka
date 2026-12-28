@@ -24,7 +24,7 @@ func _taken(ids: Array[StringName]) -> RunState:
 	var run := RunState.new()
 	run.level = 2
 	for id in ids:
-		run.upgrades[id] = int(run.upgrades.get(id, 0)) + 1
+		run.upgrades[id] = run.card_level(id) + 1
 		Styles.take(run, id)
 	return run
 

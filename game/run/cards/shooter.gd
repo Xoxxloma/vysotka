@@ -71,11 +71,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"recoil/speed_l3": 12.0,
 	## «Периметр»: the nearest enemy past 4 / 4 / 3.5 m (a stunned one counts none).
 	&"cover/distance_l3": 3.5,
-	## §8яу.15: ×0.9.
-	&"belt/reload": 0.9,
-	## Under the wheel the roulette on F stands: the wheel's wait × this - it clicks twice as
-	## often (`drum/wheel_min`, `drum/wheel_max`).
-	&"belt/wheel_wait": 0.5,
+	## «Пулемётная лента» (§8яяг): the drum's recharge × this.
+	&"belt/reload": 0.8,
 }
 const KNOB_TRAITS: Dictionary[StringName, StringName] = {
 	&"upgrade/tsiatim": Knob.CARD_DOWN, &"upgrade/recuperator": Knob.CARD_ADD,
@@ -122,8 +119,7 @@ func _numbers(id: StringName, at: Dictionary) -> Dictionary:
 		&"zeroing":
 			return {"more": Strings.percent(Upgrades.powered(&"upgrade/zeroing", at))}
 		&"belt":
-			# The wheel's clicks come oftener (the wheel holds F's chamber).
-			return {"cut": Strings.percent(1.0 - Upgrades.tuned(&"belt/reload")), "times": snappedf(1.0 / maxf(Upgrades.tuned(&"belt/wheel_wait"), 0.01), 0.1)}
+			return {"cut": Strings.percent(1.0 - Upgrades.tuned(&"belt/reload"))}
 	return {}
 
 
@@ -150,6 +146,3 @@ func apply(taken: Dictionary, add: Callable) -> void:
 		add.call(&"clip/spare", Tuning.Op.SET, float(roundi(Upgrades.leveled(&"clip/charges", taken, &"clip"))))
 	if holds(taken, &"belt"):
 		add.call(&"drum/cooldown", Tuning.Op.MUL, maxf(Upgrades.tuned(&"belt/reload"), 0.0))
-		# Under the wheel its clicks come belt/wheel_wait as long apart (none without it).
-		for key: StringName in [&"drum/wheel_min", &"drum/wheel_max"]:
-			add.call(key, Tuning.Op.MUL, maxf(Upgrades.tuned(&"belt/wheel_wait"), 0.01))

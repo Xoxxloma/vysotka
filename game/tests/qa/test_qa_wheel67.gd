@@ -1,7 +1,6 @@
 ## Acceptance under the wheel, rules §8яу.48-53 «Пробник вертушки», §8яу.66, §8яь.8, the catalog's
 ## «Пулемётная лента», «Заслон», in a real room of res://main.tscn with the real keys (F - drum_fire):
-##   - «Пулемётная лента»: the wheel clicks twice as often - every 6-9 s in place of 12-18; F's recharge −10 %
-##     (the loop's 6 s -> 5.4 s);
+##   - «Пулемётная лента»: F's recharge −20 % (the loop's 6 s -> 4.8 s);
 ##   - «Заслон» (ур. 1): every third shot of the drum arms it; armed, it takes a blow
 ##     whole (the health stays), one blow at level 1 - the next one lands.
 ## F and the clicks themselves: test_qa_wheel66.
@@ -11,23 +10,12 @@ const LOOP := {
 	&"creep/damage": 0.0, &"creep/hp": 100000.0, &"env/count_max": 0.0, &"player/max_hp": 100000.0,
 	&"shooter/rivet_damage": 0.0, &"brute/damage": 0.0, &"wave/spawn_telegraph": 0.0,
 }
-## §8яу.49 and the catalog's «Лента» under the wheel: 12-18 s, «вдвое чаще» - 6-9 s.
-const BELT_LOW := 6.0
-const BELT_HIGH := 9.0
-## §8в: the loop's shot 6 s; «Лента» −10 %.
-const BELT_COOLDOWN := 5.4
+## §8в: the loop's shot 6 s; «Лента» −20 %.
+const BELT_COOLDOWN := 4.8
 const FIRING := &"chain"
-
-var _clicks: Array[Array] = []
-
-
-func _on_click(click: Dictionary) -> void:
-	if not click.get("settled", false):
-		_clicks.append([clock.now, click])
 
 
 func _setup(run_seed: int, passive: StringName, more: Dictionary = {}) -> void:
-	_clicks.clear()
 	await start_main(run_seed, LOOP.merged(more, true))
 	no_hit_stop()
 	await physics_frames(10)
@@ -40,25 +28,14 @@ func _setup(run_seed: int, passive: StringName, more: Dictionary = {}) -> void:
 	check_eq(director.state, RunDirector.State.FIGHT, "control: the fight goes on (the keepers)")
 	drum.install(1, FIRING)
 	drum.install(2, passive)
-	drum.wheel_clicked.connect(_on_click)
 	aim(Vector3.RIGHT)
 	await physics_frames(3)
 
 
 func _done() -> void:
-	if drum != null and is_instance_valid(drum) and drum.wheel_clicked.is_connected(_on_click):
-		drum.wheel_clicked.disconnect(_on_click)
 	release_all()
 	await finish()
 	Upgrades.clear()
-
-
-func _until_click(most: float) -> bool:
-	var count := _clicks.size()
-	var until := clock.now + most
-	while _clicks.size() == count and clock.now < until:
-		await physics_frames(1)
-	return _clicks.size() > count
 
 
 func _until_ready(most: float = 8.0) -> void:
@@ -67,29 +44,16 @@ func _until_ready(most: float = 8.0) -> void:
 		await physics_frames(1)
 
 
-func test_the_belt_clicks_twice_as_often() -> bool:
+func test_the_belt_quickens_the_recharge() -> bool:
 	await _setup(67321, &"kinetic")
-	check(drum.wheel_holds(), "control: the wheel holds")
 	director.run.upgrades[&"belt"] = 1
 	Upgrades.apply(director.run.upgrades)
-	await physics_frames(2)
-	# The wait drawn before the card runs out first (up to 18 s); the waits after it are the belt's.
-	check(await _until_click(19.0), "control: a click within 18 s")
-	for n in 3:
-		if _clicks.is_empty():
-			break
-		var last: float = _clicks[-1][0]
-		check(await _until_click(BELT_HIGH + 1.0), "«Лента»: click %d came" % (n + 2))
-		if _clicks.size() < n + 2:
-			break
-		var wait: float = float(_clicks[-1][0]) - last
-		check(wait >= BELT_LOW - 0.05 and wait <= BELT_HIGH + 0.05, "catalog «Лента» under the wheel: «вдвое чаще» - the wait %d in 6-9 s: %.2f" % [n + 1, wait])
 	await _until_ready()
 	var shots := fired.size()
 	await tap(&"drum_fire")
 	await game_seconds(0.1)
 	check_eq(fired.size(), shots + 1, "§8яу.50 F fires under the wheel")
-	check_near(float(drum.cooldown_left()), BELT_COOLDOWN * Tuning.f(&"drum/cooldown_scale", DrumController.TUNING[&"drum/cooldown_scale"]) - 0.1, "catalog «Лента»: F's recharge −10 %% (6 -> 5.4 s, x the loop's scale)", 0.1)
+	check_near(float(drum.cooldown_left()), BELT_COOLDOWN * Tuning.f(&"drum/cooldown_scale", DrumController.TUNING[&"drum/cooldown_scale"]) - 0.1, "catalog «Лента»: F's recharge −20 %% (6 -> 4.8 s, x the loop's scale)", 0.1)
 	await _done()
 	return true
 

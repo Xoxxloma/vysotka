@@ -2150,7 +2150,7 @@ UPGRADE_COVER_LINE,"Пока в {radius} м нет врагов, входящи�
 UPGRADE_ZEROING_TITLE,Пристрелка,
 UPGRADE_ZEROING_LINE,"Каждый выстрел прибавляет {more}% к шансу крита выстрела. Крит — двойной урон, и счёт сначала.",
 UPGRADE_BELT_TITLE,Пулемётная лента,
-UPGRADE_BELT_LINE,Перезарядка барабана −{cut}%. Вертушка щёлкает {times:=2 вдвое|в # раза} чаще.,
+UPGRADE_BELT_LINE,Перезарядка барабана −{cut}%.,
 UPGRADE_SERUM_TITLE,Сыворотка Неверова,
 UPGRADE_SERUM_LINE,Максимум здоровья +{hp}. Столько же лечит сразу.,
 UPGRADE_SERVO_TITLE,Сервошарнир,

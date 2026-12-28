@@ -65,11 +65,11 @@ func test_every_knob_of_the_rules_starts_at_its_number() -> bool:
 		# A test's own pin (its pinned()) lays its own base: the default is the game's still.
 		if not _pinned_was.has(key) and not _base_saved.has(key):
 			check_near(Tuning.base(key, 0.0), wanted, "Numbers: the value of `%s` at the start" % key, 0.0001)
-	# §8яу.11, 15: the Three-Faced's 2700 and the «Лента»'s ×0.9, by the tables their knobs come from.
+	# §8яу.11, 15: the Three-Faced's 2700 and the «Лента»'s ×0.8 (§8яяг.12), by the tables their knobs come from.
 	var boss: Dictionary = (load("res://enemies/boss.gd") as GDScript).get_script_constant_map().get("TUNING", {})
 	check_near(float(boss.get(&"boss/hp", -1.0)), 2700.0, "§8яу.11 boss/hp 2700", 0.0001)
 	var shooter: Dictionary = (load("res://run/cards/shooter.gd") as GDScript).get_script_constant_map().get("TUNING", {})
-	check_near(float(shooter.get(&"belt/reload", -1.0)), 0.9, "§8яу.15 belt/reload 0.9", 0.0001)
+	check_near(float(shooter.get(&"belt/reload", -1.0)), 0.8, "§8яяг.12 belt/reload 0.8", 0.0001)
 	for key in GONE_50:
 		check(not Tuning.has_key(key), "§8яу.1, 7, 14-16: `%s` is gone" % key)
 	# Section 1.2 states the dash as 3.5 m in 0.2 s (8g.13): the knobs must agree.

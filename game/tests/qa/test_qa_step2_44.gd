@@ -17,14 +17,14 @@ const CREEP_RADIUS := 0.4
 ## The catalog at the power 1 (8b.16, §8яс): «Карепин» +15 %, «Циатим» x0.867.
 const KAREPIN := 0.15
 const TSIATIM_AT_1 := 0.867
-## In the game (the power 1.5): «Циатим» x0.8005, «Лента» x0.9 (§8яу.15: belt/reload; not by the power),
+## In the game (the power 1.5): «Циатим» x0.8005, «Лента» x0.8 (§8яяг.12: belt/reload; not by the power),
 ## «Барабанная дробь» -5 % a shot up to 3, «Рекуператор» +0.45 s a hit; «Взвод» 3 -1.2 s; the drum's base 6 s, the
 ## loop's x0.75.
 const TSIATIM := 1.0 - (1.0 - TSIATIM_AT_1) * 1.5
 ## «Циатим-46» ур. 2 - −28 % in the game (at power 1 ×(1 − 0.28 / 1.5)).
 const TSIATIM_2 := 1.0 - 0.28
 const TSIATIM_2_AT_1 := 1.0 - 0.28 / 1.5
-const BELT := 0.9
+const BELT := 0.8
 const BOLT := 0.95
 const VZVOD := 1.2
 const BASE := 6.0
@@ -228,8 +228,8 @@ func test_a_crossing_at_2_and_2_once_in_the_choice() -> bool:
 # --- 15: the maximal builds ------------------------------------------------------------------------------
 
 ## The shooter bought out and full (§8яс.15): «Взвод» 3, «Сервопривод» 3, two «Циатим», «Лента», «Барабанная дробь»,
-## «Рекуператор» at the power 1.5 in the loop - the recharge (6 - 1.2) x 0.75 x 0.8² x 0.9 x 0.95³ = 1.78 s by the
-## shots (§8яу.15: «Лента» x0.9), a hit's charge 0.4 + 0.45; his shot by the model's hits (0.7 x his tempo) no
+## «Рекуператор» at the power 1.5 in the loop - the recharge (6 - 1.2) x 0.75 x 0.72 x 0.8 x 0.95³ = 1.78 s by the
+## shots (§8яяг.12: «Лента» x0.8), a hit's charge 0.4 + 0.45; his shot by the model's hits (0.7 x his tempo) no
 ## oftener than once in 0.9 s.
 func test_the_shooter_s_shot_no_oftener_than_0_9_s() -> bool:
 	_fresh({&"cock": 3, &"servo": 3})
@@ -248,7 +248,7 @@ func test_the_shooter_s_shot_no_oftener_than_0_9_s() -> bool:
 		check(await _loop_shot(), "control: shot %d fired" % (shot + 1))
 		least = minf(least, drum.cooldown_total())
 	var want := (BASE - VZVOD) * LOOP * TSIATIM_2 * BELT * pow(BOLT, 3)
-	check_near(least, want, "§8яс.15, §8яу.15 the shooter's recharge by the shots: (6 - 1.2) x 0.75 x 0.72 x 0.9 x 0.95³ = %.2f s (task 67 «Циатим» ур. 2)" % want, 0.02)
+	check_near(least, want, "§8яс.15, §8яу.15 the shooter's recharge by the shots: (6 - 1.2) x 0.75 x 0.72 x 0.8 x 0.95³ = %.2f s (task 67 «Циатим» ур. 2)" % want, 0.02)
 	# A hit's charge: punches at the bag at his side in the recharge after the last shot (the strike's own pause
 	# first) - the first that lands, what it took off the recharge.
 	# (The strikes stepped him on: the bag set beside him again.)
@@ -259,7 +259,9 @@ func test_the_shooter_s_shot_no_oftener_than_0_9_s() -> bool:
 	aim(target.global_position - player.global_position)
 	var charge := -1.0
 	var until := clock.now + 1.0
-	while charge < 0.0 and clock.now < until and not drum.is_ready():
+	while charge < 0.0 and clock.now < until:
+		# A whole recharge before every punch: more left of it than a hit takes.
+		drum.start_cooldown(BASE)
 		var left := drum.cooldown_left()
 		var at := clock.now
 		var from := enemy_hits.size()

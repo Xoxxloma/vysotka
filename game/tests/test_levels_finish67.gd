@@ -226,15 +226,13 @@ func test_buckshot_is_the_strong_strike_s_blow() -> bool:
 	return true
 
 
-## The wheel's cards: «Пулемётная лента» - the wheel's clicks twice as often, its line says so;
-## «Больше хрома» with it - an overclocked chamber stands twice as long; «Заслон» - armed by the click.
+## «Пулемётная лента»: the drum's recharge alone, nothing of the wheel (§8яяг.12); «Больше хрома» with it - an overclocked chamber stands twice as long; «Заслон» - armed by the click.
 func test_the_wheel_s_cards_say_the_click() -> bool:
 	_knob(&"upgrade/styles_step", 2.0)
 	var wheel := preload("res://drum/drum_wheel.gd")
 	Upgrades.apply({&"belt": 1, &"double_count": 1})
-	check_near(Tuning.f(&"drum/wheel_min", 0.0), wheel.TUNING[&"drum/wheel_min"] * 0.5, "the lead: the belt - the wheel's wait halved")
-	check_near(Tuning.f(&"drum/wheel_max", 0.0), wheel.TUNING[&"drum/wheel_max"] * 0.5, "its most too")
-	check_eq(Upgrades.line(&"belt"), "Перезарядка барабана −10%. Вертушка щёлкает вдвое чаще.", "the belt's line under the wheel")
+	check_near(Tuning.f(&"drum/wheel_min", 0.0), wheel.TUNING[&"drum/wheel_min"], "the wheel's wait as ever")
+	check_eq(Upgrades.line(&"belt"), "Перезарядка барабана −20%.", "the belt's line")
 	check(Upgrades.line(&"double_count").contains("вертушка стоит на перепрошитой каморе вдвое дольше"), "«Больше хрома» under the wheel: %s" % Upgrades.line(&"double_count"))
 	check(LINES.augment_line(&"screen").begins_with("Каждый третий выстрел барабана ставит заслон"), "«Заслон» by the drum's shots")
 	var drum := Drum.new()
