@@ -6,7 +6,7 @@ extends Node3D
 const TUNING: Dictionary[StringName, float] = {
 	&"psy/fists_per": 0.0,
 	&"psy/reach_per": 0.0,
-	## «Препарат Н-7»: a blow on a dazed one more a unit (Upgrades lays it) - never over
+	## «Препарат Н-7»: a blow on a weakened one more a unit (Upgrades lays it) - never over
 	## psy/held_max, its own cap.
 	&"psy/held_per": 0.0,
 	&"psy/held_max": 0.6,
@@ -132,7 +132,7 @@ static func card_scale() -> float:
 
 
 ## The live numbers: fists' damage added, the tempo's factor, the reach's, the damage
-## taken's, the crit added, the third blow's arc (0 none), a blow on a dazed one's more.
+## taken's, the crit added, the third blow's arc (0 none), a blow on a weakened one's more.
 ## By the psychosis over the floor (the cards' ×psy/rung_scale - «Резонанс»; the shop's and the
 ## crossings' not); «Амплитуда» scales the hero's push by the reach's factor; the damage taken
 ## never past numb/max; each capped by its psy/*_max; «Развёртка» from meta/unfold/from.

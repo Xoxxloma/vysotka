@@ -24,7 +24,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/nobrakes_per": 0.005,
 	&"upgrade/nobrakes_per_l2": 0.01,
 	&"upgrade/nobrakes_per_l3": 0.02 / 1.5,
-	## «Препарат Н-7» (design «Общие механики»): a blow on a stunned or slowed one more a unit (+2 / +3 / +4 %; its
+	## «Препарат Н-7» (design «Общие механики»): a blow on a weakened one more a unit (+2 / +3 / +4 %; its
 	## own cap psy/held_max +60 %).
 	&"upgrade/n7_per": 0.02 / 1.5,
 	&"upgrade/n7_per_l2": 0.03 / 1.5,

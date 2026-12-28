@@ -27,7 +27,12 @@ func cleanup() -> void:
 
 func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 	if hit.tag == ShoveCards.CHAPAEV:
-		_knocked[enemy] = float(_knocked.get(enemy, 0.0)) + hit.amount
+		_knocked[enemy] = _knock(enemy) + hit.amount
+
+
+## What `enemy` took of «Чапаев»'s blows.
+func _knock(enemy: Node3D) -> float:
+	return _knocked.get(enemy, 0.0)
 
 
 ## The hero at the origin aiming at -Z, the wave alone in the rewards' drum, the run holding `taken` (id -> level).
@@ -73,7 +78,7 @@ func test_chapaev_a_flung_enemy_knocks_down_whom_it_hits_once() -> bool:
 	await physics_frames(2)
 	_push(flyer, Vector3.RIGHT)
 	await physics_frames(30)
-	check_near(float(_knocked.get(victim, 0.0)), 20.0, "level 1: 20 to the one it ran into, once", 0.5)
+	check_near(_knock(victim), 20.0, "level 1: 20 to the one it ran into, once", 0.5)
 	check(victim.is_stunned() or victim.knockback_velocity().length() > 0.0, "knocked down and pushed")
 	var calm := _enemy(Vector3(-3.0, 0.0, 0.0))
 	var beside := _enemy(Vector3(-4.2, 0.0, 0.0))
@@ -85,7 +90,7 @@ func test_chapaev_a_flung_enemy_knocks_down_whom_it_hits_once() -> bool:
 	await physics_frames(2)
 	_push(second, Vector3.FORWARD)
 	await physics_frames(30)
-	check(float(_knocked.get(brute, 0.0)) > 0.0, "the brute is hurt")
+	check(_knock(brute) > 0.0, "the brute is hurt")
 	return true
 
 
@@ -122,10 +127,11 @@ func test_utilizer_heals_for_a_kill_by_the_danger_the_hero_sent_to() -> bool:
 ## Level 3 gives the run a scrap too; the director's fight part pays it (test_levels_wired67).
 func test_utilizer_scrap_only_at_level_3() -> bool:
 	_stage({})
-	for row: Array in [[1, 5.0, 0.0], [2, 8.0, 0.0], [3, 10.0, 1.0]]:
-		_take({ShoveCards.UTILIZER: row[0]})
-		check_near(ShoveCards.tuned(&"aug/utilizer/heal"), row[1], "level %d: its heal" % row[0])
-		check_near(ShoveCards.tuned(&"aug/utilizer/scrap"), row[2], "level %d: its scrap" % row[0])
+	for row: Vector3 in [Vector3(1.0, 5.0, 0.0), Vector3(2.0, 8.0, 0.0), Vector3(3.0, 10.0, 1.0)]:  # Level, heal, scrap.
+		var level := int(row.x)
+		_take({ShoveCards.UTILIZER: level})
+		check_near(ShoveCards.tuned(&"aug/utilizer/heal"), row.y, "level %d: its heal" % level)
+		check_near(ShoveCards.tuned(&"aug/utilizer/scrap"), row.z, "level %d: its scrap" % level)
 	return true
 
 

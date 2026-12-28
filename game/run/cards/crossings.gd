@@ -25,6 +25,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/armored_dash": 1.0,
 	&"upgrade/armored_hp": 25.0,
 	&"upgrade/spark": 0.4,
+	## «Добивание»: the crit chance more on a weakened one (+30 %).
+	&"upgrade/execute": 0.3,
 	## «Тремор» (§8яу.20): the crit chance a unit over the floor (+1 % for 4).
 	&"upgrade/tremor": 0.0025,
 	## «Больше хрома»: the overclocked chambers' weight in the belt's draw × this.
@@ -43,6 +45,8 @@ func _numbers(id: StringName, _at: Dictionary) -> Dictionary:
 		&"dash_ram":
 			# The strong strike's push as it is (Strike.push).
 			return {"push": roundi(Strike.push())}
+		&"execute":
+			return {"more": Strings.percent(Upgrades.tuned(&"upgrade/execute"))}
 		&"double_count":
 			# Its deed is the wheel's: an overclocked chamber stands longer.
 			return {"times": snappedf(Upgrades.tuned(&"upgrade/double_count"), 0.1)}
@@ -66,6 +70,7 @@ func apply(taken: Dictionary, add: Callable) -> void:
 		add.call(&"style/spark", Tuning.Op.SET, Upgrades.tuned(&"upgrade/spark"))
 	if holds(taken, &"execute"):
 		add.call(&"crit/stunned", Tuning.Op.SET, 1.0)
+		add.call(&"crit/weakened", Tuning.Op.SET, Upgrades.tuned(&"upgrade/execute"))
 	if holds(taken, &"buckshot"):
 		add.call(&"style/buckshot", Tuning.Op.SET, 1.0)
 	if holds(taken, &"breach"):

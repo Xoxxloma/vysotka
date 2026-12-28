@@ -32,7 +32,7 @@ const ROWS: Array[Dictionary] = [
 ## crit/chance_max): 20 / 30 / 40 % in the game;
 ## «Выпад»: the blows after a dash that crit for sure (1 / 2 / 2; StyleEffects:
 ## style/lunge_blows), style/lunge_every times this (1 / 1 / 0.75: 2 s, 1.5 s at 3);
-## «Уклон» (`dodge`, design «Общие механики»): the first blows on a stunned or slowed enemy, each
+## «Уклон» (`dodge`, design «Общие механики»): the first blows on a weakened enemy, each
 ## stretch of it, crit for sure (1 / 2 / 3; Crit: crit/held_blows, outside crit/chance_max);
 ## «Кинетик» (dash_upgrades.gd): its wave's radius (2.5 / 3 / 3.5 m) and damage (10 / 15 / 20), not grown by the
 ## power; their level 1 is dash_upgrades.gd's;

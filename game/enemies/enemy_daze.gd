@@ -1,5 +1,4 @@
-## An enemy's slows (in the hero's time, scaling walk, windup and blow; WorldTime.set_own) and its count of
-## dazes; bosses, the mini-boss and elites resist the slow. Each slow lives its own seconds, the strongest of those
+## An enemy's slows (in the hero's time, scaling walk, windup and blow; WorldTime.set_own); bosses, the mini-boss and elites resist the slow. Each slow lives its own seconds, the strongest of those
 ## alive holds, none add up. No class_name: preload("res://enemies/enemy_daze.gd").
 extends RefCounted
 
@@ -7,7 +6,6 @@ extends RefCounted
 const SLOW_LEAST := 0.05
 
 var e: Enemy
-var count: int = 0
 ## The slows alive: x - its share of the speed, y - its seconds left. The stronger first and each next one the longer: one
 ## both weaker and shorter than another never comes to hold and is not kept.
 var _slows: Array[Vector2] = []
@@ -21,7 +19,7 @@ func _init(host: Enemy) -> void:
 func slow(seconds: float, scale: float) -> void:
 	if seconds <= 0.0 or e.health == null or e.health.is_dead() or resists():
 		return
-	note()
+	e.note_weakened()
 	var one := Vector2(clampf(scale, SLOW_LEAST, 1.0), seconds)
 	if _slows.any(func(other: Vector2) -> bool: return other.x <= one.x and other.y >= one.y):
 		return
@@ -29,12 +27,6 @@ func slow(seconds: float, scale: float) -> void:
 	_slows.append(one)
 	_slows.sort()
 	WorldTime.set_own(e, own())
-
-
-## A stun or a slow begins: a new stretch when it was neither.
-func note() -> void:
-	if not e.is_stunned() and not slowed():
-		count += 1
 
 
 func slowed() -> bool:

@@ -1,6 +1,6 @@
 ## The hero's crit (§8яс.11): decided per hit of the fists and the strong strike in apply(), before
-## Hurtbox.take_hit; chance capped by crit/chance_max, sure crits for «Выпад», «Добивание» and «Уклон» on a
-## dazed target. The style's say on a blow (`style`: «Пробой»'s HitInfo.as_shot, «Выпад»'s sure crit) comes by a
+## Hurtbox.take_hit; chance capped by crit/chance_max, sure crits for «Выпад», «Добивание» on a stunned
+## one and «Уклон» on a weakened one (Actor.is_weakened). The style's say on a blow (`style`: «Пробой»'s HitInfo.as_shot, «Выпад»'s sure crit) comes by a
 ## hook; it shows the crit's number.
 class_name Crit
 extends RefCounted
@@ -9,10 +9,12 @@ const TUNING: Dictionary[StringName, float] = {
 	&"crit/chance": 0.0,
 	&"crit/chance_max": 0.6,
 	&"crit/mult": 2.0,
+	## «Добивание» (crossings.gd): 1 - every blow on a stunned target a crit; the chance more on any weakened one.
 	&"crit/stunned": 0.0,
-	## «Уклон» (agile.gd lays it by the card's level): sure crits on a dazed target per stretch; 0 - none.
+	&"crit/weakened": 0.0,
+	## «Уклон» (agile.gd lays it by the card's level): sure crits on a weakened target per stretch; 0 - none.
 	&"crit/held_blows": 0.0,
-	## «Препарат Н-7» (PsychEffects lays it live): extra share of a blow on a dazed target.
+	## «Препарат Н-7» (PsychEffects lays it live): extra share of a blow on a weakened target.
 	&"crit/held_bonus": 0.0,
 	&"crit/stop": 0.14,
 }
@@ -25,7 +27,7 @@ const NUMBER_GROUP := &"crit_numbers"
 
 ## Draws from the run's seed (STREAM_CRIT, laid per room by seed_with): one seed, one row of crits.
 static var _rng := RandomNumberGenerator.new()
-## «Уклон» on a dazed enemy: its stretch (Actor.daze_stretch) and the sure blows left in it.
+## «Уклон» on a weakened enemy: its stretch (Actor.weak_stretch) and the sure blows left in it.
 const HELD_STRETCH := &"crit_held_stretch"
 const HELD_LEFT := &"crit_held_left"
 ## The agile's and the crossings' say on a blow of the run now (StyleEffects.crit_marks sets itself; empty none):
@@ -49,7 +51,7 @@ static func apply(hit: HitInfo, hurtbox: Hurtbox) -> void:
 	var target := hurtbox.get_parent() as Actor if hurtbox != null else null
 	if tuned(&"crit/stunned") > 0.5 and target != null and target.is_stunned():
 		sure = true
-	if dazed(target):
+	if target != null and target.is_weakened():
 		hit.amount *= 1.0 + maxf(tuned(&"crit/held_bonus"), 0.0)
 		sure = held_due(target) or sure
 	if not sure and not rolls(chance(target)):
@@ -68,29 +70,25 @@ static func rolls(share: float) -> bool:
 	return _rng.randf() < share
 
 
-## `target` stunned or slowed: the shared mechanics' payers read it.
-static func dazed(target: Actor) -> bool:
-	return target != null and (target.is_stunned() or target.is_slowed())
-
-
-## «Уклон»: a sure crit on dazed `target` - one of its stretch's first `crit/held_blows`
+## «Уклон»: a sure crit on weakened `target` - one of its stretch's first `crit/held_blows`
 ## blows (spends it).
 static func held_due(target: Actor) -> bool:
 	var most := roundi(tuned(&"crit/held_blows"))
 	if most <= 0:
 		return false
-	if int(target.get_meta(HELD_STRETCH, -1)) != target.daze_stretch():
-		target.set_meta(HELD_STRETCH, target.daze_stretch())
+	if int(target.get_meta(HELD_STRETCH, -1)) != target.weak_stretch:
+		target.set_meta(HELD_STRETCH, target.weak_stretch)
 		target.set_meta(HELD_LEFT, most)
 	var left := int(target.get_meta(HELD_LEFT, 0))
 	target.set_meta(HELD_LEFT, maxi(left - 1, 0))
 	return left > 0
 
 
-## The hero's crit chance now - against `target` when there is one: crit/chance of all sources and what is given
-## against him, never over crit/chance_max.
+## The hero's crit chance now - against `target` when there is one: crit/chance of all sources, «Добивание»'s on a
+## weakened one and what is given against him, never over crit/chance_max.
 static func chance(target: Actor = null) -> float:
-	return capped(tuned(&"crit/chance") + on_target(target))
+	var weakened := is_instance_valid(target) and target.is_weakened()
+	return capped(tuned(&"crit/chance") + on_target(target) + (maxf(tuned(&"crit/weakened"), 0.0) if weakened else 0.0))
 
 
 ## `share` as a crit's chance, the fists' or a shot's: never over crit/chance_max.

@@ -509,7 +509,7 @@ func stun(seconds: float) -> void:
 		return
 	if _spawn_left > 0.0:
 		return
-	daze.note()
+	note_weakened()
 	_stun_left = maxf(_stun_left, seconds)
 	Events.sfx.emit(&"enemy_stun", global_position)
 	_interrupt()
@@ -548,10 +548,6 @@ func slow(seconds: float, scale: float) -> void:
 
 func is_slowed() -> bool:
 	return daze.slowed()
-
-
-func daze_stretch() -> int:
-	return daze.count
 
 
 ## Multiplier of the walking speed: more than 1 while raged in a healer's aura

@@ -45,7 +45,14 @@ var copy_share: float = 0.0
 ## A warm-up's build (EnemyWarmup, the bestiary's figure): built, stopped, never fighting - no bar, nothing over it.
 var warmup: bool = false
 ## Something of the hero's eats at it: a wound, a fire (drum/wounds.gd lays it and takes it back).
-var wounded: bool = false
+var wounded: bool = false:
+	set(value):
+		if value:
+			note_weakened()
+		wounded = value
+## The number of its stretch of being weakened (is_weakened): one more each time it is weakened anew (Crit's «Уклон»
+## counts its sure blows by it).
+var weak_stretch: int = 0
 ## Its place in the order the bodies came into the fight: an enemy sets it entering the tree, one past the highest of
 ## the enemies there (1 the first); 0 none (the hero, an ally). What spreads bodies of a kind (a creep's place round
 ## the hero, the frame of its wall check, its clip's phase) reads it, no part of the run's chance: the same fight
@@ -131,10 +138,10 @@ func is_weakened() -> bool:
 	return is_stunned() or is_slowed() or wounded
 
 
-## The number of its stretch of being dazed (stunned or slowed, Enemy.daze): a new one each time it is dazed again
-## (Crit's «Уклон» counts its sure blows per stretch).
-func daze_stretch() -> int:
-	return 0
+## A stun, a slow or a wound is about to be laid on it: a new stretch when it was not weakened.
+func note_weakened() -> void:
+	if not is_weakened():
+		weak_stretch += 1
 
 
 ## Frozen by its healer's popped aura (§8як.18, Enemy.freeze): its look holds its pose.

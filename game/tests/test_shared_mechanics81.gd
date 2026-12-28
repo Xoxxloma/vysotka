@@ -22,6 +22,7 @@ const PLAYER_SCENE := preload("res://player/player.tscn")
 const LINES := preload("res://drum/module_lines.gd")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const PSYCH_EFFECTS := preload("res://run/psych_effects.gd")
+const WOUNDS := preload("res://drum/wounds.gd")
 const TUMBLER := preload("res://player/tumbler.gd")
 const SOURCE := &"test_shared_mechanics81"
 const AHEAD := Vector3(0.0, 0.0, -1.0)
@@ -213,6 +214,38 @@ func test_dodge_sure_crits_a_stretch() -> bool:
 	return true
 
 
+## Rules §8яяд.4: weakened is burning and wounded too, on one no slow takes.
+func test_a_burning_elite_pays_the_cards_of_the_weakened() -> bool:
+	_stage(true)
+	var elite := _creep(Vector3(0.0, 0.0, -1.5), false, true)
+	elite.health.set_max_hp(100000.0)
+	elite.health.reset()
+	await physics_frames(2)
+	elite.slow(2.0, 0.5)
+	check(not elite.is_slowed(), "control: no slow takes an elite")
+	Upgrades.apply({&"dodge": 1, &"execute": 1, &"n7": 1})
+	_rig.drum.add_psychosis(10.0)
+	await physics_frames(3)
+	var plain := _fist(elite)
+	check(not plain[1], "not weakened: no crit")
+	check_near(Crit.chance(elite), 0.0, "nor a chance of one")
+	var shot := Shot.new(&"arson", _player, _rig.effects)
+	WOUNDS.lay(elite, &"arson", shot, 1.0, 1.0, WOUNDS.LOOK.Kind.FIRE)
+	check_near(Crit.chance(elite), 0.3, "«Добивание»: +30 % on a burning one")
+	_knob(&"crit/chance_max", 0.0)
+	check(_fist(elite)[1], "«Уклон»: the first blow a crit")
+	var second := _fist(elite)
+	check(not second[1], "level 1: the second not")
+	check(float(second[0]) > float(plain[0]) * 1.05, "«Препарат Н-7»: harder on a burning one: %s and %s" % [plain[0], second[0]])
+	elite.stun(1.0)
+	check(_fist(elite)[1], "«Добивание»: on a stunned one every blow is a crit")
+	await seconds(1.3)
+	check(not elite.is_weakened(), "control: burnt out")
+	WOUNDS.lay(elite, &"arson", shot, 1.0, 1.0, WOUNDS.LOOK.Kind.FIRE)
+	check(_fist(elite)[1], "«Уклон»: burning anew is a new stretch")
+	return true
+
+
 # --- «Неваляшка» -------------------------------------------------------------------
 
 func test_tumbler_slows_those_near_while_he_stands() -> bool:
@@ -326,9 +359,9 @@ func test_n7_a_blow_on_a_dazed_one_and_the_break_s_caps() -> bool:
 func test_the_cards_lines_by_level() -> bool:
 	_knob(CardMarks.POWER, 1.5)
 	var rows := {
-		&"dodge": ["Первый удар по оглушённому или замедленному врагу — крит.",
-			"Первые 2 удара по оглушённому или замедленному врагу — крит.",
-			"Первые 3 удара по оглушённому или замедленному врагу — крит."],
+		&"dodge": ["Первый удар по ослабленному врагу — крит. Ослаблен тот, кто оглушён, замедлен, горит или ранен.",
+			"Первые 2 удара по ослабленному врагу — крит. Ослаблен тот, кто оглушён, замедлен, горит или ранен.",
+			"Первые 3 удара по ослабленному врагу — крит. Ослаблен тот, кто оглушён, замедлен, горит или ранен."],
 		&"tumbler": ["Герой простоял 0,5 с: его не сдвинуть, входящий урон −20%, враги в 3 м замедлены на 30%.",
 			"Герой простоял 0,5 с: его не сдвинуть, входящий урон −23%, враги в 3 м замедлены на 35%.",
 			"Герой простоял 0,3 с: его не сдвинуть, входящий урон −25%, враги в 3,5 м замедлены на 40%."],
@@ -341,9 +374,9 @@ func test_the_cards_lines_by_level() -> bool:
 		&"sweep": ["Чем выше психоз, тем дальше и шире бьёт кулак и дальше отбрасывает: +1% за единицу над кобальтом.",
 			"Чем выше психоз, тем дальше и шире бьёт кулак и дальше отбрасывает: +3% за каждые 2 над кобальтом.",
 			"Чем выше психоз, тем дальше и шире бьёт кулак и дальше отбрасывает: +2% за единицу над кобальтом."],
-		&"n7": ["Чем выше психоз, тем сильнее удар по оглушённому и замедленному: +2% за единицу над кобальтом, до +60%.",
-			"Чем выше психоз, тем сильнее удар по оглушённому и замедленному: +3% за единицу над кобальтом, до +60%.",
-			"Чем выше психоз, тем сильнее удар по оглушённому и замедленному: +4% за единицу над кобальтом, до +60%."],
+		&"n7": ["Чем выше психоз, тем сильнее удар по ослабленному: +2% за единицу над кобальтом, до +60%. Ослаблен тот, кто оглушён, замедлен, горит или ранен.",
+			"Чем выше психоз, тем сильнее удар по ослабленному: +3% за единицу над кобальтом, до +60%. Ослаблен тот, кто оглушён, замедлен, горит или ранен.",
+			"Чем выше психоз, тем сильнее удар по ослабленному: +4% за единицу над кобальтом, до +60%. Ослаблен тот, кто оглушён, замедлен, горит или ранен."],
 		&"five_year": ["Удар врага о стену или о другого врага снимает время с перезарядки барабана. −0,5 с за удар, до 1,5 с за действие.",
 			"Удар врага о стену или о другого врага снимает время с перезарядки барабана. −0,75 с за удар, до 1,5 с за действие.",
 			"Удар врага о стену или о другого врага снимает время с перезарядки барабана. −1 с за удар, до 1,5 с за действие."],

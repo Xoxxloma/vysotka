@@ -115,8 +115,11 @@ func test_each_card_is_the_catalog_s_name_and_line() -> bool:
 	# Step 2: the whole table, the step's pool - each card by its name and its line at the power 1 (the catalog's
 	# column «Эффект (сила 1)»; the cards' lines by their knobs x the power).
 	knob(&"upgrade/styles_step", 2.0)
+	# The cards off the draw keep their rows in the table (rules §8яяд.2).
+	var off := StyleCards.all_ids().filter(func(id: StringName) -> bool: return StyleCards.row(id).get("shelved", false) and StyleCards.pair(id).is_empty())
+	check(off.all(func(id: StringName) -> bool: return whole.has(StyleCards.title(id))), "§8яяд.2 the catalog keeps the ones off the draw: %s" % [off])
 	var pool: Array = Upgrades.pool()
-	check_eq(pool.size(), whole.size(), "§8яс.11 at step 2 the pool is the catalog's whole table (%d)" % whole.size())
+	check_eq(pool.size(), whole.size() - off.size(), "§8яс.11 at step 2 the pool is the catalog's whole table (%d) but the ones off the draw" % whole.size())
 	for id: StringName in pool:
 		var card: Dictionary = Upgrades.card(null, id)
 		var title := String(card.get("title", ""))
