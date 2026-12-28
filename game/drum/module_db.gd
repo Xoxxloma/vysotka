@@ -178,7 +178,8 @@ const PRESET_ROWS: Array[Dictionary] = [
 		"strong": false, "handmade": false, "effect": "res://drum/effects/harpoon.gd", "reach_look": true,
 		"style": &"heavy", "sound": &"harpoon_shot", "directed": true, "augment": 11, "starts_open": true,
 		"levels": [&"module/harpoon/splash", &"module/harpoon/hooks"],
-		"numbers": {"damage": [&"module/harpoon/damage", ModuleDef.DAMAGE], "splash": [&"module/harpoon/splash", ModuleDef.DAMAGE]},
+		"numbers": {"damage": [&"module/harpoon/damage", ModuleDef.DAMAGE], "splash": [&"module/harpoon/splash", ModuleDef.DAMAGE],
+			"slam": [&"module/harpoon/slam", ModuleDef.DAMAGE]},
 		"extras": {3: {}},
 	},
 	# Rules §8яу.19: the fourth style's chamber, bought from the engineer (a screen's discharge, Shot.discharge).

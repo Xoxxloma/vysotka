@@ -134,6 +134,6 @@ func test_the_pull_sound_only_when_the_cable_pulls() -> bool:
 	await physics_frames(2)
 	_effects.cast(&"harpoon")
 	await seconds(0.4)
-	check_near(fused.health.max_hp - fused.health.hp, 30.0, "control: the hook bit the fused")
+	check_near(fused.health.max_hp - fused.health.hp, 45.0, "control: the hook bit the fused and he slammed into it")
 	check_eq(files.play_count(&"harpoon_pull"), pulls + 1, "§8яу.32 the hook draws him to the fused: the pull's sound, once")
 	return true

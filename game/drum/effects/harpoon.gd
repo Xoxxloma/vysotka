@@ -2,8 +2,8 @@
 ## line are bitten and pulled to the hero (a brute and its kin at HEAVY_PULL; a pit on the way and it falls), stunned
 ## there and splash those round them. One no pull moves (Traits.NO_PULL) takes the damage and
 ## `module/harpoon/held_stun` s, and the hook draws the hero to it instead: a flight that counts as a dash, short of a
-## wall or a pit, to its body. Overclocked (§8яу.3): its metres ×overclock/area, its stun ×overclock/duration. Its
-## look: harpoon_look.gd; its aim: the strip to the wall.
+## wall or a pit, to its body - there he slams into it for `module/harpoon/slam`. Overclocked (§8яу.3): its metres
+## ×overclock/area, its stun ×overclock/duration. Its look: harpoon_look.gd; its aim: the strip to the wall.
 extends ModuleEffect
 
 const HARPOON_LOOK := preload("res://drum/harpoon_look.gd")
@@ -17,9 +17,10 @@ const TUNING: Dictionary[StringName, float] = {
 	&"module/harpoon/stop": 1.5,
 	&"module/harpoon/stun": 1.5,
 	&"module/harpoon/splash": 40.0,
-	&"module/harpoon/splash_radius": 2.0,
+	&"module/harpoon/splash_radius": 2.6,
 	&"module/harpoon/splash_push": 10.0,
 	&"module/harpoon/held_stun": 0.5,
+	&"module/harpoon/slam": 15.0,
 	## How many of the first on the line are hooked (raised by the module's level, ModuleLevels).
 	&"module/harpoon/hooks": 1.0,
 }
@@ -148,7 +149,7 @@ class Pull:
 		_left -= delta
 		if not _alive() or _left <= 0.0 or (_drawing and not shot.hero.is_launching()):
 			if _drawing and _alive() and _gap_to_it() <= CAME_NEAR:
-				shot.say(MET, Shot.flat(enemy.global_position), enemy)
+				_meet()
 			_end()
 			return
 		if _drawing:
@@ -207,7 +208,7 @@ class Pull:
 		var aim := (Shot.flat(enemy.global_position) - shot.from()).normalized()
 		var metres := WAY.reach(shot, shot.from(), aim, maxf(_gap_to_it(), 0.0))
 		if _gap_to_it() < WAY.least():
-			shot.say(MET, Shot.flat(enemy.global_position), enemy)
+			_meet()
 		if metres < WAY.least() or shot.hero.is_launching():
 			return
 		var sec := metres / maxf(Tuning.f(&"module/harpoon/pull_speed", TUNING[&"module/harpoon/pull_speed"]), 0.1)
@@ -216,6 +217,12 @@ class Pull:
 		_drawing = true
 		_left = sec + PULL_SLACK
 		Events.sfx.emit(PULL_SOUND, Vector3.INF)
+
+	## The hero and the one no pull moves are together: he slams into it.
+	func _meet() -> void:
+		_struck(enemy, Tuning.f(&"module/harpoon/slam", TUNING[&"module/harpoon/slam"]), 0.0)
+		if _alive():
+			shot.say(MET, Shot.flat(enemy.global_position), enemy)
 
 	func _speed() -> float:
 		var speed := Tuning.f(&"module/harpoon/pull_speed", TUNING[&"module/harpoon/pull_speed"])

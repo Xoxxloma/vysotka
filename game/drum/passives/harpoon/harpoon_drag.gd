@@ -8,10 +8,14 @@ const HARPOON := preload("res://drum/effects/harpoon.gd")
 const HOOK_LOOK := preload("res://drum/harpoon_look.gd")
 const REACH_FX := preload("res://drum/reach_fx.gd")
 const TUNING: Dictionary[StringName, float] = {
-	&"harpoon_drag/damage": 30.0,
+	&"harpoon_drag/damage": 24.0,
+	&"harpoon_drag/damage_l2": 32.0,
+	&"harpoon_drag/damage_l3": 40.0,
 	&"harpoon_drag/reach": 0.8,
 	&"harpoon_drag/push": 12.0,
 	&"harpoon_drag/slam": 18.0,
+	&"harpoon_drag/slam_l2": 24.0,
+	&"harpoon_drag/slam_l3": 30.0,
 }
 ## A drag that never ends (a body stuck on its way) is dropped after this, s.
 const LONGEST := 2.5

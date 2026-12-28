@@ -9,6 +9,7 @@ const RAIL := 40.0
 const RAIL_REFLASHED := 60.0
 const HOOK := 30.0
 const HOOK_REFLASHED := 45.0
+const HOOK_SLAM := 15.0
 const HOOK_STOP := 1.5
 const HOOK_STUN := 1.5
 const HOOK_STUN_REFLASHED := 2.25
@@ -222,7 +223,7 @@ func test_the_hook_does_not_pull_a_boss() -> bool:
 	await tap(&"drum_fire")
 	await game_seconds(STRIKE_OUT + 0.4)
 	var took := _shot_hits(boss, from)
-	check(took.size() == 1 and is_equal_approx(float(took[0]["amount"]), HOOK), "§8яу.32 «Гарпун» on a boss: its 30: %s" % [_amounts(took)])
+	check(_amounts(took) == [HOOK, HOOK_SLAM], "§8яу.32 «Гарпун» on a boss: its 30 and the slam of the hero drawn to her: %s" % [_amounts(took)])
 	check(flat_distance(boss.global_position, stood) < 0.4, "§8яу.32 «Гарпун» does not pull a boss: she moved %.2f m" % flat_distance(boss.global_position, stood))
 	# The fused one (grown into the floor): not pulled either - the damage and a stun of 0.5 s. (The Trio
 	# answers a stun her own way, §7а.5: no stun's seconds to measure on her.)
@@ -248,7 +249,7 @@ func test_the_hook_does_not_pull_a_boss() -> bool:
 			free_at = clock.now
 	check(bitten >= 0.0 and free_at >= 0.0 and absf((free_at - bitten) - HOOK_STUN_BOSS) <= 0.15, "§8яу.32 «Гарпун» on one it does not pull: a stun of 0.5 s (%.2f s)" % (free_at - bitten))
 	var on_fused := _shot_hits(fused, from)
-	check(on_fused.size() == 1 and is_equal_approx(float(on_fused[0]["amount"]), HOOK), "§8яу.32 «Гарпун» on the fused: its 30: %s" % [_amounts(on_fused)])
+	check(_amounts(on_fused) == [HOOK, HOOK_SLAM], "§8яу.32 «Гарпун» on the fused: its 30 and his slam: %s" % [_amounts(on_fused)])
 	check(flat_distance(fused.global_position, stood) < 0.3, "§8яу.32 «Гарпун» does not pull the fused")
 	await finish()
 	return true

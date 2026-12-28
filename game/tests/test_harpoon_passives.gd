@@ -17,7 +17,8 @@ var _player: Player
 var _rig: Stage.DrumRig
 
 
-func _stage(ids: Array[StringName]) -> void:
+## `ids` beside the chamber, the first of them at `level`.
+func _stage(ids: Array[StringName], level: int = 1) -> void:
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	_player.set_aim_override(AHEAD)
@@ -26,6 +27,9 @@ func _stage(ids: Array[StringName]) -> void:
 	_rig = Stage.add_drum(holder, _player)
 	var drum: Array[StringName] = [&"harpoon"]
 	LoopDrum.start(_rig.drum, 5, drum + ids)
+	for step in range(1, level):
+		check(_rig.drum.drum.raise_level(ids[0], 3), "control: `%s` at level %d" % [ids[0], step + 1])
+	Events.drum_changed.emit()
 
 
 func _enemy(at: Vector3, hp: float = 1000.0, scene: PackedScene = CREEP_SCENE) -> Enemy:
@@ -51,8 +55,18 @@ func _fire() -> void:
 	check(_rig.drum.fire(), "control: the shot")
 
 
+## 1 and 3: the levels a number of the rules is checked at.
+const LEVELS: Array[int] = [1, 3]
+
+
 func test_the_drag_bites_the_farthest_and_knocks_the_rest_aside() -> bool:
-	_stage([&"harpoon_drag"])
+	for level in LEVELS:
+		await _drag(level, 24.0 if level == 1 else 40.0)
+	return true
+
+
+func _drag(level: int, knock: float) -> void:
+	_stage([&"harpoon_drag"], level)
 	var near := _enemy(Vector3(0.1, 0.0, -3.0))
 	var middle := _enemy(Vector3(-0.1, 0.0, -6.0))
 	var far := _enemy(Vector3(0.0, 0.0, -9.0))
@@ -61,9 +75,10 @@ func test_the_drag_bites_the_farthest_and_knocks_the_rest_aside() -> bool:
 	check(_off(far) < 2.2, "the third on the line is hooked: %.2f m off" % _off(far))
 	check(far.is_stunned(), "and stunned before him")
 	for passed: Enemy in [near, middle]:
-		check(_lost(passed) >= 30.0, "the one it came by: 30 (%.1f)" % _lost(passed))
+		check(_lost(passed) >= knock, "level %d, the one it came by: %.0f (%.1f)" % [level, knock, _lost(passed)])
 		check(absf(passed.global_position.x) > 1.0, "and thrown aside: %.2f m" % passed.global_position.x)
-	return true
+	for enemy: Enemy in [near, middle, far]:
+		enemy.queue_free()
 
 
 func test_the_drag_goes_on_when_the_bite_kills() -> bool:
@@ -72,43 +87,80 @@ func test_the_drag_goes_on_when_the_bite_kills() -> bool:
 	_enemy(Vector3(0.0, 0.0, -9.0), 5.0)
 	await _fire()
 	await seconds(WHOLE_PULL)
-	check_near(_lost(near), 30.0, "the hook alone comes back through the one before it")
+	check_near(_lost(near), 24.0, "the hook alone comes back through the one before it")
 	return true
 
 
-func test_the_drawn_hero_slams() -> bool:
-	_stage([&"harpoon_drag"])
+## What one no pull moves lost of the bite and of the hero drawn to it.
+func _drawn_to(ids: Array[StringName], level: int = 1) -> float:
+	_stage(ids, level)
 	var fused := _enemy(Vector3(0.0, 0.0, -7.0), 1000.0, FUSED_SCENE)
 	await _fire()
 	await seconds(WHOLE_PULL)
 	check(_off(fused) < 2.5, "control: he is drawn to it")
-	check_near(_lost(fused), 30.0 + 18.0, "the bite and the slam")
+	var lost := _lost(fused)
+	fused.queue_free()
+	return lost
+
+
+func test_the_drawn_hero_slams() -> bool:
+	check_near(await _drawn_to([]), 30.0 + 15.0, "the bite and the chamber's own slam")
+	check_near(await _drawn_to([&"harpoon_drag"]), 45.0 + 18.0, "the drag's beside it")
+	check_near(await _drawn_to([&"harpoon_drag"], 3), 45.0 + 30.0, "at level 3")
+	return true
+
+
+## The splash of the chamber itself: 2.6 m round the one brought.
+func test_the_splash_reaches_2_6_m() -> bool:
+	_stage([])
+	_enemy(Vector3(0.0, 0.0, -7.0))
+	var within := _enemy(Vector3(2.7, 0.0, -1.5))
+	var past := _enemy(Vector3(-3.6, 0.0, -1.5))
+	await _fire()
+	await seconds(WHOLE_PULL)
+	check_near(_lost(within), 40.0, "its middle 2.7 m off, its body within")
+	check_near(_lost(past), 0.0, "3.6 m off: past it")
 	return true
 
 
 func test_the_barbs_wound() -> bool:
-	_stage([&"harpoon_barbs"])
-	var enemy := _enemy(Vector3(0.0, 0.0, -5.0))
-	await _fire()
-	await seconds(6.0)
-	check_near(_lost(enemy), 30.0 + 30.0, "the bite, then 6 a second for 5", 0.1)
+	for level in LEVELS:
+		_stage([&"harpoon_barbs"], level)
+		var enemy := _enemy(Vector3(0.0, 0.0, -5.0))
+		await _fire()
+		await seconds(6.0)
+		check_near(_lost(enemy), 30.0 + (30.0 if level == 1 else 50.0), "level %d: the bite, then 6 or 10 a second for 5" % level, 0.1)
+		enemy.queue_free()
 	return true
 
 
 func test_the_current_stuns_those_round_the_hooked() -> bool:
-	_stage([&"harpoon_current"])
-	_enemy(Vector3(0.0, 0.0, -7.0))
+	await _current(1, 8.0, 12.0, 1.2)
+	await _current(3, 16.0, 24.0, 1.6)
+	return true
+
+
+## `blow` and `stun` s on each round the hooked one, `heavy` on an elite.
+func _current(level: int, blow: float, heavy: float, stun: float) -> void:
+	_stage([&"harpoon_current"], level)
+	var hooked := _enemy(Vector3(0.0, 0.0, -7.0))
 	var beside := _enemy(Vector3(3.4, 0.0, -1.5))
 	var away := _enemy(Vector3(6.5, 0.0, -1.5))
-	var rooted := _enemy(Vector3(-3.0, 0.0, -1.5), 1000.0, FUSED_SCENE)
+	var elite := _enemy(Vector3(-3.0, 0.0, -1.5))
+	elite.is_elite = true
 	await _fire()
 	await seconds(0.6)
 	check(beside.is_stunned(), "3.5 m off the hooked: it stands")
 	check(not away.is_stunned(), "out of the current's reach: it does not")
-	check(rooted.is_stunned() or is_equal_approx(_lost(rooted), 12.0), "stunned, or 12 for one nothing stuns")
-	await seconds(1.3)
-	check(not beside.is_stunned(), "1.2 s and it is over")
-	return true
+	check_near(_lost(beside), blow, "level %d: and it is struck" % level)
+	check_near(_lost(away), 0.0, "the one out of reach is not")
+	check_near(_lost(elite), heavy, "level %d: an elite is struck harder" % level)
+	await seconds(stun - 0.5)
+	check(beside.is_stunned(), "level %d: it stands %.1f s" % [level, stun])
+	await seconds(0.6)
+	check(not beside.is_stunned(), "and it is over")
+	for enemy: Enemy in [hooked, beside, away, elite]:
+		enemy.queue_free()
 
 
 ## Level 3's two hooks bring theirs at different times, «Дублёр»'s repeat (its every fourth shot) between them.
@@ -148,7 +200,7 @@ func _splash_at_3m(ids: Array[StringName], hooked_hp: float = 1000.0) -> float:
 
 
 func test_the_wide_splash() -> bool:
-	check_near(await _splash_at_3m([]), 0.0, "control: 3 m off the hooked, the plain splash does not reach")
+	check_near(await _splash_at_3m([]), 0.0, "control: 3.2 m off the hooked, the plain splash does not reach")
 	check_near(await _splash_at_3m([&"harpoon_splash"]), 40.0, "the wide one does")
 	return true
 
@@ -158,18 +210,24 @@ func test_the_wide_splash_where_the_bite_killed() -> bool:
 	return true
 
 
-func test_the_weakened_takes_a_quarter_more() -> bool:
-	_stage([&"harpoon_weak"])
+func test_the_weakened_takes_more_of_everything() -> bool:
+	await _weakened(1, 0.25)
+	await _weakened(3, 0.35)
+	return true
+
+
+func _weakened(level: int, more: float) -> void:
+	_stage([&"harpoon_weak"], level)
 	var enemy := _enemy(Vector3(0.0, 0.0, -5.0))
 	await _fire()
 	await seconds(0.5)
 	check_near(_lost(enemy), 30.0, "the bite itself as ever")
 	enemy.hurtbox.take_hit(HitInfo.make(FIST, HitInfo.KIND_MELEE, _player))
-	check_near(_lost(enemy), 30.0 + FIST * 1.25, "a punch of 10: 12.5")
+	check_near(_lost(enemy), 30.0 + FIST * (1.0 + more), "level %d: a punch of 10" % level)
 	await seconds(4.0)
 	enemy.hurtbox.take_hit(HitInfo.make(FIST, HitInfo.KIND_MELEE, _player))
-	check_near(_lost(enemy), 30.0 + FIST * 2.25, "in 4 s it is over")
-	return true
+	check_near(_lost(enemy), 30.0 + FIST * (2.0 + more), "in 4 s it is over")
+	enemy.queue_free()
 
 
 func test_a_boss_is_slammed_and_shocked_and_not_drawn() -> bool:
@@ -182,7 +240,7 @@ func test_a_boss_is_slammed_and_shocked_and_not_drawn() -> bool:
 	await _fire()
 	await seconds(6.0)
 	check(_off(boss) < 4.0, "control: he is drawn to it: %.2f" % _off(boss))
-	check_near(_lost(boss), 30.0 + 18.0 + 12.0 + 30.0, "the bite, the slam, the current, the whole wound", 0.1)
+	check_near(_lost(boss), 30.0 + 15.0 + 18.0 + 12.0 + 30.0, "the bite, both slams, the current, the whole wound", 0.1)
 	return true
 
 
@@ -219,7 +277,7 @@ func _five(ids: Array[StringName]) -> void:
 	var beside := _enemy(Vector3(3.2, 0.0, -1.5))
 	await _fire()
 	await seconds(WHOLE_PULL)
-	check(_lost(near) >= 30.0, "the drag")
+	check(_lost(near) >= 24.0, "the drag")
 	check(_lost(beside) >= 40.0, "the wide splash")
 	check(beside.is_stunned(), "the current")
 	if ids.has(&"harpoon_barbs"):

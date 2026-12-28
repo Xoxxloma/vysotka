@@ -7,6 +7,8 @@ const WOUNDS := preload("res://drum/wounds.gd")
 const LOOK := preload("res://drum/passives/harpoon/harpoon_barbs_look.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"harpoon_barbs/per_sec": 6.0,
+	&"harpoon_barbs/per_sec_l2": 8.0,
+	&"harpoon_barbs/per_sec_l3": 10.0,
 	&"harpoon_barbs/sec": 5.0,
 }
 

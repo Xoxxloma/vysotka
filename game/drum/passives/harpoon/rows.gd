@@ -4,10 +4,19 @@
 extends RefCounted
 
 const ROWS: Array[Dictionary] = [
-	{"id": &"harpoon_drag"},
-	{"id": &"harpoon_barbs"},
-	{"id": &"harpoon_current"},
+	{"id": &"harpoon_drag", "numbers": {
+		"damage": [&"harpoon_drag/damage", ModuleDef.WHOLE], "slam": [&"harpoon_drag/slam", ModuleDef.WHOLE],
+	}},
+	{"id": &"harpoon_barbs", "numbers": {
+		"damage": [&"harpoon_barbs/per_sec", ModuleDef.WHOLE], "sec": [&"harpoon_barbs/sec", ModuleDef.DECIMAL],
+	}},
+	{"id": &"harpoon_current", "numbers": {
+		"reach": [&"harpoon_current/reach", ModuleDef.DECIMAL], "damage": [&"harpoon_current/damage", ModuleDef.WHOLE],
+		"stun": [&"harpoon_current/stun", ModuleDef.DECIMAL], "heavy": [&"harpoon_current/heavy", ModuleDef.WHOLE],
+	}},
 	{"id": &"harpoon_splash"},
-	{"id": &"harpoon_weak"},
+	{"id": &"harpoon_weak", "numbers": {
+		"share": [&"harpoon_weak/share", ModuleDef.PERCENT], "sec": [&"harpoon_weak/sec", ModuleDef.DECIMAL],
+	}},
 	{"id": &"harpoon_reload"},
 ]

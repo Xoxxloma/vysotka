@@ -6,6 +6,8 @@ const HARPOON := preload("res://drum/effects/harpoon.gd")
 const EXPOSED := preload("res://drum/exposed.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"harpoon_weak/share": 0.25,
+	&"harpoon_weak/share_l2": 0.3,
+	&"harpoon_weak/share_l3": 0.35,
 	&"harpoon_weak/sec": 4.0,
 }
 
