@@ -6,10 +6,10 @@ extends CardTable
 const PSYCH := &"psych"
 const OVERLOAD := &"overload"
 const ROWS: Array[Dictionary] = [
-	{"id": &"n7", "style": PSYCH, "catalog": 14},
+	{"id": &"n7", "takes": [BuildWords.WEAK], "style": PSYCH, "catalog": 14},
 	{"id": &"nobrakes", "style": PSYCH, "catalog": 15, "verb": true},
 	{"id": &"overload", "style": PSYCH, "verb": true},
-	{"id": &"sweep", "style": PSYCH},
+	{"id": &"sweep", "gives": [BuildWords.WALL], "style": PSYCH},
 	{"id": &"comedown", "style": PSYCH, "overclocked_only": true},
 	{"id": &"haze", "style": PSYCH, "shelved": true},
 	{"id": &"numb", "style": PSYCH},
