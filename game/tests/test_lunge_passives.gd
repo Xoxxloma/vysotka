@@ -410,8 +410,57 @@ func _lane_on(target: Dummy) -> float:
 	return Rig.lost(target) - before
 
 
+## Rules §8яяг: «Вираж» - 25 % harder on all, on one weakened before the shot 40 / 55 / 70 %, whatever weakened him.
+func test_the_flight_goes_for_the_weakened() -> bool:
+	await _stage([&"lunge_prey"])
+	var target := _rig.dummy(Vector3(0.5, 0.0, -4.0))
+	check_near(await _lane_on(target), LANE * 1.25, "a sound one: 25 %")
+	for row: Array in [[1, 1.4], [2, 1.55], [3, 1.7]]:
+		_rig.hold(&"lunge", [&"lunge_prey"], row[0] as int)
+		target.stun(2.0)
+		var times: float = row[1]
+		check_near(await _lane_on(target), LANE * times, "level %d: a stunned one" % row[0])
+	target.stun(2.0)
+	_rig.rig.effects.next_scale = 2.8
+	check_near(await _lane_on(target), LANE * 3.0, "with a shot 2.8 times as strong: no more than 3")
+	return true
 
 
+func test_a_wound_of_the_same_flight_is_no_weakness() -> bool:
+	await _stage([&"lunge_prey", &"lunge_bleed"])
+	var target := _rig.dummy(Vector3(0.0, 0.0, -FLIGHT + 1.0))
+	target.add_guard(func(hit: HitInfo) -> bool: return hit.knockback <= 0.0 or not _still(hit))
+	await physics_frames(2)
+	await _press()
+	var struck := _rig.blows(target, &"lunge")
+	check_eq(struck.size(), 2, "control: the lane, then the landing")
+	for amount in struck:
+		check_near(amount, LANE * 1.25, "25 % both")
+	return true
+
+
+## The blow keeps `hit`'s target where it stands.
+func _still(hit: HitInfo) -> bool:
+	hit.knockback = 0.0
+	return false
+
+
+## Rules §8яяг: «Чистый полёт» - 30 % for each flight with no blow taken, three at the most; a blow stopped is no miss.
+func test_flights_unhurt_grow_harder() -> bool:
+	await _stage([&"lunge_clean"])
+	var target := _rig.dummy(Vector3(0.5, 0.0, -4.0))
+	for times: float in [1.0, 1.3, 1.6, 1.9, 1.9]:
+		check_near(await _lane_on(target), LANE * times, "×%.1f" % times)
+	_rig.fire(&"casing")
+	for blow in 2:
+		check(not _hit(5.0), "control: another thing stops the blow")
+		await _rig.wait(1.0)
+	check_near(await _lane_on(target), LANE * 1.9, "a blow stopped takes nothing away")
+	check(_hit(5.0), "control: a blow taken")
+	check_near(await _lane_on(target), LANE, "from the start again")
+	_rig.hold(&"lunge", [&"lunge_clean"], 3)
+	check_near(await _lane_on(target), LANE * 1.42, "level 3: 42 %")
+	return true
 
 
 ## Rules §8яяг: «Форсаж» - his own next dash after the landing cuts whom it passes for 50 / 65 / 80 % of the lane, once.

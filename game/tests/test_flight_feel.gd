@@ -167,7 +167,7 @@ func test_there_and_back_through_a_crowd_is_one_stop_at_the_end() -> bool:
 
 ## Rules §8яяг: what «Стриж»'s own passives add to a flight - harder blows, a throw along it, the walls' blows harder.
 func test_his_passives_never_stop_time_in_the_flight() -> bool:
-	await _stage([&"lunge", &"lunge_plow", &"lunge_after"])
+	await _stage([&"lunge", &"lunge_plow", &"lunge_prey", &"lunge_clean", &"lunge_after"])
 	for hp: float in [FRAIL, TOUGH]:
 		await _again()
 		await _crowd(8, hp)
