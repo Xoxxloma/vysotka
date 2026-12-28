@@ -12,7 +12,7 @@ const HERO := Vector3(-3.0, 0.0, 0.75)
 const NUMBER_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6]
 ## §8яяг.1, §8яяг.6.
 const CHAMBERS: Array[StringName] = [&"wave", &"lunge", &"harpoon", &"rail", &"chain", &"arson"]
-const COMMONS: Array[StringName] = [&"kinetic", &"nozzle", &"chapaev", &"utilizer", &"counter", &"screen", &"five_year", &"doubler", &"ricochet"]
+const COMMONS: Array[StringName] = [&"nozzle", &"counter", &"screen"]
 const SHELVED: Array[StringName] = [&"vent", &"whisper", &"thorns", &"neverov_break"]
 ## All six of a chamber's own passives do not fit beside it: the five a case holds, by the chamber.
 const HELD := 5
@@ -66,7 +66,7 @@ static func _first(chamber: StringName, count: int = HELD) -> Array[StringName]:
 func test_a_full_drum_never_gives_the_chamber() -> bool:
 	await start_main(12501, CALM)
 	no_hit_stop()
-	_put(&"rail", [&"kinetic", &"nozzle", &"counter", &"screen", &"utilizer"] as Array[StringName])
+	_put(&"rail", [&"nozzle", &"counter", &"screen", &"thorns", &"vent"] as Array[StringName])
 	check_eq(drum.drum.module_ids().size(), 6, "control: the drum is full")
 	await clear_room()
 	var pick := _own_pick()
@@ -274,9 +274,12 @@ func _choices_of_a_run(chamber: StringName, run_index: int) -> PackedStringArray
 		var ids := AugmentDraw.offer(held, rng)
 		var full := held.module_ids().filter(func(id: StringName) -> bool: return String(id).begins_with(mine)).size() >= OWN_MOST
 		var places := 0 if full and held.level_of(chamber) >= 3 else 1
+		# The common ones are few: a place of theirs with none left is the chamber's own too.
+		var common := COMMONS.filter(func(id: StringName) -> bool: return held.level_of(id) < 3).size()
+		places = maxi(places, 3 - common)
 		var own := ids.filter(func(id: StringName) -> bool: return id == chamber or String(id).begins_with(mine))
 		var rest := ids.filter(func(id: StringName) -> bool: return not own.has(id))
-		if ids.size() != 3 or own.size() != places or (full and own.any(func(id: StringName) -> bool: return id != chamber)) or not rest.all(COMMONS.has) or (chamber == &"lunge" and rest.has(&"doubler")):
+		if ids.size() != 3 or own.size() != places or (full and own.any(func(id: StringName) -> bool: return id != chamber)) or not rest.all(COMMONS.has):
 			out.append("run %d turn %d %s" % [run_index, turn, ids])
 		var taken := ids[rng.randi_range(0, ids.size() - 1)]
 		if held.module_ids().has(taken):

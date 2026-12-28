@@ -54,7 +54,7 @@ func test_the_screens_chambers_are_the_dial_s() -> bool:
 	await frames(1)
 	var seen := {}
 	_as_the_dial(controller, widget, seen, "the run's start")
-	controller.install(1, &"kinetic")
+	controller.install(1, &"nozzle")
 	_as_the_dial(controller, widget, seen, "a passive one in 2")
 	controller.install(2, &"chain")
 	_as_the_dial(controller, widget, seen, "three in")
@@ -72,7 +72,7 @@ func test_the_screens_chambers_are_the_dial_s() -> bool:
 ## Both screens open on the drum and draw it (DialChamber) - no error, the game held.
 func test_both_screens_draw_it() -> bool:
 	var controller := _drum()
-	controller.install(1, &"kinetic")
+	controller.install(1, &"nozzle")
 	var choice := ChamberChoiceScreen.new()
 	add_node(choice)
 	await frames(1)

@@ -45,7 +45,7 @@ func _until_ready(most: float = 8.0) -> void:
 
 
 func test_the_belt_quickens_the_recharge() -> bool:
-	await _setup(67321, &"kinetic")
+	await _setup(67321, &"nozzle")
 	director.run.upgrades[&"belt"] = 1
 	Upgrades.apply(director.run.upgrades)
 	await _until_ready()

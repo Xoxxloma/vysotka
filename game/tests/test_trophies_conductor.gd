@@ -424,11 +424,11 @@ func test_the_batons_are_on_all_he_deals() -> bool:
 # --- together --------------------------------------------------------------------------
 
 ## The worst company for `id`: sure crits of the fists and the shots, «Взыскание» on every hit, «Термоконтур» of the
-## first boss, «Искра», «Молот», «Дублёр» and «Рикошет» in the drum, enemies near that die of the first blow. A punch, a
+## first boss, «Искра», «Молот», «Дублёр» and «Рикошет», enemies near that die of the first blow. A punch, a
 ## shot and a strike - and it runs out.
 func _in_company(id: StringName) -> bool:
 	await _stage([])
-	LoopDrum.lay(_controller, [&"wave", ShooterEffects.DOUBLER, ShooterEffects.RICOCHET])
+	_run.upgrades = {ShooterEffects.DOUBLER: 1, ShooterEffects.RICOCHET: 1}
 	for held: StringName in [id, &"penalty", &"thermo_loop"]:
 		check(_controller.take_trophy(held) >= 0, "control: %s into its slot" % held)
 	for key: StringName in [&"crit/chance", &"crit/chance_max", &"shot_crit/chance", &"trophy/penalty/every", &"doubler/every"]:

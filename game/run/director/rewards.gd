@@ -78,12 +78,14 @@ func _init(p_port: RewardsPort) -> void:
 	port = p_port
 	name = "RewardsPart"
 	Events.tier_room_started.connect(_on_tier_room_started)
-	Events.drum_changed.connect(_note_overclocked)
+	Events.drum_changed.connect(_note_drum)
 
 
-## The run told whether a card has a chamber left to overclock: the choices of cards ask the run, never the drum.
-func _note_overclocked() -> void:
+## The run told of its chamber and whether a card has one left to overclock: the choices of cards ask the run, never the
+## drum.
+func _note_drum() -> void:
 	if port.live.run != null and is_instance_valid(port.drum()):
+		port.live.run.chamber = AugmentDraw.chamber_of(port.drum().drum)
 		port.live.run.overclocked_whole = Upgrades.PSYCH_CARDS.overload_target(port.drum().drum) < 0
 
 

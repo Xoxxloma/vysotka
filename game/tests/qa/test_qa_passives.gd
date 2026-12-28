@@ -1,6 +1,6 @@
-## Acceptance, rules 8b.11-12: the passive augments in a chamber of the rewards' drum, at level 1's numbers -
-## «Кинетик», «Сопло Кораблева», «Чапаев», «Утилизатор», «Срыв Неверова» (§8яу.19), «Встречный», «Заслон»,
-## «Пятилетка». Read through Augments and their knobs aug/<id>/...
+## Acceptance, rules 8b.11-12, at level 1's numbers: the passive augments in a chamber of the rewards' drum - «Сопло
+## Кораблева», «Срыв Неверова» (§8яу.19), «Встречный», «Заслон» - and the hero's cards that were ones: «Кинетик»,
+## «Чапаев», «Утилизатор», «Пятилетка». Their knobs aug/<id>/...
 extends "res://tests/qa/qa_base.gd"
 
 const CALM := {
@@ -12,11 +12,13 @@ const CALM := {
 const SPEED := 7.0
 const INTERVAL := 0.28
 const CREEP_RADIUS := 0.4
+const CARDS: Array[StringName] = [&"kinetic", &"chapaev", &"utilizer", &"five_year"]
 
 var _keeper: Enemy
 
 
-## `staged`: the room's own waves stopped (the room then never clears).
+## `passive` - in chamber 2, or among the run's cards when it is one of CARDS. `staged`: the room's own waves stopped
+## (the room then never clears).
 func _setup(run_seed: int, passive: StringName, knobs: Dictionary = {}, staged: bool = true) -> void:
 	await start_main(run_seed, CALM.merged(knobs, true))
 	no_hit_stop()
@@ -25,7 +27,10 @@ func _setup(run_seed: int, passive: StringName, knobs: Dictionary = {}, staged: 
 	# Far off, out of a wave's 5 m: the drum and the fight go on while it lives.
 	_keeper = spawn(&"creep", player.global_position + _inward() * 11.0)
 	await physics_frames(3)
-	if passive != &"":
+	if CARDS.has(passive):
+		director.run.upgrades[passive] = 1
+		Upgrades.apply(director.run.upgrades)
+	elif passive != &"":
 		drum.install(1, passive)
 	await physics_frames(2)
 

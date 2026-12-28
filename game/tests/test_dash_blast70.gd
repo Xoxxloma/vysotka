@@ -146,8 +146,8 @@ func _cracks_reach(look: Node3D) -> float:
 
 func test_kinetic_a_wave_born_where_the_dash_starts_as_wide_as_its_radius() -> bool:
 	for radius: float in [2.5, 3.5]:
-		_stage([&"kinetic"])
-		check(_rig.augments.has(&"kinetic"), "control: «Кинетик» in the drum")
+		_stage()
+		_run.upgrades = {&"kinetic": 1}
 		Tuning.add_modifier(SOURCE, &"aug/kinetic/radius", Tuning.Op.SET, radius)
 		await physics_frames(2)
 		var teal := _teal_meshes()

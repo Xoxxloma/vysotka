@@ -18,10 +18,10 @@ const LOW := 12.0
 const HIGH := 18.0
 ## §8в: the loop's recharge of the shot (F's own, §8яу.50).
 const COOLDOWN := 6.0
-## The loop's rewards' drum: the wave in chamber 0 (§8b.2); here a firing «Цепь» in 1, a passive «Кинетика» in 2.
+## The loop's rewards' drum: the wave in chamber 0 (§8b.2); here a firing «Цепь» in 1, a passive «Сопло» in 2.
 const WAVE := &"wave"
 const FIRING := &"chain"
-const PASSIVE := &"kinetic"
+const PASSIVE := &"nozzle"
 
 ## [the clock, the click] of the wheel's own clicks (not its settling off a passive chamber).
 var _clicks: Array[Array] = []

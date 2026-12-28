@@ -15,6 +15,7 @@ const WHOLE_PULL := 0.9
 
 var _player: Player
 var _rig: Stage.DrumRig
+var _run := RunState.new()
 
 
 ## `ids` beside the chamber, the first of them at `level`.
@@ -24,7 +25,7 @@ func _stage(ids: Array[StringName], level: int = 1) -> void:
 	_player.set_aim_override(AHEAD)
 	var holder := Node.new()
 	add_node(holder)
-	_rig = Stage.add_drum(holder, _player)
+	_rig = Stage.add_drum(holder, _player, func() -> RunState: return _run)
 	var drum: Array[StringName] = [&"harpoon"]
 	LoopDrum.start(_rig.drum, 5, drum + ids)
 	for step in range(1, level):
@@ -165,7 +166,8 @@ func _current(level: int, blow: float, heavy: float, stun: float) -> void:
 
 ## Level 3's two hooks bring theirs at different times, «Дублёр»'s repeat (its every fourth shot) between them.
 func test_the_current_once_a_shot_with_a_repeat_between_its_hooks() -> bool:
-	_stage([&"harpoon_current", &"doubler"])
+	_run.upgrades = {ShooterEffects.DOUBLER: 1}
+	_stage([&"harpoon_current"])
 	for step in 2:
 		check(_rig.drum.drum.raise_level(&"harpoon", 3), "control: level %d" % (step + 2))
 	Events.drum_changed.emit()

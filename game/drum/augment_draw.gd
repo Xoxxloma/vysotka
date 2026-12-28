@@ -39,7 +39,7 @@ static func offer(drum: Drum, rng: RandomNumberGenerator, count: int = 3, leadin
 		if mine != ModuleDb.NONE:
 			out.append(mine)
 	var rest: Array[StringName] = []
-	for id in commons(chamber, only):
+	for id in commons(only):
 		if not drum.module_ids().has(id) or (raises and LEVELS.can_raise(drum, id)):
 			rest.append(id)
 	for slot in mini(slots, count - out.size()):
@@ -48,6 +48,12 @@ static func offer(drum: Drum, rng: RandomNumberGenerator, count: int = 3, leadin
 			out.append(lead)
 	while out.size() < count and not rest.is_empty():
 		out.append(rest.pop_at(rng.randi_range(0, rest.size() - 1)))
+	# The common ones are few: their places left empty are the chamber's own too.
+	while out.size() < count:
+		var more := _own_card(drum, chamber, out, raises, rng)
+		if more == ModuleDb.NONE:
+			break
+		out.append(more)
 	# The order of the cards: not always the chamber's own first.
 	SHUFFLE.in_place(out, rng)
 	if overclock_chance > 0.0 and out.has(chamber) and not drum.is_overclocked(chamber):
@@ -67,7 +73,7 @@ static func own(drum: Drum, rng: RandomNumberGenerator, count: int = 3) -> Array
 static func fresh(drum: Drum, only: StringName = &"") -> Array[StringName]:
 	var chamber := chamber_of(drum)
 	var held := drum.module_ids()
-	return _own_open(drum, chamber) + commons(chamber, only).filter(func(id: StringName) -> bool: return not held.has(id))
+	return _own_open(drum, chamber) + commons(only).filter(func(id: StringName) -> bool: return not held.has(id))
 
 
 ## The chamber the run is played with: the drum's first module that fires; NONE for a drum with none.
@@ -78,11 +84,11 @@ static func chamber_of(drum: Drum) -> StringName:
 	return ModuleDb.NONE
 
 
-## The common passives a choice may bring to a run with `chamber`; in a run of style `only` (&"" any) that style's and
+## The common passives a choice may bring; in a run of style `only` (&"" any) that style's and
 ## the neutral ones.
-static func commons(chamber: StringName, only: StringName = &"") -> Array[StringName]:
+static func commons(only: StringName = &"") -> Array[StringName]:
 	return ModuleDb.passive_ids().filter(func(id: StringName) -> bool:
-		return not SHELVED.has(id) and not ModuleDb.get_def(id).not_with.has(chamber) and (only == &"" or ModuleDb.style_of(id) in [&"", only]))
+		return not SHELVED.has(id) and (only == &"" or ModuleDb.style_of(id) in [&"", only]))
 
 
 ## The chambers of `drum` holding what the storekeeper takes (§8ш.3): an augmentation, never the one chamber that fires.

@@ -32,7 +32,7 @@ boundary-type | game/core/actor.gd | 1 | game-developer | step 1
 boundary-type | game/core/room_waves.gd | 1 | game-developer | step 1
 boundary-type | game/core/save/meta_store.gd | 3 | game-developer | step 1
 boundary-type | game/drum/aim_shape.gd | 2 | game-developer | step 2
-boundary-type | game/drum/augments.gd | 5 | game-developer | step 2
+boundary-type | game/drum/augments.gd | 3 | game-developer | step 2
 boundary-type | game/drum/coupling_look.gd | 4 | game-developer | step 2
 boundary-type | game/drum/decoy.gd | 1 | game-developer | step 2
 boundary-type | game/drum/desync_look.gd | 2 | game-developer | step 2
@@ -274,7 +274,7 @@ foreign-id | game/audio/more_sfx.gd | 1 | game-developer | step 5
 foreign-id | game/audio/music_variants.gd | 1 | game-developer | step 3
 foreign-id | game/audio/sfx_synth.gd | 2 | game-developer | step 5
 foreign-id | game/combat/strike.gd | 1 | game-developer | step 1
-foreign-id | game/drum/augments.gd | 13 | game-developer | step 2
+foreign-id | game/drum/augments.gd | 9 | game-developer | step 2
 foreign-id | game/drum/drum.gd | 1 | game-developer | step 2
 foreign-id | game/drum/drum_controller.gd | 2 | game-developer | step 2
 foreign-id | game/drum/hot_billet.gd | 1 | game-developer | step 2
@@ -282,7 +282,6 @@ foreign-id | game/drum/hot_billet_look.gd | 1 | game-developer | step 2
 foreign-id | game/drum/module_levels.gd | 4 | game-developer | step 2
 foreign-id | game/drum/next_shot.gd | 3 | game-developer | step 2
 foreign-id | game/drum/psychosis_loop.gd | 1 | game-developer | step 2
-foreign-id | game/drum/shooter_effects.gd | 3 | game-developer | step 2
 foreign-id | game/drum/trophies.gd | 12 | game-developer | step 2
 foreign-id | game/drum/watch_resident.gd | 1 | game-developer | step 2
 foreign-id | game/enemies/bell_singer.gd | 1 | game-developer | step 1
@@ -2083,7 +2082,6 @@ test-only-api | game/rooms/palace_rooms.gd | 2 | game-developer | step 6 | why: 
 test-only-api | game/rooms/room_layout.gd | 2 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/rooms/room_templates.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/run/archive.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
-test-only-api | game/run/dash_upgrades.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/run/decrees/capital.gd | 2 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/run/decrees/jog.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/run/easter/corridor_queue.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count

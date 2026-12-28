@@ -177,7 +177,7 @@ func test_the_loop_s_record() -> bool:
 	log.call(&"_on_swing_resolved", 1, 1)
 	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MODULE, "module": &"wave", "chamber": 0}))
 	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MODULE, "module": &"chain", "chamber": 2, "overclocked": true}))
-	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MISFIRE, "module": &"kinetic", "chamber": 1, "misfire_reason": Drum.REASON_PASSIVE}))
+	Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MISFIRE, "module": &"nozzle", "chamber": 1, "misfire_reason": Drum.REASON_PASSIVE}))
 	var phantom := _waves.get_enemies().filter(func(enemy: Node3D) -> bool: return Phantom.is_phantom(enemy))
 	check(not phantom.is_empty(), "control: a phantom at 50")
 	if not phantom.is_empty():

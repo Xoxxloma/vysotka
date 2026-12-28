@@ -79,11 +79,11 @@ func test_the_widget_of_the_rewards_drum() -> bool:
 	check(_names(widget, &"wave"), "§8b.20 the centre: «дальше: «Имя»» of the wave: «%s»" % _next(widget))
 	check_eq(widget.highlighted_chamber(), drum.drum.shot_chamber(), "§8b.20 the chamber under the hammer is the one ringed")
 	# A passive and an active in: the nut, three letters.
-	drum.install(1, &"kinetic")
+	drum.install(1, &"nozzle")
 	drum.install(2, &"lunge")
 	await physics_frames(2)
-	check_eq(widget.frame_of(1), CardKind.PASSIVE, "§8b.20 «Кинетик»: the passive frame (the nut)")
-	check_eq(widget.chamber_text(1).to_lower(), "кин", "§8b.20 on its chamber «КИН»")
+	check_eq(widget.frame_of(1), CardKind.PASSIVE, "§8b.20 «Сопло»: the passive frame (the nut)")
+	check_eq(widget.chamber_text(1).to_lower(), "соп", "§8b.20 on its chamber «СОП»")
 	# The wheel's clicks (§8яу.49-51): over the passive one to the lunge, then the wave again; the passive next
 	# («дальше: осечка») only in a drum with no firing chamber - test_drum_rewards.
 	drum.advance(drum.wheel_left() + 0.01)

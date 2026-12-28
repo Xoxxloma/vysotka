@@ -163,10 +163,29 @@ func test_hard_landing_strikes_where_the_dash_ends() -> bool:
 	return true
 
 
+## §8б.11: a wave from where the dash starts - by the card's level; without the card none.
+func test_kinetic_a_wave_where_the_dash_starts() -> bool:
+	_stage()
+	var near := _creep(Vector3(1.5, 0.0, 0.0))
+	var far := _creep(Vector3(4.0, 0.0, 0.0))
+	await physics_frames(2)
+	Events.player_dashed.emit()
+	check_near(near.health.hp, HP, "without the card: no wave")
+	_take({&"kinetic": 1})
+	Events.player_dashed.emit()
+	check_near(HP - near.health.hp, 10.0, "§8б.11 level 1: a wave of 10 within 2.5 m of the start", 0.01)
+	check_near(far.health.hp, HP, "not beyond 2.5 m")
+	var push := near.knockback_velocity()
+	check(push.length() > 5.0 and push.normalized().dot(near.global_position.normalized()) > 0.9, "pushed away from the start: %s" % push)
+	_take({&"kinetic": 3})
+	check_near(DashUps.tuned(&"aug/kinetic/damage"), 20.0, "§8б level 3: 20")
+	check_near(DashUps.tuned(&"aug/kinetic/radius"), 3.5, "3.5 m")
+	return true
+
+
 func test_with_kinetic_the_dash_strikes_at_both_ends() -> bool:
-	_stage([&"kinetic"])
-	check(_rig.augments.has(&"kinetic"), "control: «Кинетик» in the drum")
-	_take({&"hard_landing": 1})
+	_stage()
+	_take({&"hard_landing": 1, &"kinetic": 1})
 	var at_start := _creep(Vector3(-0.6, 0.0, 1.2))
 	var at_end := _creep(Vector3(3.8, 0.0, 1.2))
 	await physics_frames(3)

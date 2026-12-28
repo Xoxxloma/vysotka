@@ -16,7 +16,7 @@ const SHORT_WAIT := 1.5
 ## The loop's rewards' drum: the wave in chamber 0 (§8b.2).
 const FIRING_1 := &"chain"
 const FIRING_2 := &"arson"
-const PASSIVE := &"kinetic"
+const PASSIVE := &"nozzle"
 
 var _clicks: Array[Dictionary] = []
 
@@ -118,7 +118,7 @@ func test_three_shots_a_stand_then_the_click() -> bool:
 
 
 func test_under_three_firing_only_the_firing_stand() -> bool:
-	# The wave (0) and «Цепь» (1) fire, «Кинетик» (2) passive, the rest empty: two firing.
+	# The wave (0) and «Цепь» (1) fire, «Сопло» (2) passive, the rest empty: two firing.
 	await _setup(70302, {1: FIRING_1, 2: PASSIVE}, SHORT_WAIT)
 	check_eq(_firing_count(), 2, "control: two firing chambers")
 	var count: int = drum.drum.chamber_count()

@@ -41,21 +41,18 @@ static func _ids() -> Array[StringName]:
 	return out
 
 
-## Rules §8яс.11: step 2's chambers («Дублёр», «Рикошет») have no icon yet - the dial writes their letters (as the new
-## cards' posters).
-func test_step_two_chambers_draw_letters() -> bool:
+## Rules §8яс.11: step 2's chambers, «Инжектор» and «Обратная связь», are none of step 1's; they have icons of their own.
+func test_step_two_chambers_have_icons() -> bool:
 	for row: Dictionary in ModuleDb.PASSIVE_ROWS:
 		if int(row.get("step", 1)) >= 2:
 			check(not ModuleDb.passive_ids().has(row["id"]), "control: not at step 1: %s" % row["id"])
-			# «Инжектор» and «Обратная связь» have theirs.
-			var want: StringName = row["id"] if [&"vent", &"whisper"].has(row["id"]) else &""
-			check_eq(ChamberIcon.icon_of(ChamberIcon.PASSIVE, row["id"]), want, "§8яс.11 %s: the letters till the author's art" % row["id"])
+			check_eq(ChamberIcon.icon_of(ChamberIcon.PASSIVE, row["id"]), row["id"], "§8яу.19 %s: its icon" % row["id"])
 	return true
 
 
 func test_every_chamber_of_the_drum_has_its_icon() -> bool:
 	var ids := _ids()
-	check_eq(ids.size(), 12 + 9 + 1 + 2, "control: twelve actives (§8яу.32: «Гиперболоид», «Гарпун»; §8яу.19 «Белый шум»), nine passives (§8яо: «Манекен», «Четвёртое измерение», «Колючка»), the empty one (§8яу.1: no cursed, no sealed), step 2's «Инжектор» and «Обратная связь»")
+	check_eq(ids.size(), 12 + 5 + 1 + 2, "control: twelve actives (§8яу.32: «Гиперболоид», «Гарпун»; §8яу.19 «Белый шум»), five passives (§8яо: «Манекен», «Четвёртое измерение», «Колючка»), the empty one (§8яу.1: no cursed, no sealed), step 2's «Инжектор» and «Обратная связь»")
 	for id in ids:
 		check(ChamberIcon.texture_of(id, false) != null, "task 30: %s's icon" % id)
 		check(ChamberIcon.texture_of(id, true) != null, "task 30: %s's small icon (the same vector)" % id)
@@ -162,12 +159,12 @@ func test_the_drum_wears_its_icons() -> bool:
 	add_node(widget)
 	widget.size = Vector2(164.0, 164.0)
 	widget.bind(controller)
-	controller.install(1, &"kinetic")
+	controller.install(1, &"nozzle")
 	controller.install(2, &"chain")
 	check(not controller.can_install(3, &"thermo_loop") and controller.take_trophy(&"thermo_loop") == 0, "§8яф.2 a trophy into its slot, no chamber")
 	widget.refresh()
 	await frames(1)
-	check_eq(widget.chamber_icon(1), &"kinetic", "task 30: a passive one's icon")
+	check_eq(widget.chamber_icon(1), &"nozzle", "task 30: a passive one's icon")
 	check_eq(widget.dial_kind(1), ChamberIcon.PASSIVE, "control: passive")
 	check_eq(widget.chamber_icon(3), ChamberIcon.EMPTY_ID, "§8яф.2 a trophy taken: chamber 4 empty still")
 	widget.advance(0.5)

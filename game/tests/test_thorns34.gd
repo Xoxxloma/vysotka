@@ -73,7 +73,7 @@ func test_a_blow_from_close_by_thirty_percent_back() -> bool:
 
 
 func test_without_it_nothing_back() -> bool:
-	_stage([&"kinetic"])
+	_stage([&"nozzle"])
 	var near := _creep(Vector3(1.4, 0.0, 0.0))
 	await physics_frames(2)
 	_player.health.set_max_hp(1000.0)

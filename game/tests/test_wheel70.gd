@@ -229,7 +229,7 @@ func test_no_limit_with_the_knob_0() -> bool:
 ## With one or two firing chambers the wheel stops only on them, over the passive and the empty, as with three
 ## and more.
 func test_two_firing_only_on_them() -> bool:
-	_stage([LoopDrum.EMPTY, &"kinetic", &"chain"])
+	_stage([LoopDrum.EMPTY, &"nozzle", &"chain"])
 	check(not WHEEL.TUNING.has(&"drum/wheel_min_active"), "75.5 the knob gone")
 	check_eq(_visits(4), [0, 3, 0, 3, 0] as Array[int], "75.5 two firing: only on them, over the empty (1) and the passive (2)")
 	return true
@@ -237,6 +237,6 @@ func test_two_firing_only_on_them() -> bool:
 
 ## With three firing - only on them, over the passive and the empty.
 func test_three_firing_only_on_them() -> bool:
-	_stage([&"kinetic", LoopDrum.EMPTY, &"chain", &"rail"])
+	_stage([&"nozzle", LoopDrum.EMPTY, &"chain", &"rail"])
 	check_eq(_visits(4), [0, 3, 4, 0, 3] as Array[int], "§8яу.51 only the firing ones")
 	return true

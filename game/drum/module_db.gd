@@ -134,7 +134,7 @@ const PRESET_ROWS: Array[Dictionary] = [
 		"id": &"lunge", "category": IMPACT,
 		"level_stun": true,
 		"strong": false, "handmade": false, "guard": ModuleDef.GUARD_HALF_STILL, "effect": "res://drum/effects/lunge.gd",
-		"style": &"agile", "sound": &"lunge_shot", "directed": true, "augment": 2, "starts_open": true,
+		"style": &"agile", "sound": &"lunge_shot", "directed": true, "flight": true, "augment": 2, "starts_open": true,
 		"levels": [&"module/lunge/stun"],
 		"numbers": {"lane": [&"module/lunge/lane_damage", ModuleDef.DAMAGE], "blast": [&"module/lunge/splash_damage", ModuleDef.DAMAGE], "radius": [&"module/lunge/splash_radius", ModuleDef.DECIMAL]},
 		"extras": {3: {"stun": [&"module/lunge/stun", ModuleDef.DECIMAL]}},
@@ -253,19 +253,9 @@ const PRESET_KNOB_TRAITS: Dictionary[StringName, StringName] = {
 ## psychosis base as an ordinary module (§8б.6). Not in the loot pool (ids()). Each row a ModuleDef of the PASSIVE
 ## kind: its style, its levels' knobs and its card's numbers as the fired ones'.
 const PASSIVE_ROWS: Array[Dictionary] = [
-	{"id": &"kinetic",
-		"style": &"agile", "levels": [&"aug/kinetic/radius", &"aug/kinetic/damage"],
-		"numbers": {"radius": [&"aug/kinetic/radius", ModuleDef.DECIMAL], "damage": [&"aug/kinetic/damage", ModuleDef.WHOLE]}},
 	{"id": &"nozzle",
 		"style": &"agile", "levels": [&"aug/nozzle/boost", &"aug/nozzle/sec"],
 		"numbers": {"sec": [&"aug/nozzle/sec", ModuleDef.DECIMAL], "boost": [&"aug/nozzle/boost", ModuleDef.PERCENT]}},
-	{"id": &"chapaev",
-		"style": &"heavy", "levels": [&"aug/chapaev/damage", &"aug/chapaev/push"],
-		"numbers": {"damage": [&"aug/chapaev/damage", ModuleDef.WHOLE], "push": [&"aug/chapaev/push", ModuleDef.WHOLE]}},
-	{"id": &"utilizer",
-		"style": &"heavy", "levels": [&"aug/utilizer/heal", &"aug/utilizer/scrap"],
-		"numbers": {"heal": [&"aug/utilizer/heal", ModuleDef.WHOLE]},
-		"extras": {3: {"scrap": [&"aug/utilizer/scrap", ModuleDef.WHOLE]}}},
 	{"id": &"neverov_break",
 		"style": &"psych", "levels": [&"aug/neverov_break/blows", &"aug/neverov_break/cooldown"],
 		"numbers": {"blows": [&"aug/neverov_break/blows", ModuleDef.WHOLE], "cooldown": [&"aug/neverov_break/cooldown", ModuleDef.DECIMAL]}},
@@ -277,22 +267,10 @@ const PASSIVE_ROWS: Array[Dictionary] = [
 		"levels": [&"aug/screen/push", &"aug/screen/hits"],
 		"numbers": {"hits": [&"aug/screen/hits", ModuleDef.WHOLE]},
 		"extras": {2: {"push": [&"aug/screen/push", ModuleDef.WHOLE]}}},
-	{"id": &"five_year",
-		"style": &"shooter", "levels": [&"aug/five_year/cut"],
-		"numbers": {"cut": [&"aug/five_year/cut", ModuleDef.DECIMAL], "most": [&"aug/five_year/most", ModuleDef.DECIMAL]}},
 	# Rules §8яо.3: Augments._on_hero_hit.
 	{"id": &"thorns",
 		"style": &"heavy", "levels": [&"thorns/share", &"thorns/push"],
 		"numbers": {"share": [&"thorns/share", ModuleDef.PERCENT], "push": [&"thorns/push", ModuleDef.WHOLE]}},
-	# Rules §8яс.11 (step 2: the shooter's, StyleCards' shooter.gd): offered at upgrade/styles_step 2 only
-	# (passive_ids); no icon of their own yet (the dial's letters), as the new cards' posters.
-	# §8яяг: never offered with «Стриж» - its second flight would come unasked.
-	{"id": &"doubler", "step": 2, "not_with": [&"lunge"],
-		"style": &"shooter", "levels": [&"doubler/every", &"doubler/scale"],
-		"numbers": {"every": [&"doubler/every", ModuleDef.WHOLE], "scale": [&"doubler/scale", ModuleDef.PERCENT]}},
-	{"id": &"ricochet", "step": 2,
-		"style": &"shooter", "levels": [&"ricochet/scale", &"ricochet/radius"],
-		"numbers": {"scale": [&"ricochet/scale", ModuleDef.PERCENT], "radius": [&"ricochet/radius", ModuleDef.DECIMAL]}},
 	# Rules §8яу.19: the fourth style's two (Augments), step 2 as its cards.
 	{"id": &"vent", "step": 2,
 		"style": &"psych", "levels": [&"aug/vent/floor", &"aug/vent/heal"],
@@ -409,7 +387,7 @@ static func _made(id: StringName) -> ModuleDef:
 
 
 ## The passive augments' ids, in the catalog's order. Rules §8яс.11: a row of step 2
-## (its "step" 2: the shooter's «Дублёр», «Рикошет») only at upgrade/styles_step 2.
+## (its "step" 2) only at upgrade/styles_step 2.
 static func passive_ids() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for row in PASSIVE_ROWS:

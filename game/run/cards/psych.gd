@@ -153,10 +153,7 @@ func apply(taken: Dictionary, add: Callable) -> void:
 		add.call(&"psy/on_demand", Tuning.Op.SET, Upgrades.powered(&"upgrade/on_demand", taken))
 	if holds(taken, &"resonance"):
 		add.call(&"psy/rung_scale", Tuning.Op.SET, Upgrades.tuned(&"psy/rung"))
-	for id: StringName in LEVELED:
-		if holds(taken, id):
-			for key: StringName in LEVELED[id]:
-				add.call(key, Tuning.Op.SET, Upgrades.leveled(key, taken, id))
+	Upgrades.lay_leveled(LEVELED, taken, add)
 
 
 ## What card `id` taken in `run` does to the drum (the director's take_upgrade and

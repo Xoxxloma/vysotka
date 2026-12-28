@@ -133,16 +133,16 @@ func test_the_moonshiner_s_cards_too() -> bool:
 	return true
 
 
-## An augmentations' choice: «Кинетик» held at 1 comes «ур. 1 → 2», a module not held «новая».
+## An augmentations' choice: «Сопло» held at 1 comes «ур. 1 → 2», a module not held «новая».
 func test_an_augment_s_card_says_its_level() -> bool:
 	await _main(6743)
 	var drum: DrumController = _scene.get(&"drum")
 	check(drum != null and drum.is_enabled(), "control: the rewards' drum")
-	drum.install(2, &"kinetic")
+	drum.install(2, &"nozzle")
 	var overlay := _overlay()
 	# The choice's cards as the run builds them, on the overlay's screen of cards.
 	var director: RunDirector = _scene.get(&"director")
-	overlay.screen(&"cards").show_offer(REWARD_CARDS.augments(director.run, drum.drum, [&"kinetic", &"chain"] as Array[StringName], [] as Array[StringName], director.house_guard(), false))
+	overlay.screen(&"cards").show_offer(REWARD_CARDS.augments(director.run, drum.drum, [&"nozzle", &"chain"] as Array[StringName], [] as Array[StringName], director.house_guard(), false))
 	await physics_frames(2)
 	var shown := (overlay.screen(&"cards") as CardChoiceScreen).cards()
 	check_eq(shown.size(), 2, "control: two cards")
@@ -167,13 +167,10 @@ func test_the_utilizer_s_scrap_goes_to_the_run() -> bool:
 		await physics_frames(1)
 		waited += 1
 	check_eq(_director.state, RunDirector.State.FIGHT, "control: a fight")
-	var drum: DrumController = _scene.get(&"drum")
 	var player := _scene.get(&"player") as Node
-	drum.install(2, &"utilizer")
 	for level in [2, 3]:
-		while drum.drum.level_of(&"utilizer") < level:
-			drum.drum.raise_level(&"utilizer", LEVELS.TOP)
-		Events.drum_changed.emit()
+		_director.run.upgrades[&"utilizer"] = level
+		Upgrades.apply(_director.run.upgrades)
 		var foe: Enemy = null
 		var wait := 0
 		while foe == null and wait < 600:

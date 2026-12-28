@@ -222,7 +222,8 @@ func test_its_number_over_the_enemy() -> bool:
 
 ## «Дублёр»: the repeat goes by its shot's crit, whatever the chance is by then.
 func test_the_doubler_repeats_its_shot_s_crit() -> bool:
-	await _stage([ShooterEffects.DOUBLER, WAVE])
+	_run.upgrades = {ShooterEffects.DOUBLER: 1}
+	await _stage()
 	Tuning.add_modifier(SOURCE, CardMarks.STEP_KEY, Tuning.Op.SET, 2.0)
 	var foe := _dummy(Vector3(0.0, 0.0, -2.0))
 	var hits: Array[float] = []
@@ -249,7 +250,8 @@ func test_the_doubler_repeats_its_shot_s_crit() -> bool:
 
 ## «Рикошет»: half of the blow that killed, its crit in it; no draw of its own.
 func test_the_ricochet_takes_half_and_draws_none() -> bool:
-	await _stage([ShooterEffects.RICOCHET, WAVE])
+	_run.upgrades = {ShooterEffects.RICOCHET: 1}
+	await _stage()
 	Tuning.add_modifier(SOURCE, CardMarks.STEP_KEY, Tuning.Op.SET, 2.0)
 	var reach := ShooterEffects.tuned(&"ricochet/radius")
 	_dummy(Vector3(0.0, 0.0, -2.0), 1.0)

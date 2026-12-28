@@ -446,7 +446,7 @@ func test_counter_plan_counts_those_a_shot_killed_and_not_the_fists() -> bool:
 	_kill(by_fist, HitInfo.KIND_MELEE)
 	_kill(by_strike, HitInfo.KIND_MELEE, Strike.TAG)
 	_kill(by_puddle, HitInfo.KIND_AREA, &"thermo_loop")
-	_kill(by_passive, HitInfo.KIND_DRUM, &"kinetic")
+	_kill(by_passive, HitInfo.KIND_DRUM, &"nozzle")
 	_kill(by_share, HitInfo.KIND_DRUM, &"coupling")
 	Events.enemy_died.emit(null, null)
 	check(by_fist.health.is_dead() and by_share.health.is_dead(), "control: they are dead")
@@ -522,7 +522,7 @@ func test_counter_plan_no_top_a_shot_spends_a_hundred_two_free_shots_at_240() ->
 
 
 func test_counter_plan_on_the_drum_s_circle() -> bool:
-	_stage([&"kinetic"])
+	_stage([&"nozzle"])
 	var widget := DrumWidget.new()
 	add_node(widget)
 	widget.bind(_controller)

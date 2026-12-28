@@ -318,13 +318,13 @@ func test_the_4_s_floor_holds_the_base_only_and_the_recuperator_adds_0_3() -> bo
 
 
 ## 8 with §8ящ and §8яу.51: a drum with no firing chamber, the passive one under the hammer - F gives
-## «ОСЕЧКА · «Кинетик»», nothing fired, no blow of the fist, the recharge 6 s again.
+## «ОСЕЧКА · «Сопло Кораблева»», nothing fired, no blow of the fist, the recharge 6 s again.
 func test_a_passive_chamber_misfires_on_f_and_spends_the_charge() -> bool:
 	await _setup(10204)
 	var bag := await _enemy(&"creep", _ahead(1.5))
-	drum.drum.setup_chambers([&"kinetic", Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY] as Array[StringName])
+	drum.drum.setup_chambers([&"nozzle", Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY] as Array[StringName])
 	await _ready_drum()
-	check_eq(_hammer(), 0, "control: the kinetic chamber (1) under the hammer")
+	check_eq(_hammer(), 0, "control: the passive chamber (1) under the hammer")
 	var from := enemy_hits.size()
 	var heard := captions.size()
 	var at := clock.now
@@ -332,8 +332,8 @@ func test_a_passive_chamber_misfires_on_f_and_spends_the_charge() -> bool:
 	check(_strike_hits(bag, from).is_empty(), "§8ящ.2 the misfire is no strike")
 	var said := false
 	for i in range(heard, captions.size()):
-		said = said or captions[i].begins_with("ОСЕЧКА · «Кинетик»")
-	check(said, "§8c.8 «ОСЕЧКА · «Кинетик»»: %s" % [captions.slice(heard)])
+		said = said or captions[i].begins_with("ОСЕЧКА · «Сопло Кораблева»")
+	check(said, "§8c.8 «ОСЕЧКА · «Сопло Кораблева»»: %s" % [captions.slice(heard)])
 	check_eq(_hammer(), 0, "§8c.8 the drum turned on round to it (the empty ones skipped)")
 	check(not drum.is_ready(), "§8c.8 the charge is spent")
 	check_near(float(drum.cooldown_left()) + (clock.now - at), _whole(), "§8c.8 the recharge 6 s again", 3.0 * TICK)
@@ -404,7 +404,7 @@ static func _close(a: Color, b: Color) -> bool:
 func test_the_fists_glow_by_the_charge_and_the_chamber() -> bool:
 	await _setup(10208)
 	await _enemy(&"creep", _ahead(6.0))
-	drum.install(1, &"kinetic")
+	drum.install(1, &"nozzle")
 	drum.install(2, &"chain")
 	await physics_frames(2)
 	await _ready_drum()

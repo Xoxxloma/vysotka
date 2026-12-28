@@ -1,7 +1,7 @@
-## Rules §8яо.4-5, §8яс.11: the run's dash upgrades «Хронослед», «Жёсткая посадка» and «Туполинский
-## разгон»; the run says whether it holds the first two (RunState.has_card), Upgrades.apply lays their numbers by
-## level, scaled by upgrade/power over its default (§8ян.7). Stage.add_drum lays it beside the drum's effects; game
-## time only.
+## Rules §8яо.4-5, §8яс.11, §8б.11: the run's dash upgrades «Хронослед», «Жёсткая посадка», «Кинетик» and
+## «Туполинский разгон»; the run says whether it holds the first three (RunState.has_card), Upgrades.apply lays their
+## numbers by level; the first two's scaled by upgrade/power over its default (§8ян.7). Stage.add_drum lays it beside
+## the drum's effects; game time only.
 extends Node3D
 
 const TUNING: Dictionary[StringName, float] = {
@@ -15,6 +15,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"hard_landing/share": 1.0 / 3.0,
 	&"hard_landing/stun": 0.0,
 	&"hard_landing/push": 6.0,
+	&"aug/kinetic/radius": 2.5,
+	&"aug/kinetic/damage": 10.0,
+	&"aug/kinetic/push": 10.0,
 	&"tupolin/hit": 0.0,
 	&"tupolin/reach": 0.5,
 }
@@ -22,6 +25,7 @@ const TUNING: Dictionary[StringName, float] = {
 const TUPOLIN_TAG := &"tupolin"
 const TRAIL_TAG := &"chronotrail"
 const LANDING_TAG := &"hard_landing"
+const KINETIC_TAG := &"kinetic"
 const SHADER := preload("res://run/chronotrail.gdshader")
 const DASH_BLAST := preload("res://art/dash_blast_look.gd")
 ## The strip's air: this high over the floor (the enemies' bodies seen through it).
@@ -151,9 +155,9 @@ func _physics_process(delta: float) -> void:
 	_ram_through()
 
 
-## The landing's look drawn once while the card is taken: no shader compiles mid-fight (engineering §11.1).
+## The blasts' look drawn once while a card of theirs is taken: no shader compiles mid-fight (engineering §11.1).
 func _warm() -> void:
-	if landing_on() and is_instance_valid(_player) and is_instance_valid(_effects) and _effects.is_inside_tree():
+	if (landing_on() or _holds(KINETIC_TAG)) and is_instance_valid(_player) and is_instance_valid(_effects) and _effects.is_inside_tree():
 		DASH_BLAST.warm(_effects, _player.global_position)
 
 
@@ -242,6 +246,7 @@ func _slow_shots() -> void:
 
 func _on_dashed() -> void:
 	_rammed.clear()
+	_kinetic_wave()
 	if not trail_on() or not is_instance_valid(_player) or not is_inside_tree():
 		return
 	if _growing != null:
@@ -256,6 +261,17 @@ func _on_dashed() -> void:
 	strip.stretch(_player.global_position)
 	_strips.append(strip)
 	_growing = strip
+
+
+## «Кинетик» (§8б.11): a wave where the dash starts.
+func _kinetic_wave() -> void:
+	if not _holds(KINETIC_TAG) or not is_instance_valid(_player) or not is_instance_valid(_effects):
+		return
+	var at := Vector3(_player.global_position.x, 0.0, _player.global_position.z)
+	var radius := tuned(&"aug/kinetic/radius")
+	_effects.wave_at(at, radius, tuned(&"aug/kinetic/damage"), tuned(&"aug/kinetic/push"), KINETIC_TAG, true)
+	DASH_BLAST.kinetic(_effects, at, radius)
+	Events.sfx.emit(&"kinetic_wave", Vector3.INF)
 
 
 func _on_dash_ended() -> void:

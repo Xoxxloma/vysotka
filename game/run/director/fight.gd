@@ -11,6 +11,7 @@ signal elite_down(enemy: Actor, hit: HitInfo)
 ## at each room's start; the own draws of an enemy that takes a seed, as it comes.
 const STREAM_CRIT := 8000
 const STREAM_FOE := 8001
+const ShoveCards := preload("res://run/shove_cards.gd")
 const FightPort := preload("res://run/director/fight_port.gd")
 const State := FightPort.LIVE.State
 
@@ -150,14 +151,12 @@ func _on_enemy_died(enemy: Actor, hit: HitInfo) -> void:
 
 
 ## «Утилизатор» level 3 (levels.csv: «10 и +1 лома»): its kill - a danger of the room took one the hero sent
-## there (Augments.utilizer_kill) - pays the run `aug/utilizer/scrap` (laid by the module's level, ModuleLevels;
-## 0 below 3).
+## there (ShoveCards.utilizer_kill) - pays the run `aug/utilizer/scrap` (laid by the card's level; 0 below 3).
 func _utilizer_scrap(hit: HitInfo) -> void:
-	var scrap := roundi(Tuning.f(&"aug/utilizer/scrap", Augments.TUNING[&"aug/utilizer/scrap"]))
-	var drum := port.scene.drum()
-	if scrap <= 0 or drum == null or not drum.drum.module_ids().has(Augments.UTILIZER):
+	var scrap := roundi(ShoveCards.tuned(&"aug/utilizer/scrap"))
+	if scrap <= 0 or not port.live.run.has_card(ShoveCards.UTILIZER):
 		return
-	if Augments.utilizer_kill(hit, port.scene.hero()):
+	if ShoveCards.utilizer_kill(hit, port.scene.hero()):
 		port.add_scrap(scrap)
 
 

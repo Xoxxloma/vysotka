@@ -13,7 +13,7 @@ const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
 ## «Обратная связь» (whisper) passives (their own acceptance elsewhere).
 const ACTIVES: Array[StringName] = [&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing", &"heartburst", &"decoy", &"slowtime",
 	&"rail", &"harpoon", &"white_noise"]
-const PASSIVES: Array[StringName] = [&"kinetic", &"nozzle", &"chapaev", &"utilizer", &"neverov_break", &"counter", &"screen", &"five_year", &"thorns",
+const PASSIVES: Array[StringName] = [&"nozzle", &"neverov_break", &"counter", &"screen", &"thorns",
 	&"vent", &"whisper"]
 ## §8яяг.6: the common passives no choice brings.
 const SHELVED: Array[StringName] = [&"vent", &"whisper", &"thorns", &"neverov_break"]
@@ -372,7 +372,7 @@ func test_left_scrapped_and_the_elites_after_the_two() -> bool:
 
 
 ## §8яяг.2, 3, 6: 300 draws a drum - three different, no chamber that fires but the run's own, one place the run's
-## chamber's own (its passive or its level), none of the shelved, no passive held; «Дублёр» never with «Стриж».
+## chamber's own (its passive or its level), none of the shelved, no passive held.
 func test_a_choice_of_augmentations() -> bool:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9403
@@ -380,8 +380,8 @@ func test_a_choice_of_augmentations() -> bool:
 	var cases: Array = [
 		[&"wave", [], 0.0],
 		[&"chain", [&"chain_more"], 0.2],
-		[&"lunge", [&"kinetic"], 0.0],
-		[&"rail", [&"rail_hold", &"kinetic", &"nozzle", &"screen"], 0.2],
+		[&"lunge", [&"nozzle"], 0.0],
+		[&"rail", [&"rail_hold", &"nozzle"], 0.2],
 	]
 	for row: Array in cases:
 		var chamber: StringName = row[0]
@@ -397,7 +397,7 @@ func test_a_choice_of_augmentations() -> bool:
 			var own := offer.filter(func(id: StringName) -> bool: return id == chamber or ModuleDb.own_passives(chamber).has(id))
 			if offer.size() != 3 or distinct.size() != 3 or own.size() != 1 \
 					or offer.any(func(id: StringName) -> bool: return (ACTIVES.has(id) and id != chamber) or SHELVED.has(id) or (row[1] as Array).has(id)) \
-					or (chamber == &"lunge" and offer.has(&"doubler")) or hot.any(func(id: StringName) -> bool: return id != chamber):
+					or hot.any(func(id: StringName) -> bool: return id != chamber):
 				wrong.append(str(offer))
 		check(wrong.is_empty(), "§8яяг.3 a run with %s, holding %s: %s" % [chamber, row[1], wrong.slice(0, 3)])
 	return true

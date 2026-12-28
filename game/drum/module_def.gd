@@ -41,9 +41,9 @@ const KEYS: Dictionary[StringName, Array] = {
 const OPTIONAL: Dictionary[StringName, Array] = {
 	FIRED: [
 		"guard", "guard_stun", "reach_look", "style", "sound", "cast_sound", "directed", "thrown",
-		"always_overclocked", "augment", "starts_open", "levels", "level_stun", "numbers", "extras",
+		"always_overclocked", "flight", "augment", "starts_open", "levels", "level_stun", "numbers", "extras",
 	],
-	PASSIVE: ["step", "style", "levels", "numbers", "extras", "chamber", "effect", "not_with"],
+	PASSIVE: ["step", "style", "levels", "numbers", "extras", "chamber", "effect"],
 	TROPHY: ["effect"],
 }
 
@@ -95,6 +95,8 @@ var directed: bool = false
 var thrown: bool = false
 ## §8яу.3: overclocked always - its +10 psychosis a shot is the overclock; its numbers its own, never drawn overclocked.
 var always_overclocked: bool = false
+## Its shot flies the hero himself (§8яъ): nothing repeats it unasked.
+var flight: bool = false
 ## §8б.8: its place among the active augments a choice offers (1 the first; the order the draws go by); 0 none.
 var augment: int = 0
 ## §8б.21: its augment card's words (the catalog's effect) where they are not its text.
@@ -120,8 +122,6 @@ var step: int = 1
 ## The chamber a passive one is the own of (ModuleDb id): it works and is offered with that chamber alone; &"" one of
 ## all chambers.
 var chamber: StringName = &""
-## The chambers a passive one is never offered with.
-var not_with: Array[StringName] = []
 
 
 ## The kind of a row given at run time: a trophy's names its boss, a chamber's own passive its chamber, any other is
@@ -154,6 +154,7 @@ static func from_row(row: Dictionary, kind: StringName = FIRED) -> ModuleDef:
 	def.directed = row.get("directed", def.directed)
 	def.thrown = row.get("thrown", def.thrown)
 	def.always_overclocked = row.get("always_overclocked", def.always_overclocked)
+	def.flight = row.get("flight", def.flight)
 	def.augment = row.get("augment", def.augment)
 	def.starts_open = row.get("starts_open", def.starts_open)
 	def.levels.assign(row.get("levels", []) as Array)
@@ -162,7 +163,6 @@ static func from_row(row: Dictionary, kind: StringName = FIRED) -> ModuleDef:
 	def.extras = row.get("extras", def.extras)
 	def.step = row.get("step", def.step)
 	def.chamber = row.get("chamber", def.chamber)
-	def.not_with.assign(row.get("not_with", []) as Array)
 	return def
 
 

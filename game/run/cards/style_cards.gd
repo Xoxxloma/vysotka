@@ -164,9 +164,13 @@ static func apply(taken: Dictionary, add: Callable) -> void:
 		table.apply(taken, add)
 
 
-## The cards the tables hold back from a choice of `run` (CardTable.held_back).
+## The cards held back from a choice of `run`: the ones that do not go with its chamber (a row's "no_flight"), the ones
+## their tables hold back (CardTable.held_back).
 static func held_back(run: RunState) -> Array[StringName]:
 	var out: Array[StringName] = []
+	var chamber := ModuleDb.get_def(run.chamber)
+	if chamber != null and chamber.flight:
+		out.append_array(_built().ids.filter(func(id: StringName) -> bool: return row(id).get("no_flight", false)))
 	for table: CardTable in _built().tables:
 		out.append_array(table.held_back(run))
 	return out

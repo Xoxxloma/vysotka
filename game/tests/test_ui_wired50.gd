@@ -110,7 +110,7 @@ func _augment(id: StringName, overclocked: bool) -> Dictionary:
 ## round its frame, its price under it; a plain one none of it, nor a passive one
 ## (§8яу.4а: never overclocked, a card marked so all the same).
 func test_an_overclocked_card_is_static_and_says_its_price() -> bool:
-	var passive := add_node(CardChoiceScreen.card_view(_augment(&"kinetic", true), 2)) as Button
+	var passive := add_node(CardChoiceScreen.card_view(_augment(&"nozzle", true), 2)) as Button
 	check(passive.find_child("Overclock", true, false) == null, "§8яу.4а a passive card: no price")
 	var passive_frame := passive.find_child("Frame", true, false) as CardFrame
 	check(passive_frame != null and not passive_frame.overclocked, "§8яу.4а a passive card: no ring")
@@ -218,7 +218,7 @@ func test_every_card_keeps_its_marks_within_itself() -> bool:
 ## when it is next; a plain one none, a passive one none (§8яу.4а: asked
 ## overclocked, it is installed plain).
 func test_the_widget_and_the_mark_edge_an_overclocked_chamber() -> bool:
-	var drum := _drum([[&"chain", true], [&"kinetic", true], [&"lunge", false]])
+	var drum := _drum([[&"chain", true], [&"nozzle", true], [&"lunge", false]])
 	var widget := DrumWidget.new()
 	widget.dial_look = true
 	widget.size = Vector2(164.0, 164.0)

@@ -239,8 +239,8 @@ static func live_targets(tree: SceneTree) -> Array[Actor]:
 
 ## One blow of module `tag` by `p_hero` on `enemy`, `amount` all its scales taken: the house's guard against the
 ## module answers as the module's row says (§8ц.3: ModuleDef.guard), then the hero's damage (PlayerDamage); `by` -
-## the shot's crit in the amount. True when damage went through.
-static func land_blow(p_hero: Hero, enemy: Actor, amount: float, direction: Vector3, knockback: float, tag: StringName, by: float = 1.0) -> bool:
+## the shot's crit in the amount; `second_hand` - HitInfo's. True when damage went through.
+static func land_blow(p_hero: Hero, enemy: Actor, amount: float, direction: Vector3, knockback: float, tag: StringName, by: float = 1.0, second_hand: bool = false) -> bool:
 	var hurtbox := enemy.get_node_or_null(^"Hurtbox") as Hurtbox if enemy != null else null
 	if hurtbox == null:
 		return false
@@ -256,6 +256,7 @@ static func land_blow(p_hero: Hero, enemy: Actor, amount: float, direction: Vect
 				amount *= HouseGuard.HALF
 	var hit := PlayerDamage.hit(amount, HitInfo.KIND_DRUM, p_hero, direction, knockback, tag)
 	hit.shot_crit = by
+	hit.second_hand = second_hand
 	return hurtbox.take_hit(hit)
 
 

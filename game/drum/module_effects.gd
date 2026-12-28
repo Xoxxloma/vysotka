@@ -279,9 +279,10 @@ func effect_of(id: StringName) -> ModuleEffect:
 # --- the modules of rules §3а ---------------------------------------------------
 
 ## A wave at `centre` (rules §8б.11, «Кинетик»): everyone within `radius`
-## takes `damage` and is pushed away at `push` m/s (by the hero, PlayerDamage).
+## takes `damage` and is pushed away at `push` m/s (by the hero, PlayerDamage); `second_hand`:
+## HitInfo's.
 ## No look of its own: each caller draws its blast (art/dash_blast_look.gd, art/burst_looks.gd).
-func wave_at(centre: Vector3, radius: float, damage: float, push: float, tag: StringName) -> void:
+func wave_at(centre: Vector3, radius: float, damage: float, push: float, tag: StringName, second_hand: bool = false) -> void:
 	if not _player_alive():
 		return
 	for enemy in _targets():
@@ -289,7 +290,7 @@ func wave_at(centre: Vector3, radius: float, damage: float, push: float, tag: St
 		if offset.length() > radius:
 			continue
 		var away := _aim() if offset.length() < Shot.POINT_BLANK else offset.normalized()
-		_strike(enemy, damage, away, push, tag)
+		_strike(enemy, damage, away, push, tag, second_hand)
 
 
 ## Rules §8яа.3: the ampoule pricked - the hero still for `seconds`.
@@ -355,8 +356,8 @@ func strike(enemy: Node3D, amount: float, direction: Vector3, knockback: float, 
 
 ## One hit of the module `tag` (Shot.land_blow): ×the cast's scale, §8яс.11 «Накал Корчатова», the shop's; the
 ## house's guard (§8ц.3). True when damage went through.
-func _strike(enemy: Node3D, amount: float, direction: Vector3, knockback: float, tag: StringName) -> bool:
-	return Shot.land_blow(_player, enemy as Actor, amount * (_cast_scale * ShooterEffects.damage_scale(tag)), direction, knockback, tag)
+func _strike(enemy: Node3D, amount: float, direction: Vector3, knockback: float, tag: StringName, second_hand: bool = false) -> bool:
+	return Shot.land_blow(_player, enemy as Actor, amount * (_cast_scale * ShooterEffects.damage_scale(tag)), direction, knockback, tag, 1.0, second_hand)
 
 
 func _stun(enemy: Node3D, seconds: float) -> void:

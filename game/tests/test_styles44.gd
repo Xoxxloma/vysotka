@@ -146,7 +146,7 @@ static func _old_draw(taken: Dictionary, rng: RandomNumberGenerator) -> Array[St
 func test_a_choice_of_augments_holds_the_leading_style() -> bool:
 	var drum := Drum.new()
 	for style: StringName in Styles.ORDER:
-		var has_any := AugmentDraw.commons(&"").any(func(id: StringName) -> bool: return Styles.style_of(id) == style)
+		var has_any := AugmentDraw.commons().any(func(id: StringName) -> bool: return Styles.style_of(id) == style)
 		var missing := 0
 		for seed_value in SEEDS:
 			var ids := AugmentDraw.offer(drum, _rng(seed_value), 3, style)
@@ -172,7 +172,7 @@ func test_the_card_says_its_style_and_the_path() -> bool:
 	check_eq(Styles.label(&"tsiatim", run), "Стрелок 2/3", "§8яс.2 two taken")
 	check_eq(Styles.leading(run), Styles.SHOOTER, "§8яс.3 the shooter leads")
 	Styles.take(run, &"stun")
-	check_eq(Styles.label(&"five_year", run), "Стрелок 3", "§8яс.2 from the third: no fraction (no rung at step 1)")
+	check_eq(Styles.label(&"rail", run), "Стрелок 3", "§8яс.2 from the third: no fraction (no rung at step 1)")
 	var card := Styles.marked(Upgrades.card(null, &"tsiatim"), run)
 	check_eq(card.get("style", ""), "Стрелок 3", "the card carries it")
 	check(not Styles.marked(Upgrades.card(null, &"serum"), run).has("style"), "a neutral card none")
@@ -199,7 +199,7 @@ func test_the_run_s_record() -> bool:
 	Styles.at_boss_room(run, Contracts.room({"type": Tiers.FIGHT}))
 	check_eq(run.cards_at_boss, -1, "control: a fight's room is no boss's")
 	Styles.at_boss_room(run, Contracts.room({"type": Tiers.BOSS}))
-	for id: StringName in [&"chain", &"stun", &"five_year"]:
+	for id: StringName in [&"chain", &"stun", &"rail"]:
 		Styles.take(run, id)
 	Styles.at_boss_room(run, Contracts.room({"type": Tiers.BOSS}))
 	check_eq(run.cards_at_boss, 3, "§8яс.7 the first boss's only")

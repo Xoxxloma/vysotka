@@ -1,6 +1,5 @@
-## Rules §8б.11-12: the passive augments at level 1 - «Кинетик», «Сопло Кораблева», «Эффект
-## Неверова», «Пятилетка», «Чапаев», «Утилизатор» - on the rewards' drum (preset 3) as
-## Stage.add_drum lays it; «Заслон» and «Встречный» in test_dead_cards67.
+## Rules §8б.11-12: the passive augments at level 1 - «Сопло Кораблева», «Эффект Неверова» - on the rewards' drum
+## (preset 3) as Stage.add_drum lays it; «Заслон» and «Встречный» in test_dead_cards67.
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -60,30 +59,6 @@ func _shoot_wave() -> void:
 	_controller.drum.hammer = 0
 	_controller.advance(_controller.cooldown_left() + 0.01)
 	check(_controller.fire(), "the wave fired")
-
-
-func test_kinetic_a_wave_where_the_dash_starts() -> bool:
-	_stage([&"kinetic"])
-	check(_augments.has(&"kinetic"), "control: in the drum")
-	var near := _creep(Vector3(1.5, 0.0, 0.0))
-	var far := _creep(Vector3(4.0, 0.0, 0.0))
-	await physics_frames(2)
-	var start := _player.global_position
-	Events.player_dashed.emit()
-	check_near(1000.0 - near.health.hp, 10.0, "§8б.11 a wave of 10 within 2.5 m of the start", 0.01)
-	check_near(far.health.hp, 1000.0, "not beyond 2.5 m")
-	var push := near.knockback_velocity()
-	check(push.length() > 5.0 and push.normalized().dot((near.global_position - start).normalized()) > 0.9, "pushed away from the start: %s" % push)
-	return true
-
-
-func test_without_kinetic_a_dash_is_a_dash() -> bool:
-	_stage([&"chain"])
-	var near := _creep(Vector3(1.5, 0.0, 0.0))
-	await physics_frames(2)
-	Events.player_dashed.emit()
-	check_near(near.health.hp, 1000.0, "without «Кинетик»: no wave")
-	return true
 
 
 func test_the_nozzle_for_2_s_after_a_dash_and_a_new_dash_renews_it() -> bool:
@@ -179,101 +154,3 @@ func _swing(fists: Fists) -> void:
 		await physics_frames(1)
 		waited += 1
 	fists.swing_resolved.disconnect(mark)
-
-
-## «Общие механики»: an enemy the hero sent into a wall or another enemy cuts the drum's recharge
-## 0.5 s (1 s at level 3), no more than 1.5 s for one deed of his (a shot, a punch, the strong
-## strike, a dash); a slam not of his push - nothing; the shot gives the fists nothing.
-func test_the_five_year_plan_slams_cut_the_drum_within_a_deed() -> bool:
-	_stage([&"five_year"])
-	# The drum's floor of step 1 (4 s ÷ the power) off: the seconds the card's alone.
-	Tuning.add_modifier(SOURCE, &"reward/drum_cooldown_min", Tuning.Op.SET, 0.0)
-	var scale := Tuning.f(Augments.FISTS_DAMAGE, 1.0)
-	_shoot_wave()
-	check_near(Tuning.f(Augments.FISTS_DAMAGE, 1.0), scale, "81.3 a shot adds the fists nothing", 0.0001)
-	var creep := _creep(Vector3(3.0, 0.0, 0.0))
-	var slam := func(source: Node) -> void:
-		Events.wall_slammed.emit(creep, HitInfo.make(30.0, HitInfo.KIND_MELEE, source, Vector3.RIGHT, 0.0, Enemy.WALL_TAG))
-	var left := _controller.cooldown_left()
-	slam.call(_player)
-	check_near(left - _controller.cooldown_left(), 0.5, "81.3 a slam of his push: −0.5 s", 0.001)
-	for i in 3:
-		slam.call(_player)
-	check_near(left - _controller.cooldown_left(), 1.5, "81.3 one deed: 1.5 s at most", 0.001)
-	left = _controller.cooldown_left()
-	slam.call(null)
-	check_near(_controller.cooldown_left(), left, "a slam of nobody's push - nothing", 0.001)
-	Events.player_swung.emit()
-	slam.call(_player)
-	check_near(left - _controller.cooldown_left(), 0.5, "a punch - a new deed: −0.5 s again", 0.001)
-	while _controller.drum.level_of(&"five_year") < 3:
-		_controller.drum.raise_level(&"five_year", 3)
-	Events.drum_changed.emit()
-	Events.strike_struck.emit()
-	left = _controller.cooldown_left()
-	slam.call(_player)
-	check_near(left - _controller.cooldown_left(), 1.0, "81.3 level 3: −1 s a slam", 0.001)
-	return true
-
-
-func test_chapaev_a_flung_enemy_knocks_down_whom_it_hits_once() -> bool:
-	_stage([&"chapaev"])
-	# §8яш.1: a body flown into another hits both on its own (tags bump /
-	# bumped) - «Чапаев»'s blows counted apart, by its tag.
-	var chapaev: Dictionary = {}
-	var on_hit := func(enemy: Node3D, hit: HitInfo) -> void:
-		if hit.tag == &"chapaev":
-			chapaev[enemy] = float(chapaev.get(enemy, 0.0)) + hit.amount
-	Events.enemy_hit.connect(on_hit)
-	var flyer := _creep(Vector3(3.0, 0.0, 0.0))
-	var victim := _creep(Vector3(4.2, 0.0, 0.0))
-	var brute := (preload("res://enemies/brute.tscn").instantiate() as Enemy)
-	brute.setup(null, null)
-	brute.position = Vector3(3.0, 0.0, 2.6)
-	add_node(brute)
-	brute.health.max_hp = 1000.0
-	brute.health.reset()
-	await physics_frames(2)
-	# The hero's push of 12 m/s along +X, into the victim.
-	flyer.hurtbox.take_hit(PlayerDamage.hit(1.0, HitInfo.KIND_MELEE, _player, Vector3.RIGHT, 12.0))
-	for i in 30:
-		await physics_frames(1)
-	check_near(float(chapaev.get(victim, 0.0)), 20.0, "67.3б level 1: 20 to the one it ran into, once", 0.5)
-	check(victim.is_stunned() or victim.knockback_velocity().length() > 0.0, "knocked down and pushed")
-	# A slower push of someone else's does nothing of «Чапаев»'s.
-	var calm := _creep(Vector3(-3.0, 0.0, 0.0))
-	var beside := _creep(Vector3(-4.2, 0.0, 0.0))
-	await physics_frames(2)
-	calm.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_AREA, brute, Vector3.LEFT, 12.0))
-	for i in 30:
-		await physics_frames(1)
-	check(not chapaev.has(beside), "§8б.11 not the hero's push: nothing of «Чапаев»'s")
-	# Into the brute: hurt (no knock-down of «Чапаев»'s; the body's blow stuns it 1 s, §8яш.1).
-	var second := _creep(Vector3(3.0, 0.0, 4.0))
-	await physics_frames(2)
-	second.hurtbox.take_hit(PlayerDamage.hit(1.0, HitInfo.KIND_MELEE, _player, Vector3.BACK * -1.0, 12.0))
-	for i in 30:
-		await physics_frames(1)
-	check(float(chapaev.get(brute, 0.0)) > 0.0, "§8б.11 the brute is hurt")
-	Events.enemy_hit.disconnect(on_hit)
-	return true
-
-
-func test_utilizer_heals_5_for_a_kill_by_the_danger_the_hero_sent_to() -> bool:
-	_stage([&"utilizer"])
-	var health := _player.get_node(^"Health") as Health
-	health.apply_hit(HitInfo.make(50.0, HitInfo.KIND_MELEE, null, Vector3.FORWARD, 0.0))
-	await seconds(0.7)
-	var hp := health.hp
-	var creep := _creep(Vector3(3.0, 0.0, 0.0))
-	for tag: StringName in [HitInfo.TAG_SHAFT, EnvTarget.TAGS[RoomLayout.HAZARD_PIPE], EnvTarget.TAGS[RoomLayout.HAZARD_EDGE], EnvTarget.TAGS[RoomLayout.HAZARD_HATCH]]:
-		var before := health.hp
-		Events.enemy_died.emit(creep, HitInfo.make(999.0, HitInfo.KIND_THROW, _player, Vector3.ZERO, 0.0, tag))
-		check_near(health.hp - before, 5.0, "§8б.11 the danger `%s`: +5" % tag)
-	var after := health.hp
-	Events.enemy_died.emit(creep, HitInfo.make(999.0, HitInfo.KIND_MELEE, _player, Vector3.ZERO, 0.0))
-	check_near(health.hp, after, "a fist's kill: nothing")
-	Events.enemy_died.emit(creep, HitInfo.make(999.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, HitInfo.TAG_SHAFT))
-	check_near(health.hp, after, "not sent by the hero: nothing")
-	check(hp < health.max_hp, "control: he was hurt")
-	return true

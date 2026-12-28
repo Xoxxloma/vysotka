@@ -83,15 +83,15 @@ func _wave_on(creep: Enemy) -> float:
 
 
 func test_a_level_is_the_module_s() -> bool:
-	_stage([&"kinetic", &"stun"])
+	_stage([&"nozzle", &"stun"])
 	var drum := _controller.drum
 	check_eq(drum.level_of(&"wave"), 1, "67.3б a module put in - level 1")
 	check_eq(drum.level_of(&"chain"), 0, "one it lacks - none")
 	check(drum.raise_level(&"wave", 3) and drum.raise_level(&"wave", 3), "up twice")
 	check_eq(drum.level_of(&"wave"), 3, "level 3")
 	check(not drum.raise_level(&"wave", 3), "no higher than 3 (its top)")
-	check(not drum.raise_level(&"kinetic", 1), "no higher than the ceiling given")
-	check(drum.raise_level(&"kinetic", 3), "a passive one grows too")
+	check(not drum.raise_level(&"nozzle", 1), "no higher than the ceiling given")
+	check(drum.raise_level(&"nozzle", 3), "a passive one grows too")
 	var from := drum.module_ids().find(&"wave")
 	check_eq(drum.level_at(0), 3, "control: «Импульс» in chamber 1 at 3")
 	check(from >= 0 and drum.swap_chambers(0, 4), "control: the chambers reordered")
@@ -117,9 +117,9 @@ func test_a_trophy_has_no_level() -> bool:
 ## (the storekeeper) never; the chamber's own level comes overclocked by the chance while it is not (§8яяг), a passive
 ## never.
 func test_a_held_one_comes_as_the_next_level() -> bool:
-	_stage([&"kinetic"])
+	_stage([&"nozzle"])
 	var drum := _controller.drum
-	var seen: Dictionary[StringName, int] = {&"wave": 0, &"kinetic": 0}
+	var seen: Dictionary[StringName, int] = {&"wave": 0, &"nozzle": 0}
 	for roll in 300:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = roll
@@ -132,16 +132,16 @@ func test_a_held_one_comes_as_the_next_level() -> bool:
 		rng.seed = roll
 		var plain := AugmentDraw.offer(drum, rng, 3, &"", 1, 0.0, [] as Array[StringName], &"", false)
 		check(not plain.any(func(id: StringName) -> bool: return drum.module_ids().has(id)), "67.3б the storekeeper's draw: no held one (seed %d)" % roll)
-	check(seen[&"wave"] > 0 and seen[&"kinetic"] > 0, "67.3б a held one comes into the choice («ур. N+1»): %s of 300" % seen)
+	check(seen[&"wave"] > 0 and seen[&"nozzle"] > 0, "67.3б a held one comes into the choice («ур. N+1»): %s of 300" % seen)
 	drum.overclock(&"wave")
-	_raise(&"kinetic", 3)
+	_raise(&"nozzle", 3)
 	for roll in 200:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = roll
 		var hot: Array[StringName] = []
 		var ids := AugmentDraw.offer(drum, rng, 3, &"", 1, 1.0, hot)
 		check(hot.is_empty(), "§8яяг overclocked already: its level comes plain (seed %d)" % roll)
-		check(not ids.has(&"kinetic"), "67.3б at its ceiling - never offered (seed %d)" % roll)
+		check(not ids.has(&"nozzle"), "67.3б at its ceiling - never offered (seed %d)" % roll)
 	_raise(&"wave", 3)
 	for roll in 200:
 		var rng := RandomNumberGenerator.new()
@@ -183,7 +183,7 @@ func test_all_the_factors_no_more_than_x3() -> bool:
 
 ## The table's numbers at levels 2 and 3, back to level 1's when the module goes.
 func test_the_numbers_that_grow() -> bool:
-	_stage([&"stun", &"kinetic", &"slowtime"])
+	_stage([&"stun", &"nozzle", &"slowtime"])
 	check_near(_value(&"module/stun/cone_deg"), 90.0, "control: «Помеха» level 1 90°")
 	check_near(_value(&"slowtime/sec"), 1.0, "67.3б, 70.2 «Четвёртое измерение» level 1 1 s")
 	check_near(_value(&"slowtime/slow"), 0.8, "level 1 80 %")
@@ -197,15 +197,15 @@ func test_the_numbers_that_grow() -> bool:
 	_raise(&"slowtime", 3)
 	check_near(_value(&"slowtime/sec"), 1.5, "67.3б, 70.2 level 3 - 1.5 s")
 	check_near(_value(&"slowtime/slow"), 0.95, "at 95 %")
-	_raise(&"kinetic", 3)
-	check_near(_augments.tune(&"aug/kinetic/damage"), 20.0, "67.3б «Кинетик» level 3: 20")
-	check_near(_augments.tune(&"aug/kinetic/radius"), 3.5, "3.5 m")
+	_raise(&"nozzle", 3)
+	check_near(_augments.tune(&"aug/nozzle/boost"), 0.3, "67.3б «Сопло» level 3: +30 %")
+	check_near(_augments.tune(&"aug/nozzle/sec"), 3.0, "3 s")
 	_controller.drum.exchange(1, &"chain")
 	_controller.drum.exchange(3, &"rail")
 	Events.drum_changed.emit()
 	check_near(_value(&"module/stun/cone_deg"), 90.0, "the module gone - its number back")
 	check_near(_value(&"slowtime/sec"), 1.0, "«Четвёртое измерение» gone - 1 s again")
-	check_near(_augments.tune(&"aug/kinetic/damage"), 20.0, "control: «Кинетик» still held at 3")
+	check_near(_augments.tune(&"aug/nozzle/sec"), 3.0, "control: «Сопло» still held at 3")
 	return true
 
 

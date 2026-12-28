@@ -264,7 +264,7 @@ func test_caption_sits_in_the_upper_middle_of_its_rect() -> bool:
 
 
 func test_controller_captions_reach_the_screen() -> bool:
-	var controller := _fight([&"wave", &"kinetic"] as Array[StringName])
+	var controller := _fight([&"wave", &"nozzle"] as Array[StringName])
 	var caption := ShotCaption.new()
 	add_node(caption)
 	controller.fire()
@@ -272,7 +272,7 @@ func test_controller_captions_reach_the_screen() -> bool:
 	check_eq(caption.shown_kind(), &"module", "of the module kind")
 	controller.advance(COOLDOWN + 0.1)
 	# §8яу.51: no firing chamber - F fires the passive one.
-	controller.drum.setup_chambers([&"kinetic", Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY] as Array[StringName])
+	controller.drum.setup_chambers([&"nozzle", Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY] as Array[StringName])
 	controller.fire()
 	check_eq(caption.shown_kind(), &"misfire", "§8б.1 a passive's chamber: a misfire, and why")
 	check(caption.shown_text().begins_with("ОСЕЧКА"), "its words: %s" % caption.shown_text())
@@ -282,7 +282,7 @@ func test_controller_captions_reach_the_screen() -> bool:
 
 func test_the_chamber_that_fired_flashes_in_the_colour_of_its_outcome() -> bool:
 	# Rules, section 10.5: the chamber that went off flashes for half a second.
-	var controller := _fight([&"wave", &"kinetic"] as Array[StringName])
+	var controller := _fight([&"wave", &"nozzle"] as Array[StringName])
 	var widget := _widget(controller)
 	check_eq(widget.glowing_chamber(), -1, "nothing glows before a shot")
 	controller.fire()
@@ -294,7 +294,7 @@ func test_the_chamber_that_fired_flashes_in_the_colour_of_its_outcome() -> bool:
 	check_eq(widget.glowing_chamber(), -1, "gone after 0.5 s")
 	controller.advance(COOLDOWN + 0.1)
 	# §8яу.51: no firing chamber - F fires the passive one (chamber 1).
-	controller.drum.setup_chambers([&"kinetic", Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY] as Array[StringName])
+	controller.drum.setup_chambers([&"nozzle", Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY] as Array[StringName])
 	controller.fire()
 	check_eq(widget.glowing_chamber(), 0, "chamber 1, a passive's, misfired")
 	check_eq(widget.glow_color(), ShotCaption.color_of(&"misfire"), "in the colour of a misfire")

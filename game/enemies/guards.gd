@@ -125,14 +125,15 @@ static func shield_drawn(rng: RandomNumberGenerator) -> bool:
 	return rng.randf() < tuned(&"elite/shield_share")
 
 
-## A shot of the drum (KIND_DRUM, and not a passive augment's own effect - «Кинетик»'s wave is no shot).
+## A shot of the drum (KIND_DRUM, and neither a passive augment's own effect nor a card's beside it - «Кинетик»'s wave
+## is no shot).
 static func is_shot(hit: HitInfo) -> bool:
 	return is_drum_shot(hit) or hit.as_shot
 
 
 ## A hit of the drum's shot itself (is_shot without the blows taken as shots).
 static func is_drum_shot(hit: HitInfo) -> bool:
-	return hit.kind == HitInfo.KIND_DRUM and not ModuleDb.is_passive(hit.tag)
+	return hit.kind == HitInfo.KIND_DRUM and not hit.second_hand and not ModuleDb.is_passive(hit.tag)
 
 
 ## The cause a guard broken by `hit` (is_shot) gives: CAUSE_SHOT for the drum's, CAUSE_AS_SHOT for a blow taken

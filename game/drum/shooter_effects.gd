@@ -1,6 +1,5 @@
-## The shooter's cards and chambers in the fight (rules §8яс.11-12; «Пулемётная лента» §8яу.15; «Дублёр» and
-## «Рикошет» passive, never overclocked, §8яу.4а): the cards set scales on this one's knobs (TUNING;
-## run/cards/shooter.gd, Upgrades.apply), this reads them and asks the run which cards it holds.
+## The shooter's cards in the fight (rules §8яс.11-12; «Пулемётная лента» §8яу.15): the cards set scales on this one's
+## knobs (TUNING; run/cards/shooter.gd, Upgrades.apply), this reads them and asks the run which cards it holds.
 class_name ShooterEffects
 extends Node
 
@@ -219,11 +218,10 @@ func is_covered() -> bool:
 ## back).
 func _read_flags() -> void:
 	_flags_left = FLAGS_SEC
-	var run: RunState = _run_of.call() if _run_of.is_valid() else null
-	_bolt_on = run != null and run.has_card(&"bolt")
-	_recoil_on = run != null and run.has_card(&"recoil")
-	_cover_on = run != null and run.has_card(&"cover")
-	_belt_on = run != null and run.has_card(&"belt")
+	_bolt_on = _holds(&"bolt")
+	_recoil_on = _holds(&"recoil")
+	_cover_on = _holds(&"cover")
+	_belt_on = _holds(&"belt")
 	var most := maxi(roundi(tuned(&"clip/spare")), 0)
 	if most > _spare_most:
 		_spare += most - _spare_most
@@ -368,8 +366,9 @@ func _set_cover(on: bool) -> void:
 		Tuning.add_modifier(SOURCE_COVER, &"player/damage_taken_scale", Tuning.Op.MUL, maxf(tuned(COVER_TAKEN), 0.0))
 
 
-func _holds(id: StringName) -> bool:
-	return is_instance_valid(_controller) and _controller.rewards() and _controller.drum.module_ids().has(id)
+func _holds(card: StringName) -> bool:
+	var run: RunState = _run_of.call() if _run_of.is_valid() else null
+	return run != null and run.has_card(card)
 
 
 ## «Дублёр»: a module fired (DrumController.module_cast: no misfire).
@@ -437,6 +436,7 @@ func _ricochet(from: Vector3, enemy: Node3D, amount: float, by: float) -> void:
 	var way := (to - from).normalized() if to.distance_to(from) > 0.05 else Vector3.FORWARD
 	var hit := HitInfo.make(amount, HitInfo.KIND_DRUM, _player, way, 0.0, RICOCHET_TAG)
 	hit.shot_crit = by
+	hit.second_hand = true
 	hurtbox.take_hit(hit)
 
 

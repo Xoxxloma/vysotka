@@ -1,4 +1,4 @@
-## §8яс.11-12: the shooter's cards and chambers by their lines - «Накал Корчатова», «Дальнобой», «Барабанная
+## §8яс.11-12: the shooter's cards by their lines - «Накал Корчатова», «Дальнобой», «Барабанная
 ## дробь», «Отдача», «Периметр», «Конденсатор», «Пулемётная лента», «Дублёр», «Рикошет» - and their cards as the
 ## catalog at power 1.5 and 1.
 extends TestCase
@@ -68,11 +68,11 @@ func _stage() -> void:
 		_set_base(key, KNOBS[key])
 
 
-## The rewards' drum of the loop (Stage.add_drum, as a run's): `chamber` holding `id`.
-func _loop_stage(id: StringName) -> void:
+## The rewards' drum of the loop (Stage.add_drum, as a run's), `ids` in chambers 2, 3 ...
+func _loop_stage(ids: Array[StringName] = []) -> void:
 	_run = RunState.new()
 	_set_base(&"drum/enabled", 1.0)
-	Tuning.add_modifier(SOURCE, CardMarks.STEP_KEY, Tuning.Op.SET, 2.0)  # «Дублёр», «Рикошет»: step 2's chambers.
+	Tuning.add_modifier(SOURCE, CardMarks.STEP_KEY, Tuning.Op.SET, 2.0)
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	_player.set_aim_override(AHEAD)
@@ -87,14 +87,8 @@ func _loop_stage(id: StringName) -> void:
 	rng.seed = 7
 	_controller.setup(rng)
 	_controller.combat_active = true
-	var empty := -1
-	for chamber in _controller.drum.chamber_count():
-		if _controller.can_install(chamber, id):
-			empty = chamber
-			break
-	check(empty >= 0, "control: a chamber for %s" % id)
-	if empty >= 0:
-		_controller.install(empty, id)
+	for index in ids.size():
+		_controller.install(index + 1, ids[index])
 
 
 func _dummy(at: Vector3, hp: float = TOUGH) -> Dummy:
@@ -298,7 +292,7 @@ func test_clip_mark_on_the_widget() -> bool:
 ## «Пулемётная лента» (§8яяг.12): the recharge ×0.8 (with «Рулетка» they multiply); the one chamber that fires is known,
 ## no «?» (§8яяг.15) - a second one, and the drum is a roulette.
 func test_belt_the_recharge() -> bool:
-	_loop_stage(&"kinetic")
+	_loop_stage([&"nozzle"])
 	var cooldown := Tuning.f(&"drum/cooldown", 10.0)
 	_cards({&"belt": 1})
 	_shooter.advance(0.3)
@@ -318,7 +312,8 @@ func test_belt_the_recharge() -> bool:
 ## «Дублёр»: every 4th module fired cast again at half, 0.5 s on; misfires, the cursed one and a trophy
 ## not counted.
 func test_doubler_every_fourth() -> bool:
-	_loop_stage(ShooterEffects.DOUBLER)
+	_loop_stage()
+	_cards({ShooterEffects.DOUBLER: 1})
 	_dummy(Vector3(0.0, 0.0, -3.0))
 	for index in 3:
 		_controller.module_cast.emit(&"wave")
@@ -342,7 +337,8 @@ func test_doubler_every_fourth() -> bool:
 ## «Рикошет»: a module's kill - the nearest within 5 m struck for half of that blow,
 ## once; its own kill no more; a fist's kill none.
 func test_ricochet_once() -> bool:
-	_loop_stage(ShooterEffects.RICOCHET)
+	_loop_stage()
+	_cards({ShooterEffects.RICOCHET: 1})
 	var first := _dummy(Vector3(0.0, 0.0, -3.0), 50.0)
 	var next := _dummy(Vector3(3.0, 0.0, -3.0), 30.0)
 	var third := _dummy(Vector3(6.0, 0.0, -3.0))
@@ -397,11 +393,11 @@ func test_the_most_of_the_style() -> bool:
 ## Engineering §11.4: the new tick's cost - with no card next to nothing, with every card and chamber and
 ## twelve enemies well under a frame's share (600 ticks).
 func test_its_tick_is_cheap() -> bool:
-	_loop_stage(ShooterEffects.DOUBLER)
+	_loop_stage()
 	for index in 12:
 		_dummy(Vector3(float(index % 4) * 2.0 - 3.0, 0.0, -3.0 - float(index / 4) * 2.0))
 	var idle_ms := _ticks(600)
-	_cards({&"caliber": 2, &"long_range": 1, &"bolt": 1, &"recoil": 1, &"cover": 1, &"clip": 1, &"belt": 1})
+	_cards({&"caliber": 2, &"long_range": 1, &"bolt": 1, &"recoil": 1, &"cover": 1, &"clip": 1, &"belt": 1, &"doubler": 1, &"ricochet": 1})
 	for index in 3:
 		_shot()
 	var busy_ms := _ticks(600)

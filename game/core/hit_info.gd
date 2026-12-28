@@ -51,6 +51,10 @@ var crit: bool = false
 var shot_crit: float = 1.0
 ## «Пробой» (§8яс.11): a fist's blow that breaks armour and a shield as a shot does (Guards.is_shot).
 var as_shot: bool = false
+## At second hand (rules §8яяд.1): no deed of the player's own - a card's wave («Кинетик»), a blow another's blow sent on
+## («Рикошет»). It hurts, pushes and kills as any; of the drum's kind it is no shot and breaks no guard
+## (Guards.is_drum_shot). Its maker says so.
+var second_hand: bool = false
 ## «Наскок» (§8яс.11): a strike out of a dash that pushes as the strong strike (Enemy.is_knocked).
 var strike_push: bool = false
 ## The boss's trophy whose blow this is when its tag does not say (§8яф.11: «Таран-привод»'s

@@ -1,4 +1,4 @@
-## The passive augments (rules §8б.11-12, §8яу.4а: never overclocked; names in ModuleDb.PASSIVE_ROWS):
+## The common passive augments (rules §8б.11-12, §8яу.4а: never overclocked; names in ModuleDb.PASSIVE_ROWS):
 ## each works while a chamber of the rewards' drum holds it (has()), its numbers knobs `aug/<id>/...`
 ## grown by level (drum/module_levels.gd). Time moves through advance(), so it stands while paused.
 class_name Augments
@@ -21,16 +21,11 @@ const VENT_SOURCE := &"aug_vent"
 const THORNS_LOOK := preload("res://drum/thorns_look.gd")
 ## §8яу.32: the long-range two's look, warmed as the drum comes to hold either.
 const RAIL_LOOK := preload("res://drum/rail_look.gd")
-const DASH_BLAST := preload("res://art/dash_blast_look.gd")
 const BURSTS := preload("res://art/burst_looks.gd")
 
-const KINETIC := &"kinetic"
 const NOZZLE := &"nozzle"
 const NEVEROV_BREAK := &"neverov_break"
-const FIVE_YEAR := &"five_year"
 const SCREEN := &"screen"
-const CHAPAEV := &"chapaev"
-const UTILIZER := &"utilizer"
 const COUNTER := &"counter"
 
 ## Sources of the Tuning modifiers each puts on.
@@ -48,10 +43,6 @@ var _nozzle_left: float = 0.0
 var _break_left: int = 0
 ## §8яу.19: the break's pause before it may arm again, s.
 var _break_wait: float = 0.0
-## «Пятилетка»: the seconds this deed of the hero's may still cut.
-var _five_year_left: float = 0.0
-## «Чапаев»: instance id of an enemy in flight -> the ids it has knocked down.
-var _flights: Dictionary[int, Dictionary] = {}
 var _thorns_look: THORNS_LOOK
 ## «Колючка» in the drum at the last look (its sign warm as the drum takes it).
 var _thorns_held := false
@@ -99,10 +90,6 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Hero) -> 
 	Events.hit_blocked.connect(_on_hit_blocked)
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.enemy_died.connect(_on_enemy_died)
-	# «Пятилетка»: his deeds and the slams they make.
-	Events.wall_slammed.connect(_on_wall_slammed)
-	Events.player_swung.connect(_new_deed)
-	Events.strike_struck.connect(_new_deed)
 	_thorns_look = THORNS_LOOK.lay(effects if effects != null else self)
 	Events.tier_room_started.connect(_on_room_for_thorns)
 	Events.drum_changed.connect(_warm_thorns)
@@ -114,12 +101,11 @@ func has(id: StringName) -> bool:
 	return is_instance_valid(_controller) and _controller.rewards() and _controller.drum.module_ids().has(id)
 
 
-## Moves the times of the nozzle; the flights of «Чапаев».
+## Moves the times of the nozzle and the break.
 func advance(delta: float) -> void:
 	if delta <= 0.0:
 		return
 	_break_wait = maxf(_break_wait - delta, 0.0)
-	_fly()
 	_pass_by()
 	if _nozzle_left > 0.0:
 		_nozzle_left = maxf(_nozzle_left - delta, 0.0)
@@ -137,11 +123,9 @@ func tune(key: StringName) -> float:
 
 
 func _clear() -> void:
-	_flights.clear()
 	_nozzle_left = 0.0
 	_break_left = 0
 	_break_wait = 0.0
-	_five_year_left = 0.0
 	_screen_left = 0
 	_screen_shots = 0
 	_dashing = false
@@ -210,15 +194,6 @@ func _on_injected(_seconds: float) -> void:
 func _on_dashed() -> void:
 	_dashing = true
 	_passed.clear()
-	_new_deed()
-	if not is_instance_valid(_player):
-		return
-	if has(KINETIC) and is_instance_valid(_effects):
-		var at := Vector3(_player.global_position.x, 0.0, _player.global_position.z)
-		var radius := tune(&"aug/kinetic/radius")
-		_effects.wave_at(at, radius, tune(&"aug/kinetic/damage"), tune(&"aug/kinetic/push"), KINETIC)
-		DASH_BLAST.kinetic(_effects, at, radius)
-		Events.sfx.emit(&"kinetic_wave", Vector3.INF)
 	if has(NOZZLE):
 		# A new dash restarts the time; the boost is put on once.
 		if _nozzle_left <= 0.0:
@@ -232,7 +207,6 @@ func _on_dashed() -> void:
 ## «Эффект Неверова» (§8яу.19): an overclocked chamber's shot (a module's, not a
 ## passive's misfire) arms it - not within `aug/neverov_break/cooldown` of the last.
 func _on_drum_fired(result: ShotResult) -> void:
-	_new_deed()
 	if result.outcome == Drum.OUT_MODULE:
 		_arm_screen()
 	if result.outcome != Drum.OUT_MODULE or not result.overclocked:
@@ -258,70 +232,16 @@ func _on_swing_resolved(_hits: int, _kills: int) -> void:
 		Tuning.remove_modifiers(BREAK_SOURCE)
 
 
-## «Чапаев»: each enemy the hero sent flying fast knocks down the ones it touches, as a thrown
-## one does (§2.10); the brute is hurt, not knocked down.
-func _fly() -> void:
-	if not has(CHAPAEV) or not is_instance_valid(_player):
-		_flights.clear()
-		return
-	var min_speed := tune(&"aug/chapaev/min_speed")
-	var enemies := _enemy_nodes()
-	for node in enemies:
-		var flyer := node as Enemy
-		if flyer == null:
-			continue
-		var id := flyer.get_instance_id()
-		var speed := flyer.knockback_velocity().length()
-		if flyer.health == null or flyer.health.is_dead() \
-				or speed < min_speed or flyer.pushed_by() != _player:
-			_flights.erase(id)
-			continue
-		if not _flights.has(id):
-			_flights[id] = {}
-		var struck: Dictionary = _flights[id]
-		var direction := flyer.knockback_velocity().normalized()
-		for other_node in enemies:
-			var other := other_node as Enemy
-			if other == null or other == flyer or struck.has(other.get_instance_id()):
-				continue
-			if other.health == null or other.health.is_dead():
-				continue
-			var gap := Vector2(other.global_position.x - flyer.global_position.x, other.global_position.z - flyer.global_position.z).length()
-			if gap > flyer.body_radius + other.body_radius + Enemy.THROW_HIT_MARGIN:
-				continue
-			struck[other.get_instance_id()] = true
-			other.hurtbox.take_hit(PlayerDamage.hit(tune(&"aug/chapaev/damage"), HitInfo.KIND_THROW, _player, direction, tune(&"aug/chapaev/push"), CHAPAEV))
-			Events.sfx.emit(&"chapaev_hit", other.global_position)
-			if not other.stops_thrown() and not other.health.is_dead():
-				other.stun(tune(&"aug/chapaev/down"))
-
-
-## «Утилизатор»: the room's danger took an enemy the hero sent there.
+## «Обратная связь» (§8яу.19): a phantom the hero killed - its psychosis.
 func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
-	# «Обратная связь» (§8яу.19): a phantom the hero killed - its psychosis.
-	if has(WHISPER) and hit != null and hit.source == _player and is_instance_valid(enemy) and Phantom.is_phantom(enemy):
-		_controller.add_psychosis(tune(&"aug/whisper/psychosis"))
-		# Level 3: the phantom bursts as it goes.
-		if tune(&"aug/whisper/burst") > 0.0 and is_instance_valid(_effects):
-			var at := Vector3(enemy.global_position.x, 0.0, enemy.global_position.z)
-			_effects.wave_at(at, WHISPER_RADIUS, tune(&"aug/whisper/burst"), 0.0, WHISPER)
-			BURSTS.whisper(_effects, at, WHISPER_RADIUS)
-	if not has(UTILIZER) or not is_instance_valid(_player) or not utilizer_kill(hit, _player):
+	if not has(WHISPER) or hit == null or hit.source != _player or not is_instance_valid(enemy) or not Phantom.is_phantom(enemy):
 		return
-	var health := _player.get_node_or_null(^"Health") as Health
-	if health != null:
-		health.heal(tune(&"aug/utilizer/heal"))
-		Events.sfx.emit(&"hero_heal", Vector3.INF)
-
-
-## «Утилизатор»'s kill (§8б.11): the room's danger - a shaft, a pit, a hazard - took
-## an enemy `hero` sent there by his blow, throw or a drum's shot.
-static func utilizer_kill(hit: HitInfo, hero: Node) -> bool:
-	if hit == null or hero == null or hit.source != hero:
-		return false
-	if hit.tag != HitInfo.TAG_SHAFT and not EnvTarget.is_env_tag(hit.tag):
-		return false
-	return [HitInfo.KIND_MELEE, HitInfo.KIND_THROW, HitInfo.KIND_DRUM].has(hit.kind)
+	_controller.add_psychosis(tune(&"aug/whisper/psychosis"))
+	# Level 3: the phantom bursts as it goes.
+	if tune(&"aug/whisper/burst") > 0.0 and is_instance_valid(_effects):
+		var at := Vector3(enemy.global_position.x, 0.0, enemy.global_position.z)
+		_effects.wave_at(at, WHISPER_RADIUS, tune(&"aug/whisper/burst"), 0.0, WHISPER)
+		BURSTS.whisper(_effects, at, WHISPER_RADIUS)
 
 
 func _on_dash_ended() -> void:
@@ -426,8 +346,6 @@ func _warm_thorns() -> void:
 	_thorns_held = held
 	if _holds_reach_look() and is_instance_valid(_effects) and _effects.is_inside_tree():
 		RAIL_LOOK.warm(_effects)
-	if has(KINETIC) and is_instance_valid(_effects) and _effects.is_inside_tree() and is_instance_valid(_player):
-		DASH_BLAST.warm(_effects, _player.global_position)
 	if has(WHISPER) and tune(&"aug/whisper/burst") > 0.0 and is_instance_valid(_effects) and _effects.is_inside_tree() and is_instance_valid(_player):
 		BURSTS.warm(_effects, _player.global_position)
 
@@ -441,22 +359,3 @@ func _holds_reach_look() -> bool:
 		if def != null and def.reach_look:
 			return true
 	return false
-
-
-## «Пятилетка»: a deed of the hero's begins - its seconds anew.
-func _new_deed() -> void:
-	_five_year_left = maxf(tune(&"aug/five_year/most"), 0.0)
-
-
-## «Пятилетка»: an enemy he sent into a wall or another enemy - the drum's recharge cut,
-## within this deed's seconds.
-func _on_wall_slammed(_enemy: Node3D, hit: HitInfo) -> void:
-	if not has(FIVE_YEAR) or hit == null or hit.source != _player or _player == null or not is_instance_valid(_controller):
-		return
-	var seconds := minf(tune(&"aug/five_year/cut"), _five_year_left)
-	if seconds <= 0.0:
-		return
-	var cut := _controller.cut_cooldown(seconds)
-	_five_year_left = maxf(_five_year_left - cut, 0.0)
-	if cut > 0.0:
-		Events.sfx.emit(&"five_year_stack", Vector3.INF)

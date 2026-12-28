@@ -11,7 +11,8 @@ extends CardTable
 #   `player/tumbler_taken`, `player/tumbler_radius`, `player/tumbler_slow`): while he stands the enemies near are
 #   slowed;
 # «Тяжёлая рука» - the third punch's damage and push (`fists/heavy_hand`, `fists/heavy_hand_push`;
-#   the strike out of a dash keeps its own).
+#   the strike out of a dash keeps its own);
+# «Чапаев», «Утилизатор», «Пятилетка» - run/shove_cards.gd, which asks the run whether it holds them.
 const ROWS: Array[Dictionary] = [
 	{"id": &"karepin", "style": &"heavy", "catalog": 2, "cap": &"punch"},
 	{"id": &"windup", "style": &"heavy", "catalog": 8},
@@ -21,6 +22,9 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"hammer", "style": &"heavy", "verb": true},
 	{"id": &"payback", "style": &"heavy"},
 	{"id": &"tumbler", "style": &"heavy"},
+	{"id": &"chapaev", "style": &"heavy"},
+	{"id": &"utilizer", "style": &"heavy"},
+	{"id": &"five_year", "style": &"heavy"},
 	{"id": &"heavy_hand", "style": &"heavy", "rung": true},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column; the first step's: the game's number at 1.5 ÷ 1.5 by
@@ -81,6 +85,19 @@ const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/tumbler_slow": 0.3 / 1.5,
 	&"upgrade/tumbler_slow_l2": 0.35 / 1.5,
 	&"upgrade/tumbler_slow_l3": 0.4 / 1.5,
+	## The three of run/shove_cards.gd, their level 1 there, none grown by the power. «Чапаев»: 20 / 25 / 35 damage,
+	## 8 / 10 / 12 m/s.
+	&"aug/chapaev/damage_l2": 25.0,
+	&"aug/chapaev/damage_l3": 35.0,
+	&"aug/chapaev/push_l2": 10.0,
+	&"aug/chapaev/push_l3": 12.0,
+	## «Утилизатор»: heals 5 / 8 / 10, at 3 a scrap too.
+	&"aug/utilizer/heal_l2": 8.0,
+	&"aug/utilizer/heal_l3": 10.0,
+	&"aug/utilizer/scrap_l3": 1.0,
+	## «Пятилетка»: 0.5 / 0.75 / 1 s a slam.
+	&"aug/five_year/cut_l2": 0.75,
+	&"aug/five_year/cut_l3": 1.0,
 	## «Тяжёлая рука» (the rung, not grown by the power): the third punch's damage times this.
 	&"upgrade/heavy_hand": 2.0,
 }
@@ -95,6 +112,11 @@ const KNOB_TRAITS: Dictionary[StringName, StringName] = {
 	&"upgrade/payback": Knob.CARD_ADD,
 	&"upgrade/tumbler_taken": Knob.CARD_DOWN,
 	&"upgrade/tumbler_slow": Knob.CARD_ADD,
+}
+## Its systems' knobs at a level, laid on them (SET) by the card at its level.
+const LEVELED: Dictionary[StringName, Array] = {
+	&"chapaev": [&"aug/chapaev/damage", &"aug/chapaev/push"], &"utilizer": [&"aug/utilizer/heal", &"aug/utilizer/scrap"],
+	&"five_year": [&"aug/five_year/cut"],
 }
 ## «Гидравлика»'s knob.
 const KNOCKBACK_KEY := &"player/knockback_scale"
@@ -126,6 +148,12 @@ func _numbers(id: StringName, at: Dictionary) -> Dictionary:
 		&"tumbler":
 			return {"still": Upgrades.leveled(&"upgrade/tumbler_still", at), "cut": Strings.percent(1.0 - Upgrades.powered(&"upgrade/tumbler_taken", at)),
 				"radius": Upgrades.leveled(&"upgrade/tumbler_radius", at), "slow": Strings.percent(Upgrades.powered(&"upgrade/tumbler_slow", at))}
+		&"chapaev":
+			return {"damage": roundi(Upgrades.leveled(&"aug/chapaev/damage", at, &"chapaev")), "push": roundi(Upgrades.leveled(&"aug/chapaev/push", at, &"chapaev"))}
+		&"utilizer":
+			return {"heal": roundi(Upgrades.leveled(&"aug/utilizer/heal", at, &"utilizer")), "scrap": roundi(Upgrades.leveled(&"aug/utilizer/scrap", at, &"utilizer"))}
+		&"five_year":
+			return {"cut": Upgrades.leveled(&"aug/five_year/cut", at, &"five_year"), "most": Upgrades.tuned(&"aug/five_year/most")}
 		&"heavy_hand":
 			return {"times": Upgrades.tuned(&"upgrade/heavy_hand"), "push": roundi(_strike_push())}
 	return {}
@@ -158,6 +186,7 @@ func apply(taken: Dictionary, add: Callable) -> void:
 		add.call(&"player/tumbler_taken", Tuning.Op.SET, Upgrades.powered(&"upgrade/tumbler_taken", taken))
 		add.call(&"player/tumbler_radius", Tuning.Op.SET, Upgrades.leveled(&"upgrade/tumbler_radius", taken))
 		add.call(&"player/tumbler_slow", Tuning.Op.SET, Upgrades.powered(&"upgrade/tumbler_slow", taken))
+	Upgrades.lay_leveled(LEVELED, taken, add)
 	if holds(taken, &"heavy_hand"):
 		# The third punch as the strong strike pushes; its tag stays the fists' (a brute's
 		# armour counts it one blow, a shield takes it as a fist - neither broken by it).

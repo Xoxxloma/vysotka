@@ -167,7 +167,7 @@ func test_none_for_his_fists_a_rivet_a_blow_from_afar() -> bool:
 
 
 func test_without_it_none() -> bool:
-	_stage([&"kinetic"])
+	_stage([&"nozzle"])
 	var creep := _creep(Vector3(1.4, 0.0, 0.0))
 	await physics_frames(2)
 	_player.health.set_max_hp(1000.0)

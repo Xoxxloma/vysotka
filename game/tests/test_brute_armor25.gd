@@ -95,7 +95,7 @@ func test_a_strong_strike_counts_three_the_rest_nothing() -> bool:
 	check_eq(armor.cells_left(), 7, "three cells out")
 	_blow(brute, 10.0, &"", null, HitInfo.KIND_THROW)
 	_blow(brute, 10.0, Enemy.WALL_TAG)
-	_blow(brute, 10.0, &"kinetic", null, HitInfo.KIND_DRUM)
+	_blow(brute, 10.0, &"nozzle", null, HitInfo.KIND_DRUM)
 	check_eq(armor.hits(), 3, "a throw, the wall's blow, a passive's wave: no count")
 	_blow(brute, 12.0, Strike.TAG)
 	_blow(brute, 12.0, Strike.TAG)

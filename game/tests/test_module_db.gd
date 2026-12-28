@@ -61,7 +61,7 @@ func test_unknown_module() -> bool:
 	return true
 
 
-## Rules §8б.23 and the catalog: the seven active augments and the eight
+## Rules §8б.23 and the catalog: the active augments and the
 ## passive ones by their names; a short name for the drum widget (§8б.20).
 func test_the_augments_by_the_catalog() -> bool:
 	var actives: Dictionary[StringName, Array] = {
@@ -80,14 +80,13 @@ func test_the_augments_by_the_catalog() -> bool:
 			check_eq(def.title, actives[id][0], "§8б.23 `%s` by the catalog" % id)
 			check_eq(def.short, actives[id][1], "§8б.20 `%s` short" % id)
 	var passives: Dictionary[StringName, String] = {
-		&"kinetic": "Кинетик", &"nozzle": "Сопло Кораблева", &"chapaev": "Чапаев",
-		&"utilizer": "Утилизатор", &"neverov_break": "Эффект Неверова", &"counter": "Встречный",
-		&"screen": "Заслон", &"five_year": "Пятилетка", &"thorns": "Колючка",
+		&"nozzle": "Сопло Кораблева", &"neverov_break": "Эффект Неверова", &"counter": "Встречный",
+		&"screen": "Заслон", &"thorns": "Колючка",
 	}
 	var expected: Array[StringName] = []
 	for id: StringName in passives:
 		expected.append(id)
-	check_eq(ModuleDb.passive_ids(), expected, "§8б.11 the eight passive ones, §8яо.3 «Колючка» the ninth")
+	check_eq(ModuleDb.passive_ids(), expected, "§8б.11 the drum's passive ones, §8яо.3 «Колючка»")
 	for id: StringName in passives:
 		var def := ModuleDb.get_def(id)
 		check(def != null and def.passive and ModuleDb.is_passive(id), "`%s` passive" % id)
@@ -110,7 +109,7 @@ func test_the_augments_by_the_catalog() -> bool:
 	for id: StringName in lines:
 		var line := LINES.augment_line(id)
 		check_eq(line.left(1).to_lower() + line.substr(1).trim_suffix("."), lines[id], "§8б.21 (Q-22) `%s`: the catalog's line" % id)
-	check_eq(LINES.augment_line(&"kinetic"), ModuleDb.get_def(&"kinetic").text, "a passive one: its own (the catalog's) text")
+	check_eq(LINES.augment_line(&"nozzle"), ModuleDb.get_def(&"nozzle").text, "a passive one: its own (the catalog's) text")
 	return true
 
 
@@ -152,10 +151,9 @@ func test_a_wrong_row_is_no_module() -> bool:
 ## trophy none, the teacher's three perks theirs; the modules of the old drum none.
 func test_each_augment_has_its_style_of_the_catalog() -> bool:
 	var styles: Dictionary[StringName, StringName] = {
-		&"wave": &"heavy", &"arson": &"heavy", &"harpoon": &"heavy", &"chapaev": &"heavy", &"utilizer": &"heavy",
-		&"thorns": &"heavy", &"lunge": &"agile", &"decoy": &"agile", &"kinetic": &"agile", &"nozzle": &"agile",
-		&"counter": &"agile", &"chain": &"shooter", &"stun": &"shooter", &"rail": &"shooter", &"five_year": &"shooter",
-		&"doubler": &"shooter", &"ricochet": &"shooter", &"heartburst": &"psych", &"white_noise": &"psych",
+		&"wave": &"heavy", &"arson": &"heavy", &"harpoon": &"heavy",
+		&"thorns": &"heavy", &"lunge": &"agile", &"decoy": &"agile", &"nozzle": &"agile",
+		&"counter": &"agile", &"chain": &"shooter", &"stun": &"shooter", &"rail": &"shooter", &"heartburst": &"psych", &"white_noise": &"psych",
 		&"neverov_break": &"psych", &"vent": &"psych", &"whisper": &"psych",
 		&"casing": &"", &"slowtime": &"", &"screen": &"",
 		&"shpargalka": &"heavy", &"otlichnik": &"shooter", &"konspekt": &"psych",

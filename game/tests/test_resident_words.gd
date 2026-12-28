@@ -71,7 +71,7 @@ func test_the_other_offer_has_its_own_words() -> bool:
 	NeighbourTalks.set_heard(&"chip_keeper")
 	# §8яяг.2: she never takes the run's chamber - a passive by it to give away, every module at its ceiling.
 	var drum := _drum()
-	check(drum.install(1, AugmentDraw.commons(AugmentDraw.chamber_of(drum.drum))[0]) == ModuleDb.NONE, "control: a passive in the drum")
+	check(drum.install(1, AugmentDraw.commons()[0]) == ModuleDb.NONE, "control: a passive in the drum")
 	for id in drum.drum.module_ids():
 		while LEVELS.can_raise(drum.drum, id):
 			drum.drum.raise_level(id, LEVELS.cap(id))

@@ -257,7 +257,7 @@ func test_the_talk_window_is_off_the_cards_of_a_choice() -> bool:
 func test_storekeeper_an_augmentation_for_one_of_3_into_its_chamber() -> bool:
 	await _deals(ResidentEvents.STOREKEEPER, 2606)
 	check(not bool(_row(&"opt_1").get("on", false)), "§8яяг the run's one chamber alone in the drum: nothing to give")
-	_drum().drum.install(1, &"kinetic")
+	_drum().drum.install(1, &"nozzle")
 	_drum().drum.install(3, &"screen")
 	var held := AugmentDraw.chambers_held(_drum().drum) as Array
 	check_eq(held, [1, 3], "§8яяг never the run's chamber")
@@ -286,7 +286,7 @@ func test_storekeeper_an_augmentation_for_one_of_3_into_its_chamber() -> bool:
 func test_storekeeper_offers_none_the_drum_holds() -> bool:
 	_knob(&"meta/unlock_stage", 4.0)  # The modules grow a level from stage 1 on (§8яь.5).
 	await _deals(ResidentEvents.STOREKEEPER, 2606)
-	_drum().drum.install(1, &"kinetic")
+	_drum().drum.install(1, &"nozzle")
 	var held := _drum().drum.module_ids()
 	check(held.any(func(id: StringName) -> bool: return MODULE_LEVELS.can_raise(_drum().drum, id)), "control: one of them could go a level up")
 	var offered: Array[StringName] = []

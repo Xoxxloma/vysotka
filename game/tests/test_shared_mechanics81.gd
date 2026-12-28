@@ -14,7 +14,7 @@
 ##   the break - «Неваляшка» + «Н-7» + «Без тормозов» at a high psychosis: both caps hold, a punch on a
 ##   slowed one at most ×1.6 × 1.6.
 ## - The cards' lines at their levels (power 1.5, the game's).
-## («Торсион» - test_torsion51; «Пятилетка» - test_augments; «Амплитуда» - test_psych50;
+## («Торсион» - test_torsion51; «Пятилетка» - test_shove_cards; «Амплитуда» - test_psych50;
 ## «Встречный» - test_dead_cards67.)
 extends TestCase
 
@@ -271,7 +271,7 @@ func test_long_range_slows_those_a_shot_hit() -> bool:
 	await physics_frames(2)
 	shot.hurtbox.take_hit(HitInfo.make(5.0, HitInfo.KIND_DRUM, _player, AHEAD, 0.0, &"wave"))
 	punched.hurtbox.take_hit(HitInfo.make(5.0, HitInfo.KIND_MELEE, _player, AHEAD, 0.0))
-	passive.hurtbox.take_hit(HitInfo.make(5.0, HitInfo.KIND_DRUM, _player, AHEAD, 0.0, &"kinetic"))
+	passive.hurtbox.take_hit(HitInfo.make(5.0, HitInfo.KIND_DRUM, _player, AHEAD, 0.0, &"nozzle"))
 	check(shot.is_slowed(), "81.3 a drum's shot hit it: slowed")
 	check_near(WorldTime.of(shot), 0.7, "level 1: 30 %", 0.001)
 	check(not punched.is_slowed(), "a fist's blow: not")
@@ -339,14 +339,14 @@ func test_the_cards_lines_by_level() -> bool:
 		&"n7": ["Чем выше психоз, тем сильнее удар по оглушённому и замедленному: +2% за единицу над кобальтом, до +60%.",
 			"Чем выше психоз, тем сильнее удар по оглушённому и замедленному: +3% за единицу над кобальтом, до +60%.",
 			"Чем выше психоз, тем сильнее удар по оглушённому и замедленному: +4% за единицу над кобальтом, до +60%."],
+		&"five_year": ["Удар врага о стену или о другого врага снимает время с перезарядки барабана. −0,5 с за удар, до 1,5 с за действие.",
+			"Удар врага о стену или о другого врага снимает время с перезарядки барабана. −0,75 с за удар, до 1,5 с за действие.",
+			"Удар врага о стену или о другого врага снимает время с перезарядки барабана. −1 с за удар, до 1,5 с за действие."],
 	}
 	for id: StringName in rows:
 		for level in 3:
 			check_eq(Upgrades.line(id, level + 1), rows[id][level], "81.3 «%s» ур. %d" % [Upgrades.title_of(id), level + 1])
 	var modules := {
-		&"five_year": ["Удар врага о стену или о другого врага снимает время с перезарядки барабана. −0,5 с за удар, до 1,5 с за действие.",
-			"Удар врага о стену или о другого врага снимает время с перезарядки барабана. −0,75 с за удар, до 1,5 с за действие.",
-			"Удар врага о стену или о другого врага снимает время с перезарядки барабана. −1 с за удар, до 1,5 с за действие."],
 		&"counter": ["Рывок впритирку мимо врага в замахе оглушает его. Оглушение 1 с, впритирку — до 1 м.",
 			"Рывок впритирку мимо врага в замахе оглушает его. Оглушение 1,5 с, впритирку — до 1,5 м.",
 			"Рывок впритирку мимо врага в замахе оглушает его. Оглушение 1,5 с, впритирку — до 1,5 м. " + Strings.fill(&"MOD_COUNTER_LEVEL3", {"radius": 2})],

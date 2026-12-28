@@ -103,9 +103,9 @@ func test_the_drum_keeps_the_flag_with_its_augment() -> bool:
 	# §8яу.5 with §8яф.2: a trophy stands in its slot, no chamber - nothing to overclock.
 	check_eq(drum.take_trophy(&"coupling"), 1, "control: a trophy in its slot")
 	check(not drum.overclock(&"coupling") and not drum.is_overclocked(&"coupling"), "§8яу.5 a trophy never")
-	drum.install(5, &"kinetic", true)
+	drum.install(5, &"nozzle", true)
 	check(not drum.is_overclocked_chamber(5), "§8яу.4а (task 64.5): a passive one installed plain whatever was asked")
-	check(not drum.overclock(&"kinetic"), "§8яу.4а nor overclocked after")
+	check(not drum.overclock(&"nozzle"), "§8яу.4а nor overclocked after")
 	check_eq(drum.exchange(2, &"lunge"), &"chain", "control: the exchange gave «Разрядник» up")
 	check(not drum.is_overclocked_chamber(2) and not drum.is_overclocked(&"chain"), "the one in its place plain, the flag gone")
 	var rng := RandomNumberGenerator.new()
@@ -213,16 +213,12 @@ func test_an_overclocked_stun() -> bool:
 
 
 ## §8яу.4а: a passive one is never overclocked - asked to, it stays plain and its numbers its own:
-## «Пятилетка» 0.5 s a slam, «Кинетик» 10, «Заслон» one blow every third shot (§8яу.66).
+## «Сопло» +20 %, «Заслон» one blow every third shot (§8яу.66).
 func test_passives_stay_plain() -> bool:
-	_stage([&"five_year", &"kinetic", &"screen"])
-	for id: StringName in [&"five_year", &"kinetic", &"screen"]:
+	_stage([&"nozzle", &"screen"])
+	for id: StringName in [&"nozzle", &"screen"]:
 		check(not _controller.drum.overclock(id) and not _controller.drum.is_overclocked(id), "§8яу.4а «%s» not overclocked" % id)
-	check_near(_augments.tune(&"aug/five_year/cut"), 0.5, "«Пятилетка» 0.5 s a slam", 0.0001)
-	var near := _creep(Vector3(1.5, 0.0, 0.0))
-	await physics_frames(2)
-	Events.player_dashed.emit()
-	check_near(near.health.max_hp - near.health.hp, 10.0, "«Кинетик» 10", 0.01)
+	check_near(_augments.tune(&"aug/nozzle/boost"), 0.2, "«Сопло» +20 %", 0.0001)
 	for shot in 3:
 		Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MODULE, "module": &"chain"}))
 	var health := _player.get_node(^"Health") as Health

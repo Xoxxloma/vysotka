@@ -10,6 +10,7 @@ const DASH_UPGRADES := preload("res://run/dash_upgrades.gd")
 const STYLE_EFFECTS := preload("res://run/style_effects.gd")
 const PSYCH_EFFECTS := preload("res://run/psych_effects.gd")
 const ZEROING := preload("res://run/zeroing.gd")
+const SHOVE_CARDS := preload("res://run/shove_cards.gd")
 
 
 ## The drum of a scene: the controller and the two nodes that perform what it fires.
@@ -83,11 +84,25 @@ static func add_drum(parent: Node, player: Hero, run_of: Callable = Callable()) 
 	rig.psychosis = PsychosisLoop.new()
 	rig.psychosis.setup(rig.drum)
 	parent.add_child(rig.psychosis)
-	# Rules §8яо.4-5: «Хронослед» and «Жёсткая посадка» strike by the drum's effects.
+	_add_cards(rig, parent, player, run_of)
+	# Rules §3а: the drum on the hero's forearm turns with every shot.
+	if player != null:
+		DrumArm.attach(player, rig.drum)
+	return rig
+
+
+## The nodes the run's cards act through, each asks `run_of` which it holds or reads the knobs they lay.
+static func _add_cards(rig: DrumRig, parent: Node, player: Hero, run_of: Callable) -> void:
+	# Rules §8яо.4-5, §8б.11: «Хронослед», «Жёсткая посадка», «Кинетик» strike by the drum's effects.
 	var dash_ups := DASH_UPGRADES.new()
 	dash_ups.setup(player, rig.effects, run_of)
 	rig.dash_ups = dash_ups
 	parent.add_child(dash_ups)
+	# Rules §8б.11: the cards about what he sends flying.
+	var shove_cards := SHOVE_CARDS.new()
+	shove_cards.name = "ShoveCards"
+	shove_cards.setup(player, rig.drum, run_of)
+	parent.add_child(shove_cards)
 	# Rules §8яс.11: the agile's and the crossings' effects (style_effects.gd).
 	var style := STYLE_EFFECTS.new()
 	style.setup(player, rig.effects, rig.drum)
@@ -107,10 +122,6 @@ static func add_drum(parent: Node, player: Hero, run_of: Callable = Callable()) 
 	zeroing.name = "Zeroing"
 	zeroing.setup(rig.effects, run_of)
 	parent.add_child(zeroing)
-	# Rules §3а: the drum on the hero's forearm turns with every shot.
-	if player != null:
-		DrumArm.attach(player, rig.drum)
-	return rig
 
 
 ## Adds the environment and the key light as children of `parent`: the light of

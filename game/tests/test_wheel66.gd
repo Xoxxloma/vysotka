@@ -165,8 +165,8 @@ func test_f_fires_the_current_chamber_and_the_hammer_stays() -> bool:
 ## §8яу.51: the wheel passes the passive and the empty chambers; one firing chamber is
 ## always the current; a hammer on a passive one settles on a firing one, no click.
 func test_the_wheel_passes_the_passive_and_the_empty() -> bool:
-	_stage([&"kinetic", LoopDrum.EMPTY, &"chain"])
-	check(ModuleDb.is_passive(&"kinetic") and _controller.drum.is_empty_chamber(2), "control: 1 passive, 2 empty")
+	_stage([&"counter", LoopDrum.EMPTY, &"chain"])
+	check(ModuleDb.is_passive(&"counter") and _controller.drum.is_empty_chamber(2), "control: 1 passive, 2 empty")
 	var visited: Array[int] = [_controller.drum.hammer]
 	for i in 4:
 		check(_until_click(), "control: a click")
@@ -182,7 +182,7 @@ func test_the_wheel_passes_the_passive_and_the_empty() -> bool:
 
 
 func test_one_firing_chamber_is_always_the_current() -> bool:
-	_stage([&"kinetic"])
+	_stage([&"counter"])
 	check_near(_controller.wheel_share(), -1.0, "nowhere to click: no wait is shown")
 	check(not _until_click(), "and no click comes")
 	check_eq(_controller.drum.hammer, 0, "§8яу.51 one firing chamber: always the current")
@@ -195,7 +195,7 @@ func test_one_firing_chamber_is_always_the_current() -> bool:
 ## §8яу.51: no firing chamber - F as without the wheel (a passive's misfire, the hammer on).
 func test_no_firing_chamber_f_as_without_the_wheel() -> bool:
 	_stage([])
-	_controller.drum.setup_chambers([&"kinetic", LoopDrum.EMPTY, &"nozzle", LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY] as Array[StringName])
+	_controller.drum.setup_chambers([&"counter", LoopDrum.EMPTY, &"nozzle", LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY] as Array[StringName])
 	check(not _controller.wheel_holds(), "§8яу.51 no firing chamber: the wheel holds nothing")
 	_controller.loop_shot()
 	check_eq(_fired.back().outcome, Drum.OUT_MISFIRE, "a passive's misfire")
@@ -226,7 +226,7 @@ func test_q_nothing_or_the_click_under_its_knob() -> bool:
 
 
 func test_q_click_with_one_firing_chamber_denied() -> bool:
-	_stage([&"kinetic"], 1.0)
+	_stage([&"counter"], 1.0)
 	check(not _controller.dry_click(), "§8яу.52 one firing chamber: nothing to click to")
 	check_eq([_denied[0], _controller.drum.hammer], [1, 0], "denied")
 	check(_controller.is_ready(), "the charge kept")

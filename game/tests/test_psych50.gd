@@ -139,12 +139,12 @@ func test_the_reflash_overclocks_under_the_hammer() -> bool:
 	drum.hammer = 3
 	check_eq(Upgrades.PSYCH_CARDS.overload(drum), 0, "an empty one: on round the drum (the wave in 1st)")
 	# §8яу.4а: a passive one under the hammer is passed over - the next firing plain one.
-	_controller.install(3, &"kinetic")
+	_controller.install(3, &"nozzle")
 	_controller.install(4, &"lunge")
 	drum.hammer = 3
 	check_eq(Upgrades.PSYCH_CARDS.overload_target(drum), 4, "§8яу.4а a passive one under the hammer: the next firing one")
 	check_eq(Upgrades.PSYCH_CARDS.overload(drum), 4, "§8яу.4а «Перепрошивка» overclocks it")
-	check(not drum.is_overclocked(&"kinetic"), "§8яу.4а the passive one plain")
+	check(not drum.is_overclocked(&"nozzle"), "§8яу.4а the passive one plain")
 	_controller.install(5, &"thorns")
 	drum.hammer = 3
 	check_eq(Upgrades.PSYCH_CARDS.overload_target(drum), -1, "§8яу.4а no firing plain one left: none (the card says «перепрошивать нечего»)")

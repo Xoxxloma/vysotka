@@ -65,9 +65,12 @@ func _arena(drops: Array[Rect2] = []) -> Arena:
 	return arena
 
 
-func _hit(enemy: Enemy, amount: float, kind: StringName, tag: StringName = &"", from: Node = null) -> float:
+## `second_hand`: a card's blow of the drum's kind, no shot of it (HitInfo.second_hand).
+func _hit(enemy: Enemy, amount: float, kind: StringName, tag: StringName = &"", from: Node = null, second_hand: bool = false) -> float:
 	var before := enemy.health.hp
-	enemy.hurtbox.take_hit(HitInfo.make(amount, kind, from, Vector3.ZERO, 0.0, tag))
+	var hit := HitInfo.make(amount, kind, from, Vector3.ZERO, 0.0, tag)
+	hit.second_hand = second_hand
+	enemy.hurtbox.take_hit(hit)
 	return before - enemy.health.hp
 
 
@@ -102,8 +105,9 @@ func test_the_armour_takes_the_fists_and_a_shot_breaks_it() -> bool:
 	check_eq(armor.word_text(), "БРОНЯ: выстрел или сильный удар", "a new run: the whole word again")
 	check_near(_hit(brute, 20.0, HitInfo.KIND_MELEE, Enemy.WALL_TAG), 20.0, "the wall's blow is no fist")
 	check_near(_hit(brute, 20.0, HitInfo.KIND_THROW), 20.0, "a throw whole")
-	check_near(_hit(brute, 10.0, HitInfo.KIND_DRUM, &"kinetic"), 10.0, "«Кинетик»'s wave whole")
-	check(armor.is_intact() and _broken.is_empty(), "a passive's wave is no shot: it holds")
+	check_near(_hit(brute, 10.0, HitInfo.KIND_DRUM, &"nozzle"), 10.0, "a passive's wave whole")
+	check_near(_hit(brute, 10.0, HitInfo.KIND_DRUM, &"kinetic", null, true), 10.0, "a card's wave whole")
+	check(armor.is_intact() and _broken.is_empty(), "neither is a shot: it holds")
 	check_near(_hit(brute, 10.0, HitInfo.KIND_DRUM, &"wave"), 10.0, "the shot's own damage whole")
 	check(not armor.is_intact(), "§8в.13 a shot of the drum breaks it")
 	check_eq(_broken, [[brute, Guards.ARMOR, Guards.CAUSE_SHOT]], "Events.guard_broken: armour, shot")
@@ -244,8 +248,9 @@ func test_a_shot_or_a_knocked_enemy_breaks_the_shield() -> bool:
 	var knocked := _enemy(CREEP_SCENE, Vector3(4.0, 0.0, -2.0), true, true)
 	var creep := _enemy(CREEP_SCENE, Vector3(4.0, 0.0, 1.0))
 	await physics_frames(2)
-	check_near(_hit(shot, 10.0, HitInfo.KIND_DRUM, &"kinetic"), 10.0, "«Кинетик»: its damage")
-	check((shot.guard_of(EliteShield) as EliteShield).is_intact(), "but no shot: it holds")
+	check_near(_hit(shot, 10.0, HitInfo.KIND_DRUM, &"nozzle"), 10.0, "a passive's wave: its damage")
+	check_near(_hit(shot, 10.0, HitInfo.KIND_DRUM, &"ricochet", null, true), 10.0, "«Рикошет»: its damage")
+	check((shot.guard_of(EliteShield) as EliteShield).is_intact(), "but no shots: it holds")
 	_hit(shot, 10.0, HitInfo.KIND_DRUM, &"stun")
 	check(not (shot.guard_of(EliteShield) as EliteShield).is_intact(), "§8в.14 a shot breaks it")
 	# A creep knocked slower than 6 m/s: nothing; faster: broken.

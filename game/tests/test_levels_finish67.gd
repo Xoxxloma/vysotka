@@ -1,5 +1,5 @@
-## The augments' and cards' levels on the loop's rewards drum (rules §8б, §8в): «Гарпун», «Утилизатор»,
-## «Хронослед» at level 3, the cards' fists capped by `upgrade/fists_max`, each line saying its level's
+## The augments' and cards' levels on the loop's rewards drum (rules §8б, §8в): «Гарпун», «Хронослед» at
+## level 3, the cards' fists capped by `upgrade/fists_max`, each line saying its level's
 ## numbers.
 extends TestCase
 
@@ -109,25 +109,6 @@ func test_the_harpoon_at_3_hooks_the_first_two() -> bool:
 	check(absf(second.global_position.z) < 3.5, "67 level 3: the second pulled in too (%.2f m)" % absf(second.global_position.z))
 	check(absf(third.global_position.z) > 9.0, "the third stays (%.2f m)" % absf(third.global_position.z))
 	check(first.health.hp < hit_before[0] and second.health.hp < hit_before[1], "each hooked one bitten")
-	return true
-
-
-## «Утилизатор»: level 3 lays `aug/utilizer/scrap` 1 (none below), its heal 10; its kill
-## is the room's danger on one the hero sent there - his own blow, not another's.
-func test_the_utilizer_at_3_pays_a_scrap() -> bool:
-	_stage([&"utilizer"])
-	await physics_frames(2)
-	check_eq(_augments.tune(&"aug/utilizer/scrap"), 0.0, "level 1: no scrap")
-	_raise(&"utilizer", 2)
-	check_eq(_augments.tune(&"aug/utilizer/scrap"), 0.0, "level 2: no scrap")
-	_raise(&"utilizer", 3)
-	check_eq(_augments.tune(&"aug/utilizer/scrap"), 1.0, "67 levels.csv level 3: +1 scrap")
-	check_eq(_augments.tune(&"aug/utilizer/heal"), 10.0, "and its heal 10")
-	var creep := _creep(Vector3(0.0, 0.0, -3.0))
-	var shaft := HitInfo.make(10.0, HitInfo.KIND_MELEE, _player, AHEAD, 0.0, HitInfo.TAG_SHAFT)
-	check(Augments.utilizer_kill(shaft, _player), "the shaft took one the hero sent there")
-	check(not Augments.utilizer_kill(HitInfo.make(10.0, HitInfo.KIND_MELEE, creep, AHEAD, 0.0, HitInfo.TAG_SHAFT), _player), "not one another sent")
-	check(not Augments.utilizer_kill(HitInfo.make(10.0, HitInfo.KIND_MELEE, _player, AHEAD, 0.0), _player), "not his fists alone")
 	return true
 
 

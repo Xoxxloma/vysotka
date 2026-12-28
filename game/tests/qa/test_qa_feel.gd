@@ -179,7 +179,7 @@ func test_drum_shots_and_blows_on_the_hero_stop_time() -> bool:
 	await _setup(2504, {})
 	spawn(&"creep", Vector3(10.0, 0.0, 5.0))
 	await frames(2)
-	LoopDrum.lay(drum, [&"wave", &"kinetic", &"chain", LoopDrum.EMPTY, &"stim"])
+	LoopDrum.lay(drum, [&"wave", &"nozzle", &"chain", LoopDrum.EMPTY, &"stim"])
 	drum.advance(drum.cooldown_left() + 0.001)
 	# The stimulator at full health: a module goes off and hurts nobody.
 	drum.drum.hammer = 4
@@ -197,7 +197,7 @@ func test_drum_shots_and_blows_on_the_hero_stop_time() -> bool:
 	# A misfire is only heard: the hit-stop is for a module that went off. A passive one fires only in a drum with
 	# no firing chamber (§8яу.51).
 	drum.advance(drum.cooldown_left() + 0.001)
-	drum.drum.setup_chambers([&"kinetic", LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY] as Array[StringName])
+	drum.drum.setup_chambers([&"nozzle", LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY] as Array[StringName])
 	drum.drum.hammer = 0
 	var misfire := await _measure(func() -> void: await tap(&"drum_fire"))
 	check_eq(fired[fired.size() - 1].outcome, Drum.OUT_MISFIRE, "control: a passive chamber misfired")

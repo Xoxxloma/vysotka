@@ -1,8 +1,8 @@
 ## The shooter's cards (rules §8б.16, §8яс.11, docs/catalog.md): the first step's and step 2's; a CardTable.
 ## The rung ("rung": true) is never offered: it comes on the stairs after the run's first boss.
 ## A system's knob at a level (clip/charges, bolt/stacks, recoil/radius ...) is laid on it (SET) by the card; a card
-## whose effect is a behaviour (bolt, recoil, cover, belt) ShooterEffects asks the run about, «Пристрелка» run/zeroing.gd. «Рекуператор» lays no
-## knob: the director cuts the drum's recharge by its number.
+## whose effect is a behaviour (bolt, recoil, cover, doubler, ricochet, belt) ShooterEffects asks the run about,
+## «Пристрелка» run/zeroing.gd. «Рекуператор» lays no knob: the director cuts the drum's recharge by its number.
 extends CardTable
 
 const ROWS: Array[Dictionary] = [
@@ -15,6 +15,9 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"recoil", "style": &"shooter"},
 	{"id": &"cover", "style": &"shooter"},
 	{"id": &"zeroing", "style": &"shooter"},
+	# Its repeat of a flight would come unasked (§8яяг).
+	{"id": &"doubler", "style": &"shooter", "no_flight": true},
+	{"id": &"ricochet", "style": &"shooter"},
 	{"id": &"belt", "style": &"shooter", "rung": true},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column: the matrix's ÷ 1.5 by
@@ -71,6 +74,14 @@ const TUNING: Dictionary[StringName, float] = {
 	&"recoil/speed_l3": 12.0,
 	## «Периметр»: the nearest enemy past 4 / 4 / 3.5 m (a stunned one counts none).
 	&"cover/distance_l3": 3.5,
+	## «Дублёр»: every 4th / 3rd / 3rd shot, 50 / 50 / 75 %.
+	&"doubler/every_l2": 3.0,
+	&"doubler/scale_l3": 0.75,
+	## «Рикошет»: 50 / 60 / 75 %, 5 / 6 / 7 m.
+	&"ricochet/scale_l2": 0.6,
+	&"ricochet/scale_l3": 0.75,
+	&"ricochet/radius_l2": 6.0,
+	&"ricochet/radius_l3": 7.0,
 	## «Пулемётная лента» (§8яяг): the drum's recharge × this.
 	&"belt/reload": 0.8,
 }
@@ -86,6 +97,7 @@ const FACTORS: Dictionary[StringName, StringName] = {&"bolt": ShooterEffects.BOL
 const LEVELED: Dictionary[StringName, Array] = {
 	&"bolt": [&"bolt/stacks", &"bolt/reset_sec"], &"recoil": [&"recoil/radius", &"recoil/speed"],
 	&"cover": [&"cover/distance"], &"clip": [&"clip/spare_rate"], &"long_range": [&"long_range/slow_sec"],
+	&"doubler": [&"doubler/every", &"doubler/scale"], &"ricochet": [&"ricochet/scale", &"ricochet/radius"],
 }
 
 
@@ -118,6 +130,10 @@ func _numbers(id: StringName, at: Dictionary) -> Dictionary:
 			return {"radius": Upgrades.leveled(&"cover/distance", at, &"cover"), "cut": Strings.percent(1.0 - Upgrades.powered(&"upgrade/cover", at))}
 		&"zeroing":
 			return {"more": Strings.percent(Upgrades.powered(&"upgrade/zeroing", at))}
+		&"doubler":
+			return {"every": roundi(Upgrades.leveled(&"doubler/every", at, &"doubler")), "scale": Strings.percent(Upgrades.leveled(&"doubler/scale", at, &"doubler"))}
+		&"ricochet":
+			return {"scale": Strings.percent(Upgrades.leveled(&"ricochet/scale", at, &"ricochet")), "radius": Upgrades.leveled(&"ricochet/radius", at, &"ricochet")}
 		&"belt":
 			return {"cut": Strings.percent(1.0 - Upgrades.tuned(&"belt/reload"))}
 	return {}
@@ -138,10 +154,7 @@ func apply(taken: Dictionary, add: Callable) -> void:
 	for id: StringName in FACTORS:
 		if holds(taken, id):
 			add.call(FACTORS[id], Tuning.Op.SET, Upgrades.powered(StringName("upgrade/" + String(id)), taken))
-	for id: StringName in LEVELED:
-		if holds(taken, id):
-			for key: StringName in LEVELED[id]:
-				add.call(key, Tuning.Op.SET, Upgrades.leveled(key, taken, id))
+	Upgrades.lay_leveled(LEVELED, taken, add)
 	if holds(taken, &"clip"):
 		add.call(&"clip/spare", Tuning.Op.SET, float(roundi(Upgrades.leveled(&"clip/charges", taken, &"clip"))))
 	if holds(taken, &"belt"):

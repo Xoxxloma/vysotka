@@ -7,6 +7,7 @@ class_name Upgrades
 extends RefCounted
 
 const DashUps := preload("res://run/dash_upgrades.gd")
+const ShoveCards := preload("res://run/shove_cards.gd")
 const PSYCH_CARDS := preload("res://run/cards/psych.gd")
 ## The levels, their caps and the stages of the opening (no class_name).
 const LEVELS := preload("res://run/card_levels.gd")
@@ -38,15 +39,16 @@ static func tuned(key: StringName) -> float:
 	return Tuning.f(key, default_of(key))
 
 
-## A knob's default: its own (TUNING), the tables', the systems' the cards lay (the shooter's, the dash's two's).
+## A knob's default: its own (TUNING), the tables', the systems' the cards lay (the shooter's, the dash's, the shoves').
 static func default_of(key: StringName) -> float:
 	if TUNING.has(key):
 		return TUNING[key]
 	if StyleCards.has_knob(key):
 		return StyleCards.default_of(key)
-	if ShooterEffects.TUNING.has(key):
-		return ShooterEffects.TUNING[key]
-	return float(DashUps.TUNING.get(key, Tuning.default_of(key)))
+	for table: Dictionary[StringName, float] in [ShooterEffects.TUNING, DashUps.TUNING, ShoveCards.TUNING]:
+		if table.has(key):
+			return table[key]
+	return Tuning.default_of(key)
 
 
 static func register() -> void:
@@ -98,9 +100,17 @@ static func leveled(key: StringName, at: Dictionary, id: StringName = &"") -> fl
 
 
 ## leveled(`key`, `id`) at `level`.
-static func leveled_at(key: StringName, level: int, id: StringName = &"") -> float:
+static func _leveled_at(key: StringName, level: int, id: StringName = &"") -> float:
 	var card := id if id != &"" else owner_of(key)
 	return leveled(key, {card: level}, card)
+
+
+## The systems' knobs of the cards of `by_card` (card -> its knobs) laid (SET) by their tables' `add` at the levels of `taken`.
+static func lay_leveled(by_card: Dictionary[StringName, Array], taken: Dictionary, add: Callable) -> void:
+	for id in by_card:
+		if CardTable.holds(taken, id):
+			for key: StringName in by_card[id]:
+				add.call(key, Tuning.Op.SET, leveled(key, taken, id))
 
 
 ## The level card `id` is read at in `at` (id -> level): 1 for none or one not there, never past TOP.
@@ -250,7 +260,7 @@ static func at_cap(id: StringName, level: int) -> bool:
 			return level > 0 and drum_factor(level) * drum_base() <= TierRewards.drum_floor() + EPS
 		&"dash":
 			var beyond: StringName = row.get("beyond", &"")
-			return Hero.dashes_full() and (beyond == &"" or is_equal_approx(leveled_at(beyond, level + 1, id), 1.0))
+			return Hero.dashes_full() and (beyond == &"" or is_equal_approx(_leveled_at(beyond, level + 1, id), 1.0))
 	return false
 
 
@@ -407,7 +417,7 @@ static func drum_base() -> float:
 static func nanorem_threshold(level: int) -> float:
 	if level <= 0:
 		return 0.0
-	return leveled_at(&"upgrade/nanorem_below", level)
+	return _leveled_at(&"upgrade/nanorem_below", level)
 
 
 ## «Нанорем»'s tick on `health` (rules §8ж.5; RunDirector's past its pause after a
@@ -424,7 +434,7 @@ static func nanorem_heal(run: RunState, health: Health, delta: float) -> void:
 		run.nanorem_room_at = here
 		run.nanorem_room = 0.0
 	var cap := health.max_hp * threshold
-	var left := leveled_at(&"upgrade/nanorem_room_cap", level) - run.nanorem_room
+	var left := _leveled_at(&"upgrade/nanorem_room_cap", level) - run.nanorem_room
 	if health.hp >= cap or left <= 0.0:
 		return
 	var before := health.hp

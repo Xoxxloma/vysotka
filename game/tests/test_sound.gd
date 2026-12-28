@@ -182,8 +182,8 @@ func test_the_events_of_13_8() -> bool:
 	for pair: Array in [[&"lunge", &"lunge_shot"], [&"stun", &"jam_shot"], [&"casing", &"casing_shot"], [&"arson", &"canister_shot"]]:
 		await fire.call(pair[1], func() -> void: Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MODULE, "module": pair[0]})))
 	# «Синтез»'s: test_more_sfx47 (its pull as its core lands).
-	check_eq(audio.shot_sound(&"kinetic"), &"shot_wave", "a passive's (never fired) the wave's")
-	await fire.call(&"misfire", func() -> void: Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MISFIRE, "module": &"kinetic", "misfire_reason": Drum.REASON_PASSIVE})))
+	check_eq(audio.shot_sound(&"nozzle"), &"shot_wave", "a passive's (never fired) the wave's")
+	await fire.call(&"misfire", func() -> void: Events.drum_fired.emit(Contracts.shot({"outcome": Drum.OUT_MISFIRE, "module": &"nozzle", "misfire_reason": Drum.REASON_PASSIVE})))
 	await fire.call(&"cursed_shot", func() -> void: rig.effects.screen_discharged.emit())  # §8яб.3: a screen's discharge as the cursed shot's was.
 	await fire.call(&"charge_tick", func() -> void: rig.drum.charged.emit(0.4))
 	var creep := CREEP_SCENE.instantiate() as Enemy

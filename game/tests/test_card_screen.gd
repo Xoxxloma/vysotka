@@ -8,7 +8,7 @@ const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const CARDS: Array[Dictionary] = [
 	{"id": &"karepin", "kind": &"upgrade", "title": "Карепин", "line": "урон удара +15%"},
 	{"id": &"lunge", "kind": &"active", "title": "Стриж", "line": "бросок к цели с ударом"},
-	{"id": &"kinetic", "kind": &"passive", "title": "Кинетик", "line": "рывок оставляет ударную волну в точке старта"},
+	{"id": &"nozzle", "kind": &"passive", "title": "Сопло Кораблева", "line": "после рывка герой ненадолго бегает и бьёт быстрее"},
 ]
 
 
@@ -70,7 +70,7 @@ func test_a_card_shows_its_frame_its_name_in_quotes_one_line_and_its_kind() -> b
 	check(name_label != null and name_label.text == "«Стриж»", "the name on the card")
 	check(screen.card_icon(1) != null and screen.card_icon(1).id == &"lunge", "task 30: «Стриж»'s icon in its frame")
 	check(screen.card_frame(1).find_child("Title", true, false) == null, "task 30: its name under the frame")
-	check(screen.card_icon(2) != null and screen.card_icon(2).kind == ChamberIcon.PASSIVE, "task 30: «Кинетик»'s icon, a passive one's")
+	check(screen.card_icon(2) != null and screen.card_icon(2).kind == ChamberIcon.PASSIVE, "task 30: «Сопло»'s icon, a passive one's")
 	check(screen.card_icon(0) == null, "an upgrade: no icon")
 	check(screen.card_button(0).has_focus(), "the first card has the focus (a gamepad)")
 	return true
@@ -144,7 +144,7 @@ func test_a_key_chooses_its_card_and_the_screen_closes() -> bool:
 	check_eq(heard.size(), 1, "closed, its keys do nothing")
 	screen.show_offer(_offer("УЛУЧШЕНИЕ", heard))
 	screen.card_button(2).pressed.emit()
-	check_eq(heard[-1], [2, &"kinetic"], "the mouse: the card pressed")
+	check_eq(heard[-1], [2, &"nozzle"], "the mouse: the card pressed")
 	check(not screen.choose(0), "closed: no choice")
 	return true
 

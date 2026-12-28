@@ -160,8 +160,9 @@ func test_a_longer_dash_makes_no_longer_flight() -> bool:
 	return true
 
 
-func test_the_passives_of_a_dash_answer_the_flight_with_their_own_numbers() -> bool:
-	_stage([&"kinetic", &"nozzle", &"counter"])
+func test_the_passives_and_the_wave_of_a_dash_answer_the_flight_with_their_own_numbers() -> bool:
+	_stage([&"nozzle", &"counter"])
+	_take({&"kinetic": 1})
 	var behind := _still(START + Vector3(-1.6, 0.0, 0.0))
 	var winding := _wound_up(START + Vector3(4.0, 0.0, 1.15))
 	var calm := _still(START + Vector3(6.0, 0.0, -1.4))

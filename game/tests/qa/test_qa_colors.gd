@@ -137,7 +137,7 @@ func _owners_scene(models: float) -> void:
 	no_hit_stop()
 	await stage()
 	# The loop's drum (§8б.2): the wave in 1, the chain in 3, a passive in 5, the rest empty.
-	LoopDrum.lay(drum, [&"wave", LoopDrum.EMPTY, &"chain", LoopDrum.EMPTY, &"kinetic"])
+	LoopDrum.lay(drum, [&"wave", LoopDrum.EMPTY, &"chain", LoopDrum.EMPTY, &"nozzle"])
 	place_player(HERO)
 	aim(Vector3.RIGHT)
 	# A fight: every role, attacks wound up, an elite, an enemy under its spawn mark.
@@ -275,7 +275,7 @@ func _owners_scene(models: float) -> void:
 	await frames(2)
 	_scan("the caption of a module")
 	# A misfire's caption as the drum says it (a passive one fires only in a drum with no firing chamber, §8яу.51).
-	Events.caption_requested.emit(DrumController.shot_caption(Contracts.shot({"outcome": Drum.OUT_MISFIRE, "module": &"kinetic", "chamber": 4, "misfire_reason": Drum.REASON_PASSIVE})), Drum.OUT_MISFIRE)
+	Events.caption_requested.emit(DrumController.shot_caption(Contracts.shot({"outcome": Drum.OUT_MISFIRE, "module": &"nozzle", "chamber": 4, "misfire_reason": Drum.REASON_PASSIVE})), Drum.OUT_MISFIRE)
 	await frames(2)
 	var misfire := _scan("the caption of a misfire")
 	check(not _signals(misfire, overlay.hud.shot_caption, "").has(TEAL) and not _signals(misfire, overlay.hud.shot_caption, "").has(RED),

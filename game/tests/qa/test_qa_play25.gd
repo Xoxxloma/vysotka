@@ -282,8 +282,8 @@ func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 	var bag := await _a_creep(_centre + Vector3(1.6, 0.0, 0.0))
 	await game_seconds(0.4)
 	# The run's drum is «Импульс» and empties (the hammer jumps the empties): as the install
-	# screen does, «Стриж» (teal), «Керогаз» (amber, aimed) and «Кинетик» (passive) put in.
-	for row: Array in [[1, &"lunge"], [2, &"arson"], [3, &"kinetic"]]:
+	# screen does, «Стриж» (teal), «Керогаз» (amber, aimed) and «Сопло» (passive) put in.
+	for row: Array in [[1, &"lunge"], [2, &"arson"], [3, &"nozzle"]]:
 		drum.install(int(row[0]), row[1])
 	await physics_frames(2)
 	var marks: Dictionary = {}
@@ -363,7 +363,7 @@ func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 	check(fired_name, "control: a shot on a module")
 	# The misfire (§8яу.51): a drum with no firing chamber, the passive one under the hammer, charged - the mark
 	# grey and crossed, «ОСЕЧКА» at F.
-	drum.drum.setup_chambers([&"kinetic", Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY] as Array[StringName])
+	drum.drum.setup_chambers([&"nozzle", Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY] as Array[StringName])
 	await _charge()
 	await physics_frames(2)
 	var ahead := _mark()
@@ -382,19 +382,19 @@ func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 
 
 ## §8яу.6: the mark over him of an overclocked chamber wears the overclock's edge - an active one's
-## («Стриж»); a plain one's none, a passive one's («Кинетик») none - a passive one is never overclocked
+## («Стриж»); a plain one's none, a passive one's («Сопло») none - a passive one is never overclocked
 ## (§8яу.4а).
 func test_an_overclocked_chamber_s_mark_wears_its_edge() -> bool:
 	await _setup(25104)
 	var _bag := await _a_creep(_centre + Vector3(1.6, 0.0, 0.0))
 	await game_seconds(0.4)
-	for row: Array in [[1, &"lunge"], [2, &"kinetic"]]:
+	for row: Array in [[1, &"lunge"], [2, &"nozzle"]]:
 		drum.install(int(row[0]), row[1])
 	await physics_frames(2)
-	for row: Array in [[0, &"wave", false], [1, &"lunge", true], [2, &"kinetic", false]]:
+	for row: Array in [[0, &"wave", false], [1, &"lunge", true], [2, &"nozzle", false]]:
 		if bool(row[2]):
 			check(drum.drum.overclock(row[1]), "control: %s overclocked" % row[1])
-		elif row[1] == &"kinetic":
+		elif row[1] == &"nozzle":
 			check(not drum.drum.overclock(row[1]), "§8яу.4а a passive one is never overclocked")
 		drum.drum.hammer = int(row[0])
 		await _charge()

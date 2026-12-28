@@ -152,7 +152,7 @@ func test_the_first_elite_drops_a_container_opened_after_the_fight() -> bool:
 		check(id == chamber or not _drum.drum.module_ids().has(id), "§8б.8 `%s` not in the drum" % id)
 		check_eq(ids.count(id), 1, "different")
 		own += 1 if id == chamber or ModuleDb.own_passives(chamber).has(id) else 0
-		common += 1 if AugmentDraw.commons(chamber).has(id) else 0
+		common += 1 if AugmentDraw.commons().has(id) else 0
 	check(own == 1 and common == 2, "§8яяг.3 one the chamber's own, two common passives: %s" % [ids])
 	if ids[0] == chamber:
 		ids.reverse()  # A level takes no chamber: a card that does.
@@ -176,7 +176,7 @@ func test_the_first_elite_drops_a_container_opened_after_the_fight() -> bool:
 func test_a_full_drum_replaces_for_scrap_and_into_scrap_for_all_three() -> bool:
 	await _build()
 	for chamber: int in [1, 2, 3, 4, 5]:
-		_drum.install(chamber, [&"lunge", &"stun", &"chain", &"kinetic", &"screen"][chamber - 1])
+		_drum.install(chamber, [&"lunge", &"stun", &"chain", &"nozzle", &"screen"][chamber - 1])
 	check(not _drum.drum.has_empty(), "control: full")
 	await _enter(Tiers.ELITE)
 	await _kill()

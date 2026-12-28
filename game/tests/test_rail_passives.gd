@@ -17,6 +17,7 @@ const LEVELS: Array[int] = [1, 3]
 
 var _player: Player
 var _rig: Stage.DrumRig
+var _run := RunState.new()
 ## What the beams themselves took of each body (its instance id): a blow of theirs has a way, a burn's has none.
 var _struck: Dictionary[int, float] = {}
 
@@ -48,7 +49,7 @@ func _stage(ids: Array[StringName], level: int = 1) -> void:
 	_player.set_aim_override(AHEAD)
 	var holder := Node.new()
 	add_node(holder)
-	_rig = Stage.add_drum(holder, _player)
+	_rig = Stage.add_drum(holder, _player, func() -> RunState: return _run)
 	var drum: Array[StringName] = [&"rail"]
 	LoopDrum.start(_rig.drum, 5, drum + ids)
 	for step in range(1, level):
@@ -228,9 +229,10 @@ func _back_by_the_repeat(ids: Array[StringName]) -> float:
 
 
 func test_the_refund_once_a_shot_while_a_beam_and_its_repeat_strike_in_turns() -> bool:
-	var plain := await _back_by_the_repeat([&"rail_refund", &"doubler"])
+	_run.upgrades = {ShooterEffects.DOUBLER: 1}
+	var plain := await _back_by_the_repeat([&"rail_refund"])
 	check_near(plain, 1.0, "control: the repeat of a plain beam pays its own", 0.1)
-	var standing := await _back_by_the_repeat([&"rail_refund", &"doubler", &"rail_hold"])
+	var standing := await _back_by_the_repeat([&"rail_refund", &"rail_hold"])
 	check_near(standing, plain, "standing beams strike in turns: no more than that", 0.1)
 	return true
 

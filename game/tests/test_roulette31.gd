@@ -109,8 +109,8 @@ func test_the_draw() -> bool:
 ## A passive chamber is never drawn, an overclocked one neither - the firing ones share the draw.
 func test_a_passive_chamber_never_drawn() -> bool:
 	var drum := Drum.new()
-	drum.setup_augments([&"lunge", &"kinetic", &"wave", LoopDrum.EMPTY, &"screen", &"chain"] as Array[StringName])
-	drum.overclock(&"kinetic")
+	drum.setup_augments([&"lunge", &"counter", &"wave", LoopDrum.EMPTY, &"screen", &"chain"] as Array[StringName])
+	drum.overclock(&"counter")
 	check(drum.is_passive_chamber(1) and drum.is_passive_chamber(4), "control: chambers 2 and 5 passive")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 38021
@@ -127,7 +127,7 @@ func test_a_passive_chamber_never_drawn() -> bool:
 ## No firing chamber: the drum as with no roulette - the chamber of the shot in turn, the same every draw.
 func test_no_firing_chamber_fires_in_turn() -> bool:
 	var drum := Drum.new()
-	drum.setup_augments([&"kinetic", LoopDrum.EMPTY, &"screen", &"nozzle", LoopDrum.EMPTY, LoopDrum.EMPTY] as Array[StringName])
+	drum.setup_augments([&"counter", LoopDrum.EMPTY, &"screen", &"nozzle", LoopDrum.EMPTY, LoopDrum.EMPTY] as Array[StringName])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 38022
 	for hammer in drum.chamber_count():
@@ -151,7 +151,7 @@ func test_its_shots_never_on_a_passive() -> bool:
 	var decree := _director.start_decree(&"roulette")
 	check(decree != null and decree.is_begun(), "control: started")
 	await physics_frames(2)
-	controller.drum.setup_augments([&"lunge", &"kinetic", &"wave", &"screen", &"nozzle", &"chain"] as Array[StringName])
+	controller.drum.setup_augments([&"lunge", &"counter", &"wave", &"screen", &"nozzle", &"chain"] as Array[StringName])
 	controller.drum.overclock(&"lunge")
 	var passive := 0
 	var shots := 0
@@ -166,7 +166,7 @@ func test_its_shots_never_on_a_passive() -> bool:
 	check_eq(passive, 0, "38.2 never a passive chamber's shot")
 	check_near(float(decree.counters.get("misfires", -1.0)), 0.0, "38.2 its record: no misfire from a passive", 0.001)
 	check(float(decree.counters.get("overclocked", 0.0)) >= 1.0, "§8яу.1 its record counts the overclocked ones: %s" % [decree.counters])
-	var layout: Array[StringName] = [&"kinetic", LoopDrum.EMPTY, &"screen", &"nozzle", LoopDrum.EMPTY, LoopDrum.EMPTY]
+	var layout: Array[StringName] = [&"counter", LoopDrum.EMPTY, &"screen", &"nozzle", LoopDrum.EMPTY, LoopDrum.EMPTY]
 	controller.drum.setup_augments(layout)
 	var twin := Drum.new()
 	twin.setup_augments(layout)

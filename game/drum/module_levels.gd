@@ -66,38 +66,15 @@ const TUNING: Dictionary[StringName, float] = {
 	# «Гарпун»: the blow by the hero; level 3 the first two on the line hooked
 	&"module/harpoon/splash_l2": 50.0,
 	&"module/harpoon/hooks_l3": 2.0,
-	# --- the passive ones: «Кинетик»
-	&"aug/kinetic/radius_l2": 3.0,
-	&"aug/kinetic/radius_l3": 3.5,
-	&"aug/kinetic/damage_l2": 15.0,
-	&"aug/kinetic/damage_l3": 20.0,
+	# --- the common passive ones
 	# «Сопло Кораблева»
 	&"aug/nozzle/boost_l2": 0.3,
 	&"aug/nozzle/sec_l3": 3.0,
-	# «Чапаев»
-	&"aug/chapaev/damage_l2": 25.0,
-	&"aug/chapaev/damage_l3": 35.0,
-	&"aug/chapaev/push_l2": 10.0,
-	&"aug/chapaev/push_l3": 12.0,
-	# «Утилизатор»
-	&"aug/utilizer/heal_l2": 8.0,
-	&"aug/utilizer/heal_l3": 10.0,
-	&"aug/utilizer/scrap_l3": 1.0,
 	# «Эффект Неверова»
 	&"aug/neverov_break/blows_l2": 4.0,
 	&"aug/neverov_break/blows_l3": 5.0,
 	&"aug/neverov_break/cooldown_l2": 12.0,
 	&"aug/neverov_break/cooldown_l3": 10.0,
-	# «Пятилетка»: a slam's seconds off the drum
-	&"aug/five_year/cut_l2": 0.75,
-	&"aug/five_year/cut_l3": 1.0,
-	# «Дублёр», «Рикошет»
-	&"doubler/every_l2": 3.0,
-	&"doubler/scale_l3": 0.75,
-	&"ricochet/scale_l2": 0.6,
-	&"ricochet/scale_l3": 0.75,
-	&"ricochet/radius_l2": 6.0,
-	&"ricochet/radius_l3": 7.0,
 	# «Инжектор»: the floor's rise less; level 3 the prick heals
 	&"aug/vent/floor_l2": 2.0,
 	&"aug/vent/floor_l3": 1.0,

@@ -79,7 +79,7 @@ func test_an_own_passive_lives_with_its_chamber() -> bool:
 	Events.tier_room_started.emit(RoomInfo.new())
 	check_eq(PROBE.heard[-1], "room", "a new room told")
 	PROBE.heard.clear()
-	rig.drum.exchange(1, &"kinetic")
+	rig.drum.exchange(1, &"nozzle")
 	check_eq(PROBE.heard, ["stop"] as Array[String], "out of the drum: stopped")
 	var steps := PROBE.steps
 	var hits := PROBE.hurt_hits

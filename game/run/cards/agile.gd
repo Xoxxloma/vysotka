@@ -1,7 +1,7 @@
 ## The agile style's cards (rules §8б.16, §8яо.4-5, §8яс.11, docs/catalog.md): the first step's and step 2's; a
 ## CardTable. A card's line is the catalog's in the game, its numbers the knobs'.
-## The rung ("rung": true) is never offered: it comes on the stairs after the run's first boss. The dash's two
-## («Хронослед», «Жёсткая посадка») act in dash_upgrades.gd, which asks the run whether it holds them.
+## The rung ("rung": true) is never offered: it comes on the stairs after the run's first boss. The dash's three
+## («Хронослед», «Жёсткая посадка», «Кинетик») act in dash_upgrades.gd, which asks the run whether it holds them.
 extends CardTable
 
 const DASH_UPS := preload("res://run/dash_upgrades.gd")
@@ -15,6 +15,7 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"keen_eye", "style": &"agile", "verb": true},
 	{"id": &"opening", "style": &"agile", "verb": true},
 	{"id": &"dodge", "style": &"agile"},
+	{"id": &"kinetic", "style": &"agile"},
 	{"id": &"second_wind", "style": &"agile", "rung": true},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column; the first step's: the game's number at 1.5 ÷ 1.5 by
@@ -33,6 +34,8 @@ const ROWS: Array[Dictionary] = [
 ## style/lunge_blows), style/lunge_every times this (1 / 1 / 0.75: 2 s, 1.5 s at 3);
 ## «Уклон» (`dodge`, design «Общие механики»): the first blows on a stunned or slowed enemy, each
 ## stretch of it, crit for sure (1 / 2 / 3; Crit: crit/held_blows, outside crit/chance_max);
+## «Кинетик» (dash_upgrades.gd): its wave's radius (2.5 / 3 / 3.5 m) and damage (10 / 15 / 20), not grown by the
+## power; their level 1 is dash_upgrades.gd's;
 ## «Болевая точка»: a crit's multiplier (the rung: no power).
 const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/synapse": 1.0,
@@ -66,6 +69,10 @@ const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/dodge_blows": 1.0,
 	&"upgrade/dodge_blows_l2": 2.0,
 	&"upgrade/dodge_blows_l3": 3.0,
+	&"aug/kinetic/radius_l2": 3.0,
+	&"aug/kinetic/radius_l3": 3.5,
+	&"aug/kinetic/damage_l2": 15.0,
+	&"aug/kinetic/damage_l3": 20.0,
 	&"upgrade/second_wind": 3.0,
 }
 const KNOB_TRAITS: Dictionary[StringName, StringName] = {
@@ -74,10 +81,11 @@ const KNOB_TRAITS: Dictionary[StringName, StringName] = {
 	&"upgrade/tupolin_hit": Knob.CARD_ADD,
 	&"upgrade/keen_eye": Knob.CARD_ADD,
 }
-## The dash's two's numbers by level, laid on dash_upgrades.gd's knobs (SET).
+## The dash's three's numbers by level, laid on dash_upgrades.gd's knobs (SET).
 const LEVELED: Dictionary[StringName, Array] = {
 	&"chronotrail": [&"chronotrail/dps", &"chronotrail/sec", &"chronotrail/slow", &"chronotrail/shots"],
 	&"hard_landing": [&"hard_landing/share", &"hard_landing/radius", &"hard_landing/stun"],
+	&"kinetic": [&"aug/kinetic/radius", &"aug/kinetic/damage"],
 }
 
 
@@ -107,11 +115,13 @@ func _numbers(id: StringName, at: Dictionary) -> Dictionary:
 			return {"blows": roundi(Upgrades.leveled(&"upgrade/opening_blows", at)), "every": snappedf(every, 0.1)}
 		&"dodge":
 			return {"blows": roundi(Upgrades.leveled(&"upgrade/dodge_blows", at))}
+		&"kinetic":
+			return {"radius": Upgrades.leveled(&"aug/kinetic/radius", at, &"kinetic"), "damage": roundi(Upgrades.leveled(&"aug/kinetic/damage", at, &"kinetic"))}
 	return {}
 
 
 ## Its cards' modifiers on the knobs (Upgrades.apply's `add`: key, op, value), read at the levels of `taken`: the
-## dash's, the attack's speed, the dash's two's numbers, the crit's (Crit: «Глазомер», «Уклон»), «Выпад»'s switch
+## dash's, the attack's speed, the dash's three's numbers, the crit's (Crit: «Глазомер», «Уклон»), «Выпад»'s switch
 ## (StyleEffects).
 func apply(taken: Dictionary, add: Callable) -> void:
 	if holds(taken, &"synapse"):
@@ -125,11 +135,8 @@ func apply(taken: Dictionary, add: Callable) -> void:
 		add.call(&"player/dash_speed", Tuning.Op.MUL, Upgrades.powered(&"upgrade/tupolin", taken))
 		# §8яс.11: and it strikes those on its way (dash_upgrades.gd).
 		add.call(&"tupolin/hit", Tuning.Op.SET, Upgrades.powered(&"upgrade/tupolin_hit", taken))
-	# §8яо.4-5: the dash's two - their numbers at the level (dash_upgrades.gd asks the run whether they are held).
-	for id: StringName in LEVELED:
-		if holds(taken, id):
-			for key: StringName in LEVELED[id]:
-				add.call(key, Tuning.Op.SET, Upgrades.leveled(key, taken, id))
+	# §8яо.4-5: the dash's three - their numbers at the level (dash_upgrades.gd asks the run whether they are held).
+	Upgrades.lay_leveled(LEVELED, taken, add)
 	if holds(taken, &"keen_eye"):
 		add.call(&"crit/chance", Tuning.Op.ADD, Upgrades.powered(&"upgrade/keen_eye", taken))
 	if holds(taken, &"opening"):

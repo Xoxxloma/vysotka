@@ -120,10 +120,10 @@ func test_no_misfire_tax() -> bool:
 ## §8яу.51) - test_drum_loop.
 func test_a_passive_augment_goes_into_an_empty_chamber() -> bool:
 	var controller := _drum()
-	check(controller.can_install(1, &"kinetic"), "a passive one into an empty chamber")
-	check(not controller.can_install(0, &"kinetic"), "§8б.9 not over the wave while an empty one is there")
-	check(not controller.can_install(6, &"kinetic"), "§8яу.1 no seventh chamber")
-	check_eq(controller.install(1, &"kinetic"), ModuleDb.NONE, "nothing pushed out")
+	check(controller.can_install(1, &"nozzle"), "a passive one into an empty chamber")
+	check(not controller.can_install(0, &"nozzle"), "§8б.9 not over the wave while an empty one is there")
+	check(not controller.can_install(6, &"nozzle"), "§8яу.1 no seventh chamber")
+	check_eq(controller.install(1, &"nozzle"), ModuleDb.NONE, "nothing pushed out")
 	check(controller.drum.is_passive_chamber(1), "chamber 2 passive")
 	_after()
 	return true
@@ -163,7 +163,7 @@ func test_the_widget_shows_the_kinds_and_what_comes_next() -> bool:
 	check_eq(widget.chamber_text(0), "ИМП", "the short name's letters")
 	check_eq(widget.misfire_text(), "дальше:\n«Импульс»", "§8б.20 «дальше: «Имя»»")
 	check_eq(widget.highlighted_chamber(), 0, "the next one ringed")
-	controller.install(1, &"kinetic")
+	controller.install(1, &"nozzle")
 	widget.refresh()
 	check_eq(widget.frame_of(1), CardKind.PASSIVE, "§8б.20 a passive one: the nut")
 	# The passive one under the hammer (a drum with no firing chamber, §8яу.51).

@@ -152,7 +152,7 @@ func test_the_fists_charge_by_a_swing_that_hit_with_no_floor() -> bool:
 ## idle, the charge spent, nothing cast; the drum turns on round to it.
 func test_a_passive_s_misfire_spends_the_charge() -> bool:
 	_stage()
-	_controller.drum.setup_chambers([&"kinetic", Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY] as Array[StringName])
+	_controller.drum.setup_chambers([&"nozzle", Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY] as Array[StringName])
 	check(not _controller.wheel_holds(), "control: no firing chamber - the wheel holds nothing")
 	await physics_frames(3)
 	var mark := _player.get_node_or_null(ChamberMark.NODE_NAME) as ChamberMark
@@ -167,8 +167,8 @@ func test_a_passive_s_misfire_spends_the_charge() -> bool:
 	check(caption != null and caption.said.has(Strings.of(ChamberMark.MISFIRE_TEXT)), "§8яд a misfire: «ОСЕЧКА» beside him")
 	if arm != null:
 		check_eq(arm.jerks, jerks + 1, "§8яд the drum jerks idle on his arm")
-	check_eq(shot, {"charged": false, "outcome": DrumController.LOOP_MISFIRE, "module": &"kinetic"}, "§8в.8 a misfire: the strike uncharged")
-	check(_captions.has("ОСЕЧКА · «Кинетик»"), "«ОСЕЧКА · «Кинетик»»")
+	check_eq(shot, {"charged": false, "outcome": DrumController.LOOP_MISFIRE, "module": &"nozzle"}, "§8в.8 a misfire: the strike uncharged")
+	check(_captions.has("ОСЕЧКА · «Сопло Кораблева»"), "«ОСЕЧКА · «Сопло Кораблева»»")
 	check_near(cooldown, _shot(), "§8в.8 the charge spent: the cooldown again", 0.001)
 	check_eq(_controller.drum.shot_chamber(), 0, "the drum turned on, round to the passive one (the empty ones skipped)")
 	check(_modules.is_empty(), "nothing fired")
@@ -179,7 +179,7 @@ func test_a_passive_s_misfire_spends_the_charge() -> bool:
 ## overclocked one's +10, its damage ×1.5 and its area ×1.25 («Импульс»: 25 in
 ## 5 m -> 37.5 in 6.25 m); a passive one is never overclocked (§8яу.4а).
 func test_an_overclocked_shot_stronger_and_dearer() -> bool:
-	_stage([&"kinetic"])
+	_stage([&"nozzle"])
 	var near := _creep(Vector3(0.0, 0.0, -4.0))
 	var far := _creep(Vector3(0.0, 0.0, -5.8))
 	await physics_frames(2)
@@ -189,7 +189,7 @@ func test_an_overclocked_shot_stronger_and_dearer() -> bool:
 	check_near(hp - near.health.hp, 25.0, "control: «Импульс» plain 25", 0.01)
 	check_near(far.health.hp, far.health.max_hp, "control: 5.8 m off - out of its 5 m", 0.01)
 	check(_controller.drum.overclock(&"wave"), "«Импульс» overclocked now")
-	check(not _controller.drum.overclock(&"kinetic"), "§8яу.4а «Кинетик» never (a passive one)")
+	check(not _controller.drum.overclock(&"nozzle"), "§8яу.4а «Сопло» never (a passive one)")
 	near.health.reset()
 	_charge()
 	_controller.loop_shot()
@@ -204,7 +204,7 @@ func test_an_overclocked_shot_stronger_and_dearer() -> bool:
 ## colour - «Импульс» teal, «Разрядник» amber - dim while the drum recharges;
 ## an overclocked one the glitch's white (§8яу.6); no fight, no glow.
 func test_the_fists_glow_by_what_the_strike_does() -> bool:
-	_stage([&"kinetic", &"chain"])
+	_stage([&"nozzle", &"chain"])
 	await physics_frames(2)
 	check_eq(DrumLoop.glow_of(_controller), DrumLoop.Glow.CHARGED, "§8в.10 charged, a module")
 	check_eq(DrumLoop.glow_color(_controller), TEAL, "§8яд.1 «Импульс» (the first chamber): its family's teal")
@@ -236,14 +236,14 @@ func test_a_chamber_s_name_only_as_another_fires() -> bool:
 	_stage()
 	await physics_frames(2)
 	var beside: Array[int] = []
-	var fired: Array[StringName] = [&"wave", &"wave", &"kinetic", &"wave", &"chain", &"wave"]
+	var fired: Array[StringName] = [&"wave", &"wave", &"nozzle", &"wave", &"chain", &"wave"]
 	for id in fired:
 		# It alone in the drum: a passive among firing ones is passed by the wheel, alone it misfires.
 		_controller.drum.setup_chambers([id, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY] as Array[StringName])
 		_controller.advance(_controller.cooldown_left() + 0.01)
 		check(_controller.fire(), "control: %s fired" % id)
 		beside.append(HeroCaption.of(_player).said.size())
-	check_eq(_captions, ["Импульс Гарина", "ОСЕЧКА · «Кинетик»", ModuleDb.get_def(&"chain").title, "Импульс Гарина"] as Array[String],
+	check_eq(_captions, ["Импульс Гарина", "ОСЕЧКА · «Сопло Кораблева»", ModuleDb.get_def(&"chain").title, "Импульс Гарина"] as Array[String],
 		"on the screen: the first shot, the misfire, each change")
 	check_eq(beside, [1, 1, 2, 2, 3, 4] as Array[int], "beside him the same: one more word at each, none at the same again")
 	_controller.setup(RandomNumberGenerator.new())
@@ -257,7 +257,7 @@ func test_a_chamber_s_name_only_as_another_fires() -> bool:
 ## letters in its family's colour, dim recharging, bright charged; a refused press blinks it grey. A shot says
 ## its name beside him 0.6 s.
 func test_the_chamber_mark_over_him_and_what_a_shot_says() -> bool:
-	_stage([&"kinetic", &"chain"])
+	_stage([&"nozzle", &"chain"])
 	await physics_frames(2)
 	var mark := _player.get_node_or_null(ChamberMark.NODE_NAME) as ChamberMark
 	check(mark != null, "§8яд the mark over him (the loop puts it there)")

@@ -135,15 +135,15 @@ func _to_chamber(chamber: int) -> bool:
 
 
 ## §8яу.4, 7: the charged strike's shots - a plain active one (the wave) 0, an overclocked active one
-## («Разрядник») +10; «Пятилетка» installed «overclocked» stays plain (§8яу.4а); the fists 0.
+## («Разрядник») +10; «Заслон» installed «overclocked» stays plain (§8яу.4а); the fists 0.
 func test_psychosis_by_choice_overclocked_shots_and_misfires() -> bool:
 	await _setup(10501)
 	var bag := await _enemy(&"creep", _centre + Vector3.RIGHT * 1.5)
 	drum.install(1, &"chain", true)
-	drum.install(2, &"kinetic")
-	drum.install(3, &"five_year", true)
+	drum.install(2, &"nozzle")
+	drum.install(3, &"screen", true)
 	await physics_frames(2)
-	check(drum.drum.is_overclocked_chamber(1) and not drum.drum.is_overclocked_chamber(3) and not drum.drum.is_overclocked_chamber(2), "control: «Разрядник» overclocked; «Кинетик» plain, «Пятилетка» too (§8яу.4а)")
+	check(drum.drum.is_overclocked_chamber(1) and not drum.drum.is_overclocked_chamber(3) and not drum.drum.is_overclocked_chamber(2), "control: «Разрядник» overclocked; «Сопло» plain, «Заслон» too (§8яу.4а)")
 	# The passive ones' misfires (only in a drum with no firing chamber, §8яу.51) - test_psychosis_floor.
 	for row: Array in [[0, 0.0, "the wave, plain"], [1, 10.0, "«Разрядник» overclocked"]]:
 		check(await _to_chamber(int(row[0])), "control: chamber %d under the hammer" % (int(row[0]) + 1))

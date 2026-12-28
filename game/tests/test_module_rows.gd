@@ -7,7 +7,7 @@ const CHAMBER_OFFER := preload("res://run/director/chamber_offer.gd")
 const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
 const CARD_OFFER := preload("res://run/director/card_offer.gd")
 const LINES := preload("res://drum/module_lines.gd")
-const HELD: Array[StringName] = [&"wave", &"harpoon", &"chapaev"]
+const HELD: Array[StringName] = [&"wave", &"harpoon", &"screen"]
 
 
 func cleanup() -> void:

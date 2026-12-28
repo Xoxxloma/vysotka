@@ -304,9 +304,9 @@ func test_a_choice_of_upgrades_holds_the_leading_style_on_a_place_of_its_own() -
 func test_a_choice_of_augments_holds_the_leading_style_on_a_place_of_its_own() -> bool:
 	await _start(44505)
 	for style: StringName in STYLES:
-		# §8яяг.6: every common passive of «Любитель хрома» is off the choices.
-		if not AugmentDraw.commons(&"wave").any(func(id: StringName) -> bool: return Styles.style_of(id) == style):
-			check_eq(style, &"psych", "§8яяг.6 a style with no common passive to bring")
+		# §8яяг.6: the commons left are of the agile alone, the others' are cards of the hero (§8яяд.1) or off the choices.
+		if not AugmentDraw.commons().any(func(id: StringName) -> bool: return Styles.style_of(id) == style):
+			check(style != &"agile", "§8яяг.6 a style with no common passive to bring")
 			continue
 		var places := {}
 		for n in DRAWS:

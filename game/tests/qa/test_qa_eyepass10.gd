@@ -96,12 +96,12 @@ static func _words(enemy: Node) -> Array:
 	return out
 
 
-## §8яу.1: no blindness - the charged strike's shots of every chamber (the wave, «Кинетик»'s misfire, an
+## §8яу.1: no blindness - the charged strike's shots of every chamber (the wave, «Сопло»'s misfire, an
 ## overclocked «Разрядник») leave no dark over the screen.
 func test_no_blindness_after_a_shot() -> bool:
 	await _setup(10901)
 	await _enemy(&"creep", _centre + Vector3.LEFT * 6.0)
-	drum.install(1, &"kinetic")
+	drum.install(1, &"nozzle")
 	drum.install(2, &"chain", true)
 	await physics_frames(2)
 	var shots := fired.size()
@@ -113,7 +113,7 @@ func test_no_blindness_after_a_shot() -> bool:
 		var blind := _of(&"BlindOverlay") as CanvasItem
 		check(blind == null or not blind.is_visible_in_tree(), "§8яу.1 no dark after the shot of chamber %d" % (k + 1))
 		await game_seconds(1.2)
-	check_eq(fired.size() - shots, 3, "control: three F's fired the wave, «Кинетик» and «Разрядник»")
+	check_eq(fired.size() - shots, 3, "control: three F's fired the wave, «Сопло» and «Разрядник»")
 	await finish()
 	return true
 

@@ -104,19 +104,12 @@ func _exchange(drum: Drum, seed_value: int) -> Array[StringName]:
 	return AugmentDraw.offer(drum, _rng(seed_value), 3, &"", 1, 0.0, [] as Array[StringName], &"", false)
 
 
-## «Дублёр» flies «Стриж» a second time unasked: never with it, with the others it comes.
 ## The first runs' stages open no levels, and a run may hold every passive of its own: a common one in the place then.
 func test_an_own_place_with_nothing_to_bring() -> bool:
 	Tuning.set_value(&"meta/unlock_stage", 0.0)
 	for seed_value in 50:
 		check(not AugmentDraw.offer(_drum(&"wave"), _rng(seed_value)).has(&"wave"), "no level open: a passive of its own")
 	check_eq(AugmentDraw.offer(_drum(&"wave", ModuleDb.own_passives(&"wave")), _rng(1)).size(), 3, "neither left: three cards still")
-	return true
-
-
-func test_the_doubler_is_not_the_swift_s() -> bool:
-	check(not AugmentDraw.commons(&"lunge").has(&"doubler"), "not with «Стриж»")
-	check(AugmentDraw.commons(&"wave").has(&"doubler"), "with another chamber")
 	return true
 
 
@@ -131,11 +124,11 @@ func test_the_choice_after_the_first_fight_is_all_own() -> bool:
 
 
 func test_the_one_chamber_is_neither_replaced_nor_given() -> bool:
-	var drum := _drum(&"rail", [&"kinetic", &"nozzle", &"screen", &"counter", &"utilizer"] as Array[StringName])
-	check(not drum.can_install(0, &"chapaev"), "a full drum: nothing goes over the one that fires")
-	check(drum.can_install(1, &"chapaev"), "over a passive - as ever")
-	check(not drum.can_exchange(0, &"chapaev") and not drum.can_exchange(0, Drum.EMPTY), "not exchanged, not given")
+	var drum := _drum(&"rail", [&"nozzle", &"screen", &"counter", &"rail_hold", &"rail_burn"] as Array[StringName])
+	check(not drum.can_install(0, &"thorns"), "a full drum: nothing goes over the one that fires")
+	check(drum.can_install(1, &"thorns"), "over a passive - as ever")
+	check(not drum.can_exchange(0, &"thorns") and not drum.can_exchange(0, Drum.EMPTY), "not exchanged, not given")
 	check(not AugmentDraw.chambers_held(drum).has(0), "the storekeeper does not take it")
 	var two := _drum(&"rail", [&"wave"] as Array[StringName])
-	check(two.can_exchange(0, &"chapaev"), "control: with another that fires it is one of the drum's")
+	check(two.can_exchange(0, &"thorns"), "control: with another that fires it is one of the drum's")
 	return true

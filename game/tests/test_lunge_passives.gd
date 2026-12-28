@@ -328,8 +328,8 @@ func test_a_strong_strike_is_one_of_the_three() -> bool:
 
 ## All six at once with every card of a dash: each does its own, there and back, and he is left standing free.
 func test_all_six_with_the_cards_of_a_dash() -> bool:
-	await _stage(ALL + ([&"kinetic", &"nozzle", &"counter"] as Array[StringName]))
-	Upgrades.apply({&"chronotrail": 1, &"hard_landing": 1, &"tupolin": 1, &"opening": 1, &"mania": 1, &"dash_ram": 1})
+	await _stage(ALL + ([&"nozzle", &"counter"] as Array[StringName]))
+	Upgrades.apply({&"chronotrail": 1, &"hard_landing": 1, &"tupolin": 1, &"opening": 1, &"mania": 1, &"dash_ram": 1, &"kinetic": 1})
 	var on_lane := _rig.dummy(Vector3(1.3, 0.0, -4.0))
 	var frail := _rig.dummy(Vector3(-0.5, 0.0, -6.0), 20.0)
 	await physics_frames(2)

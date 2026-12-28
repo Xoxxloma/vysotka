@@ -160,7 +160,7 @@ func _not_red(state: Dictionary, where: String) -> void:
 func test_form_2_in_a_fight_its_ring_and_dot_by_the_drum() -> bool:
 	await _setup(25111)
 	var _creep := await _a_creep(_centre + Vector3(6.0, 0.0, 0.0))
-	drum.install(1, &"kinetic")
+	drum.install(1, &"nozzle")
 	drum.install(2, &"chain")
 	await physics_frames(2)
 	var met: Dictionary = {}

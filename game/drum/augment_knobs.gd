@@ -3,9 +3,6 @@
 extends RefCounted
 
 const TUNING: Dictionary[StringName, float] = {
-	&"aug/kinetic/radius": 2.5,
-	&"aug/kinetic/damage": 10.0,
-	&"aug/kinetic/push": 10.0,
 	&"aug/nozzle/sec": 2.0,
 	## Level 1; levels 2-3 in module_levels.gd.
 	&"aug/nozzle/boost": 0.2,
@@ -13,18 +10,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"aug/neverov_break/scale": 2.0,
 	## §8яу.19: armed not more often than this, s.
 	&"aug/neverov_break/cooldown": 15.0,
-	## A slam's seconds off the drum's recharge (level 1; more by level) ...
-	&"aug/five_year/cut": 0.5,
-	## ... and the most of them one deed of the hero's gives.
-	&"aug/five_year/most": 1.5,
-	&"aug/chapaev/min_speed": 6.0,
-	&"aug/chapaev/damage": 20.0,
-	&"aug/chapaev/push": 8.0,
-	&"aug/chapaev/down": 1.0,
-	&"aug/utilizer/heal": 5.0,
-	## Level 3: each such kill also this scrap (RunDirector's fight part pays it: the run's
-	## scrap is the director's).
-	&"aug/utilizer/scrap": 0.0,
 	## Level 1's numbers; levels 2-3 in module_levels.gd.
 	&"aug/counter/stun": 1.0,
 	## The dash passes an enemy within this of its body, m.

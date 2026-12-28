@@ -65,6 +65,9 @@ var upgrades: Dictionary[StringName, int] = {}
 ## No chamber of the drum is left for a card to overclock (the director's, by the drum as it is): a card that
 ## overclocks one gives nothing.
 var overclocked_whole: bool = false
+## The chamber the run is played with (ModuleDb id; the director's, by the drum as it is), &"" none: some
+## cards do not go with some (StyleCards.held_back).
+var chamber: StringName = &""
 ## The open choice's cards and the level each brings (id -> level; Upgrades.offer_levels); {} none open.
 var offered: Dictionary[StringName, int] = {}
 ## The stage of the cards' levels opened for this run (run/card_levels.gd),

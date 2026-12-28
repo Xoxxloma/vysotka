@@ -73,10 +73,7 @@ func test_the_hard_landing_at_the_dash_s_end() -> bool:
 	for kinetic: bool in [false, true]:
 		if not await _setup(34501):
 			return true
-		_apply({&"hard_landing": 1})
-		if kinetic:
-			drum.install(1, &"kinetic")
-			await physics_frames(2)
+		_apply({&"hard_landing": 1, &"kinetic": 1} if kinetic else {&"hard_landing": 1})
 		var end_guess := _ahead(3.5)
 		var near := await _enemy(&"creep", end_guess + Vector3.BACK * 1.8)
 		var far := await _enemy(&"creep", end_guess + Vector3.BACK * 3.6)

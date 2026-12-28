@@ -68,7 +68,7 @@ func test_the_arrow_with_no_fight_and_none_on_the_pad() -> bool:
 
 func test_the_open_ring_by_the_drum() -> bool:
 	_cursor_up()
-	_stage([&"kinetic", &"chain"])
+	_stage([&"nozzle", &"chain"])
 	await physics_frames(3)
 	var shown := _cursor.shown
 	check_eq(shown.get("kind"), FightCursor.Kind.RETICLE, "§8яд.5г a fight: form 2, the open ring")
@@ -99,7 +99,7 @@ func test_the_open_ring_by_the_drum() -> bool:
 	# §8яу.51: a drum with no firing chamber - the passive one next: the dot grey, hollow (a misfire ahead); §8яд.7
 	# charged with it ahead - dim, as the fist is dark.
 	_controller.combat_active = true
-	_controller.drum.setup_chambers([&"kinetic", Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY] as Array[StringName])
+	_controller.drum.setup_chambers([&"nozzle", Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY] as Array[StringName])
 	_controller.advance(_controller.cooldown_left() + 0.01)
 	await physics_frames(2)
 	check(_controller.can_act() and _cursor.shown.get("hollow", false) and _cursor.shown.get("dot") == FightCursor.GREY, "§8яд.5б a passive next: the dot grey, hollow (a misfire ahead)")
@@ -123,7 +123,7 @@ func test_the_open_ring_by_the_drum() -> bool:
 ## canvas layer) - none of ours, the system's shown.
 func test_the_talks_the_films_and_the_lists() -> bool:
 	_cursor_up()
-	_stage([&"kinetic"])
+	_stage([&"nozzle"])
 	await physics_frames(3)
 	check_eq(_cursor.shown.get("kind"), FightCursor.Kind.RETICLE, "control: a fight, the ring")
 	var hud := GameHud.new()

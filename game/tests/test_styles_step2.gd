@@ -69,7 +69,8 @@ func test_no_caps_at_step_two() -> bool:
 
 ## §8яс.11: the new cards in the pool at step 2 only; neither a rung nor a crossing there.
 func test_the_new_cards_in_the_pool_at_step_two() -> bool:
-	var fresh: Array[StringName] = [&"hammer", &"payback", &"keen_eye", &"opening", &"caliber", &"clip", &"bolt", &"long_range", &"recoil", &"cover", &"zeroing", &"scavenger"]
+	var fresh: Array[StringName] = [&"hammer", &"payback", &"keen_eye", &"opening", &"caliber", &"clip", &"bolt", &"long_range", &"recoil", &"cover", &"zeroing", &"scavenger",
+		&"kinetic", &"chapaev", &"utilizer", &"five_year", &"doubler", &"ricochet"]
 	for id in fresh:
 		check(not Upgrades.candidates({}).has(id), "§8яс.14 step 1: no «%s»" % id)
 	_step(2)
@@ -88,6 +89,7 @@ func test_the_new_cards_in_the_pool_at_step_two() -> bool:
 func test_the_styles_know_the_new_cards() -> bool:
 	var marks := {&"hammer": Styles.HEAVY, &"tumbler": Styles.HEAVY, &"keen_eye": Styles.AGILE, &"dodge": Styles.AGILE,
 		&"caliber": Styles.SHOOTER, &"cover": Styles.SHOOTER, &"doubler": Styles.SHOOTER, &"ricochet": Styles.SHOOTER,
+		&"kinetic": Styles.AGILE, &"chapaev": Styles.HEAVY, &"utilizer": Styles.HEAVY, &"five_year": Styles.HEAVY,
 		&"scavenger": &"", &"spark": &""}
 	for id: StringName in marks:
 		check_eq(Styles.style_of(id), marks[id], "§8яс.11 «%s»'s mark" % id)

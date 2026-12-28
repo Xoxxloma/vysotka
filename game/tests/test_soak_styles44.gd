@@ -19,7 +19,7 @@ func test_its_own_style_then_its_crossing_then_the_neutral() -> bool:
 
 
 func test_augmentations_by_their_marks() -> bool:
-	# wave heavy, kinetic agile, casing («Панцирь») neutral.
-	var offered: Array[StringName] = [&"wave", &"casing", &"kinetic"]
-	check_eq(SOAK_STYLES.by_style(offered, Styles.AGILE), [&"kinetic", &"casing", &"wave"] as Array[StringName], "§8яс.15 an augmentation of its own first")
+	# wave heavy, nozzle agile, casing («Панцирь») neutral.
+	var offered: Array[StringName] = [&"wave", &"casing", &"nozzle"]
+	check_eq(SOAK_STYLES.by_style(offered, Styles.AGILE), [&"nozzle", &"casing", &"wave"] as Array[StringName], "§8яс.15 an augmentation of its own first")
 	return true
