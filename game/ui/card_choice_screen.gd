@@ -17,18 +17,21 @@ const KEYS_LEAVE_TEXT := &"CARD_KEYS_LEAVE"
 ## kind under them («Встречный»), plus an overclocked card's price; no taller than a poster's card.
 const CARD_SIZE := Vector2(330.0, 600.0)
 ## The gap between a card's lines (the level row and the price must fit).
-const CARD_GAP := 8
+const CARD_GAP := 6
 ## A card with no poster: its line in this many lines, its font down from
 ## FONT_BODY to FONT_SMALL less LINE_SHRINK («Гарпун»'s, «Пулемётная лента»'s).
 const FRAME_LINES := 4
 const CARD_MARGIN := 16.0
-const CARD_MARGIN_BOTTOM := 28.0
+const CARD_MARGIN_BOTTOM := 16.0
 const EMBLEM_SIZE := 200.0
 ## An augmentation's icon in its frame, a share of the frame.
 const ICON_SHARE := 0.56
 ## The posters (their size, band, inks and type: CARD_POSTER), a poster card's size.
 const CARD_POSTER := preload("res://ui/card_poster.gd")
 const CARD_SIZE_POSTER := Vector2(330.0, 600.0)
+## The poster of a card with more than its line under it - the shot's number and the words («Дальнобой»), the overclock's
+## note («Препарат Н-7») - a share of the whole one.
+const POSTER_LESS := 0.86
 ## A prize with no card of its own ("sign": scrap, health): its plate, its line large, in this many lines.
 const PRIZE_PLATE := preload("res://ui/prize_plate.gd")
 const PRIZE_LINES := 2
@@ -55,6 +58,8 @@ const OVERCLOCK := preload("res://ui/overclock_look.gd")
 ## the frame.
 const TROPHY := preload("res://ui/trophy_slots.gd")
 const TROPHY_ICON_SHARE := 0.46
+## Its words and what each is tied to in the build (run/run_build.gd).
+const WORDS := preload("res://ui/card_words.gd")
 ## The level's marks and words (CardLevel's keys of the card), the gap between the marks and the words, the
 ## ceiling's line a little smaller.
 const PIPS := preload("res://ui/level_pips.gd")
@@ -401,7 +406,8 @@ static func card_view(card: Dictionary, index: int = -1) -> Button:
 	var key := UiStyle.label(str(index + 1), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 	key.name = "Key"
 	key.visible = index >= 0
-	column.add_child(key)
+	key.position = Vector2.ONE * CARD_MARGIN  # In the corner, beside the art: the column keeps its lines' room.
+	button.add_child(key)
 	var holder := CenterContainer.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(holder)
@@ -416,6 +422,11 @@ static func card_view(card: Dictionary, index: int = -1) -> Button:
 	var guard := str(card.get("guard", ""))
 	if not guard.is_empty():
 		column.add_child(_card_label("HouseGuard", guard, UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM))
+	if card.has("words"):
+		var said: Dictionary = card["words"]
+		var words := WORDS.row(said, UiStyle.COLOR_TEXT, UiStyle.COLOR_TEXT_DIM)
+		words.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END  # At the card's foot.
+		column.add_child(words)
 	return button
 
 
@@ -439,6 +450,11 @@ static func _card_line(column: VBoxContainer, card: Dictionary, has_poster: bool
 	else:
 		CARD_POSTER.fit_lines(line, CARD_SIZE.x - 40.0, FRAME_LINES, UiStyle.FONT_BODY, UiStyle.FONT_SMALL - LINE_SHRINK)
 	column.add_child(line)
+	# What it does to the shot of the run's own chamber (run/shot_card.gd).
+	if card.has("shot"):
+		var shot := _card_label("Shot", str(card["shot"]), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT)
+		CARD_POSTER.fit_lines(shot, CARD_SIZE.x - 40.0, shot.text.count("\n") + 1, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - NOTE_SHRINK)
+		column.add_child(shot)
 
 
 ## The card's note under its line, in its kind's colour.
@@ -538,7 +554,9 @@ static func _card_art(button: Button, column: VBoxContainer, holder: CenterConta
 	if poster != null:
 		# The upgrade's poster, its name and its slogan in its cream band; its line of effect under it.
 		button.custom_minimum_size = CARD_SIZE_POSTER
-		holder.add_child(CARD_POSTER.poster(poster, Strings.quoted(str(card.get("title", ""))), slogan_of(id)))
+		var full: bool = card.has("shot") and card.has("words") or card.get("note_overclock", false) == true
+		var share := POSTER_LESS if full else 1.0
+		holder.add_child(CARD_POSTER.poster(poster, Strings.quoted(str(card.get("title", ""))), slogan_of(id), share))
 	elif PRIZE_PLATE.is_plate(card):
 		var prize: StringName = card[PRIZE_PLATE.KEY]
 		holder.add_child(PRIZE_PLATE.new(prize, str(card.get("title", ""))))
@@ -608,12 +626,12 @@ func _with_style(button: Button, card: Dictionary) -> Button:
 	style.name = "Style"
 	style.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(style)
-	# Under the emblem (the key, its holder; a frame's title under them when it has an icon; the level's block
+	# Under the emblem (its holder; a frame's title under them when it has an icon; the level's block
 	# under the name first).
 	var above := column.get_node_or_null(^"Level")
 	if above == null:
 		above = column.get_node_or_null(^"Title")
-	column.move_child(style, above.get_index() + 1 if above != null else 2)
+	column.move_child(style, above.get_index() + 1 if above != null else 1)
 	return button
 
 

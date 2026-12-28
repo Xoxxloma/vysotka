@@ -15,6 +15,8 @@ extends RefCounted
 #   "shelved": true - no choice brings it (rules §8яяд.2); its row and its deed stay, the key gone it is back.
 #   "overclocked_only": true - it lives by a breakdown or by an overclocked shot: it comes only in a run whose chamber is
 #     overclocked (rules §8яяд.3).
+#   "blow_share": key, "repeats_at": key - the knob of the share it strikes or fires anew at, of the chamber's blow, of the
+#     chamber's shot: the number of its line for this run's chamber (run/shot_card.gd; its text UPGRADE_<ID>_SHOT).
 #   "gives", "takes": the words of a build it makes and fires off (BuildWords, rules §8яяг.17); a card of none has no key.
 # Knobs: TUNING at upgrade/power 1, a level's `<knob>_l2`, `<knob>_l3` (Upgrades.leveled); KNOB_TRAITS: a knob the
 #   power grows (Knob.CARD_*: the card says the game's number, Upgrades.powered); whole things (charges, blows) none.

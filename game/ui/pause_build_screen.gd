@@ -26,6 +26,7 @@
 ##   the ones ahead dim. Only with the ladder on and psychosis on the HUD; with it
 ##   the cards' grid shows STEPS_GRID_ROWS row (the rest by its scroll, as the
 ##   focus goes): the screen keeps to 1600 x 900.
+## - Each thing's words, «Берёт» and «Даёт», under its large view, lit by the build (run/run_build.gd).
 ## The card or chamber in focus is shown large on the right as the choice of cards
 ## shows it - its poster with its name and slogan, or its frame - with its line of
 ## effect. Cream and ochre, no white (the author: «без белого шрифта»). Esc or B
@@ -70,6 +71,8 @@ const MUTE := preload("res://ui/mute_look.gd")
 ## An upgrade taken as a small card (its art, its level's marks, its name); its bare button and its frame.
 const SMALL_CARD := preload("res://ui/small_card.gd")
 const LEVEL := preload("res://ui/card_level.gd")
+const WORDS := preload("res://ui/card_words.gd")
+const BUILD := preload("res://run/run_build.gd")
 ## An augment's card line by its level and in the wheel's mode.
 const LINES := preload("res://drum/module_lines.gd")
 ## Task 58: the ladder's table (its words the ladder's: drum/psychosis_ladder.gd).
@@ -185,6 +188,9 @@ func refresh(live: RunLive, drum: DrumController) -> void:
 			var trophy := ModuleDb.get_def(_items[-1]["id"])
 			if trophy != null:
 				_trophies.append(Strings.quoted(trophy.title))
+	for item in _items:
+		var card: Dictionary = item["card"]
+		BUILD.mark(card, run, drum.drum if shows_drum else null)
 	_fill_styles(run)
 	_fill_cards()
 	_drum_title.visible = shows_drum
@@ -490,6 +496,7 @@ func _show_slot(item: Dictionary) -> void:
 	_detail.add_child(_words(Strings.quoted(title) if held else title, UiStyle.FONT_HEADING - 4, KIT.INK_HEAD))
 	_detail_line(card)
 	_detail.add_child(_words(str(card.get("note", "")), UiStyle.FONT_SMALL, KIT.PAPER_DIM))
+	_detail_words(card)
 
 
 ## The centre of the large view's art, added to it.
@@ -517,6 +524,13 @@ func _detail_line(card: Dictionary) -> void:
 	line.name = "Line"
 	CARD_POSTER.fit_lines(line, DETAIL_WIDTH, DETAIL_LINES, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - 4)
 	_detail.add_child(line)
+
+
+## The card's words at the foot of the large view.
+func _detail_words(card: Dictionary) -> void:
+	if card.has("words"):
+		var said: Dictionary = card["words"]
+		_detail.add_child(WORDS.row(said, KIT.PAPER, KIT.PAPER_DIM))
 
 
 ## The item `index` large on the right (-1: none).
@@ -547,6 +561,7 @@ func _show_detail(index: int) -> void:
 	_detail_level(item)
 	_detail_line(card)
 	_detail_notes(item)
+	_detail_words(card)
 
 
 ## As the choice of cards: an upgrade with no poster its name in its frame.

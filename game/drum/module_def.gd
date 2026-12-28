@@ -7,7 +7,8 @@ class_name ModuleDef
 extends RefCounted
 
 ## Its texts in the strings table, MOD_<ID>_<part>: its TITLE; its SHORT name (none: the title); its LETTERS on a
-## mark or a chamber; its TEXT, one line about the effect; its card's LINE where it is not the text; its card's NUM and
+## mark or a chamber; its TEXT, one line about the effect; its card's LINE where it is not the text; its SIZE, what the
+## metres of `size` are of («лужа»); its card's NUM and
 ## LEVEL<n>, the words of `numbers` and `extras` by the numbers' names.
 const TEXTS := &"MOD"
 ## A mark's letters for no module.
@@ -43,10 +44,11 @@ const KEYS: Dictionary[StringName, Array] = {
 const OPTIONAL: Dictionary[StringName, Array] = {
 	FIRED: [
 		"guard", "guard_stun", "reach_look", "style", "sound", "cast_sound", "directed", "thrown",
-		"always_overclocked", "flight", "blow", "augment", "starts_open", "levels", "level_stun", "numbers", "extras",
+		"always_overclocked", "flight", "blow", "size", "augment", "starts_open", "levels", "level_stun", "numbers", "extras",
+		"gives", "takes",
 	],
 	PASSIVE: ["step", "style", "levels", "numbers", "extras", "chamber", "effect", "grows", "gives", "takes"],
-	TROPHY: ["effect", "shelved", "overclocked_only"],
+	TROPHY: ["effect", "shelved", "overclocked_only", "gives", "takes"],
 }
 
 var id: StringName
@@ -101,6 +103,8 @@ var always_overclocked: bool = false
 var flight: bool = false
 ## The knob of its shot's own blow (rules §8яяд.3: what a share of the chamber's damage is a share of); &"" none of its own.
 var blow: StringName = &""
+## The knob in metres «Дальнобой»'s card says for it («лужа 2 → 2,3 м», run/shot_card.gd), its text SIZE what it is of.
+var size: StringName = &""
 ## §8б.8: its place among the active augments a choice offers (1 the first; the order the draws go by); 0 none.
 var augment: int = 0
 ## §8б.21: its augment card's words (the catalog's effect) where they are not its text.
@@ -133,8 +137,8 @@ var chamber: StringName = &""
 ## What a chamber's own passive adds to the metres of its chamber's shot: the chamber's knob -> the share, a knob of the
 ## passive's (its `_l2`, `_l3` at its levels). The shot takes it by itself, no word in its effect (drum/shot_size.gd).
 var grows: Dictionary[StringName, StringName] = {}
-## The words of a build (BuildWords) a passive one gives and those it goes off by: a chamber's own one hears each of its
-## `takes` and no other (PassiveEffect.hear).
+## The words of a build (BuildWords) it gives and those it goes off by, its card says them (run/run_build.gd): a
+## chamber's own passive hears each of its `takes` and no other (PassiveEffect.hear).
 var gives: Array[StringName] = []
 var takes: Array[StringName] = []
 
@@ -171,6 +175,7 @@ static func from_row(row: Dictionary, kind: StringName = FIRED) -> ModuleDef:
 	def.always_overclocked = row.get("always_overclocked", def.always_overclocked)
 	def.flight = row.get("flight", def.flight)
 	def.blow = row.get("blow", def.blow)
+	def.size = row.get("size", def.size)
 	def.augment = row.get("augment", def.augment)
 	def.starts_open = row.get("starts_open", def.starts_open)
 	def.levels.assign(row.get("levels", []) as Array)

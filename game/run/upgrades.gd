@@ -39,13 +39,14 @@ static func tuned(key: StringName) -> float:
 	return Tuning.f(key, default_of(key))
 
 
-## A knob's default: its own (TUNING), the tables', the systems' the cards lay (the shooter's, the dash's, the shoves').
+## A knob's default: its own (TUNING), the tables', the systems' the cards lay (the shooter's, the dash's, the shoves',
+## the drum's).
 static func default_of(key: StringName) -> float:
 	if TUNING.has(key):
 		return TUNING[key]
 	if StyleCards.has_knob(key):
 		return StyleCards.default_of(key)
-	for table: Dictionary[StringName, float] in [ShooterEffects.TUNING, DashUps.TUNING, ShoveCards.TUNING]:
+	for table: Dictionary[StringName, float] in [ShooterEffects.TUNING, DashUps.TUNING, ShoveCards.TUNING, DrumController.TUNING]:
 		if table.has(key):
 			return table[key]
 	return Tuning.default_of(key)

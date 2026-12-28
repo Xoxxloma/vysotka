@@ -6,6 +6,8 @@ extends RefCounted
 
 const CARD_OFFER := preload("res://run/director/card_offer.gd")
 const LINES := preload("res://drum/module_lines.gd")
+const BUILD := preload("res://run/run_build.gd")
+const SHOT_CARD := preload("res://run/shot_card.gd")
 ## Rules §8б.7, §8б.9: the heading of the augmentations' cards and their «В ЛОМ».
 const AUGMENT_TITLE := &"OVERLAY_AUGMENT_TITLE"
 const AUGMENT_SCRAP_TEXT := &"OVERLAY_AUGMENT_SCRAP"
@@ -27,13 +29,19 @@ const START_HEIGHT := 420.0
 const GUARD_KEY := "HOUSE_GUARD_CARD_%s"
 
 
-## §8б.13: the choice of upgrades `ids` of `run` (`drum` for a psych card's note, null none);
+## §8б.13: the choice of upgrades `ids` of `run` (`drum` for a psych card's note, for the words lit by the
+## build and the numbers of the chamber's shot, null none);
 ## «Перебросить (N)» under them while the run has `rerolls` left (§8л).
 static func upgrades(run: RunState, drum: Drum, ids: Array[StringName], rerolls: int) -> CARD_OFFER:
 	var shown: Array[Dictionary] = []
 	for id: StringName in ids:
 		# Rules §8яс.2: its style and the path to it, «Стрелок 2/3» (upgrade/styles 1).
-		shown.append(Upgrades.PSYCH_CARDS.noted(Styles.marked(Upgrades.card(run, id), run), drum))
+		var card := Upgrades.PSYCH_CARDS.noted(Styles.marked(Upgrades.card(run, id), run), drum)
+		BUILD.mark(card, run, drum)
+		var shot := SHOT_CARD.lines(id, run, drum)
+		if not shot.is_empty():
+			card["shot"] = shot
+		shown.append(card)
 	if rerolls > 0:
 		return CARD_OFFER.new(Strings.of(UPGRADE_TITLE), shown, CARD_OFFER.REROLL, Strings.of(REROLL_TEXT) % rerolls)
 	return CARD_OFFER.new(Strings.of(UPGRADE_TITLE), shown)
@@ -56,6 +64,7 @@ static func augments(run: RunState, drum: Drum, ids: Array[StringName], guard: S
 			card["note"] = Strings.of(TROPHY_NOTE)
 		elif drum != null and not drum.has_empty() and not exchange and not drum.module_ids().has(id):
 			card["note"] = Strings.of(REPLACES_NOTE)
+		BUILD.mark(card, run, drum)
 		shown.append(Styles.marked(card, run))
 	var title := Strings.of(TROPHY_TITLE if trophies else AUGMENT_TITLE)
 	if exchange:
@@ -68,7 +77,9 @@ static func start_chambers(ids: Array[StringName]) -> CARD_OFFER:
 	var shown: Array[Dictionary] = []
 	for id: StringName in ids:
 		var def := ModuleDb.get_def(id)
-		shown.append({"id": id, "kind": CardKind.ACTIVE, "title": def.title, "line": def.play, "note": "", "height": START_HEIGHT})
+		var card := {"id": id, "kind": CardKind.ACTIVE, "title": def.title, "line": def.play, "note": "", "height": START_HEIGHT}
+		BUILD.mark(card, null, null)
+		shown.append(card)
 	var offer := CARD_OFFER.new(Strings.of(START_TITLE), shown)
 	offer.under_title = Strings.of(START_LINE)
 	return offer
