@@ -99,6 +99,21 @@ func test_a_wound_s_kill_rings_off_a_fist_s_does_not() -> bool:
 	return true
 
 
+## «Сцепка» shares a fist's blow, «Лишние руки» answer it: a trophy's kill is not the chamber's.
+func test_nothing_rings_off_a_trophy_s_kill() -> bool:
+	await _stage(&"wave", ShooterEffects.RICOCHET)
+	var next := _rig.dummy(Vector3(2.0, 0.0, -9.0))
+	for trophy in ModuleDb.all_trophies():
+		_rig.hits.clear()
+		var dies := _rig.dummy(Vector3(0.0, 0.0, -9.0), 1.0)
+		await physics_frames(2)
+		dies.hurtbox.take_hit(HitInfo.make(5.0, HitInfo.KIND_DRUM, _rig.hero, Vector3.ZERO, 0.0, trophy))
+		await physics_frames(2)
+		check(not is_instance_valid(dies) or dies.health.is_dead(), "control: dead of «%s»" % trophy)
+		check(_rig.blows(next, ShooterEffects.RICOCHET_TAG).is_empty(), "«%s»" % trophy)
+	return true
+
+
 ## How many times the beam itself struck `enemy` (its burn's bites are at second hand).
 func _beams(enemy: Actor) -> int:
 	return _rig.hits.filter(func(row: Array) -> bool: return row[0] == enemy and not (row[1] as HitInfo).second_hand).size()

@@ -403,12 +403,15 @@ func _tick_repeats(delta: float) -> void:
 			Events.module_echoed.emit(repeat.shot.id)
 
 
-## «Рикошет»: the chamber killed `enemy` - by its shot, by a wound of it, by a passive of its own - and his neighbour is
-## struck after the frame for a share of the chamber's own blow, whatever was left of the one that killed (rules §8яяд.3).
+## «Рикошет»: the chamber killed `enemy` - by its shot, by a wound of it, by a passive of its own, a trophy's kill is not
+## its - and his neighbour is struck after the frame for a share of the chamber's own blow, whatever was left of the one
+## that killed (rules §8яяд.3).
 func _on_enemy_died(enemy: Actor, hit: HitInfo) -> void:
 	if hit == null or hit.kind != HitInfo.KIND_DRUM or hit.tag == RICOCHET_TAG or not _holds(RICOCHET):
 		return
-	if not is_instance_valid(_player) or hit.source != _player or not (is_module_tag(hit.tag) or ModuleDb.is_passive(hit.tag)):
+	if not is_instance_valid(_player) or hit.source != _player or ModuleDb.is_trophy(hit.tag):
+		return
+	if not is_module_tag(hit.tag) and not ModuleDb.is_passive(hit.tag):
 		return
 	if not is_instance_valid(enemy) or not is_instance_valid(_effects):
 		return
