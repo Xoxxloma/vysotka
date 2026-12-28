@@ -15,8 +15,6 @@ const TUNING: Dictionary[StringName, float] = {
 ## The rod's workers from the foreman out (their indices in Brigade.workers).
 const ROD: Array[int] = [1, 0, 3, 4]
 
-## The hero this much past a worker's body and his own is run into (BrigadeChain.bump).
-const BUMP_ROOM := 0.1
 ## Its places this near a thing: less than a body, so the bodies slide along what stands flush by the foreman's own
 ## wall. By a whole body the rod folded up to him there, and hung harmless at that end of the sweep.
 const PRESSED := 0.3
@@ -110,7 +108,7 @@ func link() -> void:
 	for slot in ROD.size():
 		var worker := workers[ROD[slot]]
 		var chain := brigade._chain(workers[before(slot)], worker, piece(slot))
-		chain.bump = worker.body_radius + Hero.BODY_RADIUS + BUMP_ROOM
+		chain.bump = worker.body_radius + Brigade.BUMP_PAST
 		brigade.chains.append(chain)
 
 

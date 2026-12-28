@@ -170,6 +170,10 @@ const RING_LINK_MIN := 1.6
 ## STAR (§8у.13: radius 5 m, through the columns): its turn a second (rad),
 ## its run's length (t2boss/star_sec).
 const STAR_RADIUS := 5.0
+## The hero this much past a worker's body (his own and a little room) is run into (BrigadeChain.bump).
+const BUMP_PAST := Hero.BODY_RADIUS + 0.1
+## A spoke is drawn in - by a wall, a thing - when it is shorter than its radius by this.
+const DRAWN_BY := 0.1
 ## Phases 2-3: the Stakhanovites a break lets in.
 const BREAK_EXTRAS := 2
 ## §8у.15: phase 2's order - the pendulum and the scissors among the others.
@@ -685,7 +689,11 @@ func _run(delta: float) -> void:
 			# span, never stretched past it) - taut, it bites.
 			var spots := form_places()
 			for chain: BrigadeChain in chains:
-				chain.length = clampf(maxf(flat(spots[FOREMAN_AT]).distance_to(flat(spots[workers.find(chain.b)])), chain.span()), RING_LINK_MIN, STAR_RADIUS)
+				var tip := workers.find(chain.b)
+				var apart := flat(spots[FOREMAN_AT]).distance_to(flat(spots[tip]))
+				# Drawn in, it ends at the hero by that wall: his body stops the worker, the spoke is never over him.
+				chain.bump = workers[tip].body_radius + BUMP_PAST if apart < STAR_RADIUS - DRAWN_BY else 0.0
+				chain.length = clampf(maxf(apart, chain.span()), RING_LINK_MIN, STAR_RADIUS)
 			_drive(star_turn() * STAR_RADIUS * pace() * 1.5)
 			if _left <= 0.0:
 				_formation_over()
@@ -752,6 +760,8 @@ func form_places() -> Array[Vector3]:
 	for index: int in out.size():
 		var body: float = shapes[form].room_of(index) if shapes.has(form) else open_floor.body_of(index)
 		out[index] = open_floor.open(out[index], flat(_middle), body, slide)
+		if form == Form.STAR and running and index != FOREMAN_AT and _middle.distance_to(out[index]) < STAR_RADIUS - DRAWN_BY:
+			out[index] = open_floor.short_of_hero(_middle, out[index], workers[index].body_radius + Hero.BODY_RADIUS)
 	return out
 
 

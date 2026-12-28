@@ -119,6 +119,18 @@ func clamped(point: Vector3, reach: float) -> Vector3:
 	return Vector3(clampf(point.x, room.position.x, room.end.x), 0.0, clampf(point.z, room.position.y, room.end.y))
 
 
+## The place `to` as one coming from `from` finds it: on the hero (within `near` of him) it is his near side, where a
+## worker leans on him - sent on, he goes round behind him, his chain slack.
+func short_of_hero(from: Vector3, to: Vector3, near: float) -> Vector3:
+	var hero := brigade.hero_flat()
+	var way := Brigade.flat(to - from)
+	var along := Brigade.flat(hero - from).dot(way.normalized())
+	var aside := Brigade.flat(hero - from).distance_to(way.normalized() * along)
+	if to.distance_to(hero) >= near or aside >= near or along <= 0.0:
+		return to
+	return from + way.limit_length(maxf(along - sqrt(near * near - aside * aside), 0.0))
+
+
 ## The ring's middle: the hero's spot, RING_SIDE in from the walls (a worker's
 ## body beside him), out of the room's things (the nearest open spot).
 func ring_middle() -> Vector3:

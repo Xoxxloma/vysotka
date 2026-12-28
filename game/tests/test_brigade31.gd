@@ -19,11 +19,6 @@ const CORNERS: Array[Vector3] = [
 const HERO_RADIUS := 0.4
 const BRIGADE_STAR_PUSH := preload("res://enemies/brigade_star_push.gd")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
-## §8яц.2: the spots noted, not checked. (-9.8, -5.5), the west wall's corner by its
-## things: shoved along the wall into the corner's niche, 2.5-3 m from the foreman,
-## his spoke there drawn in to ~2 m by the things - the tip worker 1.0-1.5 m from
-## him, the spokes' tips passing him one after another ~1 s unbitten.
-const STAR_PINNED: Array[Vector3] = [Vector3(-9.8, 0.0, -5.5)]
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 
 var _director: RunDirector
@@ -575,7 +570,7 @@ func test_one_throw_a_period_a_pair_from_phase_2_by_free_hands() -> bool:
 
 
 ## §8яц.2: the star runs t2boss/star_sec; the foreman walks at the hero and shoves him off nearer t2boss/star_push_from; the hero
-## in the middle, by the long wall, in a corner is either struck by its chain or never in a worker's fist reach (STAR_PINNED noted).
+## in the middle, by the long wall, in a corner is either struck by its chain or never in a worker's fist reach.
 func test_the_star_walks_at_the_hero() -> bool:
 	var brigade := await _enter()
 	check(brigade != null, "control: the Brigade in the hall")
@@ -599,10 +594,7 @@ func test_the_star_walks_at_the_hero() -> bool:
 		pushed += int(round_of["pushed"])
 		var struck: bool = round_of["struck"]
 		var stood: float = round_of["stood"]
-		if spot in STAR_PINNED:
-			print("NOTE §8яц.2 hero at %s (STAR_PINNED): struck %s, stood %.2f s in reach, shoved %d" % [spot, struck, stood, int(round_of["pushed"])])
-		else:
-			check(struck or stood < BRIGADE_STAR_PUSH.PUSH_SEC + 0.2, "§8яц.2 hero at %s: struck by its chain, or never standing in a fist's reach of a worker (struck %s, stood %.2f s)" % [spot, struck, stood])
+		check(struck or stood < BRIGADE_STAR_PUSH.PUSH_SEC + 0.2, "§8яц.2 hero at %s: struck by its chain, or never standing in a fist's reach of a worker (struck %s, stood %.2f s)" % [spot, struck, stood])
 		if float(round_of["start"]) > 2.5:
 			check(float(round_of["end"]) < float(round_of["start"]) - 1.0, "§8яц.2 hero at %s: the star walked at him: %.1f m -> %.1f m" % [spot, round_of["start"], round_of["end"]])
 	check(pushed > 0, "§8яц.2 the foreman shoved the hero nearer t2boss/star_push_from 2.2 (%d)" % pushed)

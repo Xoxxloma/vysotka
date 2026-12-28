@@ -1,4 +1,5 @@
-## Acceptance, rules §8у.15: the Brigade's «Маятник» (nowhere safe by the foreman but by a dash; safe past the chain's 11.5 m) and
+## Acceptance, rules §8у.15 (and the star by the walls, §8яц.2): the Brigade's «Маятник» (nowhere safe
+## by the foreman but by a dash; safe past the chain's 11.5 m) and
 ## «Ножницы» (safe in the two quarters the blades leave, each shutting 25°+ off the last) in its real hall; the chain's
 ## hits counted (tag `brigade_chain`, §8у.14), the billets off; the form forced by next_override.
 extends "res://tests/qa/qa_base.gd"
@@ -17,6 +18,12 @@ const PENDULUM_PASSES := 3
 const STANDS: Array[Vector3] = [
 	Vector3(0.0, 1.3, PENDULUM_PASSES), Vector3(0.0, 1.8, PENDULUM_PASSES), Vector3(0.0, 2.5, PENDULUM_PASSES),
 	Vector3(-1.2, 0.0, 1), Vector3(1.2, 0.0, 1), Vector3(-1.8, 0.0, 1), Vector3(1.8, 0.0, 1), Vector3(-2.6, 0.0, 1), Vector3(2.6, 0.0, 1),
+]
+## The star's stands (the hall's space), the hero pressed to its long walls, its short ones, its corners.
+const STAR_STANDS: Array[Vector3] = [
+	Vector3(0.0, 0.0, 7.55), Vector3(3.0, 0.0, 7.55), Vector3(0.0, 0.0, -7.55), Vector3(-2.0, 0.0, -7.55),
+	Vector3(-10.45, 0.0, 4.4), Vector3(10.45, 0.0, -4.0),
+	Vector3(-10.45, 0.0, -7.45), Vector3(10.45, 0.0, 7.45), Vector3(-10.45, 0.0, 7.45), Vector3(10.45, 0.0, -7.45),
 ]
 ## The hero's middle this far off the wall he is pressed to.
 const BY_WALL := 0.45
@@ -100,17 +107,17 @@ func _run_with_hero_at(brigade: Brigade, form: Brigade.Form, spot: Vector3) -> i
 
 # --- «Маятник» --------------------------------------------------------------------------------------------
 
-## The pendulum run to its end with the hero standing at `spot` from its gathering on, walking back as he is thrown
-## off it; the chain's hits on him.
-func _stand_at(brigade: Brigade, spot: Vector3) -> int:
+## `form` run to its end with the hero standing at `spot` from its gathering on, walking back as he is thrown off it;
+## the chain's hits on him.
+func _stand_at(brigade: Brigade, form: Brigade.Form, spot: Vector3) -> int:
 	var from := player_hits.size()
 	var until := clock.now + 12.0
 	place_player(spot)
-	while clock.now < until and brigade.form == Brigade.Form.PENDULUM:
+	while clock.now < until and brigade.form == form:
 		_walk_to(spot)
 		await physics_frames(1)
 	release_all()
-	check(brigade.form != Brigade.Form.PENDULUM, "control: the pendulum ended")
+	check(brigade.form != form, "control: the formation ended")
 	return _chain_hits(from)
 
 
@@ -133,7 +140,7 @@ func test_the_pendulum_leaves_no_stand_by_the_foreman() -> bool:
 			var at := pivot + Vector3(spot.x, 0.0, 0.0) + into * spot.y
 			if is_zero_approx(spot.y):
 				at.z = arena.to_global(into * -(arena.layout.size.y * 0.5 - BY_WALL)).z
-			var hits := await _stand_at(brigade, at)
+			var hits := await _stand_at(brigade, Brigade.Form.PENDULUM, at)
 			check(hits >= int(spot.z), "§8у.15 standing %.1f m off the foreman (%s): %d hits, at least %d" % [flat_distance(at, pivot), at, hits, spot.z])
 	await finish()
 	return true
@@ -236,6 +243,67 @@ func _on_floor(at: Vector3) -> bool:
 	var local := arena.to_local(at)
 	var half: Vector2 = arena.layout.size * 0.5
 	return absf(local.x) < half.x - 0.6 and absf(local.z) < half.y - 0.6 and not player.body_blocked_at(at) and not arena.over_pit(at, Player.BODY_RADIUS)
+
+
+# --- the star ---------------------------------------------------------------------------------------------
+
+## §8яц.2: the star comes at a hero standing by a wall or in a corner and strikes him there: a worker his body stops
+## short of him strikes as his spoke does.
+func test_the_star_leaves_no_stand_by_a_wall() -> bool:
+	var brigade := await _to_it(68531)
+	check(brigade != null, "control: the Brigade in its hall")
+	if brigade == null:
+		await finish()
+		return true
+	for stand in STAR_STANDS:
+		var at := arena.to_global(stand)
+		place_player(at)
+		await physics_frames(2)
+		check(await _force(brigade, Brigade.Form.STAR), "control: the star gathers")
+		var hits := await _stand_at(brigade, Brigade.Form.STAR, at)
+		check(hits >= 1, "§8яц.2 standing by the wall at %s: %d hits" % [stand, hits])
+	await finish()
+	return true
+
+
+## §8яц.2: a dash saves from the star by the wall as in the open: not a hit of the chain while he dashes, at the
+## spokes that come at him.
+func test_a_dash_by_the_wall_saves_from_the_star() -> bool:
+	var brigade := await _to_it(68532)
+	check(brigade != null, "control: the Brigade in its hall")
+	if brigade == null:
+		await finish()
+		return true
+	var dashes := 0
+	for stand: Vector3 in STAR_STANDS.slice(0, 4):
+		var home := arena.to_global(stand)
+		place_player(home)
+		await physics_frames(2)
+		check(await _force(brigade, Brigade.Form.STAR), "control: the star gathers")
+		while brigade.form == Brigade.Form.STAR:
+			var to := _nearest_tip(brigade)
+			if brigade.running and to.length() < DASH_FROM + brigade.foreman().body_radius and player.dash_toward(Vector3(to.x, 0.0, 0.0).normalized()):
+				dashes += 1
+				var from := player_hits.size()
+				while player.is_dashing():
+					await physics_frames(1)
+				check_eq(_chain_hits(from), 0, "§8яц.2 dashing by the wall at %s: no hit" % stand)
+			_walk_to(home)
+			await physics_frames(1)
+		release_all()
+	check(dashes >= 4, "control: he dashed at the spokes (%d)" % dashes)
+	await finish()
+	return true
+
+
+## From the hero (flat) to the nearest worker at a spoke's end.
+func _nearest_tip(brigade: Brigade) -> Vector3:
+	var nearest := Vector3.INF
+	for worker in brigade.workers:
+		var to := flat(worker.global_position - player.global_position)
+		if worker != brigade.foreman() and to.length() < nearest.length():
+			nearest = to
+	return nearest
 
 
 # --- «Ножницы» --------------------------------------------------------------------------------------------
