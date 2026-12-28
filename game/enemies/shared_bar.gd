@@ -42,12 +42,13 @@ func tick(delta: float) -> void:
 	_time += delta
 
 
-## What `hit`, worth `amount` on `body`, takes from the bar.
-func takes(hit: HitInfo, body: Node, amount: float, rest: float = 0.0) -> float:
+## What `hit`, worth `amount` on `body`, takes from the bar. `left`: all `body` can still lose - what it could not lose is
+## not done yet, the next body gives it.
+func takes(hit: HitInfo, body: Node, amount: float, rest: float = 0.0, left: float = INF) -> float:
 	_last = _action_of(hit, body.get_instance_id())
 	# What another body has lost of it already counts by its share.
 	var adds := amount - minf(amount, _last.most) * (1.0 - rest)
-	_last.most = maxf(_last.most, amount)
+	_last.most = maxf(_last.most, minf(amount, left))
 	return 0.0 if _last.spent else adds
 
 

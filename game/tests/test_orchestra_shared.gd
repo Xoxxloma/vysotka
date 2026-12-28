@@ -164,6 +164,24 @@ func test_the_order_of_the_bodies_does_not_matter() -> bool:
 	return true
 
 
+## A group with less left than the blow: what it could not lose is no part of the shot's most.
+func test_a_group_nearly_broken_takes_nothing_off_the_others() -> bool:
+	const LEFT := 5.0
+	const BLOW := 100.0
+	var him := await _fight()
+	for order: Array in [[PHRASES.STRINGS, PHRASES.BRASS], [PHRASES.BRASS, PHRASES.STRINGS]]:
+		_stage.sections[PHRASES.STRINGS].revive()
+		_strike(_stage.sections[PHRASES.STRINGS], HEALTH.group() - LEFT, &"test_before")
+		await seconds(NEXT_SHOT_SEC)
+		var had := him.health.hp
+		for kind: StringName in order:
+			_strike(_stage.sections[kind], BLOW)
+		await physics_frames(2)
+		check(_stage.sections[PHRASES.STRINGS].is_broken(), "%s: a share is enough for it" % [order])
+		check_near(had - him.health.hp, BLOW + LEFT, "%s: the whole one's and what was left of the other" % [order], LEFT * (1.0 - HEALTH.shared_rest()) + 0.02)
+	return true
+
+
 ## A fist on one group and a shot on one group: the whole of each, again and again.
 func test_a_blow_on_one_group_is_whole() -> bool:
 	var him := await _fight()

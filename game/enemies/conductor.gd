@@ -308,7 +308,7 @@ func _tick_play(delta: float, struck: bool) -> void:
 
 ## Health's interceptor on every group: the blow is its body's part of the hero's action.
 func _on_group_blow(hit: HitInfo, section: OrchestraSection) -> bool:
-	hit.amount = _shared.takes(hit, section, hit.amount, HEALTH.shared_rest())
+	hit.amount = _shared.takes(hit, section, hit.amount, HEALTH.shared_rest(), section.health.hp)
 	return hit.amount > 0.0
 
 
