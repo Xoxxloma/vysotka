@@ -2246,7 +2246,7 @@ UPGRADE_OPENING_LINE,"{blows:=1 Первый удар|Первые # удара}
 UPGRADE_DODGE_TITLE,Уклон,
 UPGRADE_DODGE_LINE,"{blows:=1 Первый удар|Первые # удара} по ослабленному врагу — крит. Ослаблен тот, кто оглушён, замедлен, горит или ранен.",
 UPGRADE_SECOND_WIND_TITLE,Болевая точка,
-UPGRADE_SECOND_WIND_LINE,Крит — тройной урон вместо двойного.,
+UPGRADE_SECOND_WIND_LINE,Крит кулака — тройной урон вместо двойного.,
 UPGRADE_TSIATIM_TITLE,Циатим-46,
 UPGRADE_TSIATIM_LINE,Перезарядка барабана −{cut}%.,
 UPGRADE_RECUPERATOR_TITLE,Рекуператор,
