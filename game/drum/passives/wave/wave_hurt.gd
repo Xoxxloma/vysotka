@@ -1,8 +1,12 @@
 ## A blow at the hero, taken or stopped, answered by a wave (rules §8яяг): «Импульс» goes off by itself at
-## `wave_hurt/share` of its damage, the drum unspent, no oftener than once in `wave_hurt/every` s.
+## `wave_hurt/share` of its damage, the drum unspent, no oftener than once in `wave_hurt/every` s. The blow it goes off by
+## is itself weaker by `wave_hurt/less`, his armour spared as his health; the others land whole.
 extends PassiveEffect
 
 const TUNING: Dictionary[StringName, float] = {
+	&"wave_hurt/less": 0.2,
+	&"wave_hurt/less_l2": 0.3,
+	&"wave_hurt/less_l3": 0.4,
 	&"wave_hurt/share": 0.7,
 	&"wave_hurt/share_l2": 0.85,
 	&"wave_hurt/share_l3": 1.0,
@@ -22,6 +26,7 @@ func _init() -> void:
 
 
 func listen() -> void:
+	cover(_on_blow)
 	hear(BuildWords.HURT, _on_hurt)
 
 
@@ -39,6 +44,19 @@ func advance(delta: float) -> void:
 	Events.sfx.emit(SOUND, Vector3.INF)
 
 
+## The next blow at him is the one it answers.
+func _ready_for_blow() -> bool:
+	return _rest <= 0.0 and not _due
+
+
+## Asked before the blow lands: it spends nothing here. One that never lands nor is stopped is told by no word (_on_hurt).
+func _on_blow(hit: HitInfo) -> bool:
+	# True damage goes past every defence (Health.add_hit_interceptor).
+	if _ready_for_blow() and not hit.true_damage:
+		hit.amount *= 1.0 - tune(&"wave_hurt/less")
+	return true
+
+
 func _on_hurt(_hit: HitInfo, _blocked: bool) -> void:
-	if _rest <= 0.0:
+	if _ready_for_blow():
 		_due = true

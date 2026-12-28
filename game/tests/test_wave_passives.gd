@@ -490,3 +490,103 @@ func test_a_blow_at_him_lets_off_a_wave() -> bool:
 		check(not await _struck_he(), "control: the last of what stops them")
 		near.free()
 	return true
+
+
+## One blow of `amount` at him now; what it took of his health and his armour together.
+func _taken(amount: float, true_damage: bool = false) -> float:
+	var health := _rig.hero.health
+	var before := health.hp + health.armor
+	var hit := HitInfo.make(amount, HitInfo.KIND_MELEE)
+	hit.true_damage = true_damage
+	_rig.hero.hurtbox.take_hit(hit)
+	return before - health.hp - health.armor
+
+
+## Rules §8яяг: the blow «Отпор» goes off by is weaker by 20 / 30 / 40 %; the second of the same frame and those within
+## its rest land whole; rested, the next one is weaker again.
+func test_the_blow_that_lets_off_the_wave_is_weaker() -> bool:
+	await _stage([])
+	check_near(_taken(20.0), 20.0, "control: whole without it")
+	for row: Array in [[1, 16.0, 8.0], [2, 14.0, 7.0], [3, 12.0, 6.0]]:
+		_rig.hold(&"wave", [])
+		_rig.hold(&"wave", [&"wave_hurt"], row[0] as int)
+		_rig.hero.health.reset()
+		var weaker: float = row[1]
+		var every: float = row[2]
+		check_near(_taken(20.0), weaker, "level %d: the first" % row[0], 0.01)
+		check_near(_taken(20.0), 20.0, "the second of the same frame whole")
+		await _rig.wait(every - 1.0)
+		check_near(_taken(20.0), 20.0, "within %.0f s whole" % every)
+		_rig.hero.health.reset()
+		await _rig.wait(1.5)
+		check_near(_taken(20.0), weaker, "rested: weaker again", 0.01)
+	return true
+
+
+## Rules §8яяг: his armour is spared as his health; what goes past every defence lands whole and lets off the wave.
+func test_the_weaker_blow_on_armour_and_true_damage() -> bool:
+	await _stage([&"wave_hurt"])
+	var near := _rig.dummy(Vector3(0.0, 0.0, -4.0))
+	await physics_frames(2)
+	var health := _rig.hero.health
+	health.set_max_armor(50.0)
+	health.refill_armor()
+	var full := health.hp
+	check_near(_taken(20.0), 16.0, "weaker on the armour", 0.01)
+	check_near(health.armor, 34.0, "all of it in the armour", 0.01)
+	check_near(health.hp, full, "his health whole")
+	await _rig.wait(0.2)
+	check_eq(_rig.blows(near, &"wave_hurt").size(), 1, "its wave")
+	await _rig.wait(8.5)
+	# The first wave has thrown it past the next one's reach.
+	near.global_position = Vector3(0.0, 0.0, -4.0)
+	await physics_frames(2)
+	check_near(_taken(20.0, true), 20.0, "true damage whole")
+	await _rig.wait(0.2)
+	check_eq(_rig.blows(near, &"wave_hurt").size(), 2, "its wave too")
+	return true
+
+
+## Rules §8яяг: a blow his dash takes him through spends nothing - the next that reaches him is weaker and lets off the
+## wave; one another thing stopped whole spends it.
+func test_a_blow_dodged_spends_nothing_a_stopped_one_does() -> bool:
+	await _stage([&"wave_hurt"])
+	var near := _rig.dummy(Vector3(0.0, 0.0, 2.0))
+	await physics_frames(2)
+	check(_rig.hero.dash_toward(Rig.AHEAD), "control: he dashes")
+	await physics_frames(2)
+	check(_rig.hero.is_dash_invulnerable(), "control: in its i-frames")
+	check_near(_taken(20.0), 0.0, "control: through him")
+	await _rig.wait(0.7)
+	check(_rig.blows(near, &"wave_hurt").is_empty(), "no wave by it")
+	_rig.hero.teleport(Vector3.ZERO)
+	check_near(_taken(20.0), 16.0, "the next one weaker", 0.01)
+	await _rig.wait(0.2)
+	check_eq(_rig.blows(near, &"wave_hurt").size(), 1, "and its wave")
+	await _rig.wait(8.5)
+	near.global_position = Vector3(0.0, 0.0, 2.0)
+	await physics_frames(2)
+	_rig.hero.set_screen(true)
+	check_near(_taken(20.0), 0.0, "control: the screen stops it")
+	await _rig.wait(1.0)
+	check_eq(_rig.blows(near, &"wave_hurt").size(), 2, "its wave")
+	check_near(_taken(20.0), 20.0, "within the rest whole")
+	return true
+
+
+## Rules §8яяг: a new room before the wave went off: none in it, the first blow there is weaker; the rest goes on
+## through a new room.
+func test_the_weaker_blow_and_a_new_room() -> bool:
+	await _stage([&"wave_hurt"])
+	var near := _rig.dummy(Vector3(0.0, 0.0, -4.0))
+	await physics_frames(2)
+	check_near(_taken(20.0), 16.0, "control: weaker", 0.01)
+	Events.tier_room_started.emit(RoomInfo.new())
+	await _rig.wait(0.2)
+	check(_rig.blows(near, &"wave_hurt").is_empty(), "the last room's wave does not go off")
+	check_near(_taken(20.0), 16.0, "the first blow of the room weaker", 0.01)
+	await _rig.wait(0.2)
+	check_eq(_rig.blows(near, &"wave_hurt").size(), 1, "its wave")
+	Events.tier_room_started.emit(RoomInfo.new())
+	check_near(_taken(20.0), 20.0, "the rest of the last room goes on")
+	return true
