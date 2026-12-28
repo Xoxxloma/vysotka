@@ -4,6 +4,7 @@ extends TestCase
 const MAIN_SCENE := preload("res://main.tscn")
 const RUN_SEED := 1250
 const DRAWS := 200
+const SOURCE := &"test_one_chamber_run"
 
 var _scene: Node
 
@@ -13,6 +14,7 @@ func cleanup() -> void:
 		_scene.queue_free()
 	_scene = null
 	Upgrades.clear()
+	Tuning.remove_modifiers(SOURCE)
 	if tree != null:
 		tree.paused = false
 	super()
@@ -38,7 +40,7 @@ func _reflashes(run: RunState) -> int:
 ## The chamber's next level comes overclocked with it: no card of Псих held, and yet nothing is left for «Перепрошивка».
 func test_no_reflash_of_a_chamber_its_level_reflashed() -> bool:
 	# The levels open: a new game's first stage raises none.
-	Tuning.set_value(&"meta/unlock_stage", 4.0)
+	Tuning.add_modifier(SOURCE, &"meta/unlock_stage", Tuning.Op.SET, 4.0)
 	var director := await _run()
 	var drum := director.ctx.drum as DrumController
 	var chamber := AugmentDraw.chamber_of(drum.drum)
