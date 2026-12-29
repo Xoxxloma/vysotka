@@ -27,8 +27,10 @@ void fragment() {
 	float wave = sin(behind * TAU / length_of) * exp(-behind * 0.9) * inside;
 	float left = 1.0 - smoothstep(0.15, 0.75, age / way.w);
 	float dent = abs(wave) * 0.45 * left;
-	float on_ring = inside * (1.0 - smoothstep(ring * 0.55, ring + 0.001, behind)) * step(0.001, ring);
-	float shown = on_ring * 0.75 * left;
+	// Thin as it starts: a full ring by the spot is a white disc.
+	float thick = ring * clamp(front / 3.5, 0.0, 1.0);
+	float on_ring = inside * (1.0 - smoothstep(thick * 0.35, thick + 0.001, behind)) * step(0.001, ring);
+	float shown = on_ring * 0.6 * left;
 	ALBEDO = mix(wave > 0.0 ? crest : trough, band, shown / max(shown + dent, 0.001));
 	ALPHA = max(shown, dent);
 }

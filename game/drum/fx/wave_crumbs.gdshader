@@ -24,12 +24,12 @@ void vertex() {
 	// A second, small hop.
 	float again = clamp(t - air, 0.0, air * 0.4);
 	high += up * 0.4 * again - 0.5 * weight * again * again;
-	float shiver = abs(sin(age * (22.0 + 9.0 * own.z) + own.x * 17.0)) * 0.16 * clamp(age / way.z, 0.0, 1.0);
+	float shiver = abs(sin(age * (22.0 + 9.0 * own.z) + own.x * 17.0)) * 0.3 * clamp(age / way.z, 0.0, 1.0);
 	high = mix(high, shiver, tremble);
 	float off = max(mix(way.x, way.y, share) + 0.35 * (flown / air) * (1.0 - tremble) - 0.4, 0.05);
 	float turn = own.x * 9.0 + mix((flown + again) * 16.0, shiver * 6.0, tremble);
 	mat3 spin = mat3(vec3(cos(turn), sin(turn), 0.0), vec3(-sin(turn), cos(turn), 0.0), vec3(0.0, 0.0, 1.0));
-	float size = mix(0.05, 0.12, own.w) * step(0.0, t) * (1.0 - smoothstep(0.85, 1.0, age / way.w));
+	float size = mix(0.07, 0.16, own.w) * step(0.0, t) * (1.0 - smoothstep(mix(0.85, 0.95, tremble), 1.0, age / way.w));
 	VERTEX = spin * (VERTEX * vec3(1.0, 0.7, 0.85) * size) + vec3(sin(own.x) * off, high + size * 0.5, cos(own.x) * off);
 	NORMAL = spin * NORMAL;
 }

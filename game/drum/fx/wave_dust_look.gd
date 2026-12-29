@@ -22,14 +22,14 @@ const SEED := 1904
 const RUN_SEC := 0.2
 const LIE_SEC := 0.8
 const ECHO_RUN_SEC := 0.28
-const ECHO_LIE_SEC := 0.75
+const ECHO_LIE_SEC := 0.8
 ## The front starts this far off the middle, m.
 const FROM := 0.4
 ## The echo's white ring, m (the wave's own mark is FloorTraces' RING_WIDTH).
 const ECHO_RING := 0.6
 ## Where the dust trembles before the echo, m off the spot.
-const TREMBLE_FROM := 0.7
-const TREMBLE_TO := 1.7
+const TREMBLE_FROM := 0.9
+const TREMBLE_TO := 2.4
 const AGE := &"age"
 const WARM_DEPTH := 30.0
 
@@ -68,17 +68,17 @@ class Front:
 ## The wave from `at` out to `reach` m, or (`from` past it) in to it, its front there in `seconds`.
 static func roll(parent: Node, at: Vector3, reach: float, from: float = FROM, seconds: float = RUN_SEC) -> Front:
 	var way := Vector4(from, reach, seconds, seconds + LIE_SEC - RUN_SEC)
-	return _front(parent, at, WAVE_NAME, way, Vector4(0.42, 0.6, 1.0, 0.0), 0.0)
+	return _front(parent, at, WAVE_NAME, way, Vector4(0.55, 0.8, 1.6, 0.0), 0.0)
 
 
 ## The echo out to `reach` m.
 static func echo(parent: Node, at: Vector3, reach: float) -> Front:
-	return _front(parent, at, ECHO_NAME, Vector4(FROM, reach, ECHO_RUN_SEC, ECHO_LIE_SEC), Vector4(0.16, 0.5, 1.35, 0.0), ECHO_RING)
+	return _front(parent, at, ECHO_NAME, Vector4(FROM, reach, ECHO_RUN_SEC, ECHO_LIE_SEC), Vector4(0.2, 0.62, 2.0, 0.0), ECHO_RING)
 
 
 ## The spot the echo will go from, `seconds` before it.
 static func tremble(parent: Node, at: Vector3, seconds: float) -> Front:
-	return _front(parent, at, TREMBLE_NAME, Vector4(TREMBLE_FROM, TREMBLE_TO, seconds, seconds), Vector4(0.1, 0.55, 0.6, 1.0), 0.0)
+	return _front(parent, at, TREMBLE_NAME, Vector4(TREMBLE_FROM, TREMBLE_TO, seconds, seconds), Vector4(0.15, 0.85, 1.0, 1.0), 0.0)
 
 
 ## Drawn once a game under the floor.
