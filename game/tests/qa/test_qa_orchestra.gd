@@ -4,6 +4,7 @@
 extends "res://tests/qa/qa_base.gd"
 
 const MEMORY := preload("res://run/bosses/boss_memory.gd")
+const BLOWS := preload("res://enemies/conductor_blows.gd")
 const RUN_SEED := 12207
 const AT_BOSS: Dictionary[StringName, float] = {&"run/start_tier": 4.0, &"run/start_at_boss": 1.0, &"story/intro": 0.0}
 const TITLE := "Дирижёр"
@@ -13,6 +14,24 @@ const PARTS_IN_ALL := 8.0
 const COVERED := 0.25
 const WINDOW_SHARE := 0.25
 const BLOW := 40.0
+## «Правки после боя автора»: no warning is shorter than a bar of the waltz; the parts come in one by one over eight bars -
+## the piano, the strings, the brass, the Conductor.
+const BAR := 1.03
+## What a beat waits for the track's own, and the steps the red and the blow are seen at, s.
+const BAR_SLACK := 0.12
+const COME_IN: Array[StringName] = [&"conductor_chord", &"conductor_lines", &"conductor_fan", &"conductor_sweep"]
+const VOLLEY := &"conductor_volley"
+## «Гамма» and «Глиссандо» run on by the beat: the bar is before the first step.
+const STEPPED: Array[StringName] = [&"conductor_scale", &"conductor_slide"]
+## «Музыка»: the second stage's waltz begins 4 % faster.
+const STAGE_2_TEMPO := 1.04
+## The slow of the test and how long it is watched, s.
+const SLOWED_TO := 0.7
+const WATCHED := 25.0
+
+## The attacks as they strike and the shortest seconds each one's red was on the floor before.
+var _struck: Array[StringName] = []
+var _shortest: Dictionary[StringName, float] = {}
 
 
 func _conductor() -> Conductor:
@@ -127,6 +146,82 @@ func test_the_whole_fight_by_blows_then_the_roof() -> bool:
 	await past_the_entrance()
 	await game_seconds(3.0)
 	check(director.on_roof(), "the roof")
+	await finish()
+	return true
+
+
+## `sec` of the fight watched: how long the red of each blow that showed meanwhile was on the floor before it struck; a
+## group beaten a little, so that it answers.
+func _watch(him: Conductor, sec: float) -> void:
+	_struck.clear()
+	_shortest.clear()
+	var since: Dictionary[BLOWS.Blow, float] = {}
+	var stepped: Dictionary[BLOWS.Series, bool] = {}
+	var on_landed := func(blow: BLOWS.Blow) -> void:
+		_struck.append(blow.tag)
+		if since.get(blow, -1.0) < 0.0 or stepped.has(blow.series):
+			return
+		if STEPPED.has(blow.tag):
+			stepped[blow.series] = true
+		var before: float = _shortest.get(blow.tag, INF)
+		_shortest[blow.tag] = minf(before, clock.now - since[blow])
+	for blow in him.blows.under_way():
+		since[blow] = -1.0
+	him.blows.landed.connect(on_landed)
+	var from := clock.now
+	var tick := 0
+	while clock.now - from < sec and is_instance_valid(him):
+		await physics_frames(1)
+		tick += 1
+		if tick % 20 == 0:
+			_strike(_groups()[0], 1.0)
+		for blow in him.blows.under_way():
+			if him.clock.count >= blow.shows and not since.has(blow):
+				since[blow] = clock.now
+	him.blows.landed.disconnect(on_landed)
+
+
+func _check_warnings(part: String, bar: float) -> void:
+	check(_shortest.size() >= 3, "control: %s: he plays: %s" % [part, _shortest])
+	for tag: StringName in _shortest:
+		check(_shortest[tag] >= bar - BAR_SLACK, "%s: %s warns a bar (%.2f s): %.2f s" % [part, tag, bar, _shortest[tag]])
+
+
+## The author's edits of 29 December («Правки после боя автора»): the first eight bars one part at a time and no answer to a beaten group; every
+## warning a bar on both stages, and a bar of the slower waltz while he is slowed.
+func test_the_parts_come_in_and_every_warning_is_a_bar() -> bool:
+	var him := await _met()
+	if him == null:
+		await finish()
+		return true
+	no_hit_stop()
+	player.health.invulnerable = true
+	check(await _until(func() -> bool: return him.state == Conductor.State.PLAY, 8.0), "it begins")
+	await _watch(him, BAR * 9.0)
+	var order: Array[StringName] = []
+	for tag in _struck:
+		if order.is_empty() or order[-1] != tag:
+			order.append(tag)
+	check_eq(order.slice(0, COME_IN.size()), COME_IN, "the piano, the strings, the brass, the Conductor")
+	check(not order.slice(0, COME_IN.size()).has(VOLLEY), "no volley while they come in")
+	_check_warnings("the opening", BAR)
+	await _watch(him, WATCHED)
+	_check_warnings("stage 1", BAR)
+	_groups()[0].slow(WATCHED + 5.0, SLOWED_TO)
+	await physics_frames(5)
+	await _watch(him, WATCHED)
+	_check_warnings("stage 1 slowed", BAR / SLOWED_TO)
+	him.daze.clear()
+	for section in _groups():
+		for _blow: int in 200:
+			if section.is_broken():
+				break
+			_strike(section)
+			await physics_frames(2)
+	await _beat_him(him, "stage 1")
+	check(await _until(func() -> bool: return him.state == Conductor.State.PLAY, 6.0), "the second stage plays")
+	await _watch(him, WATCHED)
+	_check_warnings("stage 2", BAR / STAGE_2_TEMPO)
 	await finish()
 	return true
 
