@@ -240,7 +240,7 @@ phantom_creep.tscn ./Hurtbox Area3D script=hurtbox.gd layer=16 mask=0 monitoring
 phantom_creep.tscn ./Hurtbox/CollisionShape3D CollisionShape3D disabled=0 capsule r=0.400 h=1.800
 phantom_creep.tscn ./Phantom Node3D script=phantom.gd
 phantom_creep.tscn ./Visual Node3D
-phantom_creep.tscn ./Visual/Look Node3D script=creep_look.gd
+phantom_creep.tscn ./Visual/Look Node3D script=phantom_look.gd
 phantom_creep.tscn ./Visual/Mesh MeshInstance3D
 phantom_creep.tscn ./Visual/Visor MeshInstance3D
 phantom_shooter.tscn . CharacterBody3D script=shooter.gd layer=4 mask=7
