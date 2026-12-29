@@ -9,6 +9,7 @@ extends RefCounted
 
 const PORT := preload("res://run/residents/resident_port.gd")
 const LINES := preload("res://drum/module_lines.gd")
+const NOW_THEN := preload("res://run/now_then.gd")
 const WHEEL := preload("res://drum/drum_wheel.gd")
 
 ## EventDeal.choice past the row taken: a card chosen after it (port.choose), a debt or a prize paid later.
@@ -191,6 +192,7 @@ func _module_card(id: StringName, rise: bool = false) -> Dictionary:
 	var card := {}
 	if rise:
 		LINES.offered_card(card, drum, id)
+		NOW_THEN.put(card, NOW_THEN.module(id, port.run, drum))
 	else:
 		LINES.held_card(card, drum, id)
 	for chamber in drum.chamber_count():

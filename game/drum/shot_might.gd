@@ -55,4 +55,9 @@ func factor(enemy: Actor, more: float = 0.0) -> float:
 		_met[body] = true
 		met.emit(enemy)
 	var on_him: float = _more_on.get(body, 0.0)
-	return 1.0 + minf(_more + on_him + more, _most)
+	return whole(on_him + more)
+
+
+## What a blow on one nothing more is said of is times; `more` as factor()'s.
+func whole(more: float = 0.0) -> float:
+	return 1.0 + minf(_more + more, _most)

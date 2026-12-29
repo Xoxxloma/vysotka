@@ -52,11 +52,11 @@ static func apply(hit: HitInfo, hurtbox: Hurtbox) -> void:
 	if tuned(&"crit/stunned") > 0.5 and target != null and target.is_stunned():
 		sure = true
 	if target != null and target.is_weakened():
-		hit.amount *= 1.0 + maxf(tuned(&"crit/held_bonus"), 0.0)
+		hit.amount *= on_weakened()
 		sure = held_due(target) or sure
 	if not sure and not rolls(chance(target)):
 		return
-	hit.amount *= maxf(tuned(&"crit/mult"), 1.0)
+	hit.amount *= times()
 	hit.crit = true
 
 
@@ -87,8 +87,22 @@ static func held_due(target: Actor) -> bool:
 ## The hero's crit chance now - against `target` when there is one: crit/chance of all sources, «Добивание»'s on a
 ## weakened one and what is given against him, never over crit/chance_max.
 static func chance(target: Actor = null) -> float:
-	var weakened := is_instance_valid(target) and target.is_weakened()
-	return capped(tuned(&"crit/chance") + on_target(target) + (maxf(tuned(&"crit/weakened"), 0.0) if weakened else 0.0))
+	return chance_of(is_instance_valid(target) and target.is_weakened(), on_target(target))
+
+
+## chance() against one `weakened` or not, `given` against him alone.
+static func chance_of(weakened: bool, given: float = 0.0) -> float:
+	return capped(tuned(&"crit/chance") + given + (maxf(tuned(&"crit/weakened"), 0.0) if weakened else 0.0))
+
+
+## What a crit's blow is times.
+static func times() -> float:
+	return maxf(tuned(&"crit/mult"), 1.0)
+
+
+## What a blow on a weakened one is times («Препарат Н-7»).
+static func on_weakened() -> float:
+	return 1.0 + maxf(tuned(&"crit/held_bonus"), 0.0)
 
 
 ## `share` as a crit's chance, the fists' or a shot's: never over crit/chance_max.
@@ -129,7 +143,7 @@ static func _hear() -> void:
 static func _landed(enemy: Node3D, hit: HitInfo) -> void:
 	if hit == null or not hit.crit or not is_instance_valid(enemy):
 		return
-	show_number(enemy, maxf(tuned(&"crit/mult"), 1.0))
+	show_number(enemy, times())
 	Events.player_crit.emit(enemy, hit)
 
 

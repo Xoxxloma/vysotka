@@ -122,6 +122,29 @@ static func blow_damage() -> float:
 	return Tuning.f(&"strike/solo_damage", TUNING[&"strike/solo_damage"])
 
 
+## What a strong strike now takes, `share` (0..1) of «Торсион»'s gain in it.
+static func blow(share: float = 0.0) -> float:
+	return blow_damage() * hand_scale() * (1.0 + maxf(_of(&"strike/torsion"), 0.0) * share)
+
+
+## What «Молот»'s ring takes: its share of the blow without «Торсион»'s gain.
+static func ring() -> float:
+	return blow() * _of(&"strike/hammer")
+
+
+## Seconds from one strong strike to the next at the soonest: the windup and the pause.
+static func every() -> float:
+	return _windup_now() + maxf(_of(&"strike/solo_cooldown"), 0.0)
+
+
+static func _windup_now() -> float:
+	return maxf(_of(&"strike/windup"), 0.0)
+
+
+static func _of(key: StringName) -> float:
+	return Tuning.f(key, TUNING[key])
+
+
 func _ready() -> void:
 	super._ready()
 	_arc_mesh = ImmediateMesh.new()
@@ -178,7 +201,7 @@ func torsion_share() -> float:
 
 ## The windup now (`strike/windup`).
 func windup() -> float:
-	return maxf(tune(&"strike/windup"), 0.0)
+	return _windup_now()
 
 
 ## A press now would start a strike. The pause of the Fists' series does not hold it (§8ящ.8).
@@ -341,7 +364,6 @@ func _blow() -> void:
 	# §8яд.4: the record counts the blows that came out.
 	Events.strike_struck.emit()
 	_cooldown_left = maxf(tune(&"strike/solo_cooldown"), 0.0)
-	var damage := tune(&"strike/solo_damage") * hand_scale()
 	var push := tune(&"strike/solo_knockback")
 	var share := maxf(torsion_blow, 0.0)
 	var heavy := gain > 0.0 and share >= TORSION_SIGN
@@ -352,12 +374,12 @@ func _blow() -> void:
 	if not sweep.is_empty():
 		sweeping.emit(aim)
 	var guard := tune(&"strike/solo_guard") >= 0.5
-	var landed := _hit_arc(aim, damage * (1.0 + gain * share), push, sweep, guard)
+	var landed := _hit_arc(aim, blow(share), push, sweep, guard)
 	if heavy and landed.x > 0:
 		Events.hit_stop_requested.emit(Crit.tuned(&"crit/stop"))
 	# «Молот» (§8яс.11): the ring round him - its share of this blow's damage without «Торсион»'s gain, no push.
 	if tune(&"strike/hammer") > 0.0:
-		landed += _hit_ring(aim, damage * tune(&"strike/hammer"))
+		landed += _hit_ring(aim, ring())
 	struck.emit(landed.x, landed.y)
 
 

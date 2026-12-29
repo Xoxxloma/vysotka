@@ -76,7 +76,7 @@ func tune(key: StringName) -> float:
 
 
 ## `fists/damage_scale` now: what every blow of the hero's hands is multiplied by.
-func hand_scale() -> float:
+static func hand_scale() -> float:
 	return Tuning.f(&"fists/damage_scale", HAND_SCALE_DEFAULT)
 
 

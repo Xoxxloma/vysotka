@@ -105,6 +105,7 @@ const RUBBER_STAMP := &"rubber_stamp"
 const PENALTY := &"penalty"
 const PERSONAL_FILE := &"personal_file"
 const KADR := preload("res://drum/trophies_kadr.gd")
+const LAYS := preload("res://drum/trophies_lays.gd")
 ## What Events.trophy_worked says of a trophy: it went off; it healed; a hit
 ## «Перекур» owed him ran out unpaid.
 const PROC := &"proc"
@@ -114,8 +115,8 @@ const LOST := &"lost"
 const PLAN_FULL := 100.0
 ## «Термоконтур»'s puddle burns this often (its share of the blow in steps).
 const THERMO_TICK := 0.5
-## «Термоконтур»'s modifier of the crit's chance: this and the node's id (one a node).
-const CRIT_SOURCE := "trophy_thermo:%d"
+## The source of what the trophies lay on the hero's knobs (their rows' `lays`): this and the node's id (one a node).
+const LAYS_SOURCE := "trophy_lays:%d"
 ## «Сцепка»'s look: its links, cuffs and flares.
 const COUPLING_LOOK := preload("res://drum/coupling_look.gd")
 ## §8яф.18: the enemies out of sync wear the glitch's static (its look under the trophies).
@@ -136,8 +137,8 @@ var _strike: Strike
 var _owed: Array[Dictionary] = []
 ## «Встречный план»: 0 and up.
 var _plan: float = 0.0
-## «Термоконтур»: what it adds to the crit's chance now (its modifier's value; 0 none).
-var _crit_added: float = 0.0
+## What the trophies in the slots lay on the hero's knobs now: the knob -> the share added.
+var _laid: Dictionary[StringName, float] = {}
 ## «Код вахты»: the residents called this run (their names, their places by turn);
 ## seconds till a call may sound again.
 var _called: int = 0
@@ -177,7 +178,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	Tuning.remove_modifiers(_crit_source())
+	Tuning.remove_modifiers(_lays_source())
 	for effect in _own:
 		effect.stop()
 
@@ -210,7 +211,7 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Hero) -> 
 	Events.drum_fired.connect(_on_drum_fired)
 	Events.player_dashed.connect(_on_dashed)
 	Events.room_cleared.connect(_on_room_cleared)
-	Events.trophy_slots_changed.connect(_sync_crit)
+	Events.trophy_slots_changed.connect(_sync_lays)
 	_kadr.setup(self, controller, effects, _player)
 	_begin_own()
 
@@ -287,12 +288,12 @@ static func of(controller: DrumController) -> Trophies:
 	return null
 
 
-## One step of game time: «Термоконтур»'s chance, the call's sound, «Перекур»'s
+## One step of game time: what the trophies lay on the knobs, the call's sound, «Перекур»'s
 ## hits owed, «Сцепка»'s coupled and its links.
 func advance(delta: float) -> void:
 	if delta <= 0.0:
 		return
-	_sync_crit()
+	_sync_lays()
 	_call_sound_left = maxf(_call_sound_left - delta, 0.0)
 	_smoke(delta)
 	_advance_coupling(delta)
@@ -498,27 +499,31 @@ func _on_run_started() -> void:
 	for effect in _own:
 		effect.start_run()
 	_plan = 0.0
-	_sync_crit()
+	_sync_lays()
 	plan_changed.emit(plan())
 
 
-# --- «Термоконтур» ---------------------------------------------------------------
+# --- what they lay on the hero's knobs ---------------------------------------------
 
-func _crit_source() -> StringName:
-	return StringName(CRIT_SOURCE % get_instance_id())
+func _lays_source() -> StringName:
+	return StringName(LAYS_SOURCE % get_instance_id())
 
 
-## While «Термоконтур» sits in its slot the fists' crit chance is `crit` higher: a
-## modifier on `crit/chance`, added to it as «Глазомер»'s and «Прицел»'s are.
-func _sync_crit() -> void:
-	var want := maxf(tune(&"trophy/thermo_loop/crit"), 0.0) if has(THERMO_LOOP) else 0.0
-	if is_equal_approx(want, _crit_added):
+## While a trophy sits in its slot the knobs of its row's `lays` are its shares higher («Термоконтур» - the fists' crit
+## chance, added to it as «Глазомер»'s and «Прицел»'s are).
+func _sync_lays() -> void:
+	var held: Array[StringName] = _controller.drum.trophy_slots() if is_instance_valid(_controller) else []
+	var want: Dictionary[StringName, float] = {}
+	LAYS.lay(func(key: StringName, _op: Tuning.Op, share: float) -> void: want[key] = want.get(key, 0.0) + share, held.filter(has), TUNING)
+	if want == _laid:
 		return
-	Tuning.remove_modifiers(_crit_source())
-	_crit_added = want
-	if want > 0.0:
-		Tuning.add_modifier(_crit_source(), &"crit/chance", Tuning.Op.ADD, want)
+	Tuning.remove_modifiers(_lays_source())
+	_laid = want
+	for key in want:
+		Tuning.add_modifier(_lays_source(), key, Tuning.Op.ADD, want[key])
 
+
+# --- «Термоконтур» ---------------------------------------------------------------
 
 ## A crit of the hero's landed on `enemy` (Crit: never a resident's, never a
 ## puddle's own burn): boiling water under it.

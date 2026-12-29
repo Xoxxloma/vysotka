@@ -48,8 +48,8 @@ const OPTIONAL: Dictionary[StringName, Array] = {
 		"always_overclocked", "flight", "blow", "size", "augment", "starts_open", "levels", "level_stun", "numbers", "extras",
 		"gives", "takes",
 	],
-	PASSIVE: ["step", "style", "levels", "numbers", "extras", "chamber", "effect", "grows", "not_with", "gives", "takes"],
-	TROPHY: ["effect", "shelved", "overclocked_only", "waits_overclock", "gives", "takes"],
+	PASSIVE: ["step", "style", "levels", "numbers", "extras", "chamber", "effect", "grows", "stronger", "lays", "says", "not_with", "gives", "takes"],
+	TROPHY: ["effect", "shelved", "overclocked_only", "waits_overclock", "lays", "says", "gives", "takes"],
 }
 
 var id: StringName
@@ -104,7 +104,7 @@ var always_overclocked: bool = false
 var flight: bool = false
 ## The knob of its shot's own blow (rules §8яяд.3: what a share of the chamber's damage is a share of); &"" none of its own.
 var blow: StringName = &""
-## The knob in metres «Дальнобой»'s card says for it («лужа 2 → 2,3 м», run/shot_card.gd), its text SIZE what it is of.
+## The knob of its metres a card says («лужа 2 → 2,3 м», run/hero_numbers.gd), its text SIZE what it is of.
 var size: StringName = &""
 ## §8б.8: its place among the active augments a choice offers (1 the first; the order the draws go by); 0 none.
 var augment: int = 0
@@ -141,6 +141,12 @@ var chamber: StringName = &""
 ## What a chamber's own passive adds to the metres of its chamber's shot: the chamber's knob -> the share, a knob of the
 ## passive's (its `_l2`, `_l3` at its levels). The shot takes it by itself, no word in its effect (drum/shot_size.gd).
 var grows: Dictionary[StringName, StringName] = {}
+## The share, a knob of the passive's, that every blow of its chamber's shot is harder by, whoever it falls on; &"" none.
+var stronger: StringName = &""
+## What it adds to the hero's knobs while it is held: the knob -> the share, a knob of its own.
+var lays: Dictionary[StringName, StringName] = {}
+## The hero's numbers it changes (run/hero_numbers.gd): its card says each «now → then».
+var says: Array[StringName] = []
 ## The chamber's own passives it does nothing beside: while the drum holds one of the two, the other is in no choice
 ## (AugmentDraw.fresh). Named by one of them.
 var not_with: Array[StringName] = []
@@ -195,6 +201,9 @@ static func from_row(row: Dictionary, kind: StringName = FIRED) -> ModuleDef:
 	def.waits_overclock = row.get("waits_overclock", def.waits_overclock)
 	def.chamber = row.get("chamber", def.chamber)
 	def.grows.assign(row.get("grows", {}) as Dictionary)
+	def.stronger = row.get("stronger", def.stronger)
+	def.lays.assign(row.get("lays", {}) as Dictionary)
+	def.says.assign(row.get("says", []) as Array)
 	def.not_with.assign(row.get("not_with", []) as Array)
 	def.gives.assign(row.get("gives", []) as Array)
 	def.takes.assign(row.get("takes", []) as Array)
@@ -217,7 +226,7 @@ static func row_errors(row: Dictionary, kind: StringName = FIRED) -> PackedStrin
 			wrong.append("unknown %s" % key)
 	# A common passive's work is the hero's (Augments): a script only a chamber's own one has.
 	if kind == PASSIVE and not row.has("chamber"):
-		for key: String in ["effect", "grows", "not_with"]:
+		for key: String in ["effect", "grows", "stronger", "lays", "says", "not_with"]:
 			if row.has(key):
 				wrong.append("unknown %s" % key)
 	wrong.append_array(BuildWords.row_errors(row))

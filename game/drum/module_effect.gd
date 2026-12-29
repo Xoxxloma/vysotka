@@ -99,6 +99,23 @@ func aim_form(_shot: Shot) -> Form:
 	return null
 
 
+## What one of its blows takes by the shape of `shot`, before the shot's scales: `own` - its knob's (ModuleDef.blow) - or
+## a passive's in its place.
+func blow_of(_shot: Shot, own: float) -> float:
+	return own
+
+
+## What more of its strength its blow (ModuleDef.blow) has by the shape of `shot`, a share: ShotMight.factor's `more`.
+func blow_more(_shot: Shot) -> float:
+	return 0.0
+
+
+## `number` of `shot` a card says besides its blow and its metres (its name among the hero's numbers,
+## run/hero_numbers.gd: «chamber_…»), by the count its cast takes; NAN - a shot of it has none.
+func says(_number: StringName, _shot: Shot) -> float:
+	return NAN
+
+
 ## Its marks while `shot` could go off now, in aim_shape.gd's terms (draw_marks): whom it would take. Asked every tick.
 func aim_marks(_shot: Shot) -> Array[Dictionary]:
 	return []

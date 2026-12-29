@@ -7,15 +7,15 @@ extends CardTable
 const PSYCH := &"psych"
 const OVERLOAD := &"overload"
 const ROWS: Array[Dictionary] = [
-	{"id": &"n7", "takes": [BuildWords.WEAK], "style": PSYCH, "catalog": 14, "overclocked_only": true},
-	{"id": &"nobrakes", "style": PSYCH, "catalog": 15, "verb": true, "overclocked_only": true},
-	{"id": &"overload", "style": PSYCH, "verb": true},
-	{"id": &"sweep", "gives": [BuildWords.WALL], "style": PSYCH, "overclocked_only": true},
-	{"id": &"comedown", "style": PSYCH, "overclocked_only": true},
+	{"id": &"n7", "says": [&"psychosis_weakened"], "takes": [BuildWords.WEAK], "style": PSYCH, "catalog": 14, "overclocked_only": true},
+	{"id": &"nobrakes", "says": [&"psychosis_fist"], "style": PSYCH, "catalog": 15, "verb": true, "overclocked_only": true},
+	{"id": &"overload", "says": [&"chamber_damage", &"chamber_size"], "overclocks": true, "style": PSYCH, "verb": true},
+	{"id": &"sweep", "says": [&"psychosis_reach"], "gives": [BuildWords.WALL], "style": PSYCH, "overclocked_only": true},
+	{"id": &"comedown", "says": [&"breakdown_fist", &"breakdown_taken"], "style": PSYCH, "overclocked_only": true},
 	{"id": &"haze", "style": PSYCH, "shelved": true},
-	{"id": &"numb", "style": PSYCH, "overclocked_only": true},
+	{"id": &"numb", "says": [&"psychosis_taken"], "style": PSYCH, "overclocked_only": true},
 	{"id": &"on_demand", "style": PSYCH, "overclocked_only": true},
-	{"id": &"resonance", "style": PSYCH, "rung": true},
+	{"id": &"resonance", "says": [&"psychosis_fist", &"psychosis_taken", &"psychosis_weakened", &"psychosis_reach"], "style": PSYCH, "rung": true},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1»: the rules' number ÷ 1.5 by
 ## the gain, KNOB_TRAITS); the thresholds, the seconds and the rung's ×1.3 never grow.

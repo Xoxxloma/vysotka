@@ -479,11 +479,11 @@ static func _card_line(column: VBoxContainer, card: Dictionary, has_poster: bool
 	else:
 		CARD_POSTER.fit_lines(line, CARD_SIZE.x - 40.0, FRAME_LINES, UiStyle.FONT_BODY, UiStyle.FONT_SMALL - LINE_SHRINK)
 	column.add_child(line)
-	# What it does to the shot of the run's own chamber (run/shot_card.gd).
-	if card.has("shot"):
-		var shot := _card_label("Shot", str(card["shot"]), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT)
-		CARD_POSTER.fit_lines(shot, CARD_SIZE.x - 40.0, shot.text.count("\n") + 1, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - NOTE_SHRINK)
-		column.add_child(shot)
+	# The hero's numbers it changes, «now → then» (run/now_then.gd).
+	if card.has("now_then"):
+		var numbers := _card_label("NowThen", str(card["now_then"]), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT)
+		CARD_POSTER.fit_lines(numbers, CARD_SIZE.x - 40.0, numbers.text.count("\n") + 1, UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - NOTE_SHRINK)
+		column.add_child(numbers)
 
 
 ## The card's note under its line, in its kind's colour.
@@ -584,7 +584,7 @@ static func _card_art(button: Button, column: VBoxContainer, holder: CenterConta
 	if poster != null:
 		# The upgrade's poster, its name and its slogan in its cream band; its line of effect under it.
 		button.custom_minimum_size = CARD_SIZE_POSTER
-		var full: bool = card.has("shot") and card.has("words") or card.get("note_overclock", false) == true
+		var full: bool = card.has("now_then") and card.has("words") or card.get("note_overclock", false) == true
 		var share := POSTER_LESS if full else 1.0
 		holder.add_child(CARD_POSTER.poster(poster, Strings.quoted(str(card.get("title", ""))), slogan_of(id), share))
 	elif PRIZE_PLATE.is_plate(card):

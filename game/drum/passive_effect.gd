@@ -8,7 +8,6 @@ class_name PassiveEffect
 extends RefCounted
 
 const LEVELS := preload("res://drum/module_levels.gd")
-const SIZE := preload("res://drum/shot_size.gd")
 
 ## The passive it is the effect of (ModuleDb id): its blows' tag; the chamber it belongs to.
 var id: StringName = &""
@@ -16,6 +15,8 @@ var chamber: StringName = &""
 ## Its knobs and their defaults (its TUNING, set in _init); none: empty.
 var tuning: Dictionary[StringName, float] = {}
 var port: PassivePort
+## The level its numbers are read at with no port: a card's, before the drum takes it (drum/passive_numbers.gd).
+var supposed: int = 1
 
 var _followed: Array[Dictionary] = []
 ## The words it hears: its row's `takes`.
@@ -62,27 +63,6 @@ static func default_of(key: StringName) -> float:
 	return NAN
 
 
-## `size` of a shot of `of_chamber` grown by its own passives in `drum` (null none), each by its level (their rows'
-## `grows`); `with` one of them as if held at `level`, whether the drum holds it or not.
-static func grow(size: SIZE, drum: Drum, of_chamber: StringName, with: StringName = ModuleDb.NONE, level: int = 0) -> void:
-	var levels: Dictionary[StringName, int] = {}
-	if drum != null:
-		for module in drum.module_ids():
-			levels[module] = drum.level_of(module)
-	if with != ModuleDb.NONE:
-		levels[with] = level
-	size.grown.clear()
-	for module in levels:
-		var def := ModuleDb.get_def(module)
-		if def == null or def.chamber != of_chamber:
-			continue
-		for key in def.grows:
-			var share := def.grows[key]
-			var table := _table_of(module)
-			var default: float = table[share]
-			size.grown[key] = size.grown.get(key, 0.0) + LEVELS.value_at(share, levels[module], Tuning.f(share, default), table)
-
-
 static func _table_of(passive_id: StringName) -> Dictionary:
 	if not _tables_cache.has(passive_id):
 		var effect := of(passive_id)
@@ -93,7 +73,7 @@ static func _table_of(passive_id: StringName) -> Dictionary:
 ## Knob `key` at the level the drum holds it at: its `_l2`, `_l3` in its TUNING at levels 2 and 3 (a level without its
 ## number keeps the one below), its own else.
 func tune(key: StringName) -> float:
-	return LEVELS.value_at(key, port.level(id), Tuning.f(key, tuning[key]), tuning)
+	return LEVELS.value_at(key, port.level(id) if port != null else supposed, Tuning.f(key, tuning[key]), tuning)
 
 
 ## The drum took it: its port is laid, it listens from here.
@@ -235,12 +215,14 @@ func stop() -> void:
 
 
 ## The shot's shape turned before it goes off - `shot.shape(&"<word>", value)`; the chamber's effect reads it
-## (`shot.shaped(&"<word>")`). Called for the aim on the floor too, many times a second: change nothing else here.
+## (`shot.shaped(&"<word>")`). Called for the aim on the floor too, many times a second, and for a card's number before it is
+## held (turn: no `port`): change nothing else here, read nothing but its knobs (tune).
 func shape(_shot: Shot) -> void:
 	pass
 
 
-## The shot goes off now, struck no one yet (its recharge already runs): stronger on everyone by `shot.might.raise(share)`.
+## The shot goes off now, struck no one yet (its recharge already runs): stronger on everyone by `shot.might.raise(share)`
+## (always and by its level alone - that is its row's `stronger`, no word here).
 func shot_started(_shot: Shot) -> void:
 	pass
 

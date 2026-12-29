@@ -23,6 +23,7 @@ const PurchasesPort := preload("res://run/director/purchases_port.gd")
 const WHEEL := preload("res://drum/drum_wheel.gd")
 const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
 const SWAP_OFFER := preload("res://run/director/swap_offer.gd")
+const NOW_THEN := preload("res://run/now_then.gd")
 const REST_OFFER := preload("res://run/director/rest_offer.gd")
 
 ## Rules §8л: «Фора»'s draws, «Переброс»'s, «Перемена»'s (+ the room).
@@ -294,6 +295,7 @@ func _offer_swap() -> bool:
 		var card := Upgrades.card(port.live.run, id).duplicate()
 		var count: int = port.live.run.upgrades.get(id, 1)
 		card["count"] = count
+		NOW_THEN.put(card, NOW_THEN.given_up(id, port.live.run, port.drum().drum if is_instance_valid(port.drum()) else null))
 		cards.append(card)
 	if cards.is_empty():
 		return false

@@ -300,7 +300,7 @@ const PASSIVE_ROWS: Array[Dictionary] = [
 ## boss's four after its fall (trophies_of_tier: all four shown), one taken.
 ## "boss": whose - its id (BossDef.id; a tier's boss: TierDef.tier_boss).
 const TROPHY_ROWS: Array[Dictionary] = [
-	{"id": &"thermo_loop", "boss": &"trio", "gives": [BuildWords.CRIT], "takes": [BuildWords.CRIT]},
+	{"id": &"thermo_loop", "boss": &"trio", "lays": {&"crit/chance": &"trophy/thermo_loop/crit"}, "says": [&"crit_chance"], "gives": [BuildWords.CRIT], "takes": [BuildWords.CRIT]},
 	{"id": &"ram_drive", "boss": &"trio", "gives": [BuildWords.WALL], "takes": [BuildWords.STRIKE]},
 	{"id": &"watch_code", "boss": &"trio"},
 	{"id": &"desync", "boss": &"trio", "waits_overclock": true},

@@ -33,9 +33,18 @@ class Return:
 	var left: float = RETURN_SEC
 
 
-func cast(shot: Shot) -> void:
+## How many `shot` strikes at most.
+func _targets(shot: Shot) -> int:
 	var count := roundi(_tune(shot, &"module/chain/targets") + shot.shaped(MORE))
-	var targets := maxi(OVERCLOCK.targets(count, shot.id) if shot.overclocked else count, 0)
+	return maxi(OVERCLOCK.targets(count, shot.id) if shot.overclocked else count, 0)
+
+
+func says(number: StringName, shot: Shot) -> float:
+	return float(_targets(shot)) if number == &"chamber_targets" else NAN
+
+
+func cast(shot: Shot) -> void:
+	var targets := _targets(shot)
 	var way := _way(shot, targets)
 	var from := shot.from()
 	if way.is_empty():

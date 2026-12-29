@@ -18,10 +18,6 @@ func listen() -> void:
 	hear(BuildWords.WEAK, _on_weak)
 
 
-func shot_started(shot: Shot) -> void:
-	shot.might.raise(tune(&"rail_prey/share"))
-
-
 func _on_weak(shot: Shot, enemy: Actor) -> void:
 	shot.might.raise(tune(&"rail_prey/weak") - tune(&"rail_prey/share"), enemy)
 	CROSS_LOOK.on(port.room(), enemy.global_position, shot.toward_aim_point())

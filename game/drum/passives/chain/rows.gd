@@ -4,7 +4,7 @@
 extends RefCounted
 
 const ROWS: Array[Dictionary] = [
-	{"id": &"chain_more",
+	{"id": &"chain_more", "stronger": &"chain_more/share", "says": [&"chamber_damage", &"chamber_targets"],
 		"numbers": {"targets": [&"chain_more/targets", ModuleDef.WHOLE], "share": [&"chain_more/share", ModuleDef.PERCENT]}},
 	{"id": &"chain_back", "numbers": {"share": [&"chain_back/share", ModuleDef.PERCENT]}},
 	{"id": &"chain_hold", "gives": [BuildWords.WEAK],

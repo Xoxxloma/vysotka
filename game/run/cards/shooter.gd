@@ -6,19 +6,19 @@
 extends CardTable
 
 const ROWS: Array[Dictionary] = [
-	{"id": &"tsiatim", "style": &"shooter", "catalog": 10, "verb": true, "cap": &"drum"},
-	{"id": &"recuperator", "style": &"shooter", "catalog": 11},
-	{"id": &"caliber", "style": &"shooter"},
-	{"id": &"clip", "style": &"shooter", "verb": true},
-	{"id": &"long_range", "gives": [BuildWords.WEAK], "style": &"shooter"},
-	{"id": &"bolt", "style": &"shooter"},
+	{"id": &"tsiatim", "says": [&"recharge"], "style": &"shooter", "catalog": 10, "verb": true, "cap": &"drum"},
+	{"id": &"recuperator", "says": [&"swing_cut"], "style": &"shooter", "catalog": 11},
+	{"id": &"caliber", "says": [&"chamber_damage"], "style": &"shooter"},
+	{"id": &"clip", "says": [&"drum_charges"], "style": &"shooter", "verb": true},
+	{"id": &"long_range", "says": [&"chamber_size"], "gives": [BuildWords.WEAK], "style": &"shooter"},
+	{"id": &"bolt", "says": [&"recharge_row"], "style": &"shooter"},
 	{"id": &"recoil", "gives": [BuildWords.WALL], "style": &"shooter"},
 	{"id": &"cover", "style": &"shooter", "shelved": true},
 	{"id": &"zeroing", "style": &"shooter"},
 	# Its repeat of a flight would come unasked (§8яяг).
-	{"id": &"doubler", "style": &"shooter", "no_flight": true, "repeats_at": &"doubler/scale"},
-	{"id": &"ricochet", "takes": [BuildWords.KILL], "style": &"shooter", "blow_share": &"ricochet/scale"},
-	{"id": &"belt", "style": &"shooter", "rung": true},
+	{"id": &"doubler", "says": [&"chamber_repeat"], "style": &"shooter", "no_flight": true},
+	{"id": &"ricochet", "says": [&"chamber_ricochet"], "takes": [BuildWords.KILL], "style": &"shooter"},
+	{"id": &"belt", "says": [&"recharge"], "style": &"shooter", "rung": true},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column: the matrix's ÷ 1.5 by
 ## the gain, KNOB_TRAITS); the whole ones (charges, stacks) and the rung's never grow.
@@ -137,6 +137,11 @@ func _numbers(id: StringName, at: Dictionary) -> Dictionary:
 		&"belt":
 			return {"cut": Strings.percent(1.0 - Upgrades.tuned(&"belt/reload"))}
 	return {}
+
+
+## «Рекуператор»: the seconds more a swing that touched anyone takes off the drum's recharge; 0 with no such card.
+static func swing_cut(taken: Dictionary) -> float:
+	return Upgrades.powered(&"upgrade/recuperator", taken) if holds(taken, &"recuperator") else 0.0
 
 
 ## Its cards' modifiers (Upgrades.apply's `add`), read at the levels of `taken`: «Циатим-46» on the drum's recharge

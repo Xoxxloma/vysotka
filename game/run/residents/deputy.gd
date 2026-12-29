@@ -35,7 +35,9 @@ func take(_choice: StringName, deal: EventDeal) -> void:
 	Upgrades.offer_levels(port.run, next)
 	var cards: Array[Dictionary] = []
 	for id in ids:
-		cards.append(Upgrades.card(port.run, id))
+		var card := Upgrades.card(port.run, id)
+		NOW_THEN.put(card, NOW_THEN.taken(id, port.run, port.drum.drum if port.drum != null else null))
+		cards.append(card)
 	Upgrades.offer_levels(port.run, {})
 	port.choose(cards, _raise)
 

@@ -304,8 +304,12 @@ func _crack(at: Vector3) -> void:
 ## dash ends, within hard_landing/radius, with a short hard_landing/push (as «Кинетик»'s wave:
 ## with «Кинетик» the dash strikes at both ends).
 static func landing_damage() -> float:
-	var fist := Tuning.f(&"fists/damage", Fists.TUNING[&"fists/damage"]) * Tuning.f(&"fists/damage_scale", WeaponBase.HAND_SCALE_DEFAULT)
-	return landing_share() * fist
+	return landing_share() * Fists.blow()
+
+
+## «Туполинский разгон»'s blow: its share of a fist's.
+static func ram_damage() -> float:
+	return maxf(tuned(&"tupolin/hit"), 0.0) * Fists.blow()
 
 
 ## The power's share of its default (upgrade/power / 1.5): 1 at the default.
@@ -326,12 +330,11 @@ static func landing_share() -> float:
 ## struck in this dash take tupolin/hit of a fist's blow - no crit, no push; a fist's blow
 ## (KIND_MELEE, Guards.FIST_TAGS): armour and a shield take it as a punch, no free breach.
 func _ram_through() -> void:
-	var share := tuned(&"tupolin/hit")
-	if share <= 0.0 or not is_instance_valid(_player) or not is_instance_valid(_effects):
+	var damage := ram_damage()
+	if damage <= 0.0 or not is_instance_valid(_player) or not is_instance_valid(_effects):
 		return
 	if not _player.is_dashing():
 		return
-	var fist := Tuning.f(&"fists/damage", Fists.TUNING[&"fists/damage"]) * Tuning.f(&"fists/damage_scale", WeaponBase.HAND_SCALE_DEFAULT)
 	var at := Vector3(_player.global_position.x, 0.0, _player.global_position.z)
 	for node in _effects.targets():
 		var enemy := node as Enemy
@@ -341,7 +344,7 @@ func _ram_through() -> void:
 		if to.length() <= enemy.body_radius + Player.BODY_RADIUS + tuned(&"tupolin/reach") and enemy.hurtbox != null:
 			_rammed[enemy.get_instance_id()] = true
 			var away := to.normalized() if to.length() > 0.01 else Vector3.ZERO
-			enemy.hurtbox.take_hit(PlayerDamage.hit(share * fist, HitInfo.KIND_MELEE, _player, away, 0.0, TUPOLIN_TAG))
+			enemy.hurtbox.take_hit(PlayerDamage.hit(damage, HitInfo.KIND_MELEE, _player, away, 0.0, TUPOLIN_TAG))
 
 
 ## The growing strip laid where the hero came out; its life begins.

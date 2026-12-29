@@ -74,7 +74,7 @@ func on_swing_resolved(hits: int, _kills: int) -> void:
 		return
 	var drum := port.scene.drum()
 	if drum != null and drum.has_method(&"cut_cooldown"):
-		drum.call(&"cut_cooldown", Upgrades.powered_at(&"upgrade/recuperator", run.card_level(&"recuperator")))
+		drum.call(&"cut_cooldown", StyleCards.SHOOTER.swing_cut(run.upgrades))
 
 
 ## «Нанорем» (rules §8ж.5): taken, it gives back upgrade/nanorem_rate health a second while the hero's is under

@@ -7,16 +7,16 @@ extends CardTable
 const DASH_UPS := preload("res://run/dash_upgrades.gd")
 
 const ROWS: Array[Dictionary] = [
-	{"id": &"synapse", "gives": [BuildWords.DASH], "style": &"agile", "catalog": 4, "cap": &"dash", "beyond": &"upgrade/synapse_cooldown"},
-	{"id": &"reflex", "style": &"agile", "catalog": 5},
-	{"id": &"tupolin", "takes": [BuildWords.DASH], "style": &"agile", "catalog": 7},
+	{"id": &"synapse", "says": [&"dash_charges", &"dash_recharge"], "gives": [BuildWords.DASH], "style": &"agile", "catalog": 4, "cap": &"dash", "beyond": &"upgrade/synapse_cooldown"},
+	{"id": &"reflex", "says": [&"fist_pace", &"strike_every"], "style": &"agile", "catalog": 5},
+	{"id": &"tupolin", "says": [&"dash_length", &"dash_ram"], "takes": [BuildWords.DASH], "style": &"agile", "catalog": 7},
 	{"id": &"chronotrail", "takes": [BuildWords.DASH], "style": &"agile", "catalog": 16},
-	{"id": &"hard_landing", "takes": [BuildWords.DASH], "style": &"agile", "catalog": 17},
-	{"id": &"keen_eye", "gives": [BuildWords.CRIT], "style": &"agile", "verb": true},
+	{"id": &"hard_landing", "says": [&"dash_landing"], "takes": [BuildWords.DASH], "style": &"agile", "catalog": 17},
+	{"id": &"keen_eye", "says": [&"crit_chance"], "gives": [BuildWords.CRIT], "style": &"agile", "verb": true},
 	{"id": &"opening", "gives": [BuildWords.CRIT], "takes": [BuildWords.DASH], "style": &"agile", "verb": true},
 	{"id": &"dodge", "gives": [BuildWords.CRIT], "takes": [BuildWords.WEAK], "style": &"agile"},
 	{"id": &"kinetic", "gives": [BuildWords.WALL], "takes": [BuildWords.DASH], "style": &"agile"},
-	{"id": &"second_wind", "takes": [BuildWords.CRIT], "style": &"agile", "rung": true},
+	{"id": &"second_wind", "says": [&"crit_times"], "takes": [BuildWords.CRIT], "style": &"agile", "rung": true},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column; the first step's: the game's number at 1.5 ÷ 1.5 by
 ## the gain); KNOB_TRAITS: how the power grows each (a whole one - charges, blows - none, or WHOLE).

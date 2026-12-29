@@ -7,7 +7,7 @@ extends RefCounted
 const CARD_OFFER := preload("res://run/director/card_offer.gd")
 const LINES := preload("res://drum/module_lines.gd")
 const BUILD := preload("res://run/run_build.gd")
-const SHOT_CARD := preload("res://run/shot_card.gd")
+const NOW_THEN := preload("res://run/now_then.gd")
 ## Rules §8б.7, §8б.9: the heading of the augmentations' cards and their «В ЛОМ».
 const AUGMENT_TITLE := &"OVERLAY_AUGMENT_TITLE"
 const AUGMENT_SCRAP_TEXT := &"OVERLAY_AUGMENT_SCRAP"
@@ -32,7 +32,7 @@ const GUARD_KEY := "HOUSE_GUARD_CARD_%s"
 
 
 ## §8б.13: the choice of upgrades `ids` of `run` (`drum` for «Перепрошивка»'s note, for the words lit by the
-## build and the numbers of the chamber's shot, null none);
+## build and the numbers they change, null none);
 ## «Перебросить (N)» under them while the run has `rerolls` left (§8л).
 static func upgrades(run: RunState, drum: Drum, ids: Array[StringName], rerolls: int) -> CARD_OFFER:
 	var shown: Array[Dictionary] = []
@@ -40,9 +40,7 @@ static func upgrades(run: RunState, drum: Drum, ids: Array[StringName], rerolls:
 		# Rules §8яс.2: its style and the path to it, «Стрелок 2/3» (upgrade/styles 1).
 		var card := Upgrades.PSYCH_CARDS.noted(Styles.marked(Upgrades.card(run, id), run), drum)
 		BUILD.mark(card, run, drum)
-		var shot := SHOT_CARD.lines(id, run, drum)
-		if not shot.is_empty():
-			card["shot"] = shot
+		NOW_THEN.put(card, NOW_THEN.taken(id, run, drum))
 		shown.append(card)
 	if rerolls > 0:
 		return CARD_OFFER.new(Strings.of(UPGRADE_TITLE), shown, CARD_OFFER.REROLL, Strings.of(REROLL_TEXT) % rerolls)
@@ -71,6 +69,7 @@ static func augments(run: RunState, drum: Drum, ids: Array[StringName], guard: S
 			card["note"] = Strings.of(REPLACES_NOTE)
 			card["level_by_place"] = true
 		BUILD.mark(card, run, drum)
+		NOW_THEN.put(card, NOW_THEN.module(id, run, drum))
 		shown.append(Styles.marked(card, run))
 	var title := Strings.of(TROPHY_TITLE if trophies else AUGMENT_TITLE)
 	if exchange:

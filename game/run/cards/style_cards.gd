@@ -182,6 +182,13 @@ static func held_back(run: RunState) -> Array[StringName]:
 	return out
 
 
+## The hero's numbers card `id` changes (its row's "says"), none for a card of new behaviour.
+static func says(id: StringName) -> Array[StringName]:
+	var out: Array[StringName] = []
+	out.assign(row(id).get("says", []) as Array)
+	return out
+
+
 ## Card `id` taken in `run`: its table's on_take.
 static func on_take(run: RunState, id: StringName) -> void:
 	if has(id):

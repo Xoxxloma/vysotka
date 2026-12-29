@@ -187,7 +187,7 @@ static func striker(drum: Drum) -> ModuleDef:
 
 
 ## What one blow of `chamber` in `drum` takes with module/damage_scale at `outer` and `by` of the shot's own strength
-## (repeat): the shot's count, a card's number before it is taken too (run/shot_card.gd).
+## (repeat): the shot's count.
 static func blow_in(drum: Drum, chamber: ModuleDef, outer: float, by: float = 1.0) -> float:
 	return Tuning.f(chamber.blow, LEVELS.default_of(chamber.blow)) * LEVELS.strength_now(drum, chamber.id, outer, by) * outer
 

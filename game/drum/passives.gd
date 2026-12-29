@@ -4,6 +4,8 @@
 class_name Passives
 extends Node
 
+const NUMBERS := preload("res://drum/passive_numbers.gd")
+
 var _controller: DrumController
 var _port: PassivePort
 var _acting: Dictionary[StringName, PassiveEffect] = {}
@@ -61,21 +63,38 @@ func refresh() -> void:
 		if not has(id):
 			var gone := _acting[id]
 			_acting.erase(id)
-			gone.end()
+			_end(id, gone)
 	if not is_instance_valid(_controller) or not _controller.rewards():
 		return
 	for id in _controller.drum.module_ids():
+		if _acting.has(id):
+			_lay(id)
 		if _acting.has(id) or not has(id):
 			continue
 		var effect := PassiveEffect.of(id)
 		if effect != null:
 			_acting[id] = effect
+			_lay(id)
 			effect.begin(_port)
 
 
+## What passive `id`'s row lays on the knobs, at the level the drum holds it at, till it is given up.
+func _lay(id: StringName) -> void:
+	var source := NUMBERS.source_of(id)
+	Tuning.hold_changes()
+	Tuning.remove_modifiers(source)
+	NUMBERS.lay(func(key: StringName, op: Tuning.Op, value: float) -> void: Tuning.add_modifier(source, key, op, value), id, _controller.drum.level_of(id))
+	Tuning.release_changes()
+
+
+func _end(id: StringName, effect: PassiveEffect) -> void:
+	Tuning.remove_modifiers(NUMBERS.source_of(id))
+	effect.end()
+
+
 func _drop_all() -> void:
-	for effect: PassiveEffect in _acting.values():
-		effect.end()
+	for id: StringName in _acting:
+		_end(id, _acting[id])
 	_acting.clear()
 
 
@@ -112,7 +131,7 @@ func _of(shot: Shot) -> Array[PassiveEffect]:
 
 func _on_shot_built(shot: Shot) -> void:
 	if _controller.rewards():
-		PassiveEffect.grow(shot.size, _controller.drum, shot.id)
+		NUMBERS.grow(shot.size, _controller.drum, shot.id)
 	for effect in _of(shot):
 		effect.shape(shot)
 
@@ -122,6 +141,8 @@ func _on_shot_begun(shot: Shot) -> void:
 	shot.struck.connect(_on_struck)
 	shot.told.connect(_on_told)
 	shot.ended.connect(_on_ended)
+	if _controller.rewards():
+		shot.might.raise(NUMBERS.stronger(_controller.drum, shot.id))
 	for effect in _of(shot):
 		effect.shot_started(shot)
 

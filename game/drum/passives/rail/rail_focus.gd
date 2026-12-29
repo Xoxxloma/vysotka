@@ -12,7 +12,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"rail_focus/chance": 0.1,
 }
 const MOST := 3
-const SOURCE := &"rail_focus"
 ## Sparks for each crit gathered.
 const LINES := 2
 
@@ -27,11 +26,9 @@ func _init() -> void:
 func listen() -> void:
 	hear(BuildWords.CRIT, _on_crit)
 	_look = FISTS_LOOK.drum(port.hero, port.stage)
-	Tuning.add_modifier(SOURCE, &"crit/chance", Tuning.Op.ADD, tune(&"rail_focus/chance"))
 
 
 func stop() -> void:
-	Tuning.remove_modifiers(SOURCE)
 	if is_instance_valid(_look):
 		_look.queue_free()
 

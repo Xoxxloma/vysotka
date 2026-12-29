@@ -19,7 +19,3 @@ func _init() -> void:
 
 func shape(shot: Shot) -> void:
 	shot.shape(CHAIN.MORE, tune(&"chain_more/targets"))
-
-
-func shot_started(shot: Shot) -> void:
-	shot.might.raise(tune(&"chain_more/share"))

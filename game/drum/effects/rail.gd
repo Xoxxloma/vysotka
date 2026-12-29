@@ -138,12 +138,23 @@ static func blow(shot: Shot, from: Vector3, aim: Vector3, last: bool) -> void:
 			shot.say(SPENT, from + beam.aim * length)
 
 
+static func _burn_per_sec(shot: Shot) -> float:
+	return shot.shaped(BURN) if shot.shaped(BURN) > 0.0 else Tuning.f(&"module/rail/burn", TUNING[&"module/rail/burn"])
+
+
+func blow_of(shot: Shot, _own: float) -> float:
+	return beams(shot, Vector3.FORWARD)[0].damage
+
+
+func says(number: StringName, shot: Shot) -> float:
+	return _burn_per_sec(shot) * shot.scale * shot.damage * PlayerDamage.scale() if number == &"chamber_burn" else NAN
+
+
 ## The one burn of the shot's chamber on `enemy`: its passive's in the place of its own.
 static func _burn(shot: Shot, enemy: Actor) -> void:
 	if not shot.off_hand.is_empty():
 		return
-	var per_sec := shot.shaped(BURN) if shot.shaped(BURN) > 0.0 else Tuning.f(&"module/rail/burn", TUNING[&"module/rail/burn"])
-	WOUNDS.lay(enemy, shot.id, shot, per_sec, Tuning.f(&"module/rail/burn_sec", TUNING[&"module/rail/burn_sec"]), WOUNDS.LOOK.Kind.FIRE)
+	WOUNDS.lay(enemy, shot.id, shot, _burn_per_sec(shot), Tuning.f(&"module/rail/burn_sec", TUNING[&"module/rail/burn_sec"]), WOUNDS.LOOK.Kind.FIRE)
 
 
 ## The way off the line for `enemy`: to the side it stands on; dead on it - its own.

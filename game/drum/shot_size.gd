@@ -7,7 +7,7 @@ extends RefCounted
 ## «Дальнобой»'s factor (module/reach_scale); an overclock's (overclock/area).
 var far: float = 1.0
 var reach: float = 1.0
-## What its chamber's own passives add: knob -> share (PassiveEffect.grow).
+## What its chamber's own passives add: knob -> share (passive_numbers.gd: grow).
 var grown: Dictionary[StringName, float] = {}
 ## The knobs in metres (ShooterEffects.measure: a reach, a radius, a width, a flight, no angle), a set.
 var metres: Dictionary[StringName, bool] = {}

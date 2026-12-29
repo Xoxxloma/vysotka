@@ -14,18 +14,18 @@ extends CardTable
 #   the strike out of a dash keeps its own);
 # «Чапаев», «Утилизатор», «Пятилетка» - run/shove_cards.gd, which asks the run whether it holds them.
 const ROWS: Array[Dictionary] = [
-	{"id": &"karepin", "style": &"heavy", "catalog": 2, "cap": &"punch"},
-	{"id": &"windup", "style": &"heavy", "catalog": 8},
-	{"id": &"hydraulics", "gives": [BuildWords.WALL], "style": &"heavy", "catalog": 9},
-	{"id": &"damper", "style": &"heavy", "catalog": 12},
-	{"id": &"torsion", "takes": [BuildWords.STRIKE], "style": &"heavy", "verb": true},
-	{"id": &"hammer", "takes": [BuildWords.STRIKE], "style": &"heavy", "verb": true},
+	{"id": &"karepin", "says": [&"fist_damage", &"strike_damage"], "style": &"heavy", "catalog": 2, "cap": &"punch"},
+	{"id": &"windup", "says": [&"third_pause"], "style": &"heavy", "catalog": 8},
+	{"id": &"hydraulics", "says": [&"strike_push"], "gives": [BuildWords.WALL], "style": &"heavy", "catalog": 9},
+	{"id": &"damper", "says": [&"damage_taken"], "style": &"heavy", "catalog": 12},
+	{"id": &"torsion", "says": [&"strike_rested"], "takes": [BuildWords.STRIKE], "style": &"heavy", "verb": true},
+	{"id": &"hammer", "says": [&"strike_ring"], "takes": [BuildWords.STRIKE], "style": &"heavy", "verb": true},
 	{"id": &"payback", "style": &"heavy", "shelved": true},
 	{"id": &"tumbler", "style": &"heavy", "shelved": true},
 	{"id": &"chapaev", "takes": [BuildWords.WALL], "style": &"heavy"},
 	{"id": &"utilizer", "takes": [BuildWords.KILL], "style": &"heavy"},
 	{"id": &"five_year", "takes": [BuildWords.WALL], "style": &"heavy"},
-	{"id": &"heavy_hand", "gives": [BuildWords.WALL], "style": &"heavy", "rung": true},
+	{"id": &"heavy_hand", "says": [&"third_damage", &"third_push"], "gives": [BuildWords.WALL], "style": &"heavy", "rung": true},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column; the first step's: the game's number at 1.5 ÷ 1.5 by
 ## the gain); KNOB_TRAITS: how the power grows each (a whole one - charges, blows, seconds, metres - none, or WHOLE).

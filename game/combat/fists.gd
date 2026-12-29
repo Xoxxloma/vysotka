@@ -141,7 +141,7 @@ func try_dash_strike() -> bool:
 	# The series starts over, and the next punch waits for the pause after the strike.
 	_next_step = 0
 	_since_swing = INF
-	_cooldown_left = DASH_STRIKE_LUNGE_SEC + _recovery()
+	_cooldown_left = DASH_STRIKE_LUNGE_SEC + recovery()
 	_dash_strike_pause = _cooldown_left
 	aimer.lunge(_dash_strike_direction, tune(&"player/dash_strike_lunge"), DASH_STRIKE_LUNGE_SEC)
 	swing_started.emit()
@@ -160,6 +160,34 @@ func is_dash_striking() -> bool:
 	return _dash_striking
 
 
+## What a punch of the series takes now, the third's its own, «Тяжёлая рука» on it; `more` - a share added to its scale
+## (damage percents sum). What takes a share of a fist's blow takes it of this one.
+static func blow(finisher: bool = false, more: float = 0.0) -> float:
+	var key := &"fists/finisher_damage" if finisher else &"fists/damage"
+	return _of(key) * (hand_scale() + more) * (maxf(_of(&"fists/heavy_hand"), 0.0) if finisher else 1.0)
+
+
+## How hard the third punch pushes, m/s («Тяжёлая рука»'s in place of its own).
+static func finisher_push() -> float:
+	var heavy := _of(&"fists/heavy_hand_push")
+	return heavy if heavy > 0.0 else _of(&"fists/finisher_knockback")
+
+
+## The pause after the third punch: `fists/finisher_recovery` («Разгон», «Рефлекс»
+## and «Сервопривод» on it), never under MIN_RECOVERY.
+static func recovery() -> float:
+	return maxf(_of(&"fists/finisher_recovery"), MIN_RECOVERY)
+
+
+## Punches a second while the series goes round.
+static func pace() -> float:
+	return SERIES / ((SERIES - 1) * _of(&"fists/interval") + recovery())
+
+
+static func _of(key: StringName) -> float:
+	return Tuning.f(key, TUNING[key])
+
+
 ## Starts a punch; the hit lands after `fists/windup`. False until the interval
 ## since the last punch has passed, in a dash and with an enemy in the hands.
 func try_swing() -> bool:
@@ -170,7 +198,7 @@ func try_swing() -> bool:
 	_step = _next_step
 	_next_step = (_step + 1) % SERIES
 	_since_swing = 0.0
-	_cooldown_left = _recovery() if is_finisher() else tune(&"fists/interval")
+	_cooldown_left = recovery() if is_finisher() else tune(&"fists/interval")
 	if is_finisher():
 		_finisher_lock_left = maxf(tune(&"fists/finisher_lock"), 0.0)
 	_windup_left = tune(&"fists/windup")
@@ -258,31 +286,19 @@ func _resolve_swing() -> void:
 		swing_resolved.emit(0, 0)
 		return
 	var finisher := is_finisher()
-	var damage := tune(&"fists/finisher_damage" if finisher else &"fists/damage") * _punch_scale(finisher)
-	var knockback := tune(&"fists/finisher_knockback" if finisher else &"fists/knockback")
-	if finisher and tune(&"fists/heavy_hand_push") > 0.0:
-		knockback = tune(&"fists/heavy_hand_push")
+	var damage := blow(finisher, _payback())
+	var knockback := finisher_push() if finisher else tune(&"fists/knockback")
 	var arc := tune(&"fists/finisher_arc_deg" if finisher else &"fists/arc_deg")
 	var landed := _strike(aim_direction(), damage, knockback, FINISHER_TAG if finisher else &"", arc)
 	swing_resolved.emit(landed.x, landed.y)
 
 
-## A swing's damage scale (not the strike out of a dash): `fists/damage_scale` plus «Ответка»'s share while
-## its swings last (damage percents sum), the third punch × «Тяжёлая рука»'s. Spends one of «Ответка»'s swings.
-func _punch_scale(finisher: bool) -> float:
-	var scale := tune(&"fists/damage_scale")
-	if payback_left > 0:
-		payback_left -= 1
-		scale += maxf(tune(&"fists/payback"), 0.0)
-	if finisher:
-		scale *= maxf(tune(&"fists/heavy_hand"), 0.0)
-	return scale
-
-
-## The pause after the third punch: `fists/finisher_recovery` («Разгон», «Рефлекс»
-## and «Сервопривод» on it), never under MIN_RECOVERY.
-func _recovery() -> float:
-	return maxf(tune(&"fists/finisher_recovery"), MIN_RECOVERY)
+## «Ответка»'s share of a swing's damage while its swings last (not of the strike out of a dash's); spends one of them.
+func _payback() -> float:
+	if payback_left <= 0:
+		return 0.0
+	payback_left -= 1
+	return maxf(tune(&"fists/payback"), 0.0)
 
 
 ## «Ответка»: a hit on the hero (not his own) sets its swings anew.

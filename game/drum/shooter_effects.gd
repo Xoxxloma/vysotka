@@ -221,7 +221,7 @@ func _read_flags() -> void:
 	_bolt_on = _holds(&"bolt")
 	_recoil_on = _holds(&"recoil")
 	_cover_on = _holds(&"cover")
-	var most := maxi(roundi(tuned(&"clip/spare")), 0)
+	var most := spare_most()
 	if most > _spare_most:
 		_spare += most - _spare_most
 	_spare_most = most
@@ -282,7 +282,7 @@ func _on_drum_fired(result: ShotResult) -> void:
 		return
 	_read_flags()
 	if _bolt_on:
-		_set_bolt(mini(_bolt_stacks + 1, maxi(roundi(tuned(&"bolt/stacks")), 0)))
+		_set_bolt(mini(_bolt_stacks + 1, bolt_most()))
 	if _recoil_on and outcome != Drum.OUT_MISFIRE:
 		_recoil()
 	if _spare > 0 and is_instance_valid(_controller):
@@ -300,7 +300,22 @@ func _set_bolt(stacks: int) -> void:
 	_bolt_idle = 0.0
 	Tuning.remove_modifiers(SOURCE_BOLT)
 	if stacks > 0:
-		Tuning.add_modifier(SOURCE_BOLT, DrumController.CARDS_SHARE, Tuning.Op.MUL, pow(tuned(BOLT_CUT), stacks))
+		Tuning.add_modifier(SOURCE_BOLT, DrumController.CARDS_SHARE, Tuning.Op.MUL, bolt_share(stacks))
+
+
+## The charges the drum holds past its own.
+static func spare_most() -> int:
+	return maxi(roundi(tuned(&"clip/spare")), 0)
+
+
+## The most shots in a row it counts.
+static func bolt_most() -> int:
+	return maxi(roundi(tuned(&"bolt/stacks")), 0)
+
+
+## What `stacks` shots in a row leave of the recharge.
+static func bolt_share(stacks: int) -> float:
+	return pow(tuned(BOLT_CUT), stacks)
 
 
 ## «Конденсатор»: a spare charge fills while the drum is ready, in a fight, not jammed.

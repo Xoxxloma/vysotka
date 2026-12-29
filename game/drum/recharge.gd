@@ -1,5 +1,5 @@
 ## The count of the drum's recharge from its knobs (rules §8ян.7, §8яб.7а): DrumController charges by it, a card's
-## number is taken by it too (run/shot_card.gd). `rows` - the owner's defaults (DrumController.TUNING). No class_name:
+## number is taken by it too (run/hero_numbers.gd). `rows` - the owner's defaults (DrumController.TUNING). No class_name:
 ## preload("res://drum/recharge.gd").
 extends RefCounted
 

@@ -66,13 +66,36 @@ func f(key: StringName, default: float) -> float:
 	return _effective[key]
 
 
-## What `key` would come to with `modifiers` (each {op, value}) in place of those of `source`: a number before the
-## change is made (a card's, not taken yet). Nothing changes, nobody is told.
-func value_if(key: StringName, default: float, source: StringName, modifiers: Array) -> float:
-	f(key, default)
-	var laid: Array = _modifiers.get(key, [])
-	var others := laid.filter(func(modifier: Dictionary) -> bool: return modifier["source"] != source)
-	return _with(_values[key], others + modifiers)
+## What `count` () -> float comes to while `source`'s modifiers are `laid` (key -> [{op, value}]) in place of its own: a
+## number before the change is made (a card's, not taken yet), by the very functions the fight counts it by. `count` only
+## reads; after it every value is as it was, and nobody is told.
+func supposing(source: StringName, laid: Dictionary, count: Callable) -> float:
+	var before: Dictionary[StringName, Array] = {}
+	for key: StringName in _modifiers:
+		if laid.has(key) or _modifiers[key].any(func(modifier: Dictionary) -> bool: return modifier["source"] == source):
+			before[key] = _modifiers[key]
+	for key: StringName in laid:
+		if not before.has(key):
+			before[key] = []
+	for key in before:
+		var kept: Array = before[key].filter(func(modifier: Dictionary) -> bool: return modifier["source"] != source)
+		for modifier: Dictionary in laid.get(key, []):
+			kept.append({"source": source, "op": modifier["op"], "value": modifier["value"]})
+		_put(key, kept)
+	var out: float = count.call()
+	for key in before:
+		_put(key, before[key])
+	return out
+
+
+## `key`'s modifiers are `laid` from now on, no one told.
+func _put(key: StringName, laid: Array) -> void:
+	if laid.is_empty():
+		_modifiers.erase(key)
+	else:
+		_modifiers[key] = laid
+	if _values.has(key):
+		_effective[key] = _compute(key)
 
 
 ## Base value, without modifiers. This is what the debug HUD shows and edits.

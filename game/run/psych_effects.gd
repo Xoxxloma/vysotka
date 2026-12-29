@@ -131,22 +131,26 @@ static func card_scale() -> float:
 	return maxf(LADDER.tuned(&"ladder/psych_cards"), 0.0) if Psychosis.ladder_on() else 1.0
 
 
-## The live numbers: fists' damage added, the tempo's factor, the reach's, the damage
+## The live numbers now.
+func numbers() -> PackedFloat64Array:
+	return numbers_at(over_floor(), psychosis(), comedown_on())
+
+
+## The live numbers at a psychosis of `total`, `over` its floor, with «Аварийный режим» acting or not: fists' damage added, the tempo's factor, the reach's, the damage
 ## taken's, the crit added, the third blow's arc (0 none), a blow on a weakened one's more.
 ## By the psychosis over the floor (the cards' ×psy/rung_scale - «Резонанс»; the shop's and the
 ## crossings' not); «Амплитуда» scales the hero's push by the reach's factor; the damage taken
 ## never past numb/max; each capped by its psy/*_max; «Развёртка» from meta/unfold/from.
-func numbers() -> PackedFloat64Array:
-	var over := over_floor()
+static func numbers_at(over: float, total: float, comedown: bool) -> PackedFloat64Array:
 	var cards := over * maxf(tuned(&"psy/rung_scale"), 0.0) * card_scale()
 	var fists := minf(tuned(&"psy/fists_per") * cards + tuned(&"psy/shop_fists_per") * over, maxf(tuned(&"psy/fists_max"), 0.0))
 	var taken := 1.0 - minf(tuned(&"psy/taken_per") * cards, Upgrades.tuned(&"numb/max"))
-	if comedown_on():
+	if comedown:
 		fists += tuned(&"psy/comedown_fists") * card_scale()
 		taken *= maxf(1.0 - (1.0 - tuned(&"psy/comedown_taken")) * card_scale(), 0.0)
 	var tempo := 1.0 + minf(tuned(&"psy/shop_tempo_per") * over, maxf(tuned(&"psy/tempo_max"), 0.0))
 	var reach := 1.0 + minf(tuned(&"psy/reach_per") * cards, maxf(tuned(&"psy/reach_max"), 0.0))
-	var unfold := tuned(&"psy/unfold") >= 0.5 and psychosis() >= MetaPerks.tuned(&"meta/unfold/from")
+	var unfold := tuned(&"psy/unfold") >= 0.5 and total >= MetaPerks.tuned(&"meta/unfold/from")
 	var held := minf(tuned(&"psy/held_per") * cards, maxf(tuned(&"psy/held_max"), 0.0))
 	return PackedFloat64Array([fists, tempo, reach, taken, tuned(&"psy/crit_per") * over, MetaPerks.tuned(&"meta/unfold/arc") if unfold else 0.0, held])
 
@@ -158,21 +162,26 @@ func _lay() -> void:
 		return
 	_laid = now
 	Tuning.remove_modifiers(LIVE)
+	lay(func(key: StringName, op: Tuning.Op, value: float) -> void: Tuning.add_modifier(LIVE, key, op, value), now)
+
+
+## The modifiers `now` (numbers_at) lays on the knobs, each through `add` (key, op, value).
+static func lay(add: Callable, now: PackedFloat64Array) -> void:
 	if now[0] != 0.0:
-		Tuning.add_modifier(LIVE, FISTS, Tuning.Op.ADD, now[0])
+		add.call(FISTS, Tuning.Op.ADD, now[0])
 	if now[1] != 1.0:
-		AttackSpeed.lay(func(key: StringName, op: Tuning.Op, value: float) -> void: Tuning.add_modifier(LIVE, key, op, value), now[1])
+		AttackSpeed.lay(add, now[1])
 	if now[2] != 1.0:
 		for key: StringName in [&"fists/range", &"fists/arc_deg", &"fists/finisher_arc_deg", &"player/knockback_scale"]:
-			Tuning.add_modifier(LIVE, key, Tuning.Op.MUL, now[2])
+			add.call(key, Tuning.Op.MUL, now[2])
 	if now[3] != 1.0:
-		Tuning.add_modifier(LIVE, TAKEN, Tuning.Op.MUL, maxf(now[3], 0.0))
+		add.call(TAKEN, Tuning.Op.MUL, maxf(now[3], 0.0))
 	if now[4] != 0.0:
-		Tuning.add_modifier(LIVE, &"crit/chance", Tuning.Op.ADD, now[4])
+		add.call(&"crit/chance", Tuning.Op.ADD, now[4])
 	if now[5] > 0.0:
-		Tuning.add_modifier(LIVE, &"fists/finisher_arc_deg", Tuning.Op.SET, now[5])
+		add.call(&"fists/finisher_arc_deg", Tuning.Op.SET, now[5])
 	if now[6] > 0.0:
-		Tuning.add_modifier(LIVE, &"crit/held_bonus", Tuning.Op.ADD, now[6])
+		add.call(&"crit/held_bonus", Tuning.Op.ADD, now[6])
 
 
 func _on_ampoule() -> void:

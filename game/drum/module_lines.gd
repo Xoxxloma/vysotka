@@ -5,6 +5,7 @@
 extends RefCounted
 
 const LEVELS := preload("res://drum/module_levels.gd")
+const PASSIVES := preload("res://drum/passive_numbers.gd")
 const OVERCLOCK := preload("res://drum/overclock.gd")
 ## Between what a number is and what it comes to.
 const ARROW := " → "
@@ -91,19 +92,11 @@ static func _say(def: ModuleDef, part: String, numbers: Dictionary, level: int, 
 ## (drum/shot_size.gd): «2 → 2,7», one number where the drum has it so already or there is no drum.
 static func _metres(def: ModuleDef, key: StringName, level: int, drum: Drum) -> String:
 	var size := _sizes(drum, def.chamber)
-	PassiveEffect.grow(size, drum, def.chamber, def.id, level)
+	PASSIVES.grow(size, drum, def.chamber, def.id, level)
 	var with_it := Strings.decimal(size.tune(key, LEVELS.default_of(key)), 0.01)
-	PassiveEffect.grow(size, drum, def.chamber)
+	PASSIVES.grow(size, drum, def.chamber)
 	var now := Strings.decimal(size.tune(key, LEVELS.default_of(key)), 0.01)
 	return with_it if drum == null or now == with_it else now + ARROW + with_it
-
-
-## Knob `key` in metres of chamber `id` as its shot has it in `drum`, with «Дальнобой»'s factor at `far`.
-static func metres_at(drum: Drum, id: StringName, key: StringName, far: float) -> float:
-	var size := _sizes(drum, id)
-	size.far = far
-	PassiveEffect.grow(size, drum, id)
-	return size.tune(key, LEVELS.default_of(key))
 
 
 ## How the metres of a shot of chamber `id` in `drum` grow, its passives' part apart.

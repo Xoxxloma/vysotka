@@ -12,6 +12,7 @@ signal teleported
 const AIM := preload("res://player/player_aim.gd")
 const INPUT_DEVICE := preload("res://core/input_device.gd")
 const BODY := preload("res://player/player_body.gd")
+const NUMBERS := preload("res://player/player_numbers.gd")
 const REVIVE := preload("res://player/player_revive.gd")
 const WALLS_FIRST := preload("res://core/walls_first.gd")
 ## A push this strong (m/s) is heard - knocked back.
@@ -621,7 +622,7 @@ func _tuned(key: StringName) -> float:
 
 
 func _max_hp() -> float:
-	return maxf(_tuned(&"player/max_hp"), 1.0)
+	return NUMBERS.max_hp(TUNING_DEFAULTS)
 
 
 func _max_armor() -> float:
@@ -629,7 +630,7 @@ func _max_armor() -> float:
 
 
 func _max_dash_charges() -> int:
-	return clampi(roundi(_tuned(&"player/dash_charges")), 1, dash_charges_cap())
+	return NUMBERS.dash_charges(TUNING_DEFAULTS)
 
 
 ## True while the player's input is obeyed.
@@ -665,7 +666,7 @@ func _step() -> void:
 
 ## His walk's full speed now; calm in the shelter (§8к.7) his calm walk's.
 func _walk_pace() -> float:
-	return (_tuned(&"hero/shelter_speed") if calm else _tuned(&"player/speed")) * maxf(speed_scale, 0.0)
+	return (_tuned(&"hero/shelter_speed") if calm else NUMBERS.run_speed(TUNING_DEFAULTS)) * maxf(speed_scale, 0.0)
 
 
 ## The Strike under the WeaponMount winds up (rules §8в.1): he stands.
@@ -690,7 +691,7 @@ func _tick_dash_charges(delta: float) -> void:
 	if _dashing or dash_recharge_rate <= 0.0:
 		return
 	_dash_recharge += delta * dash_recharge_rate
-	if _dash_recharge >= _tuned(&"player/dash_cooldown") - 0.00001:
+	if _dash_recharge >= NUMBERS.dash_recharge(TUNING_DEFAULTS) - 0.00001:
 		_dash_recharge = 0.0
 		_dash_charges += 1
 		dash_charges_changed.emit(_dash_charges, _dash_max_charges)
@@ -986,7 +987,7 @@ func _before_hit(hit: HitInfo) -> bool:
 		set_casing(_casing - 1)
 		_start_hurt_invulnerability(&"player/casing_invuln")
 		return false
-	hit.amount *= maxf(_tuned(&"player/damage_taken_scale"), 0.0)
+	hit.amount *= NUMBERS.damage_taken(TUNING_DEFAULTS)
 	return hit.amount > 0.0
 
 

@@ -194,6 +194,30 @@ func _land(thrown: THROWS.Thrown) -> void:
 	_pool(thrown.shot, thrown.to)
 
 
+## The canister's hit.
+func blow_more(shot: Shot) -> float:
+	return shot.shaped(TIN)
+
+
+## Its fire, damage a second on one standing in it, and the seconds of its longest pool.
+func says(number: StringName, shot: Shot) -> float:
+	match number:
+		&"chamber_fire":
+			return _preset(shot, &"module/arson/tick_damage") * shot.scale * shot.damage * shot.might.whole(shot.shaped(HOT)) * PlayerDamage.scale() / _tick_sec(shot)
+		&"chamber_seconds":
+			return _longest(shot)
+	return NAN
+
+
+static func _tick_sec(shot: Shot) -> float:
+	return maxf(_preset(shot, &"module/arson/tick_sec"), 0.01)
+
+
+## Seconds the pool that creeps burns, the shot's own with none.
+static func _longest(shot: Shot) -> float:
+	return _preset(shot, &"module/arson/sec") + shot.shaped(LONGER)
+
+
 ## §8яб.4: the pool at `at` - its radius and its fire's numbers by `shot` (its metres, its scale).
 func _pool(shot: Shot, at: Vector3) -> void:
 	var zone := FireZone.new()
@@ -207,8 +231,8 @@ func _pool(shot: Shot, at: Vector3) -> void:
 	# The last of the shot's to land creeps.
 	if shot.shaped(FOLLOW) > 0.0 and not _throws.any(func(other: THROWS.Thrown) -> bool: return other.shot == shot):
 		_creeper = zone
-		zone.life += shot.shaped(LONGER)
-	zone.tick_sec = maxf(_preset(shot, &"module/arson/tick_sec"), 0.01)
+		zone.life = _longest(shot)
+	zone.tick_sec = _tick_sec(shot)
 	zone.tick_damage = _preset(shot, &"module/arson/tick_damage") * shot.scale
 	zone.hot = shot.shaped(HOT)
 	zone.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -239,7 +263,7 @@ func _canister_hit(zone: FireZone) -> void:
 		return
 	zone.hit_id = nearest.get_instance_id()
 	var way := (Shot.flat(nearest.global_position) - zone.origin).normalized()
-	shot.strike(nearest, _preset(shot, &"module/arson/hit"), way, 0.0, shot.shaped(TIN))
+	shot.strike(nearest, _preset(shot, &"module/arson/hit"), way, 0.0, blow_more(shot))
 
 
 ## A canister of `shot` has hit `enemy` already (its pool still burns: they land together).

@@ -178,7 +178,6 @@ call | game/tests/test_dead_cards67.gd | 1 | game-developer | step 6
 call | game/tests/test_drum_feel.gd | 1 | game-developer | step 6
 call | game/tests/test_enemy_bars25.gd | 1 | game-developer | step 6
 call | game/tests/test_healer_look.gd | 3 | game-developer | step 6
-call | game/tests/test_heavy_cards44.gd | 3 | game-developer | step 6
 call | game/tests/test_hero_outline25.gd | 1 | game-developer | step 6
 call | game/tests/test_hints26.gd | 2 | game-developer | step 6
 call | game/tests/test_holo_ads27.gd | 2 | game-developer | step 6
@@ -1545,7 +1544,7 @@ module-cycle | game/run/cards/agile.gd | 1 | game-developer | step 3
 module-cycle | game/run/cards/crossings.gd | 1 | game-developer | step 3
 module-cycle | game/run/cards/heavy.gd | 1 | game-developer | step 3
 module-cycle | game/run/cards/neutral.gd | 1 | game-developer | step 3
-module-cycle | game/run/cards/psych.gd | 3 | game-developer | step 3
+module-cycle | game/run/cards/psych.gd | 2 | game-developer | step 3
 module-cycle | game/run/cards/shooter.gd | 1 | game-developer | step 3
 module-cycle | game/run/cards/style_cards.gd | 6 | game-developer | step 3
 module-cycle | game/run/chief_room.gd | 1 | game-developer | step 3
@@ -1730,7 +1729,6 @@ private | game/tests/test_freight_lift29.gd | 3 | game-developer | step 6
 private | game/tests/test_fused_lines30.gd | 2 | game-developer | step 6
 private | game/tests/test_hatch27.gd | 3 | game-developer | step 6
 private | game/tests/test_healer_look.gd | 3 | game-developer | step 6
-private | game/tests/test_heavy_cards44.gd | 3 | game-developer | step 6
 private | game/tests/test_hero_blows.gd | 1 | game-developer | step 6
 private | game/tests/test_hero_outline25.gd | 2 | game-developer | step 6
 private | game/tests/test_hints26.gd | 2 | game-developer | step 6

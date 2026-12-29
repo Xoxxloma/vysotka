@@ -1,5 +1,6 @@
 ## Rules §8яяг.26-27: a card says what its thing gives and takes, a word on a plate while the build has its other half; a hero's
-## card that changes the shot says it in the numbers of this run's chamber - those the shot then has. Each card holds all
+## card that changes the shot says it in the numbers of this run's chamber - those the shot then has (the hero's other
+## numbers: test_now_then.gd). Each card holds all
 ## its lines.
 extends TestCase
 
@@ -153,7 +154,7 @@ func _take(id: StringName, level: int = 1) -> String:
 		run.upgrades[id] = level - 1
 	Upgrades.apply(run.upgrades)
 	Upgrades.offer_levels(run, {id: level})
-	var said := str(_hero_card(id, run, _rig.rig.drum.drum).get("shot", ""))
+	var said := str(_hero_card(id, run, _rig.rig.drum.drum).get("now_then", ""))
 	run.upgrades[id] = level
 	Upgrades.apply(run.upgrades)
 	return said
@@ -285,10 +286,9 @@ func test_at_the_cap_the_card_says_so() -> bool:
 	return true
 
 
-func test_a_card_that_leaves_the_shot_alone_has_no_number() -> bool:
-	_rig = Rig.new(self, &"rail", [])
-	check_eq(_take(&"karepin"), "", "the fists' card")
-	check(not _hero_card(&"caliber", _run({}), null).has("shot"), "no drum - no number")
+func test_with_no_drum_the_shot_s_card_has_no_number() -> bool:
+	check(not _hero_card(&"caliber", _run({}), null).has("now_then"), "no shot - no number of it")
+	check(_hero_card(&"karepin", _run({}), null).has("now_then"), "control: the fists' card has its own")
 	return true
 
 
