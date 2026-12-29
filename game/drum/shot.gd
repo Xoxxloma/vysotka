@@ -160,17 +160,19 @@ func strike_scaled(enemy: Actor, amount: float, direction: Vector3 = Vector3.ZER
 
 
 ## A blow that comes with the shot but is not its own (a passive's, `tag` its id), at second hand: `amount` ×scale ×damage
-## and the shot's crit; struck does not tell of it.
-func strike_beside(enemy: Actor, amount: float, direction: Vector3, knockback: float, tag: StringName) -> bool:
-	return _land(enemy, amount * scale, direction, knockback, tag, true) > 0.0
+## and the shot's crit; struck does not tell of it. `bite`: of the wound the shot left (Wounds), told as its chamber's
+## (HitInfo.wound_of).
+func strike_beside(enemy: Actor, amount: float, direction: Vector3, knockback: float, tag: StringName, bite: bool = false) -> bool:
+	return _land(enemy, amount * scale, direction, knockback, tag, true, id if bite else &"") > 0.0
 
 
 ## The damage of the blow that went through; 0 for one that did not.
-func _land(enemy: Actor, amount: float, direction: Vector3, knockback: float, tag: StringName, beside: bool) -> float:
+func _land(enemy: Actor, amount: float, direction: Vector3, knockback: float, tag: StringName, beside: bool, wound_of: StringName = &"") -> float:
 	var by := crit.factor(enemy) if crit != null and enemy != null and amount > 0.0 else 1.0
 	var hit := PlayerDamage.hit(amount * damage * by, HitInfo.KIND_DRUM, hero, direction, knockback, tag)
 	hit.shot_crit = by
 	hit.second_hand = beside
+	hit.wound_of = wound_of
 	if might != null and not beside:
 		hit.slam = might.slam
 	if not land_blow(enemy, hit):

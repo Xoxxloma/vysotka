@@ -58,6 +58,9 @@ var as_shot: bool = false
 ## («Кинетик»), a blow another's blow sent on («Рикошет»). It gives no strike and no crit (BuildFacts). It hurts, pushes and kills as any; of the drum's kind it is no shot and breaks no guard
 ## (Guards.is_drum_shot). Its maker says so.
 var second_hand: bool = false
+## The chamber whose shot left the wound this is a bite of (drum/wounds.gd): its tag may be a passive's id, for the trophies
+## that count a shot's blows it is that shot's (ShooterEffects.is_shot); &"" - no wound's.
+var wound_of: StringName = &""
 ## «Наскок» (§8яс.11): a strike out of a dash that pushes as the strong strike (Enemy.is_knocked).
 var strike_push: bool = false
 ## The boss's trophy whose blow this is when its tag does not say (§8яф.11: «Таран-привод»'s

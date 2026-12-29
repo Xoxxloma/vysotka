@@ -122,12 +122,12 @@ static func is_module_tag(tag: StringName) -> bool:
 	return ModuleDb.module_ids().has(tag) or ModuleDb.is_trophy(tag)
 
 
-## A blow of a drum's shot: a module's own, «Дублёр»'s repeat of it (its tag the module's), «Рикошет»'s; no resident's,
-## no trophy's.
+## A blow of a drum's shot: a module's own, «Дублёр»'s repeat of it (its tag the module's), «Рикошет»'s, a bite of the
+## wound it left, whichever passive wounds; no resident's, no trophy's.
 static func is_shot(hit: HitInfo) -> bool:
 	if hit == null or hit.kind != HitInfo.KIND_DRUM:
 		return false
-	return hit.tag == RICOCHET_TAG or (is_module_tag(hit.tag) and not ModuleDb.is_trophy(hit.tag))
+	return hit.wound_of != &"" or hit.tag == RICOCHET_TAG or (is_module_tag(hit.tag) and not ModuleDb.is_trophy(hit.tag))
 
 
 ## `size` of a module's shot measured: the knobs in metres, «Дальнобой»'s factor of them now (module/reach_scale).

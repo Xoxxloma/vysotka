@@ -2,7 +2,8 @@
 ## so many, dealt in blows TICK_SEC apart with the scale and the crit of the shot that left it, each its number over the
 ## body. A source (a passive's id) has one of them on a body: laid again it begins its time anew and does not add up;
 ## two sources run side by side. No body is spared, a boss takes it whole. One node under the body, gone with it. Its
-## blows are no shot's own: no passive hears them. No class_name: preload("res://drum/wounds.gd").
+## blows are at second hand: no passive hears them, no guard breaks of them; the trophies that count a shot's blows count
+## them whatever the source (HitInfo.wound_of). No class_name: preload("res://drum/wounds.gd").
 extends Node3D
 
 const SELF := preload("res://drum/wounds.gd")
@@ -110,5 +111,5 @@ func _bite(source: StringName, wound: Wound, seconds: float) -> void:
 	if not wound.shot.is_live():
 		return
 	var before := _body.health.hp
-	if wound.shot.strike_beside(_body, wound.per_sec * seconds, Vector3.ZERO, 0.0, source):
+	if wound.shot.strike_beside(_body, wound.per_sec * seconds, Vector3.ZERO, 0.0, source, true):
 		wound.look.tell(before - _body.health.hp)

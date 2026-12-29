@@ -22,14 +22,14 @@ func shot(result: ShotResult) -> void:
 	_hot[id] = _last_hot
 
 
-## True for a blow of an overclocked shot's: a module's blow (the drum's kind: its own, blast, burning on, «Дублёр»'s
+## True for a blow of an overclocked shot's: a module's blow (the drum's kind: its own, blast, a wound it left, «Дублёр»'s
 ## repeat; «Рикошет»'s by the last shot) of a module whose last shot was overclocked. A chamber with no damage has none.
 func is_hot(hit: HitInfo) -> bool:
 	if hit == null or hit.kind != HitInfo.KIND_DRUM:
 		return false
 	if hit.tag == ShooterEffects.RICOCHET_TAG:
 		return _last_hot
-	return bool(_hot.get(hit.tag, false))
+	return bool(_hot.get(hit.wound_of if hit.wound_of != &"" else hit.tag, false))
 
 
 ## True while `enemy` is out of sync.

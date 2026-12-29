@@ -451,7 +451,7 @@ func plan() -> float:
 
 
 ## §8яф.14: true for a last blow that fills the plan - a module's of the drum, its
-## repeat («Дублёр» casts the module again; «Рикошет»'s own tag) or a resident's
+## repeat («Дублёр» casts the module again; «Рикошет»'s own tag), a wound's it left, or a resident's
 ## of «Код вахты». Not the fists, the strong strike, a puddle, a passive's, a
 ## hazard's, a wall's, another enemy's.
 static func by_shot(hit: HitInfo) -> bool:
