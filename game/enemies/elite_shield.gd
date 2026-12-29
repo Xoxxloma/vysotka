@@ -15,7 +15,8 @@ const SEGMENTS := 12
 ## An enemy this near beyond the two bodies hits it (as at the concierge's).
 const KNOCK_REACH := 0.3
 const FADE_SEC := 0.3
-## A fist on the band: it flashes this opaque for Guards.FLASH_SEC; broken, it dies away from the same.
+## A fist on the band: it flashes this opaque for Guards.FLASH_SEC, no oftener than its body may (Actor.flash_pace);
+## broken, it dies away from the same.
 const CLANK_ALPHA := 0.6
 ## Off the band: a few at each blow it held, this many as it breaks, from the middle of its height.
 const SPARKS := preload("res://art/guard_sparks.gd")
@@ -104,11 +105,12 @@ func guard_hit(hit: HitInfo) -> bool:
 	return true
 
 
-## A blow of the fists taken: the band rings, flashes and sparks.
+## A blow of the fists taken: the band rings and sparks, and flashes if it is time.
 func _clank(hit: HitInfo) -> void:
 	Events.sfx.emit(&"shield_block", global_position)
-	_clank_left = Guards.FLASH_SEC
-	_material.albedo_color.a = CLANK_ALPHA
+	if _enemy.flash_pace.begins():
+		_clank_left = Guards.FLASH_SEC
+		_material.albedo_color.a = CLANK_ALPHA
 	SPARKS.blow(_enemy, Guards.side_of(hit, _enemy), _enemy.body_radius + OUT)
 
 

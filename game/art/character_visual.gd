@@ -130,7 +130,7 @@ var _action_to: float = 0.0
 var _moving: bool = false
 var _running: bool = false
 var _flash_left: float = 0.0
-## How often its body may light up.
+## How often its body may light up: its host's own count (Actor.flash_pace), one of its own with no such host.
 var _flash_pace := FLASH_PACE.new()
 var _flash_material: StandardMaterial3D
 ## One flash material for every figure, kept for the game (§11.1: no material made in a fight).
@@ -180,6 +180,8 @@ func _ready() -> void:
 	for key in ArtModel.TUNING_DEFAULTS:
 		Tuning.f(key, ArtModel.TUNING_DEFAULTS[key])
 	host = _find_host()
+	if host is Actor:
+		_flash_pace = (host as Actor).flash_pace
 	# By its body's order of coming (Actor.appearance), not the global generator: the look is no part of the
 	# run's chance, and the same fight starts its clips alike.
 	anim_phase = fposmod(float((host as Actor).appearance % 9973) * 0.6180339, 1.0) if host is Actor else 0.0
@@ -223,7 +225,6 @@ func _notification(what: int) -> void:
 func _process(delta: float) -> void:
 	if not has_model():
 		return
-	_flash_pace.tick(delta)
 	# §8яо.2: its host's share of the world's pace (the hero x1).
 	var world := WorldTime.of(host)
 	delta *= world

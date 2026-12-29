@@ -14,6 +14,7 @@ const WELDER := preload("res://enemies/welder.tscn")
 const HERE := Vector3(0.0, 0.0, -3.0)
 const CREEP := "res://enemies/creep.tscn"
 const KAMIKAZE := "res://enemies/kamikaze.tscn"
+const BRUTE := "res://enemies/brute.tscn"
 const PHANTOM := "res://enemies/phantom_creep.tscn"
 const TRIO := "res://enemies/boss.tscn"
 const CONDUCTOR := "res://enemies/conductor.tscn"
@@ -293,6 +294,47 @@ func test_the_core_s_shell_flashes_as_a_body_does() -> bool:
 	var shell := core.visual.get_node(^"Flash") as Node3D
 	await _guard_lit(core, func() -> bool: return shell.visible)
 	return true
+
+
+## What a fist lights on an enemy's guard, however quick the fists are: the brute's plates, an elite's band. The body and
+## its guard are one body: the shot that breaks the band lights no fourth flash within the second.
+func test_the_plates_and_the_band_flash_as_a_body_does() -> bool:
+	var brute := _foe(BRUTE) as Brute
+	var elite := _foe(CREEP, HERE + Vector3(4.0, 0.0, 0.0))
+	elite.face(Vector3.FORWARD)
+	var shield := EliteShield.give(elite)
+	await frames(BruteArmor.MODEL_WAIT_FRAMES + 4)
+	await _fists_lit(brute, "the plates", brute.armor().is_flashing)
+	check(brute.armor().is_intact(), "control: they held")
+	var band := (shield.get_node(^"Band") as MeshInstance3D).material_override as StandardMaterial3D
+	var rest := band.albedo_color.a
+	await _fists_lit(elite, "the band", func() -> bool: return band.albedo_color.a > rest)
+	check(shield.is_intact(), "control: it held")
+	var shot := func(frame: int) -> void:
+		if frame == 0:
+			elite.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_DRUM, null, Vector3.BACK))
+	var broken := (await _watch([elite], 0.1, shot))[0]
+	check(not shield.is_intact(), "control: the shot breaks it")
+	check(broken.starts.is_empty(), "the body does not light up within the second of the band's three")
+	await seconds(1.1)
+	var later := (await _watch([elite], 0.1, shot))[0]
+	check_eq(later.starts.size(), 1, "after a rest a blow lights it")
+	return true
+
+
+## Five fists on `body` from before, one each 0.2 s (a flash is out by the next): `lit` with the first, MOST times in all.
+func _fists_lit(body: Enemy, what: String, lit: Callable) -> void:
+	var starts: Array[int] = []
+	var was := false
+	for frame in 54:
+		if frame % 12 == 0:
+			body.hurtbox.take_hit(HitInfo.make(0.1, HitInfo.KIND_MELEE, null, Vector3.BACK))
+		var now: bool = lit.call()
+		if now and not was:
+			starts.append(frame)
+		was = now
+		await physics_frames(1)
+	check(not starts.is_empty() and starts[0] == 0 and starts.size() == MOST, "%s: five fists in 0.9 s: lit at %s" % [what, starts])
 
 
 ## `body` refuses ten bites, then ten blows, a second each: `lit` never by the first, three times at most by the others.

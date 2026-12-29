@@ -216,7 +216,7 @@ func _process(delta: float) -> void:
 func _no_damage(hit: HitInfo) -> void:
 	Events.sfx.emit(&"core_no_damage", global_position)
 	blocked += 1
-	if _shell != null and hit.lights_up() and _flash_pace.begins():
+	if _shell != null and hit.lights_up() and flash_pace.begins():
 		_shell_left = SHELL_SEC
 		_shell.visible = true
 	var text := Strings.of(NO_DAMAGE_FIRST if blocked == 1 else NO_DAMAGE_WORD)

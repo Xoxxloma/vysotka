@@ -36,7 +36,7 @@ const SIZE_META := &"armor_size"
 ## A stand-in board without the plates' model (no signal colour, §10.8).
 const COLOR := Color(0.64, 0.68, 0.74)
 const BOARD := Vector3(0.4, 0.3, 0.06)
-## A blow of the fists: the plates flash white for Guards.FLASH_SEC.
+## A blow of the fists: the plates flash white for Guards.FLASH_SEC, no oftener than its body may (Actor.flash_pace).
 const FLASH := Color(1.0, 1.0, 1.0, 0.55)
 ## The edge or a pit is touched by the point of the body this far past it along the push.
 const EDGE_REACH := 0.1
@@ -228,12 +228,14 @@ func _count(count: int) -> void:
 		_crack()
 
 
-## A blow of the fists the armour held: the plates flash and spark, the body under them neither lights up nor jerks.
+## A blow of the fists the armour held: the plates spark, and flash if it is time; the body under them neither lights
+## up nor jerks.
 func _clank(hit: HitInfo) -> void:
 	hit.on_guard = true
 	SPARKS.blow(_brute, Guards.side_of(hit, _brute), _brute.body_radius)
-	_flash_left = Guards.FLASH_SEC
-	_overlay(_flash)
+	if _brute.flash_pace.begins():
+		_flash_left = Guards.FLASH_SEC
+		_overlay(_flash)
 
 
 ## True while the plates flash.

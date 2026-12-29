@@ -574,7 +574,7 @@ func _pre_hit(hit: HitInfo) -> bool:
 		return false
 	if glass_up:
 		refused += 1
-		if hit.lights_up() and _flash_pace.begins():
+		if hit.lights_up() and flash_pace.begins():
 			look.flash_glass()
 		Events.sfx.emit(&"kadr_glass_hit", global_position + Vector3(0.0, 1.2, 0.0))
 		return false

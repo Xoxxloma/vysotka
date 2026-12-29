@@ -4,6 +4,8 @@
 class_name Actor
 extends CharacterBody3D
 
+const FLASH_PACE := preload("res://core/flash_pace.gd")
+
 ## A room machine's blow (the press, a tier-4 machine) lands on it now: what of it such a blow breaks listens
 ## (a brute's armour, §8в.13). The hazard emits it, before its hit.
 @warning_ignore("unused_signal")
@@ -31,6 +33,8 @@ var role: StringName = &""
 var traits: Array[StringName] = []
 var health: Health
 var hurtbox: Hurtbox
+## How often it may light up (§8г.15): the one count its model and whatever guards it ask.
+var flash_pace := FLASH_PACE.new()
 ## An elite (§7, Enemy.make_elite): its look's spot redder and wider (CharacterVisual); the hero never is.
 var is_elite: bool = false
 ## §8ц.3: the module the house guards it against (HouseGuard.put, enemies/house_guard.gd); &"" with none.
