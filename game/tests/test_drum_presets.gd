@@ -132,8 +132,8 @@ func test_the_chain_of_step_3() -> bool:
 
 ## Rules §8яб.4: the presets' arson is a canister thrown to the aim
 ## (5 m ahead: the override's), its pool 3.2 m across there; the canister's hit
-## (§8яяг: 25) on the nearest to it, the walker; the fire's numbers
-## of §3а - 4 every 0.25 s for 4 s, 8 a second for 3 s off it.
+## (§8яяг: 20) on the nearest to it, the walker; the fire's numbers
+## of §3а - 3.25 every 0.25 s for 4 s, 6.5 a second for 3 s off it.
 func test_the_arson_of_step_3_a_canister_s_pool_and_its_afterburn() -> bool:
 	_stage()
 	var near := _enemy(CREEP_SCENE, Vector3(1.2, 0.0, -5.5))
@@ -143,22 +143,22 @@ func test_the_arson_of_step_3_a_canister_s_pool_and_its_afterburn() -> bool:
 	_effects.cast(&"arson")
 	check_near(near.health.hp, near.health.max_hp, "§8яб.4 the canister in the air: nothing yet")
 	await seconds(0.55)
-	check_near(near.health.max_hp - near.health.hp, 4.0, "§8яб.4 its pool at the aim, 3.2 m across: 1.3 m off its middle, burnt 4")
+	check_near(near.health.max_hp - near.health.hp, 3.25, "§8яб.4 its pool at the aim, 3.2 m across: 1.3 m off its middle, burnt 3.25")
 	check_near(past.health.hp, past.health.max_hp, "2.6 m off its middle: out of it")
-	check_near(walker.health.max_hp - walker.health.hp, 25.0 + 4.0, "§8яяг 1 m off, the nearest: the canister's 25 and the burn")
+	check_near(walker.health.max_hp - walker.health.hp, 20.0 + 3.25, "§8яяг 1 m off, the nearest: the canister's 20 and the burn")
 	check(walker.is_weakened() and WOUNDS.on(walker).left(&"arson") > 0.0, "§8яяг.17 on fire: a wound like any other, he is weakened")
-	# The walker steps out of the pool: it burns on, 8 a second for 3 s.
+	# The walker steps out of the pool: it burns on, 6.5 a second for 3 s.
 	walker.global_position = Vector3(6.0, 0.0, -4.0)
 	await seconds(1.0)
-	check_near(walker.health.max_hp - walker.health.hp, 25.0 + 4.0 + 8.0, "off the fire: 8 a second", 2.1)
+	check_near(walker.health.max_hp - walker.health.hp, 20.0 + 3.25 + 6.5, "off the fire: 6.5 a second", 2.1)
 	await seconds(2.5)
-	check_near(walker.health.max_hp - walker.health.hp, 25.0 + 4.0 + 24.0, "for 3 s: 24 in all after the 29", 2.1)
+	check_near(walker.health.max_hp - walker.health.hp, 20.0 + 3.25 + 19.5, "for 3 s: 19.5 in all after the 23.25", 2.1)
 	var walker_burnt := walker.health.max_hp - walker.health.hp
 	await seconds(0.5)
 	check_near(walker.health.max_hp - walker.health.hp, walker_burnt, "and it is over")
-	check_near(near.health.max_hp - near.health.hp, 4.0 * 16.0, "the one that stayed: 4 every 0.25 s for 4 s", 4.1)
+	check_near(near.health.max_hp - near.health.hp, 3.25 * 16.0, "the one that stayed: 3.25 every 0.25 s for 4 s", 4.1)
 	await seconds(1.0)
-	check(near.health.max_hp - near.health.hp > 4.0 * 16.0 + 4.0, "control: the one that stayed burns on once the pool is out")
+	check(near.health.max_hp - near.health.hp > 3.25 * 16.0 + 3.25, "control: the one that stayed burns on once the pool is out")
 	return true
 
 
@@ -219,5 +219,5 @@ func test_one_freed_while_burning_on_stops_no_other_afterburn() -> bool:
 	first.free()
 	var before := second.health.hp
 	await seconds(1.0)
-	check_near(before - second.health.hp, 8.0, "the other burns on: 8 a second", 2.1)
+	check_near(before - second.health.hp, 6.5, "the other burns on: 6.5 a second", 2.1)
 	return true

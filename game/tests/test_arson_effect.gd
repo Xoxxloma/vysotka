@@ -165,7 +165,7 @@ func test_the_canister_hits_the_nearest_in_its_pool() -> bool:
 	_effects.cast(&"arson")
 	await seconds(LANDED)
 	var tick := Tuning.f(&"module/arson/tick_damage", 0.0)
-	check_near(_lost(nearest), 25.0 + tick, "§8яяг the nearest: 25 of the canister and the fire's tick")
+	check_near(_lost(nearest), 20.0 + tick, "§8яяг the nearest: 20 of the canister and the fire's tick")
 	check_near(_lost(second), tick, "the second the fire's tick alone")
 	check_near(_lost(third), tick, "and the third")
 	check_near(_lost(past), 0.0, "past the rim nothing")
@@ -185,7 +185,7 @@ func test_a_canister_on_a_bare_floor_hits_nobody() -> bool:
 	past.global_position = landing
 	await seconds(0.3)
 	var lost := _lost(past)
-	check(lost > 0.0 and lost < 25.0, "in the pool later it burns, with no hit of the canister: %.0f" % lost)
+	check(lost > 0.0 and lost < 20.0, "in the pool later it burns, with no hit of the canister: %.0f" % lost)
 	_finish()
 	return true
 

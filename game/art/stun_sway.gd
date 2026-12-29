@@ -1,5 +1,6 @@
 ## A stunned enemy sways (Mixamo's dizzy_idle looped over its stun); one knocked down (a flung body, a wall, a push of
-## KNOCK_PUSH within KNOCK_WINDOW before the stun) falls and, still stunned after DOWN_SEC, rises and sways the rest.
+## KNOCK_PUSH within KNOCK_WINDOW before the stun, a stun that fells: Enemy.felled) falls and, still stunned after
+## DOWN_SEC, rises and sways the rest.
 ## No class_name: a look keeps one (`STUN_SWAY.new(self)`) and calls tick() first in its _drive.
 extends RefCounted
 
@@ -106,7 +107,8 @@ func tick(delta: float) -> void:
 func begin() -> bool:
 	if not ready_clip():
 		return false
-	if _clock - _rough_at <= KNOCK_WINDOW:
+	var enemy := look.host as Enemy
+	if _clock - _rough_at <= KNOCK_WINDOW or (enemy != null and enemy.felled):
 		_down_left = DOWN_SEC
 		swaying = false
 		return false

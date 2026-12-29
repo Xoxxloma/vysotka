@@ -11,8 +11,8 @@ const LEVELS: Array[int] = [1, 2, 3]
 ## The numbers each card says at levels 1, 2, 3, in its words' order.
 const SAYS: Dictionary[StringName, Array] = {
 	&"arson_two": [["20"], ["40", "8"], ["60", "15"]],
-	&"arson_trail": [["8"], ["12"], ["16"]],
-	&"arson_spread": [["6"], ["9"], ["12"]],
+	&"arson_trail": [["6"], ["10"], ["13"]],
+	&"arson_spread": [["5"], ["7"], ["10"]],
 	&"chain_heir": [["15"], ["20"], ["25"]],
 	&"wave_hurt": [["20", "70", "8"], ["30", "85", "7"], ["40", "100", "6"]],
 	&"hammer": [["60"], ["70"], ["80"]],
@@ -20,8 +20,8 @@ const SAYS: Dictionary[StringName, Array] = {
 ## The same as a level up: what it is and what it comes to, a new number alone.
 const RISES: Dictionary[StringName, Array] = {
 	&"arson_two": [["20", "40", "8"], ["40", "60", "8", "15"]],
-	&"arson_trail": [["8", "12"], ["12", "16"]],
-	&"arson_spread": [["6", "9"], ["9", "12"]],
+	&"arson_trail": [["6", "10"], ["10", "13"]],
+	&"arson_spread": [["5", "7"], ["7", "10"]],
 	&"chain_heir": [["15", "20"], ["20", "25"]],
 	&"wave_hurt": [["20", "30", "70", "85", "8", "7"], ["30", "40", "85", "100", "7", "6"]],
 }

@@ -54,7 +54,7 @@ func test_the_fire_that_leaps() -> bool:
 		check(not is_instance_valid(_stood[0]) or _stood[0].health.is_dead(), "control: dead of the fire")
 		for heir: Enemy in [_stood[1], _stood[2]]:
 			check_eq(_blows(heir, &"arson_spread", from).size(), mini(level, 1), "level %d: one blow each of the two" % level)
-			check_near(_first(_blows(heir, &"arson_spread", from)), 0.0 if level == 0 else _by(level, 6.0, 9.0, 12.0), "level %d: the whole of it" % level, 0.1)
+			check_near(_first(_blows(heir, &"arson_spread", from)), 0.0 if level == 0 else _by(level, 5.0, 7.0, 10.0), "level %d: the whole of it" % level, 0.1)
 			check_eq(ARSON.burns(heir, &"arson"), level > 0, "level %d: he burns" % level)
 		check(_blows(_stood[3], &"arson_spread", from).is_empty() and not ARSON.burns(_stood[3], &"arson"), "level %d: the third nothing" % level)
 	await finish()

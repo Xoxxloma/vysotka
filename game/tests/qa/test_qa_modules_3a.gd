@@ -219,10 +219,10 @@ func _hold(enemies: Array, places: Array, seconds: float) -> void:
 
 
 ## Rules 8ya-b.4 over 3a's arson: a canister on an arc to the aim point (the test's aim: 5 m ahead), ~0.5 s
-## in the air, the fire catching as it lands - a pool 3.2 m across for 4 s; its fire 4 every 0.25 s (16 ticks,
-## 64); who stood in it till it went burns 8 a second 3 s more. The canister hits the nearest to its landing for 25
+## in the air, the fire catching as it lands - a pool 3.2 m across for 4 s; its fire 3.25 every 0.25 s (16 ticks,
+## 52); who stood in it till it went burns 6.5 a second 3 s more. The canister hits the nearest to its landing for 20
 ## (§8яяг). The old strip ahead of the hero burns nothing.
-func test_arson_a_canister_s_pool_3_m_across_4_every_quarter_and_8_a_second_3_s_after() -> bool:
+func test_arson_a_canister_s_pool_3_m_across_13_a_second_and_6_5_a_second_3_s_after() -> bool:
 	await _setup(4708)
 	var aim_at := HERO + Vector3(5.0, 0.0, 0.0)
 	var places: Array = [aim_at, aim_at + Vector3(0.0, 0.0, 1.3), aim_at + Vector3(0.0, 0.0, 2.6), HERO + Vector3(2.0, 0.0, 0.0)]
@@ -245,12 +245,12 @@ func test_arson_a_canister_s_pool_3_m_across_4_every_quarter_and_8_a_second_3_s_
 	if not first.is_empty():
 		check(float(first[0]["t"]) >= float(landed[1]) - TICK - 0.001, "§8яб.4 no fire before it lands: the first tick at %.3f, landed at %.3f" % [float(first[0]["t"]), float(landed[1])])
 	await _hold(creeps, places, 3.95)
-	check_near(damage_on(creeps[0]), 25.0 + 64.0, "§8яяг, §3a/§8яб.4 a creep where it lands takes 25, in the pool all its 4 s 4 every 0.25 s - 64", 0.001)
+	check_near(damage_on(creeps[0]), 20.0 + 52.0, "§8яяг, §3a/§8яб.4 a creep where it lands takes 20, in the pool all its 4 s 13 a second - 52", 0.001)
 	check(not hits_on(creeps[1]).is_empty(), "§8яб.4 1.3 m from its middle is in the pool (3.2 m across)")
 	check(hits_on(creeps[2]).is_empty(), "§8яб.4 2.6 m from its middle is out of it")
 	check(hits_on(creeps[3]).is_empty(), "§8яб.4 2 m ahead of the hero (3a's old strip) burns nothing")
 	await _hold(creeps, places, 3.6)
-	check_near(damage_on(creeps[0]), 25.0 + 64.0 + 24.0, "§3a R-33: who stood in the fire till it went burns 8 a second 3 s more (88 after the canister's 25)", 0.001)
+	check_near(damage_on(creeps[0]), 20.0 + 52.0 + 19.5, "§3a R-33: who stood in the fire till it went burns 6.5 a second 3 s more (71.5 after the canister's 20)", 0.001)
 	await finish()
 	await _setup(4709)
 	var leaving := spawn(&"creep", aim_at)
@@ -266,9 +266,9 @@ func test_arson_a_canister_s_pool_3_m_across_4_every_quarter_and_8_a_second_3_s_
 	var away := aim_at + Vector3(0.0, 0.0, 6.0)
 	leaving.global_position = away
 	var burnt := damage_on(leaving)
-	check(burnt >= 25.0 + 16.0 and burnt <= 25.0 + 20.0, "§3a arson: the canister's 25, then 4 every 0.25 s from its landing, 1 s in the fire: %.1f" % burnt)
+	check(burnt >= 20.0 + 13.0 and burnt <= 20.0 + 16.25, "§3a arson: the canister's 20, then 3.25 every 0.25 s from its landing, 1 s in the fire: %.1f" % burnt)
 	await _hold([leaving], [away], 3.3)
-	check_near(damage_on(leaving) - burnt, 24.0, "§3a who leaves the fire burns 8 a second 3 s more (24)", 0.001)
+	check_near(damage_on(leaving) - burnt, 19.5, "§3a who leaves the fire burns 6.5 a second 3 s more (19.5)", 0.001)
 	var after := damage_on(leaving)
 	await _hold([leaving], [away], 1.0)
 	check_near(damage_on(leaving), after, "§3a and no more after the 3 s", 0.001)

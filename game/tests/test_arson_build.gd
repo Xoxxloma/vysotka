@@ -10,6 +10,8 @@ const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const CHAMBER := &"arson"
 const SOURCE := &"test_arson_build"
 const LANDED := 0.6
+## A blow of his fists.
+const FIST := 10.0
 const AIM := Vector3(0.0, 0.0, -5.0)
 ## 1 and 3: the levels a number of the rules is checked at.
 const LEVELS: Array[int] = [1, 2, 3]
@@ -159,7 +161,7 @@ func _trail_blows(enemy: Enemy) -> Array[float]:
 
 func test_a_dash_through_them_strikes_and_lights_each_once() -> bool:
 	for level in LEVELS:
-		var damage := Rig.at_level(level, 8.0, 12.0, 16.0)
+		var damage := Rig.at_level(level, 6.0, 10.0, 13.0)
 		await _stage(&"arson_trail", level)
 		await _pool_ahead()
 		var passed: Array[Dummy] = [_rig.dummy(Vector3(1.0, 0.0, 0.0)), _rig.dummy(Vector3(2.0, 0.0, 0.3)), _boss(Vector3(2.9, 0.0, 0.0))]
@@ -223,7 +225,7 @@ func test_the_dash_s_blow_is_as_strong_as_the_pool_s_shot() -> bool:
 	await _rig.wait(LANDED)
 	var foe := _rig.dummy(Vector3(1.5, 0.0, 0.0))
 	await _dash_right()
-	check_eq(_trail_blows(foe), [12.0] as Array[float], "8 of a shot half as strong again")
+	check_eq(_trail_blows(foe), [9.0] as Array[float], "6 of a shot half as strong again")
 	check(is_instance_valid(aimed), "control: the pool had whom to burn")
 	return true
 
@@ -282,8 +284,9 @@ func test_the_dash_s_dead_fall_together_as_it_ends() -> bool:
 	return true
 
 
-## One dash at level 1, its fire burnt out: a creep at his whole health falls, tier 4's own mass role stands.
-func test_one_dash_fells_a_creep_and_no_dancer() -> bool:
+## One dash at level 1, its fire burnt out: a creep at his whole health is left for one blow of the fists, tier 4's own
+## mass role for more of them.
+func test_one_dash_leaves_a_creep_to_one_blow_and_a_dancer_to_more() -> bool:
 	await _stage(&"arson_trail")
 	await _pool_ahead()
 	var creep := _whole(Roles.CREEP, Vector3(1.0, 0.0, 0.0))
@@ -291,8 +294,8 @@ func test_one_dash_fells_a_creep_and_no_dancer() -> bool:
 	await _dash_right()
 	check(_trail_blows(creep).size() == 1 and _trail_blows(dancer).size() == 1, "control: through both")
 	await _rig.wait(4.0)
-	check(not is_instance_valid(creep) or creep.health.is_dead(), "the creep is dead")
-	check(is_instance_valid(dancer) and not dancer.health.is_dead(), "the dancer stands")
+	check(creep.health.hp > 0.0 and creep.health.hp <= FIST, "the creep: %.1f left" % creep.health.hp)
+	check(dancer.health.hp > FIST, "the dancer: %.1f left" % dancer.health.hp)
 	return true
 
 
@@ -309,7 +312,7 @@ func _whole(role: StringName, at: Vector3) -> Enemy:
 
 func test_the_strike_on_a_burning_one_splashes_the_fire() -> bool:
 	for level in LEVELS:
-		var damage := Rig.at_level(level, 14.0, 20.0, 26.0)
+		var damage := Rig.at_level(level, 11.0, 16.0, 21.0)
 		await _stage(&"arson_poke", level)
 		await _shot_gone()
 		var struck := _boss(Vector3(0.0, 0.0, -1.5))
@@ -336,7 +339,7 @@ func test_the_strike_on_a_burning_one_splashes_the_fire() -> bool:
 
 func test_a_burning_one_flares_at_a_wall() -> bool:
 	for level in LEVELS:
-		var damage := Rig.at_level(level, 20.0, 27.0, 34.0)
+		var damage := Rig.at_level(level, 16.0, 22.0, 27.0)
 		await _stage(&"arson_ember", level)
 		await _shot_gone()
 		var thrown := _rig.dummy(Vector3(0.0, 0.0, -4.0))
@@ -364,8 +367,8 @@ func test_sent_into_another_both_flare() -> bool:
 	# As EnemyFlight.bump tells of the two.
 	_wall(thrown, &"bump")
 	_wall(met, &"bumped")
-	check_eq(_rig.blows(thrown, &"arson_ember"), [20.0] as Array[float], "the one thrown")
-	check_eq(_rig.blows(met, &"arson_ember"), [20.0] as Array[float], "the one he met, once")
+	check_eq(_rig.blows(thrown, &"arson_ember"), [16.0] as Array[float], "the one thrown")
+	check_eq(_rig.blows(met, &"arson_ember"), [16.0] as Array[float], "the one he met, once")
 	return true
 
 
@@ -382,7 +385,7 @@ func test_of_one_flight_two_flare() -> bool:
 	await _rig.wait(0.4)
 	for body: Enemy in [met, third]:
 		check_eq(_rig.blows(body, &"bumped").size(), 1, "control: he flew into both")
-	check_eq(_rig.blows(thrown, &"arson_ember"), [20.0] as Array[float], "the one thrown")
+	check_eq(_rig.blows(thrown, &"arson_ember"), [16.0] as Array[float], "the one thrown")
 	var others: Array[int] = [_rig.blows(met, &"arson_ember").size(), _rig.blows(third, &"arson_ember").size()]
 	check_eq(others.min(), 0, "one of the two takes no flare")
 	check_eq(others.max(), 1, "the other takes one")
@@ -399,7 +402,7 @@ func test_a_boss_flares_under_the_strong_strike() -> bool:
 	for foe: Dummy in [boss, plain]:
 		_light(foe)
 		_strike(foe)
-	check_eq(_rig.blows(boss, &"arson_ember"), [20.0] as Array[float], "a burning boss")
+	check_eq(_rig.blows(boss, &"arson_ember"), [16.0] as Array[float], "a burning boss")
 	check(_rig.blows(plain, &"arson_ember").is_empty(), "one that flies: at a wall alone")
 	return true
 
@@ -418,7 +421,7 @@ func _leap() -> void:
 
 func test_the_fire_of_one_dead_burning_leaps_to_the_two_nearest() -> bool:
 	for level in LEVELS:
-		var damage := Rig.at_level(level, 6.0, 9.0, 12.0)
+		var damage := Rig.at_level(level, 5.0, 7.0, 10.0)
 		await _stage(&"arson_spread", level)
 		await _shot_gone()
 		var whole := _rig.dummy(Vector3(0.0, 0.0, -7.0))
@@ -514,7 +517,7 @@ func test_the_only_one_near_is_leapt_to_once() -> bool:
 			_light(near)
 		_kill(dead)
 		await _leap()
-		check_eq(_leapt(near), [6.0] as Array[float], "one blow, burning before: %s" % burns)
+		check_eq(_leapt(near), [5.0] as Array[float], "one blow, burning before: %s" % burns)
 	return true
 
 
@@ -536,7 +539,7 @@ func test_the_leap_is_as_strong_as_the_fire_it_came_by() -> bool:
 		ARSON.ignite(burning, shot)
 		_kill(burning)
 		await _leap()
-		check_eq(_leapt(near), [6.0 * scale] as Array[float], "×%.1f, no crit" % scale)
+		check_eq(_leapt(near), [5.0 * scale] as Array[float], "×%.1f, no crit" % scale)
 		_rig.hits.clear()
 		await _rig.wait(0.6)
 		var bite := Tuning.f(&"module/arson/afterburn_dps", ModuleDb.PRESET_TUNING[&"module/arson/afterburn_dps"]) * 0.5

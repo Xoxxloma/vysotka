@@ -9,9 +9,9 @@ const ARSON := preload("res://drum/effects/arson.gd")
 const LOOK := preload("res://drum/passives/arson/fire_blast_look.gd")
 const NEAR := preload("res://drum/near.gd")
 const TUNING: Dictionary[StringName, float] = {
-	&"arson_spread/damage": 6.0,
-	&"arson_spread/damage_l2": 9.0,
-	&"arson_spread/damage_l3": 12.0,
+	&"arson_spread/damage": 5.0,
+	&"arson_spread/damage_l2": 7.0,
+	&"arson_spread/damage_l3": 10.0,
 	&"arson_spread/reach": 4.0,
 	&"arson_spread/most": 2.0,
 }

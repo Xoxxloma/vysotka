@@ -10,9 +10,9 @@ const SPOT := preload("res://drum/passives/arson/fire_spot.gd")
 const SWEEP := preload("res://drum/sweep.gd")
 const FLAME := preload("res://drum/passives/fists_look.gd")
 const TUNING: Dictionary[StringName, float] = {
-	&"arson_trail/damage": 8.0,
-	&"arson_trail/damage_l2": 12.0,
-	&"arson_trail/damage_l3": 16.0,
+	&"arson_trail/damage": 6.0,
+	&"arson_trail/damage_l2": 10.0,
+	&"arson_trail/damage_l3": 13.0,
 	&"arson_trail/reach": 0.3,
 	&"arson_trail/sec": 3.0,
 	&"arson_trail/sec_l2": 3.6,

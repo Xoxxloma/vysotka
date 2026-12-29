@@ -10,7 +10,7 @@ const SPOT := preload("res://drum/passives/arson/fire_spot.gd")
 const SAID := preload("res://tests/stubs/said.gd")
 ## §8яяг: the chambers' own numbers a passive's are counted from.
 const LANE := 30.0
-const CANISTER := 25.0
+const CANISTER := 20.0
 ## The canister down; the flight done.
 const LANDED := 0.6
 const FLOWN := 0.5
@@ -25,7 +25,7 @@ const CARDS: Dictionary[StringName, Array] = {
 	&"arson_wide": [["35"], ["45"], ["55"]],
 	&"arson_follow": [["0,5"], ["1"], ["1,5"]],
 	&"arson_slow": [["20", "15"], ["25", "25"], ["30", "35"]],
-	&"arson_trail": [["8"], ["12"], ["16"]],
+	&"arson_trail": [["6"], ["10"], ["13"]],
 	&"arson_two": [["20"], ["40", "8"], ["60", "15"]],
 	&"harpoon_drag": [["24"], ["32"], ["40"]],
 	&"harpoon_weak": [["25", "4"], ["30", "4"], ["35", "4"]],
@@ -285,7 +285,7 @@ func test_the_dash_through_them_while_a_pool_burns() -> bool:
 		var from := enemy_hits.size()
 		await _dash_through(_stood[0])
 		var blows := _blows(_stood[0], &"arson_trail", from)
-		check_near(_first(blows), 0.0 if level == 0 else _by(level, 8.0, 12.0, 16.0), "level %d: the dash's blow" % level, 0.1)
+		check_near(_first(blows), 0.0 if level == 0 else _by(level, 6.0, 10.0, 13.0), "level %d: the dash's blow" % level, 0.1)
 		check_eq(blows.size(), mini(level, 1), "level %d: once a dash" % level)
 		check_eq(ARSON.burns(_stood[0], &"arson"), level > 0, "level %d: he burns" % level)
 	await finish()

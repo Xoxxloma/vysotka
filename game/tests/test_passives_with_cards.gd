@@ -6,7 +6,7 @@ const Rig := preload("res://tests/stubs/chamber_rig.gd")
 const SOURCE := &"test_passives_with_cards"
 ## A chamber -> its own blow.
 const BLOWS: Dictionary[StringName, float] = {
-	&"lunge": 30.0, &"wave": 25.0, &"harpoon": 30.0, &"rail": 40.0, &"chain": 25.0, &"arson": 25.0,
+	&"lunge": 30.0, &"wave": 25.0, &"harpoon": 30.0, &"rail": 40.0, &"chain": 25.0, &"arson": 20.0,
 }
 ## «Дублёр»: the shot that goes twice, how long after it.
 const EVERY := 4
@@ -66,7 +66,7 @@ func test_a_repeat_s_passive_strikes_for_the_repeat_s_half() -> bool:
 		[&"harpoon", &"harpoon_splash", 6.0, false, 12.0],
 		[&"rail", &"rail_push", 4.0, true, 12.0],
 		[&"chain", &"chain_burst", 4.0, false, 20.0],
-		[&"arson", &"arson_blast", 5.0, false, 22.0],
+		[&"arson", &"arson_blast", 5.0, false, 18.0],
 	]:
 		var id: StringName = row[1]
 		var whole: float = row[4]

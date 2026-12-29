@@ -1,11 +1,13 @@
 ## A shot leaves its enemies for the fists: where «Стриж» lands and where «Гарпун» brings the hooked one, those near are
-## stunned and stay where they stand; only what throws on purpose throws. On the game's defaults.
+## stunned and stay where they stand, those under «Керогаз»'s canister fall; only what throws on purpose throws. On the
+## game's defaults.
 extends TestCase
 
 const Rig := preload("res://tests/stubs/chamber_rig.gd")
 const CREEP := preload("res://enemies/creep.tscn")
 const LUNGE := &"lunge"
 const HARPOON := &"harpoon"
+const ARSON := &"arson"
 ## The flight and a step after it; the hook out to 7 m and its catch pulled back - each at most.
 const SHOT_SEC := 1.2
 ## He stood where he was, m: nothing threw him.
@@ -136,4 +138,54 @@ func test_the_hook_holds_the_hooked_one_and_those_round_him() -> bool:
 		check_near(stunned[2], 0.0, "%s: one far off" % told)
 		check(Flat.distance(bodies[1].global_position, by_him) < STOOD, "%s: he stands where he stood: %s" % [told, bodies[1].global_position])
 		_drop(bodies)
+	return true
+
+
+# --- «Керогаз» --------------------------------------------------------------------------
+
+## True while the look of `body` lies on the floor.
+static func _lies(body: Enemy) -> bool:
+	return (body.get_node(^"Visual/Look") as CreepLook).sway.is_down()
+
+
+## All in the pool as the canister bursts fall and lie where they stood; one who comes into the fire later burns on his feet.
+func test_the_canister_fells_those_in_its_pool_as_it_bursts() -> bool:
+	for level: int in [1, 3]:
+		await _stage(ARSON, level)
+		var at := _rig.rig.effects.throw_point()
+		var spots: Array[Vector3] = [at + Vector3(0.4, 0.0, 0.0), at + Vector3(-1.2, 0.0, 0.0), at + Vector3(3.0, 0.0, 0.0)]
+		var bodies: Array[Enemy] = []
+		for spot in spots:
+			bodies.append(_creep(spot))
+		await physics_frames(2)
+		check(_rig.rig.drum.fire(), "control: F")
+		for _frame in 60:
+			if not bodies[0].is_stunned():
+				await physics_frames(1)
+		for index in 2:
+			check(bodies[index].is_stunned(), "level %d: %d in the pool is stunned" % [level, index])
+		await frames(6)
+		for index in 2:
+			check(_lies(bodies[index]), "level %d: %d in the pool lies" % [level, index])
+			check(Flat.distance(bodies[index].global_position, spots[index]) < STOOD, "level %d: and was thrown nowhere" % level)
+		check(not bodies[2].is_stunned() and not _lies(bodies[2]), "level %d: past the rim he stands" % level)
+		bodies[2].global_position = at
+		await _rig.wait(0.5)
+		check(Rig.lost(bodies[2]) > 0.0, "control: he burns in it")
+		check(not bodies[2].is_stunned() and not _lies(bodies[2]), "level %d: who comes later stands" % level)
+		_drop(bodies)
+		_rig.rig.effects.reset_history()
+	return true
+
+
+## As long as the rule says; up again, he sways at the next plain stun.
+func test_the_fall_lasts_its_second() -> bool:
+	await _stage(ARSON)
+	var bodies: Array[Enemy] = [_creep(_rig.rig.effects.throw_point())]
+	await physics_frames(2)
+	var stunned := await _stunned_by_a_shot(bodies)
+	check_near(stunned[0], 1.0, "off his feet", NEAR_SEC)
+	bodies[0].stun(1.0)
+	await frames(6)
+	check(bodies[0].is_stunned() and not _lies(bodies[0]), "a plain stun after it sways him")
 	return true

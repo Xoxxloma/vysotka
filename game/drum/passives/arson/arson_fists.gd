@@ -7,12 +7,12 @@ const ARSON := preload("res://drum/effects/arson.gd")
 const FISTS_LOOK := preload("res://drum/passives/fists_look.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"arson_fists/sec": 3.0,
-	&"arson_fists/fist": 4.0,
-	&"arson_fists/fist_l2": 5.0,
-	&"arson_fists/fist_l3": 6.0,
-	&"arson_fists/strike": 12.0,
-	&"arson_fists/strike_l2": 16.0,
-	&"arson_fists/strike_l3": 20.0,
+	&"arson_fists/fist": 3.0,
+	&"arson_fists/fist_l2": 4.0,
+	&"arson_fists/fist_l3": 5.0,
+	&"arson_fists/strike": 10.0,
+	&"arson_fists/strike_l2": 13.0,
+	&"arson_fists/strike_l3": 16.0,
 }
 ## The fists' blows it is added to, the strong strike's; its modifiers' name.
 const FISTS: Array[StringName] = [&"fists/damage", &"fists/finisher_damage", &"player/dash_strike_damage"]

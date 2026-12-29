@@ -7,9 +7,9 @@ extends PassiveEffect
 const ARSON := preload("res://drum/effects/arson.gd")
 const BLAST_LOOK := preload("res://drum/passives/arson/fire_blast_look.gd")
 const TUNING: Dictionary[StringName, float] = {
-	&"arson_ember/damage": 20.0,
-	&"arson_ember/damage_l2": 27.0,
-	&"arson_ember/damage_l3": 34.0,
+	&"arson_ember/damage": 16.0,
+	&"arson_ember/damage_l2": 22.0,
+	&"arson_ember/damage_l3": 27.0,
 	&"arson_ember/radius": 1.5,
 	&"arson_ember/every": 0.5,
 }

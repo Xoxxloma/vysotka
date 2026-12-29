@@ -21,9 +21,9 @@ const POOL_SEC := 4.0
 const POOL := 1.6
 const POOL_THIRD := 1.79
 ## The canister's hit, a tick of the pool, the burning on a second, a fist, the strong strike.
-const HIT := 25.0
-const TICK := 4.0
-const AFTER := 8.0
+const HIT := 20.0
+const TICK := 3.25
+const AFTER := 6.5
 const FIST := 10.0
 const STRIKE := 30.0
 
@@ -127,7 +127,7 @@ func test_the_numbers_of_the_levels() -> bool:
 		await _level([&"arson_blast"], level)
 		var aimed := await _burn()
 		await _rig.wait(POOL_SEC)
-		check_near(_rig.blows(aimed, &"arson_blast")[0], 36.0 if third else 22.0, "«Хлопок» %d" % level)
+		check_near(_rig.blows(aimed, &"arson_blast")[0], 29.0 if third else 18.0, "«Хлопок» %d" % level)
 		await _level([&"arson_two"], level)
 		aimed = await _burn()
 		check_near(_rig.blows(aimed, &"arson")[0], HIT * (1.6 if third else 1.2), "«Спарка» %d: the canister's hit" % level, 0.01)
@@ -152,12 +152,12 @@ func test_the_numbers_of_the_levels() -> bool:
 		foe = await _hero_in_fire()
 		_rig.hits.clear()
 		await _rig.punch()
-		check_near(_rig.blows(foe, &"")[0], FIST + (6.0 if third else 4.0), "«Запал» %d: one blow with the fist's" % level, 0.01)
+		check_near(_rig.blows(foe, &"")[0], FIST + (5.0 if third else 3.0), "«Запал» %d: one blow with the fist's" % level, 0.01)
 		await _rig.wait(1.0)
 		_rig.hits.clear()
 		(_rig.hero.get_node(^"WeaponMount/Strike") as Strike).try_strike()
 		await _rig.wait(1.0)
-		check_near(_rig.blows(foe, HitInfo.TAG_STRIKE)[0], STRIKE + (20.0 if third else 12.0), "«Запал» %d: with the strong strike's" % level, 0.01)
+		check_near(_rig.blows(foe, HitInfo.TAG_STRIKE)[0], STRIKE + (16.0 if third else 10.0), "«Запал» %d: with the strong strike's" % level, 0.01)
 	return true
 
 
@@ -222,7 +222,7 @@ func test_the_pool_goes_out_with_a_blast() -> bool:
 	await _rig.wait(POOL_SEC - LANDED - 0.2)
 	check_near(Rig.lost(rim), 0.0, "control: past the pool's rim nothing while it burns")
 	await _rig.wait(1.0)
-	check_near(Rig.lost(rim), 22.0, "22 as it goes out")
+	check_near(Rig.lost(rim), 18.0, "18 as it goes out")
 	check_near(Rig.lost(far), 0.0, "past 0.8 m from the rim nothing")
 	check_eq(_rig.blows(aimed, &"arson_blast").size(), 1, "one in it: one blast")
 	return true
@@ -251,7 +251,7 @@ func test_the_fists_burn_out_of_the_fire() -> bool:
 	foe = _rig.dummy(Vector3(12.0, 0.0, -1.4))
 	await physics_frames(2)
 	await _rig.punch()
-	check_eq(_rig.blows(foe, &""), [FIST + 4.0] as Array[float], "one blow, 4 more in it")
+	check_eq(_rig.blows(foe, &""), [FIST + 3.0] as Array[float], "one blow, 3 more in it")
 	check(ARSON.burns(foe, &"arson"), "and he burns")
 	await _rig.wait(3.1)
 	_rig.hits.clear()
@@ -276,7 +276,7 @@ func test_by_a_wide_enemy_he_stands_in_the_pool() -> bool:
 		await physics_frames(3)
 		_rig.hits.clear()
 		await _rig.punch()
-		check_eq(_rig.blows(foe, &""), [FIST + 4.0] as Array[float], "%s: %.2f m from its middle his fists burn" % [body.resource_path.get_file(), by.distance_to(AIM)])
+		check_eq(_rig.blows(foe, &""), [FIST + 3.0] as Array[float], "%s: %.2f m from its middle his fists burn" % [body.resource_path.get_file(), by.distance_to(AIM)])
 	return true
 
 
@@ -452,7 +452,7 @@ func test_all_six_together() -> bool:
 	var foe := _rig.dummy(Vector3(0.0, 0.0, -1.4))
 	await physics_frames(2)
 	await _rig.punch()
-	check_eq(_rig.blows(foe, &""), [FIST + 4.0] as Array[float], "his fists burn")
+	check_eq(_rig.blows(foe, &""), [FIST + 3.0] as Array[float], "his fists burn")
 	await _rig.wait(3.0)
 	check_eq(_rig.blows(past, &"arson_blast").size(), 1, "the one that stayed goes out with its blast")
 	check_eq(_rig.blows(foe, &"arson_blast").size(), 1, "and the one that crept")
@@ -473,8 +473,8 @@ func test_the_fire_s_shares_add_up_with_the_shot_s() -> bool:
 		_rig.rig.effects.shot_begun.disconnect(raise)
 		await _rig.wait(LANDED)
 		var blows := _rig.blows(foe, &"arson")
-		check_near(blows[0], 25.0 * (row[2] as float), "the canister, the shot %.1f harder" % harder, 0.01)
-		check_near(blows[1], 4.0 * (row[1] as float), "the fire, the shot %.1f harder" % harder, 0.01)
+		check_near(blows[0], HIT * (row[2] as float), "the canister, the shot %.1f harder" % harder, 0.01)
+		check_near(blows[1], TICK * (row[1] as float), "the fire, the shot %.1f harder" % harder, 0.01)
 		foe.free()
 		_rig.rig.effects.reset_history()
 	return true

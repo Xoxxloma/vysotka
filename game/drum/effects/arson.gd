@@ -1,10 +1,10 @@
 ## «Керогаз» (rules §8яб.4, §3а): a canister thrown at the aim point (throw_flight.gd), in the air
-## `mod/canister_flight` s; down it hits the one in its pool nearest its landing for `module/arson/hit` - a body once a
-## shot (§8яяг) - and bursts into a pool of fire `mod/canister_radius` m round its landing that burns who stands in it
-## every `module/arson/tick_sec` while `module/arson/sec` lasts - in several at once from the strongest alone, no
-## oftener than one pool ticks - and one it burnt who leaves it burns on (`module/arson/afterburn_dps` for
-## `module/arson/afterburn_sec`, wounds.gd). Its numbers: ModuleDb.PRESET_TUNING. A new room puts
-## its fire out. Its look: throw_look.gd, fire_pool_look.gd, ChamberFx.
+## `mod/canister_flight` s; down it hits the one in its pool nearest its landing for `module/arson/hit`
+## (a body once a shot, §8яяг), throws all in it off their feet for `module/arson/stun` s and bursts into a pool of
+## fire `mod/canister_radius` m round its landing that burns who stands in it every `module/arson/tick_sec` while
+## `module/arson/sec` lasts - in several at once from the strongest alone, no oftener than one pool ticks - and one it
+## burnt who leaves it burns on (`module/arson/afterburn_dps` for `module/arson/afterburn_sec`, wounds.gd). Its
+## numbers: ModuleDb.PRESET_TUNING. A new room puts its fire out. Its look: throw_look.gd, fire_pool_look.gd, ChamberFx.
 ## Its own passives turn it by the words (§8яяг) TWO - a second canister, its pool edge to edge with the first's, past it;
 ## TIN - the canisters' own hit so much (a share) harder; FOLLOW - the pool landed last creeps after the hero this fast,
 ## m/s, and burns LONGER s longer; MIRE - those in its pools run at this share of their speed; HOT - its fire, the burning
@@ -249,6 +249,7 @@ func _pool(shot: Shot, at: Vector3) -> void:
 	shot.say(LAID, zone.origin)
 	_canister_hit(zone)
 	_burn_due(zone)
+	_fell(zone)
 
 
 ## §8яяг: the canister that laid `zone` hits the one in it nearest its landing, of those no canister of its shot has
@@ -267,6 +268,17 @@ func _canister_hit(zone: FireZone) -> void:
 	zone.hit_id = nearest.get_instance_id()
 	var way := (Shot.flat(nearest.global_position) - zone.origin).normalized()
 	shot.strike(nearest, _preset(shot, &"module/arson/hit"), way, 0.0, blow_more(shot))
+
+
+## The burst of the canister that laid `zone` throws all in it off their feet; one who comes into the pool later stands.
+func _fell(zone: FireZone) -> void:
+	for target: Actor in zone.shot.targets():
+		if not zone.covers(target.global_position):
+			continue
+		zone.shot.stun(target, _preset(zone.shot, &"module/arson/stun"))
+		var enemy := target as Enemy
+		if enemy != null and enemy.is_stunned():
+			enemy.felled = true
 
 
 ## A canister of `shot` has hit `enemy` already (its pool still burns: they land together).

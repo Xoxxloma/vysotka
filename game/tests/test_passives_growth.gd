@@ -126,7 +126,7 @@ func test_a_blow_after_the_shot() -> bool:
 			_wall(burning)
 		else:
 			_strike(burning)
-		_check_grown(burning, id, 20.0 if id == &"arson_ember" else 14.0)
+		_check_grown(burning, id, 16.0 if id == &"arson_ember" else 11.0)
 	await _stage(&"chain", &"chain_fists")
 	await _fire()
 	_rig.rig.effects.repeat(_rig.rig.effects.shot_of(&"chain"), 0.5)
@@ -146,17 +146,17 @@ func test_the_fire_on_the_fists() -> bool:
 	await physics_frames(3)
 	_rig.hits.clear()
 	await _rig.punch()
-	check_near(_rig.blows(foe, &"")[0], FIST + 4.0 * GROWN, "a fist", 0.01)
+	check_near(_rig.blows(foe, &"")[0], FIST + 3.0 * GROWN, "a fist", 0.01)
 	await _rig.wait(1.0)
 	(_rig.hero.get_node(^"WeaponMount/Strike") as Strike).try_strike()
 	await _rig.wait(0.8)
-	check_near(_rig.blows(foe, HitInfo.TAG_STRIKE)[0], STRIKE + 12.0 * GROWN, "the strong strike", 0.01)
+	check_near(_rig.blows(foe, HitInfo.TAG_STRIKE)[0], STRIKE + 10.0 * GROWN, "the strong strike", 0.01)
 	return true
 
 
 ## The number on the card is what the blow takes.
 func test_the_card_shows_the_grown_number() -> bool:
-	for row: Array in [[&"chain", &"chain_ground", 15.0], [&"lunge", &"lunge_bleed", 7.0], [&"harpoon", &"harpoon_leash", 18.0], [&"arson", &"arson_ember", 20.0]]:
+	for row: Array in [[&"chain", &"chain_ground", 15.0], [&"lunge", &"lunge_bleed", 7.0], [&"harpoon", &"harpoon_leash", 18.0], [&"arson", &"arson_ember", 16.0]]:
 		var chamber: StringName = row[0]
 		var id: StringName = row[1]
 		var amount: float = row[2]

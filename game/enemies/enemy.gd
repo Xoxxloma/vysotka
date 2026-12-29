@@ -111,6 +111,8 @@ const AURA_HOLD := 0.15
 ## False for one that keeps no other enemy company (is_last_in_room, §8яз): the
 ## supports set it (the healer, the inspector), and a phantom on its enemy.
 var keeps_company: bool = true
+## Thrown off its feet by the stun on it (who stuns it says so): its look falls where a plain stun sways it (StunSway).
+var felled: bool = false
 ## What guards it (rules §8в.13-14, add_guard): the guard_hit of the brute's armour, of an elite's shield.
 var guards: Array[Callable] = []
 ## §8яд.5б: its bar over the head in the glitch's colour now - the part that makes it a phantom lays it (Phantom):
@@ -280,6 +282,7 @@ func _physics_process(delta: float) -> void:
 	_tick_marks(delta)
 	if _stun_left > 0.0:
 		_stun_left = maxf(_stun_left - delta / own, 0.0)
+		felled = felled and _stun_left > 0.0
 		stop()
 	elif _freeze_left > 0.0:
 		stop()

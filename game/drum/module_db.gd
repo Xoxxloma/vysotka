@@ -239,12 +239,14 @@ const PRESET_TUNING: Dictionary[StringName, float] = {
 	&"module/arson/length": 6.0,
 	&"module/arson/width": 3.0,
 	## The canister's own blow, on the one nearest its landing.
-	&"module/arson/hit": 25.0,
+	&"module/arson/hit": 20.0,
+	## Its canister coming down throws all in its pool off their feet, stunned this long, s.
+	&"module/arson/stun": 1.0,
 	&"module/arson/sec": 4.0,
-	&"module/arson/tick_damage": 4.0,
+	&"module/arson/tick_damage": 3.25,
 	&"module/arson/tick_sec": 0.25,
 	## One who left the fire burns on this much a second, this long.
-	&"module/arson/afterburn_dps": 8.0,
+	&"module/arson/afterburn_dps": 6.5,
 	&"module/arson/afterburn_sec": 3.0,
 	## Blows the casing takes whole (levels 2-3 in module_levels.gd).
 	&"module/casing/hits": 2.0,
