@@ -96,7 +96,7 @@ const ROWS: Array[Dictionary] = [
 		"size": &"mod/canister_radius", "gives": [BuildWords.WEAK],
 		"levels": [&"module/arson/sec", &"mod/canister_radius"],
 		"numbers": {"hit": [&"module/arson/hit", ModuleDef.DAMAGE], "sec": [&"module/arson/sec", ModuleDef.DECIMAL], "damage": [&"module/arson/tick_damage", ModuleDef.PER_SECOND, &"module/arson/tick_sec"]},
-		"extras": {3: {"radius": [&"mod/canister_radius", ModuleDef.DECIMAL]}},
+		"extras": {3: {"radius": [&"mod/canister_radius", ModuleDef.METRES]}},
 	},
 	{
 		"id": &"stim", "category": BODY,
@@ -116,7 +116,7 @@ const ROWS: Array[Dictionary] = [
 		"strong": true, "handmade": true, "guard": ModuleDef.GUARD_HALF, "effect": "res://drum/effects/heartburst.gd",
 		"style": &"psych", "sound": &"synth_throw", "thrown": true, "always_overclocked": true, "augment": 7, "starts_open": true,
 		"levels": [&"mod/synth_radius"],
-		"numbers": {"radius": [&"mod/synth_radius", ModuleDef.DECIMAL], "damage": [&"mod/synth_damage", ModuleDef.DAMAGE]},
+		"numbers": {"radius": [&"mod/synth_radius", ModuleDef.METRES], "damage": [&"mod/synth_damage", ModuleDef.DAMAGE]},
 	},
 	{
 		"id": &"rage", "category": MAD,
@@ -158,7 +158,7 @@ const PRESET_ROWS: Array[Dictionary] = [
 		"style": &"agile", "thrown": true, "augment": 8,
 		"levels": [&"decoy/sec", &"decoy/burst"],
 		"numbers": {"sec": [&"decoy/sec", ModuleDef.DECIMAL]},
-		"extras": {3: {"damage": [&"decoy/burst", ModuleDef.WHOLE], "radius": [&"decoy/burst_radius", ModuleDef.DECIMAL]}},
+		"extras": {3: {"damage": [&"decoy/burst", ModuleDef.WHOLE], "radius": [&"decoy/burst_radius", ModuleDef.METRES]}},
 	},
 	# Rules §8яо.2: the world slower, the hero as ever (drum/slowtime.gd, WorldTime).
 	{
@@ -271,7 +271,7 @@ const PASSIVE_ROWS: Array[Dictionary] = [
 	{"id": &"counter",
 		"style": &"agile", "levels": [&"aug/counter/stun", &"aug/counter/pass", &"aug/counter/radius"],
 		"numbers": {"stun": [&"aug/counter/stun", ModuleDef.DECIMAL], "pass": [&"aug/counter/pass", ModuleDef.DECIMAL]},
-		"extras": {3: {"radius": [&"aug/counter/radius", ModuleDef.DECIMAL]}}},
+		"extras": {3: {"radius": [&"aug/counter/radius", ModuleDef.METRES]}}},
 	{"id": &"screen",
 		"levels": [&"aug/screen/push", &"aug/screen/hits"],
 		"numbers": {"hits": [&"aug/screen/hits", ModuleDef.WHOLE]},

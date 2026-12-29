@@ -157,7 +157,7 @@ static func _chamber() -> Dictionary[StringName, Number]:
 	var out: Dictionary[StringName, Number] = {
 		&"chamber_damage": Number.new(1.0, func(build: Build) -> float: return _blow(build, LEVELS.tuned(&"module/might_most")),
 			func(build: Build) -> float: return _blow(build, INF) * _over(build)),
-		&"chamber_size": Number.new(0.01, func(build: Build) -> float: return _metres(build),
+		&"chamber_size": Number.new(0.1, func(build: Build) -> float: return _metres(build),
 			func(build: Build) -> float: return _metres(build, INF)),
 		&"chamber_repeat": Number.new(1.0, func(build: Build) -> float: return _share_of_blow(build, 1.0, ShooterEffects.tuned(&"doubler/scale")), Callable(), true),
 		&"chamber_ricochet": Number.new(1.0, func(build: Build) -> float: return _share_of_blow(build, ShooterEffects.tuned(&"ricochet/scale"), 1.0), Callable(), true),

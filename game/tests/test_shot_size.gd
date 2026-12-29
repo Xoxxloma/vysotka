@@ -93,13 +93,17 @@ func test_the_flight_grows_as_the_other_metres() -> bool:
 
 ## «Разлив» on its card: what the pool is and what it comes to; at the cap it promises nothing.
 func test_the_card_says_the_shot_s_metres() -> bool:
+	const SOURCE := &"test_shot_size"
 	_rig = Rig.new(self, &"arson", [])
 	await physics_frames(2)
 	var drum := _rig.rig.drum.drum
 	_rig.hold(&"arson", [Drum.EMPTY])
-	check(_said(drum).ends_with("1,6 → 2,16 м"), "a new one: %s" % _said(drum))
+	check(_said(drum).ends_with("1,6 → 2,2 м"), "a new one: %s" % _said(drum))
 	_hold(&"arson", 1, &"arson_wide", 1)
-	check(_said(drum).ends_with("2,16 → 2,32 м"), "a rise: %s" % _said(drum))
+	check(_said(drum).ends_with("2,2 → 2,3 м"), "a rise: %s" % _said(drum))
+	Tuning.add_modifier(SOURCE, &"arson_wide/more_l2", Tuning.Op.SET, 0.3625)
+	check(_said(drum).ends_with("2,16 → 2,18 м"), "two that read alike by the tenths: finer - %s" % _said(drum))
+	Tuning.remove_modifiers(SOURCE)
 	_rig.run.upgrades = {&"long_range": 3}
 	Upgrades.apply(_rig.run.upgrades)
 	_hold(&"arson", 1, &"arson_wide", 2, true)

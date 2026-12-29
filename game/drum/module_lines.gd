@@ -85,8 +85,8 @@ static func _numbers(def: ModuleDef, numbers: Dictionary, level: int, drum: Drum
 	return out
 
 
-## A number of a card as its kind writes it: whole ones whole, metres and seconds by the hundredths (a level's 1.25 s
-## must not read 1.3).
+## A number of a card as its kind writes it: whole ones whole, metres by the tenths, seconds by the hundredths (a
+## level's 1.25 s must not read 1.3).
 static func _number(def: ModuleDef, spec: Array, level: int, drum: Drum) -> float:
 	var value := value_at(def.id, spec[0], level)
 	match StringName(spec[1]):
@@ -94,6 +94,8 @@ static func _number(def: ModuleDef, spec: Array, level: int, drum: Drum) -> floa
 			return roundf(value)
 		ModuleDef.PERCENT:
 			return roundf(value * 100.0)
+		ModuleDef.METRES:
+			return snappedf(value, 0.1)
 		ModuleDef.DAMAGE:
 			return roundf(value * _damage_factor(def, level, drum))
 		ModuleDef.PER_SECOND:

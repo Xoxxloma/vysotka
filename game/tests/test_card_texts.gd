@@ -27,7 +27,9 @@ func _wrong(line: String) -> PackedStringArray:
 	return out
 
 
+## Metres are said by the tenths.
 func _reads(line: String, about: String) -> void:
+	check(RegEx.create_from_string("\\d,\\d\\d м(?!%s)" % WORD_FORMS).search(line) == null, "%s: metres by the hundredths: «%s»" % [about, line])
 	check_eq(_wrong(line), PackedStringArray(), "%s: «%s»" % [about, line])
 
 

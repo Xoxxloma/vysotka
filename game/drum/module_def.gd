@@ -17,10 +17,11 @@ const NO_LETTERS := "—"
 const GUARD_STOP := &"stop"
 const GUARD_HALF := &"half"
 const GUARD_HALF_STILL := &"half_still"
-## A number's kind on its card (`numbers`, `extras`; drum/module_lines.gd writes it): metres or seconds (a decimal
-## comma), a whole number, a share as per cent, a damage (whole: an active module's × its level's factor, a chamber's own
+## A number's kind on its card (`numbers`, `extras`; drum/module_lines.gd writes it): seconds (a decimal
+## comma, to the hundredths), metres (to the tenths), a whole number, a share as per cent, a damage (whole: an active module's × its level's factor, a chamber's own
 ## passive's × all its chamber's blows have in the drum now), a damage a second (the key ÷ its second key, × the factor).
 const DECIMAL := &"decimal"
+const METRES := &"metres"
 const WHOLE := &"whole"
 const PERCENT := &"percent"
 const DAMAGE := &"damage"

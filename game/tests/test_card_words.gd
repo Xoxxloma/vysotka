@@ -206,7 +206,7 @@ func test_the_metres_said_are_the_shot_s() -> bool:
 		var held := _at_level(&"long_range", 2, of)
 		var after: float = of.call()
 		check(after > held and held > before, "control: the card lengthens %s" % chamber)
-		var numbers := Strings.decimal(held, 0.01) + ARROW + Strings.decimal(after, 0.01)
+		var numbers := Strings.decimal(held, 0.1) + ARROW + Strings.decimal(after, 0.1)
 		check(said.contains(numbers), "%s: «%s» for %s" % [chamber, said, numbers])
 	return true
 
@@ -227,7 +227,7 @@ func test_the_wave_reaches_as_far_as_the_card_says() -> bool:
 	await physics_frames(2)
 	_rig.fire(&"wave")
 	check(_rig.blows(edge, &"wave").is_empty(), "control: out of its reach")
-	check(_take(&"long_range").contains("волна 5" + ARROW + "5,75 м"), "what the card says")
+	check(_take(&"long_range").contains("волна 5" + ARROW + "5,8 м"), "what the card says")
 	await physics_frames(2)
 	_rig.fire(&"wave")
 	check_eq(_rig.blows(edge, &"wave").size(), 1, "the wave comes to him now")
