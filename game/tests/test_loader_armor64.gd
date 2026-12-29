@@ -30,17 +30,15 @@ func test_the_plates_keep_one_size_on_him_and_flying() -> bool:
 		check(false, "control: the plates on the model's bones")
 		return true
 	await frames(3)
-	var sizes := _sizes(armor.plates())
+	var plates := armor.plates()
+	var sizes := _sizes(plates)
 	check_eq(sizes.size(), 5, "control: five plates")
 	var least: float = sizes.min()
 	var most: float = sizes.max()
 	check(most <= least * (1.0 + SAME), "task 64.12 on him: one size, the bracer too: %s" % [sizes])
 	armor.break_now(Guards.CAUSE_SHOT)
 	await frames(3)
-	var flying: Array = []
-	for piece: Dictionary in armor.get(&"_flying"):
-		flying.append(piece["plate"])
-	check_eq(flying.size(), 5, "control: the five fly off")
-	var flown := _sizes(flying)
-	check(not flown.is_empty() and flown.max() <= most * (1.0 + SAME), "task 64.12 flying: no bigger than on him: %s, on him %.2f" % [flown, most])
+	check(plates.all(func(plate: Node3D) -> bool: return not loader.is_ancestor_of(plate)), "control: the five fly off")
+	var flown := _sizes(plates)
+	check(flown.size() == 5 and flown.max() <= most * (1.0 + SAME), "task 64.12 flying: no bigger than on him: %s, on him %.2f" % [flown, most])
 	return true

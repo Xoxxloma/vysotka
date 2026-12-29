@@ -1745,7 +1745,6 @@ private | game/tests/test_levels48.gd | 1 | game-developer | step 6
 private | game/tests/test_levels_finish67.gd | 1 | game-developer | step 6
 private | game/tests/test_levels_ui67.gd | 1 | game-developer | step 6
 private | game/tests/test_loader24.gd | 1 | game-developer | step 6
-private | game/tests/test_loader_armor64.gd | 1 | game-developer | step 6
 private | game/tests/test_loader_look28.gd | 4 | game-developer | step 6
 private | game/tests/test_loop_run.gd | 3 | game-developer | step 6
 private | game/tests/test_meeting_talks37.gd | 1 | game-developer | step 6
@@ -2031,7 +2030,7 @@ test-only-api | game/enemies/boss_turns.gd | 3 | game-developer | step 6 | why: 
 test-only-api | game/enemies/brigade.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/enemies/brigade_billet.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/enemies/brute.gd | 8 | game-developer | step 6 | why: the tree's one row split per file, each at its count
-test-only-api | game/enemies/brute_armor.gd | 5 | game-developer | step 6 | why: the tree's one row split per file, each at its count
+test-only-api | game/enemies/brute_armor.gd | 4 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/enemies/chief.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/enemies/copier.gd | 3 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/enemies/copy_stamp.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count

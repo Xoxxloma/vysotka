@@ -52,15 +52,8 @@ const FLASH := Color(1.0, 1.0, 1.0, 0.55)
 const EDGE_REACH := 0.1
 ## Frames to wait for the model's skeleton (CharacterVisual loads it).
 const MODEL_WAIT_FRAMES := 20
-## Broken: the plates fly off this fast, up and out, fall, lie, and are gone in FLY_SEC, fading over its last
-## FADE_SEC.
-const FLY_SPEED := 4.0
-const FLY_UP := 3.0
-const FLY_SEC := 3.5
-const FADE_SEC := 0.5
-const GRAVITY := 12.0
-const SPIN := 9.0
-const FLOOR_Y := 0.05
+## Broken: what becomes of its plates.
+const WRECK := preload("res://art/armor_wreck.gd")
 ## §8яд.5: the cracks - dark lines (no signal colour) over the steel, a picture
 ## of CRACK_SIZE px drawn once a stage, laid on each plate in its own space
 ## (triplanar, CRACK_REPEAT times a metre); the second stage's denser and wider.
@@ -99,7 +92,6 @@ static var _crack_overlays: Array[StandardMaterial3D] = []
 var _brute: Enemy
 var _intact: bool = true
 var _plates: Array[Node3D] = []
-var _flying: Array[Dictionary] = []
 var _waited: int = 0
 var _on_bones: bool = false
 var _on_capsule: bool = false
@@ -111,6 +103,8 @@ var _flash_left: float = 0.0
 var _hits: int = 0
 var _stage: int = 0
 var _trickle: CPUParticles3D
+## Seconds to its next pop.
+var _trickle_left: float = 0.0
 ## The share of its steel's colour left by the cracks (CRACK_DARKEN).
 var _darkened: float = 1.0
 ## The room's arena, made at the first read (engineering §11.2: no search of the tree in a tick).
@@ -240,7 +234,7 @@ func crack_stage() -> int:
 
 ## True while its cracks spark (a stage on, not broken).
 func is_sparking() -> bool:
-	return is_instance_valid(_trickle) and _trickle.emitting
+	return is_instance_valid(_trickle) and _intact
 
 
 ## `count` more blows of the fists: a crack's stage as its count comes, broken
@@ -430,14 +424,16 @@ func _burst(amount: int) -> void:
 	sparks.finished.connect(sparks.queue_free)
 
 
-## The trickle of its stage: a pop of a few sparks every TRICKLE_SEC, riding the chest.
+## The trickle of its stage: a pop of a few sparks every TRICKLE_SEC (_tick_trickle), riding the chest; a pop's sparks
+## live SPARK_LIFE as the burst's, whatever the stage's pace.
 func _trickle_on() -> void:
 	if not is_inside_tree():
 		return
 	if is_instance_valid(_trickle):
 		_trickle.queue_free()
-	_trickle = _sparks(TRICKLE_AMOUNT[_stage], TRICKLE_SEC[_stage])
+	_trickle = _sparks(TRICKLE_AMOUNT[_stage], SPARK_LIFE)
 	_trickle.name = "CrackTrickle"
+	_trickle.one_shot = true
 	_trickle.explosiveness = 1.0
 	var chest: Node3D = null
 	for plate in plates():
@@ -449,6 +445,16 @@ func _trickle_on() -> void:
 		add_child(_trickle)
 		_trickle.global_position = _spark_point()
 	_trickle.emitting = true
+	_trickle_left = TRICKLE_SEC[_stage]
+
+
+func _tick_trickle(delta: float) -> void:
+	if not is_sparking():
+		return
+	_trickle_left -= delta
+	if _trickle_left <= 0.0:
+		_trickle_left += TRICKLE_SEC[_stage]
+		_trickle.restart()
 
 
 ## White sparks (no signal colour, §8яд.5в): out and up from a point, falling.
@@ -502,7 +508,7 @@ func _process(delta: float) -> void:
 	if _intact:
 		_keep_steel()
 		_keep_size()
-	_tick_flying(delta)
+	_tick_trickle(delta)
 	if _flash_left > 0.0:
 		_flash_left = maxf(_flash_left - delta, 0.0)
 		if _flash_left <= 0.0:
@@ -719,65 +725,16 @@ func _overlay(material: Material) -> void:
 			(plate as MeshInstance3D).material_overlay = material
 
 
-## Broken: every plate leaves its bone and flies off.
+## Broken: every plate leaves its bone and flies off - the wreckage is the room's (else beside the brute).
 func _fly_off() -> void:
-	# The wreckage lies in the room (the arena; else beside the brute), never on it.
-	var root: Node = _arena_list().first() if is_inside_tree() else null
-	if root == null and is_instance_valid(_brute) and _brute.get_parent() != null:
-		root = _brute.get_parent()
-	if root == null:
-		root = get_tree().root
-	var centre := _brute.global_position if is_instance_valid(_brute) else global_position
+	if not is_inside_tree():
+		return
+	var arena := _arena_list().first() as Arena
+	var wreck := WRECK.new()
+	(arena.room_node() if arena != null else _brute.get_parent()).add_child(wreck)
 	for plate in plates():
-		var at := plate.global_transform
 		# Its own size, not its bone's pose's (stretched, it flew as long strips).
-		var size: float = plate.get_meta(SIZE_META, at.basis.get_scale().x)
-		at = Transform3D(at.basis.orthonormalized().scaled(Vector3.ONE * size), at.origin)
-		plate.reparent(root, false)
-		plate.global_transform = at
-		plate.visible = true
-		var out := Flat.of(at.origin - centre)
-		out = out.normalized() if out.length_squared() > 0.0001 else Vector3.FORWARD
-		_flying.append({"plate": plate, "velocity": out * FLY_SPEED + Vector3.UP * FLY_UP, "age": 0.0, "scale": size})
+		var size: float = plate.get_meta(SIZE_META, plate.global_basis.get_scale().x)
+		wreck.fling(plate, size, _brute.global_position, arena)
 	_plates.clear()
 	_plate_meshes.clear()
-
-
-func _tick_flying(delta: float) -> void:
-	var kept: Array[Dictionary] = []
-	for piece: Dictionary in _flying:
-		if not is_instance_valid(piece["plate"]):
-			continue
-		var plate := piece["plate"] as Node3D
-		var age: float = piece["age"] + delta
-		if age >= FLY_SEC:
-			plate.queue_free()
-			continue
-		var velocity: Vector3 = piece["velocity"]
-		if plate.global_position.y > FLOOR_Y or velocity.y > 0.0:
-			velocity.y -= GRAVITY * delta
-			plate.global_position += velocity * delta
-			plate.rotate_object_local(Vector3.RIGHT, SPIN * delta)
-			if plate.global_position.y <= FLOOR_Y:
-				plate.global_position.y = FLOOR_Y
-				velocity = Vector3.ZERO
-		var fade := clampf((FLY_SEC - age) / FADE_SEC, 0.0, 1.0)
-		var size: float = piece["scale"]
-		var basis := plate.global_transform.basis.orthonormalized().scaled(Vector3.ONE * size * fade)
-		plate.global_transform = Transform3D(basis, plate.global_position)
-		piece["velocity"] = velocity
-		piece["age"] = age
-		kept.append(piece)
-	_flying = kept
-
-
-## The plates flying (tests, the probe).
-func flying() -> int:
-	return _flying.size()
-
-
-func _exit_tree() -> void:
-	for piece: Dictionary in _flying:
-		if is_instance_valid(piece["plate"]):
-			(piece["plate"] as Node3D).queue_free()
-	_flying.clear()

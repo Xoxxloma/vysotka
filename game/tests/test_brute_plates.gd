@@ -74,7 +74,6 @@ func test_a_blow_flashes_them_and_broken_they_fly_and_go() -> bool:
 	check_eq(flown.size(), plates.size(), "§8г.7 every plate off its bones, flying, seen")
 	if model != null:
 		check(is_instance_valid(model) and SkinShell.look_of(brute).model == model, "§8г.7 the brute stays in its own model")
-	await seconds(BruteArmor.FLY_SEC)
+	await seconds(3.5)
 	check(plates.all(func(plate: Variant) -> bool: return not is_instance_valid(plate) or not (plate as Node3D).is_visible_in_tree()), "§8г.7 the wreckage gone in 3-4 s")
-	check_eq(armor.flying(), 0, "nothing left flying")
 	return true
