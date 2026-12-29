@@ -5,7 +5,7 @@
 extends PassiveEffect
 
 const HARPOON := preload("res://drum/effects/harpoon.gd")
-const HOOK_LOOK := preload("res://drum/harpoon_look.gd")
+const CABLES := preload("res://drum/passives/harpoon/cable_sweep.gd")
 const SWEEP := preload("res://drum/sweep.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"harpoon_drag/damage": 24.0,
@@ -17,86 +17,34 @@ const TUNING: Dictionary[StringName, float] = {
 	&"harpoon_drag/slam_l2": 24.0,
 	&"harpoon_drag/slam_l3": 30.0,
 }
-## A drag that never ends (a body stuck on its way) is dropped after this, s.
-const LONGEST := 2.5
 
-
-## What comes along one cable.
-class Drag:
-	extends RefCounted
-
-	var shot: Shot
-	## The bitten one, perhaps freed since; the hero comes along instead of one no pull moves.
-	var bitten: Variant
-	var hero_comes: bool = false
-	var at: Vector3
-	var left: float = LONGEST
-	## One for all the shot's drags: whom they have knocked aside, whom they hold.
-	var sweep: SWEEP
-
-
-var _drags: Array[Drag] = []
+var _cables: CABLES
 
 
 func _init() -> void:
 	tuning = TUNING
 
 
+func listen() -> void:
+	_cables = CABLES.new(port, _knock)
+
+
 func room_started() -> void:
-	_drags.clear()
+	_cables.clear()
 
 
 func shot_told(shot: Shot, word: StringName, at: Vector3, enemy: Actor) -> void:
 	match word:
 		HARPOON.HOOKED:
-			_begin(shot, at, enemy)
+			_cables.begin(shot, at, enemy)
 		HARPOON.MET:
 			_slam(shot, enemy)
 		HARPOON.PULLED:
-			for index: int in range(_drags.size() - 1, -1, -1):
-				if _drags[index].shot == shot and is_same(_drags[index].bitten, enemy):
-					_come(_drags[index], at)
-					_drags.remove_at(index)
+			_cables.over(shot, at, enemy, tune(&"harpoon_drag/reach"))
 
 
 func advance(delta: float) -> void:
-	for index: int in range(_drags.size() - 1, -1, -1):
-		var drag := _drags[index]
-		drag.left -= delta
-		var over := drag.left <= 0.0
-		if drag.hero_comes:
-			over = over or not port.hero.is_launching()
-			_come(drag, Shot.flat(port.hero.global_position))
-		elif is_instance_valid(drag.bitten) and not (drag.bitten as Actor).health.is_dead():
-			_come(drag, Shot.flat((drag.bitten as Actor).global_position))
-		else:
-			var home := Shot.flat(port.hero.global_position)
-			_come(drag, drag.at.move_toward(home, HOOK_LOOK.BACK_SPEED * delta))
-			over = over or drag.at.is_equal_approx(home)
-		if over:
-			_drags.remove_at(index)
-
-
-func _begin(shot: Shot, at: Vector3, enemy: Actor) -> void:
-	var drag := Drag.new()
-	drag.shot = shot
-	drag.bitten = enemy
-	drag.hero_comes = enemy.has_trait(Traits.NO_PULL) and not enemy.health.is_dead()
-	drag.at = Shot.flat(port.hero.global_position) if drag.hero_comes else at
-	for other in _drags:
-		if other.shot == shot:
-			drag.sweep = other.sweep
-	if drag.sweep == null:
-		drag.sweep = SWEEP.new()
-	drag.sweep.spare(enemy)
-	_drags.append(drag)
-
-
-## What `drag` brings is at `to` now: those by its way since the last step fly aside.
-func _come(drag: Drag, to: Vector3) -> void:
-	var from := drag.at
-	drag.at = to
-	drag.sweep.pass_by(port.targets(), from, to, drag.shot.lengthened(tune(&"harpoon_drag/reach")), port.room(), _knock.bind(drag.shot))
+	_cables.advance(delta, tune(&"harpoon_drag/reach"))
 
 
 func _knock(enemy: Actor, aside: Vector3, shot: Shot) -> void:

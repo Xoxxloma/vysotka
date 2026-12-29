@@ -90,40 +90,39 @@ func test_the_catch() -> bool:
 	return true
 
 
-func test_the_sling() -> bool:
+func test_the_second_pull() -> bool:
 	await _run(&"harpoon")
 	for level in LEVELS:
 		await _anew(&"harpoon", &"harpoon_sling", level, [Vector3(5.0, 0.0, 0.0), Vector3(0.0, 0.0, 7.0)])
-		await _fire(PULLED)
+		await _fire(PULLED - 0.4)
 		var hooked := _stood[0]
-		var side := flat(hooked.global_position) - flat(player.global_position)
-		_stood[1].global_position = hooked.global_position + Vector3(2.5, 0.0, 0.0)
+		await tap(&"grab")
+		await game_seconds(0.5)
+		var off := flat_distance(hooked.global_position, player.global_position)
+		check(off > 3.0, "control: a strong strike sent him off: %.1f m" % off)
+		_stood[1].global_position = player.global_position + Vector3(2.3, 0.0, 0.3)
 		await physics_frames(2)
-		aim(Vector3.RIGHT)
 		var from := enemy_hits.size()
-		var at := hooked.global_position.x
 		await tap(&"drum_fire")
-		await game_seconds(0.6)
-		var damage := _by(level, 25.0, 35.0, 45.0)
-		check_near(_first(_blows(hooked, &"harpoon_sling", from)), damage, "level %d: the hooked one (%.1f m by him)" % [level, side.length()], 0.1)
-		check(hooked.global_position.x - at > 2.0, "level %d: he flew along the aim: %.1f m" % [level, hooked.global_position.x - at])
+		await game_seconds(0.5)
+		var damage := _by(level, 25.0, 32.0, 40.0)
+		check_near(_first(_blows(hooked, &"harpoon_sling", from)), damage, "level %d: the hooked one" % level, 0.1)
+		check(flat_distance(hooked.global_position, player.global_position) < 2.5, "level %d: he is by the hero again" % level)
 		check_near(_first(_blows(_stood[1], &"harpoon_sling", from)), damage, "level %d: the one on his way" % level, 0.1)
-	await _anew(&"harpoon", &"harpoon_sling", 1, [Vector3(5.0, 0.0, 0.0)])
-	await _fire(PULLED + 1.7)
-	var late := enemy_hits.size()
-	await tap(&"drum_fire")
-	await game_seconds(0.5)
-	check(_blows(_stood[0], &"harpoon_sling", late).is_empty(), "past 1.5 s no throw")
 	await _anew(&"harpoon", &"harpoon_sling", 1, [])
 	var boss := await _boss(6.0)
 	await _charged()
 	await _fire(0.6)
+	hold(&"move_left")
+	await tap(&"dash")
+	await game_seconds(0.4)
+	release(&"move_left")
 	var by := flat_distance(boss.global_position, player.global_position)
 	var since := enemy_hits.size()
 	await tap(&"drum_fire")
-	await game_seconds(0.6)
+	await game_seconds(0.5)
 	check_near(_first(_blows(boss, &"harpoon_sling", since)), 25.0, "a boss takes it", 0.1)
-	check(flat_distance(boss.global_position, player.global_position) - by > 3.0, "and the hero flies off her: %.1f m → %.1f m" % [by, flat_distance(boss.global_position, player.global_position)])
+	check(by - flat_distance(boss.global_position, player.global_position) > 1.5, "and the hero flies to her: %.1f m → %.1f m" % [by, flat_distance(boss.global_position, player.global_position)])
 	await finish()
 	return true
 

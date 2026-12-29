@@ -1,4 +1,4 @@
-## Rules §8яяг.17-19: what «Гарпун»'s own passives give and take - the sling, the leash, the second hook, the live shield,
+## Rules §8яяг.17-19: what «Гарпун»'s own passives give and take - the second pull, the leash, the second hook, the live shield,
 ## the catch - each alone in the drum with it, on the game's defaults.
 extends TestCase
 
@@ -69,50 +69,121 @@ func _struck_for(amount: float) -> float:
 	return had - _rig.hero.health.hp
 
 
-# --- «Праща» ----------------------------------------------------------------------------
+# --- «Подсечка» -------------------------------------------------------------------------
 
-func test_the_sling_throws_the_hooked_one_along_the_aim() -> bool:
+const TUG := &"harpoon_sling"
+## Past a hooked one's stop, 1.5 m, by 1 m and more.
+const OFF := 4.0
+
+
+func _strong_strike() -> void:
+	var strike := _rig.hero.get_node(^"WeaponMount/Strike") as Strike
+	check(strike.try_strike(), "control: the strong strike")
+	await _rig.wait(strike.windup() + 0.3)
+
+
+## What a strong strike sent off F brings back: its blow to him and to one in the way, nothing of the chamber's splash.
+func test_f_pulls_back_the_one_a_strong_strike_sent_off() -> bool:
 	for level in LEVELS:
-		var blow := Rig.at_level(level, 25.0, 35.0, 45.0)
-		await _stage(&"harpoon_sling", level)
+		var blow: Array[float] = [Rig.at_level(level, 25.0, 32.0, 40.0)]
+		await _stage(TUG, level)
 		var hooked := _enemy(Vector3(0.0, 0.0, -7.0))
-		var in_the_way := _enemy(Vector3(-4.0, 0.0, -1.2))
 		await _hook(hooked)
-		_rig.hero.set_aim_override(Vector3.LEFT)
-		await physics_frames(1)
+		await _strong_strike()
+		check(_off(hooked) > OFF, "control: he is off: %.1f m" % _off(hooked))
+		var in_the_way := _enemy(Vector3(0.4, 0.0, -3.0))
+		var by_the_hero := _enemy(Vector3(0.0, 0.0, 1.5))
+		await physics_frames(2)
 		check(_rig.rig.drum.fire(), "level %d: F again" % level)
-		check_eq(_rig.blows(hooked, &"harpoon_sling"), [blow] as Array[float], "level %d: the blow to the thrown one" % level)
-		await _rig.wait(0.8)
-		check(hooked.global_position.x < -3.0, "it flew along the aim: %.1f m" % hooked.global_position.x)
-		check_eq(_rig.blows(in_the_way, &"harpoon_sling"), [blow] as Array[float], "level %d: as much to one it knocked, once" % level)
+		await _rig.wait(0.5)
+		check(_off(hooked) < 2.2, "level %d: he is by the hero: %.1f m" % [level, _off(hooked)])
+		check_eq(_rig.blows(hooked, TUG), blow, "level %d: the blow to him" % level)
+		check_eq(_rig.blows(in_the_way, TUG), blow, "level %d: as much to one on the way, once" % level)
+		check(absf(in_the_way.global_position.x) > 1.0, "and aside he goes: %.1f m" % in_the_way.global_position.x)
+		check_near(Rig.lost(by_the_hero), 0.0, "no second splash")
+		hooked.global_position = Vector3(0.0, 0.0, -5.0)
 		_rig.rig.drum.fire()
-		check_eq(_rig.blows(hooked, &"harpoon_sling").size(), 1, "one throw a hook")
-		hooked.queue_free()
-		in_the_way.queue_free()
+		check_eq(_rig.blows(hooked, TUG).size(), 1, "once a shot")
+		for enemy: Enemy in [hooked, in_the_way, by_the_hero]:
+			enemy.queue_free()
 	return true
 
 
-func test_the_sling_s_time_and_an_early_press() -> bool:
-	await _stage(&"harpoon_sling")
+func test_and_the_one_he_dashed_from() -> bool:
+	await _stage(TUG)
 	var hooked := _enemy(Vector3(0.0, 0.0, -7.0))
 	await _hook(hooked)
-	await _rig.wait(1.6)
-	_rig.rig.drum.fire()
-	check(_rig.blows(hooked, &"harpoon_sling").is_empty(), "1.5 s are over: no throw")
-	hooked.queue_free()
-	var next := _enemy(Vector3(0.0, 0.0, -9.0))
-	await _fire()
-	await _rig.wait(0.2)
-	check(_rig.rig.drum.fire(), "F while the cable pulls")
-	check(_rig.blows(next, &"harpoon_sling").is_empty(), "it waits for the hooked one")
-	await _rig.wait(0.9)
-	check_eq(_rig.blows(next, &"harpoon_sling").size(), 1, "and it is thrown as it comes")
+	check(_rig.hero.dash_toward(Vector3.RIGHT), "control: he dashes aside")
+	await _rig.wait(0.3)
+	check(_rig.rig.drum.fire(), "F again")
+	await _rig.wait(0.4)
+	check(hooked.global_position.x > 1.0 and _off(hooked) < 2.2, "he comes to where the hero is now: %.1f m off" % _off(hooked))
 	return true
 
 
-## «Дублёр»'s repeat in between: F throws whom the player's own shot brought, and the repeat's.
-func test_the_sling_is_open_through_a_repeat() -> bool:
-	await _stage(&"harpoon_sling")
+## With nobody to bring F is the drum's: a charged one fires.
+func test_one_by_the_hero_leaves_f_to_the_drum() -> bool:
+	await _stage(TUG)
+	var hooked := _enemy(Vector3(0.0, 0.0, -7.0))
+	await _hook(hooked)
+	check(_off(hooked) < 2.0, "control: he is by the hero")
+	check(not _rig.rig.drum.fire(), "an uncharged drum: a press for nothing, no pull")
+	_rig.rig.drum.cut_cooldown(100.0)
+	await _rig.wait(0.3)
+	_rig.hits.clear()
+	check(_rig.rig.drum.fire(), "a charged one")
+	await _rig.wait(0.2)
+	check(_rig.blows(hooked, TUG).is_empty(), "no second pull")
+	check_eq(_rig.blows(hooked, HARPOON), [HOOK] as Array[float], "the hook of a new shot")
+	return true
+
+
+func test_f_pulls_for_a_second_after_he_came() -> bool:
+	await _stage(TUG)
+	var hooked := _enemy(Vector3(0.0, 0.0, -7.0))
+	await _hook(hooked)
+	await _rig.wait(1.0)
+	hooked.global_position = Vector3(0.0, 0.0, -5.0)
+	check(not _rig.rig.drum.fire(), "over")
+	check(_rig.blows(hooked, TUG).is_empty(), "no pull")
+	return true
+
+
+## The chamber at level 3 holds two: one F for both, and neither is struck again by coming past the other.
+func test_f_pulls_both_hooked_each_struck_once() -> bool:
+	await _stage(TUG)
+	while _rig.rig.drum.drum.raise_level(HARPOON, 3):
+		pass
+	Events.drum_changed.emit()
+	var stood: Array[Enemy] = [_enemy(Vector3(0.0, 0.0, -5.0)), _enemy(Vector3(0.0, 0.0, -7.0))]
+	await _hook(stood[0])
+	stood[0].global_position = Vector3(0.0, 0.0, -4.0)
+	stood[1].global_position = Vector3(0.0, 0.0, -6.0)
+	await physics_frames(2)
+	check(_rig.rig.drum.fire(), "F again")
+	await _rig.wait(0.5)
+	for enemy in stood:
+		check_eq(_rig.blows(enemy, TUG), [37.5] as Array[float], "25 at the chamber's level 3, once")
+		check(_off(enemy) < 2.5, "by the hero: %.1f m" % _off(enemy))
+	return true
+
+
+## Dead by the pull's own blow: the cable comes back with nobody, a new shot is as ever.
+func test_one_the_second_pull_kills() -> bool:
+	await _stage(TUG)
+	var hooked := _enemy(Vector3(0.0, 0.0, -7.0), CREEP_SCENE, HOOK + 20.0)
+	await _hook(hooked)
+	hooked.global_position = Vector3(0.0, 0.0, -5.0)
+	check(_rig.rig.drum.fire(), "F again")
+	await _rig.wait(0.6)
+	check(not is_instance_valid(hooked) or hooked.health.is_dead(), "dead of it")
+	check(not _rig.rig.drum.fire(), "nobody left to pull")
+	return true
+
+
+## «Дублёр»'s repeat in between: F pulls whom the player's own shot brought, and the repeat's.
+func test_the_second_pull_is_open_through_a_repeat() -> bool:
+	await _stage(TUG)
 	_rig.run.upgrades[&"doubler"] = 1
 	for empty in 3:
 		await _fire()
@@ -120,30 +191,70 @@ func test_the_sling_is_open_through_a_repeat() -> bool:
 	var hooked := _enemy(Vector3(0.0, 0.0, -5.0))
 	var other := _enemy(Vector3(9.0, 0.0, 0.0))
 	await _fire()
-	await _rig.wait(0.9)
+	await _rig.wait(1.2)
 	check(not _rig.blows(other, HARPOON).is_empty(), "control: the repeat of the fourth shot hooked another")
+	_rig.hero.teleport(Vector3(-3.0, 0.0, 3.0))
+	await physics_frames(1)
 	check(_rig.rig.drum.fire(), "F again")
-	check_eq(_rig.blows(hooked, &"harpoon_sling"), [25.0] as Array[float], "the player's own is thrown")
 	await _rig.wait(0.5)
-	check_eq(_rig.blows(other, &"harpoon_sling"), [12.5] as Array[float], "the repeat's too, at its half")
+	check_eq(_rig.blows(hooked, TUG), [25.0] as Array[float], "the player's own is pulled")
+	check(_rig.blows(other, TUG).has(12.5), "the repeat's too, at its half: %s" % [_rig.blows(other, TUG)])
 	return true
 
 
-## Off one no pull moves the hero flies, and that is a dash.
-func test_the_sling_sends_the_hero_off_a_boss() -> bool:
-	await _stage(&"harpoon_sling")
+## To one no pull moves the hero flies again, and that is a dash.
+func test_the_hero_flies_to_a_boss_again() -> bool:
+	await _stage(TUG)
 	var boss := _enemy(Vector3(0.0, 0.0, -7.0), BOSS_SCENE)
 	await _hook(boss)
 	var near := _off(boss)
+	check(_rig.hero.dash_toward(Vector3.BACK), "control: he dashes off her")
+	await _rig.wait(0.4)
+	check(_off(boss) > near + 2.0, "control: off her: %.1f m" % _off(boss))
 	var dashes: Array[bool] = []
 	var heard := func() -> void: dashes.append(_rig.hero.flying_as_dash)
 	Events.player_dashed.connect(heard)
 	check(_rig.rig.drum.fire(), "F again")
 	await _rig.wait(0.5)
 	Events.player_dashed.disconnect(heard)
-	check_eq(_rig.blows(boss, &"harpoon_sling"), [25.0] as Array[float], "the boss takes the same")
-	check_near(_off(boss) - near, 5.0, "he flies 5 m off", 0.4)
+	check_eq(_rig.blows(boss, TUG), [25.0] as Array[float], "the boss takes the same")
+	check_eq(_rig.blows(boss, HARPOON).size(), 2, "the bite and the slam of the first flight, no more")
+	check_near(_off(boss), near, "he is by her again", 0.4)
 	check_eq(dashes, [true] as Array[bool], "a flight that counts as a dash")
+	return true
+
+
+## «Подсечка» with «Поводок»: one pull at a time.
+func test_f_in_a_dash_takes_him_from_the_leash() -> bool:
+	await _stage(TUG)
+	_rig.hold(HARPOON, [TUG, &"harpoon_leash"])
+	var hooked := _enemy(Vector3(0.0, 0.0, -7.0))
+	await _hook(hooked)
+	check(_rig.hero.dash_toward(Vector3.RIGHT), "control: he dashes")
+	await _rig.wait(0.15)
+	check(_rig.rig.drum.fire(), "F in the dash")
+	await _rig.wait(0.5)
+	check_eq(_rig.blows(hooked, TUG).size(), 1, "F pulls")
+	check(_rig.blows(hooked, &"harpoon_leash").is_empty(), "the dash does not")
+	await _rig.wait(0.6)
+	check(_rig.hero.dash_toward(Vector3.RIGHT), "control: the next dash")
+	await _rig.wait(0.4)
+	check_eq(_rig.blows(hooked, &"harpoon_leash").size(), 1, "the leash kept its charge")
+	return true
+
+
+func test_one_the_leash_brings_is_not_pulled_again() -> bool:
+	await _stage(TUG)
+	_rig.hold(HARPOON, [TUG, &"harpoon_leash"])
+	var hooked := _enemy(Vector3(0.0, 0.0, -7.0))
+	await _hook(hooked)
+	check(_rig.hero.dash_toward(Vector3.RIGHT), "control: he dashes")
+	for step in 60:
+		if not _rig.blows(hooked, &"harpoon_leash").is_empty():
+			break
+		await physics_frames(1)
+	check(not _rig.rig.drum.fire(), "he flies to the hero already: F has nobody to pull")
+	check(_rig.blows(hooked, TUG).is_empty(), "one blow of the two")
 	return true
 
 

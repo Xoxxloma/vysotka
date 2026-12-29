@@ -1,7 +1,7 @@
 ## «Гарпун»'s cable stays on the hooked ones (rules §8яяг): the player's next own dash after the hook yanks those of them
 ## alive and nearer than `harpoon_leash/near` m after him, `harpoon_leash/damage` each; what no pull moves is struck where it
 ## stands. A dash made while the cable still pulls yanks as they come. One charge: a dash with none of them near leaves it.
-## White sparks at his feet while it waits.
+## One F pulls again («Подсечка») in that dash is not yanked by it. White sparks at his feet while it waits.
 extends PassiveEffect
 
 const HARPOON := preload("res://drum/effects/harpoon.gd")
@@ -53,6 +53,8 @@ func room_started() -> void:
 
 
 func shot_told(shot: Shot, word: StringName, _at: Vector3, enemy: Actor) -> void:
+	if word == HARPOON.TUGGED:
+		_give_up(enemy)
 	if word != HARPOON.HOOKED or enemy.health.is_dead():
 		return
 	if not _hooked.values().has(shot):
@@ -113,6 +115,14 @@ func _take() -> void:
 		cable.attach(enemy)
 		_cables.append(cable)
 	Events.sfx.emit(HARPOON.PULL_SOUND, Vector3.INF)
+
+
+## His own dash took `enemy` and another pull has him now; the charge is back when he was the only one.
+func _give_up(enemy: Actor) -> void:
+	if _yanked.erase(enemy.get_instance_id()) and _yanked.is_empty():
+		_let_go()
+		charge()
+		_look.charged(true)
 
 
 func _yank() -> void:
