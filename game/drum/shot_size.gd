@@ -9,7 +9,7 @@ var far: float = 1.0
 var reach: float = 1.0
 ## What its chamber's own passives add: knob -> share (PassiveEffect.grow).
 var grown: Dictionary[StringName, float] = {}
-## The knobs in metres (ShooterEffects.measure: a reach, a radius, a width, no angle) -> «Дальнобой» lengthens it.
+## The knobs in metres (ShooterEffects.measure: a reach, a radius, a width, a flight, no angle), a set.
 var metres: Dictionary[StringName, bool] = {}
 ## The numbers that are this shot's own (knob -> its value in the knob's place): a passive's shot (ModuleEffects.let_off).
 var own: Dictionary[StringName, float] = {}
@@ -24,13 +24,13 @@ func tune(key: StringName, default: float) -> float:
 	if not metres.has(key) or base <= 0.0:
 		return value
 	var share: float = value / base - 1.0 + grown.get(key, 0.0)
-	return _sized(base, share, metres[key])
+	return _sized(base, share)
 
 
 ## `length` metres that are no knob of the module's (a passive's own) for the shot.
 func lengthened(length: float) -> float:
-	return _sized(length, 0.0, true)
+	return _sized(length, 0.0)
 
 
-func _sized(base: float, share: float, by_far: bool) -> float:
-	return base * (1.0 + minf(share + (far - 1.0 if by_far else 0.0) + reach - 1.0, most))
+func _sized(base: float, share: float) -> float:
+	return base * (1.0 + minf(share + far - 1.0 + reach - 1.0, most))

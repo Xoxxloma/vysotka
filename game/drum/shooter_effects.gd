@@ -136,8 +136,8 @@ static func measure(size: SIZE) -> void:
 	size.far = maxf(tuned(REACH_KEY), 0.0)
 
 
-## The modules' knobs in metres (docs/engineering.md §14 П9), those their owners mark Knob.REACH or Knob.FLIGHT (the
-## hero's effects', the presets', each module's effect's KNOB_TRAITS) -> «Дальнобой» lengthens it (REACH). Read only.
+## The modules' knobs in metres (docs/engineering.md §14 П9), those their owners mark Knob.REACH (the hero's
+## effects', the presets', each module's effect's KNOB_TRAITS), a set. Read only.
 static func _metres() -> Dictionary[StringName, bool]:
 	var ids := ModuleDb.module_ids()
 	if ids != _metres_cache_ids:
@@ -149,8 +149,8 @@ static func _metres() -> Dictionary[StringName, bool]:
 				tables.append(effect.knob_traits)
 		for table: Dictionary in tables:
 			for key: StringName in table:
-				if table[key] == Knob.REACH or table[key] == Knob.FLIGHT:
-					_metres_cache[key] = table[key] == Knob.REACH
+				if table[key] == Knob.REACH:
+					_metres_cache[key] = true
 		_metres_cache_ids = ids
 	return _metres_cache
 

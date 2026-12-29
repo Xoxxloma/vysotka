@@ -252,11 +252,11 @@ const PRESET_TUNING: Dictionary[StringName, float] = {
 	## Blows the casing takes whole (levels 2-3 in module_levels.gd).
 	&"module/casing/hits": 2.0,
 }
-## The presets' metres «Дальнобой» and an overclock lengthen: reaches, ranges, radii, widths, no angle (Knob.REACH); the
-## hero's own flight (Knob.FLIGHT). module/chain/limit is none of them: it holds whatever the shot is.
+## The presets' metres «Дальнобой» and an overclock lengthen: reaches, ranges, radii, widths, the hero's own flight, no
+## angle. module/chain/limit is none of them: it holds whatever the shot is.
 const PRESET_KNOB_TRAITS: Dictionary[StringName, StringName] = {
 	&"module/wave/radius": Knob.REACH, &"module/chain/first_range": Knob.REACH, &"module/chain/jump_range": Knob.REACH,
-	&"module/lunge/lane": Knob.FLIGHT, &"module/lunge/width": Knob.REACH, &"module/lunge/splash_radius": Knob.REACH,
+	&"module/lunge/lane": Knob.REACH, &"module/lunge/width": Knob.REACH, &"module/lunge/splash_radius": Knob.REACH,
 	&"module/stun/range": Knob.REACH, &"module/arson/length": Knob.REACH, &"module/arson/width": Knob.REACH,
 }
 

@@ -131,6 +131,17 @@ func test_f_and_f_back_to_where_he_took_off() -> bool:
 	return true
 
 
+func test_a_longer_flight_comes_back_to_where_he_took_off() -> bool:
+	await _stage([&"lunge_ticket"])
+	Upgrades.apply({&"long_range": 3})
+	await physics_frames(2)
+	check(await _press(), "control: F")
+	check(_rig.hero.global_position.z < -FLIGHT - 1.0, "control: farther than ever, %.2f" % _rig.hero.global_position.z)
+	check(await _press(), "F again")
+	check(_rig.hero.global_position.length() < 0.1, "back where he took off: %s" % _rig.hero.global_position)
+	return true
+
+
 ## Rules §8яяг: at level 3 the lane back strikes 1.3 times as hard as the one there.
 func test_the_way_back_strikes_harder_by_level() -> bool:
 	await _stage([])

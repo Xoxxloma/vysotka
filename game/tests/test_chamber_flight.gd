@@ -6,6 +6,7 @@ extends TestCase
 
 const FIGHT := preload("res://tests/stubs/fight_room.gd")
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+const AIM_SHAPE := preload("res://drum/aim_shape.gd")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const DASH_UPS := preload("res://run/dash_upgrades.gd")
 const PSYCH := preload("res://run/psych_effects.gd")
@@ -165,6 +166,61 @@ func test_a_longer_dash_makes_no_longer_flight() -> bool:
 	await _fly()
 	var lane := Tuning.f(&"module/lunge/lane", 0.0)
 	check_near(_hero.global_position.distance_to(START), lane, "§8яъ as far as module/lunge/lane, whatever his dash is", 0.3)
+	return true
+
+
+## Rules §8яяг.21: the card carries him farther as fast as ever, so longer, nothing hurting him to the end; his mark on
+## the floor as long.
+func test_long_range_carries_him_farther() -> bool:
+	_stage()
+	var before := 0.0
+	for level: int in [0, 1, 3]:
+		LoopDrum.start(_rig.drum, 5, [&"lunge"] as Array[StringName])
+		_take({&"long_range": level} if level > 0 else {})
+		_hero.teleport(START)
+		await physics_frames(2)
+		var lane := Tuning.f(&"module/lunge/lane", 0.0) * Tuning.f(ShooterEffects.REACH_KEY, 1.0)
+		check(lane > before, "control: level %d lengthens" % level)
+		before = lane
+		check(_rig.drum.fire(), "control: F")
+		await physics_frames(1)
+		check_near(_strip_length(), lane, "level %d: the mark as long as the flight" % level, 0.05)
+		var safe := 0
+		while _hero.health.invulnerable and safe < Engine.physics_ticks_per_second:
+			safe += 1
+			await physics_frames(1)
+		check_near(_hero.global_position.distance_to(START), lane, "level %d: he lands %.2f m off" % [level, lane], 0.1)
+		var sec := lane / Tuning.f(&"module/lunge/speed", 1.0)
+		check_near(float(safe) / Engine.physics_ticks_per_second, sec, "level %d: untouchable the %.2f s he flies" % [level, sec], 0.04)
+	return true
+
+
+## The length of «Стриж»'s last mark on the floor (the one before it may still fade); -1 none.
+func _strip_length() -> float:
+	var node := _rig.effects.get_node_or_null(AIM_SHAPE.MARKS_NAME) as AIM_SHAPE
+	var length := -1.0
+	for mark in node.marks():
+		if mark.get("kind", &"") == AIM_SHAPE.STRIP:
+			length = mark["length"]
+	return length
+
+
+## Rules §8яъ: a pit and a wall past the landing of a flight without the card, short of the one with it.
+func test_a_longer_flight_stops_at_a_wall_and_at_a_pit() -> bool:
+	var edge := START.x + 10.8
+	_stage([], [Rect2(edge, -2.0, 3.0, 4.0)] as Array[Rect2])
+	_take({&"long_range": 3})
+	await physics_frames(3)
+	await _fly()
+	var at := _hero.global_position
+	check(at.x > START.x + 9.3 and at.x < edge, "short of the pit, past the old 9 m: x %.2f" % at.x)
+	check(absf(at.y) < 0.1, "he stands on the floor")
+	LoopDrum.start(_rig.drum, 5, [&"lunge"] as Array[StringName])
+	_hero.teleport(START)
+	_hero.set_aim_override(Vector3.FORWARD)
+	await physics_frames(2)
+	await _fly()
+	check(absf(_hero.global_position.z - WALL_Z) < 1.0 and _hero.global_position.z > WALL_Z, "the wall 12 m off: he stops at it, z %.2f" % _hero.global_position.z)
 	return true
 
 

@@ -73,15 +73,29 @@ func test_two_shares_add_up() -> bool:
 	return true
 
 
-## An overclock carries «Стриж» farther, «Дальнобой» not; nothing moves how far «Разрядник»'s current goes from the hero.
-func test_what_no_card_lengthens() -> bool:
+## «Стриж»'s flight grows as any chamber's metres, by the card and an overclock together, under the same cap.
+func test_the_flight_grows_as_the_other_metres() -> bool:
+	const SOURCE := &"test_shot_size"
 	_rig = Rig.new(self, &"lunge", [])
 	await physics_frames(2)
 	Upgrades.apply({&"long_range": 3})
 	var lane := LEVELS.default_of(&"module/lunge/lane")
-	check_near(_cast(&"lunge", &"module/lunge/lane"), lane, "his flight as long as ever")
+	var far := LEVELS.sizes().far - 1.0
+	check_near(_cast(&"lunge", &"module/lunge/lane"), lane * (1.0 + far), "«Дальнобой» alone")
 	_hold(&"lunge", 1, &"lunge_bleed", 1, true)
-	check_near(_cast(&"lunge", &"module/lunge/lane"), lane * Tuning.f(&"overclock/area", 1.0), "overclocked: longer by that alone")
+	var hot := Tuning.f(&"overclock/area", 1.0) - 1.0
+	check_near(_cast(&"lunge", &"module/lunge/lane"), lane * (1.0 + far + hot), "overclocked: the two add up")
+	Tuning.add_modifier(SOURCE, &"module/reach_scale", Tuning.Op.ADD, 1.0)
+	check_near(_cast(&"lunge", &"module/lunge/lane"), lane * (1.0 + LEVELS.tuned(&"module/size_most")), "more yet: the cap")
+	Tuning.remove_modifiers(SOURCE)
+	return true
+
+
+## Nothing moves how far «Разрядник»'s current goes from the hero.
+func test_what_no_card_lengthens() -> bool:
+	_rig = Rig.new(self, &"chain", [])
+	await physics_frames(2)
+	Upgrades.apply({&"long_range": 3})
 	_hold(&"chain", 1, &"chain_more", 1, true)
 	check_near(_cast(&"chain", &"module/chain/limit"), LEVELS.default_of(&"module/chain/limit"), "the current's limit stands")
 	return true

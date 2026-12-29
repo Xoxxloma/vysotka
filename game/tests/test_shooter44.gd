@@ -176,7 +176,7 @@ func test_long_range_lengthens_the_modules() -> bool:
 	check_near(_grown(&"chain", &"module/chain/jump_range"), 1.15, "the chain's jump too")
 	check_near(_grown(&"chain", &"module/chain/limit"), 1.0, "§8яяг.21 not how far from him its current goes")
 	check_near(_grown(&"lunge", &"module/lunge/width"), 1.15, "«Стриж»'s lane as wide")
-	check_near(_grown(&"lunge", &"module/lunge/lane"), 1.0, "§8яяг.21 his flight as long as ever: he lands where he aimed")
+	check_near(_grown(&"lunge", &"module/lunge/lane"), 1.15, "§8яяг.21 and his flight as long")
 	check_near(_grown(&"stun", &"module/stun/cone_deg"), 1.0, "no angle")
 	return true
 

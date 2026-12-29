@@ -19,11 +19,9 @@ const TIER_SERIES_HP := &"tier_series_hp"
 ## The health of a boss in a room of its tier that is no level's boss (§8ях.2, the chief): no tier scales it, it grows
 ## as the level's boss does (§8яю.2; a level's own boss - BossDef.hp_key).
 const BOSS_HP := &"boss_hp"
-## A module's metres - a reach, a range, a radius, a width (no angle): «Дальнобой» and an overclock lengthen it
+## A module's metres - a reach, a range, a radius, a width, the hero's own flight (no angle): «Дальнобой» and an overclock lengthen it
 ## (drum/shot_size.gd).
 const REACH := &"reach"
-## The metres the hero himself flies by a module: an overclock lengthens them, «Дальнобой» not - he lands where he aimed.
-const FLIGHT := &"flight"
 ## Seconds of the hero's attack: the attack's speed shortens them, all by the same share (AttackSpeed).
 const ATTACK_SPEED := &"attack_speed"
 ## A card's level grows it (upgrade/power at 1.5): ADD the number × power; COUNT the same, rounded; WHOLE the same,
@@ -38,7 +36,7 @@ const CARD_RANGE := &"card_range"
 
 ## Every trait above but NONE, once.
 const ALL: Array[StringName] = [
-	TIER_HP, TIER_SERIES_HP, TIER_DAMAGE, BOSS_HP, REACH, FLIGHT, ATTACK_SPEED, CARD_ADD, CARD_COUNT, CARD_WHOLE, CARD_UP,
+	TIER_HP, TIER_SERIES_HP, TIER_DAMAGE, BOSS_HP, REACH, ATTACK_SPEED, CARD_ADD, CARD_COUNT, CARD_WHOLE, CARD_UP,
 	CARD_DOWN, CARD_RANGE,
 ]
 ## The names of an owner's knob tables (an heir keeps its own under a name its base has not got: GDScript lets no
