@@ -40,8 +40,10 @@ var _five_year_left: float = 0.0
 var _slams_healed: float = 0.0
 ## «Чапаев»: instance id of an enemy in flight -> the ids it has knocked down.
 var _flights: Dictionary[int, Dictionary] = {}
-## «Чапаев»: the ids it hurts no more in this deed of the hero's.
+## «Чапаев»: the ids it has hurt in this deed of the hero's.
 var _hurt: Dictionary[int, bool] = {}
+## «Чапаев»: the id of one that flies of its blow -> the id of the one the hero sent that began it: never hurt by it back.
+var _sent: Dictionary[int, int] = {}
 ## The room's enemies, kept for the tick's reads (§11.2).
 var _enemies: GroupList
 
@@ -102,6 +104,7 @@ func _knock_down(flyer: Enemy) -> void:
 	var reach := maxf(tuned(&"aug/chapaev/reach"), 0.0)
 	var struck: Dictionary = _flights.get_or_add(flyer.get_instance_id(), {})
 	var direction := flyer.knockback_velocity().normalized()
+	var sender: int = _sent.get(flyer.get_instance_id(), flyer.get_instance_id())
 	for node in _enemies.nodes():
 		var other := node as Enemy
 		if other == null or other == flyer or struck.has(other.get_instance_id()) or other.health == null or other.health.is_dead():
@@ -111,9 +114,9 @@ func _knock_down(flyer: Enemy) -> void:
 			continue
 		struck[other.get_instance_id()] = true
 		if other.knockback_velocity().length() < tuned(&"aug/chapaev/min_speed"):
-			_hurt[flyer.get_instance_id()] = true  # This one flies of its blow: it does not hurt it back.
+			_sent[other.get_instance_id()] = sender
 		var hit := PlayerDamage.hit(tuned(&"aug/chapaev/damage"), HitInfo.KIND_THROW, _player, direction, tuned(&"aug/chapaev/push"), CHAPAEV)
-		if _hurt.has(other.get_instance_id()):
+		if _hurt.has(other.get_instance_id()) or other.get_instance_id() == sender:
 			other.apply_knockback(direction * hit.knockback, _player, hit.kind)
 		else:
 			if other.hurtbox.take_hit(hit):
@@ -168,6 +171,7 @@ static func slam_kill(hit: HitInfo, hero: Hero) -> bool:
 ## A deed of the hero's begins: «Пятилетка»'s seconds and «Чапаев»'s blows anew.
 func _new_deed() -> void:
 	_hurt.clear()
+	_sent.clear()
 	_five_year_left = maxf(tuned(&"aug/five_year/most"), 0.0)
 
 

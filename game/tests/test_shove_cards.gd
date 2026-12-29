@@ -172,6 +172,23 @@ func test_chapaev_hurts_each_once_a_deed() -> bool:
 	return true
 
 
+## Two sent side by side, the first past a brute, which no blow of the card sends flying: the brute spares it none of the
+## second's.
+func test_chapaev_a_brute_by_the_way_spares_no_one() -> bool:
+	_stage({ShoveCards.CHAPAEV: 1})
+	var brute := _enemy(Vector3(3.0, 0.0, -1.6), BRUTE_SCENE)
+	var first := _enemy(Vector3(3.0, 0.0, 0.0))
+	var second := _enemy(Vector3(3.0, 0.0, 1.2))
+	await physics_frames(2)
+	for enemy: Enemy in [first, second]:
+		_push(enemy, Vector3.RIGHT)
+	await physics_frames(30)
+	check_near(_knock(brute), 40.0, "the brute", 0.5)
+	check_near(_knock(first), 40.0, "the one by the brute", 0.5)
+	check_near(_knock(second), 40.0, "the other", 0.5)
+	return true
+
+
 ## The next deed of his strikes them again.
 func test_chapaev_strikes_anew_with_the_next_deed() -> bool:
 	var crowd := await _crowd(1, true)
