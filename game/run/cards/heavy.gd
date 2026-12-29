@@ -58,10 +58,10 @@ const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/torsion_stunned": 1.0 + 0.5 / 1.5,
 	&"upgrade/torsion_stunned_l2": 1.0 + 0.75 / 1.5,
 	&"upgrade/torsion_stunned_l3": 1.0 + 1.0 / 1.5,
-	## «Молот»: the share of the strike's own damage the ring takes (40 / 45 / 50 %) ...
-	&"upgrade/hammer": 0.4 / 1.5,
-	&"upgrade/hammer_l2": 0.45 / 1.5,
-	&"upgrade/hammer_l3": 0.5 / 1.5,
+	## «Молот»: the share of the strike's own damage the ring takes (60 / 70 / 80 %) ...
+	&"upgrade/hammer": 0.6 / 1.5,
+	&"upgrade/hammer_l2": 0.7 / 1.5,
+	&"upgrade/hammer_l3": 0.8 / 1.5,
 	## ... and its radius round the hero, m: 4 / 4 / 4.5.
 	&"upgrade/hammer_radius": 4.0,
 	&"upgrade/hammer_radius_l3": 4.5,

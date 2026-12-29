@@ -12,7 +12,7 @@ const ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"m
 ## The catalog's lines: [at power 1.5 (the game), at power 1].
 const LINES: Dictionary[StringName, Array] = {
 	&"torsion": ["Сильный удар копит урон, пока им не бьют: за 4 с — до +60%. По оглушённому — ×1,5.", "Сильный удар копит урон, пока им не бьют: за 4 с — до +40%. По оглушённому — ×1,33."],
-	&"hammer": ["Сильный удар задевает и всех в 4 м вокруг: 40% урона, без отброса.", "Сильный удар задевает и всех в 4 м вокруг: 27% урона, без отброса."],
+	&"hammer": ["Сильный удар задевает и всех в 4 м вокруг: 60% урона, без отброса.", "Сильный удар задевает и всех в 4 м вокруг: 40% урона, без отброса."],
 	&"payback": ["После удара по герою 4 следующих взмаха кулаком — урон +100%.", "После удара по герою 4 следующих взмаха кулаком — урон +67%."],
 	&"tumbler": ["Герой простоял 0,5 с: его не сдвинуть, входящий урон −20%, враги в 3 м замедлены на 30%.", "Герой простоял 0,5 с: его не сдвинуть, входящий урон −13%, враги в 3 м замедлены на 20%."],
 	&"heavy_hand": ["Третий удар серии бьёт вдвое и отбрасывает, как сильный удар: 17 м/с.", "Третий удар серии бьёт вдвое и отбрасывает, как сильный удар: 17 м/с."],
@@ -126,13 +126,13 @@ func test_hammer_strikes_the_ring_round_him() -> bool:
 	return true
 
 
-## Rules §8яс.11: 40 / 45 / 50 % of the blow within 4 / 4 / 4.5 m (to a body's edge).
+## Rules §8яс.11: 60 / 70 / 80 % of the blow within 4 / 4 / 4.5 m (to a body's edge).
 func test_hammer_s_ring_by_its_levels() -> bool:
 	_begin()
 	Tuning.add_modifier(SOURCE, PlayerDamage.KNOCKBACK_KEY, Tuning.Op.SET, 0.0)
 	var blow := Strike.TUNING[&"strike/solo_damage"]
 	for level: int in [1, 2, 3]:
-		var share: float = [0.4, 0.45, 0.5][level - 1]
+		var share: float = [0.6, 0.7, 0.8][level - 1]
 		Upgrades.apply({&"hammer": level})
 		var in_ring := _enemy(Vector3(0.0, 0.0, 3.8))
 		var edge := _enemy(Vector3(4.75, 0.0, 0.0))
