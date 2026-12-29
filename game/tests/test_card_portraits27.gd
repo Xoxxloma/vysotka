@@ -50,8 +50,8 @@ func test_every_card_has_a_scene_to_render() -> bool:
 
 
 ## Every card but the core's has its concept: not over CONCEPT_HEIGHT, its edges
-## clear (the plate's rim shows round it - the elite's red), its middle solid; the
-## phantom's in the glitch's violet (the creep's concept, psychosis's copy).
+## clear (the plate's rim shows round it - the elite's red), its middle solid; no
+## violet in the phantom's (art bible §2: psychosis is the white static).
 func test_every_met_card_has_its_concept() -> bool:
 	for role in Archive.CARDS:
 		var path := EnemyPortraits.CONCEPTS % role
@@ -69,19 +69,21 @@ func test_every_met_card_has_its_concept() -> bool:
 		check(image.get_pixel(0, h / 2).a < 0.05 and image.get_pixel(w / 2, 0).a < 0.05, "%s: its edges clear" % role)
 		check(image.get_pixel(w / 2, h / 2).a > 0.99, "%s: its middle solid" % role)
 		if role == &"phantom":
-			var mean := _mean(image)
-			check(mean.b > mean.r and mean.r > mean.g, "the phantom's in violet: %s" % mean)
+			check(_violet(image) < 0.01, "no violet in the phantom's: %.3f of it" % _violet(image))
 	return true
 
 
-func _mean(image: Image) -> Color:
-	var sum := Color(0.0, 0.0, 0.0, 0.0)
+## The share of `image` seen as violet: a clear colour between the blue and the red (a red line's soft edge has a few).
+func _violet(image: Image) -> float:
 	var count := 0
-	for y in range(0, image.get_height(), 8):
-		for x in range(0, image.get_width(), 8):
-			sum += image.get_pixel(x, y)
-			count += 1
-	return sum / float(count)
+	var all := 0
+	for y in range(0, image.get_height(), 4):
+		for x in range(0, image.get_width(), 4):
+			var pixel := image.get_pixel(x, y)
+			all += 1
+			if pixel.a > 0.5 and pixel.v > 0.15 and pixel.s > 0.35 and pixel.h > 0.7 and pixel.h < 0.92:
+				count += 1
+	return float(count) / float(all)
 
 
 func test_the_card_tab_shows_a_picture_a_silhouette_when_unmet() -> bool:

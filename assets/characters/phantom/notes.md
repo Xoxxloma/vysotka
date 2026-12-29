@@ -41,4 +41,16 @@ Style: dark graphic noir game art. Cold near-monochrome grey-blue palette, heavy
   - `$P tools/models/phantom_bands.py assets/characters/phantom/fixed_v2.glb game/art/characters/phantom/fixed.glb 1500 --head=1.25`
   - `$P tools/models/phantom_bands.py game/art/characters/shooter/fixed.glb game/art/characters/phantom_shooter/fixed.glb 2600 --head=1.1`
 - В `.import` обеих моделей `meshes/force_disable_compression=true`: без него ось полосы портится.
-- Карточка фантома в картотеке — старая картинка (концепт крипа); новая ждёт отдельного «да».
+- Карточка фантома в картотеке — `card_drawn.png`, рисунок по кадру игровой модели (задание 131, вариант Д); в игру её кладёт `tools/art/enemy_cards.py`.
+
+## 29 декабря 2026: карточка картотеки (задание 131)
+
+- Кадры с игровой модели и концепт автор не взял, выбрал вариант Д: рисунок по кадру модели в стиле соседних карточек.
+- `card_drawn_1.png`: image-to-image, nano-banana-pro, 3:4, задача 01a2c1ba-3be9-752f-a8a5-b5d979f0894b, 9 кредитов (623 -> 614). Образцы: `card_shot.png` (кадр модели: поза и тело), `creep_blades/concept.png` и `jumper/concept_b_1.png` (только рисовка).
+- `card_drawn.png` — она же с правкой руками, без генерации: сросшиеся пальцы разделены линиями, на каждой руке большой и четыре; сиреневый оттенок помех в стыках убран. Её берёт `tools/art/enemy_cards.py`.
+
+Запрос:
+
+Redraw the figure of the first image as a hand-drawn game card in the drawing style of the second and third images: black ink lines, hard black shadows, plain dark background with the figure's shadow on the floor. The second and third images are only the drawing style: take none of their bodies, clothes, weapons, straps, machines or faces.
+Keep the figure of the first image exactly: the same pose, standing still and looking at the viewer, head tilted to the side, long arms hanging down, the same camera angle, the same size and place in the frame, the same thin long proportions. The body is bare, faceted, cold grey, without any clothes and without any weapon. The whole head is black-and-white television static, no face, no mouth, no hair, only two glowing red eyes in it. The same black-and-white static fills the joints where the limbs and the waist are cut: at the elbows, the forearms, the waist, the knees and the shins. Each hand has five fingers: a thumb and four long fingers.
+Style: dark graphic noir game art. Cold near-monochrome grey palette, heavy black shadows. Red is used only as a signal color for the eyes and the outline. Thin glowing red rim light outlining the character silhouette. Ink outlines. No purple, no teal, no text, no logos.
