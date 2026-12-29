@@ -60,6 +60,10 @@ const CAME_NEAR := 0.6
 const MARK_GAP := 0.2
 ## The hook bit and pulls: its cable taut and reeled in (SfxPlayer; the shot's own - its ModuleDb row's `sound`).
 const PULL_SOUND := &"harpoon_pull"
+## The cable pulling once more (F again): the same, a little higher.
+const TUG_SOUND := &"harpoon_tug"
+## The one it brings down before the hero; the hero into the one he was drawn to.
+const SLAM_SOUND := &"kinetic_wave"
 
 
 ## What F may pull once more: one of each shot still open, the player's own and a repeat's («Дублёр») side by side.
@@ -214,6 +218,7 @@ class Cable:
 	var look: HARPOON_LOOK
 	## Its pull's sound (the first cable of a press; the others quiet).
 	var loud := true
+	var sound := PULL_SOUND
 	var _pulling := false
 	## The hero flies along the cable to the one it holds.
 	var _drawing := false
@@ -298,7 +303,7 @@ class Cable:
 		_pulling = true
 		_left = metres / _speed() + PULL_SLACK
 		if loud or _drawing:
-			Events.sfx.emit(PULL_SOUND, Vector3.INF)
+			Events.sfx.emit(sound, Vector3.INF)
 		return true
 
 	## The one aimed at stands behind others: its body goes through theirs till it is let go.
@@ -338,6 +343,9 @@ class Cable:
 ## The second pull of one hooked (Second): no bite, no splash, no stun; what it strikes for is its passive's.
 class Tug:
 	extends Cable
+
+	func _init() -> void:
+		sound = TUG_SOUND
 
 	func begin() -> void:
 		look = HARPOON_LOOK.fire(shot.hero, enemy.global_position, shot.stage)
@@ -399,6 +407,7 @@ class Pull:
 
 	## The hero and the one no pull moves are together: he slams into it.
 	func _met() -> void:
+		Events.sfx.emit(SLAM_SOUND, Vector3.INF)
 		_struck(enemy, Tuning.f(&"module/harpoon/slam", TUNING[&"module/harpoon/slam"]), 0.0)
 		if _alive():
 			shot.say(MET, Shot.flat(enemy.global_position), enemy)
@@ -416,6 +425,7 @@ class Pull:
 
 	## Those round `at` but the hooked ones thrown off it, a ring on the floor as wide as it reaches.
 	func _splash(at: Vector3) -> void:
+		Events.sfx.emit(SLAM_SOUND, Vector3.INF)
 		shot.traces.ring(at, splash_radius, ChamberFx.FLASH_WHITE, Shot.TRACES.TRACE_SEC, 0.2)
 		for other in shot.targets():
 			if other == enemy or hooked.has(other):

@@ -46,7 +46,7 @@ func _on_strike(enemy: Actor, _hit: HitInfo) -> void:
 	ahead = ahead.normalized() if ahead.length() > Shot.POINT_BLANK else _shot.aim()
 	var reach := _shot.lengthened(tune(&"arson_poke/reach"))
 	BLAST_LOOK.blast(port.room(), at + ahead * reach * 0.5, reach * 0.5)
-	Events.sfx.emit(ModuleDb.get_def(chamber).sound, enemy.global_position)
+	Events.sfx.emit(ARSON.BURST_SOUND, enemy.global_position)
 	for near in port.targets():
 		var to := Shot.flat(near.global_position) - at
 		if near != enemy and (to.length() > reach or rad_to_deg(to.angle_to(ahead)) > HALF_DEG):

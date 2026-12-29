@@ -35,6 +35,8 @@ const SIDE_BLOW := &"side_blow"
 const PUSH := &"push"
 const BURN := &"burn"
 const BACK := &"back"
+## The beam that stands, humming as long as it does.
+const HUM_SOUND := &"rail_hum_loop"
 ## Its word for them (Shot.say): a beam of the shot has dealt its last blow, `at` its far end.
 const SPENT := &"spent"
 
@@ -180,6 +182,7 @@ class Standing:
 		_look = HOLD_LOOK.new()
 		add_child(_look)
 		_look.begin(shot.hero)
+		Events.sfx_loop.emit(HUM_SOUND, _look, true)  # Gone with it.
 		_step(0.0)
 
 	func _physics_process(delta: float) -> void:

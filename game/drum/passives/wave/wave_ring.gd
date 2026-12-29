@@ -12,6 +12,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"wave_ring/share_l2": 0.7,
 	&"wave_ring/share_l3": 0.85,
 }
+const SOUND := WAVE.SECOND_SOUND
 
 ## The shots whose echo is due -> the seconds left to it.
 var _due: Dictionary[Shot, float] = {}
@@ -50,3 +51,4 @@ func _echo(shot: Shot) -> void:
 	for enemy in WAVE.reached(shot, shot.origin, radius):
 		strike(enemy, damage * (1.0 + WAVE.firm_more(enemy)), Vector3.ZERO, 0.0, shot)
 	DUST.echo(shot.stage, shot.origin, radius)
+	Events.sfx.emit(SOUND, Vector3.INF)

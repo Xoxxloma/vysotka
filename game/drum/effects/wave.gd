@@ -19,6 +19,8 @@ const PULL_SEC := &"pull_sec"
 ## Its word for them (Shot.say): `enemy` took the blow of the CORE.
 const CORED := &"cored"
 const HALF_WAY := 0.5
+## The sound of its smaller waves - an echo's, its passives', the blow of one drawn in: the shot's, lower and duller.
+const SECOND_SOUND := &"wave_echo"
 
 
 ## A wave drawing in: whom it took (instance ids: one may fall on its way), each with the speed it comes at (m/s, flat).
@@ -112,6 +114,7 @@ func _come_in(draw: Draw) -> void:
 	for enemy in _drawn(draw):
 		_strike(draw.shot, draw.centre, enemy, 0.0)
 	ChamberFx.impulse(draw.shot.stage, draw.centre, draw.shot.shaped(PULL))
+	Events.sfx.emit(SECOND_SOUND, Vector3.INF)
 	draw.shot.finish(draw.centre)
 
 

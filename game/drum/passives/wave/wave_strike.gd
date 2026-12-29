@@ -2,6 +2,7 @@
 ## damage within `wave_strike/radius` m, thrown at `wave_strike/push` m/s.
 extends "res://drum/passives/strike_charge.gd"
 
+const WAVE := preload("res://drum/effects/wave.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"wave_strike/share": 0.55,
 	&"wave_strike/share_l2": 0.7,
@@ -9,7 +10,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"wave_strike/radius": 3.0,
 	&"wave_strike/push": 8.0,
 }
-const SOUND := &"kinetic_wave"
+const SOUND := WAVE.SECOND_SOUND
 
 
 func _init() -> void:

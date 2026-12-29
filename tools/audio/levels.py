@@ -30,7 +30,8 @@ from scipy.signal import lfilter, resample_poly, stft
 # The lead's targets, LUFS-like (momentary max).
 TARGETS = {
     "big": -16.0,      # blasts, the bosses' blows and voices, a blow on the hero
-    "blows": -19.0,    # the hero's and the enemies' blows, deaths, the drum's shots
+    "shots": -15.0,    # the drum's shots (SfxPlayer.SHOTS): the loudest thing the hero does, as heard no louder than a warning
+    "blows": -19.0,    # the hero's and the enemies' blows, deaths
     "windups": -25.0,  # the common windups, throws, whooshes
     "warnings": -19.0, # a dangerous blow's windup, a falling thing's warning
     "things": -23.0,   # what breaks and what hurts in the room
@@ -44,8 +45,10 @@ TARGETS = {
 OWN = {
     # The drum's stages against each other: «Синтез»'s throw, pull and blast (each over the last), «Керогаз»'s pool,
     # what tells that a module's time is out.
-    "synth_throw": -16.0, "synth_shot": -13.5, "synth_blast": -11.5, "arson_fire": -22.0, "decoy_end": -21.0,
-    "slowtime_end": -21.0,
+    "synth_throw": -16.0, "synth_shot": -13.5, "synth_blast": -11.5, "arson_fire": -20.0, "decoy_end": -20.0,
+    "slowtime_end": -20.0,
+    # The chambers past their shots: over a fist, under a shot; the beam that stands is the shot itself, held.
+    "wave_echo": -17.0, "kinetic_wave": -17.0, "lunge_lane": -18.0, "rail_hum_loop": -18.0,
     # Tier 4's long brass and bell: as loud as the others by the whole of the sound.
     "trumpet_windup": -20.0, "trumpet_blast": -21.0, "trumpet_death": -21.0, "bell_forte": -21.0,
     # Small moments of the fight that are no blow; the Conductor's: his tap, his hop, what is under his blows.
@@ -72,7 +75,7 @@ WARNING_ENDS = ("_windup", "_aim", "_warn")
 # these classes (blows, deaths, the drum, windups, telegraphs, steps, the fight's
 # loops), not the interface's (its folder) nor the freight lift going by (the
 # place's); SfxPlayer plays them `audio/fight_db` under their level (FIGHT).
-FIGHT_CLASSES = {"big", "blows", "windups", "things", "steps", "loops", "clicks"}
+FIGHT_CLASSES = {"big", "shots", "blows", "windups", "things", "steps", "loops", "clicks"}
 NOT_FIGHT = {"lift_hum", "lift_pass", "lift_thud", "door_locked"}
 # Task 49.P1: the cues the music dips under (MusicDirector, music/hurt_duck_db) - their
 # loudest 100 ms (CUE_PEAK) against each track's loud tenth (MUSIC_LOUD).
@@ -240,6 +243,8 @@ def classify(sound: str, row_group: str, groups: dict[str, set[str]]) -> tuple[s
         return "clicks", sound not in groups["enemy_marks"] and sound != "spawn_mark"
     if row_group == "loops":
         return "loops", True
+    if sound in groups["shots"]:
+        return "shots", False
     # A dangerous windup warns, a boss's too (EnemySfx.is_warning): as loud as a blow, not under the fight's shift.
     if sound in groups["warnings"]:
         return "warnings", False
@@ -299,8 +304,8 @@ def main() -> int:
                                                             "psy_threshold", "neverov_armed", "plan_full"},
         "ui_disputed": {"room_clear", "wave_start", "decree_on", "hero_heal", "rest_sigh", "psy_threshold",
                         "door_wood", "door_stairs", "vent_grate", "screen_block", "neverov_armed", "plan_full"},
-        # harpoon_pull (task 50): the second part of «Гарпун»'s shot - a shot's class.
-        "blows": {"fist_hit", "finisher_hit", "strike_uncharged", "hero_stun", "counter_stun", "harpoon_pull"} | set(names(player, "SHOTS")),
+        "blows": {"fist_hit", "finisher_hit", "strike_uncharged", "hero_stun", "counter_stun"},
+        "shots": set(names(player, "SHOTS")),
         "blows_disputed": {"hero_stun", "counter_stun"},
     }
     out = []

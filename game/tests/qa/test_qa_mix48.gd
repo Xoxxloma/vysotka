@@ -13,6 +13,7 @@ const STEP := 1.0 / 60.0
 ## §13.4's targets, dB (LUFS-like).
 const BIG := -16.0
 const BLOWS := -19.0
+const SHOTS := -15.0
 ## A dangerous blow's windup, an aim, a falling thing's warning.
 const WARNINGS := -19.0
 const THINGS := -23.0
@@ -217,7 +218,10 @@ static func _rule_target(id: StringName) -> float:
 		return BLOWS
 	if name.ends_with("_death") and ENEMY.SOUNDS.has(id) and String(ENEMY.SOUNDS[id][3]) != "bosses":
 		return BLOWS
-	if id in [&"fist_hit", &"finisher_hit"] or SfxPlayer.SHOTS.has(id):
+	# «выстрелы барабана и броски модулей» -15.
+	if SfxPlayer.SHOTS.has(id):
+		return SHOTS
+	if id in [&"fist_hit", &"finisher_hit"]:
 		return BLOWS
 	return NAN
 

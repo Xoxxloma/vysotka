@@ -3,6 +3,7 @@
 ## is itself weaker by `wave_hurt/less`, his armour spared as his health; the others land whole.
 extends PassiveEffect
 
+const WAVE := preload("res://drum/effects/wave.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"wave_hurt/less": 0.2,
 	&"wave_hurt/less_l2": 0.3,
@@ -14,7 +15,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"wave_hurt/every_l2": 7.0,
 	&"wave_hurt/every_l3": 6.0,
 }
-const SOUND := &"kinetic_wave"
+const SOUND := WAVE.SECOND_SOUND
 
 ## Struck: the wave goes a step later, the striker's blow over.
 var _due: bool = false

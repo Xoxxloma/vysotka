@@ -11,6 +11,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"lunge_after/share_l2": 0.65,
 	&"lunge_after/share_l3": 0.8,
 }
+const SOUND := &"lunge_lane"
 
 ## The flight that left the charge: the lane is cut with its scales.
 var _shot: Shot
@@ -57,6 +58,7 @@ func _on_dash(flight: bool) -> void:
 		return
 	_look.charged(false)
 	_lane = LANE.new(_shot, _shot.from(), _shot.aim(), LUNGE.width(_shot))
+	Events.sfx.emit(SOUND, Vector3.INF)
 
 
 func _on_dash_over(_flight: bool) -> void:

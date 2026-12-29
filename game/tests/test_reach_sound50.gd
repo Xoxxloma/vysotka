@@ -1,5 +1,5 @@
 ## §8яу.32, §13.3-5: the long-range chambers' own sounds - `rail_shot`, `harpoon_shot`, and `harpoon_pull` once a
-## pull, never with nobody pulled. All three are drum shots: the shots' class (-19), the others dip under them,
+## pull, never with nobody pulled. All three are drum shots: the shots' class, the others dip under them,
 ## the pull not under its own shot.
 extends TestCase
 

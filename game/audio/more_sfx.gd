@@ -37,6 +37,12 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	&"slowtime_cast": ["drum", H, false, 0.9, &""],
 	&"slowtime_end": ["drum", H, false, 0.6, &""],
 	&"kinetic_wave": ["drum", H, false, 0.7, &""],
+	# The chambers past their shots: a second, smaller wave; the beam that stands; the canister down; the cable once more; a dash's lane.
+	&"wave_echo": ["drum", H, false, 0.9, &""],
+	&"rail_hum_loop": ["drum", H, true, 0.6, &"blows"],
+	&"canister_burst": ["drum", H, false, 0.9, &""],
+	&"harpoon_tug": ["drum", H, false, 0.9, &""],
+	&"lunge_lane": ["drum", H, false, 0.7, &""],
 	&"nozzle_boost": ["drum", H, false, 0.5, &""],
 	&"neverov_armed": ["drum", H, false, 0.7, &""],
 	&"counter_stun": ["drum", H, false, 0.7, &""],

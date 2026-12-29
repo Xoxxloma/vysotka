@@ -28,6 +28,8 @@ const KNOB_TRAITS: Dictionary[StringName, StringName] = {&"mod/canister_radius":
 const THROW_KIND := &"canister"
 ## Its pool burning (SfxPlayer).
 const BURN_SOUND := &"arson_fire"
+## A canister down: glass and tin, the kerosene catching.
+const BURST_SOUND := &"canister_burst"
 ## The pool fades out over its last this many seconds.
 const FADE_SEC := 0.3
 const LAID := &"laid"
@@ -191,6 +193,7 @@ func _land(thrown: THROWS.Thrown) -> void:
 		thrown.node.queue_free()
 	# §8яд.5в: the canister bursts - its shards, a gulp of heat, sparks.
 	ChamberFx.canister_burst(thrown.shot.stage, thrown.to)
+	Events.sfx.emit(BURST_SOUND, thrown.to)
 	_pool(thrown.shot, thrown.to)
 
 

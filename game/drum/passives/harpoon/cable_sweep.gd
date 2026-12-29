@@ -7,6 +7,8 @@ const HOOK_LOOK := preload("res://drum/harpoon_look.gd")
 const SWEEP := preload("res://drum/sweep.gd")
 ## One that never ends (a body stuck on its way) is dropped after this, s.
 const LONGEST := 2.5
+## One knocked aside: a body against a body.
+const KNOCK_SOUND := &"bodies_collide"
 
 
 ## What comes along one cable.
@@ -84,4 +86,9 @@ func advance(delta: float, reach: float) -> void:
 func _come(cargo: Load, to: Vector3, reach: float) -> void:
 	var from := cargo.at
 	cargo.at = to
-	cargo.sweep.pass_by(_port.targets(), from, to, cargo.shot.lengthened(reach), _port.room(), _knock.bind(cargo.shot))
+	cargo.sweep.pass_by(_port.targets(), from, to, cargo.shot.lengthened(reach), _port.room(), _aside.bind(cargo.shot))
+
+
+func _aside(enemy: Actor, aside: Vector3, shot: Shot) -> void:
+	Events.sfx.emit(KNOCK_SOUND, enemy.global_position)
+	_knock.call(enemy, aside, shot)
