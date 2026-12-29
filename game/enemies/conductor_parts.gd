@@ -37,8 +37,8 @@ class Voice:
 		next = p_next
 
 
-## The attack the house remembered (rules §8ц.2): the first turn that has it goes first, his own - the first step of his
-## phrase; told as it begins, once. &"" none.
+## The attack the house remembered (rules §8ц.2): past the opening the first turn that has it goes first, his own - the
+## first step of his phrase; told as it begins, once. &"" none.
 var remembered: StringName = &""
 
 ## The stage on, from 1: it begins no cooler than it is late.
@@ -124,7 +124,7 @@ func _play(voice: Voice) -> void:
 	var beats := _attacks.begin(attack, how)
 	if beats == 0:
 		return
-	if attack == remembered:
+	if attack == remembered and not is_opening():
 		remembered = &""
 		recalled.emit()
 	voice.steps.remove_at(0)
@@ -173,6 +173,9 @@ func _comes_in(live: Array[StringName]) -> bool:
 		_groups_play = group != &""
 		var phrase: StringName = part[PHRASES.Voice.PHRASE]
 		var voice := Voice.new(group, phrase, _clock.count)
+		if group == &"":
+			# His sweep back is the opening's too: the first turn waits for its blow.
+			voice.every = PHRASES.WARN[PHRASES.SWEEP] * 2
 		_voices.append(voice)
 		_attacks.looks_to = Vector3.BACK
 		_attacks.rule(voice.steps.map(func(step: Array) -> StringName: return step[PHRASES.Step.ATTACK]))

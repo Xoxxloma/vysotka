@@ -296,7 +296,8 @@ func test_with_nothing_remembered_the_waves_are_the_seed_s() -> bool:
 
 # --- the Conductor: the phrase that has the remembered attack ----------------------------------
 
-## An attack of the orchestra's: the first turn is the one that has it; one of his own - it begins his phrase.
+## The parts come in as ever, nothing of it told. Then an attack of the orchestra's: the first turn is the one that has it;
+## one of his own: it begins his phrase.
 func test_the_conductor_begins_with_the_remembered_attack() -> bool:
 	for attack: StringName in PHRASES.GROUP_OF.keys() + [PHRASES.THREE, PHRASES.SWEEP]:
 		_knob(&"conductor/intro_sec", 0.1)
@@ -309,10 +310,13 @@ func test_the_conductor_begins_with_the_remembered_attack() -> bool:
 		stage.him.parts.recalled.connect(func() -> void: told.append(stage.him.blows.shown()))
 		var before: Array[StringName] = []
 		check(await _until(func() -> bool:
+			if stage.him.parts.is_opening():
+				return not told.is_empty()
 			for shown in stage.him.blows.shown():
 				if told.is_empty() and not before.has(shown):
 					before.append(shown)
 			return not told.is_empty(), 30.0), "§8ц.2 %s is told" % attack)
+		check(not stage.him.parts.is_opening(), "%s: not while the parts come in" % attack)
 		check(not told.is_empty() and told[0].has(attack), "as it begins: %s" % [told])
 		if PHRASES.GROUP_OF.has(attack):
 			var phrase: Array = PHRASES.PHRASES[PHRASES.turns(1)[PHRASES.turn_with(1, attack, PHRASES.GROUPS)][0][PHRASES.Voice.PHRASE]]

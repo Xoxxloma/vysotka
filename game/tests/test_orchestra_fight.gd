@@ -245,21 +245,24 @@ func test_the_piano_begins_and_he_answers_each_group() -> bool:
 
 # --- one health ------------------------------------------------------------------------------
 
-## Till the parts have come in, he among them, one attack at a time is on the floor, beaten or not.
+## Till the parts have come in, he among them there and back, one attack at a time is on the floor, beaten or not.
 func test_the_parts_come_in_one_at_a_time() -> bool:
 	var him := await _fight()
 	check(await _playing(him), "it begins")
 	var tags: Array[StringName] = []
 	him.blows.landed.connect(func(blow: BLOWS.Blow) -> void: tags.append(blow.tag))
 	var most := 0
-	while him.orchestra.live().size() == PHRASES.GROUPS.size() and not tags.has(PHRASES.SWEEP):
+	for _tick in roundi(LIMIT * Engine.physics_ticks_per_second):
+		if tags.count(PHRASES.SWEEP) >= 2:
+			break
 		_hit(_stage.sections[PHRASES.DRUMS], 0.1)
 		var kinds: Dictionary[StringName, bool] = {}
 		for blow in him.blows.under_way():
 			kinds[blow.tag] = true
 		most = maxi(most, kinds.size())
 		await physics_frames(1)
-	check(tags.has(PHRASES.SWEEP), "control: he comes in last: %s" % [tags])
+	check_eq(him.orchestra.live().size(), PHRASES.GROUPS.size(), "control: all play")
+	check_eq(tags.count(PHRASES.SWEEP), 2, "control: he comes in last, there and back: %s" % [tags])
 	check_eq(most, 1, "one attack at a time")
 	return true
 
