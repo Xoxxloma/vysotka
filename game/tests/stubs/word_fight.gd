@@ -106,6 +106,8 @@ func play(word: StringName, takes: Array[StringName], hot: bool) -> Array[float]
 		await _punches()
 		if word == BuildWords.WALL and HANDS.has(deed):
 			await _alone(deed)
+	if word == BuildWords.WALL:
+		await _called_back()
 	if word == BuildWords.DASH:
 		await _dashes()
 	elif hot:
@@ -187,6 +189,25 @@ func _shot_aside() -> void:
 	await _pass(0.1)
 	_rig.fire(_chamber)
 	await _pass(BURNT_OUT)
+
+
+## One brought to him, the hero gone off that one, the second press of the shot: whom it calls back comes by another, who
+## stands at arm's length from the side wall.
+func _called_back() -> void:
+	_parts.append(0.0)
+	_clear()
+	_rig.rig.drum.cut_cooldown(100.0)
+	_rig.hero.teleport(Vector3.RIGHT * (HALF - 2.2))
+	_rig.hero.set_aim_override(Rig.AHEAD)
+	await _pass(0.5)
+	_crowd.append(_rig.dummy(_rig.hero.global_position + Rig.AHEAD * 3.8))
+	_crowd.append(_rig.dummy(_rig.hero.global_position + Vector3(0.7, 0.0, 1.0)))
+	await _pass(0.1)
+	_rig.rig.drum.fire()
+	await _pass(0.6)
+	_rig.hero.teleport(_rig.hero.global_position - Rig.AHEAD * 4.0)
+	_rig.rig.drum.fire()
+	await _pass(1.0)
 
 
 ## `word` as the fight brings it to one who takes it.

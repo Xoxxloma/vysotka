@@ -201,20 +201,6 @@ func test_level_3_wave_stuns() -> bool:
 	return true
 
 
-## «Стриж» (its level 1 the lane's numbers): level 3 - a hit of its lane or its blast (a «lunge»
-## blow) stuns 0.5 s.
-func test_level_3_lunge_stuns() -> bool:
-	_stage([&"lunge"])
-	var creep := _creep(Vector3(0.0, 0.0, -1.5))
-	await physics_frames(2)
-	_effects.strike(creep, 5.0, AHEAD, 0.0, &"lunge")
-	check(not creep.is_stunned(), "67.3б level 1: no stun")
-	_raise(&"lunge", 3)
-	_effects.strike(creep, 5.0, AHEAD, 0.0, &"lunge")
-	check(creep.is_stunned(), "67.3б level 3: its blow stuns")
-	return true
-
-
 ## Level 3's new thing: «Панцирь»'s absorbed blow throws its striker 10 m/s.
 func test_level_3_casing_throws_its_striker() -> bool:
 	_stage([&"casing"])

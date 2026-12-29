@@ -25,7 +25,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"module/size_most": 0.75,
 	## Level 3's new things (0: none; their level values below).
 	&"module/wave/stun": 0.0,
-	&"module/lunge/stun": 0.0,
 	&"module/casing/push": 0.0,
 	&"decoy/burst": 0.0,
 	&"decoy/burst_radius": 3.0,
@@ -34,7 +33,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"module/wave/radius_l3": 6.0,
 	&"module/wave/stun_l3": 0.5,
 	# «Стриж»
-	&"module/lunge/stun_l3": 0.5,
+	&"module/lunge/stun_l3": 1.3,
 	# «Помеха»: the cone, its reach, its time
 	&"module/stun/cone_deg_l2": 110.0,
 	&"module/stun/cone_deg_l3": 130.0,
@@ -252,7 +251,7 @@ func refresh() -> void:
 				Tuning.add_modifier(SOURCE, key, Tuning.Op.ADD, value - base)
 
 
-## Level 3: a module of the row's `level_stun` («Импульс», «Стриж») - its hit stuns (`module/<id>/stun` s).
+## Level 3: a module of the row's `level_stun` («Импульс») - its hit stuns (`module/<id>/stun` s).
 func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
 	if hit == null or hit.kind != HitInfo.KIND_DRUM or not ModuleDb.level_stun(hit.tag):
 		return

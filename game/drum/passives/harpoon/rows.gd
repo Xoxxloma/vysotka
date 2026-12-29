@@ -12,7 +12,7 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"harpoon_current", "gives": [BuildWords.WEAK], "numbers": {
 		"damage": [&"harpoon_current/damage", ModuleDef.DAMAGE], "stun": [&"harpoon_current/stun", ModuleDef.DECIMAL],
 	}},
-	{"id": &"harpoon_splash", "says": [&"chamber_size"], "gives": [BuildWords.WALL],
+	{"id": &"harpoon_splash", "says": [&"chamber_size"],
 		"grows": {&"module/harpoon/splash_radius": &"harpoon_splash/more"}, "numbers": {
 		"more": [&"harpoon_splash/more", ModuleDef.PERCENT], "hooked": [&"harpoon_splash/hooked", ModuleDef.DAMAGE],
 	}},

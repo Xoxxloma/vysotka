@@ -135,12 +135,12 @@ const ROWS: Array[Dictionary] = [
 const PRESET_ROWS: Array[Dictionary] = [
 	{
 		"id": &"lunge", "category": IMPACT,
-		"level_stun": true,
 		"strong": false, "handmade": false, "guard": ModuleDef.GUARD_HALF_STILL, "effect": "res://drum/effects/lunge.gd",
 		"style": &"agile", "sound": &"lunge_shot", "directed": true, "flight": true, "blow": &"module/lunge/lane_damage", "augment": 2, "starts_open": true,
-		"size": &"module/lunge/width", "gives": [BuildWords.DASH, BuildWords.WALL],
+		"size": &"module/lunge/width", "gives": [BuildWords.WEAK, BuildWords.DASH, BuildWords.WALL],
 		"levels": [&"module/lunge/stun"],
-		"numbers": {"lane": [&"module/lunge/lane_damage", ModuleDef.DAMAGE], "blast": [&"module/lunge/splash_damage", ModuleDef.DAMAGE]},
+		"numbers": {"lane": [&"module/lunge/lane_damage", ModuleDef.DAMAGE], "blast": [&"module/lunge/splash_damage", ModuleDef.DAMAGE],
+			"stun": [&"module/lunge/stun", ModuleDef.DECIMAL]},
 		"extras": {3: {"stun": [&"module/lunge/stun", ModuleDef.DECIMAL]}},
 	},
 	{
@@ -183,7 +183,7 @@ const PRESET_ROWS: Array[Dictionary] = [
 		"id": &"harpoon", "category": IMPACT,
 		"strong": false, "handmade": false, "effect": "res://drum/effects/harpoon.gd", "reach_look": true,
 		"style": &"heavy", "sound": &"harpoon_shot", "directed": true, "blow": &"module/harpoon/damage", "augment": 11, "starts_open": true,
-		"size": &"module/harpoon/splash_radius", "gives": [BuildWords.WEAK, BuildWords.DASH, BuildWords.WALL],
+		"size": &"module/harpoon/splash_radius", "gives": [BuildWords.WEAK, BuildWords.DASH],
 		"levels": [&"module/harpoon/splash", &"module/harpoon/hooks"],
 		"numbers": {"damage": [&"module/harpoon/damage", ModuleDef.DAMAGE], "splash": [&"module/harpoon/splash", ModuleDef.DAMAGE]},
 		"extras": {3: {}},
@@ -218,10 +218,10 @@ const PRESET_TUNING: Dictionary[StringName, float] = {
 	&"module/lunge/width": 2.0,
 	&"module/lunge/lane_damage": 30.0,
 	&"module/lunge/lane_knockback": 10.0,
-	## Where he lands, a blast this wide: this much to each in it, thrown away.
+	## Where he lands, a blast this wide: this much to each in it, stunned this long (s; level 3's in module_levels.gd).
 	&"module/lunge/splash_radius": 2.5,
 	&"module/lunge/splash_damage": 30.0,
-	&"module/lunge/splash_knockback": 10.0,
+	&"module/lunge/stun": 1.0,
 	&"module/stun/cone_deg": 90.0,
 	&"module/stun/range": 7.0,
 	&"module/stun/seconds": 2.0,

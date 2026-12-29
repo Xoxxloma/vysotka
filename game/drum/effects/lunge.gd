@@ -1,6 +1,6 @@
 ## «Стриж» (rules §3а, §8яъ): he flies module/lunge/lane along the aim at module/lunge/speed, untouchable
 ## (Hero.launch, a flight that counts as a dash), short of a wall or a pit; the lane he has passed blows up behind him
-## and a blast meets him where he lands. With less than module/flight_least before him the shot is refused. Its
+## and a blast meets him where he lands: it throws nobody off him and stuns for module/lunge/stun s. With less than module/flight_least before him the shot is refused. Its
 ## numbers: ModuleDb.PRESET_TUNING (a copy's casts read them too). Its aim: the lane and the blast's ring.
 ## Its passives' words (Shot.shape): BACK - for so many seconds after
 ## he lands F flies him back to where he took off (again()): the lane strikes anew, BACK_SHARE of itself, no blast; short
@@ -181,8 +181,8 @@ func _throw(enemy: Actor, damage: float, way: Vector3, speed: float) -> void:
 	_shot.strike(enemy, damage, way if plow <= 0.0 else _direction, speed if plow <= 0.0 else plow)
 
 
-## Where he lands: everyone within module/lunge/splash_radius takes splash_damage and is thrown away - a white flash,
-## the floor's dust round, a dull blast.
+## Where he lands: everyone within module/lunge/splash_radius takes splash_damage and stands stunned module/lunge/stun s
+## where he is, carried off by a PLOW alone - a white flash, the floor's dust round, a dull blast.
 func _arrive() -> void:
 	_flying = false
 	_lane.fade()
@@ -199,7 +199,8 @@ func _arrive() -> void:
 		if offset.length() > radius:
 			continue
 		var away := _direction if offset.length() < Shot.POINT_BLANK else offset.normalized()
-		_throw(enemy, _tune(_shot, &"module/lunge/splash_damage"), away, _tune(_shot, &"module/lunge/splash_knockback"))
+		_throw(enemy, _tune(_shot, &"module/lunge/splash_damage"), away, 0.0)
+		_shot.stun(enemy, _tune(_shot, &"module/lunge/stun"))
 	# §8яд.5в: his landing white, no teal.
 	_shot.traces.ring(here, radius, ChamberFx.FLASH_WHITE, TRACES.TRACE_SEC, 0.4)
 	ChamberFx.flash(_shot.stage, here, ChamberFx.FLASH_WHITE, 6.0, 0.18, radius * 2.5)

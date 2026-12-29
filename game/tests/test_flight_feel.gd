@@ -177,11 +177,11 @@ func test_his_passives_never_stop_time_in_the_flight() -> bool:
 	return true
 
 
-## His landing throws them against the walls a moment after it: no stop of their own.
+## Those the lane's end threw go into the walls a moment after he lands: no stop of their own.
 func test_those_he_threw_against_a_wall_after_the_landing_begin_no_second_stop() -> bool:
-	await _stage([&"lunge"], Vector2(40.0, 5.6))
+	await _stage([&"lunge"], Vector2(40.0, 4.2))
 	for side: float in [1.0, -1.0]:
-		_creep(START + Vector3(9.4, 0.0, 1.1 * side), TOUGH).set_physics_process(true)
+		_creep(START + Vector3(8.6, 0.0, 0.95 * side), TOUGH).set_physics_process(true)
 		_creep(START + Vector3(6.0, 0.0, 0.8 * side), TOUGH)
 	await physics_frames(2)
 	await _shoot(-1, 0.75)

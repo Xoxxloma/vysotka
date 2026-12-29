@@ -1,6 +1,6 @@
 ## «Гарпун» (rules §8яу.32): a hook along the aim, stopped by a wall; it goes past everyone to the one on the line nearest
 ## to the aim's point (`module/harpoon/hooks` of them), who is bitten and pulled to the hero (a brute and its kin at
-## HEAVY_PULL; a pit on the way and it falls), stunned there and splashes those round him. One no pull moves (Traits.NO_PULL) takes the damage and
+## HEAVY_PULL; a pit on the way and it falls), stunned there and splashes those round him, stunned `module/harpoon/splash_stun` s where they stand. One no pull moves (Traits.NO_PULL) takes the damage and
 ## `module/harpoon/held_stun` s, and the hook draws the hero to it instead: a flight that counts as a dash, short of a
 ## wall or a pit, to its body - there he slams into it for `module/harpoon/slam`. Overclocked (§8яу.3): its metres
 ## ×overclock/area, its stun ×overclock/duration. Its look: harpoon_look.gd; its aim: the strip to the wall and a mark
@@ -20,7 +20,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"module/harpoon/stun": 1.5,
 	&"module/harpoon/splash": 40.0,
 	&"module/harpoon/splash_radius": 2.6,
-	&"module/harpoon/splash_push": 10.0,
+	&"module/harpoon/splash_stun": 0.8,
 	&"module/harpoon/held_stun": 0.5,
 	&"module/harpoon/slam": 15.0,
 	## How many are hooked, the nearest to the aim's point first (raised by the module's level, ModuleLevels).
@@ -387,7 +387,7 @@ class Pull:
 			_end()
 			return
 		shot.say(BITES, Shot.flat(enemy.global_position), enemy)
-		_struck(enemy, Tuning.f(&"module/harpoon/damage", TUNING[&"module/harpoon/damage"]), 0.0)
+		_struck(enemy, Tuning.f(&"module/harpoon/damage", TUNING[&"module/harpoon/damage"]))
 		shot.say(HOOKED, Shot.flat(enemy.global_position), enemy)
 		if is_instance_valid(look):
 			look.attach(enemy)
@@ -408,7 +408,7 @@ class Pull:
 	## The hero and the one no pull moves are together: he slams into it.
 	func _met() -> void:
 		Events.sfx.emit(SLAM_SOUND, Vector3.INF)
-		_struck(enemy, Tuning.f(&"module/harpoon/slam", TUNING[&"module/harpoon/slam"]), 0.0)
+		_struck(enemy, Tuning.f(&"module/harpoon/slam", TUNING[&"module/harpoon/slam"]))
 		if _alive():
 			shot.say(MET, Shot.flat(enemy.global_position), enemy)
 		if second != null and _alive():
@@ -423,7 +423,7 @@ class Pull:
 		if second != null and _alive():
 			second.take(enemy)
 
-	## Those round `at` but the hooked ones thrown off it, a ring on the floor as wide as it reaches.
+	## Those round `at` but the hooked ones struck and stunned where they stand, a ring on the floor as wide as it reaches.
 	func _splash(at: Vector3) -> void:
 		Events.sfx.emit(SLAM_SOUND, Vector3.INF)
 		shot.traces.ring(at, splash_radius, ChamberFx.FLASH_WHITE, Shot.TRACES.TRACE_SEC, 0.2)
@@ -433,12 +433,13 @@ class Pull:
 			var off := Shot.flat(other.global_position) - at
 			if off.length() <= splash_radius + Shot.body_of(other):
 				var away := off.normalized() if off.length() > 0.01 else (at - shot.from()).normalized()
-				_struck(other, Tuning.f(&"module/harpoon/splash", TUNING[&"module/harpoon/splash"]), Tuning.f(&"module/harpoon/splash_push", TUNING[&"module/harpoon/splash_push"]), away)
+				_struck(other, Tuning.f(&"module/harpoon/splash", TUNING[&"module/harpoon/splash"]), away)
+				shot.stun(other, Tuning.f(&"module/harpoon/splash_stun", TUNING[&"module/harpoon/splash_stun"]))
 
-	## A hit of the shot's scale (its overclock, «Накал»'s) as the cast's.
-	func _struck(who: Actor, amount: float, push: float, direction: Vector3 = Vector3.ZERO) -> void:
+	## A hit of the shot's scale (its overclock, «Накал»'s) as the cast's; it pushes nobody.
+	func _struck(who: Actor, amount: float, direction: Vector3 = Vector3.ZERO) -> void:
 		var way := direction if direction != Vector3.ZERO else (shot.from() - Shot.flat(who.global_position)).normalized()
-		shot.strike(who, amount, way, push)
+		shot.strike(who, amount, way, 0.0)
 
 	func _end() -> void:
 		if second != null:
