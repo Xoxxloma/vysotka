@@ -6,6 +6,7 @@ extends "res://tests/qa/qa_base.gd"
 var META_PATH: String = qa_meta_path("augments")
 const FIGHTING: Array[StringName] = [&"skirmish", &"fight", &"horde", &"elite"]
 const NOTE_PASSIVE := &"CARD_PASSIVE"
+const SAID := preload("res://tests/stubs/said.gd")
 const AFTER_FIGHT := "Аугментация — после боя"
 const QUIET := {
 	&"creep/damage": 0.0, &"brute/damage": 0.0, &"shooter/rivet_damage": 0.0, &"shooter/bottle_damage": 0.0,
@@ -131,6 +132,19 @@ func _a_door() -> StringName:
 	return &""
 
 
+## 21: `card`, one of the wave's own passives on the screen that reads `text`: its name, its kind, its own words with
+## its level's numbers.
+func _check_passive_card(card: Dictionary, text: String) -> void:
+	var id: StringName = card.get("id", &"")
+	var title := String(card.get("title", ""))
+	check(text.contains("«%s»" % title), "§8b.21 the card of %s: its name in «»" % id)
+	check(ModuleDb.own_passives(&"wave").has(id), "§8яяг.3 %s is the chamber's own" % id)
+	check_eq(card.get("kind"), CardKind.PASSIVE, "§8b.21 the card of %s: the frame of its kind" % id)
+	var line := String(card.get("line", "")).replace("\u00a0", " ")
+	check(not line.is_empty() and not line.contains("{"), "§8яь.8 the card of %s: its words with its level's numbers: «%s»" % [id, line])
+	check_eq(SAID.whose(line, ModuleDb.own_passives()), [id] as Array[StringName], "§8яь.8 the card of %s: its own words, no other's: «%s»" % [id, line])
+
+
 ## 7, 21, 9, 22, 24: an elite's container - turquoise, at the elite's place; E in the
 ## fight waits; in the cleared room three cards, the game paused, Space nothing; an
 ## active card - the circle, empty chambers only; the record and the pause.
@@ -166,13 +180,7 @@ func test_a_container_opens_three_cards_then_the_circle() -> bool:
 	check_eq(cards.size(), 3, "§8b.7 three cards")
 	var text := String((overlay.screen(&"cards") as CardChoiceScreen).get_text())
 	for card: Dictionary in cards:
-		var id: StringName = card.get("id", &"")
-		var title := String(card.get("title", ""))
-		check(text.contains("«%s»" % title), "§8b.21 the card of %s: its name in «»" % id)
-		check(ModuleDb.own_passives(&"wave").has(id), "§8яяг.3 %s is the chamber's own" % id)
-		check_eq(card.get("kind"), CardKind.PASSIVE, "§8b.21 the card of %s: the frame of its kind" % id)
-		var line := String(card.get("line", "")).replace("\u00a0", " ")
-		check(not line.is_empty() and not line.contains("{"), "§8яь.8 the card of %s: its words with its level's numbers: «%s»" % [id, line])
+		_check_passive_card(card, text)
 	check(text.replace("\u00a0", " ").contains(ui_text(NOTE_PASSIVE)), "§8b.21 the note «%s» on the cards" % ui_text(NOTE_PASSIVE))
 	check(_world_quiet(), "§8b.21 (the lead) the cards open: no label of the world, no caption of the HUD: %s" % [_shown_labels()])
 	await press_key(KEY_SPACE)

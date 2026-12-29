@@ -5,6 +5,7 @@ extends TestCase
 const LINES := preload("res://drum/module_lines.gd")
 const LEVELS := preload("res://drum/module_levels.gd")
 const LEVEL := preload("res://ui/card_level.gd")
+const SAID := preload("res://tests/stubs/said.gd")
 const DRAWS := 200
 const IN_A_ROW := 1000
 const RUNS := 100
@@ -45,6 +46,10 @@ static func _take(drum: Drum, id: StringName, rng: RandomNumberGenerator) -> voi
 
 ## Every chamber's own passive has its words; one without an effect yet is in no choice; its card says its level.
 func test_the_six_chambers_and_their_passives() -> bool:
+	var owns: Array[StringName] = []
+	for chamber in ModuleDb.start_chambers():
+		for row: Dictionary in ModuleDb.OWN_ROWS[chamber]:
+			owns.append(row["id"])
 	for chamber in ModuleDb.start_chambers():
 		check(not ModuleDb.is_passive(chamber) and not ModuleDb.get_def(chamber).play.is_empty(), "%s fires, its card says how it is played" % chamber)
 		for row: Dictionary in ModuleDb.OWN_ROWS[chamber]:
@@ -57,6 +62,7 @@ func test_the_six_chambers_and_their_passives() -> bool:
 			LINES.offered_card(card, _drum(chamber), def.id)
 			var line := str(card["line"])
 			check(not LEVEL.info(card).is_empty() and not line.is_empty() and not line.contains("{"), "%s: its level on its card, its words: %s" % [def.id, line])
+			check_eq(SAID.whose(line, owns), [own] as Array[StringName], "%s: its own words, no other's: «%s»" % [def.id, line])
 			check(def.numbers.is_empty() == (line == def.text), "%s: its level's numbers in them" % def.id)
 			check(ChamberIcon.has_icon(def.id), "%s: a picture, its chamber's till its own" % def.id)
 	return true

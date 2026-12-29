@@ -7,6 +7,7 @@ const Rig := preload("res://tests/stubs/chamber_rig.gd")
 const NOW_THEN := preload("res://run/now_then.gd")
 const NUMBERS := preload("res://run/hero_numbers.gd")
 const PSYCH := preload("res://run/psych_effects.gd")
+const FIGHT := preload("res://run/director/fight.gd")
 const SOURCE := &"test_now_then"
 const ARROW := " → "
 const TICK := 1.0 / 60.0
@@ -14,6 +15,11 @@ const TICKS_MAX := 300
 ## In the arc of the fists and of the strong strike.
 const FACE := Vector3(0.0, 0.0, -1.3)
 const HIT := 10.0
+## The numbers of the hero's cards measured by another test, its file named: the shot's of his chamber.
+const ELSEWHERE: Dictionary[StringName, String] = {
+	&"chamber_damage": "test_card_words.gd", &"chamber_size": "test_card_words.gd",
+	&"chamber_repeat": "test_card_words.gd", &"chamber_ricochet": "test_card_words.gd",
+}
 
 var _rig: Rig
 
@@ -260,6 +266,43 @@ func _recharge_row() -> float:
 	return _recharge()
 
 
+## Seconds a punch that lands takes off the drum's recharge, the run's fight service listening as in the game.
+func _swing_cut() -> float:
+	var fight := _fight()
+	_rig.hero.fists.swing_resolved.connect(fight.on_swing_resolved)
+	var drum := _rig.rig.drum
+	var spent: Array[float] = [0.0]
+	await _blows(FACE, func() -> void:
+		drum.start_cooldown(20.0)
+		var from := Engine.get_physics_frames()
+		var before := drum.cooldown_left()
+		await _rig.punch()
+		spent[0] = before - drum.cooldown_left() - (Engine.get_physics_frames() - from) * TICK)
+	fight.free()
+	drum.start_cooldown(0.0)
+	return spent[0]
+
+
+## The fight's service of the rig's run and drum.
+func _fight() -> FIGHT:
+	var port := FIGHT.FightPort.new()
+	port.live = add_node(FIGHT.FightPort.LIVE.new()) as FIGHT.FightPort.LIVE
+	port.live.run = _rig.run
+	port.scene = FIGHT.FightPort.SCENE.new()
+	port.scene.on_drum = func() -> DrumController: return _rig.rig.drum
+	return add_node(FIGHT.new(port)) as FIGHT
+
+
+## `measure` in a breakdown; it is over after.
+func _in_breakdown(measure: Callable) -> float:
+	_rig.rig.drum.set_psychosis_total(Psychosis.MAX)
+	await physics_frames(2)
+	check(_rig.rig.psychosis.is_breaking(), "control: a breakdown")
+	var out: float = await measure.call()
+	await _until(func() -> bool: return not _rig.rig.psychosis.is_breaking())
+	return out
+
+
 ## `measure` with the psychosis as far over its floor as the card says it at.
 func _at_psychosis(measure: Callable) -> float:
 	var drum := _rig.rig.drum
@@ -289,10 +332,11 @@ func _measures() -> Dictionary[StringName, Array]:
 		&"strike_damage": [_strike_damage, 0.5], &"strike_rested": [_strike_rested, 0.5], &"strike_ring": [_strike_ring, 0.5],
 		&"strike_every": [_strike_every, 0.04], &"strike_push": [_strike_push, 0.5],
 		&"crit_chance": [_crit_chance, 0.5], &"crit_weakened": [_crit_weakened, 0.5],
-		&"recharge": [_recharge, 0.005], &"recharge_row": [_recharge_row, 0.005],
+		&"recharge": [_recharge, 0.005], &"recharge_row": [_recharge_row, 0.005], &"swing_cut": [_swing_cut, 0.02],
 		&"psychosis_fist": [_at_psychosis.bind(_fist_damage), 0.5], &"psychosis_reach": [_at_psychosis.bind(_fist_reach), 0.05],
 		&"psychosis_taken": [_at_psychosis.bind(_damage_taken), 0.5], &"psychosis_crit": [_at_psychosis.bind(_crit_chance), 0.5],
 		&"psychosis_weakened": [_at_psychosis.bind(_fist_on_weakened), 0.5],
+		&"breakdown_fist": [_in_breakdown.bind(_fist_damage), 0.5], &"breakdown_taken": [_in_breakdown.bind(_damage_taken), 0.5],
 	}
 
 
@@ -310,7 +354,8 @@ func _said_of(lines: PackedStringArray, says: Array[StringName]) -> Dictionary[S
 	return out
 
 
-## The cards whose numbers are the hero's own (a chamber's: test_card_words.gd), each number on the hero himself.
+## The cards whose numbers are the hero's own, each number on the hero himself; one that neither this test nor ELSEWHERE's
+## measures is a promise nobody checks.
 func test_the_number_said_is_the_hero_s_once_taken() -> bool:
 	_rig = Rig.new(self, &"wave", [])
 	var measures := _measures()
@@ -323,12 +368,13 @@ func test_the_number_said_is_the_hero_s_once_taken() -> bool:
 			_take(id, level)
 			await physics_frames(2)
 			for number in said:
-				if not measures.has(number):
-					continue
 				seen[number] = true
+				if not measures.has(number):
+					check(ELSEWHERE.has(number), "%s: `%s` «%s» is measured by some test" % [id, number, said[number]])
+					continue
 				var real: float = await (measures[number][0] as Callable).call()
 				check_near(_then(said[number]), real, "%s at %d: «%s»" % [id, level, said[number]], (measures[number][1] as float) + 0.001)
-	for number in measures:
+	for number: StringName in measures.keys() + ELSEWHERE.keys():
 		check(seen.has(number), "control: some card says `%s`" % number)
 	return true
 
