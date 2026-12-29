@@ -185,6 +185,8 @@ func test_an_augment_s_line_by_level() -> bool:
 	check_eq(SAID.numbers(LINES.augment_line(&"wave", 1)), ["23", "1,2"], "level 1's numbers")
 	check_eq(SAID.numbers(LINES.augment_line(&"wave", 2)), ["29", "1,2"], "§8яу.61 level 2: ×1.25")
 	check_eq(SAID.numbers(LINES.augment_line(&"wave", 3)), ["35", "1,5"], "level 3: ×1.5 and its longer stun, told once")
+	check_eq(SAID.numbers(LINES.augment_line(&"wave", 3, null, 2)), ["29", "35", "1,2", "1,5"], "a rise to 3: the longer stun once too")
+	check_eq(SAID.numbers(LINES.augment_line(&"lunge", 3, null, 2)).slice(-2), ["1", "1,3"], "«Стриж»'s rise to 3: its stun once, the line's last")
 	check_eq(LINES.augment_line(&"wave"), LINES.augment_line(&"wave", 1), "with no level asked: level 1")
 	var card := {"id": &"wave"}
 	LINES.card_level(card, _controller.drum, &"wave")

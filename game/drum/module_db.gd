@@ -67,7 +67,6 @@ const ROWS: Array[Dictionary] = [
 		"size": &"module/wave/radius", "gives": [BuildWords.WEAK, BuildWords.WALL],
 		"levels": [&"module/wave/radius", &"module/wave/stun"],
 		"numbers": {"damage": [&"module/wave/damage", ModuleDef.DAMAGE], "stun": [&"module/wave/stun", ModuleDef.DECIMAL]},
-		"extras": {3: {"stun": [&"module/wave/stun", ModuleDef.DECIMAL]}},
 	},
 	{
 		"id": &"ram", "category": IMPACT,
@@ -140,7 +139,6 @@ const PRESET_ROWS: Array[Dictionary] = [
 		"levels": [&"module/lunge/stun"],
 		"numbers": {"lane": [&"module/lunge/lane_damage", ModuleDef.DAMAGE], "blast": [&"module/lunge/splash_damage", ModuleDef.DAMAGE],
 			"stun": [&"module/lunge/stun", ModuleDef.DECIMAL]},
-		"extras": {3: {"stun": [&"module/lunge/stun", ModuleDef.DECIMAL]}},
 	},
 	{
 		"id": &"stun", "category": ELEMENTAL,

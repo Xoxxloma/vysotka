@@ -6,6 +6,7 @@ const Rig := preload("res://tests/stubs/chamber_rig.gd")
 const CHAIN := &"chain"
 const BOLT := 23.0
 const FIRM := 1.25
+const SOURCE := &"test_chain_build"
 ## 1 and 3: the levels a number of the rules is checked at.
 const LEVELS: Array[int] = [1, 2, 3]
 
@@ -332,6 +333,57 @@ func test_two_deaths_at_once_are_one_charge() -> bool:
 	await _rig.wait(0.6)
 	_kill(dying[2])
 	check_near(Rig.lost(heir), after + 14.0, "half a second later: again")
+	return true
+
+
+## The hero's bolt kills one weakened of two in its way, the first or the second; the other, his heir, stands `sec` s
+## since: the longer of the shot's stuns, whichever came first.
+func _bolt_leaves(dying_first: bool, held: Array[StringName], sec: float) -> void:
+	await _stage(&"chain_heir")
+	_rig.hold(CHAIN, held)
+	var near := _rig.dummy(Vector3(0.0, 0.0, -3.0), 5.0 if dying_first else Rig.TOUGH)
+	var far := _rig.dummy(Vector3(0.0, 0.0, -6.0), Rig.TOUGH if dying_first else 5.0)
+	var dying := near if dying_first else far
+	var heir := far if dying_first else near
+	await physics_frames(2)
+	dying.slow(5.0, 0.5)
+	_rig.fire(CHAIN)
+	var said := "%s, the dead %s" % [held, "first" if dying_first else "second"]
+	check(dying.health.is_dead(), "control: the bolt's own dead (%s)" % said)
+	check_eq([_rig.blows(heir, CHAIN).size(), _rig.blows(heir, &"chain_heir").size()], [1, 1], "control: the bolt and the charge (%s)" % said)
+	await _rig.wait(sec - 0.2)
+	check(heir.is_stunned(), "%s s of the longer stun hold him (%s)" % [sec, said])
+	await _rig.wait(0.4)
+	check(not heir.is_stunned(), "and no longer (%s)" % said)
+
+
+## Rules §8яяг.18: the bolt and the stun of its own dead's heirs are one shot, in either order - with «Судорога» its 2 s
+## hold, not the charge's 1 s.
+func test_the_bolt_and_its_dead_s_charge_are_one_shot() -> bool:
+	for dying_first: bool in [true, false]:
+		await _bolt_leaves(dying_first, [&"chain_heir"], 1.0)
+		await _bolt_leaves(dying_first, [&"chain_heir", &"chain_hold"], 2.0)
+		# The charge the longer of the two: it too holds whichever came first.
+		Tuning.add_modifier(SOURCE, &"chain_heir/stun", Tuning.Op.SET, 2.6)
+		await _bolt_leaves(dying_first, [&"chain_heir"], 2.6)
+		Tuning.remove_modifiers(SOURCE)
+	return true
+
+
+## A death by a fist a moment after the bolt is no blow of its shot: the common limit keeps the heir's stun as it was.
+func test_a_fist_s_dead_is_not_of_the_bolt() -> bool:
+	await _stage(&"chain_heir")
+	var dying := _rig.dummy(Vector3(0.0, 0.0, -3.0))
+	var heir := _rig.dummy(Vector3(0.0, 0.0, -6.0))
+	await physics_frames(2)
+	_rig.fire(CHAIN)
+	check(heir.is_stunned(), "control: the bolt held him")
+	await _rig.wait(0.7)
+	check(dying.is_weakened(), "control: weakened by the bolt still")
+	_kill(dying)
+	check_eq(_rig.blows(heir, &"chain_heir").size(), 1, "control: the charge")
+	await _rig.wait(0.5)
+	check(not heir.is_stunned(), "the bolt's 1 s alone")
 	return true
 
 
