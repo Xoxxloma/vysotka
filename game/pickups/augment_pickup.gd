@@ -37,7 +37,7 @@ func _ready() -> void:
 		FindLook.trophy_shows(director, shows, tints)
 	else:
 		FindLook.augment_shows(chamber, shows, tints)
-	var find := FindLook.build(self, FindLook.Kind.CASE if trophy else FindLook.Kind.CASSETTE, shows, tints)
+	var find := FindLook.build(self, FindLook.Kind.CASE if trophy else FindLook.Kind.CASSETTE, _color(), shows, tints)
 	_model = find.get_node_or_null(^"Model") as Node3D
 	if _model != null:
 		_model.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF

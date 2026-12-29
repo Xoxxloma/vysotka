@@ -38,9 +38,9 @@ func test_the_ration_of_an_upgrade() -> bool:
 	check(model != null and model.get_meta(&"find", "") == "pickup_ration", "35.8 «Паёк»: its parcel")
 	check(model != null and not model.find_children("*", "MeshInstance3D", true, false).is_empty(), "control: its model drawn")
 	var light := pickup.find_child("FloorLight", true, false) as OmniLight3D
-	check(light != null and light.light_color == FindLook.AMBER, "35.8 an amber light on the floor under it")
+	check(light != null and light.light_color == FindLook.COLD, "a cold white light on the floor under it: amber is the trophy's")
 	var ring := pickup.find_child("FloorRing", true, false) as MeshInstance3D
-	check(ring != null and _hue_near((ring.material_override as StandardMaterial3D).albedo_color, FindLook.AMBER), "and its soft amber ring")
+	check(ring != null and _hue_near((ring.material_override as StandardMaterial3D).albedo_color, FindLook.COLD), "and its soft ring of the same")
 	var holo := pickup.find_child("Holo", true, false) as FindHolo
 	check(holo != null, "35.8 its hologram over it")
 	if holo == null:

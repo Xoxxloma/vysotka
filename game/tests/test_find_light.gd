@@ -48,7 +48,7 @@ func test_every_find_to_take_stands_in_its_light() -> bool:
 	var finds: Array[Node3D] = [_lay(UpgradePickup.new()), _lay(AugmentPickup.new(), Vector3(-4.0, 0.0, 0.0)), trophy]
 	await seconds(1.0)
 	for find in finds:
-		for part: String in ["Column", "Pool"]:
+		for part: String in ["Column", "Through", "Pool"]:
 			check(_part(find, part).visible and _light(_part(find, part)).a > 0.1, "%s: its %s up" % [find.name, part])
 		var tint := _light(_part(find, "Column"))
 		if find == trophy:
@@ -69,11 +69,11 @@ func test_dark_in_a_fight_up_when_the_room_is_cleared() -> bool:
 	_room(FIGHT)
 	var find := _lay(AugmentPickup.new(), Vector3(40.0, 0.0, 0.0))
 	await seconds(1.0)
-	for part: String in ["Column", "Pool", "Edge"]:
+	for part: String in ["Column", "Through", "Pool", "Edge"]:
 		check(not _part(find, part).visible, "an elite's container in the middle of the fight: no %s" % part)
 	_director.set_state(CLEARED)
 	await seconds(1.0)
-	for part: String in ["Column", "Pool", "Edge"]:
+	for part: String in ["Column", "Through", "Pool", "Edge"]:
 		check(_part(find, part).visible, "the room cleared: its %s" % part)
 	return true
 

@@ -34,7 +34,7 @@ func _ready() -> void:
 	if parcel:
 		var shows: Array[String] = [FindLook.HOLO.TEXT + "+%d" % roundi(amount)]
 		var tints: Array[Color] = [FindLook.AMBER]
-		_spin = FindLook.build(self, FindLook.Kind.RATION, shows, tints).get_node_or_null(^"Model") as Node3D
+		_spin = FindLook.build(self, FindLook.Kind.RATION, FindLook.AMBER, shows, tints).get_node_or_null(^"Model") as Node3D
 		if _spin != null:
 			_spin.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		_title = _label("Title", title(), 32, 1.55, Color.WHITE)

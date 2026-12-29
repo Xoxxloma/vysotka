@@ -1,5 +1,5 @@
-## The light over a find the hero is to take: a narrow soft column standing over the furniture, a pale pool on the
-## floor round it, and, while the find is out of the frame, a soft light at the screen's edge toward it
+## The light over a find the hero is to take: a narrow soft column standing over the furniture and seen faintly through
+## the walls, a pale pool on the floor round it, and, while the find is out of the frame, a soft light at the screen's edge toward it
 ## (art/edge_pointer.gd). Dark while the fight goes on (an elite drops its container in the middle of one), up when the
 ## room is cleared; it breathes slowly and never blinks. In its find's colour. Its kinds of material are warmed with the
 ## finds' (FindLook.warm). No class_name: preload it.
@@ -10,7 +10,9 @@ const RUN_LIVE := preload("res://run/run_live.gd")
 ## The column (m): tall, so its upper part shows over a cupboard the find lies behind.
 const HEIGHT := 6.0
 const WIDTH := 1.1
-const COLUMN_ALPHA := 0.5
+const COLUMN_ALPHA := 0.6
+## The same column drawn over whatever hides it.
+const THROUGH_ALPHA := 0.22
 const POOL_SIZE := 3.4
 const POOL_ALPHA := 0.34
 const POOL_UP := 0.03
@@ -20,12 +22,12 @@ const BREATH_SEC := 2.8
 ## Up and out (s), and the edge's light.
 const FADE_SEC := 0.7
 const EDGE_FADE_SEC := 0.25
-## The edge's light: along the edge and off it, and how near the edge its middle stands, shares of the screen's height;
-## the depth it is drawn at, before the room (m).
-const EDGE_SIZE := Vector2(0.2, 0.52)
-const EDGE_IN := 0.012
+## The edge's light: off the edge and along it, and how far in from the edge a find is no longer in plain sight (its
+## column cut, the room's line over it), shares of the screen's height; the depth it is drawn at, before the room (m).
+const EDGE_SIZE := Vector2(0.2, 0.46)
+const EDGE_IN := 0.08
 const EDGE_DEPTH := 8.0
-const EDGE_ALPHA := 0.6
+const EDGE_ALPHA := 1.0
 ## What of the find must be in the frame: its hologram's height over the floor (m).
 const SEEN_UP := 0.7
 
@@ -37,6 +39,7 @@ var color: Color
 var _live: RUN_LIVE
 var _edge: EDGE_POINTER
 var _column: MeshInstance3D
+var _through: MeshInstance3D
 var _pool: MeshInstance3D
 var _glow: MeshInstance3D
 var _lit := 0.0
@@ -57,6 +60,8 @@ func _ready() -> void:
 	var kinds := materials(color)
 	_column = _quad("Column", Vector2(WIDTH, HEIGHT), kinds[0])
 	_column.position.y = HEIGHT * 0.5
+	_through = _quad("Through", Vector2(WIDTH, HEIGHT), kinds[3])
+	_through.position = _column.position
 	_pool = _quad("Pool", Vector2.ONE * POOL_SIZE, kinds[1])
 	_pool.rotation.x = -PI * 0.5
 	_pool.position.y = POOL_UP
@@ -81,7 +86,9 @@ static func materials(of_color: Color) -> Array[StandardMaterial3D]:
 	var pool := _material(of_color, _soft_texture())
 	var edge := _material(of_color, _soft_texture())
 	edge.no_depth_test = true
-	return [column, pool, edge]
+	var through := column.duplicate() as StandardMaterial3D
+	through.no_depth_test = true
+	return [column, pool, edge, through]
 
 
 ## The edge's light pressed to the screen's edge toward the find; false while the find is in the frame, the light left
@@ -95,11 +102,13 @@ func _place_edge() -> bool:
 	if spot == EDGE_POINTER.NOWHERE:
 		return false
 	var facing := camera.global_basis.orthonormalized()
-	var at := camera.project_position(spot, EDGE_DEPTH)
-	var metre := camera.unproject_position(at + facing.x).distance_to(spot)
+	var out := (_edge.aim - spot).normalized()
+	# Its middle on the very edge: half of it is past the frame.
+	var at := camera.project_position(spot + out * tall * EDGE_IN, EDGE_DEPTH)
+	var metre := camera.unproject_position(at + facing.x).distance_to(camera.unproject_position(at))
 	var size := EDGE_SIZE * tall / metre
 	# Its short side toward the find; the screen's y goes down, the quad's up.
-	var turn := Basis(Vector3.BACK, -(_edge.aim - spot).angle())
+	var turn := Basis(Vector3.BACK, -out.angle())
 	_glow.global_transform = Transform3D(facing * turn * Basis.from_scale(Vector3(size.x, size.y, 1.0)), at)
 	return true
 
@@ -107,6 +116,7 @@ func _place_edge() -> bool:
 func _paint() -> void:
 	var breath := 1.0 - BREATH * (0.5 - 0.5 * cos(_time * TAU / BREATH_SEC))
 	_show(_column, COLUMN_ALPHA * _lit * breath)
+	_show(_through, THROUGH_ALPHA * _lit * breath)
 	_show(_pool, POOL_ALPHA * _lit * breath)
 	_show(_glow, EDGE_ALPHA * _lit * _out * breath)
 

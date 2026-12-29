@@ -60,13 +60,12 @@ static var _frame: ImageTexture
 
 
 ## The find of `kind` under `parent` (a pickup at the floor): its model (named
-## "Model", the pickup turns it), its ring and light, its card going through
+## "Model", the pickup turns it), its ring and light of `color`, its card going through
 ## `shows` / `tints`. Its holder.
-static func build(parent: Node3D, kind: Kind, shows: Array[String], tints: Array[Color]) -> Node3D:
+static func build(parent: Node3D, kind: Kind, color: Color, shows: Array[String], tints: Array[Color]) -> Node3D:
 	var holder := Node3D.new()
 	holder.name = "Find"
 	parent.add_child(holder)
-	var color := COLD if kind == Kind.CASSETTE else AMBER
 	var body := model(kind)
 	if body != null:
 		holder.add_child(body)
