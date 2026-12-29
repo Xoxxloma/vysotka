@@ -71,38 +71,53 @@ func test_every_pass_over_it_takes_its_shift() -> bool:
 	return true
 
 
-## Its picture alone jumps: the body goes on under it, and in a windup the picture stands where the body is.
-func test_its_gait_jumps_and_its_windup_stands() -> bool:
-	var phantom := _stand(Phantom.SCENE_CREEP, Vector3(-6.0, 0.0, 0.0))
-	await frames(2)
-	var look := _look(phantom)
-	check(look.has_model(), "control: its model")
-	if not look.has_model():
-		return true
-	var speed := 6.0
-	phantom.velocity = Vector3(speed, 0.0, 0.0)
-	await frames(1)
-	var stood := 0
-	var jumped := 0
-	var was := look.model.global_position
-	for i in 60:
-		phantom.position.x += speed * tree.root.get_process_delta_time()
-		await frames(1)
-		var now := look.model.global_position
-		var gone := Vector2(now.x - was.x, now.z - was.z).length()
-		was = now
-		stood += 1 if gone < 0.001 else 0
-		jumped += 1 if gone > 0.05 else 0
-		var lag := now - look.global_position
-		check(Vector2(lag.x, lag.z).length() <= PhantomStutter.LEAD_MAX + speed * 0.05, "frame %d: the picture %.2f m off its body" % [i, Vector2(lag.x, lag.z).length()])
-	check(stood > 0 and jumped > 0, "it stands (%d frames) and jumps (%d)" % [stood, jumped])
-	phantom.velocity = Vector3.ZERO
-	check(look.hold_pose(look.swing_clip, look.swing_blow * CreepLook.WINDUP_SHARE), "control: a windup's pose")
-	for i in 20:
-		await frames(1)
-		var off := look.model.global_position - look.global_position
-		check(Vector2(off.x, off.z).length() < 0.001, "a windup: the picture is where the body is")
+## §8в.12: it walks as evenly as any enemy: on every frame its picture is over its body and its limbs move on.
+func test_its_gait_runs_as_evenly_as_the_creep_s() -> bool:
+	for path: String in [CREEP, Phantom.SCENE_CREEP, Phantom.SCENE_SHOOTER]:
+		var enemy := _stand(path, Vector3(-6.0, 0.0, 0.0))
+		await frames(2)
+		await _walks_evenly(enemy, SkinShell.look_of(enemy), 4.5, path.get_file())
+		enemy.queue_free()
 	return true
+
+
+## §8яф.7: so does the hero's one.
+func test_the_hero_s_one_walks_as_evenly() -> bool:
+	var resident := WatchResident.new()
+	resident.life = 60.0
+	add_node(resident)
+	resident.set_physics_process(false)
+	await frames(2)
+	await _walks_evenly(resident, resident.look, WatchResident.SPEED, "the resident")
+	return true
+
+
+## `body` carried at `speed` for 60 frames: no frame of `look`'s picture off its place, none with the drawn pose of the
+## frame before.
+func _walks_evenly(body: CharacterBody3D, look: CharacterVisual, speed: float, named: String) -> void:
+	check(look != null and look.has_model(), "control: %s: its model" % named)
+	if look == null or not look.has_model():
+		return
+	var drawn: Array[Transform3D] = []
+	var read := func() -> void:
+		drawn.clear()
+		for bone in look.skeleton.get_bone_count():
+			drawn.append(look.skeleton.get_bone_pose(bone))
+	look.skeleton.skeleton_updated.connect(read)
+	body.velocity = Vector3(speed, 0.0, 0.0)
+	await frames(2)
+	check(not drawn.is_empty(), "control: %s: its skeleton is drawn" % named)
+	var still := 0
+	var off := 0.0
+	for i in 60:
+		var was := drawn.duplicate()
+		body.position.x += speed * tree.root.get_process_delta_time()
+		await frames(1)
+		still += 1 if drawn == was else 0
+		off = maxf(off, Flat.distance(look.model.global_position, look.global_position))
+	look.skeleton.skeleton_updated.disconnect(read)
+	check_eq(still, 0, "%s: frames its pose stood" % named)
+	check_near(off, 0.0, "%s: its picture over its body" % named, 0.001)
 
 
 ## One of the hero's («Код вахты») in the same signal: its own colour in its line, its eyes and its static, no enemy's
@@ -158,33 +173,4 @@ func test_the_hero_s_one_is_warmed_with_the_trophies() -> bool:
 	check_eq(holder.find_children("ResidentWarmup*", "", false, false).size(), built.size(), "once a game")
 	await seconds(0.5)
 	check(holder.find_children("ResidentWarmup*", "", false, false).is_empty(), "gone after its frames")
-	return true
-
-
-## §8яф.7: the resident's gait jumps as a phantom's; its body goes on evenly under it, and it strikes plain.
-func test_the_hero_s_one_jumps_as_a_phantom() -> bool:
-	var resident := WatchResident.new()
-	resident.life = 60.0
-	add_node(resident)
-	resident.set_physics_process(false)
-	await frames(2)
-	var look := resident.look
-	check(look.has_model(), "control: its model")
-	if not look.has_model():
-		return true
-	resident.velocity = Vector3(WatchResident.SPEED, 0.0, 0.0)
-	var stood := 0
-	var jumped := 0
-	var was := look.model.global_position
-	for i in 60:
-		resident.position.x += WatchResident.SPEED * tree.root.get_process_delta_time()
-		await frames(1)
-		var gone := Flat.distance(look.model.global_position, was)
-		was = look.model.global_position
-		stood += 1 if gone < 0.001 else 0
-		jumped += 1 if gone > 0.05 else 0
-	check(stood > 0 and jumped > 0, "it stands (%d frames) and jumps (%d)" % [stood, jumped])
-	look.play_action(WatchResident.ATTACK, WatchResident.ATTACK_SEC)
-	await frames(2)
-	check_near(Flat.distance(look.model.global_position, look.global_position), 0.0, "its blow comes from where it stands", 0.001)
 	return true

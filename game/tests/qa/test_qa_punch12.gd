@@ -160,7 +160,7 @@ func test_an_enemy_jerks_back_on_a_hit_without_a_push() -> bool:
 	var widest := Vector3.ZERO
 	for i in 12:
 		if not hits_on(bag, from).is_empty():
-			var offset: Vector3 = visual.flinch_offset()
+			var offset := visual.model.global_position - visual.global_position
 			if flat(offset).length() > flat(widest).length():
 				widest = offset
 		await physics_frames(1)
@@ -169,7 +169,7 @@ func test_an_enemy_jerks_back_on_a_hit_without_a_push() -> bool:
 	check(flat(widest).length() >= 0.05, "§8g.15 the model jerks on the hit: %.3f m" % flat(widest).length())
 	check(flat(widest).normalized().dot(Vector3.RIGHT) > 0.7, "§8g.15 back, away from the hero: %s" % widest)
 	await game_seconds(0.4)
-	check(flat(visual.flinch_offset()).length() < 0.01, "§8g.15 and comes back")
+	check(flat_distance(visual.model.global_position, visual.global_position) < 0.01, "§8g.15 and comes back")
 	await finish()
 	return true
 

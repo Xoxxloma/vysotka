@@ -1,7 +1,7 @@
 ## A phantom of psychosis (§8в.12): a real enemy drawn as a bad signal (art/band_shift.gd: a dark body in bands
-## with cuts of static, static for a head; art/phantom_stutter.gd: its gait in jumps) with its red spot, eyes and outline;
-## whole and still through a breakdown. Rides
-## under phantom_creep.tscn and phantom_shooter.tscn, so the waves and the boss's whistle bring it as their scene.
+## with cuts of static, static for a head) with its red spot, eyes and outline, walking and striking as evenly as
+## the enemy it is; whole, its head dark, through a breakdown. Rides under phantom_creep.tscn and phantom_shooter.tscn, so
+## the waves and the boss's whistle bring it as their scene.
 class_name Phantom
 extends Node3D
 
@@ -16,15 +16,12 @@ const SHELL_Y := 0.95
 const LIGHT_Y := 1.0
 const LIGHT_RANGE := 1.6
 const LIGHT_ENERGY := 0.45
-## Seeds apart: phantoms made one after another never jerk in step.
-const SEEDS := 997
 const STATIC := preload("res://art/static_look.gd")
 const BANDS := preload("res://art/band_shift.gd")
 
 ## The meshes in the bad signal: its body's and its silhouette's copies (with no model: the capsule's shell).
 var _bodies: Array[MeshInstance3D] = []
 var _shell: MeshInstance3D
-var _stutter: PhantomStutter
 var _light: OmniLight3D
 var _glowing: bool = true
 var _dead: bool = false
@@ -75,6 +72,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	BANDS.follow_power()
 	_show(not _dead and not PsychosisLive.breaking(get_tree()))
 
 
@@ -89,10 +87,8 @@ func bodies() -> Array[MeshInstance3D]:
 
 
 func _dress(look: CharacterVisual) -> void:
-	_bodies = BANDS.dress(look.model, float(get_instance_id() % SEEDS))
+	_bodies = BANDS.dress(look.model)
 	look.overlay_twin = BANDS.twin
-	_stutter = PhantomStutter.new(look, _bodies, get_instance_id() % SEEDS)
-	look.skeleton.add_child(_stutter)
 	var enemy := get_parent() as Enemy
 	if enemy != null and enemy.warmup:
 		# Drawn once ahead of a fight (EnemyWarmup): a hit's flash has a shifted shader of its own.
@@ -129,15 +125,11 @@ func _show(on: bool) -> void:
 			mesh.material_override = worn
 	if changed:
 		BANDS.set_live(_bodies, BANDS.GONE if _dead else (BANDS.SIGNAL if on else BANDS.STILL))
-	if not _dead and _stutter != null:
-		_stutter.live = on
 	if _light != null:
 		_light.visible = on
 
 
 func _on_died(_hit: HitInfo) -> void:
 	_dead = true
-	if _stutter != null and is_instance_valid(_stutter):
-		_stutter.end()
 	_glowing = true
 	_show(false)

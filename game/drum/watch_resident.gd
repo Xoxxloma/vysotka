@@ -1,5 +1,5 @@
 ## «Код вахты»'s resident (rules §8щ.2 with §8яф.7-8): a drum's shot calls it for `life` s to fight for the hero - a
-## phantom's picture (art/band_shift.gd, its gait in jumps) in SIGNAL instead of the enemies' white and red, no spot.
+## phantom's picture (art/band_shift.gd) in SIGNAL instead of the enemies' white and red, no spot.
 ## Its blow is the hero's (Trophies.blow, at most Trophies.resident_scale); no attack tokens; no hurtbox: no enemy
 ## strikes or aims at it. Walls stop it, bodies do not.
 class_name WatchResident
@@ -104,15 +104,14 @@ static func warm(parent: Node, at: Vector3) -> void:
 	parent.create_tween().tween_callback(figure.queue_free).set_delay(WARM_SEC)
 
 
-## A phantom's bands and gait in SIGNAL.
+## A phantom's bands in SIGNAL.
 static func dress(visual: CharacterVisual) -> void:
-	var own_seed := visual.get_instance_id() % 997
-	var meshes := BANDS.dress(visual.model, float(own_seed), SIGNAL)
+	BANDS.dress(visual.model, SIGNAL)
 	visual.overlay_twin = BANDS.twin
-	visual.skeleton.add_child(PhantomStutter.new(visual, meshes, own_seed))
 
 
 func _physics_process(delta: float) -> void:
+	BANDS.follow_power()
 	life -= delta
 	if life <= 0.0:
 		queue_free()

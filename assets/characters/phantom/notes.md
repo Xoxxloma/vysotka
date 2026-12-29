@@ -34,7 +34,7 @@ Style: dark graphic noir game art. Cold near-monochrome grey-blue palette, heavy
 
 ## 29 декабря 2026: в игре
 
-- Враг: `game/art/characters/phantom/fixed.glb` и `phantom_shooter/fixed.glb` (своё тело стрелка из `game/art/characters/shooter/fixed.glb`), облик — `game/art/band_shift.gd`, рывки — `phantom_stutter.gd`, клипы крипа — `phantom_look.gd`. Свой (жилец «Кода вахты») — та же модель, `game/drum/watch_resident.gd`.
+- Враг: `game/art/characters/phantom/fixed.glb` и `phantom_shooter/fixed.glb` (своё тело стрелка из `game/art/characters/shooter/fixed.glb`), облик — `game/art/band_shift.gd`, клипы крипа — `phantom_look.gd`. Свой (жилец «Кода вахты») — та же модель, `game/drum/watch_resident.gd`.
 - Своего приглушили: тело `Palette.ALLY` × 0,85 насыщенности и × 0,75 яркости (`OWN_MUTED`), обводка и глаза — `Palette.ALLY` (в `clip3.mp4` были ярче). Средняя яркость тела 119–120 из 255 (в ролике 138), вражеский фантом 91, крип 54. Лист — `.logs/game-developer-3/t130_ready/sheet4.jpg`.
 - Как собраны модели (из корня проекта, `P=.venv/Scripts/python.exe`):
   - `$P tools/models/phantom.py assets/characters/phantom/fixed.glb assets/characters/phantom/fixed_v2.glb`
@@ -42,6 +42,8 @@ Style: dark graphic noir game art. Cold near-monochrome grey-blue palette, heavy
   - `$P tools/models/phantom_bands.py game/art/characters/shooter/fixed.glb game/art/characters/phantom_shooter/fixed.glb 2600 --head=1.1`
 - В `.import` обеих моделей `meshes/force_disable_compression=true`: без него ось полосы портится.
 - Карточка фантома в картотеке — `card_drawn.png`, рисунок по кадру игровой модели (задание 131, вариант Д); в игру её кладёт `tools/art/enemy_cards.py`.
+
+- Рывки картинки на ходу убраны в тот же день (задание 132). Автор после игры: «новые фантомы двигаются как то странно будто у них фпс проседает». Походка и бег ровные, как у крипа; то же у стрелка и у своего. В движении остались помехи на голове и в стыках, полосы стоят на своих местах. Рывки не возвращать.
 
 ## 29 декабря 2026: карточка картотеки (задание 131)
 

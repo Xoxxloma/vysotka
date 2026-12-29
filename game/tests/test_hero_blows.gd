@@ -152,14 +152,14 @@ func test_an_enemy_hit_jerks_back_with_no_knockback() -> bool:
 	var most := Vector3.ZERO
 	for i in 6:
 		await frames(1)
-		var now := look.flinch_offset()
+		var now := Flat.of(look.model.global_position - look.global_position)
 		if now.length() > most.length():
 			most = now
 	check(most.x > 0.08, "§8г.15 the model jerks back along the blow: %s" % most.snappedf(0.01))
 	check(absf(most.z) < 0.03, "straight back")
 	check(Flat.distance(creep.global_position, body) < 0.001, "the body stays where it stands")
 	await seconds(CharacterVisual.FLINCH_SEC + 0.1)
-	check(look.flinch_offset().length() < 0.001, "§8г.15 and comes back")
+	check(Flat.distance(look.model.global_position, look.global_position) < 0.001, "§8г.15 and comes back")
 	return true
 
 

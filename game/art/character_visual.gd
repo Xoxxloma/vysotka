@@ -306,11 +306,6 @@ func flinch(direction: Vector3) -> void:
 	_flinch_left = FLINCH_SEC
 
 
-## How far the model is jerked back now (the world, metres).
-func flinch_offset() -> Vector3:
-	return to_global(_flinch.position - Vector3(0.0, ground_lift, 0.0)) - global_position if _flinch != null else Vector3.ZERO
-
-
 ## True when the model is stood on the floor by its stand's drawn skin (_ground);
 ## a look seated by its own clips' fit says no (AllyLook).
 func _grounds() -> bool:

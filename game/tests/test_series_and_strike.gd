@@ -125,7 +125,7 @@ func test_the_third_punch_breaks_a_windup_seen_and_heard() -> bool:
 		var swayed := false
 		for i in 12:
 			await frames(1)
-			jerk = maxf(jerk, Flat.of(look.flinch_offset()).length())
+			jerk = maxf(jerk, Flat.distance(look.model.global_position, look.global_position))
 			swayed = swayed or look.idle_animation != stand
 		check(jerk > 0.05, "%s: its body jerks back: %.2f m" % [role, jerk])
 		check(swayed, "%s: it sways while staggered" % role)
