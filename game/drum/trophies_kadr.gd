@@ -109,7 +109,7 @@ func _on_dashed() -> void:
 	_answered.clear()
 
 
-## A blow his i-frames took: his dash's (not a hit's grace, not «Стриж»'s flight) - the
+## A blow his i-frames took: a dash's, a chamber's flight's too (not a hit's grace, no other flight) - the
 ## one that struck answered at the next step, once this dash.
 func _on_dodged(hit: HitInfo) -> void:
 	if hit == null or not has(Trophies.FLOURISH) or not is_instance_valid(_player):
