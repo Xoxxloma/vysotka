@@ -8,6 +8,8 @@ const SEED := 13213
 ## Off the held door's line and back.
 const AWAY := 5.0
 const NEAR := 0.4
+## A pocket's way in, a little wider than a brute's body, m.
+const GAP := 1.6
 
 var _opened: int = 0
 var _called: int = 0
@@ -124,6 +126,79 @@ func test_a_reward_out_of_reach_never_locks_him_in() -> bool:
 	await _stand_off(door, NEAR)
 	check(door.is_open() and _opened == 1, "come up to: nothing to walk to, it opens")
 	check_eq(_called, 0, "nothing called")
+	await finish()
+	return true
+
+
+## Room 1 cleared over a room with a pocket: its one way in is GAP wide, its container lies in it. The held door.
+func _cleared_with_a_pocket() -> Door:
+	await _room_1_cleared()
+	await stage()
+	var layout := RoomTemplates.make(OPEN_ROOM)
+	layout.shaft = Rect2()
+	layout.obstacles.assign([Rect2(3.0, -3.5, 6.5, 0.5), Rect2(3.0, 3.0, 6.5, 0.5), Rect2(9.0, -3.5, 0.5, 7.0),
+		Rect2(3.0, -3.5, 0.5, 3.5 - GAP * 0.5), Rect2(3.0, GAP * 0.5, 0.5, 3.5 - GAP * 0.5)])
+	arena.build(layout)
+	place_player(arena.to_global(Vector3(-4.0, 0.0, 3.0)))
+	await physics_frames(2)
+	var fallen := add_node(Node3D.new()) as Node3D
+	fallen.global_position = arena.to_global(Vector3(7.0, 0.0, 0.0))
+	director.services.rewards.elite_drop(fallen, null)
+	director.end_room()
+	await physics_frames(3)
+	for pickup in director.get_augment_pickups():
+		pickup.position = Vector3(7.0, 0.0, 0.0)
+	return _held()[0] if not _held().is_empty() else null
+
+
+## A thing of the world the room's layout has no word of, `size` big, at `at` of the room.
+func _unknown_thing(at: Vector3, size: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.collision_layer = Layers.WORLD
+	var collision := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	collision.shape = box
+	body.add_child(collision)
+	arena.room_node().add_child(body)
+	body.global_position = arena.to_global(at + Vector3.UP * size.y * 0.5)
+	await physics_frames(2)
+
+
+## Rules §8б.13а: a reward never locks him in - nor one shut off by a thing the room's floor does not know.
+func test_a_thing_the_floor_does_not_know_never_locks_him_in() -> bool:
+	var door := await _cleared_with_a_pocket()
+	check(door != null, "control: held")
+	if door == null:
+		return true
+	await _stand_off(door, AWAY)
+	_called = 0
+	await _stand_off(door, NEAR)
+	check(door.is_held() and _called == 1, "the pocket's way in free: held, the finds called")
+	await _stand_off(door, AWAY)
+	await _unknown_thing(Vector3(3.25, 0.0, 0.0), Vector3(0.5, 2.0, GAP))
+	await _stand_off(door, NEAR)
+	check(door.is_open() and _opened == 1, "a thing in the way in: come up to, it opens")
+	check_eq(_called, 1, "nothing called")
+	await finish()
+	return true
+
+
+## Rules §8б.13а: gone round, such a thing shuts nothing off - the reward in plain sight holds the door.
+func test_a_thing_to_go_round_leaves_the_door_held() -> bool:
+	var door := await _cleared_with_a_pocket()
+	check(door != null, "control: held")
+	if door == null:
+		return true
+	await _stand_off(door, AWAY)
+	for pickup in director.get_augment_pickups():
+		pickup.position = Vector3(-4.0, 0.0, 2.0)
+	var at := arena.to_local(door.get_entry_point())
+	await _unknown_thing(at.lerp(Vector3(-4.0, 0.0, 2.0), 0.5), Vector3(2.0, 2.0, 2.0))
+	_called = 0
+	await _stand_off(door, NEAR)
+	check(door.is_held() and _opened == 0, "held as before")
+	check_eq(_called, 1, "the finds called")
 	await finish()
 	return true
 

@@ -81,6 +81,30 @@ func test_wider_agent_gets_its_own_route() -> bool:
 	return true
 
 
+## A judge of steps that lets none into `shut`.
+func _past(shut: Rect2) -> Callable:
+	return func(_here: Vector3, next: Vector3) -> bool: return not shut.has_point(Vector2(next.x, next.z))
+
+
+## A way whose steps the caller judges: gone round what it refuses, none when there is no way round; the nav's own
+## cells are as they were after it.
+func test_a_refused_step_is_gone_round_or_shuts_the_way() -> bool:
+	var layout := RoomLayout.new()
+	layout.size = Vector2(20.0, 12.0)
+	layout.obstacles = [Rect2(-1.0, -6.0, 2.0, 5.0), Rect2(-1.0, 1.0, 2.0, 5.0)]
+	var nav := RoomNav.new(layout, 0.45)
+	var from := Vector3(-6.0, 0.0, 0.0)
+	var to := Vector3(6.0, 0.0, 0.0)
+	var before := nav.find_path(from, to)
+	check(nav.is_passable(from, to, 1.0, _past(Rect2())), "nothing refused: a way")
+	check(nav.is_passable(from, to, 1.0, _past(Rect2(-5.0, -3.0, 2.0, 5.0))), "a thing in the open: gone round")
+	check(not nav.is_passable(from, to, 1.0, _past(Rect2(-1.0, -1.0, 2.0, 2.0))), "the only gap shut: none")
+	check(nav.is_passable(from, to, 1.0, _past(Rect2(5.6, -0.4, 0.8, 0.8))), "the goal's own spot refused: one within reach")
+	check(not nav.is_passable(from, to, 1.0, func(_here: Vector3, _next: Vector3) -> bool: return false), "boxed in: none")
+	check(nav.find_path(from, to) == before and not before.is_empty(), "the nav as it was")
+	return true
+
+
 func test_arena_exposes_nav_for_its_layout() -> bool:
 	var arena := Arena.new()
 	add_node(arena)

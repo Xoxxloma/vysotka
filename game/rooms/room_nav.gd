@@ -120,6 +120,47 @@ func find_path(from: Vector3, to: Vector3) -> PackedVector3Array:
 	return out
 
 
+## True when a route leads from `from` to within `reach` of `to` whose every step `passes` lets through (Callable:
+## two points of the room, y = 0 -> bool). A step it refuses is gone round while there is a way round: the caller may
+## know of a body the layout has no word of.
+func is_passable(from: Vector3, to: Vector3, reach: float, passes: Callable) -> bool:
+	var refused: Array[Vector2i] = []
+	var through := false
+	while not through:
+		# Asked anew each time: with the cell under one of the ends refused, the next nearest within reach serves.
+		var start := nearest_open_cell(to_cell(_flat(from)))
+		var goal := nearest_open_cell(to_cell(_flat(to)))
+		if not _is_by(start, from, reach) or not _is_by(goal, to, reach):
+			break
+		var cells := _grid.get_id_path(start, goal)
+		if cells.is_empty():
+			break
+		var stop := _first_refused(from, cells, passes)
+		through = stop.x < 0
+		if not through:
+			refused.append(stop)
+			_grid.set_point_solid(stop)
+	for cell in refused:
+		_grid.set_point_solid(cell, false)
+	return through
+
+
+## The first of `cells`, walked from `from`, that `passes` does not let into; (-1, -1) when it lets into all.
+func _first_refused(from: Vector3, cells: Array[Vector2i], passes: Callable) -> Vector2i:
+	var here := Vector3(from.x, 0.0, from.z)
+	for cell in cells:
+		var centre := cell_centre(cell)
+		var next := Vector3(centre.x, 0.0, centre.y)
+		if not passes.call(here, next):
+			return cell
+		here = next
+	return Vector2i(-1, -1)
+
+
+func _is_by(cell: Vector2i, point: Vector3, reach: float) -> bool:
+	return cell.x >= 0 and cell_centre(cell).distance_to(_flat(point)) <= reach
+
+
 ## A point of the route at or after `from` that `anchor` reaches in a straight
 ## line, as far along as a doubling search finds. Not always the farthest one
 ## (a point behind a corner may come into view again later), but every leg stays

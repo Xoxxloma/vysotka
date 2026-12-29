@@ -77,9 +77,10 @@ func scouted_decrees(path: StringName) -> Array[StringName]:
 
 
 ## The room is done: its way on opens. Rules §8б.13а: with a reward lying that the hero can walk to the doors stay
-## shut as in the fight till he has answered it (release_doors).
-func open_doors() -> void:
-	if port.reward_waits():
+## shut as in the fight till he has answered it (release_doors). `at_the_door`: he came up to one of them, his body's
+## way to the reward is asked too.
+func open_doors(at_the_door: bool = false) -> void:
+	if port.reward_waits(at_the_door):
 		for door in exit_doors():
 			if not door.called.is_connected(_on_held_door_called):
 				door.called.connect(_on_held_door_called)
@@ -96,15 +97,20 @@ func open_doors() -> void:
 
 ## Rules §8б.13а: a reward answered - the held doors open once nothing waits for the hero any more.
 func release_doors() -> void:
-	if port.scene.arena().get_doors().any(func(door: Door) -> bool: return door.is_held()):
+	if _doors_held():
 		open_doors()
 
 
-## The hero at a held door: the finds answer him. Asked anew first - one out of his reach never locks him in.
+## The hero at a held door: the finds answer him. Asked anew first - one out of his reach never locks him in, be it a
+## wall of the layout or a body the room's floor has no word of that shuts it off.
 func _on_held_door_called() -> void:
-	release_doors()
-	if port.reward_waits():
+	open_doors(true)
+	if _doors_held():
 		Events.rewards_called.emit()
+
+
+func _doors_held() -> bool:
+	return port.scene.arena().get_doors().any(func(door: Door) -> bool: return door.is_held())
 
 
 ## One door further; at a fork (rules §8а.5) the ways of the building, a hint over each.

@@ -133,7 +133,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 - `apply_knockback(impulse, by)` (`by` — чья стена, в которую враг влетит; без него — того, кто толкал последним), `stun` / `is_stunned`, `enrage`, `slow`, `pace`, `pull`, `walk_to`, `has_clear_line`, `make_telegraph`. Захвата врага героем и огня по своим нет (задание 111).
 - `walking` — его шаг сейчас ходьба по маршруту (`walk_to`); свой ход удара (выпад, пробег, таран) ставит `move_velocity` сам, и `walking` тогда нет. Облик от `Tier3Look` по нему решает, чьи ноги: идёт — бежит, остаток удара и сорванный замах отпущены.
 - Шахта и провалы: враг сам проверяет `Arena.shaft_at` / `Arena.drop_at`; отброшенный падает на скорости от `shaft/min_speed`.
-- Навигация: `Arena.nav` (`RoomNav`) — `find_path`, `is_walkable_line`, `with_radius`, `nearest_open`.
+- Навигация: `Arena.nav` (`RoomNav`) — `find_path`, `is_walkable_line`, `with_radius`, `nearest_open`; `is_passable` — есть ли путь, каждый шаг которого пропускает `Callable` вызвавшего (тело героя у двери, §8б.13а): дорого, не для тика.
 
 | Ярус | Роли и сцены |
 | --- | --- |

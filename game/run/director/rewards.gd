@@ -623,10 +623,11 @@ func drop_augments() -> void:
 	_augment_offer.clear()
 
 
-## Rules §8б.13а: an upgrade, a container or a trophy lies where the hero can walk to it.
-func waits_for_hero() -> bool:
-	return get_upgrade_pickups().any(func(pickup: UpgradePickup) -> bool: return _on_foot(pickup.position, UpgradePickup.REACH)) \
-		or get_augment_pickups().any(func(pickup: AugmentPickup) -> bool: return _on_foot(pickup.position, AugmentPickup.REACH))
+## Rules §8б.13а: an upgrade, a container or a trophy lies where the hero can walk to it; `by_body` - his body gets
+## there as well.
+func waits_for_hero(by_body: bool = false) -> bool:
+	return get_upgrade_pickups().any(func(pickup: UpgradePickup) -> bool: return _on_foot(pickup.position, UpgradePickup.REACH, by_body)) \
+		or get_augment_pickups().any(func(pickup: AugmentPickup) -> bool: return _on_foot(pickup.position, AugmentPickup.REACH, by_body))
 
 
 ## `at` of the room, or by the hero when he cannot walk there: a reward past a wall or a hole is no reward.
@@ -638,14 +639,27 @@ func _in_his_way(at: Vector3) -> Vector3:
 	return Vector3(open.x, 0.0, open.y)
 
 
-## True when the hero's way over the room's floor (RoomNav) ends within `reach` of `at` of the room.
-func _on_foot(at: Vector3, reach: float) -> bool:
+## True when the hero's way over the room's floor (RoomNav) ends within `reach` of `at` of the room; `by_body` - and
+## his body passes one, whatever stands there with no word of it in the layout.
+func _on_foot(at: Vector3, reach: float, by_body: bool = false) -> bool:
 	var arena := port.arena()
 	var hero := port.hero()
 	if arena.nav == null or hero == null:
 		return true
-	var way := arena.nav.find_path(arena.to_local(hero.global_position), at)
-	return not way.is_empty() and Flat.distance(way[-1], at) <= reach
+	var here := arena.to_local(hero.global_position)
+	var way := arena.nav.find_path(here, at)
+	if way.is_empty() or Flat.distance(way[-1], at) > reach:
+		return false
+	return not by_body or arena.nav.is_passable(here, at, reach, _hero_passes)
+
+
+## True when nothing stops the hero's body on the straight step between two points of the room.
+func _hero_passes(from: Vector3, to: Vector3) -> bool:
+	var arena := port.arena()
+	var hero := port.hero()
+	var start := arena.to_global(from)
+	start.y = hero.global_position.y
+	return not hero.test_move(Transform3D(hero.global_basis, start), arena.global_basis * (to - from))
 
 
 # --- the inputs of the other parts (they lay pickups and open choices, rewards keeps the state) -----------------

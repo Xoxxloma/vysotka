@@ -45,9 +45,10 @@ func room_type() -> StringName:
 
 
 ## Rules §8б.13а: a reward of the room the hero has not answered yet: lying where he can walk to it, or a boss's
-## trophy on its way.
-func reward_waits() -> bool:
-	return on_reward_waits.call()
+## trophy on its way. `by_body` - his body sweeps the way too, past what the room's floor has no word of (dear: for
+## the moment he comes to a door, never for a tick).
+func reward_waits(by_body: bool = false) -> bool:
+	return on_reward_waits.call(by_body)
 
 
 ## Rules §8с.2: the stairs' way up, shut - E at it.

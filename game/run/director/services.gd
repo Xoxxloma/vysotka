@@ -169,7 +169,7 @@ func _link_course() -> void:
 	var doors_port := doors.port
 	doors_port.on_enter_tier = rooms.enter_tier
 	doors_port.on_enter_room = rooms.enter_room
-	doors_port.on_reward_waits = func() -> bool: return bosses_part.trophy_due() or rewards_part.waits_for_hero()
+	doors_port.on_reward_waits = func(by_body: bool) -> bool: return bosses_part.trophy_due() or rewards_part.waits_for_hero(by_body)
 	doors_port.on_open_way_up = talks.open_way_up
 	doors_port.on_lay_meta = purchases.lay_meta
 	doors_port.on_house_path_due = talks.house_path_due
