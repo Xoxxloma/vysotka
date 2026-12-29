@@ -132,7 +132,7 @@ func _leave() -> String:
 	var from := clock.now
 	var past_him: Array[Node3D] = []
 	while clock.now - from < LEAVE_SEC:
-		var finds := _finds().filter(func(find: Node3D) -> bool: return not past_him.has(find))
+		var finds := _finds().filter(func(lying: Node3D) -> bool: return not past_him.has(lying))
 		if finds.is_empty():
 			break
 		var find: Node3D = finds[0]
