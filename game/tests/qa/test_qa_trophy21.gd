@@ -1,5 +1,5 @@
 ## Acceptance, rules §8shch.1, 5: a boss's trophy only when the run goes on - after the Trio before her stairs
-## a container «ТРОФЕЙ», after the run's last boss none. trophy/drop 1 (TestCase 0).
+## her case («Ящик»), after the run's last boss none. trophy/drop 1 (TestCase 0).
 extends "res://tests/qa/qa_base.gd"
 
 const AT_BOSS := {
@@ -53,7 +53,7 @@ func test_a_trophy_only_while_the_run_goes_on() -> bool:
 	no_hit_stop()
 	catch_restarts()
 	check(not director.is_last_boss(), "control: two tiers - the Trio not the last boss")
-	check(await _trophy_after_her(10.0), "§8щ.1 the run goes on: her trophy («ТРОФЕЙ») after her fall")
+	check(await _trophy_after_her(10.0), "§8щ.1 the run goes on: her trophy after her fall")
 	await finish()
 	_done()
 	_fresh(1)
