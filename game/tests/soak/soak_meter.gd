@@ -6,6 +6,7 @@ extends RefCounted
 const FIRE := preload("res://drum/effects/arson.gd")
 const FIRE_CHAMBER := &"arson"
 const HUNDREDTHS := preload("res://core/hundredths.gd")
+const TALLY := preload("res://run/run_log_tally.gd")
 ## The walls round a body are looked for this far, m, along so many rays.
 const WALL_FAR := 8.0
 const WALL_RAYS := 16
@@ -14,9 +15,8 @@ const NEAR := 3.0
 const SLAM_WITHIN := 0.7
 
 var seconds: float = 0.0
-var dealt: Dictionary[String, float] = {}
-## The blows that landed, by the same.
-var blows: Dictionary[String, int] = {}
+## The blows that landed on the enemies and what they took of the health they met.
+var tally := TALLY.new()
 var taken: float = 0.0
 var counts: Dictionary[String, int] = {
 	"shots": 0, "dashes": 0, "strikes": 0, "swings": 0, "fist_hits": 0, "crits": 0, "shot_crits": 0, "slams": 0, "kills": 0, "hurts": 0}
@@ -108,10 +108,16 @@ func tick(step: float, up: Array[Node3D], fires: Array[Dictionary], ready: bool)
 
 
 func record() -> Dictionary:
-	var by := {}
-	for tag in dealt:
-		by[tag] = HUNDREDTHS.of(dealt[tag])
-	return {"sec": HUNDREDTHS.of(seconds), "taken": HUNDREDTHS.of(taken), "dealt": by, "blows": blows, "counts": counts, "shot_times": shot_times.map(HUNDREDTHS.of),
+	var dealt := {}
+	var blows := {}
+	for row in tally.rows():
+		var what := "%s/%s" % [row.kind, row.tag if row.tag != &"" else &"fist"]
+		dealt[what] = HUNDREDTHS.of((dealt.get(what, 0.0) as float) + row.damage)
+		blows[what] = (blows.get(what, 0) as int) + row.hits
+	# The same damage by whose it was, as the run's log writes it for a player.
+	var build := {}
+	tally.write_to(build)
+	return {"sec": HUNDREDTHS.of(seconds), "taken": HUNDREDTHS.of(taken), "dealt": dealt, "blows": blows, "build": build, "counts": counts, "shot_times": shot_times.map(HUNDREDTHS.of),
 		"shot_hits": shot_hits, "charged": HUNDREDTHS.of(charged), "alone": HUNDREDTHS.of(alone), "past": HUNDREDTHS.of(past),
 		"hero_walls": hero_walls.map(HUNDREDTHS.of), "struck_walls": struck_walls.map(HUNDREDTHS.of), "behind": behind, "psychosis": psychosis,
 		"bodies": bodies, "boss": boss}
@@ -163,10 +169,7 @@ func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
 
 
 func _add(hit: HitInfo, amount: float) -> void:
-	var what := String(hit.tag) if hit.tag != &"" else "fist"
-	var tag := "%s/%s" % [hit.kind, what]
-	dealt[tag] = dealt.get(tag, 0.0) + amount
-	blows[tag] = blows.get(tag, 0) + 1
+	tally.add(hit, amount)
 	if hit.kind == HitInfo.KIND_DRUM and hit.tag == _chamber and not shot_hits.is_empty():
 		shot_hits[-1] += 1
 

@@ -5,6 +5,7 @@ class_name PlaytestExport
 extends RefCounted
 
 const HUNDREDTHS := preload("res://core/hundredths.gd")
+const RUN_SUMMARY := preload("res://run/run_summary.gd")
 
 const FORMAT_VERSION := 1
 const FOLDER := "user://playtests"
@@ -276,7 +277,9 @@ static func room_summary(room: Dictionary, death: Dictionary = {}) -> Dictionary
 		"level": room.get("level", 0),
 		"room": room.get("room", 0),
 		"template": room.get("template", ""),
+		# The room is over, by the hero's death too; the boss of it fell.
 		"finished": room.get("finished", false),
+		"boss_won": room.get("boss_won", false),
 		"time_sec": HUNDREDTHS.of(float(room.get("duration_sec", 0.0))),
 		"damage_taken": HUNDREDTHS.of(float(room.get("damage_taken", 0.0))),
 		"damage_dealt": HUNDREDTHS.of(dealt_total),
@@ -310,6 +313,8 @@ static func room_summary(room: Dictionary, death: Dictionary = {}) -> Dictionary
 		# tools/decree_report.py reads them.
 		"decree": String(room.get("decree", "")),
 		"decree_stats": (room.get("decree_stats", {}) as Dictionary).duplicate(),
+		# What of his build worked here (run_log_build.gd); its perks', his own and nobody's damage are damage_dealt.
+		"build": (room.get("build", {}) as Dictionary).duplicate(true),
 	}
 
 
@@ -402,9 +407,36 @@ static func totals(rooms: Array[Dictionary]) -> Dictionary:
 		_add(out["breaks_by_class"], breaks["by_class"])
 		_add(out["breaks_by_cause"], breaks["by_cause"])
 		_add(out["breaks"], breaks["counts"])
+	# What of his build worked over the run: in the bosses' rooms and in all the others.
+	out["build"] = {
+		"rooms": _builds_sum(rooms.filter(func(room: Dictionary) -> bool: return not RUN_SUMMARY.is_boss_room(room))),
+		"bosses": _builds_sum(rooms.filter(RUN_SUMMARY.is_boss_room)),
+	}
 	var kills := int(out["kills"])
 	out["drum_kill_share"] = HUNDREDTHS.of(float(out["kills_by"]["drum"]) / kills) if kills > 0 else -1.0
 	return out
+
+
+## The "build" of `rooms` summed, in its own shape; {} of rooms with none (a record made before it).
+static func _builds_sum(rooms: Array[Dictionary]) -> Dictionary:
+	var sum := {}
+	for room in rooms:
+		_add_deep(sum, room["build"] as Dictionary)
+	return sum
+
+
+## `more`'s numbers added into `sum`'s by their keys, at every depth; a word (a line's kind) stays as it is.
+static func _add_deep(sum: Dictionary, more: Dictionary) -> void:
+	for key: String in more:
+		var value: Variant = more[key]
+		if value is Dictionary:
+			_add_deep(sum.get_or_add(key, {}) as Dictionary, value as Dictionary)
+		elif value is float:
+			sum[key] = HUNDREDTHS.of((sum.get(key, 0.0) as float) + (value as float))
+		elif value is int:
+			sum[key] = (sum.get(key, 0) as int) + (value as int)
+		else:
+			sum[key] = value
 
 
 ## Writes `record` to `path` (folders made). False when it could not.

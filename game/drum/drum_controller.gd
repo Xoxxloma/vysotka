@@ -410,7 +410,10 @@ func fire() -> bool:
 
 ## Rules §8яяг: this press goes on with the last shot (again) - in a fight, the drum not silent.
 func _goes_on() -> bool:
-	return again.is_valid() and _last_shot != ModuleDb.NONE and combat_active and not is_silenced() and again.call(_last_shot) == true
+	if not again.is_valid() or _last_shot == ModuleDb.NONE or not combat_active or is_silenced() or again.call(_last_shot) != true:
+		return false
+	went_on.emit(_last_shot)
+	return true
 
 
 ## Rules §8яъ: the chamber F would fire has nowhere to go (blocked).

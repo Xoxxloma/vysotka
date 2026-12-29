@@ -63,6 +63,9 @@ var strike_push: bool = false
 ## The boss's trophy whose blow this is when its tag does not say (§8яф.11: «Таран-привод»'s
 ## sweep is the strong strike's own); &"" none.
 var trophy: StringName = &""
+## The hero's card whose blow this is when its tag does not say («Молот»'s ring is the strong strike's part, a fist's to every
+## rule); &"" none.
+var card: StringName = &""
 ## A blow from a distance - a beam, a projectile, a zone on the floor - not one from close by: «Колючка» never
 ## answers it (§8яо.3). Its maker says so (afar()).
 var from_afar: bool = false
@@ -102,6 +105,13 @@ static func make(
 func afar() -> HitInfo:
 	from_afar = true
 	return self
+
+
+## The thing of the hero's build that made it, for whoever counts them: its trophy, its card, else its tag.
+func maker() -> StringName:
+	if trophy != &"":
+		return trophy
+	return card if card != &"" else tag
 
 
 ## This blow as it was before the body it struck took more of it - by the marks on it, by its open guard - and before the

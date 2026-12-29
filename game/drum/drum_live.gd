@@ -1,6 +1,6 @@
 ## The drum in a fight as the screens read it (engineering §14 П3): its model (Drum), whether there is a fight,
 ## the answers the HUD draws - the charge, the wheel, the psychosis and the ampoules, the trophies'
-## slots - and the two signals the HUD listens to. DrumController is it and overrides what it owns; the HUD, the
+## slots - and the signals of it. DrumController is it and overrides what it owns; the HUD, the
 ## cursor, the hints and the hero's mark name this contract, not the controller. The defaults are no drum in a
 ## fight: off, nothing charged, no psychosis. What it answers from the model alone (the misfire number, the
 ## hammer shown, a trophy slot) it answers here for its heir too.
@@ -16,6 +16,9 @@ signal ampoule_refused(reason: StringName)
 ## no record). The heir emits it.
 @warning_ignore("unused_signal")
 signal wheel_clicked(click: Dictionary)
+## Rules §8яяг: a press of F went on with module `module`'s last shot (ModuleEffect.again), no shot spent. The heir emits it.
+@warning_ignore("unused_signal")
+signal went_on(module: StringName)
 
 ## Rules §8яу.33: which key fired a shot (its record's `via`). §8ящ: F's only, never the strong strike.
 const VIA_F := &"f"

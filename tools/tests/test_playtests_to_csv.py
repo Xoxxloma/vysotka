@@ -3,6 +3,7 @@ CSV tables - each column there, with its value. Was test_tier_log's test_the_csv
 
     python tools/tests/test_playtests_to_csv.py
 """
+import csv
 import json
 import os
 import subprocess
@@ -59,6 +60,44 @@ ROOMS_COLUMNS = ["tier_type", "path", "place_path", "misfire_share", "hp_enter",
 def header(table):
     """The columns of a table (";" and a BOM for Excel): its first line exactly - no column found inside another's."""
     return table.split("\n", 1)[0].strip().removeprefix("\ufeff").split(";")
+
+
+BUILD = {
+    "perks": {"harpoon_current": {"kind": "passive", "damage": 40.5, "hits": 4, "procs": 2},
+              "kinetic": {"kind": "card", "damage": 90.0, "hits": 3, "procs": 1}},
+    "own": {"harpoon": {"kind": "chamber", "damage": 60.0, "hits": 2, "procs": 2}},
+    "no_owner": {"damage": 12.0, "hits": 1, "by": {"wall": 12.0}}, "environment": 0.0,
+    "again": {"harpoon": {"taken": 3, "to_drum": 5, "denied": 1}}, "shots": 4, "missed": 1,
+}
+
+
+def tables(record):
+    """[the runs' rows, the rooms' rows] of the tool on one record, each row {column: value}."""
+    with Scratch() as folder:
+        plant(folder, "playtest_test.json", json.dumps(record))
+        run = subprocess.run([sys.executable, "-I", TOOL, folder], capture_output=True, text=True, encoding="utf-8")
+        assert run.returncode == 0, run.stdout + run.stderr
+        out = []
+        for name in ("playtest_runs.csv", "playtest_rooms.csv"):
+            with open(os.path.join(folder, name), encoding="utf-8-sig", newline="") as f:
+                out.append(list(csv.DictReader(f, delimiter=";")))
+        return out
+
+
+class BuildColumns(unittest.TestCase):
+
+    def test_what_of_the_build_worked(self):
+        record = json.loads(json.dumps(RECORD))
+        record["rooms"][0]["build"] = BUILD
+        record["totals"]["build"] = {"rooms": BUILD, "bosses": {}}
+        runs, rooms = tables(record)
+        self.assertEqual(rooms[0]["perks"], "kinetic:90/3/1 harpoon_current:40.5/4/2", "damage/hits/procs, the most first")
+        self.assertEqual([rooms[0][key] for key in ("no_owner_damage", "again_taken", "again_to_drum", "chamber_missed")], ["12.0", "3", "5", "1"])
+        self.assertEqual([runs[0]["rooms_perks"], runs[0]["bosses_perks"]], ["kinetic:90/3/1 harpoon_current:40.5/4/2", ""])
+
+    def test_a_record_made_before_it_has_empty_cells(self):
+        runs, rooms = tables(RECORD)
+        self.assertEqual([rooms[0]["perks"], rooms[0]["chamber_missed"], runs[0]["rooms_again_taken"]], ["", "", ""])
 
 
 class TierColumns(unittest.TestCase):

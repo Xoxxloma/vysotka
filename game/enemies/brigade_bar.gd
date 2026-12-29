@@ -28,6 +28,8 @@ func hit_on(hit: HitInfo, worker: BrigadeWorker) -> void:
 	if amount <= 0.0:
 		return
 	var blow := HitInfo.make(amount, hit.kind, hit.source, hit.direction, 0.0, hit.tag)
+	blow.trophy = hit.trophy
+	blow.card = hit.card
 	brigade.health.apply_hit(blow)
 	# What it has taken: the bar stops it at its phase's end.
 	brigade.plan_boards.taken(blow.amount)

@@ -96,6 +96,27 @@ func test_totals_add_the_rooms_up() -> bool:
 	return true
 
 
+## What of the build worked: the bosses' rooms and the others apart; a record made before it reads as before.
+func test_the_build_s_work_in_rooms_and_with_bosses_apart() -> bool:
+	var snapshot := _snapshot()
+	check_eq(PlaytestExport.summary(snapshot)["totals"]["build"], {"rooms": {}, "bosses": {}}, "an old record: none")
+	var third: Dictionary = (snapshot["rooms"][0] as Dictionary).duplicate(true)
+	third["tier_type"] = "boss"
+	(snapshot["rooms"] as Array).append(third)
+	for index: int in 3:
+		snapshot["rooms"][index]["build"] = {
+			"perks": {"kinetic": {"kind": "card", "damage": 10.5 * (index + 1), "hits": index + 1, "procs": 1}},
+			"again": {"harpoon": {"taken": 1, "to_drum": 2, "denied": 0}}, "shots": 3, "missed": index,
+		}
+	var build: Dictionary = PlaytestExport.summary(snapshot)["totals"]["build"]
+	check_eq(build["rooms"], {
+		"perks": {"kinetic": {"kind": "card", "damage": 31.5, "hits": 3, "procs": 2}},
+		"again": {"harpoon": {"taken": 2, "to_drum": 4, "denied": 0}}, "shots": 6, "missed": 1,
+	}, "two rooms summed")
+	check_eq([build["bosses"]["perks"]["kinetic"]["damage"], build["bosses"]["missed"]], [31.5, 2], "the boss's apart")
+	return true
+
+
 func test_the_file_is_named_after_the_run_log() -> bool:
 	check_eq(PlaytestExport.file_name_for("C:/x/logs/run_20261201_030000_seed7.json"),
 		"playtest_20261201_030000_seed7.json", "the same stamp and seed")

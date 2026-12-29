@@ -55,6 +55,8 @@ const KNOB_TRAITS: Dictionary[StringName, StringName] = {
 }
 ## The tag of its hits (HitInfo.tag).
 const TAG := HitInfo.TAG_STRIKE
+## The card whose the ring of the strike is (_hit_ring).
+const HAMMER := &"hammer"
 ## §8яд.5б: what else breaks a windup off - heavy blows with no push of theirs
 ## (the press, the Trio's mop and charge, her falling chunks and keys -
 ## FallingChunk.TAG and BossKeysThrow.TAG, by value: those scripts sit above combat in the sublayers).
@@ -488,6 +490,7 @@ func _hit_ring(aim: Vector3, damage: float) -> Vector2i:
 		var push := to_target.normalized() if to_target.length() > POINT_BLANK else aim
 		var hit := PlayerDamage.hit(damage, HitInfo.KIND_MELEE, attacker(), push, 0.0, &"")
 		hit.part_of = TAG
+		hit.card = HAMMER
 		if hurtbox.take_hit(hit):
 			hits += 1
 			if hurtbox.health != null and hurtbox.health.is_dead():

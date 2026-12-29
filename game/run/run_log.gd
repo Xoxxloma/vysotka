@@ -1,6 +1,7 @@
 ## The log of one run for the playtest: one JSON file per run, written again after every room and when the run
 ## ends. It only listens (the director, the drum, the waves, the module effects, Events, Tuning, the keys); its parts
-## (run_log_*.gd) keep the room, the shots, the tier, the results, the bosses, the choices, the ladder, the profile (§12).
+## (run_log_*.gd) keep the room, the shots, the build's work, the tier, the results, the bosses, the choices, the
+## ladder, the profile (§12).
 class_name RunLog
 extends Node
 
@@ -13,6 +14,7 @@ const LADDER := preload("res://run/run_log_ladder.gd")  # the psychosis ladder's
 const PROFILE := preload("res://run/run_log_profile.gd")  # the player's profile's counters and events (§12.7).
 const ROOM := preload("res://run/run_log_room.gd")  # The room in progress,
 const DRUM := preload("res://run/run_log_drum.gd")  # the drum's shots in it,
+const BUILD := preload("res://run/run_log_build.gd")  # what of the build worked in it,
 const TIER := preload("res://run/run_log_tier.gd")  # the tier's own counts,
 const STATS := preload("res://run/run_log_stats.gd")  # the run's results.
 const HUNDREDTHS := preload("res://core/hundredths.gd")
@@ -112,6 +114,7 @@ var _profile: PROFILE = PROFILE.new(self)
 var _tier: TIER = TIER.new(self)
 var _drum: DRUM = DRUM.new(self, _tier)
 var _room: ROOM = ROOM.new(self, _drum)
+var _build: BUILD = BUILD.new()
 var _stats: STATS = STATS.new(self)
 var drum_controller: DrumController
 var hero_health: Health
@@ -208,6 +211,7 @@ func setup(director: RunLive, drum: DrumController, player: Node3D, waves: Node 
 	waves_node = waves
 	_effects = effects
 	metrics.attach(player as Hero)
+	_build.listen(drum)
 	if player is Hero and not (player as Hero).room_watch.put_back.is_connected(_on_hero_put_back):
 		(player as Hero).room_watch.put_back.connect(_on_hero_put_back)
 	# Rules §8ж.6: the first brute of the tier, as the waves bring it.
@@ -301,7 +305,9 @@ func file_path() -> String:
 ##     feed_healed («Подпитка»); (§8яф.11, FightMetrics) trophy_slots (the four slots as
 ##     he came in, "" an empty one), trophies {id: {damage, procs, healed, lost}}; (§8яф.17,
 ##     FightMetrics) crits, dash_through; (§12.7, run_log_profile.gd) held, by_tag, dash,
-##     blocked, attacks, sec, swings_hit_recharging, drum_denied}]
+##     blocked, attacks, sec, swings_hit_recharging, drum_denied;
+##     boss_won (the boss of the room fell); build (run_log_build.gd: the damage by whose it was - each perk's, his own
+##     hands' and chamber's, nobody's -, F's second presses, the shots that struck nobody)}]
 ##   tier (rules §8а): time_sec, forks, rewards, ...; (§8ж.6) kills_total, kills_by_role,
 ##     first_brute_room (0: none yet), first_brute_sec (-1), nanorem_healed; feed_healed and at the
 ##     boss's door (§8м.8) fists_at_boss_meta, fists_at_boss_all beside fists_at_boss; psychosis_curve [[t,
@@ -423,6 +429,7 @@ func _begin_run() -> void:
 	clock_sec = 0.0
 	_tier.begin_run()
 	metrics.begin_run()
+	_build.begin_run()
 	_profile.begin_run()
 	_wall_start = wall_now()
 	_rooms = []
@@ -520,6 +527,7 @@ func _on_room_started(info: RoomInfo) -> void:
 	room_clock = 0.0
 	_room.begin(_wall_start)
 	_drum.begin_room()
+	_build.begin_room()
 	if typed:
 		open_tier()
 	# §8у.11: the Brigade's fight (tier 2's boss with t2boss/brigade 1); §8ф: the roof's;
@@ -548,7 +556,9 @@ func _close_room() -> void:
 
 ## The room in progress in the shape of the file, with its parts' numbers.
 func room_record(finished: bool) -> Dictionary:
-	return _room.record(finished).merged(metrics.room_record()).merged(_ladder.room_record()).merged(_profile.room_record())
+	var record := _room.record(finished).merged(metrics.room_record()).merged(_ladder.room_record()).merged(_profile.room_record())
+	_build.write_to(record)
+	return record
 
 
 ## The rooms' records: the finished ones and the one in progress.
@@ -798,6 +808,7 @@ func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
 	if room_now.is_empty() or hit.tag == HitInfo.TAG_SHAFT:
 		return
 	room_now["damage_dealt"][_source(hit)] += hit.amount
+	_build.add(hit)
 	_drum.credit_hit(enemy, hit, hit.kind == HitInfo.KIND_MELEE and _raging())
 	if not tier_record.is_empty():
 		_bosses.on_enemy_hit(enemy, hit)
