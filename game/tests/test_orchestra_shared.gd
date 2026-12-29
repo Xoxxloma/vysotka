@@ -164,6 +164,33 @@ func test_the_order_of_the_bodies_does_not_matter() -> bool:
 	return true
 
 
+## «Молот»'s ring is of the same strong strike as its arc: the group in the arc loses the blow, those in the ring a share
+## of the ring's.
+func test_the_strike_and_its_ring_are_one_action() -> bool:
+	await _fight()
+	const RING := 0.8
+	Tuning.add_modifier(SOURCE, &"crit/chance", Tuning.Op.SET, 0.0)  # a crit is no rule here
+	Tuning.add_modifier(SOURCE, &"strike/hammer", Tuning.Op.SET, RING)  # «Молот» held
+	Tuning.add_modifier(SOURCE, &"strike/hammer_radius", Tuning.Op.SET, 40.0)  # every group in it: its reach is no rule here
+	var hero := _stage.hero
+	hero.control_enabled = true
+	hero.set_aim_override(Vector3.LEFT)
+	hero.teleport(_stage.sections[PHRASES.STRINGS].global_position + Vector3(2.4, 0.0, 0.0))
+	await physics_frames(3)
+	var had: Dictionary[StringName, float] = {}
+	for kind in PHRASES.GROUPS:
+		had[kind] = _stage.sections[kind].health.hp
+	var strike := hero.get_node(^"WeaponMount/Strike") as Strike
+	check(strike.try_strike(), "control: the strike")
+	await seconds(strike.windup() + 0.1)
+	var whole := had[PHRASES.STRINGS] - _stage.sections[PHRASES.STRINGS].health.hp
+	check(whole > 0.0, "control: the arc on the strings")
+	for kind in PHRASES.GROUPS:
+		if kind != PHRASES.STRINGS:
+			check_near(had[kind] - _stage.sections[kind].health.hp, whole * RING * HEALTH.shared_rest(), "%s in the ring: a share of it" % kind, 0.01)
+	return true
+
+
 ## A group with less left than the blow: what it could not lose is no part of the shot's most.
 func test_a_group_nearly_broken_takes_nothing_off_the_others() -> bool:
 	const LEFT := 5.0

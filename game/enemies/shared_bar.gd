@@ -32,9 +32,13 @@ class Action:
 
 	func _init(first: HitInfo, time: float, physics_frame: int) -> void:
 		kind = first.kind
-		tag = first.tag
+		tag = whose(first)
 		at = time
 		frame = physics_frame
+
+	## The tag of the action `blow` is of.
+	static func whose(blow: HitInfo) -> StringName:
+		return blow.part_of if not blow.part_of.is_empty() else blow.tag
 
 
 ## Its clock (the world's step).
@@ -66,7 +70,7 @@ func _action_of(hit: HitInfo, id: int) -> Action:
 	_actions = _actions.filter(func(action: Action) -> bool: return _time - action.at <= KEPT_SEC)
 	var found: Action = null
 	for action in _actions:
-		var same := action.kind == hit.kind and action.tag == hit.tag
+		var same := action.kind == hit.kind and action.tag == Action.whose(hit)
 		var near := action.frame == frame or (hit.kind != HitInfo.KIND_MELEE and _time - action.at <= lasts)
 		if same and near and not action.hit.has(id):
 			found = action

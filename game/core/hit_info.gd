@@ -38,6 +38,9 @@ var direction: Vector3 = Vector3.ZERO
 var knockback: float = 0.0
 ## What exactly did it: the id of a drum module, or &"shaft" for a fall down the lift shaft.
 var tag: StringName = &""
+## The tag of the blow it is a part of, when its own does not say («Молот»'s ring of the strong strike): a bar several
+## bodies share counts the two as one action (enemies/shared_bar.gd); &"" - a blow by itself.
+var part_of: StringName = &""
 ## True: the owner's Health.pre_hit is not asked (the hit goes past every defence).
 var true_damage: bool = false
 ## True: the hit never kills, it leaves 1 hp.

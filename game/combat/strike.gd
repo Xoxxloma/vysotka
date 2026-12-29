@@ -486,7 +486,9 @@ func _hit_ring(aim: Vector3, damage: float) -> Vector2i:
 		if not space.intersect_ray(wall).is_empty():
 			continue
 		var push := to_target.normalized() if to_target.length() > POINT_BLANK else aim
-		if hurtbox.take_hit(PlayerDamage.hit(damage, HitInfo.KIND_MELEE, attacker(), push, 0.0, &"")):
+		var hit := PlayerDamage.hit(damage, HitInfo.KIND_MELEE, attacker(), push, 0.0, &"")
+		hit.part_of = TAG
+		if hurtbox.take_hit(hit):
 			hits += 1
 			if hurtbox.health != null and hurtbox.health.is_dead():
 				kills += 1

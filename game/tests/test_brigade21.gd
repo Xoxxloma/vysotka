@@ -113,6 +113,36 @@ func test_one_action_takes_from_the_bar_once_its_most() -> bool:
 	return true
 
 
+## §8у.13: «Молот»'s ring is of the same strong strike as its arc: one worker in the arc and one in the ring - the bar
+## loses the strike once.
+func test_the_strike_and_its_ring_take_from_the_bar_once() -> bool:
+	_knob(&"crit/chance", 0.0)  # a crit is no rule here
+	_knob(&"strike/hammer", 0.8)  # «Молот» held, the share of its level 3
+	var brigade := _brigade()
+	var hero := (load("res://player/player.tscn") as PackedScene).instantiate() as Player
+	hero.position = Vector3(0.0, 0.0, 30.0)
+	add_node(hero)
+	hero.set_aim_override(Vector3.FORWARD)
+	brigade.set_physics_process(false)
+	for worker in brigade.workers:
+		worker.set_physics_process(false)
+	brigade.workers[0].global_position = hero.global_position + Vector3(0.0, 0.0, -1.5)
+	brigade.workers[1].global_position = hero.global_position + Vector3(0.0, 0.0, 2.0)
+	var amounts: Array[float] = []
+	for worker in brigade.workers:
+		worker.health.damaged.connect(func(hit: HitInfo) -> void: amounts.append(hit.amount))
+	await physics_frames(3)
+	var start := brigade.health.hp
+	var strike := hero.weapon_mount.get_node(^"Strike") as Strike
+	check(strike.try_strike(), "control: the strike")
+	await seconds(strike.windup() + 0.1)
+	check_eq(amounts.size(), 2, "control: one in the arc, one in the ring: %s" % [amounts])
+	if amounts.size() == 2:
+		check_near(amounts[1], amounts[0] * 0.8, "each worker's number is his own blow's")
+		check_near(start - brigade.health.hp, amounts[0], "the bar: the strike's most, once", 0.01)
+	return true
+
+
 func test_the_workers_never_down_the_bar_is() -> bool:
 	var brigade := _brigade()
 	await physics_frames(2)
