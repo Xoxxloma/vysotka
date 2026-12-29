@@ -73,7 +73,7 @@ class Probe:
 		if not bool(hero.get_node(^"Health").get(&"invulnerable")):
 			return
 		row["inv"] += delta
-		row["inv_dash" if bool(hero.call(&"is_dash_invulnerable")) else ("inv_hurt" if bool(hero.call(&"is_hurt_invulnerable")) else "inv_flight")] += delta
+		row["inv_dash" if bool(hero.call(&"is_dash_invulnerable")) and not bool(hero.get(&"flying_as_dash")) else ("inv_hurt" if bool(hero.call(&"is_hurt_invulnerable")) else "inv_flight")] += delta
 
 
 func _initialize() -> void:

@@ -111,7 +111,8 @@ var _dash_recharge: float = 0.0
 
 ## «Заслон» (rules §8б.11): the next hit is taken whole (Augments arms it).
 var _screen: bool = false
-## Two independent reasons to be invulnerable; Health.invulnerable is their OR.
+## Two independent reasons to be invulnerable; Health.invulnerable is their OR. The dash's covers a flight that counts
+## as one (Flight.AS_DASH).
 var _dash_invulnerable: bool = false
 ## The dash has ended; its i-frames are dropped at the start of the next physics tick.
 var _dash_invuln_ending: bool = false
@@ -806,7 +807,7 @@ func launch(direction: Vector3, distance: float, duration: float, flight: Flight
 	flying_as_dash = false
 	_tell_dash_end()
 	_dash_invuln_ending = false
-	_dash_invulnerable = false
+	_dash_invulnerable = flight == Flight.AS_DASH
 	_dash_pressed_at = -INF
 	_launching = true
 	_launch_direction = along.normalized()
@@ -852,6 +853,7 @@ func _launch_step(delta: float) -> void:
 		var as_dash := flying_as_dash
 		_finish_launch_state()
 		_launch_invuln_ending = _launch_invulnerable
+		_dash_invuln_ending = _dash_invulnerable
 		# §8г.9: a flight that is a dash ends as one; any other steps out of a thing only (the one it began in).
 		if as_dash or not _body_part.passing().is_empty():
 			_body_part.step_out(_launch_direction)
@@ -964,7 +966,7 @@ func has_screen() -> bool:
 	return _screen
 
 
-## The i-frames of a dash are on now («Встречный»).
+## The i-frames of a dash or of a flight that counts as one are on now («Росчерк», the whistle's pass).
 func is_dash_invulnerable() -> bool:
 	return _dash_invulnerable
 

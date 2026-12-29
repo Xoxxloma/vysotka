@@ -309,7 +309,7 @@ const TROPHY_ROWS: Array[Dictionary] = [
 	{"id": &"smoke_break", "boss": &"brigade", "takes": [BuildWords.HURT], "shelved": true},
 	{"id": &"hot_shop", "boss": &"brigade", "gives": [BuildWords.WALL], "takes": [BuildWords.KILL]},
 	# §8яф.22: the Kadrovik's trophies, a style's branch each.
-	{"id": &"flourish", "boss": &"kadrovik", "gives": [BuildWords.WEAK]},
+	{"id": &"flourish", "boss": &"kadrovik", "gives": [BuildWords.WEAK], "takes": [BuildWords.DASH]},
 	{"id": &"rubber_stamp", "boss": &"kadrovik", "gives": [BuildWords.WEAK], "takes": [BuildWords.WALL]},
 	{"id": &"penalty", "boss": &"kadrovik"},
 	{"id": &"personal_file", "boss": &"kadrovik"},

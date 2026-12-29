@@ -165,7 +165,7 @@ func is_seated() -> bool:
 	return false
 
 
-## The i-frames of his own dash are on now (no flight's).
+## The i-frames of a dash are on now, a flight's that counts as one too (Flight.AS_DASH).
 func is_dash_invulnerable() -> bool:
 	return false
 

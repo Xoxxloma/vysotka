@@ -227,6 +227,21 @@ func test_the_whistle_point_blank() -> bool:
 	return true
 
 
+## §8яъ: a chamber's flight is his dash, and nothing pushes or stuns him in it: the whistle passes him as it does a dash.
+func test_the_whistle_passes_one_in_a_flight() -> bool:
+	var boss := await _begin(Boss.CONCIERGE, 1)
+	await _hold(boss, 2.8, 0.1)
+	for i in 3:
+		boss.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, _player, Vector3.FORWARD, 0.0))
+	check(await _hold(boss, 2.8, 0.3) >= 0.0, "control: her whistle winds up")
+	_player.launch(Vector3.LEFT, 1.0, BLAST_WINDUP * 3.0, Hero.Flight.AS_DASH)
+	await _until_struck(boss, 2.8)
+	check(_player.is_launching(), "control: he flies yet")
+	check(not boss.concierge_moves.answering(), "control: she whistled")
+	check(_stuns.is_empty(), "§8яъ and he is not stunned")
+	return true
+
+
 ## Б: blows older than 2 s do not count; blown in phase 1 (68.3: from phase 1, was 2).
 func test_no_whistle_for_old_blows() -> bool:
 	var boss := await _begin(Boss.CONCIERGE, 1)
