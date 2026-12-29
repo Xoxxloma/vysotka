@@ -377,13 +377,13 @@ func test_no_hurt_invulnerability_by_default() -> bool:
 	check_near(player.health.hp, 76.0, "they add up: 3 x 8")
 	check_eq(hits[0], 3, "three hits taken")
 	check(not player.is_hurt_invulnerable() and not player.health.invulnerable, "no i-frames")
-	var body := player.get_node(^"Body") as MeshInstance3D
+	var body := (player.get_node(^"Look") as CharacterVisual).body_meshes()[0]
 	var looks: Dictionary[int, bool] = {}
 	for i in 30:
 		await frames(1)
-		looks[body.material_override.get_instance_id() if body.material_override != null else 0] = true
+		looks[body.material_overlay.get_instance_id() if body.material_overlay != null else 0] = true
 	check_eq(looks.size(), 2, "the flash of the hit and back, no blink after it (%d looks)" % looks.size())
-	check(body.material_override == null, "the normal look is back")
+	check(body.material_overlay == null, "the normal look is back")
 	return true
 
 

@@ -130,7 +130,7 @@ var _action_to: float = 0.0
 var _moving: bool = false
 var _running: bool = false
 var _flash_left: float = 0.0
-## How often its body may light up; the hero's is told of every blow he takes.
+## How often its body may light up.
 var _flash_pace := FLASH_PACE.new()
 var _flash_material: StandardMaterial3D
 ## One flash material for every figure, kept for the game (§11.1: no material made in a fight).
@@ -801,7 +801,7 @@ func _hide_capsule() -> void:
 
 
 func _on_damaged(hit: HitInfo) -> void:
-	if hit.lights_up() and (spot_kind == SpotKind.HERO or _flash_pace.begins()):
+	if hit.lights_up() and _flash_pace.begins():
 		flash()
 	if spot_kind == SpotKind.ENEMY and not hit.over_time and not hit.on_guard:
 		flinch(hit.direction)

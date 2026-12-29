@@ -76,8 +76,8 @@ var from_afar: bool = false
 ## of the fist's ring (AudioDirector), no white flash on the body (lights_up()). The rule that scales `amount` says so.
 var muffled: bool = false
 ## A bite of what hurts for a while - a wound, a fire that clings, a pool, a strip, a jet - and no blow that lands: the body
-## neither lights up nor jerks by it, its own sign says it is there. Its maker says so (lasting()); the hero is told of
-## every bite he takes, so none at him carries it.
+## neither lights up nor jerks by it, its own sign says it is there. Its maker says so (lasting()); the hero is lit by
+## such a bite as by a blow, so none at him carries it.
 var over_time: bool = false
 ## A guard on the body held it (the brute's whole armour): the guard flashes and sparks, the body under it neither lights
 ## up nor jerks. The guard says so.

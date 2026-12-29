@@ -1,6 +1,7 @@
 ## Design.md §8г.15, the flash of a blow: a body lights up white and jerks by a blow that lands, never by what hurts over
 ## time (HitInfo.over_time) - a wound, a fire, a pool, a puddle, a strip; no body lights up more than three times in any
-## second (core/flash_pace.gd), and the fists' own series lights it with every punch.
+## second (core/flash_pace.gd), and the fists' own series lights it with every punch. The hero is lit by what hurts him over
+## time too, as seldom as any body.
 extends TestCase
 
 const Rig := preload("res://tests/stubs/chamber_rig.gd")
@@ -9,6 +10,7 @@ const FIGHT := preload("res://tests/stubs/fight_room.gd")
 const CORE := preload("res://enemies/house_core.tscn")
 const ANTENNA := preload("res://enemies/roof_antenna.tscn")
 const KADROVIK := preload("res://enemies/kadrovik.tscn")
+const WELDER := preload("res://enemies/welder.tscn")
 const HERE := Vector3(0.0, 0.0, -3.0)
 const CREEP := "res://enemies/creep.tscn"
 const KAMIKAZE := "res://enemies/kamikaze.tscn"
@@ -42,6 +44,8 @@ class Watch:
 	var rest: Material
 	var stood: Vector3
 	var lit: bool = false
+	## The frames it was white in.
+	var white: int = 0
 	## The frames it lit up in; how far its model was jerked aside at most, m.
 	var starts: Array[int] = []
 	var jerk: float = 0.0
@@ -56,6 +60,7 @@ class Watch:
 		if now and not lit:
 			starts.append(frame)
 		lit = now
+		white += int(now)
 		jerk = maxf(jerk, Flat.distance(look.model.global_position, stood))
 
 	## The most of its flashes that began in one second.
@@ -82,13 +87,17 @@ func _watch(bodies: Array[Enemy], sec: float, each: Callable = Callable()) -> Ar
 	var out: Array[Watch] = []
 	for body in bodies:
 		out.append(Watch.new(body))
+	await _see(out, sec, each)
+	return out
+
+
+func _see(out: Array[Watch], sec: float, each: Callable = Callable()) -> void:
 	for frame in roundi(sec * Engine.physics_ticks_per_second):
 		if each.is_valid():
 			each.call(frame)
 		await frames(1)
 		for watch in out:
 			watch.see(frame)
-	return out
 
 
 func _stage(chamber: StringName, bodies: PackedStringArray) -> Array[Enemy]:
@@ -304,3 +313,76 @@ func _guard_lit(body: Enemy, lit: Callable) -> void:
 			check(starts.is_empty(), "a bite does not light it: lit at %s" % [starts])
 		else:
 			check(starts.size() >= 1 and starts.size() <= MOST, "ten blows in a second: lit at %s" % [starts])
+
+
+## A welder's beam on the hero of a bare room, just lit.
+func _beam_on_hero() -> void:
+	_room = FIGHT.new(self, Vector3(0.0, 0.0, 3.0), Vector2(24.0, 30.0))
+	var welder := _room.enemy(WELDER, Vector3(0.0, 0.0, -2.0)) as Welder
+	for step in 360:
+		if welder.is_beaming():
+			break
+		await physics_frames(1)
+	check(welder.is_beaming(), "control: its beam")
+
+
+## The welder's beam, ten ticks a second: the first lights him at once, then three a second at most, each of them hurts.
+func test_a_welder_s_beam_does_not_make_the_hero_blink() -> bool:
+	await _beam_on_hero()
+	var bites: Array[HitInfo] = []
+	var heard := func(hit: HitInfo) -> void: bites.append(hit)
+	Events.player_hit.connect(heard)
+	var first: Array[int] = []
+	var watch := Watch.new(_room.hero)
+	await _see([watch], 1.8, func(frame: int) -> void:
+		if first.is_empty() and not bites.is_empty():
+			first.append(frame))
+	Events.player_hit.disconnect(heard)
+	check(bites.size() >= 14, "control: every tick hurts him: %d" % bites.size())
+	check(not watch.starts.is_empty() and absi(watch.starts[0] - first[0]) <= 1, "the first touch lights him: %s, the tick at %s" % [watch.starts, first])
+	check(watch.starts.size() >= 4 and watch.most() <= MOST, "%d flashes in a second: %s" % [watch.most(), watch.starts])
+	check(watch.white <= 40, "he is himself between them: white in %d frames of 108" % watch.white)
+	return true
+
+
+## A blast right after a tick's flash, no flash left for it: it is seen by his whole body, heard, and off his health.
+func test_a_heavy_blow_in_the_beam_is_seen_without_a_flash() -> bool:
+	var audio := AudioDirector.new()
+	add_node(audio)
+	await _beam_on_hero()
+	var hero := _room.hero
+	var watch := Watch.new(hero)
+	for frame in 60:
+		await _see([watch], 1.0 / Engine.physics_ticks_per_second)
+		if watch.lit:
+			break
+	check(watch.lit, "control: a tick has just lit him")
+	await frames(8)
+	var look := SkinShell.look_of(hero) as HeroLook
+	check(not look.current_action().ends_with(HeroLook.HURT_LARGE), "control: no heavy hurt yet")
+	var hp := hero.health.hp
+	var cries := audio.files.play_count(&"hurt")
+	hero.hurtbox.take_hit(HitInfo.make(20.0, HitInfo.KIND_AREA, null, Vector3.FORWARD, 0.0, HitInfo.TAG_BLAST))
+	check_eq(audio.files.play_count(&"hurt"), cries + 1, "his cry")
+	check(hero.health.hp <= hp - 19.0, "off his health at once: %.1f of %.1f" % [hero.health.hp, hp])
+	check(look.current_action().ends_with(HeroLook.HURT_LARGE), "his whole body takes it: %s" % look.current_action())
+	return true
+
+
+## Fires of both kinds and boiling water over one another, each by its own clock.
+func test_fire_and_boiling_water_do_not_make_the_hero_blink() -> bool:
+	var at := Vector3(0.0, 0.0, 3.0)
+	_room = FIGHT.new(self, at, Vector2(24.0, 30.0))
+	await physics_frames(20)
+	var ring := PackedVector3Array([at + Vector3(-2.0, 0.0, -2.0), at + Vector3(2.0, 0.0, -2.0), at + Vector3(2.0, 0.0, 2.0), at + Vector3(-2.0, 0.0, 2.0)])
+	add_node(CopyPool.new().setup(null, at, ring, 3.0, 0.25, 1.0))
+	await physics_frames(6)
+	add_node(WaterPuddle.new().setup(null, at, 2.0, 3.0).burns(1.0, 0.5, &"boil"))
+	await physics_frames(6)
+	add_node(FirePuddle.new().setup(null, at, ring, 2.0, FirePuddle.room_of(_room.arena.get_node(^"Geometry"))))
+	var hp := _room.hero.health.hp
+	var watch := Watch.new(_room.hero)
+	await _see([watch], 2.5)
+	check(_room.hero.health.hp <= hp - 12.0, "control: they burn him: %.1f" % (hp - _room.hero.health.hp))
+	check(watch.starts.size() >= 4 and watch.most() <= MOST, "%d flashes in a second: %s" % [watch.most(), watch.starts])
+	return true

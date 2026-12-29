@@ -1440,7 +1440,7 @@ look | game/pickups/find_holo.gd | 3 | game-developer | step 2
 look | game/pickups/note_pickup.gd | 5 | game-developer | step 2
 look | game/pickups/reward_pickup.gd | 4 | game-developer | step 2
 look | game/pickups/upgrade_pickup.gd | 1 | game-developer | step 2
-look | game/player/player.gd | 2 | game-developer | step 1
+look | game/player/player.gd | 1 | game-developer | step 1
 look | game/rooms/arena.gd | 12 | game-developer | step 4
 look | game/rooms/barrel_blast.gd | 13 | game-developer | step 4
 look | game/rooms/conveyor.gd | 6 | game-developer | step 4

@@ -18,8 +18,7 @@ const WALLS_FIRST := preload("res://core/walls_first.gd")
 ## A push this strong (m/s) is heard - knocked back.
 const KNOCKED_SOUND := 6.0
 const FLOOR_Y := 0.0
-## White flash right after a hit, then blinking for the rest of the hurt i-frames.
-const HURT_FLASH_SEC := 0.1
+## The hurt i-frames blink; the white flash of a hit is his look's alone (CharacterVisual: core/flash_pace.gd).
 const HURT_BLINK_HZ := 10.0
 ## The right stick aims from this deflection on (player_aim.gd).
 const AIM_STICK_MIN := AIM.STICK_MIN
@@ -121,7 +120,6 @@ var _dash_layer_ending: bool = false
 ## Ticks the layer stayed off past the dash, he being inside an enemy yet.
 var _layer_retries: int = 0
 var _hurt_invuln_left: float = 0.0
-var _hurt_flash_left: float = 0.0
 var _stun_left: float = 0.0
 ## Charges of the casing module: each absorbs one hit whole.
 var _casing: int = 0
@@ -145,7 +143,6 @@ var _lunge_velocity: Vector3 = Vector3.ZERO
 var _dash_ended_at: float = -INF
 var _body_layer: int = 0
 var _body_mask: int = 0
-var _flash_material: StandardMaterial3D
 var _dim_material: StandardMaterial3D
 
 @onready var weapon_mount: Node3D = $WeaponMount
@@ -169,9 +166,6 @@ func _ready() -> void:
 	_body_layer = collision_layer
 	# Rules §8ф.2: the roof's edge holds him always (_step_mask never takes it off).
 	_body_mask = collision_mask | Layers.EDGE
-	_flash_material = StandardMaterial3D.new()
-	_flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_flash_material.albedo_color = Color.WHITE
 	_dim_material = StandardMaterial3D.new()
 	_dim_material.albedo_color = Palette.HERO_DIM
 	_dim_material.emission_enabled = true
@@ -912,7 +906,6 @@ func _on_armor_changed(value: float, most: float) -> void:
 
 
 func _tick_hurt_invulnerability(delta: float) -> void:
-	_hurt_flash_left = maxf(_hurt_flash_left - delta, 0.0)
 	if _hurt_invuln_left > 0.0:
 		_hurt_invuln_left = maxf(_hurt_invuln_left - delta, 0.0)
 		if _hurt_invuln_left <= 0.0:
@@ -945,9 +938,7 @@ func _refresh_invulnerability() -> void:
 ## The body is never hidden: the hurt i-frames blink between the normal and a dim look.
 func _update_hurt_visual() -> void:
 	var material: Material = null
-	if _hurt_flash_left > 0.0:
-		material = _flash_material
-	elif not health.is_dead() and _hurt_invuln_left > 0.0:
+	if not health.is_dead() and _hurt_invuln_left > 0.0:
 		if int(_hurt_invuln_left * HURT_BLINK_HZ * 2.0) % 2 == 1:
 			material = _dim_material
 	_body.material_override = material
@@ -1003,7 +994,6 @@ func _update_aim() -> void:
 # --- signals ----------------------------------------------------------------------
 
 func _on_damaged(hit: HitInfo) -> void:
-	_hurt_flash_left = HURT_FLASH_SEC
 	_start_hurt_invulnerability()
 	Events.player_hit.emit(hit)
 	if hit.knockback > 0.0 and not hit.direction.is_zero_approx():
