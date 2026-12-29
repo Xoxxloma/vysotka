@@ -135,7 +135,7 @@ func test_the_cassette_of_an_augmentation() -> bool:
 	var model := pickup.find_child("Model", true, false) as Node3D
 	check(model != null and model.get_meta(&"find", "") == "pickup_cassette", "35.8 «Кассета»")
 	var lights := pickup.find_children("*", "Light3D", true, false)
-	check(not lights.is_empty() and lights.all(func(light: Node) -> bool: return (light as Light3D).light_color == Palette.HERO), "its lights the hero's teal (§8b.7: into his drum)")
+	check(not lights.is_empty() and lights.all(func(light: Node) -> bool: return (light as Light3D).light_color == FindLook.COLD), "its lights the finds' cold white: teal is the hero alone")
 	var holo := pickup.find_child("Holo", true, false) as FindHolo
 	var core := pickup.find_child("Core", true, false) as MeshInstance3D
 	check(holo != null and core != null, "35.8 its hologram and its core")

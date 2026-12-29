@@ -32,6 +32,7 @@ func _ready() -> void:
 	_model = find.get_node_or_null(^"Model") as Node3D
 	if _model != null:
 		_model.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(FindLook.BEAM.new(FindLook.COLD))
 	_title = _label("Title", Strings.of(TITLE), 32, 1.55, Color.WHITE)
 	_hint = _label("Hint", _hint_text(), 64, 2.15, COLOR)
 	_hint.visible = false

@@ -7,6 +7,8 @@ extends RefCounted
 enum Kind { RATION, CASSETTE, CASE }
 
 const HOLO := preload("res://pickups/find_holo.gd")
+## The light over a find the hero is to take: its pickup adds it (an upgrade, an augmentation, a trophy).
+const BEAM := preload("res://pickups/find_beam_look.gd")
 const HOLO_SHADER := preload("res://pickups/find_holo.gdshader")
 ## The goods' shelf in the neighbours' things' paints (their parts).
 const HELD := preload("res://art/held_things.gd")
@@ -16,7 +18,10 @@ const MODELS: Dictionary[Kind, String] = {Kind.RATION: "pickup_ration", Kind.CAS
 ## Its longest side on the floor (m): big enough to read from the camera.
 const SIZES: Dictionary[Kind, float] = {Kind.RATION: 0.62, Kind.CASSETTE: 0.75, Kind.CASE: 0.85}
 const AMBER := Color(1.0, 0.66, 0.2)
+## The cassette's core and its card: what goes into the hero's drum. On the floor there is no teal but his own.
 const TEAL := Palette.HERO
+## The light of a find to take: a cold white, no signal.
+const COLD := Palette.STEEL
 ## A trophy's card: the cold white of its frame on the drum (§8щ.4).
 const TROPHY := ModuleDb.TROPHY_COLOR
 const RING_SIZE := 1.7
@@ -61,7 +66,7 @@ static func build(parent: Node3D, kind: Kind, shows: Array[String], tints: Array
 	var holder := Node3D.new()
 	holder.name = "Find"
 	parent.add_child(holder)
-	var color := TEAL if kind == Kind.CASSETTE else AMBER
+	var color := COLD if kind == Kind.CASSETTE else AMBER
 	var body := model(kind)
 	if body != null:
 		holder.add_child(body)
@@ -270,7 +275,9 @@ static func warm(parent: Node, at: Vector3) -> void:
 			holder.add_child(body)
 	var dummy := Node3D.new()
 	var core := _core(dummy)
-	for material: Material in [holo_material(AMBER), core, card_material(), glass_material()]:
+	var kinds: Array[Material] = [holo_material(AMBER), core, card_material(), glass_material()]
+	kinds.append_array(BEAM.materials(COLD))
+	for material in kinds:
 		_kept.append(material)
 		var _shader := material.get_rid()
 		var shown := MeshInstance3D.new()
