@@ -229,28 +229,28 @@ class Cable:
 		else:
 			_wait(delta)
 
-	## The metres a cable has to bring `enemy` to the hero now - what his own flight to him leaves of them - or the hero to one
+	## The metres a cable has to bring `whom` to the hero now - what his own flight to him leaves of them - or the hero to one
 	## no pull moves.
-	static func way_left(shot: Shot, enemy: Actor) -> float:
-		if enemy.has_trait(Traits.NO_PULL):
-			return 0.0 if shot.hero.is_launching() else _hero_way(shot, enemy)
-		if enemy is not Enemy:
+	static func way_left(by: Shot, whom: Actor) -> float:
+		if whom.has_trait(Traits.NO_PULL):
+			return 0.0 if by.hero.is_launching() else _hero_way(by, whom)
+		if whom is not Enemy:
 			return 0.0
-		var to := shot.from() - Shot.flat(enemy.global_position)
-		var speed := maxf((enemy as Enemy).knockback_velocity().dot(to.normalized()), 0.0)
+		var to := by.from() - Shot.flat(whom.global_position)
+		var speed := maxf((whom as Enemy).knockback_velocity().dot(to.normalized()), 0.0)
 		var flies := speed * speed / (2.0 * Tuning.f(&"enemy/knockback_friction", Enemy.BASE_TUNING[&"enemy/knockback_friction"]))
 		return to.length() - Tuning.f(&"module/harpoon/stop", TUNING[&"module/harpoon/stop"]) - flies
 
 	## The floor between the hero and the body of the one no pull moves.
-	static func _gap_to(shot: Shot, enemy: Actor) -> float:
-		return Shot.flat(enemy.global_position).distance_to(shot.from()) - Shot.body_of(enemy) - Hero.BODY_RADIUS - DRAWN_GAP
+	static func _gap_to(by: Shot, whom: Actor) -> float:
+		return Shot.flat(whom.global_position).distance_to(by.from()) - Shot.body_of(whom) - Hero.BODY_RADIUS - DRAWN_GAP
 
-	static func _way_to(shot: Shot, enemy: Actor) -> Vector3:
-		return (Shot.flat(enemy.global_position) - shot.from()).normalized()
+	static func _way_to(by: Shot, whom: Actor) -> Vector3:
+		return (Shot.flat(whom.global_position) - by.from()).normalized()
 
 	## How much of it he may fly: short of a wall and of a pit.
-	static func _hero_way(shot: Shot, enemy: Actor) -> float:
-		return WAY.reach(shot, shot.from(), _way_to(shot, enemy), maxf(_gap_to(shot, enemy), 0.0))
+	static func _hero_way(by: Shot, whom: Actor) -> float:
+		return WAY.reach(by, by.from(), _way_to(by, whom), maxf(_gap_to(by, whom), 0.0))
 
 	## A step before its pull.
 	func _wait(_delta: float) -> void:

@@ -89,22 +89,22 @@ func advance(delta: float) -> void:
 
 func _hold(shot: Shot, enemy: Actor) -> void:
 	_open = tune(&"harpoon_sling/sec")
-	var held := Held.new()
-	held.shot = shot
-	held.body = enemy
-	held.cable = CABLE.fire(port.hero, enemy.global_position, port.room())
-	held.cable.attach(enemy)
-	_held.append(held)
+	var caught := Held.new()
+	caught.shot = shot
+	caught.body = enemy
+	caught.cable = CABLE.fire(port.hero, enemy.global_position, port.room())
+	caught.cable.attach(enemy)
+	_held.append(caught)
 
 
-func _would_come(held: Held) -> bool:
-	return is_instance_valid(held.body) and not (held.body as Actor).health.is_dead() and HARPOON.Cable.way_left(held.shot, held.body) >= tune(&"harpoon_sling/least")
+func _would_come(caught: Held) -> bool:
+	return is_instance_valid(caught.body) and not (caught.body as Actor).health.is_dead() and HARPOON.Cable.way_left(caught.shot, caught.body as Actor) >= tune(&"harpoon_sling/least")
 
 
 func _let_go() -> void:
-	for held in _held:
-		if is_instance_valid(held.cable):
-			held.cable.release()
+	for caught in _held:
+		if is_instance_valid(caught.cable):
+			caught.cable.release()
 	_held.clear()
 	_look.thin(0)
 
