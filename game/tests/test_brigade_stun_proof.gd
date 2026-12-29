@@ -145,4 +145,5 @@ func test_a_shot_slows_the_formation_instead() -> bool:
 		await physics_frames(2)
 		check(brigade.workers.all(func(w: BrigadeWorker) -> bool: return w.is_slowed() and not w.is_stunned()), "all of them slowed, none stunned")
 		check_near(WorldTime.of(brigade), 1.0 - preload("res://drum/shot_stuns.gd").tuned(&"module/stun_slow"), "by the drum's share")
+	await finish()
 	return true
