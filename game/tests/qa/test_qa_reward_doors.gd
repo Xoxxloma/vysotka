@@ -355,9 +355,9 @@ func test_every_room_of_a_run_lets_him_to_its_rewards() -> bool:
 	return true
 
 
-# --- a body in the only way ----------------------------------------------------------------
+# --- what the room's grid does not see ----------------------------------------------------
 
-## Room 1's fight over a room with a closed pocket whose only way in is GAP wide, a container in it.
+## Room 1's fight over a room with a closed pocket whose only way in is GAP wide, a container in it. The gap.
 func _pocket() -> Vector3:
 	await _start()
 	await _fight_room()
@@ -374,6 +374,59 @@ func _pocket() -> Vector3:
 	director.services.rewards.elite_drop(_at_spot(arena.to_global(Vector3(7.0, 0.0, 0.0))), null)
 	var gap := arena.to_global(Vector3(3.25, 0.0, 0.0))
 	return gap
+
+
+## A thing with a body and no word of it in the room's layout, `at` of the room.
+func _unknown_thing(at: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.collision_layer = Layers.WORLD
+	var collision := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.5, 2.0, GAP)
+	collision.shape = box
+	body.add_child(collision)
+	arena.room_node().add_child(body)
+	body.global_position = arena.to_global(at + Vector3.UP)
+	await physics_frames(2)
+
+
+## Such a thing in the only gap: he cannot get to the container, he comes up to the door.
+func test_a_container_behind_a_thing_the_grid_does_not_see() -> bool:
+	var gap := await _pocket()
+	director.end_room()
+	await _unknown_thing(arena.to_local(gap))
+	check(_held(), "control: held from the clear")
+	var why := await _leave()
+	check(why == "", "§8б.13а a container shut off by a thing never locks him in: %s" % why)
+	await finish()
+	return true
+
+
+## The same thing past the gap, two metres free on both its sides: the container can be walked to, the door he comes up
+## to stays shut till he has gone round and answered it.
+func test_a_container_behind_a_thing_to_go_round() -> bool:
+	await _pocket()
+	director.end_room()
+	await _unknown_thing(Vector3(5.2, 0.0, 0.0))
+	var spot := arena.to_global(Vector3(7.0, 0.0, 0.0))
+	for find in _finds():
+		if flat_distance(find.global_position, spot) > REACH:
+			check(await _walk(find.global_position, REACH - 0.4) and await _take(find), "control: the room's other find")
+	check_eq(_finds().size(), 1, "control: the container alone is left")
+	var door := arena.get_doors()[0]
+	check(await _walk(door.get_entry_point() + door.global_basis.z * 0.6, 0.5), "control: up to the door")
+	await seconds(1.0)
+	check(_held() and open_doors().is_empty(), "§8б.13а a container he can go round to keeps the door shut")
+	for at: Vector3 in [Vector3(4.2, 0.0, 0.0), Vector3(4.4, 0.0, 1.9), Vector3(6.2, 0.0, 1.9)]:
+		check(await _walk(arena.to_global(at), 0.3), "round the thing: the hero at %s" % player.global_position.snappedf(0.1))
+	check(await _walk(spot, REACH - 0.4) and await _take(_finds()[0]), "the container answered")
+	check(not open_doors().is_empty(), "§8б.13а answered, the door opens")
+	for at: Vector3 in [Vector3(4.4, 0.0, 1.9), Vector3(4.2, 0.0, 0.0)]:
+		await _walk(arena.to_global(at), 0.3)
+	var why := await _leave()
+	check(why == "", "§8б.13а and he leaves: %s" % why)
+	await finish()
+	return true
 
 
 ## The last enemy, a brute, falls in the gap: his body lies there, he walks over it to the container and leaves.
