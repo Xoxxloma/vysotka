@@ -1,6 +1,6 @@
 // The game's water (rules §8ям.9, «Затопление»: the flood's ankle-deep water,
-// dark and murky, its ripples and glints; task 47.5: the Triple-Faced's puddles
-// too - the cleaner's wet zones and the cook's boiling water, «из готовой воды»).
+// dark and murky, its ripples and glints; task 47.5: the Triple-Faced's wet zones
+// too, «из готовой воды»; boiling water is enemies/fx/boil.gdshader).
 // One shader for all of it, compiled once with the game (a Shader made at run
 // time compiled at each use). A puddle's round edge: its last `edge` share of
 // its radius (an instance's `puddle_radius`, the disc's own) fades, a little

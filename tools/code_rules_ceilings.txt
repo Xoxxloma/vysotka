@@ -1804,7 +1804,7 @@ private | game/tests/test_ui_fit26.gd | 3 | game-developer | step 6
 private | game/tests/test_ui_wired50.gd | 1 | game-developer | step 6
 private | game/tests/test_wall_slam64.gd | 2 | game-developer | step 6
 private | game/tests/test_walls26.gd | 4 | game-developer | step 6
-private | game/tests/test_water47.gd | 2 | game-developer | step 6
+private | game/tests/test_water47.gd | 1 | game-developer | step 6
 private | game/tests/test_wave_entry_shaders.gd | 6 | game-developer | step 6
 private | game/tests/test_welder31.gd | 1 | game-developer | step 6
 private | game/tests/test_welder_look28.gd | 1 | game-developer | step 6

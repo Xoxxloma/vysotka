@@ -1,6 +1,6 @@
-## A puddle the Triple-Faced leaves (§7а): water that wets and slows, or boils and burns the hero (§7а.2: steam,
-## not red; dull water, no signal colour, §10.8). The hero's boiling water burns enemies instead (§8щ.2), its
-## tick's damage split among those in it (§8яф.13). Its time out, or told to (dry_up), it does nothing more at once - no
+## A puddle the Triple-Faced leaves (§7а): water that wets and slows, or boils and burns the hero (§7а.2: bubbles, froth
+## and steam, not red; dull water, no signal colour, §10.8). The hero's boiling water burns enemies instead (§8щ.2) and
+## looks calmer (BOIL_LOOK), its tick's damage split among those in it (§8яф.13). Its time out, or told to (dry_up), it does nothing more at once - no
 ## burn, no slow, no puddle of the room's (GROUP) - and only its look goes, over FADE_SEC.
 class_name WaterPuddle
 extends Node3D
@@ -13,21 +13,14 @@ const COLOR_WATER := Color(0.3, 0.34, 0.38, 0.6)
 const COLOR_WET := Color(0.16, 0.17, 0.18, 0.6)
 const COLOR_GLINT := Color(0.82, 0.83, 0.85, 0.55)
 const RIPPLE_SEC := 1.6
-## Boiling: murky water with steam. Every kind is the game's water (art/water.gdshader) with a soft edge,
-## one material a kind.
-const COLOR_BOIL := Color(0.43, 0.43, 0.41, 0.74)
+## The water that does not boil is the game's (art/water.gdshader) with a soft edge, one material a kind.
 const WATER := preload("res://art/water.gdshader")
+const BOIL_LOOK := preload("res://enemies/boil_look.gd")
 ## A puddle's soft edge: this share of its radius fades (art/water.gdshader).
 const EDGE := 0.18
-## The steam is ragged wisps (ChamberFx's soft puffs): round balls read from above as flat white circles.
-const COLOR_STEAM := Color(0.88, 0.89, 0.9, 0.4)
 ## The wet zone's edge: its glint ring and ripple this wide.
 const GLINT_WIDTH := 0.035
 const RIPPLE_WIDTH := 0.022
-## Steam by size (§8ян.8: big puddles as thick): puffs a square metre, never fewer than STEAM_LEAST.
-const STEAM_PER_M2 := 4.5
-const STEAM_LEAST := 14
-const STEAM_SEC := 0.9
 ## A dried one's water fades out this long; the steam's last puffs rise their time out.
 const FADE_SEC := 0.6
 const BOIL_SOUND := &"boil_puddle_loop"
@@ -55,10 +48,9 @@ var _glint: MeshInstance3D
 var _ripple: MeshInstance3D
 var _puffs: CPUParticles3D
 var _ripple_time: float = 0.0
-## The water of each kind (wet, boiling, plain): one material each, made once.
+## The water of each kind (wet, plain): one material each, made once.
 static var _waters: Dictionary[StringName, ShaderMaterial] = {}
 static var _ripples: NoiseTexture2D
-static var _steam_look: StandardMaterial3D
 ## The water and the steam drawn once a game (warm).
 static var _warmed: bool = false
 
@@ -136,12 +128,14 @@ func _ready() -> void:
 	_water = MeshInstance3D.new()
 	_water.name = "Water"
 	_water.mesh = disc
-	_water.material_override = water_of(&"wet" if is_wet() else (&"boil" if _damage > 0.0 else &"water"))
+	var boils := _damage > 0.0 and not is_wet()
+	var kind := BOIL_LOOK.HERO if burns_enemies_only() else BOIL_LOOK.COOK
+	_water.material_override = BOIL_LOOK.water(kind) if boils else water_of(&"wet" if is_wet() else &"water")
 	_water.set_instance_shader_parameter(&"puddle_radius", radius)
 	_water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_water)
-	if _damage > 0.0 and not is_wet():
-		_puffs = _steam()
+	if boils:
+		_puffs = BOIL_LOOK.steam(kind, radius)
 		add_child(_puffs)
 	if is_wet():
 		_glint = _ring("Glint", radius, GLINT_WIDTH, COLOR_GLINT)
@@ -182,7 +176,7 @@ func _fade(delta: float) -> void:
 	_water.set_instance_shader_parameter(&"there", there())
 	if _glint != null:
 		_paint(_glint, 1.0)
-	if _gone >= (STEAM_SEC if _puffs != null else FADE_SEC):
+	if _gone >= (_puffs.lifetime if _puffs != null else FADE_SEC):
 		queue_free()
 
 
@@ -202,8 +196,8 @@ static func reset_warm() -> void:
 	_warmed = false
 
 
-## A material kind's first draw costs 30-190 ms (engineering §11.1): the water and the steam's puffs (the
-## concierge's key trail is the same kind) drawn once a game under `parent` at `at`, below the floor, during a
+## A material kind's first draw costs 30-190 ms (engineering §11.1): the waters (lying and boiling) and the steam's puffs
+## (the concierge's key trail is the same kind) drawn once a game under `parent` at `at`, below the floor, during a
 ## room's build, so the Trio's first puddle makes no long frame.
 static func warm(parent: Node, at: Vector3) -> void:
 	if _warmed or parent == null or not parent.is_inside_tree():
@@ -214,21 +208,20 @@ static func warm(parent: Node, at: Vector3) -> void:
 	holder.top_level = true
 	parent.add_child(holder)
 	holder.global_position = at + Vector3(0.0, -4.0, 0.0)
-	var disc := MeshInstance3D.new()
 	var shape := CylinderMesh.new()
 	shape.top_radius = 0.05
 	shape.bottom_radius = 0.05
 	shape.height = 0.01
-	disc.mesh = shape
-	disc.material_override = water_of(&"boil")
-	holder.add_child(disc)
-	if _steam_look == null:
-		_steam_look = ChamberFx.soft_smoke()
+	for water: ShaderMaterial in [water_of(&"wet"), BOIL_LOOK.water(BOIL_LOOK.COOK), BOIL_LOOK.water(BOIL_LOOK.HERO)]:
+		var disc := MeshInstance3D.new()
+		disc.mesh = shape
+		disc.material_override = water
+		holder.add_child(disc)
 	# Drawn as particles are (their own way to the card), all at once.
 	var puffs := CPUParticles3D.new()
 	puffs.name = "Steam"
 	puffs.mesh = ChamberFx.soft_puff(0.05)
-	puffs.material_override = _steam_look
+	puffs.material_override = BOIL_LOOK.steam_material()
 	puffs.amount = 2
 	puffs.explosiveness = 1.0
 	puffs.emitting = true
@@ -236,7 +229,7 @@ static func warm(parent: Node, at: Vector3) -> void:
 	parent.get_tree().create_timer(0.2, true, false, true).timeout.connect(holder.queue_free)
 
 
-## The water of `kind` (&"wet", &"boil", &"water"): the game's water in its colour, soft-edged, shared.
+## The water of `kind` (&"wet", &"water") that does not boil: the game's water in its colour, soft-edged, shared.
 static func water_of(kind: StringName) -> ShaderMaterial:
 	if _waters.has(kind):
 		return _waters[kind]
@@ -254,7 +247,7 @@ static func water_of(kind: StringName) -> ShaderMaterial:
 		_ripples.noise = noise
 	var water := ShaderMaterial.new()
 	water.shader = WATER
-	water.set_shader_parameter(&"water_color", {&"wet": COLOR_WET, &"boil": COLOR_BOIL}.get(kind, COLOR_WATER))
+	water.set_shader_parameter(&"water_color", COLOR_WET if kind == &"wet" else COLOR_WATER)
 	water.set_shader_parameter(&"ripples", _ripples)
 	water.set_shader_parameter(&"edge", EDGE)
 	# A puddle's ripples finer than the flood's floor (a few metres across), deeper
@@ -335,43 +328,6 @@ func _hurtboxes_in() -> Array[Hurtbox]:
 		if collider is Hurtbox:
 			out.append(collider as Hurtbox)
 	return out
-
-
-## The steam and the bubbles off boiling water: pale puffs rising from all of it.
-func _steam() -> CPUParticles3D:
-	# The drum's soft puffs turned to the camera, one material for all.
-	if _steam_look == null:
-		_steam_look = ChamberFx.soft_smoke()
-	var steam := CPUParticles3D.new()
-	steam.name = "Steam"
-	steam.mesh = ChamberFx.soft_puff(0.42)
-	steam.material_override = _steam_look
-	steam.angle_max = 180.0
-	steam.angular_velocity_min = -40.0
-	steam.angular_velocity_max = 40.0
-	var grow := Curve.new()
-	grow.add_point(Vector2(0.0, 0.6))
-	grow.add_point(Vector2(1.0, 1.5))
-	steam.scale_amount_curve = grow
-	steam.amount = maxi(STEAM_LEAST, roundi(STEAM_PER_M2 * PI * radius * radius))
-	steam.lifetime = STEAM_SEC
-	# Born just over the water, in a flat layer: none under its surface.
-	steam.position = Vector3(0.0, 0.15, 0.0)
-	steam.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	steam.emission_box_extents = Vector3(radius * 0.6, 0.02, radius * 0.6)
-	steam.direction = Vector3.UP
-	steam.spread = 15.0
-	steam.gravity = Vector3(0.0, 0.6, 0.0)
-	steam.initial_velocity_min = 0.4
-	steam.initial_velocity_max = 0.9
-	steam.scale_amount_min = 0.6
-	steam.scale_amount_max = 1.2
-	var fade := Gradient.new()
-	fade.set_color(0, COLOR_STEAM)
-	fade.set_color(1, Color(COLOR_STEAM, 0.0))
-	steam.color_ramp = fade
-	steam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return steam
 
 
 ## Seconds it stays.

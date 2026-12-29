@@ -1,10 +1,11 @@
-## Acceptance: the Trio's water - her boiling puddles and wet zones are the flood's water (§8ям.9), no signal colour
+## Acceptance: the Trio's water - her wet zones are the flood's water (§8ям.9), her boiling puddles their own, no signal colour
 ## and no white disc (§7а.2, §10.8), the red circle before the splash (§7а.12); the water's warm-up once under the
 ## floor and gone. The steam by the puddle's size (§8ян.8) is test_qa_trio33's.
 extends "res://tests/qa/qa_base.gd"
 
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const WATER_SHADER := "res://art/water.gdshader"
+const BOIL_SHADER := "res://enemies/fx/boil.gdshader"
 const HERO := Vector3(-3.0, 0.0, 0.75)
 const CALM := {
 	&"player/max_hp": 100000.0, &"env/count_max": 0.0, &"boss/switch_sec_1": 1000.0,
@@ -40,16 +41,17 @@ static func _wrong(color: Color) -> String:
 	return ""
 
 
-## The checks of one puddle: the flood's water, its colours.
+## The checks of one puddle: the water of its kind, its colours.
 func _check_puddle(puddle: WaterPuddle, kind: String) -> void:
 	var water := puddle.get_node_or_null(^"Water") as MeshInstance3D
 	check(water != null and water.mesh is CylinderMesh, "control: the %s puddle's water disc" % kind)
 	if water == null:
 		return
 	var material := water.material_override as ShaderMaterial
-	check(material != null and material.shader != null and material.shader.resource_path == WATER_SHADER, "47.5 the %s puddle is the game's water (the flood's %s): %s" % [kind, WATER_SHADER, material.shader.resource_path if material != null and material.shader != null else material])
+	var own := WATER_SHADER if puddle.is_wet() else BOIL_SHADER
+	check(material != null and material.shader != null and material.shader.resource_path == own, "47.5 the %s puddle is the game's water (%s): %s" % [kind, own, material.shader.resource_path if material != null and material.shader != null else material])
 	if material != null:
-		var tint: Variant = material.get_shader_parameter(&"water_color")
+		var tint: Variant = material.get_shader_parameter(&"water_color" if puddle.is_wet() else &"body_color")
 		check(tint is Color, "control: the %s water's colour" % kind)
 		if tint is Color:
 			check_eq(_wrong(tint), "", "§7а.2, §10.8 (47.5) the %s water no signal, no white disc: %s" % [kind, (tint as Color).to_html()])
@@ -76,9 +78,9 @@ func _drops() -> Array[Array]:
 	return out
 
 
-## The cook's boiling water: its red circle for boil_warn first, then a puddle of the
-## flood's water with no signal and no white; her cleaner's wet zones the same water.
-func test_the_trio_s_puddles_are_the_flood_s_water() -> bool:
+## The cook's boiling water: its red circle for boil_warn first, then a puddle with no
+## signal and no white; her cleaner's wet zones the flood's water.
+func test_the_trio_s_puddles_are_the_games_water() -> bool:
 	var boss := await _boss(47501, 4.0)
 	boss.become(Boss.COOK)
 	await physics_frames(2)
@@ -173,7 +175,7 @@ func test_the_water_warm_up_once_under_the_floor_and_gone() -> bool:
 		if inside:
 			continue
 		var mesh := node as MeshInstance3D
-		if mesh != null and mesh.material_override is ShaderMaterial and (mesh.material_override as ShaderMaterial).shader != null and (mesh.material_override as ShaderMaterial).shader.resource_path == WATER_SHADER:
+		if mesh != null and mesh.material_override is ShaderMaterial and (mesh.material_override as ShaderMaterial).shader != null and (mesh.material_override as ShaderMaterial).shader.resource_path in [WATER_SHADER, BOIL_SHADER]:
 			stray.append(String(mesh.get_path()))
 		# A steam under the floor (a brute's piston steams over it, its own).
 		if node is CPUParticles3D and String(node.name) == "Steam" and (node as CPUParticles3D).global_position.y < player.global_position.y - 1.0:

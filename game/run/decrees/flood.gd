@@ -19,6 +19,8 @@ const ISLAND := 2.5
 ## The islands this far apart at least (their middles), clear of things by this.
 const APART := 4.0
 const CLEAR := 0.3
+## Under all else seen through on the floor: a puddle or a fire lies on it, not drowned.
+const WATER_PRIORITY := WaterPuddle.BOIL_LOOK.PRIORITY - 1
 const WATER_COLOR := Color(0.05, 0.065, 0.06, 0.86)
 ## The decks lighter than the water (a dark slab read as a hole in it), a pale dry rim
 ## round their tops; the prop's scale.
@@ -380,6 +382,7 @@ func _water_material() -> ShaderMaterial:
 	texture.noise = noise
 	var material := ShaderMaterial.new()
 	material.shader = WaterPuddle.WATER
+	material.render_priority = WATER_PRIORITY
 	material.set_shader_parameter(&"water_color", WATER_COLOR)
 	material.set_shader_parameter(&"ripples", texture)
 	return material

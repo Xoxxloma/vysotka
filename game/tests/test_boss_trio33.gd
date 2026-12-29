@@ -158,7 +158,10 @@ func test_the_boiling_puddles_are_1_5_m() -> bool:
 		check(steam != null, "its steam")
 		if steam != null:
 			check_near(steam.emission_box_extents.x, puddle.radius * 0.6, "the steam over the whole of it", 0.001)
-			check(steam.amount >= roundi(14.0 * 1.5 * 1.5) - 1, "§8ян.8 as thick as over 1 m: %d puffs" % steam.amount)
+			var small := WaterPuddle.new().setup(null, puddle.centre, 1.0, 1.0).burns(1.0, 1.0, &"test")
+			add_node(small)
+			var thin := (small.get_node(^"Steam") as CPUParticles3D).amount
+			check(steam.amount >= roundi(thin * 1.5 * 1.5) - 1, "§8ян.8 as thick as over 1 m: %d puffs against %d" % [steam.amount, thin])
 	return true
 
 
