@@ -103,7 +103,8 @@ func _take() -> void:
 	var from := Shot.flat(port.hero.global_position)
 	var near: Array[Actor] = []
 	for enemy in port.targets():
-		if _hooked.has(enemy.get_instance_id()) and Shot.flat(enemy.global_position).distance_to(from) <= tune(&"harpoon_leash/near"):
+		var by: Shot = _hooked.get(enemy.get_instance_id())
+		if by != null and Shot.flat(enemy.global_position).distance_to(from) <= by.lengthened(tune(&"harpoon_leash/near")):
 			near.append(enemy)
 	if near.is_empty():
 		return

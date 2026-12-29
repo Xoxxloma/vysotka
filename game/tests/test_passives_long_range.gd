@@ -5,6 +5,7 @@ extends TestCase
 
 const Rig := preload("res://tests/stubs/chamber_rig.gd")
 const LEVELS := preload("res://drum/module_levels.gd")
+const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const SPOT := preload("res://drum/passives/arson/fire_spot.gd")
 const SOURCE := &"test_passives_long_range"
 const CARD := {&"long_range": 3}
@@ -13,6 +14,8 @@ const NO_CARD := {}
 const PAST := 0.7
 ## A canister thrown and landed.
 const LANDED := 0.6
+## The hook out to 6 m and its catch pulled back.
+const BROUGHT := 0.7
 
 var _rig: Rig
 
@@ -185,3 +188,78 @@ func _strip() -> SPOT:
 		if node is SPOT and not node.is_queued_for_deletion():
 			return node as SPOT
 	return null
+
+
+func test_the_leash_reaches_farther() -> bool:
+	var off := _between(&"harpoon_leash", &"harpoon_leash/near")
+	for cards: Dictionary in [NO_CARD, CARD]:
+		await _leash(off, cards, cards.size())
+	return true
+
+
+func test_the_second_pull_sweeps_wider() -> bool:
+	var off := _between(&"harpoon_sling", &"harpoon_sling/reach")
+	for cards: Dictionary in [NO_CARD, CARD]:
+		await _second_pull(off, cards, cards.size())
+	return true
+
+
+## The hero's own measure, no metres of a shot: how near a caught one is to leave F to the drum.
+func test_by_the_hero_is_as_near_with_the_card() -> bool:
+	for cards: Dictionary in [NO_CARD, CARD]:
+		for row: Array in [[2.4, false], [2.6, true]]:
+			var hooked := await _caught(&"harpoon_sling", cards)
+			hooked.global_position = Vector3(0.0, 0.0, -(row[0] as float))
+			check_eq(_rig.rig.drum.fire(), row[1] as bool, "«Подсечка», %s: he is %.1f m off" % [cards, row[0]])
+			await _rig.wait(BROUGHT)
+	return true
+
+
+func test_the_harpoon_s_metres_stop_at_the_common_cap() -> bool:
+	var cap := 1.0 + LEVELS.tuned(&"module/size_most")
+	var near: float = PassiveEffect.of(&"harpoon_leash").tuning[&"harpoon_leash/near"] * cap
+	var reach: float = PassiveEffect.of(&"harpoon_sling").tuning[&"harpoon_sling/reach"] * cap
+	Tuning.add_modifier(SOURCE, &"module/reach_scale", Tuning.Op.ADD, 2.0)
+	for row: Array in [[-0.1, 1], [0.1, 0]]:
+		await _leash(near + (row[0] as float), CARD, row[1] as int)
+		await _second_pull(reach + (row[0] as float), CARD, row[1] as int)
+	return true
+
+
+## One «Гарпун» of `passive` brought to the hero.
+func _caught(passive: StringName, cards: Dictionary) -> Enemy:
+	await _stage(&"harpoon", passive, cards)
+	var hooked := CREEP_SCENE.instantiate() as Enemy
+	hooked.setup(null, null)
+	hooked.position = Vector3(0.0, 0.0, -6.0)
+	add_node(hooked)
+	hooked.health.set_max_hp(Rig.TOUGH)
+	hooked.health.reset()
+	await physics_frames(2)
+	check(_rig.rig.drum.fire(), "control: F")
+	await _rig.wait(BROUGHT)
+	check(Shot.flat(hooked.global_position).length() < 2.0, "control: brought")
+	return hooked
+
+
+## The hero dashes with the caught one `off` m from him.
+func _leash(off: float, cards: Dictionary, blows: int) -> void:
+	var hooked := await _caught(&"harpoon_leash", cards)
+	hooked.global_position = Vector3(0.0, 0.0, -off)
+	await physics_frames(1)
+	check(_rig.hero.dash_toward(Vector3.RIGHT), "control: he dashes")
+	await _rig.wait(PAST)
+	check_eq(_struck(hooked, &"harpoon_leash"), blows, "«Поводок», %s: he is %.2f m off" % [cards, off])
+
+
+## F again with one whose side is `off` m from the caught one's way.
+func _second_pull(off: float, cards: Dictionary, blows: int) -> void:
+	var hooked := await _caught(&"harpoon_sling", cards)
+	hooked.global_position = Vector3(0.0, 0.0, -6.0)
+	var by := _rig.dummy(Vector3(0.0, 0.0, -3.5))
+	by.position.x = by.body_radius + off
+	await physics_frames(1)
+	check(_rig.rig.drum.fire(), "control: F again")
+	await _rig.wait(BROUGHT)
+	check_eq(_struck(hooked, &"harpoon_sling"), 1, "control: he is pulled")
+	check_eq(_struck(by, &"harpoon_sling"), blows, "«Подсечка», %s: one %.2f m off his way" % [cards, off])
