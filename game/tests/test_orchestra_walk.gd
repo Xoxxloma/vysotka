@@ -14,7 +14,7 @@ const SOURCE := &"test_orchestra_walk"
 const PLAYS_SEC := 36.0
 ## He is driven off a stand no rarer than once in so long (s); all that time he steps along it out of one red after
 ## another.
-const STANDS_SEC := 4.5
+const STANDS_SEC := 5.5
 ## A red is looked at so long after it shows (s): the hero sees it then.
 const REACTION := 0.3
 ## His own way is not the best one: he may be late out of a red so many times.
@@ -68,7 +68,7 @@ func _strike(body: Enemy) -> void:
 	body.hurtbox.take_hit(HitInfo.make(body.health.max_hp * 2.0, HitInfo.KIND_AREA, _stage.hero))
 
 
-## The fight's stage `phase` with the groups `out` of it broken, up to its first phrase.
+## The fight's stage `phase` with the groups `out` of it broken, up to its first phrase: the parts have come in.
 func _fight(phase: int, out: Array[StringName], seed_of: int = SEEDS[0]) -> void:
 	for key: StringName in pinned():
 		Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, pinned()[key])
@@ -85,6 +85,13 @@ func _fight(phase: int, out: Array[StringName], seed_of: int = SEEDS[0]) -> void
 		await _until(Conductor.State.TURN)
 		await _until(Conductor.State.PLAY)
 		check_eq(_stage.him.phase, phase, "control: the stage")
+	else:
+		await _until(Conductor.State.PLAY)
+		for _tick in 1200:
+			if not _stage.him.parts.is_opening():
+				break
+			await physics_frames(1)
+		check(not _stage.him.parts.is_opening(), "control: they have all come in")
 	for group in out:
 		_strike(_stage.sections[group])
 	await physics_frames(2)

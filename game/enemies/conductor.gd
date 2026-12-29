@@ -311,7 +311,8 @@ func _begin_play() -> void:
 func _tick_play(delta: float, struck: bool) -> void:
 	answers.tick(delta * music.drag, Flat.distance(target.global_position, steps.podium) <= tune(&"conductor/stand_m"))
 	if struck:
-		answers.beat()
+		if not parts.is_opening():
+			answers.beat()
 		parts.beat()
 
 

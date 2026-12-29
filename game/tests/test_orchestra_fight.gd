@@ -236,13 +236,33 @@ func test_the_piano_begins_and_he_answers_each_group() -> bool:
 	await _until(func() -> bool: return tags.count(PHRASES.QUARTERS) > 0)
 	var his: Array[StringName] = [PHRASES.THREE, PHRASES.SWEEP]
 	check_eq(tags.filter(func(tag: StringName) -> bool: return tag != PHRASES.STAND), [
+		PHRASES.CHORD, PHRASES.LINES, PHRASES.FAN, his[1],
 		PHRASES.CHORD, PHRASES.SCALE, his[0], his[1], PHRASES.LINES, PHRASES.SLIDE, his[0], his[1],
 		PHRASES.FAN, PHRASES.BLAST, his[0], his[1], PHRASES.ROLL, PHRASES.SCATTER, PHRASES.QUARTERS,
-	] as Array[StringName], "the piano, the strings, the brass, the kettledrums, his batons between")
+	] as Array[StringName], "they come in one by one; the piano, the strings, the brass, the kettledrums, his batons between")
 	return true
 
 
 # --- one health ------------------------------------------------------------------------------
+
+## Till the parts have come in, he among them, one attack at a time is on the floor, beaten or not.
+func test_the_parts_come_in_one_at_a_time() -> bool:
+	var him := await _fight()
+	check(await _playing(him), "it begins")
+	var tags: Array[StringName] = []
+	him.blows.landed.connect(func(blow: BLOWS.Blow) -> void: tags.append(blow.tag))
+	var most := 0
+	while him.orchestra.live().size() == PHRASES.GROUPS.size() and not tags.has(PHRASES.SWEEP):
+		_hit(_stage.sections[PHRASES.DRUMS], 0.1)
+		var kinds: Dictionary[StringName, bool] = {}
+		for blow in him.blows.under_way():
+			kinds[blow.tag] = true
+		most = maxi(most, kinds.size())
+		await physics_frames(1)
+	check(tags.has(PHRASES.SWEEP), "control: he comes in last: %s" % [tags])
+	check_eq(most, 1, "one attack at a time")
+	return true
+
 
 func test_the_bar_is_one_for_all() -> bool:
 	var him := await _fight()
@@ -285,11 +305,12 @@ func test_a_broken_group_takes_its_red_with_it() -> bool:
 	check(not him.blows.shown().any(func(tag: StringName) -> bool: return PHRASES.GROUP_OF.get(tag, &"") == PHRASES.DRUMS), "its red goes at once")
 	var tags: Dictionary[StringName, int] = {}
 	him.blows.landed.connect(func(blow: BLOWS.Blow) -> void: tags[blow.tag] = tags.get(blow.tag, 0) + 1)
-	check(await _until(func() -> bool: return him.blows.shown().has(PHRASES.THREE), BAR * 1.5), "he comes in from the next bar")
+	check(await _until(func() -> bool: return him.blows.shown().has(PHRASES.LINES), BAR * 1.5), "the next part comes in from the next bar")
 	await seconds(40.0)
 	for tag: StringName in tags:
 		var group: StringName = PHRASES.GROUP_OF.get(tag, &"")
 		check(group != PHRASES.DRUMS, "%s is silent to the stage's end" % tag)
+	check(tags.has(PHRASES.THREE), "he plays too")
 	check(tags.has(PHRASES.LINES) and tags.has(PHRASES.FAN), "the rest play on")
 	return true
 
@@ -613,7 +634,8 @@ func test_one_mistake_is_one_blow() -> bool:
 	hero.global_position = Vector3(5.0, 0.0, 4.0)
 	_to_the_beat(him)
 	check(him.orchestra.begin(PHRASES.ROLL, PHRASES.HERO) > 0, "control: it begins")
-	check_eq(await _play_out(him, 0.8, func(_tick: int) -> void: pass), 1, "the mercy over: struck again")
+	var first_circle := (PHRASES.WARN[PHRASES.ROLL] + 0.3) * CLOCK.BEAT
+	check_eq(await _play_out(him, first_circle, func(_tick: int) -> void: pass), 1, "the mercy over: struck again")
 	him.orchestra.drop()
 	await seconds(1.0)
 	_to_the_beat(him)

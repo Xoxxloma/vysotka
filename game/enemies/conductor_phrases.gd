@@ -31,9 +31,10 @@ const GROUP_OF: Dictionary[StringName, StringName] = {
 	CHORD: DRUMS, SCALE: DRUMS, ROLL: DRUMS, SCATTER: DRUMS, QUARTERS: DRUMS, LINES: STRINGS, SLIDE: STRINGS, FAN: BRASS,
 	BLAST: BRASS,
 }
-## The beats from an attack's first red to its first blow.
+## The beats from an attack's first red to its first blow: a bar at the least, or a man sees it, his dash gone, and has
+## no way out.
 const WARN: Dictionary[StringName, int] = {
-	CHORD: 2, SCALE: 3, ROLL: 2, SCATTER: 2, QUARTERS: 5, LINES: 2, SLIDE: 3, FAN: 2, BLAST: 3, THREE: 3, SWEEP: 2, TAP: 2,
+	CHORD: 3, SCALE: 3, ROLL: 3, SCATTER: 3, QUARTERS: 5, LINES: 3, SLIDE: 3, FAN: 3, BLAST: 3, THREE: 3, SWEEP: 3, TAP: 3,
 	STAND: 3, VOLLEY: 3,
 }
 ## A volley waits for the last of these to land: their only way out may be in its circle.
@@ -59,6 +60,10 @@ const HIS_PHRASE := &"his"
 const SWEEPS := &"sweeps"
 const STAND_IN := &"stand_in"
 const SOLO := &"solo"
+## The parts coming in: a group's simplest attack twice.
+const PIANO_IN := &"piano_in"
+const STRINGS_IN := &"strings_in"
+const BRASS_IN := &"brass_in"
 const PHRASES: Dictionary[StringName, Array] = {
 	PIANO_PHRASE: [[CHORD, HERO], [CHORD, HERO], [CHORD, HERO], [CHORD, HERO], [SCALE, HERO]],
 	TIMPANI_PHRASE: [[ROLL, HERO], [ROLL, HERO], [ROLL, HERO], [SCATTER, HERO], [QUARTERS, HERO], [QUARTERS, HERO]],
@@ -72,9 +77,14 @@ const PHRASES: Dictionary[StringName, Array] = {
 	SWEEPS: [[SWEEP, HERO]],
 	STAND_IN: [[TAP, HERO], [SWEEP, HERO], [TAP, HERO]],
 	SOLO: [[SWEEP, HERO], [TAP, HERO], [THREE, HERO]],
+	PIANO_IN: [[CHORD, HERO], [CHORD, HERO]],
+	STRINGS_IN: [[LINES, HERO], [LINES, OTHER]],
+	BRASS_IN: [[FAN, HERO], [FAN, OTHER]],
 }
 ## The turns the groups go round in, by stage: a turn is a voice or two at once, a voice - a group and its phrase.
 enum Voice { GROUP, PHRASE }
+## Before the first of them the parts come in one by one, last he himself (&""): an attack a bar, nothing over it.
+const OPENING: Array[Array] = [[DRUMS, PIANO_IN], [STRINGS, STRINGS_IN], [BRASS, BRASS_IN], [&"", SWEEPS]]
 const TURNS: Array[Array] = [
 	[
 		[[DRUMS, PIANO_PHRASE]], [[STRINGS, STRINGS_PHRASE]], [[BRASS, BRASS_PHRASE]],

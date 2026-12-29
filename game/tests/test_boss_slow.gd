@@ -9,6 +9,7 @@ const KADROVIK := preload("res://enemies/kadrovik.tscn")
 const CORE := preload("res://enemies/house_core.tscn")
 const STAMP := preload("res://enemies/kadr_stamp.gd")
 const CLOCK := preload("res://enemies/conductor_clock.gd")
+const BLOWS := preload("res://enemies/conductor_blows.gd")
 const FIGURES := preload("res://art/conductor_figures.gd")
 const FRAME := 1.0 / 60.0
 ## The slow laid here: the strongest a passive has.
@@ -179,6 +180,8 @@ func test_the_orchestra_slows_with_its_waltz() -> bool:
 	var him := stage.him
 	await _steps_till(func() -> bool: return not him.blows.shown().is_empty(), 10.0)
 	him.music.place = 20.0
+	# The jump to a place of the track costs the fight up to a bar, whatever the attack on: no part of the count.
+	await _play(him, ceili(CLOCK.BEATS * CLOCK.BEAT / FRAME))
 	var beats: Array[float] = []
 	var off: Array[float] = [0.0]
 	him.blows.landed.connect(func(_blow: Object) -> void: off[0] = maxf(off[0], _off_beat(him.music.place)))
@@ -195,6 +198,36 @@ func test_the_orchestra_slows_with_its_waltz() -> bool:
 	check(off[0] <= FRAME * 2.5, "each blow on the waltz's beat: %.3f s off" % off[0])
 	him.daze.clear()
 	check_near(him.music.pace_now() if him.music.place < 0.0 else him.music.drag, 1.0, "the waltz let go")
+	return true
+
+
+## A slowed warning is still the bar he is owed, of a waltz so much slower: no red is on the floor for less.
+func test_a_slowed_warning_is_a_bar_of_the_waltz() -> bool:
+	_pin()
+	var stage := STAGE.new(self, Vector3(0.0, 0.0, 5.0))
+	_room = stage
+	stage.seat()
+	var him := stage.him
+	him.slow(LONG, SHARE)
+	await _steps_till(func() -> bool: return him.state == Conductor.State.PLAY)
+	him.music.place = 20.0
+	var since: Dictionary[Object, int] = {}
+	var shortest: Dictionary[StringName, int] = {}
+	var step: Array[int] = [0]
+	him.blows.landed.connect(func(blow: BLOWS.Blow) -> void:
+		if since.has(blow):
+			var before: int = shortest.get(blow.tag, step[0])
+			shortest[blow.tag] = mini(before, step[0] - since[blow]))
+	for _step in 720:
+		step[0] += 1
+		await _play(him, 1)
+		for blow in him.blows.under_way():
+			if him.clock.count >= blow.shows and not since.has(blow):
+				since[blow] = step[0]
+	check(shortest.size() >= 3, "control: he plays on: %s" % [shortest])
+	var bar := CLOCK.BEATS * CLOCK.BEAT / SHARE
+	for tag: StringName in shortest:
+		check(shortest[tag] * FRAME >= bar - CLOCK.SLACK - FRAME * 2.0, "%s warns for %.2f s of %.2f" % [tag, shortest[tag] * FRAME, bar])
 	return true
 
 

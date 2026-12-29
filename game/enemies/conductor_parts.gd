@@ -16,7 +16,7 @@ const TUNING: Dictionary[StringName, float] = {
 	## With a group broken the short attacks come every so many beats: fewer than a bar's - all go on any beat.
 	&"conductor/hot_beats": 2.0,
 	## His sweep over the last group's phrase: one in so many bars.
-	&"conductor/over_bars": 2.0,
+	&"conductor/over_bars": 3.0,
 }
 const HOTTEST := 2
 
@@ -51,12 +51,19 @@ var _voices: Array[Voice] = []
 ## The turn that was last; true - it is on, his phrase comes after it.
 var _turn: int = -1
 var _groups_play: bool = false
+## The parts of the opening begun; past them all - it is over.
+var _came_in: int = 0
 
 
 func _init(body: Enemy, attacks: ATTACKS, clock: CLOCK) -> void:
 	_body = body
 	_attacks = attacks
 	_clock = clock
+
+
+## The parts still come in one by one: the stage is cold, nobody answers the hero (conductor.gd).
+func is_opening() -> bool:
+	return _came_in <= PHRASES.OPENING.size()
 
 
 ## Every phrase is over: his window.
@@ -68,6 +75,7 @@ func stop() -> void:
 ## The stage `next`: from its first turn.
 func begin_stage(next: int) -> void:
 	stop()
+	_came_in = PHRASES.OPENING.size() + 1
 	_stage = next
 	_turn = -1
 
@@ -87,6 +95,8 @@ func group_out(group: StringName) -> void:
 
 ## How hot the stage is, 0..HOTTEST: its broken groups, a later stage never cold.
 func _heat() -> int:
+	if is_opening():
+		return 0
 	return clampi(_attacks.sections.size() - _attacks.live().size(), mini(_stage - 1, HOTTEST), HOTTEST)
 
 
@@ -127,6 +137,8 @@ func _play(voice: Voice) -> void:
 func _next_phrase() -> void:
 	var live := _attacks.live()
 	_voices.clear()
+	if _comes_in(live):
+		return
 	_groups_play = not _groups_play and not live.is_empty()
 	if _groups_play:
 		var owed := PHRASES.turn_with(_stage, remembered, live)
@@ -147,6 +159,27 @@ func _next_phrase() -> void:
 	_strike_over()
 
 
+## The next part of the opening of a `live` group, or his own at its end; false - it is over, or nobody is left.
+func _comes_in(live: Array[StringName]) -> bool:
+	while is_opening():
+		_came_in += 1
+		if live.is_empty() or not is_opening():
+			_came_in = PHRASES.OPENING.size() + 1
+			return false
+		var part: Array = PHRASES.OPENING[_came_in - 1]
+		var group: StringName = part[PHRASES.Voice.GROUP]
+		if group != &"" and not live.has(group):
+			continue
+		_groups_play = group != &""
+		var phrase: StringName = part[PHRASES.Voice.PHRASE]
+		var voice := Voice.new(group, phrase, _clock.count)
+		_voices.append(voice)
+		_attacks.looks_to = Vector3.BACK
+		_attacks.rule(voice.steps.map(func(step: Array) -> StringName: return step[PHRASES.Step.ATTACK]))
+		return true
+	return false
+
+
 ## His own phrase, the attack the house remembered first in it.
 func _his(phrase: StringName) -> Voice:
 	var his := Voice.new(&"", phrase, _clock.count)
@@ -160,7 +193,7 @@ func _his(phrase: StringName) -> Voice:
 
 ## He strikes over the turn that is on: for its broken voice, or his sweep now and then over the last group's.
 func _strike_over() -> void:
-	if not _groups_play or _voices.size() != 1:
+	if is_opening() or not _groups_play or _voices.size() != 1:
 		return
 	var turn: Array = PHRASES.turns(_stage)[_turn]
 	var for_broken := turn.size() > 1

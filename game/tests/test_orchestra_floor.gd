@@ -161,11 +161,13 @@ func test_the_strings() -> bool:
 	return _told()
 
 
-## The hero lands two punches in a warning of two beats: it is so much shorter, then a dash is his way out at the worst.
+## The hero lands two punches in the shortest warning: it is so much shorter, then a dash is his way out at the worst.
 func test_punches_in_a_short_warning() -> bool:
 	await _lay()
+	var shortest: int = PHRASES.WARN.values().min()
 	for attack: StringName in PHRASES.WARN:
-		if PHRASES.WARN[attack] != 2:
+		# A volley is a group's, at whoever is by its stand: test_a_volley_is_walked_out_of.
+		if PHRASES.WARN[attack] != shortest or attack == PHRASES.VOLLEY:
 			continue
 		var on_foot := 0
 		var spots := _grid.spots(EVERY)
@@ -184,12 +186,12 @@ func test_the_brass() -> bool:
 	return _told()
 
 
-## The three counts on foot; a sweep far from him is wide of a walk at the waltz's own pace and no wider than a dash at its quickest.
+## The three counts on foot, at the waltz's quickest; a sweep on foot at its own pace, from as far as the footlights too.
 func test_his_own() -> bool:
 	await _lay()
 	_check_all([PHRASES.THREE], _grid.spots(EVERY), _here, QUICK)
 	_check_all([PHRASES.SWEEP], _grid.spots(EVERY), _here, QUICK, true)
-	check(_stuck([PHRASES.SWEEP], Vector3(0.0, 0.0, 8.4), _here(Vector3(0.0, 0.0, 8.4)), 1.0, false) != "", "by the footlights a sweep is not walked out of")
+	_check_all([PHRASES.SWEEP], _grid.spots(EVERY) + ([Vector3(0.0, 0.0, 8.4)] as Array[Vector3]), _here, 1.0)
 	return _told()
 
 

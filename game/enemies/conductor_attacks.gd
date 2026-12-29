@@ -48,7 +48,7 @@ const DEALT: Array[StringName] = [
 ## The piano's keys along the stage, its strings' strips across it, the brass's lanes round the podium.
 const KEYS := 12
 const STRIPS := 8
-const LANES := 24
+const LANES := 16
 const LANE := TAU / LANES
 ## A chord: so many red keys, no more than so many side by side, one of them by a wall.
 const CHORD_RED := Vector2i(7, 8)
@@ -652,15 +652,16 @@ func _count(index: int, where: Callable) -> bool:
 
 
 ## A sector from the podium to the walls with the hero in it, its near edge a dash away on a side drawn; as it strikes,
-## the next one - over the side he went to.
+## the next one - over the side he went to. The two are his one attack: they strike once between them.
 func _play_sweep(_how: StringName) -> int:
 	var wide := deg_to_rad(_body.tune(&"conductor/sweep_deg"))
 	var first := 1.0 if _rng.randf() < 0.5 else -1.0
 	for share in SWEEP_NEARER:
 		for out: float in [first, -first]:
 			var middle := _edge_near(out, _body.tune(&"conductor/sweep_out") * share) - out * wide * 0.5
-			if not is_nan(middle) and _sweep(middle, out):
-				_at(PHRASES.WARN[PHRASES.SWEEP], PHRASES.SWEEP, _sweep_back.bind(middle, out))
+			var both := BLOWS.Series.new()
+			if not is_nan(middle) and _sweep(middle, out, both):
+				_at(PHRASES.WARN[PHRASES.SWEEP], PHRASES.SWEEP, _sweep_back.bind(middle, out, both))
 				return BAR
 	return 0
 
@@ -678,16 +679,16 @@ func _edge_near(out: float, metres: float) -> float:
 
 
 ## The hero still in the first sector: over its near side, `out`.
-func _sweep_back(middle: float, out: float) -> void:
+func _sweep_back(middle: float, out: float, both: BLOWS.Series) -> void:
 	var wide := deg_to_rad(_body.tune(&"conductor/sweep_deg"))
 	var off := angle_difference(middle, _angle_of(_hero() - _steps.podium))
 	var way := out if absf(off) <= wide * 0.5 else signf(off)
-	if _sweep(middle + way * wide, -way):
+	if _sweep(middle + way * wide, -way, both):
 		Events.sfx.emit(WARN_SOUNDS[PHRASES.SWEEP], _steps.podium)
 
 
-func _sweep(middle: float, out: float) -> bool:
-	if not _lay([_in_turn(_blow(PHRASES.SWEEP, _sector(middle, deg_to_rad(_body.tune(&"conductor/sweep_deg")))))]):
+func _sweep(middle: float, out: float, both: BLOWS.Series) -> bool:
+	if not _lay([_in_turn(_blow(PHRASES.SWEEP, _sector(middle, deg_to_rad(_body.tune(&"conductor/sweep_deg"))), both))]):
 		return false
 	looks_to = _way_of(middle)
 	_show_blow(LOOK.Pose.SWEEP, PHRASES.SWEEP, int(out))
