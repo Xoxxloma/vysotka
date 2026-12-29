@@ -235,7 +235,7 @@ func test_the_longer_chain() -> bool:
 		await _anew(&"chain", &"chain_more", level, row)
 		var from := enemy_hits.size()
 		await _fire(0.5)
-		var struck := _stood.filter(func(enemy: Enemy) -> bool: return not _blows(enemy, &"chain", from).is_empty())
+		var struck: Array[Enemy] = _stood.filter(func(enemy: Enemy) -> bool: return not _blows(enemy, &"chain", from).is_empty())
 		check_eq(struck.size(), 5 if level == 0 else 5 + int(_by(level, 3.0, 4.0, 5.0)), "level %d: the struck" % level)
 		check_near(_first(_blows(struck[0], &"chain", from)) if not struck.is_empty() else 0.0, BOLT * (1.0 if level == 0 else _by(level, 1.16, 1.22, 1.28)), "level %d: the bolt" % level, 0.1)
 	await finish()
