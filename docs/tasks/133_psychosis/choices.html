@@ -1,0 +1,60 @@
+<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>Твой забег с ценами</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#15171a;color:#d9d6cd;font:17px/1.5 "Segoe UI",sans-serif}
+main{max-width:1080px;margin:0 auto;padding:36px 24px 190px}
+h1{font-size:30px;margin:0 0 12px;color:#efe9da}p{margin:0 0 12px;max-width:74ch}
+.step{margin:34px 0 0}.step h2{font-size:18px;margin:0 0 10px;color:#d8a94a;font-weight:600}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+button.card{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:8px;background:#1f2327;border:2px solid #343a40;border-radius:8px;padding:14px 16px;min-height:200px}
+button.card:hover{border-color:#6d747b}button.card:focus-visible{outline:3px solid #efe9da;outline-offset:3px}
+button.card[aria-pressed=true]{border-color:#d8a94a;background:#292a28}
+.name{font-size:19px;font-weight:600;color:#efe9da}.lv{color:#9aa0a5;font-size:15px;font-weight:400}
+.price{margin-top:auto;padding-top:10px;border-top:1px solid #343a40;font-weight:600;color:#fff}.price.free{color:#9aa0a5;font-weight:400}
+.was{font-size:14px;color:#d8a94a;min-height:21px}
+.foot{position:fixed;left:0;right:0;bottom:0;background:#1b1e21;border-top:1px solid #3a4046;padding:12px 24px}
+.foot div{max-width:1032px;margin:0 auto}table{border-collapse:collapse;width:100%}td,th{padding:4px 12px 4px 0;text-align:left;font-variant-numeric:tabular-nums}th{color:#9aa0a5;font-weight:400;font-size:15px}
+.reset{all:unset;cursor:pointer;color:#d8a94a;text-decoration:underline;font-size:15px}
+@media(max-width:760px){.row{grid-template-columns:1fr}button.card{min-height:0}.foot{padding:8px 12px;font-size:14px}main{padding-bottom:230px}}
+</style></head><body><main>
+<h1>Твой сегодняшний «Гиперболоид», но у карточек есть цена</h1>
+<p>Здесь 12 выборов из твоего забега, в котором ты дошёл до Дирижёра. Карточки те же, что тебе выпали. Над той, что ты взял тогда, стоит подпись.</p>
+<p>Правило одно: если карточка усиливает сам луч, каждый её уровень добавляет 0,3 психоза за выстрел. Остальные карточки бесплатны.</p>
+<p>Пройди сверху вниз и нажми на то, что взял бы теперь. Внизу видно, до какого психоза ты бы дошёл с теми же выстрелами. Если везде оставишь как было, значит цена ничего не решает.</p>
+<p>С 40 появляются фантомы и враги быстрее, с 60 они бьют больнее, с 80 идут ложные красные зоны. На 100 срыв: барабан молчит 5 секунд.</p>
+<div id="steps"></div></main>
+<div class="foot"><div><table><thead><tr><th></th><th>Цена выстрела</th><th>Пик, ярус 1</th><th>Ярус 2</th><th>Ярус 3</th><th>Ярус 4</th><th>Срывов</th></tr></thead><tbody id="sum"></tbody></table><button class="reset" id="reset">Вернуть как было</button> <span class="lv" id="changed"></span></div></div>
+<script>
+const K=.3, FL={1:0,2:10,3:20,4:30}, SLOTS=5;
+const C={
+hold:["Резак",1,l=>`Луч держится 1 секунду и следует за прицелом. За это время он наносит четыре удара по ${[13,15,17][l]} урона.`],
+fan:["Призма",1,l=>`По бокам от луча появляются ещё два. Каждый наносит ${[28,33,38][l]} урона.`],
+burn:["Ожог",1,l=>`Луч поджигает сильнее. Горящие враги теряют ${[6,8,10][l]} здоровья в секунду.`],
+mark:["Клеймо",1,l=>`Враги, задетые лучом, получают на ${[20,25,30][l]}% больше урона. Длительность эффекта 4 секунды.`],
+prey:["Перекрестие",1,l=>`Луч сильнее на 15%. По оглушённым, замедленным, горящим и кровоточащим врагам прибавка ${[40,55,70][l]}%.`],
+push:["Клин",0,l=>`Луч отбрасывает врагов в стороны. Удары о стены и друг о друга наносят им на ${[50,75,100][l]}% больше урона.`],
+refund:["Фотоэлемент",0,l=>`Луч, задевший двух врагов и больше, сокращает перезарядку барабана на ${["1 секунду","1,25 секунды","1,5 секунды"][l]}.`],
+focus:["Линза",0,l=>`Шанс крита ударов выше на 10%. Каждый крит усиливает следующий луч на ${[22,27,32][l]}%, до трёх раз.`],
+strike:["Сварка",0,l=>`Первый сильный удар после выстрела выпускает ещё один луч, покороче. Он наносит ${[55,70,85][l]}% урона.`],
+back:["Отражатель",0,l=>`После рывка луч бьёт ещё и назад и наносит там ${[40,50,60][l]} урона. Если сзади никого нет, луч вперёд сильнее на 30%.`]};
+const CH=[[1,1,"hold fan back","fan"],[1,4,"burn focus prey","burn"],[1,7,"prey hold refund","prey"],[2,1,"refund burn prey","burn"],[2,3,"prey fan mark","fan"],[2,7,"refund prey back","back"],[3,1,"prey focus fan","fan"],[3,2,"prey mark push","push"],[3,9,"prey hold burn","burn"],[4,1,"prey back focus","back"],[4,4,"push prey strike","push"],[4,9,"back push focus","back"]].map(x=>({t:x[0],r:x[1],o:x[2].split(" "),was:x[3]}));
+const R=[[1, 1, "skirmish", 1], [1, 2, "skirmish", 2], [1, 3, "skirmish", 2], [1, 4, "elite", 5], [1, 5, "rest", 0], [1, 6, "horde", 7], [1, 7, "elite", 6], [1, 8, "fight", 7], [1, 9, "elite", 6], [1, 10, "rest_boss", 0], [1, 11, "boss", 22], [2, 0, "stairway", 0], [2, 1, "fight", 5], [2, 2, "skirmish", 4], [2, 3, "elite", 6], [2, 4, "rest", 0], [2, 5, "horde", 9], [2, 6, "skirmish", 4], [2, 7, "elite", 9], [2, 8, "event", 0], [2, 9, "rest_boss", 0], [2, 10, "boss", 17], [3, 0, "stairway", 0], [3, 1, "skirmish", 2], [3, 2, "elite", 7], [3, 3, "fight", 7], [3, 4, "elite", 7], [3, 5, "rest", 0], [3, 6, "event", 0], [3, 7, "fight", 9], [3, 8, "skirmish", 5], [3, 9, "elite", 7], [3, 10, "horde", 13], [3, 11, "rest_boss", 0], [3, 12, "boss", 26], [4, 0, "stairway", 0], [4, 1, "fight", 4], [4, 2, "skirmish", 4], [4, 3, "skirmish", 15], [4, 4, "elite", 6], [4, 5, "event", 0], [4, 6, "rest", 0], [4, 7, "fight", 7], [4, 8, "skirmish", 5], [4, 9, "elite", 7], [4, 10, "fight", 8], [4, 11, "horde", 10], [4, 12, "rest_boss", 0], [4, 13, "boss", 10]];
+let pick=CH.map(c=>c.was); const f=x=>x.toFixed(1).replace(".",",");
+// The drum before each choice; a full drum gives up its lowest card.
+function walk(p){const st=[];let lv={};CH.forEach((c,i)=>{st.push({...lv});lv=take(lv,p[i]).lv});st.push(lv);return st}
+function take(lv,id){lv={...lv};let out=null;if(!lv[id]&&Object.keys(lv).length>=SLOTS){out=Object.keys(lv).sort((a,b)=>lv[a]-lv[b])[0];delete lv[out]}lv[id]=Math.min((lv[id]||0)+1,3);return{lv,out}}
+const cost=lv=>Object.entries(lv).reduce((s,[k,v])=>s+(C[k][1]?v:0),0)*K;
+function run(p){const st=walk(p);let fl=0,q=0,br=0,pk={1:0,2:0,3:0,4:0},n=0;
+ for(const [L,r,ty,s] of R){if(ty=="stairway"){fl=Math.max(fl,FL[L]);q=fl}if(ty=="rest"||ty=="rest_boss")q=fl;
+  const c=cost(st[n]);for(let i=0;i<s;i++){q+=c;pk[L]=Math.max(pk[L],Math.min(q,100));if(q>=100-1e-9){br++;fl=Math.min(fl+10,60);q=fl}}
+  while(n<CH.length&&CH[n].t==L&&CH[n].r==r)n++;if(ty=="boss")q=fl}
+ return{c:cost(st[12]),pk,br}}
+function line(n,p){const x=run(p);return `<tr><td>${n}</td><td>${f(x.c)}</td>${[1,2,3,4].map(t=>`<td>${Math.round(x.pk[t])}</td>`).join("")}<td>${x.br}</td></tr>`}
+function draw(){const st=walk(pick);document.getElementById("steps").innerHTML=CH.map((c,i)=>{const lv=st[i];
+ return `<section class="step"><h2>${i+1}. Ярус ${c.t}, комната ${c.r}. Выстрел сейчас стоит ${f(cost(lv))}</h2><div class="row">${c.o.map(id=>{
+  const now=lv[id]||0,l=Math.min(now,2),t=take(lv,id),d=cost(t.lv),top=now>=3;
+  return `<button class="card" data-i="${i}" data-id="${id}" aria-pressed="${pick[i]==id}"><span class="was">${c.was==id?"Ты взял это":""}</span><span class="name">${C[id][0]} <span class="lv">${top?"уже 3 уровень":now?`уровень ${now} → ${now+1}`:"новая"}</span></span><span>${C[id][2](l)}</span>${t.out?`<span class="lv">Барабан полон, уйдёт «${C[t.out][0]}»</span>`:""}<span class="price ${C[id][1]?"":"free"}">${C[id][1]?(top?"Дороже уже не станет":`+0,3 психоза за выстрел, станет ${f(d)}`):"Без психоза"}</span></button>`}).join("")}</div></section>`}).join("");
+ document.getElementById("sum").innerHTML=line("Как брал",CH.map(c=>c.was))+line("Теперь",pick);
+ const n=pick.filter((p,i)=>p!=CH[i].was).length;document.getElementById("changed").textContent=n?`Изменено выборов: ${n} из 12`:"Пока всё как было"}
+document.getElementById("steps").onclick=e=>{const b=e.target.closest("button");if(!b)return;pick[b.dataset.i]=b.dataset.id;draw();document.querySelector(`[data-i="${b.dataset.i}"][data-id="${b.dataset.id}"]`).focus({preventScroll:true})};
+document.getElementById("reset").onclick=()=>{pick=CH.map(c=>c.was);draw()};draw();
+</script></body></html>
