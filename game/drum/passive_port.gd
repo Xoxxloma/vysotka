@@ -1,15 +1,13 @@
 ## What a chamber's own passive (PassiveEffect) works with: a trophy's port (the hero, his strong strike, the room, the
 ## live enemies, the node its looks go under) with the drum's recharge, the fists, psychosis and a shot of the chamber.
-## Built once by the hero's passives (Passives) for all of them: what they may do all together is counted here - how much of
-## a recharge they give back, how often they stun one body (rules §8яяг.18).
+## Built once by the hero's passives (Passives) for all of them: how much of a recharge they may give back all together is
+## counted here (rules §8яяг.18); their stuns - with the shots' (shot_stuns.gd).
 class_name PassivePort
 extends TrophyPort
 
 const TUNING: Dictionary[StringName, float] = {
 	## The most of one recharge all of them give back together, a share of the whole.
 	&"passive/refund_most": 0.7,
-	## One body is stunned by them no oftener than this, s.
-	&"passive/stun_every": 4.0,
 }
 
 ## The hero's fists (swing_resolved: hits, kills); null for a hero with none. His strong strike is `strike` (struck).
@@ -21,9 +19,6 @@ var _controller: DrumController
 var _effects: ModuleEffects
 ## Seconds of the running recharge they have given back.
 var _refunded: float = 0.0
-var _clock: float = 0.0
-## When each body (its instance id) may be stunned by them again.
-var _stun_at: Dictionary[int, float] = {}
 
 
 func _init(p_hero: Hero, controller: DrumController, effects: ModuleEffects) -> void:
@@ -39,14 +34,6 @@ static func _tune(key: StringName) -> float:
 
 
 # --- what its host tells it (Passives) --------------------------------------------------
-
-func advance(delta: float) -> void:
-	_clock += delta
-
-
-func new_room() -> void:
-	_stun_at.clear()
-
 
 func new_recharge() -> void:
 	_refunded = 0.0
@@ -101,19 +88,10 @@ func blow(id: StringName, chamber: StringName, enemy: Actor, amount: float, dire
 	return (shot if shot != null else shot_of(chamber)).strike_beside(enemy, amount, direction, push, id)
 
 
-## `enemy` stunned for `seconds` as the drum stuns, no oftener by all the passives than every `passive/stun_every` s (the
-## chamber's own stun is not among them). True when it took: a body nothing stuns or stunned lately - false.
-func stun(enemy: Actor, seconds: float) -> bool:
-	if not is_instance_valid(enemy) or seconds <= 0.0:
-		return false
-	var body := enemy.get_instance_id()
-	if _clock < _stun_at.get(body, 0.0):
-		return false
-	Shot.stun_body(enemy, seconds)
-	if not enemy.is_stunned():
-		return false
-	_stun_at[body] = _clock + _tune(&"passive/stun_every")
-	return true
+## `enemy` stunned for `seconds` by the count of the drum's shots (shot_stuns.gd): `shot` - the shot the passive goes with,
+## whose own stun it may make longer. True when it was stunned: one nothing stuns or stunned lately - false.
+func stun(enemy: Actor, seconds: float, shot: Shot = null) -> bool:
+	return _effects.stuns.hold(enemy, seconds, shot)
 
 
 ## `enemy`'s blow half made is off, he stands for `seconds`: no stun of stun()'s count, whose limit neither keeps it back

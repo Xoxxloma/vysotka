@@ -31,4 +31,4 @@ func shot_hit(shot: Shot, enemy: Actor, _amount: float, killed: bool) -> void:
 	if enemy.has_trait(Traits.BOSS_BODY):
 		strike(enemy, tune(&"wave_pull/boss"), Vector3.ZERO, 0.0, shot)
 	else:
-		port.stun(enemy, tune(&"wave_pull/stun"))
+		port.stun(enemy, tune(&"wave_pull/stun"), shot)

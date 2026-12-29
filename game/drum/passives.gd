@@ -20,8 +20,6 @@ func _exit_tree() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _port != null:
-		_port.advance(delta)
 	for effect: PassiveEffect in _acting.values():
 		effect.advance(delta)
 
@@ -104,7 +102,6 @@ func _on_run_started() -> void:
 
 
 func _on_room_started(_info: RoomInfo) -> void:
-	_port.new_room()
 	for effect: PassiveEffect in _acting.values():
 		effect.new_room()
 

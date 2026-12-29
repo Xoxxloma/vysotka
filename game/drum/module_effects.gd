@@ -36,6 +36,7 @@ const KNOB_TRAITS: Dictionary[StringName, StringName] = {&"mod/throw_reach": Kno
 ## Rules §8яу.2-3: the overclock's numbers; the screen's discharge (§8яб.3).
 const OVERCLOCK := preload("res://drum/overclock.gd")
 const DISCHARGE := preload("res://drum/screen_discharge.gd")
+const STUNS := preload("res://drum/shot_stuns.gd")
 ## The floor's marks of the shots.
 const TRACES := preload("res://drum/floor_traces_look.gd")
 ## Rules §8яб: a throw lands this short of a wall on its way; a group round the nearest in the stick's cone is this
@@ -61,6 +62,8 @@ var _health: Health
 ## The modules' effects of this hero, made as each is first cast.
 var _effects: Dictionary[StringName, ModuleEffect] = {}
 var _trace_look: TRACES = TRACES.new(self)
+## The stuns of its shots and of the chambers' own passives (PassivePort), one count (§8яяг.18).
+var stuns := STUNS.new()
 ## The aim's shape and the marks after the shots (aim_shape.gd), made on the first tick; the echoes of aimed shots
 ## [{mark, left}].
 var _aim_shape: AIM_SHAPE
@@ -96,6 +99,7 @@ func _ready() -> void:
 		Tuning.f(key, ModuleDb.PRESET_TUNING[key])
 	ModuleEffect.register_all()
 	OVERCLOCK.register()
+	STUNS.register()
 	for key: StringName in ShotCrit.TUNING:
 		ShotCrit.tuned(key)
 	Events.player_died.connect(_on_player_died)
@@ -259,7 +263,7 @@ func _shot(id: StringName) -> Shot:
 	shot.traces = _trace_look
 	var past := _point_past(shot) if _repeated != null else Vector3.INF
 	var sent := past.is_finite()
-	shot.serve((func(_reach: float) -> Vector3: return past) if sent else throw_point, _add_psychosis, discharge_screen, sent)
+	shot.serve((func(_reach: float) -> Vector3: return past) if sent else throw_point, _add_psychosis, discharge_screen, stuns.hold, sent)
 	shot_built.emit(shot)
 	return shot
 
@@ -310,6 +314,7 @@ func advance(delta: float) -> void:
 	if delta <= 0.0:
 		return
 	_clock += delta
+	stuns.advance(delta)
 	for effect: ModuleEffect in _effects.values():
 		effect.advance(delta)
 	_trace_look.advance(delta)
@@ -318,6 +323,7 @@ func advance(delta: float) -> void:
 ## A room is entered: what the shots left in the last one goes (each effect's new_room(): a rewind never leads out
 ## of it), and what of their smoke and sparks still hangs over its floor.
 func reset_history() -> void:
+	stuns.new_room()
 	for effect: ModuleEffect in _effects.values():
 		effect.new_room()
 	for left in get_children():

@@ -1,5 +1,5 @@
-## «Разрядник» holds longer (rules §8яяг): those it strikes are stunned `chain_hold/stun` s; one the passives stunned
-## lately (PassivePort.stun) - the chamber's own time only. A boss, whom no stun holds, takes `chain_hold/boss` more, once a
+## «Разрядник» holds longer (rules §8яяг): those it strikes are stunned `chain_hold/stun` s, no oftener than any stun of
+## the drum (PassivePort.stun). A boss, whom no stun holds, takes `chain_hold/boss` more, once a
 ## shot.
 extends PassiveEffect
 
@@ -28,7 +28,7 @@ func shot_hit(shot: Shot, enemy: Actor, _amount: float, killed: bool) -> void:
 		return
 	if foe.has_trait(Traits.DAZE_PROOF):
 		_pay(shot, foe)
-	elif port.stun(foe, tune(&"chain_hold/stun")):
+	elif port.stun(foe, tune(&"chain_hold/stun"), shot):
 		CRACKLE.over(foe, tune(&"chain_hold/stun"))
 
 

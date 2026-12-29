@@ -48,10 +48,11 @@ var lead: Actor
 ## The floor's marks of the hero's effects: rings, lanes, bolts, arcs.
 var traces: TRACES
 ## Rules §8яб.6-7а: where a throw lands now (the effects' throws); its psychosis added (the drum's controller);
-## §8яб.3: a white discharge over the screen of `damage` tagged by it.
+## §8яб.3: a white discharge over the screen of `damage` tagged by it; §8яяг.18: a body held by it (ShotStuns).
 var _aim_point: Callable
 var _psychosis: Callable
 var _discharge: Callable
+var _hold: Callable
 ## It goes at its aim point whatever the hero aims with (serve).
 var _by_point: bool = false
 ## Its shape as the chamber's own passives turned it (PassiveEffect.shape): the effect's word -> its value.
@@ -76,13 +77,14 @@ func _init(p_id: StringName = &"", p_hero: Hero = null, p_stage: Node = null) ->
 		origin = from()
 
 
-## The host's services a shot calls on: the aim point, psychosis, the screen's discharge. `by_point`: the point is no
-## aim of the hero's (a repeat's), the shot goes at it all the same.
-func serve(point_of: Callable, psychosis_of: Callable, discharge_of: Callable, by_point: bool = false) -> void:
+## The host's services a shot calls on: the aim point, psychosis, the screen's discharge, its stuns' count. `by_point`:
+## the point is no aim of the hero's (a repeat's), the shot goes at it all the same.
+func serve(point_of: Callable, psychosis_of: Callable, discharge_of: Callable, hold_of: Callable, by_point: bool = false) -> void:
 	_by_point = by_point
 	_aim_point = point_of
 	_psychosis = psychosis_of
 	_discharge = discharge_of
+	_hold = hold_of
 
 
 ## The hero is there and alive: a shot of a dead or freed one does nothing more.
@@ -213,9 +215,9 @@ func finish(at: Vector3) -> void:
 	ended.emit(self, at)
 
 
-## `enemy` stunned for `seconds` (not one the house guards against it).
+## `enemy` stunned for `seconds`, slowed when no stun takes it; no oftener than the drum's count lets (shot_stuns.gd).
 func stun(enemy: Actor, seconds: float) -> void:
-	stun_body(enemy, seconds)
+	_hold.call(enemy, seconds, self)
 
 
 ## Its psychosis `amount` added to the hero's (scaled as the drum scales it).
@@ -284,7 +286,7 @@ static func land_blow(enemy: Actor, hit: HitInfo) -> bool:
 
 
 ## `enemy` stunned for `seconds`: an enemy alive whose guard does not keep stuns off (§8ц.3: ModuleDef.guard_stun -
-## screened implants, grounded).
+## screened implants, grounded). A stun of no count: a shot's goes by stun().
 static func stun_body(enemy: Actor, seconds: float) -> void:
 	var body_health := enemy.get_node_or_null(^"Health") as Health if enemy != null else null
 	if body_health == null or body_health.is_dead() or enemy is not Enemy:

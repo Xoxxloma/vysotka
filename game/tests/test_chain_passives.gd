@@ -218,14 +218,11 @@ func test_the_hold_is_twice_as_long_and_not_again_at_once() -> bool:
 	await _rig.wait(0.3)
 	check(not row[0].is_stunned(), "free after 2 s")
 	_rig.fire(&"chain")
-	await _rig.wait(0.9)
-	check(row[0].is_stunned(), "the second shot, 2.1 s after the first, holds as ever")
-	await _rig.wait(0.2)
-	check(not row[0].is_stunned(), "1 s only")
-	await _rig.wait(3.2)
+	check(not row[0].is_stunned(), "the second shot, 2.1 s after the first, does not hold him")
+	await _rig.wait(1.0)
 	_rig.fire(&"chain")
 	await _rig.wait(1.8)
-	check(row[0].is_stunned(), "rested over 4 s, it is held 2 s again")
+	check(row[0].is_stunned(), "3 s after the first it does, 2 s again")
 	return true
 
 
