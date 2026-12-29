@@ -15,7 +15,7 @@ const SAYS: Dictionary[StringName, Array] = {
 	&"arson_spread": [["5"], ["7"], ["10"]],
 	&"chain_heir": [["14"], ["18"], ["23"]],
 	&"wave_hurt": [["20", "70", "8"], ["30", "85", "7"], ["40", "100", "6"]],
-	&"hammer": [["60"], ["70"], ["80"]],
+	&"hammer": [["70"], ["80"], ["90"]],
 }
 ## The same as a level up: what it is and what it comes to, a new number alone.
 const RISES: Dictionary[StringName, Array] = {
