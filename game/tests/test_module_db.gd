@@ -2,6 +2,7 @@ extends TestCase
 ## The module table against docs/features/drum-brawl/design.md, sections 3.1 and 4.
 
 const LINES := preload("res://drum/module_lines.gd")
+const CATALOG := preload("res://tests/qa/catalog_table.gd")
 
 ## Section 4, typed from the rules: id -> [name, category, strong, handmade];
 ## the names of the catalog (rules §8б.23) where it has the module.
@@ -98,6 +99,18 @@ func test_the_augments_by_the_catalog() -> bool:
 			check(not def.handmade and not def.strong, "§8б.6 `%s` an ordinary module in the base" % id)
 	for id: StringName in [&"ram", &"uppercut", &"stim", &"rage", &"rewind"]:
 		check_eq(ModuleDb.get_def(id).short, ModuleDb.get_def(id).title, "`%s` has no short name of its own" % id)
+	return true
+
+
+## Rules §8б.21: a chamber's card at level 1 says what the catalog says of it, word for word - what it does, not its
+## numbers alone.
+func test_a_chamber_s_card_is_the_catalog_s_line() -> bool:
+	for id in ModuleDb.start_chambers():
+		var rows := CATALOG.ACTIVES.values().filter(func(row: Array) -> bool: return str(row[0]).contains("(`%s`)" % id))
+		check_eq(rows.size(), 1, "control: `%s` in the catalog's table" % id)
+		if rows.size() == 1:
+			var line := LINES.augment_line(id).replace("\u00a0", " ").trim_suffix(".")
+			check_eq(line.left(1).to_lower() + line.substr(1), str((rows[0] as Array)[1]), "`%s`: the catalog's line" % id)
 	return true
 
 
