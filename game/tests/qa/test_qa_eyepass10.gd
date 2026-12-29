@@ -1,5 +1,5 @@
 ## Acceptance, rules 8c.16g: no blindness after a shot (§8яу.1); a halo round the fist and a flash as the drum charges,
-## the hint «ПКМ — сильный удар», the shot on F (§8ящ); «БРОНЯ» / «ЩИТ» over a guarded enemy (§8ящ.4); the stripes at
+## the hint «ПКМ — сильный удар», the shot on F (§8ящ); a guard answers with no word; the stripes at
 ## 70+ 13 px, the glitches x0.5 at the boss; the shot's line off the boss's name. PENDING till `const HALO_RADIUS`.
 extends "res://tests/qa/qa_base.gd"
 
@@ -161,9 +161,8 @@ func test_the_halo_the_flash_and_the_hint() -> bool:
 	return true
 
 
-## A blow on the armour: «БРОНЯ: выстрел или сильный удар» the first time a run, then «БРОНЯ»;
-## 0.6 s. The shield: «ЩИТ: выстрел, сильный удар или сзади», then «ЩИТ» (§8ящ.4).
-func test_the_armour_and_the_shield_say_so() -> bool:
+## A blow on the armour and on the shield: white sparks off the guard, never a word over the enemy.
+func test_the_armour_and_the_shield_answer_with_no_word() -> bool:
 	await _setup(10903)
 	# The drum out of charge: the fists only.
 	drum.install(2, &"chain")
@@ -172,31 +171,7 @@ func test_the_armour_and_the_shield_say_so() -> bool:
 	await tap(&"drum_fire")
 	await game_seconds(0.5)
 	var brute := await _enemy(&"brute", _centre + Vector3.RIGHT * 1.7)
-	var said: Array = []
-	for i in 2:
-		brute.global_position = _centre + Vector3.RIGHT * 1.7
-		brute.clear_knockback()
-		place_player(_centre)
-		aim(Vector3.RIGHT)
-		await physics_frames(2)
-		await tap(&"punch")
-		var shown := -1.0
-		var gone := -1.0
-		var text := ""
-		for tick in 90:
-			await physics_frames(1)
-			var words := _words(brute)
-			if shown < 0.0 and not words.is_empty():
-				shown = clock.now
-				text = words[0]
-			elif shown > 0.0 and words.is_empty():
-				gone = clock.now
-				break
-		said.append(text)
-		if shown > 0.0 and gone > 0.0:
-			check_near(gone - shown, 0.6, "§8c.16g the word over him 0.6 s", 3.0 * TICK)
-		await game_seconds(0.5)
-	check_eq(said, ["БРОНЯ: выстрел или сильный удар", "БРОНЯ"], "§8c.16g the first blow on the armour a run says what breaks it, then «БРОНЯ»")
+	await _punched(brute, 1.7, "armour")
 	brute.queue_free()
 	# The shield: an elite facing the hero.
 	var elite: Enemy = ROLE_SCENES[&"creep"].instantiate()
@@ -209,27 +184,30 @@ func test_the_armour_and_the_shield_say_so() -> bool:
 	var until := clock.now + 1.5
 	while not elite.is_active() and clock.now < until:
 		await physics_frames(1)
-	var shield_said: Array = []
+	await _punched(elite, 1.5, "shield")
+	await finish()
+	return true
+
+
+## Two punches at `enemy`, `away` m before the hero and facing him: sparks at each, no word over it.
+func _punched(enemy: Enemy, away: float, what: String) -> void:
 	for i in 2:
-		elite.global_position = _centre + Vector3.RIGHT * 1.5
-		elite.clear_knockback()
-		elite.face(Vector3.LEFT)
+		enemy.global_position = _centre + Vector3.RIGHT * away
+		enemy.clear_knockback()
+		enemy.face(Vector3.LEFT)
 		place_player(_centre)
 		aim(Vector3.RIGHT)
 		await physics_frames(2)
 		await tap(&"punch")
-		var text := ""
+		var words: Array = []
+		var sparks := 0
 		for tick in 40:
 			await physics_frames(1)
-			var words := _words(elite)
-			if not words.is_empty():
-				text = words[0]
-				break
-		shield_said.append(text)
+			words.append_array(_words(enemy))
+			sparks = maxi(sparks, arena.find_children("*BlowSparks*", "CPUParticles3D", true, false).size())
+		check(sparks > 0, "§8c.16g the %s, blow %d: sparks off it" % [what, i + 1])
+		check(words.is_empty(), "the author, task 132: the %s says no word: %s" % [what, words])
 		await game_seconds(0.8)
-	check_eq(shield_said, ["ЩИТ: выстрел, сильный удар или сзади", "ЩИТ"], "§8c.16g the first blow on a shield a run says what breaks it, then «ЩИТ»")
-	await finish()
-	return true
 
 
 ## The stripes at 70+ no thicker than 13 px; at the boss the glitches x0.5.

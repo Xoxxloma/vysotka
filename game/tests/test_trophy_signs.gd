@@ -1,4 +1,4 @@
-## Rules §8щ.1, §8б.19: a boss's trophy laid by an open door keeps its case and its words («ТРОФЕЙ», its key) off the
+## Rules §8щ.1, §8б.19: a boss's trophy laid by an open door keeps its case and its key off the
 ## door's painted sign and the door's line on the screen, wherever the boss fell - before the door too - and wherever
 ## the hero stands; each tier's boss, in its hall and in the hall's mirror. §8щ.1: it lies where the boss fell, on
 ## free floor - out in the hall, by a wall, on the podium's edge.
@@ -88,7 +88,6 @@ func _meshes_on_screen(node: Node3D) -> Rect2:
 ## What of the trophy and what of the open doors lies over one another on the screen now.
 func _over(trophy: AugmentPickup) -> PackedStringArray:
 	var mine: Dictionary[String, Rect2] = {
-		"ТРОФЕЙ": _line_on_screen(trophy.find_child("Title", true, false) as Label3D),
 		"case": _meshes_on_screen(trophy.find_child("Model", true, false) as Node3D),
 	}
 	if trophy.is_hint_visible():

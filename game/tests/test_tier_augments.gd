@@ -282,10 +282,8 @@ func test_the_cards_then_the_circle() -> bool:
 	await _open()
 	check((overlay.screen(&"cards") as CardChoiceScreen).is_open(), "§8б.21 the cards")
 	# The lead: nothing of the world reads as a part of the screen.
-	var title := _director.get_augment_pickups()[0].get_node(^"Title") as Label3D if not _director.get_augment_pickups().is_empty() else null
 	overlay._process(0.0)
 	check(overlay.is_world_muted() and not overlay.hud.shot_caption.visible, "the frozen caption hidden")
-	check(title == null or not title.visible, "the words in the air hidden")
 	var shown := (overlay.screen(&"cards") as CardChoiceScreen).cards()
 	check_eq(shown.size(), 3, "three cards")
 	for card in shown:

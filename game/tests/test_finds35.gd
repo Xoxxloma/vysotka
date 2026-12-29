@@ -34,8 +34,6 @@ func test_the_ration_of_an_upgrade() -> bool:
 	holder.add_child(pickup)
 	await physics_frames(2)
 	check(pickup.is_in_group(Groups.UPGRADE_PICKUPS), "control: an upgrade as before")
-	var title := pickup.find_child("Title", true, false) as Label3D
-	check(title != null and title.text == Strings.of(UpgradePickup.TITLE), "its title as before")
 	var model := pickup.find_child("Model", true, false) as Node3D
 	check(model != null and model.get_meta(&"find", "") == "pickup_ration", "35.8 «Паёк»: its parcel")
 	check(model != null and not model.find_children("*", "MeshInstance3D", true, false).is_empty(), "control: its model drawn")

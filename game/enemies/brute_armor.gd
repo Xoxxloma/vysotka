@@ -71,16 +71,12 @@ const CRACK_DARKEN: Array[float] = [1.0, 0.82, 0.66]
 ## The second stage: the bracer and the right pad hang askew (degrees, metres down).
 const ASKEW_DEG := 24.0
 const ASKEW_DROP := 0.04
-## The sparks (white, §8яд.5в): a burst as a stage comes, then a pop every
+## The sparks (white, §8яд.5в): a few off each blow it held, a burst as a stage comes, then a pop every
 ## TRICKLE_SEC of the stage, from the chest plate.
-const SPARK_COLOR := Color(1.0, 1.0, 1.0)
-const SPARK_SIZE := 0.035
+const SPARKS := preload("res://art/guard_sparks.gd")
 const SPARK_BURST: Array[int] = [0, 26, 40]
 const TRICKLE_SEC: Array[float] = [0.0, 1.3, 0.55]
 const TRICKLE_AMOUNT: Array[int] = [0, 3, 5]
-const SPARK_SPEED := 4.5
-const SPARK_GRAVITY := 14.0
-const SPARK_LIFE := 0.55
 ## Without the model: the sparks this high on the capsule.
 const SPARK_Y := 1.3
 
@@ -96,8 +92,6 @@ var _waited: int = 0
 var _on_bones: bool = false
 var _on_capsule: bool = false
 var _flash: StandardMaterial3D
-var _word: Label3D
-var _word_left: float = 0.0
 var _flash_left: float = 0.0
 ## §8яд.5: the blows of the fists counted on it, and its cracks' stage (0-2).
 var _hits: int = 0
@@ -185,7 +179,7 @@ func guard_hit(hit: HitInfo) -> bool:
 		hit.amount *= maxf(Guards.tuned(&"brute/armor_fist_scale"), 0.0)
 		_count(strike_count() if hit.tag == Strike.TAG else 1)
 		if _intact:
-			_clank()
+			_clank(hit)
 	return true
 
 
@@ -195,16 +189,7 @@ func guard_hit(hit: HitInfo) -> bool:
 func covers(hit: HitInfo) -> bool:
 	if not is_instance_valid(_brute) or not (_brute is Loader):
 		return true
-	var from := Vector3.ZERO
-	if is_instance_valid(hit.source) and hit.source is Node3D:
-		from = Flat.of((hit.source as Node3D).global_position - _brute.global_position)
-	if from.length_squared() < 0.0001:
-		from = -Flat.of(hit.direction)
-	var facing := Flat.of(_brute.facing)
-	if from.length_squared() < 0.0001 or facing.length_squared() < 0.0001:
-		return true
-	var half := deg_to_rad(clampf(Guards.tuned(&"loader/armor_arc_deg"), 0.0, 360.0)) * 0.5
-	return facing.normalized().angle_to(from.normalized()) <= half + 0.0001
+	return Guards.in_front(hit, _brute, Guards.tuned(&"loader/armor_arc_deg"))
 
 
 ## §8яд.5: the blows that break it (`brute/armor_hits`, at least 1) - its bar's cells.
@@ -254,31 +239,17 @@ func _count(count: int) -> void:
 		_crack()
 
 
-## A blow of the fists on the armour: the plates flash, «БРОНЯ» over it.
-func _clank() -> void:
+## A blow of the fists the armour held: the plates flash and spark, the body under them neither lights up nor jerks.
+func _clank(hit: HitInfo) -> void:
+	hit.on_guard = true
+	SPARKS.blow(_brute, Guards.side_of(hit, _brute), _brute.body_radius)
 	_flash_left = Guards.FLASH_SEC
 	_overlay(_flash)
-	if not is_instance_valid(_word) and is_instance_valid(_brute):
-		_word = Guards.make_word(_brute, Strings.of(Guards.ARMOR_WORD))
-	if is_instance_valid(_word):
-		_word.text = Guards.word_for(Guards.ARMOR)
-		_word.visible = true
-	_word_left = Guards.WORD_SEC
 
 
 ## True while the plates flash.
 func is_flashing() -> bool:
 	return _flash_left > 0.0
-
-
-## True while «БРОНЯ» stands over it.
-func is_word_shown() -> bool:
-	return is_instance_valid(_word) and _word.visible
-
-
-## The word over it now ("" when none stands).
-func word_text() -> String:
-	return _word.text if is_word_shown() else ""
 
 
 ## §8яд.5: a stage of cracks came - the cracks over the plates, the steel
@@ -407,34 +378,24 @@ func _spark_point() -> Vector3:
 	return (_brute.global_position if is_instance_valid(_brute) else global_position) + Vector3.UP * SPARK_Y
 
 
-## A burst of `amount` white sparks from the chest, gone in SPARK_LIFE.
+## A burst of `amount` white sparks from the chest.
 func _burst(amount: int) -> void:
-	if amount <= 0 or not is_inside_tree():
+	if not is_inside_tree():
 		return
-	var sparks := _sparks(amount, SPARK_LIFE)
+	var sparks := SPARKS.system(amount, SPARKS.LIFE)
 	sparks.name = "CrackSparks"
-	sparks.one_shot = true
-	sparks.explosiveness = 1.0
-	var root: Node = get_tree().get_first_node_in_group(Groups.ARENA)
-	if root == null:
-		root = _brute.get_parent() if is_instance_valid(_brute) and _brute.get_parent() != null else get_tree().root
-	root.add_child(sparks)
-	sparks.global_position = _spark_point()
-	sparks.emitting = true
-	sparks.finished.connect(sparks.queue_free)
+	SPARKS.throw(sparks, _brute, _spark_point())
 
 
 ## The trickle of its stage: a pop of a few sparks every TRICKLE_SEC (_tick_trickle), riding the chest; a pop's sparks
-## live SPARK_LIFE as the burst's, whatever the stage's pace.
+## live as long as the burst's, whatever the stage's pace.
 func _trickle_on() -> void:
 	if not is_inside_tree():
 		return
 	if is_instance_valid(_trickle):
 		_trickle.queue_free()
-	_trickle = _sparks(TRICKLE_AMOUNT[_stage], SPARK_LIFE)
+	_trickle = SPARKS.system(TRICKLE_AMOUNT[_stage], SPARKS.LIFE)
 	_trickle.name = "CrackTrickle"
-	_trickle.one_shot = true
-	_trickle.explosiveness = 1.0
 	var chest: Node3D = null
 	for plate in plates():
 		if plate.name == &"plate_chest":
@@ -457,30 +418,6 @@ func _tick_trickle(delta: float) -> void:
 		_trickle.restart()
 
 
-## White sparks (no signal colour, §8яд.5в): out and up from a point, falling.
-func _sparks(amount: int, lifetime: float) -> CPUParticles3D:
-	var sparks := CPUParticles3D.new()
-	sparks.amount = maxi(amount, 1)
-	sparks.lifetime = maxf(lifetime, 0.05)
-	sparks.local_coords = false
-	sparks.direction = Vector3.UP
-	sparks.spread = 75.0
-	sparks.initial_velocity_min = SPARK_SPEED * 0.5
-	sparks.initial_velocity_max = SPARK_SPEED
-	sparks.gravity = Vector3.DOWN * SPARK_GRAVITY
-	sparks.scale_amount_min = 0.6
-	sparks.scale_amount_max = 1.2
-	var dot := BoxMesh.new()
-	dot.size = Vector3.ONE * SPARK_SIZE
-	var white := StandardMaterial3D.new()
-	white.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	white.albedo_color = SPARK_COLOR
-	dot.material = white
-	sparks.mesh = dot
-	sparks.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	return sparks
-
-
 ## Breaks it by `cause`: the plates fly off, Events.guard_broken.
 func break_now(cause: StringName) -> void:
 	if not _intact:
@@ -492,9 +429,6 @@ func break_now(cause: StringName) -> void:
 	if is_instance_valid(_trickle):
 		_trickle.emitting = false
 	_fly_off()
-	if is_instance_valid(_word):
-		_word.visible = false
-	_word_left = 0.0
 	Events.guard_broken.emit(_brute, Guards.ARMOR, cause)
 
 
@@ -513,10 +447,6 @@ func _process(delta: float) -> void:
 		_flash_left = maxf(_flash_left - delta, 0.0)
 		if _flash_left <= 0.0:
 			_overlay(_rest_overlay())
-	if _word_left > 0.0:
-		_word_left = maxf(_word_left - delta, 0.0)
-		if _word_left <= 0.0 and is_instance_valid(_word):
-			_word.visible = false
 
 
 func _physics_process(_delta: float) -> void:

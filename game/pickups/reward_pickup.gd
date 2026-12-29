@@ -18,7 +18,7 @@ var reward: StringName = &""
 var amount: float = 0.0
 ## What it says above it, set by who lays it (the reward and its number: director/rewards.gd, director/easter.gd).
 var caption: String = ""
-## The stash's look: an upgrade's (FindLook's ration, its ring and light, UpgradePickup's turn, title and hint)
+## The stash's look: an upgrade's (FindLook's ration, its ring and light, UpgradePickup's turn and hint)
 ## in place of the pale block, its hologram card its amount («+50»).
 var parcel: bool = false
 

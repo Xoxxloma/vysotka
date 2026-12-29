@@ -210,7 +210,6 @@ call | game/tests/test_welder31.gd | 1 | game-developer | step 6
 call | game/ui/psychosis_bar.gd | 1 | game-developer-3 | step 5
 comment-history | game/art/enemy_health_bar.gd | 2 | game-developer-3 | step 1
 comment-history | game/art/loader_look.gd | 5 | game-developer-3 | step 1
-comment-history | game/art/screen_word.gd | 1 | game-developer-3 | step 1
 comment-history | game/rooms/palace/palace_floor.gd | 2 | game-developer | step 4
 comment-history | game/tests/qa/qa_room_audit.gd | 5 | game-qa-setup | step 6
 comment-history | game/tests/soak/soak_bot.gd | 7 | game-developer | step 6
@@ -1402,7 +1401,7 @@ look | game/enemies/brigade_billet.gd | 6 | game-developer | step 1
 look | game/enemies/brigade_chain.gd | 5 | game-developer | step 1
 look | game/enemies/brigade_form.gd | 2 | game-developer | step 1
 look | game/enemies/brigade_worker.gd | 3 | game-developer | step 1
-look | game/enemies/brute_armor.gd | 9 | game-developer | step 1
+look | game/enemies/brute_armor.gd | 7 | game-developer | step 1
 look | game/enemies/chief_folder.gd | 3 | game-developer | step 1
 look | game/enemies/chief_moves.gd | 5 | game-developer | step 1
 look | game/enemies/copy_stamp.gd | 2 | game-developer | step 1
@@ -1471,7 +1470,6 @@ module-cycle | game/art/aura_look.gd | 2 | game-developer-3 | step 1
 module-cycle | game/art/brigade_look.gd | 1 | game-developer-3 | step 1
 module-cycle | game/art/brute_look.gd | 1 | game-developer-3 | step 1
 module-cycle | game/art/dash_vanish.gd | 1 | game-developer-3 | step 1
-module-cycle | game/art/enemy_health_bar.gd | 3 | game-developer-3 | step 1
 module-cycle | game/art/freight_lift.gd | 1 | game-developer-3 | step 4
 module-cycle | game/art/hero_look.gd | 4 | game-developer-3 | step 1
 module-cycle | game/art/hero_silhouette_look.gd | 1 | game-developer-3 | step 1
@@ -1524,7 +1522,7 @@ module-cycle | game/enemies/fixer.gd | 1 | game-developer | step 1
 module-cycle | game/enemies/fixer_zone.gd | 1 | game-developer | step 1
 module-cycle | game/enemies/fused.gd | 3 | game-developer | step 1
 module-cycle | game/enemies/fused_regroup.gd | 2 | game-developer | step 1
-module-cycle | game/enemies/guards.gd | 2 | game-developer | step 1
+module-cycle | game/enemies/guards.gd | 1 | game-developer | step 1
 module-cycle | game/enemies/host.gd | 2 | game-developer | step 1
 module-cycle | game/enemies/host_antenna.gd | 2 | game-developer | step 1
 module-cycle | game/enemies/host_copy.gd | 3 | game-developer | step 1
@@ -1889,7 +1887,6 @@ static-state | game/enemies/boss.gd | 1 | game-developer | step 1
 static-state | game/enemies/boss_knife.gd | 2 | game-developer | step 1
 static-state | game/enemies/enemy.gd | 2 | game-developer | step 1
 static-state | game/enemies/fixer_zone.gd | 3 | game-developer | step 1
-static-state | game/enemies/guards.gd | 1 | game-developer | step 1
 static-state | game/enemies/hero_bite.gd | 1 | game-developer | step 1
 static-state | game/enemies/inspector.gd | 1 | game-developer | step 1
 static-state | game/enemies/kadr_seal.gd | 2 | game-developer | step 1
@@ -2030,14 +2027,13 @@ test-only-api | game/enemies/boss_turns.gd | 3 | game-developer | step 6 | why: 
 test-only-api | game/enemies/brigade.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/enemies/brigade_billet.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/enemies/brute.gd | 8 | game-developer | step 6 | why: the tree's one row split per file, each at its count
-test-only-api | game/enemies/brute_armor.gd | 4 | game-developer | step 6 | why: the tree's one row split per file, each at its count
+test-only-api | game/enemies/brute_armor.gd | 3 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/enemies/chief.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/enemies/copier.gd | 3 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/enemies/copy_stamp.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/enemies/corps_ballet.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/enemies/courier.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/enemies/creep.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
-test-only-api | game/enemies/elite_shield.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/enemies/enemy.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/enemies/falling_chunk.gd | 2 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/enemies/fire_look.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count

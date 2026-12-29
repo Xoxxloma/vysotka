@@ -189,7 +189,6 @@ func test_tupolin_strikes_those_on_its_way_35_percent_no_crit() -> bool:
 ## «Туполин»'s blow is a fist's: a brute's armour takes it as a punch (×0.25, counted), no
 ## breach as a shot's.
 func test_tupolin_is_a_fist_s_blow_to_armour() -> bool:
-	Guards.new_run()
 	_stage()
 	Upgrades.apply({&"tupolin": 3})  # level 3: 35 %, the dash +75 %.
 	var brute := BRUTE_SCENE.instantiate() as Enemy

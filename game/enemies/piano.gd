@@ -39,7 +39,7 @@ const TIMER_EPS := 0.00001
 const STAND_SHARE := 0.8
 
 
-## Its armour in front: EliteShield's band and its «ЩИТ», but a blow from its side or back lands and
+## Its armour in front: EliteShield's band, but a blow from its side or back lands and
 ## leaves it whole.
 class Armour:
 	extends EliteShield
@@ -50,9 +50,9 @@ class Armour:
 		if Guards.is_shot(hit):
 			break_now(Guards.shot_cause(hit))
 			return true
-		if not Guards.is_fist(hit) or not covers(_from(hit)):
+		if not Guards.is_fist(hit) or not covers(hit):
 			return true
-		_clank()
+		_clank(hit)
 		return false
 
 

@@ -64,7 +64,6 @@ func test_tier_1_has_twice_the_brutes_the_waves_as_many() -> bool:
 ## Brutes and loaders through a wave of the loop's room: about brute/armored_share
 ## armoured, the same by the same seed; at 0 none, at 1 all; an elite always.
 func test_the_waves_armour_a_share_drawn_by_the_room() -> bool:
-	Guards.new_run()
 	var layout := RoomLayout.new()
 	layout.size = Vector2(30.0, 30.0)
 	var arena := Arena.new()
@@ -119,7 +118,6 @@ func _spawned_armour(arena: Arena, player: Player, scene: PackedScene, seed: int
 ## An unarmoured brute (its draw past the share) takes from the front what from
 ## behind; an armoured one (the control) less from the front than it.
 func test_one_without_armour_is_hit_from_the_front_as_from_behind() -> bool:
-	Guards.new_run()
 	var bare_front := -1.0
 	for roll: float in [0.9, 0.1]:
 		var brute := BRUTE_SCENE.instantiate() as Brute

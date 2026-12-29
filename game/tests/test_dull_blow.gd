@@ -32,7 +32,6 @@ func _heard(enemy: Enemy, muffled: bool) -> Array[int]:
 
 
 func test_a_muffled_blow_lands_dull() -> bool:
-	Guards.new_run()
 	_audio = AudioDirector.new()
 	add_node(_audio)
 	var creep := _enemy(CREEP_SCENE)

@@ -20,8 +20,6 @@ func _begin() -> void:
 	Tuning.remove_modifiers(SOURCE)
 	_broken = []
 	Events.guard_broken.connect(_on_broken)
-	# A new run, as RunDirector.begin: the guards' whole words once again.
-	Guards.new_run()
 
 
 func _end() -> void:
@@ -92,17 +90,8 @@ func test_the_armour_takes_the_fists_and_a_shot_breaks_it() -> bool:
 	var armor := brute.armor()
 	check(armor != null and armor.is_intact(), "§8в.13 in the loop it comes armoured")
 	check_eq(armor.plates().size(), 5, "§8г.7 (R-63) five plates on it")
-	check(not armor.is_word_shown(), "no word before a blow")
-	_hit(brute, 4.0, HitInfo.KIND_MELEE)
-	check_eq(armor.word_text(), "БРОНЯ: выстрел или сильный удар", "§8в.16г, §8ящ.4 the first time a run: what breaks it")
 	for tag: StringName in [&"", Fists.FINISHER_TAG, Fists.DASH_STRIKE_TAG, Strike.TAG]:
 		check_near(_hit(brute, 20.0, HitInfo.KIND_MELEE, tag), 5.0, "§8в.13 the fists x0.25: «%s»" % tag)
-	check_eq(armor.word_text(), "БРОНЯ", "§8в.16г after it «БРОНЯ»")
-	await seconds(Guards.WORD_SEC + 0.1)
-	check(not armor.is_word_shown(), "for 0.6 s")
-	Guards.new_run()
-	_hit(brute, 4.0, HitInfo.KIND_MELEE)
-	check_eq(armor.word_text(), "БРОНЯ: выстрел или сильный удар", "a new run: the whole word again")
 	check_near(_hit(brute, 20.0, HitInfo.KIND_MELEE, Enemy.WALL_TAG), 20.0, "the wall's blow is no fist")
 	check_near(_hit(brute, 20.0, HitInfo.KIND_THROW), 20.0, "a throw whole")
 	check_near(_hit(brute, 10.0, HitInfo.KIND_DRUM, &"nozzle"), 10.0, "a passive's wave whole")
@@ -213,9 +202,7 @@ func test_the_shield_in_front() -> bool:
 	elite.hurtbox.take_hit(PlayerDamage.hit(10.0, HitInfo.KIND_MELEE, _player, Vector3.FORWARD, 12.0, Fists.FINISHER_TAG))
 	check_eq(elite.health.hp, hp, "§8в.14 a blow from the front: no damage")
 	check(elite.knockback_velocity().is_zero_approx(), "and no push")
-	check_eq(shield.word_text(), "ЩИТ: выстрел, сильный удар или сзади", "§8в.16г, §8ящ.4 the first time a run: what breaks it")
 	elite.hurtbox.take_hit(PlayerDamage.hit(10.0, HitInfo.KIND_MELEE, _player, Vector3.FORWARD, 12.0))
-	check_eq(shield.word_text(), "ЩИТ", "after it «ЩИТ»")
 	elite.hurtbox.take_hit(PlayerDamage.hit(20.0, HitInfo.KIND_MELEE, _player, Vector3.FORWARD, 16.0, Strike.TAG))
 	check_eq(elite.health.hp, hp, "a blow of the strike's tag neither (its arc breaks it: §8ящ.3, test_strike_split65)")
 	check_near(_hit(elite, 10.0, HitInfo.KIND_AREA), 10.0, "not a blow of the fists: whole")
@@ -282,7 +269,7 @@ func test_half_the_elites_are_shielded() -> bool:
 	return true
 
 
-## A word over an enemy by the screen's edge slides along it instead of leaving the screen; over one
+## A word over a body by the screen's edge slides along it instead of leaving the screen; over one
 ## in the middle it stays as it was.
 func test_a_word_by_the_screen_edge_stays_on_the_screen() -> bool:
 	var camera := Camera3D.new()
@@ -301,7 +288,7 @@ func test_a_word_by_the_screen_edge_stays_on_the_screen() -> bool:
 		while absf(camera.unproject_position(Vector3(x, Guards.WORD_HEIGHT, 0.0)).x - rect.get_center().x) < rect.size.x * 0.5 and absf(x) < 60.0:
 			x += side * 0.1
 		host.global_position = Vector3(x, 0.0, 0.0)
-		var word := Guards.make_word(host, Strings.of(Guards.ARMOR_FIRST)) as ScreenWord
+		var word := Guards.make_word(host, Strings.of(HouseCore.NO_DAMAGE_FIRST)) as ScreenWord
 		check(word != null, "the word keeps itself on the screen")
 		if word == null:
 			return true
@@ -316,8 +303,8 @@ func test_a_word_by_the_screen_edge_stays_on_the_screen() -> bool:
 		check(word.offset.x * side < 0.0, "side %d: slid inward" % side)
 	var middle := Node3D.new()
 	add_node(middle)
-	var plain := Guards.make_word(middle, Strings.of(Guards.SHIELD_FIRST)) as ScreenWord
+	var plain := Guards.make_word(middle, Strings.of(HouseCore.NO_DAMAGE_FIRST)) as ScreenWord
 	plain.visible = true
 	plain.keep_on_screen()
-	check_eq(plain.offset, Vector2.ZERO, "in the middle it stays over its enemy")
+	check_eq(plain.offset, Vector2.ZERO, "in the middle it stays over its body")
 	return true

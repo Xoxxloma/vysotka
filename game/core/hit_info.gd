@@ -79,6 +79,9 @@ var muffled: bool = false
 ## neither lights up nor jerks by it, its own sign says it is there. Its maker says so (lasting()); the hero is told of
 ## every bite he takes, so none at him carries it.
 var over_time: bool = false
+## A guard on the body held it (the brute's whole armour): the guard flashes and sparks, the body under it neither lights
+## up nor jerks. The guard says so.
+var on_guard: bool = false
 ## What the marks on the body have multiplied `amount` by (drum/exposed.gd); 1 - none did. A blow that is a share of this
 ## one is made of dealt(): the marks of whom it lands on raise it by themselves.
 var raised: float = 1.0
@@ -122,7 +125,7 @@ func lasting() -> HitInfo:
 
 ## Whether the body, or what guards it, lights up as it lands.
 func lights_up() -> bool:
-	return not (over_time or muffled)
+	return not (over_time or muffled or on_guard)
 
 
 ## The thing of the hero's build that made it, for whoever counts them: its trophy, its card, else its tag.

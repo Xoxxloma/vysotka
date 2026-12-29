@@ -1,8 +1,6 @@
-## A word over a character (Guards.make_word: «БРОНЯ: бей выстрелом» and the
-## like) that never leaves the screen (the lead, task 12): with the character by
-## the screen's edge the word slides along it, MARGIN_PX from the edge, and back
-## over the character when there is room. It moves its own `offset` only: where
-## it hangs and what it says stay its owner's.
+## A word over a character (Guards.make_word: the roof's core) that never leaves the screen: with the character by the
+## screen's edge the word slides along it, MARGIN_PX from the edge, and back over the character when there is room. It
+## moves its own `offset` only: where it hangs and what it says stay its owner's.
 class_name ScreenWord
 extends Label3D
 

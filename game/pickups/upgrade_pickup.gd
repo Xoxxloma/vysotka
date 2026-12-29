@@ -1,5 +1,5 @@
 ## An upgrade lying in a cleared room after every second cleared fighting room (§8б.13): the «Паёк» look
-## (FindLook) with «УЛУЧШЕНИЕ» above it; `interact` within REACH emits `taken`, the RunDirector opens the choice.
+## (FindLook) tells it, no word over it; `interact` within REACH emits `taken`, the RunDirector opens the choice.
 ## Gone when the player leaves the room; no signal colour.
 class_name UpgradePickup
 extends Node3D
@@ -9,7 +9,6 @@ signal taken(pickup: UpgradePickup)
 
 const REACH := 1.5
 const REACH_OF := preload("res://pickups/pickup_reach.gd")
-const TITLE := &"PICKUP_UPGRADE"
 ## Its parcel turning slowly (rad/s).
 const SPIN := 0.45
 const COLOR := Palette.STEEL
@@ -19,7 +18,6 @@ const COLOR := Palette.STEEL
 var poster_ids: Array[StringName] = []
 
 var _model: Node3D
-var _title: Label3D
 var _hint: Label3D
 
 
@@ -33,9 +31,8 @@ func _ready() -> void:
 	if _model != null:
 		_model.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(FindLook.BEAM.new(FindLook.COLD))
-	_title = _label("Title", Strings.of(TITLE), 32, 1.55, Color.WHITE)
-	_hint = _label("Hint", _hint_text(), 64, 2.15, COLOR)
-	_hint.visible = false
+	_hint = _make_hint()
+	add_child(_hint)
 
 
 func _physics_process(delta: float) -> void:
@@ -58,17 +55,18 @@ func _hint_text() -> String:
 	return Settings.key_name(&"interact", Settings.is_gamepad())
 
 
-func _label(label_name: String, text: String, font_size: int, height: float, color: Color) -> Label3D:
+## The key over it, hidden till the hero is near.
+func _make_hint() -> Label3D:
 	var label := Label3D.new()
-	label.name = label_name
-	label.text = text
-	label.font_size = font_size
+	label.name = "Hint"
+	label.text = _hint_text()
+	label.font_size = 64
 	label.outline_size = 20
 	label.pixel_size = 0.008
-	label.modulate = color
+	label.modulate = COLOR
 	label.outline_modulate = Color.BLACK
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
-	label.position = Vector3(0.0, height, 0.0)
-	add_child(label)
+	label.position = Vector3(0.0, 2.15, 0.0)
+	label.visible = false
 	return label

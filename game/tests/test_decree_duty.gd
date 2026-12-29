@@ -250,7 +250,6 @@ func test_silent_with_elites_alone() -> bool:
 ## refused as ever; a shot breaks both. A halved blow lands dull, the mark stands over the one who answers.
 func test_with_the_guards_and_its_look() -> bool:
 	_room()
-	Guards.new_run()
 	var brute := BRUTE_SCENE.instantiate() as Brute
 	var shielded := CREEP_SCENE.instantiate() as Enemy
 	shielded.make_elite()

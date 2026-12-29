@@ -62,7 +62,7 @@ const RED := Palette.DANGER
 const VIOLET := Palette.GLITCH
 const TRAIL := Color(1.0, 1.0, 1.0)
 const BACK := Color(0.04, 0.04, 0.05, 0.8)
-## The armour's cells: lit steel, out dark; the shield steel white (the «ЩИТ» word's).
+## The armour's cells: lit steel, out dark; the shield steel white.
 const STEEL := Color(0.78, 0.8, 0.84)
 const STEEL_OUT := Color(0.16, 0.17, 0.19, 0.85)
 const SHIELD_COLOR := Guards.WORD_COLOR
@@ -170,7 +170,7 @@ static func tuned(key: StringName) -> float:
 
 
 ## The height over `target`'s feet of the top of its bar - the armour's row
-## included (a guard's word stands over it, Guards.word_height).
+## included.
 static func top_over(target: Enemy) -> float:
 	return _top_of(target) + tuned(&"bars/above") + tuned(&"bars/thick") * 0.5 + BORDER + CELL_GAP_Y + CELL_THICK
 

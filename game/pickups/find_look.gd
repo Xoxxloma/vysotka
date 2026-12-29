@@ -29,8 +29,8 @@ const RING_ALPHA := 0.55
 const LIGHT_ENERGY := 1.3
 const LIGHT_RANGE := 1.8
 const LIGHT_UP := 0.35
-## The card's middle over the floor (m): just over its find, under its title
-## (1.45-1.55; the camera steep, heights close on the screen).
+## The card's middle over the floor (m): just over its find, under its key
+## (2.05-2.15; the camera steep, heights close on the screen).
 const CARD_UP := 0.68
 ## The cassette's core: a glowing band round its window (its model's own window
 ## a picture), in the model's share of its length.

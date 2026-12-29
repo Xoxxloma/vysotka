@@ -13,7 +13,6 @@ func cleanup() -> void:
 
 
 func _brute() -> Brute:
-	Guards.new_run()
 	var brute := BRUTE_SCENE.instantiate() as Brute
 	brute.setup(null, null)
 	brute.position = Vector3(0.0, 0.0, -3.0)
@@ -62,7 +61,6 @@ func test_a_blow_flashes_them_and_broken_they_fly_and_go() -> bool:
 	var plates: Array = armor.plates()
 	_hit(brute, 4.0, HitInfo.KIND_MELEE)
 	check(armor.is_flashing(), "a blow of the fists: the plates flash")
-	check(armor.is_word_shown(), "«БРОНЯ» stays")
 	await seconds(Guards.FLASH_SEC + 0.1)
 	check(not armor.is_flashing(), "and back")
 	var model := SkinShell.look_of(brute).model if SkinShell.look_of(brute) != null else null

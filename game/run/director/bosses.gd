@@ -364,7 +364,7 @@ func _drop_strays(fallen: Actor) -> void:
 		node.queue_free()
 
 
-## Rules §8щ.1: the boss down and the run going on - its trophy (AugmentPickup.trophy, cold white, «ТРОФЕЙ») where
+## Rules §8щ.1: the boss down and the run going on - its trophy (AugmentPickup.trophy, cold white) where
 ## its room says (BossRoom.trophy_spot: where its boss fell); on a spot of free floor the camera sees, off the
 ## machines and the stands (upgrade_spot). E - one of
 ## its trophies (BossDef.trophies) into its boss's slot of the drum, no chamber chosen (§8яф.2).

@@ -16,7 +16,6 @@ func _begin() -> void:
 	_broken = []
 	if not Events.guard_broken.is_connected(_on_broken):
 		Events.guard_broken.connect(_on_broken)
-	Guards.new_run()
 
 
 func cleanup() -> void:

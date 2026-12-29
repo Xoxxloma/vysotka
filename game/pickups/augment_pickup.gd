@@ -1,5 +1,5 @@
 ## An augmentation's container dropped by a tier's first two elites (§8б.7), or a boss's trophy (§8щ.1):
-## the «Кассета» or «Ящик» look (FindLook) with its title and key hint; `interact` within REACH emits `taken`,
+## the «Кассета» or «Ящик» look (FindLook) with its key hint, no word over it; `interact` within REACH emits `taken`,
 ## the RunDirector answers. Gone when the player leaves the room.
 class_name AugmentPickup
 extends Node3D
@@ -9,13 +9,11 @@ signal taken(pickup: AugmentPickup)
 
 const REACH := 1.5
 const REACH_OF := preload("res://pickups/pickup_reach.gd")
-const TITLE := &"PICKUP_AUGMENT"
 const SPIN := 0.8
 const BOB := 0.06
 const COLOR := FindLook.COLD
-const TROPHY_TITLE := &"PICKUP_TROPHY"
-## The floor its case and its words hide on the screen, about its place: the camera looks from the south, so a word
-## over it lies on the floor behind it (the key, 2.3 m high, near 2.8 m back) and, off the screen's middle, aside.
+## The floor its case and its key hide on the screen, about its place: the camera looks from the south, so the key
+## over it lies on the floor behind it (2.3 m high, near 2.8 m back) and, off the screen's middle, aside.
 const HIDES := Rect2(-1.6, -2.8, 3.2, 4.2)
 
 ## A boss's trophy (set before add_child).
@@ -26,7 +24,6 @@ var chamber: StringName = &""
 var apart: bool = false
 
 var _model: Node3D
-var _title: Label3D
 var _hint: Label3D
 var _time: float = 0.0
 
@@ -45,9 +42,8 @@ func _ready() -> void:
 	if _model != null:
 		_model.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(FindLook.BEAM.new(_color()))
-	_title = _label("Title", Strings.of(TROPHY_TITLE if trophy else TITLE), 32, 1.45, Color.WHITE)
-	_hint = _label("Hint", _hint_text(), 64, 2.05, _color())
-	_hint.visible = false
+	_hint = _make_hint()
+	add_child(_hint)
 
 
 func _physics_process(delta: float) -> void:
@@ -78,17 +74,18 @@ func _hint_text() -> String:
 	return Settings.key_name(&"interact", Settings.is_gamepad())
 
 
-func _label(label_name: String, text: String, font_size: int, height: float, color: Color) -> Label3D:
+## The key over it, hidden till the hero is near.
+func _make_hint() -> Label3D:
 	var label := Label3D.new()
-	label.name = label_name
-	label.text = text
-	label.font_size = font_size
+	label.name = "Hint"
+	label.text = _hint_text()
+	label.font_size = 64
 	label.outline_size = 20
 	label.pixel_size = 0.008
-	label.modulate = color
+	label.modulate = _color()
 	label.outline_modulate = Color.BLACK
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
-	label.position = Vector3(0.0, height, 0.0)
-	add_child(label)
+	label.position = Vector3(0.0, 2.05, 0.0)
+	label.visible = false
 	return label

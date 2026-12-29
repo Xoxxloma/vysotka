@@ -345,7 +345,7 @@ func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
 		# §13.8: a fist on armour that holds (the strong strike's too) rings the steel and nothing else; the
 		# strong strike's other targets are its own sound (_on_struck).
 		var armour := (enemy as Enemy).guard_of(BruteArmor) as BruteArmor if is_instance_valid(enemy) and enemy is Enemy else null
-		var held := armour != null and armour.is_intact()
+		var held := armour != null and armour.is_intact() and armour.covers(hit)
 		var dull := hit.muffled and not held
 		if held:
 			files.play(&"brute_armor_hit", enemy.global_position)

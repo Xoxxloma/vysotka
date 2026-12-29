@@ -44,43 +44,17 @@ const CAUSE_KNOCKED := &"knocked"
 const FIST_TAGS: Array[StringName] = [&"", Fists.FINISHER_TAG, Fists.DASH_STRIKE_TAG, Strike.TAG, &"tupolin"]
 
 
-## A blow of the fists a guard took says so above the enemy - «БРОНЯ», «ЩИТ» - in steel white (no signal
-## colour), as «НЕ ВЗЯТЬ» says a refused grab; WORD_SEC, renewed by every such blow.
-const ARMOR_WORD := &"WORD_ARMOR"
-const SHIELD_WORD := &"WORD_SHIELD"
-## §8в.16г: the first time a run, with what breaks it.
-const ARMOR_FIRST := &"WORD_ARMOR_FIRST"
-const SHIELD_FIRST := &"WORD_SHIELD_FIRST"
+## The word over what takes no blow (the roof's core, «НЕТ УРОНА»): steel white, no signal colour; WORD_SEC, renewed by
+## every such blow.
 const WORD_SEC := 0.6
 const WORD_COLOR := Color(0.86, 0.89, 0.93)
 const WORD_HEIGHT := 3.0
-## A word's middle this far over the top of its enemy's health bar (half its line and a gap).
-const WORD_OVER_BAR := 0.3
-## The flash of the guard itself on such a blow.
+## The flash of a guard - the plates, the band - on a blow of the fists it held.
 const FLASH_SEC := 0.12
-
-
-## The guards whose word was said whole this run (ARMOR, SHIELD).
-static var _told: Dictionary[StringName, bool] = {}
 
 
 static func tuned(key: StringName) -> float:
 	return Tuning.f(key, TUNING[key])
-
-
-## A new run (RunDirector.begin): the first word of each guard is the whole one again.
-static func new_run() -> void:
-	_told.clear()
-
-
-## The word over an enemy whose `guard` took a blow of the fists: the whole one
-## the first time a run (§8в.16г), the short one after.
-static func word_for(guard: StringName) -> String:
-	var first: bool = not bool(_told.get(guard, false))
-	_told[guard] = true
-	if guard == SHIELD:
-		return Strings.of(SHIELD_FIRST) if first else Strings.of(SHIELD_WORD)
-	return Strings.of(ARMOR_FIRST) if first else Strings.of(ARMOR_WORD)
 
 
 ## The word over `host` (made once, under it; shown for WORD_SEC by the caller).
@@ -96,20 +70,11 @@ static func make_word(host: Node3D, text: String) -> Label3D:
 	label.outline_modulate = Color.BLACK
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
-	label.position = Vector3(0.0, word_height(host), 0.0)
+	label.position = Vector3(0.0, WORD_HEIGHT, 0.0)
 	label.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	label.visible = false
 	host.add_child(label)
 	return label
-
-
-## How high a word stands over `host`: WORD_HEIGHT, or over the top of its health bar (§8яд, EnemyHealthBar)
-## when that is higher, so the brute's bar does not cover its «БРОНЯ».
-static func word_height(host: Node3D) -> float:
-	var enemy := host as Enemy
-	if enemy == null or not EnemyHealthBar.wants_bar(enemy):
-		return WORD_HEIGHT
-	return maxf(WORD_HEIGHT, EnemyHealthBar.top_over(enemy) + WORD_OVER_BAR)
 
 
 static func register() -> void:
@@ -140,6 +105,26 @@ static func is_drum_shot(hit: HitInfo) -> bool:
 ## as one.
 static func shot_cause(hit: HitInfo) -> StringName:
 	return CAUSE_SHOT if is_drum_shot(hit) else CAUSE_AS_SHOT
+
+
+## The side of `enemy` a blow came from, flat, a metre long: where its source stands, else against its way; ZERO when
+## neither is known.
+static func side_of(hit: HitInfo, enemy: Enemy) -> Vector3:
+	var side := Vector3.ZERO
+	if is_instance_valid(hit.source) and hit.source is Node3D:
+		side = Flat.of((hit.source as Node3D).global_position - enemy.global_position)
+	if side.length_squared() < 0.0001:
+		side = -Flat.of(hit.direction)
+	return side.normalized()
+
+
+## Whether a blow comes within the arc of `arc_deg` before `enemy`; one from no side known does.
+static func in_front(hit: HitInfo, enemy: Enemy, arc_deg: float) -> bool:
+	var side := side_of(hit, enemy)
+	var facing := Flat.of(enemy.facing)
+	if side.is_zero_approx() or facing.is_zero_approx():
+		return true
+	return facing.angle_to(side) <= deg_to_rad(clampf(arc_deg, 0.0, 360.0)) * 0.5 + 0.0001
 
 
 ## A blow of the fists: a punch, the finisher, the strike out of a dash or the

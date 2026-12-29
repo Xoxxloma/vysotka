@@ -216,8 +216,6 @@ func test_the_trio_down_her_trophy_and_the_door_says_so_once() -> bool:
 	check(trophy != null and dropped.size() == 1 and dropped[0] == trophy, "§8щ.1 her trophy lies")
 	if trophy == null:
 		return true
-	var title := trophy.find_child("Title", true, false) as Label3D
-	check(title != null and title.text == "ТРОФЕЙ", "«ТРОФЕЙ» over it")
 	var glow := trophy.find_child("FloorLight", true, false) as OmniLight3D
 	# Its case's light amber (its cards keep §8щ.4's cold white).
 	check(glow != null and glow.light_color == FindLook.AMBER, "35.8 its case's light amber")

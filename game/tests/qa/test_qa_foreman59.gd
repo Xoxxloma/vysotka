@@ -3,14 +3,14 @@
 ## The foreman's event room of tier 2 through the director, his competition taken on his deals' screen, the drum's
 ## loop with its rewards on (an elite of the tier would drop an augmentation), the real punch key:
 ## - his man: health x3 over the elite's (546 on tier 2; the rule's text 420), a shield in front from the start - a punch from the front takes
-##   nothing and «ЩИТ» shows, from behind it breaks the shield and lands; the broken shield stands again 4 s on;
+##   nothing and the shield rings, from behind it breaks the shield and lands; the broken shield stands again 4 s on;
 ##   «ПЛАН N %» over him a step of +10 % every 1.5 s, 110 … 160 and no further;
 ## - the fight to his fall takes all his health (three times the elite's of before), the hero punching from his back;
 ## - won: the choice of an upgrade and +40 scrap, no augmentation on the floor, none counted; the event's record
 ##   carries fight_sec, hits, hero_damage, shield_broken.
 ## The code by name: RunDirector next_event, resident(), StoryDirector resident_talk(), choose via the overlay's
 ## EventChoiceScreen, get_augment_pickups(), run.augments_taken, rewards_on(), augment_due(); Shock (an Enemy,
-## facing; its Label3D "Plan"); EliteShield "Shield" (is_intact(), is_word_shown()); Events.guard_broken.
+## facing; its Label3D "Plan"); EliteShield "Shield" (is_intact()); Events.guard_broken.
 extends "res://tests/qa/qa_base.gd"
 
 const EVENT_OFFER := preload("res://run/director/event_offer.gd")
@@ -158,15 +158,19 @@ func test_his_man_in_the_norm_a_longer_fight_and_the_prize_alone() -> bool:
 	check_near(rival.health.max_hp, HEALTH * _tier_growth(), "§8яц.3 (x the tier's rungs, §8яю.2) his health x3 over a tier-2 elite's 182: 546 (R-98: the rule's text 420)", 0.5)
 	var shield := _shield(rival)
 	check(shield != null and shield.is_intact(), "§8яц.3 a shield in front from the start (always, not by elite/shield_share)")
-	# A punch from the front: nothing, «ЩИТ».
+	# A punch from the front: nothing, the shield rings.
 	_by_him(rival, rival.facing)
 	await physics_frames(1)
 	var hp := rival.health.hp
+	var rang: Array[StringName] = []
+	var on_sfx := func(id: StringName, _at: Vector3) -> void: rang.append(id)
+	Events.sfx.connect(on_sfx)
 	await tap(&"punch")
 	await physics_frames(8)
+	Events.sfx.disconnect(on_sfx)
 	check(not swings.is_empty(), "control: the punch swung")
 	check_near(rival.health.hp, hp, "§8яц.3 (§8в.14) a punch from the front on his shield takes nothing", 0.01)
-	check(shield != null and shield.is_intact() and shield.is_word_shown(), "§8яц.3 the shield stands, «ЩИТ» over it")
+	check(shield != null and shield.is_intact() and rang.has(&"shield_block"), "§8яц.3 the shield stands and rings: %s" % [rang])
 	# The fight from his back: every frame behind him, a punch every 0.3 s; «ПЛАН» read as it changes.
 	var plans: Array = []
 	var stood_again: Array[float] = []

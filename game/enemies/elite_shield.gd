@@ -15,8 +15,11 @@ const SEGMENTS := 12
 ## An enemy this near beyond the two bodies hits it (as at the concierge's).
 const KNOCK_REACH := 0.3
 const FADE_SEC := 0.3
-## A fist on the band: it flashes this opaque for Guards.FLASH_SEC.
+## A fist on the band: it flashes this opaque for Guards.FLASH_SEC; broken, it dies away from the same.
 const CLANK_ALPHA := 0.6
+## Off the band: a few at each blow it held, this many as it breaks, from the middle of its height.
+const SPARKS := preload("res://art/guard_sparks.gd")
+const BREAK_SPARKS := 26
 ## The shields' amber (the Housekeeper's light, art bible §2.7) and how see-through a shield is: the band here,
 ## the concierge's dome and her signs (boss_signs_look.gd).
 const AMBER := Color(1.0, 0.55, 0.15)
@@ -28,8 +31,6 @@ var _band: MeshInstance3D
 var _material: StandardMaterial3D
 var _fade_left: float = 0.0
 var _clank_left: float = 0.0
-var _word: Label3D
-var _word_left: float = 0.0
 ## §8яц.3: seconds after a break it stands again (0 or less: never) and those left.
 var regrow_sec: float = -1.0
 var _regrow_left: float = -1.0
@@ -81,12 +82,9 @@ func is_shown() -> bool:
 	return is_instance_valid(_band) and _band.visible
 
 
-## True when a blow from `from` (a world point) comes within the arc in front.
-func covers(from: Vector3) -> bool:
-	var to := Flat.of(from - _enemy.global_position)
-	if to.length_squared() < 0.0001:
-		return true
-	return rad_to_deg(_enemy.facing.angle_to(to.normalized())) <= Guards.tuned(&"elite/shield_arc_deg") * 0.5
+## True when a blow comes within the arc in front.
+func covers(hit: HitInfo) -> bool:
+	return Guards.in_front(hit, _enemy, Guards.tuned(&"elite/shield_arc_deg"))
 
 
 ## Health.pre_hit of its elite: a shot breaks it (its damage whole); a blow of
@@ -99,46 +97,32 @@ func guard_hit(hit: HitInfo) -> bool:
 		return true
 	if not Guards.is_fist(hit):
 		return true
-	if covers(_from(hit)):
-		_clank()
+	if covers(hit):
+		_clank(hit)
 		return false
 	break_now(Guards.CAUSE_BEHIND)
 	return true
 
 
-## A blow of the fists taken: the band flashes, «ЩИТ» over it.
-func _clank() -> void:
+## A blow of the fists taken: the band rings, flashes and sparks.
+func _clank(hit: HitInfo) -> void:
 	Events.sfx.emit(&"shield_block", global_position)
 	_clank_left = Guards.FLASH_SEC
 	_material.albedo_color.a = CLANK_ALPHA
-	if not is_instance_valid(_word) and is_instance_valid(_enemy):
-		_word = Guards.make_word(_enemy, Strings.of(Guards.SHIELD_WORD))
-	if is_instance_valid(_word):
-		_word.text = Guards.word_for(Guards.SHIELD)
-		_word.visible = true
-	_word_left = Guards.WORD_SEC
+	SPARKS.blow(_enemy, Guards.side_of(hit, _enemy), _enemy.body_radius + OUT)
 
 
-## True while «ЩИТ» stands over it.
-func is_word_shown() -> bool:
-	return is_instance_valid(_word) and _word.visible
-
-
-## The word over it now ("" when none stands).
-func word_text() -> String:
-	return _word.text if is_word_shown() else ""
-
-
-## Breaks it by `cause`: the band fades, Events.guard_broken.
+## Breaks it by `cause`: the band flares, scatters sparks and fades, Events.guard_broken.
 func break_now(cause: StringName) -> void:
 	if not _intact:
 		return
 	_intact = false
 	_fade_left = FADE_SEC
 	_regrow_left = regrow_sec
-	if is_instance_valid(_word):
-		_word.visible = false
-	_word_left = 0.0
+	var sparks := SPARKS.system(BREAK_SPARKS, SPARKS.LIFE)
+	sparks.name = "ShieldSparks"
+	var front := Flat.of(_enemy.facing).normalized() * (_enemy.body_radius + OUT)
+	SPARKS.throw(sparks, _enemy, _enemy.global_position + front + Vector3.UP * HEIGHT * 0.5)
 	Events.guard_broken.emit(_enemy, Guards.SHIELD, cause)
 
 
@@ -152,10 +136,6 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	if _word_left > 0.0:
-		_word_left = maxf(_word_left - delta, 0.0)
-		if (_word_left <= 0.0 or not _intact) and is_instance_valid(_word):
-			_word.visible = false
 	if _clank_left > 0.0 and _intact:
 		_clank_left = maxf(_clank_left - delta, 0.0)
 		if _clank_left <= 0.0:
@@ -163,26 +143,18 @@ func _process(delta: float) -> void:
 	if _fade_left <= 0.0:
 		return
 	_fade_left = maxf(_fade_left - delta, 0.0)
-	_material.albedo_color.a = ALPHA * _fade_left / FADE_SEC
+	_material.albedo_color.a = CLANK_ALPHA * _fade_left / FADE_SEC
 	if _fade_left <= 0.0:
 		_band.visible = false
 
 
-## §8яц.3: it stands again as it first stood (the band, no word).
+## §8яц.3: it stands again as it first stood.
 func _stand_again() -> void:
 	_intact = true
 	_fade_left = 0.0
 	_regrow_left = -1.0
 	_material.albedo_color.a = ALPHA
 	_band.visible = true
-
-
-## Where a blow comes from: its source, or against its way.
-func _from(hit: HitInfo) -> Vector3:
-	var source := hit.source as Node3D
-	if is_instance_valid(source) and source != _enemy:
-		return source.global_position
-	return _enemy.global_position - hit.direction
 
 
 ## Another enemy knocked into it faster than `elite/shield_break_speed`.

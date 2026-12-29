@@ -264,7 +264,7 @@ func test_left_scrapped_and_the_elites_after_the_two() -> bool:
 				await press_key(KEY_1)
 				await physics_frames(5)
 				var back := _shown_labels()
-				var lost := before_screen.filter(func(t: String) -> bool: return not back.has(t) and not t.begins_with("УЛУЧШЕНИЕ") and t != "E" and t != "Y")
+				var lost := before_screen.filter(func(t: String) -> bool: return not back.has(t) and t != "E" and t != "Y")
 				check(lost.is_empty(), "§8b.21 (the lead) the upgrade taken: the labels of the world back - before %s, after %s" % [before_screen, back])
 				upgrades = director.call(&"get_upgrade_pickups")
 				upgrades.append(null)

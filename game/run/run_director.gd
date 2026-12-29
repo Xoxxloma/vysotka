@@ -419,8 +419,6 @@ func begin(run_seed: int) -> void:
 	ctx.plan.lay_decrees(run_seed, run.path)
 	elapsed = 0.0
 	services.endings.new_run()
-	# Rules §8в.16г: the guards' whole words once a run.
-	Guards.new_run()
 	if ctx.drum != null:
 		ctx.drum.setup(run.rng(RunState.STREAM_DRUM))
 	if services.f1.author_start():

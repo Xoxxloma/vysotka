@@ -803,7 +803,7 @@ func _hide_capsule() -> void:
 func _on_damaged(hit: HitInfo) -> void:
 	if hit.lights_up() and (spot_kind == SpotKind.HERO or _flash_pace.begins()):
 		flash()
-	if spot_kind == SpotKind.ENEMY and not hit.over_time:
+	if spot_kind == SpotKind.ENEMY and not hit.over_time and not hit.on_guard:
 		flinch(hit.direction)
 
 

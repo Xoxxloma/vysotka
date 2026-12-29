@@ -17,7 +17,6 @@ var _hud: GameHud
 
 func _begin() -> void:
 	Tuning.remove_modifiers(SOURCE)
-	Guards.new_run()
 	_hud = GameHud.new()
 	add_node(_hud)
 
@@ -158,8 +157,6 @@ func test_the_armour_s_ten_cells() -> bool:
 		await frames(1)
 	await frames(1)
 	check_eq(bar.shown()["cells_lit"], 7, "§8яд.5 three blows: seven")
-	var word := brute.find_child("GuardWord", true, false) as Node3D
-	check(word != null and word.global_position.y > bar.global_position.y + 0.3, "§8яд.5а «БРОНЯ» over its bar, not on it: %.2f over %.2f" % [word.global_position.y if word != null else 0.0, bar.global_position.y])
 	_hit(brute, 12.0, HitInfo.KIND_MELEE, Strike.TAG)
 	await frames(2)
 	check_eq(bar.shown()["cells_lit"], 4, "a strong strike: three more out")

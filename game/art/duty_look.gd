@@ -16,7 +16,7 @@ const SIGN := 0.68
 ## The amber rim's width.
 const RIM := 0.05
 const SIDES := 32
-## Its middle over the top of his bar (a guard's word stands between them, Guards.word_height); over a body with none.
+## Its middle over the top of his bar; over a body with none.
 const OVER_BAR := 0.85
 const PLAIN_HEIGHT := 2.6
 ## Over the enemies' red line, under the hero's; its parts one over another by their order (SORT and up).
