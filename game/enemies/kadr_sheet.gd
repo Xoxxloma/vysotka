@@ -4,6 +4,7 @@
 extends Rivet
 
 const SHEET_GROUP := &"kadr_sheets"
+const SHEET_TAG := &"sheet"
 const PAPER := Color(1.0, 0.97, 0.9)
 const SIZE := Vector3(0.42, 0.02, 0.55)
 const TURNS := 2.0
@@ -50,3 +51,7 @@ func _physics_process(delta: float) -> void:
 
 func _hit_sound() -> StringName:
 	return &"kadr_sheet_hit"
+
+
+func _hit_tag() -> StringName:
+	return SHEET_TAG

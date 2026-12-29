@@ -261,6 +261,7 @@ func test_the_attempts_by_state() -> bool:
 		[Brute, &"brute", "CHARGE_WINDUP", "brute_charge"], [Brute, &"brute", "CHARGE", ""],
 		[Loader, &"loader", "CHARGE_WINDUP", "loader_ram"],
 		[Shooter, &"shooter", "AIM", "shooter_rivet"], [Shooter, &"shooter", "WINDUP", "shooter_bottle"],
+		[Typist, &"typist", "AIM", "typist_letter"],
 		[Welder, &"welder", "AIM", "welder_beam"], [Jumper, &"jumper", "LEAP", "jumper_area"],
 		[Kamikaze, &"kamikaze", "LIT", "kamikaze_kamikaze_blast"], [Kamikaze, &"kamikaze", "CHASE", ""],
 	]

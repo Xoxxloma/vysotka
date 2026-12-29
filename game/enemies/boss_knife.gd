@@ -214,6 +214,5 @@ func _hit_sound() -> StringName:
 	return &"knife_hit"
 
 
-func _strike(box: Hurtbox) -> void:
-	var by: Node = source if is_instance_valid(source) else null
-	box.take_hit(HitInfo.make(damage, HitInfo.KIND_CONTACT, by, direction, 0.0, KNIFE_TAG).afar())
+func _hit_tag() -> StringName:
+	return KNIFE_TAG

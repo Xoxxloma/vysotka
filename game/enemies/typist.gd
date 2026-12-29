@@ -89,6 +89,11 @@ func _max_hp() -> float:
 	return tune(&"typist/hp")
 
 
+## Her aim begins her letters (the shooter's his rivets).
+func attack_tried() -> String:
+	return "letter" if state == State.AIM else super()
+
+
 ## No bottle: her letters alone.
 func _mode() -> int:
 	return MODE_RIVETS

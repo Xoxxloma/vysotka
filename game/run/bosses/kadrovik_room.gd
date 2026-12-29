@@ -4,11 +4,11 @@ extends BossRoom
 
 const KADR_LINES := preload("res://enemies/kadr_lines.gd")
 const CARD_LEVELS := preload("res://run/card_levels.gd")
-## The tags of his own attacks - a stamp's blow, a line, a ring; one that outlived him carries
-## itself as its source (kadr_stamp.gd and the rest).
+## The tags of his own attacks - a stamp's blow, a line, a ring, a sheet - his though he is gone (a stamp and its like
+## carry themselves as the source, a sheet none).
 const KADR_TAGS: Array[StringName] = [
 	preload("res://enemies/kadr_stamp.gd").TAG, preload("res://enemies/kadr_resolution.gd").TAG,
-	preload("res://enemies/kadr_circular.gd").TAG,
+	preload("res://enemies/kadr_circular.gd").TAG, preload("res://enemies/kadr_sheet.gd").SHEET_TAG,
 ]
 
 
@@ -55,13 +55,13 @@ func speak(text: String, seconds: float) -> Actor:
 
 ## He killed the hero (§8як.1 "kadrovik", as the Brigade with its men): his own blow (his stamps, sheets, lines and
 ## rings carry him as their source), an attack of his kinds that outlived him (KADR_TAGS), or an enemy's blow in his
-## hall (`here`): only he and the clerks of his «По вызову» fight there - theirs, or a sheet's, a clerk's shot's or an
-## archive file's whose thrower is gone.
+## hall (`here`): only he and the clerks of his «По вызову» fight there - theirs, or an archive file's whose thrower
+## is gone.
 func killer_kind(hit: HitInfo, _its_tier: bool, here: bool) -> String:
 	var from := is_instance_valid(hit.source)
 	if (from and hit.source is Kadrovik) or KADR_TAGS.has(hit.tag):
 		return String(def.id)
-	if here and ((from and hit.source is Enemy) or (not from and [Rivet.TAG, FallingChunk.TAG].has(hit.tag))):
+	if here and ((from and hit.source is Enemy) or (not from and hit.tag == FallingChunk.TAG)):
 		return String(def.id)
 	return ""
 

@@ -42,6 +42,7 @@ const DATA := {
 ## The director's rooms the kills are judged in.
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const KADR_STAMP := preload("res://enemies/kadr_stamp.gd")
+const KADR_SHEET := preload("res://enemies/kadr_sheet.gd")
 const SOURCE := &"test_shelter_talks27"
 ## The hero: the stand-in of his contract, 100 health.
 const PlayerStub := preload("res://tests/stubs/hero_stub.gd")
@@ -337,7 +338,7 @@ func test_a_death_by_the_kadrovik_his_own_set() -> bool:
 	stamp.free()
 	var clerk := _an_enemy("res://enemies/department.tscn")
 	check_eq(endings.kind_of_killer(HitInfo.make(10.0, HitInfo.KIND_MELEE, clerk)), "kadrovik", "the lead: a clerk of his call in his hall")
-	check_eq(endings.kind_of_killer(HitInfo.make(10.0, HitInfo.KIND_CONTACT, null, Vector3.ZERO, 0.0, Rivet.TAG)), "kadrovik", "a sheet whose thrower is gone")
+	check_eq(endings.kind_of_killer(HitInfo.make(10.0, HitInfo.KIND_CONTACT, null, Vector3.ZERO, 0.0, KADR_SHEET.SHEET_TAG)), "kadrovik", "a sheet whose thrower is gone")
 	check_eq(endings.kind_of_killer(HitInfo.make(10.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, Player.FALL_TAG)), "fall", "a pit is a pit")
 	# The whole way: his clerk kills the hero, the three come with their set of him.
 	Events.player_died.emit(HitInfo.make(999.0, HitInfo.KIND_MELEE, clerk))

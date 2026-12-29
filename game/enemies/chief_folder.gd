@@ -4,6 +4,7 @@
 extends Rivet
 
 const FOLDER_GROUP := &"chief_folders"
+const FOLDER_TAG := &"folder"
 ## Cardboard: no signal colour (red is the warning lines', not the folder's).
 const CARDBOARD := Color(0.56, 0.47, 0.34)
 const SIZE := Vector3(0.5, 0.05, 0.38)
@@ -50,3 +51,7 @@ func _physics_process(delta: float) -> void:
 
 func _hit_sound() -> StringName:
 	return &"folder_hit"
+
+
+func _hit_tag() -> StringName:
+	return FOLDER_TAG

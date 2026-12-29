@@ -3,6 +3,13 @@
 extends "res://tests/run_log_case.gd"
 
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+## The shots that fly as a rivet does and whose they are: role, the shot, its blow's word.
+const SHOTS: Array[Array] = [
+	[&"shooter", preload("res://enemies/rivet.gd"), "rivet"],
+	[&"chief", preload("res://enemies/chief_folder.gd"), "folder"],
+	[&"typist", preload("res://enemies/typist_letter.gd"), "letter"],
+	[&"kadr", preload("res://enemies/kadr_sheet.gd"), "sheet"],
+]
 
 ## Presses an input action as the player does. Pressed right after a physics
 ## tick, it is seen on the next one; pressed from wherever the runner resumed the
@@ -90,6 +97,37 @@ func _hit_by_every_source() -> void:
 	# What the player took.
 	Events.player_hit.emit(HitInfo.make(8.0, HitInfo.KIND_CONTACT))
 	Events.player_hit.emit(HitInfo.make(25.0, HitInfo.KIND_AREA))
+
+
+## Every shot is its own shooter's in the record and on the end screens, he being alive or gone by its hit.
+func test_a_shot_is_its_own_shooter_s() -> bool:
+	_stage()
+	_begin()
+	_director.enter(3, 4, &"fight")
+	for row in SHOTS:
+		var who: StringName = row[0]
+		var shooter := _enemy(who)
+		var named := shooter.display_name
+		for gone: bool in [false, true]:
+			var shot: Rivet = (row[1] as GDScript).new()
+			shot.setup(shooter, _player.global_position + Vector3(2.0, 1.0, 0.0), Vector3.LEFT, 20.0, 1.0, [] as Array[RID], null)
+			add_node(shot)
+			if gone:
+				_sources.erase(shooter)
+				shooter.free()
+			await seconds(0.3)
+			var said := "%s's shot, %s" % [who, "he is gone" if gone else "he stands"]
+			check(not is_instance_valid(shot), "control: it struck: " + said)
+			var last: Dictionary = _log.end_stats()["last_blow"]
+			check_eq(last, {"who": String(who), "name": named, "how": row[2]}, "§8яж.6 «Добил»: " + said)
+			check(RunStatsView.blow_text(last).contains(RunStatsView.how_name(row[2] as String)) and not RunStatsView.how_name(row[2] as String).is_empty(), "its word on the screen: %s" % RunStatsView.blow_text(last))
+	var recent: Dictionary[String, int] = {}
+	for one: Dictionary in _log.end_stats()["recent"]:
+		recent[one["who"]] = one["hits"]
+	check_eq(recent, {"shooter": 2, "chief": 2, "typist": 2, "kadr": 2} as Dictionary[String, int], "§8яж.6 the last 10 s: two hits of each")
+	var hits: Dictionary = _log.snapshot()["rooms"][0]["hits_taken_by"]
+	check_eq(hits["shooter_rivet"], 2, "§12.3 the shooter's rivets his alone")
+	return true
 
 
 func test_who_hit_the_hero() -> bool:

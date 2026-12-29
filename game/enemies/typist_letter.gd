@@ -5,6 +5,7 @@ class_name TypistLetter
 extends Rivet
 
 const LETTER_GROUP := &"typist_letters"
+const LETTER_TAG := &"letter"
 ## The keyboard's top row (ЙЦУКЕН): a burst types its letters in turn.
 const GLYPHS := "ЙЦУКЕНГШЩЗХ"
 ## Paper white, a touch warm (no blue); the outline the ribbon's red, dark.
@@ -35,6 +36,10 @@ func _ready() -> void:
 
 func _hit_sound() -> StringName:
 	return &"letter_hit"
+
+
+func _hit_tag() -> StringName:
+	return LETTER_TAG
 
 
 ## The letter `index` of a burst types.

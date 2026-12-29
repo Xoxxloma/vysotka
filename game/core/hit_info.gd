@@ -61,6 +61,9 @@ var second_hand: bool = false
 ## The chamber whose shot left the wound this is a bite of (drum/wounds.gd): its tag may be a passive's id, for the trophies
 ## that count a shot's blows it is that shot's (ShooterEffects.is_shot); &"" - no wound's.
 var wound_of: StringName = &""
+## The role whose shot it is (Actor.role), told by the shot: it flies on when its shooter is gone and `source` with it;
+## &"" - no such shot's.
+var shot_by: StringName = &""
 ## «Наскок» (§8яс.11): a strike out of a dash that pushes as the strong strike (Enemy.is_knocked).
 var strike_push: bool = false
 ## The boss's trophy whose blow this is when its tag does not say (§8яф.11: «Таран-привод»'s

@@ -6,6 +6,9 @@ extends TestCase
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CHIEF_SCENE := preload("res://enemies/chief.tscn")
 const SOURCE := &"test_chief73"
+const FOLDER := preload("res://enemies/chief_folder.gd")
+## A man answers what he sees this much later (s).
+const REACTION := 0.25
 
 var _arena: Arena
 var _player: Player
@@ -182,6 +185,61 @@ func test_his_folders_reach_a_hero_who_walks() -> bool:
 	Input.action_release(&"move_right")
 	check(fanned, "control: his fans flung")
 	check(_player.health.hp < hp, "75.3: a folder reaches him as he walks (%.0f lost)" % (hp - _player.health.hp))
+	return true
+
+
+## The next fan of his flung from now: its folders' mean way (their first tick), ZERO when none comes in `limit` s.
+func _next_fan(limit: float) -> Vector3:
+	var known := tree.get_nodes_in_group(FOLDER.FOLDER_GROUP)
+	var waited := 0.0
+	while waited < limit:
+		await physics_frames(1)
+		waited += 1.0 / 60.0
+		var way := Vector3.ZERO
+		for node in tree.get_nodes_in_group(FOLDER.FOLDER_GROUP):
+			if not known.has(node):
+				way += (node as Rivet).direction
+		if way != Vector3.ZERO:
+			return way.normalized()
+	return Vector3.ZERO
+
+
+## His fans leave a pause a hero can use: dashed from one, he has his dash back for the one after the next.
+func test_a_dash_is_back_by_the_fan_after_the_next() -> bool:
+	var chief := _begin(8.0)
+	chief.plan_chain([ChiefOfDepartment.FOLDERS] as Array[StringName])
+	check(await _next_fan(4.0) != Vector3.ZERO, "control: his first fan")
+	var begun := Engine.get_physics_frames()
+	var gaps: Array[float] = []
+	for i in roundi(chief.tune(&"chief/folder_volleys")) - 1:
+		check(await _next_fan(2.0) != Vector3.ZERO, "control: fan %d" % (i + 2))
+		gaps.append((Engine.get_physics_frames() - begun) / 60.0)
+	for gap in gaps:
+		check_near(gap, chief.tune(&"chief/folder_gap") * (gaps.find(gap) + 1), "the fans at his pause", 0.05)
+	var dash := float(Player.TUNING_DEFAULTS[&"player/dash_duration"]) + float(Player.TUNING_DEFAULTS[&"player/dash_cooldown"])
+	check(gaps.size() >= 2 and gaps[1] >= dash, "fan 3 comes %.2f s after fan 1, a dash and its return take %.2f" % [gaps[1], dash])
+	return true
+
+
+## The lines freeze before the throw for longer than a man takes to answer: what he does from then on moves no folder.
+func test_the_fan_flies_where_its_lines_froze() -> bool:
+	var chief := _begin(8.0)
+	_player.control_enabled = true
+	chief.plan_chain([ChiefOfDepartment.FOLDERS] as Array[StringName])
+	check(await _next_fan(4.0) != Vector3.ZERO, "control: his first fan")
+	Input.action_press(&"move_right")
+	# He turns back a reaction before the second throw: the lines stand by then.
+	await seconds(chief.tune(&"chief/folder_gap") - REACTION - 0.01)
+	var turned := _player.global_position
+	Input.action_release(&"move_right")
+	Input.action_press(&"move_left")
+	var way := await _next_fan(2.0)
+	Input.action_release(&"move_left")
+	check(_player.global_position.x < turned.x - 0.3, "control: he went back %.1f m by the throw" % (turned.x - _player.global_position.x))
+	# The fan's middle ahead of him as he ran right, not behind him as he runs left (its odd fan half a step aside).
+	var from := Flat.of(chief.global_position)
+	var aim := from + way * (Flat.of(turned).distance_to(from) / maxf(way.dot((Flat.of(turned) - from).normalized()), 0.1))
+	check(aim.x > turned.x, "the fan goes ahead of where he turned: %.1f m from there" % (aim.x - turned.x))
 	return true
 
 

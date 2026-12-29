@@ -26,7 +26,7 @@ const RING_SLIDE_DEG := 5.0
 ## His blows' tags -> his attacks.
 const ATTACK_TAGS: Dictionary[StringName, StringName] = {
 	STAMP.TAG: &"stamp", RESOLUTION.TAG: &"resolution", CIRCULAR.TAG: &"circular",
-	Rivet.TAG: &"sheets", FallingChunk.TAG: &"archive",
+	SHEET.SHEET_TAG: &"sheets", FallingChunk.TAG: &"archive",
 }
 
 enum Sign { NONE, WINDUP, PULL, WINDOW }

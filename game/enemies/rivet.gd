@@ -22,6 +22,8 @@ var speed: float = 14.0
 var damage: float = 8.0
 var source: Node
 
+## Its shooter's role, kept: he may be gone by its hit (HitInfo.shot_by).
+var _shot_by: StringName = &""
 var _travelled: float = 0.0
 var _tracer: MeshInstance3D
 var _exclude: Array[RID] = []
@@ -33,6 +35,7 @@ var _room: WeakRef
 ## living while `room` (room_of(): the room's geometry) stands.
 func setup(p_source: Node, from: Vector3, p_direction: Vector3, p_speed: float, p_damage: float, exclude: Array[RID], room: Node) -> Rivet:
 	source = p_source
+	_shot_by = (p_source as Actor).role if p_source is Actor else &""
 	direction = Vector3(p_direction.x, 0.0, p_direction.z).normalized()
 	speed = p_speed
 	damage = p_damage
@@ -117,6 +120,11 @@ func _hit_sound() -> StringName:
 	return &"rivet_hit"
 
 
+## What its blow goes by (HitInfo.tag): a shot of another kind names its own.
+func _hit_tag() -> StringName:
+	return TAG
+
+
 ## Metres it has flown.
 func travelled() -> float:
 	return _travelled
@@ -157,4 +165,6 @@ static func room_of(node: Node) -> Node:
 
 func _strike(box: Hurtbox) -> void:
 	var by: Node = source if is_instance_valid(source) else null
-	box.take_hit(HitInfo.make(damage, HitInfo.KIND_CONTACT, by, direction, 0.0, TAG).afar())
+	var hit := HitInfo.make(damage, HitInfo.KIND_CONTACT, by, direction, 0.0, _hit_tag()).afar()
+	hit.shot_by = _shot_by
+	box.take_hit(hit)

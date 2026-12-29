@@ -50,8 +50,8 @@ const ATTACKS: Array[String] = [
 ]
 const ATTACK_BY_TAG: Dictionary[StringName, String] = {Brute.PISTON_TAG: "piston", HitInfo.TAG_CHARGE: "charge", Rivet.TAG: "rivet"}
 const ATTACK_BY_ROLE: Dictionary[StringName, String] = {&"creep": "lunge", &"brute": "circle", &"shock": "lunge", &"fused": "arm", &"house_core": "beam"}
-## A rivet flies on after its shooter may have died: it is the shooter's all the
-## same; so are its bottle and the fire of it (D-040).
+## A shot flies on after its shooter may have died: it is his all the same, by the role it keeps (HitInfo.shot_by).
+## What keeps none is the shooter's: a rivet, his bottle and the fire of it (D-040).
 const ATTACK_RIVET := "shooter_rivet"
 const ATTACK_BY_SHOOTER_TAG: Dictionary[StringName, String] = {
 	Rivet.TAG: "shooter_rivet", FireBottle.BOTTLE_TAG: "shooter_bottle", FirePuddle.FIRE_TAG: "shooter_fire",
@@ -840,7 +840,9 @@ func _on_player_hit(hit: HitInfo) -> void:
 ## Who hit the hero and with what: "<role>_<attack>" (ATTACKS), "other" when
 ## no enemy is to blame.
 static func attack_of(hit: HitInfo) -> String:
-	if ATTACK_BY_SHOOTER_TAG.has(hit.tag) and not (is_instance_valid(hit.source) and hit.source is Brigade):
+	var enemy := hit.source as Enemy if is_instance_valid(hit.source) else null
+	var role := enemy.role if enemy != null else hit.shot_by
+	if role == &"" and ATTACK_BY_SHOOTER_TAG.has(hit.tag) and not (is_instance_valid(hit.source) and hit.source is Brigade):
 		return ATTACK_BY_SHOOTER_TAG[hit.tag]
 	if hit.tag == Player.FALL_TAG:
 		return "fall"
@@ -848,18 +850,17 @@ static func attack_of(hit: HitInfo) -> String:
 	if hit.tag == BrigadeChain.TAG:
 		return "brigade_chain"
 	# §8ял.8: its billets (their source the Brigade too); §8яц.9: their fire.
-	if hit.tag == BrigadeBillet.TAG or hit.tag == FirePuddle.FIRE_TAG:
+	if hit.tag == BrigadeBillet.TAG or (hit.tag == FirePuddle.FIRE_TAG and role == &""):
 		return "brigade_billet" if hit.tag == BrigadeBillet.TAG else "brigade_fire"
 	var hazard: Variant = EnvTarget.TAGS.find_key(hit.tag)
 	if hazard != null:
 		return ATTACK_BY_HAZARD.get(hazard, ATTACK_OTHER)
-	var enemy := hit.source as Enemy if is_instance_valid(hit.source) else null
-	if enemy == null or enemy.role == &"":
+	if role == &"":
 		return ATTACK_OTHER
 	var attack: String = ATTACK_BY_TAG.get(hit.tag, String(hit.tag))
 	if hit.tag == &"":
-		attack = ATTACK_BY_ROLE.get(enemy.role, String(hit.kind))
-	return "%s_%s" % [enemy.role, attack]
+		attack = ATTACK_BY_ROLE.get(role, String(hit.kind))
+	return "%s_%s" % [role, attack]
 
 
 ## The template of the room `info` (RunDirector.room_info) is built from: its

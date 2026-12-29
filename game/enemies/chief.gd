@@ -29,9 +29,9 @@ const TUNING_C: Dictionary[StringName, float] = {
 	&"chief/slam_knock": 7.0,
 	# «Папки веером» (the fan follows the hero till chief/folder_lock before the throw).
 	&"chief/folder_warn": 0.4,
-	&"chief/folder_lock": 0.15,
+	&"chief/folder_lock": 0.3,
 	&"chief/folder_lead": 1.0,
-	&"chief/folder_gap": 0.25,
+	&"chief/folder_gap": 0.5,
 	&"chief/folder_volleys": 3.0,
 	&"chief/folder_count": 7.0,
 	&"chief/folder_arc": 70.0,
