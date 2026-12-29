@@ -24,7 +24,7 @@ func _init() -> void:
 func shot_told(shot: Shot, word: StringName, at: Vector3, _enemy: Actor) -> void:
 	if word != CHAIN.LAST:
 		return
-	var radius := tune(&"chain_burst/radius")
+	var radius := shot.lengthened(tune(&"chain_burst/radius"))
 	for enemy in port.targets():
 		var offset := Shot.flat(enemy.global_position) - at
 		if offset.length() > radius:

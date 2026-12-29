@@ -81,8 +81,8 @@ func _on_hit(hit: HitInfo) -> bool:
 
 func _burst() -> void:
 	var here := Shot.flat(port.hero.global_position)
-	var radius := tune(&"lunge_guard/radius")
 	var shot := port.shot_of(chamber)
+	var radius := shot.lengthened(tune(&"lunge_guard/radius"))
 	for enemy in port.targets():
 		var offset := Shot.flat(enemy.global_position) - here
 		if offset.length() <= radius:

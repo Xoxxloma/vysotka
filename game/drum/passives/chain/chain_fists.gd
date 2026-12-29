@@ -58,7 +58,7 @@ func advance(delta: float) -> void:
 
 
 func shot_started(shot: Shot) -> void:
-	if not shot.repeated:
+	if not shot.repeated or _shot == null:
 		_shot = shot
 	_left = tune(&"chain_fists/sec")
 	if not is_instance_valid(_look):
@@ -84,7 +84,7 @@ func _on_swing_resolved(_hits: int, _kills: int) -> void:
 	var others := port.targets()
 	others.erase(struck)
 	var at := struck.global_position
-	var next := NEAR.nearest(others, at, tune(&"chain_fists/radius"))
+	var next := NEAR.nearest(others, at, _shot.lengthened(tune(&"chain_fists/radius")))
 	var to := next if next != null else struck
 	var way := Shot.flat(to.global_position - (at if next != null else port.hero.global_position)).normalized()
 	ChamberFx.discharge(port.room(), _look.hand_near(at), to.global_position, SPARK_SEC, SPARK_Y)

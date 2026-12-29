@@ -13,7 +13,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"arson_trail/damage": 8.0,
 	&"arson_trail/damage_l2": 12.0,
 	&"arson_trail/damage_l3": 16.0,
-	## Under the hero's radius: one he only stood against as he dashed off is not on his way.
 	&"arson_trail/reach": 0.3,
 	&"arson_trail/sec": 3.0,
 	&"arson_trail/sec_l2": 3.6,
@@ -32,6 +31,8 @@ var _strip: SPOT
 var _pools: Array[Shot] = []
 ## The player's own dash under way: whom it went through while a pool burnt; null - none.
 var _through: SWEEP
+## Where he dashed off; where he was a step ago.
+var _start: Vector3 = Vector3.ZERO
 var _last: Vector3 = Vector3.ZERO
 ## The shot whose fire those take.
 var _fire: Shot
@@ -78,7 +79,8 @@ func _on_dash(flight: bool) -> void:
 	_dashing = true
 	_shot = null
 	_through = null if flight else SWEEP.new()
-	_last = Shot.flat(port.hero.global_position)
+	_start = Shot.flat(port.hero.global_position)
+	_last = _start
 
 
 func _on_dash_over(_flight: bool) -> void:
@@ -88,7 +90,7 @@ func _on_dash_over(_flight: bool) -> void:
 		_burn_them()
 	if _shot != null:
 		_put_out()
-		_strip = SPOT.lay(port.room(), _shot, _from, _shot.from(), tune(&"arson_trail/width") * 0.5, tune(&"arson_trail/sec"))
+		_strip = SPOT.lay(port.room(), _shot, _from, _shot.from(), _shot.lengthened(tune(&"arson_trail/width")) * 0.5, tune(&"arson_trail/sec"))
 	if _shot != null or (_through != null and not _through.touched.is_empty()):
 		Events.sfx.emit(SOUND, port.hero.global_position)
 	_through = null
@@ -104,13 +106,15 @@ func _burning() -> Shot:
 	return null if _pools.is_empty() else _pools[-1]
 
 
-## Whom he has gone through since the last step.
+## Whom he has gone through since the last step: one he only stood against as he dashed off, not ahead of him, is not on
+## his way.
 func _go_through() -> void:
 	var here := Shot.flat(port.hero.global_position)
 	var fire := _burning()
 	if fire != null:
 		_fire = fire
-		_through.meet(port.targets(), _last, here, tune(&"arson_trail/reach"))
+		var ahead := func(enemy: Actor) -> bool: return (Shot.flat(enemy.global_position) - _start).dot(here - _start) > 0.0
+		_through.meet(port.targets().filter(ahead), _last, here, fire.lengthened(tune(&"arson_trail/reach")))
 	_last = here
 
 

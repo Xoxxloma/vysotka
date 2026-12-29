@@ -57,15 +57,16 @@ func _on_dash_over(_flight: bool) -> void:
 
 func _touch() -> void:
 	var from := Shot.flat(port.hero.global_position)
-	var near := tune(&"chain_touch/near")
+	var reach := port.shot_of(chamber).lengthened(tune(&"chain_touch/near"))
 	# One the house has grounded passes no current on.
 	var carries := func(enemy: Actor) -> bool:
-		return Shot.flat(enemy.global_position).distance_to(from) <= near and not HouseGuard.against(enemy, chamber)
+		return Shot.flat(enemy.global_position).distance_to(from) <= reach and not HouseGuard.against(enemy, chamber)
 	if not port.targets().any(carries):
 		return
 	spend()
 	_look.charged(false)
 	Events.sfx.emit(ModuleDb.get_def(chamber).sound, Vector3.INF)
+	# The bolt grows its own metres.
 	let_off(tune(&"chain_touch/share"), {
-		&"module/chain/targets": tune(&"chain_touch/jumps"), &"module/chain/first_range": near, &"module/chain/stun": 0.0,
+		&"module/chain/targets": tune(&"chain_touch/jumps"), &"module/chain/first_range": tune(&"chain_touch/near"), &"module/chain/stun": 0.0,
 	})
