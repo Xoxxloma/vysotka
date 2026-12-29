@@ -1,5 +1,5 @@
-## The fire of «Керогаз» goes over (rules §8яяг): from one who dies burning it leaps to the nearest alive within
-## `arson_spread/reach` m of him, no wall between, of two as near - to the one who does not burn: `arson_spread/damage` by
+## The fire of «Керогаз» goes over (rules §8яяг): from one who dies burning it leaps to the nearest who does not burn
+## within `arson_spread/reach` m of him, no wall between; all of them there burn - to the nearest: `arson_spread/damage` by
 ## the strength of the shot whose fire he burnt with, no crit, and the fire itself. Whom such a leap alone lit hands
 ## nothing on, and neither does one its blow killed (PassiveEffect.hear): a crowd does not burn down by itself.
 extends PassiveEffect
@@ -16,8 +16,6 @@ const TUNING: Dictionary[StringName, float] = {
 ## The chamber's own, its quietest: such deaths come one after another.
 const SOUND := &"arson_fire"
 const LEAP_SEC := 0.18
-## Two whose distances differ by no more are as near, m.
-const AS_NEAR := 0.1
 
 
 ## One who died burning: where, and the shot whose fire was on him.
@@ -98,10 +96,6 @@ func _leap(burnt: Burnt) -> void:
 func _heir(burnt: Burnt) -> Actor:
 	var reach := burnt.fire.lengthened(tune(&"arson_spread/reach"))
 	var open := port.targets().filter(func(enemy: Actor) -> bool: return NEAR.open(burnt.at, enemy))
-	var nearest := NEAR.nearest(open, burnt.at, reach)
-	if nearest == null or not ARSON.burns(nearest, chamber):
-		return nearest
 	var unlit := open.filter(func(enemy: Actor) -> bool: return not ARSON.burns(enemy, chamber))
-	var gap := Flat.distance(nearest.global_position, burnt.at)
-	var other := NEAR.nearest(unlit, burnt.at, minf(gap + AS_NEAR, reach))
-	return other if other != null else nearest
+	var cold := NEAR.nearest(unlit, burnt.at, reach)
+	return cold if cold != null else NEAR.nearest(open, burnt.at, reach)

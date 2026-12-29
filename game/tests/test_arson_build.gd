@@ -468,28 +468,24 @@ func test_the_fire_leaps_four_metres_and_through_no_wall() -> bool:
 	return true
 
 
-func test_of_two_as_near_the_fire_takes_the_one_not_burning() -> bool:
-	await _stage(&"arson_spread")
-	await _shot_gone()
-	var burning := _rig.dummy(Vector3(0.0, 0.0, -4.0))
-	var lit := _rig.dummy(Vector3(2.0, 0.0, -4.0))
-	var cold := _rig.dummy(Vector3(-2.0, 0.0, -4.0))
-	await physics_frames(2)
-	for foe: Dummy in [burning, lit]:
-		_light(foe)
-	_kill(burning)
-	await _leap()
-	check(_leapt(lit).is_empty(), "not the one that burns")
-	check_eq(_leapt(cold).size(), 1, "the other, as near")
-	cold.free()
-	burning = _rig.dummy(Vector3(0.0, 0.0, -4.0))
-	var farther := _rig.dummy(Vector3(-3.0, 0.0, -4.0))
-	await physics_frames(2)
-	_light(burning)
-	_kill(burning)
-	await _leap()
-	check_eq(_leapt(lit).size(), 1, "the nearest, though he burns")
-	check(_leapt(farther).is_empty(), "not one farther off")
+## One who does not burn comes before a nearer one who does, within the 4 m; with none such the nearest takes it.
+func test_the_fire_leaps_to_one_not_burning_first() -> bool:
+	for cold_at: float in [2.0, 3.8, 4.4]:
+		await _stage(&"arson_spread")
+		await _shot_gone()
+		var burning := _rig.dummy(Vector3(0.0, 0.0, -4.0))
+		var lit := _rig.dummy(Vector3(1.5, 0.0, -4.0))
+		var lit_too := _rig.dummy(Vector3(3.0, 0.0, -4.0))
+		var cold := _rig.dummy(Vector3(-cold_at, 0.0, -4.0))
+		await physics_frames(2)
+		for foe: Dummy in [burning, lit, lit_too]:
+			_light(foe)
+		_kill(burning)
+		await _leap()
+		var reached := cold_at <= 4.0
+		check_eq(_leapt(cold).size(), 1 if reached else 0, "one not burning %.1f m off" % cold_at)
+		check_eq(_leapt(lit).size(), 0 if reached else 1, "the nearest of those that burn, one not burning %.1f m off" % cold_at)
+		check(_leapt(lit_too).is_empty(), "one that burns farther off: never")
 	return true
 
 
