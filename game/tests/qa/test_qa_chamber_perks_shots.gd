@@ -3,9 +3,9 @@
 extends "res://tests/qa/qa_chamber.gd"
 
 ## §8яяг: the chambers' own numbers a passive's are counted from.
-const BOLT := 25.0
-const BEAM := 40.0
-const WAVE := 25.0
+const BOLT := 23.0
+const BEAM := 26.0
+const WAVE := 23.0
 ## The hook, its bite and its catch by the hero.
 const PULLED := 1.0
 
@@ -158,7 +158,7 @@ func test_the_cutter() -> bool:
 		# The beam's own burn has its tag, 2 a tick.
 		var blows := _blows(_stood[0], &"rail", from).filter(func(each: float) -> bool: return each > 5.0)
 		check_eq(blows.size(), 4, "level %d: four blows: %s" % [level, blows])
-		check(blows.all(func(each: float) -> bool: return is_equal_approx(each, _by(level, 13.0, 15.0, 17.0))), "level %d: %.0f each: %s" % [level, _by(level, 13.0, 15.0, 17.0), blows])
+		check(blows.all(func(each: float) -> bool: return is_equal_approx(each, _by(level, 8.0, 10.0, 11.0))), "level %d: %.0f each: %s" % [level, _by(level, 8.0, 10.0, 11.0), blows])
 		# Turned a quarter aside in the first half second, the beam is on the other one.
 		await _anew(&"rail", &"rail_hold", level, [Vector3(5.0, 0.0, 0.0), Vector3(3.5, 0.0, 3.5)])
 		from = enemy_hits.size()
@@ -214,10 +214,10 @@ func test_the_side_beams_and_the_burn() -> bool:
 		await _anew(&"rail", &"rail_fan", level, [Vector3(6.0, 0.0, 0.0).rotated(Vector3.UP, deg_to_rad(-20.0))])
 		var from := enemy_hits.size()
 		await _fire(0.1)
-		check_near(_first(_blows(_stood[0], &"rail", from)), 0.0 if level == 0 else _by(level, 28.0, 33.0, 38.0), "level %d: 20 deg aside" % level, 0.1)
+		check_near(_first(_blows(_stood[0], &"rail", from)), 0.0 if level == 0 else _by(level, 18.0, 21.0, 25.0), "level %d: 20 deg aside" % level, 0.1)
 		await _anew(&"rail", &"rail_burn", level, [Vector3(5.0, 0.0, 0.0)])
 		await _fire(6.0)
-		check_near(_lost(_stood[0]), BEAM + 5.0 * (4.0 if level == 0 else _by(level, 6.0, 8.0, 10.0)), "level %d: the beam and its burn of 5 s" % level, 0.2)
+		check_near(_lost(_stood[0]), BEAM + 5.0 * (2.5 if level == 0 else _by(level, 4.0, 5.0, 6.5)), "level %d: the beam and its burn of 5 s" % level, 0.2)
 	await finish()
 	return true
 
@@ -259,12 +259,12 @@ func test_the_charged_fists() -> bool:
 		_stood[1].clear_knockback()
 		_stood[1].global_position = player.global_position + Vector3(1.6, 0.0, 2.2)
 		await _punch(_stood[0])
-		check_near(_first(_blows(_stood[1], &"chain_fists", from)), _by(level, 10.0, 13.0, 16.0), "level %d: the neighbour" % level, 0.1)
+		check_near(_first(_blows(_stood[1], &"chain_fists", from)), _by(level, 9.0, 12.0, 14.0), "level %d: the neighbour" % level, 0.1)
 		check(_blows(_stood[0], &"chain_fists", from).is_empty(), "level %d: not the struck one beside him" % level)
 		_stood[1].global_position = HERO + Vector3(0.0, 0.0, 6.5)
 		from = enemy_hits.size()
 		await _punch(_stood[0])
-		check_near(_first(_blows(_stood[0], &"chain_fists", from)), _by(level, 5.0, 7.0, 9.0), "level %d: one alone" % level, 0.1)
+		check_near(_first(_blows(_stood[0], &"chain_fists", from)), _by(level, 5.0, 6.0, 8.0), "level %d: one alone" % level, 0.1)
 		await game_seconds(2.5)
 		from = enemy_hits.size()
 		await _punch(_stood[0])
@@ -342,7 +342,7 @@ func test_the_funnel() -> bool:
 		while foe.is_stunned() and clock.now < stood_from + 3.0:
 			await physics_frames(1)
 		# The wave strikes as they come, a quarter of a second on.
-		check_near(clock.now - fired_at[-1] - 0.25, _by(level, 0.4, 0.6, 0.8), "level %d: the stun" % level, 0.08)
+		check_near(clock.now - fired_at[-1] - 0.25, _by(level, 1.6, 1.8, 2.0), "level %d: the stun" % level, 0.08)
 		check(flat_distance(foe.global_position, player.global_position) < 1.9, "level %d: not thrown off" % level)
 	for level in LEVELS:
 		await _anew(&"wave", &"wave_pull", level, [])
@@ -350,7 +350,7 @@ func test_the_funnel() -> bool:
 		await _charged()
 		var from := enemy_hits.size()
 		await _fire(0.5)
-		check_near(_first(_blows(boss, &"wave_pull", from)), _by(level, 6.0, 9.0, 12.0), "level %d: a boss takes more" % level, 0.1)
+		check_near(_first(_blows(boss, &"wave_pull", from)), _by(level, 5.0, 8.0, 11.0), "level %d: a boss takes more" % level, 0.1)
 	await finish()
 	return true
 
@@ -378,7 +378,10 @@ func test_the_concussion() -> bool:
 		var from := enemy_hits.size()
 		await _fire(0.3)
 		check(_blows(boss, &"wave_slow", from).is_empty(), "level %d: no more damage to a boss" % level)
-		check_near(WorldTime.of(boss), 1.0 - _by(level, 0.2, 0.25, 0.3), "level %d: slowed as anyone" % level, 0.001)
+		check_near(WorldTime.of(boss), 0.7, "level %d: the wave, that stuns no boss, slows him by 30 %%" % level, 0.001)
+		while clock.now < fired_at[-1] + 1.4:
+			await physics_frames(1)
+		check_near(WorldTime.of(boss), 1.0 - _by(level, 0.2, 0.25, 0.3), "level %d: then slowed as anyone" % level, 0.001)
 	await finish()
 	return true
 

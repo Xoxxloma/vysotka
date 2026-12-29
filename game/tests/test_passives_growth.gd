@@ -6,9 +6,9 @@ extends TestCase
 const Rig := preload("res://tests/stubs/chamber_rig.gd")
 const LINES := preload("res://drum/module_lines.gd")
 const ARSON := preload("res://drum/effects/arson.gd")
-const WAVE := 25.0
-const BEAM := 40.0
-const BOLT := 25.0
+const WAVE := 23.0
+const BEAM := 26.0
+const BOLT := 23.0
 const FIST := 10.0
 const STRIKE := 30.0
 ## ×1.5 by the third level, ×1.5 by the overclock.
@@ -93,14 +93,14 @@ func test_a_blow_beside_the_shot() -> bool:
 	var slammed := _rig.dummy(Vector3(0.0, 0.0, -4.0))
 	await physics_frames(2)
 	_wall(slammed)
-	_check_grown(slammed, &"chain_ground", 15.0)
+	_check_grown(slammed, &"chain_ground", 14.0)
 	await _stage(&"chain", &"chain_heir")
 	var dead := _rig.dummy(Vector3(0.0, 0.0, -3.0))
 	var heir := _rig.dummy(Vector3(3.0, 0.0, -3.0))
 	await physics_frames(2)
 	dead.slow(5.0, 0.5)
 	dead.hurtbox.take_hit(PlayerDamage.hit(5000.0, HitInfo.KIND_MELEE, _rig.hero, Rig.AHEAD, 0.0))
-	_check_grown(heir, &"chain_heir", 15.0)
+	_check_grown(heir, &"chain_heir", 14.0)
 	await _stage(&"lunge", &"lunge_guard")
 	await _fire()
 	var by_him := _rig.dummy(_rig.hero.global_position + Vector3(1.5, 0.0, 0.0))
@@ -156,7 +156,7 @@ func test_the_fire_on_the_fists() -> bool:
 
 ## The number on the card is what the blow takes.
 func test_the_card_shows_the_grown_number() -> bool:
-	for row: Array in [[&"chain", &"chain_ground", 15.0], [&"lunge", &"lunge_bleed", 7.0], [&"harpoon", &"harpoon_leash", 18.0], [&"arson", &"arson_ember", 16.0]]:
+	for row: Array in [[&"chain", &"chain_ground", 14.0], [&"lunge", &"lunge_bleed", 7.0], [&"harpoon", &"harpoon_leash", 18.0], [&"arson", &"arson_ember", 16.0]]:
 		var chamber: StringName = row[0]
 		var id: StringName = row[1]
 		var amount: float = row[2]

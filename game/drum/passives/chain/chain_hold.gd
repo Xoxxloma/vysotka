@@ -8,9 +8,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"chain_hold/stun": 2.0,
 	&"chain_hold/stun_l2": 2.3,
 	&"chain_hold/stun_l3": 2.6,
-	&"chain_hold/boss": 10.0,
-	&"chain_hold/boss_l2": 14.0,
-	&"chain_hold/boss_l3": 18.0,
+	&"chain_hold/boss": 9.0,
+	&"chain_hold/boss_l2": 13.0,
+	&"chain_hold/boss_l3": 16.0,
 }
 
 ## The shot that struck the boss last, and the bodies of his it struck (instance ids).

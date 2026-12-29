@@ -20,7 +20,7 @@ const TSIATIM := 0.867
 ## The floor of 8b.15 raised for its test: two «Циатим» of 0.867 make 6 x 0.75 = 4.51, over the game's 4 s.
 const FLOOR_RAISED := 5.0
 ## Rules 3a, the wave of the presets: 25 to everyone within 5 m.
-const WAVE_DAMAGE := 25.0
+const WAVE_DAMAGE := 23.0
 
 var _centre := Vector3.ZERO
 
@@ -184,7 +184,7 @@ func test_f_fires_the_chamber_then_rmb_strikes_alone() -> bool:
 		check_eq(fired[shots].module, &"wave", "§8c.6 the chamber under the hammer: the wave")
 	check(_strike_hits(bag).is_empty(), "§8ящ.2 no blow of the fist with it")
 	var by_wave := hits_on(side).filter(func(h: Dictionary) -> bool: return h["kind"] == HitInfo.KIND_DRUM and h["tag"] == &"wave")
-	check(by_wave.size() == 1 and is_equal_approx(float(by_wave[0]["amount"]), WAVE_DAMAGE), "§8c.6 the wave hit the creep at the side for 25: %s" % [by_wave.map(func(h: Dictionary) -> float: return h["amount"])])
+	check(by_wave.size() == 1 and is_equal_approx(float(by_wave[0]["amount"]), WAVE_DAMAGE), "§8c.6 the wave hit the creep at the side for 23: %s" % [by_wave.map(func(h: Dictionary) -> float: return h["amount"])])
 	check(not drum.is_ready(), "§8c.6 the drum recharges")
 	check_near(float(drum.cooldown_left()), _whole() - (clock.now - pressed), "§8c.5 the recharge 6 s", 3.0 * TICK)
 	check_eq(_hammer(), 0, "§8c.7 on to the next loaded one: the wave again (the empties skipped)")

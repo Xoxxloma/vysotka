@@ -19,13 +19,15 @@ const GUARD_HALF := &"half"
 const GUARD_HALF_STILL := &"half_still"
 ## A number's kind on its card (`numbers`, `extras`; drum/module_lines.gd writes it): seconds (a decimal
 ## comma, to the hundredths), metres (to the tenths), a whole number, a share as per cent, a damage (whole: an active module's × its level's factor, a chamber's own
-## passive's × all its chamber's blows have in the drum now), a damage a second (the key ÷ its second key, × the factor).
+## passive's × all its chamber's blows have in the drum now), a damage a second (the key ÷ its second key, × the factor),
+## a burn's a second (as a damage, by halves).
 const DECIMAL := &"decimal"
 const METRES := &"metres"
 const WHOLE := &"whole"
 const PERCENT := &"percent"
 const DAMAGE := &"damage"
 const PER_SECOND := &"per_second"
+const BURN := &"burn"
 
 ## The rows' kinds: a module that fires (ModuleDb.ROWS, PRESET_ROWS, one given at run time), a passive augment (one of
 ## a chamber's own names it: "chamber" and "effect"), a boss's trophy.
@@ -42,7 +44,7 @@ const KEYS: Dictionary[StringName, Array] = {
 const OPTIONAL: Dictionary[StringName, Array] = {
 	FIRED: [
 		"guard", "guard_stun", "reach_look", "style", "sound", "cast_sound", "directed", "thrown",
-		"always_overclocked", "flight", "blow", "size", "augment", "starts_open", "levels", "level_stun", "numbers", "extras",
+		"always_overclocked", "flight", "blow", "size", "augment", "starts_open", "levels", "numbers", "extras",
 		"gives", "takes",
 	],
 	PASSIVE: ["step", "style", "levels", "numbers", "extras", "chamber", "effect", "grows", "stronger", "lays", "says", "not_with", "gives", "takes"],
@@ -113,8 +115,6 @@ var play: String:
 var starts_open: bool = false
 ## §8б: the keys its level moves (their `_l2`, `_l3` knobs, drum/module_levels.gd).
 var levels: Array[StringName] = []
-## Level 3's stun: its hit stuns `module/<id>/stun` seconds (ModuleLevels; «Импульс», «Стриж»).
-var level_stun: bool = false
 ## Its card's numbers by level (drum/module_lines.gd): the name in its TEXT -> [key, kind(, key2)]; {} none.
 var numbers: Dictionary = {}
 ## A level's new thing on its card: from level -> the numbers of its LEVEL<n>, as `numbers`.
@@ -185,7 +185,6 @@ static func from_row(row: Dictionary, kind: StringName = FIRED) -> ModuleDef:
 	def.augment = row.get("augment", def.augment)
 	def.starts_open = row.get("starts_open", def.starts_open)
 	def.levels.assign(row.get("levels", []) as Array)
-	def.level_stun = row.get("level_stun", def.level_stun)
 	def.numbers = row.get("numbers", def.numbers)
 	def.extras = row.get("extras", def.extras)
 	def.step = row.get("step", def.step)

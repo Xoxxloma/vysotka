@@ -146,6 +146,7 @@ func _current(level: int, blow: float, heavy: float, stun: float) -> void:
 	_stage([&"harpoon_current"], level)
 	var hooked := _enemy(Vector3(0.0, 0.0, -7.0))
 	var beside := _enemy(Vector3(3.4, 0.0, -1.5))
+	var splashed := _enemy(Vector3(1.9, 0.0, -1.5))
 	var away := _enemy(Vector3(6.5, 0.0, -1.5))
 	var elite := _enemy(Vector3(-3.0, 0.0, -1.5))
 	elite.is_elite = true
@@ -158,9 +159,10 @@ func _current(level: int, blow: float, heavy: float, stun: float) -> void:
 	check_near(_lost(elite), heavy, "level %d: an elite is struck harder" % level)
 	await seconds(stun - 0.5)
 	check(beside.is_stunned(), "level %d: it stands %.1f s" % [level, stun])
+	check(splashed.is_stunned(), "level %d: one the hook's own splash stunned stands as long" % level)
 	await seconds(0.6)
 	check(not beside.is_stunned(), "and it is over")
-	for enemy: Enemy in [hooked, beside, away, elite]:
+	for enemy: Enemy in [hooked, beside, splashed, away, elite]:
 		enemy.queue_free()
 
 

@@ -6,7 +6,7 @@ const Rig := preload("res://tests/stubs/chamber_rig.gd")
 const BOSS_SCENE := preload("res://enemies/boss.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const RAIL := &"rail"
-const BEAM := 40.0
+const BEAM := 26.0
 const SURE := &"test_sure"
 ## 1 and 3: the levels a number of the rules is checked at.
 const LEVELS: Array[int] = [1, 2, 3]
@@ -172,7 +172,7 @@ func test_a_dash_turns_the_beam_backward_too() -> bool:
 		var behind := _rig.dummy(Vector3(0.0, 0.0, 5.0))
 		await _dash()
 		check_near(_beam_on(ahead), BEAM, "level %d: ahead as ever" % level, 0.01)
-		check_eq(_rig.blows(behind, RAIL), [Rig.at_level(level, 40.0, 50.0, 60.0)] as Array[float], "level %d: and backward" % level)
+		check_eq(_rig.blows(behind, RAIL), [Rig.at_level(level, 26.0, 33.0, 39.0)] as Array[float], "level %d: and backward" % level)
 		_beam_on(ahead)
 		check(_rig.blows(behind, RAIL).is_empty(), "one charge")
 		behind.queue_free()
@@ -232,6 +232,6 @@ func test_the_wedge_strikes_a_boss_more() -> bool:
 		await physics_frames(2)
 		_rig.hits.clear()
 		_rig.fire(RAIL)
-		check_eq(_rig.blows(boss, &"rail_push"), [Rig.at_level(level, 12.0, 17.0, 22.0)] as Array[float], "level %d: what throws no boss strikes it" % level)
+		check_eq(_rig.blows(boss, &"rail_push"), [Rig.at_level(level, 8.0, 11.0, 14.0)] as Array[float], "level %d: what throws no boss strikes it" % level)
 		boss.queue_free()
 	return true

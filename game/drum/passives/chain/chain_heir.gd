@@ -7,9 +7,9 @@ extends PassiveEffect
 const NEAR := preload("res://drum/near.gd")
 const CRACKLE := preload("res://drum/passives/crackle_look.gd")
 const TUNING: Dictionary[StringName, float] = {
-	&"chain_heir/damage": 15.0,
-	&"chain_heir/damage_l2": 20.0,
-	&"chain_heir/damage_l3": 25.0,
+	&"chain_heir/damage": 14.0,
+	&"chain_heir/damage_l2": 18.0,
+	&"chain_heir/damage_l3": 23.0,
 	&"chain_heir/stun": 1.0,
 	&"chain_heir/reach": 6.0,
 	&"chain_heir/most": 2.0,

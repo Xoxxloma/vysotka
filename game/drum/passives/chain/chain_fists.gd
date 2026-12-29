@@ -7,12 +7,12 @@ const FISTS_LOOK := preload("res://drum/passives/fists_look.gd")
 const NEAR := preload("res://drum/near.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"chain_fists/sec": 3.0,
-	&"chain_fists/damage": 10.0,
-	&"chain_fists/damage_l2": 13.0,
-	&"chain_fists/damage_l3": 16.0,
+	&"chain_fists/damage": 9.0,
+	&"chain_fists/damage_l2": 12.0,
+	&"chain_fists/damage_l3": 14.0,
 	&"chain_fists/alone": 5.0,
-	&"chain_fists/alone_l2": 7.0,
-	&"chain_fists/alone_l3": 9.0,
+	&"chain_fists/alone_l2": 6.0,
+	&"chain_fists/alone_l3": 8.0,
 	&"chain_fists/radius": 2.5,
 }
 const SOUND := &"shock_hit"

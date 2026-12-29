@@ -12,9 +12,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"rail_push/slam": 0.5,
 	&"rail_push/slam_l2": 0.75,
 	&"rail_push/slam_l3": 1.0,
-	&"rail_push/boss": 12.0,
-	&"rail_push/boss_l2": 17.0,
-	&"rail_push/boss_l3": 22.0,
+	&"rail_push/boss": 8.0,
+	&"rail_push/boss_l2": 11.0,
+	&"rail_push/boss_l3": 14.0,
 }
 
 

@@ -4,9 +4,9 @@
 extends PassiveEffect
 
 const TUNING: Dictionary[StringName, float] = {
-	&"chain_ground/damage": 15.0,
-	&"chain_ground/damage_l2": 20.0,
-	&"chain_ground/damage_l3": 25.0,
+	&"chain_ground/damage": 14.0,
+	&"chain_ground/damage_l2": 18.0,
+	&"chain_ground/damage_l3": 23.0,
 	&"chain_ground/radius": 3.0,
 	&"chain_ground/every": 0.5,
 }

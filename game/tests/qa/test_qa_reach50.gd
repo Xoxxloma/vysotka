@@ -5,8 +5,8 @@ extends "res://tests/qa/qa_fight51.gd"
 
 const KNOBS := {
 }
-const RAIL := 40.0
-const RAIL_REFLASHED := 60.0
+const RAIL := 26.0
+const RAIL_REFLASHED := 39.0
 const HOOK := 30.0
 const HOOK_REFLASHED := 45.0
 const HOOK_SLAM := 15.0
@@ -52,7 +52,7 @@ func _stunned_for(enemy: Enemy, limit: float) -> float:
 ## «Гиперболоид»: the line of the light enemies of tier 1 at their own health - the creep, the shooter
 ## behind it, the healer behind them - dies by one beam; a brute's armour and an elite's shield are
 ## broken by it; no push; reflashed - 60.
-func test_the_beam_kills_the_light_ones_on_its_line_and_breaks_the_armour() -> bool:
+func test_the_beam_holds_the_light_ones_on_its_line_and_breaks_the_armour() -> bool:
 	await _setup(50321, KNOBS.merged({&"creep/hp": 30.0}, true))
 	var way := _open_way(7.0)
 	check(way != Vector3.ZERO, "control: 7 m of open floor from the centre")
@@ -69,9 +69,8 @@ func test_the_beam_kills_the_light_ones_on_its_line_and_breaks_the_armour() -> b
 	check_near(hp_of(shooter), 40.0, "control: the shooter's 40", 0.01)
 	check_near(hp_of(healer), 35.0, "control: the healer's 35", 0.01)
 	var from := enemy_hits.size()
-	var dead := deaths.size()
-	# The dead are freed soon: what the beam took of each kept by its id as it lands.
-	var rows: Array = [[creep.get_instance_id(), "the creep"], [shooter.get_instance_id(), "the shooter behind the creep"], [healer.get_instance_id(), "the healer behind them"]]
+	# What the beam took of each kept by its id as it lands.
+	var rows: Array = [[creep, "the creep"], [shooter, "the shooter behind the creep"], [healer, "the healer behind them"]]
 	var landed := {}
 	var on_hit := func(enemy: Node3D, hit: HitInfo) -> void:
 		if hit.tag != &"strike":
@@ -80,15 +79,14 @@ func test_the_beam_kills_the_light_ones_on_its_line_and_breaks_the_armour() -> b
 	Events.enemy_hit.connect(on_hit)
 	await _fire(&"rail", way)
 	Events.enemy_hit.disconnect(on_hit)
-	var died: Array = []
-	for index in range(dead, deaths.size()):
-		died.append(int(deaths[index]["id"]))
 	for row: Array in rows:
-		var took: Array = landed.get(row[0], [])
-		check(took.size() == 1 and is_equal_approx(float(took[0]), RAIL), "§8яу.32 «Гиперболоид»: 40 to %s on the line: %s" % [row[1], took])
-		check(died.has(row[0]), "§8яу.32 «Гиперболоид» kills %s" % row[1])
-	check_eq(deaths.size() - dead, 3, "§8яу.32 one beam, three light enemies dead")
+		var struck: Enemy = row[0]
+		var took: Array = landed.get(struck.get_instance_id(), [])
+		check(took.size() >= 1 and is_equal_approx(float(took[0]), RAIL), "§8яу.32 «Гиперболоид»: 26 to %s on the line: %s" % [row[1], took])
+		check(struck.is_stunned() and hp_of(struck) > 0.0, "§8яяг.18 «Гиперболоид» leaves %s stunned to the fists" % row[1])
 	check(_shot_hits(beside, from).is_empty() and hp_of(beside) > 0.0, "§8яу.32 the one 2.5 m beside the line untouched")
+	for row: Array in rows:
+		(row[0] as Enemy).hurtbox.take_hit(HitInfo.make(500.0, HitInfo.KIND_MELEE, player))
 	# The armour and the shield; no push; reflashed.
 	var brute := await _enemy(&"brute", _centre + way * 4.5) as Brute
 	# An elite with her shield (test_qa_guards10's way).
@@ -111,13 +109,13 @@ func test_the_beam_kills_the_light_ones_on_its_line_and_breaks_the_armour() -> b
 	check(armour != null and not armour.is_intact(), "§8яу.32 «Гиперболоид» breaks the armour of the brute on its line")
 	check(shield != null and not shield.is_intact(), "§8яу.32 «Гиперболоид» breaks the shield of the elite on its line")
 	var on_brute := _shot_hits(brute, from)
-	check(on_brute.size() >= 1 and is_equal_approx(float(on_brute[0]["amount"]), RAIL), "§8яу.32 and its 40 to the brute whole: %s" % [_amounts(on_brute)])
+	check(on_brute.size() >= 1 and is_equal_approx(float(on_brute[0]["amount"]), RAIL), "§8яу.32 and its 26 to the brute whole: %s" % [_amounts(on_brute)])
 	check(flat_distance(brute.global_position, brute_at) < 0.3, "§8яу.32 «Гиперболоид»: no push (the brute moved %.2f m)" % flat_distance(brute.global_position, brute_at))
 	check(await _put(1, &"rail", true), "control: «Гиперболоид» reflashed")
 	from = enemy_hits.size()
 	await _fire(&"rail", way)
 	on_brute = _shot_hits(brute, from)
-	check(on_brute.size() >= 1 and is_equal_approx(float(on_brute[0]["amount"]), RAIL_REFLASHED), "§8яу.32 reflashed «Гиперболоид»: 60: %s" % [_amounts(on_brute)])
+	check(on_brute.size() >= 1 and is_equal_approx(float(on_brute[0]["amount"]), RAIL_REFLASHED), "§8яу.32 reflashed «Гиперболоид»: 39: %s" % [_amounts(on_brute)])
 	await finish()
 	return true
 

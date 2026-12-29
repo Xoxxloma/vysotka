@@ -1,8 +1,8 @@
 ## «Гиперболоид» (rules §8яу.32): a beam along the aim through every enemy and wall at once, `module/rail/damage`
-## each, no push; a drum's hit, so armour and shield break. Those it struck burn: `module/rail/burn` a second for
+## each, no push; a drum's hit, so armour and shield break. Those it struck are stunned for `module/rail/stun` s and burn: `module/rail/burn` a second for
 ## `module/rail/burn_sec` (§8яяг, drum/wounds.gd), struck again - anew. Overclocked (§8яу.3): its metres ×overclock/area.
 ## Its own passives turn its shape (§8яяг): it stands and follows the aim, goes in three, backward too, throws aside, burns
-## harder. One a passive lets off (Shot.off_hand) leaves no burn.
+## harder. One a passive lets off (Shot.off_hand) leaves no burn and stuns nobody.
 ## Its look: rail_look.gd, standing - rail_hold_look.gd; its aim: the strip of the beam.
 extends ModuleEffect
 
@@ -13,8 +13,9 @@ const WOUNDS := preload("res://drum/wounds.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"module/rail/length": 18.0,
 	&"module/rail/width": 1.2,
-	&"module/rail/damage": 40.0,
-	&"module/rail/burn": 4.0,
+	&"module/rail/damage": 26.0,
+	&"module/rail/stun": 1.2,
+	&"module/rail/burn": 2.5,
 	&"module/rail/burn_sec": 5.0,
 }
 ## Its metres «Дальнобой» and an overclock lengthen (docs/engineering.md §14 П9).
@@ -132,8 +133,9 @@ static func blow(shot: Shot, from: Vector3, aim: Vector3, last: bool) -> void:
 			if Shot.off_line(from, beam.aim, length, enemy) > half:
 				continue
 			RAIL_LOOK.pierce(shot.stage, enemy.global_position)
-			if shot.strike(enemy, beam.damage, _aside(from, beam.aim, enemy) if push > 0.0 else beam.aim, push):
+			if shot.strike(enemy, beam.damage, _aside(from, beam.aim, enemy) if push > 0.0 else beam.aim, push) and shot.off_hand.is_empty():
 				_burn(shot, enemy)
+				shot.stun(enemy, Tuning.f(&"module/rail/stun", TUNING[&"module/rail/stun"]))
 			break
 	if last:
 		for beam in all:
@@ -154,8 +156,6 @@ func says(number: StringName, shot: Shot) -> float:
 
 ## The one burn of the shot's chamber on `enemy`: its passive's in the place of its own.
 static func _burn(shot: Shot, enemy: Actor) -> void:
-	if not shot.off_hand.is_empty():
-		return
 	WOUNDS.lay(enemy, shot.id, shot, _burn_per_sec(shot), Tuning.f(&"module/rail/burn_sec", TUNING[&"module/rail/burn_sec"]), WOUNDS.LOOK.Kind.FIRE)
 
 

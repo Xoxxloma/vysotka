@@ -3,9 +3,9 @@ extends PassiveEffect
 
 const RAIL := preload("res://drum/effects/rail.gd")
 const TUNING: Dictionary[StringName, float] = {
-	&"rail_burn/per_sec": 6.0,
-	&"rail_burn/per_sec_l2": 8.0,
-	&"rail_burn/per_sec_l3": 10.0,
+	&"rail_burn/per_sec": 4.0,
+	&"rail_burn/per_sec_l2": 5.0,
+	&"rail_burn/per_sec_l3": 6.5,
 }
 
 

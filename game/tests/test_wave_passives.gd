@@ -6,12 +6,12 @@ extends TestCase
 const Rig := preload("res://tests/stubs/chamber_rig.gd")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
-const WAVE := 25.0
+const WAVE := 23.0
 ## Whom it does not move takes it so many times as hard.
 const FIRM := 1.5
-const ECHO := 13.75
+const ECHO := 12.65
 ## «Воронка»'s more on a boss at level 1.
-const DRAWN_BOSS := 6.0
+const DRAWN_BOSS := 5.0
 const ALL: Array[StringName] = [&"wave_pull", &"wave_wide", &"wave_ring", &"wave_core", &"wave_slow", &"wave_refund"]
 
 var _rig: Rig
@@ -64,18 +64,17 @@ func test_it_draws_in_and_strikes_there_once() -> bool:
 	check_near(Rig.lost(light), WAVE, "the wave's own")
 	check_near(_off(heavy), from - (from - 1.2) * 0.5, "the brute half of the way", 0.35)
 	check_near(_off(boss), 4.0, "a boss stands", 0.05)
-	check_near(Rig.lost(boss), WAVE * FIRM + DRAWN_BOSS, "and takes the blow and 6 more")
-	check(not boss.is_stunned(), "not stunned")
+	check_near(Rig.lost(boss), WAVE * FIRM + DRAWN_BOSS, "and takes the blow and 5 more")
 	check_near(Rig.lost(beyond), 0.0, "past the wave nothing")
 	await _rig.wait(0.4)
 	check(_off(light) < 1.8, "no throw off after: %.2f" % _off(light))
 	return true
 
 
-## Rules §8яяг: the drawn is stunned 0.4 s at level 1, 0.8 s at level 3; a boss takes 6 and 12 more.
+## Rules §8яяг: the drawn is stunned 1.6 s at level 1, 2 s at level 3, not for the chamber's own 1.2; a boss takes 5 and 11 more.
 func test_the_drawn_is_stunned_by_level() -> bool:
 	await _stage([])
-	for row: Array in [[1, 0.4, 6.0], [2, 0.6, 9.0], [3, 0.8, 12.0]]:
+	for row: Array in [[1, 1.6, 5.0], [2, 1.8, 8.0], [3, 2.0, 11.0]]:
 		var level: int = row[0]
 		var stunned: float = row[1]
 		_rig.hold(&"wave", [&"wave_pull"], level)
@@ -340,32 +339,32 @@ func test_a_blow_half_made_is_caught() -> bool:
 	await physics_frames(1)
 	_rig.fire(&"wave")
 	check_near(Rig.lost(boss), WAVE * 3.0, "a boss: with what the unmoved take 230 % more, 200 % at the most")
-	check(not boss.is_stunned(), "his blow goes on")
+	check(mark.visible, "his blow goes on")
 	return true
 
 
-## Rules §8яяг: a blow half made broken is no stun of theirs - the second wave in 4 s breaks the next one, and a stun of
-## another passive is not kept back by it.
+## Rules §8яяг: a blow half made broken is no stun of theirs - the second wave in 3 s breaks the next one, and the
+## count goes on from the first wave's stun.
 func test_every_wave_breaks_the_blow_half_made() -> bool:
 	await _stage([&"wave_parry"])
 	var enemy := await _winding()
 	_rig.fire(&"wave")
 	check(not enemy.is_winding(), "control: the first is broken")
-	var broken_at := Engine.get_physics_frames()
+	var struck_at := Engine.get_physics_frames()
 	enemy.clear_knockback()
 	enemy.global_position = Vector3(0.0, 0.0, -1.3)
 	await _till_winding(enemy)
-	check(Engine.get_physics_frames() - broken_at < 4 * Engine.physics_ticks_per_second, "control: within 4 s")
+	check(Engine.get_physics_frames() - struck_at < 3 * Engine.physics_ticks_per_second, "control: within 3 s")
 	_rig.fire(&"wave")
 	check(not enemy.is_winding() and enemy.is_stunned(), "the next one too")
 	_rig.hold(&"wave", [&"wave_pull"], 3)
-	await _rig.wait(1.0)
+	await physics_frames(maxi(struck_at + roundi(3.05 * Engine.physics_ticks_per_second) - Engine.get_physics_frames(), 40))
 	check(not enemy.is_stunned(), "control: he is up")
 	enemy.clear_knockback()
 	enemy.global_position = Vector3(0.0, 0.0, -2.0)
 	_rig.fire(&"wave")
 	await _rig.wait(0.3)
-	check(enemy.is_stunned(), "«Воронка» stuns him right after")
+	check(enemy.is_stunned(), "3 s after the first «Воронка» stuns him")
 	return true
 
 
@@ -433,7 +432,7 @@ func test_the_wave_throws_into_the_wall() -> bool:
 	add_node(wall)
 	wall.global_position = Vector3(5.0, 1.5, 0.0)
 	Events.wall_slammed.connect(_on_slam)
-	for row: Array in [[1, 1.75, 12.0], [2, 2.05, 17.0], [3, 2.35, 22.0]]:
+	for row: Array in [[1, 1.75, 11.0], [2, 2.05, 15.0], [3, 2.35, 20.0]]:
 		_rig.hold(&"wave", [&"wave_wall"], row[0] as int)
 		var enemy := _live(CREEP_SCENE, Vector3(3.0, 0.0, 0.0))
 		free = _rig.dummy(Vector3(-3.0, 0.0, 0.0))

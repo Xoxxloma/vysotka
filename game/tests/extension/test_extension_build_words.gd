@@ -175,7 +175,7 @@ func test_the_raises_add_up_over_the_shots_scale() -> bool:
 	var before := Rig.lost(whole)
 	_rig.rig.effects.next_scale = 2.5
 	_rig.fire(&"wave")
-	check_near(Rig.lost(whole) - before, _wave() * 2.5 * 1.5, "over the shot's scale, not under one limit with it", 0.01)
+	check_near(Rig.lost(whole) - before, _wave() * 2.5 * 1.75, "stunned by now; over the shot's scale, not under one limit with it", 0.01)
 	return true
 
 

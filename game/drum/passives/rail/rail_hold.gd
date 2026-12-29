@@ -6,9 +6,9 @@ const RAIL := preload("res://drum/effects/rail.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"rail_hold/sec": 1.0,
 	&"rail_hold/blows": 4.0,
-	&"rail_hold/damage": 13.0,
-	&"rail_hold/damage_l2": 15.0,
-	&"rail_hold/damage_l3": 17.0,
+	&"rail_hold/damage": 8.0,
+	&"rail_hold/damage_l2": 10.0,
+	&"rail_hold/damage_l3": 11.0,
 	&"rail_hold/turn_deg": 120.0,
 }
 

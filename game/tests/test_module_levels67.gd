@@ -184,20 +184,24 @@ func test_the_numbers_that_grow() -> bool:
 	return true
 
 
-## Level 3's new thing: «Импульс»'s hit stuns 0.5 s; level 2's none.
-func test_level_3_wave_stuns() -> bool:
+## «Импульс»'s hit stuns 1.2 s, at level 3 1.5 s.
+func test_level_3_wave_stuns_longer() -> bool:
 	_stage([])
 	var creep := _creep(Vector3(0.0, 0.0, -1.5))
 	await physics_frames(2)
 	_raise(&"wave", 2)
 	_wave_on(creep)
-	check(not creep.is_stunned(), "67.3б level 2: no stun")
-	await seconds(0.6)
+	await seconds(1.1)
+	check(creep.is_stunned(), "level 2: 1.2 s")
+	await seconds(0.2)
+	check(not creep.is_stunned(), "level 2: over")
+	await seconds(1.8)
 	_raise(&"wave", 3)
 	_wave_on(creep)
-	check(creep.is_stunned(), "67.3б level 3: its hit stuns")
-	await seconds(0.6)
-	check(not creep.is_stunned(), "0.5 s")
+	await seconds(1.4)
+	check(creep.is_stunned(), "level 3: 1.5 s")
+	await seconds(0.2)
+	check(not creep.is_stunned(), "level 3: over")
 	return true
 
 

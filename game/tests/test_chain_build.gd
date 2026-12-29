@@ -4,7 +4,7 @@ extends TestCase
 
 const Rig := preload("res://tests/stubs/chamber_rig.gd")
 const CHAIN := &"chain"
-const BOLT := 25.0
+const BOLT := 23.0
 const FIRM := 1.25
 ## 1 and 3: the levels a number of the rules is checked at.
 const LEVELS: Array[int] = [1, 2, 3]
@@ -188,7 +188,7 @@ func test_a_flight_spends_no_charge() -> bool:
 
 func test_one_sent_into_a_wall_earths_a_discharge() -> bool:
 	for level in LEVELS:
-		var damage := Rig.at_level(level, 15.0, 20.0, 25.0)
+		var damage := Rig.at_level(level, 14.0, 18.0, 23.0)
 		await _stage(&"chain_ground", level)
 		var struck := _rig.dummy(Vector3(0.0, 0.0, -4.0))
 		var beside := _rig.dummy(Vector3(2.8, 0.0, -4.0))
@@ -214,7 +214,7 @@ func test_the_strong_strike_earths_a_boss_alone() -> bool:
 	_strike(plain)
 	check_near(Rig.lost(plain), 0.0, "one that flies: the strike alone earths nothing")
 	_strike(boss)
-	check_near(Rig.lost(boss), 15.0, "a boss")
+	check_near(Rig.lost(boss), 14.0, "a boss")
 	return true
 
 
@@ -222,7 +222,7 @@ func test_the_strong_strike_earths_a_boss_alone() -> bool:
 
 func test_a_weakened_one_s_death_strikes_the_two_nearest() -> bool:
 	for level in LEVELS:
-		var damage := Rig.at_level(level, 15.0, 20.0, 25.0)
+		var damage := Rig.at_level(level, 14.0, 18.0, 23.0)
 		await _stage(&"chain_heir", level)
 		var dead := _rig.dummy(Vector3(0.0, 0.0, -3.0))
 		var third := _rig.dummy(Vector3(-4.5, 0.0, -3.0))
@@ -251,7 +251,7 @@ func test_the_only_one_near_is_struck_once() -> bool:
 	dead.slow(5.0, 0.5)
 	_kill(dead)
 	check_eq(_rig.blows(near, &"chain_heir").size(), 1, "5.8 m off: one blow")
-	check_near(Rig.lost(near), 15.0, "of the usual damage")
+	check_near(Rig.lost(near), 14.0, "of the usual damage")
 	check_near(Rig.lost(far), 0.0, "6.2 m off: nothing")
 	check(not far.is_stunned(), "nor a stun")
 	return true
@@ -310,7 +310,7 @@ func test_the_dead_of_the_charge_leave_none() -> bool:
 	second.slow(5.0, 0.5)
 	_kill(first)
 	check(second.health.is_dead(), "control: the nearest died of it")
-	check_near(Rig.lost(boss), 15.0, "the second, a boss: his own blow alone")
+	check_near(Rig.lost(boss), 14.0, "the second, a boss: his own blow alone")
 	await _rig.wait(0.6)
 	check_near(Rig.lost(fourth), 0.0, "the nearest's death leaves nothing")
 	return true
@@ -331,11 +331,11 @@ func test_two_deaths_at_once_are_one_charge() -> bool:
 	check_near(Rig.lost(heir), after, "the second death within half a second: nothing")
 	await _rig.wait(0.6)
 	_kill(dying[2])
-	check_near(Rig.lost(heir), after + 15.0, "half a second later: again")
+	check_near(Rig.lost(heir), after + 14.0, "half a second later: again")
 	return true
 
 
-## Rules §8яяг.18: the passives stun one body no oftener than every 4 s; the damage has no such limit.
+## Rules §8яяг.18: the passives stun one body no oftener than every 3 s; the damage has no such limit.
 func test_the_heirs_keep_the_common_limit_of_stuns() -> bool:
 	await _stage(&"chain_heir")
 	var heirs: Array[Dummy] = [_rig.dummy(Vector3(1.0, 0.0, -5.0)), _rig.dummy(Vector3(-1.0, 0.0, -5.0))]
@@ -346,7 +346,7 @@ func test_the_heirs_keep_the_common_limit_of_stuns() -> bool:
 		dead.slow(5.0, 0.5)
 		_kill(dead)
 		for heir in heirs:
-			check_near(Rig.lost(heir), 15.0 * (turn + 1), "death %d: the damage" % (turn + 1))
+			check_near(Rig.lost(heir), 14.0 * (turn + 1), "death %d: the damage" % (turn + 1))
 			check_eq(heir.is_stunned(), stunned[turn], "death %d: stunned" % (turn + 1))
 		await _rig.wait(1.5 if turn == 0 else 2.7)
 	return true

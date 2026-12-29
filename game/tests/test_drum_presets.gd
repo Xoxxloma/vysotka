@@ -76,9 +76,9 @@ func test_the_wave_of_the_steps() -> bool:
 	var brute := _enemy(BRUTE_SCENE, Vector3(4.0, 0.0, 0.0))
 	await physics_frames(2)
 	_effects.cast(&"wave")
-	check_near(near.health.max_hp - near.health.hp, 25.0, "radius 5, 25 damage")
+	check_near(near.health.max_hp - near.health.hp, 23.0, "radius 5, 23 damage")
 	check_near(far.health.hp, far.health.max_hp, "5.5 m away: untouched")
-	check_near(brute.health.max_hp - brute.health.hp, 25.0 * Tuning.f(&"module/wave/firm", 1.0), "the brute, whom it does not move, harder")
+	check_near(brute.health.max_hp - brute.health.hp, 23.0 * Tuning.f(&"module/wave/firm", 1.0), "the brute, whom it does not move, harder")
 	check_near(brute.knockback_velocity().length(), 7.0, "and thrown at 7 m/s whatever its weight", 0.05)
 	check_near(near.knockback_velocity().length(), 14.0, "a creep at 14 m/s", 0.05)
 	return true
@@ -120,7 +120,7 @@ func test_the_chain_of_step_3() -> bool:
 	for enemy in enemies:
 		if enemy.health.hp < enemy.health.max_hp:
 			struck += 1
-			check_near(enemy.health.max_hp - enemy.health.hp, 25.0, "25 each")
+			check_near(enemy.health.max_hp - enemy.health.hp, 23.0, "23 each")
 			check(enemy.is_stunned(), "stunned")
 	check_eq(struck, 5, "five targets: the first within 8 m, jumps within 6 m")
 	await seconds(0.9)

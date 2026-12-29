@@ -48,6 +48,6 @@ func shot_told(shot: Shot, word: StringName, at: Vector3, enemy: Actor) -> void:
 			continue
 		if struck != enemy:
 			ChamberFx.discharge(shot.stage, at, here, BOLT_SEC, BOLT_HIGH)
-		port.stun(struck, tune(&"harpoon_current/stun"))
+		port.stun(struck, tune(&"harpoon_current/stun"), shot)
 		var heavy := struck.is_elite or struck.has_trait(Traits.BOSS_BODY)
 		strike(struck, tune(&"harpoon_current/heavy" if heavy else &"harpoon_current/damage"), Vector3.ZERO, 0.0, shot)

@@ -24,14 +24,13 @@ const TUNING: Dictionary[StringName, float] = {
 	## The same of its metres: the shares of the level, the passives, «Дальнобой» and an overclock added up.
 	&"module/size_most": 0.75,
 	## Level 3's new things (0: none; their level values below).
-	&"module/wave/stun": 0.0,
 	&"module/casing/push": 0.0,
 	&"decoy/burst": 0.0,
 	&"decoy/burst_radius": 3.0,
 	# --- the active ones: «Импульс Гарина»
 	&"module/wave/radius_l2": 5.5,
 	&"module/wave/radius_l3": 6.0,
-	&"module/wave/stun_l3": 0.5,
+	&"module/wave/stun_l3": 1.5,
 	# «Стриж»
 	&"module/lunge/stun_l3": 1.3,
 	# «Помеха»: the cone, its reach, its time
@@ -204,7 +203,6 @@ func _ready() -> void:
 	name = "ModuleLevels"
 	register()
 	Events.drum_changed.connect(refresh)
-	Events.enemy_hit.connect(_on_enemy_hit)
 	Events.hit_blocked.connect(_on_hit_blocked)
 	Events.tier_room_started.connect(func(_info: RoomInfo) -> void: _warm_burst.call_deferred())
 
@@ -249,17 +247,6 @@ func refresh() -> void:
 			var value := value_at(key, level, base)
 			if not is_equal_approx(value, base):
 				Tuning.add_modifier(SOURCE, key, Tuning.Op.ADD, value - base)
-
-
-## Level 3: a module of the row's `level_stun` («Импульс») - its hit stuns (`module/<id>/stun` s).
-func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
-	if hit == null or hit.kind != HitInfo.KIND_DRUM or not ModuleDb.level_stun(hit.tag):
-		return
-	var seconds := Tuning.f(StringName("module/%s/stun" % hit.tag), 0.0)
-	var foe := enemy as Enemy
-	if seconds <= 0.0 or foe == null or foe.health == null or foe.health.is_dead() or HouseGuard.against(foe, &"stun"):
-		return
-	foe.stun(seconds)
 
 
 ## Level 3: «Панцирь»'s absorbed blow throws its striker `module/casing/push` m/s.

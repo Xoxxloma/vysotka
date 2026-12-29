@@ -10,9 +10,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"wave_wall/slam": 0.75,
 	&"wave_wall/slam_l2": 1.05,
 	&"wave_wall/slam_l3": 1.35,
-	&"wave_wall/boss": 12.0,
-	&"wave_wall/boss_l2": 17.0,
-	&"wave_wall/boss_l3": 22.0,
+	&"wave_wall/boss": 11.0,
+	&"wave_wall/boss_l2": 15.0,
+	&"wave_wall/boss_l3": 20.0,
 }
 const CROSS := 1.6
 

@@ -276,7 +276,7 @@ foreign-id | game/drum/drum.gd | 1 | game-developer | step 2
 foreign-id | game/drum/drum_controller.gd | 2 | game-developer | step 2
 foreign-id | game/drum/hot_billet.gd | 1 | game-developer | step 2
 foreign-id | game/drum/hot_billet_look.gd | 1 | game-developer | step 2
-foreign-id | game/drum/module_levels.gd | 4 | game-developer | step 2
+foreign-id | game/drum/module_levels.gd | 3 | game-developer | step 2
 foreign-id | game/drum/next_shot.gd | 3 | game-developer | step 2
 foreign-id | game/drum/psychosis_loop.gd | 1 | game-developer | step 2
 foreign-id | game/drum/trophies.gd | 12 | game-developer | step 2

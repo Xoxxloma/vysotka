@@ -62,12 +62,11 @@ const CATEGORY_COLORS: Dictionary[StringName, Color] = {
 const ROWS: Array[Dictionary] = [
 	{
 		"id": &"wave", "category": IMPACT,
-		"level_stun": true,
 		"strong": false, "handmade": false, "effect": "res://drum/effects/wave.gd",
 		"style": &"heavy", "blow": &"module/wave/damage", "augment": 1, "starts_open": true,
-		"size": &"module/wave/radius", "gives": [BuildWords.WALL],
+		"size": &"module/wave/radius", "gives": [BuildWords.WEAK, BuildWords.WALL],
 		"levels": [&"module/wave/radius", &"module/wave/stun"],
-		"numbers": {"damage": [&"module/wave/damage", ModuleDef.DAMAGE]},
+		"numbers": {"damage": [&"module/wave/damage", ModuleDef.DAMAGE], "stun": [&"module/wave/stun", ModuleDef.DECIMAL]},
 		"extras": {3: {"stun": [&"module/wave/stun", ModuleDef.DECIMAL]}},
 	},
 	{
@@ -176,8 +175,8 @@ const PRESET_ROWS: Array[Dictionary] = [
 		"style": &"shooter", "sound": &"rail_shot", "directed": true, "blow": &"module/rail/damage", "augment": 10, "starts_open": true,
 		"size": &"module/rail/width", "gives": [BuildWords.WEAK],
 		"levels": [&"module/rail/width"],
-		"numbers": {"damage": [&"module/rail/damage", ModuleDef.DAMAGE],
-			"burn": [&"module/rail/burn", ModuleDef.DAMAGE], "sec": [&"module/rail/burn_sec", ModuleDef.DECIMAL]},
+		"numbers": {"damage": [&"module/rail/damage", ModuleDef.DAMAGE], "stun": [&"module/rail/stun", ModuleDef.DECIMAL],
+			"burn": [&"module/rail/burn", ModuleDef.BURN], "sec": [&"module/rail/burn_sec", ModuleDef.DECIMAL]},
 	},
 	{
 		"id": &"harpoon", "category": IMPACT,
@@ -201,7 +200,9 @@ const PRESET_ROWS: Array[Dictionary] = [
 ## (ModuleEffects) and a copy's (CopyCasts, §8яе.3) read them by this one table.
 const PRESET_TUNING: Dictionary[StringName, float] = {
 	&"module/wave/radius": 5.0,
-	&"module/wave/damage": 25.0,
+	&"module/wave/damage": 23.0,
+	## Whom it struck stands this long, s (level 3's in module_levels.gd).
+	&"module/wave/stun": 1.2,
 	&"module/wave/knockback": 14.0,
 	## The brute is thrown this fast whatever its weight.
 	&"module/wave/brute_knockback": 7.0,
@@ -228,7 +229,7 @@ const PRESET_TUNING: Dictionary[StringName, float] = {
 	&"module/stun/damage": 10.0,
 	## Step 3 and on (rules §3а): the chain, the arson, the casing, stronger than §4.
 	&"module/chain/targets": 5.0,
-	&"module/chain/damage": 25.0,
+	&"module/chain/damage": 23.0,
 	&"module/chain/first_range": 8.0,
 	&"module/chain/jump_range": 6.0,
 	## No link of it, nor the flood's water, takes one farther from the hero than this.
@@ -522,12 +523,6 @@ static func always_overclocked(id: StringName) -> bool:
 static func at_cursor(id: StringName) -> bool:
 	var def := get_def(id)
 	return def != null and def.at_cursor()
-
-
-## Level 3's stun (its row's `level_stun`): module `id`'s hit stuns `module/<id>/stun` seconds; false for no module.
-static func level_stun(id: StringName) -> bool:
-	var def := get_def(id)
-	return def != null and def.level_stun
 
 
 ## §8ящ: a chamber with a direction (its row's `directed`): its aim drawn on the floor.

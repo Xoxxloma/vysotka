@@ -5,6 +5,7 @@ extends TestCase
 
 const Rig := preload("res://tests/stubs/chamber_rig.gd")
 const STUNS := preload("res://drum/shot_stuns.gd")
+const BOSS_SCENE := preload("res://enemies/boss.tscn")
 const AT := Vector3(0.0, 0.0, -3.0)
 
 var _rig: Rig
@@ -107,6 +108,40 @@ func test_a_fist_s_stun_is_no_part_of_the_count() -> bool:
 	return true
 
 
+## Rules §8яяг.18: «Гиперболоид» and «Импульс» stun from level 1 for 1.2 s, «Разрядник» for 1 s; level 3 of «Импульс» 1.5 s.
+func test_each_chamber_holds_for_its_time() -> bool:
+	for row: Array in [[&"rail", 1, 1.2], [&"rail", 3, 1.2], [&"wave", 1, 1.2], [&"wave", 2, 1.2], [&"wave", 3, 1.5], [&"chain", 1, 1.0], [&"chain", 3, 1.0]]:
+		var chamber: StringName = row[0]
+		var level: int = row[1]
+		var time: float = row[2]
+		await _stage(chamber)
+		while _rig.rig.drum.drum.raise_level(chamber, level):
+			pass
+		Events.drum_changed.emit()
+		var enemy := _rig.dummy(AT)
+		await physics_frames(2)
+		_rig.fire(chamber)
+		await _rig.wait(time - 0.1)
+		check(enemy.is_stunned(), "%s %d: held for %.1f s" % [chamber, level, time])
+		await _past(0.1)
+		check(not enemy.is_stunned(), "%s %d: no longer" % [chamber, level])
+		_rig.close()
+		_rig = null
+	return true
+
+
+## The beams and waves a passive itself lets off hurt, they hold nobody.
+func test_a_passive_s_own_wave_holds_nobody() -> bool:
+	await _stage(&"wave", [&"wave_ring"])
+	var past_the_wave := _rig.dummy(Vector3(0.0, 0.0, -6.0))
+	await physics_frames(2)
+	_rig.fire(&"wave")
+	await _rig.wait(0.7)
+	check(Rig.lost(past_the_wave) > 0.0, "control: the echo reached him")
+	check(not past_the_wave.is_stunned() and not past_the_wave.is_slowed(), "and left him on his feet")
+	return true
+
+
 func test_whom_no_stun_takes_is_slowed() -> bool:
 	await _stage(&"chain")
 	var guarded := _rig.dummy(AT)
@@ -120,4 +155,22 @@ func test_whom_no_stun_takes_is_slowed() -> bool:
 	check(not guarded.is_slowed(), "for as long as it would have stunned him")
 	_rig.fire(&"chain")
 	check(not guarded.is_slowed(), "no oftener than it would have stunned him")
+	return true
+
+
+func test_a_boss_is_slowed_by_the_same_shots() -> bool:
+	for chamber: StringName in [&"rail", &"wave", &"chain"]:
+		await _stage(chamber)
+		var boss := BOSS_SCENE.instantiate() as Boss
+		boss.setup(_rig.hero, null)
+		boss.position = AT
+		add_node(boss)
+		await physics_frames(2)
+		_rig.fire(chamber)
+		check(Rig.lost(boss) > 0.0, "control: %s struck her" % chamber)
+		check(not boss.is_stunned() and boss.is_slowed(), "%s: slowed, not stunned" % chamber)
+		check_near(WorldTime.of(boss), 1.0 - STUNS.tuned(&"module/stun_slow"), "%s: by the drum's share" % chamber)
+		boss.free()
+		_rig.close()
+		_rig = null
 	return true

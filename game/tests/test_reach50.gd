@@ -92,7 +92,7 @@ func test_the_beam_through_all_and_the_walls() -> bool:
 	await physics_frames(2)
 	_effects.cast(&"rail")
 	for enemy: Enemy in [near, behind_wall, far]:
-		check_near(_lost(enemy), 40.0, "§8яу.32 40 to each on the line, the wall no shelter: %s" % enemy.position)
+		check_near(_lost(enemy), 26.0, "§8яу.32 26 to each on the line, the wall no shelter: %s" % enemy.position)
 	for enemy: Enemy in [aside, beyond, back]:
 		check_near(_lost(enemy), 0.0, "off the line, past 18 m or behind him: nothing (%s)" % enemy.position)
 	await physics_frames(3)
@@ -108,11 +108,11 @@ func test_the_beam_overclocked() -> bool:
 	_controller.casting_overclocked = true
 	_effects.cast(&"rail")
 	_controller.casting_overclocked = false
-	check_near(_lost(at_20), 60.0, "§8яу.32 overclocked: 60, and 22.5 m long")
-	check_near(_lost(wide), 60.0, "1.5 m wide: one 1.05 m off the line in its band")
+	check_near(_lost(at_20), 39.0, "§8яу.32 overclocked: 39, and 22.5 m long")
+	check_near(_lost(wide), 39.0, "1.5 m wide: one 1.05 m off the line in its band")
 	_effects.cast(&"rail")
-	check_near(_lost(at_20), 60.0, "plain: 18 m, it is past")
-	check_near(_lost(wide), 60.0, "and 1.2 m wide: out of it")
+	check_near(_lost(at_20), 39.0, "plain: 18 m, it is past")
+	check_near(_lost(wide), 39.0, "and 1.2 m wide: out of it")
 	return true
 
 

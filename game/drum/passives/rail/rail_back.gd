@@ -6,9 +6,9 @@ const RAIL := preload("res://drum/effects/rail.gd")
 const CHARGE_LOOK := preload("res://drum/passives/charge_look.gd")
 const FISTS_LOOK := preload("res://drum/passives/fists_look.gd")
 const TUNING: Dictionary[StringName, float] = {
-	&"rail_back/damage": 40.0,
-	&"rail_back/damage_l2": 50.0,
-	&"rail_back/damage_l3": 60.0,
+	&"rail_back/damage": 26.0,
+	&"rail_back/damage_l2": 33.0,
+	&"rail_back/damage_l3": 39.0,
 	&"rail_back/ahead": 0.3,
 }
 

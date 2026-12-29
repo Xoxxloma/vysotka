@@ -132,3 +132,17 @@ func test_its_formation_goes_on_under_the_shots() -> bool:
 				check(glow.albedo_color.is_equal_approx(Palette.DANGER), "§8у.1 the visor the enemy's red")
 	await finish()
 	return true
+
+
+## Rules §8яяг.18: whom a shot cannot stun it slows for as long, and the formation keeps one time.
+func test_a_shot_slows_the_formation_instead() -> bool:
+	var brigade := await _to_it(12405)
+	if brigade != null:
+		_before(brigade.workers[0])
+		await physics_frames(2)
+		check_near(WorldTime.of(brigade), 1.0, "control: at its pace")
+		effects.cast(&"rail")
+		await physics_frames(2)
+		check(brigade.workers.all(func(w: BrigadeWorker) -> bool: return w.is_slowed() and not w.is_stunned()), "all of them slowed, none stunned")
+		check_near(WorldTime.of(brigade), 1.0 - preload("res://drum/shot_stuns.gd").tuned(&"module/stun_slow"), "by the drum's share")
+	return true

@@ -324,8 +324,8 @@ func test_a_module_in_the_main_scene_hits_the_enemies() -> bool:
 	Events.enemy_hit.disconnect(_on_wave_hit)
 	check(not _wave_hits.is_empty(), "the wave hit the creep")
 	if not _wave_hits.is_empty():
-		check_near(_wave_hits[0], 25.0, "catalog «Импульс Гарина» ур. 1: 25 (§8в.12: no bonus of psychosis in the loop)", 0.01)
-	check_near(before - victim.health.hp, 25.0 if not _wave_hits.is_empty() else 0.0, "the creep took it", 0.01)
+		check_near(_wave_hits[0], 23.0, "catalog «Импульс Гарина» ур. 1: 23 (§8в.12: no bonus of psychosis in the loop)", 0.01)
+	check_near(before - victim.health.hp, 23.0 if not _wave_hits.is_empty() else 0.0, "the creep took it", 0.01)
 	_finish()
 	return true
 

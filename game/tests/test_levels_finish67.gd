@@ -178,18 +178,18 @@ func test_the_cards_fists_no_more_than_70() -> bool:
 # --- the lines say the truth --------------------------------------------------------------
 
 ## An augment's line at its level: the words and that level's numbers - «Импульс Гарина»
-## 25 at 1, 31 (×1.25) at 2; at 3 its stun said too. A held one's card in a choice says the rise: «было → станет».
+## 23 at 1, 29 (×1.25) at 2; at 3 its longer stun. A held one's card in a choice says the rise: «было → станет».
 func test_an_augment_s_line_by_level() -> bool:
 	_stage([])
 	check(_controller.drum.module_ids().has(&"wave"), "control: «Импульс» in the rewards' drum")
-	check_eq(SAID.numbers(LINES.augment_line(&"wave", 1)), ["25"], "level 1's numbers")
-	check_eq(SAID.numbers(LINES.augment_line(&"wave", 2)), ["31"], "§8яу.61 level 2: ×1.25")
-	check_eq(SAID.numbers(LINES.augment_line(&"wave", 3)), ["38", "0,5"], "level 3: ×1.5 and its stun")
+	check_eq(SAID.numbers(LINES.augment_line(&"wave", 1)), ["23", "1,2"], "level 1's numbers")
+	check_eq(SAID.numbers(LINES.augment_line(&"wave", 2)), ["29", "1,2"], "§8яу.61 level 2: ×1.25")
+	check_eq(SAID.numbers(LINES.augment_line(&"wave", 3)), ["35", "1,5"], "level 3: ×1.5 and its longer stun, told once")
 	check_eq(LINES.augment_line(&"wave"), LINES.augment_line(&"wave", 1), "with no level asked: level 1")
 	var card := {"id": &"wave"}
 	LINES.card_level(card, _controller.drum, &"wave")
 	check_eq([card.get("level"), card.get("level_from")], [2, 1], "control: a held one's rise")
-	check_eq(SAID.numbers(str(card["line"])), ["25", "31"], "the card reads «было → станет»: %s" % card["line"])
+	check_eq(SAID.numbers(str(card["line"])), ["23", "29", "1,2"], "the card reads «было → станет»: %s" % card["line"])
 	var chamber: Dictionary = (load("res://ui/pause_build_screen.gd") as GDScript).call(&"_module_card", &"wave", &"active", 3)
 	check_eq(chamber.get("line"), LINES.augment_line(&"wave", 3), "«Прокачка»'s chamber says its level's numbers")
 	return true

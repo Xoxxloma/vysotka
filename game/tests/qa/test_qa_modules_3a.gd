@@ -104,7 +104,7 @@ func _line_over_pit(length: float) -> Array:
 
 # --- wave, stun, chain, arson, casing ---------------------------------------------
 
-func test_the_wave_5_m_25_and_14_mps_the_brute_harder_and_7() -> bool:
+func test_the_wave_5_m_23_and_14_mps_the_brute_harder_and_7() -> bool:
 	await _setup(4701)
 	var near := spawn(&"creep", HERO + Vector3(4.6, 0.0, 0.0))
 	var far := spawn(&"creep", HERO + Vector3(0.0, 0.0, 5.6))
@@ -117,11 +117,11 @@ func test_the_wave_5_m_25_and_14_mps_the_brute_harder_and_7() -> bool:
 		brute_speed = maxf(brute_speed, flat(brute.velocity).length())
 	await game_seconds(0.5)
 	var hits := hits_on(near)
-	check(hits.size() == 1 and is_equal_approx(hits[0]["amount"], 25.0), "§3a the wave: a creep 4.6 m off takes 25: %s" % [hits.map(func(h: Dictionary) -> float: return h["amount"])])
+	check(hits.size() == 1 and is_equal_approx(hits[0]["amount"], 23.0), "§3a the wave: a creep 4.6 m off takes 23: %s" % [hits.map(func(h: Dictionary) -> float: return h["amount"])])
 	if hits.size() == 1:
 		check_near(hits[0]["knockback"], 14.0, "§3a pushed at 14 m/s")
 	check(hits_on(far).is_empty(), "§3a a creep 5.6 m off is untouched (radius 5)")
-	check_near(damage_on(brute), 37.5, "§3a, задание 129 the brute, whom it does not move, takes it 1.5 times as hard", 0.001)
+	check_near(damage_on(brute), 34.5, "§3a, задание 129 the brute, whom it does not move, takes it 1.5 times as hard", 0.001)
 	check_near(brute_speed, 7.0, "§3a and is pushed at 7 m/s", 1.0)
 	await finish()
 	return true
@@ -169,7 +169,7 @@ func test_stun_a_cone_of_90_deg_7_m_2_s_and_10_cuts_the_charge() -> bool:
 	return true
 
 
-func test_chain_5_targets_25_each_first_8_m_jumps_6_m_stuns_1_s() -> bool:
+func test_chain_5_targets_23_each_first_8_m_jumps_6_m_stuns_1_s() -> bool:
 	await _setup(4705)
 	# Round him, all six within the 10 m its current goes from him.
 	var line: Array[Enemy] = []
@@ -182,7 +182,7 @@ func test_chain_5_targets_25_each_first_8_m_jumps_6_m_stuns_1_s() -> bool:
 	var struck := line.filter(func(e: Enemy) -> bool: return not hits_on(e).is_empty())
 	check_eq(struck.size(), 5, "§3a the chain strikes up to 5 targets (the first 5.5 m off, jumps of 4-5 m): %d" % struck.size())
 	for enemy: Enemy in struck:
-		check_near(damage_on(enemy), 25.0, "§3a 25 each", 0.001)
+		check_near(damage_on(enemy), 23.0, "§3a 23 each", 0.001)
 	while line[0].is_stunned() and clock.now - cast_at < 2.0:
 		await physics_frames(1)
 	check_near(clock.now - cast_at, 1.0, "§3a and stuns 1.0 s", 4.0 * TICK)

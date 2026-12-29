@@ -11,7 +11,7 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"rail_fan", "numbers": {"damage": [&"rail_fan/damage", ModuleDef.DAMAGE]}},
 	{"id": &"rail_push", "gives": [BuildWords.WALL],
 		"numbers": {"slam": [&"rail_push/slam", ModuleDef.PERCENT]}},
-	{"id": &"rail_burn", "says": [&"chamber_burn"], "gives": [BuildWords.WEAK], "numbers": {"damage": [&"rail_burn/per_sec", ModuleDef.DAMAGE]}},
+	{"id": &"rail_burn", "says": [&"chamber_burn"], "gives": [BuildWords.WEAK], "numbers": {"damage": [&"rail_burn/per_sec", ModuleDef.BURN]}},
 	{"id": &"rail_refund",
 		"numbers": {"two": [&"rail_refund/two", ModuleDef.DECIMAL]}},
 	{"id": &"rail_mark",

@@ -176,8 +176,8 @@ func test_a_passive_s_misfire_spends_the_charge() -> bool:
 
 
 ## Rules §8яу.3-4, §8яу.7: a plain chamber's shot adds no psychosis; an
-## overclocked one's +10, its damage ×1.5 and its area ×1.25 («Импульс»: 25 in
-## 5 m -> 37.5 in 6.25 m); a passive one is never overclocked (§8яу.4а).
+## overclocked one's +10, its damage ×1.5 and its area ×1.25 («Импульс»: 23 in
+## 5 m -> 34.5 in 6.25 m); a passive one is never overclocked (§8яу.4а).
 func test_an_overclocked_shot_stronger_and_dearer() -> bool:
 	_stage([&"nozzle"])
 	var near := _creep(Vector3(0.0, 0.0, -4.0))
@@ -186,7 +186,7 @@ func test_an_overclocked_shot_stronger_and_dearer() -> bool:
 	var hp := near.health.hp
 	_controller.loop_shot()
 	check_near(_controller.psychosis_total(), 0.0, "§8яу.7 a plain shot: no psychosis", 0.001)
-	check_near(hp - near.health.hp, 25.0, "control: «Импульс» plain 25", 0.01)
+	check_near(hp - near.health.hp, 23.0, "control: «Импульс» plain 23", 0.01)
 	check_near(far.health.hp, far.health.max_hp, "control: 5.8 m off - out of its 5 m", 0.01)
 	check(_controller.drum.overclock(&"wave"), "«Импульс» overclocked now")
 	check(not _controller.drum.overclock(&"nozzle"), "§8яу.4а «Сопло» never (a passive one)")
@@ -194,7 +194,7 @@ func test_an_overclocked_shot_stronger_and_dearer() -> bool:
 	_charge()
 	_controller.loop_shot()
 	check_near(_controller.psychosis_total(), 10.0, "§8яу.4 an overclocked shot +10", 0.001)
-	check_near(near.health.max_hp - near.health.hp, 37.5, "§8яу.3 damage ×1.5: 37.5", 0.01)
+	check_near(near.health.max_hp - near.health.hp, 34.5, "§8яу.3 damage ×1.5: 34.5", 0.01)
 	check(far.health.hp < far.health.max_hp, "§8яу.3 area ×1.25: 6.25 m - 5.8 m off struck")
 	check_eq(_fired.back().overclocked, true, "§8яу.33 the shot told overclocked")
 	return true

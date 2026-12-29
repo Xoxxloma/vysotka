@@ -119,7 +119,7 @@ func test_the_drum_keeps_the_flag_with_its_augment() -> bool:
 	return true
 
 
-## §8яу.3: «Разрядник» overclocked - 6 targets, 37.5 each (25 ×1.5).
+## §8яу.3: «Разрядник» overclocked - 6 targets, 34.5 each (23 ×1.5).
 func test_an_overclocked_chain() -> bool:
 	_stage()
 	var enemies: Array[Enemy] = []
@@ -133,7 +133,7 @@ func test_an_overclocked_chain() -> bool:
 	_cast(&"chain", true)
 	var struck := enemies.filter(func(enemy: Enemy) -> bool: return enemy.health.hp < enemy.health.max_hp)
 	check_eq(struck.size(), 6, "§8яу.3 overclocked: six")
-	check_near(enemies[0].health.max_hp - enemies[0].health.hp, 37.5, "§8яу.3 25 ×1.5", 0.01)
+	check_near(enemies[0].health.max_hp - enemies[0].health.hp, 34.5, "§8яу.3 23 ×1.5", 0.01)
 	return true
 
 

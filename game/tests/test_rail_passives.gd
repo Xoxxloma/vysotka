@@ -9,9 +9,9 @@ const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
 const FIST := 10.0
 
-const BEAM := 40.0
+const BEAM := 26.0
 ## The chamber's own burn: 4 a second for 5.
-const BURN := 20.0
+const BURN := 12.5
 ## 1 and 3: the levels a number of the rules is checked at.
 const LEVELS: Array[int] = [1, 3]
 
@@ -94,13 +94,13 @@ func test_the_standing_beam_while_he_punches() -> bool:
 	var before_him := _enemy(Vector3(0.0, 0.0, -1.3))
 	await _fire()
 	await seconds(0.1)
-	check_near(_by_beams(on_line), 13.0, "its first blow at once")
+	check_near(_by_beams(on_line), 8.0, "its first blow at once")
 	check((_player.get_node(^"WeaponMount/Fists") as Fists).try_swing(), "he punches while it stands")
 	await seconds(1.1)
-	check_near(_by_beams(on_line), 52.0, "a second on the line: four of 13")
-	check(_by_beams(before_him) >= 52.0 and _lost(before_him) > _by_beams(before_him) + 7.0, "and the punch landed: %.1f" % _lost(before_him))
+	check_near(_by_beams(on_line), 32.0, "a second on the line: four of 8")
+	check(_by_beams(before_him) >= 32.0 and _lost(before_him) > _by_beams(before_him) + 7.0, "and the punch landed: %.1f" % _lost(before_him))
 	await seconds(0.5)
-	check_near(_by_beams(on_line), 52.0, "then it is out")
+	check_near(_by_beams(on_line), 32.0, "then it is out")
 	return true
 
 
@@ -115,8 +115,8 @@ func _at_level_3(ids: Array[StringName]) -> Array[float]:
 
 
 func test_the_standing_beam_and_the_fan_at_level_3() -> bool:
-	check_near((await _at_level_3([&"rail_hold"]))[0], 68.0, "four blows of 17")
-	check_near((await _at_level_3([&"rail_fan"]))[1], 38.0, "the side beam's 38")
+	check_near((await _at_level_3([&"rail_hold"]))[0], 44.0, "four blows of 11")
+	check_near((await _at_level_3([&"rail_fan"]))[1], 25.0, "the side beam's 25")
 	return true
 
 
@@ -128,8 +128,8 @@ func test_the_standing_beam_follows_the_aim_no_faster_than_its_turn() -> bool:
 	await _fire()
 	_player.set_aim_override(AHEAD.rotated(Vector3.UP, deg_to_rad(60.0)))
 	await seconds(1.2)
-	check_near(_by_beams(ahead), 13.0, "the beam left it")
-	check(_by_beams(at_60) >= 26.0, "and came to the aim, 60 deg off, in half a second: %.0f" % _by_beams(at_60))
+	check_near(_by_beams(ahead), 8.0, "the beam left it")
+	check(_by_beams(at_60) >= 16.0, "and came to the aim, 60 deg off, in half a second: %.0f" % _by_beams(at_60))
 	check_near(_lost(behind), 0.0, "nobody behind him")
 	return true
 
@@ -142,10 +142,10 @@ func test_the_fan() -> bool:
 	var at_hand := _enemy(Vector3(0.0, 0.0, -1.0))
 	await _fire()
 	await physics_frames(2)
-	check_near(_lost(ahead), 40.0, "the middle beam as ever")
+	check_near(_lost(ahead), BEAM, "the middle beam as ever")
 	for aside: Enemy in [left, right]:
-		check_near(_lost(aside), 28.0, "20 deg off: 28")
-	check_near(_lost(at_hand), 40.0, "where the three meet a body takes one, the middle one")
+		check_near(_lost(aside), 18.0, "20 deg off: 18")
+	check_near(_lost(at_hand), BEAM, "where the three meet a body takes one, the middle one")
 	return true
 
 
@@ -182,7 +182,7 @@ func _burnt(ids: Array[StringName], level: int = 1) -> Array[float]:
 
 func test_the_beam_leaves_a_burn() -> bool:
 	for lost in await _burnt([]):
-		check_near(lost, BEAM + BURN, "the beam, then 4 a second for 5 on each it struck", 0.1)
+		check_near(lost, BEAM + BURN, "the beam, then 2.5 a second for 5 on each it struck", 0.1)
 	return true
 
 
@@ -190,7 +190,7 @@ func test_the_beam_leaves_a_burn() -> bool:
 func test_the_harder_burn_in_place_of_the_chamber_s() -> bool:
 	for level in LEVELS:
 		for lost in await _burnt([&"rail_burn"], level):
-			check_near(lost, BEAM + (30.0 if level == 1 else 50.0), "level %d: the beam, then 6 or 10 a second for 5" % level, 0.1)
+			check_near(lost, BEAM + (20.0 if level == 1 else 32.5), "level %d: the beam, then 4 or 6.5 a second for 5" % level, 0.1)
 	return true
 
 
@@ -242,10 +242,10 @@ func test_a_standing_beam_stays_in_its_room() -> bool:
 	var enemy := _enemy(Vector3(0.0, 0.0, -6.0))
 	await _fire()
 	await seconds(0.1)
-	check_near(_by_beams(enemy), 13.0, "control: its first blow")
+	check_near(_by_beams(enemy), 8.0, "control: its first blow")
 	_rig.effects.reset_history()
 	await seconds(1.2)
-	check_near(_by_beams(enemy), 13.0, "a new room: it is out")
+	check_near(_by_beams(enemy), 8.0, "a new room: it is out")
 	return true
 
 
@@ -267,8 +267,8 @@ func test_a_boss_stands_burns_in_full_and_gives_some_back() -> bool:
 	check(absf(boss.global_position.x) < 0.05, "no push moves it: %.2f" % boss.global_position.x)
 	var struck := _lost(boss)
 	await seconds(5.5)
-	check_near(_lost(boss), BEAM + 12.0 + 30.0, "the beam, the wedge's own blow and the whole burn", 0.1)
-	check(struck >= 40.0, "control: the beam")
+	check_near(_lost(boss), BEAM + 8.0 + 20.0, "the beam, the wedge's own blow and the whole burn", 0.1)
+	check(struck >= BEAM, "control: the beam")
 	return true
 
 
@@ -312,9 +312,9 @@ func _five(ids: Array[StringName]) -> void:
 	check(absf(next.global_position.x) < 0.6, "nobody thrown off the beam while it stands")
 	await seconds(0.8)
 	check(absf(next.global_position.x) > 1.0, "thrown by its last blow: %.2f" % next.global_position.x)
-	check(_by_beams(ahead) >= 52.0, "all four blows of the standing beam (%.1f)" % _lost(ahead))
+	check(_by_beams(ahead) >= 32.0, "all four blows of the standing beam (%.1f)" % _lost(ahead))
 	if ids.has(&"rail_fan"):
-		check(_lost(aside) >= 28.0, "and the side one's (%.1f)" % _lost(aside))
+		check(_lost(aside) >= 18.0, "and the side one's (%.1f)" % _lost(aside))
 	var before := ahead.health.hp
 	ahead.hurtbox.take_hit(HitInfo.make(FIST, HitInfo.KIND_MELEE, _player))
 	check_near(before - ahead.health.hp, FIST * 1.2, "the mark")

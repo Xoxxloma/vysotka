@@ -1,6 +1,7 @@
 ## «Импульс Гарина» (rules §3а, §8яд.5в): everyone within `module/wave/radius` of the hero is struck and thrown away at
 ## `module/wave/knockback` m/s; a body of Traits.WAVE_HEAVY_PUSH (the brute and its kin) at
-## `module/wave/brute_knockback` whatever its weight. Its numbers: ModuleDb.PRESET_TUNING (a copy's casts read them
+## `module/wave/brute_knockback` whatever its weight; whom it struck is stunned for `module/wave/stun` s (not by one a
+## passive lets off, Shot.off_hand). Its numbers: ModuleDb.PRESET_TUNING (a copy's casts read them
 ## too). Its look: no hero's teal - a white ring of its reach, the fist's white flash, the air bent, the floor's dust,
 ## chips, cracks. Its own passives turn its shape (§8яяг): stronger by the hero, drawing in instead of throwing.
 extends ModuleEffect
@@ -130,7 +131,11 @@ func _strike(shot: Shot, centre: Vector3, enemy: Actor, push: float) -> void:
 	if cored:
 		shot.might.raise(shot.shaped(CORE_MORE), enemy)
 	shot.might.raise(firm_more(enemy), enemy)
-	if shot.strike(enemy, _tune(shot, &"module/wave/damage"), away, push) and cored:
+	if not shot.strike(enemy, _tune(shot, &"module/wave/damage"), away, push):
+		return
+	if shot.off_hand.is_empty():
+		shot.stun(enemy, _tune(shot, &"module/wave/stun"))
+	if cored:
 		shot.say(CORED, Shot.flat(enemy.global_position), enemy)
 
 

@@ -5,11 +5,11 @@ extends "res://tests/qa/qa_chamber.gd"
 const ARSON := preload("res://drum/effects/arson.gd")
 ## §8ящ.3 the strong strike's blow; §8яяг the wave's; the canister down.
 const STRIKE := 30.0
-const WAVE := 25.0
+const WAVE := 23.0
 const LANDED := 0.6
 
 
-## «Наследство»: one weakened, dead of a punch - the two nearest within 6 m take 15 / 20 / 25 and stand stunned for 1 s.
+## «Наследство»: one weakened, dead of a punch - the two nearest within 6 m take 14 / 18 / 23 and stand stunned for 1 s.
 func test_the_heirs_of_a_weakened_one() -> bool:
 	await _run(&"chain")
 	for level: int in [0, 1, 2, 3]:
@@ -22,7 +22,7 @@ func test_the_heirs_of_a_weakened_one() -> bool:
 		check(not is_instance_valid(_stood[0]) or _stood[0].health.is_dead(), "control: he is dead of the punch")
 		for heir: Enemy in [_stood[1], _stood[2]]:
 			check_eq(_blows(heir, &"chain_heir", from).size(), mini(level, 1), "level %d: one blow each of the two" % level)
-			check_near(_first(_blows(heir, &"chain_heir", from)), 0.0 if level == 0 else _by(level, 15.0, 20.0, 25.0), "level %d: the whole of it" % level, 0.1)
+			check_near(_first(_blows(heir, &"chain_heir", from)), 0.0 if level == 0 else _by(level, 14.0, 18.0, 23.0), "level %d: the whole of it" % level, 0.1)
 			check_eq(heir.is_stunned(), level > 0, "level %d: stunned" % level)
 		check(_blows(_stood[3], &"chain_heir", from).is_empty(), "level %d: the third nothing" % level)
 		await game_seconds(1.1)

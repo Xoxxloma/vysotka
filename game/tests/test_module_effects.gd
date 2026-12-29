@@ -434,7 +434,7 @@ func test_a_shot_of_the_drum_casts_the_module() -> bool:
 	_stage(true)
 	var near := _dummy(Vector3(0.0, 0.0, -3.0))
 	check_eq(_controller.loop_shot()["outcome"], DrumController.LOOP_SHOT, "§8в.6 the loop's F fires the chamber under the hammer (§8б.2: the wave)")
-	check_near(_lost(near), 25.0, "§3а the wave hit: 25", 0.01)
+	check_near(_lost(near), 23.0, "§3а the wave hit: 23", 0.01)
 	check(near.knockback_velocity().length() > 13.0, "and threw the enemy")
 	_finish()
 	return true
@@ -451,7 +451,7 @@ func test_enemies_under_their_spawn_mark_are_left_alone() -> bool:
 	check_near(_lost(spawning), 0.0, "the one under its mark is not a target")
 	check(not spawning.is_stunned(), "nor stunned")
 	for i in 4:
-		check_near(_lost(active[i]), 25.0, "§3а active enemy %d is hit for 25: the bolt spent none of its jumps on the mark" % (i + 1))
+		check_near(_lost(active[i]), 23.0, "§3а active enemy %d is hit for 23: the bolt spent none of its jumps on the mark" % (i + 1))
 	_effects.cast(&"wave")
 	check(spawning.knockback_velocity().is_zero_approx(), "a wave does not push it either")
 	_finish()

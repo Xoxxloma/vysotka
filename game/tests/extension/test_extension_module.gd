@@ -26,7 +26,6 @@ const ROW := {
 	"id": MODULE, "category": ModuleDb.IMPACT, "strong": false, "handmade": false,
 	"effect": "res://tests/extension/probe_module_effect.gd",
 	"style": &"shooter", "sound": &"rail_shot", "cast_sound": &"ram_cast", "directed": true, "augment": 99, "starts_open": true,
-	"level_stun": true,
 	"levels": [&"probe_module/width"],
 	"numbers": {"reach": [&"probe_module/reach", ModuleDef.DECIMAL], "damage": [&"probe_module/damage", ModuleDef.DAMAGE]},
 }
@@ -120,23 +119,11 @@ func _reads_its_row() -> void:
 	add_node(audio)
 	check_eq(audio.shot_sound(MODULE), &"ram_cast", "its shot's sound its row's: its own cast, its files there")
 	check_eq(ModuleDb.get_def(MODULE).sound, &"rail_shot", "the shot's sound behind the cast its row's")
-	_stuns_by_its_row()
 	check(MODULE_LEVELS.sizes().metres.has(&"probe_module/reach"), "its reach in metres: a Knob.REACH")
 	check(not MODULE_LEVELS.sizes().metres.has(&"probe_module/damage"), "its damage not")
 	Tuning.add_modifier(SOURCE, &"module/reach_scale", Tuning.Op.SET, 1.5)
 	var own := Tuning.f(&"probe_module/reach", 0.0)
 	check_near(MODULE_LEVELS.sizes().tune(&"probe_module/reach", 0.0), own * 1.5, "«Дальнобой» lengthens it")
-	Tuning.remove_modifiers(SOURCE)
-
-
-## Level 3's stun by its row (`level_stun`): its drum hit stuns `module/probe_module/stun` seconds (ModuleLevels).
-func _stuns_by_its_row() -> void:
-	var levels: Node = MODULE_LEVELS.new()
-	add_node(levels)
-	var foe := _enemy(Vector3(3.0, 0.0, 3.0))
-	Tuning.add_modifier(SOURCE, &"module/probe_module/stun", Tuning.Op.SET, 0.5)
-	Events.enemy_hit.emit(foe, HitInfo.make(1.0, HitInfo.KIND_DRUM, _player, Vector3.ZERO, 0.0, MODULE))
-	check(foe.is_stunned(), "its hit stuns at level 3 by its row")
 	Tuning.remove_modifiers(SOURCE)
 
 

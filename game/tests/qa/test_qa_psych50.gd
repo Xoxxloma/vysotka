@@ -24,7 +24,7 @@ const HAZE_FROM := 40.0
 const HAZE_STUN := 1.0
 const HAZE_EVERY := 3.0
 ## §8яу.3: an overclocked shot's damage x1.5; «Импульс Гарина» 25 (§3а's table).
-const WAVE := 25.0
+const WAVE := 23.0
 const OVERCLOCK := 1.5
 
 
@@ -275,7 +275,7 @@ func test_the_reflash_card_reflashes_the_chamber_under_the_hammer() -> bool:
 	var from := enemy_hits.size()
 	var added := await _reflashed_shot(Vector3.RIGHT)
 	var waves_hits := hits_on(creep, from).filter(func(h: Dictionary) -> bool: return h["tag"] != &"strike")
-	check(waves_hits.size() == 1 and is_equal_approx(float(waves_hits[0]["amount"]), WAVE * OVERCLOCK), "§8яу.3 the reflashed chamber's shot x1.5: «Импульс Гарина» 37.5: %s" % [waves_hits.map(func(h: Dictionary) -> float: return h["amount"])])
+	check(waves_hits.size() == 1 and is_equal_approx(float(waves_hits[0]["amount"]), WAVE * OVERCLOCK), "§8яу.3 the reflashed chamber's shot x1.5: «Импульс Гарина» 34.5: %s" % [waves_hits.map(func(h: Dictionary) -> float: return h["amount"])])
 	check_near(added, SHOT, "§8яу.4 and +10 of psychosis", 0.01)
 	await _done()
 	return true

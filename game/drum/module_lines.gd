@@ -7,7 +7,8 @@ extends RefCounted
 const LEVELS := preload("res://drum/module_levels.gd")
 
 ## The line of an augment's card (§8б.21): the words of `id` with `level`'s numbers (1-3) as `drum` would have it (its
-## chamber's strength now; null - with nothing else held). `from` - the level held, where the card tells a rise.
+## chamber's strength now; null - with nothing else held). `from` - the level held, where the card tells a rise: only
+## there is a level's sentence said whose numbers the text has told already.
 static func augment_line(id: StringName, level: int = 1, drum: Drum = null, from: int = 0) -> String:
 	var def := ModuleDb.get_def(id)
 	if def == null:
@@ -15,9 +16,15 @@ static func augment_line(id: StringName, level: int = 1, drum: Drum = null, from
 	var at := maxi(level, 1)
 	var out := PackedStringArray([_say(def, "TEXT", def.numbers, at, drum, from)])
 	for since: int in def.extras:
-		if at >= since:
-			out.append(_say(def, "LEVEL%d" % since, def.extras[since] as Dictionary, at, drum, from if from >= since else 0))
+		var more := def.extras[since] as Dictionary
+		if at >= since and (from > 0 or not _told(def, more)):
+			out.append(_say(def, "LEVEL%d" % since, more, at, drum, from if from >= since else 0))
 	return Strings.sentences(out)
+
+
+## `more`, a level's numbers, are all among those of `def`'s text; a sentence of no numbers is never told by it.
+static func _told(def: ModuleDef, more: Dictionary) -> bool:
+	return not more.is_empty() and more.keys().all(func(name: String) -> bool: return def.numbers.get(name) == more[name])
 
 
 ## The numbers that line writes a rise of, from the level held, `from`, to `level`; none for a new thing.
@@ -98,6 +105,8 @@ static func _number(def: ModuleDef, spec: Array, level: int, drum: Drum) -> floa
 			return snappedf(value, 0.1)
 		ModuleDef.DAMAGE:
 			return roundf(value * _damage_factor(def, level, drum))
+		ModuleDef.BURN:
+			return snappedf(value * _damage_factor(def, level, drum), 0.5)
 		ModuleDef.PER_SECOND:
 			return roundf(value / maxf(value_at(def.id, spec[2], level), 0.01) * _damage_factor(def, level, drum))
 	return snappedf(value, 0.01)
