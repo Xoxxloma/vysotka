@@ -1,6 +1,6 @@
 ## The Kadrovik's fall (§8яэ.4, the finale), all of it at his last blow: his attacks and his «По вызову» clerks go, his
-## desks lose their paws, he slumps in his seat (NomenklaturaLook.slump). He and his desks stay in the hall and go with
-## it. No class_name: preload("res://enemies/kadr_fall.gd").
+## desks lose their paws, he slumps in his seat (NomenklaturaLook.slump), then goes under the floor as any corpse of the
+## game (CharacterVisual's); his desks stay, the hall's furniture. No class_name: preload("res://enemies/kadr_fall.gd").
 extends RefCounted
 
 const STAMP := preload("res://enemies/kadr_stamp.gd")
@@ -21,13 +21,27 @@ func _init(kadrovik: Kadrovik) -> void:
 		look.will_slump()
 
 
-## His last blow: nothing of his hurts the hero from now on, his death plays in `seconds`.
-func begin(seconds: float) -> void:
+## His last blow: nothing of his hurts the hero from now on, his death plays in `seconds`, he sits dead `lying` more and
+## is gone.
+func begin(seconds: float, lying: float) -> void:
 	_put_out_attacks()
 	k.desks.put_out()
 	var look := _figure()
 	if look != null:
 		look.slump(seconds)
+	# In a corpse's time, but whole under the floor: he sits, a corpse's depth would leave his head and chair to blink out.
+	var depth := look.height if look != null else CharacterVisual.CORPSE_SINK
+	var sink := k.create_tween()
+	sink.tween_interval(seconds + lying)
+	sink.tween_property(k.visual, ^"position:y", k.visual.position.y - depth, CharacterVisual.CORPSE_SINK_SEC)
+	sink.tween_callback(_gone)
+
+
+## Under the floor: nothing of him is seen or stops a walk any more.
+func _gone() -> void:
+	k.visual.hide()
+	k.visual.process_mode = Node.PROCESS_MODE_DISABLED
+	k.collision_layer = 0
 
 
 func _put_out_attacks() -> void:

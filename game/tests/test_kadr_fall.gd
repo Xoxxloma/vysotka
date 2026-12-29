@@ -1,6 +1,6 @@
 ## Rules §8яэ.4, the finale: the Kadrovik's last blow is his death - his clip from that frame, his attacks out, his trophy
-## and his hall's exit within OPEN_MOST; he sits dead at his desk, his desks stand as solid as in the fight, and they go
-## with his hall.
+## and his hall's exit within OPEN_MOST; he sits dead at his desk for a moment, then his body goes as a corpse does; his
+## desks stand as solid as in the fight till his hall goes.
 extends "res://tests/qa/qa_base.gd"
 
 const FIGHT := preload("res://tests/stubs/fight_room.gd")
@@ -13,6 +13,10 @@ const SOURCE := &"test_kadr_fall"
 ## The rule's numbers, from his last blow.
 const CLIP_MOST := 1.2
 const OPEN_MOST := 1.5
+const FALL_SEC := 1.1
+const LIES_SEC := 2.0
+## How near those times are met.
+const NEAR := 0.15
 const SEED := 7204
 const DESKS := 3
 const STEP := 0.1
@@ -92,13 +96,12 @@ func test_his_last_blow_is_his_death() -> bool:
 	await seconds(CLIP_MOST)
 	var down := _crown(kadr)
 	check(down.y < high - 0.1, "his head on his chest: %.2f m, was %.2f" % [down.y, high])
-	await seconds(3.0)
-	check(is_instance_valid(kadr) and not kadr.is_queued_for_deletion(), "he stays")
+	await seconds(FALL_SEC + LIES_SEC - CLIP_MOST - NEAR)
+	check(_body_there(kadr), "he sits there")
 	check_near(_crown(kadr).distance_to(down), 0.0, "still, as his clip left him", 0.02)
 	check(look.has_model() and kadr.visual.scale.is_equal_approx(Vector3.ONE), "his figure whole")
 	check(tree.get_nodes_in_group(CharacterVisual.CORPSES_GROUP).is_empty(), "no corpse of him apart")
-	for desk in kadr.desks.places:
-		check(desk.look.is_visible_in_tree() and desk.look.scale.is_equal_approx(Vector3.ONE), "a desk whole at %s" % desk.at)
+	_check_desks(kadr, "at his desk")
 	return true
 
 
@@ -120,22 +123,72 @@ func test_his_last_blow_puts_out_his_attacks() -> bool:
 	return true
 
 
-## The desks and he after his death are what they were in the fight: they stop a walk, a dash goes through.
+## His body past the fall and LIES_SEC goes down whole under the floor in a corpse's time, never smaller; his desks stand.
+func test_his_body_goes_as_a_corpse_and_his_desks_stay() -> bool:
+	for index in DESKS:
+		var kadr := await _alone(index)
+		var look := _figure(kadr)
+		var at := "at desk %d" % index
+		var sat := look.global_position.y
+		_last_blow(kadr, _room.hero)
+		var went := -1.0
+		var gone := -1.0
+		var lowest := sat
+		for tick in ceili((FALL_SEC + LIES_SEC + CharacterVisual.CORPSE_SINK_SEC + 1.0) * Engine.physics_ticks_per_second):
+			await physics_frames(1)
+			var after := float(tick + 1) / Engine.physics_ticks_per_second
+			if not _body_there(kadr):
+				gone = after
+				break
+			check(look.scale.is_equal_approx(Vector3.ONE) and kadr.visual.scale.is_equal_approx(Vector3.ONE), "%s: his figure his size" % at)
+			lowest = look.global_position.y
+			if went < 0.0 and lowest < sat - 0.001:
+				went = after
+		check_near(went, FALL_SEC + LIES_SEC, "%s: he goes" % at, NEAR)
+		check_near(gone - went, CharacterVisual.CORPSE_SINK_SEC, "%s: gone in a corpse's time" % at, NEAR)
+		check(sat - lowest > look.height * 0.9, "%s: under the floor before he is gone: %.2f m of %.2f" % [at, sat - lowest, look.height])
+		_check_desks(kadr, at)
+		await _check_desks_stop_a_walk(kadr, at)
+		_room.hero.teleport(kadr.global_position + kadr.facing * 3.0)
+		await physics_frames(2)
+		for step in 30:
+			_room.hero.move_and_collide(-kadr.facing * STEP)
+		check(Flat.distance(_room.hero.global_position, kadr.global_position) < kadr.body_radius, "%s: his place is free floor" % at)
+		_leave()
+	return true
+
+
+func _body_there(kadr: Kadrovik) -> bool:
+	return is_instance_valid(kadr) and _figure(kadr).is_visible_in_tree()
+
+
+func _check_desks(kadr: Kadrovik, at: String) -> void:
+	for desk in kadr.desks.places:
+		check(desk.look.is_visible_in_tree() and desk.look.scale.is_equal_approx(Vector3.ONE), "%s: a desk whole at %s" % [at, desk.at])
+
+
+## The hero walking at each desk from either side is stopped by it.
+func _check_desks_stop_a_walk(kadr: Kadrovik, at: String) -> void:
+	var hero := _room.hero
+	for place in kadr.desks.places:
+		var aside := place.facing.cross(Vector3.UP)
+		for side: float in [-1.0, 1.0]:
+			var from := place.at + aside * side * 3.4 - place.facing * 1.2
+			hero.teleport(from)
+			await physics_frames(2)
+			for step in 34:
+				hero.move_and_collide(-aside * side * STEP)
+			check(Flat.of(hero.global_position - place.at).dot(aside) * side > 1.5, "%s: a desk at %s stops a walk from %s" % [at, place.at, from])
+
+
+## The desks and he as he sits dead are what they were in the fight: they stop a walk, a dash goes through.
 func test_his_desks_stand_as_in_the_fight() -> bool:
 	for index in DESKS:
 		var kadr := await _alone(index)
 		var hero := _room.hero
 		_last_blow(kadr, hero)
 		await seconds(CLIP_MOST)
-		for place in kadr.desks.places:
-			var aside := place.facing.cross(Vector3.UP)
-			for side: float in [-1.0, 1.0]:
-				var from := place.at + aside * side * 3.4 - place.facing * 1.2
-				hero.teleport(from)
-				await physics_frames(2)
-				for step in 34:
-					hero.move_and_collide(-aside * side * STEP)
-				check(Flat.of(hero.global_position - place.at).dot(aside) * side > 1.5, "he %d, a desk at %s stops a walk from %s" % [index, place.at, from])
+		await _check_desks_stop_a_walk(kadr, "he %d" % index)
 		hero.teleport(kadr.global_position + kadr.facing * 3.0)
 		await physics_frames(2)
 		for step in 30:
@@ -198,9 +251,9 @@ func _done() -> void:
 	MetaStore.path = ""
 
 
-## In the run, he dead at each of his desks: the trophy and the exit in time, both reached on foot from before him; he
-## and his desks stay while the hero is there and are gone in the next room.
-func test_the_trophy_and_the_exit_in_time_and_he_goes_with_his_hall() -> bool:
+## In the run, he dead at each of his desks: the trophy and the exit in time, both reached on foot from before him; his
+## body gone, his desks stay while the hero is there and are gone in the next room.
+func test_the_trophy_and_the_exit_in_time_and_his_desks_go_with_his_hall() -> bool:
 	for index in DESKS:
 		var kadr := await _in_the_run(index)
 		if kadr == null:
@@ -219,7 +272,8 @@ func test_the_trophy_and_the_exit_in_time_and_he_goes_with_his_hall() -> bool:
 			await _done()
 			return true
 		await game_seconds(5.0)
-		check(is_instance_valid(kadr) and kadr.is_visible_in_tree(), "%s: he still sits there" % at)
+		check(not _body_there(kadr), "%s: his body gone" % at)
+		_check_desks(kadr, at)
 		check(not kadr.is_physics_processing(), "%s: a thing of the hall, no more" % at)
 		check_eq(kadr.line_text(), "", "%s: his last words over" % at)
 		var trophy := trophies[0].global_position
@@ -230,6 +284,23 @@ func test_the_trophy_and_the_exit_in_time_and_he_goes_with_his_hall() -> bool:
 		check(director.on_stairs(), "%s: control: the stairs" % at)
 		check(not is_instance_valid(kadr), "%s: he and his desks gone with the hall" % at)
 		await _done()
+	return true
+
+
+## The exit taken while he says his last words: neither he nor his desks go with the hero.
+func test_nothing_of_him_follows_the_hero_out_at_once() -> bool:
+	var kadr := await _in_the_run(0)
+	if kadr != null:
+		_last_blow(kadr, player)
+		var until := clock.now + OPEN_MOST
+		while clock.now < until and open_doors().is_empty():
+			await physics_frames(1)
+		check(not open_doors().is_empty() and kadr.line_text() != "" and _body_there(kadr), "control: the exit open over his last words")
+		if not open_doors().is_empty():
+			await _leave_by_the_door()
+			check(director.on_stairs(), "control: the stairs")
+			check(not is_instance_valid(kadr), "he and his desks gone with the hall")
+	await _done()
 	return true
 
 

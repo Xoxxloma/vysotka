@@ -71,7 +71,7 @@ func will_slump() -> void:
 	_dead_glass = ArtToon.toon_material(glass, ArtToon.mode)
 
 
-## Dead in his seat, in `seconds`, held for good: his head on his chest, his eyes and screens out, no red spot under
+## Dead in his seat, in `seconds`, the pose kept: his head on his chest, his eyes and screens out, no red spot under
 ## him. After will_slump().
 func slump(seconds: float) -> void:
 	if not has_model() or not animation_player.has_animation(_named(SLUMP)):

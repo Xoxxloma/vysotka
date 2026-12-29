@@ -362,7 +362,8 @@ func test_his_fight_goes_on_without_pauses_and_his_fall_leads_to_the_roof() -> b
 		whole = whole or said.filter(func(line: String) -> bool: return ends.has(line)) == ends
 	check(whole, "§8яэ.4, §8ц.9 the finale: one of his endings, its lines in turn: %s" % [said])
 	check(won_at - final_at <= WON_SEC, "§8яэ.4 the hall won, its door open %.2f s after his last blow" % (won_at - final_at))
-	check(is_instance_valid(kadr) and kadr.is_visible_in_tree(), "§8яэ.4 he sits dead at his desk")
+	check(is_instance_valid(kadr) and not kadr.visual.is_visible_in_tree(), "§8яэ.4 his body gone")
+	check(is_instance_valid(kadr) and kadr.desks.places.all(func(place: Variant) -> bool: return place.look.is_visible_in_tree()), "§8яэ.4 his desks stand")
 	check_near(player.health.hp, hero_hp, "§8яэ.4 after his last blow nothing of his hurts the hero", 0.01)
 	check_eq(Upgrades.LEVELS.saved_stage(), 3, "§8яэ.4 his fall is tier 3's win: the cards' stage 3 (was %d)" % stage_before)
 	var kind := _next_door()

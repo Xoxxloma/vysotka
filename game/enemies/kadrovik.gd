@@ -159,6 +159,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"kadr/line_sec": 1.8,
 	## His death in his seat, from his last blow.
 	&"kadr/fall_sec": 1.1,
+	## Then he sits dead this long, and his body goes as any corpse; his desks stay.
+	&"kadr/lie_sec": 2.0,
 	## His last lines (ENDINGS) from the same blow; they hold nothing - the hall is won meanwhile.
 	&"kadr/final_sec": 3.5,
 }
@@ -626,7 +628,7 @@ func _tick_final(delta: float) -> void:
 
 
 ## His last blow is his death: the bar, the glass and his attacks gone, out of the enemies. He sits dead at his desk, as
-## solid as he was, till his hall goes (KadrovikRoom.fallen_body).
+## solid as he was, till his body goes (KadrFall); his desks stay till the hall does.
 func _die(_hit: HitInfo) -> void:
 	_down = true
 	moves.cancel()
@@ -637,7 +639,7 @@ func _die(_hit: HitInfo) -> void:
 	if hurtbox != null:
 		hurtbox.collision_layer = 0
 	ride.home()
-	fall.begin(tune(&"kadr/fall_sec"))
+	fall.begin(tune(&"kadr/fall_sec"), tune(&"kadr/lie_sec"))
 	_ending = _choose_ending()
 	# The bar goes with the glass; it is not his to put out again when his hall goes: another boss's may be up.
 	_set_glass(false)

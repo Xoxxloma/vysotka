@@ -1,5 +1,5 @@
 ## Tier 3's boss's room (§8яэ.4): the Kadrovik alone at his desk in his hall, seeded by the run, reading the hero's
-## file; his trophy before his desk (§8яф.22), he dead at it till the hero leaves the hall.
+## file; his trophy before his desk (§8яф.22), his desks standing till the hero leaves the hall.
 extends BossRoom
 
 const KADR_LINES := preload("res://enemies/kadr_lines.gd")
@@ -66,7 +66,7 @@ func killer_kind(hit: HitInfo, _its_tier: bool, here: bool) -> String:
 	return ""
 
 
-## He sits dead at his desk, his desks with him, till the room goes.
+## His body goes by itself (KadrFall), his desks with the room.
 func fallen_body() -> Actor:
 	return _him if is_instance_valid(_him) and _him.is_fallen() else null
 
