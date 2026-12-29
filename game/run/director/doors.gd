@@ -25,8 +25,6 @@ const DoorsPort := preload("res://run/director/doors_port.gd")
 const State := DoorsPort.LIVE.State
 ## The label of a door on to the next room (a Strings key); the director's LABEL_NEXT.
 const LABEL_NEXT := &"RUN_LABEL_NEXT"
-## Rules §8щ.1: the door's word with the boss's trophy still lying.
-const CAPTION_TROPHY_LEFT := &"RUN_CAPTION_TROPHY_LEFT"
 
 var port: DoorsPort
 ## Rules §8яяа: the easter rooms - their door, the Zone, the exit room (the director makes them with their port).
@@ -37,8 +35,6 @@ var fork_edits: Dictionary = {}
 var fade: RoomFade
 ## Rules §8с.8: the rooms done on the tiers before this one (the summary's «комнат N» counts the whole run's).
 var rooms_before_tier: int = 0
-## Rules §8щ.1: the door told of the boss's trophy lying, once a trophy.
-var _trophy_told: bool = false
 
 
 func _init(p_port: DoorsPort) -> void:
@@ -80,8 +76,39 @@ func scouted_decrees(path: StringName) -> Array[StringName]:
 	return _decrees_behind(path)
 
 
-## One door further; at a fork (rules §8а.5) the ways of the building, a hint over each.
+## The room is done: its way on opens. Rules §8б.13а: with a reward lying that the hero can walk to the doors stay
+## shut as in the fight till he has answered it (release_doors).
 func open_doors() -> void:
+	if port.reward_waits():
+		for door in exit_doors():
+			if not door.called.is_connected(_on_held_door_called):
+				door.called.connect(_on_held_door_called)
+			door.hold()
+		return
+	match port.room_type():
+		Tiers.STAIRWAY:
+			port.open_way_up()
+		EasterPart.EXIT:
+			_open_easter_exit()
+		_:
+			_open_ways()
+
+
+## Rules §8б.13а: a reward answered - the held doors open once nothing waits for the hero any more.
+func release_doors() -> void:
+	if port.scene.arena().get_doors().any(func(door: Door) -> bool: return door.is_held()):
+		open_doors()
+
+
+## The hero at a held door: the finds answer him. Asked anew first - one out of his reach never locks him in.
+func _on_held_door_called() -> void:
+	release_doors()
+	if port.reward_waits():
+		Events.rewards_called.emit()
+
+
+## One door further; at a fork (rules §8а.5) the ways of the building, a hint over each.
+func _open_ways() -> void:
 	var run := port.live.run
 	var plan := port.scene.plan()
 	var arena := port.scene.arena()
@@ -166,18 +193,13 @@ func _decrees_behind(path: StringName) -> Array[StringName]:
 	return port.scene.plan().decrees_after(run.room, path, edit, run.run_seed)
 
 
-## The easter's exit room (§8яяа): `door` open on to the next room, its label and sign the next room's.
-func open_next(door: Door) -> void:
-	if not door.entered.is_connected(on_door_entered):
-		door.entered.connect(on_door_entered)
-	door.open(Door.KIND_NEXT, Strings.of(LABEL_NEXT), sign_of(Door.KIND_NEXT), Strings.world(LABEL_NEXT))
-
-
-## The door of `kind` lets nobody through: the hero stays, the door open for his next push.
-func _refuse_at_door(kind: StringName) -> void:
+## The easter's exit room (§8яяа): on to the next room, its label and sign the next room's.
+func _open_easter_exit() -> void:
 	for door in port.scene.arena().get_doors():
-		if door.kind == kind:
-			door.refuse()
+		if not door.entered.is_connected(on_door_entered):
+			door.entered.connect(on_door_entered)
+		door.open(Door.KIND_NEXT, Strings.of(LABEL_NEXT), sign_of(Door.KIND_NEXT), Strings.world(LABEL_NEXT))
+	doors_opened.emit([Door.KIND_NEXT] as Array[StringName])
 
 
 ## The hero out through the door that took him while the dark comes; out of a room by no door (E at the shelter's
@@ -187,11 +209,6 @@ func _see_out() -> void:
 		door.see_out()
 
 
-## §8щ.1: a boss's trophy dropped - the door may tell of it once more.
-func trophy_dropped() -> void:
-	_trophy_told = false
-
-
 func on_door_entered(kind: StringName) -> void:
 	var run := port.live.run
 	var plan := port.scene.plan()
@@ -199,13 +216,6 @@ func on_door_entered(kind: StringName) -> void:
 		return
 	# §8ю.4: while the dark comes, the room is left - another of its doors leads nowhere.
 	if fade != null and fade.coming:
-		return
-	# Rules §8щ.1: the boss's trophy still lying - the door says so,
-	# once; pushed into again, it lets the hero go.
-	if port.live.state == State.CLEARED and port.trophy_pickup() != null and not _trophy_told:
-		_trophy_told = true
-		Events.caption_requested.emit(Strings.of(CAPTION_TROPHY_LEFT), Events.CAPTION_INFO)
-		_refuse_at_door(kind)
 		return
 	# §8яяа.1: the easter's door, the Zone's way out - the easter's part's.
 	if easter.on_door(kind):

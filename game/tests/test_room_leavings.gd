@@ -18,6 +18,7 @@ func _out_at_once() -> int:
 	await clear_room()
 	var room: int = director.run.room
 	for step in 120:
+		RunSteps.answer_finds(director)
 		if not open_doors().is_empty():
 			break
 		await physics_frames(1)

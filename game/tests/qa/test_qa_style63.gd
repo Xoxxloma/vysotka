@@ -123,6 +123,7 @@ func _choices(style: StringName, wanted: int) -> Array[StringName]:
 		if choices >= wanted:
 			break
 		var kind := &""
+		RunSteps.answer_finds(director)
 		for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS, Door.KIND_REST]:
 			if kind == &"" and door_of(k) != null:
 				kind = k
@@ -288,6 +289,7 @@ func test_the_events_file_and_the_room_s_counters_add_up() -> bool:
 func _check_events_file(taken: Dictionary) -> void:
 	# Out of the room: its line in the events' file.
 	var kind := &""
+	RunSteps.answer_finds(director)
 	for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS, Door.KIND_REST]:
 		if kind == &"" and door_of(k) != null:
 			kind = k

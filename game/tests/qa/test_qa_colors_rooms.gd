@@ -92,6 +92,7 @@ func test_the_tier_2_rooms_and_their_doors_wear_no_signal() -> bool:
 					pits += 1
 				_scan("tier 2 room %d (%s, seed %d) cleared, its doors open" % [int(director.run.room), name, run_seed])
 			var kind := &""
+			RunSteps.answer_finds(director)
 			for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS, Door.KIND_REST]:
 				if kind == &"" and door_of(k) != null:
 					kind = k
@@ -107,6 +108,7 @@ func test_the_tier_2_rooms_and_their_doors_wear_no_signal() -> bool:
 
 ## From the basement's stairs to the tier's room 1 (as test_qa_enemies21).
 func _up_to_tier_room_1() -> bool:
+	RunSteps.answer_finds(director)
 	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return int(director.run.room) == 1

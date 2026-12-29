@@ -104,6 +104,7 @@ func _clear_room() -> void:
 
 
 func _take_door() -> bool:
+	RunSteps.answer_finds(_director)
 	for door in _arena.get_doors():
 		if door.is_open():
 			door.entered.emit(door.kind)
@@ -187,7 +188,8 @@ func test_a_later_win_goes_up_the_stairs_to_the_roof() -> bool:
 	check(_director.is_rest_room(), "§8ф.1 a rest by the same rules")
 	check(_healed.has(20.0), "79.8 the stairs heal tier/rest_heal 20 (t2/stair_heal 0): %s" % [_healed])
 	check_eq(_rooms.size(), before + 1, "room_started for the stairs")
-	check(_director.basement_exit() != null, "the way up by E")
+	RunSteps.answer_finds(_director)
+	check(_director.basement_exit() != null, "§8б.13а the card taken: the way up by E")
 	check_eq(_director.board_set(), &"STAIRS", "the stairs' notices")
 	_director.basement_talk().exit_asked.emit()
 	await RunSteps.room_built(_director)

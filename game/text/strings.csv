@@ -926,7 +926,6 @@ RUN_CAPTION_AUGMENT_LEVEL,АУГМЕНТАЦИЯ: «{module}» — ур. {level}
 RUN_CAPTION_CHAMBER_LEVEL,КАМОРА: «{module}» — ур. {level},
 RUN_CAPTION_AUGMENT_SCRAP,В ЛОМ: +%d,
 RUN_CAPTION_TROPHY,ТРОФЕЙ: «%s»,
-RUN_CAPTION_TROPHY_LEFT,Трофей не взят,
 RUN_LABEL_NEXT,ДАЛЬШЕ,
 RUN_CAPTION_REST,ОТДЫХ: психоз −%d,
 RUN_TAKEN_UPGRADES,Улучшения: %s,

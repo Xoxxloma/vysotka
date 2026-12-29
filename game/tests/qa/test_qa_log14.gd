@@ -133,6 +133,7 @@ func test_the_record_of_kills_health_the_first_brute_and_the_nanorem() -> bool:
 
 func _a_door() -> StringName:
 	var names := (Door as Script).get_script_constant_map()
+	RunSteps.answer_finds(director)
 	for key: String in ["KIND_FIGHT", "KIND_NEXT", "KIND_STAIRS", "KIND_VENT", "KIND_FLATS", "KIND_REST"]:
 		if names.has(key) and door_of(names[key]) != null:
 			return names[key]

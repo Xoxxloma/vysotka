@@ -212,6 +212,7 @@ func _clear_room() -> void:
 
 ## False with no open door: the walk stops there (a loop on it would spin without a frame and grow).
 func _next_door() -> bool:
+	RunSteps.answer_finds(_director)
 	for door in _arena.get_doors():
 		if door.is_open():
 			door.entered.emit(door.kind)

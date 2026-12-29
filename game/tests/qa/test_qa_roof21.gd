@@ -16,6 +16,7 @@ const DASH := 3.5
 
 ## Up the roof's stairs by E: true on the roof (its room 1).
 func _up_the_stairs() -> bool:
+	RunSteps.answer_finds(director)
 	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false

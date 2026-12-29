@@ -224,6 +224,7 @@ func _the_hero_wakes_in_the_doctor_s_chair(when: String, stand_up: bool = true) 
 ## On to the next fight: through the first open door of the way on (the next room's, a
 ## fight's, a fork's path); false when none.
 func _walk_on() -> bool:
+	RunSteps.answer_finds(director)
 	for kind: StringName in [Door.KIND_NEXT, Door.KIND_FIGHT, Door.KIND_STAIRS, Door.KIND_FLATS, Door.KIND_VENT]:
 		if door_of(kind) != null:
 			return await walk_through(kind)

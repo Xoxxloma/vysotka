@@ -48,6 +48,7 @@ func test_a_decree_announces_itself_and_is_recorded() -> bool:
 		await clear_room()
 		await physics_frames(8)
 		var kind := &""
+		RunSteps.answer_finds(director)
 		for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS]:
 			if kind == &"" and door_of(k) != null:
 				kind = k
@@ -203,11 +204,9 @@ func test_the_doors_show_the_decrees_behind_them() -> bool:
 		if StringName(info.type) in [&"boss", &"rest_boss"]:
 			break
 		await clear_room()
+		RunSteps.answer_finds(director)
 		await physics_frames(8)
-		var open: Array[Door] = []
-		for door in arena.get_doors():
-			if door.is_open():
-				open.append(door)
+		var open := open_doors()
 		for door: Door in open:
 			var shown: Array = door.get_decrees()
 			for id: StringName in shown:

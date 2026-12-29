@@ -40,6 +40,7 @@ func _widest() -> float:
 
 
 func _a_door(prefer: StringName) -> StringName:
+	RunSteps.answer_finds(director)
 	if door_of(prefer) != null:
 		return prefer
 	var names := (Door as Script).get_script_constant_map()
@@ -167,6 +168,7 @@ func test_every_way_of_a_vent_room_a_grate() -> bool:
 					check(tops.is_empty(), "§8g.20 (1c49bd8) %s: the mass between the ducts solid on top, not black: %s" % [label, tops])
 			if director.state == RunDirector.State.FIGHT:
 				await clear_room(150.0)
+			RunSteps.answer_finds(director)
 			await physics_frames(5)
 			if vent:
 				var kinds := arena.get_doors().filter(func(d: Door) -> bool: return d.is_open()).map(func(d: Door) -> StringName: return d.kind)
@@ -222,6 +224,7 @@ func test_the_vents_path_leads_into_narrow_rooms() -> bool:
 			if director.state == RunDirector.State.FIGHT:
 				await clear_room(150.0)
 			check(director.state != RunDirector.State.FIGHT, "§8a.7 room %s (%s) fought through" % [room_label(), template])
+			RunSteps.answer_finds(director)
 			await physics_frames(5)
 			if came_by_vent:
 				var from := player.global_position

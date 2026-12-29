@@ -37,6 +37,7 @@ func _clear_watching(seen: Dictionary) -> void:
 
 
 func _next_door() -> bool:
+	RunSteps.answer_finds(director)
 	for kind: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS, Door.KIND_REST]:
 		if door_of(kind) != null:
 			var went := await walk_through(kind)
@@ -136,6 +137,7 @@ func test_a_fall_in_a_soft_room_takes_10() -> bool:
 
 ## Tier 2's run begins on its stairs (room 0): E at the exit (as test_qa_decree_capital31) - into its room 1.
 func _up_the_stairs() -> bool:
+	RunSteps.answer_finds(director)
 	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false

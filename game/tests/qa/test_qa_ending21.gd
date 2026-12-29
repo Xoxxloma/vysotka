@@ -96,6 +96,7 @@ func _the_core_falls(run_seed: int, breakthroughs: int) -> bool:
 	no_hit_stop()
 	catch_restarts()
 	await physics_frames(5)
+	RunSteps.answer_finds(director)
 	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false

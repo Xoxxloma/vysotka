@@ -95,6 +95,7 @@ func _her_fall() -> bool:
 
 ## E at the stairs' way up (standing in its doorway): true once the room after the stairs is built.
 func _up_the_stairs() -> bool:
+	RunSteps.answer_finds(director)
 	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false
@@ -156,6 +157,7 @@ func test_after_the_boss_one_room_the_stairs_with_the_card_then_tier_2() -> bool
 	await _start(51701, {&"run/start_tier": 1.0, &"run/start_at_boss": 1.0})
 	check(await _her_fall(), "control: the Trio fell")
 	_hurt_to(300.0)
+	RunSteps.answer_finds(director)
 	var open := arena.get_doors().filter(func(door: Door) -> bool: return door.is_open())
 	check(not open.is_empty() and await walk_through((open[0] as Door).kind), "control: out of her room by her door")
 	await physics_frames(5)
@@ -165,10 +167,9 @@ func test_after_the_boss_one_room_the_stairs_with_the_card_then_tier_2() -> bool
 	check_near(player.health.hp, 300.0 + game_knob(&"t2/stair_heal"), "79.8 the stairs heal nothing without the doctor's «Отдых»: 300 stays", 0.01)
 	check(director.get_rewards().is_empty(), "task 51.7 no medkit on the stairs")
 	check_eq(_cards().size(), 1, "task 51.7 the card lies on the stairs: one")
+	check(director.basement_exit() == null, "§8б.13а the way up waits for the card")
 	if _cards().size() == 1:
-		var way_up: Node3D = director.basement_exit()
-		var card := _cards()[0] as Node3D
-		check(way_up != null and flat_distance(card.global_position, way_up.global_position) > 2.0, "task 51.7 the card apart from the way up: E by one is not E at the other")
+		check(flat_distance(_cards()[0].global_position, arena.get_doors()[0].get_entry_point()) > 2.0, "task 51.7 the card apart from the way up")
 	var before := _taken_count()
 	var offered := await _open_the_card()
 	check(not offered.is_empty(), "task 51.7 E by the card: its choice open")

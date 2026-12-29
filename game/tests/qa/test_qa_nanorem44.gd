@@ -59,6 +59,7 @@ func test_the_next_room_heals_30_again() -> bool:
 	check_near(first, CAP, "control: 30 in the first room: %.2f" % first, 0.3)
 	await physics_frames(8)
 	var kind := &""
+	RunSteps.answer_finds(director)
 	for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS]:
 		if kind == &"" and door_of(k) != null:
 			kind = k

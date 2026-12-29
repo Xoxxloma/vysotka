@@ -196,6 +196,7 @@ func test_the_record_of_a_tier() -> bool:
 	_director.start_room()
 	await physics_frames(3)
 	await _clear()
+	RunSteps.answer_finds(_director)
 	for door in _arena.get_doors():
 		if door.is_open() and door.kind == Tiers.VENT:
 			door.entered.emit(Tiers.VENT)
@@ -456,6 +457,7 @@ func test_the_record_of_the_choices_of_8b() -> bool:
 	var edits: Dictionary = _director.services.doors.fork_edits
 	var taken: StringName = edits.keys()[0] if not edits.is_empty() else &""
 	var expected := TierPlan.edit_text(edits.get(taken, {}), plan.rooms.duplicate(true))
+	RunSteps.answer_finds(_director)
 	for door in _arena.get_doors():
 		if door.is_open() and door.kind == taken:
 			door.entered.emit(taken)
@@ -501,13 +503,11 @@ func test_the_health_each_tier_is_left_with() -> bool:
 	Events.boss_fell.emit(null)
 	await physics_frames(1)
 	var left_with := _player.health.hp
-	# §8щ.1: her trophy lies - the first push into the door only says so (once), the second goes.
-	for push in 2:
-		for door in _arena.get_doors():
-			if door.is_open():
-				door.entered.emit(door.kind)
-				break
-		await physics_frames(1)
+	RunSteps.answer_finds(_director)
+	for door in _arena.get_doors():
+		if door.is_open():
+			door.entered.emit(door.kind)
+			break
 	await RunSteps.room_built(_director)
 	check(_director.on_stairs(), "control: her door - the stairs")
 	check_eq(_log.tier_snapshot().get("hp_exit", {}), {"1": HUNDREDTHS.of(left_with)}, "§8в.17 up the stairs: tier 1 left with %.2f" % left_with)

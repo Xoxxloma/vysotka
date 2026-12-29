@@ -57,6 +57,7 @@ static func _shielded(a: Rect2, b: Rect2, bodies: Array[Rect2]) -> bool:
 
 
 func _a_door(prefer: StringName) -> StringName:
+	RunSteps.answer_finds(director)
 	if door_of(prefer) != null:
 		return prefer
 	var names := (Door as Script).get_script_constant_map()

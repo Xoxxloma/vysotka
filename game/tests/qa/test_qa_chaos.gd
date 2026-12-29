@@ -132,6 +132,7 @@ func _assist(rng: RandomNumberGenerator) -> int:
 	while player.is_dashing() and clock.now < cap:
 		await physics_frames(1)
 	await physics_frames(2)
+	RunSteps.answer_finds(director)
 	var kinds: Array[StringName] = []
 	for door in arena.get_doors():
 		if door.is_open():

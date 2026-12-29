@@ -177,8 +177,9 @@ func test_her_body_lies_in_the_room_no_enemy_and_no_obstacle() -> bool:
 		check(flat_distance(trophy.global_position, stood) <= TROPHY_NEAR, "task 54 by her body: %.2f m from where she stood" % flat_distance(trophy.global_position, stood))
 		for part in parts:
 			check(flat_distance(trophy.global_position, part) >= TROPHY_OFF, "task 54 not in her body: %.2f m from a part of her" % flat_distance(trophy.global_position, part))
+	RunSteps.answer_finds(director)
 	var open := arena.get_doors().filter(func(door: Door) -> bool: return door.is_open())
-	check(not open.is_empty(), "§8с.1 her door open")
+	check(not open.is_empty(), "§8с.1, §8б.13а the trophy taken: her door open")
 	# The next room has no body of hers.
 	if not open.is_empty() and await walk_through((open[0] as Door).kind):
 		await physics_frames(5)

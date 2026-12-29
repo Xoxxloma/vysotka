@@ -98,6 +98,7 @@ func _shown_labels() -> Array[String]:
 ## world's labels back means: the hero at the nearest open door, its line comes up (a second
 ## at most); false with no open door or no line - the door named in the failure.
 func _a_door_s_line_back() -> bool:
+	RunSteps.answer_finds(director)
 	var near: Door = null
 	for door in arena.get_doors():
 		if door.is_open() and not door.is_locked() and (near == null or flat_distance(player.global_position, door.get_entry_point()) < flat_distance(player.global_position, near.get_entry_point())):
@@ -123,6 +124,7 @@ func _world_quiet() -> bool:
 
 func _a_door() -> StringName:
 	var names := (Door as Script).get_script_constant_map()
+	RunSteps.answer_finds(director)
 	for key: String in ["KIND_FIGHT", "KIND_NEXT", "KIND_STAIRS", "KIND_VENT", "KIND_FLATS", "KIND_REST"]:
 		if names.has(key) and door_of(names[key]) != null:
 			return names[key]
@@ -186,7 +188,6 @@ func test_a_container_opens_three_cards_then_the_circle() -> bool:
 	check_eq(drum.drum.module_at(2), id, "§8b.9 %s goes into chamber 3" % id)
 	check(director.state == _state("CLEARED") and not tree.paused, "§8b.9 then the game goes on")
 	check(not is_instance_valid(box), "§8b.7 the container is gone")
-	check(await _a_door_s_line_back(), "§8b.21 (the lead) the screens closed: the labels of the world back - the hero at a door, its line (§8б.19): %s" % [_shown_labels()])
 	check_eq(int(director.run.augments_taken), 1, "§8b.7 one of the tier's two spent")
 	# 24: the record.
 	var record: Array = (_tier_record().get("choices", []) as Array).filter(func(c: Dictionary) -> bool: return c.get("kind") == "augment")
@@ -205,6 +206,7 @@ func test_a_container_opens_three_cards_then_the_circle() -> bool:
 		check_eq(int(item.get("room", -1)), int(director.run.room), "§8b.24 the room's number")
 		check(float(item.get("screen_sec", -1.0)) >= 0.0, "§8b.24 the screen's seconds")
 	check_eq(_tier_record().get("chambers", {}), {"active": 1, "passive": 1}, "§8b.24 the chambers: the run's one that fires, a passive")
+	check(await _a_door_s_line_back(), "§8b.21 (the lead) the screens closed: the labels of the world back - the hero at a door, its line (§8б.19): %s" % [_shown_labels()])
 	# 22: the pause.
 	await press_key(KEY_ESCAPE)
 	await frames(3)
@@ -217,19 +219,17 @@ func test_a_container_opens_three_cards_then_the_circle() -> bool:
 	return true
 
 
-## 7, 9, 10, 24: a walk of four fighting rooms with an elite each - the first
-## container left (gone, nothing spent), the second «В ЛОМ» (+5), the third a passive
-## into an empty chamber; the elites after the two opened drop nothing and add an
-## upgrade to their room.
+## 7, 9, 10, 24: a walk of four fighting rooms with an elite each - the doors wait for the
+## container (§8б.13а); the first «В ЛОМ» (+5), the second a passive into
+## an empty chamber; the elites after the two opened drop nothing and add an upgrade to their room.
 func test_left_scrapped_and_the_elites_after_the_two() -> bool:
 	_use_test_meta()
 	await start_main(9402, QUIET)
 	no_hit_stop()
 	var opened := 0
 	var fighting := 0
-	var plan: Array[String] = ["leave", "scrap", "passive", "after", "after"]
+	var plan: Array[String] = ["scrap", "passive", "after", "after"]
 	var step := 0
-	var left_behind: Array = []
 	var checked_upgrade_screen := false
 	for room in 12:
 		await physics_frames(10)
@@ -271,8 +271,6 @@ func test_left_scrapped_and_the_elites_after_the_two() -> bool:
 			if not due_before:
 				check_eq(upgrades.size(), (1 if fighting % 2 == 0 else 0) + bonus, "§8b.10 %s: no augmentation past the two - an upgrade more" % room_label())
 			match plan[step]:
-				"leave":
-					left_behind = _containers()
 				"scrap":
 					var box: Node3D = _containers()[0] if not _containers().is_empty() else null
 					if box != null:
@@ -301,14 +299,11 @@ func test_left_scrapped_and_the_elites_after_the_two() -> bool:
 						check_eq(int(director.run.augments_taken), opened, "§8b.7 two opened")
 						check_eq(int((_tier_record().get("chambers", {}) as Dictionary).get("passive", -1)), 1, "§8b.24 one passive chamber")
 			step += 1
+		check(_containers().is_empty() or open_doors().is_empty(), "§8б.13а %s: the doors wait for a container" % room_label())
 		var kind := _a_door()
+		opened = int(director.run.augments_taken)
 		if kind == &"" or not await walk_through(kind):
 			break
-		if not left_behind.is_empty():
-			await physics_frames(3)
-			check(left_behind.all(func(b: Variant) -> bool: return not is_instance_valid(b)), "§8b.7 the container left is gone with its room")
-			check_eq(int(director.run.augments_taken), 0, "§8b.7 a container left spends nothing")
-			left_behind = []
 	check(step >= 4, "control: %d rooms of the plan walked" % step)
 	check(checked_upgrade_screen, "control: an upgrade's screen was opened")
 	await finish()

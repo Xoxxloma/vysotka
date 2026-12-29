@@ -29,19 +29,21 @@ const DOOR_LANE := 0.7
 const EXIT_NEAR := 0.8
 ## A cleared room (the lead, step 7's flake on 038f3ae: 180 s against a pit's edge
 ## at (-8.7, 2.7) of gallery_v2_mirrored): no STUCK_GAIN nearer the goal for
-## STUCK_SEC - a pickup is left as out of reach, for a door the bot walks
-## DETOUR_SEC to a free point DETOUR_RADIUS off and tries again.
+## STUCK_SEC - the bot walks DETOUR_SEC to a free point DETOUR_RADIUS off and
+## tries again; a pickup after PICKUP_TRIES such is out of reach: its door must
+## let the bot go then (§8б.13а).
 const STUCK_SEC := 2.0
 const STUCK_GAIN := 0.3
 const DETOUR_SEC := 1.2
 const DETOUR_RADIUS := 3.0
+const PICKUP_TRIES := 3
 var _tree: SceneTree
 ## Out of being stuck in a cleared room (_stuck_on, _detour): the goal watched,
-## its best distance, how long no nearer; the pickups left; the detour now.
+## its best distance, how long no nearer; the times it stuck on each pickup; the detour now.
 var _stuck_goal: int = 0
 var _stuck_best: float = INF
 var _stuck_for: float = 0.0
-var _out_of_reach: Dictionary[int, bool] = {}
+var _stuck_times: Dictionary[int, int] = {}
 var _detour_left: float = 0.0
 var _detour_to: Vector3 = Vector3.ZERO
 var _detours: int = 0
@@ -70,7 +72,7 @@ func _leave(frame: int, player: Node3D, arena: Arena, director: RunDirector, run
 	pickups.append_array(director.get_upgrade_pickups())
 	pickups.append_array(director.get_augment_pickups())
 	# One that the bot could not get near is left (a container over a pit).
-	pickups = pickups.filter(func(pickup: Node3D) -> bool: return not _out_of_reach.has(pickup.get_instance_id()))
+	pickups = pickups.filter(func(pickup: Node3D) -> bool: return _stuck_times.get(pickup.get_instance_id(), 0) < PICKUP_TRIES)
 	var step := TICK * Engine.time_scale
 	# Rules §8ш.5 (task 21): a resident's event - up to him, E through his lines,
 	# «Уйти» on his deals (the bot takes no deal); then the room as any.
@@ -98,20 +100,7 @@ func _leave(frame: int, player: Node3D, arena: Arena, director: RunDirector, run
 		_set_action(&"interact", false)
 		return
 	if not pickups.is_empty():
-		var pickup := pickups[0]
-		var to_pickup := _flat(pickup.global_position - player.global_position)
-		if to_pickup.length() > PICKUP_DISTANCE:
-			if _stuck_on(pickup.get_instance_id(), to_pickup.length(), step):
-				_out_of_reach[pickup.get_instance_id()] = true
-				_stuck_notes.append("%d.%d: %s at %s out of reach, left" % [
-					director.run.level, director.run.room, pickup.name, pickup.global_position.snappedf(0.1),
-				])
-				return
-			_walk_to(player, arena, pickup.global_position)
-			_set_action(&"interact", false)
-		else:
-			_set_move(Vector3.ZERO)
-			_set_action(&"interact", frame % 2 == 0)
+		_to_pickup(frame, player, arena, director, pickups[0])
 		return
 	# Rules §8к.5 (task 16): the shelter's door is shut - up to its point and E.
 	var way_out := director.basement_exit()
@@ -147,6 +136,23 @@ func _leave(frame: int, player: Node3D, arena: Arena, director: RunDirector, run
 		_walk_to(player, arena, door.global_position + inward * DOOR_APPROACH)
 
 
+## Up to what lies there and E; stuck on the way - a detour, PICKUP_TRIES times.
+func _to_pickup(frame: int, player: Node3D, arena: Arena, director: RunDirector, pickup: Node3D) -> void:
+	var away := _flat(pickup.global_position - player.global_position).length()
+	if away <= PICKUP_DISTANCE:
+		_set_move(Vector3.ZERO)
+		_set_action(&"interact", frame % 2 == 0)
+		return
+	if not _stuck_on(pickup.get_instance_id(), away, TICK * Engine.time_scale):
+		_walk_to(player, arena, pickup.global_position)
+		_set_action(&"interact", false)
+		return
+	var times: int = _stuck_times.get(pickup.get_instance_id(), 0) + 1
+	_stuck_times[pickup.get_instance_id()] = times
+	var note := _detour(player, arena, pickup.global_position) if times < PICKUP_TRIES else "out of reach, left"
+	_stuck_notes.append("%d.%d: %s at %s: %s" % [director.run.level, director.run.room, pickup.name, pickup.global_position.snappedf(0.1), note])
+
+
 ## Whether the bot stands stuck on its way to `goal` (an instance id) in a
 ## cleared room: no STUCK_GAIN nearer to it for STUCK_SEC. A new goal starts over.
 func _stuck_on(goal: int, distance: float, step: float) -> bool:
@@ -180,12 +186,12 @@ func _detour(player: Node3D, arena: Arena, goal: Vector3) -> String:
 	var open: Vector2 = arena.nav.nearest_open(Vector2(wanted.x, wanted.z)) if arena.nav != null else Vector2(wanted.x, wanted.z)
 	_detour_to = Vector3(open.x, 0.0, open.y)
 	_detour_left = DETOUR_SEC
-	return "stood %.0f s at %s on the way to a door, a detour to %s" % [STUCK_SEC, _flat(player.global_position).snappedf(0.1), _detour_to.snappedf(0.1)]
+	return "stood %.0f s at %s on the way, a detour to %s" % [STUCK_SEC, _flat(player.global_position).snappedf(0.1), _detour_to.snappedf(0.1)]
 
 
 ## A new room: what was out of reach and the detours are forgotten.
 func _forget_stuck() -> void:
-	_out_of_reach.clear()
+	_stuck_times.clear()
 	_stuck_goal = 0
 	_stuck_for = 0.0
 	_detour_left = 0.0

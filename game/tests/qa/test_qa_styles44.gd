@@ -151,10 +151,7 @@ func test_the_choices_of_a_run_lead_by_the_cards_taken() -> bool:
 			taken.append(id)
 			choices += 1
 			_check_leading(run)
-		var kind := &""
-		for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS, Door.KIND_REST]:
-			if kind == &"" and door_of(k) != null:
-				kind = k
+		var kind := next_door()
 		if kind == &"" or not await walk_through(kind):
 			break
 		await physics_frames(3)

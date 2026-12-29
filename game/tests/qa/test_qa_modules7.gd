@@ -30,6 +30,7 @@ func _drop_test_meta() -> void:
 
 func _a_door() -> StringName:
 	var names := (Door as Script).get_script_constant_map()
+	RunSteps.answer_finds(director)
 	for key: String in ["KIND_FIGHT", "KIND_NEXT", "KIND_STAIRS", "KIND_VENT", "KIND_FLATS", "KIND_REST"]:
 		if names.has(key) and door_of(names[key]) != null:
 			return names[key]
@@ -67,6 +68,7 @@ func test_the_rest_before_the_boss_only_heals_and_signs_her_door() -> bool:
 
 ## The text over the door that leads to the boss.
 func _boss_sign() -> String:
+	RunSteps.answer_finds(director)
 	var names := (Door as Script).get_script_constant_map()
 	for key: String in names:
 		if not key.begins_with("KIND_"):

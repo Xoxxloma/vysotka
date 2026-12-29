@@ -184,6 +184,7 @@ func _to_the_flood(run_seed: int) -> FLOOD:
 		await clear_room()
 		await physics_frames(8)
 		var kind := &""
+		RunSteps.answer_finds(director)
 		for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS]:
 			if kind == &"" and door_of(k) != null:
 				kind = k
@@ -255,6 +256,7 @@ func _water_point(flood: FLOOD, islands: Array, clear: float) -> Vector3:
 
 ## From the basement's stairs to the tier's room 1 (as test_qa_enemies21).
 func _up_the_stairs() -> bool:
+	RunSteps.answer_finds(director)
 	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false

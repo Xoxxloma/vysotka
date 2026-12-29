@@ -154,6 +154,7 @@ func test_the_favourite_path_shut_at_the_first_fork_it_is_offered_at() -> bool:
 		for enemy in waves.get_enemies():
 			(enemy.get_node(^"Health") as Health).apply_hit(HitInfo.make(9999.0, HitInfo.KIND_MELEE))
 		await physics_frames(2)
+	RunSteps.answer_finds(director)
 	var offered: Array[StringName] = []
 	for door in arena.get_doors():
 		if door.is_open() and door.is_path():
@@ -175,6 +176,7 @@ func test_the_favourite_path_shut_at_the_first_fork_it_is_offered_at() -> bool:
 		for enemy in waves.get_enemies():
 			(enemy.get_node(^"Health") as Health).apply_hit(HitInfo.make(9999.0, HitInfo.KIND_MELEE))
 		await physics_frames(2)
+	RunSteps.answer_finds(director)
 	var shut := 0
 	var open_paths: Array[StringName] = []
 	for door in arena.get_doors():

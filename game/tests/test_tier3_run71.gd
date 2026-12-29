@@ -84,6 +84,7 @@ func _clear_room() -> void:
 
 
 func _take_door() -> bool:
+	RunSteps.answer_finds(_director)
 	for door in _arena.get_doors():
 		if door.is_open():
 			door.entered.emit(door.kind)
@@ -184,6 +185,7 @@ func test_the_brigade_leads_to_tier_3() -> bool:
 	check(not _director.on_roof(), "not the roof")
 	check_eq(_director.board_set(), &"T3_STAIRS", "tier 3's stairs' notices")
 	check(_healed.has(20.0), "79.8 the stairs heal tier/rest_heal 20 (t3/stair_heal 0): %s" % [_healed])
+	RunSteps.answer_finds(_director)
 	_director.basement_talk().exit_asked.emit()
 	await RunSteps.room_built(_director)
 	check_eq(_director.run.level, 3, "tier 3")

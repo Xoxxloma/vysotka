@@ -146,6 +146,7 @@ func test_the_easter_door_the_director_opens_is_free_and_reached() -> bool:
 		_director.begin(seed)
 		await physics_frames(3)
 		if _director.on_stairs():
+			RunSteps.answer_finds(_director)
 			_director.basement_talk().exit_asked.emit()
 			await RunSteps.room_built(_director)
 		check_eq(_director.run.level, 3, "control: tier 3 (seed %d)" % seed)

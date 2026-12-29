@@ -84,6 +84,7 @@ func _clear_room() -> void:
 
 
 func _take_door() -> bool:
+	RunSteps.answer_finds(_director)
 	for door in _arena.get_doors():
 		if door.is_open():
 			door.entered.emit(door.kind)
@@ -254,6 +255,7 @@ func test_the_kadrovik_leads_to_tier_4() -> bool:
 	check(not _director.on_roof(), "not the roof")
 	check_eq(_director.board_set(), &"T4_STAIRS", "tier 4's hall of arrival's notices")
 	check_near(Tuning.f(&"dept/hp", Department.TUNING_OWN[&"dept/hp"]) / Department.TUNING_OWN[&"dept/hp"], HP, "its numbers on")
+	RunSteps.answer_finds(_director)
 	_director.basement_talk().exit_asked.emit()
 	await RunSteps.room_built(_director)
 	check_eq(_director.run.level, 4, "tier 4")

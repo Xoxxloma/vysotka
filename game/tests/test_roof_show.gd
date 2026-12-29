@@ -63,6 +63,7 @@ func _on_the_roof(seed: int, intro: bool, logged: bool = false) -> void:
 		_log.setup(_director, null, _player, _waves)
 	_director.begin(seed)
 	await physics_frames(3)
+	RunSteps.answer_finds(_director)
 	_director.basement_talk().exit_asked.emit()
 	await RunSteps.room_built(_director)
 

@@ -117,6 +117,7 @@ func _run() -> RunDirector:
 	director.begin(7620)
 	await physics_frames(3)
 	if director.on_stairs():
+		RunSteps.answer_finds(director)
 		director.basement_talk().exit_asked.emit()
 		await RunSteps.room_built(director)
 	return director
@@ -133,6 +134,7 @@ func _clear(director: RunDirector) -> void:
 
 
 func _next_door(director: RunDirector) -> bool:
+	RunSteps.answer_finds(director)
 	for door: Door in _arena.get_doors():
 		if door.is_open():
 			door.entered.emit(door.kind)

@@ -12,7 +12,8 @@ const SCENE := preload("res://run/director/scene_port.gd")
 var live: LIVE
 var scene: SCENE
 ## The director's answers to the calls below (each the call of the same name).
-var on_trophy_pickup: Callable
+var on_reward_waits: Callable
+var on_open_way_up: Callable
 var on_start_pick_due: Callable
 var on_hall_due: Callable
 var on_lay_meta: Callable
@@ -43,9 +44,15 @@ func room_type() -> StringName:
 	return live.room_type()
 
 
-## Rules §8щ.1: the boss's trophy still lying (null none).
-func trophy_pickup() -> AugmentPickup:
-	return on_trophy_pickup.call()
+## Rules §8б.13а: a reward of the room the hero has not answered yet: lying where he can walk to it, or a boss's
+## trophy on its way.
+func reward_waits() -> bool:
+	return on_reward_waits.call()
+
+
+## Rules §8с.2: the stairs' way up, shut - E at it.
+func open_way_up() -> void:
+	on_open_way_up.call()
 
 
 ## Rules §8у.13: the starting chamber to be chosen at the shelter's door.

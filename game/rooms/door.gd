@@ -1,12 +1,14 @@
 ## A doorway in the far wall of a room (§8б.19): closed while the room is fought; open(kind, label) paints its
 ## sign on the floor (DoorStencil) and shows its ochre line near it; the player leaves by pushing into it for
 ## PUSH_SEC (walking past is not walking in): `entered(kind)` once, the door open till the next room. Whoever lets him
-## go sees him out through it (see_out), whoever does not says so (refuse). +Z points into the room.
+## go sees him out through it (see_out). +Z points into the room.
 class_name Door
 extends Node3D
 
 ## The player walked in. `kind` is what open() was given.
 signal entered(kind: StringName)
+## Held shut (hold), the hero came up to it: once each time he comes.
+signal called
 
 ## Every door of the room is in this group.
 const GROUP := &"doors"
@@ -123,6 +125,9 @@ var opening: float = WIDTH
 var _open: bool = false
 ## §8ц.7: shut with its sign shown («НА ПРОФИЛАКТИКЕ»).
 var _locked: bool = false
+## §8б.13а: shut as in the fight till the room's rewards are taken (hold); the hero at it, told of already.
+var _held: bool = false
+var _called: bool = false
 ## The seconds it stands open.
 var _open_sec: float = 0.0
 var _pushed: float = 0.0
@@ -130,8 +135,6 @@ var _pushed: float = 0.0
 var _pushed_from: float = 0.0
 ## The hero it took (entered told of): it takes nobody more; null - none yet.
 var _taken: Hero
-## It let nobody through (refuse): the push that asked is over first.
-var _refused: bool = false
 ## A push on it shut heard already (_rattle).
 var _rattled: bool = false
 var _panel: MeshInstance3D
@@ -169,8 +172,8 @@ func open(p_kind: StringName, label: String, sign: StringName = &"", word: Strin
 	_sign = sign if sign != &"" else p_kind
 	_open = true
 	_locked = false
+	_held = false
 	_taken = null
-	_refused = false
 	_open_sec = 0.0
 	_pushed = 0.0
 	_text = label
@@ -192,6 +195,7 @@ func close() -> void:
 	_open = false
 	_taken = null
 	_locked = false
+	_held = false
 	_sign = &""
 	_scout_text = ""
 	set_decrees([])
@@ -209,11 +213,17 @@ func lock(p_kind: StringName, label: String, word: String = "") -> void:
 	_label.modulate = COLOR_LOCKED
 
 
-## It lets nobody through yet: open as it was, for the next push of the hero's.
-func refuse() -> void:
-	_taken = null
-	_pushed = 0.0
-	_refused = true
+## Rules §8б.13а: the room done, its reward still lying - shut as in the fight, `called` as the hero comes up.
+func hold() -> void:
+	if _held:
+		return
+	close()
+	_held = true
+	_called = false
+
+
+func is_held() -> bool:
+	return _held
 
 
 ## The hero it took is let go: out through the opening, never through the wall by it.
@@ -475,15 +485,15 @@ func _physics_process(delta: float) -> void:
 	if _locked:
 		_rattle()
 		return
+	if _held:
+		_tell_called()
+		return
 	if not _open or _taken != null:
 		return
 	_open_sec += delta
 	var hero := _pushing_in()
 	if hero == null:
 		_pushed = 0.0
-		_refused = false
-		return
-	if _refused:
 		return
 	if _pushed <= 0.0:
 		_pushed_from = to_local(hero.global_position).z
@@ -501,6 +511,15 @@ func _runs_in(hero: Hero, delta: float) -> bool:
 		return false
 	var step := hero.velocity.dot(-global_basis.z) * delta
 	return step > 0.0 and to_local(hero.global_position).z - step <= Hero.BODY_RADIUS
+
+
+## The hero within the reach of its line while it is held: told as he comes, not while he stays.
+func _tell_called() -> void:
+	var near := _near() > 0.0
+	var comes := near and not _called
+	_called = near
+	if comes:
+		called.emit()
 
 
 ## The hero pushing a door shut for maintenance: it rattles, once a push.

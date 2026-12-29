@@ -16,7 +16,7 @@ var on_player_health: Callable
 var on_update_drum: Callable
 var on_through_dark: Callable
 var on_announce_intruder: Callable
-var on_open_next: Callable
+var on_open_doors: Callable
 var on_drop_allies: Callable
 var on_drop_pickups: Callable
 var on_drop_rewards: Callable
@@ -76,9 +76,9 @@ func announce_intruder() -> void:
 	on_announce_intruder.call()
 
 
-## `door` open on to the next room (its label and sign the next room's).
-func open_next(door: Door) -> void:
-	on_open_next.call(door)
+## The exit room's way on: open, or shut till its reward is taken (§8б.13а).
+func open_doors() -> void:
+	on_open_doors.call()
 
 
 ## What the room left had: the three of the shelter, the finds, the rewards, the upgrades, the augmentations, the

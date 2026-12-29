@@ -47,6 +47,7 @@ func _on_room_started(_info: RoomInfo) -> void:
 
 
 func _a_door() -> StringName:
+	RunSteps.answer_finds(director)
 	for kind: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS, Door.KIND_VENT, Door.KIND_REST]:
 		if door_of(kind) != null:
 			return kind
@@ -166,6 +167,7 @@ func test_another_door_in_the_coming_dark_leads_nowhere() -> bool:
 		await clear_room(60.0)
 		await physics_frames(5)
 		kinds = []
+		RunSteps.answer_finds(director)
 		for kind: StringName in [Door.KIND_STAIRS, Door.KIND_FLATS, Door.KIND_VENT]:
 			if door_of(kind) != null:
 				kinds.append(kind)

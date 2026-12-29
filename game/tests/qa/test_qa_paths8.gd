@@ -272,6 +272,7 @@ func test_the_fork_doors_tell_and_the_walk_follows() -> bool:
 		if director.state == RunDirector.State.FIGHT:
 			await clear_room(120.0)
 			await physics_frames(5)
+		RunSteps.answer_finds(director)
 		var labels := {}
 		for path: StringName in PATHS:
 			var door := door_of(kind_of[path]) if kind_of[path] != &"" else null

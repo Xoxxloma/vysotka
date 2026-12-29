@@ -206,6 +206,7 @@ func test_a_cleared_room_leaves_a_note_two_a_run_picked_up() -> bool:
 	check_eq(notes.size(), 1, "it lies there")
 	if notes.is_empty():
 		return true
+	RunSteps.answer_finds(_director)
 	var pickup := notes[0] as NotePickup
 	# §8ч.6: on the way out - 2-3 m in from a door that opens, seen as it falls.
 	var nearest := INF

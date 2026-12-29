@@ -206,7 +206,7 @@ func _open_door() -> Door:
 	return null
 
 
-func test_the_trio_down_her_trophy_and_the_door_says_so_once() -> bool:
+func test_the_trio_down_her_door_waits_for_her_trophy() -> bool:
 	await _build()
 	var dropped: Array = []
 	_director.trophy_dropped.connect(func(pickup: AugmentPickup) -> void: dropped.append(pickup))
@@ -219,18 +219,17 @@ func test_the_trio_down_her_trophy_and_the_door_says_so_once() -> bool:
 	var glow := trophy.find_child("FloorLight", true, false) as OmniLight3D
 	# Its case's light cold white, as its cards (§8щ.4).
 	check(glow != null and glow.light_color == FindLook.TROPHY, "§8яп.6 its case's light cold white")
+	check(_open_door() == null, "§8б.13а the door to the stairs waits for it")
+	trophy.taken.emit(trophy)
+	check(_open_door() == null, "its choice open: shut yet")
+	check(_director.services.rewards.take_augment(&"watch_code", -1), "control: one taken")
 	var door := _open_door()
-	check(door != null, "control: the door to the stairs open")
+	check(door != null, "taken: the door open at once")
 	if door == null:
 		return true
 	door.entered.emit(door.kind)
 	await RunSteps.room_built(_director)
-	check(_captions.has(Strings.of(RunDirector.CAPTION_TROPHY_LEFT)), "§8щ.1 (the lead) «Трофей не взят»")
-	check(_director.run.level == 1 and _director.state == RunDirector.State.CLEARED, "the hero still in her room")
-	check(door.is_open(), "the door open again")
-	door.entered.emit(door.kind)
-	await RunSteps.room_built(_director)
-	check_eq(_director.run.level, 2, "once: pushed into again, the door lets him go - the trophy left behind")
+	check_eq(_director.run.level, 2, "up to the stairs")
 	return true
 
 

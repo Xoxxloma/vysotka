@@ -46,6 +46,8 @@ var _roof_end: StringName = &""
 var _end_ticket: int = 0
 ## The boss's room in progress (its BossDef's rules); null outside a boss's room.
 var _room: BossRoom
+## The body the trophy waits for (BossRoom.trophy_waits_for): gone, the trophy lies.
+var _trophy_after: Node
 ## §8ц.9: the static waits this long over the hero a boss has just spoken to; 0 no word.
 var last_word_sec: float = 0.0
 
@@ -369,13 +371,13 @@ func _drop_strays(fallen: Actor) -> void:
 ## machines and the stands (upgrade_spot). E - one of
 ## its trophies (BossDef.trophies) into its boss's slot of the drum, no chamber chosen (§8яф.2).
 func _drop_trophy() -> void:
-	port.trophy_dropped()
 	if port.live.tuned(&"trophy/drop") < 0.5 or not port.has_drum() or not port.rewards_on() or _room == null:
 		return
 	if _room.def.trophies.is_empty():
 		return
 	var waits := _room.trophy_waits_for()
 	if waits != null:
+		_trophy_after = waits
 		waits.tree_exited.connect(_lay_trophy_after.bind(port.scene.arena(), _room.trophy_spot()), CONNECT_ONE_SHOT)
 		return
 	_lay_trophy(_room.trophy_spot())
@@ -399,6 +401,11 @@ func _lay_trophy(fell: Vector3) -> void:
 	pickup.taken.connect(port.on_pickup_taken)
 	port.add_pickup(pickup)
 	trophy_dropped.emit(pickup)
+
+
+## The boss's trophy still on its way: the body it waits for is in the room.
+func trophy_due() -> bool:
+	return port.room_type() == Tiers.BOSS and is_instance_valid(_trophy_after) and _trophy_after.is_inside_tree()
 
 
 ## The boss's trophy lying in the room, not opened yet; null none.

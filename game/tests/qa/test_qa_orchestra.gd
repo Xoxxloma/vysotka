@@ -117,6 +117,7 @@ func test_the_whole_fight_by_blows_then_the_roof() -> bool:
 	check(await walk_through(next_door()), "up from his stage")
 	if director.on_stairs():
 		await physics_frames(5)
+		RunSteps.answer_finds(director)
 		place_player(director.basement_exit().exit_from())
 		await physics_frames(5)
 		hold(&"interact")

@@ -228,6 +228,7 @@ func _nearest_open(open: Dictionary, cell: Vector2i) -> Vector2i:
 
 ## From the basement's stairs to the tier's room 1 (as test_qa_enemies21).
 func _up_the_stairs() -> bool:
+	RunSteps.answer_finds(director)
 	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false
@@ -443,6 +444,7 @@ func test_the_first_crack_comes_1_s_after_the_first_wave() -> bool:
 		await clear_room()
 		await physics_frames(8)
 		var kind := &""
+		RunSteps.answer_finds(director)
 		for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS]:
 			if kind == &"" and door_of(k) != null:
 				kind = k
@@ -679,6 +681,7 @@ func _to_the_decree(id: StringName, run_seed: int, knobs: Dictionary = KNOBS) ->
 		await clear_room()
 		await physics_frames(8)
 		var kind := &""
+		RunSteps.answer_finds(director)
 		for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS]:
 			if kind == &"" and door_of(k) != null:
 				kind = k

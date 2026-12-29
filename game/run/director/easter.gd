@@ -7,8 +7,6 @@ extends RefCounted
 
 ## An easter's room begins (the director's room_started).
 signal room_started(info: RoomInfo)
-## Its exit room's way on is open (the director's doors_opened).
-signal doors_opened(kinds: Array[StringName])
 
 const RULES := preload("res://run/easter/easter_rooms.gd")
 const ROOM := preload("res://rooms/zone_room.gd")
@@ -281,9 +279,8 @@ func _start_exit(won: bool) -> void:
 	_build(ROOM.make_room(), EXIT, ROOM_NAME)
 	if won:
 		_lay_rewards()
-	for door in port.scene.arena().get_doors():
-		port.open_next(door)
-	doors_opened.emit([Door.KIND_NEXT] as Array[StringName])
+	# §8б.13а: won - shut till one of the three is taken.
+	port.open_doors()
 	var seconds := float(Time.get_ticks_msec() - _entered_ms) / 1000.0
 	_log({"step": "end", "easter": String(id), "outcome": "win" if won else "death", "sec": HUNDREDTHS.of(seconds), "hp": HUNDREDTHS.of(health.hp if health != null else 0.0)})
 	Events.caption_requested.emit(Strings.of(WON_KEY if won else (StringName(back) if back is StringName else BACK_KEY)), Events.CAPTION_INFO)
@@ -404,6 +401,7 @@ func _on_reward(pickup: RewardPickup) -> void:
 		_grant_wish()
 	else:
 		port.give_scrap(roundi(amount))
+	port.open_doors()
 	_log({"step": "reward", "easter": String(id), "reward": String(kind), "amount": HUNDREDTHS.of(amount)})
 
 

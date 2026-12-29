@@ -23,7 +23,6 @@ var on_tier_scrap: Callable
 var on_give_scrap: Callable
 var on_pickup_taken: Callable
 var on_add_pickup: Callable
-var on_trophy_dropped: Callable
 var on_update_drum: Callable
 
 
@@ -84,11 +83,6 @@ func give_scrap(amount: int) -> void:
 ## A case laid in the room, kept with the room's finds.
 func add_pickup(pickup: AugmentPickup) -> void:
 	on_add_pickup.call(pickup)
-
-
-## The boss's trophy due (the doors' word on it).
-func trophy_dropped() -> void:
-	on_trophy_dropped.call()
 
 
 func update_drum() -> void:

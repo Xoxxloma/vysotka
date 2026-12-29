@@ -35,6 +35,7 @@ log room1 blocked Dictionary
 log room1 blocked. casing Array
 log room1 blocked. iframes int
 log room1 blocked. screen Array
+log room1 boss_won bool
 log room1 breakdown_shots int
 log room1 breakdowns int
 log room1 breaks Array
@@ -54,6 +55,17 @@ log room1 brutes. friendly_kills. piston int
 log room1 brutes. hits_in_jam int
 log room1 brutes. hits_in_windup int
 log room1 brutes. seen int
+log room1 build Dictionary
+log room1 build. again Dictionary
+log room1 build. environment float
+log room1 build. missed int
+log room1 build. no_owner Dictionary
+log room1 build. no_owner. by Dictionary
+log room1 build. no_owner. damage float
+log room1 build. no_owner. hits int
+log room1 build. own Dictionary
+log room1 build. perks Dictionary
+log room1 build. shots int
 log room1 by_tag Dictionary
 log room1 choice bool
 log room1 creeps Dictionary
@@ -285,6 +297,7 @@ log room2 blocked Dictionary
 log room2 blocked. casing Array
 log room2 blocked. iframes int
 log room2 blocked. screen Array
+log room2 boss_won bool
 log room2 breakdown_shots int
 log room2 breakdowns int
 log room2 breaks Array
@@ -304,6 +317,17 @@ log room2 brutes. friendly_kills. piston int
 log room2 brutes. hits_in_jam int
 log room2 brutes. hits_in_windup int
 log room2 brutes. seen int
+log room2 build Dictionary
+log room2 build. again Dictionary
+log room2 build. environment float
+log room2 build. missed int
+log room2 build. no_owner Dictionary
+log room2 build. no_owner. by Dictionary
+log room2 build. no_owner. damage float
+log room2 build. no_owner. hits int
+log room2 build. own Dictionary
+log room2 build. perks Dictionary
+log room2 build. shots int
 log room2 by_tag Dictionary
 log room2 choice bool
 log room2 creeps Dictionary
@@ -535,6 +559,7 @@ log room3 blocked Dictionary
 log room3 blocked. casing Array
 log room3 blocked. iframes int
 log room3 blocked. screen Array
+log room3 boss_won bool
 log room3 breakdown_shots int
 log room3 breakdowns int
 log room3 breaks Array
@@ -554,6 +579,17 @@ log room3 brutes. friendly_kills. piston int
 log room3 brutes. hits_in_jam int
 log room3 brutes. hits_in_windup int
 log room3 brutes. seen int
+log room3 build Dictionary
+log room3 build. again Dictionary
+log room3 build. environment float
+log room3 build. missed int
+log room3 build. no_owner Dictionary
+log room3 build. no_owner. by Dictionary
+log room3 build. no_owner. damage float
+log room3 build. no_owner. hits int
+log room3 build. own Dictionary
+log room3 build. perks Dictionary
+log room3 build. shots int
 log room3 by_tag Dictionary
 log room3 choice bool
 log room3 creeps Dictionary
@@ -634,6 +670,7 @@ log room3 held. scales. fists_damage float
 log room3 held. scales. fists_range float
 log room3 held. scales. taken_scale float
 log room3 held. upgrades Dictionary
+log room3 held. upgrades. kinetic int
 log room3 hits_taken int
 log room3 hits_taken_by Dictionary
 log room3 hits_taken_by. barrel_blast int

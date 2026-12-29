@@ -111,6 +111,7 @@ func test_three_easters_in_one_run_when_forced() -> bool:
 		if _director.run.level > 3 or shown.size() == 3:
 			break
 		if _director.in_basement() or _director.on_stairs():
+			RunSteps.answer_finds(_director)
 			_director.basement_talk().exit_asked.emit()
 			await RunSteps.room_built(_director)
 			continue
@@ -343,6 +344,7 @@ func _last_end() -> String:
 
 
 func _take_open_door(kind: StringName) -> void:
+	RunSteps.answer_finds(_director)
 	for door in _arena.get_doors():
 		if door.is_open() and door.kind == kind:
 			door.entered.emit(door.kind)
@@ -361,6 +363,7 @@ func _clear_room() -> void:
 
 ## Through the room's first open door that is not the easter's; false with none.
 func _next_plain_door() -> bool:
+	RunSteps.answer_finds(_director)
 	for door in _arena.get_doors():
 		if door.is_open() and door.kind != EASTER.KIND_DOOR:
 			door.entered.emit(door.kind)

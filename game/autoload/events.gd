@@ -96,8 +96,6 @@ signal trophy_slots_changed
 ## &"lost" (a hit «Перекур» owed for ran out). Its damage is told by its hits.
 signal trophy_worked(id: StringName, what: StringName, amount: float)
 signal psychosis_changed(total: float, base: float, accumulated: float)
-## A glitch darkens the screen for `seconds`.
-signal blind_requested(seconds: float)
 signal player_stunned(seconds: float)
 ## The player fell over an edge at `at` (rules §2.13) and is back on safe ground.
 signal player_fell(at: Vector3)
@@ -131,6 +129,9 @@ signal caption_requested_for(text: String, kind: StringName, seconds: float)
 signal card_shown(title: String, card: Dictionary)
 ## The player walked through a door: `kind` is &"next", &"fight" or &"rest".
 signal door_taken(kind: StringName)
+## Rules §8б.13а: the hero came up to a door held shut by an upgrade, a container or a trophy still lying in the
+## room - once each time he comes. The finds answer it.
+signal rewards_called
 ## The player was healed by the run (room cleared, new level), not by a module.
 signal player_healed(amount: float)
 ## Rules §8л: the lasting purchases changed - a step bought, the reset,

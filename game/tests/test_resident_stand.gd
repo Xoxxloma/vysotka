@@ -51,5 +51,6 @@ func test_the_stand_opens_on_its_first_resident() -> bool:
 	check_eq(_director.services.events.event_id, NeighbourTour.stops(first)[0], "the first of its stops")
 	await _next_fight()
 	await _win()
+	RunSteps.answer_finds(_director)
 	check(_director.ctx.arena.get_doors()[0].is_open(), "the fight won, the way on open")
 	return true

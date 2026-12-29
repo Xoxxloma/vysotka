@@ -279,6 +279,7 @@ func _to_a_room_with_boards() -> bool:
 		await clear_room(60.0)
 		await physics_frames(5)
 		var kind := &""
+		RunSteps.answer_finds(director)
 		for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS, Door.KIND_VENT]:
 			if door_of(k) != null:
 				kind = k
@@ -344,6 +345,7 @@ func _set_of_boards(set_name: String, may_be_none: bool) -> void:
 
 ## E at the stairs' way up (BasementExit, as the shelter's door): true in tier 2's room 1.
 func _up_the_stairs() -> bool:
+	RunSteps.answer_finds(director)
 	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false

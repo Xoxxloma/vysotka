@@ -119,6 +119,7 @@ func _roles_from(from: int) -> Array[StringName]:
 
 ## E at the stairs' way up (room 0 of a tier): the next room.
 func _up_the_stairs() -> bool:
+	RunSteps.answer_finds(director)
 	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		failures.append("no way up the stairs in %s" % room_label())
@@ -188,6 +189,7 @@ func _open_spot() -> Vector3:
 
 
 func _next_door() -> StringName:
+	RunSteps.answer_finds(director)
 	for kind: StringName in [Door.KIND_NEXT, Door.KIND_FIGHT, Door.KIND_STAIRS, Door.KIND_FLATS, Door.KIND_VENT, Door.KIND_REST]:
 		if door_of(kind) != null:
 			return kind

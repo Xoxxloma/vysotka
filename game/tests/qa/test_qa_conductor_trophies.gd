@@ -84,6 +84,7 @@ func _to_the_roof() -> void:
 	check(await walk_through(next_door()), "up from his stage")
 	await physics_frames(5)
 	if director.on_stairs():
+		RunSteps.answer_finds(director)
 		var exit := director.basement_exit()
 		place_player(exit.exit_from())
 		await physics_frames(5)

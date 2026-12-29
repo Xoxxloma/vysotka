@@ -21,6 +21,7 @@ const ENEMIES_DIR := "res://enemies/"
 var _crowd: bool = false
 const ENEMY_SCRIPT := preload("res://enemies/enemy.gd")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 ## The log's run: its seed, its rooms, its log's folder, its knobs' source.
 const LOG_SEED := 11103
 const LOG_ROOMS := 3
@@ -269,7 +270,7 @@ func test_log_snapshot() -> bool:
 	for room in LOG_ROOMS:
 		if not await _clear_room(director, waves):
 			return true
-		if room + 1 < LOG_ROOMS and not await _through_door(arena):
+		if room + 1 < LOG_ROOMS and not await _through_door(director, arena):
 			return true
 	check_eq(infos.size(), LOG_ROOMS, "control: %d rooms began" % LOG_ROOMS)
 	var lines := PackedStringArray()
@@ -313,7 +314,8 @@ func _clear_room(director: RunDirector, waves: WaveDirector) -> bool:
 
 
 ## Through the room's first open door; false with none.
-func _through_door(arena: Arena) -> bool:
+func _through_door(director: RunDirector, arena: Arena) -> bool:
+	RunSteps.answer_finds(director)
 	for step in 120:
 		for door in arena.get_doors():
 			if door.is_open():

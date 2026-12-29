@@ -77,6 +77,7 @@ func test_a_new_enemy_joins_by_its_role_row_and_fights() -> bool:
 	_director.begin(112077)
 	await physics_frames(3)
 	if _director.on_stairs():
+		RunSteps.answer_finds(_director)
 		_director.basement_talk().exit_asked.emit()
 		await RunSteps.room_built(_director)
 	var body := await _its_room()
@@ -200,6 +201,7 @@ func _its_room() -> Enemy:
 
 func _next_door() -> bool:
 	for step in 120:
+		RunSteps.answer_finds(_director)
 		for door in _arena.get_doors():
 			if door.is_open():
 				door.entered.emit(door.kind)

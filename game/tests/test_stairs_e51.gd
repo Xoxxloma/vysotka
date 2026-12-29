@@ -143,6 +143,7 @@ func test_a_note_left_behind_goes_with_its_room() -> bool:
 		Tuning.add_modifier(SOURCE, pair[0], Tuning.Op.SET, pair[1])
 	MetaPerks.open_tier(2)
 	var director := await _run(5184)
+	RunSteps.answer_finds(director)
 	director.basement_talk().exit_asked.emit()
 	await RunSteps.room_built(director)
 	check(Tiers.FIGHTING.has(director.room_type()), "control: tier 2's first fight")
@@ -161,6 +162,7 @@ func test_a_note_left_behind_goes_with_its_room() -> bool:
 	await physics_frames(3)
 	check_eq(_notes().size(), 1, "control: notes/chance 1 - a note in the cleared room")
 	var arena := _scene.get(&"arena") as Arena
+	RunSteps.answer_finds(director)
 	for door in arena.get_doors():
 		if door.is_open():
 			door.entered.emit(door.kind)

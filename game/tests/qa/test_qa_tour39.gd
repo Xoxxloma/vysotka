@@ -83,6 +83,7 @@ func _room_ready() -> StringName:
 
 
 func _way_on() -> Door:
+	RunSteps.answer_finds(director)
 	for door in arena.get_doors():
 		if door.is_open():
 			return door

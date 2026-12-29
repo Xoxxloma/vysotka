@@ -206,6 +206,7 @@ func _walk_room(run_seed: int, tier: int, heavy: bool, extra: Dictionary) -> Dic
 
 
 func _up_the_stairs() -> bool:
+	RunSteps.answer_finds(director)
 	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false

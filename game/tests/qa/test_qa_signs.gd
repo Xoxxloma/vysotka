@@ -32,6 +32,8 @@ static func on_screen(label: Label3D, camera: Camera3D) -> Rect2:
 ## none; its colour the door's: the interface's muted ochre Palette.UI_HEAD, the rest's green (§8н.3), never white;
 ## the way's sign is the stencil on the floor (DoorStencil, test_qa_doors47).
 func _check_signs(where: String) -> void:
+	RunSteps.answer_finds(director)
+	await physics_frames(2)
 	var doors: Array[Door] = []
 	for door in arena.get_doors():
 		if door.is_open():
@@ -93,10 +95,12 @@ func test_the_signs_stand_in_front_of_the_doors_below_the_room_line() -> bool:
 	await _check_signs("room %s" % room_label())
 	# On through the tier's rooms to its first fork: two doors and more.
 	for _step: int in 6:
+		RunSteps.answer_finds(director)
 		if open_doors().size() >= 2:
 			break
 		check(await walk_through(next_door()), "control: on from %s" % room_label())
 		await clear_room()
+	RunSteps.answer_finds(director)
 	check(open_doors().size() >= 2, "control: a fork's doors in %s" % room_label())
 	await _check_signs("room %s, a fork" % room_label())
 	await finish()

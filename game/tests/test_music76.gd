@@ -347,6 +347,7 @@ func _clear_room() -> void:
 
 
 func _take_door() -> bool:
+	RunSteps.answer_finds(_director)
 	for door in _arena.get_doors():
 		if door.is_open():
 			door.entered.emit(door.kind)
@@ -370,6 +371,7 @@ func test_a_run_through_tier_3_marks_the_crowded_rooms_and_the_chief_s() -> bool
 	_director.begin(7620)
 	await physics_frames(3)
 	if _director.on_stairs():
+		RunSteps.answer_finds(_director)
 		_director.basement_talk().exit_asked.emit()
 		await RunSteps.room_built(_director)
 	check_eq(_director.run.level, 3, "control: tier 3")

@@ -108,6 +108,7 @@ func _clear_room() -> void:
 
 
 func _take_door() -> bool:
+	RunSteps.answer_finds(_director)
 	for door in _arena.get_doors():
 		if door.is_open():
 			door.entered.emit(door.kind)
@@ -221,7 +222,8 @@ func test_a_later_win_goes_up_the_stairs_to_tier_two() -> bool:
 		check_eq(int(_rooms[-1].level), 2, "its info's tier")
 		check_eq(String(_rooms[-1].template), String(RoomTemplates.STAIRWAY), "the stairs' place")
 	check(_healed.has(20.0), "79.8 the stairs heal tier/rest_heal 20 (t2/stair_heal 0): %s" % [_healed])
-	check(_director.basement_exit() != null, "the way up by E")
+	RunSteps.answer_finds(_director)
+	check(_director.basement_exit() != null, "§8б.13а the card taken: the way up by E")
 	for door in _arena.get_doors():
 		check(not door.is_open(), "the way up shut: E only")
 	# E at it: tier 2's room 1.
@@ -352,6 +354,7 @@ func test_the_real_scene_goes_up_the_stairs_by_e() -> bool:
 	var overlay: RunOverlay = _scene.get(&"overlay")
 	check(director.on_stairs(), "§8с.1 run/start_tier 2: the stairs")
 	check_eq(overlay.hud.get_room_text(), "Ярус 2 · Цеха · лестница", "§8с.8 the stairs' line")
+	RunSteps.answer_finds(director)
 	var way := director.basement_exit()
 	check(way != null, "the way up")
 	if way == null:
@@ -375,6 +378,7 @@ func test_the_record_says_the_tier() -> bool:
 	log.setup(_director, null, _player, _waves)
 	await _win_the_trio(2111)
 	await _take_door()
+	RunSteps.answer_finds(_director)
 	_director.basement_talk().exit_asked.emit()
 	await RunSteps.room_built(_director)
 	_player.health.apply_hit(HitInfo.make(9999.0, HitInfo.KIND_MELEE))

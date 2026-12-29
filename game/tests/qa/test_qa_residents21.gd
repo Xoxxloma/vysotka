@@ -89,6 +89,7 @@ func _to_the_event(first_seed: int, id: StringName) -> bool:
 			await clear_room(60.0)
 			await physics_frames(5)
 			var kind := &""
+			RunSteps.answer_finds(director)
 			for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS, Door.KIND_VENT, Door.KIND_REST]:
 				if door_of(k) != null:
 					kind = k

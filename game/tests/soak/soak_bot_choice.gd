@@ -49,12 +49,13 @@ func _take_cards(director: RunDirector) -> void:
 		_augments_taken += 1
 
 
-## The rest on even seeds, the fight on odd ones; otherwise the door there is.
+## The rest on even seeds, the fight on odd ones; otherwise the door there is, one held by a reward too (§8б.13а: a
+## reward out of reach lets the bot out as it comes up).
 func _pick_door(arena: Arena, run_seed: int) -> Door:
 	var wanted := Door.KIND_REST if run_seed % 2 == 0 else Door.KIND_FIGHT
 	var any: Door = null
 	for door in arena.get_doors():
-		if not door.is_open():
+		if not door.is_open() and not door.is_held():
 			continue
 		if door.kind == wanted:
 			return door

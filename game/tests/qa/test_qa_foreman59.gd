@@ -72,6 +72,7 @@ func _in_the_event(event: StringName, tier: int, first_seed: int) -> Resident:
 	no_hit_stop()
 	await physics_frames(4)
 	if director.on_stairs():
+		RunSteps.answer_finds(director)
 		director.basement_talk().exit_asked.emit()
 		await room_built()
 	var room := 0

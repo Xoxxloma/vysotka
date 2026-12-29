@@ -121,6 +121,24 @@ static func through_the_hall(director: RunDirector) -> void:
 	await room_built(director)
 
 
+## Rules §8б.13а: what lies in the cleared room answered as a player answers it, so its doors open: a container goes to
+## scrap, an upgrade and a trophy give their first card. All in this tick; nothing where nothing lies.
+static func answer_finds(director: RunDirector) -> void:
+	if director.state != RunDirector.State.CLEARED:
+		return
+	var rewards := director.services.rewards
+	for container in director.get_augment_pickups():
+		container.taken.emit(container)
+		if container.trophy and not rewards.offered_augments().is_empty():
+			rewards.take_augment(rewards.offered_augments()[0], -1)
+		else:
+			rewards.scrap_augments()
+	for upgrade in director.get_upgrade_pickups():
+		upgrade.taken.emit(upgrade)
+		if not rewards.offered_upgrades().is_empty():
+			rewards.take_upgrade(rewards.offered_upgrades()[0])
+
+
 ## Rules §8ю.4: after a door the next room is built in its dark, half of `room/fade` on (at the end of the frame
 ## with 0); then SETTLE_FRAMES physics frames. Out of the shelter the run's chamber is asked first (pick_chamber): the
 ## one the drum starts with kept.

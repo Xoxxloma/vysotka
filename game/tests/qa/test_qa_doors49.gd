@@ -174,6 +174,7 @@ func test_an_open_door_lit_ochre_a_shut_one_not() -> bool:
 			_check_the_fight(room_label())
 			await clear_room(60.0)
 		await physics_frames(5)
+		RunSteps.answer_finds(director)
 		await game_seconds(0.4)
 		seen += _check_the_doors(room_label())
 		if seen.y > 0 and seen.x >= 4:

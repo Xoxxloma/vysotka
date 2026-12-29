@@ -112,6 +112,7 @@ func _clear_room() -> void:
 
 
 func _take_door(kind: StringName) -> bool:
+	RunSteps.answer_finds(_director)
 	for door in _arena.get_doors():
 		if door.is_open() and door.kind == kind:
 			door.entered.emit(kind)
@@ -174,6 +175,7 @@ func test_the_tier_runs_from_its_first_room_to_the_boss() -> bool:
 			await _clear_room()
 			break
 		await _clear_room()
+		RunSteps.answer_finds(_director)
 		var kinds: Array = _doors[-1]
 		if plan.rooms[room - 1]["fork_after"]:
 			check(kinds.size() >= 2 and kinds.all(func(k: StringName) -> bool: return Tiers.PATHS.has(k)), "§8а.5 a fork after room %d: the ways of the building %s" % [room, kinds])
@@ -206,6 +208,7 @@ func test_a_rest_heals_tier_rest_heal_and_the_path_its_creeps() -> bool:
 		if plan.type_of(room) == Tiers.REST:
 			break
 		await _clear_room()
+		RunSteps.answer_finds(_director)
 		var kinds: Array = _doors[-1]
 		await _take_door(kinds[0])
 	check_eq(_director.room_type(), Tiers.REST, "control: the middle rest")

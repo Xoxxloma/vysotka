@@ -3,6 +3,7 @@
 ## its path does. No multiplier of the rewards; the enemies' stay.
 extends TestCase
 
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const SOURCE := &"test_tier_paths8"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const K := Tiers.SKIRMISH
@@ -188,6 +189,7 @@ func test_at_a_fork_the_hints_say_what_each_path_does_and_the_one_taken_does_it(
 			(enemy.get_node(^"Health") as Health).apply_hit(HitInfo.make(999.0, HitInfo.KIND_MELEE))
 		await physics_frames(2)
 	var edits: Dictionary = _director.services.doors.fork_edits
+	RunSteps.answer_finds(_director)
 	var labels := {}
 	for door in _arena.get_doors():
 		if door.is_open():

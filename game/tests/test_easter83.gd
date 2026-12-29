@@ -137,6 +137,7 @@ func test_one_door_a_run_on_its_tier() -> bool:
 	await physics_frames(3)
 	await RunSteps.out_of_basement(_director)
 	check(_director.on_stairs(), "control: tier 2's stairs")
+	RunSteps.answer_finds(_director)
 	_director.basement_talk().exit_asked.emit()
 	await RunSteps.room_built(_director)
 	check_eq(_director.run.level, 2, "control: tier 2")
@@ -146,6 +147,7 @@ func test_one_door_a_run_on_its_tier() -> bool:
 		if _director.room_type() == Tiers.BOSS:
 			break
 		await _clear_room()
+		RunSteps.answer_finds(_director)
 		var doors := _arena.get_doors()
 		for index in doors.size():
 			if doors[index].is_open() and doors[index].kind == EASTER.KIND_DOOR:
@@ -290,6 +292,7 @@ func test_the_way_out_the_rewards_the_wish() -> bool:
 	(out[0] as Door).entered.emit((out[0] as Door).kind)
 	await RunSteps.room_built(_director)
 	check_eq(_director.room_type(), EASTER.EXIT, "the exit room")
+	check(_arena.get_doors().all(func(door: Door) -> bool: return door.is_held()), "§8б.13а its door waits for one of the three")
 	check_near(health.hp, entry, "§8яяа.1 won: his health of the way in, the hurt inside gone")
 	check_eq(_director.get_upgrade_pickups().size(), 1, "§8яяа.2 a card")
 	var rewards := _director.get_rewards()
@@ -304,6 +307,7 @@ func test_the_way_out_the_rewards_the_wish() -> bool:
 	check_eq(wish.title(), Strings.of(EASTER.WISH_KEY), "§8яяа.2 hidden: «Настоящее желание»")
 	var lives := (_player as Player).revive.lives
 	wish.taken.emit(wish)
+	check(_arena.get_doors().all(func(door: Door) -> bool: return door.is_open()), "one taken: open")
 	await physics_frames(2)
 	check_eq((_player as Player).revive.lives, lives + 1, "§8яяа.2 the wish: one more life")
 	check(_director.get_rewards().is_empty() and _director.get_upgrade_pickups().is_empty(), "the others gone")
@@ -573,6 +577,7 @@ func _clear_room() -> void:
 
 ## Through the room's first open door that is not the easter's; false with none.
 func _next_plain_door() -> bool:
+	RunSteps.answer_finds(_director)
 	for door in _arena.get_doors():
 		if door.is_open() and door.kind != EASTER.KIND_DOOR:
 			door.entered.emit(door.kind)

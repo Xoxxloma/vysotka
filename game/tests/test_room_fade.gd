@@ -80,6 +80,7 @@ func _clear_room() -> void:
 
 
 func _open_doors() -> Array[Door]:
+	RunSteps.answer_finds(_director)
 	var out: Array[Door] = []
 	for door in _arena.get_doors():
 		if door.is_open():

@@ -95,6 +95,7 @@ func test_the_favoured_path_shut_at_the_first_fork() -> bool:
 		if director.state == RunDirector.State.FIGHT:
 			await clear_room(60.0)
 		await physics_frames(5)
+		RunSteps.answer_finds(director)
 		var paths: Array[Door] = []
 		var vent: Door = null
 		for door in arena.get_doors():

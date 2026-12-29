@@ -23,6 +23,7 @@ func _on_tier(tier: int, breakthroughs: int, knobs: Dictionary = {}) -> void:
 
 ## Off the stairs before the tier: E at their way up, as the player goes.
 func _up_the_stairs() -> void:
+	RunSteps.answer_finds(director)
 	place_player(director.basement_exit().exit_from())
 	await physics_frames(5)
 	hold(&"interact")

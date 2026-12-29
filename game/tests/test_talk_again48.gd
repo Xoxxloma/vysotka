@@ -60,6 +60,7 @@ func _in_the_event(event: StringName, tier: int, seed: int) -> Resident:
 	# §8н.7, §8як.10: a new game's intro comic over the shelter first - skipped as the player skips it.
 	await RunSteps.past_the_intro(_director)
 	if _director.on_stairs():
+		RunSteps.answer_finds(_director)
 		_director.basement_talk().exit_asked.emit()
 		await RunSteps.room_built(_director)
 	var room := 0

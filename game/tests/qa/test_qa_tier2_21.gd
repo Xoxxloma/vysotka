@@ -133,12 +133,14 @@ func _open_doors() -> Array[StringName]:
 
 ## The run on its way out of her room: through her room's open door.
 func _out_of_her_room() -> bool:
+	RunSteps.answer_finds(director)
 	var kinds := _open_doors()
 	return not kinds.is_empty() and await walk_through(kinds[0])
 
 
 ## E at the stairs' way up (BasementExit, as the shelter's door): true in tier 2's room 1.
 func _up_the_stairs() -> bool:
+	RunSteps.answer_finds(director)
 	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false
@@ -195,6 +197,7 @@ func _path_doors() -> Array[StringName]:
 
 func _a_door() -> StringName:
 	var names := (Door as Script).get_script_constant_map()
+	RunSteps.answer_finds(director)
 	for key: String in ["KIND_FIGHT", "KIND_NEXT", "KIND_STAIRS", "KIND_FLATS", "KIND_VENT", "KIND_REST"]:
 		if names.has(key) and door_of(names[key]) != null:
 			return names[key]

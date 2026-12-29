@@ -234,6 +234,7 @@ func _walk_to(type: String, most: int = 30) -> bool:
 
 
 func _next_door() -> Door:
+	RunSteps.answer_finds(director)
 	for door in arena.get_doors():
 		if door.is_open() and [Door.KIND_STAIRS, Door.KIND_VENT, Door.KIND_FLATS].has(door.kind):
 			return door

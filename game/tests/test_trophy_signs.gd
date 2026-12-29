@@ -5,6 +5,7 @@
 extends "res://tests/qa/qa_base.gd"
 
 const STENCIL := preload("res://rooms/door_stencil.gd")
+const DOORS := preload("res://run/director/doors.gd")
 const RUN_SEED := 1180
 const WAIT_SEC := 12.0
 ## The falls tried by the open door: this far out of its doorway and to its side, every STEP m.
@@ -130,10 +131,13 @@ func _reads(tier: int, mirrored: bool) -> void:
 		await finish()
 		return
 	var trophy := await _trophy_of(boss, _before_the_door())
-	check(trophy != null and open_doors().size() > 0, "control: %s: its trophy lies, the way on open" % label)
+	check(trophy != null and open_doors().is_empty(), "§8б.13а %s: its trophy lies, the way on shut" % label)
 	if trophy == null:
 		await finish()
 		return
+	# The doors wait for it: opened here by hand - its place by them holds with no wait too.
+	for door in arena.get_doors():
+		door.open(Door.KIND_NEXT, Strings.of(DOORS.LABEL_NEXT), director.services.doors.sign_of(Door.KIND_NEXT), Strings.world(DOORS.LABEL_NEXT))
 	check_eq(_over(trophy), PackedStringArray(), "§8щ.1 %s, fallen before the door: the trophy reads apart from the door's sign" % label)
 	var seen: Dictionary[String, int] = {}
 	for door: Door in open_doors():

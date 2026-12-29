@@ -14,6 +14,8 @@ signal style_rung(style: StringName, rung: StringName)
 signal upgrade_taken(id: StringName, offered: Array[StringName])
 signal augments_left(offered: Array[StringName])
 signal augment_taken(id: StringName, offered: Array[StringName], chamber: int, replaced: StringName)
+## Rules §8б.13а: an upgrade or a container that lay in the room is answered - taken, scrapped or with nothing to give.
+signal reward_answered
 
 const RewardsPort := preload("res://run/director/rewards_port.gd")
 ## П11: the choices' offers - their cards (REWARD_CARDS) and an augmentation's chamber.
@@ -199,7 +201,7 @@ func _lay_augment(title: String, at: Vector3, apart: bool) -> void:
 	pickup.name = title
 	pickup.chamber = AugmentDraw.chamber_of(port.drum().drum)
 	pickup.apart = apart
-	pickup.position = at
+	pickup.position = _in_his_way(at)
 	port.arena().add_child(pickup)
 	pickup.taken.connect(on_augment_pickup_taken)
 	add_augment_pickup(pickup)
@@ -255,7 +257,7 @@ func taken_text() -> String:
 	var upgrades := Upgrades.list_text(taken_upgrades())
 	if not upgrades.is_empty():
 		lines.append(tr(&"RUN_TAKEN_UPGRADES") % upgrades)
-	var augments := augments_text()
+	var augments := _augments_text()
 	if not augments.is_empty():
 		lines.append(tr(&"RUN_TAKEN_AUGMENTS") % augments)
 	return "\n".join(lines)
@@ -263,7 +265,7 @@ func taken_text() -> String:
 
 ## The augmentations in the drum of the rewards (§8б.22), in chamber order:
 ## «Импульс Гарина» · «Кинетик» (пассивная); empty without the rewards' drum.
-func augments_text() -> String:
+func _augments_text() -> String:
 	if port.drum() == null or not port.drum().rewards():
 		return ""
 	var names := PackedStringArray()
@@ -301,6 +303,7 @@ func take_upgrade(id: StringName) -> bool:
 	upgrade_taken.emit(id, offered)
 	get_tree().paused = false
 	port.to_state(RewardsPort.LIVE.State.CLEARED)
+	reward_answered.emit()
 	return true
 
 
@@ -315,7 +318,7 @@ func lay_upgrades(count: int, centre: Vector2 = Vector2.ZERO) -> void:
 		var at := upgrade_spot(aim)
 		var pickup := make_upgrade_pickup()
 		pickup.name = "Upgrade%d" % index
-		pickup.position = Vector3(at.x, 0.0, at.y)
+		pickup.position = _in_his_way(Vector3(at.x, 0.0, at.y))
 		port.arena().add_child(pickup)
 		pickup.taken.connect(on_upgrade_pickup_taken)
 		add_upgrade_pickup(pickup)
@@ -383,6 +386,7 @@ func on_upgrade_pickup_taken(pickup: UpgradePickup) -> void:
 	if ids.is_empty():
 		_upgrade_pickups.erase(pickup)
 		pickup.queue_free()
+		reward_answered.emit()
 		return
 	roll_levels(ids)
 	open_upgrade_choice(ids, pickup, maxi(size - Upgrades.CHOICE_MOST, 0))
@@ -399,7 +403,7 @@ func drop_upgrades() -> void:
 
 ## An augmentation of an elite opened (taken or «В ЛОМ», §8б.7): the first
 ## aug/per_tier of the tier are augmentations, the elites after them upgrades.
-func count_augment_taken() -> void:
+func _count_augment_taken() -> void:
 	if port.live.run != null:
 		port.live.run.augments_taken += 1
 
@@ -588,10 +592,11 @@ func on_augment_pickup_taken(pickup: AugmentPickup) -> void:
 	else:
 		ids = AugmentDraw.offer(port.drum().drum, port.live.run.rng(RunState.STREAM_AUGMENT + next_augment_draw()))
 		if not pickup.apart:
-			count_augment_taken()
+			_count_augment_taken()
 	if ids.is_empty():
 		_augment_pickups.erase(pickup)
 		pickup.queue_free()
+		reward_answered.emit()
 		return
 	open_augment_choice(ids, false, pickup)
 
@@ -605,6 +610,7 @@ func _end_augment_choice() -> void:
 	_augment_choosing = null
 	get_tree().paused = false
 	port.to_state(RewardsPort.LIVE.State.CLEARED)
+	reward_answered.emit()
 
 
 ## The player leaves the room: the containers not opened are gone (§8б.7; not
@@ -615,6 +621,31 @@ func drop_augments() -> void:
 	_augment_pickups.clear()
 	_augment_choosing = null
 	_augment_offer.clear()
+
+
+## Rules §8б.13а: an upgrade, a container or a trophy lies where the hero can walk to it.
+func waits_for_hero() -> bool:
+	return get_upgrade_pickups().any(func(pickup: UpgradePickup) -> bool: return _on_foot(pickup.position, UpgradePickup.REACH)) \
+		or get_augment_pickups().any(func(pickup: AugmentPickup) -> bool: return _on_foot(pickup.position, AugmentPickup.REACH))
+
+
+## `at` of the room, or by the hero when he cannot walk there: a reward past a wall or a hole is no reward.
+func _in_his_way(at: Vector3) -> Vector3:
+	if _on_foot(at, UpgradePickup.REACH):
+		return at
+	var by := port.arena().to_local(port.hero().global_position)
+	var open := port.arena().nav.nearest_open(Vector2(by.x, by.z))
+	return Vector3(open.x, 0.0, open.y)
+
+
+## True when the hero's way over the room's floor (RoomNav) ends within `reach` of `at` of the room.
+func _on_foot(at: Vector3, reach: float) -> bool:
+	var arena := port.arena()
+	var hero := port.hero()
+	if arena.nav == null or hero == null:
+		return true
+	var way := arena.nav.find_path(arena.to_local(hero.global_position), at)
+	return not way.is_empty() and Flat.distance(way[-1], at) <= reach
 
 
 # --- the inputs of the other parts (they lay pickups and open choices, rewards keeps the state) -----------------

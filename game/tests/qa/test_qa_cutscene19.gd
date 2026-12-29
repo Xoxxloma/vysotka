@@ -86,6 +86,7 @@ func _pass_on_the_roof(run_seed: int) -> bool:
 		story.connect(&"scene_started", func(id: Variant) -> void: _started.append(StringName(id)))
 		story.connect(&"scene_finished", func(_a: Variant = null) -> void: _finished += 1)
 	await physics_frames(5)
+	RunSteps.answer_finds(director)
 	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false

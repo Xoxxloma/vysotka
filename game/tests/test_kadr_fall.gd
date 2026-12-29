@@ -264,11 +264,11 @@ func test_the_trophy_and_the_exit_in_time_and_his_desks_go_with_his_hall() -> bo
 		director.trophy_dropped.connect(func(pickup: AugmentPickup) -> void: trophies.append(pickup))
 		_last_blow(kadr, player)
 		var blow := clock.now
-		while clock.now - blow < 6.0 and (open_doors().is_empty() or trophies.is_empty()):
+		while clock.now - blow < 6.0 and trophies.is_empty():
 			await physics_frames(1)
 		var opened := clock.now - blow
-		check(opened <= OPEN_MOST, "%s: the trophy and the exit %.2f s after the blow" % [at, opened])
-		if open_doors().is_empty() or trophies.is_empty():
+		check(opened <= OPEN_MOST, "%s: the trophy %.2f s after the blow" % [at, opened])
+		if trophies.is_empty():
 			await _done()
 			return true
 		await game_seconds(5.0)
@@ -279,6 +279,8 @@ func test_the_trophy_and_the_exit_in_time_and_his_desks_go_with_his_hall() -> bo
 		var trophy := trophies[0].global_position
 		check(not kadr.desks.covers(trophy, 0.5), "%s: the trophy at %s off his desks" % [at, trophy])
 		check(_way(kadr.desk_front(), trophy) < 0.4, "%s: to the trophy on foot" % at)
+		check(open_doors().is_empty(), "%s: §8б.13а the exit waits for his trophy" % at)
+		RunSteps.answer_finds(director)
 		check(_way(kadr.desk_front(), open_doors()[0].get_entry_point()) < 0.4, "%s: to the exit on foot" % at)
 		await _leave_by_the_door()
 		check(director.on_stairs(), "%s: control: the stairs" % at)
@@ -295,6 +297,7 @@ func test_nothing_of_him_follows_the_hero_out_at_once() -> bool:
 		var until := clock.now + OPEN_MOST
 		while clock.now < until and open_doors().is_empty():
 			await physics_frames(1)
+			RunSteps.answer_finds(director)
 		check(not open_doors().is_empty() and kadr.line_text() != "" and _body_there(kadr), "control: the exit open over his last words")
 		if not open_doors().is_empty():
 			await _leave_by_the_door()
@@ -304,10 +307,9 @@ func test_nothing_of_him_follows_the_hero_out_at_once() -> bool:
 	return true
 
 
-## The exit taken - anew, the trophy left lying (§8щ.1) - and the stairs built.
+## The exit taken and the stairs built.
 func _leave_by_the_door() -> void:
 	var door := open_doors()[0]
-	for push in 2:
-		door.entered.emit(door.kind)
+	door.entered.emit(door.kind)
 	await RunSteps.room_built(director)
 	await physics_frames(3)

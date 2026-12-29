@@ -123,6 +123,7 @@ func _walk(run_seed: int, value: float) -> Dictionary:
 		if int(director.state) == int(RunDirector.State.VICTORY):
 			break
 		var kind := &""
+		RunSteps.answer_finds(director)
 		for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS, Door.KIND_REST, Door.KIND_VENT]:
 			if door_of(k) != null:
 				kind = k
@@ -137,6 +138,7 @@ func _walk(run_seed: int, value: float) -> Dictionary:
 
 ## From the basement's stairs to tier 2's room 1 (as test_qa_enemies21).
 func _up_the_stairs() -> bool:
+	RunSteps.answer_finds(director)
 	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false

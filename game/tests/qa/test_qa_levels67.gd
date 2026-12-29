@@ -99,6 +99,7 @@ func _take(id: StringName) -> bool:
 ## Through an open door to the next room (a fight's first).
 func _next_room() -> bool:
 	await physics_frames(8)
+	RunSteps.answer_finds(director)
 	for kind: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_FLATS, Door.KIND_STAIRS]:
 		if door_of(kind) != null:
 			return await walk_through(kind)
@@ -218,6 +219,7 @@ func _trio_to_the_stairs(run_seed: int, meta: Dictionary) -> Array:
 	check(rungs.is_empty(), "§8яь.6 the third card of the style brings no rung")
 	check(await _her_fall(), "control: the Trio fell")
 	check(rungs.is_empty(), "§8яь.6 no rung in her room")
+	RunSteps.answer_finds(director)
 	var open := arena.get_doors().filter(func(door: Door) -> bool: return door.is_open())
 	check(not open.is_empty() and await walk_through((open[0] as Door).kind), "control: out by her door")
 	await physics_frames(5)
@@ -306,6 +308,7 @@ func test_a_level_up_in_the_choice_raises_the_number() -> bool:
 
 ## E at the stairs' way up: true once in tier's room 1.
 func _up_the_stairs() -> bool:
+	RunSteps.answer_finds(director)
 	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false

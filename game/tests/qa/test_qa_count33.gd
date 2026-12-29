@@ -154,6 +154,7 @@ func _start(run_seed: int, tier: int, scale: float) -> void:
 
 
 func _up_the_stairs() -> bool:
+	RunSteps.answer_finds(director)
 	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false

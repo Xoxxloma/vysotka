@@ -312,6 +312,7 @@ func test_the_knob_acts_from_the_next_room() -> bool:
 		await clear_room(150.0)
 	await physics_frames(5)
 	var kind := &""
+	RunSteps.answer_finds(director)
 	for door_kind: String in ["KIND_FIGHT", "KIND_NEXT", "KIND_STAIRS", "KIND_FLATS", "KIND_VENT"]:
 		var map := (Door as Script).get_script_constant_map()
 		if map.has(door_kind) and door_of(map[door_kind]) != null:

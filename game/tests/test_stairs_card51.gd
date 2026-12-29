@@ -58,6 +58,7 @@ func _to_the_stairs(seed: int) -> void:
 	check_eq(_director.room_type(), Tiers.BOSS, "control: the Trio's room")
 	Events.boss_fell.emit(null)
 	await physics_frames(1)
+	RunSteps.answer_finds(_director)
 	for door in _arena.get_doors():
 		if door.is_open():
 			door.entered.emit(door.kind)
@@ -84,11 +85,7 @@ func test_after_the_boss_the_stairs_their_card_then_room_1() -> bool:
 	check_eq(cards.size(), 1, "task 51.7: one card on the stairs")
 	if cards.size() != 1:
 		return true
-	var way := _director.basement_exit()
-	check(way != null, "control: the way up")
-	if way != null:
-		var apart := Flat.of(cards[0].global_position).distance_to(Flat.of(way.global_position))
-		check(apart > UpgradePickup.REACH + 2.0, "the card %.1f m off the way up: E at one is not E at the other" % apart)
+	check(_director.basement_exit() == null and _arena.get_doors()[0].is_held(), "§8б.13а the way up waits for the card")
 	check(_arena.layout.is_free(Vector2(cards[0].position.x, cards[0].position.z), 0.3), "the card on the free floor: %s" % cards[0].position)
 	var before := _director.taken_upgrades().size()
 	cards[0].taken.emit(cards[0])
@@ -110,11 +107,11 @@ func test_after_the_boss_the_stairs_their_card_then_room_1() -> bool:
 	check(_director.get_upgrade_pickups().is_empty(), "no second card")
 	check_eq(_director.taken_upgrades().size(), before + 1, "the run's cards one more")
 	# The way up: the tier's room 1.
+	check(_director.basement_exit() != null, "§8б.13а the card taken: the way up by E")
 	_director.basement_talk().exit_asked.emit()
 	await RunSteps.room_built(_director)
 	check_eq([_director.run.level, _director.run.room], [2, 1], "task 51.7: the stairs' way up - tier 2's room 1")
 	check(Tiers.FIGHTING.has(_director.room_type()), "a fighting room: %s" % _director.room_type())
-	check(_director.get_upgrade_pickups().is_empty(), "a card left on the stairs is gone with them")
 	return true
 
 

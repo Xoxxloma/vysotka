@@ -575,14 +575,14 @@ func test_tier_2_s_waves_and_their_roles() -> bool:
 			await physics_frames(5)
 			if int(director.state) == int(RunDirector.State.VICTORY):
 				break
+			RunSteps.answer_finds(director)
 			var kind := &""
 			# §8яв.2в with §8яв.2г: the vents in a door here (the fork) - the guarantee counts the worst path.
 			if not rooms.is_empty():
 				rooms[-1]["vent_door"] = door_of(Door.KIND_VENT) != null
 			for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS, Door.KIND_REST, Door.KIND_VENT]:
-				if door_of(k) != null:
+				if kind == &"" and door_of(k) != null:
 					kind = k
-					break
 			if kind == &"" or not await walk_through(kind):
 				break
 		# How many new roles a room brings is ceil(unmet / fight rooms left) (8ya-v.2v) - its spread
@@ -726,6 +726,7 @@ func _new_mix_problems(run_seed: int, rooms: Array[Dictionary], vent_offer: bool
 
 ## E at the stairs' way up: true in tier 2's room 1.
 func _up_the_stairs() -> bool:
+	RunSteps.answer_finds(director)
 	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false

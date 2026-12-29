@@ -59,6 +59,7 @@ func _loop_players() -> int:
 
 
 func _a_door() -> StringName:
+	RunSteps.answer_finds(director)
 	for kind: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_STAIRS, Door.KIND_FLATS, Door.KIND_VENT, Door.KIND_REST]:
 		if door_of(kind) != null:
 			return kind
@@ -67,6 +68,7 @@ func _a_door() -> StringName:
 
 ## Up the stairs (E at the way up) to tier 2's room 1.
 func _up_the_stairs() -> bool:
+	RunSteps.answer_finds(director)
 	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false

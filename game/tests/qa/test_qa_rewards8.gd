@@ -51,6 +51,7 @@ func _pickups() -> Array:
 
 func _a_door() -> StringName:
 	var names := (Door as Script).get_script_constant_map()
+	RunSteps.answer_finds(director)
 	for key: String in ["KIND_FIGHT", "KIND_NEXT", "KIND_STAIRS", "KIND_VENT", "KIND_FLATS", "KIND_REST"]:
 		if names.has(key) and door_of(names[key]) != null:
 			return names[key]
@@ -128,7 +129,6 @@ func test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second() -> bool:
 	no_hit_stop()
 	var cleared := 0
 	var taken: Dictionary = {}
-	var left_behind: Node3D = null
 	var rests := 0
 	for room in 14:
 		await physics_frames(3)
@@ -158,9 +158,8 @@ func test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second() -> bool:
 				var nearest := _nearest_free_from_centre()
 				var slack := 1.0 + (1.6 if pickups.size() > 1 else 0.0)
 				check(at.length() <= nearest + slack, "§8b.13 %s (%s): the free point nearest the centre is %.2f m off, the upgrade %.2f m" % [room_label(), arena.layout.id, nearest, at.length()])
-			if not pickups.is_empty() and cleared == 4:
-				left_behind = pickups[0]
-			elif not pickups.is_empty():
+			if not pickups.is_empty():
+				check(open_doors().is_empty(), "§8б.13а %s: the doors wait for the upgrade" % room_label())
 				for pickup: Node3D in pickups:
 					if not await _open(pickup):
 						failures.append("§8b.13 %s: E by the upgrade opened no choice" % room_label())
@@ -191,10 +190,6 @@ func test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second() -> bool:
 		var heals_before := healed.size()
 		if not await walk_through(kind):
 			break
-		if left_behind != null:
-			await physics_frames(2)
-			check(not is_instance_valid(left_behind) or not left_behind.is_inside_tree(), "§8b.13 the upgrade not taken is gone with its room")
-			left_behind = null
 		if next_is_rest:
 			await physics_frames(5)
 			var got := healed.slice(heals_before)

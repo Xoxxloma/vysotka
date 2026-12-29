@@ -681,6 +681,7 @@ static func _phantom_waves(spawned: Array[Array], ghost_ids: Dictionary) -> int:
 
 ## Through the room's open door on: true when a door took the hero.
 func _next_room() -> bool:
+	RunSteps.answer_finds(director)
 	for kind: StringName in [Door.KIND_NEXT, Door.KIND_FIGHT, Door.KIND_STAIRS, Door.KIND_VENT, Door.KIND_FLATS, Door.KIND_REST]:
 		if door_of(kind) != null:
 			return await walk_through(kind, 3.0)

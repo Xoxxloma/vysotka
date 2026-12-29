@@ -256,6 +256,7 @@ func test_the_reflash_card_reflashes_the_chamber_under_the_hammer() -> bool:
 	check(drum.drum.is_overclocked_chamber(0), "§8яу.18 «Перепрошивка»: the chamber under the hammer reflashed")
 	# Its shot in the next room's fight: a creep 3 m off takes the wave's 25 x1.5; +10 of psychosis.
 	var kind := &""
+	RunSteps.answer_finds(director)
 	for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_FLATS, Door.KIND_VENT, Door.KIND_REST]:
 		if kind == &"" and door_of(k) != null:
 			kind = k

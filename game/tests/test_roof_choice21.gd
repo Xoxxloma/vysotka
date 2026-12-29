@@ -72,6 +72,7 @@ func _at_the_choice(seed: int) -> StoryDirector:
 	_director.run_ended.connect(func(summary: RunSummary) -> void: _ended.append(summary))
 	_director.begin(seed)
 	await physics_frames(3)
+	RunSteps.answer_finds(_director)
 	_director.basement_talk().exit_asked.emit()
 	await RunSteps.room_built(_director)
 	var core := _director.house_core()

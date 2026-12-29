@@ -54,6 +54,7 @@ func _up_the_stairs() -> void:
 	if not director.on_stairs():
 		return
 	await physics_frames(5)
+	RunSteps.answer_finds(director)
 	var exit := director.basement_exit()
 	check(exit != null, "control: the stairs have a way up")
 	if exit == null:

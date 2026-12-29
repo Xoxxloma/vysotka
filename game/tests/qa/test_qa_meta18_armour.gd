@@ -252,6 +252,7 @@ func test_heals_go_to_the_health_and_the_record_writes_the_armour_apart() -> boo
 
 ## The open door on to the next room: at a fork `prefer`'s path when it is offered.
 func _next_door(prefer: StringName = &"") -> Door:
+	RunSteps.answer_finds(director)
 	var ways: Array[Door] = []
 	for door in arena.get_doors():
 		if door.is_open() and [Door.KIND_STAIRS, Door.KIND_VENT, Door.KIND_FLATS].has(door.kind):

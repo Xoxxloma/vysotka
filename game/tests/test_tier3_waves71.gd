@@ -60,6 +60,7 @@ func _clear_room() -> void:
 
 
 func _take_door() -> bool:
+	RunSteps.answer_finds(_director)
 	for door in _arena.get_doors():
 		if door.is_open():
 			door.entered.emit(door.kind)
@@ -73,6 +74,7 @@ func test_tier_3_s_rooms_tier_3_s_roles_the_chief_before_the_rest() -> bool:
 	_director.begin(7120)
 	await physics_frames(3)
 	if _director.on_stairs():
+		RunSteps.answer_finds(_director)
 		_director.basement_talk().exit_asked.emit()
 		await RunSteps.room_built(_director)
 	check_eq(_director.run.level, 3, "control: tier 3")
@@ -128,6 +130,7 @@ func test_tier_3_s_real_enemies_in_a_room() -> bool:
 	_director.begin(7121)
 	await physics_frames(3)
 	if _director.on_stairs():
+		RunSteps.answer_finds(_director)
 		_director.basement_talk().exit_asked.emit()
 		await RunSteps.room_built(_director)
 	check_eq(_director.state, RunDirector.State.FIGHT, "control: a fight")

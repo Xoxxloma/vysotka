@@ -103,6 +103,7 @@ func test_a_new_game_empty_shelter_then_the_hall() -> bool:
 	check(board.passes >= 1, "control: the line passed once")
 	check(director.hall_open(), "the way on open after it too")
 	check_eq(board.shown, HallBoard.goal(), "§8н.15б the goal line again, nothing else")
+	RunSteps.answer_finds(director)
 	for door in (_scene.get(&"arena") as Arena).get_doors():
 		if door.is_open():
 			door.entered.emit(door.kind)

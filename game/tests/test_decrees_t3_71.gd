@@ -123,6 +123,7 @@ func _fight() -> void:
 	_waves.enemy_spawned.connect(func(enemy: Node3D) -> void: _spawned.append(enemy))
 	_director.begin(7180)
 	await physics_frames(3)
+	RunSteps.answer_finds(_director)
 	_director.basement_talk().exit_asked.emit()
 	await RunSteps.room_built(_director)
 	check_eq(_director.run.level, 3, "control: tier 3")
@@ -283,6 +284,7 @@ func test_appointment_holds_then_lets_go() -> bool:
 		await physics_frames(2)
 	check_eq(_director.state, RunDirector.State.CLEARED, "at its end the room cleared")
 	check_eq(_waves.alive_count() + _waves.pending_count(), 0, "the rest gone")
+	RunSteps.answer_finds(_director)
 	check(_arena.get_doors().any(func(door: Door) -> bool: return door.is_open()), "the doors open")
 	return true
 
@@ -314,6 +316,7 @@ func test_overtime_all_the_waves_again_for_the_reward_again() -> bool:
 	var once := _director.run.scrap - scrap_start
 	check(once > 0, "control: the room's scrap paid: %d" % once)
 	check(decree.offered == true, "the offer made")
+	RunSteps.answer_finds(_director)
 	check(_arena.get_doors().any(func(door: Door) -> bool: return door.is_open()), "the doors open: leaving is a no")
 	decree.take()
 	await physics_frames(2)

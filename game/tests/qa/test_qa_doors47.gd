@@ -28,6 +28,7 @@ func _walk(run_seed: int, knobs: Dictionary, rooms: int, look: Callable, enough:
 			await clear_room(120.0)
 		await physics_frames(5)
 		seen += 1
+		RunSteps.answer_finds(director)
 		await look.call(room, spawn)
 		if director.room_info().type == &"rest_boss":
 			break

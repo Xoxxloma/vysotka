@@ -53,6 +53,7 @@ func _fight(run_seed: int) -> void:
 	_waves.enemy_spawned.connect(func(enemy: Node3D) -> void: _spawned.append(enemy))
 	_director.begin(run_seed)
 	await physics_frames(3)
+	RunSteps.answer_finds(_director)
 	_director.basement_talk().exit_asked.emit()
 	await RunSteps.room_built(_director)
 	check_eq(_director.state, RunDirector.State.FIGHT, "control: a fight")
@@ -137,5 +138,6 @@ func test_at_its_end_the_rest_die() -> bool:
 	check(deaths.all(func(tag: StringName) -> bool: return tag == Decree.DISMISS_TAG), "by the decree's blow: %s" % [deaths])
 	check_eq(_director.run.kills, kills, "no kill of the hero's")
 	check_eq(_director.state, RunDirector.State.CLEARED, "the room cleared")
+	RunSteps.answer_finds(_director)
 	check(_arena.get_doors().any(func(door: Door) -> bool: return door.is_open()), "the doors open")
 	return true

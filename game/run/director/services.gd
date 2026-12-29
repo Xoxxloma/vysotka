@@ -139,6 +139,8 @@ func _link_course() -> void:
 	var decrees_part := decrees
 	var events_part := events
 	var talks_part := talks
+	var rewards_part := rewards
+	var bosses_part := bosses
 	var rooms_port := rooms.port
 	rooms_port.on_decree = func() -> Decree: return decrees_part.decree if is_instance_valid(decrees_part.decree) else null
 	rooms_port.on_end_decree = decrees.end_decree
@@ -167,7 +169,8 @@ func _link_course() -> void:
 	var doors_port := doors.port
 	doors_port.on_enter_tier = rooms.enter_tier
 	doors_port.on_enter_room = rooms.enter_room
-	doors_port.on_trophy_pickup = bosses.trophy_pickup
+	doors_port.on_reward_waits = func() -> bool: return bosses_part.trophy_due() or rewards_part.waits_for_hero()
+	doors_port.on_open_way_up = talks.open_way_up
 	doors_port.on_lay_meta = purchases.lay_meta
 	doors_port.on_house_path_due = talks.house_path_due
 	doors_port.on_close_favourite = talks.close_favourite
@@ -186,6 +189,7 @@ func _link_course() -> void:
 	fight_port.on_add_scrap = purchases.add_scrap
 	fight_port.on_deal_fight = func() -> bool: return events_part.deal_fight
 	fight_port.on_host = f1.stage_host
+	rewards.reward_answered.connect(doors.release_doors)
 	rooms.event_room_reached.connect(events.start_event)
 	doors.start_pick_asked.connect(talks.offer_start_pick)
 	doors.tour_reached.connect(f1.start_tour)
@@ -211,7 +215,7 @@ func _link_easter() -> void:
 	port.on_update_drum = fight.update_drum
 	port.on_through_dark = doors.through_dark
 	port.on_announce_intruder = doors.announce_intruder
-	port.on_open_next = doors.open_next
+	port.on_open_doors = doors.open_doors
 	port.on_door_entered = doors.on_door_entered
 	port.on_end_decree = decrees.end_decree
 	port.on_drop_allies = talks.drop_allies
@@ -344,7 +348,6 @@ func _link_bosses() -> void:
 	port.on_give_scrap = rewards.give_scrap
 	port.on_pickup_taken = rewards.on_augment_pickup_taken
 	port.on_add_pickup = rewards.add_augment_pickup
-	port.on_trophy_dropped = doors.trophy_dropped
 	bosses.tier_won.connect(alarm.win)
 	bosses.tier_won.connect(events.boss_beaten.unbind(1))
 	bosses.tier_done_told.connect(talks.tell_alarm)

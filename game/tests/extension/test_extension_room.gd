@@ -16,6 +16,7 @@ const THING := &"probe_thing"
 const THING_SCRIPT := "res://tests/extension/probe_thing.gd"
 const ProbeThing := preload("res://tests/extension/probe_thing.gd")
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
+const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 const SOURCE := &"test_extension_room"
 const LOG_DIR := "user://test_extension_room"
@@ -94,6 +95,7 @@ func _clear_room() -> bool:
 
 
 func _next_door() -> bool:
+	RunSteps.answer_finds(_director)
 	for step in 120:
 		for door in _arena.get_doors():
 			if door.is_open():
@@ -149,6 +151,7 @@ func test_a_new_room_is_built_with_its_thing_and_fought_in() -> bool:
 	check(await _clear_room(), "the room cleared")
 	var opened := false
 	for step in 120:
+		RunSteps.answer_finds(_director)
 		for door in _arena.get_doors():
 			opened = opened or door.is_open()
 		if opened:

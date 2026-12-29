@@ -78,7 +78,6 @@ const LABEL_BOSS := &"RUN_LABEL_BOSS"
 ## Rules §8у.13: the engineer's «Стартовый выбор».
 ## Rules §8с.12: a thing lies this far off a belt or a press's plate at least.
 const MACHINE_CLEAR := Services.RoomsPart.MACHINE_CLEAR
-const CAPTION_TROPHY_LEFT := Services.DoorsPart.CAPTION_TROPHY_LEFT
 ## The one place where the defaults of these Tuning keys live.
 const TUNING: Dictionary[StringName, float] = {
 	## Health given back when a fight room is cleared, in a rest room.
@@ -230,7 +229,6 @@ func _pass_on_word() -> void:
 	s.doors.easter.room_started.connect(room_started.emit)
 	s.f1.room_started.connect(room_started.emit)
 	s.doors.doors_opened.connect(doors_opened.emit)
-	s.doors.easter.doors_opened.connect(doors_opened.emit)
 	s.doors.path_edited.connect(path_edited.emit)
 	s.decrees.decree_started.connect(decree_started.emit)
 	s.decrees.decree_ended.connect(decree_ended.emit)
@@ -695,7 +693,7 @@ func end_room() -> void:
 	open_doors()
 
 
-## The cleared room's doors open, each with where it leads.
+## The cleared room's doors open, each with where it leads - at once, or as its last reward is answered (§8б.13а).
 func open_doors() -> void:
 	services.doors.open_doors()
 
@@ -723,7 +721,7 @@ func _on_stairs_reached() -> void:
 	if rewards_on():
 		services.rewards.lay_upgrades(1, Services.RoomsPart.STAIRS_CARD)
 		services.rewards.grant_stairs_rung()
-	services.talks.open_way_up()
+	open_doors()
 
 
 ## Rules §8б.7, §8б.10: an elite of the tier down with the rewards on (the fight's elite_down) - the first elites of the

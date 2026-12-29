@@ -119,6 +119,7 @@ func test_the_dash_passes_the_workshops_machines() -> bool:
 			if dashes.size() >= 5 and machines >= 1:
 				break
 			var kind := &""
+			RunSteps.answer_finds(director)
 			for k: StringName in [Door.KIND_FIGHT, Door.KIND_NEXT, Door.KIND_REST, Door.KIND_STAIRS]:
 				if door_of(k) != null:
 					kind = k
@@ -216,6 +217,7 @@ func _walk_along(line: Dictionary) -> Vector3:
 
 ## From the basement's stairs to tier 2's room 1 (as test_qa_enemies21).
 func _up_the_stairs() -> bool:
+	RunSteps.answer_finds(director)
 	var exit: Node3D = director.basement_exit()
 	if exit == null:
 		return false

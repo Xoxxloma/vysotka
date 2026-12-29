@@ -125,6 +125,7 @@ func _white_doors() -> Array:
 
 func _a_door() -> StringName:
 	var names := (Door as Script).get_script_constant_map()
+	RunSteps.answer_finds(director)
 	for key: String in ["KIND_FIGHT", "KIND_NEXT", "KIND_STAIRS", "KIND_VENT", "KIND_FLATS", "KIND_REST"]:
 		if names.has(key) and door_of(names[key]) != null:
 			return names[key]
@@ -144,6 +145,7 @@ func test_the_rooms_of_a_tier_keep_their_holes_doorways_and_dark_doors() -> bool
 			await physics_frames(3)
 			if director.state == RunDirector.State.FIGHT:
 				await clear_room(120.0)
+			RunSteps.answer_finds(director)
 			await physics_frames(5)
 			rooms += 1
 			var label := "%s %s" % [room_label(), (director.room_info() as RoomInfo).layout]

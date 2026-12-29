@@ -122,23 +122,15 @@ func test_a_faster_run_does_not_stop_at_the_wall_either() -> bool:
 	return true
 
 
-## The decision first: refused, he stays before the wall, the door open; the push over, the next one asks again.
+## Taken and not let go, he stays before the wall, the door open.
 func test_a_door_that_lets_nobody_through_leaves_him_in_the_room() -> bool:
 	var door := await _at_door(&"open", Vector2(0.0, 3.0))
-	door.entered.connect(func(_kind: StringName) -> void: door.refuse())
 	hold(_into(door))
 	await seconds(1.0)
+	release_all()
 	check_eq(_entered.size(), 1, "one push asks once, however long it is held")
 	check(door.is_open(), "the door open yet")
 	check(not player.way_out.is_on() and door.to_local(player.global_position).z >= Hero.BODY_RADIUS - 0.05, "he is in the room: %.2f m off the wall" % door.to_local(player.global_position).z)
-	release_all()
-	await physics_frames(3)
-	hold(_into(door))
-	await seconds(0.4)
-	release_all()
-	check_eq(_entered.size(), 2, "pushed into again, it asks again")
-	# Nobody let him go: still in the room.
-	check(door.to_local(player.global_position).z >= Hero.BODY_RADIUS - 0.05, "taken and not let go, he stays")
 	return true
 
 
