@@ -1,5 +1,5 @@
 ## §8яу.32 the long-range chambers: «Гиперболоид» (`rail`) - a beam 18 x 1.2 m through enemies and walls, 40 each,
-## no push (overclocked 60, 22.5 m, 1.5 m); «Гарпун» (`harpoon`) - a hook to 14 m, the first enemy 30, pulled and
+## no push (overclocked 60, 22.5 m, 1.5 m); «Гарпун» (`harpoon`) - a hook to 14 m, one enemy 30, pulled and
 ## stunned, 15 and a push round; a wall stops it; undrawable ones not pulled. Both in the choice from tier 1.
 extends TestCase
 
@@ -116,7 +116,7 @@ func test_the_beam_overclocked() -> bool:
 	return true
 
 
-func test_the_hook_pulls_the_first_on_its_line() -> bool:
+func test_the_hook_pulls_one_on_its_line() -> bool:
 	_stage()
 	var first := _enemy(Vector3(0.0, 0.0, -9.0))
 	var second := _enemy(Vector3(0.2, 0.0, -12.0))
@@ -124,7 +124,7 @@ func test_the_hook_pulls_the_first_on_its_line() -> bool:
 	await physics_frames(2)
 	_effects.cast(&"harpoon")
 	await seconds(0.25)
-	check_near(_lost(first), 30.0, "§8яу.32 the first on the line: 30 as the hook bites")
+	check_near(_lost(first), 30.0, "§8яу.32 the one nearer to the aim's point, 5 m: 30 as the hook bites")
 	check_near(_lost(second), 0.0, "the one behind it: nothing")
 	await seconds(0.6)
 	var off := Vector2(first.global_position.x, first.global_position.z).length()

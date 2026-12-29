@@ -99,6 +99,11 @@ func aim_form(_shot: Shot) -> Form:
 	return null
 
 
+## Its marks while `shot` could go off now, in aim_shape.gd's terms (draw_marks): whom it would take. Asked every tick.
+func aim_marks(_shot: Shot) -> Array[Dictionary]:
+	return []
+
+
 ## One step of game time (the hero's effects', paused with them): its shots still at work go on.
 func advance(_delta: float) -> void:
 	pass

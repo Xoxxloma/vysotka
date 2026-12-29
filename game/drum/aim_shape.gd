@@ -15,7 +15,7 @@ const STRIP := ModuleEffect.Form.STRIP
 const CONE := ModuleEffect.Form.CONE
 const LINES := &"lines"
 ## A circle {at, radius (0: none), point (the target's mark at its middle),
-## fill (its faint fill; true unless false)}; any mark's `alpha` fades it.
+## size (that mark's radius: POINT_RADIUS without it), fill (its faint fill; true unless false)}; any mark's `alpha` fades it.
 const RING := &"ring"
 ## The target's mark of the hero (teal: his own): a small ring and four ticks round it.
 const POINT_RADIUS := 0.26
@@ -235,7 +235,7 @@ func _draw_one(shown: Dictionary, color: Color, alpha: float) -> void:
 				_draw_disc(at, radius, fill)
 			_arc(at, Vector3.FORWARD, radius, PI, RING_SEGMENTS, edge, RING_EDGE)
 		if bool(shown.get("point", false)):
-			_draw_point(at, Color(Palette.HERO, MARKER_ALPHA * alpha))
+			_draw_point(at, Color(Palette.HERO, MARKER_ALPHA * alpha), float(shown.get("size", POINT_RADIUS)))
 		return
 	var from: Vector3 = shown["from"]
 	var aim: Vector3 = shown["aim"]
@@ -266,11 +266,11 @@ func _draw_disc(at: Vector3, radius: float, fill: Color) -> void:
 
 
 ## The hero's target mark at `at` - a small ring and four ticks, `color` (teal).
-func _draw_point(at: Vector3, color: Color) -> void:
-	_arc(at, Vector3.FORWARD, POINT_RADIUS, PI, POINT_SEGMENTS, color)
+func _draw_point(at: Vector3, color: Color, radius: float) -> void:
+	_arc(at, Vector3.FORWARD, radius, PI, POINT_SEGMENTS, color)
 	for turn in 4:
 		var way := Vector3.FORWARD.rotated(Vector3.UP, PI * 0.5 * turn)
-		_segment(at + way * (POINT_RADIUS + 0.04), at + way * (POINT_RADIUS + 0.04 + POINT_TICK), EDGE, color)
+		_segment(at + way * (radius + 0.04), at + way * (radius + 0.04 + POINT_TICK), EDGE, color)
 
 
 ## A strip from `from` along `aim`: its faint fill, its two sides and its far end.

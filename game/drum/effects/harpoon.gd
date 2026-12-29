@@ -1,14 +1,16 @@
-## «Гарпун» (rules §8яу.32): a hook along the aim, stopped by a wall; the first `module/harpoon/hooks` enemies on the
-## line are bitten and pulled to the hero (a brute and its kin at HEAVY_PULL; a pit on the way and it falls), stunned
-## there and splash those round them. One no pull moves (Traits.NO_PULL) takes the damage and
+## «Гарпун» (rules §8яу.32): a hook along the aim, stopped by a wall; it goes past everyone to the one on the line nearest
+## to the aim's point (`module/harpoon/hooks` of them), who is bitten and pulled to the hero (a brute and its kin at
+## HEAVY_PULL; a pit on the way and it falls), stunned there and splashes those round him. One no pull moves (Traits.NO_PULL) takes the damage and
 ## `module/harpoon/held_stun` s, and the hook draws the hero to it instead: a flight that counts as a dash, short of a
 ## wall or a pit, to its body - there he slams into it for `module/harpoon/slam`. Overclocked (§8яу.3): its metres
-## ×overclock/area, its stun ×overclock/duration. Its look: harpoon_look.gd; its aim: the strip to the wall.
+## ×overclock/area, its stun ×overclock/duration. Its look: harpoon_look.gd; its aim: the strip to the wall and a mark
+## on whom it would take.
 extends ModuleEffect
 
 const HARPOON_LOOK := preload("res://drum/harpoon_look.gd")
 const OVERCLOCK := preload("res://drum/overclock.gd")
 const WAY := preload("res://drum/flight_way.gd")
+const AIM_SHAPE := preload("res://drum/aim_shape.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"module/harpoon/reach": 14.0,
 	&"module/harpoon/width": 1.0,
@@ -21,7 +23,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"module/harpoon/splash_push": 10.0,
 	&"module/harpoon/held_stun": 0.5,
 	&"module/harpoon/slam": 15.0,
-	## How many of the first on the line are hooked (raised by the module's level, ModuleLevels).
+	## How many are hooked, the nearest to the aim's point first (raised by the module's level, ModuleLevels).
 	&"module/harpoon/hooks": 1.0,
 }
 ## Its metres «Дальнобой» and an overclock lengthen (docs/engineering.md §14 П9).
@@ -42,10 +44,8 @@ const BITES := &"bites"
 const HOOKED := &"hooked"
 const PULLED := &"pulled"
 const MET := &"met"
-## The words its passives turn its shape by (Shot.shape): the hook goes through the first ones and bites the farthest on
-## the line; its splash goes off where the hooked one fell when the bite killed it; for so many s after
-## they are by him F throws the hooked ones.
-const FARTHEST := &"farthest"
+## The words its passives turn its shape by (Shot.shape): its splash goes off where the hooked one fell when the bite
+## killed it; for so many s after they are by him F throws the hooked ones.
 const SPLASH_THERE := &"splash_there"
 const SLING := &"sling"
 ## The word of a second press (again) for each one it throws.
@@ -53,6 +53,8 @@ const SLUNG := &"slung"
 ## Drawn to one no pull moves, the hero stops this short of its body; within this more he has come to it.
 const DRAWN_GAP := 0.2
 const CAME_NEAR := 0.6
+## The mark on whom it would take is this wider than his body, m.
+const MARK_GAP := 0.2
 ## The hook bit and pulls: its cable taut and reeled in (SfxPlayer; the shot's own - its ModuleDb row's `sound`).
 const PULL_SOUND := &"harpoon_pull"
 
@@ -88,20 +90,33 @@ func cast(shot: Shot) -> void:
 	if sling != null:
 		_slings.append(sling)
 	var from := shot.from()
-	var aim := shot.toward_aim_point()
-	var reach := hook_reach(shot, from, aim, shot.tune(&"module/harpoon/reach", TUNING[&"module/harpoon/reach"]))
-	var hooked := hooked_all(shot, from, aim, reach, shot.tune(&"module/harpoon/width", TUNING[&"module/harpoon/width"]), hooks(), shot.shaped(FARTHEST) > 0.0)
+	var hooked := aimed_at(shot)
 	if hooked.is_empty():
-		_hook(shot, from, from + aim * reach, null, true, null)
+		var line := aim_form(shot)
+		_hook(shot, from, from + line.aim * line.length, null, true, null)
 	for index in hooked.size():
-		_hook(shot, from, Shot.flat(hooked[index].global_position), hooked[index], index == 0, sling)
+		_hook(shot, from, Shot.flat(hooked[index].global_position), hooked[index], index == 0, sling).hooked = hooked
 
 
 func aim_form(shot: Shot) -> Form:
-	var from := shot.from()
-	var way := shot.toward_aim_point()
-	return Form.strip(way, hook_reach(shot, from, way, shot.tune(&"module/harpoon/reach", TUNING[&"module/harpoon/reach"])),
-		shot.tune(&"module/harpoon/width", TUNING[&"module/harpoon/width"]))
+	var way := shot.toward_aim_point(_reach(shot))
+	return Form.strip(way, hook_reach(shot, shot.from(), way, _reach(shot)), shot.tune(&"module/harpoon/width", TUNING[&"module/harpoon/width"]))
+
+
+func aim_marks(shot: Shot) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for enemy in aimed_at(shot):
+		out.append({"kind": AIM_SHAPE.RING, "at": Shot.flat(enemy.global_position), "point": true, "size": Shot.body_of(enemy) + MARK_GAP})
+	return out
+
+
+static func _reach(shot: Shot) -> float:
+	return shot.tune(&"module/harpoon/reach", TUNING[&"module/harpoon/reach"])
+
+
+## The point he aims at, as far as the hook goes.
+static func _point(shot: Shot) -> Vector3:
+	return Shot.flat(shot.aim_point(_reach(shot)))
 
 
 ## How far along `aim` from `from` the hook flies: its reach, or the first wall.
@@ -112,20 +127,15 @@ static func hook_reach(shot: Shot, from: Vector3, aim: Vector3, reach: float) ->
 	return reach if hit.is_empty() else Shot.flat(hit["position"] as Vector3).distance_to(from)
 
 
-## The first `count` enemies on the hook's line, nearest along it first; `farthest` - the last ones, the farthest first.
-static func hooked_all(shot: Shot, from: Vector3, aim: Vector3, reach: float, width: float, count: int, farthest: bool = false) -> Array[Actor]:
-	var on_line: Array = []
-	for enemy in shot.targets():
-		if Shot.off_line(from, aim, reach, enemy) > width * 0.5:
-			continue
-		on_line.append([(Shot.flat(enemy.global_position) - from).dot(aim), enemy])
-	on_line.sort_custom(func(a: Array, b: Array) -> bool: return (a[0] as float) < (b[0] as float))
-	if farthest:
-		on_line.reverse()
-	var out: Array[Actor] = []
-	for entry: Array in on_line.slice(0, maxi(count, 1)):
-		out.append(entry[1])
-	return out
+## Whom a shot now would hook: of those on its line the ones whose bodies are nearest to the aim's point, the nearest first.
+func aimed_at(shot: Shot) -> Array[Actor]:
+	var point := _point(shot)
+	var line := aim_form(shot)
+	var on_line := shot.targets().filter(func(enemy: Actor) -> bool:
+		return Shot.off_line(shot.from(), line.aim, line.length, enemy) <= line.width * 0.5)
+	var off := func(enemy: Actor) -> float: return Shot.flat(enemy.global_position).distance_to(point) - Shot.body_of(enemy)
+	on_line.sort_custom(func(a: Actor, b: Actor) -> bool: return off.call(a) < off.call(b))
+	return on_line.slice(0, hooks())
 
 
 ## The hooks the shot throws (`module/harpoon/hooks`, its level's): 1 at least.
@@ -135,7 +145,7 @@ static func hooks() -> int:
 
 ## One hook from `from` to `point` (`enemy` on it, null a miss): its look and its pull; `loud` - the pull's sound (one
 ## a shot); `sling` - what F may throw after, null: nothing.
-static func _hook(shot: Shot, from: Vector3, point: Vector3, enemy: Actor, loud: bool, sling: Sling) -> void:
+static func _hook(shot: Shot, from: Vector3, point: Vector3, enemy: Actor, loud: bool, sling: Sling) -> Pull:
 	var pull := Pull.new()
 	pull.name = "HarpoonPull"
 	pull.shot = shot
@@ -149,6 +159,7 @@ static func _hook(shot: Shot, from: Vector3, point: Vector3, enemy: Actor, loud:
 	pull.wait = HARPOON_LOOK.flight_sec(from, point)
 	pull.look = HARPOON_LOOK.fire(shot.hero, point + Vector3(0.0, shot.hero.global_position.y, 0.0), shot.stage)
 	shot.stage.add_child(pull)
+	return pull
 
 
 ## What F pressed again throws (SLING): the hooked ones of one shot as they come to the hero, each once.
@@ -208,10 +219,14 @@ class Pull:
 	## Its pull's sound (the shot's first hook; a second one quiet).
 	var loud := true
 	var sling: Sling
+	## All its shot hooked: one brings the other no blow.
+	var hooked: Array[Actor] = []
 	var _pulling := false
 	## The hero flies along the cable to the one it holds.
 	var _drawing := false
 	var _left := 0.0
+	## Whom it is drawn through: their bodies are no stop to it on its cable.
+	var _passed: Array[Enemy] = []
 
 	func _physics_process(delta: float) -> void:
 		if not is_instance_valid(shot.stage) or not is_instance_valid(shot.hero):
@@ -262,17 +277,17 @@ class Pull:
 				_end()
 			return
 		_pulling = true
+		_go_through()
 		if loud:
 			Events.sfx.emit(PULL_SOUND, Vector3.INF)
 		var way := Shot.flat(enemy.global_position).distance_to(shot.from())
 		_left = way / maxf(_speed(), 0.1) + PULL_SLACK
 
-	## The bite killed it: with the passive of it a splash goes off where it fell, a hook meant for the farthest comes back
-	## along its line.
+	## The bite killed it: with the passive of it a splash goes off where it fell; the hook comes back along its line.
 	func _bitten_to_death() -> void:
 		if shot.shaped(SPLASH_THERE) > 0.0:
 			_splash(Shot.flat(enemy.global_position))
-		if shot.shaped(FARTHEST) > 0.0 and is_instance_valid(look):
+		if is_instance_valid(look):
 			look.reel_in()
 			look = null
 
@@ -318,11 +333,18 @@ class Pull:
 			sling.take(enemy)
 		_end()
 
-	## Those round `at` but the hooked one thrown off it, a ring on the floor as wide as it reaches.
+	## The one aimed at stands behind others: its body goes through theirs till it is let go.
+	func _go_through() -> void:
+		for other in shot.targets():
+			if other != enemy and other is Enemy:
+				(enemy as Enemy).add_collision_exception_with(other)
+				_passed.append(other as Enemy)
+
+	## Those round `at` but the hooked ones thrown off it, a ring on the floor as wide as it reaches.
 	func _splash(at: Vector3) -> void:
 		shot.traces.ring(at, splash_radius, ChamberFx.FLASH_WHITE, Shot.TRACES.TRACE_SEC, 0.2)
 		for other in shot.targets():
-			if other == enemy:
+			if other == enemy or hooked.has(other):
 				continue
 			var off := Shot.flat(other.global_position) - at
 			if off.length() <= splash_radius + Shot.body_of(other):
@@ -344,6 +366,10 @@ class Pull:
 	func _end() -> void:
 		if sling != null:
 			sling.coming -= 1
+		if is_instance_valid(enemy):
+			for other: Variant in _passed:
+				if is_instance_valid(other):
+					(enemy as Enemy).remove_collision_exception_with(other as Enemy)
 		if is_instance_valid(look):
 			look.release()
 		if loud and is_instance_valid(shot.hero):

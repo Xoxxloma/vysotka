@@ -78,9 +78,9 @@ func _hooks_seen() -> int:
 	return looks.size()
 
 
-## «Гарпун» level 1: the first on the line pulled in, the one behind stays; level 3:
-## the first two pulled, a hook each, the third stays.
-func test_the_harpoon_at_3_hooks_the_first_two() -> bool:
+## «Гарпун» level 1: the one nearest to the aim's point (5 m) pulled in, the next stays; level 3:
+## the two nearest to it pulled, a hook each, the third stays.
+func test_the_harpoon_at_3_hooks_two() -> bool:
 	_stage([&"harpoon"])
 	await physics_frames(2)
 	var first := _creep(Vector3(0.0, 0.0, -4.0))

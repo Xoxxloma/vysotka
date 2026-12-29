@@ -1,4 +1,4 @@
-## «Гарпун» goes through the first ones and bites the farthest on his line (rules §8яяг): what comes along the cable -
+## «Гарпун»'s cable sweeps the floor (rules §8яяг): what comes along it -
 ## the bitten one, the hook alone when the bite killed it, the hero drawn to one no pull moves - knocks everyone within
 ## `harpoon_drag/reach` m of its way aside for `harpoon_drag/damage`, once a shot; the hero slams into what he is drawn
 ## to for `harpoon_drag/slam`.
@@ -44,10 +44,6 @@ func _init() -> void:
 
 func room_started() -> void:
 	_drags.clear()
-
-
-func shape(shot: Shot) -> void:
-	shot.shape(HARPOON.FARTHEST)
 
 
 func shot_told(shot: Shot, word: StringName, at: Vector3, enemy: Actor) -> void:

@@ -101,14 +101,15 @@ func aim() -> Vector3:
 	return toward_aim_point() if _by_point or (hero.is_gamepad_mode() and _aim_point.is_valid()) else _flat_aim(hero)
 
 
-## Rules §8яб.6, §8яб.7а: where a throw lands - the cursor's point, a stick's group (the effects' throws).
-func aim_point() -> Vector3:
-	return _aim_point.call()
+## Rules §8яб.6, §8яб.7а: where a throw lands - the cursor's point, a stick's group (the effects' throws); `reach` - no
+## farther than this, 0: than a throw (`mod/throw_reach`).
+func aim_point(reach: float = 0.0) -> Vector3:
+	return _aim_point.call(reach)
 
 
 ## The way to aim_point() from the hero (the strong strike's aim, §8яб.7а): flat, unit; his aim when it is under him.
-func toward_aim_point() -> Vector3:
-	var to := flat(aim_point()) - from()
+func toward_aim_point(reach: float = 0.0) -> Vector3:
+	var to := flat(aim_point(reach)) - from()
 	return to.normalized() if to.length() > POINT_BLANK else _flat_aim(hero)
 
 

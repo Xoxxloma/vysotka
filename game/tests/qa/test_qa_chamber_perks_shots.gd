@@ -18,13 +18,12 @@ func test_the_trawl() -> bool:
 		await _anew(&"harpoon", &"harpoon_drag", level, [Vector3(3.5, 0.0, 0.1), Vector3(5.5, 0.0, -0.1), Vector3(8.0, 0.0, 0.0)])
 		var from := enemy_hits.size()
 		await _fire(PULLED)
-		var brought := _stood[0 if level == 0 else 2]
-		check(flat_distance(brought.global_position, player.global_position) < 3.0, "level %d: the %s one is brought" % [level, "first" if level == 0 else "farthest"])
-		for passed: Enemy in [_stood[0], _stood[1]]:
-			var knocked := _blows(passed, &"harpoon_drag", from)
-			check_eq(knocked.size(), 0 if level == 0 else 1, "level %d: knocked aside once" % level)
-			if level > 0:
-				check_near(_first(knocked), _by(level, 24.0, 32.0, 40.0), "level %d: the knock" % level, 0.1)
+		check(flat_distance(_stood[1].global_position, player.global_position) < 3.0, "level %d: the one at the aim's point (5 m) is brought" % level)
+		var knocked := _blows(_stood[0], &"harpoon_drag", from)
+		check_eq(knocked.size(), 0 if level == 0 else 1, "level %d: the one before him knocked aside once" % level)
+		if level > 0:
+			check_near(_first(knocked), _by(level, 24.0, 32.0, 40.0), "level %d: the knock" % level, 0.1)
+		check(hits_on(_stood[2], from).is_empty(), "level %d: the one behind him untouched" % level)
 	for level in LEVELS:
 		await _anew(&"harpoon", &"harpoon_drag", level, [])
 		var boss := await _boss(7.0)

@@ -259,7 +259,7 @@ func _shot(id: StringName) -> Shot:
 	shot.traces = _trace_look
 	var past := _point_past(shot) if _repeated != null else Vector3.INF
 	var sent := past.is_finite()
-	shot.serve((func() -> Vector3: return past) if sent else throw_point, _add_psychosis, discharge_screen, sent)
+	shot.serve((func(_reach: float) -> Vector3: return past) if sent else throw_point, _add_psychosis, discharge_screen, sent)
 	shot_built.emit(shot)
 	return shot
 
@@ -278,11 +278,24 @@ func _point_past(shot: Shot) -> Vector3:
 
 ## The aim on the floor of `id`'s shot now (aim_shape.gd), a reflashed one's (`reflashed`) with the cast's reach.
 func _aim_form(id: StringName, reflashed: bool) -> ModuleEffect.Form:
+	return _effect(id).aim_form(_aimed(id, reflashed))
+
+
+## A shot of `id` as long as a cast's, for the aim: a reflashed one's (`reflashed`) with the overclock's metres.
+func _aimed(id: StringName, reflashed: bool) -> Shot:
 	var before := _cast_reach
 	_cast_reach = OVERCLOCK.scale(&"overclock/area", id) if reflashed else 1.0
-	var form := _effect(id).aim_form(_shot(id))
+	var shot := _shot(id)
 	_cast_reach = before
-	return form
+	return shot
+
+
+## The marks of the shot F would fire now (ModuleEffect.aim_marks): a directed chamber's alone.
+func _aim_marks() -> Array[Dictionary]:
+	var id := _controller.shot_under_hammer() if is_instance_valid(_controller) and _player_alive() else ModuleDb.NONE
+	if not ModuleDb.directed(id):
+		return []
+	return _effect(id).aim_marks(_aimed(id, _controller.drum.is_overclocked(id) and not ModuleDb.always_overclocked(id)))
 
 
 ## Rules §8яб.3 (§8яу.18-19: «Срыв по заказу», «Белый шум»): every enemy on screen struck by a white discharge of
@@ -456,15 +469,16 @@ func _on_player_died(_hit: HitInfo) -> void:
 
 # --- the throws' aim point and the marks after the shots (rules §8яб.6-7а, §8яд) ----------
 
-## Rules §8яб.6, §8яб.7а: where a throw lands - the mouse: the point under it, mod/throw_reach at most; the stick:
+## Rules §8яб.6, §8яб.7а: where a throw lands - the mouse: the point under it, mod/throw_reach at most (`farthest`
+## when it is given: a chamber that reaches farther than a throw); the stick:
 ## the middle of the group round the nearest enemy in its cone (mod/throw_pad_cone_deg) within the reach,
 ## mod/throw_pad_reach along it with none there. A wall on the way: short of it.
-func throw_point() -> Vector3:
+func throw_point(farthest: float = 0.0) -> Vector3:
 	if not _player_alive():
 		return Vector3.ZERO
 	var here := _flat(_player.global_position)
 	var aim := _aim()
-	var reach := _tune(&"mod/throw_reach")
+	var reach := farthest if farthest > 0.0 else _tune(&"mod/throw_reach")
 	var point := here + aim
 	if _player.is_gamepad_mode():
 		var nearest: Node3D = null
@@ -523,10 +537,10 @@ func _show_marker() -> void:
 	_aim_shape.advance()
 
 
-## The marks after the aim now: each effect's (ModuleEffect.marks: a thing in the air, a pool's rim), then the echoes
-## of the directed shots, fading.
+## The marks now: whom the next shot would take, each effect's (ModuleEffect.marks: a thing in the air, a pool's rim),
+## then the echoes of the directed shots, fading.
 func _marks_now(delta: float) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
+	var out := _aim_marks()
 	for effect: ModuleEffect in _effects.values():
 		out.append_array(effect.marks())
 	for index: int in range(_echoes.size() - 1, -1, -1):

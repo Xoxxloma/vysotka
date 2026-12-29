@@ -60,7 +60,7 @@ func _fire() -> void:
 const LEVELS: Array[int] = [1, 3]
 
 
-func test_the_drag_bites_the_farthest_and_knocks_the_rest_aside() -> bool:
+func test_the_drag_knocks_aside_those_before_the_aimed_one() -> bool:
 	for level in LEVELS:
 		await _drag(level, 24.0 if level == 1 else 40.0)
 	return true
@@ -69,23 +69,23 @@ func test_the_drag_bites_the_farthest_and_knocks_the_rest_aside() -> bool:
 func _drag(level: int, knock: float) -> void:
 	_stage([&"harpoon_drag"], level)
 	var near := _enemy(Vector3(0.1, 0.0, -3.0))
-	var middle := _enemy(Vector3(-0.1, 0.0, -6.0))
+	var aimed := _enemy(Vector3(-0.1, 0.0, -6.0))
 	var far := _enemy(Vector3(0.0, 0.0, -9.0))
 	await _fire()
 	await seconds(WHOLE_PULL)
-	check(_off(far) < 2.2, "the third on the line is hooked: %.2f m off" % _off(far))
-	check(far.is_stunned(), "and stunned before him")
-	for passed: Enemy in [near, middle]:
-		check(_lost(passed) >= knock, "level %d, the one it came by: %.0f (%.1f)" % [level, knock, _lost(passed)])
-		check(absf(passed.global_position.x) > 1.0, "and thrown aside: %.2f m" % passed.global_position.x)
-	for enemy: Enemy in [near, middle, far]:
+	check(_off(aimed) < 2.2, "the one at his aim's point, 5 m, is hooked: %.2f m off" % _off(aimed))
+	check(aimed.is_stunned(), "and stunned before him")
+	check(_lost(near) >= knock, "level %d, the one it came by: %.0f (%.1f)" % [level, knock, _lost(near)])
+	check(absf(near.global_position.x) > 1.0, "and thrown aside: %.2f m" % near.global_position.x)
+	check_near(_lost(far), 0.0, "the one behind the hooked: nothing")
+	for enemy: Enemy in [near, aimed, far]:
 		enemy.queue_free()
 
 
 func test_the_drag_goes_on_when_the_bite_kills() -> bool:
 	_stage([&"harpoon_drag"])
-	var near := _enemy(Vector3(0.0, 0.0, -4.0))
-	_enemy(Vector3(0.0, 0.0, -9.0), 5.0)
+	var near := _enemy(Vector3(0.0, 0.0, -3.0))
+	_enemy(Vector3(0.0, 0.0, -6.0), 5.0)
 	await _fire()
 	await seconds(WHOLE_PULL)
 	check_near(_lost(near), 24.0, "the hook alone comes back through the one before it")
@@ -259,8 +259,8 @@ func test_another_five_at_once() -> bool:
 
 func _five(ids: Array[StringName]) -> void:
 	_stage(ids)
-	var near := _enemy(Vector3(0.2, 0.0, -4.0))
-	var far := _enemy(Vector3(0.0, 0.0, -9.0))
+	var near := _enemy(Vector3(0.2, 0.0, -3.0))
+	var far := _enemy(Vector3(0.0, 0.0, -6.0))
 	var beside := _enemy(Vector3(3.2, 0.0, -1.5))
 	await _fire()
 	await seconds(WHOLE_PULL)

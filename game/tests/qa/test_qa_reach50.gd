@@ -154,9 +154,9 @@ func _hooked(enemy: Enemy, way: Vector3, off: float) -> Array:
 	return [amount, stopped_at - moved_at if moved_at >= 0.0 and stopped_at >= 0.0 else -1.0, flat_distance(enemy.global_position, player.global_position) if is_instance_valid(enemy) else -1.0]
 
 
-## «Гарпун»: the first on the line - 30, to 1.5 m before the hero, stunned 1.5 s; the one behind it
+## «Гарпун»: the one at the aim's point - 30, to 1.5 m before the hero, stunned 1.5 s; the one behind it
 ## untouched; a brute loses its armour and comes twice slower; reflashed - 45, a stun of 2.25 s.
-func test_the_hook_brings_the_first_on_its_line_to_the_fists() -> bool:
+func test_the_hook_brings_the_one_aimed_at_to_the_fists() -> bool:
 	await _setup(50322, KNOBS)
 	var way := _open_way(7.0)
 	check(way != Vector3.ZERO, "control: 7 m of open floor from the centre")
@@ -168,11 +168,11 @@ func test_the_hook_brings_the_first_on_its_line_to_the_fists() -> bool:
 	var second := await _enemy(&"creep", _centre + way * 6.8)
 	var second_from := enemy_hits.size()
 	var pulled: Array = await _hooked(first, way, 5.0)
-	check_near(float(pulled[0]), HOOK, "§8яу.32 «Гарпун»: the first on the line takes 30", 0.01)
+	check_near(float(pulled[0]), HOOK, "§8яу.32 «Гарпун»: the one at the aim's point (5 m) takes 30", 0.01)
 	check(float(pulled[2]) >= HOOK_STOP - 0.2 and float(pulled[2]) <= HOOK_STOP + 0.45, "§8яу.32 «Гарпун»: pulled to 1.5 m before the hero: %.2f m" % float(pulled[2]))
 	check(first.is_stunned(), "§8яу.32 «Гарпун»: stunned where it came")
 	var stun := float(pulled[1]) + await _stunned_for(first, 3.0)
-	check(_shot_hits(second, second_from).is_empty() and flat_distance(second.global_position, _centre + way * 6.8) < 0.3, "§8яу.32 «Гарпун»: the one behind the first untouched, where it stood")
+	check(_shot_hits(second, second_from).is_empty() and flat_distance(second.global_position, _centre + way * 6.8) < 0.3, "§8яу.32 «Гарпун»: the one behind it untouched, where it stood")
 	check(float(pulled[1]) > 0.0, "control: the creep's pull timed: %.2f s" % float(pulled[1]))
 	# The stun runs from the hook's bite; where it came it lasts the rest of its 1.5 s.
 	check(stun >= HOOK_STUN - 0.25 and stun <= HOOK_STUN + 0.35, "§8яу.32 «Гарпун»: stunned 1.5 s (the pull and the rest: %.2f s)" % stun)
