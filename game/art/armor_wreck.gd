@@ -3,6 +3,8 @@
 ## armour broke though that very shot killed him, and goes with the room. No class_name: preload.
 extends Node3D
 
+## Dark steel with a light edge: on the floor a plate as light as it is worn reads as a scrap of paper.
+const RIM := preload("res://art/armor_rim_lying.tres")
 ## Out of the armour and up, m/s, and what pulls them down: about 0.4 s in the air from a brute's height - from the
 ## camera above a longer flight reads as plates hanging.
 const FLY_SPEED := 4.0
@@ -82,6 +84,7 @@ func _lay_flat(piece: Piece) -> float:
 			continue
 		# On the brute it was culled by his body's box (CharacterVisual.adopt).
 		mesh.custom_aabb = AABB()
+		_edge(mesh)
 		var own := piece.plate.global_transform.affine_inverse() * mesh.global_transform * mesh.mesh.get_aabb()
 		box = box.merge(own) if box.has_volume() else own
 	var turn := piece.from.basis.get_rotation_quaternion()
@@ -90,6 +93,14 @@ func _lay_flat(piece: Piece) -> float:
 	up = turn * up
 	piece.flat = Quaternion(up, Vector3.UP if up.y >= 0.0 else Vector3.DOWN) * turn
 	return box.get_shortest_axis_size()
+
+
+## The steel of `mesh` (its own, BruteArmor) with the light at its edges alone.
+static func _edge(mesh: MeshInstance3D) -> void:
+	for surface: int in mesh.get_surface_override_material_count():
+		var steel := mesh.get_surface_override_material(surface)
+		if steel != null:
+			steel.next_pass = RIM
 
 
 ## How far from `middle` along `out` a plate lands, `reach` m at most: short of a wall, a thing or a pit on its way.

@@ -23,26 +23,16 @@ const FIT := 1.15
 ## faces the brute's facing, Enemy.face) and shoulders, this big.
 const CAPSULE_AT: Array[Vector3] = [Vector3(0.0, 1.35, -0.42), Vector3(0.0, 0.95, -0.42), Vector3(-0.42, 1.65, 0.0), Vector3(0.42, 1.65, 0.0), Vector3(0.5, 1.0, -0.1)]
 const CAPSULE_SCALE := 1.6
-## The plates' steel read from the camera above in the tier's dark: steel reads by its glints, not a fill (§8г.7),
-## so its picture a little lighter, a metal, and a cold grey rim at its edges (Fresnel, no signal colour) so a plate
-## shows on the dark floor by its edge.
+## The plates' steel read from the camera above in the tier's dark (§8г.7): its picture a little lighter, a metal, the
+## whole plate of the rim's cold grey, so the armour is told from the dark body and its cracks from the steel. Off him
+## the plate is dark steel with a light edge (ArmorWreck).
+const RIM := preload("res://art/armor_rim_worn.tres")
 const BRIGHT := 1.1
 const METALLIC := 0.6
 const ROUGHNESS := 0.45
-const RIM := Color(0.62, 0.64, 0.66)
 const STEEL_META := &"armor_steel"
 ## A plate's own size on the bones (the meta of each plate).
 const SIZE_META := &"armor_size"
-const RIM_POWER := 3.0
-const RIM_CODE := """
-shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_back, shadows_disabled;
-uniform vec4 rim : source_color = vec4(0.62, 0.64, 0.66, 1.0);
-uniform float power = 3.0;
-void fragment() {
-	ALBEDO = rim.rgb * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), power);
-}
-"""
 ## A stand-in board without the plates' model (no signal colour, §10.8).
 const COLOR := Color(0.64, 0.68, 0.74)
 const BOARD := Vector3(0.4, 0.3, 0.06)
@@ -81,7 +71,6 @@ const TRICKLE_AMOUNT: Array[int] = [0, 3, 5]
 const SPARK_Y := 1.3
 
 static var _model_scene: PackedScene
-static var _rim: ShaderMaterial
 ## The cracks' overlays, a stage each (index 1, 2), made once.
 static var _crack_overlays: Array[StandardMaterial3D] = []
 
@@ -530,7 +519,7 @@ static func _steel(mesh: MeshInstance3D) -> void:
 		steel.albedo_color = Color(steel.albedo_color.r * BRIGHT, steel.albedo_color.g * BRIGHT, steel.albedo_color.b * BRIGHT, 1.0)
 		steel.metallic = METALLIC
 		steel.roughness = ROUGHNESS
-		steel.next_pass = _rim_material()
+		steel.next_pass = RIM
 		mesh.set_surface_override_material(surface, steel)
 	var kept: Array[Material] = []
 	for surface: int in mesh.mesh.get_surface_count():
@@ -559,17 +548,6 @@ func _keep_steel() -> void:
 			for surface in mini(kept.size(), mesh.mesh.get_surface_count()):
 				if mesh.get_surface_override_material(surface) != kept[surface]:
 					mesh.set_surface_override_material(surface, kept[surface])
-
-
-static func _rim_material() -> ShaderMaterial:
-	if _rim == null:
-		var shader := Shader.new()
-		shader.code = RIM_CODE
-		_rim = ShaderMaterial.new()
-		_rim.shader = shader
-		_rim.set_shader_parameter(&"rim", RIM)
-		_rim.set_shader_parameter(&"power", RIM_POWER)
-	return _rim
 
 
 ## The plates onto the bones of the model, once its skeleton is there: each at

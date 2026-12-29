@@ -511,7 +511,7 @@ gd-warning | game/enemies/brigade_scissors.gd | 6 | game-developer | step 1
 gd-warning | game/enemies/brigade_star_push.gd | 2 | game-developer | step 1
 gd-warning | game/enemies/brigade_worker.gd | 1 | game-developer | step 1
 gd-warning | game/enemies/brute.gd | 4 | game-developer | step 1
-gd-warning | game/enemies/brute_armor.gd | 17 | game-developer | step 1
+gd-warning | game/enemies/brute_armor.gd | 16 | game-developer | step 1
 gd-warning | game/enemies/chief.gd | 1 | game-developer | step 1
 gd-warning | game/enemies/chief_moves.gd | 7 | game-developer | step 1
 gd-warning | game/enemies/copier.gd | 1 | game-developer | step 1
@@ -1397,7 +1397,7 @@ look | game/enemies/brigade_billet.gd | 6 | game-developer | step 1
 look | game/enemies/brigade_chain.gd | 5 | game-developer | step 1
 look | game/enemies/brigade_form.gd | 2 | game-developer | step 1
 look | game/enemies/brigade_worker.gd | 3 | game-developer | step 1
-look | game/enemies/brute_armor.gd | 7 | game-developer | step 1
+look | game/enemies/brute_armor.gd | 6 | game-developer | step 1
 look | game/enemies/chief_folder.gd | 3 | game-developer | step 1
 look | game/enemies/chief_moves.gd | 5 | game-developer | step 1
 look | game/enemies/copy_stamp.gd | 2 | game-developer | step 1

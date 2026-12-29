@@ -54,6 +54,7 @@
   split_pieces.py armor/model.glb armor/plates.glb --big 20 --seed plate_chest:0,0.2,0.15 --seed plate_chest:-0.15,0.39,0.02 --seed plate_chest:0.14,0.39,0.02 --seed plate_belly:0,-0.08,0.15 --seed plate_forearm_l:0.01,-0.33,0.19 --seed plate_shoulder_r:-0.33,0.22,-0.05 --seed plate_shoulder_r:-0.24,0.36,0.02 --seed plate_shoulder_l:0.37,0.25,-0.07 --seed plate_shoulder_l:0.24,0.36,0.02
   ```
   Стороны: модель смотрит на +Z, поэтому −X (слева на виде спереди) — правое плечо громилы.
+- Нормали (задание 133): `split_pieces.py` теряет нормали модели Meshy, и любой обод по краю заливал пластину целиком. В `plates.glb` вписаны нормали из `model.glb` (все 2750 вершин совпали по месту и UV); форма, развёртка и картинка прежние. Прежний файл — `plates_before133.glb`. Пересобираешь пластины — перенеси нормали заново.
 - В Godot: каждый узел на свою кость (`BoneAttachment3D`): грудь и живот — `mixamorig:Spine2` / `Spine1`, наплечники — `RightArm` / `LeftArm` (или плечи `RightShoulder` / `LeftShoulder`), наруч — `LeftForeArm`; масштаб и посадка — по телу громилы. При поломке брони — снять с костей и разбросать обломками. Ржавчина в текстуре; добавить — шейдером в Godot.
 - Кредиты на броню: 9 + 9 + 15 = 33, баланс после — 1573.
 

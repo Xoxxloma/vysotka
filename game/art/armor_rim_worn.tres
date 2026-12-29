@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://art/armor_rim.gdshader" id="1"]
+
+[resource]
+render_priority = -1
+shader = ExtResource("1")
+shader_parameter/rim = Color(0.62, 0.64, 0.66, 1)
+shader_parameter/power = 3.0
+shader_parameter/fill = 1.0
