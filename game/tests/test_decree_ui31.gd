@@ -246,6 +246,7 @@ func test_the_doors_say_what_is_behind() -> bool:
 		_director.start_room()
 		await physics_frames(2)
 		_director.end_room()
+		RunSteps.answer_finds(_director)
 		await physics_frames(2)
 		var shown: Array[StringName] = []
 		for door in (_scene.get(&"arena") as Arena).get_doors():
@@ -256,6 +257,7 @@ func test_the_doors_say_what_is_behind() -> bool:
 	_director.start_room()
 	await physics_frames(2)
 	_director.end_room()
+	RunSteps.answer_finds(_director)
 	await physics_frames(2)
 	var doors := (_scene.get(&"arena") as Arena).get_doors()
 	var paths := 0
