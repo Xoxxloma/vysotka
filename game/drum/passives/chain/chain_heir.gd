@@ -4,6 +4,7 @@
 ## (PassiveEffect.hear).
 extends PassiveEffect
 
+const NEAR := preload("res://drum/near.gd")
 const CRACKLE := preload("res://drum/passives/crackle_look.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"chain_heir/damage": 15.0,
@@ -53,7 +54,5 @@ func _on_kill(dead: Actor, _hit: HitInfo) -> void:
 
 ## Whom the charge of `dead` goes to: the nearest within `reach` m of him, `chain_heir/most` at most.
 func _heirs_of(dead: Actor, reach: float) -> Array[Actor]:
-	var gap := func(enemy: Actor) -> float: return Flat.distance(enemy.global_position, dead.global_position)
-	var near := port.targets().filter(func(enemy: Actor) -> bool: return enemy != dead and gap.call(enemy) <= reach)
-	near.sort_custom(func(a: Actor, b: Actor) -> bool: return gap.call(a) < gap.call(b))
-	return near.slice(0, roundi(tune(&"chain_heir/most")))
+	var others := port.targets().filter(func(enemy: Actor) -> bool: return enemy != dead)
+	return NEAR.several(others, dead.global_position, reach, roundi(tune(&"chain_heir/most")))

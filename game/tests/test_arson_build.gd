@@ -4,6 +4,7 @@ extends TestCase
 
 const Rig := preload("res://tests/stubs/chamber_rig.gd")
 const ARSON := preload("res://drum/effects/arson.gd")
+const ALARM := preload("res://run/alarm.gd")
 const SPOT := preload("res://drum/passives/arson/fire_spot.gd")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const CHAMBER := &"arson"
@@ -415,26 +416,33 @@ func _leap() -> void:
 	await physics_frames(2)
 
 
-func test_the_fire_of_one_dead_burning_leaps_to_the_nearest() -> bool:
+func test_the_fire_of_one_dead_burning_leaps_to_the_two_nearest() -> bool:
 	for level in LEVELS:
 		var damage := Rig.at_level(level, 6.0, 9.0, 12.0)
 		await _stage(&"arson_spread", level)
 		await _shot_gone()
 		var whole := _rig.dummy(Vector3(0.0, 0.0, -7.0))
 		var burning := _rig.dummy(Vector3(0.0, 0.0, -4.0))
+		var third := _rig.dummy(Vector3(0.0, 0.0, -0.8))
 		var near := _rig.dummy(Vector3(2.0, 0.0, -4.0))
 		var second := _rig.dummy(Vector3(-2.5, 0.0, -4.0))
 		await physics_frames(2)
 		_kill(whole)
 		await _leap()
-		check(_leapt(near).is_empty() and _leapt(second).is_empty(), "level %d: not burning, nothing" % level)
+		check_eq(_leaps_in_all(), 0, "level %d: not burning, nothing" % level)
 		_light(burning)
 		_kill(burning)
-		check(_leapt(near).is_empty(), "level %d: not in the blow that killed him" % level)
+		check_eq(_leaps_in_all(), 0, "level %d: not in the blow that killed him" % level)
+		var sounds: Array[StringName] = []
+		var heard := func(event: StringName, _at: Vector3) -> void: sounds.append(event)
+		Events.sfx.connect(heard)
 		await _leap()
-		check_eq(_leapt(near), [damage] as Array[float], "level %d: the nearest" % level)
-		check(ARSON.burns(near, CHAMBER), "level %d: he burns" % level)
-		check(_leapt(second).is_empty() and not ARSON.burns(second, CHAMBER), "level %d: no one else" % level)
+		Events.sfx.disconnect(heard)
+		check_eq(sounds.count(&"arson_fire"), 1, "level %d: one sound for both" % level)
+		for heir: Dummy in [near, second]:
+			check_eq(_leapt(heir), [damage] as Array[float], "level %d: each of the two the whole of it, once" % level)
+			check(ARSON.burns(heir, CHAMBER), "level %d: and burns" % level)
+		check(_leapt(third).is_empty() and not ARSON.burns(third, CHAMBER), "level %d: no one else" % level)
 		check(_spots().is_empty(), "level %d: nothing on the floor" % level)
 	return true
 
@@ -468,24 +476,45 @@ func test_the_fire_leaps_four_metres_and_through_no_wall() -> bool:
 	return true
 
 
-## One who does not burn comes before a nearer one who does, within the 4 m; with none such the nearest takes it.
-func test_the_fire_leaps_to_one_not_burning_first() -> bool:
-	for cold_at: float in [2.0, 3.8, 4.4]:
+## Those who do not burn come before the nearer ones who do, within the 4 m; too few of them - the nearest who burn
+## make up the two, nobody struck twice.
+func test_the_fire_leaps_to_those_not_burning_first() -> bool:
+	# Where the cold ones stand from the dead; how many leaps the nearest lit one takes, how many the farther.
+	for row: Array in [[[2.0, 3.8], 0, 0], [[3.8, 4.4], 1, 0], [[4.4], 1, 1]]:
 		await _stage(&"arson_spread")
 		await _shot_gone()
 		var burning := _rig.dummy(Vector3(0.0, 0.0, -4.0))
 		var lit := _rig.dummy(Vector3(1.5, 0.0, -4.0))
 		var lit_too := _rig.dummy(Vector3(3.0, 0.0, -4.0))
-		var cold := _rig.dummy(Vector3(-cold_at, 0.0, -4.0))
+		var cold: Dictionary[float, Dummy] = {}
+		for far: float in row[0]:
+			cold[far] = _rig.dummy(Vector3(-far, 0.0, -4.0))
 		await physics_frames(2)
 		for foe: Dummy in [burning, lit, lit_too]:
 			_light(foe)
 		_kill(burning)
 		await _leap()
-		var reached := cold_at <= 4.0
-		check_eq(_leapt(cold).size(), 1 if reached else 0, "one not burning %.1f m off" % cold_at)
-		check_eq(_leapt(lit).size(), 0 if reached else 1, "the nearest of those that burn, one not burning %.1f m off" % cold_at)
-		check(_leapt(lit_too).is_empty(), "one that burns farther off: never")
+		for far in cold:
+			check_eq(_leapt(cold[far]).size(), 1 if far <= 4.0 else 0, "%s: one not burning %.1f m off" % [row[0], far])
+		check_eq(_leapt(lit).size(), row[1], "%s: the nearest who burns" % [row[0]])
+		check_eq(_leapt(lit_too).size(), row[2], "%s: the farther who burns" % [row[0]])
+	return true
+
+
+## The only one near takes one leap.
+func test_the_only_one_near_is_leapt_to_once() -> bool:
+	for burns: bool in [false, true]:
+		await _stage(&"arson_spread")
+		await _shot_gone()
+		var dead := _rig.dummy(Vector3(0.0, 0.0, -4.0))
+		var near := _rig.dummy(Vector3(2.0, 0.0, -4.0))
+		await physics_frames(2)
+		_light(dead)
+		if burns:
+			_light(near)
+		_kill(dead)
+		await _leap()
+		check_eq(_leapt(near), [6.0] as Array[float], "one blow, burning before: %s" % burns)
 	return true
 
 
@@ -579,13 +608,13 @@ func test_a_crowd_does_not_burn_down_by_itself() -> bool:
 			_light(crowd[5])
 		_kill(crowd[5])
 		await physics_frames(12)
-		check_eq(_leaps_in_all(), 1, "one leap, all of them lit: %s" % all_lit)
+		check_eq(_leaps_in_all(), 2, "one death, two leaps, all of them lit: %s" % all_lit)
 		var left := crowd.filter(func(foe: Variant) -> bool: return is_instance_valid(foe) and not (foe as Dummy).health.is_dead())
-		check_eq(left.size(), crowd.size() - 2, "he and the one its blow killed, all of them lit: %s" % all_lit)
+		check_eq(left.size(), crowd.size() - 3, "he and the two its blows killed, all of them lit: %s" % all_lit)
 	return true
 
 
-## One leap lights a crowd too tough for its blow: he burns out, the rest stand untouched.
+## One death in a crowd too tough for the leaps' blows: the two burn out, the rest stand untouched.
 func test_a_leaps_own_fire_goes_no_farther() -> bool:
 	await _stage(&"arson_spread")
 	await _shot_gone()
@@ -596,9 +625,9 @@ func test_a_leaps_own_fire_goes_no_farther() -> bool:
 	_light(crowd[4])
 	_kill(crowd[4])
 	await _rig.wait(3.0)
-	check_eq(_leaps_in_all(), 1, "one leap")
+	check_eq(_leaps_in_all(), 2, "one death, two leaps")
 	var whole := crowd.filter(func(foe: Variant) -> bool: return is_instance_valid(foe) and Rig.lost(foe as Dummy) <= 0.0)
-	check_eq(whole.size(), crowd.size() - 2, "but the dead and the one he lit, burnt out of it, none is hurt")
+	check_eq(whole.size(), crowd.size() - 3, "but the dead and the two he lit, burnt out of it, none is hurt")
 	return true
 
 
@@ -655,7 +684,8 @@ func test_one_dead_of_the_fire_hands_it_on() -> bool:
 	return true
 
 
-## The chamber at its strongest, the passive at its third level: no plain role of tier 4 whole dies of a leap's blow.
+## The chamber at its strongest, the passive at its third level: no plain role of tier 4, whole on the rungs the tier
+## stands on, dies of one leap - its blow and all of its fire.
 func test_no_plain_one_of_tier_four_dies_of_a_leap() -> bool:
 	Tiers.apply_numbers(4)
 	for role: StringName in Roles.TABLE:
@@ -671,13 +701,15 @@ func test_no_plain_one_of_tier_four_dies_of_a_leap() -> bool:
 		add_node(foe)
 		var burning := _rig.dummy(Vector3(0.0, 0.0, -4.0))
 		await _until_active(foe)
-		var whole := foe.health.max_hp
+		var whole := foe.health.max_hp * ALARM.hp_scale(Tiers.def(4).alarm_base)
+		foe.health.set_max_hp(whole)
 		foe.health.reset()
 		_light(burning)
 		_kill(burning)
 		await _leap()
 		check_eq(_leapt(foe).size(), 1, "control: %s is struck" % role)
-		check(not foe.health.is_dead() and Rig.lost(foe) < whole * 0.6, "%s: %.0f of %.0f" % [role, Rig.lost(foe), whole])
+		await _rig.wait(3.5)
+		check(is_instance_valid(foe) and not foe.health.is_dead(), "%s of %.0f stands, the fire out" % [role, whole])
 	return true
 
 

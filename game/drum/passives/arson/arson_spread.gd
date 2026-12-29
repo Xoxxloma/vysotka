@@ -1,7 +1,8 @@
-## The fire of «Керогаз» goes over (rules §8яяг): from one who dies burning it leaps to the nearest who does not burn
-## within `arson_spread/reach` m of him, no wall between; all of them there burn - to the nearest: `arson_spread/damage` by
-## the strength of the shot whose fire he burnt with, no crit, and the fire itself. Whom such a leap alone lit hands
-## nothing on, and neither does one its blow killed (PassiveEffect.hear): a crowd does not burn down by itself.
+## The fire of «Керогаз» goes over (rules §8яяг): from one who dies burning it leaps to the `arson_spread/most`
+## nearest who do not burn within `arson_spread/reach` m of him, no wall between; too few of them there - to the nearest
+## who burn in their place: `arson_spread/damage` to each, once, by the strength of the shot whose fire he burnt with, no
+## crit, and the fire itself. Whom such a leap alone lit hands nothing on, and neither does one its blow killed
+## (PassiveEffect.hear): a crowd does not burn down by itself.
 extends PassiveEffect
 
 const ARSON := preload("res://drum/effects/arson.gd")
@@ -12,6 +13,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"arson_spread/damage_l2": 9.0,
 	&"arson_spread/damage_l3": 12.0,
 	&"arson_spread/reach": 4.0,
+	&"arson_spread/most": 2.0,
 }
 ## The chamber's own, its quietest: such deaths come one after another.
 const SOUND := &"arson_fire"
@@ -28,7 +30,7 @@ class Burnt:
 
 ## The dead (their instance ids) whose fire leaps the next step, the blow that killed them all dealt.
 var _due: Dictionary[int, Burnt] = {}
-## The fires that came by a leap in this room, a shot of its own each: whom one of them lit last it is seen by.
+## The fires that came by leaps in this room, a shot of its own for each of the dead: whom one of them lit last it is seen by.
 var _leaps: Array[Shot] = []
 
 
@@ -74,28 +76,30 @@ func _burn_out(enemy: Actor, fire: Shot) -> void:
 
 
 func _leap(burnt: Burnt) -> void:
-	var heir := _heir(burnt)
-	if heir == null:
+	var heirs := _heirs(burnt)
+	if heirs.is_empty():
 		return
 	var leap := port.shot_of(chamber)
 	leap.scale = burnt.fire.scale
 	leap.damage = burnt.fire.damage
-	var to := Shot.flat(heir.global_position)
-	LOOK.leap(port.room(), burnt.at, to, LEAP_SEC)
-	Events.sfx.emit(SOUND, heir.global_position)
-	strike(heir, tune(&"arson_spread/damage"), (to - burnt.at).normalized(), 0.0, leap)
-	# One who burns already by another fire keeps it, its time anew: he hands it on as before.
-	var own := ARSON.fire_on(heir, chamber)
-	if own == null or _leaps.has(own):
-		_leaps.append(leap)
-		own = leap
-	ARSON.ignite(heir, own)
+	_leaps.append(leap)
+	Events.sfx.emit(SOUND, heirs[0].global_position)
+	for heir in heirs:
+		var to := Shot.flat(heir.global_position)
+		LOOK.leap(port.room(), burnt.at, to, LEAP_SEC)
+		strike(heir, tune(&"arson_spread/damage"), (to - burnt.at).normalized(), 0.0, leap)
+		# One who burns already by another fire keeps it, its time anew: he hands it on as before.
+		var own := ARSON.fire_on(heir, chamber)
+		ARSON.ignite(heir, leap if own == null or _leaps.has(own) else own)
 
 
-## Whom the fire of `burnt` leaps to; null - nobody near.
-func _heir(burnt: Burnt) -> Actor:
+## Whom the fire of `burnt` leaps to: those who do not burn first, the nearest first; [] - nobody near.
+func _heirs(burnt: Burnt) -> Array[Actor]:
 	var reach := burnt.fire.lengthened(tune(&"arson_spread/reach"))
+	var most := roundi(tune(&"arson_spread/most"))
 	var open := port.targets().filter(func(enemy: Actor) -> bool: return NEAR.open(burnt.at, enemy))
 	var unlit := open.filter(func(enemy: Actor) -> bool: return not ARSON.burns(enemy, chamber))
-	var cold := NEAR.nearest(unlit, burnt.at, reach)
-	return cold if cold != null else NEAR.nearest(open, burnt.at, reach)
+	var heirs := NEAR.several(unlit, burnt.at, reach, most)
+	var lit := open.filter(func(enemy: Actor) -> bool: return not unlit.has(enemy))
+	heirs.append_array(NEAR.several(lit, burnt.at, reach, most - heirs.size()))
+	return heirs
