@@ -132,11 +132,12 @@ func check_slam(pushed: Vector3) -> void:
 
 ## The wall's blow (§8яш.1): `enemy/wall_slam_damage` at the threshold, `wall_slam_per_speed` more for each m/s
 ## of `speed` into the wall over it - counted at the creep's scale (the brute's threshold and its m/s over it
-## each four) - `wall_slam_max` at most, then ×what the push's blow says (blame).
+## each four) - `wall_slam_max` at most, then ×what the push's blow says (blame) and, of the player's push, ×his own scale.
 func slam_amount(speed: float) -> float:
 	var scale: float = _push_scale.call()
 	var over := speed / scale - _tuned(&"enemy/wall_slam_speed") if scale > 0.0 else 0.0
-	return minf(_tuned(&"enemy/wall_slam_damage") + _tuned(&"enemy/wall_slam_per_speed") * maxf(over, 0.0), _tuned(&"enemy/wall_slam_max")) * _slam
+	return minf(_tuned(&"enemy/wall_slam_damage") + _tuned(&"enemy/wall_slam_per_speed") * maxf(over, 0.0), _tuned(&"enemy/wall_slam_max")) * _slam \
+		* (PlayerDamage.slam_scale() if PLAYER_KINDS.has(_kind) else 1.0)
 
 
 ## The wall's blow by the speed into it (slam_amount) and `enemy/wall_slam_stun`,

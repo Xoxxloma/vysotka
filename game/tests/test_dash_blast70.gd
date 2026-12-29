@@ -169,14 +169,14 @@ func test_kinetic_a_wave_born_where_the_dash_starts_as_wide_as_its_radius() -> b
 
 
 func test_hard_landing_a_blow_born_where_the_dash_ends_as_wide_as_its_radius() -> bool:
-	# Level 1: 2.5 m; level 3: 3 m, and its floor cracks (stuns) - longer cracks.
+	# Level 1: 3 m; level 3: 3.5 m, and its floor cracks (stuns) - longer cracks.
 	var reaches: Array[float] = []
 	for level: int in [1, 3]:
 		_stage()
 		_run.upgrades = {&"hard_landing": level}
 		Upgrades.apply(_run.upgrades)
 		var radius := Tuning.f(&"hard_landing/radius", 0.0)
-		check_near(radius, 2.5 if level == 1 else 3.0, "control: the landing's radius at level %d" % level)
+		check_near(radius, 3.0 if level == 1 else 3.5, "control: the landing's radius at level %d" % level)
 		await physics_frames(2)
 		var teal := _teal_meshes()
 		var way := await _dash()

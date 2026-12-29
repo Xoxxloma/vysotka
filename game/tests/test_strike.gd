@@ -439,7 +439,7 @@ func test_windup_upgrade_leaves_the_strike() -> bool:
 	await physics_frames(2)
 	check(Upgrades.candidates({}).has(&"windup"), "44.5 «Разгон» on offer")
 	check(Upgrades.candidates({&"windup": 2}).has(&"windup") and not Upgrades.candidates({&"windup": 3}).has(&"windup"), "task 67: up to level 3")
-	check_eq(SAID.numbers(Upgrades.line(&"windup")), ["37"], "its line (at power 1, the file's pin)")
+	check_eq(SAID.numbers(Upgrades.line(&"windup")), ["37", "33"], "its line (at power 1, the file's pin)")
 	Upgrades.apply({&"windup": 2})
 	check_near(_strike.windup(), 0.25, "44.5 the windup its own 0.25 s")
 	Upgrades.clear()

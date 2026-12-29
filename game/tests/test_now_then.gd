@@ -140,6 +140,26 @@ func _third_damage() -> float:
 	return (await _blows(FACE, _series)).back().amount
 
 
+## The least of a wall's blow: a creep by the hero's push into a wall at its side, no faster than it takes.
+func _wall_slam() -> float:
+	const AT := Vector3(8.0, 0.0, 0.0)
+	var creep := (load("res://enemies/creep.tscn") as PackedScene).instantiate() as Enemy
+	creep.setup(null, null)
+	creep.position = AT
+	add_node(creep)
+	creep.health.max_hp = Rig.TOUGH
+	creep.health.reset()
+	_rig.wall(AT + Vector3.RIGHT * (creep.body_radius + 0.55), Vector3(1.0, 2.0, 4.0))
+	await physics_frames(3)
+	_rig.hits.clear()
+	creep.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, _rig.hero, Vector3.RIGHT, Enemy.BASE_TUNING[&"enemy/wall_slam_speed"] + 0.5))
+	await physics_frames(10)
+	var blows := _rig.blows(creep, Enemy.WALL_TAG)
+	check_eq(blows.size(), 1, "control: one slam")
+	creep.free()
+	return blows[0] if not blows.is_empty() else NAN
+
+
 func _third_push() -> float:
 	return (await _blows(FACE, _series)).back().knockback
 
@@ -265,7 +285,7 @@ func _measures() -> Dictionary[StringName, Array]:
 		&"dash_charges": [_dash_charges, 0.0], &"dash_recharge": [_dash_recharge, 0.03], &"dash_length": [_dash_length, 0.06],
 		&"dash_ram": [_dash_ram, 0.5], &"dash_landing": [_dash_landing, 0.5],
 		&"fist_damage": [_fist_damage, 0.5], &"fist_pace": [_fist_pace, 0.25],
-		&"third_damage": [_third_damage, 0.5], &"third_push": [_third_push, 0.5], &"third_pause": [_third_pause, 0.03],
+		&"wall_slam": [_wall_slam, 1.0], &"third_damage": [_third_damage, 0.5], &"third_push": [_third_push, 0.5], &"third_pause": [_third_pause, 0.03],
 		&"strike_damage": [_strike_damage, 0.5], &"strike_rested": [_strike_rested, 0.5], &"strike_ring": [_strike_ring, 0.5],
 		&"strike_every": [_strike_every, 0.04], &"strike_push": [_strike_push, 0.5],
 		&"crit_chance": [_crit_chance, 0.5], &"crit_weakened": [_crit_weakened, 0.5],

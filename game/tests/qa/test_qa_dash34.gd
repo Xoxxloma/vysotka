@@ -5,9 +5,9 @@ extends "res://tests/qa/qa_base.gd"
 
 const SEC := 3.0
 const DPS := 10.0
-const RADIUS := 2.5
-## «Жёсткая посадка» ур. 1 - a third of a fist's blow (a half from ур. 2).
-const SHARE := 1.0 / 3.0
+const RADIUS := 3.0
+## «Жёсткая посадка» level 1 - a fist's blow whole.
+const SHARE := 1.0
 const FIST := 10.0
 const CALM := {
 	&"creep/damage": 0.0, &"creep/hp": 100000.0,
@@ -67,7 +67,7 @@ func test_the_chronotrail_with_the_trail_slows_and_hits() -> bool:
 	return true
 
 
-## «Жёсткая посадка»: creeps within 2.5 m of where the dash ended hit with half a fist's blow and pushed; one
+## «Жёсткая посадка»: creeps within 3 m of where the dash ended hit with a fist's blow and pushed; one
 ## farther none; with «Кинетик» the one by the start hit too (both ends).
 func test_the_hard_landing_at_the_dash_s_end() -> bool:
 	for kinetic: bool in [false, true]:
@@ -76,19 +76,18 @@ func test_the_hard_landing_at_the_dash_s_end() -> bool:
 		_apply({&"hard_landing": 1, &"kinetic": 1} if kinetic else {&"hard_landing": 1})
 		var end_guess := _ahead(3.5)
 		var near := await _enemy(&"creep", end_guess + Vector3.BACK * 1.8)
-		var far := await _enemy(&"creep", end_guess + Vector3.BACK * 3.6)
+		var far := await _enemy(&"creep", end_guess + Vector3.BACK * 4.2)
 		var by_start := await _enemy(&"creep", _centre + Vector3.FORWARD * 1.8)
 		var from := enemy_hits.size()
 		await _dash()
 		var end := player.global_position
 		await game_seconds(0.5)
-		check(flat_distance(end_guess + Vector3.BACK * 1.8, end) <= RADIUS - 0.2 and flat_distance(end_guess + Vector3.BACK * 3.6, end) >= RADIUS + 0.4, "control: one within 2.5 m of the end, one past it (the end %s)" % end)
+		check(flat_distance(end_guess + Vector3.BACK * 1.8, end) <= RADIUS - 0.2 and flat_distance(end_guess + Vector3.BACK * 4.2, end) >= RADIUS + 0.4, "control: one within 3 m of the end, one past it (the end %s)" % end)
 		var landed := _hits(near, &"hard_landing", from)
-		# hard_landing/share: catalog.md's level 1 (a third) against §8яо.5's 0.5 - out of the rules' registry till they agree.
 		check_near(Tuning.default_of(&"hard_landing/share"), SHARE, "§8яо.5 hard_landing/share %s in the game" % SHARE, 0.001)
-		check(landed.size() == 1 and absf(float(landed[0]["amount"]) - FIST * SHARE) <= 0.01, "§8яо.5 «Жёсткая посадка»: within 2.5 m half a fist's blow (%.1f): %s" % [FIST * SHARE, landed])
+		check(landed.size() == 1 and absf(float(landed[0]["amount"]) - FIST * SHARE) <= 0.01, "§8яо.5 «Жёсткая посадка»: within 3 m a fist's blow (%.1f): %s" % [FIST * SHARE, landed])
 		check(not landed.is_empty() and float(landed[0].get("knockback", 0.0)) > 0.0, "§8яо.5 and a short push")
-		check(_hits(far, &"hard_landing", from).is_empty(), "§8яо.5 farther than 2.5 m none (%.1f m)" % flat_distance(far.global_position, end))
+		check(_hits(far, &"hard_landing", from).is_empty(), "§8яо.5 farther than 3 m none (%.1f m)" % flat_distance(far.global_position, end))
 		if kinetic:
 			check(not _hits(by_start, &"kinetic", from).is_empty(), "§8яо.5 with «Кинетик» the dash hits at its start too")
 			check(not landed.is_empty(), "§8яо.5 ... and at its end")

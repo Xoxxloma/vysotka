@@ -11,8 +11,8 @@ const AHEAD := Vector3(0.0, 0.0, -1.0)
 ## The rule's numbers: the loop's strong strike, the solo blow (§8ящ.3, `strike/solo_damage`),
 ## the gain's seconds, the gain in the game (the power 1.5), the blow's pause (`strike/solo_cooldown`).
 const SOLO := 30.0
-const SEC := 4.0
-const GAIN := 0.6
+const SEC := 2.5
+const GAIN := 0.8
 const PAUSE := 1.0
 ## The strike's windup (0.25 s) and a little more.
 const WINDUP_PASSED := 0.4
@@ -164,17 +164,17 @@ func test_the_card_and_its_knobs() -> bool:
 	# F1 lists the cards' knobs as the run director registers them at its start (Upgrades.register);
 	# this file's process may have had no director before it.
 	Upgrades.register()
-	check_near(Tuning.default_of(&"upgrade/torsion"), 0.4, "task 67: `upgrade/torsion` 0,4 (+60 % in the game)")
+	check_near(Tuning.default_of(&"upgrade/torsion"), 0.8 / 1.5, "`upgrade/torsion`: +80 % in the game")
 	for key: StringName in [&"strike/torsion", &"strike/torsion_sec", &"upgrade/torsion", &"upgrade/torsion_sec"]:
 		check(Tuning.keys().has(key), "`%s` listed in F1" % key)
 	for key: StringName in [&"strike/uncharged_charges", &"upgrade/second_swing"]:
 		check(not Tuning.keys().has(key), "«Довесок»'s `%s` gone" % key)
 	Upgrades.apply({&"torsion": 1})
-	check_near(Tuning.f(&"strike/torsion", 0.0), GAIN, "taken at the power 1.5: +60 %", 0.001)
-	check_near(Tuning.f(&"strike/torsion_sec", 0.0), SEC, "over 4 s")
+	check_near(Tuning.f(&"strike/torsion", 0.0), GAIN, "taken at the power 1.5: +80 %", 0.001)
+	check_near(Tuning.f(&"strike/torsion_sec", 0.0), SEC, "over 2.5 s")
 	Tuning.add_modifier(SOURCE, CardMarks.POWER, Tuning.Op.SET, 1.0)
 	Upgrades.apply({&"torsion": 1})
-	check_near(Tuning.f(&"strike/torsion", 0.0), 0.4, "at the power 1: +40 %", 0.001)
+	check_near(Tuning.f(&"strike/torsion", 0.0), 0.8 / 1.5, "at the power 1: +53 %", 0.001)
 	check_near(Tuning.f(&"strike/torsion_sec", 0.0), SEC, "the seconds not the power's")
 	return true
 
@@ -184,14 +184,14 @@ func test_the_uncharged_blow_grows_with_the_time() -> bool:
 	check_near(_blow(false, "no card"), SOLO, "control: the uncharged blow without the card - 30", 0.01)
 	Upgrades.apply({&"torsion": 1})
 	await seconds(SEC * 0.5)
-	check_near(_blow(false, "2 s"), SOLO * (1.0 + GAIN * 0.5), "§8яс.11а 2 s after his last strong strike: half the gain (45)", SLACK)
+	check_near(_blow(false, "half"), SOLO * (1.0 + GAIN * 0.5), "§8яс.11а half its seconds after his last strong strike: half the gain (42)", SLACK)
 	await seconds(SEC)
-	check_near(_blow(false, "4 s"), SOLO * (1.0 + GAIN), "4 s after: the gain whole (60)", 0.01)
+	check_near(_blow(false, "whole"), SOLO * (1.0 + GAIN), "2.5 s after: the gain whole (54)", 0.01)
 	await seconds(SEC + 1.5)
-	check_near(_blow(false, "5.5 s"), SOLO * (1.0 + GAIN), "later: it stands (60)", 0.01)
+	check_near(_blow(false, "4 s"), SOLO * (1.0 + GAIN), "later: it stands (54)", 0.01)
 	check(not _strike.try_strike(), "«Довесок» gone: no second uncharged strike in the pause")
 	await seconds(PAUSE + 0.05)
-	check_near(_blow(false, "the pause"), SOLO * (1.0 + GAIN * (PAUSE + 0.05) / SEC), "as soon as the pause lets him: 1.05 s of the gain (37.5)", SLACK)
+	check_near(_blow(false, "the pause"), SOLO * (1.0 + GAIN * (PAUSE + 0.05) / SEC), "as soon as the pause lets him: 1.05 s of the gain (40)", SLACK)
 	# The pause pinned 0 (the running one let out first): a blow right after a blow.
 	Tuning.add_modifier(SOURCE, &"strike/solo_cooldown", Tuning.Op.SET, 0.0)
 	await seconds(PAUSE + 0.05)
@@ -207,7 +207,7 @@ func test_the_charged_drum_changes_nothing() -> bool:
 	check(_modules_fired().is_empty(), "§8ящ.1 no chamber fired with it")
 	Upgrades.apply({&"torsion": 1})
 	await seconds(SEC + 0.2)
-	check_near(_blow(true, "4 s"), SOLO * (1.0 + GAIN), "4 s after: whole (60)", 0.01)
+	check_near(_blow(true, "whole"), SOLO * (1.0 + GAIN), "2.5 s after: whole (54)", 0.01)
 	check(_modules_fired().is_empty(), "control: still no shot")
 	return true
 
@@ -275,11 +275,11 @@ func test_hammer_s_ring_of_the_blow_without_the_gain() -> bool:
 	var behind := _enemy(Vector3(0.0, 0.0, 2.0))
 	await physics_frames(3)
 	Upgrades.apply({&"torsion": 1, &"hammer": 1})
-	check_near(_blow(false, "whole"), SOLO * (1.0 + GAIN), "control: the arc's - the blow with the gain whole (60)", 0.01)
+	check_near(_blow(false, "whole"), SOLO * (1.0 + GAIN), "control: the arc's - the blow with the gain whole (54)", 0.01)
 	check_eq(_ring_hits.size(), 1, "control: «Молот»'s ring struck the one behind")
 	if not _ring_hits.is_empty():
-		check_near(_ring_hits[0], SOLO * 0.6, "§8яс.11а (the lead): the ring's 60 % of the blow without the gain (18, not 36)", 0.01)
-	check_near(behind.health.max_hp - behind.health.hp, SOLO * 0.6, "the one behind lost that much", 0.01)
+		check_near(_ring_hits[0], SOLO * 0.7, "§8яс.11а (the lead): the ring's 70 % of the blow without the gain (21, not 38)", 0.01)
+	check_near(behind.health.max_hp - behind.health.hp, SOLO * 0.7, "the one behind lost that much", 0.01)
 	return true
 
 
@@ -302,25 +302,25 @@ func test_the_push_is_not_the_gain_s() -> bool:
 	return true
 
 
-## Its levels - +60 / +100 / +120 %, the seconds 4 / 4 / 3.
+## Its levels - +80 / +120 / +150 %, the seconds 2.5 / 2.5 / 2.
 func test_the_levels_and_a_new_room() -> bool:
 	await _stage()
 	Tuning.add_modifier(SOURCE, &"strike/solo_cooldown", Tuning.Op.SET, 0.0)
 	check_eq([1, 2, 3].map(func(level: int) -> Array: return SAID.numbers(Upgrades.line(&"torsion", level))),
-		[["4", "60", "1,5"], ["4", "100", "1,75"], ["3", "120"]], "task 67: +60 / +100 / +120 %, 4 / 4 / 3 s; 81.3 ×1.5 / ×1.75 / ×2 on a stunned one")
+		[["2,5", "80", "1,5"], ["2,5", "120", "1,75"], ["2", "150"]], "+80 / +120 / +150 %, 2.5 / 2.5 / 2 s; 81.3 ×1.5 / ×1.75 / ×2 on a stunned one")
 	Upgrades.apply({&"torsion": 1})
-	check_near(_blow(false, "he has just come"), SOLO * 1.6, "§8яс.11а as the hero appears: the gain whole (48)", 0.01)
+	check_near(_blow(false, "he has just come"), SOLO * 1.8, "§8яс.11а as the hero appears: the gain whole (54)", 0.01)
 	check_near(_blow(false, "at once"), SOLO, "control: spent", 0.01)
 	Events.tier_room_started.emit(Contracts.room(ROOM))
-	check_near(_blow(false, "a new room"), SOLO * 1.6, "he comes into a room: whole again (48)", 0.01)
+	check_near(_blow(false, "a new room"), SOLO * 1.8, "he comes into a room: whole again (54)", 0.01)
 	Upgrades.apply({&"torsion": 2})
 	Events.tier_room_started.emit(Contracts.room(ROOM))
-	check_near(_blow(false, "level 2"), SOLO * 2.0, "level 2: +100 % (60)", 0.01)
-	check_near(Tuning.f(&"strike/torsion_sec", 0.0), SEC, "its 4 s the same")
+	check_near(_blow(false, "level 2"), SOLO * 2.2, "level 2: +120 % (66)", 0.01)
+	check_near(Tuning.f(&"strike/torsion_sec", 0.0), SEC, "its 2.5 s the same")
 	Upgrades.apply({&"torsion": 3})
 	Events.tier_room_started.emit(Contracts.room(ROOM))
-	check_near(_blow(false, "level 3"), SOLO * 2.2, "level 3: +120 % (66, the critic's cap)", 0.01)
-	check_near(Tuning.f(&"strike/torsion_sec", 0.0), 3.0, "over 3 s at level 3")
+	check_near(_blow(false, "level 3"), SOLO * 2.5, "level 3: +150 % (75)", 0.01)
+	check_near(Tuning.f(&"strike/torsion_sec", 0.0), 2.0, "over 2 s at level 3")
 	return true
 
 
@@ -395,7 +395,7 @@ func test_on_a_stunned_one() -> bool:
 	_creep.stun(9.0)
 	Upgrades.apply({&"torsion": 1})
 	check_near(Tuning.f(&"strike/torsion_stunned", 1.0), 1.5, "taken at the power 1.5: ×1.5", 0.001)
-	check_near(_blow(false, "whole, stunned"), SOLO * 1.6 * 1.5, "81.3 the gain whole on a stunned one: ×1.6 ×1.5", 0.01)
+	check_near(_blow(false, "whole, stunned"), SOLO * 1.8 * 1.5, "81.3 the gain whole on a stunned one: ×1.8 ×1.5", 0.01)
 	check_near(_blow(false, "spent, stunned"), SOLO * 1.5, "81.3 the gain spent: ×1.5 alone", 0.01)
 	Upgrades.apply({&"torsion": 2})
 	check_near(_blow(false, "level 2, stunned"), SOLO * 1.75, "81.3 level 2: ×1.75", 0.01)

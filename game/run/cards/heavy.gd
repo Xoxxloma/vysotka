@@ -11,19 +11,19 @@ extends CardTable
 #   `player/tumbler_taken`, `player/tumbler_radius`, `player/tumbler_slow`): while he stands the enemies near are
 #   slowed;
 # «Тяжёлая рука» - the third punch's damage and push (`fists/heavy_hand`, `fists/heavy_hand_push`;
-#   the strike out of a dash keeps its own);
+#   the strike out of a dash keeps its own); «Разгон» raises the same `fists/heavy_hand`;
 # «Чапаев», «Утилизатор», «Пятилетка» - run/shove_cards.gd, which asks the run whether it holds them.
 const ROWS: Array[Dictionary] = [
 	{"id": &"karepin", "says": [&"fist_damage", &"strike_damage"], "style": &"heavy", "catalog": 2, "cap": &"punch"},
-	{"id": &"windup", "says": [&"third_pause"], "style": &"heavy", "catalog": 8},
-	{"id": &"hydraulics", "says": [&"strike_push"], "gives": [BuildWords.WALL], "style": &"heavy", "catalog": 9},
+	{"id": &"windup", "says": [&"third_damage", &"third_pause"], "style": &"heavy", "catalog": 8},
+	{"id": &"hydraulics", "says": [&"wall_slam", &"strike_push"], "gives": [BuildWords.WALL], "style": &"heavy", "catalog": 9},
 	{"id": &"damper", "says": [&"damage_taken"], "style": &"heavy", "catalog": 12},
 	{"id": &"torsion", "says": [&"strike_rested"], "takes": [BuildWords.STRIKE], "style": &"heavy", "verb": true},
 	{"id": &"hammer", "says": [&"strike_ring"], "takes": [BuildWords.STRIKE], "style": &"heavy", "verb": true},
 	{"id": &"payback", "style": &"heavy", "shelved": true},
 	{"id": &"tumbler", "style": &"heavy", "shelved": true},
 	{"id": &"chapaev", "takes": [BuildWords.WALL], "style": &"heavy"},
-	{"id": &"utilizer", "takes": [BuildWords.KILL], "style": &"heavy"},
+	{"id": &"utilizer", "takes": [BuildWords.KILL, BuildWords.WALL], "style": &"heavy"},
 	{"id": &"five_year", "takes": [BuildWords.WALL], "style": &"heavy"},
 	{"id": &"heavy_hand", "says": [&"third_damage", &"third_push"], "gives": [BuildWords.WALL], "style": &"heavy", "rung": true},
 ]
@@ -39,32 +39,41 @@ const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/windup_recovery": 1.0 - 0.55 / 1.5,
 	&"upgrade/windup_recovery_l2": 1.0 - 0.7 / 1.5,
 	&"upgrade/windup_recovery_l3": 1.0 - 0.8 / 1.5,
+	## ... and the third blow's damage times this: +50 / +75 / +100 %.
+	&"upgrade/windup_damage": 1.0 + 0.5 / 1.5,
+	&"upgrade/windup_damage_l2": 1.0 + 0.75 / 1.5,
+	&"upgrade/windup_damage_l3": 1.0 + 1.0 / 1.5,
 	## «Гидравлика»: player/knockback_scale times this: ×1.3 / ×1.45 / ×1.6.
 	&"upgrade/hydraulics": 1.2,
 	&"upgrade/hydraulics_l2": 1.3,
 	&"upgrade/hydraulics_l3": 1.4,
+	## ... and player/slam_scale times this: +60 / +80 / +100 %.
+	&"upgrade/hydraulics_slam": 1.0 + 0.6 / 1.5,
+	&"upgrade/hydraulics_slam_l2": 1.0 + 0.8 / 1.5,
+	&"upgrade/hydraulics_slam_l3": 1.0 + 1.0 / 1.5,
 	## «Демпфер»: −23 / −35 / −42 %.
 	&"upgrade/damper": 0.85,
 	&"upgrade/damper_l2": 1.0 - 0.35 / 1.5,
 	&"upgrade/damper_l3": 1.0 - 0.42 / 1.5,
-	## «Торсион»: the strong strike's damage more at the most (+60 / +100 / +120 % in the game) ...
-	&"upgrade/torsion": 0.6 / 1.5,
-	&"upgrade/torsion_l2": 1.0 / 1.5,
-	&"upgrade/torsion_l3": 1.2 / 1.5,
-	## ... once this long has gone by since the last one, s (no power on it): 4 / 4 / 3.
-	&"upgrade/torsion_sec": 4.0,
-	&"upgrade/torsion_sec_l3": 3.0,
+	## «Торсион»: the strong strike's damage more at the most (+80 / +120 / +150 % in the game) ...
+	&"upgrade/torsion": 0.8 / 1.5,
+	&"upgrade/torsion_l2": 1.2 / 1.5,
+	&"upgrade/torsion_l3": 1.5 / 1.5,
+	## ... once this long has gone by since the last one, s (no power on it): 2.5 / 2.5 / 2.
+	&"upgrade/torsion_sec": 2.5,
+	&"upgrade/torsion_sec_l3": 2.0,
 	## ... the strong strike on a stunned one × this (×1.5 / ×1.75 / ×2 in the game).
 	&"upgrade/torsion_stunned": 1.0 + 0.5 / 1.5,
 	&"upgrade/torsion_stunned_l2": 1.0 + 0.75 / 1.5,
 	&"upgrade/torsion_stunned_l3": 1.0 + 1.0 / 1.5,
-	## «Молот»: the share of the strike's own damage the ring takes (60 / 70 / 80 %) ...
-	&"upgrade/hammer": 0.6 / 1.5,
-	&"upgrade/hammer_l2": 0.7 / 1.5,
-	&"upgrade/hammer_l3": 0.8 / 1.5,
-	## ... and its radius round the hero, m: 4 / 4 / 4.5.
-	&"upgrade/hammer_radius": 4.0,
-	&"upgrade/hammer_radius_l3": 4.5,
+	## «Молот»: the share of the strike's own damage the ring takes (70 / 80 / 90 %) ...
+	&"upgrade/hammer": 0.7 / 1.5,
+	&"upgrade/hammer_l2": 0.8 / 1.5,
+	&"upgrade/hammer_l3": 0.9 / 1.5,
+	## ... and its radius round the hero, m: 4.5 / 5 / 5.5.
+	&"upgrade/hammer_radius": 4.5,
+	&"upgrade/hammer_radius_l2": 5.0,
+	&"upgrade/hammer_radius_l3": 5.5,
 	## «Ответка»: the punches' damage more (+100 / +150 / +150 %) ...
 	&"upgrade/payback": 1.0 / 1.5,
 	&"upgrade/payback_l2": 1.0,
@@ -85,16 +94,21 @@ const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/tumbler_slow": 0.2 / 1.5,
 	&"upgrade/tumbler_slow_l2": 0.25 / 1.5,
 	&"upgrade/tumbler_slow_l3": 0.2,
-	## The three of run/shove_cards.gd, their level 1 there, none grown by the power. «Чапаев»: 20 / 25 / 35 damage,
+	## The three of run/shove_cards.gd, their level 1 there, none grown by the power. «Чапаев»: 40 / 60 / 80 damage,
 	## 8 / 10 / 12 m/s.
-	&"aug/chapaev/damage_l2": 25.0,
-	&"aug/chapaev/damage_l3": 35.0,
+	&"aug/chapaev/damage_l2": 60.0,
+	&"aug/chapaev/damage_l3": 80.0,
 	&"aug/chapaev/push_l2": 10.0,
 	&"aug/chapaev/push_l3": 12.0,
 	## «Утилизатор»: heals 5 / 8 / 10, at 3 a scrap too.
 	&"aug/utilizer/heal_l2": 8.0,
 	&"aug/utilizer/heal_l3": 10.0,
 	&"aug/utilizer/scrap_l3": 1.0,
+	## ... and one dead of a slam 1 / 2 / 3, 4 / 7 / 10 a room at most.
+	&"aug/utilizer/slam_heal_l2": 2.0,
+	&"aug/utilizer/slam_heal_l3": 3.0,
+	&"aug/utilizer/slam_most_l2": 7.0,
+	&"aug/utilizer/slam_most_l3": 10.0,
 	## «Пятилетка»: 0.5 / 0.75 / 1 s a slam.
 	&"aug/five_year/cut_l2": 0.75,
 	&"aug/five_year/cut_l3": 1.0,
@@ -104,7 +118,9 @@ const TUNING: Dictionary[StringName, float] = {
 const KNOB_TRAITS: Dictionary[StringName, StringName] = {
 	&"upgrade/karepin": Knob.CARD_ADD,
 	&"upgrade/windup_recovery": Knob.CARD_DOWN,
+	&"upgrade/windup_damage": Knob.CARD_UP,
 	&"upgrade/hydraulics": Knob.CARD_UP,
+	&"upgrade/hydraulics_slam": Knob.CARD_UP,
 	&"upgrade/damper": Knob.CARD_DOWN,
 	&"upgrade/torsion": Knob.CARD_ADD,
 	&"upgrade/torsion_stunned": Knob.CARD_UP,
@@ -115,7 +131,8 @@ const KNOB_TRAITS: Dictionary[StringName, StringName] = {
 }
 ## Its systems' knobs at a level, laid on them (SET) by the card at its level.
 const LEVELED: Dictionary[StringName, Array] = {
-	&"chapaev": [&"aug/chapaev/damage", &"aug/chapaev/push"], &"utilizer": [&"aug/utilizer/heal", &"aug/utilizer/scrap"],
+	&"chapaev": [&"aug/chapaev/damage", &"aug/chapaev/push"],
+	&"utilizer": [&"aug/utilizer/heal", &"aug/utilizer/scrap", &"aug/utilizer/slam_heal", &"aug/utilizer/slam_most"],
 	&"five_year": [&"aug/five_year/cut"],
 }
 ## «Гидравлика»'s knob.
@@ -132,10 +149,12 @@ func _numbers(id: StringName, at: Dictionary) -> Dictionary:
 		&"karepin":
 			return {"more": Strings.percent(Upgrades.powered(&"upgrade/karepin", at))}
 		&"windup":
-			return {"cut": Strings.percent(1.0 - Upgrades.powered(&"upgrade/windup_recovery", at))}
+			return {"cut": Strings.percent(1.0 - Upgrades.powered(&"upgrade/windup_recovery", at)),
+				"more": Strings.percent(Upgrades.powered(&"upgrade/windup_damage", at) - 1.0)}
 		&"hydraulics":
 			# The catalog's «вдвое» of ×1.4: under the enemy's friction the way goes as its square.
-			return {"times": snappedf(pow(Upgrades.powered(&"upgrade/hydraulics", at), 2.0), 0.1)}
+			return {"times": snappedf(pow(Upgrades.powered(&"upgrade/hydraulics", at), 2.0), 0.1),
+				"slam": Strings.percent(Upgrades.powered(&"upgrade/hydraulics_slam", at) - 1.0)}
 		&"damper":
 			return {"cut": Strings.percent(1.0 - Upgrades.powered(&"upgrade/damper", at))}
 		&"torsion":
@@ -149,9 +168,11 @@ func _numbers(id: StringName, at: Dictionary) -> Dictionary:
 			return {"still": Upgrades.leveled(&"upgrade/tumbler_still", at), "cut": Strings.percent(1.0 - Upgrades.powered(&"upgrade/tumbler_taken", at)),
 				"radius": Upgrades.leveled(&"upgrade/tumbler_radius", at), "slow": Strings.percent(Upgrades.powered(&"upgrade/tumbler_slow", at))}
 		&"chapaev":
-			return {"damage": roundi(Upgrades.leveled(&"aug/chapaev/damage", at, &"chapaev")), "push": roundi(Upgrades.leveled(&"aug/chapaev/push", at, &"chapaev"))}
+			return {"damage": roundi(Upgrades.leveled(&"aug/chapaev/damage", at, &"chapaev")), "push": roundi(Upgrades.leveled(&"aug/chapaev/push", at, &"chapaev")),
+				"reach": Upgrades.tuned(&"aug/chapaev/reach")}
 		&"utilizer":
-			return {"heal": roundi(Upgrades.leveled(&"aug/utilizer/heal", at, &"utilizer")), "scrap": roundi(Upgrades.leveled(&"aug/utilizer/scrap", at, &"utilizer"))}
+			return {"heal": roundi(Upgrades.leveled(&"aug/utilizer/heal", at, &"utilizer")), "scrap": roundi(Upgrades.leveled(&"aug/utilizer/scrap", at, &"utilizer")),
+				"slam": roundi(Upgrades.leveled(&"aug/utilizer/slam_heal", at, &"utilizer")), "most": roundi(Upgrades.leveled(&"aug/utilizer/slam_most", at, &"utilizer"))}
 		&"five_year":
 			return {"cut": Upgrades.leveled(&"aug/five_year/cut", at, &"five_year"), "most": Upgrades.tuned(&"aug/five_year/most")}
 		&"heavy_hand":
@@ -164,10 +185,12 @@ func apply(taken: Dictionary, add: Callable) -> void:
 	if holds(taken, &"karepin"):
 		add.call(&"fists/damage_scale", Tuning.Op.ADD, Upgrades.punch(Upgrades.level_in(taken, &"karepin")))
 	if holds(taken, &"windup"):
-		# §8яс: the third punch's recovery (Fists.MIN_RECOVERY its floor).
+		# §8яс: the third punch's recovery (Fists.MIN_RECOVERY its floor) and its damage, over «Тяжёлая рука»'s.
 		add.call(&"fists/finisher_recovery", Tuning.Op.MUL, Upgrades.powered(&"upgrade/windup_recovery", taken))
+		add.call(&"fists/heavy_hand", Tuning.Op.MUL, Upgrades.powered(&"upgrade/windup_damage", taken))
 	if holds(taken, &"hydraulics"):
 		add.call(KNOCKBACK_KEY, Tuning.Op.MUL, Upgrades.powered(&"upgrade/hydraulics", taken))
+		add.call(PlayerDamage.SLAM_KEY, Tuning.Op.MUL, Upgrades.powered(&"upgrade/hydraulics_slam", taken))
 	if holds(taken, &"damper"):
 		add.call(&"player/damage_taken_scale", Tuning.Op.MUL, Upgrades.powered(&"upgrade/damper", taken))
 	if holds(taken, &"torsion"):
@@ -190,7 +213,7 @@ func apply(taken: Dictionary, add: Callable) -> void:
 	if holds(taken, &"heavy_hand"):
 		# The third punch as the strong strike pushes; its tag stays the fists' (a brute's
 		# armour counts it one blow, a shield takes it as a fist - neither broken by it).
-		add.call(&"fists/heavy_hand", Tuning.Op.SET, Upgrades.tuned(&"upgrade/heavy_hand"))
+		add.call(&"fists/heavy_hand", Tuning.Op.MUL, Upgrades.tuned(&"upgrade/heavy_hand"))
 		add.call(&"fists/heavy_hand_push", Tuning.Op.SET, _strike_push())
 
 

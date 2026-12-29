@@ -148,17 +148,17 @@ func test_hard_landing_strikes_where_the_dash_ends() -> bool:
 	_take({&"hard_landing": 1})
 	check(_ups().landing_on(), "§8яо.5 taken: on")
 	var near := _creep(Vector3(3.8, 0.0, 1.2))
-	var far := _creep(Vector3(3.8, 0.0, 4.5))
+	var far := _creep(Vector3(3.8, 0.0, 5.0))
 	var at_start := _creep(Vector3(-0.6, 0.0, 1.2))
 	await physics_frames(3)
 	var way := await _dash()
 	await physics_frames(1)
 	var fist := Fists.TUNING[&"fists/damage"]
-	check_near(HP - near.health.hp, fist / 3.0, "task 67 within 2.5 m of its end: ур. 1 a third of a fist's blow (%.1f)" % (fist / 3.0), 0.01)
+	check_near(HP - near.health.hp, fist, "within 3 m of its end: level 1 a fist's blow (%.1f)" % fist, 0.01)
 	var push := near.knockback_velocity()
 	var away := Vector3(near.global_position.x - way[1].x, 0.0, near.global_position.z - way[1].z).normalized()
 	check(push.length() > 1.0 and push.normalized().dot(away) > 0.8, "§8яо.5 a push away from its end: %s" % push)
-	check_near(far.health.hp, HP, "§8яо.5 beyond 2.5 m: nothing")
+	check_near(far.health.hp, HP, "§8яо.5 beyond 3 m: nothing")
 	check_near(at_start.health.hp, HP, "§8яо.5 at its start: nothing (without «Кинетик»)")
 	return true
 
@@ -201,14 +201,24 @@ func test_at_power_1_two_thirds_of_them() -> bool:
 	Tuning.set_value(CardMarks.POWER, 1.0)
 	_take({&"chronotrail": 1, &"hard_landing": 1})
 	check_near(DashUps.trail_dps(), 10.0 * 2.0 / 3.0, "the lead: power 1 - its dps 10 / 1.5")
-	check_near(DashUps.landing_share(), 2.0 / 9.0, "and its share (ур. 1 a third) / 1.5")
+	check_near(DashUps.landing_share(), 2.0 / 3.0, "and its share (level 1: a fist) / 1.5")
 	var near := _creep(Vector3(3.8, 0.0, 1.2))
 	await physics_frames(3)
 	await _dash()
 	await physics_frames(1)
-	check_near(HP - near.health.hp, Fists.TUNING[&"fists/damage"] * 2.0 / 9.0, "the landing's blow two ninths of a fist at power 1 (ур. 1)", 0.01)
+	check_near(HP - near.health.hp, Fists.TUNING[&"fists/damage"] * 2.0 / 3.0, "the landing's blow two thirds of a fist at power 1 (level 1)", 0.01)
 	Tuning.set_value(CardMarks.POWER, 2.0)
 	check_near(DashUps.trail_dps(), 10.0 * 2.0 / 1.5, "power 2: more, as the rest")
+	return true
+
+
+## 100 / 140 / 180 % of a fist within 3 / 3 / 3.5 m of the dash's end.
+func test_hard_landing_by_its_levels() -> bool:
+	_stage()
+	for level: int in [1, 2, 3]:
+		_take({&"hard_landing": level})
+		check_near(DashUps.landing_share(), [1.0, 1.4, 1.8][level - 1], "level %d: its share of a fist" % level)
+		check_near(DashUps.tuned(&"hard_landing/radius"), [3.0, 3.0, 3.5][level - 1], "level %d: its radius" % level)
 	return true
 
 

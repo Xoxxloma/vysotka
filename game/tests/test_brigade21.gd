@@ -117,7 +117,7 @@ func test_one_action_takes_from_the_bar_once_its_most() -> bool:
 ## loses the strike once.
 func test_the_strike_and_its_ring_take_from_the_bar_once() -> bool:
 	_knob(&"crit/chance", 0.0)  # a crit is no rule here
-	_knob(&"strike/hammer", 0.8)  # «Молот» held, the share of its level 3
+	_knob(&"strike/hammer", 0.9)  # «Молот» held, the share of its level 3
 	var brigade := _brigade()
 	var hero := (load("res://player/player.tscn") as PackedScene).instantiate() as Player
 	hero.position = Vector3(0.0, 0.0, 30.0)
@@ -138,7 +138,7 @@ func test_the_strike_and_its_ring_take_from_the_bar_once() -> bool:
 	await seconds(strike.windup() + 0.1)
 	check_eq(amounts.size(), 2, "control: one in the arc, one in the ring: %s" % [amounts])
 	if amounts.size() == 2:
-		check_near(amounts[1], amounts[0] * 0.8, "each worker's number is his own blow's")
+		check_near(amounts[1], amounts[0] * 0.9, "each worker's number is his own blow's")
 		check_near(start - brigade.health.hp, amounts[0], "the bar: the strike's most, once", 0.01)
 	return true
 

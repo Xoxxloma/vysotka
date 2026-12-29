@@ -95,13 +95,13 @@ func test_the_cards_say_the_powered_numbers() -> bool:
 		&"serum": ["38"], &"karepin": ["23"], &"servo": ["2,8", "2,2"], &"synapse": [], &"reflex": ["30"],
 		# upgrade/thrust 1.1.
 		&"thrust": ["15"],
-		# The dash hits on its way; «Разгон» the third blow's recovery; +50 % at level 1, 25 % of a fist.
-		&"tupolin": ["50", "25"], &"windup": ["55"], &"hydraulics": ["1,7"], &"tsiatim": ["20"],
+		# The dash hits on its way; «Разгон» the third blow's recovery and damage; +50 % at level 1, 25 % of a fist.
+		&"tupolin": ["50", "25"], &"windup": ["55", "50"], &"hydraulics": ["1,7", "60"], &"tsiatim": ["20"],
 		&"recuperator": ["0,3"], &"damper": ["23"], &"nanorem": ["30", "1,5", "30", "3"],
 		# How they grow by the psychosis the line under the card says (run/now_then.gd); here is their limit.
 		&"n7": ["60"], &"nobrakes": ["60"],
 		# No gain of theirs under the power (their numbers §8яо.4-5's).
-		&"chronotrail": ["10", "3"], &"hard_landing": ["33"],
+		&"chronotrail": ["10", "3"], &"hard_landing": ["100"],
 	}
 	for id: StringName in StyleCards.offered_ids(1):
 		check_eq(SAID.numbers(Upgrades.line(id)), want.get(id, ["?"]), "33.8 power 1.5: «%s»'s card" % Upgrades.title_of(id))

@@ -12,13 +12,20 @@ const SOURCE := &"test_shove_cards"
 
 var _player: Player
 var _controller: DrumController
+## What the drum and the cards' systems hang on; the enemies put out.
+var _holder: Node
+var _enemies: Array[Enemy] = []
 var _run := RunState.new()
 ## «Чапаев»'s blows: an enemy -> the damage it took of them.
 var _knocked: Dictionary[Node3D, float] = {}
+## The slams of the bodies in flight, by their tags.
+var _slammed_by: Array[StringName] = []
 
 
 func cleanup() -> void:
 	super()
+	_enemies.clear()
+	_slammed_by.clear()
 	Upgrades.clear()
 	Tuning.remove_modifiers(SOURCE)
 	if Events.enemy_hit.is_connected(_on_enemy_hit):
@@ -26,6 +33,8 @@ func cleanup() -> void:
 
 
 func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
+	if hit.tag == Enemy.FLIGHT.BUMP_TAG or hit.tag == Enemy.FLIGHT.BUMPED_TAG:
+		_slammed_by.append(hit.tag)
 	if hit.tag == ShoveCards.CHAPAEV:
 		_knocked[enemy] = _knock(enemy) + hit.amount
 
@@ -40,10 +49,10 @@ func _stage(taken: Dictionary) -> void:
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
 	_player.set_aim_override(AHEAD)
-	var holder := Node.new()
-	add_node(holder)
+	_holder = Node.new()
+	add_node(_holder)
 	_run = RunState.new()
-	_controller = Stage.add_drum(holder, _player, func() -> RunState: return _run).drum
+	_controller = Stage.add_drum(_holder, _player, func() -> RunState: return _run).drum
 	LoopDrum.start(_controller, 5, [&"wave"])
 	_knocked.clear()
 	Events.enemy_hit.connect(_on_enemy_hit)
@@ -62,11 +71,23 @@ func _enemy(at: Vector3, scene: PackedScene = CREEP_SCENE) -> Enemy:
 	add_node(enemy)
 	enemy.health.max_hp = 1000.0
 	enemy.health.reset()
+	_enemies.append(enemy)
 	return enemy
 
 
-func _push(enemy: Enemy, direction: Vector3, by: Node = _player) -> void:
-	enemy.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, by, direction, 12.0))
+func _push(enemy: Enemy, direction: Vector3, by: Node = _player, speed: float = 12.0) -> void:
+	enemy.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE, by, direction, speed))
+
+
+## The stage of one case of a test's row gone, for the next one's.
+func _unstage() -> void:
+	Events.enemy_hit.disconnect(_on_enemy_hit)
+	for node: Variant in [_player, _holder] + _enemies:  # The dead may be gone already.
+		if is_instance_valid(node):
+			(node as Node).queue_free()
+	_enemies.clear()
+	await physics_frames(2)
+	_slammed_by.clear()
 
 
 func test_chapaev_a_flung_enemy_knocks_down_whom_it_hits_once() -> bool:
@@ -78,7 +99,7 @@ func test_chapaev_a_flung_enemy_knocks_down_whom_it_hits_once() -> bool:
 	await physics_frames(2)
 	_push(flyer, Vector3.RIGHT)
 	await physics_frames(30)
-	check_near(_knock(victim), 20.0, "level 1: 20 to the one it ran into, once", 0.5)
+	check_near(_knock(victim), 40.0, "level 1: 40 to the one it ran into, once", 0.5)
 	check(victim.is_stunned() or victim.knockback_velocity().length() > 0.0, "knocked down and pushed")
 	var calm := _enemy(Vector3(-3.0, 0.0, 0.0))
 	var beside := _enemy(Vector3(-4.2, 0.0, 0.0))
@@ -91,6 +112,41 @@ func test_chapaev_a_flung_enemy_knocks_down_whom_it_hits_once() -> bool:
 	_push(second, Vector3.FORWARD)
 	await physics_frames(30)
 	check(_knock(brute) > 0.0, "the brute is hurt")
+	return true
+
+
+## 40 / 60 / 80 to each whose body is within 1 m of the flying one's, touched or passed by;
+## to one farther - nothing.
+func test_chapaev_strikes_those_within_a_metre_of_the_flight() -> bool:
+	for level: int in [1, 2, 3]:
+		_stage({ShoveCards.CHAPAEV: level})
+		var flyer := _enemy(Vector3(3.0, 0.0, 0.0))
+		var apart := flyer.body_radius * 2.0
+		var passed := _enemy(Vector3(3.5, 0.0, apart + 0.8))
+		var farther := _enemy(Vector3(3.5, 0.0, -apart - 1.3))
+		await physics_frames(2)
+		_push(flyer, Vector3.RIGHT)
+		await physics_frames(30)
+		check_near(_knock(passed), 20.0 + 20.0 * level, "level %d: 0.8 m off its way" % level, 0.5)
+		check_eq(_knock(farther), 0.0, "level %d: 1.3 m off it - nothing" % level)
+		await _unstage()
+	return true
+
+
+## The card's blow and push, given before the bodies touch, leave the two their slam into each other.
+func test_chapaev_leaves_the_slam_of_the_two() -> bool:
+	for level: int in [1, 2, 3]:
+		for speed: float in [12.0, 17.0]:
+			_stage({ShoveCards.CHAPAEV: level})
+			var flyer := _enemy(Vector3(3.0, 0.0, 0.0))
+			var victim := _enemy(Vector3(5.0, 0.0, 0.0))
+			await physics_frames(2)
+			_push(flyer, Vector3.RIGHT, _player, speed)
+			await physics_frames(40)
+			check(_slammed_by.has(Enemy.FLIGHT.BUMP_TAG), "level %d at %.0f m/s: the flying one's slam" % [level, speed])
+			check(_slammed_by.has(Enemy.FLIGHT.BUMPED_TAG), "level %d at %.0f m/s: the struck one's" % [level, speed])
+			check(_knock(victim) > 0.0, "control: «Чапаев» struck")
+			await _unstage()
 	return true
 
 
@@ -121,6 +177,56 @@ func test_utilizer_heals_for_a_kill_by_the_danger_the_hero_sent_to() -> bool:
 	Events.enemy_died.emit(creep, HitInfo.make(999.0, HitInfo.KIND_AREA, null, Vector3.ZERO, 0.0, HitInfo.TAG_SHAFT))
 	Events.enemy_died.emit(creep, HitInfo.make(10.0, HitInfo.KIND_MELEE, creep, AHEAD, 0.0, HitInfo.TAG_SHAFT))
 	check_near(health.hp, after, "a fist's kill, nobody's danger, one another sent there: nothing")
+	return true
+
+
+## A creep of 1 health sent by the hero into another of 1 health: both die of it.
+func _slam_two_dead() -> void:
+	var flyer := _enemy(Vector3(3.0, 0.0, 0.0))
+	var victim := _enemy(Vector3(4.2, 0.0, 0.0))
+	flyer.health.hp = 2.0
+	victim.health.hp = 1.0
+	await physics_frames(2)
+	_push(flyer, Vector3.RIGHT)
+	await physics_frames(30)
+	for enemy: Variant in [flyer, victim]:
+		check(not is_instance_valid(enemy) or (enemy as Enemy).health.is_dead(), "control: dead of the slam")
+
+
+## A death of the slam heals 1 / 2 / 3, 4 / 7 / 10 a room at most.
+func test_utilizer_heals_for_a_death_of_a_slam() -> bool:
+	for level: int in [0, 1, 2, 3]:
+		_stage({ShoveCards.UTILIZER: level} if level > 0 else {})
+		_player.health.hp = 40.0
+		await _slam_two_dead()
+		check_near(_player.health.hp - 40.0, 2.0 * level, "level %d: two dead of one slam" % level)
+		await _unstage()
+	return true
+
+
+func test_utilizer_s_slams_heal_so_much_a_room() -> bool:
+	for level: int in [1, 2, 3]:
+		var most: float = [4.0, 7.0, 10.0][level - 1]
+		_stage({ShoveCards.UTILIZER: level})
+		var health := _player.health
+		var creep := _enemy(Vector3(3.0, 0.0, 0.0))
+		var die := func(tag: StringName) -> void: Events.enemy_died.emit(creep, HitInfo.make(99.0, HitInfo.KIND_MELEE, _player, Vector3.ZERO, 0.0, tag))
+		health.reset()
+		die.call(Enemy.WALL_TAG)
+		check_near(health.hp, health.max_hp, "control: a whole hero")
+		health.hp = 40.0
+		for i in 12:
+			die.call(Enemy.WALL_TAG)
+		check_near(health.hp - 40.0, most, "level %d: the most a room, none of it spent on a whole hero" % level)
+		die.call(HitInfo.TAG_SHAFT)
+		var shaft: float = [5.0, 8.0, 10.0][level - 1]
+		check_near(health.hp - 40.0, most + shaft, "level %d: the shaft's heal is not under it" % level)
+		health.hp = 40.0
+		Events.tier_room_started.emit(RoomInfo.new())
+		for i in 12:
+			die.call(Enemy.WALL_TAG)
+		check_near(health.hp - 40.0, most, "level %d: the next room - as much again" % level)
+		await _unstage()
 	return true
 
 

@@ -1,17 +1,23 @@
 ## The heavyweight's cards about what the hero sends flying (rules §8б.11, §8яя.4): «Чапаев» - a body in flight knocks
-## down the ones it touches, «Утилизатор» - one that died in the room's danger heals him, «Пятилетка» - one that hit a
-## wall or another cuts the drum's recharge. The run says whether it holds each (RunState.has_card); Upgrades.apply lays
-## their numbers by level (run/cards/heavy.gd). Game time only. No class_name: Stage makes it.
+## down the ones it passes near, «Утилизатор» - one that died in the room's danger or of a slam heals him, «Пятилетка» -
+## one that hit a wall or another cuts the drum's recharge. The run says whether it holds each (RunState.has_card);
+## Upgrades.apply lays their numbers by level (run/cards/heavy.gd). Game time only. No class_name: Stage makes it.
 extends Node
 
 const TUNING: Dictionary[StringName, float] = {
 	&"aug/chapaev/min_speed": 6.0,
-	&"aug/chapaev/damage": 20.0,
+	&"aug/chapaev/damage": 40.0,
+	## It knocks down those whose body is this near its own, m.
+	&"aug/chapaev/reach": 1.0,
 	&"aug/chapaev/push": 8.0,
 	&"aug/chapaev/down": 1.0,
 	&"aug/utilizer/heal": 5.0,
 	## Such a kill also gives this scrap (level 3; RunDirector's fight part pays it: the run's scrap is the director's).
 	&"aug/utilizer/scrap": 0.0,
+	## One dead of a wall's blow or of another body's heals this ...
+	&"aug/utilizer/slam_heal": 1.0,
+	## ... and such deaths no more than this a room.
+	&"aug/utilizer/slam_most": 4.0,
 	## A slam's seconds off the drum's recharge ...
 	&"aug/five_year/cut": 0.5,
 	## ... and the most of them one deed of the hero's gives.
@@ -20,6 +26,9 @@ const TUNING: Dictionary[StringName, float] = {
 const CHAPAEV := &"chapaev"
 const UTILIZER := &"utilizer"
 const FIVE_YEAR := &"five_year"
+const FLIGHT := preload("res://enemies/enemy_flight.gd")
+## The blows a flight ends in: the wall's, another body's, «Чапаев»'s of a near one.
+const SLAM_TAGS: Array[StringName] = [FLIGHT.WALL_TAG, FLIGHT.BUMP_TAG, FLIGHT.BUMPED_TAG, CHAPAEV]
 
 var _controller: DrumController
 var _player: Hero
@@ -27,6 +36,8 @@ var _player: Hero
 var _run_of: Callable
 ## «Пятилетка»: the seconds this deed of the hero's may still cut.
 var _five_year_left: float = 0.0
+## «Утилизатор»: what the deaths of slams have healed in this room.
+var _slams_healed: float = 0.0
 ## «Чапаев»: instance id of an enemy in flight -> the ids it has knocked down.
 var _flights: Dictionary[int, Dictionary] = {}
 ## The room's enemies, kept for the tick's reads (§11.2).
@@ -49,6 +60,7 @@ func _ready() -> void:
 	_enemies = GroupList.new(get_tree(), Groups.ENEMIES)
 	Events.enemy_died.connect(_on_enemy_died)
 	Events.wall_slammed.connect(_on_wall_slammed)
+	Events.tier_room_started.connect(_on_room_started)
 	Events.player_dashed.connect(_new_deed)
 	Events.player_swung.connect(_new_deed)
 	Events.strike_struck.connect(_new_deed)
@@ -64,7 +76,7 @@ func _holds(card: StringName) -> bool:
 	return run != null and run.has_card(card)
 
 
-## «Чапаев»: each enemy the hero sent flying fast knocks down the ones it touches, as a thrown
+## «Чапаев»: each enemy the hero sent flying fast knocks down the ones it passes near, as a thrown
 ## one does (§2.10); the brute is hurt, not knocked down.
 func _fly() -> void:
 	if not _holds(CHAPAEV) or not is_instance_valid(_player):
@@ -82,8 +94,9 @@ func _fly() -> void:
 		_knock_down(flyer)
 
 
-## Those `flyer` touches now, each once a flight.
+## Those within aug/chapaev/reach of `flyer` now, each once a flight.
 func _knock_down(flyer: Enemy) -> void:
+	var reach := maxf(tuned(&"aug/chapaev/reach"), 0.0)
 	var struck: Dictionary = _flights.get_or_add(flyer.get_instance_id(), {})
 	var direction := flyer.knockback_velocity().normalized()
 	for node in _enemies.nodes():
@@ -91,7 +104,7 @@ func _knock_down(flyer: Enemy) -> void:
 		if other == null or other == flyer or struck.has(other.get_instance_id()) or other.health == null or other.health.is_dead():
 			continue
 		var gap := Vector2(other.global_position.x - flyer.global_position.x, other.global_position.z - flyer.global_position.z).length()
-		if gap > flyer.body_radius + other.body_radius + Enemy.THROW_HIT_MARGIN:
+		if gap > flyer.body_radius + other.body_radius + reach:
 			continue
 		struck[other.get_instance_id()] = true
 		other.hurtbox.take_hit(PlayerDamage.hit(tuned(&"aug/chapaev/damage"), HitInfo.KIND_THROW, _player, direction, tuned(&"aug/chapaev/push"), CHAPAEV))
@@ -100,14 +113,30 @@ func _knock_down(flyer: Enemy) -> void:
 			other.stun(tuned(&"aug/chapaev/down"))
 
 
-## «Утилизатор»: the room's danger took an enemy the hero sent there.
+## «Утилизатор»: an enemy the hero sent flying is dead, taken by the room's danger or by a slam (these heal so much a room
+## at most: what they gave him back is counted, not what a whole hero did not take).
 func _on_enemy_died(_enemy: Actor, hit: HitInfo) -> void:
-	if not _holds(UTILIZER) or not is_instance_valid(_player) or not utilizer_kill(hit, _player):
+	if not _holds(UTILIZER) or not is_instance_valid(_player):
 		return
+	if utilizer_kill(hit, _player):
+		_heal(tuned(&"aug/utilizer/heal"))
+	elif slam_kill(hit, _player):
+		_slams_healed += _heal(minf(tuned(&"aug/utilizer/slam_heal"), tuned(&"aug/utilizer/slam_most") - _slams_healed))
+
+
+## The hero healed by `amount`; what it gave him back.
+func _heal(amount: float) -> float:
 	var health := _player.get_node_or_null(^"Health") as Health
-	if health != null:
-		health.heal(tuned(&"aug/utilizer/heal"))
-		Events.sfx.emit(&"hero_heal", Vector3.INF)
+	if health == null or amount <= 0.0:
+		return 0.0
+	var before := health.hp
+	health.heal(amount)
+	Events.sfx.emit(&"hero_heal", Vector3.INF)
+	return health.hp - before
+
+
+func _on_room_started(_info: RoomInfo) -> void:
+	_slams_healed = 0.0
 
 
 ## «Утилизатор»'s kill (§8б.11): the room's danger - a shaft, a pit, a hazard - took
@@ -118,6 +147,11 @@ static func utilizer_kill(hit: HitInfo, hero: Hero) -> bool:
 	if hit.tag != HitInfo.TAG_SHAFT and not EnvTarget.is_env_tag(hit.tag):
 		return false
 	return [HitInfo.KIND_MELEE, HitInfo.KIND_THROW, HitInfo.KIND_DRUM].has(hit.kind)
+
+
+## An enemy dead of a slam (SLAM_TAGS) `hero`'s push ended in: the one that flew or the one it flew into.
+static func slam_kill(hit: HitInfo, hero: Hero) -> bool:
+	return hit != null and hero != null and hit.source == hero and SLAM_TAGS.has(hit.tag)
 
 
 ## «Пятилетка»: a deed of the hero's begins - its seconds anew.

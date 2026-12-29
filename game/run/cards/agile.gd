@@ -26,7 +26,7 @@ const ROWS: Array[Dictionary] = [
 ## fist's blow: 25 / 30 / 35 % in the game;
 ## «Хронослед» (dash_upgrades.gd): its hurt a second at the default power (10 / 15 / 20), its strip's seconds
 ## (3 / 3 / 4), the enemies' slow in it (none / 20 / 30 %), at 3 the enemies' shots slowed in it too;
-## «Жёсткая посадка»: its share of a fist (a third / a half / a half), its radius (2.5 / 2.5 / 3 m), its stun at 3
+## «Жёсткая посадка»: its share of a fist (100 / 140 / 180 %), its radius (3 / 3 / 3.5 m), its stun at 3
 ## (the floor cracks: 0.5 s); their level 1 is dash_upgrades.gd's.
 ## «Глазомер»: its share of a crit's chance (Crit: crit/chance, the sources add up to
 ## crit/chance_max): 20 / 30 / 40 % in the game;
@@ -56,8 +56,9 @@ const TUNING: Dictionary[StringName, float] = {
 	&"chronotrail/slow_l2": 0.2,
 	&"chronotrail/slow_l3": 0.3,
 	&"chronotrail/shots_l3": 1.0,
-	&"hard_landing/share_l2": 0.5,
-	&"hard_landing/radius_l3": 3.0,
+	&"hard_landing/share_l2": 1.4,
+	&"hard_landing/share_l3": 1.8,
+	&"hard_landing/radius_l3": 3.5,
 	&"hard_landing/stun_l3": 0.5,
 	&"upgrade/keen_eye": 0.2 / 1.5,
 	&"upgrade/keen_eye_l2": 0.2,

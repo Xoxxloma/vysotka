@@ -11,8 +11,8 @@ const Tumbler := preload("res://player/tumbler.gd")
 const ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down", &"dash", &"punch", &"grab"]
 ## The numbers their lines say: [at power 1.5 (the game), at power 1].
 const NUMBERS: Dictionary[StringName, Array] = {
-	&"torsion": [["4", "60", "1,5"], ["4", "40", "1,33"]],
-	&"hammer": [["60"], ["40"]],
+	&"torsion": [["2,5", "80", "1,5"], ["2,5", "53", "1,33"]],
+	&"hammer": [["70"], ["47"]],
 	&"payback": [["4", "100"], ["4", "67"]],
 	&"tumbler": [["0,5", "20", "3", "20"], ["0,5", "13", "3", "13"]],
 	&"scavenger": [["20"], ["13"]],
@@ -95,14 +95,14 @@ func test_torsion_the_strike_heavier_by_the_time() -> bool:
 	var blow := Strike.TUNING[&"strike/solo_damage"]
 	check(_strike.try_strike(), "the first")
 	await seconds(_strike.windup() + 0.05)
-	check_near(_lost(creep), blow * 1.6, "task 67 «Торсион» ур. 1: no strong strike before it - +60 % (30 -> 48)", 0.01)
+	check_near(_lost(creep), blow * 1.8, "«Торсион» level 1: no strong strike before it - +80 % (30 -> 54)", 0.01)
 	check(not _strike.try_strike(), "«Довесок» gone: no second strike in its pause")
-	# As soon as the pause (1 s, §8ящ.3) lets him, the windup 0.25 s on: 1.5 s of 4 since the blow.
+	# As soon as the pause (1 s, §8ящ.3) lets him, the windup 0.25 s on: 1.5 s of 2.5 since the blow.
 	await seconds(1.2)
 	var before := _lost(creep)
 	check(_strike.try_strike(), "the second after the pause")
 	await seconds(_strike.windup() + 0.05)
-	check_near(_lost(creep) - before, blow * (1.0 + 0.6 * 1.5 / 4.0), "the next as soon as it may: +23 % (37)", 0.8)
+	check_near(_lost(creep) - before, blow * (1.0 + 0.8 * 1.5 / 2.5), "the next as soon as it may: +48 % (44)", 0.8)
 	return true
 
 
@@ -120,29 +120,28 @@ func test_hammer_strikes_the_ring_round_him() -> bool:
 	var blow := Strike.TUNING[&"strike/solo_damage"]
 	check_near(_lost(front), blow, "§8яс.11 the arc's: the blow alone (30, §8ящ.3)", 0.01)
 	check_near(_lost(behind), blow * Upgrades.powered_at(&"upgrade/hammer", 1), "«Молот»: 2 m behind him its share of it", 0.01)
-	check_eq(_lost(far), 0.0, "past 4 m: none")
+	check_eq(_lost(far), 0.0, "past 4.5 m: none")
 	check(Flat.of(behind.global_position).distance_to(Flat.of(spot)) < 0.05, "no push")
 	return true
 
 
-## Rules §8яс.11: 60 / 70 / 80 % of the blow within 4 / 4 / 4.5 m (to a body's edge).
+## Rules §8яс.11: 70 / 80 / 90 % of the blow within 4.5 / 5 / 5.5 m (to a body's edge).
 func test_hammer_s_ring_by_its_levels() -> bool:
 	_begin()
 	Tuning.add_modifier(SOURCE, PlayerDamage.KNOCKBACK_KEY, Tuning.Op.SET, 0.0)
 	var blow := Strike.TUNING[&"strike/solo_damage"]
 	for level: int in [1, 2, 3]:
-		var share: float = [0.6, 0.7, 0.8][level - 1]
+		var share: float = [0.7, 0.8, 0.9][level - 1]
 		Upgrades.apply({&"hammer": level})
-		var in_ring := _enemy(Vector3(0.0, 0.0, 3.8))
-		var edge := _enemy(Vector3(4.75, 0.0, 0.0))
-		var far := _enemy(Vector3(-5.4, 0.0, 0.0))
+		var by_level: Array[Enemy] = [_enemy(Vector3(0.0, 0.0, 4.7)), _enemy(Vector3(5.2, 0.0, 0.0)), _enemy(Vector3(-5.7, 0.0, 0.0))]
+		var far := _enemy(Vector3(-4.6, 0.0, 4.6))
 		await physics_frames(3)
 		check(_strike.try_strike(), "level %d: the strike" % level)
 		await seconds(_strike.windup() + 0.05)
-		check_near(_lost(in_ring), blow * share, "level %d: 3.8 m behind him its share" % level, 0.01)
-		check_near(_lost(edge), blow * share if level == 3 else 0.0, "level %d: 4.75 m off - level 3's alone" % level, 0.01)
-		check_near(_lost(far), 0.0, "level %d: 5.4 m off none" % level)
-		for enemy: Enemy in [in_ring, edge, far]:
+		for i in by_level.size():
+			check_near(_lost(by_level[i]), blow * share if level > i else 0.0, "level %d: %.1f m off - from level %d" % [level, 4.7 + 0.5 * i, i + 1], 0.01)
+		check_near(_lost(far), 0.0, "level %d: 6.5 m off none" % level)
+		for enemy: Enemy in by_level + [far]:
 			enemy.free()
 		await seconds(1.2)
 	return true
@@ -231,6 +230,58 @@ func test_heavy_hand_the_third_punch() -> bool:
 		check_near(hits[2].knockback, 17.0, "task 66: pushed 17 m/s, as the loop's strong strike (§8ящ.3)", 0.01)
 		check_eq(hits[2].tag, Fists.FINISHER_TAG, "its tag the fists' (armour: one blow)")
 	check_near(_fists.tune(&"player/dash_strike_knockback"), Fists.TUNING[&"player/dash_strike_knockback"], "the strike out of a dash keeps its own push")
+	return true
+
+
+## The amount of the series' third punch by the cards `taken`, on `creep`.
+func _third(taken: Dictionary, creep: Enemy) -> float:
+	Upgrades.apply(taken)
+	await seconds(1.5)
+	var before := 0.0
+	for i in 3:
+		creep.global_position = Vector3(0.0, 0.0, -1.2)
+		before = _lost(creep)
+		await _swing()
+		await seconds(0.32)
+	return _lost(creep) - before
+
+
+## The third punch +50 / +75 / +100 %, over «Тяжёлая рука»'s ×2 whichever came first.
+func test_razgon_the_third_punch_heavier() -> bool:
+	_begin()
+	Tuning.add_modifier(SOURCE, PlayerDamage.KNOCKBACK_KEY, Tuning.Op.SET, 0.0)
+	var creep := _enemy(Vector3(0.0, 0.0, -1.2))
+	await physics_frames(3)
+	var third := await _third({}, creep)
+	check_near(third, 15.0, "control: without it 15", 0.01)
+	for level: int in [1, 2, 3]:
+		var more: float = [1.5, 1.75, 2.0][level - 1]
+		check_near(await _third({&"windup": level}, creep), third * more, "level %d: the third" % level, 0.01)
+	check_near(await _third({&"windup": 3, &"heavy_hand": 1}, creep), third * 4.0, "with «Тяжёлая рука»", 0.01)
+	check_near(await _third({&"heavy_hand": 1, &"windup": 3}, creep), third * 4.0, "the other way round", 0.01)
+	return true
+
+
+## The slam an enemy's flight ends in +60 / +80 / +100 % of the hero's push, a stranger's as ever.
+func test_hydraulics_the_slams_of_his_pushes() -> bool:
+	_begin()
+	for level: int in [0, 1, 2, 3]:
+		Upgrades.apply({&"hydraulics": level} if level > 0 else {})
+		for by: Node in [_player, null]:
+			var flyer := _enemy(Vector3(3.0, 0.0, 0.0))
+			var victim := _enemy(Vector3(4.2, 0.0, 0.0))
+			await physics_frames(2)
+			flyer.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_MELEE if by != null else HitInfo.KIND_AREA, by, Vector3.RIGHT, 12.0))
+			await physics_frames(20)
+			var slam := _lost(victim)
+			check(slam >= 30.0, "control: a slam of 30 and over")
+			if by == null:
+				check(slam <= 45.0, "level %d: no push of his - the wall's own (%.1f)" % [level, slam])
+			else:
+				var more: float = [1.0, 1.6, 1.8, 2.0][level]
+				check(slam >= 30.0 * more and slam <= 45.0 * more, "level %d: ×%.1f (%.1f)" % [level, more, slam])
+			for enemy: Enemy in [flyer, victim]:
+				enemy.free()
 	return true
 
 

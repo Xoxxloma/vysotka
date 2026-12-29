@@ -103,11 +103,11 @@ func test_the_levels_numbers_by_the_table() -> bool:
 	for id: StringName in numbers:
 		for level in 3:
 			check_eq(SAID.numbers(Upgrades.line(id, level + 1)), numbers[id][level], "the table: «%s» ур. %d" % [Upgrades.title_of(id), level + 1])
-	# Laid at the level: «Гидравлика» ×1.6, «Торсион» +120 % over 3 s at 3 (their caps).
+	# Laid at the level: «Гидравлика» ×1.6, «Торсион» +150 % over 2 s at 3 (their caps).
 	Upgrades.apply({&"hydraulics": 3, &"torsion": 3, &"opening": 2, &"bolt": 3})
 	check_near(Tuning.f(PlayerDamage.KNOCKBACK_KEY, 1.0), 1.6, "«Гидравлика» ур. 3: ×1.6, its cap")
-	check_near(Tuning.f(&"strike/torsion", 0.0), 1.2, "«Торсион» ур. 3: +120 %, its cap")
-	check_near(Tuning.f(&"strike/torsion_sec", 0.0), 3.0, "over 3 s")
+	check_near(Tuning.f(&"strike/torsion", 0.0), 1.5, "«Торсион» ур. 3: +150 %, its cap")
+	check_near(Tuning.f(&"strike/torsion_sec", 0.0), 2.0, "over 2 s")
 	check_near(Tuning.f(&"style/lunge_blows", 1.0), 2.0, "«Выпад» ур. 2: two blows after a dash")
 	check_near(Tuning.f(&"bolt/stacks", 0.0), 4.0, "«Барабанная дробь» ур. 3: up to 4")
 	check_near(Tuning.f(&"bolt/reset_sec", 0.0), 10.0, "and none after 10 s")

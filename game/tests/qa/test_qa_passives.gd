@@ -198,8 +198,8 @@ func test_nozzle_2_s_of_plus_20_after_a_dash() -> bool:
 	return true
 
 
-## «Чапаев»: the strong strike (17 m/s) sends a creep into another - 20 (level 1), 8 m/s, down 1 s,
-## once; the series (3 m/s a punch, §2.2) does not; a brute takes the 25 but stays up.
+## «Чапаев»: the strong strike (17 m/s) sends a creep into another - 40 (level 1), 8 m/s, down 1 s,
+## once; the series (3 m/s a punch, §2.2) does not; a brute takes the 40 but stays up.
 func test_chapaev_a_pushed_enemy_knocks_down_whom_it_hits() -> bool:
 	for row: Array in [[&"creep", true], [&"brute", false]]:
 		await _setup(8503, &"chapaev")
@@ -230,7 +230,7 @@ func test_chapaev_a_pushed_enemy_knocks_down_whom_it_hits() -> bool:
 		var got := hits_on(struck, struck_at).filter(func(h: Dictionary) -> bool: return h["tag"] == &"chapaev")
 		check_eq(got.size(), 1, "§8b.11 «Чапаев» (%s): the strike's flight hits it once" % row[0])
 		if got.size() >= 1:
-			check_near(float(got[0]["amount"]), 20.0, "67.3б «Чапаев» level 1 (%s): 20" % row[0])
+			check_near(float(got[0]["amount"]), 40.0, "67.3б «Чапаев» level 1 (%s): 40" % row[0])
 			check_near(float(got[0]["knockback"]), 8.0, "§8b.11 «Чапаев» (%s): a push of 8 m/s" % row[0])
 		if row[1]:
 			check(down, "§8b.11 «Чапаев»: the creep is knocked down")

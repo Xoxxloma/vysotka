@@ -135,6 +135,8 @@ static func _hands() -> Dictionary[StringName, Number]:
 		&"strike_ring": Number.new(1.0, func(_build: Build) -> float: return Strike.ring() * PlayerDamage.scale(), Callable(), true),
 		&"strike_every": Number.new(0.01, func(_build: Build) -> float: return Strike.every()),
 		&"strike_push": Number.new(1.0, func(_build: Build) -> float: return Strike.push() * PlayerDamage.knockback_scale()),
+		# The least a slam takes; the faster the body, the more.
+		&"wall_slam": Number.new(1.0, func(_build: Build) -> float: return _least_slam()),
 		&"crit_chance": Number.new(1.0, func(_build: Build) -> float: return Crit.chance() * 100.0,
 			func(_build: Build) -> float: return Crit.tuned(&"crit/chance")),
 		&"crit_weakened": Number.new(1.0, func(_build: Build) -> float: return Crit.chance_of(true) * 100.0,
@@ -187,6 +189,10 @@ static func _psychosis() -> Dictionary[StringName, Number]:
 
 static func _fist() -> float:
 	return Fists.blow() * PlayerDamage.scale()
+
+
+static func _least_slam() -> float:
+	return Tuning.f(&"enemy/wall_slam_damage", Enemy.BASE_TUNING[&"enemy/wall_slam_damage"]) * PlayerDamage.slam_scale() * PlayerDamage.scale()
 
 
 static func _fist_reach() -> float:

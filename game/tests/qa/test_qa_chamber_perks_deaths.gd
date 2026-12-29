@@ -90,22 +90,22 @@ func _hurt(amount: float) -> float:
 	return before - player.health.hp - player.health.armor
 
 
-## «Молот»: by the key of the strong strike 60 / 70 / 80 % of it to those behind him within 4 / 4 / 4.5 m, no push.
+## «Молот»: by the key of the strong strike 70 / 80 / 90 % of it to those behind him within 4.5 / 5 / 5.5 m, no push.
 func test_the_ring_of_the_strong_strike() -> bool:
 	await _run(&"rail")
 	for level: int in [0, 1, 2, 3]:
-		await _anew(&"rail", &"", 0, [Vector3(1.3, 0.0, 0.0), Vector3(-3.0, 0.0, 2.0), Vector3(-4.75, 0.0, 0.0), Vector3(0.0, 0.0, 5.6)])
+		await _anew(&"rail", &"", 0, [Vector3(1.3, 0.0, 0.0), Vector3(-3.0, 0.0, 2.0), Vector3(-5.2, 0.0, 0.0), Vector3(-7.0, 0.0, 0.0)])
 		Upgrades.apply({&"hammer": level} if level > 0 else {})
 		await game_seconds(1.2)
 		var spot := _stood[1].global_position
 		await tap(&"grab")
 		await game_seconds(0.5)
-		var ring := 0.0 if level == 0 else STRIKE * _by(level, 0.6, 0.7, 0.8)
+		var ring := 0.0 if level == 0 else STRIKE * _by(level, 0.7, 0.8, 0.9)
 		check_near(_lost(_stood[0]), STRIKE, "level %d: the struck one the blow alone" % level, 0.1)
 		check_near(_lost(_stood[1]), ring, "level %d: 3.6 m behind him" % level, 0.1)
 		check(flat_distance(_stood[1].global_position, spot) < 0.05, "level %d: no push" % level)
-		check_near(_lost(_stood[2]), ring if level == 3 else 0.0, "level %d: 4.75 m off, his edge at 4.35" % level, 0.1)
-		check_near(_lost(_stood[3]), 0.0, "level %d: 5.6 m off" % level)
+		check_near(_lost(_stood[2]), ring if level >= 2 else 0.0, "level %d: 5.2 m off, his edge at 4.8" % level, 0.1)
+		check_near(_lost(_stood[3]), 0.0, "level %d: %.1f m off" % [level, flat_distance(_stood[3].global_position, player.global_position)])
 	Upgrades.apply({})
 	await finish()
 	return true

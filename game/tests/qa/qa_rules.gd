@@ -101,7 +101,8 @@ const RULES: Dictionary[StringName, float] = {
 	&"ai/circle_max": 4.0, &"ai/circle_min": 3.0, &"ai/leap_tokens": 1.0, &"ai/melee_tokens": 3.0,
 	&"ai/shot_tokens": 2.0,
 	## aug/chapaev: §8яу, §8б.11.
-	&"aug/chapaev/damage": 20.0, &"aug/chapaev/down": 1.0, &"aug/chapaev/min_speed": 6.0, &"aug/chapaev/push": 8.0,
+	&"aug/chapaev/damage": 40.0, &"aug/chapaev/down": 1.0, &"aug/chapaev/min_speed": 6.0, &"aug/chapaev/push": 8.0,
+	&"aug/chapaev/reach": 1.0,
 	## aug/counter: §8яу, §8яя.
 	&"aug/counter/pass": 1.0, &"aug/counter/stun": 1.0,
 	## aug/five_year: §8яя.4.
@@ -113,7 +114,7 @@ const RULES: Dictionary[StringName, float] = {
 	## aug/nozzle: §8яу, §8б.11.
 	&"aug/nozzle/boost": 0.2, &"aug/nozzle/sec": 2.0,
 	## aug/utilizer: §8б.11, §8яу.
-	&"aug/utilizer/heal": 5.0,
+	&"aug/utilizer/heal": 5.0, &"aug/utilizer/slam_heal": 1.0, &"aug/utilizer/slam_most": 4.0,
 	## bars: §8яд.5б, §8яд.5а.
 	&"bars/dim": 0.35, &"bars/hurt_sec": 3.0, &"bars/trail_hold": 0.4,
 	## boss: §7а.4, §7а.9, §7а.11.
@@ -176,7 +177,7 @@ const RULES: Dictionary[StringName, float] = {
 	## fused: §8як, §стр. 2846), §8як.9.
 	&"fused/aura_radius": 13.5, &"fused/hp": 100.0, &"fused/strike": 1.0,
 	## hard_landing: §8яо.5.
-	&"hard_landing/radius": 2.5,
+	&"hard_landing/radius": 3.0,
 	## holo: §8д.17.
 	&"holo/chance": 0.6,
 	## led: §8н.15.
@@ -261,7 +262,7 @@ const RULES: Dictionary[StringName, float] = {
 	## trophy/watch_code: §8яф.7.
 	&"trophy/watch_code/damage": 5.0, &"trophy/watch_code/most": 2.0,
 	## upgrade: §8яу.18, §8ян.7, §8яс, §3037).
-	&"upgrade/nobrakes_per": 0.005, &"upgrade/power": 1.5, &"upgrade/torsion_sec": 4.0,
+	&"upgrade/nobrakes_per": 0.005, &"upgrade/power": 1.5, &"upgrade/torsion_sec": 2.5,
 	## wave: §8а; Числа.
 	&"wave/shooter_grace": 3.0,
 	## welder: §8яв.

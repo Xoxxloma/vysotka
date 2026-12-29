@@ -11,8 +11,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"chronotrail/slow": 0.0,
 	## 1 - the enemies' shots in a strip slowed by chronotrail/slow too (level 3).
 	&"chronotrail/shots": 0.0,
-	&"hard_landing/radius": 2.5,
-	&"hard_landing/share": 1.0 / 3.0,
+	&"hard_landing/radius": 3.0,
+	&"hard_landing/share": 1.0,
 	&"hard_landing/stun": 0.0,
 	&"hard_landing/push": 6.0,
 	&"aug/kinetic/radius": 2.5,
