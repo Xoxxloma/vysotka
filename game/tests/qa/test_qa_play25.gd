@@ -148,6 +148,7 @@ func test_the_ampoule_says_why_it_did_nothing() -> bool:
 
 ## A door that leads on: the rest's first, else a fight's or the next one.
 func _a_door() -> StringName:
+	RunSteps.answer_finds(director)
 	var names := (Door as Script).get_script_constant_map()
 	for key: String in ["KIND_REST", "KIND_FIGHT", "KIND_NEXT", "KIND_VENT", "KIND_FLATS"]:
 		if names.has(key) and door_of(names[key]) != null:
