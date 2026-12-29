@@ -1,7 +1,8 @@
 ## The light over a find the hero is to take: a narrow soft column standing over the furniture and seen faintly through
 ## the walls, a pale pool on the floor round it, and, while the find is out of the frame, a soft light at the screen's edge toward it
 ## (art/edge_pointer.gd); of the finds by one place of the edge the nearest shines. Dark while the fight goes on (an elite drops its container in the middle of one), up when the
-## room is cleared; it breathes slowly and never blinks. In its find's colour. Its kinds of material are warmed with the
+## room is cleared; it breathes slowly and never blinks. The hero at a door that waits for the finds (rules §8б.13а): each
+## one's light swells softly, once. In its find's colour. Its kinds of material are warmed with the
 ## finds' (FindLook.warm). No class_name: preload it.
 extends Node3D
 
@@ -20,6 +21,13 @@ const POOL_UP := 0.03
 ## Its breath: this share of the light off and on, over this long (s).
 const BREATH := 0.14
 const BREATH_SEC := 2.8
+## Its answer to a held door's call (Events.rewards_called): brighter and wider this many times at its peak, up over this
+## long and whole over this long (s). A call heard while it lasts is not another one: called over and over, it does not
+## flicker.
+const CALL_GAIN := 1.8
+const CALL_WIDE := 1.5
+const CALL_UP_SEC := 0.3
+const CALL_SEC := 1.4
 ## Up and out (s), and the edge's light.
 const FADE_SEC := 0.7
 const EDGE_FADE_SEC := 0.25
@@ -52,6 +60,8 @@ var _outward := Vector2.RIGHT
 var _lit := 0.0
 var _out := 0.0
 var _time := 0.0
+## Since the call it answers (s); INF - none.
+var _called := INF
 
 
 func _init(find_color: Color) -> void:
@@ -76,11 +86,13 @@ func _ready() -> void:
 	_pool.position.y = POOL_UP
 	_glow = _quad("Edge", Vector2.ONE, kinds[2])
 	_glow.top_level = true
+	Events.rewards_called.connect(_on_called)
 	_paint()
 
 
 func _process(delta: float) -> void:
 	_time += delta
+	_called += delta
 	var camera := get_viewport().get_camera_3d()
 	if _lit > 0.0 and camera != null:
 		_aim_edge(camera)
@@ -96,6 +108,7 @@ func _process(delta: float) -> void:
 static func materials(of_color: Color) -> Array[StandardMaterial3D]:
 	var column := _material(of_color, _shaft_texture())
 	column.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	column.billboard_keep_scale = true
 	var pool := _material(of_color, _soft_texture())
 	var edge := _material(of_color, _soft_texture())
 	edge.no_depth_test = true
@@ -141,7 +154,7 @@ func _press_glow(camera: Camera3D) -> void:
 	var facing := camera.global_basis.orthonormalized()
 	var at := camera.project_position(edge_spot + _outward * _tall() * EDGE_IN, EDGE_DEPTH)
 	var metre := camera.unproject_position(at + facing.x).distance_to(camera.unproject_position(at))
-	var size := EDGE_SIZE * _tall() / metre
+	var size := EDGE_SIZE * _tall() / metre * lerpf(1.0, CALL_WIDE, _answer())
 	# Its short side toward the find; the screen's y goes down, the quad's up.
 	var turn := Basis(Vector3.BACK, -_outward.angle())
 	_glow.global_transform = Transform3D(facing * turn * Basis.from_scale(Vector3(size.x, size.y, 1.0)), at)
@@ -152,17 +165,33 @@ func _tall() -> float:
 	return get_viewport().get_visible_rect().size.y
 
 
+func _on_called() -> void:
+	if _called >= CALL_SEC:
+		_called = 0.0
+
+
+## Its answer to the call now: 0 - none, 1 - its peak.
+func _answer() -> float:
+	if _called >= CALL_SEC:
+		return 0.0
+	return smoothstep(0.0, CALL_UP_SEC, _called) * (1.0 - smoothstep(CALL_UP_SEC, CALL_SEC, _called))
+
+
 func _paint() -> void:
-	var breath := 1.0 - BREATH * (0.5 - 0.5 * cos(_time * TAU / BREATH_SEC))
-	_show(_column, COLUMN_ALPHA * _lit * breath)
-	_show(_through, THROUGH_ALPHA * _lit * breath)
-	_show(_pool, POOL_ALPHA * _lit * breath)
-	_show(_glow, EDGE_ALPHA * _lit * _out * breath)
+	var bright := _lit * (1.0 - BREATH * (0.5 - 0.5 * cos(_time * TAU / BREATH_SEC))) * lerpf(1.0, CALL_GAIN, _answer())
+	var wide := lerpf(1.0, CALL_WIDE, _answer())
+	_column.scale.x = wide
+	_through.scale.x = wide
+	_pool.scale = Vector3(wide, wide, 1.0)
+	_show(_column, COLUMN_ALPHA * bright)
+	_show(_through, THROUGH_ALPHA * bright)
+	_show(_pool, POOL_ALPHA * bright)
+	_show(_glow, EDGE_ALPHA * _out * bright)
 
 
 static func _show(part: MeshInstance3D, alpha: float) -> void:
 	part.visible = alpha > 0.0
-	(part.material_override as StandardMaterial3D).albedo_color.a = alpha
+	(part.material_override as StandardMaterial3D).albedo_color.a = minf(alpha, 1.0)
 
 
 func _quad(part_name: String, size: Vector2, material: Material) -> MeshInstance3D:

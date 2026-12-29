@@ -1,7 +1,7 @@
 ## The light over a find the hero is to take (pickups/find_beam_look.gd): an upgrade, an augmentation and a trophy are
 ## seen without a search - up in a cleared room, dark in a fight, breathing with no blink, at the screen's edge toward a
 ## find out of the frame. The whole light of one colour: the upgrade amber, the augmentation teal, the trophy cold white
-## (§8яп.6). The scrap keeps its own look.
+## (§8яп.6). The hero at a door that waits for them: each one's light swells once (§8б.13а). The scrap keeps its own look.
 extends TestCase
 
 const STUB_DIRECTOR := preload("res://tests/stubs/director_stub.gd")
@@ -43,6 +43,10 @@ func _part(pickup: Node3D, part: String) -> MeshInstance3D:
 
 func _light(part: MeshInstance3D) -> Color:
 	return (part.material_override as StandardMaterial3D).albedo_color
+
+
+func _size(part: MeshInstance3D) -> Vector3:
+	return part.global_basis.get_scale()
 
 
 func test_every_find_to_take_stands_in_its_light() -> bool:
@@ -159,4 +163,96 @@ func test_the_edge_s_light_goes_out_at_its_edge_as_the_camera_moves() -> bool:
 		flown = maxf(flown, absf(_camera.unproject_position(edge.global_position).x - stood.x))
 	check(out, "control: the find came into the frame and its light went out")
 	check(flown < 2.0, "the light stayed at its edge: moved %.0f px" % flown)
+	return true
+
+
+## The light of `part` over the next `span` seconds, a sample a frame; the finds called every `every` seconds of it.
+func _called_over(part: MeshInstance3D, span: float, every: float) -> Array[float]:
+	var seen: Array[float] = []
+	var calls := 0
+	for frame in roundi(span * Engine.physics_ticks_per_second):
+		if frame >= calls * every * Engine.physics_ticks_per_second:
+			Events.rewards_called.emit()
+			calls += 1
+		await frames(1)
+		seen.append(_light(part).a)
+	return seen
+
+
+## How many times it rose well over its `calm` brightest and came back to it.
+func _swells(seen: Array[float], calm: float) -> int:
+	var count := 0
+	var up := false
+	for light in seen:
+		if not up and light > calm * 1.25:
+			up = true
+			count += 1
+		elif up and light <= calm * 1.02:
+			up = false
+	return count
+
+
+func test_a_waiting_door_s_call_swells_every_find_s_light_once() -> bool:
+	_room(CLEARED)
+	var finds: Array[Node3D] = [
+		_lay(UpgradePickup.new()), _lay(AugmentPickup.new(), Vector3(-4.0, 0.0, 0.0)), _lay(_trophy(), Vector3(40.0, 0.0, 0.0)),
+	]
+	await seconds(1.5)
+	var parts: Array[MeshInstance3D] = [_part(finds[2], "Edge")]
+	for find in finds:
+		for part: String in ["Column", "Through", "Pool"]:
+			parts.append(_part(find, part))
+	var before: Array[Color] = []
+	before.assign(parts.map(_light))
+	var wide: Array[Vector3] = []
+	wide.assign(parts.map(_size))
+	var most: Array[float] = []
+	most.resize(parts.size())
+	most.fill(0.0)
+	var widest: Array[Vector3] = wide.duplicate()
+	Events.rewards_called.emit()
+	for frame in roundi(0.6 * Engine.physics_ticks_per_second):
+		await frames(1)
+		for index in parts.size():
+			most[index] = maxf(most[index], _light(parts[index]).a)
+			widest[index] = widest[index].max(_size(parts[index]))
+	for index in parts.size():
+		var part := parts[index]
+		var about := "%s of %s" % [part.name, part.get_parent().get_parent().name]
+		check(most[index] > before[index].a * 1.3, "%s brighter: %.2f of %.2f" % [about, most[index], before[index].a])
+		check(widest[index].x > wide[index].x * 1.2, "%s wider: %s of %s" % [about, widest[index], wide[index]])
+		check_eq(Color(_light(part), 1.0), Color(before[index], 1.0), "%s in its own colour" % about)
+	await seconds(1.5)
+	for index in parts.size():
+		check(absf(_light(parts[index]).a / before[index].a - 1.0) < 0.2, "%s as it was" % parts[index].name)
+		check_near(_size(parts[index]).x, wide[index].x, "%s as wide as it was" % parts[index].name, 0.01)
+	return true
+
+
+## A hero to and fro at the door, or pressed to it: no more than one swell a second, each a slow one.
+func test_called_over_and_over_it_does_not_flicker() -> bool:
+	_room(CLEARED)
+	var column := _part(_lay(UpgradePickup.new()), "Column")
+	await seconds(1.0)
+	var calm := 0.0
+	for frame in 3 * Engine.physics_ticks_per_second:
+		await frames(1)
+		calm = maxf(calm, _light(column).a)
+	const LONG := 6.0
+	var seen: Array[float] = await _called_over(column, LONG, 0.1)
+	var count := _swells(seen, calm)
+	check(count >= 1 and count <= roundi(LONG), "%d swells in %.0f s of ten calls a second" % [count, LONG])
+	var jump := 0.0
+	for index in range(1, seen.size()):
+		jump = maxf(jump, absf(seen[index] - seen[index - 1]))
+	check(jump < calm * 0.12, "never at a blow: %.3f a frame of %.2f" % [jump, calm])
+	return true
+
+
+func test_a_call_in_a_fight_lights_nothing() -> bool:
+	_room(FIGHT)
+	var find := _lay(AugmentPickup.new())
+	await seconds(1.0)
+	var seen: Array[float] = await _called_over(_part(find, "Column"), 0.6, 1.0)
+	check_eq(seen.max(), 0.0, "an elite's container in the middle of the fight stays dark")
 	return true
