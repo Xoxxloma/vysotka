@@ -85,6 +85,18 @@ func test_every_number_of_a_row_has_its_place() -> bool:
 	return true
 
 
+## «Конденсатор» and «Дублёр» say the step to level 2 in words of its own, no arrow in them; the card held and the other
+## steps say their line.
+func test_a_step_with_words_of_its_own_says_them_alone() -> bool:
+	for id: StringName in [&"clip", &"doubler"]:
+		var step := Upgrades.line(id, 2, 1)
+		check(not step.contains(Strings.ARROW), "%s to 2: «%s»" % [id, step])
+		check(step != Upgrades.line(id, 1) and step != Upgrades.line(id, 2), "%s to 2 says what is new: «%s»" % [id, step])
+		for from: int in [1, 2]:
+			check(Upgrades.line(id, 3, from).contains(Strings.ARROW), "%s from %d to 3: «%s»" % [id, from, Upgrades.line(id, 3, from)])
+	return true
+
+
 ## What a level brings is on its card: an arrow, a new sentence, or a line of the hero's own number under it.
 func test_every_rise_says_what_it_brings() -> bool:
 	for chamber in ModuleDb.start_chambers():

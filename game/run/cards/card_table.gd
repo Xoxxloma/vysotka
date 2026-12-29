@@ -24,8 +24,11 @@ extends RefCounted
 #   power grows (Knob.CARD_*: the card says the game's number, Upgrades.powered); whole things (charges, blows) none.
 
 ## A card's texts in the strings table, UPGRADE_<ID>_<part> (a teacher's perk's too): its TITLE, its LINE with its
-## numbers' names in it, its poster's SLOGAN.
+## numbers' names in it, its poster's SLOGAN; RISE<n> - its line on the step to level n alone, where arrows in its LINE
+## would not say what the level brings.
 const TEXTS := &"UPGRADE"
+## Before a number's name in RISE<n>: what it was a level lower («{was_every}»).
+const WAS := "was_"
 
 var _rows: Array[Dictionary] = []
 var _tuning: Dictionary[StringName, float] = {}
@@ -72,9 +75,18 @@ static func holds(taken: Dictionary, id: StringName) -> bool:
 
 
 ## Card `id`'s line with its knobs read at the levels `at` (id -> level; Upgrades.leveled); `from` - the levels a rise
-## goes from, each number that moves «was → now»; {} no rise.
+## goes from, each number that moves «was → now», or the step's own words (RISE<n>); {} no rise.
 func line(id: StringName, at: Dictionary, from: Dictionary = {}) -> String:
-	return Strings.fill(Strings.key_of(TEXTS, id, "LINE"), _numbers(id, at), _numbers(id, from) if not from.is_empty() else {})
+	var numbers := _numbers(id, at)
+	var was := _numbers(id, from) if not from.is_empty() else {}
+	var to: int = at.get(id, 0)
+	var held: int = from.get(id, 0)
+	var step := Strings.key_of(TEXTS, id, "RISE%d" % to)
+	if held != to - 1 or not Strings.known(step):
+		return Strings.fill(Strings.key_of(TEXTS, id, "LINE"), numbers, was)
+	for name: String in was:
+		numbers[WAS + name] = was[name]
+	return Strings.fill(step, numbers)
 
 
 ## The numbers its line writes a rise of, from the levels `from` to `at` (Strings.rises).
