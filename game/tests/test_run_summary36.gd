@@ -49,7 +49,7 @@ static func _record(run_seed: int, started: String) -> Dictionary:
 			{"tier": 1, "tier_room": 3, "tier_type": "fight", "decree": "capital"},
 			{"tier": 1, "tier_room": 9, "tier_type": "boss", "hp_enter": 80.0, "psychosis_enter": 35.0, "duration_sec": 95.5, "finished": true},
 			{"tier": 2, "tier_room": 4, "tier_type": "horde", "decree": "flood"},
-			{"tier": 2, "tier_room": 10, "tier_type": "boss", "hp_enter": 60.0, "psychosis_enter": 50.0, "duration_sec": 40.0, "finished": false},
+			{"tier": 2, "tier_room": 10, "tier_type": "boss", "hp_enter": 60.0, "psychosis_enter": 50.0, "duration_sec": 40.0, "finished": true},
 		],
 		"tier": {
 			"choices": [{"kind": "upgrade", "taken": "fists_1"}, {"kind": "upgrade", "taken": ""}, {"kind": "augment", "taken": "slowtime"}],
@@ -84,7 +84,7 @@ func test_the_summary_of_a_record() -> bool:
 	if bosses.size() == 2:
 		check_eq(bosses[0], {"tier": 1, "boss": "trio", "hp_enter": 80.0, "psychosis_enter": 35.0, "fight_sec": 95.5, "won": true}, "the Trio: health and psychosis coming in, the fight, won")
 		check_eq(bosses[1]["boss"], "brigade", "the Brigade")
-		check(not bool(bosses[1]["won"]), "lost")
+		check_eq(bosses[1]["won"], false, "lost: he died there, and his death ended the room")
 	check_eq(summary["death"], {"tier": 2, "room": 10, "type": "boss", "wave": 2, "killer": "brigade", "attack": "brigade_chain"}, "36.1б where and by what he died")
 	var top: Array = summary["damage_top"]
 	check_eq(top.size(), 3, "the damage to him: the top three by who")
@@ -98,6 +98,17 @@ func test_the_summary_of_a_record() -> bool:
 	var alive := _record(1, "2026-12-10T06:00:00")
 	alive["result"]["outcome"] = "victory"
 	check((SUMMARY.of(alive)["death"] as Dictionary).is_empty(), "won: no death")
+	check_eq(SUMMARY.of(alive)["bosses"][1]["won"], true, "the run won in the last boss's room: he fell")
+	return true
+
+
+## The room's own word goes first: the boss fell and the run ended before he left; he left by a cheat's way, the boss alive.
+func test_a_boss_is_won_when_he_fell() -> bool:
+	var record := _record(3, "2026-12-29T15:00:00")
+	record["rooms"][2]["boss_won"] = false
+	record["rooms"][4]["boss_won"] = true
+	var won: Array = (SUMMARY.of(record)["bosses"] as Array).map(func(boss: Dictionary) -> bool: return boss["won"])
+	check_eq(won, [false, true], "by who fell, not by which room was the last")
 	return true
 
 

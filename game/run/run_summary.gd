@@ -9,6 +9,8 @@ const FILE_NAME := "run_%s_seed%d%s.json"
 ## The bosses' rooms, by tier type or template.
 const BOSS_TYPE := "boss"
 const ROOF := "roof"
+## The outcome of a run won (RunLog's).
+const VICTORY := "victory"
 const TOP := 3
 const TOP_ATTACKS := 2
 ## The columns of runs.csv, in order.
@@ -58,7 +60,7 @@ static func of(record: Dictionary) -> Dictionary:
 		"run_sec": float(result.get("run_time_sec", 0.0)),
 		"tier_sec": result.get("tier_sec", {}),
 		"tier_hp_exit": tier.get("hp_exit", {}),
-		"bosses": _bosses(rooms),
+		"bosses": _bosses(rooms, str(result.get("outcome", ""))),
 		"death": _death(record.get("events", []), result),
 		"damage_total": float(stats.get("damage_total", 0.0)),
 		"damage_top": _top(stats.get("who", [])),
@@ -172,14 +174,22 @@ static func _cell(text: String) -> String:
 	return text
 
 
+## A boss's room of the record: a tier's or the roof.
+static func is_boss_room(room: Dictionary) -> bool:
+	return str(room.get("tier_type", "")) == BOSS_TYPE or str(room.get("template", "")) == ROOF
+
+
 ## The bosses' rooms in order: {tier, boss ("trio" / "brigade" / "kadrovik" / "t3stub" / "conductor" / "roof"),
-## hp_enter, psychosis_enter, fight_sec, won}.
-static func _bosses(rooms: Array) -> Array:
+## hp_enter, psychosis_enter, fight_sec, won}. Won: the boss fell (the room's boss_won; a record without it - the run went
+## on past the room), or the run was won there; a room's `finished` only says the room is over.
+static func _bosses(rooms: Array, outcome: String) -> Array:
 	var out: Array = []
-	for room: Dictionary in rooms:
-		var roof := str(room.get("template", "")) == ROOF
-		if str(room.get("tier_type", "")) != BOSS_TYPE and not roof:
+	for index in rooms.size():
+		var room: Dictionary = rooms[index]
+		if not is_boss_room(room):
 			continue
+		var roof := str(room.get("template", "")) == ROOF
+		var last := index == rooms.size() - 1
 		var tier := int(room.get("tier", room.get("level", 0)))
 		out.append({
 			"tier": tier,
@@ -187,7 +197,7 @@ static func _bosses(rooms: Array) -> Array:
 			"hp_enter": float(room.get("hp_enter", 0.0)),
 			"psychosis_enter": float(room.get("psychosis_enter", 0.0)),
 			"fight_sec": float(room.get("duration_sec", 0.0)),
-			"won": bool(room.get("finished", false)),
+			"won": bool(room.get("boss_won", not last)) or (last and outcome == VICTORY),
 		})
 	return out
 

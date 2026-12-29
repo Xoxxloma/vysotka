@@ -128,6 +128,7 @@ func _opened_counts(info: RoomInfo) -> Dictionary:
 		"hp_max": HUNDREDTHS.of(health.max_hp) if is_instance_valid(health) else 0.0,
 		"kills_by_role": {},
 		"nanorem_from": l.run_healed(&"nanorem_healed"),
+		"bosses_won_from": _bosses_won(),
 		# Rules §8м.2, §8м.5: the damage the armour took here, what «Подпитка» had given back in the run by then.
 		"armor_damage": 0.0,
 		"feed_from": l.run_healed(&"feed_healed"),
@@ -154,6 +155,8 @@ func _where(finished: bool) -> Dictionary:
 		"place_path": room.get("place_path", ""),
 		"tier_room": room.get("tier_room", 0),
 		"finished": finished,
+		# The boss of the room fell: `finished` says only that the room is over, a death in it too.
+		"boss_won": _bosses_won() > (room.get("bosses_won_from", 0) as int),
 		"time_sec": room["time_sec"],
 		"wall_time": room["wall_time"],
 		"duration_sec": HUNDREDTHS.of(l.room_clock),
@@ -361,6 +364,12 @@ func _by_attack(zero: Variant) -> Dictionary:
 	for attack: String in RunLog.ATTACKS:
 		out[attack] = zero
 	return out
+
+
+## The bosses the run has won so far (RunState.bosses_won).
+func _bosses_won() -> int:
+	var run := l.director_node.run if is_instance_valid(l.director_node) else null
+	return run.bosses_won if run != null else 0
 
 
 ## Each number of `values` rounded as the file writes it.
