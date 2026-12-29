@@ -141,14 +141,20 @@ func on_screen() -> Array[Actor]:
 ## One blow of the shot on `enemy`: `amount` ×scale ×damage, by the hero, tagged by its module. True when it went
 ## through. `more`: ShotMight.factor.
 func strike(enemy: Actor, amount: float, direction: Vector3, knockback: float, more: float = 0.0) -> bool:
-	return strike_scaled(enemy, amount * scale, direction, knockback, more)
+	return _strike(enemy, amount * scale, direction, knockback, more, false)
 
 
-## strike() for an `amount` that has the shot's scale in it already (a pool's, its numbers laid with the shot).
-func strike_scaled(enemy: Actor, amount: float, direction: Vector3 = Vector3.ZERO, knockback: float = 0.0, more: float = 0.0) -> bool:
+## A bite of what the shot laid on the floor (a pool's tick; HitInfo.over_time), the shot's own as strike()'s blows are;
+## `amount` has its scale in it already (laid with the shot).
+func burn(enemy: Actor, amount: float, more: float = 0.0) -> bool:
+	return _strike(enemy, amount, Vector3.ZERO, 0.0, more, true)
+
+
+## A blow of the shot itself, `amount` with its scale in it: kept among those it struck, told by struck.
+func _strike(enemy: Actor, amount: float, direction: Vector3, knockback: float, more: float, over_time: bool) -> bool:
 	var by := might.factor(enemy, more) if might != null and enemy != null else 1.0
 	var beside := not off_hand.is_empty()
-	var landed := _land(enemy, amount * by, direction, knockback, off_hand if beside else id, beside)
+	var landed := _land(enemy, amount * by, direction, knockback, off_hand if beside else id, beside, over_time)
 	if landed <= 0.0:
 		return false
 	var killed := enemy.health == null or enemy.health.is_dead()
@@ -161,18 +167,19 @@ func strike_scaled(enemy: Actor, amount: float, direction: Vector3 = Vector3.ZER
 
 ## A blow that comes with the shot but is not its own (a passive's, `tag` its id), at second hand: `amount` ×scale ×damage
 ## and the shot's crit; struck does not tell of it. `bite`: of the wound the shot left (Wounds), told as its chamber's
-## (HitInfo.wound_of).
+## (HitInfo.wound_of), and over time (HitInfo.over_time).
 func strike_beside(enemy: Actor, amount: float, direction: Vector3, knockback: float, tag: StringName, bite: bool = false) -> bool:
-	return _land(enemy, amount * scale, direction, knockback, tag, true, id if bite else &"") > 0.0
+	return _land(enemy, amount * scale, direction, knockback, tag, true, bite, id if bite else &"") > 0.0
 
 
 ## The damage of the blow that went through; 0 for one that did not.
-func _land(enemy: Actor, amount: float, direction: Vector3, knockback: float, tag: StringName, beside: bool, wound_of: StringName = &"") -> float:
+func _land(enemy: Actor, amount: float, direction: Vector3, knockback: float, tag: StringName, beside: bool, over_time: bool, wound_of: StringName = &"") -> float:
 	var by := crit.factor(enemy) if crit != null and enemy != null and amount > 0.0 else 1.0
 	var hit := PlayerDamage.hit(amount * damage * by, HitInfo.KIND_DRUM, hero, direction, knockback, tag)
 	hit.shot_crit = by
 	hit.second_hand = beside
 	hit.wound_of = wound_of
+	hit.over_time = over_time
 	if might != null and not beside:
 		hit.slam = might.slam
 	if not land_blow(enemy, hit):

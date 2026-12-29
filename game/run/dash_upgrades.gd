@@ -220,7 +220,7 @@ func _hurt_standing() -> void:
 			continue
 		for strip in _strips:
 			if is_instance_valid(strip) and strip.touches(enemy.global_position, enemy.body_radius):
-				_effects.strike(enemy, amount, Vector3.ZERO, 0.0, TRAIL_TAG)
+				_effects.burn(enemy, amount, TRAIL_TAG)
 				if slow > 0.0 and MetaPerks.strip_slows(enemy):
 					enemy.slow(TICK * 2.0, 1.0 - slow)
 				break

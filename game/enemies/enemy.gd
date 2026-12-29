@@ -25,6 +25,7 @@ const SIDESTEP := preload("res://enemies/enemy_sidestep.gd")
 ## Its marks: the spawn mark, an elite's red and augmentation (enemies/enemy_marks_look.gd).
 const MARKS_LOOK := preload("res://enemies/enemy_marks_look.gd")
 const FLASH_SEC := 0.08
+const FLASH_PACE := preload("res://core/flash_pace.gd")
 ## Height of sight rays and attack queries: the middle of a standing actor.
 const EYE_HEIGHT := 1.0
 ## How often the route is looked for again when the goal is near. A search on a
@@ -143,6 +144,7 @@ var wall_rescues: int:
 ## own move. Out of the wall guard too.
 var rooted: bool = false
 var _flash_left: float = 0.0
+var _flash_pace := FLASH_PACE.new()
 var _flash_material: StandardMaterial3D
 static var _flash_shared: StandardMaterial3D
 var _normal_material: Material
@@ -1099,6 +1101,7 @@ func _finish_spawn() -> void:
 
 ## The hit flash runs out whatever the enemy is doing.
 func _tick_marks(delta: float) -> void:
+	_flash_pace.tick(delta)
 	if _flash_left > 0.0:
 		_flash_left -= delta
 		if _flash_left <= 0.0:
@@ -1147,7 +1150,7 @@ func _on_damaged(hit: HitInfo) -> void:
 		_flight.blame(hit.kind, hit.source, hit.tag == HitInfo.TAG_STRIKE or hit.strike_push, hit.slam)
 	# The strong strike pushes with its own scale (rules §8в.1: the brute ×0.5).
 	_push(hit.direction * hit.knockback, _strike_knockback_scale() if hit.tag == HitInfo.TAG_STRIKE or hit.strike_push else push_scale())
-	if flash_mesh != null and not hit.muffled:
+	if flash_mesh != null and hit.lights_up() and _flash_pace.begins():
 		flash_mesh.material_override = _flash_material
 		_flash_left = FLASH_SEC
 	_on_hit_taken(hit)

@@ -432,12 +432,21 @@ func strike(enemy: Node3D, amount: float, direction: Vector3, knockback: float, 
 	return _strike(enemy, amount, direction, knockback, tag)
 
 
+## A bite of what lies on the floor for a while (the dash's trail; HitInfo.over_time), else as strike()'s blow.
+func burn(enemy: Actor, amount: float, tag: StringName) -> bool:
+	return Shot.land_blow(enemy, _hit(amount, Vector3.ZERO, 0.0, tag).lasting())
+
+
 ## One hit of the module `tag` (Shot.land_blow): ×the cast's scale, §8яс.11 «Накал Корчатова», the shop's; the
 ## house's guard (§8ц.3). True when damage went through.
 func _strike(enemy: Node3D, amount: float, direction: Vector3, knockback: float, tag: StringName, second_hand: bool = false) -> bool:
-	var hit := PlayerDamage.hit(amount * (_cast_scale * ShooterEffects.damage_scale(tag)), HitInfo.KIND_DRUM, _player, direction, knockback, tag)
+	var hit := _hit(amount, direction, knockback, tag)
 	hit.second_hand = second_hand
 	return Shot.land_blow(enemy as Actor, hit)
+
+
+func _hit(amount: float, direction: Vector3, knockback: float, tag: StringName) -> HitInfo:
+	return PlayerDamage.hit(amount * (_cast_scale * ShooterEffects.damage_scale(tag)), HitInfo.KIND_DRUM, _player, direction, knockback, tag)
 
 
 func _stun(enemy: Node3D, seconds: float) -> void:

@@ -450,8 +450,6 @@ func _pre_hit(hit: HitInfo) -> bool:
 
 func _on_hit_taken(hit: HitInfo) -> void:
 	_own -= hit.amount
-	if not hit.muffled:
-		_look.flash()
 
 
 # --- the finale -------------------------------------------------------------------------

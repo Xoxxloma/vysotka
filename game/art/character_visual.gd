@@ -15,6 +15,7 @@ const SPOT_FADE := 0.01
 const MOVE_FROM := 0.3
 const BLEND_SEC := 0.15
 const FLASH_SEC := 0.08
+const FLASH_PACE := preload("res://core/flash_pace.gd")
 ## The cycles of the Meshy library without a drift of their own are made for a
 ## walk of 1.4 m/s and a run of 4.5 m/s at 1.8 m.
 const LIBRARY_WALK_SPEED := 1.4
@@ -129,6 +130,8 @@ var _action_to: float = 0.0
 var _moving: bool = false
 var _running: bool = false
 var _flash_left: float = 0.0
+## How often its body may light up; the hero's is told of every blow he takes.
+var _flash_pace := FLASH_PACE.new()
 var _flash_material: StandardMaterial3D
 ## One flash material for every figure, kept for the game (§11.1: no material made in a fight).
 static var _flash_shared: StandardMaterial3D
@@ -220,6 +223,7 @@ func _notification(what: int) -> void:
 func _process(delta: float) -> void:
 	if not has_model():
 		return
+	_flash_pace.tick(delta)
 	# §8яо.2: its host's share of the world's pace (the hero x1).
 	var world := WorldTime.of(host)
 	delta *= world
@@ -797,9 +801,10 @@ func _hide_capsule() -> void:
 
 
 func _on_damaged(hit: HitInfo) -> void:
-	flash()
-	if spot_kind == SpotKind.ENEMY:
-		flinch(hit.direction if hit != null else Vector3.ZERO)
+	if hit.lights_up() and (spot_kind == SpotKind.HERO or _flash_pace.begins()):
+		flash()
+	if spot_kind == SpotKind.ENEMY and not hit.over_time:
+		flinch(hit.direction)
 
 
 ## The death of `clip_name` (DEATH_WINDOWS) played in t2/death_sec - tier 2's enemies' looks,

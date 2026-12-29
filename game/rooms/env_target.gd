@@ -395,7 +395,7 @@ func _blow() -> void:
 		var ahead := offset.dot(along)
 		if ahead < 0.0 or ahead > length or absf(offset.dot(Vector3(-along.z, 0.0, along.x))) > JET_WIDTH * 0.5:
 			continue
-		box.take_hit(HitInfo.make(tuned(&"env/pipe_jet_damage"), HitInfo.KIND_AREA, null, along, 0.0, TAGS[kind]))
+		box.take_hit(HitInfo.make(tuned(&"env/pipe_jet_damage"), HitInfo.KIND_AREA, null, along, 0.0, TAGS[kind]).lasting())
 
 
 ## Hurtboxes on `mask` whose owner stands within `radius` (flat) of the hazard.

@@ -706,7 +706,9 @@ func _share(enemy: Node3D, hit: HitInfo) -> void:
 	for other in others:
 		var hurtbox := other.get_node_or_null(^"Hurtbox") as Hurtbox
 		# The blow's amount has the hero's damage scale in it: not laid twice.
-		if hurtbox != null and hurtbox.take_hit(HitInfo.make(each, HitInfo.KIND_DRUM, _player, Vector3.ZERO, 0.0, COUPLING)):
+		var part := HitInfo.make(each, HitInfo.KIND_DRUM, _player, Vector3.ZERO, 0.0, COUPLING)
+		part.over_time = hit.over_time
+		if hurtbox != null and hurtbox.take_hit(part):
 			took.append(other)
 	_sharing = false
 	if not took.is_empty():
@@ -756,7 +758,7 @@ func _desync_hit(enemy: Node3D, hit: HitInfo) -> void:
 	if _desync.is_out(enemy):
 		var more := EXPOSED.beside(hit, tune(&"trophy/desync/amp"))
 		if more > 0.0:
-			_added.append({"id": enemy.get_instance_id(), "amount": more, "raised": hit.raised})
+			_added.append({"id": enemy.get_instance_id(), "amount": more, "raised": hit.raised, "over_time": hit.over_time})
 	if _desync.is_hot(hit):
 		var sec := tune(&"trophy/desync/sec")
 		if _desync.mark(enemy, sec):
@@ -777,6 +779,7 @@ func _advance_desync(delta: float) -> void:
 		if hurtbox != null:
 			var blow_added := HitInfo.make(float(entry["amount"]), HitInfo.KIND_DRUM, _player, Vector3.ZERO, 0.0, DESYNC)
 			blow_added.raised = entry["raised"]
+			blow_added.over_time = entry["over_time"]
 			hurtbox.take_hit(blow_added)
 	_desync.advance(delta)
 	if not has(DESYNC) and not _desync.all().is_empty():

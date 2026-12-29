@@ -373,7 +373,7 @@ func _burn_due(zone: FireZone) -> void:
 			if at < _burnt_at.get(enemy.get_instance_id(), -INF) + zone.tick_sec - EPSILON:
 				continue
 			_burnt_at[enemy.get_instance_id()] = at
-			shot.strike_scaled(enemy, zone.tick_damage, Vector3.ZERO, 0.0, zone.hot)
+			shot.burn(enemy, zone.tick_damage, zone.hot)
 			_set_on_fire(shot, enemy)
 
 

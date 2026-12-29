@@ -73,8 +73,12 @@ var card: StringName = &""
 ## answers it (§8яо.3). Its maker says so (afar()).
 var from_afar: bool = false
 ## A rule from outside (Health.add_hit_interceptor: a room's law) took a part of it: it lands dull - a thud in place
-## of the fist's ring (AudioDirector), no white flash on the body (Enemy). The rule that scales `amount` says so.
+## of the fist's ring (AudioDirector), no white flash on the body (lights_up()). The rule that scales `amount` says so.
 var muffled: bool = false
+## A bite of what hurts for a while - a wound, a fire that clings, a pool, a strip, a jet - and no blow that lands: the body
+## neither lights up nor jerks by it, its own sign says it is there. Its maker says so (lasting()); the hero is told of
+## every bite he takes, so none at him carries it.
+var over_time: bool = false
 ## What the marks on the body have multiplied `amount` by (drum/exposed.gd); 1 - none did. A blow that is a share of this
 ## one is made of dealt(): the marks of whom it lands on raise it by themselves.
 var raised: float = 1.0
@@ -108,6 +112,17 @@ static func make(
 func afar() -> HitInfo:
 	from_afar = true
 	return self
+
+
+## This hit marked a bite of what hurts for a while (over_time); returns it, for the maker's one line.
+func lasting() -> HitInfo:
+	over_time = true
+	return self
+
+
+## Whether the body, or what guards it, lights up as it lands.
+func lights_up() -> bool:
+	return not (over_time or muffled)
 
 
 ## The thing of the hero's build that made it, for whoever counts them: its trophy, its card, else its tag.

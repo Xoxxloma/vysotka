@@ -170,11 +170,11 @@ func rebuild_left() -> float:
 	return _rebuild_left
 
 
-func _pre_hit(_hit: HitInfo) -> bool:
+func _pre_hit(hit: HitInfo) -> bool:
 	if _down:
 		return false
 	if shielded():
-		_no_damage()
+		_no_damage(hit)
 		return false
 	return true
 
@@ -212,12 +212,12 @@ func _process(delta: float) -> void:
 			_word.visible = _word_left > 0.0
 
 
-## §8ф.3: the grey flash «НЕТ УРОНА» over it.
-func _no_damage() -> void:
+## §8ф.3: the grey flash «НЕТ УРОНА» over it, no oftener than a body may light up; a bite over time has the word alone.
+func _no_damage(hit: HitInfo) -> void:
 	Events.sfx.emit(&"core_no_damage", global_position)
 	blocked += 1
-	_shell_left = SHELL_SEC
-	if _shell != null:
+	if _shell != null and hit.lights_up() and _flash_pace.begins():
+		_shell_left = SHELL_SEC
 		_shell.visible = true
 	var text := Strings.of(NO_DAMAGE_FIRST if blocked == 1 else NO_DAMAGE_WORD)
 	if not is_instance_valid(_word):
