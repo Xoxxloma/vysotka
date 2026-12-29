@@ -566,7 +566,7 @@ class Watcher:
 				own.append("chunks=[%s]" % "; ".join(near_chunks))
 			print("TRACE f=%d t=%.2f id=%d pos=(%.2f,%.2f) vel=(%.2f,%.2f) move=%s kb=%s state=%s stun=%s thrown=%s held=%s active=%s path=%d@%d next=%s slides=[%s] belt=[%s] events=[%s] own=[%s]" % [
 				_trace_frame, _time, body.get_instance_id(), body.global_position.x, body.global_position.z, body.velocity.x, body.velocity.z,
-				str(body.get(&"move_velocity")), str(body.get(&"_knockback")), str(body.get(&"state")), str(body.get(&"_stun_left")),
+				str(body.get(&"move_velocity")), str(body.get(&"_knockback")), str(body.get(&"state")), str(body.get(&"stun_left")),
 				str(body.get(&"_thrown")), str(body.get(&"_holder") != null), str(body.call(&"is_active")), count, index, str(next), "; ".join(normals),
 				", ".join(belts), "; ".join(events), " ".join(own),
 			])

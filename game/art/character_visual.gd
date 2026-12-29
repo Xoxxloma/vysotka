@@ -129,6 +129,8 @@ var _action_play_left: float = 0.0
 var _action_to: float = 0.0
 var _moving: bool = false
 var _running: bool = false
+## Its legs stand whatever its body goes at (a stunned one its neighbours shove, StunSway): the shove is no step.
+var stands: bool = false
 var _flash_left: float = 0.0
 ## How often its body may light up: its host's own count (Actor.flash_pace), one of its own with no such host.
 var _flash_pace := FLASH_PACE.new()
@@ -611,7 +613,7 @@ func _step_speed() -> float:
 
 ## Its legs by its host's step now: standing, walking or running; true when that changed.
 func _read_step() -> bool:
-	var speed := _step_speed()
+	var speed := 0.0 if stands else _step_speed()
 	var moving := speed > MOVE_FROM
 	var running := moving and speed > run_from
 	var changed := moving != _moving or running != _running

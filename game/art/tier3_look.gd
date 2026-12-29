@@ -383,7 +383,7 @@ func _drive(delta: float) -> void:
 		if _attack_left > 0.0 and _attack_left < INF:
 			_attack_left = maxf(_attack_left - delta, 0.0)
 		var next := _mode_of(enemy)
-		if next != mode:
+		if next != mode or sway.falls_now():
 			mode = next
 			_enter()
 	super._drive(delta)

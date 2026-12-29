@@ -349,4 +349,4 @@ func _charge(brute: Brute, ends_at: Vector3, stunned: bool) -> void:
 	else:
 		brute.state = Brute.State.RECOVERY
 	_metrics.tick(0.1, true)
-	brute.set(&"_stun_left", 0.0)
+	brute.stun_left = 0.0

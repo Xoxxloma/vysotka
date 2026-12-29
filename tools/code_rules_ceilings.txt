@@ -1716,7 +1716,6 @@ private | game/tests/test_drum_feel.gd | 2 | game-developer | step 6
 private | game/tests/test_drum_rewards.gd | 1 | game-developer | step 6
 private | game/tests/test_enemy_bars25.gd | 1 | game-developer | step 6
 private | game/tests/test_enemy_mix47.gd | 1 | game-developer | step 6
-private | game/tests/test_fight_metrics.gd | 1 | game-developer | step 6
 private | game/tests/test_flood51.gd | 2 | game-developer | step 6
 private | game/tests/test_floor31.gd | 1 | game-developer | step 6
 private | game/tests/test_freight_lift29.gd | 3 | game-developer | step 6

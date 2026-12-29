@@ -199,7 +199,7 @@ func _drive(delta: float) -> void:
 	var creep := host as Creep
 	if creep != null and has_model():
 		var next := _mode_of(creep)
-		if next != mode:
+		if next != mode or sway.falls_now():
 			mode = next
 			_enter(creep)
 	super._drive(delta)

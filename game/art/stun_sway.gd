@@ -1,6 +1,8 @@
 ## A stunned enemy sways (Mixamo's dizzy_idle looped over its stun); one knocked down (a flung body, a wall, a push of
-## KNOCK_PUSH within KNOCK_WINDOW before the stun, a stun that fells: Enemy.felled) falls and, still stunned after
-## DOWN_SEC, rises and sways the rest.
+## KNOCK_PUSH within KNOCK_WINDOW before the stun, a stun that fells: Enemy.felled) falls, lies DOWN_SEC at most, rises
+## and sways the rest. It rises in time to stand by the stun's end, however short: its next clip played into a rise not
+## over throws it back on the floor for a frame - a new clip has no weight its first frame, the sway's share blends off
+## fast, the lying pose under them blends off slowly and is all that is left.
 ## No class_name: a look keeps one (`STUN_SWAY.new(self)`) and calls tick() first in its _drive.
 extends RefCounted
 
@@ -11,9 +13,14 @@ const NAME := LIBRARY + "/" + CLIP
 ## A push this fast (m/s) or a throw's, a wall's blow this recent (s): knocked down.
 const KNOCK_PUSH := 4.0
 const KNOCK_WINDOW := 0.2
-## Knocked down: on the floor this long (s), then it rises over RISE_SEC if still stunned.
+## Knocked down: on the floor this long at most (s), then it rises over RISE_SEC; on its feet STAND_SEC before the
+## stun's end.
 const DOWN_SEC := 0.9
 const RISE_SEC := 0.45
+const STAND_SEC := 0.05
+## A short stun: down this long at least, up no faster than this; one too short for both is taken on its feet, swaying.
+const DOWN_MIN_SEC := 0.15
+const RISE_MIN_SEC := 0.25
 
 ## model's key -> its clip (null: none fits), put on its skeleton once a process on its first frame (a room's
 ## warm-up build pays it).
@@ -28,6 +35,8 @@ var swaying: bool = false
 var generic: bool = true
 var _idle_was: String = ""
 var _down_left: float = -1.0
+## Knocked down by a stun too short to fall and rise: it sways, and falls should that stun grow (falls_now).
+var _too_short: bool = false
 var _clock: float = 0.0
 var _rough_at: float = -INF
 var _connected: bool = false
@@ -96,29 +105,48 @@ func tick(delta: float) -> void:
 		return
 	if _down_left > 0.0:
 		_down_left -= delta
-		if _down_left <= 0.0:
-			look.blend_next(RISE_SEC)
+		var rise := _stun_left(enemy) - STAND_SEC
+		if _down_left <= 0.0 or (rise <= RISE_SEC and _down_left <= DOWN_SEC - DOWN_MIN_SEC):
+			look.blend_next(clampf(rise, RISE_MIN_SEC, RISE_SEC))
 			_sway()
 
 
 ## Its stun has come (the look's STUN mode): true - it sways, the dizzy idle standing in for its idle
-## (CharacterVisual.idle_animation), and a stun on one already swaying keeps it; false - knocked down (or no clip):
-## the look plays its own fall.
+## (CharacterVisual.idle_animation), and a stun on one already swaying keeps it; false - knocked down for long enough
+## to fall and rise (or no clip): the look plays its own fall.
 func begin() -> bool:
 	if not ready_clip():
 		return false
 	var enemy := look.host as Enemy
-	if _clock - _rough_at <= KNOCK_WINDOW or (enemy != null and enemy.felled):
+	var knocked := _clock - _rough_at <= KNOCK_WINDOW or (enemy != null and enemy.felled)
+	_too_short = knocked and not _long_enough(enemy)
+	if knocked and not _too_short:
 		_down_left = DOWN_SEC
-		swaying = false
+		_stand_back()
 		return false
 	_sway()
 	return true
 
 
+## Knocked down by a stun too short for it, its stun has grown long enough (a strong strike cut its windup and flung it
+## into a wall): its look enters its STUN mode anew.
+func falls_now() -> bool:
+	var enemy := look.host as Enemy
+	return _too_short and enemy != null and enemy.is_stunned() and _long_enough(enemy)
+
+
+func _long_enough(enemy: Enemy) -> bool:
+	return _stun_left(enemy) >= DOWN_MIN_SEC + RISE_MIN_SEC + STAND_SEC
+
+
 ## True while it lies knocked down, waiting to rise (tests).
 func is_down() -> bool:
 	return _down_left > 0.0
+
+
+## Its stun left in the look's own time: its clips run at its own slow, the stun does not.
+func _stun_left(enemy: Enemy) -> float:
+	return enemy.stun_left * WorldTime.own_of(enemy)
 
 
 func _sway() -> void:
@@ -127,6 +155,7 @@ func _sway() -> void:
 		_idle_was = look.idle_animation
 		swaying = true
 	look.idle_animation = clip
+	look.stands = true
 	look.end_action()
 	look.replay_movement()
 
@@ -134,10 +163,18 @@ func _sway() -> void:
 func _stop() -> void:
 	if not swaying:
 		return
-	swaying = false
-	look.idle_animation = _idle_was
+	_stand_back()
 	# Its stand's clip anew: one that stands where it was would sway on till its next step.
 	look.replay_movement()
+
+
+## Its own idle and its own step again.
+func _stand_back() -> void:
+	if not swaying:
+		return
+	swaying = false
+	look.stands = false
+	look.idle_animation = _idle_was
 
 
 ## A flung body's hit (KIND_THROW, «Чапаев») or a hard push's marks it knocked down; a

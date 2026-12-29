@@ -112,6 +112,8 @@ const AURA_HOLD := 0.15
 var keeps_company: bool = true
 ## Thrown off its feet by the stun on it (who stuns it says so): its look falls where a plain stun sways it (StunSway).
 var felled: bool = false
+## Seconds of the stun on it left (0: none), never stretched by its own slow: its look is on its feet by their end.
+var stun_left: float = 0.0
 ## What guards it (rules §8в.13-14, add_guard): the guard_hit of the brute's armour, of an elite's shield.
 var guards: Array[Callable] = []
 ## §8яд.5б: its bar over the head in the glitch's colour now - the part that makes it a phantom lays it (Phantom):
@@ -158,7 +160,6 @@ var _path: PackedVector3Array = PackedVector3Array()
 var _path_index: int = 0
 var _path_goal: Vector3 = Vector3.INF
 var _repath_left: float = 0.0
-var _stun_left: float = 0.0
 ## §8як.18: in a healer's aura this long more - each healer's tick that covers it sets it again (AURA_HOLD):
 ## one aura or two the same (a time, no count).
 var _aura_left: float = 0.0
@@ -268,7 +269,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	delta = WorldTime.delta(self, delta)  # §8яо.2: the world's step (Четвёртое измерение)
-	_unstuck.remember(_flight.velocity().length(), _stun_left > 0.0, _spawn_left > 0.0)
+	_unstuck.remember(_flight.velocity().length(), stun_left > 0.0, _spawn_left > 0.0)
 	if _spawn_left > 0.0:
 		_tick_spawn(delta)
 		return
@@ -278,9 +279,9 @@ func _physics_process(delta: float) -> void:
 	_tick_aura(delta)
 	_freeze_left = maxf(_freeze_left - delta / own, 0.0)
 	_tick_marks(delta)
-	if _stun_left > 0.0:
-		_stun_left = maxf(_stun_left - delta / own, 0.0)
-		felled = felled and _stun_left > 0.0
+	if stun_left > 0.0:
+		stun_left = maxf(stun_left - delta / own, 0.0)
+		felled = felled and stun_left > 0.0
 		stop()
 	elif _freeze_left > 0.0:
 		stop()
@@ -514,14 +515,14 @@ func stun(seconds: float) -> void:
 	if _spawn_left > 0.0:
 		return
 	note_weakened()
-	_stun_left = maxf(_stun_left, seconds)
+	stun_left = maxf(stun_left, seconds)
 	Events.sfx.emit(&"enemy_stun", global_position)
 	_interrupt()
 	stop()
 
 
 func is_stunned() -> bool:
-	return _stun_left > 0.0
+	return stun_left > 0.0
 
 
 ## §8ям.6: it walks to `goal` at `speed` m/s by its nav, round what the nav keeps it off (a floor section going

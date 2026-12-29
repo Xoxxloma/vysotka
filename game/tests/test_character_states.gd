@@ -127,10 +127,10 @@ func test_a_knocked_down_creep_falls_and_gets_up() -> bool:
 	await physics_frames(2)
 	check_eq(look.current_action(), CreepLook.HIT, "knocked down: falls (BeHit_FlyUp)")
 	check(_at(look) >= CreepLook.FALL_FROM, "from where it falls, not the flight up: %.2f" % _at(look))
-	await seconds(0.45)
-	check_eq(look.current_action(), CreepLook.HIT, "it lies while the stun lasts")
-	await seconds(0.3)
-	check_eq(look.current_action(), "", "and is up when the stun is over")
+	await seconds(0.1)
+	check_eq(look.current_action(), CreepLook.HIT, "it is down")
+	await seconds(0.4)
+	check(creep.is_stunned() and look.current_action() == "", "and gets up before the stun is over")
 	return true
 
 
