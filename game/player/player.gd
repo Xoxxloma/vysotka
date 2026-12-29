@@ -372,12 +372,12 @@ func _arena() -> Arena:
 
 
 ## The net (core/room_watch.gd): his middle out of the walls too long, he is back on his safe point. Not while someone
-## holds him (the holder puts his body where it wants it) nor for the dead.
+## holds him nor for the dead.
 func _watch_the_walls(delta: float) -> void:
 	var arena := _arena()
 	if arena == null or health.is_dead():
 		return
-	var out := _held_by == null and not arena.within_walls(global_position, 0.0)
+	var out := not arena.within_walls(global_position, 0.0)
 	if not room_watch.tick(global_position, out, _move_now(), delta):
 		return
 	var from := global_position
@@ -388,7 +388,7 @@ func _watch_the_walls(delta: float) -> void:
 ## The move that carries him now, in the words of the run's log.
 func _move_now() -> StringName:
 	if _held_by != null:
-		return &"held"
+		return ROOM_WATCH.HELD
 	if _launching:
 		return &"flight_dash" if flying_as_dash else &"flight"
 	if _dashing:

@@ -12,6 +12,8 @@ const TUNING: Dictionary[StringName, float] = {
 }
 ## His last moves kept.
 const MOVES := 4
+## The move of one somebody holds: the holder puts his body where it wants it.
+const HELD := &"held"
 
 var _moves: Array[StringName] = []
 var _left := Vector3.INF
@@ -23,16 +25,18 @@ func _init() -> void:
 
 
 ## One tick: he is at `at`, `out` of the walls or not, having just made the move `move`. True when it is time to put
-## him back.
+## him back; never while he is held, wherever that is - but a point out of the walls is then no point inside either.
 func tick(at: Vector3, out: bool, move: StringName, delta: float) -> bool:
 	if not out:
 		_left = at
+	var astray := out and move != HELD
+	if not astray:
 		_out_for = 0.0
 	if _out_for <= 0.0 and (_moves.is_empty() or _moves.back() != move):
 		_moves.append(move)
 		if _moves.size() > MOVES:
 			_moves.pop_front()
-	if not out:
+	if not astray:
 		return false
 	_out_for += delta
 	return _out_for >= _seconds()

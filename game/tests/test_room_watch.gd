@@ -4,6 +4,7 @@
 extends "res://tests/run_log_case.gd"
 
 const FIGHT := preload("res://tests/stubs/fight_room.gd")
+const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const KNOB := &"hero/out_of_walls_sec"
 const SIZE := Vector2(20.0, 16.0)
 const START := Vector3(3.0, 0.0, 2.0)
@@ -67,6 +68,30 @@ func test_leaving_by_a_door_he_is_left_alone() -> bool:
 	await seconds(_part() * 2.0 + SIZE.y / Tuning.f(&"player/speed", 7.0))
 	check(not _room.arena.within_walls(hero.global_position), "control: he is out through the doorway")
 	check_eq(_told, 0, "the net left him alone")
+	return true
+
+
+## Held, he is where the holder puts him: behind the wall it is no time out yet and no point inside; inside it is one.
+func test_let_go_behind_the_wall_his_last_point_inside_is_where_he_was_carried_out_from() -> bool:
+	var hero := await _hero_in_a_room()
+	var inside: Array[Vector3] = []
+	hero.room_watch.put_back.connect(func(left: Vector3, _from: Vector3, _to: Vector3, _moves: Array[StringName]) -> void: inside.append(left))
+	var holder := StubEnemy.new()
+	add_node(holder)
+	var carried := Vector3(-4.0, 0.0, -5.0)
+	check(hero.seize(holder, 10.0), "control: seized")
+	hero.carry_to(carried)
+	await physics_frames(3)
+	hero.carry_to(BEHIND)
+	await seconds(_part() * 3.0)
+	check_eq(_told, 0, "held behind the wall: nobody put back")
+	hero.release_seized(BEHIND)
+	await seconds(_part())
+	check_eq(_told, 0, "the knob's time runs from the letting go")
+	await seconds(_part() + 0.1)
+	check_eq(inside.size(), 1, "told once")
+	if inside.size() == 1:
+		check(Flat.distance(inside[0], carried) < 0.05, "his last point inside: %s of %s" % [inside[0], carried])
 	return true
 
 
