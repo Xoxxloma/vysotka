@@ -20,7 +20,7 @@ const WOUNDS := preload("res://drum/wounds.gd")
 const MIRE_LOOK := preload("res://drum/mire_look.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"mod/canister_flight": 0.5,
-	&"mod/canister_radius": 2.0,
+	&"mod/canister_radius": 1.6,
 }
 ## Its metres «Дальнобой» and an overclock lengthen (docs/engineering.md §14 П9).
 const KNOB_TRAITS: Dictionary[StringName, StringName] = {&"mod/canister_radius": Knob.REACH}

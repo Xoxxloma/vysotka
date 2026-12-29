@@ -8,12 +8,17 @@ const ARSON := preload("res://drum/effects/arson.gd")
 const LINES := preload("res://drum/module_lines.gd")
 const CREEP := preload("res://drum/pool_creep.gd")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
+## The widest bodies of the rooms and the first boss.
+const WIDE: Array[PackedScene] = [preload("res://enemies/brute.tscn"), preload("res://enemies/boss.tscn"), preload("res://enemies/piano.tscn")]
 const ALL: Array[StringName] = [&"arson_wide", &"arson_follow", &"arson_blast", &"arson_fists", &"arson_slow", &"arson_two"]
 ## The canister's flight and a margin.
 const LANDED := 0.6
 ## Where the hero at the origin throws it: his aim point with no mouse.
 const AIM := Vector3(0.0, 0.0, -5.0)
 const POOL_SEC := 4.0
+## The pool's radius, the third level's.
+const POOL := 1.6
+const POOL_THIRD := 1.79
 ## The canister's hit, a tick of the pool, the burning on a second, a fist, the strong strike.
 const HIT := 25.0
 const TICK := 4.0
@@ -97,7 +102,7 @@ func _pools_last() -> float:
 	return steps / float(Engine.physics_ticks_per_second)
 
 
-## Rules §8яяг.25 and the ladder of the chambers: 4 / 4.5 / 5 s, level 3 its pool 2.24 m.
+## Rules §8яяг.25 and the ladder of the chambers: 4 / 4.5 / 5 s, level 3 its pool 1.79 m.
 func test_the_chamber_s_own_levels() -> bool:
 	await _stage([])
 	for level: int in [1, 2, 3]:
@@ -105,7 +110,7 @@ func test_the_chamber_s_own_levels() -> bool:
 			pass
 		Events.drum_changed.emit()
 		var shot := _rig.rig.effects.shot_of(&"arson")
-		check_near(ARSON.radius_of(shot), 2.24 if level == 3 else 2.0, "level %d: metres" % level)
+		check_near(ARSON.radius_of(shot), POOL_THIRD if level == 3 else POOL, "level %d: metres" % level)
 		check_near(shot.tune(&"module/arson/sec", 4.0), 3.5 + 0.5 * level, "level %d: seconds" % level)
 	return true
 
@@ -127,7 +132,7 @@ func test_the_numbers_of_the_levels() -> bool:
 		check_near(_rig.blows(aimed, &"arson")[0], HIT * (1.6 if third else 1.2), "«Спарка» %d: the canister's hit" % level, 0.01)
 		await _level([&"arson_slow"], level)
 		var foe := _foe(AIM)
-		var elite := _foe(AIM + Vector3(1.5, 0.0, 0.0))
+		var elite := _foe(AIM + Vector3(1.2, 0.0, 0.0))
 		elite.is_elite = true
 		await physics_frames(2)
 		_rig.fire(&"arson")
@@ -158,9 +163,9 @@ func test_the_numbers_of_the_levels() -> bool:
 func test_the_pool_is_wider() -> bool:
 	await _stage([])
 	var aimed := await _burn()
-	var aside := _rig.dummy(aimed.position + Vector3(2.6, 0.0, 0.0))
+	var aside := _rig.dummy(aimed.position + Vector3(1.9, 0.0, 0.0))
 	await _rig.wait(0.5)
-	check_near(Rig.lost(aside), 0.0, "control: 2.6 m from its middle the plain pool does not burn")
+	check_near(Rig.lost(aside), 0.0, "control: 1.9 m from its middle the plain pool does not burn")
 	_rig.hold(&"arson", [&"arson_wide"])
 	_rig.fire(&"arson")
 	await _rig.wait(LANDED + 0.5)
@@ -168,12 +173,12 @@ func test_the_pool_is_wider() -> bool:
 	return true
 
 
-## Rules §8яяг: 35 / 45 / 55 % wider - 2.7, 2.9, 3.1 m; its card says the metres.
+## Rules §8яяг: 35 / 45 / 55 % wider - 2.16, 2.32, 2.48 m; its card says the metres.
 func test_the_wide_pool_by_its_levels() -> bool:
 	await _stage([])
 	for level: int in [1, 2, 3]:
 		_rig.hold(&"arson", [&"arson_wide"], level)
-		var radius: float = 2.0 * [1.35, 1.45, 1.55][level - 1]
+		var radius: float = POOL * [1.35, 1.45, 1.55][level - 1]
 		check_near(ARSON.radius_of(_rig.rig.effects.shot_of(&"arson")), radius, "level %d: %.1f m" % [level, radius])
 		check(LINES.augment_line(&"arson_wide", level).contains(Strings.decimal(radius)), "its card says it")
 	return true
@@ -187,7 +192,7 @@ func test_the_pool_creeps_after_the_hero() -> bool:
 	_rig.hero.global_position = pool.global_position + Vector3(6.0, 0.0, 0.0)
 	await _rig.wait(2.0)
 	var far := pool.global_position.distance_to(_rig.hero.global_position)
-	check(far <= 2.0, "the hero 6 m off, 2 s later he stands in it: %.2f m" % far)
+	check(far <= POOL, "the hero 6 m off, 2 s later he stands in it: %.2f m" % far)
 	check_near(_rig.hero.health.hp, _rig.hero.health.max_hp, "and it does not burn him")
 	return true
 
@@ -211,8 +216,8 @@ func test_the_pool_creeps_round_what_stands_in_its_way() -> bool:
 func test_the_pool_goes_out_with_a_blast() -> bool:
 	await _stage([&"arson_blast"])
 	var aimed := await _burn()
-	var rim := _rig.dummy(aimed.position + Vector3(2.6, 0.0, 0.0))
-	var far := _rig.dummy(aimed.position + Vector3(-3.2, 0.0, 0.0))
+	var rim := _rig.dummy(aimed.position + Vector3(2.2, 0.0, 0.0))
+	var far := _rig.dummy(aimed.position + Vector3(-2.6, 0.0, 0.0))
 	await _rig.wait(POOL_SEC - LANDED - 0.2)
 	check_near(Rig.lost(rim), 0.0, "control: past the pool's rim nothing while it burns")
 	await _rig.wait(1.0)
@@ -251,6 +256,26 @@ func test_the_fists_burn_out_of_the_fire() -> bool:
 	_rig.hits.clear()
 	await _rig.punch()
 	check_near(_rig.blows(foe, &"")[0], FIST, "3 s after the fire no more")
+	return true
+
+
+## «Запал» asks him into the pool: a canister in the middle of the enemy, the hero by its side, body to body, is in the
+## fire - the widest a fight has too.
+func test_by_a_wide_enemy_he_stands_in_the_pool() -> bool:
+	await _stage([])
+	for body: PackedScene in WIDE:
+		await _level([&"arson_fists"], 1)
+		var wide := body.instantiate() as Enemy
+		var by := AIM + Vector3(0.0, 0.0, wide.body_radius + Hero.BODY_RADIUS)
+		wide.free()
+		_rig.fire(&"arson")
+		await _rig.wait(LANDED)
+		_rig.hero.global_position = by
+		var foe := _rig.dummy(AIM)
+		await physics_frames(3)
+		_rig.hits.clear()
+		await _rig.punch()
+		check_eq(_rig.blows(foe, &""), [FIST + 4.0] as Array[float], "%s: %.2f m from its middle his fists burn" % [body.resource_path.get_file(), by.distance_to(AIM)])
 	return true
 
 
@@ -364,15 +389,15 @@ func test_the_two_canisters_card() -> bool:
 ## other canister's.
 func test_two_canisters_hit_a_body_once() -> bool:
 	await _stage([&"arson_wide", &"arson_two"])
-	# The wide pools meet 7.7 m off, edge to edge.
-	var foe := _rig.dummy(Vector3(0.0, 0.0, -7.7))
+	# The wide pools meet 7.16 m off, edge to edge.
+	var foe := _rig.dummy(Vector3(0.0, 0.0, -7.16))
 	await physics_frames(2)
 	_rig.fire(&"arson")
 	await _rig.wait(LANDED)
 	check_eq(_canister_hits(foe), 1, "§8яяг in both pools, one hit of the two canisters: %s" % [_rig.blows(foe, &"arson")])
 	_rig.rig.effects.reset_history()
 	_rig.hits.clear()
-	var other := _rig.dummy(Vector3(1.0, 0.0, -7.0))
+	var other := _rig.dummy(Vector3(1.0, 0.0, -6.5))
 	await physics_frames(2)
 	_rig.fire(&"arson")
 	await _rig.wait(LANDED)
@@ -400,7 +425,7 @@ func test_the_second_canister_falls_beside_at_a_wall() -> bool:
 	check_eq(pools.size(), 2, "two pools")
 	if pools.size() == 2:
 		var way := pools[0].global_position - pools[1].global_position
-		check(absf(way.x) > 3.5 and absf(way.z) < 0.5, "7 m to the wall: the second beside the first: %s" % way)
+		check(absf(way.x) > 3.0 and absf(way.z) < 0.5, "7 m to the wall: the second beside the first: %s" % way)
 	return true
 
 
@@ -422,7 +447,7 @@ func test_all_six_together() -> bool:
 	var pools := _pools()
 	check_eq(pools.size(), 2, "two pools")
 	if pools.size() == 2:
-		check_near(pools[0].global_position.distance_to(pools[1].global_position), 5.4, "their wide rims together", 0.4)
+		check_near(pools[0].global_position.distance_to(pools[1].global_position), POOL * 1.35 * 2.0, "their wide rims together", 0.4)
 	check(near.is_slowed(), "their mire holds")
 	await _rig.wait(1.4)
 	var crept := _pools().filter(func(pool: Node3D) -> bool: return Vector2(pool.global_position.x, pool.global_position.z).length() < 2.8)

@@ -175,7 +175,7 @@ func test_the_canister_s_pool_at_the_aim_short_of_a_wall() -> bool:
 		return true
 	var pool := pools[0] as Node3D
 	check(_flat(pool.global_position).distance_to(landing) < 0.3, "§8яб.4 at the aim's point: %s" % pool.global_position)
-	check_near(float(pool.get(&"radius")), 2.0, "§8яб.4 4 m across")
+	check_near(float(pool.get(&"radius")), 1.6, "§8яб.4 3.2 m across")
 	await seconds(1.0)
 	check(inside.health.hp < 1000.0 - 10.0, "§8яб.4 one in it burns: %.0f" % (1000.0 - inside.health.hp))
 	check_near(outside.health.hp, 1000.0, "one out of it not")

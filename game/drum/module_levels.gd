@@ -51,7 +51,7 @@ const TUNING: Dictionary[StringName, float] = {
 	# «Керогаз»: the pool's time; level 3 its pool 12 % wider
 	&"module/arson/sec_l2": 4.5,
 	&"module/arson/sec_l3": 5.0,
-	&"mod/canister_radius_l3": 2.24,
+	&"mod/canister_radius_l3": 1.79,
 	# «Панцирь»
 	&"module/casing/hits_l2": 3.0,
 	&"module/casing/push_l3": 10.0,

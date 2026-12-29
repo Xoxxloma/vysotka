@@ -54,7 +54,7 @@ func test_everything_together_stays_under_the_cap() -> bool:
 		_hold(id, 3, wider, 3, true)
 		var own := LEVELS.default_of(key)
 		check_near(_cast(id, key), own * (1.0 + LEVELS.tuned(&"module/size_most")), "`%s` with all four: the cap" % id)
-		check(id != &"arson" or _cast(id, key) <= 3.5, "a pool of «Керогаз» no wider than 3.5 m")
+		check(id != &"arson" or _cast(id, key) < 2.81, "a pool of «Керогаз» no wider than 2.8 m")
 	return true
 
 
@@ -106,14 +106,14 @@ func test_the_card_says_the_shot_s_metres() -> bool:
 	_rig = Rig.new(self, &"arson", [])
 	await physics_frames(2)
 	var drum := _rig.rig.drum.drum
-	check(_line(drum).ends_with("Радиус 2 → 2,7 м."), "a new one: %s" % _line(drum))
+	check(_line(drum).ends_with("Радиус 1,6 → 2,16 м."), "a new one: %s" % _line(drum))
 	_hold(&"arson", 1, &"arson_wide", 1)
-	check(LINES.augment_line(&"arson_wide", 2, drum).ends_with("Радиус 2,7 → 2,9 м."), "a rise")
-	check(LINES.augment_line(&"arson_wide", 1, drum).ends_with("Радиус 2,7 м."), "as it is held: one number")
+	check(LINES.augment_line(&"arson_wide", 2, drum).ends_with("Радиус 2,16 → 2,32 м."), "a rise")
+	check(LINES.augment_line(&"arson_wide", 1, drum).ends_with("Радиус 2,16 м."), "as it is held: one number")
 	Upgrades.apply({&"long_range": 3})
 	_hold(&"arson", 1, &"arson_wide", 2, true)
-	check_near(_cast(&"arson", &"mod/canister_radius"), 3.5, "control: at the cap already")
-	check(LINES.augment_line(&"arson_wide", 3, drum).ends_with("Радиус 3,5 м."), "no more to give: %s" % LINES.augment_line(&"arson_wide", 3, drum))
+	check_near(_cast(&"arson", &"mod/canister_radius"), 2.8, "control: at the cap already")
+	check(LINES.augment_line(&"arson_wide", 3, drum).ends_with("Радиус 2,8 м."), "no more to give: %s" % LINES.augment_line(&"arson_wide", 3, drum))
 	return true
 
 

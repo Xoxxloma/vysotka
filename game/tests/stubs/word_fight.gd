@@ -21,6 +21,11 @@ const NEAREST := 2.4
 const FARTHER := 0.4
 const TIMES := 10
 const PAST_DASH := 2.9
+## A shot from this far aside, one more this far from there on towards the side wall: what a shot leaves on the floor throws
+## him off to it as it ends, this long after.
+const ASIDE := 2.0
+const BY_THE_WALL := Vector3(3.3, 0.0, -3.9)
+const BURNT_OUT := 6.0
 ## The psychosis the cards of an overclocked drum live by, and one that breaks him down.
 const HOT := 70.0
 const BREAKDOWN := 100.0
@@ -94,6 +99,8 @@ func play(word: StringName, takes: Array[StringName], hot: bool) -> Array[float]
 		_rig.rig.drum.add_psychosis(HOT, false)
 	await _shot(word == BuildWords.DASH)
 	await _punches()
+	if word == BuildWords.WALL:
+		await _shot_aside()
 	for deed in takes if not takes.is_empty() else HANDS:
 		await _deed(deed)
 		await _punches()
@@ -168,6 +175,18 @@ func _shot(heavy: bool) -> void:
 	await _pass(0.6)
 	_rig.hero.dash_toward(-Rig.AHEAD)
 	await _pass(0.6)
+
+
+## A shot by the side wall at one before it, what it leaves gone out.
+func _shot_aside() -> void:
+	_parts.append(0.0)
+	_clear()
+	_rig.hero.teleport(Vector3.RIGHT * ASIDE)
+	_rig.hero.set_aim_override(Rig.AHEAD)
+	_crowd.append(_rig.dummy(BY_THE_WALL))
+	await _pass(0.1)
+	_rig.fire(_chamber)
+	await _pass(BURNT_OUT)
 
 
 ## `word` as the fight brings it to one who takes it.

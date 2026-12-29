@@ -136,6 +136,7 @@ func test_a_wound_and_a_fire_on_the_body_neither_light_nor_jerk_it() -> bool:
 func test_a_pool_of_fire_neither_lights_nor_jerks_who_stands_in_it() -> bool:
 	var bodies := await _stage(&"arson", [CREEP])
 	_rig.hero.global_position += HERE - Shot.flat(_rig.rig.effects.throw_point())
+	await physics_frames(2)  # The aim goes with him.
 	_rig.fire(&"arson")
 	await _rig.wait(1.0)
 	await _quiet(bodies, 1.0, "the pool")

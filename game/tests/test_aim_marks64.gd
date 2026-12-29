@@ -6,8 +6,8 @@ extends TestCase
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const AIM_SHAPE := preload("res://drum/aim_shape.gd")
 const SOURCE := &"test_aim_marks64"
-## Rules §8яб.4: the pool a circle 4 m across.
-const POOL_RADIUS := 2.0
+## Rules §8яб.4: the pool a circle 3.2 m across.
+const POOL_RADIUS := 1.6
 ## The echo's time: gone well within a second.
 const ECHO_GONE_SEC := 0.8
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
@@ -78,14 +78,14 @@ func test_the_canisters_landing_seen_while_it_flies_and_its_pool_while_it_burns(
 	if not flying.is_empty():
 		var mark: Dictionary = flying[0]
 		check((mark["at"] as Vector3).distance_to(landing) < 0.05, "at the landing: %s, %s" % [mark["at"], landing])
-		check_near(float(mark["radius"]), POOL_RADIUS, "§8яб.4 the pool's circle, 2 m", 0.01)
+		check_near(float(mark["radius"]), POOL_RADIUS, "§8яб.4 the pool's circle, 1.6 m", 0.01)
 	await seconds(0.8)
 	var pools := _of(AIM_SHAPE.RING).filter(func(mark: Dictionary) -> bool: return bool(mark.get("pool", false)))
 	check_eq(pools.size(), 1, "task 64.4 landed: the pool's rim")
 	check(_of(AIM_SHAPE.RING).all(func(mark: Dictionary) -> bool: return not bool(mark.get("point", false))), "landed: the target's point gone")
 	if not pools.is_empty():
 		check((pools[0]["at"] as Vector3).distance_to(landing) < 0.05, "the rim round the pool")
-		check_near(float(pools[0]["radius"]), POOL_RADIUS, "the rim the pool's 2 m", 0.01)
+		check_near(float(pools[0]["radius"]), POOL_RADIUS, "the rim the pool's 1.6 m", 0.01)
 	await seconds(4.0)
 	check(_marks().is_empty(), "the pool out (4 s): no rim")
 	return true

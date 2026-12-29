@@ -88,7 +88,7 @@ func test_chain_grounded_never_jumped_to_nor_hurt() -> bool:
 
 func test_arson_fireproof_never_burn() -> bool:
 	_stage()
-	# Rules §8яб.4: the canister's pool at the aim, 5 m ahead, 4 m across.
+	# Rules §8яб.4: the canister's pool at the aim, 5 m ahead, 3.2 m across.
 	var plain := _dummy(Vector3(-0.4, 0.0, -5.0))
 	var fireproof := _dummy(Vector3(0.4, 0.0, -5.0), &"arson")
 	_effects.cast(&"arson")

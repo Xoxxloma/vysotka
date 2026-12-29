@@ -15,7 +15,7 @@ const DirectorStub := preload("res://tests/stubs/director_stub.gd")
 const ARROW := " → "
 ## The canister's flight and a margin.
 const LANDED := 0.7
-const AHEAD := Vector3(0.0, 0.0, -3.0)
+const AHEAD := Vector3(0.0, 0.0, -4.0)
 
 var _rig: Rig
 var _screen: CardChoiceScreen

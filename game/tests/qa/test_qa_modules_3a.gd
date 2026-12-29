@@ -219,13 +219,13 @@ func _hold(enemies: Array, places: Array, seconds: float) -> void:
 
 
 ## Rules 8ya-b.4 over 3a's arson: a canister on an arc to the aim point (the test's aim: 5 m ahead), ~0.5 s
-## in the air, the fire catching as it lands - a pool 4 m across for 4 s; its fire 4 every 0.25 s (16 ticks,
+## in the air, the fire catching as it lands - a pool 3.2 m across for 4 s; its fire 4 every 0.25 s (16 ticks,
 ## 64); who stood in it till it went burns 8 a second 3 s more. The canister hits the nearest to its landing for 25
 ## (§8яяг). The old strip ahead of the hero burns nothing.
-func test_arson_a_canister_s_pool_4_m_across_4_every_quarter_and_8_a_second_3_s_after() -> bool:
+func test_arson_a_canister_s_pool_3_m_across_4_every_quarter_and_8_a_second_3_s_after() -> bool:
 	await _setup(4708)
 	var aim_at := HERO + Vector3(5.0, 0.0, 0.0)
-	var places: Array = [aim_at, aim_at + Vector3(0.0, 0.0, 1.6), aim_at + Vector3(0.0, 0.0, 2.6), HERO + Vector3(2.0, 0.0, 0.0)]
+	var places: Array = [aim_at, aim_at + Vector3(0.0, 0.0, 1.3), aim_at + Vector3(0.0, 0.0, 2.6), HERO + Vector3(2.0, 0.0, 0.0)]
 	var creeps: Array = []
 	for at: Vector3 in places:
 		creeps.append(spawn(&"creep", at))
@@ -246,7 +246,7 @@ func test_arson_a_canister_s_pool_4_m_across_4_every_quarter_and_8_a_second_3_s_
 		check(float(first[0]["t"]) >= float(landed[1]) - TICK - 0.001, "§8яб.4 no fire before it lands: the first tick at %.3f, landed at %.3f" % [float(first[0]["t"]), float(landed[1])])
 	await _hold(creeps, places, 3.95)
 	check_near(damage_on(creeps[0]), 25.0 + 64.0, "§8яяг, §3a/§8яб.4 a creep where it lands takes 25, in the pool all its 4 s 4 every 0.25 s - 64", 0.001)
-	check(not hits_on(creeps[1]).is_empty(), "§8яб.4 1.6 m from its middle is in the pool (4 m across)")
+	check(not hits_on(creeps[1]).is_empty(), "§8яб.4 1.3 m from its middle is in the pool (3.2 m across)")
 	check(hits_on(creeps[2]).is_empty(), "§8яб.4 2.6 m from its middle is out of it")
 	check(hits_on(creeps[3]).is_empty(), "§8яб.4 2 m ahead of the hero (3a's old strip) burns nothing")
 	await _hold(creeps, places, 3.6)

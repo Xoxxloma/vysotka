@@ -159,7 +159,7 @@ func test_the_canister_hits_the_nearest_in_its_pool() -> bool:
 	var landing := _effects.throw_point()
 	var nearest := _dummy_at(landing + Vector3(0.5, 0.0, 0.0))
 	var second := _dummy_at(landing + Vector3(-1.2, 0.0, 0.0))
-	var third := _dummy_at(landing + Vector3(0.0, 0.0, 1.7))
+	var third := _dummy_at(landing + Vector3(0.0, 0.0, 1.4))
 	var past := _dummy_at(landing + Vector3(0.0, 0.0, -2.6))
 	await physics_frames(2)
 	_effects.cast(&"arson")

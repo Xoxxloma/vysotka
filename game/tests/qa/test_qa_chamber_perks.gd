@@ -21,7 +21,7 @@ const CARDS: Dictionary[StringName, Array] = {
 	&"lunge_fists": ["Ударов: 3, урон +50%. Успеть за 3 с", "+65%", "+80%"],
 	&"lunge_refund": ["40%. Если полёт задел босса, 12%", "48%. Если полёт задел босса, 16%", "56%. Если полёт задел босса, 20%"],
 	&"lunge_after": ["50% урона полосы", "65% урона полосы", "80% урона полосы"],
-	&"arson_wide": ["2 → 2,7 м", "2 → 2,9 м", "2 → 3,1 м"],
+	&"arson_wide": ["1,6 → 2,16 м", "1,6 → 2,32 м", "1,6 → 2,48 м"],
 	&"arson_follow": ["Дольше на 0,5 с, ползёт 4 м/с", "Дольше на 1 с, ползёт 4 м/с", "Дольше на 1,5 с, ползёт 4 м/с"],
 	&"arson_slow": ["на 40%, огонь сильнее на 15%", "на 45%, огонь сильнее на 25%", "на 50%, огонь сильнее на 35%"],
 	&"arson_trail": ["8 урона рывком, полоса горит 3 с", "12 урона рывком, полоса горит 3,6 с", "16 урона рывком, полоса горит 4,2 с"],
@@ -198,7 +198,7 @@ static func _at(pool: Node3D) -> Vector3:
 func test_the_wider_pool() -> bool:
 	await _run(&"arson")
 	for level: int in [0, 1, 2, 3]:
-		var radius := 2.0 if level == 0 else 2.0 * (1.0 + _by(level, 0.35, 0.45, 0.55))
+		var radius := 1.6 if level == 0 else 1.6 * (1.0 + _by(level, 0.35, 0.45, 0.55))
 		await _anew(&"arson", &"arson_wide", level, [Vector3(0.0, 0.0, 6.0), Vector3(1.0, 0.0, 6.0)])
 		var pool := await _pool()
 		if pool == null:
@@ -344,7 +344,7 @@ func test_the_two_canisters() -> bool:
 		var pools := _pools()
 		check_eq(pools.size(), 1 if level == 0 else 2, "level %d: the pools" % level)
 		if pools.size() == 2:
-			check_near(_at(pools[0]).distance_to(_at(pools[1])), 4.0, "level %d: edge to edge" % level, 0.1)
+			check_near(_at(pools[0]).distance_to(_at(pools[1])), 3.2, "level %d: edge to edge" % level, 0.1)
 		_stood[0].global_position = HERO + Vector3(0.0, 0.0, -6.0)
 		var left := _lost(_stood[0])
 		await game_seconds(4.3)

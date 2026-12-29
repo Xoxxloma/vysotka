@@ -427,7 +427,7 @@ func test_giving_a_card_up_says_what_is_left() -> bool:
 ## What `chamber`'s shot does to one it goes through first, hardest.
 func _hardest(chamber: StringName) -> float:
 	var out := 0.0
-	for hit in await _blows(Vector3(0.0, 0.0, -3.0), func() -> void:
+	for hit in await _blows(Vector3(0.0, 0.0, -4.0), func() -> void:
 			_rig.fire(chamber)
 			await _rig.wait(0.7)):
 		out = maxf(out, hit.amount)

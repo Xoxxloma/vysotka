@@ -674,7 +674,7 @@ func test_one_dead_of_the_fire_hands_it_on() -> bool:
 	check_eq(_leapt(near).size(), 1, "the one by him")
 	await _stage(&"arson_spread")
 	var _under := _rig.dummy(AIM)
-	var edge := _rig.dummy(AIM + Vector3(1.6, 0.0, 0.0), 1.0)
+	var edge := _rig.dummy(AIM + Vector3(1.3, 0.0, 0.0), 1.0)
 	var past := _rig.dummy(AIM + Vector3(2.9, 0.0, 0.0))
 	await physics_frames(2)
 	_rig.fire(CHAMBER)
