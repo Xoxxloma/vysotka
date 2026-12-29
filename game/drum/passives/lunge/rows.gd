@@ -12,7 +12,7 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"lunge_ticket", "gives": [BuildWords.DASH],
 		"numbers": {"sec": [&"lunge_ticket/sec", ModuleDef.DECIMAL], "share": [&"lunge_ticket/share", ModuleDef.PERCENT]}},
 	{"id": &"lunge_guard", "gives": [BuildWords.WALL], "takes": [BuildWords.HURT],
-		"numbers": {"sec": [&"lunge_guard/sec", ModuleDef.DECIMAL], "every": [&"lunge_guard/every", ModuleDef.WHOLE]}},
+		"numbers": {"sec": [&"lunge_guard/sec", ModuleDef.DECIMAL], "every": [&"lunge_guard/every", ModuleDef.WHOLE], "damage": [&"lunge_guard/damage", ModuleDef.DAMAGE]}},
 	{"id": &"lunge_fists",
 		"numbers": {"more": [&"lunge_fists/more", ModuleDef.PERCENT], "blows": [&"lunge_fists/blows", ModuleDef.WHOLE], "sec": [&"lunge_fists/sec", ModuleDef.DECIMAL]}},
 	{"id": &"lunge_refund", "takes": [BuildWords.KILL],
