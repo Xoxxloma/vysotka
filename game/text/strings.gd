@@ -9,9 +9,13 @@ extends RefCounted
 
 const LANGUAGES := preload("res://text/languages.gd")
 ## A number's place in a text (fill): «{name}», or by the number «{name:form|form|…}» - a form's «#» the number, a
-## form «=2 вдвое» for 2 alone (it goes first), the rest the language's own (LANGUAGES.Plural).
+## form «=2 вдвое» for 2 alone (it goes first), the rest the language's own (LANGUAGES.Plural). A number that rises
+## is written «was → now» in the form of what it comes to, never in a form of that number alone.
 const SLOT := "\\{(\\w+)(?::([^{}]*))?\\}"
 const EXACT := "^=(-?\\d+(?:\\.\\d+)?) ?"
+
+## Between what a number is and what it comes to.
+const ARROW := " → "
 
 ## A name in quotes («Карепин»), whole: each language has its own.
 const QUOTED := &"LIST_QUOTED"
@@ -47,40 +51,80 @@ static func world(key: StringName) -> String:
 
 
 ## The text of `key` with `values` (name -> a number or a String) in its places (SLOT), by the rules of the language
-## its text is in; a place none of `values` names stays (hint's actions).
-static func fill(key: StringName, values: Dictionary) -> String:
-	return put(of(key), values, LANGUAGES.shown_in(LANGUAGES.now(), key))
+## its text is in; a place none of `values` names stays (hint's actions). `was` - the numbers as they are now where the
+## text tells a rise: each that moves is «was → now».
+static func fill(key: StringName, values: Dictionary, was: Dictionary = {}) -> String:
+	return put(of(key), values, LANGUAGES.shown_in(LANGUAGES.now(), key), was)
 
 
 ## `text` in `language` with `values` in its places (fill).
-static func put(text: String, values: Dictionary, language: String) -> String:
+static func put(text: String, values: Dictionary, language: String, was: Dictionary = {}) -> String:
 	var out := ""
 	var last := 0
 	for slot in _slot_cache.search_all(text):
 		var name := slot.get_string(1)
 		if not values.has(name):
 			continue
-		out += text.substr(last, slot.get_start() - last) + _said(values[name], slot.get_string(2), language)
+		out += text.substr(last, slot.get_start() - last) + _said(values[name], was.get(name), slot.get_string(2), language)
 		last = slot.get_end()
 	return out + text.substr(last)
 
 
-## `value` in its place: by `forms` (SLOT's), or as it is with none.
-static func _said(value: Variant, forms: String, language: String) -> String:
+## Each number of `values` that is another in `was`: what it was and what it is (x, y), as the text writes the rise.
+static func rises(values: Dictionary, was: Dictionary) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for name: String in values:
+		if not was.has(name) or values[name] is String or values[name] is StringName:
+			continue
+		var past: float = was[name]
+		var now: float = values[name]
+		if not is_equal_approx(past, now):
+			out.append(Vector2(past, now))
+	return out
+
+
+## `value` in its place: by `forms` (SLOT's), or as it is with none; `before` - the number it was, null none.
+static func _said(value: Variant, before: Variant, forms: String, language: String) -> String:
 	if value is String or value is StringName:
 		return str(value)
 	var number: float = value
 	var written := _decimal(number, language)
-	if forms.is_empty():
-		return written
+	var exact := _exact_forms(forms)
+	var own: Variant = _form_for(exact, number)
+	var risen := false
+	if before != null and own != "":
+		var past: float = before
+		# A thing that was not there is new, no rise of it.
+		risen = _decimal(past, language) != written and _form_for(exact, past) != ""
+		if risen:
+			written = _decimal(past, language) + ARROW + written
+	if own != null and not risen:
+		return str(own).replace("#", written)
 	var plain := PackedStringArray()
 	for form in forms.split("|"):
-		var exact := _exact_cache.search(form)
-		if exact == null:
+		if _exact_cache.search(form) == null:
 			plain.append(form)
-		elif is_equal_approx(exact.get_string(1).to_float(), number):
-			return form.substr(exact.get_end()).replace("#", written)
-	return plain[LANGUAGES.form_of(language, number, plain.size())].replace("#", written) if not plain.is_empty() else written
+	if forms.is_empty() or plain.is_empty():
+		return written
+	return plain[LANGUAGES.form_of(language, number, plain.size())].replace("#", written)
+
+
+## The forms of `forms` for one number alone: the number -> its words.
+static func _exact_forms(forms: String) -> Dictionary[float, String]:
+	var out: Dictionary[float, String] = {}
+	for form in forms.split("|"):
+		var exact := _exact_cache.search(form)
+		if exact != null:
+			out[exact.get_string(1).to_float()] = form.substr(exact.get_end())
+	return out
+
+
+## The words of `exact` (_exact_forms) for `number`; null - it has none of its own.
+static func _form_for(exact: Dictionary[float, String], number: float) -> Variant:
+	for own in exact:
+		if is_equal_approx(own, number):
+			return exact[own]
+	return null
 
 
 ## A thing's name in the language's quotes.

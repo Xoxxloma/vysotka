@@ -11,6 +11,7 @@ const HP := 1000.0
 const PUNCH_FRAMES := 8
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const Contracts := preload("res://tests/stubs/contracts.gd")
+const SAID := preload("res://tests/stubs/said.gd")
 
 var _player: Player
 var _rig: Stage.DrumRig
@@ -116,12 +117,12 @@ func test_keen_eye_twice_45_percent_its_lines() -> bool:
 	Tuning.remove_modifiers(SOURCE)
 	Tuning.add_modifier(SOURCE, CardMarks.STEP_KEY, Tuning.Op.SET, 2.0)
 	check_near(Crit.tuned(&"crit/chance"), 0.3, "task 67 «Глазомер» ур. 2: 30 % (its two copies gone)", 0.0001)
-	check_eq(Upgrades.line(&"keen_eye", 2), "Шанс крита +30%. Крит — двойной урон.", "the catalog's line at power 1.5, ур. 2")
-	check_eq(Upgrades.line(&"opening"), "Первый удар после рывка — крит, не чаще раза в 2 с.", "«Выпад»'s line")
-	check_eq(Upgrades.line(&"dodge"), "Первый удар по ослабленному врагу — крит. Ослаблен тот, кто оглушён, замедлен, горит или ранен.", "81.3 «Уклон»'s line at 1.5")
+	check_eq(SAID.numbers(Upgrades.line(&"keen_eye", 2)), ["30"], "its line at power 1.5, ур. 2")
+	check_eq(SAID.numbers(Upgrades.line(&"opening")), ["2"], "«Выпад»'s: once in 2 s")
+	var dodge := Upgrades.line(&"dodge", 2)
 	Tuning.set_value(CardMarks.POWER, 1.0)
-	check_eq(Upgrades.line(&"keen_eye", 2), "Шанс крита +20%. Крит — двойной урон.", "the catalog's line at power 1, ур. 2")
-	check_eq(Upgrades.line(&"dodge"), "Первый удар по ослабленному врагу — крит. Ослаблен тот, кто оглушён, замедлен, горит или ранен.", "81.3 «Уклон»'s line at 1: blows, no power")
+	check_eq(SAID.numbers(Upgrades.line(&"keen_eye", 2)), ["20"], "its line at power 1, ур. 2")
+	check_eq(Upgrades.line(&"dodge", 2), dodge, "81.3 «Уклон»'s: blows, no power")
 	return true
 
 
@@ -182,7 +183,7 @@ func test_tupolin_strikes_those_on_its_way_35_percent_no_crit() -> bool:
 	check_near(HP - on_way.health.hp, 3.5, "65.10 «Туполин»: one on its way takes 35 % of a fist's 10, once, no crit", 0.01)
 	check_near(beside.health.hp, HP, "§8яс.11 one beside it nothing")
 	check(_crits.is_empty(), "§8яс.11 an added blow: no crit")
-	check_eq(Upgrades.line(&"tupolin", 3), "Рывок на 75% длиннее и бьёт всех на пути: 35% урона кулака.", "65.10 its line at 1.5")
+	check_eq(SAID.numbers(Upgrades.line(&"tupolin", 3)), ["75", "35"], "65.10 its line at 1.5")
 	return true
 
 

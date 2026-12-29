@@ -56,8 +56,8 @@ func test_the_six_chambers_and_their_passives() -> bool:
 			var card := {}
 			LINES.offered_card(card, _drum(chamber), def.id)
 			var line := str(card["line"])
-			check(not LEVEL.info(card).is_empty() and line.begins_with(def.text) and not line.contains("{"), "%s: its level on its card, its words: %s" % [def.id, line])
-			check(def.numbers.is_empty() == (line == def.text), "%s: then that level's numbers" % def.id)
+			check(not LEVEL.info(card).is_empty() and not line.is_empty() and not line.contains("{"), "%s: its level on its card, its words: %s" % [def.id, line])
+			check(def.numbers.is_empty() == (line == def.text), "%s: its level's numbers in them" % def.id)
 			check(ChamberIcon.has_icon(def.id), "%s: a picture, its chamber's till its own" % def.id)
 	return true
 

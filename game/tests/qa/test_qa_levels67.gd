@@ -288,7 +288,7 @@ func test_a_level_up_in_the_choice_raises_the_number() -> bool:
 		var card: Dictionary = Upgrades.card(director.run if director != null else null, &"karepin")
 		check_eq([int(card.get("level_from", -1)), int(card.get("level", -1))], [1, 2], "§8яь.1 a held card comes «ур. N+1»: 1 -> 2")
 		var texts := " | ".join(visible_texts((overlay.screen(&"cards") as CardChoiceScreen)))
-		check(texts.contains("+23 → +45%"), "§8яь.8 the card says «было → станет»: «+23 → +45%%»: %s" % texts)
+		check(texts.replace("\u00a0", " ").contains("23 → 45%"), "§8яь.8 the card says «было → станет»: «23 → 45%%»: %s" % texts)
 		check(await _take(&"karepin"), "control: taken by its key")
 		check_eq(int(director.run.upgrades.get(&"karepin", 0)), 2, "§8яь.1 taken: its level 2, no second card")
 		var fresh := spawn(&"creep", spot + Vector3.RIGHT * 1.2)

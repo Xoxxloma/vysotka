@@ -9,7 +9,7 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"tsiatim", "says": [&"recharge"], "style": &"shooter", "catalog": 10, "verb": true, "cap": &"drum"},
 	{"id": &"recuperator", "says": [&"swing_cut"], "style": &"shooter", "catalog": 11},
 	{"id": &"caliber", "says": [&"chamber_damage"], "style": &"shooter"},
-	{"id": &"clip", "says": [&"drum_charges"], "style": &"shooter", "verb": true},
+	{"id": &"clip", "style": &"shooter", "verb": true},
 	{"id": &"long_range", "says": [&"chamber_size"], "gives": [BuildWords.WEAK], "style": &"shooter"},
 	{"id": &"bolt", "says": [&"recharge_row"], "style": &"shooter"},
 	{"id": &"recoil", "gives": [BuildWords.WALL], "style": &"shooter"},

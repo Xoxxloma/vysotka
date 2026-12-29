@@ -51,17 +51,24 @@ func test_the_level_s_words() -> bool:
 	return true
 
 
-## A rise's line: the numbers that grow «было → станет», the rest as it was; a line
-## whose words differ is shown as the new one.
+## A rise's line: the numbers that grow «было → станет», each in the form of what it comes to; a sentence of a number
+## there was none of is a new one.
 func test_a_rise_writes_the_numbers_that_grow() -> bool:
-	check_eq(LEVEL.rise_line("урон удара +23%", "урон удара +45%"), "урон удара +23 → +45%", "one number: «было → станет» before its unit")
-	check_eq(LEVEL.rise_line("полоса 3 с, 10 урона в с", "полоса 3 с, 15 урона в с"), "полоса 3 с, 10 → 15 урона в с", "only the one that grows")
-	check_eq(LEVEL.rise_line("дальность 2,8 м", "дальность 3,1 м"), "дальность 2,8 → 3,1 м", "a decimal comma")
-	check_eq(LEVEL.rise_line("+1 заряд рывка", "+2 заряда, перезарядка −25%"), "+2 заряда, перезарядка −25%", "other words: the new line")
-	var card := {"id": &"karepin", "level": 2, "level_from": 1, "line": "урон удара +45%", "line_from": "урон удара +23%"}
-	check_eq(LEVEL.line_of(card), "урон удара +23 → +45%", "the card's line on a rise")
-	card["level_from"] = 0
-	check_eq(LEVEL.line_of(card), "урон удара +45%", "a new card: its own line")
+	const BLOWS := "{n:=1 один удар|=2 два удара|# удар|# удара|# ударов}"
+	for row: Array in [
+		["+{n}%", {"n": 45}, {"n": 23}, "+23 → 45%"],
+		["{sec} с, {n} урона", {"sec": 3, "n": 15}, {"sec": 3, "n": 10}, "3 с, 10 → 15 урона"],
+		["{n} м", {"n": 3.1}, {"n": 2.8}, "2,8 → 3,1 м"],
+		[BLOWS, {"n": 2}, {"n": 1}, "1 → 2 удара"],
+		[BLOWS, {"n": 5}, {"n": 2}, "2 → 5 ударов"],
+		[BLOWS, {"n": 2}, {"n": 2}, "два удара"],
+		["Удар.{n:=0| Огонь на #%.}", {"n": 8}, {"n": 0}, "Удар. Огонь на 8%."],
+		["Удар.{n:=0| Огонь на #%.}", {"n": 0}, {"n": 8}, "Удар."],
+		["{n} м", {"n": 2.8}, {}, "2,8 м"],
+	]:
+		var now: Dictionary = row[1]
+		var was: Dictionary = row[2]
+		check_eq(Strings.put(str(row[0]), now, "ru", was), row[3], "«%s» from %s to %s" % [row[0], row[2], row[1]])
 	return true
 
 

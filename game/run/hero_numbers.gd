@@ -15,7 +15,7 @@ const PSYCH := preload("res://run/psych_effects.gd")
 ## The kind of its texts in the strings table.
 const TEXTS := &"NUMBER"
 ## The psychosis over the floor the psychosis' numbers are said at (they grow by it, and by nothing on the card).
-const PSYCHOSIS_AT := 30.0
+const PSYCHOSIS_AT := 10.0
 
 
 ## One number: how it is counted and written.
@@ -125,7 +125,6 @@ static func _body() -> Dictionary[StringName, Number]:
 static func _hands() -> Dictionary[StringName, Number]:
 	return {
 		&"fist_damage": Number.new(1.0, func(_build: Build) -> float: return _fist()),
-		&"fist_reach": Number.new(0.1, func(_build: Build) -> float: return _fist_reach()),
 		&"fist_pace": Number.new(0.1, func(_build: Build) -> float: return Fists.pace()),
 		&"third_damage": Number.new(1.0, func(_build: Build) -> float: return Fists.blow(true) * PlayerDamage.scale()),
 		&"third_push": Number.new(1.0, func(_build: Build) -> float: return Fists.finisher_push() * PlayerDamage.knockback_scale()),
@@ -140,7 +139,6 @@ static func _hands() -> Dictionary[StringName, Number]:
 			func(_build: Build) -> float: return Crit.tuned(&"crit/chance")),
 		&"crit_weakened": Number.new(1.0, func(_build: Build) -> float: return Crit.chance_of(true) * 100.0,
 			func(_build: Build) -> float: return Crit.tuned(&"crit/chance") + Crit.tuned(&"crit/weakened")),
-		&"crit_times": Number.new(0.1, func(_build: Build) -> float: return Crit.times()),
 	}
 
 
@@ -152,7 +150,6 @@ static func _drum() -> Dictionary[StringName, Number]:
 		&"swing_cut": Number.new(0.01, func(build: Build) -> float:
 			var own := Tuning.f(&"drum/charge_per_hit", DrumController.TUNING[&"drum/charge_per_hit"])
 			return own + StyleCards.SHOOTER.swing_cut(build.taken)),
-		&"drum_charges": Number.new(1.0, func(_build: Build) -> float: return 1 + ShooterEffects.spare_most()),
 	}
 
 
@@ -161,7 +158,7 @@ static func _chamber() -> Dictionary[StringName, Number]:
 		&"chamber_damage": Number.new(1.0, func(build: Build) -> float: return _blow(build, LEVELS.tuned(&"module/might_most")),
 			func(build: Build) -> float: return _blow(build, INF) * _over(build)),
 		&"chamber_size": Number.new(0.01, func(build: Build) -> float: return _metres(build),
-			func(_build: Build) -> float: return ShooterEffects.tuned(ShooterEffects.REACH_KEY)),
+			func(build: Build) -> float: return _metres(build, INF)),
 		&"chamber_repeat": Number.new(1.0, func(build: Build) -> float: return _share_of_blow(build, 1.0, ShooterEffects.tuned(&"doubler/scale")), Callable(), true),
 		&"chamber_ricochet": Number.new(1.0, func(build: Build) -> float: return _share_of_blow(build, ShooterEffects.tuned(&"ricochet/scale"), 1.0), Callable(), true),
 	}
@@ -234,10 +231,14 @@ static func _over(build: Build) -> float:
 	return ShooterEffects.damage_scale(build.chamber.id)
 
 
-static func _metres(build: Build) -> float:
+## The metres of the chamber's shot, its shares together at most `most`; below 0 - the game's own limit.
+static func _metres(build: Build, most: float = -1.0) -> float:
 	if build.chamber == null or build.chamber.size == &"":
 		return NAN
-	return build.shot(0.0).tune(build.chamber.size, LEVELS.default_of(build.chamber.size))
+	var shot := build.shot(0.0)
+	if most >= 0.0:
+		shot.size.most = most
+	return shot.tune(build.chamber.size, LEVELS.default_of(build.chamber.size))
 
 
 ## A blow at `share` of the chamber's, of a shot at `by` of its strength.

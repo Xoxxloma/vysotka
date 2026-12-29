@@ -20,8 +20,8 @@ const ROW := {
 	"numbers": {"blow": [&"probe_passive/blow", ModuleDef.WHOLE]},
 }
 const WORDS: Dictionary[StringName, String] = {
-	&"MOD_PROBE_PASSIVE_TITLE": "Проба", &"MOD_PROBE_PASSIVE_TEXT": "Волна бьёт ещё раз.", &"MOD_PROBE_PASSIVE_LETTERS": "ПРБ",
-	&"MOD_PROBE_PASSIVE_NUM": "Урон {blow}.",
+	&"MOD_PROBE_PASSIVE_TITLE": "Проба", &"MOD_PROBE_PASSIVE_TEXT": "Волна бьёт ещё раз. Урон {blow}.",
+	&"MOD_PROBE_PASSIVE_LETTERS": "ПРБ",
 }
 
 var _words := Words.new()

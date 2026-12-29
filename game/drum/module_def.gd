@@ -7,9 +7,8 @@ class_name ModuleDef
 extends RefCounted
 
 ## Its texts in the strings table, MOD_<ID>_<part>: its TITLE; its SHORT name (none: the title); its LETTERS on a
-## mark or a chamber; its TEXT, one line about the effect; its card's LINE where it is not the text; its SIZE, what the
-## metres of `size` are of («лужа»); its card's NUM and
-## LEVEL<n>, the words of `numbers` and `extras` by the numbers' names.
+## mark or a chamber; its TEXT, what it does, the numbers of `numbers` in it by their names; its LEVEL<n>, a sentence more
+## from that level on, with those of `extras`; its SIZE, what the metres of `size` are of («лужа»); a chamber's PLAY.
 const TEXTS := &"MOD"
 ## A mark's letters for no module.
 const NO_LETTERS := "—"
@@ -20,15 +19,12 @@ const GUARD_HALF := &"half"
 const GUARD_HALF_STILL := &"half_still"
 ## A number's kind on its card (`numbers`, `extras`; drum/module_lines.gd writes it): metres or seconds (a decimal
 ## comma), a whole number, a share as per cent, a damage (whole: an active module's × its level's factor, a chamber's own
-## passive's × all its chamber's blows have in the drum now), a damage a second (the key ÷ its second key, ×
-## the factor); METRES - its chamber's knob in metres that a chamber's own passive grows (`grows`), as the shot has it: «now
-## → with it».
+## passive's × all its chamber's blows have in the drum now), a damage a second (the key ÷ its second key, × the factor).
 const DECIMAL := &"decimal"
 const WHOLE := &"whole"
 const PERCENT := &"percent"
 const DAMAGE := &"damage"
 const PER_SECOND := &"per_second"
-const METRES := &"metres"
 
 ## The rows' kinds: a module that fires (ModuleDb.ROWS, PRESET_ROWS, one given at run time), a passive augment (one of
 ## a chamber's own names it: "chamber" and "effect"), a boss's trophy.
@@ -65,7 +61,7 @@ var category: StringName
 var strong: bool
 ## A handmade module gives the larger psychosis base.
 var handmade: bool
-## One line about the effect for the install screen.
+## What it does, its numbers' places in it empty (drum/module_lines.gd augment_line fills them).
 var text: String:
 	get:
 		return _word("TEXT")
@@ -108,10 +104,6 @@ var blow: StringName = &""
 var size: StringName = &""
 ## §8б.8: its place among the active augments a choice offers (1 the first; the order the draws go by); 0 none.
 var augment: int = 0
-## §8б.21: its augment card's words (the catalog's effect) where they are not its text.
-var line: String:
-	get:
-		return _word("LINE")
 ## How a run with it is played: its card's words before the run (rules §8яяг).
 var play: String:
 	get:
@@ -122,7 +114,7 @@ var starts_open: bool = false
 var levels: Array[StringName] = []
 ## Level 3's stun: its hit stuns `module/<id>/stun` seconds (ModuleLevels; «Импульс», «Стриж»).
 var level_stun: bool = false
-## Its card's numbers by level (drum/module_lines.gd): the name in its NUM -> [key, kind(, key2)]; {} none.
+## Its card's numbers by level (drum/module_lines.gd): the name in its TEXT -> [key, kind(, key2)]; {} none.
 var numbers: Dictionary = {}
 ## A level's new thing on its card: from level -> the numbers of its LEVEL<n>, as `numbers`.
 var extras: Dictionary = {}

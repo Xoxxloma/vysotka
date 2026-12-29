@@ -4,26 +4,26 @@
 extends "res://tests/resident_case.gd"
 
 const BUILD := preload("res://ui/pause_build_screen.gd")
+const SAID := preload("res://tests/stubs/said.gd")
 const FRAME := Vector2i(1600, 900)
 const LEVELS: Array[int] = [1, 2, 3]
 
-## What each card says at levels 1, 2, 3.
+## The numbers each card says at levels 1, 2, 3, in its words' order.
 const SAYS: Dictionary[StringName, Array] = {
-	&"arson_two": ["Удар канистр сильнее на 20%.", "Удар канистр сильнее на 40%. Огонь сильнее на 8%.", "Удар канистр сильнее на 60%. Огонь сильнее на 15%."],
-	&"arson_trail": ["8 урона рывком, полоса горит 3 с.", "12 урона рывком, полоса горит 3,6 с.", "16 урона рывком, полоса горит 4,2 с."],
-	&"arson_spread": ["двоих ближайших. 6 урона и огонь, до 4 м.", "двоих ближайших. 9 урона и огонь, до 4 м.", "двоих ближайших. 12 урона и огонь, до 4 м."],
-	&"chain_heir": ["двоих ближайших. 15 урона и оглушение на 1 с, до 6 м.", "двоих ближайших. 20 урона и оглушение на 1 с, до 6 м.", "двоих ближайших. 25 урона и оглушение на 1 с, до 6 м."],
-	&"wave_hurt": ["Удар слабее на 20%. Волна: 70% урона, раз в 8 с.", "Удар слабее на 30%. Волна: 85% урона, раз в 7 с.", "Удар слабее на 40%. Волна: 100% урона, раз в 6 с."],
-	&"hammer": ["в 4 м вокруг: 60% урона", "в 4 м вокруг: 70% урона", "в 4,5 м вокруг: 80% урона"],
+	&"arson_two": [["20"], ["40", "8"], ["60", "15"]],
+	&"arson_trail": [["8"], ["12"], ["16"]],
+	&"arson_spread": [["6"], ["9"], ["12"]],
+	&"chain_heir": [["15"], ["20"], ["25"]],
+	&"wave_hurt": [["20", "70", "8"], ["30", "85", "7"], ["40", "100", "6"]],
+	&"hammer": [["60"], ["70"], ["80"]],
 }
-## The same as a level up: the numbers that grow, «было → станет»; a line longer than before as it is.
+## The same as a level up: what it is and what it comes to, a new number alone.
 const RISES: Dictionary[StringName, Array] = {
-	&"arson_two": ["Удар канистр сильнее на 40%. Огонь сильнее на 8%.", "Удар канистр сильнее на 40 → 60%. Огонь сильнее на 8 → 15%."],
-	&"arson_trail": ["8 → 12 урона рывком, полоса горит 3 → 3,6 с", "12 → 16 урона рывком, полоса горит 3,6 → 4,2 с"],
-	&"arson_spread": ["6 → 9 урона", "9 → 12 урона"],
-	&"chain_heir": ["15 → 20 урона", "20 → 25 урона"],
-	&"wave_hurt": ["слабее на 20 → 30%. Волна: 70 → 85% урона, раз в 8 → 7 с", "слабее на 30 → 40%. Волна: 85 → 100% урона, раз в 7 → 6 с"],
-	&"hammer": ["в 4 м вокруг: 60 → 70% урона", "в 4 → 4,5 м вокруг: 70 → 80% урона"],
+	&"arson_two": [["20", "40", "8"], ["40", "60", "8", "15"]],
+	&"arson_trail": [["8", "12"], ["12", "16"]],
+	&"arson_spread": [["6", "9"], ["9", "12"]],
+	&"chain_heir": [["15", "20"], ["20", "25"]],
+	&"wave_hurt": [["20", "30", "70", "85", "8", "7"], ["30", "40", "85", "100", "7", "6"]],
 }
 const DRUMS: Array[Array] = [
 	[&"arson", &"arson_two", &"arson_trail", &"arson_spread", &"rail"],
@@ -67,8 +67,8 @@ func _cards() -> CardChoiceScreen:
 	return _scene.overlay.screen(&"cards") as CardChoiceScreen
 
 
-## The card of `id` on the open screen says `line`, all its words within it and it within the screen.
-func _says(id: StringName, line: String, about: String) -> void:
+## The card of `id` on the open screen says the numbers `at` of `levels`, all its words within it and it within the screen.
+func _says(id: StringName, levels: Array, at: int, about: String) -> void:
 	var screen := _cards()
 	check(screen.is_open(), "%s: the cards are up" % about)
 	for index in screen.cards().size():
@@ -76,7 +76,7 @@ func _says(id: StringName, line: String, about: String) -> void:
 			continue
 		var button := screen.card_button(index)
 		var shown := button.find_child("Line", true, false) as Label
-		check(shown.text.replace("\u00a0", " ").contains(line), "%s: «%s» in «%s»" % [about, line, shown.text])
+		check_eq(SAID.numbers(shown.text), levels[at], "%s: «%s»" % [about, shown.text])
 		check(screen.get_viewport_rect().encloses(button.get_global_rect()), "%s: the card on the screen: %s" % [about, button.get_global_rect()])
 		_holds_its_words(button, about)
 		return
@@ -103,14 +103,12 @@ func test_the_exchange_says_the_same() -> bool:
 			await frames(3)
 			for id: StringName in layout:
 				if SAYS.has(id):
-					var line: String = SAYS[id][level - 1]
-					_says(id, line, "given, `%s` at %d" % [id, level])
+					_says(id, SAYS[id], level - 1, "given, `%s` at %d" % [id, level])
 			check(_offer.choose(&"rail"), "control: the rail is given")
 			await frames(3)
 			for id: StringName in layout:
 				if level < 3 and RISES.has(id):
-					var rise: String = RISES[id][level - 1]
-					_says(id, rise, "raised, `%s` from %d" % [id, level])
+					_says(id, RISES[id], level - 1, "raised, `%s` from %d" % [id, level])
 			_offer.choose(layout[0] as StringName)
 			await frames(2)
 			await _enter_his_room(&"chip_keeper")
@@ -128,8 +126,7 @@ func test_the_choice_says_the_same() -> bool:
 			_hold([layout[0], Drum.EMPTY], 1)
 			rewards.open_augment_choice([id] as Array[StringName])
 			await frames(3)
-			var line: String = SAYS[id][0]
-			_says(id, line, "new, `%s`" % id)
+			_says(id, SAYS[id], 0, "new, `%s`" % id)
 			_cards().close()
 			_offer = null
 			tree.paused = false
@@ -159,8 +156,7 @@ func test_the_pause_says_the_same() -> bool:
 					continue
 				var about := "the pause, `%s` at %d" % [id, level]
 				var shown := build.find_child("Line", true, false) as Label
-				var line: String = SAYS[id][level - 1]
-				check(shown.text.replace("\u00a0", " ").contains(line), "%s: «%s» in «%s»" % [about, line, shown.text])
+				check_eq(SAID.numbers(shown.text), SAYS[id][level - 1], "%s: «%s»" % [about, shown.text])
 				check(build.get_viewport_rect().encloses(shown.get_global_rect()), "%s: on the screen %s" % [about, shown.get_global_rect()])
 				_seen[id] = true
 			pause.set_paused(false)

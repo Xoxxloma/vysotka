@@ -8,6 +8,7 @@ const ARSON := preload("res://drum/effects/arson.gd")
 const LINES := preload("res://drum/module_lines.gd")
 const CREEP := preload("res://drum/pool_creep.gd")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
+const SAID := preload("res://tests/stubs/said.gd")
 ## The widest bodies of the rooms and the first boss.
 const WIDE: Array[PackedScene] = [preload("res://enemies/brute.tscn"), preload("res://enemies/boss.tscn"), preload("res://enemies/piano.tscn")]
 const ALL: Array[StringName] = [&"arson_wide", &"arson_follow", &"arson_blast", &"arson_fists", &"arson_slow", &"arson_two"]
@@ -173,14 +174,14 @@ func test_the_pool_is_wider() -> bool:
 	return true
 
 
-## Rules §8яяг: 35 / 45 / 55 % wider - 2.16, 2.32, 2.48 m; its card says the metres.
+## Rules §8яяг: 35 / 45 / 55 % wider - 2.16, 2.32, 2.48 m; its card says the share.
 func test_the_wide_pool_by_its_levels() -> bool:
 	await _stage([])
 	for level: int in [1, 2, 3]:
 		_rig.hold(&"arson", [&"arson_wide"], level)
 		var radius: float = POOL * [1.35, 1.45, 1.55][level - 1]
 		check_near(ARSON.radius_of(_rig.rig.effects.shot_of(&"arson")), radius, "level %d: %.1f m" % [level, radius])
-		check(LINES.augment_line(&"arson_wide", level).contains(Strings.decimal(radius)), "its card says it")
+		check_eq(SAID.numbers(LINES.augment_line(&"arson_wide", level)), [["35"], ["45"], ["55"]][level - 1], "its card says it")
 	return true
 
 
@@ -377,11 +378,7 @@ func _check_the_fire(passives: Array[StringName], level: int, hot: float) -> voi
 ## Its card says nothing of the fire at level 1, where it is no stronger.
 func test_the_two_canisters_card() -> bool:
 	for level: int in [1, 2, 3]:
-		var line := LINES.augment_line(&"arson_two", level)
-		check(line.contains("%d%%" % Rig.at_level(level, 20.0, 40.0, 60.0)), "level %d: the canisters' hit: %s" % [level, line])
-		check_eq(line.contains("Огонь сильнее"), level > 1, "level %d: the fire from level 2 on: %s" % [level, line])
-		if level > 1:
-			check(line.contains(" 8%" if level == 2 else " 15%"), "level %d: its share: %s" % [level, line])
+		check_eq(SAID.numbers(LINES.augment_line(&"arson_two", level)), [["20"], ["40", "8"], ["60", "15"]][level - 1], "level %d" % level)
 	return true
 
 

@@ -1,16 +1,16 @@
-## Acceptance, rules §8яч.4-6: «Как это работает» in the pause and the settings (23 sections, §8яч.6); each of the
+## Acceptance, rules §8яч.4-6: «Как это работает» in the pause and the settings (the sections, §8яч.6); each of the
 ## three explains four topics by returns 1-4, once (§8яч.4); «Напомни» says the heard ones again (§8яч.5). The talks
 ## by dialogues.json through ShelterTalks, the save a QA file of its own; the menu in the real shelter.
 extends "res://tests/qa/qa_base.gd"
 
 const HelpView := preload("res://ui/help_view.gd")
 
-## §8яч.6: the sections' order, by the words of each title. The 16th, «редкость» in §8яч.6, is the cards' levels
+## §8яч.6: the sections' order, by the words of each title. The 15th, «редкость» in §8яч.6, is the cards' levels
 ## (§8яь.1: the rarity gone, its place the levels); «случайный выстрел» gone with Q's shot (the wheel's drum).
 const SECTIONS: Array[Array] = [
 	["бой"], ["барабан"], ["камор", "осечк"], ["модул"], ["перепрош"], ["психоз"],
 	["ступен"], ["кобальт"], ["ампул"], ["срыв"], ["фантом"], ["брон", "враг"], ["брон", "геро"], ["улучшен"],
-	["уровн"], ["стил"], ["трофе"], ["комнат"], ["норм"], ["лом"], ["убежищ"], ["смерт"],
+	["уровн"], ["ослаблен"], ["стил"], ["босс", "элит"], ["трофе"], ["комнат"], ["норм"], ["лом"], ["убежищ"], ["смерт"],
 ]
 const THREE: Array[StringName] = [&"teacher", &"engineer", &"doctor"]
 var META_PATH: String = qa_meta_path("explain62")
@@ -38,7 +38,7 @@ static func _titles(view: Node) -> Array[String]:
 
 func _check_sections(view: Node, where: String) -> void:
 	var titles := _titles(view)
-	check_eq(titles.size(), SECTIONS.size(), "§8яч.6 %s: 23 sections: %s" % [where, titles])
+	check_eq(titles.size(), SECTIONS.size(), "§8яч.6 %s: the sections: %s" % [where, titles])
 	for i in mini(titles.size(), SECTIONS.size()):
 		var words: Array = SECTIONS[i]
 		check(words.all(func(w: String) -> bool: return titles[i].contains(w)), "§8яч.6 %s: section %d «%s» is the rule's %s" % [where, i + 1, titles[i], words])

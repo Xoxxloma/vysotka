@@ -153,11 +153,17 @@ static func is_rung(id: StringName) -> bool:
 	return bool(row(id).get("rung", false))
 
 
-## The card's line with its knobs at `level`.
-static func line(id: StringName, level: int) -> String:
+## The card's line with its knobs at `level`; `from` - the level held, where it tells a rise.
+static func line(id: StringName, level: int, from: int = 0) -> String:
 	if not has(id):
 		return ""
-	return _built().table_of[id].line(id, {id: level})
+	return _built().table_of[id].line(id, {id: level}, {id: from} if from >= 1 and from < level else {})
+
+
+## The numbers its line writes a rise of, from the level held, `from`, to `level`; {} of a new card.
+static func rises(id: StringName, level: int, from: int) -> Array[Vector2]:
+	var none: Array[Vector2] = []
+	return _built().table_of[id].rises(id, {id: level}, {id: from}) if has(id) and from >= 1 and from < level else none
 
 
 ## Its tables' modifiers for `taken` (id -> level).

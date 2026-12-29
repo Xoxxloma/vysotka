@@ -1,6 +1,6 @@
 ## How the metres of one module's shot grow (rules §8яяг.21): its level's share, its own passives', «Дальнобой»'s and an
-## overclock's add up, together no more than `most`. The one place of it: the shot (Shot.tune) and a card's metres
-## (module_lines.gd) ask it, no effect and no passive knows. Made by ModuleLevels.sizes(). No class_name:
+## overclock's add up, together no more than `most`. The one place of it: the shot (Shot.tune) asks it, a card's metres too
+## (run/hero_numbers.gd), no effect and no passive knows. Made by ModuleLevels.sizes(). No class_name:
 ## preload("res://drum/shot_size.gd").
 extends RefCounted
 

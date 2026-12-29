@@ -178,16 +178,16 @@ static func offered_level(run: RunState, id: StringName) -> int:
 
 
 ## The line of `id` on its card at `level`, with the numbers of its knobs at that level (the catalog's at their
-## defaults and upgrade/power 1, then by the power).
-static func line(id: StringName, level: int = 1) -> String:
-	return StyleCards.line(id, level)
+## defaults and upgrade/power 1, then by the power); `from` - the level held, where the card tells a rise.
+static func line(id: StringName, level: int = 1, from: int = 0) -> String:
+	return StyleCards.line(id, level, from)
 
 
 ## The card of `id` in `run` for CardChoiceScreen; a perk of the teacher (rules §8л.12)
 ## is marked "teacher": true. For ui/card_level.gd a card with levels says "level" (the open choice's level while one
 ## is open and holds it, else the held one), "level_from" (held before it, 0 new), "level_cap"
-## (the run's ceiling), "level_top" and, for a rise, "line_from" (its line at the held
-## level); one with none (a perk, a rung, a crossing) "level" -1. `run` null: none held, no choice open.
+## (the run's ceiling), "level_top", a rise told in its "line" («было → станет»); one with none (a perk, a rung, a
+## crossing) "level" -1. `run` null: none held, no choice open.
 static func card(run: RunState, id: StringName) -> Dictionary:
 	if TeacherTasks.is_perk(id):
 		return {"id": id, "kind": CardKind.UPGRADE, "title": TeacherTasks.perk_title(id), "line": TeacherTasks.perk_line(id), "teacher": true, "level": -1}
@@ -198,11 +198,9 @@ static func card(run: RunState, id: StringName) -> Dictionary:
 	var shown: int = run.offered[id] if offered else maxi(held, 1)
 	var from := held if offered else shown
 	var out := {
-		"id": id, "kind": CardKind.UPGRADE, "title": title_of(id), "line": line(id, shown),
+		"id": id, "kind": CardKind.UPGRADE, "title": title_of(id), "line": line(id, shown, from),
 		"level": shown, "level_from": from, "level_cap": LEVELS.cap(id), "level_top": TOP,
 	}
-	if from >= 1 and from < shown:
-		out["line_from"] = line(id, from)
 	return out
 
 
@@ -215,7 +213,6 @@ static func held_card(id: StringName, level: int) -> Dictionary:
 		out["level"] = shown
 		out["level_from"] = shown
 		out["line"] = line(id, shown)
-		out.erase("line_from")
 	return out
 
 

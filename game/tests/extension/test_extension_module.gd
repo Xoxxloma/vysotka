@@ -32,8 +32,7 @@ const ROW := {
 }
 ## Its words, the strings table's rows by its id.
 const WORDS: Dictionary[StringName, String] = {
-	&"MOD_PROBE_MODULE_TITLE": "Проба", &"MOD_PROBE_MODULE_TEXT": "Линия по прицелу: первому на ней — удар.",
-	&"MOD_PROBE_MODULE_LINE": "Линия по прицелу бьёт первого.", &"MOD_PROBE_MODULE_NUM": "Линия {reach} м, урон {damage}.",
+	&"MOD_PROBE_MODULE_TITLE": "Проба", &"MOD_PROBE_MODULE_TEXT": "Линия по прицелу бьёт первого. Линия {reach} м, урон {damage}.",
 	&"MOD_PROBE_MODULE_LETTERS": "ПРБ",
 }
 const Words := preload("res://tests/stubs/words.gd")

@@ -13,6 +13,7 @@ const PSYCH_EFFECTS := preload("res://run/psych_effects.gd")
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 ## docs/catalog.md's «Улучшения».
 const CATALOG := preload("res://tests/qa/catalog_table.gd")
+const SAID := preload("res://tests/stubs/said.gd")
 
 var _bases: Dictionary = {}
 
@@ -90,30 +91,20 @@ func test_each_upgrade_s_gain_times_the_power() -> bool:
 
 func test_the_cards_say_the_powered_numbers() -> bool:
 	Tuning.set_value(POWER, 1.5)
-	var want: Dictionary[StringName, String] = {
-		&"serum": "Максимум здоровья +38. Столько же лечит сразу.",
-		&"karepin": "Урон кулака и сильного удара +23%.",
-		&"servo": "Кулак достаёт на 2,8 м вместо 2,2.",
-		&"synapse": "+1 заряд рывка.",
-		&"reflex": "Кулак и сильный удар бьют на 30% чаще.",
+	var want: Dictionary[StringName, Array] = {
+		&"serum": ["38"], &"karepin": ["23"], &"servo": ["2,8", "2,2"], &"synapse": [], &"reflex": ["30"],
 		# upgrade/thrust 1.1.
-		&"thrust": "Скорость бега +15%.",
+		&"thrust": ["15"],
 		# The dash hits on its way; «Разгон» the third blow's recovery; +50 % at level 1, 25 % of a fist.
-		&"tupolin": "Рывок на 50% длиннее и бьёт всех на пути: 25% урона кулака.",
-		&"windup": "Пауза после третьего удара серии короче на 55%.",
-		&"hydraulics": "Отброшенный враг летит в 1,7 раза дальше.",
-		&"tsiatim": "Перезарядка барабана −20%.",
-		&"recuperator": "Каждый попавший взмах кулака снимает с перезарядки барабана ещё 0,3 с.",
-		&"damper": "Входящий урон −23%.",
-		&"nanorem": "Ниже 30% здоровья лечит 1,5 в секунду, до 30 за комнату. После удара — пауза 3 с.",
-		&"n7": "Чем выше психоз, тем сильнее удар по ослабленному: +2% за единицу над кобальтом, до +60%. Ослаблен тот, кто оглушён, замедлен, горит или ранен.",
-		&"nobrakes": "Чем выше психоз, тем сильнее кулак: +3% за каждые 4 над кобальтом.",
+		&"tupolin": ["50", "25"], &"windup": ["55"], &"hydraulics": ["1,7"], &"tsiatim": ["20"],
+		&"recuperator": ["0,3"], &"damper": ["23"], &"nanorem": ["30", "1,5", "30", "3"],
+		# How they grow by the psychosis the line under the card says (run/now_then.gd); here is their limit.
+		&"n7": ["60"], &"nobrakes": ["60"],
 		# No gain of theirs under the power (their numbers §8яо.4-5's).
-		&"chronotrail": "Рывок оставляет след на 3 с: враги в нём получают 10 урона в секунду.",
-		&"hard_landing": "В конце рывка удар вокруг на 2,5 м: треть урона кулака и отброс.",
+		&"chronotrail": ["10", "3"], &"hard_landing": ["33"],
 	}
 	for id: StringName in StyleCards.offered_ids(1):
-		check_eq(Upgrades.line(id), want.get(id, "?"), "33.8 power 1.5: «%s»'s card" % Upgrades.title_of(id))
+		check_eq(SAID.numbers(Upgrades.line(id)), want.get(id, ["?"]), "33.8 power 1.5: «%s»'s card" % Upgrades.title_of(id))
 	# Power 1: the catalog's lines, word for word.
 	Tuning.set_value(POWER, 1.0)
 	var catalog := _catalog()

@@ -16,7 +16,8 @@ extends RefCounted
 #   "overclocked_only": true - it lives by psychosis over the floor, a breakdown or an overclocked shot: it comes only in a run whose chamber is
 #     overclocked (rules §8яяд.3).
 #   "says": the hero's numbers it changes (run/hero_numbers.gd), the ones that matter most first: its card says each
-#     «now → then» (run/now_then.gd); a card of new behaviour, of no number the hero had, has no key.
+#     «now → then» (run/now_then.gd); a card of new behaviour, of no number the hero had, has no key;
+#     nor has one whose line gives the hero's own number whole (its «вместо 2,2 м»).
 #   "overclocks": true - it overclocks the run's chamber as it is taken.
 #   "gives", "takes": the words of a build it makes and fires off (BuildWords, rules §8яяг.17); a card of none has no key.
 # Knobs: TUNING at upgrade/power 1, a level's `<knob>_l2`, `<knob>_l3` (Upgrades.leveled); KNOB_TRAITS: a knob the
@@ -70,9 +71,15 @@ static func holds(taken: Dictionary, id: StringName) -> bool:
 	return level > 0
 
 
-## Card `id`'s line with its knobs read at the levels `at` (id -> level; Upgrades.leveled).
-func line(id: StringName, at: Dictionary) -> String:
-	return Strings.fill(Strings.key_of(TEXTS, id, "LINE"), _numbers(id, at))
+## Card `id`'s line with its knobs read at the levels `at` (id -> level; Upgrades.leveled); `from` - the levels a rise
+## goes from, each number that moves «was → now»; {} no rise.
+func line(id: StringName, at: Dictionary, from: Dictionary = {}) -> String:
+	return Strings.fill(Strings.key_of(TEXTS, id, "LINE"), _numbers(id, at), _numbers(id, from) if not from.is_empty() else {})
+
+
+## The numbers its line writes a rise of, from the levels `from` to `at` (Strings.rises).
+func rises(id: StringName, at: Dictionary, from: Dictionary) -> Array[Vector2]:
+	return Strings.rises(_numbers(id, at), _numbers(id, from))
 
 
 ## The numbers in card `id`'s line, name -> number, at the levels `at`; {} - none.

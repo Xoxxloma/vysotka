@@ -5,7 +5,7 @@ extends TestCase
 
 const Rig := preload("res://tests/stubs/chamber_rig.gd")
 const LEVELS := preload("res://drum/module_levels.gd")
-const LINES := preload("res://drum/module_lines.gd")
+const NOW_THEN := preload("res://run/now_then.gd")
 ## A chamber -> its wide passive and a knob of the chamber's it widens.
 const WIDE: Dictionary[StringName, Array] = {
 	&"arson": [&"arson_wide", &"mod/canister_radius"], &"wave": [&"wave_wide", &"module/wave/radius"],
@@ -91,6 +91,28 @@ func test_the_flight_grows_as_the_other_metres() -> bool:
 	return true
 
 
+## «Разлив» on its card: what the pool is and what it comes to; at the cap it promises nothing.
+func test_the_card_says_the_shot_s_metres() -> bool:
+	_rig = Rig.new(self, &"arson", [])
+	await physics_frames(2)
+	var drum := _rig.rig.drum.drum
+	_rig.hold(&"arson", [Drum.EMPTY])
+	check(_said(drum).ends_with("1,6 → 2,16 м"), "a new one: %s" % _said(drum))
+	_hold(&"arson", 1, &"arson_wide", 1)
+	check(_said(drum).ends_with("2,16 → 2,32 м"), "a rise: %s" % _said(drum))
+	_rig.run.upgrades = {&"long_range": 3}
+	Upgrades.apply(_rig.run.upgrades)
+	_hold(&"arson", 1, &"arson_wide", 2, true)
+	check_near(_cast(&"arson", &"mod/canister_radius"), 2.8, "control: at the cap already")
+	check(_said(drum).contains("2,8 м") and not _said(drum).contains(Strings.ARROW), "no more to give: %s" % _said(drum))
+	return true
+
+
+## The line under the card «Разлив» of a choice of `drum`.
+func _said(drum: Drum) -> String:
+	return NOW_THEN.module(&"arson_wide", _rig.run, drum)
+
+
 ## Nothing moves how far «Разрядник»'s current goes from the hero.
 func test_what_no_card_lengthens() -> bool:
 	_rig = Rig.new(self, &"chain", [])
@@ -99,26 +121,3 @@ func test_what_no_card_lengthens() -> bool:
 	_hold(&"chain", 1, &"chain_more", 1, true)
 	check_near(_cast(&"chain", &"module/chain/limit"), LEVELS.default_of(&"module/chain/limit"), "the current's limit stands")
 	return true
-
-
-## «Разлив» on its card: what the pool is, what it comes to; at the cap the card promises nothing.
-func test_the_card_says_the_shot_s_metres() -> bool:
-	_rig = Rig.new(self, &"arson", [])
-	await physics_frames(2)
-	var drum := _rig.rig.drum.drum
-	check(_line(drum).ends_with("Радиус 1,6 → 2,16 м."), "a new one: %s" % _line(drum))
-	_hold(&"arson", 1, &"arson_wide", 1)
-	check(LINES.augment_line(&"arson_wide", 2, drum).ends_with("Радиус 2,16 → 2,32 м."), "a rise")
-	check(LINES.augment_line(&"arson_wide", 1, drum).ends_with("Радиус 2,16 м."), "as it is held: one number")
-	Upgrades.apply({&"long_range": 3})
-	_hold(&"arson", 1, &"arson_wide", 2, true)
-	check_near(_cast(&"arson", &"mod/canister_radius"), 2.8, "control: at the cap already")
-	check(LINES.augment_line(&"arson_wide", 3, drum).ends_with("Радиус 2,8 м."), "no more to give: %s" % LINES.augment_line(&"arson_wide", 3, drum))
-	return true
-
-
-## The card «Разлив» of a choice of `drum`.
-func _line(drum: Drum) -> String:
-	var card := {}
-	LINES.offered_card(card, drum, &"arson_wide")
-	return card["line"]

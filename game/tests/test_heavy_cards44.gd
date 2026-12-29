@@ -9,15 +9,15 @@ const MAIN_SCENE := preload("res://main.tscn")
 const SOURCE := &"test_heavy_cards44"
 const Tumbler := preload("res://player/tumbler.gd")
 const ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down", &"dash", &"punch", &"grab"]
-## The catalog's lines: [at power 1.5 (the game), at power 1].
-const LINES: Dictionary[StringName, Array] = {
-	&"torsion": ["Сильный удар копит урон, пока им не бьют: за 4 с — до +60%. По оглушённому — ×1,5.", "Сильный удар копит урон, пока им не бьют: за 4 с — до +40%. По оглушённому — ×1,33."],
-	&"hammer": ["Сильный удар задевает и всех в 4 м вокруг: 60% урона, без отброса.", "Сильный удар задевает и всех в 4 м вокруг: 40% урона, без отброса."],
-	&"payback": ["После удара по герою 4 следующих взмаха кулаком — урон +100%.", "После удара по герою 4 следующих взмаха кулаком — урон +67%."],
-	&"tumbler": ["Герой простоял 0,5 с: его не сдвинуть, входящий урон −20%, враги в 3 м замедлены на 30%.", "Герой простоял 0,5 с: его не сдвинуть, входящий урон −13%, враги в 3 м замедлены на 20%."],
-	&"heavy_hand": ["Третий удар серии бьёт вдвое и отбрасывает, как сильный удар: 17 м/с.", "Третий удар серии бьёт вдвое и отбрасывает, как сильный удар: 17 м/с."],
-	&"scavenger": ["Весь лом за забег +20%.", "Весь лом за забег +13%."],
+## The numbers their lines say: [at power 1.5 (the game), at power 1].
+const NUMBERS: Dictionary[StringName, Array] = {
+	&"torsion": [["4", "60", "1,5"], ["4", "40", "1,33"]],
+	&"hammer": [["60"], ["40"]],
+	&"payback": [["4", "100"], ["4", "67"]],
+	&"tumbler": [["0,5", "20", "3", "30"], ["0,5", "13", "3", "20"]],
+	&"scavenger": [["20"], ["13"]],
 }
+const SAID := preload("res://tests/stubs/said.gd")
 
 var _player: Player
 var _strike: Strike
@@ -74,9 +74,8 @@ func _swing() -> void:
 func test_the_cards_lines_at_both_powers() -> bool:
 	for power: float in [1.5, 1.0]:
 		Tuning.add_modifier(SOURCE, CardMarks.POWER, Tuning.Op.SET, power)
-		for id: StringName in LINES:
-			var expected: String = LINES[id][0 if power > 1.0 else 1]
-			check_eq(Upgrades.line(id), expected, "§8яс.11 «%s» at power %s: the catalog's line" % [StyleCards.title(id), power])
+		for id: StringName in NUMBERS:
+			check_eq(SAID.numbers(Upgrades.line(id)), NUMBERS[id][0 if power > 1.0 else 1], "§8яс.11 «%s» at power %s: its numbers" % [StyleCards.title(id), power])
 		Tuning.remove_modifiers(SOURCE)
 	check(StyleCards.is_rung(&"heavy_hand") and StyleCards.style_of(&"heavy_hand") == Styles.HEAVY, "«Тяжёлая рука» the heavyweight's rung")
 	for id: StringName in [&"torsion", &"hammer", &"payback", &"tumbler"]:

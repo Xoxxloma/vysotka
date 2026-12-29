@@ -9,7 +9,7 @@ const OVERLOAD := &"overload"
 const ROWS: Array[Dictionary] = [
 	{"id": &"n7", "says": [&"psychosis_weakened"], "takes": [BuildWords.WEAK], "style": PSYCH, "catalog": 14, "overclocked_only": true},
 	{"id": &"nobrakes", "says": [&"psychosis_fist"], "style": PSYCH, "catalog": 15, "verb": true, "overclocked_only": true},
-	{"id": &"overload", "says": [&"chamber_damage", &"chamber_size"], "overclocks": true, "style": PSYCH, "verb": true},
+	{"id": &"overload", "says": [&"chamber_damage"], "overclocks": true, "style": PSYCH, "verb": true},
 	{"id": &"sweep", "says": [&"psychosis_reach"], "gives": [BuildWords.WALL], "style": PSYCH, "overclocked_only": true},
 	{"id": &"comedown", "says": [&"breakdown_fist", &"breakdown_taken"], "style": PSYCH, "overclocked_only": true},
 	{"id": &"haze", "style": PSYCH, "shelved": true},

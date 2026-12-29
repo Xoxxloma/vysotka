@@ -98,18 +98,6 @@ func test_the_augments_by_the_catalog() -> bool:
 			check(not def.handmade and not def.strong, "§8б.6 `%s` an ordinary module in the base" % id)
 	for id: StringName in [&"ram", &"uppercut", &"stim", &"rage", &"rewind"]:
 		check_eq(ModuleDb.get_def(id).short, ModuleDb.get_def(id).title, "`%s` has no short name of its own" % id)
-	# A card's line is the catalog's effect, typed from it (§8яб: «Синтез» and «Керогаз»
-	# are throws).
-	var lines: Dictionary[StringName, String] = {
-		&"wave": "волна вокруг героя отбрасывает толпу", &"lunge": "герой пролетает 9 м по прицелу. Полоса за ним и место посадки взрываются",
-		&"stun": "конус по прицелу: все в нём оглушены, их замахи сорваны",
-		&"heartburst": "ядро в точке прицела 1,5 с стягивает врагов и взрывается. Всегда перепрошит: +10 психоза за выстрел", &"chain": "молния прыгает с врага на врага и оглушает каждого",
-		&"arson": "канистра в точку прицела: враги горят в луже и после неё", &"casing": "несколько следующих ударов по герою не проходят",
-	}
-	for id: StringName in lines:
-		var line := LINES.augment_line(id)
-		check_eq(line.left(1).to_lower() + line.substr(1).trim_suffix("."), lines[id], "§8б.21 (Q-22) `%s`: the catalog's line" % id)
-	check_eq(LINES.augment_line(&"nozzle"), ModuleDb.get_def(&"nozzle").text, "a passive one: its own (the catalog's) text")
 	return true
 
 
@@ -170,7 +158,7 @@ func test_each_augment_has_its_style_of_the_catalog() -> bool:
 
 
 ## §8яяг.5: an own passive's number by level stands beside its number at level 1, and its card's numbers are knobs of its
-## own file or of all the passives together, its chamber's metres one it grows.
+## own file or of all the passives together.
 func test_an_own_passive_keeps_its_levels_in_its_file() -> bool:
 	for id: StringName in ModuleDb.own_passives():
 		var knobs := PassiveEffect.of(id).tuning
@@ -179,8 +167,7 @@ func test_an_own_passive_keeps_its_levels_in_its_file() -> bool:
 			check(knobs.has(base), "`%s`: `%s` has its level 1" % [id, key])
 		for name: String in ModuleDb.get_def(id).numbers:
 			var spec: Array = ModuleDb.get_def(id).numbers[name]
-			var is_its: bool = ModuleDb.get_def(id).grows.has(spec[0]) if spec[1] == ModuleDef.METRES else knobs.has(spec[0]) or PassivePort.TUNING.has(spec[0])
-			check(is_its, "`%s`: its card's {%s} is a knob of its file" % [id, name])
+			check(knobs.has(spec[0]) or PassivePort.TUNING.has(spec[0]), "`%s`: its card's {%s} is a knob of its file" % [id, name])
 		for key: StringName in ModuleDb.get_def(id).grows:
 			check(LINES.LEVELS.sizes().metres.has(key), "`%s` grows `%s`: one of its chamber's metres" % [id, key])
 			check(knobs.has(ModuleDb.get_def(id).grows[key]), "`%s`: its share of `%s` is a knob of its file" % [id, key])

@@ -57,7 +57,7 @@ class Row:
 		_line.add_child(column)
 		column.add_child(_head(card))
 		if not card.is_empty():
-			_words = UiStyle.label(LEVEL.line_of(card), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
+			_words = UiStyle.label(str(card.get("line", "")), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 			_words.name = "Line"
 			_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			_words.custom_minimum_size.x = room

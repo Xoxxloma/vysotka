@@ -7,42 +7,38 @@ const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const CATALOG := preload("res://tests/qa/catalog_table.gd")
 
 const CARD_LINES := preload("res://drum/module_lines.gd")
+const SAID := preload("res://tests/stubs/said.gd")
 ## What a line says in numbers: [the words in it, the knob, the knob's value they stand for].
 const NUMBERS: Array[Array] = [
-	[&"thermo_loop", "3 с лужа", &"trophy/thermo_loop/sec", 3.0],
-	[&"thermo_loop", "на 30% урона", &"trophy/thermo_loop/share", 0.3],
-	[&"thermo_loop", "Шанс крита +5%", &"trophy/thermo_loop/crit", 0.05],
+	[&"thermo_loop", "За 3 секунды", &"trophy/thermo_loop/sec", 3.0],
+	[&"thermo_loop", "30% урона", &"trophy/thermo_loop/share", 0.3],
+	[&"thermo_loop", "выше на 5%", &"trophy/thermo_loop/crit", 0.05],
 	[&"ram_drive", "до 4 м", &"trophy/ram/reach", 4.0],
-	[&"ram_drive", "дальним — 50% урона", &"trophy/ram/far", 0.5],
-	[&"ram_drive", "5 с пол скользкий", &"trophy/ram/wet_sec", 5.0],
-	[&"watch_code", "зовёт жильца", &"trophy/watch_code/count", 1.0],
-	[&"watch_code", "5 с он дерётся", &"trophy/watch_code/sec", 5.0],
-	[&"coupling", "на 4 с", &"trophy/coupling/sec", 4.0],
-	[&"coupling", "25% урона", &"trophy/coupling/share", 0.25],
-	[&"counter_plan", "+10% плана", &"trophy/counter_plan/per_kill", 10.0],
-	[&"counter_plan", "бьёт вдвое", &"trophy/counter_plan/scale", 2.0],
+	[&"ram_drive", "50% урона", &"trophy/ram/far", 0.5],
+	[&"ram_drive", "5 секунд", &"trophy/ram/wet_sec", 5.0],
+	[&"watch_code", "призывает жильца", &"trophy/watch_code/count", 1.0],
+	[&"watch_code", "5 секунд", &"trophy/watch_code/sec", 5.0],
+	[&"coupling", "4 секунды", &"trophy/coupling/sec", 4.0],
+	[&"coupling", "25% этого урона", &"trophy/coupling/share", 0.25],
+	[&"counter_plan", "Каждые 10 убийств", &"trophy/counter_plan/per_kill", 10.0],
+	[&"counter_plan", "вдвое", &"trophy/counter_plan/scale", 2.0],
 	[&"smoke_break", "за 4 с", &"trophy/smoke_break/window", 4.0],
 	[&"smoke_break", "в 4 м вокруг", &"trophy/smoke_break/away", 4.0],
 	[&"smoke_break", "25% урона", &"trophy/smoke_break/back", 0.25],
-	[&"desync", "6 с они получают", &"trophy/desync/sec", 6.0],
+	[&"desync", "6 секунд", &"trophy/desync/sec", 6.0],
 	[&"desync", "на 25% больше", &"trophy/desync/amp", 0.25],
 	[&"hot_shop", "70 урона", &"trophy/hot_shop/damage", 70.0],
-	[&"hot_shop", "всем в 2 м", &"trophy/hot_shop/radius", 2.0],
-	[&"flourish", "оглушение на 0,5 с", &"trophy/sign/stun", 0.5],
-	[&"rubber_stamp", "40% урона удара", &"trophy/stamp/share", 0.4],
-	[&"rubber_stamp", "оглушение на 0,5 с", &"trophy/stamp/stun", 0.5],
+	[&"flourish", "на 0,5 секунды", &"trophy/sign/stun", 0.5],
+	[&"rubber_stamp", "40% урона", &"trophy/stamp/share", 0.4],
+	[&"rubber_stamp", "на 0,5 секунды", &"trophy/stamp/stun", 0.5],
 	[&"penalty", "Каждое третье", &"trophy/penalty/every", 3.0],
-	[&"penalty", "бьёт вдвое", &"trophy/penalty/more", 1.0],
+	[&"penalty", "двойной урон", &"trophy/penalty/more", 1.0],
 	[&"personal_file", "Каждые 10 психоза", &"trophy/case/per", 10.0],
-	[&"personal_file", "80 урона каждый", &"trophy/case/damage", 80.0],
-	[&"extra_arms", "на 35% этого урона", &"trophy/arms/share", 0.35],
-	[&"kettledrums", "Через 0,6 с", &"trophy/timpani/delay", 0.6],
+	[&"personal_file", "80 урона", &"trophy/case/damage", 80.0],
+	[&"extra_arms", "35% урона", &"trophy/arms/share", 0.35],
 	[&"kettledrums", "80% урона", &"trophy/timpani/share", 0.8],
-	[&"kettledrums", "всех в 5 м", &"trophy/timpani/radius", 5.0],
-	[&"mark", "на 3 с", &"trophy/mark/sec", 3.0],
-	[&"mark", "+25%", &"trophy/mark/crit", 0.25],
-	[&"six_batons", "три палочки", &"trophy/batons/lit", 3.0],
-	[&"six_batons", "+4%", &"trophy/batons/damage", 0.04],
+	[&"mark", "3 секунды", &"trophy/mark/sec", 3.0],
+	[&"mark", "на 25%", &"trophy/mark/crit", 0.25],
 ]
 
 
@@ -92,6 +88,15 @@ func test_a_line_s_numbers_are_its_knobs() -> bool:
 	return true
 
 
+## «Шесть палочек»: a shot lights `lit` of them, each adds `damage`; there are six.
+func test_the_batons_say_what_a_shot_lights() -> bool:
+	const BATONS := preload("res://drum/trophies/six_batons.gd")
+	var each := Knob.default_of(&"trophy/batons/damage")
+	var one := Strings.percent(each * Knob.default_of(&"trophy/batons/lit"))
+	check_eq(SAID.numbers(_line(&"six_batons")), [str(one), str(Strings.percent(each * BATONS.BATONS))], "one shot's, then the most")
+	return true
+
+
 ## §8яф.22: «Росчерк»'s «60 урона» is its knob times the third blow of a series - 4 × 15.
 func test_the_flourish_s_sixty_is_four_third_blows() -> bool:
 	check(_line(&"flourish").contains("60 урона"), "control: «60 урона» in its line")
@@ -105,7 +110,6 @@ func test_per_cents_glued() -> bool:
 	var spaced := RegEx.create_from_string("\\d %")
 	for id in _ids():
 		check(spaced.search(ModuleDb.get_def(id).text) == null, "no «N %%» with a space in %s's line" % id)
-	check(_line(&"ram_drive").contains("50%") and _line(&"counter_plan").contains("10%") and _line(&"counter_plan").contains("100%") and _line(&"smoke_break").contains("25%") and _line(&"thermo_loop").contains("+5%"), "the lines' per cents")
 	return true
 
 

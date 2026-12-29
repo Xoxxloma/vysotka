@@ -389,7 +389,7 @@ func test_the_build_s_slots_words_fit() -> bool:
 		await frames(2)
 		var text := screen.get_text()
 		if index == 0:
-			check(text.contains("«Таран-привод»") and text.contains("Сильный удар бьёт шире"), "its card large: its name and its line")
+			check(text.contains("«Таран-привод»") and text.replace("\u00a0", " ").contains("до 4 м"), "its card large: its name and its line")
 		else:
 			check(text.contains("Отсек яруса %d" % (index + 1)), "slot %d large: «Отсек яруса %d»" % [index + 1, index + 1])
 			check(text.contains("Сейчас пуст." if index == 1 else "Пока закрыт."), "and what it waits for")

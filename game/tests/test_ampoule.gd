@@ -6,6 +6,7 @@ extends TestCase
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const SOURCE := &"test_ampoule"
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+const SAID := preload("res://tests/stubs/said.gd")
 
 var _player: Player
 var _controller: DrumController
@@ -141,7 +142,7 @@ func test_the_serum_exactly_plus_25() -> bool:
 	check_near(_player.health.max_hp, 200.0 + gain, "§8яд the maximum +25 x the power", 0.01)
 	check_near(_player.health.hp, 150.0 + gain, "§8яд 150/200 -> +gain/+gain: the gain full, no second heal", 0.01)
 	check(not StyleCards.has_knob(&"upgrade/serum_heal"), "its second heal gone")
-	check_eq(Upgrades.line(&"serum"), "Максимум здоровья +%d. Столько же лечит сразу." % gain, "§8яд its card (the author's words, by the knob)")
+	check_eq(SAID.numbers(Upgrades.line(&"serum")), [str(gain)], "§8яд its card, by the knob")
 	Upgrades.apply({})
 	Tuning.set_value(&"player/max_hp", base)
 	return true

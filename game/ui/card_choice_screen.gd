@@ -371,10 +371,10 @@ static func note_of(card: Dictionary) -> String:
 
 
 ## A card's line as it is printed: a dash keeps to the word before it, a number
-## to its unit («0,3 с», «2,8 м»), a short last word to the one before it - no
-## «—», «с» or «10» alone on a line. The words stay the catalog's.
+## to its unit («0,3 с», «2,8 м»), a rise's two numbers together («15 → 30»), a
+## short last word to the one before it - no «—», «с» or «10» alone on a line. The words stay the catalog's.
 static func typeset(text: String) -> String:
-	var out := text.replace(" — ", NBSP + "— ")
+	var out := text.replace(" — ", NBSP + "— ").replace(Strings.ARROW, Strings.ARROW.replace(" ", NBSP))
 	var units := RegEx.create_from_string("(\\d) ([смsm])(?=[\\s),.]|$)")
 	out = units.sub(out, "$1" + NBSP + "$2", true)
 	var last := out.rfind(" ")
@@ -471,7 +471,7 @@ static func _card_line(column: VBoxContainer, card: Dictionary, has_poster: bool
 	# A module of the drum's: the chamber it stands in ("place", from 1).
 	if card.has("place"):
 		column.add_child(_card_label("Place", Strings.of(PLACE) % int(card["place"]), UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM))
-	var line := _card_label("Line", LEVEL.line_of(card), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT)
+	var line := _card_label("Line", str(card.get("line", "")), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT)
 	if PRIZE_PLATE.is_plate(card):
 		CARD_POSTER.fit_lines(line, CARD_SIZE.x - 40.0, PRIZE_LINES, UiStyle.FONT_HEADING, UiStyle.FONT_SMALL)
 	elif has_poster:

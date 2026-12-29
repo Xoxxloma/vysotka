@@ -227,15 +227,6 @@ func _crit_weakened() -> float:
 	return out
 
 
-func _crit_times() -> float:
-	var plain := await _fist_damage()
-	Tuning.add_modifier(SOURCE, &"crit/chance_max", Tuning.Op.SET, 1.0)
-	Tuning.add_modifier(SOURCE, &"crit/chance", Tuning.Op.SET, 1.0)
-	var out := await _fist_damage() / plain
-	Tuning.remove_modifiers(SOURCE)
-	return out
-
-
 func _recharge() -> float:
 	_rig.rig.drum.start_cooldown(0.0)
 	check(_rig.rig.drum.fire(), "control: a shot")
@@ -247,20 +238,6 @@ func _recharge_row() -> float:
 	for shot in 6:
 		_recharge()
 	return _recharge()
-
-
-## Shots one after another, the pause between two alone.
-func _drum_charges() -> float:
-	var drum := _rig.rig.drum
-	for charge in 4:
-		drum.start_cooldown(0.0)
-		await _rig.wait(drum.cooldown_total() + 3.0)
-	var shots := 0
-	while shots < 10 and drum.is_ready() and drum.fire():
-		shots += 1
-		if drum.cooldown_left() <= Tuning.f(&"drum/shot_gap", 0.0):
-			drum.advance(drum.cooldown_left())
-	return shots
 
 
 ## `measure` with the psychosis as far over its floor as the card says it at.
@@ -287,12 +264,12 @@ func _measures() -> Dictionary[StringName, Array]:
 		&"max_hp": [_max_hp, 0.5], &"damage_taken": [_damage_taken, 0.5], &"run_speed": [_run_speed, 0.06],
 		&"dash_charges": [_dash_charges, 0.0], &"dash_recharge": [_dash_recharge, 0.03], &"dash_length": [_dash_length, 0.06],
 		&"dash_ram": [_dash_ram, 0.5], &"dash_landing": [_dash_landing, 0.5],
-		&"fist_damage": [_fist_damage, 0.5], &"fist_reach": [_fist_reach, 0.05], &"fist_pace": [_fist_pace, 0.25],
+		&"fist_damage": [_fist_damage, 0.5], &"fist_pace": [_fist_pace, 0.25],
 		&"third_damage": [_third_damage, 0.5], &"third_push": [_third_push, 0.5], &"third_pause": [_third_pause, 0.03],
 		&"strike_damage": [_strike_damage, 0.5], &"strike_rested": [_strike_rested, 0.5], &"strike_ring": [_strike_ring, 0.5],
 		&"strike_every": [_strike_every, 0.04], &"strike_push": [_strike_push, 0.5],
-		&"crit_chance": [_crit_chance, 0.5], &"crit_weakened": [_crit_weakened, 0.5], &"crit_times": [_crit_times, 0.05],
-		&"recharge": [_recharge, 0.005], &"recharge_row": [_recharge_row, 0.005], &"drum_charges": [_drum_charges, 0.0],
+		&"crit_chance": [_crit_chance, 0.5], &"crit_weakened": [_crit_weakened, 0.5],
+		&"recharge": [_recharge, 0.005], &"recharge_row": [_recharge_row, 0.005],
 		&"psychosis_fist": [_at_psychosis.bind(_fist_damage), 0.5], &"psychosis_reach": [_at_psychosis.bind(_fist_reach), 0.05],
 		&"psychosis_taken": [_at_psychosis.bind(_damage_taken), 0.5], &"psychosis_crit": [_at_psychosis.bind(_crit_chance), 0.5],
 		&"psychosis_weakened": [_at_psychosis.bind(_fist_on_weakened), 0.5],
@@ -380,6 +357,16 @@ func test_a_level_up_starts_from_the_level_held() -> bool:
 	_take(&"serum", 2)
 	check(_max_hp() > held, "control: it grows")
 	check(line.contains("%d%s%d" % [roundi(held), ARROW, roundi(_max_hp())]), "«%s»" % line)
+	return true
+
+
+## A rise the card's text writes itself, with the hero's very numbers, has no line under it; it has one as they part.
+func test_a_rise_is_not_said_twice() -> bool:
+	_rig = Rig.new(self, &"wave", [])
+	check_eq(_offered(&"keen_eye", 1).size(), 1, "new: what he has now and what he will")
+	check(_offered(&"keen_eye", 2).is_empty(), "a rise: «%s» says it" % Upgrades.line(&"keen_eye", 2, 1))
+	Tuning.add_modifier(SOURCE, &"crit/chance", Tuning.Op.ADD, 0.05)
+	check_eq(_offered(&"keen_eye", 2).size(), 1, "a chance from elsewhere: his own is another")
 	return true
 
 

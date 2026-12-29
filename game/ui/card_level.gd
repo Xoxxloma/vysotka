@@ -1,19 +1,15 @@
 ## What a card's level says on the screens (the choice, the pause's «Прокачка», the exchange, the drum).
-## The card's dictionary carries "level", "level_from", "level_cap", "level_top", "line_from",
+## The card's dictionary carries "level", "level_from", "level_cap", "level_top",
 ## "level_by_place" (a new one for a full drum: the one it goes in place of gives its level); a card with no
 ## level shows nothing; an old "rarity" still reads as level. No class_name: preload("res://ui/card_level.gd").
 extends RefCounted
 
 const PIPS := preload("res://ui/level_pips.gd")
-const LINES := preload("res://drum/module_lines.gd")
 const NEW_KEY := &"LEVEL_NEW"
 const NEW_AT_KEY := &"LEVEL_NEW_AT"
 const UP_KEY := &"LEVEL_UP"
 const LOCKED_KEY := &"LEVEL_LOCKED"
 const SHORT_KEY := &"LEVEL_SHORT"
-const ARROW := LINES.ARROW
-## A number of a card's line: a sign, digits, a decimal comma or point.
-const NUMBER := "[+\\-−]?\\d+(?:[.,]\\d+)?"
 
 
 ## The level of `card`: {"level", "from", "cap", "top", "by_place"}; {} for a card with none.
@@ -75,36 +71,6 @@ static func locked_caption(level_info: Dictionary) -> String:
 	if int(level_info["level"]) < cap or cap >= int(level_info["top"]):
 		return ""
 	return Strings.of(LOCKED_KEY) % (cap + 1)
-
-
-## A rise's line: where `before` and `after` differ only in numbers, the growing numbers read
-## «было → станет» («урон удара +23 → +45%»: the unit once, after the new number); else `after` as is.
-static func rise_line(before: String, after: String) -> String:
-	if before.is_empty() or before == after:
-		return after
-	var number := RegEx.create_from_string(NUMBER)
-	var was := number.search_all(before)
-	var now := number.search_all(after)
-	if was.size() != now.size() or was.is_empty() or number.sub(before, "#", true) != number.sub(after, "#", true):
-		return after
-	var out := ""
-	var last := 0
-	for index in now.size():
-		var match_now: RegExMatch = now[index]
-		out += after.substr(last, match_now.get_start() - last)
-		var old_text := (was[index] as RegExMatch).get_string()
-		out += match_now.get_string() if old_text == match_now.get_string() else old_text + ARROW + match_now.get_string()
-		last = match_now.get_end()
-	return out + after.substr(last)
-
-
-## The line a card shows: a rise's «было → станет» (its "line_from"), else its own.
-static func line_of(card: Dictionary) -> String:
-	var level_info := info(card)
-	var line := str(card.get("line", ""))
-	if level_info.is_empty() or int(level_info["from"]) <= 0 or int(level_info["from"]) >= int(level_info["level"]):
-		return line
-	return rise_line(str(card.get("line_from", "")), line)
 
 
 ## The level of the module in `drum`'s `chamber` (1..3), 0 for an empty one (Drum.level_at).

@@ -9,7 +9,7 @@ const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const SECTIONS: Array[StringName] = [
 	&"FIGHT", &"DRUM", &"CHAMBERS", &"MODULES", &"OVERCLOCK", &"PSY", &"LADDER",
 	&"FLOOR", &"AMPOULE", &"BREAK", &"PHANTOM", &"ENEMY_ARMOR", &"HERO_ARMOR", &"CARDS",
-	&"RARITY", &"STYLES", &"TROPHY", &"ROOMS", &"NORMA", &"SCRAP", &"SHELTER", &"DEATH",
+	&"RARITY", &"WEAK", &"STYLES", &"BOSSES", &"TROPHY", &"ROOMS", &"NORMA", &"SCRAP", &"SHELTER", &"DEATH",
 ]
 const LIST_WIDTH := 330.0
 const TEXT_WIDTH := 720.0

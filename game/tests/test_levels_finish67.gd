@@ -12,6 +12,7 @@ const SOURCE := &"test_levels_finish67"
 const DASH_UPGRADES := preload("res://run/dash_upgrades.gd")
 const TUMBLER := preload("res://player/tumbler.gd")
 const STYLE_EFFECTS := preload("res://run/style_effects.gd")
+const SAID := preload("res://tests/stubs/said.gd")
 
 var _player: Player
 var _controller: DrumController
@@ -177,21 +178,18 @@ func test_the_cards_fists_no_more_than_70() -> bool:
 # --- the lines say the truth --------------------------------------------------------------
 
 ## An augment's line at its level: the words and that level's numbers - «Импульс Гарина»
-## 5 m, 25 at 1; 5.5 m, 31 (×1.25) at 2; at 3 its stun said too. A held one's card in a
-## choice carries the held level's line (line_from): «было → станет».
+## 25 at 1, 31 (×1.25) at 2; at 3 its stun said too. A held one's card in a choice says the rise: «было → станет».
 func test_an_augment_s_line_by_level() -> bool:
 	_stage([])
 	check(_controller.drum.module_ids().has(&"wave"), "control: «Импульс» in the rewards' drum")
-	check(LINES.augment_line(&"wave", 1).contains("Радиус 5 м, урон 25."), "level 1's numbers: %s" % LINES.augment_line(&"wave", 1))
-	check(LINES.augment_line(&"wave", 2).contains("Радиус 5,5 м, урон 31."), "§8яу.61 level 2: 5.5 m, ×1.25: %s" % LINES.augment_line(&"wave", 2))
-	check(LINES.augment_line(&"wave", 3).contains("оглушает на 0,5 с"), "level 3 says its stun: %s" % LINES.augment_line(&"wave", 3))
-	check_eq(LINES.augment_line(&"wave"), ModuleDb.get_def(&"wave").line, "no level: the words alone")
+	check_eq(SAID.numbers(LINES.augment_line(&"wave", 1)), ["25"], "level 1's numbers")
+	check_eq(SAID.numbers(LINES.augment_line(&"wave", 2)), ["31"], "§8яу.61 level 2: ×1.25")
+	check_eq(SAID.numbers(LINES.augment_line(&"wave", 3)), ["38", "0,5"], "level 3: ×1.5 and its stun")
+	check_eq(LINES.augment_line(&"wave"), LINES.augment_line(&"wave", 1), "with no level asked: level 1")
 	var card := {"id": &"wave"}
 	LINES.card_level(card, _controller.drum, &"wave")
 	check_eq([card.get("level"), card.get("level_from")], [2, 1], "control: a held one's rise")
-	check_eq(card.get("line_from"), LINES.augment_line(&"wave", 1), "the rise's card has the held level's line")
-	var shown := preload("res://ui/card_level.gd").line_of(card)
-	check(shown.contains("5 → 5,5") and shown.contains("25 → 31"), "the card reads «было → станет»: %s" % shown)
+	check_eq(SAID.numbers(str(card["line"])), ["25", "31"], "the card reads «было → станет»: %s" % card["line"])
 	var chamber: Dictionary = (load("res://ui/pause_build_screen.gd") as GDScript).call(&"_module_card", &"wave", &"active", 3)
 	check_eq(chamber.get("line"), LINES.augment_line(&"wave", 3), "«Прокачка»'s chamber says its level's numbers")
 	return true
@@ -203,7 +201,7 @@ func test_buckshot_is_the_strong_strike_s_blow() -> bool:
 	_knob(&"drum/enabled", 1.0)
 	check_near(STYLE_EFFECTS.buckshot_damage(), 30.0, "in the loop: the solo blow's 30")
 	var line := Upgrades.line(&"buckshot")
-	check(line.contains("%d урона" % roundi(STYLE_EFFECTS.buckshot_damage())) and line.contains("17 м/с"), "its line in the loop: %s" % line)
+	check(SAID.numbers(line).has(str(roundi(STYLE_EFFECTS.buckshot_damage()))), "its line in the loop: %s" % line)
 	return true
 
 
@@ -213,7 +211,7 @@ func test_the_wheel_s_cards_say_the_click() -> bool:
 	var wheel := preload("res://drum/drum_wheel.gd")
 	Upgrades.apply({&"belt": 1, &"double_count": 1})
 	check_near(Tuning.f(&"drum/wheel_min", 0.0), wheel.TUNING[&"drum/wheel_min"], "the wheel's wait as ever")
-	check_eq(Upgrades.line(&"belt"), "Перезарядка барабана −20%.", "the belt's line")
+	check_eq(SAID.numbers(Upgrades.line(&"belt")), ["20"], "the belt's line")
 	check(Upgrades.line(&"double_count").contains("вертушка стоит на перепрошитой каморе вдвое дольше"), "«Больше хрома» under the wheel: %s" % Upgrades.line(&"double_count"))
 	check(LINES.augment_line(&"screen").begins_with("Каждый третий выстрел барабана ставит заслон"), "«Заслон» by the drum's shots")
 	var drum := Drum.new()
@@ -236,9 +234,9 @@ func test_the_ladder_s_share_in_the_psych_cards_lines() -> bool:
 	_knob(&"psychosis/ladder", 0.0)
 	Upgrades.apply({&"on_demand": 1})
 	var bare := roundi(Upgrades.powered_at(&"upgrade/on_demand", 1))
-	check(Upgrades.line(&"on_demand").contains("на %d," % bare), "control: no ladder - %d: %s" % [bare, Upgrades.line(&"on_demand")])
+	check(SAID.numbers(Upgrades.line(&"on_demand")).has(str(bare)), "control: no ladder - %d: %s" % [bare, Upgrades.line(&"on_demand")])
 	_knob(&"psychosis/ladder", 1.0)
 	var scaled := roundi(Upgrades.powered_at(&"upgrade/on_demand", 1) * preload("res://drum/psychosis_ladder.gd").tuned(&"ladder/psych_cards"))
 	check(scaled != bare, "control: the ladder moves it")
-	check(Upgrades.line(&"on_demand").contains("на %d," % scaled), "§8яу.45 the ladder's ×1.05 in the line: %d: %s" % [scaled, Upgrades.line(&"on_demand")])
+	check(SAID.numbers(Upgrades.line(&"on_demand")).has(str(scaled)), "§8яу.45 the ladder's ×1.05 in the line: %d: %s" % [scaled, Upgrades.line(&"on_demand")])
 	return true

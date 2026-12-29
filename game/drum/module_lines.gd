@@ -1,29 +1,37 @@
-## An augment's card line at its level: ModuleDb's words with that level's numbers from the knobs (its texts NUM and
-## LEVEL<n> with its row's `numbers` and `extras`, ModuleDef; ModuleLevels: the key's own at 1, `_l2`/`_l3` above; a
-## chamber's own passive's are its script's, PassiveEffect). The
-## same words at every level, so a rise reads as a change (ui/card_level.gd rise_line). No class_name: preload it (augment_line, card_level).
+## An augment's card line at its level: its TEXT with that level's numbers from the knobs in it, its row's `numbers`
+## (ModuleDef), then a sentence more for a level's new thing (LEVEL<n>, `extras`). A level's numbers: ModuleLevels - the
+## key's own at 1, `_l2`/`_l3` above; a chamber's own passive's are its script's, PassiveEffect. A rise is told in the same
+## words, each number that moves «was → now» (Strings.fill). No class_name: preload it (augment_line, card_level).
 extends RefCounted
 
 const LEVELS := preload("res://drum/module_levels.gd")
-const PASSIVES := preload("res://drum/passive_numbers.gd")
-const OVERCLOCK := preload("res://drum/overclock.gd")
-## Between what a number is and what it comes to.
-const ARROW := " → "
 
-## The line of an augment's card (§8б.21): ModuleDb's words of `id` (augment_words), with `level`'s numbers (1-3; 0 the
-## words alone) as `drum` would have it (its chamber's metres; null - with nothing else held); a boss's trophy's words
-## as they are.
-static func augment_line(id: StringName, level: int = 0, drum: Drum = null) -> String:
-	var words := ModuleDb.augment_words(id)
-	if ModuleDb.is_trophy(id) or words.is_empty():
-		return words
-	return line(id, words, level, drum)
+## The line of an augment's card (§8б.21): the words of `id` with `level`'s numbers (1-3) as `drum` would have it (its
+## chamber's strength now; null - with nothing else held). `from` - the level held, where the card tells a rise.
+static func augment_line(id: StringName, level: int = 1, drum: Drum = null, from: int = 0) -> String:
+	var def := ModuleDb.get_def(id)
+	if def == null:
+		return ""
+	var at := maxi(level, 1)
+	var out := PackedStringArray([_say(def, "TEXT", def.numbers, at, drum, from)])
+	for since: int in def.extras:
+		if at >= since:
+			out.append(_say(def, "LEVEL%d" % since, def.extras[since] as Dictionary, at, drum, from if from >= since else 0))
+	return Strings.sentences(out)
+
+
+## The numbers that line writes a rise of, from the level held, `from`, to `level`; none for a new thing.
+static func rises(id: StringName, level: int, drum: Drum, from: int) -> Array[Vector2]:
+	var def := ModuleDb.get_def(id)
+	var none: Array[Vector2] = []
+	if def == null or from < 1 or from >= level:
+		return none
+	return Strings.rises(_numbers(def, def.numbers, level, drum), _numbers(def, def.numbers, from, drum))
 
 
 ## An augmentation's card (RunOverlay's choice) with its level - ui/card_level.gd's
 ## keys: the one it brings («ур. N+1» for one `drum` holds), the one held, the ceiling,
-## the top, its line at the level it brings and, a rise, at the held one (augment_line
-## by level: «было → станет»); none for one that has no levels.
+## the top, its line at the level it brings, a rise told in it («было → станет»); none for one that has no levels.
 static func card_level(card: Dictionary, drum: Drum, id: StringName) -> void:
 	if drum == null or not LEVELS.has_levels(id):
 		return
@@ -33,9 +41,7 @@ static func card_level(card: Dictionary, drum: Drum, id: StringName) -> void:
 	card["level_from"] = held
 	card["level_cap"] = drum.level_cap
 	card["level_top"] = LEVELS.TOP
-	card["line"] = augment_line(id, level, drum)
-	if held >= 1 and held < level:
-		card["line_from"] = augment_line(id, held, drum)
+	card["line"] = augment_line(id, level, drum, held)
 
 
 ## `card` filled as module `id`'s (CardChoiceScreen's form) as a choice of `drum`'s brings it: a new one, or the next
@@ -64,45 +70,19 @@ static func held_card(card: Dictionary, drum: Drum, id: StringName) -> void:
 	if card.has("level"):
 		card["level"] = card["level_from"]
 		card["line"] = augment_line(id, drum.level_of(id), drum)
-		card.erase("line_from")
 
 
-## `words` (ModuleDb's line of `id`) with `level`'s numbers (`level` 0: the words alone), in `drum` (augment_line).
-static func line(id: StringName, words: String, level: int, drum: Drum = null) -> String:
-	var def := ModuleDb.get_def(id)
-	if level <= 0 or def == null or def.numbers.is_empty():
-		return words
-	var out := PackedStringArray([words, _say(def, "NUM", def.numbers, level, drum)])
-	for from: int in def.extras:
-		if level >= from:
-			out.append(_say(def, "LEVEL%d" % from, def.extras[from] as Dictionary, level, drum))
-	return Strings.sentences(out)
+## `def`'s text `part` with `numbers` (name -> [key, kind(, key2)]) at `level` in `drum`, a rise from level `from` in it.
+static func _say(def: ModuleDef, part: String, numbers: Dictionary, level: int, drum: Drum, from: int) -> String:
+	var was := _numbers(def, numbers, from, drum) if from >= 1 and from < level else {}
+	return Strings.fill(def.text_key(part), _numbers(def, numbers, level, drum), was)
 
 
-## `def`'s text `part` with `numbers` (name -> [key, kind(, key2)]) at `level` in `drum`.
-static func _say(def: ModuleDef, part: String, numbers: Dictionary, level: int, drum: Drum) -> String:
-	var values := {}
+static func _numbers(def: ModuleDef, numbers: Dictionary, level: int, drum: Drum) -> Dictionary:
+	var out := {}
 	for name: String in numbers:
-		var spec: Array = numbers[name]
-		values[name] = _metres(def, spec[0], level, drum) if spec[1] == ModuleDef.METRES else _number(def, spec, level, drum)
-	return Strings.fill(def.text_key(part), values)
-
-
-## Knob `key` in metres of the chamber of its own passive `def` with it at `level` in `drum`, by the shot's own count
-## (drum/shot_size.gd): «2 → 2,7», one number where the drum has it so already or there is no drum.
-static func _metres(def: ModuleDef, key: StringName, level: int, drum: Drum) -> String:
-	var size := _sizes(drum, def.chamber)
-	PASSIVES.grow(size, drum, def.chamber, def.id, level)
-	var with_it := Strings.decimal(size.tune(key, LEVELS.default_of(key)), 0.01)
-	PASSIVES.grow(size, drum, def.chamber)
-	var now := Strings.decimal(size.tune(key, LEVELS.default_of(key)), 0.01)
-	return with_it if drum == null or now == with_it else now + ARROW + with_it
-
-
-## How the metres of a shot of chamber `id` in `drum` grow, its passives' part apart.
-static func _sizes(drum: Drum, id: StringName) -> LEVELS.SIZE:
-	var overclocked := drum != null and drum.is_overclocked(id)
-	return LEVELS.sizes(OVERCLOCK.scale(&"overclock/area", id) if overclocked else 1.0)
+		out[name] = _number(def, numbers[name] as Array, level, drum)
+	return out
 
 
 ## A number of a card as its kind writes it: whole ones whole, metres and seconds by the hundredths (a level's 1.25 s

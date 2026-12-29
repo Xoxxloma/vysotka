@@ -6,6 +6,7 @@ extends TestCase
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
+const SAID := preload("res://tests/stubs/said.gd")
 const ACTIONS: Array[StringName] = [
 	&"move_left", &"move_right", &"move_up", &"move_down", &"dash", &"punch", &"grab",
 ]
@@ -438,7 +439,7 @@ func test_windup_upgrade_leaves_the_strike() -> bool:
 	await physics_frames(2)
 	check(Upgrades.candidates({}).has(&"windup"), "44.5 «Разгон» on offer")
 	check(Upgrades.candidates({&"windup": 2}).has(&"windup") and not Upgrades.candidates({&"windup": 3}).has(&"windup"), "task 67: up to level 3")
-	check_eq(Upgrades.line(&"windup"), "Пауза после третьего удара серии короче на 37%.", "the catalog's line (at power 1, the file's pin)")
+	check_eq(SAID.numbers(Upgrades.line(&"windup")), ["37"], "its line (at power 1, the file's pin)")
 	Upgrades.apply({&"windup": 2})
 	check_near(_strike.windup(), 0.25, "44.5 the windup its own 0.25 s")
 	Upgrades.clear()
@@ -455,7 +456,7 @@ func test_the_words_follow_the_button() -> bool:
 	check(GameHud.controls_text(true, true).contains("RT — сильный удар"), "a gamepad's too")
 	check(PauseOverlay.controls_text(true).contains("ПКМ — сильный удар") and not PauseOverlay.controls_text(true).contains("ПКМ — сильный удар / выстрел"), "the pause")
 	check(Strings.of(TierPlan.BOSS_SIGN).contains("отбрось в неё крипа"), "R-46 the loop: the sign")
-	check_eq(Upgrades.line(&"recuperator"), "Каждый попавший взмах кулака снимает с перезарядки барабана ещё 0,2 с.", "catalog: «Рекуператор» ур. 1 (task 67; power 1)")
+	check_eq(SAID.numbers(Upgrades.line(&"recuperator")), ["0,2"], "«Рекуператор» ур. 1 (task 67; power 1)")
 	# §8в.9: the loop has no R; §8ящ: F fires the chamber under the hammer, Q a random one.
 	var loop_hint := GameHud.controls_text(true)
 	check(loop_hint.contains("F — выстрел  ·  E — подобрать") and not loop_hint.contains("R —") and not loop_hint.contains("Q —"), "the loop's line: %s" % loop_hint)

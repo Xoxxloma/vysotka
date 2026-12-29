@@ -242,11 +242,10 @@ func test_the_floor_is_cobalt_to_the_player() -> bool:
 		check(words.contains("кобальт"), "%s says cobalt: %s" % [key, words])
 		for old: String in [" дно", "дна", "дне ", "дном"]:
 			check(not (" " + words + " ").contains(old), "%s: no «дно»: %s" % [key, words])
-	# The psychosis' cards' one formula - «+3% за каждые 4 над кобальтом».
-	for id: StringName in [&"sweep", &"numb", &"nobrakes", &"n7", &"tremor"]:
+	# The psychosis' cards say «психоз» alone.
+	for id: StringName in [&"sweep", &"numb", &"nobrakes", &"n7", &"tremor", &"resonance"]:
 		var line := Upgrades.line(id)
-		check(line.contains("над кобальтом") and not line.contains("дном"), "«%s»: %s" % [Upgrades.title_of(id), line])
-	check(not Upgrades.line(&"resonance").contains("дно"), "«Резонанс»: %s" % Upgrades.line(&"resonance"))
+		check(line.contains("психоз") and not line.contains("кобальт") and not line.contains("дно"), "«%s»: %s" % [Upgrades.title_of(id), line])
 	for id: StringName in [&"booster", &"clock", &"stabilizer"]:
 		check(not MetaPerks.line(id, 1).contains("дно") and MetaPerks.line(id, 1).contains("кобальт"), "the shop's «%s»: %s" % [id, MetaPerks.line(id, 1)])
 	# The fixed lines: no misfire on an empty chamber; the test at 60.

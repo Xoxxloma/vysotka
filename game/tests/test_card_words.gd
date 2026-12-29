@@ -333,6 +333,11 @@ func test_every_module_s_card_holds_its_lines() -> bool:
 		for id in ModuleDb.own_passives(chamber):
 			await _check_fits(_modules([id], _drum([chamber, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY])), "%s new" % id)
 			await _check_fits(_modules([id], _drum([chamber, &"nozzle", &"vent"])), "%s in place of another" % id)
+			for level: int in [2, 3]:
+				var held := _drum([chamber, id])
+				held.open_levels(level)
+				check(level == 2 or held.raise_level(id, 2), "control: held at %d" % (level - 1))
+				await _check_fits(_modules([id], held), "%s to %d" % [id, level])
 	for row in ModuleDb.TROPHY_ROWS:
 		var id: StringName = row["id"]
 		await _check_fits(_modules([id], _drum([&"wave"])), String(id))

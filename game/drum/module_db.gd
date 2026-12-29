@@ -67,8 +67,7 @@ const ROWS: Array[Dictionary] = [
 		"style": &"heavy", "blow": &"module/wave/damage", "augment": 1, "starts_open": true,
 		"size": &"module/wave/radius", "gives": [BuildWords.WALL],
 		"levels": [&"module/wave/radius", &"module/wave/stun"],
-		"numbers": {"radius": [&"module/wave/radius", ModuleDef.DECIMAL], "damage": [&"module/wave/damage", ModuleDef.DAMAGE],
-			"firm": [&"module/wave/firm", ModuleDef.DECIMAL]},
+		"numbers": {"damage": [&"module/wave/damage", ModuleDef.DAMAGE]},
 		"extras": {3: {"stun": [&"module/wave/stun", ModuleDef.DECIMAL]}},
 	},
 	{
@@ -88,8 +87,7 @@ const ROWS: Array[Dictionary] = [
 		"style": &"shooter", "sound": &"bolt_shot", "blow": &"module/chain/damage", "augment": 4,
 		"size": &"module/chain/jump_range", "gives": [BuildWords.WEAK],
 		"levels": [&"module/chain/targets"],
-		"numbers": {"targets": [&"module/chain/targets", ModuleDef.WHOLE], "damage": [&"module/chain/damage", ModuleDef.DAMAGE],
-			"firm": [&"module/chain/firm", ModuleDef.DECIMAL]},
+		"numbers": {"targets": [&"module/chain/targets", ModuleDef.WHOLE], "damage": [&"module/chain/damage", ModuleDef.DAMAGE]},
 	},
 	{
 		"id": &"arson", "category": ELEMENTAL,
@@ -142,7 +140,7 @@ const PRESET_ROWS: Array[Dictionary] = [
 		"style": &"agile", "sound": &"lunge_shot", "directed": true, "flight": true, "blow": &"module/lunge/lane_damage", "augment": 2, "starts_open": true,
 		"size": &"module/lunge/width", "gives": [BuildWords.DASH, BuildWords.WALL],
 		"levels": [&"module/lunge/stun"],
-		"numbers": {"lane": [&"module/lunge/lane_damage", ModuleDef.DAMAGE], "blast": [&"module/lunge/splash_damage", ModuleDef.DAMAGE], "radius": [&"module/lunge/splash_radius", ModuleDef.DECIMAL]},
+		"numbers": {"lane": [&"module/lunge/lane_damage", ModuleDef.DAMAGE], "blast": [&"module/lunge/splash_damage", ModuleDef.DAMAGE]},
 		"extras": {3: {"stun": [&"module/lunge/stun", ModuleDef.DECIMAL]}},
 	},
 	{
@@ -178,7 +176,7 @@ const PRESET_ROWS: Array[Dictionary] = [
 		"style": &"shooter", "sound": &"rail_shot", "directed": true, "blow": &"module/rail/damage", "augment": 10, "starts_open": true,
 		"size": &"module/rail/width", "gives": [BuildWords.WEAK],
 		"levels": [&"module/rail/width"],
-		"numbers": {"damage": [&"module/rail/damage", ModuleDef.DAMAGE], "width": [&"module/rail/width", ModuleDef.DECIMAL],
+		"numbers": {"damage": [&"module/rail/damage", ModuleDef.DAMAGE],
 			"burn": [&"module/rail/burn", ModuleDef.DAMAGE], "sec": [&"module/rail/burn_sec", ModuleDef.DECIMAL]},
 	},
 	{
@@ -187,8 +185,7 @@ const PRESET_ROWS: Array[Dictionary] = [
 		"style": &"heavy", "sound": &"harpoon_shot", "directed": true, "blow": &"module/harpoon/damage", "augment": 11, "starts_open": true,
 		"size": &"module/harpoon/splash_radius", "gives": [BuildWords.WEAK, BuildWords.DASH, BuildWords.WALL],
 		"levels": [&"module/harpoon/splash", &"module/harpoon/hooks"],
-		"numbers": {"damage": [&"module/harpoon/damage", ModuleDef.DAMAGE], "splash": [&"module/harpoon/splash", ModuleDef.DAMAGE],
-			"slam": [&"module/harpoon/slam", ModuleDef.DAMAGE]},
+		"numbers": {"damage": [&"module/harpoon/damage", ModuleDef.DAMAGE], "splash": [&"module/harpoon/splash", ModuleDef.DAMAGE]},
 		"extras": {3: {}},
 	},
 	# Rules §8яу.19: the fourth style's chamber, bought from the engineer (a screen's discharge, Shot.discharge).
@@ -496,16 +493,6 @@ static func augment_actives() -> Array[StringName]:
 	for def in placed:
 		out.append(def.id)
 	return out
-
-
-## The words of an augment's card (§8б.21): the catalog's effect - an active
-## one's its row's `line`, a passive one's (and a trophy's) its text (the catalog's already). Its card's line
-## by level - drum/module_lines.gd augment_line.
-static func augment_words(id: StringName) -> String:
-	var def := get_def(id)
-	if def == null:
-		return ""
-	return def.line if not def.line.is_empty() else def.text
 
 
 ## Rules §8яу.3: true for a module overclocked always (its row's `always_overclocked`).

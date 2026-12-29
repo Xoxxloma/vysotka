@@ -361,13 +361,13 @@ func test_each_next_hook_bites_harder() -> bool:
 	return true
 
 
-## The word WEAK from elsewhere: a slow no chamber laid.
-func test_a_weakened_one_counts_as_the_second() -> bool:
+## Weakened by something else he is no nearer to it: only the hooks count.
+func test_a_weakened_one_counts_as_any_other() -> bool:
 	await _stage(&"harpoon_again")
 	var enemy := _enemy(Vector3(0.0, 0.0, -5.0))
 	enemy.slow(3.0, 0.5)
-	check_near((await _bites(enemy, 1))[0], HOOK * 1.25, "slowed before the shot", 0.01)
-	check_near((await _bites(enemy, 1))[0], HOOK * 1.5, "the next one is the third", 0.01)
+	check_near((await _bites(enemy, 1))[0], HOOK, "slowed before the shot: the first as ever", 0.01)
+	check_near((await _bites(enemy, 1))[0], HOOK * 1.25, "the next one is the second", 0.01)
 	return true
 
 

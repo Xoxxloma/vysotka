@@ -21,6 +21,7 @@ const ARC_SEC := 0.12
 const SLACK := 0.75
 const ROOM := {"fight": true, "type": Tiers.FIGHT}
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+const SAID := preload("res://tests/stubs/said.gd")
 
 
 ## What the run director is to the log (the record's test).
@@ -305,10 +306,8 @@ func test_the_push_is_not_the_gain_s() -> bool:
 func test_the_levels_and_a_new_room() -> bool:
 	await _stage()
 	Tuning.add_modifier(SOURCE, &"strike/solo_cooldown", Tuning.Op.SET, 0.0)
-	check_eq([Upgrades.line(&"torsion", 1), Upgrades.line(&"torsion", 2), Upgrades.line(&"torsion", 3)], [
-		"Сильный удар копит урон, пока им не бьют: за 4 с — до +60%. По оглушённому — ×1,5.",
-		"Сильный удар копит урон, пока им не бьют: за 4 с — до +100%. По оглушённому — ×1,75.",
-		"Сильный удар копит урон, пока им не бьют: за 3 с — до +120%. По оглушённому — ×2."], "task 67: +60 / +100 / +120 %, 4 / 4 / 3 s; 81.3 ×1.5 / ×1.75 / ×2 on a stunned one")
+	check_eq([1, 2, 3].map(func(level: int) -> Array: return SAID.numbers(Upgrades.line(&"torsion", level))),
+		[["4", "60", "1,5"], ["4", "100", "1,75"], ["3", "120"]], "task 67: +60 / +100 / +120 %, 4 / 4 / 3 s; 81.3 ×1.5 / ×1.75 / ×2 on a stunned one")
 	Upgrades.apply({&"torsion": 1})
 	check_near(_blow(false, "he has just come"), SOLO * 1.6, "§8яс.11а as the hero appears: the gain whole (48)", 0.01)
 	check_near(_blow(false, "at once"), SOLO, "control: spent", 0.01)

@@ -11,6 +11,7 @@ const META := "user://test_card_levels67_meta.cfg"
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 const PsychEffects := preload("res://run/psych_effects.gd")
+const SAID := preload("res://tests/stubs/said.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
@@ -77,7 +78,7 @@ func test_a_card_rises_a_level_when_taken_again() -> bool:
 	_open([&"karepin", &"serum", &"servo"] as Array[StringName])
 	card = Upgrades.card(_director.run, &"karepin")
 	check_eq([card["level"], card["level_from"]], [2, 1], "a held one comes «ур. 2» from 1")
-	check_eq([card.get("line_from", ""), card["line"]], ["Урон кулака и сильного удара +15%.", "Урон кулака и сильного удара +30%."], "its line at both levels (power 1)")
+	check(str(card["line"]).contains("15" + Strings.ARROW + "30"), "its line says the rise (power 1): %s" % card["line"])
 	var held := _director.taken_upgrades().size()
 	check(_director.services.rewards.take_upgrade(&"karepin"), "taken again")
 	check_eq(_director.run.upgrades[&"karepin"], 2, "raised to level 2")
@@ -90,18 +91,18 @@ func test_a_card_rises_a_level_when_taken_again() -> bool:
 
 func test_the_levels_numbers_by_the_table() -> bool:
 	_knob(CardMarks.POWER, 1.5)
-	var lines := {
-		&"karepin": ["Урон кулака и сильного удара +23%.", "Урон кулака и сильного удара +45%.", "Урон кулака и сильного удара +68%."],
-		&"servo": ["Кулак достаёт на 2,8 м вместо 2,2.", "Кулак достаёт на 3,1 м вместо 2,2.", "Кулак достаёт на 3,4 м вместо 2,2."],
-		&"synapse": ["+1 заряд рывка.", "+2 заряда рывка.", "+2 заряда рывка. Перезарядка рывка −25%."],
-		&"reflex": ["Кулак и сильный удар бьют на 30% чаще.", "Кулак и сильный удар бьют на 55% чаще.", "Кулак и сильный удар бьют на 75% чаще."],
-		&"damper": ["Входящий урон −23%.", "Входящий урон −35%.", "Входящий урон −42%."],
-		&"keen_eye": ["Шанс крита +20%. Крит — двойной урон.", "Шанс крита +30%. Крит — двойной урон.", "Шанс крита +40%. Крит — двойной урон."],
-		&"on_demand": ["Срыв бьёт каждого врага на экране на 100, не чаще раза в 30 с.", "Срыв бьёт каждого врага на экране на 125, не чаще раза в 30 с.", "Срыв бьёт каждого врага на экране на 150, не чаще раза в 25 с."],
+	var numbers := {
+		&"karepin": [["23"], ["45"], ["68"]],
+		&"servo": [["2,8", "2,2"], ["3,1", "2,2"], ["3,4", "2,2"]],
+		&"synapse": [[], [], ["25"]],
+		&"reflex": [["30"], ["55"], ["75"]],
+		&"damper": [["23"], ["35"], ["42"]],
+		&"keen_eye": [["20"], ["30"], ["40"]],
+		&"on_demand": [["100", "30"], ["125", "30"], ["150", "25"]],
 	}
-	for id: StringName in lines:
+	for id: StringName in numbers:
 		for level in 3:
-			check_eq(Upgrades.line(id, level + 1), lines[id][level], "the table: «%s» ур. %d" % [Upgrades.title_of(id), level + 1])
+			check_eq(SAID.numbers(Upgrades.line(id, level + 1)), numbers[id][level], "the table: «%s» ур. %d" % [Upgrades.title_of(id), level + 1])
 	# Laid at the level: «Гидравлика» ×1.6, «Торсион» +120 % over 3 s at 3 (their caps).
 	Upgrades.apply({&"hydraulics": 3, &"torsion": 3, &"opening": 2, &"bolt": 3})
 	check_near(Tuning.f(PlayerDamage.KNOCKBACK_KEY, 1.0), 1.6, "«Гидравлика» ур. 3: ×1.6, its cap")

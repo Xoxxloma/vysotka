@@ -16,7 +16,7 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"opening", "gives": [BuildWords.CRIT], "takes": [BuildWords.DASH], "style": &"agile", "verb": true},
 	{"id": &"dodge", "gives": [BuildWords.CRIT], "takes": [BuildWords.WEAK], "style": &"agile"},
 	{"id": &"kinetic", "gives": [BuildWords.WALL], "takes": [BuildWords.DASH], "style": &"agile"},
-	{"id": &"second_wind", "says": [&"crit_times"], "takes": [BuildWords.CRIT], "style": &"agile", "rung": true},
+	{"id": &"second_wind", "takes": [BuildWords.CRIT], "style": &"agile", "rung": true},
 ]
 ## Its knobs at upgrade/power 1 (the catalog's «сила 1» column; the first step's: the game's number at 1.5 ÷ 1.5 by
 ## the gain); KNOB_TRAITS: how the power grows each (a whole one - charges, blows - none, or WHOLE).

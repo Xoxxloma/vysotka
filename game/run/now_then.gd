@@ -1,6 +1,7 @@
 ## The lines under a card: each of the hero's numbers it changes, as it is now and as it will be, «Здоровье: 170 → 208».
 ## What a thing changes its row names (`says`), a number's count and words are the table's of the hero's numbers
-## (run/hero_numbers.gd): no card is known here by name. Counted by Tuning.supposing: nothing is laid, nobody is told.
+## (run/hero_numbers.gd): no card is known here by name. A rise the card's own text writes with these very numbers is not
+## said twice. Counted by Tuning.supposing: nothing is laid, nobody is told.
 ## No class_name: preload("res://run/now_then.gd").
 extends RefCounted
 
@@ -28,10 +29,12 @@ static func taken(id: StringName, run: RunState, drum: Drum) -> String:
 	if run == null:
 		return ""
 	var with_it := run.upgrades.duplicate()
-	with_it[id] = Upgrades.offered_level(run, id)
+	var level := Upgrades.offered_level(run, id)
+	with_it[id] = level
 	var then := _of_cards(with_it, drum)
 	then.overclocked = then.overclocked or then.chamber != null and StyleCards.row(id).get("overclocks", false)
-	return _lines(StyleCards.says(id), _of_cards(run.upgrades, drum), then, run.card_level(id) >= 1)
+	var held := run.card_level(id)
+	return _lines(StyleCards.says(id), _of_cards(run.upgrades, drum), then, held >= 1, StyleCards.rises(id, level, held))
 
 
 ## Card `id` of `run` given up whole.
@@ -58,7 +61,7 @@ static func module(id: StringName, run: RunState, drum: Drum) -> String:
 		then.lay(PASSIVES.source_of(id), PASSIVES.lay.bind(id, then.level))
 	else:
 		then.lay(PASSIVES.source_of(id), LAYS.lay.bind([id] as Array[StringName], Trophies.TUNING))
-	return _lines(def.says, _of_cards(run.upgrades, drum), then, held)
+	return _lines(def.says, _of_cards(run.upgrades, drum), then, held, LINES.rises(id, then.level, drum, drum.level_of(id)))
 
 
 static func _of_cards(cards: Dictionary, drum: Drum) -> NUMBERS.Build:
@@ -68,14 +71,28 @@ static func _of_cards(cards: Dictionary, drum: Drum) -> NUMBERS.Build:
 
 
 ## The numbers `says` in the build `now` and in `then`, a line each; `held` - the thing works already, its own blow has a
-## number now.
-static func _lines(says: Array[StringName], now: NUMBERS.Build, then: NUMBERS.Build, held: bool) -> String:
+## number now; `told` - the rises the card's text writes itself.
+static func _lines(says: Array[StringName], now: NUMBERS.Build, then: NUMBERS.Build, held: bool, told: Array[Vector2] = []) -> String:
 	var out := PackedStringArray()
 	for id in says:
-		var line := _line(id, now, then, held)
+		var line := "" if _is_told(id, now, then, told) else _line(id, now, then, held)
 		if not line.is_empty() and out.size() < MOST:
 			out.append(line)
 	return "\n".join(out)
+
+
+## One of the rises `told` is number `id`'s own, a text's number whole or as it is.
+static func _is_told(id: StringName, now: NUMBERS.Build, then: NUMBERS.Build, told: Array[Vector2]) -> bool:
+	if told.is_empty():
+		return false
+	var count: Callable = NUMBERS.row(id).count
+	var from := now.counted(count)
+	var to := then.counted(count)
+	return told.any(func(rise: Vector2) -> bool: return _reads(rise.x, from) and _reads(rise.y, to))
+
+
+static func _reads(written: float, number: float) -> bool:
+	return is_equal_approx(written, number) or is_equal_approx(written, roundf(number))
 
 
 ## Number `id`'s line; "" - the build has no such number, or it stays as it was.
@@ -94,4 +111,4 @@ static func _line(id: StringName, now: NUMBERS.Build, then: NUMBERS.Build, held:
 	var step := number.step if Strings.decimal(from, number.step) != Strings.decimal(to, number.step) else number.step / 10.0
 	var before := Strings.decimal(from, step)
 	var after := Strings.decimal(to, step)
-	return NUMBERS.line(id, then, before + LINES.ARROW + after) if before != after else ""
+	return NUMBERS.line(id, then, before + Strings.ARROW + after) if before != after else ""

@@ -28,6 +28,7 @@ const SCRAP_KEY := KEY_X
 const LEAVE_ACTION := &"pause"
 const INSTALL_OFFER := preload("res://run/director/install_offer.gd")
 const REWARD_CARDS := preload("res://run/director/reward_cards.gd")
+const LINES := preload("res://drum/module_lines.gd")
 
 ## The offer shown (null while shut), the drum its module goes into, the house's guard (§8ц.8).
 var _offer: INSTALL_OFFER
@@ -136,7 +137,7 @@ func open(module_id: StringName) -> void:
 	_name.add_theme_color_override(&"font_color", color)
 	_panel.add_theme_stylebox_override(&"panel", UiStyle.panel_box(color))
 	_category.text = ModuleDb.category_title(def.category)
-	_effect.text = def.text
+	_effect.text = LINES.augment_line(module_id)
 	_traits.text = traits_text(def)
 	_redraw_keys()
 	# §8ц.8: the house's guard against this module - a grey line.

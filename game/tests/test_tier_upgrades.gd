@@ -7,6 +7,7 @@ const SOURCE := &"test_tier_upgrades"
 const StubEnemy := preload("res://tests/stubs/stub_enemy.gd")
 const BOSS_SCENE := preload("res://enemies/boss.tscn")
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const SAID := preload("res://tests/stubs/said.gd")
 const META := "user://test_tier_upgrades_meta.cfg"
 ## The knobs the tests set the base of (put back after each), with their owners' defaults.
 const BASES: Dictionary[StringName, float] = {
@@ -463,7 +464,7 @@ func test_the_nanorem_heals_30_a_room_at_most() -> bool:
 		return true
 	check_near(Upgrades.tuned(&"upgrade/nanorem_room_cap"), 30.0, "§8ян.7 the knob 30")
 	check_eq(StyleCards.trait_of(&"upgrade/nanorem_room_cap"), Knob.NONE, "§8ян.7 not grown by power")
-	check(Upgrades.line(&"nanorem").contains(", до 30 за комнату."), "§8ян.7 its card: %s" % Upgrades.line(&"nanorem"))
+	check_eq(SAID.numbers(Upgrades.line(&"nanorem"))[2], "30", "§8ян.7 its card: %s" % Upgrades.line(&"nanorem"))
 	# Fast, so the room's 30 comes in a second: taken twice (up to 50 %).
 	Tuning.add_modifier(SOURCE, &"upgrade/nanorem_rate", Tuning.Op.SET, 40.0)
 	for step: Array in [[fights[0], 1.5], [fights[1], 2.0]]:

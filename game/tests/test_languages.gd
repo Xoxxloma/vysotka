@@ -32,16 +32,16 @@ func _missing(keys: Array[StringName]) -> Array[StringName]:
 
 func test_every_module_has_its_words() -> bool:
 	var keys: Array[StringName] = []
-	for id: StringName in ModuleDb.module_ids() + ModuleDb.passive_ids():
+	for id: StringName in ModuleDb.module_ids() + ModuleDb.passive_ids() + ModuleDb.own_passives():
 		keys.append_array([Strings.key_of(ModuleDef.TEXTS, id, "TITLE"), Strings.key_of(ModuleDef.TEXTS, id, "TEXT")])
 	for row: Dictionary in ModuleDb.TROPHY_ROWS:
 		var id: StringName = row["id"]
 		for part: String in ["TITLE", "TEXT"]:
 			keys.append(Strings.key_of(ModuleDef.TEXTS, id, part))
 	for id: StringName in ModuleDb.augment_actives():
-		keys.append_array([Strings.key_of(ModuleDef.TEXTS, id, "LINE"), Strings.key_of(ModuleDef.TEXTS, id, "LETTERS")])
+		keys.append(Strings.key_of(ModuleDef.TEXTS, id, "LETTERS"))
 	check(keys.size() > 100, "control: %d keys" % keys.size())
-	check_eq(_missing(keys), [] as Array[StringName], "each module's title, text, line, letters")
+	check_eq(_missing(keys), [] as Array[StringName], "each module's title, text, letters")
 	return true
 
 

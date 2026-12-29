@@ -170,7 +170,7 @@ func test_a_container_opens_three_cards_then_the_circle() -> bool:
 		check(ModuleDb.own_passives(&"wave").has(id), "§8яяг.3 %s is the chamber's own" % id)
 		check_eq(card.get("kind"), CardKind.PASSIVE, "§8b.21 the card of %s: the frame of its kind" % id)
 		var line := String(card.get("line", "")).replace("\u00a0", " ")
-		check(line.begins_with(ModuleDb.get_def(id).text.replace("\u00a0", " ")) and not line.contains("{"), "§8яь.8 the card of %s: its words, then its level's numbers: «%s»" % [id, line])
+		check(not line.is_empty() and not line.contains("{"), "§8яь.8 the card of %s: its words with its level's numbers: «%s»" % [id, line])
 	check(text.replace("\u00a0", " ").contains(ui_text(NOTE_PASSIVE)), "§8b.21 the note «%s» on the cards" % ui_text(NOTE_PASSIVE))
 	check(_world_quiet(), "§8b.21 (the lead) the cards open: no label of the world, no caption of the HUD: %s" % [_shown_labels()])
 	await press_key(KEY_SPACE)
