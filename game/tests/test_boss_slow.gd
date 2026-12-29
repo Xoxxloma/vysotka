@@ -4,6 +4,7 @@ extends "res://tests/boss_case.gd"
 
 const FIGHT := preload("res://tests/stubs/fight_room.gd")
 const STAGE := preload("res://tests/stubs/conductor_stage.gd")
+const RIG := preload("res://tests/stubs/chamber_rig.gd")
 const CREEP := preload("res://enemies/creep.tscn")
 const KADROVIK := preload("res://enemies/kadrovik.tscn")
 const CORE := preload("res://enemies/house_core.tscn")
@@ -17,6 +18,7 @@ const SHARE := 0.7
 const LONG := 30.0
 
 var _room: FIGHT
+var _rig: RIG
 
 
 ## Knobs a test needs at a value of its own, each with its reason.
@@ -33,6 +35,9 @@ func cleanup() -> void:
 	if _room != null:
 		_room.close()
 		_room = null
+	if _rig != null:
+		_rig.close()
+		_rig = null
 	super()
 
 
@@ -127,6 +132,31 @@ func _off_places(brigade: Brigade) -> float:
 	for i in mini(places.size(), brigade.workers.size()):
 		worst = maxf(worst, Flat.distance(places[i], brigade.workers[i].global_position))
 	return worst
+
+
+## The shot of «Импульс» with «Контузия» that takes its bar out slows no fall: they lie as soon as after any other blow.
+func test_the_blow_that_fells_the_brigade_slows_no_fall() -> bool:
+	_rig = RIG.new(self, &"wave", [&"wave_slow"])
+	var brigade := (load(Brigade.SCENE) as PackedScene).instantiate() as Brigade
+	brigade.setup(_rig.hero, null)
+	brigade.position = Vector3(0.0, 0.0, -2.5)
+	add_node(brigade)
+	brigade.held = true
+	var fell: Array[bool] = [false]
+	brigade.fell.connect(func() -> void: fell[0] = true)
+	await physics_frames(3)
+	_rig.fire(&"wave")
+	await _steps_till(func() -> bool: return brigade.foreman().is_slowed(), 1.0)
+	check(brigade.is_active() and brigade.foreman().is_slowed(), "control: standing, it is slowed by the shot")
+	await _steps_till(func() -> bool: return not brigade.foreman().is_slowed())
+	brigade.health.restore_to(0.001)
+	_rig.fire(&"wave")
+	await _steps_till(brigade.is_falling, 1.0)
+	check(brigade.is_falling(), "control: the shot fells it")
+	var steps := await _steps_till(func() -> bool: return fell[0])
+	check_near(WorldTime.of(brigade), 1.0, "down, its time is as ever")
+	check_near(steps * FRAME, Brigade.Fall.SEC, "its fall as long as ever", FRAME * 3.0)
+	return true
 
 
 func _kadrovik() -> Kadrovik:
@@ -274,4 +304,24 @@ func test_the_core_s_beam_goes_with_it() -> bool:
 	core.slow(LONG, SHARE)
 	check_near(WorldTime.of(core), SHARE, "the core slowed")
 	check_near(WorldTime.of(beam), SHARE, "its beam with it")
+	return true
+
+
+## A broken group plays nothing: what lies by its stand slows no waltz, till he calls it back.
+func test_a_broken_group_slows_no_waltz() -> bool:
+	_pin()
+	var stage := STAGE.new(self, Vector3(0.0, 0.0, 5.0))
+	_room = stage
+	stage.seat()
+	await physics_frames(2)
+	var group: OrchestraSection = stage.sections.values()[0]
+	group.hurtbox.take_hit(HitInfo.make(group.health.max_hp * 2.0, HitInfo.KIND_MELEE, stage.hero))
+	await physics_frames(2)
+	check(group.is_broken(), "control: it is broken")
+	group.slow(LONG, SHARE)
+	check(not stage.him.is_slowed(), "he is not slowed by it")
+	check_near(stage.him.music.drag, 1.0, "nor is the waltz")
+	group.revive()
+	group.slow(LONG, SHARE)
+	check(stage.him.is_slowed(), "playing again, it slows him with it")
 	return true

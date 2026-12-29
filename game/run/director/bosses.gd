@@ -213,6 +213,7 @@ func _core_down(light: Vector3, hatch: Vector3) -> void:
 	var fall := RoofFall.new()
 	fall.passes = MetaStore.add_pass()
 	Upgrades.LEVELS.note_win(port.live.run.level, true)
+	port.live.run.bosses_won += 1
 	_note_fight(true)
 	fall.breakthroughs = MetaStore.breakthroughs()
 	fall.light = light

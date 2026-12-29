@@ -232,6 +232,34 @@ func test_hold_roof_keeps_the_run_till_finish_roof() -> bool:
 	return true
 
 
+## The run's record of the roof says the core fell, as any boss's room does of its own; till then it is not won.
+func test_the_record_of_the_roof_says_the_core_fell() -> bool:
+	await _on_the_roof(2306)
+	var record := RunLog.new()
+	add_node(record)
+	record.setup(_director, null, _player)
+	check(not _roof_won(record), "the core stands: not won")
+	var core := _director.house_core()
+	for antenna in core.standing():
+		antenna.hurtbox.take_hit(HitInfo.make(9999.0, HitInfo.KIND_DRUM, _player))
+	await physics_frames(3)
+	core.hurtbox.take_hit(HitInfo.make(99999.0, HitInfo.KIND_DRUM, _player))
+	await physics_frames(2)
+	check_eq(_fell.size(), 1, "control: the core fell")
+	check(_roof_won(record), "won")
+	_director.finish_roof(&"stay")
+	await physics_frames(2)
+	check_eq(_director.state, RunDirector.State.VICTORY, "control: the run won")
+	check(_roof_won(record), "won in the finished run's too")
+	check_eq(_director.run.bosses_won, 1, "one boss, counted once")
+	return true
+
+
+## What the playtest's file says of the room in progress, the last one: its boss fell.
+static func _roof_won(record: RunLog) -> bool:
+	return PlaytestExport.summary(record.snapshot())["rooms"][-1]["boss_won"]
+
+
 ## The stairs' «ОТДЫХ: ...» caption ends at the stairs.
 func test_the_stairs_rest_caption_ends_at_the_stairs() -> bool:
 	_knob(&"run/tiers", 2.0)

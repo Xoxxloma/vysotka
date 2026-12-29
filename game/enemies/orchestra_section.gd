@@ -115,6 +115,12 @@ func make_elite() -> void:
 	pass
 
 
+## Broken, it plays nothing: a strip or a pool by its stand slows no waltz.
+func slow(seconds: float, share: float) -> void:
+	if not _broken:
+		super(seconds, share)
+
+
 ## Slowed, it plays the Conductor's slower waltz (Conductor.run_at): its own time is the same.
 func run_at(_share: float) -> void:
 	pass

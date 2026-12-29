@@ -120,6 +120,14 @@ func stun(_seconds: float) -> void:
 	pass
 
 
+## The blow that fells the Brigade tells its slow after the fall: a worker down counts no slow out, and the fall would go
+## by it to its end.
+func slow(seconds: float, share: float) -> void:
+	var brigade := get_parent() as Brigade
+	if brigade == null or brigade.is_active():
+		super(seconds, share)
+
+
 ## Nor does a popped aura hold it (as the Kadrovik, the Conductor).
 func freeze(_seconds: float, _away: Vector3) -> void:
 	pass
