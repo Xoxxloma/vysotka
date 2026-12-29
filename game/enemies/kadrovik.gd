@@ -396,7 +396,7 @@ func _physics_process(delta: float) -> void:
 		_place_line()
 	if moves != null and not _down:
 		moves.tick(step)
-	KadrSeal.tick(self, step)
+	KadrSeal.tick(self, step / WorldTime.own_of(self))  # On the hero's drum: a slow of his never drags it out.
 	super._physics_process(delta)
 
 

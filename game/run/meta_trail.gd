@@ -215,8 +215,6 @@ func _slow_touching() -> void:
 		var enemy := node as Enemy
 		if enemy == null or enemy.is_queued_for_deletion() or enemy.health == null or enemy.health.is_dead():
 			continue
-		if not MetaPerks.strip_slows(enemy):
-			continue
 		var id := enemy.get_instance_id()
 		if _clock < _free_at.get(id, -INF):
 			continue

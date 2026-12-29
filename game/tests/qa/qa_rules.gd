@@ -203,7 +203,7 @@ const RULES: Dictionary[StringName, float] = {
 	## meta/feed: §8м.
 	&"meta/feed/heal": 3.0, &"meta/feed/kills": 15.0,
 	## meta/trail: §8м.
-	&"meta/trail/immune": 2.0, &"meta/trail/life": 1.0, &"meta/trail/sec": 1.5, &"meta/trail/slow": 0.5,
+	&"meta/trail/immune": 2.0, &"meta/trail/life": 1.0, &"meta/trail/sec": 1.5, &"meta/trail/slow": 0.7,
 	&"meta/trail/width": 1.2,
 	## module/harpoon: §8яу.32.
 	&"module/harpoon/damage": 30.0, &"module/harpoon/pull_speed": 24.0, &"module/harpoon/reach": 14.0,

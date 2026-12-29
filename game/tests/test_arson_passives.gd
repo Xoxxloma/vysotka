@@ -138,8 +138,8 @@ func test_the_numbers_of_the_levels() -> bool:
 		await physics_frames(2)
 		_rig.fire(&"arson")
 		await _rig.wait(LANDED)
-		check_near(WorldTime.of(foe), 0.5 if third else 0.6, "«Гудрон» %d: the pace" % level)
-		check(not elite.is_slowed(), "«Гудрон» %d: an elite is not slowed" % level)
+		for body: Enemy in [foe, elite]:
+			check_near(WorldTime.of(body), 0.7 if third else 0.8, "«Гудрон» %d: the pace, an elite's too" % level)
 		_rig.hits.clear()
 		await _rig.wait(0.3)
 		var hot := 1.35 if third else 1.15
@@ -301,7 +301,7 @@ func test_the_mire_holds_them() -> bool:
 	foe.global_position = _pools()[0].global_position
 	await physics_frames(3)
 	check(foe.is_slowed(), "in it he is slowed")
-	check_near(WorldTime.of(foe), 0.6, "40 % slower")
+	check_near(WorldTime.of(foe), 0.8, "20 % slower")
 	foe.global_position = _pools()[0].global_position + Vector3(3.5, 0.0, 0.0)
 	await _rig.wait(0.2)
 	check(not foe.is_slowed(), "out of it at once he is himself")
@@ -320,11 +320,11 @@ func test_the_mire_ends_out_of_the_pool_with_another_slow_on() -> bool:
 	foe.global_position = _pools()[0].global_position
 	await _rig.wait(1.0)
 	check(foe.health.hp < foe.health.max_hp, "control: the pool burnt him")
-	check_near(WorldTime.of(foe), 0.6, "in the pool the mire's, the stronger, not the two together")
+	check_near(WorldTime.of(foe), 0.8, "in the pool the mire's, the stronger, not the two together")
 	foe.global_position = _pools()[0].global_position + Vector3(3.5, 0.0, 0.0)
 	await _rig.wait(0.3)
 	var card := 1.0 - Tuning.f(&"long_range/slow", 0.0)
-	check(card > 0.6 and card < 1.0, "control: the card's slow is the weaker: %.2f" % card)
+	check(card > 0.8 and card < 1.0, "control: the card's slow is the weaker: %.2f" % card)
 	check_near(WorldTime.of(foe), card, "out of it «Дальнобой»'s own share")
 	await _rig.wait(POOL_SEC + 3.0)
 	check(not foe.is_slowed(), "and then he is himself")

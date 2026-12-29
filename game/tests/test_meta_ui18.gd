@@ -7,7 +7,6 @@ const PLAYER_SCENE := preload("res://player/player.tscn")
 const ALLY_OFFER := preload("res://run/director/ally_offer.gd")
 const Contracts := preload("res://tests/stubs/contracts.gd")
 const DUMMY_SCENE := preload("res://enemies/dummy.tscn")
-const BOSS_SCENE := preload("res://enemies/boss.tscn")
 const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
 const REST_OFFER := preload("res://run/director/rest_offer.gd")
 const SWAP_OFFER := preload("res://run/director/swap_offer.gd")
@@ -267,7 +266,7 @@ func test_a_dash_leaves_a_strip_that_slows() -> bool:
 	check_near(strip.width, MetaPerks.tuned(&"meta/trail/width"), "§8м.4 meta/trail/width wide")
 	check(strip.to.x - strip.from.x > 3.0, "§8м.4 along the dash's way: %s -> %s" % [strip.from, strip.to])
 	check_eq(Color(strip.material_override.albedo_color, 1.0), Palette.HERO, "§8м.4 teal: the hero's trace")
-	check(near.is_slowed() and is_equal_approx(near.pace() * WorldTime.of(near), MetaPerks.tuned(&"meta/trail/slow")), "§8м.4 one touching it (its body's edge) walks half as fast")
+	check(near.is_slowed() and is_equal_approx(near.pace() * WorldTime.of(near), MetaPerks.tuned(&"meta/trail/slow")), "§8м.4 one touching it (its body's edge) walks slower")
 	check(not far.is_slowed(), "one off it not")
 	var sec := MetaPerks.tuned(&"meta/trail/sec")
 	var immune := MetaPerks.tuned(&"meta/trail/immune")
@@ -294,10 +293,7 @@ func test_a_dash_leaves_a_strip_that_slows() -> bool:
 	return true
 
 
-func test_no_boss_or_elite_slowed_and_none_without_the_purchase() -> bool:
-	var boss := BOSS_SCENE.instantiate() as Enemy
-	check(not MetaPerks.strip_slows(boss), "§8м.4 the boss never")
-	boss.free()
+func test_an_elite_slowed_and_no_strip_without_the_purchase() -> bool:
 	_floor()
 	var trail := add_node(MetaTrail.new()) as MetaTrail
 	var player := PLAYER_SCENE.instantiate() as Player
@@ -306,7 +302,6 @@ func test_no_boss_or_elite_slowed_and_none_without_the_purchase() -> bool:
 	var elite := _dummy(Vector3(1.75, 0.0, 0.5))
 	await physics_frames(3)
 	elite.is_elite = true
-	check(not MetaPerks.strip_slows(elite), "§8м.4 an elite never")
 	check(not MetaTrail.acting(), "control: not bought")
 	check(player.dash_toward(Vector3.RIGHT), "a dash")
 	await physics_frames(20)
@@ -316,7 +311,7 @@ func test_no_boss_or_elite_slowed_and_none_without_the_purchase() -> bool:
 	check(player.dash_toward(Vector3.LEFT), "a dash, bought")
 	await physics_frames(20)
 	check_eq(trail.strips().size(), 1, "bought: a strip")
-	check(not elite.is_slowed(), "§8м.4 the elite on it walks on")
+	check(elite.is_slowed(), "§8м.4 the elite on it slowed as anyone")
 	Events.tier_room_started.emit(Contracts.room())
 	await physics_frames(1)
 	check(trail.strips().is_empty(), "a new room: no strips")

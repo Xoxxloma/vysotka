@@ -120,6 +120,13 @@ static func set_own(node: Object, share: float) -> void:
 		clock.set_own(node, share)
 
 
+## `node` runs at `lead`'s own share (set_own) from now on: a part of its body, what it laid on the floor.
+static func follow(node: Object, lead: Object) -> void:
+	var clock := WorldClock.current()
+	if clock != null and node != null and lead != null:
+		clock.follow(node, lead)
+
+
 ## `node`'s own share now (1: none).
 static func own_of(node: Object) -> float:
 	var clock := WorldClock.current()

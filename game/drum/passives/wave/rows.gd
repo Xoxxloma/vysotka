@@ -13,7 +13,7 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"wave_core",
 		"numbers": {"radius": [&"wave_core/radius", ModuleDef.METRES], "more": [&"wave_core/more", ModuleDef.PERCENT]}},
 	{"id": &"wave_slow", "gives": [BuildWords.WEAK],
-		"numbers": {"sec": [&"wave_slow/sec", ModuleDef.DECIMAL]}},
+		"numbers": {"sec": [&"wave_slow/sec", ModuleDef.DECIMAL], "slow": [&"wave_slow/slow", ModuleDef.PERCENT]}},
 	{"id": &"wave_refund",
 		"numbers": {"each": [&"wave_refund/each", ModuleDef.DECIMAL], "most": [&"wave_refund/most", ModuleDef.DECIMAL]}},
 	{"id": &"wave_parry", "gives": [BuildWords.WEAK],

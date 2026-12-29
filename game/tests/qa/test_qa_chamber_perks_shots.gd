@@ -365,20 +365,20 @@ func test_the_concussion() -> bool:
 		var from := enemy_hits.size()
 		await _fire(0.1)
 		var foe := _stood[0]
-		check_near(WorldTime.of(foe), 0.5, "level %d: half his pace" % level, 0.001)
+		for struck: Enemy in [foe, elite]:
+			check_near(WorldTime.of(struck), 1.0 - _by(level, 0.2, 0.25, 0.3), "level %d: his pace, an elite's too" % level, 0.001)
 		while foe.is_slowed() and clock.now < fired_at[-1] + 6.0:
 			await physics_frames(1)
 		check_near(clock.now - fired_at[-1], _by(level, 3.0, 3.5, 4.0), "level %d: the slow" % level, 0.05)
-		check(_blows(foe, &"wave_slow", from).is_empty(), "level %d: no more damage to the slowed" % level)
-		check_near(_first(_blows(elite, &"wave_slow", from)), _by(level, 10.0, 14.0, 18.0), "level %d: an elite takes more" % level, 0.1)
+		check(_blows(foe, &"wave_slow", from).is_empty() and _blows(elite, &"wave_slow", from).is_empty(), "level %d: no more damage" % level)
 	for level in LEVELS:
 		await _anew(&"wave", &"wave_slow", level, [])
 		var boss := await _boss(3.0)
 		await _charged()
 		var from := enemy_hits.size()
 		await _fire(0.3)
-		check_near(_first(_blows(boss, &"wave_slow", from)), _by(level, 10.0, 14.0, 18.0), "level %d: a boss takes more" % level, 0.1)
-		check(not boss.is_slowed(), "level %d: and is not slowed" % level)
+		check(_blows(boss, &"wave_slow", from).is_empty(), "level %d: no more damage to a boss" % level)
+		check_near(WorldTime.of(boss), 1.0 - _by(level, 0.2, 0.25, 0.3), "level %d: slowed as anyone" % level, 0.001)
 	await finish()
 	return true
 

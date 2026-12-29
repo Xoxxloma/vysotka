@@ -181,8 +181,8 @@ func strips() -> Array[Strip]:
 
 ## The strips on by `delta` seconds of the game; who stands in one hurt each TICK.
 ## «Хронослед»: a strip of distorted time behind every dash for chronotrail/sec, chronotrail/width
-## wide (chronotrail.gdshader); from level 2 those in it walk chronotrail/slow slower (Enemy.slow,
-## no boss, no elite). With «Шлейф» (§8м.4, MetaTrail) both lie on the way: that one slows, this hurts.
+## wide (chronotrail.gdshader); from level 2 those in it walk chronotrail/slow slower
+## (Enemy.slow). With «Шлейф» (§8м.4, MetaTrail) both lie on the way: that one slows, this hurts.
 func advance(delta: float) -> void:
 	if delta <= 0.0:
 		return
@@ -221,7 +221,7 @@ func _hurt_standing() -> void:
 		for strip in _strips:
 			if is_instance_valid(strip) and strip.touches(enemy.global_position, enemy.body_radius):
 				_effects.burn(enemy, amount, TRAIL_TAG)
-				if slow > 0.0 and MetaPerks.strip_slows(enemy):
+				if slow > 0.0:
 					enemy.slow(TICK * 2.0, 1.0 - slow)
 				break
 

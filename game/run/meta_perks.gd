@@ -210,7 +210,7 @@ const TUNING: Dictionary[StringName, float] = {
 	# «Шлейф»: the slow's seconds and scale, the seconds after it an enemy takes no
 	# new strip, the strip's life, s, and width, m.
 	&"meta/trail/sec": 1.5,
-	&"meta/trail/slow": 0.5,
+	&"meta/trail/slow": 0.7,
 	&"meta/trail/immune": 2.0,
 	&"meta/trail/life": 1.0,
 	&"meta/trail/width": 1.2,
@@ -732,12 +732,6 @@ static func revive_share(step: int) -> float:
 	if step <= 0:
 		return clampf(Tuning.f(REVIVE_SHARE, REVIVE_SHARE_DEFAULT), 0.0, 1.0)
 	return clampf(tuned(StringName("meta/revive_hp/share_%d" % mini(step, 3))), 0.0, 1.0)
-
-
-## True when `enemy` may be slowed by a strip at all - «Шлейф»'s (§8м.4, MetaTrail), «Хронослед»'s
-## (DashUpgrades): not the boss, not an elite.
-static func strip_slows(enemy: Enemy) -> bool:
-	return enemy != null and not enemy is Boss and not enemy.is_elite
 
 
 ## The share a revive now stands up with: «Живучесть»'s acting steps.

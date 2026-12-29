@@ -22,6 +22,8 @@ var _here_share: Dictionary[int, float] = {}
 var _here_until: Dictionary[int, int] = {}
 ## An enemy's own share (instance id -> share; none: 1).
 var _own: Dictionary[int, float] = {}
+## Whose own share a thing runs at: its instance id -> the other's.
+var _leads: Dictionary[int, int] = {}
 
 
 ## The scene's clock now (null: none made - the world as ever).
@@ -119,11 +121,21 @@ func set_own(node: Object, share: float) -> void:
 	_own[id] = clampf(share, 0.0, 1.0)
 
 
+## `node` at `lead`'s own share from now on; the ones gone are swept past HERE_SWEEP.
+func follow(node: Object, lead: Object) -> void:
+	if _leads.size() > HERE_SWEEP:
+		for each: int in _leads.keys():
+			if not is_instance_id_valid(each):
+				_leads.erase(each)
+	_leads[node.get_instance_id()] = lead.get_instance_id()
+
+
 ## `node`'s own share now (1: none).
 func own_of(node: Object) -> float:
 	if _own.is_empty():
 		return 1.0
-	return _own.get(node.get_instance_id(), 1.0)
+	var id := node.get_instance_id()
+	return _own.get(_leads.get(id, id), 1.0)
 
 
 ## Whether body `id`'s step of physics frame `frame` is held (a new frame drops the last one's).

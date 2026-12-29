@@ -9,6 +9,8 @@ const SIZE := 0.5
 const LIFE := 0.7
 const HIGH := 0.18
 const ROUND := 0.45
+## A big body's cloud has at most so many times the puffs.
+const WIDEST := 3.0
 const WARM_DEPTH := 30.0
 const WARM_SEC := 0.3
 
@@ -17,12 +19,13 @@ static var _ramp: Gradient
 static var _warmed: bool = false
 
 
-static func at_feet(body: Node3D, seconds: float) -> void:
+## `wide` - how far from the middle of `body` its feet are (m).
+static func at_feet(body: Node3D, seconds: float, wide: float = ROUND) -> void:
 	var worn := body.get_node_or_null(NAME)
 	if worn != null:
 		worn.name = &"SlowDustOver"
 		worn.queue_free()
-	var puffs := _puffs()
+	var puffs := _puffs(maxf(wide, ROUND))
 	puffs.name = NAME.get_concatenated_names()
 	body.add_child(puffs)
 	puffs.position = Vector3.UP * HIGH
@@ -32,7 +35,7 @@ static func at_feet(body: Node3D, seconds: float) -> void:
 	tween.tween_callback(puffs.queue_free).set_delay(LIFE)
 
 
-static func _puffs() -> CPUParticles3D:
+static func _puffs(wide: float) -> CPUParticles3D:
 	if _mesh == null:
 		var material := StandardMaterial3D.new()
 		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -49,13 +52,13 @@ static func _puffs() -> CPUParticles3D:
 	var puffs := CPUParticles3D.new()
 	# Not a puff till it is in its place (a new CPUParticles3D emits from the start).
 	puffs.emitting = false
-	puffs.amount = AMOUNT
+	puffs.amount = roundi(AMOUNT * minf(wide / ROUND, WIDEST))
 	puffs.lifetime = LIFE
 	puffs.local_coords = false
 	puffs.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
 	puffs.emission_ring_axis = Vector3.UP
-	puffs.emission_ring_radius = ROUND
-	puffs.emission_ring_inner_radius = ROUND * 0.4
+	puffs.emission_ring_radius = wide
+	puffs.emission_ring_inner_radius = wide - ROUND * 0.6
 	puffs.emission_ring_height = 0.05
 	puffs.direction = Vector3.UP
 	puffs.spread = 60.0

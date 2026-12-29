@@ -81,10 +81,10 @@ const TUNING: Dictionary[StringName, float] = {
 	## ... the enemies within this, m (3 / 3 / 3.5, beyond their bodies), ...
 	&"upgrade/tumbler_radius": 3.0,
 	&"upgrade/tumbler_radius_l3": 3.5,
-	## ... slowed this share (30 / 35 / 40 %: their walk, windup and blow).
-	&"upgrade/tumbler_slow": 0.3 / 1.5,
-	&"upgrade/tumbler_slow_l2": 0.35 / 1.5,
-	&"upgrade/tumbler_slow_l3": 0.4 / 1.5,
+	## ... slowed this share (20 / 25 / 30 %: their walk, windup and blow).
+	&"upgrade/tumbler_slow": 0.2 / 1.5,
+	&"upgrade/tumbler_slow_l2": 0.25 / 1.5,
+	&"upgrade/tumbler_slow_l3": 0.2,
 	## The three of run/shove_cards.gd, their level 1 there, none grown by the power. «Чапаев»: 20 / 25 / 35 damage,
 	## 8 / 10 / 12 m/s.
 	&"aug/chapaev/damage_l2": 25.0,

@@ -42,10 +42,10 @@ const TUNING: Dictionary[StringName, float] = {
 	&"upgrade/long_range": 0.1,
 	&"upgrade/long_range_l2": 0.22 / 1.5,
 	&"upgrade/long_range_l3": 0.2,
-	## Those a shot hit slowed this share (30 / 35 / 40 %) ...
-	&"upgrade/long_range_slow": 0.2,
-	&"upgrade/long_range_slow_l2": 0.35 / 1.5,
-	&"upgrade/long_range_slow_l3": 0.4 / 1.5,
+	## Those a shot hit slowed this share (15 / 20 / 25 %) ...
+	&"upgrade/long_range_slow": 0.1,
+	&"upgrade/long_range_slow_l2": 0.2 / 1.5,
+	&"upgrade/long_range_slow_l3": 0.25 / 1.5,
 	## ... for this long, s (2 / 2 / 2.5: long_range/slow_sec).
 	&"long_range/slow_sec_l3": 2.5,
 	## −5 / −5 / −6 % a shot.

@@ -21,7 +21,7 @@ const SERIES_ARC := 180.0
 ## «Подпитка».
 const FEED_KILLS := 15
 const FEED_HEAL := 3.0
-const TRAIL_SLOW := 0.5
+const TRAIL_SLOW := 0.7
 const TRAIL_IMMUNE := 2.0
 const TRAIL_LIFE := 1.0
 const TRAIL_WIDTH := 1.2
@@ -417,11 +417,11 @@ func _dash() -> float:
 	return clock.now
 
 
-## 4: a dash leaves a teal strip 1.2 m wide along its way for 1 s; an enemy on it is half as
-## fast for 1.5 s, not renewed though it stands on the strip while it lives; 2 s after
-## that no new strip takes it; one 1.6 m off the way, an elite and the boss never; one that
+## 4: a dash leaves a teal strip 1.2 m wide along its way for 1 s; an enemy on it is 30 %
+## slower for 1.5 s, not renewed though it stands on the strip while it lives; 2 s after
+## that no new strip takes it; one 1.6 m off the way never, an elite as any; one that
 ## steps on the strip 0.7 s after the dash slowed, 1.2 s after not; each charge its strip.
-func test_the_trail_slows_by_half_for_1_5_s() -> bool:
+func test_the_trail_slows_for_1_5_s() -> bool:
 	_fresh(0, {&"trail": 1})
 	await _setup(18120, {&"player/dash_charges": 2.0})
 	var on_way := await _enemy(&"creep", _ahead(1.75))
@@ -439,9 +439,9 @@ func test_the_trail_slows_by_half_for_1_5_s() -> bool:
 		check_near(float(strip.get(&"life")), TRAIL_LIFE, "§8м.4 it lives 1 s")
 		var colour: Color = (strip.get(&"material_override") as StandardMaterial3D).albedo_color
 		check(Color(colour, 1.0).is_equal_approx(Color(Palette.HERO, 1.0)), "§8м.4 teal, the hero's trace (§8г.15): %s" % colour)
-	check(on_way.is_slowed() and is_equal_approx(on_way.pace() * WorldTime.of(on_way), TRAIL_SLOW), "§8м.4 the enemy on the way half as fast: %.2f" % (on_way.pace() * WorldTime.of(on_way)))
+	check(on_way.is_slowed() and is_equal_approx(on_way.pace() * WorldTime.of(on_way), TRAIL_SLOW), "§8м.4 the enemy on the way 30 %% slower: %.2f" % (on_way.pace() * WorldTime.of(on_way)))
 	check(not aside.is_slowed(), "§8м.4 one 1.6 m off the way: not (0.6 + its body 0.4)")
-	check(not elite.is_slowed(), "§8м.4 no elite (f8c3991)")
+	check(elite.is_slowed(), "§8м.4 an elite too")
 	await game_seconds(0.7 - (clock.now - ended))
 	late.global_position = _ahead(1.2)
 	await physics_frames(3)
@@ -474,11 +474,6 @@ func test_the_trail_slows_by_half_for_1_5_s() -> bool:
 	await _dash()
 	await physics_frames(1)
 	check_eq(_strips().size(), 2, "§8м.4 two dashes, two strips")
-	# No boss.
-	var boss: Node = load("res://enemies/boss.tscn").instantiate()
-	var slows: Variant = MetaPerks.strip_slows(boss as Enemy) if trail != null else true
-	check(not bool(slows), "§8м.4 no boss (f8c3991)")
-	boss.free()
 	for enemy: Enemy in [on_way, aside, elite, late, later]:
 		kill(enemy)
 	await finish()

@@ -242,6 +242,7 @@ func _fire_beam() -> void:
 	var aim := atan2(to_hero.x, to_hero.z)
 	beam.setup(self, centre, aim - turn * arc * 0.5, turn * arc)
 	get_parent().add_child(beam)
+	WorldTime.follow(beam, self)
 	beams += 1
 
 

@@ -114,7 +114,7 @@ func test_the_harpoon_at_3_hooks_two() -> bool:
 
 
 ## «Хронослед»: a rivet flying along the strip - level 2 as fast as ever, level 3 by the
-## strip's slow (50 %); out of the strip as ever.
+## strip's slow (30 %); out of the strip as ever.
 func test_the_chronotrail_at_3_slows_the_shots_in_it() -> bool:
 	_stage([])
 	var dashes := _holder.find_child("DashUpgrades", true, false) as DASH_UPGRADES
@@ -124,7 +124,7 @@ func test_the_chronotrail_at_3_slows_the_shots_in_it() -> bool:
 	for level in [2, 3]:
 		_run.upgrades[&"chronotrail"] = level
 		Upgrades.apply(_run.upgrades)
-		check_near(Tuning.f(&"chronotrail/slow", 0.0), 0.3 if level == 2 else 0.5, "control: level %d's slow" % level)
+		check_near(Tuning.f(&"chronotrail/slow", 0.0), 0.2 if level == 2 else 0.3, "control: level %d's slow" % level)
 		_player.global_position = Vector3(-8.0, 0.0, 3.0)
 		Events.player_dashed.emit()
 		_player.global_position = Vector3(8.0, 0.0, 3.0)
@@ -138,7 +138,7 @@ func test_the_chronotrail_at_3_slows_the_shots_in_it() -> bool:
 		if level == 2:
 			check_near(ratio, 1.0, "level 2: a shot in the strip as fast as ever (%.2f)" % ratio, 0.1)
 		else:
-			check_near(ratio, 0.5, "67 levels.csv level 3: a shot in the strip half as fast (%.2f)" % ratio, 0.1)
+			check_near(ratio, 0.7, "§8яя.2 level 3: a shot in the strip 30 %% slower (%.2f)" % ratio, 0.1)
 		inside.queue_free()
 		outside.queue_free()
 		dashes.reset()

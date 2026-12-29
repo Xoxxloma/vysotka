@@ -187,25 +187,24 @@ func test_those_by_him_take_it_twice() -> bool:
 	return true
 
 
-func test_the_struck_go_at_half_for_three_seconds() -> bool:
+func test_the_struck_go_a_fifth_slower_for_three_seconds() -> bool:
 	await _stage([&"wave_slow"])
 	var enemy := _live(CREEP_SCENE, Vector3(0.0, 0.0, -3.0))
 	var elite := _live(CREEP_SCENE, Vector3(3.0, 0.0, 0.0))
 	elite.is_elite = true
 	await physics_frames(2)
 	_rig.fire(&"wave")
-	check_near(WorldTime.of(enemy), 0.5, "half its speed")
-	check(not elite.is_slowed(), "an elite never")
-	check_near(Rig.lost(elite), WAVE + 10.0, "it takes 10 more")
-	check_near(Rig.lost(enemy), WAVE, "the slowed the wave alone")
+	for struck: Enemy in [enemy, elite]:
+		check_near(WorldTime.of(struck), 0.8, "20 % slower, an elite too")
+		check_near(Rig.lost(struck), WAVE, "the wave's damage alone")
 	await _rig.wait(2.8)
-	check_near(WorldTime.of(enemy), 0.5, "2.8 s on")
+	check_near(WorldTime.of(enemy), 0.8, "2.8 s on")
 	await _rig.wait(0.4)
 	check_near(WorldTime.of(enemy), 1.0, "after 3 s as before")
 	return true
 
 
-## Rules §8яяг: level 3 slows for 4 s, one no slow takes loses 18 more - an elite, a boss.
+## Rules §8яяг: level 3 slows by 30 % for 4 s, a boss as anyone.
 func test_the_slow_at_level_3() -> bool:
 	await _stage([])
 	_rig.hold(&"wave", [&"wave_slow"], 3)
@@ -214,11 +213,13 @@ func test_the_slow_at_level_3() -> bool:
 	boss.traits.append_array([Traits.BOSS_BODY, Traits.DAZE_PROOF])
 	await physics_frames(2)
 	_rig.fire(&"wave")
-	check_near(Rig.lost(boss), WAVE * FIRM + 18.0, "a boss: 18 more")
+	check_near(Rig.lost(boss), WAVE * FIRM, "a boss: the wave's damage alone")
+	for struck: Enemy in [enemy, boss]:
+		check_near(WorldTime.of(struck), 0.7, "30 % slower")
 	await _rig.wait(3.8)
-	check(enemy.is_slowed(), "3.8 s on: slow")
+	check(enemy.is_slowed() and boss.is_slowed(), "3.8 s on: slow")
 	await _rig.wait(0.4)
-	check(not enemy.is_slowed(), "after 4 s as before")
+	check(not enemy.is_slowed() and not boss.is_slowed(), "after 4 s as before")
 	return true
 
 

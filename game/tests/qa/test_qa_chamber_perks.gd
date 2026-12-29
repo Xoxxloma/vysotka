@@ -24,7 +24,7 @@ const CARDS: Dictionary[StringName, Array] = {
 	&"lunge_after": [["50"], ["65"], ["80"]],
 	&"arson_wide": [["35"], ["45"], ["55"]],
 	&"arson_follow": [["0,5"], ["1"], ["1,5"]],
-	&"arson_slow": [["40", "15"], ["45", "25"], ["50", "35"]],
+	&"arson_slow": [["20", "15"], ["25", "25"], ["30", "35"]],
 	&"arson_trail": [["8"], ["12"], ["16"]],
 	&"arson_two": [["20"], ["40", "8"], ["60", "15"]],
 	&"harpoon_drag": [["24"], ["32"], ["40"]],
@@ -45,7 +45,7 @@ const CARDS: Dictionary[StringName, Array] = {
 	&"wave_wide": [["40"], ["50"], ["60"]],
 	&"wave_core": [["2,5", "100"], ["2,5", "120"], ["2,5", "140"]],
 	&"wave_pull": [["0,4"], ["0,6"], ["0,8"]],
-	&"wave_slow": [["3"], ["3,5"], ["4"]],
+	&"wave_slow": [["20", "3"], ["25", "3,5"], ["30", "4"]],
 	&"wave_refund": [["0,25", "1,2"], ["0,3", "1,4"], ["0,35", "1,6"]],
 	&"wave_parry": [["120"], ["150"], ["180"]],
 }
@@ -254,8 +254,8 @@ func test_the_mire() -> bool:
 		foe.global_position = _at(pool)
 		elite.global_position = _at(pool) + Vector3(0.8, 0.0, 0.0)
 		await game_seconds(1.0)
-		check_near(WorldTime.of(foe), 1.0 if level == 0 else 1.0 - _by(level, 0.4, 0.45, 0.5), "level %d: his pace in it" % level, 0.001)
-		check(not elite.is_slowed(), "level %d: an elite is not slowed" % level)
+		check_near(WorldTime.of(foe), 1.0 if level == 0 else 1.0 - _by(level, 0.2, 0.25, 0.3), "level %d: his pace in it" % level, 0.001)
+		check_near(WorldTime.of(elite), WorldTime.of(foe), "level %d: an elite's as his" % level, 0.001)
 		foe.global_position = _at(pool) + Vector3(0.0, 0.0, 3.5)
 		var left := _lost(foe)
 		await game_seconds(0.3)

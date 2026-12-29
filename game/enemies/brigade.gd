@@ -331,12 +331,16 @@ func _ready() -> void:
 		add_child(worker)
 		worker.health.damaged.connect(bar.hit_on.bind(worker))
 		workers.append(worker)
+	# One formation - one time: a worker slowed slows the whole of it, its chain and its counts with it.
+	for worker: BrigadeWorker in workers:
+		worker.daze.together.assign(workers)
+	WorldTime.follow(self, foreman())
 	_link(Form.LINE)
 	overheat = Overheat.new()
-	add_child(overheat)
 	series = Series.new()
-	add_child(series)
-	add_child(StarPush.new())
+	for part: Node in [overheat, series, StarPush.new()]:
+		add_child(part)
+		WorldTime.follow(part, foreman())
 	series.thrower = Series.THROWS.new()
 	add_child(series.thrower)
 	for which: Form in SHAPES:
@@ -845,6 +849,7 @@ func _chain(from: BrigadeWorker, to: BrigadeWorker, length: float) -> BrigadeCha
 	chain.knockback = tuned(&"t2boss/chain_knockback")
 	chain.source = self
 	add_child(chain)
+	WorldTime.follow(chain, foreman())
 	return chain
 
 

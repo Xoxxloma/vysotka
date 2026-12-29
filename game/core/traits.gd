@@ -11,8 +11,8 @@ const BOSS_BODY := &"boss_body"
 ## The world's slow takes it for slowtime/boss_share of its time only, and while one lives the whole slow is that
 ## share (§64.8, 70.2; WorldTime): the Trio, the Brigade and its workers, the Kadrovik, the roof's core.
 const SLOWTIME_BOSS := &"slowtime_boss"
-## No slow of its own takes it (EnemyDaze; an elite resists by being one): the Trio, the Brigade's workers, the
-## Host, the roof's core, the Kadrovik at his desk, tier 3's chief.
+## No stun of the drum's passives holds it, nor does «Разрядник» (a slow takes everyone): the Trio, the Brigade's workers,
+## the Host, the roof's core, the Kadrovik at his desk, the Conductor and his orchestra, tier 3's chief.
 const DAZE_PROOF := &"daze_proof"
 ## No wall's blow, no bump into others, never flung over the shaft's edge (§2.15, §8яш.1; EnemyFlight): the bosses'
 ## bodies and tier 3's chief.

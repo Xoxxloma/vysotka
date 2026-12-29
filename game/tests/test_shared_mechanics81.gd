@@ -2,13 +2,13 @@
 ## mechanic, and the style cards pay for the three in their own currency.
 ## - A slow: its walk, its windup and its blow at its share alike - a creep's windup and
 ##   lunge last longer, never shorter (the dodge's window only grows); the stun laid on
-##   it is never stretched; its seconds the hero's; none on an elite or a boss's role.
+##   it is never stretched; its seconds the hero's; an elite's and a boss's as anyone's (test_boss_slow).
 ## - «Уклон»: the first 1 / 2 / 3 blows on a stunned or slowed enemy, each stretch of it, a
 ##   sure crit (no chance of one needed).
-## - «Неваляшка»: while he stands the enemies within 3 m (3.5 at 3) slowed 30 / 35 / 40 %;
+## - «Неваляшка»: while he stands the enemies within 3 m (3.5 at 3) slowed 20 / 25 / 30 %;
 ##   it wears off soon after he moves.
 ## - «Периметр»: a stunned enemy counts none; a slowed one counts.
-## - «Дальнобой»: those a drum's shot hit slowed 30 / 35 / 40 % for 2 / 2 / 2.5 s; a fist or
+## - «Дальнобой»: those a drum's shot hit slowed 15 / 20 / 25 % for 2 / 2 / 2.5 s; a fist or
 ##   a passive's blow not.
 ## - «Препарат Н-7»: a blow on a dazed one +2 / 3 / 4 % a unit over cobalt, never over +60 %;
 ##   the break - «Неваляшка» + «Н-7» + «Без тормозов» at a high psychosis: both caps hold, a punch on a
@@ -173,18 +173,20 @@ func test_two_slows_each_for_its_own_seconds() -> bool:
 	return true
 
 
-func test_no_slow_on_an_elite_or_a_boss() -> bool:
+## Rules §8яя.2: one slow for everyone, an elite and one no stun holds as a plain one.
+func test_a_slow_takes_an_elite_and_a_boss_s_body_alike() -> bool:
 	_stage()
 	var elite := _creep(Vector3(-2.0, 0.0, -3.0), false, true)
 	var desk := _creep(Vector3(2.0, 0.0, -3.0))
-	desk.traits.append(Traits.DAZE_PROOF)
+	desk.traits.append_array([Traits.BOSS_BODY, Traits.DAZE_PROOF])
 	var plain := _creep(Vector3(0.0, 0.0, -5.0))
 	await physics_frames(2)
 	for enemy: Enemy in [elite, desk, plain]:
-		enemy.slow(2.0, 0.5)
-	check(not elite.is_slowed() and is_equal_approx(WorldTime.of(elite), 1.0), "81.3 an elite never slowed")
-	check(not desk.is_slowed() and is_equal_approx(WorldTime.of(desk), 1.0), "81.3 a daze-proof body (the Kadrovik's trait) never slowed")
-	check(plain.is_slowed(), "control: a plain one slowed")
+		enemy.slow(0.5, 0.8)
+		check_near(WorldTime.of(enemy), 0.8, "at the same share", 0.001)
+	await seconds(0.6)
+	for enemy: Enemy in [elite, desk, plain]:
+		check(not enemy.is_slowed() and is_equal_approx(WorldTime.of(enemy), 1.0), "for the same time")
 	return true
 
 
@@ -215,15 +217,13 @@ func test_dodge_sure_crits_a_stretch() -> bool:
 	return true
 
 
-## Rules §8яяд.4: weakened is burning and wounded too, on one no slow takes.
+## Rules §8яяд.4: weakened is burning and wounded too.
 func test_a_burning_elite_pays_the_cards_of_the_weakened() -> bool:
 	_stage(true)
 	var elite := _creep(Vector3(0.0, 0.0, -1.5), false, true)
 	elite.health.set_max_hp(100000.0)
 	elite.health.reset()
 	await physics_frames(2)
-	elite.slow(2.0, 0.5)
-	check(not elite.is_slowed(), "control: no slow takes an elite")
 	Upgrades.apply({&"dodge": 1, &"execute": 1, &"n7": 1})
 	_rig.drum.add_psychosis(10.0)
 	await physics_frames(3)
@@ -260,7 +260,7 @@ func test_tumbler_slows_those_near_while_he_stands() -> bool:
 	await seconds(0.4)
 	check(tumbler.is_standing(), "control: he stands")
 	check(near.is_slowed(), "81.3 one 3.2 m off (3 m and its body): slowed")
-	check_near(WorldTime.of(near), 0.7, "81.3 level 1: 30 %", 0.001)
+	check_near(WorldTime.of(near), 0.8, "81.3 level 1: 20 %", 0.001)
 	check(not far.is_slowed(), "one 5 m off: not")
 	Input.action_press(&"move_right")
 	await physics_frames(2)
@@ -273,7 +273,7 @@ func test_tumbler_slows_those_near_while_he_stands() -> bool:
 	near.global_position = Vector3(0.0, 0.0, -3.8)
 	await seconds(0.6)
 	check(near.is_slowed(), "81.3 level 3: 3.5 m and its body")
-	check_near(WorldTime.of(near), 0.6, "81.3 level 3: 40 %", 0.001)
+	check_near(WorldTime.of(near), 0.7, "81.3 level 3: 30 %", 0.001)
 	return true
 
 
@@ -310,7 +310,7 @@ func test_long_range_slows_those_a_shot_hit() -> bool:
 	punched.hurtbox.take_hit(HitInfo.make(5.0, HitInfo.KIND_MELEE, _player, AHEAD, 0.0))
 	passive.hurtbox.take_hit(HitInfo.make(5.0, HitInfo.KIND_DRUM, _player, AHEAD, 0.0, &"nozzle"))
 	check(shot.is_slowed(), "81.3 a drum's shot hit it: slowed")
-	check_near(WorldTime.of(shot), 0.7, "level 1: 30 %", 0.001)
+	check_near(WorldTime.of(shot), 0.85, "level 1: 15 %", 0.001)
 	check(not punched.is_slowed(), "a fist's blow: not")
 	check(not passive.is_slowed(), "a passive's blow: not")
 	await seconds(1.9)
@@ -321,7 +321,7 @@ func test_long_range_slows_those_a_shot_hit() -> bool:
 	shot.global_position = Vector3(-2.0, 0.0, -3.0)
 	await physics_frames(2)
 	_rig.effects.cast(&"wave")
-	check_near(WorldTime.of(shot), 0.6, "81.3 level 3: 40 %", 0.001)
+	check_near(WorldTime.of(shot), 0.75, "81.3 level 3: 25 %", 0.001)
 	await seconds(2.4)
 	check(shot.is_slowed(), "level 3: still at 2.4 s (2.5 s)")
 	return true
@@ -360,9 +360,9 @@ func test_n7_a_blow_on_a_dazed_one_and_the_break_s_caps() -> bool:
 func test_the_cards_lines_by_level() -> bool:
 	_knob(CardMarks.POWER, 1.5)
 	var rows := {
-		&"tumbler": [["0,5", "20", "3", "30"], ["0,5", "23", "3", "35"], ["0,3", "25", "3,5", "40"]],
+		&"tumbler": [["0,5", "20", "3", "20"], ["0,5", "23", "3", "25"], ["0,3", "25", "3,5", "30"]],
 		&"cover": [["4", "40"], ["4", "46"], ["3,5", "50"]],
-		&"long_range": [["15", "30", "2"], ["22", "35", "2"], ["30", "40", "2,5"]],
+		&"long_range": [["15", "15", "2"], ["22", "20", "2"], ["30", "25", "2,5"]],
 		&"five_year": [["0,5", "1,5"], ["0,75", "1,5"], ["1", "1,5"]],
 	}
 	for id: StringName in rows:

@@ -163,6 +163,10 @@ func take_stage(stage: Rect2, podium: Vector3) -> void:
 func seat(section: OrchestraSection) -> void:
 	orchestra.sections[section.kind] = section
 	section.hear(music)
+	if daze.together.is_empty():
+		daze.together.append(self)
+	daze.together.append(section)
+	section.daze.together = daze.together
 	_groups_hp[section.kind] = section.health.hp
 	section.health.add_hit_interceptor(_on_group_blow.bind(section))
 	section.health.changed.connect(func(hp: float, _max: float) -> void: _group_lost(section.kind, hp))
@@ -214,6 +218,11 @@ func make_elite() -> void:
 	pass
 
 
+## A slow on him or on a group is the waltz's: it and its beats go slower, the whole fight with them.
+func run_at(share: float) -> void:
+	music.drag = share
+
+
 func stops_thrown() -> bool:
 	return true
 
@@ -240,7 +249,7 @@ func _physics_process(delta: float) -> void:
 
 func _tick(delta: float) -> void:
 	move_velocity = Vector3.ZERO
-	_left -= delta
+	_left -= delta * music.drag
 	_shared.tick(delta)
 	var struck := clock.tick(delta)
 	blows.tick()
@@ -250,7 +259,7 @@ func _tick(delta: float) -> void:
 		return
 	if state != State.FINAL:
 		orchestra.tick()
-		_turn_to(orchestra.looks_to, delta)
+		_turn_to(orchestra.looks_to, delta * music.drag)
 	match state:
 		State.WAIT:
 			steps.lay_if_bare()
@@ -300,7 +309,7 @@ func _begin_play() -> void:
 
 ## The parts go on beat by beat round the answers.
 func _tick_play(delta: float, struck: bool) -> void:
-	answers.tick(delta, Flat.distance(target.global_position, steps.podium) <= tune(&"conductor/stand_m"))
+	answers.tick(delta * music.drag, Flat.distance(target.global_position, steps.podium) <= tune(&"conductor/stand_m"))
 	if struck:
 		answers.beat()
 		parts.beat()

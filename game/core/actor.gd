@@ -132,8 +132,7 @@ func is_slowed() -> bool:
 	return false
 
 
-## Weakened (rules §8яяг.17): stunned, slowed, burning or wounded. What neither stuns nor slows a boss or an elite may
-## still burn.
+## Weakened (rules §8яяг.17): stunned, slowed, burning or wounded.
 func is_weakened() -> bool:
 	return is_stunned() or is_slowed() or wounded
 

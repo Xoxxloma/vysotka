@@ -3,6 +3,7 @@
 ## file of the game edited:
 ## 1. its loudness and its pace come to its track while its fight goes, the bus's effects as they were; the fight is
 ##    told its pace, its place goes at it; a stumble is short and leaves the track whole, a little late;
+##    a slow on the fight takes its track down with it and lets it go;
 ## 2. a seek moves its track, the fight is told where it is now; a stop breaks it off with no fade;
 ## 3. every end of the fight lets the music go with no call of the room's: the hero down, the room cleared, the next
 ##    room, the main menu.
@@ -59,6 +60,22 @@ func test_its_tone_reaches_its_track() -> bool:
 	_step(3.0)
 	check_near(_pitch(), 1.0, "back at its own pace", 0.001)
 	check_near(_music.player_of(TRACK).volume_db, loud, "as loud as before", 0.05)
+	return true
+
+
+## Slowed with its fight, its share is over the pace asked for, and gone with the slow; as loud all the while.
+func test_a_slow_on_the_fight_drags_its_track() -> bool:
+	var lead := await _fight()
+	_lead_it(lead)
+	var loud := _music.player_of(TRACK).volume_db
+	lead.drag = 0.7
+	_step(1.0)
+	check_near(_pitch(), QUICK * 0.7, "slower by its share", 0.001)
+	check_near(lead.pace_now(), QUICK * 0.7, "the fight is told so", 0.001)
+	check_near(_music.player_of(TRACK).volume_db, loud, "as loud", 0.05)
+	lead.drag = 1.0
+	_step(1.0)
+	check_near(_pitch(), QUICK, "let go: the pace asked for", 0.001)
 	return true
 
 

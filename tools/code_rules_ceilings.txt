@@ -347,7 +347,7 @@ foreign-id | game/run/easter/night_shift.gd | 3 | game-developer | step 3
 foreign-id | game/run/fight_metrics.gd | 40 | game-developer | step 3
 foreign-id | game/run/foreman_norm.gd | 1 | game-developer | step 3
 foreign-id | game/run/house_memory.gd | 8 | game-developer | step 3
-foreign-id | game/run/meta_perks.gd | 6 | game-developer | step 3
+foreign-id | game/run/meta_perks.gd | 5 | game-developer | step 3
 foreign-id | game/run/office_force.gd | 28 | game-developer | step 3
 foreign-id | game/run/palace_force.gd | 11 | game-developer | step 3
 foreign-id | game/run/run_director.gd | 4 | game-developer | step 3
@@ -1815,7 +1815,7 @@ pub-size | game/enemies/enemy.gd | 60 | game-developer | step 1
 pub-size | game/player/player.gd | 50 | game-developer | step 1
 pub-size | game/run/decree.gd | 47 | game-developer | step 3
 pub-size | game/run/director/rewards.gd | 49 | game-developer | step 3
-pub-size | game/run/meta_perks.gd | 34 | game-developer | step 3
+pub-size | game/run/meta_perks.gd | 33 | game-developer | step 3
 pub-size | game/run/run_director.gd | 104 | game-developer | step 3
 pub-size | game/run/run_log.gd | 33 | game-developer | step 3
 pub-size | game/run/shelter/basement_talk.gd | 38 | game-developer | step 3
@@ -2072,7 +2072,7 @@ test-only-api | game/run/easter/corridor_queue.gd | 1 | game-developer | step 6 
 test-only-api | game/run/easter/night_shift.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/run/easter/zone_field.gd | 4 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/run/meta_presets.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
-test-only-api | game/run/meta_trail.gd | 2 | game-developer | step 6 | why: the tree's one row split per file, each at its count
+test-only-api | game/run/meta_trail.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/run/run_director.gd | 6 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/run/run_log.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/run/shelter/basement_ally.gd | 4 | game-developer | step 6 | why: the tree's one row split per file, each at its count

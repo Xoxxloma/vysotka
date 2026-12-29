@@ -25,7 +25,7 @@ const ROWS: Array[Dictionary] = [
 ## «Туполинский разгон»: the dash longer (+50 / +75 / +75 %), and (§8яс) it hits all on its way for this share of a
 ## fist's blow: 25 / 30 / 35 % in the game;
 ## «Хронослед» (dash_upgrades.gd): its hurt a second at the default power (10 / 15 / 20), its strip's seconds
-## (3 / 3 / 4), the enemies' slow in it (none / 30 / 50 %), at 3 the enemies' shots slowed in it too;
+## (3 / 3 / 4), the enemies' slow in it (none / 20 / 30 %), at 3 the enemies' shots slowed in it too;
 ## «Жёсткая посадка»: its share of a fist (a third / a half / a half), its radius (2.5 / 2.5 / 3 m), its stun at 3
 ## (the floor cracks: 0.5 s); their level 1 is dash_upgrades.gd's.
 ## «Глазомер»: its share of a crit's chance (Crit: crit/chance, the sources add up to
@@ -53,8 +53,8 @@ const TUNING: Dictionary[StringName, float] = {
 	&"chronotrail/dps_l2": 15.0,
 	&"chronotrail/dps_l3": 20.0,
 	&"chronotrail/sec_l3": 4.0,
-	&"chronotrail/slow_l2": 0.3,
-	&"chronotrail/slow_l3": 0.5,
+	&"chronotrail/slow_l2": 0.2,
+	&"chronotrail/slow_l3": 0.3,
 	&"chronotrail/shots_l3": 1.0,
 	&"hard_landing/share_l2": 0.5,
 	&"hard_landing/radius_l3": 3.0,

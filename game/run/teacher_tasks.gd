@@ -54,7 +54,7 @@ const SHOT_KILLS := 2
 const TUNING: Dictionary[StringName, float] = {
 	&"notebook/active": 3.0,
 	&"perk/teacher/konspekt_sec": 3.0,
-	&"perk/teacher/konspekt_slow": 0.5,
+	&"perk/teacher/konspekt_slow": 0.7,
 	## §8яу.23: «Конспект»'s reach round the hero.
 	&"perk/teacher/notes_radius": 5.0,
 	&"perk/teacher/shpargalka_charges": 1.0,

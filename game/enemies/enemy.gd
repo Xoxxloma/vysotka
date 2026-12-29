@@ -273,7 +273,7 @@ func _physics_process(delta: float) -> void:
 		_tick_spawn(delta)
 		return
 	walking = false
-	var own := daze.own()  # A stun or a freeze is never stretched by its slow.
+	var own := WorldTime.own_of(self)  # A stun or a freeze is never stretched by its slow.
 	daze.tick(delta)
 	_tick_aura(delta)
 	_freeze_left = maxf(_freeze_left - delta / own, 0.0)
@@ -543,10 +543,14 @@ func is_walking_off() -> bool:
 	return _walk_off_goal != Vector3.INF
 
 
-## For `seconds` the enemy runs at `scale` of its speed - its walk, windup and blow (§8л.13; enemy_daze.gd: none
-## on a boss or an elite).
+## For `seconds` the enemy runs at `scale` of its speed - its walk, windup and blow (§8л.13; enemy_daze.gd).
 func slow(seconds: float, scale: float) -> void:
 	daze.slow(seconds, scale)
+
+
+## Its whole time at `share` of its speed from now, 1 - as ever (enemy_daze.gd's word).
+func run_at(share: float) -> void:
+	WorldTime.set_own(self, share)
 
 
 func is_slowed() -> bool:

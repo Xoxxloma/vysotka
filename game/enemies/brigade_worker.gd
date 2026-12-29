@@ -151,6 +151,7 @@ func _hold_on_chain() -> void:
 ## §8у.8: down - its death played to its last pose and held there (not dead: the Brigade waits
 ## for the next run).
 func fall_down() -> void:
+	daze.clear()
 	speed = 0.0
 	goal = global_position
 	set_physics_process(false)

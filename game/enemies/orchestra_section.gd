@@ -115,6 +115,11 @@ func make_elite() -> void:
 	pass
 
 
+## Slowed, it plays the Conductor's slower waltz (Conductor.run_at): its own time is the same.
+func run_at(_share: float) -> void:
+	pass
+
+
 func stops_thrown() -> bool:
 	return true
 

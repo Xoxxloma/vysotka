@@ -8,6 +8,8 @@ const TUNING: Dictionary[StringName, float] = {
 	## Its loudness goes so many dB a second, its pace so much a second.
 	&"music/lead_db": 12.0,
 	&"music/lead_pace": 0.15,
+	## A slow on its fight takes it down, and lets it go, by so much of its pace a second.
+	&"music/lead_drag": 1.0,
 	## A stumble: so long (s); at its deepest this share of the pace, so much quieter (dB).
 	&"music/stumble_sec": 0.4,
 	&"music/stumble_pace": 0.4,
@@ -24,6 +26,7 @@ var pace: float = 1.0
 
 var _to_db: float = 0.0
 var _to_pace: float = 1.0
+var _to_drag: float = 1.0
 ## The seconds since the last stumble began.
 var _tripped: float = INF
 
@@ -40,10 +43,11 @@ func stumble() -> void:
 func step(real: float, lead: MusicLead) -> void:
 	_to_db = move_toward(_to_db, lead.gain_db if lead != null else 0.0, tuned(&"music/lead_db") * real)
 	_to_pace = move_toward(_to_pace, lead.pace if lead != null else 1.0, tuned(&"music/lead_pace") * real)
+	_to_drag = move_toward(_to_drag, lead.drag if lead != null else 1.0, tuned(&"music/lead_drag") * real)
 	_tripped += real
 	var trip := _trip(_tripped / maxf(tuned(&"music/stumble_sec"), 0.01))
 	gain_db = _to_db + tuned(&"music/stumble_db") * trip
-	pace = maxf(_to_pace * lerpf(1.0, tuned(&"music/stumble_pace"), trip), LEAST)
+	pace = maxf(_to_pace * _to_drag * lerpf(1.0, tuned(&"music/stumble_pace"), trip), LEAST)
 
 
 ## How deep in a stumble at `share` of it, 0..1.

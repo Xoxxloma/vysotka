@@ -15,6 +15,8 @@ signal cut
 ## How much louder the track is (dB), how many times quicker - its pitch goes with it.
 var gain_db: float = 0.0
 var pace: float = 1.0
+## The share of its pace the track is slowed to with its fight (1 - not).
+var drag: float = 1.0
 
 ## Told by the music every frame of the fight: what strikes and what is seen may keep the track's time.
 ## Where the track is now (s); below 0 - it does not sound.
@@ -27,7 +29,7 @@ var held: float = 0.0
 
 ## The track's seconds in a second of the fight: as it sounds, as it is asked while it does not.
 func pace_now() -> float:
-	return pace_heard if place >= 0.0 else pace
+	return pace_heard if place >= 0.0 else pace * drag
 
 
 func seek(at: float) -> void:

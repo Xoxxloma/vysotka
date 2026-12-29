@@ -14,7 +14,7 @@ const NUMBERS: Dictionary[StringName, Array] = {
 	&"torsion": [["4", "60", "1,5"], ["4", "40", "1,33"]],
 	&"hammer": [["60"], ["40"]],
 	&"payback": [["4", "100"], ["4", "67"]],
-	&"tumbler": [["0,5", "20", "3", "30"], ["0,5", "13", "3", "20"]],
+	&"tumbler": [["0,5", "20", "3", "20"], ["0,5", "13", "3", "13"]],
 	&"scavenger": [["20"], ["13"]],
 }
 const SAID := preload("res://tests/stubs/said.gd")

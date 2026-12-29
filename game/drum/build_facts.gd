@@ -13,7 +13,7 @@ signal strike_landed(enemy: Actor, hit: HitInfo)
 ## CRIT: the fists' (`hit.crit`) or the shot's (its first alone, `hit.shot_crit` over 1).
 signal crit_landed(enemy: Actor, hit: HitInfo)
 ## WALL: `enemy` took the blow of a wall or of another he was sent into, each of the two is told; whom nothing sends
-## anywhere - a boss, an elite (Traits.DAZE_PROOF) - takes the hero's strong strike in its place (`hit` is that strike).
+## anywhere - a boss (Traits.DAZE_PROOF) - takes the hero's strong strike in its place (`hit` is that strike).
 signal walled(enemy: Actor, hit: HitInfo)
 ## KILL: `enemy` died, its state still on it.
 signal killed(enemy: Actor, hit: HitInfo)

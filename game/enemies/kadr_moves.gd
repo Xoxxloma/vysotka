@@ -277,6 +277,12 @@ func _room() -> Node:
 	return room if room != null else k.get_parent()
 
 
+## `thing` of his into the hall, at his time: slowed, what he has laid and what he counts to go on together.
+func _lay(thing: Node) -> void:
+	_room().add_child(thing)
+	WorldTime.follow(thing, k)
+
+
 ## A stamp's red: kadr/stamp_warn at the wave's tempo, never shorter than escape_sec() - a stamp appearing over
 ## the hero leaves him time to run out at a plain run.
 func stamp_warn() -> float:
@@ -300,7 +306,7 @@ func stamp_at(at: Vector3, warn: float = -1.0, damage: float = -1.0) -> Node3D:
 	if _stamp_materials.size() == 2:
 		stamp.head_material = _stamp_materials[0]
 		stamp.ink_material = _stamp_materials[1]
-	_room().add_child(stamp)
+	_lay(stamp)
 	return stamp
 
 
@@ -390,7 +396,7 @@ func _fling(shots: Array[Array]) -> void:
 		var sheet: SHEET = SHEET.new()
 		sheet.setup(k, from + Vector3(0.0, SHEET_HEIGHT, 0.0), shot[1] as Vector3, k.tune(&"kadr/sheet_speed"), k.tune(&"kadr/sheet_damage"), exclude, Rivet.room_of(k))
 		sheet.paper_material = _paper
-		_room().add_child(sheet)
+		_lay(sheet)
 	Events.sfx.emit(&"kadr_sheets", k.global_position)
 
 
@@ -531,7 +537,7 @@ func _resolution(along_z: bool, crossed: bool = false) -> void:
 		k.quick(&"kadr/res_warn"), k.tune(&"kadr/res_damage"), k.tune(&"kadr/res_knock")) as RESOLUTION
 	resolution.hero = k.target
 	resolution.crossed = crossed
-	_room().add_child(resolution)
+	_lay(resolution)
 
 
 func _archive_back() -> void:
@@ -586,14 +592,13 @@ func _pile_half() -> float:
 ## Piles on `spots`, none on a desk.
 func _archive(spots: Array[Vector3]) -> void:
 	k.say(LINES.one("KADR_ARCHIVE_%d", k.rng), k.tune(&"kadr/line_sec"))
-	var room := _room()
 	Events.sfx.emit(&"kadr_archive_windup", _in_hall(spots[0]) if not spots.is_empty() else k.global_position)
 	for at in spots:
 		if k.desks.covers(_in_hall(at), _pile_half()):
 			continue
 		var pile := PILE.new().setup(k, _in_hall(at), k.quick(&"kadr/archive_warn"), k.tune(&"kadr/archive_damage"),
 			k.tune(&"kadr/archive_radius"), k.tune(&"kadr/archive_block"))
-		room.add_child(pile)
+		_lay(pile)
 
 
 ## «Циркуляр»: a ring of sheets out of his desk, `delay` later (its red the same time
@@ -613,7 +618,7 @@ func _circular(delay: float, gapped: bool = false) -> void:
 			k.tune(&"kadr/ring_width"), k.quick(&"kadr/ring_warn"), k.tune(&"kadr/ring_damage"), k.tune(&"kadr/ring_knock"), gaps) as CIRCULAR
 		ring.hero = k.target
 		ring.paper_material = _paper
-		_room().add_child(ring)
+		_lay(ring)
 		circulars.append(ring)
 		Events.sfx.emit(&"kadr_ring_windup", k.global_position)
 	if delay <= 0.0:

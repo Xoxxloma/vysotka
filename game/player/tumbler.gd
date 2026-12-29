@@ -64,7 +64,7 @@ func _physics_process(delta: float) -> void:
 
 
 ## The enemies within `player/tumbler_radius` of `player` (beyond their bodies) slowed for SLOW_HOLD:
-## walk, windup and blow (Enemy.slow: none on a boss or an elite).
+## walk, windup and blow (Enemy.slow).
 func slow_round(player: Node3D) -> void:
 	var share := clampf(tuned(&"player/tumbler_slow"), 0.0, 1.0)
 	var radius := tuned(&"player/tumbler_radius")
