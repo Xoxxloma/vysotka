@@ -648,14 +648,14 @@ func undress_model(model: Node3D) -> void:
 
 ## Adds a push in m/s (flattened to XZ, scaled by the enemy's knockback scale)
 ## that fades with `enemy/knockback_friction`. A new push may slam the enemy into a wall again (rules §2.15): the
-## wall's blow is the drum's of `by`; with none given it stays the last pusher's.
-func apply_knockback(impulse: Vector3, by: Actor = null) -> void:
+## wall's blow is of `kind` and `by`; with none given it stays the last pusher's.
+func apply_knockback(impulse: Vector3, by: Actor = null, kind: StringName = HitInfo.KIND_DRUM) -> void:
 	_push(impulse, push_scale())
 	# §8яа.8а: a push of no strike is no «отброшен».
 	if by == null:
 		_flight.unstrike()
 	else:
-		_flight.blame(HitInfo.KIND_DRUM, by, false)
+		_flight.blame(kind, by, false)
 
 
 ## A push as the strong strike's, no damage (§8яу.20, «Центрифуга»: into enemies and

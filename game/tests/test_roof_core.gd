@@ -10,6 +10,7 @@ const CORE_SCENE := preload("res://enemies/house_core.tscn")
 const ANTENNA_SCENE := preload("res://enemies/roof_antenna.tscn")
 const LADDER := preload("res://drum/psychosis_ladder.gd")
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
+const SHOVE_CARDS := preload("res://run/shove_cards.gd")
 
 var _arena: Arena
 var _player: Player
@@ -116,6 +117,16 @@ func test_an_antenna_takes_half_a_fist_and_a_hundred_from_a_flung_enemy() -> boo
 	await seconds(0.5)
 	check_near(antenna.health.hp, 270.0, "§8ф.7 a flung enemy: 100, once")
 	check(antenna.global_position.distance_to(Vector3.ZERO) < 0.05, "§8ф.3 never moved")
+	return true
+
+
+## «Чапаев»'s blow of a body flying by is no crash: what it says.
+func test_a_blow_of_one_flying_by_is_no_ram() -> bool:
+	_roof(Vector3(-2.0, 0.0, 5.0), [Vector2(0.0, 0.0)] as Array[Vector2])
+	await physics_frames(3)
+	var antenna := _core.antennas[0]
+	antenna.hurtbox.take_hit(HitInfo.make(40.0, HitInfo.KIND_THROW, _player, Vector3.RIGHT, 8.0, SHOVE_CARDS.CHAPAEV))
+	check_near(antenna.health.max_hp - antenna.health.hp, 40.0, "40, not a ram's 100")
 	return true
 
 

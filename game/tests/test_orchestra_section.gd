@@ -8,6 +8,7 @@ const CORPS := preload("res://enemies/corps_ballet.tscn")
 const PHRASES := preload("res://enemies/conductor_phrases.gd")
 const GRID := preload("res://tests/stubs/stage_grid.gd")
 const WAYS := preload("res://enemies/conductor_ways.gd")
+const SHOVE_CARDS := preload("res://run/shove_cards.gd")
 const SOURCE := &"test_orchestra_section"
 ## So much free floor before each group (m); farther than any way on the stage.
 const FRONT := 3.0
@@ -119,6 +120,17 @@ func test_an_enemy_thrown_into_it_takes_half() -> bool:
 	body.apply_knockback(Vector3(-24.0, 0.0, 0.0))
 	await physics_frames(60)
 	check(absf(section.health.hp / section.health.max_hp - (1.0 - share)) < 0.02, "one flight - one ram: %.2f left" % (section.health.hp / section.health.max_hp))
+	return true
+
+
+## «Чапаев»'s blow of a body flying by is no crash: what it says, twice in a row.
+func test_a_blow_of_one_flying_by_is_no_ram() -> bool:
+	await _seated()
+	var section := _stage.sections[PHRASES.STRINGS]
+	for i in 2:
+		_hit(section, 40.0, HitInfo.KIND_THROW, SHOVE_CARDS.CHAPAEV)
+		await physics_frames(2)
+	check_near(section.health.max_hp - section.health.hp, 80.0, "two blows of 40", 0.5)
 	return true
 
 

@@ -40,6 +40,8 @@ var _five_year_left: float = 0.0
 var _slams_healed: float = 0.0
 ## «Чапаев»: instance id of an enemy in flight -> the ids it has knocked down.
 var _flights: Dictionary[int, Dictionary] = {}
+## «Чапаев»: the ids it hurts no more in this deed of the hero's.
+var _hurt: Dictionary[int, bool] = {}
 ## The room's enemies, kept for the tick's reads (§11.2).
 var _enemies: GroupList
 
@@ -94,7 +96,8 @@ func _fly() -> void:
 		_knock_down(flyer)
 
 
-## Those within aug/chapaev/reach of `flyer` now, each once a flight.
+## Those within aug/chapaev/reach of `flyer` now, each once a flight - hurt once a deed of the hero's, pushed on by the
+## others of it: its push makes a flyer of the struck one, and in a crowd all would hurt all.
 func _knock_down(flyer: Enemy) -> void:
 	var reach := maxf(tuned(&"aug/chapaev/reach"), 0.0)
 	var struck: Dictionary = _flights.get_or_add(flyer.get_instance_id(), {})
@@ -107,8 +110,15 @@ func _knock_down(flyer: Enemy) -> void:
 		if gap > flyer.body_radius + other.body_radius + reach:
 			continue
 		struck[other.get_instance_id()] = true
-		other.hurtbox.take_hit(PlayerDamage.hit(tuned(&"aug/chapaev/damage"), HitInfo.KIND_THROW, _player, direction, tuned(&"aug/chapaev/push"), CHAPAEV))
-		Events.sfx.emit(&"chapaev_hit", other.global_position)
+		if other.knockback_velocity().length() < tuned(&"aug/chapaev/min_speed"):
+			_hurt[flyer.get_instance_id()] = true  # This one flies of its blow: it does not hurt it back.
+		var hit := PlayerDamage.hit(tuned(&"aug/chapaev/damage"), HitInfo.KIND_THROW, _player, direction, tuned(&"aug/chapaev/push"), CHAPAEV)
+		if _hurt.has(other.get_instance_id()):
+			other.apply_knockback(direction * hit.knockback, _player, hit.kind)
+		else:
+			if other.hurtbox.take_hit(hit):
+				_hurt[other.get_instance_id()] = true
+			Events.sfx.emit(&"chapaev_hit", other.global_position)
 		if not other.stops_thrown() and not other.health.is_dead():
 			other.stun(tuned(&"aug/chapaev/down"))
 
@@ -131,7 +141,8 @@ func _heal(amount: float) -> float:
 		return 0.0
 	var before := health.hp
 	health.heal(amount)
-	Events.sfx.emit(&"hero_heal", Vector3.INF)
+	if health.hp > before:
+		Events.sfx.emit(&"hero_heal", Vector3.INF)
 	return health.hp - before
 
 
@@ -154,8 +165,9 @@ static func slam_kill(hit: HitInfo, hero: Hero) -> bool:
 	return hit != null and hero != null and hit.source == hero and SLAM_TAGS.has(hit.tag)
 
 
-## «Пятилетка»: a deed of the hero's begins - its seconds anew.
+## A deed of the hero's begins: «Пятилетка»'s seconds and «Чапаев»'s blows anew.
 func _new_deed() -> void:
+	_hurt.clear()
 	_five_year_left = maxf(tuned(&"aug/five_year/most"), 0.0)
 
 

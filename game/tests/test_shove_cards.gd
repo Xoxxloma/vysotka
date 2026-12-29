@@ -20,21 +20,33 @@ var _run := RunState.new()
 var _knocked: Dictionary[Node3D, float] = {}
 ## The slams of the bodies in flight, by their tags.
 var _slammed_by: Array[StringName] = []
+## The kinds of those slams: whose push the run's record says they were.
+var _slam_kinds: Array[StringName] = []
+var _heal_sounds: int = 0
 
 
 func cleanup() -> void:
 	super()
 	_enemies.clear()
 	_slammed_by.clear()
+	_slam_kinds.clear()
+	_heal_sounds = 0
 	Upgrades.clear()
 	Tuning.remove_modifiers(SOURCE)
 	if Events.enemy_hit.is_connected(_on_enemy_hit):
 		Events.enemy_hit.disconnect(_on_enemy_hit)
+	if Events.sfx.is_connected(_on_sfx):
+		Events.sfx.disconnect(_on_sfx)
+
+
+func _on_sfx(id: StringName, _at: Vector3) -> void:
+	_heal_sounds += int(id == &"hero_heal")
 
 
 func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 	if hit.tag == Enemy.FLIGHT.BUMP_TAG or hit.tag == Enemy.FLIGHT.BUMPED_TAG:
 		_slammed_by.append(hit.tag)
+		_slam_kinds.append(hit.kind)
 	if hit.tag == ShoveCards.CHAPAEV:
 		_knocked[enemy] = _knock(enemy) + hit.amount
 
@@ -88,6 +100,7 @@ func _unstage() -> void:
 	_enemies.clear()
 	await physics_frames(2)
 	_slammed_by.clear()
+	_slam_kinds.clear()
 
 
 func test_chapaev_a_flung_enemy_knocks_down_whom_it_hits_once() -> bool:
@@ -130,6 +143,54 @@ func test_chapaev_strikes_those_within_a_metre_of_the_flight() -> bool:
 		check_near(_knock(passed), 20.0 + 20.0 * level, "level %d: 0.8 m off its way" % level, 0.5)
 		check_eq(_knock(farther), 0.0, "level %d: 1.3 m off it - nothing" % level)
 		await _unstage()
+	return true
+
+
+## A crowd of five, 1.2 m apart, the first of them sent alone or all at once.
+func _crowd(level: int, all: bool) -> Array[Enemy]:
+	_stage({ShoveCards.CHAPAEV: level})
+	var crowd: Array[Enemy] = []
+	for at: Vector3 in [Vector3(3.0, 0.0, 0.0), Vector3(4.2, 0.0, 0.0), Vector3(3.0, 0.0, 1.2), Vector3(3.0, 0.0, -1.2), Vector3(4.2, 0.0, 1.2)]:
+		crowd.append(_enemy(at))
+	await physics_frames(2)
+	for i in (crowd.size() if all else 1):
+		_push(crowd[i], Vector3.RIGHT)
+	await physics_frames(30)
+	return crowd
+
+
+## In a tight crowd each takes one blow a deed of the hero's; the one he sent, none of those it sends.
+func test_chapaev_hurts_each_once_a_deed() -> bool:
+	for level: int in [1, 3]:
+		var blow := 20.0 + 20.0 * level
+		for all: bool in [false, true]:
+			var crowd := await _crowd(level, all)
+			for i in crowd.size():
+				var due := blow if all or i > 0 else 0.0
+				check_near(_knock(crowd[i]), due, "level %d, %s sent, body %d" % [level, "all" if all else "one", i], 0.5)
+			await _unstage()
+	return true
+
+
+## The next deed of his strikes them again.
+func test_chapaev_strikes_anew_with_the_next_deed() -> bool:
+	var crowd := await _crowd(1, true)
+	await physics_frames(60)
+	check_near(_knock(crowd[1]), 40.0, "control: the first deed's", 0.5)
+	Events.player_swung.emit()
+	for enemy in crowd:
+		_push(enemy, Vector3.RIGHT)
+	await physics_frames(30)
+	check_near(_knock(crowd[1]), 80.0, "a new swing: one more", 0.5)
+	return true
+
+
+## Those it spares the blow are pushed on as ever; the slams of these pushes stay a thrown body's, not the drum's.
+func test_chapaev_spares_the_blow_not_the_push() -> bool:
+	var crowd := await _crowd(1, false)
+	check(_slammed_by.size() >= 2, "control: bodies slammed")
+	check(not _slam_kinds.has(HitInfo.KIND_DRUM), "none of them the drum's: %s" % [_slam_kinds])
+	check(crowd[0].is_stunned(), "the one he sent is down among them")
 	return true
 
 
@@ -212,8 +273,15 @@ func test_utilizer_s_slams_heal_so_much_a_room() -> bool:
 		var creep := _enemy(Vector3(3.0, 0.0, 0.0))
 		var die := func(tag: StringName) -> void: Events.enemy_died.emit(creep, HitInfo.make(99.0, HitInfo.KIND_MELEE, _player, Vector3.ZERO, 0.0, tag))
 		health.reset()
+		_heal_sounds = 0
+		if not Events.sfx.is_connected(_on_sfx):
+			Events.sfx.connect(_on_sfx)
 		die.call(Enemy.WALL_TAG)
 		check_near(health.hp, health.max_hp, "control: a whole hero")
+		check_eq(_heal_sounds, 0, "level %d: no heal, no sound of it" % level)
+		health.hp = 40.0
+		die.call(HitInfo.TAG_SHAFT)
+		check_eq(_heal_sounds, 1, "level %d: a heal sounds" % level)
 		health.hp = 40.0
 		for i in 12:
 			die.call(Enemy.WALL_TAG)

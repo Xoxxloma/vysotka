@@ -77,13 +77,11 @@ func is_active() -> bool:
 	return not broken and super.is_active()
 
 
-## §8ф.7: the fists x0.5; a thrown or flung enemy `roof/antenna_ram`.
+## §8ф.7: the fists x0.5; an enemy flung into it brings `roof/antenna_ram` itself (_rams).
 func _pre_hit(hit: HitInfo) -> bool:
 	if broken:
 		return false
-	if hit.kind == HitInfo.KIND_THROW:
-		hit.amount = tune(&"roof/antenna_ram")
-	elif Guards.is_fist(hit):
+	if Guards.is_fist(hit):
 		hit.amount *= maxf(tune(&"roof/antenna_fist"), 0.0)
 	return true
 

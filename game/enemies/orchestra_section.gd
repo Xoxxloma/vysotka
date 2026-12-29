@@ -242,11 +242,11 @@ func ram() -> void:
 	hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_THROW, target, Vector3.ZERO, 0.0, RAM_TAG))
 
 
-## A thrown body is a ram whatever threw it; the blow that would end it breaks it.
+## A body crashed into it (ram()) takes its share; the blow that would end it breaks it.
 func _pre_hit(hit: HitInfo) -> bool:
 	if _broken or _breaking or not _guard_hit(hit):
 		return false
-	if hit.kind == HitInfo.KIND_THROW:
+	if hit.tag == RAM_TAG:
 		if _ram_left > 0.0:
 			return false
 		_ram_left = RAM_REST
