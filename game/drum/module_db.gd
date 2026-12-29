@@ -328,6 +328,10 @@ static var _given_registry: Array[Dictionary] = []
 static var _defs_cache: Dictionary[StringName, ModuleDef] = {}
 ## The rows of OWN_ROWS' files with their chamber and their effect's path, read once.
 static var _own_cache: Array[Dictionary] = []
+## The ids is_passive says yes to, gathered once for the styles' step they were asked at (passive_ids): the drum asks
+## of its every chamber many times a tick. give() and take() empty it.
+static var _passive_cache: Dictionary[StringName, bool] = {}
+static var _passive_cache_step: int = 0
 
 
 static func ids() -> Array[StringName]:
@@ -355,6 +359,7 @@ static func give(row: Dictionary) -> bool:
 		push_error("ModuleDb.give %s: %s" % [id, ", ".join(wrong) if not wrong.is_empty() else "known"])
 		return false
 	_given_registry.append(row.duplicate(true))
+	_passive_cache.clear()
 	return true
 
 
@@ -363,6 +368,7 @@ static func take(id: StringName) -> void:
 		if _given_registry[index]["id"] == id:
 			_given_registry.remove_at(index)
 	_defs_cache.erase(id)
+	_passive_cache.clear()
 
 
 static func has(id: StringName) -> bool:
@@ -422,7 +428,15 @@ static func start_chambers() -> Array[StringName]:
 
 ## True for a passive augment's id - and a boss's trophy's (§8яф.4: all six passive).
 static func is_passive(id: StringName) -> bool:
-	return passive_ids().has(id) or _own_rows().any(func(row: Dictionary) -> bool: return row["id"] == id) or is_trophy(id)
+	var step := MARKS.step()
+	if _passive_cache.is_empty() or _passive_cache_step != step:
+		_passive_cache.clear()
+		_passive_cache_step = step
+		for passive in passive_ids() + all_trophies():
+			_passive_cache[passive] = true
+		for row in _own_rows():
+			_passive_cache[row["id"]] = true
+	return _passive_cache.has(id)
 
 
 ## Rules §8щ: true for a boss's trophy.

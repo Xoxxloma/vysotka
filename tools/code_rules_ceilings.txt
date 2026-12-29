@@ -473,7 +473,7 @@ gd-warning | game/core/audio_buses.gd | 1 | game-developer | step 1
 gd-warning | game/core/save/meta_store.gd | 50 | game-developer | step 1
 gd-warning | game/core/save/save_file.gd | 5 | game-developer | step 1
 gd-warning | game/core/world_time.gd | 2 | game-developer | step 1
-gd-warning | game/drum/aim_shape.gd | 12 | game-developer | step 2
+gd-warning | game/drum/aim_shape.gd | 9 | game-developer | step 2
 gd-warning | game/drum/augments.gd | 5 | game-developer | step 2
 gd-warning | game/drum/coupling_look.gd | 3 | game-developer | step 2
 gd-warning | game/drum/desync_look.gd | 4 | game-developer | step 2
@@ -1376,7 +1376,7 @@ look | game/combat/crit.gd | 1 | game-developer | step 1
 look | game/combat/fists.gd | 2 | game-developer | step 1
 look | game/combat/strike.gd | 2 | game-developer | step 1
 look | game/combat/weapon_base.gd | 1 | game-developer | step 1
-look | game/drum/aim_shape.gd | 4 | game-developer | step 2
+look | game/drum/aim_shape.gd | 3 | game-developer | step 2
 look | game/drum/chamber_fx.gd | 12 | game-developer | step 2
 look | game/drum/decoy.gd | 1 | game-developer | step 2
 look | game/drum/drum_arm.gd | 5 | game-developer | step 2
