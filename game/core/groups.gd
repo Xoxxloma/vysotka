@@ -17,6 +17,8 @@ const AUGMENT_PICKUPS := &"augment_pickups"
 const NOTE_PICKUPS := &"note_pickups"
 const REWARD_PICKUPS := &"reward_pickups"
 const UPGRADE_PICKUPS := &"upgrade_pickups"
+## The lights over the finds to take (pickups/find_beam_look.gd): of those by one edge of the screen the nearest shines.
+const FIND_BEAMS := &"find_beams"
 ## The run's director: the pause menu asks it what the run has taken (§8б.22).
 const RUN_DIRECTOR := &"run_director"
 ## The story's director in the scene (§8яд.7: FightCursor finds it here).

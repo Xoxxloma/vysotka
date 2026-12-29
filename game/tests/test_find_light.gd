@@ -1,6 +1,7 @@
 ## The light over a find the hero is to take (pickups/find_beam_look.gd): an upgrade, an augmentation and a trophy are
 ## seen without a search - up in a cleared room, dark in a fight, breathing with no blink, at the screen's edge toward a
-## find out of the frame. No colour of a signal: the finds cold white, the trophy amber. The scrap keeps its own look.
+## find out of the frame. The whole light of one colour: the upgrade amber, the augmentation teal, the trophy cold white
+## (§8яп.6). The scrap keeps its own look.
 extends TestCase
 
 const STUB_DIRECTOR := preload("res://tests/stubs/director_stub.gd")
@@ -15,6 +16,8 @@ func _room(state: RunDirector.State) -> void:
 	_camera = Camera3D.new()
 	_camera.position = Vector3(0.0, 14.0, 10.0)
 	_camera.rotation.x = deg_to_rad(-55.0)
+	# As the game's rig: seen where it is, not between two ticks.
+	_camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_node(_camera)
 	_camera.make_current()
 	_director = STUB_DIRECTOR.new()
@@ -44,20 +47,18 @@ func _light(part: MeshInstance3D) -> Color:
 
 func test_every_find_to_take_stands_in_its_light() -> bool:
 	_room(CLEARED)
-	var trophy := _lay(_trophy(), Vector3(4.0, 0.0, 0.0))
-	var finds: Array[Node3D] = [_lay(UpgradePickup.new()), _lay(AugmentPickup.new(), Vector3(-4.0, 0.0, 0.0)), trophy]
+	var finds: Dictionary[Node3D, Color] = {
+		_lay(UpgradePickup.new()): FindLook.AMBER, _lay(AugmentPickup.new(), Vector3(-4.0, 0.0, 0.0)): FindLook.TEAL,
+		_lay(_trophy(), Vector3(4.0, 0.0, 0.0)): FindLook.TROPHY,
+	}
 	await seconds(1.0)
 	for find in finds:
 		for part: String in ["Column", "Through", "Pool"]:
 			check(_part(find, part).visible and _light(_part(find, part)).a > 0.1, "%s: its %s up" % [find.name, part])
-		var tint := _light(_part(find, "Column"))
-		if find == trophy:
-			check_eq(Color(tint, 1.0), FindLook.AMBER, "the trophy's amber")
-		else:
-			check(tint.s < 0.2 and tint.v > 0.8, "a cold white, no signal: %s" % tint)
+		for part: String in ["Column", "Through", "Pool", "Edge"]:
+			check_eq(Color(_light(_part(find, part)), 1.0), finds[find], "%s: its %s of its colour" % [find.name, part])
 		for lamp in find.find_children("*", "Light3D", true, false):
-			var lit := (lamp as Light3D).light_color
-			check(absf(lit.h - Palette.HERO.h) > 0.05 or lit.s < 0.2, "no lamp of the hero's teal: %s" % lit)
+			check_eq((lamp as Light3D).light_color, finds[find], "%s: its lamp too" % find.name)
 	var scrap := RewardPickup.new()
 	scrap.parcel = true
 	_lay(scrap, Vector3(0.0, 0.0, 3.0))
@@ -119,4 +120,43 @@ func test_out_of_the_frame_the_edge_toward_it_is_lit() -> bool:
 	find.position = Vector3.ZERO
 	await seconds(0.5)
 	check(not edge.visible, "back in the frame: out")
+	return true
+
+
+func test_of_the_finds_by_one_edge_the_nearest_shines() -> bool:
+	_room(CLEARED)
+	var near := _lay(UpgradePickup.new(), Vector3(-30.0, 0.0, 0.0))
+	var far := _lay(AugmentPickup.new(), Vector3(-34.0, 0.0, 0.0))
+	var across := _lay(_trophy(), Vector3(34.0, 0.0, 0.0))
+	await seconds(1.5)
+	check(_part(near, "Edge").visible, "the nearest one's light")
+	check(not _part(far, "Edge").visible, "no second one over it: they never add up")
+	check(_part(across, "Edge").visible, "the other side's its own")
+	near.free()
+	await seconds(0.5)
+	check(_part(far, "Edge").visible, "the nearest taken: the next one's")
+	return true
+
+
+## The camera on its way to a find: as it comes into the frame the light goes out where it stood on the screen, it does
+## not fly over it with the floor.
+func test_the_edge_s_light_goes_out_at_its_edge_as_the_camera_moves() -> bool:
+	_room(CLEARED)
+	var edge := _part(_lay(UpgradePickup.new(), Vector3(25.0, 0.0, 0.0)), "Edge")
+	await seconds(1.5)
+	check(edge.visible, "control: out of the frame, its light up")
+	const PACE := 0.15
+	var stood := _camera.unproject_position(edge.global_position)
+	var flown := 0.0
+	var out := false
+	for tick in 200:
+		_camera.position.x += PACE
+		# The frame that draws it is over by the second.
+		await frames(2)
+		if not edge.visible:
+			out = true
+			break
+		flown = maxf(flown, absf(_camera.unproject_position(edge.global_position).x - stood.x))
+	check(out, "control: the find came into the frame and its light went out")
+	check(flown < 2.0, "the light stayed at its edge: moved %.0f px" % flown)
 	return true

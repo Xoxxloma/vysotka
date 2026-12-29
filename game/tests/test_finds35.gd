@@ -38,9 +38,9 @@ func test_the_ration_of_an_upgrade() -> bool:
 	check(model != null and model.get_meta(&"find", "") == "pickup_ration", "35.8 «Паёк»: its parcel")
 	check(model != null and not model.find_children("*", "MeshInstance3D", true, false).is_empty(), "control: its model drawn")
 	var light := pickup.find_child("FloorLight", true, false) as OmniLight3D
-	check(light != null and light.light_color == FindLook.COLD, "a cold white light on the floor under it: amber is the trophy's")
+	check(light != null and light.light_color == FindLook.AMBER, "§8яп.6 an amber light on the floor under it")
 	var ring := pickup.find_child("FloorRing", true, false) as MeshInstance3D
-	check(ring != null and _hue_near((ring.material_override as StandardMaterial3D).albedo_color, FindLook.COLD), "and its soft ring of the same")
+	check(ring != null and _hue_near((ring.material_override as StandardMaterial3D).albedo_color, FindLook.AMBER), "and its soft ring of the same")
 	var holo := pickup.find_child("Holo", true, false) as FindHolo
 	check(holo != null, "35.8 its hologram over it")
 	if holo == null:
@@ -133,7 +133,7 @@ func test_the_cassette_of_an_augmentation() -> bool:
 	var model := pickup.find_child("Model", true, false) as Node3D
 	check(model != null and model.get_meta(&"find", "") == "pickup_cassette", "35.8 «Кассета»")
 	var lights := pickup.find_children("*", "Light3D", true, false)
-	check(not lights.is_empty() and lights.all(func(light: Node) -> bool: return (light as Light3D).light_color == FindLook.COLD), "its lights the finds' cold white: teal is the hero alone")
+	check(not lights.is_empty() and lights.all(func(light: Node) -> bool: return (light as Light3D).light_color == FindLook.TEAL), "§8b.7 its lights teal: it goes into his drum")
 	var holo := pickup.find_child("Holo", true, false) as FindHolo
 	var core := pickup.find_child("Core", true, false) as MeshInstance3D
 	check(holo != null and core != null, "35.8 its hologram and its core")
@@ -158,7 +158,7 @@ func test_the_case_of_a_trophy() -> bool:
 	var model := pickup.find_child("Model", true, false) as Node3D
 	check(model != null and model.get_meta(&"find", "") == "pickup_case", "35.8 «Ящик»")
 	var lights := pickup.find_children("*", "Light3D", true, false)
-	check(not lights.is_empty() and lights.all(func(light: Node) -> bool: return (light as Light3D).light_color == FindLook.AMBER), "its lights amber (the author's file)")
+	check(not lights.is_empty() and lights.all(func(light: Node) -> bool: return (light as Light3D).light_color == FindLook.TROPHY), "§8яп.6 its lights cold white")
 	check(pickup.find_child("Core", true, false) == null, "control: no cassette's core")
 	var holo := pickup.find_child("Holo", true, false) as FindHolo
 	if holo == null:

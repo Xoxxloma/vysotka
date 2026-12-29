@@ -149,7 +149,7 @@ func test_a_container_opens_three_cards_then_the_circle() -> bool:
 	var glow := Color.BLACK
 	for node in box.find_children("*", "Light3D", true, false):
 		glow = (node as Light3D).light_color
-	check(glow.v > 0.8 and glow.s < 0.25, "§8b.7 it glows a cold white, the teal is the hero's alone: value %.2f, sat %.2f" % [glow.v, glow.s])
+	check(glow.h > 0.40 and glow.h < 0.56 and glow.s > 0.3, "§8b.7/§10.8 it glows turquoise, the hero's colour: hue %.2f, sat %.2f" % [glow.h, glow.s])
 	# E in the fight: it waits.
 	var said := captions.size()
 	await _press_e_by(box)

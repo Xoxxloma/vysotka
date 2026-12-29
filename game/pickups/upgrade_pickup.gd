@@ -26,11 +26,11 @@ func _ready() -> void:
 	var shows: Array[String] = []
 	var tints: Array[Color] = []
 	FindLook.upgrade_shows(poster_ids, shows, tints)
-	var find := FindLook.build(self, FindLook.Kind.RATION, FindLook.COLD, shows, tints)
+	var find := FindLook.build(self, FindLook.Kind.RATION, FindLook.AMBER, shows, tints)
 	_model = find.get_node_or_null(^"Model") as Node3D
 	if _model != null:
 		_model.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	add_child(FindLook.BEAM.new(FindLook.COLD))
+	add_child(FindLook.BEAM.new(FindLook.AMBER))
 	_hint = _make_hint()
 	add_child(_hint)
 

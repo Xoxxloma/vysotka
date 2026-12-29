@@ -18,11 +18,9 @@ const MODELS: Dictionary[Kind, String] = {Kind.RATION: "pickup_ration", Kind.CAS
 ## Its longest side on the floor (m): big enough to read from the camera.
 const SIZES: Dictionary[Kind, float] = {Kind.RATION: 0.62, Kind.CASSETTE: 0.75, Kind.CASE: 0.85}
 const AMBER := Color(1.0, 0.66, 0.2)
-## The cassette's core and its card: what goes into the hero's drum. On the floor there is no teal but his own.
+## An augmentation's light, its cassette's core and its card: what goes into the hero's drum (art bible §2).
 const TEAL := Palette.HERO
-## The light of a find to take: a cold white, no signal.
-const COLD := Palette.STEEL
-## A trophy's card: the cold white of its frame on the drum (§8щ.4).
+## A trophy's light and its card: the cold white of its frame on the drum (§8щ.4).
 const TROPHY := ModuleDb.TROPHY_COLOR
 const RING_SIZE := 1.7
 const RING_ALPHA := 0.55
@@ -275,7 +273,7 @@ static func warm(parent: Node, at: Vector3) -> void:
 	var dummy := Node3D.new()
 	var core := _core(dummy)
 	var kinds: Array[Material] = [holo_material(AMBER), core, card_material(), glass_material()]
-	kinds.append_array(BEAM.materials(COLD))
+	kinds.append_array(BEAM.materials(AMBER))
 	for material in kinds:
 		_kept.append(material)
 		var _shader := material.get_rid()

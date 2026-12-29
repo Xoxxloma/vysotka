@@ -1,12 +1,13 @@
 ## The light over a find the hero is to take: a narrow soft column standing over the furniture and seen faintly through
 ## the walls, a pale pool on the floor round it, and, while the find is out of the frame, a soft light at the screen's edge toward it
-## (art/edge_pointer.gd). Dark while the fight goes on (an elite drops its container in the middle of one), up when the
+## (art/edge_pointer.gd); of the finds by one place of the edge the nearest shines. Dark while the fight goes on (an elite drops its container in the middle of one), up when the
 ## room is cleared; it breathes slowly and never blinks. In its find's colour. Its kinds of material are warmed with the
 ## finds' (FindLook.warm). No class_name: preload it.
 extends Node3D
 
 const EDGE_POINTER := preload("res://art/edge_pointer.gd")
 const RUN_LIVE := preload("res://run/run_live.gd")
+const FindBeam := preload("res://pickups/find_beam_look.gd")
 ## The column (m): tall, so its upper part shows over a cupboard the find lies behind.
 const HEIGHT := 6.0
 const WIDTH := 1.1
@@ -27,7 +28,8 @@ const EDGE_FADE_SEC := 0.25
 const EDGE_SIZE := Vector2(0.2, 0.46)
 const EDGE_IN := 0.08
 const EDGE_DEPTH := 8.0
-const EDGE_ALPHA := 1.0
+## Laid over the room, not added to it: the room shows through and the colour stays itself on a light floor.
+const EDGE_ALPHA := 0.7
 ## What of the find must be in the frame: its hologram's height over the floor (m).
 const SEEN_UP := 0.7
 
@@ -35,13 +37,18 @@ static var _soft: GradientTexture2D
 static var _shaft: ImageTexture
 
 var color: Color
+## Where its light at the edge stands and how far past the edge the find is (px); INF - the find is in plain sight.
+var edge_spot := Vector2.ZERO
+var edge_past := INF
 
 var _live: RUN_LIVE
 var _edge: EDGE_POINTER
+var _beams: GroupList
 var _column: MeshInstance3D
 var _through: MeshInstance3D
 var _pool: MeshInstance3D
 var _glow: MeshInstance3D
+var _outward := Vector2.RIGHT
 var _lit := 0.0
 var _out := 0.0
 var _time := 0.0
@@ -57,6 +64,8 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_live = get_tree().get_first_node_in_group(Groups.RUN_DIRECTOR) as RUN_LIVE
 	_edge = EDGE_POINTER.new(get_tree())
+	add_to_group(Groups.FIND_BEAMS)
+	_beams = GroupList.new(get_tree(), Groups.FIND_BEAMS)
 	var kinds := materials(color)
 	_column = _quad("Column", Vector2(WIDTH, HEIGHT), kinds[0])
 	_column.position.y = HEIGHT * 0.5
@@ -72,10 +81,14 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
-	var away := _lit > 0.0 and _place_edge()
+	var camera := get_viewport().get_camera_3d()
+	if _lit > 0.0 and camera != null:
+		_aim_edge(camera)
 	var fight := _live != null and _live.state == RUN_LIVE.State.FIGHT
 	_lit = move_toward(_lit, 0.0 if fight else 1.0, delta / FADE_SEC)
-	_out = move_toward(_out, 1.0 if away else 0.0, delta / EDGE_FADE_SEC)
+	_out = move_toward(_out, 1.0 if shines_at_edge() else 0.0, delta / EDGE_FADE_SEC)
+	if _out > 0.0 and camera != null:
+		_press_glow(camera)
 	_paint()
 
 
@@ -86,31 +99,57 @@ static func materials(of_color: Color) -> Array[StandardMaterial3D]:
 	var pool := _material(of_color, _soft_texture())
 	var edge := _material(of_color, _soft_texture())
 	edge.no_depth_test = true
+	edge.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
 	var through := column.duplicate() as StandardMaterial3D
 	through.no_depth_test = true
 	return [column, pool, edge, through]
 
 
-## The edge's light pressed to the screen's edge toward the find; false while the find is in the frame, the light left
-## where it was to go out there.
-func _place_edge() -> bool:
-	var camera := get_viewport().get_camera_3d()
-	if camera == null:
+## The find is out of plain sight and no nearer one shines at the same place of the edge.
+func shines_at_edge() -> bool:
+	if edge_past == INF:
 		return false
-	var tall := get_viewport().get_visible_rect().size.y
-	var spot := _edge.place(camera, global_position + Vector3.UP * SEEN_UP, tall * EDGE_IN)
-	if spot == EDGE_POINTER.NOWHERE:
-		return false
-	var facing := camera.global_basis.orthonormalized()
-	var out := (_edge.aim - spot).normalized()
-	# Its middle on the very edge: half of it is past the frame.
-	var at := camera.project_position(spot + out * tall * EDGE_IN, EDGE_DEPTH)
-	var metre := camera.unproject_position(at + facing.x).distance_to(camera.unproject_position(at))
-	var size := EDGE_SIZE * tall / metre
-	# Its short side toward the find; the screen's y goes down, the quad's up.
-	var turn := Basis(Vector3.BACK, -out.angle())
-	_glow.global_transform = Transform3D(facing * turn * Basis.from_scale(Vector3(size.x, size.y, 1.0)), at)
+	var reach := EDGE_SIZE.y * _tall()
+	for node in _beams.nodes():
+		var other := node as FindBeam
+		if other != self and other.edge_spot.distance_to(edge_spot) < reach and _is_nearer(other) and other.shines_at_edge():
+			return false
 	return true
+
+
+## `other` is nearer the frame; of two as near the first made, so that one of them shines.
+func _is_nearer(other: FindBeam) -> bool:
+	return other.edge_past < edge_past or (other.edge_past == edge_past and other.get_instance_id() < get_instance_id())
+
+
+## Where the edge's light belongs now: the edge toward the find and how far past it the find is. The find in plain
+## sight: the last place kept, for the light to go out at.
+func _aim_edge(camera: Camera3D) -> void:
+	edge_past = INF
+	var spot := _edge.place(camera, global_position + Vector3.UP * SEEN_UP, _tall() * EDGE_IN)
+	if spot == EDGE_POINTER.NOWHERE:
+		return
+	edge_spot = spot
+	edge_past = _edge.aim.distance_to(spot)
+	if edge_past > 0.0:
+		_outward = (_edge.aim - spot) / edge_past
+
+
+## The edge's light held on its place of the screen, however the camera moves: its middle on the very edge, half of it
+## past the frame.
+func _press_glow(camera: Camera3D) -> void:
+	var facing := camera.global_basis.orthonormalized()
+	var at := camera.project_position(edge_spot + _outward * _tall() * EDGE_IN, EDGE_DEPTH)
+	var metre := camera.unproject_position(at + facing.x).distance_to(camera.unproject_position(at))
+	var size := EDGE_SIZE * _tall() / metre
+	# Its short side toward the find; the screen's y goes down, the quad's up.
+	var turn := Basis(Vector3.BACK, -_outward.angle())
+	_glow.global_transform = Transform3D(facing * turn * Basis.from_scale(Vector3(size.x, size.y, 1.0)), at)
+
+
+## The screen's height (px).
+func _tall() -> float:
+	return get_viewport().get_visible_rect().size.y
 
 
 func _paint() -> void:

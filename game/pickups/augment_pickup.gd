@@ -11,7 +11,7 @@ const REACH := 1.5
 const REACH_OF := preload("res://pickups/pickup_reach.gd")
 const SPIN := 0.8
 const BOB := 0.06
-const COLOR := FindLook.COLD
+const COLOR := FindLook.TEAL
 ## The floor its case and its key hide on the screen, about its place: the camera looks from the south, so the key
 ## over it lies on the floor behind it (2.3 m high, near 2.8 m back) and, off the screen's middle, aside.
 const HIDES := Rect2(-1.6, -2.8, 3.2, 4.2)
@@ -59,10 +59,9 @@ func _physics_process(delta: float) -> void:
 		taken.emit(self)
 
 
-## The finds' cold white; a trophy's amber (its case's lock and ring; its cards keep the trophy's cold white,
-## §8щ.4).
+## The teal of the drum it goes into; a trophy's cold white, as its cards' (§8щ.4).
 func _color() -> Color:
-	return FindLook.AMBER if trophy else COLOR
+	return FindLook.TROPHY if trophy else COLOR
 
 
 func is_hint_visible() -> bool:

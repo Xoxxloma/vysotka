@@ -217,8 +217,8 @@ func test_the_trio_down_her_trophy_and_the_door_says_so_once() -> bool:
 	if trophy == null:
 		return true
 	var glow := trophy.find_child("FloorLight", true, false) as OmniLight3D
-	# Its case's light amber (its cards keep §8щ.4's cold white).
-	check(glow != null and glow.light_color == FindLook.AMBER, "35.8 its case's light amber")
+	# Its case's light cold white, as its cards (§8щ.4).
+	check(glow != null and glow.light_color == FindLook.TROPHY, "§8яп.6 its case's light cold white")
 	var door := _open_door()
 	check(door != null, "control: the door to the stairs open")
 	if door == null:
