@@ -3,6 +3,7 @@
 extends "res://drum/fx/chamber_pieces_look.gd"
 
 const FLOOR_Y := 0.06
+const WAVE_DUST := preload("res://drum/fx/wave_dust_look.gd")
 const AIR_SHOCK := preload("res://drum/fx/air_shock.gdshader")
 const DUST := Color(0.55, 0.55, 0.56, 0.7)
 ## Lighter than the floor under the camera (it read as nothing at 0.56).
@@ -161,13 +162,13 @@ static func funnel(parent: Node, at: Vector3, radius: float, seconds: float) -> 
 	return sparks
 
 
-## «Импульс» (§8яд.5в): the fist's white flash, the air bent, the floor's grey
-## dust kicked out low and wide in two layers and settling, dark chips flying
-## out and bouncing, cracks on the floor 2.5 s; a hit-stop and a shake.
+## «Импульс» (§8яд.5в): the fist's white flash, the air bent, the floor's grey dust rolled out by the wave's front to
+## `radius` and settling, crumbs hopping under it (WAVE_DUST), dark chips flying out and bouncing, cracks on the floor
+## 2.5 s; a hit-stop and a shake.
 static func impulse(parent: Node, at: Vector3, radius: float) -> void:
 	flash(parent, at + Vector3(0.0, 0.3, 0.0), FLASH_WHITE, 6.0, 0.18, 6.0)
 	shock(parent, at, radius)
-	dust_ring(parent, at, radius)
+	WAVE_DUST.roll(parent, at, radius)
 	chips(parent, at, 10, 4.5, 4.0)
 	cracks(parent, at, 2.6, 2.5)
 	Events.hit_stop_requested.emit(IMPULSE_HIT_STOP)

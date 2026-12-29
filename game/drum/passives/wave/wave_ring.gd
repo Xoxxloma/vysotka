@@ -4,6 +4,7 @@
 extends PassiveEffect
 
 const WAVE := preload("res://drum/effects/wave.gd")
+const DUST := preload("res://drum/fx/wave_dust_look.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"wave_ring/after": 0.6,
 	&"wave_ring/past": 2.0,
@@ -22,6 +23,7 @@ func _init() -> void:
 
 func shot_started(shot: Shot) -> void:
 	_due[shot] = tune(&"wave_ring/after")
+	DUST.tremble(shot.stage, shot.origin, _due[shot])
 
 
 func advance(delta: float) -> void:
@@ -47,4 +49,4 @@ func _echo(shot: Shot) -> void:
 	var damage := Tuning.f(&"module/wave/damage", ModuleDb.PRESET_TUNING[&"module/wave/damage"]) * tune(&"wave_ring/share")
 	for enemy in WAVE.reached(shot, shot.origin, radius):
 		strike(enemy, damage * (1.0 + WAVE.firm_more(enemy)), Vector3.ZERO, 0.0, shot)
-	shot.traces.ring(shot.origin, radius, ChamberFx.FLASH_WHITE, Shot.TRACES.TRACE_SEC, 0.1)
+	DUST.echo(shot.stage, shot.origin, radius)

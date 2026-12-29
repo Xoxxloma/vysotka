@@ -35,6 +35,7 @@ waves/wave_def.gd | shared
 waves/wave_entry.gd | shared
 drum/chamber_fx.gd | shared
 drum/fx/chamber_pieces_look.gd | shared
+drum/fx/wave_dust_look.gd | shared
 drum/fx/chamber_blasts_look.gd | shared
 enemies/telegraph.gd | shared
 enemies/bottle_burst.gd | shared

@@ -5,6 +5,8 @@
 ## chips, cracks. Its own passives turn its shape (§8яяг): stronger by the hero, drawing in instead of throwing.
 extends ModuleEffect
 
+const DUST := preload("res://drum/fx/wave_dust_look.gd")
+
 ## The words its passives turn its shape by (Shot.shape): its throw PUSH_MORE (a share) stronger; those within CORE m of
 ## its middle as it strikes take CORE_MORE (a share) more of its damage; everyone drawn for PULL_SEC s to PULL m of its
 ## middle and struck there with no push - one the pulls move at half (Traits.HALF_PULL) half of the way, a boss's body
@@ -32,6 +34,11 @@ class Draw:
 var _draws: Array[Draw] = []
 
 
+## Its look compiled before the first shot.
+func watch(shot: Shot) -> void:
+	DUST.warm(shot.stage)
+
+
 func cast(shot: Shot) -> void:
 	var centre := shot.from()
 	var radius := reach(shot)
@@ -41,6 +48,7 @@ func cast(shot: Shot) -> void:
 		var rim := shot.traces.ring(centre, radius, ChamberFx.FLASH_WHITE, shot.shaped(PULL_SEC) * Shot.TRACES.GROW_PACE, 1.0)
 		rim.grow_to = minf(shot.shaped(PULL) / radius, 1.0)
 		ChamberFx.funnel(shot.stage, centre, radius, shot.shaped(PULL_SEC))
+		DUST.roll(shot.stage, centre, shot.shaped(PULL), radius, shot.shaped(PULL_SEC))
 		return
 	for enemy in struck:
 		_strike(shot, centre, enemy, _push_of(shot, enemy))
