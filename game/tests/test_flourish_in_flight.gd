@@ -125,7 +125,7 @@ func test_the_flight_to_a_boss_answers_too() -> bool:
 	var on_boss := _rig.blows(boss, Trophies.FLOURISH)
 	check_eq(on_boss.size(), 1, "the boss too")
 	if not on_boss.is_empty():
-		check_near(on_boss[0], _answer() * Knob.default_of(&"trophy/sign/boss"), "by his share", EPSILON)
+		check_near(on_boss[0], _answer(), "as hard as anyone", EPSILON)
 	return true
 
 

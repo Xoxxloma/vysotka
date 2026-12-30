@@ -152,7 +152,7 @@ func test_the_flight_s_kill_gives_the_recharge_back() -> bool:
 		await _charged()
 		await _fire(FLOWN)
 		check(_lost(_stood[0]) > 0.0, "control: the flight struck her")
-		check_near(_back(0.0) / drum.cooldown_total(), _by(level, 0.12, 0.16, 0.2), "level %d: a boss" % level, 0.03)
+		check_near(_back(0.0), 0.0, "level %d: a boss struck, as anyone, gives nothing" % level, 0.05)
 	await finish()
 	return true
 

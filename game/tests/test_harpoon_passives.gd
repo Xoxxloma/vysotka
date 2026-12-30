@@ -136,13 +136,13 @@ func test_the_barbs_wound() -> bool:
 
 
 func test_the_current_stuns_those_round_the_hooked() -> bool:
-	await _current(1, 8.0, 12.0, 1.2)
-	await _current(3, 16.0, 24.0, 1.6)
+	await _current(1, 8.0, 1.2)
+	await _current(3, 16.0, 1.6)
 	return true
 
 
-## `blow` and `stun` s on each round the hooked one, `heavy` on an elite.
-func _current(level: int, blow: float, heavy: float, stun: float) -> void:
+## `blow` and `stun` s on each round the hooked one, an elite too.
+func _current(level: int, blow: float, stun: float) -> void:
 	_stage([&"harpoon_current"], level)
 	var hooked := _enemy(Vector3(0.0, 0.0, -7.0))
 	var beside := _enemy(Vector3(3.4, 0.0, -1.5))
@@ -156,7 +156,7 @@ func _current(level: int, blow: float, heavy: float, stun: float) -> void:
 	check(not away.is_stunned(), "out of the current's reach: it does not")
 	check_near(_lost(beside), blow, "level %d: and it is struck" % level)
 	check_near(_lost(away), 0.0, "the one out of reach is not")
-	check_near(_lost(elite), heavy, "level %d: an elite is struck harder" % level)
+	check_near(_lost(elite), blow, "level %d: an elite as anyone" % level)
 	await seconds(stun - 0.5)
 	check(beside.is_stunned(), "level %d: it stands %.1f s" % [level, stun])
 	check(splashed.is_stunned(), "level %d: one the hook's own splash stunned stands as long" % level)
@@ -244,7 +244,7 @@ func test_a_boss_is_slammed_and_shocked_and_not_drawn() -> bool:
 	await _fire()
 	await seconds(6.0)
 	check(_off(boss) < 4.0, "control: he is drawn to it: %.2f" % _off(boss))
-	check_near(_lost(boss), 30.0 + 15.0 + 18.0 + 12.0 + 30.0, "the bite, both slams, the current, the whole wound", 0.1)
+	check_near(_lost(boss), 30.0 + 15.0 + 18.0 + 8.0 + 30.0, "the bite, both slams, the current, the whole wound", 0.1)
 	return true
 
 

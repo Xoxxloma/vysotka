@@ -36,22 +36,21 @@ func _stage(chamber: StringName, id: StringName, card: StringName) -> void:
 	await physics_frames(2)
 
 
-## What `id` strikes the one `at` m ahead with - a boss `boss` - by a shot that goes twice, its repeat done.
-func _by_a_shot_and_its_repeat(chamber: StringName, id: StringName, at: float, boss: bool) -> Array[float]:
-	await _stage(chamber, id, ShooterEffects.DOUBLER)
+## What `id` (the chamber itself: its own blow) strikes the one `at` m ahead with by a shot that goes twice, its repeat
+## done; `held` - he is put back there before the repeat.
+func _by_a_shot_and_its_repeat(chamber: StringName, id: StringName, at: float, held: bool = false) -> Array[float]:
+	await _stage(chamber, id if id != chamber else ModuleDb.NONE, ShooterEffects.DOUBLER)
 	for shot in EVERY - 1:
 		_rig.rig.drum.module_cast.emit(chamber)
 	await _rig.wait(LATE + 1.0)
 	_rig.rig.effects.reset_history()
 	_rig.hero.teleport(Vector3.ZERO)
 	var foe := _rig.dummy(Vector3(0.0, 0.0, -at))
-	if boss:
-		foe.traits.append(Traits.BOSS_BODY)
 	await physics_frames(2)
 	_rig.hits.clear()
 	_rig.rig.drum.module_cast.emit(chamber)
 	await _rig.wait(LATE - 0.1)
-	if boss:  # A stand-in of one, it stands no throw as he does.
+	if held:
 		foe.clear_knockback()
 		foe.global_position = Vector3(0.0, 0.0, -at)
 	await _rig.wait(POOL)
@@ -62,9 +61,8 @@ func _by_a_shot_and_its_repeat(chamber: StringName, id: StringName, at: float, b
 
 func test_a_repeat_s_passive_strikes_for_the_repeat_s_half() -> bool:
 	for row: Array in [
-		[&"wave", &"wave_pull", 3.0, true, 5.0],
+		[&"wave", &"wave_ring", 3.0, true, 12.65],
 		[&"harpoon", &"harpoon_splash", 6.0, false, 12.0],
-		[&"rail", &"rail_push", 4.0, true, 8.0],
 		[&"chain", &"chain_burst", 4.0, false, 18.0],
 		[&"arson", &"arson_blast", 5.0, false, 18.0],
 	]:
@@ -75,9 +73,9 @@ func test_a_repeat_s_passive_strikes_for_the_repeat_s_half() -> bool:
 	return true
 
 
-## A flight is never repeated (design §8яс: a dash is the hero's own), its passive neither.
-func test_a_flight_is_not_repeated_nor_its_passive() -> bool:
-	check_eq(await _by_a_shot_and_its_repeat(&"lunge", &"lunge_plow", 8.0, true), [18.0] as Array[float], "once")
+## A flight is never repeated (design §8яс: a dash is the hero's own).
+func test_a_flight_is_not_repeated() -> bool:
+	check_eq(await _by_a_shot_and_its_repeat(&"lunge", &"lunge", 3.0), [30.0] as Array[float], "once")
 	return true
 
 

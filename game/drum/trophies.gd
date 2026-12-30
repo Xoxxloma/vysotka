@@ -69,11 +69,10 @@ const TUNING: Dictionary[StringName, float] = {
 	&"trophy/hot_shop/push": 8.0,
 	&"trophy/hot_shop/flight": 0.6,
 	## §8яф.22: «Росчерк» - the blow back × the third blow of a series (`fists/finisher_damage`),
-	## its stun (s), its share on a boss, the farthest the one that struck may stand (m: the
+	## its stun (s), the farthest the one that struck may stand (m: the
 	## typist's letter answers too).
 	&"trophy/sign/blow": 4.0,
 	&"trophy/sign/stun": 0.5,
-	&"trophy/sign/boss": 0.5,
 	&"trophy/sign/reach": 8.0,
 	## «Штемпель»: the plate falls this long after the slam (s), its side (m), this
 	## share of the slam's blow to all on it, its stun (s).
@@ -272,7 +271,7 @@ static func warm(parent: Node, at: Vector3) -> void:
 
 
 ## §8яф.22: a boss's own body - the Trio, the Brigade's workers, the Host,
-## the roof's core, the Kadrovik («Росчерк» strikes him by half; «Штемпель»'s plate misses him).
+## the roof's core, the Kadrovik («Штемпель»'s plate misses him).
 static func boss_body(enemy: Node) -> bool:
 	return enemy is Actor and (enemy as Actor).has_trait(Traits.TROPHY_BOSS)
 

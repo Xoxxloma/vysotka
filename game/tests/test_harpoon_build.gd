@@ -489,10 +489,10 @@ func test_the_catch_gives_the_recharge_back() -> bool:
 	return true
 
 
-func test_a_hooked_boss_takes_a_little_off_it() -> bool:
+func test_a_hooked_boss_alive_gives_nothing_back() -> bool:
 	var plain := await _left_with_a_boss(&"harpoon_weak", 1)
-	check_near(plain - await _left_with_a_boss(&"harpoon_reload", 1), 0.5, "0.5 s", 0.05)
-	check_near(plain - await _left_with_a_boss(&"harpoon_reload", 3), 0.8, "level 3: 0.8 s", 0.05)
+	check_near(plain - await _left_with_a_boss(&"harpoon_reload", 1), 0.0, "level 1", 0.05)
+	check_near(plain - await _left_with_a_boss(&"harpoon_reload", 3), 0.0, "level 3", 0.05)
 	return true
 
 

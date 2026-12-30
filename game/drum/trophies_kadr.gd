@@ -128,13 +128,11 @@ func _on_dodged(hit: HitInfo) -> void:
 
 
 ## The blow back on `foe`: `sign/blow` × the third blow of a series × the fists' scale ×
-## `crit` (a boss `sign/boss` of it), its stun.
+## `crit`, its stun.
 func _answer(foe: Node3D, crit: float) -> void:
 	if foe == null or not is_instance_valid(_player):
 		return
 	var amount := tune(&"trophy/sign/blow") * Tuning.f(&"fists/finisher_damage", Fists.TUNING[&"fists/finisher_damage"]) * Trophies.fist_scale() * crit
-	if Trophies.boss_body(foe):
-		amount *= maxf(tune(&"trophy/sign/boss"), 0.0)
 	var way := Flat.of(foe.global_position) - Flat.of(_player.global_position)
 	if not Trophies.blow(_player, foe, amount, way.normalized() if way.length() > 0.01 else Vector3.FORWARD, 0.0, Trophies.FLOURISH, crit):
 		return

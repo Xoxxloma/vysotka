@@ -82,7 +82,7 @@ func test_the_numbers_of_the_levels() -> bool:
 		var boss := _boss(Vector3(0.0, 0.0, -5.0))
 		await physics_frames(2)
 		_rig.fire(&"chain")
-		check_near(Rig.lost(boss), BOLT * FIRM + (16.0 if third else 9.0), "«Судорога» %d: a boss takes more" % level)
+		check_near(Rig.lost(boss), BOLT * FIRM, "«Судорога» %d: no blow of its own on a boss" % level)
 		await _rig.wait(2.5 if third else 1.9)
 		check(row[0].is_stunned(), "«Судорога» %d: held still" % level)
 		await _rig.wait(0.2)
@@ -109,16 +109,21 @@ func test_the_numbers_of_the_levels() -> bool:
 	return true
 
 
-## A boss under both blows of «Петля» takes «Судорога»'s own once a shot, each shot.
-func test_a_boss_takes_the_hold_s_blow_once_a_shot() -> bool:
-	await _stage([&"chain_back", &"chain_hold"])
-	var boss := _boss(Vector3(0.0, 0.0, -3.0))
-	await physics_frames(2)
-	for shot in 2:
-		_rig.fire(&"chain")
-		await _rig.wait(0.4)
-	check_eq(_rig.blows(boss, &"chain").size(), 4, "control: there and back twice")
-	check_eq(_rig.blows(boss, &"chain_hold"), [9.0, 9.0] as Array[float], "9 a shot")
+## Rules §8яяг.18: whom no stun holds «Судорога» slows for as long as it stuns the others.
+func test_the_hold_slows_a_boss_for_as_long() -> bool:
+	await _stage([&"chain_hold"])
+	var boss := add_node(BOSS_SCENE.instantiate()) as Boss
+	boss.global_position = Vector3(0.0, 0.0, -4.0)
+	await _rig.wait(1.5)
+	check(boss.is_active(), "control: it fights")
+	_rig.hits.clear()
+	_rig.fire(&"chain")
+	check(not boss.is_stunned(), "no stun")
+	check(_rig.blows(boss, &"chain_hold").is_empty(), "no blow of its own")
+	await _rig.wait(1.9)
+	check(boss.is_slowed(), "slowed still")
+	await _rig.wait(0.2)
+	check(not boss.is_slowed(), "2 s over")
 	return true
 
 

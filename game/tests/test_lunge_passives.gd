@@ -174,8 +174,8 @@ func _given_back(level: int, on_lane: Array[Dummy]) -> float:
 	return cut / total
 
 
-## Rules §8яяг: a kill gives 40 / 48 / 56 % back, a boss struck 12 / 16 / 20 %, a shot pays once.
-func test_a_kill_or_a_boss_gives_the_recharge_back_once() -> bool:
+## Rules §8яяг: a kill gives 40 / 48 / 56 % back, a shot pays once; a boss struck, as anyone struck, nothing.
+func test_a_kill_gives_the_recharge_back_once() -> bool:
 	await _stage([])
 	var none: Array[Dummy] = []
 	check_near(await _given_back(1, none), 0.0, "nobody: nothing", 0.02)
@@ -183,8 +183,7 @@ func test_a_kill_or_a_boss_gives_the_recharge_back_once() -> bool:
 	check_near(await _given_back(3, [_rig.dummy(Vector3.ZERO, 20.0)]), 0.56, "level 3", 0.02)
 	var boss := _rig.dummy(Vector3.ZERO)
 	boss.traits.append(Traits.BOSS_BODY)
-	check_near(await _given_back(1, [boss]), 0.12, "a boss struck twice, by the lane and the blast: once", 0.02)
-	check_near(await _given_back(3, [boss]), 0.2, "level 3", 0.02)
+	check_near(await _given_back(1, [boss]), 0.0, "a boss struck: nothing", 0.02)
 	check_near(await _given_back(1, [boss, _rig.dummy(Vector3.ZERO, 20.0)]), 0.4, "a boss and a kill: the kill's", 0.02)
 	return true
 
@@ -720,17 +719,12 @@ func _on_slam(_enemy: Actor, hit: HitInfo) -> void:
 	_slams.append(hit.amount)
 
 
-func test_a_boss_is_not_carried_and_takes_more_once_a_flight() -> bool:
+func test_the_plow_has_no_blow_of_its_own_on_a_boss() -> bool:
 	await _stage([&"lunge_plow"])
-	for row: Array in [[1, 18.0], [2, 24.0], [3, 30.0]]:
-		_rig.hold(&"lunge", [&"lunge_plow"], row[0] as int)
-		var boss := _rig.dummy(Vector3(0.5, 0.0, -FLIGHT + 1.0))
-		boss.traits.append(Traits.BOSS_BODY)
-		_rig.hero.teleport(Vector3.ZERO)
-		_rig.rig.drum.advance(_rig.rig.drum.cooldown_left() + 0.01)
-		await physics_frames(2)
-		await _press()
-		var more: Array[float] = _rig.blows(boss, &"lunge_plow")
-		check_eq(more, [row[1]] as Array[float], "level %d: once" % row[0])
-		boss.free()
+	var boss := _rig.dummy(Vector3(0.5, 0.0, -FLIGHT + 1.0))
+	boss.traits.append(Traits.BOSS_BODY)
+	await physics_frames(2)
+	await _press()
+	check(not _rig.blows(boss, &"lunge").is_empty(), "control: the flight struck him")
+	check(_rig.blows(boss, &"lunge_plow").is_empty(), "nothing more")
 	return true

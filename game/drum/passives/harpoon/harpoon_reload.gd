@@ -1,5 +1,5 @@
 ## The one «Гарпун» bit is dead within `harpoon_reload/window` s, of anything - `harpoon_reload/share` of the recharge comes
-## back (rules §8яяг), no oftener than every `harpoon_reload/every` s. A boss hooked takes `harpoon_reload/boss` s off it.
+## back (rules §8яяг), no oftener than every `harpoon_reload/every` s.
 extends PassiveEffect
 
 const HARPOON := preload("res://drum/effects/harpoon.gd")
@@ -10,9 +10,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"harpoon_reload/every": 8.0,
 	&"harpoon_reload/every_l2": 7.0,
 	&"harpoon_reload/every_l3": 6.0,
-	&"harpoon_reload/boss": 0.5,
-	&"harpoon_reload/boss_l2": 0.65,
-	&"harpoon_reload/boss_l3": 0.8,
 }
 
 ## The bitten ones (instance id) -> the seconds left to them to die in.
@@ -44,8 +41,6 @@ func shot_told(_shot: Shot, word: StringName, _at: Vector3, enemy: Actor) -> voi
 		_pay()
 		return
 	_bitten[enemy.get_instance_id()] = tune(&"harpoon_reload/window")
-	if enemy.has_trait(Traits.BOSS_BODY) and port.cut_cooldown(tune(&"harpoon_reload/boss")) > 0.0:
-		CHARGE_LOOK.flash(port.hero)
 
 
 func _on_killed(enemy: Actor, _hit: HitInfo) -> void:

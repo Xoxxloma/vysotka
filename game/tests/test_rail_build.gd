@@ -225,13 +225,12 @@ func test_the_wedge_makes_the_bump_harder() -> bool:
 	return true
 
 
-func test_the_wedge_strikes_a_boss_more() -> bool:
-	for level in LEVELS:
-		await _stage(&"rail_push", level)
-		var boss := _enemy(Vector3(0.0, 0.0, -6.0), BOSS_SCENE)
-		await physics_frames(2)
-		_rig.hits.clear()
-		_rig.fire(RAIL)
-		check_eq(_rig.blows(boss, &"rail_push"), [Rig.at_level(level, 8.0, 11.0, 14.0)] as Array[float], "level %d: what throws no boss strikes it" % level)
-		boss.queue_free()
+func test_the_wedge_has_no_blow_of_its_own_on_a_boss() -> bool:
+	await _stage(&"rail_push", 1)
+	var boss := _enemy(Vector3(0.0, 0.0, -6.0), BOSS_SCENE)
+	await physics_frames(2)
+	_rig.hits.clear()
+	_rig.fire(RAIL)
+	check(not _rig.blows(boss, RAIL).is_empty(), "control: the beam struck him")
+	check(_rig.blows(boss, &"rail_push").is_empty(), "nothing more")
 	return true

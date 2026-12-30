@@ -10,8 +10,6 @@ const WAVE := 23.0
 ## Whom it does not move takes it so many times as hard.
 const FIRM := 1.5
 const ECHO := 12.65
-## «Воронка»'s more on a boss at level 1.
-const DRAWN_BOSS := 5.0
 const ALL: Array[StringName] = [&"wave_pull", &"wave_wide", &"wave_ring", &"wave_core", &"wave_slow", &"wave_refund"]
 
 var _rig: Rig
@@ -64,33 +62,28 @@ func test_it_draws_in_and_strikes_there_once() -> bool:
 	check_near(Rig.lost(light), WAVE, "the wave's own")
 	check_near(_off(heavy), from - (from - 1.2) * 0.5, "the brute half of the way", 0.35)
 	check_near(_off(boss), 4.0, "a boss stands", 0.05)
-	check_near(Rig.lost(boss), WAVE * FIRM + DRAWN_BOSS, "and takes the blow and 5 more")
+	check_near(Rig.lost(boss), WAVE * FIRM, "and takes the blow alone")
 	check_near(Rig.lost(beyond), 0.0, "past the wave nothing")
 	await _rig.wait(0.4)
 	check(_off(light) < 1.8, "no throw off after: %.2f" % _off(light))
 	return true
 
 
-## Rules §8яяг: the drawn is stunned 1.6 s at level 1, 2 s at level 3, not for the chamber's own 1.2; a boss takes 5 and 11 more.
+## Rules §8яяг: the drawn is stunned 1.6 s at level 1, 2 s at level 3, not for the chamber's own 1.2.
 func test_the_drawn_is_stunned_by_level() -> bool:
 	await _stage([])
-	for row: Array in [[1, 1.6, 5.0], [2, 1.8, 8.0], [3, 2.0, 11.0]]:
+	for row: Array in [[1, 1.6], [2, 1.8], [3, 2.0]]:
 		var level: int = row[0]
 		var stunned: float = row[1]
 		_rig.hold(&"wave", [&"wave_pull"], level)
 		var light := _live(CREEP_SCENE, Vector3(0.0, 0.0, -4.0))
-		var boss := _rig.dummy(Vector3(-4.0, 0.0, 0.0))
-		boss.traits.append(Traits.BOSS_BODY)
 		await physics_frames(2)
 		_rig.fire(&"wave")
 		await _rig.wait(0.27 + stunned - 0.1)
 		check(light.is_stunned(), "level %d: stunned still" % level)
 		await _rig.wait(0.2)
 		check(not light.is_stunned(), "level %d: %.1f s over" % [level, stunned])
-		var more: float = row[2]
-		check_near(Rig.lost(boss), WAVE * FIRM + more, "level %d: a boss" % level)
 		light.free()
-		boss.free()
 	return true
 
 
@@ -247,10 +240,10 @@ func test_each_struck_takes_off_the_recharge() -> bool:
 	check_near(await _back(0), 0.0, "nobody - nothing")
 	check_near(await _back(2), 0.5, "two: 0.25 s each")
 	check_near(await _back(10), 1.2, "ten: 1.2 s, not 2.5")
-	check_near(await _back(1, true), 0.9, "a boss 0.9 s")
+	check_near(await _back(1, true), 0.25, "a boss as anyone")
 	check_near(await _back(2, false, 3), 0.7, "level 3: 0.35 s each")
 	check_near(await _back(10, false, 3), 1.6, "level 3: 1.6 s at the most")
-	check_near(await _back(1, true, 3), 1.2, "level 3: a boss 1.2 s")
+	check_near(await _back(1, true, 3), 0.35, "level 3: a boss as anyone")
 	return true
 
 
@@ -536,7 +529,7 @@ func test_the_wave_throws_into_the_wall() -> bool:
 	add_node(wall)
 	wall.global_position = Vector3(5.0, 1.5, 0.0)
 	Events.wall_slammed.connect(_on_slam)
-	for row: Array in [[1, 1.75, 11.0], [2, 2.05, 15.0], [3, 2.35, 20.0]]:
+	for row: Array in [[1, 1.75], [2, 2.05], [3, 2.35]]:
 		_rig.hold(&"wave", [&"wave_wall"], row[0] as int)
 		var enemy := _live(CREEP_SCENE, Vector3(3.0, 0.0, 0.0))
 		free = _rig.dummy(Vector3(-3.0, 0.0, 0.0))
@@ -550,7 +543,7 @@ func test_the_wave_throws_into_the_wall() -> bool:
 		var times: float = row[1]
 		check_eq(_slams.size(), 1, "level %d: into the wall, once" % row[0])
 		check(_slams.size() == 1 and _slams[0] >= 30.0 * times and _slams[0] <= 45.0 * times, "its blow ×%.2f: %s" % [times, _slams])
-		check_eq(_rig.blows(boss, &"wave_wall"), [row[2]] as Array[float], "a boss takes more")
+		check(_rig.blows(boss, &"wave_wall").is_empty(), "no blow of its own on a boss")
 		for body: Enemy in [enemy, free, boss]:
 			body.free()
 	Events.wall_slammed.disconnect(_on_slam)

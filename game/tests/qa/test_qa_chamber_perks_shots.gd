@@ -85,7 +85,7 @@ func test_the_catch() -> bool:
 		await _boss(6.0)
 		await _charged()
 		await _fire(PULLED)
-		check_near(_back(0.0), _by(level, 0.5, 0.65, 0.8), "level %d: a boss hooked" % level, 0.03)
+		check_near(_back(0.0), 0.0, "level %d: a boss hooked, as anyone, gives nothing" % level, 0.03)
 	await finish()
 	return true
 
@@ -203,7 +203,7 @@ func test_the_photocell() -> bool:
 		await _boss(5.0)
 		await _charged()
 		await _fire(0.1)
-		check_near(_back(0.0), _by(level, 0.8, 1.0, 1.2), "level %d: a boss" % level, 0.04)
+		check_near(_back(0.0), 0.0, "level %d: a boss alone on it, as anyone, gives nothing" % level, 0.04)
 	await finish()
 	return true
 
@@ -350,7 +350,10 @@ func test_the_funnel() -> bool:
 		await _charged()
 		var from := enemy_hits.size()
 		await _fire(0.5)
-		check_near(_first(_blows(boss, &"wave_pull", from)), _by(level, 5.0, 8.0, 11.0), "level %d: a boss takes more" % level, 0.1)
+		check(_blows(boss, &"wave_pull", from).is_empty(), "level %d: a boss takes no more than the wave" % level)
+		while boss.is_slowed() and clock.now < fired_at[-1] + 4.0:
+			await physics_frames(1)
+		check_near(clock.now - fired_at[-1] - 0.25, _by(level, 1.6, 1.8, 2.0), "level %d: slowed for as long as anyone is stunned" % level, 0.08)
 	await finish()
 	return true
 
@@ -401,7 +404,7 @@ func test_the_dynamo() -> bool:
 		await _boss(3.0)
 		await _charged()
 		await _fire(0.05)
-		check_near(_back(0.0), _by(level, 0.9, 1.05, 1.2), "level %d: a boss" % level, 0.04)
+		check_near(_back(0.0), _by(level, 0.25, 0.3, 0.35), "level %d: a boss as anyone" % level, 0.04)
 	await finish()
 	return true
 

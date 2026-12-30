@@ -1,6 +1,6 @@
 ## «Гиперболоид» throws those on its line off it to the sides at `rail_push/speed` m/s with its last blow (rules §8яяг),
-## once a shot; a wall or another it sends them into strikes them `rail_push/slam` harder, a boss takes `rail_push/boss`
-## instead. Dust flies along the line.
+## once a shot; a wall or another it sends them into strikes them `rail_push/slam` harder. Dust flies
+## along the line.
 extends PassiveEffect
 
 const RAIL := preload("res://drum/effects/rail.gd")
@@ -12,9 +12,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"rail_push/slam": 0.5,
 	&"rail_push/slam_l2": 0.75,
 	&"rail_push/slam_l3": 1.0,
-	&"rail_push/boss": 8.0,
-	&"rail_push/boss_l2": 11.0,
-	&"rail_push/boss_l3": 14.0,
 }
 
 
@@ -32,12 +29,6 @@ func shape(shot: Shot) -> void:
 
 func shot_started(shot: Shot) -> void:
 	shot.might.slam_harder(tune(&"rail_push/slam"))
-
-
-func shot_ended(shot: Shot, _at: Vector3) -> void:
-	for enemy in port.targets():
-		if enemy.has_trait(Traits.BOSS_BODY) and shot.struck_ids.has(enemy.get_instance_id()):
-			strike(enemy, tune(&"rail_push/boss"), Vector3.ZERO, 0.0, shot)
 
 
 func shot_told(shot: Shot, word: StringName, at: Vector3, _enemy: Actor) -> void:

@@ -258,16 +258,16 @@ func _boss(at: Vector3) -> Boss:
 	return boss
 
 
-func test_a_boss_stands_burns_in_full_and_gives_some_back() -> bool:
+func test_a_boss_stands_burns_in_full_and_alone_gives_nothing_back() -> bool:
 	_stage([&"rail_refund", &"rail_burn", &"rail_push"])
 	var boss := _boss(Vector3(0.0, 0.0, -6.0))
 	await _fire()
-	check_near(_rig.drum.cooldown_total() - _rig.drum.cooldown_left(), 0.8, "a boss alone: 0.8 s back", 0.03)
+	check_near(_rig.drum.cooldown_total() - _rig.drum.cooldown_left(), 0.0, "a boss alone, as anyone: nothing back", 0.03)
 	await seconds(0.3)
 	check(absf(boss.global_position.x) < 0.05, "no push moves it: %.2f" % boss.global_position.x)
 	var struck := _lost(boss)
 	await seconds(5.5)
-	check_near(_lost(boss), BEAM + 8.0 + 20.0, "the beam, the wedge's own blow and the whole burn", 0.1)
+	check_near(_lost(boss), BEAM + 20.0, "the beam and the whole burn", 0.1)
 	check(struck >= BEAM, "control: the beam")
 	return true
 

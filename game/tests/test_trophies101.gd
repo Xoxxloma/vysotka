@@ -109,7 +109,7 @@ func _hero_hit(enemy: Enemy, amount: float, kind: StringName = HitInfo.KIND_MELE
 # --- the numbers ------------------------------------------------------------------------
 
 func test_the_rule_s_numbers() -> bool:
-	for pair: Array in [[&"trophy/sign/blow", 4.0], [&"trophy/sign/stun", 0.5], [&"trophy/sign/boss", 0.5], [&"trophy/sign/reach", 8.0],
+	for pair: Array in [[&"trophy/sign/blow", 4.0], [&"trophy/sign/stun", 0.5], [&"trophy/sign/reach", 8.0],
 			[&"trophy/stamp/delay", 0.3], [&"trophy/stamp/size", 2.2], [&"trophy/stamp/share", 0.4], [&"trophy/stamp/stun", 0.5],
 			[&"trophy/penalty/every", 3.0], [&"trophy/penalty/more", 1.0], [&"trophy/case/per", 10.0], [&"trophy/case/damage", 80.0]]:
 		check_near(float(Trophies.TUNING.get(StringName(pair[0]), -1.0)), pair[1], "§8яф.22 `%s` %s" % [pair[0], pair[1]])

@@ -1,6 +1,6 @@
 ## «Гарпун»'s cable is live (rules §8яяг): the hooked one brought before the hero, the hero come to it, or fallen of the
-## bite - everyone within `harpoon_current/reach` m of it takes `harpoon_current/damage`, a boss and an elite
-## `harpoon_current/heavy`, and is stunned for `harpoon_current/stun` s; once a shot.
+## bite - everyone within `harpoon_current/reach` m of it takes `harpoon_current/damage` and is stunned for
+## `harpoon_current/stun` s; once a shot.
 extends PassiveEffect
 
 const HARPOON := preload("res://drum/effects/harpoon.gd")
@@ -12,9 +12,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"harpoon_current/damage": 8.0,
 	&"harpoon_current/damage_l2": 12.0,
 	&"harpoon_current/damage_l3": 16.0,
-	&"harpoon_current/heavy": 12.0,
-	&"harpoon_current/heavy_l2": 18.0,
-	&"harpoon_current/heavy_l3": 24.0,
 }
 const SOUND := &"bolt_shot"
 const BOLT_SEC := 0.3
@@ -49,5 +46,4 @@ func shot_told(shot: Shot, word: StringName, at: Vector3, enemy: Actor) -> void:
 		if struck != enemy:
 			ChamberFx.discharge(shot.stage, at, here, BOLT_SEC, BOLT_HIGH)
 		port.stun(struck, tune(&"harpoon_current/stun"), shot)
-		var heavy := struck.is_elite or struck.has_trait(Traits.BOSS_BODY)
-		strike(struck, tune(&"harpoon_current/heavy" if heavy else &"harpoon_current/damage"), Vector3.ZERO, 0.0, shot)
+		strike(struck, tune(&"harpoon_current/damage"), Vector3.ZERO, 0.0, shot)

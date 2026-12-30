@@ -93,3 +93,11 @@ func test_the_words_of_every_row_are_true() -> bool:
 			if effect != null:
 				check_eq(effect.wrong_words(), PackedStringArray(), "%s: its row's words" % id)
 	return true
+
+
+## Rules §8яяг.18: a passive works on a boss as on anyone - none keeps a number for bosses alone.
+func test_no_passive_has_a_number_for_bosses() -> bool:
+	for id in ModuleDb.own_passives():
+		for key: StringName in PassiveEffect.of(id).tuning:
+			check(not key.get_slice("/", 1).begins_with("boss"), "`%s`: a boss as anyone" % key)
+	return true
