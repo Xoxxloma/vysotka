@@ -74,17 +74,6 @@ func is_drawn() -> bool:
 	return false
 
 
-## The widget shows the hammer (§8в.7, §8б.5): always, but under a roulette's draw
-## (§8ям.10: no chamber is under the hammer before the shot).
-func hammer_visible() -> bool:
-	return not is_drawn()
-
-
-## The misfire number for the widget: Drum.forecast_shown().
-func forecast() -> Dictionary:
-	return drum.forecast_shown(hammer_visible())
-
-
 func cooldown_left() -> float:
 	return 0.0
 
@@ -115,16 +104,6 @@ func shot_under_hammer() -> StringName:
 ## The wheel holds the hammer (§8яу.48-55).
 func wheel_holds() -> bool:
 	return false
-
-
-## The share of the wheel's wait still left (the widget's ring); -1 while it does not turn (one firing chamber or none).
-func wheel_share() -> float:
-	return -1.0
-
-
-## The seconds of the wheel's wait still left (the ring's colour).
-func wheel_left() -> float:
-	return 0.0
 
 
 ## The drum of this run is the rewards' one (rules §8б).

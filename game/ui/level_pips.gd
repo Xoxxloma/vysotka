@@ -74,14 +74,6 @@ static func marks_of(held_level: int, shown: int, ceiling: int, most: int = TOP)
 	return out
 
 
-## The row's text (●●○; a locked one ◌) for the tests' words.
-static func glyphs(marks_list: Array[int]) -> String:
-	var out := ""
-	for mark in marks_list:
-		out += "●" if mark == Mark.HELD or mark == Mark.GAIN else ("○" if mark == Mark.OPEN else "◌")
-	return out
-
-
 func _get_minimum_size() -> Vector2:
 	return Vector2(width_of(top, radius) + 2.0, radius * 2.0 + 2.0)
 

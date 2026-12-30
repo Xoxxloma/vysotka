@@ -35,14 +35,14 @@ func _hud() -> GameHud:
 	return hud
 
 
-func _plate(hud: GameHud) -> Panel:
-	return hud.find_child("Plate", true, false) as Panel
+func _plate(hud: GameHud) -> Control:
+	return hud.find_child("Plate", true, false) as Control
 
 
 ## The plate's words and numbers shown: [name, from x, to x, top y, bottom y] in
 ## the plate's space - their glyphs, not their boxes (a caption over its number
 ## shares its x).
-func _texts(plate: Panel) -> Array[Array]:
+func _texts(plate: Control) -> Array[Array]:
 	var out: Array[Array] = []
 	for label: Label in plate.find_children("*", "Label", true, false):
 		if not label.is_visible_in_tree() or label.text.is_empty():
@@ -58,7 +58,7 @@ func _texts(plate: Panel) -> Array[Array]:
 	return out
 
 
-func _seams(plate: Panel) -> Array[float]:
+func _seams(plate: Control) -> Array[float]:
 	var out: Array[float] = []
 	for child in plate.get_children():
 		if child is ColorRect and (child as ColorRect).visible:
@@ -67,7 +67,7 @@ func _seams(plate: Panel) -> Array[float]:
 
 
 ## Nothing on the plate runs into anything else, crosses a seam or leaves the plate.
-func _check_clear(plate: Panel, what: String) -> void:
+func _check_clear(plate: Control, what: String) -> void:
 	var texts := _texts(plate)
 	for i in texts.size():
 		var a: Array = texts[i]

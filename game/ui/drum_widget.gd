@@ -1,200 +1,63 @@
-## The drum on the HUD (§10.1-10.3, §8як.8): chambers on a circle with icons and level notches, the recharge
-## ring, the next shot's chance or name in the middle, the trophy slots (§8яф.2-6), the overclock's edge
-## (§8яу.6). Reads the DrumLive given to bind(), redraws on Events.drum_changed; laid out from `size`.
+## The drum on the HUD's dial (§10.1-10.3, §8як.8): the places of its passives on a circle with their icons and level
+## notches, the trophies in the middle (§8яф.2-6), the jam and the seal over it; right of it the run's own chamber with
+## its shots (hud_chamber.gd). Reads the DrumLive given to bind(); drawn anew only when what it shows changes; laid out from `size`.
 class_name DrumWidget
 extends Control
 
-## Art bible §2: the chambers are the hero's, so a loaded one is his teal; its category is told by the colour
-## of its letters and of a thin rim (ModuleDb.CATEGORY_COLORS, neutral colours). An empty one is grey.
-const CATEGORY_COLORS := ModuleDb.CATEGORY_COLORS
+const LOOK := preload("res://ui/dial_chamber.gd")
+const LEVEL := preload("res://ui/card_level.gd")
+const TROPHY := preload("res://ui/trophy_slots.gd")
 ## §8яэ.4: the seal on F, its stamp over the drum.
 const SEAL_STAMP := preload("res://ui/seal_stamp.gd")
-const COLOR_EMPTY := Color(0.42, 0.45, 0.5)
-## Palette.HERO, dimmed so the letters read on it.
-const COLOR_LOADED := Color(0.18, 0.47, 0.46)
-const COLOR_RIM := Color(0.0, 0.0, 0.0, 0.7)
-const COLOR_HAMMER := Color(1.0, 1.0, 1.0)
-const COLOR_RING_BACK := Color(0.55, 0.62, 0.72, 0.3)
-## §8як.8: the recharge ring pale, a little apart from the health's teal in the same dial (HudDial.COLOR_RING).
-const COLOR_RING := HudDial.COLOR_RING
-const COLOR_RING_FLASH := Color(1.0, 1.0, 1.0)
-## §8яу.6: the overclock's edge (drawn on a chamber's panel, or round a rewards' frame).
-const OVERCLOCK := preload("res://ui/overclock_look.gd")
-## §8яф.6: the trophies' slots - their look; in the dial's pixels (its
-## radius DIAL_UNIT) the row's top under the centre, a slot's side, the gap, the
-## plan's line under the row (its baseline, its letters).
-const TROPHY := preload("res://ui/trophy_slots.gd")
-const SPARE_MARK := preload("res://ui/spare_mark.gd")  # §8яс.11: «Конденсатор»'s «×2» while its spare is ready.
-const WHEEL_RING := preload("res://ui/wheel_ring.gd")  # The wheel's «до щелчка» ring.
-## The dial's drawing and the levels' marks.
-const DIAL := preload("res://ui/drum_dial_look.gd")
-const LEVEL := preload("res://ui/card_level.gd")
-const DIAL_UNIT := 82.1
-const SLOT_TOP := 4.5
-const SLOT_SIDE := 15.0
-const SLOT_GAP := 2.2
-const SLOT_PLAN_BASE := 30.0
-const SLOT_PLAN_FONT := 7.6
-
-## The chances of the next shot (§10.3): over the whole drum, or the
-## truth about the chamber under a visible hammer.
-const MISFIRE_TEXT := &"DRUM_MISFIRE_TEXT"
-const FORECAST_SEPARATOR := " · "
-const INSTALL_USED_TEXT := &"DRUM_INSTALL_USED_TEXT"
+const CHAMBER := preload("res://ui/hud_chamber.gd")
 const PLAN_TEXT := &"DRUM_TROPHY_PLAN"
-## §8б.20: the middle of the rewards' drum.
-const NEXT_TEXT := &"DRUM_NEXT_TEXT"
-const NEXT_MISFIRE_TEXT := &"DRUM_NEXT_MISFIRE_TEXT"
-const NEXT_NONE_TEXT := &"DRUM_NEXT_NONE"
-## Letters of a short name on a chamber of the rewards' drum.
-## The size of those letters, a share of the chamber's width.
-const LETTERS_SHARE := 0.4
-## §8т.8: the drum jammed in a fixer's field - its circle grey (no psychosis), «ПОМЕХИ» in its middle.
-const COLOR_JAMMED := Color(0.42, 0.43, 0.46)
-const COLOR_JAMMED_RIM := Color(0.6, 0.61, 0.64)
 const JAMMED_TEXT := &"DRUM_JAMMED_TEXT"
-## The smallest size the middle line of the rewards' drum shrinks to, to fit.
-const NEXT_FONT_MIN := 8
-## The room the middle keeps to the edge of any chamber.
-const MIDDLE_GAP := 3.0
-const FORECAST_FONT := 14
-
 ## Opacity of the whole widget while there are no live enemies.
 const DIM_ALPHA := 0.35
-const FLASH_SEC := 0.25
-## How long the chamber that fired glows in the colour of its outcome.
-const SHOT_FLASH_SEC := 0.5
-## A share of the chamber's diameter: the glow around it.
-const SHOT_GLOW_SHARE := 0.85
-## Shares of the circle radius.
-const ORBIT_SHARE := 0.62
-const CHAMBER_SHARE := 0.4
-## The rewards' drum (§8б.20): the chambers a little smaller and further out, so «дальше: «Разрядник»» stands
-## inside their ring.
-const ORBIT_SHARE_FRAMED := 0.68
-const CHAMBER_SHARE_FRAMED := 0.34
-const RING_SHARE := 0.95
-const RING_WIDTH_SHARE := 0.06
-## Height kept under the circle for the install mark, as a share of the height.
-## The mark wraps to two lines in the narrower widget.
-const MARK_SHARE := 0.22
-## An icon's size, a share of its chamber's diameter (the empty one's
-## dashed circle a little larger: the chamber is its own).
-const ICON_SHARE := 0.66
-const ICON_SHARE_SPECIAL := 0.78
-## Its glow under the hammer and elsewhere.
-const ICON_GLOW_HAMMER := 1.0
-const ICON_GLOW := 0.45
-## §8як.8: the dial's drum (the mock-up's chambers 15 on a ring of 56 in a
-## widget of radius 82, its ring 78) and its colours.
-const DIAL_ORBIT := 56.0 / 82.1
-const DIAL_CHAMBER := 30.0 / 82.1
-const DIAL_TEAL := Color("#52c7c2")
-const DIAL_ACTIVE := Color("#2e7875")
-const DIAL_PASSIVE := Color("#173638")
-const DIAL_PASSIVE_RIM := Color("#3e8c88")
-const DIAL_PASSIVE_TEXT := Color("#8fd3cf")
-const DIAL_EMPTY := Color("#252b33")
-const DIAL_EMPTY_RIM := Color("#6b7380")
-const DIAL_TEXT := Color("#ebedf2")
-const DIAL_WORD := Color("#99a1ad")
-const DIAL_NAME := Color("#bfedea")
+## The dial's pixels: its radius, the ring round the places, the circle their centres stand on, a place's radius
+## (LOOK.DIAL_RADIUS), a trophy's side and the gap between two.
+const DIAL_UNIT := 82.1
+const RING := 78.0
+const RING_WIDTH := 1.5
+const RING_COLOR := Color(HudDial.COLOR_EDGE, 0.8)
+const ORBIT := 56.0
+const SLOT_SIDE := 24.0
+const SLOT_GAP := 4.0
+const SLOT_COLUMNS := 2
+## The one line under the trophies, between the places at the foot: its baseline, its letters.
+const LINE_BASE := 34.0
+const LINE_FONT := 7.6
+const LINE_FONT_MIN := 6
+## The plan's line full (the next shot is the plan's) and filling.
+const PLAN_ALPHA := 0.75
+
+## The run's own chamber, apart from the places.
+var own := CHAMBER.new()
 
 var _controller: DrumLive
-## §8як.8: drawn as the HUD's dial's mock-up (GameHud sets it).
-var dial_look: bool = false
-var _chambers: Array[Panel] = []
-var _boxes: Array[StyleBoxFlat] = []
-var _letters: Array[Label] = []
-var _misfire: Label
-var _mark: Label
-## §8щ.3 («Встречный план»): the plan under the circle, the trophies' white
-## (the dial's: under the slots' row, _draw_trophy_slots).
-var _plan: Label
-## §8яф.6: the four slots as read this frame (DrumLive.trophy_slot), how long
-## each still flashes (s).
+## The places and the four trophies' slots as read last (Drum.slots, DrumLive.trophy_slot), how long each slot still
+## flashes (s).
+var _places: Array[Drum.Slot] = []
 var _slots: Array[Dictionary] = []
 var _slot_flash: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
-var _install_used: bool = false
-var _flash_left: float = 0.0
+var _jammed: bool = false
 var _center: Vector2 = Vector2.ZERO
 var _radius: float = 0.0
-var _dot: float = 0.0
-var _chamber_centers: Array[Vector2] = []
-## The chamber that fired last (-1: none), how long it still glows, in which colour.
-var _shot_chamber: int = -1
-var _shot_left: float = 0.0
-var _shot_color: Color = Color.WHITE
-## A preset drum turns: the chamber under the hammer comes to the top (rules §3а),
-## one chamber in DrumTurn.TURN_SEC.
-var _turner := DrumTurn.new()
-## How many chambers the circle was laid out for.
-var _laid_count: int = Drum.CHAMBERS
-## The geometry was laid for the rewards' drum.
-var _laid_framed: bool = false
-## §8т.8: jammed as last drawn.
-var _was_jammed: bool = false
 ## §8яэ.4: the seal's stamp over the drum while F is sealed (null none).
 var _seal_stamp: Control
-## The wheel's ring flashes this long still after a click (s).
-var _wheel_flash: float = 0.0
-var _spare_mark := SPARE_MARK.new()
-## The side of the middle's square as _layout() lays it.
-var _misfire_side: float = 0.0
 
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Small enough not to cover the corner of the field (a pipe's telegraph under it in the kitchen).
-	custom_minimum_size = Vector2(160.0, 182.0)
 	# Nothing to show until a controller is bound.
 	visible = false
 
 
 func _ready() -> void:
-	for chamber in Drum.CHAMBERS:
-		var box := StyleBoxFlat.new()
-		box.anti_aliasing = true
-		var panel := Panel.new()
-		panel.name = "Chamber%d" % chamber
-		panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		panel.add_theme_stylebox_override(&"panel", box)
-		add_child(panel)
-		# §8як.8: the dial's passive hexagon on the chamber itself; §8яу.6 the overclock's edge.
-		panel.draw.connect(func() -> void: DIAL.draw_chamber(self, chamber))
-		var letters := UiStyle.label("", UiStyle.FONT_SMALL)
-		letters.name = "Letters"
-		letters.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		letters.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		letters.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		panel.add_child(letters)
-		_chambers.append(panel)
-		_boxes.append(box)
-		_letters.append(letters)
-	_misfire = UiStyle.label("", FORECAST_FONT)
-	_misfire.name = "Misfire"
-	_misfire.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_misfire.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	add_child(_misfire)
-	# Two lines: the words one under the other fit the narrower widget.
-	_mark = UiStyle.label(Strings.of(INSTALL_USED_TEXT).replace(" ", "
-"), UiStyle.FONT_SMALL, UiStyle.COLOR_WARN)
-	_mark.name = "InstallMark"
-	_mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_mark.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_mark.visible = _install_used
-	add_child(_mark)
-	_plan = UiStyle.label("", UiStyle.FONT_SMALL, ModuleDb.TROPHY_COLOR)
-	_plan.name = "Plan"
-	_plan.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_plan.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_plan.visible = false
-	add_child(_plan)
-	add_child(_spare_mark)
+	own.name = "OwnChamber"
+	add_child(own)
 	resized.connect(_layout)
 	Events.drum_changed.connect(refresh)
-	Events.drum_ready.connect(_on_drum_ready)
-	Events.drum_fired.connect(_on_drum_fired)
 	Events.trophy_slots_changed.connect(refresh)
 	Events.trophy_worked.connect(_on_trophy_worked)
 	_layout()
@@ -208,45 +71,62 @@ func _process(delta: float) -> void:
 ## The controller whose drum is shown.
 func bind(controller: DrumLive) -> void:
 	_controller = controller
-	_spare_mark.controller = controller
-	if controller != null and not controller.wheel_clicked.is_connected(_on_wheel_clicked):
-		controller.wheel_clicked.connect(_on_wheel_clicked)
+	own.bind(controller)
 	if is_node_ready():
 		refresh()
 
 
-## Moves the ready flash and the glow of the chamber that fired by `delta` seconds.
+## Moves the trophies' flashes by `delta` seconds; what changes with no word of it - the jam, the seal, the plan's per
+## cent - is read here.
 func advance(delta: float) -> void:
-	_flash_left = maxf(_flash_left - delta, 0.0)
-	_shot_left = maxf(_shot_left - delta, 0.0)
-	_wheel_flash = maxf(_wheel_flash - delta, 0.0)
-	if _turner.advance(delta):
-		_place_chambers()
-	if is_jammed() != _was_jammed:
-		_was_jammed = is_jammed()
-		refresh()
-	_show_seal()
 	for index in _slot_flash.size():
-		_slot_flash[index] = maxf(_slot_flash[index] - delta, 0.0)
-	_read_slots()
-	_show_plan()
+		if _slot_flash[index] > 0.0:
+			_slot_flash[index] = maxf(_slot_flash[index] - delta, 0.0)
+			queue_redraw()
+	if not is_instance_valid(_controller):
+		return
+	if _controller.is_jammed() != _jammed:
+		_jammed = _controller.is_jammed()
+		queue_redraw()
+	if _controller.is_sealed() != (_seal_stamp != null):
+		_show_seal()
+	_read_trophies()
+
+
+## Rereads the drum: its places, the trophies, the dimming.
+func refresh() -> void:
+	if not is_node_ready() or not is_instance_valid(_controller):
+		return
+	visible = _controller.is_enabled()
+	modulate.a = DIM_ALPHA if is_dimmed() else 1.0
+	_jammed = _controller.is_jammed()
+	_places = _controller.drum.slots()
+	_read_trophies()
 	queue_redraw()
+
+
+## §8яф.6: the four slots as the controller says them now.
+func _read_trophies() -> void:
+	var now: Array[Dictionary] = []
+	for index in Drum.TROPHY_SLOTS:
+		now.append(_controller.trophy_slot(index))
+	if now != _slots:
+		_slots = now
+		queue_redraw()
 
 
 ## §8т.8: the drum jammed in a fixer's field.
 func is_jammed() -> bool:
-	return is_instance_valid(_controller) and _controller.is_jammed()
+	return _jammed
 
 
-## §8яэ.4: F sealed - the drum wears the seal's stamp.
-func _is_sealed() -> bool:
-	return is_instance_valid(_controller) and _controller.is_sealed()
+## True while the drum cannot be used for lack of enemies.
+func is_dimmed() -> bool:
+	return is_instance_valid(_controller) and not _controller.combat_active
 
 
 ## The seal's stamp on while F is sealed, off as it ends.
 func _show_seal() -> void:
-	if _is_sealed() == (_seal_stamp != null):
-		return
 	if _seal_stamp == null:
 		_seal_stamp = SEAL_STAMP.new()
 		add_child(_seal_stamp)
@@ -255,35 +135,35 @@ func _show_seal() -> void:
 		_seal_stamp = null
 
 
-## §8щ.3: «ПЛАН N %» while a slot holds «Встречный план» (its slot's `plan`);
-## brighter when full - the next shot is the plan's. On the dial it is drawn under
-## the slots' row (the label kept, unseen).
-func _show_plan() -> void:
-	if _plan == null:
-		return
-	var plan := -1.0
-	for info in _slots:
-		plan = maxf(plan, float(info.get("plan", -1.0)))
-	_plan.visible = plan >= 0.0 and not _install_used
-	_plan.self_modulate.a = 0.0 if dial_look else 1.0
-	if not _plan.visible:
-		return
-	_plan.text = Strings.of(PLAN_TEXT) % roundi(plan)
-	_plan.modulate.a = 1.0 if plan >= TROPHY.PLAN_FULL - 0.001 else 0.75
+## The places drawn now, in order.
+func places() -> Array[Drum.Slot]:
+	return _places
 
 
-## §8яф.6: the four slots as the controller says them now.
-func _read_slots() -> void:
-	_slots.clear()
-	if not is_instance_valid(_controller):
-		return
-	for index in Drum.TROPHY_SLOTS:
-		_slots.append(_controller.trophy_slot(index))
+## Place `index`'s centre: on the circle, clockwise, two of them level on top; on whole pixels, so the small icons and
+## letters come out equally sharp in every place.
+func place_center(index: int) -> Vector2:
+	var angle := -PI * 0.5 + TAU * (float(index) + 0.5) / float(maxi(_places.size(), 1))
+	return (_center + Vector2.from_angle(angle) * ORBIT * _unit()).round()
 
 
-## §8яф.6: the slots are shown - the dial's drum of the rewards (the game's HUD).
-func trophy_slots_shown() -> bool:
-	return dial_look and is_framed() and _radius > 0.0
+func place_radius() -> float:
+	return LOOK.DIAL_RADIUS * _unit()
+
+
+## What place `index` is drawn as: &"passive" or &"empty" (LOOK.kind_of).
+func place_kind(index: int) -> StringName:
+	return LOOK.kind_of(_controller.drum, _places[index].place)
+
+
+## The icon place `index` wears (ChamberIcon's id).
+func place_icon(index: int) -> StringName:
+	return ChamberIcon.icon_of(place_kind(index), _places[index].module)
+
+
+## The level's notches on place `index`; 0 none.
+func place_level(index: int) -> int:
+	return LEVEL.chamber_level(_controller.drum, _places[index].place)
 
 
 ## What slot `index` says now (DrumLive.trophy_slot's dictionary; {} none).
@@ -291,42 +171,17 @@ func trophy_slot_info(index: int) -> Dictionary:
 	return _slots[index] if index >= 0 and index < _slots.size() else {}
 
 
-## What slot `index` is drawn as: TrophySlots.LOCKED, EMPTY, HELD or PLAN.
-func trophy_slot_state(index: int) -> StringName:
-	return TROPHY.state_of(trophy_slot_info(index))
-
-
-## The trophy whose icon slot `index` wears; &"" for a closed or an empty one.
-func trophy_slot_icon(index: int) -> StringName:
-	return TROPHY.icon_of(trophy_slot_info(index))
-
-
-## How full slot `index` is drawn, 0..1 (the plan's per cent).
-func trophy_slot_fill(index: int) -> float:
-	return TROPHY.fill_of(trophy_slot_info(index))
-
-
 ## 1..0 while slot `index` flashes (its trophy went off); 0 at rest.
 func trophy_slot_flash(index: int) -> float:
-	return _slot_flash[index] / TROPHY.FLASH_SEC if index >= 0 and index < _slot_flash.size() else 0.0
+	return _slot_flash[index] / TROPHY.FLASH_SEC
 
 
-## Slot `index`'s square in the widget (the first on the left: tier 1's boss's).
+## Slot `index`'s square in the dial's middle, two by two (the first top left: tier 1's boss's).
 func trophy_slot_rect(index: int) -> Rect2:
-	var unit := _radius / DIAL_UNIT
-	var rects := TROPHY.row(_center + Vector2(0.0, SLOT_TOP * unit), SLOT_SIDE * unit, SLOT_GAP * unit)
-	return rects[index] if index >= 0 and index < rects.size() else Rect2()
-
-
-## §8яф.6: the row of slots in the dial's middle, «ПЛАН N %» under it.
-func _draw_trophy_slots() -> void:
-	if not trophy_slots_shown():
-		return
-	for index in _slots.size():
-		TROPHY.draw(self, trophy_slot_rect(index), _slots[index], trophy_slot_flash(index))
-	if not plan_text().is_empty():
-		var unit := _radius / DIAL_UNIT
-		DIAL.dial_line(self, plan_text(), SLOT_PLAN_BASE * unit, SLOT_PLAN_FONT * unit, HudDial.plate_font(false, false), Color(TROPHY.COLOR, _plan.modulate.a))
+	var side := SLOT_SIDE * _unit()
+	var step := side + SLOT_GAP * _unit()
+	var cell := Vector2(float(index % SLOT_COLUMNS), floorf(float(index) / SLOT_COLUMNS))
+	return Rect2(_center + (cell - Vector2.ONE) * step + Vector2.ONE * SLOT_GAP * _unit() * 0.5, Vector2.ONE * side)
 
 
 ## A trophy went off (Events.trophy_worked): its slot flashes.
@@ -334,321 +189,27 @@ func _on_trophy_worked(id: StringName, what: StringName, _amount: float) -> void
 	if what != Trophies.PROC:
 		return
 	for index in _slots.size():
-		if StringName(_slots[index].get("id", &"")) == id and index < _slot_flash.size():
+		if StringName(_slots[index]["id"]) == id:
 			_slot_flash[index] = TROPHY.FLASH_SEC
+			queue_redraw()
 
 
-## The plan's words now; "" while none is shown.
-func plan_text() -> String:
-	return _plan.text if _plan != null and _plan.visible else ""
+## The per cent of «Встречный план» in a slot; -1 with none.
+func plan() -> float:
+	var out := -1.0
+	for info in _slots:
+		out = maxf(out, float(info["plan"]))
+	return out
 
 
-## The run director tells whether the install of this level is spent.
-func set_install_used(used: bool) -> void:
-	_install_used = used
-	if _mark != null:
-		_mark.visible = used
-
-
-func is_install_used() -> bool:
-	return _install_used
-
-
-## Rereads the drum: colours, letters, the hammer, the number, dimming.
-func refresh() -> void:
-	if not is_node_ready() or not is_instance_valid(_controller):
-		return
-	visible = _controller.is_enabled()
-	modulate.a = DIM_ALPHA if is_dimmed() else 1.0
-	var hammer := highlighted_chamber()
-	_read_slots()
-	if is_framed() != _laid_framed:
-		_laid_framed = is_framed()
-		_layout()
-		return
-	if _shown_count() != _laid_count:
-		_turner.reset(_top_now())
-		_place_chambers()
-	var framed := is_framed()
-	for chamber in Drum.CHAMBERS:
-		_chambers[chamber].visible = chamber < _shown_count()
-		if chamber >= _shown_count():
-			continue
-		var box := _boxes[chamber]
-		var under_hammer := chamber == hammer
-		if dial_look:
-			# §8як.8: the mock-up's chamber in its panel's style; the hexagon drawn on it (DIAL.draw_chamber).
-			DIAL.dial_box(self, box, chamber)
-			_chambers[chamber].queue_redraw()
-			var passive := dial_kind(chamber) == &"passive"
-			var letters := _letters[chamber]
-			letters.add_theme_color_override(&"font_color", DIAL_PASSIVE_TEXT if passive else DIAL_TEXT)
-			letters.add_theme_font_size_override(&"font_size", maxi(roundi(_dot * 0.5 * (0.62 if passive else 0.72)), 6))
-			letters.add_theme_font_override(&"font", HudDial.plate_font(true, false))
-			letters.add_theme_constant_override(&"outline_size", 0)
-		elif framed:
-			# §8б.20: the frame is drawn under the panel; the panel only rings the next one.
-			box.bg_color = Color.TRANSPARENT
-			box.border_color = COLOR_HAMMER if under_hammer else Color.TRANSPARENT
-			box.set_border_width_all(_rim_width(true) if under_hammer else 0)
-			_letters[chamber].add_theme_color_override(&"font_color", UiStyle.COLOR_TEXT)
-			_letters[chamber].add_theme_font_size_override(&"font_size", maxi(roundi(_dot * LETTERS_SHARE), 8))
-		else:
-			box.bg_color = chamber_color(chamber)
-			box.border_color = COLOR_HAMMER if under_hammer else _rim_color(chamber)
-			box.set_border_width_all(_rim_width(under_hammer))
-			_letters[chamber].add_theme_color_override(&"font_color", category_color(chamber))
-			_letters[chamber].remove_theme_font_size_override(&"font_size")
-		# An icon instead of the letters (the dial's and the rewards' drums).
-		_letters[chamber].text = "" if chamber_icon(chamber) != &"" else chamber_text(chamber)
-		# §8яу.6: its edge on its panel.
-		_chambers[chamber].queue_redraw()
-	# One line in the rules, two lines in the middle of the drum.
-	_misfire.text = misfire_text().replace(FORECAST_SEPARATOR, "\n")
-	# §8як.8: the middle's lines drawn as the mock-up's (DIAL.draw_middle); the label kept, unseen.
-	_misfire.self_modulate.a = 0.0 if dial_look else 1.0
-	_fit_middle(framed)
-	queue_redraw()
-
-
-## §8б.20: «дальше: «Разрядник»» inside the chambers' ring with
-## MIDDLE_GAP to the edge of any chamber, whatever the circle's turn: the
-## name's line stands on the centre (the longest chord), «дальше:» above it;
-## the size goes down till every corner of every line (with its outline) is
-## that far inside the ring. The chances keep FORECAST_FONT, centred.
-func _fit_middle(framed: bool) -> void:
-	var font_size := FORECAST_FONT
-	var font := _misfire.get_theme_font(&"font")
-	if framed and _misfire.size.x > 0.0 and font != null:
-		while font_size > NEXT_FONT_MIN and middle_clearance_at(font, font_size) < MIDDLE_GAP:
-			font_size -= 1
-	_misfire.add_theme_font_size_override(&"font_size", font_size)
-	# A Label never gets narrower than its text: laid before the size came down it kept the wider width and
-	# stood off the centre. Laid again around the circle's centre; raised half a line: the last line (the
-	# name) on it.
-	var lift := _middle_lift(font, font_size) if framed and font != null else 0.0
-	_misfire.size = Vector2(_misfire_side, _misfire_side)
-	_misfire.position = _center - _misfire.size * 0.5 - Vector2(0.0, lift)
-
-
-## Where the middle's lines are centred now (for checks): the label's centre,
-## lowered back by the lift.
-func middle_center() -> Vector2:
-	var font := _misfire.get_theme_font(&"font")
-	var lift := _middle_lift(font, middle_font_size()) if is_framed() and font != null else 0.0
-	return _misfire.position + _misfire.size * 0.5 + Vector2(0.0, lift)
-
-
-## How far the block of the middle is raised: half a line for two lines.
-func _middle_lift(font: Font, font_size: int) -> float:
-	var lines := _misfire.text.split("\n").size()
-	return font.get_height(font_size) * float(lines - 1) * 0.5
-
-
-## The least room between the lines of the middle at `font_size` (their
-## corners, with half the outline) and the inner edge of the chambers' ring.
-func middle_clearance_at(font: Font, font_size: int) -> float:
-	var inner := _orbit() - _dot * 0.5
-	var lines := _misfire.text.split("\n")
-	var height := font.get_height(font_size)
-	var outline := float(_misfire.get_theme_constant(&"outline_size")) * 0.5
-	var lift := _middle_lift(font, font_size)
-	var least := INF
-	for index in lines.size():
-		var middle := (float(index) - float(lines.size() - 1) * 0.5) * height - lift
-		var far_y := absf(middle) + height * 0.5 + outline
-		var half_x := font.get_string_size(lines[index], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x * 0.5 + outline
-		least = minf(least, inner - Vector2(half_x, far_y).length())
-	return least
-
-
-## The room the middle has now to the chambers' ring (for checks).
-func middle_clearance() -> float:
-	var font := _misfire.get_theme_font(&"font")
-	return middle_clearance_at(font, middle_font_size()) if font != null else INF
-
-
-## The radius the chambers' centres stand on.
-func _orbit() -> float:
-	if dial_look:
-		return _radius * DIAL_ORBIT
-	return _radius * (ORBIT_SHARE_FRAMED if _laid_framed else ORBIT_SHARE)
-
-
-
-
-
-## The size of the middle line now (for checks).
-func middle_font_size() -> int:
-	return _misfire.get_theme_font_size(&"font_size")
-
-
-## The fill colour of a chamber now: the hero's teal with a module in it, grey
-## when empty.
-func chamber_color(chamber: int) -> Color:
-	if is_jammed():
-		return COLOR_JAMMED
-	return COLOR_LOADED if _category_of(chamber) != &"" else COLOR_EMPTY
-
-
-## The colour of the category of the module in a chamber (its letters and rim);
-## white for an empty chamber.
-func category_color(chamber: int) -> Color:
-	if is_jammed():
-		return COLOR_JAMMED_RIM
-	return CATEGORY_COLORS.get(_category_of(chamber), UiStyle.COLOR_TEXT)
-
-
-## §8яу.6: `chamber` wears the overclock's edge now - «перепрошитый», and out of
-## a fixer's field (there its shot is a misfire with no psychosis, §8т.8).
-func is_overclocked(chamber: int) -> bool:
-	if not is_instance_valid(_controller) or is_jammed() or chamber < 0 or chamber >= _shown_count():
-		return false
-	return _controller.drum.is_overclocked_chamber(chamber)
-
-
-## How many chambers the drum shows: 3 or 7 for a preset, 7 for the old drum.
-func chamber_count() -> int:
-	return _shown_count()
-
-
-## The letters on a chamber: its module's (ModuleDef.letters, §8б.20), nothing for an empty one.
-func chamber_text(chamber: int) -> String:
-	if not is_instance_valid(_controller):
-		return ""
-	var id := _controller.drum.module_at(chamber)
-	if id == ModuleDb.NONE:
-		return ""
-	var def := ModuleDb.get_def(id)
-	return def.letters() if def != null else ModuleDef.NO_LETTERS
-
-
-## The icon a chamber wears (ChamberIcon's id: the module's, or &"empty"); &"" for the letters (a module with
-## no icon).
-func chamber_icon(chamber: int) -> StringName:
-	if not is_instance_valid(_controller) or not (dial_look or is_framed()):
-		return &""
-	if chamber < 0 or chamber >= _shown_count():
-		return &""
-	return ChamberIcon.icon_of(dial_kind(chamber), _controller.drum.module_at(chamber))
-
-
-## The level of the module in `chamber` (1..3); 0 empty, or no levels.
-func chamber_level(chamber: int) -> int:
-	if not is_instance_valid(_controller) or chamber < 0 or chamber >= _shown_count():
-		return 0
-	return LEVEL.chamber_level(_controller.drum, chamber)
-
-
-## How high the tier lets the drum's levels grow (the top with no drum).
-func level_cap() -> int:
-	return _controller.drum.level_cap if is_instance_valid(_controller) else DIAL.PIPS.TOP
-
-
-## Chamber `chamber`'s level as the widget draws it: ●●○ (LevelPips.glyphs);
-## "" with none.
-func chamber_level_text(chamber: int) -> String:
-	var level := chamber_level(chamber)
-	return DIAL.PIPS.glyphs(DIAL.PIPS.marks_of(level, level, level_cap())) if level > 0 else ""
-
-
-## The chamber node, for layout checks: 0..6.
-func chamber_node(chamber: int) -> Panel:
-	return _chambers[chamber]
-
-
-## The chamber shown under the hammer, -1 when the hammer is not shown; in the
-## rewards' drum the one the next shot fires (over the skipped ones).
-func highlighted_chamber() -> int:
-	if is_instance_valid(_controller) and _controller.hammer_visible():
-		if is_framed():
-			return _controller.drum.shot_chamber()
-		return _controller.drum.hammer
-	return -1
-
-
-## The drum of the rewards is shown (§8б.20): frames drawn by the code.
-func is_framed() -> bool:
-	return is_instance_valid(_controller) and _controller.rewards()
-
-
-## The frame of a chamber of the rewards' drum: CardKind.ACTIVE, PASSIVE or
-## &"empty" (a boss's trophy stands in no chamber: §8яф.2).
-func frame_of(chamber: int) -> StringName:
-	if not is_instance_valid(_controller):
-		return &"empty"
-	var drum := _controller.drum
-	if drum.is_passive_chamber(chamber):
-		return CardKind.PASSIVE
-	return CardKind.ACTIVE if drum.module_at(chamber) != ModuleDb.NONE else &"empty"
-
-
-## True while the drum cannot be used for lack of enemies.
-func is_dimmed() -> bool:
-	return is_instance_valid(_controller) and not _controller.combat_active
-
-
-## How full the cooldown ring is: 0 right after a shot, 1 when the drum is ready.
-func ring_fill() -> float:
-	if not is_instance_valid(_controller):
-		return 1.0
-	var total := _controller.cooldown_total()
-	if total <= 0.0:
-		return 1.0
-	return clampf(1.0 - _controller.cooldown_left() / total, 0.0, 1.0)
-
-
-## True for a moment after the drum became ready.
-func is_flashing() -> bool:
-	return _flash_left > 0.0
-
-
-## The chance of the next shot as the widget writes it: "осечка 43 %" over the
-## whole drum; under a visible hammer the truth about that chamber: "осечка
-## 100 %" or "осечка 10 %".
-func misfire_text() -> String:
-	if not is_instance_valid(_controller):
-		return ""
-	if is_jammed():
+## The line under the trophies: the jam's word (§8т.8), else «ПЛАН N %» (§8щ.3), else nothing.
+func line_text() -> String:
+	if _jammed:
 		return Strings.of(JAMMED_TEXT)
-	if is_framed():
-		return next_text()
-	var forecast := _controller.forecast()
-	# §8яу.1: the misfire's share alone.
-	return Strings.of(MISFIRE_TEXT) % roundi(float(forecast["chance"]) * 100.0)
+	return Strings.of(PLAN_TEXT) % roundi(plan()) if plan() >= 0.0 else ""
 
 
-## §8б.20: what the next shot of the rewards' drum is - «дальше: «Имя»» (the short name) or «дальше: осечка» (a
-## passive one, the silent one alone in the drum); `name_alone` - «Имя» or «осечка» (the dial's middle).
-func next_text(name_alone: bool = false) -> String:
-	var drum := _controller.drum
-	var next := drum.shot_chamber()
-	var misfires := drum.is_passive_chamber(next) or drum.is_skipped(next)
-	var def := ModuleDb.get_def(drum.module_at(next)) if not misfires else null
-	if name_alone:
-		return def.short if def != null else Strings.of(NEXT_NONE_TEXT)
-	return Strings.of(NEXT_TEXT) % def.short if def != null else Strings.of(NEXT_MISFIRE_TEXT)
-
-
-## The chamber that fired within the last SHOT_FLASH_SEC; -1 when none glows.
-func glowing_chamber() -> int:
-	return _shot_chamber if _shot_left > 0.0 else -1
-
-
-## The colour of that glow: the colour of the outcome, as the caption has it.
-func glow_color() -> Color:
-	return _shot_color
-
-
-func get_misfire_label() -> Label:
-	return _misfire
-
-
-func get_install_mark() -> Label:
-	return _mark
-
-
-## Centre and radius of the drum circle inside the control.
+## Centre and radius of the drum's circle inside the control.
 func circle_center() -> Vector2:
 	return _center
 
@@ -657,167 +218,38 @@ func circle_radius() -> float:
 	return _radius
 
 
-func _draw() -> void:
-	if _radius <= 0.0:
-		return
-	# Drawn before the chambers, so the glow is a halo around the one that fired.
-	var glowing := glowing_chamber()
-	if glowing >= 0 and glowing < _chamber_centers.size():
-		var strength := _shot_left / SHOT_FLASH_SEC
-		draw_circle(_chamber_centers[glowing], _dot * SHOT_GLOW_SHARE, Color(_shot_color, strength))
-	if dial_look:
-		DIAL.draw_dial(self)
-	elif is_framed():
-		DIAL.draw_frames(self)
-	var ring_radius := _radius * RING_SHARE
-	var width := maxf(_radius * RING_WIDTH_SHARE, 2.0)
-	draw_arc(_center, ring_radius, 0.0, TAU, 64, COLOR_RING_BACK, width, true)
-	var fill := ring_fill()
-	if fill > 0.0:
-		var color := COLOR_JAMMED_RIM if is_jammed() else (COLOR_RING_FLASH if is_flashing() else COLOR_RING)
-		var line := width * (1.6 if is_flashing() else 1.0)
-		# From twelve o'clock, clockwise.
-		draw_arc(_center, ring_radius, -PI / 2.0, -PI / 2.0 + TAU * fill, 64, color, line, true)
-	WHEEL_RING.draw_for(self, _controller, _center, _radius, _wheel_flash / WHEEL_RING.CLICK_FLASH_SEC)
-
-
-## §8як.8: what a chamber is drawn as in the dial: &"active", &"passive" or
-## &"empty".
-func dial_kind(chamber: int) -> StringName:
-	if not is_instance_valid(_controller):
-		return &"empty"
-	var drum := _controller.drum
-	if drum.module_at(chamber) == ModuleDb.NONE:
-		return &"empty"
-	if drum.is_passive_chamber(chamber):
-		return &"passive"
-	return &"active"
+## The dial's pixel in this control.
+func _unit() -> float:
+	return _radius / DIAL_UNIT
 
 
 func _layout() -> void:
-	if _chambers.is_empty():
-		return
-	var mark_height := size.y * MARK_SHARE
-	var circle_height := size.y - mark_height
-	if dial_look:
-		# §8як.8: the dial's drum the whole square (the mock-up's ring 78 in 82);
-		# the install's mark over its foot, inside the ring.
-		circle_height = size.y
-	_radius = minf(size.x, circle_height) / 2.0
-	_center = Vector2(size.x / 2.0, circle_height / 2.0)
-	_laid_framed = is_framed()
-	_dot = _radius * (CHAMBER_SHARE_FRAMED if _laid_framed else CHAMBER_SHARE)
-	if dial_look:
-		_dot = _radius * DIAL_CHAMBER
-	_place_chambers()
-	var orbit := _orbit()
-	var dot := _dot
-	var inner := (orbit - dot / 2.0) * 2.0
-	_misfire_side = inner
-	_misfire.position = _center - Vector2(inner, inner) / 2.0
-	_misfire.size = Vector2(inner, inner)
-	_mark.position = Vector2(0.0, circle_height - (mark_height + _radius * 0.3 if dial_look else 0.0))
-	_mark.size = Vector2(size.x, mark_height)
-	_plan.position = _mark.position
-	_plan.size = _mark.size
-	# Rim widths follow the radius.
-	refresh()
+	_radius = minf(size.x, size.y) * 0.5
+	_center = size * 0.5
+	own.position = _center + CHAMBER.PLACE.position - HudDial.CENTRE
 	queue_redraw()
 
 
-## The chambers round the circle: the first at twelve o'clock, the rest clockwise;
-## a preset drum turned so that the chamber under the hammer is at twelve.
-func _place_chambers() -> void:
-	var count := _shown_count()
-	_laid_count = count
-	var orbit := _orbit()
-	var dot := _dot
-	_chamber_centers.clear()
-	for chamber in Drum.CHAMBERS:
-		var angle := -PI / 2.0 + TAU * (float(chamber) - turned()) / count
-		var panel := _chambers[chamber]
-		_chamber_centers.append(_center + Vector2(cos(angle), sin(angle)) * orbit)
-		panel.position = _chamber_centers[chamber] - Vector2(dot, dot) / 2.0
-		panel.size = Vector2(dot, dot)
-		_boxes[chamber].set_corner_radius_all(ceili(dot / 2.0))
-
-
-## The chambers shown: the bound drum's count, 7 before one is bound.
-func _shown_count() -> int:
-	if not is_instance_valid(_controller):
-		return Drum.CHAMBERS
-	return clampi(_controller.drum.chamber_count(), 1, Drum.CHAMBERS)
-
-
-## How far the circle is turned now, in chambers.
-func turned() -> float:
-	if not is_instance_valid(_controller):
-		return 0.0
-	return _turner.turn
-
-
-## True while the circle is still turning.
-func is_turning() -> bool:
-	return _turner.is_turning()
-
-
-## The chamber the circle turns to the top: the one under the hammer.
-func _top_now() -> int:
-	if not is_instance_valid(_controller):
-		return 0
-	return _controller.drum.hammer
-
-
-func _rim_color(chamber: int) -> Color:
-	if is_jammed():
-		return COLOR_JAMMED_RIM
-	return category_color(chamber) if _category_of(chamber) != &"" else COLOR_RIM
-
-
-## The category of the module in a chamber; empty when there is none.
-func _category_of(chamber: int) -> StringName:
-	if not is_instance_valid(_controller):
-		return &""
-	var def := ModuleDb.get_def(_controller.drum.module_at(chamber))
-	return def.category if def != null else &""
-
-
-func _rim_width(under_hammer: bool) -> int:
-	return maxi(roundi(_radius * (0.05 if under_hammer else 0.02)), 4 if under_hammer else 2)
-
-
-func _on_drum_ready() -> void:
-	_flash_left = FLASH_SEC
-	queue_redraw()
-
-
-## A shot or a click turned the drum: the circle follows, a chamber in DrumTurn.TURN_SEC.
-func _turn_to_top() -> void:
-	if not is_instance_valid(_controller):
+func _draw() -> void:
+	if _radius <= 0.0 or not is_instance_valid(_controller):
 		return
-	var count := _shown_count()
-	var top := _top_now()
-	if top == _turner.top() and _controller.wheel_holds():
-		return  # The wheel's hammer stays after a shot: no turn.
-	if top == _turner.top():
-		_turner.follow(top, count, DrumTurn.TURN_SEC * count, 1)
-	else:
-		_turner.follow(top, count, DrumTurn.TURN_SEC * posmod(top - _turner.top(), count))
+	draw_arc(_center, RING * _unit(), 0.0, TAU, 96, RING_COLOR, RING_WIDTH * _unit(), true)
+	var drum := _controller.drum
+	for index in _places.size():
+		LOOK.draw(self, drum, _places[index].place, place_center(index), place_radius(), false, _jammed)
+		LOOK.draw_notches(self, place_center(index), place_radius(), place_level(index), drum.level_cap, _jammed)
+	for index in _slots.size():
+		TROPHY.draw(self, trophy_slot_rect(index), _slots[index], trophy_slot_flash(index))
+	_draw_line()
 
 
-func _on_wheel_clicked(click: Dictionary) -> void:  # The circle to the wheel's new chamber.
-	_turn_to_top()
-	if not bool(click.get("settled", false)):
-		_wheel_flash = WHEEL_RING.CLICK_FLASH_SEC  # The ratchet flashes on a click.
-
-
-## §10.5: the chamber that went off flashes for half a second.
-func _on_drum_fired(result: ShotResult) -> void:
-	var chamber := result.chamber
-	if chamber < 0 or chamber >= _shown_count():
+## The line under the trophies, centred; brighter for a full plan.
+func _draw_line() -> void:
+	var text := line_text()
+	if text.is_empty():
 		return
-	_turn_to_top()
-	_shot_chamber = chamber
-	_shot_left = SHOT_FLASH_SEC
-	_shot_color = ShotCaption.color_of(result.outcome)
-	queue_redraw()
+	var font := HudDial.plate_font(false, false)
+	var px := maxi(roundi(LINE_FONT * _unit()), LINE_FONT_MIN)
+	var width := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var ink := Color(TROPHY.COLOR, 1.0 if _jammed or plan() >= TROPHY.PLAN_FULL - 0.001 else PLAN_ALPHA)
+	draw_string(font, _center + Vector2(-width * 0.5, LINE_BASE * _unit()), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, ink)

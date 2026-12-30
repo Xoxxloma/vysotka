@@ -442,33 +442,6 @@ func _chamber_info(chamber: int) -> Dictionary:
 	return {"chamber": chamber, "content": content, "module": module, "overclocked": is_overclocked(module)}
 
 
-## The chance that a shot from `chamber` is a misfire: 1 for an empty chamber,
-## a passive and a silent one, 0 for a module.
-func _chamber_misfire_chance(chamber: int) -> float:
-	if _chamber_info(chamber)["content"] == HOLDS_MODULE:
-		return 1.0 if is_passive_chamber(chamber) or is_skipped(chamber) else 0.0
-	return 1.0
-
-
-## The misfire share over all the chambers: what the widget shows when the
-## player does not know the chamber (a roulette's draw).
-func _misfire_share() -> float:
-	var total := 0.0
-	for chamber in chamber_count():
-		total += _chamber_misfire_chance(chamber)
-	return total / chamber_count()
-
-
-## The numbers on the widget for the next shot (section 10.3), the hammer
-## `visible` or not. Returns {exact, chance, chamber}: with the hammer visible
-## `exact` is true and `chance` is about the chamber under the hammer; otherwise
-## `chance` is _misfire_share() and `chamber` is -1.
-func forecast_shown(visible: bool) -> Dictionary:
-	if not visible:
-		return {"exact": false, "chance": _misfire_share(), "chamber": -1}
-	return {"exact": true, "chance": _chamber_misfire_chance(hammer), "chamber": hammer}
-
-
 ## The chamber after `chamber`, over the skipped ones (is_skipped) (a drum of
 ## nothing but skipped chambers stays where it is).
 func _next_chamber(chamber: int) -> int:

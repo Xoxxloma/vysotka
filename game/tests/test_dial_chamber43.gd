@@ -1,6 +1,6 @@
 ## Rules §8як.8: the drum on the chamber choice and the reorder screens is drawn as the HUD's dial -
 ## each chamber the kind and colour the dial gives it (DialChamber.kind_of against
-## DrumWidget.dial_kind: active, passive, empty; §8яу.1 no cursed one).
+## DrumWidget.place_kind: active, passive, empty; §8яу.1 no cursed one).
 extends TestCase
 
 const CHAMBER_OFFER := preload("res://run/director/chamber_offer.gd")
@@ -39,15 +39,16 @@ func _as_the_dial(controller: DrumController, widget: DrumWidget, seen: Dictiona
 	widget.refresh()
 	for chamber in controller.drum.chamber_count():
 		var kind := ChamberChoiceScreen.look_of(controller.drum, chamber)
-		check_eq(kind, widget.dial_kind(chamber), "§8як.8 (task 43) %s, chamber %d: as the HUD's dial draws it" % [when, chamber + 1])
 		check_eq(DIAL.kind_of(controller.drum, chamber), kind, "%s, chamber %d: drawn by DialChamber" % [when, chamber + 1])
 		seen[kind] = int(seen.get(kind, 0)) + 1
+	for index in widget.places().size():
+		var kind := ChamberChoiceScreen.look_of(controller.drum, widget.places()[index].place)
+		check_eq(kind, widget.place_kind(index), "§8як.8 (task 43) %s, place %d: as the HUD's dial draws it" % [when, index + 1])
 
 
 func test_the_screens_chambers_are_the_dial_s() -> bool:
 	var controller := _drum()
 	var widget := DrumWidget.new()
-	widget.dial_look = true
 	add_node(widget)
 	widget.size = Vector2(164.0, 164.0)
 	widget.bind(controller)
@@ -64,8 +65,8 @@ func test_the_screens_chambers_are_the_dial_s() -> bool:
 	for kind: StringName in [&"active", &"passive", &"empty"]:
 		check(int(seen.get(kind, 0)) > 0, "control: a chamber %s seen" % kind)
 	# The dial's colours, not the cards' frames.
-	check_eq(DrumWidget.DIAL_ACTIVE, Color("#2e7875"), "§8як.8 an active chamber #2E7875")
-	check_eq(DrumWidget.DIAL_EMPTY, Color("#252b33"), "§8як.8 an empty one #252B33")
+	check_eq(DIAL.DIAL_ACTIVE, Color("#2e7875"), "§8як.8 an active chamber #2E7875")
+	check_eq(DIAL.DIAL_EMPTY, Color("#252b33"), "§8як.8 an empty one #252B33")
 	return true
 
 

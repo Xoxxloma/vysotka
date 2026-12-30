@@ -7,9 +7,7 @@ extends Control
 
 const RUN_LIVE := preload("res://run/run_live.gd")
 const ALARM := preload("res://run/alarm.gd")
-## Its place on the instrument (GameHud's Resources corner): the case's free corner between the dial, the chamber and
-## the plate.
-const SPOT := Rect2(264.0, 206.0, 30.0, 30.0)
+const CASE := preload("res://ui/hud_case.gd")
 const FLASH_SEC := 0.8
 
 ## The house's amber; the flash's white heat, an unlit part, the nest's bottom.
@@ -44,8 +42,8 @@ var _tween: Tween
 func _init() -> void:
 	name = "AlarmLamp"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	position = SPOT.position
-	size = SPOT.size
+	position = CASE.LAMP.position
+	size = CASE.LAMP.size
 	visible = false
 
 

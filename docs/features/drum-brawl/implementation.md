@@ -23,7 +23,7 @@ Godot 4.7.2, GDScript, 3D с фиксированной наклонной ка�
 | §8 забег, двери, лут | `game/run/run_director.gd`, `run_state.gd`, `level_table.gd`, `game/waves/*`, `game/rooms/door.gd`, `game/pickups/module_pickup.gd` |
 | §9 управление | `tools/gen_input_map.gd` → `game/project.godot` |
 | §9 инструменты ведущего | `game/ui/run_overlay.gd` (сессии), `debug_hud.gd` (F1), `pause_overlay.gd` |
-| §10 интерфейс | `game/ui/game_hud.gd`, `drum_widget.gd`, `psychosis_bar.gd`, `shot_caption.gd`, `install_screen.gd`, `end_screen.gd` |
+| §10 интерфейс | `game/ui/game_hud.gd`, `hud_case.gd`, `hud_chamber.gd`, `drum_widget.gd`, `psychosis_bar.gd`, `shot_caption.gd`, `install_screen.gd`, `end_screen.gd` |
 | §11 сочность | `game/feel/feel_director.gd`, `game/audio/audio_director.gd`, `sfx_synth.gd` |
 | §12 лог и настройки | `game/run/run_log.gd`, `game/autoload/tuning.gd`; сводка — `tools/summarize_runs.py` |
 | Тестовая комната | `game/playground.gd`, `game/stage.gd` (`Stage.add_drum`) |

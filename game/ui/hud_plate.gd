@@ -1,7 +1,8 @@
 ## The plate of numbers over the HUD dial's foot (§8як.8): health, armour, dashes in fixed cells (the
 ## psychosis and ampoules are PsychosisArc's), one size for every value. Cells stay put as numbers change;
-## lay() pushes one right only when a long value reaches it. No class_name: preload("res://ui/hud_plate.gd").
-extends Panel
+## lay() pushes one right only when a long value reaches it. Its ground is the case's own (hud_case.gd).
+## No class_name: preload("res://ui/hud_plate.gd").
+extends Control
 
 ## The plate's font sizes.
 const HEALTH_FONT := 22
@@ -44,12 +45,6 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	position = HudDial.PLATE_AT
 	size = HudDial.PLATE_SIZE
-	var box := StyleBoxFlat.new()
-	box.bg_color = HudDial.COLOR_DISC
-	box.border_color = HudDial.COLOR_EDGE
-	box.set_border_width_all(2)
-	box.set_corner_radius_all(HudDial.PLATE_RADIUS)
-	add_theme_stylebox_override(&"panel", box)
 	_left = HudDial.VALUES_LEFT - HudDial.PLATE_AT.x
 	_base = HudDial.VALUES_BASELINE - HudDial.PLATE_AT.y
 	var health_cell := _cell("HealthCell", self)

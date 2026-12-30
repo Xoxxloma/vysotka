@@ -146,8 +146,10 @@ func test_the_gallery_s_edge_stays_above_the_panel_at_the_bottom() -> bool:
 		for mark: Node in side.get_children():
 			if mark is Control and (mark as Control).visible:
 				panel.append(mark as Control)
-	var dial: Array[Control] = [overlay.hud.find_child("Dial", true, false) as Control]
-	check(dial[0] != null, "control: the panel's dial")
+	var dial: Array[Control] = []
+	for part: String in ["DialDrum", "OwnChamber"]:
+		dial.append(overlay.hud.find_child(part, true, false) as Control)
+		check(dial.back() != null, "control: the panel's %s" % part)
 	var under_dial := 0
 	var camera := tree.root.get_camera_3d()
 	for mirrored: bool in [false, true]:

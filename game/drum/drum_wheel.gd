@@ -138,8 +138,3 @@ func click(drum: Drum, rng: RandomNumberGenerator, by_q: bool) -> Dictionary:
 func spent() -> bool:
 	var most := shots_per_stand()
 	return most > 0 and shots >= most
-
-
-## The share of the wait still left: 1 right after a click, 0 at the next.
-func share_left() -> float:
-	return clampf(left / total, 0.0, 1.0) if total > 0.0 else 1.0

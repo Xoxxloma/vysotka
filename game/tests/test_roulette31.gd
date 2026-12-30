@@ -204,7 +204,7 @@ func test_in_its_room() -> bool:
 		check_near(Tuning.f(key, 0.0), float(before[key]), "§8ям.10 %s as ever (the dash's strike)" % key, 0.001)
 	# §8яяг.15: a run's drum has one chamber that fires - nothing to draw, it is known.
 	var alone := AugmentDraw.chamber_of(controller.drum)
-	check(not controller.is_drawn() and controller.hammer_visible(), "§8яяг.15 one chamber: under the hammer as ever")
+	check(not controller.is_drawn(), "§8яяг.15 one chamber: known as ever")
 	# DrumLoop puts the mark over him in its frame once the drum is the loop's: waited for.
 	var mark: ChamberMark = null
 	for i in 30:
@@ -220,7 +220,7 @@ func test_in_its_room() -> bool:
 	# A full drum (the loop's starts near empty): six active, one overclocked (§8яу.1).
 	controller.drum.setup_chambers([&"wave", &"lunge", &"stun", &"chain", &"arson", &"casing"] as Array[StringName])
 	controller.drum.overclock(&"chain")
-	check(controller.is_drawn() and not controller.hammer_visible(), "§8ям.10 several: drawn, nothing under the hammer")
+	check(controller.is_drawn(), "§8ям.10 several: drawn")
 	if mark != null:
 		await frames(2)
 		check_eq(String(mark.shown.get("text", "")), ChamberMark.DRAWN_TEXT, "§8ям.10 over him «?» before the shot")

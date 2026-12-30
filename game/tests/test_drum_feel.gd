@@ -1,4 +1,4 @@
-## The feel of a shot (rules §3а «Ощущение выстрела»): the forearm drum and the HUD circle turn together; a shot stops the frame and shakes the camera, a misfire does neither;
+## The feel of a shot (rules §3а «Ощущение выстрела»): the forearm drum turns by the wheel's click; a shot stops the frame and shakes the camera, a misfire does neither;
 ## a discharge flashes and warps the screen; shot and dry misfire each sound their own.
 extends TestCase
 
@@ -30,31 +30,12 @@ func _stage() -> void:
 
 ## The fight's time on to the wheel's next click (§8яу.49).
 func _click() -> void:
-	_controller.advance(_controller.wheel_left() + 0.01)
+	_controller.advance(_controller.wheel.left + 0.01)
 
 
 func _ready_now() -> void:
 	if not _controller.is_ready():
 		_controller.advance(_controller.cooldown_left() + 0.001)
-
-
-func _widget() -> DrumWidget:
-	var widget := DrumWidget.new()
-	widget.size = Vector2(300.0, 340.0)
-	widget.bind(_controller)
-	add_node(widget)
-	return widget
-
-
-func _top(widget: DrumWidget) -> int:
-	var top := -1
-	var least := INF
-	for chamber in widget.chamber_count():
-		var y := widget.chamber_node(chamber).get_global_rect().get_center().y
-		if y < least:
-			least = y
-			top = chamber
-	return top
 
 
 func test_a_turn_takes_0_12_s() -> bool:
@@ -71,20 +52,6 @@ func test_a_turn_takes_0_12_s() -> bool:
 	turner.follow(0, 3)
 	turner.advance(0.12)
 	check_near(turner.turn, 3.0, "always forward: from chamber 1 to chamber 0 of 3 is two chambers on, in the 0.12 s asked")
-	return true
-
-
-func test_the_circle_turns_the_hammer_chamber_to_the_top_in_0_12_s() -> bool:
-	_stage()
-	var widget := _widget()
-	await frames(1)
-	for press in [&"click 1", &"click 2", &"click 3"]:
-		_click()
-		await frames(1)
-		check(widget.is_turning(), "%s: the circle turns, not jumps" % press)
-		await seconds(0.15)
-		check(not widget.is_turning(), "%s: done in 0.12 s" % press)
-		check_eq(_top(widget), _controller.drum.hammer, "%s: the chamber under the hammer at the top" % press)
 	return true
 
 

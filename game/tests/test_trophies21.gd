@@ -523,18 +523,18 @@ func test_counter_plan_on_the_drum_s_circle() -> bool:
 	add_node(widget)
 	widget.bind(_controller)
 	await frames(2)
-	check_eq(widget.plan_text(), "", "no «Встречный план» in the slots: no plan")
+	check_eq(widget.line_text(), "", "no «Встречный план» in the slots: no plan")
 	_stage_trophy(&"counter_plan")
 	await frames(1)
-	check_eq(widget.plan_text(), "ПЛАН 0 %", "§8щ.3 the plan by the drum")
+	check_eq(widget.line_text(), "ПЛАН 0 %", "§8щ.3 the plan by the drum")
 	for i in 7:
 		_shot_kill()
 	await frames(1)
-	check_eq(widget.plan_text(), "ПЛАН 70 %", "its share")
+	check_eq(widget.line_text(), "ПЛАН 70 %", "its share")
 	for i in 17:
 		_shot_kill()
 	await frames(1)
-	check_eq(widget.plan_text(), "ПЛАН 240 %", "§8яф.14 the board says the plan over 100 too")
+	check_eq(widget.line_text(), "ПЛАН 240 %", "§8яф.14 the board says the plan over 100 too")
 	return true
 
 

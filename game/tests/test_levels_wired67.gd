@@ -9,6 +9,7 @@ const MAIN_SCENE := preload("res://main.tscn")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const SWAP_OFFER := preload("res://run/director/swap_offer.gd")
 const PIPS := preload("res://ui/level_pips.gd")
+const PIP_WORDS := preload("res://tests/stubs/pip_words.gd")
 const LEVELS := preload("res://drum/module_levels.gd")
 const META := "user://test_levels_wired67_meta.cfg"
 
@@ -62,7 +63,7 @@ func _level_of(index: int) -> Array:
 	var button := (_overlay().screen(&"cards") as CardChoiceScreen).card_button(index)
 	var pips: PIPS = button.find_child("Pips", true, false) as PIPS if button != null else null
 	var word := button.find_child("Word", true, false) as Label if button != null else null
-	return [PIPS.glyphs(pips.marks()) if pips != null else "", word.text if word != null else ""]
+	return [PIP_WORDS.of(pips), word.text if word != null else ""]
 
 
 ## «Перемена» through the overlay: the rows, the pick, the choice's cards.
@@ -79,7 +80,7 @@ func test_a_swap_s_cards_come_a_level_under() -> bool:
 	var swap := overlay.screen(SWAP_OFFER.KIND) as UpgradeSwapScreen
 	var row := swap.row(&"karepin")
 	var pips: PIPS = row.find_child("Pips", true, false) as PIPS if row != null else null
-	check(pips != null and PIPS.glyphs(pips.marks()) == "●●●", "the row: «Карепин» held at 3, ●●●")
+	check(PIP_WORDS.of(pips) == "●●●", "the row: «Карепин» held at 3, ●●●")
 	swap.choose(&"karepin")
 	await physics_frames(2)
 	check((overlay.screen(&"cards") as CardChoiceScreen).is_open(), "the choice of three in its place")

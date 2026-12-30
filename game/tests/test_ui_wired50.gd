@@ -8,6 +8,7 @@ const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const SCREEN := Vector2i(1600, 900)
 const LINES := preload("res://drum/module_lines.gd")
 const PIPS := preload("res://ui/level_pips.gd")
+const PIP_WORDS := preload("res://tests/stubs/pip_words.gd")
 const CARD_OFFER := preload("res://run/director/card_offer.gd")
 const OVERCLOCK := preload("res://ui/overclock_look.gd")
 const BUILD := preload("res://ui/pause_build_screen.gd")
@@ -149,7 +150,7 @@ func test_the_level_under_a_card_s_name() -> bool:
 			continue
 		var holder := column.get_child(level.get_index() - 1)
 		check(holder.find_child("Poster", true, false) != null, "%s: right under the poster (its name in its band)" % row[3])
-		check_eq(PIPS.glyphs((level.find_child("Pips", true, false) as PIPS).marks()), String(row[3]), "its marks")
+		check_eq(PIP_WORDS.of((level.find_child("Pips", true, false) as PIPS)), String(row[3]), "its marks")
 		check_eq((level.find_child("Word", true, false) as Label).text, String(row[4]), "its words")
 		var locked := level.find_child("Locked", true, false) as Label
 		check_eq(locked.text if locked.visible else "", String(row[5]), "%s: the ceiling's line" % row[3])
@@ -163,7 +164,7 @@ func test_the_level_under_a_card_s_name() -> bool:
 	augment["level_from"] = 1
 	var module := add_node(CardChoiceScreen.card_view(augment, 0)) as Button
 	var marks := module.find_child("Pips", true, false) as PIPS
-	check(marks != null and PIPS.glyphs(marks.marks()) == "●●○", "an augmentation's level the same way")
+	check(PIP_WORDS.of(marks) == "●●○", "an augmentation's level the same way")
 	return true
 
 
@@ -222,13 +223,14 @@ func test_every_card_keeps_its_marks_within_itself() -> bool:
 func test_the_widget_and_the_mark_edge_an_overclocked_chamber() -> bool:
 	var drum := _drum([[&"chain", true], [&"nozzle", true], [&"lunge", false]])
 	var widget := DrumWidget.new()
-	widget.dial_look = true
 	widget.size = Vector2(164.0, 164.0)
 	add_node(widget)
 	widget.bind(drum)
 	await frames(2)
-	check(widget.is_overclocked(1), "the widget edges the overclocked chamber")
-	check(not widget.is_overclocked(0) and not widget.is_overclocked(2) and not widget.is_overclocked(3), "not the plain ones, nor the passive one")
+	check(not widget.own.is_overclocked(), "the run's chamber plain: no edge")
+	drum.drum.overclock(drum.drum.own_chamber())
+	await frames(1)
+	check(widget.own.is_overclocked(), "§8яу.6 the widget edges it overclocked")
 	var active := ChamberMark.of_chamber(drum, 1)
 	check(bool(active["edge"]) and bool(active["overclocked"]) and not active["crossed"], "over the hero: an active one edged")
 	var passive := ChamberMark.of_chamber(drum, 2)
@@ -270,7 +272,7 @@ func test_the_build_shows_rarity_and_the_overclock() -> bool:
 	await frames(2)
 	var card := build.card_button(&"karepin")
 	var marked := card.find_child("Level", true, false) as Control if card != null else null
-	check(marked != null and PIPS.glyphs((marked.find_child("Pips", true, false) as PIPS).marks()) == "●○○", "«Карепин» taken once: level 1, ●○○")
+	check(marked != null and PIP_WORDS.of((marked.find_child("Pips", true, false) as PIPS)) == "●○○", "«Карепин» taken once: level 1, ●○○")
 	if marked != null:
 		check(Rect2(Vector2.ZERO, marked.get_parent_control().size).encloses(Rect2(marked.position, marked.size)), "its marks on its art")
 	check(card != null and card.find_child("Times", true, false) == null, "no «×N»: the copies are levels now")

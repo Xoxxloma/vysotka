@@ -3,6 +3,7 @@
 ## grey-blue and lighter than the characters. The colours given (materials, vertex, UI), not what the eye sees.
 extends "res://tests/qa/qa_colors.gd"
 
+const CHAMBER_LOOK := preload("res://ui/dial_chamber.gd")
 
 ## toon_read() of every toon material on the character's model.
 func toon_reads(character: Node) -> Array[Dictionary]:
@@ -27,13 +28,13 @@ func toon_reads(character: Node) -> Array[Dictionary]:
 
 
 ## Rules §8як.8: the panel's own colours, drawn on its arcs (no node to read - by the constants in
-## ui/hud_dial.gd): health the hero's teal, the dashes a cold blue #7FA9FF (not the health's), the drum's recharge
-## ring a light #D3F4EF, the armour steel (no signal), the psychosis static; no red in the circle, its edge or the
+## ui/hud_dial.gd): health the hero's teal, the dashes a cold blue #7FA9FF (not the health's), a charged
+## shot a light #D3F4EF, the armour steel (no signal), the psychosis static; no red in the circle, its edge or the
 ## arcs' backs.
 func test_the_panel_s_colours_by_8yak8() -> bool:
 	var dial: Dictionary = (load("res://ui/hud_dial.gd") as Script).get_script_constant_map()
 	check(dial.has("COLOR_DASH") and (dial["COLOR_DASH"] as Color).is_equal_approx(Color("#7fa9ff")), "§8як.8 the dashes #7FA9FF: %s" % [dial.get("COLOR_DASH")])
-	check(dial.has("COLOR_RING") and (dial["COLOR_RING"] as Color).is_equal_approx(Color("#d3f4ef")), "§8як.8 the recharge ring #D3F4EF: %s" % [dial.get("COLOR_RING")])
+	check(dial.has("COLOR_RING") and (dial["COLOR_RING"] as Color).is_equal_approx(Color("#d3f4ef")), "§8як.8 a charged shot #D3F4EF: %s" % [dial.get("COLOR_RING")])
 	check(dial.has("COLOR_HEALTH") and signal_of(dial["COLOR_HEALTH"]) == TEAL, "§8як.8 the health the hero's teal: %s" % [dial.get("COLOR_HEALTH")])
 	check(dial.has("COLOR_DASH") and signal_of(dial["COLOR_DASH"]) != TEAL, "§8як.8 the dashes not as the health (no teal): %s" % [dial.get("COLOR_DASH")])
 	check(dial.has("COLOR_ARMOR") and signal_of(dial["COLOR_ARMOR"]) == &"", "§8як.8 the armour steel, no signal: %s" % [dial.get("COLOR_ARMOR")])
@@ -194,24 +195,13 @@ func _owners_scene(models: float) -> void:
 		check(stripe != null and stripe.is_visible_in_tree(), "§7/§10.8 the elite capsule has its stripe of augmentation")
 	check(_signals(fight, player, "AimPivot").has(TEAL), "§10.8 the hero's aim is teal")
 	var widget := overlay.hud.drum_widget
-	var loaded := _signals(fight, widget, "Chamber0", "panel bg")
-	check_eq(loaded, [TEAL] as Array[StringName], "§10.8 a chamber with a module (1, the wave) is teal")
-	check_eq(_signals(fight, widget, "Chamber1", "panel bg"), [] as Array[StringName], "§10.8 an empty chamber wears no signal")
-	# (dial_look absent or not a bool: a plain drum.)
-	var dial_look: Variant = widget.get(&"dial_look")
-	if dial_look is bool and dial_look:
-		# §8як.8: the drum in the panel's circle - no category there: an active chamber the hero's teal, its
-		# rim teal, its letters white (replaces §10.1 and §10.8's category).
-		check_eq(_signals(fight, widget, "Chamber0/", "font"), [] as Array[StringName], "§8як.8 an active chamber's letters white (no signal)")
-		check_eq(_signals(fight, widget, "Chamber0", "panel border"), [TEAL] as Array[StringName], "§8як.8 an active chamber's rim teal")
-	else:
-		check_eq(_signals(fight, widget, "Chamber0", "panel border") + _signals(fight, widget, "Chamber0/", "font"), [] as Array[StringName],
-			"§10.8 the category of a module is a letter and a rim of a neutral colour")
-	# §8яу.1: no black chamber - six chambers, none with the overclock's edge while none is overclocked.
-	check_eq(drum.drum.chamber_count(), 6, "§8яу.1 the drum's six chambers")
-	for chamber in drum.drum.chamber_count():
-		check(not _signals(fight, widget, "Chamber%d" % chamber, "panel bg").has(VIOLET), "§8яу.1 chamber %d is no violet (no cursed one)" % (chamber + 1))
-	check(not [RED, VIOLET].has(signal_of(DrumWidget.COLOR_RING)), "§10.8 the cooldown ring of the drum is no red or violet")
+	# §8як.8: the drum is drawn - no node to read, by its look's constants: a chamber with a module teal on a teal rim, an
+	# empty place, a level's marks and a charged shot no signal.
+	check_eq([signal_of(CHAMBER_LOOK.DIAL_ACTIVE), signal_of(CHAMBER_LOOK.DIAL_TEAL)], [TEAL, TEAL], "§10.8 a chamber with a module is teal")
+	for colour: Color in [CHAMBER_LOOK.DIAL_EMPTY, CHAMBER_LOOK.DIAL_EMPTY_RIM, CHAMBER_LOOK.LEVEL_INK, CHAMBER_LOOK.COLOR_JAMMED]:
+		check_eq(signal_of(colour), &"", "§10.8 an empty place, a level and a jam wear no signal: %s" % colour)
+	check(not [RED, VIOLET].has(signal_of(HudDial.COLOR_RING)), "§10.8 a charged shot is no red or violet")
+	check_eq(widget.own.module(), &"wave", "control: the wave's chamber on the HUD")
 	# §8як.8: the psychosis an arc the panel draws (its scale's ColorRects hidden) - the colour it draws in.
 	check(overlay.hud.psychosis_bar.fill_color() == preload("res://art/static_look.gd").KEY and preload("res://art/static_look.gd").wears(overlay.hud.psychosis_bar), "§10.8, §8як.8, task 57: the psychosis' arc static")
 	check(not _signals(fight, overlay.hud.get_health_bar(), "").has(RED), "§10.8 full health is not red")
@@ -280,10 +270,9 @@ func _owners_scene(models: float) -> void:
 	var misfire := _scan("the caption of a misfire")
 	check(not _signals(misfire, overlay.hud.shot_caption, "").has(TEAL) and not _signals(misfire, overlay.hud.shot_caption, "").has(RED),
 		"§10.8 «ОСЕЧКА» wears no signal of the hero or of danger")
-	# §8яу.6: an overclocked chamber marked on the widget (its edge drawn by the widget itself).
+	# §8яу.6: an overclocked chamber's edge is static, no signal colour.
 	check(drum.drum.overclock(&"chain"), "control: «Разрядник» overclocked")
 	await frames(2)
-	check(widget.is_overclocked(2), "§8яу.6 the widget marks the overclocked chamber (3)")
 	_scan("an overclocked chamber")
 	drum.advance(20.0)
 	drum.drum.hammer = 2

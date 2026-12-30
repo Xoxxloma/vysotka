@@ -49,10 +49,6 @@ func _arm() -> DrumArm:
 	return null
 
 
-func _widget() -> DrumWidget:
-	return overlay.hud.drum_widget
-
-
 ## Presses `action` until the drum takes it (F waits out a lunge's flight); the record it sent, or null.
 func _press(action: StringName) -> ShotResult:
 	for attempt in 15:
@@ -67,46 +63,23 @@ func _press(action: StringName) -> ShotResult:
 	return null
 
 
-## The chamber at the top of the circle (the least y on the screen).
-func _top_chamber() -> int:
-	var widget := _widget()
-	var top := -1
-	var least := INF
-	for chamber: int in widget.chamber_count():
-		var node: Variant = widget.chamber_node(chamber)
-		if node is Control and (node as Control).is_visible_in_tree():
-			var y := (node as Control).get_global_rect().get_center().y
-			if y < least:
-				least = y
-				top = chamber
-	return top
-
-
-## How the arm and the circle turned after the wheel's click (the fight's time run on to it): the chambers each
-## turned and the seconds each took (waits up to 1 s).
+## How the arm turned after the wheel's click (the fight's time run on to it): the chambers it turned and the seconds
+## it took (waits up to 1 s).
 func _turn_after_click() -> Dictionary:
 	var arm := _arm()
-	var widget := _widget()
 	var arm_from: float = arm.turned()
-	var circle_from: float = widget.turned()
 	var clicked := drum.wheel_holds()
-	drum.advance(drum.wheel_left() + 0.01)
+	drum.advance(drum.wheel.left + 0.01)
 	var began := clock.now
 	var arm_took := -1.0
-	var circle_took := -1.0
-	while clock.now - began < 1.0 and (arm_took < 0.0 or circle_took < 0.0):
+	while clock.now - began < 1.0 and arm_took < 0.0:
 		await physics_frames(1)
-		if arm_took < 0.0 and not arm.is_turning():
+		if not arm.is_turning():
 			arm_took = clock.now - began
-		if circle_took < 0.0 and not widget.is_turning():
-			circle_took = clock.now - began
-	return {
-		"clicked": clicked, "arm": arm.turned() - arm_from, "circle": widget.turned() - circle_from,
-		"arm_took": arm_took, "circle_took": circle_took,
-	}
+	return {"clicked": clicked, "arm": arm.turned() - arm_from, "arm_took": arm_took}
 
 
-func test_the_drum_on_the_arm_and_the_circle_turn_a_chamber_in_0_12_s_at_a_click() -> bool:
+func test_the_drum_on_the_arm_turns_a_chamber_in_0_12_s_at_a_click() -> bool:
 	await _setup(4901)
 	var arm := _arm()
 	check(arm != null, "§3a the hero wears the drum on his forearm (DrumArm)")
@@ -114,18 +87,14 @@ func test_the_drum_on_the_arm_and_the_circle_turn_a_chamber_in_0_12_s_at_a_click
 		await finish()
 		return true
 	check_eq(arm.chamber_count(), 6, "§3a with §8яу.1: the drum on the arm has 6 chambers")
-	check_eq(_widget().chamber_count(), 6, "§3a and so has the circle")
 	# Six firing chambers: the wheel turns them one a click (§8яу.49-51).
 	await _more_chambers([&"lunge", &"stun", &"chain", &"arson", &"casing"])
 	for name: String in ["the first click", "the second click"]:
 		var turn := await _turn_after_click()
 		check(turn["clicked"], "control: the wheel holds the drum at %s" % name)
 		check_near(turn["arm"], 1.0, "§3a at %s the drum on the arm turns one chamber" % name, 0.01)
-		check_near(turn["circle"], 1.0, "§3a at %s the circle turns one chamber" % name, 0.01)
 		check_near(turn["arm_took"], 0.12, "§3a the arm's turn takes 0.12 s at %s" % name, 3.0 * TICK)
-		check_near(turn["circle_took"], 0.12, "§3a the circle's turn takes 0.12 s at %s" % name, 3.0 * TICK)
 		await game_seconds(0.5)
-		check_eq(_top_chamber(), drum.drum.hammer, "§3a after %s the chamber under the hammer is at the top of the circle" % name)
 	await finish()
 	return true
 
@@ -144,14 +113,13 @@ func _more_chambers(ids: Array[StringName]) -> void:
 func test_the_drum_of_one_firing_chamber_stands_and_is_silent() -> bool:
 	await _setup(4902)
 	var arm := _arm()
-	var from := Vector2(arm.turned(), _widget().turned())
+	var from := arm.turned()
 	var counts := _play_counts()
 	# Longer than any wait of the wheel.
 	drum.advance(Tuning.f(&"drum/wheel_max", 0.0) + 1.0)
 	await physics_frames(3)
 	check(drum.is_ready(), "control: the fight's time ran, the drum is charged")
-	check_eq(Vector2(arm.turned(), _widget().turned()), from, "§8яяг.12 one firing chamber: neither the arm's drum nor the circle turns")
-	check_near(drum.wheel_share(), -1.0, "§8яяг.12 no ring of a wait to a click")
+	check_eq(arm.turned(), from, "§8яяг.12 one firing chamber: the arm's drum stands")
 	check(not _played_since(counts).has(CLICK), "§8яяг.12 no click is heard: %s" % [_played_since(counts)])
 	await finish()
 	return true
@@ -339,7 +307,7 @@ func _played_since(counts: Dictionary) -> Array:
 ## The sounds the audio director played for the wheel's click (the fight's time run on to it).
 func _sounds_of_click() -> Array:
 	var counts := _play_counts()
-	drum.advance(drum.wheel_left() + 0.01)
+	drum.advance(drum.wheel.left + 0.01)
 	await physics_frames(2)
 	return _played_since(counts)
 

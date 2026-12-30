@@ -252,14 +252,6 @@ func _report() -> void:
 	check(_unreadable.is_empty(), "§10.8 every material of the scene has a colour this test can read (a shader would need a check of its own)")
 
 
-## The corner radii of a chamber of the drum widget, as it is drawn.
-static func _corners(widget: DrumWidget, chamber: int) -> Array[int]:
-	var box := widget.chamber_node(chamber).get_theme_stylebox(&"panel") as StyleBoxFlat
-	if box == null:
-		return []
-	return [box.corner_radius_top_left, box.corner_radius_top_right, box.corner_radius_bottom_right, box.corner_radius_bottom_left]
-
-
 ## Every colour a visible node of `root` is given: {node, path, owner, source, color}.
 func samples(root: Node) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -780,11 +772,6 @@ func owner_of(node: Node) -> StringName:
 			return &"hero_effect"
 		if overlay != null:
 			var hud := overlay.hud
-			# §8яу.6: an overclocked chamber of the widget - its module's teal and the overclock's edge.
-			if is_instance_valid(drum):
-				for chamber in drum.drum.chamber_count():
-					if walker == hud.drum_widget.chamber_node(chamber) and hud.drum_widget.is_overclocked(chamber):
-						return &"drum_overclock"
 			if walker == hud.drum_widget:
 				return &"drum"
 			if walker == hud.psychosis_bar:

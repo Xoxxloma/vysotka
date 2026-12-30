@@ -60,62 +60,58 @@ func _center(node: Control) -> Vector2:
 	return node.position + node.size / 2.0
 
 
+## §8як.8: every place of the drum on one circle, clear of its neighbours, clockwise, two level on top, the middle free.
 func _check_circle(widget: DrumWidget, label: String) -> void:
 	var bounds := Rect2(Vector2.ZERO, widget.size)
 	var center := widget.circle_center()
-	var first := _center(widget.chamber_node(0)).distance_to(center)
-	check(first > widget.chamber_node(0).size.x, "%s: chambers stand away from the middle" % label)
-	for chamber in Drum.CHAMBERS:
-		var node := widget.chamber_node(chamber)
-		check(bounds.encloses(Rect2(node.position, node.size)), "%s: chamber %d is inside the widget" % [label, chamber + 1])
-		check_near(_center(node).distance_to(center), first, "%s: chamber %d is on the circle" % [label, chamber + 1], 0.5)
-		check(node.size.x > 0.0 and is_equal_approx(node.size.x, node.size.y), "%s: chamber %d is round" % [label, chamber + 1])
-		var next := widget.chamber_node((chamber + 1) % Drum.CHAMBERS)
-		check(_center(node).distance_to(_center(next)) >= node.size.x, "%s: chambers %d and its neighbour do not overlap"
-			% [label, chamber + 1])
-	check(bounds.has_point(center), "%s: the circle centre is inside the widget" % label)
+	var radius := widget.place_radius()
+	var count := widget.places().size()
+	for index in count:
+		var at := widget.place_center(index)
+		var next := widget.place_center((index + 1) % count)
+		check(bounds.encloses(Rect2(at, Vector2.ZERO).grow(radius)), "%s: place %d is inside the widget" % [label, index + 1])
+		check_near(at.distance_to(center), widget.place_center(0).distance_to(center), "%s: place %d is on the circle" % [label, index + 1], 1.0)
+		check(at.distance_to(next) >= radius * 2.0, "%s: place %d and its neighbour do not overlap" % [label, index + 1])
+		check((at - center).cross(next - center) > 0.0, "%s: place %d and the next go clockwise" % [label, index + 1])
+	var first := widget.place_center(0)
+	var last := widget.place_center(count - 1)
+	check(first.x > center.x and first.y < center.y, "%s: the first right of the top" % label)
+	check_near(first.y, last.y, "%s: the last level with it" % label, 1.0)
 	check(widget.circle_radius() * 2.0 <= minf(widget.size.x, widget.size.y) + 0.01, "%s: the ring fits the widget" % label)
-	# Chamber 1 on top, the rest clockwise: chamber 2 is to the right of it and lower.
-	var top := _center(widget.chamber_node(0))
-	check_near(top.x, center.x, "%s: chamber 1 is at twelve o'clock" % label, 0.5)
-	check(top.y < center.y, "%s: chamber 1 is above the centre" % label)
-	var second := _center(widget.chamber_node(1))
-	check(second.x > top.x and second.y > top.y, "%s: chamber 2 comes clockwise" % label)
 
 
-func test_six_chambers_on_a_circle_at_any_size() -> bool:
+func test_the_places_on_a_circle_at_any_size() -> bool:
 	var controller := _fight()
 	var widget := _widget(controller)
-	_check_circle(widget, "300 x 340")
-	widget.size = Vector2(520.0, 420.0)
-	_check_circle(widget, "520 x 420")
-	widget.size = Vector2(240.0, 272.0)
-	_check_circle(widget, "240 x 272")
-	check(widget.custom_minimum_size.x > 0.0 and widget.custom_minimum_size.y > 0.0, "the widget has a minimum size")
-	_reset_knobs()
+	check_eq(widget.places().size(), controller.drum.slots().size(), "a place each")
+	for widget_size: Vector2 in [Vector2(300.0, 340.0), Vector2(520.0, 420.0), Vector2(164.0, 164.0)]:
+		widget.size = widget_size
+		_check_circle(widget, str(widget_size))
 	return true
 
 
-func test_cooldown_ring_fills_towards_ready() -> bool:
+## §8як.8: the shot's cartridge under the run's chamber fills with the recharge and flashes ready.
+func test_the_cartridge_fills_towards_ready() -> bool:
 	var controller := _fight()
-	var widget := _widget(controller)
-	check_near(widget.ring_fill(), 1.0, "a ready drum has a full ring")
-	check(not widget.is_flashing(), "and does not flash")
+	var chamber := _widget(controller).own
+	check_eq([chamber.shots(), chamber.ready_shots()], [1, 1], "a ready drum: its one cartridge full")
+	check(not chamber.is_flashing(), "and no flash")
 	controller.fire()
-	check_near(widget.ring_fill(), 0.0, "the ring is empty right after a shot")
+	chamber.advance(0.0)
+	check_near(chamber.shot_fill(0), 0.0, "empty right after a shot")
 	controller.advance(2.5)
-	check_near(widget.ring_fill(), 0.25, "a quarter after 2.5 s of 10")
+	chamber.advance(0.0)
+	check_near(chamber.shot_fill(0), 0.25, "a quarter after 2.5 s of 10")
 	controller.advance(5.0)
-	check_near(widget.ring_fill(), 0.75, "three quarters after 7.5 s")
-	check(not widget.is_flashing(), "no flash before the drum is ready")
+	chamber.advance(0.0)
+	check_near(chamber.shot_fill(0), 0.75, "three quarters after 7.5 s")
+	check(not chamber.is_flashing(), "no flash before the drum is ready")
 	controller.advance(2.6)
-	check_near(widget.ring_fill(), 1.0, "full when ready")
-	check(widget.is_flashing(), "the ready drum flashes")
-	widget.advance(0.1)
-	check(widget.is_flashing(), "the flash is short but seen")
-	widget.advance(1.0)
-	check(not widget.is_flashing(), "and over within a second")
-	_reset_knobs()
+	chamber.advance(0.0)
+	check_eq(chamber.ready_shots(), 1, "full when ready")
+	check(chamber.is_flashing(), "the ready shot flashes")
+	chamber.advance(1.0)
+	check(not chamber.is_flashing(), "and over within a second")
 	return true
 
 
@@ -130,25 +126,6 @@ func test_widget_is_dimmed_without_enemies() -> bool:
 	check(widget.visible, "but it stays on screen")
 	controller.combat_active = true
 	check_near(widget.modulate.a, 1.0, "enemies light it up again")
-	_reset_knobs()
-	return true
-
-
-func test_hammer_highlight() -> bool:
-	var controller := _fight([&"wave", &"lunge", &"chain"] as Array[StringName])
-	var widget := _widget(controller)
-	check_eq(widget.highlighted_chamber(), 0, "§8б.5 chamber 1 is under the hammer, always seen")
-	var first := widget.chamber_node(0).get_theme_stylebox(&"panel") as StyleBoxFlat
-	var second := widget.chamber_node(1).get_theme_stylebox(&"panel") as StyleBoxFlat
-	check_eq(first.border_color, DrumWidget.COLOR_HAMMER, "it has the hammer rim")
-	check(second.border_color != DrumWidget.COLOR_HAMMER, "the next one has not")
-	check(first.border_width_left > second.border_width_left, "the hammer rim is thicker")
-	# §8яу.49: the wheel's click on (its first wait drawn at its first tick).
-	controller.advance(0.01)
-	controller.advance(controller.wheel_left() + 0.01)
-	check_eq(widget.highlighted_chamber(), 1, "after the wheel's click the hammer is on chamber 2")
-	check_eq(second.border_color, DrumWidget.COLOR_HAMMER, "and the rim moved with it")
-	check(first.border_color != DrumWidget.COLOR_HAMMER, "off chamber 1")
 	_reset_knobs()
 	return true
 
@@ -174,7 +151,7 @@ func test_widget_bound_before_it_enters_the_tree() -> bool:
 	var widget := DrumWidget.new()
 	widget.bind(controller)
 	add_node(widget)
-	check_eq(widget.chamber_text(0), "ИМП", "§8б.20 the drum is shown: the wave's short name")
+	check_eq(widget.own.module(), &"wave", "§8як.8 the drum is shown: the wave in its round")
 	_reset_knobs()
 	return true
 
@@ -283,21 +260,21 @@ func test_controller_captions_reach_the_screen() -> bool:
 func test_the_chamber_that_fired_flashes_in_the_colour_of_its_outcome() -> bool:
 	# Rules, section 10.5: the chamber that went off flashes for half a second.
 	var controller := _fight([&"wave", &"nozzle"] as Array[StringName])
-	var widget := _widget(controller)
-	check_eq(widget.glowing_chamber(), -1, "nothing glows before a shot")
+	var chamber := _widget(controller).own
+	check_near(chamber.glow(), 0.0, "nothing glows before a shot")
 	controller.fire()
-	check_eq(widget.glowing_chamber(), 0, "chamber 1 fired the wave and glows")
-	check_eq(widget.glow_color(), ShotCaption.color_of(&"module"), "in the colour of a module going off")
-	widget.advance(0.45)
-	check_eq(widget.glowing_chamber(), 0, "still at 0.45 s")
-	widget.advance(0.1)
-	check_eq(widget.glowing_chamber(), -1, "gone after 0.5 s")
+	check(chamber.glow() > 0.9, "the wave fired: its round glows")
+	check_eq(chamber.glow_color(), ShotCaption.color_of(&"module"), "in the colour of a module going off")
+	chamber.advance(0.45)
+	check(chamber.glow() > 0.0, "still at 0.45 s")
+	chamber.advance(0.1)
+	check_near(chamber.glow(), 0.0, "gone after 0.5 s")
 	controller.advance(COOLDOWN + 0.1)
-	# §8яу.51: no firing chamber - F fires the passive one (chamber 1).
+	# §8яу.51: no firing chamber - F fires the passive one in the run's place.
 	controller.drum.setup_chambers([&"nozzle", Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY] as Array[StringName])
 	controller.fire()
-	check_eq(widget.glowing_chamber(), 0, "chamber 1, a passive's, misfired")
-	check_eq(widget.glow_color(), ShotCaption.color_of(&"misfire"), "in the colour of a misfire")
+	check(chamber.glow() > 0.9, "a passive there misfired")
+	check_eq(chamber.glow_color(), ShotCaption.color_of(&"misfire"), "in the colour of a misfire")
 	_reset_knobs()
 	return true
 

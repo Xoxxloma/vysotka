@@ -9,6 +9,7 @@ const SOURCE := &"test_run_stats26"
 const BRUTE_SCENE := preload("res://enemies/brute.tscn")
 const Contracts := preload("res://tests/stubs/contracts.gd")
 const LevelPips := preload("res://ui/level_pips.gd")
+const PIP_WORDS := preload("res://tests/stubs/pip_words.gd")
 const RunCards := preload("res://ui/run_cards.gd")
 
 var _scene: Node
@@ -306,7 +307,7 @@ func test_the_end_in_the_pause_s_design_with_the_run_s_cards() -> bool:
 	check(art != null and art.texture is AtlasTexture and (art.texture as AtlasTexture).atlas == CardChoiceScreen.poster_of(&"serum"), "48.5 a card with a poster: its top, as «Прокачка»")
 	# The copies are levels - the one taken twice its marks ●●○, no «×2».
 	var level := serum.find_child("Pips", true, false) as LevelPips
-	check(level != null and LevelPips.glyphs(level.marks()) == "●●○", "67 the one taken twice: level 2, ●●○")
+	check(PIP_WORDS.of(level) == "●●○", "67 the one taken twice: level 2, ●●○")
 	check(serum.find_child("Times", true, false) == null, "67 no «×2»")
 	# A style's card has its poster («Глазомер») - its top as well; the frame is a card's with no
 	# picture (none in the catalog: an id outside it).

@@ -148,7 +148,7 @@ func test_the_glitch_is_static_in_a_fight_and_violet_is_nobody_s() -> bool:
 	await physics_frames(3)
 	# The overclocked chamber next: its edge on the drum's dial and over the hero - static.
 	var widget := overlay.hud.drum_widget
-	check(widget.is_overclocked(0), "§8яу.6 the overclocked chamber wears its edge on the drum")
+	check(widget.own.is_overclocked(), "§8яу.6 the overclocked chamber wears its edge on the drum")
 	var mark := _mark()
 	check(mark != null, "control: the mark over the hero")
 	if mark != null:
@@ -274,7 +274,7 @@ func test_coupling_one_alone_is_seen_two_a_link_between() -> bool:
 
 
 func widget_state(slot: int) -> StringName:
-	return StringName(overlay.hud.drum_widget.trophy_slot_state(slot))
+	return preload("res://ui/trophy_slots.gd").state_of(overlay.hud.drum_widget.trophy_slot_info(slot))
 
 
 # --- «Перекур» -----------------------------------------------------------------------------------

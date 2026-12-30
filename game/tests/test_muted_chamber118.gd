@@ -65,8 +65,6 @@ func test_a_shot_of_it_misfires() -> bool:
 	Events.caption_requested.connect(_on_caption)
 	controller.drum.muted = id
 	check(_crossed(controller), "told ahead: crossed over him")
-	var chance: float = controller.drum.forecast_shown(true)["chance"]
-	check_near(chance, 1.0, "a misfire for sure")
 	check(controller.fire(), "control: the shot goes off")
 	check(_cast.is_empty(), "nothing fired: %s" % [_cast])
 	check_eq(_captions, [Strings.of(&"SHOT_MISFIRE") % ModuleDb.get_def(id).title] as Array[String], "said a misfire")

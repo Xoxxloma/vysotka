@@ -6,8 +6,8 @@ const SWAP_OFFER := preload("res://run/director/swap_offer.gd")
 const LEVEL := preload("res://ui/card_level.gd")
 const Contracts := preload("res://tests/stubs/contracts.gd")
 const PIPS := preload("res://ui/level_pips.gd")
-const DIAL := preload("res://ui/drum_dial_look.gd")
-const RING := preload("res://ui/wheel_ring.gd")
+const PIP_WORDS := preload("res://tests/stubs/pip_words.gd")
+const DIAL := preload("res://ui/dial_chamber.gd")
 const UNLOCK := preload("res://ui/unlock_note.gd")
 const SOURCE := &"test_levels_ui67"
 const QaColors := preload("res://tests/qa/qa_colors.gd")
@@ -72,8 +72,8 @@ func test_a_rise_writes_the_numbers_that_grow() -> bool:
 	return true
 
 
-## The HUD drum: each loaded chamber's level as three notches on its side to the
-## middle (●●○ its words); an empty one none; a drum with no levels none.
+## The HUD drum: each loaded place's level as three notches on the top of its rim, the run's chamber's as its dots; an
+## empty one none.
 func test_the_widget_notches_each_chamber_s_level() -> bool:
 	var controller := DrumController.new()
 	add_node(controller)
@@ -81,33 +81,24 @@ func test_the_widget_notches_each_chamber_s_level() -> bool:
 	rng.seed = 67
 	controller.setup(rng)
 	var widget := DrumWidget.new()
-	widget.dial_look = true
 	widget.size = Vector2(164.0, 164.0)
 	add_node(widget)
 	widget.bind(controller)
 	await frames(2)
-	var loaded := -1
-	var empty := -1
-	for chamber in widget.chamber_count():
-		if controller.drum.module_at(chamber) != ModuleDb.NONE and loaded < 0:
-			loaded = chamber
-		elif controller.drum.module_at(chamber) == ModuleDb.NONE and empty < 0:
-			empty = chamber
-	check(loaded >= 0, "control: a loaded chamber")
 	var levels := LevelDrum.new()
 	levels.setup_chambers([&"wave", &"chain", ModuleDb.NONE] as Array[StringName])
 	levels.levels = {0: 2, 1: 3}
 	check_eq(LEVEL.chamber_level(levels, 0), 2, "the drum's level read")
 	check_eq(LEVEL.chamber_level(levels, 2), 0, "an empty chamber: none")
-	check_eq(PIPS.glyphs(PIPS.marks_of(2, 2, 3)), "●●○", "level 2 of 3: ●●○")
-	if loaded >= 0:
-		var angles := DIAL.notch_angles(widget, loaded)
-		check_eq(angles.size(), 3, "three notches")
-		var inward := (widget.circle_center() - widget._chamber_centers[loaded]).angle()
-		check(absf(angle_difference(angles[1], inward)) < 0.001, "the middle notch on the chamber's side to the drum's middle")
-		check(angles[0] < angles[1] and angles[1] < angles[2], "in a row round its rim")
-	if empty >= 0:
-		check_eq(widget.chamber_level(empty), 0, "an empty chamber: no level")
+	check_eq(PIP_WORDS.of_marks(PIPS.marks_of(2, 2, 3)), "●●○", "level 2 of 3: ●●○")
+	var angles := DIAL.notch_angles()
+	check_eq(angles.size(), 3, "three notches")
+	check(Vector2.from_angle(angles[1]).distance_to(Vector2.UP) < 0.001, "the middle one on the top of the rim")
+	check(angles[0] < angles[1] and angles[1] < angles[2], "in a row round it")
+	check_eq(widget.place_level(0), 0, "an empty place: no level")
+	controller.install(1, &"nozzle")
+	check_eq(widget.place_level(0), controller.drum.level_at(1), "a loaded one: its chamber's")
+	check_eq(widget.own.level(), controller.drum.own_level(), "the run's chamber: its own")
 	return true
 
 
@@ -132,20 +123,6 @@ func test_q_under_the_wheel_says_its_own() -> bool:
 	return true
 
 
-## The ring «до щелчка»: as many teeth lit as the wait left, all after a click, none
-## at it; white its last 2 s, steel before.
-func test_the_wheel_ring_is_a_ratchet() -> bool:
-	check_eq(RING.lit_teeth(1.0), RING.TEETH, "full after a click")
-	check_eq(RING.lit_teeth(0.5), RING.TEETH / 2, "half the wait: half the teeth")
-	check_eq(RING.lit_teeth(0.0), 0, "none at the click")
-	check_eq(RING.lit_color(5.0, 0.0), RING.COLOR_LEFT, "steel while more than 2 s left")
-	var soon := RING.lit_color(1.5, 0.0)
-	check(soon.r > 0.99 and soon.g > 0.99 and soon.b > 0.99, "white its last 2 s")
-	for color: Color in [RING.COLOR_LEFT, RING.COLOR_BACK]:
-		check_eq(QaColors.signal_of(color), &"", "no signal colour: %s" % color)
-	return true
-
-
 ## The exchange's list: each row its level's marks and «ур. N», no «×N»; the frame and
 ## the heading in the UI's ochre, not the three's gold.
 func test_the_exchange_rows_wear_their_level() -> bool:
@@ -160,7 +137,7 @@ func test_the_exchange_rows_wear_their_level() -> bool:
 	await frames(1)
 	var row := swap.row(&"karepin")
 	var pips: PIPS = row.find_child("Pips", true, false) as PIPS if row != null else null
-	check(pips != null and PIPS.glyphs(pips.marks()) == "●●○", "«Карепин» ур. 2: ●●○")
+	check(PIP_WORDS.of(pips) == "●●○", "«Карепин» ур. 2: ●●○")
 	var word := row.find_child("Word", true, false) as Label if row != null else null
 	check(word != null and word.text == LEVEL.caption({"level": 2, "from": 2, "cap": 3, "top": 3}), "its words «ур. 2»")
 	check(not swap.find_child("Title", true, false).text.is_empty(), "the heading")

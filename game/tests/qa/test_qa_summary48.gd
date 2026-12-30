@@ -7,6 +7,7 @@ extends "res://tests/qa/qa_base.gd"
 const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const PAUSE47 := preload("res://tests/qa/test_qa_pause47.gd")
 const LevelPips := preload("res://ui/level_pips.gd")
+const PIP_WORDS := preload("res://tests/stubs/pip_words.gd")
 const Contracts := preload("res://tests/stubs/contracts.gd")
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 const SHELTER := {&"story/intro": 1.0, &"run/basement": 1.0, &"wave/spawn_telegraph": 0.0}
@@ -308,7 +309,7 @@ func _check_two_cards(views: Array[Node], taken: Dictionary) -> void:
 			check(region.position.y == 0.0 and region.size.y < whole.get_height(), "§8яж.7 the poster's top, not all of it: %s of %d" % [region, whole.get_height()])
 		for index in 2:
 			var pips := views[index].find_child("Pips", true, false) as LevelPips
-			var marks := PAUSE47.LEVEL_PIPS.glyphs(pips.marks()) if pips != null else ""
+			var marks := PIP_WORDS.of(pips)
 			# A card with no levels (the stand-in id with no poster) has no marks.
 			var leveled := Upgrades.LEVELS.has_levels(StringName(taken.keys()[index]))
 			check_eq(marks, ("●●○" if index == 1 else "●○○") if leveled else "", "§8яж.7, §8яь.1 the card's level: %s" % ("●●○ on the one taken twice" if index == 1 else "●○○ once, none for a card with no levels"))

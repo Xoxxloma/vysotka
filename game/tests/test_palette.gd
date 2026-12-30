@@ -3,6 +3,7 @@
 ## grey-blue and lighter than every character by at least a tone.
 extends TestCase
 
+const CHAMBER_LOOK := preload("res://ui/dial_chamber.gd")
 const SWAP_OFFER := preload("res://run/director/swap_offer.gd")
 const STATIC := preload("res://art/static_look.gd")
 const EVENT_OFFER := preload("res://run/director/event_offer.gd")
@@ -131,13 +132,13 @@ func test_the_interface_keeps_red_for_danger_and_static_for_psychosis() -> bool:
 	check(not _is_signal(STATIC.KEY), "the static's key is no signal's hue (if a test reads it)")
 	# §8яу.6 (§8яу.1: no black chamber): a «перепрошитый» chamber's edge static.
 	check_eq(preload("res://ui/overclock_look.gd").COLOR, STATIC.KEY, "task 57: the overclock's edge is static")
-	check(_is_teal(DrumWidget.COLOR_LOADED), "loaded chambers are the hero's")
-	# §8як.8: the recharge ring pale (#D3F4EF), the dashes cold blue
+	check(_is_teal(CHAMBER_LOOK.DIAL_ACTIVE) and _is_teal(CHAMBER_LOOK.DIAL_TEAL), "loaded chambers are the hero's")
+	# §8як.8: a charged shot pale (#D3F4EF), the dashes cold blue
 	# (#7FA9FF), the health the hero's teal - none red or violet.
-	check_eq(DrumWidget.COLOR_RING, Color("#d3f4ef"), "§8як.8 the recharge ring pale")
+	check_eq(HudDial.COLOR_RING, Color("#d3f4ef"), "§8як.8 a charged shot pale")
 	check_eq(HudDial.COLOR_DASH, Color("#7fa9ff"), "§8як.8 the dashes cold blue")
 	check(_is_teal(HudDial.COLOR_HEALTH), "§8як.8 the health the hero's teal")
-	for colour: Color in [DrumWidget.COLOR_RING, HudDial.COLOR_DASH, HudDial.COLOR_HEALTH, HudDial.COLOR_ARMOR]:
+	for colour: Color in [HudDial.COLOR_RING, HudDial.COLOR_DASH, HudDial.COLOR_HEALTH, HudDial.COLOR_ARMOR]:
 		check(not _is_red(colour) and not _is_violet(colour), "§8як.8 no red, no violet in the panel: %s" % colour)
 	return true
 

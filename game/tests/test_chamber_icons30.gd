@@ -134,39 +134,23 @@ func cleanup() -> void:
 	super()
 
 
-## The HUD's dial (§8як.8) and the rewards' drum: icons instead of the letters.
+## The HUD's drum (§8як.8): the run's chamber and every place wear their icons.
 func test_the_drum_wears_its_icons() -> bool:
 	var controller := _drum()
-	for dial: bool in [true, false]:
-		var widget := DrumWidget.new()
-		widget.dial_look = dial
-		add_node(widget)
-		widget.size = Vector2(164.0, 164.0)
-		widget.bind(controller)
-		await frames(1)
-		var look := "the dial" if dial else "the rewards' drum"
-		check(widget.is_framed() or dial, "control: %s" % look)
-		check_eq(widget.chamber_icon(0), &"wave", "task 30 %s: «Импульс»'s icon" % look)
-		var letters := widget.chamber_node(0).get_node(^"Letters") as Label
-		check(letters.text.is_empty(), "%s: no letters under its icon" % look)
-		check(not widget.chamber_text(0).is_empty(), "control: its letters still known")
-		check_eq(widget.chamber_icon(1), ChamberIcon.EMPTY_ID, "%s: an empty one's dashed circle" % look)
-		check_eq(widget.chamber_count(), 6, "§8яу.1 %s: six chambers, no cursed one" % look)
-		widget.queue_free()
-		await frames(1)
 	var widget := DrumWidget.new()
-	widget.dial_look = true
 	add_node(widget)
 	widget.size = Vector2(164.0, 164.0)
 	widget.bind(controller)
+	check_eq(widget.own.module(), &"wave", "task 30: «Импульс» in its round")
+	check(ChamberIcon.has_icon(widget.own.module()), "with its icon")
+	check_eq(widget.place_icon(0), ChamberIcon.EMPTY_ID, "an empty place's dashed circle")
 	controller.install(1, &"nozzle")
-	controller.install(2, &"chain")
 	check(not controller.can_install(3, &"thermo_loop") and controller.take_trophy(&"thermo_loop") == 0, "§8яф.2 a trophy into its slot, no chamber")
 	widget.refresh()
 	await frames(1)
-	check_eq(widget.chamber_icon(1), &"nozzle", "task 30: a passive one's icon")
-	check_eq(widget.dial_kind(1), ChamberIcon.PASSIVE, "control: passive")
-	check_eq(widget.chamber_icon(3), ChamberIcon.EMPTY_ID, "§8яф.2 a trophy taken: chamber 4 empty still")
+	check_eq(widget.place_icon(0), &"nozzle", "task 30: a passive one's icon")
+	check_eq(widget.place_kind(0), ChamberIcon.PASSIVE, "control: passive")
+	check_eq(widget.place_icon(2), ChamberIcon.EMPTY_ID, "§8яф.2 a trophy taken: the empty place empty still")
 	widget.advance(0.5)
 	await frames(1)
 	_after()

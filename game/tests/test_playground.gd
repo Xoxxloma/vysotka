@@ -66,7 +66,7 @@ func test_the_drum_works_there_with_its_widget_and_its_knobs() -> bool:
 	check(scene.get_node_or_null(^"ModuleEffects") is ModuleEffects, "module effects perform what it fires")
 	check(scene.get_node_or_null(^"Glitches") == null, "§8яу.1 no glitches any more")
 	var widget := overlay.hud.drum_widget
-	check(widget.visible and not widget.chamber_text(0).is_empty(), "the widget shows this drum")
+	check(widget.visible and widget.own.module() == drum.drum.own_chamber(), "the widget shows this drum")
 	check(not widget.is_dimmed(), "and is not dimmed")
 	check_near(overlay.hud.psychosis_bar.shown_total(), drum.psychosis_total(), "the psychosis scale shows its psychosis")
 	# The knobs of the run are in the F1 panel, and they work.

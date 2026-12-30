@@ -1,13 +1,14 @@
-## The HUD's panel (§8як.8): one dial in the bottom-left corner - the drum in the middle, health arc left
-## (red at low health, the danger signal), armour plates, dash arcs, psychosis arc - with a plate of numbers
-## over its foot. Its parts are controls laid over its square; angles in degrees clockwise from 12 o'clock.
+## The HUD's dial (§8як.8) in the case at the bottom left (hud_case.gd): the drum in the middle, health arc left (red at
+## low health, the danger signal), armour plates, dash arcs, psychosis arc, a plate of numbers over its foot. Here are
+## its measures, colours and arcs - controls laid over its square; angles in degrees clockwise from 12 o'clock.
 class_name HudDial
-extends Control
+extends RefCounted
 
 ## The panel: the dial's square at DIAL_AT, the plate at PLATE_AT over the dial's foot, the values' baseline.
 const SIDE := 256.0
-const PANEL := Vector2(310.0, 318.0)
+const PANEL := Vector2(390.0, 318.0)
 const DIAL_AT := Vector2(27.0, 7.0)
+const CENTRE := DIAL_AT + Vector2(SIDE, SIDE) * 0.5
 const PLATE_AT := Vector2(12.0, 252.0)
 const PLATE_SIZE := Vector2(286.0, 58.0)
 const PLATE_RADIUS := 9
@@ -15,8 +16,8 @@ const RIVETS: Array[Vector2] = [Vector2(10.0, 10.0), Vector2(276.0, 10.0)]
 const RIVET_RADIUS := 2.4
 const VALUES_BASELINE := 290.0
 const VALUES_LEFT := 34.0
-## The drum in the middle: its ring's radius (DrumWidget's ring is 0.95 of its half side).
-const DRUM_SHARE := 78.0 / 0.95 * 2.0 / SIDE
+## The drum in the middle: its side of the square's (DrumWidget.DIAL_UNIT either way).
+const DRUM_SHARE := 82.1 * 2.0 / SIDE
 
 const COLOR_DISC := Color(11.0 / 255.0, 15.0 / 255.0, 21.0 / 255.0, 0.94)
 const COLOR_EDGE := Color("#46505f")
@@ -35,9 +36,8 @@ const COLOR_DASH_CHARGING := Color(COLOR_DASH, 0.6)
 const COLOR_PSY_BACK := Color("#1d2026")
 const COLOR_PSY_MARK := Palette.GLITCH
 const COLOR_PSY_MARK_EDGE := Palette.GLITCH_DEEP
-## The drum's recharge ring (DrumWidget.COLOR_RING), the hammer's mark.
+## A charged shot, pale: apart from the health's teal in the same dial.
 const COLOR_RING := Color("#d3f4ef")
-const COLOR_HAMMER := Color("#ebedf2")
 ## The plate's words and numbers: grey, the armour's steel, the psychosis' cold white.
 const COLOR_WORD := Color("#99a1ad")
 const COLOR_PSY_WORD := Palette.GLITCH_PALE
@@ -63,24 +63,7 @@ const PSY_RADIUS := 104.0
 const PSY_WIDTH := 10.0
 const PSY_MARK_IN := 97.0
 const PSY_MARK_OUT := 111.0
-const RING_RADIUS := 78.0
 const DISC_RADIUS := 128.0
-
-
-func _init() -> void:
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	custom_minimum_size = Vector2(SIDE, SIDE)
-	resized.connect(queue_redraw)
-
-
-func _draw() -> void:
-	var k := unit(self)
-	var center := size * 0.5
-	draw_circle(center, DISC_RADIUS * k, COLOR_DISC)
-	draw_arc(center, DISC_RADIUS * k - 1.0, 0.0, TAU, 128, COLOR_EDGE, 2.0, true)
-	# The hammer: a white mark over the drum's ring at 12 o'clock.
-	var tip := at(center, (RING_RADIUS + 9.0) * k, 0.0)
-	draw_colored_polygon(PackedVector2Array([tip + Vector2(-6.0, -7.0) * k, tip + Vector2(6.0, -7.0) * k, tip + Vector2(0.0, 3.0) * k]), COLOR_HAMMER)
 
 
 static var _fonts: Dictionary = {}
@@ -144,8 +127,8 @@ static func tick(item: CanvasItem, center: Vector2, inner: float, outer: float, 
 
 
 ## §8як.8: the health - an arc on the left filled from its foot, marks at every 10 %; colours from its styles
-## (red when low; the border red with the inspector's mark, §8яв.3а). §8яф.14 «Перекур»: health owed
-## (Trophies.owed()) a pale breathing stretch past it, flaring when given back.
+## (red when low). §8яф.14 «Перекур»: health owed (Trophies.owed()) a pale breathing stretch past it, flaring when
+## given back.
 class HealthArc:
 	extends ProgressBar
 
@@ -180,7 +163,6 @@ class HealthArc:
 		fill_box.bg_color = COLOR_HEALTH
 		back_box.draw_center = false
 		back_box.bg_color = COLOR_HEALTH_BACK
-		back_box.border_color = Color(0.0, 0.0, 0.0, 0.0)
 		add_theme_stylebox_override(&"fill", fill_box)
 		add_theme_stylebox_override(&"background", back_box)
 		value_changed.connect(func(_value: float) -> void: queue_redraw())
@@ -245,14 +227,11 @@ class HealthArc:
 			HudDial.band(self, center, radius, width * (1.0 + 0.4 * flare()), from, to, Color(OWED_FLARE, 0.9 * flare()))
 		for i: int in range(1, 10):
 			HudDial.tick(self, center, HEALTH_MARK_IN * k, HEALTH_MARK_OUT * k, HEALTH_FROM + span * i / 10.0, COLOR_HEALTH_MARK, 1.5)
-		# §8яв.3а: the inspector's mark - the arc edged red.
-		if back_box.border_width_top > 2 and back_box.border_color.a > 0.0:
-			for edge in [radius - width * 0.5 - 1.5, radius + width * 0.5 + 1.5]:
-				HudDial.band(self, center, edge, 2.0, HEALTH_FROM, HEALTH_TO, back_box.border_color)
 
 
 ## §8як.8: the armour - four steel plates outside the health arc's start, as long as the armour's maximum
-## in the health's measure, lit by the share left.
+## in the health's measure, lit by the share left. The square is the dial's, cut off at the plate of numbers: the
+## plates' foot would stand under its digits.
 class ArmorArc:
 	extends ProgressBar
 
@@ -265,7 +244,8 @@ class ArmorArc:
 		show_percentage = false
 		step = 0.0
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		custom_minimum_size = Vector2(SIDE, SIDE)
+		clip_contents = true
+		size = Vector2(SIDE, PLATE_AT.y - DIAL_AT.y)
 		fill_box.draw_center = false
 		fill_box.bg_color = COLOR_ARMOR
 		back_box.draw_center = false
@@ -283,8 +263,8 @@ class ArmorArc:
 		return clampf(span * max_value / maxf(health_max, 1.0), 4.0 * ARMOR_PLATES, span)
 
 	func _draw() -> void:
-		var k := HudDial.unit(self)
-		var center := size * 0.5
+		var k := size.x / SIDE
+		var center := Vector2.ONE * size.x * 0.5
 		var span := run()
 		var share := clampf(value / max_value, 0.0, 1.0) if max_value > 0.0 else 0.0
 		var lit_to := HEALTH_FROM + span * share

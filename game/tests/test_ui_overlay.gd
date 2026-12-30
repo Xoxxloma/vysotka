@@ -196,7 +196,7 @@ func test_layout_holds_at_other_window_sizes() -> bool:
 		check(not resources.get_global_rect().intersects(room_line.get_global_rect()), "HUD blocks do not overlap at %s" % ui_size)
 		# Rules §8як.8: the health an arc of the dial, its number on the plate under it.
 		var bar := overlay.hud.get_health_bar()
-		var plate := resources.find_child("Plate", true, false) as Control
+		var plate := overlay.hud.find_child("Plate", true, false) as Control
 		var number := plate.find_child("Number", true, false) as Label
 		check(plate.get_global_rect().grow(0.5).encloses(number.get_global_rect()), "the number sits on the plate at %s" % ui_size)
 		check(plate.get_global_rect().position.y >= bar.get_global_rect().end.y - 12.0, "the plate over the dial's foot at %s" % ui_size)

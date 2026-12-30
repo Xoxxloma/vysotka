@@ -333,7 +333,7 @@ powershell -ExecutionPolicy Bypass -File tools\check.ps1 [-Filter a,b,c] [-Smoke
 
 - `RunOverlay` (`bind`, `bind_drum`, `start_new_run`, `session_text`) создаёт: `GameHud` (здоровье, броня, полоска босса внизу по центру), `TaskBanner`, `CursedFlash`, `TalkPanel` и экраны выбора — `InstallScreen`, `ModuleChoiceScreen`, `CardChoiceScreen`, `ChamberChoiceScreen`, `ChamberReorderScreen`, `RestChoiceScreen`, `UpgradeSwapScreen`, `PerkShopScreen`, `EventChoiceScreen`.
 - `main.gd` создаёт `DebugHud` (F1) и `PauseOverlay`; `Boot` — `MainMenu`, `SettingsScreen`, `FlashWarning`.
-- В бою: `DrumWidget`, `PsychosisBar`, `ShotCaption`, `HeroCaption`, `ChamberMark` (значок следующей каморы над героем), `EnemyBars` / `EnemyHealthBar`, `BlindOverlay`, `ScreenWord`. Общее: `UiFocus`, `UiStyle`, `Palette` (цвета-сигналы), `CardFrame`.
+- В бою: прибор героя — корпус `ui/hud_case.gd` (силуэт, плашка чисел, место лампы `LAMP`), на нём дуги `HudDial` и `DrumWidget` (места `Drum.slots()`, трофеи) с частью `ui/hud_chamber.gd` (камора забега и патроны `DrumLive.stock()`); камору на приборе и экранах рисует `ui/dial_chamber.gd`. Дальше `PsychosisBar`, `ShotCaption`, `HeroCaption`, `ChamberMark` (значок следующей каморы над героем), `EnemyBars` / `EnemyHealthBar`, `BlindOverlay`, `ScreenWord`. Общее: `UiFocus`, `UiStyle`, `Palette` (цвета-сигналы), `CardFrame`.
 - Интерфейс только слушает `Events` и директоров и зовёт их методы.
 
 ## Вид, звук, камера

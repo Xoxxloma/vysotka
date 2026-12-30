@@ -2,6 +2,7 @@
 ## shot misfires; out of it the recharge goes on where it stood; the warning jams nothing.
 extends TestCase
 
+const CHAMBER_LOOK := preload("res://ui/dial_chamber.gd")
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const SOURCE := &"test_fixer_jam"
@@ -106,18 +107,17 @@ func test_the_drum_grey_with_its_word_in_the_field() -> bool:
 	add_node(widget)
 	widget.bind(_controller)
 	await physics_frames(2)
-	check(widget.misfire_text() != Strings.of(DrumWidget.JAMMED_TEXT), "control: no «ПОМЕХИ» out of a field")
+	check(widget.line_text() != Strings.of(DrumWidget.JAMMED_TEXT), "control: no «ПОМЕХИ» out of a field")
 	var zone := _zone()
 	await seconds(FixerZone.tuned(&"fixer/zone_warn") + 0.2)
 	await frames(2)
-	check_eq(widget.misfire_text(), Strings.of(DrumWidget.JAMMED_TEXT), "§8т.8 «ПОМЕХИ» in the drum's middle")
-	for chamber in 2:
-		check_eq(widget.chamber_color(chamber), DrumWidget.COLOR_JAMMED, "§8т.8 the circle grey: chamber %d" % chamber)
-	var grey := DrumWidget.COLOR_JAMMED
+	check_eq(widget.line_text(), Strings.of(DrumWidget.JAMMED_TEXT), "§8т.8 «ПОМЕХИ» on the drum")
+	check(widget.is_jammed() and widget.own.is_jammed(), "§8т.8 the circle and the run's chamber grey")
+	var grey := CHAMBER_LOOK.COLOR_JAMMED
 	check(absf(grey.r - grey.b) < 0.08 and absf(grey.r - grey.g) < 0.08, "grey, not violet")
 	zone.cancel()
 	await frames(3)
-	check(widget.misfire_text() != Strings.of(DrumWidget.JAMMED_TEXT), "out of it: its own text again")
+	check(widget.line_text() != Strings.of(DrumWidget.JAMMED_TEXT), "out of it: its own text again")
 	return true
 
 

@@ -40,5 +40,5 @@ func test_the_hud_of_the_game_names_the_loop_s_controls() -> bool:
 	var widget := main.find_child("DrumWidget", true, false) as DrumWidget
 	check(widget != null, "control: the drum's widget")
 	if widget != null:
-		check(not widget.misfire_text().contains("%"), "§8д.20 no «осечка N %%»: %s" % widget.misfire_text())
+		check(not widget.line_text().contains("%"), "§8д.20 no «осечка N %%»: %s" % widget.line_text())
 	return true

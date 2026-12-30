@@ -92,7 +92,7 @@ func test_the_run_starts_with_the_wave_alone_in_six() -> bool:
 	for chamber in range(1, 6):
 		check(drum.is_empty_chamber(chamber), "§8б.2 chamber %d empty" % (chamber + 1))
 	check_eq(drum.module_ids(), [&"wave"] as Array[StringName], "one augment")
-	check(controller.hammer_visible(), "§8б.5 the next chamber lit always")
+	check(not controller.is_drawn(), "§8б.5 the next chamber known always")
 	# The empty chambers are skipped: every shot is the wave.
 	for i in 5:
 		_shot(controller)
@@ -148,41 +148,21 @@ func test_the_cooldown_cut_and_the_gain_of_psychosis() -> bool:
 	return true
 
 
-## Rules §8б.20: the widget of the rewards' drum - frames by kind, letters of the
-## short name, «дальше: …» in the middle (§8яу.1: no cursed chamber).
-func test_the_widget_shows_the_kinds_and_what_comes_next() -> bool:
+## Rules §8як.8: the drum on the HUD - the run's chamber in its own round, a place on the circle a place of the drum, by
+## what stands in it (§8яу.1: no cursed one).
+func test_the_widget_shows_the_run_s_chamber_and_its_places() -> bool:
 	var controller := _drum()
 	var widget := DrumWidget.new()
 	add_node(widget)
-	widget.size = Vector2(160.0, 182.0)
+	widget.size = Vector2(160.0, 160.0)
 	widget.bind(controller)
 	await frames(1)
-	check(widget.is_framed(), "the rewards' drum is framed")
-	check_eq(widget.frame_of(0), CardKind.ACTIVE, "§8б.20 the wave: an active frame")
-	check_eq(widget.frame_of(1), &"empty", "§8б.20 an empty one grey")
-	check_eq(widget.chamber_text(0), "ИМП", "the short name's letters")
-	check_eq(widget.misfire_text(), "дальше:\n«Импульс»", "§8б.20 «дальше: «Имя»»")
-	check_eq(widget.highlighted_chamber(), 0, "the next one ringed")
+	check_eq(widget.own.module(), &"wave", "§8яяг the wave in its round")
+	check_eq(widget.places().size(), controller.drum.slots().size(), "a place each")
+	check_eq(widget.place_kind(0), &"empty", "§8б.20 an empty one grey")
 	controller.install(1, &"nozzle")
-	widget.refresh()
-	check_eq(widget.frame_of(1), CardKind.PASSIVE, "§8б.20 a passive one: the nut")
-	# The passive one under the hammer (a drum with no firing chamber, §8яу.51).
-	controller.drum.hammer = 1
-	widget.refresh()
-	check_eq(widget.highlighted_chamber(), 1, "next: the passive one")
-	check_eq(widget.misfire_text(), "дальше:\nосечка", "§8б.20 «дальше: осечка»")
-	controller.install(2, &"chain")
-	# The longest short name fits inside the chambers' ring.
-	controller.drum.hammer = 2
-	widget.refresh()
-	check_eq(widget.misfire_text(), "дальше:\n«Разрядник»", "control: the chain next")
-	check(widget.middle_clearance() >= 3.0, "§8б.20 (the lead) «Разрядник» 3 px off any chamber: %.1f px" % widget.middle_clearance())
-	check(widget.middle_center().distance_to(widget.circle_center()) < 0.5, "the lines centred on the drum: %s, %s" % [widget.middle_center(), widget.circle_center()])
-	check(widget.middle_font_size() >= 9, "and readable: size %d" % widget.middle_font_size())
-	for text_case: int in [0, 1]:
-		controller.drum.hammer = 0 if text_case == 0 else 1
-		widget.refresh()
-		check(widget.middle_clearance() >= 3.0, "§8б.20 «%s» 3 px off any chamber: %.1f px" % [widget.misfire_text().replace("\n", " "), widget.middle_clearance()])
+	check_eq(widget.place_kind(0), &"passive", "§8б.20 a passive one: the nut")
+	check_eq(widget.own.module(), &"wave", "the round as it was")
 	check(GameHud.controls_text(true).contains("E — подобрать") and not GameHud.controls_text(true).contains("подобрать модуль"), "the lead: «E — подобрать» with the rewards")
 	_after()
 	return true

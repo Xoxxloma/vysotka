@@ -36,10 +36,9 @@ boundary-type | game/drum/augments.gd | 3 | game-developer | step 2
 boundary-type | game/drum/coupling_look.gd | 4 | game-developer | step 2
 boundary-type | game/drum/decoy.gd | 1 | game-developer | step 2
 boundary-type | game/drum/desync_look.gd | 2 | game-developer | step 2
-boundary-type | game/drum/drum.gd | 1 | game-developer | step 2
 boundary-type | game/drum/drum_arm.gd | 1 | game-developer | step 2
 boundary-type | game/drum/drum_controller.gd | 1 | game-developer | step 2
-boundary-type | game/drum/drum_live.gd | 3 | game-developer | step 2
+boundary-type | game/drum/drum_live.gd | 2 | game-developer | step 2
 boundary-type | game/drum/drum_loop.gd | 2 | game-developer | step 2
 boundary-type | game/drum/drum_wheel.gd | 2 | game-developer | step 2
 boundary-type | game/drum/hot_billet.gd | 1 | game-developer | step 2
@@ -1082,7 +1081,7 @@ gd-warning | game/tests/test_late_density31.gd | 4 | game-developer | step 6
 gd-warning | game/tests/test_led_board.gd | 2 | game-developer | step 6
 gd-warning | game/tests/test_levels48.gd | 15 | game-developer | step 6
 gd-warning | game/tests/test_levels_finish67.gd | 5 | game-developer | step 6
-gd-warning | game/tests/test_levels_ui67.gd | 11 | game-developer | step 6
+gd-warning | game/tests/test_levels_ui67.gd | 10 | game-developer | step 6
 gd-warning | game/tests/test_levels_wired67.gd | 14 | game-developer | step 6
 gd-warning | game/tests/test_lit_poster_flat65.gd | 2 | game-developer | step 6
 gd-warning | game/tests/test_lives_house80.gd | 5 | game-developer | step 6
@@ -1311,7 +1310,7 @@ gd-warning | game/ui/chamber_icon.gd | 4 | game-developer-3 | step 5
 gd-warning | game/ui/chamber_mark.gd | 8 | game-developer-3 | step 5
 gd-warning | game/ui/debug_hud.gd | 10 | game-developer-3 | step 5
 gd-warning | game/ui/decree_hud.gd | 1 | game-developer-3 | step 5
-gd-warning | game/ui/drum_widget.gd | 7 | game-developer-3 | step 5
+gd-warning | game/ui/drum_widget.gd | 2 | game-developer-3 | step 5
 gd-warning | game/ui/edge_noise.gd | 1 | game-developer-3 | step 5
 gd-warning | game/ui/end_screen.gd | 7 | game-developer-3 | step 5
 gd-warning | game/ui/fight_cursor.gd | 11 | game-developer-3 | step 5
@@ -1320,7 +1319,7 @@ gd-warning | game/ui/flash_warning.gd | 3 | game-developer-3 | step 5
 gd-warning | game/ui/game_hud.gd | 3 | game-developer-3 | step 5
 gd-warning | game/ui/help_view.gd | 1 | game-developer-3 | step 5
 gd-warning | game/ui/hero_caption.gd | 1 | game-developer-3 | step 5
-gd-warning | game/ui/hud_dial.gd | 4 | game-developer-3 | step 5
+gd-warning | game/ui/hud_dial.gd | 2 | game-developer-3 | step 5
 gd-warning | game/ui/loading_screen.gd | 3 | game-developer-3 | step 5
 gd-warning | game/ui/main_menu.gd | 5 | game-developer-3 | step 5
 gd-warning | game/ui/menu_backdrop.gd | 2 | game-developer-3 | step 5
@@ -1553,8 +1552,6 @@ module-cycle | game/run/upgrades.gd | 4 | game-developer | step 3
 module-cycle | game/story/comic_book.gd | 1 | game-developer-3 | step 5
 module-cycle | game/story/comic_film.gd | 1 | game-developer-3 | step 5
 module-cycle | game/story/comic_player.gd | 2 | game-developer-3 | step 5
-module-cycle | game/ui/drum_dial_look.gd | 1 | game-developer-3 | step 5
-module-cycle | game/ui/drum_widget.gd | 1 | game-developer-3 | step 5
 part-host | game/art/brute_look.gd | 6 | game-developer-3 | step 1
 part-host | game/art/hero_look.gd | 2 | game-developer-3 | step 1
 part-host | game/art/welder_look.gd | 1 | game-developer-3 | step 1
@@ -1604,7 +1601,6 @@ part-host | game/run/run_log_tier.gd | 2 | game-developer | step 3
 part-host | game/run/shelter/basement_talk.gd | 8 | game-developer | step 3
 part-host | game/run/soft_start.gd | 1 | game-developer | step 3
 part-host | game/story/comic_player.gd | 5 | game-developer-3 | step 5
-part-host | game/ui/drum_dial_look.gd | 9 | game-developer-3 | step 5
 path-edge | game/art/neighbour_look.gd | 3 | game-developer-3 | step 1 | why: a new rule, each file at its count
 path-edge | game/art/tuned_light.gd | 1 | game-developer-3 | step 5 | why: a new rule, each file at its count
 path-edge | game/run/decree.gd | 1 | game-developer | step 3 | why: a new rule, each file at its count
@@ -1735,7 +1731,6 @@ private | game/tests/test_kadr_stamp81.gd | 1 | game-developer | step 6
 private | game/tests/test_ladder_look58.gd | 2 | game-developer | step 6
 private | game/tests/test_levels48.gd | 1 | game-developer | step 6
 private | game/tests/test_levels_finish67.gd | 1 | game-developer | step 6
-private | game/tests/test_levels_ui67.gd | 1 | game-developer | step 6
 private | game/tests/test_loader24.gd | 1 | game-developer | step 6
 private | game/tests/test_loader_look28.gd | 4 | game-developer | step 6
 private | game/tests/test_loop_run.gd | 3 | game-developer | step 6
@@ -1800,12 +1795,11 @@ private | game/tests/test_welder_look28.gd | 1 | game-developer | step 6
 private | game/tests/test_wide_corridor_trap78.gd | 2 | game-developer | step 6
 private | game/tests/test_workshop_enemies.gd | 2 | game-developer | step 6
 private | game/ui/chamber_mark.gd | 8 | game-developer-3 | step 5
-private | game/ui/drum_dial_look.gd | 20 | game-developer-3 | step 5
 pub-size | game/autoload/events.gd | 71 | game-developer | step 1
 pub-size | game/autoload/settings.gd | 59 | game-developer | step 1
 pub-size | game/core/save/meta_store.gd | 59 | game-developer | step 1
-pub-size | game/drum/drum.gd | 35 | game-developer | step 2
-pub-size | game/drum/drum_controller.gd | 56 | game-developer | step 2
+pub-size | game/drum/drum.gd | 34 | game-developer | step 2
+pub-size | game/drum/drum_controller.gd | 54 | game-developer | step 2
 pub-size | game/drum/trophies.gd | 31 | game-developer | step 2
 pub-size | game/enemies/boss.gd | 35 | game-developer | step 3
 pub-size | game/enemies/brigade.gd | 51 | game-developer | step 1
@@ -1820,8 +1814,7 @@ pub-size | game/run/shelter/basement_talk.gd | 38 | game-developer | step 3
 pub-size | game/run/tier_plan.gd | 40 | game-developer | step 3
 pub-size | game/run/upgrades.gd | 31 | game-developer | step 3
 pub-size | game/ui/debug_hud.gd | 32 | game-developer-3 | step 5
-pub-size | game/ui/drum_widget.gd | 45 | game-developer-3 | step 5
-pub-size | game/ui/game_hud.gd | 46 | game-developer-3 | step 5
+pub-size | game/ui/game_hud.gd | 45 | game-developer-3 | step 5
 pub-size | game/ui/perk_shop_screen.gd | 37 | game-developer-3 | step 5
 pub-surface | game/art/hero_look.gd | 2 | game-developer-3 | step 1
 pub-surface | game/drum/drum_controller.gd | 3 | game-developer | step 2
@@ -1837,7 +1830,6 @@ pub-surface | game/pickups/find_look.gd | 2 | game-developer | step 2
 pub-surface | game/run/run_log.gd | 15 | game-developer | step 3
 pub-surface | game/run/shelter/basement_ally.gd | 4 | game-developer | step 3
 pub-surface | game/story/comic_book.gd | 1 | game-developer-3 | step 5
-pub-surface | game/ui/drum_widget.gd | 6 | game-developer-3 | step 5
 static-state | game/art/aura_pluses.gd | 1 | game-developer-3 | step 5
 static-state | game/art/boss_look.gd | 1 | game-developer-3 | step 1
 static-state | game/art/brute_look.gd | 2 | game-developer-3 | step 1
@@ -2006,7 +1998,7 @@ test-only-api | game/drum/augments.gd | 1 | game-developer | step 6 | why: the t
 test-only-api | game/drum/coupling_look.gd | 2 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/drum/desync_look.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/drum/drum_controller.gd | 1 | game-developer | step 6 | why: the tree's one row split per file, each at its count
-test-only-api | game/drum/drum_loop.gd | 3 | game-developer | step 6 | why: the tree's one row split per file, each at its count
+test-only-api | game/drum/drum_loop.gd | 2 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/drum/harpoon_look.gd | 3 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/drum/hot_billet.gd | 2 | game-developer | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/drum/psychosis_loop.gd | 6 | game-developer | step 6 | why: the tree's one row split per file, each at its count
@@ -2090,7 +2082,7 @@ test-only-api | game/text/dialogues.gd | 2 | game-developer | step 6 | why: the 
 test-only-api | game/ui/card_choice_screen.gd | 3 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/ui/debug_hud.gd | 10 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/ui/decree_hud.gd | 3 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
-test-only-api | game/ui/drum_widget.gd | 8 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
+test-only-api | game/ui/drum_widget.gd | 4 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/ui/edge_noise.gd | 1 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/ui/event_choice_screen.gd | 2 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count
 test-only-api | game/ui/game_hud.gd | 18 | game-developer-3 | step 6 | why: the tree's one row split per file, each at its count

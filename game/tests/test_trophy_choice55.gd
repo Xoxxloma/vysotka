@@ -109,8 +109,8 @@ func test_a_trophy_chosen_stands_in_its_slot_with_no_chamber_to_choose() -> bool
 	# The HUD's drum shows it there.
 	var widget := _overlay.hud.drum_widget
 	widget.advance(0.0)
-	check_eq(widget.trophy_slot_icon(0), chosen, "the HUD's first slot wears its icon")
-	check_eq(widget.trophy_slot_state(1), TROPHY.EMPTY, "the Brigade's slot still empty")
+	check_eq(TROPHY.icon_of(widget.trophy_slot_info(0)), chosen, "the HUD's first slot wears its icon")
+	check_eq(TROPHY.state_of(widget.trophy_slot_info(1)), TROPHY.EMPTY, "the Brigade's slot still empty")
 	return true
 
 

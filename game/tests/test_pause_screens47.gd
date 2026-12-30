@@ -7,6 +7,7 @@ extends TestCase
 const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const SCREEN := Vector2i(1600, 900)
 const PIPS := preload("res://ui/level_pips.gd")
+const PIP_WORDS := preload("res://tests/stubs/pip_words.gd")
 ## The run's director for the pause: its run and what it has taken.
 const DirectorStub := preload("res://tests/stubs/director_stub.gd")
 ## The run's cards of the check: posters (karepin, synapse, reflex, windup, tupolin,
@@ -119,7 +120,7 @@ func test_the_build_shows_each_card_with_its_poster() -> bool:
 			check(build.card_poster(id) == null and button.find_child("Frame", true, false) != null, "%s: no poster - its frame" % id)
 	# The copies are levels - the one taken twice ур. 2 (●●○), no «×N».
 	var level := build.card_button(&"karepin").find_child("Pips", true, false) as PIPS
-	check(level != null and PIPS.glyphs(level.marks()) == "●●○", "the one taken twice: level 2, ●●○")
+	check(PIP_WORDS.of(level) == "●●○", "the one taken twice: level 2, ●●○")
 	check(build.card_button(&"karepin").find_child("Times", true, false) == null, "no «×2»: a level now")
 	check(build.card_button(ids[0]).has_focus(), "the focus on the first card")
 	check_eq(build.shown_id(), ids[0], "the first card large")

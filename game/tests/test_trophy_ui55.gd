@@ -55,7 +55,6 @@ func _stage() -> void:
 	_controller.combat_active = true
 	_say([_slot(&"", &"trio"), _slot(&"", &"brigade"), _slot(&"", &""), _slot(&"", &"")])
 	_widget = DrumWidget.new()
-	_widget.dial_look = true
 	add_node(_widget)
 	_widget.size = Vector2(HUD_SIDE, HUD_SIDE)
 	_widget.bind(_controller)
@@ -71,28 +70,27 @@ func _say(slots: Array[Dictionary]) -> void:
 func _states() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for index in Drum.TROPHY_SLOTS:
-		out.append(_widget.trophy_slot_state(index))
+		out.append(TROPHY.state_of(_widget.trophy_slot_info(index)))
 	return out
 
 
 func test_the_widget_shows_four_slots_as_the_controller_says_them() -> bool:
 	await _stage()
 	check(_controller.rewards(), "control: the rewards' drum")
-	check(_widget.trophy_slots_shown(), "§8яф.6 the HUD's drum shows the slots")
 	check_eq(_states(), [TROPHY.EMPTY, TROPHY.EMPTY, TROPHY.LOCKED, TROPHY.LOCKED] as Array[StringName], "a run's start: the two bosses' slots empty, tiers 3 and 4's closed")
 	for index in Drum.TROPHY_SLOTS:
-		check_eq(_widget.trophy_slot_icon(index), &"", "slot %d: no icon yet" % (index + 1))
+		check_eq(TROPHY.icon_of(_widget.trophy_slot_info(index)), &"", "slot %d: no icon yet" % (index + 1))
 	_say([_slot(&"thermo_loop", &"trio"), _slot(&"", &"brigade"), _slot(&"", &""), _slot(&"", &"")])
-	check_eq(_widget.trophy_slot_state(0), TROPHY.HELD, "the Trio's trophy taken: her slot held")
-	check_eq(_widget.trophy_slot_icon(0), &"thermo_loop", "a held slot wears its own trophy's icon")
-	check(TROPHY.texture_of(_widget.trophy_slot_icon(0)) != null, "and the icon is drawn")
-	check_eq(_widget.trophy_slot_state(1), TROPHY.EMPTY, "the Brigade's still empty")
+	check_eq(TROPHY.state_of(_widget.trophy_slot_info(0)), TROPHY.HELD, "the Trio's trophy taken: her slot held")
+	check_eq(TROPHY.icon_of(_widget.trophy_slot_info(0)), &"thermo_loop", "a held slot wears its own trophy's icon")
+	check(TROPHY.texture_of(TROPHY.icon_of(_widget.trophy_slot_info(0))) != null, "and the icon is drawn")
+	check_eq(TROPHY.state_of(_widget.trophy_slot_info(1)), TROPHY.EMPTY, "the Brigade's still empty")
 	# §8яф.17: «Таран-привод» and «Сцепка» have no pause - `ready` 1, held, full.
 	_say([_slot(&"ram_drive", &"trio", 1.0), _slot(&"coupling", &"brigade", 1.0), _slot(&"", &""), _slot(&"", &"")])
 	check_eq(_states().slice(0, 2), [TROPHY.HELD, TROPHY.HELD] as Array[StringName], "«Таран-привод» and «Сцепка»: held, never waiting")
-	check_near(_widget.trophy_slot_fill(0), 1.0, "«Таран-привод»'s socket full")
-	check_near(_widget.trophy_slot_fill(1), 1.0, "«Сцепка»'s socket full")
-	check_eq(_widget.trophy_slot_icon(0), &"ram_drive", "its icon")
+	check_near(TROPHY.fill_of(_widget.trophy_slot_info(0)), 1.0, "«Таран-привод»'s socket full")
+	check_near(TROPHY.fill_of(_widget.trophy_slot_info(1)), 1.0, "«Сцепка»'s socket full")
+	check_eq(TROPHY.icon_of(_widget.trophy_slot_info(0)), &"ram_drive", "its icon")
 	return true
 
 
@@ -126,45 +124,36 @@ func test_the_controller_says_every_slot_ready() -> bool:
 
 func test_the_plan_s_slot_fills_and_its_words_stay() -> bool:
 	await _stage()
-	check_eq(_widget.plan_text(), "", "no «Встречный план»: no plan's words")
+	check_eq(_widget.line_text(), "", "no «Встречный план»: no plan's words")
 	_say([_slot(&"watch_code", &"trio"), _slot(&"counter_plan", &"brigade", 1.0, 70.0), _slot(&"", &""), _slot(&"", &"")])
-	check_eq(_widget.trophy_slot_state(1), TROPHY.PLAN, "§8яф.6 «Встречный план»: the plan's slot")
-	check_near(_widget.trophy_slot_fill(1), 0.7, "filled by the plan's per cent")
-	check_eq(_widget.plan_text(), "ПЛАН 70 %", "§8яф.6 «ПЛАН N %» is kept")
+	check_eq(TROPHY.state_of(_widget.trophy_slot_info(1)), TROPHY.PLAN, "§8яф.6 «Встречный план»: the plan's slot")
+	check_near(TROPHY.fill_of(_widget.trophy_slot_info(1)), 0.7, "filled by the plan's per cent")
+	check_eq(_widget.line_text(), "ПЛАН 70 %", "§8яф.6 «ПЛАН N %» is kept")
 	_say([_slot(&"watch_code", &"trio"), _slot(&"counter_plan", &"brigade", 1.0, 100.0), _slot(&"", &""), _slot(&"", &"")])
-	check_near(_widget.trophy_slot_fill(1), 1.0, "a full plan: full")
-	check_eq(_widget.plan_text(), "ПЛАН 100 %", "and said")
+	check_near(TROPHY.fill_of(_widget.trophy_slot_info(1)), 1.0, "a full plan: full")
+	check_eq(_widget.line_text(), "ПЛАН 100 %", "and said")
 	# §8яф.14: the plan has no top - the board says it over 100, the socket stays full.
 	_say([_slot(&"watch_code", &"trio"), _slot(&"counter_plan", &"brigade", 1.0, 240.0), _slot(&"", &""), _slot(&"", &"")])
-	check_near(_widget.trophy_slot_fill(1), 1.0, "over 100: full, no more")
-	check_eq(_widget.plan_text(), "ПЛАН 240 %", "§8яф.14 «ПЛАН 240 %»")
-	# §8яф.6: what the middle said before is still said.
-	check(_widget.misfire_text().begins_with(Strings.of(DrumWidget.NEXT_TEXT).get_slice("%", 0)) or _widget.misfire_text() == Strings.of(DrumWidget.NEXT_MISFIRE_TEXT), "«дальше: …» still in the middle: %s" % _widget.misfire_text())
-	check_near(_widget.ring_fill(), 1.0, "the drum's charge ring still its own")
+	check_near(TROPHY.fill_of(_widget.trophy_slot_info(1)), 1.0, "over 100: full, no more")
+	check_eq(_widget.line_text(), "ПЛАН 240 %", "§8яф.14 «ПЛАН 240 %»")
 	return true
 
 
-## In the middle, outside the chambers: a row inside the chambers' ring whatever
-## the circle's turn, under the next chamber's name, large enough to read.
-func test_the_slots_stand_in_the_middle_outside_the_chambers() -> bool:
+## §8як.8: two by two in the drum's middle, clear of every place, large enough to read; the plan's line under them.
+func test_the_slots_stand_two_by_two_in_the_middle() -> bool:
 	await _stage()
-	check_eq(_controller.drum.chamber_count(), 6, "control: six chambers")
 	var centre := _widget.circle_center()
-	var inner := INF
-	for chamber in _controller.drum.chamber_count():
-		var panel := _widget.chamber_node(chamber)
-		inner = minf(inner, (panel.position + panel.size * 0.5 - centre).length() - panel.size.x * 0.5)
-	var last := Rect2()
+	var whole := Rect2(centre, Vector2.ZERO)
 	for index in Drum.TROPHY_SLOTS:
 		var rect := _widget.trophy_slot_rect(index)
-		check(rect.size.x >= 14.0 and is_equal_approx(rect.size.x, rect.size.y), "slot %d a square of 14 px or more on the HUD at 1600 x 900: %s" % [index + 1, rect.size])
-		for corner: Vector2 in [rect.position, rect.end, Vector2(rect.position.x, rect.end.y), Vector2(rect.end.x, rect.position.y)]:
-			check((corner - centre).length() < inner - 1.0, "slot %d inside the chambers' ring at any turn: %.1f of %.1f" % [index + 1, (corner - centre).length(), inner])
-		check(rect.position.y > centre.y, "slot %d under the next chamber's name" % (index + 1))
-		if index > 0:
-			check(rect.position.x >= last.end.x + 1.0 and is_equal_approx(rect.position.y, last.position.y), "slot %d right of slot %d, on its line" % [index + 1, index])
-		last = rect
-	check_near((_widget.trophy_slot_rect(0).position.x + _widget.trophy_slot_rect(3).end.x) * 0.5, centre.x, "the row centred on the drum", 0.5)
+		whole = whole.merge(rect)
+		check(rect.size.x >= 23.0 and is_equal_approx(rect.size.x, rect.size.y), "slot %d a square of 23 px or more on the HUD at 1600 x 900: %s" % [index + 1, rect.size])
+		for other in index:
+			check(not rect.intersects(_widget.trophy_slot_rect(other)), "slots %d and %d apart" % [index + 1, other + 1])
+	check(whole.get_center().distance_to(centre) < 0.5, "the four centred on the drum")
+	for index in _widget.places().size():
+		var nearest := _widget.place_center(index).clamp(whole.position, whole.end)
+		check(nearest.distance_to(_widget.place_center(index)) > _widget.place_radius() + 1.0, "clear of place %d" % (index + 1))
 	# Outside the chambers: a trophy in a slot is no chamber of the drum's.
 	check(not _controller.drum.module_ids().has(&"thermo_loop"), "the chambers hold no trophy")
 	return true

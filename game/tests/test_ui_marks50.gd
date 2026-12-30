@@ -5,6 +5,7 @@ extends TestCase
 
 const CARD_POSTER := preload("res://ui/card_poster.gd")
 const PIPS := preload("res://ui/level_pips.gd")
+const PIP_WORDS := preload("res://tests/stubs/pip_words.gd")
 const OVERCLOCK := preload("res://ui/overclock_look.gd")
 const QaColors := preload("res://tests/qa/qa_colors.gd")
 const STATIC := preload("res://art/static_look.gd")
@@ -46,7 +47,7 @@ func test_three_marks_tell_the_level() -> bool:
 		var pips := add_node(_pips(int(row[0]), int(row[1]), int(row[2]))) as PIPS
 		var marks: Array[int] = pips.marks()
 		check_eq(marks.size(), 3, "%s: three marks" % row[3])
-		check_eq(PIPS.glyphs(marks), String(row[3]), "held %d, at %d, ceiling %d" % [row[0], row[1], row[2]])
+		check_eq(PIP_WORDS.of_marks(marks), String(row[3]), "held %d, at %d, ceiling %d" % [row[0], row[1], row[2]])
 		widths.append(pips.get_combined_minimum_size().x)
 	check(widths.min() == widths.max(), "the same room whatever the level: %s" % [widths])
 	var rise := PIPS.marks_of(1, 2, 3)

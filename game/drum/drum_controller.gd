@@ -270,16 +270,6 @@ func _wheel_turns() -> bool:
 	return wheel_holds() and WHEEL.firing(drum).size() > 1
 
 
-## The share of the wheel's wait still left (the widget's ring); -1 while it does not turn.
-func wheel_share() -> float:
-	return wheel.share_left() if _wheel_turns() else -1.0
-
-
-## The seconds of the wheel's wait still left (the ring's colour).
-func wheel_left() -> float:
-	return wheel.left
-
-
 ## Q under the wheel: nothing (no sound, no pause); with `drum/wheel_q_click` 1 the
 ## click now, F's recharge (`drum/cooldown`, as a shot's) its price - F ready, live
 ## enemies, no fixer's field, two firing chambers at least (else denied).

@@ -127,7 +127,6 @@ func test_the_click_comes_in_its_range_drawn_anew() -> bool:
 	var left := _controller.wheel.left
 	_run(30.0)
 	check_near(_controller.wheel.left, left, "§8яу.49 no live enemies: the wait stands", 0.0001)
-	check(_controller.wheel_share() > 0.0 and _controller.wheel_share() <= 1.0, "the ring's share")
 	return true
 
 
@@ -183,7 +182,6 @@ func test_the_wheel_passes_the_passive_and_the_empty() -> bool:
 
 func test_one_firing_chamber_is_always_the_current() -> bool:
 	_stage([&"counter"])
-	check_near(_controller.wheel_share(), -1.0, "nowhere to click: no wait is shown")
 	check(not _until_click(), "and no click comes")
 	check_eq(_controller.drum.hammer, 0, "§8яу.51 one firing chamber: always the current")
 	_controller.loop_shot()
@@ -233,21 +231,3 @@ func test_q_click_with_one_firing_chamber_denied() -> bool:
 	return true
 
 
-## §8яу.53: the widget's ring «до щелчка» while the wheel holds; its circle turns on a
-## click, not after a shot.
-func test_the_widget_turns_on_a_click_not_on_a_shot() -> bool:
-	_stage([&"chain"])
-	var widget := DrumWidget.new()
-	widget.dial_look = true
-	widget.size = Vector2(164.0, 200.0)
-	add_node(widget)
-	widget.bind(_controller)
-	await frames(2)
-	_controller.loop_shot()
-	check(not widget.is_turning(), "§8яу.53 no turn after F")
-	check_eq(widget.highlighted_chamber(), 0, "the current chamber lit")
-	check(_until_click(), "control: a click")
-	check(widget.is_turning(), "§8яу.53 the circle turns on the click")
-	check_eq(widget.highlighted_chamber(), 1, "to the new current")
-	check(_controller.wheel_share() > 0.9, "the ring full after the click: %.2f" % _controller.wheel_share())
-	return true

@@ -1,18 +1,19 @@
-## The in-fight HUD (§8як.8, §8к.8): the bottom-left dial (HudDial) with the drum, health, armour, dashes
-## and psychosis plus a plate of numbers, the room line, the controls hint and the shot caption. It shows
-## what RunOverlay tells it; in the shelter only the room line (the drum back in the engineer's talks).
+## The in-fight HUD (§8як.8, §8к.8): the case at the bottom left (hud_case.gd) with the dial - the drum, health, armour,
+## dashes and psychosis - the plate of numbers - and the run's chamber with its shots; the room line, the controls hint
+## and the shot caption. It shows what RunOverlay tells it; in the shelter only the room line (the drum back in the
+## engineer's talks).
 class_name GameHud
 extends Control
 
 const EDGE_MARGIN := 28
 ## Health at or below this share of the maximum is shown in the alarm colour.
 const HEALTH_LOW_SHARE := 0.25
-## §8як.8: the plate of numbers (its fonts and cells hud_plate.gd's), the column right of it.
-const PLATE := preload("res://ui/hud_plate.gd")
+## §8як.8: the case with the plate of numbers, the column of marks right of it.
+const CASE := preload("res://ui/hud_case.gd")
 ## «ЖИЗНИ ×N» losing its life before his eyes.
 const LIVES_MARK := preload("res://ui/lives_mark.gd")
 const PANEL_MARGIN := 14.0
-const SIDE_COLUMN := 150.0
+const SIDE_COLUMN := 130.0
 const CASING_PIP_SIZE := Vector2(12.0, 26.0)
 const COLOR_CASING := Color(0.8, 0.9, 1.0)
 ## «Заслон» (§8б.11): its mark by the health while it is armed.
@@ -63,10 +64,10 @@ var run_note: String = "":
 		_refresh_room_line()
 
 var _health_bar: ProgressBar
-## §8як.8: the dial, its dash arcs, the plate's cells.
-var _dial: HudDial
+## §8як.8: the case under it all, the dash arcs, the plate's cells.
+var _case: CASE
 var _dash_arcs: HudDial.DashArcs
-var _plate: PLATE
+var _plate: CASE.PLATE
 var _health_text: String = ""
 var _armor_number: String = ""
 ## The dial's charging dash: the player's share of it (RunOverlay.bind_player).
@@ -304,11 +305,6 @@ func bind_drum(controller: DrumLive) -> void:
 	_refresh_controls()
 
 
-## The mark on the drum: the install of this level is spent.
-func set_install_used(used: bool) -> void:
-	drum_widget.set_install_used(used)
-
-
 func set_dash_charges(current: int, maximum: int) -> void:
 	maximum = maxi(maximum, 0)
 	current = clampi(current, 0, maximum)
@@ -388,6 +384,8 @@ func _apply_shelter() -> void:
 		_resources_corner.visible = not _shelter and not talk
 	if _drum_corner != null:
 		_drum_corner.visible = (not _shelter or _shelter_drum) and not talk
+		_case.visible = _resources_corner.visible or _drum_corner.visible
+		_plate.visible = _resources_corner.visible
 	if _controls_label != null:
 		_controls_label.visible = _hint_wanted and not _shelter and not talk
 	_show_boss_bar()
@@ -493,22 +491,21 @@ func _refresh_room_line() -> void:
 	_room_label.visible = not parts.is_empty()
 
 
-## §8як.8: the bottom-left corner - the dial (disc, health arc, armour plates, dash arcs), the plate of
-## numbers over its foot and the side marks right of it. The drum and the psychosis arc are a corner of
-## their own (_build_drum), so the shelter can show them without the rest (§8к.8).
+## §8як.8: the bottom-left corner - the health arc, armour plates, dash arcs and the side marks right of the case. The
+## drum, its chamber and the psychosis arc are a corner of their own (_build_drum), so the shelter can show them without
+## the rest (§8к.8); the case is under both.
 func _build_resources() -> void:
+	_case = CASE.new()
+	_case.name = "Case"
+	_pin_bottom_left(_case, HudDial.PANEL)
+	add_child(_case)
+	_plate = _case.plate
 	var corner := Control.new()
 	corner.name = "Resources"
 	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pin_bottom_left(corner, HudDial.PANEL + Vector2(SIDE_COLUMN, 0.0))
 	add_child(corner)
 	_resources_corner = corner
-
-	_dial = HudDial.new()
-	_dial.name = "Dial"
-	_dial.position = HudDial.DIAL_AT
-	_dial.size = Vector2(HudDial.SIDE, HudDial.SIDE)
-	corner.add_child(_dial)
 
 	var health := HudDial.HealthArc.new()
 	health.name = "Health"
@@ -521,7 +518,6 @@ func _build_resources() -> void:
 	var armor := HudDial.ArmorArc.new()
 	armor.name = "Armor"
 	armor.position = HudDial.DIAL_AT
-	armor.size = Vector2(HudDial.SIDE, HudDial.SIDE)
 	armor.visible = false
 	corner.add_child(armor)
 	_armor_bar = armor
@@ -532,14 +528,10 @@ func _build_resources() -> void:
 	_dash_arcs.size = Vector2(HudDial.SIDE, HudDial.SIDE)
 	corner.add_child(_dash_arcs)
 
-	# The plate of numbers over the dial's foot (hud_plate.gd).
-	_plate = PLATE.new()
-	corner.add_child(_plate)
 	_build_side(corner)
 
 
-## Right of the plate, its bottom on the plate's: the casing's marks, «Заслон»'s
-## mark, the inspector's mark, the grab's line.
+## Right of the case, its bottom on the case's: the casing's marks, «Заслон»'s mark, the lives, the inspector's mark.
 func _build_side(corner: Control) -> void:
 	var side := VBoxContainer.new()
 	side.name = "Side"
@@ -592,26 +584,20 @@ static func _pin_bottom_left(node: Control, node_size: Vector2) -> void:
 	node.offset_top = node.offset_bottom - node_size.y
 
 
-## §8як.8: the drum in the dial's middle and the psychosis arc, a corner of their own over the dial's square.
+## §8як.8: the drum in the dial's middle, the psychosis arc and the run's chamber, a corner of their own over the case.
 func _build_drum() -> void:
 	var corner := Control.new()
 	corner.name = "Drum"
 	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	corner.anchor_left = 0.0
-	corner.anchor_right = 0.0
-	corner.anchor_top = 1.0
-	corner.anchor_bottom = 1.0
-	corner.offset_left = PANEL_MARGIN + HudDial.DIAL_AT.x
-	corner.offset_right = corner.offset_left + HudDial.SIDE
-	corner.offset_top = -PANEL_MARGIN - HudDial.PANEL.y + HudDial.DIAL_AT.y
-	corner.offset_bottom = corner.offset_top + HudDial.SIDE
+	_pin_bottom_left(corner, HudDial.PANEL)
 	add_child(corner)
 	_drum_corner = corner
 
 	var rows := Control.new()
 	rows.name = "DialDrum"
 	rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rows.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	rows.position = HudDial.DIAL_AT
+	rows.size = Vector2(HudDial.SIDE, HudDial.SIDE)
 	corner.add_child(rows)
 
 	psychosis_bar = PsychosisArc.new()
@@ -621,10 +607,7 @@ func _build_drum() -> void:
 	rows.add_child(psychosis_bar)
 	drum_widget = DrumWidget.new()
 	drum_widget.name = "DrumWidget"
-	# §8як.8: its chambers and middle in the dial's look.
-	drum_widget.dial_look = true
 	var side := HudDial.SIDE * HudDial.DRUM_SHARE
-	drum_widget.custom_minimum_size = Vector2(side, side)
 	drum_widget.size = Vector2(side, side)
 	drum_widget.position = Vector2.ONE * (HudDial.SIDE - side) * 0.5
 	rows.add_child(drum_widget)

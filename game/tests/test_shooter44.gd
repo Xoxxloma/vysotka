@@ -322,31 +322,6 @@ func test_the_stock_says_the_real_shots() -> bool:
 	return true
 
 
-## «Конденсатор»'s mark: «×2» in the drum widget's corner while the spare is ready, the widget's words'
-## colour; none once it is spent.
-func test_clip_mark_on_the_widget() -> bool:
-	_stage()
-	_dummy(Vector3(0.0, 0.0, -3.0))
-	var widget := DrumWidget.new()
-	add_node(widget)
-	widget.bind(_controller)
-	var mark := widget.find_child("SpareMark", false, false) as Label
-	check(mark != null, "control: the widget's spare mark")
-	if mark == null:
-		return true
-	mark.refresh()
-	check(not mark.visible, "no card: none")
-	_cards({&"clip": 1})
-	_shooter.advance(0.3)
-	mark.refresh()
-	check(mark.visible and mark.text == "×2", "§8яс.11 the spare ready: «%s»" % mark.text)
-	check_eq(mark.get_theme_color(&"font_color"), UiStyle.COLOR_TEXT, "a neutral colour, no signal one")
-	_controller.fire()
-	mark.refresh()
-	check(not mark.visible, "spent: none")
-	return true
-
-
 ## «Пулемётная лента» (§8яяг.12): the recharge ×0.8 (with «Рулетка» they multiply); the one chamber that fires is known,
 ## no «?» (§8яяг.15) - a second one, and the drum is a roulette.
 func test_belt_the_recharge() -> bool:
@@ -354,7 +329,7 @@ func test_belt_the_recharge() -> bool:
 	var cooldown := _recharge()
 	_cards({&"belt": 1})
 	_shooter.advance(0.3)
-	check(not _controller.is_drawn() and _controller.hammer_visible(), "§8яяг.15 one chamber fires: it is known")
+	check(not _controller.is_drawn(), "§8яяг.15 one chamber fires: it is known")
 	check_eq(ChamberMark.next_of(_controller).get("module"), AugmentDraw.chamber_of(_controller.drum), "§8яяг.15 over him the chamber itself")
 	check_near(_recharge(), cooldown * 0.8, "§8яяг.12 the recharge ×0.8")
 	check(not StyleCards.has_knob(&"belt/psychosis"), "§8яу.15 its psychosis ×0.4 gone")

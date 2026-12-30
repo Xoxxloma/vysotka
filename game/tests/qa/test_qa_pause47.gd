@@ -6,6 +6,7 @@ extends "res://tests/qa/qa_base.gd"
 const COLORS := preload("res://tests/qa/test_qa_colors.gd")
 ## A card's level marks (ui/level_pips.gd, its «Pips» node's marks()).
 const LEVEL_PIPS := preload("res://ui/level_pips.gd")
+const PIP_WORDS := preload("res://tests/stubs/pip_words.gd")
 ## §8яч.6: «Как это работает» after «Управление» - six buttons.
 const BUTTONS: Array[String] = ["Resume", "Build", "Controls", "Help", "Settings", "ToMenu"]
 const TEXTS: Array[String] = ["Продолжить", "Прокачка", "Управление", "Как это работает", "Настройки", "Выйти в меню"]
@@ -203,7 +204,7 @@ func test_the_build_shows_every_taken_card() -> bool:
 		check(words.has(_title(id)), "§8н.3 (47.3) the card «%s» names itself: %s" % [_title(id), words])
 		# §8яь.1: a card taken again is its level - its marks, ●●○ at 2, ●○○ at 1; no «×N».
 		var pips := card.find_child("Pips", true, false) as LEVEL_PIPS
-		var marks := LEVEL_PIPS.glyphs(pips.marks()) if pips != null else ""
+		var marks := PIP_WORDS.of(pips)
 		check_eq(marks, "●●○" if int(taken[id]) > 1 else "●○○", "§8н.3, §8яь.1 «%s» taken %d: its level's marks" % [_title(id), int(taken[id])])
 		check(not words.any(func(w: String) -> bool: return w.begins_with("×")), "§8яь.1 «%s»: no «×N»: %s" % [_title(id), words])
 	# The drum's chambers, each its module, in order.
