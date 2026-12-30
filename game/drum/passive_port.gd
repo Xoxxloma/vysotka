@@ -60,10 +60,6 @@ func refund(share: float) -> float:
 	return cut_cooldown(_controller.cooldown_total() * maxf(share, 0.0))
 
 
-func cooldown_left() -> float:
-	return _controller.cooldown_left()
-
-
 func add_psychosis(amount: float) -> void:
 	_controller.add_psychosis(amount)
 
