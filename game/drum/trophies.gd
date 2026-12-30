@@ -30,7 +30,7 @@ const TUNING: Dictionary[StringName, float] = {
 	## §8яф.13: the sweep's blow on those the strike's own arc would not reach - this share of it.
 	&"trophy/ram/far": 0.5,
 	&"trophy/ram/arc_deg": 140.0,
-	&"trophy/ram/reach": 4.0,
+	&"trophy/ram/reach": 3.2,
 	&"trophy/ram/wet_sec": 5.0,
 	## The wet floor is seen this long (s) after its sweep; it slides its wet_sec all the same.
 	&"trophy/ram/wet_look_sec": 1.2,

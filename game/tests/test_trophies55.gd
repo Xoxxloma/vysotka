@@ -135,15 +135,16 @@ func test_ram_drive_every_strong_strike_a_sweep_the_far_ones_half_and_the_whole_
 	var long := _still(_creep(Vector3(0.0, 0.0, -3.4)))
 	var aside := _still(_creep(_off_aim(1.8, -62.0)))
 	var behind := _still(_creep(Vector3(0.0, 0.0, 3.0)))
-	var beyond := _still(_creep(Vector3(0.0, 0.0, -6.5)))
+	# Its body's near edge 3.4 m off: just past the sweep's reach.
+	var beyond := _still(_creep(Vector3(0.0, 0.0, -3.8)))
 	await physics_frames(3)
 	check_near(float(_controller.trophy_slot(0)["ready"]), 1.0, "§8яф.17 the slot ready: no pause of its own")
 	await _strike_now()
 	check_eq(_took(near, Strike.TAG), [30.0] as Array[float], "§8яф.13 one the strike's own arc and reach take: the blow whole, as with no trophy")
 	check_eq(_took(wide, Strike.TAG), [15.0] as Array[float], "§8яф.13 140 degrees: one outside the strike's own 110 - half the blow")
-	check_eq(_took(long, Strike.TAG), [15.0] as Array[float], "§8яф.13 4 m: one past the strike's own 2.4 m - half the blow")
+	check_eq(_took(long, Strike.TAG), [15.0] as Array[float], "§8яф.13 3.2 m: one past the strike's own 2.4 m - half the blow")
 	check_eq(_took(aside, Strike.TAG), [15.0] as Array[float], "near but outside the strike's own arc: a far one too")
-	check(_took(behind, Strike.TAG).is_empty() and _took(beyond, Strike.TAG).is_empty(), "none behind him, none past 4 m")
+	check(_took(behind, Strike.TAG).is_empty() and _took(beyond, Strike.TAG).is_empty(), "none behind him, none past 3.2 m")
 	for hit in _hits:
 		if hit[2] == Strike.TAG:
 			check_eq(hit[4], &"" if hit[0] == near else &"ram_drive", "§8яф.14 the trophy's in the record: the far ones' blows, not the near one's")
@@ -151,7 +152,8 @@ func test_ram_drive_every_strong_strike_a_sweep_the_far_ones_half_and_the_whole_
 	check_eq(wets.size(), 1, "§8яф.13 the sweep's floor wet")
 	if not wets.is_empty():
 		var wet := wets[0]
-		check(wet.covers(Vector3(0.0, 0.0, -3.5)) and wet.covers(_off_aim(3.4, 62.0)) and not wet.covers(Vector3(0.0, 0.0, 3.0)), "the sweep's sector")
+		check(wet.covers(Vector3(0.0, 0.0, -3.1)) and wet.covers(_off_aim(3.1, 62.0)), "the sweep's sector")
+		check(not wet.covers(Vector3(0.0, 0.0, -3.3)) and not wet.covers(Vector3(0.0, 0.0, 3.0)), "no wider than the blow")
 		check_near(wet.time_left(), 5.0, "§8яф.13 wet 5 s", 0.6)
 	check_near(float(_controller.trophy_slot(0)["ready"]), 1.0, "§8яф.17 ready after it too: the slot never waits")
 	check_eq(_sounds.count(&"ram_shot"), 1, "the sweep's own sound, once")
@@ -164,6 +166,33 @@ func test_ram_drive_every_strong_strike_a_sweep_the_far_ones_half_and_the_whole_
 		check_eq(_took(near, Strike.TAG), [30.0] as Array[float], "and the near one its whole blow")
 	check_eq(_sounds.count(&"ram_shot"), 3, "three strikes: three sweeps")
 	return true
+
+
+## The picture is the blow's size, whatever the knob: the swing's sheen, its edge and the water.
+func test_ram_drive_the_look_is_as_wide_as_the_blow() -> bool:
+	_stage([&"ram_drive"])
+	for reach: float in [Knob.default_of(&"trophy/ram/reach"), 2.7]:
+		_knob(&"trophy/ram/reach", reach)
+		await _strike_now()
+		var swings := _effects.find_children("FxSwing*", "", true, false)
+		check(not swings.is_empty(), "control: the swing seen")
+		if not swings.is_empty():
+			for part in swings[-1].find_children("*", "MeshInstance3D", true, false):
+				check_near(_farthest((part as MeshInstance3D).mesh), reach, "%.1f m: the swing's %s" % [reach, part.name], 0.05)
+		var wets := _wets()
+		check(not wets.is_empty(), "control: the floor wet")
+		if not wets.is_empty():
+			check_near(_farthest((wets[-1].get_node(^"Water") as MeshInstance3D).mesh), reach, "%.1f m: the water" % reach, 0.05)
+		await seconds(1.3)
+	return true
+
+
+## The farthest vertex of `mesh` from its middle, on the floor (m).
+static func _farthest(mesh: Mesh) -> float:
+	var far := 0.0
+	for point in mesh.get_faces():
+		far = maxf(far, Vector2(point.x, point.z).length())
+	return far
 
 
 func test_ram_drive_the_far_ones_take_the_blow_s_whole_push() -> bool:

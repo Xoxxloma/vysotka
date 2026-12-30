@@ -330,7 +330,7 @@ func test_the_director_gives_the_rung_on_the_stairs() -> bool:
 	_director.services.rewards.grant_stairs_rung()
 	check_eq(_director.run.upgrades.get(&"second_wind", 0), 1, "after the first boss: «Болевая точка»")
 	check_eq(rungs, [[Styles.AGILE, &"second_wind"]], "director.style_rung said it")
-	check_near(Tuning.f(&"crit/mult", 2.0), 3.0, "on its knob: crit ×3 (the author's one variable)")
+	check_near(Tuning.f(&"crit/mult", 2.0), 2.5, "on its knob: crit ×2.5 (the author's one variable)")
 	return true
 
 

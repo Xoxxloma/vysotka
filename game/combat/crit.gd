@@ -154,7 +154,7 @@ static func show_number(enemy: Node3D, mult: float) -> Label3D:
 		return null
 	var number := Label3D.new()
 	number.name = "CritNumber"
-	number.text = "×%d" % roundi(mult)
+	number.text = "×" + Strings.decimal(mult, 0.1)
 	number.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	number.no_depth_test = true
 	number.font_size = NUMBER_FONT

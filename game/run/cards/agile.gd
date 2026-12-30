@@ -74,7 +74,7 @@ const TUNING: Dictionary[StringName, float] = {
 	&"aug/kinetic/radius_l3": 3.5,
 	&"aug/kinetic/damage_l2": 15.0,
 	&"aug/kinetic/damage_l3": 20.0,
-	&"upgrade/second_wind": 3.0,
+	&"upgrade/second_wind": 2.5,
 }
 const KNOB_TRAITS: Dictionary[StringName, StringName] = {
 	&"upgrade/reflex": Knob.CARD_UP,
@@ -118,6 +118,8 @@ func _numbers(id: StringName, at: Dictionary) -> Dictionary:
 			return {"blows": roundi(Upgrades.leveled(&"upgrade/dodge_blows", at))}
 		&"kinetic":
 			return {"radius": Upgrades.leveled(&"aug/kinetic/radius", at, &"kinetic"), "damage": roundi(Upgrades.leveled(&"aug/kinetic/damage", at, &"kinetic"))}
+		&"second_wind":
+			return {"times": Upgrades.tuned(&"upgrade/second_wind"), "before": Tuning.base(&"crit/mult", Crit.TUNING[&"crit/mult"])}
 	return {}
 
 

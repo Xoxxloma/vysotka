@@ -13,7 +13,7 @@ const NUMBERS: Array[Array] = [
 	[&"thermo_loop", "За 3 секунды", &"trophy/thermo_loop/sec", 3.0],
 	[&"thermo_loop", "30% урона", &"trophy/thermo_loop/share", 0.3],
 	[&"thermo_loop", "выше на 5%", &"trophy/thermo_loop/crit", 0.05],
-	[&"ram_drive", "до 4 м", &"trophy/ram/reach", 4.0],
+	[&"ram_drive", "до 3,2 м", &"trophy/ram/reach", 3.2],
 	[&"ram_drive", "50% урона", &"trophy/ram/far", 0.5],
 	[&"ram_drive", "5 секунд", &"trophy/ram/wet_sec", 5.0],
 	[&"watch_code", "призывает жильца", &"trophy/watch_code/count", 1.0],

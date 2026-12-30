@@ -166,9 +166,9 @@ func test_dodge_after_a_dash_and_the_second_wind() -> bool:
 	await seconds(1.1)
 	var creep := _creep(_player.global_position + Vector3(0.0, 0.0, -1.5))
 	await physics_frames(3)
-	check_near(await _punch(creep), 30.0, "§8яс.11 «Болевая точка»: a crit ×3", 0.01)
+	check_near(await _punch(creep), 25.0, "§8яс.16 «Болевая точка»: a crit ×2.5", 0.01)
 	var numbers := _player.get_tree().get_nodes_in_group(Crit.NUMBER_GROUP)
-	check(not numbers.is_empty() and (numbers[0] as Label3D).text == "×3", "§8яс.11 its number «×3»")
+	check(not numbers.is_empty() and (numbers[0] as Label3D).text == "×2,5", "§8яс.16 its number is the blow's: «×2,5»")
 	return true
 
 
