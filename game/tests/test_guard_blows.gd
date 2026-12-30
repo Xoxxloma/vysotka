@@ -1,5 +1,5 @@
 ## Rules §8в.16г: a fist on an enemy's guard is told by the guard itself, no word over him - the brute's plates and the
-## shield's band flash and throw white sparks the way the blow came, the body under whole armour neither lights up nor
+## shield's glass flash and throw white sparks the way the blow came, the body under whole armour neither lights up nor
 ## jerks; bare, it does. The loader's bare back takes a fist as a body does.
 extends TestCase
 
@@ -7,6 +7,9 @@ const BRUTE := preload("res://enemies/brute.tscn")
 const LOADER := preload("res://enemies/loader.tscn")
 const CREEP := preload("res://enemies/creep.tscn")
 const PIANO := preload("res://enemies/piano.tscn")
+const SHOCK := preload("res://enemies/shock.tscn")
+const GLASS := preload("res://art/shield_glass.gd")
+const SHIELD_WRECK := preload("res://art/shield_wreck.gd")
 ## What no jerk is told from, m; how long a blow is watched, s; its sparks gone by, s.
 const STILL := 0.005
 const WATCHED := 0.2
@@ -123,37 +126,103 @@ func test_the_loader_rings_from_before_only() -> bool:
 	return true
 
 
-func test_a_fist_on_a_shield_is_the_band_s_own() -> bool:
+## The cracks on what is left of the glass of `shield`, 0 for none.
+func _cracks(shield: EliteShield) -> float:
+	var pane := shield.find_child("Pane", true, false) as MeshInstance3D
+	var crack: Variant = pane.get_instance_shader_parameter(&"crack")
+	return crack if crack is float else 0.0
+
+
+## The broken glasses lying in the room.
+func _wrecks() -> Array[Node]:
+	return tree.root.find_children("*", "Node3D", true, false).filter(func(node: Node) -> bool: return node is SHIELD_WRECK)
+
+
+## The fists ring on the glass and never crack it: no blow of theirs wears it down.
+func test_a_fist_on_a_shield_is_the_glass_s_own() -> bool:
 	for scene: PackedScene in [CREEP, PIANO]:
 		var elite := await _enemy(scene, func(enemy: Enemy) -> void: EliteShield.give(enemy))
 		var shield := elite.visual.get_node(^"Armour" if scene == PIANO else ^"Shield") as EliteShield
 		var what := String(elite.role)
 		check(shield != null and shield.is_intact(), "%s: control: shielded" % what)
-		var band := (shield.get_node(^"Band") as MeshInstance3D).material_override as StandardMaterial3D
-		var rest := band.albedo_color.a
+		var glass := shield.get_node(^"Glass") as GLASS
+		check(not glass.is_ringing(), "%s: control: the glass still" % what)
 		_fist(elite, Vector3.FORWARD)
-		check(band.albedo_color.a > rest, "%s: the band flashes" % what)
+		check(glass.is_ringing(), "%s: the glass rings" % what)
 		_sparked(elite, Vector3.FORWARD, what)
 		var seen := await _watch(elite)
 		check(not seen.lit and seen.words.is_empty(), "%s: the body dark, no word: %s" % [what, seen.words])
-		check_near(band.albedo_color.a, rest, "%s: the band as it was" % what)
+		await seconds(GLASS.RING_SEC)
+		check(not glass.is_ringing(), "%s: the ring gone" % what)
+		check(shield.is_intact() and shield.is_shown() and _cracks(shield) == 0.0, "%s: whole, no crack" % what)
 		await seconds(GONE_SEC)
 		elite.queue_free()
 		await frames(2)
 	return true
 
 
-func test_a_broken_shield_flares_scatters_sparks_and_goes() -> bool:
+func test_a_broken_shield_falls_in_shards_and_goes() -> bool:
 	var elite := await _enemy(CREEP, func(enemy: Enemy) -> void: EliteShield.give(enemy))
 	var shield := elite.guard_of(EliteShield) as EliteShield
-	var band := (shield.get_node(^"Band") as MeshInstance3D).material_override as StandardMaterial3D
-	var rest := band.albedo_color.a
 	shield.break_now(Guards.CAUSE_SHOT)
 	check_eq(tree.root.find_children("*ShieldSparks*", "CPUParticles3D", true, false).size(), 1, "sparks off it")
-	await frames(1)
-	check(band.albedo_color.a > rest, "it flares: %.2f over %.2f" % [band.albedo_color.a, rest])
-	await seconds(EliteShield.FADE_SEC + 0.1)
-	check(not shield.is_shown(), "and is gone")
-	await seconds(GONE_SEC)
+	check(not shield.is_shown(), "his glass is gone")
+	check_eq(_wrecks().size(), 1, "it is the room's, broken")
+	# The shot that broke it may kill him: the glass falls all the same.
+	elite.queue_free()
+	await frames(2)
+	check_eq(_wrecks().size(), 1, "though he is gone")
+	await seconds(SHIELD_WRECK.CRACK_SEC + SHIELD_WRECK.GONE_SEC + 0.2)
+	check(_wrecks().is_empty(), "the shards go")
 	check(tree.root.find_children("*ShieldSparks*", "CPUParticles3D", true, false).is_empty(), "its sparks too")
+	return true
+
+
+## §8яц.3: the glass of the foreman's man rises before it holds again, whole by then.
+func test_a_shield_that_stands_again_rises() -> bool:
+	var elite := await _enemy(CREEP, func(enemy: Enemy) -> void: EliteShield.give(enemy))
+	var shield := elite.guard_of(EliteShield) as EliteShield
+	var sheet := shield.find_child("Sheet", true, false) as Node3D
+	shield.regrow_sec = 0.6
+	shield.break_now(Guards.CAUSE_SHOT)
+	var heights: Array[float] = []
+	while not shield.is_intact() and heights.size() < 120:
+		await physics_frames(1)
+		if shield.is_shown() and not shield.is_intact():
+			heights.append(sheet.scale.y)
+	check(heights.size() > 10 and heights[0] < 0.4, "it rises for a while from the rail: %s" % [heights.slice(0, 3)])
+	check(range(1, heights.size()).all(func(i: int) -> bool: return heights[i] >= heights[i - 1]), "up all the way")
+	check(shield.is_intact() and shield.is_shown() and is_equal_approx(sheet.scale.y, 1.0), "whole as it holds")
+	return true
+
+
+## Рояль's glass stands clear of the piano he pushes, and his front of 120° is the glass's.
+func test_the_piano_s_glass_is_before_the_piano() -> bool:
+	var piano := await _enemy(PIANO)
+	var shield := piano.visual.get_node(^"Armour") as EliteShield
+	var pane := (shield.find_child("Pane", true, false) as MeshInstance3D).get_aabb()
+	var body := piano.visual.find_child("Body", true, false) as MeshInstance3D
+	check(body != null, "control: the piano's model")
+	if body != null:
+		var box := piano.visual.global_transform.affine_inverse() * body.global_transform * body.get_aabb()
+		check(pane.position.z < box.position.z, "the glass %.2f m out, the piano %.2f" % [-pane.position.z, -box.position.z])
+	_fist(piano, Vector3.BACK)
+	check(shield.is_intact() and shield.is_shown(), "a blow from behind leaves it whole")
+	return true
+
+
+## An elite stakhanovite reddens with his plan; the glass before him stays clear - a red blow on the floor is seen
+## through it.
+func test_the_plan_s_red_is_not_laid_on_the_glass() -> bool:
+	var elite := await _enemy(SHOCK, func(enemy: Enemy) -> void:
+		enemy.make_elite()
+		(enemy as Shock).step_sec = 0.1
+		EliteShield.give(enemy))
+	elite.set_physics_process(true)
+	await seconds(0.6)
+	var body := (SkinShell.look_of(elite) as CharacterVisual).body_meshes()[0]
+	check(body.material_overlay != null, "control: his body reddened")
+	var shield := elite.guard_of(EliteShield) as EliteShield
+	for part: MeshInstance3D in shield.find_children("*", "MeshInstance3D", true, false):
+		check(part.material_overlay == null, "no red on the glass: %s" % part.name)
 	return true

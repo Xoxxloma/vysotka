@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://art/toon_ink.gdshader" id="1"]
+
+[sub_resource type="ShaderMaterial" id="ink"]
+shader = ExtResource("1")
+
+[resource]
+next_pass = SubResource("ink")
+shading_mode = 0
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true

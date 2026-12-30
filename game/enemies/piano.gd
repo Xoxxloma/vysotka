@@ -39,10 +39,16 @@ const TIMER_EPS := 0.00001
 const STAND_SHARE := 0.8
 
 
-## Its armour in front: EliteShield's band, but a blow from its side or back lands and
-## leaves it whole.
+## Its armour in front: EliteShield's glass, clear of the piano he pushes before him, but a blow from its side or back
+## lands and leaves it whole.
 class Armour:
 	extends EliteShield
+
+	## Out of the body, m: past the piano's far end (1.66 m from its middle).
+	const OUT_OF_PIANO := 0.85
+
+	func _init() -> void:
+		out = OUT_OF_PIANO
 
 	func guard_hit(hit: HitInfo) -> bool:
 		if not is_intact():

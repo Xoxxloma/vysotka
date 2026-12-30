@@ -35,7 +35,7 @@ var _overlay: StandardMaterial3D
 var _plan: Label3D
 var _base_scale: float = 1.0
 var _shown_growth: float = -1.0
-## The geometry under its visual, kept for the tick (engineering §11.2).
+## The geometry of its body (not of the shield before it: the glass stays clear), kept for the tick (engineering §11.2).
 var _geometry: DescendantList
 
 
@@ -53,7 +53,8 @@ func _ready() -> void:
 	_overlay.albedo_color = Color(Palette.DANGER, 0.0)
 	if visual != null:
 		_base_scale = visual.scale.x
-		_geometry = DescendantList.new(visual, GeometryInstance3D)
+		var look := SkinShell.look_of(self)
+		_geometry = DescendantList.new(look if look != null else visual, GeometryInstance3D)
 	if is_elite:
 		_plan = Label3D.new()
 		_plan.name = "Plan"

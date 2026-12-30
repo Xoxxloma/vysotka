@@ -8,6 +8,7 @@ const Rig := preload("res://tests/stubs/chamber_rig.gd")
 const WOUNDS := preload("res://drum/wounds.gd")
 const FIGHT := preload("res://tests/stubs/fight_room.gd")
 const CORE := preload("res://enemies/house_core.tscn")
+const GLASS := preload("res://art/shield_glass.gd")
 const ANTENNA := preload("res://enemies/roof_antenna.tscn")
 const KADROVIK := preload("res://enemies/kadrovik.tscn")
 const WELDER := preload("res://enemies/welder.tscn")
@@ -296,9 +297,9 @@ func test_the_core_s_shell_flashes_as_a_body_does() -> bool:
 	return true
 
 
-## What a fist lights on an enemy's guard, however quick the fists are: the brute's plates, an elite's band. The body and
-## its guard are one body: the shot that breaks the band lights no fourth flash within the second.
-func test_the_plates_and_the_band_flash_as_a_body_does() -> bool:
+## What a fist lights on an enemy's guard, however quick the fists are: the brute's plates, an elite's glass. The body and
+## its guard are one body: the shot that breaks the glass lights no fourth flash within the second.
+func test_the_plates_and_the_glass_flash_as_a_body_does() -> bool:
 	var brute := _foe(BRUTE) as Brute
 	var elite := _foe(CREEP, HERE + Vector3(4.0, 0.0, 0.0))
 	elite.face(Vector3.FORWARD)
@@ -306,16 +307,15 @@ func test_the_plates_and_the_band_flash_as_a_body_does() -> bool:
 	await frames(BruteArmor.MODEL_WAIT_FRAMES + 4)
 	await _fists_lit(brute, "the plates", brute.armor().is_flashing)
 	check(brute.armor().is_intact(), "control: they held")
-	var band := (shield.get_node(^"Band") as MeshInstance3D).material_override as StandardMaterial3D
-	var rest := band.albedo_color.a
-	await _fists_lit(elite, "the band", func() -> bool: return band.albedo_color.a > rest)
+	var glass := shield.get_node(^"Glass") as GLASS
+	await _fists_lit(elite, "the glass", glass.is_ringing)
 	check(shield.is_intact(), "control: it held")
 	var shot := func(frame: int) -> void:
 		if frame == 0:
 			elite.hurtbox.take_hit(HitInfo.make(1.0, HitInfo.KIND_DRUM, null, Vector3.BACK))
 	var broken := (await _watch([elite], 0.1, shot))[0]
 	check(not shield.is_intact(), "control: the shot breaks it")
-	check(broken.starts.is_empty(), "the body does not light up within the second of the band's three")
+	check(broken.starts.is_empty(), "the body does not light up within the second of the glass's three")
 	await seconds(1.1)
 	var later := (await _watch([elite], 0.1, shot))[0]
 	check_eq(later.starts.size(), 1, "after a rest a blow lights it")

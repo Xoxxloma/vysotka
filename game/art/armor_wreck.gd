@@ -1,17 +1,16 @@
 ## The plates off a broken armour (BruteArmor, §8г.7): each flies out of it, turns flat as it falls and lies still on the
-## floor, gone in GONE_SEC, shrinking away over its last FADE_SEC. The room's own, not the brute's: it lies where the
+## floor, gone in GONE_SEC, shrinking away at the last. The room's own, not the brute's: it lies where the
 ## armour broke though that very shot killed him, and goes with the room. No class_name: preload.
 extends Node3D
 
+const FALLEN := preload("res://art/fallen_piece.gd")
 ## Dark steel with a light edge: on the floor a plate as light as it is worn reads as a scrap of paper.
 const RIM := preload("res://art/armor_rim_lying.tres")
-## Out of the armour and up, m/s, and what pulls them down: about 0.4 s in the air from a brute's height - from the
-## camera above a longer flight reads as plates hanging.
+## Out of the armour and up, m/s: about 0.4 s in the air from a brute's height - from the camera above a longer flight
+## reads as plates hanging.
 const FLY_SPEED := 4.0
 const FLY_UP := 1.0
-const GRAVITY := 30.0
 const GONE_SEC := 3.5
-const FADE_SEC := 0.5
 ## A plate lies this clear of the walls, the things and the pits, its way out looked along by WAY_STEP.
 const CLEAR := 0.2
 const WAY_STEP := 0.2
@@ -19,27 +18,13 @@ const WAY_STEP := 0.2
 const PIT_DEPTH := 3.0
 
 
-## A plate on its way or lying: where it is comes of its age alone, so it lands on the floor at any frame's step.
 class Piece:
+	extends FALLEN
+
 	var plate: Node3D
-	var size: float
-	var from: Transform3D
-	## Lying flat: its turn, its middle's height.
-	var flat: Quaternion
-	var rest: float
-	## Flat, m/s; seconds till it lies.
-	var way: Vector3
-	var air: float
-	var age: float = 0.0
 
 	func place() -> void:
-		var t := minf(age, air)
-		var at := from.origin + way * t + Vector3.UP * (FLY_UP * t - GRAVITY * t * t * 0.5)
-		var turn := from.basis.get_rotation_quaternion().slerp(flat, t / air)
-		if age >= air:
-			at.y = rest
-		var shown := clampf((GONE_SEC - age) / FADE_SEC, 0.01, 1.0)
-		plate.global_transform = Transform3D(Basis(turn).scaled(Vector3.ONE * size * shown), at)
+		plate.global_transform = pose()
 
 
 var _pieces: Array[Piece] = []
@@ -55,15 +40,14 @@ func _init() -> void:
 func fling(plate: Node3D, size: float, centre: Vector3, arena: Arena) -> void:
 	var piece := Piece.new()
 	piece.plate = plate
-	piece.size = size
+	piece.size = Vector3.ONE * size
+	piece.gone = GONE_SEC
 	piece.from = Transform3D(plate.global_basis.orthonormalized(), plate.global_position)
 	plate.reparent(self, false)
 	plate.visible = true
 	var thick := _lay_flat(piece)
 	var over_pit := arena != null and arena.drop_at(centre)
-	piece.rest = -PIT_DEPTH if over_pit else thick * size * 0.5
-	var fall := piece.from.origin.y - piece.rest
-	piece.air = maxf((FLY_UP + sqrt(maxf(FLY_UP * FLY_UP + 2.0 * GRAVITY * fall, 0.0))) / GRAVITY, 0.05)
+	piece.fall(FLY_UP, -PIT_DEPTH if over_pit else thick * size * 0.5)
 	var from := Flat.of(piece.from.origin)
 	var middle := Flat.of(centre)
 	var out := (from - middle).normalized() if from.distance_to(middle) > 0.01 else Vector3.FORWARD
@@ -87,11 +71,9 @@ func _lay_flat(piece: Piece) -> float:
 		_edge(mesh)
 		var own := piece.plate.global_transform.affine_inverse() * mesh.global_transform * mesh.mesh.get_aabb()
 		box = box.merge(own) if box.has_volume() else own
-	var turn := piece.from.basis.get_rotation_quaternion()
-	var up := Vector3.ZERO
-	up[box.get_shortest_axis_index()] = 1.0
-	up = turn * up
-	piece.flat = Quaternion(up, Vector3.UP if up.y >= 0.0 else Vector3.DOWN) * turn
+	var thin := Vector3.ZERO
+	thin[box.get_shortest_axis_index()] = 1.0
+	piece.lay(thin)
 	return box.get_shortest_axis_size()
 
 
@@ -119,10 +101,10 @@ func _process(delta: float) -> void:
 	delta *= WorldTime.of(self)  # §8яо.2: the world's step (Четвёртое измерение)
 	for piece in _pieces:
 		piece.age += delta
-		if piece.age >= GONE_SEC:
+		if piece.is_gone():
 			piece.plate.queue_free()
 		else:
 			piece.place()
-	_pieces = _pieces.filter(func(piece: Piece) -> bool: return piece.age < GONE_SEC)
+	_pieces = _pieces.filter(func(piece: Piece) -> bool: return not piece.is_gone())
 	if _pieces.is_empty():
 		queue_free()

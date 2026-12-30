@@ -30,6 +30,7 @@ const ALARM := preload("res://run/alarm.gd")
 ## «Сцепка»'s look, warmed with the room (engineering §7).
 const COUPLING_LOOK := preload("res://drum/coupling_look.gd")
 const IMPLANTS := preload("res://art/implants.gd")
+const SHIELD_GLASS := preload("res://art/shield_glass.gd")
 ## Tier 3's «Пневмопочта» rooms take the post's things.
 ## The things of the real world the rooms take after the third breakthrough.
 const REALITY_THINGS := preload("res://rooms/reality_things.gd")
@@ -145,6 +146,8 @@ func warm_enemies() -> void:
 	DustCloud.warm(under, hero.global_position)
 	# The deputy's hologram (rules §8ш), once a game.
 	IMPLANTS.warm(under, hero.global_position)
+	# An enemy's shield, its glass whole and in shards, once a game.
+	SHIELD_GLASS.warm(under, hero.global_position)
 	# The water and the steam (the keys' trail the same kind), once a game.
 	WaterPuddle.warm(under, hero.global_position)
 	# The trophies' «Сцепка» chain, «Горячий цех» billet, «Таран-привод»'s wet floor, once a game.

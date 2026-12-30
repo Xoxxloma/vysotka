@@ -1402,7 +1402,6 @@ look | game/enemies/chief_folder.gd | 3 | game-developer | step 1
 look | game/enemies/chief_moves.gd | 5 | game-developer | step 1
 look | game/enemies/copy_stamp.gd | 2 | game-developer | step 1
 look | game/enemies/creep.gd | 1 | game-developer | step 1
-look | game/enemies/elite_shield.gd | 3 | game-developer | step 1
 look | game/enemies/enemy.gd | 1 | game-developer | step 1
 look | game/enemies/falling_chunk.gd | 5 | game-developer | step 1
 look | game/enemies/fire_bottle.gd | 6 | game-developer | step 1

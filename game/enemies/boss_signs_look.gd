@@ -6,6 +6,9 @@ const SPEECH_LABEL := preload("res://art/speech_label.gd")
 ## Her head over the floor and her word over it (m).
 const HEAD := 2.9
 const WORD_OVER := 1.0
+## The Housekeeper's light and how see-through her shield's dome is.
+const AMBER := Color(1.0, 0.55, 0.15)
+const ALPHA := 0.22
 
 
 ## The word over her head: her persona's name, the glitch's.
@@ -41,9 +44,9 @@ static func armband() -> MeshInstance3D:
 	ring.inner_radius = 0.36
 	ring.outer_radius = 0.46
 	var amber := StandardMaterial3D.new()
-	amber.albedo_color = EliteShield.AMBER
+	amber.albedo_color = AMBER
 	amber.emission_enabled = true
-	amber.emission = EliteShield.AMBER
+	amber.emission = AMBER
 	amber.emission_energy_multiplier = 1.5
 	ring.material = amber
 	var band := MeshInstance3D.new()
@@ -62,7 +65,7 @@ static func shield_dome(radius: float) -> MeshInstance3D:
 	var amber := StandardMaterial3D.new()
 	amber.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	amber.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	amber.albedo_color = Color(EliteShield.AMBER, EliteShield.ALPHA)
+	amber.albedo_color = Color(AMBER, ALPHA)
 	amber.cull_mode = BaseMaterial3D.CULL_DISABLED
 	dome.material = amber
 	var shield := MeshInstance3D.new()
@@ -78,5 +81,5 @@ static func keys_glow() -> StandardMaterial3D:
 	var amber := StandardMaterial3D.new()
 	amber.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	amber.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	amber.albedo_color = Color(EliteShield.AMBER, 0.6)
+	amber.albedo_color = Color(AMBER, 0.6)
 	return amber

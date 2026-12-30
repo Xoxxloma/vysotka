@@ -58,8 +58,8 @@ art/stun_sway.gd | enemy
 enemies/attack_tokens.gd | enemy
 enemies/guards.gd | enemy
 enemies/elite_shield.gd | enemy
-# the word over what takes no blow (Guards.make_word), the sparks off a guard
-art/screen_word.gd art/guard_sparks.gd | enemy
+# the word over what takes no blow (Guards.make_word), the sparks off a guard, the glass of an elite's shield and its wreck
+art/screen_word.gd art/guard_sparks.gd art/shield_glass.gd art/shield_wreck.gd art/fallen_piece.gd | enemy
 # the bosses' shared blows, below them all: a chunk falling from above (the Trio's collapse, the Kadrovik's
 # archive) and the once-in-a-while bite on the hero (the Brigade's chain, the Kadrovik's resolution); what one action of
 # the hero's takes from a bar of several bodies (the Brigade, the Conductor) and the stop of a blow at a phase's end
