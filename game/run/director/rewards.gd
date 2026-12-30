@@ -55,12 +55,13 @@ var port: RewardsPort
 var _rewards: Array[RewardPickup] = []
 ## Rules §8б.13: the upgrades lying in the room, the card whose choice is open (null for a choice no card opened)
 ## and what it offers; the draws of upgrades in this room so far, the elites of the room past the augmentations of
-## the tier (§8б.10).
+## the tier (§8б.10), the prizes the deals owe (§8ш.9).
 var _upgrade_pickups: Array[UpgradePickup] = []
 var _choosing: UpgradePickup
 var _upgrade_offer: Array[StringName] = []
 var _upgrades_drawn: int = 0
 var _bonus_upgrades: int = 0
+var _owed_upgrades: int = 0
 ## Rules §8б.7: the containers of augmentations lying in the room, the one whose choice is open (null outside it);
 ## the offer, the storekeeper's exchange (§8ш.3: into a chamber holding one);
 ## the draws of augmentations so far.
@@ -309,15 +310,19 @@ func take_upgrade(id: StringName) -> bool:
 
 ## Lays `count` upgrades, and the ones owed (add_bonus_upgrade), at the free point of the room nearest its centre
 ## (§8б.13): the centre may be a kitchen's island or a bearing cover; nearest `centre`
-## where given.
+## where given. The room's own (not a deal's owed) have the cards more it pays (§8яь.3, _more_cards).
 func lay_upgrades(count: int, centre: Vector2 = Vector2.ZERO) -> void:
-	var all := count + _bonus_upgrades
+	var own := count + _bonus_upgrades
+	var all := own + _owed_upgrades
 	_bonus_upgrades = 0
+	_owed_upgrades = 0
+	var more := _more_cards()
 	for index in all:
 		var aim := centre + Vector2((float(index) - float(all - 1) * 0.5) * UPGRADE_APART, 0.0)
 		var at := upgrade_spot(aim)
 		var pickup := make_upgrade_pickup()
 		pickup.name = "Upgrade%d" % index
+		pickup.more_cards = more if index < own else 0
 		pickup.position = _in_his_way(Vector3(at.x, 0.0, at.y))
 		port.arena().add_child(pickup)
 		pickup.taken.connect(on_upgrade_pickup_taken)
@@ -375,12 +380,18 @@ static func seen(layout: RoomLayout, point: Vector2) -> bool:
 	return true
 
 
-## E by an upgrade in a cleared room: the choice of three, the game standing still.
+## §8яь.3: the cards more the choices of the room in progress have - a risky one's, the stairs' after a boss.
+func _more_cards() -> int:
+	if not risky_room() and port.room_type() != Tiers.STAIRWAY:
+		return 0
+	return maxi(roundi(Upgrades.tuned(&"reward/more_cards")), 0)
+
+
+## E by an upgrade in a cleared room: the choice of three and the cards more it was laid with, the game standing still.
 func on_upgrade_pickup_taken(pickup: UpgradePickup) -> void:
 	if port.live.state != RewardsPort.LIVE.State.CLEARED or not _upgrade_pickups.has(pickup):
 		return
-	# §8яь.3: a risky room pays by more cards where its tier says so.
-	var size := Upgrades.choice_size() + (Upgrades.LEVELS.risk_cards(port.live.run) if risky_room() else 0)
+	var size := Upgrades.choice_size() + pickup.more_cards
 	# Rules §8л.12: the teacher's perks of the run's pool join the draw.
 	var ids := Styles.draw_upgrades(port.live.run, port.live.run.rng(RunState.STREAM_UPGRADE + next_upgrade_draw()), port.run_perks(), [], mini(size, Upgrades.CHOICE_MOST))
 	if ids.is_empty():
@@ -685,15 +696,19 @@ func next_augment_draw() -> int:
 
 
 ## An elite of the room past the augmentations of the tier (§8б.10), a prize a deal owes (§8ш.9): one more upgrade with
-## the next ones laid.
-func add_bonus_upgrade() -> void:
-	_bonus_upgrades += 1
+## the next ones laid. `by_room`: the room's own, not a deal's.
+func add_bonus_upgrade(by_room: bool = true) -> void:
+	if by_room:
+		_bonus_upgrades += 1
+	else:
+		_owed_upgrades += 1
 
 
-## A new room: its draws of upgrades counted from 0, no elite's upgrade owed.
+## A new room: its draws of upgrades counted from 0, no elite's nor deal's upgrade owed.
 func new_room() -> void:
 	_upgrades_drawn = 0
 	_bonus_upgrades = 0
+	_owed_upgrades = 0
 
 
 ## Rules §8б.13: the choice of upgrades `ids` opened, the game standing still (CHOOSE); `pickup` the card that opened
@@ -776,7 +791,7 @@ func _offer_upgrades(opens: bool) -> void:
 		offer.chosen.connect(_on_upgrade_card)
 
 
-## An upgrade's card taken; «Перебросить» - three new cards (purchases' reroll), or the same again when there is no
+## An upgrade's card taken; «Перебросить» - as many new cards (purchases' reroll), or the same again when there is no
 ## reroll after all: the choice is still to be made.
 func _on_upgrade_card(id: StringName) -> void:
 	if not _answered_now():

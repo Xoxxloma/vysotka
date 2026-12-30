@@ -1,4 +1,4 @@
-## One room between the tiers - the stairs, no stash. Its card stays: the choice of three, each one
+## One room between the tiers - the stairs, no stash. Its card stays: the choice of four, each one
 ## level up or new at 1 (§8яь.3), lies on the stairs; their way up leads to the tier's room 1; the run's record keeps
 ## the choice with the place's type `stairway`.
 extends TestCase
@@ -91,7 +91,7 @@ func test_after_the_boss_the_stairs_their_card_then_room_1() -> bool:
 	cards[0].taken.emit(cards[0])
 	await physics_frames(1)
 	var offered := _director.services.rewards.offered_upgrades()
-	check_eq(offered.size(), 3, "task 51.7: its choice of three")
+	check_eq(offered.size(), 4, "§8яь.3: its choice of four")
 	check_eq(_director.state, RunDirector.State.CHOOSE, "the choice open")
 	if offered.is_empty():
 		return true
@@ -133,7 +133,7 @@ func test_the_record_keeps_the_stairs_choice() -> bool:
 	cards[0].taken.emit(cards[0])
 	await physics_frames(1)
 	var offered := director.services.rewards.offered_upgrades()
-	check_eq(offered.size(), 3, "control: its three")
+	check_eq(offered.size(), 4, "control: its four")
 	if offered.is_empty():
 		return true
 	check(director.services.rewards.take_upgrade(offered[0]), "control: one taken")

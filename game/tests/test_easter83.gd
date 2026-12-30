@@ -320,7 +320,8 @@ func test_the_way_out_the_rewards_the_wish() -> bool:
 	return true
 
 
-## The card: its choice of three, each a level as in any choice (§8яь.3).
+## The card: its choice of three, each a level as in any choice; no card more, though the plan has a decree for the
+## room it stands in the place of (§8яь.3).
 func test_the_card_its_choice_of_three() -> bool:
 	_build(false)
 	_director.begin(83302)
@@ -330,6 +331,7 @@ func test_the_card_its_choice_of_three() -> bool:
 	_director.run.level = 2
 	_easter().enter(RULES.ZONE)
 	await RunSteps.room_built(_director)
+	_director.plan().rooms[_director.run.room - 1]["decree"] = &"test"
 	_easter().on_door(EASTER.KIND_OUT)
 	await physics_frames(4)
 	var cards := _director.get_upgrade_pickups()

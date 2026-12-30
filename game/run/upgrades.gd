@@ -15,6 +15,8 @@ const TOP := 3
 const TUNING: Dictionary[StringName, float] = {
 	## §8б.13: an upgrade after every this many cleared fighting rooms.
 	&"reward/upgrade_every": 2.0,
+	## §8яь.3: the cards more in the choice of a risky room and of the stairs after a boss, on every tier.
+	&"reward/more_cards": 1.0,
 }
 ## The modifiers of the run's upgrades are this source's.
 const SOURCE := &"upgrades"

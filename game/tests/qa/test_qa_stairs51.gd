@@ -116,7 +116,7 @@ func _up_the_stairs() -> bool:
 	return not director.on_stairs()
 
 
-## E by the stairs' card: its choice open. The three offered; [] when it did not open.
+## E by the stairs' card: its choice open. The four offered; [] when it did not open.
 func _open_the_card() -> Array:
 	var cards := _cards()
 	if cards.size() != 1:
@@ -131,13 +131,13 @@ func _open_the_card() -> Array:
 	return director.services.rewards.offered_upgrades()
 
 
-## The checks of an open choice on the stairs: three different cards, each one level over the held one (§8яь.3).
-func _check_the_three(offered: Array, note: String) -> void:
+## The checks of an open choice on the stairs: four different cards, each one level over the held one (§8яь.3).
+func _check_the_four(offered: Array, note: String) -> void:
 	var distinct := {}
 	for id: StringName in offered:
 		distinct[id] = true
-	check(offered.size() == 3 and distinct.size() == 3, "task 51.7 %s: the stairs' card - the choice of three different: %s" % [note, offered])
-	check(tree.paused and (overlay.screen(&"cards") as CardChoiceScreen).is_open() and (overlay.screen(&"cards") as CardChoiceScreen).cards().size() == 3, "task 51.7 %s: the usual choice - three cards, the game still" % note)
+	check(offered.size() == 4 and distinct.size() == 4, "§8яь.3 %s: the stairs' card - the choice of four different: %s" % [note, offered])
+	check(tree.paused and (overlay.screen(&"cards") as CardChoiceScreen).is_open() and (overlay.screen(&"cards") as CardChoiceScreen).cards().size() == 4, "task 51.7 %s: the usual choice - its four cards, the game still" % note)
 	var texts := " | ".join(visible_texts((overlay.screen(&"cards") as CardChoiceScreen)))
 	var leveled := 0
 	for id: StringName in offered:
@@ -146,10 +146,10 @@ func _check_the_three(offered: Array, note: String) -> void:
 		check(level == -1 or level == int(card.get("level_from", 0)) + 1, "§8яь.3 %s: after a boss «%s» one level, as in any choice (its level %d): %s" % [note, card.get("title", id), level, texts])
 		if level >= 1:
 			leveled += 1
-	check(leveled >= 1, "control: %s - a card with levels among the three: %s" % [note, offered])
+	check(leveled >= 1, "control: %s - a card with levels among the four: %s" % [note, offered])
 
 
-## The whole way: the Trio down, her door - the stairs, one room between the tiers, no medkit, the card (three, each
+## The whole way: the Trio down, her door - the stairs, one room between the tiers, no medkit, the card (four, each
 ## one level); one taken - the record says `stairway`; E at the way up - tier 2's room 1 at once, no stash.
 func test_after_the_boss_one_room_the_stairs_with_the_card_then_tier_2() -> bool:
 	await _start(51701, {&"run/start_tier": 1.0, &"run/start_at_boss": 1.0})
@@ -172,7 +172,7 @@ func test_after_the_boss_one_room_the_stairs_with_the_card_then_tier_2() -> bool
 	var offered := await _open_the_card()
 	check(not offered.is_empty(), "task 51.7 E by the card: its choice open")
 	if not offered.is_empty():
-		_check_the_three(offered, "after the Trio")
+		_check_the_four(offered, "after the Trio")
 		var first: StringName = offered[0]
 		await press_key(KEY_1)
 		await physics_frames(3)
@@ -196,7 +196,7 @@ func test_after_the_boss_one_room_the_stairs_with_the_card_then_tier_2() -> bool
 
 
 ## More stairs (a run started on tier 2's stairs, three seeds): each time the card lies there, its
-## three one level each.
+## four one level each.
 func test_the_stairs_card_brings_one_level() -> bool:
 	for run_seed: int in [51711, 51712, 51713]:
 		await _start(run_seed, {&"run/start_tier": 2.0})
@@ -206,7 +206,7 @@ func test_the_stairs_card_brings_one_level() -> bool:
 		var offered := await _open_the_card()
 		check(not offered.is_empty(), "task 51.7 seed %d: E by the card - its choice" % run_seed)
 		if not offered.is_empty():
-			_check_the_three(offered, "seed %d" % run_seed)
+			_check_the_four(offered, "seed %d" % run_seed)
 			await press_key(KEY_2)
 			await physics_frames(3)
 			check(not tree.paused and _cards().is_empty(), "control: seed %d - a card taken" % run_seed)

@@ -712,7 +712,7 @@ func _on_first_room_built() -> void:
 
 
 ## Rules §8с.2, §8с.14: the stairs between the tiers built and rested on (the rooms' stairs_reached) - with the
-## rewards on the card after a boss, the choice of three, lies on them and the leading style's rung comes; the way
+## rewards on the card after a boss, a choice of cards (§8яь.3), lies on them and the leading style's rung comes; the way
 ## up shut, E at it.
 func _on_stairs_reached() -> void:
 	# §8ш.9: what the residents' deals put on till the tier's end is over, on the calm of the stairs - before the card is

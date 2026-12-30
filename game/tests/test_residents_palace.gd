@@ -104,6 +104,7 @@ func test_the_prompter_before_the_boss_gives_an_upgrade() -> bool:
 	check(_told.size() == 1 and _told[0].choice == ResidentDeal.PAID and _told[0].gift == &"upgrade", "paid on the stairs")
 	check_eq(run.scrap, scrap, "no scrap")
 	check_eq(_director.services.rewards.get_upgrade_pickups().size(), 2, "it lies by the card of the stairs")
+	check_eq(_director.services.rewards.get_upgrade_pickups().map(func(card: UpgradePickup) -> int: return card.more_cards), [1, 0], "§8яь.3 a card more in the stairs' choice, none in his")
 	_told.clear()
 	_director.services.events.end_terms(true)
 	check(_told.is_empty(), "once")

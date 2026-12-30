@@ -165,7 +165,7 @@ func test_a_tier_pays_by_its_rooms_and_lays_an_upgrade_every_second() -> bool:
 						failures.append("§8b.13 %s: E by the upgrade opened no choice" % room_label())
 						continue
 					var offered: Array = director.services.rewards.offered_upgrades()
-					# §8яь.3: a risky room of the first tier has a card more.
+					# §8яь.3: a risky room has a card more.
 					var size := 4 if director.services.rewards.risky_room() else 3
 					check(offered.size() == size and offered.all(func(each: StringName) -> bool: return offered.count(each) == 1), "§8b.14 %d different: %s" % [size, offered])
 					check(tree.paused, "§8b.13 the game stands still")

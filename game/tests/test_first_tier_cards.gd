@@ -118,59 +118,6 @@ func test_nothing_raises_a_card_on_the_first_tier() -> bool:
 	return true
 
 
-## The cards of the choice a ration of the room opens now, its «Перебросить» left with them; the choice is still open.
-func _open_ration() -> Array[StringName]:
-	_director.set_state(RunDirector.State.CLEARED)
-	var pickup := UpgradePickup.new()
-	add_node(pickup)
-	_director.services.rewards.add_upgrade_pickup(pickup)
-	_director.services.rewards.on_upgrade_pickup_taken(pickup)
-	return _director.services.rewards.offered_upgrades()
-
-
-## A risky room there pays with a card more; past the first boss its choice is an ordinary one.
-func test_a_risky_room_of_the_first_tier_has_a_card_more() -> bool:
-	await _build()
-	_director.run.room = 1
-	check_eq(_open_ration().size(), 3, "control: an ordinary room")
-	_director.plan().rooms[0]["decree"] = &"test"
-	var ids := _open_ration()
-	check_eq(ids.size(), 4, "§8яь.3 a risky room: four")
-	check(ids.all(func(id: StringName) -> bool: return Upgrades.offered_level(_director.run, id) == 1), "each at level 1")
-	check_eq(_director.rerolls_left(), 0, "no reroll of his own, none for it")
-	_director.services.rooms.enter_tier(2)
-	_director.run.room = 1
-	_director.plan().rooms[0]["decree"] = &"test"
-	check(_director.services.rewards.risky_room(), "control: risky on the second tier")
-	check_eq(_open_ration().size(), 3, "a later tier: three")
-	return true
-
-
-## «Выбор из четырёх» bought: a fifth has no room on the screen - four and a reroll for nothing, this choice's alone;
-## it goes before the bought ones.
-func test_a_risky_room_with_four_bought_has_a_free_reroll() -> bool:
-	await _build()
-	MetaStore.buy_step(&"choice_four", 0)
-	MetaStore.buy_step(&"reroll", 0)
-	check_eq([Upgrades.choice_size(), _director.rerolls_left()], [4, 1], "control: four cards and a reroll bought")
-	_director.run.room = 1
-	check_eq([_open_ration().size(), _director.rerolls_left()], [4, 1], "an ordinary room: as bought")
-	_director.plan().rooms[0]["decree"] = &"test"
-	var ids := _open_ration()
-	check_eq([ids.size(), _director.rerolls_left()], [4, 2], "§8яь.3 a risky one: four, a reroll more")
-	check(_director.services.purchases.reroll_upgrades(), "the free one")
-	var others := _director.services.rewards.offered_upgrades()
-	check_eq([others.size(), _director.rerolls_left()], [4, 1], "four others, the bought one still there")
-	check(not others.any(func(id: StringName) -> bool: return ids.has(id)), "none of those before: %s, %s" % [ids, others])
-	check(_director.services.purchases.reroll_upgrades(), "the bought one")
-	check_eq(_director.rerolls_left(), 0, "both gone")
-	check_eq([_open_ration().size(), _director.rerolls_left()], [4, 1], "the next risky choice: a free one again")
-	_director.plan().rooms[0].erase("decree")
-	_open_ration()
-	check_eq(_director.rerolls_left(), 0, "not taken, it does not stay")
-	return true
-
-
 ## An elite's container: no held augmentation's next level there, past the first boss - as ever.
 func test_a_container_raises_nothing_on_the_first_tier() -> bool:
 	await _build()

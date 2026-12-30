@@ -8,8 +8,6 @@ const TOP := 3
 const TUNING: Dictionary[StringName, float] = {
 	## The first tier's choices bring no card higher (TierDef.card_cap): a taken one comes no more, nothing raises it.
 	&"level/tier1_cap": 1.0,
-	## The cards more a risky room's choice has there (TierDef.risk_cards).
-	&"level/tier1_risk_cards": 1.0,
 	## The fists' damage the cards add for good («Карепин»; «Неваляшка»'s stand adds none) -
 	## at most this share (the game's, the power in it). The psychosis' own is psy/fists_max.
 	&"upgrade/fists_max": 0.7,
@@ -74,14 +72,6 @@ static func tier_cap(run: RunState) -> int:
 		return TOP
 	var knob := _tier(run).card_cap
 	return clampi(roundi(tuned(knob)), 1, TOP) if knob != &"" else TOP
-
-
-## §8яь.3: the cards more a risky room's choice has in `run`'s tier (its TierDef.risk_cards; 0 where it has none).
-static func risk_cards(run: RunState) -> int:
-	if run == null:
-		return 0
-	var knob := _tier(run).risk_cards
-	return maxi(roundi(tuned(knob)), 0) if knob != &"" else 0
 
 
 static func _tier(run: RunState) -> TierDef:

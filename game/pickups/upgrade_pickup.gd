@@ -16,6 +16,8 @@ const COLOR := Palette.STEEL
 ## The upgrades its hologram's posters are of (FindLook.upgrade_shows): the ones the run may still draw, given by
 ## whoever lays it, before it enters the tree (RewardsPart.make_upgrade_pickup).
 var poster_ids: Array[StringName] = []
+## The cards more its choice has: what the place that laid it pays (§8яь.3, RewardsPart.lay_upgrades).
+var more_cards: int = 0
 
 var _model: Node3D
 var _hint: Label3D
