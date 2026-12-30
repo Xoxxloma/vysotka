@@ -10,8 +10,13 @@ const WIDTH := 1500.0
 const BOTTOM := 24.0
 const PADDING := 16
 const PORTRAIT := 256.0
-## The hero's answers at most («Напомни»'s four talks and «Ничего.»).
-const ANSWERS_MAX := 5
+## This many of the hero's answers stand in one row, the window widening for them; more go on in the next row.
+const ANSWERS_ROW := 5
+## Between the answers, and between their rows.
+const ANSWER_GAP := 24
+const ANSWER_ROW_GAP := 0
+## Before the answer E picks.
+const MARK := "▸ "
 const FRAME := 3
 const NAME_COLOR := Palette.ALLY
 const HERO_COLOR := Palette.HERO
@@ -32,8 +37,8 @@ var _name: Label
 var _line: Label
 var _offer: Label
 var _keys: Label
-## The hero's answers (BasementTalk.answers): a button each, the one E picks marked; a click picks either.
-var _answers: HBoxContainer
+## The hero's answers (BasementTalk.answers): a button each, the one E picks marked; a click or its digit picks any.
+var _answers: HFlowContainer
 var _answer_buttons: Array[Button] = []
 var _talk: BasementTalk
 var _ally: BasementAlly
@@ -235,6 +240,8 @@ func _show_talk() -> void:
 func _show_answers() -> void:
 	var given: Array = _talk.answers() if _talk != null and is_instance_valid(_talk) else []
 	_answers.visible = not given.is_empty()
+	while _answer_buttons.size() < given.size():
+		_add_answer()
 	for index in _answer_buttons.size():
 		var button := _answer_buttons[index]
 		button.visible = index < given.size()
@@ -242,8 +249,9 @@ func _show_answers() -> void:
 			continue
 		var focused := index == _talk.answer_focus
 		var words := tr(StringName((given[index] as Dictionary).get("text", &"")))
-		button.text = ("▸ " if focused else "   ") + words
+		button.text = (MARK if focused else "   ") + words
 		button.add_theme_color_override(&"font_color", HERO_COLOR if focused else UiStyle.COLOR_TEXT_DIM)
+	_answers.custom_minimum_size.x = _row_width(given.size()) if given.size() <= ANSWERS_ROW else 0.0
 	if not given.is_empty():
 		_keys.text = UiFocus.keys(&"DLG_ANSWER") + "   ·   " + UiFocus.keys(&"DLG_LEAVE")
 
@@ -253,7 +261,7 @@ func answer_texts() -> Array[String]:
 	var out: Array[String] = []
 	for button in _answer_buttons:
 		if _answers.visible and button.visible:
-			out.append(button.text.trim_prefix("▸ ").strip_edges())
+			out.append(button.text.trim_prefix(MARK).strip_edges())
 	return out
 
 
@@ -261,6 +269,25 @@ func answer_texts() -> Array[String]:
 func click_answer(index: int) -> void:
 	if _talk != null and is_instance_valid(_talk):
 		_talk.answer(index)
+
+
+## An answer by its digit, as the choice screens' cards.
+func _unhandled_key_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key == null or not key.pressed or key.echo or not (visible and _answers.visible):
+		return
+	var index := _digit(key.physical_keycode) - 1
+	if index >= 0 and index < _answer_buttons.size() and _answer_buttons[index].visible:
+		get_viewport().set_input_as_handled()
+		click_answer(index)
+
+
+## The digit 1..9 of a key, the number pad's too; 0 for another.
+static func _digit(code: Key) -> int:
+	for first: Key in [KEY_1, KEY_KP_1]:
+		if code >= first and code < first + 9:
+			return code - first + 1
+	return 0
 
 
 ## The plate and the pictures: `speaker_who` bright with `expression`, the other
@@ -340,25 +367,40 @@ func _build_lines(column: VBoxContainer) -> void:
 	column.add_child(_offer)
 
 
-## «Напомни»: up to four talks and «Ничего.»; the keys under them.
+## The hero's answers in rows, as many as they need; the keys under them.
 func _build_answers(column: VBoxContainer) -> void:
-	_answers = HBoxContainer.new()
+	_answers = HFlowContainer.new()
 	_answers.name = "Answers"
-	_answers.add_theme_constant_override(&"separation", 24)
+	_answers.add_theme_constant_override(&"h_separation", ANSWER_GAP)
+	_answers.add_theme_constant_override(&"v_separation", ANSWER_ROW_GAP)
 	_answers.visible = false
 	column.add_child(_answers)
-	for index in ANSWERS_MAX:
-		var button := Button.new()
-		button.name = "Answer%d" % (index + 1)
-		button.flat = true
-		button.focus_mode = Control.FOCUS_NONE
-		button.add_theme_font_size_override(&"font_size", LINE_FONT)
-		button.pressed.connect(click_answer.bind(index))
-		_answers.add_child(button)
-		_answer_buttons.append(button)
 	_keys = UiStyle.label("", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 	_keys.name = "Keys"
 	column.add_child(_keys)
+
+
+## The first `count` answers side by side.
+func _row_width(count: int) -> float:
+	var width := float(ANSWER_GAP * maxi(count - 1, 0))
+	for index in count:
+		width += _answer_buttons[index].get_combined_minimum_size().x
+	return width
+
+
+func _add_answer() -> void:
+	var index := _answer_buttons.size()
+	var button := Button.new()
+	button.name = "Answer%d" % (index + 1)
+	button.flat = true
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override(&"font_size", LINE_FONT)
+	button.pressed.connect(click_answer.bind(index))
+	_answers.add_child(button)
+	# The mark's glyph is taller than the letters: each answer as high as with it, no row moves as it goes.
+	button.text = MARK
+	button.custom_minimum_size.y = button.get_combined_minimum_size().y
+	_answer_buttons.append(button)
 
 
 func _frame(node_name: String, border: Color) -> PanelContainer:
