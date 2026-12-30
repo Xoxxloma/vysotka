@@ -10,8 +10,11 @@ signal shield_raised
 ## change came: no stun).
 signal shield_broken(cause: StringName)
 
-## Her signs: the amber of her shield, its wave's armband and her keys.
+## Her signs: the amber of her shield's wave and of her keys. Her shield: a dome of the enemies' armoured glass, so far
+## out of her body, m.
 const SIGNS := preload("res://enemies/boss_signs_look.gd")
+const GLASS := preload("res://art/shield_glass.gd")
+const DOME_OUT := 0.5
 const CREEP_SCENE := "res://enemies/creep.tscn"
 ## The concierge (§7а.3-4) - the most dangerous, fights with creeps: the keys thrown like a boomerang (not
 ## oftener than every 10 s while 4 of her creeps or more are out, every 3-4 s with none); the whistle - 4-5
@@ -69,13 +72,14 @@ var _keys_tool: Callable
 ## Her turn's last `slack` seconds before her change's glitch have come (her turns' clock is the Boss's).
 var _turn_late: Callable
 ## When her keys, whistle and check may come again; her keys out; her creeps going out through the doors
-## ({creep, door, left}); her shield's dome.
+## ({creep, door, left}); her shield's dome and how much of it stands (0-1).
 var _keys_wait: float = 0.0
 var _whistle_wait: float = 0.0
 var _check_wait: float = 0.0
 var _keys_out: bool = false
 var _leaving: Array[Dictionary] = []
-var _shield: MeshInstance3D
+var _shield: GLASS
+var _risen: float = 0.0
 
 
 ## `keys_tool` - func() -> Node3D: the keys in her hand now (null: none); `turn_late` - func(slack: float) -> bool:
@@ -252,14 +256,30 @@ func shield_wave() -> Array[Enemy]:
 	return my_creeps().filter(func(creep: Enemy) -> bool: return creep.has_meta(SHIELD_META))
 
 
+## It holds at once; the glass rises out of its rail meanwhile (tick_glass).
 func raise_shield() -> void:
 	shielded = true
 	if _shield == null:
-		_shield = SIGNS.shield_dome(_body.body_radius + 0.5)
+		_shield = GLASS.new(_body.body_radius + DOME_OUT, PI)
+		_shield.visible = false
 		_body.add_child(_shield)
-	_shield.visible = true
 	_glow_keys(true)
 	shield_raised.emit()
+
+
+## Each tick: her shield's glass on its way out of the rail, or down in it unbroken at her change.
+func tick_glass(delta: float) -> void:
+	var goal := 1.0 if shielded else 0.0
+	if _risen == goal:
+		return
+	_risen = move_toward(_risen, goal, delta / GLASS.RISE_SEC)
+	_shield.rise(_risen)
+
+
+## A blow her shield held: a ring over the glass, no oftener than her body may light up (Actor.flash_pace).
+func hold_blow(hit: HitInfo) -> void:
+	if hit.lights_up() and _body.flash_pace.begins():
+		_shield.ring(Guards.side_of(hit, _body))
 
 
 ## Her shield stands while its wave lives; a creep flying into her at
@@ -288,8 +308,10 @@ func _break_shield(cause: StringName) -> void:
 	if not shielded:
 		return
 	shielded = false
-	if _shield != null:
-		_shield.visible = false
+	if cause != &"change":
+		_risen = 0.0
+		_shield.shatter(_body.get_parent())
+		SIGNS.break_sparks(_body, _body.body_radius + DOME_OUT)
 	_glow_keys(false)
 	for creep in shield_wave():
 		creep.remove_meta(SHIELD_META)

@@ -712,6 +712,7 @@ func _pre_hit(hit: HitInfo) -> bool:
 		return false
 	# §7а.4: under her shield nothing hurts her.
 	if tenants.shielded:
+		tenants.hold_blow(hit)
 		return false
 	if state == State.GLITCH:
 		hit.land_open(tune(&"boss/glitch_damage"))
@@ -754,6 +755,7 @@ func _tick_parts(delta: float) -> void:
 	hazards.tick_falls(delta)
 	hazards.tick_wet()
 	tenants.tick_waits(delta)
+	tenants.tick_glass(delta)
 
 
 func _tick(delta: float) -> void:

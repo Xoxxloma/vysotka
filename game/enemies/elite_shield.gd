@@ -12,8 +12,6 @@ const GLASS := preload("res://art/shield_glass.gd")
 const OUT := 0.45
 ## An enemy this near beyond the two bodies hits it (as at the concierge's).
 const KNOCK_REACH := 0.3
-## §8яц.3: the glass rises for the last of its wait, whole as it holds again.
-const RISE_SEC := 0.35
 ## Off the glass: a few at each blow it held, this many as it breaks, from the middle of its height.
 const SPARKS := preload("res://art/guard_sparks.gd")
 const BREAK_SPARKS := 26
@@ -115,8 +113,9 @@ func break_now(cause: StringName) -> void:
 func _physics_process(delta: float) -> void:
 	if not _intact and _regrow_left > 0.0:
 		_regrow_left -= WorldTime.delta(self, delta)
-		if _regrow_left < RISE_SEC:
-			_glass.rise(1.0 - maxf(_regrow_left, 0.0) / RISE_SEC)
+		# §8яц.3: the glass rises for the last of its wait, whole as it holds again.
+		if _regrow_left < GLASS.RISE_SEC:
+			_glass.rise(1.0 - maxf(_regrow_left, 0.0) / GLASS.RISE_SEC)
 		_intact = _regrow_left <= 0.0
 	if _intact and is_instance_valid(_enemy) and _enemy.is_active() and _knocked_into():
 		break_now(Guards.CAUSE_KNOCKED)

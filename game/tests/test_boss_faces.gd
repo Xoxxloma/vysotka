@@ -5,6 +5,8 @@ extends "res://tests/boss_case.gd"
 
 ## The keys' flight line's half width and more - its end inside its drawn box.
 const LINE_GROW := 0.15
+const GLASS := preload("res://art/shield_glass.gd")
+const SHIELD_WRECK := preload("res://art/shield_wreck.gd")
 
 ## No psychosis ladder (psychosis/ladder 0): this file's own numbers at a psychosis level; the ladder's steps are test_psychosis_ladder58's.
 func pinned() -> Dictionary:
@@ -496,5 +498,57 @@ func test_the_concierge_s_keys_whistle_and_check() -> bool:
 	await _run(boss.tune(&"boss/concierge/leave_sec") + 0.3)
 	var left := _player.get_tree().get_nodes_in_group(Groups.ENEMIES).filter(func(n: Node) -> bool: return n.has_meta(Boss.TENANT_META) and not n.is_queued_for_deletion())
 	check(left.is_empty(), "§7а.5 out through the doors in 2 s: %d left" % left.size())
+	_end()
+	return true
+
+
+## The broken glasses lying in the room.
+func _wrecks() -> int:
+	return tree.root.find_children("*", "Node3D", true, false).filter(func(node: Node) -> bool: return node is SHIELD_WRECK).size()
+
+
+## Her check of documents, till her shield stands; its glass.
+func _her_glass(boss: Boss) -> GLASS:
+	boss.perform(Boss.CHECK)
+	await _run(boss.tune(&"boss/concierge/check_windup") + 0.1)
+	check(boss.tenants.shielded, "control: her shield")
+	return boss.get_node_or_null(^"Glass") as GLASS
+
+
+## §7а.4: her shield is the enemies' armoured glass all round her: it rises, rings at a blow from any side and never
+## wears down, falls in shards as it breaks; at her change it goes back in its rail whole.
+func test_her_shield_s_glass_rises_rings_breaks_and_sinks() -> bool:
+	var boss := _begin()
+	Tuning.add_modifier(SOURCE, &"boss/switch_sec_1", Tuning.Op.SET, 1000.0)
+	boss.become(Boss.CONCIERGE)
+	boss.own_moves = false
+	var glass := await _her_glass(boss)
+	var sheet := glass.get_node(^"Sheet") as Node3D
+	check(glass.visible and sheet.scale.y < 1.0, "it rises as it holds: %.2f" % sheet.scale.y)
+	await _run(GLASS.RISE_SEC)
+	check(is_equal_approx(sheet.scale.y, 1.0), "whole in a moment")
+	for side: Vector3 in [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT]:
+		_player.global_position = boss.global_position + side * 2.5
+		check(not glass.is_ringing(), "control: the glass still")
+		_hit(boss, 50.0)
+		check(glass.is_ringing(), "a blow from %s rings on it" % side)
+		await _run(GLASS.RING_SEC + 0.1)
+	check(boss.tenants.shielded and _wrecks() == 0, "whole after them")
+	# All of her wave in from the doors: a blow lands on them now.
+	await _run(1.0)
+	for creep in boss.tenants.shield_wave():
+		creep.hurtbox.take_hit(HitInfo.make(1000.0, HitInfo.KIND_MELEE, _player))
+	await _run(0.2)
+	check(not boss.tenants.shielded and not glass.visible, "its wave dead: the glass is gone")
+	check_eq(_wrecks(), 1, "in shards on the floor")
+	await _run(SHIELD_WRECK.CRACK_SEC + SHIELD_WRECK.GONE_SEC + 0.3)
+	check_eq(_wrecks(), 0, "the shards go")
+	check(await _her_glass(boss) == glass and glass.visible, "it stands again")
+	await _run(GLASS.RISE_SEC)
+	boss.change_now(Boss.COOK)
+	await _run(GLASS.RISE_SEC * 0.5)
+	check(glass.visible and sheet.scale.y < 1.0, "her change: it goes down")
+	await _run(GLASS.RISE_SEC)
+	check(not glass.visible and _wrecks() == 0, "whole into its rail, no shard")
 	_end()
 	return true

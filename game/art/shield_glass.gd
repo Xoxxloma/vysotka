@@ -1,8 +1,8 @@
-## An enemy's front shield to the eye (rules §8в.14, EliteShield): a bent pane of armoured glass, clear, its edge thick and
-## light, on a dark steel rail over the floor. A blow it held runs a ring over the pane; broken it cracks and falls in
-## shards (shield_wreck.gd). No crack from the fists: the shield has no health, they never wear it down. White and steel,
-## no signal colour. It stands round -Z of its parent (the way Enemy.face turns the body). No class_name:
-## preload("res://art/shield_glass.gd").
+## An enemy's shield to the eye (an elite's, rules §8в.14, EliteShield; the concierge's dome, §7а.4): a bent pane of
+## armoured glass, clear, its edge thick and light, on a dark steel rail over the floor. A blow it held runs a ring over
+## the pane; broken it cracks and falls in shards (shield_wreck.gd). No crack from the fists: the shield has no health,
+## they never wear it down. White and steel, no signal colour. It stands round -Z of its parent (the way Enemy.face turns
+## the body), or closed over it as a dome. No class_name: preload("res://art/shield_glass.gd").
 extends Node3D
 
 const WRECK := preload("res://art/shield_wreck.gd")
@@ -10,10 +10,19 @@ const WARMING := preload("res://core/warming.gd")
 const GLASS := preload("res://art/shield_glass.tres")
 const EDGE := preload("res://art/shield_edge.tres")
 const RAIL := preload("res://art/shield_rail.tres")
+## The dome's: thinner, for all of a body is behind it, its light edge its own outline to the eye.
+const DOME_GLASS := preload("res://art/shield_dome.tres")
 ## The pane's foot and its height, m; to the chest: one as tall as the body hides it whole from the camera above.
 const LOW := 0.22
 const TALL := 1.08
 const SEGMENTS := 24
+## The dome: straight up to DOME_WALL, then round to its top, a little over a boss's head, m.
+const DOME_WALL := 0.9
+const DOME_TALL := 2.7
+const DOME_ROWS := 8
+const DOME_SEGMENTS := 48
+## An open pane never comes back to where it began.
+const OPEN := 1000.0
 ## The edge: its top bar's and side posts' width on the pane and depth across it, m; the rail's.
 const EDGE_WIDE := 0.05
 const EDGE_DEEP := 0.09
@@ -26,15 +35,18 @@ const STEEL_IN := Color(0.115, 0.122, 0.137)
 ## How far up the pane a ring starts; seconds till it is gone (the shader's).
 const RING_UP := 0.62
 const RING_SEC := 0.35
+## It rises out of its rail as long.
+const RISE_SEC := 0.35
 ## The shards: so many along the pane, so many up it.
 const SHARDS_ALONG := 9
 const SHARDS_UP := 4
+const DOME_SHARDS := Vector2i(16, 6)
 ## warm(): this deep under the hero, this big.
 const WARM_DEPTH := 4.0
 const WARM_SIZE := Vector2(0.9, PI / 3.0)
 
 
-## What one size of it is drawn with.
+## What one size of it is drawn with; the dome has no edge of its own.
 class Meshes:
 	var pane: ArrayMesh
 	var edge: ArrayMesh
@@ -54,7 +66,7 @@ var _rail: MeshInstance3D
 var _ring_sec: float = RING_SEC
 
 
-## A pane `radius` m from its parent's middle, `half` radians to each side.
+## A pane `radius` m from its parent's middle, `half` radians to each side (PI: the dome).
 func _init(radius: float, half: float) -> void:
 	name = "Glass"
 	_radius = radius
@@ -63,7 +75,7 @@ func _init(radius: float, half: float) -> void:
 	if not _mesh_cache.has(size):
 		var made := Meshes.new()
 		made.pane = _pane_mesh()
-		made.edge = _edge_mesh()
+		made.edge = null if _is_dome() else _edge_mesh()
 		made.rail = _rail_mesh()
 		_mesh_cache[size] = made
 	var meshes := _mesh_cache[size]
@@ -71,7 +83,7 @@ func _init(radius: float, half: float) -> void:
 	_sheet.name = "Sheet"
 	_sheet.position.y = LOW
 	add_child(_sheet)
-	_pane = _part("Pane", meshes.pane, GLASS, _sheet)
+	_pane = _part("Pane", meshes.pane, DOME_GLASS if _is_dome() else GLASS, _sheet)
 	_edge = _part("Edge", meshes.edge, EDGE, _sheet)
 	_rail = _part("Rail", meshes.rail, RAIL, self)
 	set_process(false)
@@ -118,16 +130,23 @@ func shatter(holder: Node) -> void:
 	var wreck := WRECK.new()
 	(arena.room_node() if arena != null else holder).add_child(wreck)
 	var spots: Array[Transform3D] = []
-	for i in SHARDS_ALONG:
-		var turn := Basis(Vector3.UP, -lerpf(-_half, _half, (i + 0.5) / SHARDS_ALONG))
-		for j in SHARDS_UP:
-			spots.append(_sheet.global_transform * Transform3D(turn, turn * Vector3.FORWARD * _radius + Vector3.UP * TALL * (j + 0.5) / SHARDS_UP))
+	var many := DOME_SHARDS if _is_dome() else Vector2i(SHARDS_ALONG, SHARDS_UP)
+	var form := _form()
+	for i in many.x:
+		var angle := lerpf(-_half, _half, (i + 0.5) / many.x)
+		for j in many.y:
+			var row := (j + 0.5) / many.y * (form.size() - 1)
+			var at := _on_pane(angle, form[int(row)].lerp(form[int(row) + 1], fmod(row, 1.0)))
+			spots.append(_sheet.global_transform * Transform3D(Basis(Vector3.UP, -angle), at))
 	wreck.burst([_pane, _edge, _rail], spots, minf(global_position.y, 0.0), arena)
 	visible = false
 
 
-## It stands again: `share` of its height out of the rail (1: whole).
+## It stands `share` of its height out of the rail (1: whole; 0: gone, unbroken).
 func rise(share: float) -> void:
+	if share <= 0.0:
+		visible = false
+		return
 	_sheet.scale.y = maxf(ease(share, 0.4), 0.01)
 	if visible:
 		return
@@ -155,17 +174,52 @@ static func _way(angle: float) -> Vector3:
 	return Vector3(sin(angle), 0.0, -cos(angle))
 
 
-## The pane, its foot at 0: UV in metres (shield_glass.gdshader).
+## Closed all round and over the head.
+func _is_dome() -> bool:
+	return _half >= PI
+
+
+## The pane from its foot up: its share of the radius, its height, m.
+func _form() -> Array[Vector2]:
+	if not _is_dome():
+		return [Vector2(1.0, 0.0), Vector2(1.0, TALL)]
+	var form: Array[Vector2] = [Vector2(1.0, 0.0)]
+	for k in DOME_ROWS + 1:
+		var turn := PI * 0.5 * k / DOME_ROWS
+		form.append(Vector2(cos(turn), DOME_WALL + (DOME_TALL - DOME_WALL) * sin(turn)))
+	return form
+
+
+func _on_pane(angle: float, point: Vector2) -> Vector3:
+	return _way(angle) * point.x * _radius + Vector3.UP * point.y
+
+
+## The pane, its foot at 0: UV in metres, round it at its foot and up along it; UV2.x: the way round it back to where it
+## began (shield_glass.gdshader).
 func _pane_mesh() -> ArrayMesh:
 	var maker := SurfaceTool.new()
-	maker.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-	for i in SEGMENTS + 1:
-		var share := float(i) / SEGMENTS
-		var way := _way(lerpf(-_half, _half, share))
-		for y: float in [0.0, TALL]:
-			maker.set_normal(way)
-			maker.set_uv(Vector2(share * _half * 2.0 * _radius, y))
-			maker.add_vertex(way * _radius + Vector3.UP * y)
+	maker.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var form := _form()
+	var pieces := DOME_SEGMENTS if _is_dome() else SEGMENTS
+	maker.set_uv2(Vector2(TAU * _radius if _is_dome() else OPEN, 0.0))
+	var up := 0.0
+	for k in form.size():
+		var before := form[maxi(k - 1, 0)]
+		var after := form[mini(k + 1, form.size() - 1)]
+		up += Vector2((form[k].x - before.x) * _radius, form[k].y - before.y).length()
+		var slope := Vector2(after.y - before.y, (before.x - after.x) * _radius).normalized()
+		for i in pieces + 1:
+			var share := float(i) / pieces
+			var angle := lerpf(-_half, _half, share)
+			maker.set_normal(_way(angle) * slope.x + Vector3.UP * slope.y)
+			maker.set_uv(Vector2(share * _half * 2.0 * _radius, up))
+			maker.add_vertex(_on_pane(angle, form[k]))
+	for k in form.size() - 1:
+		for i in pieces:
+			var low := k * (pieces + 1) + i
+			var high := low + pieces + 1
+			for index: int in [low, high, low + 1, low + 1, high, high + 1]:
+				maker.add_index(index)
 	return maker.commit()
 
 
@@ -184,7 +238,7 @@ func _edge_mesh() -> ArrayMesh:
 func _rail_mesh() -> ArrayMesh:
 	var maker := SurfaceTool.new()
 	maker.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_bar(maker, Vector2(-_half, _half), Vector2(LOW - RAIL_TALL, LOW), RAIL_DEEP, SEGMENTS)
+	_bar(maker, Vector2(-_half, _half), Vector2(LOW - RAIL_TALL, LOW), RAIL_DEEP, DOME_SEGMENTS if _is_dome() else SEGMENTS)
 	return maker.commit()
 
 
