@@ -229,9 +229,9 @@ func _give_augment(rng: RandomNumberGenerator) -> StringName:
 	if ids.is_empty():
 		return ModuleDb.NONE
 	var id := ids[0]
-	for chamber in drum.chamber_count():
-		if drum.is_empty_chamber(chamber) and controller.can_install(chamber, id):
-			controller.install(chamber, id)
+	for slot in drum.slots():
+		if slot.is_empty() and controller.can_install(slot.place, id):
+			controller.install(slot.place, id)
 			return id
 	return ModuleDb.NONE
 

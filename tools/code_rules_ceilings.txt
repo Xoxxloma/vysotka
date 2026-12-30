@@ -36,7 +36,7 @@ boundary-type | game/drum/augments.gd | 3 | game-developer | step 2
 boundary-type | game/drum/coupling_look.gd | 4 | game-developer | step 2
 boundary-type | game/drum/decoy.gd | 1 | game-developer | step 2
 boundary-type | game/drum/desync_look.gd | 2 | game-developer | step 2
-boundary-type | game/drum/drum.gd | 2 | game-developer | step 2
+boundary-type | game/drum/drum.gd | 1 | game-developer | step 2
 boundary-type | game/drum/drum_arm.gd | 1 | game-developer | step 2
 boundary-type | game/drum/drum_controller.gd | 1 | game-developer | step 2
 boundary-type | game/drum/drum_live.gd | 3 | game-developer | step 2

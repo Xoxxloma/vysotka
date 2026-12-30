@@ -57,7 +57,7 @@ static func chamber_of(drum: Drum) -> StringName:
 ## The chambers of `drum` holding what the storekeeper takes (§8ш.3): an augmentation, never the one chamber that fires.
 static func chambers_held(drum: Drum) -> Array[int]:
 	var out: Array[int] = []
-	for chamber in drum.chamber_count():
-		if drum.can_exchange(chamber, Drum.EMPTY):
-			out.append(chamber)
+	for slot in drum.slots():
+		if drum.can_exchange(slot.place, Drum.EMPTY):
+			out.append(slot.place)
 	return out

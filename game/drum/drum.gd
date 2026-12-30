@@ -13,6 +13,8 @@ const MARK_OUTLINE := 12
 const MARK_DIM := 0.35
 const CHAMBERS := 6
 const MODULE_CHAMBERS := 6
+## The place of the run's own chamber, the one chosen before it (rules §8яяг): the hammer's and a shot's place too.
+const OWN := 0
 ## Rules §8яф.2-3: the trophies' slots - one a boss of tiers 1-4.
 const TROPHY_SLOTS := 4
 
@@ -37,7 +39,7 @@ const REASON_JAMMED := "jammed"
 ## §8ш.9: the silent chamber (muted), the hammer with nowhere else to go.
 const REASON_MUTED := "muted"
 
-## What a chamber holds (`content` of chamber_info()).
+## What a chamber holds (`content` of _chamber_info()).
 const HOLDS_MODULE := &"module"
 const HOLDS_EMPTY := &"empty"
 
@@ -46,6 +48,24 @@ const HOLDS_EMPTY := &"empty"
 const DEFAULTS: Dictionary[StringName, float] = {
 	&"drum/misfire_per_strong": 0.1,
 }
+
+
+## A place for one of the chamber's own passives (slots()): what stands in it, ModuleDb.NONE nothing, and the level the
+## place gives it.
+class Slot:
+	extends RefCounted
+	var place: int
+	var module: StringName
+	var level: int
+
+	func _init(p_place: int, p_module: StringName, p_level: int) -> void:
+		place = p_place
+		module = p_module
+		level = p_level
+
+	func is_empty() -> bool:
+		return module == ModuleDb.NONE
+
 
 ## The chamber under the hammer.
 var hammer: int = 0
@@ -95,6 +115,25 @@ func setup_chambers(layout: Array[StringName]) -> void:
 func setup_augments(layout: Array[StringName]) -> void:
 	setup_chambers(layout)
 	augments = true
+
+
+## The chamber the run is played with; ModuleDb.NONE in a drum with none.
+func own_chamber() -> StringName:
+	return ModuleDb.NONE if is_passive_chamber(OWN) else module_at(OWN)
+
+
+## The level of the run's own chamber.
+func own_level() -> int:
+	return level_at(OWN)
+
+
+## The places for its passives, in order, the empty ones too.
+func slots() -> Array[Slot]:
+	var out: Array[Slot] = []
+	for place in chamber_count():
+		if place != OWN:
+			out.append(Slot.new(place, module_at(place), level_at(place)))
+	return out
 
 
 ## How many chambers the drum has (its layout's).
@@ -221,7 +260,7 @@ func fire_chamber(rng: RandomNumberGenerator) -> ShotResult:
 ## (§8т.8). Returns its ShotResult of what was under the hammer: chamber, module, content (how it
 ## ended, why and the key its controller's).
 func step() -> ShotResult:
-	var info := chamber_info(shot_chamber())
+	var info := _chamber_info(shot_chamber())
 	hammer = _next_chamber(int(info["chamber"]))
 	var result := ShotResult.new()
 	result.module = info["module"]
@@ -344,8 +383,7 @@ func raise_level(id: StringName, cap: int) -> bool:
 	return true
 
 
-## True when «Перестановка» (rules §8м.3) may move `chamber`: a chamber of the drum.
-func can_reorder(chamber: int) -> bool:
+func _in_drum(chamber: int) -> bool:
 	return chamber >= 0 and chamber < chamber_count()
 
 
@@ -354,7 +392,7 @@ func can_reorder(chamber: int) -> bool:
 ## stays: what came under it fires next. False - nothing changes - for one
 ## outside the drum or `a` == `b`.
 func swap_chambers(a: int, b: int) -> bool:
-	if a == b or not can_reorder(a) or not can_reorder(b):
+	if a == b or not _in_drum(a) or not _in_drum(b):
 		return false
 	var held := _layout[a]
 	_layout[a] = _layout[b]
@@ -398,7 +436,7 @@ func module_ids() -> Array[StringName]:
 
 
 ## {chamber, content, module, overclocked}: `content` is one of the HOLDS_* names.
-func chamber_info(chamber: int) -> Dictionary:
+func _chamber_info(chamber: int) -> Dictionary:
 	var module := module_at(chamber)
 	var content := HOLDS_MODULE if module != ModuleDb.NONE else HOLDS_EMPTY
 	return {"chamber": chamber, "content": content, "module": module, "overclocked": is_overclocked(module)}
@@ -407,14 +445,14 @@ func chamber_info(chamber: int) -> Dictionary:
 ## The chance that a shot from `chamber` is a misfire: 1 for an empty chamber,
 ## a passive and a silent one, 0 for a module.
 func _chamber_misfire_chance(chamber: int) -> float:
-	if chamber_info(chamber)["content"] == HOLDS_MODULE:
+	if _chamber_info(chamber)["content"] == HOLDS_MODULE:
 		return 1.0 if is_passive_chamber(chamber) or is_skipped(chamber) else 0.0
 	return 1.0
 
 
 ## The misfire share over all the chambers: what the widget shows when the
 ## player does not know the chamber (a roulette's draw).
-func misfire_share() -> float:
+func _misfire_share() -> float:
 	var total := 0.0
 	for chamber in chamber_count():
 		total += _chamber_misfire_chance(chamber)
@@ -424,10 +462,10 @@ func misfire_share() -> float:
 ## The numbers on the widget for the next shot (section 10.3), the hammer
 ## `visible` or not. Returns {exact, chance, chamber}: with the hammer visible
 ## `exact` is true and `chance` is about the chamber under the hammer; otherwise
-## `chance` is misfire_share() and `chamber` is -1.
+## `chance` is _misfire_share() and `chamber` is -1.
 func forecast_shown(visible: bool) -> Dictionary:
 	if not visible:
-		return {"exact": false, "chance": misfire_share(), "chamber": -1}
+		return {"exact": false, "chance": _misfire_share(), "chamber": -1}
 	return {"exact": true, "chance": _chamber_misfire_chance(hammer), "chamber": hammer}
 
 

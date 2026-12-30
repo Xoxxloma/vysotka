@@ -245,8 +245,8 @@ func _rest_caption(healed: float, taken: float) -> void:
 ## §8яяг.10: the run's chamber a level up, said on the stairs - after the rest's caption and the armour's.
 func _say_chamber_grown() -> void:
 	var drum := port.scene.drum().drum
-	var chamber := AugmentDraw.chamber_of(drum)
-	var text := Strings.fill(CAPTION_CHAMBER_LEVEL, {"module": ModuleDb.get_def(chamber).title, "level": drum.level_of(chamber)})
+	var chamber := drum.own_chamber()
+	var text := Strings.fill(CAPTION_CHAMBER_LEVEL, {"module": ModuleDb.get_def(chamber).title, "level": drum.own_level()})
 	port.live.get_tree().create_timer(Events.CAPTION_SEC * 2.0, false).timeout.connect(func() -> void: Events.caption_requested.emit(text, Events.CAPTION_INFO))
 
 

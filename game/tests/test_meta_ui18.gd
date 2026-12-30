@@ -73,8 +73,6 @@ func test_the_armour_bar_over_the_health() -> bool:
 func test_two_chambers_swapped_and_the_hammer_stays() -> bool:
 	var drum := _drum()
 	drum.hammer = 1
-	check(not drum.can_reorder(6), "§8яу.1 no seventh chamber")
-	check(drum.can_reorder(0) and drum.can_reorder(5), "the six are")
 	check(drum.swap_chambers(1, 3), "two swapped")
 	check_eq(drum.module_at(1), &"stun", "«Помеха» in 2 now")
 	check_eq(drum.module_at(3), &"lunge", "«Стриж» in 4")

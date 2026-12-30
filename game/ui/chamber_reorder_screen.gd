@@ -193,7 +193,7 @@ func cursor() -> int:
 
 ## True when `chamber` may be picked: in the drum.
 func can_pick(chamber: int) -> bool:
-	return _drum != null and _drum.can_reorder(chamber)
+	return _drum != null and chamber >= 0 and chamber < _drum.chamber_count()
 
 
 ## What a key, a click or Enter on `chamber` does: the first marks it, a second

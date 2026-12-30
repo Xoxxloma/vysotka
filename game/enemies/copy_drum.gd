@@ -30,8 +30,8 @@ static func of(hero: Drum, cooldown: float, per_hit: float) -> CopyDrum:
 		return out
 	var layout: Array[StringName] = []
 	for chamber in hero.chamber_count():
-		var info := hero.chamber_info(chamber)
-		layout.append(info["module"] if info["content"] == Drum.HOLDS_MODULE else Drum.EMPTY)
+		var held := hero.module_at(chamber)
+		layout.append(held if held != ModuleDb.NONE else Drum.EMPTY)
 	out.drum.setup_chambers(layout)
 	out.drum.hammer = hero.hammer
 	out.drum.augments = hero.augments
@@ -43,11 +43,8 @@ static func of(hero: Drum, cooldown: float, per_hit: float) -> CopyDrum:
 func layout() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for chamber in drum.chamber_count():
-		var info := drum.chamber_info(chamber)
-		if info["content"] == Drum.HOLDS_MODULE:
-			out.append(info["module"])
-		else:
-			out.append(Drum.EMPTY)
+		var held := drum.module_at(chamber)
+		out.append(held if held != ModuleDb.NONE else Drum.EMPTY)
 	return out
 
 
