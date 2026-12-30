@@ -56,7 +56,7 @@ func test_the_widget_of_the_rewards_drum() -> bool:
 	for index in widget.places().size():
 		check_eq(widget.place_icon(index), ChamberIcon.EMPTY_ID, "§8b.20 place %d: empty" % (index + 1))
 	# A passive in: its nut with its icon.
-	drum.install(1, &"nozzle")
+	drum.install(0, &"nozzle")
 	await physics_frames(2)
 	check_eq(widget.place_kind(0), ChamberIcon.PASSIVE, "§8b.20 «Сопло»: the passive look (the nut)")
 	check_eq(widget.place_icon(0), &"nozzle", "§8b.20 its icon")

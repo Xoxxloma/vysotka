@@ -257,7 +257,7 @@ func test_a_setup_s_recharge_is_three_quarters() -> bool:
 	# §8ян.7: the loop's 6 s x `drum/cooldown_scale`.
 	var whole := 6.0 * Tuning.f(&"drum/cooldown_scale", DrumController.TUNING[&"drum/cooldown_scale"])
 	check_near(_controller.cooldown_left(), whole * 0.75, "§8яб.7а after a setup («Помеха»): three quarters of the cooldown", 0.05)
-	_fire(0)
+	_fire(Drum.OWN)
 	check_near(_controller.cooldown_left(), whole, "after the wave: the whole", 0.05)
 	check(is_instance_valid(creep), "control")
 	return true

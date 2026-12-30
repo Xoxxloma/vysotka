@@ -11,10 +11,11 @@ const OPT := &"opt_1"
 const DASHES := &"player/dash_charges"
 const DAMAGE := &"module/damage_scale"
 ## §8ш.10, the table: what is other the moment the deal is done, by the fields of _state(). A resident not among a
-## field's own is not to move it. The Accountant's levels: the run's chamber goes at tier 3's 3 (§8яяг.10), another one up.
+## field's own is not to move it.
 const MOVES_BY: Dictionary[StringName, Dictionary] = {
 	&"deputy": {"cards": 1, "floor": 20.0, "psychosis": 20.0},
-	&"chip_keeper": {"modules": -1, "levels": -2, "firing": -1},
+	# A passive at level 1 goes, another grows from 1 to 2; the run's own chamber is not hers to take (§8яяг.2).
+	&"chip_keeper": {"modules": -1, "levels": 0},
 	&"window_seven": {"cards": 1},
 	&"overtime_sleeper": {"alarm": 1},
 	&"delivery_man": {},
@@ -81,6 +82,15 @@ func _to_him(id: StringName) -> void:
 	await physics_frames(5)
 
 
+## The drum as a run has it (§8яяг.2): its chamber and three of the chamber's own passives, none other that fires.
+func _a_runs_drum() -> void:
+	var own := drum.drum.own_chamber()
+	drum.drum.setup_augments(own, ModuleDb.own_passives(own).slice(0, 3))
+	drum.drum.open_levels(3)
+	Events.drum_changed.emit()
+	check_eq(WHEEL.firing(drum.drum), [Drum.OWN] as Array[int], "control: the run's chamber alone fires")
+
+
 func _screen() -> CanvasItem:
 	return tree.get_first_node_in_group(&"event_choice") as CanvasItem
 
@@ -106,9 +116,8 @@ func _talk() -> int:
 func _state() -> Dictionary:
 	var run := director.run
 	var levels := 0
-	for chamber: int in drum.drum.chamber_count():
-		if drum.drum.module_at(chamber) != ModuleDb.NONE:
-			levels += drum.drum.level_at(chamber)
+	for id: StringName in drum.drum.module_ids():
+		levels += drum.drum.level_of(id)
 	var cards := 0
 	for id: StringName in run.upgrades:
 		cards += run.card_level(id)
@@ -185,6 +194,8 @@ func test_each_of_tier_3_by_the_keys() -> bool:
 	for id: StringName in MOVES_BY:
 		if ResidentEvents.def(id).tier == 3:
 			await _begin(3)
+			if id == &"chip_keeper":
+				_a_runs_drum()
 			await _meets(id)
 			await finish()
 	return true

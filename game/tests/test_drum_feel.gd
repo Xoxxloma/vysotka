@@ -66,6 +66,9 @@ func test_the_drum_on_the_forearm_turns_with_the_shots() -> bool:
 		check(arm.get_parent() == _player, "a hero with no model wears it at his side")
 	check(arm.visible, "seen with a drum")
 	check_eq(arm.chamber_count(), 6, "a chamber for each of the drum's")
+	# Off the run's own chamber first: the sixth is measured between two of the places.
+	_click()
+	await seconds(0.15)
 	var barrel := arm.get_node(^"Barrel") as Node3D
 	var angle := barrel.rotation.y
 	_click()

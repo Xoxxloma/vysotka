@@ -24,16 +24,16 @@ static func _ahead(distance: float, degrees: float) -> Vector3:
 	return HERO + Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(degrees)) * distance
 
 
-## Puts `id` in the drum as a reward lays it, unless it is there already (§8б.5, §8б.9: the run's drum holds the wave
-## alone; a module goes into an empty chamber while there is one); its chamber.
+## Puts `id` in the drum as a reward lays it, unless it is there already (§8яяг.2: the run's drum holds the wave alone, in
+## none of the places; §8б.9: a module goes into an empty place while there is one); its place.
 func _lay(id: StringName) -> int:
-	for i in Drum.MODULE_CHAMBERS:
-		if drum.drum.module_at(i) == id:
-			return i
+	for place in drum.drum.places():
+		if drum.drum.module_at(place) == id:
+			return place
 	var chamber := 0
-	for i in Drum.MODULE_CHAMBERS:
-		if drum.drum.is_empty_chamber(i):
-			chamber = i
+	for slot in drum.drum.slots():
+		if slot.is_empty():
+			chamber = slot.place
 			break
 	drum.install(chamber, id)
 	return chamber
