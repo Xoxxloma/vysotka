@@ -83,6 +83,7 @@ func _swung() -> void:
 	var near := port.targets().filter(func(enemy: Actor) -> bool:
 		return Shot.flat(enemy.global_position).distance_to(centre) <= radius and not _is_sent_off(enemy) and not _flying.has(enemy))
 	_draw = DRAW_IN.new(near, centre, short, sec, tune(&"harpoon_winch/pull"))
+	_draw.strikes_none = true
 	# At once: not a step of the swing's push.
 	_draw.step(0.0, near)
 	var rim := shot.traces.ring(centre, radius, ChamberFx.FLASH_WHITE, sec * Shot.TRACES.GROW_PACE, 1.0)

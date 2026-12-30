@@ -583,7 +583,7 @@ func _end_walks() -> void:
 func _may_walk(enemy: Enemy) -> bool:
 	if enemy.health == null or enemy.health.is_dead() or enemy.rooted or enemy.is_entering():
 		return false
-	if enemy.is_stunned() or enemy.is_frozen() or enemy.knockback_velocity().length() > 1.0:
+	if enemy.is_stunned() or enemy.is_frozen() or enemy.knockback_velocity(true).length() > 1.0:
 		return false
 	return not _in_swing(enemy)
 

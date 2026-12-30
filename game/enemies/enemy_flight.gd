@@ -20,6 +20,8 @@ const WALL_LOOK := preload("res://art/wall_slam_look.gd")
 var _velocity: Vector3 = Vector3.ZERO
 ## The push has already slammed it into a wall or a body: one slam a push.
 var _spent: bool = false
+## The velocity is a pull's that strikes nobody (pull()): whom it comes at feels no push.
+var _strikes_none: bool = false
 ## §8яа.8а: the last push the hero's strong strike's (knocked()).
 var _by_strike: bool = false
 ## The kind and the source of the hit that pushed it last: its wall slam is theirs.
@@ -48,19 +50,28 @@ func _init(body: Actor, knob: Callable, push_scale: Callable, guard: Callable, b
 	_bumpable = bumpable
 
 
+## What carries it now, a push or a pull.
 func velocity() -> Vector3:
 	return _velocity
+
+
+## What it comes at others with: the same, but none of a pull that strikes nobody.
+func ramming() -> Vector3:
+	return Vector3.ZERO if _strikes_none else _velocity
 
 
 ## `push` (m/s, flat, scaled) on top of the push it has: it may slam it into a wall again (rules §2.15).
 func add(push: Vector3) -> void:
 	_velocity += push
 	_spent = false
+	_strikes_none = false
 
 
 ## §8яб.2: drawn at `drawn` this tick - its push set to it; no wall's blow of a pull, no strike's push.
-func pull(drawn: Vector3) -> void:
+## `strikes_none`: it hurts, stuns and breaks nothing it comes at either (ramming()); a pit takes it as ever.
+func pull(drawn: Vector3, strikes_none: bool = false) -> void:
 	_velocity = drawn
+	_strikes_none = strikes_none
 	_spent = true
 	_by_strike = false
 

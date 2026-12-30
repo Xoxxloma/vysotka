@@ -6,6 +6,8 @@ extends RefCounted
 
 const HALF_WAY := 0.5
 
+## Those drawn strike nobody they come at (Enemy.pull()).
+var strikes_none: bool = false
 var _left: float
 ## Whom it took (instance ids: one may fall on its way), each with the speed it comes at (m/s, flat).
 var _ways: Dictionary[int, Vector3] = {}
@@ -28,7 +30,7 @@ func step(delta: float, bodies: Array[Actor]) -> void:
 	_left -= delta
 	for body in bodies:
 		if has(body) and body is Enemy:
-			(body as Enemy).pull(Vector3.ZERO if is_over() else _ways[body.get_instance_id()])
+			(body as Enemy).pull(Vector3.ZERO if is_over() else _ways[body.get_instance_id()], strikes_none)
 
 
 func is_over() -> bool:

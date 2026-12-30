@@ -106,7 +106,7 @@ func _process(delta: float) -> void:
 		_pivot.quaternion = _tilt(_falls, minf(ease(minf(_fallen / FALL_SEC, 1.0), 2.0) * PI * 0.48, _room_to_fall()))
 		return
 	# Rocks on its stand from a push.
-	var wanted := (knockback_velocity() * LEAN).limit_length(LEAN_MAX)
+	var wanted := (knockback_velocity(true) * LEAN).limit_length(LEAN_MAX)
 	_lean = _lean.lerp(wanted, 1.0 - exp(-LEAN_BACK * delta)) if wanted.length() < _lean.length() else wanted
 	_pivot.quaternion = _tilt(_lean.normalized(), _lean.length())
 

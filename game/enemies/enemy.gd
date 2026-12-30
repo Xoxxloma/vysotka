@@ -674,8 +674,8 @@ func _push(impulse: Vector3, scale: float) -> void:
 	_flight.add(push)
 
 
-func knockback_velocity() -> Vector3:
-	return _flight.velocity()
+func knockback_velocity(with_pulls: bool = false) -> Vector3:
+	return _flight.velocity() if with_pulls else _flight.ramming()
 
 
 ## §8яа.8, §8яа.8а: «отброшен» - flying from the hero's strong strike (HitInfo.TAG_STRIKE) faster than a wall's
@@ -708,10 +708,11 @@ func pushed_by() -> Node:
 
 
 ## §8яб.2 («Синтез»): drawn at `velocity` (m/s, flat) this tick - its push set to it, not added and not scaled
-## (the drawing's own strength is the caller's); no wall's blow of a pull.
-func pull(velocity: Vector3) -> void:
+## (the drawing's own strength is the caller's); no wall's blow of a pull. `strikes_none`: whom it comes at takes
+## nothing of it either (knockback_velocity() is zero).
+func pull(velocity: Vector3, strikes_none: bool = false) -> void:
 	# A pull is no strike's push (is_knocked: none of its blows).
-	_flight.pull(Vector3(velocity.x, 0.0, velocity.z))
+	_flight.pull(Vector3(velocity.x, 0.0, velocity.z), strikes_none)
 
 
 func clear_knockback() -> void:

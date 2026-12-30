@@ -270,6 +270,23 @@ func test_nobody_standing_on_it_or_it_holds_its_warning() -> bool:
 	return true
 
 
+## One drawn across it does not stand on it, though the pull strikes nobody (Enemy.pull): it opens and takes him.
+func test_one_drawn_over_it_does_not_hold_it() -> bool:
+	_stage()
+	var trap := TRAP.new().setup(Rect2(-1.0, -3.0, 2.0, 2.0)) as TRAP
+	_arena.add_child(trap)
+	var creep := _enemy(Vector3(-0.8, 0.0, -2.0))
+	await seconds(TRAP.shut_sec() + TRAP.warn_sec() + 0.2)
+	check(trap.is_warning(), "control: he stands on it - it does not open")
+	for tick in 6:
+		if is_instance_valid(creep):
+			creep.pull(Vector3.RIGHT * 7.5, true)
+		await physics_frames(1)
+	check(trap.is_open(), "drawn over it: it opens")
+	check_eq(_fell, 1, "and takes him")
+	return true
+
+
 ## tier4.md «ждёт не дольше t4/trap_hold 2 с»: one standing on
 ## it holds its red edge 2 s at most, then the cycle is skipped - shut, no edge,
 ## a new t4/trap_shut before the next warning.

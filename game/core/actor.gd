@@ -111,8 +111,9 @@ func is_knocked() -> bool:
 	return false
 
 
-## The push carrying it now, m/s, flat.
-func knockback_velocity() -> Vector3:
+## The push carrying it now, m/s, flat: what it rams others with, so none of a pull that strikes nobody.
+## `with_pulls`: such a pull too - for one who asks whether it is carried, not what it hits with.
+func knockback_velocity(_with_pulls: bool = false) -> Vector3:
 	return Vector3.ZERO
 
 

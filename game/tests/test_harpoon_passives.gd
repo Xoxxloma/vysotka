@@ -416,6 +416,37 @@ func test_the_strong_strike_s_push_is_not_taken_back() -> bool:
 	return true
 
 
+## No blow: one winched into a shield does not break it, and with «Чапаев» he knocks nobody down.
+func test_the_winched_knock_into_nobody() -> bool:
+	_stage([&"harpoon_winch"])
+	_enemy(Vector3(0.0, 0.0, -7.0))
+	var holder := _enemy(_turned(120.0, 2.9))
+	var behind := _enemy(_turned(120.0, 3.8))
+	var shield := EliteShield.give(holder)
+	await _hook_out()
+	check(shield.is_intact(), "control: the hook left the shield")
+	for swing in 2:
+		await _swing()
+	check(_off(behind) < 2.6, "control: the swings pulled: %.2f m" % _off(behind))
+	check(shield.is_intact(), "one winched into it breaks no shield")
+	_clear()
+	_run.upgrades[&"chapaev"] = 1
+	Upgrades.apply({&"chapaev": 1})
+	_stage([&"harpoon_winch"])
+	_enemy(Vector3(0.0, 0.0, -7.0))
+	var beside: Array[Enemy] = [_enemy(_turned(120.0, 2.9)), _enemy(_turned(120.0, 3.8))]
+	await _hook_out()
+	# «Чапаев» is of those the hero has pushed.
+	for enemy in beside:
+		enemy.apply_knockback(Vector3.RIGHT * 0.1, _player)
+	await _swing()
+	check(_off(beside[1]) < 2.6, "control: the swing pulled: %.2f m" % _off(beside[1]))
+	check_eq(beside.map(_lost), [0.0, 0.0], "«Чапаев»: nobody hurt")
+	check(not beside.any(func(enemy: Enemy) -> bool: return enemy.is_stunned()), "nor knocked down")
+	Upgrades.clear()
+	return true
+
+
 ## The hook killed: three swings that hit, 100 or 150 % harder; it did not: one.
 func test_the_flesh_charges_three_for_a_kill_and_one_else() -> bool:
 	for level in LEVELS:

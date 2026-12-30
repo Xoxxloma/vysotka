@@ -242,7 +242,7 @@ class Cable:
 		if whom is not Enemy:
 			return 0.0
 		var to := by.from() - Shot.flat(whom.global_position)
-		var speed := maxf((whom as Enemy).knockback_velocity().dot(to.normalized()), 0.0)
+		var speed := maxf((whom as Enemy).knockback_velocity(true).dot(to.normalized()), 0.0)
 		var flies := speed * speed / (2.0 * Tuning.f(&"enemy/knockback_friction", Enemy.BASE_TUNING[&"enemy/knockback_friction"]))
 		return to.length() - Tuning.f(&"module/harpoon/stop", TUNING[&"module/harpoon/stop"]) - flies
 
