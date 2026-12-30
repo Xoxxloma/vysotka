@@ -1,5 +1,5 @@
 ## Rules §8яю.2, the tiers' alarms as the player sees them, on the game's own scene and defaults: nowhere before the
-## first win over the first tier's boss; after it on the plate at the shelter's door, the tier's card, the rooms' boards,
+## first win over the first tier's boss; after it on the plate at the shelter's door, the instrument's lamp, the rooms' boards,
 ## the boss's boards, the run's summary and in one talk after a rise; a level lost is told once; a preset's run tells no
 ## change. The rule itself: test_alarm.gd.
 extends TestCase
@@ -8,7 +8,7 @@ const ALARM := preload("res://run/alarm.gd")
 const META_PRESETS := preload("res://run/meta_presets.gd")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const MAIN := preload("res://main.gd")
-const TIER_CARD := preload("res://ui/tier_card.gd")
+const ALARM_LAMP := preload("res://ui/alarm_lamp.gd")
 const MAIN_SCENE := preload("res://main.tscn")
 const SOURCE := &"test_alarm_show"
 const RUN_SEED := 1131
@@ -66,8 +66,8 @@ func _plate_at_the_door() -> String:
 	return _scene.overlay.hud.house_text()
 
 
-func _card() -> String:
-	return (_scene.overlay.hud.get_node(^"TierCard") as TIER_CARD).text()
+func _lamp() -> ALARM_LAMP:
+	return _scene.overlay.hud.find_child("AlarmLamp", true, false) as ALARM_LAMP
 
 
 ## Every line the room's boards have shown or will.
@@ -118,6 +118,12 @@ static func _is_on_alarm(text: String) -> bool:
 	return text.to_upper().contains(WORD)
 
 
+## The lamp seen with `level` of its parts lit, as many of them as the alarm has levels.
+func _check_lamp(level: int, told: String) -> void:
+	check(_lamp().is_visible_in_tree(), "%s: seen" % told)
+	check_eq([_lamp().level, _lamp().cap], [level, ALARM.cap()], "%s: the parts lit, all of them" % told)
+
+
 func test_no_word_of_it_before_the_first_win() -> bool:
 	_keep(1, 0, false)
 	await _shelter()
@@ -125,7 +131,7 @@ func test_no_word_of_it_before_the_first_win() -> bool:
 	check(not _is_on_alarm(_summary_shown()), "the summary")
 	check(not _is_on_alarm(await _plate_at_the_door()), "the plate at the door")
 	await RunSteps.out_of_basement(_scene.director)
-	check_eq(_card(), "", "the tier's card, its empty marks too")
+	check(not _lamp().is_visible_in_tree(), "the lamp, unlit too")
 	check(await _to_a_board(), "control: a room with a board")
 	check(not _is_on_alarm(_on_boards()), "the rooms' boards: %s" % _on_boards())
 	return true
@@ -137,7 +143,7 @@ func test_after_the_first_win_every_place_says_the_level() -> bool:
 	check_eq(_summary_shown().split("\n")[1], Strings.fill(&"ALARM_SUMMARY", {"tier": 1, "level": 1, "top": ALARM.cap(), "wins": ALARM.saved(1).to_next}), "the summary: the level, the wins to the next")
 	check_eq(await _plate_at_the_door(), Strings.fill(&"ALARM_DOOR", {"tier": 1, "level": 1, "top": ALARM.cap()}), "the plate: the first tier alone, no other was won")
 	await RunSteps.out_of_basement(_scene.director)
-	check(_card().ends_with("●" + "○".repeat(ALARM.cap() - 1)), "the card: %s" % _card())
+	_check_lamp(1, "the lamp")
 	check(await _to_a_board(), "control: a room with a board")
 	check(_is_on_alarm(_on_boards()), "a room's boards: %s" % _on_boards())
 	return true
@@ -153,7 +159,7 @@ func test_a_known_alarm_of_no_level() -> bool:
 	check(plate.contains(Strings.fill(&"ALARM_DOOR", {"tier": 2, "level": ALARM.cap(), "top": ALARM.cap()})), "a won tier's: %s" % plate)
 	check(_summary_shown().contains(Strings.of(&"ALARM_SUMMARY_FULL") % 2), "the whole alarm: no wins to the next")
 	await RunSteps.out_of_basement(_scene.director)
-	check(_card().ends_with("○".repeat(ALARM.cap())), "the card: empty marks")
+	_check_lamp(0, "the lamp unlit")
 	check(await _to_a_board(), "control: a room with a board")
 	check(not _is_on_alarm(_on_boards()), "no alarm on the tier: %s" % _on_boards())
 	return true
@@ -176,6 +182,64 @@ func test_the_boss_s_boards_say_why_it_rose() -> bool:
 	return true
 
 
+## On the instrument, which the shelter has not; each tier's own alarm; none on the roof.
+func test_the_lamp_has_the_alarm_of_the_tier_he_is_on() -> bool:
+	Tuning.add_modifier(SOURCE, &"alarm/cap", Tuning.Op.SET, 3.0)
+	_keep(1, 1)
+	_keep(2, 3)
+	await _shelter()
+	check(not _lamp().is_visible_in_tree(), "none in the shelter")
+	await RunSteps.out_of_basement(_scene.director)
+	_check_lamp(1, "tier 1")
+	for level: int in [2, 3]:
+		_scene.director.services.rooms.enter_tier(level)
+		await physics_frames(3)
+		_check_lamp(ALARM.saved(level).level, "tier %d" % level)
+	_scene.director.services.rooms.enter_tier(Tiers.roof_level())
+	await physics_frames(3)
+	check(not _lamp().is_visible_in_tree(), "none on the roof")
+	return true
+
+
+## The level the win raised is lit in the same tick: he may leave the boss's room within seconds.
+func test_a_rise_lights_the_lamp_at_once_in_a_flash() -> bool:
+	for level: int in ALARM.cap():
+		_keep(1, level, true, ALARM.saved(1).to_next + ALARM.saved(1).wins - 1)
+		await _shelter()
+		await RunSteps.out_of_basement(_scene.director)
+		_check_lamp(level, "before")
+		check_eq(_lamp().beat, 1.0, "no flash as the tier begins")
+		await _win()
+		_check_lamp(level + 1, "risen")
+		check(_lamp().beat < 1.0, "flashing")
+		await seconds(1.0)
+		check_eq(_lamp().beat, 1.0, "over within a second")
+		_check_lamp(level + 1, "stays")
+	return true
+
+
+## The first win tells him of the alarm, its level still none; a win that raises nothing changes nothing.
+func test_a_win_that_raises_nothing_does_not_flash() -> bool:
+	await _shelter()
+	await RunSteps.out_of_basement(_scene.director)
+	await _win()
+	_check_lamp(0, "the first win")
+	check_eq(_lamp().beat, 1.0, "the first win: no flash")
+	await _shelter()
+	await RunSteps.out_of_basement(_scene.director)
+	await _win()
+	check_eq(ALARM.saved(1).level, 1, "control: the second raises it")
+	check(_lamp().beat < 1.0, "control: a flash")
+	_keep(1, 1, true, 0)
+	await _shelter()
+	await RunSteps.out_of_basement(_scene.director)
+	await _win()
+	check_eq(ALARM.saved(1).level, 1, "control: no rise")
+	_check_lamp(1, "no rise")
+	check_eq(_lamp().beat, 1.0, "no rise: no flash")
+	return true
+
+
 func test_a_level_lost_is_told_at_the_door_once() -> bool:
 	_keep(1, 1, true, 0, AlarmChange.of(1, 2, 1, AlarmChange.Cause.FALL))
 	var down := Strings.of(&"ALARM_DOWN") % 1
@@ -189,14 +253,14 @@ func test_a_level_lost_is_told_at_the_door_once() -> bool:
 	return true
 
 
-## The levels are the shelter's: in the run the tier's card has them.
+## The levels are the shelter's: in the run the lamp has the tier's.
 func test_the_plate_leaves_the_levels_in_the_shelter() -> bool:
 	_keep(1, 1)
 	await _shelter()
 	check(_is_on_alarm(await _plate_at_the_door()), "control: the plate at the door")
 	await RunSteps.out_of_basement(_scene.director)
 	check_eq(_scene.overlay.hud.house_text(), "", "none in the first room")
-	check(_card() != "", "the card there")
+	_check_lamp(1, "the lamp there")
 	return true
 
 
@@ -305,6 +369,8 @@ func test_a_preset_s_run_tells_no_change() -> bool:
 	await RunSteps.out_of_basement(_scene.director)
 	await _win()
 	check(not _is_on_alarm(_on_boards()), "its win says nothing: %s" % _on_boards())
+	_check_lamp(META_PRESETS.ALARMS[0], "the preset's level")
+	check_eq(_lamp().beat, 1.0, "no flash")
 	return true
 
 

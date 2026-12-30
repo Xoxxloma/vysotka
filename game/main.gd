@@ -12,7 +12,7 @@ const CAMERA_SCENE := preload("res://camera/camera_rig.tscn")
 const HUD_SIGNS := preload("res://ui/hud_signs.gd")
 const STAGE_SHOWS := preload("res://story/stage_shows.gd")
 const LESSON_LINE := preload("res://ui/lesson_line.gd")
-const TIER_CARD := preload("res://ui/tier_card.gd")
+const ALARM_LAMP := preload("res://ui/alarm_lamp.gd")
 
 ## Seed for the next scene load; 0 means "pick a random one". Static, so it
 ## survives reload_current_scene().
@@ -134,16 +134,16 @@ func _add_story() -> void:
 
 
 ## The first meeting's hints: they read the live run and the drum, the director's word they wait out comes here. The
-## tier's card on the HUD (§8яю.2).
+## tier's alarm: its lamp on the hero's instrument (§8яю.2).
 func _add_hints() -> void:
 	var hints := FirstHints.new().setup(director, drum)
 	director.house_plate.connect(hints.on_house_plate)
 	director.decree_started.connect(hints.on_decree_started)
 	director.style_rung.connect(hints.on_style_rung)
 	add_child(hints)
-	var tier_card := TIER_CARD.new()
-	overlay.hud.add_child(tier_card)
-	tier_card.bind(director)
+	var lamp := ALARM_LAMP.new()
+	overlay.hud.get_node(^"Resources").add_child(lamp)
+	lamp.bind(director)
 
 
 ## The host's F1 panel; null in the build for people.

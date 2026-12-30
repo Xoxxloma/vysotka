@@ -162,7 +162,7 @@ func _light_plate() -> void:
 		house_plate_left = HOUSE_SUMMARY_SEC
 
 
-## The plate's lines in the shelter; in the run the levels are the tier's card's (tier_card.gd), a level lost stays
+## The plate's lines in the shelter; in the run the level is the lamp's (ui/alarm_lamp.gd), a level lost stays
 ## there only if he left before he could read it.
 func _lines_on_plate(in_shelter: bool) -> Array[String]:
 	if in_shelter:

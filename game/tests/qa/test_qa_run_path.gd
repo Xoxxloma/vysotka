@@ -4,7 +4,7 @@
 extends "res://tests/qa/qa_base.gd"
 
 const ALARM := preload("res://run/alarm.gd")
-const TIER_CARD := preload("res://ui/tier_card.gd")
+const ALARM_LAMP := preload("res://ui/alarm_lamp.gd")
 const BOOT := preload("res://boot.gd")
 const RUN_SEED := 1151
 const PALACE_PLAIN: Array[StringName] = [&"tier4_fight", &"tier4_fight_aria"]
@@ -29,8 +29,8 @@ func _keep(tier: int, level: int, wins: int = 0) -> void:
 	ALARM.keep(alarm)
 
 
-func _card() -> String:
-	return (overlay.hud.get_node(^"TierCard") as TIER_CARD).text()
+func _lamp() -> ALARM_LAMP:
+	return overlay.hud.find_child("AlarmLamp", true, false) as ALARM_LAMP
 
 
 func _fell_hero() -> void:
@@ -86,7 +86,7 @@ func test_a_new_game_to_its_first_death() -> bool:
 		check(await walk_through(kinds[0].kind), "walked out of the hall")
 	check_eq([director.state, director.run.level, director.run.room], [RunDirector.State.FIGHT, 1, 1], "tier 1's first room")
 	check_eq(player.health.hp, hp, "as whole as in the hall")
-	check(not _card().to_upper().contains("ТРЕВОГ"), "§8яю.2 no alarm named before the first win: «%s»" % _card())
+	check(not _lamp().is_visible_in_tree(), "§8яю.2 no alarm shown before the first win")
 	await _fell_hero()
 	check_eq(ALARM.saved(1).deaths, 1, "§8яю.2 one death on tier 1")
 	await seconds(3.0)
@@ -123,7 +123,8 @@ func test_the_trio_beaten_then_lost_on_tier_2() -> bool:
 	check(await walk_through(way), "up from her room by «%s»" % way)
 	check_eq(director.run.level, 2, "on the way to tier 2")
 	await _up_the_stairs()
-	check(_card().contains("○○"), "§8яю.2 tier 2's card, its alarm 0: «%s»" % _card())
+	check(_lamp().is_visible_in_tree(), "§8яю.2 the alarm's lamp on tier 2")
+	check_eq([_lamp().level, _lamp().cap], [0, 2], "§8яю.2 its alarm 0 of 2")
 	player.health.invulnerable = false
 	await _fell_hero()
 	check_eq([ALARM.saved(1).deaths, ALARM.saved(1).wins, ALARM.saved(1).level], [0, 1, 0], "tier 1: a win, no death")
