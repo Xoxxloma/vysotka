@@ -138,11 +138,36 @@
 				]
 			},
 			{
-				"id": "alarm_1",
+				"id": "alarm_call",
 				"cond": "alarm",
+				"when": {
+					"alarm": "call"
+				},
 				"lines": [
-					"TALK_TEACHER_IN_ALARM_1",
-					"TALK_TEACHER_IN_ALARM_2"
+					"TALK_TEACHER_IN_ALARM_CALL_1",
+					"TALK_TEACHER_IN_ALARM_CALL_2"
+				]
+			},
+			{
+				"id": "alarm_full",
+				"cond": "alarm",
+				"when": {
+					"alarm": "full"
+				},
+				"lines": [
+					"TALK_TEACHER_IN_ALARM_FULL_1",
+					"TALK_TEACHER_IN_ALARM_FULL_2"
+				]
+			},
+			{
+				"id": "alarm_fell",
+				"cond": "alarm",
+				"when": {
+					"alarm": "fell"
+				},
+				"lines": [
+					"TALK_TEACHER_IN_ALARM_FELL_1",
+					"TALK_TEACHER_IN_ALARM_FELL_2"
 				]
 			},
 			{
@@ -309,6 +334,35 @@
 					},
 					{
 						"text": "TALK_TEACHER_CONV_1_4"
+					}
+				]
+			},
+			{
+				"id": "how_alarm",
+				"open": {
+					"alarm_level": [
+						1,
+						-1
+					]
+				},
+				"once": true,
+				"lines": [
+					{
+						"text": "TALK_TEACHER_HOW_5_1",
+						"answers": [
+							{
+								"text": "TALK_HERO_TEACHER_HOW_5_1_1"
+							},
+							{
+								"text": "TALK_HERO_TEACHER_HOW_5_1_2"
+							}
+						]
+					},
+					{
+						"text": "TALK_TEACHER_HOW_5_2"
+					},
+					{
+						"text": "TALK_TEACHER_HOW_5_3"
 					}
 				]
 			},
@@ -713,6 +767,10 @@
 				{
 					"text": "TALK_HERO_TEACHER_REMIND_LADDER",
 					"conv": "how_ladder"
+				},
+				{
+					"text": "TALK_HERO_TEACHER_REMIND_ALARM",
+					"conv": "how_alarm"
 				}
 			],
 			"leave": "TALK_HERO_REMIND_NONE"
@@ -848,6 +906,9 @@
 			{
 				"id": "alarm_1",
 				"cond": "alarm",
+				"when": {
+					"alarm": "rose"
+				},
 				"lines": [
 					"TALK_ENGINEER_IN_ALARM_1",
 					"TALK_ENGINEER_IN_ALARM_2"
@@ -1562,6 +1623,9 @@
 			{
 				"id": "alarm_1",
 				"cond": "alarm",
+				"when": {
+					"alarm": "rose"
+				},
 				"lines": [
 					"TALK_DOCTOR_IN_ALARM_1",
 					"TALK_DOCTOR_IN_ALARM_2"

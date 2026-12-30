@@ -149,14 +149,15 @@ func test_remind_in_the_shelter_and_the_reply_between() -> bool:
 func test_the_file_s_explanations() -> bool:
 	Dialogues.reload()
 	var hows := {
-		&"teacher": ["how_drum", "how_chambers", "how_cards", "how_ladder"],
+		&"teacher": ["how_alarm", "how_drum", "how_chambers", "how_cards", "how_ladder"],
 		&"engineer": ["how_modules", "how_overclock", "how_armor", "how_trophy"],
 		&"doctor": ["how_head", "how_floor", "how_ampoule", "how_break"],
 	}
 	for who: StringName in hows:
 		var convs: Array = Dialogues.raw(String(who), "conv")
 		var ids: Array = convs.map(func(c: Dictionary) -> String: return str(c.get("id", "")))
-		check_eq(ids.slice(0, 5), ["meet"] + hows[who], "%s: the explanations right after the meeting" % who)
+		var wants: Array = ["meet"] + hows[who]
+		check_eq(ids.slice(0, wants.size()), wants, "%s: the explanations right after the meeting" % who)
 		for conv: Dictionary in convs:
 			var id := str(conv["id"])
 			check_eq(ShelterTalks.once(conv), id.begins_with("how_"), "%s %s: once only the explanations" % [who, id])

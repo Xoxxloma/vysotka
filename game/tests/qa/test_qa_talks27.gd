@@ -267,13 +267,13 @@ func test_the_three_s_lines_in_the_volume_of_section_2() -> bool:
 			check(key.begins_with("TALK_%s_IN_%s_" % [String(who).to_upper(), cond.to_upper()]), "§8як.4 %s: the key %s as TALK_<WHO>_IN_<COND>_<N> (%s)" % [who, key, cond])
 	parts += 1
 	for who in WHO:
-		# §8яч.4: the four explanations (how_*, said once, before the round) are not the round's talks -
-		# counted apart.
+		# §8яч.4: the four explanations (how_*, said once, before the round; the teacher's fifth is of the alarm,
+		# §8яю.2) are not the round's talks - counted apart.
 		var convs: Array = (table.get(String(who), {}) as Dictionary).get("conv", [])
 		var round_talks := convs.filter(func(c: Variant) -> bool: return not (c is Dictionary and String((c as Dictionary).get("id", "")).begins_with("how_")))
 		var talks := _count(round_talks)
 		check(talks >= TALKS_EACH.x and talks <= TALKS_EACH.y, "§2 %s: %d talks «Поговорить» (the explanations apart), 6-8" % [who, talks])
-		check_eq(convs.size() - round_talks.size(), 4, "§8яч.4 %s: four explanations besides" % who)
+		check_eq(convs.size() - round_talks.size(), 5 if who == &"teacher" else 4, "§8яч.4 %s: his explanations besides" % who)
 	parts += 1
 	for who in WHO:
 		var after: Dictionary = (table.get(String(who), {}) as Dictionary).get("after_conv", {})

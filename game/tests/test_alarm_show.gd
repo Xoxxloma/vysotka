@@ -1,7 +1,7 @@
 ## Rules §8яю.2, the tiers' alarms as the player sees them, on the game's own scene and defaults: nowhere before the
 ## first win over the first tier's boss; after it on the plate at the shelter's door, the instrument's lamp, the rooms' boards,
-## the boss's boards, the run's summary and in one talk after a rise; a level lost is told once; a preset's run tells no
-## change. The rule itself: test_alarm.gd.
+## the boss's boards and the run's summary; a level lost is told once; a preset's run tells no
+## change. The rule itself: test_alarm.gd; what the three say of it: test_alarm_talk.gd.
 extends TestCase
 
 const ALARM := preload("res://run/alarm.gd")
@@ -372,35 +372,6 @@ func test_a_preset_s_run_tells_no_change() -> bool:
 	_check_lamp(META_PRESETS.ALARMS[0], "the preset's level")
 	check_eq(_lamp().beat, 1.0, "no flash")
 	return true
-
-
-func test_the_three_speak_of_a_rise_once() -> bool:
-	MetaStore.set_talk_value(ShelterTalks.ROOM, ShelterTalks.SAID_FIRST, 1)
-	_keep(1, 1)
-	_check_entry(true, "a rise")
-	_check_entry(false, "said")
-	_keep(2, 1)
-	_check_entry(true, "another tier's")
-	_keep(1, 0)
-	_check_entry(false, "a fall is the plate's")
-	_keep(1, 1)
-	_check_entry(true, "a rise again")
-	return true
-
-
-## A line that ranks higher first: the rise waits for the next return.
-func test_a_rise_waits_for_a_greater_news() -> bool:
-	_keep(1, 1)
-	var said := ShelterTalks.entry()
-	check_eq(said[0]["cond"], ShelterTalks.FIRST, "control: the first meeting first")
-	_check_entry(true, "the rise after it")
-	return true
-
-
-func _check_entry(of_alarm: bool, told: String) -> void:
-	var said := ShelterTalks.entry()
-	var cond: StringName = said[0]["cond"] if not said.is_empty() else &""
-	check(cond != &"" and (cond == ShelterTalks.RISEN) == of_alarm, "%s: %s" % [told, said])
 
 
 ## A sign no board has is a hole in the line.
