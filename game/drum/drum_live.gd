@@ -25,6 +25,8 @@ const VIA_F := &"f"
 ## Why a press pricked nothing (ampoule_refused; the hero's caption says it).
 const AMPOULE_AT_FLOOR := &"at_floor"
 const AMPOULE_NONE := &"none"
+## The shots it holds and their charge (stock()).
+const STOCK := preload("res://drum/shot_stock.gd")
 
 var drum: Drum = Drum.new()
 ## There are live enemies in the room (set by the run director). While false the
@@ -38,6 +40,8 @@ var combat_active: bool = false:
 ## Rules §8яф.6: the trophies' say on a slot's info - (info: Dictionary) -> void, it fills the info's
 ## plan, count and count_most (Trophies sets it as it takes the drum).
 var slot_say: Callable = Callable()
+## Rules §8яс.11: the spare shots' say on the stock - (stock: STOCK) -> void (ShooterEffects sets it as it takes the drum).
+var stock_say: Callable = Callable()
 
 
 ## `drum/enabled`: 0 switches the whole drum off.
@@ -89,6 +93,18 @@ func cooldown_left() -> float:
 ## run yet.
 func cooldown_total() -> float:
 	return 0.0
+
+
+## The drum's shots now: its own by its recharge, the spare ones as they are said (stock_say).
+func stock() -> STOCK:
+	var out := STOCK.new()
+	if is_ready():
+		out.ready = 1
+	elif cooldown_total() > 0.0:
+		out.fill = clampf(1.0 - cooldown_left() / cooldown_total(), 0.0, 1.0)
+	if stock_say.is_valid():
+		stock_say.call(out)
+	return out
 
 
 ## Rules §8яб.7, §8ящ: what F's shot would fire now - the module's id, ModuleDb.NONE for nothing.

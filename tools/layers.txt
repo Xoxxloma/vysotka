@@ -18,6 +18,7 @@ drum/module_db.gd | shared
 drum/module_def.gd | shared
 drum/passives/*/rows.gd | shared
 drum/drum_live.gd | shared
+drum/shot_stock.gd | shared
 drum/recharge.gd | shared
 rooms/room_layout.gd | shared
 rooms/room_nav.gd | shared

@@ -41,8 +41,6 @@ const TUNING: Dictionary[StringName, float] = {
 	&"ricochet/radius": 5.0,
 	&"ricochet/scale": 0.5,
 }
-## The drum widget's «×2» finds it (SpareMark).
-const GROUP := &"shooter_effects"
 const SOURCE_BOLT := &"shooter_bolt"
 const SOURCE_COVER := &"shooter_cover"
 const DOUBLER := &"doubler"
@@ -163,8 +161,8 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Hero, run
 	_player = player
 	_run_of = run_of
 	_blow_of = blow_of
-	add_to_group(GROUP)
 	if controller != null:
+		controller.stock_say = _say_stock
 		controller.started.connect(_on_started)
 		controller.module_cast.connect(_on_module_cast)
 	if effects != null:
@@ -202,9 +200,15 @@ func advance(delta: float) -> void:
 		_tick_repeats(delta)
 
 
-## The spare charges the drum holds now (the HUD's, the tests').
+## The spare charges the drum holds now.
 func spare() -> int:
 	return _spare
+
+
+## The spare charges' say on the drum's stock (DrumLive.stock): their places, the ready ones, how far the next one is.
+func _say_stock(stock: DrumLive.STOCK) -> void:
+	var share := 1.0 - _spare_left / _spare_total if _spare_left > 0.0 and _spare_total > 0.0 else 0.0
+	stock.add_spares(_spare_most, _spare, share)
 
 
 func bolt_stacks() -> int:

@@ -276,6 +276,52 @@ func test_clip_a_second_charge() -> bool:
 	return true
 
 
+## The stock the screens draw (DrumLive.stock) is the real one: a shot more a spare, each filling in its own time; the
+## fists' cut hurries the drum's own alone.
+func test_the_stock_says_the_real_shots() -> bool:
+	_stage()
+	_dummy(Vector3(0.0, 0.0, -3.0))
+	var stock := _controller.stock()
+	check_eq([stock.most, stock.ready], [1, 1], "no card: one shot, ready")
+	_cards({&"clip": 3})
+	_shooter.advance(0.3)
+	stock = _controller.stock()
+	check_eq([stock.most, stock.ready], [3, 3], "§8яс.11 two spare charges: three shots, all ready")
+	var gap := Tuning.f(&"drum/shot_gap", 0.0)
+	for shot in 3:
+		check(_controller.fire(), "control: shot %d" % (shot + 1))
+		if shot < 2:
+			_controller.advance(gap)
+	stock = _controller.stock()
+	check_eq([stock.most, stock.ready], [3, 0], "three shots in a row: none left of three")
+	var whole := _controller.cooldown_total()
+	_controller.advance(whole * 0.25)
+	check_near(_controller.stock().fill, 0.25, "a quarter of the recharge")
+	_controller.cut_cooldown(whole * 0.5)
+	stock = _controller.stock()
+	check_near(stock.fill, 0.75, "the fists' cut fills it further")
+	check_near(stock.held, 0.0, "and none of the spare ones")
+	_controller.advance(whole)
+	check_eq(_controller.stock().ready, 1, "the drum's own ready")
+	var spent := 0.0
+	while _shooter.spare() == 0 and spent < whole * 4.0:
+		_shooter.advance(whole * 0.1)
+		spent += whole * 0.1
+		if _shooter.spare() == 0:
+			check_near(_controller.stock().fill, spent / whole, "the first spare fills in the shot's recharge", 0.001)
+	check_near(spent, whole, "ready as the row said", whole * 0.1 + 0.001)
+	check_eq(_controller.stock().ready, _shooter.spare() + 1, "the ready ones are the drum's own and its spares")
+	_shooter.advance(whole * 0.5)
+	check_near(_controller.stock().fill, 0.5, "the second after the first, half charged", 0.001)
+	_controller.fire()
+	_controller.advance(gap)
+	_controller.fire()
+	stock = _controller.stock()
+	check_eq(stock.ready, 0, "both fired")
+	check_near(stock.held, 0.5, "the half of the spare one stands while the drum's own recharges", 0.001)
+	return true
+
+
 ## «Конденсатор»'s mark: «×2» in the drum widget's corner while the spare is ready, the widget's words'
 ## colour; none once it is spent.
 func test_clip_mark_on_the_widget() -> bool:

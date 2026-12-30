@@ -24,6 +24,7 @@ const OVERCLOCK := preload("res://ui/overclock_look.gd")
 ## radius DIAL_UNIT) the row's top under the centre, a slot's side, the gap, the
 ## plan's line under the row (its baseline, its letters).
 const TROPHY := preload("res://ui/trophy_slots.gd")
+const SPARE_MARK := preload("res://ui/spare_mark.gd")  # §8яс.11: «Конденсатор»'s «×2» while its spare is ready.
 const WHEEL_RING := preload("res://ui/wheel_ring.gd")  # The wheel's «до щелчка» ring.
 ## The dial's drawing and the levels' marks.
 const DIAL := preload("res://ui/drum_dial_look.gd")
@@ -137,6 +138,7 @@ var _was_jammed: bool = false
 var _seal_stamp: Control
 ## The wheel's ring flashes this long still after a click (s).
 var _wheel_flash: float = 0.0
+var _spare_mark := SPARE_MARK.new()
 ## The side of the middle's square as _layout() lays it.
 var _misfire_side: float = 0.0
 
@@ -188,7 +190,7 @@ func _ready() -> void:
 	_plan.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_plan.visible = false
 	add_child(_plan)
-	add_child(preload("res://ui/spare_mark.gd").new())  # §8яс.11: «Конденсатор»'s «×2» while its spare is ready.
+	add_child(_spare_mark)
 	resized.connect(_layout)
 	Events.drum_changed.connect(refresh)
 	Events.drum_ready.connect(_on_drum_ready)
@@ -206,6 +208,7 @@ func _process(delta: float) -> void:
 ## The controller whose drum is shown.
 func bind(controller: DrumLive) -> void:
 	_controller = controller
+	_spare_mark.controller = controller
 	if controller != null and not controller.wheel_clicked.is_connected(_on_wheel_clicked):
 		controller.wheel_clicked.connect(_on_wheel_clicked)
 	if is_node_ready():
