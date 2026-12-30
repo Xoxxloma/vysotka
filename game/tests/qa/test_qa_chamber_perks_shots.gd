@@ -59,33 +59,24 @@ func _struck_for(enemy: Enemy, amount: float) -> float:
 func test_the_catch() -> bool:
 	await _run(&"harpoon")
 	for level in LEVELS:
-		await _anew(&"harpoon", &"harpoon_reload", level, [Vector3(5.0, 0.0, 0.0), Vector3(0.0, 0.0, 7.0)])
-		await _fire(PULLED)
-		check_near(_back(0.0), 0.0, "level %d: the hook alone gives nothing" % level, 0.03)
-		var total := drum.cooldown_total()
+		var cut := _by(level, 0.8, 1.0, 1.2)
+		for elite: bool in [false, true]:
+			await _anew(&"harpoon", &"harpoon_reload", level, [Vector3(5.0, 0.0, 0.0), Vector3(0.0, 0.0, 7.0)])
+			_stood[0].is_elite = elite
+			await _fire(PULLED)
+			check_near(_back(0.0), cut, "level %d: %s hooked" % [level, "an elite" if elite else "a creep"], 0.04)
 		var left := drum.cooldown_left()
 		kill(_stood[0])
-		check_near(left - drum.cooldown_left(), minf(total * 0.7, left), "level %d: he is finished off" % level, 0.05)
-		var paid_at := clock.now
-		var every := _by(level, 8.0, 7.0, 6.0)
-		for late: bool in [false, true]:
-			while late and clock.now < paid_at + every:
-				await physics_frames(1)
-			_stood = [_bag(spawn(&"creep", HERO + Vector3(5.0, 0.0, 0.0))), _stood[1]] as Array[Enemy]
-			await _all_up()
-			place_player(HERO)
-			await _charged()
-			await _fire(PULLED)
-			left = drum.cooldown_left()
-			kill(_stood[0])
-			check(clock.now - paid_at < every or late, "control: within %.0f s" % every)
-			check_near(left - drum.cooldown_left(), minf(total * 0.7, left) if late else 0.0, "level %d: the next one %s %.0f s" % [level, "after" if late else "within", every], 0.05)
+		check_near(left - drum.cooldown_left(), 0.0, "level %d: his death gives nothing more" % level, 0.03)
+		await _anew(&"harpoon", &"harpoon_reload", level, [Vector3(0.0, 0.0, 7.0)])
+		await _fire(PULLED)
+		check_near(_back(0.0), 0.0, "level %d: nobody hooked" % level, 0.03)
 	for level in LEVELS:
 		await _anew(&"harpoon", &"harpoon_reload", level, [])
 		await _boss(6.0)
 		await _charged()
 		await _fire(PULLED)
-		check_near(_back(0.0), 0.0, "level %d: a boss hooked, as anyone, gives nothing" % level, 0.03)
+		check_near(_back(0.0), _by(level, 0.8, 1.0, 1.2), "level %d: a boss as anyone" % level, 0.04)
 	await finish()
 	return true
 

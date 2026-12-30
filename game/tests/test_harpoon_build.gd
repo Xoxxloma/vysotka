@@ -466,41 +466,64 @@ func test_the_splash_strikes_a_boss_he_flew_to() -> bool:
 	return true
 
 
-## What a death of the hooked one, of a blow of the fists, leaves of the recharge: a share of the whole.
-func _left_after_the_death() -> float:
-	var hooked := _enemy(Vector3(0.0, 0.0, -7.0))
-	await _hook(hooked)
-	var before := _rig.rig.drum.cooldown_left()
-	hooked.hurtbox.take_hit(HitInfo.make(5000.0, HitInfo.KIND_MELEE, _rig.hero))
-	var gone := (before - _rig.rig.drum.cooldown_left()) / _rig.rig.drum.cooldown_total()
-	hooked.queue_free()
-	return gone
-
-
-func test_the_catch_gives_the_recharge_back() -> bool:
-	for level in LEVELS:
-		var every := Rig.at_level(level, 8.0, 7.0, 6.0)
-		await _stage(&"harpoon_reload", level)
-		check_near(await _left_after_the_death(), 0.7, "level %d: 70 %% of it" % level, 0.02)
-		check_near(await _left_after_the_death(), 0.0, "level %d: not again so soon" % level, 0.02)
-		await _rig.wait(every)
-		check_near(await _left_after_the_death(), 0.7, "level %d: in %.0f s again" % [level, every], 0.02)
-		_rig.hold(HARPOON, [])
-	return true
-
-
-func test_a_hooked_boss_alive_gives_nothing_back() -> bool:
-	var plain := await _left_with_a_boss(&"harpoon_weak", 1)
-	check_near(plain - await _left_with_a_boss(&"harpoon_reload", 1), 0.0, "level 1", 0.05)
-	check_near(plain - await _left_with_a_boss(&"harpoon_reload", 3), 0.0, "level 3", 0.05)
-	return true
-
-
-func _left_with_a_boss(id: StringName, level: int) -> float:
+## What is left of the recharge when the hook is through with `scene`'s one (null - nobody on its line).
+func _left_after(id: StringName, level: int, scene: PackedScene = null, elite: bool = false, hp: float = Rig.TOUGH) -> float:
 	await _stage(id, level)
-	var boss := _enemy(Vector3(0.0, 0.0, -7.0), BOSS_SCENE)
-	await _hook(boss)
+	var enemy: Enemy = null
+	if scene != null:
+		enemy = _enemy(Vector3(0.0, 0.0, -7.0), scene, hp)
+		enemy.is_elite = elite
+	await _fire()
+	await _rig.wait(WHOLE_PULL)
 	var left := _rig.rig.drum.cooldown_left()
-	boss.queue_free()
+	if is_instance_valid(enemy):
+		enemy.queue_free()
 	await physics_frames(2)
 	return left
+
+
+func test_the_catch_cuts_the_recharge_whoever_is_hooked() -> bool:
+	for level in LEVELS:
+		var cut := Rig.at_level(level, 0.8, 1.0, 1.2)
+		for scene: PackedScene in [CREEP_SCENE, BOSS_SCENE]:
+			var plain := await _left_after(&"harpoon_weak", level, scene)
+			check_near(plain - await _left_after(&"harpoon_reload", level, scene), cut, "level %d: %s" % [level, scene.resource_path], 0.05)
+		var plain_elite := await _left_after(&"harpoon_weak", level, CREEP_SCENE, true)
+		check_near(plain_elite - await _left_after(&"harpoon_reload", level, CREEP_SCENE, true), cut, "level %d: an elite" % level, 0.05)
+	return true
+
+
+func test_one_dead_of_the_hook_is_a_catch_too() -> bool:
+	var plain := await _left_after(&"harpoon_weak", 1, CREEP_SCENE, false, HOOK * 0.5)
+	check_near(plain - await _left_after(&"harpoon_reload", 1, CREEP_SCENE, false, HOOK * 0.5), 0.8, "it fell of the bite", 0.05)
+	return true
+
+
+func test_a_hook_past_everyone_is_no_catch() -> bool:
+	check_near(await _left_after(&"harpoon_weak", 3) - await _left_after(&"harpoon_reload", 3), 0.0, "nobody hooked", 0.05)
+	return true
+
+
+## No time of its own: each shot pays, one right after another; a death of the hooked one pays nothing.
+func test_every_shot_s_catch_pays_and_a_death_does_not() -> bool:
+	await _stage(&"harpoon_reload")
+	var hooked := _enemy(Vector3(0.0, 0.0, -7.0))
+	var drum := _rig.rig.drum
+	for shot in 3:
+		await _hook(hooked)
+		check_near(drum.cooldown_total() - drum.cooldown_left() - WHOLE_PULL, 0.8, "shot %d" % (shot + 1), 0.05)
+	var before := drum.cooldown_left()
+	hooked.hurtbox.take_hit(HitInfo.make(5000.0, HitInfo.KIND_MELEE, _rig.hero))
+	check_near(before - drum.cooldown_left(), 0.0, "he is finished off")
+	return true
+
+
+## Rules §8яяг.18: what others give back of the same recharge counts with it, 70 % at most together.
+func test_the_catch_is_under_the_common_limit() -> bool:
+	await _stage(&"harpoon_reload", 3)
+	var hooked := _enemy(Vector3(0.0, 0.0, -7.0))
+	await _hook(hooked)
+	var drum := _rig.rig.drum
+	var gave := _rig.rig.passives.acting(&"harpoon_reload").port.refund(1.0)
+	check_near(gave, drum.cooldown_total() * 0.7 - 1.2, "the rest of the 70 %, no more", 0.05)
+	return true

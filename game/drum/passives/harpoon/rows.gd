@@ -18,10 +18,7 @@ const ROWS: Array[Dictionary] = [
 	}},
 	{"id": &"harpoon_weak",
 		"numbers": {"share": [&"harpoon_weak/share", ModuleDef.PERCENT], "sec": [&"harpoon_weak/sec", ModuleDef.DECIMAL]}},
-	{"id": &"harpoon_reload", "takes": [BuildWords.KILL], "numbers": {
-		"share": [&"harpoon_reload/share", ModuleDef.PERCENT], "every": [&"harpoon_reload/every", ModuleDef.DECIMAL],
-		"window": [&"harpoon_reload/window", ModuleDef.DECIMAL],
-	}},
+	{"id": &"harpoon_reload", "numbers": {"cut": [&"harpoon_reload/cut", ModuleDef.DECIMAL]}},
 	{"id": &"harpoon_sling", "gives": [BuildWords.WALL, BuildWords.DASH], "numbers": {
 		"sec": [&"harpoon_sling/sec", ModuleDef.DECIMAL], "damage": [&"harpoon_sling/damage", ModuleDef.DAMAGE],
 	}},

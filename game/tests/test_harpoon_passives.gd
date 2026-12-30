@@ -193,6 +193,33 @@ func test_the_current_once_a_shot_with_a_repeat_between_its_hooks() -> bool:
 	return true
 
 
+## Level 3's two hooks are one catch; «Дублёр»'s repeat (its every fourth shot) between them is another.
+func test_the_catch_once_a_shot_with_a_repeat_between_its_hooks() -> bool:
+	_run.upgrades = {ShooterEffects.DOUBLER: 1}
+	_stage([&"harpoon_reload"])
+	for step in 2:
+		check(_rig.drum.drum.raise_level(&"harpoon", 3), "control: level %d" % (step + 2))
+	Events.drum_changed.emit()
+	# Neither dies of the bites: the repeat finds a third.
+	var places: Array[Vector3] = [Vector3(0.0, 0.0, -5.0), Vector3(0.0, 0.0, -10.0), Vector3(5.0, 0.0, 0.0)]
+	var bodies: Array[Enemy] = []
+	for at in places:
+		bodies.append(_enemy(at))
+	for shot in 4:
+		for index in bodies.size():
+			bodies[index].clear_knockback()
+			bodies[index].global_position = places[index]
+			bodies[index].health.reset()
+		await _fire()
+		await seconds(WHOLE_PULL)
+		check(_lost(bodies[0]) >= 30.0 and _lost(bodies[1]) >= 30.0, "control: shot %d hooked two" % (shot + 1))
+		var back := _rig.drum.cooldown_total() - _rig.drum.cooldown_left() - WHOLE_PULL
+		check_near(back, 1.6 if shot == 3 else 0.8, "shot %d" % (shot + 1), 0.05)
+		_rig.drum.cut_cooldown(INF)
+		await seconds(0.3)
+	return true
+
+
 func _splash_at_3m(ids: Array[StringName], hooked_hp: float = 1000.0) -> float:
 	_stage(ids)
 	_enemy(Vector3(0.0, 0.0, -7.0), hooked_hp)
@@ -551,10 +578,8 @@ func _five(ids: Array[StringName]) -> void:
 	check(beside.is_stunned(), "the current")
 	if ids.has(&"harpoon_barbs"):
 		check(_lost(far) > 30.0, "the wound")
+	if ids.has(&"harpoon_reload"):
+		check_near(_rig.drum.cooldown_total() - _rig.drum.cooldown_left() - WHOLE_PULL, 0.8, "the catch", 0.05)
 	var before := far.health.hp
 	far.hurtbox.take_hit(HitInfo.make(FIST, HitInfo.KIND_MELEE, _player))
 	check_near(before - far.health.hp, FIST * 1.25, "the mark")
-	var left := _rig.drum.cooldown_left()
-	far.hurtbox.take_hit(HitInfo.make(5000.0, HitInfo.KIND_MELEE, _player))
-	if ids.has(&"harpoon_reload"):
-		check(left - _rig.drum.cooldown_left() > 1.0, "the reload")
