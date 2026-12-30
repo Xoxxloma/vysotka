@@ -18,9 +18,8 @@ const COLOR_CASING := Color(0.8, 0.9, 1.0)
 ## «Заслон» (§8б.11): its mark by the health while it is armed.
 const SCREEN_TEXT := &"HUD_SCREEN"
 ## §8яв.3а with §8яд.5б: the inspector's mark at the health bar - «БРАК +25 %»
-## (its word there only), the frame's width.
+## (its word there only).
 const DEFECT_TEXT := "%s +%d %%"
-const DEFECT_BORDER := 3
 ## Room left under the drum block for the two lines of the controls hint.
 const HINT_LINE := 72
 ## The controls hint (§9): the fight on the first line, the drum on the second; drum keys only with a drum,
@@ -34,7 +33,8 @@ const HINT_LOOP_WHEEL_Q := &"HINT_LOOP_WHEEL_Q"
 const WHEEL := preload("res://drum/drum_wheel.gd")
 const HINT_PAUSE := &"HINT_PAUSE"
 const HINT_SEPARATOR := "  ·  "
-## The room line (§10.6): "Ярус 1 · комната 3/6 · волна 2/2"; a rest room says so instead of a wave.
+## The room line (§10.6): "Ярус 1 · комната 3/6 · волна 2/2"; a rest room says so instead of a wave. The team's own:
+## the public build shows none of it, the run's note alone (_refresh_room_line).
 const ROOM_TEXT := &"HUD_ROOM"
 ## §8с.8: a tier with a name - «Ярус 2 · Цеха · комната 3/9».
 const ROOM_NAMED_TEXT := &"HUD_ROOM_NAMED"
@@ -103,9 +103,7 @@ var _shelter: bool = false
 var _shelter_drum: bool = false
 ## A talk's window open (set_talk_open).
 var _talk_open: bool = false
-## §8яв.1, §8яв.3а: the inspector's mark «БРАК» on the hero - a red frame round the health bar and its share
-## by it while it lasts.
-var _health_back: StyleBoxFlat
+## §8яв.1, §8яв.3а: the inspector's mark «БРАК» on the hero - its share by the health while it lasts.
 var _defect_chip: Label
 var _defect_on: bool = false
 ## The controls hint as RunOverlay wants it (shown in the first rooms).
@@ -186,13 +184,9 @@ func _show_defect(on: bool) -> void:
 	if _defect_chip != null:
 		_defect_chip.text = DEFECT_TEXT % [Strings.of(Inspector.STAMP_KEY), roundi(Inspector.boost_share() * 100.0)]
 		_defect_chip.visible = on
-	if _health_back != null:
-		_health_back.border_color = Palette.DANGER if on else Color(0.0, 0.0, 0.0, 0.0)
-		_health_back.set_border_width_all(DEFECT_BORDER if on else 2)
-		_health_bar.queue_redraw()
 
 
-## True while the mark's frame and share show at the health bar.
+## True while the mark's share shows at the health bar.
 func is_defect_shown() -> bool:
 	return _defect_on
 
@@ -485,12 +479,18 @@ func _refresh_controls() -> void:
 	_controls_label.text = controls_text(has_drum, Settings.is_gamepad())
 
 
+## §10.6: the tier, the room, the wave and what is next are the team's; the player's is the run's note alone.
 func _refresh_room_line() -> void:
-	var parts := PackedStringArray([_room_text])
-	for part: String in [_wave_text, run_note if not run_note.is_empty() else _next_text]:
+	var words: Array[String] = [_room_text, _wave_text, run_note if not run_note.is_empty() else _next_text]
+	if Tuning.public_build:
+		words = [run_note]
+	var parts := PackedStringArray()
+	for part in words:
 		if not part.is_empty():
 			parts.append(part)
 	_room_label.text = ROOM_SEP.join(parts)
+	# A label keeps its old text's width: an empty one would hold the marks at the screen's edge off (EdgePointer).
+	_room_label.visible = not parts.is_empty()
 
 
 ## §8як.8: the bottom-left corner - the dial (disc, health arc, armour plates, dash arcs), the plate of
@@ -517,7 +517,6 @@ func _build_resources() -> void:
 	corner.add_child(health)
 	_health_bar = health
 	_health_fill = health.fill_box
-	_health_back = health.back_box
 
 	var armor := HudDial.ArmorArc.new()
 	armor.name = "Armor"

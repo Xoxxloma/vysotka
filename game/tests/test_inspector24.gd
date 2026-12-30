@@ -209,7 +209,7 @@ func test_a_blow_of_the_hero_s_on_it_takes_the_mark_off() -> bool:
 	return true
 
 
-func test_at_the_health_bar_a_red_frame_and_plus_25() -> bool:
+func test_at_the_health_bar_plus_25() -> bool:
 	_begin(Vector3(0.0, 0.0, 0.0))
 	var hud := GameHud.new()
 	add_node(hud)
@@ -217,7 +217,7 @@ func test_at_the_health_bar_a_red_frame_and_plus_25() -> bool:
 	check(not hud.is_defect_shown(), "control: none")
 	var mark := Inspector.stamp(_player)
 	await frames(2)
-	check(hud.is_defect_shown(), "§8яв.3а a red frame at the health bar")
+	check(hud.is_defect_shown(), "§8яв.3а the mark at the health bar")
 	check_eq(hud.defect_text(), "%s +25 %%" % Strings.of(&"STAMP_DEFECT"), "§8яв.3а with §8яд.5б «БРАК +25 %» by it")
 	mark.take_off()
 	await frames(2)

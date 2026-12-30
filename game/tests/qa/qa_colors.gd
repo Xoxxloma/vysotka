@@ -725,8 +725,8 @@ func owner_of(node: Node) -> StringName:
 		# danger's red.
 		if walker.is_in_group(DEFECT_MARKS):
 			return &"danger"
-		# The same mark's chip in the HUD (§8яв.1 with 3а: «a red frame round the health bar and
-		# «+25 %» by it while it lasts» - a danger), while the HUD shows it.
+		# The same mark's chip in the HUD (§8яв.1 with 3а: «БРАК +25 %» by the
+		# health while it lasts - a danger), while the HUD shows it.
 		if String(walker.name) == "Defect" and overlay != null and overlay.hud != null and overlay.hud.is_ancestor_of(walker) and overlay.hud.is_defect_shown():
 			return &"danger"
 		# The fixer's zone of interference (§8яв, п. 3а: its red outline where the hero stood - the

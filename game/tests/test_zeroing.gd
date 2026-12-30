@@ -1,12 +1,11 @@
 ## «Пристрелка» (§8яф.23, the shooter's card): the chance of a shot's crit grows with each shot that hit and was no crit,
-## a crit begins it anew; what is no judged shot changes nothing; the count is the run's; it is shown by the drum.
+## a crit begins it anew; what is no judged shot changes nothing; the count is the run's.
 extends TestCase
 
 const SOURCE := &"test_zeroing"
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const DUMMY_SCENE := preload("res://enemies/dummy.tscn")
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
-const CRIT_MARK := preload("res://ui/crit_mark.gd")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
 const CARD := &"zeroing"
 const CHANCE := &"shot_crit/chance"
@@ -151,32 +150,4 @@ func test_the_count_is_the_run_s() -> bool:
 	_run.upgrades[CARD] = 1
 	await physics_frames(2)
 	check_near(_chance(), _step(1), "with it - from the beginning")
-	return true
-
-
-## By the drum: nothing without a chance, the chance as it grows, a flare on a crit.
-func test_the_drum_shows_it() -> bool:
-	await _stage(0)
-	var widget := DrumWidget.new()
-	widget.size = Vector2(160.0, 182.0)
-	add_node(widget)
-	widget.bind(_controller)
-	await frames(2)
-	var mark := widget.find_child(CRIT_MARK.NAME, false, false) as CRIT_MARK
-	check(mark != null and not mark.visible, "no card - no word")
-	_run.upgrades[CARD] = 1
-	await physics_frames(2)
-	await frames(2)
-	check(mark.visible and mark.said().contains(str(Strings.percent(_step(1)))), "the chance: %s" % mark.said())
-	_dummy()
-	await _shot()
-	await frames(2)
-	check(mark.said().contains(str(Strings.percent(2.0 * _step(1)))), "grown by a shot: %s" % mark.said())
-	check(not mark.is_flaring(), "control: at rest")
-	_run.shots_uncrit = 1000
-	await physics_frames(2)
-	Tuning.add_modifier(SOURCE, &"crit/chance_max", Tuning.Op.SET, 1.0)
-	_effects.cast(&"wave")
-	await frames(4)
-	check(mark.is_flaring(), "§8яф.23 it flares on a crit")
 	return true

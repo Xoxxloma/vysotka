@@ -2,6 +2,7 @@ extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
 const Contracts := preload("res://tests/stubs/contracts.gd")
+const DECREE_HUD := preload("res://ui/decree_hud.gd")
 ## UI sizes the layout must hold at. With stretch canvas_items + expand and a
 ## 1600 x 900 base: 1280 x 720 -> 1600 x 900, 2560 x 1080 -> 2133 x 900, 4:3 -> 1600 x 1200.
 const UI_SIZES: Array[Vector2i] = [Vector2i(1600, 900), Vector2i(2133, 900), Vector2i(1600, 1200)]
@@ -19,6 +20,7 @@ func pinned() -> Dictionary:
 
 
 func cleanup() -> void:
+	Tuning.public_build = false
 	Tuning.remove_modifiers(NO_DELAY)
 	super.cleanup()
 
@@ -132,6 +134,27 @@ func test_room_line_comes_from_the_director_and_the_waves() -> bool:
 	check_eq(overlay.hud.get_room_text(), "Ярус 2 · комната 1/6", "a new room starts without a wave")
 	Events.wave_started.emit(0, 0)
 	check_eq(overlay.hud.get_room_text(), "Ярус 2 · комната 1/6", "a room without waves shows none")
+	return true
+
+
+## §10.6: the build for people says neither the tier nor the room nor the wave; what the player needs of that place
+## stays - the delivery's count on the line, the decree's name and rule on its own plate.
+func test_the_public_build_has_no_room_line() -> bool:
+	Tuning.public_build = true
+	var overlay := _overlay()
+	var director := _director()
+	overlay.bind_director(director)
+	var line := overlay.hud.get_node(^"RoomLine") as Control
+	director.room_started.emit(_room(1, 3, 6))
+	Events.wave_started.emit(0, 2)
+	overlay.hud.set_tier_types("бой", "элитка")
+	check_eq(overlay.hud.get_room_text(), "", "no tier, room, wave or next room")
+	check(not line.visible, "and no empty line at the top")
+	director.decree_started.emit(&"rush")
+	check((overlay.decree_hud as DECREE_HUD).plate_text().contains(Decree.rule_of(&"rush")), "the decree's rule stays")
+	overlay.hud.run_note = "доставка"
+	check_eq(overlay.hud.get_room_text(), "доставка", "the delivery's count alone")
+	check(line.visible, "seen in the line's place")
 	return true
 
 
