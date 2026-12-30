@@ -357,12 +357,12 @@ func _bolt_leaves(dying_first: bool, held: Array[StringName], sec: float) -> voi
 	check(not heir.is_stunned(), "and no longer (%s)" % said)
 
 
-## Rules §8яяг.18: the bolt and the stun of its own dead's heirs are one shot, in either order - with «Судорога» its 2 s
+## Rules §8яяг.18: the bolt and the stun of its own dead's heirs are one shot, in either order - with «Судорога» its 2.5 s
 ## hold, not the charge's 1 s.
 func test_the_bolt_and_its_dead_s_charge_are_one_shot() -> bool:
 	for dying_first: bool in [true, false]:
 		await _bolt_leaves(dying_first, [&"chain_heir"], 1.0)
-		await _bolt_leaves(dying_first, [&"chain_heir", &"chain_hold"], 2.0)
+		await _bolt_leaves(dying_first, [&"chain_heir", &"chain_hold"], 2.5)
 		# The charge the longer of the two: it too holds whichever came first.
 		Tuning.add_modifier(SOURCE, &"chain_heir/stun", Tuning.Op.SET, 2.6)
 		await _bolt_leaves(dying_first, [&"chain_heir"], 2.6)

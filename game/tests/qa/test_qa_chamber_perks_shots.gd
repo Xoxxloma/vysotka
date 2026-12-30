@@ -398,13 +398,13 @@ func test_the_dynamo() -> bool:
 				ring.append(Vector3(2.5, 0.0, 0.0).rotated(Vector3.UP, TAU * index / count))
 			await _anew(&"wave", &"wave_refund", level, ring)
 			await _fire(0.05)
-			check_near(_back(0.0), minf(_by(level, 0.25, 0.3, 0.35) * count, _by(level, 1.2, 1.4, 1.6)), "level %d: %d struck" % [level, count], 0.04)
+			check_near(_back(0.0), minf(_by(level, 0.6, 0.7, 0.8) * count, 2.4), "level %d: %d struck" % [level, count], 0.04)
 	for level in LEVELS:
 		await _anew(&"wave", &"wave_refund", level, [])
 		await _boss(3.0)
 		await _charged()
 		await _fire(0.05)
-		check_near(_back(0.0), _by(level, 0.25, 0.3, 0.35), "level %d: a boss as anyone" % level, 0.04)
+		check_near(_back(0.0), _by(level, 0.6, 0.7, 0.8), "level %d: a boss as anyone" % level, 0.04)
 	await finish()
 	return true
 

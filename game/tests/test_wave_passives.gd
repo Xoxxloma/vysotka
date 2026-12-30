@@ -238,12 +238,26 @@ func _back(count: int, boss: bool = false, level: int = 1) -> float:
 
 func test_each_struck_takes_off_the_recharge() -> bool:
 	check_near(await _back(0), 0.0, "nobody - nothing")
-	check_near(await _back(2), 0.5, "two: 0.25 s each")
-	check_near(await _back(10), 1.2, "ten: 1.2 s, not 2.5")
-	check_near(await _back(1, true), 0.25, "a boss as anyone")
-	check_near(await _back(2, false, 3), 0.7, "level 3: 0.35 s each")
-	check_near(await _back(10, false, 3), 1.6, "level 3: 1.6 s at the most")
-	check_near(await _back(1, true, 3), 0.35, "level 3: a boss as anyone")
+	check_near(await _back(2), 1.2, "two: 0.6 s each")
+	check_near(await _back(10), 2.4, "ten: 2.4 s, not 6")
+	check_near(await _back(1, true), 0.6, "a boss as anyone")
+	check_near(await _back(2, false, 3), 1.6, "level 3: 0.8 s each")
+	check_near(await _back(10, false, 3), 2.4, "level 3: 2.4 s at the most")
+	check_near(await _back(1, true, 3), 0.8, "level 3: a boss as anyone")
+	return true
+
+
+## Rules §8яяг.18: what another gives back of the same recharge counts with «Динамо»'s, 70 % of it at most together.
+func test_its_refund_and_another_s_are_under_one_limit() -> bool:
+	await _stage([&"wave_refund"])
+	for index in 3:
+		_rig.dummy(Vector3(3.0, 0.0, 0.0).rotated(Vector3.UP, TAU * index / 3))
+	await physics_frames(2)
+	check(_rig.rig.drum.fire(), "the drum's shot")
+	var whole := _rig.rig.drum.cooldown_total()
+	check_near(whole - _rig.rig.drum.cooldown_left(), 1.8, "control: three struck, 0.6 s each")
+	_rig.rig.passives.acting(&"wave_refund").port.refund(0.5)
+	check_near(_rig.rig.drum.cooldown_left(), whole * 0.3, "half of it more by another: 30 % left, not 10")
 	return true
 
 
@@ -258,7 +272,7 @@ func test_all_six_at_once() -> bool:
 	check(_off(enemy) < 1.6, "wide and drawn in: from 6.5 m to %.2f" % _off(enemy))
 	check_near(Rig.lost(enemy), WAVE * 2.0, "struck by him: twice")
 	check(enemy.is_slowed(), "slowed")
-	check_near(_rig.rig.drum.cooldown_total() - _rig.rig.drum.cooldown_left(), 0.5 + 0.3, "two struck: 0.5 s off, 0.3 s gone", 0.05)
+	check_near(_rig.rig.drum.cooldown_total() - _rig.rig.drum.cooldown_left(), 1.2 + 0.3, "two struck: 1.2 s off, 0.3 s gone", 0.05)
 	await _rig.wait(0.4)
 	check_near(Rig.lost(enemy), WAVE * 2.0 + ECHO, "and the echo, not doubled")
 	check_near(Rig.lost(second), WAVE * 2.0 + ECHO, "the other the same")

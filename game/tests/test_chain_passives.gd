@@ -4,6 +4,8 @@ extends TestCase
 ## each other; the numbers of levels 1 and 3; what a boss takes. The numbers: rules §8яяг.23.
 
 const Rig := preload("res://tests/stubs/chamber_rig.gd")
+const STUNS := preload("res://drum/shot_stuns.gd")
+const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const BOSS_SCENE := preload("res://enemies/boss.tscn")
 const BOLT := 23.0
 ## A boss, whom no stun holds, takes so many times as much.
@@ -83,7 +85,7 @@ func test_the_numbers_of_the_levels() -> bool:
 		await physics_frames(2)
 		_rig.fire(&"chain")
 		check_near(Rig.lost(boss), BOLT * FIRM, "«Судорога» %d: no blow of its own on a boss" % level)
-		await _rig.wait(2.5 if third else 1.9)
+		await _rig.wait(2.8 if third else 2.4)
 		check(row[0].is_stunned(), "«Судорога» %d: held still" % level)
 		await _rig.wait(0.2)
 		check(not row[0].is_stunned(), "«Судорога» %d: over" % level)
@@ -120,10 +122,10 @@ func test_the_hold_slows_a_boss_for_as_long() -> bool:
 	_rig.fire(&"chain")
 	check(not boss.is_stunned(), "no stun")
 	check(_rig.blows(boss, &"chain_hold").is_empty(), "no blow of its own")
-	await _rig.wait(1.9)
+	await _rig.wait(2.4)
 	check(boss.is_slowed(), "slowed still")
 	await _rig.wait(0.2)
-	check(not boss.is_slowed(), "2 s over")
+	check(not boss.is_slowed(), "2.5 s over")
 	return true
 
 
@@ -214,20 +216,53 @@ func test_the_bolt_goes_past_a_dead_first() -> bool:
 	return true
 
 
-func test_the_hold_is_twice_as_long_and_not_again_at_once() -> bool:
+func test_the_hold_is_longer_and_not_again_at_once() -> bool:
 	await _stage([&"chain_hold"])
 	var row := await _row(1, 3.0, 0.0)
 	_rig.fire(&"chain")
-	await _rig.wait(1.8)
-	check(row[0].is_stunned(), "still held 1.8 s after the first shot")
+	await _rig.wait(2.3)
+	check(row[0].is_stunned(), "still held 2.3 s after the first shot")
 	await _rig.wait(0.3)
-	check(not row[0].is_stunned(), "free after 2 s")
+	check(not row[0].is_stunned(), "free after 2.5 s")
 	_rig.fire(&"chain")
-	check(not row[0].is_stunned(), "the second shot, 2.1 s after the first, does not hold him")
-	await _rig.wait(1.0)
+	check(not row[0].is_stunned(), "the second shot, 2.6 s after the first, does not hold him")
+	await _rig.wait(0.5)
 	_rig.fire(&"chain")
-	await _rig.wait(1.8)
-	check(row[0].is_stunned(), "3 s after the first it does, 2 s again")
+	await _rig.wait(2.3)
+	check(row[0].is_stunned(), "3 s after the first it does, 2.5 s again")
+	return true
+
+
+## Rules §8яяг.18: a shot each time a stun of the drum may take again - «Судорога» holds nobody for good, «Петля» beside
+## it or not: between two of its stuns a creep is on its feet, a boss at its own pace.
+func test_shot_after_shot_it_holds_nobody_for_good() -> bool:
+	await _stage([])
+	var every := roundi(STUNS.tuned(&"module/stun_every") * Engine.physics_ticks_per_second) + 1
+	var alone: Array[StringName] = [&"chain_hold"]
+	var with_the_return: Array[StringName] = [&"chain_hold", &"chain_back"]
+	for level: int in [1, 2, 3]:
+		for held: Array[StringName] in [alone, with_the_return]:
+			await _level(&"chain_hold", level)
+			_rig.hold(&"chain", held, level)
+			var creep := add_node(CREEP_SCENE.instantiate()) as Enemy
+			creep.global_position = Vector3(0.0, 0.0, -3.0)
+			var boss := add_node(BOSS_SCENE.instantiate()) as Boss
+			boss.global_position = Vector3(0.0, 0.0, -5.0)
+			await _rig.wait(1.5)
+			var lasted := Vector2i.ZERO
+			for shot in 3:
+				creep.health.max_hp = Rig.TOUGH
+				creep.health.reset()
+				boss.health.reset()
+				_rig.fire(&"chain")
+				check(creep.is_stunned() and boss.is_slowed(), "%s %d, shot %d: holds them" % [held, level, shot + 1])
+				lasted = Vector2i.ZERO
+				for frame in every:
+					await physics_frames(1)
+					lasted += Vector2i(int(creep.is_stunned()), int(boss.is_slowed()))
+				check(lasted.x < every, "%s %d, shot %d: the creep on its feet before the next" % [held, level, shot + 1])
+				check(lasted.y < every, "%s %d, shot %d: the boss at its own pace before the next" % [held, level, shot + 1])
+			check(absi(lasted.x - lasted.y) <= 2, "%s %d: a boss slowed for as long as a creep is stunned" % [held, level])
 	return true
 
 
