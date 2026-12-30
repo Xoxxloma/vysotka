@@ -1,5 +1,5 @@
 ## Acceptance, rules §8яь «Уровни карт» (the catalog's table of levels), in the real game with the real keys: the
-## stage caps (§8яь.5-6), a level up raises the card's number (§8яь.1), a risky room's choice +1 (§8яь.3), the crit's
+## stage caps (§8яь.5-6), a level up raises the card's number (§8яь.1), a risky room's choice as any (§8яь.3), the crit's
 ## chance never over crit/chance_max (§8яь.4). Stage pinned 4 by TestCase.pin; a curve test sets meta/unlock_stage -1.
 extends "res://tests/qa/qa_base.gd"
 
@@ -304,7 +304,7 @@ func test_a_level_up_in_the_choice_raises_the_number() -> bool:
 	return true
 
 
-# --- §8яь.3 a risky room +1 ------------------------------------------------------------------
+# --- §8яь.3 a risky room: one level ------------------------------------------------------------------
 
 ## E at the stairs' way up: true once in tier's room 1.
 func _up_the_stairs() -> bool:
@@ -329,8 +329,8 @@ func _up_the_stairs() -> bool:
 	return int(director.run.room) == 1
 
 
-## One room's choice checked: each card at its held level + 1 + `step`, never past 3. Returns the levels seen.
-func _check_choice(offered: Array, step: int, where: String) -> Array:
+## One room's choice checked: each card at its held level + 1, never past 3. Returns the levels seen.
+func _check_choice(offered: Array, where: String) -> Array:
 	var seen: Array = []
 	for id: StringName in offered:
 		var card: Dictionary = Upgrades.card(director.run if director != null else null, id)
@@ -338,13 +338,13 @@ func _check_choice(offered: Array, step: int, where: String) -> Array:
 		if level < 0:
 			continue
 		var held := int(director.run.upgrades.get(id, 0))
-		var want := mini(held + 1 + step, 3)
+		var want := mini(held + 1, 3)
 		check_eq(level, want, "§8яь.3 %s: «%s» held %d comes at %d" % [where, card.get("title"), held, want])
 		seen.append([String(id), held, level])
 	return seen
 
 
-func test_a_risky_room_brings_a_level_more() -> bool:
+func test_a_risky_room_brings_one_level() -> bool:
 	MetaStore.reach_tier(2)
 	await start_main(67305, RUN.merged({&"run/tiers": 2.0, &"run/start_tier": 2.0, &"t2/enemy_dmg": 0.0,
 		&"decree/force": float(Decree.in_order().find(&"jog") + 1)}, true))
@@ -361,7 +361,7 @@ func test_a_risky_room_brings_a_level_more() -> bool:
 		await clear_room()
 		var offered := await _open_card()
 		if not offered.is_empty():
-			var seen := _check_choice(offered, 1 if risky else 0, "room %d %s" % [int(director.run.room), "with a decree (a risk)" if risky else "plain"])
+			var seen := _check_choice(offered, "room %d %s" % [int(director.run.room), "with a decree (a risk)" if risky else "plain"])
 			print("NOTE 67 room %d risky=%s: %s" % [int(director.run.room), risky, seen])
 			if risky:
 				risky_seen += 1

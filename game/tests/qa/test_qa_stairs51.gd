@@ -1,5 +1,5 @@
 ## Acceptance, rules §8с.14, §8яу.27, §8яу.35: no stash - between the tiers one room, the stairs; the stairs carry the
-## choice of three upgrades, after a boss each card a level higher; the record's place type `stairway`. In main.tscn
+## choice of three upgrades, each card one level up or new at 1 (§8яь.3); the record's place type `stairway`. In main.tscn
 ## as a run goes: the Trio falls, her door, the stairs, E by the card, a key for it, E at the way up - tier 2's room 1.
 extends "res://tests/qa/qa_base.gd"
 
@@ -131,8 +131,7 @@ func _open_the_card() -> Array:
 	return director.services.rewards.offered_upgrades()
 
 
-## The checks of an open choice on the stairs: three different cards, each with a rarity not under
-## «отлаженная», its word on its card.
+## The checks of an open choice on the stairs: three different cards, each one level over the held one (§8яь.3).
 func _check_the_three(offered: Array, note: String) -> void:
 	var distinct := {}
 	for id: StringName in offered:
@@ -140,19 +139,18 @@ func _check_the_three(offered: Array, note: String) -> void:
 	check(offered.size() == 3 and distinct.size() == 3, "task 51.7 %s: the stairs' card - the choice of three different: %s" % [note, offered])
 	check(tree.paused and (overlay.screen(&"cards") as CardChoiceScreen).is_open() and (overlay.screen(&"cards") as CardChoiceScreen).cards().size() == 3, "task 51.7 %s: the usual choice - three cards, the game still" % note)
 	var texts := " | ".join(visible_texts((overlay.screen(&"cards") as CardChoiceScreen)))
-	# After a boss each card a level higher - a held one +2, a new one at 2.
-	var higher := 0
+	var leveled := 0
 	for id: StringName in offered:
 		var card: Dictionary = Upgrades.card(director.run if director != null else null, id)
 		var level := int(card.get("level", -1))
-		check(level == -1 or level >= mini(int(card.get("level_from", 0)) + 2, 3), "task 67 %s: after a boss «%s» a level higher (its level %d): %s" % [note, card.get("title", id), level, texts])
-		if level >= 2:
-			higher += 1
-	check(higher >= 1, "control: %s - a card a level higher among the three: %s" % [note, offered])
+		check(level == -1 or level == int(card.get("level_from", 0)) + 1, "§8яь.3 %s: after a boss «%s» one level, as in any choice (its level %d): %s" % [note, card.get("title", id), level, texts])
+		if level >= 1:
+			leveled += 1
+	check(leveled >= 1, "control: %s - a card with levels among the three: %s" % [note, offered])
 
 
 ## The whole way: the Trio down, her door - the stairs, one room between the tiers, no medkit, the card (three, each
-## a level higher); one taken - the record says `stairway`; E at the way up - tier 2's room 1 at once, no stash.
+## one level); one taken - the record says `stairway`; E at the way up - tier 2's room 1 at once, no stash.
 func test_after_the_boss_one_room_the_stairs_with_the_card_then_tier_2() -> bool:
 	await _start(51701, {&"run/start_tier": 1.0, &"run/start_at_boss": 1.0})
 	check(await _her_fall(), "control: the Trio fell")
@@ -179,9 +177,8 @@ func test_after_the_boss_one_room_the_stairs_with_the_card_then_tier_2() -> bool
 		await press_key(KEY_1)
 		await physics_frames(3)
 		check(director.state == RunDirector.State.CLEARED and not tree.paused and director.on_stairs(), "task 51.7 one taken: back on the stairs")
-		# _taken_count sums the levels - the stairs' card a level higher (+2, or +1 at its cap).
-		var gained := _taken_count() - before
-		check(gained == 1 or gained == 2, "task 51.7 one upgrade more in the run (task 67: +%d levels)" % gained)
+		# _taken_count sums the levels.
+		check_eq(_taken_count() - before, 1, "§8яь.3 one level more in the run")
 		check(_cards().is_empty(), "task 51.7 one card: no second")
 		var choices: Array = ((main.get(&"run_log") as RunLog).snapshot().get("tier", {}) as Dictionary).get("choices", [])
 		var last: Dictionary = choices[-1] if not choices.is_empty() else {}
@@ -198,9 +195,9 @@ func test_after_the_boss_one_room_the_stairs_with_the_card_then_tier_2() -> bool
 	return true
 
 
-## More stairs (a run started on tier 2's stairs, three seeds): each time the card lies there and its
-## three are none under «отлаженная» - by chance alone three of tier 2's cards are so 6 times in 100.
-func test_the_stairs_card_is_never_under_the_second_level() -> bool:
+## More stairs (a run started on tier 2's stairs, three seeds): each time the card lies there, its
+## three one level each.
+func test_the_stairs_card_brings_one_level() -> bool:
 	for run_seed: int in [51711, 51712, 51713]:
 		await _start(run_seed, {&"run/start_tier": 2.0})
 		check(director.on_stairs(), "control: seed %d - on the stairs" % run_seed)

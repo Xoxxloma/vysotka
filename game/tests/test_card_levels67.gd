@@ -1,5 +1,5 @@
 ## Rules §8яь: the cards' levels in place of copies and rarity - a level up per take, a risky room's and the stairs'
-## choice `level/risk_step` higher, the caps, the opening stage between runs (`meta/unlock_stage`), the rung on the
+## choice too, the caps, the opening stage between runs (`meta/unlock_stage`), the rung on the
 ## stairs after the run's first boss.
 extends TestCase
 
@@ -269,7 +269,7 @@ func test_the_knob_over_the_save() -> bool:
 
 
 ## From the second tier on (§8яь.3; the first tier's own limit - test_first_tier_cards).
-func test_a_risky_room_and_the_stairs_bring_a_level_more() -> bool:
+func test_a_risky_room_and_the_stairs_bring_one_level_too() -> bool:
 	await _build()
 	_director.run.level = 2
 	var plan := _director.plan()
@@ -281,13 +281,17 @@ func test_a_risky_room_and_the_stairs_bring_a_level_more() -> bool:
 	plan.rooms[0]["decree"] = &"test"
 	check(_director.services.rewards.risky_room(), "a decree's room: a risk")
 	_open([&"karepin", &"serum"] as Array[StringName])
-	check_eq([Upgrades.offered_level(_director.run, &"karepin"), Upgrades.offered_level(_director.run, &"serum")], [3, 2], "a risky room: +2 a held one, a new one at 2")
-	check(_director.services.rewards.take_upgrade(&"serum"), "taken")
-	check_eq(_director.run.upgrades[&"serum"], 2, "new at level 2")
+	check_eq([Upgrades.offered_level(_director.run, &"karepin"), Upgrades.offered_level(_director.run, &"serum")], [2, 1], "§8яь.3 a risky room: a level up, a new one at 1")
+	check(_director.services.rewards.take_upgrade(&"karepin"), "taken")
+	check_eq(_director.run.upgrades[&"karepin"], 2, "one level up")
 	_knob(LEVELS.STAGE_KEY, 1.0)
-	_open([&"karepin"] as Array[StringName])
-	check_eq(Upgrades.offered_level(_director.run, &"karepin"), 2, "never past the stage's cap (2 at stage 1)")
+	check_eq(LEVELS.offer_level(&"karepin", 1, 1), 2, "never past the stage's cap (2 at stage 1)")
+	_knob(LEVELS.STAGE_KEY, 4.0)
 	plan.rooms[0].erase("decree")
+	_director.services.rooms.enter_tier(2)
+	check(_director.on_stairs(), "control: the stairs after the boss")
+	_open([&"karepin", &"torsion"] as Array[StringName])
+	check_eq([Upgrades.offered_level(_director.run, &"karepin"), Upgrades.offered_level(_director.run, &"torsion")], [3, 1], "§8яь.3 the stairs: a level up, a new one at 1")
 	return true
 
 

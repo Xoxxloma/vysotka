@@ -48,7 +48,7 @@ static func marks(level_info: Dictionary) -> Array[int]:
 
 
 ## The words by the marks: «новая» (a new card at 1), «новая, сразу ур. 2» (a new
-## one higher: the exchange's, a risky room's), «ур. 2 → 3» (a rise); «ур. 2» for a
+## one higher: the exchange's, «Допуск»'s), «ур. 2 → 3» (a rise); «ур. 2» for a
 ## held card (the pause, the exchange's rows).
 static func caption(level_info: Dictionary) -> String:
 	if level_info.is_empty():

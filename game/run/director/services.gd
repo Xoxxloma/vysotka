@@ -240,7 +240,6 @@ func _link_giving() -> void:
 	var talks_part := talks
 	var rewards_port := rewards.port
 	rewards_port.machine_clear = RoomsPart.MACHINE_CLEAR
-	rewards_port.easter_exit = DoorsPart.EasterPart.EXIT
 	rewards_port.on_add_scrap = purchases.add_scrap
 	rewards_port.on_heal = rooms.heal
 	rewards_port.on_player_health = fight.player_health

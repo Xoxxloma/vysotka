@@ -114,7 +114,7 @@ func test_nothing_raises_a_card_on_the_first_tier() -> bool:
 	check_eq(_levels()[1], 1, "«Допуск»: at 1")
 	_director.services.rooms.enter_tier(2)
 	_knob(&"level/blat_step", 0.0)
-	check_eq(_levels(), [3, 2], "§8с.14 the stairs after her: the second tier's already, a level more")
+	check_eq(_levels(), [2, 1], "§8яь.3 the stairs after her, the second tier's already: a taken one a level up, a new one at 1")
 	return true
 
 
@@ -128,7 +128,7 @@ func _open_ration() -> Array[StringName]:
 	return _director.services.rewards.offered_upgrades()
 
 
-## A risky room there gives no level: it pays with a card more; past the first boss - with the level alone.
+## A risky room there pays with a card more; past the first boss its choice is an ordinary one.
 func test_a_risky_room_of_the_first_tier_has_a_card_more() -> bool:
 	await _build()
 	_director.run.room = 1

@@ -16,8 +16,6 @@ var live: LIVE
 var scene: SCENE
 ## Rules §8с.12: a thing lies this far off a belt or a press's plate at least, m (the director's).
 var machine_clear: float = 0.0
-## §8яяа.2: the room type of an easter's way out - its choice a level higher, as the stairs'.
-var easter_exit: StringName = &""
 ## The answers to the calls below (each the call of the same name).
 var on_teacher: Callable
 var on_add_scrap: Callable

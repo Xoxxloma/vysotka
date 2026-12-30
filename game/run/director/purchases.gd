@@ -388,7 +388,7 @@ func swap_upgrade(id: StringName) -> bool:
 		return true
 	_swap_level = REST_SWAPS.level_after(given_level)
 	_swap_offer = ids.duplicate()
-	# The swap's cards at the swap's level (no risk's step: a rest, the stairs, the moonshiner).
+	# The swap's cards at the swap's level.
 	var levels := {}
 	for each in ids:
 		var held := int(port.live.run.upgrades.get(each, 0))

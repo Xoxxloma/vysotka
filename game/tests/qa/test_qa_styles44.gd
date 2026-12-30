@@ -100,10 +100,13 @@ func _titles() -> Dictionary:
 
 ## 2, 3, 7 in a run of the game: before the first choice (the drum's starting module in) no leading style; each
 ## upgrade's cards say their style and its count; a card of a style taken leads; a second of another style - a
-## tie, the last leads; each choice after the first holds a card of the leading style. The record: each card
+## tie, the last leads; each choice after the first holds a card of the leading style
+## with its place always there. The record: each card
 ## taken with its style; the run's result - the cards of each style and the leading one at its end.
 func test_the_choices_of_a_run_lead_by_the_cards_taken() -> bool:
 	await _start(44502)
+	# §8яс.4: the place comes by a chance; in every choice here, so that each of the few seen tells.
+	knob(&"upgrade/style_share", 1.0)
 	var run: RunState = director.run
 	check(not drum.drum.module_ids().is_empty(), "control: the drum's starting module in (%s)" % [drum.drum.module_ids()])
 	check(run.cards_taken.is_empty(), "§8яс.3 the starting module not counted: no card taken: %s" % [run.cards_taken])

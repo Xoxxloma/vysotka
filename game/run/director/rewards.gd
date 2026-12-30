@@ -379,7 +379,7 @@ static func seen(layout: RoomLayout, point: Vector2) -> bool:
 func on_upgrade_pickup_taken(pickup: UpgradePickup) -> void:
 	if port.live.state != RewardsPort.LIVE.State.CLEARED or not _upgrade_pickups.has(pickup):
 		return
-	# §8яь.3: where the tier brings no card at a higher level, a risky room pays by more cards.
+	# §8яь.3: a risky room pays by more cards where its tier says so.
 	var size := Upgrades.choice_size() + (Upgrades.LEVELS.risk_cards(port.live.run) if risky_room() else 0)
 	# Rules §8л.12: the teacher's perks of the run's pool join the draw.
 	var ids := Styles.draw_upgrades(port.live.run, port.live.run.rng(RunState.STREAM_UPGRADE + next_upgrade_draw()), port.run_perks(), [], mini(size, Upgrades.CHOICE_MOST))
@@ -435,7 +435,7 @@ func offered_augments() -> Array[StringName]:
 
 
 ## §8яу.5, 27: the room's a risk - the flats' extra elite (beyond two, §8б.10) or a
-## decree's (its choice a level higher too, roll_levels).
+## decree's.
 func risky_room() -> bool:
 	var risky := port.live.decree_id() != &""
 	if port.live.run != null and port.plan() != null and port.live.run.room >= 1 and port.live.run.room <= port.plan().rooms.size():
@@ -445,26 +445,19 @@ func risky_room() -> bool:
 	return risky
 
 
-## A choice of upgrades that pays more (§8яь.3): in a risky room, on the stairs after a boss (§8с.14), after an
-## easter (§8яяа.2).
-func _better_choice() -> bool:
-	return risky_room() or [Tiers.STAIRWAY, port.easter_exit].has(port.room_type())
-
-
 ## The open choice's levels, each card's (Upgrades.offer_levels) - a held one a level up,
-## a new one at 1; a better choice (_better_choice) `level/risk_step` higher; «Допуск» a level higher by
-## `level/blat_step` a step (its draw the run's); never past a card's cap nor the tier's (CardLevels.offer_level).
+## a new one at 1, wherever the choice is; «Допуск» a level higher by `level/blat_step` a step (its draw the run's);
+## never past a card's cap nor the tier's (CardLevels.offer_level).
 func roll_levels(ids: Array[StringName]) -> void:
 	var levels := {}
 	if port.live.run == null:
 		return
 	var rng := port.live.run.rng(RunState.STREAM_UPGRADE + 500 + _upgrades_drawn + port.rerolls_used() * 7)
-	var step := roundi(Upgrades.LEVELS.tuned(&"level/risk_step")) if _better_choice() else 0
 	var most := Upgrades.LEVELS.tier_cap(port.live.run)
 	var blat := MetaPerks.tuned(&"level/blat_step") * MetaPerks.steps_acting(&"blat")
 	for id in ids:
 		var more := 1 if blat > 0.0 and rng.randf() < blat else 0
-		levels[id] = Upgrades.LEVELS.offer_level(id, int(port.live.run.upgrades.get(id, 0)), step + more, most)
+		levels[id] = Upgrades.LEVELS.offer_level(id, int(port.live.run.upgrades.get(id, 0)), more, most)
 	Upgrades.offer_levels(port.live.run, levels)
 
 

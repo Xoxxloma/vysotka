@@ -270,8 +270,8 @@ static func choice_size() -> int:
 
 ## `count` (0 - choice_size()) different upgrades of candidates(taken, teacher_perks), drawn by
 ## `rng`; fewer when fewer are left. Those in `exclude` not drawn (the reroll's
-## cards before, §8л). Rules §8яс.4: `leading` (Styles.leading: &"" off or before the
-## first card of a style) - one card of it first while the bag holds one, the rest
+## cards before, §8л). Rules §8яс.4: `leading` (Styles.draw_upgrades: &"" off, before the
+## first card of a style or by its chance) - one card of it first while the bag holds one, the rest
 ## as ever, it on a place of its own; &"" draws as before §8яс, roll for roll.
 ## Step 2: `due` a crossing on a place of its own instead of a random card (once:
 ## Styles.draw_upgrades). §8яс.25: no card beside one that covers it

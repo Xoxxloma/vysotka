@@ -320,13 +320,13 @@ func test_the_way_out_the_rewards_the_wish() -> bool:
 	return true
 
 
-## The card: its choice of three a level higher (as the stash's).
-func test_the_card_a_level_higher() -> bool:
+## The card: its choice of three, each a level as in any choice (§8яь.3).
+func test_the_card_its_choice_of_three() -> bool:
 	_build(false)
 	_director.begin(83302)
 	await physics_frames(3)
 	await RunSteps.out_of_basement(_director)
-	# The Zone is the second tier's: the first one's choices raise nothing (§8яь.3).
+	# The Zone is the second tier's.
 	_director.run.level = 2
 	_easter().enter(RULES.ZONE)
 	await RunSteps.room_built(_director)
@@ -343,7 +343,7 @@ func test_the_card_a_level_higher() -> bool:
 	check(_director.get_rewards().is_empty(), "the scrap and the wish gone")
 	for id in offered:
 		var card := Upgrades.card(_director.run, id)
-		check(int(card["level"]) == -1 or int(card["level"]) >= mini(int(card["level_from"]) + 2, 3), "§8яяа.2 «%s» a level higher (%d from %d)" % [card["title"], card["level"], card.get("level_from", 0)])
+		check(int(card["level"]) == -1 or int(card["level"]) == int(card["level_from"]) + 1, "§8яь.3 «%s» one level (%d from %d)" % [card["title"], card["level"], card.get("level_from", 0)])
 	return true
 
 

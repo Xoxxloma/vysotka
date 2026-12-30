@@ -6,13 +6,9 @@ extends "res://run/card_stage.gd"
 ## The top level of every card.
 const TOP := 3
 const TUNING: Dictionary[StringName, float] = {
-	## The rarity's guarantees become a level: a choice in a risky
-	## room (the flats' extra elite, a decree's room) and on the stairs after a boss
-	## brings its cards this many levels higher (a held card +2, a new one at 2).
-	&"level/risk_step": 1.0,
 	## The first tier's choices bring no card higher (TierDef.card_cap): a taken one comes no more, nothing raises it.
 	&"level/tier1_cap": 1.0,
-	## The cards more a risky room's choice has there: no level to give (TierDef.risk_cards).
+	## The cards more a risky room's choice has there (TierDef.risk_cards).
 	&"level/tier1_risk_cards": 1.0,
 	## The fists' damage the cards add for good («Карепин»; «Неваляшка»'s stand adds none) -
 	## at most this share (the game's, the power in it). The psychosis' own is psy/fists_max.

@@ -129,13 +129,17 @@ func test_a_crossing_at_two_and_two() -> bool:
 	return true
 
 
-## Step 1 (the default): the choice the very one of step 1, roll for roll.
+## Step 1 (the default): the choice the very one of step 1, roll for roll past the throw for the leading style's
+## place (§8яс.4; the place always there).
 func test_step_one_as_before() -> bool:
 	_step(1)
 	var run := _run([&"karepin", &"reflex", &"damper", &"synapse"] as Array[StringName])
 	run.overclocked = true  # The psych's cards wait for it at any step (rules §8яяд.3).
+	Tuning.add_modifier(SOURCE, Styles.SHARE, Tuning.Op.SET, 1.0)
 	for seed_value in 30:
-		check_eq(Styles.draw_upgrades(run, _rng(seed_value)), Upgrades.draw(run.upgrades, _rng(seed_value), [], [], Styles.leading(run)), "§8яс.14 step 1 as before (seed %d)" % seed_value)
+		var rng := _rng(seed_value)
+		rng.randf()
+		check_eq(Styles.draw_upgrades(run, _rng(seed_value)), Upgrades.draw(run.upgrades, rng, [], [], Styles.leading(run)), "§8яс.14 step 1 as before (seed %d)" % seed_value)
 	check(run.crossings_shown.is_empty(), "no crossing at step 1")
 	return true
 

@@ -1,6 +1,6 @@
 ## The styles of the run's cards (rules §8яс, §8яу.17): each card's mark (card_marks.gd), the leading style of the
-## cards taken, its place in every choice (`upgrade/styles` 1; 0 - no marks), the crossings and the rung on the
-## stairs after a boss (step 2, §8яс.10-15; the stages of the opening, card_levels.gd).
+## cards taken, its place in a choice (`upgrade/style_share`; `upgrade/styles` 0 - no marks), the crossings and the
+## rung on the stairs after a boss (step 2, §8яс.10-15; the stages of the opening, card_levels.gd).
 class_name Styles
 extends RefCounted
 
@@ -16,7 +16,9 @@ const STEP := 3
 const KEY := &"upgrade/styles"
 ## The style marks of the cards and the styles' step (a model under the drum: its choices read them).
 const MARKS := preload("res://run/card_marks.gd")
-const TUNING: Dictionary[StringName, float] = {KEY: 1.0}
+## The chance a choice of upgrades keeps a place for the leading style (§8яс.4); past it every place is a random one.
+const SHARE := &"upgrade/style_share"
+const TUNING: Dictionary[StringName, float] = {KEY: 1.0, SHARE: 0.5}
 ## The record's word for a crossing taken (§8яс: it counts to no style).
 const CROSSING := &"crossing"
 
@@ -28,6 +30,10 @@ static func name_of(style: StringName) -> String:
 
 static func on() -> bool:
 	return Tuning.f(KEY, TUNING[KEY]) >= 0.5
+
+
+static func share() -> float:
+	return Tuning.f(SHARE, TUNING[SHARE])
 
 
 ## The style of card `id`, &"" for a neutral one or a crossing.
@@ -173,18 +179,27 @@ static func held_back(run: RunState, _gift: bool = false) -> Array[StringName]:
 
 ## A choice of upgrades in `run` by `rng` (Upgrades.draw with all the styles have):
 ## the teacher's perks `perks` and the open crossings in the bag, the leading
-## style's places, a due crossing's place (marked shown), `exclude` and held_back out; `size` cards, 0 - a choice's
-## (Upgrades.choice_size).
+## style's place by its chance (_placed), a due crossing's place (marked shown), `exclude` and held_back out; `size`
+## cards, 0 - a choice's (Upgrades.choice_size).
 static func draw_upgrades(run: RunState, rng: RandomNumberGenerator, perks: Array[StringName] = [], exclude: Array[StringName] = [], size: int = 0) -> Array[StringName]:
 	var extras: Array[StringName] = perks.duplicate()
 	extras.append_array(open_crossings(run))
 	var due := crossing_due(run)
 	var out := exclude.duplicate()
 	out.append_array(held_back(run))
-	var ids := Upgrades.draw(run.upgrades, rng, extras, out, leading(run), due, size)
+	var ids := Upgrades.draw(run.upgrades, rng, extras, out, _placed(run, rng), due, size)
 	if due != &"" and ids.has(due):
 		run.crossings_shown.append(due)
 	return ids
+
+
+## §8яс.4: the style whose card has a place of its own in the choice `rng` draws - the leading one by
+## `upgrade/style_share`, &"" none this time; a run of one style always its own (§8яс.19), nothing thrown.
+static func _placed(run: RunState, rng: RandomNumberGenerator) -> StringName:
+	var style := leading(run)
+	if style == &"" or run.style_only != &"" or rng.randf() < share():
+		return style
+	return &""
 
 
 ## §8яс.2: what card `id` says of its style in `run` - «Стрелок 2/3», «Стрелок 3»

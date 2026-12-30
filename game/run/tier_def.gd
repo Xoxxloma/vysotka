@@ -292,7 +292,7 @@ var drum_level: int = 1
 ## §8яь.3: the knob of the level its choices bring a card to at most (CardLevels.tier_cap); &"" no limit
 ## of its own.
 var card_cap: StringName = &""
-## §8яь.3: the knob of the cards more its risky rooms' choices have; &"" - none (they bring a card a level higher).
+## §8яь.3: the knob of the cards more its risky rooms' choices have; &"" - none.
 var risk_cards: StringName = &""
 ## §8а.7, §8с.3, §8яэ.1: its fighting rooms' places by path (ids of RoomTemplates; RoomTemplates.tier_pool).
 var pools: Dictionary[StringName, Array] = {}

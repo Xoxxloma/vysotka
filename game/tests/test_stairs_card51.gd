@@ -1,5 +1,5 @@
-## One room between the tiers - the stairs, no stash. Its card stays: the choice of three, none under
-## «отлаженная» (§8яу.27), lies on the stairs; their way up leads to the tier's room 1; the run's record keeps
+## One room between the tiers - the stairs, no stash. Its card stays: the choice of three, each one
+## level up or new at 1 (§8яь.3), lies on the stairs; their way up leads to the tier's room 1; the run's record keeps
 ## the choice with the place's type `stairway`.
 extends TestCase
 
@@ -97,9 +97,8 @@ func test_after_the_boss_the_stairs_their_card_then_room_1() -> bool:
 		return true
 	for id in offered:
 		var card := Upgrades.card(_director.run, id)
-		# The rarity's guarantee a level: a level higher - a held one +2, a new one at 2.
-		check(int(card["level"]) == -1 or int(card["level"]) >= mini(int(card["level_from"]) + 2, 3), "task 67 «%s» on the stairs: a level higher (%d from %d)" % [card["title"], card["level"], card.get("level_from", 0)])
-	check(offered.any(func(id: StringName) -> bool: return int(Upgrades.card(_director.run, id)["level"]) >= 2), "control: a card of a level on it")
+		check(int(card["level"]) == -1 or int(card["level"]) == int(card["level_from"]) + 1, "§8яь.3 «%s» on the stairs: one level (%d from %d)" % [card["title"], card["level"], card.get("level_from", 0)])
+	check(offered.any(func(id: StringName) -> bool: return int(Upgrades.card(_director.run, id)["level"]) >= 1), "control: a card of a level on it")
 	check(_director.services.rewards.take_upgrade(offered[0]), "one taken")
 	await physics_frames(1)
 	check_eq(_director.state, RunDirector.State.CLEARED, "back on the stairs")

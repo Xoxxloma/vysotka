@@ -380,7 +380,7 @@ static func _caption(key: StringName, amount: float) -> String:
 	return text % roundi(amount) if text.contains("%") else text
 
 
-## The card: the others gone, its choice of three (a level higher: rewards.gd roll_levels).
+## The card: the others gone, its choice of three.
 func _on_card(pickup: UpgradePickup) -> void:
 	if port.live.state != State.CLEARED or not port.upgrade_pickups().has(pickup):
 		return

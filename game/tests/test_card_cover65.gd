@@ -125,6 +125,8 @@ func test_the_pairs_of_the_catalog() -> bool:
 ## leading place never «Синапс»; the choice still three cards with «Вездеход» in it.
 func test_the_due_crossing_keeps_what_it_covers_out() -> bool:
 	_step2(1.5)
+	# The leading style's place in every choice: the two places side by side are what is tested.
+	Tuning.add_modifier(SOURCE, Styles.SHARE, Tuning.Op.SET, 1.0)
 	var synapse_led := 0
 	for seed_value in SEEDS:
 		var run := _open_run([&"dash_ram"])
