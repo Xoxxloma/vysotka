@@ -330,7 +330,7 @@ func test_belt_the_recharge() -> bool:
 	_cards({&"belt": 1})
 	_shooter.advance(0.3)
 	check(not _controller.is_drawn(), "§8яяг.15 one chamber fires: it is known")
-	check_eq(ChamberMark.next_of(_controller).get("module"), AugmentDraw.chamber_of(_controller.drum), "§8яяг.15 over him the chamber itself")
+	check_eq(ChamberMark.next_of(_controller).get("module"), _controller.drum.own_chamber(), "§8яяг.15 over him the chamber itself")
 	check_near(_recharge(), cooldown * 0.8, "§8яяг.12 the recharge ×0.8")
 	check(not StyleCards.has_knob(&"belt/psychosis"), "§8яу.15 its psychosis ×0.4 gone")
 	Tuning.add_modifier(SOURCE, &"drum/cooldown", Tuning.Op.MUL, ROULETTE.own_tuned(&"decree/roulette_reload"))

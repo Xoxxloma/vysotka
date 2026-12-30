@@ -27,7 +27,7 @@ func _on_cast(id: StringName) -> void:
 	_cast.append(id)
 
 
-## A run's drum in a fight holding `ids` from its first chamber on.
+## A run's drum in a fight holding `ids`: the run's own chamber, then its places in order.
 func _drum(ids: Array[StringName]) -> DrumController:
 	var controller := DrumController.new()
 	add_node(controller)
@@ -40,18 +40,20 @@ static func _crossed(controller: DrumController) -> bool:
 	return NEXT_SHOT.of(controller)["crossed"] == true
 
 
+## Two that fire: the run's own chamber and another in the second place.
 func _two() -> Array[StringName]:
-	return ModuleDb.augment_actives().slice(0, 2)
+	var ids := ModuleDb.augment_actives()
+	return [ids[0], Drum.EMPTY, ids[1]] as Array[StringName]
 
 
 func test_the_silent_one_alone_is_told() -> bool:
 	var ids := _two()
 	var drum := _drum(ids).drum
-	for chamber in drum.chamber_count():
+	for chamber in drum.places():
 		check(not MUTE.is_mute(drum, chamber), "none silent: chamber %d" % (chamber + 1))
-	drum.muted = ids[1]
-	for chamber in drum.chamber_count():
-		check_eq(MUTE.is_mute(drum, chamber), chamber == 1, "%s silent: chamber %d (the empty ones are not)" % [ids[1], chamber + 1])
+	drum.muted = ids[2]
+	for chamber in drum.places():
+		check_eq(MUTE.is_mute(drum, chamber), chamber == 1, "%s silent: chamber %d (the empty ones are not)" % [ids[2], chamber + 1])
 	check(drum.swap_chambers(1, 4), "control: moved")
 	check(MUTE.is_mute(drum, 4) and not MUTE.is_mute(drum, 1), "the felt goes with its module")
 	return true
@@ -84,7 +86,7 @@ static func _says(screen: Node, words: String) -> bool:
 func test_the_pause_shows_it() -> bool:
 	var ids := _two()
 	var controller := _drum(ids)
-	controller.drum.muted = ids[1]
+	controller.drum.muted = ids[2]
 	var screen: BUILD = BUILD.new()
 	add_node(screen)
 	screen.refresh(null, controller)
@@ -94,7 +96,7 @@ func test_the_pause_shows_it() -> bool:
 	check(till != "BUILD_CHAMBER_MUTED", "control: its words in the table")
 	var under: Array[Node] = screen.find_children("Muted", "", true, false)
 	check_eq(under.size(), 1, "the felt over one chamber")
-	var cell := screen.find_child("Chamber_1", true, false) as Button
+	var cell := screen.find_child("Chamber_2", true, false) as Button
 	check(cell != null and not under.is_empty() and cell.is_ancestor_of(under[0]), "the silent module's")
 	check(not _says(screen, till), "another's card: nothing of it")
 	cell.grab_focus()

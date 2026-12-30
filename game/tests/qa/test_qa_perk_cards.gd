@@ -53,7 +53,7 @@ func _hold(layout: Array, level: int) -> void:
 	ids.assign(layout)
 	var held := _drum().drum
 	var cap := held.level_cap
-	held.setup_augments(ids)
+	held.setup_augments(ids[0], ids.slice(1))
 	held.level_cap = cap  # The tier's ceiling: a drum laid anew begins at 1.
 	for id in ids:
 		while SAYS.has(id) and held.level_of(id) < level:

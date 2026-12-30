@@ -140,7 +140,7 @@ func _put_back() -> void:
 ## drum's chamber 0 or with none. Its arc's hit on the creep, -1 with none.
 func _blow(charged: bool, label: String) -> float:
 	_controller.combat_active = charged
-	_controller.drum.hammer = 0
+	_controller.drum.hammer = Drum.OWN
 	_arc_hits.clear()
 	_ring_hits.clear()
 	check_eq(_controller.can_act(), charged, "%s: control - the drum %s" % [label, "charged" if charged else "not charged"])

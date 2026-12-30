@@ -291,7 +291,7 @@ func test_neverov_break_three_double_swings_after_an_overclocked_shot() -> bool:
 	var spot := bag.global_position
 	await game_seconds(0.7)
 	check_near(await _punch_at(bag), 10.0, "control: a first blow 10 before the overclocked shot")
-	drum.drum.hammer = 0
+	drum.drum.hammer = Drum.OWN
 	var plain := await _shoot()
 	check(plain.module == &"wave" and not plain.overclocked, "control: a plain shot (the wave)")
 	await game_seconds(0.7)

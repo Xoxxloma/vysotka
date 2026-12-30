@@ -86,7 +86,7 @@ func test_the_widget_notches_each_chamber_s_level() -> bool:
 	widget.bind(controller)
 	await frames(2)
 	var levels := LevelDrum.new()
-	levels.setup_chambers([&"wave", &"chain", ModuleDb.NONE] as Array[StringName])
+	levels.setup_augments(&"wave", [&"wave_wide", &"wave_pull"] as Array[StringName])
 	levels.levels = {0: 2, 1: 3}
 	check_eq(LEVEL.chamber_level(levels, 0), 2, "the drum's level read")
 	check_eq(LEVEL.chamber_level(levels, 2), 0, "an empty chamber: none")
@@ -96,8 +96,8 @@ func test_the_widget_notches_each_chamber_s_level() -> bool:
 	check(Vector2.from_angle(angles[1]).distance_to(Vector2.UP) < 0.001, "the middle one on the top of the rim")
 	check(angles[0] < angles[1] and angles[1] < angles[2], "in a row round it")
 	check_eq(widget.place_level(0), 0, "an empty place: no level")
-	controller.install(1, &"nozzle")
-	check_eq(widget.place_level(0), controller.drum.level_at(1), "a loaded one: its chamber's")
+	controller.install(0, &"nozzle")
+	check_eq(widget.place_level(0), controller.drum.level_at(0), "a loaded one: its chamber's")
 	check_eq(widget.own.level(), controller.drum.own_level(), "the run's chamber: its own")
 	return true
 

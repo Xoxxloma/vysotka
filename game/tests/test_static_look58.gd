@@ -165,7 +165,7 @@ func test_desync_an_enemy_out_of_sync_wears_the_static_while_it_is() -> bool:
 	var look := DESYNC_LOOK.attach(holder, controller) as DESYNC_LOOK
 	await physics_frames(3)
 	check(controller.drum.overclock(&"wave"), "control: the wave overclocked")
-	controller.drum.hammer = 0
+	controller.drum.hammer = Drum.OWN
 	controller.advance(controller.cooldown_left() + 0.01)
 	check(controller.fire(), "control: the drum fired")
 	check(trophies.desynced().has(near), "control: the one it hit out of sync")

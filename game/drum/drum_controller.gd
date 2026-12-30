@@ -143,11 +143,11 @@ func _physics_process(delta: float) -> void:
 
 
 ## Starts a run: the starting drum, starting psychosis, the drum ready. All drum randomness comes from `rng`.
-## The wave alone (Drum.setup_augments), empty chambers skipped, a passive's chamber misfires, the next chamber
+## The run's first chamber alone (Drum.setup_augments), empty places skipped, a passive's chamber misfires, the next chamber
 ## always lit (§8б.5).
 func setup(rng: RandomNumberGenerator) -> void:
 	_rng = rng
-	drum.setup_augments(Drum.REWARDS_CHAMBERS)
+	drum.setup_augments()
 	psychosis.setup(drum.module_ids())
 	_ampoules_used = 0
 	_cooldown_left = 0.0
@@ -230,7 +230,7 @@ func _draw_hammer() -> void:
 	if not draw.is_valid():
 		return
 	var chamber := int(draw.call(drum, _rng))
-	if chamber >= 0 and chamber < drum.chamber_count():
+	if drum.places().has(chamber):
 		drum.hammer = chamber
 
 

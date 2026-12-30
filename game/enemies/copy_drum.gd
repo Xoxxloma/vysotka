@@ -28,21 +28,19 @@ static func of(hero: Drum, cooldown: float, per_hit: float) -> CopyDrum:
 	out.charge_per_hit = per_hit
 	if hero == null:
 		return out
-	var layout: Array[StringName] = []
-	for chamber in hero.chamber_count():
-		var held := hero.module_at(chamber)
-		layout.append(held if held != ModuleDb.NONE else Drum.EMPTY)
-	out.drum.setup_chambers(layout)
+	var held: Array[StringName] = []
+	for slot in hero.slots():
+		held.append(slot.module if not slot.is_empty() else Drum.EMPTY)
+	out.drum.setup_augments(hero.own_chamber(), held)
 	out.drum.hammer = hero.hammer
-	out.drum.augments = hero.augments
-	out._rng.seed = hash([hero.hammer, layout])
+	out._rng.seed = hash([hero.hammer, hero.own_chamber(), held])
 	return out
 
 
-## The chambers as copied: a module id or Drum.EMPTY each.
+## The chambers as copied, his own first: a module id or Drum.EMPTY each.
 func layout() -> Array[StringName]:
 	var out: Array[StringName] = []
-	for chamber in drum.chamber_count():
+	for chamber in drum.places():
 		var held := drum.module_at(chamber)
 		out.append(held if held != ModuleDb.NONE else Drum.EMPTY)
 	return out

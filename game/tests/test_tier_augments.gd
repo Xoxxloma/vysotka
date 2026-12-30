@@ -126,11 +126,11 @@ func _of_elites() -> Array[AugmentPickup]:
 	return _director.get_augment_pickups().filter(func(each: AugmentPickup) -> bool: return not each.apart)
 
 
-## The rewards' drum full: the wave and five of its own.
+## The rewards' drum full: six of the wave's own.
 func _fill() -> void:
 	var own := ModuleDb.own_passives(&"wave")
-	for chamber: int in [1, 2, 3, 4, 5]:
-		_drum.install(chamber, own[chamber - 1])
+	for place in Drum.CHAMBERS:
+		_drum.install(place, own[place])
 	check(not _drum.drum.has_empty(), "control: full")
 
 
@@ -152,15 +152,15 @@ func test_the_first_elite_drops_a_container_opened_after_the_fight() -> bool:
 	check_eq(_director.run.augments_taken, 1, "§8б.7 one of the tier's spent")
 	var ids: Array[StringName] = _director.services.rewards.offered_augments()
 	check_eq(ids.size(), 3, "§8б.8 three")
-	var own := ModuleDb.own_passives(AugmentDraw.chamber_of(_drum.drum))
+	var own := ModuleDb.own_passives(_drum.drum.own_chamber())
 	for id in ids:
 		check(not _drum.drum.module_ids().has(id), "§8б.8 `%s` not in the drum" % id)
 		check_eq(ids.count(id), 1, "different")
 		check(own.has(id), "§8яяг.3 the chamber's own: %s" % id)
 	# Only into an empty chamber while there is one.
 	var allowed := _director.services.rewards.augment_chambers(ids[0])
-	check_eq(allowed, [1, 2, 3, 4, 5] as Array[int], "§8б.9 the empty ones only")
-	check(not _director.services.rewards.take_augment(ids[0], 0), "not over the wave")
+	check_eq(allowed, [0, 1, 2, 3, 4, 5] as Array[int], "§8б.9 the empty ones only")
+	check(not _director.services.rewards.take_augment(ids[0], Drum.OWN), "not over the wave")
 	check(_director.services.rewards.take_augment(ids[0], 3), "into chamber 4")
 	check_eq(_drum.drum.module_at(3), ids[0], "§8б.9 it is there at once")
 	check_eq(_director.state, RunDirector.State.CLEARED, "the room goes on")
@@ -183,7 +183,7 @@ func test_a_full_drum_replaces_for_scrap_and_into_scrap_for_all_three() -> bool:
 	await _open()
 	var ids: Array[StringName] = _director.services.rewards.offered_augments()
 	var allowed := _director.services.rewards.augment_chambers(ids[0])
-	check_eq(allowed, [1, 2, 3, 4, 5] as Array[int], "§8б.9 any but the run's one chamber (§8яяг.1)")
+	check_eq(allowed, [0, 1, 2, 3, 4, 5] as Array[int], "§8б.9 any but the run's one chamber (§8яяг.1)")
 	check(_director.services.rewards.take_augment(ids[0], 2), "into chamber 3, over what stands there")
 	check_eq(_director.run.scrap - scrap, roundi(TierRewards.tuned(&"reward/module_scrap")), "§8б.9 the replaced one: scrap +5")
 	if not _taken.is_empty():
@@ -220,7 +220,7 @@ func test_a_full_drum_on_tier_2_two_levels_and_one_in_place_of_another() -> bool
 	var fresh := rewards.offered_augments().filter(func(id: StringName) -> bool: return not rewards.is_raise(id))
 	check_eq([raises.size(), fresh.size()], [2, 1], "§8яяг.3 two levels, one new: %s" % [rewards.offered_augments()])
 	if fresh.size() == 1:
-		check(not rewards.take_augment(fresh[0], 0), "never over the run's chamber")
+		check(not rewards.take_augment(fresh[0], Drum.OWN), "never over the run's chamber")
 		check(rewards.take_augment(fresh[0], 4), "control: over the one raised")
 		check_eq(_drum.drum.level_of(fresh[0]), 2, "§8яяг.5 it stands at its place's level")
 	return true
@@ -296,14 +296,14 @@ func test_the_cards_then_the_circle() -> bool:
 	check((overlay.screen(&"cards") as CardChoiceScreen).extra_button().visible and (overlay.screen(&"cards") as CardChoiceScreen).extra_button().text.contains("В ЛОМ"), "§8б.9 «В ЛОМ»")
 	(overlay.screen(&"cards") as CardChoiceScreen).choose(0)
 	check((overlay.screen(&"chamber") as ChamberChoiceScreen).is_open(), "§8б.21 a card: straight to the circle")
-	check_eq((overlay.screen(&"chamber") as ChamberChoiceScreen).allowed(), [1, 2, 3, 4, 5] as Array[int], "§8б.9 the empty ones")
+	check_eq((overlay.screen(&"chamber") as ChamberChoiceScreen).allowed(), [0, 1, 2, 3, 4, 5] as Array[int], "§8б.9 the empty ones")
 	check((overlay.screen(&"chamber") as ChamberChoiceScreen).go_back(), "Esc")
 	check((overlay.screen(&"cards") as CardChoiceScreen).is_open() and _director.state == RunDirector.State.CHOOSE, "back to the same cards")
 	(overlay.screen(&"cards") as CardChoiceScreen).choose(1)
 	var id := (overlay.screen(&"chamber") as ChamberChoiceScreen).augment()
 	var def := ModuleDb.get_def(id)
 	check((overlay.screen(&"chamber") as ChamberChoiceScreen).get_text().contains("Куда поставить «%s»" % (def.title if def != null else String(id))), "the lead: «Куда поставить «Имя»»")
-	check(not (overlay.screen(&"chamber") as ChamberChoiceScreen).choose(0), "not the wave's")
+	check(not (overlay.screen(&"chamber") as ChamberChoiceScreen).choose(Drum.OWN), "not the wave's")
 	check((overlay.screen(&"chamber") as ChamberChoiceScreen).choose(2), "chamber 3")
 	check_eq(_drum.drum.module_at(2), id, "put in")
 	check(not (overlay.screen(&"cards") as CardChoiceScreen).is_open() and not (overlay.screen(&"chamber") as ChamberChoiceScreen).is_open(), "both closed")

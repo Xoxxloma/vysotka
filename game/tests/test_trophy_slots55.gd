@@ -96,7 +96,7 @@ func test_no_chamber_takes_a_trophy() -> bool:
 		for chamber in drum.chamber_count():
 			check(not drum.can_install(chamber, id), "§8яф.2 no chamber takes %s (chamber %d)" % [id, chamber + 1])
 		check(not drum.can_exchange(0, id), "nor the storekeeper's exchange: %s" % id)
-		check(not drum.replace_start(0, id), "nor the run's starting chamber: %s" % id)
+		check(not drum.choose_own(id), "nor the run's starting chamber: %s" % id)
 	return true
 
 

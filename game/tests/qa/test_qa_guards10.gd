@@ -124,7 +124,7 @@ func _to_module(module: StringName) -> bool:
 			if drum.drum.is_empty_chamber(chamber):
 				drum.install(chamber, module)
 				break
-	for chamber in drum.drum.chamber_count():
+	for chamber in drum.drum.places():
 		if drum.drum.module_at(chamber) == module:
 			drum.drum.hammer = chamber
 	if not drum.is_ready():

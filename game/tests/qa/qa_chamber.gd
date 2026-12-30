@@ -27,7 +27,7 @@ func _run(chamber: StringName, knobs: Dictionary = {}) -> void:
 	await stage()
 	await open_room()
 	if not drum.drum.module_ids().has(chamber):
-		check(drum.drum.replace_start(maxi(drum.drum.shot_chamber(), 0), chamber), "control: «%s» in the drum" % chamber)
+		check(drum.drum.choose_own(chamber), "control: «%s» in the drum" % chamber)
 	Events.drum_changed.emit()
 	_stood = []
 
@@ -35,10 +35,10 @@ func _run(chamber: StringName, knobs: Dictionary = {}) -> void:
 ## `chamber` with `id` at `level` beside it (0: alone), charged; the hero at his place, those `at` metres off him anew.
 func _anew(chamber: StringName, id: StringName, level: int, at: Array[Vector3]) -> void:
 	# Alone first: what the last scene left in the passive goes with it.
-	drum.drum.setup_augments([chamber] as Array[StringName])
+	drum.drum.setup_augments(chamber)
 	Events.drum_changed.emit()
 	if level > 0:
-		drum.drum.setup_augments([chamber, id] as Array[StringName])
+		drum.drum.setup_augments(chamber, [id] as Array[StringName])
 	while level > 0 and drum.drum.level_of(id) < level:
 		if not drum.drum.raise_level(id, level):
 			break

@@ -152,7 +152,7 @@ func test_the_fists_charge_by_a_swing_that_hit_with_no_floor() -> bool:
 ## idle, the charge spent, nothing cast; the drum turns on round to it.
 func test_a_passive_s_misfire_spends_the_charge() -> bool:
 	_stage()
-	_controller.drum.setup_chambers([&"nozzle", Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY] as Array[StringName])
+	_controller.drum.setup_augments(ModuleDb.NONE, [&"nozzle"] as Array[StringName])
 	check(not _controller.wheel_holds(), "control: no firing chamber - the wheel holds nothing")
 	await physics_frames(3)
 	var mark := _player.get_node_or_null(ChamberMark.NODE_NAME) as ChamberMark
@@ -239,7 +239,7 @@ func test_a_chamber_s_name_only_as_another_fires() -> bool:
 	var fired: Array[StringName] = [&"wave", &"wave", &"nozzle", &"wave", &"chain", &"wave"]
 	for id in fired:
 		# It alone in the drum: a passive among firing ones is passed by the wheel, alone it misfires.
-		_controller.drum.setup_chambers([id, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY] as Array[StringName])
+		LoopDrum.lay(_controller, [id])
 		_controller.advance(_controller.cooldown_left() + 0.01)
 		check(_controller.fire(), "control: %s fired" % id)
 		beside.append(HeroCaption.of(_player).said.size())

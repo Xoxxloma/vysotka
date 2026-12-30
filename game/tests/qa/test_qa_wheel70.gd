@@ -13,7 +13,7 @@ const LOOP := {
 ## §8яу.50: 3 shots a stand.
 const SHOTS := 3
 const SHORT_WAIT := 1.5
-## The loop's rewards' drum: the wave in chamber 0 (§8b.2).
+## The loop's rewards' drum: the wave its own chamber (§8яяг.2).
 const FIRING_1 := &"chain"
 const FIRING_2 := &"arson"
 const PASSIVE := &"nozzle"
@@ -69,7 +69,7 @@ func _until_ready(most: float = 2.0) -> void:
 
 func _firing_count() -> int:
 	var count := 0
-	for chamber in drum.drum.chamber_count():
+	for chamber in drum.drum.places():
 		var id := drum.drum.module_at(chamber)
 		count += 1 if id != ModuleDb.NONE and id != &"" and not ModuleDb.is_passive(id) else 0
 	return count
@@ -118,10 +118,10 @@ func test_three_shots_a_stand_then_the_click() -> bool:
 
 
 func test_under_three_firing_only_the_firing_stand() -> bool:
-	# The wave (0) and «Цепь» (1) fire, «Сопло» (2) passive, the rest empty: two firing.
+	# The wave (the run's own chamber) and «Цепь» (1) fire, «Сопло» (2) passive, the rest empty: two firing.
 	await _setup(70302, {1: FIRING_1, 2: PASSIVE}, SHORT_WAIT)
 	check_eq(_firing_count(), 2, "control: two firing chambers")
-	var count: int = drum.drum.chamber_count()
+	var count := drum.drum.places().size()
 	# Its own clicks for a full turn of the drum and more.
 	var until := clock.now + SHORT_WAIT * (count + 2) + 3.0
 	while _clicks.size() < count + 1 and clock.now < until:
@@ -131,6 +131,6 @@ func test_under_three_firing_only_the_firing_stand() -> bool:
 		stands.append(int(click.get("to", -1)))
 	check(_clicks.size() >= count, "control: %d clicks of its own" % _clicks.size())
 	for stand in stands:
-		check(stand == 0 or stand == 1, "75.5 two firing: only on them (0, 1) %s" % [stands])
+		check(stand == Drum.OWN or stand == 1, "75.5 two firing: only on them (the wave, 1) %s" % [stands])
 	await _done()
 	return true

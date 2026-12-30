@@ -18,7 +18,7 @@ const LOW := 12.0
 const HIGH := 18.0
 ## §8в: the loop's recharge of the shot (F's own, §8яу.50).
 const COOLDOWN := 6.0
-## The loop's rewards' drum: the wave in chamber 0 (§8b.2); here a firing «Цепь» in 1, a passive «Сопло» in 2.
+## The loop's rewards' drum: the wave its own chamber (§8яяг.2); here a firing «Цепь» in 1, a passive «Сопло» in 2.
 const WAVE := &"wave"
 const FIRING := &"chain"
 const PASSIVE := &"nozzle"
@@ -157,7 +157,7 @@ func test_the_wheel_clicks_f_fires_the_current() -> bool:
 			break
 		var wait: float = float(_clicks[-1][0]) - last_at
 		check(wait >= LOW - 0.05 and wait <= HIGH + 0.05, "49 the wait %d in 12-18 s: %.2f" % [n + 1, wait])
-		var want := 1 if before == 0 else 0
+		var want := 1 if before == Drum.OWN else Drum.OWN
 		check_eq(_hammer(), want, "51 click %d: from chamber %d to the next firing one %d (the passive «%s» in 2 and the empties passed)" % [n + 2, before, want, PASSIVE])
 	check(_skips() - skips >= 2, "53 the ratchet's click `drum_skip` on each click: %d for 2" % (_skips() - skips))
 	print("NOTE 66.10а clicks at %s" % [_clicks.map(func(row: Array) -> String: return "%.2f:%d->%d" % [float(row[0]), int(row[1]["from"]), int(row[1]["to"])])])

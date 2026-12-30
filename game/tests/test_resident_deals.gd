@@ -197,16 +197,10 @@ func test_radio_wave_20_health_for_a_choice_of_2_passives() -> bool:
 ## §8ш.11: a row that gives nothing is not shown while another is open - the wave with none of the chamber's own left.
 func test_radio_no_wave_with_no_passive_left() -> bool:
 	await _deals(ResidentEvents.RADIO, 2604)
-	var passives := AugmentDraw.fresh(_drum().drum)
-	var last: StringName = passives.pop_back()
-	# More than the drum has chambers for: a longer one holds them all.
-	var layout: Array[StringName] = [&"wave"]
-	layout.append_array(passives)
-	layout.append(Drum.EMPTY)
-	_drum().drum.setup_augments(layout)
-	var one: String = _row(&"opt_2").get("text", "")
-	check(one.contains("из 1"), "one left: said so: «%s»" % one)
-	_drum().drum.install(passives.size() + 1, last)
+	check(not _row(&"opt_2").is_empty(), "control: the wave's passives on offer")
+	# The six places hold fewer than any chamber of a run has: one with no passives of its own stands for it.
+	_drum().drum.setup_augments(&"stun")
+	check(AugmentDraw.fresh(_drum().drum).is_empty(), "control: none of its own")
 	check(_row(&"opt_2").is_empty(), "none left: no row of the wave: %s" % _row(&"opt_2"))
 	check(bool(_row(&"opt_1").get("on", false)), "the other one there, open")
 	check(not _director.services.events.choose_event(&"opt_2"), "the wave not taken")
@@ -309,7 +303,7 @@ func test_off_shift_reorder_free_and_the_fists_within_the_cap() -> bool:
 	await _deals(ResidentEvents.OFF_SHIFT, 2607)
 	check(not _director.is_rest_room(), "control: no rest room")
 	check(not _row(&"opt_1").get("on", false), "§8яяг.13 the run's chamber alone fires: nothing to reorder")
-	_drum().install(1, ModuleDb.own_passives(_drum().drum.module_at(0))[0])
+	_drum().install(1, ModuleDb.own_passives(_drum().drum.own_chamber())[0])
 	check(not _row(&"opt_1").get("on", false), "a passive's place is all one too")
 	_drum().install(2, &"stun")
 	check(_director.services.events.choose_event(&"opt_1"), "reorder")

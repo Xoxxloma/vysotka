@@ -86,7 +86,7 @@ func test_the_words_of_every_row_are_true() -> bool:
 	for chamber: StringName in ModuleDb.OWN_ROWS:
 		_stage([chamber] as Array[StringName])
 		for id in ModuleDb.own_passives(chamber):
-			_rig.drum.drum.setup_augments([chamber, id] as Array[StringName])
+			_rig.drum.drum.setup_augments(chamber, [id] as Array[StringName])
 			Events.drum_changed.emit()
 			var effect := _rig.passives.acting(id)
 			check(effect != null, "%s at work" % id)

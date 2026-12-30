@@ -39,14 +39,11 @@ var _drum: SaidDrum
 var _widget: DrumWidget
 
 
-## The HUD's widget of a drum with «Импульс» its own chamber and `places` empty places.
-func _stage(places: int = 5) -> void:
+## The HUD's widget of a drum with «Импульс» its own chamber and all its places empty.
+func _stage() -> void:
 	_drum = SaidDrum.new()
 	add_node(_drum)
-	var layout: Array[StringName] = [&"wave"]
-	for index in places:
-		layout.append(Drum.EMPTY)
-	_drum.drum.setup_augments(layout)
+	_drum.drum.setup_augments(&"wave")
 	_drum.combat_active = true
 	_widget = DrumWidget.new()
 	add_node(_widget)
@@ -138,13 +135,12 @@ func test_the_sealed_chamber_is_grey() -> bool:
 
 
 func test_the_places_stand_by_their_number() -> bool:
-	for count: int in [5, 6]:
-		_stage(count)
-		check_eq(_widget.places().size(), count, "%d places" % count)
-		var first := _widget.place_center(0)
-		var last := _widget.place_center(count - 1)
-		check_near(first.y, last.y, "%d places: two level on top" % count, 1.0)
-		check(first.x > last.x, "%d places: the first on the right" % count)
+	_stage()
+	check_eq(_widget.places().size(), 6, "§8яяг.2 six places")
+	var first := _widget.place_center(0)
+	var last := _widget.place_center(5)
+	check_near(first.y, last.y, "two level on top", 1.0)
+	check(first.x > last.x, "the first on the right")
 	return true
 
 

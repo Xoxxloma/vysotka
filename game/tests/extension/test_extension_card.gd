@@ -126,7 +126,7 @@ func test_a_card_may_change_the_drum_as_it_is_taken() -> bool:
 	_table = TABLE.new()
 	StyleCards.register_table(_table)
 	var drum := Drum.new()
-	drum.setup_augments([&"wave"] as Array[StringName])
+	drum.setup_augments(&"wave")
 	check_eq(StyleCards.on_drum(CARD, drum), 0, "the chamber it overclocked")
 	check(drum.is_overclocked(&"wave"), "its deed done")
 	check_eq(StyleCards.on_drum(&"karepin", drum), -1, "a card with nothing for the drum")

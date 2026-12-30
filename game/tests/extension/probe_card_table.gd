@@ -31,4 +31,4 @@ func apply(taken: Dictionary, add: Callable) -> void:
 
 ## Taken, it overclocks the drum's first chamber.
 func on_drum(_id: StringName, drum: Drum) -> int:
-	return 0 if drum.overclock(drum.module_at(0)) else -1
+	return 0 if drum.overclock(drum.own_chamber()) else -1

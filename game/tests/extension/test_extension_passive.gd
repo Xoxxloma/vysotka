@@ -105,7 +105,7 @@ func _check_a_level_up(rig: Stage.DrumRig, enemy: Enemy, plain: float) -> void:
 ## A choice of a run with `chamber` brings the probe in some of a hundred.
 func _comes_to(chamber: StringName) -> bool:
 	var drum := Drum.new()
-	drum.setup_augments([chamber, Drum.EMPTY, Drum.EMPTY] as Array[StringName])
+	drum.setup_augments(chamber)
 	for seed_value: int in 100:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = seed_value

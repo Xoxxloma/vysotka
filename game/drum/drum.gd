@@ -1,6 +1,7 @@
-## The drum: its chambers, the hammer, the trophies' slots and the augments' levels. A model without
-## nodes, time or input; cooldown and spin lock belong to DrumController. Chambers are 0..n-1 here,
-## 1..n in the rules (sections 3, 10.3, §8в; §8б the rewards' drum; §8яф trophies; §8яу.1 no cursed).
+## The drum: the run's own chamber, the places for its passives, the hammer, the trophies' slots and the augments' levels.
+## A model without nodes, time or input; cooldown and spin lock belong to DrumController. The chamber stands at OWN, in
+## none of the places (rules §8яяг.2); the places are 0..n-1 here, 1..n for the player and the record (Slot.number_of).
+## Sections 3, 10.3, §8в; §8б the rewards' drum; §8яф trophies; §8яу.1 no cursed.
 class_name Drum
 extends RefCounted
 
@@ -11,17 +12,18 @@ const MARK_HEIGHT := 2.55
 const MARK_FONT := 44
 const MARK_OUTLINE := 12
 const MARK_DIM := 0.35
+## The places for the chamber's passives (rules §8яяг.2).
 const CHAMBERS := 6
-const MODULE_CHAMBERS := 6
-## The place of the run's own chamber, the one chosen before it (rules §8яяг): the hammer's and a shot's place too.
-const OWN := 0
+const MODULE_CHAMBERS := CHAMBERS
+## The place of the run's own chamber, the one chosen before it: the hammer's and a shot's place, none of the six.
+const OWN := CHAMBERS
 ## Rules §8яф.2-3: the trophies' slots - one a boss of tiers 1-4.
 const TROPHY_SLOTS := 4
 
 ## What a chamber of the layout holds besides a module (§8яу.1: no cursed one).
 const EMPTY := &"empty"
-## The drum of the rewards (rules §8б.2, §8яу.1): the wave in chamber 1, five empty.
-const REWARDS_CHAMBERS: Array[StringName] = [&"wave", EMPTY, EMPTY, EMPTY, EMPTY, EMPTY]
+## The chamber a run has till the player's choice before it (rules §8яяг.1).
+const FIRST_OWN := &"wave"
 
 ## What a shot did (`outcome` of fire_chamber()).
 const OUT_MODULE := &"module"
@@ -66,19 +68,26 @@ class Slot:
 	func is_empty() -> bool:
 		return module == ModuleDb.NONE
 
+	## `at` as the player and the record count it: the places from 1, 0 for the run's own chamber (and for no place).
+	static func number_of(at: int) -> int:
+		return at + 1 if at != OWN else 0
+
 
 ## The chamber under the hammer.
 var hammer: int = 0
 ## The drum of the rewards (rules §8б): see the class note.
 var augments: bool = false
 
-## The chambers in order: a module id or EMPTY each.
+## The run's own chamber (own_chamber) and its level (own_level).
+var _own: StringName = ModuleDb.NONE
+var _own_level: int = 1
+## The places in order: a module id or EMPTY each.
 var _layout: Array[StringName] = []
 ## Rules §8яу.2: the augments overclocked (an id is once in a drum).
 var _overclocked: Array[StringName] = []
 ## Rules §8яф.2: the trophies' slots (TROPHY_SLOTS), ModuleDb.NONE an empty one.
 var _trophies: Array[StringName] = []
-## The levels of the chambers, 1-3 each, an empty one's too (rules §8яяг.5): what is put in stands at its chamber's level;
+## The levels of the places, 1-3 each, an empty one's too (rules §8яяг.5): what is put in stands at its chamber's level;
 ## «Перестановка» alone moves a level, with the thing that has it.
 var _levels: Array[int] = []
 ## How high the run's tier lets the levels grow (TierDef.drum_level, open_levels).
@@ -94,9 +103,11 @@ func _init() -> void:
 	setup_chambers([] as Array[StringName])
 
 
-## A fresh drum: `layout` is its chambers in order (none: CHAMBERS empty ones),
+## A fresh drum with no chamber of its own: `layout` is its places in order (none: CHAMBERS empty ones),
 ## the hammer on the first.
 func setup_chambers(layout: Array[StringName]) -> void:
+	_own = ModuleDb.NONE
+	_own_level = 1
 	_layout = layout.duplicate()
 	if _layout.is_empty():
 		for i in CHAMBERS:
@@ -111,39 +122,58 @@ func setup_chambers(layout: Array[StringName]) -> void:
 	augments = false
 
 
-## The drum of the rewards (rules §8б.2): `layout`.
-func setup_augments(layout: Array[StringName]) -> void:
-	setup_chambers(layout)
+## The drum of the rewards (rules §8б.2, §8яяг.2): the run's chamber `own` under the hammer, `passives` in its places
+## (none: all empty). More of them than places is an error and changes nothing.
+func setup_augments(own: StringName = FIRST_OWN, passives: Array[StringName] = []) -> void:
+	if passives.size() > CHAMBERS:
+		push_error("%d passives for the drum's %d places" % [passives.size(), CHAMBERS])
+		return
+	setup_chambers(passives)
+	while _layout.size() < CHAMBERS:
+		_layout.append(EMPTY)
+		_levels.append(1)
+	_own = own
+	hammer = places()[0]
 	augments = true
 
 
 ## The chamber the run is played with; ModuleDb.NONE in a drum with none.
 func own_chamber() -> StringName:
-	return ModuleDb.NONE if is_passive_chamber(OWN) else module_at(OWN)
+	return _own
 
 
 ## The level of the run's own chamber.
 func own_level() -> int:
-	return level_at(OWN)
+	return _own_level if _own != ModuleDb.NONE else 0
 
 
 ## The places for its passives, in order, the empty ones too.
 func slots() -> Array[Slot]:
 	var out: Array[Slot] = []
 	for place in chamber_count():
-		if place != OWN:
-			out.append(Slot.new(place, module_at(place), level_at(place)))
+		out.append(Slot.new(place, module_at(place), level_at(place)))
 	return out
 
 
-## How many chambers the drum has (its layout's).
+## Every place the hammer may stand at: the run's own chamber, then the places for its passives in order; with `after`,
+## round the circle from the next one to `after` itself.
+func places(after: int = -1) -> Array[int]:
+	var circle: Array[int] = []
+	if _own != ModuleDb.NONE:
+		circle.append(OWN)
+	circle.append_array(range(chamber_count()))
+	var next := circle.find(after) + 1
+	return circle.slice(next) + circle.slice(0, next)
+
+
+## How many places for the passives the drum has.
 func chamber_count() -> int:
 	return _layout.size()
 
 
-## True when `chamber` is empty.
+## True when `chamber` is an empty place, or the run's own chamber's in a drum with none.
 func is_empty_chamber(chamber: int) -> bool:
-	return chamber >= 0 and chamber < _layout.size() and _layout[chamber] == EMPTY
+	return _layout[chamber] == EMPTY if _is_slot(chamber) else chamber == OWN and _own == ModuleDb.NONE
 
 
 ## A chamber the hammer jumps over: an empty one, the silent one (muted).
@@ -161,11 +191,6 @@ func is_passive_chamber(chamber: int) -> bool:
 ## one (a copy: TROPHY_SLOTS long).
 func trophy_slots() -> Array[StringName]:
 	return _trophies.duplicate()
-
-
-## True while a slot holds trophy `id`.
-func has_trophy(id: StringName) -> bool:
-	return id != ModuleDb.NONE and _trophies.has(id)
 
 
 ## Rules §8яф.2-3: trophy `id` may go into its boss's slot now - a trophy, its
@@ -199,10 +224,7 @@ func is_overclocked_chamber(chamber: int) -> bool:
 
 ## Rules §8яу: some chamber of the drum holds an overclocked module.
 func has_overclocked() -> bool:
-	for chamber in chamber_count():
-		if is_overclocked_chamber(chamber):
-			return true
-	return false
+	return module_ids().any(is_overclocked)
 
 
 ## Rules §8яу.2: augment `id` of the drum overclocked from now (a trophy never,
@@ -223,7 +245,7 @@ func shot_chamber() -> int:
 	return hammer
 
 
-## True while the drum has an empty chamber (§8б.9: installs go there first).
+## True while the drum has an empty place (§8б.9: installs go there first).
 func has_empty() -> bool:
 	return _layout.has(EMPTY)
 
@@ -269,21 +291,19 @@ func step() -> ShotResult:
 	return result
 
 
-## True when `id` may go into `chamber`: a chamber of the drum, a known module,
+## True when `id` may go into `chamber`: a place for a passive (never the run's own chamber's), a known module,
 ## not in the drum yet; never a boss's trophy (§8яф.2: its slot, take_trophy).
 func can_install(chamber: int, id: StringName) -> bool:
 	if ModuleDb.is_trophy(id):
 		return false
 	# §8а.12-13: the drum takes a module into any chamber, in place of what is there; never one
 	# it has.
-	if chamber < 0 or chamber >= _layout.size():
+	if not _is_slot(chamber):
 		return false
 	# §8б.9: while there is an empty chamber, only into an empty one.
 	if augments and has_empty() and not is_empty_chamber(chamber):
 		return false
-	if _is_only_firing(chamber):
-		return false
-	return ModuleDb.has(id) and not _layout.has(id)
+	return ModuleDb.has(id) and not _holds(id)
 
 
 ## Puts `id` into `chamber`, at that chamber's level (§8яяг.5). Returns
@@ -300,14 +320,14 @@ func install(chamber: int, id: StringName) -> StringName:
 
 
 ## Rules §8ш.3 (the storekeeper's exchange): `id` may go into `chamber` in place
-## of what it holds - a loaded chamber, never an empty one,
+## of what it holds - a loaded place, never an empty one nor the run's own chamber's,
 ## never an id the drum has; EMPTY - nothing for it, the chamber stays empty (§8ш.10, the Accountant's).
 ## §8б.9's «empty ones first» binds an install, not this: the old one is
 ## given up (with an empty chamber left the exchange would have no chamber at all).
 func can_exchange(chamber: int, id: StringName) -> bool:
-	if chamber < 0 or chamber >= _layout.size() or ModuleDb.is_trophy(id):
+	if not _is_slot(chamber) or ModuleDb.is_trophy(id):
 		return false
-	return _layout[chamber] != EMPTY and not _is_only_firing(chamber) and (id == EMPTY or ModuleDb.has(id) and not _layout.has(id))
+	return _layout[chamber] != EMPTY and (id == EMPTY or ModuleDb.has(id) and not _holds(id))
 
 
 ## Puts `id` into `chamber` in place of what it holds (can_exchange), at that chamber's level; the hammer goes on from
@@ -324,53 +344,48 @@ func exchange(chamber: int, id: StringName) -> StringName:
 	return held
 
 
-## Rules §8яяг: `chamber` holds the one module that fires in the rewards' drum - the run's own chamber: nothing goes
-## over it, nothing is given for it.
-func _is_only_firing(chamber: int) -> bool:
-	if not augments or module_at(chamber) == ModuleDb.NONE or is_passive_chamber(chamber):
-		return false
-	return module_ids().all(func(id: StringName) -> bool: return id == _layout[chamber] or ModuleDb.is_passive(id))
+## The run's own chamber or one of the places holds `id`.
+func _holds(id: StringName) -> bool:
+	return _own == id or _layout.has(id)
 
 
-## Rules §8у.13, §8яяг (the choice before the run): the run's starting module `id` in
-## `chamber` in place of what it holds - before the run, so not an install
-## (§8б.9's empty chambers first do not bind it); never a module the drum has;
-## never overclocked (§8яу.5). True when done.
-func replace_start(chamber: int, id: StringName) -> bool:
-	if not ModuleDb.has(id) or ModuleDb.is_trophy(id) or chamber < 0 or chamber >= chamber_count():
+## Rules §8у.13, §8яяг.1 (the choice before the run): `id` the run's own chamber in place of the one it had, at level 1,
+## never overclocked (§8яу.5). False - nothing changes - for a module the drum has, a passive one, a trophy.
+func choose_own(id: StringName) -> bool:
+	if not ModuleDb.has(id) or ModuleDb.is_trophy(id) or ModuleDb.is_passive(id) or _holds(id):
 		return false
-	var held := module_at(chamber)
-	if _layout.has(id):
-		return false
-	_layout[chamber] = id
-	_overclocked.erase(held)
-	_levels[chamber] = 1
+	_overclocked.erase(_own)
+	_own = id
+	_own_level = 1
+	hammer = OWN
 	return true
 
 
 ## The level of augment `id` the drum holds (1..3); 0 for one it lacks.
 ## A boss's trophy has none (1 in its slot): it never grows.
 func level_of(id: StringName) -> int:
-	if has_trophy(id):
+	if id == ModuleDb.NONE:
+		return 0
+	if _trophies.has(id):
 		return 1
-	return level_at(_layout.find(id))
+	return own_level() if id == _own else level_at(_layout.find(id))
 
 
 ## The level of `chamber`, an empty one's too: what stands in it, or would, is at it; 0 for one outside the drum.
 func level_at(chamber: int) -> int:
+	if chamber == OWN:
+		return own_level()
 	return _levels[chamber] if chamber >= 0 and chamber < _levels.size() else 0
 
 
-## Rules §8яяг.10: the tier begun lets the levels grow to `cap`, and a chamber that fires stands at it at once, with no
-## choice. True when one has grown.
+## Rules §8яяг.10: the tier begun lets the levels grow to `cap`, and the run's own chamber stands at it at once, with no
+## choice. True when it has grown.
 func open_levels(cap: int) -> bool:
 	level_cap = cap
-	var grown := false
-	for chamber in chamber_count():
-		if module_at(chamber) != ModuleDb.NONE and not is_passive_chamber(chamber) and _levels[chamber] < cap:
-			_levels[chamber] = cap
-			grown = true
-	return grown
+	if _own == ModuleDb.NONE or _own_level >= cap:
+		return false
+	_own_level = cap
+	return true
 
 
 ## Augment `id` of the drum one level up, no higher than `cap`; never a
@@ -379,20 +394,24 @@ func raise_level(id: StringName, cap: int) -> bool:
 	var level := level_of(id)
 	if level <= 0 or ModuleDb.is_trophy(id) or level >= cap:
 		return false
-	_levels[_layout.find(id)] = level + 1
+	if id == _own:
+		_own_level = level + 1
+	else:
+		_levels[_layout.find(id)] = level + 1
 	return true
 
 
-func _in_drum(chamber: int) -> bool:
-	return chamber >= 0 and chamber < chamber_count()
+## `chamber` is a place for a passive: neither the run's own chamber's nor out of the drum.
+func _is_slot(chamber: int) -> bool:
+	return chamber >= 0 and chamber < _layout.size()
 
 
-## «Перестановка» (rules §8м.3): `a` and `b` trade what they hold - a module, a
+## «Перестановка» (rules §8м.3): the places `a` and `b` trade what they hold - a module, a
 ## passive augment, nothing (an overclocked one stays overclocked, its level goes with it). The hammer
 ## stays: what came under it fires next. False - nothing changes - for one
 ## outside the drum or `a` == `b`.
 func swap_chambers(a: int, b: int) -> bool:
-	if a == b or not _in_drum(a) or not _in_drum(b):
+	if a == b or not _is_slot(a) or not _is_slot(b):
 		return false
 	var held := _layout[a]
 	_layout[a] = _layout[b]
@@ -420,16 +439,18 @@ func settle_hammer() -> int:
 ## The module in `chamber`; ModuleDb.NONE for an empty chamber and an index
 ## outside the drum.
 func module_at(chamber: int) -> StringName:
-	if chamber < 0 or chamber >= _layout.size():
+	if chamber == OWN:
+		return _own
+	if not _is_slot(chamber):
 		return ModuleDb.NONE
 	var held := _layout[chamber]
 	return ModuleDb.NONE if held == EMPTY else held
 
 
-## Installed modules in chamber order, empty chambers left out.
+## The modules of the drum: the run's own chamber first, then its places' in order, the empty ones left out.
 func module_ids() -> Array[StringName]:
 	var out: Array[StringName] = []
-	for chamber in _layout.size():
+	for chamber in places():
 		if module_at(chamber) != ModuleDb.NONE:
 			out.append(module_at(chamber))
 	return out
@@ -445,10 +466,7 @@ func _chamber_info(chamber: int) -> Dictionary:
 ## The chamber after `chamber`, over the skipped ones (is_skipped) (a drum of
 ## nothing but skipped chambers stays where it is).
 func _next_chamber(chamber: int) -> int:
-	var count := chamber_count()
-	var next := (chamber + 1) % count
-	for i in count:
+	for next in places(chamber):
 		if not is_skipped(next):
 			return next
-		next = (next + 1) % count
 	return chamber

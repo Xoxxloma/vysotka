@@ -11,17 +11,12 @@ const IN_A_ROW := 1000
 const RUNS := 100
 ## §8яяг.4: the choice after a tier's first fight and its two elites'.
 const CHOICES_A_TIER := 3
-const PLACES := Drum.CHAMBERS - 1
 
 
 ## The drum of `chamber` with `held` beside it, as tier `tier` opens its levels.
 func _drum(chamber: StringName, held: Array[StringName] = [], tier: int = 1) -> Drum:
-	var layout: Array[StringName] = [chamber]
-	layout.append_array(held)
-	while layout.size() < Drum.CHAMBERS:
-		layout.append(Drum.EMPTY)
 	var drum := Drum.new()
-	drum.setup_augments(layout)
+	drum.setup_augments(chamber, held)
 	drum.open_levels(Tiers.def(tier).drum_level)
 	return drum
 
@@ -107,7 +102,7 @@ func test_what_the_three_cards_are() -> bool:
 		var one_new: int = with_room.get(1, 0)
 		check_near(float(one_new) / DRAWS, 0.5, "%s, tier 2, a place free: one new or two, as often: %s" % [chamber, with_room], 0.12)
 		check_eq(with_room.get(1, 0) + with_room.get(2, 0), DRAWS, "%s: no other share" % chamber)
-		check(_kinds(_drum(chamber, own.slice(0, PLACES), 2)).keys() == [1], "%s, a full drum: two levels and one new" % chamber)
+		check(_kinds(_drum(chamber, own.slice(0, Drum.CHAMBERS), 2)).keys() == [1], "%s, a full drum: two levels and one new" % chamber)
 		var grown := _drum(chamber, own.slice(0, 2), 2)
 		for id: StringName in own.slice(0, 2):
 			grown.raise_level(id, grown.level_cap)
@@ -138,7 +133,7 @@ func test_a_thousand_choices_in_a_row_and_none_empty() -> bool:
 				else:
 					_take(drum, ids[rng.randi_range(0, ids.size() - 1)], rng)
 			check_eq(empty, 0, "tier %d, %s: a choice with nothing in it" % [tier, chamber])
-			check_eq(drum.module_at(0), chamber, "tier %d: the chamber where it was" % tier)
+			check_eq(drum.own_chamber(), chamber, "tier %d: the chamber where it was" % tier)
 	return true
 
 
@@ -148,7 +143,7 @@ func test_more_than_three_own_by_the_end_of_tier_2() -> bool:
 	for chamber in ModuleDb.start_chambers():
 		var more := 0
 		for index in RUNS:
-			check_eq(_held_after_two_tiers(chamber, index, true), PLACES, "%s, run %d: the new ones taken - no place left empty" % [chamber, index])
+			check_eq(_held_after_two_tiers(chamber, index, true), Drum.CHAMBERS, "%s, run %d: the new ones taken - no place left empty" % [chamber, index])
 			more += 1 if _held_after_two_tiers(chamber, index, false) > 3 else 0
 		check(more > RUNS * 0.5, "%s: a card at random each time - more than three in %d runs of %d" % [chamber, more, RUNS])
 	return true
@@ -184,11 +179,10 @@ func test_an_exchange_offers_new_ones_alone() -> bool:
 
 func test_the_one_chamber_is_neither_replaced_nor_given() -> bool:
 	var own := ModuleDb.own_passives(&"rail")
-	var drum := _drum(&"rail", own.slice(0, PLACES))
-	check(not drum.can_install(0, own[PLACES]), "a full drum: nothing goes over the one that fires")
-	check(drum.can_install(1, own[PLACES]), "over a passive - as ever")
-	check(not drum.can_exchange(0, own[PLACES]) and not drum.can_exchange(0, Drum.EMPTY), "not exchanged, not given")
-	check(not AugmentDraw.chambers_held(drum).has(0), "the storekeeper does not take it")
-	var two := _drum(&"rail", [&"wave"] as Array[StringName])
-	check(two.can_exchange(0, own[0]), "control: with another that fires it is one of the drum's")
+	var drum := _drum(&"rail", own.slice(0, Drum.CHAMBERS))
+	check(not drum.can_install(Drum.OWN, own[Drum.CHAMBERS]), "a full drum: nothing goes over the one that fires")
+	check(drum.can_install(1, own[Drum.CHAMBERS]), "over a passive - as ever")
+	check(not drum.can_exchange(Drum.OWN, own[Drum.CHAMBERS]) and not drum.can_exchange(Drum.OWN, Drum.EMPTY), "not exchanged, not given")
+	check(not drum.swap_chambers(Drum.OWN, 0) and not drum.swap_chambers(0, Drum.OWN), "not moved")
+	check(not AugmentDraw.chambers_held(drum).has(Drum.OWN), "the storekeeper does not take it")
 	return true

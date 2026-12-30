@@ -190,7 +190,7 @@ func test_the_repeat_of_an_overclocked_shot_is_overclocked() -> bool:
 		_rig.rig.effects.shot_cast.connect(func(shot: Shot) -> void: shots.append(shot))
 		check(drum.fire(), "control: «%s» fires" % chamber)
 		var psychosis := drum.psychosis_total()
-		drum.drum.setup_augments([chamber] as Array[StringName])
+		drum.drum.setup_augments(chamber)
 		var share := ShooterEffects.tuned(&"doubler/scale")
 		_rig.rig.effects.repeat(shots[0], share)
 		check(shots[0].overclocked and shots[1].overclocked, "«%s»: overclocked both times" % chamber)

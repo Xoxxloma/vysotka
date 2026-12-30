@@ -104,7 +104,7 @@ func test_every_rise_says_what_it_brings() -> bool:
 			for level: int in [2, 3]:
 				check(LINES.augment_line(id, level, null, level - 1).contains(Strings.ARROW), "%s to %d" % [id, level])
 	var drum := Drum.new()
-	drum.setup_augments([&"wave", Drum.EMPTY] as Array[StringName])
+	drum.setup_augments(&"wave")
 	for id in _on_offer():
 		for level: int in [2, 3] if Upgrades.LEVELS.has_levels(id) and id != Upgrades.PSYCH_CARDS.OVERLOAD else []:
 			var run := RunState.new()

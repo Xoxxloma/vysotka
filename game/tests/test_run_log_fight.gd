@@ -392,7 +392,7 @@ func test_shots_record_what_each_did() -> bool:
 	_controller.combat_active = true
 	_log.advance(2.0)
 	_wall = 1003.5
-	# 1. Chamber 1, the wave: two enemies hit, one killed, the other knocked down the shaft.
+	# 1. The run's own chamber, the wave: two enemies hit, one killed, the other knocked down the shaft.
 	_controller.fire()
 	var first := Actor.new()
 	var second := Actor.new()
@@ -403,12 +403,12 @@ func test_shots_record_what_each_did() -> bool:
 	Events.enemy_died.emit(first, _hit(31.35, HitInfo.KIND_DRUM, &"wave"))
 	Events.enemy_died.emit(second, _hit(999.0, HitInfo.KIND_DRUM, &"shaft"))
 	_controller.advance(10.1)
-	# 2. Chamber 2, the chain, with nobody in reach (the hammer put there: the wheel holds it, §8яу.50).
-	_controller.drum.hammer = 1
+	# 2. Place 1, the chain, with nobody in reach (the hammer put there: the wheel holds it, §8яу.50).
+	_controller.drum.hammer = 0
 	_controller.fire()
 	_controller.advance(10.1)
 	# 3. A passive one: a misfire (§8в.8) - in a drum with no firing chamber (§8яу.51).
-	_controller.drum.setup_chambers([passive, LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY] as Array[StringName])
+	_controller.drum.setup_augments(ModuleDb.NONE, [passive] as Array[StringName])
 	_controller.fire()
 	_director.enter(1, 2, &"fight")
 	var shots: Array = ((_read().get("rooms", []) as Array)[0] as Dictionary).get("shots", [])
@@ -419,7 +419,7 @@ func test_shots_record_what_each_did() -> bool:
 	var wave: Dictionary = shots[0]
 	check_near(_number(wave.get("t")), 2.0, "the wave at 2 s of game time")
 	check_near(_number(wave.get("wall_time")), 3.5, "and 3.5 s of wall time")
-	check_near(_number(wave.get("chamber")), 1.0, "from chamber 1")
+	check_near(_number(wave.get("chamber")), 0.0, "§8яяг.2 from the run's own chamber")
 	check_eq(wave.get("module"), "wave", "the wave")
 	check_eq(wave.get("outcome"), "module", "went off")
 	check_eq(wave.get("misfire_reason"), "", "no misfire")
@@ -454,7 +454,7 @@ func test_arson_and_rage_count_over_their_time() -> bool:
 	for node: Node3D in [burnt, singed, punched, hit_once, fallen]:
 		add_node(node)
 	# The arson: its ticks over three seconds are the shot's.
-	_controller.drum.hammer = 0
+	_controller.drum.hammer = Drum.OWN
 	_controller.fire()
 	for i in 4:
 		_log.advance(0.25)
@@ -463,7 +463,7 @@ func test_arson_and_rage_count_over_their_time() -> bool:
 	Events.enemy_died.emit(burnt, _hit(3.0, HitInfo.KIND_DRUM, &"arson"))
 	_controller.advance(10.1)
 	# The rage: the fists under it are the shot's.
-	_controller.drum.hammer = 1
+	_controller.drum.hammer = 0
 	_controller.fire()
 	_effects.raging = true
 	Events.enemy_hit.emit(punched, _hit(20.0, HitInfo.KIND_MELEE))
@@ -476,7 +476,7 @@ func test_arson_and_rage_count_over_their_time() -> bool:
 	Events.enemy_died.emit(hit_once, _hit(10.0, HitInfo.KIND_MELEE))
 	_controller.advance(10.1)
 	# A rage under which the fists hit nobody is wasted.
-	_controller.drum.hammer = 1
+	_controller.drum.hammer = 0
 	_controller.fire()
 	_effects.raging = true
 	_log.advance(5.0)
@@ -662,7 +662,7 @@ func test_the_strong_strike_and_the_shots_summed_for_the_report() -> bool:
 	# A shot of chamber 1 (the wave), then the passive one's misfire (a drum with no firing chamber, §8яу.51).
 	_controller.fire()
 	_controller.advance(10.1)
-	_controller.drum.setup_chambers([ModuleDb.passive_ids()[0], LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY] as Array[StringName])
+	_controller.drum.setup_augments(ModuleDb.NONE, [ModuleDb.passive_ids()[0]] as Array[StringName])
 	_controller.fire()
 	_controller.advance(10.1)
 	var rooms: Array = _log.snapshot().get("rooms", [])

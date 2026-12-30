@@ -89,7 +89,7 @@ func test_a_new_trophy_by_its_row() -> bool:
 	_punch(enemy)
 	await physics_frames(3)
 	check(_landed.is_empty(), "not taken: it does nothing")
-	check(_controller.take_trophy(TROPHY) >= 0 and _controller.drum.has_trophy(TROPHY), "taken into its slot")
+	check(_controller.take_trophy(TROPHY) >= 0 and _controller.drum.trophy_slots().has(TROPHY), "taken into its slot")
 	_punch(enemy)
 	await physics_frames(3)
 	check_eq(_landed.size(), 1, "taken: one blow more a punch, its own never more of them")

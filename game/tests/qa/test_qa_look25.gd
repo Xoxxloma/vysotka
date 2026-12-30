@@ -166,7 +166,7 @@ func test_form_2_in_a_fight_its_ring_and_dot_by_the_drum() -> bool:
 	var met: Dictionary = {}
 	var bright_v := -1.0
 	var resting_v: Array[float] = []
-	for chamber: int in [0, 2, 0, 2]:
+	for chamber: int in [Drum.OWN, 2, Drum.OWN, 2]:
 		drum.drum.hammer = chamber
 		await _charge()
 		var family := _family(chamber)

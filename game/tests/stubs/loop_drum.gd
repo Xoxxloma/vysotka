@@ -5,13 +5,12 @@ extends RefCounted
 
 ## A chamber with nothing in it (Drum's layout word).
 const EMPTY := Drum.EMPTY
-## The rewards' drum: six chambers (§8б.2).
+## The places for the passives (§8яяг.2).
 const CHAMBERS := Drum.CHAMBERS
 
 
-## A run's start of `controller` (rules §8б.2: the wave in chamber 1, five empty), seeded
-## with `rng_seed`, in a fight (combat_active); with `ids`, those in the chambers from the
-## first one on (lay()).
+## A run's start of `controller` (rules §8яяг.2: the wave its own chamber, six places empty), seeded
+## with `rng_seed`, in a fight (combat_active); with `ids`, those in it (lay()).
 static func start(controller: DrumController, rng_seed: int = 1, ids: Array[StringName] = []) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = rng_seed
@@ -21,17 +20,17 @@ static func start(controller: DrumController, rng_seed: int = 1, ids: Array[Stri
 		lay(controller, ids)
 
 
-## The drum of a started `controller` holds `ids` from chamber 1 on (EMPTY for an empty
-## one), the rest empty up to CHAMBERS; no levels, no trophies, the hammer on chamber 1.
-## Each one goes in by DrumController.install, as the game's installs do (psychosis refit).
+## The drum of a started `controller` holds `ids`: the first the run's own chamber when it fires, the others in the
+## places from the first one on (EMPTY for an empty one); no levels, no trophies, the hammer on the first that is there.
+## What stands in a place goes in by DrumController.install, as the game's installs do (psychosis refit).
 static func lay(controller: DrumController, ids: Array[StringName]) -> void:
-	var layout: Array[StringName] = []
-	layout.resize(CHAMBERS)
-	layout.fill(EMPTY)
-	controller.drum.setup_augments(layout)
-	for i: int in mini(ids.size(), CHAMBERS):
-		if ids[i] != EMPTY:
-			controller.install(i, ids[i])
+	var fires := ModuleDb.has(ids[0]) and not ModuleDb.is_passive(ids[0])
+	var held: Array[StringName] = ids.slice(1) if fires else ids
+	controller.drum.setup_augments(ids[0] if fires else ModuleDb.NONE)
+	controller.psychosis.fit(controller.drum.module_ids())
+	for place: int in mini(held.size(), CHAMBERS):
+		if held[place] != EMPTY:
+			controller.install(place, held[place])
 	Events.drum_changed.emit()
 
 

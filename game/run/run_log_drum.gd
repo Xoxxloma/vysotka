@@ -79,7 +79,7 @@ func on_drum_fired(result: ShotResult) -> void:
 	shots.append({
 		"t": HUNDREDTHS.of(l.clock_sec),
 		"wall_time": HUNDREDTHS.of(l.wall_since_start()),
-		"chamber": chamber + 1,
+		"chamber": Drum.Slot.number_of(chamber),
 		"module": module,
 		"outcome": outcome,
 		"misfire_reason": RunLog.misfire_reason(result),

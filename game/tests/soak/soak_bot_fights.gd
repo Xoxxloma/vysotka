@@ -259,7 +259,7 @@ func _fight(frame: int, step: float, player: Node3D, waves: WaveDirector, arena:
 ## A shot down a line or into a circle goes where it takes the most of them, as a player looks for; at a boss - at him.
 ## How many it would take; with fewer than SHOT_CATCH up, or a chamber that takes one, there is nothing to wait for.
 func _aim_shot(player: Node3D, waves: WaveDirector, drum: DrumController) -> int:
-	var shoots := AugmentDraw.chamber_of(drum.drum)
+	var shoots := drum.drum.own_chamber()
 	var effect := _effects.effect_of(shoots) if shoots != ModuleDb.NONE else null
 	var up: Array[Node3D] = waves.get_enemies().filter(func(body: Node3D) -> bool:
 		return body is Actor and (body as Actor).is_active() and body.global_position.distance_to(player.global_position) < AIM_FROM)

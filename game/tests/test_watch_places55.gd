@@ -69,7 +69,7 @@ func _creep(at: Vector3) -> Enemy:
 
 ## The drum's first chamber (a module) fires now.
 func _fire() -> void:
-	_controller.drum.hammer = 0
+	_controller.drum.hammer = Drum.OWN
 	_controller.advance(_controller.cooldown_left() + 0.01)
 	check(_controller.fire(), "control: the drum fired")
 

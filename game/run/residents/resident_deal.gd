@@ -185,7 +185,8 @@ func picked() -> EventDeal:
 	return out
 
 
-## The card of module `id` of the drum (port.choose) as it stands there, its chamber said: its level held, no rise in it.
+## The card of module `id` of the drum (port.choose) as it stands there, its place said (the run's own chamber has none):
+## its level held, no rise in it.
 ## `rise`: as a level up would make it, «было → станет».
 func _module_card(id: StringName, rise: bool = false) -> Dictionary:
 	var drum := port.drum.drum
@@ -195,9 +196,9 @@ func _module_card(id: StringName, rise: bool = false) -> Dictionary:
 		NOW_THEN.put(card, NOW_THEN.module(id, port.run, drum))
 	else:
 		LINES.held_card(card, drum, id)
-	for chamber in drum.chamber_count():
-		if drum.module_at(chamber) == id:
-			card["place"] = chamber + 1
+	for slot in drum.slots():
+		if slot.module == id:
+			card["place"] = Drum.Slot.number_of(slot.place)
 	return card
 
 

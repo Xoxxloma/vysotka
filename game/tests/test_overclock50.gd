@@ -85,12 +85,12 @@ func test_the_numbers_of_the_rules() -> bool:
 
 func test_the_drum_keeps_the_flag_with_its_augment() -> bool:
 	var drum := Drum.new()
-	drum.setup_augments(Drum.REWARDS_CHAMBERS)
+	drum.setup_augments()
 	drum.install(1, &"chain")
 	drum.overclock(&"chain")
 	drum.install(2, &"stun")
 	check(drum.is_overclocked_chamber(1) and not drum.is_overclocked_chamber(2), "§8яу.2 installed overclocked or plain")
-	check(not drum.is_overclocked_chamber(0), "the start's «Импульс» plain")
+	check(not drum.is_overclocked_chamber(Drum.OWN), "the start's «Импульс» plain")
 	check(drum.swap_chambers(1, 2), "control: swapped")
 	check(drum.is_overclocked_chamber(2) and not drum.is_overclocked_chamber(1), "a swap moves the flag with it")
 	drum.install(3, &"heartburst")
@@ -114,7 +114,7 @@ func test_the_drum_keeps_the_flag_with_its_augment() -> bool:
 	drum.hammer = 4
 	shot = drum.fire_chamber(rng)
 	check_eq([shot.outcome, shot.overclocked], [Drum.OUT_MODULE, true], "§8яу.4 a shot tells it overclocked")
-	drum.setup_augments(Drum.REWARDS_CHAMBERS)
+	drum.setup_augments()
 	check(drum.module_ids().all(func(id: StringName) -> bool: return not drum.is_overclocked(id)), "a new run: none overclocked")
 	return true
 

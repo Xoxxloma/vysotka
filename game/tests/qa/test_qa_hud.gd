@@ -67,7 +67,7 @@ func _punch() -> void:
 
 ## The loop's F (§8ящ.2) with the hammer on chamber 1, the wave (§8б.2), the drum charged first.
 func _wave_shot() -> void:
-	drum.drum.hammer = 0
+	drum.drum.hammer = Drum.OWN
 	if not drum.is_ready():
 		drum.advance(drum.cooldown_left() + 0.001)
 	await tap(&"drum_fire")

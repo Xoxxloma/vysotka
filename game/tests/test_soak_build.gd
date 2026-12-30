@@ -45,11 +45,11 @@ func test_a_build_goes_on_whole() -> bool:
 		"chamber": CHAMBER, "passives": ["wave_wide:2", "wave_wall"], "cards": ["karepin:2", "caliber"], "trophies": [trophies[0]]})
 	check(on and build.refused.is_empty(), "the whole sheet is on: %s" % [build.refused])
 	var drum := _scene.drum.drum
-	check_eq(AugmentDraw.chamber_of(drum), CHAMBER, "the run's chamber")
+	check_eq(drum.own_chamber(), CHAMBER, "the run's chamber")
 	check_eq(drum.level_of(CHAMBER), Tiers.def(TIER).drum_level, "the chamber stands at its tier's level (§8яяг.10)")
 	check_eq([drum.level_of(&"wave_wide"), drum.level_of(&"wave_wall")], [2, 1], "its passives at the sheet's levels")
 	check_eq([_scene.director.run.card_level(&"karepin"), _scene.director.run.card_level(&"caliber")], [2, 1], "the cards at theirs")
-	check(drum.has_trophy(trophies[0]), "the trophy in its slot")
+	check(drum.trophy_slots().has(trophies[0]), "the trophy in its slot")
 	check(_scene.director.state == RunDirector.State.CLEARED and not tree.paused, "no choice is left open")
 	return true
 

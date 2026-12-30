@@ -437,7 +437,7 @@ func take_start_pick(module_id: StringName) -> bool:
 		offer.close()
 	get_tree().paused = false
 	var drum := port.drum()
-	if ModuleDb.start_chambers().has(module_id) and drum.drum.replace_start(maxi(drum.drum.shot_chamber(), 0), module_id):
+	if ModuleDb.start_chambers().has(module_id) and drum.drum.choose_own(module_id):
 		drum.psychosis.fit(drum.drum.module_ids())
 		Events.drum_changed.emit()
 	port.to_state(LIVE.State.BASEMENT)

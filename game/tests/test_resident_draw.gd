@@ -38,7 +38,7 @@ func test_the_chamber_alone_draws_no_one_without_a_deal() -> bool:
 
 func test_a_passive_in_the_drum_brings_them_back() -> bool:
 	await _meet(&"foreman", 118400)
-	_drum().install(1, ModuleDb.own_passives(_drum().drum.module_at(0))[0])
+	_drum().install(1, ModuleDb.own_passives(_drum().drum.own_chamber())[0])
 	check_eq(_drum().drum.module_ids().size(), 2, "control: the chamber and its own passive in the drum")
 	check(_draws(2).has(&"storekeeper"), "tier 2: the Storekeeper again")
 	check(_draws(3).has(&"chip_keeper"), "tier 3: the Accountant again")

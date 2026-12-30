@@ -29,7 +29,7 @@ func cleanup() -> void:
 	Tuning.remove_modifiers(SOURCE)
 
 
-## The loop's rewards' drum (the wave in chamber 0) with `ids` put into chambers 1, 2 ...
+## The loop's rewards' drum (the wave its own chamber) with `ids` put into places 1, 2 ... (place 0 empty)
 ## (EMPTY left empty); in a fight, charged; the wheel's Q `q_click`.
 func _stage(ids: Array[StringName], q_click: float = 0.0) -> void:
 	for pair: Array in [[&"drum/enabled", 1.0],
@@ -135,7 +135,7 @@ func test_the_click_comes_in_its_range_drawn_anew() -> bool:
 func test_f_fires_the_current_chamber_and_the_hammer_stays() -> bool:
 	_stage([&"chain"])
 	_controller.loop_shot()
-	check_eq(_controller.drum.hammer, 0, "§8яу.50 the hammer stays after the shot")
+	check_eq(_controller.drum.hammer, Drum.OWN, "§8яу.50 the hammer stays after the shot")
 	check_near(_controller.cooldown_left(), COOLDOWN * Tuning.f(&"drum/cooldown_scale", DrumController.TUNING[&"drum/cooldown_scale"]), "F's recharge: the shot's 6 s x the loop's scale", 0.001)
 	check_eq(_controller.loop_shot()["outcome"], DrumController.LOOP_EMPTY, "uncharged: nothing")
 	# The least between two shots passes first: no blow cuts it.
@@ -147,13 +147,13 @@ func test_f_fires_the_current_chamber_and_the_hammer_stays() -> bool:
 	check_eq(again["module"], &"wave", "§8яу.50 F again: the same chamber")
 	check_eq(_fired.size(), 2, "two shots of one stand")
 	for shot in _fired:
-		check_eq(shot.chamber, 0, "each of chamber 0, via F")
+		check_eq(shot.chamber, Drum.OWN, "each of the wave, via F")
 		check_eq(shot.via, DrumController.VIA_F, "its via F")
 	_run(HIGH + 0.2)
 	var clicks := _real_clicks()
 	check_eq(clicks.size(), 1, "control: one click")
 	if clicks.size() == 1:
-		check_eq([clicks[0]["from"], clicks[0]["to"], clicks[0]["module"], clicks[0]["shots"]], [0, 1, &"wave", 2], "the click: from the wave, its 2 shots")
+		check_eq([clicks[0]["from"], clicks[0]["to"], clicks[0]["module"], clicks[0]["shots"]], [Drum.OWN, 1, &"wave", 2], "the click: from the wave, its 2 shots")
 	check_eq(_controller.shot_under_hammer(), &"chain", "§8яу.50 F's chamber now the next one")
 	_controller.loop_shot()
 	check_eq(_fired.back().module, &"chain", "F fires it")
@@ -170,7 +170,7 @@ func test_the_wheel_passes_the_passive_and_the_empty() -> bool:
 	for i in 4:
 		check(_until_click(), "control: a click")
 		visited.append(_controller.drum.hammer)
-	check_eq(visited, [0, 3, 0, 3, 0] as Array[int], "§8яу.51 only the firing ones, over the passive and the empty")
+	check_eq(visited, [Drum.OWN, 3, Drum.OWN, 3, Drum.OWN] as Array[int], "§8яу.51 only the firing ones, over the passive and the empty")
 	_controller.drum.hammer = 1
 	var before := _real_clicks().size()
 	_controller.advance(STEP)
@@ -183,10 +183,10 @@ func test_the_wheel_passes_the_passive_and_the_empty() -> bool:
 func test_one_firing_chamber_is_always_the_current() -> bool:
 	_stage([&"counter"])
 	check(not _until_click(), "and no click comes")
-	check_eq(_controller.drum.hammer, 0, "§8яу.51 one firing chamber: always the current")
+	check_eq(_controller.drum.hammer, Drum.OWN, "§8яу.51 one firing chamber: always the current")
 	_controller.loop_shot()
 	check_eq(_fired.back().module, &"wave", "F fires it")
-	check_eq(_controller.drum.hammer, 0, "and stays")
+	check_eq(_controller.drum.hammer, Drum.OWN, "and stays")
 	return true
 
 
@@ -206,7 +206,7 @@ func test_no_firing_chamber_f_as_without_the_wheel() -> bool:
 func test_q_nothing_or_the_click_under_its_knob() -> bool:
 	_stage([&"chain"])
 	check(not _controller.dry_click(), "§8яу.52 Q does nothing")
-	check_eq([_fired.size(), _denied[0], _controller.drum.hammer], [0, 0, 0], "no shot, no refusal's sound, the hammer stood")
+	check_eq([_fired.size(), _denied[0], _controller.drum.hammer], [0, 0, Drum.OWN], "no shot, no refusal's sound, the hammer stood")
 	check(_controller.is_ready(), "the charge kept")
 	Tuning.add_modifier(SOURCE, &"drum/wheel_q_click", Tuning.Op.SET, 1.0)
 	_run(3.0)
@@ -226,7 +226,7 @@ func test_q_nothing_or_the_click_under_its_knob() -> bool:
 func test_q_click_with_one_firing_chamber_denied() -> bool:
 	_stage([&"counter"], 1.0)
 	check(not _controller.dry_click(), "§8яу.52 one firing chamber: nothing to click to")
-	check_eq([_denied[0], _controller.drum.hammer], [1, 0], "denied")
+	check_eq([_denied[0], _controller.drum.hammer], [1, Drum.OWN], "denied")
 	check(_controller.is_ready(), "the charge kept")
 	return true
 

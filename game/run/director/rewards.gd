@@ -84,7 +84,7 @@ func _init(p_port: RewardsPort) -> void:
 ## The run told of its chamber and whether it is overclocked: the choices of cards ask the run, never the drum.
 func _note_drum() -> void:
 	if port.live.run != null and is_instance_valid(port.drum()):
-		port.live.run.chamber = AugmentDraw.chamber_of(port.drum().drum)
+		port.live.run.chamber = port.drum().drum.own_chamber()
 		port.live.run.overclocked = port.drum().drum.has_overclocked()
 
 
@@ -200,7 +200,7 @@ func _lay_first_fight_pick() -> void:
 func _lay_augment(title: String, at: Vector3, apart: bool) -> void:
 	var pickup := AugmentPickup.new()
 	pickup.name = title
-	pickup.chamber = AugmentDraw.chamber_of(port.drum().drum)
+	pickup.chamber = port.drum().drum.own_chamber()
 	pickup.apart = apart
 	pickup.position = _in_his_way(at)
 	port.arena().add_child(pickup)
@@ -485,9 +485,9 @@ func augment_chambers(id: StringName) -> Array[int]:
 			if port.drum().drum.can_exchange(chamber, id):
 				out.append(chamber)
 		return out
-	for chamber in port.drum().drum.chamber_count():
-		if port.drum().can_install(chamber, id):
-			out.append(chamber)
+	for slot in port.drum().drum.slots():
+		if port.drum().can_install(slot.place, id):
+			out.append(slot.place)
 	return out
 
 

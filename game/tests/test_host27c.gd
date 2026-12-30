@@ -148,7 +148,7 @@ func test_the_icon_lies_only_while_an_antenna_stands() -> bool:
 	_in_room(copy)
 	copy.global_position = Vector3(0.0, 0.0, -2.5)
 	var drum := CopyDrum.new()
-	drum.drum.setup_chambers([&"wave", &"chain"] as Array[StringName])
+	drum.drum.setup_augments(&"wave", [&"chain"] as Array[StringName])
 	drum.cooldown_left = 99.0
 	copy.drum = drum
 	copy.host = host
@@ -209,7 +209,7 @@ func _first_copy_lies(host_seed: int) -> Array[StringName]:
 	host.add_antenna(antenna)
 	var copy := host.copies[0]
 	var drum := CopyDrum.new()
-	drum.drum.setup_chambers([&"wave", &"chain"] as Array[StringName])
+	drum.drum.setup_augments(&"wave", [&"chain"] as Array[StringName])
 	drum.cooldown_left = 99.0
 	copy.drum = drum
 	for i in 16:

@@ -48,18 +48,15 @@ func test_the_roulette_halves_the_fists_and_draws_the_chamber() -> bool:
 	if drum != null and drum.draw.is_valid():
 		# As the room found it (none overclocked), then with an active overclocked (§8яу.1: drawn by its weight).
 		var inner: Drum = drum.drum
-		# A passive put into an empty module chamber (never drawn - the room's drum has none of its own).
-		var passive_at := -1
-		for chamber in inner.chamber_count():
-			if passive_at < 0 and inner.module_at(chamber) == ModuleDb.NONE:
-				passive_at = chamber
+		# A passive put into an empty place (never drawn - the room's drum has none of its own).
+		var passive_at := inner.places().filter(inner.is_empty_chamber).front() as int
 		if passive_at >= 0 and not ModuleDb.passive_ids().is_empty():
 			drum.install(passive_at, ModuleDb.passive_ids()[0])
 		check(passive_at >= 0 and inner.is_passive_chamber(passive_at), "control: a passive in an empty chamber for 38.2's draws")
 		for hot: bool in [false, true]:
 			if hot:
 				var active := -1
-				for chamber in inner.chamber_count():
+				for chamber in inner.places():
 					if active < 0 and inner.module_at(chamber) != ModuleDb.NONE and not inner.is_passive_chamber(chamber) \
 							and not ModuleDb.is_trophy(inner.module_at(chamber)):
 						active = chamber
@@ -145,7 +142,7 @@ func _check_draws(weight: float) -> void:
 	rng.seed = 31010 + int(weight)
 	var hot := -1
 	var loaded := 0
-	for chamber in inner.chamber_count():
+	for chamber in inner.places():
 		if inner.module_at(chamber) != ModuleDb.NONE and not inner.is_passive_chamber(chamber):
 			if inner.is_overclocked_chamber(chamber):
 				hot = chamber
@@ -156,7 +153,7 @@ func _check_draws(weight: float) -> void:
 	var passives := 0
 	for n in DRAWS:
 		var chamber := int(drum.draw.call(inner, rng))
-		if chamber < 0 or chamber >= inner.chamber_count() or inner.module_at(chamber) == ModuleDb.NONE:
+		if inner.module_at(chamber) == ModuleDb.NONE:
 			empties += 1
 		elif inner.is_passive_chamber(chamber):
 			passives += 1

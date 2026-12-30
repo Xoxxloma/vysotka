@@ -143,7 +143,7 @@ func test_header_rooms_waves_and_knob_events() -> bool:
 
 func test_fight_counters_of_a_room() -> bool:
 	# The game as it comes - the loop's drum (§8в), psychosis with its floor and no base
-	# (§8яа.1), no glitch or shock (§8яу.1): an overclocked shot +10 (§8яу.4); the stimulator laid in chamber 5.
+	# (§8яа.1), no glitch or shock (§8яу.1): an overclocked shot +10 (§8яу.4); the stimulator laid in place 4.
 	await _start(2403, {&"psychosis/start_accumulated": 40.0, &"brute/hp": 1000.0})
 	await stage()
 	LoopDrum.lay(drum, [&"wave", LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY, &"stim"])
@@ -163,7 +163,7 @@ func test_fight_counters_of_a_room() -> bool:
 	await game_seconds(0.7)
 	check(drum.drum.overclock(&"stim"), "control: the stimulator overclocked")
 	drum.advance(drum.cooldown_left() + 0.001)
-	drum.drum.hammer = 4
+	drum.drum.hammer = 3
 	await tap(&"drum_fire")
 	await game_seconds(0.7)
 	var log := _read()
@@ -237,7 +237,7 @@ func test_kills_under_rage_and_a_chain_without_a_target() -> bool:
 	spawn(&"creep", Vector3(10.0, 0.0, 6.0))
 	weak.health.apply_hit(HitInfo.make(25.0, HitInfo.KIND_AREA))
 	LoopDrum.lay(drum, [&"wave", &"rage", &"chain"])
-	drum.drum.hammer = 1
+	drum.drum.hammer = 0
 	if not drum.is_ready():
 		drum.advance(drum.cooldown_left() + 0.001)
 	await tap(&"drum_fire")
@@ -245,7 +245,7 @@ func test_kills_under_rage_and_a_chain_without_a_target() -> bool:
 	await physics_frames(6)
 	check(not is_instance_valid(weak) or weak.health.is_dead(), "control: the punch under the rage killed")
 	drum.advance(drum.cooldown_left() + 0.001)
-	drum.drum.hammer = 2
+	drum.drum.hammer = 1
 	await tap(&"drum_fire")
 	var room := _room(_read(), 0)
 	check_eq(room.get("kills_under_rage"), 1.0, "§12.3 a kill by a punch under the rage")

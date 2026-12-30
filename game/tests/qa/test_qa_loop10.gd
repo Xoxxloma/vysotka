@@ -175,7 +175,7 @@ func test_f_fires_the_chamber_then_rmb_strikes_alone() -> bool:
 	var bag := await _enemy(&"creep", _ahead(1.5))
 	var side := await _enemy(&"creep", _ahead(3.5, 100.0))
 	await _ready_drum()
-	check_eq(_hammer(), 0, "§8b.2 the wave (chamber 1) under the hammer")
+	check_eq(_hammer(), Drum.OWN, "§8яяг.2 the wave under the hammer")
 	var shots := fired.size()
 	var pressed := clock.now
 	await _fire()
@@ -187,7 +187,7 @@ func test_f_fires_the_chamber_then_rmb_strikes_alone() -> bool:
 	check(by_wave.size() == 1 and is_equal_approx(float(by_wave[0]["amount"]), WAVE_DAMAGE), "§8c.6 the wave hit the creep at the side for 23: %s" % [by_wave.map(func(h: Dictionary) -> float: return h["amount"])])
 	check(not drum.is_ready(), "§8c.6 the drum recharges")
 	check_near(float(drum.cooldown_left()), _whole() - (clock.now - pressed), "§8c.5 the recharge 6 s", 3.0 * TICK)
-	check_eq(_hammer(), 0, "§8c.7 on to the next loaded one: the wave again (the empties skipped)")
+	check_eq(_hammer(), Drum.OWN, "§8c.7 on to the next loaded one: the wave again (the empties skipped)")
 	# RMB: the strong strike alone.
 	await _reset(bag, _ahead(1.5))
 	var from := enemy_hits.size()
@@ -322,7 +322,7 @@ func test_the_4_s_floor_holds_the_base_only_and_the_recuperator_adds_0_3() -> bo
 func test_a_passive_chamber_misfires_on_f_and_spends_the_charge() -> bool:
 	await _setup(10204)
 	var bag := await _enemy(&"creep", _ahead(1.5))
-	drum.drum.setup_chambers([&"nozzle", Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY] as Array[StringName])
+	drum.drum.setup_augments(ModuleDb.NONE, [&"nozzle"] as Array[StringName])
 	await _ready_drum()
 	check_eq(_hammer(), 0, "control: the passive chamber (1) under the hammer")
 	var from := enemy_hits.size()
@@ -356,7 +356,7 @@ func test_a_strike_broken_off_or_with_nobody_alive_spends_nothing() -> bool:
 	check(_strike_hits(bag).is_empty(), "control: the strike was broken off")
 	check_eq(fired.size(), shots, "§8c.8 broken off: nothing fired")
 	check(drum.is_ready(), "§8c.8 broken off: the drum still charged")
-	check_eq(_hammer(), 0, "§8c.8 broken off: the hammer where it was")
+	check_eq(_hammer(), Drum.OWN, "§8c.8 broken off: the hammer where it was")
 	kill(bag)
 	await game_seconds(0.5)
 	check(waves.get_enemies().filter(func(e: Node) -> bool: return is_instance_valid(e) and not (e as Enemy).health.is_dead()).is_empty(), "control: nobody alive")

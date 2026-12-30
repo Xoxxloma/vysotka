@@ -130,8 +130,8 @@ func test_cooldown_after_a_module_shot() -> bool:
 	check(controller.fire(), "the shot goes off")
 	check_eq(recorder.fired.size(), 1, "one Events.drum_fired")
 	check_eq(recorder.fired[0].outcome, &"module", "a module fired")
-	check_eq(recorder.fired[0].module, &"wave", "the wave from chamber 1")
-	check_eq(recorder.fired[0].chamber, 0, "chamber 1")
+	check_eq(recorder.fired[0].module, &"wave", "the wave, the run's own chamber")
+	check_eq(recorder.fired[0].chamber, Drum.OWN, "from its own place")
 	check_eq(recorder.modules, [&"wave"] as Array[StringName], "module_cast(wave) for ModuleEffects")
 	check_eq(recorder.captions, [["Импульс Гарина", &"module"]], "the caption is the module's name")
 	_check_cooldown(controller, recorder, COOLDOWN, "module")
@@ -146,7 +146,7 @@ func test_nothing_works_without_enemies() -> bool:
 	check(not controller.fire(), "F does nothing in an empty room")
 	check(not controller.dry_click(), "Q does nothing in an empty room")
 	check_eq(recorder.fired.size(), 0, "nothing fired")
-	check_eq(controller.drum.hammer, 0, "the hammer did not move")
+	check_eq(controller.drum.hammer, Drum.OWN, "the hammer did not move")
 	check(controller.is_ready(), "no cooldown was spent")
 	var changed := recorder.changed
 	controller.combat_active = true

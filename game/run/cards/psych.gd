@@ -187,9 +187,10 @@ static func overload(drum: Drum) -> int:
 static func overload_target(drum: Drum) -> int:
 	if drum == null:
 		return -1
-	var count := drum.chamber_count()
-	for step in count:
-		var chamber := (drum.hammer + step) % count
+	# What is under the hammer goes first, the others round the circle.
+	var circle := drum.places(drum.hammer)
+	circle.push_front(drum.hammer)
+	for chamber in circle:
 		var id := drum.module_at(chamber)
 		if id == ModuleDb.NONE or ModuleDb.always_overclocked(id) or ModuleDb.is_passive(id) or drum.is_overclocked(id):
 			continue

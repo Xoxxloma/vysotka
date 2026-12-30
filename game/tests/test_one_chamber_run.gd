@@ -41,7 +41,7 @@ func _reflashes(run: RunState) -> int:
 func test_no_reflash_of_an_overclocked_chamber() -> bool:
 	var director := await _run()
 	var drum := director.ctx.drum as DrumController
-	var chamber := AugmentDraw.chamber_of(drum.drum)
+	var chamber := drum.drum.own_chamber()
 	check_eq(_reflashes(director.run), 0, "§8яяд.5 tier 1: the card does not come yet")
 	director.run.level = 2
 	check(_reflashes(director.run) > 0, "control: tier 2, a plain chamber - the card comes")
@@ -56,7 +56,7 @@ func test_no_reflash_of_an_overclocked_chamber() -> bool:
 func test_a_boss_raises_the_chamber() -> bool:
 	var director := await _run()
 	var drum := (director.ctx.drum as DrumController).drum
-	var chamber := AugmentDraw.chamber_of(drum)
+	var chamber := drum.own_chamber()
 	drum.install(1, AugmentDraw.fresh(drum)[0])
 	var said: Array[String] = []
 	var heard := func(text: String, _kind: StringName) -> void: said.append(text)

@@ -242,7 +242,7 @@ static func draw_chamber(drum: Drum, rng: RandomNumberGenerator) -> int:
 	var chambers: Array[int] = []
 	var weights: Array[float] = []
 	var total := 0.0
-	for chamber: int in drum.chamber_count():
+	for chamber in drum.places():
 		var weight := _weight(drum, chamber)
 		if weight <= 0.0:
 			continue

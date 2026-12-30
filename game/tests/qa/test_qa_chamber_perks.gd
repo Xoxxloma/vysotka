@@ -60,12 +60,11 @@ func test_each_is_taken_and_its_card_has_its_numbers() -> bool:
 		await start_main(12900, CALM)
 		no_hit_stop()
 		await clear_room()
-		check(drum.drum.module_ids().has(chamber) or drum.drum.replace_start(maxi(drum.drum.shot_chamber(), 0), chamber), "control: «%s» in the drum" % chamber)
+		check(drum.drum.module_ids().has(chamber) or drum.drum.choose_own(chamber), "control: «%s» in the drum" % chamber)
 		for id: StringName in CARDS:
 			if not String(id).begins_with(String(chamber) + "_"):
 				continue
-			var layout: Array[StringName] = [chamber, Drum.EMPTY, Drum.EMPTY]
-			drum.drum.setup_augments(layout)
+			drum.drum.setup_augments(chamber)
 			Events.drum_changed.emit()
 			for level in LEVELS:
 				var says := LINES.augment_line(id, level, drum.drum)

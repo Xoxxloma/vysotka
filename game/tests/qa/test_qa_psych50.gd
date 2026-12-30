@@ -90,7 +90,7 @@ func test_the_fists_and_the_skin_grow_with_the_psychosis_over_the_floor() -> boo
 		return true
 	var near := await _enemy(&"creep", _centre + way * 1.6)
 	var far := await _enemy(&"creep", _centre - way * 3.0)
-	check(await _put(0, &"wave", true), "control: «Импульс Гарина» reflashed in its chamber")
+	check(await _put(Drum.OWN, &"wave", true), "control: «Импульс Гарина» reflashed in its chamber")
 	Upgrades.apply({&"nobrakes": 1, &"numb": 1, &"sweep": 1})
 	await physics_frames(3)
 	check_near(drum.psychosis_over_floor(), 0.0, "control: the psychosis at its floor", 0.01)
@@ -144,7 +144,7 @@ func test_a_breakdown_strikes_the_screen_and_arms_the_hero_for_six_seconds() -> 
 	var side := way.cross(Vector3.UP).normalized()
 	var near := await _enemy(&"creep", _centre + way * 1.6)
 	var others: Array[Enemy] = [await _enemy(&"creep", _centre - way * 3.0), await _enemy(&"creep", _centre + side * 3.5), await _enemy(&"creep", _centre - side * 3.5)]
-	check(await _put(0, &"wave", true), "control: «Импульс Гарина» reflashed in its chamber")
+	check(await _put(Drum.OWN, &"wave", true), "control: «Импульс Гарина» reflashed in its chamber")
 	Upgrades.apply({&"on_demand": 1, &"comedown": 1})
 	await physics_frames(3)
 	check_near(await _punch(near, way), FIST, "control: before the breakdown a blow of 10", 0.01)
@@ -238,8 +238,8 @@ func test_the_reflash_card_reflashes_the_chamber_under_the_hammer() -> bool:
 	await physics_frames(8)
 	check_eq(director.state, RunDirector.State.CLEARED, "control: the room cleared")
 	_centre = _open_spot(3.0)
-	drum.drum.hammer = 0
-	check(drum.drum.module_at(0) == &"wave" and not drum.drum.is_overclocked_chamber(0), "control: the plain «Импульс Гарина» under the hammer")
+	drum.drum.hammer = Drum.OWN
+	check(drum.drum.own_chamber() == &"wave" and not drum.drum.is_overclocked_chamber(Drum.OWN), "control: the plain «Импульс Гарина» under the hammer")
 	# E by a card of the room; «Перепрошивка» put among its three (the draw is the dice's, not this test's).
 	if director.get_upgrade_pickups().is_empty():
 		director.services.rewards.lay_upgrades(1)
@@ -253,7 +253,7 @@ func test_the_reflash_card_reflashes_the_chamber_under_the_hammer() -> bool:
 	director.services.rewards.offer_upgrades([&"overload"] as Array[StringName])
 	check(director.services.rewards.take_upgrade(&"overload"), "control: «Перепрошивка» taken out of the choice")
 	await physics_frames(3)
-	check(drum.drum.is_overclocked_chamber(0), "§8яу.18 «Перепрошивка»: the chamber under the hammer reflashed")
+	check(drum.drum.is_overclocked_chamber(Drum.OWN), "§8яу.18 «Перепрошивка»: the chamber under the hammer reflashed")
 	# Its shot in the next room's fight: a creep 3 m off takes the wave's 25 x1.5; +10 of psychosis.
 	var kind := &""
 	RunSteps.answer_finds(director)
@@ -270,7 +270,7 @@ func test_the_reflash_card_reflashes_the_chamber_under_the_hammer() -> bool:
 	for enemy in waves.get_enemies():
 		kill(enemy)
 	_centre = _open_spot(3.0)
-	check(drum.drum.is_overclocked_chamber(0), "control: the chamber reflashed in the next room still")
+	check(drum.drum.is_overclocked_chamber(Drum.OWN), "control: the chamber reflashed in the next room still")
 	var creep := await _enemy(&"creep", _centre + Vector3(3.0, 0.0, 0.0))
 	var from := enemy_hits.size()
 	var added := await _reflashed_shot(Vector3.RIGHT)

@@ -143,7 +143,7 @@ func test_the_glitch_is_static_in_a_fight_and_violet_is_nobody_s() -> bool:
 		return true
 	var creep := await _enemy(&"creep", _centre + way * 2.0)
 	check(int(drum.take_trophy(&"desync")) >= 0, "control: «Рассинхрон» in its slot")
-	check(await _put(0, &"wave", true), "control: «Импульс Гарина» overclocked in its chamber")
+	check(await _put(Drum.OWN, &"wave", true), "control: «Импульс Гарина» overclocked in its chamber")
 	await _to(&"wave")
 	await physics_frames(3)
 	# The overclocked chamber next: its edge on the drum's dial and over the hero - static.

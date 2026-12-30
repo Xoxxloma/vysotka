@@ -246,9 +246,7 @@ static func _family_of_color(color: Color) -> StringName:
 ## The hammer one firing chamber on, no shot: the wheel's click by hand (§8яу.51: it stops on the firing ones).
 func _turn() -> void:
 	var cylinder: Drum = drum.drum
-	var from := cylinder.shot_chamber()
-	for i in range(1, cylinder.chamber_count() + 1):
-		var next := (from + i) % cylinder.chamber_count()
+	for next in cylinder.places(cylinder.shot_chamber()):
 		if cylinder.module_at(next) != ModuleDb.NONE and not cylinder.is_passive_chamber(next):
 			cylinder.hammer = next
 			break
@@ -364,7 +362,7 @@ func test_the_next_chamber_s_mark_and_the_misfire_seen() -> bool:
 	check(fired_name, "control: a shot on a module")
 	# The misfire (§8яу.51): a drum with no firing chamber, the passive one under the hammer, charged - the mark
 	# grey and crossed, «ОСЕЧКА» at F.
-	drum.drum.setup_chambers([&"nozzle", Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY] as Array[StringName])
+	drum.drum.setup_augments(ModuleDb.NONE, [&"nozzle"] as Array[StringName])
 	await _charge()
 	await physics_frames(2)
 	var ahead := _mark()

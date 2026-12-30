@@ -45,13 +45,9 @@ static func fires(drum: Drum, chamber: int) -> bool:
 	return id != ModuleDb.NONE and not ModuleDb.is_passive(id) and not drum.is_skipped(chamber)
 
 
-## The firing chambers of `drum`, in order.
+## The firing chambers of `drum`, in order (the run's own first).
 static func firing(drum: Drum) -> Array[int]:
-	var out: Array[int] = []
-	for chamber in drum.chamber_count():
-		if fires(drum, chamber):
-			out.append(chamber)
-	return out
+	return drum.places().filter(func(chamber: int) -> bool: return fires(drum, chamber))
 
 
 ## The order of `drum`'s chambers changes something: two of them fire at least (§8яяг.13: with one it is the same drum).
@@ -62,9 +58,7 @@ static func order_matters(drum: Drum) -> bool:
 ## The first firing chamber after `chamber` round the circle; `chamber` itself when
 ## it is the only one, -1 when none fires.
 static func next_firing(drum: Drum, chamber: int) -> int:
-	var count := drum.chamber_count()
-	for step in range(1, count + 1):
-		var next := posmod(chamber + step, count)
+	for next in drum.places(chamber):
 		if fires(drum, next):
 			return next
 	return -1

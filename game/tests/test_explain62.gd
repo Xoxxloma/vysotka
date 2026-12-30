@@ -74,7 +74,7 @@ func _start(seed: int) -> Array:
 
 func _overclocked(drum: Drum) -> Array[int]:
 	var out: Array[int] = []
-	for chamber in drum.chamber_count():
+	for chamber in drum.places():
 		if drum.is_overclocked_chamber(chamber):
 			out.append(chamber)
 	return out

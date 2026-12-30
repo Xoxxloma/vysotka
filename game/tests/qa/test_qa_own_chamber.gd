@@ -12,8 +12,8 @@ const HERO := Vector3(-3.0, 0.0, 0.75)
 const NUMBER_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6]
 ## §8яяг.1, §8яяг.6.
 const CHAMBERS: Array[StringName] = [&"wave", &"lunge", &"harpoon", &"rail", &"chain", &"arson"]
-## All six of a chamber's own passives do not fit beside it: the five a case holds, by the chamber.
-const HELD := 5
+## §8яяг.2: the places for its own passives; a case holds the first of them, by the chamber.
+const HELD := 6
 const RUNS := 200
 ## §8яяг.4: after a tier's first fight and from its first two elites.
 const CHOICES_A_TIER := 3
@@ -35,9 +35,9 @@ func _run_with(run_seed: int, chamber: StringName, own: Array[StringName], ahead
 
 func _put(chamber: StringName, own: Array[StringName]) -> void:
 	if not drum.drum.module_ids().has(chamber):
-		check(drum.drum.replace_start(maxi(drum.drum.shot_chamber(), 0), chamber), "control: «%s» in the drum" % chamber)
+		check(drum.drum.choose_own(chamber), "control: «%s» in the drum" % chamber)
 	for id in own:
-		drum.install(drum.drum.module_ids().size(), id)
+		drum.install(drum.drum.module_ids().size() - 1, id)
 	Events.drum_changed.emit()
 
 
@@ -62,8 +62,8 @@ static func _first(chamber: StringName, count: int = HELD) -> Array[StringName]:
 func test_a_full_drum_never_gives_the_chamber() -> bool:
 	await start_main(12501, CALM)
 	no_hit_stop()
-	_put(&"rail", [&"nozzle", &"counter", &"screen", &"thorns", &"vent"] as Array[StringName])
-	check_eq(drum.drum.module_ids().size(), 6, "control: the drum is full")
+	_put(&"rail", [&"nozzle", &"counter", &"screen", &"thorns", &"vent", &"whisper"] as Array[StringName])
+	check_eq(drum.drum.module_ids().size(), 1 + HELD, "control: the drum is full")
 	await clear_room()
 	var pick := _own_pick()
 	check(pick != null, "§8яяг.4 the choice of the chamber's own lies after the first fight")
@@ -85,8 +85,8 @@ func test_a_full_drum_never_gives_the_chamber() -> bool:
 		var circle := overlay.screen(&"chamber") as ChamberChoiceScreen
 		check(circle.is_open(), "control: a full drum asks for a chamber")
 		var allowed := circle.allowed() if circle.is_open() else ([] as Array[int])
-		check(not allowed.has(drum.drum.module_ids().find(&"rail")), "§8яяг.2 the chamber itself is not among those to give: %s" % [allowed])
-		check_eq(allowed.size(), 5, "every passive may go")
+		check(not allowed.has(Drum.OWN), "§8яяг.2 the chamber itself is not among those to give: %s" % [allowed])
+		check_eq(allowed.size(), HELD, "every passive may go")
 		if not allowed.is_empty():
 			await press_key(NUMBER_KEYS[allowed[0]])
 			await frames(20)
@@ -251,10 +251,7 @@ func _choices_of_a_run(chamber: StringName, run_index: int) -> PackedStringArray
 	var run := RunState.start(run_index + 1)
 	var rng := run.rng(RunState.STREAM_AUGMENT)
 	var held := Drum.new()
-	var layout: Array[StringName] = [chamber]
-	while layout.size() < Drum.CHAMBERS:
-		layout.append(Drum.EMPTY)
-	held.setup_augments(layout)
+	held.setup_augments(chamber)
 	for tier: int in [1, 2, 3]:
 		held.open_levels(tier)
 		for turn in CHOICES_A_TIER:
@@ -284,6 +281,6 @@ func _take(held: Drum, taken: StringName, tier: int, rng: RandomNumberGenerator)
 	if held.module_ids().has(taken):
 		held.raise_level(taken, tier)
 	elif held.has_empty():
-		held.install(held.module_ids().size(), taken)
+		held.install(held.module_ids().size() - 1, taken)
 	else:
-		held.install(rng.randi_range(1, Drum.CHAMBERS - 1), taken)
+		held.install(rng.randi_range(0, Drum.CHAMBERS - 1), taken)

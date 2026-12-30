@@ -7,7 +7,9 @@ const CHAMBER_OFFER := preload("res://run/director/chamber_offer.gd")
 const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
 const CARD_OFFER := preload("res://run/director/card_offer.gd")
 const LINES := preload("res://drum/module_lines.gd")
-const HELD: Array[StringName] = [&"wave", &"harpoon", &"screen"]
+const HELD: Array[StringName] = [&"wave_wide", &"wave_pull", &"wave_parry"]
+## The one of the exchange that comes.
+const COMES := &"wave_ring"
 
 
 func cleanup() -> void:
@@ -16,10 +18,10 @@ func cleanup() -> void:
 	super()
 
 
-## A drum of HELD, the run's own chamber first, the second at its top level; the rest of its places empty.
+## A drum of the wave with HELD in its first places, the second at its top level; the others empty.
 func _drum() -> Drum:
 	var drum := Drum.new()
-	drum.setup_augments(HELD)
+	drum.setup_augments(&"wave", HELD)
 	check(drum.raise_level(HELD[1], 2) and drum.raise_level(HELD[1], 3), "control: «%s» at level 3" % HELD[1])
 	return drum
 
@@ -36,7 +38,7 @@ func _check_said(text: String, drum: Drum, screen: String) -> void:
 func _exchange(drum: Drum) -> ChamberChoiceScreen:
 	var screen := ChamberChoiceScreen.new()
 	add_node(screen)
-	screen.show_offer(CHAMBER_OFFER.new(&"chain", drum, [1, 2] as Array[int], true, 0, true))
+	screen.show_offer(CHAMBER_OFFER.new(COMES, drum, [1, 2] as Array[int], true, 0, true))
 	await frames(2)
 	return screen
 
@@ -46,7 +48,7 @@ func test_the_exchange_says_what_goes_and_what_comes() -> bool:
 	var screen := await _exchange(drum)
 	_check_said(screen.get_text(), drum, "the exchange")
 	screen.point_at(2)
-	check(screen.get_text().contains(LINES.augment_line(&"chain", 1)), "the new one's line at the level of the place pointed at")
+	check(screen.get_text().contains(LINES.augment_line(COMES, 1)), "the new one's line at the level of the place pointed at")
 	check(screen.get_text().contains(Strings.of(&"LEVEL_NEW")), "the new one's level")
 	return true
 
@@ -77,7 +79,7 @@ func test_the_stick_and_the_mouse_light_the_row() -> bool:
 	_press(&"ui_right")
 	check_eq(_given(screen), [HELD[2]] as Array[StringName], "the stick on: the next one's row")
 	_press(&"ui_right")
-	check_eq(_given(screen), [HELD[1]] as Array[StringName], "round the circle: the run's own chamber passed by")
+	check_eq(_given(screen), [HELD[1]] as Array[StringName], "round the circle: the place that is not offered passed by")
 	_row_of(screen, HELD[2]).mouse_entered.emit()
 	check_eq(_given(screen), [HELD[2]] as Array[StringName], "the mouse on a row: that one's")
 	screen.point_at(3)
@@ -119,10 +121,10 @@ func test_a_module_s_card_says_its_chamber() -> bool:
 ## The longest lines at the top level in all the chambers: the exchange and the reorder stand on the 1600 x 900 screen,
 ## a line in two rows at most.
 func test_a_drum_of_the_longest_lines_stands_on_the_screen() -> bool:
-	var ids := ModuleDb.augment_actives() + ModuleDb.passive_ids()
+	var ids := ModuleDb.passive_ids()
 	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return LINES.augment_line(a, 3).length() > LINES.augment_line(b, 3).length())
 	var drum := Drum.new()
-	drum.setup_augments(ids.slice(0, Drum.CHAMBERS))
+	drum.setup_augments(&"wave", ids.slice(0, Drum.CHAMBERS))
 	for id in drum.module_ids():
 		check(drum.raise_level(id, 2) and drum.raise_level(id, 3), "control: «%s» at level 3" % id)
 	var exchange := ChamberChoiceScreen.new()

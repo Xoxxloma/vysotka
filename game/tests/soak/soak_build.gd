@@ -83,7 +83,7 @@ func _choose_chamber(chamber: StringName) -> void:
 		refused.append("chamber %s: no chamber of a run" % chamber)
 		return
 	if not _drum.drum.module_ids().has(chamber):
-		_drum.drum.replace_start(maxi(_drum.drum.shot_chamber(), 0), chamber)
+		_drum.drum.choose_own(chamber)
 	_drum.drum.open_levels(_drum.drum.level_cap)
 	Events.drum_changed.emit()
 

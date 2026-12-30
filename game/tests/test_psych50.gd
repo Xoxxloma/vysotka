@@ -137,7 +137,7 @@ func test_the_reflash_overclocks_under_the_hammer() -> bool:
 	check(drum.is_overclocked_chamber(1), "overclocked")
 	check_eq(Upgrades.PSYCH_CARDS.overload(drum), 2, "already overclocked: the nearest plain on the hammer's way")
 	drum.hammer = 3
-	check_eq(Upgrades.PSYCH_CARDS.overload(drum), 0, "an empty one: on round the drum (the wave in 1st)")
+	check_eq(Upgrades.PSYCH_CARDS.overload(drum), Drum.OWN, "an empty one: on round the drum (to the wave)")
 	# §8яу.4а: a passive one under the hammer is passed over - the next firing plain one.
 	_controller.install(3, &"nozzle")
 	_controller.install(4, &"lunge")

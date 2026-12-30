@@ -149,7 +149,7 @@ func test_psychosis_by_choice_overclocked_shots_and_misfires() -> bool:
 	await physics_frames(2)
 	check(drum.drum.is_overclocked_chamber(1) and not drum.drum.is_overclocked_chamber(3) and not drum.drum.is_overclocked_chamber(2), "control: «Разрядник» overclocked; «Сопло» plain, «Заслон» too (§8яу.4а)")
 	# The passive ones' misfires (only in a drum with no firing chamber, §8яу.51) - test_psychosis_floor.
-	for row: Array in [[0, 0.0, "the wave, plain"], [1, 10.0, "«Разрядник» overclocked"]]:
+	for row: Array in [[Drum.OWN, 0.0, "the wave, plain"], [1, 10.0, "«Разрядник» overclocked"]]:
 		check(await _to_chamber(int(row[0])), "control: chamber %d under the hammer" % (int(row[0]) + 1))
 		bag.global_position = _centre + Vector3.RIGHT * 1.5
 		bag.clear_knockback()

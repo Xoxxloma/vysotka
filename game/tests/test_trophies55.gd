@@ -389,7 +389,7 @@ func test_thermo_loop_adds_five_per_cent_to_the_crit_s_chance_while_in_its_slot(
 
 ## Fires the drum's first chamber (the wave) now.
 func _fire() -> void:
-	_controller.drum.hammer = 0
+	_controller.drum.hammer = Drum.OWN
 	_controller.advance(_controller.cooldown_left() + 0.01)
 	check(_controller.fire(), "control: the drum fired")
 

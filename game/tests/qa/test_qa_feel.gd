@@ -182,7 +182,7 @@ func test_drum_shots_and_blows_on_the_hero_stop_time() -> bool:
 	LoopDrum.lay(drum, [&"wave", &"nozzle", &"chain", LoopDrum.EMPTY, &"stim"])
 	drum.advance(drum.cooldown_left() + 0.001)
 	# The stimulator at full health: a module goes off and hurts nobody.
-	drum.drum.hammer = 4
+	drum.drum.hammer = 3
 	var shot := await _measure(func() -> void: await tap(&"drum_fire"))
 	check(not fired.is_empty() and fired[fired.size() - 1].module == &"stim", "control: the stimulator went off")
 	_check_stop(shot, &"feel/drum_stop", "a drum shot")
@@ -190,14 +190,14 @@ func test_drum_shots_and_blows_on_the_hero_stop_time() -> bool:
 	# shot - its stop (§8яу.2).
 	drum.advance(drum.cooldown_left() + 0.001)
 	check(drum.drum.overclock(&"chain"), "control: «Разрядник» overclocked")
-	drum.drum.hammer = 2
+	drum.drum.hammer = 1
 	var hot := await _measure(func() -> void: await tap(&"drum_fire"))
 	check(not fired.is_empty() and fired[fired.size() - 1].module == &"chain" and bool(fired[fired.size() - 1].overclocked), "control: the overclocked «Разрядник» went off")
 	_check_stop(hot, &"feel/drum_stop", "§8яу.2 an overclocked drum shot")
 	# A misfire is only heard: the hit-stop is for a module that went off. A passive one fires only in a drum with
 	# no firing chamber (§8яу.51).
 	drum.advance(drum.cooldown_left() + 0.001)
-	drum.drum.setup_chambers([&"nozzle", LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY, LoopDrum.EMPTY] as Array[StringName])
+	drum.drum.setup_augments(ModuleDb.NONE, [&"nozzle"] as Array[StringName])
 	drum.drum.hammer = 0
 	var misfire := await _measure(func() -> void: await tap(&"drum_fire"))
 	check_eq(fired[fired.size() - 1].outcome, Drum.OUT_MISFIRE, "control: a passive chamber misfired")

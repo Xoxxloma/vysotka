@@ -149,7 +149,7 @@ func _on_augment_offered(ids: Array[StringName]) -> void:
 	_choice_since = l.wall_now()
 
 
-## The augmentation taken (§8б.24): into which chamber (1..7), over what, the
+## The augmentation taken (§8б.24): into which place (1..6), over what, the
 ## screen's seconds; "scrap" for «В ЛОМ». A boss's trophy (§8яф.11): its
 ## "slot" (1..4) in place of "chamber" - it stands in no chamber.
 func _on_augment_taken(id: StringName, _offered: Array[StringName], chamber: int, replaced: StringName) -> void:
@@ -159,7 +159,7 @@ func _on_augment_taken(id: StringName, _offered: Array[StringName], chamber: int
 		if item["kind"] == "augment" and str(item["taken"]) == "":
 			item["taken"] = String(id) if id != &"" else "scrap"
 			item["style"] = Styles.log_style(id)
-			item["chamber"] = chamber + 1 if chamber >= 0 else 0
+			item["chamber"] = Drum.Slot.number_of(chamber)
 			if ModuleDb.is_trophy(id):
 				item.erase("chamber")
 				item["slot"] = ModuleDb.trophy_slot(id) + 1
@@ -344,10 +344,10 @@ func _on_upgrade_swapped(id: StringName, where: String, level: int, left: int) -
 ## «Перестановка» (§8м.3): the chambers swapped (from 1) and what each held
 ## before ("" for nothing).
 func _on_chambers_reordered(a: int, b: int, held_a: StringName, held_b: StringName) -> void:
-	l.add_event_or_keep("reorder", {"a": a + 1, "b": b + 1, "a_held": String(held_a), "b_held": String(held_b)})
+	l.add_event_or_keep("reorder", {"a": Drum.Slot.number_of(a), "b": Drum.Slot.number_of(b), "a_held": String(held_a), "b_held": String(held_b)})
 
 
 ## §8м.3: the screen shut with the hammer on an empty chamber - where it went (from 1).
 func _on_hammer_settled(left: int, now: int) -> void:
-	l.add_event_or_keep("reorder_hammer", {"from": left + 1, "to": now + 1})
+	l.add_event_or_keep("reorder_hammer", {"from": Drum.Slot.number_of(left), "to": Drum.Slot.number_of(now)})
 

@@ -29,7 +29,8 @@ func _copy(layout: Array[StringName], distance: float = 2.5, strength: float = 0
 	add_node(copy)
 	copy.global_position = Vector3(0.0, 0.0, -distance)
 	var drum := CopyDrum.new()
-	drum.drum.setup_chambers(layout)
+	var fires := not layout.is_empty() and layout[0] != LoopDrum.EMPTY
+	drum.drum.setup_augments(layout[0] if fires else ModuleDb.NONE, layout.slice(1))
 	drum.cooldown_left = 0.0
 	copy.drum = drum
 	return copy

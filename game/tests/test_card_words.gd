@@ -4,6 +4,8 @@
 ## its lines.
 extends TestCase
 
+## Six passives: every place of the drum taken.
+const SIX: Array[StringName] = [&"nozzle", &"vent", &"counter", &"screen", &"whisper", &"thorns"]
 const Rig := preload("res://tests/stubs/chamber_rig.gd")
 const REWARD_CARDS := preload("res://run/director/reward_cards.gd")
 const CARD_WORDS := preload("res://ui/card_words.gd")
@@ -30,9 +32,10 @@ func cleanup() -> void:
 	super.cleanup()
 
 
+## A drum of `layout`: the run's own chamber, then its places in order, the rest of them empty.
 func _drum(layout: Array[StringName]) -> Drum:
 	var drum := Drum.new()
-	drum.setup_augments(layout)
+	drum.setup_augments(layout[0], layout.slice(1))
 	return drum
 
 
@@ -137,8 +140,8 @@ func _told(id: StringName, drum: Drum) -> Array:
 func test_a_passive_says_its_note_once() -> bool:
 	var passive := Strings.of(&"CARD_PASSIVE")
 	var replaces := Strings.of(&"CARD_NOTE_REPLACES")
-	check_eq(_told(&"chain_rod", _drum([&"chain", Drum.EMPTY, Drum.EMPTY, Drum.EMPTY])), ["новая", true, true, passive], "a free chamber: what a passive is")
-	check_eq(_told(&"chain_rod", _drum([&"chain", &"nozzle", &"vent"])), ["новая", false, false, replaces], "a full drum: the one it replaces gives its level")
+	check_eq(_told(&"chain_rod", _drum([&"chain"])), ["новая", true, true, passive], "a free chamber: what a passive is")
+	check_eq(_told(&"chain_rod", _drum(([&"chain"] as Array[StringName]) + SIX)), ["новая", false, false, replaces], "a full drum: the one it replaces gives its level")
 	var held := _drum([&"chain", &"chain_rod", &"vent"])
 	held.open_levels(Tiers.def(2).drum_level)
 	check_eq(_told(&"chain_rod", held), ["ур. 1 → 2", true, true, ""], "a rise of a held one: nothing he does not know")
@@ -331,8 +334,8 @@ func test_every_hero_s_card_holds_its_lines() -> bool:
 func test_every_module_s_card_holds_its_lines() -> bool:
 	for chamber in ModuleDb.start_chambers():
 		for id in ModuleDb.own_passives(chamber):
-			await _check_fits(_modules([id], _drum([chamber, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY])), "%s new" % id)
-			await _check_fits(_modules([id], _drum([chamber, &"nozzle", &"vent"])), "%s in place of another" % id)
+			await _check_fits(_modules([id], _drum([chamber])), "%s new" % id)
+			await _check_fits(_modules([id], _drum(([chamber] as Array[StringName]) + SIX)), "%s in place of another" % id)
 			for level: int in [2, 3]:
 				var held := _drum([chamber, id])
 				held.open_levels(level)

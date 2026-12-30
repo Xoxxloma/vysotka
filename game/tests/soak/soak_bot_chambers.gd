@@ -30,7 +30,7 @@ func _run_laid(director: RunDirector, drum: DrumController) -> void:
 		return
 	# A run that begins on a tier or at its boss has no shelter to choose at.
 	if chamber != &"" and not drum.drum.module_ids().has(chamber):
-		drum.drum.replace_start(maxi(drum.drum.shot_chamber(), 0), chamber)
+		drum.drum.choose_own(chamber)
 	_put_on(drum)
 
 

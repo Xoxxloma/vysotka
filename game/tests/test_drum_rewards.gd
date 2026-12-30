@@ -87,10 +87,10 @@ func test_the_run_starts_with_the_wave_alone_in_six() -> bool:
 	var recorder := Recorder.new(controller)
 	check(controller.rewards(), "the rewards' drum")
 	var drum := controller.drum
-	check_eq(drum.chamber_count(), 6, "§8яу.1 six chambers")
-	check_eq(drum.module_at(0), &"wave", "§8б.2 the wave in chamber 1")
-	for chamber in range(1, 6):
-		check(drum.is_empty_chamber(chamber), "§8б.2 chamber %d empty" % (chamber + 1))
+	check_eq(drum.chamber_count(), 6, "§8яу.1 six places")
+	check_eq(drum.own_chamber(), &"wave", "§8яяг.2 the wave apart from them")
+	for chamber in 6:
+		check(drum.is_empty_chamber(chamber), "§8яяг.2 place %d empty" % (chamber + 1))
 	check_eq(drum.module_ids(), [&"wave"] as Array[StringName], "one augment")
 	check(not controller.is_drawn(), "§8б.5 the next chamber known always")
 	# The empty chambers are skipped: every shot is the wave.
@@ -121,8 +121,8 @@ func test_no_misfire_tax() -> bool:
 func test_a_passive_augment_goes_into_an_empty_chamber() -> bool:
 	var controller := _drum()
 	check(controller.can_install(1, &"nozzle"), "a passive one into an empty chamber")
-	check(not controller.can_install(0, &"nozzle"), "§8б.9 not over the wave while an empty one is there")
-	check(not controller.can_install(6, &"nozzle"), "§8яу.1 no seventh chamber")
+	check(not controller.can_install(Drum.OWN, &"nozzle"), "§8яяг.2 never over the wave")
+	check(not controller.can_install(6, &"nozzle"), "§8яу.1 no seventh place")
 	check_eq(controller.install(1, &"nozzle"), ModuleDb.NONE, "nothing pushed out")
 	check(controller.drum.is_passive_chamber(1), "chamber 2 passive")
 	_after()
@@ -160,7 +160,7 @@ func test_the_widget_shows_the_run_s_chamber_and_its_places() -> bool:
 	check_eq(widget.own.module(), &"wave", "§8яяг the wave in its round")
 	check_eq(widget.places().size(), controller.drum.slots().size(), "a place each")
 	check_eq(widget.place_kind(0), &"empty", "§8б.20 an empty one grey")
-	controller.install(1, &"nozzle")
+	controller.install(0, &"nozzle")
 	check_eq(widget.place_kind(0), &"passive", "§8б.20 a passive one: the nut")
 	check_eq(widget.own.module(), &"wave", "the round as it was")
 	check(GameHud.controls_text(true).contains("E — подобрать") and not GameHud.controls_text(true).contains("подобрать модуль"), "the lead: «E — подобрать» with the rewards")

@@ -249,7 +249,7 @@ func test_controller_captions_reach_the_screen() -> bool:
 	check_eq(caption.shown_kind(), &"module", "of the module kind")
 	controller.advance(COOLDOWN + 0.1)
 	# §8яу.51: no firing chamber - F fires the passive one.
-	controller.drum.setup_chambers([&"nozzle", Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY] as Array[StringName])
+	controller.drum.setup_augments(ModuleDb.NONE, [&"nozzle"] as Array[StringName])
 	controller.fire()
 	check_eq(caption.shown_kind(), &"misfire", "§8б.1 a passive's chamber: a misfire, and why")
 	check(caption.shown_text().begins_with("ОСЕЧКА"), "its words: %s" % caption.shown_text())
@@ -270,10 +270,11 @@ func test_the_chamber_that_fired_flashes_in_the_colour_of_its_outcome() -> bool:
 	chamber.advance(0.1)
 	check_near(chamber.glow(), 0.0, "gone after 0.5 s")
 	controller.advance(COOLDOWN + 0.1)
-	# §8яу.51: no firing chamber - F fires the passive one in the run's place.
-	controller.drum.setup_chambers([&"nozzle", Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY] as Array[StringName])
+	# §8ш.9: silenced and alone in the drum, it misfires.
+	controller.drum.exchange(0, Drum.EMPTY)
+	controller.drum.muted = &"wave"
 	controller.fire()
-	check(chamber.glow() > 0.9, "a passive there misfired")
+	check(chamber.glow() > 0.9, "silenced, it misfired")
 	check_eq(chamber.glow_color(), ShotCaption.color_of(&"misfire"), "in the colour of a misfire")
 	_reset_knobs()
 	return true

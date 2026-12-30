@@ -275,7 +275,8 @@ func file_path() -> String:
 
 ## The log as it is written (format 2). Numbers are plain JSON numbers. Game seconds (`time_sec`, `t`, `duration_sec`)
 ## stop on pause and slow down on hit-stop; wall seconds (`wall_time`, `wall_duration_sec`, `screen_sec`) are the wall
-## clock, both from the run's start. Levels, rooms, waves and chambers count from 1 as in the rules:
+## clock, both from the run's start. Levels, rooms, waves and the drum's places count from 1 as in the
+## rules, 0 the run's own chamber:
 ##   header: format_version, started_at, player_label (fixed when the run starts; filled later only when it was
 ##     empty), seed, drum_enabled, tuning_changed [{key, value,
 ##     default}] (a value loaded from tuning.cfg joins when its key is first read), settings {shake (0-100),

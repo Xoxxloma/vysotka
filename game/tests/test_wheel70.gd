@@ -196,16 +196,16 @@ func test_the_third_shot_clicks() -> bool:
 	for n in 2:
 		_charge_by_fists()
 		_controller.loop_shot()
-		check_eq(_controller.drum.hammer, 0, "§8яу.50 shot %d: the hammer stays" % (n + 1))
+		check_eq(_controller.drum.hammer, Drum.OWN, "§8яу.50 shot %d: the hammer stays" % (n + 1))
 	check(_real_clicks().is_empty(), "no click after two shots")
 	_charge_by_fists()
 	_controller.loop_shot()
 	check_eq(_fired.size(), 3, "control: three shots")
-	check_eq(_fired.back().chamber, 0, "the third of the same chamber")
+	check_eq(_fired.back().chamber, Drum.OWN, "the third of the same chamber")
 	var clicks := _real_clicks()
 	check_eq(clicks.size(), 1, "70.3 the third shot clicked the drum on at once")
 	if clicks.size() == 1:
-		check_eq([clicks[0]["from"], clicks[0]["to"], clicks[0]["module"], clicks[0]["shots"], clicks[0]["q"]], [0, 1, &"wave", 3, false], "an ordinary click: the wave's 3 shots, by itself")
+		check_eq([clicks[0]["from"], clicks[0]["to"], clicks[0]["module"], clicks[0]["shots"], clicks[0]["q"]], [Drum.OWN, 1, &"wave", 3, false], "an ordinary click: the wave's 3 shots, by itself")
 	check_eq(_controller.drum.hammer, 1, "the hammer on the next one")
 	check_near(_controller.wheel.left, _controller.wheel.total, "a new wait", 0.0001)
 	check_eq(_controller.wheel.shots, 0, "the new stand's count anew")
@@ -222,7 +222,7 @@ func test_no_limit_with_the_knob_0() -> bool:
 	for n in 5:
 		_charge_by_fists()
 		_controller.loop_shot()
-	check_eq([_fired.size(), _controller.drum.hammer, _real_clicks().size()], [5, 0, 0], "`drum/wheel_shots_per_stand` 0: five shots, the hammer stood")
+	check_eq([_fired.size(), _controller.drum.hammer, _real_clicks().size()], [5, Drum.OWN, 0], "`drum/wheel_shots_per_stand` 0: five shots, the hammer stood")
 	return true
 
 
@@ -231,12 +231,12 @@ func test_no_limit_with_the_knob_0() -> bool:
 func test_two_firing_only_on_them() -> bool:
 	_stage([LoopDrum.EMPTY, &"nozzle", &"chain"])
 	check(not WHEEL.TUNING.has(&"drum/wheel_min_active"), "75.5 the knob gone")
-	check_eq(_visits(4), [0, 3, 0, 3, 0] as Array[int], "75.5 two firing: only on them, over the empty (1) and the passive (2)")
+	check_eq(_visits(4), [Drum.OWN, 3, Drum.OWN, 3, Drum.OWN] as Array[int], "75.5 two firing: only on them, over the empty (1) and the passive (2)")
 	return true
 
 
 ## With three firing - only on them, over the passive and the empty.
 func test_three_firing_only_on_them() -> bool:
 	_stage([&"nozzle", LoopDrum.EMPTY, &"chain", &"rail"])
-	check_eq(_visits(4), [0, 3, 4, 0, 3] as Array[int], "§8яу.51 only the firing ones")
+	check_eq(_visits(4), [Drum.OWN, 3, 4, Drum.OWN, 3] as Array[int], "§8яу.51 only the firing ones")
 	return true

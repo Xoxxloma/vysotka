@@ -251,7 +251,7 @@ func test_a_setup_chamber_shortens_the_recharge() -> bool:
 		if not drum.is_ready():
 			drum.advance(drum.cooldown_left() + 0.001)
 		# The wheel holds F's chamber (§8яу.50): the hammer put on the row's.
-		for chamber: int in drum.drum.chamber_count():
+		for chamber in drum.drum.places():
 			if drum.drum.module_at(chamber) == row[0]:
 				drum.drum.hammer = chamber
 		await physics_frames(2)

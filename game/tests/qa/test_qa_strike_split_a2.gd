@@ -37,7 +37,7 @@ func test_f_fires_and_q_r_rmb_keep_their_own() -> bool:
 		return true
 	var by_him := await _enemy(&"creep", _centre + way * 1.6)
 	var _far := await _enemy(&"creep", _centre + way.cross(Vector3.UP) * 5.0)
-	check(await _put(0, &"wave"), "control: «Импульс Гарина» in chamber 1")
+	check(await _put(Drum.OWN, &"wave"), "control: «Импульс Гарина» the run's own chamber")
 	check(await _put(1, &"stun"), "control: «Помеха» in chamber 2")
 	place_player(_centre)
 	aim(way)
@@ -97,7 +97,7 @@ func test_f_leaves_the_dash_and_the_ampoule() -> bool:
 		await finish()
 		return true
 	var _bag := await _enemy(&"creep", _centre - way * 5.0)
-	check(await _put(0, &"wave"), "control: «Импульс Гарина» in chamber 1")
+	check(await _put(Drum.OWN, &"wave"), "control: «Импульс Гарина» the run's own chamber")
 	place_player(_centre)
 	aim(way)
 	await physics_frames(2)

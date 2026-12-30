@@ -146,7 +146,7 @@ func _charge() -> void:
 
 ## The hammer put on `id`'s chamber, the drum charged. True with `id` the next shot.
 func _to(id: StringName) -> bool:
-	for chamber in drum.drum.chamber_count():
+	for chamber in drum.drum.places():
 		if drum.drum.module_at(chamber) == id:
 			drum.drum.hammer = chamber
 			await _charge()

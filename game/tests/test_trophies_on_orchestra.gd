@@ -76,7 +76,7 @@ func _fight(trophy: StringName) -> Conductor:
 	_rig = Stage.add_drum(holder, _stage.hero)
 	_rig.drum.setup(RandomNumberGenerator.new())
 	_rig.drum.combat_active = true
-	_rig.drum.drum.setup_augments([ARSON] as Array[StringName])
+	_rig.drum.drum.setup_augments(ARSON)
 	check(_rig.drum.drum.overclock(ARSON), "control: overclocked")
 	check(_rig.drum.take_trophy(trophy) >= 0, "control: %s in its slot" % trophy)
 	_lost.clear()
@@ -221,7 +221,7 @@ func test_the_answer_to_a_blow_the_bar_has_cut() -> bool:
 ## (`orchestra/ram_share`), once; that crash is no blow of a wall, and no plate comes down on the group.
 func test_the_plate_and_a_body_flung_into_a_group() -> bool:
 	var him := await _fight(Trophies.RUBBER_STAMP)
-	_rig.drum.drum.setup_augments([SHOT] as Array[StringName])
+	_rig.drum.drum.setup_augments(SHOT)
 	var group := _stage.sections[PHRASES.STRINGS]
 	var body := _stage.enemy(CORPS, Vector3(-5.6, 0.0, -3.0))
 	body.health.set_max_hp(1000.0)

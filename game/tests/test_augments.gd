@@ -56,7 +56,7 @@ func _creep(at: Vector3, hp: float = 1000.0) -> Enemy:
 
 func _shoot_wave() -> void:
 	# The wave sits in chamber 1: the drum is turned back to it and fired.
-	_controller.drum.hammer = 0
+	_controller.drum.hammer = Drum.OWN
 	_controller.advance(_controller.cooldown_left() + 0.01)
 	check(_controller.fire(), "the wave fired")
 

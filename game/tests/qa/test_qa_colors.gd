@@ -260,7 +260,7 @@ func _owners_scene(models: float) -> void:
 	# The drum's captions and the glitch.
 	place_player(HERO)
 	drum.advance(20.0)
-	drum.drum.hammer = 0
+	drum.drum.hammer = Drum.OWN
 	await tap(&"drum_fire")
 	await frames(2)
 	_scan("the caption of a module")
@@ -279,7 +279,7 @@ func _owners_scene(models: float) -> void:
 	await tap(&"drum_fire")
 	# The wheel holds the hammer on the overclocked one (§8яу.50): the mark over him wears its static edge, a shader
 	# this scan cannot read - the hammer on to the plain wave, as the old loop turned it.
-	drum.drum.hammer = 0
+	drum.drum.hammer = Drum.OWN
 	await frames(2)
 	_scan("an overclocked shot")
 	check(not has_caption("СБОЙ", &"glitch"), "§8яу.1 an overclocked shot is no glitch: no «СБОЙ»")

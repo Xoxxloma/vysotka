@@ -91,7 +91,7 @@ func test_no_base_and_only_overclocked_shots_grow_it() -> bool:
 func test_a_passive_s_misfire_never_costs_psychosis() -> bool:
 	_stage()
 	# §8яу.51: a drum with no firing chamber - F fires the passive one.
-	_controller.drum.setup_chambers([&"nozzle", Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY] as Array[StringName])
+	_controller.drum.setup_augments(ModuleDb.NONE, [&"nozzle"] as Array[StringName])
 	var before := _total()
 	var out := _shoot_at(0)
 	check_eq(out["outcome"], DrumController.LOOP_MISFIRE, "control: a passive misfire")

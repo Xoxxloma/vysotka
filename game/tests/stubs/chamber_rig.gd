@@ -43,11 +43,7 @@ func close() -> void:
 
 ## The drum holds `chamber` and `passives` now, nothing else; the passives at `level`.
 func hold(chamber: StringName, passives: Array[StringName], level: int = 1) -> void:
-	var layout: Array[StringName] = []
-	if chamber != ModuleDb.NONE:
-		layout.append(chamber)
-	layout.append_array(passives)
-	rig.drum.drum.setup_augments(layout)
+	rig.drum.drum.setup_augments(chamber, passives)
 	for id in passives:
 		while rig.drum.drum.raise_level(id, level):
 			pass

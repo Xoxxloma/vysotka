@@ -501,7 +501,7 @@ func test_counter_plan_no_top_a_shot_spends_a_hundred_two_free_shots_at_240() ->
 	var gap := Tuning.f(&"drum/shot_gap", 0.0)
 	for shot in 3:
 		near.health.reset()
-		_controller.drum.hammer = 0
+		_controller.drum.hammer = Drum.OWN
 		# The first one's own recharge; a plan's shot leaves the gap between two shots alone.
 		_controller.advance(_controller.cooldown_left() + 0.01 if shot == 0 else gap)
 		check(_controller.fire(), "control: the wave fired (shot %d) - no cooldown in its way" % (shot + 1))

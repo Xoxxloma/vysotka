@@ -66,10 +66,10 @@ func _raise(id: StringName, level: int) -> void:
 	Events.drum_changed.emit()
 
 
-## «Импульс» (chamber 1) fired at `creep`: the damage it took.
+## «Импульс» (the run's own chamber) fired at `creep`: the damage it took.
 func _wave_on(creep: Enemy) -> float:
 	var before := creep.health.hp
-	_controller.drum.hammer = 0
+	_controller.drum.hammer = Drum.OWN
 	_controller.advance(_controller.cooldown_left() + 0.01)
 	check(_controller.fire(), "control: the wave fired")
 	return before - creep.health.hp
@@ -85,17 +85,16 @@ func test_a_level_is_the_chamber_s() -> bool:
 	check(not drum.raise_level(&"wave", 3), "no higher than 3 (its top)")
 	check(not drum.raise_level(&"wave_wide", 1), "no higher than the ceiling given")
 	check(drum.raise_level(&"wave_wide", 3), "a passive one grows too")
-	var from := drum.module_ids().find(&"wave")
-	check_eq(drum.level_at(0), 3, "control: «Импульс» in chamber 1 at 3")
-	check(from >= 0 and drum.swap_chambers(0, 4), "control: the chambers reordered")
-	check_eq(drum.level_at(4), 3, "67.3б «Перестановка» moves the level with the module")
-	drum.exchange(4, &"chain")
-	check_eq(drum.level_of(&"wave"), 0, "given up")
-	check_eq(drum.level_of(&"chain"), 3, "§8яяг.5 the new one at the level of its place")
-	drum.exchange(1, Drum.EMPTY)
-	check_eq(drum.level_at(1), 2, "§8яяг.5 an empty place keeps its level")
-	drum.install(1, &"casing")
-	check_eq(drum.level_of(&"casing"), 2, "§8яяг.5 whatever is put there stands at it")
+	check_eq([drum.own_level(), drum.level_at(1)], [3, 2], "control: «Импульс» at 3, «Охват» in its place at 2")
+	check(drum.swap_chambers(1, 4), "control: the places reordered")
+	check_eq([drum.level_at(4), drum.level_at(1)], [2, 1], "67.3б «Перестановка» moves the level with the module")
+	drum.exchange(4, &"wave_ring")
+	check_eq(drum.level_of(&"wave_wide"), 0, "given up")
+	check_eq(drum.level_of(&"wave_ring"), 2, "§8яяг.5 the new one at the level of its place")
+	drum.exchange(4, Drum.EMPTY)
+	check_eq(drum.level_at(4), 2, "§8яяг.5 an empty place keeps its level")
+	drum.install(4, &"wave_ring")
+	check_eq(drum.level_of(&"wave_ring"), 2, "§8яяг.5 whatever is put there stands at it")
 	_controller.setup(RandomNumberGenerator.new())
 	check(drum.module_ids().all(func(id: StringName) -> bool: return drum.level_of(id) == 1), "a new run's drum - all level 1")
 	return true

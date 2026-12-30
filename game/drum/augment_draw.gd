@@ -33,7 +33,7 @@ static func offer_new(drum: Drum, rng: RandomNumberGenerator, count: int) -> Arr
 
 ## The own passives of `drum`'s chamber the drum has not got, but one that does nothing beside one it has.
 static func fresh(drum: Drum) -> Array[StringName]:
-	var chamber := chamber_of(drum)
+	var chamber := drum.own_chamber()
 	if chamber == ModuleDb.NONE:
 		return [] as Array[StringName]
 	var held := drum.module_ids()
@@ -46,15 +46,7 @@ static func _apart(one: StringName, other: StringName) -> bool:
 	return ModuleDb.get_def(one).not_with.has(other) or ModuleDb.get_def(other).not_with.has(one)
 
 
-## The chamber the run is played with: the drum's first module that fires; NONE for a drum with none.
-static func chamber_of(drum: Drum) -> StringName:
-	for id in drum.module_ids():
-		if not ModuleDb.is_passive(id):
-			return id
-	return ModuleDb.NONE
-
-
-## The chambers of `drum` holding what the storekeeper takes (§8ш.3): an augmentation, never the one chamber that fires.
+## The chambers of `drum` holding what the storekeeper takes (§8ш.3): an augmentation, never the run's own chamber.
 static func chambers_held(drum: Drum) -> Array[int]:
 	var out: Array[int] = []
 	for slot in drum.slots():

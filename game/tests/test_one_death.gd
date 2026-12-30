@@ -18,7 +18,7 @@ func _lit() -> void:
 	for enemy in waves.get_enemies():
 		enemy.queue_free()
 	await open_room()
-	drum.drum.setup_augments(LOADOUT)
+	drum.drum.setup_augments(LOADOUT[0], LOADOUT.slice(1))
 	Events.drum_changed.emit()
 
 

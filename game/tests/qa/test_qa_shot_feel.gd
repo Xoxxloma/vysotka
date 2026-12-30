@@ -88,7 +88,9 @@ func test_the_drum_on_the_arm_turns_a_chamber_in_0_12_s_at_a_click() -> bool:
 		return true
 	check_eq(arm.chamber_count(), 6, "§3a with §8яу.1: the drum on the arm has 6 chambers")
 	# Six firing chambers: the wheel turns them one a click (§8яу.49-51).
-	await _more_chambers([&"lunge", &"stun", &"chain", &"arson", &"casing"])
+	await _more_chambers([&"lunge", &"stun", &"chain", &"arson", &"casing", &"rail"])
+	# From one of the six: the run's own chamber stands apart from their circle (§8яяг.2).
+	drum.drum.hammer = 0
 	for name: String in ["the first click", "the second click"]:
 		var turn := await _turn_after_click()
 		check(turn["clicked"], "control: the wheel holds the drum at %s" % name)

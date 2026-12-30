@@ -99,7 +99,7 @@ func test_the_open_ring_by_the_drum() -> bool:
 	# §8яу.51: a drum with no firing chamber - the passive one next: the dot grey, hollow (a misfire ahead); §8яд.7
 	# charged with it ahead - dim, as the fist is dark.
 	_controller.combat_active = true
-	_controller.drum.setup_chambers([&"nozzle", Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY, Drum.EMPTY] as Array[StringName])
+	_controller.drum.setup_augments(ModuleDb.NONE, [&"nozzle"] as Array[StringName])
 	_controller.advance(_controller.cooldown_left() + 0.01)
 	await physics_frames(2)
 	check(_controller.can_act() and _cursor.shown.get("hollow", false) and _cursor.shown.get("dot") == FightCursor.GREY, "§8яд.5б a passive next: the dot grey, hollow (a misfire ahead)")

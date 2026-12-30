@@ -190,7 +190,7 @@ func test_a_container_opens_three_cards_then_the_circle() -> bool:
 	await press_key(CARD_KEYS[0])
 	check((overlay.screen(&"chamber") as ChamberChoiceScreen).is_open(), "§8b.21 an augmentation chosen - at once the chamber on the circle")
 	check(_world_quiet(), "§8b.21 (the lead) the circle open: no label of the world, no caption of the HUD: %s" % [_shown_labels()])
-	check_eq((overlay.screen(&"chamber") as ChamberChoiceScreen).allowed(), [1, 2, 3, 4, 5] as Array[int], "§8b.9 empties left: only into an empty chamber (not the wave's)")
+	check_eq((overlay.screen(&"chamber") as ChamberChoiceScreen).allowed(), [0, 1, 2, 3, 4, 5] as Array[int], "§8b.9 empties left: into any empty place (§8яяг.2 none the wave's)")
 	await press_key(PLACE_KEYS.of(drum.drum, 2))
 	var wall := (Time.get_ticks_usec() - opened_at) / 1000000.0
 	check_eq(drum.drum.module_at(2), id, "§8b.9 %s goes into chamber 3" % id)
@@ -326,8 +326,8 @@ func test_a_full_drum_replaces_for_scrap() -> bool:
 	no_hit_stop()
 	await physics_frames(10)
 	var own := ModuleDb.own_passives(&"wave")
-	for chamber: int in [1, 2, 3, 4, 5]:
-		drum.install(chamber, own[chamber - 1])
+	for place in Drum.CHAMBERS:
+		drum.install(place, own[place])
 	await _an_elite_dies()
 	await clear_room(120.0)
 	await physics_frames(5)
@@ -336,11 +336,11 @@ func test_a_full_drum_replaces_for_scrap() -> bool:
 	if box != null:
 		await _press_e_by(box)
 		await press_key(CARD_KEYS[0])
-		check_eq((overlay.screen(&"chamber") as ChamberChoiceScreen).allowed(), [1, 2, 3, 4, 5] as Array[int], "§8b.9 no empties: any of the five")
+		check_eq((overlay.screen(&"chamber") as ChamberChoiceScreen).allowed(), [0, 1, 2, 3, 4, 5] as Array[int], "§8b.9 no empties: any of the six")
 		var id: StringName = (overlay.screen(&"chamber") as ChamberChoiceScreen).augment()
 		var scrap: int = director.run.scrap
 		await press_key(PLACE_KEYS.of(drum.drum, 1))
-		check_eq(drum.drum.module_at(1), id, "§8b.9 %s replaces %s" % [id, own[0]])
+		check_eq(drum.drum.module_at(1), id, "§8b.9 %s replaces %s" % [id, own[1]])
 		check_eq(director.run.scrap - scrap, 5, "§8b.9 the replaced one: scrap +5")
 	await finish()
 	_drop_test_meta()

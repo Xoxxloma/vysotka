@@ -76,11 +76,10 @@ func test_the_chip_keeper_takes_a_module_for_a_level() -> bool:
 	var plain := _spare(1)
 	var ids := _load_drum([grown, plain])
 	var drum := _drum().drum
-	var first := ids[0]
 	var trophy := ModuleDb.trophies_of_tier(1, false)[0]
 	check(_drum().take_trophy(trophy) >= 0, "control: a trophy")
 	_grow(grown)
-	drum.hammer = 1
+	drum.hammer = 0
 	var before := _held()
 	var scrap := _director.run.scrap
 	_take()
@@ -88,15 +87,16 @@ func test_the_chip_keeper_takes_a_module_for_a_level() -> bool:
 	for card in _offer.cards:
 		var id: StringName = card["id"]
 		check_eq([card["level_from"], card["level"]], [drum.level_of(id), drum.level_of(id)], "%s as it stands" % id)
-		check_eq(card["place"], ids.find(id) + 1, "%s: the chamber it stands in" % id)
+		check_eq(card["place"], ids.find(id), "%s: the chamber it stands in" % id)
 	check(_offer.choose(grown), "one given")
 	check_eq(_offer.options(), [plain] as Array[StringName], "then one of the others to raise, the chamber at its ceiling")
-	check(_offer.cards.all(func(card: Dictionary) -> bool: return card["level_from"] == 1 and card["level"] == 2 and card["place"] == ids.find(card["id"]) + 1), "each with its rise and its chamber")
+	check(_offer.cards.all(func(card: Dictionary) -> bool: return card["level_from"] == 1 and card["level"] == 2 and card["place"] == ids.find(card["id"])), "each with its rise and its chamber")
 	check_eq(_held(), before, "nothing gone before the second choice")
 	var deal := _pick(plain)
-	check_eq(_held(), [[first, 3], [ModuleDb.NONE, 3], [plain, 2]] + before.slice(3), "the given one's chamber empty, its level kept (§8яяг.5), the other a level up")
+	check_eq(_held(), [[ModuleDb.NONE, 3], [plain, 2]] + before.slice(2), "the given one's chamber empty, its level kept (§8яяг.5), the other a level up")
+	check_eq([drum.own_chamber(), drum.own_level()], [ids[0], 3], "the run's chamber as it was")
 	check(not drum.is_empty_chamber(drum.hammer), "the hammer on from it")
-	check(drum.has_trophy(trophy) and drum.level_of(trophy) == 1, "the trophy as it was")
+	check(drum.trophy_slots().has(trophy) and drum.level_of(trophy) == 1, "the trophy as it was")
 	check_eq(_director.run.scrap, scrap, "no scrap in it")
 	check(deal.choice == ResidentDeal.PICKED and deal.given_up == grown and deal.gift == plain, "told")
 	return true
@@ -127,7 +127,7 @@ func test_the_chip_keeper_with_nothing_to_raise() -> bool:
 	_grow(old)
 	_take()
 	check_eq(_augments.size(), roundi(Knob.default_of(&"event/chip_keeper/choice")), "every module at the ceiling: new ones to choose from")
-	check(_director.services.rewards.take_augment(_augments[0], 1), "taken")
+	check(_director.services.rewards.take_augment(_augments[0], 0), "taken")
 	check_eq(_drum().drum.module_ids(), [first, _augments[0]] as Array[StringName], "the old one gone")
 	check_eq(_drum().drum.level_of(_augments[0]), 3, "the new one at its place's level")
 	return true

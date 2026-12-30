@@ -230,7 +230,7 @@ func _begin_own() -> void:
 
 ## True while the rewards' drum holds the trophy `id` in its boss's slot (§8яф.2).
 func has(id: StringName) -> bool:
-	return is_instance_valid(_controller) and _controller.rewards() and _controller.drum.has_trophy(id)
+	return is_instance_valid(_controller) and _controller.rewards() and _controller.drum.level_of(id) > 0
 
 
 func tune(key: StringName) -> float:

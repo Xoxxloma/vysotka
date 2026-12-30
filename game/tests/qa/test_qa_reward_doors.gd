@@ -650,7 +650,7 @@ func test_a_container_with_nothing_to_give() -> bool:
 	await clear_room()
 	await physics_frames(3)
 	check(_held(), "control: held by the container")
-	var chamber := AugmentDraw.chamber_of(drum.drum)
+	var chamber := drum.drum.own_chamber()
 	for id in ModuleDb.own_passives(chamber):
 		for index in drum.drum.chamber_count():
 			if drum.can_install(index, id) and drum.drum.module_at(index) == Drum.EMPTY:

@@ -40,7 +40,7 @@ func _win(id: StringName) -> bool:
 	no_hit_stop()
 	player.health.invulnerable = true
 	# «Шесть палочек» come only to an overclocked chamber (rules §8яяд.3).
-	check(drum.drum.overclock(drum.drum.module_at(0)), "control: the chamber overclocked")
+	check(drum.drum.overclock(drum.drum.own_chamber()), "control: the chamber overclocked")
 	Events.drum_changed.emit()
 	var him := await _conductor()
 	check(him != null, "control: the Conductor")
@@ -119,7 +119,7 @@ func test_the_batons_kept_through_a_door_and_out_by_a_blow() -> bool:
 	await game_seconds(1.0)
 	check_eq(director.state, RunDirector.State.FIGHT, "control: a fight")
 	check(drum.take_trophy(BATONS) == SLOT, "control: the batons in the fourth slot")
-	var first: StringName = drum.drum.module_at(0)
+	var first: StringName = drum.drum.own_chamber()
 	check(drum.drum.overclock(first), "control: «%s» in the first chamber overclocked" % first)
 	var before := PlayerDamage.scale()
 	await tap(&"drum_fire")

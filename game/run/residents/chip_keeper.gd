@@ -42,9 +42,9 @@ func _ask_raise(given: StringName) -> void:
 func _swap(raised: StringName, given: StringName) -> void:
 	var drum := port.drum.drum
 	drum.raise_level(raised, drum.level_cap)
-	for chamber in drum.chamber_count():
-		if drum.module_at(chamber) == given:
-			port.drum.exchange(chamber, Drum.EMPTY)
+	for slot in drum.slots():
+		if slot.module == given:
+			port.drum.exchange(slot.place, Drum.EMPTY)
 			break
 	var deal := picked()
 	deal.given_up = given

@@ -29,11 +29,11 @@ func _key(code: Key) -> void:
 		await frames(1)
 
 
-## The loop's drum: «Импульс» in 1, «Стриж» in 2, «Помеха» in 4, the rest empty
-## (§8яу.1: six, no cursed one).
+## A run's six places (§8яяг.2, «Импульс» apart from them): «Воронка» in 1, «Стриж» in 2, «Помеха» in 4, the rest empty.
 func _drum() -> Drum:
 	var drum := Drum.new()
-	drum.setup_augments(Drum.REWARDS_CHAMBERS)
+	drum.setup_augments()
+	drum.install(0, &"wave_pull")
 	drum.install(1, &"lunge")
 	drum.install(3, &"stun")
 	return drum
@@ -80,7 +80,7 @@ func test_two_chambers_swapped_and_the_hammer_stays() -> bool:
 	check_eq(drum.module_at(3), &"lunge", "«Стриж» in 4")
 	check_eq(drum.hammer, 1, "§8м.3 the hammer stays: what came under it fires next")
 	check(drum.swap_chambers(0, 5), "a module with an empty one")
-	check(drum.is_empty_chamber(0) and drum.module_at(5) == &"wave", "«Импульс» in 6, 1 empty")
+	check(drum.is_empty_chamber(0) and drum.module_at(5) == &"wave_pull", "«Воронка» in 6, 1 empty")
 	check(not drum.swap_chambers(2, 6), "§8м.3 never with one outside the drum")
 	check(not drum.swap_chambers(2, 2), "nor with itself")
 	# The hammer on an empty chamber goes on to the next loaded one, free.

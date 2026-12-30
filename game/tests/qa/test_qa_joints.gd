@@ -120,7 +120,7 @@ func test_a_shot_in_the_tick_the_last_enemy_dies() -> bool:
 		var enemy := final[0] as Enemy
 		enemy.health.apply_hit(HitInfo.make(enemy.health.hp - 1.0, HitInfo.KIND_MELEE, player))
 		place_player(enemy.global_position + Vector3(-3.0, 0.0, 0.0))
-		drum.drum.hammer = 0
+		drum.drum.hammer = Drum.OWN
 		if not drum.is_ready():
 			drum.advance(drum.cooldown_left() + 0.001)
 		await tap(&"drum_fire")

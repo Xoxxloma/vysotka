@@ -15,7 +15,7 @@ const OWN := &"rail"
 ## The chamber's passives with the longest names.
 const HELD: Array[StringName] = [&"rail_refund", &"rail_prey", &"rail_back", &"rail_burn", &"rail_mark", &"rail_strike"]
 const COMES := &"rail_hold"
-const COUNTS: Array[int] = [5, 6]
+const COUNTS: Array[int] = [Drum.CHAMBERS]
 const SCREEN := Vector2i(1600, 900)
 
 var _root_size := Vector2i.ZERO
@@ -31,10 +31,8 @@ func cleanup() -> void:
 
 ## `drum` with OWN and `count` places, `held` of them taken.
 func _lay(drum: Drum, count: int, held: int) -> void:
-	var layout: Array[StringName] = [OWN]
-	for index in count:
-		layout.append(HELD[index] if index < held else Drum.EMPTY)
-	drum.setup_augments(layout)
+	drum.setup_augments(OWN, HELD.slice(0, held))
+	check_eq(drum.slots().size(), count, "control: its places")
 	drum.raise_level(OWN, 2)
 	check(drum.own_chamber() == OWN and not PLACE_KEYS.places(drum).has(Drum.OWN), "control: «%s» in none of the places" % OWN)
 
@@ -99,6 +97,7 @@ func test_every_place_is_chosen_by_its_number() -> bool:
 			_key(KEY_0)
 			_key((KEY_1 + places.size()) as Key)
 			check(screen.is_open() and put.is_empty(), "%d places: a number of no place does nothing" % places.size())
+			check_eq(Drum.Slot.number_of(places[index]), index + 1, "a resident's card and the record count it the same")
 			_key((KEY_1 + index) as Key)
 			check_eq(put, [places[index]] as Array[int], "%d places: %d is the one with that number" % [places.size(), index + 1])
 	return true
@@ -127,7 +126,7 @@ func test_the_arrows_go_round_the_places_alone() -> bool:
 
 ## An offer that names the chamber's place too leaves it out: only the places are pointed at.
 func test_the_chamber_is_no_choice() -> bool:
-	var drum := _drum(5, 5)
+	var drum := _drum(Drum.CHAMBERS, Drum.CHAMBERS)
 	var places := PLACE_KEYS.places(drum)
 	var put: Array[int] = []
 	var screen := _choice(drum, [Drum.OWN] as Array[int] + places, put)
