@@ -1,10 +1,11 @@
 ## What burns or crackles on the hero's hands while a chamber's own passive keeps something (rules §8яяг): white sparks
 ## (§8яд.5в: no teal in a chamber's effects) or the fire's flame on both fists - his next blows are charged, a flat ring round them - faster - or sparks on
-## the arm with the drum: his next shot is. Shown while it lasts (show_for). Its owner makes it under the hero's effects and frees it. No class_name: preload("res://drum/passives/fists_look.gd").
+## the arm with the drum: his next shot is; a cable's turns round the fists - his next swings pull. Shown while it lasts (show_for). Its owner makes it under the hero's effects and frees it. No class_name: preload("res://drum/passives/fists_look.gd").
 extends Node3D
 
 const SELF := preload("res://drum/passives/fists_look.gd")
 const CRACKLE := preload("res://drum/passives/crackle_look.gd")
+const COIL := preload("res://drum/passives/coil_look.gd")
 ## The sparks round a fist: their lines, their radius, the height they run over, their width (m).
 const SPARK_LINES := 3
 const SPARK_RADIUS := 0.2
@@ -54,6 +55,11 @@ static func ring(hero: Hero, parent: Node) -> SELF:
 	return _made(hero, parent, _ring_spark, PunchMarks.HANDS)
 
 
+## The turns of a cable at them.
+static func coils(hero: Hero, parent: Node) -> SELF:
+	return _made(hero, parent, COIL.new, PunchMarks.HANDS)
+
+
 ## White sparks on the arm with the drum.
 static func drum(hero: Hero, parent: Node) -> SELF:
 	return _made(hero, parent, _drum_spark, [DrumArm.BONE])
@@ -93,7 +99,7 @@ func show_for(seconds: float) -> void:
 	_show(true)
 
 
-## The sparks of `lines` lines a fist from now (one a blow left); 0 - out at once.
+## The sparks of `lines` lines, the cable of so many turns a fist from now (one a blow left); 0 - out at once.
 func thin(lines: int) -> void:
 	if lines <= 0:
 		_left = 0.0
@@ -102,6 +108,8 @@ func thin(lines: int) -> void:
 	for hand in _hands:
 		if hand is CRACKLE:
 			(hand as CRACKLE).lines = lines
+		elif hand is COIL:
+			(hand as COIL).lines = lines
 
 
 ## The fist nearest to `point`, the world.

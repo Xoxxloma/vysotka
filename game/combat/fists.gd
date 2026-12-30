@@ -90,6 +90,8 @@ var _arc_mesh: ImmediateMesh
 var _arc_age: float = 0.0
 ## «Ответка»: the swings left that hit harder (a hit on the hero sets them anew).
 var payback_left: int = 0
+## What the next swings are harder by, a share of the whole blow each, by who laid it (charge()).
+var _charges: Dictionary[StringName, float] = {}
 var _owner_health: Health
 
 
@@ -165,6 +167,23 @@ func is_dash_striking() -> bool:
 static func blow(finisher: bool = false, more: float = 0.0) -> float:
 	var key := &"fists/finisher_damage" if finisher else &"fists/damage"
 	return _of(key) * (hand_scale() + more) * (maxf(_of(&"fists/heavy_hand"), 0.0) if finisher else 1.0)
+
+
+## Every swing from now, the strike out of a dash too, is `share` harder by `source`, till it lays 0; the shares of
+## several add up. The swing's own blow alone: what takes a share of blow() does not grow by it.
+func charge(source: StringName, share: float) -> void:
+	if share > 0.0:
+		_charges[source] = share
+	else:
+		_charges.erase(source)
+
+
+## What a swing's blow is multiplied by for its charges now.
+func charged_scale() -> float:
+	var times := 1.0
+	for share: float in _charges.values():
+		times += share
+	return times
 
 
 ## How hard the third punch pushes, m/s («Тяжёлая рука»'s in place of its own).
@@ -286,7 +305,7 @@ func _resolve_swing() -> void:
 		swing_resolved.emit(0, 0)
 		return
 	var finisher := is_finisher()
-	var damage := blow(finisher, _payback())
+	var damage := blow(finisher, _payback()) * charged_scale()
 	var knockback := finisher_push() if finisher else tune(&"fists/knockback")
 	var arc := tune(&"fists/finisher_arc_deg" if finisher else &"fists/arc_deg")
 	var landed := _strike(aim_direction(), damage, knockback, FINISHER_TAG if finisher else &"", arc)
@@ -322,7 +341,7 @@ func _resolve_dash_strike() -> void:
 		swing_resolved.emit(0, 0)
 		Events.player_dash_struck.emit(0)
 		return
-	var damage := tune(&"player/dash_strike_damage") * tune(&"fists/damage_scale")
+	var damage := tune(&"player/dash_strike_damage") * tune(&"fists/damage_scale") * charged_scale()
 	var push := Strike.push() if Tuning.f(&"style/dash_ram", 0.0) > 0.5 else tune(&"player/dash_strike_knockback")
 	var landed := _strike(_dash_strike_direction, damage, push, DASH_STRIKE_TAG, tune(&"fists/arc_deg"))
 	swing_resolved.emit(landed.x, landed.y)

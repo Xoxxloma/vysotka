@@ -168,7 +168,7 @@ func end() -> void:
 	for link: Dictionary in _followed:
 		var what: Signal = link["what"]
 		var heard: Callable = link["heard"]
-		if not what.is_null() and what.is_connected(heard):
+		if is_instance_valid(what.get_object()) and what.is_connected(heard):
 			what.disconnect(heard)
 	_followed.clear()
 	if _cover.is_valid() and is_instance_valid(port.hero):

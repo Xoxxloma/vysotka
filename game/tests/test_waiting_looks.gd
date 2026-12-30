@@ -124,6 +124,29 @@ func test_the_next_strike_is_seen_on_the_fists() -> bool:
 	return true
 
 
+## The swings a hook charged: seen till the last of them.
+func test_the_next_swings_are_seen_on_the_fists() -> bool:
+	for id: StringName in [&"harpoon_winch", &"harpoon_flesh"]:
+		var enemy := await _shot_over(&"harpoon", id)
+		check(_on_the_hands(), "%s: charged" % id)
+		await _new_room()
+		check(not _on_the_hands(), "%s: a new room takes it" % id)
+		_rig.rig.drum.advance(_rig.rig.drum.cooldown_left() + 0.01)
+		enemy.global_position = AHEAD
+		await physics_frames(2)
+		check(_rig.rig.drum.fire(), "control: fired again")
+		await _rig.wait(OVER_SEC)
+		for swing in 3:
+			check(_on_the_hands() or (id == &"harpoon_flesh" and swing > 0), "%s: %d spent" % [id, swing])
+			enemy.clear_knockback()
+			enemy.global_position = AHEAD * 0.45
+			await _rig.punch()
+			await _rig.wait(0.4)
+		check(not _on_the_hands(), "%s: all spent" % id)
+		_drop()
+	return true
+
+
 func test_the_shield_is_seen_round_him() -> bool:
 	await _shot_over(&"harpoon", &"harpoon_shield")
 	check(_round_him(), "the next blow at him goes to the hooked one")

@@ -197,6 +197,18 @@ func test_the_leash_reaches_farther() -> bool:
 	return true
 
 
+func test_the_winch_reaches_farther() -> bool:
+	var off := _between(&"harpoon_winch", &"harpoon_winch/radius")
+	for cards: Dictionary in [NO_CARD, CARD]:
+		await _caught(&"harpoon_winch", cards)
+		var beside := _rig.dummy(_rig.hero.global_position + Vector3(off, 0.0, 0.0))
+		await physics_frames(2)
+		await _rig.punch()
+		await _rig.wait(PAST)
+		check_eq(beside.global_position.distance_to(_rig.hero.global_position) < off - 1.0, cards == CARD, "«Лебёдка», %s: one %.2f m off" % [cards, off])
+	return true
+
+
 func test_the_second_pull_sweeps_wider() -> bool:
 	var off := _between(&"harpoon_sling", &"harpoon_sling/reach")
 	for cards: Dictionary in [NO_CARD, CARD]:

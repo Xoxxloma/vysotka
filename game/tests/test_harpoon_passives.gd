@@ -248,6 +248,255 @@ func test_a_boss_is_slammed_and_shocked_and_not_drawn() -> bool:
 	return true
 
 
+# --- the hook that calls for the fists: «Лебёдка», «С мясом» -------------------------------
+
+## The strong strike's reach (rules §8в): where the crowd is to stand by the third swing.
+const STRIKE_REACH := 2.4
+## Past `fists/combo_window`: each swing is the first of its series.
+const APART := 0.75
+## In the arc of the fists, off the hook's line.
+const BY_HIM := Vector3(1.2, 0.0, -1.2)
+
+
+func _swing(pause: float = 0.3) -> void:
+	var fists := _player.get_node(^"WeaponMount/Fists") as Fists
+	while not fists.try_swing():
+		await physics_frames(1)
+	await seconds(pause)
+
+
+func _hook_out() -> void:
+	_rig.drum.cut_cooldown(INF)
+	await _fire()
+	await seconds(WHOLE_PULL)
+
+
+## What `target`, put back in reach before each, loses to each of `count` lone punches, the plain one's share.
+func _punches(target: Enemy, count: int) -> Array[float]:
+	var out: Array[float] = []
+	for index in count:
+		target.clear_knockback()
+		target.global_position = _player.global_position + BY_HIM
+		await physics_frames(2)
+		var before := _lost(target)
+		await _swing(APART)
+		out.append(snappedf((_lost(target) - before) / (Fists.blow() * PlayerDamage.scale()), 0.01))
+	return out
+
+
+func _turned(degrees: float, metres: float) -> Vector3:
+	return AHEAD.rotated(Vector3.UP, deg_to_rad(degrees)) * metres
+
+
+## Six round him out to the winch's reach: each of three swings that hit brings each by 1.5 m, none nearer than 1.2.
+func test_three_swings_after_the_hook_gather_the_crowd() -> bool:
+	for level in LEVELS:
+		var reach := 4.0 if level == 1 else 6.0
+		_stage([&"harpoon_winch"], level)
+		var hooked := _enemy(Vector3(0.0, 0.0, -7.0))
+		var crowd: Array[Enemy] = []
+		for index in 5:
+			crowd.append(_enemy(_turned(60.0 + 60.0 * index, reach - 0.1 - 0.4 * index)))
+		var beyond := _enemy(_turned(30.0, reach + 1.2))
+		await _hook_out()
+		var lost := crowd.map(_lost)
+		for swing in 3:
+			var was := crowd.map(_off)
+			await _swing()
+			for index in crowd.size():
+				check_near(_off(crowd[index]), maxf((was[index] as float) - 1.5, 1.2), "level %d, swing %d, one %.1f m off" % [level, swing + 1, was[index]], 0.2)
+		for enemy: Enemy in crowd + ([hooked] as Array[Enemy]):
+			check(_off(enemy) <= STRIKE_REACH, "level %d: in the strong strike's reach: %.2f m" % [level, _off(enemy)])
+		check_eq(crowd.map(_lost), lost, "level %d: the winch strikes nobody" % level)
+		check(not crowd.any(func(enemy: Enemy) -> bool: return enemy.is_stunned()), "level %d: nor stuns" % level)
+		check_near(_off(beyond), reach + 1.2, "level %d: past its reach he stands" % level, 0.05)
+		crowd[0].global_position = _turned(90.0, 3.5)
+		await _swing()
+		check_near(_off(crowd[0]), 3.5, "level %d: the fourth swing pulls no more" % level, 0.05)
+		_clear()
+	return true
+
+
+func _clear() -> void:
+	for node: Node in tree.get_nodes_in_group(Groups.ENEMIES):
+		node.free()
+
+
+## «Тяжёлая рука»'s push of the third punch, far over the plain one's, does not send the crowd off.
+func test_the_swing_s_own_push_does_not_undo_the_pull() -> bool:
+	_stage([&"harpoon_winch"])
+	Upgrades.apply({&"heavy_hand": 1})
+	check(Fists.finisher_push() > Tuning.f(&"fists/finisher_knockback", Fists.TUNING[&"fists/finisher_knockback"]), "control: the card's push")
+	var hooked := _enemy(Vector3(0.0, 0.0, -7.0))
+	var beside := _enemy(_turned(-40.0, 2.1))
+	await _hook_out()
+	for swing in 3:
+		await _swing()
+	check(_lost(beside) > 40.0, "control: the punches reach him")
+	check_near(_off(hooked), 1.2, "the hooked one", 0.2)
+	check_near(_off(beside), 1.2, "one beside him", 0.2)
+	Upgrades.clear()
+	return true
+
+
+func test_a_miss_and_time_spend_none_and_a_shot_makes_them_three_again() -> bool:
+	_stage([&"harpoon_winch", &"harpoon_flesh"])
+	var target := _enemy(Vector3(0.0, 0.0, -7.0))
+	var far := _enemy(_turned(90.0, 3.5))
+	await _hook_out()
+	target.global_position = Vector3(0.0, 0.0, 9.0)
+	await physics_frames(2)
+	for swing in 2:
+		await _swing(APART)
+	await seconds(5.0)
+	check_near(_off(far), 3.5, "a miss pulls nobody", 0.05)
+	check_eq(await _punches(target, 2), [2.0, 1.0] as Array[float], "«С мясом»: it waited for the blow that hit")
+	check(_off(far) < 1.5, "«Лебёдка» too: %.2f m" % _off(far))
+	target.global_position = Vector3(0.0, 0.0, -7.0)
+	await _hook_out()
+	var pulls := 0
+	for swing in 5:
+		far.global_position = _turned(90.0, 3.5)
+		await _punches(target, 1)
+		pulls += int(_off(far) < 3.0)
+	check_eq(pulls, 3, "one left and three laid: three")
+	return true
+
+
+## The brute half of the way; the fused, a boss's body where they stand.
+func test_whom_the_winch_moves() -> bool:
+	_stage([&"harpoon_winch"])
+	_enemy(Vector3(0.0, 0.0, -7.0))
+	var brute := _enemy(_turned(90.0, 3.8), 1000.0, BRUTE_SCENE)
+	var fused := _enemy(_turned(180.0, 3.5), 1000.0, FUSED_SCENE)
+	var boss := _enemy(_turned(270.0, 3.8))
+	boss.traits.append(Traits.BOSS_BODY)
+	await _hook_out()
+	var from := _off(brute)
+	await _swing()
+	check_near(_off(brute), from - 0.75, "the brute", 0.15)
+	check_near(_off(fused), 3.5, "the fused", 0.05)
+	check_near(_off(boss), 3.8, "a boss", 0.05)
+	return true
+
+
+func test_winched_over_a_pit_they_fall() -> bool:
+	var layout := RoomLayout.new()
+	layout.id = &"pit_room"
+	layout.size = Vector2(20.0, 20.0)
+	layout.shaft = Rect2(1.6, -1.0, 1.6, 2.0)
+	var arena := Arena.new()
+	arena.layout = layout
+	add_node(arena)
+	_stage([&"harpoon_winch"])
+	_enemy(Vector3(0.0, 0.0, -7.0))
+	var enemy := _enemy(Vector3(3.8, 0.0, 0.0))
+	await _hook_out()
+	check(is_instance_valid(enemy) and not enemy.health.is_dead(), "control: he stands behind the pit")
+	await _swing()
+	check(not is_instance_valid(enemy) or enemy.health.is_dead(), "a pit on his way takes him")
+	return true
+
+
+## «Растолкал»: whom the strong strike sent off flies on, a swing after it takes none back.
+func test_the_strong_strike_s_push_is_not_taken_back() -> bool:
+	_stage([&"harpoon_winch"])
+	var hooked := _enemy(Vector3(0.0, 0.0, -7.0))
+	await _hook_out()
+	var strike := _player.get_node(^"WeaponMount/Strike") as Strike
+	check(strike.try_strike(), "control: the strong strike")
+	while not hooked.is_knocked():
+		await physics_frames(1)
+	var beside := _enemy(BY_HIM)
+	var before := _lost(hooked)
+	await _swing(0.6)
+	check(_lost(hooked) > before and _lost(beside) > 0.0, "control: a swing right after hits him and another")
+	check(_off(hooked) > 3.0, "he flies on: %.2f m" % _off(hooked))
+	check(_off(beside) < 1.5, "control: the swing pulled: %.2f m" % _off(beside))
+	return true
+
+
+## The hook killed: three swings that hit, 100 or 150 % harder; it did not: one.
+func test_the_flesh_charges_three_for_a_kill_and_one_else() -> bool:
+	for level in LEVELS:
+		var harder := 2.0 if level == 1 else 2.5
+		_stage([&"harpoon_flesh"], level)
+		var target := _enemy(BY_HIM)
+		check_eq(await _punches(target, 1), [1.0] as Array[float], "control: a plain punch")
+		var hooked := _enemy(Vector3(0.0, 0.0, -6.0), 10.0)
+		await _hook_out()
+		check(not is_instance_valid(hooked) or hooked.health.is_dead(), "control: the bite killed")
+		check_eq(await _punches(target, 4), [harder, harder, harder, 1.0] as Array[float], "level %d: a kill" % level)
+		_enemy(Vector3(0.0, 0.0, -6.0))
+		await _hook_out()
+		check_eq(await _punches(target, 2), [harder, 1.0] as Array[float], "level %d: no kill" % level)
+		_clear()
+	return true
+
+
+## More left than the new hook gives: it stays; a hook at nobody gives none.
+func test_the_flesh_keeps_the_larger_charge() -> bool:
+	_stage([&"harpoon_flesh"])
+	var target := _enemy(BY_HIM)
+	await _hook_out()
+	check_eq(await _punches(target, 1), [1.0] as Array[float], "nobody hooked: none")
+	_enemy(Vector3(0.0, 0.0, -6.0), 10.0)
+	await _hook_out()
+	check_eq(await _punches(target, 1), [2.0] as Array[float], "control: one of three")
+	_enemy(Vector3(0.0, 0.0, -6.0))
+	await _hook_out()
+	check_eq(await _punches(target, 3), [2.0, 2.0, 1.0] as Array[float], "two left, not three, not one")
+	return true
+
+
+func test_a_strong_strike_neither_takes_nor_spends_it() -> bool:
+	_stage([&"harpoon_flesh"])
+	var target := _enemy(BY_HIM)
+	var strike := _player.get_node(^"WeaponMount/Strike") as Strike
+	var struck: Array[float] = []
+	for charged: bool in [false, true]:
+		if charged:
+			_enemy(Vector3(0.0, 0.0, -6.0), 10.0)
+			await _hook_out()
+		target.clear_knockback()
+		target.global_position = BY_HIM
+		await physics_frames(2)
+		var before := _lost(target)
+		check(strike.try_strike(), "control: the strong strike")
+		await seconds(1.5)
+		struck.append(_lost(target) - before)
+	check(struck[0] > 0.0, "control: it lands")
+	check_near(struck[1], struck[0], "as hard as ever")
+	check_eq(await _punches(target, 4), [2.0, 2.0, 2.0, 1.0] as Array[float], "all three are there yet")
+	return true
+
+
+## The chamber's level 3 throws two hooks: either's kill makes it three.
+func test_a_kill_of_either_hook_charges_three() -> bool:
+	for frail in 2:
+		_stage([&"harpoon_flesh"])
+		for step in 2:
+			check(_rig.drum.drum.raise_level(&"harpoon", 3), "control: level %d" % (step + 2))
+		Events.drum_changed.emit()
+		var target := _enemy(BY_HIM)
+		for index in 2:
+			_enemy(Vector3(0.0, 0.0, -5.0 - 3.0 * index), 10.0 if index == frail else 1000.0)
+		await _hook_out()
+		check_eq(await _punches(target, 4), [2.0, 2.0, 2.0, 1.0] as Array[float], "the kill of hook %d" % (frail + 1))
+		_clear()
+	return true
+
+
+func test_the_flesh_of_a_boss_is_one_blow() -> bool:
+	_stage([&"harpoon_flesh"])
+	var boss := _enemy(Vector3(0.0, 0.0, -7.0), 5000.0, BOSS_SCENE)
+	await _hook_out()
+	check(_lost(boss) >= 30.0, "control: hooked")
+	boss.queue_free()
+	check_eq(await _punches(_enemy(BY_HIM), 2), [2.0, 1.0] as Array[float], "one a shot")
+	return true
+
+
 ## The drum holds five beside the chamber: each of the six is left out in one of the two sets at most.
 func test_five_at_once() -> bool:
 	await _five([&"harpoon_drag", &"harpoon_barbs", &"harpoon_current", &"harpoon_splash", &"harpoon_weak"])

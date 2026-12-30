@@ -30,4 +30,10 @@ const ROWS: Array[Dictionary] = [
 	{"id": &"harpoon_shield", "takes": [BuildWords.HURT], "numbers": {
 		"sec": [&"harpoon_shield/sec", ModuleDef.DECIMAL], "every": [&"harpoon_shield/every", ModuleDef.DECIMAL],
 	}},
+	{"id": &"harpoon_winch", "numbers": {
+		"swings": [&"harpoon_winch/swings", ModuleDef.WHOLE], "radius": [&"harpoon_winch/radius", ModuleDef.METRES],
+	}},
+	{"id": &"harpoon_flesh", "numbers": {
+		"more": [&"harpoon_flesh/more", ModuleDef.PERCENT], "killed": [&"harpoon_flesh/killed", ModuleDef.WHOLE],
+	}},
 ]

@@ -412,7 +412,8 @@ func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
 	var guard := 0
 	if victim != null:
 		guard = 1 if victim.guard_of(BruteArmor) != null else (2 if victim.guard_of(EliteShield) != null else 0)
-	_row("fist", [l.clock_sec, _code(tag), hit.amount, base, _tuned(&"fists/damage_scale", 1.0), overkill, int(hit.crit),
+	var charged := _fists.charged_scale() if is_instance_valid(_fists) and hit.tag != Strike.TAG else 1.0
+	_row("fist", [l.clock_sec, _code(tag), hit.amount, base, _tuned(&"fists/damage_scale", 1.0) * charged, overkill, int(hit.crit),
 		_code(RunLog.role_of(enemy)), int(victim != null and victim.is_stunned()), guard, _swings])
 	if hit.tag == Strike.TAG:
 		_strike_pending += hit.amount

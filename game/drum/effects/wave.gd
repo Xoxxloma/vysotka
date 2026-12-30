@@ -7,6 +7,7 @@
 extends ModuleEffect
 
 const DUST := preload("res://drum/fx/wave_dust_look.gd")
+const DRAW_IN := preload("res://drum/draw_in.gd")
 
 ## The words its passives turn its shape by (Shot.shape): its throw PUSH_MORE (a share) stronger; its reach WIDER (a
 ## share) longer with all that grows it; those within CORE m of
@@ -21,19 +22,17 @@ const PULL := &"pull"
 const PULL_SEC := &"pull_sec"
 ## Its word for them (Shot.say): `enemy` took the blow of the CORE.
 const CORED := &"cored"
-const HALF_WAY := 0.5
 ## The sound of its smaller waves - an echo's, its passives', the blow of one drawn in: the shot's, lower and duller.
 const SECOND_SOUND := &"wave_echo"
 
 
-## A wave drawing in: whom it took (instance ids: one may fall on its way), each with the speed it comes at (m/s, flat).
+## A wave drawing in: whom it took, on their way.
 class Draw:
 	extends RefCounted
 
 	var shot: Shot
 	var centre: Vector3
-	var left: float
-	var ways: Dictionary[int, Vector3] = {}
+	var drawn: DRAW_IN
 
 
 var _draws: Array[Draw] = []
@@ -78,11 +77,8 @@ func advance(delta: float) -> void:
 		if not draw.shot.is_live():
 			_draws.remove_at(i)
 			continue
-		draw.left -= delta
-		for enemy in _drawn(draw):
-			if enemy is Enemy:
-				(enemy as Enemy).pull(draw.ways[enemy.get_instance_id()] if draw.left > 0.0 else Vector3.ZERO)
-		if draw.left <= 0.0:
+		draw.drawn.step(delta, draw.shot.targets())
+		if draw.drawn.is_over():
 			_draws.remove_at(i)
 			_come_in(draw)
 
@@ -100,15 +96,7 @@ func _draw_in(shot: Shot, centre: Vector3, struck: Array[Actor]) -> void:
 	var draw := Draw.new()
 	draw.shot = shot
 	draw.centre = centre
-	draw.left = maxf(shot.shaped(PULL_SEC), 0.01)
-	for enemy in struck:
-		var offset := Shot.flat(enemy.global_position) - centre
-		var way := maxf(offset.length() - shot.shaped(PULL), 0.0)
-		if enemy.has_trait(Traits.BOSS_BODY) or enemy.has_trait(Traits.NO_PULL):
-			way = 0.0
-		elif enemy.has_trait(Traits.HALF_PULL):
-			way *= HALF_WAY
-		draw.ways[enemy.get_instance_id()] = -offset.normalized() * way / draw.left
+	draw.drawn = DRAW_IN.new(struck, centre, shot.shaped(PULL), shot.shaped(PULL_SEC))
 	_draws.append(draw)
 
 
@@ -123,7 +111,7 @@ func _come_in(draw: Draw) -> void:
 
 ## Whom `draw` took and may still strike.
 func _drawn(draw: Draw) -> Array[Actor]:
-	return draw.shot.targets().filter(func(enemy: Actor) -> bool: return draw.ways.has(enemy.get_instance_id()))
+	return draw.shot.targets().filter(draw.drawn.has)
 
 
 func _strike(shot: Shot, centre: Vector3, enemy: Actor, push: float) -> void:
