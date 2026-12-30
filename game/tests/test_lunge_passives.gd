@@ -6,6 +6,7 @@ extends TestCase
 const Rig := preload("res://tests/stubs/chamber_rig.gd")
 const CREEP := preload("res://enemies/creep.tscn")
 const HANDS := preload("res://drum/passives/fists_look.gd")
+const SPARKS := preload("res://drum/passives/crackle_look.gd")
 const LANE := 30.0
 const BLAST := 30.0
 const FLIGHT := 9.0
@@ -423,16 +424,38 @@ func _fly_on() -> void:
 	await _rig.wait(0.2)
 
 
-## Rules §8яяг: «Турбина» - the six swings after the flight, hit or not, are 50 / 65 / 80 % faster, the pause after the
-## third too; the seventh as ever.
-func test_six_swings_after_the_flight_are_faster() -> bool:
+## Rules §8яяг: «Турбина» - the 6 / 9 / 12 swings after the flight, hit or not, are 50 % faster, the pause after the third
+## too; the next one as ever.
+func test_the_swings_after_the_flight_are_faster() -> bool:
 	await _stage([])
-	for row: Array in [[1, 1.5], [2, 1.65], [3, 1.8]]:
+	for row: Array in [[1, 6], [2, 9], [3, 12]]:
+		var swings: int = row[1]
 		_rig.hold(&"lunge", [&"lunge_turbine"], row[0] as int)
 		await _check_paces(4, 0, 1.0, "level %d, before the flight" % row[0])
 		await _fly_on()
-		await _check_paces(8, 6, row[1] as float, "level %d" % row[0])
+		await _check_paces(swings + 2, swings, 1.5, "level %d" % row[0])
 	return true
+
+
+## The ring thins as the series go: a line for each left, none after the last.
+func test_the_ring_has_a_line_for_every_series_left() -> bool:
+	await _stage([])
+	_rig.hold(&"lunge", [&"lunge_turbine"], 3)
+	await _fly_on()
+	check_eq(_lines_on_a_fist(), 4, "twelve swings: four series")
+	for left: int in [3, 2, 1, 0]:
+		await _paces(2)
+		await _rig.wait(0.5)
+		check_eq(_lines_on_a_fist(), left, "a series thrown: %d left" % left)
+	return true
+
+
+## The lines of the sparks seen round one of his fists; 0 - none seen.
+func _lines_on_a_fist() -> int:
+	for node in tree.root.find_children("*", "MeshInstance3D", true, false):
+		if node.get_script() == SPARKS and (node as SPARKS).is_visible_in_tree():
+			return (node as SPARKS).lines
+	return 0
 
 
 func test_a_second_flight_gives_six_and_not_twelve() -> bool:

@@ -1,15 +1,16 @@
 ## «Стриж» lends his fists his pace (rules §8яяг): after the flight the next `lunge_turbine/swings` swings of the fists, the
 ## strike out of a dash too, hit or not, are `lunge_turbine/more` (a share) faster, the pause after the third with them; the
 ## strong strike keeps its time and spends none. Another flight begins them anew, a new room takes them. A flat ring of
-## sparks round each fist, a line for every swing left.
+## sparks round each fist, a line for every series left: a line a swing was a tangle nobody saw thin.
 extends PassiveEffect
 
 const FISTS_LOOK := preload("res://drum/passives/fists_look.gd")
 const TUNING: Dictionary[StringName, float] = {
+	## Whole series: the speed never ends in the middle of one.
 	&"lunge_turbine/swings": 6.0,
+	&"lunge_turbine/swings_l2": 9.0,
+	&"lunge_turbine/swings_l3": 12.0,
 	&"lunge_turbine/more": 0.5,
-	&"lunge_turbine/more_l2": 0.65,
-	&"lunge_turbine/more_l3": 0.8,
 }
 const SOURCE := &"lunge_turbine"
 
@@ -45,7 +46,7 @@ func shot_ended(_shot: Shot, _at: Vector3) -> void:
 	_fast = true
 	AttackSpeed.lay(func(key: StringName, op: Tuning.Op, value: float) -> void: Tuning.add_modifier(SOURCE, key, op, value),
 		1.0 + tune(&"lunge_turbine/more"), [Fists])
-	_look.thin(_swings)
+	_thin()
 	_look.show_for(INF)
 
 
@@ -59,7 +60,11 @@ func advance(_delta: float) -> void:
 func _on_swing() -> void:
 	if _swings > 0:
 		_swings -= 1
-		_look.thin(_swings)
+		_thin()
+
+
+func _thin() -> void:
+	_look.thin(ceili(float(_swings) / Fists.SERIES))
 
 
 func _slow_down() -> void:
