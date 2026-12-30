@@ -147,6 +147,25 @@ func test_the_next_swings_are_seen_on_the_fists() -> bool:
 	return true
 
 
+## «Накачка»: seen on the drum from the first swing that hit till the shot.
+func test_the_pumped_wave_is_seen_on_the_drum() -> bool:
+	_rig = Rig.new(self, &"wave", [&"wave_pump"])
+	_rig.dummy(AHEAD * 0.4)
+	await physics_frames(3)
+	check(not _on_the_hands(), "no swing yet: nothing")
+	for spent_by: StringName in [&"shot", &"room"]:
+		await _rig.punch()
+		await _rig.wait(0.4)
+		check(_on_the_hands(), "a swing hit: charged")
+		if spent_by == &"room":
+			await _new_room()
+		else:
+			check(_rig.rig.drum.fire(), "control: fired")
+			await physics_frames(2)
+		check(not _on_the_hands(), "gone with the %s" % spent_by)
+	return true
+
+
 func test_the_shield_is_seen_round_him() -> bool:
 	await _shot_over(&"harpoon", &"harpoon_shield")
 	check(_round_him(), "the next blow at him goes to the hooked one")

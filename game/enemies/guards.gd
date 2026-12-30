@@ -49,7 +49,7 @@ const FIST_TAGS: Array[StringName] = [&"", Fists.FINISHER_TAG, Fists.DASH_STRIKE
 const WORD_SEC := 0.6
 const WORD_COLOR := Color(0.86, 0.89, 0.93)
 const WORD_HEIGHT := 3.0
-## The flash of a guard - the plates, the band - on a blow of the fists it held.
+## The flash of the brute's plates on a blow of the fists they held.
 const FLASH_SEC := 0.12
 
 
