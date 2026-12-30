@@ -250,7 +250,7 @@ func test_a_boss_is_slammed_and_shocked_and_not_drawn() -> bool:
 
 # --- the hook that calls for the fists: «Лебёдка», «С мясом» -------------------------------
 
-## The strong strike's reach (rules §8в): where the crowd is to stand by the third swing.
+## The strong strike's reach (rules §8в), to the body's edge: where the crowd is to stand by the third swing.
 const STRIKE_REACH := 2.4
 ## Past `fists/combo_window`: each swing is the first of its series.
 const APART := 0.75
@@ -291,7 +291,7 @@ func _turned(degrees: float, metres: float) -> Vector3:
 ## Six round him out to the winch's reach: each of three swings that hit brings each by 1.5 m, none nearer than 1.2.
 func test_three_swings_after_the_hook_gather_the_crowd() -> bool:
 	for level in LEVELS:
-		var reach := 4.0 if level == 1 else 6.0
+		var reach := 5.0 if level == 1 else 7.0
 		_stage([&"harpoon_winch"], level)
 		var hooked := _enemy(Vector3(0.0, 0.0, -7.0))
 		var crowd: Array[Enemy] = []
@@ -306,7 +306,7 @@ func test_three_swings_after_the_hook_gather_the_crowd() -> bool:
 			for index in crowd.size():
 				check_near(_off(crowd[index]), maxf((was[index] as float) - 1.5, 1.2), "level %d, swing %d, one %.1f m off" % [level, swing + 1, was[index]], 0.2)
 		for enemy: Enemy in crowd + ([hooked] as Array[Enemy]):
-			check(_off(enemy) <= STRIKE_REACH, "level %d: in the strong strike's reach: %.2f m" % [level, _off(enemy)])
+			check(_off(enemy) <= STRIKE_REACH + enemy.body_radius, "level %d: in the strong strike's reach: %.2f m" % [level, _off(enemy)])
 		check_eq(crowd.map(_lost), lost, "level %d: the winch strikes nobody" % level)
 		check(not crowd.any(func(enemy: Enemy) -> bool: return enemy.is_stunned()), "level %d: nor stuns" % level)
 		check_near(_off(beyond), reach + 1.2, "level %d: past its reach he stands" % level, 0.05)

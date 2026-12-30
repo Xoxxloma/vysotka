@@ -8,9 +8,9 @@ const HARPOON := preload("res://drum/effects/harpoon.gd")
 const DRAW_IN := preload("res://drum/draw_in.gd")
 const TUNING: Dictionary[StringName, float] = {
 	&"harpoon_winch/swings": 3.0,
-	&"harpoon_winch/radius": 4.0,
-	&"harpoon_winch/radius_l2": 5.0,
-	&"harpoon_winch/radius_l3": 6.0,
+	&"harpoon_winch/radius": 5.0,
+	&"harpoon_winch/radius_l2": 6.0,
+	&"harpoon_winch/radius_l3": 7.0,
 	&"harpoon_winch/pull": 1.5,
 	&"harpoon_winch/stop": 1.2,
 	&"harpoon_winch/sec": 0.2,
