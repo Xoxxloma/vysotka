@@ -25,4 +25,6 @@ const ROWS: Array[Dictionary] = [
 		"numbers": {"all": [&"lunge_prey/all", ModuleDef.PERCENT], "weak": [&"lunge_prey/weak", ModuleDef.PERCENT]}},
 	{"id": &"lunge_clean", "takes": [BuildWords.HURT],
 		"numbers": {"each": [&"lunge_clean/each", ModuleDef.PERCENT], "most": [&"lunge_clean/most", ModuleDef.WHOLE]}},
+	{"id": &"lunge_turbine",
+		"numbers": {"more": [&"lunge_turbine/more", ModuleDef.PERCENT], "swings": [&"lunge_turbine/swings", ModuleDef.WHOLE]}},
 ]

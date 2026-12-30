@@ -414,6 +414,110 @@ func test_the_strong_strike_after_a_shot_lets_off_a_wave() -> bool:
 	return true
 
 
+## Rules §8яяг: «Накачка» - `count` swings of the fists that hit `target`, a step before him, the series' pause between.
+func _swings_at(target: Dummy, count: int) -> void:
+	for index in count:
+		target.clear_knockback()
+		target.global_position = Vector3(0.0, 0.0, -1.2)
+		await physics_frames(2)
+		await _rig.punch()
+		await _rig.wait(0.4)
+
+
+## What the wave's shot does to one `metres` off to the side; 0 - it did not reach him.
+func _wave_at(metres: float) -> float:
+	var there := _rig.dummy(Vector3(metres, 0.0, 0.0))
+	await physics_frames(2)
+	_rig.fire(&"wave")
+	var out := Rig.lost(there)
+	there.free()
+	return out
+
+
+## Each swing that hit: 6 / 8 / 10 % harder, 3 / 4 / 5 % wider, one a swing however many it hit; the shot spends it all.
+func test_the_swings_that_hit_pump_the_next_wave() -> bool:
+	await _stage([])
+	for row: Array in [[1, 0.06, 0.03], [2, 0.08, 0.04], [3, 0.1, 0.05]]:
+		_rig.hold(&"wave", [&"wave_pump"], row[0] as int)
+		var target := _rig.dummy(Vector3(0.0, 0.0, -1.2))
+		var beside := _rig.dummy(Vector3(0.7, 0.0, -1.2))
+		await _swings_at(target, 2)
+		check(Rig.lost(beside) > 0.0, "control: a swing hits two")
+		var harder: float = row[1]
+		var wider: float = row[2]
+		var rim := 5.0 * (1.0 + wider * 2.0)
+		var beyond := _rig.dummy(Vector3(-rim - 0.1, 0.0, 0.0))
+		check_near(await _wave_at(rim - 0.1), WAVE * (1.0 + harder * 2.0), "level %d: two swings, 0.1 m inside its rim" % row[0], 0.05)
+		check_near(Rig.lost(beyond), 0.0, "level %d: 0.1 m past it" % row[0])
+		check_near(await _wave_at(4.9), WAVE, "level %d: the next wave as ever" % row[0])
+		check_near(await _wave_at(5.1), 0.0, "level %d: and as wide" % row[0])
+		for body: Dummy in [target, beside, beyond]:
+			body.free()
+	return true
+
+
+## No more than 50 % and 25 % whatever he strikes; with «Охват» no more than the 75 % of every chamber's size.
+func test_the_pump_has_its_limits() -> bool:
+	await _stage([])
+	_rig.hold(&"wave", [&"wave_pump"], 3)
+	var target := _rig.dummy(Vector3(0.0, 0.0, -1.2))
+	await _swings_at(target, 8)
+	var past := _rig.dummy(Vector3(-6.35, 0.0, 0.0))
+	check_near(await _wave_at(6.15), WAVE * 1.5, "eight swings at 10 %: 50 %")
+	check_near(Rig.lost(past), 0.0, "and no more than 6.25 m")
+	past.free()
+	_rig.hold(&"wave", [&"wave_pump", &"wave_wide"], 3)
+	await _swings_at(target, 5)
+	past = _rig.dummy(Vector3(-8.85, 0.0, 0.0))
+	check_near(await _wave_at(8.65), WAVE * 1.5, "60 % of «Охват» and 25 %: 8.75 m")
+	check_near(Rig.lost(past), 0.0, "and no farther")
+	_rig.hold(&"wave", [&"wave_pump", &"wave_core"], 1)
+	await _swings_at(target, 2)
+	check_near(await _wave_at(2.0), WAVE * 2.12, "with «Эпицентр»: 100 and 12 % added up", 0.05)
+	return true
+
+
+func test_a_miss_a_strong_strike_and_a_new_room_pump_nothing() -> bool:
+	await _stage([&"wave_pump"])
+	await _rig.punch()
+	await _rig.wait(0.4)
+	check_near(await _wave_at(4.0), WAVE, "a swing at nobody")
+	var target := _rig.dummy(Vector3(0.0, 0.0, -1.2))
+	await physics_frames(2)
+	await _strong_strike()
+	check(Rig.lost(target) > 0.0, "control: the strong strike hit")
+	check_near(await _wave_at(4.0), WAVE, "a strong strike")
+	await _swings_at(target, 2)
+	Events.tier_room_started.emit(RoomInfo.new())
+	check_near(await _wave_at(4.0), WAVE, "a new room")
+	return true
+
+
+## The charge is the player's own shot's: «Второй такт»'s small wave and a repeat neither have it nor spend it.
+func test_the_pump_waits_for_the_player_s_shot() -> bool:
+	await _stage([&"wave_pump", &"wave_strike"])
+	var shots: Array[Shot] = []
+	_rig.rig.effects.shot_cast.connect(func(shot: Shot) -> void: shots.append(shot))
+	_rig.fire(&"wave")
+	var target := _rig.dummy(Vector3(0.0, 0.0, -1.2))
+	await _swings_at(target, 2)
+	var near := _rig.dummy(Vector3(0.0, 0.0, 2.9))
+	var past := _rig.dummy(Vector3(3.1, 0.0, 0.0))
+	await physics_frames(2)
+	await _strong_strike()
+	check_near(Rig.lost(near), WAVE * 0.55, "the small wave: its own share", 0.05)
+	check_near(Rig.lost(past), 0.0, "and its own 3 m")
+	near.free()
+	past.free()
+	var there := _rig.dummy(Vector3(4.0, 0.0, 0.0))
+	await physics_frames(2)
+	_rig.rig.effects.repeat(shots[0], 1.0)
+	check_near(Rig.lost(there), WAVE, "a repeat: the wave as ever")
+	there.free()
+	check_near(await _wave_at(5.2), WAVE * 1.12, "the player's shot has it all yet", 0.05)
+	return true
+
+
 ## Rules §8яяг: «Кувалда» - thrown 20 % harder, the wall's blow (30 at the least, 45 at the most) 75 / 105 / 135 % harder.
 func test_the_wave_throws_into_the_wall() -> bool:
 	await _stage([])

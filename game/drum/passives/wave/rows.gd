@@ -24,4 +24,7 @@ const ROWS: Array[Dictionary] = [
 		"numbers": {"slam": [&"wave_wall/slam", ModuleDef.PERCENT]}},
 	{"id": &"wave_hurt", "gives": [BuildWords.WALL], "takes": [BuildWords.HURT],
 		"numbers": {"less": [&"wave_hurt/less", ModuleDef.PERCENT], "share": [&"wave_hurt/share", ModuleDef.PERCENT], "every": [&"wave_hurt/every", ModuleDef.WHOLE]}},
+	{"id": &"wave_pump",
+		"numbers": {"each": [&"wave_pump/each", ModuleDef.PERCENT], "wide": [&"wave_pump/wide", ModuleDef.PERCENT],
+			"most": [&"wave_pump/most", ModuleDef.PERCENT], "wide_most": [&"wave_pump/wide_most", ModuleDef.PERCENT]}},
 ]

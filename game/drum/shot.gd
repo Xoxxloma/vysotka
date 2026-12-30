@@ -115,9 +115,10 @@ func toward_aim_point(reach: float = 0.0) -> Vector3:
 	return to.normalized() if to.length() > POINT_BLANK else _flat_aim(hero)
 
 
-## The knob `key` (its default `default`) for this shot: a metres' one at the shot's size.
-func tune(key: StringName, default: float) -> float:
-	return size.tune(key, default)
+## The knob `key` (its default `default`) for this shot: a metres' one at the shot's size, `more` (a share) of this shot
+## alone with it.
+func tune(key: StringName, default: float, more: float = 0.0) -> float:
+	return size.tune(key, default, more)
 
 
 ## `length` metres of this shot that are no knob of its module (a passive's own).

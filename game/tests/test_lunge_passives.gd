@@ -5,6 +5,7 @@ extends TestCase
 
 const Rig := preload("res://tests/stubs/chamber_rig.gd")
 const CREEP := preload("res://enemies/creep.tscn")
+const HANDS := preload("res://drum/passives/fists_look.gd")
 const LANE := 30.0
 const BLAST := 30.0
 const FLIGHT := 9.0
@@ -384,6 +385,139 @@ func test_a_strong_strike_is_one_of_the_three() -> bool:
 	await _rig.wait(1.0)
 	check(plain > 0.0, "control: the strike lands")
 	check_near((Rig.lost(target) - before) / maxf(plain, 0.01), 1.5, "half as hard again, once", 0.01)
+	return true
+
+
+## The seconds between the fists' swings, `count` of them, pressed without a pause at nobody.
+func _paces(count: int) -> Array[float]:
+	var fists := _rig.hero.fists
+	var out: Array[float] = []
+	while not fists.try_swing():
+		await physics_frames(1)
+	for index in count:
+		var ticks := 0
+		while true:
+			await physics_frames(1)
+			ticks += 1
+			if fists.try_swing():
+				break
+		out.append(float(ticks) / Engine.physics_ticks_per_second)
+	return out
+
+
+## The pauses after `count` swings, the first `fast` of them after a flight `faster` times as fast.
+func _check_paces(count: int, fast: int, faster: float, what: String) -> void:
+	var plain: Array[float] = [Fists.TUNING[&"fists/interval"], Fists.TUNING[&"fists/interval"], Fists.TUNING[&"fists/finisher_recovery"]]
+	var paces := await _paces(count)
+	for index in count:
+		check_near(paces[index], plain[index % 3] / (faster if index < fast else 1.0), "%s: the pause after swing %d" % [what, index + 1], 0.02)
+	await _rig.wait(1.0)
+
+
+func _fly_on() -> void:
+	_rig.hero.teleport(Vector3.ZERO)
+	_rig.rig.drum.advance(_rig.rig.drum.cooldown_left() + 0.01)
+	await physics_frames(2)
+	check(await _press(), "control: F")
+	# Past the time a press strikes out of the flight.
+	await _rig.wait(0.2)
+
+
+## Rules §8яяг: «Турбина» - the six swings after the flight, hit or not, are 50 / 65 / 80 % faster, the pause after the
+## third too; the seventh as ever.
+func test_six_swings_after_the_flight_are_faster() -> bool:
+	await _stage([])
+	for row: Array in [[1, 1.5], [2, 1.65], [3, 1.8]]:
+		_rig.hold(&"lunge", [&"lunge_turbine"], row[0] as int)
+		await _check_paces(4, 0, 1.0, "level %d, before the flight" % row[0])
+		await _fly_on()
+		await _check_paces(8, 6, row[1] as float, "level %d" % row[0])
+	return true
+
+
+func test_a_second_flight_gives_six_and_not_twelve() -> bool:
+	await _stage([&"lunge_turbine"])
+	await _fly_on()
+	await _check_paces(2, 2, 1.5, "three swings")
+	await _fly_on()
+	await _check_paces(8, 6, 1.5, "flown again")
+	return true
+
+
+func test_a_new_room_and_the_passive_given_up_end_the_speed() -> bool:
+	await _stage([&"lunge_turbine"])
+	await _fly_on()
+	Events.tier_room_started.emit(RoomInfo.new())
+	await _check_paces(3, 0, 1.0, "a new room")
+	await _fly_on()
+	_rig.hold(&"lunge", [])
+	await _check_paces(3, 0, 1.0, "given up")
+	check(not Tuning.has_modifiers(&"fists/interval"), "nothing left on his fists")
+	return true
+
+
+## The strong strike keeps its time and spends no swing.
+func test_the_strong_strike_is_no_faster_and_spends_none() -> bool:
+	await _stage([&"lunge_turbine"])
+	var strike := _rig.hero.get_node(^"WeaponMount/Strike") as Strike
+	var windup := strike.windup()
+	await _fly_on()
+	check_near(strike.windup(), windup, "its windup as ever", 0.001)
+	check(strike.try_strike(), "control: the strike")
+	await _rig.wait(1.5)
+	await _check_paces(8, 6, 1.5, "after it")
+	return true
+
+
+## «Рефлекс» and it multiply, as the attack's speeds do.
+func test_the_turbine_with_the_reflex() -> bool:
+	await _stage([&"lunge_turbine"])
+	Upgrades.apply({&"reflex": 1})
+	var own: float = Fists.TUNING[&"fists/interval"] / Tuning.f(&"fists/interval", 0.0)
+	check(own > 1.0, "control: «Рефлекс» speeds the fists")
+	await _fly_on()
+	await _check_paces(3, 3, 1.5 * own, "both")
+	return true
+
+
+## The arms keep up: the clips of all six go at the swings' pace, the seventh's as made.
+func test_the_clips_go_at_the_swings_pace() -> bool:
+	await _stage([&"lunge_turbine"])
+	var look := _rig.hero.find_children("*", "HeroLook", true, false)[0] as HeroLook
+	var paces: Array[float] = []
+	var heard := func() -> void: paces.append(look.attack_speed())
+	await _fly_on()
+	_rig.hero.fists.swing_started.connect(heard)
+	await _paces(6)
+	_rig.hero.fists.swing_started.disconnect(heard)
+	for index in 7:
+		check_near(paces[index], 1.5 if index < 6 else 1.0, "the clip of swing %d" % (index + 1), 0.001)
+	return true
+
+
+## The looks on his fists now.
+func _on_the_fists() -> int:
+	return tree.root.find_children("*", "Node3D", true, false).filter(
+		func(node: Node) -> bool: return node.get_script() == HANDS and (node as Node3D).is_visible_in_tree()).size()
+
+
+## «С лёту» beside it: three blows harder, six swings faster, the end of one leaves the other's sparks.
+func test_harder_and_faster_at_once() -> bool:
+	await _stage([&"lunge_fists", &"lunge_turbine"])
+	check_eq(_on_the_fists(), 0, "before the flight nothing")
+	var target := _rig.dummy(Vector3(0.0, 0.0, -1.2))
+	await physics_frames(2)
+	var plain := await _a_miss_and_four_blows(target)
+	await _rig.wait(2.0)
+	_rig.rig.drum.fire()
+	await _rig.wait(FLY_SEC)
+	check_eq(_on_the_fists(), 2, "both seen")
+	var after := await _a_miss_and_four_blows(target)
+	for index in 4:
+		check_near(after[index] / maxf(plain[index], 0.01), 1.5 if index < 3 else 1.0, "blow %d after the flight" % (index + 1), 0.01)
+	check_eq(_on_the_fists(), 1, "five swings: the harder blows spent, a fast one left")
+	await _rig.punch()
+	check_eq(_on_the_fists(), 0, "six: none")
 	return true
 
 

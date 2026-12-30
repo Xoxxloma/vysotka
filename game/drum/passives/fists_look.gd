@@ -1,5 +1,5 @@
 ## What burns or crackles on the hero's hands while a chamber's own passive keeps something (rules §8яяг): white sparks
-## (§8яд.5в: no teal in a chamber's effects) or the fire's flame on both fists - his next blows are charged - or sparks on
+## (§8яд.5в: no teal in a chamber's effects) or the fire's flame on both fists - his next blows are charged, a flat ring round them - faster - or sparks on
 ## the arm with the drum: his next shot is. Shown while it lasts (show_for). Its owner makes it under the hero's effects and frees it. No class_name: preload("res://drum/passives/fists_look.gd").
 extends Node3D
 
@@ -11,6 +11,10 @@ const SPARK_RADIUS := 0.2
 const SPARK_TOP := 0.32
 const SPARK_WIDTH := 0.045
 const SPARK_RIM := 0.02
+## The fists' speed: a flat ring spinning out of the sparks above, so that both are seen at once.
+const RING_RADIUS := 0.36
+const RING_TOP := 0.1
+const RING_WIDTH := 0.04
 ## The drum's: wider and higher, to be seen off the glow of the fists.
 const DRUM_LINES := 4
 const DRUM_RADIUS := 0.3
@@ -43,6 +47,11 @@ static var _flame_material: StandardMaterial3D
 ## White sparks at the fists of `hero`, under `parent`; unseen till show_for().
 static func sparks(hero: Hero, parent: Node) -> SELF:
 	return _made(hero, parent, _spark, PunchMarks.HANDS)
+
+
+## A flat ring of white sparks round each of them: the next swings are faster.
+static func ring(hero: Hero, parent: Node) -> SELF:
+	return _made(hero, parent, _ring_spark, PunchMarks.HANDS)
 
 
 ## White sparks on the arm with the drum.
@@ -144,6 +153,10 @@ static func bone_at(hero: Hero, look: CharacterVisual, bone: String) -> Vector3:
 
 static func _spark() -> Node3D:
 	return _crackle(SPARK_LINES, SPARK_RADIUS, SPARK_TOP, SPARK_WIDTH)
+
+
+static func _ring_spark() -> Node3D:
+	return _crackle(SPARK_LINES, RING_RADIUS, RING_TOP, RING_WIDTH)
 
 
 static func _drum_spark() -> Node3D:

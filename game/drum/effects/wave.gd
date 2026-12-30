@@ -8,11 +8,13 @@ extends ModuleEffect
 
 const DUST := preload("res://drum/fx/wave_dust_look.gd")
 
-## The words its passives turn its shape by (Shot.shape): its throw PUSH_MORE (a share) stronger; those within CORE m of
+## The words its passives turn its shape by (Shot.shape): its throw PUSH_MORE (a share) stronger; its reach WIDER (a
+## share) longer with all that grows it; those within CORE m of
 ## its middle as it strikes take CORE_MORE (a share) more of its damage; everyone drawn for PULL_SEC s to PULL m of its
 ## middle and struck there with no push - one the pulls move at half (Traits.HALF_PULL) half of the way, a boss's body
 ## and one no pull moves (Traits.NO_PULL) where it stands.
 const PUSH_MORE := &"push_more"
+const WIDER := &"wider"
 const CORE := &"core"
 const CORE_MORE := &"core_more"
 const PULL := &"pull"
@@ -62,7 +64,7 @@ func cast(shot: Shot) -> void:
 
 ## How far `shot`'s wave goes from its middle, m.
 static func reach(shot: Shot) -> float:
-	return _tune(shot, &"module/wave/radius")
+	return shot.tune(&"module/wave/radius", ModuleDb.PRESET_TUNING[&"module/wave/radius"], shot.shaped(WIDER))
 
 
 ## The enemies `shot` may strike now within `radius` of `centre`.

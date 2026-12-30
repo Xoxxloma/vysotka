@@ -8,11 +8,13 @@ const LEAST := 0.01
 
 
 ## Lays «the attack `tempo` times faster» through the source's own `add` (key, op, value): a MUL of 1 / `tempo` on
-## each knob. The source takes it off with the rest of its modifiers.
-static func lay(add: Callable, tempo: float) -> void:
-	# The hero's weapons; an owner the game names nowhere (a test's) joins by Knob.give().
-	var weapons: Array[Script] = [Fists, Strike]
-	weapons.append_array(Knob.given())
+## each knob. The source takes it off with the rest of its modifiers. `only` - the weapons it is of; none named - all.
+static func lay(add: Callable, tempo: float, only: Array[Script] = []) -> void:
+	var weapons := only
+	if weapons.is_empty():
+		# The hero's weapons; an owner the game names nowhere (a test's) joins by Knob.give().
+		weapons = [Fists, Strike]
+		weapons.append_array(Knob.given())
 	for weapon: Script in weapons:
 		for key: StringName in Knob.keys_with(weapon, [Knob.ATTACK_SPEED]):
 			add.call(key, Tuning.Op.MUL, 1.0 / maxf(tempo, LEAST))

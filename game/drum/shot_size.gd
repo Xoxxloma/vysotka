@@ -17,13 +17,14 @@ var own: Dictionary[StringName, float] = {}
 var most: float = INF
 
 
-## The knob `key` (its default `default`) for the shot: a metres' one grown, any other as it is.
-func tune(key: StringName, default: float) -> float:
+## The knob `key` (its default `default`) for the shot: a metres' one grown, any other as it is; `more` - a share of this
+## shot alone, under the same limit.
+func tune(key: StringName, default: float, more: float = 0.0) -> float:
 	var value: float = own[key] if own.has(key) else Tuning.f(key, default)
 	var base := value if own.has(key) else Tuning.base(key, default)
 	if not metres.has(key) or base <= 0.0:
 		return value
-	var share: float = value / base - 1.0 + grown.get(key, 0.0)
+	var share: float = value / base - 1.0 + grown.get(key, 0.0) + more
 	return _sized(base, share)
 
 
