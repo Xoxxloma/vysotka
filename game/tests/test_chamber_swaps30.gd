@@ -10,6 +10,7 @@ const MAIN_SCENE := preload("res://main.tscn")
 const RunSteps := preload("res://tests/stubs/run_steps.gd")
 const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
 const EVENT_OFFER := preload("res://run/director/event_offer.gd")
+const PLACE_KEYS := preload("res://tests/stubs/place_keys.gd")
 
 var _scene: Node
 var _director: RunDirector
@@ -79,6 +80,11 @@ func _load(count: int) -> Array[StringName]:
 				put.append(id)
 				break
 	return put
+
+
+## The director's places for `id`, never the run's own chamber (§8яяг.2).
+func _places_for(id: StringName) -> Array[int]:
+	return _director.services.rewards.augment_chambers(id).filter(PLACE_KEYS.places(_drum().drum).has)
 
 
 func _held_augments() -> Array:
@@ -301,7 +307,7 @@ func _radio(full: bool) -> void:
 	var id := offered[offered.size() - 1]
 	var allowed := _card(id)
 	check(not allowed.is_empty(), "%s: a chamber" % label)
-	check_eq(allowed, _director.services.rewards.augment_chambers(id), "%s: the circle's chambers the director's" % label)
+	check_eq(allowed, _places_for(id), "%s: the circle's places the director's" % label)
 	if not allowed.is_empty():
 		(_overlay().screen(&"chamber") as ChamberChoiceScreen).choose(allowed[allowed.size() - 1])
 		check_eq(_drum().drum.module_at(allowed[allowed.size() - 1]), id, "%s: in" % label)
@@ -336,7 +342,7 @@ func test_elite_augment_over_a_full_drum_through_the_screens() -> bool:
 	var new := offered.filter(func(id: StringName) -> bool: return not _drum().drum.module_ids().has(id))
 	var pick: StringName = new[0] if not new.is_empty() else offered[0]
 	var allowed := _card(pick)
-	check_eq(allowed, _director.services.rewards.augment_chambers(pick), "the circle's chambers the director's")
+	check_eq(allowed, _places_for(pick), "the circle's places the director's")
 	check(not allowed.is_empty(), "any chamber of the drum: %s" % [allowed])
 	var scrap := _director.run.scrap
 	if not allowed.is_empty():

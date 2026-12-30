@@ -209,10 +209,10 @@ func test_the_build_shows_every_taken_card() -> bool:
 		check(not words.any(func(w: String) -> bool: return w.begins_with("×")), "§8яь.1 «%s»: no «×N»: %s" % [_title(id), words])
 	# The drum's chambers, each its module, in order.
 	var chambers: Array = build.chambers()
-	var expected_ids: Array = []
-	for i in drum.drum.chamber_count():
-		expected_ids.append(drum.drum.module_at(i))
-	check_eq(chambers.map(func(row: Array) -> StringName: return row[1]), expected_ids, "§8н.3 (47.3) the drum's chambers on «Прокачка»")
+	var expected_ids: Array = [drum.drum.own_chamber()]
+	for slot in drum.drum.slots():
+		expected_ids.append(slot.module)
+	check_eq(chambers.map(func(row: Array) -> StringName: return row[1]), expected_ids, "§8н.3 (47.3), §8яяг.2 the run's chamber, then the drum's places on «Прокачка»")
 	# The styles: each its count of the cards taken.
 	if Styles.on():
 		var counts := Styles.count((director.get(&"run") as RunState).cards_taken)

@@ -13,7 +13,7 @@ const QUIET := {
 	&"wave/spawn_telegraph": 0.0, &"env/count_max": 0.0, &"player/max_hp": 1000.0, &"module/lunge/speed": 1000.0,
 }
 const CARD_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3]
-const CHAMBER_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7]
+const PLACE_KEYS := preload("res://tests/stubs/place_keys.gd")
 
 
 ## §8яс.14: step 1 (`upgrade/styles_step` 1; the game's is 2) - the test of step 1's caps, pool or chambers
@@ -191,7 +191,7 @@ func test_a_container_opens_three_cards_then_the_circle() -> bool:
 	check((overlay.screen(&"chamber") as ChamberChoiceScreen).is_open(), "§8b.21 an augmentation chosen - at once the chamber on the circle")
 	check(_world_quiet(), "§8b.21 (the lead) the circle open: no label of the world, no caption of the HUD: %s" % [_shown_labels()])
 	check_eq((overlay.screen(&"chamber") as ChamberChoiceScreen).allowed(), [1, 2, 3, 4, 5] as Array[int], "§8b.9 empties left: only into an empty chamber (not the wave's)")
-	await press_key(CHAMBER_KEYS[2])
+	await press_key(PLACE_KEYS.of(drum.drum, 2))
 	var wall := (Time.get_ticks_usec() - opened_at) / 1000000.0
 	check_eq(drum.drum.module_at(2), id, "§8b.9 %s goes into chamber 3" % id)
 	check(director.state == _state("CLEARED") and not tree.paused, "§8b.9 then the game goes on")
@@ -301,7 +301,7 @@ func test_left_scrapped_and_the_elites_after_the_two() -> bool:
 						var id: StringName = cards[0]["id"]
 						await press_key(CARD_KEYS[0])
 						var allowed: Array[int] = (overlay.screen(&"chamber") as ChamberChoiceScreen).allowed()
-						await press_key(CHAMBER_KEYS[allowed[0]])
+						await press_key(PLACE_KEYS.of(drum.drum, allowed[0]))
 						opened += 1
 						check(drum.drum.module_ids().has(id), "§8b.9 the passive %s is in the drum" % id)
 						check_eq(int(director.run.augments_taken), opened, "§8b.7 two opened")
@@ -339,7 +339,7 @@ func test_a_full_drum_replaces_for_scrap() -> bool:
 		check_eq((overlay.screen(&"chamber") as ChamberChoiceScreen).allowed(), [1, 2, 3, 4, 5] as Array[int], "§8b.9 no empties: any of the five")
 		var id: StringName = (overlay.screen(&"chamber") as ChamberChoiceScreen).augment()
 		var scrap: int = director.run.scrap
-		await press_key(CHAMBER_KEYS[1])
+		await press_key(PLACE_KEYS.of(drum.drum, 1))
 		check_eq(drum.drum.module_at(1), id, "§8b.9 %s replaces %s" % [id, own[0]])
 		check_eq(director.run.scrap - scrap, 5, "§8b.9 the replaced one: scrap +5")
 	await finish()

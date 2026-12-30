@@ -1,8 +1,8 @@
-## The choice of a chamber on the drum's circle (§8б.9, §8як.8): the augmentation chosen on its card goes into
-## a chamber the player points at, drawn as the HUD dial draws it (DialChamber); allowed chambers ringed, the
-## rest dim. Keys 1-7, arrows/stick + Enter, Esc back when allowed, Space ignored (§10.7, §8б.21). The screen of the
-## run's chamber offers (ui/screens.gd, ChamberOffer; the module bought before the climb, §8б.17, too): a chamber puts
-## the module in by the offer (put_in), Esc goes back by it (close).
+## The choice of a place on the drum's circle (§8б.9, §8як.8): the augmentation chosen on its card goes into a place the
+## player points at (DrumCircle: the run's own chamber stands beside, never pointed at); allowed places ringed, the rest
+## dim. Number keys, arrows/stick + Enter, Esc back when allowed, Space ignored (§10.7, §8б.21). The screen of the run's
+## chamber offers (ui/screens.gd, ChamberOffer): a place puts the module in by the offer (put_in), Esc goes back by it
+## (close).
 class_name ChamberChoiceScreen
 extends OfferScreen
 
@@ -14,23 +14,19 @@ const NOTE_REPLACE := &"CHAMBER_NOTE_REPLACE"
 const NOTE_EXCHANGE := &"CHAMBER_NOTE_EXCHANGE"
 const KEYS_TEXT := &"CHAMBER_KEYS"
 const KEYS_BACK_TEXT := &"CHAMBER_KEYS_BACK"
-const CIRCLE_RADIUS := 170.0
-const CHAMBER_RADIUS := 46.0
-const NAME_FONT := 15
-const CHAMBER_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7]
-const CHAMBER_PAD_KEYS: Array[Key] = [KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5, KEY_KP_6, KEY_KP_7]
+const DRUM_CIRCLE := preload("res://ui/drum_circle.gd")
 const COLOR_DIM := Color(0.0, 0.0, 0.0, 0.45)
-## The ring round the chambers, and the room between it and a chamber's label.
-const RING_RADIUS := CIRCLE_RADIUS + CHAMBER_RADIUS + 26.0
-const NAME_GAP := 10.0
+## The ring round the places.
+const RING_RADIUS := DRUM_CIRCLE.RADIUS + DRUM_CIRCLE.CHAMBER_RADIUS + 26.0
+const CIRCLE_TALL := (DRUM_CIRCLE.RADIUS + DRUM_CIRCLE.CHAMBER_RADIUS + 70.0) * 2.0
 const COLOR_ALLOWED := Color(1.0, 1.0, 1.0)
 ## The HUD dial's chamber, drawn large.
 const DialChamber := preload("res://ui/dial_chamber.gd")
 const CHAMBER_OFFER := preload("res://run/director/chamber_offer.gd")
-## The modules in words by the circle; the room between the two (the circle's names reach over its side).
+## The modules in words by the circle; the gap between the two.
 const MODULE_ROWS := preload("res://ui/module_rows.gd")
 const LINES := preload("res://drum/module_lines.gd")
-const SIDE_GAP := 70
+const SIDE_GAP := 16
 const WORDS_GAP := 18
 ## The tags of the module being put in and of the one its place is taken from.
 const TAKE := &"CHAMBER_TAKE"
@@ -43,34 +39,13 @@ var _id: StringName = &""
 var _allowed: Array[int] = []
 var _can_back: bool = false
 var _selected: int = -1
-var _circle: Circle
+var _circle: DRUM_CIRCLE
 var _title: Label
 var _note: Label
 var _keys: Label
-var _names: Array[Label] = []
 ## The drum's modules in words, the one being put in over them.
 var _rows: MODULE_ROWS
 var _taken: VBoxContainer
-
-
-## The circle itself, drawn: the frames, the rings of the allowed, the dim of the rest.
-class Circle:
-	extends Control
-
-	var screen: ChamberChoiceScreen
-
-	func _draw() -> void:
-		screen.draw_circle_on(self)
-
-	func _gui_input(event: InputEvent) -> void:
-		var click := event as InputEventMouseButton
-		if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
-			var chamber := screen.chamber_at(click.position)
-			if chamber >= 0:
-				accept_event()
-				screen.choose(chamber)
-		elif event is InputEventMouseMotion:
-			screen.point_at(screen.chamber_at((event as InputEventMouseMotion).position))
 
 
 ## §8э.3: the keys' line by the device of the last input.
@@ -106,12 +81,10 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if key != null and key.pressed and not key.echo:
-		var index := CHAMBER_KEYS.find(key.physical_keycode)
-		if index < 0:
-			index = CHAMBER_PAD_KEYS.find(key.physical_keycode)
-		if index >= 0:
+		var number := DRUM_CIRCLE.number_key(key)
+		if number > 0:
 			get_viewport().set_input_as_handled()
-			choose(index)
+			choose(_circle.place_numbered(number))
 			return
 	if event.is_action_pressed(&"ui_right") or event.is_action_pressed(&"ui_down"):
 		get_viewport().set_input_as_handled()
@@ -124,7 +97,7 @@ func _input(event: InputEvent) -> void:
 		choose(_selected)
 
 
-## Shows a chamber offer: the circle of its drum for its module, which may go into the chambers it allows; Esc goes
+## Shows a chamber offer: the circle of its drum for its module, which may go into the places it allows; Esc goes
 ## back where it may; the note says what a replaced one brings, or the storekeeper's exchange. Another kind is not this
 ## screen's.
 func show_offer(offer: Offer) -> bool:
@@ -149,12 +122,14 @@ func _on_answered() -> void:
 		close()
 
 
-## The circle of `drum` for the module `id`: it may go into the chambers `allowed`; `can_back`: Esc goes back to the
+## The circle of `drum` for the module `id`: it may go into the places `allowed`; `can_back`: Esc goes back to the
 ## cards; `scrap`: what a replaced one brings; `note`: a line's key in place of the empty/replace one.
 func _open(id: StringName, drum: Drum, allowed: Array[int], can_back: bool, scrap: int, note: StringName) -> void:
 	_id = id
 	_drum = drum
-	_allowed = allowed.duplicate()
+	_circle.show_drum(drum)
+	var places := _circle.places()
+	_allowed = allowed.filter(places.has)
 	_can_back = can_back
 	_selected = _allowed[0] if not _allowed.is_empty() else -1
 	var def := ModuleDb.get_def(id)
@@ -163,15 +138,10 @@ func _open(id: StringName, drum: Drum, allowed: Array[int], can_back: bool, scra
 		_note.text = Strings.of(note)
 	else:
 		_note.text = Strings.of(NOTE_EMPTY) if drum.has_empty() else Strings.of(NOTE_REPLACE) % scrap
-	_keys_count = drum.chamber_count()
+	_keys_count = places.size()
 	_redraw_keys()
-	for chamber in _names.size():
-		_names[chamber].visible = chamber < drum.chamber_count()
-		if chamber < drum.chamber_count():
-			_names[chamber].text = name_of(chamber)
 	_rows.show_drum(drum)
 	visible = true
-	_layout_names()
 	_light()
 
 
@@ -190,7 +160,7 @@ func augment() -> StringName:
 	return _id
 
 
-## The chambers it may go into now.
+## The places it may go into now.
 func allowed() -> Array[int]:
 	return _allowed.duplicate()
 
@@ -224,26 +194,11 @@ func go_back() -> bool:
 
 
 func get_text() -> String:
-	var parts := PackedStringArray([_title.text, _note.text, _keys.text])
-	for label in _names:
-		if label.visible:
-			parts.append(label.text)
+	var parts := PackedStringArray([_title.text, _note.text, _keys.text, _circle.said()])
 	for row in _taken.get_children():
 		parts.append((row as MODULE_ROWS.Row).said())
-	for chamber in _names.size():
-		parts.append(_rows.said(chamber))
+	parts.append(_rows.said())
 	return "\n".join(parts)
-
-
-## The number and the short name a chamber shows: «3 · пусто», «1 · Импульс».
-func name_of(chamber: int) -> String:
-	if _drum == null:
-		return ""
-	var what := tr(&"CHAMBER_EMPTY")
-	var def := ModuleDb.get_def(_drum.module_at(chamber))
-	if def != null:
-		what = def.short
-	return "%d · %s" % [chamber + 1, what]
 
 
 ## What `chamber` of `drum` is drawn as here and on the reorder - the HUD dial's kind (§8як.8). No chamber
@@ -252,36 +207,12 @@ static func look_of(drum: Drum, chamber: int) -> StringName:
 	return DialChamber.kind_of(drum, chamber)
 
 
-## The centre of `chamber` in the circle's own space: the first at twelve
-## o'clock, the rest clockwise.
-func chamber_centre(chamber: int) -> Vector2:
-	var count := _drum.chamber_count() if _drum != null else Drum.CHAMBERS
-	var angle := -PI / 2.0 + TAU * float(chamber) / float(count)
-	return _circle.size * 0.5 + Vector2(cos(angle), sin(angle)) * CIRCLE_RADIUS
-
-
-## The chamber under `point` (the circle's space), -1 when none.
-func chamber_at(point: Vector2) -> int:
-	if _drum == null:
-		return -1
-	for chamber in _drum.chamber_count():
-		if point.distance_to(chamber_centre(chamber)) <= CHAMBER_RADIUS:
-			return chamber
-	return -1
-
-
-func draw_circle_on(canvas: Control) -> void:
-	if _drum == null:
-		return
-	DialChamber.draw_ring(canvas, canvas.size * 0.5, RING_RADIUS)
-	for chamber in _drum.chamber_count():
-		var at := chamber_centre(chamber)
-		DialChamber.draw(canvas, _drum, chamber, at, CHAMBER_RADIUS, chamber == _drum.hammer)
-		if _allowed.has(chamber):
-			var width := 6.0 if chamber == _selected else 3.0
-			canvas.draw_arc(at, CHAMBER_RADIUS + 7.0, 0.0, TAU, 48, COLOR_ALLOWED, width, true)
-		else:
-			canvas.draw_circle(at, CHAMBER_RADIUS + 2.0, COLOR_DIM)
+## What a place on the circle wears: a ring where the module may go, the thick one round the selected, a dim elsewhere.
+func _mark_place(place: int, at: Vector2) -> void:
+	if _allowed.has(place):
+		_circle.draw_arc(at, DRUM_CIRCLE.CHAMBER_RADIUS + 7.0, 0.0, TAU, 48, COLOR_ALLOWED, 6.0 if place == _selected else 3.0, true)
+	else:
+		_circle.draw_circle(at, DRUM_CIRCLE.CHAMBER_RADIUS + 2.0, COLOR_DIM)
 
 
 func _step_selection(step: int) -> void:
@@ -317,20 +248,6 @@ func _show_taken() -> void:
 	_taken.add_child(MODULE_ROWS.alone(card, Strings.of(TAKE)))
 
 
-func _layout_names() -> void:
-	for chamber in _names.size():
-		var label := _names[chamber]
-		if not label.visible:
-			continue
-		var middle := _circle.size * 0.5
-		var outward := (chamber_centre(chamber) - middle).normalized()
-		label.size = label.get_minimum_size()
-		# Each over its chamber, the same gap past the ring: by the label's own half along the way out.
-		var half := label.size * 0.5
-		var reach := RING_RADIUS + NAME_GAP + absf(outward.x) * half.x + absf(outward.y) * half.y
-		label.position = middle + outward * reach - half
-
-
 func _build_ui() -> void:
 	var centre := UiStyle.modal_centre(self)
 	var sides := HBoxContainer.new()
@@ -350,12 +267,10 @@ func _build_ui() -> void:
 	_note.name = "Note"
 	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_note)
-	_circle = Circle.new()
-	_circle.name = "Circle"
-	_circle.screen = self
-	var side := (CIRCLE_RADIUS + CHAMBER_RADIUS + 70.0) * 2.0
-	_circle.custom_minimum_size = Vector2(side, side)
-	_circle.mouse_filter = Control.MOUSE_FILTER_STOP
+	_circle = DRUM_CIRCLE.new(RING_RADIUS, CIRCLE_TALL)
+	_circle.marks = _mark_place
+	_circle.pointed.connect(point_at)
+	_circle.picked.connect(choose)
 	column.add_child(sides)
 	sides.add_child(_circle)
 	var words := VBoxContainer.new()
@@ -373,15 +288,6 @@ func _build_ui() -> void:
 	_rows.pointed.connect(point_at)
 	_rows.picked.connect(choose)
 	words.add_child(_rows)
-	for chamber in Drum.CHAMBERS:
-		var label := UiStyle.label("", NAME_FONT)
-		label.name = "Chamber%d" % (chamber + 1)
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_circle.add_child(label)
-		_names.append(label)
-	_circle.resized.connect(_layout_names)
 	_keys = UiStyle.label("", UiStyle.FONT_SMALL, UiStyle.COLOR_TEXT_DIM)
 	_keys.name = "Keys"
 	_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

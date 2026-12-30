@@ -1,10 +1,11 @@
-## The drum's modules in words beside its circle (the choice of a chamber, «Перестановка»): a row a chamber, in their
-## order - its number, its module's name and level, its line of effect with that level's numbers (module_lines.gd, the
-## card's own); a row stands lit by the circle's cursor. The mouse on a row points at its chamber, a click picks it.
+## The drum's modules in words beside its circle (the choice of a place, «Перестановка»): first the run's own chamber,
+## with no number and always pale - it is not for choosing -, then a row a place (Drum.slots), in their order - its number,
+## its module's name and level, its line of effect with that level's numbers (module_lines.gd, the card's own); a row
+## stands lit by the circle's cursor. The mouse on a place's row points at it, a click picks it.
 ## No class_name: preload("res://ui/module_rows.gd").
 extends VBoxContainer
 
-## The mouse came over a row's chamber; it was clicked there.
+## The mouse came over a place's row; it was clicked there.
 signal pointed(chamber: int)
 signal picked(chamber: int)
 
@@ -13,7 +14,7 @@ const LEVEL := preload("res://ui/card_level.gd")
 const PIPS := preload("res://ui/level_pips.gd")
 const POSTER := preload("res://ui/card_poster.gd")
 const EMPTY := &"CHAMBER_EMPTY"
-const WIDTH := 800.0
+const WIDTH := 770.0
 const NUMBER_WIDTH := 26.0
 const PAD := Vector2(14.0, 5.0)
 const GAP := 6
@@ -28,7 +29,7 @@ const LINE_ROWS := 2
 const LINE_SHRINK := 2
 
 
-## One row. `card` {}: an empty chamber's.
+## One row. `card` {}: an empty place's; `number` 0: none before it.
 class Row:
 	extends PanelContainer
 
@@ -37,7 +38,7 @@ class Row:
 	var _line: HBoxContainer
 	var _words: Label
 
-	func _init(card: Dictionary, p_chamber: int, wide: float) -> void:
+	func _init(card: Dictionary, p_chamber: int, number: int, wide: float) -> void:
 		chamber = p_chamber
 		custom_minimum_size.x = wide
 		_line = HBoxContainer.new()
@@ -46,9 +47,9 @@ class Row:
 		add_child(_line)
 		var room := wide - PAD.x * 2.0
 		if chamber >= 0:
-			var number := UiStyle.label(str(chamber + 1), UiStyle.FONT_BODY, UiStyle.COLOR_TEXT_DIM)
-			number.custom_minimum_size.x = NUMBER_WIDTH
-			_line.add_child(number)
+			var count := UiStyle.label(str(number) if number > 0 else "", UiStyle.FONT_BODY, UiStyle.COLOR_TEXT_DIM)
+			count.custom_minimum_size.x = NUMBER_WIDTH
+			_line.add_child(count)
 			room -= NUMBER_WIDTH + 10.0
 		var column := VBoxContainer.new()
 		column.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -107,7 +108,7 @@ class Row:
 		if _words != null:
 			_words.add_theme_color_override(&"font_color", UiStyle.COLOR_TEXT if under or marked else UiStyle.COLOR_TEXT_DIM)
 
-	## Its words pale: a chamber the module may not go into.
+	## Its words pale: nothing to choose here.
 	func pale(is_pale: bool) -> void:
 		_line.modulate.a = PALE if is_pale else 1.0
 
@@ -130,22 +131,30 @@ func _init() -> void:
 	add_theme_constant_override(&"separation", GAP)
 
 
-## A row for `drum`'s every chamber as it holds now.
+## A row for `drum`'s own chamber and for each of its places as they hold now.
 func show_drum(drum: Drum) -> void:
 	for row in _rows:
 		remove_child(row)
 		row.queue_free()
 	_rows.clear()
-	for chamber in drum.chamber_count():
-		var id := drum.module_at(chamber)
-		var card := {}
-		if id != ModuleDb.NONE:
-			LINES.held_card(card, drum, id)
-		var row := Row.new(card, chamber, WIDTH)
-		row.mouse_entered.connect(pointed.emit.bind(chamber))
-		row.gui_input.connect(_on_row_input.bind(chamber))
-		add_child(row)
-		_rows.append(row)
+	if drum.own_chamber() != ModuleDb.NONE:
+		_add_row(drum, drum.own_chamber(), Drum.OWN, 0).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var places := drum.slots()
+	for index in places.size():
+		var place := places[index].place
+		var row := _add_row(drum, places[index].module, place, index + 1)
+		row.mouse_entered.connect(pointed.emit.bind(place))
+		row.gui_input.connect(_on_row_input.bind(place))
+
+
+func _add_row(drum: Drum, id: StringName, chamber: int, number: int) -> Row:
+	var card := {}
+	if id != ModuleDb.NONE:
+		LINES.held_card(card, drum, id)
+	var row := Row.new(card, chamber, number, WIDTH)
+	add_child(row)
+	_rows.append(row)
+	return row
 
 
 ## The row of `cursor` lit with `tag` at its end, `marked`'s in the ochre (-1 none of them); the rows out of `open`
@@ -154,17 +163,20 @@ func light(cursor: int, marked: int = -1, tag: String = "", open: Array[int] = [
 	for row in _rows:
 		row.light(row.chamber == cursor, row.chamber == marked)
 		row.tag.text = tag if row.chamber == cursor else ""
-		row.pale(not open.is_empty() and not open.has(row.chamber))
+		row.pale(row.chamber == Drum.OWN or not open.is_empty() and not open.has(row.chamber))
 
 
-## What the row of `chamber` says; "" with none.
-func said(chamber: int) -> String:
-	return _rows[chamber].said() if chamber >= 0 and chamber < _rows.size() else ""
+## All the rows say, a line a label.
+func said() -> String:
+	var parts := PackedStringArray()
+	for row in _rows:
+		parts.append(row.said())
+	return "\n".join(parts)
 
 
 ## A row of `card` by itself, with `tag` at its end: the module being put in.
 static func alone(card: Dictionary, tag: String) -> Row:
-	var row := Row.new(card, -1, WIDTH)
+	var row := Row.new(card, -1, 0, WIDTH)
 	row.tag.text = tag
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return row

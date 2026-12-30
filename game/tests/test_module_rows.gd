@@ -16,7 +16,7 @@ func cleanup() -> void:
 	super()
 
 
-## A drum of HELD, the second at its top level; the rest of its chambers empty.
+## A drum of HELD, the run's own chamber first, the second at its top level; the rest of its places empty.
 func _drum() -> Drum:
 	var drum := Drum.new()
 	drum.setup_augments(HELD)
@@ -36,7 +36,7 @@ func _check_said(text: String, drum: Drum, screen: String) -> void:
 func _exchange(drum: Drum) -> ChamberChoiceScreen:
 	var screen := ChamberChoiceScreen.new()
 	add_node(screen)
-	screen.show_offer(CHAMBER_OFFER.new(&"chain", drum, [0, 1, 2] as Array[int], true, 0, true))
+	screen.show_offer(CHAMBER_OFFER.new(&"chain", drum, [1, 2] as Array[int], true, 0, true))
 	await frames(2)
 	return screen
 
@@ -45,16 +45,23 @@ func test_the_exchange_says_what_goes_and_what_comes() -> bool:
 	var drum := _drum()
 	var screen := await _exchange(drum)
 	_check_said(screen.get_text(), drum, "the exchange")
-	check(screen.get_text().contains(LINES.augment_line(&"chain", 1)), "the new one's line at level 1, as its card has it")
+	screen.point_at(2)
+	check(screen.get_text().contains(LINES.augment_line(&"chain", 1)), "the new one's line at the level of the place pointed at")
 	check(screen.get_text().contains(Strings.of(&"LEVEL_NEW")), "the new one's level")
 	return true
 
 
-## The rows with the tag of the one given up: the chambers (from 0) whose words hold it.
-func _given(screen: ChamberChoiceScreen) -> Array:
-	var rows := screen.find_child("Rows", true, false)
-	return range(rows.get_child_count()).filter(func(at: int) -> bool:
-		return (rows.get_child(at).find_child("Tag", true, false) as Label).text == Strings.of(&"CHAMBER_GIVE"))
+func _row_of(screen: Control, id: StringName) -> Control:
+	for row in screen.find_child("Rows", true, false).get_children():
+		if (row.find_child("Title", true, false) as Label).text == ModuleDb.get_def(id).title:
+			return row
+	return null
+
+
+## The modules whose rows have the tag of the one given up.
+func _given(screen: ChamberChoiceScreen) -> Array[StringName]:
+	return HELD.filter(func(id: StringName) -> bool:
+		return (_row_of(screen, id).find_child("Tag", true, false) as Label).text == Strings.of(&"CHAMBER_GIVE"))
 
 
 func _press(action: StringName) -> void:
@@ -66,14 +73,15 @@ func _press(action: StringName) -> void:
 
 func test_the_stick_and_the_mouse_light_the_row() -> bool:
 	var screen := await _exchange(_drum())
-	check_eq(_given(screen), [0], "the first that may go")
+	check_eq(_given(screen), [HELD[1]] as Array[StringName], "the first that may go")
 	_press(&"ui_right")
-	check_eq(_given(screen), [1], "the stick on: the next one's row")
-	var row := screen.find_child("Rows", true, false).get_child(2) as Control
-	row.mouse_entered.emit()
-	check_eq(_given(screen), [2], "the mouse on a row: that one's")
+	check_eq(_given(screen), [HELD[2]] as Array[StringName], "the stick on: the next one's row")
+	_press(&"ui_right")
+	check_eq(_given(screen), [HELD[1]] as Array[StringName], "round the circle: the run's own chamber passed by")
+	_row_of(screen, HELD[2]).mouse_entered.emit()
+	check_eq(_given(screen), [HELD[2]] as Array[StringName], "the mouse on a row: that one's")
 	screen.point_at(3)
-	check_eq(_given(screen), [2], "an empty chamber is no exchange: the row stays")
+	check_eq(_given(screen), [HELD[2]] as Array[StringName], "an empty place is no exchange: the row stays")
 	return true
 
 
@@ -84,11 +92,11 @@ func test_the_reorder_says_them_too() -> bool:
 	screen.show_offer(REORDER_OFFER.new(drum, func(a: int, b: int) -> bool: return drum.swap_chambers(a, b)))
 	await frames(2)
 	_check_said(screen.get_text(), drum, "the reorder")
-	screen.pick(0)
 	screen.pick(1)
-	check_eq(drum.module_at(0), HELD[1], "control: traded")
-	var first := screen.find_child("Rows", true, false).get_child(0).find_child("Title", true, false) as Label
-	check_eq(first.text, ModuleDb.get_def(HELD[1]).title, "its row in its new place")
+	screen.pick(2)
+	check(drum.module_at(1) == HELD[2] and drum.module_at(2) == HELD[1], "control: traded")
+	var titles := screen.find_child("Rows", true, false).get_children().map(func(row: Node) -> String: return (row.find_child("Title", true, false) as Label).text)
+	check(titles.find(ModuleDb.get_def(HELD[2]).title) < titles.find(ModuleDb.get_def(HELD[1]).title), "their rows in their new places")
 	screen.close()
 	return true
 

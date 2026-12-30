@@ -224,7 +224,7 @@ func test_the_build_shows_the_slots_apart_from_the_chambers() -> bool:
 	var slots: Array = screen.slots()
 	check_eq(slots, [[TROPHY.HELD, &"watch_code"], [TROPHY.EMPTY, &""], [TROPHY.LOCKED, &""], [TROPHY.LOCKED, &""]], "§8яф.6 the four slots; a waiting one at rest in the pause")
 	var chambers: Array = screen.chambers()
-	check_eq(chambers.size(), 6, "the drum's six chambers")
+	check_eq(chambers.size(), _controller.drum.slots().size() + 1, "the run's own chamber and the drum's places")
 	for chamber: Array in chambers:
 		check(not ModuleDb.is_trophy(chamber[1]), "no trophy among the chambers")
 	var group := screen.find_child("Slots", true, false) as Control

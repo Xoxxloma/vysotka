@@ -73,8 +73,8 @@ static func locked_caption(level_info: Dictionary) -> String:
 	return Strings.of(LOCKED_KEY) % (cap + 1)
 
 
-## The level of the module in `drum`'s `chamber` (1..3), 0 for an empty one (Drum.level_at).
+## The level of the module in `drum`'s `chamber` (1..3; Drum.OWN: the run's own), 0 for an empty one (Drum.level_at).
 static func chamber_level(drum: Drum, chamber: int) -> int:
-	if drum == null or chamber < 0 or chamber >= drum.chamber_count() or drum.module_at(chamber) == ModuleDb.NONE:
+	if drum == null or drum.module_at(chamber) == ModuleDb.NONE:
 		return 0
 	return clampi(drum.level_at(chamber), 0, PIPS.TOP)

@@ -390,8 +390,11 @@ func test_the_names_round_the_circle_are_clear_of_its_ring() -> bool:
 	circle.show_offer(CHAMBER_OFFER.new(&"chain_heir", drum, [1, 2] as Array[int], true, 0, false))
 	await frames(2)
 	var rects: Array[Rect2] = []
-	for chamber in drum.chamber_count():
-		var name_label := circle.find_child("Chamber%d" % (chamber + 1), true, false) as Label
+	var labels: Array[String] = ["Own"]
+	for index in drum.slots().size():
+		labels.append("Chamber%d" % (index + 1))
+	for label in labels:
+		var name_label := circle.find_child(label, true, false) as Label
 		var rect := name_label.get_rect()
 		var middle := (name_label.get_parent() as Control).size * 0.5
 		check(middle.distance_to(middle.clamp(rect.position, rect.end)) >= CIRCLE.RING_RADIUS, "«%s» outside the ring" % name_label.text)

@@ -8,7 +8,7 @@ const EVENT_OFFER := preload("res://run/director/event_offer.gd")
 const UNPAUSE_FRAMES := 5
 const CONTROL_SEC := 5.0
 const MOVED_MIN := 0.5
-const NUMBER_KEYS: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7]
+const PLACE_KEYS := preload("res://tests/stubs/place_keys.gd")
 const REORDER_OFFER := preload("res://run/director/reorder_offer.gd")
 ## The drum of the rewards (§8б.2): the wave, five empty. The walk takes the
 ## upgrades offered.
@@ -73,7 +73,7 @@ func test_the_storekeeper_s_exchange_leaves_the_game_running() -> bool:
 			chamber = each
 			break
 	var given_up := drum.drum.module_at(chamber)
-	await press_key(NUMBER_KEYS[chamber])
+	await press_key(PLACE_KEYS.of(drum.drum, chamber))
 	if await _back_in_play("the storekeeper"):
 		check_eq(drum.drum.module_at(chamber), taken, "§8ш.3 the new one in the chamber given up (%d)" % (chamber + 1))
 		check(given_up != ModuleDb.NONE and not drum.drum.module_ids().has(given_up), "§8ш.3 «%s» given up, gone from the drum" % given_up)
@@ -137,7 +137,7 @@ func test_the_radio_s_wave_leaves_the_game_running() -> bool:
 		await finish()
 		return true
 	var chamber := ringed[0]
-	await press_key(NUMBER_KEYS[chamber])
+	await press_key(PLACE_KEYS.of(drum.drum, chamber))
 	if await _back_in_play("the radio"):
 		check_eq(drum.drum.module_at(chamber), taken, "§8ш.6 the passive in chamber %d" % (chamber + 1))
 	await finish()
@@ -172,8 +172,8 @@ func test_the_off_shift_s_reorder_leaves_the_game_running() -> bool:
 	if a >= 0:
 		var held_a := drum.drum.module_at(a)
 		var held_b := drum.drum.module_at(b)
-		await press_key(NUMBER_KEYS[a])
-		await press_key(NUMBER_KEYS[b])
+		await press_key(PLACE_KEYS.of(drum.drum, a))
+		await press_key(PLACE_KEYS.of(drum.drum, b))
 		check(drum.drum.module_at(a) == held_b and drum.drum.module_at(b) == held_a, "§8ш.3 chambers %d and %d traded by the keys" % [a + 1, b + 1])
 	# Esc with no mark: the screen shut.
 	await press_key(KEY_ESCAPE)
@@ -235,14 +235,14 @@ func test_the_elite_s_container_over_a_full_drum_leaves_the_game_running() -> bo
 	await frames(2)
 	check((overlay.screen(&"chamber") as ChamberChoiceScreen).is_open(), "control: the circle up")
 	var ringed: Array[int] = (overlay.screen(&"chamber") as ChamberChoiceScreen).allowed() if (overlay.screen(&"chamber") as ChamberChoiceScreen).is_open() else ([] as Array[int])
-	check_eq(ringed, [0, 1, 2, 3, 4, 5] as Array[int], "§8б.9 with §8яу.1 a full drum: the circle rings any of the six (no cursed one): %s" % [ringed])
+	check_eq(ringed, PLACE_KEYS.places(drum.drum), "§8б.9, §8яяг.2 a full drum: the circle rings every place, never the run's own chamber: %s" % [ringed])
 	if ringed.is_empty():
 		await _end_elite()
 		return true
 	var taken := (overlay.screen(&"chamber") as ChamberChoiceScreen).augment()
 	var scrap := int(director.run.scrap)
 	var chamber := ringed[0]
-	await press_key(NUMBER_KEYS[chamber])
+	await press_key(PLACE_KEYS.of(drum.drum, chamber))
 	if await _back_in_play("the elite's container"):
 		check_eq(drum.drum.module_at(chamber), taken, "§8б.9 «%s» in chamber %d" % [taken, chamber + 1])
 		check(int(director.run.scrap) > scrap, "§8б.9 the replaced one to scrap (%d -> %d)" % [scrap, int(director.run.scrap)])
@@ -294,7 +294,7 @@ func _take_offers() -> void:
 		if (overlay.screen(&"cards") as CardChoiceScreen).is_open():
 			await press_key(KEY_1)
 		elif (overlay.screen(&"chamber") as ChamberChoiceScreen).is_open() and not (overlay.screen(&"chamber") as ChamberChoiceScreen).allowed().is_empty():
-			await press_key(NUMBER_KEYS[(overlay.screen(&"chamber") as ChamberChoiceScreen).allowed()[0]])
+			await press_key(PLACE_KEYS.of(drum.drum, (overlay.screen(&"chamber") as ChamberChoiceScreen).allowed()[0]))
 		else:
 			return
 

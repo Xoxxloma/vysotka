@@ -582,7 +582,7 @@ func test_the_pause_lists_the_upgrades_taken() -> bool:
 	var wave := _drum.drum.module_ids()
 	check(not wave.is_empty() and build.chambers().any(func(chamber: Array) -> bool: return chamber[1] == wave[0]),
 		"the drum's module in its chamber: %s" % [build.chambers()])
-	check_eq(build.chambers().size(), _drum.drum.chamber_count(), "every chamber")
+	check_eq(build.chambers().size(), _drum.drum.slots().size() + 1, "the run's own chamber and every place")
 	pause.set_paused(false)
 	return true
 

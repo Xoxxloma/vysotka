@@ -7,9 +7,9 @@
 ##   an upgrade's poster (its art over the band, CardChoiceScreen's posters), a
 ##   card with none its frame with its name's first letter; «×N» on one taken
 ##   again; its name under it.
-## - The drum: its chambers in order, each its module's icon as on the HUD's dial
-##   (ChamberIcon: an active one the hero's teal); a «перепрошитый» one the
-##   overclock's toothed edge of static (§8яу.6), its large view the card's.
+## - The run's own chamber in a group of its own, then the drum: the places for its passives in order (rules §8яяг),
+##   each its module's icon as on the HUD's dial (ChamberIcon: an active one the hero's teal); a «перепрошитый» one
+##   the overclock's toothed edge of static (§8яу.6), its large view the card's.
 ## - Task 67 (the cards' levels, in place of the copies' «×N» and the rarity's
 ##   stamps): each card's level - its marks ●●○ on a dark plate at its small card's
 ##   foot (LevelPips; a level over this run's ceiling a barred square), the marks and
@@ -39,6 +39,7 @@ signal closed
 
 const TITLE_KEY := &"BUILD_TITLE"
 const UPGRADES_KEY := &"BUILD_UPGRADES"
+const OWN_KEY := &"BUILD_OWN"
 const DRUM_KEY := &"BUILD_DRUM"
 const NONE_KEY := &"BUILD_NONE"
 const RUNG_KEY := &"BUILD_RUNG"
@@ -63,9 +64,9 @@ const CARD_POSTER := preload("res://ui/card_poster.gd")
 ## A slot: its socket, its cell's width, its name's smallest letters; the gap
 ## between the drum and the slots.
 const SLOT_ICON := 48.0
-const SLOT_WIDTH := 84.0
+const SLOT_WIDTH := 80.0
 const SLOT_FONT_MIN := 11
-const SLOTS_GAP := 16
+const SLOTS_GAP := 12
 const OVERCLOCK := preload("res://ui/overclock_look.gd")
 const MUTE := preload("res://ui/mute_look.gd")
 ## An upgrade taken as a small card (its art, its level's marks, its name); its bare button and its frame.
@@ -87,9 +88,10 @@ const ART_WIDTH := 110.0
 const CARD_GAP := 12
 const GRID_ROWS := 2
 const CARD_COLUMNS := 8
-## A drum's chamber: its icon, its cell's width.
+## A drum's chamber: its icon, its cell's width, the gap between two.
 const CHAMBER_ICON := 56.0
-const CHAMBER_WIDTH := 100.0
+const CHAMBER_WIDTH := 94.0
+const CELLS_GAP := 2
 ## A chamber's and a slot's cell: its icon, the row of its level's marks, a name of two lines clear of the
 ## focus's rim (the final pass of task 55: «привод» stood on the rim at 52).
 const PIPS_ROW := 17.0
@@ -108,7 +110,7 @@ const RunLive := preload("res://run/run_live.gd")
 const TASK_LINE := "• %s"
 
 ## What is shown, in order: each {"what": "upgrade" | "chamber" | "slot", "id",
-## "times" (upgrades), "kind" (ChamberIcon's, chambers), "card" (CardChoiceScreen's
+## "times" (upgrades), "kind" (ChamberIcon's, chambers), "number" (chambers: the place's, 0 the run's own), "card" (CardChoiceScreen's
 ## dictionary: an upgrade's "rarity", a chamber's "overclocked"), "poster" (a
 ## texture or null), "info" and "slot" (slots: DrumController.trophy_slot's
 ## dictionary, its number from 0)}.
@@ -121,7 +123,9 @@ var _styles: HBoxContainer
 var _grid: GridContainer
 var _scroll: ScrollContainer
 var _none: Label
-var _drum_title: Label
+var _own_box: VBoxContainer
+var _own: HBoxContainer
+var _drum_box: VBoxContainer
 var _drum: HBoxContainer
 var _slots_box: VBoxContainer
 var _slots: HBoxContainer
@@ -168,20 +172,14 @@ func refresh(live: RunLive, drum: DrumController) -> void:
 		_items.append({"what": &"upgrade", "id": id, "times": int(taken[id]), "card": card, "poster": CardChoiceScreen.poster_of(id)})
 	var shows_drum := drum != null and drum.is_enabled()
 	if shows_drum:
-		for chamber in drum.drum.chamber_count():
-			var kind := chamber_kind(drum.drum, chamber)
-			var id := drum.drum.module_at(chamber)
-			var level := LEVEL.chamber_level(drum.drum, chamber)
-			var card := _module_card(id, kind, level, drum.drum)
-			card["overclocked"] = drum.drum.is_overclocked_chamber(chamber)
-			if MUTE.is_mute(drum.drum, chamber):
-				card["muted"] = true
-			if level > 0:
-				card["level"] = level
-			_items.append({"what": &"chamber", "id": id, "kind": kind, "card": card, "poster": null})
-			var def := ModuleDb.get_def(id)
-			if drum.rewards() and def != null:
-				_augments.append(def.listed())
+		if drum.drum.own_chamber() != ModuleDb.NONE:
+			_items.append(_chamber_item(drum.drum, Drum.OWN, 0))
+		var places := drum.drum.slots()
+		for index in places.size():
+			_items.append(_chamber_item(drum.drum, places[index].place, index + 1))
+		if drum.rewards():
+			for id in drum.drum.module_ids():
+				_augments.append(ModuleDb.get_def(id).listed())
 	var shows_slots := shows_drum and drum.rewards()
 	if shows_slots:
 		for index in drum.trophy_slots().size():
@@ -194,8 +192,8 @@ func refresh(live: RunLive, drum: DrumController) -> void:
 		BUILD.mark(card, run, drum.drum if shows_drum else null)
 	_fill_styles(run)
 	_fill_cards()
-	_drum_title.visible = shows_drum
-	_drum.visible = shows_drum
+	_own_box.visible = _own.get_child_count() > 0
+	_drum_box.visible = shows_drum
 	_slots_box.visible = shows_slots
 	_tasks.text = tasks_text(TeacherTasks.active())
 	_tasks.visible = not _tasks.text.is_empty()
@@ -265,7 +263,7 @@ func card_poster(id: StringName) -> Texture2D:
 	return (art.texture as AtlasTexture).atlas if art != null and art.texture is AtlasTexture else null
 
 
-## The drum's chambers shown: [kind, module id] each, in order.
+## The chambers shown: [kind, module id] each, the run's own first, then the drum's places in order.
 func chambers() -> Array[Array]:
 	var out: Array[Array] = []
 	for item in _items:
@@ -325,6 +323,20 @@ static func _upgrade_order(taken: Dictionary) -> Array[StringName]:
 	return out
 
 
+## `chamber` of `drum` as an item, its `number` among the places (0: the run's own).
+static func _chamber_item(drum: Drum, chamber: int, number: int) -> Dictionary:
+	var kind := chamber_kind(drum, chamber)
+	var id := drum.module_at(chamber)
+	var level := LEVEL.chamber_level(drum, chamber)
+	var card := _module_card(id, kind, level, drum)
+	card["overclocked"] = drum.is_overclocked_chamber(chamber)
+	if MUTE.is_mute(drum, chamber):
+		card["muted"] = true
+	if level > 0:
+		card["level"] = level
+	return {"what": &"chamber", "id": id, "kind": kind, "number": number, "card": card, "poster": null}
+
+
 ## A chamber's card for the large view: its module's (as the augments' choice
 ## shows it) or the chamber's own words. No chamber holds a trophy (§8яф.2: its
 ## card is its slot's, _slot_item). Task 67: its line at the module's `level` (0 none) in `drum`.
@@ -378,7 +390,7 @@ static func _slot_item(info: Dictionary, index: int) -> Dictionary:
 
 
 func _fill_cards() -> void:
-	for container: Container in [_grid, _drum, _slots]:
+	for container: Container in [_grid, _own, _drum, _slots]:
 		for child in container.get_children():
 			container.remove_child(child)
 			child.queue_free()
@@ -395,7 +407,7 @@ func _fill_cards() -> void:
 				holder = _slots
 			_:
 				button = _chamber_cell(item)
-				holder = _drum
+				holder = _own if item["number"] == 0 else _drum
 		button.focus_entered.connect(_show_detail.bind(index))
 		UiFocus.hover(button)
 		holder.add_child(button)
@@ -404,9 +416,9 @@ func _fill_cards() -> void:
 	_scroll.visible = not _none.visible
 
 
-## A chamber of the drum: its icon as the dial draws it, its module's name.
+## A chamber: its icon as the dial draws it, its module's name.
 func _chamber_cell(item: Dictionary) -> Button:
-	var button := SMALL_CARD.bare("Chamber_%d" % _drum.get_child_count(), Vector2(CHAMBER_WIDTH, CELL_HEIGHT))
+	var button := SMALL_CARD.bare("Chamber_%d" % item["number"], Vector2(CHAMBER_WIDTH, CELL_HEIGHT))
 	var column := button.get_child(0) as VBoxContainer
 	var holder := CenterContainer.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -723,30 +735,37 @@ func _build_detail_side(body: HBoxContainer) -> void:
 	right.add_child(_tasks)
 
 
-## The drum's chambers and, beside them, a group of their own, the trophies' slots (task 55).
+## The run's own chamber, the drum's places and the trophies' slots (task 55), a group each.
 func _drum_band() -> HBoxContainer:
 	var band := HBoxContainer.new()
 	band.name = "DrumBand"
 	band.add_theme_constant_override(&"separation", SLOTS_GAP)
-	var drum_box := VBoxContainer.new()
-	drum_box.add_theme_constant_override(&"separation", 10)
-	band.add_child(drum_box)
-	_drum_title = _heading(DRUM_KEY)
-	drum_box.add_child(_drum_title)
-	_drum = HBoxContainer.new()
-	_drum.name = "Drum"
-	_drum.add_theme_constant_override(&"separation", 10)
-	drum_box.add_child(_drum)
-	_slots_box = VBoxContainer.new()
+	_own = _group("Own")
+	_own_box = _boxed(band, Strings.of(OWN_KEY), _own)
+	_drum = _group("Drum")
+	_drum_box = _boxed(band, Strings.of(DRUM_KEY), _drum)
+	_slots = _group("Slots")
+	_slots_box = _boxed(band, TROPHY.heading(), _slots)
 	_slots_box.name = "Trophies"
-	_slots_box.add_theme_constant_override(&"separation", 10)
-	band.add_child(_slots_box)
-	_slots_box.add_child(KIT.ink_label(TROPHY.heading(), UiStyle.FONT_BODY + 2, KIT.INK_HEAD))
-	_slots = HBoxContainer.new()
-	_slots.name = "Slots"
-	_slots.add_theme_constant_override(&"separation", 6)
-	_slots_box.add_child(_slots)
 	return band
+
+
+## A row of cells.
+static func _group(node_name: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.name = node_name
+	row.add_theme_constant_override(&"separation", CELLS_GAP)
+	return row
+
+
+## `row` under its `heading`, put into `band`.
+static func _boxed(band: HBoxContainer, heading: String, row: HBoxContainer) -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override(&"separation", 10)
+	box.add_child(KIT.ink_label(heading, UiStyle.FONT_BODY + 2, KIT.INK_HEAD))
+	box.add_child(row)
+	band.add_child(box)
+	return box
 
 
 ## Task 58: the ladder's steps - their title, a grid of the four, the note.

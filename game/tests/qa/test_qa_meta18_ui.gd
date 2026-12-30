@@ -18,7 +18,8 @@ const VIRTUAL := Vector2(1600.0, 900.0)
 const GAP := 6.0
 ## Rules 8як.8: the HUD's panel - its psychosis arc the mark.
 const PANEL := "class_name PsychosisArc"
-const HINT_BOTH := "E — обменять улучшение или переставить каморы"
+const PLACE_KEYS := preload("res://tests/stubs/place_keys.gd")
+const HINT_BOTH := "E — обменять улучшение или переставить пассивные"
 
 
 func _fresh(scrap: int = 0, steps: Dictionary = {}) -> void:
@@ -245,30 +246,11 @@ func _next_door() -> Door:
 	return null
 
 
-## The first loaded chamber after `from` round the drum: a module or a passive in it (§8яу.1: no
-## cursed one).
-func _next_loaded(from: int) -> int:
-	var model: Drum = drum.drum
-	var count: int = model.chamber_count()
-	for i in range(1, count + 1):
-		var chamber := (from + i) % count
-		if model.module_at(chamber) != ModuleDb.NONE:
-			return chamber
-	return -1
-
-
-## The key of chamber `chamber` (from 0): 1-6 of the top row.
-static func _key(chamber: int) -> Key:
-	var keys: Array[Key] = [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6]
-	return keys[clampi(chamber, 0, keys.size() - 1)]
-
-
 ## 3: in a rest with «Перестановка» and «Перемена»: «E — обменять улучшение или переставить
-## каморы»; E asks which («Обменять улучшение», «Переставить каморы»); the drum's screen,
-## the game paused; a chamber by its key, then another - they swap (any of the six: §8яу.1, no
-## cursed one); the hammer in its place, what came under it the next shot; an
-## empty one under it at Esc - on to the next loaded, free; the record of each; in the
-## rest before the boss the hint again.
+## пассивные»; E asks which («Обменять улучшение», «Переставить пассивные»); the drum's screen,
+## the game paused; a place by its key, then another - they swap (§8яяг.2: never the run's own
+## chamber, which fires on as it did); Esc shuts it, free; the record of the swap; in the rest before
+## the boss the hint again.
 func test_reorder_in_a_rest() -> bool:
 	_fresh(0, {&"reorder": 1})
 	await start_main(18220, META18.WALK)
@@ -290,73 +272,57 @@ func test_reorder_in_a_rest() -> bool:
 		var swap := choice.find_child("Row_swap", true, false) as Button
 		var reorder := choice.find_child("Row_reorder", true, false) as Button
 		check(swap != null and swap.text.contains("Обменять улучшение"), "§8м.3 «Обменять улучшение»")
-		check(reorder != null and reorder.text.contains("Переставить каморы"), "§8м.3 «Переставить каморы»")
+		check(reorder != null and reorder.text.contains("Переставить пассивные"), "§8м.3 «Переставить пассивные»")
 		if reorder != null:
 			reorder.grab_focus()
 			await frames(1)
 			await press_key(KEY_ENTER)
 			await frames(3)
 	var screen := _reorder()
-	check(screen != null and screen.is_open(), "§8м.3 «Переставить каморы»: the drum's screen")
+	check(screen != null and screen.is_open(), "§8м.3 «Переставить пассивные»: the drum's screen")
 	if screen == null or not screen.is_open():
 		await finish()
 		_gone()
 		return true
 	check(tree.paused, "§8м.3 the game paused")
 	var model: Drum = drum.drum
+	var own := model.own_chamber()
 	var hammer := model.hammer
-	check_eq(model.chamber_count(), 6, "§8яу.1 six chambers to reorder")
-	var held: Array[StringName] = []
-	for c in model.chamber_count():
-		held.append(model.module_at(c))
 	var loaded := -1
 	var empty := -1
-	for c in model.chamber_count():
-		if c == hammer:
-			continue
-		if held[c] != ModuleDb.NONE and loaded < 0:
-			loaded = c
-		if held[c] == ModuleDb.NONE and empty < 0:
-			empty = c
-	check(held[hammer] != ModuleDb.NONE and loaded >= 0 and empty >= 0, "control: a module under the hammer, another loaded, an empty one: %s, hammer %d" % [held, hammer])
-	# The hammer's and a loaded one, by their keys.
-	await press_key(_key(hammer))
+	for slot in model.slots():
+		if slot.is_empty() and empty < 0:
+			empty = slot.place
+		if not slot.is_empty() and loaded < 0:
+			loaded = slot.place
+	check(own != ModuleDb.NONE and loaded >= 0 and empty >= 0, "control: the run's chamber, a place taken, an empty one")
+	var held := model.module_at(loaded)
+	check(not screen.pick(Drum.OWN) and screen.picked() == -1, "§8яяг.2 the run's own chamber stays where it is")
+	await press_key(PLACE_KEYS.of(model, loaded))
 	await frames(2)
-	check_eq(screen.picked(), hammer, "§8м.3 a chamber picked by its key")
-	await press_key(_key(loaded))
+	check_eq(screen.picked(), loaded, "§8м.3 a place picked by its key")
+	await press_key(PLACE_KEYS.of(model, empty))
 	await frames(2)
-	check_eq(model.module_at(hammer), held[loaded], "§8м.3 the two swapped: «%s» under the hammer now" % held[loaded])
-	check_eq(model.module_at(loaded), held[hammer], "§8м.3 and «%s» in chamber %d" % [held[hammer], loaded + 1])
-	check_eq(model.hammer, hammer, "§8м.3 the hammer in its place")
-	check_eq(model.shot_chamber(), hammer, "§8м.3 what came under it fires next")
+	check(model.module_at(empty) == held and model.module_at(loaded) == ModuleDb.NONE, "§8м.3 the two swapped: «%s» in the empty one" % held)
+	check(model.own_chamber() == own and model.hammer == hammer, "§8яяг.2 the run's own chamber fires on")
 	var swaps := _events("reorder")
 	check(not swaps.is_empty(), "§8м.3 the swap in the record")
 	if not swaps.is_empty():
 		var last: Dictionary = swaps[-1]
-		check_eq([int(last.get("a", 0)), int(last.get("b", 0))], [hammer + 1, loaded + 1], "§8м.3 the record: which chambers")
-		check_eq([String(last.get("a_held", "")), String(last.get("b_held", ""))], [String(held[hammer]), String(held[loaded])], "§8м.3 the record: what they held")
-	# An empty one under the hammer at the close: on to the next loaded, free.
-	await press_key(_key(hammer))
-	await frames(2)
-	await press_key(_key(empty))
-	await frames(2)
-	check_eq(model.module_at(hammer), ModuleDb.NONE, "control: the chamber under the hammer empty now")
+		check_eq([int(last.get("a", 0)), int(last.get("b", 0))], [loaded + 1, empty + 1], "§8м.3 the record: which places")
+		check_eq([String(last.get("a_held", "")), String(last.get("b_held", ""))], [String(held), ""], "§8м.3 the record: what they held")
 	var ready := drum.is_ready()
 	var cooldown := float(drum.cooldown_left())
-	var next := _next_loaded(hammer)
 	await press_key(KEY_ESCAPE)
 	await frames(3)
 	check(not screen.is_open(), "§8м.3 Esc closes it")
 	check(not tree.paused, "§8м.3 the game goes on")
-	check_eq(model.hammer, next, "§8м.3 an empty one under the hammer: on to the next loaded, chamber %d" % (next + 1))
 	check_eq(drum.is_ready(), ready, "§8м.3 free: the drum as ready as it was")
 	check_near(float(drum.cooldown_left()), cooldown, "§8м.3 and no pause of a turn")
-	var settled := _events("reorder_hammer")
-	check(not settled.is_empty() and int(settled[-1].get("from", 0)) == hammer + 1 and int(settled[-1].get("to", 0)) == next + 1, "§8м.3 the record of the hammer's move: %s" % [settled])
 	# Before the boss: the hint again.
 	check(await _walk_to("rest_boss"), "control: the walk came to the rest before the boss")
 	await physics_frames(10)
-	check(_hint().contains("переставить каморы"), "§8м.3 before the boss too: «%s»" % _hint())
+	check(_hint().contains("переставить пассивные"), "§8м.3 before the boss too: «%s»" % _hint())
 	await finish()
 	_gone()
 	return true
