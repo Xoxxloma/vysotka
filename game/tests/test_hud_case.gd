@@ -15,12 +15,16 @@ class SaidDrum:
 	var fill := 0.0
 	var held := 0.0
 	var jammed := false
+	var seal := false
 
 	func is_enabled() -> bool:
 		return true
 
 	func is_jammed() -> bool:
 		return jammed
+
+	func is_sealed() -> bool:
+		return seal
 
 	func stock() -> STOCK:
 		var out := STOCK.new()
@@ -114,6 +118,22 @@ func test_the_line_between_the_places() -> bool:
 	_widget.own.advance(0.0)
 	check_eq(_widget.line_text(), "ПОМЕХИ", "§8т.8 the jam before it")
 	check(_widget.is_jammed() and _widget.own.is_jammed(), "the drum and the chamber in the jam")
+	return true
+
+
+## §8яэ.4: under the Kadrovik's seal F fires nothing - the chamber grey as in a jam, no word of a jam; taken off, itself.
+func test_the_sealed_chamber_is_grey() -> bool:
+	_stage()
+	_fills()
+	check(not _widget.own.is_jammed(), "control: itself before")
+	_drum.seal = true
+	_widget.advance(0.0)
+	_widget.own.advance(0.0)
+	check(_widget.own.is_jammed(), "sealed: grey")
+	check_eq(_widget.line_text(), "", "no word of a jam")
+	_drum.seal = false
+	_widget.own.advance(0.0)
+	check(not _widget.own.is_jammed(), "the seal off: itself at once")
 	return true
 
 

@@ -130,7 +130,7 @@ func _read() -> Look:
 	var now := Look.new()
 	now.module = drum.own_chamber()
 	now.level = drum.own_level()
-	now.jammed = _controller.is_jammed()
+	now.jammed = _controller.is_jammed() or _controller.is_sealed()
 	now.mute = MUTE.is_mute(drum, Drum.OWN)
 	now.overclocked = drum.is_overclocked_chamber(Drum.OWN) and not now.jammed
 	now.shares = _shares(_controller.stock())
@@ -159,6 +159,7 @@ func level() -> int:
 	return _shown.level if _shown != null else 0
 
 
+## F fires nothing: the fixer's jam (§8т.8), the Kadrovik's seal (§8яэ.4) - the round and its cartridges grey.
 func is_jammed() -> bool:
 	return _shown != null and _shown.jammed
 
