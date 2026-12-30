@@ -10,29 +10,27 @@ const DOOR_ROW := 2
 
 
 ## `change` as the boss's room's boards say it: the first tier's first win, a level risen; "" nothing - a fall is the
-## door's (fallen()), another boss's first win changes nothing he meets. `read` - how: Strings.world on the boards, the
-## screen's plate Strings.of.
-static func of_change(change: AlarmChange, read: Callable = Strings.of) -> String:
+## door's (fallen()), another boss's first win changes nothing he meets.
+static func of_change(change: AlarmChange) -> String:
 	if not ALARM.known():
 		return ""
 	match change.cause:
 		AlarmChange.Cause.FIRST_WIN:
-			return read.call(&"ALARM_FIRST_WIN") if Tiers.def(change.tier).base else ""
+			return Strings.world(&"ALARM_FIRST_WIN") if Tiers.def(change.tier).base else ""
 		AlarmChange.Cause.RISE:
-			return _risen(change, read)
+			return _risen(change)
 		AlarmChange.Cause.FALL:
 			return ""
 	return ""
 
 
 ## The whole alarm by its own line, the first level by its; the levels between (`alarm/cap` over 2) as the door does.
-static func _risen(change: AlarmChange, read: Callable) -> String:
+static func _risen(change: AlarmChange) -> String:
 	var whole := change.now >= ALARM.cap()
 	if whole or change.now == 1:
-		var line: String = read.call(&"ALARM_UP_2" if whole else &"ALARM_UP_1")
-		return line % change.tier
-	var level: String = read.call(&"ALARM_DOOR")
-	return level % [change.tier, change.now, ALARM.cap()]
+		return Strings.world(&"ALARM_UP_2" if whole else &"ALARM_UP_1") % change.tier
+	var places := {"tier": change.tier, "level": change.now, "top": ALARM.cap()}
+	return Strings.put(Strings.world(&"ALARM_DOOR"), places, Strings.LANGUAGES.SOURCE)
 
 
 ## The levels lost and not told yet, a line each; none for `run` that does not count (its levels are not the save's).

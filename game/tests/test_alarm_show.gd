@@ -289,21 +289,24 @@ func test_a_rise_left_unseen_is_the_door_s_level() -> bool:
 	return true
 
 
-func test_a_level_lost_goes_on_in_the_first_room_till_it_is_read() -> bool:
-	var down := Strings.of(&"ALARM_DOWN") % 1
-	var fall := AlarmChange.of(1, 2, 1, AlarmChange.Cause.FALL)
-	_keep(1, 1, true, 0, fall)
+## A level between the first and the whole one: the door's line.
+func test_the_boss_s_boards_say_a_level_between() -> bool:
+	Tuning.add_modifier(SOURCE, &"alarm/cap", Tuning.Op.SET, 3.0)
+	_keep(1, 1, true, ALARM.saved(1).to_next - 1)
 	await _shelter()
-	await _plate_at_the_door()
 	await RunSteps.out_of_basement(_scene.director)
-	check_eq(_scene.overlay.hud.house_text(), down, "left at once: it alone, no levels")
-	_keep(1, 1, true, 0, fall)
+	await _win()
+	check(_on_boards().contains(Strings.fill(&"ALARM_DOOR", {"tier": 1, "level": 2, "top": 3})), "2 of 3: %s" % _on_boards())
+	return true
+
+
+## He leaves the shelter's door at once: the line of the level lost does not go up with him.
+func test_a_level_lost_stays_in_the_shelter() -> bool:
+	_keep(1, 1, true, 0, AlarmChange.of(1, 2, 1, AlarmChange.Cause.FALL))
 	await _shelter()
-	await _plate_at_the_door()
-	await seconds(RunDirector.Services.TalksPart.HOUSE_SUMMARY_SEC + 0.5)
-	check(_scene.overlay.hud.house_text().contains(down), "it stands while he does")
+	check((await _plate_at_the_door()).contains(Strings.of(&"ALARM_DOWN") % 1), "control: said at the door")
 	await RunSteps.out_of_basement(_scene.director)
-	check_eq(_scene.overlay.hud.house_text(), "", "read in the shelter: not again")
+	check_eq(_scene.overlay.hud.house_text(), "", "none in the first room")
 	return true
 
 
@@ -319,41 +322,18 @@ func _words_over() -> void:
 	await physics_frames(2)
 
 
-## The plate comes after the boss's words, with the line of his boards.
-func test_the_change_is_on_the_plate_after_the_boss_s_words() -> bool:
-	await _shelter()
-	await RunSteps.out_of_basement(_scene.director)
-	await _win()
-	check_eq(_scene.overlay.hud.house_text(), "", "not over his words")
-	await _words_over()
-	check_eq(_scene.overlay.hud.house_text(), Strings.of(&"ALARM_FIRST_WIN"), "after them")
-	await seconds(RunDirector.Services.TalksPart.HOUSE_SUMMARY_SEC + 0.5)
-	check_eq(_scene.overlay.hud.house_text(), "", "for its time")
-	return true
-
-
-func test_a_win_that_raises_nothing_lights_no_plate() -> bool:
-	_keep(1, 0, true, 0)
-	await _shelter()
-	await RunSteps.out_of_basement(_scene.director)
-	await _win()
-	check_eq(ALARM.saved(1).level, 0, "control: no rise yet")
-	await _words_over()
-	check_eq(_scene.overlay.hud.house_text(), "", "no change: no plate")
-	return true
-
-
-## He leaves the boss's room before the words are over: the line does not follow him, nor wait for the next boss.
-func test_the_change_is_gone_with_the_boss_s_room() -> bool:
-	await _shelter()
-	await RunSteps.out_of_basement(_scene.director)
-	await _win()
-	_scene.director.run.room = 1
-	_scene.director.start_room()
-	await physics_frames(3)
-	_scene.director.services.talks.tell_alarm()
-	await physics_frames(2)
-	check_eq(_scene.overlay.hud.house_text(), "", "none past his room")
+## The change is the boards' and the lamp's: no plate over the boss's room, nor after his words.
+func test_a_change_lights_no_plate_in_the_run() -> bool:
+	for wins: int in [0, ALARM.saved(1).to_next - 1]:
+		_keep(1, 0, wins > 0, wins)
+		await _shelter()
+		await RunSteps.out_of_basement(_scene.director)
+		await _win()
+		var line := Strings.of(&"ALARM_UP_1") % 1 if wins > 0 else Strings.of(&"ALARM_FIRST_WIN")
+		check(_on_boards().contains(line), "control: the boards say it")
+		check(not _scene.overlay.hud.house_text().contains(line), "none over his words")
+		await _words_over()
+		check(not _scene.overlay.hud.house_text().contains(line), "none after them")
 	return true
 
 

@@ -103,7 +103,7 @@ func _boards() -> Array[LedBoard]:
 ## §8яю.2: the alarm changed by the win - still on the boards till the room goes, on each after the beaten boss's last
 ## word there; told once a board has shown it.
 func _on_alarm_changed(change: AlarmChange) -> void:
-	var text := ALARM_WORDS.of_change(change, Strings.world)
+	var text := ALARM_WORDS.of_change(change)
 	var boards := _boards()
 	if text == "" or boards.is_empty():
 		return

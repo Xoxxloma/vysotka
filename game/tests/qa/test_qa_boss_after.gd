@@ -1,10 +1,11 @@
 ## Acceptance, where the alarm, the boss's memory, its words and the run's places meet (rules §8яю.2, §8ц.8-9,
-## §8с.1, §13.11): each tier's boss beaten by a blow in the game's own scene - its last word, «ЯРУС ПРОЙДЕН», the
-## alarm's plate, one after another; the next run on the new alarm. The numbers are the rules' own.
+## §8с.1, §13.11): each tier's boss beaten by a blow in the game's own scene - its last word, then «ЯРУС ПРОЙДЕН»; the
+## alarm on the lamp and the boards, no plate; the next run on the new alarm. The numbers are the rules' own.
 extends "res://tests/qa/qa_base.gd"
 
 const ALARM := preload("res://run/alarm.gd")
 const MEMORY := preload("res://run/bosses/boss_memory.gd")
+const ALARM_LAMP := preload("res://ui/alarm_lamp.gd")
 const RUN_SEED := 1150
 ## Rules §8яю.2 (docs/tasks/113_alarm.md, «Боссы растут все»): the boss's health at the alarm 0 (won before), 1, 2; the
 ## Conductor's and his orchestra's two stages of 4000 (docs/tasks/122_orchestra_fight.md); the Kadrovik's 6250 before the
@@ -16,7 +17,7 @@ const WORDS_SEC := 14.0
 ## Rules §8яю.2: the board's own last word of a boss, before the alarm's line; it stands 4 s, a long one about 16.
 const BOARD_WORD: Dictionary[int, String] = {1: "ДЕЖУРНАЯ ПО ЯРУСУ ВЫБЫЛА", 2: "ПЛАН СОРВАН"}
 const BOARD_SEC := 25.0
-## Whose hall has no board of the house (tier4.md §1.19: a theatre): there the plate alone tells.
+## Whose hall has no board of the house (tier4.md §1.19: a theatre): there the lamp alone shows it.
 const NO_BOARDS: Array[int] = [4]
 
 
@@ -86,17 +87,15 @@ class Told:
 	var won: float = -1.0
 	## «ЯРУС ПРОЙДЕН».
 	var done: float = -1.0
-	var plate: float = -1.0
-	var plate_text: String = ""
 
 	func _to_string() -> String:
-		return "word %.2f «%s», won %.2f, done %.2f, plate %.2f «%s»" % [word, said, won, done, plate, plate_text]
+		return "word %.2f «%s», won %.2f, done %.2f" % [word, said, won, done]
 
 
 func _after(id: StringName) -> Told:
 	var out := Told.new()
 	var from := clock.now
-	while clock.now - from < WORDS_SEC and out.plate < 0.0:
+	while clock.now - from < WORDS_SEC and out.done < 0.0:
 		await physics_frames(1)
 		var at := clock.now - from
 		if director.state == RunDirector.State.CLEARED and out.won < 0.0:
@@ -107,9 +106,6 @@ func _after(id: StringName) -> Told:
 			out.said = line
 		if out.done < 0.0 and has_caption(Strings.of(&"END_VICTORY")):
 			out.done = at
-		if overlay.hud.house_text() != "":
-			out.plate = at
-			out.plate_text = overlay.hud.house_text()
 	return out
 
 
@@ -163,14 +159,19 @@ func _rises(tier: int) -> void:
 	check_near(boss.health.max_hp, _hp(tier, 0), "tier %d, alarm 0: his health" % tier, 1.0)
 	player.health.invulnerable = true
 	no_hit_stop()
+	var plates: Array[String] = []
+	director.house_plate.connect(func(lines: Array[String], _low: bool) -> void: plates.append_array(lines))
 	await _fell(boss)
 	var told := await _after(id)
 	check(told.won >= 0.0, "tier %d won" % tier)
 	check(told.said != "", "§8ц.9 tier %d: his last word" % tier)
 	check(told.done >= told.word - 0.05, "§8с.1 tier %d: «ЯРУС ПРОЙДЕН» past his word: %s" % [tier, told])
-	check(told.plate > told.done, "§8яю.2 tier %d: the plate past both: %s" % [tier, told])
-	check(told.plate_text.contains(Strings.of(&"ALARM_UP_1") % tier), "tier %d: the plate says it rose: %s" % [tier, told.plate_text])
+	var lamp := overlay.hud.find_child("AlarmLamp", true, false) as ALARM_LAMP
+	check(lamp.is_visible_in_tree(), "§8яю.2 tier %d: the lamp seen" % tier)
+	check_eq(lamp.level, 1, "§8яю.2 tier %d: the lamp has the new level" % tier)
 	await _boards_tell(tier)
+	await game_seconds(Events.CAPTION_SEC + 1.0)
+	check_eq(plates, [] as Array[String], "§8яю.2 tier %d: no plate of it in the run" % tier)
 	check_eq(ALARM.saved(tier).level, 1, "tier %d: kept" % tier)
 	check_eq(director.tier_alarm(tier).level, 0, "tier %d: this run on its own to its end" % tier)
 	var last := MEMORY.last(id)
