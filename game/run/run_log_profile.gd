@@ -248,7 +248,9 @@ func _bind() -> void:
 		health.dodged.connect(_on_dodged)
 
 
-## R1: what the hero holds as the room begins.
+## R1: what the hero holds as the room begins: `upgrades` {card: level}, `chambers` [[id, overclocked, its flashed
+## takings], ...] - the run's own chamber, then its passives -, `flash_price` the psychosis a shot adds for all of those
+## takings, `scales`.
 func _held() -> Dictionary:
 	var run := l.director_node.run if is_instance_valid(l.director_node) else null
 	var upgrades := {}
@@ -257,14 +259,17 @@ func _held() -> Dictionary:
 		for id: StringName in run.upgrades:
 			upgrades[String(id)] = int(run.upgrades[id])
 	var chambers: Array = []
+	var flash_price := 0.0
 	if is_instance_valid(l.drum_controller) and l.drum_controller.drum != null:
-		for id in l.drum_controller.drum.module_ids():
-			chambers.append([String(id), l.drum_controller.drum.is_overclocked(id)])
+		var drum := l.drum_controller.drum
+		for id in drum.module_ids():
+			chambers.append([String(id), drum.is_overclocked(id), drum.flashed_of(id)])
+		flash_price = l.drum_controller.flash_price()
 	var scales := {}
 	for name: String in SCALES:
 		scales[name] = HUNDREDTHS.of(_tuned(SCALES[name], 0.0))
 	scales["drum_cooldown"] = HUNDREDTHS.of(l.drum_controller.cooldown_total()) if is_instance_valid(l.drum_controller) else 0.0
-	return {"upgrades": upgrades, "chambers": chambers, "scales": scales}
+	return {"upgrades": upgrades, "chambers": chambers, "flash_price": HUNDREDTHS.of(flash_price), "scales": scales}
 
 
 ## R5 / E9: an enemy entering a State of an attack tried it; their health seen (overkill).

@@ -137,6 +137,7 @@ log room1 healers. lived_sec float
 log room1 healers. seen int
 log room1 held Dictionary
 log room1 held. chambers Array
+log room1 held. flash_price float
 log room1 held. scales Dictionary
 log room1 held. scales. crit_chance float
 log room1 held. scales. crit_mult float
@@ -399,6 +400,7 @@ log room2 healers. lived_sec float
 log room2 healers. seen int
 log room2 held Dictionary
 log room2 held. chambers Array
+log room2 held. flash_price float
 log room2 held. scales Dictionary
 log room2 held. scales. crit_chance float
 log room2 held. scales. crit_mult float
@@ -661,6 +663,7 @@ log room3 healers. lived_sec float
 log room3 healers. seen int
 log room3 held Dictionary
 log room3 held. chambers Array
+log room3 held. flash_price float
 log room3 held. scales Dictionary
 log room3 held. scales. crit_chance float
 log room3 held. scales. crit_mult float
@@ -670,7 +673,7 @@ log room3 held. scales. fists_damage float
 log room3 held. scales. fists_range float
 log room3 held. scales. taken_scale float
 log room3 held. upgrades Dictionary
-log room3 held. upgrades. kinetic int
+log room3 held. upgrades. clip int
 log room3 hits_taken int
 log room3 hits_taken_by Dictionary
 log room3 hits_taken_by. barrel_blast int

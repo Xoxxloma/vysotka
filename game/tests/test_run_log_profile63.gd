@@ -173,6 +173,29 @@ func test_the_counters_agree_and_the_events_are_written() -> bool:
 	return true
 
 
+## R1: a room's `held` says of each augment of the drum how many times it was taken flashed and what a shot costs for
+## all of them - a place flashed by no choice of a card (a chrome lover's card does it) is seen from the next room on.
+func test_the_flashed_takings_of_a_room() -> bool:
+	_begin()
+	var drum := _log.drum_controller.drum
+	var passive := ModuleDb.own_passives(&"rail")[0]
+	check(drum.choose_own(&"rail") and _log.drum_controller.install(0, passive) == ModuleDb.NONE, "control: a chamber and a passive")
+	await physics_frames(2)
+	check(drum.flash(&"rail") and drum.flash(passive) and drum.flash(passive), "control: flashed in the room")
+	_director.enter(2)
+	await physics_frames(2)
+	_director.enter(3)
+	await physics_frames(1)
+	var rooms: Array = _log.snapshot()["rooms"]
+	var clean: Dictionary = rooms[0]["held"]
+	var held: Dictionary = rooms[1]["held"]
+	check_eq([clean["chambers"], clean["flash_price"]], [[["rail", false, 0], [String(passive), false, 0]], 0.0], "the room began clean")
+	check_eq(held["chambers"], [["rail", false, 1], [String(passive), false, 2]], "the next one: each its takings")
+	var price: float = held["flash_price"]
+	check_near(price, PsychosisLoop.flash_price(3), "the price of a shot, all three", 0.001)
+	return true
+
+
 ## The strong strike's blows land before Strike.struck - their damage is its own row's, not the row
 ## before (nor lost).
 func test_the_strike_row_has_its_blows() -> bool:

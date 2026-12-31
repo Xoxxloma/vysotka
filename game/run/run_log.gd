@@ -305,7 +305,8 @@ func file_path() -> String:
 ##     (§8м.2, 5) armor_damage (what the armour took here; damage_taken and the rest are the health's),
 ##     feed_healed («Подпитка»); (§8яф.11, FightMetrics) trophy_slots (the four slots as
 ##     he came in, "" an empty one), trophies {id: {damage, procs, healed, lost}}; (§8яф.17,
-##     FightMetrics) crits, dash_through; (§12.7, run_log_profile.gd) held, by_tag, dash,
+##     FightMetrics) crits, dash_through; (§12.7, run_log_profile.gd) held (its chambers
+##     [id, overclocked, flashed takings], flash_price: psychosis a shot for all of them), by_tag, dash,
 ##     blocked, attacks, sec, swings_hit_recharging, drum_denied;
 ##     boss_won (the boss of the room fell); build (run_log_build.gd: the damage by whose it was - each perk's, his own
 ##     hands' and chamber's, nobody's -, F's second presses, the shots that struck nobody)}]
