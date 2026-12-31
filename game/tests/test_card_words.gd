@@ -145,9 +145,12 @@ func test_no_chamber_s_passive_says_its_kind() -> bool:
 			check(not (_shown(card).find_child("Note", true, false) as Label).visible, "%s: no note" % id)
 			card["flashed"] = true
 			var button := _shown(card)
-			var lines := (button.find_child("Line", true, false).get_parent().get_children() as Array[Node]).filter(func(node: Node) -> bool: return (node as Control).visible)
-			var at := lines.find(button.find_child("Flashed", true, false))
-			check(at > 0 and lines[at - 1].name in [&"Line", &"NowThen"], "%s flashed: its price under its words" % id)
+			var lines: Array[StringName] = []
+			for node in button.find_child("Line", true, false).get_parent().get_children():
+				if (node as Control).visible:
+					lines.append(node.name)
+			var at := lines.find(&"Flashed")
+			check(at > 0 and lines[at - 1] in [&"Line", &"NowThen"], "%s flashed: its price under its words" % id)
 	return true
 
 
