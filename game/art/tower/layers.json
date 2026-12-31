@@ -1,0 +1,28 @@
+{
+	"house": {"up": 0.987688, "slab": 0.55, "shaft": [-9.5, -6.3], "tiers": [{"id": "b", "floor": -6.5, "ceiling": -0.55, "half_width": 17}, {"id": "1", "floor": 0, "ceiling": 7, "half_width": 17}, {"id": "2", "floor": 7.55, "ceiling": 15.4, "half_width": 13.5}, {"id": "3", "floor": 15.950000000000001, "ceiling": 22.8, "half_width": 12}, {"id": "4", "floor": 23.35, "ceiling": 31.4, "half_width": 10}], "roof": {"floor": 31.95, "top": 46.0, "half_width": 10}},
+	"layers": [
+		{"name": "city", "file": "res://art/tower/city.png", "size": [2168, 1080], "order": 0, "blend": "mix", "behind": 260, "x0": -351.155, "x1": 505.205, "z0": -145.044, "z1": 281.556},
+		{"name": "ground", "file": "res://art/tower/ground.png", "size": [2496, 332], "order": 1, "blend": "mix", "behind": 0, "x0": -60, "x1": 60, "z0": -14, "z1": 0.02},
+		{"name": "facade", "file": "res://art/tower/facade.png", "size": [1920, 2776], "order": 2, "blend": "mix", "behind": 0, "x0": -20, "x1": 20, "z0": -0.55, "z1": 58},
+		{"name": "roof_on", "file": "res://art/tower/roof_on.png", "size": [1152, 1260], "order": 3, "blend": "mix", "behind": 0, "x0": -12, "x1": 12, "z0": 31.4, "z1": 58},
+		{"name": "windows_b", "file": "res://art/tower/windows_b.png", "size": [1440, 132], "order": 4, "blend": "add", "behind": 0, "x0": -20, "x1": 20, "z0": -0.55, "z1": 3.2},
+		{"name": "windows_1", "file": "res://art/tower/windows_1.png", "size": [1440, 356], "order": 5, "blend": "add", "behind": 0, "x0": -20, "x1": 20, "z0": -0.55, "z1": 9.5},
+		{"name": "windows_2", "file": "res://art/tower/windows_2.png", "size": [1440, 464], "order": 6, "blend": "add", "behind": 0, "x0": -20, "x1": 20, "z0": 5, "z1": 18},
+		{"name": "windows_3", "file": "res://art/tower/windows_3.png", "size": [1440, 440], "order": 7, "blend": "add", "behind": 0, "x0": -20, "x1": 20, "z0": 13, "z1": 25.4},
+		{"name": "windows_4", "file": "res://art/tower/windows_4.png", "size": [1440, 484], "order": 8, "blend": "add", "behind": 0, "x0": -20, "x1": 20, "z0": 20.4, "z1": 34},
+		{"name": "stairs", "file": "res://art/tower/stairs.png", "size": [720, 1228], "order": 9, "blend": "add", "behind": 0, "x0": -20, "x1": 0, "z0": -0.55, "z1": 34},
+		{"name": "tier_b_off", "file": "res://art/tower/tier_b_off.png", "size": [2448, 500], "order": 10, "blend": "mix", "behind": 0, "x0": -17, "x1": 17, "z0": -7.05, "z1": 0.0},
+		{"name": "tier_b_on", "file": "res://art/tower/tier_b_on.png", "size": [2448, 500], "order": 11, "blend": "mix", "behind": 0, "x0": -17, "x1": 17, "z0": -7.05, "z1": 0.0},
+		{"name": "tier_1_off", "file": "res://art/tower/tier_1_off.png", "size": [2448, 576], "order": 12, "blend": "mix", "behind": 0, "x0": -17, "x1": 17, "z0": -0.55, "z1": 7.55},
+		{"name": "tier_1_on", "file": "res://art/tower/tier_1_on.png", "size": [2448, 576], "order": 13, "blend": "mix", "behind": 0, "x0": -17, "x1": 17, "z0": -0.55, "z1": 7.55},
+		{"name": "tier_2_off", "file": "res://art/tower/tier_2_off.png", "size": [1944, 636], "order": 14, "blend": "mix", "behind": 0, "x0": -13.5, "x1": 13.5, "z0": 7.0, "z1": 15.95},
+		{"name": "tier_2_on", "file": "res://art/tower/tier_2_on.png", "size": [1944, 636], "order": 15, "blend": "mix", "behind": 0, "x0": -13.5, "x1": 13.5, "z0": 7.0, "z1": 15.95},
+		{"name": "tier_3_off", "file": "res://art/tower/tier_3_off.png", "size": [1728, 564], "order": 16, "blend": "mix", "behind": 0, "x0": -12, "x1": 12, "z0": 15.4, "z1": 23.35},
+		{"name": "tier_3_on", "file": "res://art/tower/tier_3_on.png", "size": [1728, 564], "order": 17, "blend": "mix", "behind": 0, "x0": -12, "x1": 12, "z0": 15.4, "z1": 23.35},
+		{"name": "tier_4_off", "file": "res://art/tower/tier_4_off.png", "size": [1440, 652], "order": 18, "blend": "mix", "behind": 0, "x0": -10, "x1": 10, "z0": 22.8, "z1": 31.95},
+		{"name": "tier_4_on", "file": "res://art/tower/tier_4_on.png", "size": [1440, 652], "order": 19, "blend": "mix", "behind": 0, "x0": -10, "x1": 10, "z0": 22.8, "z1": 31.95},
+		{"name": "street", "file": "res://art/tower/street.png", "size": [4, 256], "order": 20, "blend": "mix", "behind": 0},
+		{"name": "mist", "file": "res://art/tower/mist.png", "size": [256, 256], "order": 21, "blend": "mix", "behind": 0},
+		{"name": "grain", "file": "res://art/tower/grain.png", "size": [512, 512], "order": 22, "blend": "overlay", "behind": 0}
+	]
+}
