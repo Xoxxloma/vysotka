@@ -1,7 +1,8 @@
 ## «Горячий цех» (rules §8яф.18, the Brigade's, a branch of the psychosis): every `every`-th enemy the hero kills, whatever
 ## he killed him with, throws a white-hot billet (HotBillet) at the nearest one there is; its blow is the psychosis of that
-## moment as it is, no scale of the hero's blows on it. A phantom is no enemy, the billet's own kills are not counted. With
-## no psychosis, or nobody within `reach` of the killed one, nothing flies and the count stays full: the next kill throws.
+## moment as it is, no scale of the hero's blows on it. A phantom is no enemy, the billet's own kills are not counted. Its
+## slot is full when the next kill throws. With no psychosis, or nobody within `reach` of the killed one, nothing flies
+## and the count stays full: the kill after it throws.
 extends TrophyEffect
 
 const TUNING: Dictionary[StringName, float] = {
@@ -27,7 +28,7 @@ static func blow_in(tree: SceneTree) -> float:
 
 
 func counted() -> Vector2i:
-	return Vector2i(_kills, _every())
+	return Vector2i(_kills, _full())
 
 
 func listen() -> void:
@@ -43,15 +44,17 @@ func warm(parent: Node, at: Vector3) -> void:
 	HotBillet.warm(parent, at)
 
 
-func _every() -> int:
-	return maxi(roundi(tune(&"trophy/hot_shop/every")), 1)
+## The kills that make the next one throw.
+func _full() -> int:
+	return maxi(roundi(tune(&"trophy/hot_shop/every")), 1) - 1
 
 
 func _on_enemy_died(enemy: Actor, hit: HitInfo) -> void:
 	if not held() or not port.by_hero(hit) or hit.maker() == id or Phantom.is_phantom(enemy):
 		return
-	_kills = mini(_kills + 1, _every())
-	if _kills >= _every() and _throw(Flat.of(enemy.global_position)):
+	if _kills < _full():
+		_kills += 1
+	elif _throw(Flat.of(enemy.global_position)):
 		_kills = 0
 
 

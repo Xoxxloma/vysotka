@@ -59,7 +59,8 @@ func test_the_chambers_own_passives() -> bool:
 func test_the_trophies() -> bool:
 	for id in ModuleDb.all_trophies():
 		var def := ModuleDb.get_def(id)
-		await _gives(id, ModuleDb.NONE, def.gives, def.takes)
+		# One whose blow is the psychosis keeps its word with the psychosis up alone.
+		await _gives(id, ModuleDb.NONE, def.gives, def.takes, [false, true])
 	return true
 
 
@@ -71,22 +72,29 @@ func test_the_cards() -> bool:
 		var takes: Array[StringName] = []
 		takes.assign(row.get("takes", []) as Array)
 		# The psych's and its crossings' live by psychosis.
-		await _gives(id, ModuleDb.NONE, gives, takes, Styles.style_of(id) == &"psych" or StyleCards.pair(id).has(&"psych"))
+		await _gives(id, ModuleDb.NONE, gives, takes, [Styles.style_of(id) == &"psych" or StyleCards.pair(id).has(&"psych")])
 	return true
 
 
-## `id` makes more of each word it `gives` in some part of the fight than there is without it, beside `chamber` (NONE - a silent one).
-func _gives(id: StringName, chamber: StringName, gives: Array[StringName], takes: Array[StringName], hot: bool = false) -> void:
+## `id` makes more of each word it `gives` in some part of the fight than there is without it, beside `chamber` (NONE - a silent one);
+## `heats` - the fights to try in turn, true with the psychosis up: the word is kept in one of them.
+func _gives(id: StringName, chamber: StringName, gives: Array[StringName], takes: Array[StringName], heats: Array[bool] = [false]) -> void:
 	for word in gives:
 		if chamber != ModuleDb.NONE and ModuleDb.get_def(chamber).gives.has(word):
 			continue  # The chamber's own shot keeps the word: test_the_chambers.
 		var beside := chamber if chamber != ModuleDb.NONE else SILENT[word]
-		var key := "%s %s %s %s" % [beside, word, takes, hot]
-		if not _bare.has(key):
-			_bare[key] = await _play(word, beside, ModuleDb.NONE, takes, hot)
-		var has := await _play(word, beside, id, takes, hot)
-		var more := range(has.size()).any(func(part: int) -> bool: return has[part] > _bare[key][part] + SAME)
-		check(more, "«%s» gives `%s`: %s, without it %s" % [id, word, has, _bare[key]])
+		var more := false
+		var played := PackedStringArray()
+		for hot in heats:
+			var key := "%s %s %s %s" % [beside, word, takes, hot]
+			if not _bare.has(key):
+				_bare[key] = await _play(word, beside, ModuleDb.NONE, takes, hot)
+			var has := await _play(word, beside, id, takes, hot)
+			more = range(has.size()).any(func(part: int) -> bool: return has[part] > _bare[key][part] + SAME)
+			if more:
+				break
+			played.append("hot %s: %s, without it %s" % [hot, has, _bare[key]])
+		check(more, "«%s» gives `%s`: %s" % [id, word, "; ".join(played)])
 
 
 func _play(word: StringName, chamber: StringName, thing: StringName = ModuleDb.NONE, takes: Array[StringName] = [], hot: bool = false) -> Array[float]:

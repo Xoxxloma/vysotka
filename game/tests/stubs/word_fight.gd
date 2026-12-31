@@ -235,9 +235,10 @@ func _deed(word: StringName) -> void:
 			_rig.hero.hurtbox.take_hit(HitInfo.make(5.0, HitInfo.KIND_MELEE, near))
 			await _pass(0.6)
 		BuildWords.KILL:
-			# A phantom's death too: its bar flies at the one before the wall.
-			_crowd[1].set_meta(Phantom.META, true)
-			for enemy: Enemy in _crowd.slice(0, AROUND):
+			# The whole inner ring, enough for what every so many kills set off, from behind him round: past the first few
+			# they fall by those before the walls.
+			for index in AROUND:
+				var enemy := _crowd[((AROUND >> 1) + 1 + index) % AROUND]
 				enemy.hurtbox.take_hit(HitInfo.make(KILLING, HitInfo.KIND_MELEE, _rig.hero))
 			await _pass(1.5)
 		BuildWords.WALL:

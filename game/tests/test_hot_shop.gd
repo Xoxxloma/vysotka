@@ -1,12 +1,13 @@
 ## Rules §8яф.18, «Горячий цех» on the game's defaults: every fifth enemy the hero kills, whatever he killed him with,
 ## throws a billet at the nearest one; its blow is the psychosis of that moment, no scale of his blows on it. A phantom
-## is no enemy, the billet's own kills are not counted, a count with nothing to throw is kept. On a boss alone:
-## test_trophies_on_trio.gd.
+## is no enemy, the billet's own kills are not counted, a count with nothing to throw is kept. Its slot fills with the
+## kills and is full when the next one throws. On a boss alone: test_trophies_on_trio.gd.
 extends TestCase
 
 const Rig := preload("res://tests/stubs/chamber_rig.gd")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const REWARD_CARDS := preload("res://run/director/reward_cards.gd")
+const TROPHY_SLOTS := preload("res://ui/trophy_slots.gd")
 const HOT_SHOP := &"hot_shop"
 const PSYCHOSIS := 50.0
 ## Where the killed ones stand, and one of 8 m round it.
@@ -50,6 +51,11 @@ static func _every() -> int:
 	return roundi(Knob.default_of(&"trophy/hot_shop/every"))
 
 
+## The kills that make the next one throw.
+static func _full() -> int:
+	return _every() - 1
+
+
 ## One standing still at `at`; `phantom` - a phantom.
 func _foe(at: Vector3, hp: float = 5000.0, phantom: bool = false) -> Enemy:
 	var enemy := (Phantom.scene(false) if phantom else CREEP_SCENE).instantiate() as Enemy
@@ -79,9 +85,13 @@ func _kill_new(times: int) -> void:
 		_kill(one)
 
 
+func _slot() -> Dictionary:
+	return _rig.rig.drum.trophy_slot(ModuleDb.trophy_slot(HOT_SHOP))
+
+
 ## The kills the trophy's slot shows, and of how many.
 func _count() -> Array:
-	var slot := _rig.rig.drum.trophy_slot(ModuleDb.trophy_slot(HOT_SHOP))
+	var slot := _slot()
 	return [slot["count"], slot["count_most"]]
 
 
@@ -103,13 +113,14 @@ func test_the_fifth_kill_throws_whatever_he_kills_with() -> bool:
 		_blow(HitInfo.KIND_MELEE, Enemy.WALL_TAG), _blow(HitInfo.KIND_DRUM, &"rubber_stamp")]
 	check_eq(ways.size(), _every(), "control: every fifth, a way each")
 	for index in ways.size():
-		check_eq(_count(), [index, _every()], "the slot shows the kills so far")
+		check_eq(_count(), [index, _full()], "the slot shows the kills so far")
+		check_near(TROPHY_SLOTS.fill_of(_slot()), index / float(_full()), "and is as full: whole before the fifth", 0.01)
 		check(_billets().is_empty(), "%d kills: none yet" % index)
 		var one := _foe(FELL, 20.0)
 		await physics_frames(2)
 		_kill(one, ways[index])
 	check_eq(_billets().size(), 1, "the fifth: one billet")
-	check_eq(_count(), [0, _every()], "and the count from the start")
+	check_eq(_count(), [0, _full()], "and the count from the start")
 	check(_billets()[0].at.is_equal_approx(NEAR), "at the nearest one: %s" % _billets()[0].at)
 	await seconds(LANDED)
 	check_eq(_rig.blows(target, HOT_SHOP), [PSYCHOSIS] as Array[float], "its blow is the psychosis")
@@ -122,7 +133,7 @@ func test_all_beside_the_target_take_it_and_are_thrown_back() -> bool:
 	_stage(PSYCHOSIS)
 	var target := _foe(NEAR)
 	var beside := _foe(NEAR + Vector3(1.2, 0.0, 0.0))
-	await _kill_new(_every() - 1)
+	await _kill_new(_full())
 	_rig.hero.global_position = NEAR + Vector3(-1.0, 0.0, 0.0)
 	var hp := _rig.hero.health.hp
 	await _kill_new(1)
@@ -151,11 +162,11 @@ func test_with_no_psychosis_nothing_flies_and_the_count_is_kept() -> bool:
 	var target := _foe(NEAR)
 	await _kill_new(_every() + 2)
 	check(_billets().is_empty(), "no psychosis: no billet")
-	check_eq(_count(), [_every(), _every()], "the count full")
+	check_eq(_count(), [_full(), _full()], "the count full")
 	_feel(1.0)
 	await _kill_new(1)
 	check_eq(_billets().size(), 1, "no threshold: the next kill throws")
-	check_eq(_count(), [0, _every()], "the count spent")
+	check_eq(_count(), [0, _full()], "the count spent")
 	await seconds(LANDED)
 	check_eq(_rig.blows(target, HOT_SHOP), [1.0] as Array[float], "a blow of the psychosis there is")
 	return true
@@ -182,7 +193,7 @@ func test_the_billet_s_own_kills_are_not_counted() -> bool:
 	await seconds(LANDED)
 	check(crowd.all(func(one: Variant) -> bool: return not is_instance_valid(one) or (one as Enemy).health.is_dead()), "control: the billet killed five")
 	check_eq(_worked, 1, "no billet of its kills")
-	check_eq(_count(), [0, _every()], "nor a count")
+	check_eq(_count(), [0, _full()], "nor a count")
 	return true
 
 
@@ -193,7 +204,7 @@ func test_a_phantom_is_no_enemy() -> bool:
 		var one := _foe(FELL, 20.0, true)
 		await physics_frames(2)
 		_kill(one)
-	check_eq(_count(), [0, _every()], "phantoms killed are not counted")
+	check_eq(_count(), [0, _full()], "phantoms killed are not counted")
 	await _kill_new(_every())
 	check(_billets().is_empty(), "nor is one a target")
 	return true
@@ -205,10 +216,10 @@ func test_another_s_kills_and_an_empty_slot() -> bool:
 	var one := _foe(FELL, 20.0)
 	await physics_frames(2)
 	_kill(one, HitInfo.make(1000.0, HitInfo.KIND_AREA, other, Vector3.RIGHT, 0.0, &"barrel"))
-	check_eq(_count(), [0, _every()], "not the hero's kill")
-	await _kill_new(_every() - 1)
+	check_eq(_count(), [0, _full()], "not the hero's kill")
+	await _kill_new(_full())
 	Events.door_taken.emit(&"stairs")
-	check_eq(_count(), [_every() - 1, _every()], "the count goes through a door with him")
+	check_eq(_count(), [_full(), _full()], "the count goes through a door with him")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	_rig.rig.drum.setup(rng)
@@ -216,7 +227,7 @@ func test_another_s_kills_and_an_empty_slot() -> bool:
 	await _kill_new(_every())
 	check(_billets().is_empty(), "a new run, no trophy: nothing flies")
 	check(_rig.rig.drum.take_trophy(HOT_SHOP) >= 0, "control: taken again")
-	check_eq(_count(), [0, _every()], "nothing kept of the last run")
+	check_eq(_count(), [0, _full()], "nothing kept of the last run")
 	return true
 
 

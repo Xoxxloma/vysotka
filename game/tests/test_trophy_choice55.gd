@@ -121,7 +121,7 @@ func test_four_trophies_cards_fit_in_a_row_at_1600_by_900() -> bool:
 	var was := tree.root.size
 	tree.root.size = Vector2i(1600, 900)
 	var view := Rect2(Vector2.ZERO, Vector2(1600.0, 900.0))
-	for boss: StringName in [&"trio", &"brigade", &"kadrovik"]:
+	for boss: StringName in [&"trio", &"brigade", &"kadrovik", &"conductor"]:
 		var ids := ModuleDb.trophy_ids(boss)
 		ids.sort_custom(func(a: StringName, b: StringName) -> bool: return not ModuleDb.get_def(a).shelved and ModuleDb.get_def(b).shelved)
 		ids.resize(4)
