@@ -1,4 +1,4 @@
-## Rules §8яф.2, §8яф.19: the choice of a boss's trophy on the screen - her four cards in a row, whole at
+## Rules §8яф.2, §8яф.19: the choice of a boss's trophy on the screen - her cards in a row, whole at
 ## 1600 x 900, each with its icon (or its name in its gear), the one chosen in its boss's slot at once with no
 ## chamber choice, shown on the HUD's drum. The director's part: test_trophies21; the slots: test_trophy_slots55.
 extends TestCase
@@ -84,7 +84,7 @@ func test_a_trophy_chosen_stands_in_its_slot_with_no_chamber_to_choose() -> bool
 	var cards := (_overlay.screen(&"cards") as CardChoiceScreen)
 	check(cards.is_open() and tree.paused, "§8щ.1 E: her cards, the game still")
 	var shown := cards.cards()
-	check_eq(shown.size(), 4, "§8яф.19 (the author: «все четыре») her four, all on the screen")
+	check_eq(shown.map(func(card: Dictionary) -> StringName: return card["id"]), ModuleDb.trophies_of_tier(1), "§8яф.19 all of hers that are given, on the screen")
 	for index in shown.size():
 		var id: StringName = shown[index]["id"]
 		check(ModuleDb.is_trophy(id) and shown[index]["kind"] == CardKind.ELITE, "card %d a trophy's, its gear" % (index + 1))

@@ -7,7 +7,7 @@ extends RefCounted
 
 ## «Убей двоих врагов одним выстрелом барабана». The task ids never change: a save holds them done.
 const LESSON_ARMOR := &"lesson_armor"
-## §8яу.23: «Выстрели перепрошитой каморой», «Поставь перепрошитый модуль».
+## §8яу.23: «Выстрели с прошитой карточкой», «Возьми прошитую карточку».
 const LESSON_CURSED := &"lesson_cursed"
 const LESSON_PSY40 := &"lesson_psy40"
 const DRILL_HAZARDS := &"drill_hazards"

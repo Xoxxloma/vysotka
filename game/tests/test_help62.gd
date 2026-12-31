@@ -70,7 +70,8 @@ func test_its_numbers_are_the_knobs() -> bool:
 	check(Strings.of(&"HELP_ROOMS_TEXT").contains("снимает %d психоза" % relief), "the rest's relief")
 	check(Strings.of(&"FIRST_REST_ROOM").contains("снизится на %d." % relief), "the rest room's first card")
 	check(Strings.of(&"HELP_BREAK_TEXT").contains("%d с" % roundi(PsychosisLoop.TUNING[&"psychosis/breakdown_sec"])), "the breakdown's seconds")
-	check(Strings.of(&"HELP_OVERCLOCK_TEXT").contains("+%d психоза" % roundi(PsychosisLoop.TUNING[&"psychosis/overclock_shot"])), "the overclocked shot's psychosis")
+	var flash_shot := Strings.decimal(PsychosisLoop.TUNING[&"psychosis/flash_shot"])
+	check(Strings.of(&"HELP_OVERCLOCK_TEXT").contains("добавляет %s психоза за выстрел" % flash_shot), "a flashed card's psychosis a shot")
 	check(Strings.of(&"HELP_AMPOULE_TEXT").contains("Полсекунды") and is_equal_approx(PsychosisLoop.TUNING[&"psychosis/ampoule_sec"], 0.5), "half a second after the prick")
 	return true
 

@@ -194,9 +194,9 @@ func test_passives_stay_plain() -> bool:
 	return true
 
 
-## §8яу.23: «Выстрели перепрошитой каморой» - an overclocked shot (a plain
-## one nothing); «Конспект» slows those within 5 m; «Поставь перепрошитый модуль» -
-## one overclocked in the drum; «Зачисти три комнаты подряд на психозе 60+» (§8яу.41).
+## §8яу.23: «Выстрели с прошитой карточкой» - an overclocked shot too (a plain
+## one nothing); «Конспект» slows those within 5 m; «Возьми прошитую карточку» -
+## one overclocked in the drum too; «Зачисти три комнаты подряд на психозе 60+» (§8яу.41).
 func test_the_teacher_s_lessons() -> bool:
 	_stage([&"chain"])
 	MetaStore.set_steps(&"notebook", 2)
@@ -208,8 +208,8 @@ func test_the_teacher_s_lessons() -> bool:
 	teacher.setup(director, _player, director.plan)
 	teacher.bind_drum(_controller)
 	teacher.set(&"_active", [TeacherTasks.LESSON_CURSED, TeacherTasks.LESSON_PSY40, TeacherTasks.TEST_BOSS70] as Array[StringName])
-	check_eq(TeacherTasks.text_of(TeacherTasks.LESSON_CURSED), "Выстрели перепрошитой каморой", "§8яу.23 the lesson's words")
-	check_eq(TeacherTasks.text_of(TeacherTasks.LESSON_PSY40), "Поставь перепрошитый модуль", "§8яу.23 the second's")
+	check_eq(TeacherTasks.text_of(TeacherTasks.LESSON_CURSED), "Выстрели с прошитой карточкой", "§8яу.23 the lesson's words")
+	check_eq(TeacherTasks.text_of(TeacherTasks.LESSON_PSY40), "Возьми прошитую карточку", "§8яу.23 the second's")
 	check_eq(TeacherTasks.text_of(TeacherTasks.TEST_BOSS70), "Зачисти три комнаты подряд на психозе 60+", "§8яу.41 the test's (was 70+)")
 	var near := _creep(Vector3(0.0, 0.0, -4.5))
 	var far := _creep(Vector3(0.0, 0.0, -6.0))
@@ -244,7 +244,7 @@ func test_the_teacher_s_lessons() -> bool:
 	return true
 
 
-## Rules §8яяг.14: with one chamber a run the lesson «Поставь перепрошитый модуль» counts a chamber a card overclocked.
+## Rules §8яяг.14: with one chamber a run the lesson «Возьми прошитую карточку» counts a chamber a card overclocked.
 func test_the_lesson_of_a_chamber_a_card_overclocked() -> bool:
 	_stage([])
 	MetaStore.set_steps(&"notebook", 2)
@@ -260,5 +260,38 @@ func test_the_lesson_of_a_chamber_a_card_overclocked() -> bool:
 	check(Upgrades.PSYCH_CARDS.overload(_controller.drum) >= 0, "control: a card overclocks it")
 	Events.tier_room_started.emit(Contracts.room({"fight": true, "type": Tiers.FIGHT}))
 	check(MetaStore.tasks_done().has(TeacherTasks.LESSON_PSY40), "the lesson done")
+	director.free()
+	return true
+
+
+## The lessons by a flashed taking of the drum, nothing overclocked: the next room's door counts the taking, a shot the
+## drum pays for counts itself; «Конспект» still wants an overclocked one.
+func test_the_lessons_of_a_flashed_taking() -> bool:
+	_stage([&"chain"])
+	MetaStore.set_steps(&"notebook", 2)
+	var director := RunDirector.new()
+	director.run = RunState.new()
+	director.run.upgrades[TeacherTasks.KONSPEKT] = 1
+	var teacher := TEACHER_RUN.new()
+	add_node(teacher)
+	teacher.setup(director, _player, director.plan)
+	teacher.bind_drum(_controller)
+	teacher.begin_run()
+	var near := _creep(Vector3(0.0, 0.0, -4.5))
+	await physics_frames(2)
+	_controller.drum.hammer = 1
+	_controller.loop_shot()
+	Events.tier_room_started.emit(Contracts.room({"fight": true, "type": Tiers.FIGHT}))
+	var done := MetaStore.tasks_done()
+	check(not done.has(TeacherTasks.LESSON_CURSED) and not done.has(TeacherTasks.LESSON_PSY40), "control: a clean drum, neither")
+	check(_controller.drum.flash(&"chain") and not _controller.drum.has_overclocked(), "control: flashed, not overclocked")
+	Events.tier_room_started.emit(Contracts.room({"fight": true, "type": Tiers.FIGHT}))
+	check(MetaStore.tasks_done().has(TeacherTasks.LESSON_PSY40), "a flashed one in the drum at the next room's door: done")
+	check(not MetaStore.tasks_done().has(TeacherTasks.LESSON_CURSED), "the shot's lesson waits for a shot")
+	_controller.advance(_controller.cooldown_left() + 0.01)
+	_controller.drum.hammer = 1
+	_controller.loop_shot()
+	check(MetaStore.tasks_done().has(TeacherTasks.LESSON_CURSED), "a shot the drum pays for: done")
+	check(not near.is_slowed(), "«Конспект» not by it")
 	director.free()
 	return true

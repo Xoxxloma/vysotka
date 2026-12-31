@@ -62,10 +62,10 @@ func test_the_trophies_by_the_catalog() -> bool:
 	check_eq(ModuleDb.trophy_ids(&"kadrovik"), [&"flourish", &"rubber_stamp", &"penalty", &"personal_file"] as Array[StringName], "§8яф.22 the Kadrovik's four")
 	for id in ModuleDb.trophy_ids(&"kadrovik"):
 		check_eq(ModuleDb.trophy_slot(id), 2, "§8яф.22 %s: his slot, the third" % id)
-	check_eq(ModuleDb.trophies_of_tier(1), ModuleDb.trophy_ids(&"trio"), "tier 1's boss: the Trio's")
+	check_eq(ModuleDb.trophies_of_tier(1), [&"thermo_loop", &"ram_drive", &"watch_code"] as Array[StringName], "tier 1's boss: the Trio's, «Рассинхрон» shelved")
 	check_eq(ModuleDb.trophies_of_tier(2), [&"coupling", &"counter_plan", &"hot_shop"] as Array[StringName], "tier 2's: the Brigade's, «Перекур» shelved (§8яяд.2)")
 	check_eq(ModuleDb.trophies_of_tier(3), ModuleDb.trophy_ids(&"kadrovik"), "§8яф.22 tier 3's: the Kadrovik's")
-	check_eq(ModuleDb.trophies_of_tier(4), ModuleDb.trophy_ids(&"conductor"), "§8яф.24 tier 4's: the Conductor's")
+	check_eq(ModuleDb.trophies_of_tier(4), [&"extra_arms", &"kettledrums", &"mark"] as Array[StringName], "§8яф.24 tier 4's: the Conductor's, «Шесть палочек» shelved")
 	for id in ModuleDb.trophy_ids(&"conductor"):
 		check_eq(ModuleDb.trophy_slot(id), 3, "§8яф.24 %s: his slot, the fourth" % id)
 	check(ModuleDb.trophies_of_tier(5).is_empty(), "the roof's: none")
@@ -233,7 +233,7 @@ func test_the_trio_down_her_door_waits_for_her_trophy() -> bool:
 	return true
 
 
-func test_her_four_then_her_slot_no_chamber() -> bool:
+func test_her_choice_then_her_slot_no_chamber() -> bool:
 	_with_record = true
 	await _build()
 	var held := _drum.drum.module_ids()
@@ -249,7 +249,7 @@ func test_her_four_then_her_slot_no_chamber() -> bool:
 	check_eq(_offers.size(), 1, "one offer")
 	if _offers.is_empty():
 		return true
-	check_eq(_offers[0], [&"thermo_loop", &"ram_drive", &"watch_code", &"desync"] as Array[StringName], "§8щ.1, §8яяд.3 all four of hers, the drum not overclocked")
+	check_eq(_offers[0], [&"thermo_loop", &"ram_drive", &"watch_code"] as Array[StringName], "§8щ.1 all of hers that are given")
 	check(_director.services.rewards.augment_chambers(&"watch_code").is_empty(), "§8яф.2 no chamber to choose for a trophy")
 	var cards_before := _director.run.cards_taken.size()
 	check(_director.services.rewards.take_augment(&"watch_code", -1), "§8яф.2 taken with no chamber")

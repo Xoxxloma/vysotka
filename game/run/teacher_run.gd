@@ -143,17 +143,16 @@ func _count_shot_kill(hit: HitInfo) -> void:
 			_otlichnik_left = TeacherTasks.tuned(&"perk/teacher/otlichnik_every")
 
 
-## §8яу.23: an overclocked chamber's shot (a module's; Q or F) - the lesson;
-## «Конспект» slows those within perk/teacher/notes_radius. Any module's shot
+## §8яу.23: a module's shot the drum pays flashed takings for, or an overclocked one - the lesson;
+## after an overclocked one «Конспект» slows those within perk/teacher/notes_radius. Any module's shot
 ## begins a count of its kills anew.
 func _on_drum_fired(result: ShotResult) -> void:
 	if result.outcome != Drum.OUT_MODULE:
 		return
 	_shot_kills = 0
-	if not result.overclocked:
-		return
-	_done(TeacherTasks.LESSON_CURSED)
-	if not _has(TeacherTasks.KONSPEKT) or not is_instance_valid(_player) or not is_inside_tree():
+	if result.overclocked or (is_instance_valid(_controller) and _controller.flash_price() > 0.0):
+		_done(TeacherTasks.LESSON_CURSED)
+	if not result.overclocked or not _has(TeacherTasks.KONSPEKT) or not is_instance_valid(_player) or not is_inside_tree():
 		return
 	var radius := TeacherTasks.tuned(&"perk/teacher/notes_radius")
 	for node in get_tree().get_nodes_in_group(Groups.ENEMIES):
@@ -165,10 +164,10 @@ func _on_drum_fired(result: ShotResult) -> void:
 			enemy.slow(TeacherTasks.tuned(&"perk/teacher/konspekt_sec"), TeacherTasks.tuned(&"perk/teacher/konspekt_slow"))
 
 
-## §8яу.23, §8яяг.14: «Поставь перепрошитый модуль» - a run has one chamber and it comes in plain, a card overclocks it
-## («Перепрошивка», the psych's first): the lesson counts it at the next room's door.
-func _note_overclocked() -> void:
-	if is_instance_valid(_controller) and _controller.drum.module_ids().any(_controller.drum.is_overclocked):
+## §8яу.23, §8яяг.14: «Возьми прошитую карточку» - a flashed taking in the drum, or a chamber a card overclocked:
+## the lesson counts it at the next room's door.
+func _note_flashed() -> void:
+	if is_instance_valid(_controller) and (_controller.drum.flashed_total() > 0 or _controller.drum.has_overclocked()):
 		_done(TeacherTasks.LESSON_PSY40)
 
 
@@ -198,7 +197,7 @@ func _on_room_started(info: RoomInfo) -> void:
 	_dezhurny_left = 0.0
 	_start_dezhurny()
 	_track_vent(info)
-	_note_overclocked()
+	_note_flashed()
 
 
 ## «Разминка» in a fighting room: the cut for what is left of its first seconds.

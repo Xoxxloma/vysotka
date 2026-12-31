@@ -10,8 +10,8 @@ var META_PATH: String = qa_meta_path("teacher17")
 ## The rules' pages: [id, kind, text, perk id].
 const PAGE_1 := [
 	[&"lesson_armor", "урок", "Убей двоих врагов одним выстрелом барабана", &"otlichnik"],
-	[&"lesson_cursed", "урок", "Выстрели перепрошитой каморой", &"konspekt"],
-	[&"lesson_psy40", "урок", "Поставь перепрошитый модуль", &""],
+	[&"lesson_cursed", "урок", "Выстрели с прошитой карточкой", &"konspekt"],
+	[&"lesson_psy40", "урок", "Возьми прошитую карточку", &""],
 ]
 const PAGE_2 := [
 	[&"drill_hazards", "упражнение", "Отбрось трёх врагов в опасность за одну комнату", &"shpargalka"],
@@ -125,7 +125,7 @@ func _overclocked_shot(chamber: int) -> bool:
 	return fired.size() > count and fired[count].outcome == Drum.OUT_MODULE and bool(fired[count].overclocked)
 
 
-## §8яу.23: «Поставь перепрошитый модуль» by the game's own way (§8яяг.14) - «Перепрошивка» taken in a cleared room, the
+## §8яу.23: «Возьми прошитую карточку» by the game's own way (§8яяг.14) - «Перепрошивка» taken in a cleared room, the
 ## next room's door. The chamber overclocked, NONE for none.
 func _overclock_by_the_card(run_seed: int) -> StringName:
 	if not Events.is_connected(&"teacher_task_done", _on_task_done):
@@ -195,8 +195,8 @@ func test_a_task_done_its_perk_from_the_next_run() -> bool:
 	await game_seconds(0.5)
 	check(await _overclocked_shot(2), "control: the overclocked «Помеха» fired")
 	await physics_frames(2)
-	check(_done.has(&"lesson_cursed"), "§8яу.23 «Выстрели перепрошитой каморой» done: %s" % [_done])
-	var line := "ЗАДАНИЕ УЧИТЕЛЯ: «Выстрели перепрошитой каморой» — выполнено"
+	check(_done.has(&"lesson_cursed"), "§8яу.23 «Выстрели с прошитой карточкой» done: %s" % [_done])
+	var line := "ЗАДАНИЕ УЧИТЕЛЯ: «Выстрели с прошитой карточкой» — выполнено"
 	check(_said(line), "§8л.12 «%s»" % line)
 	check(_strs(_done_for_good()).has("lesson_cursed"), "§8л.12 written to meta.cfg at once")
 	await game_seconds(SHOWN_SEC + 0.5)
@@ -207,12 +207,12 @@ func test_a_task_done_its_perk_from_the_next_run() -> bool:
 	await game_seconds(0.5)
 	await _overclocked_shot(2)
 	check_eq(_done.count(&"lesson_cursed"), 1, "§8л.12 a task done once")
-	check(not _done.has(&"lesson_psy40"), "§8яу.23 «Поставь перепрошитый модуль» not by a shot")
+	check(not _done.has(&"lesson_psy40"), "§8яу.23 «Возьми прошитую карточку» not by a shot")
 	kill(creep)
 	await _end()
 	var overclocked := await _overclock_by_the_card(17113)
 	check(overclocked != ModuleDb.NONE, "control: the chamber overclocked by «Перепрошивка»")
-	check(_done.has(&"lesson_psy40"), "§8яу.23 «Поставь перепрошитый модуль» done: %s" % [_done])
+	check(_done.has(&"lesson_psy40"), "§8яу.23 «Возьми прошитую карточку» done: %s" % [_done])
 	await _end()
 	# The next run: «Конспект» in the pool, a teacher's perk; no perk of the lesson of 40.
 	await _setup(17111)

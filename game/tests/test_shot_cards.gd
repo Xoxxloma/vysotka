@@ -237,7 +237,7 @@ func test_the_spark_of_a_shot_s_crit_once_a_shot() -> bool:
 	return true
 
 
-## The psych's cards, its crossings and its trophies wait for no overclocked chamber: they come from the first tier.
+## The psych's cards and its crossings wait for no overclocked chamber: they come from the first tier.
 func test_what_lives_by_psychosis_waits_for_nothing() -> bool:
 	Tuning.add_modifier(SOURCE, &"meta/unlock_stage", Tuning.Op.SET, 4.0)
 	var run := RunState.new()
@@ -248,6 +248,4 @@ func test_what_lives_by_psychosis_waits_for_nothing() -> bool:
 	for id: StringName in of_psych + StyleCards.crossings().filter(func(each: StringName) -> bool: return StyleCards.pair(each).has(&"psych")):
 		check(not StyleCards.held_back(run).has(id), "«%s» may come" % StyleCards.title(id))
 	check(Styles.open_crossings(run).has(&"overheat"), "a crossing due opens")
-	check(ModuleDb.trophies_of_tier(1).has(&"desync"), "«Рассинхрон»")
-	check(ModuleDb.trophies_of_tier(4).has(&"six_batons"), "«Шесть палочек»")
 	return true

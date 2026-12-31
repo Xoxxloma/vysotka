@@ -295,13 +295,14 @@ const PASSIVE_ROWS: Array[Dictionary] = [
 ## Rules §8щ, §8яф (§8яф.12-17, §8яф.14; §8яф.18: a fourth trophy a boss): the bosses' trophies (docs/catalog.md) -
 ## all passive (is_passive), each in its boss's slot of the drum outside the chambers (Drum.take_trophy), at
 ## work while it is there (Trophies); none fires, none misfires. Never in an elite's offer or the loot; a
-## boss's four after its fall (trophies_of_tier: all four shown), one taken.
+## boss's four after its fall (trophies_of_tier: all shown but the shelved), one taken.
 ## "boss": whose - its id (BossDef.id; a tier's boss: TierDef.tier_boss).
+## «Рассинхрон» and «Шесть палочек» are shelved with «Перепрошивка»: only an overclocked shot sets them off.
 const TROPHY_ROWS: Array[Dictionary] = [
 	{"id": &"thermo_loop", "boss": &"trio", "lays": {&"crit/chance": &"trophy/thermo_loop/crit"}, "says": [&"crit_chance"], "gives": [BuildWords.CRIT], "takes": [BuildWords.CRIT]},
 	{"id": &"ram_drive", "boss": &"trio", "gives": [BuildWords.WALL], "takes": [BuildWords.STRIKE]},
 	{"id": &"watch_code", "boss": &"trio"},
-	{"id": &"desync", "boss": &"trio"},
+	{"id": &"desync", "boss": &"trio", "shelved": true},
 	{"id": &"coupling", "boss": &"brigade", "takes": [BuildWords.DASH]},
 	{"id": &"counter_plan", "boss": &"brigade", "takes": [BuildWords.KILL]},
 	{"id": &"smoke_break", "boss": &"brigade", "takes": [BuildWords.HURT], "shelved": true},
@@ -318,7 +319,7 @@ const TROPHY_ROWS: Array[Dictionary] = [
 		"effect": "res://drum/trophies/kettledrums.gd"},
 	{"id": &"mark", "boss": &"conductor", "gives": [BuildWords.CRIT],
 		"effect": "res://drum/trophies/mark.gd"},
-	{"id": &"six_batons", "boss": &"conductor",
+	{"id": &"six_batons", "boss": &"conductor", "shelved": true,
 		"effect": "res://drum/trophies/six_batons.gd"},
 ]
 

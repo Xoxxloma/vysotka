@@ -1,4 +1,4 @@
-## Acceptance, §8яф.24, §8щ.1: the Conductor's trophies in the game's own scene - he falls, his four are offered, the
+## Acceptance, §8яф.24, §8щ.1: the Conductor's trophies in the game's own scene - he falls, his three are offered, the
 ## one chosen stands in the fourth slot, goes with the hero over the stairs onto the roof and works there; a new run
 ## begins without it.
 extends "res://tests/qa/qa_base.gd"
@@ -39,9 +39,6 @@ func _win(id: StringName) -> bool:
 	await past_the_entrance()
 	no_hit_stop()
 	player.health.invulnerable = true
-	# «Шесть палочек» come only to an overclocked chamber (rules §8яяд.3).
-	check(drum.drum.overclock(drum.drum.own_chamber()), "control: the chamber overclocked")
-	Events.drum_changed.emit()
 	var him := await _conductor()
 	check(him != null, "control: the Conductor")
 	if him == null:
@@ -66,7 +63,8 @@ func _win(id: StringName) -> bool:
 	for card in cards.cards():
 		var offered: StringName = card["id"]
 		ids.append(offered)
-	check_eq(ids.size(), 4, "§8яф.24 his four: %s" % str(ids))
+	check_eq(ids.size(), 3, "§8яф.24 his three, «Шесть палочек» shelved: %s" % str(ids))
+	check(not ids.has(BATONS), "«Шесть палочек» not among them")
 	check(ids.has(id), "«%s» among them: %s" % [id, str(ids)])
 	if not ids.has(id) or not cards.choose(ids.find(id)):
 		return false
@@ -95,7 +93,7 @@ func _to_the_roof() -> void:
 
 
 func test_each_stands_goes_on_and_ends_with_the_run() -> bool:
-	for id: StringName in ModuleDb.trophy_ids(TierDef.CONDUCTOR):
+	for id: StringName in ModuleDb.trophies_of_tier(4):
 		if not await _win(id):
 			await finish()
 			continue
