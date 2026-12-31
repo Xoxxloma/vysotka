@@ -1,6 +1,6 @@
 ## A drum chamber's look (§8як.8): on the HUD's dial (DrumWidget) and on the screens that show the drum large, chamber
-## choice and reorder. Category from its card; rims and halo scaled from DIAL_RADIUS; an overclocked one wears the static
-## edge (§8яу.6), a silent one its felt (§8ш.9), in a jam (§8т.8) all of it is grey. No class_name: preload("res://ui/dial_chamber.gd").
+## choice and reorder. Category from its card; rims and halo scaled from DIAL_RADIUS; an overclocked one and a flashed one wear the
+## static edge (§8яу.6), a silent one its felt (§8ш.9), in a jam (§8т.8) all of it is grey. No class_name: preload("res://ui/dial_chamber.gd").
 extends RefCounted
 
 const OVERCLOCK := preload("res://ui/overclock_look.gd")
@@ -75,8 +75,11 @@ static func draw(canvas: CanvasItem, drum: Drum, chamber: int, centre: Vector2, 
 			canvas.draw_colored_polygon(points, COLOR_JAMMED if jammed else DIAL_PASSIVE)
 			points.append(points[0])
 			canvas.draw_polyline(points, COLOR_JAMMED_RIM if jammed else DIAL_PASSIVE_RIM, 1.6 * s, true)
-	if drum.is_overclocked_chamber(chamber) and not jammed:
-		OVERCLOCK.draw_edge(canvas, centre, r)
+	if OVERCLOCK.marks(drum, chamber) and not jammed:
+		if kind == &"passive":
+			OVERCLOCK.draw_band(canvas, centre, r, PI / 6.0)
+		else:
+			OVERCLOCK.draw_edge(canvas, centre, r)
 	var module := drum.module_at(chamber)
 	if MUTE.is_mute(drum, chamber):
 		MUTE.draw(canvas, module, centre, r)

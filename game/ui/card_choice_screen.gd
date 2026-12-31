@@ -18,6 +18,8 @@ const KEYS_LEAVE_TEXT := &"CARD_KEYS_LEAVE"
 const CARD_SIZE := Vector2(330.0, 600.0)
 ## The gap between a card's lines (the level row and the price must fit).
 const CARD_GAP := 6
+## A flashed card's: its price's line fits under the longest of them.
+const CARD_GAP_FLASHED := 4
 ## A card with no poster: its line in this many lines, its font down from
 ## FONT_BODY to FONT_SMALL less LINE_SHRINK («Гарпун»'s, «Пулемётная лента»'s).
 const FRAME_LINES := 4
@@ -55,7 +57,7 @@ const NAME_FONT_MIN := 13
 const NBSP := "\u00a0"
 ## A word this short at the end of a line keeps to the word before it («лечение на 10»).
 const SHORT_LAST := 3
-## The overclock's marks (§8яу.6).
+## The marks of a card that gives psychosis with a shot, an overclocked or a flashed one (§8яу.6).
 const OVERCLOCK := preload("res://ui/overclock_look.gd")
 ## §8яф.6: a trophy's icon in its card's gear - inside the gear's inner ring (0.7 of the frame), a share of
 ## the frame.
@@ -151,7 +153,8 @@ func _input(event: InputEvent) -> void:
 
 ## Shows a card offer: its cards, each {"id": StringName, "kind": CardKind.UPGRADE / ACTIVE / PASSIVE / ELITE,
 ## "title": the name without quotes, "line": one line of effect, "note": a line under it (optional; an active or a
-## passive one has its own), "sign": a prize's (PRIZE_PLATE.SIGNS: its plate for a poster)}; its extra answer's button (X) when it has one; Esc declines where it may be left. Another
+## passive one has its own), "sign": a prize's (PRIZE_PLATE.SIGNS: its plate for a poster), "flashed": true
+## on one whose taking is flashed}; its extra answer's button (X) when it has one; Esc declines where it may be left. Another
 ## kind is not this screen's.
 func show_offer(offer: Offer) -> bool:
 	var shown := offer as CARD_OFFER
@@ -436,7 +439,10 @@ static func card_view(card: Dictionary, index: int = -1) -> Button:
 	_card_line(column, card, poster != null)
 	_card_note(column, card, kind)
 	if bool(card.get("overclocked", false)) and kind == CardKind.ACTIVE:
-		_overclocked(button, column)
+		_in_static(button, column, "Overclock", OVERCLOCK.note(DrumController.overclock_price()))
+	if card.get("flashed", false):
+		_in_static(button, column, "Flashed", OVERCLOCK.flash_note(OVERCLOCK.flash_price(1)))
+		column.add_theme_constant_override(&"separation", CARD_GAP_FLASHED)
 	# §8ц.8: the house's guard against the card's module - grey.
 	var guard := str(card.get("guard", ""))
 	if not guard.is_empty():
@@ -513,16 +519,15 @@ static func _card_label(node_name: String, text: String, font_size: int, color: 
 	return label
 
 
-## §8яу.6: a «перепрошитый» augmentation's card - rimmed with static, its frame's toothed ring, its price's
-## line in cold white.
-static func _overclocked(button: Button, column: VBoxContainer) -> void:
+## §8яу.6: the card of what gives psychosis with a shot - rimmed with static, its frame's toothed ring, its price's
+## line `text` in cold white (a label `node_name`).
+static func _in_static(button: Button, column: VBoxContainer, node_name: String, text: String) -> void:
 	OVERCLOCK.style_card(button)
 	var frame := button.find_child("Frame", true, false) as CardFrame
 	if frame != null:
 		frame.overclocked = true
-	var text := OVERCLOCK.note(DrumController.overclock_price())
 	var tag := UiStyle.label(typeset(text), UiStyle.FONT_SMALL, OVERCLOCK.NOTE_COLOR)
-	tag.name = "Overclock"
+	tag.name = node_name
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tag.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tag.custom_minimum_size.x = CARD_SIZE.x - CARD_MARGIN * 2.0

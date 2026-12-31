@@ -26,7 +26,7 @@ const ICON_SPENT_ALPHA := 0.6
 const PIP := 3.312
 const PIP_STEP := 3.0
 const PIP_DOWN := 0.7
-## The overclock's rim inside the disc's edge and its teeth.
+## The static's rim inside the disc's edge and its teeth, an overclocked or a flashed chamber's.
 const EDGE_RIM := 4.8
 const EDGE_TEETH := 24
 const EDGE_IN := 0.6
@@ -132,7 +132,7 @@ func _read() -> Look:
 	now.level = drum.own_level()
 	now.jammed = _controller.is_jammed() or _controller.is_sealed()
 	now.mute = MUTE.is_mute(drum, Drum.OWN)
-	now.overclocked = drum.is_overclocked_chamber(Drum.OWN) and not now.jammed
+	now.overclocked = OVERCLOCK.marks(drum, Drum.OWN) and not now.jammed
 	now.shares = _shares(_controller.stock())
 	return now
 

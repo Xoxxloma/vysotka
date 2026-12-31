@@ -1,6 +1,6 @@
-## An overclocked («перепрошитый») augmentation in the interface (§8яу.6): static in a thin white contour
-## plus a toothed edge, never by colour alone (art-bible §2.6). Whatever it draws in COLOR its canvas turns
-## into static (art/static_look.gd). No class_name: preload("res://ui/overclock_look.gd").
+## What gives psychosis with a shot, in the interface - an overclocked («перепрошитый») chamber (§8яу.6), a flashed
+## («прошитая») card of the drum: static in a thin white contour plus a toothed edge, never by colour alone
+## (art-bible §2.6). Whatever it draws in COLOR its canvas turns into static (art/static_look.gd). No class_name: preload("res://ui/overclock_look.gd").
 extends RefCounted
 
 const SELF := preload("res://ui/overclock_look.gd")
@@ -14,6 +14,8 @@ const COLOR_DEEP := Palette.GLITCH_DEEP
 ## The card's line under its frame: the static's cold white (a text, not a rim).
 const NOTE_COLOR := Palette.GLITCH_PALE
 const NOTE_SHOT_KEY := &"OVERCLOCK_TAG_SHOT"
+const FLASH_SHOT_KEY := &"FLASH_TAG_SHOT"
+const FLASH_KNOB := &"psychosis/flash_shot"
 ## The toothed ring as a white picture (its shape for the world's static:
 ## STATIC.picture_material), the dial's edge drawn big: the mark over the hero
 ## (ChamberMark); the share of its side the chamber inside it takes.
@@ -28,6 +30,10 @@ const EDGE_TEETH := 10
 const EDGE_IN := 1.0
 const EDGE_OUT := 4.0
 const EDGE_LINE := 1.5
+## The band along a passive's hexagon, outside it (its level's notches and its letters stay clear), at DIAL_RADIUS: its
+## width, a grain between its two white lines, and its middle off the hexagon.
+const BAND := 4.0
+const BAND_OUT := 2.4
 ## The frame's ring: its teeth, from the frame's edge out how far (a share of its
 ## half), its line's width (a share too, at least FRAME_LINE_MIN px); a soft dark
 ## under it (it reads over a light card).
@@ -63,6 +69,21 @@ static func draw_edge(canvas: CanvasItem, centre: Vector2, r: float) -> void:
 	var s := r / DIAL_RADIUS
 	canvas.draw_arc(centre, r - EDGE_RIM * 0.5 * s, 0.0, TAU, 40, COLOR, EDGE_RIM * s, true)
 	canvas.draw_polyline(teeth_points(centre, r + EDGE_IN * s, r + EDGE_OUT * s, EDGE_TEETH, -PI * 0.5), COLOR, EDGE_LINE * s, true)
+
+
+## The static along a hexagon at `centre`, `r` its half across the points, the first of them at `turn` (radians):
+## a flashed passive's edge.
+static func draw_band(canvas: CanvasItem, centre: Vector2, r: float, turn: float) -> void:
+	STATIC.wear(canvas)
+	var s := r / DIAL_RADIUS
+	var points := PackedVector2Array()
+	for index in 6:
+		points.append(centre + Vector2.from_angle(turn + TAU * float(index) / 6.0) * (r + BAND_OUT * s / cos(PI / 6.0)))
+	# It closes in the middle of a side, where the two ends make no notch.
+	var middle := (points[0] + points[5]) * 0.5
+	points.insert(0, middle)
+	points.append(middle)
+	canvas.draw_polyline(points, COLOR, BAND * s, true)
 
 
 ## The overclock's ring round a card's frame at `centre`, `radius` its half (as
@@ -105,6 +126,21 @@ static func style_card(button: Button) -> void:
 ## The line under an overclocked card: its shot's psychosis, `price` (a passive one is never overclocked, §8яу.4а).
 static func note(price: float) -> String:
 	return Strings.fill(NOTE_SHOT_KEY, {"price": roundi(price)})
+
+
+## What `takings` flashed ones of an augment add to a shot's psychosis.
+static func flash_price(takings: int) -> float:
+	return PsychosisLoop.tuned(FLASH_KNOB) * takings
+
+
+## The line of what flashed cards add to every shot's psychosis, `price` - one card's or the whole drum's.
+static func flash_note(price: float) -> String:
+	return Strings.fill(FLASH_SHOT_KEY, {"price": price})
+
+
+## What `chamber` of `drum` holds wears the edge: it is overclocked, or was taken flashed at least once.
+static func marks(drum: Drum, chamber: int) -> bool:
+	return drum.is_overclocked_chamber(chamber) or drum.flashed_of(drum.module_at(chamber)) > 0
 
 
 ## A Control that draws the overclock's edge round its own box: a dial chamber's

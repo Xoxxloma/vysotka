@@ -640,6 +640,7 @@ INSTALL_REPLACE,{chamber} · заменить «{module}»,,,,,кнопка: д�
 INSTALL_BASE_AFTER,база психоза станет %d,
 INSTALL_SHOT_PSY,психоз за выстрел: +%d,
 OVERCLOCK_TAG_SHOT,"перепрошит: +{price} психоза за выстрел",
+FLASH_TAG_SHOT,+{price} психоза за выстрел,
 INSTALL_TAKEN,{chamber} · {module}\nуже стоит в барабане,
 INSTALL_LIMIT,Установка на ярусе: %d/1. Поставишь — остальные модули этого яруса уйдут в лом,
 INSTALL_ELITES,Элит впереди на ярусе: %d,

@@ -92,6 +92,8 @@ const CARD_COLUMNS := 8
 const CHAMBER_ICON := 56.0
 const CHAMBER_WIDTH := 94.0
 const CELLS_GAP := 2
+## Between a group's heading and what stands on its line.
+const HEADING_GAP := 14
 ## A chamber's and a slot's cell: its icon, the row of its level's marks, a name of two lines clear of the
 ## focus's rim (the final pass of task 55: «привод» stood on the rim at 52).
 const PIPS_ROW := 17.0
@@ -111,7 +113,8 @@ const TASK_LINE := "• %s"
 
 ## What is shown, in order: each {"what": "upgrade" | "chamber" | "slot", "id",
 ## "times" (upgrades), "kind" (ChamberIcon's, chambers), "number" (chambers: the place's, 0 the run's own), "card" (CardChoiceScreen's
-## dictionary: an upgrade's "rarity", a chamber's "overclocked"), "poster" (a
+## dictionary: an upgrade's "rarity", a chamber's "overclocked"), "flashed" (chambers: how many times
+## it was taken flashed), "poster" (a
 ## texture or null), "info" and "slot" (slots: DrumController.trophy_slot's
 ## dictionary, its number from 0)}.
 var _items: Array[Dictionary] = []
@@ -127,6 +130,8 @@ var _own_box: VBoxContainer
 var _own: HBoxContainer
 var _drum_box: VBoxContainer
 var _drum: HBoxContainer
+## What a shot of the drum costs in psychosis, by its heading.
+var _shot_price: Label
 var _slots_box: VBoxContainer
 var _slots: HBoxContainer
 var _tasks: Label
@@ -194,6 +199,9 @@ func refresh(live: RunLive, drum: DrumController) -> void:
 	_fill_cards()
 	_own_box.visible = _own.get_child_count() > 0
 	_drum_box.visible = shows_drum
+	var price := drum.flash_price() if shows_drum else 0.0
+	_shot_price.text = OVERCLOCK.flash_note(price)
+	_shot_price.visible = price > 0.0
 	_slots_box.visible = shows_slots
 	_tasks.text = tasks_text(TeacherTasks.active())
 	_tasks.visible = not _tasks.text.is_empty()
@@ -334,7 +342,8 @@ static func _chamber_item(drum: Drum, chamber: int, number: int) -> Dictionary:
 		card["muted"] = true
 	if level > 0:
 		card["level"] = level
-	return {"what": &"chamber", "id": id, "kind": kind, "number": number, "card": card, "poster": null}
+	return {"what": &"chamber", "id": id, "kind": kind, "number": number, "card": card, "poster": null,
+		"flashed": drum.flashed_of(id)}
 
 
 ## A chamber's card for the large view: its module's (as the augments' choice
@@ -439,6 +448,9 @@ func _chamber_cell(item: Dictionary) -> Button:
 		edge.name = "Overclock"
 		edge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		icon.add_child(edge)
+	if item["flashed"] > 0:
+		# Its whole cell in static, as its card in the choice: the letters of its icon and its level stay clear.
+		OVERCLOCK.style_card(button)
 	if (item["card"] as Dictionary).has("muted"):
 		MUTE.cover(icon)
 	# Its module's level - the marks under the icon, clear of a passive one's letters.
@@ -566,7 +578,7 @@ func _show_detail(index: int) -> void:
 		holder.add_child(CARD_POSTER.poster(poster, Strings.quoted(title), CardChoiceScreen.slogan_of(item["id"])))
 	else:
 		var frame := _detail_frame(holder, card["kind"])
-		frame.overclocked = bool(card.get("overclocked", false))
+		frame.overclocked = bool(card.get("overclocked", false)) or item.get("flashed", 0) > 0
 		if item["what"] == &"upgrade":
 			_detail_title(frame, card)
 		else:
@@ -620,6 +632,11 @@ func _detail_notes(item: Dictionary) -> void:
 		var tag := _words(CardChoiceScreen.typeset(OVERCLOCK.note(DrumController.overclock_price())), UiStyle.FONT_SMALL, OVERCLOCK.NOTE_COLOR)
 		tag.name = "Overclock"
 		_detail.add_child(tag)
+	var flashed: int = item.get("flashed", 0)
+	if flashed > 0:
+		var flash_tag := _words(CardChoiceScreen.typeset(OVERCLOCK.flash_note(OVERCLOCK.flash_price(flashed))), UiStyle.FONT_SMALL, OVERCLOCK.NOTE_COLOR)
+		flash_tag.name = "Flashed"
+		_detail.add_child(flash_tag)
 	if card.has("muted"):
 		_detail.add_child(_words(Strings.of(MUTED_KEY), UiStyle.FONT_SMALL, KIT.PAPER))
 	var style := Styles.style_of(item["id"])
@@ -744,6 +761,9 @@ func _drum_band() -> HBoxContainer:
 	_own_box = _boxed(band, Strings.of(OWN_KEY), _own)
 	_drum = _group("Drum")
 	_drum_box = _boxed(band, Strings.of(DRUM_KEY), _drum)
+	_shot_price = KIT.ink_label("", UiStyle.FONT_SMALL, OVERCLOCK.NOTE_COLOR)
+	_shot_price.name = "ShotPrice"
+	_drum_box.get_child(0).add_child(_shot_price)
 	_slots = _group("Slots")
 	_slots_box = _boxed(band, TROPHY.heading(), _slots)
 	_slots_box.name = "Trophies"
@@ -758,11 +778,14 @@ static func _group(node_name: String) -> HBoxContainer:
 	return row
 
 
-## `row` under its `heading`, put into `band`.
+## `row` under a line with its `heading`, put into `band`.
 static func _boxed(band: HBoxContainer, heading: String, row: HBoxContainer) -> VBoxContainer:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 10)
-	box.add_child(KIT.ink_label(heading, UiStyle.FONT_BODY + 2, KIT.INK_HEAD))
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override(&"separation", HEADING_GAP)
+	line.add_child(KIT.ink_label(heading, UiStyle.FONT_BODY + 2, KIT.INK_HEAD))
+	box.add_child(line)
 	box.add_child(row)
 	band.add_child(box)
 	return box
