@@ -369,6 +369,7 @@ TierPlan
 TierRewards
 Tiers
 TimeScene
+TowerShow
 Traits
 Trophies
 TrophyDesync
