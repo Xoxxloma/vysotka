@@ -52,18 +52,20 @@ const DEFAULTS: Dictionary[StringName, float] = {
 }
 
 
-## A place for one of the chamber's own passives (slots()): what stands in it, ModuleDb.NONE nothing, and the level the
-## place gives it.
+## A place for one of the chamber's own passives (slots()): what stands in it, ModuleDb.NONE nothing, the level the
+## place gives it, how many times it was taken flashed (flash()).
 class Slot:
 	extends RefCounted
 	var place: int
 	var module: StringName
 	var level: int
+	var flashed: int
 
-	func _init(p_place: int, p_module: StringName, p_level: int) -> void:
+	func _init(p_place: int, p_module: StringName, p_level: int, p_flashed: int) -> void:
 		place = p_place
 		module = p_module
 		level = p_level
+		flashed = p_flashed
 
 	func is_empty() -> bool:
 		return module == ModuleDb.NONE
@@ -85,6 +87,8 @@ var _own_level: int = 1
 var _layout: Array[StringName] = []
 ## Rules §8яу.2: the augments overclocked (an id is once in a drum).
 var _overclocked: Array[StringName] = []
+## How many times each augment of the drum was taken flashed; one never taken so is not in it.
+var _flashed: Dictionary[StringName, int] = {}
 ## Rules §8яф.2: the trophies' slots (TROPHY_SLOTS), ModuleDb.NONE an empty one.
 var _trophies: Array[StringName] = []
 ## The levels of the places, 1-3 each, an empty one's too (rules §8яяг.5): what is put in stands at its chamber's level;
@@ -113,6 +117,7 @@ func setup_chambers(layout: Array[StringName]) -> void:
 		for i in CHAMBERS:
 			_layout.append(EMPTY)
 	_overclocked.clear()
+	_flashed.clear()
 	_trophies.fill(ModuleDb.NONE)
 	_levels.resize(_layout.size())
 	_levels.fill(1)
@@ -151,7 +156,7 @@ func own_level() -> int:
 func slots() -> Array[Slot]:
 	var out: Array[Slot] = []
 	for place in chamber_count():
-		out.append(Slot.new(place, module_at(place), level_at(place)))
+		out.append(Slot.new(place, module_at(place), level_at(place), flashed_of(module_at(place))))
 	return out
 
 
@@ -237,6 +242,34 @@ func overclock(id: StringName) -> bool:
 	return true
 
 
+## Augment `id` of the drum, the run's own chamber or one in a place, taken flashed once more: no stronger for
+## it, each such taking has its price in psychosis a shot (DrumLive.flash_price). It goes with the augment when that
+## leaves the drum. False for one the drum lacks; a trophy stands in no chamber.
+func flash(id: StringName) -> bool:
+	if not module_ids().has(id):
+		return false
+	_flashed[id] = flashed_of(id) + 1
+	return true
+
+
+## How many times augment `id` of the drum was taken flashed; 0 for one it lacks.
+func flashed_of(id: StringName) -> int:
+	return _flashed.get(id, 0)
+
+
+## flashed_of() the run's own chamber.
+func own_flashed() -> int:
+	return flashed_of(_own)
+
+
+## The flashed takings of the whole drum.
+func flashed_total() -> int:
+	var total := own_flashed()
+	for slot in slots():
+		total += slot.flashed
+	return total
+
+
 ## The chamber the next shot fires: the one under the hammer, or the first
 ## after it not skipped when it is.
 func shot_chamber() -> int:
@@ -316,6 +349,7 @@ func install(chamber: int, id: StringName) -> StringName:
 	var replaced := module_at(chamber)
 	_layout[chamber] = id
 	_overclocked.erase(replaced)
+	_flashed.erase(replaced)
 	return replaced
 
 
@@ -339,6 +373,7 @@ func exchange(chamber: int, id: StringName) -> StringName:
 	var held := _layout[chamber]
 	_layout[chamber] = id
 	_overclocked.erase(held)
+	_flashed.erase(held)
 	if id == EMPTY:
 		settle_hammer()
 	return held
@@ -355,6 +390,7 @@ func choose_own(id: StringName) -> bool:
 	if not ModuleDb.has(id) or ModuleDb.is_trophy(id) or ModuleDb.is_passive(id) or _holds(id):
 		return false
 	_overclocked.erase(_own)
+	_flashed.erase(_own)
 	_own = id
 	_own_level = 1
 	hammer = OWN
@@ -407,7 +443,7 @@ func _is_slot(chamber: int) -> bool:
 
 
 ## «Перестановка» (rules §8м.3): the places `a` and `b` trade what they hold - a module, a
-## passive augment, nothing (an overclocked one stays overclocked, its level goes with it). The hammer
+## passive augment, nothing (overclocked and flashed it stays, its level goes with it). The hammer
 ## stays: what came under it fires next. False - nothing changes - for one
 ## outside the drum or `a` == `b`.
 func swap_chambers(a: int, b: int) -> bool:

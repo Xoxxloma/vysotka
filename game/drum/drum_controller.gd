@@ -413,7 +413,8 @@ func _is_blocked() -> bool:
 
 
 ## A shot of the drum went off (`result` Drum's, its `via` set): §8яу.4 - an overclocked chamber's shot
-## +overclock_price() (§8яу.4а: a misfire never - a passive one is never overclocked); then
+## +overclock_price() (§8яу.4а: a misfire never - a passive one is never overclocked), any module's
+## +flash_price(), as it is said to the screen; then
 ## said and done - Events.drum_fired, the caption, module_cast for a module (casting_overclocked set
 ## through it).
 func _resolve_shot(result: ShotResult) -> void:
@@ -422,6 +423,7 @@ func _resolve_shot(result: ShotResult) -> void:
 	if overclocked and outcome == Drum.OUT_MODULE:
 		add_psychosis(overclock_price())
 	if outcome == Drum.OUT_MODULE:
+		add_psychosis(flash_price(), false)
 		result.same_again = result.module == _last_shot
 		_last_shot = result.module
 	Events.drum_fired.emit(result)
@@ -440,6 +442,11 @@ func _resolve_shot(result: ShotResult) -> void:
 static func overclock_price() -> float:
 	var whole := PsychosisLoop.tuned(&"psychosis/overclock_shot")
 	return clampf(whole * _cards_share(), minf(PsychosisLoop.tuned(&"psychosis/overclock_least"), whole), whole)
+
+
+## `psychosis/flash_shot` for each flashed taking in the drum; 0 with the drum switched off.
+func flash_price() -> float:
+	return maxf(PsychosisLoop.tuned(&"psychosis/flash_shot"), 0.0) * drum.flashed_total() if _psychosis_on() else 0.0
 
 
 ## Q: the wheel's (_wheel_q). §8в.6: no R.

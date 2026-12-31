@@ -19,6 +19,8 @@ const TUNING: Dictionary[StringName, float] = {
 	## (DrumController.overclock_price).
 	&"psychosis/overclock_shot": 10.0,
 	&"psychosis/overclock_least": 4.0,
+	## A shot of the drum adds this for each flashed taking in it (DrumLive.flash_price).
+	&"psychosis/flash_shot": 0.5,
 	## §8яу.8: the breakdown's and the ampoule's rise of the floor never over this.
 	&"psychosis/floor_max": 60.0,
 	## §8яу.9: 1 - the drum silent in a breakdown, neither charged nor fired

@@ -136,6 +136,11 @@ func psychosis_total() -> float:
 	return 0.0
 
 
+## The psychosis a shot adds now for the drum's flashed takings (Drum.flash), whatever the recharge; a misfire adds none.
+func flash_price() -> float:
+	return 0.0
+
+
 func psychosis_base() -> float:
 	return 0.0
 
