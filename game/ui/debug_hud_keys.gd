@@ -28,6 +28,7 @@ const MAIN_KEYS: Array = [
 		[&"drum/arm_scale", "барабан на руке: размер"], [&"drum/arm_glow", "барабан на руке: свет камор"],
 		[&"psychosis/overclock_shot", "разгон: психоз за выстрел"], [&"psychosis/overclock_least", "разгон: не меньше"], [&"psychosis/floor_max", "потолок кобальта"], [&"psychosis/break_silent", "в срыве барабан молчит"], [&"overclock/damage", "разгон: урон"],
 		[&"overclock/area", "разгон: площадь"],
+		[&"psychosis/flash_shot", "прошитая: психоз за выстрел"], [&"aug/flash_chance", "прошитая: шанс карточки (0–1)"],
 		[&"psychosis/rest_relief", "отдых снимает психоза"], [&"psychosis/stairs_relief", "лестница снимает психоза"], [&"psychosis/boss_relief", "победа над боссом снимает психоза"],
 	]],
 	["Телеграфы", [

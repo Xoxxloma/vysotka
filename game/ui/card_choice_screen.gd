@@ -20,6 +20,8 @@ const CARD_SIZE := Vector2(330.0, 600.0)
 const CARD_GAP := 6
 ## A flashed card's: its price's line fits under the longest of them.
 const CARD_GAP_FLASHED := 4
+## A card's with the note of what it does to the drum («сразу прошьёт «…»») whose lines do not all stand on it at CARD_GAP.
+const CARD_GAP_NOTED := 2
 ## A card with no poster: its line in this many lines, its font down from
 ## FONT_BODY to FONT_SMALL less LINE_SHRINK («Гарпун»'s, «Пулемётная лента»'s).
 const FRAME_LINES := 4
@@ -443,6 +445,8 @@ static func card_view(card: Dictionary, index: int = -1) -> Button:
 	if card.get("flashed", false):
 		_in_static(button, column, "Flashed", OVERCLOCK.flash_note(OVERCLOCK.flash_price(1)))
 		column.add_theme_constant_override(&"separation", CARD_GAP_FLASHED)
+	if card.get("note_overclock", false):
+		column.minimum_size_changed.connect(_close_up.bind(column))
 	# §8ц.8: the house's guard against the card's module - grey.
 	var guard := str(card.get("guard", ""))
 	if not guard.is_empty():
@@ -453,6 +457,12 @@ static func card_view(card: Dictionary, index: int = -1) -> Button:
 		words.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END  # At the card's foot.
 		column.add_child(words)
 	return button
+
+
+## The lines of a card's `column` closer when they are taller than the card's room: known once they are laid out.
+static func _close_up(column: VBoxContainer) -> void:
+	if column.get_combined_minimum_size().y > CARD_SIZE.y - CARD_MARGIN - CARD_MARGIN_BOTTOM:
+		column.add_theme_constant_override(&"separation", CARD_GAP_NOTED)
 
 
 ## The art's `holder` beside the `column` of the lines, the card wider by it.

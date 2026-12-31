@@ -245,6 +245,7 @@ func _show_taken() -> void:
 		child.queue_free()
 	var card := {}
 	LINES.placed_card(card, _drum, _id, _selected)
+	card["flashed"] = _offer.module_flashed
 	_taken.add_child(MODULE_ROWS.alone(card, Strings.of(TAKE)))
 
 

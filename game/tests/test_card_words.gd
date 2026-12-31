@@ -331,6 +331,26 @@ func test_every_hero_s_card_holds_its_lines() -> bool:
 	return true
 
 
+## The place it flashes («сразу прошьёт «…»») is a name of any length: the longest of a drum's passives.
+func test_a_card_that_flashes_the_longest_name_holds_its_lines() -> bool:
+	var longest := ModuleDb.start_chambers()[0]
+	var own := longest
+	for chamber in ModuleDb.start_chambers():
+		for id in ModuleDb.own_passives(chamber):
+			if ModuleDb.get_def(id).title.length() > ModuleDb.get_def(longest).title.length():
+				longest = id
+				own = chamber
+	var drum := _drum([own, longest])
+	drum.flash(own)
+	for id in StyleCards.all_ids():
+		var offer := REWARD_CARDS.upgrades(_run({}), drum, [id], 0)
+		if str(offer.cards[0].get("note", "")).contains(ModuleDb.get_def(longest).title):
+			await _check_fits(offer, "%s flashes %s" % [id, longest])
+			check_eq((_screen.find_child("Note", true, false) as Label).get_line_count(), 1, "%s: in one line" % id)
+	check(_screen != null, "control: some card flashes a place")
+	return true
+
+
 func test_every_module_s_card_holds_its_lines() -> bool:
 	for chamber in ModuleDb.start_chambers():
 		for id in ModuleDb.own_passives(chamber):

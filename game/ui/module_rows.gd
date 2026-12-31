@@ -1,7 +1,8 @@
 ## The drum's modules in words beside its circle (the choice of a place, «Перестановка»): first the run's own chamber,
 ## with no number and always pale - it is not for choosing -, then a row a place (Drum.slots), in their order - its number,
 ## its module's name and level, its line of effect with that level's numbers (module_lines.gd, the card's own); a row
-## stands lit by the circle's cursor. The mouse on a place's row points at it, a click picks it.
+## stands lit by the circle's cursor. The mouse on a place's row points at it, a click picks it. A row of a card that
+## comes "flashed" wears its marks: the static's rim, the price's line.
 ## No class_name: preload("res://ui/module_rows.gd").
 extends VBoxContainer
 
@@ -13,6 +14,8 @@ const LINES := preload("res://drum/module_lines.gd")
 const LEVEL := preload("res://ui/card_level.gd")
 const PIPS := preload("res://ui/level_pips.gd")
 const POSTER := preload("res://ui/card_poster.gd")
+const OVERCLOCK := preload("res://ui/overclock_look.gd")
+const STATIC := preload("res://art/static_look.gd")
 const EMPTY := &"CHAMBER_EMPTY"
 const WIDTH := 770.0
 const NUMBER_WIDTH := 26.0
@@ -27,6 +30,8 @@ const PALE := 0.45
 ## A line of effect in this many lines, its letters down by LINE_SHRINK for it.
 const LINE_ROWS := 2
 const LINE_SHRINK := 2
+## A flashed one's price beside a long name: its letters down by this for it.
+const PRICE_SHRINK := 3
 
 
 ## One row. `card` {}: an empty place's; `number` 0: none before it.
@@ -37,6 +42,7 @@ class Row:
 	var tag: Label
 	var _line: HBoxContainer
 	var _words: Label
+	var _flashed: bool
 
 	func _init(card: Dictionary, p_chamber: int, number: int, wide: float) -> void:
 		chamber = p_chamber
@@ -100,6 +106,8 @@ class Row:
 	func light(under: bool, marked: bool) -> void:
 		var rim := Palette.UI_HEAD if marked else (Color.WHITE if under else Color.TRANSPARENT)
 		var box := UiStyle.panel_box(rim, GROUND_LIT if under or marked else GROUND)
+		if _flashed:
+			box = OVERCLOCK.card_box(box)
 		box.content_margin_left = PAD.x
 		box.content_margin_right = PAD.x
 		box.content_margin_top = PAD.y
@@ -107,6 +115,24 @@ class Row:
 		add_theme_stylebox_override(&"panel", box)
 		if _words != null:
 			_words.add_theme_color_override(&"font_color", UiStyle.COLOR_TEXT if under or marked else UiStyle.COLOR_TEXT_DIM)
+
+	## The marks of a card that comes flashed: the static's rim, its price after its level - a full drum leaves the screen
+	## no room for a line more.
+	func flash() -> void:
+		_flashed = true
+		STATIC.wear(self)
+		var price := UiStyle.label(OVERCLOCK.flash_note(OVERCLOCK.flash_price(1)), UiStyle.FONT_SMALL, OVERCLOCK.NOTE_COLOR)
+		price.name = "Flashed"
+		var head := tag.get_parent() as HBoxContainer
+		head.add_child(price)
+		head.move_child(price, tag.get_index())
+		ready.connect(_fit_price.bind(price))
+		light(false, false)
+
+	## Beside a long name the price's letters smaller: measured in the tree, with the screen's own font.
+	func _fit_price(price: Label) -> void:
+		var over := (price.get_parent() as Control).get_combined_minimum_size().x - custom_minimum_size.x + PAD.x * 2.0
+		UiStyle.fit_line(price, price.get_minimum_size().x - maxf(over, 0.0), UiStyle.FONT_SMALL, UiStyle.FONT_SMALL - PRICE_SHRINK)
 
 	## Its words pale: nothing to choose here.
 	func pale(is_pale: bool) -> void:
@@ -178,6 +204,8 @@ func said() -> String:
 static func alone(card: Dictionary, tag: String) -> Row:
 	var row := Row.new(card, -1, 0, WIDTH)
 	row.tag.text = tag
+	if card.get("flashed", false):
+		row.flash()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return row
 

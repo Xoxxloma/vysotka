@@ -1,10 +1,11 @@
 ## Flashed cards of the drum on the screens: a card of the choice that is flashed wears the static and says what it adds
-## to a shot's psychosis, its text the clean one's; the dial marks each place that was taken flashed, with no word; the
-## pause says the price of each and the whole drum's.
+## to a shot's psychosis, its text the clean one's; the circle of places says the same of the one put in; the dial marks
+## each place that was taken flashed, with no word; the pause says the price of each and the whole drum's.
 extends TestCase
 
 const DirectorStub := preload("res://tests/stubs/director_stub.gd")
 const REWARD := preload("res://run/director/reward_cards.gd")
+const CHAMBER_OFFER := preload("res://run/director/chamber_offer.gd")
 const BUILD := preload("res://ui/pause_build_screen.gd")
 const STATIC := preload("res://art/static_look.gd")
 const OWN := &"rail"
@@ -90,6 +91,41 @@ func test_the_price_fits_every_card() -> bool:
 					over.append("%s of %d held: %.0f in %.0f" % [id, held.size(), column.get_combined_minimum_size().y, room])
 				screen.queue_free()
 	check_eq(over, [] as Array[String], "every flashed card's lines inside it")
+	return true
+
+
+## The circle where `id` goes into `drum`, its card flashed or clean.
+func _circle(drum: Drum, id: StringName, flashed: bool) -> ChamberChoiceScreen:
+	var offer := CHAMBER_OFFER.new(id, drum, [0] as Array[int], true, 0)
+	offer.module_flashed = flashed
+	var screen := ChamberChoiceScreen.new()
+	add_node(screen)
+	screen.show_offer(offer)
+	return screen
+
+
+## Every passive coming into a full drum in place of one of level 2 - the longest words of its level.
+func test_the_circle_of_places_marks_the_one_put_in() -> bool:
+	_wide()
+	for own in ModuleDb.start_chambers():
+		var ids := ModuleDb.own_passives(own)
+		for id in ids:
+			var drum := Drum.new()
+			drum.level_cap = 2
+			drum.setup_augments(own, ids.filter(func(other: StringName) -> bool: return other != id).slice(0, Drum.CHAMBERS))
+			check(drum.raise_level(drum.module_at(0), 2), "control: the one replaced at level 2")
+			var clean := _circle(drum, id, false)
+			var flashed := _circle(drum, id, true)
+			await frames(2)
+			var row := flashed.find_child("Taken", true, false).get_child(0) as Control
+			var clean_row := clean.find_child("Taken", true, false).get_child(0) as Control
+			var tag := _label(row, "Flashed")
+			check(tag != null and tag.text.contains(_price(1)), "%s: the price of one taking" % id)
+			check(_label(clean, "Flashed") == null and not STATIC.wears(clean_row), "%s clean: no mark" % id)
+			check(STATIC.wears(row), "%s: its row rimmed with static" % id)
+			check_eq(row.size, clean_row.size, "%s: its row as large as the clean one's" % id)
+			clean.close()
+			flashed.close()
 	return true
 
 
