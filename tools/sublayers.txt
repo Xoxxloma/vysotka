@@ -24,7 +24,7 @@ rooms/* | layouts
 env/* | pieces
 art/room_kit.gd art/prop_models.gd art/duct_surfaces.gd art/t2_materials.gd art/neon_kits.gd art/floor_well.gd art/lift_look.gd art/near_cut.gd art/night_city.gd | kit
 art/meat_proxies.gd | layouts
-art/door_look.gd art/double_door_look.gd art/door_beyond.gd art/led_board.gd art/shift_board.gd art/hologram.gd art/holo_*.gd art/light_poster.gd art/plan_screen.gd art/freight_lift.gd art/scaffold_look.gd art/capital_pit.gd art/pit_edge.gd art/collapse_fence.gd art/shaft_look.gd art/overlays.gd art/meat_proxy_look.gd | pieces
+art/door_look.gd art/double_door_look.gd art/door_beyond.gd art/led_board.gd art/shift_board.gd art/hologram.gd art/holo_*.gd art/light_poster.gd art/poster_slogan.gd art/plan_screen.gd art/freight_lift.gd art/scaffold_look.gd art/capital_pit.gd art/pit_edge.gd art/collapse_fence.gd art/shaft_look.gd art/overlays.gd art/meat_proxy_look.gd | pieces
 art/* | dress
 
 # 3 actors: the look's kit -> the blow -> the hero -> the enemy's base -> the enemies and allies -> the bosses

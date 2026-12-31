@@ -8,9 +8,8 @@ const PRODUCTS: Array[String] = ["glasses", "amulet_chip", "pillow_plug", "plate
 
 func test_six_ads_their_keys_in_the_table() -> bool:
 	var ads := HoloAds.all()
-	check_eq(ads.size(), 6, "six ads: «ГОРИЗОНТ» and the json's five")
-	check_eq(String(ads[0]["id"]), HoloAds.HORIZON, "«ГОРИЗОНТ» first, on its old keys")
-	check_eq(HoloAds.slogan_keys(HoloAds.HORIZON), Hologram.SLOGANS, "its slogans HOLO_SLOGAN_1..6 (test_qa_holo13's)")
+	check_eq(ads.size(), 6, "six ads")
+	check_eq(String(ads[0]["id"]), HoloAds.HORIZON, "«ГОРИЗОНТ» first")
 	for ad in ads:
 		var id := String(ad["id"])
 		check(PRODUCTS.has(String(ad["product"])), "%s: a product of ours: %s" % [id, ad["product"]])
@@ -22,6 +21,72 @@ func test_six_ads_their_keys_in_the_table() -> bool:
 			check(words != String(key), "%s: %s in the table" % [id, key])
 			for line in words.split("\n"):
 				check(line.length() <= 15, "%s: a line of 15 signs at most: «%s»" % [id, line])
+	return true
+
+
+## The numbers of an ad's slogans a round opens with (§8д.15) and of those that end it: the news and the price.
+const OPENERS: Dictionary[String, Array] = {
+	"obereg": [3, 4], "head": [4, 5], "signal": [2, 5], "quiet": [2, 4], "sea": [2, 4], "horizon": [4, 5],
+}
+const ENDERS: Dictionary[String, Array] = {
+	"obereg": [1, 6], "head": [6], "signal": [1, 6], "quiet": [1, 6], "sea": [1, 6], "horizon": [1, 6],
+}
+
+
+## The words of the slogans `numbers` of the ad `id`, as its hologram shows them.
+static func _words_of(id: String, numbers: Array) -> Array[String]:
+	var keys := HoloAds.slogan_keys(id)
+	var out: Array[String] = []
+	for number: int in numbers:
+		out.append(Strings.world(keys[number - 1]))
+	return out
+
+
+func test_a_hologram_opens_with_a_funny_line_both_by_the_seed() -> bool:
+	for id: String in OPENERS:
+		var openers := _words_of(id, OPENERS[id])
+		var seen: Dictionary[String, bool] = {}
+		for number: int in 12:
+			var holo := Hologram.new()
+			holo.seed = number
+			holo.ad_id = id
+			add_node(holo)
+			seen[holo.slogan_text()] = true
+			check(openers.has(holo.slogan_text()), "§8д.15 %s, seed %d: opens with one of %s: «%s»" % [id, number, openers, holo.slogan_text()])
+			holo.free()
+		check_eq(seen.size(), openers.size(), "§8д.15 %s: each of its openers on some seed" % id)
+	return true
+
+
+## Two rounds of its slogans as it shows them one after another: each once a round, an opener first, the news and the
+## price last.
+func test_a_round_shows_each_slogan_once_the_news_and_the_price_last() -> bool:
+	for id: String in ["obereg", "horizon"]:
+		var holo := Hologram.new()
+		holo.seed = 4
+		holo.ad_id = id
+		holo.level_override = 0
+		add_node(holo)
+		var count := HoloAds.slogan_keys(id).size()
+		var shown: Array[String] = [holo.slogan_text()]
+		for i: int in 80 * Engine.physics_ticks_per_second:
+			if shown.size() >= count * 2:
+				break
+			await physics_frames(1)
+			if holo.slogan_text() != shown.back():
+				shown.append(holo.slogan_text())
+		check_eq(shown.size(), count * 2, "control: %s: two rounds seen" % id)
+		for start: int in [0, count]:
+			var lap := shown.slice(start, start + count)
+			var once: Dictionary[String, bool] = {}
+			for text: String in lap:
+				once[text] = true
+			check_eq(once.size(), count, "§8д.15 %s: each once a round: %s" % [id, lap])
+			check(_words_of(id, OPENERS[id]).has(lap[0]), "§8д.15 %s: the round opens with a funny one: «%s»" % [id, lap[0]])
+			var enders := _words_of(id, ENDERS[id])
+			for text: String in lap.slice(count - enders.size()):
+				check(enders.has(text), "§8д.15 %s: the round ends with the news and the price: «%s»" % [id, text])
+		holo.queue_free()
 	return true
 
 

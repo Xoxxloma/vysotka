@@ -16,6 +16,7 @@ const MODELS: PackedStringArray = ["glb", "fbx"]
 ## Folders deep under a character's (anims/mixamo, brute/armor).
 const CHARACTER_DEPTH := 3
 const TIER_ART := preload("res://run/tier_art.gd")
+const SLOGAN := preload("res://art/poster_slogan.gd")
 ## A character's clips, under its folder: any other's may play them, and they are no pictures - never let go.
 const CLIPS := "/anims/"
 ## The cards' pictures: a choice shows three at once, each some 9 ms from the disk.
@@ -40,8 +41,9 @@ static func start(force: bool = false) -> int:
 static func enter(level: int, force: bool = false) -> int:
 	if DisplayServer.get_name() == "headless" and not force:
 		return 0
-	# The paper posters' pictures in the worker threads too (PosterLook).
+	# The paper posters' pictures in the worker threads too (PosterLook); the lit ones' slogans' letters.
 	PosterLook.bake_pictures()
+	SLOGAN.warm(PosterLook.LIT)
 	return take(paths_for(level))
 
 

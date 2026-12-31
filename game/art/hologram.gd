@@ -57,14 +57,6 @@ const GLASSES_TURN := 1.2
 const PRODUCT_SCALE := 1.4
 const CAMERA_PITCH_KEY := &"camera/pitch_deg"
 const SWING_SAMPLES := 9
-## Its slogans (§8д.15): two lines of 14 signs at most. Rules §8н.13: keys of the strings
-## table, slogans() the words.
-const SLOGANS: Array[StringName] = [
-	&"HOLO_SLOGAN_1", &"HOLO_SLOGAN_2", &"HOLO_SLOGAN_3",
-	&"HOLO_SLOGAN_4", &"HOLO_SLOGAN_5", &"HOLO_SLOGAN_6",
-]
-## The glasses' name on their visor (a key too).
-const BRAND := &"HOLO_BRAND"
 ## Its letters' em (0.5 m, 14 px at least from the game's camera); the slogans all narrowed
 ## alike as much as their widest needs to stand within WIDTH.
 const SLOGAN_LETTER := 0.5
@@ -206,6 +198,9 @@ var _layers: Array[MeshInstance3D] = []
 var _torn_mesh: TextMesh
 var _rng := RandomNumberGenerator.new()
 var _shake_rng := RandomNumberGenerator.new()
+## Its slogans' round (§8д.15, HoloAds.deal): the ones still to come, dealt anew when it is out.
+var _deal_rng := RandomNumberGenerator.new()
+var _round: Array[int] = []
 var _slogan_at: int = 0
 var _torn: String = ""
 var _torn_of: int = -1
@@ -240,6 +235,7 @@ func _ready() -> void:
 	_heroes = GroupList.new(get_tree(), Groups.PLAYER)
 	_rng.seed = seed
 	_shake_rng.seed = seed + 1
+	_deal_rng.seed = seed + 2
 	if _shader == null:
 		_shader = Shader.new()
 		_shader.code = HOLO_CODE
@@ -247,9 +243,6 @@ func _ready() -> void:
 		_beam_shader.code = BEAM_CODE
 	_slogans = HoloAds.slogan_keys(ad_id)
 	_slogan_gestures = HoloAds.gestures(ad_id)
-	if _slogans.is_empty():
-		_slogans = SLOGANS.duplicate()
-		_slogan_gestures.clear()
 	projection = Node3D.new()
 	projection.name = "Projection"
 	add_child(projection)
@@ -280,14 +273,6 @@ func _hologram_material(layer: float) -> ShaderMaterial:
 	made.set_shader_parameter(&"seed", float(seed % 97))
 	materials.append(made)
 	return made
-
-
-## Its slogans, two lines each (a hologram of the house: Russian in every language).
-static func slogans() -> Array[String]:
-	var out: Array[String] = []
-	for key: StringName in SLOGANS:
-		out.append(Strings.world(key))
-	return out
 
 
 ## The slogans' pixel size (their em SLOGAN_LETTER); measured once with it, the
@@ -355,7 +340,7 @@ func _build_slogan() -> void:
 	slogan_pixel_size()
 	slogan = Node3D.new()
 	slogan.name = "Slogan"
-	_slogan_at = _rng.randi_range(0, _slogans.size() - 1)
+	_next_slogan()
 	_text = slogan_mesh(Strings.world(_slogans[_slogan_at]))
 	# Its other slogans' letters cut as its room is built, not as each first shows in the fight.
 	for key: StringName in _slogans:
@@ -374,6 +359,12 @@ func _build_slogan() -> void:
 		slogan.add_child(layer)
 		_layers.append(layer)
 	projection.add_child(slogan)
+
+
+func _next_slogan() -> void:
+	if _round.is_empty():
+		_round = HoloAds.deal(ad_id, _deal_rng)
+	_slogan_at = _round.pop_front()
 
 
 ## How high its leaned slogan stands.
@@ -507,7 +498,7 @@ func _next_gesture(blend: bool = true) -> void:
 ## The ad's product (PRODUCT) in the glasses' place and round, where his chest is; a
 ## product but the glasses in the slogan's place: its foot (the worst of its turn) on the slogan's foot.
 func _build_product(kind: String) -> void:
-	var brand := BRAND if kind == HoloAds.GLASSES else StringName(HoloAds.of(ad_id)["brand"])
+	var brand := StringName(HoloAds.of(ad_id)["brand"])
 	glasses = PRODUCT.build(kind, Strings.world(brand), _hologram_material)
 	glasses.position = Vector3(0.0, feet_height() + HERO_HEIGHT * FIGURE_SCALE * GLASSES_UP, 0.0)
 	glasses.visible = false
@@ -612,7 +603,7 @@ func _enter(next: Phase, gesture: bool = true) -> void:
 				glasses.rotation.y = 0.0
 		_:
 			_phase_left = RIPPLE_SEC
-			_slogan_at = (_slogan_at + 1 + _rng.randi_range(0, maxi(_slogans.size() - 2, 0))) % _slogans.size()
+			_next_slogan()
 	# The ripple tears what is there; then the other is.
 	if figure != null:
 		figure.visible = next == Phase.PRESENTER or next == Phase.RIPPLE_OUT

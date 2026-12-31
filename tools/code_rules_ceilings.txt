@@ -404,7 +404,7 @@ gd-warning | game/art/holo_ads.gd | 7 | game-developer-3 | step 4
 gd-warning | game/art/holo_audience.gd | 2 | game-developer-3 | step 5
 gd-warning | game/art/holo_people.gd | 5 | game-developer-3 | step 5
 gd-warning | game/art/holo_toastmaster.gd | 4 | game-developer-3 | step 5
-gd-warning | game/art/hologram.gd | 10 | game-developer-3 | step 4
+gd-warning | game/art/hologram.gd | 6 | game-developer-3 | step 4
 gd-warning | game/art/house_guard_mark.gd | 5 | game-developer-3 | step 1
 gd-warning | game/art/inspector_look.gd | 5 | game-developer-3 | step 1
 gd-warning | game/art/kamikaze_look.gd | 1 | game-developer-3 | step 1
@@ -749,7 +749,7 @@ gd-warning | game/tests/qa/test_qa_guards10.gd | 51 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_hatch27.gd | 2 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_hazards10.gd | 6 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_hero.gd | 5 | game-qa-setup | step 6
-gd-warning | game/tests/qa/test_qa_holo13.gd | 20 | game-qa-setup | step 6
+gd-warning | game/tests/qa/test_qa_holo13.gd | 18 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_holo27.gd | 14 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_host.gd | 5 | game-qa-setup | step 6
 gd-warning | game/tests/qa/test_qa_house21.gd | 7 | game-qa-setup | step 6
@@ -1070,7 +1070,7 @@ gd-warning | game/tests/test_kadrovik75.gd | 8 | game-developer | step 6
 gd-warning | game/tests/test_kadrovik78.gd | 9 | game-developer | step 6
 gd-warning | game/tests/test_kadrovik79.gd | 10 | game-developer | step 6
 gd-warning | game/tests/test_kamikaze_blast33.gd | 2 | game-developer | step 6
-gd-warning | game/tests/test_ladder_look58.gd | 45 | game-developer | step 6
+gd-warning | game/tests/test_ladder_look58.gd | 34 | game-developer | step 6
 gd-warning | game/tests/test_last_enemy26.gd | 3 | game-developer | step 6
 gd-warning | game/tests/test_late_density31.gd | 4 | game-developer | step 6
 gd-warning | game/tests/test_led_board.gd | 2 | game-developer | step 6
@@ -1721,7 +1721,7 @@ private | game/tests/test_intro49.gd | 3 | game-developer | step 6
 private | game/tests/test_jam48.gd | 3 | game-developer | step 6
 private | game/tests/test_jumper_look.gd | 3 | game-developer | step 6
 private | game/tests/test_kadr_stamp81.gd | 1 | game-developer | step 6
-private | game/tests/test_ladder_look58.gd | 2 | game-developer | step 6
+private | game/tests/test_ladder_look58.gd | 1 | game-developer | step 6
 private | game/tests/test_levels48.gd | 1 | game-developer | step 6
 private | game/tests/test_levels_finish67.gd | 1 | game-developer | step 6
 private | game/tests/test_loader24.gd | 1 | game-developer | step 6
@@ -2140,7 +2140,7 @@ tick-reach | game/art/dash_vanish.gd | 1 | game-developer-3 | step 5
 tick-reach | game/art/enemy_health_bar.gd | 2 | game-developer-3 | step 5
 tick-reach | game/art/freight_lift.gd | 2 | game-developer-3 | step 5
 tick-reach | game/art/revive_moment_look.gd | 1 | game-developer-3 | step 5
-tick-reach | game/art/swap_look.gd | 6 | game-developer-3 | step 5
+tick-reach | game/art/swap_look.gd | 4 | game-developer-3 | step 5
 tick-reach | game/drum/trophies.gd | 1 | game-developer | step 5
 tick-reach | game/enemies/enemy.gd | 1 | game-developer | step 5
 tick-reach | game/ui/debug_hud.gd | 1 | game-developer-3 | step 5

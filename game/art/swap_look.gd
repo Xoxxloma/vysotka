@@ -4,6 +4,7 @@
 extends Node
 
 const STATIC := preload("res://art/static_look.gd")
+const SLOGAN := preload("res://art/poster_slogan.gd")
 ## «Подмена»: the ladder's third step.
 const STEP := 3
 const LOOK_SEC := 0.5
@@ -24,17 +25,8 @@ const BLINK_SEC := 0.55
 const BLINK_STEP := 0.07
 const BLINK_LOW := 0.15
 const DIM := 0.5
-## The slogan's strip: a share of the picture's width and height, its paper and ink.
-const STRIP_WIDTH := 0.86
-const STRIP_HEIGHT := 0.26
-const STRIP_LOW := 0.24
-const STRIP_PAPER := Color(0.86, 0.84, 0.77)
-const INK := Color(0.07, 0.07, 0.08)
-const SLOGAN_KEY := "POSTER_PSY_%s_%d"
-const SLOGANS_MAX := 9
 const PAPER_NAME := "PaperPoster"
 const BURST_NAME := "SwapBurst"
-const STRIP_NAME := "SwapSlogan"
 
 ## A paper poster swapped: its picture torn or bleached.
 const PAPER_CODE := """
@@ -53,7 +45,6 @@ void fragment() {
 """
 
 static var _paper_shader: Shader
-static var _strip: StandardMaterial3D
 ## The lit posters' pictures, loaded once (no read off the disk in a fight).
 static var _lit_pictures: Dictionary[String, Texture2D] = {}
 static var _warmed: bool = false
@@ -87,34 +78,11 @@ static func paper_material(texture: Texture2D, wash: float) -> ShaderMaterial:
 	return made
 
 
-static func _strip_material() -> StandardMaterial3D:
-	if _strip == null:
-		_strip = StandardMaterial3D.new()
-		_strip.albedo_color = STRIP_PAPER
-		_strip.roughness = 0.95
-	return _strip
-
-
 ## A lit poster's picture `file` (loaded once).
 static func lit_picture(file: String) -> Texture2D:
 	if not _lit_pictures.has(file):
 		_lit_pictures[file] = load(LightPoster.POSTERS_DIR.path_join(file)) as Texture2D
 	return _lit_pictures[file]
-
-
-## The slogans of a poster's picture `file` (its whole print's for a torn one):
-## the strings table's texts, their line breaks real.
-static func slogans_of(file: String) -> Array[String]:
-	var stem := file.get_basename().trim_prefix("poster_").replace("_torn", "")
-	stem = stem.left(stem.rfind("_")) if stem.rfind("_") > 0 and stem.get_slice("_", stem.get_slice_count("_") - 1).is_valid_int() else stem
-	var out: Array[String] = []
-	for n in range(1, SLOGANS_MAX + 1):
-		var key := SLOGAN_KEY % [stem.to_upper(), n]
-		var text := Strings.world(key)
-		if text == key:
-			break
-		out.append(text.replace("\\n", "\n"))
-	return out
 
 
 ## True when the lamps blink (the neon's flicker on).
@@ -226,17 +194,17 @@ func _undo(row: Dictionary) -> void:
 	if not is_instance_valid(row["node"]):
 		return
 	var node := row["node"] as Node3D
-	var strip := node.get_node_or_null(STRIP_NAME)
-	if strip != null:
-		strip.queue_free()
-		node.remove_child(strip)
 	match row["kind"]:
 		&"lit":
-			var material := (node as MeshInstance3D).material_override as ShaderMaterial
+			var face := node as MeshInstance3D
+			SLOGAN.uncover(face)
+			var material := face.material_override as ShaderMaterial
 			material.set_shader_parameter(&"picture", row["picture"])
 			material.set_shader_parameter(&"backlight", row["backlight"])
 		&"paper":
-			(node as MeshInstance3D).material_override = row["material"]
+			var paper := node as MeshInstance3D
+			SLOGAN.uncover(paper)
+			paper.material_override = row["material"]
 		&"board":
 			node.scale.x = absf(node.scale.x)
 
@@ -310,7 +278,7 @@ func _swap_lit(poster: LightPoster, index: int) -> void:
 		return
 	poster.picture.set_shader_parameter(&"picture", texture)
 	poster.picture.set_shader_parameter(&"backlight", float(row["backlight"]) * (BURNT if burnt else 1.0))
-	_paste(face, file, index)
+	SLOGAN.cover(face, file, index)
 
 
 func _swap_paper(paper: MeshInstance3D, index: int) -> void:
@@ -328,7 +296,7 @@ func _swap_paper(paper: MeshInstance3D, index: int) -> void:
 	if not PosterLook.has_picture(file, fade):
 		return
 	paper.material_override = paper_material(PosterLook.picture(file, fade), BLEACH if bleach else 0.0)
-	_paste(paper, file, index)
+	SLOGAN.cover(paper, file, index)
 
 
 func _row_of(node: Node) -> Dictionary:
@@ -336,51 +304,6 @@ func _row_of(node: Node) -> Dictionary:
 		if row["node"] == node:
 			return row
 	return {}
-
-
-## A strip of paper with a slogan of `file`'s set over the lower part of `face` (a
-## quad facing its +Z); none when the set has no words.
-func _paste(face: MeshInstance3D, file: String, index: int) -> void:
-	var old := face.get_node_or_null(STRIP_NAME)
-	if old != null:
-		face.remove_child(old)
-		old.queue_free()
-	var slogans := slogans_of(file)
-	var quad := face.mesh as QuadMesh
-	if slogans.is_empty() or quad == null:
-		return
-	var size := quad.size
-	var strip := MeshInstance3D.new()
-	strip.name = STRIP_NAME
-	var sheet := QuadMesh.new()
-	sheet.size = Vector2(size.x * STRIP_WIDTH, size.y * STRIP_HEIGHT)
-	strip.mesh = sheet
-	strip.material_override = _strip_material()
-	strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	strip.position = Vector3(0.0, -size.y * STRIP_LOW, 0.006)
-	strip.rotation.z = deg_to_rad(-2.5 if index % 2 == 0 else 2.0)
-	face.add_child(strip)
-	var words := Label3D.new()
-	words.name = "Words"
-	words.text = slogans[index % slogans.size()]
-	words.modulate = INK
-	words.outline_size = 0
-	words.shaded = false
-	words.double_sided = false
-	words.font_size = 64
-	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	words.autowrap_mode = TextServer.AUTOWRAP_OFF
-	words.position.z = 0.003
-	strip.add_child(words)
-	# Fitted to the strip: its widest line and its lines' height.
-	var font := words.font if words.font != null else ThemeDB.fallback_font
-	var lines := words.text.split("\n")
-	var widest := 1.0
-	for line in lines:
-		widest = maxf(widest, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, words.font_size).x)
-	var tall := font.get_height(words.font_size) * float(lines.size())
-	words.pixel_size = minf(sheet.size.x * 0.92 / widest, sheet.size.y * 0.84 / tall)
 
 
 func _burst_over(face: MeshInstance3D) -> void:
@@ -479,7 +402,7 @@ func _warm_by_camera() -> void:
 	holder.global_position = camera.global_position - camera.global_basis.z * 4.0
 	var tiny := QuadMesh.new()
 	tiny.size = Vector2(0.01, 0.01)
-	for made: Material in [paper_material(null, 0.0), _strip_material()]:
+	for made: Material in [paper_material(null, 0.0), SLOGAN.paper()]:
 		var dot := MeshInstance3D.new()
 		dot.mesh = tiny
 		dot.material_override = made

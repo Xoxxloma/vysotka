@@ -127,6 +127,7 @@ art/workshop_finish.gd | world
 art/duct_ribs.gd | world
 art/plan_screen.gd | world
 art/poster_look.gd | world
+art/poster_slogan.gd | world
 art/roof_look.gd | world
 art/room_look.gd | world
 art/scaffold_look.gd | world

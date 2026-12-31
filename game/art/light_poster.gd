@@ -1,4 +1,4 @@
-## Rules §8е.6в: a lit poster - a tier's poster in a steel light box flat on the wall, a live neon
+## Rules §8е.6в: a lit poster - a tier's poster with its slogan in a steel light box flat on the wall, a live neon
 ## tube of cold white round it (bursts, outages, a dead stretch), a pool of light on the floor; at
 ## psychosis 40+ a ripple of static. §8н.4: with `light/flicker` 0 the tube is lit steady. Faces +Z.
 class_name LightPoster
@@ -31,6 +31,7 @@ const STEEL := Color(0.14, 0.15, 0.15)
 const DARK_GLASS := Color(0.05, 0.055, 0.065)
 
 const STATIC := preload("res://art/static_look.gd")
+const SLOGAN := preload("res://art/poster_slogan.gd")
 const PICTURE_CODE := """
 shader_type spatial;
 render_mode cull_back, specular_schlick_ggx;
@@ -145,7 +146,7 @@ func _steel_box(box: Node3D, size: Vector2) -> void:
 		box.add_child(_part("FrameEdge", Vector3(0.0, side * (size.y * 0.5 + FRAME * 0.5), 0.01), Vector3(size.x, FRAME, 0.04), STEEL))
 
 
-## The picture of `texture` lit from behind (its material kept in `picture`).
+## The picture of `texture` lit from behind (its material kept in `picture`), a slogan of its set by the seed on it.
 func _picture_face(box: Node3D, size: Vector2, texture: Texture2D) -> void:
 	var face := MeshInstance3D.new()
 	face.name = "Picture"
@@ -161,6 +162,7 @@ func _picture_face(box: Node3D, size: Vector2, texture: Texture2D) -> void:
 	face.material_override = picture
 	face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	face.position.z = 0.005
+	SLOGAN.paste(face, poster, seed)
 	box.add_child(face)
 
 

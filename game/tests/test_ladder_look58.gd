@@ -8,6 +8,7 @@ const PAUSE_KIT := preload("res://ui/pause_kit.gd")
 const LIE_LOOK := preload("res://art/lie_look.gd")
 const EDGE_NOISE := preload("res://ui/edge_noise.gd")
 const SWAP_LOOK := preload("res://art/swap_look.gd")
+const SLOGAN := preload("res://art/poster_slogan.gd")
 const STATIC := preload("res://art/static_look.gd")
 const SOURCE := &"test_ladder_look58"
 const BUILD := preload("res://ui/pause_build_screen.gd")
@@ -306,6 +307,15 @@ func _paint_of(arena: Arena) -> Dictionary[Node, Array]:
 	return out
 
 
+## What the slogans on `face` say, those out of sight apart.
+func _words_on(face: Node) -> String:
+	var out := PackedStringArray()
+	for node: Node in face.find_children("*", "Label3D", true, false):
+		if (node as Label3D).is_visible_in_tree():
+			out.append((node as Label3D).text)
+	return " / ".join(out)
+
+
 func test_the_swap_changes_the_room_and_moves_nothing() -> bool:
 	if not RoomLook.available():
 		check(true, "no art in this clone")
@@ -321,6 +331,9 @@ func test_the_swap_changes_the_room_and_moves_nothing() -> bool:
 	check(not posters.is_empty() or not papers.is_empty(), "the kitchen has posters to swap")
 	var pictures := posters.map(func(poster: LightPoster) -> Variant: return poster.picture.get_shader_parameter(&"picture"))
 	var paper_materials := papers.map(func(paper: MeshInstance3D) -> Material: return paper.material_override)
+	var faces: Array = posters.map(func(poster: LightPoster) -> Node: return SWAP_LOOK._picture_face(poster))
+	var own_words := faces.map(_words_on)
+	check(not own_words.has(""), "§8е.6в: each lit poster with its slogan before the swap: %s" % [own_words])
 	var bodies := _bodies(arena)
 	var lights := arena.find_children("*", "OmniLight3D", true, false) + arena.find_children("*", "SpotLight3D", true, false)
 	var colours := lights.map(func(light: Light3D) -> Color: return light.light_color)
@@ -332,12 +345,13 @@ func test_the_swap_changes_the_room_and_moves_nothing() -> bool:
 	for i in papers.size():
 		check(papers[i].material_override != paper_materials[i], "§8яу.39: paper poster %d - swapped" % i)
 	var slogans := 0
-	for node in posters.map(func(poster: LightPoster) -> Node: return SWAP_LOOK._picture_face(poster)) + papers:
-		var strip := (node as Node).get_node_or_null(SWAP_LOOK.STRIP_NAME)
-		if strip != null:
+	for node: Node in faces + papers:
+		var words := _words_on(node)
+		if not words.is_empty():
 			slogans += 1
-			var words := strip.get_node(^"Words") as Label3D
-			check(not words.text.is_empty() and not words.text.begins_with("POSTER_PSY"), "a slogan's words, not its key: %s" % words.text)
+			check(not words.contains("POSTER_PSY"), "a slogan's words, not its key: %s" % words)
+	for i: int in faces.size():
+		check(not own_words.has(_words_on(faces[i])), "§8яу.39: lit poster %d - another slogan: «%s»" % [i, _words_on(faces[i])])
 	check(slogans >= 1, "another slogan pasted over: %d" % slogans)
 	for board: LedBoard in boards:
 		var screen := board.get_node(^"Screen") as Node3D
@@ -351,9 +365,10 @@ func test_the_swap_changes_the_room_and_moves_nothing() -> bool:
 	await seconds(0.2)
 	for i in posters.size():
 		check(posters[i].picture.get_shader_parameter(&"picture") == pictures[i], "below 60: lit poster %d its own picture" % i)
-		check(SWAP_LOOK._picture_face(posters[i]).get_node_or_null(SWAP_LOOK.STRIP_NAME) == null, "below 60: no pasted slogan")
+		check_eq(_words_on(faces[i]), own_words[i], "below 60: lit poster %d its own slogan" % i)
 	for i in papers.size():
 		check(papers[i].material_override == paper_materials[i], "below 60: paper poster %d its own" % i)
+		check_eq(_words_on(papers[i]), "", "below 60: paper poster %d without a slogan" % i)
 	for board: LedBoard in boards:
 		check((board.get_node(^"Screen") as Node3D).scale.x > 0.0, "below 60: the board's line as it was")
 	for i in lights.size():
@@ -394,11 +409,11 @@ func test_the_lamps_blink_or_dim_by_the_flicker_setting() -> bool:
 
 
 func test_the_slogans_are_the_pictures_own() -> bool:
-	var tower: Array[String] = SWAP_LOOK.slogans_of("poster_tower_1.png")
+	var tower: Array[String] = SLOGAN.slogans_of("poster_tower_1.png")
 	check(tower.size() >= 1, "the tower's slogans: %d" % tower.size())
-	check_eq(SWAP_LOOK.slogans_of("poster_tower_torn_1.png"), tower, "a torn print takes its whole one's")
-	check(SWAP_LOOK.slogans_of("poster_worker_aug_1.png").size() >= 1, "the worker's")
-	check(SWAP_LOOK.slogans_of("poster_family_torn_1.png").size() >= 1, "the family's, torn")
+	check_eq(SLOGAN.slogans_of("poster_tower_torn_1.png"), tower, "a torn print takes its whole one's")
+	check(SLOGAN.slogans_of("poster_worker_aug_1.png").size() >= 1, "the worker's")
+	check(SLOGAN.slogans_of("poster_family_torn_1.png").size() >= 1, "the family's, torn")
 	for line in tower:
 		check(not line.contains("\\n"), "its line breaks real: %s" % line)
 	return true

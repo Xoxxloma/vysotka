@@ -161,6 +161,11 @@ func _check_posters(arena: Arena, label: String) -> Vector2i:
 			if holograms.size() == 1:
 				var at: Vector2 = holo["at"]
 				check(holograms[0].position.is_equal_approx(Vector3(at.x, 0.0, at.y)) and is_zero_approx(holograms[0].rotation.y), "R-70 %s: the hologram at its place, facing the camera" % label)
+	for poster: LightPoster in lit:
+		check_eq(_slogans_on(poster).size(), 1, "§8е.6в %s: a slogan on the lit poster" % label)
+		check(poster.seed != 0, "§8е.6в %s: its slogan by the room's seed" % label)
+	for sheet: MeshInstance3D in paper:
+		check(_slogans_on(sheet).is_empty(), "§8е.6в %s: none on a paper one" % label)
 	# Each on a wall of the room, facing into it; none over another, a board or the hologram's run.
 	var runs: Array[Array] = []
 	for board in boards:
@@ -195,6 +200,54 @@ func _check_spot(layout: RoomLayout, spot: Dictionary, boards: Array[LedBoard], 
 	check(RoomMounts.hologram_floor_free(layout, RoomMounts.hologram_floor(at), PlaceKit.floor_holes(layout), PlaceKit.doorways(layout)), "R-70, §8д.17 %s: its slogan's floor free - no assembly's spot, doorway, hole, way in near" % label)
 	for board in boards:
 		check(not _overlap(wall, inward, RoomMounts.HOLO_WALL_RUN, Vector2(board.position.x, board.position.z), Vector2(0.0, 1.0), board.length), "%s: the hologram's run clear of %s" % [label, board.name])
+
+
+## What the slogans on `poster` say, in one line each.
+static func _slogans_on(poster: Node) -> Array[String]:
+	var out: Array[String] = []
+	for node: Node in poster.find_children("*", "Label3D", true, false):
+		out.append((node as Label3D).text.replace("\n", " "))
+	return out
+
+
+## §8е.6в: a lit poster carries a slogan of its own picture from its first frame, the seed's: the same on the same seed,
+## every one of the set on some; the words whole and within their strip, the strip within the picture.
+func test_a_lit_poster_s_slogan_is_its_picture_s() -> bool:
+	for file: String in PosterLook.LIT:
+		var stem := file.trim_prefix("poster_").trim_suffix("_1.png").to_upper()
+		var wanted: Array[String] = []
+		for n: int in range(1, 10):
+			if Strings.known(StringName("POSTER_PSY_%s_%d" % [stem, n])):
+				wanted.append(Strings.world(StringName("POSTER_PSY_%s_%d" % [stem, n])).replace("\\n", " ").replace("\n", " "))
+		check(not wanted.is_empty(), "control: %s has its slogans" % file)
+		var seen: Dictionary[String, bool] = {}
+		for number: int in 24:
+			var said: Array[String] = []
+			for twin: int in 2:
+				var poster := LightPoster.new()
+				poster.poster = file
+				poster.seed = hash([number, file])
+				add_node(poster)
+				said.append_array(_slogans_on(poster))
+				await frames(1)
+				_check_within(poster, "%s, seed %d" % [file, number])
+				poster.free()
+			check(said.size() == 2 and said[0] == said[1], "%s, seed %d: one slogan, the same again: %s" % [file, number, said])
+			check(wanted.has(said[0]), "%s: a slogan of its own set: «%s»" % [file, said[0]])
+			seen[said[0]] = true
+		check_eq(seen.size(), wanted.size(), "%s: every slogan of its set on some seed" % file)
+	return true
+
+
+func _check_within(poster: LightPoster, label: String) -> void:
+	for node: Node in poster.find_children("*", "Label3D", true, false):
+		var words := node as Label3D
+		var strip := words.get_parent() as MeshInstance3D
+		var picture := strip.get_parent() as MeshInstance3D
+		var drawn := (words.transform * words.get_aabb()).size
+		var room := (strip.mesh as QuadMesh).size
+		check(drawn.x > 0.3 and drawn.x <= room.x and drawn.y <= room.y, "%s: «%s» within its strip: %s on %s" % [label, words.text, drawn, room])
+		check(picture.get_aabb().grow(0.01).encloses(strip.transform * strip.get_aabb()), "%s: the strip within the picture" % label)
 
 
 func test_the_lit_poster_in_the_rooms_glows() -> bool:

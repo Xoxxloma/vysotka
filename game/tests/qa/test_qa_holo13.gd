@@ -144,9 +144,8 @@ static func _gaps(times: Array) -> Array[float]:
 ## no collision; holo/chance 0.6.
 func test_its_look_its_slogans_and_no_body() -> bool:
 	var holo := await _setup(13501, 0.0)
-	var script := load(HOLO) as GDScript
-	# 8н.13: the slogans may be keys of the table of strings - read as the screen shows them.
-	var slogans: Array = (script.get_script_constant_map().get("SLOGANS", []) as Array).map(func(value: Variant) -> String: return ui_text(value))
+	# 8н.13: the slogans are keys of the table of strings - read as the screen shows them.
+	var slogans: Array = HoloAds.slogan_keys(HoloAds.HORIZON).map(func(key: StringName) -> String: return ui_text(key))
 	check_eq(slogans, SLOGANS, "§8d.15-16 (R-72) the six slogans of tier 1, two lines each")
 	for text: String in SLOGANS:
 		for line in text.split("\n"):
