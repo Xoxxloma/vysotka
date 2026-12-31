@@ -110,8 +110,10 @@ func test_how_it_works_in_the_pause_and_the_settings() -> bool:
 func test_the_three_explain_once_each_by_their_returns() -> bool:
 	_meta_fresh()
 	Dialogues.reload()
-	var topics := {
-		&"teacher": 4, &"engineer": 4, &"doctor": 4,
+	# The returns that open one: the engineer's trophies wait for the Trio, the doctor's ampoule (the 3rd) for a run
+	# that gives one.
+	var opening: Dictionary[StringName, Array] = {
+		&"teacher": [1, 2, 3, 4], &"engineer": [1, 2, 3], &"doctor": [1, 2, 3, 4] if PsychosisLoop.gives_ampoules() else [1, 2, 4],
 	}
 	for who: StringName in THREE:
 		var heard: Array[String] = []
@@ -132,12 +134,12 @@ func test_the_three_explain_once_each_by_their_returns() -> bool:
 				if id.begins_with("how_"):
 					heard.append(id)
 		var explained := after_meet.filter(func(id: String) -> bool: return id.begins_with("how_"))
-		check_eq(explained.size(), int(topics[who]) - (1 if who == &"engineer" else 0), "§8яч.4 %s: his explanations by returns 1-4 (the engineer's trophies after the Trio): %s" % [who, after_meet])
+		check_eq(explained.size(), opening[who].size(), "§8яч.4 %s: his explanations by returns 1-4: %s" % [who, after_meet])
 		check_eq(explained, _unique(explained), "§8яч.4 %s: each once, never in the round again: %s" % [who, after_meet])
 		# Each return that opens one: it comes first, before the round's talks.
-		var opening := int(topics[who]) - (1 if who == &"engineer" else 0)
-		for r in mini(opening, firsts.size()):
-			check(firsts[r].begins_with("how_"), "§8яч.4 %s: on return %d his new explanation first: %s" % [who, r + 1, firsts])
+		check_eq(firsts.size(), 4, "control: %s speaks on each return" % who)
+		for r: int in opening[who]:
+			check(r <= firsts.size() and firsts[r - 1].begins_with("how_"), "§8яч.4 %s: on return %d his new explanation first: %s" % [who, r, firsts])
 		for id: String in heard:
 			check(ShelterTalks.heard_conv(who, id), "§8яч.4 %s: «%s» marked heard" % [who, id])
 		_meta_fresh()

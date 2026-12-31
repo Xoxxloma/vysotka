@@ -75,6 +75,48 @@ func test_remind_the_heard_ones() -> bool:
 	return true
 
 
+## The doctor's talks heard one after another, `count` of them.
+func _doctor_says(count: int) -> Array[String]:
+	var out: Array[String] = []
+	for i in count:
+		out.append(str(ShelterTalks.next_conv(&"doctor").get("id", "")))
+	return out
+
+
+func _may_remind(who: StringName) -> Array:
+	return ShelterTalks.remind_items(who).map(func(item: Dictionary) -> String: return item["conv"])
+
+
+## The doctor speaks of the ampoule only while a run gives one; it opens of itself with the first.
+func test_the_ampoule_s_talk_while_a_run_gives_one() -> bool:
+	Dialogues.reload()
+	MetaStore.set_talk_value(&"doctor", Dialogues.HEARD_MEET, 1)
+	for i in 4:
+		MetaStore.add_story_return()
+	Tuning.add_modifier(SOURCE, &"psychosis/ampoules", Tuning.Op.SET, 0.0)
+	check_eq(_doctor_says(3), ["how_head", "how_floor", "how_break"] as Array[String], "no ampoules: his explanations without it")
+	check(not _doctor_says(20).has("how_ampoule"), "nor in the round after")
+	Tuning.remove_modifiers(SOURCE)
+	Tuning.add_modifier(SOURCE, &"psychosis/ampoules", Tuning.Op.SET, 1.0)
+	check_eq(_doctor_says(1), ["how_ampoule"] as Array[String], "a run gives one: his next talk")
+	return true
+
+
+## Heard already, it is out of «Напомни» while a run gives none; what the story alone opened stays there.
+func test_remind_without_the_ampoule_while_a_run_gives_none() -> bool:
+	Dialogues.reload()
+	for id: String in ["how_ampoule", "how_break"]:
+		MetaStore.set_talk_value(&"doctor", ShelterTalks.CONV_HEARD + id, 1)
+	MetaStore.set_talk_value(&"teacher", ShelterTalks.CONV_HEARD + ShelterTalks.ALARM_CONV, 1)
+	Tuning.add_modifier(SOURCE, &"psychosis/ampoules", Tuning.Op.SET, 1.0)
+	check_eq(_may_remind(&"doctor"), ["how_ampoule", "how_break"], "a run gives one: both heard")
+	Tuning.remove_modifiers(SOURCE)
+	Tuning.add_modifier(SOURCE, &"psychosis/ampoules", Tuning.Op.SET, 0.0)
+	check_eq(_may_remind(&"doctor"), ["how_break"], "none: «А ампула?» is not asked")
+	check_eq(_may_remind(&"teacher"), [ShelterTalks.ALARM_CONV], "the alarm's talk kept with no tier on alarm")
+	return true
+
+
 func _tap(action: StringName) -> void:
 	Input.action_press(action)
 	await physics_frames(2)

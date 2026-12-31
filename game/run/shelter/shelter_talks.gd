@@ -123,7 +123,13 @@ static func facts() -> Dictionary:
 	out["first"] = MetaStore.talk_value(ROOM, SAID_FIRST) == 0
 	out["alarm"] = _alarm_news()
 	out["alarm_level"] = _alarm_level()
+	out.merge(_game_facts())
 	return out
+
+
+## What a run of the game has by its numbers, whatever the story: ampoules (1 while a run gives them, else 0).
+static func _game_facts() -> Dictionary:
+	return {"ampoules": int(PsychosisLoop.gives_ampoules())}
 
 
 ## The highest of the tiers' alarms now.
@@ -333,6 +339,10 @@ static func _old_cond_fits(when: Variant, cond: StringName) -> bool:
 const MEET_ID := "meet"
 ## «Напомни»'s talk (BasementTalk's).
 const REMIND_ID := "remind"
+## What an `open` asks as [min, max]: of the story, which only lets a talk be heard first; of the game's numbers
+## (_game_facts), which shut a heard one in «Напомни» too.
+const STORY_RANGES: Array[String] = ["breakthroughs", "returns", "alarm_level"]
+const GAME_RANGES: Array[String] = ["ampoules"]
 
 
 static func next_conv(who: StringName) -> Dictionary:
@@ -397,16 +407,30 @@ static func heard_conv(who: StringName, id: String) -> bool:
 
 
 ## «Напомни»: what `who` may say again - his group remind's items whose
-## talk was heard ({text: the hero's question, conv: the talk's id}), in its order.
+## talk was heard ({text: the hero's question, conv: the talk's id}), in its order,
+## but of what the game has no more (GAME_RANGES).
 static func remind_items(who: StringName) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var group: Variant = Dialogues.raw(String(who), "remind")
 	var listed: Variant = (group as Dictionary).get("items", []) if group is Dictionary else []
 	var items: Array = listed if listed is Array else []
 	for item: Variant in items:
-		if item is Dictionary and heard_conv(who, str((item as Dictionary).get("conv", ""))):
-			out.append({"text": StringName(str((item as Dictionary).get("text", ""))), "conv": str((item as Dictionary).get("conv", ""))})
+		if item is not Dictionary:
+			continue
+		var id := str((item as Dictionary).get("conv", ""))
+		if heard_conv(who, id) and _in_ranges(_conv(who, id).get("open", {}), GAME_RANGES, _game_facts()):
+			out.append({"text": StringName(str((item as Dictionary).get("text", ""))), "conv": id})
 	return out
+
+
+## Talk `id` of `who` in the file; {} with none.
+static func _conv(who: StringName, id: String) -> Dictionary:
+	var listed: Variant = Dialogues.raw(String(who), "conv")
+	var convs: Array = listed if listed is Array else []
+	for conv: Variant in convs:
+		if conv is Dictionary and str((conv as Dictionary).get("id", "")) == id:
+			return conv
+	return {}
 
 
 ## «Напомни» with `who` - {id REMIND_ID, lines: his question, its answers
@@ -426,15 +450,10 @@ static func remind(who: StringName) -> Dictionary:
 ## Talk `id` of `who` said again - its lines, the hero's answers left out
 ## (their replies too), nothing marked.
 static func conv_again(who: StringName, id: String) -> Array[Dictionary]:
-	var listed: Variant = Dialogues.raw(String(who), "conv")
-	var convs: Array = listed if listed is Array else []
-	for conv: Variant in convs:
-		if conv is Dictionary and str((conv as Dictionary).get("id", "")) == id:
-			var out := _lines(who, (conv as Dictionary).get("lines", []))
-			for line in out:
-				line["answers"] = []
-			return out
-	return []
+	var out := _lines(who, _conv(who, id).get("lines", []))
+	for line in out:
+		line["answers"] = []
+	return out
 
 
 ## Talk `id` of `who` (next_conv's) left before its last line is not heard - the
@@ -451,8 +470,8 @@ static func unhear(who: StringName, id: String) -> void:
 
 
 ## True when a talk's or a scene's `open` holds for `story`: reach (reached at
-## least once: "t1" < "trio" < "t2"), breakthroughs, returns and alarm_level (the
-## highest of the tiers' now) ([min, max], max -1 no top); {} at once.
+## least once: "t1" < "trio" < "t2"), breakthroughs, returns, alarm_level (the
+## highest of the tiers' now) and ampoules (_game_facts) ([min, max], max -1 no top); {} at once.
 static func opens(open: Variant, story: Dictionary) -> bool:
 	if open is not Dictionary:
 		return true
@@ -461,9 +480,17 @@ static func opens(open: Variant, story: Dictionary) -> bool:
 		var best := MetaStore.REACHES.find(str(story.get("reach_best", "")))
 		if best < MetaStore.REACHES.find(str(asks["reach"])):
 			return false
-	for key: String in ["breakthroughs", "returns", "alarm_level"]:
+	return _in_ranges(open, STORY_RANGES, story) and _in_ranges(open, GAME_RANGES, story)
+
+
+## `known` has each of `keys` the `open` asks as [min, max] within it.
+static func _in_ranges(open: Variant, keys: Array[String], known: Dictionary) -> bool:
+	if open is not Dictionary:
+		return true
+	var asks := open as Dictionary
+	for key in keys:
 		if asks.has(key) and asks[key] is Array and (asks[key] as Array).size() == 2:
-			var value := int(story.get(key, 0))
+			var value := int(known.get(key, 0))
 			var low := int((asks[key] as Array)[0])
 			var high := int((asks[key] as Array)[1])
 			if value < low or (high >= 0 and value > high):
