@@ -73,6 +73,8 @@ const ARC_FLASH_SEC := 0.12
 ## arc held this many times longer, a crit's hit-stop (`crit/stop`) when it lands.
 const TORSION_SIGN := 0.5
 const TORSION_ARC := 2.0
+## The same sign on a blow that what is given to it (give) makes this share harder, or more.
+const GIVEN_SIGN := 0.4
 ## The blow is the hero's: his teal, the edge of its reach only (§8г.15).
 const ARC_COLOR := Color(Palette.HERO, ARC_ALPHA)
 const POINT_BLANK := 0.05
@@ -108,6 +110,8 @@ var sweep_of: Callable = Callable()
 var _sweep: Dictionary = {}
 ## §8яу.20 («Инерция»): () -> float, the hero's psychosis now (the drum's, given by setup()); none - never held.
 var _psychosis_of: Callable = Callable()
+## What things of the run add to the blow's damage: source -> func() -> float, a share of it (give).
+var _given_registry: Dictionary[StringName, Callable] = {}
 
 
 ## The strong strike's push now, m/s: the solo blow's (`strike/solo_knockback`, §8ящ.3); «Тяжёлая рука»
@@ -168,6 +172,25 @@ func _ready() -> void:
 ## `psychosis` () -> float: the hero's psychosis now (Stage.add_drum gives the drum's; the strike never names it).
 func setup(psychosis: Callable) -> void:
 	_psychosis_of = psychosis
+
+
+## `source` makes the blow harder by the share `say` () -> float, asked as each blow comes out, until take(). The
+## shares of all sources add up, over «Торсион»'s gain; «Молот»'s ring, a blow of its own, has none of them.
+func give(source: StringName, say: Callable) -> void:
+	_given_registry[source] = say
+
+
+func take(source: StringName) -> void:
+	_given_registry.erase(source)
+
+
+func _given() -> float:
+	var all := 0.0
+	for say: Callable in _given_registry.values():
+		if say.is_valid():
+			var share: float = say.call()
+			all += maxf(share, 0.0)
+	return all
 
 
 func _exit_tree() -> void:
@@ -366,7 +389,8 @@ func _blow() -> void:
 	_cooldown_left = maxf(tune(&"strike/solo_cooldown"), 0.0)
 	var push := tune(&"strike/solo_knockback")
 	var share := maxf(torsion_blow, 0.0)
-	var heavy := gain > 0.0 and share >= TORSION_SIGN
+	var given := _given()
+	var heavy := (gain > 0.0 and share >= TORSION_SIGN) or given >= GIVEN_SIGN
 	_since_blow = 0.0
 	_arc_sec = ARC_FLASH_SEC * (TORSION_ARC if heavy else 1.0)
 	# §8яф.13: a sweep - the trophy's reach and arc; the blow whole on those its own arc takes, × `far` on the rest.
@@ -374,7 +398,7 @@ func _blow() -> void:
 	if not sweep.is_empty():
 		sweeping.emit(aim)
 	var guard := tune(&"strike/solo_guard") >= 0.5
-	var landed := _hit_arc(aim, blow(share), push, sweep, guard)
+	var landed := _hit_arc(aim, blow(share) * (1.0 + given), push, sweep, guard)
 	if heavy and landed.x > 0:
 		Events.hit_stop_requested.emit(Crit.tuned(&"crit/stop"))
 	# «Молот» (§8яс.11): the ring round him - its share of this blow's damage without «Торсион»'s gain, no push.
