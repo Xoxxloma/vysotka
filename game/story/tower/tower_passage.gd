@@ -22,6 +22,7 @@ var _left: int = -1
 func _init() -> void:
 	name = "TowerPassage"
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_to_group(Groups.FILMS)
 
 
 func play(cue: STAGE_CUE) -> void:

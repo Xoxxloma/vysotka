@@ -253,7 +253,10 @@ func on_door_entered(kind: StringName) -> void:
 		# Rules §8с.1: out of the boss's room of a tier the run goes on from -
 		# up the stairs to the next tier; its rooms counted for the summary (§8с.8).
 		rooms_before_tier += run.room
-		through_dark(port.on_enter_tier.bind(run.level + 1), _show_house.bind(run.level, run.level + 1))
+		# The stairs are built of what every tier holds: they wait for no load, the tier's art goes on loading while the
+		# hero is on them (the dark of their own door waits for it).
+		var at_once := Callable()
+		through_dark(port.on_enter_tier.bind(run.level + 1), _show_house.bind(run.level, run.level + 1, at_once), at_once)
 		return
 	# The neighbours' tour: its tier's last resident behind - the next tier's first.
 	var stop := NeighbourTour.next_stop(plan, run.room)
@@ -276,15 +279,19 @@ func on_door_entered(kind: StringName) -> void:
 	# Up from the shelter, by the hall in a new game's first run: the house on the way to the first tier.
 	var up := port.live.state == State.BASEMENT or port.live.state == State.HALL
 	# Not from inside the door's own physics callback: the room is rebuilt, the door with it.
-	through_dark(port.on_enter_room.bind(true), _show_house.bind(TIER_SHOW.SHELTER, run.level) if up else Callable())
+	through_dark(port.on_enter_room.bind(true), _show_house.bind(TIER_SHOW.SHELTER, run.level, _start_ready) if up else Callable())
 
 
 ## The house between the tiers (docs/tasks/139_tower_between_tiers.md) in the door's full dark, `on` called once it is
 ## over - at once with nobody to play it. The next tier's art is asked of the loader as it begins, not before: its own
-## pictures come first; its end waits for that art.
-func _show_house(on: Callable, from: int, to: int) -> void:
+## pictures come first; its end waits while `loaded` is false (empty: for nothing).
+func _show_house(on: Callable, from: int, to: int, loaded: Callable) -> void:
+	# The pause menu opened while the dark came: it lies over the house, and the house would take its keys.
+	if port.live.get_tree().paused:
+		on.call()
+		return
 	var cue := TIER_SHOW.cue(from, to)
-	cue.may_end = _start_ready
+	cue.may_end = loaded
 	cue.began.connect(PropPreload.enter.bind(to))
 	cue.finished.connect(on.unbind(1))
 	stage_due.emit(cue)
@@ -295,8 +302,9 @@ func _show_house(on: Callable, from: int, to: int) -> void:
 
 
 ## Rules §8ю.4: the next room built in a door's dark (RoomFade, `room/fade`); with 0
-## at the end of this frame. `show` - what plays in that dark before the build (RoomFade.through); none with 0.
-func through_dark(then: Callable, show := Callable()) -> void:
+## at the end of this frame. `show` - what plays in that dark before the build (RoomFade.through); none with 0. The
+## build waits in the dark while `loaded` is false (empty: for nothing).
+func through_dark(then: Callable, show := Callable(), loaded := _start_ready) -> void:
 	var dark := port.tuned(&"room/fade")
 	if dark <= 0.0 and fade == null:
 		then.call_deferred()
@@ -305,7 +313,7 @@ func through_dark(then: Callable, show := Callable()) -> void:
 		_see_out()
 	# A tier's art may still load as its stairs are left (PropPreload.enter), its enemies still warm: the dark waits
 	# with its bar, a body a frame. As the stairs begin they hold a moment more for the same warm-up.
-	fade_node().through(then, dark, _start_ready, func() -> bool: return not port.cover_waits_warm(), show)
+	fade_node().through(then, dark, loaded, func() -> bool: return not port.cover_waits_warm(), show)
 
 
 ## The dark of §8ю.4, made at its first use.

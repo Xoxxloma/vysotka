@@ -23,6 +23,8 @@ const FIND_BEAMS := &"find_beams"
 const RUN_DIRECTOR := &"run_director"
 ## The story's director in the scene (§8яд.7: FightCursor finds it here).
 const STORY_DIRECTOR := &"story_director"
+## The films played by another than the story's director (the house between the tiers): in it while they are on.
+const FILMS := &"films"
 ## The HUD a boss tells its bar (§8у.13).
 const GAME_HUD := &"game_hud"
 ## The HUD's panels a mark by the screen's edge keeps off (art/edge_pointer.gd).

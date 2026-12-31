@@ -17,8 +17,10 @@ func plate_open() -> bool:
 	return false
 
 
-## A film of the story on the screen in `tree`; false with no story there.
+## A film on the screen in `tree`: one of the story's, or one of Groups.FILMS; false with neither.
 static func film_in(tree: SceneTree) -> bool:
+	if tree != null and tree.get_node_count_in_group(Groups.FILMS) > 0:
+		return true
 	var live := _in(tree)
 	return live != null and live.in_film()
 

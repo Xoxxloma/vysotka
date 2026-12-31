@@ -12,6 +12,7 @@ const PASSAGE := preload("res://story/tower/tower_passage.gd")
 const STAGE_SHOWS := preload("res://story/stage_shows.gd")
 const STAGE_CUE := preload("res://core/stage_cue.gd")
 const TIER_SHOW := preload("res://run/tier_show.gd")
+const STORY_LIVE := preload("res://core/story_live.gd")
 const STEP := 1.0 / 60.0
 const WAIT_MSEC := 30000
 ## A place on the show's first second: a press counts there.
@@ -150,6 +151,8 @@ static func _press(action: StringName, pressed: bool) -> void:
 func test_the_boss_the_trophy_the_show_the_stairs() -> bool:
 	# A save of a player who knows the tiers but has seen no show: whole for him.
 	MetaStore.reach_tier(3)
+	Settings.last_device = &"keyboard"
+	var cursor := add_node(FightCursor.new()) as FightCursor
 	await _begin_after_a_return()
 	_order = []
 	await _boss_down()
@@ -160,6 +163,8 @@ func test_the_boss_the_trophy_the_show_the_stairs() -> bool:
 	check_eq([_cues[0].from_level, _cues[0].to_level], [1, 2], "the way from the first tier to the second")
 	check(_cues[0].full, "whole: he has not seen it, whatever tier he has reached")
 	check(tree.paused, "the game stands still under it")
+	check(STORY_LIVE.film_in(tree), "a film")
+	check_eq([cursor.state_now()["kind"], cursor.state_now()["system"]], [FightCursor.Kind.NONE, false], "no cursor over it")
 	check(_director.room_fade().is_dark(), "the door's dark is under it")
 	check(show.layer > RoomFade.LAYER, "and it is over that dark")
 	check_eq(_director.run.level, 1, "the next tier has not begun")
@@ -172,6 +177,8 @@ func test_the_boss_the_trophy_the_show_the_stairs() -> bool:
 	check(not tree.paused, "the game goes on")
 	await _until(func() -> bool: return not _director.room_fade().is_on(), "the dark lifted")
 	check(not is_instance_valid(_passage), "the show gone")
+	var back: FightCursor.Kind = cursor.state_now()["kind"]
+	check(not STORY_LIVE.film_in(tree) and back != FightCursor.Kind.NONE, "the cursor is back")
 	return true
 
 
@@ -263,22 +270,65 @@ func test_a_press_that_skips_it_is_no_blow_after_it() -> bool:
 	return true
 
 
-func test_it_goes_on_till_the_next_tier_is_ready() -> bool:
+func test_it_goes_on_till_the_first_tier_is_ready() -> bool:
+	await _begin_after_a_return()
+	_order = []
+	_leave_the_shelter()
+	var show := await _show_on()
+	_director.services.rooms.warming = true
+	show.advance(show.seconds())
+	show.advance(1.0)
+	check(show.is_running() and is_zero_approx(show.dark.color.a), "the first tier not ready: its picture stays, no dark")
+	await frames(20)
+	check_eq(_order, ["show"] as Array[String], "nothing built meanwhile")
+	_director.services.rooms.warming = false
+	_play_out(show)
+	await _until(_room_begun(2), "ready: room 1")
+	return true
+
+
+## The stairs are built of what every tier holds: a show skipped with the next tier still loading leads to them at
+## once, no dark with a bar; one played out waits for nothing either.
+func test_the_stairs_wait_for_no_load() -> bool:
+	var show := await _show_over_a_load()
+	show.advance(TowerShow.SKIP_FROM)
+	_press(&"punch", true)
+	await frames(1)
+	show.advance(TowerShow.SKIP_SEC)
+	check(not show.is_running(), "skipped: over")
+	await _stairs_at_once()
+	_press(&"punch", false)
+	return true
+
+
+func test_played_out_it_waits_for_no_load_of_the_stairs() -> bool:
+	var show := await _show_over_a_load()
+	show.advance(show.seconds())
+	check(not show.is_running(), "its length and no more")
+	await _stairs_at_once()
+	return true
+
+
+## The show on the way up from tier 1's boss, the next tier not ready for all of it.
+func _show_over_a_load() -> TowerShow:
 	await _begin_after_a_return()
 	await _boss_down()
 	_order = []
 	_through_the_door()
 	var show := await _show_on()
 	_director.services.rooms.warming = true
-	show.advance(show.seconds())
-	show.advance(1.0)
-	check(show.is_running() and is_zero_approx(show.dark.color.a), "the next tier not ready: its picture stays, no dark")
-	await frames(20)
-	check_eq(_order, ["show"] as Array[String], "nothing built meanwhile")
-	_director.services.rooms.warming = false
-	_play_out(show)
-	await _until(_room_begun(2), "ready: the stairs")
-	return true
+	return show
+
+
+func _stairs_at_once() -> void:
+	var bar_seen := false
+	for i in 30:
+		if _order.size() >= 2:
+			break
+		bar_seen = bar_seen or _director.room_fade().bar.visible
+		await frames(1)
+	check(not bar_seen, "no bar over the dark")
+	check_eq(_order, ["show", String(Tiers.STAIRWAY)] as Array[String], "the stairs at once")
 
 
 ## The next tier's art is asked of the loader once the show's own pictures are in - they do not wait behind it.
@@ -345,6 +395,19 @@ func test_with_nothing_drawn_the_call_passes() -> bool:
 	check_eq(_order, ["show", String(Tiers.STAIRWAY)] as Array[String], "called, not played: the stairs")
 	check(not _cues[0].taken() and not tree.paused, "nobody took it, nothing stood still")
 	check(not TIER_SHOW.is_seen(2), "unseen: he is shown it whole when there is a picture")
+	return true
+
+
+## The pause menu opened while the door's dark comes: no show under it, its keys stay its own.
+func test_a_pause_in_the_door_s_dark_shows_none() -> bool:
+	await _begin_after_a_return()
+	await _boss_down()
+	_order = []
+	_through_the_door()
+	tree.paused = true
+	await _until(_room_begun(1), "the stairs")
+	check_eq(_order, [String(Tiers.STAIRWAY)] as Array[String], "no show on the way")
+	check(not TIER_SHOW.is_seen(2), "and it counts as unseen")
 	return true
 
 
