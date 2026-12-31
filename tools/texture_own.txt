@@ -1,0 +1,6 @@
+# Pictures of tools/code_rules.py's texture-raw folders that keep settings of their own (docs/engineering.md s11.5).
+# picture under game/art | the sections of its .import that are its own | why
+tower/city.png | mipmaps | the backdrop: never drawn smaller than it is
+tower/grain.png | compress mipmaps | 512 x 512 of one channel, a repeated grain: a block's compression draws its own
+tower/mist.png | compress mipmaps | 256 x 256, a soft slope of transparency: compressed, it shows steps
+tower/street.png | compress mipmaps | 4 x 256, a slope of colour: compressed, it shows steps

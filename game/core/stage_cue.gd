@@ -1,4 +1,5 @@
-## A call for a show on the stage (a boss's entrance by its BossDef, §8о.4, §8у.7, §8ф.5; §8ш.2 a resident's talk):
+## A call for a show on the stage (a boss's entrance by its BossDef, §8о.4, §8у.7, §8ф.5; §8ш.2 a resident's talk; the
+## house between the tiers, docs/tasks/139_tower_between_tiers.md):
 ## the run makes it, sends it up (RunDirector.stage_due) and goes on by its signals; the story (StageShows) takes it and
 ## plays it. Taken by nobody (no story in the scene, no entrance of its boss) it passes at once (pass_by). No
 ## class_name: preload("res://core/stage_cue.gd").
@@ -12,14 +13,18 @@ signal finished(skipped: bool)
 signal lines_done
 ## A talk's line that makes it heard has passed (§8ш.2).
 signal heard
+## The house between the tiers is on the screen, its own pictures read: what it covers may be asked of the loader now.
+signal began
 ## The run to a talk under way: the lines after a deal (§8ш.3: `entries`), the talk over, the talk gone with its room.
 signal after_asked
 signal end_asked
 signal dropped
 
-## What is called: a boss's entrance (its BossDef's `intro`: entrance()), a resident's talk (§8ш.2).
+## What is called: a boss's entrance (its BossDef's `intro`: entrance()), a resident's talk (§8ш.2), the house between
+## the tiers (tower()).
 const ENTRANCE := &"entrance"
 const TALK := &"talk"
+const TOWER := &"tower"
 ## How a talk opens: its lines in the title's voice, its entries each by its speaker, the short lines (the entries)
 ## when the hero comes back after his deal.
 const SAY_LINES := &"lines"
@@ -35,7 +40,7 @@ var boss: BossDef
 var actor: Node3D
 var waves: Node
 var board: Node
-## An entrance's whole show (the first meeting's, §8о.4); the key of the boss's line about its last fight with the hero
+## An entrance's whole show (the first meeting's, §8о.4), the house's (the first time this way up); the key of the boss's line about its last fight with the hero
 ## or its note (§8ц.9-10, &"" - the entrance says its own) and whose it is (BossRoom.mark, with the line only).
 var full: bool = true
 var line: StringName = &""
@@ -47,6 +52,11 @@ var portrait: StringName = &""
 var say: StringName = SAY_LINES
 var lines: Array[String] = []
 var entries: Array[Dictionary] = []
+## The house: the levels he goes from (0 - the shelter) and to; what says its end may come (func() -> bool) - while it
+## is false, the last picture goes on (empty: nothing to wait for).
+var from_level: int = 0
+var to_level: int = 0
+var may_end: Callable
 var _taken: bool = false
 var _running: Callable
 
@@ -59,6 +69,14 @@ func _init(p_kind: StringName) -> void:
 static func entrance(p_boss: BossDef) -> SELF:
 	var cue := SELF.new(ENTRANCE)
 	cue.boss = p_boss
+	return cue
+
+
+## A call for the house on the way from level `p_from` (0 - the shelter) up to `p_to`.
+static func tower(p_from: int, p_to: int) -> SELF:
+	var cue := SELF.new(TOWER)
+	cue.from_level = p_from
+	cue.to_level = p_to
 	return cue
 
 
@@ -83,6 +101,11 @@ func is_running() -> bool:
 ## The stage: the show is over.
 func done(skipped: bool) -> void:
 	finished.emit(skipped)
+
+
+## The stage: the house is on the screen.
+func begin() -> void:
+	began.emit()
 
 
 ## The stage: a talk's lines said (its deals now).

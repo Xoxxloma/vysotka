@@ -258,6 +258,10 @@ func play(sound: StringName) -> bool:
 	return true
 
 
+func hush(seconds: float) -> void:
+	files.set_ambience([], seconds)
+
+
 ## §13.9: the 8-bit synth is heard (`audio/synth` 1).
 func synth_on() -> bool:
 	return _tuned(&"audio/synth") >= 0.5

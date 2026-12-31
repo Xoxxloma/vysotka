@@ -92,7 +92,7 @@ Errors without a list:
   ceiling          a row of the ceilings without its owner (a role) and its step;
   legacy-pins      shared pins of the tests back: game/tests/legacy_pins.txt, or TestCase naming LEGACY_PINS or
                    reading a file (a list of test files) - a test names its own knobs in pinned() (§8.2).
-  texture-raw      a picture of the 3D world (game/art/ TEXTURE_FOLDERS) whose .import is not compressed for the
+  texture-raw      a picture of the 3D world or of the house (game/art/ TEXTURE_FOLDERS) whose .import is not compressed for the
                    card - compress/mode 2, compress/high_quality, mipmaps: raw, a 2048 one takes 21 MB of video
                    memory, compressed 5; a prop's or a character's over 1024 but for the folders of
                    tools/texture_full.txt (process/size_limit) (§11.5); `python tools/art/texture_import.py` sets it.
@@ -147,11 +147,13 @@ LEGACY_PINS = "game/tests/legacy_pins.txt"
 LEGACY_IN_CASE = re.compile(r"\bLEGACY_PINS\b|\bLEGACY_LIST\b|FileAccess\.(get_file_as_string|open)\b")
 ENEMY_BASE = "res://enemies/enemy_base.tscn"
 # s11.5: the pictures the 3D world wears - and the import each has.
-TEXTURE_FOLDERS = ("game/art/characters", "game/art/props", "game/art/textures")
+TEXTURE_FOLDERS = ("game/art/characters", "game/art/props", "game/art/textures", "game/art/tower")
 TEXTURE_IMPORT = (("compress/mode", "2"), ("compress/high_quality", "true"), ("mipmaps/generate", "true"))
 # Their longest side: TEXTURE_SIZE at most in TEXTURE_SIZED, the folders of TEXTURE_FULL (seen close) in full.
 TEXTURE_SIZED = ("game/art/characters", "game/art/props")
 TEXTURE_FULL = "tools/texture_full.txt"
+# The pictures whose own settings are right for them, each with its reason: "path | sections of the import | why".
+TEXTURE_OWN = "tools/texture_own.txt"
 TEXTURE_SIZE = "1024"
 # The scenes of game/enemies/ made before ENEMY_BASE: they keep its build on their own (tests/qa/test_qa_enemy_scenes.gd).
 # The list only shrinks: a scene moved onto the base or deleted goes out of it.
@@ -1096,12 +1098,20 @@ def texture_size(path, full):
     return (("process/size_limit", "0" if "/".join(parts[2:4]) in full else TEXTURE_SIZE),)
 
 
+def own_settings(root):
+    """path of the .import (from the root) -> the sections of it that are the picture's own (TEXTURE_OWN)."""
+    listed = os.path.join(root, *TEXTURE_OWN.split("/"))
+    rows = [line.split("|") for line in read(listed).splitlines() if line and not line.startswith("#")] if os.path.exists(listed) else []
+    return {"game/art/%s.import" % row[0].strip(): tuple(row[1].split()) for row in rows}
+
+
 def raw_textures(root):
     """(path of the .import, the (setting, value)s it lacks) of each picture of TEXTURE_FOLDERS: TEXTURE_IMPORT's and
     its size (texture_size)."""
     listed = os.path.join(root, *TEXTURE_FULL.split("/"))
     full = {line.split("|")[0].strip() for line in read(listed).splitlines()
             if line and not line.startswith("#")} if os.path.exists(listed) else set()
+    own = own_settings(root)
     found = []
     for folder in TEXTURE_FOLDERS:
         for at, _dirs, names in os.walk(os.path.join(root, *folder.split("/"))):
@@ -1113,7 +1123,8 @@ def raw_textures(root):
                 if 'importer="texture"' not in kept:
                     continue
                 at_root = os.path.relpath(path, root).replace("\\", "/")
-                lacks = [pair for pair in TEXTURE_IMPORT + texture_size(at_root, full) if "%s=%s" % pair not in kept]
+                lacks = [pair for pair in TEXTURE_IMPORT + texture_size(at_root, full)
+                         if "%s=%s" % pair not in kept and pair[0].split("/")[0] not in own.get(at_root, ())]
                 if lacks:
                     found.append((at_root, lacks))
     return found

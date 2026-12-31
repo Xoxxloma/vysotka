@@ -189,10 +189,52 @@ func test_its_clock_stands_neither_in_a_pause_nor_with_the_game_s_time() -> bool
 	Engine.time_scale = 0.01
 	var show := await _show(0, 1)
 	show.set_process(true)
-	await frames(2)
-	OS.delay_msec(500)
-	await frames(3)
+	var until := Time.get_ticks_msec() + 700
+	while Time.get_ticks_msec() < until:
+		await frames(1)
 	check_near(show.dark.color.a, 0.0, "half a second of a held game: the show is out of its dark")
+	return true
+
+
+func test_a_frozen_frame_slows_it_and_never_jumps() -> bool:
+	var show := await _show(0, 1)
+	var before := show.dark.color.a
+	show.set_process(true)
+	OS.delay_msec(500)
+	await frames(1)
+	check(show.dark.color.a > 0.0, "half a second frozen: it is still coming out of its dark (%.2f, then %.2f)" % [before, show.dark.color.a])
+	return true
+
+
+func test_it_goes_on_past_its_length_till_it_may_end() -> bool:
+	for from: int in [1, 4]:
+		var ready: Array[bool] = [false]
+		var show := add_node(TowerShow.new()) as TowerShow
+		show.play(from, from + 1, false, func() -> bool: return ready[0])
+		while show.dark.color.a >= 1.0:
+			await frames(1)
+		show.set_process(false)
+		_length(show, FULL + 2.0)
+		check(show.is_running(), "%d: past its length and on" % from)
+		check_near(show.dark.color.a, 0.0, "%d: its last picture, no dark" % from)
+		var away := show.view.model.eye.away
+		_length(show, 1.0)
+		var moved := absf(show.view.model.eye.away - away) / away
+		check(moved > 0.002 and moved < 0.02, "%d: its camera goes on, slowly: %.4f a second" % [from, moved])
+		ready[0] = true
+		check(_length(show, FULL) < 0.5, "%d: it may end - over at once, by its own dark" % from)
+		show.queue_free()
+		await frames(2)
+	return true
+
+
+func test_a_load_that_never_ends_does_not_hold_it_for_ever() -> bool:
+	var show := add_node(TowerShow.new()) as TowerShow
+	show.play(1, 2, true, func() -> bool: return false)
+	while show.dark.color.a >= 1.0:
+		await frames(1)
+	show.set_process(false)
+	check_near(_length(show, 60.0), REPEAT + TowerShow.HOLD_MAX_SEC, "its length and the longest wait", 0.5)
 	return true
 
 

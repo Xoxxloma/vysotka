@@ -60,7 +60,8 @@ signal decree_started(id: StringName)
 signal decree_ended(id: StringName)
 ## Rules §8яс.11: `style`'s rung come by itself with its third card.
 signal style_rung(style: StringName, rung: StringName)
-## A show on the stage due (StageCue: a boss's entrance §8о.4, §8у.7, §8ф.5, a resident's talk §8ш.2): whoever
+## A show on the stage due (StageCue: a boss's entrance §8о.4, §8у.7, §8ф.5, a resident's talk §8ш.2, the house
+## between the tiers): whoever
 ## plays it takes it (the story); the run goes on by its signals, at once when nobody took it.
 signal stage_due(cue: STAGE_CUE)
 ## Rules §8з.3: a run begins in the shelter (a new game's first one plays the intro comic over it, §8н.7).
@@ -230,6 +231,7 @@ func _pass_on_word() -> void:
 	s.f1.room_started.connect(room_started.emit)
 	s.doors.doors_opened.connect(doors_opened.emit)
 	s.doors.path_edited.connect(path_edited.emit)
+	s.doors.stage_due.connect(stage_due.emit)
 	s.decrees.decree_started.connect(decree_started.emit)
 	s.decrees.decree_ended.connect(decree_ended.emit)
 	s.rewards.style_rung.connect(style_rung.emit)

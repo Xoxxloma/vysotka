@@ -1,10 +1,13 @@
 ## The show between the tiers (docs/tasks/139_tower_between_tiers.md): the house from the street, the way in, the
 ## cut, his light up the stair to the next place. play() it once in the tree; `finished` - it is over or skipped, the
-## screen dark till its owner frees it. It holds the input, not the game: who calls it pauses what it must.
+## screen dark till its owner frees it. It holds the input, not the game: who calls it pauses what it must. What it
+## covers may still load at its end: the last picture goes on till it may end.
 class_name TowerShow
 extends CanvasLayer
 
 signal finished
+## Its pictures are in and drawn, its clock goes: the loader is free for what it covers.
+signal began
 
 const WARMING := preload("res://core/warming.gd")
 const HOUSE := preload("res://story/tower/tower_house.gd")
@@ -13,7 +16,8 @@ const PLACES := preload("res://story/tower/tower_places.gd")
 const VIEW := preload("res://story/tower/tower_view.gd")
 const SOUND := preload("res://story/tower/tower_sound.gd")
 
-const LAYER := 80
+## Over the door's dark it plays in (RoomFade.LAYER), under the pause.
+const LAYER := 81
 ## The places by their number: 0 - the basement, then the tiers, the last - the roof.
 const BASEMENT := 0
 const FULL_SEC := 6.2
@@ -26,6 +30,12 @@ const SKIP_SEC := 0.14
 const REPEAT_START := 0.75
 const REPEAT_PACE := 1.7
 const REPEAT_SLOWS := Vector2(1.6, 2.2)
+## The most one frame moves the clock: a frame frozen by the loads under it slows the show, it never jumps.
+const MOST_STEP := 0.05
+## What it covers not ready at its end: it goes on this long at most, the last push of its camera going on by this
+## share of itself a second.
+const HOLD_MAX_SEC := 10.0
+const HOLD_PUSH := 0.12
 ## Frames drawn in the dark before the clock starts: every picture and shader is ready by then.
 const WARM_FRAMES := 2
 ## Settings.GLITCH_WEAK: the static this much paler.
@@ -42,6 +52,11 @@ var _step := Step.IDLE
 var _repeat: bool = false
 var _clock: float = 0.0
 var _skipped_at: float = -1.0
+## The second of its clock it is over at, and what says so (empty: its own length).
+var _ends_at: float = 0.0
+var _may_end: Callable
+## The push of the camera before the next place, as its row has it.
+var _push: float = 0.0
 var _warm: int = 0
 var _last_usec: int = 0
 var _sound: SOUND
@@ -70,13 +85,17 @@ func _exit_tree() -> void:
 	_asked.clear()
 
 
-## The way from the place `from` to the next one, `to` (their numbers); `repeat` - the short one.
-func play(from: int, to: int, repeat: bool) -> void:
+## The way from the place `from` to the next one, `to` (their numbers); `repeat` - the short one. `may_end`
+## (func() -> bool) - false while what it covers still loads: it goes on past its length, HOLD_MAX_SEC at most.
+func play(from: int, to: int, repeat: bool, may_end := Callable()) -> void:
 	_house = HOUSE.new()
 	_places = PLACES.of(_house)
 	_from = _places[from]
 	_to = _places[to]
 	_repeat = repeat
+	_may_end = may_end
+	_ends_at = seconds()
+	_push = _to.push
 	_step = Step.LOADING
 	for layer_name in VIEW.pictures(_places, _from, _to):
 		var path := _house.layers[layer_name].path
@@ -108,21 +127,32 @@ func _process(_delta: float) -> void:
 			_warm -= 1
 			if _warm <= 0:
 				_step = Step.RUNNING
+				began.emit()
 		Step.RUNNING:
-			advance(passed)
+			advance(minf(passed, MOST_STEP))
 
 
 ## The show on by `passed` seconds.
 func advance(passed: float) -> void:
 	_clock += passed
-	var length := seconds()
+	if _clock > _ends_at - FADE_SEC and _clock < seconds() + HOLD_MAX_SEC and not _is_ready():
+		_ends_at = _clock + FADE_SEC
+	_to.push = _push * (1.0 + HOLD_PUSH * maxf(_clock - seconds(), 0.0))
 	var skipping := 0.0 if _skipped_at < 0.0 else (_clock - _skipped_at) / SKIP_SEC
-	if _clock >= length or skipping >= 1.0:
+	if _clock >= _ends_at or skipping >= 1.0:
 		_end()
 		return
 	_draw_second(show_second(_clock, _repeat))
-	var fade := maxf(1.0 - _clock / FADE_SEC, (_clock - length) / FADE_SEC + 1.0)
+	var fade := maxf(1.0 - _clock / FADE_SEC, (_clock - _ends_at) / FADE_SEC + 1.0)
 	dark.color.a = clampf(maxf(fade, skipping), 0.0, 1.0)
+
+
+## What it covers is ready.
+func _is_ready() -> bool:
+	if not _may_end.is_valid():
+		return true
+	var answer: bool = _may_end.call()
+	return answer
 
 
 ## The show's second at `clock` seconds of its playing: a repeat hurries through the way in, no more.
@@ -136,12 +166,16 @@ static func show_second(clock: float, repeat: bool) -> float:
 	return REPEAT_START + REPEAT_PACE * (fast + slowing) - braked + after
 
 
+## The player's press and not the window's: the show keeps it from the game.
+static func is_players(event: InputEvent) -> bool:
+	return event.is_action_type() and not WINDOW_ACTIONS.any(event.is_action.bind(true))
+
+
 ## A press anew skips; one held since the fight comes only as an echo. All of the player's input stops here.
 func _input(event: InputEvent) -> void:
-	if not is_running() or WINDOW_ACTIONS.any(event.is_action.bind(true)):
+	if not is_running() or not is_players(event):
 		return
-	if event.is_action_type():
-		get_viewport().set_input_as_handled()
+	get_viewport().set_input_as_handled()
 	if _is_press(event) and _step == Step.RUNNING and _clock >= SKIP_FROM and _skipped_at < 0.0:
 		_skipped_at = _clock
 

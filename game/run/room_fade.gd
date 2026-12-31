@@ -71,7 +71,8 @@ func _ready() -> void:
 ## at the end of this frame, nothing shown. A door taken while
 ## the last dark still lifts: the dark comes back from where it is. The full dark waits, its bar at the bottom,
 ## while `loaded` is false; the new room's holds past its drawn frames while `settled` is, SETTLE_MAX_SEC at most.
-func through(then: Callable, total: float, loaded := Callable(), settled := Callable()) -> void:
+## `first` - what plays over the full dark before all that: called with what it calls once it is over (0: not called).
+func through(then: Callable, total: float, loaded := Callable(), settled := Callable(), first := Callable()) -> void:
 	if _tween != null:
 		_tween.kill()
 		_tween = null
@@ -90,7 +91,8 @@ func through(then: Callable, total: float, loaded := Callable(), settled := Call
 	_lift_sec = total * 0.5
 	_tween = create_tween()
 	_tween.tween_property(dark, ^"color:a", 1.0, total * 0.5 * (1.0 - dark.color.a))
-	_tween.tween_callback(_in_the_dark.bind(then, loaded))
+	var on := _in_the_dark.bind(then, loaded)
+	_tween.tween_callback(first.bind(on) if first.is_valid() else on)
 
 
 ## The full dark at once, held while `settled` is false and then

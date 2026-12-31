@@ -158,6 +158,8 @@ var _repeats: Dictionary[StringName, int] = {}
 var _fight: bool = false
 ## The ambience's loops: id -> {player, fade (0..1), out (fading away)}.
 var _ambience: Dictionary[StringName, Dictionary] = {}
+## The seconds the loops going now go out over.
+var _ambience_out: float = AMBIENCE_FADE
 ## The hero the listener rides: the group read once and again on a change (§11.2).
 var _heroes: GroupList
 
@@ -524,9 +526,10 @@ func set_fight(on: bool) -> void:
 
 
 ## The room's ambience - `ids` loop (a variant at random each
-## time), the others go; each comes in and goes out over AMBIENCE_FADE. An id with no
+## time), the others go; each comes in over AMBIENCE_FADE and goes out over `out_sec`. An id with no
 ## file is left out.
-func set_ambience(ids: Array[StringName]) -> void:
+func set_ambience(ids: Array[StringName], out_sec: float = AMBIENCE_FADE) -> void:
+	_ambience_out = maxf(out_sec, 0.01)
 	for id in _ambience:
 		_ambience[id]["out"] = not ids.has(id)
 	for id: StringName in ids:
@@ -556,13 +559,13 @@ func ambience() -> Array[StringName]:
 
 
 ## The ambience's loops at their level, `audio/amb_fight_db` or `audio/amb_calm_db`
-## under it, faded in or out over AMBIENCE_FADE; one faded out goes.
+## under it, faded in (AMBIENCE_FADE) or out (set_ambience's `out_sec`); one faded out goes.
 func _duck_ambience(delta: float = 0.0) -> void:
 	var dip := tune(&"audio/amb_fight_db") if _fight else tune(&"audio/amb_calm_db")
 	for id: StringName in _ambience.keys():
 		var one: Dictionary = _ambience[id]
-		var step := delta / AMBIENCE_FADE
-		one["fade"] = clampf(float(one["fade"]) + (-step if one["out"] else step), 0.0, 1.0)
+		var step := -delta / _ambience_out if one["out"] else delta / AMBIENCE_FADE
+		one["fade"] = clampf(float(one["fade"]) + step, 0.0, 1.0)
 		var player := one["player"] as AudioStreamPlayer
 		if one["out"] and float(one["fade"]) <= 0.0:
 			player.queue_free()

@@ -620,6 +620,16 @@ class RawTextures(unittest.TestCase):
             plant(root, "game/art/props/desk/model_0.jpg.import", self.SET.replace("limit=0", "limit=1024"))
             self.assertEqual(texture_import.fix(root), ["game/art/props/desk/model_0.jpg.import"], "listed: whole again")
 
+    def test_the_house_s_pictures_too_but_for_the_settings_listed_as_a_picture_s_own(self):
+        with Scratch() as root:
+            plant(root, "tools/texture_own.txt", "# note\ntower/city.png | mipmaps | never smaller\n")
+            for name in ("wall", "city"):
+                plant(root, "game/art/tower/%s.png.import" % name, self.RAW.replace("generate=true", "generate=false"))
+            lacks = dict(code_rules.raw_textures(root))
+            self.assertIn(("mipmaps/generate", "true"), lacks["game/art/tower/wall.png.import"])
+            self.assertEqual([key for key, _value in lacks["game/art/tower/city.png.import"]],
+                             ["compress/mode", "compress/high_quality"], "its mipmaps are its own, the compression is not")
+
 
 class ForeignIdRule(unittest.TestCase):
     """П4, П10: a content's name lives in its files, its registry and its tier's data - not in another module."""
