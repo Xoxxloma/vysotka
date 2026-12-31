@@ -137,6 +137,12 @@ func _play_out(show: TowerShow) -> void:
 		show.advance(STEP)
 
 
+## `show` past a skip just pressed, by a frame more: its clock began by the real one, and SKIP_SEC alone added to it may
+## round to a hair under the whole skip.
+func _skip_out(show: TowerShow) -> void:
+	show.advance(TowerShow.SKIP_SEC + STEP)
+
+
 func _room_begun(count: int) -> Callable:
 	return func() -> bool: return _order.size() >= count
 
@@ -259,7 +265,7 @@ func test_a_press_that_skips_it_is_no_blow_after_it() -> bool:
 	await frames(1)
 	_press(&"punch", true)
 	await frames(1)
-	show.advance(TowerShow.SKIP_SEC)
+	_skip_out(show)
 	check(not show.is_running(), "pressed anew: over")
 	check(tree.paused, "the game waits for the press to be past")
 	await _until(func() -> bool: return _director.state == RunDirector.State.FIGHT, "room 1's fight")
@@ -297,7 +303,7 @@ func test_the_stairs_wait_for_no_load() -> bool:
 	show.advance(TowerShow.SKIP_FROM)
 	_press(&"punch", true)
 	await frames(1)
-	show.advance(TowerShow.SKIP_SEC)
+	_skip_out(show)
 	check(not show.is_running(), "skipped: over")
 	await _stairs_at_once()
 	_press(&"punch", false)

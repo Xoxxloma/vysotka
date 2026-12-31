@@ -7,8 +7,8 @@
 extends TestCase
 
 const SEEDS := 300
-## R-3: tier 1 with no soft start (§8ш.7's fight in its place).
-const R3 := &"test_tier_plan_r3"
+## The knobs a test moves: modifiers alone, so a knob nobody has read yet keeps nothing of them after it.
+const SOURCE := &"test_tier_plan"
 
 
 ## The waves by type quote the tables of §8ж.1: tier 1's brutes as the table has
@@ -19,14 +19,11 @@ func pinned() -> Dictionary:
 
 func cleanup() -> void:
 	super.cleanup()
-	Tuning.remove_modifiers(R3)
-	for key: StringName in TierPlan.TUNING:
-		Tuning.set_value(key, TierPlan.TUNING[key])
+	Tuning.remove_modifiers(SOURCE)
 
 
-func _defaults() -> void:
-	for key: StringName in TierPlan.TUNING:
-		Tuning.set_value(key, TierPlan.TUNING[key])
+func _knob(key: StringName, value: float) -> void:
+	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
 
 
 func _types(plan: TierPlan) -> Array[StringName]:
@@ -37,7 +34,6 @@ func _types(plan: TierPlan) -> Array[StringName]:
 
 
 func test_a_tier_is_eleven_rooms_by_its_rules_for_every_seed() -> bool:
-	_defaults()
 	var broken: Array[String] = []
 	for seed_value in SEEDS:
 		var plan := TierPlan.build(seed_value)
@@ -84,7 +80,6 @@ func test_a_tier_is_eleven_rooms_by_its_rules_for_every_seed() -> bool:
 ## a plan of tier 1 whose skirmishes all stand in its first tier/soft_rooms fighting rooms has none - its fights stay
 ## §8а.2's 2; with no soft start (tier/soft_rooms 0) that plan's event takes the fight (§8ш.7).
 func test_no_event_room_when_the_skirmishes_are_all_soft() -> bool:
-	_defaults()
 	var soft := roundi(Tuning.default_of(&"tier/soft_rooms"))
 	check_eq(soft, 3, "§8ят tier/soft_rooms 3")
 	var with_event := 0
@@ -111,19 +106,18 @@ func test_no_event_room_when_the_skirmishes_are_all_soft() -> bool:
 				broken.append("%d: %s" % [seed_value, types])
 	check(broken.is_empty(), "§8ш.1, R-3 the event in a skirmish's place past the soft rooms, else none: %s" % [broken.slice(0, 3)])
 	check(without > 0 and with_event > without * 4, "control: plans without the event %d, with it %d" % [without, with_event])
-	Tuning.add_modifier(R3, &"tier/soft_rooms", Tuning.Op.SET, 0.0)
+	# R-3: no soft start - §8ш.7's fight in its place.
+	_knob(&"tier/soft_rooms", 0.0)
 	var on_fight := 0
 	for seed_value in SEEDS:
 		var types := _types(TierPlan.build(seed_value))
 		check_eq(types.count(Tiers.EVENT), 1, "§8ш.7 tier/soft_rooms 0, seed %d: the event room" % seed_value)
 		on_fight += 1 if types.count(Tiers.FIGHT) == 1 else 0
 	check(on_fight > 0, "§8ш.7 tier/soft_rooms 0: the event in the first fight's place from room 4 when no skirmish is there: %d" % on_fight)
-	Tuning.remove_modifiers(R3)
 	return true
 
 
 func test_forks_cut_the_fighting_rooms_into_runs_of_two_or_three() -> bool:
-	_defaults()
 	for seed_value in 50:
 		var plan := TierPlan.build(seed_value)
 		var runs: Array[int] = [0]
@@ -142,20 +136,19 @@ func test_forks_cut_the_fighting_rooms_into_runs_of_two_or_three() -> bool:
 
 
 func test_the_length_counts_the_fighting_rooms_and_cuts_skirmishes_first() -> bool:
-	_defaults()
 	var plan := TierPlan.build(3)
 	# §8ш.1: seed 3's event room stands in a skirmish's place (room 4) and counts nothing - two skirmishes left.
 	check_eq(_types(plan).count(Tiers.EVENT), 1, "control: seed 3's event room")
 	check_near(plan.estimate_sec(), 2 * 37.5 + 2 * 75.0 + 135.0 + 2 * 75.0, "§8а.3 the mean lengths of the fighting rooms only", 0.01)
 	check_eq(plan.removed_skirmishes, 0, "9.1 min: nothing cut")
-	Tuning.set_value(&"tier/fights", 3.0)
-	Tuning.set_value(&"tier/elites", 3.0)
-	Tuning.set_value(&"tier/skirmishes", 4.0)
+	_knob(&"tier/fights", 3.0)
+	_knob(&"tier/elites", 3.0)
+	_knob(&"tier/skirmishes", 4.0)
 	plan = TierPlan.build(3)
 	check(plan.estimate_sec() <= 12.0 * 60.0, "never past run/max_minutes: %.0f s" % plan.estimate_sec())
 	check_eq(plan.removed_skirmishes, 1, "§8а.3 735 s: one skirmish cut")
 	check_eq(_types(plan).count(Tiers.FIGHT), 3, "the fights kept")
-	Tuning.set_value(&"run/max_minutes", 8.0)
+	_knob(&"run/max_minutes", 8.0)
 	plan = TierPlan.build(3)
 	check_eq(_types(plan).count(Tiers.SKIRMISH), 0, "skirmishes first, all of them")
 	return true
@@ -165,7 +158,6 @@ func test_the_length_counts_the_fighting_rooms_and_cuts_skirmishes_first() -> bo
 ## brute from the first fight on, the elite room's third wave in the second
 ## half only; the creeps by tier/count_scale and the path (half up, at least 1).
 func test_the_waves_by_type_and_the_creeps_by_path() -> bool:
-	_defaults()
 	var skirmish := TierPlan.waves_of(Tiers.SKIRMISH, false, false, Tiers.FLATS, Roles.CREEP)
 	check_eq(skirmish.size(), 2, "§8ж.1 a skirmish: two waves")
 	check_eq(_count(skirmish[0], Roles.CREEP), 8, "a skirmish: 8 creeps")
@@ -196,9 +188,9 @@ func test_the_waves_by_type_and_the_creeps_by_path() -> bool:
 	check_eq(vent[0].filter(func(e: Dictionary) -> bool: return e["elite"]).size(), 1, "the elite not multiplied")
 	check_eq(_count(TierPlan.waves_of(Tiers.FIGHT, true, false, Tiers.VENT, Roles.CREEP)[1], Roles.SHOOTER), 2, "the shooters not multiplied")
 	check_eq(_count(TierPlan.waves_of(Tiers.FIGHT, true, false, Tiers.VENT, Roles.CREEP)[2], Roles.BRUTE), 1, "nor the brute")
-	Tuning.set_value(&"tier/count_scale", 1.3)
+	_knob(&"tier/count_scale", 1.3)
 	check_eq(_count(TierPlan.waves_of(Tiers.HORDE, false, false, Tiers.FLATS, Roles.CREEP)[0], Roles.CREEP), 13, "§8ж.2 the common creeps' knob: 10 x 1.3 = 13")
-	Tuning.set_value(&"tier/count_scale", 0.1)
+	_knob(&"tier/count_scale", 0.1)
 	check_eq(_count(TierPlan.waves_of(Tiers.SKIRMISH, false, false, Tiers.FLATS, Roles.CREEP)[0], Roles.CREEP), 1, "at least 1 creep")
 	return true
 
@@ -221,7 +213,6 @@ func test_the_elite_is_a_creep_shooter_or_healer_and_a_brute_only_later() -> boo
 
 
 func test_no_place_repeats_a_mirrored_one_is_another_and_a_path_borrows() -> bool:
-	_defaults()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9
 	var used := {}
