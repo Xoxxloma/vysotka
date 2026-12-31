@@ -1,4 +1,4 @@
-## Acceptance, §8яф.24, §8щ.1: the Conductor's trophies in the game's own scene - he falls, his three are offered, the
+## Acceptance, §8яф.24, §8щ.1: the Conductor's trophies in the game's own scene - he falls, his four are offered, the
 ## one chosen stands in the fourth slot, goes with the hero over the stairs onto the roof and works there; a new run
 ## begins without it.
 extends "res://tests/qa/qa_base.gd"
@@ -8,8 +8,9 @@ const SLOT := 3
 ## A fighting room of the tier the batons are lit in.
 const ROOM := 2
 const BATONS := &"six_batons"
-## Rules §8яф.24: an overclocked shot lights three of the six, each +4 % of the hero's damage.
-const SHOT_GAIN := 1.12
+## Rules §8яф.24: a shot adds 2 % of the hero's damage for each flashed taking in the drum.
+const FLASHED := 3
+const SHOT_GAIN := 1.06
 
 
 func cleanup() -> void:
@@ -63,8 +64,7 @@ func _win(id: StringName) -> bool:
 	for card in cards.cards():
 		var offered: StringName = card["id"]
 		ids.append(offered)
-	check_eq(ids.size(), 3, "§8яф.24 his three, «Шесть палочек» shelved: %s" % str(ids))
-	check(not ids.has(BATONS), "«Шесть палочек» not among them")
+	check_eq(ids.size(), 4, "§8яф.24 his four, nothing in the drum flashed: %s" % str(ids))
 	check(ids.has(id), "«%s» among them: %s" % [id, str(ids)])
 	if not ids.has(id) or not cards.choose(ids.find(id)):
 		return false
@@ -106,7 +106,7 @@ func test_each_stands_goes_on_and_ends_with_the_run() -> bool:
 	return true
 
 
-## §8яф.24 «Шесть палочек» in a run of the fourth tier: lit by F on an overclocked chamber, kept through the door to
+## §8яф.24 «Шесть палочек» in a run of the fourth tier: gained by F with flashed cards in the drum, kept through the door to
 ## the next room, all out by an enemy's blow there.
 func test_the_batons_kept_through_a_door_and_out_by_a_blow() -> bool:
 	await start_main(RUN_SEED, {&"run/start_tier": 4.0, &"story/intro": 0.0})
@@ -117,25 +117,26 @@ func test_the_batons_kept_through_a_door_and_out_by_a_blow() -> bool:
 	await game_seconds(1.0)
 	check_eq(director.state, RunDirector.State.FIGHT, "control: a fight")
 	check(drum.take_trophy(BATONS) == SLOT, "control: the batons in the fourth slot")
-	var first: StringName = drum.drum.own_chamber()
-	check(drum.drum.overclock(first), "control: «%s» in the first chamber overclocked" % first)
+	var own: StringName = drum.drum.own_chamber()
+	for _time in FLASHED:
+		check(drum.drum.flash(own), "control: «%s» flashed" % own)
 	var before := PlayerDamage.scale()
 	await tap(&"drum_fire")
 	await game_seconds(0.4)
-	check(not fired.is_empty() and fired[0].overclocked and fired[0].outcome == Drum.OUT_MODULE, "control: F, an overclocked shot off")
-	check_near(PlayerDamage.scale() / before, SHOT_GAIN, "three batons lit", 0.001)
+	check(not fired.is_empty() and fired[0].outcome == Drum.OUT_MODULE, "control: F, a shot off")
+	check_near(PlayerDamage.scale() / before, SHOT_GAIN, "2 % for each of the three", 0.001)
 	await clear_room(90.0)
 	await game_seconds(1.0)
 	check(await walk_through(next_door()), "control: on to the next room")
 	await room_built()
 	await past_the_entrance()
-	check_near(PlayerDamage.scale() / before, SHOT_GAIN, "a door keeps them lit", 0.001)
+	check_near(PlayerDamage.scale() / before, SHOT_GAIN, "a door keeps it", 0.001)
 	var foe := spawn(&"creep", player.global_position + Vector3(3.0, 0.0, 0.0))
 	await physics_frames(2)
 	player.health.invulnerable = false
 	player.hurtbox.take_hit(HitInfo.make(5.0, HitInfo.KIND_MELEE, foe, Vector3.LEFT, 0.0))
 	await physics_frames(2)
 	check(not player_hits.is_empty(), "control: the blow reached him")
-	check_near(PlayerDamage.scale() / before, 1.0, "his blow puts them all out", 0.001)
+	check_near(PlayerDamage.scale() / before, 1.0, "his blow takes it all", 0.001)
 	await finish()
 	return true

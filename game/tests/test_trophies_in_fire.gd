@@ -4,6 +4,7 @@
 extends TestCase
 
 const Rig := preload("res://tests/stubs/chamber_rig.gd")
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const SOURCE := &"test_trophies_in_fire"
 const ARSON := &"arson"
@@ -15,6 +16,8 @@ const FIST := 20.0
 const LANDED := 0.7
 ## The pool and what burns on after it are over.
 const BURNT_OUT := 8.5
+## The flashed takings of the drum in the tests of the trophies that count them.
+const FLASHED := 3
 ## Two ticks a frame or two late.
 const LATE := 0.05
 
@@ -255,15 +258,25 @@ func test_the_plan_s_shot_is_as_strong_to_its_last_bite() -> bool:
 	return true
 
 
-## Every blow after the one that put him out of sync has its quarter more: the pool's ticks, the bites.
+## What «Рассинхрон» adds to a blow, what one shot of «Шесть палочек» to his damage, with FLASHED in the drum.
+static func _desync() -> float:
+	return _number(&"trophy/desync/amp") * FLASHED
+
+
+static func _batons() -> float:
+	return _number(&"trophy/batons/step") * FLASHED
+
+
+## Every blow after the one that put him out of sync has its share more: the pool's ticks, the bites.
 func test_the_desync_on_the_fire() -> bool:
 	await _stage([Trophies.DESYNC], true)
+	LoopDrum.flash(_rig.rig.drum, FLASHED)
 	var foe := await _foe()
 	_fire()
 	await seconds(LANDED + BURNT_OUT)
 	var fire := _blows(foe, ARSON)
 	check_near(_took(foe, ARSON), _whole_fire() * _number(&"overclock/damage"), "the fire as it is", 0.05)
-	check_near(_took(foe, Trophies.DESYNC), (_took(foe, ARSON) - fire[0]) * _number(&"trophy/desync/amp"), "a quarter of each blow but the first", 0.01)
+	check_near(_took(foe, Trophies.DESYNC), (_took(foe, ARSON) - fire[0]) * _desync(), "its share of each blow but the first", 0.01)
 	check_eq(_blows(foe, Trophies.DESYNC).size(), fire.size() - 1, "once a blow")
 	return true
 
@@ -382,20 +395,21 @@ func test_the_mark_of_the_fire() -> bool:
 
 func test_the_batons_on_the_fire() -> bool:
 	await _stage([&"six_batons"], true)
+	LoopDrum.flash(_rig.rig.drum, FLASHED)
 	var foe := await _foe()
 	_fire()
 	await seconds(LANDED + BURNT_OUT)
-	var batons := 1.0 + _number(&"trophy/batons/lit") * _number(&"trophy/batons/damage")
-	_check_fire(foe, _number(&"overclock/damage") * batons)
+	_check_fire(foe, _number(&"overclock/damage") * (1.0 + _batons()))
 	return true
 
 
 # --- together ---------------------------------------------------------------------------
 
 ## One of each boss's, all that answer the fire: every one counts from the fire's own blow. «Взыскание» gives his blow
-## again, so «Рассинхрон» has its quarter of it and «Сцепка» its share; neither has any of the other's.
+## again, so «Рассинхрон» has its share of it and «Сцепка» its share; neither has any of the other's.
 func test_four_at_once() -> bool:
 	await _stage([Trophies.DESYNC, Trophies.COUPLING, Trophies.PENALTY, &"six_batons"], true)
+	LoopDrum.flash(_rig.rig.drum, FLASHED)
 	var foe := await _foe(Vector3(0.0, 0.0, -1.6))
 	var other := await _foe(Vector3(0.6, 0.0, -3.0))
 	check(_rig.hero.dash_toward(Vector3.FORWARD), "control: his dash")
@@ -407,12 +421,12 @@ func test_four_at_once() -> bool:
 	await physics_frames(3)
 	_fire()
 	await seconds(2.5)
-	var tick := _tick() * _number(&"overclock/damage") * (1.0 + _number(&"trophy/batons/lit") * _number(&"trophy/batons/damage"))
+	var tick := _tick() * _number(&"overclock/damage") * (1.0 + _batons())
 	var fire := _blows(foe, ARSON)
 	check(fire.size() >= 6, "control: he burns: %s" % [fire])
 	check(fire.slice(1).all(func(one: float) -> bool: return is_equal_approx(one, tick)), "the ticks overclocked and by the batons, no more: %s" % [fire])
 	check_eq(_blows(foe, Trophies.PENALTY), [tick] as Array[float], "«Взыскание»: the third again")
-	check_near(_took(foe, Trophies.DESYNC), (_took(foe, ARSON) - fire[0] + tick) * _number(&"trophy/desync/amp"), "«Рассинхрон»: a quarter of both", 0.01)
+	check_near(_took(foe, Trophies.DESYNC), (_took(foe, ARSON) - fire[0] + tick) * _desync(), "«Рассинхрон»: its share of both", 0.01)
 	check_near(_took(other, Trophies.COUPLING), (_took(foe, ARSON) + tick) * _number(&"trophy/coupling/share"), "«Сцепка»: its share of both", 0.01)
 	check_eq(_took(foe, Trophies.COUPLING), 0.0, "and nothing comes back")
 	return true

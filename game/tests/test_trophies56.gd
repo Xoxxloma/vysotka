@@ -1,5 +1,5 @@
-## Rules §8яф.18-21: the bosses' fourth trophies - «Рассинхрон» (an overclocked shot puts its targets out of
-## sync, the hero's blows on them a quarter stronger), «Горячий цех» (a phantom he killed throws a hot billet
+## Rules §8яф.18-21: the bosses' fourth trophies - «Рассинхрон» (a shot puts its targets out of sync, the
+## hero's blows on them stronger for each flashed taking in the drum), «Горячий цех» (a phantom he killed throws a hot billet
 ## at the nearest real enemy) - and «Термоконтур»'s puddle divided among those in it, its sum capped.
 extends TestCase
 
@@ -177,21 +177,30 @@ func test_thermo_loop_two_puddles_over_one_another_give_each_its_own_portion() -
 
 # --- «Рассинхрон» -------------------------------------------------------------------
 
-func test_desync_an_overclocked_shot_puts_those_it_hit_out_of_sync_a_plain_one_does_not() -> bool:
+## The share «Рассинхрон» adds to a blow with `flashed` takings in the drum.
+func _desync_share(flashed: int) -> float:
+	return minf(Knob.default_of(&"trophy/desync/amp") * flashed, Knob.default_of(&"trophy/desync/most"))
+
+
+func test_desync_a_shot_puts_those_it_hit_out_of_sync_with_a_flashed_card() -> bool:
 	_stage([&"desync"])
 	var near := _enemy(Vector3(2.0, 0.0, 0.0))
 	var far := _enemy(Vector3(12.0, 0.0, 0.0))
 	var seen: Array = []
 	_trophies.desynced_one.connect(func(enemy: Node3D, seconds: float) -> void: seen.append([enemy, seconds]))
 	await physics_frames(3)
+	check(_controller.drum.overclock(&"wave"), "control: the wave overclocked, nothing flashed")
 	_fire()
-	check(not _took(near, &"wave").is_empty(), "control: the plain wave hit the near one")
-	check(_trophies.desynced().is_empty(), "§8яф.18 a plain shot puts nobody out of sync")
-	check(_controller.drum.overclock(&"wave"), "control: the wave overclocked")
+	_hero_hit(near, 100.0)
+	_trophies.advance(0.02)
+	check(not _took(near, &"wave").is_empty(), "control: the wave hit the near one")
+	check(_trophies.desynced().is_empty() and seen.is_empty(), "§8яф.18 nothing flashed in the drum: nobody out of sync")
+	check(_took(near, &"desync").is_empty(), "and no blow stronger")
+	LoopDrum.flash(_controller, 1)
 	_forget()
 	_fire()
-	check(not _took(near, &"wave").is_empty(), "control: the overclocked wave hit the near one")
-	check_eq(_trophies.desynced(), [near] as Array[Node3D], "§8яф.18 an overclocked shot: the one it hit is out of sync, the one it did not is not")
+	check(not _took(near, &"wave").is_empty(), "control: the wave hit the near one again")
+	check_eq(_trophies.desynced(), [near] as Array[Node3D], "§8яф.18 one flashed card: the one the shot hit is out of sync, the one it did not is not")
 	check(_trophies.desynced_left(near) > 5.5 and _trophies.desynced_left(near) <= 6.0, "§8яф.18 for 6 s: %.2f left" % _trophies.desynced_left(near))
 	check_near(_trophies.desynced_left(far), 0.0, "the far one in sync")
 	check_eq(seen.size(), 1, "for its look: a word as one is put out of sync (Trophies.desynced_one)")
@@ -207,12 +216,55 @@ func test_desync_an_overclocked_shot_puts_those_it_hit_out_of_sync_a_plain_one_d
 	return true
 
 
-func test_desync_a_blow_on_one_out_of_sync_is_a_quarter_stronger_and_again_is_no_more() -> bool:
+## The flashed takings of the whole drum count, one card's own ones too; past the limit more of them add nothing.
+func test_desync_a_blow_is_stronger_for_each_flashed_taking_up_to_the_limit() -> bool:
+	_stage([])
+	LoopDrum.lay(_controller, [&"wave", &"wave_wide"])
+	check(_controller.take_trophy(&"desync") >= 0, "control: the trophy in its slot")
+	var near := _enemy(Vector3(2.0, 0.0, 0.0))
+	await physics_frames(3)
+	check(_controller.drum.flash(&"wave_wide") and _controller.drum.flash(&"wave_wide"), "control: a passive taken flashed twice")
+	LoopDrum.flash(_controller, 1)
+	for flashed: int in [3, 5, 12]:
+		LoopDrum.flash(_controller, flashed - _controller.drum.flashed_total())
+		check_eq(_controller.drum.flashed_total(), flashed, "control: so many takings")
+		_hero_hit(near, 1.0, HitInfo.KIND_DRUM, &"wave")
+		_trophies.advance(0.02)
+		_forget()
+		_hero_hit(near, 100.0)
+		_trophies.advance(0.02)
+		check_near(_sum(near, &"desync"), 100.0 * _desync_share(flashed), "§8яф.18 %d flashed: a blow stronger by its share" % flashed, 0.01)
+	check(_desync_share(3) < _desync_share(5), "control: the limit is past three")
+	check_near(_desync_share(12), Knob.default_of(&"trophy/desync/most"), "control: twelve are past the limit")
+	return true
+
+
+## A shot's blow is what the other trophies of a shot count: its repeat, «Рикошет», no resident's and no punch.
+func test_desync_by_a_shot_s_blow_alone() -> bool:
 	_stage([&"desync"])
+	LoopDrum.flash(_controller, 3)
+	await physics_frames(3)
+	var at := Vector3(3.0, 0.0, 0.0)
+	for tag: StringName in [&"wave", ShooterEffects.RICOCHET_TAG]:
+		var struck := _enemy(at)
+		_hero_hit(struck, 10.0, HitInfo.KIND_DRUM, tag)
+		check(_trophies.desynced().has(struck), "§8яф.18 «%s»: out of sync" % tag)
+		at.x += 2.0
+	for row: Array in [[HitInfo.KIND_MELEE, &""], [HitInfo.KIND_DRUM, &"watch_code"], [HitInfo.KIND_DRUM, &"penalty"]]:
+		var other := _enemy(at)
+		_hero_hit(other, 10.0, row[0], row[1])
+		check(not _trophies.desynced().has(other), "§8яф.18 %s: no shot's" % [row])
+		at.x += 2.0
+	return true
+
+
+func test_desync_adds_a_blow_of_its_own_and_again_is_no_more() -> bool:
+	_stage([&"desync"])
+	LoopDrum.flash(_controller, 3)
+	var share := _desync_share(3)
 	var near := _enemy(Vector3(2.0, 0.0, 0.0))
 	var other := _enemy(Vector3(12.0, 0.0, 0.0))
 	await physics_frames(3)
-	check(_controller.drum.overclock(&"wave"), "control: the wave overclocked")
 	_fire()
 	check(_trophies.desynced().has(near), "control: the near one out of sync")
 	# A blow of the fists.
@@ -220,17 +272,17 @@ func test_desync_a_blow_on_one_out_of_sync_is_a_quarter_stronger_and_again_is_no
 	_hero_hit(near, 100.0)
 	check(_took(near, &"desync").is_empty(), "control: the added blow comes at the next step, not inside the blow")
 	_trophies.advance(0.02)
-	check_eq(_took(near, &"desync"), [25.0] as Array[float], "§8яф.18 a blow of the fists on one out of sync: a quarter more")
+	check_near(_sum(near, &"desync"), 100.0 * share, "§8яф.18 a blow of the fists on one out of sync: its share more", 0.01)
 	_trophies.advance(0.02)
 	check_eq(_took(near, &"desync").size(), 1, "§8яф.18 the added blow adds nothing to itself")
 	for hit in _hits:
 		if hit[2] == &"desync":
 			check(not bool(hit[3]) and hit[4] == &"desync", "the added blow: no crit, the trophy's in the record")
-	# A shot's blow (a plain module's).
+	# A shot's blow.
 	_forget()
 	_hero_hit(near, 40.0, HitInfo.KIND_DRUM, &"stun")
 	_trophies.advance(0.02)
-	check_eq(_took(near, &"desync"), [10.0] as Array[float], "§8яф.18 a shot's blow: a quarter more too")
+	check_near(_sum(near, &"desync"), 40.0 * share, "§8яф.18 a shot's blow: its share more too", 0.01)
 	# One in sync: nothing added.
 	_forget()
 	_hero_hit(other, 100.0)
@@ -240,7 +292,7 @@ func test_desync_a_blow_on_one_out_of_sync_is_a_quarter_stronger_and_again_is_no
 	near.hurtbox.take_hit(HitInfo.make(100.0, HitInfo.KIND_AREA, other, Vector3.RIGHT, 0.0, &"barrel"))
 	_trophies.advance(0.02)
 	check(_took(near, &"desync").is_empty(), "another's blow on one out of sync: nothing added")
-	# The overclocked shot again: its 6 s again - and still a quarter, not two.
+	# The shot again: its 6 s again - and still one share, not two.
 	_trophies.advance(3.0)
 	var left := _trophies.desynced_left(near)
 	check(left > 2.5 and left < 3.2, "control: half its time gone (%.2f s left)" % left)
@@ -250,7 +302,7 @@ func test_desync_a_blow_on_one_out_of_sync_is_a_quarter_stronger_and_again_is_no
 	_forget()
 	_hero_hit(near, 100.0)
 	_trophies.advance(0.02)
-	check_eq(_took(near, &"desync"), [25.0] as Array[float], "§8яф.18 put out of sync twice: a quarter still, never two")
+	check_near(_sum(near, &"desync"), 100.0 * share, "§8яф.18 put out of sync twice: one share still", 0.01)
 	return true
 
 
@@ -261,7 +313,7 @@ func test_desync_in_the_room_s_record() -> bool:
 	metrics.begin_run()
 	var near := _enemy(Vector3(2.0, 0.0, 0.0))
 	await physics_frames(3)
-	check(_controller.drum.overclock(&"wave"), "control: the wave overclocked")
+	LoopDrum.flash(_controller, 3)
 	_fire()
 	_fire()
 	_hero_hit(near, 100.0)
@@ -272,7 +324,7 @@ func test_desync_in_the_room_s_record() -> bool:
 	if record.has("desync"):
 		check_eq(int(record["desync"]["procs"]), 1, "§8яф.18 procs: the enemies put out of sync (one, though two shots hit it)")
 		check_near(float(record["desync"]["damage"]), _sum(near, &"desync"), "§8яф.18 damage: what it added on those out of sync", 0.01)
-		check(float(record["desync"]["damage"]) >= 25.0, "control: the blow's quarter is in it")
+		check(float(record["desync"]["damage"]) >= 100.0 * _desync_share(3) - 0.01, "control: the blow's share is in it")
 	return true
 
 

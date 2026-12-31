@@ -144,6 +144,7 @@ func test_the_glitch_is_static_in_a_fight_and_violet_is_nobody_s() -> bool:
 	var creep := await _enemy(&"creep", _centre + way * 2.0)
 	check(int(drum.take_trophy(&"desync")) >= 0, "control: «Рассинхрон» in its slot")
 	check(await _put(Drum.OWN, &"wave", true), "control: «Импульс Гарина» overclocked in its chamber")
+	check(drum.drum.flash(&"wave"), "control: and flashed, for «Рассинхрон»")
 	await _to(&"wave")
 	await physics_frames(3)
 	# The overclocked chamber next: its edge on the drum's dial and over the hero - static.
@@ -157,11 +158,11 @@ func test_the_glitch_is_static_in_a_fight_and_violet_is_nobody_s() -> bool:
 		check(edge != null and edge.is_visible_in_tree() and edge.material_override == STATIC.picture_material(edge.texture), "task 57: the mark's edge in the world's static (a white contour, a dark rim)")
 	# The shot: +10, the creep it hit out of step - in static for 6 s.
 	var bar: PsychosisBar = overlay.hud.psychosis_bar
-	check_near(await _overclocked_shot(way), SHOT_PSY, "§8яу.4 the overclocked shot: +10 of psychosis", 0.01)
+	check_near(await _overclocked_shot(way), SHOT_PSY + drum.flash_price(), "§8яу.4 the overclocked shot: +10 of psychosis, the flashed card's price beside it", 0.01)
 	var desync := main.find_child("DesyncLook", true, false) as DesyncLook
 	check(desync != null, "control: «Рассинхрон»'s look in the game")
 	var trophies := _trophies()
-	check(trophies != null and trophies.desynced().has(creep), "control: §8яф.18 the creep the overclocked shot hit out of step")
+	check(trophies != null and trophies.desynced().has(creep), "control: §8яф.18 the creep the shot hit out of step")
 	if desync != null:
 		await physics_frames(2)
 		var shells: Array = desync.shells_of(creep)

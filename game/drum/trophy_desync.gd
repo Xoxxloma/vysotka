@@ -1,35 +1,10 @@
-## Rules §8яф.18: «Рассинхрон»'s book, the Trio's fourth trophy: which modules' last shot was overclocked (shot()),
-## which blows are such a shot's (is_hot()), the enemies out of sync with their seconds left (mark()).
+## Rules §8яф.18: «Рассинхрон»'s book, the Trio's fourth trophy: the enemies out of sync with their seconds left (mark()).
 ## Trophies owns one and does the knobs, the blow, the record.
 class_name TrophyDesync
 extends RefCounted
 
 ## The enemies out of sync: instance id -> seconds left.
 var _out: Dictionary[int, float] = {}
-## A module's last shot was an overclocked one (its id, the tag of its blows).
-var _hot: Dictionary[StringName, bool] = {}
-## The last shot fired was an overclocked one («Рикошет» repeats it under its own tag).
-var _last_hot: bool = false
-
-
-## A shot of the drum (Events.drum_fired's `result`): a module's - remembered as
-## overclocked or plain; a misfire, a passive's: nothing.
-func shot(result: ShotResult) -> void:
-	if result.outcome != Drum.OUT_MODULE:
-		return
-	var id := result.module
-	_last_hot = result.overclocked or ModuleDb.always_overclocked(id)
-	_hot[id] = _last_hot
-
-
-## True for a blow of an overclocked shot's: a module's blow (the drum's kind: its own, blast, a wound it left, «Дублёр»'s
-## repeat; «Рикошет»'s by the last shot) of a module whose last shot was overclocked. A chamber with no damage has none.
-func is_hot(hit: HitInfo) -> bool:
-	if hit == null or hit.kind != HitInfo.KIND_DRUM:
-		return false
-	if hit.tag == ShooterEffects.RICOCHET_TAG:
-		return _last_hot
-	return bool(_hot.get(hit.wound_of if hit.wound_of != &"" else hit.tag, false))
 
 
 ## True while `enemy` is out of sync.
@@ -71,11 +46,9 @@ func advance(delta: float) -> void:
 			_out.erase(id)
 
 
-## Nobody out of sync, no shot remembered (a door, a new run).
+## Nobody out of sync (a door, a new run).
 func clear() -> void:
 	_out.clear()
-	_hot.clear()
-	_last_hot = false
 
 
 ## The enemy of instance `id` still there: alive and in the tree; null gone.

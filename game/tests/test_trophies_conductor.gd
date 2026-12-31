@@ -314,13 +314,33 @@ func test_only_a_shot_marks() -> bool:
 
 # --- «Шесть палочек» -------------------------------------------------------------------
 
+const BATONS_LOOK := preload("res://drum/trophies/six_batons_look.gd")
+
+
+## The trophy in its slot, the drum flashed `flashed` times.
+func _batons(flashed: int) -> void:
+	await _stage([BATONS])
+	LoopDrum.flash(_controller, flashed)
+
+
 ## The drum's shot as it is told (Events.drum_fired).
-func _fired(overclocked: bool = true, outcome: StringName = Drum.OUT_MODULE) -> void:
+func _fired(outcome: StringName = Drum.OUT_MODULE) -> void:
 	var result := ShotResult.new()
 	result.outcome = outcome
 	result.module = &"wave"
-	result.overclocked = overclocked
 	Events.drum_fired.emit(result)
+
+
+## What `shots` shots give with `flashed` takings in the drum.
+func _due(shots: int, flashed: int) -> float:
+	return minf(Knob.default_of(&"trophy/batons/step") * flashed * shots, Knob.default_of(&"trophy/batons/most"))
+
+
+## The batons that burn behind him.
+func _burning() -> int:
+	var look := _effects.find_child("SixBatons", true, false)
+	var batons := look.get_children().filter(func(part: Node) -> bool: return (part as MeshInstance3D).material_override == BATONS_LOOK.lit_look())
+	return batons.size()
 
 
 ## The hero's damage over what it is with no baton.
@@ -333,25 +353,58 @@ func _hurt(source: Node, afar: bool = false) -> bool:
 	return _player.health.apply_hit(hit.afar() if afar else hit)
 
 
-func test_an_overclocked_shot_lights_the_batons() -> bool:
-	await _stage([BATONS])
-	var each := Knob.default_of(&"trophy/batons/damage")
-	var lit := Knob.default_of(&"trophy/batons/lit")
-	check_near(_more(), 0.0, "none burns at first")
-	_fired(false)
-	_fired(true, Drum.OUT_MISFIRE)
-	check_near(_more(), 0.0, "§8яф.24 a plain shot and a misfire light none")
+func test_a_shot_adds_for_each_flashed_taking() -> bool:
+	await _batons(3)
+	check_near(_more(), 0.0, "nothing at first")
+	_fired(Drum.OUT_MISFIRE)
+	check_near(_more(), 0.0, "§8яф.24 a misfire adds nothing")
 	_fired()
-	check_near(_more(), each * lit, "an overclocked one lights its few")
+	check_near(_more(), _due(1, 3), "§8яф.24 a shot: its step for each of the three")
+	_fired()
+	check_near(_more(), _due(2, 3), "the next one as much again")
+	for _shot in 8:
+		_fired()
+	check_near(_more(), Knob.default_of(&"trophy/batons/most"), "§8яф.24 never over the most")
+	return true
+
+
+func test_no_flashed_taking_no_baton_and_many_at_once_the_most() -> bool:
+	await _batons(0)
+	var worked: Array[StringName] = []
+	var hear := func(id: StringName, _what: StringName, _amount: float) -> void: worked.append(id)
+	Events.trophy_worked.connect(hear)
+	check(_controller.drum.overclock(&"wave"), "control: overclocked, nothing flashed")
 	_fired()
 	_fired()
-	check_near(_more(), each * 6.0, "six at most")
+	check(_more() == 0.0 and worked.is_empty(), "§8яф.24 nothing flashed: the trophy does nothing")
+	LoopDrum.flash(_controller, 20)
+	_fired()
+	check_near(_more(), Knob.default_of(&"trophy/batons/most"), "§8яф.24 twenty flashed: the most by the first shot, no more")
+	check_eq(worked, [BATONS] as Array[StringName], "one shot told")
+	Events.trophy_worked.disconnect(hear)
+	return true
+
+
+## The six behind him are a scale of the most: one burns from the first gain on, all of them at the most.
+func test_the_batons_burn_by_how_much_he_has() -> bool:
+	await _batons(1)
+	check_eq(_burning(), 0, "none at first")
+	_fired()
+	check_eq(_burning(), 1, "§8яф.24 the first small gain: one")
+	var last := 1
+	while _more() < Knob.default_of(&"trophy/batons/most") - 0.001:
+		_fired()
+		check(_burning() >= last, "never fewer for more")
+		last = _burning()
+	check_eq(last, 6, "all six at the most")
+	check(_hurt(_dummy(Vector3(0.0, 0.0, -1.5))), "control: an enemy's blow")
+	check(_more() == 0.0 and _burning() == 0, "§8яф.24 out, all at once")
 	return true
 
 
 ## An enemy's blow through to the health or the armour puts all out; what did not reach him and what no enemy dealt do not.
 func test_a_blow_on_him_puts_them_out() -> bool:
-	await _stage([BATONS])
+	await _batons(3)
 	var foe := _dummy(Vector3(0.0, 0.0, -1.5))
 	var full := _more_after_two()
 	_player.health.invulnerable = true
@@ -390,7 +443,7 @@ func _more_after_two() -> float:
 
 
 func test_they_burn_over_the_rooms_and_not_the_runs() -> bool:
-	await _stage([BATONS])
+	await _batons(3)
 	var full := _more_after_two()
 	Events.door_taken.emit(&"stairs")
 	await physics_frames(2)
@@ -398,6 +451,7 @@ func test_they_burn_over_the_rooms_and_not_the_runs() -> bool:
 	LoopDrum.start(_controller, 1, [&"wave"])
 	await physics_frames(2)
 	check_near(_more(), 0.0, "a new run begins with none")
+	LoopDrum.flash(_controller, 3)
 	_fired()
 	check_near(_more(), 0.0, "and without the trophy lights none")
 	return true
@@ -405,7 +459,7 @@ func test_they_burn_over_the_rooms_and_not_the_runs() -> bool:
 
 ## Their share lies on every blow of his; an arm's share of a blow has it once.
 func test_the_batons_are_on_all_he_deals() -> bool:
-	await _stage([BATONS])
+	await _batons(3)
 	var foe := _dummy(Vector3(0.0, 0.0, -1.5))
 	_punch(foe, 20.0, false)
 	var plain: HitInfo = _hits[0][1]
@@ -429,6 +483,7 @@ func test_the_batons_are_on_all_he_deals() -> bool:
 func _in_company(id: StringName) -> bool:
 	await _stage([])
 	_run.upgrades = {ShooterEffects.DOUBLER: 1, ShooterEffects.RICOCHET: 1}
+	LoopDrum.flash(_controller, 3)
 	for held: StringName in [id, &"penalty", &"thermo_loop"]:
 		check(_controller.take_trophy(held) >= 0, "control: %s into its slot" % held)
 	for key: StringName in [&"crit/chance", &"crit/chance_max", &"shot_crit/chance", &"trophy/penalty/every", &"doubler/every"]:

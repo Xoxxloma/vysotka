@@ -5,6 +5,7 @@
 extends TestCase
 
 const STAGE := preload("res://tests/stubs/conductor_stage.gd")
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const PHRASES := preload("res://enemies/conductor_phrases.gd")
 const HEALTH := preload("res://enemies/conductor_health.gd")
 const SOURCE := &"test_trophies_on_orchestra"
@@ -62,7 +63,7 @@ func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
 	struck[enemy] = true
 
 
-## The orchestra seated and playing, `trophy` in its slot, «Керогаз» overclocked in the drum.
+## The orchestra seated and playing, `trophy` in its slot, «Керогаз» overclocked in the drum and flashed once.
 func _fight(trophy: StringName) -> Conductor:
 	for key in pinned():
 		Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, pinned()[key])
@@ -78,6 +79,7 @@ func _fight(trophy: StringName) -> Conductor:
 	_rig.drum.combat_active = true
 	_rig.drum.drum.setup_augments(ARSON)
 	check(_rig.drum.drum.overclock(ARSON), "control: overclocked")
+	LoopDrum.flash(_rig.drum, 1)
 	check(_rig.drum.take_trophy(trophy) >= 0, "control: %s in its slot" % trophy)
 	_lost.clear()
 	_bodies.clear()

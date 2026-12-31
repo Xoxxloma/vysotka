@@ -1,5 +1,5 @@
 ## «Шесть палочек» behind the hero's shoulders (rules §8яф.24): six thin batons in a half circle, the lit ones his teal,
-## the others a dark outline hardly seen. They swing with an overclocked shot; a blow on him puts all out at once - a cold
+## the others a dark outline hardly seen. They swing with a shot that lit them; a blow on him puts all out at once - a cold
 ## white flash of those that burned, thrown apart. One mesh, three materials, static and warmed (engineering §11.1).
 extends Node3D
 

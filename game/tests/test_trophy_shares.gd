@@ -12,6 +12,7 @@ const FightRoom := preload("res://tests/stubs/fight_room.gd")
 const EXPOSED := preload("res://drum/exposed.gd")
 const AHEAD := Vector3(0.0, 0.0, -1.0)
 const TOUGH := 100000.0
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const FIST := 20.0
 const MARK := 0.3
 ## A mark outlasts the test's longest wait.
@@ -44,7 +45,8 @@ func _knob(key: StringName, value: float) -> void:
 	Tuning.add_modifier(SOURCE, key, Tuning.Op.SET, value)
 
 
-## The hero (at the origin, else the room's) aiming ahead, `trophy` in its slot, no crit but the test's own.
+## The hero (at the origin, else the room's) aiming ahead, `trophy` in its slot, his drum flashed once, no crit but the
+## test's own.
 func _stage(trophy: StringName) -> void:
 	if _room != null:
 		_player = _room.hero
@@ -58,6 +60,7 @@ func _stage(trophy: StringName) -> void:
 	_trophies = rig.trophies
 	rig.drum.setup(RandomNumberGenerator.new())
 	rig.drum.combat_active = true
+	LoopDrum.flash(rig.drum, 1)
 	check(rig.drum.take_trophy(trophy) >= 0, "control: %s in its slot" % trophy)
 	_knob(&"crit/chance", 0.0)
 	_knob(&"crit/chance_max", 1.0)

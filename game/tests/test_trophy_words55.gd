@@ -7,7 +7,6 @@ const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const CATALOG := preload("res://tests/qa/catalog_table.gd")
 
 const CARD_LINES := preload("res://drum/module_lines.gd")
-const SAID := preload("res://tests/stubs/said.gd")
 ## What a line says in numbers: [the words in it, the knob, the knob's value they stand for].
 const NUMBERS: Array[Array] = [
 	[&"thermo_loop", "За 3 секунды", &"trophy/thermo_loop/sec", 3.0],
@@ -26,7 +25,8 @@ const NUMBERS: Array[Array] = [
 	[&"smoke_break", "в 4 м вокруг", &"trophy/smoke_break/away", 4.0],
 	[&"smoke_break", "25% урона", &"trophy/smoke_break/back", 0.25],
 	[&"desync", "6 секунд", &"trophy/desync/sec", 6.0],
-	[&"desync", "на 25% больше", &"trophy/desync/amp", 0.25],
+	[&"desync", "на 4% больше", &"trophy/desync/amp", 0.04],
+	[&"desync", "Не больше 20%", &"trophy/desync/most", 0.2],
 	[&"hot_shop", "70 урона", &"trophy/hot_shop/damage", 70.0],
 	[&"flourish", "на 0,5 секунды", &"trophy/sign/stun", 0.5],
 	[&"rubber_stamp", "40% урона", &"trophy/stamp/share", 0.4],
@@ -39,6 +39,8 @@ const NUMBERS: Array[Array] = [
 	[&"kettledrums", "80% урона", &"trophy/timpani/share", 0.8],
 	[&"mark", "3 секунды", &"trophy/mark/sec", 3.0],
 	[&"mark", "на 25%", &"trophy/mark/crit", 0.25],
+	[&"six_batons", "на 2% за каждую", &"trophy/batons/step", 0.02],
+	[&"six_batons", "Не больше 16%", &"trophy/batons/most", 0.16],
 ]
 
 
@@ -85,15 +87,6 @@ func test_a_line_s_numbers_are_its_knobs() -> bool:
 		check(line.contains(String(row[1])), "«%s» is in %s's line" % [row[1], row[0]])
 		var held := Knob.default_of(StringName(row[2]))
 		check_near(float(row[3]), held, "«%s» stands for %s" % [row[1], row[2]], 0.0001)
-	return true
-
-
-## «Шесть палочек»: a shot lights `lit` of them, each adds `damage`; there are six.
-func test_the_batons_say_what_a_shot_lights() -> bool:
-	const BATONS := preload("res://drum/trophies/six_batons.gd")
-	var each := Knob.default_of(&"trophy/batons/damage")
-	var one := Strings.percent(each * Knob.default_of(&"trophy/batons/lit"))
-	check_eq(SAID.numbers(_line(&"six_batons")), [str(one), str(Strings.percent(each * BATONS.BATONS))], "one shot's, then the most")
 	return true
 
 

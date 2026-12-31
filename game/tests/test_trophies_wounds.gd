@@ -5,6 +5,7 @@ extends TestCase
 
 const Rig := preload("res://tests/stubs/chamber_rig.gd")
 const WOUNDS := preload("res://drum/wounds.gd")
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const SOURCE := &"test_trophies_wounds"
 const LUNGE := &"lunge"
 const HARPOON := &"harpoon"
@@ -38,7 +39,7 @@ func _on_worked(id: StringName, what: StringName, _amount: float) -> void:
 
 
 ## `chamber` with `passive` and `trophy`, the hero at the origin, nobody else there.
-func _stage(chamber: StringName, passive: StringName, trophy: StringName, hot: bool = false) -> void:
+func _stage(chamber: StringName, passive: StringName, trophy: StringName, flashed: int = 0) -> void:
 	if _rig == null:
 		_rig = Rig.new(self, chamber, [])
 		Events.trophy_worked.connect(_on_worked)
@@ -48,8 +49,7 @@ func _stage(chamber: StringName, passive: StringName, trophy: StringName, hot: b
 		node.free()
 	_rig.hold(chamber, [])
 	_rig.hold(chamber, [passive])
-	if hot:
-		check(_rig.rig.drum.drum.overclock(chamber), "control: overclocked")
+	LoopDrum.flash(_rig.rig.drum, flashed)
 	if not _rig.rig.trophies.has(trophy):
 		check(_rig.rig.drum.take_trophy(trophy) >= 0, "control: %s in its slot" % trophy)
 	_worked = {trophy: 0}
@@ -127,19 +127,19 @@ func test_the_wound_keeps_the_mark_on() -> bool:
 	return true
 
 
-func test_the_wound_of_an_overclocked_shot_keeps_him_out_of_sync() -> bool:
+func test_the_wound_of_a_shot_keeps_him_out_of_sync() -> bool:
 	var sec := Knob.default_of(&"trophy/desync/sec")
 	for chamber in WOUNDING:
 		var passive := WOUNDING[chamber]
-		for hot: bool in [true, false]:
-			await _stage(chamber, passive, Trophies.DESYNC, hot)
+		for flashed: int in [1, 0]:
+			await _stage(chamber, passive, Trophies.DESYNC, flashed)
 			var foe := await _wounded(passive)
 			await seconds(_sec(passive) - SHOT_SEC)
 			var left := _rig.rig.trophies.desynced_left(foe)
-			if hot:
+			if flashed > 0:
 				check_near(left, sec, "%s: its time anew with each bite" % chamber, WOUNDS.TICK_SEC + MARGIN)
 			else:
-				check_near(left, 0.0, "%s: a plain shot's wound puts nobody out" % chamber)
+				check_near(left, 0.0, "%s: nothing flashed in the drum, nobody out" % chamber)
 	return true
 
 

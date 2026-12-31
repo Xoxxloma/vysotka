@@ -58,9 +58,11 @@ const TUNING: Dictionary[StringName, float] = {
 	&"trophy/smoke_break/away": 4.0,
 	&"trophy/counter_plan/per_kill": 10.0,
 	&"trophy/counter_plan/scale": 2.0,
-	## §8яф.18: out of sync this long (s); a blow of the hero's on one out of sync this share stronger.
+	## §8яф.18: out of sync this long (s); a blow of the hero's on one out of sync this share stronger for each flashed
+	## taking in the drum, `most` at most.
 	&"trophy/desync/sec": 6.0,
-	&"trophy/desync/amp": 0.25,
+	&"trophy/desync/amp": 0.04,
+	&"trophy/desync/most": 0.2,
 	## §8яф.18: a phantom's billet - its damage (× the fists'), all within `radius` m of
 	## its spot, at an enemy within `reach` m of the phantom, a push (m/s), `flight` s on its way.
 	&"trophy/hot_shop/damage": 70.0,
@@ -149,8 +151,8 @@ var _held: Array[Dictionary] = []
 var _touched: Dictionary[int, bool] = {}
 var _sharing: bool = false
 var _chain: COUPLING_LOOK
-## «Рассинхрон»: who is out of sync and which shots were overclocked; the blows it
-## adds, waiting for the next step [{"id" (the enemy's instance id), "amount", "raised"}] - a
+## «Рассинхрон»: who is out of sync; the blows it adds, waiting for the next step
+## [{"id" (the enemy's instance id), "amount", "raised"}] - a
 ## blow on an enemy is never dealt from inside that enemy's own hit.
 var _desync := TrophyDesync.new()
 var _added: Array[Dictionary] = []
@@ -217,10 +219,10 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Hero) -> 
 
 ## Every trophy whose row names its effect: made for this hero, its port laid.
 func _begin_own() -> void:
-	if _player == null or _effects == null:
+	if _controller == null or _player == null or _effects == null:
 		return
 	var port := TrophyPort.new(_player, _strike, _effects)
-	port.serve(has, _room)
+	port.serve(has, _room, _controller.drum.flashed_total)
 	for id in ModuleDb.all_trophies():
 		var effect := TrophyEffect.of(id)
 		if effect != null:
@@ -472,7 +474,6 @@ func _on_enemy_died(enemy: Node3D, hit: HitInfo) -> void:
 ## The shot (before its module goes off): the plan at 100 or over - no cooldown,
 ## the module `scale` times as strong; 100 off the plan, the rest kept.
 func _on_drum_fired(result: ShotResult) -> void:
-	_desync.shot(result)
 	if not has(COUNTER_PLAN) or _plan < PLAN_FULL - 0.001:
 		return
 	if result.outcome != Drum.OUT_MODULE:
@@ -677,7 +678,7 @@ func _couple_touched() -> void:
 
 ## A blow landed on an enemy. The hero's (not one a trophy added: «Сцепка»'s share,
 ## «Рассинхрон»'s added blow are never added to nor shared on): «Рассинхрон» adds
-## to it on one out of sync and puts one an overclocked shot hit out of sync;
+## to it on one out of sync and puts one a shot hit out of sync;
 ## «Сцепка» shares it from a coupled one.
 func _on_enemy_hit(enemy: Node3D, hit: HitInfo) -> void:
 	if _sharing or hit == null or hit.tag == COUPLING or hit.tag == DESYNC:
@@ -748,17 +749,19 @@ func desynced_left(enemy: Node3D) -> float:
 
 
 ## The hero's blow `hit` landed on `enemy`: one out of sync already - `amp` of the
-## blow more, kept for the next step (a blow dealt from inside the enemy's own hit
-## would end its death twice); a blow of an overclocked shot's - out of sync for
-## `sec` from now (the blow that puts it out is not itself the stronger for it).
+## blow more for each flashed taking in the drum, kept for the next step (a blow dealt
+## from inside the enemy's own hit would end its death twice); a shot's blow - out of
+## sync for `sec` from now (the blow that puts it out is not itself the stronger for it).
+## Nothing flashed: nobody is put out.
 func _desync_hit(enemy: Node3D, hit: HitInfo) -> void:
 	if not has(DESYNC):
 		return
+	var flashed := _controller.drum.flashed_total()
 	if _desync.is_out(enemy):
-		var more := EXPOSED.beside(hit, tune(&"trophy/desync/amp"))
+		var more := EXPOSED.beside(hit, minf(tune(&"trophy/desync/amp") * flashed, tune(&"trophy/desync/most")))
 		if more > 0.0:
 			_added.append({"id": enemy.get_instance_id(), "amount": more, "raised": hit.raised, "over_time": hit.over_time})
-	if _desync.is_hot(hit):
+	if flashed > 0 and ShooterEffects.is_shot(hit):
 		var sec := tune(&"trophy/desync/sec")
 		if _desync.mark(enemy, sec):
 			Events.trophy_worked.emit(DESYNC, PROC, 1.0)

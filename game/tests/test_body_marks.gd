@@ -6,6 +6,7 @@ const PLAYER_SCENE := preload("res://player/player.tscn")
 const CREEP_SCENE := preload("res://enemies/creep.tscn")
 const WOUNDS := preload("res://drum/wounds.gd")
 const EXPOSED := preload("res://drum/exposed.gd")
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const FIST := 10.0
 
 var _player: Player
@@ -127,7 +128,7 @@ func test_marks_add_up_to_the_cap() -> bool:
 	return true
 
 
-## «Рассинхрон» adds its quarter as a blow of its own on the next step.
+## «Рассинхрон» adds its share as a blow of its own on the next step.
 func test_the_marks_and_the_desync_add_up_and_do_not_multiply() -> bool:
 	_player = PLAYER_SCENE.instantiate() as Player
 	add_node(_player)
@@ -140,26 +141,18 @@ func test_the_marks_and_the_desync_add_up_and_do_not_multiply() -> bool:
 	var trophies := rig.trophies
 	var enemy := _enemy()
 	await physics_frames(2)
-	Events.drum_fired.emit(_overclocked(&"rail"))
+	LoopDrum.flash(rig.drum, 3)
 	enemy.hurtbox.take_hit(PlayerDamage.hit(1.0, HitInfo.KIND_DRUM, _player, Vector3.ZERO, 0.0, &"rail"))
-	check(trophies.desynced_left(enemy) > 0.0, "an overclocked shot puts it out of sync")
+	check(trophies.desynced_left(enemy) > 0.0, "a shot of a drum with flashed cards puts it out of sync")
 	await physics_frames(2)
 	for share: float in [0.0, 0.2, 0.4]:
 		EXPOSED.mark(enemy, &"seam", share, 2.0, EXPOSED.LOOK.Kind.SEAM)
 		var before := enemy.health.hp
 		_punch(enemy)
 		await physics_frames(2)
-		var more := minf(share + Trophies.TUNING[&"trophy/desync/amp"], EXPOSED.most())
+		var more := minf(share + 3.0 * Knob.default_of(&"trophy/desync/amp"), EXPOSED.most())
 		check_near(before - enemy.health.hp, FIST * (1.0 + more), "a mark of %.1f and «Рассинхрон»: +%.2f" % [share, more], 0.01)
 	return true
-
-
-func _overclocked(id: StringName) -> ShotResult:
-	var result := ShotResult.new()
-	result.outcome = Drum.OUT_MODULE
-	result.module = id
-	result.overclocked = true
-	return result
 
 
 func test_the_signs_stand_on_their_body_and_go_with_it() -> bool:

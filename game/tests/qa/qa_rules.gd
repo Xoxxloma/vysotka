@@ -249,7 +249,7 @@ const RULES: Dictionary[StringName, float] = {
 	## trophy/coupling: §8яф.13.
 	&"trophy/coupling/sec": 4.0, &"trophy/coupling/share": 0.25,
 	## trophy/desync: §8яф.18.
-	&"trophy/desync/amp": 0.25, &"trophy/desync/sec": 6.0,
+	&"trophy/desync/amp": 0.04, &"trophy/desync/most": 0.2, &"trophy/desync/sec": 6.0,
 	## trophy/hot_shop: §8яф.18.
 	&"trophy/hot_shop/damage": 70.0, &"trophy/hot_shop/flight": 0.6, &"trophy/hot_shop/push": 8.0,
 	&"trophy/hot_shop/radius": 2.0, &"trophy/hot_shop/reach": 8.0,

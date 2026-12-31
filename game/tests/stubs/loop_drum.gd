@@ -34,6 +34,13 @@ static func lay(controller: DrumController, ids: Array[StringName]) -> void:
 	Events.drum_changed.emit()
 
 
+## The run's own chamber of `controller` taken flashed `times` more.
+static func flash(controller: DrumController, times: int) -> void:
+	for _time in times:
+		controller.drum.flash(controller.drum.own_chamber())
+	Events.drum_changed.emit()
+
+
 ## The drum of `controller` is the game's: the loop, the rewards' drum (a test's control).
 static func is_game_drum(controller: DrumController) -> bool:
 	return controller.is_enabled() and controller.rewards()

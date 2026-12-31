@@ -30,7 +30,7 @@ func setup(controller: DrumController, effects: ModuleEffects, player: Hero) -> 
 		return
 	_controller = controller
 	_port = PassivePort.new(player, controller, effects)
-	_port.serve(has, _room)
+	_port.serve(has, _room, controller.drum.flashed_total)
 	effects.shot_built.connect(_on_shot_built)
 	effects.shot_begun.connect(_on_shot_begun)
 	controller.started.connect(_on_run_started)

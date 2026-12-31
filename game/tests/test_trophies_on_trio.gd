@@ -2,6 +2,7 @@
 ## on her is of the blow as it was dealt: the glitch raises the share once.
 extends "res://tests/boss_case.gd"
 
+const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const FIST := 20.0
 const SHOT := &"wave"
 ## Past «Взыскание»'s gap between the hits it counts; three of them end within her glitch.
@@ -21,7 +22,7 @@ func _on_enemy_hit(_enemy: Actor, hit: HitInfo) -> void:
 	_lost[hit.tag] = _lost.get(hit.tag, 0.0) + hit.amount
 
 
-## Her in the glitch of a change, `trophy` in the hero's slot.
+## Her in the glitch of a change, `trophy` in the hero's slot, his drum flashed once.
 func _open(trophy: StringName) -> Boss:
 	var boss := _begin()
 	Tuning.add_modifier(SOURCE, &"crit/chance", Tuning.Op.SET, 0.0)
@@ -32,6 +33,7 @@ func _open(trophy: StringName) -> Boss:
 	var rig := Stage.add_drum(holder, _player)
 	rig.drum.setup(RandomNumberGenerator.new())
 	rig.drum.combat_active = true
+	LoopDrum.flash(rig.drum, 1)
 	check(rig.drum.take_trophy(trophy) >= 0, "control: %s in its slot" % trophy)
 	await _run(3.0)
 	_hit(boss, boss.health.max_hp * 0.26)
