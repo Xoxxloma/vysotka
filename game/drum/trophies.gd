@@ -240,7 +240,7 @@ func tune(key: StringName) -> float:
 
 
 ## Rules §8яф.6, §8яф.22: the trophies' say on a slot of their drum (DrumController.trophy_slot's
-## hook slot_say): «Встречный план»'s plan, «Личное дело»'s sheets and the most it holds now.
+## hook slot_say): «Встречный план»'s plan, «Личное дело»'s sheets and the most it holds now, an own effect's count.
 func _say_slot(info: Dictionary) -> void:
 	if not is_inside_tree():
 		return
@@ -249,6 +249,10 @@ func _say_slot(info: Dictionary) -> void:
 	if info["id"] == PERSONAL_FILE:
 		info["count"] = sheets()
 		info["count_most"] = sheets_most()
+	for effect in _own:
+		if effect.id == info["id"] and effect.counted().y > 0:
+			info["count"] = effect.counted().x
+			info["count_most"] = effect.counted().y
 
 
 ## §8яф.22 «Личное дело»: the sheets in the file now; the most it may hold now.

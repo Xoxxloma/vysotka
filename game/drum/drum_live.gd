@@ -114,7 +114,7 @@ func rewards() -> bool:
 ## Rules §8яф.6, §8яф.17: slot `index` for the widget - {id (&"" an empty one), boss (whose slot: &"trio",
 ## &"brigade"; &"" none yet), locked (the game has no boss of that tier yet), ready (1: no trophy has a pause
 ## of its own now), plan (0 and up, no top, «Встречный план»'s; else -1), count and count_most (§8яф.22:
-## «Личное дело»'s sheets and the most it holds now; else -1)} - the last three said by the trophies
+## «Личное дело»'s sheets and the most it holds now, an own effect's TrophyEffect.counted; else -1)} - the last three said by the trophies
 ## (slot_say). An index outside the slots: an empty locked one.
 func trophy_slot(index: int) -> Dictionary:
 	var slots := drum.trophy_slots()

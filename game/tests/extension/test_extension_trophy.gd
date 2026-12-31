@@ -4,7 +4,8 @@
 ##    through the modules' registry's own entry (ModuleDb.give) and taken out after;
 ## 2. the choice after its boss holds it with the others of that boss, its slot is the boss's, its card has its line;
 ## 3. its effect is a script from TrophyEffect with its own knobs: it works while the slot holds it, stands still while
-##    not, lets go of a room at its door and of a run at the next one's start, its blows are the record's by its tag.
+##    not, lets go of a room at its door and of a run at the next one's start, its blows are the record's by its tag;
+## 4. what it counts towards going off its slot of the drum shows, by its own word (TrophyEffect.counted).
 extends TestCase
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
@@ -96,6 +97,8 @@ func test_a_new_trophy_by_its_row() -> bool:
 	if not _landed.is_empty():
 		check_near(_landed[0], 20.0 * PlayerDamage.scale() * Tuning.f(SHARE, 0.0), "its knob's share, the hero's damage laid once", 0.01)
 	check_eq(_worked, 1, "the record's word of it")
+	var slot := _controller.trophy_slot(ModuleDb.trophy_slot(TROPHY))
+	check_eq([slot["count"], slot["count_most"]], [1, 9], "its slot shows its count of its most")
 	# A door, a new run: what it held for later is gone.
 	_punch(enemy)
 	Events.door_taken.emit(&"stairs")

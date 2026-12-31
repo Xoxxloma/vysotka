@@ -54,6 +54,11 @@ func strike(enemy: Actor, amount: float, direction: Vector3 = Vector3.ZERO, push
 	return enemy.hurtbox.take_hit(HitInfo.make(amount, HitInfo.KIND_DRUM, port.hero, direction, push, id))
 
 
+## What it counts towards going off, as its slot of the drum shows it: `x` there now, `y` the most; `y` 0 - no count.
+func counted() -> Vector2i:
+	return Vector2i.ZERO
+
+
 ## It connects to what it goes off by.
 func listen() -> void:
 	pass
