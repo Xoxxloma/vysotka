@@ -23,7 +23,7 @@ const NO_PULL := &"no_pull"
 ## A decoy never turns it to itself (Decoy.ignores): the Trio, the Brigade's workers, the Host, the Kadrovik, the
 ## roof's core and its antennas.
 const DECOY_PROOF := &"decoy_proof"
-## A boss trophy's blow knows it as a boss (§8яф.22: «Росчерк» strikes it by half, «Штемпель»'s plate misses it;
+## A boss trophy's blow knows it as a boss (§8яф.22: «Штемпель»'s plate misses it;
 ## Trophies.boss_body): the Trio, the Brigade's workers, the Host, the roof's core, the Kadrovik.
 const TROPHY_BOSS := &"trophy_boss"
 ## The inspector's mark does not make its blow on the hero harder (§8ял.3; Inspector): every boss's body - the

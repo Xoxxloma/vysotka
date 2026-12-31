@@ -1,6 +1,6 @@
 extends TestCase
 ## Rules §8яф.14, 18, 22, 24: a wound a shot left counts for a trophy as the burning on of «Керогаз» does - «Встречный
-## план», «Рассинхрон», «Взыскание», «Метка» - whichever chamber's it is («Стриж» with «Бритва», «Гарпун» with
+## план», «Рассинхрон», «Метка» - whichever chamber's it is («Стриж» with «Бритва», «Гарпун» with
 ## «Зазубрины»). Any other blow of a passive counts as before: not at all. The real drum, F pressed, the game's defaults.
 
 const Rig := preload("res://tests/stubs/chamber_rig.gd")
@@ -93,21 +93,6 @@ func test_one_dead_of_the_wound_is_the_plan_s() -> bool:
 		check(_dead(foe), "control: dead of the wound")
 		kills += 1
 		check_near(_rig.rig.trophies.plan(), kills * per_kill, "%s: the plan's, once" % chamber)
-	return true
-
-
-func test_every_third_bite_is_exacted() -> bool:
-	for chamber in WOUNDING:
-		var passive := WOUNDING[chamber]
-		await _stage(chamber, passive, Trophies.PENALTY)
-		var foe := await _wounded(passive)
-		await seconds(_sec(passive))
-		var bites := _rig.blows(foe, passive)
-		var exacted := _rig.blows(foe, Trophies.PENALTY)
-		var every := roundi(Knob.default_of(&"trophy/penalty/every"))
-		check(bites.size() >= every * 2, "control: %d bites" % bites.size())
-		check(exacted.size() >= floori(bites.size() / float(every)), "%s: %d bites, %d exacted" % [chamber, bites.size(), exacted.size()])
-		check(exacted.has(bites[0]), "%s: a bite again, as hard: %s of %s" % [chamber, exacted, bites[0]])
 	return true
 
 

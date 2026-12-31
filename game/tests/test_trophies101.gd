@@ -1,11 +1,8 @@
 ## Rules §8яф.22: the Kadrovik's four trophies in the third slot - «Росчерк», «Штемпель», «Взыскание»,
 ## «Личное дело» - and their case by his desk once he is gone.
-## «Росчерк»: a blow his dash's i-frames took - the one that struck, within 8 m, takes 4 × the
-## third blow of a series (60) and a stun of 0.5 s; once a dash; not a hit's grace, not far.
-## «Штемпель»: an enemy he slammed - 0.3 s on, a plate of 2.2 m: 40 % of the slam's blow and a
+## «Штемпель»: an enemy he slammed - 0.3 s on, a plate of 2.2 m: 60 % of the slam's blow and a
 ## stun of 0.5 s to every enemy on it, no push; nothing for a slam not his; «ИСПОЛНЕНО», no red.
-## «Взыскание»: every third hit of a shot on one enemy hits again as much (its own count; a
-## resident's, a trophy's, the fists' never count); one or two strokes over it.
+## («Росчерк»: test_flourish_in_flight.gd, «Взыскание»: test_trophy_penalty.gd.)
 ## «Личное дело»: 10 psychosis gained in a fight - a sheet (none out of a fight; no more than
 ## (100 - the floor) / 10); the ampoule or a breakdown throws them all at the nearest, 80
 ## each; nobody near - kept. The case after the Kadrovik: by his desk, he dead at it;
@@ -109,51 +106,12 @@ func _hero_hit(enemy: Enemy, amount: float, kind: StringName = HitInfo.KIND_MELE
 # --- the numbers ------------------------------------------------------------------------
 
 func test_the_rule_s_numbers() -> bool:
-	for pair: Array in [[&"trophy/sign/blow", 4.0], [&"trophy/sign/stun", 0.5], [&"trophy/sign/reach", 8.0],
-			[&"trophy/stamp/delay", 0.3], [&"trophy/stamp/size", 2.2], [&"trophy/stamp/share", 0.4], [&"trophy/stamp/stun", 0.5],
-			[&"trophy/penalty/every", 3.0], [&"trophy/penalty/more", 1.0], [&"trophy/case/per", 10.0], [&"trophy/case/damage", 80.0]]:
+	for pair: Array in [[&"trophy/stamp/delay", 0.3], [&"trophy/stamp/size", 2.2], [&"trophy/stamp/stun", 0.5],
+			[&"trophy/case/per", 10.0], [&"trophy/case/damage", 80.0]]:
 		check_near(float(Trophies.TUNING.get(StringName(pair[0]), -1.0)), pair[1], "§8яф.22 `%s` %s" % [pair[0], pair[1]])
 	check_eq(ModuleDb.slot_boss(2), &"kadrovik", "§8яф.22 the third slot the Kadrovik's")
 	check_eq(ModuleDb.slot_boss(3), &"conductor", "§8яф.24 the fourth the Conductor's")
 	check_eq(PLATE.text(), "ИСПОЛНЕНО", "the lead: «ИСПОЛНЕНО» on the print (strings.csv)")
-	return true
-
-
-# --- «Росчерк» --------------------------------------------------------------------------
-
-func test_flourish_answers_the_one_whose_blow_his_dash_took() -> bool:
-	_stage([&"flourish"])
-	var near := _enemy(Vector3(3.0, 0.0, 0.0))
-	var far := _enemy(Vector3(-9.0, 0.0, 0.0))
-	var health := _player.get_node(^"Health") as Health
-	await physics_frames(3)
-	check(_player.dash_toward(Vector3.RIGHT), "control: a dash")
-	await physics_frames(1)
-	check(_player.is_dash_invulnerable() and health.invulnerable, "control: in the dash's i-frames")
-	var hp := health.hp
-	health.apply_hit(HitInfo.make(10.0, HitInfo.KIND_CONTACT, near))
-	health.apply_hit(HitInfo.make(10.0, HitInfo.KIND_CONTACT, far))
-	check_near(health.hp, hp, "control: both blows dodged")
-	check_near(_sum(near, &"flourish"), 0.0, "never from inside the enemy's own strike: at the next step")
-	await physics_frames(2)
-	check_near(_sum(near, &"flourish"), 60.0, "§8яф.22 the one that struck: 4 × the third blow of a series - 60", 0.01)
-	check(near.is_stunned(), "§8яф.22 and stunned")
-	check_near(_sum(far, &"flourish"), 0.0, "§8яф.22 9 m away (over 8): no answer")
-	# The same one again in this dash: once a dash.
-	if _player.is_dash_invulnerable():
-		health.apply_hit(HitInfo.make(10.0, HitInfo.KIND_CONTACT, near))
-		await physics_frames(2)
-		check_near(_sum(near, &"flourish"), 60.0, "once an attacker a dash")
-	# Out of the dash: a blow his grace after a hit takes - no answer.
-	for i in 60:
-		if not _player.is_dash_invulnerable():
-			break
-		await physics_frames(1)
-	_player.invulnerable_for(1.0)
-	check(health.invulnerable and not _player.is_dash_invulnerable(), "control: a hit's grace, no dash")
-	health.apply_hit(HitInfo.make(5.0, HitInfo.KIND_CONTACT, near))
-	await physics_frames(2)
-	check_near(_sum(near, &"flourish"), 60.0, "§8яф.22 a hit's grace is no dash: no answer")
 	return true
 
 
@@ -178,8 +136,8 @@ func test_rubber_stamp_a_plate_on_the_slam_s_spot() -> bool:
 	check_eq(_plates().size(), 1, "§8яф.22 his slam: a plate")
 	check_near(_sum(slammed, &"rubber_stamp"), 0.0, "§8яф.22 it falls 0.3 s on, not at once")
 	await seconds(0.35)
-	check_near(_sum(slammed, &"rubber_stamp"), 20.0, "§8яф.22 40 %% of the slam's blow (50 -> 20)", 0.01)
-	check_near(_sum(beside, &"rubber_stamp"), 20.0, "§8яф.22 all on the plate of 2.2 m", 0.01)
+	check_near(_sum(slammed, &"rubber_stamp"), 30.0, "§8яф.22 60 %% of the slam's blow (50 -> 30)", 0.01)
+	check_near(_sum(beside, &"rubber_stamp"), 30.0, "§8яф.22 all on the plate of 2.2 m", 0.01)
 	check_near(_sum(off, &"rubber_stamp"), 0.0, "§8яф.22 one off the plate: nothing")
 	check(slammed.is_stunned() and beside.is_stunned() and not off.is_stunned(), "§8яф.22 a stun on the plate")
 	check(not slammed.is_knocked() and not beside.is_knocked(), "§8яф.22 no push: no new slam")
@@ -197,44 +155,6 @@ func test_rubber_stamp_a_plate_on_the_slam_s_spot() -> bool:
 			check(not ((colour.h < 0.05 or colour.h > 0.93) and colour.s > 0.35), "no red on the hero's stamp: %s %s" % [node.name, colour])
 	await seconds(2.2)
 	check(_plates().is_empty(), "§8яф.22 the print 2 s, then gone")
-	return true
-
-
-# --- «Взыскание» ------------------------------------------------------------------------
-
-func test_penalty_every_third_hit_of_a_shot_on_one_enemy_twice() -> bool:
-	_stage([&"penalty"])
-	var one := _enemy(Vector3(4.0, 0.0, 0.0))
-	var other := _enemy(Vector3(-4.0, 0.0, 0.0))
-	await physics_frames(3)
-	_hero_hit(one, 30.0, HitInfo.KIND_DRUM, &"wave")
-	await physics_frames(1)
-	var marks := one.get_node_or_null(^"PenaltyMarks") as Label3D
-	check(marks != null and marks.text == "I", "§8яф.22 one stroke over it")
-	_hero_hit(one, 30.0, HitInfo.KIND_DRUM, &"wave")
-	check(marks != null and marks.text == "I", "§8яяд.3 a tick of the same fire within 0.5 s does not count")
-	await seconds(0.5)
-	_hero_hit(one, 30.0, HitInfo.KIND_DRUM, &"wave")
-	_hero_hit(other, 30.0, HitInfo.KIND_DRUM, &"wave")
-	# Not a shot's: the fists, a resident's, a trophy's.
-	_hero_hit(one, 30.0)
-	_hero_hit(one, 30.0, HitInfo.KIND_DRUM, &"watch_code")
-	_hero_hit(one, 30.0, HitInfo.KIND_DRUM, &"hot_shop")
-	await physics_frames(1)
-	check(marks != null and is_instance_valid(marks) and marks.text == "II", "two strokes: only the shot's hits count")
-	check_near(_sum(one, &"penalty"), 0.0, "control: no penalty yet")
-	await seconds(0.5)
-	_hero_hit(one, 30.0, HitInfo.KIND_DRUM, ShooterEffects.RICOCHET_TAG)
-	await physics_frames(2)
-	check_near(_sum(one, &"penalty"), 30.0, "§8яф.22 the third («Рикошет»'s counts): the hit again", 0.01)
-	check(one.get_node_or_null(^"PenaltyMarks") == null, "its count begun anew: no stroke")
-	check_near(_sum(other, &"penalty"), 0.0, "§8яф.22 each enemy its own count")
-	for i in 3:
-		await seconds(0.5)
-		_hero_hit(one, 30.0, HitInfo.KIND_DRUM, &"wave")
-	await physics_frames(2)
-	check_near(_sum(one, &"penalty"), 60.0, "§8яф.22 every third, again", 0.01)
-	check_eq(_count(&"penalty"), 2, "a blow of its own each time")
 	return true
 
 

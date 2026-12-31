@@ -477,7 +477,7 @@ func test_the_batons_are_on_all_he_deals() -> bool:
 
 # --- together --------------------------------------------------------------------------
 
-## The worst company for `id`: sure crits of the fists and the shots, «Взыскание» on every hit, «Термоконтур» of the
+## The worst company for `id`: sure crits of the fists and the shots, «Взыскание» on every shot, «Термоконтур» of the
 ## first boss, «Искра», «Молот», «Дублёр» and «Рикошет», enemies near that die of the first blow. A punch, a
 ## shot and a strike - and it runs out.
 func _in_company(id: StringName) -> bool:
@@ -504,10 +504,8 @@ func _in_company(id: StringName) -> bool:
 	var settled := _hits.size()
 	await seconds(4.0)
 	check([MARK, BATONS].has(id) or not _of(id).is_empty(), "control: %s went off" % id)
-	check(not _of(&"penalty").is_empty() and not _of(HitInfo.TAG_STRIKE).is_empty(), "control: «Взыскание» and the strike among the blows")
+	check(not _of(HitInfo.TAG_STRIKE).is_empty(), "control: the strike among the blows")
 	check_eq(_hits.size(), settled, "%s: §8яф.24 it runs out (%d blows)" % [id, settled])
-	for hit in _of(&"penalty"):
-		check(hit.shot_crit == 1.0 and not hit.crit, "«Взыскание»'s own blow no crit")
 	return true
 
 

@@ -61,22 +61,17 @@ const TUNING: Dictionary[StringName, float] = {
 	&"trophy/desync/sec": 6.0,
 	&"trophy/desync/amp": 0.04,
 	&"trophy/desync/most": 0.2,
-	## §8яф.22: «Росчерк» - the blow back × the third blow of a series (`fists/finisher_damage`),
-	## its stun (s), the farthest the one that struck may stand (m: the
-	## typist's letter answers too).
-	&"trophy/sign/blow": 4.0,
-	&"trophy/sign/stun": 0.5,
-	&"trophy/sign/reach": 8.0,
+	## §8яф.22: «Росчерк» - a dash's blow (× the fists') on the nearest enemy, no farther than this from where it began (m).
+	&"trophy/sign/damage": 40.0,
+	&"trophy/sign/reach": 3.0,
 	## «Штемпель»: the plate falls this long after the slam (s), its side (m), this
 	## share of the slam's blow to all on it, its stun (s).
 	&"trophy/stamp/delay": 0.3,
 	&"trophy/stamp/size": 2.2,
-	&"trophy/stamp/share": 0.4,
+	&"trophy/stamp/share": 0.6,
 	&"trophy/stamp/stun": 0.5,
-	## «Взыскание»: every this many hits of a shot on one enemy, `more` of the hit again; one body's hits count no oftener
-	## than `gap` s (rules §8яяд.3: a fire's ticks, a beam's).
-	&"trophy/penalty/gap": 0.5,
-	&"trophy/penalty/every": 3.0,
+	## «Взыскание»: every this many shots of the drum one is this share stronger, over the shot's own limit.
+	&"trophy/penalty/every": 4.0,
 	&"trophy/penalty/more": 1.0,
 	## «Личное дело»: a sheet a this much psychosis gained in a fight; a sheet's blow (× the fists').
 	&"trophy/case/per": 10.0,
@@ -230,7 +225,8 @@ func tune(key: StringName) -> float:
 
 
 ## Rules §8яф.6, §8яф.22: the trophies' say on a slot of their drum (DrumController.trophy_slot's
-## hook slot_say): «Встречный план»'s plan, «Личное дело»'s sheets and the most it holds now, an own effect's count.
+## hook slot_say): «Встречный план»'s plan, «Взыскание»'s shots till the stronger one, «Личное дело»'s sheets and the most
+## it holds now, an own effect's count.
 func _say_slot(info: Dictionary) -> void:
 	if not is_inside_tree():
 		return
@@ -239,6 +235,9 @@ func _say_slot(info: Dictionary) -> void:
 	if info["id"] == PERSONAL_FILE:
 		info["count"] = sheets()
 		info["count_most"] = sheets_most()
+	if info["id"] == PENALTY:
+		info["count"] = _kadr.shots()
+		info["count_most"] = _kadr.shots_most()
 	for effect in _own:
 		if effect.id == info["id"] and effect.counted().y > 0:
 			info["count"] = effect.counted().x
@@ -426,7 +425,6 @@ func _on_door(_kind: StringName) -> void:
 	_uncouple()
 	_desync.clear()
 	_added.clear()
-	_kadr.leave_room()
 	for effect in _own:
 		effect.leave_room()
 

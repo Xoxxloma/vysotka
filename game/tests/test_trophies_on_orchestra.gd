@@ -14,7 +14,7 @@ const CORPS := preload("res://enemies/corps_ballet.tscn")
 const LANDED := 0.7
 const FIST := 20.0
 const SHOT := &"wave"
-## Past «Взыскание»'s gap between the hits it counts.
+## Between one shot and the next.
 const SHOT_GAP := 0.55
 ## Longer than a trophy's thing lasts after a blow.
 const ANSWERED := 3.5
@@ -101,7 +101,7 @@ func _bar_is_the_bodies(him: Conductor, had: float, trophy: StringName) -> void:
 func test_the_shares_of_one_fire_over_every_group() -> bool:
 	# What a trophy gives again of each blow it answers: no more of the bar than that part of the fire's own.
 	var parts: Dictionary[StringName, StringName] = {
-		Trophies.DESYNC: &"trophy/desync/amp", Trophies.PENALTY: &"trophy/penalty/more",
+		Trophies.DESYNC: &"trophy/desync/amp",
 	}
 	for trophy in parts:
 		var him := await _fight(trophy)
@@ -111,13 +111,7 @@ func test_the_shares_of_one_fire_over_every_group() -> bool:
 		check(_bodies[ARSON].size() > PHRASES.GROUPS.size(), "control: every group burns, and he")
 		check(_all(trophy) > 0.0, "control: %s answers" % trophy)
 		_bar_is_the_bodies(him, had, trophy)
-		# «Взыскание» answers a hit in every so many half-seconds of the fire: that part of its ticks, not of all.
-		var answered := 1.0
-		if trophy == Trophies.PENALTY:
-			answered = Knob.default_of(&"module/arson/tick_sec") / (Knob.default_of(&"trophy/penalty/gap") * Knob.default_of(&"trophy/penalty/every"))
-			# The bites come half as often as the ticks, as strong.
-			answered *= 1.5
-		check(_all(trophy) <= _lost[ARSON] * Knob.default_of(parts[trophy]) * answered + 0.1, "%s: %.1f of the fire's %.1f" % [trophy, _all(trophy), _lost[ARSON]])
+		check(_all(trophy) <= _lost[ARSON] * Knob.default_of(parts[trophy]) + 0.1, "%s: %.1f of the fire's %.1f" % [trophy, _all(trophy), _lost[ARSON]])
 		_leave()
 		await physics_frames(2)
 	return true
@@ -154,7 +148,7 @@ func test_the_answers_to_a_blow_on_one_group() -> bool:
 	return true
 
 
-## An overclocked shot that hits every group at once, FIST on each, `times` over as far apart as «Взыскание» counts.
+## An overclocked shot that hits every group at once, FIST on each, `times` over.
 func _shots(times: int) -> void:
 	var shot := ShotResult.new()
 	shot.outcome = Drum.OUT_MODULE
@@ -171,11 +165,10 @@ func _shots(times: int) -> void:
 ## again of it is cut as the blow was, not twice.
 func test_a_share_on_every_group_is_cut_once() -> bool:
 	var every := FIST * (1.0 + 2.0 * HEALTH.shared_rest())
-	var hits := roundi(Knob.default_of(&"trophy/penalty/every"))
-	# The blow that puts them out of sync is not raised by it, each after it is; «Взыскание» answers the last of `every`.
+	var hits := 3
+	# The blow that puts them out of sync is not raised by it, each after it is.
 	var dues: Dictionary[StringName, float] = {
 		Trophies.DESYNC: every * Knob.default_of(&"trophy/desync/amp") * float(hits - 1),
-		Trophies.PENALTY: every * Knob.default_of(&"trophy/penalty/more"),
 	}
 	for trophy in dues:
 		var him := await _fight(trophy)

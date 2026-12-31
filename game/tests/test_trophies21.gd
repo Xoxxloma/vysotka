@@ -15,6 +15,7 @@ const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const HeroStub := preload("res://tests/stubs/hero_stub.gd")
 ## docs/catalog.md's trophies.
 const CATALOG := preload("res://tests/qa/catalog_table.gd")
+const CARD_LINES := preload("res://drum/module_lines.gd")
 
 var _director: RunDirector
 var _waves: WaveDirector
@@ -83,7 +84,7 @@ func test_the_trophies_by_the_catalog() -> bool:
 		check(not ModuleDb.directed(id), "§8яф.4 no aim of its own: %s" % id)
 		check(not ModuleDb.passive_ids().has(id) and not ModuleDb.augment_actives().has(id) and not ModuleDb.ids().has(id), "not an elite's augment, not loot: %s" % id)
 		check(not def.text.is_empty(), "its line")
-		var line := def.text.trim_suffix(".")
+		var line := CARD_LINES.augment_line(id).trim_suffix(".")
 		line = line.substr(0, 1).to_lower() + line.substr(1)
 		check_eq(_catalog_line(def.title), line, "§8щ.5 its card's line the catalog's: «%s»" % def.title)
 	# Never in an elite's offer.

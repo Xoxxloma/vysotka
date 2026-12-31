@@ -957,7 +957,7 @@ func has_screen() -> bool:
 	return _screen
 
 
-## The i-frames of a dash or of a flight that counts as one are on now («Росчерк», the whistle's pass).
+## The i-frames of a dash or of a flight that counts as one are on now (the whistle's pass).
 func is_dash_invulnerable() -> bool:
 	return _dash_invulnerable
 

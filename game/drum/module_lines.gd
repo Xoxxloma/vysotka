@@ -107,6 +107,8 @@ static func _number(def: ModuleDef, spec: Array, level: int, drum: Drum) -> floa
 
 ## Knob `key` of augment `id` at `level`: its own number (no modifier) at 1, its `_l2`/`_l3` above.
 static func value_at(id: StringName, key: StringName, level: int) -> float:
+	if ModuleDb.is_trophy(id):
+		return Tuning.base(key, Knob.default_of(key))
 	var own := PassiveEffect.of(id)
 	if own != null:
 		return LEVELS.value_at(key, level, Tuning.base(key, own.tuning[key]), own.tuning)

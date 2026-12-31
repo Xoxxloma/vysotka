@@ -9,29 +9,15 @@ const SHEET := preload("res://drum/trophy_sheet.gd")
 ## one leaves his hand this long after the one before (s).
 const CASE_REACH := 16.0
 const CASE_STAGGER := 0.06
-## «Взыскание»'s tally over an enemy: its node's name, its height, its letters.
-const MARKS := "PenaltyMarks"
-## A hit due in the very frame its time runs out counts, s.
-const GAP_SLACK := 0.001
-const MARKS_HEIGHT := 2.5
-const MARKS_FONT := 56
-const MARKS_PIXEL := 0.006
-const MARKS_INK := Color(0.04, 0.045, 0.06, 0.9)
+const NEAR := preload("res://drum/near.gd")
 
 var _t: Trophies
 var _controller: DrumController
 var _effects: ModuleEffects
 var _player: Hero
 var _loop: PsychosisLoop
-## «Росчерк»: those answered in this dash (instance id -> true); the answers waiting
-## for the next step [{"id", "crit"}] - never dealt from inside the enemy's own strike.
-var _answered: Dictionary[int, bool] = {}
-var _answers: Array[Dictionary] = []
-## «Взыскание»: each enemy's hits of a shot since its last penalty (instance id -> count), the seconds till his next one
-## counts; the blows waiting for the next step [{"id", "amount"}].
-var _counts: Dictionary[int, int] = {}
-var _count_in: Dictionary[int, float] = {}
-var _penalties: Array[Dictionary] = []
+## «Взыскание»: the shots since the last stronger one.
+var _shots: int = 0
 ## «Личное дело»: the sheets in the file, the psychosis gained towards the next one, the
 ## psychosis last heard.
 var _sheets: int = 0
@@ -44,15 +30,11 @@ func setup(trophies: Trophies, controller: DrumController, effects: ModuleEffect
 	_controller = controller
 	_effects = effects
 	_player = player
-	var health := player.get_node_or_null(^"Health") as Health if player != null else null
-	if health != null:
-		health.dodged.connect(_on_dodged)
 	if controller != null:
 		controller.ampoule_used.connect(_throw_file)
 	Events.player_dashed.connect(_on_dashed)
 	Events.wall_slammed.connect(_on_wall_slammed)
-	Events.enemy_hit.connect(_on_enemy_hit)
-	Events.enemy_died.connect(_on_enemy_died)
+	Events.drum_fired.connect(_on_drum_fired)
 	Events.psychosis_changed.connect(_on_psychosis_changed)
 
 
@@ -64,39 +46,14 @@ func tune(key: StringName) -> float:
 	return _t.tune(key) if _t != null else Trophies.TUNING[key]
 
 
-## One step: the answers and the penalties dealt; the breakdown heard.
-func advance(delta: float) -> void:
+## One step: the breakdown heard.
+func advance(_delta: float) -> void:
 	_hear_breakdown()
-	for id: int in _count_in.keys():
-		_count_in[id] -= delta
-		if _count_in[id] <= GAP_SLACK:
-			_count_in.erase(id)
-	var answers := _answers
-	_answers = []
-	for entry in answers:
-		_answer(TrophyDesync.alive_of(int(entry["id"])), float(entry["crit"]))
-	var penalties := _penalties
-	_penalties = []
-	for entry in penalties:
-		var enemy := TrophyDesync.alive_of(int(entry["id"]))
-		var hurtbox := enemy.get_node_or_null(^"Hurtbox") as Hurtbox if enemy != null else null
-		# The hit's amount has the hero's damage scale in it already: not laid twice.
-		if hurtbox != null:
-			hurtbox.take_hit(HitInfo.make(float(entry["amount"]), HitInfo.KIND_DRUM, _player, Vector3.ZERO, 0.0, Trophies.PENALTY))
 
 
-## A door: the answers, the counts and their tallies stay behind; the file goes with him.
-func leave_room() -> void:
-	_answers.clear()
-	_answered.clear()
-	_penalties.clear()
-	_counts.clear()
-	_count_in.clear()
-
-
-## A new run: the file empty.
+## A new run: the file empty, the shots counted anew.
 func start_run() -> void:
-	leave_room()
+	_shots = 0
 	_sheets = 0
 	_gained = 0.0
 	_last_total = _controller.psychosis_total() if is_instance_valid(_controller) else 0.0
@@ -104,42 +61,21 @@ func start_run() -> void:
 
 # --- «Росчерк» -------------------------------------------------------------------------
 
-## A dash begins: anyone may be answered again.
+## His own dash begins, no chamber's flight: a blow of `sign/damage` × the fists' scale × his crit on the enemy nearest to
+## him, within `sign/reach`.
 func _on_dashed() -> void:
-	_answered.clear()
-
-
-## A blow his i-frames took: a dash's, a chamber's flight's too (not a hit's grace, no other flight) - the
-## one that struck answered at the next step, once this dash.
-func _on_dodged(hit: HitInfo) -> void:
-	if hit == null or not has(Trophies.FLOURISH) or not is_instance_valid(_player):
+	if not has(Trophies.FLOURISH) or not is_instance_valid(_player) or _player.flying_as_dash:
 		return
-	if not _player.is_dash_invulnerable():
+	var foe := NEAR.nearest(Shot.live_targets(get_tree()), _player.global_position, tune(&"trophy/sign/reach"))
+	if foe == null:
 		return
-	var foe := hit.source as Node3D
-	if foe == null or foe == _player or TrophyDesync.alive_of(foe.get_instance_id()) == null:
-		return
-	if foe.get_node_or_null(^"Hurtbox") is not Hurtbox or _answered.has(foe.get_instance_id()):
-		return
-	if Flat.distance(foe.global_position, _player.global_position) > tune(&"trophy/sign/reach"):
-		return
-	_answered[foe.get_instance_id()] = true
-	_answers.append({"id": foe.get_instance_id(), "crit": Trophies.crit_roll()})
-
-
-## The blow back on `foe`: `sign/blow` × the third blow of a series × the fists' scale ×
-## `crit`, its stun.
-func _answer(foe: Node3D, crit: float) -> void:
-	if foe == null or not is_instance_valid(_player):
-		return
-	var amount := tune(&"trophy/sign/blow") * Tuning.f(&"fists/finisher_damage", Fists.TUNING[&"fists/finisher_damage"]) * Trophies.fist_scale() * crit
-	var way := Flat.of(foe.global_position) - Flat.of(_player.global_position)
-	if not Trophies.blow(_player, foe, amount, way.normalized() if way.length() > 0.01 else Vector3.FORWARD, 0.0, Trophies.FLOURISH, crit):
-		return
-	if foe is Enemy and TrophyDesync.alive_of(foe.get_instance_id()) != null:
-		(foe as Enemy).stun(tune(&"trophy/sign/stun"))
-	Events.sfx.emit(&"trophy_sign", Flat.of(foe.global_position))
-	Events.trophy_worked.emit(Trophies.FLOURISH, Trophies.PROC, 1.0)
+	var crit := Trophies.crit_roll()
+	var amount := tune(&"trophy/sign/damage") * Trophies.fist_scale() * crit
+	var at := Flat.of(foe.global_position)
+	var way := (at - Flat.of(_player.global_position)).normalized()
+	if Trophies.blow(_player, foe, amount, way, 0.0, Trophies.FLOURISH, crit):
+		Events.sfx.emit(&"trophy_sign", at)
+		Events.trophy_worked.emit(Trophies.FLOURISH, Trophies.PROC, 1.0)
 
 
 # --- «Штемпель» ------------------------------------------------------------------------
@@ -164,62 +100,26 @@ func _on_wall_slammed(enemy: Actor, hit: HitInfo) -> void:
 
 # --- «Взыскание» -----------------------------------------------------------------------
 
-## True for a hit of a shot of the drum that counts: a module's blow (its repeat by
-## «Дублёр» is the module's own), «Рикошет»'s, a bite of its wound - his; not a resident's, not a trophy's.
-func counts_as_shot(hit: HitInfo) -> bool:
-	return ShooterEffects.is_shot(hit) and is_instance_valid(_player) and hit.source == _player
+## The shots counted towards the stronger one; how many of them make the next one it.
+func shots() -> int:
+	return _shots
 
 
-## A shot's hit on `enemy` past the gap since the last counted: its count up; at `every`, `more` of the hit less its crit (§8яф.23) for the next step.
-func _on_enemy_hit(enemy: Actor, hit: HitInfo) -> void:
-	if not has(Trophies.PENALTY) or not counts_as_shot(hit) or not is_instance_valid(enemy):
+func shots_most() -> int:
+	return maxi(roundi(tune(&"trophy/penalty/every")), 1) - 1
+
+
+## A shot (before its module goes off; a misfire is none): past shots_most() of them this one is `more` stronger, whomever
+## it strikes, with all it leaves on them. «Дублёр»'s repeat is no shot of its own (ModuleEffects.next_over).
+func _on_drum_fired(result: ShotResult) -> void:
+	if result.outcome != Drum.OUT_MODULE or not has(Trophies.PENALTY) or not is_instance_valid(_effects):
 		return
-	var id := enemy.get_instance_id()
-	if _count_in.has(id):
+	if _shots < shots_most():
+		_shots += 1
 		return
-	_count_in[id] = tune(&"trophy/penalty/gap")
-	var count := int(_counts.get(id, 0)) + 1
-	if count >= maxi(roundi(tune(&"trophy/penalty/every")), 1):
-		count = 0
-		var more := maxf(tune(&"trophy/penalty/more"), 0.0) * hit.dealt() / hit.shot_crit
-		if more > 0.0:
-			_penalties.append({"id": id, "amount": more})
-			Events.trophy_worked.emit(Trophies.PENALTY, Trophies.PROC, 1.0)
-	_counts[id] = count
-	_tally(enemy, count)
-
-
-func _on_enemy_died(enemy: Actor, _hit: HitInfo) -> void:
-	if is_instance_valid(enemy):
-		_counts.erase(enemy.get_instance_id())
-		_count_in.erase(enemy.get_instance_id())
-		_tally(enemy, 0)
-
-
-## Its tally over `enemy`: `count` cold white strokes; none at 0.
-static func _tally(enemy: Node3D, count: int) -> void:
-	var marks := enemy.get_node_or_null(MARKS) as Label3D
-	if count <= 0:
-		if marks != null:
-			# Out at once: a new count in this very step makes a new tally.
-			enemy.remove_child(marks)
-			marks.queue_free()
-		return
-	if marks == null:
-		marks = Label3D.new()
-		marks.name = MARKS
-		marks.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		marks.no_depth_test = true
-		marks.fixed_size = false
-		marks.font_size = MARKS_FONT
-		marks.pixel_size = MARKS_PIXEL
-		marks.outline_size = 12
-		marks.modulate = ModuleDb.TROPHY_COLOR
-		marks.outline_modulate = MARKS_INK
-		marks.position = Vector3(0.0, MARKS_HEIGHT, 0.0)
-		marks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		enemy.add_child(marks)
-	marks.text = "I".repeat(count)
+	_shots = 0
+	_effects.next_over = 1.0 + maxf(tune(&"trophy/penalty/more"), 0.0)
+	Events.trophy_worked.emit(Trophies.PENALTY, Trophies.PROC, 1.0)
 
 
 # --- «Личное дело» ---------------------------------------------------------------------

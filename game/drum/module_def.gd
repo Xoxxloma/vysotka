@@ -48,7 +48,7 @@ const OPTIONAL: Dictionary[StringName, Array] = {
 		"gives", "takes",
 	],
 	PASSIVE: ["step", "style", "levels", "numbers", "extras", "chamber", "effect", "grows", "stronger", "lays", "says", "not_with", "gives", "takes"],
-	TROPHY: ["effect", "shelved", "lays", "says", "gives", "takes"],
+	TROPHY: ["effect", "shelved", "numbers", "lays", "says", "gives", "takes"],
 }
 
 var id: StringName

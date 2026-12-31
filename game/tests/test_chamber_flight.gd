@@ -148,7 +148,7 @@ func test_a_flight_is_told_as_one_dash_and_spends_no_charge() -> bool:
 	await physics_frames(2)
 	check(_hero.is_launching() and _hero.is_dashing(), "§8яъ in flight he is in a dash for all that asks")
 	check(_hero.flying_as_dash, "and it is told from a dash of his own")
-	check(_hero.is_dash_invulnerable(), "its i-frames are a dash's («Росчерк»)")
+	check(_hero.is_dash_invulnerable(), "its i-frames are a dash's")
 	check(_hero.health.invulnerable, "nothing hurts him in it")
 	check(not _hero.seize(_still(Vector3(0.0, 0.0, 8.0)), 1.0), "no grab takes him")
 	check_eq([_dashes, _ends], [1, 0], "its start told once, no end yet")

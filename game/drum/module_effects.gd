@@ -75,6 +75,10 @@ var _clock: float = 0.0
 ## Rules §8щ.3 («Встречный план», Trophies): the next module's shot this many
 ## times as strong; read as it is cast (cast_scale() for its hits), then 1 again.
 var next_scale: float = 1.0
+## Rules §8яф.22 («Взыскание», Trophies): the hero's next shot this many times as strong over all its limits
+## (module/damage_max); read as it is cast, then 1 again. Its repeat is a part of the same shot: as strong, takes none.
+var next_over: float = 1.0
+var _cast_over: float = 1.0
 var _cast_scale: float = 1.0
 ## Rules §8яу.3: the cast's metres (reach keys) ×overclock/area while an
 ## overclocked one is cast, kept as _cast_scale is; its time knobs longer.
@@ -145,6 +149,10 @@ func cast(id: StringName) -> void:
 	_cast_overclocked = overclocked and not ModuleDb.always_overclocked(id)
 	# ×its level's (module_levels.gd); all its factors with «Накал» no more than module/damage_max.
 	_cast_scale = LEVELS.strength(_held(), id, _cast_overclocked, ShooterEffects.damage_scale(id), next_scale)
+	_cast_over = _repeated.over if _repeated != null else next_over
+	_cast_scale *= _cast_over
+	if _repeated == null:
+		next_over = 1.0
 	_cast_reach = OVERCLOCK.scale(&"overclock/area", id) if _cast_overclocked else 1.0
 	_shot_scale = _cast_scale
 	next_scale = 1.0
@@ -155,6 +163,7 @@ func cast(id: StringName) -> void:
 	_cast_overclocked = false
 	# §8яу.60а: the scale is the shot's own (its Shot keeps it while the shot flies; a zone's is set as it is laid).
 	_cast_scale = 1.0
+	_cast_over = 1.0
 	_cast_reach = 1.0
 	_cast_crit = null
 
@@ -255,6 +264,7 @@ func _effect(id: StringName) -> ModuleEffect:
 func _shot(id: StringName) -> Shot:
 	var shot := Shot.new(id, _player, self)
 	shot.scale = _cast_scale
+	shot.over = _cast_over
 	shot.size = LEVELS.sizes(_cast_reach)
 	shot.overclocked = _cast_overclocked
 	shot.repeated = _repeated != null

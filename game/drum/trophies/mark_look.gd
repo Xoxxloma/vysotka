@@ -1,6 +1,6 @@
 ## «Метка»'s sign (rules §8яф.24): a thin teal ring on the floor round a marked enemy, going out by its time. The
-## hero's own ring is double and whole, «Взыскание»'s strokes stand over the head: neither is taken for it. One plane
-## and one material for all, each ring's size and time its instance's (engineering §11.1).
+## hero's own ring is double and whole. One plane and one material for all, each ring's size and time its
+## instance's (engineering §11.1).
 extends MeshInstance3D
 
 const LOOK := preload("res://drum/trophies/mark_ring.gdshader")

@@ -274,29 +274,3 @@ func test_the_ricochet_takes_half_and_draws_none() -> bool:
 		check_near(next.health.max_hp - next.health.hp, killing[0] * ShooterEffects.tuned(&"ricochet/scale"), "half of the crit that killed, no second crit", 0.01)
 		check_near(killing[1], ShotCrit.tuned(&"shot_crit/mult"), "what it holds of the crit is known")
 	return true
-
-
-## «Взыскание»: its third hit's more is of the blow without its crit, and is no crit itself.
-func test_the_penalty_counts_the_blow_without_its_crit() -> bool:
-	await _stage()
-	check(_controller.take_trophy(Trophies.PENALTY) >= 0, "control: the trophy in its slot")
-	var foe := _dummy(Vector3(0.0, 0.0, -2.0))
-	var plain := _taken(foe, _wave)
-	var more: Array[HitInfo] = []
-	var on_hit := func(_enemy: Node3D, hit: HitInfo) -> void:
-		if hit.tag == Trophies.PENALTY:
-			more.append(hit)
-	Events.enemy_hit.connect(on_hit)
-	_sure()
-	for index in roundi(Tuning.f(&"trophy/penalty/every", 3.0)) - 1:
-		await seconds(Tuning.f(&"trophy/penalty/gap", 0.5) + 0.1)
-		foe.global_position = Vector3(0.0, 0.0, -2.0)  # Back from where the wave threw him.
-		await physics_frames(1)
-		_wave()
-	await physics_frames(3)
-	Events.enemy_hit.disconnect(on_hit)
-	check_eq(more.size(), 1, "control: one penalty for its count of hits")
-	for hit in more:
-		check_near(hit.amount, plain * Tuning.f(&"trophy/penalty/more", 1.0), "§8яф.23 one plain blow more, the crit not doubled on", 0.01)
-		check_near(hit.shot_crit, 1.0, "no crit of its own")
-	return true

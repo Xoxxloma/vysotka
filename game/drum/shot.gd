@@ -29,6 +29,8 @@ var health: Health
 var stage: Node
 ## Its damage ×this: §8щ.3 «Встречный план», §8яу.3 an overclocked chamber's, its level's - capped (module_levels.gd).
 var scale: float = 1.0
+## The part of `scale` over the limit («Взыскание»): a repeat of the shot has it too.
+var over: float = 1.0
 ## How its metres grow: its level, its own passives, «Дальнобой», an overclock.
 var size := SIZE.new()
 ## §8яу.3: its chamber was overclocked (not one always overclocked): its time knobs ×overclock/duration.

@@ -30,10 +30,10 @@ const NUMBERS: Array[Array] = [
 	[&"desync", "на 4% больше", &"trophy/desync/amp", 0.04],
 	[&"desync", "Не больше 20%", &"trophy/desync/most", 0.2],
 	[&"hot_shop", "Каждое пятое", &"trophy/hot_shop/every", 5.0],
-	[&"flourish", "на 0,5 секунды", &"trophy/sign/stun", 0.5],
-	[&"rubber_stamp", "40% урона", &"trophy/stamp/share", 0.4],
+	[&"flourish", "40 урона", &"trophy/sign/damage", 40.0],
+	[&"rubber_stamp", "60% урона", &"trophy/stamp/share", 0.6],
 	[&"rubber_stamp", "на 0,5 секунды", &"trophy/stamp/stun", 0.5],
-	[&"penalty", "Каждое третье", &"trophy/penalty/every", 3.0],
+	[&"penalty", "Каждый четвёртый", &"trophy/penalty/every", 4.0],
 	[&"penalty", "двойной урон", &"trophy/penalty/more", 1.0],
 	[&"personal_file", "Каждые 10 психоза", &"trophy/case/per", 10.0],
 	[&"personal_file", "80 урона", &"trophy/case/damage", 80.0],
@@ -54,9 +54,9 @@ static func _ids() -> Array[StringName]:
 	return out
 
 
-## `id`'s line of the strings table.
+## The line `id`'s card shows, its numbers in it.
 static func _line(id: StringName) -> String:
-	return Strings.of(Strings.key_of(ModuleDef.TEXTS, id, "TEXT"))
+	return CARD_LINES.augment_line(id)
 
 
 func test_the_cards_say_their_lines() -> bool:
@@ -65,8 +65,9 @@ func test_the_cards_say_their_lines() -> bool:
 		check(def != null, "%s known" % id)
 		if def == null:
 			continue
-		check_eq(def.text, _line(id), "«%s»: its card's line word for word" % def.title)
-		check_eq(CARD_LINES.augment_line(id), _line(id), "«%s»: the line its card shows" % def.title)
+		check(not _line(id).is_empty() and not _line(id).contains("{"), "«%s»: its line, every number in its place: %s" % [def.title, _line(id)])
+		if def.numbers.is_empty():
+			check_eq(_line(id), def.text, "«%s»: the line of the strings table word for word" % def.title)
 	return true
 
 
@@ -89,13 +90,6 @@ func test_a_line_s_numbers_are_its_knobs() -> bool:
 		check(line.contains(String(row[1])), "«%s» is in %s's line" % [row[1], row[0]])
 		var held := Knob.default_of(StringName(row[2]))
 		check_near(float(row[3]), held, "«%s» stands for %s" % [row[1], row[2]], 0.0001)
-	return true
-
-
-## §8яф.22: «Росчерк»'s «60 урона» is its knob times the third blow of a series - 4 × 15.
-func test_the_flourish_s_sixty_is_four_third_blows() -> bool:
-	check(_line(&"flourish").contains("60 урона"), "control: «60 урона» in its line")
-	check_near(float(Trophies.TUNING[&"trophy/sign/blow"]) * float(Fists.TUNING[&"fists/finisher_damage"]), 60.0, "«60 урона»: trophy/sign/blow × fists/finisher_damage", 0.0001)
 	return true
 
 

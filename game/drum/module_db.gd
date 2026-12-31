@@ -309,8 +309,8 @@ const TROPHY_ROWS: Array[Dictionary] = [
 	{"id": &"hot_shop", "boss": &"brigade", "says": [&"billet_damage"], "gives": [BuildWords.WALL], "takes": [BuildWords.KILL],
 		"effect": "res://drum/trophies/hot_shop.gd"},
 	# §8яф.22: the Kadrovik's trophies, a style's branch each.
-	{"id": &"flourish", "boss": &"kadrovik", "gives": [BuildWords.WEAK], "takes": [BuildWords.DASH]},
-	{"id": &"rubber_stamp", "boss": &"kadrovik", "gives": [BuildWords.WEAK], "takes": [BuildWords.WALL]},
+	{"id": &"flourish", "boss": &"kadrovik", "numbers": {"damage": [&"trophy/sign/damage", ModuleDef.WHOLE]}, "takes": [BuildWords.DASH]},
+	{"id": &"rubber_stamp", "boss": &"kadrovik", "numbers": {"share": [&"trophy/stamp/share", ModuleDef.PERCENT]}, "gives": [BuildWords.WEAK], "takes": [BuildWords.WALL]},
 	{"id": &"penalty", "boss": &"kadrovik"},
 	{"id": &"personal_file", "boss": &"kadrovik"},
 	# §8яф.24: the Conductor's trophies, each its effect in a file of its own.

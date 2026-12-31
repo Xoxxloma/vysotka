@@ -5,7 +5,7 @@ extends "res://tests/boss_case.gd"
 const LoopDrum := preload("res://tests/stubs/loop_drum.gd")
 const FIST := 20.0
 const SHOT := &"wave"
-## Past «Взыскание»'s gap between the hits it counts; three of them end within her glitch.
+## Between one hit and the next; three of them end within her glitch.
 const SHOT_GAP := 0.55
 
 ## What she lost by the blow's tag.
@@ -62,14 +62,6 @@ func _check_once(boss: Boss, trophy: StringName, share: float) -> void:
 	check(boss.is_glitching(), "control: in the glitch still")
 	var took: float = _lost.get(trophy, 0.0)
 	check_near(took, share * boss.tune(&"boss/glitch_damage"), "%s: its share, harder once" % trophy, 0.01)
-
-
-func test_the_penalty_in_the_glitch() -> bool:
-	var boss := await _open(Trophies.PENALTY)
-	await _shots(boss, roundi(Knob.default_of(&"trophy/penalty/every")))
-	_check_once(boss, Trophies.PENALTY, FIST * Knob.default_of(&"trophy/penalty/more"))
-	_end()
-	return true
 
 
 ## The blow that puts her out of sync is not raised by it, each after it is.

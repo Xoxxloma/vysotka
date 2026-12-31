@@ -97,6 +97,14 @@ func _fire() -> void:
 	check(_rig.rig.drum.fire(), "control: fired")
 
 
+## A shot told as fired that strikes nobody.
+func _told() -> void:
+	var shot := ShotResult.new()
+	shot.outcome = Drum.OUT_MODULE
+	shot.module = ARSON
+	Events.drum_fired.emit(shot)
+
+
 ## The amounts `foe` took tagged `tag`, in order.
 func _blows(foe: Actor, tag: StringName) -> Array[float]:
 	var out: Array[float] = []
@@ -108,15 +116,6 @@ func _blows(foe: Actor, tag: StringName) -> Array[float]:
 
 func _took(foe: Actor, tag: StringName) -> float:
 	return _blows(foe, tag).reduce(func(all: float, one: float) -> float: return all + one, 0.0)
-
-
-## When `foe` took them, seconds from the first of all blows.
-func _times(foe: Actor, tag: StringName) -> Array[float]:
-	var out: Array[float] = []
-	for row in _log:
-		if row[1] == foe and row[2] == tag:
-			out.append((row[0] - _log[0][0]) / float(Engine.physics_ticks_per_second))
-	return out
 
 
 func _tick() -> float:
@@ -299,33 +298,16 @@ func test_the_fifth_dead_of_the_fire_throws_one_billet() -> bool:
 
 # --- the Kadrovik's ---------------------------------------------------------------------
 
-func test_the_penalty_on_the_fire() -> bool:
-	await _stage([Trophies.PENALTY])
-	var foe := await _foe()
-	_fire()
-	await seconds(LANDED + BURNT_OUT)
-	_check_fire(foe)
-	var apart := _number(&"trophy/penalty/gap") * _number(&"trophy/penalty/every")
-	var burnt := _number(&"module/arson/sec") + _number(&"module/arson/afterburn_sec")
-	var times := _times(foe, Trophies.PENALTY)
-	check(times.size() >= 3 and times.size() <= floori(burnt / apart), "in the pool and after it, no oftener than the gap lets: %s" % [times])
-	for index in range(1, times.size()):
-		check(times[index] - times[index - 1] >= apart - LATE, "%.2f s after the last" % (times[index] - times[index - 1]))
-	check(_blows(foe, Trophies.PENALTY).all(func(one: float) -> bool: return is_equal_approx(one, _tick())), "each the tick it is for again")
-	return true
-
-
-func test_the_answer_the_plate_and_the_sheet_beside_the_fire() -> bool:
+func test_the_flourish_the_plate_and_the_sheet_beside_the_fire() -> bool:
 	await _stage([Trophies.FLOURISH])
 	var foe := await _foe(POOL)
 	_fire()
 	await seconds(LANDED)
+	_rig.hero.teleport(foe.global_position + Vector3(0.0, 0.0, 2.0))
 	check(_rig.hero.dash_toward(Vector3.RIGHT), "control: his dash")
-	await physics_frames(1)
-	_rig.hero.health.apply_hit(HitInfo.make(10.0, HitInfo.KIND_CONTACT, foe))
 	await seconds(BURNT_OUT)
 	_check_fire(foe)
-	check_near(_took(foe, Trophies.FLOURISH), _number(&"trophy/sign/blow") * _number(&"fists/finisher_damage"), "«Росчерк» once", 0.01)
+	check_near(_took(foe, Trophies.FLOURISH), _number(&"trophy/sign/damage"), "«Росчерк» once", 0.01)
 	_leave([foe])
 	await _stage([Trophies.RUBBER_STAMP])
 	foe = await _foe()
@@ -408,8 +390,8 @@ func test_the_batons_on_the_fire() -> bool:
 
 # --- together ---------------------------------------------------------------------------
 
-## One of each boss's, all that answer the fire: every one counts from the fire's own blow. «Взыскание» gives his blow
-## again, so «Рассинхрон» has its share of it and «Сцепка» its share; neither has any of the other's.
+## One of each boss's, all that answer the fire: every one counts from the fire's own blow. «Взыскание» makes
+## this shot's twice as hard, so «Рассинхрон» has its share of that and «Сцепка» its share; neither has any of the other's.
 func test_four_at_once() -> bool:
 	await _stage([Trophies.DESYNC, Trophies.COUPLING, Trophies.PENALTY, &"six_batons"], true)
 	LoopDrum.flash(_rig.rig.drum, FLASHED)
@@ -422,14 +404,15 @@ func test_four_at_once() -> bool:
 	foe.global_position = POOL
 	other.global_position = POOL + Vector3(4.0, 0.0, 0.0)
 	await physics_frames(3)
+	for shot in roundi(_number(&"trophy/penalty/every")) - 1:
+		_told()
 	_fire()
 	await seconds(2.5)
-	var tick := _tick() * _number(&"overclock/damage") * (1.0 + _batons())
+	var tick := _tick() * _number(&"overclock/damage") * (1.0 + _number(&"trophy/penalty/more")) * (1.0 + _number(&"trophy/batons/most"))
 	var fire := _blows(foe, ARSON)
 	check(fire.size() >= 6, "control: he burns: %s" % [fire])
 	check(fire.slice(1).all(func(one: float) -> bool: return is_equal_approx(one, tick)), "the ticks overclocked and by the batons, no more: %s" % [fire])
-	check_eq(_blows(foe, Trophies.PENALTY), [tick] as Array[float], "«Взыскание»: the third again")
-	check_near(_took(foe, Trophies.DESYNC), (_took(foe, ARSON) - fire[0] + tick) * _desync(), "«Рассинхрон»: its share of both", 0.01)
-	check_near(_took(other, Trophies.COUPLING), (_took(foe, ARSON) + tick) * _number(&"trophy/coupling/share"), "«Сцепка»: its share of both", 0.01)
+	check_near(_took(foe, Trophies.DESYNC), (_took(foe, ARSON) - fire[0]) * _desync(), "«Рассинхрон»: its share of it", 0.01)
+	check_near(_took(other, Trophies.COUPLING), _took(foe, ARSON) * _number(&"trophy/coupling/share"), "«Сцепка»: its share of it", 0.01)
 	check_eq(_took(foe, Trophies.COUPLING), 0.0, "and nothing comes back")
 	return true

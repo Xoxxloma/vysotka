@@ -48,7 +48,6 @@ boundary-type | game/drum/psychosis_ladder.gd | 1 | game-developer | step 2
 boundary-type | game/drum/slowtime.gd | 5 | game-developer | step 2
 boundary-type | game/drum/thorns_look.gd | 1 | game-developer | step 2
 boundary-type | game/drum/trophies.gd | 15 | game-developer | step 2
-boundary-type | game/drum/trophies_kadr.gd | 1 | game-developer | step 2
 boundary-type | game/drum/trophy_desync.gd | 3 | game-developer | step 2
 boundary-type | game/drum/watch_resident.gd | 1 | game-developer | step 2
 boundary-type | game/enemies/attack_tokens.gd | 5 | game-developer | step 1
@@ -480,7 +479,7 @@ gd-warning | game/drum/drum_turn.gd | 2 | game-developer | step 2
 gd-warning | game/drum/harpoon_look.gd | 2 | game-developer | step 2
 gd-warning | game/drum/hot_billet.gd | 2 | game-developer | step 2
 gd-warning | game/drum/module_db.gd | 1 | game-developer | step 2
-gd-warning | game/drum/module_effects.gd | 6 | game-developer | step 2
+gd-warning | game/drum/module_effects.gd | 1 | game-developer | step 2
 gd-warning | game/drum/module_levels.gd | 2 | game-developer | step 2
 gd-warning | game/drum/module_lines.gd | 3 | game-developer | step 2
 gd-warning | game/drum/psychosis.gd | 1 | game-developer | step 2
@@ -488,7 +487,6 @@ gd-warning | game/drum/psychosis_ladder.gd | 4 | game-developer | step 2
 gd-warning | game/drum/shooter_effects.gd | 4 | game-developer | step 2
 gd-warning | game/drum/slowtime.gd | 2 | game-developer | step 2
 gd-warning | game/drum/trophies.gd | 13 | game-developer | step 2
-gd-warning | game/drum/trophies_kadr.gd | 5 | game-developer | step 2
 gd-warning | game/drum/trophy_desync.gd | 3 | game-developer | step 2
 gd-warning | game/drum/trophy_stamp.gd | 1 | game-developer | step 2
 gd-warning | game/enemies/attack_tokens.gd | 1 | game-developer | step 1
@@ -1380,7 +1378,6 @@ look | game/drum/drum_loop.gd | 6 | game-developer | step 2
 look | game/drum/hot_billet.gd | 4 | game-developer | step 2
 look | game/drum/reach_fx.gd | 9 | game-developer | step 2
 look | game/drum/slowtime.gd | 3 | game-developer | step 2
-look | game/drum/trophies_kadr.gd | 1 | game-developer | step 2
 look | game/drum/trophy_sheet.gd | 2 | game-developer | step 2
 look | game/drum/trophy_stamp.gd | 6 | game-developer | step 2
 look | game/drum/wet_floor.gd | 4 | game-developer | step 2

@@ -231,18 +231,6 @@ func test_a_body_thrown_into_a_marked_fused_one() -> bool:
 	return true
 
 
-func test_the_penalty_on_a_marked_one() -> bool:
-	await _stage(Trophies.PENALTY)
-	var foe := _dummy(Vector3(0.0, 0.0, -1.5))
-	_mark(foe)
-	for _hit in roundi(Knob.default_of(&"trophy/penalty/every")):
-		foe.hurtbox.take_hit(PlayerDamage.hit(FIST, HitInfo.KIND_DRUM, _player, AHEAD, 0.0, &"wave"))
-		await seconds(0.55)
-	var due := FIST * Knob.default_of(&"trophy/penalty/more") * (1.0 + MARK)
-	check_near(_took(foe, Trophies.PENALTY), due, "the third hit again, the mark on it once", 0.01)
-	return true
-
-
 # --- an open guard -----------------------------------------------------------------------
 
 ## A loader run into the wall, open: every blow on it is harder (§8яв.1).
@@ -258,7 +246,7 @@ func _open_loader(trophy: StringName) -> Loader:
 	return loader
 
 
-## Three hits of an overclocked shot on `enemy`, as far apart as «Взыскание» counts them.
+## Three hits of an overclocked shot on `enemy`.
 func _overclocked_shot(enemy: Enemy) -> void:
 	var shot := ShotResult.new()
 	shot.outcome = Drum.OUT_MODULE
@@ -281,13 +269,6 @@ func test_the_arm_on_an_open_loader() -> bool:
 	var whole := _punch(loader, true)
 	await seconds(0.4)
 	_check_open(loader, &"extra_arms", whole * Knob.default_of(&"trophy/arms/share"))
-	return true
-
-
-func test_the_penalty_on_an_open_loader() -> bool:
-	var loader := await _open_loader(Trophies.PENALTY)
-	await _overclocked_shot(loader)
-	_check_open(loader, Trophies.PENALTY, FIST * Knob.default_of(&"trophy/penalty/more"))
 	return true
 
 

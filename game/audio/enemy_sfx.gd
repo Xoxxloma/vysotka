@@ -242,7 +242,7 @@ const SOUNDS: Dictionary[StringName, Array] = {
 	# (its landing hot_bar_land); desync putting an enemy out of sync - the stunned worker's stutter.
 	&"hot_shop_throw": [3, W, 0.8, BLOWS, "bar_toss"],
 	&"desync_hit": [2, W, 0.8, BLOWS, "robot_power_down"],
-	# The Kadrovik's trophies: the flourish's blow back, the personal file's sheets thrown.
+	# The Kadrovik's trophies: the flourish's blow, the personal file's sheets thrown.
 	&"trophy_sign": [1, W, 0.8, BLOWS, ""],
 	&"trophy_case": [1, W, 0.8, BLOWS, ""],
 	&"trophy_stamp": [4, W, 0.8, BLOWS, "kadr_stamp"],
