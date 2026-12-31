@@ -7,6 +7,11 @@ extends RefCounted
 const LEVELS := preload("res://drum/module_levels.gd")
 const SHUFFLE := preload("res://core/shuffle.gd")
 
+const TUNING: Dictionary[StringName, float] = {
+	## Each card of a choice of augmentations comes flashed (Drum.flash) with this chance; one of them is always clean.
+	&"aug/flash_chance": 0.5,
+}
+
 
 ## The `count` cards of a choice for `drum`, different ones, from `rng`: with an empty chamber one new, one a level up and
 ## the third either as likely; a full drum's one new and the others a level up. What a kind lacks the other brings, so on
@@ -29,6 +34,16 @@ static func offer_new(drum: Drum, rng: RandomNumberGenerator, count: int) -> Arr
 	var out := fresh(drum)
 	SHUFFLE.in_place(out, rng)
 	return out.slice(0, count)
+
+
+## Which cards of the choice `ids` come flashed: each with `aug/flash_chance` from `rng`; all of them - one, any of them
+## alike, is clean after all, so a single card always is. A boss's trophy never is.
+static func flashed(ids: Array[StringName], rng: RandomNumberGenerator) -> Array[StringName]:
+	var chance := Tuning.f(&"aug/flash_chance", TUNING[&"aug/flash_chance"])
+	var out := ids.filter(func(id: StringName) -> bool: return not ModuleDb.is_trophy(id) and rng.randf() < chance)
+	if not out.is_empty() and out.size() == ids.size():
+		out.remove_at(rng.randi_range(0, out.size() - 1))
+	return out
 
 
 ## The own passives of `drum`'s chamber the drum has not got, but one that does nothing beside one it has.

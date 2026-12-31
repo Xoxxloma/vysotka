@@ -103,7 +103,7 @@ func _on_offer_due(offer: Offer) -> void:
 		Offer.UPGRADE_CHOICE:
 			_on_upgrade_offered(offer.options())
 		Offer.AUGMENT_CHOICE:
-			_on_augment_offered(offer.options())
+			_on_augment_offered(offer)
 
 
 ## Rules §8б.13: the choice of an upgrade opens - what it offers, in which room.
@@ -138,13 +138,17 @@ func _on_upgrade_taken(id: StringName, _offered: Array[StringName]) -> void:
 
 
 ## Rules §8б.7-9: the container opened - the augmentations offered, in which room.
-func _on_augment_offered(ids: Array[StringName]) -> void:
+func _on_augment_offered(offer: Offer) -> void:
 	if l.tier_record.is_empty():
 		return
+	var ids := offer.options()
 	var item := _choice_item("augment", ids)
 	# The level each card brings (N+1 for one the drum holds, 1 a new one).
 	var drum: Drum = l.drum_controller.drum if is_instance_valid(l.drum_controller) else null
 	item["levels"] = ids.map(func(id: StringName) -> int: return MODULE_LEVELS.offered_level(drum, id) if not ModuleDb.is_trophy(id) else 0)
+	# The cards that came flashed, and whether the one taken was.
+	item["flashed"] = _names(offer.flashed())
+	item["taken_flashed"] = false
 	(l.tier_record["choices"] as Array).append(item)
 	_choice_since = l.wall_now()
 
@@ -164,6 +168,7 @@ func _on_augment_taken(id: StringName, _offered: Array[StringName], chamber: int
 				item.erase("chamber")
 				item["slot"] = ModuleDb.trophy_slot(id) + 1
 			item["replaced"] = String(replaced)
+			item["taken_flashed"] = (item["flashed"] as Array).has(String(id))
 			# The level it has now ("raise": a held one's, no chamber).
 			var level := l.drum_controller.drum.level_of(id) if is_instance_valid(l.drum_controller) and id != &"" and not ModuleDb.is_trophy(id) else 0
 			item["level"] = level
@@ -260,6 +265,9 @@ static func _deal_record(deal: EventDeal) -> Dictionary:
 		out["fists"] = deal.fists
 	if deal.gift != &"":
 		out["gift"] = String(deal.gift)
+	if not deal.flashed.is_empty():
+		out["flashed"] = _names(deal.flashed)
+		out["taken_flashed"] = deal.flashed.has(deal.gift)
 	if not is_nan(deal.hp_max):
 		out["hp_max"] = deal.hp_max
 	if not is_nan(deal.armor):

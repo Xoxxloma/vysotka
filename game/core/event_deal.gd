@@ -34,6 +34,8 @@ var fists: float = NAN
 ## §8ш.3: the notebook's gift (run/residents/stray_thing.gd) and the health or armour it raised the most by; the module
 ## a deal silenced or raised (the Tuner's, the Accountant's).
 var gift: StringName = &""
+## The levels on offer beside `gift` that came flashed (the Accountant's, AugmentDraw.flashed), it among them or not.
+var flashed: Array[StringName] = []
 var hp_max: float = NAN
 var armor: float = NAN
 ## §8ш.10: the share the hero's run gained (the delivery's).

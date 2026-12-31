@@ -18,6 +18,8 @@ var can_back: bool = false
 ## What a replaced one brings (the note «… +N»); the storekeeper's exchange (§8ш.3: its own note, nothing for the old).
 var scrap: int = 0
 var exchange: bool = false
+## The card of `module` came flashed (AugmentDraw.flashed).
+var module_flashed: bool = false
 
 
 func _init(p_module: StringName, p_drum: Drum, p_allowed: Array[int], p_can_back: bool, p_scrap: int, p_exchange: bool = false) -> void:

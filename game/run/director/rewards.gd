@@ -64,11 +64,12 @@ var _upgrades_drawn: int = 0
 var _bonus_upgrades: int = 0
 var _owed_upgrades: int = 0
 ## Rules §8б.7: the containers of augmentations lying in the room, the one whose choice is open (null outside it);
-## the offer, the storekeeper's exchange (§8ш.3: into a chamber holding one);
+## the offer, its cards that came flashed, the storekeeper's exchange (§8ш.3: into a chamber holding one);
 ## the draws of augmentations so far.
 var _augment_pickups: Array[AugmentPickup] = []
 var _augment_choosing: AugmentPickup
 var _augment_offer: Array[StringName] = []
+var _augment_flashed: Array[StringName] = []
 var _augment_swap: bool = false
 var _augments_drawn: int = 0
 ## П11: the offer of the choice a screen shows now (its cards or an augmentation's circle), null none.
@@ -507,6 +508,8 @@ func take_augment(id: StringName, chamber: int) -> bool:
 	var offered := _augment_offer.duplicate()
 	var replaced := port.drum().exchange(chamber, id) if _augment_swap else port.drum().install(chamber, id)
 	Styles.take(port.live.run, id)
+	if _flash_taken(id):
+		Events.drum_changed.emit()
 	# §8ш.3: the storekeeper's exchange - the old one his, no scrap for it.
 	if replaced != ModuleDb.NONE and not _augment_swap:
 		port.add_scrap(roundi(TierRewards.tuned(&"reward/module_scrap")))
@@ -515,6 +518,12 @@ func take_augment(id: StringName, chamber: int) -> bool:
 	_end_augment_choice()
 	augment_taken.emit(id, offered, chamber, replaced)
 	return true
+
+
+## Augment `id` of the choice open now, in the drum already: its card was flashed - one flashed taking more of it
+## (Drum.flash). True then; who calls tells the drum changed.
+func _flash_taken(id: StringName) -> bool:
+	return _augment_flashed.has(id) and port.drum().drum.flash(id)
 
 
 ## §8яф.2-5: the boss's trophy on offer `id` into its boss's slot of
@@ -545,6 +554,7 @@ func _raise_augment(id: StringName) -> bool:
 	var offered := _augment_offer.duplicate()
 	if not port.drum().drum.raise_level(id, port.drum().drum.level_cap):
 		return false
+	_flash_taken(id)
 	var def := ModuleDb.get_def(id)
 	Events.caption_requested.emit(Strings.fill(CAPTION_AUGMENT_LEVEL, {"module": def.title if def != null else String(id), "level": port.drum().drum.level_of(id)}), Events.CAPTION_INFO)
 	Events.drum_changed.emit()
@@ -609,6 +619,7 @@ func on_augment_pickup_taken(pickup: AugmentPickup) -> void:
 
 func _end_augment_choice() -> void:
 	_augment_offer.clear()
+	_augment_flashed.clear()
 	_augment_swap = false
 	if is_instance_valid(_augment_choosing):
 		_augment_pickups.erase(_augment_choosing)
@@ -627,6 +638,7 @@ func drop_augments() -> void:
 	_augment_pickups.clear()
 	_augment_choosing = null
 	_augment_offer.clear()
+	_augment_flashed.clear()
 
 
 ## Rules §8б.13а: an upgrade, a container or a trophy lies where the hero can walk to it; `by_body` - his body gets
@@ -732,10 +744,12 @@ func offer_upgrades(ids: Array[StringName]) -> void:
 
 ## Rules §8б.7: the choice of augmentations `ids` opened, the game standing still (CHOOSE): `swap` the
 ## storekeeper's exchange (§8ш.3), `pickup` the container that opened it (gone once the choice ends), null for a deal's.
+## Which of its cards are flashed is drawn here once: shown again (back from the circle), they are the same.
 func open_augment_choice(ids: Array[StringName], swap: bool = false, pickup: AugmentPickup = null) -> void:
 	_augment_choosing = pickup
 	_augment_swap = swap
 	_augment_offer = ids
+	_augment_flashed = AugmentDraw.flashed(ids, port.live.run.rng(RunState.STREAM_FLASH + _augments_drawn))
 	port.to_state(RewardsPort.LIVE.State.CHOOSE)
 	get_tree().paused = true
 	_offer_augments(true)
@@ -807,7 +821,7 @@ func _on_upgrade_card(id: StringName) -> void:
 ## Rules §8б.7-8: the augmentations on offer as cards («В ЛОМ» under them; the storekeeper's exchange: Esc declines).
 ## `opens`: the container just opened, not the same cards shown again.
 func _offer_augments(opens: bool = false) -> void:
-	var offer := REWARD_CARDS.augments(port.live.run, _drum_model(), _augment_offer, port.house_guard(), _exchange_open())
+	var offer := REWARD_CARDS.augments(port.live.run, _drum_model(), _augment_offer, port.house_guard(), _exchange_open(), _augment_flashed)
 	offer.opens = Offer.AUGMENT_CHOICE if opens else &""
 	if _sent(offer):
 		offer.chosen.connect(_on_augment_card)
@@ -838,6 +852,7 @@ func _on_augments_left() -> void:
 ## §8б.9: the circle for augmentation `id` - the chambers it may go into (augment_chambers), Esc back to its cards.
 func _offer_chamber(id: StringName) -> void:
 	var offer := CHAMBER_OFFER.new(id, port.drum().drum, augment_chambers(id), true, roundi(TierRewards.tuned(&"reward/module_scrap")), _augment_swap)
+	offer.module_flashed = _augment_flashed.has(id)
 	if _sent(offer):
 		offer.put.connect(_on_chamber_put.bind(id))
 		offer.closed.connect(_on_chamber_back)

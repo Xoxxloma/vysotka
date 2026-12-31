@@ -44,6 +44,11 @@ func options() -> Array[StringName]:
 	return ids.duplicate()
 
 
+## The options of its that come flashed (AugmentDraw.flashed), in order: none for a kind with nothing of the drum's.
+func flashed() -> Array[StringName]:
+	return []
+
+
 ## A screen shows it: it answers the offer later.
 func take() -> void:
 	_taken = true

@@ -36,6 +36,11 @@ func _init(p_title: String, p_cards: Array[Dictionary], p_extra: StringName = &"
 		ids.append(extra)
 
 
+## The ids of its cards that come flashed (AugmentDraw.flashed), in their order.
+func flashed() -> Array[StringName]:
+	return options().filter(func(id: StringName) -> bool: return cards[ids.find(id)].get("flashed", false))
+
+
 ## The cards' ids, the extra answer not among them.
 func options() -> Array[StringName]:
 	var out := ids.duplicate()

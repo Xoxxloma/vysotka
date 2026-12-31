@@ -163,6 +163,12 @@ func augment_rng() -> RandomNumberGenerator:
 	return run.rng(RunState.STREAM_AUGMENT + 50 + number)
 
 
+## The generator of which cards of the deal's own choice of levels come flashed (AugmentDraw.flashed): one such choice a
+## room, no draw of the rewards' counted.
+func flash_rng() -> RandomNumberGenerator:
+	return run.rng(RunState.STREAM_FLASH + 500)
+
+
 ## Rules §8б.13: the choice of upgrades `ids` opened with their levels rolled; nothing with none.
 func offer_upgrades(ids: Array[StringName]) -> void:
 	if ids.is_empty():

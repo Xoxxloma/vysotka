@@ -49,14 +49,16 @@ static func upgrades(run: RunState, drum: Drum, ids: Array[StringName], rerolls:
 ## Rules §8б.7-8: the container opened - the cards of augmentations `ids` («В ЛОМ» under them); `guard` the house's
 ## guard of the run (§8ц.8), `drum` for a held one's level (null none); `exchange` the storekeeper's (§8ш.3: no «В ЛОМ» -
 ## a new one for the old, nothing for it; Esc declines). A boss's trophies (§8щ.4): their gears in cold white,
-## «трофей · …».
-static func augments(run: RunState, drum: Drum, ids: Array[StringName], guard: StringName, exchange: bool) -> CARD_OFFER:
+## «трофей · …». `flashed` - those of them that come flashed (AugmentDraw.flashed).
+static func augments(run: RunState, drum: Drum, ids: Array[StringName], guard: StringName, exchange: bool, flashed: Array[StringName] = []) -> CARD_OFFER:
 	var shown: Array[Dictionary] = []
 	var trophies := false
 	for id: StringName in ids:
 		var card := {}
 		LINES.offered_card(card, drum, id)
 		card["guard"] = guard_line(id, guard)
+		if flashed.has(id):
+			card["flashed"] = true
 		if ModuleDb.is_trophy(id):
 			trophies = true
 			card["kind"] = CardKind.ELITE

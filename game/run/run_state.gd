@@ -11,6 +11,8 @@ const STREAM_DRUM := 10
 const STREAM_UPGRADE := 20
 ## Rules §8б.8: the draws of the augmentations' choices.
 const STREAM_AUGMENT := 30
+## Which cards of those choices come flashed (AugmentDraw.flashed), one stream each: the cards are the same with it and without.
+const STREAM_FLASH := 9000
 
 var run_seed: int = 0
 ## Both count from 1.

@@ -30,18 +30,24 @@ func take(_choice: StringName, _deal: EventDeal) -> void:
 	port.choose(cards, _ask_raise, words("OPT_1_GIVE"))
 
 
-## `given` chosen to go: which of the others grows.
+## `given` chosen to go: which of the others grows, some of the levels flashed (AugmentDraw.flashed).
 func _ask_raise(given: StringName) -> void:
 	var cards: Array[Dictionary] = []
+	var flashed := AugmentDraw.flashed(_raisable(given), port.flash_rng())
 	for id in _raisable(given):
-		cards.append(_module_card(id, true))
-	port.choose(cards, _swap.bind(given), words("OPT_1_RAISE"))
+		var card := _module_card(id, true)
+		if flashed.has(id):
+			card["flashed"] = true
+		cards.append(card)
+	port.choose(cards, _swap.bind(given, flashed), words("OPT_1_RAISE"))
 
 
-## `raised` a level up, `given` out of its chamber (the exchange tells the drum changed, the rise with it).
-func _swap(raised: StringName, given: StringName) -> void:
+## `raised` a level up (`flashed` - the levels that came so), `given` out of its chamber (the exchange tells the drum
+## changed, the rise with it).
+func _swap(raised: StringName, given: StringName, flashed: Array[StringName]) -> void:
 	var drum := port.drum.drum
-	drum.raise_level(raised, drum.level_cap)
+	if drum.raise_level(raised, drum.level_cap) and flashed.has(raised):
+		drum.flash(raised)
 	for slot in drum.slots():
 		if slot.module == given:
 			port.drum.exchange(slot.place, Drum.EMPTY)
@@ -49,6 +55,7 @@ func _swap(raised: StringName, given: StringName) -> void:
 	var deal := picked()
 	deal.given_up = given
 	deal.gift = raised
+	deal.flashed = flashed
 	port.told(deal)
 
 
